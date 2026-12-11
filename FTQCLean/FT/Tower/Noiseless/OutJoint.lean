@@ -7,38 +7,67 @@ import FTQCLean.FT.Tower.Noiseless.OutBlock
 import FTQCLean.FT.Tower.UnencodeMarginal
 
 /-!
-# Reduced states of encoded states with discarded qubits
+# The joint state of the output blocks of an encoded circuit
 
 An encoded state with discarded qubits `D` (`Noiseless.EncState`) is `Φ = J u` with
 `u = enc ω ψ`, for an operator `J` that commutes with every operator placed off `D` and multiplies
 squared norms by the weight `c` on states vanishing off `D`. This file shows that, on any qubits
 outside `D`, the reduced state of `Φ` is `c` times the reduced state of the encoded state `u`
 (`Noiseless.EncState.outTrace_eq`): the operator `J` is invisible to every observable placed off
-`D`.
+`D`. The proof is polarisation: a sesquilinear form vanishing on the diagonal of a complex
+subspace vanishes on the subspace (`Noiseless.dotProduct_mulVec_eq_of_nsq`), so `J` multiplies
+inner products by `c` on states vanishing off `D`; operators placed off `D` preserve these states
+and commute with `J`; and the partial trace onto the outputs is read from the expectations of
+the matrix units placed on the outputs (`Noiseless.outTrace_vecMulVec_apply`).
 
-The proof is polarisation: a sesquilinear form vanishing on the diagonal of a complex subspace
-vanishes on the subspace (`Noiseless.dotProduct_mulVec_eq_of_nsq`), so `J` multiplies inner
-products by `c` on states vanishing off `D`; operators placed off `D` preserve these states and
-commute with `J`; and the partial trace onto the outputs is read from the expectations of the
-matrix units placed on the outputs (`Noiseless.outTrace_vecMulVec_apply`).
+The reduced state of `u = enc ω ψ` itself, on the blocks of a set `out` of logical qubits, is the
+reduced state of `ψ` on `out` with each qubit encoded by its block encoder
+(`Noiseless.outTrace_enc`). The proof reshapes a vector on all qubits into a matrix from the
+kept configurations to the discarded ones (`Noiseless.outMat`), so that the reduced state is a
+Gram matrix and an operator whose entries factor along the kept and discarded qubits acts by
+matrix products (`Noiseless.outTrace_mulVec_eq`). The same reshaping gives the reduced state after
+an operator placed on the kept qubits (`Noiseless.outTrace_placeAlong_mulVec`) and the
+composition of partial traces (`Noiseless.outTrace_trans`).
+
+Along the fault-free run of an encoded circuit `G.compile C`, the invariant of the simulation
+(`Gadgets.IsLogical.Inv`) is strengthened by the blocks that are finished: a block whose qubit is
+acted on, by no remaining location, and never measured is kept and encoded with the tracked frame
+(`Gadgets.IsLogical.InvOut`). At the end of the run this gives the joint state of all the output
+blocks (`Gadgets.IsLogical.exists_outTrace_compile`): at every record `s` of `G.compile C`, the
+reduced state of its branch on the blocks of the output qubits is a weight times the reduced state
+of the branch of `C` at the decoded record on the output qubits, each encoded with the frame
+tracked by the decoder.
 
 This is the reduction of the noiseless simulation of an encoded circuit to the state of its
-output qubits (Aliferis–Gottesman–Preskill, quant-ph/0504218, §3; Gottesman,
-`arXiv:1310.2984v3`, Section 6, lines 449–502).
+output qubits, the input of the unencoding of all output blocks (Aliferis–Gottesman–Preskill,
+quant-ph/0504218, §3; Gottesman, `arXiv:1310.2984v3`, Section 6, lines 449–502).
+
+## Main definitions
+
+* `FTQCLean.Tower.Noiseless.outMat`: a vector as a matrix from the kept configurations to the
+  discarded ones.
+* `FTQCLean.Tower.Noiseless.outBlocks`, `FTQCLean.Tower.Noiseless.blocksEnc`: the blocks of a set
+  of logical qubits and their encoder.
+* `FTQCLean.Tower.Gadgets.IsLogical.InvOut`: the invariant of the simulation with its finished
+  output blocks.
 
 ## Main statements
 
-* `FTQCLean.Tower.Noiseless.outTrace_vecMulVec_apply`: an entry of the reduced state of a pure
-  state is the expectation of a matrix unit placed on the outputs.
-* `FTQCLean.Tower.Noiseless.dotProduct_mulVec_eq_of_nsq`: an operator multiplying squared norms
-  by `c` on a complex subspace multiplies inner products by `c` there.
 * `FTQCLean.Tower.Noiseless.EncState.outTrace_eq`: off the discarded qubits, the reduced state of
   an encoded state with discarded qubits is the weight times the reduced encoded state.
+* `FTQCLean.Tower.Noiseless.outTrace_mulVec_eq`, `FTQCLean.Tower.Noiseless.outTrace_enc`: the
+  reduced state of an encoded state on the blocks of a set of qubits.
+* `FTQCLean.Tower.Noiseless.outTrace_placeAlong_mulVec`, `FTQCLean.Tower.Noiseless.outTrace_trans`:
+  reduced states after operators on the kept qubits, and composition of partial traces.
+* `FTQCLean.Tower.Gadgets.IsLogical.exists_outTrace_compile`: the joint state of the output
+  blocks of the fault-free encoded circuit.
 -/
 
 open Finset Matrix
 
 set_option linter.unusedSectionVars false
+set_option linter.unusedFintypeInType false
+set_option linter.unusedDecidableInType false
 
 namespace FTQCLean.Tower.Noiseless
 
@@ -412,117 +441,11 @@ theorem outTrace_enc (out : O ↪ Q) {ω : Q → Matrix (B → F2) F2 ℂ} {ψ :
 
 end Blocks
 
-/-! ### The state of a record of locations -/
-
-section RecState
-
-variable {Q : Type} [Fintype Q] [DecidableEq Q]
-
-/-- **The state of the records of a flat circuit with given outcomes per position**: the sum of
-the branch states `K ρ K†` over the records whose outcomes per position are `u` is the branch
-operator per position conjugating `ρ`. -/
-theorem sum_branchOp_conj (c : _root_.FlatCircuit Q) (u : ℕ → F2)
-    (ρ : Matrix (Q → F2) (Q → F2) ℂ) :
-    ∑ r with ∀ n < c.length, posRecord c r n = u n,
-        _root_.FlatCircuit.branchOp c r * ρ * (_root_.FlatCircuit.branchOp c r)ᴴ =
-      posOp c u * ρ * (posOp c u)ᴴ := by
-  induction c generalizing u ρ with
-  | nil =>
-    have : IsEmpty (Fin (_root_.FlatCircuit.numMeas ([] : _root_.FlatCircuit Q))) :=
-      Fin.isEmpty'
-    rw [Finset.filter_true_of_mem fun _ _ n hn => absurd hn (Nat.not_lt_zero n),
-      Fintype.sum_unique]
-    rfl
-  | cons i c ih =>
-    cases i with
-    | gate g =>
-      have hcond : ∀ r : Fin (_root_.FlatCircuit.numMeas c) → F2,
-          (∀ n < (CircuitInstr.gate g :: c).length, posRecord (.gate g :: c) r n = u n) ↔
-            u 0 = 0 ∧ ∀ n < c.length, posRecord c r n = u (n + 1) := by
-        intro r
-        constructor
-        · intro h
-          refine ⟨(h 0 (by simp)).symm.trans (posRecord_gate_zero g c r), fun n hn => ?_⟩
-          rw [← posRecord_gate_succ g c r n]
-          exact h (n + 1) (by simpa using hn)
-        · rintro ⟨h0, h⟩ n hn
-          rcases n with _ | n
-          · rw [posRecord_gate_zero, h0]
-          · rw [posRecord_gate_succ]
-            exact h n (by simpa using hn)
-      rw [sum_filter]
-      trans ∑ r : Fin (_root_.FlatCircuit.numMeas c) → F2, if (u 0 = 0 ∧
-          ∀ n < c.length, posRecord c r n = u (n + 1)) then
-            _root_.FlatCircuit.branchOp c r * (g.toMatrix * ρ * g.toMatrixᴴ) *
-              (_root_.FlatCircuit.branchOp c r)ᴴ else 0
-      · refine sum_congr rfl fun r _ => if_congr (hcond r) ?_ rfl
-        change _root_.FlatCircuit.branchOp c r * g.toMatrix * ρ *
-          (_root_.FlatCircuit.branchOp c r * g.toMatrix)ᴴ = _
-        simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-      by_cases h0 : u 0 = 0
-      · simp only [h0, true_and]
-        rw [← sum_filter, ih]
-        simp [posOp, instrMat, h0, Matrix.mul_assoc]
-      · simp [h0, posOp, instrMat]
-    | mpp P =>
-      have hcond : ∀ r : Fin (_root_.FlatCircuit.numMeas (.mpp P :: c)) → F2,
-          (∀ n < (CircuitInstr.mpp P :: c).length, posRecord (.mpp P :: c) r n = u n) ↔
-            r (0 : Fin (_root_.FlatCircuit.numMeas c + 1)) = u 0 ∧
-              ∀ n < c.length, posRecord c (fun m : Fin (_root_.FlatCircuit.numMeas c) =>
-                r m.succ) n = u (n + 1) := by
-        intro r
-        constructor
-        · intro h
-          refine ⟨?_, fun n hn => ?_⟩
-          · have := h 0 (by simp)
-            rwa [posRecord_mpp_zero] at this
-          · have := h (n + 1) (by simpa using hn)
-            rwa [posRecord_mpp_succ] at this
-        · rintro ⟨h0, h⟩ n hn
-          rcases n with _ | n
-          · rw [posRecord_mpp_zero]
-            exact h0
-          · rw [posRecord_mpp_succ]
-            exact h n (by simpa using hn)
-      let e : (Fin (_root_.FlatCircuit.numMeas (.mpp P :: c)) → F2) ≃
-          F2 × (Fin (_root_.FlatCircuit.numMeas c) → F2) :=
-        (Fin.consEquiv fun _ : Fin (_root_.FlatCircuit.numMeas c + 1) => F2).symm
-      rw [sum_filter, Fintype.sum_equiv e _ (fun p => if p.1 = u 0 ∧
-          ∀ n < c.length, posRecord c p.2 n = u (n + 1) then
-            _root_.FlatCircuit.branchOp c p.2 *
-              (Pauli.measProj P p.1 * ρ * (Pauli.measProj P p.1)ᴴ) *
-              (_root_.FlatCircuit.branchOp c p.2)ᴴ else 0)
-          fun r => ?_, Fintype.sum_prod_type, Fintype.sum_eq_single (u 0)]
-      · simp only [true_and, ← sum_filter]
-        rw [ih]
-        simp only [posOp, instrMat, Matrix.conjTranspose_mul, Matrix.mul_assoc]
-      · intro b hb
-        exact sum_eq_zero fun r _ => ite_eq_right_iff.2 fun h => absurd h.1 hb
-      · refine if_congr (hcond r) ?_ rfl
-        change _root_.FlatCircuit.branchOp c _ * Pauli.measProj P _ * ρ *
-          (_root_.FlatCircuit.branchOp c _ * Pauli.measProj P _)ᴴ = _
-        simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-        rfl
-
-end RecState
 end FTQCLean.Tower.Noiseless
 
 namespace FTQCLean.Tower
 
 open Noiseless
-
-namespace Frag
-
-variable {Q : Type} [Fintype Q] [DecidableEq Q] (P : Frag Q)
-
-/-- **The state of a record of locations is pure**: it is the projection onto the branch of
-the record applied to `|0…0⟩`, unnormalized. -/
-theorem recState_eq_vecMulVec (s : P.Loc → F2) :
-    P.recState s = vecMulVec (P.locOp s *ᵥ Pi.single 0 1) (star (P.locOp s *ᵥ Pi.single 0 1)) := by
-  rw [recState, filter_congr fun r _ => P.locRecord_eq_iff r s, sum_branchOp_conj,
-    ← locOp_eq_posOp, ρ₀, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, Matrix.star_mulVec]
-
-end Frag
 
 namespace Gadgets
 
