@@ -23,6 +23,8 @@ We characterize it by the variational inequality
 * `VI.ge_of_le`, `VI.le_of_ge`: its values stay within `[min y, max y]`.
 * `VI.mono`: it is monotone in the data: `y ≤ y'` pointwise implies `f ≤ f'`.
 * `VI.of_monotone`: monotone data are left unchanged.
+* `VI.pool`: **adjacent violators are pooled**: if `y_i > y_j` for consecutive `i < j`, then
+  `f_i = f_j` (the basic step of the pool-adjacent-violators algorithm).
 -/
 
 open Finset
@@ -174,5 +176,63 @@ theorem VI.mono (h : VI y f) (h' : VI y' f') (hyy : ∀ i, y i ≤ y' i) (i : Fi
 /-- Monotone data are their own isotonic regression. -/
 theorem VI.of_monotone (hy : Monotone y) : VI y y :=
   ⟨hy, fun g _ => by simp⟩
+
+/-- **Pooling adjacent violators.**  If `j` is the successor of `i` (`i < j`, nothing strictly
+between) and `y_i > y_j`, then the isotonic regression has `f_i = f_j`. -/
+theorem VI.pool (h : VI y f) {i j : Fin n} (hij : i < j) (hnext : ∀ k, i < k → j ≤ k)
+    (hviol : y j < y i) : f i = f j := by
+  classical
+  refine le_antisymm (h.1 hij.le) (not_lt.1 fun hlt => ?_)
+  set ε := (f j - f i) / 2 with hε
+  have hε0 : 0 < ε := by rw [hε]; linarith
+  -- shift `f_i` up and `f_j` down by `ε`
+  set g : Fin n → ℝ := fun k => if k = i then f i + ε else if k = j then f j - ε else f k
+  have hji : j ≠ i := ne_of_gt hij
+  have hg : Monotone g := by
+    intro a b hab
+    simp only [g]
+    rcases eq_or_ne a i with rfl | ha
+    · rcases eq_or_ne b a with rfl | hb
+      · simp
+      · have hab' : a < b := lt_of_le_of_ne hab (Ne.symm hb)
+        rcases eq_or_ne b j with rfl | hbj
+        · simp only [hji, ↓reduceIte]; linarith
+        · have hjb : j ≤ b := hnext b hab'
+          have : j < b := lt_of_le_of_ne hjb (Ne.symm hbj)
+          simp only [↓reduceIte, hb, hbj]
+          linarith [h.1 this.le]
+    · rcases eq_or_ne a j with rfl | haj
+      · have hb : b ≠ i := fun hb => by rw [hb] at hab; exact absurd hab (not_le.2 hij)
+        rcases eq_or_ne b a with rfl | hbj
+        · simp [hb]
+        · simp only [ha, ↓reduceIte, hb, hbj]
+          linarith [h.1 hab]
+      · simp only [ha, haj, ↓reduceIte]
+        rcases eq_or_ne b i with rfl | hb
+        · simp only [↓reduceIte]; linarith [h.1 hab]
+        · rcases eq_or_ne b j with rfl | hbj
+          · simp only [hb, ↓reduceIte]
+            have hai : a < b := lt_of_le_of_ne hab haj
+            have : a ≤ i := by
+              by_contra hc
+              push Not at hc
+              exact absurd (hnext a hc) (not_le.2 hai)
+            linarith [h.1 this]
+          · simp only [hb, hbj, ↓reduceIte]; exact h.1 hab
+  have hv := h.2 g hg
+  have hsum : ∑ k, (y k - f k) * (g k - f k) = (y i - f i) * ε - (y j - f j) * ε := by
+    rw [← add_sum_erase _ _ (mem_univ i), ← add_sum_erase _ _ (mem_erase.2 ⟨hji, mem_univ j⟩)]
+    have hz : ∑ k ∈ (univ.erase i).erase j, (y k - f k) * (g k - f k) = 0 := by
+      refine sum_eq_zero fun k hk => ?_
+      obtain ⟨hkj, hk'⟩ := mem_erase.1 hk
+      have hki := (mem_erase.1 hk').1
+      simp [g, hki, hkj]
+    rw [hz]
+    simp only [g, ↓reduceIte, hji]
+    ring
+  rw [hsum] at hv
+  have : (y i - y j) * ε ≤ (f i - f j) * ε := by nlinarith
+  have := le_of_mul_le_mul_right this hε0
+  linarith
 
 end Isotonic
