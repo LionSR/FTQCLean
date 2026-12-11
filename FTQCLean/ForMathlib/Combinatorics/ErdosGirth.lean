@@ -8,6 +8,7 @@ import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+import Mathlib.Combinatorics.SimpleGraph.Girth
 
 /-!
 # Graphs of large girth and large chromatic number
@@ -189,5 +190,150 @@ theorem choose_two_le_card_inside (A : Finset (Fin n)) : (#A).choose 2 ≤ #(ins
   rcases lt_or_gt_of_ne hxy with h | h
   · exact ⟨⟨(x, y), h⟩, by simp [inside, hx, hy], rfl⟩
   · exact ⟨⟨(y, x), h⟩, by simp [inside, hx, hy], Finset.pair_comm y x⟩
+
+theorem pair_of_lt {a b : Fin n} (h : a < b) : pair a b h.ne = ⟨(a, b), h⟩ := by
+  simp [pair, h]
+
+/-! ### Short cycles and girth -/
+
+/-- If a graph has no injective cyclic sequence of adjacent vertices of length `3 ≤ ℓ ≤ g`, then
+its girth exceeds `g`. -/
+theorem lt_egirth_of {V : Type*} (G : SimpleGraph V) (g : ℕ)
+    (h : ∀ ℓ, 3 ≤ ℓ → ℓ ≤ g → ∀ c : Fin ℓ → V, Function.Injective c →
+      ¬ ∀ i, G.Adj (c i) (c (nxt i))) : (g : ℕ∞) < G.egirth := by
+  rw [← ENat.add_one_le_iff (ENat.natCast_ne_top g), SimpleGraph.le_egirth]
+  intro u w hw
+  by_contra hlt
+  have hlen : w.length < g + 1 := by
+    have := not_le.1 hlt
+    exact_mod_cast this
+  have h3 := hw.three_le_length
+  refine h w.length h3 (by omega) (fun i => w.getVert i) ?_ ?_
+  · intro i j hij
+    exact Fin.ext (hw.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
+      (by simp only [Set.mem_ofPred_eq]; omega) hij)
+  · intro i
+    have hi := i.2
+    have hadj := w.adj_getVert_succ (i := i.val) hi
+    simp only [nxt]
+    rcases Nat.lt_or_ge (i.val + 1) w.length with h1 | h1
+    · rwa [Nat.mod_eq_of_lt h1]
+    · rw [show i.val + 1 = w.length by omega, SimpleGraph.Walk.getVert_length] at hadj
+      rwa [show i.val + 1 = w.length by omega, Nat.mod_self, SimpleGraph.Walk.getVert_zero]
+
+/-- The graph on `Fin n` with edge set `S`. -/
+def toGraph (S : Finset (Pair n)) : SimpleGraph (Fin n) where
+  Adj := Adj S
+  symm := ⟨fun _ _ h => adj_symm h⟩
+  loopless := ⟨fun _ h => h.1 rfl⟩
+
+/-! ### Expectations -/
+
+section Random
+
+variable (p : ℝ)
+
+open Classical in
+/-- The injective maps `Fin ℓ → Fin n`. -/
+noncomputable def inj (ℓ : ℕ) : Finset (Fin ℓ → Fin n) := {c | Function.Injective c}
+
+open Classical in
+/-- The injective `ℓ`-cycles of `S`. -/
+noncomputable def cyc (ℓ : ℕ) (S : Finset (Pair n)) : Finset (Fin ℓ → Fin n) :=
+  {c ∈ inj ℓ | IsCyc S c}
+
+open Classical in
+theorem prob_isCyc {ℓ : ℕ} (hℓ : 3 ≤ ℓ) (c : Fin ℓ → Fin n) (hc : Function.Injective c) :
+    ∑ S : Finset (Pair n), (if IsCyc S c then wt p S else 0) = p ^ ℓ := by
+  have h := sum_weight_superset p (cycEdges c hc (by omega))
+  rw [card_cycEdges c hc hℓ] at h
+  rw [← h]
+  refine sum_congr rfl fun S _ => ?_
+  by_cases hS : IsCyc S c
+  · simp [hS, (isCyc_iff c hc (by omega)).1 hS]
+  · simp [hS, mt (isCyc_iff c hc (by omega)).2 hS]
+
+open Classical in
+/-- **The expected number of injective `ℓ`-cycles is at most `(n p)^ℓ`.** -/
+theorem expect_cyc_le {ℓ : ℕ} (hℓ : 3 ≤ ℓ) (hp : 0 ≤ p) :
+    ∑ S : Finset (Pair n), wt p S * #(cyc ℓ S) ≤ (n : ℝ) ^ ℓ * p ^ ℓ := by
+  calc ∑ S : Finset (Pair n), wt p S * #(cyc ℓ S)
+      = ∑ c ∈ inj ℓ, ∑ S : Finset (Pair n), (if IsCyc S c then wt p S else 0) := by
+        rw [sum_comm]
+        refine sum_congr rfl fun S _ => ?_
+        rw [cyc, card_filter, Nat.cast_sum, mul_sum]
+        refine sum_congr rfl fun c _ => ?_
+        split_ifs <;> simp
+    _ = ∑ c ∈ inj ℓ, p ^ ℓ :=
+        sum_congr rfl fun c hc => prob_isCyc p hℓ c (by simpa [inj] using hc)
+    _ ≤ (n : ℝ) ^ ℓ * p ^ ℓ := by
+        rw [sum_const, nsmul_eq_mul]
+        gcongr
+        have : #(inj ℓ : Finset (Fin ℓ → Fin n)) ≤ n ^ ℓ :=
+          (card_filter_le _ _).trans (by simp)
+        exact_mod_cast this
+
+open Classical in
+/-- The number of short cycles (lengths `3, …, g`). -/
+noncomputable def X (g : ℕ) (S : Finset (Pair n)) : ℕ := ∑ ℓ ∈ Icc 3 g, #(cyc ℓ S)
+
+open Classical in
+/-- The vertices on short cycles. -/
+noncomputable def bad (g : ℕ) (S : Finset (Pair n)) : Finset (Fin n) :=
+  (Icc 3 g).biUnion fun ℓ => (cyc ℓ S).biUnion fun c => univ.image c
+
+theorem card_bad_le (g : ℕ) (S : Finset (Pair n)) : #(bad g S) ≤ g * X g S := by
+  unfold bad X
+  rw [mul_sum]
+  refine card_biUnion_le.trans (sum_le_sum fun ℓ hℓ => ?_)
+  calc #((cyc ℓ S).biUnion fun c => univ.image c) ≤ ∑ c ∈ cyc ℓ S, #(univ.image c) :=
+        card_biUnion_le
+    _ ≤ ∑ _c ∈ cyc ℓ S, g :=
+        sum_le_sum fun c _ => card_image_le.trans (by simp [(mem_Icc.1 hℓ).2])
+    _ = g * #(cyc ℓ S) := by rw [sum_const, smul_eq_mul, mul_comm]
+
+theorem expect_X_le (g : ℕ) (hp : 0 ≤ p) :
+    ∑ S : Finset (Pair n), wt p S * X g S ≤ ∑ ℓ ∈ Icc 3 g, (n : ℝ) ^ ℓ * p ^ ℓ := by
+  simp only [X, Nat.cast_sum, mul_sum]
+  rw [sum_comm]
+  exact sum_le_sum fun ℓ hℓ => expect_cyc_le p (mem_Icc.1 hℓ).1 hp
+
+/-- `S` has an independent set of size `a`. -/
+def HasIndep (a : ℕ) (S : Finset (Pair n)) : Prop :=
+  ∃ A : Finset (Fin n), #A = a ∧ Disjoint (inside A) S
+
+open Classical in
+/-- **The probability of an independent `a`-set is at most `C(n, a) (1 - p)^{C(a, 2)}`.** -/
+theorem prob_indep_le (a : ℕ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    ∑ S : Finset (Pair n), (if HasIndep a S then wt p S else 0) ≤
+      (n.choose a : ℝ) * (1 - p) ^ (a.choose 2) := by
+  have hnn : ∀ (B : Finset (Fin n)) (S : Finset (Pair n)),
+      0 ≤ (if Disjoint (inside B) S then wt p S else 0) := fun B S => by
+    split_ifs
+    · exact wt_nonneg hp0 hp1 S
+    · exact le_rfl
+  calc ∑ S : Finset (Pair n), (if HasIndep a S then wt p S else 0)
+      ≤ ∑ S : Finset (Pair n), ∑ A ∈ powersetCard a (univ : Finset (Fin n)),
+          (if Disjoint (inside A) S then wt p S else 0) := by
+        refine sum_le_sum fun S _ => ?_
+        split_ifs with h
+        · obtain ⟨A, hA, hd⟩ := h
+          have hmem : A ∈ powersetCard a (univ : Finset (Fin n)) :=
+            mem_powersetCard.2 ⟨subset_univ _, hA⟩
+          refine le_trans ?_ (single_le_sum
+            (f := fun A => if Disjoint (inside A) S then wt p S else 0)
+            (fun B _ => hnn B S) hmem)
+          simp [hd]
+        · exact sum_nonneg fun B _ => hnn B S
+    _ = ∑ A ∈ powersetCard a (univ : Finset (Fin n)), (1 - p) ^ #(inside A) := by
+        rw [sum_comm]
+        exact sum_congr rfl fun A _ => sum_weight_disjoint p _
+    _ ≤ ∑ _A ∈ powersetCard a (univ : Finset (Fin n)), (1 - p) ^ (a.choose 2) := by
+        refine sum_le_sum fun A hA => pow_le_pow_of_le_one (by linarith) (by linarith) ?_
+        rw [← (mem_powersetCard.1 hA).2]
+        exact choose_two_le_card_inside A
+    _ = _ := by rw [sum_const, card_powersetCard, card_univ, Fintype.card_fin, nsmul_eq_mul]
+
+end Random
 
 end ErdosGirth
