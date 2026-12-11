@@ -139,9 +139,7 @@ theorem recState_eq_vecMulVec (s : P.Loc → F2) :
 
 end Frag
 
-end FTQCLean.Tower
-
-namespace FTQCLean.Tower.OutCirc
+namespace OutCirc
 
 variable {Out O : Type} [Fintype O] (X : OutCirc Out O)
 
@@ -160,4 +158,6 @@ theorem prepares_iff {fr : (X.circ.Loc → F2) → Symp O F2} {ρ : Matrix (O �
     Matrix.vecMulVec_mul]
   simp only [Matrix.star_mulVec]
 
-end FTQCLean.Tower.OutCirc
+end OutCirc
+
+end FTQCLean.Tower
