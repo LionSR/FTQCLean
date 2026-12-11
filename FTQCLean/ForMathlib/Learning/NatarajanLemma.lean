@@ -163,6 +163,7 @@ theorem card_le_tails_add_pairs {n : ℕ} (H : Finset (Fin (n + 1) → Y)) :
     rw [this]
     omega
 
+omit [DecidableEq Y] in
 /-- **Natarajan's lemma.**  A class of functions `Fin n → Y` whose N-shattered sets all have
 size at most `d` has at most `∑_{i ≤ d} C(n,i) (k(k-1))^i` members, where `k = |Y|`. -/
 theorem card_le_Φ : ∀ (n d : ℕ) (H : Finset (Fin n → Y)),
