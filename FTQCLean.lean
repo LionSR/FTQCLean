@@ -793,6 +793,7 @@ import FTQCLean.ForMathlib.Probability.BretagnolleHuber
 import FTQCLean.ForMathlib.Probability.MorrisCounter
 import FTQCLean.ForMathlib.Probability.ReservoirSampling
 import FTQCLean.ForMathlib.Probability.Birthday
+import FTQCLean.ForMathlib.Probability.PaleyZygmund
 import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
