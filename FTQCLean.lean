@@ -722,6 +722,7 @@ import FTQCLean.ForMathlib.Learning.ShapleyValue
 import FTQCLean.ForMathlib.Learning.NashWelfare
 import FTQCLean.ForMathlib.Learning.RoundRobin
 import FTQCLean.ForMathlib.Learning.EnvyCycle
+import FTQCLean.ForMathlib.Learning.EnvyFreeCake
 import FTQCLean.ForMathlib.Learning.Agreement
 import FTQCLean.ForMathlib.Learning.BackwardInduction
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
