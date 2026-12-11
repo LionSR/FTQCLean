@@ -3,7 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.Stabilizer.SmallSetFlipSingleShot
+import FTQCLean.Stabilizer.LocalStochasticSet
+import FTQCLean.Stabilizer.SmallSetFlipSector
+import FTQCLean.FT.Decoding.MultiRound
 
 /-!
 # Witnesses for the residual of small-set-flip: a rate independent of the cluster radius
@@ -31,13 +33,11 @@ arbitrary random set of syndrome errors with a local stochastic law of rate `ps 
 probability that `S` has a witness is at most `(e 2^b σ) ^ |S|` once `2 e Δ 2^b σ ≤ 1`. Neither
 the rate nor the threshold involves a cluster radius or the size of the code.
 
-**Why this matters (BE-17).** The residual regions of
-`SmallSetFlip.residual_rounds_isLocalStochastic` are the radius-`d` cluster neighbourhoods of
-the syndrome-error qubits. A single syndrome error places its whole neighbourhood, up to
-`V = ⌈d² (e D)^d⌉` qubits, in the region, so when one syndrome-error qubit has probability `ps`
-the rate of that region is at least `ps ^ {1/V}`. This is the source of the factor `2 ^ V` and
-of the bit rate `s' ^ V'`, `s ≤ … ^ V`, in `CircuitMemory.memBitRate`, and so of the dependence
-of the memory threshold on `d`. The Peierls estimate for the non-sparse event
+**Why this matters (BE-17).** A residual region built from the radius-`d` cluster
+neighbourhoods of the syndrome-error qubits contains, for a single syndrome error, its whole
+neighbourhood of up to `V = ⌈d² (e D)^d⌉` qubits, so when one syndrome-error qubit has
+probability `ps` the rate of that region is at least `ps ^ {1/V}`, and a memory threshold built
+on such regions depends on `d`. The Peierls estimate for the non-sparse event
 (`IsLocalStochasticSet.sum_not_sparse_le`) already has the threshold `2 e D q < 1`,
 `p ≤ q ^ (1 + M Δ)`, independent of `d`. A witnessed region instead has the rate
 `e 2^b ps^{1/c}` of `isLocalStochasticSet_of_witness`, independent of `d`.

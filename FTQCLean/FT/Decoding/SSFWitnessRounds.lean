@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Decoding.SSFWitness
-import FTQCLean.FT.ConstantOverheadMemoryHandoff
 
 /-!
 # Single-shot rounds of small-set-flip with witnessed residuals: a radius-free threshold

@@ -230,8 +230,7 @@ theorem dual_graphStab_id (C : CSSCode Q) {H : Matrix ρ Q F2}
 /-- **For the identity correction `cssGate` prepares the encoded Bell pair at frame level**: if
 the kernel of `H` is exactly `C_X^⊥`, every `Z`-type input error of `cssGate H C_Z id`
 propagates into the stabilizer group `CSSCode.bellStab` of the encoded Bell pair. For
-`hgp H₁ H₂` the kernel condition holds for the `X` check matrix
-(`CSSCode.hgp_cssGate_id_mem_bellStab`). -/
+`hgp H₁ H₂` the kernel condition holds for the `X` check matrix. -/
 theorem cssGate_id_mem_bellStab (C : CSSCode Q) {H : Matrix ρ Q F2}
     (hH : ∀ z, H *ᵥ z = 0 ↔ z ∈ C.C_X.dual) (v : Symp (cssGate H C.C_Z LinearMap.id).circ.Q F2)
     (hv : Symp.x v = 0) :

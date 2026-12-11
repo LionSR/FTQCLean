@@ -49,13 +49,12 @@ qubit reuse inside the tower is not expressed (Gottesman's width-`2n` encoder is
   `FTQCLean.Tower.Gadgets.Unenc.card_lev_loc_le`.
 * `FTQCLean.Tower.card_cssState_loc_le`.
 * `FTQCLean.Tower.Steane.steaneUnenc_sizeConst`: `K = 391`.
-* `FTQCLean.Tower.pow_mul_half_pow_towerLevel_le`,
-  `FTQCLean.Tower.tendsto_pow_mul_half_pow_towerLevel`: the level condition.
+* `FTQCLean.Tower.pow_mul_half_pow_towerLevel_le`: the level condition.
 * `FTQCLean.Tower.Steane.card_lev_cssState_q_le`,
   `FTQCLean.Tower.Steane.card_lev_cssState_pair_q_le`: the explicit polylogarithmic bound.
 -/
 
-open Finset Filter Topology
+open Finset
 
 namespace FTQCLean.Tower
 
@@ -224,20 +223,6 @@ theorem pow_mul_half_pow_towerLevel_le (β : ℕ) {N : ℕ} (hN : 1 ≤ N) :
     (pow_pos two_pos _) hN', one_mul]
   calc (N : ℝ) ^ β * N = (N : ℝ) ^ (β + 1) := (pow_succ _ _).symm
     _ ≤ _ := hpow'
-
-/-- **The level condition along a family**: if `N i → ∞`, then
-`N i ^ β (1/2) ^ (2 ^ ℓ i - 1) → 0` for `ℓ i = towerLevel β (N i)` (the hypothesis `htow` of
-`CSSCode.hgp_family_sympGateChain_outcome_tv_le`). -/
-theorem tendsto_pow_mul_half_pow_towerLevel (β : ℕ) {N : ℕ → ℕ}
-    (hN : Tendsto N atTop atTop) :
-    Tendsto (fun i ↦ ((N i ^ β : ℕ) : ℝ) * (1 / 2 : ℝ) ^ (2 ^ towerLevel β (N i) - 1)) atTop
-      (𝓝 0) := by
-  have h0 : Tendsto (fun i ↦ 1 / (N i : ℝ)) atTop (𝓝 0) :=
-    (tendsto_inv_atTop_zero.comp ((tendsto_natCast_atTop_atTop (R := ℝ)).comp hN)).congr
-      fun i => by simp [one_div]
-  refine squeeze_zero' (Eventually.of_forall fun i => by positivity) ?_ h0
-  filter_upwards [hN.eventually_ge_atTop 1] with i hi
-  exact pow_mul_half_pow_towerLevel_le β hi
 
 /-! ### The Steane unencoding tower -/
 

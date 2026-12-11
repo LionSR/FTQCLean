@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CSSGateState
-import FTQCLean.FT.ConstantOverheadSectorSum
+import FTQCLean.FT.BlockPair
 
 /-!
 # The ancillas of teleported Clifford gates on both sectors
@@ -14,7 +14,7 @@ data through the encoded state `(I ⊗ U)(|00⟩ + |11⟩)` on two blocks and co
 block by a Pauli operator that depends on the Bell measurement. For a Clifford gate the
 correction acts on Pauli errors by a linear map `Λ` of the symplectic space `Symp Q F2`, which
 may mix the `X` and the `Z` part. This file states the hypothesis `h0` of the unencoding tower for
-full Pauli errors, through the direct-sum sector of `FTQCLean/FT/ConstantOverheadSectorSum.lean`:
+full Pauli errors, through the direct sum of the two sectors (`CircuitMemory.sumStab`):
 
 * the checks `CSSCode.sympCheck HX HZ` act by `HZ` on the `X` part and by `HX` on the `Z` part,
   and the stabilizers `CSSCode.sympStab C` are the pairs `(x, z)` with `x ∈ C_X` and `z ∈ C_Z`;

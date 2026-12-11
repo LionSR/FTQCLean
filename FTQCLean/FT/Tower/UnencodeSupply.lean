@@ -28,9 +28,9 @@ turns the first into the second:
   bound on their failure events (`supply_of_ancillaQuality`), and the instance for the Steane
   tower (`Steane.steane_supply`).
 
-The joint tail bound of the injected regions with the faults of the memory is the subject of
-`FTQCLean/FT/ConstantOverheadJointNoise.lean`; for it the enumerator bound of the bad families
-of the Steane unencoding gadget is recorded here (`Steane.enumerator_unencodeGadget_bad_le`).
+The joint law of the injected regions with the faults of the circuit is the subject of
+`FTQCLean/FT/Noise/JointLaw.lean`; for it the enumerator bound of the bad families of the Steane
+unencoding gadget is recorded here (`Steane.enumerator_unencodeGadget_bad_le`).
 
 **Scope restriction (frame level; representative modulo `Sp`):** the injected error is the
 representative, not the residual itself: the two differ by an element of the stabilizer

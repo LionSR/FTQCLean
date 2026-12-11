@@ -632,14 +632,6 @@ core and changes nothing in it.
   `eq_pairDiag_add_onSnd`), whose `Z` sector lies in `graphStab H C_Z id` for every `H` vanishing
   on `C_X^⊥` (`zSector_mem_graphStab_of_mem_bellStab`); hence `h0` for a Bell-pair preparation
   whose single-qubit `Z` errors propagate into `bellStab` (`OutCirc.h0_bellStab_of_zAt`).
-- `FT/ConstantOverheadAncillaTower.lean`: the general statements feeding the Steane tower into
-  the chain, for an arbitrary chain and arbitrary preparations:
-  `GateChain.ancillaQuality_of_steaneTower`,
-  and `IsSSFSector.gateChain_fails_le_of_steaneTower`,
-  with the ancilla residual, its region and the correction of the gate identified with those of
-  the tower by equations, the circuit hypotheses and `h0` on each preparation, and the tower
-  fault laws as hypotheses (all discharged for the ancillas `cssGate` in `CSSGateTower.lean` and
-  `FT/ConstantOverheadJointNoise.lean`).
 - `CSSBellPrep.lean`: pivot bases of binary codes (`PivotBasis`: coordinates `P` and `g_p ∈ V`
   equal to `δ_p` on `P` with `v = ∑_{p ∈ P} v_p g_p` on `V`; `PivotBasis.nonempty` for every
   `V`), the encoding network `|+⟩` on `P`, `|0⟩` elsewhere, `CNOT p → j` for `(g_p)_j = 1`, which
@@ -662,35 +654,14 @@ core and changes nothing in it.
   `(I ⊗ Ū)|Φ̄⟩` is a state-level statement, not proved. The logical controlled-`NOT` within one
   block acts on `Z`-type operators by `logicalCnotZ xt zc`, preserves `C_Z` for `xt ∈ C_Z^⊥`
   (`logicalCnotZ_mem`) and is not the identity for `xt, zc ≠ 0` (`logicalCnotZ_ne_id`).
-- `CSSGateTower.lean`: `sympGateChain`, the chain on both sectors whose gate of stage `k` uses
-  the ancilla prepared by `X k` and unencoded by the Steane tower and the Pauli-frame correction
-  `Λ k`, with the ancilla residual, ancilla region and correction those of the tower by
-  definition; the kernels of the check matrices of `hgp H₁ H₂`
-  (`CSSCode.hgpHX_mulVec_eq_zero_iff`, `CSSCode.hgpHZ_mulVec_eq_zero_iff`); and
-  `CSSCode.hgp_cssGate_id_mem_bellStab`, the frame-level Bell pair for `hgp H₁ H₂`.
-- `FT/ConstantOverheadJointNoise.lean`: one adversarial local stochastic noise law on all
-  locations, the extraction locations of the `N` memory stages together with the locations of
-  the `N` Steane unencoding towers (`JointLoc`): tower fault paths are restrictions of the global
-  path, tower faults are the adversary's Pauli choices, admissible by construction, and ideal
-  tower records are sampled independently with the product of the ideal record laws, as in
-  `Circ.out_eq`. The endpoint `CSSCode.hgp_sympGateChain_outcome_tv_le_of_jointNoise`: for any
-  Pauli-frame corrections `Λ k` preserving the stabilizers, the law of the logical outcome of
-  `sympGateChain` on both sectors of `hgp H₁ H₂` (one small-set-flip decoder on their direct sum,
-  the residual handed on along the witnessed regions `CSSCode.hgpSympWitRule`), read out
-  transversally after `N` stages, is within total variation `∑ stages + ε` of the law of the
-  ideal logical outcome, for `p ≤ hgpSympWitThreshold Δ₁ Δ₂ Δ₁' Δ₂' c L`, a constant independent
-  of the decoding radius that contains the memory rates, `levelRatio 1 p ≤ 1/2` and
-  `√(40 p) ≤ memResRate`; the readout flips are the readout bits of the last stage
-  (`jointReadout`), so no hypothesis on the towers or on the readout flips is left.
-  `hgp_cssGateChain_outcome_tv_le_of_jointNoise` and
-  `hgp_logicalCnotChain_outcome_tv_le_of_jointNoise` are its instances with logical CSS gates and
-  with the logical controlled-`NOT` at every gate stage;
-  `CSSCode.hgp_family_sympGateChain_outcome_tv_le` (`FT/ConstantOverheadGateFamily.lean`) is its `ε`, `k₀` form along a family of codes, and
-  `CSSCode.exists_hgp_family_sympGateChain_outcome_tv_le` (`FT/ConstantOverheadExistence.lean`)
-  states that form for the random-lift family. Scope: one joint decoder for both sectors, frame
-  level with ideal outcome strings as data, a perfect initial block, an adversary choosing as a
-  function of the fault path only (not record-adaptive), Pauli faults on tower locations, and no
-  separate locations for the teleportation circuit and the final readout.
+- `FT/Noise/JointLaw.lean`: one adversarial local stochastic noise law on the locations of a
+  circuit together with the locations of `N` towers that prepare its ancillas (`JointLoc`):
+  tower fault paths are restrictions of the global path (`towerPath`), tower faults are the
+  adversary's Pauli choices, admissible by construction (`adm_towerFault`), and ideal tower
+  records are sampled independently with the product of the ideal record laws, as in
+  `Circ.out_eq`. The single-shot engine instantiates it with the Steane towers
+  (`FT/SingleShotJointNoise.lean`, `FT/SingleShotInjectSteane.lean`); the constant-overhead
+  theorem it feeds is recorded in `docs/coverage/hgp_constant_overhead.md`.
 
 ## Circuit types: one semantics, canonical middle layers
 

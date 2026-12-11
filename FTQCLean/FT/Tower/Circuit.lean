@@ -321,9 +321,6 @@ noncomputable def recLaw (s : P.Loc → F2) : ℝ :=
 def Adm (Φ : Finset P.Loc) (F : P.Loc → Symp Q F2) : Prop :=
   (∀ l ∉ Φ, F l = 0) ∧ ∀ l, Symp.support (F l) ⊆ (P.op l).support
 
-theorem adm_zero (Φ : Finset P.Loc) : P.Adm Φ 0 :=
-  ⟨fun _ _ => rfl, fun l => by simp [Symp.support]⟩
-
 theorem Adm.eq_zero {F : P.Loc → Symp Q F2} (h : P.Adm ∅ F) : F = 0 :=
   funext fun l => h.1 l (notMem_empty l)
 

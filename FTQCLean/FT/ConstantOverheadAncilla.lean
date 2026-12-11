@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ConstantOverheadGateChain
+import FTQCLean.FT.BlockPair
 import FTQCLean.FT.Counting.BadFamily
 
 /-!
@@ -18,13 +18,15 @@ Section 6, lines 449–502 and Figure `fig:FTprep`; Fawzi–Grospellier–Leverr
 local stochastic error of rate `O(p)` from the unencoding step, except on a logical failure
 event of the concatenated computation, whose probability is made small by the choice of level.
 
-This file states the unencoding step as an interface at the level of Pauli errors of the
-output block (the level of `FT/ConstantOverheadGate.lean`) and derives from it the hypothesis
-`CircuitMemory.AncillaQuality` of the gate stages (link 7 of the chain in
-`docs/coverage/constant_overhead.md`).
+This file states the quality of a supplied ancilla pair (`CircuitMemory.AncillaQuality`) and the
+unencoding step as an interface at the level of Pauli errors of the output block; the Steane
+unencoding tower of `FT/Tower/Unencode*.lean` constructs it.
 
 ## Main definitions
 
+* `CircuitMemory.AncillaQuality`: the residual of an ancilla pair is supported, up to an element
+  of the stabilizer subspace of the pair, in a random region with a local stochastic law, except
+  with a given probability.
 * `CircuitMemory.UnencodeGadget`: for every output qubit, a set of locations (the gadget that
   unencodes that qubit) and a bad family of sets of its own locations; the location sets of
   different qubits are disjoint.
@@ -39,31 +41,6 @@ output block (the level of `FT/ConstantOverheadGate.lean`) and derives from it t
   used: the bad sets of distinct qubits are disjoint, so the event that a set `A` of qubits is
   bad is witnessed by the union of disjoint bad sets, whose enumerator is the product of the
   enumerators (He–Nguyen–Pattison, `2508.08246v2`, Proposition 2.8).
-* `CircuitMemory.UnencodeGadget.ancillaQuality`: if moreover, outside a logical failure event of
-  probability at most `η`, the residual of an ancilla pair prepared jointly (one gadget on the
-  disjoint union `Q ⊕ Q` of the two blocks) is supported, up to an element of the stabilizer
-  subspace `Sp` of the pair, in the bad region, the pair satisfies `AncillaQuality` at rate `c p`
-  with failure probability `η`; `ancillaQuality_of_le` raises the rate to any `b ≥ c p`, such as
-  `memResRate D k`.
-* `CircuitMemory.IsSSFSector.gateChain_fails_le_of_unencode`: the chain of memory and gate
-  stages of `FT/ConstantOverheadGateChain.lean` with the ancilla hypothesis replaced by an
-  unencoding gadget at every gate stage.
-
-**Scope restriction (unencoding interface; FGL single-shot constants):** the concatenated
-computation and its unencoding are not constructed here. What is assumed, at every gate stage:
-a fault set of the preparation with a local stochastic law of rate `p` on the probability space
-of all errors (no independence from the other errors); an unencoding gadget whose bad families
-for distinct output qubits lie on disjoint location sets, with enumerator at most `c p` at rate
-`p` for each qubit; a logical failure event of the concatenated computation of probability at
-most `η`; and, outside that event, the residual of the ancilla pair supported, up to an element of
-the stabilizer subspace `Sp` of the ideal pair, in the bad region (a logical success of the
-concatenated computation leaves only the errors of the unencoding gadgets, each on its own
-qubit). The rate `c p` must be at most the rate
-`ρ` of the memory rule of the chain (`IsMemRule`), at most the memory residual rate
-`memResRate D k`; for the witnessed regions it involves no cluster radius. FGL Lemma 5 states
-the output error conditionally on the complement of the failure event;
-here, as in `AncillaQuality`, the bad region is local stochastic unconditionally, and the
-residual is supported in it outside the failure event.
 -/
 
 open Finset Matrix
@@ -71,6 +48,30 @@ open Finset Matrix
 namespace CircuitMemory
 
 open SmallSetFlip
+
+/-! ## Supplied ancilla blocks -/
+
+section Quality
+
+variable {Q : Type*} [Fintype Q] [DecidableEq Q]
+
+open Classical in
+/-- **The quality of a supplied ancilla block pair** (Gottesman `1310.2984v3`, Section 6,
+lines 441–502): the region `J` of the disjoint union of the two blocks has a local stochastic
+law of rate `b` (on the probability space of all errors, no independence assumed), and the
+residual `A` of the pair fails to be supported in `J`, up to an element of the stabilizer
+subspace `Sp` of the pair, with probability at most `δ`. The subspace `Sp` is that of the ideal
+ancilla state, which may contain logical operators of each block, such as `Z̄ ⊗ Z̄` for the
+encoded Bell pair (`graphStab`). -/
+structure AncillaQuality {Ω : Type*} [Fintype Ω] (w : Ω → ℝ) (Sp : Submodule F2 (Q ⊕ Q → F2))
+    (A : Ω → Q ⊕ Q → F2) (J : Ω → Finset (Q ⊕ Q)) (b δ : ℝ) : Prop where
+  /-- The region of the pair has a local stochastic law of rate `b`. -/
+  region : IsLocalStochasticSet w J b
+  /-- The residual fails to be supported in its region modulo `Sp` with probability at most
+  `δ`. -/
+  fail_le : ∑ ω with ¬ IsSupportedMod Sp (A ω) (J ω), w ω ≤ δ
+
+end Quality
 
 /-! ## The unencoding gadget -/
 
@@ -140,128 +141,6 @@ theorem isLocalStochasticSet_region {Ω : Type*} [Fintype Ω] {w : Ω → ℝ}
     _ ≤ ∏ _ ∈ A, c * p := prod_le_prod₀ (fun q _ ↦ hen0 q) fun q _ ↦ henum q
     _ = (c * p) ^ #A := prod_const _
 
-open Classical in
-/-- **An ancilla pair prepared jointly and unencoded satisfies `AncillaQuality`** (Gottesman
-`1310.2984v3`, Section 6, lines 449–502; FGL `1808.03821`, Lemma 5). Let `U` be an unencoding
-gadget whose output qubits are the two blocks `Q ⊕ Q` of the pair (the pair is one computation),
-let the preparation faults `F` have a local stochastic law of rate `p ≥ 0` on the probability
-space `(Ω, w)` of all errors, with the enumerator of every bad family at most `c p`, and let the
-residual `A` of the pair be supported, up to an element of `Sp`, in the bad region outside an
-event `fail` (the logical failure of the concatenated computation) of probability at most `η`. Then
-the pair satisfies `AncillaQuality` with region the bad region, rate `c p` and failure
-probability `η`.
-
-**Scope restriction (unencoding interface; FGL single-shot constants):** see the module
-docstring. -/
-theorem ancillaQuality {Ω : Type*} [Fintype Ω] {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω)
-    (U : UnencodeGadget Λ (Q ⊕ Q)) {Sp : Submodule F2 (Q ⊕ Q → F2)} {A : Ω → Q ⊕ Q → F2}
-    {F : Ω → Finset Λ} {fail : Ω → Prop} {p c η : ℝ} (hp : 0 ≤ p)
-    (hF : IsLocalStochasticSet w F p)
-    (henum : ∀ q, (U.bad q).enumerator (fun _ ↦ p) ≤ c * p)
-    (hsupp : ∀ ω, ¬ fail ω → IsSupportedMod Sp (A ω) (U.region (F ω)))
-    (hη : ∑ ω with fail ω, w ω ≤ η) :
-    AncillaQuality w Sp A (fun ω ↦ U.region (F ω)) (c * p) η where
-  region := U.isLocalStochasticSet_region hw0 hp hF henum
-  fail_le := by
-    refine le_trans (sum_le_sum_of_subset_of_nonneg (fun ω hω ↦ ?_) fun ω _ _ ↦ hw0 ω) hη
-    refine mem_filter.2 ⟨mem_univ _, ?_⟩
-    by_contra hf
-    exact (mem_filter.1 hω).2 (hsupp ω hf)
-
-open Classical in
-/-- **`AncillaQuality` at any larger rate**, such as the memory residual rate `memResRate D k`:
-under the hypotheses of `ancillaQuality`, with `0 ≤ c` and `c p ≤ b`, the pair satisfies
-`AncillaQuality` at rate `b` with failure probability `η`.
-
-**Scope restriction (unencoding interface; FGL single-shot constants):** see the module
-docstring. -/
-theorem ancillaQuality_of_le {Ω : Type*} [Fintype Ω] {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω)
-    (U : UnencodeGadget Λ (Q ⊕ Q)) {Sp : Submodule F2 (Q ⊕ Q → F2)} {A : Ω → Q ⊕ Q → F2}
-    {F : Ω → Finset Λ} {fail : Ω → Prop} {p c η b : ℝ} (hp : 0 ≤ p) (hc : 0 ≤ c)
-    (hcb : c * p ≤ b) (hF : IsLocalStochasticSet w F p)
-    (henum : ∀ q, (U.bad q).enumerator (fun _ ↦ p) ≤ c * p)
-    (hsupp : ∀ ω, ¬ fail ω → IsSupportedMod Sp (A ω) (U.region (F ω)))
-    (hη : ∑ ω with fail ω, w ω ≤ η) :
-    AncillaQuality w Sp A (fun ω ↦ U.region (F ω)) b η :=
-  have h := U.ancillaQuality hw0 hp hF henum hsupp hη
-  ⟨h.region.mono_rate (mul_nonneg hc hp) hcb, h.fail_le⟩
-
 end UnencodeGadget
-
-/-! ## The chain with unencoded ancillas -/
-
-section Chain
-
-variable {Q C : Type*} [Fintype Q] [Fintype C] [DecidableEq Q] [DecidableEq C] {T : ℕ}
-  {H : Matrix C Q F2} {𝓕 : Finset (Q → F2)} {S : Submodule F2 (Q → F2)}
-  {Sp : ℕ → Submodule F2 (Q ⊕ Q → F2)} {G : SimpleGraph Q} [DecidableRel G.Adj]
-  {c W M Δ D V' : ℕ}
-
-omit [Fintype C] [DecidableEq C] in
-open Classical in
-/-- **Every gate stage of a chain receives an ancilla pair of `AncillaQuality`** from an
-unencoding gadget `U k` at every gate stage `k`: the region of the pair of stage `k` is the bad
-region of the preparation faults `F`, the faults have a local stochastic law of rate `p ≥ 0`, the
-enumerators are at most `cU p ≤ b` with `0 ≤ cU`, and outside the logical failure event
-`fail k`, of probability at most `η k`, the residual of the pair is supported in the region
-modulo the stabilizer subspace `Sp k` of the pair. -/
-theorem GateChain.ancillaQuality_of_unencode {Ω : Type*} [Fintype Ω] {w : Ω → ℝ}
-    (hw0 : ∀ ω, 0 ≤ w ω) (γ : GateChain Ω Q C T) {Λ : Type*} [DecidableEq Λ]
-    (U : ℕ → UnencodeGadget Λ (Q ⊕ Q)) (F : Ω → Finset Λ) (fail : ℕ → Ω → Prop)
-    {p cU b : ℝ} (η : ℕ → ℝ) (hp : 0 ≤ p) (hc : 0 ≤ cU) (hcb : cU * p ≤ b)
-    (hF : IsLocalStochasticSet w F p)
-    (henum : ∀ k ∈ γ.gate, ∀ q, ((U k).bad q).enumerator (fun _ ↦ p) ≤ cU * p)
-    (hreg : ∀ k ∈ γ.gate, ∀ ω, γ.ancReg k ω = (U k).region (F ω))
-    (hsupp : ∀ k ∈ γ.gate, ∀ ω, ¬ fail k ω → IsSupportedMod (Sp k) (γ.anc k ω) (γ.ancReg k ω))
-    (hη : ∀ k ∈ γ.gate, ∑ ω with fail k ω, w ω ≤ η k) :
-    ∀ k ∈ γ.gate, AncillaQuality w (Sp k) (γ.anc k) (γ.ancReg k) b (η k) := by
-  intro k hk
-  have hJ : γ.ancReg k = fun ω ↦ (U k).region (F ω) := funext (hreg k hk)
-  rw [hJ]
-  exact (U k).ancillaQuality_of_le hw0 hp hc hcb hF (henum k hk)
-    (fun ω hf ↦ by rw [← hreg k hk ω]; exact hsupp k hk ω hf) (hη k hk)
-
-open Classical in
-/-- **A chain of memory and teleported-gate stages with unencoded ancillas** (Gottesman
-`1310.2984v3`, Main Theorem 1 condition (iv), Sections 5 to 7, the ancillas of Section 6,
-lines 449–502; FGL `1808.03821`, Lemma 5). The hypotheses of
-`CircuitMemory.IsSSFSector.gateChain_fails_le` (a memory rule `reg` at a rate
-`ρ ≤ memResRate D k₀`), with its ancilla hypothesis replaced by: the preparation faults `F` of
-all ancilla pairs have a local stochastic law of rate `p ≥ 0` on the probability space of all
-errors; at every gate stage `k` an unencoding gadget `U k` on the two blocks has enumerators at
-most `cU p` at rate `p`, with `0 ≤ cU` and `cU p ≤ ρ`; the ancilla region of stage `k` is the bad
-region of `U k`; and outside a logical failure event of probability at most `η k` the residual of
-the ancilla pair is supported in it modulo a subspace `Sp k` that matches the correction of the
-gate (`IsPairStab`). Then the probability that the chain fails within `N` stages is at most the
-initial failure probability plus `∑_{k < N} (T ε + [k ∈ gate] (η k + ε))`, and the region after
-`N` stages is local stochastic at rate `ρ`.
-
-**Scope restriction (unencoding interface; FGL single-shot constants):** see the module
-docstring. -/
-theorem IsSSFSector.gateChain_fails_le_of_unencode (hH : IsSSFSector H 𝓕 S G c W M Δ D V')
-    {d : ℕ} (hd1 : 1 ≤ d) (hdW : d ≤ W + 1) {Ω : Type*} [Fintype Ω] {w : Ω → ℝ}
-    (hw0 : ∀ ω, 0 ≤ w ω) (hw1 : ∑ ω, w ω = 1) (γ : GateChain Ω Q C T)
-    {reg : Finset Q → (Q → F2) → Finset (ConstantOverheadCircuit.Bit Q C T) → Finset Q} {ρ : ℝ}
-    (hρ : ρ ≤ memResRate D (1 + M * Δ))
-    (hrule : IsMemRule H 𝓕 S reg w γ.bits ρ (memPeierls (Fintype.card Q) D d))
-    (hinit : IsLocalStochasticSet w γ.initReg ρ)
-    (hideal : ∀ k ω, H *ᵥ γ.ideal k ω = 0)
-    (hSp : ∀ k ∈ γ.gate, IsPairStab H S (Sp k) (γ.corr k))
-    {Λ : Type*} [DecidableEq Λ] (U : ℕ → UnencodeGadget Λ (Q ⊕ Q)) (F : Ω → Finset Λ)
-    (fail : ℕ → Ω → Prop) {p cU : ℝ} (η : ℕ → ℝ) (hp : 0 ≤ p) (hc : 0 ≤ cU)
-    (hcb : cU * p ≤ ρ) (hF : IsLocalStochasticSet w F p)
-    (henum : ∀ k ∈ γ.gate, ∀ q, ((U k).bad q).enumerator (fun _ ↦ p) ≤ cU * p)
-    (hreg : ∀ k ∈ γ.gate, ∀ ω, γ.ancReg k ω = (U k).region (F ω))
-    (hsupp : ∀ k ∈ γ.gate, ∀ ω, ¬ fail k ω → IsSupportedMod (Sp k) (γ.anc k ω) (γ.ancReg k ω))
-    (hη : ∀ k ∈ γ.gate, ∑ ω with fail k ω, w ω ≤ η k) (N : ℕ) :
-    ∑ ω with γ.Fails H 𝓕 reg S Sp N ω, w ω ≤
-      ∑ ω with ¬ IsSupportedMod S (γ.init ω) (γ.initReg ω), w ω +
-        ∑ k ∈ range N, (T * memPeierls (Fintype.card Q) D d +
-          if k ∈ γ.gate then η k + memPeierls (Fintype.card Q) D d else 0) ∧
-    IsLocalStochasticSet w (γ.state H 𝓕 reg N).2 ρ :=
-  hH.gateChain_fails_le hd1 hdW hw0 hw1 γ ((mul_nonneg hc hp).trans hcb) hρ hrule hinit hideal
-    hSp η (γ.ancillaQuality_of_unencode hw0 U F fail η hp hc hcb hF henum hreg hsupp hη) N
-
-end Chain
 
 end CircuitMemory

@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.UnencodeBad
 import FTQCLean.FT.Tower.ZInputFault
-import FTQCLean.FT.ConstantOverheadSectorSum
+import FTQCLean.FT.BlockPair
 
 /-!
 # The output of preparation and unencoding

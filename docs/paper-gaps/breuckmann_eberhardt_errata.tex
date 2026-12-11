@@ -666,35 +666,29 @@ when $\Phi$ is sparse. A component on which no check of $\Psi$ acts sees only th
 its own residual, which robustness forces to vanish; its residual is a stabilizer. Hence the
 residual after one round is equivalent modulo the stabilizers to a vector supported on connected
 sets $C$ with $|C| < d$ and $|C| \le (1 + M\Delta)|C \cap \Phi|$, each acted on by a check of
-$\Psi$; with probability at least $1 - n/(eD)\cdot(2eDq)^d/(1-2eDq)$ when $\Phi$ is local
-stochastic of rate $p \le q^{1+M\Delta}$. Instance: the $Z$-errors of quantum expander codes.
-\paragraph{Formalized (single-shot: the law of the residual and many rounds).} Call a random
-set $X$ local stochastic of rate $p$ when $\Pr(A \subseteq X) \le p^{|A|}$ for every $A$. Two
-facts about such sets are proved: if $X$ and $Y$ have rates $a$ and $b$ (no independence
-assumed) then $X \cup Y$ has rate $\sqrt a + \sqrt b$; and if every location has a neighbourhood
-of at most $V$ sites, every site lies in at most $V$ neighbourhoods, and the faulty sites have
-rate $p \le s^V$ ($0 \le s \le 1$), then the set of locations whose neighbourhood meets a fault
-has rate $2^V s$. The cluster neighbourhood of a qubit (the qubits sharing with it a connected
-set of fewer than $d$ qubits) has at most $V = \lceil d^2 (eD)^d\rceil$ qubits. One round:
-except with the Peierls probability above, the residual lies (modulo stabilizers) in the union
-of the clusters touched by $\Psi$, and this region is local stochastic of rate $2^V s$ when the
-fault set has rate $p \le s^V$. Many rounds: run the decoder on the accumulated error of the
-previous round plus fresh data errors, with fresh syndrome errors (the residual of the library's
-multi-round recursion). If in round $r$ the data faults have rate $p_d$ and the qubits of the
-faulty checks rate $p_s \le s^V$, with no independence between rounds, and
-$\sqrt{\sqrt{2^V s} + \sqrt{p_d}} + \sqrt{p_s} \le q^{1+M\Delta}$ with $2eDq < 1$, then after $T$
-rounds, except with probability $T$ times the Peierls bound, the residual lies modulo
-stabilizers in the cluster neighbourhood of the syndrome faults of the last round, which is
-local stochastic of rate $2^V s$, independent of $T$. The rates do not compound because the
-residual of each round is confined near that round's syndrome faults alone; the faults of a
-round are the previous region, the fresh data faults and the fresh syndrome faults.
-\paragraph{Scope restriction (single-shot, remaining).} The constants are crude: the residual
-rate $2^V s$ with $V = \lceil d^2(eD)^d\rceil$ requires a syndrome fault rate of at most
-$2^{-V(V+1)}$ for a residual rate below $1/2$, far from FGL's constants, and the threshold
-$(2eD)^{-(1+M\Delta)}$ and the exponent $\min(m_1,m_2)+1$ are those of the argument above. A
-syndrome fault is charged to the qubits of its check, so the rates are hypotheses on these
-charged sets. The running time, and the use of the residual law in Gottesman's construction
-(L724), are not formalized.
+$\Psi$. Instance: the $Z$-errors of quantum expander codes.
+\paragraph{Formalized (single-shot: many rounds).} Call a random set $X$ local stochastic of
+rate $p$ when $\Pr(A \subseteq X) \le p^{|A|}$ for every $A$. Two facts about such sets are
+proved: if $X$ and $Y$ have rates $a$ and $b$ (no independence assumed) then $X \cup Y$ has rate
+$\sqrt a + \sqrt b$; and if every location has a neighbourhood of at most $V$ sites, every site
+lies in at most $V$ neighbourhoods, and the faulty sites have rate $p \le s^V$
+($0 \le s \le 1$), then the set of locations whose neighbourhood meets a fault has rate $2^V s$.
+The iteration over rounds follows Fawzi, Grospellier and Leverrier \cite{FGL18} (Lemmas~18
+and~19, Theorem~6): after a round that does not fail, the residual is equivalent modulo
+stabilizers to a reduced error every subset of whose support has a witness among the checks with
+a syndrome error, and such a region is local stochastic of rate $e\,2^b\sigma$ when the checks
+with a syndrome error have rate $p_s \le \sigma^c$ ($b$ the column weight, $c$ the witness
+constant), whatever the incoming residual. If in every round the data faults have rate $p_d$ and
+the qubits of the faulty checks rate $p_q$, with no independence between rounds, and
+$\sqrt{\sqrt{e\,2^b\sigma} + \sqrt{p_d}} + \sqrt{p_q} \le q^{k}$ with $2eDq < 1$, then after $T$
+rounds, except with the initial failure probability plus $T$ times the Peierls bound, the
+residual lies modulo stabilizers in a region local stochastic of rate $e\,2^b\sigma$; no
+hypothesis involves the radius $d$. The witness property of one round is proved for the
+$Z$-errors and the $X$-errors of $\mathrm{HGP}(H_1, H_2)$ at defect $\delta < 1/16$.
+\paragraph{Scope restriction (single-shot, remaining).} A syndrome fault is charged to the
+qubits of its check, so the rates are hypotheses on these charged sets. The running time is not
+formalized; the use of the residual law in Gottesman's construction (L724) is carried by the
+constant-overhead development recorded in \texttt{docs/coverage/hgp\_constant\_overhead.md}.
 \paragraph{Lean.} \leanid{SmallSetFlip.decoder},
 \leanid{SmallSetFlip.add_decoder_mem_of_robust_of_colWeight},
 \leanid{SmallSetFlip.exists_card_uniqueNbr_ge}, \leanid{SmallSetFlip.exists_local_flip},
@@ -711,16 +705,16 @@ charged sets. The running time, and the use of the residual law in Gottesman's c
 \leanid{SmallSetFlip.sum_decoder_fail_le}, \leanid{CSSCode.sum_ssfDecoder_hgp_fail_le}
 (\texttt{Stabilizer/SmallSetFlipStochastic.lean}); with syndrome errors
 \leanid{SmallSetFlip.exists_add_decoder_noisy_of_sparse},
-\leanid{SmallSetFlip.sum_decoder_noisy_fail_le},
 \leanid{CSSCode.exists_ssfDecoder_hgp_noisy_of_sparse}
 (\texttt{Stabilizer/SmallSetFlipNoisyClusters.lean}); single-shot
 \leanid{SmallSetFlip.IsLocalStochasticSet}, \leanid{SmallSetFlip.IsLocalStochasticSet.union},
-\leanid{SmallSetFlip.sum_subset_nbhd_le}, \leanid{SmallSetFlip.clusterNbhd},
-\leanid{SmallSetFlip.card_clusterNbhd_le}, \leanid{SmallSetFlip.residual_isLocalStochastic},
-\leanid{SmallSetFlip.residual_isLocalStochastic_clusterNbhd},
-\leanid{SmallSetFlip.exists_residual_mem_of_sparse},
-\leanid{SmallSetFlip.residual_rounds_isLocalStochastic}
-(\texttt{Stabilizer/SmallSetFlipSingleShot.lean}).
+\leanid{SmallSetFlip.sum_subset_nbhd_le} (\texttt{Stabilizer/LocalStochasticSet.lean}),
+\leanid{SmallSetFlip.isLocalStochasticSet_of_witness} (\texttt{FT/Decoding/SSFWitness.lean}),
+\leanid{SmallSetFlip.exists_isWitness_of_stopped}
+(\texttt{FT/Decoding/SSFWitnessComponents.lean}), \leanid{CSSCode.hasWitnessedRounds_hgp}
+(\texttt{FT/Decoding/SSFWitnessDeterministic.lean}), \leanid{CSSCode.hasWitnessedRoundsX_hgp}
+(\texttt{FT/Decoding/SSFWitnessDual.lean}), \leanid{SmallSetFlip.residual_rounds_witnessed}
+(\texttt{FT/Decoding/SSFWitnessRounds.lean}).
 
 \begin{thebibliography}{9}
 \bibitem{BE21}
@@ -742,5 +736,8 @@ LDPC codes}. arXiv:2009.03921.
 \bibitem{LTZ15}
 A.~Leverrier, J.-P. Tillich and G.~Z\'emor.
 \emph{Quantum expander codes}. arXiv:1504.00822.
+\bibitem{FGL18}
+O.~Fawzi, A.~Grospellier and A.~Leverrier.
+\emph{Constant overhead quantum fault-tolerance with quantum expander codes}. arXiv:1808.03821.
 \end{thebibliography}
 \end{document}

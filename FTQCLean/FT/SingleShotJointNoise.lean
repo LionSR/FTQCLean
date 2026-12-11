@@ -3,8 +3,12 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ConstantOverheadJointNoise
+import FTQCLean.FT.Decoding.SSFWitnessDual
+import FTQCLean.FT.Noise.JointLaw
+import FTQCLean.FT.Schema.Law
 import FTQCLean.FT.SingleShotInject
+import FTQCLean.FT.Tower.Post.SelLevelSite
+import FTQCLean.FT.Tower.SympGateState
 import FTQCLean.FT.Tower.UnencodeSupply
 
 /-!
@@ -13,7 +17,7 @@ import FTQCLean.FT.Tower.UnencodeSupply
 Gottesman's Main Theorem (`arXiv:1310.2984v3`, Theorem `thm:main`, lines 139–154) assumes one
 adversarial local stochastic noise model on the whole simulating circuit: the extraction circuit
 of the memory and the concatenated circuits that prepare the ancillas of the teleported gates
-(Section 6). `FTQCLean/FT/ConstantOverheadJointNoise.lean` builds the sample space of such a law
+(Section 6). `FTQCLean/FT/Noise/JointLaw.lean` builds the sample space of such a law
 for any type `α` of memory locations (`ConstantOverheadJointNoise.JointLoc`) and any choices of
 the adversary at them (`ConstantOverheadJointNoise.JointSampleOf`). This file takes `α` to be
 the physical locations `Λ ⊕ RLoc β Q T` of the single-shot engine and its read-out, and proves
@@ -47,7 +51,7 @@ of degree at most `V` (`V ≥ 2`) gives rate `2 ^ V s` for `c p ≤ s ^ V`
 injected errors are the representatives of the tower residuals modulo the stabilizer subspaces
 `Sp k` of the ideal pairs (`FTQCLean/FT/Tower/UnencodeSupply.lean`); that a difference in `Sp k`
 does not change the outcome law is a statement about states, not proved here
-(`docs/paper-gaps/gottesman_unencoding.tex`). As in `FTQCLean/FT/ConstantOverheadJointNoise.lean`,
+(`docs/paper-gaps/gottesman_unencoding.tex`). As in `FTQCLean/FT/Noise/JointLaw.lean`,
 the faults of the tower locations are Pauli operators chosen as a function of the fault path.
 -/
 

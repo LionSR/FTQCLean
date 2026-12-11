@@ -7,6 +7,24 @@ approximate; where a file was not read, this is said. Lean code in this document
 sketch: field names and universe details must be fixed against the cited files when a unit is
 carried out.
 
+**Later change (single-block constant-overhead line removed).** The single-block
+constant-overhead line built on the witnessed-region decoder analysis has since been deleted: the
+files `FT/ConstantOverhead{AncillaHGP,AncillaTower,ChainRun,CircuitBoth,CircuitBothWitness,
+Existence,Gate,GateChain,GateFamily,GateHGP,GateWitness,JointNoise,Memory,MemoryFamily,
+MemoryHandoff,MemoryStages,MemoryWitness,SectorSum}.lean`, `FT/Decoding/SSFWitnessSum.lean`,
+`FT/Tower/CSSGateTower.lean` and `Stabilizer/SmallSetFlipSingleShot.lean`, with the declarations
+they held (`GateChain`, `GateStage`, `MemFails`, `AncFails`, `memPeierls`, `hgpWitThreshold`,
+`memResRate`, `memory_residual_rounds_circuit`, `residual_rounds_from`,
+`residual_rounds_isLocalStochastic`, the chain endpoints `CSSCode.hgp_*Chain_outcome_tv_le*`,
+`tvDist_map_le_of_agree`, and others). The constant-overhead theorem is now carried by the
+single-shot engine (`FT/HGPSingleShot*.lean`, `FT/SingleShot*.lean`; ledger in
+`docs/coverage/hgp_constant_overhead.md`). Of the deleted files, `IsLocalStochasticSet` and its
+lemmas moved to `Stabilizer/LocalStochasticSet.lean`, `IsSSFSector` to
+`Stabilizer/SmallSetFlipSector.lean`, the two-block maps (`pairSymp`, `sumStab`, `graphStab`) to
+`FT/BlockPair.lean`, and the joint law of a tower with the circuit to `FT/Noise/JointLaw.lean`.
+Where the sections below cite the deleted files or declarations, they describe the tree as it
+stood when this proposal was written.
+
 ## 1. Relation to `docs/architecture.md`
 
 `docs/architecture.md` (v1) describes a tree that was planned before most of the library existed
@@ -61,7 +79,7 @@ constant-overhead developments use neither.
 |---|---|---|---|
 | `IsLocalStochastic w p` | `FT/Noise/LocalStochastic.lean` (713 dependents) | 132 | probability weight on `Finset Loc`, rate per location |
 | `AdvNoise N I` | `FT/Threshold/NoisyCircuit.lean` (413 dependents) | 67 | weight on an index type `I`, fault path `I → Finset Loc`, realisations, rate per location |
-| `SmallSetFlip.IsLocalStochasticSet w X p` | `Stabilizer/SmallSetFlipSingleShot.lean` | 18 | weight on any `Ω`, fault set `X : Ω → Finset β`, one uniform rate, no normalisation |
+| `SmallSetFlip.IsLocalStochasticSet w X p` | `Stabilizer/LocalStochasticSet.lean` (then `Stabilizer/SmallSetFlipSingleShot.lean`) | 18 | weight on any `Ω`, fault set `X : Ω → Finset β`, one uniform rate, no normalisation |
 
 The core file has `mono`, `mixture` and three union-bound lemmas, but no restriction, embedding,
 pushforward or union lemma. Those exist as 71 separate `isLocalStochastic_*` lemmas in 24 other
@@ -917,7 +935,7 @@ and M6 have fixed the target file names; H2 after M7 and after `cssGates` has sh
 
 | Open item | What is missing | Units needed first |
 |---|---|---|
-| threshold for constant overhead independent of the block length (the `ε, k₀` form; for the chain of memory and teleported-gate stages the threshold no longer depends on the decoding radius `d`, `CSSCode.hgp_family_sympGateChain_outcome_tv_le`, by the witnessed regions of FGL Lemma 19 rather than a contracting decoder) | an `IsContracting` decoder property with constants depending only on degrees and expansion; the residual bound as `FaultSetBound` with a rate independent of `n`; percolation bound `prob_maxConnAlpha_ge_le` used through L5 | M2, M3, M6; then M8 for the chain |
+| threshold for constant overhead independent of the block length (the `ε, k₀` form; for the chain of memory and teleported-gate stages the threshold no longer depends on the decoding radius `d`, by the witnessed regions of FGL Lemma 19 rather than a contracting decoder; now carried by the single-shot engine, `SingleShotCSSFamily.staggered_overhead_tele_frame`) | an `IsContracting` decoder property with constants depending only on degrees and expansion; the residual bound as `FaultSetBound` with a rate independent of `n`; percolation bound `prob_maxConnAlpha_ge_le` used through L5 | M2, M3, M6; then M8 for the chain |
 | two error sectors from one interleaved extraction circuit | one circuit `syndromeRounds` over `cssGates` with both check types; the two sector problems from `Presentation.sector`; both sector fault sets obtained from one location fault set by `FaultSetBound.image`; failure is the union of the two sector failures, so no independence is needed | M2, M7, M9; then M8 |
 | state-level anchoring (`cssGate` prepares `(I ⊗ Ū)|Φ̄⟩`; frame results imply state results) | `StateSem` for the gate sets and the frame ⇒ record and record ⇔ state bridges; a tower `Certificate` with sound state semantics gives the Kraus-model `FTGadgets` | M7, H2, M13; QICLean static-shape circuits (U4) or a local substitute |
 | initial-state preparation (the perfect initial block is a hypothesis today) | a preparation `Stage` with `R = PUnit` whose `Good'` is the memory invariant; uses unencoding (`UnencodeBad.lean`, coverage unit U15) and `FT/FTPreparation.lean` | M2, M6, M8; coverage units U15, U16 |

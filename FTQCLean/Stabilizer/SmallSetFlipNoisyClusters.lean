@@ -40,11 +40,10 @@ the residual on `K` is a stabilizer. The residual is the sum of its restrictions
 components; the clean ones sum to a stabilizer `x`, and `e + D(H e + D) + x` is the sum of the
 restrictions to the components touched by `Ψ`.
 
-**Scope restriction (FGL single-shot, deterministic core):** the source's conclusion that the
-residual is a local stochastic error of rate controlled by the syndrome noise needs a
-percolation bound on the clusters touched by `Ψ`, which is not formalized; here the probability
-estimate (`SmallSetFlip.sum_decoder_noisy_fail_le`) bounds only the probability that `Φ` is not
-sparse, and the iteration over rounds is not stated. Recorded in
+**Scope restriction (FGL single-shot, deterministic core):** this file is the deterministic
+core only. The source's conclusion that the residual is a local stochastic error of rate
+controlled by the syndrome noise, and its iteration over rounds, are proved from it through the
+witnesses of `FT/Decoding/SSFWitness*.lean`. Recorded in
 `docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section BE-17.
 
 Source: O. Fawzi, A. Grospellier and A. Leverrier, *Constant overhead quantum fault-tolerance
@@ -55,8 +54,6 @@ J. N. Eberhardt, *Quantum low-density parity-check codes*, arXiv:2103.06309v2, �
 
 * `SmallSetFlip.card_exists_ne_zero_le`: the checks acting on `A` number at most `Δ |A|`.
 * `SmallSetFlip.exists_add_decoder_noisy_of_sparse`: the deterministic single-round statement.
-* `SmallSetFlip.sum_decoder_noisy_fail_le`: the same with probability at least
-  `1 - n / (e D) · (2 e D q)^d / (1 - 2 e D q)` for a local stochastic fault set.
 * `CSSCode.exists_ssfDecoder_hgp_noisy_of_sparse`: the statement for the `Z`-errors of quantum
   expander codes.
 -/
@@ -305,60 +302,6 @@ theorem exists_add_decoder_noisy_of_sparse [DecidableEq ι] (H : Matrix ρ ι F2
       exact hKq (ite_eq_right_of_eq_false _ _ (eq_false hn))
     exact ⟨G.compIn U q₀, hqK, SimpleGraph.isConnectedFinset_compIn hq₀,
       (hsmall q₀ hq₀).2, (hsmall q₀ hq₀).1, hKP⟩
-
-open Classical in
-/-- **One noisy round of the small-set-flip decoder against local stochastic noise** (FGL,
-arXiv:1808.03821, Theorem 2 with syndrome errors, generic form, the probability that the fault
-set is sparse; Breuckmann–Eberhardt, arXiv:2103.06309v2, §5, L724). Under the hypotheses of
-`exists_add_decoder_noisy_of_sparse` and of `sum_decoder_fail_le` (`1 ≤ d ≤ W + 1`, `G` of degree
-at most `D ≥ 1`, a local stochastic distribution `w` of fault sets of qubits with rate `p`,
-`p ≤ q ^ (1 + M Δ)`, `2 e D q < 1`), let `err Φ` be a data error supported in `Φ` and
-`synd Φ` a syndrome error whose nonzero checks act only on qubits of `Φ` (a syndrome fault is
-charged to the qubits of its check). Then, except with probability at most
-`n / (e D) · (2 e D q)^d / (1 - 2 e D q)`, the residual is equivalent modulo `S` to a vector
-supported on connected sets `C` with `|C| < d`, `|C| ≤ (1 + M Δ) |C ∩ Φ|`, acted on by a
-nonzero check of `synd Φ`.
-
-**Scope restriction (FGL single-shot, deterministic core):** the local stochastic law of the
-residual is not derived; see the module docstring and
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`, section BE-17. -/
-theorem sum_decoder_noisy_fail_le [DecidableEq ι] (H : Matrix ρ ι F2)
-    (𝓕 : Finset (ι → F2)) (S : Submodule F2 (ι → F2)) (G : SimpleGraph ι) [DecidableRel G.Adj]
-    {c W M Δ D d : ℕ}
-    (hcheck : ∀ i q q', q ≠ q' → H i q ≠ 0 → H i q' ≠ 0 → G.Adj q q')
-    (hflip : ∀ F ∈ 𝓕, ∀ q q', q ≠ q' → F q ≠ 0 → F q' ≠ 0 → G.Adj q q')
-    (hM : ∀ F ∈ 𝓕, hammingNorm F ≤ M)
-    (hcol : ∀ q, hammingNorm (fun i ↦ H i q) ≤ Δ)
-    (hrob : ∀ ε : ι → F2, hammingNorm ε ≤ W → H *ᵥ ε ≠ 0 →
-      ∃ F ∈ 𝓕, F ≠ 0 ∧ hammingNorm F + c * hammingNorm (H *ᵥ (ε + F)) ≤
-        c * hammingNorm (H *ᵥ ε))
-    (hdist : ∀ ε : ι → F2, hammingNorm ε ≤ W → H *ᵥ ε = 0 → ε ∈ S)
-    (hdW : d ≤ W + 1) (hd1 : 1 ≤ d)
-    (hD : ∀ v, (G.neighborFinset v).card ≤ D) (hD1 : 1 ≤ D)
-    {w : Finset ι → ℝ} {p q : ℝ} (hw : IsLocalStochastic w fun _ ↦ p) (hq0 : 0 ≤ q)
-    (hpq : p ≤ q ^ (1 + M * Δ)) (hr : 2 * Real.exp 1 * (D : ℝ) * q < 1)
-    (err : Finset ι → ι → F2) (herr : ∀ Φ q, err Φ q ≠ 0 → q ∈ Φ)
-    (synd : Finset ι → ρ → F2) (hsynd : ∀ Φ i, synd Φ i ≠ 0 → ∀ q, H i q ≠ 0 → q ∈ Φ) :
-    ∑ Φ with ¬ ∃ x ∈ S, ∀ q,
-        (err Φ + decoder H 𝓕 (H *ᵥ err Φ + synd Φ) + x) q ≠ 0 →
-        ∃ C : Finset ι, q ∈ C ∧ G.IsConnectedFinset C ∧ C.card < d ∧
-          C.card ≤ (1 + M * Δ) * (C ∩ Φ).card ∧ ∃ i, synd Φ i ≠ 0 ∧ ∃ q' ∈ C, H i q' ≠ 0,
-      w Φ ≤
-      (Fintype.card ι : ℝ) / (Real.exp 1 * (D : ℝ)) * (2 * Real.exp 1 * (D : ℝ) * q) ^ d /
-        (1 - 2 * Real.exp 1 * (D : ℝ) * q) := by
-  refine le_trans ?_ (G.prob_exists_fracFaulty_connected_le (k := 1 + M * Δ) (by omega) hD hD1
-    hd1 hw hq0 hpq hr)
-  refine sum_le_sum_of_subset_of_nonneg (fun Φ hΦ ↦ ?_) fun Φ _ _ ↦ hw.nonneg Φ
-  refine mem_filter.2 ⟨mem_univ _, ?_⟩
-  by_contra hne
-  refine (mem_filter.1 hΦ).2 ?_
-  obtain ⟨x, hx, hres⟩ := exists_add_decoder_noisy_of_sparse H 𝓕 S G hcheck hflip hM hcol hrob
-    hdist hdW Φ (univ.filter fun i ↦ synd Φ i ≠ 0)
-    (fun i hi ↦ hsynd Φ i (mem_filter.1 hi).2) hne (err Φ) (herr Φ) (synd Φ)
-    (fun i hi ↦ mem_filter.2 ⟨mem_univ _, hi⟩)
-  refine ⟨x, hx, fun q hq ↦ ?_⟩
-  obtain ⟨C, hqC, hC, hCd, hCk, i, hi, q', hq', hiq'⟩ := hres q hq
-  exact ⟨C, hqC, hC, hCd, hCk, i, (mem_filter.1 hi).2, q', hq', hiq'⟩
 
 end SmallSetFlip
 

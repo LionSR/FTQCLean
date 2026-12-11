@@ -27,8 +27,8 @@ neighbours, which is more than `39 Δ / 40` once `δ < 1/80` (`uniqA40_of_isVert
 gives `UniqA40 H W`, `UniqB40 H W` and `SingleShot.Key (hgpHX H H) (gen H) (stab H) 5 W` for
 `W = min(m₁, m₂) + 1`, and `Z`-distance at least `W` (`key_of_isLTZExpanding`). The defect
 `1/80` is what this route needs: `key40` asks for a unique-neighbour fraction above `39/40`, and
-vertex expansion with defect `δ` guarantees only `1 - 2 δ`. At the defect `δ = 1/20` of the lift
-family of `FTQCLean/FT/ConstantOverheadExistence.lean` the guaranteed fraction is `9/10`.
+vertex expansion with defect `δ` guarantees only `1 - 2 δ`; at defect `δ = 1/20`, for instance,
+the guaranteed fraction is `9/10`.
 
 **The lift family.** The random lifts of `RandomLift.exists_isLTZExpanding` reach any defect
 `δ < 1/6` once the base degrees are at least `2/δ`. With `δ < 1/80` they are inputs of the
