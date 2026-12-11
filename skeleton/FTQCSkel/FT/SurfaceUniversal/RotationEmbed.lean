@@ -186,17 +186,118 @@ theorem vec_checkSupp_mem_stageRot (hL : 2 ≤ L) {t : Bool} {c : Site}
       rw [Bool.eq_iff_iff]
       exact ⟨split4_of_patchDRot hL, fun h => patchDRot_of_split4_adj hL hc h hadj⟩
 
+/-- A neighbour, in the initial region, of a site of the data patch lies in the data patch:
+the four ancilla patches are at distance two from it. -/
+theorem patchD_of_adj_start {x y u v : ℕ} (hp : patchD L x y = true)
+    (hadj : adj (x, y) (u, v) = true ∨ adj (u, v) (x, y) = true)
+    (hs : start L u v = true) : patchD L u v = true := by
+  simp only [patchD, start, uni, ancT, ancR, ancB, ancL, box, adj, Bool.or_eq_true,
+    Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hp hadj hs ⊢
+  simp only [a_def, b_def] at hp hadj hs ⊢
+  omega
+
+/-- The data patch lies in the initial region. -/
+theorem start_of_patchD {x y : ℕ} (h : patchD L x y = true) : start L x y = true := by
+  simp [start, uni, h]
+
+/-- A check of the initial region at a site of the data patch is a check of the data patch. -/
+theorem checkSupp_start_of_patchD {c : Site} (hc : patchD L c.1 c.2 = true) :
+    checkSupp (start L) c = checkSupp (patchD L) c := by
+  funext x y
+  simp only [checkSupp]
+  cases hadj : adj (x, y) c
+  · simp
+  · simp only [Bool.and_true]
+    rw [Bool.eq_iff_iff, Bool.and_eq_true, Bool.and_eq_true]
+    exact ⟨fun h => ⟨patchD_of_adj_start hc (Or.inr hadj) h.1, h.2⟩,
+      fun h => ⟨start_of_patchD h.1, h.2⟩⟩
+
+/-- A check of the initial region off the data patch vanishes on the data patch. -/
+theorem resD_vec_checkSupp_start (hL : 1 ≤ L) {c : Site} (hc : patchD L c.1 c.2 = false)
+    (hs : start L c.1 c.2 = true) : resD L (vec L (checkSupp (start L) c)) = 0 := by
+  funext q
+  obtain ⟨i, hi⟩ := exists_site_eq (patchSite_mem_gq hL q).1
+  rw [resD, sum_ite_site_eq hi, vec_apply, hi, Pi.zero_apply]
+  cases hadj : adj (patchSite L q) c
+  · simp [checkSupp, hadj, ind]
+  · have := patchD_of_adj_start (patchSite_mem hL q).1.1 (Or.inl hadj) hs
+    rw [hc] at this
+    exact absurd this Bool.false_ne_true
+
+/-- An `X`-type generator of the initial stage fixes the embedded code states. -/
+theorem op_true_rotEin (hL : 2 ≤ L) {ψ : (SurfaceQubit (L - 1) → F2) → ℂ}
+    (hψ : ψ ∈ (surfaceCode (L - 1)).toStabCode.codeSpace) {g : Fin (N L) → F2}
+    (hg : g ∈ (stageD L).gens true) : op true g *ᵥ (rotEin L *ᵥ ψ) = rotEin L *ᵥ ψ := by
+  have h1 : 1 ≤ L := by omega
+  have hg' := hg
+  rw [stageD_gens, mem_gensOf] at hg'
+  obtain ⟨c, -, -, hcs, hct, rfl⟩ := hg'
+  funext y
+  change (Pauli.toMatrix (Pauli.ofX _) *ᵥ _) y = _
+  rw [SurfaceUniversal.toMatrix_ofX_mulVec_apply, rotEin_mulVec_apply, rotEin_mulVec_apply]
+  cases hcD : patchD L c.1 c.2
+  · have h0 := resD_vec_checkSupp_start h1 hcD hcs
+    have hA : vec L (checkSupp (start L) c) ∈ ancSpan L := Submodule.subset_span ⟨hg, h0⟩
+    rw [resD_add, h0, add_zero, add_right_comm, Submodule.add_mem_iff_left _ hA]
+  · obtain ⟨c0, hc0⟩ := (xSite_iff h1 _ _).1 ⟨hcD, hct⟩
+    have hv : vec L (checkSupp (start L) c) =
+        padD L (fun q => hgpHX (openRepCheck (L - 1)) (openRepCheck (L - 1)) c0 q) := by
+      rw [checkSupp_start_of_patchD hcD, padD_hgpHX h1 c0, hc0]
+    rw [hv, resD_add, resD_padD h1, padD_add, add_add_add_self,
+      SurfaceUniversal.apply_add_of_mem hψ _
+        (x := fun q => hgpHX (openRepCheck (L - 1)) (openRepCheck (L - 1)) c0 q)
+        (LinearCode.row_mem_ofGenerator _ c0)]
+
+/-- A `Z`-type generator of the initial stage fixes the embedded code states. -/
+theorem op_false_rotEin (hL : 2 ≤ L) {ψ : (SurfaceQubit (L - 1) → F2) → ℂ}
+    (hψ : ψ ∈ (surfaceCode (L - 1)).toStabCode.codeSpace) {g : Fin (N L) → F2}
+    (hg : g ∈ (stageD L).gens false) : op false g *ᵥ (rotEin L *ᵥ ψ) = rotEin L *ᵥ ψ := by
+  have h1 : 1 ≤ L := by omega
+  funext y
+  change (Pauli.toMatrix (Pauli.ofZ _) *ᵥ _) y = _
+  rw [SurfaceUniversal.toMatrix_ofZ_mulVec_apply, rotEin_mulVec_apply]
+  split_ifs with hA
+  swap
+  · rw [mul_zero]
+  have hgw : (y + padD L (resD L y)) ⬝ᵥ g = 0 := by
+    refine Submodule.span_induction (p := fun w _ => w ⬝ᵥ g = 0)
+      (fun w hw => (isCSS_stageD hL).1 w (show w ∈ _ ∧ _ from hw).1 g hg) (zero_dotProduct _)
+      (fun w z _ _ hw hz => by rw [add_dotProduct, hw, hz, add_zero])
+      (fun a w _ hw => by rw [smul_dotProduct, hw, smul_zero]) hA
+  have e : g ⬝ᵥ y = resD L y ⬝ᵥ resD L g := by
+    calc g ⬝ᵥ y = (y + padD L (resD L y)) ⬝ᵥ g + padD L (resD L y) ⬝ᵥ g := by
+          rw [← add_dotProduct, add_assoc, F2.vec_add_self, add_zero, dotProduct_comm]
+      _ = resD L y ⬝ᵥ resD L g := by rw [hgw, zero_add, padD_dotProduct]
+  rw [e]
+  have hg' := hg
+  rw [stageD_gens, mem_gensOf] at hg'
+  obtain ⟨c, -, -, hcs, hct, rfl⟩ := hg'
+  cases hcD : patchD L c.1 c.2
+  · rw [resD_vec_checkSupp_start h1 hcD hcs, dotProduct_zero, sgn_zero, one_mul]
+  · obtain ⟨c0, hc0⟩ := (zSite_iff h1 _ _).1 ⟨hcD, hct⟩
+    have hv : vec L (checkSupp (start L) c) =
+        padD L (fun q => hgpHZ (openRepCheck (L - 1)) (openRepCheck (L - 1)) c0 q) := by
+      rw [checkSupp_start_of_patchD hcD, padD_hgpHZ h1 c0, hc0]
+    have hz := congrFun (hψ _ (CSSCode.ofZ_mem_toStabCode
+      (LinearCode.row_mem_ofGenerator _ c0))) (resD L y)
+    rw [SurfaceUniversal.toMatrix_ofZ_mulVec_apply] at hz
+    rw [hv, resD_padD h1, dotProduct_comm]
+    exact hz
+
 /-- The amplitudes read from the rotated patch. -/
 theorem rotEout_mulVec_apply (φ : (Fin (N L) → F2) → ℂ) (x : SurfaceQubit (L - 1) → F2) :
     (rotEout L *ᵥ φ) x = φ (padR L x) := by
   simp [rotEout, Matrix.mulVec, dotProduct]
 
--- SKEL unit=g17.su3_rot_embedding size=L route=mem_gensOf, a check lies in patchD or off it
 /-- Code states embed as states of the initial stage with trivial signs. -/
 theorem rotEin_inStage (hL : 2 ≤ L) (ψ : (SurfaceQubit (L - 1) → F2) → ℂ)
     (hψ : ψ ∈ (surfaceCode (L - 1)).toStabCode.codeSpace) :
     InStage (stageD L) 0 (rotEin L *ᵥ ψ) := by
-  sorry
+  intro τ j hj
+  rw [Pi.zero_apply, Pi.zero_apply, sgn_zero, one_smul]
+  cases τ
+  · exact op_false_rotEin hL hψ (List.getElem_mem hj)
+  · exact op_true_rotEin hL hψ (List.getElem_mem hj)
 
 /-- `X̄` of the patch is `X̄_D`. -/
 theorem rotEin_X (hL : 2 ≤ L) (ψ : (SurfaceQubit (L - 1) → F2) → ℂ) :
