@@ -555,6 +555,7 @@ import FTQCLean.ForMathlib.Combinatorics.Inversions
 import FTQCLean.ForMathlib.Combinatorics.BinarySearch
 import FTQCLean.ForMathlib.Combinatorics.BubbleSort
 import FTQCLean.ForMathlib.Combinatorics.RyserFormula
+import FTQCLean.ForMathlib.Combinatorics.CraigInterpolation
 import FTQCLean.ForMathlib.Combinatorics.SpernerLemma
 import FTQCLean.ForMathlib.Combinatorics.Brouwer2D
 import FTQCLean.ForMathlib.Combinatorics.PoincareMiranda
