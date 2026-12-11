@@ -91,6 +91,7 @@ import FTQCLean.Classical.DoublyEven
 import FTQCLean.Classical.TernarySelfDual
 import FTQCLean.Classical.HammingWeights
 import FTQCLean.Classical.ReedMuller.ExtendedHammingDesign
+import FTQCLean.Classical.ReedMuller.BentCoveringRadius
 import FTQCLean.Classical.Cyclic.HartmannTzeng
 import FTQCLean.Classical.Cyclic.KeyEquation
 import FTQCLean.Classical.Cyclic.Sugiyama
