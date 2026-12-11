@@ -15,6 +15,9 @@ import Mathlib.Tactic.LinearCombination
 **Theorem** (`UnitDistance.unit_distance_le`; Erdős 1946). A set of `m` points in the plane
 determines at most `m/2 + m^{3/2}` pairs at distance `1`.
 
+**Theorem** (`UnitDistance.distinct_distances`; Erdős 1946). A set of `m ≥ 2` points in the
+plane determines at least `√((m - 2)/2)` distinct distances.
+
 **Proof.** Two distinct unit circles meet in at most two points
 (`UnitDistance.not_three_common`), so the unit-distance graph contains no `K_{2,3}`. The
 Kővári–Sós–Turán count (`KovariSosTuran.sum_choose_le`) gives `∑ₓ C(dₓ, 2) ≤ 2 C(m, 2)`, and
@@ -40,10 +43,10 @@ def sq (u v : ℝ × ℝ) : ℝ := (u.1 - v.1) ^ 2 + (u.2 - v.2) ^ 2
 /-- The algebra behind `not_three_common`, in coordinates relative to `x`: with `u = b - a`,
 `w = x - a` and `v = z - x`, a second common point `z ≠ x` of the two circles is
 `z = x + T u^⊥` with `T` determined by `u` and `w`. -/
-theorem second_point {u₁ u₂ w₁ w₂ v₁ v₂ : ℝ} (hu : 0 < u₁ ^ 2 + u₂ ^ 2)
-    (hv : v₁ ≠ 0 ∨ v₂ ≠ 0) (hxa : w₁ ^ 2 + w₂ ^ 2 = 1)
-    (hxb : (w₁ - u₁) ^ 2 + (w₂ - u₂) ^ 2 = 1) (hza : (w₁ + v₁) ^ 2 + (w₂ + v₂) ^ 2 = 1)
-    (hzb : (w₁ + v₁ - u₁) ^ 2 + (w₂ + v₂ - u₂) ^ 2 = 1) :
+theorem second_point {r s u₁ u₂ w₁ w₂ v₁ v₂ : ℝ} (hu : 0 < u₁ ^ 2 + u₂ ^ 2)
+    (hv : v₁ ≠ 0 ∨ v₂ ≠ 0) (hxa : w₁ ^ 2 + w₂ ^ 2 = r)
+    (hxb : (w₁ - u₁) ^ 2 + (w₂ - u₂) ^ 2 = s) (hza : (w₁ + v₁) ^ 2 + (w₂ + v₂) ^ 2 = r)
+    (hzb : (w₁ + v₁ - u₁) ^ 2 + (w₂ + v₂ - u₂) ^ 2 = s) :
     v₁ = -u₂ * (-2 * (w₂ * u₁ - w₁ * u₂) / (u₁ ^ 2 + u₂ ^ 2)) ∧
       v₂ = u₁ * (-2 * (w₂ * u₁ - w₁ * u₂) / (u₁ ^ 2 + u₂ ^ 2)) := by
   have horth : v₁ * u₁ + v₂ * u₂ = 0 := by linear_combination (hza - hzb - hxa + hxb) / 2
@@ -72,11 +75,12 @@ theorem second_point {u₁ u₂ w₁ w₂ v₁ v₂ : ℝ} (hu : 0 < u₁ ^ 2 + 
   rw [← htv]
   exact ⟨by rw [hv₁]; ring, by rw [hv₂]; ring⟩
 
-/-- **Two unit circles meet in at most two points**: if `a ≠ b`, there are no three distinct
-points at distance `1` from both `a` and `b`. -/
-theorem not_three_common {a b z₁ z₂ z₃ : ℝ × ℝ} (hab : a ≠ b) (h12 : z₁ ≠ z₂) (h13 : z₁ ≠ z₃)
-    (h23 : z₂ ≠ z₃) (ha₁ : sq z₁ a = 1) (ha₂ : sq z₂ a = 1) (ha₃ : sq z₃ a = 1)
-    (hb₁ : sq z₁ b = 1) (hb₂ : sq z₂ b = 1) (hb₃ : sq z₃ b = 1) : False := by
+/-- **Two circles with distinct centres meet in at most two points**: if `a ≠ b`, no three
+distinct points have squared distance `r` from `a` and `s` from `b`. -/
+theorem not_three_common {r s : ℝ} {a b z₁ z₂ z₃ : ℝ × ℝ} (hab : a ≠ b) (h12 : z₁ ≠ z₂)
+    (h13 : z₁ ≠ z₃) (h23 : z₂ ≠ z₃) (ha₁ : sq z₁ a = r) (ha₂ : sq z₂ a = r)
+    (ha₃ : sq z₃ a = r) (hb₁ : sq z₁ b = s) (hb₂ : sq z₂ b = s) (hb₃ : sq z₃ b = s) :
+    False := by
   simp only [sq] at *
   have hu : 0 < (b.1 - a.1) ^ 2 + (b.2 - a.2) ^ 2 := by
     by_contra hle
@@ -89,14 +93,14 @@ theorem not_three_common {a b z₁ z₂ z₃ : ℝ × ℝ} (hab : a ≠ b) (h12 
     by_contra h
     push Not at h
     exact hz (Prod.ext (by linarith [h.1]) (by linarith [h.2]))
-  have key : ∀ z : ℝ × ℝ, z₁ ≠ z → (z.1 - a.1) ^ 2 + (z.2 - a.2) ^ 2 = 1 →
-      (z.1 - b.1) ^ 2 + (z.2 - b.2) ^ 2 = 1 →
+  have key : ∀ z : ℝ × ℝ, z₁ ≠ z → (z.1 - a.1) ^ 2 + (z.2 - a.2) ^ 2 = r →
+      (z.1 - b.1) ^ 2 + (z.2 - b.2) ^ 2 = s →
       z.1 - z₁.1 = -(b.2 - a.2) * (-2 * ((z₁.2 - a.2) * (b.1 - a.1) - (z₁.1 - a.1) *
         (b.2 - a.2)) / ((b.1 - a.1) ^ 2 + (b.2 - a.2) ^ 2)) ∧
       z.2 - z₁.2 = (b.1 - a.1) * (-2 * ((z₁.2 - a.2) * (b.1 - a.1) - (z₁.1 - a.1) *
         (b.2 - a.2)) / ((b.1 - a.1) ^ 2 + (b.2 - a.2) ^ 2)) := by
     intro z hz hza hzb
-    refine second_point hu (hv z hz) ha₁ ?_ ?_ ?_
+    refine second_point (s := s) hu (hv z hz) ha₁ ?_ ?_ ?_
     · linear_combination hb₁
     · linear_combination hza
     · linear_combination hzb
@@ -123,7 +127,7 @@ theorem free (T : Finset P) (hT : #T = 2) : #(KovariSosTuran.common (N P) T) < 3
     (two_lt_card (s := KovariSosTuran.common (N P) {a, b})).mp (by omega)
   simp only [KovariSosTuran.common, N, mem_filter, mem_univ, true_and, insert_subset_iff,
     singleton_subset_iff] at hx hy hz
-  refine not_three_common (a := a.1) (b := b.1) (fun h => hab (Subtype.ext h))
+  refine not_three_common (r := 1) (s := 1) (a := a.1) (b := b.1) (fun h => hab (Subtype.ext h))
     (fun h => hxy (Subtype.ext h)) (fun h => hxz (Subtype.ext h)) (fun h => hyz (Subtype.ext h))
     ?_ ?_ ?_ ?_ ?_ ?_
   · exact hx.1
@@ -171,5 +175,39 @@ theorem unit_distance_le : (D P : ℝ) ≤ #P + 2 * #P * Real.sqrt #P := by
   have h2 : (D P : ℝ) * (2 * s ^ 2 * s) ≥ (s ^ 2 + 2 * s ^ 2 * s) * (2 * s ^ 2 * s) :=
     mul_le_mul_of_nonneg_right hlt.le (by positivity)
   nlinarith [pow_nonneg hs0 6, pow_nonneg hs0 3, pow_nonneg hs0 5]
+
+/-! ### Distinct distances -/
+
+open Classical in
+/-- The squared distances between distinct points of `P`. -/
+noncomputable def dists : Finset ℝ :=
+  ((P ×ˢ P).filter fun q => q.1 ≠ q.2).image fun q => sq q.1 q.2
+
+/-- **Erdős's distinct-distances bound**: `m` points determine at least `√((m - 2)/2)` distinct
+distances. Fix two points `p ≠ q`; every other point is determined, up to two choices, by its
+distances to `p` and to `q` (`not_three_common`), so `m - 2 ≤ 2 |Δ|²`. -/
+theorem distinct_distances (hP : 2 ≤ #P) : #P - 2 ≤ 2 * #(dists P) ^ 2 := by
+  classical
+  obtain ⟨p, hp, q, hq, hpq⟩ := one_lt_card.mp (by omega : 1 < #P)
+  set R := (P.erase p).erase q
+  have hR : #R = #P - 2 := by
+    rw [card_erase_of_mem (mem_erase.mpr ⟨Ne.symm hpq, hq⟩), card_erase_of_mem hp]; omega
+  have hmem : ∀ z ∈ R, z ≠ q ∧ z ≠ p ∧ z ∈ P := fun z hz => by
+    simp only [R, mem_erase] at hz; exact ⟨hz.1, hz.2.1, hz.2.2⟩
+  have hd : ∀ x ∈ P, ∀ y ∈ P, x ≠ y → sq x y ∈ dists P := fun x hx y hy hxy =>
+    mem_image.mpr ⟨(x, y), by simp [hx, hy, hxy], rfl⟩
+  have hmaps : ∀ z ∈ R, (sq z p, sq z q) ∈ dists P ×ˢ dists P := fun z hz => by
+    obtain ⟨hzq, hzp, hzP⟩ := hmem z hz
+    exact mem_product.mpr ⟨hd z hzP p hp hzp, hd z hzP q hq hzq⟩
+  have h := card_le_mul_card_image_of_maps_to hmaps 2 fun b _ => by
+    by_contra hlt
+    push Not at hlt
+    obtain ⟨x, hx, y, hy, z, hz, hxy, hxz, hyz⟩ := two_lt_card.mp hlt
+    simp only [mem_filter, Prod.ext_iff] at hx hy hz
+    exact not_three_common (r := b.1) (s := b.2) hpq hxy hxz hyz hx.2.1 hy.2.1 hz.2.1 hx.2.2
+      hy.2.2 hz.2.2
+  rw [card_product, ← hR] at *
+  calc #R ≤ 2 * (#(dists P) * #(dists P)) := h
+    _ = 2 * #(dists P) ^ 2 := by ring
 
 end UnitDistance
