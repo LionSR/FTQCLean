@@ -13,8 +13,14 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 **Theorem** (`Huang.huang`; Huang 2019). Every set `S` of more than `2ⁿ` vertices of the
 `(n+1)`-dimensional hypercube contains a vertex with at least `√(n+1)` neighbours in `S`.
 
-This is the combinatorial heart of Huang's proof of the sensitivity conjecture: by the
-Gotsman–Linial equivalence it gives `s(f) ≥ √deg f` for every Boolean function.
+**Theorem** (`Huang.sensitivity`, the **sensitivity conjecture**). A `±1`-valued function of
+degree `d` has a point at which at least `√d` coordinate flips change its value.
+
+The second theorem follows from the first by the Gotsman–Linial argument (`Huang.sens_full`):
+for full degree, `f · χ_{[n]}` has nonzero mean, so one of its level sets has more than half
+the vertices. Along an edge inside a level set, `f` changes sign. For degree `d < n`, restrict
+`f` to the subcube on the coordinates of a top coefficient `S`; there `f̂(S)` becomes the full-
+degree coefficient.
 
 **Proof.** Sign the edges of the hypercube: the edge flipping coordinate `i` at `x` gets the sign
 `σᵢ(x) = ∏_{j<i} (-1)^{xⱼ}`. Each square has an odd number of negative edges, so the signed
@@ -34,7 +40,7 @@ The proof uses no interlacing: the eigenvectors are written down explicitly.
   Ann. of Math. 190 (2019).
 -/
 
-open Finset Real KKL
+open Finset Real Bonami KKL
 
 namespace Huang
 
@@ -249,5 +255,184 @@ theorem huang (S : Finset (Fin (n + 1) → Bool)) (hS : 2 ^ n < S.card) :
       _ = (#{i | KKL.flip i x ∈ S} : ℕ) * |v x| := by
           rw [← sum_filter, sum_const, nsmul_eq_mul]
   exact le_of_mul_le_mul_right hbound hpos
+
+
+/-! ### The sensitivity theorem -/
+
+/-- The sensitivity of `f` at `x`: the number of coordinates whose flip changes `f`. -/
+noncomputable def sens (f : (Fin n → Bool) → ℝ) (x : Fin n → Bool) : ℕ :=
+  #{i | f (KKL.flip i x) ≠ f x}
+
+theorem χ_sq (y x : Fin n → Bool) : χ y x * χ y x = 1 := by
+  simp only [χ, ← prod_mul_distrib]
+  exact prod_eq_one fun i _ => by split_ifs <;> norm_num
+
+theorem χ_top_flip (i : Fin n) (x : Fin n → Bool) :
+    χ (fun _ => true) (KKL.flip i x) = -χ (fun _ => true) x := by
+  rw [χ_flip]
+  simp
+
+/-- **Gotsman–Linial**: a Boolean function of full degree has sensitivity at least `√n`. -/
+theorem sens_full {f : (Fin n → Bool) → ℝ} (hf : IsBool f)
+    (htop : fhat f (fun _ => true) ≠ 0) :
+    ∃ x, √(n : ℝ) ≤ sens f x := by
+  classical
+  rcases n with _ | n
+  · exact ⟨zero, by simp⟩
+  set h : (Fin (n + 1) → Bool) → ℝ := fun x => f x * χ (fun _ => true) x with hh
+  have hsq : ∀ x, h x * h x = 1 := fun x => by
+    have h1 : f x * f x = 1 := by rcases hf x with h | h <;> rw [h] <;> norm_num
+    calc h x * h x = (f x * f x) * (χ (fun _ => true) x * χ (fun _ => true) x) := by
+          simp only [hh]; ring
+      _ = 1 := by rw [h1, χ_sq, one_mul]
+  have hpm : ∀ x, h x = 1 ∨ h x = -1 := fun x => mul_self_eq_one_iff.mp (hsq x)
+  -- along an edge inside a level set of `h`, `f` changes
+  have hkey : ∀ x i, h (KKL.flip i x) = h x → f (KKL.flip i x) ≠ f x := by
+    intro x i hx he
+    simp only [hh, χ_top_flip, he] at hx
+    have h0 : h x = 0 := by simp only [hh]; linarith
+    have := hsq x
+    rw [h0] at this
+    norm_num at this
+  set P := univ.filter fun x => h x = 1 with hP
+  set N := univ.filter fun x => ¬h x = 1 with hN
+  have hcard : #P + #N = 2 ^ (n + 1) := by
+    rw [hP, hN, card_filter_add_card_filter_not, card_univ]
+    simp
+  have hsum : ∑ x, h x = #P - #N := by
+    have : ∀ x, h x = if h x = 1 then 1 else -1 := fun x => by
+      rcases hpm x with e | e <;> simp [e]
+    rw [sum_congr rfl fun x _ => this x, sum_ite, sum_const, sum_const, ← hP, ← hN]
+    simp [sub_eq_add_neg]
+  have hne : #P ≠ #N := by
+    intro e
+    apply htop
+    rw [fhat, show ∑ x, f x * χ (fun _ => true) x = ∑ x, h x from rfl, hsum, e, sub_self,
+      zero_div]
+  have hlevel : ∀ T : Finset (Fin (n + 1) → Bool), (∀ x ∈ T, ∀ y ∈ T, h x = h y) →
+      2 ^ n < #T → ∃ x, √((n + 1 : ℕ) : ℝ) ≤ sens f x := by
+    intro T hT hbig
+    obtain ⟨x, hx, hdeg⟩ := huang T hbig
+    refine ⟨x, hdeg.trans ?_⟩
+    exact_mod_cast card_le_card fun i hi => by
+      simp only [mem_filter, mem_univ, true_and] at hi ⊢
+      exact hkey x i (hT _ hi _ hx)
+  rcases lt_or_gt_of_ne hne with hlt | hlt
+  · refine hlevel N (fun x hx y hy => ?_) (by rw [pow_succ] at hcard; omega)
+    simp only [hN, mem_filter, mem_univ, true_and] at hx hy
+    rcases hpm x with e | e <;> rcases hpm y with e' | e' <;> simp_all
+  · refine hlevel P (fun x hx y hy => ?_) (by rw [pow_succ] at hcard; omega)
+    simp only [hP, mem_filter, mem_univ, true_and] at hx hy
+    rw [hx, hy]
+
+/-- The coordinates of `S`, enumerated. -/
+noncomputable def enum (S : Fin n → Bool) :
+    {i // i ∈ univ.filter fun i => S i = true} ≃ Fin (wt S) :=
+  (univ.filter fun i => S i = true).equivFin
+
+/-- The `j`-th coordinate of `S`. -/
+noncomputable def φ (S : Fin n → Bool) (j : Fin (wt S)) : Fin n := ((enum S).symm j).1
+
+/-- The subcube on the coordinates of `S`, the others set to `0`. -/
+noncomputable def emb (S : Fin n → Bool) (y : Fin (wt S) → Bool) : Fin n → Bool := fun i =>
+  if h : S i = true then y (enum S ⟨i, by simpa using h⟩) else false
+
+theorem S_φ (S : Fin n → Bool) (j : Fin (wt S)) : S (φ S j) = true := by
+  have := ((enum S).symm j).2
+  simp only [mem_filter, mem_univ, true_and] at this
+  exact this
+
+theorem φ_injective (S : Fin n → Bool) : Function.Injective (φ S) := fun _ _ h =>
+  (enum S).symm.injective (Subtype.ext h)
+
+theorem enum_φ (S : Fin n → Bool) (j : Fin (wt S)) {h} : enum S ⟨φ S j, h⟩ = j := by
+  rw [show (⟨φ S j, h⟩ : {i // i ∈ univ.filter fun i => S i = true}) = (enum S).symm j from
+    Subtype.ext rfl, Equiv.apply_symm_apply]
+
+theorem emb_φ (S : Fin n → Bool) (y : Fin (wt S) → Bool) (j : Fin (wt S)) :
+    emb S y (φ S j) = y j := by
+  simp only [emb, S_φ, ↓reduceDIte, enum_φ]
+
+theorem emb_flip (S : Fin n → Bool) (y : Fin (wt S) → Bool) (j : Fin (wt S)) :
+    emb S (KKL.flip j y) = KKL.flip (φ S j) (emb S y) := by
+  funext i
+  by_cases hij : i = φ S j
+  · subst hij
+    rw [flip_self, emb_φ, emb_φ, flip_self]
+  · rw [flip_ne hij]
+    by_cases hi : S i = true
+    · have : enum S ⟨i, by simpa using hi⟩ ≠ j := fun h => hij (by
+        rw [← h, φ, Equiv.symm_apply_apply])
+      simp only [emb, hi, ↓reduceDIte]
+      rw [flip_ne this]
+    · simp [emb, hi]
+
+theorem χ_emb (S T : Fin n → Bool) (y : Fin (wt S) → Bool) :
+    χ T (emb S y) = χ (fun j => T (φ S j)) y := by
+  classical
+  simp only [χ]
+  rw [← prod_filter_mul_prod_filter_not univ (fun i => S i = true)]
+  have hout : ∏ i ∈ univ.filter (fun i => ¬S i = true),
+      (if (T i && emb S y i) = true then (-1 : ℝ) else 1) = 1 :=
+    prod_eq_one fun i hi => by
+      simp only [mem_filter, mem_univ, true_and] at hi
+      simp [emb, hi]
+  rw [hout, mul_one, ← prod_coe_sort]
+  rw [← Equiv.prod_comp (enum S).symm]
+  refine prod_congr rfl fun j _ => ?_
+  rw [show ((enum S).symm j : Fin n) = φ S j from rfl, emb_φ]
+
+/-- **The sensitivity theorem** (Huang 2019): a Boolean function of degree `d` has a point of
+sensitivity at least `√d`. Here `S` is a top Fourier coefficient: `f̂(S) ≠ 0` and every nonzero
+coefficient has weight at most `|S|`. -/
+theorem sensitivity {f : (Fin n → Bool) → ℝ} (hf : IsBool f) {S : Fin n → Bool}
+    (hS : fhat f S ≠ 0) (hdeg : ∀ T, fhat f T ≠ 0 → wt T ≤ wt S) :
+    ∃ x, √(wt S : ℝ) ≤ sens f x := by
+  classical
+  set g : (Fin (wt S) → Bool) → ℝ := fun y => f (emb S y) with hg
+  have hgB : IsBool g := fun y => hf _
+  -- the top coefficient of the restriction is `f̂(S)`
+  have hcoef : fhat g (fun _ => true) = fhat f S := by
+    have h2 : (2 : ℝ) ^ wt S ≠ 0 := by positivity
+    have hsum : ∑ y, g y * χ (fun _ => true) y = fhat f S * 2 ^ wt S := by
+      calc ∑ y, g y * χ (fun _ => true) y
+          = ∑ y, ∑ T, fhat f T * (χ (fun j => T (φ S j)) y * χ (fun _ => true) y) := by
+            refine sum_congr rfl fun y _ => ?_
+            rw [show g y = f (emb S y) from rfl, ← inversion f (emb S y), sum_mul]
+            exact sum_congr rfl fun T _ => by rw [χ_emb]; ring
+        _ = ∑ T, fhat f T * (if (fun j => T (φ S j)) = fun _ => true then 2 ^ wt S else 0) := by
+            rw [sum_comm]
+            exact sum_congr rfl fun T _ => by rw [← mul_sum, sum_χ_mul]
+        _ = fhat f S * 2 ^ wt S := by
+            rw [sum_eq_single S]
+            · have : (fun j => S (φ S j)) = fun _ => true := funext fun j => S_φ S j
+              simp only [this, ↓reduceIte]
+            · intro T _ hTS
+              by_cases hT : fhat f T = 0
+              · rw [hT, zero_mul]
+              split_ifs with htop
+              · exfalso
+                apply hTS
+                have hsub : (univ.filter fun i => S i = true) ⊆
+                    univ.filter fun i => T i = true := by
+                  intro i hi
+                  simp only [mem_filter, mem_univ, true_and] at hi ⊢
+                  have := congrFun htop (enum S ⟨i, by simpa using hi⟩)
+                  simpa [φ] using this
+                have heq := eq_of_subset_of_card_le hsub (hdeg T hT)
+                funext i
+                have := congrArg (i ∈ ·) heq
+                simp only [mem_filter, mem_univ, true_and, eq_iff_iff] at this
+                cases hTi : T i <;> cases hSi : S i <;> simp_all
+              · rw [mul_zero]
+            · simp
+    rw [fhat, hsum, mul_div_cancel_right₀ _ h2]
+  obtain ⟨y, hy⟩ := sens_full hgB (hcoef ▸ hS)
+  refine ⟨emb S y, hy.trans ?_⟩
+  have : sens g y ≤ sens f (emb S y) := by
+    refine card_le_card_of_injOn (φ S) (fun j hj => ?_) (φ_injective S).injOn
+    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hj ⊢
+    simpa [hg, emb_flip] using hj
+  exact_mod_cast this
 
 end Huang
