@@ -819,6 +819,7 @@ import FTQCLean.ForMathlib.Learning.KaplanMeier
 import FTQCLean.ForMathlib.Learning.PerformanceDifference
 import FTQCLean.ForMathlib.Learning.SimulationLemma
 import FTQCLean.ForMathlib.Learning.GreedyLoss
+import FTQCLean.ForMathlib.Learning.MDPLinearProgram
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
