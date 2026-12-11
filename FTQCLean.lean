@@ -904,3 +904,8 @@ import FTQCLean.FT.Ancilla.PreparedProtocol
 import FTQCLean.FT.Ancilla.ShorState
 import FTQCLean.FT.Ancilla.StateStabilizer
 import FTQCLean.FT.Ancilla.VectorAncilla
+import FTQCLean.FT.Distill134.CSS
+import FTQCLean.FT.Distill134.Iterate
+import FTQCLean.FT.Distill134.KeepSyndrome
+import FTQCLean.FT.Distill134.Round
+import FTQCLean.FT.Distill134.Stabilizer

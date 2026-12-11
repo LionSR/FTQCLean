@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Ancilla.PreparedProtocol
-import FTQCSkel.FT.Distill134.CSS
+import FTQCLean.FT.Distill134.CSS
 
 /-!
 # Protocol 13.4 for every stabilizer code with one logical qubit, and every `t`
@@ -23,6 +23,8 @@ ancilla prepared by Shor's method (Theorem 13.1):
 ## Results
 
 * `IsFTBlockGate.reindex`: relabelling the blocks of a fault-tolerant gate.
+* `bitPermMat_mem_clifford`: the permutation matrix of an additive bijection of the bit strings
+  is a Clifford gate.
 * `exists_netClifford`: every network of `CNOT`s on the 15 blocks is a Clifford gate.
 * `NetBranch`, `netBranch_isFTBlockGate`: the teleported network.
 * `crossCNOTBlocks_eq_blkCX`: the `CNOT` between two blocks of one logical qubit.
@@ -117,6 +119,78 @@ theorem IsFTBlockGate.reindex (e : B ≃ B') {U : Matrix (B → L) (B → L) ℂ
 
 end Reindex
 
+/-! ### Permutations of the bit strings -/
+
+
+section BitPerm
+
+variable {n : Type} [Fintype n] [DecidableEq n]
+
+/-- The permutation matrix `|s⟩ ↦ |π s⟩` of a bijection of the bit strings. -/
+def bitPermMat (π : (n → F2) ≃ (n → F2)) : Matrix (n → F2) (n → F2) ℂ :=
+  Matrix.of fun t s => if t = π s then 1 else 0
+
+/-- Conjugation by the permutation matrix of `π` relabels the entries along `π`. -/
+theorem bitPermMat_conj_apply (π : (n → F2) ≃ (n → F2)) (A : Matrix (n → F2) (n → F2) ℂ)
+    (t s : n → F2) :
+    (bitPermMat π * A * (bitPermMat π)ᴴ) t s = A (π.symm t) (π.symm s) := by
+  have h1 : ∀ u, (bitPermMat π * A) t u = A (π.symm t) u := fun u => by
+    rw [Matrix.mul_apply, Finset.sum_eq_single (π.symm t)]
+    · simp [bitPermMat]
+    · intro v _ hv
+      have : t ≠ π v := fun h => hv (by rw [h, Equiv.symm_apply_apply])
+      simp [bitPermMat, this]
+    · simp
+  rw [Matrix.mul_apply, Finset.sum_eq_single (π.symm s), h1]
+  · simp [bitPermMat]
+  · intro v _ hv
+    have : s ≠ π v := fun h => hv (by rw [h, Equiv.symm_apply_apply])
+    simp [bitPermMat, this]
+  · simp
+
+/-- The permutation matrix of a bijection of the bit strings is unitary. -/
+theorem bitPermMat_mem_unitaryGroup (π : (n → F2) ≃ (n → F2)) :
+    bitPermMat π ∈ Matrix.unitaryGroup (n → F2) ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose]
+  have h := bitPermMat_conj_apply π 1
+  ext t s
+  have h' := h t s
+  rw [Matrix.mul_one] at h'
+  rw [h']
+  simp [Matrix.one_apply]
+
+/-- **The permutation matrix of an additive bijection of the bit strings is a Clifford gate**: it
+conjugates `i^k X^x Z^z` to `i^k X^(π x) Z^z'`, where `z' · s = z · π⁻¹ s`. -/
+theorem bitPermMat_mem_clifford (π : (n → F2) ≃+ (n → F2)) :
+    (⟨bitPermMat π.toEquiv, bitPermMat_mem_unitaryGroup _⟩ :
+      Matrix.unitaryGroup (n → F2) ℂ) ∈ _root_.Clifford n := by
+  refine Clifford.mem_iff.2 fun P => ?_
+  let g := (π.symm.toAddMonoidHom).toZModLinearMap 2
+  let z' : n → F2 := fun j => P.z ⬝ᵥ π.symm (Pi.single j 1)
+  have hz : ∀ s, z' ⬝ᵥ s = P.z ⬝ᵥ π.symm s := fun s => by
+    conv_rhs => rw [pi_eq_sum_univ s]
+    change _ = P.z ⬝ᵥ g _
+    simp only [map_sum, map_smul, dotProduct_sum, dotProduct_smul, smul_eq_mul]
+    rw [dotProduct]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [mul_comm]
+    congr 1
+    change _ = P.z ⬝ᵥ π.symm _
+    have : (fun j => if i = j then (1 : F2) else 0) = Pi.single i 1 := by
+      funext j
+      simp [Pi.single_apply, eq_comm]
+    rw [this]
+  refine ⟨⟨π P.x, z', P.phase⟩, ?_⟩
+  ext t s
+  refine (bitPermMat_conj_apply π.toEquiv _ t s).trans ?_
+  rw [Pauli.toMatrix_apply, Pauli.toMatrix_apply]
+  simp only [hz]
+  refine if_congr ?_ rfl rfl
+  change π.symm t = π.symm s + P.x ↔ _
+  rw [AddEquiv.symm_apply_eq, map_add, AddEquiv.apply_symm_apply]
+
+end BitPerm
+
 namespace Stab
 
 /-- An enumeration of the 15 blocks. -/
@@ -130,12 +204,25 @@ noncomputable def onBlocks (Cl : _root_.Clifford (Fin 15 × Fin 1)) :
     (qubitBlocks (Fin 15) (Fin 1)).symm (qubitBlocks (Fin 15) (Fin 1)).symm).submatrix
       (fun x : Q15 → L1 => x ∘ e15) (fun x => x ∘ e15)
 
--- SKEL unit=g13.distill134_stab size=M route=a linear permutation of basis states normalizes Paulis
 /-- **Every network of `CNOT`s on the 15 blocks is a Clifford gate** of their logical qubits. -/
 theorem exists_netClifford {M Minv : Matrix Q15 Q15 F2} (h1 : Minv * M = 1)
     (h2 : M * Minv = 1) :
     ∃ Cl : _root_.Clifford (Fin 15 × Fin 1), onBlocks Cl = permMat M L1 := by
-  sorry
+  let ψ : (Fin 15 × Fin 1 → F2) ≃ (Q15 → L1) :=
+    (qubitBlocks (Fin 15) (Fin 1)).trans (e15.arrowCongr (Equiv.refl _))
+  have hψ : ∀ s s', ψ (s + s') = ψ s + ψ s' := fun _ _ => rfl
+  have hψs : ∀ x x', ψ.symm (x + x') = ψ.symm x + ψ.symm x' := fun _ _ => rfl
+  let π : (Fin 15 × Fin 1 → F2) ≃+ (Fin 15 × Fin 1 → F2) :=
+    { toFun := fun s => ψ.symm (blkLin M (ψ s))
+      invFun := fun s => ψ.symm (blkLin Minv (ψ s))
+      left_inv := fun s => by simp [blkLin_blkLin, h1, blkLin_one]
+      right_inv := fun s => by simp [blkLin_blkLin, h2, blkLin_one]
+      map_add' := fun s s' => by simp only [hψ, blkLin_add, hψs] }
+  refine ⟨⟨⟨bitPermMat π.toEquiv, bitPermMat_mem_unitaryGroup _⟩, bitPermMat_mem_clifford π⟩, ?_⟩
+  ext x y
+  change (if ψ.symm x = ψ.symm (blkLin M (ψ (ψ.symm y))) then (1 : ℂ) else 0) = _
+  rw [Equiv.apply_symm_apply, permMat_apply]
+  exact if_congr ψ.symm.injective.eq_iff rfl rfl
 
 /-- The `CNOT` between two blocks of one logical qubit each. -/
 theorem crossCNOTBlocks_eq_blkCX :

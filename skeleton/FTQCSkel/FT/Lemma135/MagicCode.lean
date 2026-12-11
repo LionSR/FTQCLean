@@ -292,7 +292,112 @@ noncomputable def magicSign (W : ι → Matrix F2 F2 ℂ) : F2 :=
 
 variable {F z j}
 
--- SKEL unit=g13.magic_code size=M route=(A ⊗ B) vec M = vec (B M Aᵀ), X̄ᵀ = ± X̄
+omit [Fintype ι] [DecidableEq ι] in
+/-- Vectorization commutes with negation. -/
+theorem vecState_neg (A : Matrix (ι → F2) (ι → F2) ℂ) : vecState (-A) = -vecState A :=
+  rfl
+
+/-- The logical operator `T_j X_j T_j†` undoes `X_j` on `T_j`: `(T X T†) T X = T`. -/
+theorem tConjX_mul_tGate_mul_X :
+    tConjX j * Clifford.tGate j * Pauli.toMatrix (Pauli.X j : Pauli (Fin k)) =
+      Clifford.tGate j := by
+  have hT : (Clifford.tGate j)ᴴ * Clifford.tGate j = 1 :=
+    Matrix.mem_unitaryGroup_iff'.1 (Clifford.tGate_mem_unitaryGroup j)
+  have hX := Pauli.toMatrix_mul_self_of_isHermitian (Pauli.isHermitian_X (ι := Fin k) j)
+  rw [tConjX, Matrix.mul_assoc _ (Clifford.tGate j)ᴴ, hT, Matrix.mul_one, Matrix.mul_assoc, hX,
+    Matrix.mul_one]
+
+/-- The logical operator `T_j X_j T_j†` anticommutes with `Z_j` in the form
+`(T X T†) Z T X = - Z T`. -/
+theorem tConjX_mul_Z_mul_tGate_mul_X :
+    tConjX j * (Pauli.toMatrix (Pauli.Z j : Pauli (Fin k)) * Clifford.tGate j) *
+        Pauli.toMatrix (Pauli.X j : Pauli (Fin k)) =
+      -(Pauli.toMatrix (Pauli.Z j : Pauli (Fin k)) * Clifford.tGate j) := by
+  have hT : (Clifford.tGate j)ᴴ * Clifford.tGate j = 1 :=
+    Matrix.mem_unitaryGroup_iff'.1 (Clifford.tGate_mem_unitaryGroup j)
+  have hX := Pauli.toMatrix_mul_self_of_isHermitian (Pauli.isHermitian_X (ι := Fin k) j)
+  have hZH : (Pauli.toMatrix (Pauli.Z j : Pauli (Fin k)))ᴴ = Pauli.toMatrix (Pauli.Z j) :=
+    (Pauli.isHermitian_toMatrix_iff.2 (Pauli.isHermitian_Z j)).eq
+  have hTZ : (Clifford.tGate j)ᴴ * Pauli.toMatrix (Pauli.Z j : Pauli (Fin k)) =
+      Pauli.toMatrix (Pauli.Z j) * (Clifford.tGate j)ᴴ := by
+    have h := congrArg Matrix.conjTranspose (Clifford.tGate_mul_toMatrix_Z j)
+    rwa [Matrix.conjTranspose_mul, Matrix.conjTranspose_mul, hZH, eq_comm] at h
+  have hXZ : Pauli.toMatrix (Pauli.X j : Pauli (Fin k)) * Pauli.toMatrix (Pauli.Z j) =
+      -(Pauli.toMatrix (Pauli.Z j) * Pauli.toMatrix (Pauli.X j)) := by
+    rw [← map_mul, ← map_mul, Pauli.X_mul_Z, Pauli.toMatrix_neg]
+  rw [tConjX]
+  simp only [Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc (Clifford.tGate j)ᴴ, hTZ, Matrix.mul_assoc,
+    ← Matrix.mul_assoc (Clifford.tGate j)ᴴ, hT, Matrix.one_mul, ← Matrix.mul_assoc _ _
+      (Pauli.toMatrix (Pauli.X j)), hXZ, Matrix.neg_mul, Matrix.mul_assoc, hX, Matrix.mul_one,
+    Matrix.mul_neg, (Clifford.tGate_mul_toMatrix_Z j)]
+
+/-- **The measured operator on vectorized encoded operators**: if `⨂ W` implements
+`T_j X_j T_j†`, then `⨂ magicW` maps the vectorized `enc C enc†` to `ε` times the vectorized
+`enc (T X T†) C X enc†`, with one sign `ε = ± 1` for every `C`. -/
+theorem exists_piKron_magicW_mulVec_vecState {W : ι → Matrix F2 F2 ℂ}
+    (hWU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * tConjX j) :
+    ∃ ε : ℂ, ε * ε = 1 ∧ ∀ C : Matrix (Fin k → F2) (Fin k → F2) ℂ,
+      Matrix.piKron (magicW F W j) *ᵥ vecState (F.encoderMatrix z * C * (F.encoderMatrix z)ᴴ) =
+        ε • vecState (F.encoderMatrix z *
+          (tConjX j * C * Pauli.toMatrix (Pauli.X j : Pauli (Fin k))) *
+            (F.encoderMatrix z)ᴴ) := by
+  obtain ⟨g, hg⟩ := exists_toMatrix_eq_sgn_smul_piKron (F.toLogicalFrame.isHermitian_xbar j)
+  obtain ⟨c, hc⟩ := exists_transpose_toMatrix_ofSymp (F.xbar j).toSymp
+  have hX : Matrix.piKron (xWj F j) = Pauli.toMatrix (Pauli.herm (F.xbar j).toSymp) :=
+    piKron_siteHerm _
+  have hTr : (Matrix.piKron (xWj F j))ᵀ = c • Matrix.piKron (xWj F j) := by
+    rw [hX, Pauli.toMatrix_herm, Matrix.transpose_smul, hc, smul_comm]
+  have hsq : Matrix.piKron (xWj F j) * Matrix.piKron (xWj F j) = 1 := by
+    rw [Matrix.piKron_mul]
+    simp only [xWj, siteHerm_mul_self]
+    exact Matrix.piKron_one
+  have hc2 : c * c = 1 := by
+    have h := congrArg Matrix.transpose hsq
+    rw [Matrix.transpose_mul, hTr, Matrix.smul_mul, Matrix.mul_smul, hsq, smul_smul,
+      Matrix.transpose_one] at h
+    simpa using congrFun₂ h 0 0
+  have hXbar : Matrix.piKron (xWj F j) = sgn g • Pauli.toMatrix (F.xbar j) := by
+    rw [hg, smul_smul, sgn_mul_self, one_smul]
+    rfl
+  have hXe : Pauli.toMatrix (F.xbar j) * F.encoderMatrix z =
+      F.encoderMatrix z * Pauli.toMatrix (Pauli.X j : Pauli (Fin k)) := by
+    have h := F.toLogicalFrame.toMatrix_toHom_mul_encoderMatrix z (Pauli.X j)
+    rwa [StabCode.LogicalFrame.toHom_X] at h
+  have hH : (Pauli.toMatrix (F.xbar j))ᴴ = Pauli.toMatrix (F.xbar j) :=
+    (Pauli.isHermitian_toMatrix_iff.2 (F.toLogicalFrame.isHermitian_xbar j)).eq
+  have hXH : (Pauli.toMatrix (Pauli.X j : Pauli (Fin k)))ᴴ = Pauli.toMatrix (Pauli.X j) :=
+    (Pauli.isHermitian_toMatrix_iff.2 (Pauli.isHermitian_X j)).eq
+  have key : (F.encoderMatrix z)ᴴ * (Matrix.piKron (xWj F j))ᵀ =
+      (c * sgn g) • (Pauli.toMatrix (Pauli.X j : Pauli (Fin k)) * (F.encoderMatrix z)ᴴ) := by
+    rw [hTr, hXbar, smul_smul, Matrix.mul_smul, ← hH, ← Matrix.conjTranspose_mul, hXe,
+      Matrix.conjTranspose_mul, hXH]
+  refine ⟨c * sgn g, by rw [mul_mul_mul_comm, hc2, sgn_mul_self, one_mul], fun C => ?_⟩
+  rw [show magicW F W j = fun p => if p.1 = 0 then xWj F j p.2 else W p.2 from rfl,
+    piKron_blocks_mulVec_vecState (xWj F j) W, ← vecState_smul]
+  congr 1
+  calc Matrix.piKron W * (F.encoderMatrix z * C * (F.encoderMatrix z)ᴴ) *
+        (Matrix.piKron (xWj F j))ᵀ =
+      Matrix.piKron W * F.encoderMatrix z * C *
+        ((F.encoderMatrix z)ᴴ * (Matrix.piKron (xWj F j))ᵀ) := by
+        simp only [Matrix.mul_assoc]
+    _ = _ := by
+        rw [hWU, key]
+        simp only [Matrix.mul_smul, Matrix.mul_assoc]
+
+/-- The sign `magicSign` is the eigenvalue `ε = ± 1` of the magic ancilla. -/
+theorem sgn_magicSign_eq {W : ι → Matrix F2 F2 ℂ} {ε : ℂ} (hε : ε * ε = 1)
+    (h0 : Matrix.piKron (magicW F W j) *ᵥ magicAnc F z j = ε • magicAnc F z j) :
+    sgn (magicSign F z j W) = ε := by
+  unfold magicSign
+  split_ifs with h
+  · rw [h0] at h
+    rw [sgn_zero, smul_left_injective ℂ (magicAnc_ne_zero F z j)
+      (h.trans (one_smul ℂ _).symm)]
+  · rcases mul_self_eq_one_iff.1 hε with h1 | h1
+    · exact absurd (by rw [h0, h1, one_smul]) h
+    · rw [sgn_one, h1]
+
 /-- **The magic ancilla is an eigenvector of the measured operator.** If `⨂ W` implements the
 logical `T_j X_j T_j†`, the product of the factors of `X̄_j` on the first block and `W` on the
 second maps `(I ⊗ T̄_j)|Φ̄⟩` to itself up to the sign `magicSign`: on the vectorized operator it
@@ -301,16 +406,23 @@ theorem piKron_magicW_mulVec_magicAnc {W : ι → Matrix F2 F2 ℂ}
     (hWU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * tConjX j) :
     Matrix.piKron (magicW F W j) *ᵥ magicAnc F z j =
       sgn (magicSign F z j W) • magicAnc F z j := by
-  sorry
+  obtain ⟨ε, hε, hC⟩ := exists_piKron_magicW_mulVec_vecState hWU
+  have h0 : Matrix.piKron (magicW F W j) *ᵥ magicAnc F z j = ε • magicAnc F z j := by
+    rw [magicAnc_eq, hC, tConjX_mul_tGate_mul_X]
+  rw [sgn_magicSign_eq hε h0, h0]
 
--- SKEL unit=g13.magic_code size=S route=I ⊗ Z̄_j anticommutes with the measured operator
 /-- **The second state is an eigenvector of the measured operator with the opposite sign**:
 `(T X T†) Z T X = - Z T`. -/
 theorem piKron_magicW_mulVec_magicAnc₁ {W : ι → Matrix F2 F2 ℂ}
     (hWU : Matrix.piKron W * F.encoderMatrix z = F.encoderMatrix z * tConjX j) :
     Matrix.piKron (magicW F W j) *ᵥ magicAnc₁ F z j =
       -(sgn (magicSign F z j W) • magicAnc₁ F z j) := by
-  sorry
+  obtain ⟨ε, hε, hC⟩ := exists_piKron_magicW_mulVec_vecState hWU
+  have h0 : Matrix.piKron (magicW F W j) *ᵥ magicAnc F z j = ε • magicAnc F z j := by
+    rw [magicAnc_eq, hC, tConjX_mul_tGate_mul_X]
+  obtain ⟨f, hf⟩ := exists_magicAnc₁_eq F z j
+  rw [sgn_magicSign_eq hε h0, hf, Matrix.mulVec_smul, hC, tConjX_mul_Z_mul_tGate_mul_X,
+    Matrix.mul_neg, Matrix.neg_mul, vecState_neg, smul_neg, smul_neg, smul_comm]
 
 end MagicPrep
 

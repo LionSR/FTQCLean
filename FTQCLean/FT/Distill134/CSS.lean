@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Distill134.Round
+import FTQCLean.FT.Distill134.Round
 
 /-!
 # Protocol 13.4 for every CSS code with one logical qubit, and every `t`
@@ -25,7 +25,7 @@ distance at least `2 t + 1`. Every step after the first is a concrete noisy circ
   the logical qubit.
 * `sdgCliff`: the inverse phase gate as an element of the Clifford group.
 * `Branch`, `Branch.toRound`: a Kraus branch of one round and its gadgets as a round of
-  `FTQCSkel.FT.Distill134.Round`.
+  `FTQCLean.FT.Distill134.Round`.
 * `Branch.isFTPrep`: Protocol 13.4 for every CSS code with one logical qubit and every `t`.
 * `nonempty_branch`, `exists_branch`: the statement is not vacuous: a branch without faults
   that is accepted exists for every CSS code with one logical qubit.

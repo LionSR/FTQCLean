@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Distill134.Round
+import FTQCLean.FT.Distill134.Round
 
 /-!
 # Protocol 13.4, step 8: iterated rounds and the count of bad magic states
@@ -14,7 +14,7 @@ states in the pool of `15²`. This file states the iteration for every code with
 Clifford gadgets and every `t`, as a statement about the encoded circuit with faults.
 
 A distillation tree has noisy magic blocks at its leaves and a round of
-`FTQCSkel.FT.Distill134.Round` at every node. Every round applies its error correction to its
+`FTQCLean.FT.Distill134.Round` at every node. Every round applies its error correction to its
 inputs, also from the second round on.
 
 ## Results
