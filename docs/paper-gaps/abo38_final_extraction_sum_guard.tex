@@ -1,0 +1,22 @@
+\subsection{Final extraction SUM and the off-code decoder guard}
+\label{gap:abo-final-extraction-sum-guard}
+
+In the seven-site example over \(\mathbb F_{11}\), the row-major
+extraction schedule visits each ordered raw-row/data-site pair once
+and ends at site seven of row seven. Replace that last SUM by the
+ideal SUM followed by a unit translation on the data output of the
+same gate. Every raw target word is unchanged by the inserted
+translation. If the clean feedback removes the incoming dit shift,
+the final data word is still shifted at site seven.
+
+The third finite difference on sites four through seven vanishes on
+every quadratic polynomial word. It is one on each word of the
+shifted coset, after removing any incoming error that the clean
+feedback correctly identified. A bare polynomial-label adjoint then
+contracts the whole off-code branch to zero, at every reference
+coordinate, rather than correcting the shift. The executable Lean
+regression checks the basis update, schedule ordering, polynomial
+coset separation and vanishing contraction. It is not a full
+physical-channel model of the later gates. A further correcting
+syndrome stage, rather than bare label projection, is needed on
+this branch.
