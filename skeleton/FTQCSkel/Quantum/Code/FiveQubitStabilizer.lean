@@ -227,7 +227,81 @@ theorem IsFrameAt.exists_pauliMat_conj {Q : QCode (Fin 5 → F2)} {a a' : Fin 5}
     (frameOp_conjTranspose_and_mul_self hV'.unitary i' q).2 (hcomm i')
   rwa [hσ] at h
 
--- SKEL unit=g08.five_qubit_stabilizer size=L route=`U q := V (q + 1) q`; compatibility of frames
+/-- The `x` exponent of the Pauli matrix `pauliMat j`. -/
+def xOf (j : Fin 3) : F2 := if j = 2 then 0 else 1
+
+/-- The `z` exponent of the Pauli matrix `pauliMat j`. -/
+def zOf (j : Fin 3) : F2 := if j = 0 then 0 else 1
+
+/-- The phase exponent of the Pauli matrix `pauliMat j`. -/
+def kOf (j : Fin 3) : ZMod 4 := if j = 1 then 1 else 0
+
+/-- Each Pauli matrix is a power of `i` times `X^x Z^z`. -/
+theorem pauliMat_eq_smul_xzMat (j : Fin 3) :
+    pauliMat j = Pauli.phaseChar (kOf j) • xzMat (xOf j) (zOf j) := by
+  fin_cases j <;> simp [pauliMat, sigmaX, sigmaY, sigmaZ, kOf, xOf, zOf]
+
+/-- The negative of each Pauli matrix is a power of `i` times `X^x Z^z`. -/
+theorem neg_pauliMat_eq_smul_xzMat (j : Fin 3) :
+    -pauliMat j = Pauli.phaseChar (kOf j + 2) • xzMat (xOf j) (zOf j) := by
+  rw [AddChar.map_add_eq_mul, Pauli.phaseChar_two, mul_neg_one, neg_smul,
+    pauliMat_eq_smul_xzMat]
+
+/-- The matrix of the Pauli operator with exponents `x`, `z` and phase `∑ q, k q` is the product
+of the one-qubit matrices `i^(k q) X^(x q) Z^(z q)`. -/
+theorem toMatrix_mk (k : Fin 5 → ZMod 4) (x z : Fin 5 → F2) :
+    Pauli.toMatrix (⟨x, z, ∑ q, k q⟩ : Pauli (Fin 5)) =
+      piKron fun q => Pauli.phaseChar (k q) • xzMat (x q) (z q) := by
+  rw [FaceDistillation.toMatrix_eq_smul_piKron, SteaneTransversal.piKron_smul,
+    AddChar.map_sum_eq_prod]
+
+/-- A product of one-qubit matrices that is `1` at the qubit `a` and a Pauli matrix up to sign
+at every other qubit is the matrix of a Pauli operator with support the complement of `a`,
+whose letter at each qubit `q ≠ a` is that of the Pauli matrix there. -/
+theorem exists_pauli_of_letters (a : Fin 5) (m : Fin 5 → Matrix F2 F2 ℂ) (hma : m a = 1)
+    (hm : ∀ q, q ≠ a → ∃ j, m q = pauliMat j ∨ m q = -pauliMat j) :
+    ∃ P : Pauli (Fin 5), Pauli.toMatrix P = piKron m ∧ P.support = Finset.univ.erase a ∧
+      ∀ q j, q ≠ a → (m q = pauliMat j ∨ m q = -pauliMat j) → P.x q = xOf j ∧ P.z q = zOf j := by
+  have hl : ∀ q, ∃ t : ZMod 4 × F2 × F2, m q = Pauli.phaseChar t.1 • xzMat t.2.1 t.2.2 ∧
+      (q = a → t.2.1 = 0 ∧ t.2.2 = 0) ∧
+      (q ≠ a → ∀ j, (m q = pauliMat j ∨ m q = -pauliMat j) → t.2.1 = xOf j ∧ t.2.2 = zOf j) := by
+    intro q
+    by_cases hq : q = a
+    · subst hq
+      refine ⟨(0, 0, 0), ?_, fun _ => ⟨rfl, rfl⟩, fun h => absurd rfl h⟩
+      simp [hma, xzMat_zero_zero]
+    · obtain ⟨j, hj⟩ := hm q hq
+      have hu : ∀ j', (m q = pauliMat j' ∨ m q = -pauliMat j') → xOf j = xOf j' ∧
+          zOf j = zOf j' := by
+        intro j' hj'
+        have : j = j' := by
+          refine eq_of_pauliMat_eq_or_eq_neg ?_
+          rcases hj with h | h <;> rcases hj' with h' | h'
+          · exact Or.inl (h.symm.trans h')
+          · exact Or.inr (h.symm.trans h')
+          · exact Or.inr (by rw [← neg_neg (pauliMat j), ← h, h'])
+          · exact Or.inl (neg_injective (h.symm.trans h'))
+        subst this; exact ⟨rfl, rfl⟩
+      rcases hj with h | h
+      · exact ⟨(kOf j, xOf j, zOf j), by rw [h, pauliMat_eq_smul_xzMat], fun h' => absurd h' hq,
+          fun _ => hu⟩
+      · exact ⟨(kOf j + 2, xOf j, zOf j), by rw [h, neg_pauliMat_eq_smul_xzMat],
+          fun h' => absurd h' hq, fun _ => hu⟩
+  choose t ht using hl
+  refine ⟨⟨fun q => (t q).2.1, fun q => (t q).2.2, ∑ q, (t q).1⟩, ?_, ?_, ?_⟩
+  · rw [toMatrix_mk]
+    exact congrArg piKron (funext fun q => ((ht q).1).symm)
+  · ext q
+    simp only [GenPauli.mem_support, Finset.mem_erase, Finset.mem_univ, and_true]
+    by_cases hq : q = a
+    · simp [hq, ((ht a).2.1 rfl).1, ((ht a).2.1 rfl).2]
+    · obtain ⟨j, hj⟩ := hm q hq
+      obtain ⟨h1, h2⟩ := (ht q).2.2 hq j hj
+      simp only [h1, h2, ne_eq, hq, not_false_eq_true, iff_true]
+      fin_cases j <;> simp [xOf, zOf]
+  · intro q j hq hj
+    exact (ht q).2.2 hq j hj
+
 /-- **Common frames.** A five-qubit code with a frame at every qubit is carried by a unitary
 on each qubit to a code that is fixed, for every qubit `a`, by three different Pauli operators
 whose support is the complement of `a`. -/
@@ -237,7 +311,60 @@ theorem exists_pauli_frames (Q : QCode (Fin 5 → F2)) (V : Fin 5 → Fin 5 → 
       ∀ a : Fin 5, ∃ P : Fin 3 → Pauli (Fin 5), Function.Injective P ∧
         ∀ i, P i ∈ QCode.pauliStabilizer (QCode.localUnitary U Q) ∧
           (P i).support = Finset.univ.erase a := by
-  sorry
+  set U : Fin 5 → Matrix F2 F2 ℂ := fun q => V (q + 1) q
+  have hU : ∀ q, U q ∈ Matrix.unitaryGroup F2 ℂ := fun q => (hV (q + 1)).unitary q
+  have hU1 : ∀ q, U q * (U q)ᴴ = 1 := fun q => Matrix.mem_unitaryGroup_iff.1 (hU q)
+  have hU2 : ∀ q, (U q)ᴴ * U q = 1 := fun q => Matrix.mem_unitaryGroup_iff'.1 (hU q)
+  have hsucc : ∀ q : Fin 5, q ≠ q + 1 := by decide
+  refine ⟨U, hU, fun a => ?_⟩
+  have hm : ∀ i : Fin 3, ∃ P : Pauli (Fin 5),
+      Pauli.toMatrix P = piKron (fun q => U q * frameOp a (V a) i q * (U q)ᴴ) ∧
+      P.support = Finset.univ.erase a ∧
+      ∀ q j, q ≠ a → (U q * frameOp a (V a) i q * (U q)ᴴ = pauliMat j ∨
+        U q * frameOp a (V a) i q * (U q)ᴴ = -pauliMat j) → P.x q = xOf j ∧ P.z q = zOf j := by
+    intro i
+    refine exists_pauli_of_letters a _ (by simp [frameOp, hU1]) fun q hq => ?_
+    by_cases haq : a = q + 1
+    · refine ⟨i, Or.inl ?_⟩
+      have hu := hU1 q
+      simp only [U, ← haq, frameOp, hq, ite_false] at hu ⊢
+      calc V a q * ((V a q)ᴴ * pauliMat i * V a q) * (V a q)ᴴ =
+            V a q * (V a q)ᴴ * pauliMat i * (V a q * (V a q)ᴴ) := by
+            simp only [Matrix.mul_assoc]
+        _ = pauliMat i := by rw [hu, Matrix.one_mul, Matrix.mul_one]
+    · have h := (hV a).exists_pauliMat_conj (hV (q + 1)) haq hq (hsucc q) i
+      simpa only [frameOp, hq, ite_false] using h
+  choose P hPm hPs hPl using hm
+  refine ⟨P, fun i i' hii' => ?_, fun i => ⟨?_, hPs i⟩⟩
+  · set q₀ := a - 1
+    have hq₀ : q₀ + 1 = a := sub_add_cancel a 1
+    have hq₀a : q₀ ≠ a := fun h => hsucc q₀ (h.trans hq₀.symm)
+    have hlet : ∀ i : Fin 3, U q₀ * frameOp a (V a) i q₀ * (U q₀)ᴴ = pauliMat i := by
+      intro i
+      have hu := hU1 q₀
+      simp only [U, hq₀, frameOp, hq₀a, ite_false] at hu ⊢
+      calc V a q₀ * ((V a q₀)ᴴ * pauliMat i * V a q₀) * (V a q₀)ᴴ =
+            V a q₀ * (V a q₀)ᴴ * pauliMat i * (V a q₀ * (V a q₀)ᴴ) := by
+            simp only [Matrix.mul_assoc]
+        _ = pauliMat i := by rw [hu, Matrix.one_mul, Matrix.mul_one]
+    obtain ⟨hx, hz⟩ := hPl i q₀ i hq₀a (Or.inl (hlet i))
+    obtain ⟨hx', hz'⟩ := hPl i' q₀ i' hq₀a (Or.inl (hlet i'))
+    rw [hii'] at hx hz
+    have e1 := hx.symm.trans hx'
+    have e2 := hz.symm.trans hz'
+    fin_cases i <;> fin_cases i' <;> simp_all [xOf, zOf]
+  · rw [QCode.mem_pauliStabilizer]
+    rintro ψ ⟨φ, hφ, rfl⟩
+    have hconj : piKron (fun q => U q * frameOp a (V a) i q * (U q)ᴴ) =
+        piKron U * piKron (frameOp a (V a) i) * (piKron U)ᴴ := by
+      rw [piKron_conjTranspose, piKron_mul, piKron_mul]
+    have hUU : (piKron U)ᴴ * piKron U = 1 := by
+      rw [piKron_conjTranspose, piKron_mul]
+      simp only [hU2, piKron_one]
+    simp only [Matrix.mulVecLin_apply, hPm, hconj,
+      Matrix.mulVec_mulVec]
+    rw [Matrix.mul_assoc _ _ (piKron U), hUU, Matrix.mul_one, ← Matrix.mulVec_mulVec,
+      (hV a).fix i φ hφ]
 
 /-- **The counting step.** A five-qubit code of dimension two that is fixed, for every qubit
 `a`, by three different Pauli operators whose support is the complement of `a`, is a stabilizer
