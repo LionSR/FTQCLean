@@ -124,6 +124,7 @@ import FTQCLean.Classical.Zarankiewicz
 import FTQCLean.Classical.ShannonCapacity
 import FTQCLean.Classical.Eventown
 import FTQCLean.Classical.ListDecodingCapacity
+import FTQCLean.Classical.BruckRyserChowla
 import FTQCLean.Classical.Cyclic.QuantumGolay
 import FTQCLean.Classical.Cyclic.BinaryGolayWeights
 import FTQCLean.Classical.Cyclic.QuantumTernaryGolay
