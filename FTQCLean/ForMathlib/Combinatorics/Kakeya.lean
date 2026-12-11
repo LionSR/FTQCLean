@@ -202,6 +202,7 @@ theorem coeff_poly {M : Finset (ι →₀ ℕ)} (c : M → F) (s : M) : (poly c)
   · intro u _ hu; exact ite_eq_right_of_eq_false _ _ (eq_false fun h => hu (Subtype.ext h))
   · simp
 
+omit [Fintype F] in
 /-- Evaluating `poly c` on `K`, as a linear map in `c`. -/
 noncomputable def evalMap (M : Finset (ι →₀ ℕ)) (K : Finset (ι → F)) :
     (M → F) →ₗ[F] (K → F) where
