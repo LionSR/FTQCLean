@@ -120,7 +120,12 @@ theorem lbU_pos (p ε : ℝ) (k m : ℕ) : 0 < lbU p ε k m := by
   have := one_le_yU p ε k
   positivity
 
--- SKEL unit=g10.cp_plain_comp size=M route=DRec.exists_pow_two_pow_le twice; p = 0 apart
+/-- `log₂ 459 ≤ 9`: a level of the tower multiplies the size by at most `x⁹` for
+`459 ^ l ≤ 459 x ^ (log₂ 459)`. -/
+theorem logb_two_459_le_nine : Real.logb 2 459 ≤ 9 := by
+  rw [Real.logb_le_iff_le_rpow one_lt_two (by norm_num)]
+  norm_num
+
 /-- **The choice of the rounds and the level with polylogarithmic cost** (Gottesman,
 Section 14.7.5): for `k` gates on `m` qubits, `C(1363, 2) p ≤ 1 / 2` and `ε > 0` there are `r`
 and `l` such that the bound of `statDist_uProg_tower_le` is at most `ε` and the size
@@ -133,7 +138,80 @@ theorem exists_rl_polylog (k m : ℕ) {p ε : ℝ} (hp0 : 0 ≤ p)
         (√(k * (105 ^ (2 ^ r - 1) * (43 * p) ^ 2 ^ r)) +
           k * (105 ^ (2 ^ r - 1) * (43 * p) ^ 2 ^ r) / 2) ≤ ε ∧
       (459 : ℝ) ^ l * locU r k m ≤ 459 * xU p ε (lbU p ε k m) ^ 9 * lbU p ε k m := by
-  sorry
+  have hC : ((1363).choose 2 : ℝ) = 928203 := by
+    rw [Nat.choose_two_right]
+    norm_num
+  have hy1 := one_le_yU p ε k
+  have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  have hLb := lbU_pos p ε k m
+  have hx1 := one_le_xU p ε (lbU p ε k m)
+  rw [hC] at hp ⊢
+  rcases hp0.eq_or_lt with rfl | hp0
+  · refine ⟨0, 0, by simpa using hε.le, ?_⟩
+    have h1 : (locU 0 k m : ℝ) ≤ lbU 0 ε k m := by
+      unfold locU lbU
+      push_cast
+      nlinarith [mul_le_mul_of_nonneg_right (one_le_pow₀ (n := 4) hy1) hk]
+    have h2 : 1 ≤ 459 * xU 0 ε (lbU 0 ε k m) ^ 9 := by nlinarith [one_le_pow₀ (n := 9) hx1]
+    rw [pow_zero, one_mul]
+    nlinarith
+  -- the rounds of distillation
+  have hq0 : 0 < 4515 * p := by positivity
+  have hq1 : 4515 * p < 1 := by linarith
+  have hk1 : (0 : ℝ) < k + 1 := by positivity
+  set δ := min 1 (ε ^ 2 / 16) with hδ
+  have hδ0 : 0 < δ := lt_min one_pos (by positivity)
+  obtain ⟨r, hr1, hr2⟩ := DRec.exists_pow_two_pow_le hq0 hq1 (by positivity : 0 < δ / (k + 1))
+    (by norm_num : (1 : ℝ) ≤ 15)
+  change (15 : ℝ) ^ r ≤ 15 * yU p ε k ^ Real.logb 2 15 at hr2
+  have h15 : (15 : ℝ) ^ r ≤ 15 * yU p ε k ^ 4 := by
+    refine hr2.trans (mul_le_mul_of_nonneg_left ?_ (by norm_num))
+    rw [← Real.rpow_natCast]
+    exact Real.rpow_le_rpow_of_exponent_le hy1 (by exact_mod_cast DRec.logb_two_fifteen_le_four)
+  have hloc : (locU r k m : ℝ) ≤ lbU p ε k m := by
+    unfold locU lbU
+    push_cast
+    nlinarith [mul_le_mul_of_nonneg_left h15 hk]
+  -- the levels
+  set Lb := lbU p ε k m
+  have hc0 : 0 < 928203 * p := by positivity
+  have hc1 : 928203 * p < 1 := by linarith
+  obtain ⟨l, hl1, hl2⟩ := DRec.exists_pow_two_pow_le hc0 hc1
+    (by positivity : 0 < 928203 * ε / (2 * Lb)) (by norm_num : (1 : ℝ) ≤ 459)
+  have hX : max 1 (Real.log (928203 * ε / (2 * Lb)) / Real.log (928203 * p)) = xU p ε Lb := by
+    rw [xU, hC]
+  rw [hX] at hl2
+  have h459 : (459 : ℝ) ^ l ≤ 459 * xU p ε Lb ^ 9 := by
+    refine hl2.trans (mul_le_mul_of_nonneg_left ?_ (by norm_num))
+    rw [← Real.rpow_natCast]
+    exact Real.rpow_le_rpow_of_exponent_le hx1 (by exact_mod_cast logb_two_459_le_nine)
+  refine ⟨r, l, ?_, ?_⟩
+  · have t1 : (locU r k m : ℝ) * (1 / 928203 * (928203 * p) ^ 2 ^ l) ≤ ε / 2 := by
+      calc (locU r k m : ℝ) * (1 / 928203 * (928203 * p) ^ 2 ^ l)
+          ≤ Lb * (1 / 928203 * (928203 * ε / (2 * Lb))) := by gcongr
+        _ = ε / 2 := by field_simp
+    set X := (k : ℝ) * (105 ^ (2 ^ r - 1) * (43 * p) ^ 2 ^ r)
+    have hX0 : 0 ≤ X := by positivity
+    have hXδ : X ≤ δ := by
+      have hle : (105 : ℝ) ^ (2 ^ r - 1) * (43 * p) ^ 2 ^ r ≤ (4515 * p) ^ 2 ^ r := by
+        calc (105 : ℝ) ^ (2 ^ r - 1) * (43 * p) ^ 2 ^ r ≤ 105 ^ 2 ^ r * (43 * p) ^ 2 ^ r :=
+              mul_le_mul_of_nonneg_right
+                (pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 105) (Nat.sub_le _ _))
+                (by positivity)
+          _ = (4515 * p) ^ 2 ^ r := by rw [← mul_pow]; ring
+      calc X ≤ k * (δ / (k + 1)) := mul_le_mul_of_nonneg_left (hle.trans hr1) hk
+        _ ≤ δ := by
+            rw [mul_div_assoc', div_le_iff₀ hk1]
+            nlinarith
+    have hX1 : X ≤ 1 := hXδ.trans (min_le_left _ _)
+    have hsq : √X ≤ ε / 4 := by
+      rw [Real.sqrt_le_left (by positivity)]
+      nlinarith [hXδ.trans (min_le_right _ _)]
+    have hXs : X ≤ √X := by
+      nlinarith [Real.sq_sqrt hX0, Real.sqrt_nonneg X, Real.sqrt_le_one.mpr hX1]
+    linarith
+  · calc (459 : ℝ) ^ l * locU r k m ≤ (459 * xU p ε Lb ^ 9) * Lb := by gcongr
+      _ = _ := rfl
 
 /-- **The threshold theorem for universal circuits under block-local CP faults** (Gottesman,
 Theorem 10.4, with Sections 13.3.2, 13.4, 13.5 and the count of Section 14.7.5). For every
