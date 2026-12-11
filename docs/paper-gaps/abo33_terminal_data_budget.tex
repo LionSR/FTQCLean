@@ -63,6 +63,29 @@ the effect of each earlier source report unchanged. At any fixed
 pair of raw recovery banks it also preserves the summed cross term
 between arbitrary input columns. This checks conditional weights without
 assuming the two sources or output banks are independent.
-The final ideal correction and label decoder have not been included
-in this summed completeness result. The recursive sparse-path and
+The final ideal correction and label decoder are not needed
+for this intermediate completeness result. The recursive sparse-path and
 noisy good-rectangle obligations of \S7.5 remain separate.
+
+\paragraph{Normalization of the canonical decoded endpoint.}
+Count the first and second native source alternatives, the local wait
+Kraus index, the two complete physical bank configurations, and the two
+fresh raw words once each. At fixed earlier banks and fixed physical
+alternatives, summing the new raw pair preserves the cross term of any
+two inputs: each ideal half consists of an isometric syndrome extraction
+and reversible feedback, with weighted Fourier conjugation for the
+phase half. The final label adjoint preserves the cross term only
+because the earlier branch theorem puts the corrected outputs in the
+joint polynomial encoder image. In particular no condition is imposed
+on the state before the fresh correction.
+
+The original target prefix and addressed wait are complete when their
+physical Kraus families are complete. Combining their Gram identities
+with the fresh correction and restricted adjoint yields a complete
+decoded instrument. Its individual operators have identity logical
+action, so the total reference effect is the identity. The unconditional
+logical marginal is unchanged, entrywise, even for an entangled input.
+A selected reported event uses only its own reference effect and can
+change the conditional logical marginal. No transport of an internal
+fault through the recovery circuit or claim about noisy trailing
+recovery follows from this endpoint normalization.
