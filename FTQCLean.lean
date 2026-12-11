@@ -774,6 +774,7 @@ import FTQCLean.ForMathlib.Learning.ScaleInvariance
 import FTQCLean.ForMathlib.Learning.ReLUInterpolation
 import FTQCLean.ForMathlib.Learning.Kernels
 import FTQCLean.ForMathlib.Learning.GaussMarkov
+import FTQCLean.ForMathlib.Learning.Kalman
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
