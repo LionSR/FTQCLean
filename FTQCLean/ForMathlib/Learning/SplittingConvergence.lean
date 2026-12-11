@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.ForMathlib.Learning.FejerConvergence
 import FTQCLean.ForMathlib.Learning.DouglasRachford
 import FTQCLean.ForMathlib.Learning.AlternatingProjections
+import FTQCLean.ForMathlib.Learning.Extragradient
 
 /-!
 # Convergence of splitting methods in finite dimension
@@ -19,6 +20,8 @@ Combining the Fejér estimates of the individual methods with `Fejer.tendsto_of_
   fixed point `z*`, and the shadow sequence `J_B z_k` converges to `J_B z*`, a zero of `A + B`.
 * `Splitting.altProj_tendsto`: alternating projections between two sets with a common point
   converge to a point of `A ∩ B`.
+* `Splitting.eg_tendsto`: for a monotone `L`-Lipschitz operator and step `η` with `ηL < 1`, the
+  extragradient iterates converge to a solution of the variational inequality.
 
 All statements are in a finite-dimensional (more generally, proper) real inner product space.
 
@@ -134,6 +137,39 @@ theorem altProj_tendsto {A B : Set E} {PA PB : E → E} (hA : ∀ x, Proj.IsProj
         have := tendsto_nhds_unique h3 h5
         rwa [hyA] at this
       exact ⟨hyA ▸ (hA y).1, hyB ▸ (hB y).1⟩)
+  exact ⟨y, hy, hlim⟩
+
+/-- **The extragradient method converges.** -/
+theorem eg_tendsto {C : Set E} {P F : E → E} (hP : ∀ x, Proj.IsProj C x (P x))
+    (hmono : ∀ x y, 0 ≤ inner ℝ (F x - F y) (x - y)) {L η : ℝ} (hη : 0 < η)
+    (hL : 0 ≤ L) (hηL : η * L < 1) (hLip : ∀ x y, ‖F x - F y‖ ≤ L * ‖x - y‖) {xs : E}
+    (hs : EG.Solves C F xs) (x₀ : E) :
+    ∃ y, EG.Solves C F y ∧ Tendsto (EG.iter P F η x₀) atTop (𝓝 y) := by
+  set x := EG.iter P F η x₀
+  have hc : 0 < 1 - η ^ 2 * L ^ 2 := by nlinarith [mul_nonneg hη.le hL]
+  have hres : Tendsto (fun k => x k - EG.look P F η x₀ k) atTop (𝓝 0) :=
+    tendsto_zero_of_summable_sq (summable_of_sum_range_le (c := ‖x₀ - xs‖ ^ 2 /
+      (1 - η ^ 2 * L ^ 2)) (fun k => sq_nonneg _) fun K => by
+        rw [le_div_iff₀ hc, mul_comm]
+        exact EG.sum_residual_le hP hmono hη.le hLip hs x₀ K)
+  have hPc := continuous_of_nonexpansive (FNE.nonexpansive (Proj.firmly hP))
+  have hFc : Continuous F :=
+    LipschitzWith.continuous (K := Real.toNNReal L) (LipschitzWith.of_dist_le_mul fun x y => by
+      rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ hL]; exact hLip x y)
+  obtain ⟨y, hy, hlim⟩ := Fejer.tendsto_of_fejer (C := {q | EG.Solves C F q}) (x := x) hs
+    (fun q hq k => by
+      have h := EG.step hP hmono hη.le hLip hq (x k)
+      have hle : ‖x (k + 1) - q‖ ^ 2 ≤ ‖x k - q‖ ^ 2 := by
+        change ‖P (x k - η • F (P (x k - η • F (x k)))) - q‖ ^ 2 ≤ _
+        nlinarith [mul_nonneg hc.le (sq_nonneg ‖x k - P (x k - η • F (x k))‖)]
+      exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 hle)
+    (fun y φ hφ hlim => by
+      have h1 := hres.comp hφ.tendsto_atTop
+      have h2 : Tendsto (fun k => x (φ k) - EG.look P F η x₀ (φ k)) atTop
+          (𝓝 (y - P (y - η • F y))) :=
+        hlim.sub ((hPc.tendsto _).comp (hlim.sub (((hFc.tendsto y).comp hlim).const_smul η)))
+      have := tendsto_nhds_unique h2 h1
+      exact EG.solves_of_fixed hP hη (sub_eq_zero.1 this).symm)
   exact ⟨y, hy, hlim⟩
 
 end Splitting
