@@ -505,6 +505,7 @@ import FTQCLean.ForMathlib.Combinatorics.LovaszLocalLemma
 import FTQCLean.ForMathlib.Combinatorics.LovaszLocalLemmaApps
 import FTQCLean.ForMathlib.Combinatorics.MaxSat
 import FTQCLean.ForMathlib.Combinatorics.Resolution
+import FTQCLean.ForMathlib.Combinatorics.HornSat
 import FTQCLean.ForMathlib.Combinatorics.Ramsey
 import FTQCLean.ForMathlib.Combinatorics.AlonFuredi
 import FTQCLean.ForMathlib.Combinatorics.Kakeya
