@@ -612,6 +612,7 @@ import FTQCLean.ForMathlib.Learning.ProximalGradient
 import FTQCLean.ForMathlib.Learning.Kaczmarz
 import FTQCLean.ForMathlib.Learning.CoordinateDescent
 import FTQCLean.ForMathlib.Learning.StronglyConvexSubgradient
+import FTQCLean.ForMathlib.Learning.FISTA
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
