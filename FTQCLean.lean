@@ -732,6 +732,7 @@ import FTQCLean.ForMathlib.Learning.NashBargaining
 import FTQCLean.ForMathlib.Learning.Rubinstein
 import FTQCLean.ForMathlib.Learning.RepeatedGames
 import FTQCLean.ForMathlib.Learning.BayesianPersuasion
+import FTQCLean.ForMathlib.Learning.CheapTalk
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
