@@ -182,11 +182,19 @@ def TowerChoice : Type :=
 /-- The ideal records of the towers, one per location of every tower. -/
 def TowerRec : Type := (k : Fin N) → (Y k).Loc → F2
 
+/-- **The sample space of the joint noise, for any choices at the memory locations**: a fault
+path on all locations, the adversary's choice at the memory locations (a value of `C`, such as
+the error vectors of a single-shot extraction circuit, `FTQCLean/FT/SingleShotJointNoise.lean`)
+and a Pauli operator at every tower location, and the ideal records of the towers. -/
+def JointSampleOf (C : Type*) : Type _ :=
+  (Finset (JointLoc Y α) × (C × TowerChoice Y)) × TowerRec Y
+
 /-- **The sample space of the joint noise**: a fault path on all locations, the adversary's
 choices (a value in `V` at every memory location, such as a Pauli fault `(x, z) ∈ F2 × F2`, and
-a Pauli operator at every tower location), and the ideal records of the towers. -/
+a Pauli operator at every tower location), and the ideal records of the towers. It is
+`JointSampleOf` with the choices `α → V` at the memory locations. -/
 def JointSample : Type _ :=
-  (Finset (JointLoc Y α) × ((α → V) × TowerChoice Y)) × TowerRec Y
+  JointSampleOf Y α (α → V)
 
 instance instFintypeTowerChoice : Fintype (TowerChoice Y) :=
   inferInstanceAs (Fintype ((k : Fin N) → (l : (Y k).Loc) →
@@ -194,6 +202,10 @@ instance instFintypeTowerChoice : Fintype (TowerChoice Y) :=
 
 instance instFintypeTowerRec : Fintype (TowerRec Y) :=
   inferInstanceAs (Fintype ((k : Fin N) → (Y k).Loc → F2))
+
+instance instFintypeJointSampleOf [Fintype α] [DecidableEq α] (C : Type*) [Fintype C] :
+    Fintype (JointSampleOf Y α C) :=
+  inferInstanceAs (Fintype ((Finset (JointLoc Y α) × (C × TowerChoice Y)) × TowerRec Y))
 
 instance instFintypeJointSample [Fintype α] [DecidableEq α] [Fintype V] :
     Fintype (JointSample Y α V) :=
@@ -297,7 +309,7 @@ end Joint
 
 section Stages
 
-variable {Out : Type} (Z : ℕ → Circ Out) (N : ℕ) {α V : Type*}
+variable {Out : Type} (Z : ℕ → Circ Out) (N : ℕ) {α C : Type*}
 
 /-- The towers of the first `N` stages of a family of circuits indexed by the stages. -/
 abbrev towersUpTo : Fin N → Circ Out := fun k => Z k
@@ -305,23 +317,23 @@ abbrev towersUpTo : Fin N → Circ Out := fun k => Z k
 variable {N}
 
 /-- The fault path of the tower of stage `k` (empty for `k ≥ N`). -/
-noncomputable def pathAt (k : ℕ) (ω : JointSample (towersUpTo Z N) α V) : Finset (Z k).Loc :=
+noncomputable def pathAt (k : ℕ) (ω : JointSampleOf (towersUpTo Z N) α C) : Finset (Z k).Loc :=
   if h : k < N then towerPath ω.1.1 (⟨k, h⟩ : Fin N) else ∅
 
 /-- The faults of the tower of stage `k` (none for `k ≥ N`). -/
-noncomputable def faultAt (k : ℕ) (ω : JointSample (towersUpTo Z N) α V) :
+noncomputable def faultAt (k : ℕ) (ω : JointSampleOf (towersUpTo Z N) α C) :
     (Z k).Loc → Symp (Z k).Q F2 :=
   if h : k < N then towerFault ω.1.1 ω.1.2.2 (⟨k, h⟩ : Fin N) else 0
 
 /-- The ideal record of the tower of stage `k` (for `k ≥ N`, a fixed record of nonzero ideal
 probability). -/
-noncomputable def recAt (k : ℕ) (ω : JointSample (towersUpTo Z N) α V) : (Z k).Loc → F2 :=
+noncomputable def recAt (k : ℕ) (ω : JointSampleOf (towersUpTo Z N) α C) : (Z k).Loc → F2 :=
   if h : k < N then ω.2 (⟨k, h⟩ : Fin N) else Classical.choose (Z k).frag.exists_recLaw_ne_zero
 
 variable {Z}
 
 /-- **`hadm`**: the faults of every tower are admissible on its fault path. -/
-theorem adm_faultAt (k : ℕ) (ω : JointSample (towersUpTo Z N) α V) :
+theorem adm_faultAt (k : ℕ) (ω : JointSampleOf (towersUpTo Z N) α C) :
     (Z k).frag.Adm (pathAt Z k ω) (faultAt Z k ω) := by
   unfold pathAt faultAt
   split_ifs with h
@@ -329,10 +341,10 @@ theorem adm_faultAt (k : ℕ) (ω : JointSample (towersUpTo Z N) α V) :
   · exact (Z k).frag.adm_zero ∅
 
 variable {w : Finset (JointLoc (towersUpTo Z N) α) → ℝ}
-  {κ : Finset (JointLoc (towersUpTo Z N) α) → (α → V) × TowerChoice (towersUpTo Z N) → ℝ}
+  {κ : Finset (JointLoc (towersUpTo Z N) α) → C × TowerChoice (towersUpTo Z N) → ℝ}
 
 /-- **`hs0`**: a record of zero ideal probability has joint weight zero. -/
-theorem jointWeight_eq_zero_of_recAt (k : ℕ) (ω : JointSample (towersUpTo Z N) α V)
+theorem jointWeight_eq_zero_of_recAt (k : ℕ) (ω : JointSampleOf (towersUpTo Z N) α C)
     (h : (Z k).frag.recLaw (recAt Z k ω) = 0) : jointWeight w κ ω = 0 := by
   unfold recAt at h
   split_ifs at h with hk
@@ -342,21 +354,21 @@ theorem jointWeight_eq_zero_of_recAt (k : ℕ) (ω : JointSample (towersUpTo Z N
 
 /-- **`hΦ`**: the fault path of every tower is local stochastic of rate `p` under the joint
 weight. -/
-theorem isLocalStochasticSet_pathAt [Fintype α] [DecidableEq α] [Fintype V] {p : ℝ}
+theorem isLocalStochasticSet_pathAt [Fintype α] [DecidableEq α] [Fintype C] {p : ℝ}
     (hw : IsLocalStochastic w fun _ => p)
     (hκ1 : ∀ Ψ, ∑ x, κ Ψ x = 1) (hp0 : 0 ≤ p) (k : ℕ) :
     IsLocalStochasticSet (jointWeight w κ) (pathAt Z k) p := by
   by_cases hk : k < N
-  · have h : (pathAt Z k : JointSample (towersUpTo Z N) α V → Finset (Z k).Loc) =
-        fun ω : JointSample (towersUpTo Z N) α V =>
+  · have h : (pathAt Z k : JointSampleOf (towersUpTo Z N) α C → Finset (Z k).Loc) =
+        fun ω : JointSampleOf (towersUpTo Z N) α C =>
           towerPath (Y := towersUpTo Z N) ω.1.1 (⟨k, hk⟩ : Fin N) :=
-      funext fun (ω : JointSample (towersUpTo Z N) α V) => by simp [pathAt, hk]
+      funext fun (ω : JointSampleOf (towersUpTo Z N) α C) => by simp [pathAt, hk]
     rw [h]
     have h1 := isLocalStochasticSet_towerPath hw ⟨k, hk⟩
     have h2 := IsLocalStochasticSet.jointWeight (κ := κ) hκ1 h1
     exact h2
-  · have h : (pathAt Z k : JointSample (towersUpTo Z N) α V → Finset (Z k).Loc) = fun _ => ∅ :=
-      funext fun (ω : JointSample (towersUpTo Z N) α V) => by simp [pathAt, hk]
+  · have h : (pathAt Z k : JointSampleOf (towersUpTo Z N) α C → Finset (Z k).Loc) = fun _ => ∅ :=
+      funext fun (ω : JointSampleOf (towersUpTo Z N) α C) => by simp [pathAt, hk]
     rw [h]
     exact isLocalStochasticSet_empty (sum_jointWeight hw hκ1) hp0
 

@@ -969,6 +969,7 @@ import FTQCLean.FT.SingleShotCircuitNoisyMeas
 import FTQCLean.FT.SingleShotFamily
 import FTQCLean.FT.SingleShotGates
 import FTQCLean.FT.SingleShotInject
+import FTQCLean.FT.SingleShotJointNoise
 import FTQCLean.FT.SingleShotLogicalReadout
 import FTQCLean.FT.SingleShotMeasure
 import FTQCLean.FT.SingleShotMemory
