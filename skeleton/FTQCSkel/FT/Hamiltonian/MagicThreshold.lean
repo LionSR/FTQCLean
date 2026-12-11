@@ -149,7 +149,57 @@ theorem wrongProbFF_le_of_good (M : MagicIn A R) (n : ℕ) {ψ : (R → F2) → 
   gcongr
   exact (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)
 
--- SKEL unit=g15.magic_thm155 size=M route=good := empty; jpush, norm_sum_nonempty_le, wAmp_le
+omit [DecidableEq Out] [Fintype R] [DecidableEq R] in
+/-- A weight locally bounded with nonnegative rates is locally bounded with larger rates. -/
+theorem isLocallyBounded_of_le {Loc : Type*} [Fintype Loc] [DecidableEq Loc] {E : Type*}
+    [SeminormedAddCommGroup E] {W : Finset Loc → E} {p p' : Loc → ℝ}
+    (hW : IsLocallyBounded W p) (hp : ∀ l, 0 ≤ p l) (hle : ∀ l, p l ≤ p' l) :
+    IsLocallyBounded W p' := fun S =>
+  (hW S).trans (Finset.prod_le_prod₀ (fun l _ => hp l) fun l _ => hle l)
+
+omit [DecidableEq Out] [DecidableEq R] in
+/-- The product of `1` plus the two rates of a level is at most `(1 + c) ^ N (1 + ω) ^ K`, with
+`N` the number of locations and `K` the number of register qubits. -/
+theorem prod_one_add_rate2_le (lv : JLevel A R) (hinj : Function.Injective lv.wl) {c ω : ℝ}
+    (hc : 0 ≤ c) (hω : 0 ≤ ω) :
+    ∏ l, (1 + rate2 lv c ω l) ≤ (1 + c) ^ Fintype.card lv.B.L * (1 + ω) ^ Fintype.card R := by
+  classical
+  have h : ∀ l, 1 + rate2 lv c ω l ≤
+      (1 + c) * if l ∈ univ.image lv.wl then 1 + ω else 1 := by
+    intro l
+    unfold rate2
+    split_ifs with h1 h2 h2
+    · nlinarith
+    · exact absurd (mem_image.mpr (h1.imp fun r hr => ⟨mem_univ r, hr⟩)) h2
+    · obtain ⟨r, -, hr⟩ := mem_image.mp h2
+      exact absurd ⟨r, hr⟩ h1
+    · rw [mul_one]
+  refine (Finset.prod_le_prod₀ (fun l _ => by unfold rate2; split_ifs <;> linarith)
+    fun l _ => h l).trans (le_of_eq ?_)
+  rw [prod_mul_distrib, prod_const, card_univ, prod_ite_mem, univ_inter, prod_const,
+    card_image_of_injective _ hinj, card_univ]
+
+omit [DecidableEq Out] in
+/-- **The fault paths of a Hamiltonian model with feed-forward of the level `n`, grouped by their
+bad set at the level `0`, are locally bounded** with the rates `(cAmp n (m η), wAmp n (m η)
+(m η))`, for coupling terms of norm at most `η`, at most `m` of them at each location, and `m η`
+at most half the threshold. -/
+theorem isLocallyBounded_jpush_W (M : MagicIn A R) (n : ℕ) {σ : Matrix (R → F2) (R → F2) ℂ}
+    (hσ : IsDensity σ) {r : ℕ} (Mh : FFHamModel ((jlevel M n).toI σ) H r) {η : ℝ} {m : ℕ}
+    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a s‖ ≤ η)
+    (hm : ∀ l, locCount Mh.cloc Mh.steps (some l) ≤ m) (hlt : cohS * (m * η) ≤ 1 / 2) :
+    IsLocallyBounded (jpush M n Mh.W)
+      (rate2 (jlevel M 0) (cAmp n (m * η)) (wAmp n (m * η) (m * η))) := by
+  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
+  have hq : 0 ≤ (m : ℝ) * η := by positivity
+  refine isLocallyBounded_jpush M n Mh.W hq hq hlt (isLocallyBounded_of_le
+    (Mh.isLocallyBounded_W ((jgood_level M n).igood hσ) hη) (fun l => by positivity)
+    fun l => ?_)
+  have : rate2 (jlevel M n) (m * η) (m * η) l = m * η := by unfold rate2; split_ifs <;> rfl
+  rw [this]
+  gcongr
+  exact_mod_cast hm l
+
 /-- **The Hamiltonian model on the tower with raw magic states injected at every level.** For a
 Hamiltonian model with feed-forward of the level `n`, with coupling terms of norm at most `η`,
 at most `m` of them at each location, and `m η` at most half the threshold `1 / 10484640`, an
@@ -168,7 +218,37 @@ theorem wrongProbFF_inj_le (M : MagicIn A R) (n : ℕ) {ψ : (R → F2) → ℂ}
         (Mh.evolution (vec 0 (isoM (jlevel M n).ι *ᵥ ψ) h₀)) ≤
       (((1 + cAmp n (m * η)) ^ Fintype.card A.C.L * (1 + 38 * (m * η)) ^ Fintype.card R - 1) *
         ‖h₀‖) ^ 2 := by
-  sorry
+  have hσ := isDensity_pure hψ
+  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
+  have hq : 0 ≤ (m : ℝ) * η := by positivity
+  have hS := cohS_pos
+  have hc : 0 ≤ cAmp n (m * η) := by rw [cAmp_eq]; positivity
+  have hw0 : 0 ≤ wAmp n (m * η) (m * η) := wAmp_nonneg n hq hq
+  have hw : wAmp n (m * η) (m * η) ≤ 38 * (m * η) := by
+    have h1 := wAmp_le n hq hlt hq
+    have h2 : (m : ℝ) * η ≤ 1 / 36 := by
+      rw [cohS_eq] at hlt
+      linarith
+    nlinarith
+  refine (wrongProbFF_le_of_good M n hψ Mh _ (fun Ω₀ => Ω₀ = ∅) (fun κ Ω₀ G hΩ hG hpos => ?_)
+    h₀).trans ?_
+  · subst hΩ
+    have hG0 : G = 0 := funext fun l => hG l (notMem_empty l)
+    subst hG0
+    exact (adaptLaw_pos_of_level0 M hσ κ hpos).ne'
+  have hB : ‖∑ Ω with ¬ jbadTo M n Ω = ∅, Mh.W Ω‖ ≤
+      (1 + cAmp n (m * η)) ^ Fintype.card A.C.L * (1 + 38 * (m * η)) ^ Fintype.card R - 1 := by
+    have e : ∑ Ω with ¬ jbadTo M n Ω = ∅, Mh.W Ω = ∑ Ω with ¬ Ω = ∅, jpush M n Mh.W Ω :=
+      (sum_jpush M n Mh.W fun Ω => ¬ Ω = ∅).symm
+    rw [e]
+    have h := NonMarkovianThreshold.norm_sum_nonempty_le
+      (isLocallyBounded_jpush_W M n hσ Mh hη hm hlt)
+    simp only [← Finset.ne_empty_iff_nonempty, ne_eq] at h
+    refine h.trans (sub_le_sub_right ((prod_one_add_rate2_le _ (jgood_level M 0).wlinj hc
+      hw0).trans ?_) 1)
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by linarith) (by linarith) _)
+      (by positivity)
+  exact pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_right hB (norm_nonneg _)) 2
 
 end Tower
 

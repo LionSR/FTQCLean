@@ -40,7 +40,58 @@ namespace NonMarkovianModel
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [NormOneClass A] [CompleteSpace A]
 
--- SKEL unit=g15.magic_causal size=M route=powers, stepExp, Riemann products, then the limit
+omit [NormedAlgebra ℂ A] [NormOneClass A] [CompleteSpace A] in
+/-- Powers of two elements that agree on the range of `P`, the second commuting with `P`, agree
+on the range of `P`. -/
+theorem pow_mul_eq_of_agree {x y P : A} (hc : Commute P y) (h : x * P = y * P) (n : ℕ) :
+    x ^ n * P = y ^ n * P := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, mul_assoc, h, ← hc.eq, ← mul_assoc, ih, mul_assoc, hc.eq, ← mul_assoc,
+      ← pow_succ]
+
+omit [NormOneClass A] in
+/-- Steps of the evolutions of two generators that agree on the range of `P`, the second
+commuting with `P`, agree on the range of `P`. -/
+theorem stepExp_mul_eq_of_agree {x y P : A} (hc : Commute P y) (h : x * P = y * P) (Δ : ℝ) :
+    stepExp x Δ * P = stepExp y Δ * P := by
+  set c : ℂ := -(Δ : ℂ) * Complex.I
+  have hc' : Commute P (c • y) := hc.smul_right c
+  have h' : (c • x) * P = (c • y) * P := by rw [smul_mul_assoc, h, smul_mul_assoc]
+  refine HasSum.unique ((NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) (c • x)).mul_right P) ?_
+  have := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) (c • y)).mul_right P
+  simp only [smul_mul_assoc, pow_mul_eq_of_agree hc' h'] at this ⊢
+  exact this
+
+omit [NormOneClass A] in
+/-- The Riemann products of two generators that agree on the range of `P` on `[0, T)`, the
+second commuting with `P`, agree on the range of `P`. -/
+theorem riemann_mul_eq_of_agree {X Y : ℝ → A} {P : A} {T : ℝ} (hT : 0 ≤ T)
+    (hc : ∀ s ∈ Set.Ico 0 T, Commute P (Y s)) (h : ∀ s ∈ Set.Ico 0 T, X s * P = Y s * P)
+    (N : ℕ) : riemann X T N * P = riemann Y T N * P := by
+  rcases hT.eq_or_lt with rfl | hT
+  · rw [riemann_zero_time, riemann_zero_time]
+  unfold riemann
+  have key : ∀ n ≤ N, tprod (fun j => stepExp (X (j * (T / N))) (T / N)) n * P =
+      tprod (fun j => stepExp (Y (j * (T / N))) (T / N)) n * P ∧
+      Commute P (tprod (fun j => stepExp (Y (j * (T / N))) (T / N)) n) := by
+    intro n
+    induction n with
+    | zero => exact fun _ => ⟨rfl, Commute.one_right P⟩
+    | succ n ih =>
+      intro hn
+      obtain ⟨ih1, ih2⟩ := ih (by omega)
+      have hs := sample_mem_Ico hT (show n < N by omega)
+      have hcn : Commute P (stepExp (Y (n * (T / N))) (T / N)) :=
+        ((hc _ hs).smul_right _).exp_right
+      refine ⟨?_, ?_⟩
+      · rw [tprod_succ, tprod_succ, mul_assoc, ih1, ← ih2.eq, ← mul_assoc,
+          stepExp_mul_eq_of_agree (hc _ hs) (h _ hs), mul_assoc, ih2.eq, mul_assoc]
+      · rw [tprod_succ]
+        exact hcn.mul_right ih2
+  exact (key N le_rfl).1
+
 /-- **Evolutions of generators that agree on the range of `P`.** If `X s * P = Y s * P` and `P`
 commutes with `Y s` at all times, the time-ordered exponentials of `X` and `Y` agree after
 multiplication by `P`. -/
@@ -48,7 +99,9 @@ theorem timeOrderedExp_mul_eq_of_agree {X Y : ℝ → A} {P : A} {T : ℝ} (hT :
     (hX : ContinuousOn X (Set.Icc 0 T)) (hY : ContinuousOn Y (Set.Icc 0 T))
     (hc : ∀ s ∈ Set.Ico 0 T, Commute P (Y s)) (h : ∀ s ∈ Set.Ico 0 T, X s * P = Y s * P) :
     timeOrderedExp X T * P = timeOrderedExp Y T * P := by
-  sorry
+  refine tendsto_nhds_unique ((tendsto_riemann hT hX).mul_const P) ?_
+  simp only [riemann_mul_eq_of_agree hT hc h]
+  exact (tendsto_riemann hT hY).mul_const P
 
 end NonMarkovianModel
 
