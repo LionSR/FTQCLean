@@ -483,6 +483,7 @@ import FTQCLean.ForMathlib.Coding.SteinLemma
 import FTQCLean.ForMathlib.Coding.DataProcessing
 import FTQCLean.ForMathlib.Coding.ChannelCapacity
 import FTQCLean.ForMathlib.Coding.GallagerExponent
+import FTQCLean.ForMathlib.Coding.SlepianWolf
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
 import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
