@@ -574,6 +574,7 @@ import FTQCLean.ForMathlib.Combinatorics.MayTheorem
 import FTQCLean.ForMathlib.Combinatorics.ArrowTheorem
 import FTQCLean.ForMathlib.Combinatorics.GibbardSatterthwaite
 import FTQCLean.ForMathlib.Combinatorics.SenParadox
+import FTQCLean.ForMathlib.Combinatorics.MullerSatterthwaite
 import FTQCLean.ForMathlib.Combinatorics.ListScheduling
 import FTQCLean.ForMathlib.Combinatorics.KCenter
 import FTQCLean.ForMathlib.Combinatorics.VertexCoverApprox
