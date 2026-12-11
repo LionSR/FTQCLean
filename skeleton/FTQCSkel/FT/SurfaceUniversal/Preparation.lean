@@ -226,7 +226,6 @@ noncomputable def prepZeroPair (dec : Decoder (memProblem m T)) (decZ : Decoder 
     Early.Word m → ℂ :=
   (memoryStepXZ dec decZ loc zloc o xo w wx).op ω *ᵥ Pi.single 0 1
 
--- SKEL unit=g17.surface_prep size=S route=sum_xMeas, then the three lemmas above on each term
 /-- **Soundness of the preparation.** With a consistent `Z` decoder, the prepared pair is a
 multiple of `|0̄ 0̄⟩` on every run on which the `X` decoder does not fail. -/
 theorem prepZeroPair_law (dec : Decoder (memProblem m T)) {decZ : Decoder (memZProblem m T)}
@@ -236,7 +235,20 @@ theorem prepZeroPair_law (dec : Decoder (memProblem m T)) {decZ : Decoder (memZP
     (w : Ω → Early.OldWord m) (wx : Ω → SurfaceMergeXCheck m → F2) (ω : Ω)
     (hf : ¬ MemFails dec (F2.indicator (loc ω))) :
     ∃ κ : ℂ, prepZeroPair dec decZ loc zloc o xo w wx ω = κ • zeroPair m := by
-  sorry
+  have h1 (r : SurfaceMergeXCheck m → F2) : ∃ κ : ℂ, (memoryStepXZ dec decZ loc zloc o xo w wx).op ω
+      *ᵥ (xSynProj r *ᵥ Pi.single 0 1) = κ • zeroPair m := by
+    obtain ⟨κ, a, ha⟩ := xSynProj_single_zero r
+    obtain ⟨κ', c, hc, h⟩ :=
+      memoryStepXZ_op_zph dec hdecZ loc zloc o xo w wx ω hf a (zeroPair_mem m)
+    exact ⟨κ * κ', by rw [ha, Matrix.mulVec_smul, h, zph_zeroPair hc, smul_smul]⟩
+  choose κ hκ using h1
+  refine ⟨∑ r, κ r, ?_⟩
+  have e : (Pi.single 0 1 : Early.Word m → ℂ) = ∑ r, xSynProj r *ᵥ Pi.single 0 1 := by
+    rw [← Matrix.sum_mulVec]
+    simp only [xSynProj]
+    rw [sum_xMeas, Matrix.one_mulVec]
+  rw [prepZeroPair, e, Matrix.mulVec_sum, Finset.sum_smul]
+  exact sum_congr rfl fun r _ => hκ r
 
 /-- **The prepared patch**: the left patch of the prepared pair after a destructive `Z` readout
 of the right one with outcome `r ω`. -/
