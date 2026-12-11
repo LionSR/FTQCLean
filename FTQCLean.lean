@@ -865,6 +865,10 @@ import FTQCLean.FT.Tower.CoherentEntangledDistill
 import FTQCLean.FT.ExRec.HilbertMemoryRectPath
 import FTQCLean.FT.ExRec.HilbertMemoryColumns
 import FTQCLean.FT.ExRec.HilbertMemoryRectsMeas
+import FTQCLean.FT.Tower.PhaseCodeCausal
+import FTQCLean.FT.Tower.PhaseCodeUniversal
+import FTQCLean.FT.Tower.PhaseCodePhysical
+import FTQCLean.FT.Tower.PhaseCodeInject
 import FTQCLean.Codes.Quantum.FaceDistillationErrors
 import FTQCLean.Codes.Quantum.FaceDistillationLogicalR
 import FTQCLean.FT.Assumptions.CoherentPauliMixture
@@ -875,3 +879,4 @@ import FTQCLean.FT.ExRec.StarCorrectOfCorrect
 import FTQCLean.FT.LogicalCliffordGenerators
 import FTQCLean.FT.SafeSwapFigure
 import FTQCLean.FT.TransversalTWeights
+import FTQCLean.FT.Tower.CoherentChannelNoise
