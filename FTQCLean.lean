@@ -681,6 +681,7 @@ import FTQCLean.ForMathlib.Combinatorics.MaxCut
 import FTQCLean.ForMathlib.Combinatorics.MaxCutLocalSearch
 import FTQCLean.ForMathlib.Combinatorics.SpragueGrundy
 import FTQCLean.ForMathlib.Combinatorics.SubtractionGame
+import FTQCLean.ForMathlib.Combinatorics.Sumcheck
 import FTQCLean.ForMathlib.Combinatorics.TriangleCount
 import FTQCLean.ForMathlib.Combinatorics.LovaszPartition
 import FTQCLean.ForMathlib.Combinatorics.DenseCore
