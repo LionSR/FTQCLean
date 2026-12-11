@@ -96,7 +96,7 @@ theorem pow_div_le_choose {n k : ℕ} (hk : k ≤ n) : ((n : ℝ) / k) ^ k ≤ n
 /-- `e^{1/6} ≤ 4/3`. -/
 private theorem exp_one_sixth_le : Real.exp (1 / 6) ≤ 4 / 3 := by
   have h6 : Real.exp (1 / 6) ^ 6 = Real.exp 1 := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     norm_num
   have he := Real.exp_one_lt_d9
   refine (pow_le_pow_iff_left₀ (Real.exp_pos _).le (by norm_num) (by norm_num : (6 : ℕ) ≠ 0)).1 ?_
@@ -187,13 +187,13 @@ theorem exists_isSiteErrors_diamondNorm_sub_lt_of_succ_le
     have hpre : (1 + a) ^ n ≤ (4 / 3) ^ (t + 1) := by
       calc (1 + a) ^ n ≤ Real.exp a ^ n :=
             pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp a]) n
-        _ = Real.exp (n * a) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp (n * a) := by rw [← Real.exp_natCast_mul]
         _ ≤ Real.exp ((t + 1 : ℕ) * (1 / 6)) := by
             refine Real.exp_le_exp.mpr ?_
             push_cast
             have : (n : ℝ) * a ≤ n * (2 * ε) := mul_le_mul_of_nonneg_left ha2 (by positivity)
             nlinarith
-        _ = Real.exp (1 / 6) ^ (t + 1) := by rw [Real.exp_nat_mul]
+        _ = Real.exp (1 / 6) ^ (t + 1) := by rw [Real.exp_natCast_mul]
         _ ≤ (4 / 3) ^ (t + 1) := pow_le_pow_left₀ (Real.exp_pos _).le exp_one_sixth_le _
     have hbase : (Real.exp 1 * (a + b)) ^ (t + 1) ≤ (3 * Real.exp 1 * ε) ^ (t + 1) := by
       refine pow_le_pow_left₀ (by positivity) ?_ _

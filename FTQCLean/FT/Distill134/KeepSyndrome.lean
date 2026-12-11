@@ -87,8 +87,8 @@ theorem syndromeCorr_mul_projZShift_mulVec (c e : Q15 → F2) :
 /-- `Π_Z` is idempotent. -/
 theorem projZ_mul_projZ : QRM15.projZ * QRM15.projZ = QRM15.projZ := by
   classical
-  refine Matrix.toLin'.injective (LinearMap.ext fun ψ => funext fun y => ?_)
-  simp only [Matrix.toLin'_apply, ← mulVec_mulVec, QRM15.projZ_mulVec_apply]
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun ψ => funext fun y => ?_)
+  simp only [Matrix.mulVecLin_apply, ← mulVec_mulVec, QRM15.projZ_mulVec_apply]
   split_ifs <;> rfl
 
 /-- Protocol 13.3 keeps only the branch with trivial `Z`-syndrome: `K Π_Z = K`. -/
@@ -117,8 +117,8 @@ theorem natCard_dual_C_Z : Nat.card QRM15.C_Z.dual = 32 := by
 of `2 ^ 5` bit-flip patterns. -/
 theorem sum_projZShift : ∑ c : Q15 → F2, projZShift c = (32 : ℂ) • 1 := by
   classical
-  refine Matrix.toLin'.injective (LinearMap.ext fun ψ => funext fun v => ?_)
-  simp only [Matrix.toLin'_apply, Matrix.sum_mulVec, Finset.sum_apply, projZShift_mulVec_apply,
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun ψ => funext fun v => ?_)
+  simp only [Matrix.mulVecLin_apply, Matrix.sum_mulVec, Finset.sum_apply, projZShift_mulVec_apply,
     Matrix.smul_mulVec, Matrix.one_mulVec, Pi.smul_apply, smul_eq_mul]
   rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
   congr 1

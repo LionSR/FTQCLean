@@ -303,7 +303,7 @@ theorem toMatrix_pairSymp_self_mulVec_vecState {p : Symp ι F2} (hp : p ∈ Symp
     simpa only [← Matrix.mul_assoc, hEE, Matrix.one_mul] using h2
   have hLL : L * Lᴴ = 1 := Matrix.mem_unitaryGroup_iff.1 (Pauli.toMatrix_mem_unitaryGroup _)
   rw [toMatrix_pairSymp_mulVec_vecState]
-  congr 1
+  refine congrArg _ ?_
   calc Pauli.toMatrix (GenPauli.ofSymp p : Pauli ι) *
         (F.encoderMatrix z * D * (F.encoderMatrix z)ᴴ) *
         (Pauli.toMatrix (GenPauli.ofSymp p : Pauli ι))ᵀ =
@@ -407,10 +407,10 @@ theorem codeSpace_magicCode :
         pairSymp (0, (x.2 : Symp ι F2)) := by
       rw [← map_add, Prod.mk_add_mk, add_zero]
       rfl
-    obtain ⟨hp, hpz⟩ := Submodule.mem_inf.1 x.1.2
+    obtain ⟨hp, hpz⟩ := Submodule.mem_inf.1 x.1.property
     rw [hx]
     exact H.add_mem (pairSymp_self_mem_hat F z j hp (LinearMap.mem_ker.1 hpz))
-      (pairSymp_zero_mem_hat F z j x.2.2)
+      (pairSymp_zero_mem_hat F z j x.2.property)
   have hV : Module.finrank F2 (Symp.dual S.hat) ≤ Module.finrank F2 V + 1 := by
     have h1 := Submodule.finrank_sup_add_finrank_inf_eq (Symp.dual S.hat)
       (LinearMap.ker (Symp.form (F.zbar j).toSymp))

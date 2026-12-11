@@ -54,7 +54,7 @@ theorem posSemidef_smul_one_sub_conjTranspose_mul_self {m : Type} [Fintype m]
 /-- The entries of `T X Tᴴ` at a matrix unit `X = |i⟩⟨j|`. -/
 theorem mul_single_mul_conjTranspose_apply (T : Matrix k k ℂ) (i j a b : k) :
     (T * Matrix.single i j (1 : ℂ) * Tᴴ : Matrix k k ℂ) a b = T a i * star (T b j) := by
-  simp [mul_apply, Matrix.single_apply, conjTranspose_apply, ite_and]
+  simp [Matrix.mul_apply, Matrix.single_apply, conjTranspose_apply, ite_and]
 
 /-- **Kraus operators of the identity channel are scalars**: if `∑_e T_e X T_eᴴ = X` for every
 `X`, then `T_e = d_e 1` with `∑_e |d_e|² = 1`. -/
@@ -99,7 +99,7 @@ theorem exists_eq_smul_one_of_sum_conj_eq [Nonempty k] {E : Type} [Fintype E]
   obtain ⟨i₀⟩ := ‹Nonempty k›
   refine ⟨fun e => T e i₀ i₀, fun e => ?_, ?_⟩
   · ext a b
-    rw [Matrix.smul_apply, one_apply, smul_eq_mul]
+    rw [Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
     split_ifs with hab
     · rw [hab, mul_one, hdiag e b i₀]
     · rw [mul_zero, hoff e a b hab]
@@ -154,7 +154,7 @@ theorem exists_kraus_close [Nonempty k] {K : KrausFamily k k} (hK : K.IsTP)
     rw [hV X o o', hcol]
   · have hsum : ∑ e, (N e - d e • U)ᴴ * (N e - d e • U) = (V - V_U)ᴴ * (V - V_U) := by
       ext a b
-      simp only [← hNc, Matrix.sum_apply, mul_apply, conjTranspose_apply, Matrix.sub_apply,
+      simp only [← hNc, Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, Matrix.sub_apply,
         N, N', Matrix.of_apply]
       exact Finset.sum_comm.trans (Fintype.sum_prod_type
         fun j => star (V j a - V_U j a) * (V j b - V_U j b)).symm
