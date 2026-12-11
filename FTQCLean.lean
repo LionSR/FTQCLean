@@ -543,6 +543,7 @@ import FTQCLean.ForMathlib.Combinatorics.Ore
 import FTQCLean.ForMathlib.Combinatorics.Chvatal
 import FTQCLean.ForMathlib.Combinatorics.ShannonPentagon
 import FTQCLean.ForMathlib.Combinatorics.Mycielski
+import FTQCLean.ForMathlib.Combinatorics.NonuniformFisher
 import FTQCLean.ForMathlib.Combinatorics.Goodman
 import FTQCLean.ForMathlib.Combinatorics.PerfectGraph
 import FTQCLean.ForMathlib.Combinatorics.GallaiRoy
