@@ -328,7 +328,6 @@ section Words
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
--- SKEL unit=g15.magic_thm155 size=M route=wrongProbFF_distill_le, cAmp_eq, malCost_le, counts
 /-- **The Hamiltonian model on words of Clifford and `T` gates, at every number of rounds and
 every level.** For a word `gl` over the gate set of Clifford gates and `T`, `T†` on the register
 `ι`, realized with `T` by injection and the magic states distilled by `r` rounds at the level
@@ -347,7 +346,44 @@ theorem word_distilled_wrongProbFF_le (gl : List (RGate ι)) (r n : ℕ) {k : �
         (Mh.evolution (vec 0 (isoM (dlev gl r n).ι *ᵥ tT) h₀)) ≤
       (((1 + (10484640 * (m * η)) ^ 2 ^ n / 10484640) ^ locB r gl.length (Fintype.card ι) *
         (1 + (7980 * (m * η)) ^ 2 ^ r / 210) ^ gl.length - 1) * ‖h₀‖) ^ 2 := by
-  sorry
+  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
+  have hq : 0 ≤ (m : ℝ) * η := by positivity
+  have hlt' : cohS * (m * η) ≤ 1 / 2 := by rw [cohS_eq]; linarith
+  rw [← adaptLaw_ccirc_word]
+  refine (wrongProbFF_distill_le (ccirc gl.get) (cmag gl.get) r n Mh hη hm hlt' h₀).trans ?_
+  have hc : cAmp n (m * η) = (10484640 * (m * η)) ^ 2 ^ n / 10484640 := by
+    rw [cAmp_eq, cohS_eq]
+  have hmal : malCost r (38 * (m * η)) ≤ (7980 * (m * η)) ^ 2 ^ r / 210 := by
+    have h := malCost_le r (ω := 38 * (m * η)) (by positivity) (by linarith)
+    have e : (210 : ℝ) * (38 * (m * η)) = 7980 * (m * η) := by ring
+    rwa [e] at h
+  have hmal0 := malCost_nonneg r (ω := 38 * (m * η)) (by positivity)
+  have hN : Fintype.card (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L ≤
+      locB r gl.length (Fintype.card ι) := by
+    have h1 : Fintype.card (compW (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L =
+        Fintype.card (TIdx gl.get × (Fac.depth r).Lv) +
+          Fintype.card (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L :=
+      Fintype.card_sum
+    have h2 := card_compW_ccirc_le gl.get r
+    omega
+  have hK : Fintype.card (TIdx gl.get) ≤ gl.length := by
+    simpa using card_TIdx_le gl.get
+  have hX : 1 ≤ 1 + cAmp n (m * η) := by rw [hc]; linarith [show (0 : ℝ) ≤
+    (10484640 * (m * η)) ^ 2 ^ n / 10484640 by positivity]
+  have hY : 1 ≤ 1 + malCost r (38 * (m * η)) := by linarith
+  have hb : (1 + cAmp n (m * η)) ^ Fintype.card (comp (ccirc gl.get) (cmag gl.get)
+      (Fac.depth r)).C.L * (1 + malCost r (38 * (m * η))) ^ Fintype.card (TIdx gl.get) ≤
+      (1 + (10484640 * (m * η)) ^ 2 ^ n / 10484640) ^ locB r gl.length (Fintype.card ι) *
+        (1 + (7980 * (m * η)) ^ 2 ^ r / 210) ^ gl.length := by
+    rw [← hc]
+    refine mul_le_mul (pow_le_pow_right₀ hX hN) ((pow_le_pow_left₀ (by linarith)
+      (by linarith) _).trans (pow_le_pow_right₀ (by linarith) hK)) (by positivity)
+      (by positivity)
+  have h1 : (1 : ℝ) ≤ (1 + cAmp n (m * η)) ^ Fintype.card (comp (ccirc gl.get) (cmag gl.get)
+      (Fac.depth r)).C.L * (1 + malCost r (38 * (m * η))) ^ Fintype.card (TIdx gl.get) :=
+    one_le_mul_of_one_le_of_one_le (one_le_pow₀ hX) (one_le_pow₀ hY)
+  exact pow_le_pow_left₀ (mul_nonneg (by linarith) (norm_nonneg _))
+    (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)) 2
 
 -- SKEL unit=g15.magic_thm155 size=M route=choose r for the factories, then n for the tower
 /-- **Theorem 15.5 in the Hamiltonian model of Definition 15.2 for words over a universal gate
