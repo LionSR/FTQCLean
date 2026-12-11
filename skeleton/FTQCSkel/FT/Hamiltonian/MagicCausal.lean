@@ -154,22 +154,26 @@ theorem switchedEvolution_apply (hg : IGood A lv) (Ξ : Finset (Option lv.B.L))
         M.steps Ξ Ψ p := by
   sorry
 
--- SKEL unit=g15.magic_causal size=S route=limitW is a signed sum of switched evolutions
 /-- **The fault-path operators with feed-forward are causal**: at a configuration `p`, the
 fault-path operator of `Ω` is that of the Hamiltonian model of the circuit of the record decoded
 from the register of `p`. -/
 theorem W_apply (hg : IGood A lv) (Ω : Finset lv.B.L) (Ψ : StateSp (Cfg lv.B.L lv.B.Q) H)
     (p : Cfg lv.B.L lv.B.Q) :
     M.W Ω Ψ p = (M.slice (lv.dec (regRec lv.B.prog p.1))).W Ω Ψ p := by
-  sorry
+  simp only [W, HamModel.W, limitW, FunLike.coe_sum, Finset.sum_apply,
+    WithLp.ofLp_sum, FunLike.coe_smul, Pi.smul_apply, WithLp.ofLp_smul]
+  exact sum_congr rfl fun Ξ _ => by rw [M.switchedEvolution_apply hg]; rfl
 
--- SKEL unit=g15.magic_causal size=S route=sum_W of both models and W_apply
 /-- **The evolution with feed-forward is causal**: at a configuration `p` it is the evolution of
 the Hamiltonian model of the circuit of the record decoded from the register of `p`. -/
 theorem evolution_apply (hg : IGood A lv) (Ψ : StateSp (Cfg lv.B.L lv.B.Q) H)
     (p : Cfg lv.B.L lv.B.Q) :
     M.evolution Ψ p = (M.slice (lv.dec (regRec lv.B.prog p.1))).evolution Ψ p := by
-  sorry
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · exact Subsingleton.elim _ _
+  rw [← M.sum_W, ← HamModel.sum_W]
+  simp only [FunLike.coe_sum, Finset.sum_apply, WithLp.ofLp_sum]
+  exact sum_congr rfl fun Ω _ => M.W_apply hg Ω Ψ p
 
 end FFHamModel
 
