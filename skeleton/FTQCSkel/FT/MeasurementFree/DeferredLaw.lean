@@ -32,16 +32,49 @@ open CSSTower HTower STower ATower MTower
 
 variable {Out : Type} {A : FCircuit Out} (lv : ILevel A)
 
--- SKEL unit=g15.mfu_deferred size=S route=labels of block l are (l, i), i distinct; lv.B.nodup
+/-- Every gate of the block of the location `l` carries a label `(l, i)`. -/
+theorem fst_fst_of_mem_block {l : lv.B.L} {op : Op lv.B.Q}
+    {y : (lv.B.L × Fin 3) × Gate (lv.B.Q ⊕ lv.B.L)} (hy : y ∈ block lv l op) : y.1.1 = l := by
+  cases op <;> simp only [block] at hy <;> (try split_ifs at hy) <;> simp at hy <;> grind
+
+/-- The gates of one block have distinct labels. -/
+theorem nodup_block (l : lv.B.L) (op : Op lv.B.Q) : ((block lv l op).map Prod.fst).Nodup := by
+  cases op <;> simp only [block] <;> (try split_ifs) <;> simp
+
 /-- The gates of the measurement-free form of a level have distinct labels. -/
 theorem mfOf_nodup (mg : Finset lv.B.Q) : (mfOf lv mg).Nodup := by
-  sorry
+  unfold Circuit.Nodup mfOf
+  simp only [List.map_flatMap]
+  rw [List.nodup_flatMap]
+  refine ⟨fun x _ => nodup_block lv x.1 x.2, ?_⟩
+  refine (List.pairwise_map.mp lv.B.nodup).imp fun {a b} hab => ?_
+  intro z hza hzb
+  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hza
+  obtain ⟨y', hy', hyy⟩ := List.mem_map.mp hzb
+  exact hab ((fst_fst_of_mem_block lv hy).symm.trans (hyy ▸ fst_fst_of_mem_block lv hy'))
 
--- SKEL unit=g15.mfu_deferred size=S route=only c = 0 contributes, and recOf of zero cells is 0
 /-- **Before the first gate** the cells hold the zero record. -/
 theorem cqOf_liftVec (ψ : (lv.B.Q → F2) → ℂ) (r : lv.B.L → Bool) :
     cqOf lv (liftVec lv ψ) r = if r = 0 then vecMulVec ψ (star ψ) else 0 := by
-  sorry
+  ext a b
+  simp only [cqOf, of_apply]
+  rw [Finset.sum_eq_single 0]
+  · have h0 : recOf lv (Sum.elim a 0) = 0 := by
+      funext l; simp [recOf]; rfl
+    rw [h0]
+    by_cases hr : r = 0
+    · subst hr; simp [liftVec, vecMulVec_apply]
+    · simp [hr, Ne.symm hr]
+  · intro c _ hc
+    obtain ⟨l, hl⟩ : ∃ l, c l ≠ 0 := by
+      by_contra h; push Not at h; exact hc (funext h)
+    have : liftVec lv ψ (Sum.elim a c) = 0 := by
+      simp only [liftVec]
+      split_ifs with h
+      · exact absurd (h l) hl
+      · rfl
+    simp [this]
+  · simp
 
 variable {lv}
 

@@ -119,13 +119,47 @@ noncomputable def SurgeryOpV.region [DecidableEq Loc] :
   | .inr (.inl g) => g.region
   | .inr (.inr g) => g.gadget.region
 
--- SKEL unit=g17.surface_assembly size=M route=witnessed_prepZeroStep at m = T = d - 1; card bounds
 /-- **A reset at distance `d` is witnessed with the uniform bound** (`Δ ≥ 10`, `c ≥ 36`). -/
 theorem PrepOp.witnessed [DecidableEq Loc] (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 10 ≤ Δ) {c : ℝ}
     (hc : 36 ≤ c) (hp : 0 ≤ p) (hr : 2 * Real.exp 1 * Δ * Real.sqrt p < 1)
     (g : PrepOp Ω Loc n d path) :
     Witnessed path (fun _ => p) g.region g.toPairStep.step.fails (uniformBound c Δ p d) := by
-  sorry
+  have hΔR : (10 : ℝ) ≤ Δ := by exact_mod_cast hΔ
+  have hr10 : 2 * Real.exp 1 * 10 * Real.sqrt p < 1 :=
+    lt_of_le_of_lt (by gcongr) hr
+  have hbound : clusterBound (Fintype.card (SurfaceQubit (d - 1))) 6 (d - 1 + 1) p +
+      clusterBound (Fintype.card (MemSlot (d - 1) (d - 1))) 10 (d - 1 + 1) p ≤
+      uniformBound c Δ p d := by
+    have hS : (Fintype.card (SurfaceQubit (d - 1)) : ℝ) ≤ 2 * (d : ℝ) ^ 3 := by
+      obtain ⟨k, rfl⟩ : ∃ k, d = k + 1 := ⟨d - 1, by omega⟩
+      rw [card_surfaceQubit]
+      push_cast
+      nlinarith [sq_nonneg (k : ℝ), mul_nonneg (Nat.cast_nonneg k : (0 : ℝ) ≤ k)
+        (sq_nonneg (k : ℝ))]
+    calc _ ≤ clusterBound (Fintype.card (SurfaceQubit (d - 1))) Δ d p +
+          clusterBound (Fintype.card (MemSlot (d - 1) (d - 1))) Δ d p :=
+          add_le_add (clusterBound_mono (Nat.cast_nonneg _) le_rfl (by norm_num) (by omega) hd
+              (by omega) hr)
+            (clusterBound_mono (Nat.cast_nonneg _) le_rfl (by norm_num) hΔ hd (by omega) hr)
+      _ ≤ uniformBound c Δ p d := by
+        rw [clusterBound_add, uniformBound]
+        exact clusterBound_mono (by positivity)
+          (by linarith [card_memSlot_le d hd,
+            mul_le_mul_of_nonneg_right hc (pow_nonneg (Nat.cast_nonneg d : (0 : ℝ) ≤ d) 3)])
+          (by omega) le_rfl hd le_rfl hr
+  have hR := (DistProblem.isMinWeight_minWeightDecoder (readProblem (d - 1))).isClusterHalving
+  have hM := (DistProblem.isMinWeight_minWeightDecoder
+    (memProblem (d - 1) (d - 1))).isClusterHalving
+  have hZ := (DistProblem.isMinWeight_minWeightDecoder (memZProblem (d - 1) (d - 1))).1
+  cases hplus : g.plus
+  · have h := witnessed_prepZeroStep (path := path) _ hR _ hM hZ g.remb g.emb hp hr10 g.rloc
+      g.hrloc g.y g.loc g.hloc g.zloc g.o g.xo g.w g.wx g.r
+    refine h.mono subset_rfl (fun ω hω => ?_) hbound
+    simpa [PrepOp.toPairStep, hplus] using hω
+  · have h := witnessed_prepPlusStep (path := path) _ hR _ hM hZ g.remb g.emb hp hr10 g.rloc
+      g.hrloc g.y g.loc g.hloc g.zloc g.o g.xo g.w g.wx g.r
+    refine h.mono subset_rfl (fun ω hω => ?_) hbound
+    simpa [PrepOp.toPairStep, hplus] using hω
 
 /-- **Every operation is witnessed with the uniform bound for `2 c`**; the weight of the
 rotation gadgets is this bound. -/
