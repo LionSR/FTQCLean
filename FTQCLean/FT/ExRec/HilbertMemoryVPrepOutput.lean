@@ -336,7 +336,7 @@ theorem mul_Wd_conj_eq_of_raw (e₀ : EM Eb)
     _ = _ := by rw [hX, hN]
 
 /-- The projector of one qubit on `0`, as an operator on the logical qubit. -/
-theorem hZ_submatrix_eF : (hZ 0).submatrix eF.symm eF.symm = AdaptiveCM.projL 0 := by
+private theorem hZ_submatrix_eF : (hZ 0).submatrix eF.symm eF.symm = AdaptiveCM.projL 0 := by
   ext x x'
   have hx : x = x' ↔ x 0 = x' 0 := ⟨fun h => h ▸ rfl, fun h => funext fun i => by
     rw [Fin.fin_one_eq_zero i, h]⟩
