@@ -515,6 +515,7 @@ import FTQCLean.ForMathlib.Combinatorics.Sunflower
 import FTQCLean.ForMathlib.Combinatorics.CaroWei
 import FTQCLean.ForMathlib.Combinatorics.Chomp
 import FTQCLean.ForMathlib.Combinatorics.SetPairs
+import FTQCLean.ForMathlib.Combinatorics.SidonSets
 import FTQCLean.ForMathlib.Combinatorics.RegularSubgraph
 import FTQCLean.ForMathlib.Combinatorics.GrahamPollak
 import FTQCLean.ForMathlib.Combinatorics.EquiangularLines
