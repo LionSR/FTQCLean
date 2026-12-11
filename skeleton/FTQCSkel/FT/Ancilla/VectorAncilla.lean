@@ -234,6 +234,38 @@ theorem teleVec_krausOp_mem {M : κ' → Symp ι F2} {δ : (κ' → F2) → Symp
   vecGadget_krausOp_mem Function.injective_id
     (fun _ hPf => teleBody_branch_mem hΓ hV hT hPf) hK a
 
+/-- A Pauli branch of the teleportation gadget with a given ancilla is the body on a Pauli branch
+with the same fault path, applied to the data and the ancilla, followed by the measurements. -/
+theorem teleVec_pauliBranch_eq {M : κ' → Symp ι F2} {δ : (κ' → F2) → Symp ι F2}
+    {w : Symp ι F2 →+ Symp ι F2} {Γ : (Fin 2 × ι → F2) → ℂ} {mx mz : ι → F2}
+    {Φ : Finset (BodyLoc ι)} {Pf : BodyLoc ι → Pauli (Fin 3 × ι)}
+    (hPf : (teleVec M δ w Γ mx mz).IsPauliFault Φ Pf) :
+    ∃ P : BodyLoc ι → Pauli (Fin 3 × ι), (teleBody M δ w mx mz).IsPauliFault Φ P ∧
+      (teleVec M δ w Γ mx mz).pauliBranch Pf =
+        contract (knillEquiv ι) mz mx * (teleBody M δ w mx mz).pauliBranch P * embedLin Γ := by
+  obtain ⟨h1, h2⟩ := restrict_pauli (teleBody M δ w mx mz) Function.injective_id hPf.1 hPf.2
+  refine ⟨_, h1, ?_⟩
+  change contract (knillEquiv ι) mz mx * (teleBody M δ w mx mz).eval
+    (fun l => restrictLin id (Pauli.toMatrix (Pf l))) * embedLin Γ = _
+  rw [h2]
+  rfl
+
+/-- Pauli branches of two circuits on the fault paths `Ψ₁` and `Ψ₂` form a Pauli branch of the
+first circuit followed by the second on the fault path `Ψ₁ ⊔ Ψ₂`. -/
+theorem thenGadget_isPauliFault_disjSum {Q L₁ L₂ : Type*} [Fintype Q] [DecidableEq Q]
+    {A : LocGadget Q L₁ (Matrix (ι → F2) (ι → F2) ℂ)}
+    {B : LocGadget Q L₂ (Matrix (ι → F2) (ι → F2) ℂ)} {Ψ₁ : Finset L₁} {Ψ₂ : Finset L₂}
+    {P₁ : L₁ → Pauli Q} {P₂ : L₂ → Pauli Q} (h₁ : A.IsPauliFault Ψ₁ P₁)
+    (h₂ : B.IsPauliFault Ψ₂ P₂) :
+    (thenGadget A B).IsPauliFault (Ψ₁.disjSum Ψ₂) (Sum.elim P₁ P₂) := by
+  refine ⟨fun l hl => ?_, fun l hl => ?_⟩
+  · rcases l with l | l
+    · exact h₁.1 l (Finset.inl_mem_disjSum.1 hl)
+    · exact h₂.1 l (Finset.inr_mem_disjSum.1 hl)
+  · rcases l with l | l
+    · exact h₁.2 l fun h => hl (Finset.inl_mem_disjSum.2 h)
+    · exact h₂.2 l fun h => hl (Finset.inr_mem_disjSum.2 h)
+
 end Reduction
 
 section Hilbert
@@ -320,7 +352,6 @@ noncomputable def magicVec {S : StabCode ι} (F : S.Frame lam κ)
     (teleVec M δ (cliffordAction F.toLogicalFrame
       (magicCorr hU (recordPauli F.toLogicalFrame M δ mx mz))) Γ' mx' mz')
 
--- SKEL unit=g13.vector_ancilla size=L route=bilinear in Γ, Γ'; faults on idealPrep; magicCircuit
 /-- **Protocol 13.1 with given ancillas** (the non-Clifford gate of Theorem 13.3). Let `S` be a
 stabilizer code of distance at least `2 t + 1` with a frame of least weight and `U` a logical
 gate of the third level of the Clifford hierarchy. If `Γ` is within `s` Pauli errors of the
@@ -345,7 +376,65 @@ theorem magicVec_hilbert_isGa (S : StabCode ι) {t : ℕ} (hd : S.DistGE (2 * t 
     Gadget.IsGa F z t (U : Matrix (lam → F2) (lam → F2) ℂ)
       ((magicVec F hU (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val)
         Γ Γ' mx mz mx' mz').krausOp K a) (s + s' + Φ.card) := by
-  sorry
+  set M : S.hat → Symp ι F2 := Subtype.val
+  set δ := minWeightSympDecoder M
+  set w := cliffordAction F.toLogicalFrame (magicCorr hU (recordPauli F.toLogicalFrame M δ mx mz))
+  set Γ₀ := cliffordAncState S (encodedGate F z (U : Matrix (lam → F2) (lam → F2) ℂ))
+  set Γ₀' := cliffordAncState S (encodedGate F z
+    ((magicCorr hU (recordPauli F.toLogicalFrame M δ mx mz) :
+      Matrix.unitaryGroup (lam → F2) ℂ) : Matrix (lam → F2) (lam → F2) ℂ))
+  -- every Pauli branch of the circuit with the ideal preparations is a gate branch
+  have hT : ∀ (Ψ : Finset (KnillLoc ι (Fin 2 × ι) ⊕ KnillLoc ι (Fin 2 × ι))) Pf,
+      (magicCircuit F z hU M δ mx mz mx' mz').IsPauliFault Ψ Pf →
+        Gadget.IsGa F z t (U : Matrix (lam → F2) (lam → F2) ℂ)
+          ((magicCircuit F z hU M δ mx mz mx' mz').pauliBranch Pf) Ψ.card := fun _ _ hP =>
+    TInjection.isGa_of_realizesGatePauli _ F z hMin hd (encodedGate_mul_encoderMatrix F z _)
+      (fun _ hP' => magicCircuit_realizesGatePauli (span_range_subtype_val S.hat) hd
+        (isSympDecoder_minWeightSympDecoder _ t) F z hU mx mz mx' mz' hP') hP.isFaultFamily
+  refine Gadget.mem_gaSpace.1 ((magicVec F hU M δ Γ Γ' mx mz mx' mz').krausOp_mem_of_forall_pauli
+    (fun Pf hPf => ?_) hK a)
+  have h1 : (teleVec M δ 0 Γ mx mz).IsPauliFault Φ.toLeft fun l => Pf (Sum.inl l) :=
+    ⟨fun l hl => hPf.1 (Sum.inl l) (Finset.mem_toLeft.1 hl),
+      fun l hl => hPf.2 (Sum.inl l) fun h' => hl (Finset.mem_toLeft.2 h')⟩
+  have h2 : (teleVec M δ w Γ' mx' mz').IsPauliFault Φ.toRight fun l => Pf (Sum.inr l) :=
+    ⟨fun l hl => hPf.1 (Sum.inr l) (Finset.mem_toRight.1 hl),
+      fun l hl => hPf.2 (Sum.inr l) fun h' => hl (Finset.mem_toRight.2 h')⟩
+  obtain ⟨P₁, hP₁, e₁⟩ := teleVec_pauliBranch_eq h1
+  obtain ⟨P₂, hP₂, e₂⟩ := teleVec_pauliBranch_eq h2
+  change (teleVec M δ w Γ' mx' mz').pauliBranch (fun l => Pf (Sum.inr l)) *
+    (teleVec M δ 0 Γ mx mz).pauliBranch (fun l => Pf (Sum.inl l)) ∈ _
+  rw [e₁, e₂, ← Finset.card_toLeft_add_card_toRight (u := Φ)]
+  clear e₁ e₂ h1 h2 hPf hK
+  induction hΓ using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨E, hE, rfl⟩ := hx
+    obtain ⟨hf₁, c₁, hc₁⟩ := teleBody_branch_eq M δ 0 Γ₀ mx mz E hP₁
+    induction hΓ' using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨E', hE', rfl⟩ := hy
+      obtain ⟨hf₂, c₂, hc₂⟩ := teleBody_branch_eq M δ w Γ₀' mx' mz' E' hP₂
+      have hf : (magicCircuit F z hU M δ mx mz mx' mz').IsPauliFault _ _ :=
+        thenGadget_isPauliFault_disjSum hf₁ hf₂
+      have hG := hT _ _ hf
+      rw [magicCircuit, thenGadget_pauliBranch] at hG
+      simp only [Sum.elim_inl, Sum.elim_inr] at hG
+      rw [hc₁, hc₂, Matrix.smul_mul, Matrix.mul_smul]
+      refine Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Gadget.mem_gaSpace.2 ?_))
+      refine isGa_mono' hG ?_
+      rw [Finset.card_disjSum, Finset.card_disjSum, Finset.card_disjSum]
+      change E.support.card ≤ s at hE
+      change E'.support.card ≤ s' at hE'
+      omega
+    | zero => rw [map_zero, Matrix.mul_zero, Matrix.zero_mul]; exact Submodule.zero_mem _
+    | add y y' _ _ hy hy' =>
+      rw [map_add, Matrix.mul_add, Matrix.add_mul]; exact Submodule.add_mem _ hy hy'
+    | smul c y _ hy =>
+      rw [map_smul, Matrix.mul_smul, Matrix.smul_mul]; exact Submodule.smul_mem _ c hy
+  | zero => rw [map_zero, Matrix.mul_zero, Matrix.mul_zero]; exact Submodule.zero_mem _
+  | add x x' _ _ hx hx' =>
+    rw [map_add, Matrix.mul_add, Matrix.mul_add]; exact Submodule.add_mem _ hx hx'
+  | smul c x _ hx =>
+    rw [map_smul, Matrix.mul_smul, Matrix.mul_smul]; exact Submodule.smul_mem _ c hx
 
 end Hilbert
 
