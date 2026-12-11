@@ -138,6 +138,54 @@ theorem rotEin_mulVec_padD (hL : 1 ≤ L) (ψ : (SurfaceQubit (L - 1) → F2) �
     (x : SurfaceQubit (L - 1) → F2) : (rotEin L *ᵥ ψ) (padD L x) = ψ x := by
   rw [rotEin_mulVec_apply, resD_padD hL, F2.vec_add_self, ite_eq_left (zero_mem _)]
 
+/-- A state stabilized with trivial signs by a list of operators is fixed by each of them. -/
+theorem op_mulVec_of_stab {n : ℕ} {t : Bool} {G : List (Fin n → F2)} {φ : (Fin n → F2) → ℂ}
+    (h : Stab t G 0 φ) {g : Fin n → F2} (hg : g ∈ G) : op t g *ᵥ φ = φ := by
+  obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.1 hg
+  rw [h j hj, Pi.zero_apply, sgn_zero, one_smul]
+
+/-- The rotated patch lies in the region after the four splits. -/
+theorem split4_of_patchDRot (hL : 2 ≤ L) {x y : ℕ} (h : patchDRot L x y = true) :
+    split4 L x y = true := by
+  rw [← RegionCode.data4_eq_allL hL] at h
+  simp only [data4, Bool.and_eq_true] at h
+  exact h.1.1.1.1
+
+/-- A neighbour of a site of the rotated patch that lies in the region after the four splits
+lies in the rotated patch: the four split-off boxes are at distance two from it. -/
+theorem patchDRot_of_split4_adj (hL : 2 ≤ L) {c : Site} (hc : patchDRot L c.1 c.2 = true)
+    {x y : ℕ} (h : split4 L x y = true) (hadj : adj (x, y) c = true) :
+    patchDRot L x y = true := by
+  rw [← RegionCode.data4_eq_allL hL]
+  simp only [data4, h, Bool.true_and, Bool.and_eq_true, Bool.not_eq_true']
+  simp only [patchDRot, box, adj, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq,
+    decide_eq_true_eq] at hc hadj
+  simp only [a_def, b_def] at hc hadj
+  refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩ <;> refine Bool.eq_false_iff.2 fun hr => ?_ <;>
+    simp only [remT, remR, remB, remL, box, Bool.and_eq_true, decide_eq_true_eq] at hr <;>
+    simp only [a_def, b_def, H_def] at hr <;> omega
+
+/-- The support in the rotated patch of a check site of the rotated patch is a generator of
+the rotated stage. -/
+theorem vec_checkSupp_mem_stageRot (hL : 2 ≤ L) {t : Bool} {c : Site}
+    (hc : patchDRot L c.1 c.2 = true) (ht : isCheck t c.1 c.2 = true) :
+    vec L (checkSupp (patchDRot L) c) ∈ (stageRot L).gens t := by
+  have hb : c.1 < W L ∧ c.2 < H L := by
+    have hc' := hc
+    simp only [patchDRot, box, Bool.and_eq_true, decide_eq_true_eq] at hc'
+    simp only [W_def, H_def, a_def, b_def] at hc' ⊢
+    omega
+  rw [stageRot_gens, mem_gensOf]
+  refine ⟨c, hb.1, hb.2, split4_of_patchDRot hL hc, ht, vec_ext L fun x y _ _ _ _ => ?_⟩
+  simp only [checkSupp]
+  cases hadj : adj (x, y) c
+  · simp
+  · cases hq : isQ x y
+    · simp
+    · simp only [Bool.and_true]
+      rw [Bool.eq_iff_iff]
+      exact ⟨split4_of_patchDRot hL, fun h => patchDRot_of_split4_adj hL hc h hadj⟩
+
 /-- The amplitudes read from the rotated patch. -/
 theorem rotEout_mulVec_apply (φ : (Fin (N L) → F2) → ℂ) (x : SurfaceQubit (L - 1) → F2) :
     (rotEout L *ᵥ φ) x = φ (padR L x) := by
@@ -173,21 +221,63 @@ theorem rotEin_Z (hL : 2 ≤ L) (ψ : (SurfaceQubit (L - 1) → F2) → ℂ)
   rw [← (padD_logical h1).2, padD_dotProduct]
   split_ifs <;> simp
 
--- SKEL unit=g17.su3_rot_embedding size=L route=padR_hgpHX, padR_hgpHZ are generators of split4
 /-- A state stabilized by the Hadamard images of the generators of the rotated stage, with
 trivial signs, is read out as a code state. -/
 theorem rotEout_mem (hL : 2 ≤ L) (φ : (Fin (N L) → F2) → ℂ)
     (hφ : ∀ τ, Stab (!τ) ((stageRot L).gens τ) 0 φ) :
     rotEout L *ᵥ φ ∈ (surfaceCode (L - 1)).toStabCode.codeSpace := by
-  sorry
+  have h1 : 1 ≤ L := by omega
+  refine (CSSCode.ofCheck_isGeneratedBy _ _
+    (hgpHX_mul_hgpHZ_transpose _ _)).mem_codeSpace_iff.2 ?_
+  rintro (c | c)
+  · obtain ⟨hchk, hvec⟩ := padR_hgpHX h1 c
+    have hc : patchDRot L ((xSite L c).1 - 1) ((xSite L c).2 - 1) = true := by
+      have := c.1.isLt
+      have := c.2.isLt
+      simp only [patchDRot, box, Bool.and_eq_true, decide_eq_true_eq]
+      simp only [xSite, a_def, b_def]
+      omega
+    have hfix := op_mulVec_of_stab (hφ false)
+      (vec_checkSupp_mem_stageRot hL (t := false) (c := (_, _)) hc hchk)
+    rw [← hvec] at hfix
+    funext x
+    have hx := congrFun hfix (padR L x)
+    change (Pauli.toMatrix (Pauli.ofX _) *ᵥ φ) _ = _ at hx
+    rw [SurfaceUniversal.toMatrix_ofX_mulVec_apply] at hx
+    rw [CSSCode.checkGenerators_inl, SurfaceUniversal.toMatrix_ofX_mulVec_apply,
+      rotEout_mulVec_apply, rotEout_mulVec_apply, padR_add]
+    exact hx
+  · obtain ⟨hchk, hvec⟩ := padR_hgpHZ h1 c
+    have hc : patchDRot L ((zSite L c).1 - 1) ((zSite L c).2 - 1) = true := by
+      have := c.1.isLt
+      have := c.2.isLt
+      simp only [patchDRot, box, Bool.and_eq_true, decide_eq_true_eq]
+      simp only [zSite, a_def, b_def]
+      omega
+    have hfix := op_mulVec_of_stab (hφ true)
+      (vec_checkSupp_mem_stageRot hL (t := true) (c := (_, _)) hc hchk)
+    rw [← hvec] at hfix
+    funext x
+    have hx := congrFun hfix (padR L x)
+    change (Pauli.toMatrix (Pauli.ofZ _) *ᵥ φ) _ = _ at hx
+    rw [SurfaceUniversal.toMatrix_ofZ_mulVec_apply, padR_dotProduct_padR h1] at hx
+    rw [CSSCode.checkGenerators_inr, SurfaceUniversal.toMatrix_ofZ_mulVec_apply,
+      rotEout_mulVec_apply]
+    exact hx
 
--- SKEL unit=g17.su3_rot_embedding size=M route=padR_logical, rotEout_mem, ofZ_mulVec_eq
 /-- The Hadamard image of `X̄_rot` is `Z̄` of the patch. -/
 theorem rotEout_X (hL : 2 ≤ L) (φ : (Fin (N L) → F2) → ℂ)
     (hφ : ∀ τ, Stab (!τ) ((stageRot L).gens τ) 0 φ) :
     rotEout L *ᵥ (op false (Xr L) *ᵥ φ) =
       Pauli.toMatrix (Pauli.ofZ (surfaceZLogRight (L - 1))) *ᵥ (rotEout L *ᵥ φ) := by
-  sorry
+  have h1 : 1 ≤ L := by omega
+  rw [← SurfaceUniversal.ofZ_mulVec_eq (rotEout_mem hL φ hφ)
+    (SurfaceUniversal.zLeft_add_zRight_mem (L - 1))]
+  funext x
+  rw [rotEout_mulVec_apply]
+  change (Pauli.toMatrix (Pauli.ofZ (Xr L)) *ᵥ φ) (padR L x) = _
+  simp only [SurfaceUniversal.toMatrix_ofZ_mulVec_apply, rotEout_mulVec_apply]
+  rw [← (padR_logical h1).1, padR_dotProduct_padR h1]
 
 /-- The Hadamard image of `Z̄_rot` is `X̄` of the patch. -/
 theorem rotEout_Z (hL : 2 ≤ L) (φ : (Fin (N L) → F2) → ℂ) :
