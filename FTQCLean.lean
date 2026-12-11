@@ -672,6 +672,7 @@ import FTQCLean.ForMathlib.Probability.RateRecursion
 import FTQCLean.ForMathlib.Probability.AdaptiveRestart
 import FTQCLean.ForMathlib.Probability.StatDist
 import FTQCLean.ForMathlib.Probability.UnionBound
+import FTQCLean.ForMathlib.Probability.Doeblin
 import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
