@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Hamiltonian.Instance
 import FTQCLean.FT.Hamiltonian.Threshold
 import FTQCLean.FT.Tower.CoherentFeedForward
 
@@ -325,7 +326,6 @@ theorem evolution_mem_unitary (hg : IGood A lv) :
 
 end FFHamModel
 
--- SKEL unit=g15.magic_model size=M route=generators of exists_ideal_generator at trunc lv l κ
 /-- **Hamiltonian models with feed-forward exist** (non-vacuity of `QHam.FFHamModel`). For every
 good level with a nonempty program, every bounded self-adjoint continuous Hamiltonian of the bath
 and every family of couplings of the qubits to the bath of norm at most `η`, there is a model
@@ -340,6 +340,115 @@ theorem exists_ffHamModel {lv : ILevel A} (hg : IGood A lv) (hD : lv.B.prog ≠ 
     ∃ M : FFHamModel lv H 1, M.steps = lv.B.prog.length ∧ M.HB = HB ∧
       (∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η) ∧
       ∀ l, locCount M.cloc M.steps (some l) ≤ 2 := by
-  sorry
+  choose k hkH hkloc hkid using fun (κ : A.C.L → Bool) (l : lv.B.L) =>
+    exists_ideal_generator (H := H) (lv.slice κ) (lv.B.prog[seqTime lv.B l]'(seqTime_lt lv.B l))
+  have hcl : ∀ j (hj : j < lv.B.prog.length) a l, seqCloc lv.B j a = some l →
+      ∃ q, opQubit (lv.B.prog[j]).2 a = some q ∧ (lv.B.prog[j]).1 = l := by
+    intro j hj a l h
+    simp only [seqCloc, hj, ↓reduceDIte, Option.map_eq_some_iff] at h
+    obtain ⟨q, hq, rfl⟩ := h
+    exact ⟨q, hq, rfl⟩
+  have hSBeq : ∀ j (hj : j < lv.B.prog.length) a, ∀ s ∈ Set.Ico (0 : ℝ) 1,
+      seqCoupling lv.B g ⌊(j : ℝ) + s⌋₊ a (j + s) =
+        (opQubit (lv.B.prog[j]).2 a).elim 0 fun q => g q (j + s) := by
+    intro j hj a s hs
+    rw [floor_natCast_add hs]
+    simp only [seqCoupling, hj, ↓reduceDIte]
+  have htr : ∀ κ (l : lv.B.L), ∀ i, A.rk i < A.rk (lv.own l) → κ i = trunc lv l κ i :=
+    fun κ l i hi => (trunc_apply_of_lt lv l κ hi).symm
+  refine ⟨{
+    steps := lv.B.prog.length
+    one_le_steps := List.length_pos_iff.2 hD
+    time := seqTime lv.B
+    time_lt := seqTime_lt lv.B
+    time_sorted := List.pairwise_iff_getElem.2 fun i j hi hj hij => by
+      rw [seqTime_getElem, seqTime_getElem]
+      exact hij.le
+    disjoint := List.pairwise_iff_getElem.2 fun i j hi hj hij h => by
+      rw [seqTime_getElem, seqTime_getElem] at h
+      exact absurd h hij.ne
+    time_rank := fun l l' hlt => by
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.1 (lv.B.complete l)
+      obtain ⟨y, hy, rfl⟩ := List.mem_map.1 (lv.B.complete l')
+      by_contra hle
+      rcases (not_lt.1 hle).lt_or_eq with h | h
+      · have h' := List.pairwise_iff_getElem.1 hg.sorted _ _ (seqTime_lt lv.B _)
+          (seqTime_lt lv.B _) h
+        rw [getElem_seqTime lv.B hx, getElem_seqTime lv.B hy] at h'
+        omega
+      · have hxy := getElem_seqTime lv.B hy
+        simp only [h, getElem_seqTime lv.B hx] at hxy
+        rw [hxy] at hlt
+        exact lt_irrefl _ hlt
+    k := fun κ l _ => k (trunc lv l κ) l
+    k_isHermitian := fun κ l _ => hkH (trunc lv l κ) l
+    k_continuousOn := fun _ _ => continuousOn_const
+    k_local := fun κ x hx _ => by
+      have h := hkloc (trunc lv x.1 κ) x.1
+      rwa [getElem_seqTime lv.B hx] at h
+    k_ideal := fun κ x hx Ψ hΨ => by
+      rcases subsingleton_or_nontrivial H with hH | hH
+      · ext p
+        exact Subsingleton.elim _ _
+      rw [timeOrderedExp_const _ zero_le_one]
+      have h := hkid (trunc lv x.1 κ) x.1
+      rw [getElem_seqTime lv.B hx] at h
+      have hf := hg.flags κ (trunc lv x.1 κ) x.1 (htr κ x.1)
+      have hid : idealK (lv.slice κ) x = idealK (lv.slice (trunc lv x.1 κ)) x := by
+        funext b
+        simp only [idealK, hf.1, hf.2]
+      rw [hid]
+      exact h Ψ hΨ
+    k_causal := fun κ κ' l h => by
+      have e : trunc lv l κ = trunc lv l κ' := by
+        funext i
+        unfold trunc
+        split_ifs with hi
+        · exact h i hi
+        · rfl
+      change (fun _ : ℝ => k (trunc lv l κ) l) = fun _ => k (trunc lv l κ') l
+      rw [e]
+    HB := HB
+    HB_isSelfAdjoint := hB
+    HB_mem := hBm
+    HB_stepwise := IsStepwiseContinuous.of_continuousOn hBc.continuousOn
+    hSB := fun a t => seqCoupling lv.B g ⌊t⌋₊ a t
+    hSB_isSelfAdjoint := fun a t => by
+      unfold seqCoupling
+      split_ifs
+      · cases opQubit _ a with
+        | none => exact isSelfAdjoint_zero_op (L := lv.B.L) (Q := lv.B.Q)
+        | some q => exact hgs q t
+      · exact isSelfAdjoint_zero_op (L := lv.B.L) (Q := lv.B.Q)
+    hSB_stepwise := fun a j hj => by
+      refine ⟨fun s => (opQubit (lv.B.prog[j]).2 a).elim 0 fun q => g q (j + s), ?_,
+        fun s hs => hSBeq j hj a s hs⟩
+      cases opQubit (lv.B.prog[j]).2 a with
+      | none => exact continuousOn_const
+      | some q => exact ((hgc q).comp (continuous_const.add continuous_id)).continuousOn
+    cloc := seqCloc lv.B
+    cloc_some := fun j hj a l h => by
+      obtain ⟨q, hq, rfl⟩ := hcl j hj a l h
+      refine ⟨lv.B.prog[j], List.getElem_mem hj, rfl, seqTime_getElem lv.B j hj, fun s hs => ?_⟩
+      rw [hSBeq j hj a s hs, hq]
+      exact qloc_mono (singleton_subset_iff.2 (mem_opSupp_of_opQubit hq)) (hgm q _)
+    cloc_none := fun j hj a h s hs => by
+      simp only [seqCloc, hj, ↓reduceDIte, Option.map_eq_none_iff] at h
+      rw [hSBeq j hj a s hs, h]
+      rfl }, rfl, rfl, ?_, ?_⟩
+  · intro a s _
+    simp only [seqCoupling]
+    split_ifs
+    · cases opQubit _ a with
+      | none => simpa using hη
+      | some q => exact hgη q _
+    · simpa using hη
+  · intro l
+    refine (card_le_card (t := {seqTime lv.B l} ×ˢ univ) fun p hp => ?_).trans (by simp)
+    simp only [mem_filter, mem_product, mem_range, mem_univ, and_true] at hp
+    obtain ⟨hp1, hp2⟩ := hp
+    obtain ⟨q, _, hl⟩ := hcl p.1 hp1 p.2 l hp2
+    rw [mem_product, mem_singleton, ← hl, seqTime_getElem]
+    exact ⟨rfl, mem_univ _⟩
 
 end QHam
