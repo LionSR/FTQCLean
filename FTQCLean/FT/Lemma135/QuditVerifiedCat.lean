@@ -665,7 +665,7 @@ theorem isNearConst_zero_of_chain {n : ℕ} {y : Fin (n + 1) → ZMod r}
   refine ⟨y 0, ?_⟩
   rw [Nat.le_zero, card_eq_zero, filter_eq_empty_iff]
   intro i _
-  exact not_not.mpr (hall i i.2)
+  exact not_not.mpr (hall i i.isLt)
 
 end Rounds
 
@@ -859,7 +859,7 @@ theorem reindex_mem_filterSpace (e : κ ≃ ι) {s : ℕ} {γ : (κ → ZMod r) 
           Matrix (κ → ZMod r) (κ → ZMod r) ℂ →ₗ[ℂ] Matrix (ι → ZMod r) (ι → ZMod r) ℂ) := by
       refine iSup_le fun S A hA => ?_
       exact (Matrix.IsSupportedOn.submatrix_equiv hA e).mem_siteErrors
-        (by rw [Finset.card_map]; exact S.2)
+        (by rw [Finset.card_map]; exact S.property)
     exact hle hE
   · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hψ
     change reindexLin e (c • catVec r κ) ∈ catCode r ι

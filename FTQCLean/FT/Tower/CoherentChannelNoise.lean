@@ -104,7 +104,7 @@ theorem consFun_eq_zero (k : K) (f : List K → ℂ) {w : List K}
 theorem memℓp_consFun (k : K) (f : Bath K) : Memℓp (consFun k f) 2 := by
   have hp : (0 : ℝ) < (2 : ENNReal).toReal := by norm_num
   rw [memℓp_gen_iff hp]
-  have h := (memℓp_gen_iff hp).mp f.2
+  have h := (memℓp_gen_iff hp).mp f.property
   refine ((List.cons_injective (a := k)).summable_iff fun w hw => ?_).mp ?_
   · rw [consFun_eq_zero k f hw]; simp
   · convert h using 1
@@ -193,8 +193,8 @@ theorem sum_norm_sq_sum_smul_eq {J n : Type} [Fintype J] [Fintype n] [DecidableE
   have hent : ∀ y y', ∑ j, ∑ x, star (X j x y) * X j x y' = if y = y' then (c : ℂ) else 0 := by
     intro y y'
     have := congrFun (congrFun hX y) y'
-    simp only [Matrix.sum_apply, mul_apply, conjTranspose_apply, Matrix.smul_apply, one_apply,
-      smul_eq_mul, mul_ite, mul_one, mul_zero] at this
+    simp only [Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, Matrix.smul_apply,
+      Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero] at this
     exact this
   have hswap : ∀ f : J → n → n → n → ℂ,
       ∑ j, ∑ x, ∑ y, ∑ y', f j x y y' = ∑ y, ∑ y', ∑ j, ∑ x, f j x y y' := by
