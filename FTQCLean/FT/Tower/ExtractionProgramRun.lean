@@ -10,7 +10,7 @@ import FTQCLean.FT.Tower.ExtractionProgram
 
 This file computes one picture of the run of the extraction slot
 `CSSTower.ExtProg.slotProg` of `FTQCLean.FT.Tower.ExtractionProgram` (Gottesman,
-`arXiv:1310.2984v3`, Section 3), with arbitrary faults `F`, tape `ω` and incoming state `s`, in
+`arXiv:1310.2984v3`, Section 5), with arbitrary faults `F`, tape `ω` and incoming state `s`, in
 which the ancillas with `rd a = true` are readers and the others writers.
 
 * `ExtProg.dataFlip F ω j q`: the flip of the data qubit `q` at step `j`: the fault of its wait if
@@ -26,7 +26,7 @@ which the ancillas with `rd a = true` are readers and the others writers.
   qubit outside the slot changes.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
-Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Section 3.
+Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Section 5.
 -/
 
 open Finset
@@ -254,7 +254,7 @@ theorem run_progUpTo (hs : Sched H τ) (hlab : Function.Injective lab) {γ : L �
             rw [hw, rv_succ a h, sum_ite_of_not_ancBusy hb, add_zero]
 
 /-- **The data after the slot**: each data qubit carries its incoming bit plus its flips at all
-steps (Gottesman, `arXiv:1310.2984v3`, Section 3). -/
+steps (Gottesman, `arXiv:1310.2984v3`, Section 5). -/
 theorem toF_run_slotProg_dat (hs : Sched H τ) (hlab : Function.Injective lab) {γ : L → Bool}
     (hγ : ∀ a j, γ (lab (.anc a j)) = ancBasis rd a j) (q : Q) :
     toF (run γ (slotProg H τ lab W) F ω s).v (W.dq q) =
@@ -271,7 +271,7 @@ theorem slotProg_eq_append (hs : Sched H τ) :
   rw [show S₀ - 1 + 1 = S₀ by have := hs.two_le; omega] at h
   exact h
 
-/-- **The record of a reader** (Gottesman, `arXiv:1310.2984v3`, Section 3): the parity of the
+/-- **The record of a reader** (Gottesman, `arXiv:1310.2984v3`, Section 5): the parity of the
 data bits it read, each with the flips of the steps strictly before its `CNOT`, plus the faults
 on the ancilla before its measurement and the flip of the measurement. -/
 theorem bf_run_slotProg_rec (hs : Sched H τ) (hlab : Function.Injective lab) {γ : L → Bool}

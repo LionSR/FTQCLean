@@ -8,7 +8,7 @@ import FTQCLean.FT.Tower.ExtractionProgramRun
 /-!
 # One syndrome-extraction slot of a CSS code: syndromes and hook errors
 
-Gottesman (`arXiv:1310.2984v3`, Section 3) extracts the syndrome of a CSS code with checks
+Gottesman (`arXiv:1310.2984v3`, Section 5) extracts the syndrome of a CSS code with checks
 `HX` (the `Z`-type checks, which read `X` errors) and `HZ` (the `X`-type checks, which read `Z`
 errors). This file instantiates the slot of `FTQCLean.FT.Tower.ExtractionProgram` with one ancilla
 per check of either kind (ancillas indexed by `CX ⊕ CZ`, check matrix `cssH HX HZ`, schedule
@@ -51,14 +51,15 @@ the gate, and the earlier slots) form the incoming state, and `j < τ` is `k ≤
 
 **Scope restriction (bare ancillas, `X`-sector first):** the extraction uses one bare ancilla per
 check, with the hook errors above, not the Shor cat-state ancillas of Gottesman
-(`arXiv:1310.2984v3`, Section 3); and every `CNOT` of the `Z`-type checks precedes every `CNOT` of
+(`arXiv:1310.2984v3`, Section 5); and every `CNOT` of the `Z`-type checks precedes every `CNOT` of
 the `X`-type checks of the slot. With interleaved `CNOT`s of the two kinds the record of a
 `Z`-type check can contain the uniformly random preparation bit of an `X`-type ancilla, and the
 record is not the syndrome. The bare-ancilla restriction is that of the engine
-(`FTQCLean.FT.HGPSingleShotStagger`, `FTQCLean.FT.ConstantOverheadCSS`).
+(`FTQCLean.FT.HGPSingleShotStagger`, `FTQCLean.FT.ConstantOverheadCSS`). See
+`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
-Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Section 3.
+Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Section 5.
 -/
 
 open Finset ExtractionSchedule
@@ -215,7 +216,7 @@ theorem prepFirst_slotProg_css (h : XFirst HX HZ τX τZ) {S : Set R} (hS : ∀ 
 
 /-! ### Without faults -/
 
-/-- **One slot without faults, `X` picture** (Gottesman, `arXiv:1310.2984v3`, Section 3): the
+/-- **One slot without faults, `X` picture** (Gottesman, `arXiv:1310.2984v3`, Section 5): the
 record of every check of `HX` is the syndrome `∑ q, HX c q x_q` of the incoming `X` bits, and the
 `X` bits of the data move only by the `X` stabilizers `∑ c', w_{c'} (HZ)_{c'}` of the preparation
 bits `w_{c'}` of the ancillas of `HZ`. -/
@@ -242,7 +243,7 @@ theorem slot_run_zero_x (h : XFirst HX HZ τX τZ) (hlab : Function.Injective la
     congr 1
     exact sum_congr rfl fun c _ => mul_wv_zero_faults h.sched (.inr c) q
 
-/-- **One slot without faults, `Z` picture** (Gottesman, `arXiv:1310.2984v3`, Section 3): the
+/-- **One slot without faults, `Z` picture** (Gottesman, `arXiv:1310.2984v3`, Section 5): the
 record of every check of `HZ` is the syndrome `∑ q, HZ c q z_q` of the incoming `Z` bits, and
 the `Z` bits of the data move only by the `Z` stabilizers `∑ c, w_c (HX)_c` of the preparation
 bits of the ancillas of `HX`. The ancillas of `HZ` read the data after those stabilizers were

@@ -8,7 +8,7 @@ import FTQCLean.FT.HGPSingleShotStagger
 /-!
 # Extraction slots that read the `X` sector first
 
-One round of syndrome extraction (Gottesman, `arXiv:1310.2984v3`, Section 3) measures the
+One round of syndrome extraction (Gottesman, `arXiv:1310.2984v3`, Section 5) measures the
 `Z`-type checks (which read `X` errors) and the `X`-type checks (which read `Z` errors) of a CSS
 code with one ancilla per check. When the two kinds of `CNOT`s are interleaved on the same data
 qubits, the outcome of a `Z`-type check can pick up the uniformly random preparation bit of an
@@ -38,7 +38,7 @@ the ancillas.
   checks of `hgp H H` have an `XFirst` slot of `2 (3 D - 1) + 2 = 6 D` time steps.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
-Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Section 3.
+Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Section 5.
 -/
 
 open Finset Matrix
@@ -109,7 +109,7 @@ theorem Valid.slotSnd {H : Matrix C' Q F2} {τ : C' → Q → Fin S₁} (h : Val
   h.map (f := fun t => ⟨S₁ + t + 1, by omega⟩) fun a b he => Fin.ext (by simpa using he)
 
 /-- **An extraction slot that reads the `X` sector first** (Gottesman, `arXiv:1310.2984v3`,
-Section 3, with the order of the two kinds of checks fixed). The slot has `S₀ ≥ 2` time steps:
+Section 5, with the order of the two kinds of checks fixed). The slot has `S₀ ≥ 2` time steps:
 step `0` prepares the ancillas and step `S₀ - 1` measures them. The `CNOT`s of the `Z`-type checks
 `HX` (which read `X` errors) are at the steps `τX c q`, those of the `X`-type checks `HZ` at the
 steps `τZ c q`; all are strictly between the preparation and the measurement, every `CNOT` of

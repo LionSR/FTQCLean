@@ -9,7 +9,7 @@ import FTQCLean.FT.ExtractionCompat
 /-!
 # One slot of syndrome extraction as a CSS circuit program
 
-Gottesman (`arXiv:1310.2984v3`, Section 3) extracts the syndrome of a CSS code by coupling one
+Gottesman (`arXiv:1310.2984v3`, Section 5) extracts the syndrome of a CSS code by coupling one
 ancilla per check to the data qubits of the check by `CNOT`s and measuring the ancillas. This
 file writes one such extraction **slot** as a program fragment of the CSS circuits of
 `FTQCLean.FT.Tower.PauliCircuit` and computes both pictures of its run, with arbitrary faults,
@@ -48,7 +48,7 @@ other way round (`FTQCLean.FT.Tower.ExtractionProgramCSS`).
   `CNOT` and measurement acts on prepared qubits once the data qubits are.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
-Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Section 3.
+Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Section 5.
 -/
 
 open Finset
@@ -303,7 +303,7 @@ noncomputable def layer (j : Fin S₀) : List (L × Op R) :=
 noncomputable def progUpTo (n : ℕ) : List (L × Op R) :=
   (List.range n).flatMap fun k => if h : k < S₀ then layer H τ lab W ⟨k, h⟩ else []
 
-/-- **One slot of syndrome extraction** (Gottesman, `arXiv:1310.2984v3`, Section 3): the
+/-- **One slot of syndrome extraction** (Gottesman, `arXiv:1310.2984v3`, Section 5): the
 `S₀` steps in order. -/
 noncomputable def slotProg : List (L × Op R) :=
   progUpTo H τ lab W S₀

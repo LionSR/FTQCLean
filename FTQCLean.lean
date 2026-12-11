@@ -972,6 +972,7 @@ import FTQCLean.FT.SingleShotMeasure
 import FTQCLean.FT.SingleShotMemory
 import FTQCLean.FT.SingleShotNoisyMeasure
 import FTQCLean.FT.SingleShotPercolation
+import FTQCLean.FT.SingleShotPhysEff
 import FTQCLean.FT.SingleShotResidual
 import FTQCLean.FT.SingleShotRounds
 import FTQCLean.FT.SolovayKitaev
@@ -1408,6 +1409,7 @@ import FTQCLean.FT.Tower.PhaseJoint
 import FTQCLean.FT.Tower.PhasePoint
 import FTQCLean.FT.Tower.PhaseStep
 import FTQCLean.FT.Tower.PhaseThreshold
+import FTQCLean.FT.Tower.PhysCircuit
 import FTQCLean.FT.Tower.Post.AttemptBlock
 import FTQCLean.FT.Tower.Post.AttemptBlockEC
 import FTQCLean.FT.Tower.Post.AttemptFrame
