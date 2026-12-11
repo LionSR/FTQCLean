@@ -39,6 +39,11 @@ which vanish on `k`-sets.
 intersection size `p - 1` has at most `∑_{i < p} C(n, i)` members
 (`FranklWilson.card_le_of_inter_ne`). The function spaces are taken over an arbitrary field.
 
+**The Frankl–Wilson Ramsey graph** (`FranklWilson.ramsey_clique`, `FranklWilson.ramsey_indep`).
+On the `(p² - 1)`-subsets of an `n`-set, join two sets when their intersection is `≢ -1 (mod p)`.
+Cliques have at most `∑_{i < p} C(n, i)` vertices by the modular bound, and independent sets at
+most `C(n, p - 1)` by Ray-Chaudhuri–Wilson.
+
 **Oddtown** (`FranklWilson.oddtown`). A family of odd-size sets with pairwise even intersections
 has at most `n` members: the characteristic vectors over `𝔽₂` are orthonormal.
 
@@ -428,6 +433,82 @@ theorem card_le_of_inter_ne [Fintype ι] {p : ℕ} [hp : Fact p.Prime] {F : Fins
     · rw [Nat.mod_eq_of_lt h]
       exact hne
     · rw [Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt (by omega)]
+      omega
+
+/-! ### The Frankl–Wilson Ramsey graph -/
+
+theorem inter_lt_of_card_eq {A B : Finset ι} {k : ℕ} (hA : #A = k) (hB : #B = k) (hAB : A ≠ B) :
+    #(A ∩ B) < k := by
+  have hle : #(A ∩ B) ≤ #A := card_le_card inter_subset_left
+  rcases hle.lt_or_eq with h | h
+  · rwa [← hA]
+  · exfalso
+    have h1 : A ∩ B = A := eq_of_subset_of_card_le inter_subset_left h.ge
+    have h2 : A ⊆ B := h1 ▸ inter_subset_right
+    exact hAB (eq_of_subset_of_card_le h2 (by rw [hA, hB]))
+
+/-- **Cliques of the Frankl–Wilson graph.** For a prime `p`, a family of `(p² - 1)`-sets any two
+of which meet in a number of points `≢ -1 (mod p)` has at most `∑_{i < p} C(n, i)` members. -/
+theorem ramsey_clique [Fintype ι] {p : ℕ} [hp : Fact p.Prime] {F : Finset (Finset ι)}
+    (hk : ∀ A ∈ F, #A = p * p - 1)
+    (hF : ∀ A ∈ F, ∀ B ∈ F, A ≠ B → #(A ∩ B) % p ≠ p - 1) :
+    #F ≤ ∑ i ∈ range p, (Fintype.card ι).choose i := by
+  have hp2 := hp.out.two_le
+  set L := (univ : Finset (ZMod p)).erase ((p - 1 : ℕ) : ZMod p)
+  have hL : #L + 1 = p := by
+    rw [card_erase_of_mem (mem_univ _), card_univ, ZMod.card]
+    omega
+  rw [← hL]
+  refine card_le_modular (L := L) (fun A hA => ?_) (fun A hA B hB hAB => ?_)
+  · simp only [L, mem_erase, mem_univ, and_true, not_not, hk A hA]
+    have : p * p - 1 = (p - 1) + p * (p - 1) := by
+      obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
+      simp only [Nat.add_sub_cancel]
+      ring_nf
+      omega
+    rw [ZMod.natCast_eq_natCast_iff', this, Nat.add_mul_mod_self_left]
+  · simp only [L, mem_erase, mem_univ, and_true]
+    rw [ne_eq, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (show p - 1 < p by omega)]
+    exact hF A hA B hB hAB
+
+/-- **Independent sets of the Frankl–Wilson graph.** For a prime `p`, a family of
+`(p² - 1)`-sets any two of which meet in a number of points `≡ -1 (mod p)` has at most
+`C(n, p - 1)` members: the intersection sizes lie in `{p - 1, 2p - 1, …, p² - p - 1}`, and
+Ray-Chaudhuri–Wilson applies. With the clique bound, the graph on the `C(n, p² - 1)` sets
+joining sets whose intersection is `≢ -1 (mod p)` has neither cliques nor independent sets of
+size exceeding `∑_{i < p} C(n, i)`. -/
+theorem ramsey_indep [Fintype ι] {p : ℕ} [hp : Fact p.Prime] {F : Finset (Finset ι)}
+    (hk : ∀ A ∈ F, #A = p * p - 1)
+    (hF : ∀ A ∈ F, ∀ B ∈ F, A ≠ B → #(A ∩ B) % p = p - 1) :
+    #F ≤ (Fintype.card ι).choose (p - 1) := by
+  have hp2 := hp.out.two_le
+  set L := (range (p - 1)).image fun i => i * p + (p - 1)
+  have hL : #L = p - 1 := by
+    rw [card_image_of_injective, card_range]
+    intro i j hij
+    exact Nat.eq_of_mul_eq_mul_right (by omega : 0 < p) (by simpa using hij)
+  have hpp : (p - 1) * p + (p - 1) = p * p - 1 := by
+    obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
+    simp only [Nat.add_sub_cancel]
+    ring_nf
+    omega
+  rw [← hL]
+  refine card_le_choose hk (fun l hl => ?_) (fun A hA B hB hAB => ?_)
+  · obtain ⟨i, hi, rfl⟩ := mem_image.1 hl
+    have hi' : i + 1 ≤ p - 1 := by simpa using hi
+    have : (i + 1) * p ≤ (p - 1) * p := Nat.mul_le_mul_right p hi'
+    rw [add_mul, one_mul] at this
+    omega
+  · have hlt := inter_lt_of_card_eq (hk A hA) (hk B hB) hAB
+    have hmod := hF A hA B hB hAB
+    have hdiv := Nat.div_add_mod (#(A ∩ B)) p
+    refine mem_image.2 ⟨#(A ∩ B) / p, ?_, ?_⟩
+    · rw [mem_range]
+      by_contra hq
+      have : (p - 1) * p ≤ #(A ∩ B) / p * p := Nat.mul_le_mul_right p (by omega)
+      rw [mul_comm p] at hdiv
+      omega
+    · rw [mul_comm p] at hdiv
       omega
 
 end FranklWilson
