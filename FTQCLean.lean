@@ -470,6 +470,8 @@ import FTQCLean.FT.TransversalHierarchy
 import FTQCLean.FT.Universality
 import FTQCLean.ForMathlib.Coding.Hamming
 import FTQCLean.ForMathlib.Coding.RankCertificate
+import FTQCLean.ForMathlib.Coding.KraftConverse
+import FTQCLean.ForMathlib.Coding.NoiselessCoding
 import FTQCLean.ForMathlib.Combinatorics.BinomialEntropy
 import FTQCLean.ForMathlib.Combinatorics.BinomialTail
 import FTQCLean.ForMathlib.Combinatorics.BipartiteEdgeColoring
