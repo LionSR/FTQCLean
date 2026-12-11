@@ -569,8 +569,6 @@ import FTQCLean.ForMathlib.Combinatorics.Khintchine
 import FTQCLean.ForMathlib.Combinatorics.EfronStein
 import FTQCLean.ForMathlib.Combinatorics.KolmogorovMaximal
 import FTQCLean.ForMathlib.Combinatorics.OSSS
-import FTQCLean.ForMathlib.Combinatorics.Oddtown
-import FTQCLean.ForMathlib.Combinatorics.FranklWilson
 import FTQCLean.ForMathlib.Combinatorics.Cheeger
 import FTQCLean.ForMathlib.Combinatorics.MatroidGreedy
 import FTQCLean.ForMathlib.Combinatorics.GreedySetCover
