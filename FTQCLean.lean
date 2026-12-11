@@ -877,6 +877,7 @@ import FTQCLean.ForMathlib.Learning.AugmentedLagrangian
 import FTQCLean.ForMathlib.Learning.ConvexProjection
 import FTQCLean.ForMathlib.Learning.NatarajanDimension
 import FTQCLean.ForMathlib.Learning.NatarajanLemma
+import FTQCLean.ForMathlib.Learning.MondererShapley
 import FTQCLean.ForMathlib.Learning.TeachingDimension
 import FTQCLean.ForMathlib.Learning.PseudoDimension
 import FTQCLean.ForMathlib.Learning.Halpern
