@@ -197,8 +197,8 @@ end EncState
 
 section Reshape
 
-variable {T Q O' O : Type} [Fintype T] [DecidableEq T] [Fintype Q] [DecidableEq Q] [Fintype O'] [DecidableEq O']
-  [Fintype O] [DecidableEq O]
+variable {T Q O' O : Type} [Fintype T] [DecidableEq T] [Fintype Q] [DecidableEq Q] [Fintype O']
+  [DecidableEq O'] [Fintype O] [DecidableEq O]
 
 /-- A vector on the configurations of `Q` as a matrix from the configurations of the image of
 `out` to those of the other qubits. -/
@@ -392,7 +392,8 @@ theorem enc_outJoin (out : O ↪ Q) (ω : Q → Matrix (B → F2) F2 ℂ)
       fun b => c ⟨.inl (r.1, b), fun x h => r.2 x.1 (Prod.mk.inj (Sum.inl.inj h)).1⟩ :=
     fun r => funext fun b => outJoin_rest (out := outBlocks out) a c ⟨_, _⟩
   have h3 : ∀ an : Anc, outJoin (outBlocks (B := B) (Anc := Anc) out) a c (.inr an) =
-      c ⟨.inr an, fun _ h => Sum.inl_ne_inr h⟩ := fun an => outJoin_rest (out := outBlocks out) a c ⟨_, _⟩
+      c ⟨.inr an, fun _ h => Sum.inl_ne_inr h⟩ := fun an =>
+    outJoin_rest (out := outBlocks out) a c ⟨_, _⟩
   simp only [h1, h2, h3, outJoin_out, outJoin_rest]
   ring
 
