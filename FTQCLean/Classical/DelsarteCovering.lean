@@ -23,7 +23,8 @@ weights of `C^⊥` has vanishing binomial moments of orders `0, …, s`, so it i
 (`AssmusMattson.eq_zero_of_sum_choose`). But `M(0) = 1`.
 
 For a doubly-even self-dual `[24, 12, 8]` code the nonzero weights are among `8, 12, 16, 24`, so
-its covering radius is at most `4` (`DelsarteCovering.golay_covers`).
+its covering radius is at most `4` (`DelsarteCovering.golay_covers`); with the sphere-covering
+bound it is exactly `4` (`DelsarteCovering.golay_coveringRadius`).
 
 ## References
 
@@ -194,5 +195,29 @@ theorem golay_covers {C : LinearCode (ZMod 2) ι} (h24 : Fintype.card ι = 24)
     simp only [mem_insert, mem_singleton] at this ⊢
     omega
   exact (card_le_card hW).trans (by decide)
+
+omit [DecidableEq ι] in
+/-- **The extended Golay code has covering radius exactly `4`.** Delsarte's bound gives `≤ 4`; the
+sphere-covering bound rules out `3`, since `2^{12} (1 + 24 + 276 + 2024) < 2^{24}`. -/
+theorem golay_coveringRadius {C : LinearCode (ZMod 2) ι} (h24 : Fintype.card ι = 24)
+    (hk : finrank (ZMod 2) C = 12) (hsd : C.IsSelfDual) (h4 : ∀ x ∈ C, 4 ∣ hammingNorm x)
+    (h8 : ∀ x ∈ C, x ≠ 0 → 8 ≤ hammingNorm x) :
+    coveringRadius (C : Set (ι → ZMod 2)) = 4 := by
+  classical
+  have hcoe : ((words C : Finset (ι → ZMod 2)) : Set (ι → ZMod 2)) = C := by
+    ext x
+    simp [mem_words]
+  have hne : (C : Set (ι → ZMod 2)).Nonempty := ⟨0, C.zero_mem⟩
+  have hnot : ¬ Covers (C : Set (ι → ZMod 2)) 3 := by
+    intro h
+    rw [← hcoe] at h
+    have := ClassicalCode.sphere_covering_bound h
+    rw [card_words, hk, ZMod.card, h24] at this
+    have hball : hammingBallCard 2 24 3 = 2325 := by decide
+    rw [hball] at this
+    omega
+  refine le_antisymm (ClassicalCode.coveringRadius_le (golay_covers h24 hsd h4 h8)) ?_
+  by_contra hlt
+  exact hnot ((covers_coveringRadius hne).mono (by omega))
 
 end LinearCode.DelsarteCovering
