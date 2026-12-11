@@ -53,6 +53,20 @@ operator is extended by the identity of the system `S`. -/
 def CKFam.beside {X M : Type} (S : Type) [DecidableEq S] (G : CKFam X M) : CKFam (X × S) M :=
   ⟨fun m => KFam.extOne (R := S) (G.fam m), G.nxt⟩
 
+/-- **Tracing out a system no Kraus operator acts on**: the reduced state after an instrument
+acting beside the system `S` is the action of the instrument on the reduced state. -/
+theorem CKFam.partialTraceRight_step_beside {X M : Type} [Fintype X]
+    [Fintype M] [DecidableEq M] (S : Type) [Fintype S] [DecidableEq S] (G : CKFam X M)
+    (ρ : M → Matrix (X × S) (X × S) ℂ) (m' : M) :
+    partialTraceRight ((G.beside S).step ρ m') =
+      G.step (fun m => partialTraceRight (ρ m)) m' := by
+  change partialTraceRightLM (∑ m, ∑ k, _) = _
+  simp only [map_sum]
+  refine Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun k _ => ?_
+  rw [apply_ite partialTraceRightLM, map_zero]
+  exact if_congr Iff.rfl (partialTraceRight_kronecker_conj_of_right_isometry _ _
+      (by rw [conjTranspose_one, Matrix.one_mul]) _) rfl
+
 namespace CMCircuit
 
 namespace ViewRealization
@@ -121,16 +135,33 @@ noncomputable def outRef [DecidableEq Out] (r : C.ViewRealization R F) (S : Type
   ∑ m, ∑ x with C.read m x = o, ∑ e, ∑ s,
     (r.stateRef S ρ₀ (n + 2) m ((x, e), s) ((x, e), s)).re
 
--- SKEL unit=g10.cp_joint_input size=S route=induction on t; the step is
---   partialTraceRight ((G.beside S).step ρ m) = G.step (fun m => partialTraceRight (ρ m)) m,
---   from Matrix.partialTraceRight_kronecker_conj_of_right_isometry with the isometry 1 and
---   linearity of the partial trace (Matrix.partialTraceRightLM); base case CKFam.step_one
 /-- **The reference is traced out**: the reduced state of the register and the environment in
 the run beside a reference is the run from the reduced initial state. -/
 theorem partialTraceRight_stateRef (r : C.ViewRealization R F) (S : Type) [Fintype S]
     [DecidableEq S] (ρ₀ : Matrix ((L × R) × S) ((L × R) × S) ℂ) (t : ℕ) (m : M) :
     partialTraceRight (r.stateRef S ρ₀ t m) = r.stateFrom (partialTraceRight ρ₀) t m := by
-  sorry
+  induction t generalizing m with
+  | zero =>
+    have h0 : r.stateRef S ρ₀ 0 = Pi.single C.m0 ρ₀ :=
+      CKFam.step_one (X := (L × R) × S) (M := M) (Pi.single C.m0 ρ₀)
+    rw [h0, stateFrom_zero]
+    by_cases hm : m = C.m0
+    · subst hm
+      simp only [Pi.single_eq_same]
+    · simp only [Pi.single_eq_of_ne hm]
+      exact map_zero (partialTraceRightLM (α := L × R) (β := S))
+  | succ t ih =>
+    have hR : r.stateRef S ρ₀ (t + 1) =
+        ((r.toRealization.locN t).beside S).step (r.stateRef S ρ₀ t) := by
+      rw [stateRef, CKFam.chain, CKFam.step_comp, zero_add]
+      rfl
+    have hF : r.stateFrom (partialTraceRight ρ₀) (t + 1) =
+        (r.toRealization.locN t).step (r.stateFrom (partialTraceRight ρ₀) t) := by
+      rw [stateFrom, CKFam.chain, CKFam.step_comp, zero_add]
+      rfl
+    rw [hR, hF]
+    exact (CKFam.partialTraceRight_step_beside S _ _ m).trans
+      (congrArg (fun ρ => (r.toRealization.locN t).step ρ m) (funext ih))
 
 /-- **The outcome distribution does not see the reference**: it is that of the run from the
 reduced initial state of the register and the environment. -/
