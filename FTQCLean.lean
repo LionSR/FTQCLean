@@ -880,3 +880,12 @@ import FTQCLean.FT.LogicalCliffordGenerators
 import FTQCLean.FT.SafeSwapFigure
 import FTQCLean.FT.TransversalTWeights
 import FTQCLean.FT.Tower.CoherentChannelNoise
+import FTQCLean.Codes.Quantum.PhaseFlip3
+import FTQCLean.Codes.Quantum.Repetition
+import FTQCLean.Codes.Quantum.ShorStates
+import FTQCLean.FT.CSSCodewordProjectors
+import FTQCLean.FT.ExRec.HilbertMemoryReaderColumns
+import FTQCLean.FT.ExRec.HilbertMemoryVPrepOutput
+import FTQCLean.Quantum.Channel.IndependentNoiseBook
+import FTQCLean.Quantum.Channel.KrausCloseness
+import FTQCLean.Quantum.Code.ErasureFamily

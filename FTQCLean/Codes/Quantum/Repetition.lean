@@ -357,6 +357,8 @@ operators are `majorityOp k`. -/
 def majorityDecoder : KrausFamily (Fin 3 → F2) F2 :=
   ⟨Option (Fin 3), majorityOp⟩
 
+/-- The Kraus operator of the syndrome `k` decodes the basis states reached by the flip `k`
+and annihilates those reached by other flips. -/
 private theorem majorityOp_mulVec_single (k l : Option (Fin 3)) (b : F2) :
     majorityOp k *ᵥ Pi.single ((fun _ ↦ b) + flipVec l) 1 =
       if l = k then Pi.single b 1 else 0 := by
@@ -379,6 +381,8 @@ theorem majorityOp_mulVec_bitFlipError (k l : Option (Fin 3)) (ψ : F2 → ℂ) 
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp
   · simp
 
+/-- Every basis state of three qubits is reached from exactly one codeword by exactly one
+single bit flip. -/
 private theorem bijective_const_add_flipVec :
     Function.Bijective fun p : Option (Fin 3) × F2 ↦ (fun _ ↦ p.2) + flipVec p.1 := by
   rw [Fintype.bijective_iff_injective_and_card]
