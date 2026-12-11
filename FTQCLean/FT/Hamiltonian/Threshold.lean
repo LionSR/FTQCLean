@@ -213,10 +213,6 @@ theorem exists_level_wrongProbQ_of_hamModel (C : STower.Circuit Out)
   gcongr
   exact (hL₀ L hL).le
 
--- SKEL unit=g15.ham_thm155 size=M route=the proof of QCoh.exists_level_polylog with q = m η and
---   wrongProbQ_tower_le_of_hamModel in place of wrongProbQ_tower_le: the level is
---   ⌈logb 2 x⌉₊, the size bound is card_towerS_le; the estimate of towerRate at this level is
---   repeated from that proof
 /-- **Theorem 15.5 in the Hamiltonian model of Definition 15.2, with its overhead, for the
 Clifford tower** (Gottesman, Theorem 15.5, p. 309, with Definition 15.2, p. 308). Let the
 coupling of system and bath be a sum of terms of norm at most `η`, each acting during a time step
