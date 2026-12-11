@@ -80,6 +80,7 @@ import FTQCLean.Classical.Cyclic.QuditBCH
 import FTQCLean.Classical.Cyclic.QuditQR
 import FTQCLean.Classical.Cyclic.TernaryGolay
 import FTQCLean.Classical.Cyclic.BinaryGolay
+import FTQCLean.Classical.Cyclic.GolayDesign
 import FTQCLean.Classical.Cyclic.HartmannTzeng
 import FTQCLean.Classical.Cyclic.KeyEquation
 import FTQCLean.Classical.Cyclic.Sugiyama
