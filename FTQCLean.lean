@@ -483,6 +483,7 @@ import FTQCLean.ForMathlib.Combinatorics.RegularSubgraph
 import FTQCLean.ForMathlib.Combinatorics.GrahamPollak
 import FTQCLean.ForMathlib.Combinatorics.EquiangularLines
 import FTQCLean.ForMathlib.Combinatorics.TwoDistance
+import FTQCLean.ForMathlib.Combinatorics.ErdosHeilbronn
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
