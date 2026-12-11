@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.MagicRates
 import FTQCLean.FT.Hamiltonian.WaitTower
-import FTQCLean.FT.Hamiltonian.Instance
+import FTQCLean.FT.Hamiltonian.WaitModel
 
 /-!
 # The tower with injected magic states, scheduled, with its waiting steps as locations
@@ -35,8 +35,8 @@ as a Hamiltonian model with feed-forward (`QHam.FFHamModel`) requires.
 
 ## Main statements
 
-* `QHam.jgood_levelW`, `QHam.isSched_jtimeW`, `QHam.isFull_jtimeW`, `QHam.rank_jtimeW`: the
-  invariants of the levels.
+* `QHam.jgood_levelW`, `QHam.isSched_injTime`, `QHam.isSched_jtimeW`, `QHam.isFull_jtimeW`,
+  `QHam.rank_jtimeW`: the invariants of the levels.
 * `QHam.card_fibre_nextW_le`: at most `QHam.fillJ` locations are attributed to one location.
 * `QHam.card_jlevelW_le`: the size of the level `n`.
 
@@ -188,12 +188,21 @@ its waits. -/
 theorem jgood_levelW (M : MagicIn A R) (n : ℕ) : JGood A (jlevelW M n) := by
   sorry
 
--- SKEL unit=g15.univ_tower size=L route=isSched_wprog; isSched_sftTime shifted, encoders
+-- SKEL unit=g15.univ_tower size=L route=encoders in label order; isSched_sftTime shifted; first
+/-- **The next level is scheduled before its waits are added**: two locations of the encoders
+and the simulation of a level on a common qubit are performed at different steps, in the order
+of the program. -/
+theorem isSched_injTime (M : MagicIn A R) (n : ℕ) :
+    IsSched (jlevelW M n).next.B.prog ((jlevelW M n).injTime (jtimeW M n)) := by
+  sorry
+
 /-- **The levels are scheduled**: two locations of a level on a common qubit are performed at
 different steps, in the order of the program. -/
 theorem isSched_jtimeW (M : MagicIn A R) (n : ℕ) :
     IsSched (jlevelW M n).B.prog (jtimeW M n) := by
-  sorry
+  cases n
+  · exact isSched_wprog (isSched_seqTime _)
+  · exact isSched_wprog (isSched_injTime M _)
 
 /-- **Every waiting step is a location**: at every level a location acts on every alive qubit
 at every step. -/

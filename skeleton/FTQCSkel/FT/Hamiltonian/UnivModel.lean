@@ -37,7 +37,7 @@ open QCoh CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarko
 variable {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R]
   {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
--- SKEL unit=g15.univ_model size=L route=as exists_hamModel_wfill and exists_ffHamModel
+-- SKEL unit=g15.univ_model size=M route=as exists_hamModel_wfill and exists_ffHamModel
 open scoped Classical in
 /-- **The Hamiltonian model with feed-forward of a scheduled level filled with waits.** Let a
 level filled with waits along a schedule `τ` be good, with the rank of the owner of a location a
@@ -67,7 +67,7 @@ theorem exists_ffHamModel_fillW (lv : JLevel A R) (τ : lv.B.L → ℕ) (hg : JG
         ∑ q with Busy (lv.fillW τ).B.prog (wtime lv.B.prog τ) j q, g q (j + s) := by
   sorry
 
--- SKEL unit=g15.univ_model size=L route=exists_ffHamModel_fillW at both kinds of level, IsFull
+-- SKEL unit=g15.univ_model size=M route=exists_ffHamModel_fillW at both kinds of level, IsFull
 open scoped Classical in
 /-- **The Hamiltonian model of Definition 15.2 on the scheduled tower with magic states.** For
 any continuous self-adjoint Hamiltonian `HB` of the bath and any continuous self-adjoint
