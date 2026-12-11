@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Classical.CoveringRadius
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 
 /-!
 # Perfect binary codes carry Steiner systems; no perfect `2`-error-correcting code of length `90`
@@ -24,7 +25,11 @@ codewords form an `S(e + 1, 2e + 1, n)`.
 `S(t + 1, k, N)`, the blocks through a fixed `t`-set `S` partition the remaining `N - t`
 points into pieces `b \ S` of size `k - t` (`PerfectCode.card_filter_mul`). For a perfect
 `e`-error-correcting code this gives `(e + 1) ∣ n - e`; translating, the condition holds for
-every perfect code, not only those containing `0`.
+every perfect code, not only those containing `0`. More generally, double counting the pairs
+`S ⊆ T ⊆ b` gives `#{b ⊇ S} · C(k - s, t - s) = C(N - s, t - s)` for an `s`-set `S`
+(`PerfectCode.card_filter_mul_choose`), hence `C(2e + 1 - i, e + 1 - i) ∣ C(n - i, e + 1 - i)`
+for all `i ≤ e + 1` (`PerfectCode.choose_dvd_choose`), and a perfect code containing `0` has
+`C(n, e + 1) / C(2e + 1, e + 1)` words of weight `2e + 1` (`PerfectCode.card_weight_mul`).
 
 **Length `90`.** Since `1 + 90 + C(90, 2) = 2¹²` (`PerfectCode.hammingBallCard_ninety`), the
 sphere-packing bound allows a perfect `[90, 78, 5]` code. Golay's argument rules it out:
@@ -74,6 +79,46 @@ theorem card_filter_mul {X : Type*} [Fintype X] [DecidableEq X] (B : Finset (Fin
   rw [this, sum_congr rfl fun b hb => by
     rw [card_sdiff_of_subset (mem_filter.1 hb).2, hk b (mem_filter.1 hb).1, hS], sum_const,
     smul_eq_mul]
+
+/-- **Derived designs, in general.** If every `t`-set lies in exactly one block of a family of
+`k`-sets, then for an `s`-set `S` with `s ≤ t`, the blocks through `S` number
+`C(N - s, t - s) / C(k - s, t - s)`. -/
+theorem card_filter_mul_choose {X : Type*} [Fintype X] [DecidableEq X] (B : Finset (Finset X))
+    {t k : ℕ} (hk : ∀ b ∈ B, #b = k) (hB : ∀ T : Finset X, #T = t → ∃! b ∈ B, T ⊆ b)
+    (S : Finset X) (hS : #S ≤ t) :
+    #(B.filter (S ⊆ ·)) * (k - #S).choose (t - #S) = (Fintype.card X - #S).choose (t - #S) := by
+  set P := (univ \ S).powersetCard (t - #S) with hP
+  set B' := B.filter (S ⊆ ·) with hB'
+  have h1 : ∀ b ∈ B', #(P.filter fun U => U ⊆ b) = (k - #S).choose (t - #S) := by
+    intro b hb
+    have hb' := mem_filter.1 hb
+    have : (P.filter fun U => U ⊆ b) = (b \ S).powersetCard (t - #S) := by
+      ext U
+      simp only [hP, mem_filter, mem_powersetCard, subset_sdiff, subset_univ, true_and]
+      tauto
+    rw [this, card_powersetCard, card_sdiff_of_subset hb'.2, hk b hb'.1]
+  have h2 : ∀ U ∈ P, #(B'.filter fun b => U ⊆ b) = 1 := by
+    intro U hU
+    rw [hP, mem_powersetCard, subset_sdiff] at hU
+    have hcard : #(S ∪ U) = t := by
+      rw [card_union_of_disjoint hU.1.2.symm, hU.2]
+      omega
+    obtain ⟨b, ⟨hb, hSUb⟩, huniq⟩ := hB _ hcard
+    rw [card_eq_one]
+    refine ⟨b, ?_⟩
+    ext b'
+    simp only [hB', mem_filter, mem_singleton]
+    constructor
+    · rintro ⟨⟨hb', hSb'⟩, hUb'⟩
+      exact huniq b' ⟨hb', union_subset hSb' hUb'⟩
+    · rintro rfl
+      exact ⟨⟨hb, subset_union_left.trans hSUb⟩, subset_union_right.trans hSUb⟩
+  have key := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := B') (t := P)
+    (r := fun b U => U ⊆ b)
+  simp only [bipartiteAbove, bipartiteBelow] at key
+  rw [sum_congr rfl h1, sum_congr rfl h2, sum_const, sum_const, smul_eq_mul, smul_eq_mul,
+    mul_one, hP, card_powersetCard, card_sdiff_of_subset (subset_univ _), card_univ] at key
+  exact key
 
 /-! ### Supports and indicators -/
 
@@ -183,34 +228,87 @@ theorem hammingDist_add_add (x y a : ι → ZMod 2) :
   simp
 
 omit [DecidableEq ι] in
-/-- **Perfect `e`-error-correcting binary codes have `(e + 1) ∣ n - e`.** -/
-theorem succ_dvd_sub (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * e + 1 ≤ hammingDist x y)
-    (hcov : Covers C e) (hn : e ≤ Fintype.card ι) : e + 1 ∣ Fintype.card ι - e := by
-  classical
+/-- A perfect code can be translated to contain `0`. -/
+theorem exists_translate (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * e + 1 ≤ hammingDist x y)
+    (hcov : Covers C e) : ∃ C' : ClassicalCode (ZMod 2) ι, (0 : ι → ZMod 2) ∈ C' ∧
+      (∀ x ∈ C', ∀ y ∈ C', x ≠ y → 2 * e + 1 ≤ hammingDist x y) ∧ Covers C' e := by
   obtain ⟨c₀, hc₀, -⟩ := hcov 0
   have hcc : c₀ + c₀ = 0 := by
     funext i
     simp only [Pi.add_apply, Pi.zero_apply]
     generalize c₀ i = a
     fin_cases a <;> rfl
-  set C' : ClassicalCode (ZMod 2) ι := {x | x + c₀ ∈ C}
-  have h0 : (0 : ι → ZMod 2) ∈ C' := by simpa [C'] using hc₀
-  have hd' : ∀ x ∈ C', ∀ y ∈ C', x ≠ y → 2 * e + 1 ≤ hammingDist x y := by
-    intro x hx y hy hxy
+  refine ⟨{x | x + c₀ ∈ C}, by simpa using hc₀, ?_, ?_⟩
+  · intro x hx y hy hxy
     rw [← hammingDist_add_add x y c₀]
     exact hd _ hx _ hy fun h => hxy (add_right_cancel h)
-  have hcov' : Covers C' e := by
-    intro y
+  · intro y
     obtain ⟨c, hc, hdist⟩ := hcov (y + c₀)
     refine ⟨c + c₀, ?_, ?_⟩
     · change c + c₀ + c₀ ∈ C
       rwa [add_assoc, hcc, add_zero]
     · rwa [← hammingDist_add_add y (c + c₀) c₀, add_assoc c, hcc, add_zero]
-  obtain ⟨S, -, hS⟩ := exists_subset_card_eq (n := e) (s := (univ : Finset ι)) (by rwa [card_univ])
+
+omit [DecidableEq ι] in
+/-- **Perfect `e`-error-correcting binary codes have `(e + 1) ∣ n - e`.** -/
+theorem succ_dvd_sub (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * e + 1 ≤ hammingDist x y)
+    (hcov : Covers C e) (hn : e ≤ Fintype.card ι) : e + 1 ∣ Fintype.card ι - e := by
+  classical
+  obtain ⟨C', h0, hd', hcov'⟩ := exists_translate hd hcov
+  obtain ⟨S, -, hS⟩ := exists_subset_card_eq (n := e) (s := (univ : Finset ι))
+    (by rwa [card_univ])
   have := card_filter_mul (blocks C' e) (fun b hb => card_of_mem_blocks hb)
     (steiner h0 hd' hcov') S hS
   rw [show 2 * e + 1 - e = e + 1 by omega] at this
   exact ⟨_, by rw [← this, mul_comm]⟩
+
+omit [DecidableEq ι] in
+/-- **All divisibility conditions of the Steiner system.** For a perfect `e`-error-correcting
+binary code of length `n` and every `i ≤ e + 1`,
+`C(2e + 1 - i, e + 1 - i) ∣ C(n - i, e + 1 - i)`. -/
+theorem choose_dvd_choose (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * e + 1 ≤ hammingDist x y)
+    (hcov : Covers C e) {i : ℕ} (hi : i ≤ e + 1) (hn : i ≤ Fintype.card ι) :
+    (2 * e + 1 - i).choose (e + 1 - i) ∣ (Fintype.card ι - i).choose (e + 1 - i) := by
+  classical
+  obtain ⟨C', h0, hd', hcov'⟩ := exists_translate hd hcov
+  obtain ⟨S, -, hS⟩ := exists_subset_card_eq (n := i) (s := (univ : Finset ι))
+    (by rwa [card_univ])
+  have := card_filter_mul_choose (blocks C' e) (fun b hb => card_of_mem_blocks hb)
+    (steiner h0 hd' hcov') S (by omega)
+  rw [hS] at this
+  exact ⟨_, by rw [← this, mul_comm]⟩
+
+omit [DecidableEq ι] in
+/-- Binary words are determined by their supports. -/
+theorem supp_injective : Function.Injective (supp : (ι → ZMod 2) → Finset ι) := by
+  intro c c' h
+  funext i
+  have hi : (c i ≠ 0) ↔ (c' i ≠ 0) := by
+    have := congrArg (i ∈ ·) h
+    simpa [supp] using this
+  by_cases hc : c i = 0
+  · rw [hc, eq_comm]
+    by_contra h'
+    exact hi.2 h' hc
+  · rw [eq_one_of_ne_zero hc, eq_one_of_ne_zero (hi.1 hc)]
+
+/-- **The number of minimum-weight words of a perfect code.** A perfect `e`-error-correcting
+binary code containing `0` has exactly `C(n, e + 1) / C(2e + 1, e + 1)` words of weight
+`2e + 1`. -/
+theorem card_weight_mul (h0 : (0 : ι → ZMod 2) ∈ C)
+    (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * e + 1 ≤ hammingDist x y) (hcov : Covers C e) :
+    #(blocks C e) * (2 * e + 1).choose (e + 1) = (Fintype.card ι).choose (e + 1) := by
+  have := card_filter_mul_choose (blocks C e) (fun b hb => card_of_mem_blocks hb)
+    (steiner h0 hd hcov) ∅ (by simp)
+  simpa using this
+
+theorem card_blocks [DecidablePred (· ∈ C)] :
+    #(blocks C e) = #(univ.filter fun c => c ∈ C ∧ hammingNorm c = 2 * e + 1) := by
+  classical
+  rw [blocks, card_image_of_injective _ supp_injective]
+  congr 1
+  ext c
+  simp
 
 omit [DecidableEq ι] in
 /-- The perfect-code condition in the sense of `ClassicalCode.IsPerfect` gives
