@@ -101,6 +101,7 @@ import FTQCLean.Classical.Z4Gray
 import FTQCLean.Classical.QaryLloyd
 import FTQCLean.Classical.Vasilev
 import FTQCLean.Classical.LatinSquares
+import FTQCLean.Classical.PerfectWeights
 import FTQCLean.Classical.Cyclic.QuantumGolay
 import FTQCLean.Classical.Cyclic.BinaryGolayWeights
 import FTQCLean.Classical.Cyclic.QuantumTernaryGolay
