@@ -547,6 +547,7 @@ import FTQCLean.ForMathlib.Combinatorics.Lame
 import FTQCLean.ForMathlib.Combinatorics.TwoSat
 import FTQCLean.ForMathlib.Combinatorics.TopologicalSort
 import FTQCLean.ForMathlib.Combinatorics.PerfectHashing
+import FTQCLean.ForMathlib.Combinatorics.FloydCycle
 import FTQCLean.ForMathlib.Combinatorics.SpernerLemma
 import FTQCLean.ForMathlib.Combinatorics.Brouwer2D
 import FTQCLean.ForMathlib.Combinatorics.PoincareMiranda
