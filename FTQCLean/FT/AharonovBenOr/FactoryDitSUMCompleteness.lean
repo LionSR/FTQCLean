@@ -35,6 +35,18 @@ local notation "Env" => OtherPorts I p
 local notation "Banks" => Env × Env
 local notation "Joint" => R × W → ℂ
 
+/-- The selected phase banks retain the entire output basis of the
+compiled phase half, after carrying the earlier report bank through. -/
+theorem phaseBank_sum_dot [Fintype R] (sZ : Schedule I) (D : LinearCode Dit I)
+    (qZ : ℕ) (c : I → Ditˣ) (bZ : W) (v w : R × Out → ℂ) :
+    (∑ u : Banks, star (phaseBank sZ D qZ c bZ u v) ⬝ᵥ phaseBank sZ D qZ c bZ u w) =
+      star v ⬝ᵥ w := by
+  let B (a : R × Out → ℂ) := phaseRun p sZ D qZ c bZ (keepEarlierPorts a)
+  change (∑ u : Banks, star (bankKet (B v) u) ⬝ᵥ bankKet (B w) u) = _
+  exact (bankKet_sum_dot (B v) (B w)).trans
+    ((phaseRun_dot sZ D qZ c bZ (keepEarlierPorts v) (keepEarlierPorts w)).trans
+      (keepEarlierPorts_dot p v w))
+
 /-- The clean compiled phase half and the extra ideal dit syndrome
 form a complete instrument with the two physical banks retained. -/
 theorem finishActive_sum_dot [Fintype R] (sZ : Schedule I) (C D : LinearCode Dit I)
@@ -42,14 +54,11 @@ theorem finishActive_sum_dot [Fintype R] (sZ : Schedule I) (C D : LinearCode Dit
     (∑ u : Banks, ∑ x : W,
       star (finishActive sZ C D qZ c bZ u x v) ⬝ᵥ finishActive sZ C D qZ c bZ u x w) =
       star v ⬝ᵥ w := by
-  let B (a : R × Out → ℂ) := phaseRun p sZ D qZ c bZ (keepEarlierPorts a)
   change (∑ u : Banks, ∑ x : W,
-    star (idealDitBranch C x (bankKet (B v) u)) ⬝ᵥ
-      idealDitBranch C x (bankKet (B w) u)) = _
+    star (idealDitBranch C x (phaseBank sZ D qZ c bZ u v)) ⬝ᵥ
+      idealDitBranch C x (phaseBank sZ D qZ c bZ u w)) = _
   simp_rw [idealDit_sum_dot]
-  exact (bankKet_sum_dot (B v) (B w)).trans
-    ((phaseRun_dot sZ D qZ c bZ (keepEarlierPorts v) (keepEarlierPorts w)).trans
-      (keepEarlierPorts_dot p v w))
+  exact phaseBank_sum_dot sZ D qZ c bZ v w
 
 /-- The complete family at the physical dit replacement is isometric
 in the sum-of-Grams sense even on data outside the code space. -/
