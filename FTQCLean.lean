@@ -880,6 +880,7 @@ import FTQCLean.ForMathlib.Probability.MorrisCounter
 import FTQCLean.ForMathlib.Probability.ReservoirSampling
 import FTQCLean.ForMathlib.Probability.Birthday
 import FTQCLean.ForMathlib.Probability.PaleyZygmund
+import FTQCLean.ForMathlib.Probability.PermutationTest
 import FTQCLean.ForMathlib.Probability.Karger
 import FTQCLean.ForMathlib.Probability.VonNeumannExtractor
 import FTQCLean.ForMathlib.Probability.RandomPermutation
