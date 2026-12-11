@@ -626,6 +626,7 @@ import FTQCLean.ForMathlib.Learning.LowDegree
 import FTQCLean.ForMathlib.Learning.StatisticalQuery
 import FTQCLean.ForMathlib.Learning.GoldreichLevin
 import FTQCLean.ForMathlib.Learning.FrankWolfe
+import FTQCLean.ForMathlib.Learning.EstimationBounds
 import FTQCLean.ForMathlib.Learning.ProximalGradient
 import FTQCLean.ForMathlib.Learning.Kaczmarz
 import FTQCLean.ForMathlib.Learning.CoordinateDescent
@@ -650,6 +651,7 @@ import FTQCLean.ForMathlib.Learning.SelfishRouting
 import FTQCLean.ForMathlib.Learning.Myerson
 import FTQCLean.ForMathlib.Learning.ShapleyValue
 import FTQCLean.ForMathlib.Learning.FrankWolfe
+import FTQCLean.ForMathlib.Learning.EstimationBounds
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
