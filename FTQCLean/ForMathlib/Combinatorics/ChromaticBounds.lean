@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Combinatorics.PerfectGraph
 import Mathlib.Combinatorics.SimpleGraph.Finite
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 
 /-!
 # Degeneracy colouring and the Nordhaus–Gaddum inequalities
@@ -17,6 +18,10 @@ We use the colourings `PerfectGraph.Col G s k` of induced subgraphs `G[s]` and w
 `s - v` by induction, where `v` has fewer than `k` neighbours, and give `v` a free colour. In
 particular a graph of maximum degree `Δ` is `(Δ + 1)`-colourable
 (`ChromaticBounds.col_of_degree_le`).
+
+**Theorem** (`ChromaticBounds.col_of_form`; Wilf 1967). If the adjacency form satisfies
+`xᵀ A x ≤ μ ‖x‖²` for all real `x`, then `χ(G) ≤ ⌊μ⌋ + 1`: on the indicator of `t` the form counts
+twice the edges inside `t`, so some vertex of `t` has at most `μ` neighbours in `t`.
 
 **Theorem** (`ChromaticBounds.chi_add_chi_compl_le`, `ChromaticBounds.card_le_chi_mul_chi_compl`;
 Nordhaus and Gaddum 1956). For every `s`,
@@ -31,6 +36,8 @@ neighbours in `G` and at least `χ_{Gᶜ}(s - v)` in `Gᶜ`, which together numb
 
 * G. Szekeres and H. S. Wilf, *An inequality for the chromatic number of a graph*, J. Combin.
   Theory 4 (1968).
+* H. S. Wilf, *The eigenvalues of a graph and its chromatic number*, J. London Math. Soc. 42
+  (1967).
 * E. A. Nordhaus and J. W. Gaddum, *On complementary graphs*, Amer. Math. Monthly 63 (1956).
 -/
 
@@ -180,5 +187,36 @@ theorem nordhaus_gaddum [Finite V] (s : Finset V) :
   · nlinarith [sq_nonneg ((a : ℤ) - b)]
   · have : (a + b) ^ 2 ≤ (#s + 1) ^ 2 := Nat.pow_le_pow_left h2 2
     nlinarith [sq_nonneg ((a : ℤ) - b)]
+
+/-! ### Wilf's spectral bound -/
+
+
+/-- The adjacency form on the indicator vector of `t` counts the ordered edges inside `t`. -/
+theorem form_ind [Fintype V] [DecidableEq V] [DecidableRel G.Adj] (t : Finset V) :
+    ∑ u, ∑ v, (if G.Adj u v then (if u ∈ t then (1:ℝ) else 0) * (if v ∈ t then 1 else 0)
+      else 0) = ∑ u ∈ t, ((#(t.filter (G.Adj u)) : ℕ) : ℝ) := by
+  simp only [mul_ite, mul_one, mul_zero, sum_ite, sum_const_zero, add_zero,
+    sum_const, nsmul_eq_mul, filter_filter]
+  rw [← sum_subset (subset_univ t) fun x _ hx => by simp [hx]]
+  refine sum_congr rfl fun u hu => ?_
+  congr 2
+  ext a
+  simp [hu, and_comm]
+
+/-- **Wilf's bound.** If the adjacency form satisfies `xᵀ A x ≤ μ ‖x‖²` (so `μ` bounds the
+largest adjacency eigenvalue), then `G` is `(⌊μ⌋ + 1)`-colourable. -/
+theorem col_of_form [Fintype V] [DecidableRel G.Adj] {μ : ℝ}
+    (h : ∀ x : V → ℝ, ∑ u, ∑ v, (if G.Adj u v then x u * x v else 0) ≤ μ * ∑ v, x v ^ 2)
+    (s : Finset V) : Col G s (⌊μ⌋₊ + 1) := by
+  classical
+  refine col_of_degenerate s fun t _ ht => ?_
+  have h1 := h fun v => if v ∈ t then 1 else 0
+  rw [form_ind] at h1
+  have h2 : ∑ v, (if v ∈ t then (1:ℝ) else 0) ^ 2 = ∑ _u ∈ t, (1 : ℝ) := by
+    simp [ite_pow]
+  rw [h2, mul_sum] at h1
+  simp only [mul_one] at h1
+  obtain ⟨u, hu, hle⟩ := exists_le_of_sum_le ht h1
+  exact ⟨u, hu, Nat.lt_succ_of_le (Nat.le_floor (by simpa using hle))⟩
 
 end ChromaticBounds
