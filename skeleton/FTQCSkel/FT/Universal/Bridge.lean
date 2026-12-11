@@ -107,7 +107,44 @@ theorem injKind_prog_iff (B : FCircuit Out) (J : Finset B.C.Q)
   rw [QSpec.injKind, decide_eq_true_iff]
   exact isInj_kindOfList_progKs_iff B J j
 
--- SKEL unit=g10.cp_logical_bridge size=M route=out_ofList_of_tail, exists_resetState, body law
+/-- **Distinct qubits have their resets at distinct positions.** -/
+theorem resetLoc_injective {Q : Type} [Fintype Q] [DecidableEq Q] :
+    Function.Injective (resetLoc : Q → ℕ) := fun a _ h =>
+  (@List.idxOf_inj _ instBEqOfDecidableEq _ _ _ _ (Finset.mem_toList.mpr (mem_univ a))).1 h
+
+/-- **The outcome distribution is additive** in the classical-quantum state. -/
+theorem lawK_sum {Q : Type} [Fintype Q] [DecidableEq Q] [DecidableEq Out]
+    (read : (Q → F2) → (Q → F2) → Out) {ι : Type*} (s : Finset ι)
+    (ρ : ι → (Q → F2) → Matrix (Q → F2) (Q → F2) ℂ) :
+    lawK read (∑ k ∈ s, ρ k) = ∑ k ∈ s, lawK read (ρ k) := by
+  funext o
+  simp only [lawK, Finset.sum_apply, Matrix.sum_apply, Complex.re_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  rw [Finset.sum_comm]
+
+/-- A single-memory state of a sum is the sum of the single-memory states. -/
+theorem pi_single_sum {X M : Type} [DecidableEq X] [AddCommMonoid M] {ι : Type*}
+    (s : Finset ι) (x : X) (f : ι → M) :
+    (Pi.single x (∑ k ∈ s, f k) : X → M) = ∑ k ∈ s, Pi.single x (f k) := by
+  funext y
+  simp only [Finset.sum_apply, Pi.single_apply]
+  split_ifs <;> simp
+
+/-- **Lifting a vector to the qubits of the program keeps its squared norm.** -/
+theorem sum_norm_sq_liftQ (B : FCircuit Out) (ψ : (B.C.Q → F2) → ℂ) :
+    ∑ τ, ‖liftQ B ψ τ‖ ^ 2 = ∑ σ, ‖ψ σ‖ ^ 2 := by
+  rw [← (Equiv.sumArrowEquivProdArrow B.C.Q (Option B.C.L) F2).symm.sum_comp,
+    Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun σ _ => ?_
+  rw [Finset.sum_eq_single 0]
+  · simp only [liftQ, Equiv.sumArrowEquivProdArrow, Function.comp_def]
+    simp [Pi.zero_def]
+  · intro c _ hc
+    simp only [liftQ, Equiv.sumArrowEquivProdArrow, Function.comp_def]
+    simp [hc]
+  · simp
+
 /-- **A realization of the program whose faults are all at injections** has the outcome
 distribution of the circuit on a mixture of vectors of total weight `1`, with every qubit
 outside `J` in `|0⟩` and every qubit of `J` whose injection is not faulty in the magic state. -/
@@ -121,7 +158,61 @@ theorem exists_out_eq_adaptLaw [DecidableEq Out] (B : FCircuit Out) (hB : Plain 
       ∑ k, ∑ τ, ‖ψ k τ‖ ^ 2 = 1 ∧
       (∀ q ∉ J, ∀ k, ZeroAt (ψ k) q) ∧
       ∀ q ∈ J, (∀ j ∈ F, (j : ℕ) ≠ resetLoc (Sum.inl q : UQ B)) → ∀ k, FacT (ψ k) q := by
-  sorry
+  set J' : Finset (UQ B) := J.map ⟨Sum.inl, Sum.inl_injective⟩ with hJ'
+  obtain ⟨n, ψ', hst, hn, hψ'⟩ := exists_resetState (Sum.inr none) J' (bodyKs B)
+    (valid_progKs B J) (fun m _ => B.C.readout (recOf B m)) r
+  have hfault : ∀ j ∈ F, ∃ q ∈ J, (j : ℕ) = resetLoc (Sum.inl q : UQ B) :=
+    fun j hj => (injKind_prog_iff B J j).1 (hF j hj)
+  have hfree : ∀ x : UQ B, x ∉ J' → ∀ j ∈ F, (j : ℕ) ≠ resetLoc x := by
+    intro x hx j hj e
+    obtain ⟨q, hq, e'⟩ := hfault j hj
+    exact hx (resetLoc_injective (e.symm.trans e') ▸ Finset.mem_map_of_mem _ hq)
+  have hzero : ∀ x : UQ B, x ∉ J' → ∀ k, ZeroAt (ψ' k) x := fun x hx =>
+    (hψ' x (hfree x hx)).1 hx
+  let ψ : Fin n → (B.C.Q → F2) → ℂ := fun k σ => ψ' k (Sum.elim σ 0)
+  have hlift : ∀ k, ψ' k = liftQ B (ψ k) := by
+    intro k
+    funext τ
+    simp only [liftQ, ψ]
+    split_ifs with h
+    · congr 1
+      funext x
+      cases x with
+      | inl a => rfl
+      | inr b => exact congrFun h b
+    · obtain ⟨b, hb⟩ : ∃ b, τ (Sum.inr b) ≠ 0 := by
+        by_contra hc
+        push Not at hc
+        exact h (funext hc)
+      exact hzero (Sum.inr b) (by simp [hJ']) k τ hb
+  refine ⟨n, ψ, ?_, ?_, ?_, ?_⟩
+  · have ht := QSpec.out_ofList_of_tail (Sum.inr none) (progKs B J) (valid_progKs B J)
+      (fun m _ => B.C.readout (recOf B m)) r.toViewRealization (Fintype.card (UQ B)) (by
+        intro j hj
+        obtain ⟨q, -, e⟩ := hfault j hj
+        rw [e]
+        exact resetLoc_lt _)
+    have hd : (progKs B J).drop (Fintype.card (UQ B)) = bodyKs B :=
+      List.drop_left' (length_resetKs J')
+    obtain ⟨f, hf, hout⟩ : ∃ f, f = Pi.single (0 : UQ B → F2) (∑ k, pureM (ψ' k)) ∧
+        r.toViewRealization.out =
+          lawK (fun m _ => B.C.readout (recOf B m))
+            (runK ((progKs B J).drop (Fintype.card (UQ B))) f) :=
+      ⟨_, hst, ht⟩
+    rw [hout, hf, hd]
+    simp only [hlift]
+    rw [pi_single_sum, runK_sum, lawK_sum]
+    funext o
+    rw [Finset.sum_apply, QEnt.adaptLaw_sum]
+    exact Finset.sum_congr rfl fun k _ => congrFun (lawK_runK_bodyKs B hB (ψ k)) o
+  · rw [← hn]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [hlift k, sum_norm_sq_liftQ]
+  · intro q hq k τ hτ
+    exact hzero (Sum.inl q) (by simpa [hJ'] using hq) k _ hτ
+  · intro q hq hnf k τ
+    have h := (hψ' (Sum.inl q) hnf).2 (Finset.mem_map_of_mem _ hq) k (Sum.elim τ 0)
+    simpa only [ψ, Sum.update_elim_inl] using h
 
 /-- **Updating a leaf of an extension** is extending the updated leaf values. -/
 theorem extend_update_leaf {Q Y : Type} [DecidableEq Q] [DecidableEq Y] {ℓ : Y → Q}
