@@ -1,10 +1,11 @@
 /-
 Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Universal.IdealTail
-import FTQCSkel.FT.Universal.ResetState
-import FTQCSkel.FT.Universal.Translate
+import FTQCLean.FT.Universal.IdealTail
+import FTQCLean.FT.Universal.ResetState
+import FTQCLean.FT.Universal.Translate
 
 /-!
 # The logical level: noise with two rates on the program of a distilled circuit

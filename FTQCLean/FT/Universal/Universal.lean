@@ -1,10 +1,11 @@
 /-
 Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Universal.Bridge
-import FTQCSkel.FT.Universal.PlainComp
-import FTQCSkel.FT.Universal.AnyInput
+import FTQCLean.FT.Universal.Bridge
+import FTQCLean.FT.Universal.PlainComp
+import FTQCLean.FT.Universal.AnyInput
 import FTQCLean.FT.Tower.DistilledRecompose
 
 /-!

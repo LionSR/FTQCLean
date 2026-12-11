@@ -1,8 +1,9 @@
 /-
 Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Universal.Program
+import FTQCLean.FT.Universal.Program
 
 /-!
 # The program of a circuit with feed-forward has its outcome distribution

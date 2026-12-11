@@ -917,3 +917,12 @@ import FTQCLean.FT.Lemma135.MeasRound
 import FTQCLean.FT.Lemma135.QuditVerifiedCat
 import FTQCLean.FT.ExRec.HilbertMemoryInjLevel
 import FTQCLean.FT.ExRec.HilbertMemoryInjRect
+import FTQCLean.FT.Universal.AnyInput
+import FTQCLean.FT.Universal.Bridge
+import FTQCLean.FT.Universal.IdealTail
+import FTQCLean.FT.Universal.PlainComp
+import FTQCLean.FT.Universal.Program
+import FTQCLean.FT.Universal.ResetFirst
+import FTQCLean.FT.Universal.ResetState
+import FTQCLean.FT.Universal.Translate
+import FTQCLean.FT.Universal.Universal
