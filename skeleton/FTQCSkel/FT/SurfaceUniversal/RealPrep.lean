@@ -141,7 +141,87 @@ theorem witnessed_step (hd : 1 ≤ d) {Δ : ℕ} (hΔ : 10 ≤ Δ) {c p : ℝ} (
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
--- SKEL unit=g17.su4_prep size=M route=ket_apply_smul: the readout row selects the kets of bit â
+/-- A sum over the words that agree with `u` outside `x` is a sum over the value at `x`. -/
+theorem sum_ite_agree (x : κ) (u : κ → F2) (f : (κ → F2) → ℂ) :
+    ∑ u', (if ∀ k, k ≠ x → u' k = u k then f u' else 0) =
+      ∑ a, f (Function.update u x a) := by
+  have e : univ.filter (fun u' : κ → F2 => ∀ k, k ≠ x → u' k = u k) =
+      univ.image (Function.update u x) := by
+    ext u'
+    simp only [mem_filter, mem_univ, true_and, mem_image]
+    constructor
+    · intro h
+      refine ⟨u' x, funext fun k => ?_⟩
+      by_cases hk : k = x
+      · subst hk
+        simp
+      · simp [hk, h k hk]
+    · rintro ⟨a, rfl⟩ k hk
+      simp [hk]
+  rw [← Finset.sum_filter, e,
+    Finset.sum_image fun a _ b _ h => Function.update_injective u x h]
+
+/-- The state of a patch other than that of `x` does not depend on the bit of `x`. -/
+theorem patchKet_update (m : ℕ) (x : κ) (u : κ → F2) (a : F2) {l : Fin (nPatch κ)}
+    (hl : l ≠ dataPatch x) : patchKet m (Function.update u x a) l = patchKet m u l := by
+  induction l using Fin.addCases with
+  | left q =>
+    have hq : (Fintype.equivFin κ).symm q ≠ x := by
+      rintro rfl
+      exact hl (by simp [dataPatch])
+    simp [patchKet, hq]
+  | right s => simp [patchKet]
+
+omit [DecidableEq κ] in
+/-- The state of the patch of `x` is the encoded basis state of the bit of `x`. -/
+theorem patchKet_dataPatch (m : ℕ) (x : κ) (u : κ → F2) :
+    patchKet m u (dataPatch x) = (surfaceLogicalBlock m).ket (u x) := by
+  simp [patchKet, dataPatch]
+
+/-- **The encoded reset.** On the matrix of the encoding, the operator `|χ̄⟩⟨b X̄|` on the patch
+of `x`, with `χ̄ = ∑ₐ χ(a) |ā⟩`, is `1 / nX` times the reset of `x` to `χ` after the outcome
+`b`. -/
+theorem onPatch_mul_regMat (m : ℕ) (x : κ) (χ : F2 → ℂ) (b : F2) :
+    onPatch (dataPatch x) (vecMulVec (∑ a, χ a • (surfaceLogicalBlock m).ket a)
+        (Pi.single (b • surfaceXLog m) 1)) * Matrix.of (fun X u => regBasis m u X) =
+      (nX m)⁻¹ • (Matrix.of (fun X u => regBasis m u X) * resetOp x χ b) := by
+  ext X u
+  set k := dataPatch x
+  set A := onPatch k (vecMulVec (∑ a, χ a • (surfaceLogicalBlock m).ket a)
+      (Pi.single (b • surfaceXLog m) 1))
+  set M : Matrix (SurfReg (nPatch κ) m) (κ → F2) ℂ := Matrix.of (fun X u => regBasis m u X)
+  set P : (κ → F2) → ℂ := fun u => ∏ l ∈ univ.erase k, patchKet m u l (getP l X)
+  have hsplit (u : κ → F2) (Y : SurfReg (nPatch κ) m) : regBasis m u Y =
+      patchKet m u k (getP k Y) * ∏ l ∈ univ.erase k, patchKet m u l (getP l Y) :=
+    (Finset.mul_prod_erase univ _ (mem_univ k)).symm
+  have hrest (u : κ → F2) (w) : ∏ l ∈ univ.erase k, patchKet m u l (getP l (setP k X w)) = P u :=
+    prod_congr rfl fun l hl => by rw [getP_setP_ne (ne_of_mem_erase hl)]
+  have hP (u : κ → F2) (a : F2) :
+      ∏ l ∈ univ.erase k, patchKet m (Function.update u x a) l (getP l X) = P u :=
+    prod_congr rfl fun l hl => by rw [patchKet_update m x u a (ne_of_mem_erase hl)]
+  have hL : (A * M) X u =
+      (∑ a, χ a * (surfaceLogicalBlock m).ket a (getP k X)) *
+        ((surfaceLogicalBlock m).ket (u x) (b • surfaceXLog m) * P u) := by
+    rw [show (A * M) X u = (A *ᵥ fun Y => M Y u) X from rfl, onPatch_mulVec]
+    rw [Finset.sum_eq_single (b • surfaceXLog m)]
+    · simp only [vecMulVec_apply, Pi.single_eq_same, mul_one, M, Matrix.of_apply]
+      rw [hsplit, getP_setP, hrest, patchKet_dataPatch]
+      simp [Finset.sum_apply]
+    · intro w _ hw
+      simp [vecMulVec_apply, hw]
+    · simp
+  rw [hL, Matrix.smul_apply, Matrix.mul_apply, smul_eq_mul]
+  simp only [M, Matrix.of_apply, resetOp, mul_ite, mul_one, mul_zero, ite_and]
+  by_cases hb : u x = b
+  · simp only [hb, ite_true]
+    rw [sum_ite_agree, ket_apply_smul, ite_eq_left rfl, Finset.mul_sum]
+    simp only [Finset.sum_mul]
+    refine sum_congr rfl fun a _ => ?_
+    rw [hsplit, hP, patchKet_dataPatch, Function.update_self]
+    ring
+  · simp [hb, ket_apply_smul]
+
+
 /-- The reset of the patch of a logical qubit to `|0̄⟩`, with the spare `|0̄⟩` as spectator,
 acts on encoded states as a multiple of the reset of the logical qubit to `|0⟩` for the decoded
 outcome. -/
@@ -150,9 +230,19 @@ theorem act_zero (x : κ) (θ : Finset (PrepSlot d) × R.Rec) :
       (⟨dataPatch x, spareZero, dataPatch_ne_spareZero x, R.step false⟩ :
           PairStep _ (nPatch κ) (d - 1)).lift.ideal θ *ᵥ regEnc (d - 1) φ =
         c • regEnc (d - 1) ((LInstr.prep x PrepState.zero).kraus (R.bit θ.2) *ᵥ φ) := by
-  sorry
+  refine ⟨(nX (d - 1))⁻¹, fun φ => ?_⟩
+  have hχ : ∑ a, GateTeleportation.ketZero a • (surfaceLogicalBlock (d - 1)).ket a =
+      (surfaceLogicalBlock (d - 1)).ket 0 := by
+    simp [GateTeleportation.ketZero]
+  have hI : (⟨dataPatch x, spareZero, dataPatch_ne_spareZero x, R.step false⟩ :
+      PairStep _ (nPatch κ) (d - 1)).lift.ideal θ = onPatch (dataPatch x)
+        (vecMulVec (∑ a, GateTeleportation.ketZero a • (surfaceLogicalBlock (d - 1)).ket a)
+          (Pi.single (R.bit θ.2 • surfaceXLog (d - 1)) 1)) := by
+    rw [hχ, onPatch_left (dataPatch_ne_spareZero x)]
+    rfl
+  simp only [hI, regEnc, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, onPatch_mul_regMat,
+    Matrix.smul_mulVec, LInstr.kraus, PrepState.vec]
 
--- SKEL unit=g17.su4_prep size=M route=as act_zero with ketPlus_eq on the delivered state
 /-- The reset of the patch of a logical qubit to `|+̄⟩`, with the spare `|0̄⟩` as spectator,
 acts on encoded states as a multiple of the reset of the logical qubit to `|+⟩` for the decoded
 outcome. -/
@@ -161,7 +251,19 @@ theorem act_plus (x : κ) (θ : Finset (PrepSlot d) × R.Rec) :
       (⟨dataPatch x, spareZero, dataPatch_ne_spareZero x, R.step true⟩ :
           PairStep _ (nPatch κ) (d - 1)).lift.ideal θ *ᵥ regEnc (d - 1) φ =
         c • regEnc (d - 1) ((LInstr.prep x PrepState.plus).kraus (R.bit θ.2) *ᵥ φ) := by
-  sorry
+  refine ⟨(nX (d - 1))⁻¹, fun φ => ?_⟩
+  have hχ : ∑ a, GateTeleportation.ketPlus a • (surfaceLogicalBlock (d - 1)).ket a =
+      (surfaceLogicalBlock (d - 1)).ketPlus := by
+    rw [(surfaceLogicalBlock (d - 1)).ketPlus_eq, sum_F2, smul_add]
+    rfl
+  have hI : (⟨dataPatch x, spareZero, dataPatch_ne_spareZero x, R.step true⟩ :
+      PairStep _ (nPatch κ) (d - 1)).lift.ideal θ = onPatch (dataPatch x)
+        (vecMulVec (∑ a, GateTeleportation.ketPlus a • (surfaceLogicalBlock (d - 1)).ket a)
+          (Pi.single (R.bit θ.2 • surfaceXLog (d - 1)) 1)) := by
+    rw [hχ, onPatch_left (dataPatch_ne_spareZero x)]
+    rfl
+  simp only [hI, regEnc, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, onPatch_mul_regMat,
+    Matrix.smul_mulVec, LInstr.kraus, PrepState.vec]
 
 variable {R} {mass : ℝ} (hmass : 0 < mass) (hR : R.IsComplete mass) (hd : 1 ≤ d) {Δ : ℕ}
   (hΔ : 10 ≤ Δ) {c p : ℝ} (hc : 36 ≤ c) (hp : 0 ≤ p)

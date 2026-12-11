@@ -42,7 +42,100 @@ section Image
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] {E : Type*}
   [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
--- SKEL unit=g15.univ_rates size=L route=as norm_sum_subset_image_le, a product for every fibre
+/-- The sum of `∏ a ∈ T, ρ a` over the nonempty subsets `T` of `X` is `∏ a ∈ X, (1 + ρ a) - 1`. -/
+theorem sum_powerset_nonempty_prod {α : Type*} (X : Finset α) (ρ : α → ℝ) :
+    ∑ T ∈ X.powerset with T.Nonempty, ∏ a ∈ T, ρ a = ∏ a ∈ X, (1 + ρ a) - 1 := by
+  have h := sum_filter_add_sum_filter_not X.powerset (fun T : Finset α => T.Nonempty)
+    fun T => ∏ a ∈ T, ρ a
+  rw [filter_not_nonempty_powerset, sum_singleton, prod_empty] at h
+  rw [prod_one_add, ← h]
+  ring
+
+omit [Fintype Y] in
+/-- The induction behind `QHam.isLocallyBounded_image_rate`: the fault paths containing `S₀`
+whose image contains `S`, for `S₀` outside the fibres of `S`. -/
+theorem norm_sum_subset_image_le_rate (f : X → Y) {W : Finset X → E} {ρ : X → ℝ}
+    (hW : IsLocallyBounded W ρ) :
+    ∀ (S : Finset Y) (S₀ : Finset X), (∀ a ∈ S₀, f a ∉ S) →
+      ‖∑ Φ with S₀ ⊆ Φ ∧ S ⊆ Φ.image f, W Φ‖ ≤
+        (∏ a ∈ S₀, ρ a) * ∏ b ∈ S, ((∏ a with f a = b, (1 + ρ a)) - 1) := by
+  intro S
+  induction S using Finset.induction_on with
+  | empty =>
+    intro S₀ _
+    simpa using hW S₀
+  | @insert b S hb ih =>
+    intro S₀ hS₀
+    set F : Finset X := {a | f a = b} with hF
+    have hid : ∑ Φ with S₀ ⊆ Φ ∧ insert b S ⊆ Φ.image f, W Φ =
+        ∑ T ∈ F.powerset with T.Nonempty,
+          (-1 : ℝ) ^ (#T + 1) • ∑ Φ with S₀ ∪ T ⊆ Φ ∧ S ⊆ Φ.image f, W Φ := by
+      have hR : ∑ T ∈ F.powerset with T.Nonempty,
+          (-1 : ℝ) ^ (#T + 1) • ∑ Φ with S₀ ∪ T ⊆ Φ ∧ S ⊆ Φ.image f, W Φ =
+          ∑ Φ, ∑ T ∈ F.powerset with T.Nonempty, ((-1 : ℝ) ^ (#T + 1) •
+            if S₀ ∪ T ⊆ Φ ∧ S ⊆ Φ.image f then W Φ else 0) := by
+        rw [sum_comm]
+        refine sum_congr rfl fun T _ => ?_
+        rw [sum_filter, smul_sum]
+      rw [hR, sum_filter]
+      refine sum_congr rfl fun Φ _ => ?_
+      have hb' : b ∈ Φ.image f ↔ (F ∩ Φ).Nonempty := by
+        simp only [mem_image, hF]
+        constructor
+        · rintro ⟨a, ha, rfl⟩
+          exact ⟨a, by simp [ha]⟩
+        · rintro ⟨a, ha⟩
+          simp only [mem_inter, mem_filter, mem_univ, true_and] at ha
+          exact ⟨a, ha.2, ha.1⟩
+      by_cases h12 : S₀ ⊆ Φ ∧ S ⊆ Φ.image f
+      · have hc : ∀ T : Finset X, ((-1 : ℝ) ^ (#T + 1) •
+            if S₀ ∪ T ⊆ Φ ∧ S ⊆ Φ.image f then W Φ else 0) =
+            (if T ⊆ Φ then (-1 : ℝ) ^ (#T + 1) else 0) • W Φ := by
+          intro T
+          by_cases h3 : T ⊆ Φ <;> simp [union_subset_iff, h12, h3]
+        simp_rw [hc]
+        rw [← sum_smul, ← sum_filter, filter_filter]
+        have hfil : (F.powerset.filter fun T => T.Nonempty ∧ T ⊆ Φ) =
+            (F ∩ Φ).powerset.filter fun T => T.Nonempty := by
+          ext T
+          simp only [mem_filter, mem_powerset, subset_inter_iff]
+          tauto
+        rw [hfil, sum_powerset_nonempty_neg_one_pow]
+        by_cases hn : (F ∩ Φ).Nonempty
+        · simp [hn, h12, insert_subset_iff, hb'.mpr hn]
+        · simp [hn, insert_subset_iff, hb', h12]
+      · have hc : ∀ T : Finset X, ((-1 : ℝ) ^ (#T + 1) •
+            if S₀ ∪ T ⊆ Φ ∧ S ⊆ Φ.image f then W Φ else 0) = 0 := by
+          intro T
+          simp only [smul_eq_zero]
+          right
+          exact ite_eq_right_iff.mpr fun h => absurd ⟨(union_subset_iff.mp h.1).1, h.2⟩ h12
+        simp_rw [hc, sum_const_zero]
+        exact ite_eq_right_iff.mpr fun h => absurd ⟨h.1, (insert_subset_iff.mp h.2).2⟩ h12
+    rw [hid]
+    set g : Y → ℝ := fun b => (∏ a with f a = b, (1 + ρ a)) - 1 with hg
+    have hT : ∀ T ∈ F.powerset.filter (fun T : Finset X => T.Nonempty),
+        ‖(-1 : ℝ) ^ (#T + 1) • ∑ Φ with S₀ ∪ T ⊆ Φ ∧ S ⊆ Φ.image f, W Φ‖ ≤
+          (∏ a ∈ S₀, ρ a) * (∏ b ∈ S, g b) * ∏ a ∈ T, ρ a := by
+      intro T hT
+      have hTF : T ⊆ F := mem_powerset.mp (mem_filter.mp hT).1
+      have hfT : ∀ a ∈ T, f a = b := fun a ha => by simpa [hF] using hTF ha
+      have hdisj : Disjoint S₀ T := by
+        rw [disjoint_left]
+        intro a ha haT
+        exact hS₀ a ha (by rw [hfT a haT]; exact mem_insert_self b S)
+      have h := ih (S₀ ∪ T) fun a ha => by
+        rcases mem_union.mp ha with ha | ha
+        · exact fun h => hS₀ a ha (mem_insert_of_mem h)
+        · rw [hfT a ha]; exact hb
+      rw [norm_smul, norm_pow, norm_neg, norm_one, one_pow, one_mul]
+      refine h.trans (le_of_eq ?_)
+      rw [prod_union hdisj]
+      ring
+    refine (norm_sum_le _ _).trans ((sum_le_sum hT).trans (le_of_eq ?_))
+    rw [← mul_sum, sum_powerset_nonempty_prod, prod_insert hb]
+    ring
+
 /-- **Images of locally bounded fault paths, with a rate for every location.** If a weight on
 the fault paths of `X` is locally bounded with the rates `ρ ≥ 0`, the weight of the images of the
 fault paths under `f : X → Y` is locally bounded with the rate `∏ (1 + ρ a) - 1` over the fibre
@@ -51,7 +144,10 @@ theorem isLocallyBounded_image_rate (f : X → Y) {W : Finset X → E} {ρ : X �
     (hρ : ∀ a, 0 ≤ ρ a) (hW : IsLocallyBounded W ρ) :
     IsLocallyBounded (fun Ω : Finset Y => ∑ Φ with Φ.image f = Ω, W Φ)
       fun b => (∏ a with f a = b, (1 + ρ a)) - 1 := by
-  sorry
+  have _ := hρ
+  exact NonMarkovianLevel.isLocallyBounded_levelWeight (bad := fun Φ : Finset X => Φ.image f)
+      (AddMonoidHom.id E) (fun _ => le_rfl) fun S => by
+        simpa using norm_sum_subset_image_le_rate f hW S ∅ (by simp)
 
 end Image
 
