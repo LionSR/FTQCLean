@@ -561,6 +561,7 @@ import FTQCLean.ForMathlib.Combinatorics.OSSS
 import FTQCLean.ForMathlib.Combinatorics.Cheeger
 import FTQCLean.ForMathlib.Combinatorics.MatroidGreedy
 import FTQCLean.ForMathlib.Combinatorics.GreedySetCover
+import FTQCLean.ForMathlib.Combinatorics.ExpanderWalk
 import FTQCLean.ForMathlib.Combinatorics.MotzkinStraus
 import FTQCLean.ForMathlib.Combinatorics.Ramsey333
 import FTQCLean.ForMathlib.Combinatorics.SmallRamsey
