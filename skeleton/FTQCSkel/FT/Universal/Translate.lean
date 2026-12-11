@@ -37,12 +37,79 @@ section Linear
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
--- SKEL unit=g10.cp_fcircuit_qspec size=S route=induction on ks; CKFam.step is additive in ρ
+/-- The action of a memory-controlled instrument is additive. -/
+theorem CKFam.step_add (F : CKFam (Q → F2) (Q → F2)) (ρ σ : (Q → F2) → Matrix (Q → F2) (Q → F2) ℂ) :
+    F.step (ρ + σ) = F.step ρ + F.step σ := by
+  funext m'
+  simp only [CKFam.step, Pi.add_apply, Matrix.mul_add, Matrix.add_mul, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun k _ => ?_
+  split_ifs <;> simp
+
 /-- The ideal run of a list of locations is additive. -/
 theorem runK_sum {ι : Type*} (ks : List (QK Q)) (s : Finset ι)
     (ρ : ι → (Q → F2) → Matrix (Q → F2) (Q → F2) ℂ) :
     runK ks (∑ i ∈ s, ρ i) = ∑ i ∈ s, runK ks (ρ i) := by
-  sorry
+  induction ks generalizing ρ with
+  | nil => rfl
+  | cons a ks ih =>
+    simp only [runK_cons]
+    rw [← ih]
+    exact congrArg _ (map_sum (AddMonoidHom.mk' a.ck.step (CKFam.step_add _)) ρ s)
+
+/-- A memory-controlled instrument on a state with the definite memory `m`: one branch for every
+Kraus operator. -/
+theorem step_single (F : CKFam (Q → F2) (Q → F2)) (m : Q → F2) (ρ : Matrix (Q → F2) (Q → F2) ℂ) :
+    F.step (Pi.single m ρ) =
+      ∑ k, Pi.single (F.nxt m k) ((F.fam m).op k * ρ * ((F.fam m).op k)ᴴ) := by
+  funext m'
+  simp only [CKFam.step, Finset.sum_apply]
+  rw [Finset.sum_eq_single m]
+  · refine Finset.sum_congr rfl fun k _ => ?_
+    simp only [Pi.single_eq_same, Pi.single_apply]
+    split_ifs with h1 h2 h2 <;> first | rfl | (exact absurd h1.symm h2) | (exact absurd h2.symm h1)
+  · intro b _ hb
+    refine Finset.sum_eq_zero fun k _ => ?_
+    simp [hb]
+  · simp
+
+/-- One location on a state with the definite memory `m`. -/
+theorem runK_single (a : QK Q) (m : Q → F2) (ρ : Matrix (Q → F2) (Q → F2) ℂ) :
+    runK [a] (Pi.single m ρ) =
+      ∑ k, Pi.single (a.op.upd m k) (a.op.gate m k * ρ * (a.op.gate m k)ᴴ) :=
+  step_single a.ck m ρ
+
+/-- Conjugating the density matrix of a vector is applying the operator to the vector. -/
+theorem conj_vecMulVec {X : Type} [Fintype X] (M : Matrix X X ℂ) (φ : X → ℂ) :
+    M * vecMulVec φ (star φ) * Mᴴ = vecMulVec (M *ᵥ φ) (star (M *ᵥ φ)) := by
+  rw [mul_vecMulVec, vecMulVec_mul, star_mulVec]
+
+/-- An operator on one site applied to a vector. -/
+theorem place1_mulVec_apply {B Y : Type} [Fintype B] [DecidableEq B] [Fintype Y] [DecidableEq Y]
+    (b : B) (N : Matrix Y Y ℂ) (v : (B → Y) → ℂ) (τ : B → Y) :
+    (place1 b N *ᵥ v) τ = ∑ z, N (τ b) z * v (Function.update τ b z) := by
+  simp only [mulVec, dotProduct, CompiledEC.place1_apply]
+  have h : ∀ z, N (τ b) z * v (Function.update τ b z) = ∑ σ, if σ = Function.update τ b z
+      then N (τ b) (σ b) * v σ else 0 := fun z => by
+    rw [Finset.sum_ite_eq']
+    simp
+  rw [Finset.sum_congr rfl fun z _ => h z, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun σ _ => ?_
+  by_cases hd : ∀ c, c ≠ b → τ c = σ c
+  · rw [ite_eq_left hd, Finset.sum_eq_single (σ b)]
+    · rw [ite_eq_left]
+      funext c
+      by_cases hc : c = b
+      · subst hc; simp
+      · rw [Function.update_of_ne hc, hd c hc]
+    · intro z _ hz
+      rw [ite_eq_right]
+      rintro rfl
+      exact hz (by simp)
+    · simp
+  · rw [ite_eq_right hd, zero_mul]
+    refine (Finset.sum_eq_zero fun z _ => ite_eq_right ?_).symm
+    rintro rfl
+    exact hd fun c hc => (Function.update_of_ne hc _ _).symm
 
 end Linear
 
