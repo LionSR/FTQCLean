@@ -71,7 +71,6 @@ theorem exists_real_wfill (A : QSpec Q n Out) (τ : Fin (n + 2) → ℕ)
       r0.real.toViewRealization.out = r.real.toViewRealization.out := by
   sorry
 
--- SKEL unit=g10.par_absorb size=M route=LevelReduction: bad = image wattr, singletons malignant
 /-- **Adversarial noise on the filled circuit is adversarial noise on the circuit**: same
 outcome distribution, the rate of a location at most the sum of the rates of its group
 (its wait locations and itself). -/
@@ -79,7 +78,29 @@ theorem exists_advNoise_wfill (A : QSpec Q n Out) (τ : Fin (n + 2) → ℕ) {I 
     (ν : AdvNoise ((A.wfill τ).circuit.noisyViewAny (A.wfill τ).layout.blk) I) :
     ∃ ν₀ : AdvNoise (A.circuit.noisyViewAny A.layout.blk) I, ν₀.out = ν.out ∧
       ∀ L, ν₀.rate L ≤ ∑ y with A.wattr τ y = L, ν.rate y := by
-  sorry
+  let R : LevelReduction ((A.wfill τ).circuit.noisyViewAny (A.wfill τ).layout.blk)
+      (A.circuit.noisyViewAny A.layout.blk) :=
+    { bad := fun Φ => Φ.image (A.wattr τ)
+      malignant := fun L => (univ.filter fun y => A.wattr τ y = L).map
+        ⟨fun y => {y}, singleton_injective⟩
+      sim := fun r => A.exists_real_wfill τ r
+      exists_disjoint_witness := fun Φ => by
+        refine ⟨fun L => if h : ∃ y ∈ Φ, A.wattr τ y = L then {h.choose} else ∅,
+          fun L hL => ?_, fun L hL L' hL' hne => ?_⟩
+        · have h : ∃ y ∈ Φ, A.wattr τ y = L := by simpa using hL
+          simp only [h, ↓reduceDIte]
+          exact ⟨mem_map.2 ⟨h.choose, mem_filter.2 ⟨mem_univ _, h.choose_spec.2⟩, rfl⟩,
+            singleton_subset_iff.2 h.choose_spec.1⟩
+        · have h : ∃ y ∈ Φ, A.wattr τ y = L := by simpa using hL
+          have h' : ∃ y ∈ Φ, A.wattr τ y = L' := by simpa using hL'
+          simp only [h, h', ↓reduceDIte, disjoint_singleton]
+          intro he
+          exact hne (h.choose_spec.2.symm.trans ((congrArg _ he).trans h'.choose_spec.2)) }
+  refine ⟨R.reduce ν, R.reduce_out ν, fun L => le_of_eq ?_⟩
+  rw [LevelReduction.reduce_rate]
+  change ∑ S ∈ (univ.filter fun y => A.wattr τ y = L).map _, ∏ l ∈ S, ν.rate l = _
+  rw [sum_map]
+  simp
 
 /-- **The two rates after absorbing the wait locations**: if every location is preceded by
 fewer than `D` wait locations, noise with the rates `r` on the filled circuit is noise on the
