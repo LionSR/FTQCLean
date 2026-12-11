@@ -171,6 +171,7 @@ import FTQCLean.FT.AharonovBenOr.FactoryFreshFourierFault
 import FTQCLean.FT.AharonovBenOr.FactoryFreshForwardFourier
 import FTQCLean.FT.AharonovBenOr.FactoryActiveExtraction
 import FTQCLean.FT.AharonovBenOr.FactoryActivePhaseExtraction
+import FTQCLean.FT.AharonovBenOr.FactoryPhaseSUMCompleteness
 import FTQCLean.FT.AharonovBenOr.RecoveryPreparedAttachment
 import FTQCLean.FT.AharonovBenOr.RecoveryTargetPhaseWitness
 import FTQCLean.FT.AharonovBenOr.RecoveryVerifiedTarget
