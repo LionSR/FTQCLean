@@ -42,11 +42,17 @@ open HilbertStrip
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type}
 
--- SKEL unit=g10.par_absorb size=S route=phaseM 0 = 1 and place1 q 1 = 1, entrywise
 /-- **The ideal wait location is the identity**, whatever the memory. -/
 theorem QK.gate_idle (q : Q) (m : Q → F2) (o : (QK.idle q).op.O) :
     (QK.idle q).op.gate m o = 1 := by
-  sorry
+  change BlockCode.place1 q (MemEC.phaseM 0) = 1
+  have : MemEC.phaseM 0 = 1 := by
+    rw [MemEC.phaseM, ← Matrix.diagonal_one]
+    congr 1
+    funext b
+    simp
+  rw [this, BlockCode.place1, Function.update_eq_self_iff.2 rfl]
+  exact Matrix.piKron_one
 
 namespace QSpec
 
