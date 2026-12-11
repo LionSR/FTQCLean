@@ -253,6 +253,7 @@ universe u
 /-- The constant `a` of one level of the scheduled tower: `10484640 · 7202²`. -/
 noncomputable def rateA : ℝ := cohS * 7202 ^ 2
 
+/-- The value of the constant of one level. -/
 theorem rateA_eq : rateA = 543825737170560 := by
   rw [rateA, cohS_eq]
   norm_num
@@ -363,7 +364,104 @@ theorem exists_rates_nextW : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
   ⟨rateA, 259274, by rw [rateA_eq]; norm_num, by norm_num,
     fun M _ _ _ n Wt _ _ hc hω hac hW => isLocallyBounded_jbadW M n Wt hc hω hac hW⟩
 
--- SKEL unit=g15.univ_rates size=L route=induction on n with exists_rates_nextW, image at level 0
+/-- The arithmetic of the level `0`: for `r ≥ 1`, `r c ≤ 1 / 4` and `N r c ≤ 1 / 4` with `N ≥ 1`,
+`(1 + c) ^ (N + 1) - 1 ≤ 4 N r c` and `(1 + ω) (1 + c) ^ N ≤ (1 + ω) (1 + u) (1 + 4 N r c)`
+for every `u ≥ 0`. -/
+theorem jpushW_base_arith {c ω r u : ℝ} {N : ℕ} (hc : 0 ≤ c) (hω : 0 ≤ ω) (hu : 0 ≤ u)
+    (hr : 1 ≤ r) (hN : 1 ≤ N) (hrc : r * c ≤ 1 / 4) (hNrc : N * (r * c) ≤ 1 / 4) :
+    (1 + c) ^ (N + 1) - 1 ≤ 4 * N * (r * c) ∧
+      (1 + ω) * (1 + c) ^ N - 1 ≤ (1 + ω) * (1 + u) * (1 + 4 * N * (r * c)) - 1 := by
+  have hN' : (1 : ℝ) ≤ N := by exact_mod_cast hN
+  have hcr : c ≤ r * c := le_mul_of_one_le_left hc hr
+  have h1 := one_add_pow_sub_one_le (N + 1) hc (by push_cast; nlinarith)
+  push_cast at h1
+  have h2 : (1 + c) ^ N ≤ (1 + c) ^ (N + 1) := pow_le_pow_right₀ (by linarith) (Nat.le_succ N)
+  have h3 : (1 + c) ^ (N + 1) - 1 ≤ 4 * N * (r * c) := by nlinarith
+  refine ⟨h3, ?_⟩
+  have h4 : 0 ≤ 4 * N * (r * c) := by positivity
+  have h5 : (1 + c) ^ N ≤ (1 + u) * (1 + 4 * N * (r * c)) := by nlinarith
+  nlinarith
+
+/-- The arithmetic of one step of the induction: for `r c ≤ 1 / 4` and `b c ≤ 1`,
+`(1 + b c) (1 + 2 b r c²) ≤ 1 + 2 b c`, so the register rate `(1 + ω) (1 + b c) - 1` of one level
+followed by the bound `2 b (r c²)` of the levels below stays below `(1 + ω) (1 + 2 b c) - 1`. -/
+theorem jpushW_step_arith {c ω r b Y : ℝ} (hc : 0 ≤ c) (hω : 0 ≤ ω) (hb : 0 ≤ b)
+    (hY : 0 ≤ Y) (hrc : r * c ≤ 1 / 4) (hbc : b * c ≤ 1) :
+    (1 + ((1 + ω) * (1 + b * c) - 1)) * (1 + 2 * b * (r * c ^ 2)) * (1 + Y) - 1 ≤
+      (1 + ω) * (1 + 2 * b * c) * (1 + Y) - 1 := by
+  have hbc0 : 0 ≤ b * c := mul_nonneg hb hc
+  have h : (1 + b * c) * (1 + 2 * b * (r * c ^ 2)) ≤ 1 + 2 * b * c := by
+    have e : 2 * b * (r * c ^ 2) = 2 * (r * c) * (b * c) := by ring
+    rw [e]
+    nlinarith [mul_nonneg hbc0 hbc0]
+  have e2 : (1 + ((1 + ω) * (1 + b * c) - 1)) * (1 + 2 * b * (r * c ^ 2)) * (1 + Y) =
+      (1 + ω) * (1 + Y) * ((1 + b * c) * (1 + 2 * b * (r * c ^ 2))) := by ring
+  have e3 : (1 + ω) * (1 + 2 * b * c) * (1 + Y) = (1 + ω) * (1 + Y) * (1 + 2 * b * c) := by ring
+  rw [e2, e3]
+  have : 0 ≤ (1 + ω) * (1 + Y) := by positivity
+  nlinarith
+
+/-- **The induction behind `QHam.exists_rates_jpushW`**, with the constants `a = QHam.rateA`
+and `b = 259274` of one level: the rates `(c, ω)` at the level `n` give the rates
+`4 N (a c) ^ (2 ^ n)` and `(1 + ω) (1 + 2 b c) (1 + 4 N (a c) ^ (2 ^ n)) - 1` in the circuit. -/
+theorem isLocallyBounded_jpushW_rateA {Out : Type} {A : FCircuit Out} {R : Type} [Fintype R]
+    [DecidableEq R] (M : MagicIn A R) {E : Type u} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] :
+    ∀ (n : ℕ) (Wt : Finset (jlevelW M n).B.L → E) {c ω : ℝ}, 0 ≤ c → 0 ≤ ω →
+      rateA * c ≤ 1 / 4 →
+      (Fintype.card (jlevelW M 0).B.L : ℝ) * (rateA * c) ^ 2 ^ n ≤ 1 / 4 →
+      IsLocallyBounded Wt (rate2 (jlevelW M n) c ω) →
+      IsLocallyBounded (jpushW M n Wt)
+        (rate2 (jlevel M 0) (4 * (Fintype.card (jlevelW M 0).B.L : ℝ) * (rateA * c) ^ 2 ^ n)
+          ((1 + ω) * (1 + 2 * 259274 * c) *
+            (1 + 4 * (Fintype.card (jlevelW M 0).B.L : ℝ) * (rateA * c) ^ 2 ^ n) - 1)) := by
+  have hA : rateA = 543825737170560 := rateA_eq
+  intro n
+  induction n with
+  | zero =>
+    intro Wt c ω hc hω hrc hN hW
+    rw [pow_zero, pow_one] at hN ⊢
+    have h := isLocallyBounded_wattr_fillW (jlevel0 M) (seqTime (jlevel0 M).B)
+      (K := Fintype.card (jlevelW M 0).B.L) (Wt := Wt) (fun _ F _ => card_le_univ F) hc hω hW
+    have h0 : 1 ≤ (1 + c) ^ Fintype.card (jlevelW M 0).B.L := one_le_pow₀ (by linarith)
+    have h0' : 1 ≤ (1 + c) ^ (Fintype.card (jlevelW M 0).B.L + 1) := one_le_pow₀ (by linarith)
+    refine h.mono_rate (rate2_nonneg _ (by linarith) (by nlinarith)) fun l => ?_
+    have hN1 : 1 ≤ Fintype.card (jlevelW M 0).B.L :=
+      Fintype.card_pos_iff.mpr ⟨(Sum.inl l : (jlevelW M 0).B.L)⟩
+    obtain ⟨h1, h2⟩ := jpushW_base_arith hc hω (u := 2 * 259274 * c) (by positivity)
+      (by rw [hA]; norm_num) hN1 hrc hN
+    exact rate2_le_rate2 _ h1 h2 l
+  | succ n ih =>
+    intro Wt c ω hc hω hrc hN hW
+    have hac : rateA * c ≤ 1 := by linarith
+    have hstep := isLocallyBounded_jbadW M n Wt hc hω hac hW
+    have hX : (rateA * (rateA * c ^ 2)) ^ 2 ^ n = (rateA * c) ^ 2 ^ (n + 1) := by
+      rw [show rateA * (rateA * c ^ 2) = (rateA * c) ^ 2 by ring, ← pow_mul, pow_succ']
+    have hrc0 : 0 ≤ rateA * c := by rw [hA]; positivity
+    have hω' : 0 ≤ (1 + ω) * (1 + 259274 * c) - 1 := by nlinarith
+    have h := ih _ (c := rateA * c ^ 2) (by rw [hA]; positivity) hω'
+      (by rw [show rateA * (rateA * c ^ 2) = (rateA * c) ^ 2 by ring]; nlinarith)
+      (by rw [hX]; exact hN) hstep
+    have he : jpushW M (n + 1) Wt = jpushW M n
+        (fun Ω => ∑ Φ with jbadW (jlevelW M n) (jtimeW M n) Φ = Ω, Wt Φ) := by
+      funext Ω
+      exact sum_filter_comp_eq (jbadW (jlevelW M n) (jtimeW M n)) (jbadToW M n) Wt Ω
+    rw [he]
+    rw [hX] at h
+    have hY : 0 ≤ 4 * (Fintype.card (jlevelW M 0).B.L : ℝ) * (rateA * c) ^ 2 ^ (n + 1) := by
+      positivity
+    refine h.mono_rate (rate2_nonneg _ hY (by
+      have : 0 ≤ (1 + 2 * 259274 * (rateA * c ^ 2)) := by rw [hA]; positivity
+      have : 0 ≤ (1 + ((1 + ω) * (1 + 259274 * c) - 1)) := by linarith
+      have : 1 ≤ (1 + ((1 + ω) * (1 + 259274 * c) - 1)) *
+          (1 + 2 * 259274 * (rateA * c ^ 2)) := by
+        refine one_le_mul_of_one_le_of_one_le (by linarith) ?_
+        have : 0 ≤ rateA * c ^ 2 := by rw [hA]; positivity
+        linarith
+      nlinarith)) (rate2_le_rate2 _ le_rfl ?_)
+    exact jpushW_step_arith hc hω (by norm_num) hY (by linarith)
+      (by rw [hA] at hrc; nlinarith)
+
 /-- **Lemma 15.7 for the scheduled tower with magic states, concatenated.** There are constants
 `a, b ≥ 1` such that, in every tower with `N` locations at the level `0` with its waits, if the
 fault-path operators of the level `n` are locally bounded with the rates `c` and `ω ≤ 1`,
@@ -379,6 +477,40 @@ theorem exists_rates_jpushW : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
       IsLocallyBounded (jpushW M n Wt)
         (rate2 (jlevel M 0) ((Fintype.card (jlevelW M 0).B.L : ℝ) * (a * c) ^ 2 ^ n)
           (b * (ω + c + (Fintype.card (jlevelW M 0).B.L : ℝ) * (a * c) ^ 2 ^ n))) := by
-  sorry
+  have hA : rateA = 543825737170560 := rateA_eq
+  refine ⟨16 * rateA, 1037096, by rw [hA]; norm_num, by norm_num, ?_⟩
+  intro Out A R _ _ M E _ _ n Wt c ω hc hω hω1 hac hN hW
+  set N : ℝ := (Fintype.card (jlevelW M 0).B.L : ℝ) with hNdef
+  have hN0 : 0 ≤ N := Nat.cast_nonneg _
+  have hx0 : 0 ≤ rateA * c := by rw [hA]; positivity
+  have h16 : (16 : ℝ) ≤ 16 ^ 2 ^ n := le_self_pow₀ (by norm_num) (by positivity)
+  have hkey : 16 * (N * (rateA * c) ^ 2 ^ n) ≤ N * (16 * rateA * c) ^ 2 ^ n := by
+    have e : (16 * rateA * c) ^ 2 ^ n = 16 ^ 2 ^ n * (rateA * c) ^ 2 ^ n := by
+      rw [mul_assoc, mul_pow]
+    rw [e]
+    have : 0 ≤ N * (rateA * c) ^ 2 ^ n := by positivity
+    nlinarith
+  have hy : N * (rateA * c) ^ 2 ^ n ≤ 1 / 16 := by linarith
+  have h := isLocallyBounded_jpushW_rateA M n Wt hc hω (by linarith) (by linarith) hW
+  have hy0 : 0 ≤ 4 * N * (rateA * c) ^ 2 ^ n := by positivity
+  have hu0 : 0 ≤ 2 * 259274 * c := by positivity
+  have hu1 : 2 * 259274 * c ≤ 1 := by rw [hA] at hac; linarith
+  refine h.mono_rate (rate2_nonneg _ hy0 (by
+    have : 1 ≤ (1 + ω) * (1 + 2 * 259274 * c) :=
+      one_le_mul_of_one_le_of_one_le (by linarith) (by linarith)
+    nlinarith)) (rate2_le_rate2 _ (by linarith) ?_)
+  set u := 2 * 259274 * c with hu
+  set y := 4 * N * (rateA * c) ^ 2 ^ n with hydef
+  have e : (1 + ω) * (1 + u) * (1 + y) - 1 = ω + u + y + ω * u + ω * y + u * y + ω * u * y := by
+    ring
+  have hy1 : y ≤ 1 := by rw [hydef]; linarith
+  have h1 : ω * u ≤ u := mul_le_of_le_one_left hu0 hω1
+  have h2 : ω * y ≤ y := mul_le_of_le_one_left hy0 hω1
+  have h3 : u * y ≤ y := mul_le_of_le_one_left hy0 hu1
+  have h4 : ω * u * y ≤ y := by
+    have : ω * u ≤ 1 := by nlinarith
+    exact mul_le_of_le_one_left hy0 this
+  rw [e]
+  linarith
 
 end QHam
