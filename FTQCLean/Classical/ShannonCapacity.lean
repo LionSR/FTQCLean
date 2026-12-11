@@ -30,7 +30,8 @@ size of a zero-error code of length `k`.
 * **The pentagon** (`ShannonCapacity.pentagon_card_sq_le`). For the 5-cycle (inputs `ℤ/5`,
   `i` confusable with `i ± 1`), Lovász's umbrella in `ℝ³` has `θ = √5`, so every zero-error
   code of length `k` has `|S|² ≤ 5ᵏ`. The code `{(i, 2i)}` of length `2` has `5` words
-  (`ShannonCapacity.pentagon_code_two`), so `Θ(C₅) = √5`.
+  (`ShannonCapacity.pentagon_code_two`); its powers show that the largest zero-error code of
+  length `2m` has exactly `5ᵐ` words (`ShannonCapacity.pentagon_max_code`), so `Θ(C₅) = √5`.
 
 ## References
 
@@ -235,5 +236,59 @@ theorem card_code2 : #code2 = 5 := by decide
 /-- **Shannon capacity of the pentagon is `√5`**: the bound `|S|² ≤ 5ᵏ` is attained at `k = 2`. -/
 theorem pentagon_code_two : ∃ S : Finset (Fin 2 → ZMod 5), IsZeroErrorCode conf5 S ∧ #S = 5 :=
   ⟨code2, code2_isZeroErrorCode, card_code2⟩
+
+end ShannonCapacity
+
+namespace ShannonCapacity
+
+/-! ### Products of zero-error codes -/
+
+/-- The concatenation of two zero-error codes is a zero-error code. -/
+theorem IsZeroErrorCode.append {V : Type*} [DecidableEq V] {conf : V → V → Prop} {k l : ℕ}
+    {S : Finset (Fin k → V)} {T : Finset (Fin l → V)} (hS : IsZeroErrorCode conf S)
+    (hT : IsZeroErrorCode conf T) :
+    IsZeroErrorCode conf ((S ×ˢ T).image fun p => Fin.append p.1 p.2) := by
+  intro x hx y hy hxy
+  simp only [mem_image, mem_product] at hx hy
+  obtain ⟨⟨a, b⟩, ⟨ha, hb⟩, rfl⟩ := hx
+  obtain ⟨⟨a', b'⟩, ⟨ha', hb'⟩, rfl⟩ := hy
+  by_cases hab : a = a'
+  · subst hab
+    have hbb : b ≠ b' := fun h => hxy (h ▸ rfl)
+    obtain ⟨i, hi⟩ := hT b hb b' hb' hbb
+    exact ⟨Fin.natAdd k i, by simpa [Fin.append_right] using hi⟩
+  · obtain ⟨i, hi⟩ := hS a ha a' ha' hab
+    exact ⟨Fin.castAdd l i, by simpa [Fin.append_left] using hi⟩
+
+theorem card_image_append {V : Type*} [DecidableEq V] {k l : ℕ} (S : Finset (Fin k → V))
+    (T : Finset (Fin l → V)) : #((S ×ˢ T).image fun p => Fin.append p.1 p.2) = #S * #T := by
+  rw [card_image_of_injective, card_product]
+  rintro ⟨a, b⟩ ⟨a', b'⟩ h
+  simp only at h
+  have h1 : a = a' := funext fun i => by simpa [Fin.append_left] using congrFun h (Fin.castAdd l i)
+  have h2 : b = b' := funext fun i => by simpa [Fin.append_right] using congrFun h (Fin.natAdd k i)
+  rw [h1, h2]
+
+/-- Zero-error codes of length `2m` with `5ᵐ` words for the pentagon. -/
+theorem exists_pentagon_code (m : ℕ) :
+    ∃ S : Finset (Fin (2 * m) → ZMod 5), IsZeroErrorCode conf5 S ∧ #S = 5 ^ m := by
+  induction m with
+  | zero => exact ⟨{Fin.elim0}, fun x hx y hy h => absurd ((mem_singleton.mp hx).trans
+      (mem_singleton.mp hy).symm) h, rfl⟩
+  | succ m ih =>
+    obtain ⟨S, hS, hcard⟩ := ih
+    exact ⟨_, hS.append code2_isZeroErrorCode, by rw [card_image_append, hcard, card_code2,
+      pow_succ]⟩
+
+/-- **The Shannon capacity of the pentagon is `√5`**: the largest zero-error code of length `2m`
+has exactly `5ᵐ` words. -/
+theorem pentagon_max_code (m : ℕ) :
+    (∃ S : Finset (Fin (2 * m) → ZMod 5), IsZeroErrorCode conf5 S ∧ #S = 5 ^ m) ∧
+      ∀ S : Finset (Fin (2 * m) → ZMod 5), IsZeroErrorCode conf5 S → #S ≤ 5 ^ m := by
+  refine ⟨exists_pentagon_code m, fun S hS => ?_⟩
+  have h := pentagon_card_sq_le hS
+  have e : (5 : ℕ) ^ (2 * m) = (5 ^ m) ^ 2 := by rw [← pow_mul, mul_comm]
+  rw [e] at h
+  exact (Nat.pow_le_pow_iff_left two_ne_zero).mp h
 
 end ShannonCapacity
