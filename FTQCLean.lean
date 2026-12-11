@@ -813,6 +813,7 @@ import FTQCLean.ForMathlib.Learning.HMMForward
 import FTQCLean.ForMathlib.Learning.ExpectationMaximization
 import FTQCLean.ForMathlib.Learning.CramerRao
 import FTQCLean.ForMathlib.Learning.Sufficiency
+import FTQCLean.ForMathlib.Learning.CategoricalMLE
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
