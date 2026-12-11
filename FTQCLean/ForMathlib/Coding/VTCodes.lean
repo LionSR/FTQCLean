@@ -25,6 +25,9 @@ For a binary word `x = x₁ … xₙ` let `cs x = ∑ i xᵢ` (positions counted
   deleting one symbol each are equal; so `VT_a(n)` corrects one deletion
   (`VTCodes.unique_eraseIdx`).
 * `VTCodes.exists_large`: some `VT_a(n)` has at least `2ⁿ / (n + 1)` words.
+* `VTCodes.super_of_sub`, `VTCodes.sub_of_super` (Levenshtein): two words have a common
+  one-deletion subword iff they have a common one-insertion superword; so `VT_a(n)` also corrects
+  one insertion (`VTCodes.unique_insertion`).
 
 ## References
 
@@ -190,5 +193,59 @@ theorem exists_large (n : ℕ) :
           sum_lt_sum_of_nonempty ⟨0, by simp⟩ fun a ha => h a (mem_range.1 ha)
       _ = (n + 1) * 2 ^ n := by simp
   exact lt_irrefl _ this
+
+section InsDel
+
+variable {α : Type*}
+
+/-- `y` is obtained from `x` by deleting one symbol. -/
+def Del (x y : List α) : Prop := ∃ l₁ b l₂, x = l₁ ++ b :: l₂ ∧ y = l₁ ++ l₂
+
+/-- A common subword gives a common superword. -/
+theorem super_of_sub {x x' y : List α} (h : Del x y) (h' : Del x' y) :
+    ∃ z, Del z x ∧ Del z x' := by
+  obtain ⟨l₁, b, l₂, rfl, rfl⟩ := h
+  obtain ⟨l₁', b', l₂', rfl, hy⟩ := h'
+  rcases List.append_eq_append_iff.1 hy with ⟨m, rfl, rfl⟩ | ⟨m, rfl, rfl⟩
+  · exact ⟨l₁ ++ b :: m ++ b' :: l₂', ⟨l₁ ++ b :: m, b', l₂', by simp, by simp⟩,
+      ⟨l₁, b, m ++ b' :: l₂', by simp, by simp⟩⟩
+  · exact ⟨l₁' ++ b' :: m ++ b :: l₂, ⟨l₁', b', m ++ b :: l₂, by simp, by simp⟩,
+      ⟨l₁' ++ b' :: m, b, l₂, by simp, by simp⟩⟩
+
+/-- A common superword gives a common subword (or the words are equal). -/
+theorem sub_of_super {x x' z : List α} (h : Del z x) (h' : Del z x') :
+    x = x' ∨ ∃ y, Del x y ∧ Del x' y := by
+  obtain ⟨p₁, c, p₂, rfl, rfl⟩ := h
+  obtain ⟨q₁, d, q₂, hz, rfl⟩ := h'
+  rcases List.append_eq_append_iff.1 hz with ⟨m, rfl, hm⟩ | ⟨m, rfl, hm⟩
+  · cases m with
+    | nil =>
+      simp only [List.nil_append, List.cons.injEq] at hm
+      left; simp [hm.2]
+    | cons e m =>
+      simp only [List.cons_append, List.cons.injEq] at hm
+      obtain ⟨rfl, rfl⟩ := hm
+      right
+      exact ⟨p₁ ++ m ++ q₂, ⟨p₁ ++ m, d, q₂, by simp, by simp⟩,
+        ⟨p₁, c, m ++ q₂, by simp, by simp⟩⟩
+  · cases m with
+    | nil =>
+      simp only [List.nil_append, List.cons.injEq] at hm
+      left; simp [hm.2]
+    | cons e m =>
+      simp only [List.cons_append, List.cons.injEq] at hm
+      obtain ⟨rfl, rfl⟩ := hm
+      right
+      exact ⟨q₁ ++ m ++ p₂, ⟨q₁, d, m ++ p₂, by simp, by simp⟩,
+        ⟨q₁ ++ m, c, p₂, by simp, by simp⟩⟩
+
+end InsDel
+
+/-- **VT codes correct a single insertion.** -/
+theorem unique_insertion {n : ℕ} {x x' z : List Bool} (hx : x.length = n)
+    (hcs : cs x % (n + 1) = cs x' % (n + 1)) (h : Del z x) (h' : Del z x') : x = x' := by
+  rcases sub_of_super h h' with e | ⟨y, ⟨l₁, b, l₂, rfl, rfl⟩, ⟨l₁', b', l₂', rfl, hy⟩⟩
+  · exact e
+  · exact unique hx hcs hy
 
 end VTCodes
