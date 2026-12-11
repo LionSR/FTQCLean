@@ -50,13 +50,70 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {X : ι → Type} [∀ i, Fin
   {L : Type} [Fintype L] [DecidableEq L] {D : QCode.IdealDecoder C t L}
   {B B' : Type} [Fintype B] [DecidableEq B] [Fintype B'] [DecidableEq B']
 
--- SKEL unit=g13.distill134_stab size=M route=GPP and GCP are invariant under relabelling blocks
+omit [Fintype ι] [DecidableEq ι] [∀ i, DecidableEq (X i)] [DecidableEq B] [DecidableEq B'] in
+/-- A tensor product over the blocks `B`, read on the blocks `B'` relabelled along `e : B ≃ B'`,
+is the tensor product of the relabelled factors. -/
+theorem piKron_submatrix_comp_equiv {m n : Type} (e : B ≃ B') (f : B → Matrix m n ℂ) :
+    (Matrix.piKron f).submatrix (fun x : B' → m => x ∘ e) (fun y : B' → n => y ∘ e) =
+      Matrix.piKron fun b => f (e.symm b) := by
+  ext x y
+  simp only [Matrix.submatrix_apply, Matrix.piKron_apply, Function.comp_apply]
+  exact Fintype.prod_equiv e _ _ fun b => by simp
+
 /-- **Relabelling the blocks** of a fault-tolerant gate on several blocks. -/
 theorem IsFTBlockGate.reindex (e : B ≃ B') {U : Matrix (B → L) (B → L) ℂ}
     {G : Matrix (B → ∀ i, X i) (B → ∀ i, X i) ℂ} {s : ℕ} (h : D.IsFTBlockGate U G s) :
     D.IsFTBlockGate (B := B') (U.submatrix (fun x : B' → L => x ∘ e) (fun x => x ∘ e))
       (G.submatrix (fun x : B' → ∀ i, X i => x ∘ e) (fun x => x ∘ e)) s := by
-  sorry
+  let σX : (B' → ∀ i, X i) ≃ (B → ∀ i, X i) :=
+    ⟨fun x => x ∘ e, fun x => x ∘ e.symm, fun x => by ext; simp, fun x => by ext; simp⟩
+  let σL : (B' → L) ≃ (B → L) :=
+    ⟨fun x => x ∘ e, fun x => x ∘ e.symm, fun x => by ext; simp, fun x => by ext; simp⟩
+  have hsum : ∀ r : B' → ℕ, ∑ a, r (e a) = ∑ a, r a := fun r => Equiv.sum_comp e r
+  have hP : ∀ r : B' → ℕ,
+      (blockFilterProj C (r ∘ e)).submatrix σX σX = blockFilterProj (B := B') C r := by
+    intro r
+    change (Matrix.piKron _).submatrix (fun x : B' → ∀ i, X i => x ∘ e) (fun y => y ∘ e) = _
+    rw [piKron_submatrix_comp_equiv e]
+    simp [blockFilterProj]
+  have hD : ∀ k : B' → D.dec.Index,
+      ((D.blockDec B).op (k ∘ e)).submatrix σL σX = (D.blockDec B').op k := by
+    intro k
+    rw [D.blockDec_op]
+    change (Matrix.piKron _).submatrix (fun x : B' → L => x ∘ e) (fun y => y ∘ e) = _
+    rw [piKron_submatrix_comp_equiv e]
+    simp [D.blockDec_op]
+  refine ⟨fun r hr => ?_, fun r hr => ?_⟩
+  · have h1 := mapsBlockFilter_iff_blockFilterProj.mp (h.gpp (r ∘ e) (by
+      rw [Function.comp_def, hsum]; exact hr))
+    have hc : (blockFilterProj (B := B) C fun _ => ∑ a, r a + s).submatrix σX σX =
+        blockFilterProj (B := B') C fun _ => ∑ a, r a + s := hP fun _ => ∑ a, r a + s
+    rw [mapsBlockFilter_iff_blockFilterProj, ← hP r, ← hc]
+    change (_ * G.submatrix σX σX) * _ = G.submatrix σX σX * _
+    simp only [Matrix.submatrix_mul_equiv]
+    simp only [Function.comp_def, hsum] at h1
+    exact congrArg (fun M => M.submatrix σX σX) h1
+  · obtain ⟨A, hA⟩ := h.gcp (r ∘ e) (by rw [Function.comp_def, hsum]; exact hr)
+    refine ⟨fun k j => A (k ∘ e) (j ∘ e), fun k => ?_⟩
+    let σI : (B' → D.dec.Index) ≃ (B → D.dec.Index) :=
+      ⟨fun x => x ∘ e, fun x => x ∘ e.symm, fun x => by ext; simp, fun x => by ext; simp⟩
+    have hU : U.submatrix σL σL =
+        U.submatrix (fun x : B' → L => x ∘ e) (fun x => x ∘ e) := rfl
+    calc (D.blockDec B').op k * G.submatrix (fun x => x ∘ e) (fun x => x ∘ e) *
+          blockFilterProj C r
+        = ((D.blockDec B).op (k ∘ e) * G * blockFilterProj C (r ∘ e)).submatrix σL σX := by
+          rw [← hD k, ← hP r, ← Matrix.submatrix_mul_equiv _ _ _ σX,
+            ← Matrix.submatrix_mul_equiv _ _ _ σX]
+          rfl
+      _ = ∑ j, A (k ∘ e) j • (U * (D.blockDec B).op j * blockFilterProj C (r ∘ e)).submatrix
+            σL σX := by
+          rw [hA (k ∘ e)]
+          ext x y
+          simp [Matrix.sum_apply]
+      _ = _ := by
+          refine (Fintype.sum_equiv σI _ _ fun j => ?_).symm
+          rw [← hD j, ← hP r, ← hU, Matrix.submatrix_mul_equiv, Matrix.submatrix_mul_equiv]
+          rfl
 
 end Reindex
 
@@ -297,7 +354,6 @@ theorem Branch.isFTPrep (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t) (Ψ
   (b.toRound hMin hd hP hD hf hMin₂ hF₂ hMin₁₅ hF₁₅).isFTPrep_of_total Ψin hE hV
     (fun a ha => funext fun _ => hacc a ha) htot
 
--- SKEL unit=g13.distill134_stab size=M route=exists_frame_fin1, exists_blockPower_frame, ∅ paths
 /-- **Protocol 13.4 is defined for every stabilizer code with one logical qubit**: for distance
 at least `2 t + 1` there are a frame of least weight, the sign of its logical `Z`, frames of two
 and of 15 blocks extending it, Clifford gates for the two networks, and a branch of the round
@@ -315,7 +371,46 @@ theorem exists_branch (S : StabCode ι) (hk : S.numLogical = 1) {t : ℕ}
       (ClP ClD : _root_.Clifford (Fin 15 × Fin 1)) (hP : onBlocks ClP = permMat Amat L1)
       (hD : onBlocks ClD = permMat Dmat L1) (b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t),
         (b.toRound hMin hd hP hD hf hMin₂ hF₂ hMin₁₅ hF₁₅).totalFaults = 0 := by
-  sorry
+  obtain ⟨F, hMin⟩ := StabProtocol.exists_frame_fin1 S hk
+  obtain ⟨z⟩ := StabCode.LogicalFrame.nonempty_zeroState F.toLogicalFrame
+  obtain ⟨f, hf⟩ := StabProtocol.exists_zbar_eq F
+  obtain ⟨F₂, hF₂, hMin₂⟩ := StabCode.Frame.exists_blockPower_frame F.toLogicalFrame (Fin 2)
+  obtain ⟨z₂⟩ := StabCode.LogicalFrame.nonempty_zeroState F₂.toLogicalFrame
+  obtain ⟨F₁₅, hF₁₅, hMin₁₅⟩ := StabCode.Frame.exists_blockPower_frame F.toLogicalFrame (Fin 15)
+  obtain ⟨z₁₅⟩ := StabCode.LogicalFrame.nonempty_zeroState F₁₅.toLogicalFrame
+  obtain ⟨ClP, hP⟩ := exists_netClifford Amat_mul_self Amat_mul_self
+  obtain ⟨ClD, hD⟩ := exists_netClifford Dinv_mul_Dmat Dmat_mul_Dinv
+  let kb : ShorKnillBranch S t := ⟨⟨0, 0, 0, 0⟩, ⟨∅, fun _ => 1,
+    ⟨fun l hl => absurd hl (Finset.notMem_empty l),
+      fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩
+  let zb : ShorZeroBranch F z t := ⟨(0, 0), ⟨∅, fun _ => 1,
+    ⟨fun l hl => absurd hl (Finset.notMem_empty l),
+      fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩
+  let hb : ShorCliffBranch F z CSSProtocol.hadCliff t := ⟨⟨0, 0, 0, 0⟩, ⟨∅, fun _ => 1,
+    ⟨fun l hl => absurd hl (Finset.notMem_empty l),
+      fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩
+  let sb : ShorCliffBranch F z CSS.sdgCliff t := ⟨⟨0, 0, 0, 0⟩, ⟨∅, fun _ => 1,
+    ⟨fun l hl => absurd hl (Finset.notMem_empty l),
+      fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩
+  let cb : ShorCXBranch F₂ z₂ 0 0 t := ⟨⟨0, 0, 0, 0⟩, ⟨∅, fun _ => 1,
+    ⟨fun l hl => absurd hl (Finset.notMem_empty l),
+      fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩
+  let nb : ∀ Cl, NetBranch (ι := ι) F₁₅ z₁₅ Cl t := fun _ => ⟨⟨0, 0, 0, 0⟩, ⟨∅, fun _ => 1,
+    ⟨fun l hl => absurd hl (Finset.notMem_empty l),
+      fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩⟩
+  let eb : StabProtocol.KnillBranch S := ⟨0, 0, ∅, fun _ => 1,
+    ⟨fun l hl => absurd hl (Finset.notMem_empty l),
+      fun _ _ => Submodule.mem_span_singleton_self 1⟩⟩
+  let mb : StabProtocol.MeasBranch S :=
+    ⟨fun _ => ⟨PauliFrame.CatMeasCircuit.catVec ι, 0, catVec_mem_filterSpace,
+      ∅, fun _ => 1, fun _ _ => rfl, ∅, fun _ => 1, fun _ _ => rfl, 0⟩, fun _ => eb⟩
+  let b : Branch F z F₂ z₂ F₁₅ z₁₅ ClP ClD t := ⟨fun _ => zb, fun _ => hb, nb ClP,
+    fun _ => kb, fun _ => cb, fun _ => mb, fun _ => 0, fun _ => sb, fun _ => kb, nb ClD,
+    fun _ => hb, fun _ => mb, fun _ => 0⟩
+  refine ⟨F, z, hMin, f, hf, F₂, z₂, hMin₂, hF₂, F₁₅, z₁₅, hMin₁₅, hF₁₅, ClP, ClD, hP, hD, b, ?_⟩
+  simp [Round.totalFaults, Branch.toRound, Branch.plusPrep, Branch.decode, Branch.slot,
+    PlusPrep.faults, Decode.faults, QCode.IdealDecoder.TeleSlot.faults, Branch.corrFaults, b,
+    zb, kb, hb, sb, cb, nb, mb, eb, StabProtocol.MeasBranch.faults, CSSProtocol.CatRound.faults]
 
 end Stab
 
