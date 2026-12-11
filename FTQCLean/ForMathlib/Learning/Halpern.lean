@@ -8,6 +8,8 @@ import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
+import Mathlib.NumberTheory.Harmonic.Bounds
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # Halpern iteration
@@ -27,9 +29,10 @@ This holds in any normed space, with no inner product.
 * `step_le`: `(k+2) d_k ≤ 2 d_0 + M Σ_{j<k} 1/(j+2)`.
 * `residual_le`: **rate** `‖x_k - T x_k‖ ≤ M (2 + Σ_{j<k} 1/(j+2)) / (k+2)`, i.e.
   `O(log k / k)`, where `M = 2 ‖x₀ - x*‖`.
+* `tendsto_residual`: hence `‖x_k - T x_k‖ → 0`.
 -/
 
-open Finset
+open Finset Filter Topology
 
 namespace Halpern
 
@@ -44,6 +47,16 @@ theorem β_le_one (k : ℕ) : β k ≤ 1 := by
   unfold β
   rw [div_le_one (by positivity)]
   linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
+
+/-- The shifted harmonic sum is logarithmic. -/
+theorem sum_le_log (k : ℕ) : ∑ j ∈ range k, 1 / ((j : ℝ) + 2) ≤ 1 + Real.log k := by
+  refine le_trans ?_ (harmonic_le_one_add_log k)
+  simp only [harmonic, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
+  refine sum_le_sum fun j _ => ?_
+  rw [one_div]
+  push_cast
+  gcongr
+  linarith
 
 /-- The Halpern iterates. -/
 noncomputable def iter (T : E → E) (x₀ : E) : ℕ → E
@@ -167,5 +180,27 @@ theorem residual_le (k : ℕ) :
     _ = (k + 2) * ‖iter T x₀ (k + 1) - iter T x₀ k‖ + ‖x₀ - T (iter T x₀ k)‖ := by
         unfold β; field_simp
     _ ≤ _ := by nlinarith
+
+/-- **Convergence of the residual.**  `‖x_k - T x_k‖ → 0`. -/
+theorem tendsto_residual :
+    Tendsto (fun k => ‖iter T x₀ k - T (iter T x₀ k)‖) atTop (𝓝 0) := by
+  have hl := (Real.tendsto_pow_log_div_mul_add_atTop 1 2 1 one_ne_zero).comp
+    tendsto_natCast_atTop_atTop
+  have h0 := (Real.tendsto_pow_log_div_mul_add_atTop 1 2 0 one_ne_zero).comp
+    tendsto_natCast_atTop_atTop
+  have hsum := (h0.const_mul (6 * ‖x₀ - p‖)).add (hl.const_mul (2 * ‖x₀ - p‖))
+  simp only [mul_zero, add_zero] at hsum
+  refine squeeze_zero (fun k => norm_nonneg _) (fun k => ?_) hsum
+  simp only [Function.comp, pow_zero, pow_one, one_mul]
+  have hk : (0 : ℝ) < k + 2 := by positivity
+  have hR := norm_nonneg (x₀ - p)
+  calc ‖iter T x₀ k - T (iter T x₀ k)‖
+      ≤ 2 * ‖x₀ - p‖ * (2 + ∑ j ∈ range k, 1 / ((j : ℝ) + 2)) / (k + 2) := residual_le hT hp k
+    _ ≤ 2 * ‖x₀ - p‖ * (3 + Real.log k) / (k + 2) := by
+        have := sum_le_log k
+        refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ (by positivity)) hk.le
+        linarith
+    _ = 6 * ‖x₀ - p‖ * (1 / (k + 2)) + 2 * ‖x₀ - p‖ * (Real.log k / (k + 2)) := by
+        field_simp; ring
 
 end Halpern
