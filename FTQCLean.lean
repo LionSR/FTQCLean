@@ -532,6 +532,7 @@ import FTQCLean.ForMathlib.Combinatorics.Freivalds
 import FTQCLean.ForMathlib.Combinatorics.Fingerprinting
 import FTQCLean.ForMathlib.Combinatorics.HoffmanBound
 import FTQCLean.ForMathlib.Combinatorics.IntervalGraphs
+import FTQCLean.ForMathlib.Combinatorics.MasterTheorem
 import FTQCLean.ForMathlib.Combinatorics.SpernerLemma
 import FTQCLean.ForMathlib.Combinatorics.Brouwer2D
 import FTQCLean.ForMathlib.Combinatorics.PoincareMiranda
