@@ -551,10 +551,96 @@ theorem isSched_sftTime (E : STower.Circuit Out) (τ : E.L → ℕ) (hτ : IsSch
     omega
 
 
+/-- Every qubit of every data block of a location is acted on by its gadget. -/
+theorem exists_gadOp_inl {L Q Lk : Type} [DecidableEq Q] [DecidableEq L] [DecidableEq Lk]
+    (l : L) {op : CSSTower.Op Q} {a : Q} (ha : a ∈ op.supp) (i : Fin 7) :
+    ∃ g, ((Sum.inl a : BN Q L Lk), i) ∈ opSupp (gadOp l op g) := by
+  cases op with
+  | prep q =>
+    obtain rfl : a = q := by simpa [Op.supp] using ha
+    exact ⟨Sum.inl (Sum.inl (0, Sum.inl i)), by simp [gadOp, pOp, opSupp, prepBlk]⟩
+  | cnot b c h =>
+    refine ⟨Sum.inr (false, i), ?_⟩
+    simp only [Op.supp, List.mem_cons, List.not_mem_nil, or_false] at ha
+    rcases ha with rfl | rfl <;> simp [gadOp, opSupp]
+  | meas q =>
+    obtain rfl : a = q := by simpa [Op.supp] using ha
+    exact ⟨Sum.inr (false, i), by simp [gadOp, hOp, opSupp]⟩
+  | wait q =>
+    obtain rfl : a = q := by simpa [Op.supp] using ha
+    exact ⟨Sum.inr (false, i), by simp [gadOp, opSupp]⟩
+
+/-- The locations replacing `x` are performed in the window of the step of `x`. -/
+theorem sftTime_window (E : STower.Circuit Out) (τ : E.L → ℕ) {x : E.L × CSSTower.Op E.Q}
+    (hx : x ∈ E.prog) {z : Site E.prog × CSSTower.Op (FQ E.prog)} (hz : z ∈ blockProg E.prog x) :
+    τ x.1 * 450 ≤ sftTime E τ z.1 ∧ sftTime E τ z.1 < τ x.1 * 450 + 450 := by
+  have hs := List.mem_map_of_mem (f := Prod.fst) hz
+  have h1 : blockIdx E.prog z.1 < 450 := by
+    have h := blockIdx_eq E.nodup hx hs
+    have h2 := length_takeWhile_ne_lt hs
+    rw [List.length_map] at h2
+    change (((E.prog.flatMap (blockProg E.prog)).map Prod.fst).takeWhile _).countP _ < 450
+    rw [h]
+    exact lt_of_lt_of_le h2 (length_blockProg_le x)
+  simp only [sftTime]
+  rw [owner_of_mem_block hs]
+  omega
+
+/-- **No qubit of `FT(E)` waits for `900` steps**: if a qubit of a location `z` of `FT(E)` is
+acted on after `z`, it is acted on fewer than `900` steps after `z`. -/
+theorem exists_next_lt (E : STower.Circuit Out) (τ : E.L → ℕ) (hτ : IsSched E.prog τ)
+    (hfull : IsFull E.prog τ) {z y₁ : (sft E).L × CSSTower.Op (sft E).Q} (hz : z ∈ (sft E).prog)
+    (hy₁ : y₁ ∈ (sft E).prog) {qb : (sft E).Q} (hq : qb ∈ opSupp z.2) (hq₁ : qb ∈ opSupp y₁.2)
+    (hlt : sftTime E τ z.1 < sftTime E τ y₁.1) :
+    ∃ y ∈ (sft E).prog, qb ∈ opSupp y.2 ∧ sftTime E τ z.1 < sftTime E τ y.1 ∧
+      sftTime E τ y.1 < sftTime E τ z.1 + 900 := by
+  obtain ⟨x, hx, hzx⟩ := List.mem_flatMap.mp hz
+  obtain ⟨x', hx', hyx⟩ := List.mem_flatMap.mp hy₁
+  have hw := sftTime_window E τ hx hzx
+  have hw' := sftTime_window E τ hx' hyx
+  by_cases hxx : x.1 = x'.1
+  · refine ⟨y₁, hy₁, hq₁, hlt, ?_⟩
+    rw [hxx] at hw
+    omega
+  obtain ⟨a, ha, ha', hqa⟩ :=
+    (blkQ_of_mem_blockProg hzx hq).eq_inl hxx (blkQ_of_mem_blockProg hyx hq₁)
+  have hne : τ x.1 ≠ τ x'.1 := by
+    have : Std.Symm fun x y : E.L × CSSTower.Op E.Q =>
+        ¬ Disjoint (opSupp x.2) (opSupp y.2) → τ x.1 ≠ τ y.1 :=
+      ⟨fun _ _ h hd => (h (by rwa [disjoint_comm])).symm⟩
+    have hsym : E.prog.Pairwise fun x y : E.L × CSSTower.Op E.Q =>
+        ¬ Disjoint (opSupp x.2) (opSupp y.2) → τ x.1 ≠ τ y.1 :=
+      List.Pairwise.imp (fun h hd => (h hd).ne) hτ
+    refine hsym.forall hx hx' (fun he => hxx (he ▸ rfl)) ?_
+    exact Finset.not_disjoint_iff.mpr ⟨a, (mem_opSupp_iff_mem_supp _ _).mpr ha,
+      (mem_opSupp_iff_mem_supp _ _).mpr ha'⟩
+  have hlt' : τ x.1 < τ x'.1 := by
+    by_contra h
+    have : τ x'.1 < τ x.1 := by omega
+    have : τ x'.1 * 450 + 450 ≤ τ x.1 * 450 := by nlinarith
+    omega
+  obtain ⟨w, hw₁, hwt, hwa⟩ := hfull (τ x.1 + 1) a
+    ⟨⟨x, hx, (mem_opSupp_iff_mem_supp _ _).mpr ha, by omega⟩,
+      ⟨x', hx', (mem_opSupp_iff_mem_supp _ _).mpr ha', by omega⟩⟩
+  obtain ⟨g, hg⟩ := exists_gadOp_inl (Lk := Lnk E.prog) w.1
+    ((mem_opSupp_iff_mem_supp _ _).mp hwa) qb.2
+  have hyw : (gs E.prog w.1 g, gadOp w.1 w.2 g) ∈ blockProg E.prog w :=
+    List.mem_append_left _ (List.mem_map.mpr ⟨g, mem_hLabels g, rfl⟩)
+  have hw'' := sftTime_window E τ hw₁ hyw
+  refine ⟨_, List.mem_flatMap.mpr ⟨w, hw₁, hyw⟩, ?_, ?_, ?_⟩
+  · have : qb = (Sum.inl a, qb.2) := Prod.ext hqa rfl
+    rw [this]
+    exact hg
+  · rw [hwt] at hw''
+    simp only at hw'' ⊢
+    nlinarith
+  · rw [hwt] at hw''
+    simp only at hw'' ⊢
+    nlinarith
+
 /-- The number of locations of the filled simulation attributed to one location. -/
 def fillBound : ℕ := 1800
 
--- SKEL unit=g15.wait_tower size=L route=every gadget acts on all qubits of its blocks; gaps < 900
 /-- **No qubit of the simulation waits long**: for a scheduled circuit `E` in which no alive
 qubit waits, at most `1800` locations of the filled simulation are attributed to one location
 of `FT(E)` (the location and fewer than `900` waits on each of its at most two qubits). -/
@@ -562,7 +648,58 @@ theorem card_wattr_fibre_le (E : STower.Circuit Out) (τ : E.L → ℕ) (hτ : I
     (hfull : IsFull E.prog τ) (s : (sft E).L) :
     #{x : (sft E).L ⊕ WCell (sft E).prog (sftTime E τ) |
       wattr (sft E).prog (sftTime E τ) x = s} ≤ fillBound := by
-  sorry
+  obtain ⟨z, hz, hzs⟩ := List.mem_map.mp ((sft E).complete s)
+  set τ' := sftTime E τ with hτ'
+  have hB : ∀ c : WCell (sft E).prog τ', wattr (sft E).prog τ' (Sum.inr c) = s →
+      ((c.val.1 : ℕ), c.val.2) ∈ Ioo (τ' s) (τ' s + 900) ×ˢ opSupp z.2 := by
+    intro c hc
+    obtain ⟨x, hx, hx1, hq, hlt, hmax⟩ := isPrev_wattr (sft E).prog τ' c
+    rw [hc] at hx1 hlt hmax
+    have hxz : x = z := List.inj_on_of_nodup_map (sft E).nodup hx hz (hx1.trans hzs.symm)
+    rw [hxz] at hq
+    obtain ⟨y, hy, hqy, hjy⟩ := c.property.1.2
+    have hzy : τ' z.1 < τ' y.1 := by
+      rw [hzs]
+      exact lt_of_lt_of_le hlt hjy
+    obtain ⟨y', hy', hqy', h1, h2⟩ := exists_next_lt E τ hτ hfull hz hy hq hqy hzy
+    rw [← hτ', hzs] at h1 h2
+    have h3 : (c.val.1 : ℕ) < τ' y'.1 := by
+      by_contra h
+      rcases lt_or_eq_of_le (not_lt.mp h) with h | h
+      · have := hmax y' hy' hqy' h
+        omega
+      · exact c.property.2 ⟨y', hy', h, hqy'⟩
+    simp only [mem_product, mem_Ioo]
+    exact ⟨⟨hlt, by omega⟩, hq⟩
+  let g : (sft E).L ⊕ WCell (sft E).prog τ' → Option (ℕ × (sft E).Q) :=
+    Sum.elim (fun _ => none) fun c => some ((c.val.1 : ℕ), c.val.2)
+  have hcard := card_le_card_of_injOn g
+    (s := univ.filter fun x => wattr (sft E).prog τ' x = s)
+    (t := insert none ((Ioo (τ' s) (τ' s + 900) ×ˢ opSupp z.2).map Function.Embedding.some))
+    (fun x hx => by
+      rcases x with l | c
+      · exact mem_insert_self _ _
+      · exact mem_insert_of_mem (mem_map_of_mem _ (hB c (mem_filter.mp hx).2)))
+    (fun x hx x' hx' he => by
+      have hx := (mem_filter.mp hx).2
+      have hx' := (mem_filter.mp hx').2
+      rcases x with l | c <;> rcases x' with l' | c'
+      · simp only [wattr_inl] at hx hx'
+        rw [hx, hx']
+      · simp [g] at he
+      · simp [g] at he
+      · simp only [g, Sum.elim_inr, Option.some.injEq, Prod.mk.injEq] at he
+        exact congrArg Sum.inr (Subtype.ext (Prod.ext (Fin.ext he.1) he.2)))
+  refine hcard.trans ((card_insert_le _ _).trans ?_)
+  rw [card_map, card_product, Nat.card_Ioo]
+  have h2 : #(opSupp z.2) ≤ 2 := by
+    rcases z with ⟨l, op⟩
+    cases op with
+    | cnot a b h => exact card_le_two
+    | _ => simp [opSupp]
+  rw [fillBound, Nat.add_sub_cancel_left]
+  omega
+
 
 /-- A circuit with a time step for every location. -/
 structure Timed (Out : Type) where
