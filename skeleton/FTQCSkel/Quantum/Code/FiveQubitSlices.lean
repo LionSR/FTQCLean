@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.Quantum.Code.FourQubitUnique
+import FTQCSkel.Quantum.Code.SmallPureCodes
+import FTQCLean.Codes.Quantum.Distillation
 
 /-!
 # The slices of a `((5, 2, 3))` code at one qubit
@@ -34,7 +36,8 @@ other than `a`, and by `Code442.eq_pauliMat_of_fix_code422` by no other such pro
 * `FiveQubit513.exists_isFrameAt`: a `((5, 2, 3))` code has a frame at every qubit.
 -/
 
-open Matrix Module
+open Matrix Module MagicTwirl
+open scoped ComplexOrder
 
 namespace FiveQubit513
 
@@ -121,19 +124,222 @@ theorem star_dotProduct_piKron_mulVec (a : Fin 5) (K : Fin 5 → Matrix F2 F2 �
   rw [sliceMap_piKron_mulVec_eq_sum, dotProduct_sum]
   simp only [dotProduct_smul, smul_eq_mul]
 
--- SKEL unit=g08.five_qubit_slices size=M route=`⟨s|ψ⟩`, `⟨t|φ⟩` have inner product `δ_st ⟨ψ,φ⟩/2`
+/-! ### Pauli matrices with one letter inserted -/
+
+/-- The binary symplectic vector of five qubits with the letter `(x, z)` at the qubit `a` and
+the letters of `w` at the other four qubits. -/
+def insSymp (a : Fin 5) (x z : F2) (w : Symp (Fin 4) F2) : Symp (Fin 5) F2 :=
+  Sum.elim (Fin.insertNth a x fun j => w (Sum.inl j)) (Fin.insertNth a z fun j => w (Sum.inr j))
+
+/-- The one-qubit factors `X^x Z^z` of the Pauli matrix of a binary symplectic vector of four
+qubits. -/
+noncomputable def pauliFactors (w : Symp (Fin 4) F2) : Fin 4 → Matrix F2 F2 ℂ :=
+  fun j => xzMat (w (Sum.inl j)) (w (Sum.inr j))
+
+/-- The Pauli matrix of `insSymp a x z w` is a phase times the product of `X^x Z^z` at `a` and
+of the factors of `w` at the other qubits. -/
+theorem sigma_insSymp (a : Fin 5) (x z : F2) (w : Symp (Fin 4) F2) :
+    Pauli.sigma (insSymp a x z w) = Pauli.phaseChar (Pauli.numY (insSymp a x z w) : ZMod 4) •
+      piKron (Fin.insertNth a (xzMat x z) (pauliFactors w)) := by
+  rw [Pauli.sigma, FaceDistillation.toMatrix_eq_smul_piKron]
+  congr 2
+  funext q
+  rcases Fin.eq_self_or_eq_succAbove a q with rfl | ⟨j, rfl⟩
+  · simp [insSymp, Symp.x, Symp.z]
+  · simp [insSymp, Symp.x, Symp.z, pauliFactors]
+
+/-- The Pauli matrix of a four-qubit vector is a phase times the product of its factors. -/
+theorem sigma_eq_smul_piKron_pauliFactors (w : Symp (Fin 4) F2) :
+    Pauli.sigma w = Pauli.phaseChar (Pauli.numY w : ZMod 4) • piKron (pauliFactors w) := by
+  rw [Pauli.sigma, FaceDistillation.toMatrix_eq_smul_piKron]
+  rfl
+
+/-- The support of `insSymp a x z w` lies in `a` and the image of the support of `w`. -/
+theorem support_insSymp_subset (a : Fin 5) (x z : F2) (w : Symp (Fin 4) F2) :
+    Symp.support (insSymp a x z w) ⊆ insert a ((Symp.support w).map a.succAboveEmb) := by
+  intro q hq
+  rcases Fin.eq_self_or_eq_succAbove a q with rfl | ⟨j, rfl⟩
+  · exact Finset.mem_insert_self _ _
+  · refine Finset.mem_insert_of_mem (Finset.mem_map_of_mem _ ?_)
+    simpa [insSymp] using hq
+
+/-- The image of the support of `w` lies in the support of `insSymp a x z w`. -/
+theorem map_support_subset_support_insSymp (a : Fin 5) (x z : F2) (w : Symp (Fin 4) F2) :
+    (Symp.support w).map a.succAboveEmb ⊆ Symp.support (insSymp a x z w) := by
+  intro q hq
+  obtain ⟨j, hj, rfl⟩ := Finset.mem_map.1 hq
+  simpa [insSymp] using hj
+
+/-- Inserting a letter next to a vector of weight at most one gives weight at most two. -/
+theorem weight_insSymp_lt (a : Fin 5) (x z : F2) (w : Symp (Fin 4) F2)
+    (hw : Symp.weight w ≤ 1) : Symp.weight (insSymp a x z w) < 3 := by
+  have := (Finset.card_le_card (support_insSymp_subset a x z w)).trans
+    (Finset.card_insert_le _ _)
+  rw [Finset.card_map] at this
+  exact Nat.lt_of_le_of_lt this (by unfold Symp.weight at hw; omega)
+
+/-- Inserting a letter gives a nonzero vector when the letter or the vector is nonzero. -/
+theorem weight_insSymp_pos (a : Fin 5) (x z : F2) (w : Symp (Fin 4) F2)
+    (h : (x ≠ 0 ∨ z ≠ 0) ∨ w ≠ 0) : 0 < Symp.weight (insSymp a x z w) := by
+  rcases h with h | h
+  · exact Finset.card_pos.2 ⟨a, by simpa [insSymp] using h⟩
+  · have hne : (Symp.support w).Nonempty := by
+      rw [← Finset.ne_empty_iff_nonempty, Ne, Symp.support_eq_empty]
+      exact h
+    exact Finset.card_pos.2 (hne.map.mono (map_support_subset_support_insSymp a x z w))
+
+/-- A one-qubit matrix `G` whose pairings `∑_{s,t} (X^x Z^z)_{st} G_{st}` with the three
+nontrivial Pauli letters vanish is a multiple of the identity. -/
+theorem eq_of_xzMat_sum (G : F2 → F2 → ℂ)
+    (h : ∀ x z : F2, (x ≠ 0 ∨ z ≠ 0) → ∑ s, ∑ t, xzMat x z s t * G s t = 0) (s t : F2) :
+    G s t = if s = t then (G 0 0 + G 1 1) / 2 else 0 := by
+  have hv : ZMod.val (1 : F2) = 1 := rfl
+  have h10 := h 1 0 (by decide)
+  have h01 := h 0 1 (by decide)
+  have h11 := h 1 1 (by decide)
+  simp [xzMat_apply, sum_F2, F2_one_add_one, hv] at h10 h01 h11
+  rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> rcases F2.eq_zero_or_eq_one t with rfl | rfl
+  · rw [ite_eq_left rfl]; linear_combination h01 / 2
+  · rw [ite_eq_right (by decide)]; linear_combination (h10 - h11) / 2
+  · rw [ite_eq_right (by decide)]; linear_combination (h10 + h11) / 2
+  · rw [ite_eq_left rfl]; linear_combination -h01 / 2
+
+/-- The sesquilinear form of a product operator with the factor `p` at the qubit `a`. -/
+theorem star_dotProduct_insertNth (a : Fin 5) (p : Matrix F2 F2 ℂ) (K : Fin 4 → Matrix F2 F2 ℂ)
+    (ψ φ : (Fin 5 → F2) → ℂ) :
+    star ψ ⬝ᵥ (piKron (Fin.insertNth a p K) *ᵥ φ) =
+      ∑ s, ∑ t, p s t * (star (sliceMap a s ψ) ⬝ᵥ (piKron K *ᵥ sliceMap a t φ)) := by
+  rw [star_dotProduct_piKron_mulVec a]
+  simp
+
+/-- The factor `pauliFactors 0` is the identity at every qubit. -/
+theorem pauliFactors_zero : pauliFactors (0 : Symp (Fin 4) F2) = fun _ => 1 := by
+  funext j
+  ext s t
+  simp [pauliFactors, xzMat_apply, Matrix.one_apply]
+
+section Pure
+
+variable {Q : QCode (Fin 5 → F2)}
+
+/-- For a code that is pure to distance three, a nonzero Pauli product of weight at most two
+with letter `(x, z)` at `a` has vanishing sesquilinear form on the code. -/
+theorem star_dotProduct_insertNth_eq_zero (hQ : Q.IsPure 3) {ψ φ : (Fin 5 → F2) → ℂ}
+    (hψ : ψ ∈ Q) (hφ : φ ∈ Q) (a : Fin 5) (w : Symp (Fin 4) F2) (hw : Symp.weight w ≤ 1)
+    (x z : F2) (h : (x ≠ 0 ∨ z ≠ 0) ∨ w ≠ 0) :
+    star ψ ⬝ᵥ (piKron (Fin.insertNth a (xzMat x z) (pauliFactors w)) *ᵥ φ) = 0 := by
+  have := hQ.star_dotProduct_sigma_mulVec (weight_insSymp_pos a x z w h)
+    (weight_insSymp_lt a x z w hw) hψ hφ
+  rw [sigma_insSymp, smul_mulVec, dotProduct_smul, smul_eq_mul, mul_eq_zero] at this
+  exact this.resolve_left (GenPauli.addChar_ne_zero _ _)
+
+/-- For a code pure to distance three and `w` of weight at most one, the matrix of the form
+of the product of the factors of `w` between the slices of two code vectors is a multiple of
+the identity in the slice labels. -/
+theorem star_sliceMap_dotProduct_piKron (hQ : Q.IsPure 3) {ψ φ : (Fin 5 → F2) → ℂ}
+    (hψ : ψ ∈ Q) (hφ : φ ∈ Q) (a : Fin 5) (w : Symp (Fin 4) F2) (hw : Symp.weight w ≤ 1)
+    (s t : F2) :
+    star (sliceMap a s ψ) ⬝ᵥ (piKron (pauliFactors w) *ᵥ sliceMap a t φ) =
+      if s = t then (star (sliceMap a 0 ψ) ⬝ᵥ (piKron (pauliFactors w) *ᵥ sliceMap a 0 φ) +
+        star (sliceMap a 1 ψ) ⬝ᵥ (piKron (pauliFactors w) *ᵥ sliceMap a 1 φ)) / 2 else 0 :=
+  eq_of_xzMat_sum
+    (fun s t => star (sliceMap a s ψ) ⬝ᵥ (piKron (pauliFactors w) *ᵥ sliceMap a t φ))
+    (fun x z hxz => by
+      rw [← star_dotProduct_insertNth]
+      exact star_dotProduct_insertNth_eq_zero hQ hψ hφ a w hw x z (Or.inl hxz)) s t
+
+/-- The slices of two vectors of a code pure to distance three: `⟨s|ψ` and `⟨t|φ` are
+orthogonal for `s ≠ t`, and have half the inner product of `ψ` and `φ` for `s = t`. -/
+theorem star_sliceMap_dotProduct (hQ : Q.IsPure 3) {ψ φ : (Fin 5 → F2) → ℂ}
+    (hψ : ψ ∈ Q) (hφ : φ ∈ Q) (a : Fin 5) (s t : F2) :
+    star (sliceMap a s ψ) ⬝ᵥ sliceMap a t φ = if s = t then star ψ ⬝ᵥ φ / 2 else 0 := by
+  have h := star_sliceMap_dotProduct_piKron hQ hψ hφ a 0 (by simp) s t
+  simp only [pauliFactors_zero, piKron_one, one_mulVec] at h
+  rw [h, star_dotProduct_eq_sum_slice a ψ φ, sum_F2]
+
+/-- For a code pure to distance three, a Pauli matrix of weight one has vanishing form between
+any two slices of code vectors. -/
+theorem star_sliceMap_dotProduct_sigma (hQ : Q.IsPure 3) {ψ φ : (Fin 5 → F2) → ℂ}
+    (hψ : ψ ∈ Q) (hφ : φ ∈ Q) (a : Fin 5) (w : Symp (Fin 4) F2) (hw : Symp.weight w = 1)
+    (s t : F2) :
+    star (sliceMap a s ψ) ⬝ᵥ (Pauli.sigma w *ᵥ sliceMap a t φ) = 0 := by
+  have hw0 : w ≠ 0 := by rintro rfl; simp at hw
+  have h00 := star_dotProduct_insertNth_eq_zero hQ hψ hφ a w hw.le 0 0 (Or.inr hw0)
+  rw [star_dotProduct_insertNth] at h00
+  simp only [xzMat_apply, add_zero, zero_mul, ZMod.val_zero, pow_zero, ite_mul, one_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, sum_F2] at h00
+  rw [sigma_eq_smul_piKron_pauliFactors, smul_mulVec, dotProduct_smul,
+    star_sliceMap_dotProduct_piKron hQ hψ hφ a w hw.le, h00]
+  simp
+
+end Pure
+
+/-- The slice code is spanned by the slices at `0` and the slices at `1`. -/
+theorem sliceCode_eq_sup (a : Fin 5) (Q : QCode (Fin 5 → F2)) :
+    sliceCode a Q = Q.map (sliceMap a 0) ⊔ Q.map (sliceMap a 1) := by
+  refine le_antisymm (iSup_le fun s => ?_)
+    (sup_le (le_iSup (fun s => Q.map (sliceMap a s)) 0) (le_iSup (fun s => Q.map (sliceMap a s)) 1))
+  rcases F2.eq_zero_or_eq_one s with rfl | rfl
+  exacts [le_sup_left, le_sup_right]
+
+/-- The vectors of the slice code are the sums `⟨0|ψ + ⟨1|φ` with `ψ`, `φ` in the code. -/
+theorem mem_sliceCode_iff {a : Fin 5} {Q : QCode (Fin 5 → F2)} {χ : (Fin 4 → F2) → ℂ} :
+    χ ∈ sliceCode a Q ↔ ∃ ψ ∈ Q, ∃ φ ∈ Q, sliceMap a 0 ψ + sliceMap a 1 φ = χ := by
+  rw [sliceCode_eq_sup, Submodule.mem_sup]
+  simp only [Submodule.mem_map]
+  constructor
+  · rintro ⟨_, ⟨ψ, hψ, rfl⟩, _, ⟨φ, hφ, rfl⟩, rfl⟩
+    exact ⟨ψ, hψ, φ, hφ, rfl⟩
+  · rintro ⟨ψ, hψ, φ, hφ, rfl⟩
+    exact ⟨_, ⟨ψ, hψ, rfl⟩, _, ⟨φ, hφ, rfl⟩, rfl⟩
+
 /-- The slice code of a `((5, 2, 3))` code has dimension four. -/
 theorem finrank_sliceCode (Q : QCode (Fin 5 → F2))
     (h : QCode.HasParams (X := fun _ : Fin 5 => F2) Q 2 3) (a : Fin 5) :
     finrank ℂ (sliceCode a Q) = 4 := by
-  sorry
+  have hQ : Q.IsPure 3 := Q.isPure_of_hasParams_five_two_three (by simp) h
+  have hmap : ∀ s, finrank ℂ (Q.map (sliceMap a s)) = 2 := fun s => by
+    rw [← h.finrank_eq, ← Submodule.range_subtype Q, ← LinearMap.range_comp,
+      Submodule.range_subtype]
+    refine LinearMap.finrank_range_of_inj fun ψ φ hψφ => Subtype.ext ?_
+    rw [← sub_eq_zero, ← dotProduct_star_self_eq_zero]
+    have hd := star_sliceMap_dotProduct hQ (Q.sub_mem ψ.property φ.property)
+      (Q.sub_mem ψ.property φ.property) a s s
+    simp only [LinearMap.comp_apply, Submodule.subtype_apply] at hψφ
+    rw [map_sub, hψφ, sub_self, star_zero, zero_dotProduct, ite_eq_left rfl] at hd
+    linear_combination -2 * hd
+  have hinf : Q.map (sliceMap a 0) ⊓ Q.map (sliceMap a 1) = ⊥ := by
+    refine (Submodule.eq_bot_iff _).2 fun χ hχ => ?_
+    obtain ⟨⟨ψ, hψ, rfl⟩, ⟨φ, hφ, hφψ⟩⟩ := Submodule.mem_inf.1 hχ
+    rw [← dotProduct_star_self_eq_zero]
+    have hd := star_sliceMap_dotProduct hQ hψ hφ a 0 1
+    rwa [hφψ, ite_eq_right (by decide)] at hd
+  have := Submodule.finrank_sup_add_finrank_inf_eq (Q.map (sliceMap a 0)) (Q.map (sliceMap a 1))
+  rw [hinf, finrank_bot, hmap, hmap, ← sliceCode_eq_sup] at this
+  omega
 
--- SKEL unit=g08.five_qubit_slices size=M route=`|s⟩⟨t|_a ⊗ σ_v` has weight at most two; purity
 /-- The slice code of a `((5, 2, 3))` code has distance at least two. -/
 theorem distGE_sliceCode (Q : QCode (Fin 5 → F2))
     (h : QCode.HasParams (X := fun _ : Fin 5 => F2) Q 2 3) (a : Fin 5) :
     QCode.DistGE (X := fun _ : Fin 4 => F2) (sliceCode a Q) 2 := by
-  sorry
+  have hQ : Q.IsPure 3 := Q.isPure_of_hasParams_five_two_three (by simp) h
+  rw [QCode.distGE_iff_sigma]
+  intro w hw
+  rcases Nat.lt_succ_iff_lt_or_eq.1 hw with hw0 | hw1
+  · have : w = 0 := by
+      rw [← Symp.support_eq_empty, ← Finset.card_eq_zero]
+      exact Nat.lt_one_iff.1 hw0
+    subst this
+    rw [Pauli.sigma, Pauli.herm_zero, map_one]
+    exact QCode.one_mem_detectable _
+  refine ⟨0, fun χ hχ ξ hξ => ?_⟩
+  obtain ⟨ψ, hψ, ψ', hψ', rfl⟩ := mem_sliceCode_iff.1 hχ
+  obtain ⟨φ, hφ, φ', hφ', rfl⟩ := mem_sliceCode_iff.1 hξ
+  simp only [star_add, add_dotProduct, mulVec_add, dotProduct_add, zero_mul,
+    star_sliceMap_dotProduct_sigma hQ hψ hφ a w hw1,
+    star_sliceMap_dotProduct_sigma hQ hψ hφ' a w hw1,
+    star_sliceMap_dotProduct_sigma hQ hψ' hφ a w hw1,
+    star_sliceMap_dotProduct_sigma hQ hψ' hφ' a w hw1, add_zero]
 
 /-- **The slice code of a `((5, 2, 3))` code is a `((4, 4, 2))` code.** -/
 theorem hasParams_sliceCode (Q : QCode (Fin 5 → F2))
