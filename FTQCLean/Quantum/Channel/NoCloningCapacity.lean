@@ -45,11 +45,10 @@ Applications:
   eigenstate); in between, a mixture of the two. Hence `Q(D_p) = 0` for `p ≥ 1/4`
   (`quantumCapacity_depolarizingChannel_eq_zero`).
 
-**Scope:** the bound `Q(E_p) ≤ 1 - 2p` for the erasure channel with `p < 1/2`, obtained in the
-literature from the symmetric extension at `p = 1/2` by a convexity argument with classical
-side information (or from the degradability of the erasure channel and the additivity of its
-coherent information), is not formalized here: both routes need the converse of the quantum
-coding theorem.
+**Scope:** this file proves only `Q(E_p) = 0` for `p ≥ 1/2` and monotonicity in `p`. The exact
+value `Q(E_p) = max(0, 1 - 2p)` (upper bound `1 - 2p` via a coherent-information converse, lower
+bound via random stabilizer codes) is proved in `FTQCLean.Quantum.Channel.ErasureConverse` and
+`FTQCLean.Quantum.Channel.ErasureCapacity` (`Capacity.quantumCapacity_erasureChannel_qubit`).
 
 Sources: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft),
 Section 2.1 (Theorem 2.1) and Chapter 19; C. H. Bennett, D. P. DiVincenzo, J. A. Smolin,

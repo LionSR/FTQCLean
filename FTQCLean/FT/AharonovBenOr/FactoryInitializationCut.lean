@@ -84,18 +84,22 @@ theorem FirstTouch.replacement_supported (f : FirstTouch p address gs s) (a : ZM
     (ManyBody.supportedOperators_mono (Finset.singleton_subset_iff.mpr f.touches)
       (ManyBody.placeAt_mem_supportedOperators _ _))
 
-/-- Equality of the entire circuit operators, before restricting the
-input to a blank column. In particular there is no projection on the
-output or assumption that a dirty qudit is reset. -/
+/-- A supported input operator reaches the first gate on its site
+with the earlier disjoint gates unchanged. -/
+theorem FirstTouch.eval_prepend (f : FirstTouch p address gs s) (E : Op I p)
+    (hE : E ∈ ManyBody.supportedOperators (fun _ : I => ZMod p) {s}) :
+    eval (gs.map address) * E =
+      eval (f.after.map address) * ((address f.gate).op * E) * eval (f.before.map address) := by
+  have hcut := congrArg (fun l : List G => eval (l.map address)) f.cut
+  rw [hcut, List.map_append, List.map_cons, eval_append, eval]
+  simp only [Matrix.mul_assoc]
+  rw [(AddressedIdle.commute_gap address f.before hE f.untouched).eq]
+
+/-- Equality of the entire circuit operators for the initialized input
+operator, with the original dirty output retained. -/
 theorem FirstTouch.eval_replacement (f : FirstTouch p address gs s) (a : ZMod p → ℂ) :
     eval (gs.map address) * inputOp p s a =
-      eval (f.after.map address) * f.replacement a * eval (f.before.map address) := by
-  have hcut := congrArg (fun l : List G => eval (l.map address)) f.cut
-  rw [hcut, List.map_append, List.map_cons,
-    eval_append, eval, FirstTouch.replacement]
-  simp only [Matrix.mul_assoc]
-  have h : Commute (eval (f.before.map address)) (inputOp p s a) :=
-    AddressedIdle.commute_gap address f.before (placeAt_mem_supportedOperators _ _) f.untouched
-  rw [h.eq]
+      eval (f.after.map address) * f.replacement a * eval (f.before.map address) :=
+  f.eval_prepend (inputOp p s a) (ManyBody.placeAt_mem_supportedOperators _ _)
 
 end FTQCLean.AharonovBenOr.FactoryInitialization

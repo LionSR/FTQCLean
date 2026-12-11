@@ -439,7 +439,7 @@ private theorem terminal_preserves_raw (order : List I) (x : Basis I p) (j i : I
   obtain ⟨⟨k, t⟩, _, h⟩ := Finset.mem_map.mp hs
   cases t <;> simp [recoverySites, recoveryPort, rawSite] at h
 
-private theorem reportAndUse_raw (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
+theorem reportAndUse_raw (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
     (hn : order.Nodup) (hall : ∀ i, i ∈ order) (x : Payload I p) :
     readRaw (schedulePerm (reportAndUse C q order) (prepared x)) = x.2 := by
   funext j i

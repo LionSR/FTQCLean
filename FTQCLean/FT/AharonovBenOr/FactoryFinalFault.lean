@@ -52,7 +52,8 @@ local instance finalFintypeLaneNonflag :
 local instance finalFintypeSpare : Fintype (SpareBank I p) := inferInstance
 local instance finalFintypeRest : Fintype Rest := inferInstance
 
-private def wires : Words ≃ Basis where
+/-- Identify the four addressed output words with their physical swap-grid sites. -/
+def wires : Words ≃ Basis where
   toFun a := ElementarySwap.withScratch p (FlaggedCoupling.pack p a.2.1.1 a.1 a.2.1.2) a.2.2
   invFun t := (fun i => t (i, some .data),
     ((fun i => t (i, some .reject), fun i => t (i, some .target)), fun i => t (i, none)))
@@ -536,6 +537,22 @@ theorem swapColumns_factor :
     Matrix.kronecker_apply, Matrix.submatrix_apply, ElementaryReplacement.swapColumns,
     Matrix.kronecker_apply]
   exact mul_comm (G := ℂ) _ _
+
+/-- Pass an actual rectangular compiler result to the physical scratch,
+selection and report instrument. -/
+noncomputable def predicateBranchWithColumns (A : Matrix (Output R I p) (Input R I p) ℂ)
+    (f : Word) : Matrix Work (Input R I p) ℂ :=
+  projectReport p f * (ElementaryReplacement.swapColumns p R * A)
+
+/-- The rectangular interface agrees with supplying a full-bank program
+at the existing allocation boundary. -/
+theorem predicateBranchWithColumns_bank (B : Matrix (Bank I p) (Bank I p) ℂ) (f : Word) :
+    predicateBranchWithColumns (R := R) p
+      ((((1 : Matrix (Input R I p) (Input R I p) ℂ) ⊗ₖ B) *
+        Matrix.basisInclusion (PairedReplacement.allocateBank p)) *
+          PairedReplacement.copyColumns p R) f = predicateBranchWithProgram p B f := by
+  simp only [predicateBranchWithColumns, predicateBranchWithProgram, byBank, swapColumns_factor,
+    Matrix.mul_assoc]
 
 /-- The published probe circuit followed by the faulted physical final
 tail, with the actual final report recorded after the swap. -/

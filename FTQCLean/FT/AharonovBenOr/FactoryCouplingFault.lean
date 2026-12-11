@@ -53,7 +53,9 @@ private def wireWords : WireWords ≃ FlaggedCoupling.Grid I p where
   left_inv _ := rfl
   right_inv t := funext fun ⟨i, port⟩ => by cases port <;> rfl
 
-private def couplingRegisters : WithPreBank R I p ≃ WireWords × CellSpectator :=
+/-- Split the active flag/first/third words from the untouched
+register, in the same basis used by the native coupling. -/
+def couplingRegisters : WithPreBank R I p ≃ WireWords × CellSpectator :=
   (controlBasis p).trans
     { toFun := fun t => (((t.1.1.2, t.1.2), t.2), t.1.1.1)
       invFun := fun t => (((t.2, t.1.1.1), t.1.1.2), t.1.2)
@@ -66,6 +68,20 @@ noncomputable def couplingOp
     (A : Matrix (FlaggedCoupling.Grid I p) (FlaggedCoupling.Grid I p) ℂ) :
     Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ :=
   lift (A.submatrix (wireWords p) (wireWords p)) (couplingRegisters p) (couplingRegisters p)
+
+/-- Extend an operator on the register held throughout the coupling. -/
+noncomputable def couplingHeld (E : Matrix CellSpectator CellSpectator ℂ) :
+    Matrix (WithPreBank R I p) (WithPreBank R I p) ℂ :=
+  ((1 : Matrix WireWords WireWords ℂ) ⊗ₖ E).submatrix (couplingRegisters p) (couplingRegisters p)
+
+/-- Every installed grid operator commutes with a physically held
+operator, including at cuts of the expanded elementary schedule. -/
+theorem couplingHeld_commute (A : Matrix (FlaggedCoupling.Grid I p) (FlaggedCoupling.Grid I p) ℂ)
+    (E : Matrix CellSpectator CellSpectator ℂ) :
+    Commute (couplingOp p A) (couplingHeld p E) := by
+  change couplingOp p A * couplingHeld p E = couplingHeld p E * couplingOp p A
+  simp only [couplingOp, couplingHeld, lift, Matrix.submatrix_mul_equiv,
+    ← Matrix.mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
 
 omit [Fintype R] in
 /-- A grid operator preserves the untouched register, including all

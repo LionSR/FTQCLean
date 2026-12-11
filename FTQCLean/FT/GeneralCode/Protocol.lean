@@ -43,8 +43,10 @@ code switch is an optional field.
 
 ## Left out
 
-No protocol with only non-ideal gadgets is assembled: the library has no Hilbert-space gadget for
-a non-Clifford gate (the `T` gadget exists only in the Pauli-frame model).
+No protocol with only non-ideal gadgets is assembled here. Hilbert-space non-Clifford gadgets now
+exist elsewhere (`FTQCLean.FT.ExRec.HilbertTInjection` for the Steane code and
+`FTQCLean.FT.HilbertMagicInjection` for any `C_3` gate on any stabilizer code); bundling them into
+an `FTProtocol` is not done in this file.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Definition 10.5, Definitions 10.13–10.18, Section 12.4.1 (code conversion), Theorems 11.6, 12.5,

@@ -321,6 +321,43 @@ by the original suffix. An identity idle gives the native branch.
 With ideal supplied correction, \leanid{Idle.logicalZero} gives the
 selected logical-zero factor for the declared single idle.
 
+\section{Forward ticks and long-lived words}
+
+\noindent\leanid{FactoryForwardClock.Slot.resolve}\\
+The serial head visits every coordinate in each of the four native
+layers, in the order SUM 1--2, SUM 3--4, first Fourier and third
+Fourier. The active occurrence precedes each disjoint idle. Projecting
+the prefix and suffix to the idle's own coordinate gives a cut of the
+four actual cell operations. The idle is absorbed in the next touching
+gate or, if its final use in this stage has passed, in the output of
+its last touching gate. The resolved arity is the original one or two
+ports, including when an idle on the second or fourth word moves back
+to its pair SUM.
+
+\noindent\leanid{FactoryEarlyLifetimes.beforeInverse_eq}\\
+The fifth word is already allocated throughout the head. It and the
+second word are held during all declared preliminary copy and
+compiler ticks and the elementary coupling ticks. The rectangular
+copy and compiler program retains the held factor across workspace
+allocation. The exact change to the coupling basis separates the
+physical preliminary flags from the rest of their bank, leaving the
+second and fifth sites in the held factor. Their replacements
+therefore commute through each relevant prefix and suffix, with
+the other output coordinates retained.
+
+\noindent\leanid{FactoryEarlyLifetimes.Slot.branch_eq}\\
+The same second-word dit is the labelled source of the first
+touching downstream paired copy SUM. The same fifth-word dit
+participates in the elementary selection. The early wait has the
+exact branch of the corresponding inverse-entry idle, so those
+downstream gate contracts apply to every paired report without
+discarding a preliminary flag, raw copy or reference.
+
+\noindent\leanid{FactoryEarlyLifetimes.Idle.resolve}\\
+The forward, held and preliminary/coupling idle indices have one
+branch certificate. The existing correction theorem gives the chosen
+logical-zero factor for every declared early single idle.
+
 \section{Serial inverse Fourier and held wires}
 
 \noindent\leanid{FactoryInverseClock.FirstSlot.resolve}\\
@@ -354,13 +391,50 @@ terminal-record operator on each unnormalized branch. It can change
 the retained amplitudes. The selected data ket still factors as the
 zero-label ket under the existing code-size assumptions.
 
-The inverse clock starts at the input to the inverse layer. Second-
-and fifth-word waits during preliminary preparation and coupling,
-and fourth-word and nonflag preliminary workspace waits during
-coupling, require separate earlier-stage transport. The forward
-head, other lifetime gaps, and schedules with different idle slots
-require their own timing and support statements. Allocation faults
-and terminal readout keep their separate contracts.
+\section{Preparation and coupling record waits}
+
+\noindent\leanid{FactoryResourceClock.Tick.allocation_idle_iff}\\
+Each resource allocates its dits first, then runs the seed Fourier
+and encoder fill lists. During an initializer tick, eligible idle
+sites in the active resource are exactly the earlier sites in its
+initializer list. The new site is the active port. Sites still to
+be initialized have no wire in the cut basis.
+
+\noindent\leanid{FactoryResourceClock.Cut.allocate_wait_eq}\\
+An arbitrary local matrix on an already allocated dit acts on the
+actual partial basis. The remaining blank allocations embed the
+single-coordinate columns into the same full-word columns. The
+rectangular output therefore equals the output with the same local
+operator applied at the start of the seed layer.
+\leanid{FactoryResourceClock.Cut.resolve} then substitutes a
+native seed or fill gate at positive degree. A seed wire with no
+fill interaction uses its own Fourier.
+\leanid{FactoryResourceClock.Cut.waitColumn_one} recovers the
+original preparation when the idle is ideal.
+
+\noindent\leanid{FactoryResourceClock.Cut.earlierColumns_eq}\\
+An earlier resource can wait during initialization, seed Fourier,
+or fill of a later resource. Earlier is defined by position in the
+native block traversal. The active block still has its actual cut
+basis, and the earlier block has its full word. The joint rectangular
+matrix factors through the unchanged later preparation and the same
+operator on the earlier block. Both outputs enter the head in their
+original positions. \leanid{FactoryResourceClock.Slot.resolve} gives
+one original preparation location for every paired report.
+
+\noindent\leanid{FactoryCouplingRecordClock.branch_terminal}\\
+During the native coupling ticks, the fourth word and each nonflag
+preliminary-bank site are held. The explicit split of a bank lane
+keeps its real flag port separate. A local operator on a nonflag
+site in that split basis is the same unsplit-bank operator with
+identity on the flags. These waits propagate to their original
+terminal record dits without replacing or re-reading a flag
+control. The resulting branch preserves all joint amplitudes.
+
+\noindent\leanid{FactoryCouplingRecordClock.Idle.resolve}\\
+The declared preparation and coupling-record cases share one
+fixed-report certificate, with the original work and arbitrary
+live reference.
 
 \section{Clocked idles in the final tail}
 
@@ -377,6 +451,41 @@ same one-dit operator in the addressed swap basis.
 \noindent\leanid{FactoryClockedIdle.SwapSlot}\\
 During elementary selection, this clock declares idles on the first,
 spare, flag, and scratch wires outside the active gate's ports.
+
+\noindent\leanid{FactorySelectionLifetime.Tick.step_mem}\\
+The paired flag bank is complete before scratch initialization.
+At each scratch initializer tick its scratch factor consists of the
+coordinates initialized so far, in the native order. The original
+paired probe words, nonflag paired workspace, fourth word, and entire
+preliminary bank are held. \leanid{scratchWaitColumns_terminal} moves
+a local matrix on any of these sites through the rectangular
+completion of scratch allocation.
+
+\noindent\leanid{FactorySelectionLifetime.factoryBranch_terminal}\\
+At each elementary selection tick those same sites are held, while
+the addressed gates use first and spare data, paired flags and scratch.
+The held matrix commutes with the actual flag projection and acts on
+the same terminal site for every paired flag record. This may change
+the retained amplitudes of the original probes and either bank.
+At the polynomial code length, \leanid{factoryBranch_selectedScalar}
+recovers the exact selected zero-label ket in every joint record slice,
+with the unnormalized coefficient set by the fault and input reference.
+
+\noindent\leanid{FactoryScratchClock.admissible_iff}\\
+At a scratch initializer tick the eligible selection ports are the
+first and spare data, the paired flags, and the scratch sites allocated
+at earlier ticks. The new scratch site is the active port. Later scratch
+sites have no wire in the partial basis. \leanid{Slot.columns_apply}
+acts on that partial basis, then uses a rectangular embedding to add the
+remaining scratch. The local column identity holds for arbitrary data
+and flag values. \leanid{Slot.resolve} puts the same operator at the
+first gate that touches its site, with support on that gate's declared
+ports. \leanid{FactoryScratchClock.Wait.resolve} includes these waits
+and the retained record sites at each scratch initializer. The full
+unnormalized branch preserves all records and permits a live reference.
+At the published code length and with degree at least two,
+\leanid{Slot.logicalZero} applies the existing ideal correction to
+the selected output of every covered selection-port idle.
 
 \leanid{FactoryCompilerClock.schedule_labels} identifies the serial
 paired bank program with the native final-predicate segment. A tick
@@ -400,12 +509,181 @@ reference. The identity-slot theorems recover the original instrument.
 The existing private-copy clocks separately cover the source and
 resident raw-copy wires in their respective copy stages.
 
-A clocked idle is a single local linear replacement at a fixed
-environment output. Further coverage requires a clock for other
-held wires and for waits across earlier stage boundaries. Faulty
-initialization and terminal readout use their separate boundary
-contracts. The clock uses the stated serial gate order and keeps
-the work registers live.
+\section{Individual private-bank allocations}
+
+\noindent\leanid{BankAllocationClock.idle_iff}\\
+In either copy-bank initializer list, the source word is live before
+the first allocation and resident targets grow in native visit order.
+An eligible wait is on the source or on a target from an earlier
+initializer. In either workspace initializer list, all copied raw
+sites are already live. Each lane-major tick adds one
+noncopy site. The live set of the affected lane is the projection
+of the global prefix, also when the active initializer is in a
+different lane.
+
+\noindent\leanid{BankAllocationClock.columns_apply}\\
+The local matrix is evaluated on the actual partial basis. Completing
+blank allocation commutes with that matrix on every input column.
+The retained digits can have arbitrary values, including dirty
+raw copies. \leanid{FactoryCopyAllocationClock.Slot.resolve} and
+\leanid{FactoryWorkspaceClock.Slot.bank_resolve} insert the resulting
+operator into the first native SUM or arithmetic gate on that site.
+\leanid{FactoryPrivateBankClock.Wait.resolve} applies all four cases to
+the actual factory branch, preserving the original reports, dirty
+work and live reference. The factory statement describes one local
+wait, and the rectangular equality accepts arbitrary raw input to
+the workspace stage.
+
+\section{Held records during preliminary and paired arithmetic}
+
+\noindent\leanid{FactoryHeldRecordClock.preliminaryBranch_terminal}\\
+After the preliminary copy list, the fourth word is held through each
+preliminary predicate arithmetic gate. The compiler sees the copies
+made before the wait. The subsequent coherent coupling uses the actual
+preliminary flags. The identical fourth-word operator acts on the
+retained report register after selection and flag readout.
+
+\noindent\leanid{FactoryHeldRecordClock.FinalTick.factoryBranch_terminal}\\
+During every final copy SUM and every paired arithmetic gate, the fourth
+word and the entire preliminary bank are held. The index includes
+preliminary flags because their coherent control has finished.
+The same physical dit operator reaches the terminal record in every
+fixed paired report. This equality is on joint, unnormalized amplitudes
+with the reference still live.
+
+\noindent\leanid{FactoryHeldRecordClock.pairedProbeBranch_terminal}\\
+During the paired arithmetic, each original probe dit is held
+independently of the copied bank. Its operator moves past the remaining
+compiler gates, rectangular scratch attachment, elementary selection
+and the paired readout projector. Selection uses the existing paired
+flags and preserves the original probe as a distinct output.
+
+\section{Held wires during individual private initializers}
+
+\noindent\leanid{BankAllocationClock.untouchedColumns_split}\\
+The live prefix contains the resident sites and precisely the elapsed
+initializers. Restriction to that partial configuration and later
+zero extension compose to the original populated embedding. An
+operator on an independent held factor therefore splits from the
+rest of the allocation and its suffix. This holds on all input
+columns, including joint amplitudes with populated resident lanes.
+
+\begin{center}
+\begin{tabular}{l p{0.60\linewidth}}
+\textbf{Allocation clock} & \textbf{Additional held waits} \\
+Preliminary copy targets & First, second, third, and fifth words \\
+Preliminary workspace & All five words \\
+Paired copy targets & First and fifth words, fourth-word record, and preliminary bank \\
+Paired workspace & First and fifth words, fourth-word record, preliminary bank, and both original probes \\
+\end{tabular}
+\end{center}
+
+\noindent\leanid{FactoryPrivateBankClock.coverage}\\
+For each declared allocation wait, one witness works for every
+unnormalized final report. Active data waits resolve to physical
+coupling, copy, or selection gates. Retained record and probe waits
+act on the named terminal dit, with the original report controls and
+live reference preserved. A source still participating in copying is
+handled by the in-bank clock, as are already allocated copy targets
+and workspace sites.
+
+\noindent\leanid{BankAllocationClock.classify}\\
+\leanid{FactoryPrivateBankClock.initializer_step_mem}\\
+The allocation index distinguishes the active initializer, a disjoint
+live bank coordinate, and an absent site. The four tick families are
+indexed by the native initializer lists, and each active step belongs
+to the native chronology. This coverage is for the declared private
+allocation clocks. The position-indexed lift below places their
+witnesses in the full native schedule.
+
+\section{Terminal delay and individual flag readout}
+
+\noindent\leanid{FactoryTerminalClock.readPart_append}\\
+The specified outcomes of the individual flag measurements compose to
+the factory's original fixed-word projector. At a native readout tick,
+the prefix includes the flag read at the active operation. Every selected
+identity delay is before the first flag read.
+
+\noindent\leanid{FactoryTerminalClock.Slot.branch_terminal}\\
+An arbitrary wait on the nonflag output wires is the same one-wire
+operator at the report boundary. This covers the retained probes and
+work, the earlier records, the spare, the scratch, and the selected data
+dits disjoint from the active operation. The column identity retains
+all output amplitudes. The active selected idle has its separate
+replacement contract.
+
+\noindent\leanid{FactoryTerminalClock.UnreadFlagSlot.columns_at_readout}\\
+A wait on a still-unread flag commutes with the earlier projections and
+resolves immediately before its own physical flag read. Other flag
+reports have their original projectors. Selection has already acted on
+the prior flag values, so the delayed fault never changes how selection
+was controlled. The theorem describes fixed-environment amplitudes and
+keeps the live reference through the actual terminal branch.
+
+\section{Global wire lifetimes and positional coverage}
+
+\noindent\leanid{FactoryWireClock.classify}\\
+The global occurrence index is a position in the literal native list,
+with a distinct index for repeated gate labels. The wire index uses
+physical word, bank and scratch addresses. Allocating a raw copy
+creates its eventual compiler raw wire. Swapping data changes values
+at the same addresses. Retirement removes the measured paired flag
+from the quantum live set. A wait is an address live after the
+occurrence and disjoint from its physical ports. The other cases
+separately identify the active initializer, active readout, active
+gate, previously measured site, absent site, and a declared port
+without a live input.
+
+\noindent\leanid{FactoryWireCoverage.partition_wait}\\
+Every declared quantum wait has a local descriptor at the same
+occurrence and physical wire. The intervals come from the native
+list and exhaust it even when gate labels repeat or a segment is
+empty. Resource preparation distinguishes a wire in the partly
+allocated active block from a wire in an earlier completed block.
+The forward head, both copy and arithmetic programs, coupling,
+inverse Fourier, scratch allocation and selection use their
+addressed clocks. The terminal region distinguishes still-unread
+flags from retained nonflag wires.
+
+\noindent\leanid{FactoryPrivateWireCoverage.wait_at_occurrence}\\
+The four allocation slices share a prefix inventory computed from
+the native schedule. It contains the resource words and the raw
+copies and workspace sites allocated so far. The reverse lift covers
+the original copy sources and resident copy targets, compiler sites
+as they become live, and the words and records held across each
+allocation.
+
+\noindent\leanid{FactoryPrivateWireCoverage.coverage_at}\\
+The existing certificate gives an exact branch witness for the same
+wire and tick.
+
+\noindent\leanid{FactoryPrivateWireCoverage.private_occurrence_fresh_singleton}\\
+The active port of each private initializer is exactly its designated
+new site. The site is absent from the allocated prefix before the
+visit and live immediately afterward. Raw targets are visited once,
+and each workspace list visits distinct noncopy lane/site addresses.
+
+\noindent\leanid{FactoryWireCoverage.native_ports_live_or_birth}\\
+Every declared port is already live or is the site introduced by
+that initializer. In particular the currently measured paired flag
+is live before its own readout, and the readout retires it for
+subsequent ticks.
+
+\noindent\leanid{FactoryWireCoverage.native_wait_coverage}\\
+For positive polynomial degree, one exact operator replacement
+resolves each declared single quantum wait simultaneously for every
+unnormalized paired-report branch and any finite live reference.
+Resolution uses a physical gate, a retained output, or the same
+flag immediately before its readout projection. The original
+occurrence and wire are preserved in the theorem. Distinct
+original waits can resolve to the same effective gate, so any
+probability argument must track the original locations and account
+for their multiplicities.
+
+Already measured flags are classical records. Faults in those
+classical records, and waits outside the declared serial clock,
+require separate location models. The finite coverage theorem
+does not assert coverage for other hardware schedules.
 
 \section{Logical zero in all covered recorded branches}
 
@@ -433,11 +711,31 @@ result for the listed initializers via their exact gate substitutions.
 \leanid{Initializer.step_mem} verifies the matching allocation label
 in the native chronological list.
 
-The correction used to identify this logical factor has ideal supplied
-targets and ideal coherent feedback. The initializer contracts cover
-the declared allocations at positive degree. The clocked idles inherit
-the selected-output contract through their exact branch equalities.
-This result concerns the in-circuit factory and its retained fallback.
+\noindent\leanid{FactoryNativeRecovery.active_at}\\
+\leanid{FactoryNativeRecovery.wait_at}\\
+These theorems cover the original declared quantum locations. The native gate index uses the exact list cut,
+including repeated gates in one lane. The initializer index keeps the
+original position and identifies its matching allocation. The terminal
+readout replacement is inserted before its own projector while the
+other physical projections keep their original report. An operator
+on a retained nonselected wire combines complete selected slices.
+On a selected wire the terminal insertion contributes one site of
+error. The selected first physical output may be the fifth resource
+after rejection.
+
+\noindent\leanid{FactoryNativeRecovery.decoded_logicalZero} applies
+the ideal coherent correction and then the adjoint of the polynomial
+label encoder. For $m=3d+1$ and $d\geq 2$, the resulting amplitude
+vanishes at every nonzero logical label. The zero-label coefficient
+keeps all retained records, both syndrome words and the arbitrary
+finite live reference. This holds for each fixed unnormalized
+report and environment component, including zero-amplitude branches.
+
+The correction uses ideal supplied targets, ideal feedback and an
+ideal code-space label adjoint. The theorem concerns the declared
+serial factory with one faulty quantum location. Noise in a compiled
+correction circuit, faults in already classical reports, and delays
+outside this clock are separate obligations.
 
 \section*{Source}
 D.~Aharonov and M.~Ben-Or, \emph{Fault-Tolerant Quantum Computation with

@@ -49,17 +49,21 @@ local instance headFaultFiniteLive : Fintype (PairedReplacement.Live (TailRefere
   inferInstance
 local instance headFaultFiniteInput : Fintype (TailInput R I p) := inferInstance
 
-private noncomputable def sum12Cell : Matrix Cell Cell ℂ :=
+/-- The first pair SUM in the four-dit coordinate basis. -/
+noncomputable def sum12Cell : Matrix Cell Cell ℂ :=
   ditSUM p ⊗ₖ (1 : Matrix Pair Pair ℂ)
 
-private noncomputable def sum34Cell : Matrix Cell Cell ℂ :=
+/-- The second pair SUM in the four-dit coordinate basis. -/
+noncomputable def sum34Cell : Matrix Cell Cell ℂ :=
   (1 : Matrix Pair Pair ℂ) ⊗ₖ ditSUM p
 
-private noncomputable def rotateCell (c : Ditˣ) : Matrix Cell Cell ℂ :=
+/-- The two independent first- and third-dit rotations in the coordinate basis. -/
+noncomputable def rotateCell (c : Ditˣ) : Matrix Cell Cell ℂ :=
   let U := weightedFourier p c ⊗ₖ (1 : Matrix Dit Dit ℂ)
   U ⊗ₖ U
 
-private noncomputable def idealHeadCell (c : Ditˣ) : Matrix Cell Cell ℂ :=
+/-- The ideal product of the four head gates at one coordinate. -/
+noncomputable def idealHeadCell (c : Ditˣ) : Matrix Cell Cell ℂ :=
   rotateCell p c * (sum34Cell p * sum12Cell p)
 
 private theorem idealHeadCell_unitary (c : Ditˣ) :
@@ -80,7 +84,8 @@ inductive HeadGateFault where
   | firstFourier (F : Matrix Dit Dit ℂ)
   | thirdFourier (F : Matrix Dit Dit ℂ)
 
-private noncomputable def HeadGateFault.cell (fault : HeadGateFault p) (c : Ditˣ) :
+/-- The four-gate local product with the stated physical gate replaced. -/
+noncomputable def HeadGateFault.cell (fault : HeadGateFault p) (c : Ditˣ) :
     Matrix Cell Cell ℂ :=
   let U := weightedFourier p c ⊗ₖ (1 : Matrix Dit Dit ℂ)
   match fault with
@@ -139,7 +144,8 @@ noncomputable def nativeHeadWithFault (R : Type) [Fintype R] [DecidableEq R]
     (headCoordinateOp p (Matrix.piKronecker (fault.secondSUMs p j)) *
       (headCoordinateOp p (Matrix.piKronecker (fault.firstSUMs p j)) * attachHead p R α ha h₀ e 0))
 
-private theorem nativeHeadWithFault_coordinate (α : W) (ha : Function.Injective α)
+/-- Regrouping one native replacement keeps each other coordinate ideal. -/
+theorem nativeHeadWithFault_coordinate (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (j : I) (fault : HeadGateFault p) :
     let weights := polynomialFourierWeights p α ha h₀
     nativeHeadWithFault p R α ha h₀ e j fault =

@@ -18,7 +18,8 @@ includes the extraction SUMs, private report gates, terminal correction
 and conditional exchange, the two weighted onsite Fourier layers
 of the complementary half, and waits at specified physical ports
 after the compiled tail or after the inverse Fourier layer.
-The other half is ideal in the stitched statements.
+The standalone half results allow an ideal companion. The factory
+attachment supplies an explicit compiled companion in both cases.
 
 \section{Private output lanes}
 An ideal repeated extraction at the ordinary radius can be reindexed
@@ -48,19 +49,113 @@ post-layer form. The disturbance follows ideal recovery and therefore
 needs no extra incoming phase margin.
 
 A dit extraction fault needs one unit of dit headroom. The dit tail
-and final wait need the ordinary dit radius. When followed by an ideal
+and final wait need the ordinary dit radius. When followed by a clean compiled
 phase half, a noisy dit half needs one unit of phase headroom for the
-phase it may introduce at its fault coordinate. An ideal dit half
+phase it may introduce at its fault coordinate. A clean compiled dit half
 followed by a noisy phase half uses the ordinary dit radius. The
 phase headroom is one for forward Fourier and extraction and zero for
 the remaining classified phase locations.
 
-The result uses supplied repeated uniform copy targets and a fixed
-basis reserve. The ideal opposite half uses the supplied-target
-syndrome instrument and ideal reversible feedback. The interface covers
-the scheduled locations enumerated above. Fault-tolerant preparation,
-additional waits amid extraction, and multiple simultaneous faults
-remain separate obligations.
+\section{Attaching recovery to the five-block factory}
+The clean attachment runs the addressed extraction and compiled tail
+for the degree-$d$ evaluation code, runs the onsite weighted Fourier
+layer on the same data, extracts and compiles the complementary
+degree-$2d$ code, and applies the inverse onsite layer. Its rectangular
+output retains the raw records, private compiler workspace, and reserve
+words from both recovery halves. At length $3d+1$, the two bounded
+distance radii used by the attachment are $d$ and $\lfloor d/2\rfloor$.
+
+For $d\ge 2$, the theorem has two disjoint budgets.
+\begin{itemize}
+\item One original quantum factory location may fail, followed by a
+  clean compiled attachment. The selected block can come from either
+  factory selection branch. Linearity in the original one-site error
+  operator preserves coherent sums of Weyl terms. The compiled output
+  factors as the encoded zero word times the live factory and recovery
+  registers. The code-space label adjoint takes that word to logical zero.
+\item A clean factory may be followed by one classified replacement
+  in the attachment. Every fixed pair of raw recovery records lies
+  in the Weyl span of one data coordinate. A separate ideal
+  polynomial recovery and code-label adjoint therefore decodes
+  each branch to logical zero. A replacement of the final data
+  identity slot can directly shift that dit, so the faulty compiled
+  attachment itself is only required to leave a correctable residual.
+\end{itemize}
+
+The statements keep arbitrary finite factory references and the
+unnormalized complex amplitudes. The output projection fixes raw
+words as ordinary basis values and keeps all other ports. Resource
+preparation for the two repeated uniform target banks and the basis
+reserves is supplied, as is fresh private compiler workspace. The
+budgets exclude faults in these preparation operations, unenumerated
+in-extraction waits, already-classical corruption of records, off-clock
+delays, and simultaneous factory and attachment faults. The label
+adjoint and the ideal analysis in the second budget have no native
+fault contract in this result. No normalized conditional channel or
+recursive factory is part of this statement.
+
+\section{Prepared recovery targets and initialization}
+A systematic Fourier and SUM preparation for the zero-label code with
+$k$ seeds, followed by onsite inverse node scaling, gives the normalized
+uniform target of the full dimension-$k$ Reed--Solomon code. The
+recovery uses $k=d+1$ and $k=2d+1$, with one separately prepared block at
+each copy input. Both fault-free loads agree with the compiled
+attachment above. Reserve and workspace are allocated after extraction;
+their replacement columns keep the actual incoming report and data
+wires at their original addresses.
+
+An addressed target disturbance is carried through the complete
+extraction in its original column set. A reserve or workspace
+replacement is carried only through its terminal lane set. Write
+$D_X,D_Z$ for the target column sets of the two halves and $F_X,F_Z$
+for the corresponding tail initialization lane sets. For an incoming
+shift $e$ and phase $z$, the checked bounds are
+\[
+  |\operatorname{supp}(e)\cup D_X|\le d,\qquad
+  |\operatorname{supp}(z)\cup D_X\cup F_X\cup D_Z|
+     \le \lfloor d/2\rfloor .
+\]
+In each fixed pair of reports the unnormalized output belongs to the
+data Weyl span on $D_X\cup F_X\cup D_Z\cup F_Z$. The support statement
+allows coherent errors and keeps the complete reference and both banks.
+It supplies a correctable residual when the union contains one site.
+
+\section{Faults inside one target preparation}
+The compiler uses report $j$ directly to correct or exchange data
+coordinate $j$. With an arbitrary computational word in one faulty
+target, every other output coordinate still has its own clean report.
+This conclusion follows from the actual gate controls, including the
+reserve exchange on rejection. The circuit does not take a majority
+of the reports.
+
+The coherent result is different. Before the feedback, the SUMs
+evaluate the $j$th target amplitude at $r_j-x$ for data $x$ and fixed
+raw report $r_j$. A target phase $\chi(z\cdot t)$ produces
+$\chi(z\cdot r_j)\chi(-z\cdot x)$. The first factor is a live record
+amplitude, while the second is already on the data. All the native
+target preparation replacements have a fixed-basis branch theorem
+through this physical loading and feedback. A nonseed blank
+replacement has an exact one-dit convolution law and an onsite unscale
+replacement factors as an exact one-dit operator after the unscale.
+The existing resource radius theorem therefore applies to these cases
+with the usual stated headroom.
+
+For an interior fill fault, take the penultimate SUM into a nonseed
+$t$ of the complementary target. The last SUM into $t$ has a seed $s$
+as its control. This cut exists in the actual list for every choice of
+information set with at least two seeds. Insert a unit phase on $t$
+after its penultimate SUM. The suffix and unscale give the target
+phase $\chi(\alpha_t x_t-\alpha_s x_s)$. Basis support in the target
+code is unchanged, so clean encoded data gives the ordinary accepting
+reports. The phase pulled back to the data becomes a weight-two shift
+under the inverse Fourier. For encoded zero of degree $d\ge2$, the
+shifted zero word has a nonzero amplitude where every one-site Weyl
+term vanishes, by the existing evaluation-code distance bound. Thus
+a report-count argument alone cannot certify the native one-site
+output budget. A source preparation or verification change would
+also have to control this phase transfer. The theorem uses the
+declared target schedule and supplies no general guarantee for
+out-of-radius reports.
 
 \begin{thebibliography}{1}
 \bibitem{abo}

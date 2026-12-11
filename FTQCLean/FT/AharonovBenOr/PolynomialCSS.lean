@@ -25,7 +25,8 @@ namespace FTQCLean.AharonovBenOr
 
 variable {K I : Type} [Field K]
 
-private def scaleByNodes (α : I → K) (h0 : ∀ i, α i ≠ 0) : (I → K) ≃ₗ[K] (I → K) where
+/-- Multiply each coordinate by its nonzero evaluation node. -/
+def scaleByNodes (α : I → K) (h0 : ∀ i, α i ≠ 0) : (I → K) ≃ₗ[K] (I → K) where
   toFun v i := α i * v i
   invFun v i := v i / α i
   left_inv v := funext fun i => by

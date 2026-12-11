@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.Circuit.HeldRegister
-import FTQCLean.FT.AharonovBenOr.FactoryCompilerClock
+import FTQCLean.FT.AharonovBenOr.FactoryCopyAllocationClock
+import FTQCLean.FT.AharonovBenOr.FactoryWorkspaceClock
 
 /-!
 # Cross-stage clock for the two data blocks at the final factory tail
@@ -223,6 +224,24 @@ private theorem probeProgram_eq (C D : Set W) :
   simp only [probeProgram, HoldCut.before]
   rw [copies_complete, predicate_complete, Matrix.basisInclusion_mul_basisInclusion]
 
+/-- A held wait during raw target initialization before the first copy SUM. -/
+noncomputable def copyAllocationColumns (C D : Set W)
+    (t : Fin (FactoryCopyAllocationClock.targets (PairedReplacement.visits I)).length)
+    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    Matrix (WithWork R I p) (Input R I p) ℂ :=
+  let c : HoldCut (I := I) := .raw 0
+  let M := FactoryCopyAllocationClock.heldColumns p (PairedReplacement.visits I) t (c.after p C D) K
+  M.submatrix (workLayout p) (Equiv.prodComm _ _)
+
+theorem copyAllocationColumns_eq (C D : Set W)
+    (t : Fin (FactoryCopyAllocationClock.targets (PairedReplacement.visits I)).length)
+    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    copyAllocationColumns p C D t K = heldColumns p C D (.raw 0) K := by
+  rw [copyAllocationColumns, FactoryCopyAllocationClock.heldColumns_split, heldColumns_eq,
+    ← (HoldCut.raw (I := I) 0).compose p C D]
+  simp only [HoldCut.before, Fin.val_zero, List.take_zero, eval, Matrix.one_mul]
+  rfl
+
 /-- Leaving the data idle ideal gives the actual probe preparation
 and scratch attachment, entrywise for arbitrary coherent input. -/
 theorem heldColumns_one (C D : Set W) (c : HoldCut (I := I)) :
@@ -247,6 +266,44 @@ theorem heldColumns_to_work (C D : Set W) (c : HoldCut (I := I))
         (Matrix.basisInclusion (appendScratch p) * PairedReplacement.prepare p R C D) := by
   rw [← heldColumns_one p C D c, heldColumns_eq, heldColumns_eq,
     Matrix.submatrix_mul_equiv, ← Matrix.mul_kronecker_mul, Matrix.one_mul, Matrix.mul_one]
+
+/-- A held wait on a live factor during paired compiler workspace
+initialization, with actual dirty copies supplied to the partial bank. -/
+noncomputable def workspaceAllocationColumns (C D : Set W)
+    (t : Fin (FactoryWorkspaceClock.allocationOrder (J := I) (A := Bool × I) p).length)
+    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    Matrix (WithWork R I p) (Input R I p) ℂ :=
+  Matrix.basisInclusion (appendScratch p) *
+    FactoryWorkspaceClock.heldPaired (X := R) p C D t
+      (K ⊗ₖ (1 : Matrix (Probe I p) (Probe I p) ℂ))
+
+theorem workspaceAllocationColumns_eq (C D : Set W)
+    (t : Fin (FactoryWorkspaceClock.allocationOrder (J := I) (A := Bool × I) p).length)
+    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    workspaceAllocationColumns p C D t K = heldColumns p C D .workspace K := by
+  rw [workspaceAllocationColumns, FactoryWorkspaceClock.heldPaired_push, heldColumns_to_work,
+    ← Matrix.mul_assoc, ← Matrix.mul_assoc]
+  congr 1
+  ext ⟨y, w⟩ x
+  by_cases hw : w = 0
+  · subst w
+    rw [show (y, 0) = appendScratch p y from rfl, Matrix.basisInclusion_mul_apply_self,
+      Matrix.mul_basisInclusion_apply]
+    rcases y with ⟨⟨v, a⟩, b⟩
+    rcases x with ⟨⟨u, a'⟩, b'⟩
+    change ((K v u * (1 : Matrix (Probe I p) (Probe I p) ℂ) a a') *
+      (1 : Matrix (Bank I p) (Bank I p) ℂ) b b') =
+      (1 : Matrix Payload Payload ℂ) ((a, b), 0) ((a', b'), 0) * K v u
+    rw [← Matrix.one_kronecker_one, Matrix.kronecker_apply, Matrix.one_apply_eq, mul_one,
+      ← Matrix.one_kronecker_one, Matrix.kronecker_apply]
+    ring
+  · have hm : (y, w) ∉ Set.range (appendScratch (I := I) (R := R) p) := by
+      rintro ⟨z, hz⟩
+      exact hw (congrArg Prod.snd hz).symm
+    rw [Matrix.basisInclusion_mul_apply_of_notMem _ _ hm, Matrix.mul_basisInclusion_apply]
+    change 0 = (1 : Matrix Payload Payload ℂ)
+      ((y.1.2, y.2), w) ((x.1.2, x.2), 0) * K y.1.1 x.1.1
+    rw [Matrix.one_apply_ne (fun h => hw (congrArg Prod.snd h)), zero_mul]
 
 /-- The two data blocks are present before the final tail begins.
 The boolean selects the spare when true and the first block when false. -/
@@ -405,6 +462,50 @@ theorem waitingBranch_resolve (C D : Set W) (c : HoldCut (I := I))
     ← Matrix.mul_assoc (FinalFactoryFault.workOp p (eval gs)), ← FinalFactoryFault.workOp_mul,
     ← hrun, FinalFactoryFault.branch_swap_eq_program]
   rfl
+
+/-- Both allocation ticks in the paired-probe tail have globally
+indexed native initializer occurrences. -/
+inductive AllocationTick (I : Type) [Fintype I] [DecidableEq I] where
+  | copy (t : Fin (FactoryCopyAllocationClock.targets (PairedReplacement.visits I)).length)
+  | workspace (t : Fin (FactoryWorkspaceClock.allocationOrder (J := I) (A := Bool × I) p).length)
+
+/-- Replay either partial allocation with a held live-factor operator. -/
+noncomputable def AllocationTick.columns (C D : Set W) (t : AllocationTick p I)
+    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    Matrix (WithWork R I p) (Input R I p) ℂ :=
+  match t with
+  | .copy j => copyAllocationColumns p C D j K
+  | .workspace j => workspaceAllocationColumns p C D j K
+
+theorem AllocationTick.columns_eq (C D : Set W) (t : AllocationTick p I)
+    (K : Matrix (Live R I p) (Live R I p) ℂ) :
+    t.columns p C D K = heldColumns p C D .workspace K := by
+  cases t with
+  | copy j => rw [AllocationTick.columns, copyAllocationColumns_eq, heldColumns_eq, heldColumns_eq]
+  | workspace j => exact workspaceAllocationColumns_eq p C D j K
+
+noncomputable def AllocationTick.branch (C D : Set W) (t : AllocationTick p I)
+    (K : Matrix (Live R I p) (Live R I p) ℂ) (f : W) :
+    Matrix (WithWork R I p) (Input R I p) ℂ :=
+  FinalFactoryFault.projectReport p f *
+    (FinalFactoryFault.workOp p (eval (ElementarySwap.addressedSteps p (coordinates I))) *
+      t.columns p C D K)
+
+theorem AllocationTick.branch_eq (C D : Set W) (t : AllocationTick p I)
+    (K : Matrix (Live R I p) (Live R I p) ℂ) (f : W) :
+    t.branch p C D K f = waitingBranch p C D .workspace K f := by
+  rw [AllocationTick.branch, t.columns_eq]
+  rfl
+
+/-- Either allocated cut on an active data word reaches a native
+selection gate on that word. The same cut works for every report. -/
+theorem AllocationTick.resolveData (C D : Set W) (t : AllocationTick p I)
+    (spare : Bool) (i : I) (K : Matrix (ZMod p) (ZMod p) ℂ) :
+    ∃ r : FinalFactoryFault.SwapCut (I := I) p, ∀ f : W,
+      t.branch (R := R) p C D (dataWaitOp p spare i K) f =
+        FinalFactoryFault.branch p C D (.swap r) f := by
+  obtain ⟨r, hr⟩ := waitingBranch_resolve (R := R) p C D .workspace spare i K
+  exact ⟨r, fun f => (t.branch_eq p C D _ f).trans (hr f)⟩
 
 /-- A waiting data slot or an in-selection addressed idle. The waiting
 clock includes the copy ticks and the workspace, predicate and scratch
