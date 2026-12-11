@@ -222,7 +222,63 @@ noncomputable def shorMagic {S : StabCode ι} (F : S.Frame lam κ)
       (magicCorr hU (recordPauli F.toLogicalFrame M δ mx mz))) (corrAnc F z hU M δ mx mz)
       t ρ ψ₀ mx' mz')
 
--- SKEL unit=g13.prepared_gadgets size=M route=Cor 10.2 on thenGadget, Shor branch as Γ', magicVec
+/-- A Pauli branch of a gadget with a given ancilla is the body on a Pauli branch with the same
+fault path, applied to the data and the ancilla, followed by the measurements. -/
+theorem vecGadget_pauliBranch_eq {Q Lb : Type*} [Fintype Q] [DecidableEq Q]
+    {Γ : (Fin 2 × ι → F2) → ℂ}
+    {B : LocGadget (Fin 3 × ι) Lb (Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)}
+    {eb : Fin 3 × ι → Q} (heb : Function.Injective eb) {K : Matrix (ι → F2) (Fin 3 × ι → F2) ℂ}
+    {Φ : Finset Lb} {Pf : Lb → Pauli Q} (hPf : (vecGadget Γ B eb K).IsPauliFault Φ Pf) :
+    B.IsPauliFault Φ (fun l => pullP eb (Pf l)) ∧
+      (vecGadget Γ B eb K).pauliBranch Pf =
+        K * B.pauliBranch (fun l => pullP eb (Pf l)) * embedLin Γ := by
+  obtain ⟨h1, h2⟩ := restrict_pauli B heb hPf.1 hPf.2
+  refine ⟨h1, ?_⟩
+  change K * B.eval (fun l => restrictLin eb (Pauli.toMatrix (Pf l))) * embedLin Γ = _
+  rw [h2]
+  rfl
+
+/-- A Pauli branch of a gadget with a prepared ancilla is the body on a Pauli branch, applied to
+the data and to the Pauli branch of the preparation, followed by the measurements; the two
+branches are on the preparation and body parts of the fault path. -/
+theorem ancGadget_pauliBranch_eq {Q Qp Lp Lb : Type*} [Fintype Q] [DecidableEq Q] [Fintype Qp]
+    [DecidableEq Qp] {P : LocGadget Qp Lp ((Fin 2 × ι → F2) → ℂ)} {ep : Qp → Q}
+    (hep : Function.Injective ep)
+    {B : LocGadget (Fin 3 × ι) Lb (Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)}
+    {eb : Fin 3 × ι → Q} (heb : Function.Injective eb) {K : Matrix (ι → F2) (Fin 3 × ι → F2) ℂ}
+    {Φ : Finset (Lp ⊕ Lb)} {Pf : Lp ⊕ Lb → Pauli Q}
+    (hPf : (ancGadget P ep B eb K).IsPauliFault Φ Pf) :
+    P.IsPauliFault Φ.toLeft (fun l => pullP ep (Pf (Sum.inl l))) ∧
+      B.IsPauliFault Φ.toRight (fun l => pullP eb (Pf (Sum.inr l))) ∧
+      (ancGadget P ep B eb K).pauliBranch Pf =
+        K * B.pauliBranch (fun l => pullP eb (Pf (Sum.inr l))) *
+          embedLin (P.pauliBranch fun l => pullP ep (Pf (Sum.inl l))) := by
+  obtain ⟨h1, h2⟩ := restrict_pauli P hep (Φ' := Φ.toLeft) (Pf := fun l => Pf (Sum.inl l))
+    (fun l hl => hPf.1 (Sum.inl l) (Finset.mem_toLeft.1 hl))
+    (fun l hl => hPf.2 (Sum.inl l) fun h => hl (Finset.mem_toLeft.2 h))
+  obtain ⟨h3, h4⟩ := restrict_pauli B heb (Φ' := Φ.toRight) (Pf := fun l => Pf (Sum.inr l))
+    (fun l hl => hPf.1 (Sum.inr l) (Finset.mem_toRight.1 hl))
+    (fun l hl => hPf.2 (Sum.inr l) fun h => hl (Finset.mem_toRight.2 h))
+  refine ⟨h1, h3, ?_⟩
+  change K * B.eval (fun l => restrictLin eb (Pauli.toMatrix (Pf (Sum.inr l)))) *
+    embedLin (P.eval fun l => restrictLin ep (Pauli.toMatrix (Pf (Sum.inl l)))) = _
+  rw [h2, h4]
+  rfl
+
+/-- A Pauli branch of the body of the teleportation circuit is a Pauli branch of the
+teleportation gadget with a given ancilla, with the same operator applied to the data and the
+ancilla, followed by the measurements. -/
+theorem teleVec_pauliBranch_of_body {M : κ' → Symp ι F2} {δ : (κ' → F2) → Symp ι F2}
+    {w : Symp ι F2 →+ Symp ι F2} {Γ : (Fin 2 × ι → F2) → ℂ} {mx mz : ι → F2}
+    {Ψ : Finset (BodyLoc ι)} {P : BodyLoc ι → Pauli (Fin 3 × ι)}
+    (hP : (teleBody M δ w mx mz).IsPauliFault Ψ P) :
+    (teleVec M δ w Γ mx mz).IsPauliFault Ψ P ∧
+      (teleVec M δ w Γ mx mz).pauliBranch P =
+        contract (knillEquiv ι) mz mx * (teleBody M δ w mx mz).pauliBranch P * embedLin Γ := by
+  have hP' : (teleVec M δ w Γ mx mz).IsPauliFault Ψ P :=
+    ⟨fun l hl => by simpa [teleVec, vecGadget] using hP.1 l hl, hP.2⟩
+  exact ⟨hP', (vecGadget_pauliBranch_eq Function.injective_id hP').2⟩
+
 /-- **Protocol 13.1 with a given magic ancilla and a Shor-prepared correction ancilla** (the
 non-Clifford gate of Theorem 13.3). Let `S` be a stabilizer code of distance at least `2 t + 1`
 with a frame of least weight and `U` a logical gate of the third level of the Clifford
@@ -251,7 +307,49 @@ theorem shorMagic_hilbert_isGa (S : StabCode ι) {t : ℕ} (hd : S.DistGE (2 * t
       ((shorMagic F z hU (Subtype.val : S.hat → Symp ι F2)
         (minWeightSympDecoder Subtype.val) Γ t ρ ψ₀ mx mz mx' mz').krausOp K a)
       (s + Φ.card) := by
-  sorry
+  refine Gadget.mem_gaSpace.1 ((shorMagic F z hU (Subtype.val : S.hat → Symp ι F2)
+    (minWeightSympDecoder Subtype.val) Γ t ρ ψ₀ mx mz mx' mz').krausOp_mem_of_forall_pauli
+      (fun Pf hPf => ?_) hK a)
+  by_cases hc : s + Φ.card ≤ t
+  swap
+  · exact Gadget.mem_gaSpace.2 ⟨fun r hr => absurd hr (by omega),
+      fun r hr => absurd hr (by omega)⟩
+  have hL : (vecGadget Γ (teleBody (Subtype.val : S.hat → Symp ι F2)
+      (minWeightSympDecoder Subtype.val) 0 mx mz) Sum.inl
+        (contract (knillEquiv ι) mz mx)).IsPauliFault Φ.toLeft fun l => Pf (Sum.inl l) :=
+    ⟨fun l hl => hPf.1 (Sum.inl l) (Finset.mem_toLeft.1 hl),
+      fun l hl => hPf.2 (Sum.inl l) fun h' => hl (Finset.mem_toLeft.2 h')⟩
+  have hR : (shorTele (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val)
+      (cliffordAction F.toLogicalFrame (magicCorr hU (recordPauli F.toLogicalFrame
+        (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val) mx mz)))
+      (corrAnc F z hU (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val)
+        mx mz) t ρ ψ₀ mx' mz').IsPauliFault Φ.toRight fun l => Pf (Sum.inr l) :=
+    ⟨fun l hl => hPf.1 (Sum.inr l) (Finset.mem_toRight.1 hl),
+      fun l hl => hPf.2 (Sum.inr l) fun h' => hl (Finset.mem_toRight.2 h')⟩
+  obtain ⟨h1, e1⟩ := vecGadget_pauliBranch_eq Sum.inl_injective hL
+  obtain ⟨h3, h2, e2⟩ := ancGadget_pauliBranch_eq ancEmb_injective Sum.inl_injective hR
+  have hcard := Finset.card_toLeft_add_card_toRight (u := Φ)
+  have hcard' := Finset.card_toLeft_add_card_toRight (u := Φ.toRight)
+  have hne := cliffordAncState_encodedGate_ne_zero F z (magicCorr hU (recordPauli
+    F.toLogicalFrame (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val) mx mz) :
+      Matrix.unitaryGroup (lam → F2) ℂ).2
+  have hΓ' := shorStatePrep_pauliBranch_mem_nearSpace hne
+    (isStateHat_stateStab_cliffordAncState (implementsAction_encodedGate F z _) hne) t ρ ψ₀ h3
+    (by omega)
+  obtain ⟨hq1, f1⟩ := teleVec_pauliBranch_of_body (Γ := Γ) h1
+  obtain ⟨hq2, f2⟩ := teleVec_pauliBranch_of_body
+    (Γ := (shorStatePrep _ t ρ ψ₀).pauliBranch fun l => pullP ancEmb (Pf (Sum.inr (Sum.inl l))))
+    h2
+  have hQ := thenGadget_isPauliFault_disjSum hq1 hq2
+  have hG := magicVec_hilbert_isGa S hd F z hMin hU mx mz mx' mz' hΓ hΓ' (A := fun _ => Unit)
+    (K := fun l _ => Pauli.toMatrix (Sum.elim _ _ l)) (fun _ => hQ.isFaultFamily) fun _ => ()
+  rw [LocGadget.krausOp, magicVec, ← LocGadget.pauliBranch, thenGadget_pauliBranch] at hG
+  simp only [Sum.elim_inl, Sum.elim_inr] at hG
+  rw [f1, f2] at hG
+  rw [shorMagic, thenGadget_pauliBranch, e1, shorTele, e2]
+  refine Gadget.mem_gaSpace.2 (isGa_mono' hG ?_)
+  rw [Finset.card_disjSum]
+  omega
 
 end Gadget
 
