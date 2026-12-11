@@ -28,6 +28,10 @@ subsets of an `n`-set such that `|A ∩ B| ∈ L` for all distinct `A, B ∈ F`.
 * `|A ∩ X| = ∑_{i ∈ A} [i ∈ X]` and `[i ∈ X] [S ⊆ X] = [S ∪ {i} ⊆ X]`, so each `f_A` lies in the
   span of the indicators `X ↦ [S ⊆ X]` with `|S| ≤ s` (`FranklWilson.f_mem`).
 
+**Ray-Chaudhuri–Wilson** (`FranklWilson.card_le_choose`). If moreover all members have size `k`
+and `L ⊆ [0, k)`, then `|F| ≤ C(n, s)`: adjoin the functions `(|X| - k) [S ⊆ X]` for `|S| < s`,
+which vanish on `k`-sets.
+
 **Oddtown** (`FranklWilson.oddtown`). A family of odd-size sets with pairwise even intersections
 has at most `n` members: the characteristic vectors over `𝔽₂` are orthonormal.
 
@@ -35,6 +39,9 @@ has at most `n` members: the characteristic vectors over `𝔽₂` are orthonorm
 
 * P. Frankl and R. M. Wilson, *Intersection theorems with geometric consequences*,
   Combinatorica 1 (1981).
+* D. K. Ray-Chaudhuri and R. M. Wilson, *On t-designs*, Osaka J. Math. 12 (1975).
+* N. Alon, L. Babai and H. Suzuki, *Multilinear polynomials and Frankl–Ray-Chaudhuri–Wilson type
+  intersection theorems*, J. Combin. Theory Ser. A 58 (1991).
 * L. Babai and P. Frankl, *Linear Algebra Methods in Combinatorics*, Ch. 5.
 -/
 
@@ -211,6 +218,102 @@ theorem card_le_of_inter_eq [Fintype ι] {F : Finset (Finset ι)} {lam : ℕ}
   have := card_le_sum_choose (L := {lam}) (F := F) fun A hA B hB hAB => by
     simp [hF A hA B hB hAB]
   simpa [sum_range_succ, add_comm] using this
+
+/-! ### The uniform bound of Ray-Chaudhuri and Wilson -/
+
+/-- The auxiliary function `g_S(X) = (|X| - k) [S ⊆ X]`, vanishing on `k`-sets. -/
+def g (k : ℕ) (S : Finset ι) : Finset ι → ℚ := fun X => ((#X : ℕ) - (k : ℚ)) * mono S X
+
+theorem g_mem [Fintype ι] (k : ℕ) (S : Finset ι) : g k S ∈ V ι (#S + 1) := by
+  have h := mul_mem (mono_mem (le_refl #S)) univ k
+  simp only [univ_inter] at h
+  exact h
+
+/-- **Ray-Chaudhuri–Wilson:** a `k`-uniform family whose pairwise intersection sizes lie in a set
+`L` of `s` values below `k` has at most `C(n, s)` members. The functions `f_A` together with the
+`g_S`, `|S| < s`, are linearly independent in the span of the `[S ⊆ X]`, `|S| ≤ s`. -/
+theorem card_le_choose [Fintype ι] {L : Finset ℕ} {F : Finset (Finset ι)} {k : ℕ}
+    (hk : ∀ A ∈ F, #A = k) (hL : ∀ l ∈ L, l < k)
+    (hF : ∀ A ∈ F, ∀ B ∈ F, A ≠ B → #(A ∩ B) ∈ L) :
+    #F ≤ (Fintype.card ι).choose #L := by
+  set s := #L
+  have hsk : s ≤ k := by
+    have : L ⊆ range k := fun l hl => mem_range.2 (hL l hl)
+    simpa using card_le_card this
+  set Small := univ.filter fun S : Finset ι => #S < s
+  have hfilter : ∀ A ∈ F, L.filter (· < #A) = L := fun A hA =>
+    filter_true_of_mem fun l hl => by rw [hk A hA]; exact hL l hl
+  -- the family `f_A` (`A ∈ F`) and `g_S` (`S ∈ Small`) inside `V s`
+  let v : F ⊕ Small → V ι s := Sum.elim
+    (fun A => ⟨f L A.1, f_mem L A.1⟩)
+    (fun S => ⟨g k S.1, V_mono (by have := (mem_filter.1 S.2).2; omega) (g_mem k S.1)⟩)
+  have hli : LinearIndependent ℚ v := by
+    rw [Fintype.linearIndependent_iff]
+    intro c hc
+    have hc' : ∑ A : F, c (Sum.inl A) • f L A.1 + ∑ S : Small, c (Sum.inr S) • g k S.1 = 0 := by
+      have := congrArg Subtype.val hc
+      simpa [v, Fintype.sum_sum_type] using this
+    -- the coefficients of the `f_A` vanish: evaluate at `A`
+    have hcA : ∀ A : F, c (Sum.inl A) = 0 := by
+      intro A
+      have hev := congrFun hc' A.1
+      simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hev
+      have hg0 : ∀ S : Small, g k S.1 A.1 = 0 := fun S => by
+        simp [g, hk A.1 A.2]
+      simp only [hg0, mul_zero, sum_const_zero, add_zero] at hev
+      rw [sum_eq_single A (fun B _ hBA => ?_) (by simp)] at hev
+      · exact (mul_eq_zero.1 hev).resolve_right (f_self_ne_zero L A.1)
+      · have hBA' : B.1 ≠ A.1 := fun h => hBA (Subtype.ext h)
+        simp only [f, hfilter B.1 B.2]
+        rw [prod_eq_zero (i := #(B.1 ∩ A.1)) (hF B.1 B.2 A.1 A.2 hBA') (sub_self _), mul_zero]
+    -- the coefficients of the `g_S` vanish: evaluate at a smallest `S`
+    have hcS : ∀ S : Small, c (Sum.inr S) = 0 := by
+      have hc'' : ∑ S : Small, c (Sum.inr S) • g k S.1 = 0 := by
+        simpa [hcA] using hc'
+      by_contra hne
+      push Not at hne
+      obtain ⟨S, hS, hmin⟩ := exists_min_image (univ.filter fun S : Small => c (Sum.inr S) ≠ 0)
+        (fun S => #S.1) (let ⟨S, hS⟩ := hne; ⟨S, by simp [hS]⟩)
+      have hS0 : c (Sum.inr S) ≠ 0 := (mem_filter.1 hS).2
+      have hev := congrFun hc'' S.1
+      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hev
+      rw [sum_eq_single S (fun T _ hTS => ?_) (by simp)] at hev
+      · have hSs : #S.1 < s := (mem_filter.1 S.2).2
+        have hgS : g k S.1 S.1 ≠ 0 := by
+          simp only [g, mono, subset_refl, ite_true, mul_one]
+          exact sub_ne_zero.2 (by exact_mod_cast (show #S.1 ≠ k by omega))
+        exact mul_ne_zero hS0 hgS hev
+      · by_cases hcT : c (Sum.inr T) = 0
+        · rw [hcT, zero_mul]
+        · have hle := hmin T (by simp [hcT])
+          have hnot : ¬ T.1 ⊆ S.1 := fun hsub =>
+            hTS (Subtype.ext (eq_of_subset_of_card_le hsub hle))
+          simp [g, mono, hnot]
+    intro x
+    rcases x with A | S
+    · exact hcA A
+    · exact hcS S
+  have h1 := hli.fintype_card_le_finrank
+  rw [Fintype.card_sum, Fintype.card_coe, Fintype.card_coe] at h1
+  have h2 : Module.finrank ℚ (V ι s) ≤
+      #((univ.filter fun S : Finset ι => #S ≤ s).image mono) :=
+    finrank_span_finset_le_card _
+  have h3 := card_image_le (s := univ.filter fun S : Finset ι => #S ≤ s) (f := mono)
+  have hsplit :
+      #(univ.filter fun S : Finset ι => #S ≤ s) = #Small + (Fintype.card ι).choose s := by
+    have := card_filter_add_card_filter_not (s := univ.filter fun S : Finset ι => #S ≤ s)
+      fun S => #S < s
+    rw [filter_filter, filter_filter] at this
+    have e1 : (univ.filter fun S : Finset ι => #S ≤ s ∧ #S < s) = Small :=
+      filter_congr fun S _ => by omega
+    have e2 : (univ.filter fun S : Finset ι => #S ≤ s ∧ ¬ #S < s) =
+        (univ : Finset ι).powersetCard s := by
+      ext S
+      simp only [mem_filter, mem_univ, true_and, mem_powersetCard, subset_univ]
+      omega
+    rw [e1, e2, card_powersetCard, card_univ] at this
+    exact this.symm
+  omega
 
 /-! ### Oddtown -/
 
