@@ -759,6 +759,7 @@ import FTQCLean.ForMathlib.Probability.PolyaUrn
 import FTQCLean.ForMathlib.Probability.ReflectionPrinciple
 import FTQCLean.ForMathlib.Probability.PageRank
 import FTQCLean.ForMathlib.Probability.MetropolisHastings
+import FTQCLean.ForMathlib.Probability.GlauberDynamics
 import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
