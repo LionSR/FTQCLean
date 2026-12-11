@@ -655,6 +655,7 @@ import FTQCLean.ForMathlib.Combinatorics.MarcusTardos
 import FTQCLean.ForMathlib.Combinatorics.StanleyWilf
 import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.Matrix.JacobiIteration
+import FTQCLean.ForMathlib.Matrix.NullSpaceProperty
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
