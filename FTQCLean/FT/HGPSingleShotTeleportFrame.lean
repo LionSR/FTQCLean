@@ -31,7 +31,9 @@ zero syndrome and the second half is `Γ k` of the first up to a stabilizer.
 * `SingleShotCSS.teleChain_records_of_not_fail`: if the run with the representatives does not
   fail, the decoded Bell record of step `k` (`SingleShotCSS.sympMeasDec`) is, up to a stabilizer,
   the carried second halves `TeleChain.pairRun` on the data block plus the first half of `p k`;
-  and every final read-out after the last step is the carried second halves of its block.
+  and every final read-out after the last step is the carried second halves of its block. Only
+  the zero syndromes of both halves of `p k` are used
+  (`SingleShotCSS.teleChain_records_of_syndrome`).
 * `SingleShotBlocks.TeleChain.frameRun_add_mem`: a telescoping over the steps. The frame kept
   from the decoded records and the frame kept from the ideal records differ by the carried
   second halves, since `Γ k` of the first half of `p k` equals its second half up to a stabilizer.
@@ -499,21 +501,26 @@ def _root_.SingleShotBlocks.TeleChain.pairRun (C : TeleChain B T Nt)
     (p : Fin Nt → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) : ℕ → Fin B → Symp (Qb κ ι) F2 :=
   C.blockRun 0 fun k _ => sndBlock (p k)
 
-theorem teleChain_records_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B T Nt)
+/-- **The decoded records of a run of the chain, from zero syndromes of the pair errors.** Let
+the pair errors `A k` differ from the representatives `R k` by vectors `A k + R k` both of whose
+halves have zero syndrome. If the block circuit with the representatives injected does not fail,
+then the decoded Bell record of step `k` is, up to a stabilizer, the carried second halves
+`pairRun` on the data block plus the first half of `A k + R k`, and every final read-out after
+the last step is the carried second halves of its block. No relation between the two halves is
+used (`teleChain_records_of_not_fail` derives the zero syndromes from the graph subspace). -/
+theorem teleChain_records_of_syndrome (H : Matrix κ ι F2) (C : TeleChain B T Nt)
     (fin : Finset (Fin (T + 1) × Fin B))
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
     (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
-    (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
-    (hΓK : ∀ k v, hgpSympCheck H *ᵥ v = 0 → hgpSympCheck H *ᵥ Γ k v = 0)
-    (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
-    (hSp : ∀ k, Sp k ≤ graphStab (hgpSympCheck H) (hgpSympStab H) (Γ k))
     (xX : ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T → F2)
     (rX : RLoc (Fin B) (Qb κ ι) T → F2)
     (xZ : ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T → F2)
     (rZ : RLoc (Fin B) (Qb κ ι) T → F2)
-    (A R : Fin Nt → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) (hAR : ∀ k, A k + R k ∈ Sp k)
+    (A R : Fin Nt → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)
+    (hfst : ∀ k, hgpSympCheck H *ᵥ fstBlock (A k + R k) = 0)
+    (hsnd : ∀ k, hgpSympCheck H *ᵥ sndBlock (A k + R k) = 0)
     (hfail : ¬ BlockCircFail H τX τZ (C.mat false) (C.meas ∪ fin) decS decS₁
       (xX + ∑ j, pairInjX (C.pl j) (R j), rX) (xZ + ∑ j, pairInjZ (C.pl j) (R j), rZ)) :
     (∀ k : Fin Nt, sympMeasDec H C τX τZ decS decS₁
@@ -524,13 +531,6 @@ theorem teleChain_records_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B T N
     ∀ m ∈ fin, C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁
         (xX + ∑ j, pairInjX (C.pl j) (A j), rX) (xZ + ∑ j, pairInjZ (C.pl j) (A j), rZ) m m +
         C.pairRun (fun j => A j + R j) Nt m.2 ∈ hgpSympStab H := by
-  -- the pair errors relative to the representatives
-  have hp := fun k => hSp k (hAR k)
-  have hfst : ∀ k, hgpSympCheck H *ᵥ fstBlock (A k + R k) = 0 := fun k => (hp k).1
-  have hsnd : ∀ k, hgpSympCheck H *ᵥ sndBlock (A k + R k) = 0 := fun k => by
-    have e : sndBlock (A k + R k) = (sndBlock (A k + R k) + Γ k (fstBlock (A k + R k))) +
-        Γ k (fstBlock (A k + R k)) := by rw [add_assoc, f2_add_self, add_zero]
-    rw [e, mulVec_add, hgpSympCheck_mulVec_of_mem H (hp k).2, hΓK k _ (hfst k), add_zero]
   have hdX : (∑ j, pairInjX (C.pl j) (A j) : ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T → F2) =
       ∑ j, pairInjX (C.pl j) (R j) + C.chainInj (fun j o => (A j + R j) (xCoord o)) := by
     rw [sum_pairInjX_eq_add _ A R]
@@ -621,6 +621,41 @@ theorem teleChain_records_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B T N
     rw [key, sumElim_mem_sumStab]
     exact ⟨hNX _ (mem_union_right _ hm), hNZ _ (mem_union_right _ hm)⟩
 
+/-- **The decoded records of a run of the chain**: `teleChain_records_of_syndrome`, with the zero
+syndromes of both halves of `A k + R k` drawn from the graph subspace of `Γ k`. -/
+theorem teleChain_records_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B T Nt)
+    (fin : Finset (Fin (T + 1) × Fin B))
+    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
+    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
+    (hΓK : ∀ k v, hgpSympCheck H *ᵥ v = 0 → hgpSympCheck H *ᵥ Γ k v = 0)
+    (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
+    (hSp : ∀ k, Sp k ≤ graphStab (hgpSympCheck H) (hgpSympStab H) (Γ k))
+    (xX : ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T → F2)
+    (rX : RLoc (Fin B) (Qb κ ι) T → F2)
+    (xZ : ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T → F2)
+    (rZ : RLoc (Fin B) (Qb κ ι) T → F2)
+    (A R : Fin Nt → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) (hAR : ∀ k, A k + R k ∈ Sp k)
+    (hfail : ¬ BlockCircFail H τX τZ (C.mat false) (C.meas ∪ fin) decS decS₁
+      (xX + ∑ j, pairInjX (C.pl j) (R j), rX) (xZ + ∑ j, pairInjZ (C.pl j) (R j), rZ)) :
+    (∀ k : Fin Nt, sympMeasDec H C τX τZ decS decS₁
+        (xX + ∑ j, pairInjX (C.pl j) (A j), rX) (xZ + ∑ j, pairInjZ (C.pl j) (A j), rZ)
+        (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data) +
+        C.pairRun (fun j => A j + R j) k (C.gate k).data + fstBlock (A k + R k) ∈
+          hgpSympStab H) ∧
+    ∀ m ∈ fin, C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁
+        (xX + ∑ j, pairInjX (C.pl j) (A j), rX) (xZ + ∑ j, pairInjZ (C.pl j) (A j), rZ) m m +
+        C.pairRun (fun j => A j + R j) Nt m.2 ∈ hgpSympStab H := by
+  -- the pair errors relative to the representatives
+  have hp := fun k => hSp k (hAR k)
+  have hfst : ∀ k, hgpSympCheck H *ᵥ fstBlock (A k + R k) = 0 := fun k => (hp k).1
+  have hsnd : ∀ k, hgpSympCheck H *ᵥ sndBlock (A k + R k) = 0 := fun k => by
+    have e : sndBlock (A k + R k) = (sndBlock (A k + R k) + Γ k (fstBlock (A k + R k))) +
+        Γ k (fstBlock (A k + R k)) := by rw [add_assoc, f2_add_self, add_zero]
+    rw [e, mulVec_add, hgpSympCheck_mulVec_of_mem H (hp k).2, hΓK k _ (hfst k), add_zero]
+  exact teleChain_records_of_syndrome H C fin τX τZ decS decS₁ xX rX xZ rZ A R hfst hsnd hfail
 
 /-- **A run of the chain is correct at the level of Pauli frames.** For every choice of ideal Bell
 records `c` and initial frame `F0`: the frame kept from the decoded records (the ideal records

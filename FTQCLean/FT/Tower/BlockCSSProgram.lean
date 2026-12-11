@@ -39,7 +39,7 @@ pictures of the noiseless run (`CSSTower.run` with zero faults): the `X` picture
 For each fragment the property needed by `CSSTower.Circuit.bornLaw_eq_lawOf` is `PrepFirst`:
 preparations satisfy it from any set of qubits, and `CNOT`s and measurements on prepared qubits
 (`prepFirst_prepProg`, `prepFirst_encProg`, `prepFirst_cnotProg`, `prepFirst_measProg`, glued by
-`PrepFirst.append`).
+`prepFirst_append`).
 
 ## Main statements
 
@@ -47,7 +47,7 @@ preparations satisfy it from any set of qubits, and `CNOT`s and measurements on 
   `CSSTower.BlockProg.run_measProg_r_of_false`.
 * `CSSTower.BlockProg.toF_run_encProg_x`, `CSSTower.BlockProg.toF_run_encProg_z`.
 * `CSSTower.BlockProg.toF_run_transCnotProg_dst`, `CSSTower.BlockProg.run_transMeasProg_r`.
-* `CSSTower.BlockProg.PrepFirst.append`, `CSSTower.BlockProg.prepFirst_encProg`.
+* `CSSTower.BlockProg.prepFirst_append`, `CSSTower.BlockProg.prepFirst_encProg`.
 -/
 
 open Finset
@@ -70,7 +70,7 @@ theorem step_r_of_ne (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool) (s : PSt
 
 theorem step_v_of_notMem (b : Bool) (l : L) (op : Op R) (f : PF) (w : Bool) (s : PSt R L)
     {r : R} (h : r ∉ op.supp) : (step b l op f w s).v r = s.v r := by
-  cases op <;> cases b <;> simp_all [step, Op.supp, Function.update_apply]
+  cases op <;> cases b <;> simp_all [step, Op.supp]
 
 /-- A run leaves the record of a label not in the program. -/
 theorem run_r_of_notMem (β : L → Bool) (P : List (L × Op R)) (F : L → PF) (ω : L → Bool)
@@ -96,7 +96,7 @@ end Support
 
 section Frag
 
-variable {R L α : Type} [DecidableEq R] [DecidableEq L]
+variable {R L α : Type}
 
 /-- **Preparations** of the qubits `e a`, `a ∈ l`, with the labels `lab a`; the basis of each
 (`|0⟩` or `|+⟩`) is that of its label. -/
@@ -136,7 +136,7 @@ theorem map_fst_measProg (lab : α → L) (e : α → R) (l : List α) :
     (measProg lab e l).map Prod.fst = l.map lab := by
   simp [measProg, Function.comp_def]
 
-variable (β : L → Bool) (ω : L → Bool)
+variable [DecidableEq R] [DecidableEq L] (β : L → Bool) (ω : L → Bool)
 
 theorem run_prepProg_r (lab : α → L) (e : α → R) (l : List α) (s : PSt R L) :
     (run β (prepProg lab e l) 0 ω s).r = s.r := by
@@ -163,7 +163,7 @@ theorem run_prepProg_v (lab : α → L) {e : α → R} (he : Function.Injective 
     rw [List.nodup_cons] at hl
     rw [prepProg_cons, run_cons]
     rcases List.mem_cons.1 ha with rfl | ha
-    · rw [run_prepProg_v_of_notMem _ _ _ _ _ _ fun b hb heq => hl.1 (he heq ▸ hb)]
+    · rw [run_prepProg_v_of_notMem _ _ _ _ _ _ fun b hb heq => hl.1 ((he heq : b = a) ▸ hb)]
       simp [step]
     · exact ih hl.2 _ ha
 
@@ -204,7 +204,7 @@ theorem toF_run_cnotProg (lab : α → L) (ctl tgt : α → R) (h : ∀ a, ctl a
       (l.map fun a => if cnotDst b (ctl a) (tgt a) = r then
         toF s.v (cnotSrc b (ctl a) (tgt a)) else 0).sum := by
   induction l generalizing s with
-  | nil => simp
+  | nil => simp [cnotProg]
   | cons a l ih =>
     rw [cnotProg_cons, run_cons, Pi.zero_apply, hβ a List.mem_cons_self, step_cnot_zero,
       ih (fun a' ha' => hβ a' (List.mem_cons_of_mem _ ha'))
@@ -218,12 +218,14 @@ theorem toF_run_cnotProg (lab : α → L) (ctl tgt : α → R) (h : ∀ a, ctl a
       refine List.map_congr_left fun a' ha' => ?_
       rw [toF_apply, toF_apply, Function.update_of_ne
         (hl a' (List.mem_cons_of_mem _ ha') a List.mem_cons_self)]
-    rw [hmap, List.map_cons, List.sum_cons, toF_apply, toF_apply, Function.update_apply]
-    split_ifs with h1
+    rw [hmap, List.map_cons, List.sum_cons]
+    simp only [toF_apply]
+    by_cases h1 : cnotDst b (ctl a) (tgt a) = r
     · subst h1
-      rw [bf_add]
+      simp only [Function.update_self, ↓reduceIte, bf_add]
       ring
-    · ring
+    · simp only [Function.update_of_ne (Ne.symm h1), h1, ↓reduceIte]
+      ring
 
 theorem run_measProg_v_of_false (lab : α → L) (e : α → R) {l : List α}
     (hβ : ∀ a ∈ l, β (lab a) = false) (s : PSt R L) :
@@ -249,7 +251,7 @@ theorem run_measProg_r_of_false (lab : α → L) (e : α → R) {l : List α}
       rw [hβ a' List.mem_cons_self]
       simp [step]
     rcases List.mem_cons.1 ha with rfl | ha
-    · rw [run_r_of_notMem _ _ _ _ _ (by rwa [map_fst_measProg]), hβ a List.mem_cons_self]
+    · rw [run_r_of_notMem _ _ _ _ _ (by rw [map_fst_measProg]; exact hl.1), hβ a List.mem_cons_self]
       simp [step]
     · rw [ih (fun a'' ha'' => hβ a'' (List.mem_cons_of_mem _ ha'')) hl.2 _ ha, hs]
 
@@ -288,31 +290,40 @@ section Enc
 variable {R L Q : Type} [DecidableEq R] [DecidableEq L] [Fintype Q] [DecidableEq Q]
   {V : LinearCode F2 Q} (D : PivotBasis V)
 
-theorem PivotBasis.fst_mem_piv {pr : Q × Q} (h : pr ∈ D.pairs) : pr.1 ∈ D.piv :=
+end Enc
+
+end BlockProg
+
+end CSSTower
+
+namespace FTQCLean.Tower.PivotBasis
+
+variable {Q : Type} [Fintype Q] [DecidableEq Q] {V : LinearCode F2 Q} (D : PivotBasis V)
+
+theorem fst_mem_piv {pr : Q × Q} (h : pr ∈ D.pairs) : pr.1 ∈ D.piv :=
   (mem_filter.1 h).2.1
 
-theorem PivotBasis.snd_notMem_piv {pr : Q × Q} (h : pr ∈ D.pairs) : pr.2 ∉ D.piv :=
+theorem snd_notMem_piv {pr : Q × Q} (h : pr ∈ D.pairs) : pr.2 ∉ D.piv :=
   (mem_filter.1 h).2.2.1
 
-theorem PivotBasis.fst_ne_snd {pr : Q × Q} (h : pr ∈ D.pairs) : pr.1 ≠ pr.2 :=
-  fun he => PivotBasis.snd_notMem_piv D h (he ▸ PivotBasis.fst_mem_piv D h)
+theorem fst_ne_snd {pr : Q × Q} (h : pr ∈ D.pairs) : pr.1 ≠ pr.2 :=
+  fun he => snd_notMem_piv D h (he ▸ fst_mem_piv D h)
 
 /-- The input of the encoding network on the `X` part: the bits `t` on the pivots, `0` off them
 (the pivots are prepared in `|+⟩`). -/
-def PivotBasis.pivIn (t : Q → F2) : Q → F2 := fun q => if q ∈ D.piv then t q else 0
+def pivIn (t : Q → F2) : Q → F2 := fun q => if q ∈ D.piv then t q else 0
 
 /-- The input of the encoding network on the `Z` part: the bits `t` off the pivots, `0` on them
 (the other qubits are prepared in `|0⟩`). -/
-def PivotBasis.offIn (t : Q → F2) : Q → F2 := fun q => if q ∈ D.piv then 0 else t q
+def offIn (t : Q → F2) : Q → F2 := fun q => if q ∈ D.piv then 0 else t q
 
 /-- **Every word of the code is the output of the network on its pivot bits.** -/
-theorem PivotBasis.encX_pivIn_of_mem {y : Q → F2} (hy : y ∈ V) : D.encX (D.pivIn y) = y := by
+theorem encX_pivIn_of_mem {y : Q → F2} (hy : y ∈ V) : D.encX (D.pivIn y) = y := by
   funext j
   by_cases hj : j ∈ D.piv
-  · simp only [PivotBasis.encX, PivotBasis.pivIn, hj, ↓reduceIte, true_and, not_true_eq_false,
-      false_and, and_false, sum_const_zero, add_zero]
-  · rw [PivotBasis.encX, D.sum_cond _ hj]
-    simp only [PivotBasis.pivIn, hj, ↓reduceIte, zero_add]
+  · simp [encX, pivIn, hj]
+  · rw [encX, D.sum_cond _ hj]
+    simp only [pivIn, hj, ↓reduceIte, zero_add]
     have h := congrFun (D.eq_sum y hy) j
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h
     rw [h]
@@ -321,18 +332,18 @@ theorem PivotBasis.encX_pivIn_of_mem {y : Q → F2} (hy : y ∈ V) : D.encX (D.p
 /-- **Every word of the dual code is the output of the network on its off-pivot bits.** On a
 pivot `p` the output is `∑_{j ∉ P} (g_p)_j z_j`, which is `z_p` since `g_p ∈ V` is orthogonal to
 `z` and equals `δ_p` on the pivots. -/
-theorem PivotBasis.encZ_offIn_of_mem_dual {z : Q → F2} (hz : z ∈ V.dual) :
+theorem encZ_offIn_of_mem_dual {z : Q → F2} (hz : z ∈ V.dual) :
     D.encZ (D.offIn z) = z := by
   funext p
   by_cases hp : p ∈ D.piv
   · have horth := LinearCode.mem_dual.1 hz _ (D.vec_mem p hp)
-    simp only [PivotBasis.encZ, PivotBasis.offIn, hp, ↓reduceIte, zero_add, true_and]
+    simp only [encZ, offIn, hp, ↓reduceIte, zero_add, true_and]
     rw [dotProduct, ← sum_filter_add_sum_filter_not univ (· ∈ D.piv)] at horth
     have hpiv : ∑ j ∈ univ.filter (· ∈ D.piv), D.vec p j * z j = z p := by
       rw [sum_eq_single p]
-      · rw [D.vec_piv p hp p hp, if_pos rfl, one_mul]
+      · simp [D.vec_piv p hp p hp]
       · intro j hj hjp
-        rw [D.vec_piv p hp j (mem_filter.1 hj).2, if_neg hjp, zero_mul]
+        simp [D.vec_piv p hp j (mem_filter.1 hj).2, hjp]
       · intro h
         exact absurd (mem_filter.2 ⟨mem_univ _, hp⟩) h
     rw [hpiv] at horth
@@ -346,14 +357,27 @@ theorem PivotBasis.encZ_offIn_of_mem_dual {z : Q → F2} (hz : z ∈ V.dual) :
     rw [hoff]
     have h2 : z p + z p = 0 := CharTwo.add_self_eq_zero _
     linear_combination horth - h2
-  · simp only [PivotBasis.encZ, PivotBasis.offIn, hp, ↓reduceIte, false_and, sum_const_zero,
+  · simp only [encZ, offIn, hp, ↓reduceIte, false_and, sum_const_zero,
       add_zero]
 
-theorem PivotBasis.encX_pivIn_mem (t : Q → F2) : D.encX (D.pivIn t) ∈ V :=
-  D.encX_mem fun j hj => by simp [PivotBasis.pivIn, hj]
+theorem encX_pivIn_mem (t : Q → F2) : D.encX (D.pivIn t) ∈ V :=
+  D.encX_mem fun j hj => by simp [pivIn, hj]
 
-theorem PivotBasis.encZ_offIn_mem (t : Q → F2) : D.encZ (D.offIn t) ∈ V.dual :=
-  D.encZ_mem fun p hp => by simp [PivotBasis.offIn, hp]
+theorem encZ_offIn_mem (t : Q → F2) : D.encZ (D.offIn t) ∈ V.dual :=
+  D.encZ_mem fun p hp => by simp [offIn, hp]
+
+end FTQCLean.Tower.PivotBasis
+
+namespace CSSTower
+
+namespace BlockProg
+
+open FTQCLean.Tower
+
+section Enc
+
+variable {R L Q : Type} [DecidableEq R] [DecidableEq L] [Fintype Q] [DecidableEq Q]
+  {V : LinearCode F2 Q} (D : PivotBasis V)
 
 /-- **The encoding network of the pivot basis `D` on the block `e`** (Gottesman
 `arXiv:1310.2984v3`, Section 6, lines 441–449, the noiseless preparation of a CSS state): the
@@ -365,6 +389,7 @@ noncomputable def encProg (e : Q ↪ R) (lp : Q → L) (lc : D.pairs → L) : Li
     cnotProg lc (fun pr => e pr.1.1) (fun pr => e pr.1.2)
       (fun pr => e.injective.ne (PivotBasis.fst_ne_snd D pr.2)) (univ : Finset D.pairs).toList
 
+omit [DecidableEq R] [DecidableEq L] in
 theorem map_fst_encProg (e : Q ↪ R) (lp : Q → L) (lc : D.pairs → L) :
     (encProg D e lp lc).map Prod.fst =
       (univ : Finset Q).toList.map lp ++ (univ : Finset D.pairs).toList.map lc := by
@@ -414,9 +439,11 @@ theorem toF_run_encProg_x {e : Q ↪ R} {lp : Q → L} {lc : D.pairs → L}
     rw [toF_apply, hs₁, run_prepProg_v _ _ _ e.injective (nodup_toList _) _
       (mem_toList.2 (mem_univ q)), hb.1 q, PivotBasis.pivIn]
     by_cases hq : q ∈ D.piv <;> simp [hq]
-  rw [encProg, run_append, ← hs₁, toF_run_cnotProg _ _ _ _ _ _ false
+  rw [encProg, run_append, ← hs₁, toF_run_cnotProg β ω lc (fun pr : D.pairs => e pr.1.1)
+    (fun pr => e pr.1.2) _ false
     (fun pr _ => hb.2 pr) (fun pr _ pr' _ he => PivotBasis.snd_notMem_piv D pr'.2
-      (e.injective he ▸ PivotBasis.fst_mem_piv D pr.2))]
+      ((e.injective (by simpa [cnotSrc, cnotDst] using he) : pr.1.1 = pr'.1.2) ▸
+        PivotBasis.fst_mem_piv D pr.2))]
   simp only [cnotDst, cnotSrc, Bool.false_eq_true, ↓reduceIte]
   rw [sum_pairs_snd D e (toF s₁.v) j, hs, PivotBasis.encX]
   simp only [hs]
@@ -433,9 +460,11 @@ theorem toF_run_encProg_z {e : Q ↪ R} {lp : Q → L} {lc : D.pairs → L}
     rw [toF_apply, hs₁, run_prepProg_v _ _ _ e.injective (nodup_toList _) _
       (mem_toList.2 (mem_univ q)), hb.1 q, PivotBasis.offIn]
     by_cases hq : q ∈ D.piv <;> simp [hq]
-  rw [encProg, run_append, ← hs₁, toF_run_cnotProg _ _ _ _ _ _ true
+  rw [encProg, run_append, ← hs₁, toF_run_cnotProg (fun l => !β l) ω lc
+    (fun pr : D.pairs => e pr.1.1) (fun pr => e pr.1.2) _ true
     (fun pr _ => by rw [hb.2 pr]; rfl) (fun pr _ pr' _ he => PivotBasis.snd_notMem_piv D pr.2
-      (e.injective he ▸ PivotBasis.fst_mem_piv D pr'.2))]
+      ((e.injective (by simpa [cnotSrc, cnotDst] using he) : pr.1.2 = pr'.1.1) ▸
+        PivotBasis.fst_mem_piv D pr'.2))]
   simp only [cnotDst, cnotSrc, ↓reduceIte]
   rw [sum_pairs_fst D e (toF s₁.v) p, hs, PivotBasis.encZ]
   simp only [hs]
@@ -446,13 +475,15 @@ end Enc
 
 section Blocks
 
-variable {B : ℕ} {Q L : Type} [Fintype Q] [DecidableEq Q] [DecidableEq L]
+variable {B : ℕ} {Q L : Type}
 
 /-- The qubits of block `i` in the register `Fin B × Q`. -/
 def blockEmb (i : Fin B) : Q ↪ Fin B × Q :=
   ⟨fun q => (i, q), fun _ _ h => (Prod.mk.inj h).2⟩
 
 @[simp] theorem blockEmb_apply (i : Fin B) (q : Q) : blockEmb i q = (i, q) := rfl
+
+variable [Fintype Q] [DecidableEq Q] [DecidableEq L]
 
 /-- **The transversal `CNOT`** from block `a` to block `c` (Gottesman `arXiv:1310.2984v3`,
 Section 6, the Bell measurement of a teleported gate), with the labels `lab`. -/
@@ -487,7 +518,7 @@ theorem toF_run_transCnotProg_dst (lab : Q → L) {a c : Fin B} (h : a ≠ c) (b
   rw [sum_map_toList, sum_eq_single q]
   · cases b <;> simp [cnotDst, cnotSrc]
   · intro q' _ hq'
-    cases b <;> simp [cnotDst, cnotSrc, hq']
+    cases b <;> simp_all [cnotDst]
   · simp
 
 theorem run_transCnotProg_v_of_ne (lab : Q → L) {a c : Fin B} (h : a ≠ c)
@@ -531,8 +562,8 @@ theorem run_transMeasProg_v_of_ne (lab : Q → L) (a : Fin B) (s : PSt (Fin B ×
 /-- **A block reset in the `X` picture** clears the block. -/
 theorem run_resetProg_v (lab : Q → L) (a : Fin B) (hβ : ∀ q, β (lab q) = false)
     (s : PSt (Fin B × Q) L) (q : Q) : (run β (resetProg lab a) 0 ω s).v (a, q) = 0 := by
-  rw [resetProg, run_prepProg_v _ _ _ (blockEmb a).injective (nodup_toList _) _
-    (mem_toList.2 (mem_univ q)), hβ q]
+  rw [resetProg, run_prepProg_v _ _ _ (e := fun q => (a, q)) (fun _ _ h => (Prod.mk.inj h).2)
+    (nodup_toList _) _ (mem_toList.2 (mem_univ q)), hβ q]
   rfl
 
 theorem run_resetProg_v_of_ne (lab : Q → L) (a : Fin B) (s : PSt (Fin B × Q) L)
@@ -551,7 +582,7 @@ variable {R L α : Type}
 def prepped (P : List (L × Op R)) : Set R :=
   {q | ∃ l, (l, Op.prep q) ∈ P}
 
-theorem PrepFirst.mono {S S' : Set R} (h : S ⊆ S') {P : List (L × Op R)} (hP : PrepFirst S P) :
+theorem prepFirst_mono {S S' : Set R} (h : S ⊆ S') {P : List (L × Op R)} (hP : PrepFirst S P) :
     PrepFirst S' P := by
   induction P generalizing S S' with
   | nil => trivial
@@ -572,10 +603,10 @@ theorem mem_prepped_cons {P : List (L × Op R)} {x : L × Op R} {q : R}
 
 /-- **`PrepFirst` of a concatenation**: the second part may use the qubits prepared by the
 first. -/
-theorem PrepFirst.append {S : Set R} {P P' : List (L × Op R)} (hP : PrepFirst S P)
+theorem prepFirst_append {S : Set R} {P P' : List (L × Op R)} (hP : PrepFirst S P)
     (hP' : PrepFirst (S ∪ prepped P) P') : PrepFirst S (P ++ P') := by
   induction P generalizing S with
-  | nil => exact hP'.mono (by simp [prepped])
+  | nil => exact prepFirst_mono (by simp [prepped]) hP'
   | cons x P ih =>
     obtain ⟨l, op⟩ := x
     have hsub : ∀ T : Set R, S ⊆ T → (∀ q, op = Op.prep q → q ∈ T) →
@@ -588,12 +619,12 @@ theorem PrepFirst.append {S : Set R} {P P' : List (L × Op R)} (hP : PrepFirst S
         · exact Or.inr he
     cases op with
     | prep q =>
-      exact ih hP (hP'.mono (hsub _ (Set.subset_insert _ _) fun r he => by
-        cases he; exact Set.mem_insert _ _))
+      exact ih hP (prepFirst_mono (hsub _ (Set.subset_insert _ _) fun r he => by
+        cases he; exact Set.mem_insert _ _) hP')
     | cnot a b _ =>
-      exact ⟨hP.1, hP.2.1, ih hP.2.2 (hP'.mono (hsub _ le_rfl fun r he => by cases he))⟩
-    | meas q => exact ⟨hP.1, ih hP.2 (hP'.mono (hsub _ le_rfl fun r he => by cases he))⟩
-    | wait q => exact ih hP (hP'.mono (hsub _ le_rfl fun r he => by cases he))
+      exact ⟨hP.1, hP.2.1, ih hP.2.2 (prepFirst_mono (hsub _ le_rfl fun r he => by cases he) hP')⟩
+    | meas q => exact ⟨hP.1, ih hP.2 (prepFirst_mono (hsub _ le_rfl fun r he => by cases he) hP')⟩
+    | wait q => exact ih hP (prepFirst_mono (hsub _ le_rfl fun r he => by cases he) hP')
 
 theorem prepFirst_prepProg (S : Set R) (lab : α → L) (e : α → R) (l : List α) :
     PrepFirst S (prepProg lab e l) := by
@@ -618,13 +649,14 @@ theorem prepFirst_measProg {S : Set R} (lab : α → L) (e : α → R) {l : List
     (hS : ∀ a ∈ l, e a ∈ S) : PrepFirst S (measProg lab e l) := by
   induction l with
   | nil => trivial
-  | cons a l ih => exact ⟨hS a List.mem_cons_self, ih fun a' ha' => hS a' (List.mem_cons_of_mem _ ha')⟩
+  | cons a l ih =>
+    exact ⟨hS a List.mem_cons_self, ih fun a' ha' => hS a' (List.mem_cons_of_mem _ ha')⟩
 
 /-- **The encoding network prepares before it acts**, from any set of prepared qubits. -/
 theorem prepFirst_encProg {Q : Type} [Fintype Q] [DecidableEq Q] {V : LinearCode F2 Q}
     (D : PivotBasis V) (S : Set R) (e : Q ↪ R) (lp : Q → L) (lc : D.pairs → L) :
     PrepFirst S (encProg D e lp lc) :=
-  (prepFirst_prepProg S lp e _).append (prepFirst_cnotProg _ _ _ _ fun _ _ =>
+  prepFirst_append (prepFirst_prepProg S lp e _) (prepFirst_cnotProg _ _ _ _ fun _ _ =>
     ⟨Or.inr (mem_prepped_prepProg _ _ (mem_toList.2 (mem_univ _))),
       Or.inr (mem_prepped_prepProg _ _ (mem_toList.2 (mem_univ _)))⟩)
 
