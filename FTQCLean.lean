@@ -865,3 +865,13 @@ import FTQCLean.FT.Tower.CoherentEntangledDistill
 import FTQCLean.FT.ExRec.HilbertMemoryRectPath
 import FTQCLean.FT.ExRec.HilbertMemoryColumns
 import FTQCLean.FT.ExRec.HilbertMemoryRectsMeas
+import FTQCLean.Codes.Quantum.FaceDistillationErrors
+import FTQCLean.Codes.Quantum.FaceDistillationLogicalR
+import FTQCLean.FT.Assumptions.CoherentPauliMixture
+import FTQCLean.FT.Assumptions.NonMarkovianStepwise
+import FTQCLean.FT.EastinKnillBlocks
+import FTQCLean.FT.ExRec.HilbertPrepMeasExRec
+import FTQCLean.FT.ExRec.StarCorrectOfCorrect
+import FTQCLean.FT.LogicalCliffordGenerators
+import FTQCLean.FT.SafeSwapFigure
+import FTQCLean.FT.TransversalTWeights
