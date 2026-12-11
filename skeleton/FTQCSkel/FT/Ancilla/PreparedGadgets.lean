@@ -1,0 +1,310 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCSkel.FT.Ancilla.VectorAncilla
+import FTQCLean.FT.GeneralCode.BlockBridge
+
+/-!
+# Theorem 13.2 and Knill error correction with the ancilla prepared by the Shor circuit
+
+The teleportation gadget of a logical Clifford gate needs the two-block ancilla `(I ⊗ Ū)|Φ̄⟩`,
+and Knill error correction needs the encoded Bell pair `|Φ̄⟩`. Both are stabilizer states, and
+here they are produced inside the gadget by the Shor preparation circuit of Theorem 13.1
+(`PauliFrame.Ancilla.shorStatePrep`) from an arbitrary initial state. The gadget `shorTele` is one
+circuit with locations: those of the preparation and those of the teleportation. A fault path
+is a set of locations of both, and every theorem below counts its cardinality: the faults of
+the preparation and of the teleportation are added.
+
+* `shorTele_hilbert_isGa`, `shorTele_clifford_isFTGate`: **Theorem 13.2** for every stabilizer
+  code of distance at least `2 t + 1` and every logical Clifford gate of one block.
+* `shorTele_blocks_isFTGate`, `shorTele_blocks_isFTBlockGate`: Theorem 13.2 for every logical
+  Clifford gate of `m` blocks, with the filters of the product code and with separate filters and
+  decoders on the blocks.
+* `shorTele_hilbert_isFTECH`, `shorKnill_isFTEC`: **Knill error correction** of every stabilizer
+  code with the Bell pair prepared by the Shor circuit (end of Section 13.1.3).
+* `shorMagic_hilbert_isGa`: the gate teleportation of a gate of the third level whose magic
+  ancilla is a given vector and whose Clifford correction uses a Shor-prepared ancilla.
+
+## Restrictions
+
+The cat states of the Shor preparation circuit are ideal cat states followed by a fault location
+on each cat qubit, as in `FTQCLean.FT.HilbertShorEC`.
+
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
+Section 13.1.2 (Theorem 13.1), Section 13.1.3 (Theorem 13.2, Figures 13.4 and 13.5),
+Section 12.4.1, Section 13.2 (Protocol 13.1), Definitions 10.9–10.11.
+-/
+
+open Matrix
+
+namespace PauliFrame
+
+namespace Ancilla
+
+open PauliFrame.ECCircuit PauliFrame.AncCircuit QCode
+
+/-! ### The gadget -/
+
+section Gadget
+
+variable {ι κ' lam κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
+
+/-- The register of a gadget with a Shor-prepared two-block ancilla on the qubits `ι`: the three
+blocks and the cat qubits of the preparation. -/
+abbrev PrepReg (ι : Type*) := (Fin 3 × ι) ⊕ (Fin 2 × ι)
+
+/-- The place of the register of the Shor preparation in the register of the gadget: the two
+ancilla blocks are the blocks `1` and `2`, and the cat qubits are kept. -/
+def ancEmb : (Fin 2 × ι) ⊕ (Fin 2 × ι) → PrepReg ι :=
+  Sum.map (fun p => (p.1.succ, p.2)) id
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem ancEmb_injective : Function.Injective (ancEmb (ι := ι)) :=
+  Function.Injective.sumMap (fun p q h => by
+    have h1 := Fin.succ_injective _ (congrArg Prod.fst h)
+    have h2 := congrArg Prod.snd h
+    exact Prod.ext h1 h2) Function.injective_id
+
+/-- **The teleportation gadget with a Shor-prepared ancilla** (Theorems 13.1 and 13.2). The
+two-block state `ζ` is prepared on the blocks `1` and `2` by the Shor preparation circuit of its
+stabilizer from the initial state `ψ₀`, with the cat records `ρ`; then the body of the
+teleportation circuit is applied to the data and the prepared ancilla, with the Bell record
+`(mx | mz)`. The locations are those of the preparation and those of the body; the value is
+the Kraus operator from the data block to the output block for the records. -/
+noncomputable def shorTele (M : κ' → Symp ι F2) (δ : (κ' → F2) → Symp ι F2)
+    (w : Symp ι F2 →+ Symp ι F2) (ζ : (Fin 2 × ι → F2) → ℂ) (t : ℕ)
+    (ρ : ℕ → ℕ → Fin 2 × ι → F2) (ψ₀ : (Fin 2 × ι → F2) → ℂ) (mx mz : ι → F2) :
+    LocGadget (PrepReg ι) (ShorLoc (stateStab ζ) t ⊕ BodyLoc ι) (Matrix (ι → F2) (ι → F2) ℂ) :=
+  ancGadget (shorStatePrep ζ t ρ ψ₀) ancEmb (teleBody M δ w mx mz) Sum.inl
+    (contract (knillEquiv ι) mz mx)
+
+/-- **The teleportation gadget of a logical Clifford gate `C` with a Shor-prepared ancilla**, for
+a frame `F` of the code: generators and decoder of least weight of the code, the action of `C`
+on the Pauli frame, and the ancilla `(I ⊗ C̄)|Φ̄⟩`. -/
+noncomputable abbrev shorCliff {S : StabCode ι} (F : S.Frame lam κ)
+    (z : F.toLogicalFrame.ZeroState) (C : Clifford lam) (t : ℕ) (ρ : ℕ → ℕ → Fin 2 × ι → F2)
+    (ψ₀ : (Fin 2 × ι → F2) → ℂ) (mx mz : ι → F2) :=
+  shorTele (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val)
+    (cliffordAction F.toLogicalFrame C) (cliffordAncState S (encodedGate F z
+      ((C : Matrix.unitaryGroup (lam → F2) ℂ) : Matrix (lam → F2) (lam → F2) ℂ))) t ρ ψ₀ mx mz
+
+/-- **Knill error correction with a Shor-prepared Bell pair**, for the generators and the decoder
+of least weight of the code. -/
+noncomputable abbrev shorKnill (S : StabCode ι) (t : ℕ) (ρ : ℕ → ℕ → Fin 2 × ι → F2)
+    (ψ₀ : (Fin 2 × ι → F2) → ℂ) (mx mz : ι → F2) :=
+  shorTele (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val)
+    (AddMonoidHom.id _) (bellState S) t ρ ψ₀ mx mz
+
+variable [Fintype κ] [DecidableEq κ]
+
+-- SKEL unit=g13.prepared_gadgets size=M route=ancGadget_krausOp_mem, Shor near space, teleVec
+/-- **Theorem 13.2 with the ancilla prepared by the Shor circuit, in Hilbert space.** Let `S` be
+a stabilizer code of distance at least `2 t + 1` with generators `M`, a decoder `δ` correcting
+`t` errors and a frame of least weight, and let `Ū` implement the logical gate `U_L` and act on
+the Pauli frame by `w`, with `(I ⊗ Ū)|Φ̄⟩` nonzero. For all records, every initial state of the
+ancilla, every fault path `Φ` of preparation and teleportation locations and arbitrary Kraus
+operators at its locations, the Kraus operator of the gadget satisfies the gate properties GPP
+and GCP for `U_L` with `#Φ` faults. -/
+theorem shorTele_hilbert_isGa {S : StabCode ι} {M : κ' → Symp ι F2} {t : ℕ}
+    {δ : (κ' → F2) → Symp ι F2} {w : Symp ι F2 →+ Symp ι F2}
+    {Ubar : Matrix (ι → F2) (ι → F2) ℂ} {U_L : Matrix (lam → F2) (lam → F2) ℂ}
+    (hM : Submodule.span F2 (Set.range M) = S.hat) (hd : S.DistGE (2 * t + 1))
+    (hδ : IsSympDecoder M t δ) (hU : ImplementsAction S Ubar w) (hw : IsFrameAction S.hat w)
+    (hΓ : cliffordAncState S Ubar ≠ 0) (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState)
+    (hMin : F.IsMinWeight) (hUL : Ubar * F.encoderMatrix z = F.encoderMatrix z * U_L)
+    (ρ : ℕ → ℕ → Fin 2 × ι → F2) (ψ₀ : (Fin 2 × ι → F2) → ℂ) (mx mz : ι → F2)
+    {Φ : Finset (ShorLoc (stateStab (cliffordAncState S Ubar)) t ⊕ BodyLoc ι)}
+    {A : ShorLoc (stateStab (cliffordAncState S Ubar)) t ⊕ BodyLoc ι → Type*}
+    {K : ∀ l, A l → Matrix (PrepReg ι → F2) (PrepReg ι → F2) ℂ}
+    (hK : (shorTele M δ w (cliffordAncState S Ubar) t ρ ψ₀ mx mz).IsKrausFault Φ K)
+    (a : ∀ l, A l) :
+    Gadget.IsGa F z t U_L
+      ((shorTele M δ w (cliffordAncState S Ubar) t ρ ψ₀ mx mz).krausOp K a) Φ.card := by
+  sorry
+
+-- SKEL unit=g13.prepared_gadgets size=M route=ancGadget_krausOp_mem, teleVec_hilbert_isFTECH
+/-- **Knill error correction with the Bell pair prepared by the Shor circuit, in Hilbert space**
+(end of Section 13.1.3). Let `S` be a stabilizer code of distance at least `2 t + 1` with
+generators `M`, a decoder `δ` correcting `t` errors and a frame of least weight. For all
+records, every initial state of the ancilla, every fault path `Φ` of preparation and
+error-correction locations and arbitrary Kraus operators at its locations, the Kraus operator
+of the gadget satisfies the error-correction properties ECRP and ECCP with `#Φ` faults. -/
+theorem shorTele_hilbert_isFTECH {S : StabCode ι} {M : κ' → Symp ι F2} {t : ℕ}
+    {δ : (κ' → F2) → Symp ι F2} (hM : Submodule.span F2 (Set.range M) = S.hat)
+    (hd : S.DistGE (2 * t + 1)) (hδ : IsSympDecoder M t δ) (F : S.Frame lam κ)
+    (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight) (ρ : ℕ → ℕ → Fin 2 × ι → F2)
+    (ψ₀ : (Fin 2 × ι → F2) → ℂ) (mx mz : ι → F2)
+    {Φ : Finset (ShorLoc (stateStab (bellState S)) t ⊕ BodyLoc ι)}
+    {A : ShorLoc (stateStab (bellState S)) t ⊕ BodyLoc ι → Type*}
+    {K : ∀ l, A l → Matrix (PrepReg ι → F2) (PrepReg ι → F2) ℂ}
+    (hK : (shorTele M δ (AddMonoidHom.id _) (bellState S) t ρ ψ₀ mx mz).IsKrausFault Φ K)
+    (a : ∀ l, A l) :
+    Gadget.IsFTECH F z t
+      ((shorTele M δ (AddMonoidHom.id _) (bellState S) t ρ ψ₀ mx mz).krausOp K a) Φ.card := by
+  sorry
+
+/-- The ancilla of the Clifford correction of the gate teleportation of `U` for the Bell record
+`(mx | mz)`: the state `(I ⊗ C̄)|Φ̄⟩` for the Clifford gate `C = U P U†`, where `P` is the logical
+Pauli operator of the decoded record. -/
+noncomputable abbrev corrAnc {S : StabCode ι} (F : S.Frame lam κ)
+    (z : F.toLogicalFrame.ZeroState) {U : Matrix.unitaryGroup (lam → F2) ℂ}
+    (hU : U ∈ Clifford.hierarchy lam 3) (M : κ' → Symp ι F2) (δ : (κ' → F2) → Symp ι F2)
+    (mx mz : ι → F2) : (Fin 2 × ι → F2) → ℂ :=
+  cliffordAncState S (encodedGate F z
+    ((magicCorr hU (recordPauli F.toLogicalFrame M δ mx mz) :
+      Matrix.unitaryGroup (lam → F2) ℂ) : Matrix (lam → F2) (lam → F2) ℂ))
+
+/-- **The gate teleportation of a gate of the third level with a given magic ancilla and a
+Shor-prepared correction ancilla** (Protocol 13.1 at the encoded level). The data is teleported
+through the given vector `Γ` with no correction (record `(mx | mz)`); then the Clifford
+correction for the decoded record is teleported through its ancilla, prepared by the Shor
+circuit (record `(mx' | mz')`). -/
+noncomputable def shorMagic {S : StabCode ι} (F : S.Frame lam κ)
+    (z : F.toLogicalFrame.ZeroState) {U : Matrix.unitaryGroup (lam → F2) ℂ}
+    (hU : U ∈ Clifford.hierarchy lam 3) (M : κ' → Symp ι F2) (δ : (κ' → F2) → Symp ι F2)
+    (Γ : (Fin 2 × ι → F2) → ℂ) (t : ℕ) (ρ : ℕ → ℕ → Fin 2 × ι → F2)
+    (ψ₀ : (Fin 2 × ι → F2) → ℂ) (mx mz mx' mz' : ι → F2) :
+    LocGadget (PrepReg ι)
+      (BodyLoc ι ⊕ (ShorLoc (stateStab (corrAnc F z hU M δ mx mz)) t ⊕ BodyLoc ι))
+      (Matrix (ι → F2) (ι → F2) ℂ) :=
+  thenGadget (vecGadget Γ (teleBody M δ 0 mx mz) Sum.inl (contract (knillEquiv ι) mz mx))
+    (shorTele M δ (cliffordAction F.toLogicalFrame
+      (magicCorr hU (recordPauli F.toLogicalFrame M δ mx mz))) (corrAnc F z hU M δ mx mz)
+      t ρ ψ₀ mx' mz')
+
+-- SKEL unit=g13.prepared_gadgets size=M route=Cor 10.2 on thenGadget, Shor branch as Γ', magicVec
+/-- **Protocol 13.1 with a given magic ancilla and a Shor-prepared correction ancilla** (the
+non-Clifford gate of Theorem 13.3). Let `S` be a stabilizer code of distance at least `2 t + 1`
+with a frame of least weight and `U` a logical gate of the third level of the Clifford
+hierarchy. If `Γ` is within `s` Pauli errors of the magic ancilla `(I ⊗ Ū)|Φ̄⟩`, then for all
+records, every initial state of the correction ancilla, every fault path `Φ` and arbitrary
+Kraus operators at its locations, the Kraus operator of the gadget satisfies the gate
+properties GPP and GCP for `U` with `s + #Φ` faults. -/
+theorem shorMagic_hilbert_isGa (S : StabCode ι) {t : ℕ} (hd : S.DistGE (2 * t + 1))
+    (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
+    {U : Matrix.unitaryGroup (lam → F2) ℂ} (hU : U ∈ Clifford.hierarchy lam 3)
+    {Γ : (Fin 2 × ι → F2) → ℂ} {s : ℕ}
+    (hΓ : Γ ∈ nearSpace (cliffordAncState S
+      (encodedGate F z (U : Matrix (lam → F2) (lam → F2) ℂ))) s)
+    (ρ : ℕ → ℕ → Fin 2 × ι → F2) (ψ₀ : (Fin 2 × ι → F2) → ℂ) (mx mz mx' mz' : ι → F2)
+    {Φ : Finset (BodyLoc ι ⊕ (ShorLoc (stateStab (corrAnc F z hU
+      (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val) mx mz)) t ⊕
+        BodyLoc ι))}
+    {A : BodyLoc ι ⊕ (ShorLoc (stateStab (corrAnc F z hU
+      (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val) mx mz)) t ⊕
+        BodyLoc ι) → Type*}
+    {K : ∀ l, A l → Matrix (PrepReg ι → F2) (PrepReg ι → F2) ℂ}
+    (hK : (shorMagic F z hU (Subtype.val : S.hat → Symp ι F2)
+      (minWeightSympDecoder Subtype.val) Γ t ρ ψ₀ mx mz mx' mz').IsKrausFault Φ K)
+    (a : ∀ l, A l) :
+    Gadget.IsGa F z t (U : Matrix (lam → F2) (lam → F2) ℂ)
+      ((shorMagic F z hU (Subtype.val : S.hat → Symp ι F2)
+        (minWeightSympDecoder Subtype.val) Γ t ρ ψ₀ mx mz mx' mz').krausOp K a)
+      (s + Φ.card) := by
+  sorry
+
+end Gadget
+
+/-! ### Theorem 13.2 and Knill error correction for every stabilizer code -/
+
+section Unconditional
+
+variable {ι lam κ κ' : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
+  [Fintype κ] [DecidableEq κ] [Finite κ']
+
+/-- **Theorem 13.2 for every stabilizer code and every logical Clifford gate, with the ancilla
+prepared by the Shor circuit.** Let `S` be a stabilizer code of distance at least `2 t + 1` with
+a frame of least weight, and `C` a logical Clifford unitary. For all records, every initial
+state of the ancilla, every fault path `Φ` of preparation and teleportation locations and
+arbitrary Kraus operators at its locations, the Kraus operator of `shorCliff` satisfies the GPP
+and the GCP of Definitions 10.10 and 10.11 for `C` with `#Φ` faults, the number of faults of the
+preparation plus the number of faults of the teleportation. -/
+theorem shorTele_clifford_isFTGate (S : StabCode ι) {t : ℕ} (hd : S.DistGE (2 * t + 1))
+    (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
+    (C : Clifford lam) (ρ : ℕ → ℕ → Fin 2 × ι → F2) (ψ₀ : (Fin 2 × ι → F2) → ℂ)
+    (mx mz : ι → F2) {Φ : Finset _} {A : _ → Type*}
+    {K : ∀ l, A l → Matrix (PrepReg ι → F2) (PrepReg ι → F2) ℂ}
+    (hK : (shorCliff F z C t ρ ψ₀ mx mz).IsKrausFault Φ K) (a : ∀ l, A l) :
+    (F.toIdealDecoder z hMin hd).IsFTGate
+      ((C : Matrix.unitaryGroup (lam → F2) ℂ) : Matrix (lam → F2) (lam → F2) ℂ)
+      ((shorCliff F z C t ρ ψ₀ mx mz).krausOp K a) Φ.card :=
+  (Gadget.isGa_iff_isFTGate F z hMin hd).mp
+    (shorTele_hilbert_isGa (span_range_subtype_val S.hat) hd
+      (isSympDecoder_minWeightSympDecoder _ t) (implementsAction_encodedGate F z C)
+      (isFrameAction_cliffordAction _ C)
+      (cliffordAncState_encodedGate_ne_zero F z (C : Matrix.unitaryGroup (lam → F2) ℂ).2)
+      F z hMin (encodedGate_mul_encoderMatrix F z _) ρ ψ₀ mx mz hK a)
+
+/-- **Theorem 13.2 across `m` blocks with the ancilla prepared by the Shor circuit, with the
+filters of the product code.** The `m` blocks of `S` are one block of the code
+`S.blockPower (Fin m)`; the ancilla of `2 m` blocks is prepared by the Shor circuit of its
+stabilizer. For every logical Clifford unitary `C` of the `m` blocks the gadget satisfies the
+GPP and the GCP for `C` with `#Φ` faults, the filters counting the errors of all blocks. -/
+theorem shorTele_blocks_isFTGate (S : StabCode ι) {t : ℕ} (hd : S.DistGE (2 * t + 1)) (m : ℕ)
+    (F : (S.blockPower (Fin m)).Frame lam κ) (z : F.toLogicalFrame.ZeroState)
+    (hMin : F.IsMinWeight) (C : Clifford lam) (ρ : ℕ → ℕ → Fin 2 × (Fin m × ι) → F2)
+    (ψ₀ : (Fin 2 × (Fin m × ι) → F2) → ℂ) (mx mz : Fin m × ι → F2) {Φ : Finset _}
+    {A : _ → Type*}
+    {K : ∀ l, A l → Matrix (PrepReg (Fin m × ι) → F2) (PrepReg (Fin m × ι) → F2) ℂ}
+    (hK : (shorCliff F z C t ρ ψ₀ mx mz).IsKrausFault Φ K) (a : ∀ l, A l) :
+    (F.toIdealDecoder z hMin (distGE_blockPower hd m)).IsFTGate
+      ((C : Matrix.unitaryGroup (lam → F2) ℂ) : Matrix (lam → F2) (lam → F2) ℂ)
+      ((shorCliff F z C t ρ ψ₀ mx mz).krausOp K a) Φ.card :=
+  shorTele_clifford_isFTGate (S.blockPower (Fin m)) (distGE_blockPower hd m) F z hMin C ρ ψ₀
+    mx mz hK a
+
+/-- **Theorem 13.2 across `m` blocks with the ancilla prepared by the Shor circuit, with
+separate filters and decoders on the blocks** (Definitions 10.10–10.11, eqs. (10.12) and
+(10.14), Figure 13.5). Let `F₀` be a frame of least weight of `S` and `F` a frame of least
+weight of the `m` blocks whose logical frame is that of `F₀` on every block. For every logical
+Clifford unitary `C` of the logical qubits of the `m` blocks, the Kraus operator of `shorCliff`,
+read on the `m` blocks, satisfies the multi-block GPP and GCP with `#Φ` faults for `C`, relative
+to the ideal decoder of `F₀` on every block. -/
+theorem shorTele_blocks_isFTBlockGate (S : StabCode ι) {t : ℕ} (hd : S.DistGE (2 * t + 1))
+    (m : ℕ) (F₀ : S.Frame lam κ) (z₀ : F₀.toLogicalFrame.ZeroState) (hMin₀ : F₀.IsMinWeight)
+    (F : (S.blockPower (Fin m)).Frame (Fin m × lam) κ') (z : F.toLogicalFrame.ZeroState)
+    (hMin : F.IsMinWeight) (hF : F.toLogicalFrame = F₀.toLogicalFrame.blockPower (Fin m))
+    (C : Clifford (Fin m × lam)) (ρ : ℕ → ℕ → Fin 2 × (Fin m × ι) → F2)
+    (ψ₀ : (Fin 2 × (Fin m × ι) → F2) → ℂ) (mx mz : Fin m × ι → F2) {Φ : Finset _}
+    {A : _ → Type*}
+    {K : ∀ l, A l → Matrix (PrepReg (Fin m × ι) → F2) (PrepReg (Fin m × ι) → F2) ℂ}
+    (hK : (shorCliff F z C t ρ ψ₀ mx mz).IsKrausFault Φ K) (a : ∀ l, A l) :
+    (F₀.toIdealDecoder z₀ hMin₀ hd).IsFTBlockGate (B := Fin m)
+      (((C : Matrix.unitaryGroup (Fin m × lam → F2) ℂ) :
+          Matrix (Fin m × lam → F2) (Fin m × lam → F2) ℂ).submatrix
+        (qubitBlocks (Fin m) lam).symm (qubitBlocks (Fin m) lam).symm)
+      (((shorCliff F z C t ρ ψ₀ mx mz).krausOp K a).submatrix
+        (qubitBlocks (Fin m) ι).symm (qubitBlocks (Fin m) ι).symm) Φ.card := by
+  cases nonempty_fintype κ'
+  classical
+  obtain ⟨c, hc, henc⟩ := StabCode.LogicalFrame.exists_encoderMatrix_eq_smul_blockPowerEnc z₀
+    F.toLogicalFrame (fun p => by rw [hF]; rfl) (fun p => by rw [hF]; rfl) z
+  exact (F₀.toIdealDecoder z₀ hMin₀ hd).isFTBlockGate_of_isFTGate
+    (F.toIdealDecoder z hMin (distGE_blockPower hd m)) hc henc
+    (C : Matrix.unitaryGroup (Fin m × lam → F2) ℂ).2
+    (shorTele_blocks_isFTGate S hd m F z hMin C ρ ψ₀ mx mz hK a)
+
+/-- **Knill error correction of every stabilizer code with the Bell pair prepared by the Shor
+circuit** (end of Section 13.1.3). Let `S` be a stabilizer code of distance at least `2 t + 1`
+with a frame of least weight. For all records, every initial state of the ancilla, every fault
+path `Φ` of preparation and error-correction locations and arbitrary Kraus operators at its
+locations, the Kraus operator of `shorKnill` satisfies the ECRP and the ECCP of
+Definitions 10.17 and 10.18 with `#Φ` faults. -/
+theorem shorKnill_isFTEC (S : StabCode ι) {t : ℕ} (hd : S.DistGE (2 * t + 1))
+    (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState) (hMin : F.IsMinWeight)
+    (ρ : ℕ → ℕ → Fin 2 × ι → F2) (ψ₀ : (Fin 2 × ι → F2) → ℂ) (mx mz : ι → F2)
+    {Φ : Finset _} {A : _ → Type*}
+    {K : ∀ l, A l → Matrix (PrepReg ι → F2) (PrepReg ι → F2) ℂ}
+    (hK : (shorKnill S t ρ ψ₀ mx mz).IsKrausFault Φ K) (a : ∀ l, A l) :
+    (F.toIdealDecoder z hMin hd).IsFTEC ((shorKnill S t ρ ψ₀ mx mz).krausOp K a) Φ.card :=
+  (Gadget.isFTECH_iff_isFTEC F z hMin hd).mp
+    (shorTele_hilbert_isFTECH (span_range_subtype_val S.hat) hd
+      (isSympDecoder_minWeightSympDecoder _ t) F z hMin ρ ψ₀ mx mz hK a)
+
+end Unconditional
+
+end Ancilla
+
+end PauliFrame
