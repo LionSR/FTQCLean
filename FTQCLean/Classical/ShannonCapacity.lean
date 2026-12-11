@@ -8,6 +8,8 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Data.Fintype.Pi
+import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # Zero-error codes and the Shannon capacity of the pentagon
@@ -32,6 +34,9 @@ size of a zero-error code of length `k`.
   code of length `k` has `|S|² ≤ 5ᵏ`. The code `{(i, 2i)}` of length `2` has `5` words
   (`ShannonCapacity.pentagon_code_two`); its powers show that the largest zero-error code of
   length `2m` has exactly `5ᵐ` words (`ShannonCapacity.pentagon_max_code`), so `Θ(C₅) = √5`.
+* **Haemers' bound** (`ShannonCapacity.card_le_haemers`). If `M = A B` over any field has inner
+  dimension `r`, nonzero diagonal and zeros on non-confusable pairs, every zero-error code of
+  length `k` has at most `rᵏ` words.
 
 ## References
 
@@ -290,5 +295,56 @@ theorem pentagon_max_code (m : ℕ) :
   have e : (5 : ℕ) ^ (2 * m) = (5 ^ m) ^ 2 := by rw [← pow_mul, mul_comm]
   rw [e] at h
   exact (Nat.pow_le_pow_iff_left two_ne_zero).mp h
+
+end ShannonCapacity
+
+namespace ShannonCapacity
+
+/-! ### The Haemers bound -/
+
+/-- **Haemers' bound.** Let `M = A B` be a matrix over any field, with inner dimension `r`, such
+that `M v v ≠ 0` and `M v w = 0` whenever `v, w` are non-confusable. Then every zero-error code of
+length `k` has at most `rᵏ` words; in particular `Θ ≤ rank M`.
+
+The vectors `b_y = ⊗ᵢ B(·, yᵢ)` for words `y` of the code are linearly independent in `F^{rᵏ}`:
+contracting `∑ c_y b_y = 0` against `⊗ᵢ A(xᵢ, ·)` gives
+`∑_y c_y ∏ᵢ M(xᵢ, yᵢ) = c_x ∏ᵢ M(xᵢ, xᵢ)`. -/
+theorem card_le_haemers {F V : Type*} [Field F] (conf : V → V → Prop) {r : ℕ}
+    (A : V → Fin r → F) (B : Fin r → V → F)
+    (hdiag : ∀ v, ∑ j, A v j * B j v ≠ 0)
+    (hoff : ∀ v w, ¬ conf v w → ∑ j, A v j * B j w = 0) {k : ℕ} {S : Finset (Fin k → V)}
+    (hS : IsZeroErrorCode conf S) : #S ≤ r ^ k := by
+  classical
+  set M : V → V → F := fun v w => ∑ j, A v j * B j w
+  set w : S → (Fin k → Fin r) → F := fun y a => ∏ i, B (a i) (y.1 i)
+  have hcontr : ∀ (x : Fin k → V) (y : S),
+      ∑ a : Fin k → Fin r, (∏ i, A (x i) (a i)) * w y a = ∏ i, M (x i) (y.1 i) := by
+    intro x y
+    simp only [w, M, ← prod_mul_distrib]
+    rw [prod_univ_sum, Fintype.piFinset_univ]
+  have hM : ∀ x y : S, ∏ i, M (x.1 i) (y.1 i) = if x = y then ∏ i, M (x.1 i) (x.1 i) else 0 := by
+    intro x y
+    split_ifs with hxy
+    · rw [hxy]
+    · obtain ⟨i, hi⟩ := hS x.1 x.2 y.1 y.2 fun h => hxy (Subtype.ext h)
+      exact prod_eq_zero (mem_univ i) (hoff _ _ hi)
+  have hli : LinearIndependent F w := by
+    rw [Fintype.linearIndependent_iff]
+    intro c hc x
+    have h0 : ∑ a : Fin k → Fin r, (∏ i, A (x.1 i) (a i)) * (∑ y, c y • w y) a = 0 := by
+      rw [hc]; simp
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_sum] at h0
+    rw [sum_comm] at h0
+    have h1 : ∑ y, c y * ∏ i, M (x.1 i) (y.1 i) = 0 := by
+      rw [← h0]
+      refine sum_congr rfl fun y _ => ?_
+      rw [← hcontr, mul_sum]
+      exact sum_congr rfl fun a _ => by ring
+    rw [sum_congr rfl fun y _ => by rw [hM x y]] at h1
+    simp only [mul_ite, mul_zero, sum_ite_eq, mem_univ, ↓reduceIte] at h1
+    exact (mul_eq_zero.mp h1).resolve_right (prod_ne_zero_iff.mpr fun i _ => hdiag _)
+  have := hli.fintype_card_le_finrank
+  rwa [Fintype.card_coe, Module.finrank_fintype_fun_eq_card, Fintype.card_fun, Fintype.card_fin,
+    Fintype.card_fin] at this
 
 end ShannonCapacity
