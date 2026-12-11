@@ -726,6 +726,7 @@ import FTQCLean.ForMathlib.Learning.NashBargaining
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
+import FTQCLean.ForMathlib.Learning.EvolutionaryStability
 import FTQCLean.ForMathlib.Learning.VCG
 import FTQCLean.ForMathlib.Learning.NoRegretEquilibria
 import FTQCLean.ForMathlib.Learning.SelfishRouting
