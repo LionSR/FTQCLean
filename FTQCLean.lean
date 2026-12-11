@@ -562,6 +562,7 @@ import FTQCLean.ForMathlib.Combinatorics.Janson
 import FTQCLean.ForMathlib.Combinatorics.TriangleFree
 import FTQCLean.ForMathlib.Combinatorics.Vizing
 import FTQCLean.ForMathlib.Combinatorics.DependentRandomChoice
+import FTQCLean.ForMathlib.Combinatorics.EpsilonNet
 import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
