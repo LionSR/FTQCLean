@@ -307,7 +307,96 @@ theorem hasRepW_one_sub_prod {ι : Type*} (s : Finset ι) {Cs : ι → Finset Lo
     · rw [prod_insert hi]
       ring
 
--- SKEL unit=g15.magic_amprep size=M route=coefficient (-1)^|I| (|I| - 1) of the product over I
+omit [Fintype Loc] [DecidableEq Loc] in
+/-- Adding an index outside `s` raises the number of indices with value `1` by the indicator of
+the value `1` at the new index. -/
+theorem card_filter_insert_eq_one {ι : Type*} [DecidableEq ι] {s : Finset ι} {i : ι} (hi : i ∉ s)
+    (Gs : ι → Finset Loc → ℝ) (Φ : Finset Loc) :
+    #{j ∈ insert i s | Gs j Φ = 1} = #{j ∈ s | Gs j Φ = 1} + if Gs i Φ = 1 then 1 else 0 := by
+  rw [filter_insert]
+  split_ifs with hg
+  · rw [card_insert_of_notMem fun h => hi (mem_filter.mp h).1]
+  · rw [add_zero]
+
+omit [Fintype Loc] [DecidableEq Loc] in
+/-- For functions with values in `{0, 1}`, `∏ (1 - Gs i)` is the indicator that none of them
+is `1`. -/
+theorem prod_one_sub_eq_ite {ι : Type*} (s : Finset ι) {Gs : ι → Finset Loc → ℝ}
+    (hval : ∀ i ∈ s, ∀ Φ, Gs i Φ = 0 ∨ Gs i Φ = 1) (Φ : Finset Loc) :
+    ∏ i ∈ s, (1 - Gs i Φ) = if #{i ∈ s | Gs i Φ = 1} = 0 then 1 else 0 := by
+  split_ifs with h0
+  · refine prod_eq_one fun i hi => ?_
+    have hne : ¬Gs i Φ = 1 := filter_eq_empty_iff.mp (card_eq_zero.mp h0) hi
+    rcases hval i hi Φ with h | h
+    · rw [h, sub_zero]
+    · exact absurd h hne
+  · obtain ⟨i, hi⟩ := card_ne_zero.mp h0
+    rw [mem_filter] at hi
+    exact prod_eq_zero hi.1 (by rw [hi.2, sub_self])
+
+/-- The indicators that at least two, and that exactly one, of several `{0, 1}`-valued
+functions on disjoint supports are `1` have representations of costs
+`C(N, 2) ε ^ 2 (1 + ε) ^ (N - 2)` and `N ε (1 + ε) ^ (N - 1)`. -/
+theorem hasRepW_two_le_and_eq_one {ι : Type*} (s : Finset ι) {Cs : ι → Finset Loc}
+    {Gs : ι → Finset Loc → ℝ} {ε : ℝ} (hε : 0 ≤ ε) (h : ∀ i ∈ s, HasRepW ρ (Cs i) (Gs i) ε)
+    (hval : ∀ i ∈ s, ∀ Φ, Gs i Φ = 0 ∨ Gs i Φ = 1) (hd : (s : Set ι).PairwiseDisjoint Cs)
+    (hρ : ∀ l, 0 ≤ ρ l) :
+    HasRepW ρ (s.biUnion Cs) (fun Φ => if 2 ≤ #{i ∈ s | Gs i Φ = 1} then 1 else 0)
+      ((#s).choose 2 * ε ^ 2 * (1 + ε) ^ (#s - 2)) ∧
+    HasRepW ρ (s.biUnion Cs) (fun Φ => if #{i ∈ s | Gs i Φ = 1} = 1 then 1 else 0)
+      (#s * ε * (1 + ε) ^ (#s - 1)) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    exact ⟨(hasRepW_zero.congr fun Φ => by simp).mono (by simp) (by simp),
+      (hasRepW_zero.congr fun Φ => by simp).mono (by simp) (by simp)⟩
+  | insert i s hi ih =>
+    obtain ⟨hB, hO⟩ := ih (fun j hj => h j (mem_insert_of_mem hj))
+      (fun j hj => hval j (mem_insert_of_mem hj)) (hd.subset (by simp [Set.subset_insert]))
+    have hhi := h i (mem_insert_self i s)
+    have hdis := disjoint_biUnion_insert hd hi
+    have hZ : HasRepW ρ (s.biUnion Cs) (fun Φ => ∏ j ∈ s, (1 - Gs j Φ)) (∏ _j ∈ s, (1 + ε)) :=
+      HasRepW.prod s (fun j hj => ((hasRepW_one.sub (h j (mem_insert_of_mem hj)) hρ).mono
+        (empty_union _).subset le_rfl)) (hd.subset (by simp [Set.subset_insert])) hρ
+    have hsupp : ∀ A B : Finset Loc, A ⊆ Cs i ∪ s.biUnion Cs → B ⊆ Cs i ∪ s.biUnion Cs →
+        A ∪ B ⊆ (insert i s).biUnion Cs := fun A B hA hB => by
+      rw [biUnion_insert]
+      exact union_subset hA hB
+    have hval' := hval i (mem_insert_self i s)
+    rw [card_insert_of_notMem hi]
+    constructor
+    · refine ((hB.add (hhi.mul hO hdis hρ) hρ).congr fun Φ => ?_).mono
+        (hsupp _ _ subset_union_right subset_rfl) ?_
+      · rw [card_filter_insert_eq_one hi]
+        generalize #{j ∈ s | Gs j Φ = 1} = c
+        rcases hval' Φ with hg | hg
+        · simp [hg]
+        · simp only [hg]
+          norm_num
+          split_ifs <;> first | (exfalso; omega) | norm_num
+      · have hpow : (1 + ε) ^ (#s - 2) ≤ (1 + ε) ^ (#s - 1) :=
+          pow_le_pow_right₀ (by linarith) (by omega)
+        rw [Nat.choose_succ_succ', Nat.choose_one_right, show #s + 1 - 2 = #s - 1 by omega]
+        push_cast
+        nlinarith [mul_le_mul_of_nonneg_left hpow
+          (mul_nonneg (Nat.cast_nonneg ((#s).choose 2) : (0 : ℝ) ≤ _) (sq_nonneg ε))]
+    · refine ((((hO.sub (hhi.mul hO hdis hρ) hρ)).add (hhi.mul hZ hdis hρ) hρ).congr
+        fun Φ => ?_).mono (hsupp _ _ (hsupp _ _ subset_union_right subset_rfl |>.trans ?_)
+        subset_rfl) (le_of_eq ?_)
+      · rw [card_filter_insert_eq_one hi, prod_one_sub_eq_ite s
+          (fun j hj => hval j (mem_insert_of_mem hj))]
+        generalize #{j ∈ s | Gs j Φ = 1} = c
+        rcases hval' Φ with hg | hg <;> simp [hg]
+      · rw [biUnion_insert]
+      · rw [prod_const, Nat.add_sub_cancel]
+        rcases Nat.eq_zero_or_pos #s with h0 | h0
+        · simp [h0]
+        · obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_lt h0
+          rw [hn]
+          simp only [Nat.zero_add, Nat.add_sub_cancel]
+          push_cast
+          ring
+
 /-- **At least two of several events on disjoint supports**: for functions `Gs i` with values
 in `{0, 1}` and representations of cost `ε` on pairwise disjoint supports, the indicator that
 at least two of them are `1` has a representation of cost `C(N, 2) ε ^ 2 (1 + ε) ^ (N - 2)`,
@@ -317,7 +406,7 @@ theorem hasRepW_two_le {ι : Type*} (s : Finset ι) {Cs : ι → Finset Loc}
     (hval : ∀ i ∈ s, ∀ Φ, Gs i Φ = 0 ∨ Gs i Φ = 1) (hd : (s : Set ι).PairwiseDisjoint Cs)
     (hρ : ∀ l, 0 ≤ ρ l) :
     HasRepW ρ (s.biUnion Cs) (fun Φ => if 2 ≤ #{i ∈ s | Gs i Φ = 1} then 1 else 0)
-      ((#s).choose 2 * ε ^ 2 * (1 + ε) ^ (#s - 2)) := by
-  sorry
+      ((#s).choose 2 * ε ^ 2 * (1 + ε) ^ (#s - 2)) :=
+  (hasRepW_two_le_and_eq_one s hε h hval hd hρ).1
 
 end AmplitudeRep
