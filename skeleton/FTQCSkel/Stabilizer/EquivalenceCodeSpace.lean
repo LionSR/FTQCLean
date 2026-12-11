@@ -26,7 +26,6 @@ about code spaces.
 ## Main statements
 
 * `StabCode.LCEquiv.isEquivalent`: locally Clifford equivalent stabilizers are equivalent.
-* `StabCode.LCEquiv.reindex`: local Clifford equivalence is preserved by relabelling.
 * `StabCode.LCEquiv.exists_localUnitary`: locally Clifford equivalent stabilizers have code
   spaces related by a unitary on each qubit.
 * `StabCode.IsEquivalent.exists_reindex_lcEquiv`: an equivalence is a local Clifford
@@ -46,13 +45,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {S T : StabCode ι}
 /-- Locally Clifford equivalent stabilizers are equivalent: a local Clifford operation fixes
 `i` and preserves the support, hence the weight, of every Pauli operator. -/
 theorem LCEquiv.isEquivalent (h : LCEquiv S T) : S.IsEquivalent T := by
-  sorry
-
--- SKEL unit=g08.stab_equiv_code_space size=S route=conjugate the automorphism by the relabelling
-/-- Local Clifford equivalence is preserved by a permutation of the qubits of both
-stabilizers. -/
-theorem LCEquiv.reindex (h : LCEquiv S T) (σ : Equiv.Perm ι) :
-    LCEquiv (S.reindex σ) (T.reindex σ) := by
   sorry
 
 -- SKEL unit=g08.stab_equiv_code_space size=M route=induction on the closure; one-qubit `H`, `S`
