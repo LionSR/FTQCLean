@@ -648,4 +648,39 @@ theorem postSelectedErr_le {p : ℝ} (hp0 : 0 ≤ p)
     hp0 (by rw [hcard]; exact hp)
   rwa [hcard] at this
 
+/-- One round of distillation with the punctured Reed–Muller triorthogonal code: the
+post-selected output error rate as a function of the input rate. -/
+noncomputable def distillStep (p : ℝ) : ℝ :=
+  (triorthogonal hr hm).toCSSCode.logicalZErrProb p / (triorthogonal hr hm).toCSSCode.acceptProb p
+
+/-- **Recursive distillation with the punctured Reed–Muller triorthogonal codes.** Put
+`n = 2^m - 1`, `d = 2^{r+1} - 1` and `c = 2 (n choose d)`. If `p ≤ 1/(2n)` and `c p^{d-1} ≤ 1`,
+then after `l` rounds the error rate is at most `p (c p^{d-1})^{1 + d + ⋯ + d^{l-1}}`, which
+decays like `p^{d^l}`. -/
+theorem distillStep_iterate_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / (2 * ((2 ^ m - 1 : ℕ) : ℝ)))
+    (hθ : 2 * (((2 ^ m - 1).choose (2 ^ (r + 1) - 1) : ℕ) : ℝ) * p ^ (2 ^ (r + 1) - 1 - 1) ≤ 1)
+    (l : ℕ) :
+    0 ≤ (distillStep hr hm)^[l] p ∧
+      (distillStep hr hm)^[l] p ≤
+        p * (2 * (((2 ^ m - 1).choose (2 ^ (r + 1) - 1) : ℕ) : ℝ) * p ^ (2 ^ (r + 1) - 1 - 1)) ^
+          ∑ j ∈ range l, (2 ^ (r + 1) - 1 - 1 + 1) ^ j := by
+  have hd1 : 1 ≤ 2 ^ (r + 1) - 1 := by
+    have : 2 ≤ 2 ^ (r + 1) := by
+      calc 2 = 2 ^ 1 := by norm_num
+        _ ≤ 2 ^ (r + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    omega
+  have hn : (1 : ℝ) ≤ ((2 ^ m - 1 : ℕ) : ℝ) := by
+    have : 2 ≤ 2 ^ m := by
+      calc 2 = 2 ^ 1 := by norm_num
+        _ ≤ 2 ^ m := Nat.pow_le_pow_right (by norm_num) (by omega)
+    exact_mod_cast (by omega : 1 ≤ 2 ^ m - 1)
+  have hp1 : ∀ q, q ≤ p → q ≤ 1 := fun q hq => hq.trans (hp.trans (by
+    rw [div_le_one (by positivity)]; linarith))
+  refine iterate_le_mul_pow (by positivity) l hp0 hθ (fun q hq0 hqp => ?_) (fun q hq0 hqp => ?_)
+  · exact div_nonneg ((triorthogonal hr hm).toCSSCode.logicalZErrProb_nonneg hq0 (hp1 q hqp))
+      ((pow_nonneg (by linarith [hp1 q hqp]) _).trans
+        ((triorthogonal hr hm).toCSSCode.acceptProb_ge hq0 (hp1 q hqp)))
+  · rw [Nat.sub_add_cancel hd1]
+    exact postSelectedErr_le hr hm hq0 (hqp.trans hp)
+
 end PuncturedRMTriorthogonal
