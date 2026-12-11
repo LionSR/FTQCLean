@@ -583,6 +583,7 @@ import FTQCLean.ForMathlib.Learning.PACBayes
 import FTQCLean.ForMathlib.Learning.OnlineToBatch
 import FTQCLean.ForMathlib.Learning.Minimax
 import FTQCLean.ForMathlib.Learning.EXP3
+import FTQCLean.ForMathlib.Learning.LogRegret
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
