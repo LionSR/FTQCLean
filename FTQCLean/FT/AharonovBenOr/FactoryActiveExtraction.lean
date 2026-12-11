@@ -49,7 +49,9 @@ noncomputable def replacedDitRun (s : Schedule I) (C : LinearCode Dit I) (q : �
       eval (RepeatedExtraction.addressedExtraction f.pre))
     (eval (tailGates C q s.order))
 
-private theorem replacedDitRun_shift (s : Schedule I) (C : LinearCode Dit I) (q : ℕ)
+/-- Express replacement at the original gate as the existing fault-map
+expansion on a shifted supported input, without changing its cut. -/
+theorem replacedDitRun_shift (s : Schedule I) (C : LinearCode Dit I) (q : ℕ)
     (b e : W) (f : Cut I) (F : Matrix (Input I p) (Input I p) ℂ)
     (v : Joint) (hv : ∀ y, v y ≠ 0 → y.2 ∈ C) :
     let g := addressed (RepeatedExtraction.extractionGate (p := p) (f.report, f.wire))
