@@ -147,8 +147,117 @@ theorem wAmp_le : ∀ (n : ℕ) {c ω : ℝ}, 0 ≤ c → cohS * c ≤ 1 / 2 →
   have := one_add_wAmp_le n hc hh hω
   nlinarith
 
+section Lists
+
+variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
+
+omit [DecidableEq L] in
+/-- If `s` occurs only once, the first use of `q'` in a program reaching `s` is `s` only if `q'`
+is in the support of the operation at `s`. -/
+theorem mem_supp_of_firstUse_skel {s : L} {op : Op Q} {q' : Q} :
+    ∀ {P1 P2 : List (L × Op Q)}, s ∉ P1.map Prod.fst → s ∉ P2.map Prod.fst →
+      BitTower.firstUse (skel (P1 ++ (s, op) :: P2)) q' = some s → q' ∈ op.supp
+  | [], P2, _, h2, h => by
+    rw [List.nil_append, skel_cons, BitTower.firstUse_cons] at h
+    split_ifs at h with hq
+    · simpa using hq
+    · exact absurd (by simpa using BitTower.mem_of_firstUse h) h2
+  | (l0, op0) :: P1, P2, h1, h2, h => by
+    rw [List.cons_append, skel_cons, BitTower.firstUse_cons] at h
+    simp only [List.map_cons, List.mem_cons, not_or] at h1
+    split_ifs at h with hq
+    · exact absurd (Option.some_inj.mp h).symm h1.1
+    · exact mem_supp_of_firstUse_skel h1.2 h2 h
+
+theorem nextUse_ne_of_firstOn {q : Q} {s : L} {q' : Q} {l : L} :
+    ∀ {P1 P2 : List (L × Op Q)}, ((P1 ++ (s, .wait q) :: P2).map Prod.fst).Nodup →
+      (∀ x ∈ P1, q ∉ x.2.supp) → q' ∈ BitTower.outs (skel (P1 ++ (s, .wait q) :: P2)) l →
+      BitTower.nextUse (skel (P1 ++ (s, .wait q) :: P2)) l q' ≠ some s
+  | [], P2, hP, _, _, h => by
+    rw [List.nil_append, List.map_cons, List.nodup_cons] at hP
+    rw [List.nil_append, skel_cons] at h
+    simp only [BitTower.nextUse] at h
+    split_ifs at h
+    · exact hP.1 (by simpa using BitTower.mem_of_firstUse h)
+    · exact hP.1 (by simpa using BitTower.mem_of_nextUse h)
+  | (l0, op0) :: P1, P2, hP, h1, hq', h => by
+    rw [List.cons_append, List.map_cons, List.nodup_cons] at hP
+    rw [List.cons_append, skel_cons] at h hq'
+    simp only [BitTower.nextUse, BitTower.outs] at h hq'
+    split_ifs at h hq' with hl
+    · have hd := hP.2
+      rw [List.map_append, List.map_cons] at hd
+      have hs : s ∉ P1.map Prod.fst := fun hm =>
+        (List.nodup_append.mp hd).2.2 _ hm _ List.mem_cons_self rfl
+      have hs2 : s ∉ P2.map Prod.fst := (List.nodup_cons.mp (List.nodup_append.mp hd).2.1).1
+      have := mem_supp_of_firstUse_skel hs hs2 h
+      simp only [Op.supp, List.mem_singleton] at this
+      subst this
+      exact h1 _ List.mem_cons_self (by simpa using hq')
+    · exact nextUse_ne_of_firstOn hP.2 (fun x hx => h1 x (List.mem_cons_of_mem _ hx)) hq' h
+
+end Lists
+
+section Wiring
+
+open DagExRec
+
+variable {Loc Lk Le : Type*} {Lg : Loc → Type*} [DecidableEq Loc] [Fintype Loc]
+  [DecidableEq (Site Lk Le Lg)] (W : Wiring Loc Lk)
+
+/-- **Adding faults at the gadgets of locations consuming no link.** If every site of `G` is a
+gadget site of a location of `D`, no location of `D` consumes a link, and every location of `D`
+has at least `t + 1` gadget sites in `G`, then the bad locations for `Ψ ∪ G` are those for `Ψ`
+outside `D`, together with `D`. -/
+theorem bad_union_gad {t : ℕ} {Ψ G : Finset (Site Lk Le Lg)} {D : Finset Loc}
+    (hG : ∀ x ∈ G, ∃ j ∈ D, ∃ a, x = Site.gad j a) (hcons : ∀ k, W.cons k ∉ D)
+    (hD : ∀ j ∈ D, ∃ S ⊆ G, t + 1 ≤ #S ∧ ∀ x ∈ S, ∃ a, x = Site.gad j a) :
+    W.bad t (Ψ ∪ G) = W.bad t Ψ ∪ D := by
+  have key : ∀ n j, W.depth - W.rk j = n → j ∉ D →
+      W.flagBy (Wiring.countBad (Le := Le) (Lg := Lg) t) (Ψ ∪ G) j =
+        W.flagBy (Wiring.countBad (Le := Le) (Lg := Lg) t) Ψ j := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      intro j hn hj
+      have hcut : W.cutBy (Wiring.countBad (Le := Le) (Lg := Lg) t) (Ψ ∪ G) j =
+          W.cutBy (Wiring.countBad (Le := Le) (Lg := Lg) t) Ψ j := by
+        funext k
+        unfold Wiring.cutBy
+        split_ifs with hk
+        · have h1 := W.rk_lt k
+          have h2 := W.rk_lt_depth (W.cons k)
+          rw [hk] at h1
+          exact ih _ (by omega) _ rfl (hcons k)
+        · rfl
+      have hf : W.faultsIn (Ψ ∪ G) j (W.cutBy (Wiring.countBad (Le := Le) (Lg := Lg) t) Ψ j) =
+          W.faultsIn Ψ j (W.cutBy (Wiring.countBad (Le := Le) (Lg := Lg) t) Ψ j) := by
+        unfold Wiring.faultsIn
+        rw [filter_union, union_eq_left]
+        intro x hx
+        obtain ⟨hxG, hx⟩ := mem_filter.mp hx
+        obtain ⟨j', hj', a, rfl⟩ := hG x hxG
+        have := (W.inExRec_gad j _ j' a).mp hx
+        exact absurd (this ▸ hj') hj
+      rw [W.flagBy_eq, W.flagBy_eq, hcut, hf]
+  ext j
+  rw [mem_union, W.mem_badBy_iff_flagBy, W.mem_badBy_iff_flagBy]
+  by_cases hj : j ∈ D
+  · simp only [hj, or_true, iff_true]
+    obtain ⟨S, hSG, hS, hSj⟩ := hD j hj
+    have hsub : S ⊆ W.faultsIn (Ψ ∪ G) j (W.cutOf t (Ψ ∪ G) j) := by
+      intro x hx
+      refine mem_filter.mpr ⟨mem_union_right _ (hSG hx), ?_⟩
+      obtain ⟨a, rfl⟩ := hSj x hx
+      exact (W.inExRec_gad j _ j a).mpr rfl
+    rw [W.flagBy_eq, decide_eq_true_iff]
+    exact hS.trans (card_le_card hsub)
+  · simp only [hj, or_false]
+    rw [key _ j rfl hj]
+
+end Wiring
+
 open Classical in
--- SKEL unit=g15.magic_rates size=L route=wl r consumes no link; gadget sites lie in one exRec
 /-- **The bad locations of a level with an injection prefix.** For faults `Φ` of the next level,
 the bad locations are the bad locations of the faults of `Φ` in the simulation, together with
 the first location on every register qubit whose encoder has a fault: such a location consumes
@@ -159,7 +268,38 @@ theorem jbad_eq (lv : JLevel A R) (hg : JGood A lv) (Φ : Finset lv.next.B.L) :
         (Φ.preimage (Sum.inr : (sft (fixT lv.B lv.regT)).L → lv.next.B.L)
           Sum.inr_injective.injOn) ∪
       (univ.filter fun r => ∃ k, (Sum.inl (r, k) : lv.next.B.L) ∈ Φ).image lv.wl := by
-  sorry
+  set C := fixT lv.B lv.regT with hC
+  set G : Finset (sft C).L := univ.filter fun s => ∃ r, (∃ k, Sum.inl (r, k) ∈ Φ) ∧
+    ∃ i : Fin 7, s = gs C.prog (lv.wl r) (Sum.inr (false, i)) with hGdef
+  have hphi : phiS C lv.wl Φ = Φ.preimage Sum.inr Sum.inr_injective.injOn ∪ G := by
+    ext s
+    unfold phiS
+    simp only [mem_filter, mem_univ, true_and, mem_union, hGdef]
+    exact or_congr_left Finset.mem_preimage.symm
+  unfold jbad
+  rw [hphi]
+  refine bad_union_gad _ (fun x hx => ?_) (fun k hk => ?_) (fun j hj => ?_)
+  · obtain ⟨r, hr, i, rfl⟩ := (mem_filter.mp hx).2
+    exact ⟨lv.wl r, mem_image.mpr ⟨r, mem_filter.mpr ⟨mem_univ _, hr⟩, rfl⟩, _, rfl⟩
+  · obtain ⟨r, -, hr⟩ := mem_image.mp hk
+    obtain ⟨P1, P2, he, h1⟩ := firstOn_fixP (lv.mem_regT r) (hg.first r)
+    have hn := k.nextUse_eq
+    have ho := k.property.1
+    have hnd := C.nodup
+    change (fixP lv.regT lv.B.prog).map Prod.fst |>.Nodup at hnd
+    change BitTower.nextUse (skel (fixP lv.regT lv.B.prog)) _ _ = _ at hn
+    change _ ∈ BitTower.outs (skel (fixP lv.regT lv.B.prog)) _ at ho
+    rw [he] at hn ho hnd
+    exact nextUse_ne_of_firstOn hnd h1 ho (hn.trans (congrArg some hr.symm))
+  · obtain ⟨r, hr, rfl⟩ := mem_image.mp hj
+    refine ⟨univ.image fun i : Fin 7 => gs C.prog (lv.wl r) (Sum.inr (false, i)),
+      fun x hx => ?_, ?_, fun x hx => ?_⟩
+    · obtain ⟨i, -, rfl⟩ := mem_image.mp hx
+      exact mem_filter.mpr ⟨mem_univ _, r, (mem_filter.mp hr).2, i, rfl⟩
+    · rw [card_image_of_injective _ fun i i' h => by simpa using gs_injective _ h]
+      simp
+    · obtain ⟨i, -, rfl⟩ := mem_image.mp hx
+      exact ⟨_, rfl⟩
 
 section Push
 
