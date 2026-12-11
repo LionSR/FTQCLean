@@ -521,6 +521,7 @@ import FTQCLean.ForMathlib.Combinatorics.Dilworth
 import FTQCLean.ForMathlib.Combinatorics.LittlewoodOfford
 import FTQCLean.ForMathlib.Combinatorics.LoomisWhitney
 import FTQCLean.ForMathlib.Combinatorics.CommunicationComplexity
+import FTQCLean.ForMathlib.Combinatorics.CommunicationRank
 import FTQCLean.ForMathlib.Combinatorics.ErdosSzekeres
 import FTQCLean.ForMathlib.Combinatorics.Schur
 import FTQCLean.ForMathlib.Combinatorics.Bondy
@@ -572,6 +573,7 @@ import FTQCLean.ForMathlib.Combinatorics.KCenter
 import FTQCLean.ForMathlib.Combinatorics.VertexCoverApprox
 import FTQCLean.ForMathlib.Combinatorics.LoomisWhitney
 import FTQCLean.ForMathlib.Combinatorics.CommunicationComplexity
+import FTQCLean.ForMathlib.Combinatorics.CommunicationRank
 import FTQCLean.ForMathlib.Combinatorics.MotzkinStraus
 import FTQCLean.ForMathlib.Combinatorics.Ramsey333
 import FTQCLean.ForMathlib.Combinatorics.SmallRamsey
