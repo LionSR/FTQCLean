@@ -570,6 +570,7 @@ import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
 import FTQCLean.ForMathlib.Combinatorics.MatrixTree
 import FTQCLean.ForMathlib.Combinatorics.MarcusTardos
+import FTQCLean.ForMathlib.Combinatorics.StanleyWilf
 import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
