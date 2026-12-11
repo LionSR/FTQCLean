@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import Mathlib.Data.Finset.Image
 import Mathlib.Data.Finset.Insert
 import Mathlib.Data.Finset.Union
+import Mathlib.Data.Finset.Card
 import Mathlib.Logic.Function.Basic
 
 /-!
@@ -26,6 +27,8 @@ The **resolution rule** derives `(A ∖ {(y, true)}) ∪ (B ∖ {(y, false)})` f
   empty clause — by induction on the variables: refute `F|_{x = true}` and `F|_{x = false}`,
   lift, and resolve the unit clauses `{(x, false)}` and `{(x, true)}`.
 * `Resolution.derives_empty_iff`: `F` derives `∅` iff `F` is unsatisfiable.
+* `Resolution.card_le_two`: resolution on a 2-CNF only produces clauses of size `≤ 2`, over the
+  literals of `F` (`Resolution.derives_subset_lits`) — so 2-SAT is decided in polynomial time.
 
 ## References
 
@@ -170,5 +173,28 @@ theorem derives_empty_iff (F : Finset (Finset (V × Bool))) :
   refine ⟨fun h a ha => ?_, complete (vars F) F subset_rfl⟩
   obtain ⟨ℓ, hℓ, -⟩ := sound h a ha
   simp at hℓ
+
+/-- **2-CNF is closed under resolution**: from clauses of size `≤ 2` only clauses of size `≤ 2`
+are derived. Together with `derives_empty_iff`, a 2-CNF over `n` variables is decided by
+saturating the polynomially many clauses of size `≤ 2` over its literals. -/
+theorem card_le_two {F : Finset (Finset (V × Bool))} (hF : ∀ D ∈ F, D.card ≤ 2)
+    {C : Finset (V × Bool)} (h : Derives F C) : C.card ≤ 2 := by
+  induction h with
+  | ax hC => exact hF _ hC
+  | @res A B y _ _ hA hB ihA ihB =>
+    refine (card_union_le _ _).trans ?_
+    rw [card_erase_of_mem hA, card_erase_of_mem hB]
+    have := card_pos.mpr ⟨_, hA⟩
+    have := card_pos.mpr ⟨_, hB⟩
+    omega
+
+/-- Derived clauses use only literals occurring in `F`, so (with `card_le_two`) resolution on a
+2-CNF stays inside the finite set of clauses of size `≤ 2` over the literals of `F`. -/
+theorem derives_subset_lits {F : Finset (Finset (V × Bool))} {C : Finset (V × Bool)}
+    (h : Derives F C) : C ⊆ F.biUnion id := by
+  induction h with
+  | ax hC => exact subset_biUnion_of_mem id hC
+  | res y _ _ _ _ ihA ihB =>
+    exact union_subset ((erase_subset _ _).trans ihA) ((erase_subset _ _).trans ihB)
 
 end Resolution
