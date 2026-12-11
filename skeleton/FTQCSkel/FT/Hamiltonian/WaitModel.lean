@@ -41,18 +41,43 @@ open QCoh CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLim
 
 variable {Out : Type} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
--- SKEL unit=g15.wait_thm155 size=S route=the index in the program increases along the program
 /-- One location per time step, in the order of the program, is a schedule. -/
-theorem isSched_seqTime (D : STower.Circuit Out) : IsSched D.prog (seqTime D) := by
-  sorry
+theorem isSched_seqTime (D : STower.Circuit Out) : IsSched D.prog (seqTime D) :=
+  List.pairwise_iff_getElem.2 fun i j hi hj hij _ => by
+    rw [seqTime_getElem, seqTime_getElem]
+    exact hij
 
--- SKEL unit=g15.wait_thm155 size=S route=a location of the step or a waiting cell; unfold wprog
 /-- In the filled program a location acts on the qubit `q` at the step `j` exactly when `q` is
 alive at `j`. -/
 theorem busy_wprog_iff {L Q : Type} [DecidableEq Q] [Fintype L] [Fintype Q]
     (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (j : ℕ) (q : Q) :
     Busy (wprog P τ) (wtime P τ) j q ↔ Alive P τ j q := by
-  sorry
+  constructor
+  · rintro ⟨x, hx, hxj, hq⟩
+    simp only [wprog, wlayer, List.mem_flatMap, List.mem_range, List.mem_append, List.mem_map,
+      List.mem_filter, Finset.mem_toList, Finset.mem_univ, true_and] at hx
+    obtain ⟨i, -, ⟨y, ⟨hy, -⟩, rfl⟩ | ⟨c, -, rfl⟩⟩ := hx
+    · exact ⟨⟨y, hy, hq, hxj.le⟩, ⟨y, hy, hq, hxj.ge⟩⟩
+    · have hqc : q = c.val.2 := Finset.mem_singleton.1 hq
+      have hcj : (c.val.1 : ℕ) = j := hxj
+      have h := c.property.1
+      rw [hcj, ← hqc] at h
+      exact h
+  · intro h
+    have hj : j < wsteps τ := by
+      obtain ⟨y, -, -, hy⟩ := h.2
+      exact lt_of_le_of_lt hy (lt_wsteps τ y.1)
+    by_cases hb : Busy P τ j q
+    · obtain ⟨x, hx, hxj, hq⟩ := hb
+      refine ⟨(Sum.inl x.1, x.2), ?_, hxj, hq⟩
+      simp only [wprog, wlayer, List.mem_flatMap, List.mem_range, List.mem_append, List.mem_map,
+        List.mem_filter]
+      exact ⟨j, hj, Or.inl ⟨x, ⟨hx, by simpa using hxj⟩, rfl⟩⟩
+    · let c : WCell P τ := ⟨(⟨j, hj⟩, q), h, hb⟩
+      refine ⟨(Sum.inr c, CSSTower.Op.wait q), ?_, rfl, Finset.mem_singleton_self q⟩
+      simp only [wprog, wlayer, List.mem_flatMap, List.mem_range, List.mem_append, List.mem_map,
+        List.mem_filter, Finset.mem_toList, Finset.mem_univ, true_and]
+      exact ⟨j, hj, Or.inr ⟨c, by simp [c], rfl⟩⟩
 
 open scoped Classical in
 -- SKEL unit=g15.wait_thm155 size=L route=as exists_hamModel; one term per qubit, cloc its location
