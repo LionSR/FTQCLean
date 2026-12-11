@@ -591,6 +591,7 @@ import FTQCLean.ForMathlib.Combinatorics.BordaCount
 import FTQCLean.ForMathlib.Combinatorics.Banzhaf
 import FTQCLean.ForMathlib.Combinatorics.McGarvey
 import FTQCLean.ForMathlib.Combinatorics.KemenyYoung
+import FTQCLean.ForMathlib.Combinatorics.Schulze
 import FTQCLean.ForMathlib.Combinatorics.CycleLemma
 import FTQCLean.ForMathlib.Combinatorics.BellmanFord
 import FTQCLean.ForMathlib.Combinatorics.GallaiPotentials
