@@ -493,7 +493,6 @@ import FTQCLean.ForMathlib.Coding.NetworkMenger
 import FTQCLean.ForMathlib.Coding.Huffman
 import FTQCLean.ForMathlib.Coding.LeftoverHash
 import FTQCLean.ForMathlib.Coding.CountMinSketch
-import FTQCLean.ForMathlib.Coding.VTCodes
 import FTQCLean.ForMathlib.Coding.PerfectSecrecy
 import FTQCLean.ForMathlib.Coding.TwoSourceExtractor
 import FTQCLean.ForMathlib.Coding.KWiseIndependence
