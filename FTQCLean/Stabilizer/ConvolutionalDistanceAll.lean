@@ -245,7 +245,7 @@ theorem conjTranspose_submatrix_one_mul {m n : Type*} [Fintype m] [DecidableEq m
     [DecidableEq n] {f : n → m} (hf : Function.Injective f) :
     ((1 : Matrix m m ℂ).submatrix id f)ᴴ * (1 : Matrix m m ℂ).submatrix id f = 1 := by
   ext x y
-  simp [mul_apply, one_apply, hf.eq_iff]
+  simp [Matrix.mul_apply, Matrix.one_apply, hf.eq_iff]
 
 /-- **`Q_1` is an arbitrary block code** (Gottesman, Definition 9.3, p. 146): every code on the
 `n_1 = a + (t - r)` qubits of dimension `2 ^ k` is the first code of some quantum convolutional
@@ -285,7 +285,7 @@ theorem exists_encoder_code_zero_eq {r s t a k : ℕ} (hs : 0 < s) (hsr : s ≤ 
     conjTranspose_submatrix_one_mul fun x x' h => congrArg Prod.fst (φ.injective h)
   obtain ⟨U, hU⟩ := Matrix.exists_unitary_mul_eq_of_conjTranspose_mul_eq V' J (hV'.trans hJ.symm)
   set Um : Matrix (Qb a × Qb (t - r)) (Qb a × Qb (t - r)) ℂ := U.val
-  have hUU : Umᴴ * Um = 1 := Matrix.mem_unitaryGroup_iff'.1 U.2
+  have hUU : Umᴴ * Um = 1 := Matrix.mem_unitaryGroup_iff'.1 U.property
   obtain ⟨ψ⟩ : Nonempty ((Qb (t - r) × (Qb s × Qb (r - s))) ≃ (Qb r × Qb (t - r))) :=
     Fintype.card_eq.1 (by
       simp only [Fintype.card_prod, Fintype.card_fun, ZMod.card, Fintype.card_fin, ← pow_add]
@@ -299,7 +299,7 @@ theorem exists_encoder_code_zero_eq {r s t a k : ℕ} (hs : 0 < s) (hsr : s ≤ 
       simp only [hV'_def, submatrix_apply, id_eq] at this
       rw [show e (pa σ, pm σ) = σ from hcfg σ] at this
       rw [this]
-      simp [hP_def, hJ_def, mul_apply]
+      simp [hP_def, hJ_def, Matrix.mul_apply]
     rw [Encoder.code, ← hVQ, Matrix.range_mulVecLin]
     congr 1
     ext v

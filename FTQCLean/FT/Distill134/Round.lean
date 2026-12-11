@@ -235,7 +235,7 @@ followed by decoding. -/
 theorem decodeLogical_of_eq_zero {out : Q15 → L1} (h : ∀ a, a ≠ pAll → out a = 0) :
     decodeLogical out = decL := by
   rw [decodeLogical, ← mDec_eq_decL]
-  congr 1
+  refine congrArg (· * _) ?_
   exact contractExcept_congr pAll fun a ha => by rw [h a ha]
 
 /-- **Steps 6–7 are a gadget from the 15 blocks to the output block** with per-block input

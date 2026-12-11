@@ -596,6 +596,8 @@ theorem cnot_ideal_register {c a t : Fin n} (hca : c ≠ a) (hat : a ≠ t) (hct
 
 variable {Ω : Type*}
 
+set_option maxHeartbeats 400000 in
+-- unfolding the run of the four lifted steps to the product of their ideal operations
 /-- **The CNOT program.** Four two-patch steps on the pairs `(a, s)`, `(c, a)`, `(a, t)`,
 `(a, s')` (`s`, `s'` any spectator patches) whose ideal operations on the run `ω` are the reset
 of the left patch to `|+̄⟩`, the `Z̄ Z̄` parity projection, the `X̄ X̄` parity projection and the
