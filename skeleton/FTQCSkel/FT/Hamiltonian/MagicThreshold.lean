@@ -1,0 +1,219 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.Tower.CompiledDistilled
+import FTQCSkel.FT.Hamiltonian.MagicCausal
+import FTQCSkel.FT.Hamiltonian.MagicDistill
+import FTQCSkel.FT.Hamiltonian.MagicSupport
+
+/-!
+# Theorem 15.5 in the Hamiltonian model for universal circuits
+
+The threshold theorem for the Hamiltonian model of Definition 15.2 on the towers with magic
+states: circuits of Clifford gates and `T` gates, the `T` gates performed by magic-state
+injection with classically controlled corrections, the magic states distilled inside the tower.
+
+The proof assembles the earlier files. The evolution is the sum of the fault-path operators
+(`QHam.FFHamModel.sum_W`), locally bounded with the rate `m η` (`isLocallyBounded_W`). At a
+configuration, a fault-path operator is that of the circuit of the record decoded from the
+register (`W_apply`), so a nonzero component gives this record positive probability under Pauli
+faults in the path (`QHam.HamModel.recDistI_pos_of_W`), hence the logical record positive
+probability at the level `0` under faults in the bad set of the path
+(`QHam.exists_level0_of_recDistI_pos`). If the bad set contains no malignant set, the outcome is
+one of the ideal circuit. The other paths have small total norm: grouped by their bad set they
+are locally bounded with two rates (`QHam.isLocallyBounded_jpush`), and the malignant sets cost
+`(1 + c_n) ^ N (1 + malCost r ω_n) ^ K - 1` (`QHam.norm_sum_malSet_le`).
+
+## Main definitions
+
+* `QHam.wrongProbFF`: the probability of the outcomes of ideal probability zero, in a state of a
+  level with feed-forward.
+
+## Main statements
+
+* `QHam.wrongProbFF_le_of_good`: the outcomes of ideal probability zero come from the fault
+  paths with a bad set that is not good.
+* `QHam.wrongProbFF_inj_le`: raw magic states injected at every level, without distillation.
+* `QHam.wrongProbFF_distill_le`: magic states distilled by `r` rounds inside the tower.
+* `QHam.word_distilled_wrongProbFF_le`: words of Clifford and `T` gates, an explicit bound at
+  every number of rounds and every level.
+* `QHam.exists_distilled_word_of_ffHamModel`: Theorem 15.5 in the Hamiltonian model for words
+  over a universal gate set.
+
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
+Section 15.8.3, Definition 15.2 (p. 308), Theorem 15.5 (p. 309), Lemma 15.6 and Lemma 15.7
+(p. 312); Sections 13.2 and 13.4-13.5 for the magic states.
+-/
+
+open Matrix Finset
+
+open scoped ComplexOrder
+
+namespace QHam
+
+open QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarkovianLimit
+  MTower MInj QFF DistillTower CDist MagicRealize MagicTwirl GateTeleportation
+  CompilingMultiQubit CompilingBudget SolovayKitaev CompilingEmbedded
+
+variable {Out : Type} [DecidableEq Out] {H : Type*} [NormedAddCommGroup H]
+  [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- **The probability of an impossible outcome with feed-forward**: the total weight, in a
+state `Ψ` of a level `lv`, of the configurations whose outcome (the readout of the logical
+record decoded from the register) has probability `0` in the distribution `ideal`. -/
+noncomputable def wrongProbFF {A : FCircuit Out} (ideal : Out → ℝ) (lv : ILevel A)
+    (Ψ : StateSp (Cfg lv.B.L lv.B.Q) H) : ℝ :=
+  ∑ p with ideal (A.C.readout (lv.dec (regRec lv.B.prog p.1))) = 0, ‖Ψ p‖ ^ 2
+
+section Tower
+
+variable {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R]
+
+omit [DecidableEq Out] in
+-- SKEL unit=g15.magic_thm155 size=M route=sum_W, W_apply, recDistI_pos_of_W, level reduction
+/-- **The impossible outcomes come from the fault paths with a bad set that is not good.** Let
+the register of magic states be in a unit vector `ψ`, and let `good` be a property of the sets
+of locations of the level `0` such that, for every logical record `κ`, Pauli faults confined to
+a good set give `κ` positive probability only if the outcome of `κ` has nonzero probability in
+`ideal`. Then, for a Hamiltonian model with feed-forward of the level `n`, the probability of an
+outcome of `ideal`-probability zero is at most the squared norm of the sum of the fault-path
+operators whose bad set at the level `0` is not good, times `‖h₀‖ ^ 2`. -/
+theorem wrongProbFF_le_of_good (M : MagicIn A R) (n : ℕ) {ψ : (R → F2) → ℂ}
+    (hψ : ∑ τ, ‖ψ τ‖ ^ 2 = 1) {r : ℕ}
+    (Mh : FFHamModel ((jlevel M n).toI (vecMulVec ψ (star ψ))) H r) (ideal : Out → ℝ)
+    (good : Finset (jlevel M 0).B.L → Prop) [DecidablePred good]
+    (hgood : ∀ (κ : A.C.L → Bool) (Ω₀ : Finset (jlevel M 0).B.L)
+      (G : (jlevel M 0).B.L → Fault), good Ω₀ → (∀ l, l ∉ Ω₀ → G l = 0) →
+      0 < bornLawI (((jlevel M 0).toI (vecMulVec ψ (star ψ))).slice κ)
+        ((jlevel M 0).toI (vecMulVec ψ (star ψ))).inp G κ → ideal (A.C.readout κ) ≠ 0)
+    (h₀ : H) :
+    wrongProbFF ideal ((jlevel M n).toI (vecMulVec ψ (star ψ)))
+        (Mh.evolution (vec 0 (isoM (jlevel M n).ι *ᵥ ψ) h₀)) ≤
+      (‖∑ Ω with ¬ good (jbadTo M n Ω), Mh.W Ω‖ * ‖h₀‖) ^ 2 := by
+  sorry
+
+-- SKEL unit=g15.magic_thm155 size=M route=good := empty; jpush, norm_sum_nonempty_le, wAmp_le
+/-- **The Hamiltonian model on the tower with raw magic states injected at every level.** For a
+Hamiltonian model with feed-forward of the level `n`, with coupling terms of norm at most `η`,
+at most `m` of them at each location, and `m η` at most half the threshold `1 / 10484640`, an
+outcome that the circuit on the register `ψ` never gives has probability at most
+`(((1 + c_n) ^ N (1 + 38 m η) ^ K - 1) ‖h₀‖) ^ 2`, with `c_n = cAmp n (m η)`, `N` the number of
+locations of the circuit and `K` the number of register qubits. The second factor does not
+decrease with the level: the raw magic states are as noisy as the physical locations. -/
+theorem wrongProbFF_inj_le (M : MagicIn A R) (n : ℕ) {ψ : (R → F2) → ℂ}
+    (hψ : ∑ τ, ‖ψ τ‖ ^ 2 = 1) {r : ℕ}
+    (Mh : FFHamModel ((jlevel M n).toI (vecMulVec ψ (star ψ))) H r) {η : ℝ} {m : ℕ}
+    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a s‖ ≤ η)
+    (hm : ∀ l, locCount Mh.cloc Mh.steps (some l) ≤ m) (hlt : cohS * (m * η) ≤ 1 / 2)
+    (h₀ : H) :
+    wrongProbFF (A.adaptLaw (embed M.ι (vecMulVec ψ (star ψ))))
+        ((jlevel M n).toI (vecMulVec ψ (star ψ)))
+        (Mh.evolution (vec 0 (isoM (jlevel M n).ι *ᵥ ψ) h₀)) ≤
+      (((1 + cAmp n (m * η)) ^ Fintype.card A.C.L * (1 + 38 * (m * η)) ^ Fintype.card R - 1) *
+        ‖h₀‖) ^ 2 := by
+  sorry
+
+end Tower
+
+section Distilled
+
+variable [Finite Out] {Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out)
+  (M : MagicIn A Rm)
+
+-- SKEL unit=g15.magic_thm155 size=M route=good := no malignant set; norm_sum_malSet_le
+/-- **The Hamiltonian model on the tower with magic states distilled inside the tower.** For the
+level `n` of the tower of the composite of `A` and `r`-round factories, on raw magic states
+`|T⟩`, and a Hamiltonian model with feed-forward with coupling terms of norm at most `η`, at
+most `m` of them at each location, `m η` at most half the threshold `1 / 10484640`: an outcome
+that `A` never gives on perfect magic states has probability at most
+`(((1 + c_n) ^ N (1 + malCost r (38 m η)) ^ K - 1) ‖h₀‖) ^ 2`, with `c_n = cAmp n (m η)`, `N` the
+number of locations of the composite and `K` the number of magic qubits of `A`. -/
+theorem wrongProbFF_distill_le (r n : ℕ) {k : ℕ}
+    (Mh : FFHamModel ((jlevel (compMagic A M (Fac.depth r)) n).toI sigmaT) H k) {η : ℝ} {m : ℕ}
+    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a s‖ ≤ η)
+    (hm : ∀ l, locCount Mh.cloc Mh.steps (some l) ≤ m) (hlt : cohS * (m * η) ≤ 1 / 2)
+    (h₀ : H) :
+    wrongProbFF (A.adaptLaw (embed M.ι sigmaT))
+        ((jlevel (compMagic A M (Fac.depth r)) n).toI sigmaT)
+        (Mh.evolution (vec 0 (isoM (jlevel (compMagic A M (Fac.depth r)) n).ι *ᵥ tT) h₀)) ≤
+      (((1 + cAmp n (m * η)) ^ Fintype.card (comp A M (Fac.depth r)).C.L *
+        (1 + malCost r (38 * (m * η))) ^ Fintype.card Rm - 1) * ‖h₀‖) ^ 2 := by
+  sorry
+
+end Distilled
+
+section Words
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+
+-- SKEL unit=g15.magic_thm155 size=M route=wrongProbFF_distill_le, cAmp_eq, malCost_le, counts
+/-- **The Hamiltonian model on words of Clifford and `T` gates, at every number of rounds and
+every level.** For a word `gl` over the gate set of Clifford gates and `T`, `T†` on the register
+`ι`, realized with `T` by injection and the magic states distilled by `r` rounds at the level
+`n` of the tower (`CDist.dlev`), and a Hamiltonian model with feed-forward with coupling terms
+of norm at most `η`, at most `m` at each location, `m η ≤ 1 / 20969280`: an outcome that the
+measurement of the word applied to `|0…0⟩` never gives has probability at most
+`(((1 + (c m η) ^ (2 ^ n) / c) ^ N (1 + (7980 m η) ^ (2 ^ r) / 210) ^ k - 1) ‖h₀‖) ^ 2`, with
+`c = 10484640`, `k` the length of the word and `N = 20 · 15 ^ r k + 4 k + 2 |ι|`. -/
+theorem word_distilled_wrongProbFF_le (gl : List (RGate ι)) (r n : ℕ) {k : ℕ}
+    (Mh : FFHamModel ((dlev gl r n).toI sigmaT) H k) {η : ℝ} {m : ℕ}
+    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a s‖ ≤ η)
+    (hm : ∀ l, locCount Mh.cloc Mh.steps (some l) ≤ m) (hlt : m * η ≤ 1 / 20969280)
+    (h₀ : H) :
+    wrongProbFF (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1)))
+        ((dlev gl r n).toI sigmaT)
+        (Mh.evolution (vec 0 (isoM (dlev gl r n).ι *ᵥ tT) h₀)) ≤
+      (((1 + (10484640 * (m * η)) ^ 2 ^ n / 10484640) ^ locB r gl.length (Fintype.card ι) *
+        (1 + (7980 * (m * η)) ^ 2 ^ r / 210) ^ gl.length - 1) * ‖h₀‖) ^ 2 := by
+  sorry
+
+-- SKEL unit=g15.magic_thm155 size=M route=choose r for the factories, then n for the tower
+/-- **Theorem 15.5 in the Hamiltonian model of Definition 15.2 for words over a universal gate
+set** (Gottesman, Theorem 15.5, p. 309, with Definition 15.2, p. 308). Let the coupling of
+system and bath be a sum of terms of norm at most `η`, each acting during a time step on the
+qubits of one location of the step and the bath, at most `m` of them at each location, with
+`m η ≤ 1 / 20969280`. For every word `gl` of Clifford gates and `T`, `T†` and every accuracy
+`0 < δ ≤ 1` there are a number of rounds of distillation `r` and a level `n` such that the
+fault-tolerant circuit has at most `450 ^ n (20 · 15 ^ r k + 4 k + 2 |ι|)` locations (`k` the
+length of the word) and, for every Hamiltonian model with feed-forward of this circuit, with any
+bath and any Hamiltonian of the bath, the final state gives an outcome that the measurement of
+the word applied to `|0…0⟩` never gives with probability at most `(δ ‖h₀‖) ^ 2`. The evolution is
+unitary (`QHam.FFHamModel.evolution_mem_unitary`).
+
+**Scope restriction (relative to Theorem 15.5):**
+* the conclusion bounds the probability of the outcomes of ideal probability zero, not the
+  statistical distance to the ideal distribution; for a word whose ideal distribution has full
+  support it says nothing;
+* the circuits are exact words of Clifford gates and `T`, `T†`; the approximation of arbitrary
+  gates is the Solovay-Kitaev theorem, not composed here;
+* the fault-tolerant simulation is the Steane tower with injection and 15-to-1 distillation
+  `CDist.dlev`; the raw magic states are perfect `|T⟩` on the input qubits of the factories at
+  the physical level, each followed by a wait location and its encoders, which are coupled to
+  the bath: a faulty preparation of the raw states is modelled by these locations only;
+* the numbers `r` and `n` are not given in closed form; `QHam.word_distilled_wrongProbFF_le`
+  bounds the error at every `r` and `n`, from which a polylogarithmic overhead follows;
+* the controller is noiseless and instantaneous and a location is scheduled after the locations
+  of smaller rank (`QHam.FFHamModel`); the schedule is given as data and the coupling acts on a
+  qubit only during the steps in which a location acts on it, as in `QHam.HamModel`: a waiting
+  qubit is coupled to the bath only where the circuit has a wait location;
+* the bath is any complete inner product space with a pure initial state `h₀`; the Hamiltonian
+  of the bath and the coupling terms are bounded, self-adjoint and continuous in time during
+  each time step; the cells of the record are noiseless, as in Definition 15.2;
+* the threshold is `η ≤ 1 / (20969280 m)`, explicit and not optimized. -/
+theorem exists_distilled_word_of_ffHamModel (gl : List (RGate ι)) {η : ℝ} (hη0 : 0 ≤ η) {m : ℕ}
+    (hlt : m * η ≤ 1 / 20969280) {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
+    ∃ r n : ℕ, Fintype.card (dlev gl r n).B.L ≤ 450 ^ n * locB r gl.length (Fintype.card ι) ∧
+      ∀ (k : ℕ) (Mh : FFHamModel ((dlev gl r n).toI sigmaT) H k),
+        (∀ a, ∀ s ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a s‖ ≤ η) →
+        (∀ l, locCount Mh.cloc Mh.steps (some l) ≤ m) → ∀ h₀ : H,
+        wrongProbFF
+          (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1)))
+          ((dlev gl r n).toI sigmaT)
+          (Mh.evolution (vec 0 (isoM (dlev gl r n).ι *ᵥ tT) h₀)) ≤ (δ * ‖h₀‖) ^ 2 := by
+  sorry
+
+end Words
+
+end QHam

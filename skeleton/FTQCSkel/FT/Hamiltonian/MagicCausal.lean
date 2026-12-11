@@ -1,0 +1,123 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCSkel.FT.Hamiltonian.MagicModel
+
+/-!
+# The Hamiltonian evolution with feed-forward is causal
+
+The cells of the record written in earlier time steps are constants of the motion of the later
+steps, and on the states in which they have given values the controlled system Hamiltonian of a
+step is that of the circuit of the record decoded from them. Hence the component of the final
+state at a configuration `p` is the one produced by the Hamiltonian model of the single circuit
+of the record decoded from the register of `p`; the same holds for every fault-path operator.
+This reduces the Hamiltonian model with feed-forward to the Hamiltonian model `QHam.HamModel` of
+the circuits of the logical records, the Hamiltonian counterpart of `QFF.FFNoise.pathOp_apply`.
+
+## Main definitions
+
+* `QHam.FFHamModel.pastProj`: the projection onto the configurations whose cells of the earlier
+  time steps have given values.
+
+## Main statements
+
+* `NonMarkovianModel.timeOrderedExp_mul_eq_of_agree`: two generators that agree on the range of
+  an element commuting with one of them have evolutions that agree there.
+* `QHam.FFHamModel.stepEvol_mul_pastProj`: one time step.
+* `QHam.FFHamModel.W_apply`, `QHam.FFHamModel.evolution_apply`: causality of the fault-path
+  operators and of the evolution.
+
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
+Section 15.8.3, Definition 15.2 (p. 308): the classical computer is noiseless, so measurement
+outcomes, once recorded, are not changed by the later evolution.
+-/
+
+open Matrix Finset
+
+namespace NonMarkovianModel
+
+variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [NormOneClass A] [CompleteSpace A]
+
+-- SKEL unit=g15.magic_causal size=M route=powers, stepExp, Riemann products, then the limit
+/-- **Evolutions of generators that agree on the range of `P`.** If `X s * P = Y s * P` and `P`
+commutes with `Y s` at all times, the time-ordered exponentials of `X` and `Y` agree after
+multiplication by `P`. -/
+theorem timeOrderedExp_mul_eq_of_agree {X Y : ℝ → A} {P : A} {T : ℝ} (hT : 0 ≤ T)
+    (hX : ContinuousOn X (Set.Icc 0 T)) (hY : ContinuousOn Y (Set.Icc 0 T))
+    (hc : ∀ s ∈ Set.Ico 0 T, Commute P (Y s)) (h : ∀ s ∈ Set.Ico 0 T, X s * P = Y s * P) :
+    timeOrderedExp X T * P = timeOrderedExp Y T * P := by
+  sorry
+
+end NonMarkovianModel
+
+namespace QHam
+
+open QCoh CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLimit MTower QFF
+
+variable {Out : Type} {A : FCircuit Out} {H : Type*} [NormedAddCommGroup H]
+  [InnerProductSpace ℂ H] [CompleteSpace H]
+
+namespace FFHamModel
+
+variable {lv : ILevel A} {r : ℕ} (M : FFHamModel lv H r)
+
+/-- **The projection onto a past of the record**: the component at a configuration is kept when
+the cells of the locations performed before the time step `j` have the values of the register
+`c`, and set to zero otherwise. -/
+noncomputable def pastProj (j : ℕ) (c : lv.B.L → Bool) : CoherentTower.Op (Cfg lv.B.L lv.B.Q) H :=
+  selOp (fun s : lv.B.L → Bool => decide (∀ l, M.time l < j → s l = c l))
+    fun b => if b then 1 else 0
+
+/-- The projection onto a past of the record, at a configuration. -/
+theorem pastProj_apply (j : ℕ) (c : lv.B.L → Bool) (Ψ : StateSp (Cfg lv.B.L lv.B.Q) H)
+    (p : Cfg lv.B.L lv.B.Q) :
+    M.pastProj j c Ψ p = if ∀ l, M.time l < j → p.1 l = c l then Ψ p else 0 := by
+  rw [pastProj, selOp_apply]
+  by_cases h : ∀ l, M.time l < j → p.1 l = c l
+  · rw [ite_eq_left h, decide_eq_true h]
+    rfl
+  · rw [ite_eq_right h, decide_eq_false h]
+    rfl
+
+-- SKEL unit=g15.magic_causal size=M route=terms of step j act on its cells, qubits and bath only
+/-- **One time step is causal**: on the states whose cells of the earlier time steps are those of
+the register `c`, the evolution of the step `j` with the coupling switched off outside `Ξ` is
+that of the model of the record decoded from `c`. -/
+theorem stepEvol_mul_pastProj (hg : IGood A lv) (Ξ : Finset (Option lv.B.L)) {j : ℕ}
+    (hj : j < M.steps) (c : lv.B.L → Bool) :
+    timeOrderedExp (fun s => ∑ i, blockTerms M.HS M.HB M.hSB M.cloc Ξ j i s) 1 *
+        M.pastProj j c =
+      (M.slice (lv.dec (regRec lv.B.prog c))).stepEvol Ξ j * M.pastProj j c := by
+  sorry
+
+-- SKEL unit=g15.magic_causal size=M route=induction on the steps with pastProj of the register p
+/-- **The evolution with the coupling switched off outside `Ξ` is causal.** -/
+theorem switchedEvolution_apply (hg : IGood A lv) (Ξ : Finset (Option lv.B.L))
+    (Ψ : StateSp (Cfg lv.B.L lv.B.Q) H) (p : Cfg lv.B.L lv.B.Q) :
+    switchedEvolution M.HS M.HB M.hSB M.cloc M.steps Ξ Ψ p =
+      switchedEvolution (M.slice (lv.dec (regRec lv.B.prog p.1))).HS M.HB M.hSB M.cloc
+        M.steps Ξ Ψ p := by
+  sorry
+
+-- SKEL unit=g15.magic_causal size=S route=limitW is a signed sum of switched evolutions
+/-- **The fault-path operators with feed-forward are causal**: at a configuration `p`, the
+fault-path operator of `Ω` is that of the Hamiltonian model of the circuit of the record decoded
+from the register of `p`. -/
+theorem W_apply (hg : IGood A lv) (Ω : Finset lv.B.L) (Ψ : StateSp (Cfg lv.B.L lv.B.Q) H)
+    (p : Cfg lv.B.L lv.B.Q) :
+    M.W Ω Ψ p = (M.slice (lv.dec (regRec lv.B.prog p.1))).W Ω Ψ p := by
+  sorry
+
+-- SKEL unit=g15.magic_causal size=S route=sum_W of both models and W_apply
+/-- **The evolution with feed-forward is causal**: at a configuration `p` it is the evolution of
+the Hamiltonian model of the circuit of the record decoded from the register of `p`. -/
+theorem evolution_apply (hg : IGood A lv) (Ψ : StateSp (Cfg lv.B.L lv.B.Q) H)
+    (p : Cfg lv.B.L lv.B.Q) :
+    M.evolution Ψ p = (M.slice (lv.dec (regRec lv.B.prog p.1))).evolution Ψ p := by
+  sorry
+
+end FFHamModel
+
+end QHam
