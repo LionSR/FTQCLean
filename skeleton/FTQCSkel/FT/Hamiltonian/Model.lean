@@ -153,25 +153,45 @@ theorem mem_layer {j : ℕ} {x : D.L × CSSTower.Op D.Q} :
     x ∈ M.layer j ↔ x ∈ D.prog ∧ M.time x.1 = j := by
   simp [layer]
 
--- SKEL unit=g15.ham_step size=S route=⌊j + s⌋₊ = j (Nat.floor_eq_iff) and Int.fract (j + s) = s
---   (Int.fract_natCast_add, Int.fract_eq_self) on [0, 1); the labels with time j are the labels
---   of the layer, without repetition (D.nodup, D.complete)
+/-- The labels of the locations of a time step are distinct. -/
+theorem nodup_layer (j : ℕ) : ((M.layer j).map Prod.fst).Nodup :=
+  D.nodup.sublist ((List.filter_sublist).map _)
+
+/-- The labels of the locations of the time step `j` are the labels of time `j`. -/
+theorem toFinset_layer (j : ℕ) :
+    ((M.layer j).map Prod.fst).toFinset = univ.filter fun l => M.time l = j := by
+  ext l
+  simp only [List.mem_toFinset, List.mem_map, mem_layer, Finset.mem_filter, mem_univ, true_and]
+  constructor
+  · rintro ⟨x, ⟨_, hx⟩, rfl⟩
+    exact hx
+  · intro h
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (D.complete l)
+    exact ⟨x, ⟨hx, h⟩, rfl⟩
+
 /-- The system Hamiltonian during the time step `j`: the sum of the terms of its locations. -/
 theorem HS_add (j : ℕ) {s : ℝ} (hs : s ∈ Set.Ico (0 : ℝ) 1) :
     M.HS (j + s) = ((M.layer j).map fun x => cellMat x.1 (M.k x.1 s)).sum := by
-  sorry
+  have hfl : ⌊(j : ℝ) + s⌋₊ = j := by
+    rw [Nat.floor_eq_iff (by linarith [hs.1, (Nat.cast_nonneg j : (0 : ℝ) ≤ j)])]
+    constructor <;> linarith [hs.1, hs.2]
+  have hfr : Int.fract ((j : ℝ) + s) = s := by
+    rw [Int.fract_natCast_add, Int.fract_eq_self.mpr hs]
+  rw [HS, hfl, hfr, ← toFinset_layer, List.sum_toFinset _ (M.nodup_layer j), List.map_map]
+  rfl
 
--- SKEL unit=g15.ham_step size=S route=a sum of self-adjoint operators (isSelfAdjoint_cellMat,
---   k_isHermitian)
 /-- The system Hamiltonian is self-adjoint. -/
-theorem HS_isSelfAdjoint (s : ℝ) : IsSelfAdjoint (M.HS s) := by
-  sorry
+theorem HS_isSelfAdjoint (s : ℝ) : IsSelfAdjoint (M.HS s) :=
+  isSelfAdjoint_sum _ fun l _ => isSelfAdjoint_cellMat l (M.k_isHermitian l _)
 
--- SKEL unit=g15.ham_step size=S route=the representative on the step j is the sum of the terms
---   of the layer (HS_add), continuous on [0, 1] by continuous_cellMat and k_continuousOn
 /-- The system Hamiltonian is continuous during each time step. -/
 theorem HS_stepwise : IsStepwiseContinuous M.HS M.steps := by
-  sorry
+  intro j _
+  have h1 : ∀ x ∈ M.layer j, ContinuousOn (fun s => (cellMat x.1 (M.k x.1 s) :
+      CoherentTower.Op (Cfg D.L D.Q) H)) (Set.Icc 0 1) := fun x _ =>
+    (continuous_cellMat (H := H) x.1).comp_continuousOn (M.k_continuousOn x.1)
+  have hc := continuousOn_list_sum (M.layer j) h1
+  exact ⟨_, hc, fun s hs => M.HS_add j hs⟩
 
 -- SKEL unit=g15.ham_step size=L route=on [0, 1) the generator is X + Y (sum_fullTerms, HS_add):
 --   X the terms of the locations of the layer outside Ξ, Y the terms of the others, H_B and the

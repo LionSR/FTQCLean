@@ -378,11 +378,58 @@ noncomputable def rotProtoT (L T : ℕ) : Protocol (N L) :=
 
 variable {L : ℕ}
 
+/-- The initial region lies in the full cross. -/
+theorem start_le_merged4 {x y : ℕ} (h : start L x y = true) : merged4 L x y = true := by
+  simp only [start, uni, merged4, merged3, merged2, merged1, Bool.or_eq_true] at h ⊢
+  tauto
+
+/-- The initial region (the data patch and the four ancilla patches) is diagonally closed: two
+diagonal check sites of different patches never occur, since the patches are separated by the
+seams. -/
+theorem start_diag : DiagClosed (start L) := by
+  intro x y u v hc hf hq hd1 hd2
+  have ha := a_def L
+  have hb := b_def L
+  simp only [start, uni, patchD, ancT, ancR, ancB, ancL, box, isQ, Bool.or_eq_true,
+    Bool.and_eq_true, decide_eq_true_eq, beq_eq_false_iff_ne, ne_eq] at hc hf hq ⊢
+  rcases hc with hc | hc | hc | hc | hc <;>
+  rcases hf with hf | hf | hf | hf | hf <;>
+  exact ⟨by pick_disj, by pick_disj⟩
+
 /-- **The initial stage of the rotation is of CSS type**: the checks of the data patch and of
 the four ancilla patches commute, and `X̄_D`, `Z̄_D` commute with the checks of the other type. -/
 theorem isCSS_stageD (hL : 2 ≤ L) : (stageD L).IsCSS := by
-  -- SKEL unit=g17.rotation_rounds size=M route=checkSupp_dot_checkSupp, O empty; boxes separated
-  sorry
+  have h4 : ∀ x y, uni (start L) emptyR x y = true → merged4 L x y = true := by
+    intro x y h
+    rw [uni_emptyR] at h
+    exact start_le_merged4 h
+  have hsep : Separated (start L) emptyR := fun _ _ _ _ _ h => by simp [emptyR] at h
+  have hM4 : ∀ u v, start L u v = true → isQ u v = true → merged4 L u v = true :=
+    fun _ _ h _ => start_le_merged4 h
+  refine ⟨fun g hg g' hg' => ?_, fun τ g hg => ?_⟩
+  · rw [stageD_gens] at hg hg'
+    obtain ⟨c, -, -, hc, hct, rfl⟩ := mem_gensOf.1 hg
+    obtain ⟨f, -, -, hf, hft, rfl⟩ := mem_gensOf.1 hg'
+    have h := checkSupp_dot_checkSupp L h4 hsep (start_diag.cornerSelf true) hc hct
+      (by rwa [uni_emptyR]) hft
+    rwa [uni_emptyR, dotProduct_comm] at h
+  · rw [stageD_gens] at hg
+    obtain ⟨⟨x, y⟩, -, -, hc, hct, rfl⟩ := mem_gensOf.1 hg
+    dsimp only at hc hct
+    obtain ⟨hx, hy, -, -⟩ := merged4_bounds (start_le_merged4 hc)
+    cases τ
+    · change Z0 L ⬝ᵥ _ = 0
+      rw [Z0, vseg_dot_checkSupp L hx hy hM4 (fun u v h => by region_arith) (by region_arith)
+        (by clear * - hct; region_arith)]
+      clear hM4 h4 hsep
+      unfold_regions
+      ind_omega
+    · change X0 L ⬝ᵥ _ = 0
+      rw [X0, hseg_dot_checkSupp L hx hy hM4 (fun u v h => by region_arith) (by region_arith)
+        (by clear * - hct; region_arith)]
+      clear hM4 h4 hsep
+      unfold_regions
+      ind_omega
 
 /-- **Every stage of the rotation is of CSS type**, and so is its initial stage. -/
 theorem isCSS_rotRounds (hL : 2 ≤ L) :
