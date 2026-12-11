@@ -118,7 +118,6 @@ theorem encoderMatrix_mulVec_magicLog :
   rw [magicLog, Matrix.mulVec_mulVec]
   exact F₁.toLogicalFrame.encoderMatrix_mul_conjTranspose_mulVec z₁ (magicAnc_mem_codeSpace F z j)
 
--- SKEL unit=g13.magic_gadget size=S route=range of the encoder is the span of the two states
 /-- **An operator preserving the code of the magic ancilla is a logical operator of it**: if `A`
 maps the two states spanning the code space into the code space, then `A enc = enc Ā` with
 `Ā = enc† A enc`. -/
@@ -126,7 +125,16 @@ theorem mul_encoderMatrix_of_mem {A : Matrix (Fin 2 × ι → F2) (Fin 2 × ι �
     (h₀ : A *ᵥ magicAnc F z j ∈ (magicCode F z j).codeSpace)
     (h₁ : A *ᵥ magicAnc₁ F z j ∈ (magicCode F z j).codeSpace) :
     A * F₁.encoderMatrix z₁ = F₁.encoderMatrix z₁ * logicalOf F₁ z₁ A := by
-  sorry
+  refine matrix_eq_of_forall_mulVec fun x => ?_
+  have hx : F₁.encoderMatrix z₁ *ᵥ x ∈ Submodule.span ℂ {magicAnc F z j, magicAnc₁ F z j} := by
+    rw [← codeSpace_magicCode, ← F₁.toLogicalFrame.range_encoderMatrix z₁]
+    exact LinearMap.mem_range_self _ x
+  obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.1 hx
+  have hA : A *ᵥ (F₁.encoderMatrix z₁ *ᵥ x) ∈ (magicCode F z j).codeSpace := by
+    rw [← hab, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mulVec_smul]
+    exact add_mem (Submodule.smul_mem _ _ h₀) (Submodule.smul_mem _ _ h₁)
+  simpa only [logicalOf, Matrix.mulVec_mulVec, Matrix.mul_assoc] using
+    (F₁.toLogicalFrame.encoderMatrix_mul_conjTranspose_mulVec z₁ hA).symm
 
 /-- The measured operator is a logical operator of the code of the magic ancilla. -/
 theorem piKron_magicW_mul_encoderMatrix {W : ι → Matrix F2 F2 ℂ}
@@ -165,10 +173,16 @@ theorem corrLog_mulVec_logProj {W : ι → Matrix F2 F2 ℂ}
       (logProj (logicalOf F₁ z₁ (Matrix.piKron (magicW F W j))) o *ᵥ y) = c • magicLog F₁ z₁ := by
   sorry
 
--- SKEL unit=g13.magic_gadget size=S route=four cases of (a, b), entrywise
 /-- The one-qubit Hermitian Pauli matrices are unitary. -/
 theorem siteHerm_mem_unitaryGroup (a b : F2) : siteHerm a b ∈ Matrix.unitaryGroup F2 ℂ := by
-  sorry
+  have h : star (siteHerm a b) = siteHerm a b := by
+    ext t s
+    rw [Matrix.star_apply]
+    rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one t with rfl | rfl <;>
+      rcases F2.eq_zero_or_eq_one s with rfl | rfl <;> simp [siteHerm, F2.add_self]
+  rw [Matrix.mem_unitaryGroup_iff, h, siteHerm_mul_self]
 
 omit [DecidableEq ι] in
 theorem corrW_mem_unitaryGroup (p : Fin 2 × ι) : corrW F j p ∈ Matrix.unitaryGroup F2 ℂ := by
