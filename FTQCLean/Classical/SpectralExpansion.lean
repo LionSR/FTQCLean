@@ -21,8 +21,15 @@ adjacency form bounded by `λ` on vectors orthogonal to the all-ones vector):
 * **Vertex expansion** (`ExpanderMixing.card_neighbors_ge`). If `|S| ≤ n / 2`, then `S` has at
   least `(d - λ) |S| / (2 d)` neighbours outside it.
 
+* **Hoffman's ratio bound** (`ExpanderMixing.card_mul_le_of_indep`). If the smallest adjacency
+  eigenvalue is at least `-λ` (on vectors orthogonal to `1`), every independent set has at most
+  `λ n / (d + λ)` vertices: apply the form to `1_S - |S|/n`, on which it equals `-d |S|² / n`.
+  Hence `χ(G) ≥ 1 + d / λ` (`ExpanderMixing.add_le_mul_of_coloring`).
+
 ## References
 
+* A. J. Hoffman, *On eigenvalues and colorings of graphs*, in Graph Theory and its Applications,
+  Academic Press (1970).
 * J. Dodziuk, *Difference equations, isoperimetric inequality and transience of certain random
   walks*, Trans. Amer. Math. Soc. 284 (1984).
 * N. Alon and V. D. Milman, *λ₁, isoperimetric inequalities for graphs, and superconcentrators*,
@@ -176,5 +183,102 @@ theorem card_neighbors_ge (hd : G.IsRegularOfDegree d) {lam : ℝ} (hlam : 0 ≤
           exact_mod_cast this
       _ = d * #N := by rw [sum_const, nsmul_eq_mul, mul_comm]
   linarith
+
+/-! ### The Hoffman ratio bound -/
+
+omit [DecidableEq V] in
+/-- **Hoffman's ratio bound.** If the adjacency form satisfies `B(x, x) ≥ -λ ‖x‖²` on vectors
+orthogonal to the all-ones vector (smallest eigenvalue `≥ -λ`), every independent set `S` of a
+`d`-regular graph satisfies `|S| (d + λ) ≤ λ n`. -/
+theorem card_mul_le_of_indep (hd : G.IsRegularOfDegree d) {lam : ℝ} (hlam : 0 ≤ lam)
+    (hmin : ∀ x : V → ℝ, ∑ v, x v = 0 → -lam * ∑ v, x v ^ 2 ≤ bil G x x) {S : Finset V}
+    (hS : ∀ u ∈ S, ∀ w ∈ S, ¬ G.Adj u w) :
+    #S * (d + lam) ≤ lam * Fintype.card V := by
+  classical
+  rcases isEmpty_or_nonempty V with hV | hV
+  · have : S = ∅ := Finset.eq_empty_of_isEmpty S
+    simp [this]
+  set n : ℝ := (Fintype.card V : ℝ) with hn
+  have hn0 : 0 < n := by rw [hn]; exact_mod_cast Fintype.card_pos
+  have hc : (#Sᶜ : ℝ) = n - #S := by
+    rw [card_compl, Nat.cast_sub (card_le_univ S)]
+  set a : ℝ := #S / n
+  set x : V → ℝ := fun v => ind S v + -a
+  have hsx : ∑ v, x v = 0 := by
+    simp only [x, sum_add_distrib, sum_ind, sum_const, card_univ, nsmul_eq_mul, a]
+    field_simp
+    ring
+  have hxx : ∑ v, x v ^ 2 = #S * #Sᶜ / n := by
+    have hexp : ∑ v, x v ^ 2 = ∑ v, ind S v ^ 2 - 2 * a * ∑ v, ind S v + n * a ^ 2 := by
+      simp only [x, add_sq, sum_add_distrib, ← sum_mul, sum_const, card_univ, nsmul_eq_mul, hn]
+      rw [← mul_sum]
+      ring
+    rw [hexp, sum_ind_sq, sum_ind, hc]
+    simp only [a]
+    field_simp
+    ring
+  have hB : bil G x x = bil G (ind S) (ind S) - d * #S * #S / n := by
+    have := bil_add_const hd (ind S) (ind S) (-a) (-a)
+    simp only [x]
+    rw [this, sum_ind]
+    simp only [a]
+    field_simp
+    ring
+  have h0 : bil G (ind S) (ind S) = 0 := by
+    rw [bil_ind]
+    refine sum_eq_zero fun u hu => ?_
+    rw [Nat.cast_eq_zero, card_eq_zero, eq_empty_iff_forall_notMem]
+    intro w hw
+    rw [mem_inter, SimpleGraph.mem_neighborFinset] at hw
+    exact hS u hu w hw.2 hw.1
+  have hle := hmin x hsx
+  rw [hB, hxx, h0, hc] at hle
+  -- `-d |S|² / n ≥ -λ |S| (n - |S|) / n`
+  have key : (d : ℝ) * #S * #S ≤ lam * #S * (n - #S) := by
+    have h1 : -lam * (#S * (n - #S) / n) * n ≤ (0 - d * #S * #S / n) * n :=
+      mul_le_mul_of_nonneg_right hle hn0.le
+    have e1 : -lam * (#S * (n - #S) / n) * n = -(lam * #S * (n - #S)) := by field_simp
+    have e2 : (0 - d * #S * #S / n) * n = -(d * #S * #S) := by
+      rw [zero_sub, neg_mul, div_mul_cancel₀ _ hn0.ne']
+    rw [e1, e2] at h1
+    linarith
+  rcases (Nat.cast_nonneg (α := ℝ) #S).lt_or_eq with hpos | hzero
+  · have : (d : ℝ) * #S ≤ lam * (n - #S) := by
+      have h2 : (#S : ℝ) * ((d : ℝ) * #S) ≤ #S * (lam * (n - #S)) := by nlinarith
+      exact le_of_mul_le_mul_left h2 hpos
+    nlinarith
+  · rw [← hzero, zero_mul]
+    positivity
+
+omit [DecidableEq V] in
+/-- **Hoffman's bound on the chromatic number.** If the vertices of a `d`-regular graph with
+smallest adjacency eigenvalue `≥ -λ` are properly coloured with `k` colours, then
+`d + λ ≤ k λ`, i.e. `χ ≥ 1 + d / λ`. -/
+theorem add_le_mul_of_coloring (hd : G.IsRegularOfDegree d) {lam : ℝ} (hlam : 0 ≤ lam)
+    (hmin : ∀ x : V → ℝ, ∑ v, x v = 0 → -lam * ∑ v, x v ^ 2 ≤ bil G x x) [Nonempty V] {k : ℕ}
+    (c : V → Fin k) (hc : ∀ u w, G.Adj u w → c u ≠ c w) :
+    d + lam ≤ k * lam := by
+  have hn0 : (0 : ℝ) < Fintype.card V := by exact_mod_cast Fintype.card_pos
+  have hclass : ∀ i : Fin k, (#(univ.filter (c · = i)) : ℝ) * (d + lam) ≤
+      lam * Fintype.card V := fun i =>
+    card_mul_le_of_indep hd hlam hmin fun u hu w hw hadj =>
+      hc u w hadj (by rw [(mem_filter.mp hu).2, (mem_filter.mp hw).2])
+  have hsum : (Fintype.card V : ℝ) = ∑ i : Fin k, (#(univ.filter (c · = i)) : ℝ) := by
+    rw [← card_univ, card_eq_sum_card_fiberwise (f := c) (t := univ) fun _ _ => mem_univ _]
+    push_cast
+    rfl
+  have h1 : ∑ i : Fin k, (#(univ.filter (c · = i)) : ℝ) * (d + lam) ≤
+      k * (lam * Fintype.card V) := by
+    calc ∑ i : Fin k, (#(univ.filter (c · = i)) : ℝ) * (d + lam)
+        ≤ ∑ _i : Fin k, lam * Fintype.card V := sum_le_sum fun i _ => hclass i
+      _ = k * (lam * Fintype.card V) := by rw [sum_const, card_univ, Fintype.card_fin,
+          nsmul_eq_mul]
+  have : (Fintype.card V : ℝ) * (d + lam) ≤ k * (lam * Fintype.card V) := by
+    calc (Fintype.card V : ℝ) * (d + lam)
+        = ∑ i : Fin k, (#(univ.filter (c · = i)) : ℝ) * (d + lam) := by
+          rw [← sum_mul, ← hsum]
+      _ ≤ _ := h1
+  have : (Fintype.card V : ℝ) * (d + lam) ≤ (Fintype.card V : ℝ) * (k * lam) := by linarith
+  exact le_of_mul_le_mul_left this hn0
 
 end ExpanderMixing
