@@ -40,6 +40,8 @@ namespace QHam
 
 open CSSTower HTower STower ATower MTower MInj DistillTower AmplitudeRep
 
+local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
+
 /-- **The amplitude of the malignant sets of leaves of an `r`-round factory** at the leaf rate
 `ω`: at least two of fifteen sub-factories are malignant. -/
 noncomputable def malCost : ℕ → ℝ → ℝ
@@ -81,7 +83,46 @@ theorem malCost_le : ∀ (r : ℕ) {ω : ℝ}, 0 ≤ ω → 210 * ω ≤ 1 →
       _ ≤ 210 * ((210 * ω) ^ (2 ^ r) / 210) ^ 2 := by nlinarith [pow_le_pow_left₀ h0 ih 2]
       _ = (210 * ω) ^ (2 ^ (r + 1)) / 210 := by rw [pow_succ 2, pow_mul]; ring
 
--- SKEL unit=g15.magic_distill size=M route=induction on r with hasRepW_two_le over the 15 copies
+/-- The number of magic inputs of the distillation gadget. -/
+theorem card_Q15 : Fintype.card Q15 = 15 := by
+  rw [← Fintype.card_congr DistillCircuit.ptE, Fintype.card_fin]
+
+/-- **The malignant sets of one more round, read on a fault path**: a fault path contains the
+image of a malignant set of the next round iff at least two of the fifteen copies have a
+malignant set of the previous round whose image it contains. -/
+theorem exists_stepMal_iff (F : Fac) {Loc : Type} [DecidableEq Loc] (emb : Q15 × F.Lv ↪ Loc)
+    (Φ : Finset Loc) :
+    (∃ S ∈ stepMal F, S.map emb ⊆ Φ) ↔
+      2 ≤ #{p : Q15 | ∃ S ∈ F.mal, S.map ((pe p).trans emb) ⊆ Φ} := by
+  have hmap : ∀ (p : Q15) (S : Finset F.Lv), (S.map (pe p)).map emb = S.map ((pe p).trans emb) :=
+    fun p S => map_map _ _ _
+  constructor
+  · rintro ⟨S, hS, hΦ⟩
+    simp only [stepMal, mem_biUnion, mem_image, mem_product] at hS
+    obtain ⟨pp, hpp, ⟨S1, S2⟩, ⟨h1, h2⟩, rfl⟩ := hS
+    have hne : pp.1 ≠ pp.2 := fun e => by
+      simp only [pairsQ, mem_filter, mem_univ, true_and, e] at hpp
+      exact lt_irrefl _ hpp
+    rw [map_union, union_subset_iff, hmap, hmap] at hΦ
+    refine one_lt_card.mpr ⟨pp.1, ?_, pp.2, ?_, hne⟩
+    · exact mem_filter.mpr ⟨mem_univ _, S1, h1, hΦ.1⟩
+    · exact mem_filter.mpr ⟨mem_univ _, S2, h2, hΦ.2⟩
+  · intro h
+    obtain ⟨p, hp, q, hq, hpq⟩ := one_lt_card.mp h
+    obtain ⟨-, S1, h1, hΦ1⟩ := mem_filter.mp hp
+    obtain ⟨-, S2, h2, hΦ2⟩ := mem_filter.mp hq
+    rcases lt_or_gt_of_ne (fun e => hpq (idx_injective e)) with hlt | hlt
+    · refine ⟨S1.map (pe p) ∪ S2.map (pe q), ?_, ?_⟩
+      · exact mem_biUnion.mpr ⟨(p, q), mem_filter.mpr ⟨mem_univ _, hlt⟩,
+          mem_image.mpr ⟨(S1, S2), mem_product.mpr ⟨h1, h2⟩, rfl⟩⟩
+      · rw [map_union, union_subset_iff, hmap, hmap]
+        exact ⟨hΦ1, hΦ2⟩
+    · refine ⟨S2.map (pe q) ∪ S1.map (pe p), ?_, ?_⟩
+      · exact mem_biUnion.mpr ⟨(q, p), mem_filter.mpr ⟨mem_univ _, hlt⟩,
+          mem_image.mpr ⟨(S2, S1), mem_product.mpr ⟨h2, h1⟩, rfl⟩⟩
+      · rw [map_union, union_subset_iff, hmap, hmap]
+        exact ⟨hΦ2, hΦ1⟩
+
 /-- **The malignant indicator of a factory has a representation of cost `malCost r ω`.** For
 leaves embedded in a set of locations with rates at most `ω` on the leaves, the indicator that a
 fault path contains a malignant set of leaves of the `r`-round factory has an amplitude
@@ -90,8 +131,46 @@ theorem hasRepW_mal : ∀ (r : ℕ) {Loc : Type} [Fintype Loc] [DecidableEq Loc]
     (emb : (Fac.depth r).Lv ↪ Loc) {ρ : Loc → ℝ} {ω : ℝ}, (∀ l, 0 ≤ ρ l) →
     (∀ x, ρ (emb x) ≤ ω) →
     HasRepW ρ (univ.map emb)
-      (fun Φ => if ∃ S ∈ (Fac.depth r).mal, S.map emb ⊆ Φ then 1 else 0) (malCost r ω) := by
-  sorry
+      (fun Φ => if ∃ S ∈ (Fac.depth r).mal, S.map emb ⊆ Φ then 1 else 0) (malCost r ω)
+  | 0, Loc, _, _, emb, ρ, ω, hρ0, hρ => by
+    refine ((hasRepW_mem ρ (emb ())).congr fun Φ => ?_).mono
+      (singleton_subset_iff.mpr (mem_map_of_mem _ (mem_univ _))) (hρ ())
+    have key : (∃ S ∈ (Fac.depth 0).mal, S.map emb ⊆ Φ) ↔ emb () ∈ Φ := by
+      change (∃ S ∈ ({{()}} : Finset (Finset Unit)), S.map emb ⊆ Φ) ↔ _
+      simp only [mem_singleton, exists_eq_left]
+      refine ⟨fun h => h (mem_map_of_mem emb (mem_singleton_self _)), fun h x hx => ?_⟩
+      obtain ⟨u, -, rfl⟩ := mem_map.mp hx
+      exact h
+    simp only [key]
+  | r + 1, Loc, _, _, emb, ρ, ω, hρ0, hρ => by
+    let F := Fac.depth r
+    let e : Q15 × F.Lv ↪ Loc := emb
+    have ih : ∀ p : Q15, HasRepW ρ (univ.map ((pe p).trans e))
+        (fun Φ => if ∃ S ∈ F.mal, S.map ((pe p).trans e) ⊆ Φ then 1 else 0) (malCost r ω) :=
+      fun p => hasRepW_mal r ((pe p).trans e) hρ0 fun x => hρ (p, x)
+    have h0 := (ih (DistillCircuit.ptE 0)).cost_nonneg hρ0
+    have h2 := hasRepW_two_le (univ : Finset Q15) h0 (fun p _ => ih p)
+      (fun p _ Φ => by split_ifs <;> simp) ?_ hρ0
+    · refine (h2.congr fun Φ => ?_).mono ?_ (le_of_eq ?_)
+      · have key : (∃ S ∈ (Fac.depth (r + 1)).mal, S.map emb ⊆ Φ) ↔
+            2 ≤ #{p : Q15 | ∃ S ∈ F.mal, S.map ((pe p).trans e) ⊆ Φ} :=
+          exists_stepMal_iff F e Φ
+        simp only [key]
+        congr 3
+        ext p
+        simp
+      · intro l hl
+        obtain ⟨p, -, hl⟩ := mem_biUnion.mp hl
+        obtain ⟨x, -, rfl⟩ := mem_map.mp hl
+        exact mem_map.mpr ⟨(p, x), mem_univ _, rfl⟩
+      · rw [card_univ, card_Q15]
+        simp only [malCost, Nat.choose_two_right]
+        norm_num
+    · intro p _ q _ hpq
+      refine disjoint_left.mpr fun l hl hl' => ?_
+      obtain ⟨x, -, rfl⟩ := mem_map.mp hl
+      obtain ⟨y, -, hy⟩ := mem_map.mp hl'
+      exact hpq (congrArg Prod.fst (e.injective hy)).symm
 
 section Level0
 
