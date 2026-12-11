@@ -810,6 +810,7 @@ import FTQCLean.ForMathlib.Probability.ReservoirSampling
 import FTQCLean.ForMathlib.Probability.Birthday
 import FTQCLean.ForMathlib.Probability.PaleyZygmund
 import FTQCLean.ForMathlib.Probability.Karger
+import FTQCLean.ForMathlib.Probability.VonNeumannExtractor
 import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
