@@ -29,6 +29,10 @@ and these are distinct because the blocks meet only in `p`.
 * **Steiner triple systems** (`DesignLDPC.steiner_le_hammingNorm`): the code checked by the triples
   of an STS(`v`) has minimum distance at least `(v + 1) / 2`.
 
+**Majority-logic decoding** (`DesignLDPC.decode_add`). Flipping each bit for which more than half
+of its checks fail corrects every error of weight at most `r / 2`, in one step; for `PG(2, q)`
+that is `(q + 1) / 2` errors (`DesignLDPC.projective_decode`).
+
 ## References
 
 * J. L. Massey, *Threshold Decoding*, MIT Press (1963).
@@ -137,5 +141,107 @@ theorem steiner_le_hammingNorm {B : Finset (Finset X)} (hD : Designs.IsDesign 2 
   have := le_hammingNorm (IsDesign.inter_le_one hD) (r := (Fintype.card X - 1) / 2)
     (fun p => (IsDesign.rep_eq hD (by norm_num) p).ge) hx hx0
   omega
+
+/-! ### One-step majority-logic decoding -/
+
+/-- The number of checks through `p` violated by `y`. -/
+def failed (B : Finset (Finset X)) (y : X → ZMod 2) (p : X) : ℕ :=
+  #((B.filter (p ∈ ·)).filter fun b => ∑ i ∈ b, y i ≠ 0)
+
+/-- **One-step majority-logic decoding:** flip every bit for which more than half of its checks
+fail. -/
+def decode (B : Finset (Finset X)) (y : X → ZMod 2) : X → ZMod 2 := fun p =>
+  if #(B.filter (p ∈ ·)) < 2 * failed B y p then y p + 1 else y p
+
+omit [Fintype X] in
+/-- Through a point `p`, at most `|E \ {p}|` blocks meet `E \ {p}`. -/
+theorem card_filter_meet_le {B : Finset (Finset X)} (hB : IsPartialLinear B) (p : X)
+    (E : Finset X) :
+    #((B.filter (p ∈ ·)).filter fun b => ∃ q ∈ b, q ≠ p ∧ q ∈ E) ≤ #(E.erase p) := by
+  classical
+  let f : Finset X → X := fun b => if h : ∃ q ∈ b, q ≠ p ∧ q ∈ E then h.choose else p
+  have hf : ∀ b ∈ (B.filter (p ∈ ·)).filter fun b => ∃ q ∈ b, q ≠ p ∧ q ∈ E,
+      f b ∈ b ∧ f b ≠ p ∧ f b ∈ E := by
+    intro b hb
+    have h := (mem_filter.1 hb).2
+    simp only [f, h, dite_true]
+    exact h.choose_spec
+  refine card_le_card_of_injOn f (fun b hb => ?_) fun b hb b' hb' heq => ?_
+  · have h := hf b hb
+    exact mem_erase.2 ⟨h.2.1, h.2.2⟩
+  · have h1 := hf b hb
+    have h2 := hf b' hb'
+    simp only [coe_filter, mem_filter] at hb hb'
+    exact hB b hb.1.1 b' hb'.1.1 p (f b) (Ne.symm h1.2.1) hb.1.2 h1.1 hb'.1.2 (heq ▸ h2.1)
+
+/-- **One-step majority-logic decoding corrects `⌊r/2⌋` errors** when the checks through each
+point are orthogonal on it: if `c ∈ C(B)` and the error `e` has `2 wt(e) ≤ r_p` for every point,
+then `decode (c + e) = c`. An erroneous bit fails all but at most `wt(e) - 1` of its `r_p` checks;
+a correct bit fails at most `wt(e)` of them. -/
+theorem decode_add {B : Finset (Finset X)} (hB : IsPartialLinear B) {c e : X → ZMod 2}
+    (hc : c ∈ code B) (he : ∀ p, 2 * hammingNorm e ≤ #(B.filter (p ∈ ·))) :
+    decode B (c + e) = c := by
+  set E := univ.filter fun i => e i ≠ 0
+  have hE : #E = hammingNorm e := rfl
+  have hsyn : ∀ b ∈ B, ∑ i ∈ b, (c + e) i = ∑ i ∈ b, e i := fun b hb => by
+    simp only [Pi.add_apply, sum_add_distrib, hc b hb, zero_add]
+  funext p
+  have hfail : failed B (c + e) p = #((B.filter (p ∈ ·)).filter fun b => ∑ i ∈ b, e i ≠ 0) := by
+    unfold failed
+    congr 1
+    refine filter_congr fun b hb => ?_
+    rw [hsyn b (mem_filter.1 hb).1]
+  have hm := card_filter_meet_le hB p E
+  have hp' := he p
+  by_cases hp : e p = 0
+  · -- a correct bit: every failing check meets `E \ {p}`
+    have hsub : ((B.filter (p ∈ ·)).filter fun b => ∑ i ∈ b, e i ≠ 0) ⊆
+        (B.filter (p ∈ ·)).filter fun b => ∃ q ∈ b, q ≠ p ∧ q ∈ E := by
+      intro b hb
+      rw [mem_filter] at hb ⊢
+      refine ⟨hb.1, ?_⟩
+      obtain ⟨q, hq, hq0⟩ := exists_ne_zero_of_sum_ne_zero hb.2
+      exact ⟨q, hq, fun h => hq0 (h ▸ hp), by simp [E, hq0]⟩
+    have h1 := card_le_card hsub
+    have h2 : #(E.erase p) ≤ #E := card_erase_le
+    have hdec : ¬ #(B.filter (p ∈ ·)) < 2 * failed B (c + e) p := by omega
+    simp only [decode, hdec, ite_false, Pi.add_apply, hp, add_zero]
+  · -- an erroneous bit: every satisfied check meets `E \ {p}`
+    have hpE : p ∈ E := by simp [E, hp]
+    have hsub : ((B.filter (p ∈ ·)).filter fun b => ¬ ∑ i ∈ b, e i ≠ 0) ⊆
+        (B.filter (p ∈ ·)).filter fun b => ∃ q ∈ b, q ≠ p ∧ q ∈ E := by
+      intro b hb
+      rw [mem_filter] at hb ⊢
+      refine ⟨hb.1, ?_⟩
+      have hsum : ∑ i ∈ b, e i = 0 := by simpa using hb.2
+      by_contra h
+      push Not at h
+      rw [← add_sum_erase _ _ (mem_filter.1 hb.1).2, sum_eq_zero fun i hi => by
+        by_contra hi0
+        exact h i (mem_of_mem_erase hi) (ne_of_mem_erase hi) (by simp [E, hi0]),
+        add_zero] at hsum
+      exact hp hsum
+    have h1 := card_le_card hsub
+    have hsplit := card_filter_add_card_filter_not (s := B.filter (p ∈ ·))
+      fun b => ∑ i ∈ b, e i ≠ 0
+    rw [card_erase_of_mem hpE] at hm
+    have hE1 : 1 ≤ #E := card_pos.2 ⟨p, hpE⟩
+    have hdec : #(B.filter (p ∈ ·)) < 2 * failed B (c + e) p := by omega
+    simp only [decode, hdec, ite_true, Pi.add_apply, DesignLDPC.eq_one_of_ne_zero hp, add_assoc,
+      show (1 : ZMod 2) + 1 = 0 from rfl, add_zero]
+
+/-- **Finite-geometry LDPC codes are one-step majority-logic decodable:** the `PG(2, q)` code
+corrects every error of weight at most `(q + 1) / 2`. -/
+theorem projective_decode {F : Type*} [Field F] [Fintype F] [DecidableEq F]
+    {c e : ProjectivePlane.Pt F → ZMod 2} (hc : c ∈ code (ProjectivePlane.lines F))
+    (he : 2 * hammingNorm e ≤ Fintype.card F + 1) :
+    decode (ProjectivePlane.lines F) (c + e) = c := by
+  have hD := ProjectivePlane.isDesign (F := F)
+  have hq : 1 ≤ Fintype.card F := Fintype.card_pos
+  refine decode_add (IsDesign.inter_le_one hD) hc fun p => ?_
+  rw [IsDesign.rep_eq hD (by omega), ProjectivePlane.card_pt, Nat.add_sub_cancel,
+    Nat.add_sub_cancel, show Fintype.card F ^ 2 + Fintype.card F =
+      (Fintype.card F + 1) * Fintype.card F by ring, Nat.mul_div_cancel _ (by omega)]
+  exact he
 
 end DesignLDPC
