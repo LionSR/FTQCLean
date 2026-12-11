@@ -28,7 +28,8 @@ the weight distribution. For doubly-even codes the weights are multiples of `4` 
 * **The weight distribution of a doubly-even self-dual `[48, 24, 12]` code** is forced
   (`ExtremalTypeII.weights_48`): `A₁₂ = 17296`, `A₁₆ = 535095`, `A₂₀ = 3995376`,
   `A₂₄ = 7681680`, symmetric about `24`. The extended quadratic residue code of length `48` is such
-  a code.
+  a code. By the Assmus–Mattson theorem its minimum-weight words form a `5-(48, 12, 8)` design
+  (`ExtremalTypeII.design_48`).
 
 ## References
 
@@ -149,6 +150,43 @@ theorem weights_48 (h48 : Fintype.card ι = 48) (hk : finrank (ZMod 2) C = 24)
   have e5 := moment hk hsd h12 hS (j := 5) (by norm_num)
   have e6 := moment hk hsd h12 hS (j := 6) (by norm_num)
   norm_num [Nat.choose_eq_factorial_div_factorial, Nat.factorial, h48] at e0 e1 e2 e3 e4 e5 e6
+  omega
+
+/-- **The minimum-weight words of a doubly-even self-dual `[48, 24, 12]` code form a
+`5-(48, 12, 8)` design**, by the Assmus–Mattson theorem: the nonzero weights `≤ 43` are the seven
+values `12, 16, …, 36`, and `7 ≤ 12 - 5`. -/
+theorem design_48 (h48 : Fintype.card ι = 48) (hk : finrank (ZMod 2) C = 24)
+    (hsd : C.IsSelfDual) (h4 : ∀ x ∈ C, 4 ∣ hammingNorm x)
+    (h12 : ∀ x ∈ C, x ≠ 0 → 12 ≤ hammingNorm x) (T : Finset ι) (hT : #T = 5) :
+    through C 12 T = 8 := by
+  have hdual : C.dual = C := hsd
+  have hW : lowWeights C.dual 5 ⊆ {12, 16, 20, 24, 28, 32, 36} := by
+    intro v hv
+    simp only [lowWeights, mem_image, mem_filter, mem_words, hdual] at hv
+    obtain ⟨u, ⟨hu, hne, hle⟩, rfl⟩ := hv
+    have h := weight_cases hsd h4 h12 hu
+    obtain ⟨k, hk⟩ := h4 u hu
+    have h0 : hammingNorm u ≠ 0 := by rwa [Ne, hammingNorm_eq_zero]
+    rw [h48] at h hle
+    simp only [mem_insert, mem_singleton]
+    omega
+  have hcard : #(lowWeights C.dual 5) + 5 ≤ 12 := by
+    have := card_le_card hW
+    have h7 : #({12, 16, 20, 24, 28, 32, 36} : Finset ℕ) = 7 := by decide
+    omega
+  obtain ⟨T₀, -, hT₀⟩ := exists_subset_card_eq (n := 5) (s := (univ : Finset ι))
+    (by rw [card_univ, h48]; omega)
+  have hall : ∀ S : Finset ι, #S = 5 → through C 12 S = through C 12 T₀ := by
+    intro S hS
+    have := assmusMattson h12 hcard 12 hS hT₀
+    rwa [hdual] at this
+  have := mul_choose_eq hall
+  rw [(weights_48 h48 hk hsd h4 h12).1, h48] at this
+  have hc1 : (48 : ℕ).choose 5 = 1712304 := by
+    rw [Nat.choose_eq_factorial_div_factorial (by norm_num)]; decide
+  have hc2 : (12 : ℕ).choose 5 = 792 := by decide
+  rw [hc1, hc2] at this
+  rw [hall T hT]
   omega
 
 end LinearCode.ExtremalTypeII
