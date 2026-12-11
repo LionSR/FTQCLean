@@ -41,12 +41,71 @@ open HilbertStrip CSSTower MTower MInj DistillTower
 
 variable {Out : Type}
 
--- SKEL unit=g10.cp_logical_bridge size=M route=kindOfList on resetKs ++ body; idxOf in toList
+/-- **The body of the program has no injection.** -/
+theorem not_isInj_bodyKs (B : FCircuit Out) : ∀ a ∈ bodyKs B, ¬ a.IsInj := by
+  intro a ha
+  obtain ⟨⟨l, op⟩, -, hx⟩ := List.mem_flatMap.mp ha
+  cases op with
+  | prep q =>
+    obtain rfl : a = .prep (.inl q) := by simpa [trOp] using hx
+    exact id
+  | cnot c d h =>
+    obtain rfl : a = .cx (.inl c) (.inl d) := by simpa [trOp] using hx
+    exact id
+  | meas q =>
+    have ha' : a = .cx (.inl q) (.inr (some l)) ∨ a = .measZ (.inr (some l)) := by
+      simpa [trOp] using hx
+    rcases ha' with rfl | rfl <;> exact id
+  | wait q =>
+    simp only [trOp] at hx
+    split_ifs at hx <;> obtain rfl := List.mem_singleton.mp hx <;> exact id
+
+/-- **The injections of the list of the program** are the resets of the qubits of `J`. -/
+theorem isInj_kindOfList_progKs_iff (B : FCircuit Out) (J : Finset B.C.Q) (n : ℕ) :
+    (kindOfList (.inr none) (progKs B J) n).IsInj ↔
+      ∃ q ∈ J, n = resetLoc (Sum.inl q : UQ B) := by
+  set J' : Finset (UQ B) := J.map ⟨Sum.inl, Sum.inl_injective⟩ with hJ'
+  have hp : progKs B J = resetKs J' ++ bodyKs B := rfl
+  rw [kindOfList, hp]
+  by_cases hj : n < Fintype.card (UQ B)
+  · have hl : n < (resetKs J').length := by rw [length_resetKs]; exact hj
+    rw [List.getD_eq_getElem _ _ (by rw [List.length_append]; omega),
+      List.getElem_append_left hl]
+    simp only [resetKs, List.getElem_map, resetK]
+    constructor
+    · intro h
+      split_ifs at h with hm
+      · obtain ⟨q, hq, e⟩ := Finset.mem_map.mp hm
+        refine ⟨q, hq, ?_⟩
+        rw [resetLoc, show (Sum.inl q : UQ B) = _ from e,
+          @List.Nodup.idxOf_getElem _ instBEqOfDecidableEq _ _ (Finset.nodup_toList _)]
+      · exact h.elim
+    · rintro ⟨q, hq, rfl⟩
+      have hl' : resetLoc (Sum.inl q : UQ B) < (Finset.univ : Finset (UQ B)).toList.length := by
+        rw [Finset.length_toList, Finset.card_univ]; exact hj
+      have : (Finset.univ : Finset (UQ B)).toList[resetLoc (Sum.inl q : UQ B)] = Sum.inl q :=
+        @List.getElem_idxOf _ instBEqOfDecidableEq _ _ _ _
+      rw [this]
+      split_ifs with hm
+      · trivial
+      · exact hm (Finset.mem_map_of_mem _ hq)
+  · constructor
+    · intro h
+      by_cases hb : n < (resetKs J' ++ bodyKs B).length
+      · rw [List.getD_eq_getElem _ _ hb,
+          List.getElem_append_right (by rw [length_resetKs]; omega)] at h
+        exact (not_isInj_bodyKs B _ (List.getElem_mem _) h).elim
+      · rw [List.getD_eq_default _ _ (not_lt.mp hb)] at h
+        exact h.elim
+    · rintro ⟨q, -, rfl⟩
+      exact absurd (resetLoc_lt _) hj
+
 /-- **The injections of the program** are the resets of the qubits of `J`. -/
 theorem injKind_prog_iff (B : FCircuit Out) (J : Finset B.C.Q)
     (j : Fin ((progKs B J).length + 2)) :
     (prog B J).injKind j = true ↔ ∃ q ∈ J, (j : ℕ) = resetLoc (Sum.inl q : UQ B) := by
-  sorry
+  rw [QSpec.injKind, decide_eq_true_iff]
+  exact isInj_kindOfList_progKs_iff B J j
 
 -- SKEL unit=g10.cp_logical_bridge size=M route=out_ofList_of_tail, exists_resetState, body law
 /-- **A realization of the program whose faults are all at injections** has the outcome

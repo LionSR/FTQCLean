@@ -167,6 +167,15 @@ theorem sum_ptr_state_tail (r : C.Realization R F) (t₀ : ℕ) (hF : ∀ j ∈ 
       have hg : C.idealN (t₀ + s) = CKFam.one := dite_eq_right ht
       rw [hl, hg, CKFam.step_one, CKFam.step_one]
 
+omit [Fintype M] [DecidableEq M] in
+/-- After the last location the state of a realization no longer changes. -/
+theorem state_add (r : C.Realization R F) (k : ℕ) : r.state (n + 2 + k) = r.state (n + 2) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    have hl : r.locN (n + 2 + k) = CKFam.one := dite_eq_right (by omega)
+    rw [← Nat.add_assoc, state_succ, hl, CKFam.step_one, ih]
+
 end Realization
 
 end CMCircuit
@@ -181,7 +190,43 @@ open HilbertStrip MemEC BlockCode
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {Out : Type} [DecidableEq Out]
 
--- SKEL unit=g10.cp_ideal_tail size=M route=sum_ptr_state_tail; chain idealN t₀ = runK of drop
+omit [DecidableEq Q] in
+/-- The idle location is the identity. -/
+theorem QK.ck_idle [DecidableEq Q] (q₀ : Q) : (QK.idle q₀).ck = CKFam.one := by
+  have h0 : phaseM 0 = 1 := by
+    ext a b
+    by_cases hab : a = b <;> simp [phaseM, Matrix.one_apply, hab]
+  change (⟨fun _ => ⟨Unit, fun _ => place1 q₀ (phaseM 0)⟩, fun m _ => m⟩ :
+    CKFam (Q → F2) (Q → F2)) = ⟨fun _ => KFam.one, fun m _ => m⟩
+  rw [h0, place1_one]
+  rfl
+
+/-- **A chain of memory-controlled instruments is the ideal run of a list** when its instrument at
+the time `t₀ + i` acts as the `i`-th location of the list, idle after the end of the list, and the
+chain is at least as long as the list. -/
+theorem step_chain_eq_runK (q₀ : Q) (f : ℕ → CKFam (Q → F2) (Q → F2)) :
+    ∀ (s t₀ : ℕ) (l : List (QK Q)) (ρ : (Q → F2) → Matrix (Q → F2) (Q → F2) ℂ),
+      (∀ i, (f (t₀ + i)).step = (l.getD i (QK.idle q₀)).ck.step) → l.length ≤ s →
+      (CKFam.chain f t₀ s).step ρ = runK l ρ
+  | 0, t₀, l, ρ, _, hl => by
+    rw [List.eq_nil_of_length_eq_zero (Nat.le_zero.mp hl)]
+    exact CKFam.step_one ρ
+  | s + 1, t₀, l, ρ, hf, hl => by
+    have h1 : (CKFam.chain f t₀ 1).step ρ = (l.getD 0 (QK.idle q₀)).ck.step ρ := by
+      rw [CKFam.chain, CKFam.step_comp, CKFam.chain, CKFam.step_one, ← hf 0]
+    rw [Nat.add_comm s 1, CKFam.step_chain_add, h1]
+    cases l with
+    | nil =>
+      rw [List.getD_nil, QK.ck_idle, CKFam.step_one]
+      refine step_chain_eq_runK q₀ f s (t₀ + 1) [] ρ (fun i => ?_) (Nat.zero_le _)
+      rw [Nat.add_assoc, Nat.add_comm 1 i, hf (i + 1)]
+      simp
+    | cons a l =>
+      rw [runK_cons]
+      refine step_chain_eq_runK q₀ f s (t₀ + 1) l _ (fun i => ?_) (by simpa using hl)
+      rw [Nat.add_assoc, Nat.add_comm 1 i, hf (i + 1)]
+      simp
+
 /-- **The outcome distribution of a realization of the circuit of a list whose faults all occur
 before the time `t₀`**: the ideal run of the locations from `t₀` on, on the reduced
 classical-quantum state at `t₀`. -/
@@ -192,7 +237,38 @@ theorem QSpec.out_ofList_of_tail (q₀ : Q) (ks : List (QK Q)) (hv : ∀ a ∈ k
     (hF : ∀ j ∈ F, (j : ℕ) < t₀) :
     r.out = lawK read (runK (ks.drop t₀)
       fun m => partialTraceRight (r.toRealization.state t₀ m)) := by
-  sorry
+  set T := max t₀ (ks.length + 2) with hT
+  have hT0 : t₀ + (T - t₀) = T := by omega
+  have hTn : r.toRealization.state T = r.toRealization.state (ks.length + 2) := by
+    obtain ⟨k, hk⟩ : ∃ k, T = ks.length + 2 + k := ⟨T - (ks.length + 2), by omega⟩
+    rw [hk, CMCircuit.Realization.state_add]
+  have key : (fun m : Q → F2 => partialTraceRight (r.toRealization.state T m)) =
+      runK (ks.drop t₀) fun m => partialTraceRight (r.toRealization.state t₀ m) := by
+    funext m
+    have h : partialTraceRight (r.toRealization.state T m) =
+        (CKFam.chain (QSpec.ofList q₀ ks hv read).circuit.idealN t₀ (T - t₀)).step
+          (fun m' => partialTraceRight (r.toRealization.state t₀ m')) m := by
+      have h := CMCircuit.Realization.sum_ptr_state_tail r.toRealization t₀ hF (T - t₀) m
+      rw [hT0] at h
+      change ∑ mr ∈ univ.filter (fun mr : Q → F2 => mr = m),
+          partialTraceRight (r.toRealization.state T mr) =
+        (CKFam.chain (QSpec.ofList q₀ ks hv read).circuit.idealN t₀ (T - t₀)).step
+          (fun m' => ∑ mr ∈ univ.filter (fun mr : Q → F2 => mr = m'),
+            partialTraceRight (r.toRealization.state t₀ mr)) m at h
+      simpa only [filter_eq', mem_univ, ite_true, sum_singleton] using h
+    rw [h]
+    refine congrFun (step_chain_eq_runK q₀ _ _ t₀ _ _ (fun i => ?_)
+      (by rw [List.length_drop]; omega)) m
+    rw [List.getD_eq_getElem?_getD, List.getElem?_drop, ← List.getD_eq_getElem?_getD]
+    unfold CMCircuit.idealN
+    split_ifs with h
+    · rfl
+    · rw [List.getD_eq_default _ _ (by omega), QK.ck_idle]
+  rw [← key, hTn]
+  funext o
+  simp only [CMCircuit.ViewRealization.out, CMCircuit.Realization.out, lawK,
+    partialTraceRight_apply, Complex.re_sum]
+  rfl
 
 end MemTower
 
