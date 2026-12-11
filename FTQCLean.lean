@@ -832,6 +832,7 @@ import FTQCLean.FT.HGPSingleShotOverhead
 import FTQCLean.FT.HGPSingleShotOverheadGates
 import FTQCLean.FT.HGPSingleShotOverheadMeas
 import FTQCLean.FT.HGPSingleShotOverheadStagger
+import FTQCLean.FT.HGPSingleShotOverheadTower
 import FTQCLean.FT.HGPSingleShotPolylogBlocks
 import FTQCLean.FT.HGPSingleShotRandom
 import FTQCLean.FT.HGPSingleShotSpace
@@ -1537,6 +1538,7 @@ import FTQCLean.FT.Tower.UnencodeSoundLevel
 import FTQCLean.FT.Tower.UnencodeSoundOne
 import FTQCLean.FT.Tower.UnencodeSoundState
 import FTQCLean.FT.Tower.UnencodeStab
+import FTQCLean.FT.Tower.UnencodeSupply
 import FTQCLean.FT.Tower.UnencodeWellFormed
 import FTQCLean.FT.Tower.WaitingResets
 import FTQCLean.FT.Tower.WellFormedTransversal
