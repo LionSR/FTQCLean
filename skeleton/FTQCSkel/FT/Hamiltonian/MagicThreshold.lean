@@ -385,7 +385,18 @@ theorem word_distilled_wrongProbFF_le (gl : List (RGate ι)) (r n : ℕ) {k : �
   exact pow_le_pow_left₀ (mul_nonneg (by linarith) (norm_nonneg _))
     (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)) 2
 
--- SKEL unit=g15.magic_thm155 size=M route=choose r for the factories, then n for the tower
+/-- For `0 ≤ x < 1`, `(1 + x ^ (2 ^ r) / a) ^ K` is at most `1 + ε` for some `r`: the
+doubly exponential decay of the rate beats any fixed number `K` of locations. -/
+theorem exists_one_add_pow_two_pow_le {x a ε : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) (K : ℕ)
+    (hε : 0 < ε) : ∃ r : ℕ, (1 + x ^ 2 ^ r / a) ^ K ≤ 1 + ε := by
+  have h1 : Filter.Tendsto (fun r : ℕ => x ^ 2 ^ r) Filter.atTop (nhds 0) :=
+    (tendsto_pow_atTop_nhds_zero_of_lt_one hx0 hx1).comp
+      (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℕ) < 2))
+  have h2 : Filter.Tendsto (fun r : ℕ => (1 + x ^ 2 ^ r / a) ^ K) Filter.atTop
+      (nhds ((1 + 0 / a) ^ K)) := ((h1.div_const a).const_add 1).pow K
+  rw [zero_div, add_zero, one_pow] at h2
+  exact (h2.eventually (ge_mem_nhds (by linarith))).exists
+
 /-- **Theorem 15.5 in the Hamiltonian model of Definition 15.2 for words over a universal gate
 set** (Gottesman, Theorem 15.5, p. 309, with Definition 15.2, p. 308). Let the coupling of
 system and bath be a sum of terms of norm at most `η`, each acting during a time step on the
@@ -428,7 +439,24 @@ theorem exists_distilled_word_of_ffHamModel (gl : List (RGate ι)) {η : ℝ} (h
           (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1)))
           ((dlev gl r n).toI sigmaT)
           (Mh.evolution (vec 0 (isoM (dlev gl r n).ι *ᵥ tT) h₀)) ≤ (δ * ‖h₀‖) ^ 2 := by
-  sorry
+  have hq : 0 ≤ (m : ℝ) * η := by positivity
+  obtain ⟨r, hr⟩ := exists_one_add_pow_two_pow_le (x := 7980 * (m * η)) (a := 210)
+    (by positivity) (by linarith) gl.length (ε := δ / 3) (by positivity)
+  obtain ⟨n, hn⟩ := exists_one_add_pow_two_pow_le (x := 10484640 * (m * η)) (a := 10484640)
+    (by positivity) (by linarith) (locB r gl.length (Fintype.card ι)) (ε := δ / 3)
+    (by positivity)
+  refine ⟨r, n, card_dlevel_le gl.get r n, fun k Mh hη hm h₀ => ?_⟩
+  refine (word_distilled_wrongProbFF_le gl r n Mh hη hm hlt h₀).trans ?_
+  have h1 : (1 : ℝ) ≤ (1 + (10484640 * (m * η)) ^ 2 ^ n / 10484640) ^
+      locB r gl.length (Fintype.card ι) := one_le_pow₀ (by
+        linarith [show (0 : ℝ) ≤ (10484640 * (m * η)) ^ 2 ^ n / 10484640 by positivity])
+  have h2 : (1 : ℝ) ≤ (1 + (7980 * (m * η)) ^ 2 ^ r / 210) ^ gl.length := one_le_pow₀ (by
+    linarith [show (0 : ℝ) ≤ (7980 * (m * η)) ^ 2 ^ r / 210 by positivity])
+  have hb : (1 + (10484640 * (m * η)) ^ 2 ^ n / 10484640) ^ locB r gl.length (Fintype.card ι) *
+      (1 + (7980 * (m * η)) ^ 2 ^ r / 210) ^ gl.length - 1 ≤ δ := by
+    nlinarith
+  exact pow_le_pow_left₀ (mul_nonneg (by nlinarith) (norm_nonneg _))
+    (mul_le_mul_of_nonneg_right hb (norm_nonneg _)) 2
 
 end Words
 

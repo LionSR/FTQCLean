@@ -103,6 +103,17 @@ theorem timeOrderedExp_mul_eq_of_agree {X Y : ℝ → A} {P : A} {T : ℝ} (hT :
   simp only [riemann_mul_eq_of_agree hT hc h]
   exact (tendsto_riemann hT hY).mul_const P
 
+/-- An element commuting with the generator on `[0, T)` commutes with the evolution. -/
+theorem commute_timeOrderedExp {X : ℝ → A} {P : A} {T : ℝ} (hT : 0 ≤ T)
+    (hX : ContinuousOn X (Set.Icc 0 T)) (hc : ∀ s ∈ Set.Ico 0 T, Commute P (X s)) :
+    Commute P (timeOrderedExp X T) := by
+  have h := timeOrderedExp_mem (S := Subalgebra.centralizer ℂ {P})
+    (Subalgebra.coe_centralizer ℂ {P} ▸ Set.isClosed_centralizer _) hT hX
+    fun s hs => (Subalgebra.mem_centralizer_iff ℂ).2 fun g hg => by
+      rw [Set.mem_singleton_iff.1 hg]
+      exact (hc s hs).eq
+  exact (Subalgebra.mem_centralizer_iff ℂ).1 h P (Set.mem_singleton P)
+
 end NonMarkovianModel
 
 namespace QHam
@@ -178,6 +189,97 @@ theorem selOp_mul_pastProj (hg : IGood A lv) {j : ℕ} (c : lv.B.L → Bool) {l 
   · rw [sel_congr hg l fun t ht => hp t (hl ▸ M.time_rank t l ht)]
   · rfl
 
+/-- The projection onto a past before `j` commutes with the operator of a matrix on a cell of
+the step `j` or later. -/
+theorem commute_pastProj_cellMat {j : ℕ} (c : lv.B.L → Bool) {l : lv.B.L} (hl : j ≤ M.time l)
+    (k : Matrix (Bool × (lv.B.Q → F2)) (Bool × (lv.B.Q → F2)) ℂ) :
+    Commute (M.pastProj j c) (cellMat l k) :=
+  M.commute_pastProj_of_mem_cqloc c (C := {l}) (S := univ)
+    (fun l' hl' => mem_singleton.1 hl' ▸ hl)
+    (cellMat_mem_cqloc (mem_singleton_self l) fun _ _ =>
+      ⟨fun _ _ ⟨q, hq, _⟩ => absurd (mem_univ q) hq, fun x y z hz => by
+        rw [show z = 0 from funext fun q => hz q (mem_univ q), add_zero, add_zero]⟩)
+
+/-- The projection onto a past of the record commutes with the operators on qubits and bath. -/
+theorem commute_pastProj_of_mem_qloc {j : ℕ} (c : lv.B.L → Bool) {S : Finset lv.B.Q}
+    {O : CoherentTower.Op (Cfg lv.B.L lv.B.Q) H} (hO : O ∈ qloc lv.B.L H S) :
+    Commute (M.pastProj j c) O :=
+  M.commute_pastProj_of_mem_cqloc c (C := ∅) (fun _ h => absurd h (notMem_empty _))
+    (qloc_le_cqloc ∅ _ hO)
+
+/-- The projection onto a past of the record commutes with a register-controlled choice of
+operators that commute with it. -/
+theorem commute_pastProj_selOp {j : ℕ} (c : lv.B.L → Bool) {K : Type*} (g : (lv.B.L → Bool) → K)
+    (X : K → CoherentTower.Op (Cfg lv.B.L lv.B.Q) H) (hX : ∀ κ, Commute (M.pastProj j c) (X κ)) :
+    Commute (M.pastProj j c) (selOp g X) := by
+  have e : ∀ κ Ψ, X κ (M.pastProj j c Ψ) = M.pastProj j c (X κ Ψ) := fun κ Ψ => by
+    rw [← mul_apply_eq_comp, ← (hX κ).eq, mul_apply_eq_comp]
+  ext Ψ p
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, selOp_apply, e, pastProj_apply, pastProj_apply,
+    selOp_apply]
+
+/-- The projection onto a past before `j` commutes with the controlled system Hamiltonian during
+the step `j`. -/
+theorem commute_pastProj_HS {j : ℕ} (c : lv.B.L → Bool) {s : ℝ} (hs : s ∈ Set.Ico (0 : ℝ) 1) :
+    Commute (M.pastProj j c) (M.HS (j + s)) :=
+  Commute.sum_right _ _ _ fun _ hl => M.commute_pastProj_selOp c _ _ fun _ =>
+    M.commute_pastProj_cellMat c ((floor_natCast_add hs).symm.trans (mem_filter.1 hl).2.symm).le _
+
+/-- The projection onto a past before `j` commutes with the system Hamiltonian of the circuit of
+a record during the step `j`. -/
+theorem commute_pastProj_slice_HS {j : ℕ} (κ : A.C.L → Bool) (c : lv.B.L → Bool) {s : ℝ}
+    (hs : s ∈ Set.Ico (0 : ℝ) 1) : Commute (M.pastProj j c) ((M.slice κ).HS (j + s)) :=
+  Commute.sum_right _ _ _ fun _ hl =>
+    M.commute_pastProj_cellMat c ((floor_natCast_add hs).symm.trans (mem_filter.1 hl).2.symm).le _
+
+/-- The projection onto a past before `j` commutes with the generator of the step `j` with the
+coupling switched off outside `Ξ`, when it commutes with its system part. -/
+theorem commute_pastProj_blockTerms (Ξ : Finset (Option lv.B.L)) {j : ℕ} (hj : j < M.steps)
+    (c : lv.B.L → Bool) {HS' : ℝ → CoherentTower.Op (Cfg lv.B.L lv.B.Q) H} {s : ℝ}
+    (hs : s ∈ Set.Ico (0 : ℝ) 1) (hS : Commute (M.pastProj j c) (HS' (j + s))) :
+    Commute (M.pastProj j c) (∑ i, blockTerms HS' M.HB M.hSB M.cloc Ξ j i s) := by
+  simp only [blockTerms, sum_fullTerms]
+  refine (hS.add_right (M.commute_pastProj_of_mem_qloc c (M.HB_mem _))).add_right
+    (Commute.sum_right _ _ _ fun a _ => ?_)
+  split_ifs
+  · cases hc : M.cloc j a with
+    | none =>
+      rw [M.cloc_none j hj a hc s hs]
+      exact Commute.zero_right _
+    | some l =>
+      obtain ⟨x, -, -, -, hmem⟩ := M.cloc_some j hj a l hc
+      exact M.commute_pastProj_of_mem_qloc c (hmem s hs)
+  · exact Commute.zero_right _
+
+/-- The projection onto a past before `j` commutes with the evolution of the step `j` with the
+coupling switched off outside `Ξ`, when it commutes with its system part. -/
+theorem commute_pastProj_timeOrderedExp [Nontrivial H] (Ξ : Finset (Option lv.B.L)) {j : ℕ}
+    (hj : j < M.steps) (c : lv.B.L → Bool) {HS' : ℝ → CoherentTower.Op (Cfg lv.B.L lv.B.Q) H}
+    (hcS : IsStepwiseContinuous HS' M.steps)
+    (hS : ∀ s ∈ Set.Ico (0 : ℝ) 1, Commute (M.pastProj j c) (HS' (j + s))) :
+    Commute (M.pastProj j c)
+      (timeOrderedExp (fun s => ∑ i, blockTerms HS' M.HB M.hSB M.cloc Ξ j i s) 1) := by
+  obtain ⟨G, hGc, hG⟩ := exists_blockTerms_eqOn (cloc := M.cloc) hcS M.HB_stepwise
+    M.hSB_stepwise Ξ hj
+  have hsum : Set.EqOn (fun s => ∑ i, blockTerms HS' M.HB M.hSB M.cloc Ξ j i s)
+      (fun s => ∑ i, G i s) (Set.Ico 0 1) := fun s hs => sum_congr rfl fun i _ => hG i hs
+  rw [timeOrderedExp_congr_Ico hsum]
+  refine commute_timeOrderedExp zero_le_one (continuousOn_finsetSum _ fun i _ => hGc i)
+    fun s hs => ?_
+  have e : ∑ i, G i s = _ := (hsum hs).symm
+  rw [e]
+  exact M.commute_pastProj_blockTerms Ξ hj c hs (hS s hs)
+
+/-- The past before `j + 1` determines the past before `j`. -/
+theorem pastProj_succ_mul (j : ℕ) (c : lv.B.L → Bool) :
+    M.pastProj (j + 1) c * M.pastProj j c = M.pastProj (j + 1) c := by
+  ext Ψ p
+  rw [mul_apply_eq_comp, pastProj_apply, pastProj_apply, pastProj_apply]
+  split_ifs with h h'
+  · rfl
+  · exact absurd (fun l hl => h l (hl.trans (Nat.lt_succ_self j))) h'
+  · rfl
+
 /-- **One time step is causal**: on the states whose cells of the earlier time steps are those of
 the register `c`, the evolution of the step `j` with the coupling switched off outside `Ξ` is
 that of the model of the record decoded from `c`. -/
@@ -194,41 +296,12 @@ theorem stepEvol_mul_pastProj (hg : IGood A lv) (Ξ : Finset (Option lv.B.L)) {j
   rw [HamModel.stepEvol]
   change _ = timeOrderedExp
     (fun s => ∑ i, blockTerms (M.slice κc).HS M.HB M.hSB M.cloc Ξ j i s) 1 * P
-  have hcell : ∀ {s : ℝ}, s ∈ Set.Ico (0 : ℝ) 1 → ∀ l ∈ ({l | M.time l = ⌊(j : ℝ) + s⌋₊} :
-      Finset lv.B.L), ∀ k : Matrix (Bool × (lv.B.Q → F2)) (Bool × (lv.B.Q → F2)) ℂ,
-      M.time l = j ∧ Commute P (cellMat l k) := fun hs l hl k =>
-    ⟨(mem_filter.1 hl).2.trans (floor_natCast_add hs),
-      M.commute_pastProj_of_mem_cqloc c (C := {l}) (S := univ)
-        (fun l' hl' => by
-          rw [mem_singleton.1 hl', (mem_filter.1 hl).2, floor_natCast_add hs])
-        (cellMat_mem_cqloc (mem_singleton_self l) fun b b' =>
-          ⟨fun x y ⟨q, hq, _⟩ => absurd (mem_univ q) hq, fun x y z hz => by
-            rw [show z = 0 from funext fun q => hz q (mem_univ q), add_zero, add_zero]⟩)⟩
-  have hqloc : ∀ {S : Finset lv.B.Q} {O : CoherentTower.Op (Cfg lv.B.L lv.B.Q) H},
-      O ∈ qloc lv.B.L H S → Commute P O := fun hO =>
-    M.commute_pastProj_of_mem_cqloc c (C := ∅) (fun _ h => absurd h (notMem_empty _))
-      (qloc_le_cqloc ∅ _ hO)
-  have hcomm : ∀ s ∈ Set.Ico (0 : ℝ) 1,
-      Commute P (∑ i, blockTerms (M.slice κc).HS M.HB M.hSB M.cloc Ξ j i s) := by
-    intro s hs
-    simp only [blockTerms, sum_fullTerms, HamModel.HS]
-    refine ((Commute.sum_right _ _ _ fun l hl => (hcell hs l hl _).2).add_right
-      (hqloc (M.HB_mem _))).add_right (Commute.sum_right _ _ _ fun a _ => ?_)
-    split_ifs
-    · cases hc : M.cloc j a with
-      | none =>
-        rw [M.cloc_none j hj a hc s hs]
-        exact Commute.zero_right _
-      | some l =>
-        obtain ⟨x, -, -, -, hmem⟩ := M.cloc_some j hj a l hc
-        exact hqloc (hmem s hs)
-    · exact Commute.zero_right _
   have hHS : ∀ s ∈ Set.Ico (0 : ℝ) 1, M.HS (j + s) * P = (M.slice κc).HS (j + s) * P := by
     intro s hs
     rw [HS, HamModel.HS, sum_mul, sum_mul]
     refine sum_congr rfl fun l hl => ?_
-    obtain ⟨hlj, -⟩ := hcell hs l hl 0
-    rw [M.selOp_mul_pastProj hg c hlj _ fun κ => (hcell hs l hl _).2,
+    have hlj : M.time l = j := (mem_filter.1 hl).2.trans (floor_natCast_add hs)
+    rw [M.selOp_mul_pastProj hg c hlj _ fun κ => M.commute_pastProj_cellMat c hlj.ge _,
       M.k_causal (sel lv l c) κc l fun i hi => trunc_apply_of_lt lv l _ hi]
     rfl
   have hagree : ∀ s ∈ Set.Ico (0 : ℝ) 1,
@@ -249,20 +322,59 @@ theorem stepEvol_mul_pastProj (hg : IGood A lv) (Ξ : Finset (Option lv.B.L)) {j
     (continuousOn_finsetSum _ fun i _ => hG'c i) (fun s hs => ?_) fun s hs => ?_
   · have e : ∑ i, G' i s = _ := (hsum _ _ hG' hs).symm
     rw [e]
-    exact hcomm s hs
+    exact M.commute_pastProj_blockTerms Ξ hj c hs (M.commute_pastProj_slice_HS κc c hs)
   · have e : ∑ i, G i s = _ := (hsum _ _ hG hs).symm
     have e' : ∑ i, G' i s = _ := (hsum _ _ hG' hs).symm
     rw [e, e']
     exact hagree s hs
 
--- SKEL unit=g15.magic_causal size=M route=induction on the steps with pastProj of the register p
 /-- **The evolution with the coupling switched off outside `Ξ` is causal.** -/
 theorem switchedEvolution_apply (hg : IGood A lv) (Ξ : Finset (Option lv.B.L))
     (Ψ : StateSp (Cfg lv.B.L lv.B.Q) H) (p : Cfg lv.B.L lv.B.Q) :
     switchedEvolution M.HS M.HB M.hSB M.cloc M.steps Ξ Ψ p =
       switchedEvolution (M.slice (lv.dec (regRec lv.B.prog p.1))).HS M.HB M.hSB M.cloc
         M.steps Ξ Ψ p := by
-  sorry
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · exact Subsingleton.elim _ _
+  obtain ⟨c, hc⟩ : ∃ c, c = p.1 := ⟨_, rfl⟩
+  let U : ℕ → CoherentTower.Op (Cfg lv.B.L lv.B.Q) H :=
+    fun j => timeOrderedExp (fun s => ∑ i, blockTerms M.HS M.HB M.hSB M.cloc Ξ j i s) 1
+  let V : ℕ → CoherentTower.Op (Cfg lv.B.L lv.B.Q) H :=
+    (M.slice (lv.dec (regRec lv.B.prog c))).stepEvol Ξ
+  have key : ∀ n ≤ M.steps, M.pastProj n c * tprod U n = M.pastProj n c * tprod V n := by
+    intro n
+    induction n with
+    | zero => exact fun _ => by rw [NonMarkovianModel.tprod_zero, NonMarkovianModel.tprod_zero]
+    | succ n ih =>
+      intro hn
+      have hn' : n < M.steps := by omega
+      have hU : Commute (M.pastProj n c) (U n) :=
+        M.commute_pastProj_timeOrderedExp Ξ hn' c M.HS_stepwise fun s hs =>
+          M.commute_pastProj_HS c hs
+      have hV : Commute (M.pastProj n c) (V n) :=
+        M.commute_pastProj_timeOrderedExp Ξ hn' c
+          (M.slice (lv.dec (regRec lv.B.prog c))).HS_stepwise fun s hs =>
+            M.commute_pastProj_slice_HS _ c hs
+      have hUV : U n * M.pastProj n c = V n * M.pastProj n c :=
+        M.stepEvol_mul_pastProj hg Ξ hn' c
+      have hP : ∀ X, M.pastProj (n + 1) c * (M.pastProj n c * X) = M.pastProj (n + 1) c * X :=
+        fun X => by rw [← mul_assoc, M.pastProj_succ_mul n c]
+      have hU' : U n * (M.pastProj n c * tprod U n) = M.pastProj n c * (U n * tprod U n) := by
+        rw [← mul_assoc, ← hU.eq, mul_assoc]
+      have hV' : V n * (M.pastProj n c * tprod V n) = M.pastProj n c * (V n * tprod V n) := by
+        rw [← mul_assoc, ← hV.eq, mul_assoc]
+      rw [tprod_succ, tprod_succ]
+      calc M.pastProj (n + 1) c * (U n * tprod U n)
+          = M.pastProj (n + 1) c * (U n * (M.pastProj n c * tprod U n)) := by rw [hU', hP]
+        _ = M.pastProj (n + 1) c * (V n * (M.pastProj n c * tprod V n)) := by
+            rw [ih hn'.le, ← mul_assoc (U n), hUV, mul_assoc (V n)]
+        _ = M.pastProj (n + 1) c * (V n * tprod V n) := by rw [hV', hP]
+  have hP : ∀ O : CoherentTower.Op (Cfg lv.B.L lv.B.Q) H,
+      O Ψ p = (M.pastProj M.steps c * O) Ψ p := fun O => by
+    rw [mul_apply_eq_comp, pastProj_apply, ite_eq_left fun _ _ => by rw [hc]]
+  have hS := key M.steps le_rfl
+  rw [← hc, hP, switchedEvolution, hS, ← hP]
+  rfl
 
 /-- **The fault-path operators with feed-forward are causal**: at a configuration `p`, the
 fault-path operator of `Ω` is that of the Hamiltonian model of the circuit of the record decoded
@@ -272,7 +384,7 @@ theorem W_apply (hg : IGood A lv) (Ω : Finset lv.B.L) (Ψ : StateSp (Cfg lv.B.L
     M.W Ω Ψ p = (M.slice (lv.dec (regRec lv.B.prog p.1))).W Ω Ψ p := by
   simp only [W, HamModel.W, limitW, FunLike.coe_sum, Finset.sum_apply,
     WithLp.ofLp_sum, FunLike.coe_smul, Pi.smul_apply, WithLp.ofLp_smul]
-  exact sum_congr rfl fun Ξ _ => by rw [M.switchedEvolution_apply hg]; rfl
+  exact sum_congr rfl fun Ξ _ => congrArg _ (M.switchedEvolution_apply hg Ξ Ψ p)
 
 /-- **The evolution with feed-forward is causal**: at a configuration `p` it is the evolution of
 the Hamiltonian model of the circuit of the record decoded from the register of `p`. -/
