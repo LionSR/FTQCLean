@@ -889,3 +889,8 @@ import FTQCLean.FT.ExRec.HilbertMemoryVPrepOutput
 import FTQCLean.Quantum.Channel.IndependentNoiseBook
 import FTQCLean.Quantum.Channel.KrausCloseness
 import FTQCLean.Quantum.Code.ErasureFamily
+import FTQCLean.Codes.Quantum.BoundedSurfaceMatching
+import FTQCLean.Codes.Quantum.ToricMatchingConstant
+import FTQCLean.FT.ExRec.HilbertMemoryRectsPrep
+import FTQCLean.FT.ExRec.HilbertMemoryRectsReadout
+import FTQCLean.Stabilizer.GilbertVarshamovEntropy

@@ -105,21 +105,34 @@ theorem mem_codeSpace_stateStab {ζ : (Q → F2) → ℂ} (hζ : ζ ≠ 0) :
     ζ ∈ (stateStab ζ).codeSpace :=
   StabCode.mem_codeSpace.2 fun _ hP => (mem_stateStab hζ).1 hP
 
--- SKEL unit=g13.ancilla_stabilizer size=S route=finrank_codeSpace with numLogical = 0
 /-- When the stabilizer of a nonzero state `ζ` is the stabilizer of a state (its classes form a
 self-dual subspace), its code space is the line spanned by `ζ`. -/
 theorem codeSpace_stateStab {ζ : (Q → F2) → ℂ} (hζ : ζ ≠ 0)
     (hT : IsStateHat (stateStab ζ).hat) :
     (stateStab ζ).codeSpace = Submodule.span ℂ {ζ} := by
-  sorry
+  have h1 := Symp.finrank_add_finrank_dual (stateStab ζ).hat
+  rw [le_antisymm hT.dual_le hT.le_dual] at h1
+  have h2 := (stateStab ζ).rank_add_numLogical
+  rw [StabCode.rank] at h2
+  have h3 : Module.finrank ℂ (stateStab ζ).codeSpace = 1 :=
+    (StabCode.finrank_codeSpace_eq_one_iff _).2 (by omega)
+  refine (Submodule.eq_of_le_of_finrank_eq ?_ ?_).symm
+  · exact (Submodule.span_singleton_le_iff_mem _ _).2 (mem_codeSpace_stateStab hζ)
+  · rw [h3, finrank_span_singleton hζ]
 
--- SKEL unit=g13.ancilla_stabilizer size=S route=span of images of the line by codeSpace_stateStab
 /-- When the stabilizer of a nonzero state `ζ` is the stabilizer of a state, its states with at
 most `s` errors (Definition 10.7) are the states within `s` Pauli errors of `ζ`. -/
 theorem errorSpace_stateStab {ζ : (Q → F2) → ℂ} (hζ : ζ ≠ 0)
     (hT : IsStateHat (stateStab ζ).hat) (s : ℕ) :
     (stateStab ζ).errorSpace s = nearSpace ζ s := by
-  sorry
+  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
+  · rintro _ ⟨E, hE, ψ, hψ, rfl⟩
+    rw [codeSpace_stateStab hζ hT, Submodule.mem_span_singleton] at hψ
+    obtain ⟨c, rfl⟩ := hψ
+    rw [Matrix.mulVec_smul]
+    exact Submodule.smul_mem _ _ (toMatrix_mulVec_mem_nearSpace hE ζ)
+  · rintro _ ⟨E, hE, rfl⟩
+    exact StabCode.toMatrix_mulVec_mem_errorSpace hE (mem_codeSpace_stateStab hζ)
 
 end Near
 
@@ -127,14 +140,37 @@ section CliffordAncilla
 
 variable {ι lam κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
 
--- SKEL unit=g13.ancilla_stabilizer size=S route=enc† (Ū Π) enc = U ≠ 0, vecState injective
+omit [Fintype ι] [DecidableEq ι] in
+/-- A vectorized operator determines the operator: `Γ_A(a, c) = A(c, a)` for the two-block
+configuration carrying `a` on block `0` and `c` on block `1`. -/
+theorem vecState_injective :
+    Function.Injective (vecState : Matrix (ι → F2) (ι → F2) ℂ → (Fin 2 × ι → F2) → ℂ) := by
+  intro A B h
+  ext c a
+  have := congrFun h (fun p => if p.1 = 0 then a p.2 else c p.2)
+  simpa [vecState] using this
+
 /-- The ancilla state `(I ⊗ Ū)|Φ̄⟩` of the encoded gate `Ū = enc U enc†` of a unitary logical gate
 `U` is not zero. -/
 theorem cliffordAncState_encodedGate_ne_zero {S : StabCode ι} (F : S.Frame lam κ)
     (z : F.toLogicalFrame.ZeroState) {U : Matrix (lam → F2) (lam → F2) ℂ}
     (hU : U ∈ Matrix.unitaryGroup (lam → F2) ℂ) :
     cliffordAncState S (encodedGate F z U) ≠ 0 := by
-  sorry
+  intro h
+  have h0 : encodedGate F z U * S.projector = 0 :=
+    vecState_injective (h.trans (by funext u; simp [vecState]))
+  have hP : S.projector * F.encoderMatrix z = F.encoderMatrix z :=
+    matrix_eq_of_forall_mulVec fun v => by
+      rw [← Matrix.mulVec_mulVec, StabCode.projector_eq_projMatrix]
+      exact Submodule.projMatrix_mulVec_of_mem _ (encoderMatrix_mulVec_mem_codeSpace F z v)
+  have hU0 : U = 0 := by
+    have h1 := congrArg (fun M => (F.encoderMatrix z)ᴴ * (M * F.encoderMatrix z)) h0
+    simp only [Matrix.zero_mul, Matrix.mul_zero, Matrix.mul_assoc, hP] at h1
+    rwa [encodedGate_mul_encoderMatrix, ← Matrix.mul_assoc,
+      F.toLogicalFrame.conjTranspose_encoderMatrix_mul_self z, Matrix.one_mul] at h1
+  have h2 : star U * U = 1 := Matrix.mem_unitaryGroup_iff'.1 hU
+  rw [hU0, mul_zero] at h2
+  exact zero_ne_one h2
 
 -- SKEL unit=g13.ancilla_stabilizer size=L route=(Pᵀ ⊗ P_q) vec(ŪΠ) = vec(P_q ŪΠ P), dimension 2n
 /-- **The stabilizer of the ancilla of a teleported gate** (Section 13.1.3, Figure 13.4). Let
