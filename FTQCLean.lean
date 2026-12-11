@@ -851,6 +851,7 @@ import FTQCLean.ForMathlib.Learning.AlternatingProjections
 import FTQCLean.ForMathlib.Learning.Extragradient
 import FTQCLean.ForMathlib.Learning.Bisection
 import FTQCLean.ForMathlib.Learning.GoldenSection
+import FTQCLean.ForMathlib.Learning.Sinkhorn
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
