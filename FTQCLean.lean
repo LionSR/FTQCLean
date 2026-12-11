@@ -766,6 +766,7 @@ import FTQCLean.ForMathlib.Learning.VonNeumannMorgenstern
 import FTQCLean.ForMathlib.Learning.ChernoffBayes
 import FTQCLean.ForMathlib.Learning.SecondOrderDominance
 import FTQCLean.ForMathlib.Learning.Conformal
+import FTQCLean.ForMathlib.Learning.BiasVariance
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
