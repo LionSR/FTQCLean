@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import Mathlib.Analysis.Convex.DoublyStochasticMatrix
 
 /-!
 # Karamata's majorization inequality
@@ -20,6 +21,8 @@ every prefix sum of `x` is at least that of `y`, with equal totals. Then for eve
 * `Karamata.karamata` (Karamata 1932, Hardy–Littlewood–Pólya 1929).
 * `Karamata.negMulLog_le`: **Schur concavity of Shannon entropy**: if `x` majorizes `y`
   (both nonnegative) then `∑ -xᵢ log xᵢ ≤ ∑ -yᵢ log yᵢ`.
+* `Karamata.sum_le_of_doublyStochastic` (Schur): if `y = D x` for a doubly stochastic `D`, then
+  `∑ f(yᵢ) ≤ ∑ f(xᵢ)` for every convex `f`; no sorting is needed.
 
 The proof writes `f(xᵢ) - f(yᵢ) = cᵢ (xᵢ - yᵢ)` with `cᵢ` the slope over `{xᵢ, yᵢ}`. At a tie
 `xᵢ = yᵢ`, `cᵢ` inherits `cᵢ₋₁` (or a large constant), so `cᵢ` is antitone, and Abel
@@ -33,7 +36,7 @@ summation against the nonnegative prefix differences gives the result.
   functions*, Messenger Math. 58 (1929).
 -/
 
-open Finset
+open Finset Matrix
 
 namespace Karamata
 
@@ -143,5 +146,19 @@ theorem negMulLog_le {n : ℕ} {x y : ℕ → ℝ} (hx0 : ∀ i < n, 0 ≤ x i) 
   have := karamata Real.concaveOn_negMulLog.neg hx0 hy0 hx hy hmaj hsum
   simp only [Pi.neg_apply, sum_neg_distrib, neg_le_neg_iff] at this
   exact this
+
+/-- **Schur's inequality.** Averaging by a doubly stochastic matrix decreases convex sums. -/
+theorem sum_le_of_doublyStochastic {n : Type*} [Fintype n] [DecidableEq n] (hf : ConvexOn ℝ s f)
+    {D : Matrix n n ℝ} (hD : D ∈ doublyStochastic ℝ n) {x : n → ℝ} (hx : ∀ j, x j ∈ s) :
+    ∑ i, f ((D *ᵥ x) i) ≤ ∑ j, f (x j) := by
+  rw [mem_doublyStochastic_iff_sum] at hD
+  obtain ⟨h0, hrow, hcol⟩ := hD
+  calc ∑ i, f ((D *ᵥ x) i) ≤ ∑ i, ∑ j, D i j * f (x j) := sum_le_sum fun i _ => by
+        have := hf.map_sum_le (t := univ) (w := D i) (p := x) (fun j _ => h0 i j) (hrow i)
+          (fun j _ => hx j)
+        simpa [Matrix.mulVec, dotProduct] using this
+    _ = ∑ j, f (x j) := by
+        rw [sum_comm]
+        exact sum_congr rfl fun j _ => by rw [← sum_mul, hcol j, one_mul]
 
 end Karamata
