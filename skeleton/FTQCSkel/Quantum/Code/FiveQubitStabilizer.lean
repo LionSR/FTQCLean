@@ -33,18 +33,51 @@ fixed by sixteen Pauli operators is the code space of the stabilizer they genera
 * `FiveQubit513.exists_localUnitary_isStabilizerCode`: the conclusion.
 -/
 
-open Matrix Module
+open Matrix Module MagicTwirl SteaneTransversal
 
 namespace Code442
 
--- SKEL unit=g08.five_qubit_stabilizer size=M route=write `R` in the basis `1, X, Y, Z`
+attribute [local simp] F2_one_add_one F2_val_one F2_one_ne_zero F2_zero_ne_one
+
 /-- A one-qubit reflection that commutes or anticommutes with each of `X`, `Y`, `Z` is one of
 them up to sign. -/
 theorem IsReflection.eq_pauliMat_of_commute_or_anticommute {R : Matrix F2 F2 ℂ}
     (hR : IsReflection R)
     (h : ∀ i : Fin 3, R * pauliMat i = pauliMat i * R ∨ R * pauliMat i = -(pauliMat i * R)) :
     ∃ j : Fin 3, R = pauliMat j ∨ R = -pauliMat j := by
-  sorry
+  obtain ⟨hH, htr, hsq⟩ := hR
+  obtain ⟨h00, h11, h01, h10⟩ := entries_of_hermitian hH htr
+  have hn := bloch_norm hH htr hsq
+  set a := blochX R
+  set b := blochY R
+  set c := blochZ R
+  have k0 : a * b = 0 ∧ a * c = 0 := by
+    rcases h 0 with e | e <;>
+    · have e1 := congrFun (congrFun e 0) 0
+      have e2 := congrFun (congrFun e 0) 1
+      simp [pauliMat, sigmaX, Matrix.mul_apply, sum_F2, xzMat_apply, h00, h11, h01, h10]
+        at e1 e2
+      simp only [Complex.ext_iff] at e1 e2
+      simp at e1 e2
+      constructor <;> nlinarith
+  have k1 : b * c = 0 := by
+    rcases h 1 with e | e <;>
+    · have e1 := congrFun (congrFun e 0) 0
+      have e2 := congrFun (congrFun e 0) 1
+      simp [pauliMat, sigmaY, Matrix.mul_apply, sum_F2, xzMat_apply, h00, h11, h01, h10]
+        at e1 e2
+      simp only [Complex.ext_iff] at e1 e2
+      simp at e1 e2
+      nlinarith
+  obtain ⟨F0, F1, F2'⟩ := eq_pauliMat_of_bloch_ne_zero ⟨hH, htr, hsq⟩
+    (by rw [← mul_pow, k0.1, zero_pow two_ne_zero])
+    (by rw [← mul_pow, k1, zero_pow two_ne_zero])
+    (by rw [← mul_pow, k0.2, zero_pow two_ne_zero])
+  by_cases ha : a = 0
+  · by_cases hb : b = 0
+    · exact ⟨2, F2' fun hc => by change c = 0 at hc; rw [ha, hb, hc] at hn; norm_num at hn⟩
+    · exact ⟨1, F1 hb⟩
+  · exact ⟨0, F0 ha⟩
 
 end Code442
 
@@ -75,7 +108,6 @@ theorem exists_pauli_frames (Q : QCode (Fin 5 → F2)) (V : Fin 5 → Fin 5 → 
           (P i).support = Finset.univ.erase a := by
   sorry
 
--- SKEL unit=g08.five_qubit_stabilizer size=M route=sixteen elements, so rank four and `k ≤ 1`
 /-- **The counting step.** A five-qubit code of dimension two that is fixed, for every qubit
 `a`, by three different Pauli operators whose support is the complement of `a`, is a stabilizer
 code: its stabilizer has at least sixteen elements, so the space it fixes has dimension at most
@@ -84,7 +116,49 @@ theorem isStabilizerCode_of_pauli_frames (Q : QCode (Fin 5 → F2)) (hK : finran
     (hP : ∀ a : Fin 5, ∃ P : Fin 3 → Pauli (Fin 5), Function.Injective P ∧
       ∀ i, P i ∈ QCode.pauliStabilizer Q ∧ (P i).support = Finset.univ.erase a) :
     QCode.IsStabilizerCode Q := by
-  sorry
+  choose P hPi hP using hP
+  have hQ : Q ≠ ⊥ := by
+    rintro rfl
+    simp at hK
+  set S := QCode.stabCode Q hQ
+  have hle : Q ≤ S.codeSpace := QCode.le_fixedSpace_pauliStabilizer Q
+  have hsupp1 : (1 : Pauli (Fin 5)).support = ∅ := by
+    simp [GenPauli.support_def]
+  let f : Option (Fin 5 × Fin 3) → S := fun o => match o with
+    | none => 1
+    | some (a, i) => ⟨P a i, (hP a i).1⟩
+  have hf : Function.Injective f := by
+    rintro (_ | ⟨a, i⟩) (_ | ⟨b, j⟩) h
+    · rfl
+    · have h' := congrArg (fun T : S => (T : Pauli (Fin 5)).support) h
+      simp only [f, OneMemClass.coe_one, hsupp1, (hP b j).2] at h'
+      exact absurd h'.symm (Finset.Nonempty.ne_empty ⟨b + 1, by simp⟩)
+    · have h' := congrArg (fun T : S => (T : Pauli (Fin 5)).support) h
+      simp only [f, OneMemClass.coe_one, hsupp1, (hP a i).2] at h'
+      exact absurd h' (Finset.Nonempty.ne_empty ⟨a + 1, by simp⟩)
+    · have h' := congrArg (fun T : S => (T : Pauli (Fin 5)).support) h
+      simp only [f, (hP a i).2, (hP b j).2] at h'
+      have hab : a = b := by
+        by_contra hab
+        have : b ∈ Finset.univ.erase a := by simp [Ne.symm hab]
+        rw [h'] at this
+        simp at this
+      subst hab
+      have := congrArg Subtype.val h
+      simp only [f] at this
+      rw [hPi a this]
+  have hcard : 16 ≤ Nat.card S := by
+    have := Nat.card_le_card_of_injective f hf
+    simpa using this
+  have hm := S.finrank_codeSpace_mul_card
+  simp only [Fintype.card_fin] at hm
+  have hd : finrank ℂ S.codeSpace ≤ finrank ℂ Q := by
+    rw [hK]
+    by_contra hlt
+    push Not at hlt
+    have : 3 * 16 ≤ finrank ℂ S.codeSpace * Nat.card S := Nat.mul_le_mul hlt hcard
+    omega
+  exact ⟨S, (Submodule.eq_of_le_of_finrank_le hle hd).symm⟩
 
 /-- **Every `((5, 2, 3))` code is a stabilizer code up to a unitary on each qubit** (the step
 of the uniqueness of the five-qubit code, Gottesman, Section 8.2.2, p. 134, for codes that are
