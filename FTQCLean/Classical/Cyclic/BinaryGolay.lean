@@ -398,16 +398,13 @@ theorem isSelfDual_extCode (hα : IsPrimitiveRoot α p) (hp8 : p % 8 = 7)
   rw [hk]
   omega
 
-/-- **The extended binary Golay code** `[24, 12, 8]`: self-dual and doubly even. -/
-theorem exists_extendedGolay :
-    ∃ C : LinearCode F2 (Option (ZMod 23)), finrank F2 C = 12 ∧ C.IsSelfDual ∧
-      (∀ x ∈ C, 4 ∣ hammingNorm x) ∧ (∀ x ∈ C, x ≠ 0 → 8 ≤ hammingNorm x) := by
-  obtain ⟨α, hα⟩ := exists_primitive_root (p := 23) (by norm_num)
-  have h2 : IsSquare (2 : ZMod 23) :=
-    (ZMod.exists_sq_eq_two_iff (by norm_num)).2 (Or.inr (by norm_num))
-  obtain ⟨g, hg⟩ := exists_lift hα.pow_eq_one (by norm_num) h2
-  refine ⟨extCode 23 g, ?_, isSelfDual_extCode hα (by norm_num) hg, fun x hx => ?_,
-    fun x hx hne => ?_⟩
+/-- The extended binary Golay code `extCode 23 g` is a doubly-even self-dual `[24, 12, 8]` code. -/
+theorem extendedGolay_spec {α : L} (hα : IsPrimitiveRoot α 23)
+    (hg : g.map (algebraMap F2 L) = qrPoly 23 α) :
+    finrank F2 (extCode 23 g) = 12 ∧ (extCode 23 g).IsSelfDual ∧
+      (∀ x ∈ extCode 23 g, 4 ∣ hammingNorm x) ∧
+        (∀ x ∈ extCode 23 g, x ≠ 0 → 8 ≤ hammingNorm x) := by
+  refine ⟨?_, isSelfDual_extCode hα (by norm_num) hg, fun x hx => ?_, fun x hx hne => ?_⟩
   · rw [finrank_extCode, finrank_gen hα hg]
     have := two_mul_card_Q (p := 23) (by norm_num)
     omega
@@ -421,5 +418,15 @@ theorem exists_extendedGolay :
       rw [hammingNorm_extend]
       omega
     omega
+
+/-- **The extended binary Golay code** `[24, 12, 8]`: self-dual and doubly even. -/
+theorem exists_extendedGolay :
+    ∃ C : LinearCode F2 (Option (ZMod 23)), finrank F2 C = 12 ∧ C.IsSelfDual ∧
+      (∀ x ∈ C, 4 ∣ hammingNorm x) ∧ (∀ x ∈ C, x ≠ 0 → 8 ≤ hammingNorm x) := by
+  obtain ⟨α, hα⟩ := exists_primitive_root (p := 23) (by norm_num)
+  have h2 : IsSquare (2 : ZMod 23) :=
+    (ZMod.exists_sq_eq_two_iff (by norm_num)).2 (Or.inr (by norm_num))
+  obtain ⟨g, hg⟩ := exists_lift hα.pow_eq_one (by norm_num) h2
+  exact ⟨extCode 23 g, extendedGolay_spec hα hg⟩
 
 end CyclicCode.QR
