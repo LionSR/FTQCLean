@@ -32,7 +32,7 @@ corrections, the transversal Hadamard is applied and the rotated patch is read b
 ## Restrictions
 
 Both structures are hypotheses of the instance. A `RotationEmbedding` is to be built from
-`FTQCSkel.FT.SurfaceUniversal.PatchSites`; a `RotationDecoder` from the sixteen transition
+`FTQCLean.FT.SurfaceUniversal.PatchSites`; a `RotationDecoder` from the sixteen transition
 problems of `FTQCLean.FT.RotationTransitions` through `PatchRotation.rotation_segs_frame`.
 Neither construction is in the library.
 -/
