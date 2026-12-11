@@ -779,6 +779,7 @@ import FTQCLean.ForMathlib.Probability.GlauberDynamics
 import FTQCLean.ForMathlib.Probability.Queueing
 import FTQCLean.ForMathlib.Probability.BirthDeath
 import FTQCLean.ForMathlib.Probability.GraphWalk
+import FTQCLean.ForMathlib.Probability.OddsTheorem
 import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
