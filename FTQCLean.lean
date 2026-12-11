@@ -503,6 +503,7 @@ import FTQCLean.ForMathlib.Combinatorics.ConnectedSetCount
 import FTQCLean.ForMathlib.Combinatorics.Krawtchouk
 import FTQCLean.ForMathlib.Combinatorics.LovaszLocalLemma
 import FTQCLean.ForMathlib.Combinatorics.LovaszLocalLemmaApps
+import FTQCLean.ForMathlib.Combinatorics.MaxSat
 import FTQCLean.ForMathlib.Combinatorics.Ramsey
 import FTQCLean.ForMathlib.Combinatorics.AlonFuredi
 import FTQCLean.ForMathlib.Combinatorics.Kakeya
