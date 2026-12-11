@@ -108,6 +108,7 @@ import FTQCLean.Classical.Deletion
 import FTQCLean.Classical.Designs
 import FTQCLean.Classical.SymmetricDesigns
 import FTQCLean.Classical.AffinePlane
+import FTQCLean.Classical.SteinerTriple
 import FTQCLean.Classical.Cyclic.QuantumGolay
 import FTQCLean.Classical.Cyclic.BinaryGolayWeights
 import FTQCLean.Classical.Cyclic.QuantumTernaryGolay

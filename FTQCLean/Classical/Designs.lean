@@ -212,6 +212,36 @@ theorem IsDesign.derived {t k lam : ℕ} {B : Finset (Finset ι)}
       exact ⟨h (mem_insert_self _ _),
         fun x hx => mem_subtype.2 (h (mem_insert_of_mem (mem_map_of_mem _ hx)))⟩
 
+/-- **A covering with the right number of blocks is a design.** If every `t`-set lies in at least
+one `k`-block and `b · C(k, t) ≤ C(v, t)`, then every `t`-set lies in exactly one block. -/
+theorem isDesign_of_cover [Fintype ι] {t k : ℕ} {B : Finset (Finset ι)}
+    (hk : ∀ b ∈ B, #b = k) (hcov : ∀ T : Finset ι, #T = t → ∃ b ∈ B, T ⊆ b)
+    (hcard : #B * k.choose t ≤ (Fintype.card ι).choose t) : IsDesign t k 1 B := by
+  classical
+  set Ts := (univ : Finset ι).powersetCard t
+  have h := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := Ts) (t := B)
+    (r := fun T b => T ⊆ b)
+  have hR : ∀ b ∈ B, #(Ts.bipartiteBelow (fun T b => T ⊆ b) b) = k.choose t := by
+    intro b hb
+    rw [← hk b hb, ← card_powersetCard]
+    congr 1
+    ext T
+    simp only [bipartiteBelow, Ts, mem_filter, mem_powersetCard, subset_univ, true_and]
+    tauto
+  rw [sum_congr rfl hR, sum_const, smul_eq_mul] at h
+  have hTs : #Ts = (Fintype.card ι).choose t := by rw [card_powersetCard, card_univ]
+  have hge : ∀ T ∈ Ts, 1 ≤ #(B.bipartiteAbove (fun T b => T ⊆ b) T) := by
+    intro T hT
+    obtain ⟨b, hb, hTb⟩ := hcov T (mem_powersetCard.1 hT).2
+    exact card_pos.2 ⟨b, mem_filter.2 ⟨hb, hTb⟩⟩
+  have hsum : ∑ T ∈ Ts, 1 = ∑ T ∈ Ts, #(B.bipartiteAbove (fun T b => T ⊆ b) T) := by
+    refine le_antisymm (sum_le_sum hge) ?_
+    rw [h, sum_const, smul_eq_mul, mul_one, hTs]
+    exact hcard
+  have heq := (sum_eq_sum_iff_of_le hge).1 hsum
+  refine ⟨hk, fun T hT => ?_⟩
+  exact (heq T (mem_powersetCard.2 ⟨subset_univ _, hT⟩)).symm
+
 /-- **Fisher's inequality:** a `2`-`(v, k, λ)` design with `λ ≥ 1` and `k < v` has at least `v`
 blocks. -/
 theorem IsDesign.card_le [Fintype ι] {k lam : ℕ} {B : Finset (Finset ι)} (hB : IsDesign 2 k lam B)
