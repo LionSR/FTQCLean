@@ -740,6 +740,7 @@ import FTQCLean.ForMathlib.Probability.AdaptiveRestart
 import FTQCLean.ForMathlib.Probability.StatDist
 import FTQCLean.ForMathlib.Probability.UnionBound
 import FTQCLean.ForMathlib.Probability.Doeblin
+import FTQCLean.ForMathlib.Probability.ElectricalNetworks
 import FTQCLean.ForMathlib.Probability.GamblersRuin
 import FTQCLean.ForMathlib.Probability.GaltonWatson
 import FTQCLean.ForMathlib.Probability.CouponCollector
