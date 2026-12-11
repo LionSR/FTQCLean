@@ -57,12 +57,13 @@ no exactness hypothesis between the stages.
 
 **Scope restriction (FGL single-shot, constants and radius; one sector per circuit):** the rates
 are those of `SmallSetFlip.residual_rounds_isLocalStochastic` (BE-17 in
-`docs/paper-gaps/breuckmann_eberhardt_errata.tex`): the threshold depends on the cluster radius
-`d`, and the failure bound `N T n / (e D) · 2^{-d}` does not decay with the block length, while
-FGL's Theorem 2 has a block-independent threshold and failure `e^{-Ω(√n)}`. The two sectors are
-combined at the level of their spacetime bit laws (each local stochastic, no independence
-assumed); the bit laws of both sectors are not derived from one interleaved extraction circuit
-(the circuit model of `ConstantOverheadCircuit` has one sector).
+`docs/paper-gaps/breuckmann_eberhardt_errata.tex`): the admissible bit rate `memBitRate` depends
+on the cluster radius `d`, and the failure bound `N T n / (e D) · 2^{-d}` does not decay with the
+block length, while FGL's Theorem 2 has a block-independent threshold and failure `e^{-Ω(√n)}`.
+The two sectors are combined at the level of their spacetime bit laws (each local stochastic, no
+independence assumed); this file does not derive them from an extraction circuit. The
+radius-free circuit-level statements are in `FT/ConstantOverheadMemoryWitness.lean` and
+`FT/ConstantOverheadCircuitBothWitness.lean`.
 -/
 
 open Finset Matrix

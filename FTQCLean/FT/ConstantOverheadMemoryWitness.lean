@@ -8,9 +8,9 @@ import FTQCLean.FT.Decoding.SSFWitnessDeterministic
 /-!
 # A memory gadget for quantum expander codes with a threshold independent of the radius
 
-`CSSCode.hgp_memory_circuit` keeps the `Z`-errors of a quantum expander code in memory under
-circuit noise below `hgpMemoryThreshold`, a threshold that depends on the cluster radius `d`
-through the bound `V = ⌈d² (e D)^d⌉` on the size of a cluster neighbourhood (BE-17 in
+`CSSCode.hgp_memory_bitLaw` keeps the `Z`-errors of a quantum expander code in memory under a
+local stochastic bit law of rate at most `memBitRate`, a rate that depends on the cluster radius
+`d` through the bound `V = ⌈d² (e D)^d⌉` on the size of a cluster neighbourhood (BE-17 in
 `docs/paper-gaps/breuckmann_eberhardt_errata.tex`). This file replaces the cluster
 neighbourhoods by the witnessed regions of Fawzi–Grospellier–Leverrier (arXiv:1808.03821v1,
 Lemma 19 (`lem:technical lemma noisy synd`), lines 906–926, and the proof of Theorem 6
@@ -43,8 +43,8 @@ the extraction schedule, and not on `d`; the radius `d` enters only the failure 
 
 **Scope restriction (Z-errors, one stage, one sector per circuit):** only the `Z`-error sector
 of the bit-flip extraction circuit is treated (`ConstantOverheadCircuit`), from a fresh block
-(zero initial residual); the stages of `CircuitMemory.IsSSFSector.memory_stages` and the gate
-chain still use the radius-dependent regions. FGL's failure probability `e^{-Ω(√n)}` follows
+(zero initial residual); several stages and both sectors are treated in
+`FT/ConstantOverheadCircuitBothWitness.lean`. FGL's failure probability `e^{-Ω(√n)}` follows
 from the bound here at `d = min(m₁, m₂) + 1` when `min(m₁, m₂)` grows like `√n` (see
 `FTQCLean.FT.ConstantOverheadMemoryFamily`).
 -/

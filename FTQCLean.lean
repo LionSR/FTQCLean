@@ -503,7 +503,6 @@ import FTQCLean.FT.ConstantOverheadAncillaTower
 import FTQCLean.FT.ConstantOverheadChainRun
 import FTQCLean.FT.ConstantOverheadCircuit
 import FTQCLean.FT.ConstantOverheadCircuitBoth
-import FTQCLean.FT.ConstantOverheadCircuitBothHGP
 import FTQCLean.FT.ConstantOverheadCircuitBothWitness
 import FTQCLean.FT.ConstantOverheadConditions
 import FTQCLean.FT.ConstantOverheadExistence
@@ -1039,12 +1038,6 @@ import FTQCLean.FT.Tower.LevelTower.Q15Register
 import FTQCLean.FT.Tower.LevelTower.Register
 import FTQCLean.FT.Tower.LevelTower.Steane
 import FTQCLean.FT.Tower.Locality
-import FTQCLean.FT.Tower.Magic.Adaptive
-import FTQCLean.FT.Tower.Magic.CTCirc
-import FTQCLean.FT.Tower.Magic.DistillBlock
-import FTQCLean.FT.Tower.Magic.InjectStep
-import FTQCLean.FT.Tower.Magic.InputLaw
-import FTQCLean.FT.Tower.Magic.TwoRate
 import FTQCLean.FT.Tower.Measurement
 import FTQCLean.FT.Tower.Noiseless.Construct
 import FTQCLean.FT.Tower.Noiseless.Decode

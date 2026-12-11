@@ -25,7 +25,7 @@ condition (iv) of the Main Theorem). This file treats the wait stages that way.
   stochastic circuit noise of rate `p` with adversarial faults; at the wait stages, the hypothesis
   of exactness asks only that the small-set-flip memory gadget succeed (`MemFails` fails), and its
   failure probability `T · n / (e D) · (1/2)^d / (1 - 1/2)` is proved
-  (`CSSCode.hgp_memory_circuit`), not assumed; the cluster condition of the spacetime decoder and
+  (`CSSCode.hgp_memory_bitLaw`), not assumed; the cluster condition of the spacetime decoder and
   the transversal readout are not used there.
 
 **Scope restriction (gate stages and residual hand-off):** the gate stages keep the hypothesis

@@ -3,18 +3,19 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.ConstantOverheadCircuitBothHGP
+import FTQCLean.FT.ConstantOverheadCircuitBoth
 import FTQCLean.FT.ConstantOverheadMemoryFamily
 import FTQCLean.FT.Decoding.SSFWitnessDual
 
 /-!
 # Memory of both sectors of a quantum expander code over many stages, with witnessed regions
 
-`CSSCode.hgp_memory_stages_circuit_both` (`FT/ConstantOverheadCircuitBothHGP.lean`) keeps both
-sectors of a quantum expander code `hgp H₁ H₂` in memory for `N` stages of `T` rounds of one
-interleaved extraction circuit, below a threshold `hgpBothThreshold` that depends on the cluster
-radius `d` (BE-17 in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`). This file replaces the
-cluster neighbourhoods by the witnessed regions of Fawzi–Grospellier–Leverrier
+This file keeps both sectors of a quantum expander code `hgp H₁ H₂` in memory for `N` stages of
+`T` rounds of one interleaved extraction circuit (`FT/ConstantOverheadCircuitBoth.lean`), below a
+threshold that does not depend on the cluster radius `d`. The cluster neighbourhoods of
+`CircuitMemory.IsSSFSector.memory_stages`, whose size bound `⌈d² (e D)^d⌉` makes the admissible
+rate depend on `d` (BE-17 in `docs/paper-gaps/breuckmann_eberhardt_errata.tex`), are replaced by
+the witnessed regions of Fawzi–Grospellier–Leverrier
 (arXiv:1808.03821v1, Lemma 19 (`lem:technical lemma noisy synd`), lines 906–926, and the proof
 of Theorem 6 (`thm:correction`), lines 950–987), proved for both sectors
 (`CSSCode.hasWitnessedRounds_hgp`, `CSSCode.hasWitnessedRoundsX_hgp`).
@@ -209,9 +210,9 @@ variable {r₁ n₁ r₂ n₂ : Type*} [Fintype r₁] [Fintype n₁] [Fintype r�
 /-- **The circuit threshold of the `Z`-error sector of the interleaved extraction with witnessed
 regions** of `hgp H₁ H₂` (expansion parameters `Δ₁ Δ₂` of `H₁ H₂` and `Δ₁' Δ₂'` of the exchanged
 factors, witness constant `c`, schedule depth `L`): `ρ ^ ((Δ₂ + Δ₁ + 1) (max(Δ₁, Δ₂) + 1)) / K`
-with `ρ = witBitRate` of the sector and `K = bothK (Δ₁' + Δ₂') (max(Δ₂', Δ₁')) L`, as in
-`hgpBothSectorThreshold` with `witBitRate` in place of the radius-dependent `memBitRate`. The
-threshold of the `X`-error sector is `hgpBothWitSectorThreshold Δ₂' Δ₁' Δ₂ Δ₁ c L`. -/
+with `ρ = witBitRate` of the sector and `K = bothK (Δ₁' + Δ₂') (max(Δ₂', Δ₁')) L`, the touch
+count of `ConstantOverheadCircuitBoth`. The threshold of the `X`-error sector is
+`hgpBothWitSectorThreshold Δ₂' Δ₁' Δ₂ Δ₁ c L`. -/
 noncomputable def hgpBothWitSectorThreshold (Δ₁ Δ₂ Δ₁' Δ₂' c L : ℕ) : ℝ :=
   witBitRate (hgpDeg Δ₁ Δ₂ Δ₁' Δ₂') (hgpWitDensity Δ₁ Δ₂) (max Δ₁ Δ₂) c
       (max (max Δ₁ Δ₂) (Δ₁' + Δ₂')) ^ ((Δ₂ + Δ₁ + 1) * (max Δ₁ Δ₂ + 1)) /
