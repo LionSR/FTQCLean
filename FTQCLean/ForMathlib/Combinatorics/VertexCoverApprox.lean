@@ -20,6 +20,8 @@ irrelevant). A **matching** is a set of edges of `E` that pairwise share no endp
 * `VertexCoverApprox.card_verts_le`: a matching `M` has at most `2 |M|` endpoints.
 * `VertexCoverApprox.exists_maximal`: maximal matchings exist (any maximum matching is maximal).
 * `VertexCoverApprox.two_approx`: hence there is a vertex cover of size at most twice the minimum.
+* `VertexCoverApprox.card_le_two_mul_maximal`: a maximal matching has at least half the size of a
+  maximum matching.
 
 ## References
 
@@ -129,5 +131,11 @@ theorem exists_two_approx (E : Finset (V × V)) :
   classical
   obtain ⟨M, hM⟩ := exists_maximal E
   exact ⟨_, two_approx hM⟩
+
+/-- **Greedy matching is a 1/2-approximation.** Every matching is at most twice as large as any
+maximal matching (so greedy/online matching is `1/2`-competitive). -/
+theorem card_le_two_mul_maximal {E M M' : Finset (V × V)} (hM : IsMaximal E M)
+    (hM' : IsMatching E M') : M'.card ≤ 2 * M.card :=
+  (card_le_card_cover hM' (isCover_verts hM)).trans (card_verts_le M)
 
 end VertexCoverApprox
