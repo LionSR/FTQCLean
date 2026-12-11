@@ -137,7 +137,6 @@ theorem exists_ffHamModel_fillW (lv : JLevel A R) (τ : lv.B.L → ℕ) (hg : JG
   · rw [h1, h4]
     exact hsum
 
--- SKEL unit=g15.univ_model size=M route=exists_ffHamModel_fillW at both kinds of level, IsFull
 open scoped Classical in
 /-- **The Hamiltonian model of Definition 15.2 on the scheduled tower with magic states.** For
 any continuous self-adjoint Hamiltonian `HB` of the bath and any continuous self-adjoint
@@ -161,6 +160,25 @@ theorem exists_ffHamModelW (M : MagicIn A R) {σ : Matrix (R → F2) (R → F2) 
       (∀ l, locCount Mh.cloc Mh.steps (some l) ≤ 2) ∧
       ∀ j < Mh.steps, ∀ s ∈ Set.Ico (0 : ℝ) 1, ∑ a, Mh.hSB a (j + s) =
         ∑ q with Alive (jlevelW M n).B.prog (jtimeW M n) j q, g q (j + s) := by
-  sorry
+  have h : ∃ Mh : FFHamModel ((jlevelW M n).toI σ) H (Fintype.card (jlevelW M n).B.Q - 1),
+      Mh.time = jtimeW M n ∧ Mh.HB = HB ∧
+      (∀ a, ∀ s ∈ Set.Icc (0 : ℝ) Mh.steps, ‖Mh.hSB a s‖ ≤ η) ∧
+      (∀ l, locCount Mh.cloc Mh.steps (some l) ≤ 2) ∧
+      ∀ j < Mh.steps, ∀ s ∈ Set.Ico (0 : ℝ) 1, ∑ a, Mh.hSB a (j + s) =
+        ∑ q with Busy (jlevelW M n).B.prog (jtimeW M n) j q, g q (j + s) := by
+    cases n with
+    | zero =>
+      exact (exists_ffHamModel_fillW (jlevel0 M) (seqTime (jlevel0 M).B) (jgood_levelW M 0)
+        (isSched_seqTime _) (rank_jtimeW M 0) hσ HB hB hBm hBc g hgs hgm hgc hη hgη).imp
+        fun _ h => h.2
+    | succ n =>
+      exact (exists_ffHamModel_fillW (jlevelW M n).next ((jlevelW M n).injTime (jtimeW M n))
+        (jgood_levelW M (n + 1)) (isSched_injTime M n) (rank_jtimeW M (n + 1)) hσ HB hB hBm hBc
+        g hgs hgm hgc hη hgη).imp fun _ h => h.2
+  obtain ⟨Mh, h1, h2, h3, h4, h5⟩ := h
+  refine ⟨Mh, h1, h2, h3, h4, fun j hj s hs => (h5 j hj s hs).trans ?_⟩
+  refine sum_congr (filter_congr fun q _ => ⟨fun ⟨x, hx, hxj, hq⟩ => ?_, fun ha =>
+    isFull_jtimeW M n j q ha⟩) fun _ _ => rfl
+  exact ⟨⟨x, hx, hq, hxj.le⟩, ⟨x, hx, hq, hxj.ge⟩⟩
 
 end QHam
