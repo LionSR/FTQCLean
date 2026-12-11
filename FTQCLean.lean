@@ -528,6 +528,7 @@ import FTQCLean.ForMathlib.Combinatorics.ErdosSzekeres
 import FTQCLean.ForMathlib.Combinatorics.SortingLowerBound
 import FTQCLean.ForMathlib.Combinatorics.Josephus
 import FTQCLean.ForMathlib.Combinatorics.Freivalds
+import FTQCLean.ForMathlib.Combinatorics.Fingerprinting
 import FTQCLean.ForMathlib.Combinatorics.HoffmanBound
 import FTQCLean.ForMathlib.Combinatorics.IntervalGraphs
 import FTQCLean.ForMathlib.Combinatorics.SpernerLemma
