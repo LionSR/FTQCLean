@@ -865,6 +865,7 @@ import FTQCLean.ForMathlib.Learning.Approachability
 import FTQCLean.ForMathlib.Learning.PrimalDualHybridGradient
 import FTQCLean.ForMathlib.Learning.ProximalPointRate
 import FTQCLean.ForMathlib.Learning.AugmentedLagrangian
+import FTQCLean.ForMathlib.Learning.ConvexProjection
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
