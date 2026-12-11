@@ -165,20 +165,15 @@ theorem card_gaps_rev (c : Fin (m + 1) → V) (j : Fin (m + 1)) (hj : j < Fin.la
 
 variable [Fintype V]
 
-/-- **The degree step.** If the last position of a bijective arrangement is a gap, the Ore
-condition provides `j < n - 1` with `c (n-1) ∼ c j` and `c 0 ∼ c (j+1)`. -/
-theorem exists_rev
-    (hOre : ∀ u v, u ≠ v → ¬ G.Adj u v → Fintype.card V ≤ G.degree u + G.degree v)
-    (hm : Fintype.card V = m + 1) (hm1 : 1 ≤ m) (c : Fin (m + 1) ≃ V)
-    (hlast : Fin.last m ∈ gaps G c) :
+/-- **The degree step.** If the two vertices around the last position of a bijective arrangement
+are non-adjacent (a gap) with degree sum at least `n`, there is `j < n - 1` with `c (n-1) ∼ c j` and
+`c 0 ∼ c (j+1)`. -/
+theorem exists_rev (hm : Fintype.card V = m + 1) (c : Fin (m + 1) ≃ V)
+    (hO : Fintype.card V ≤ G.degree (c (Fin.last m)) + G.degree (c 0)) :
     ∃ j < Fin.last m, G.Adj (c (Fin.last m)) (c j) ∧ G.Adj (c 0) (c (j + 1)) := by
   classical
   set v := c (Fin.last m) with hv
   set w := c 0 with hw
-  have hvw : v ≠ w := c.injective.ne (by rw [Ne, Fin.ext_iff, Fin.val_last]; simp; omega)
-  have hnadj : ¬ G.Adj v w := by
-    have := (mem_gaps G).1 hlast
-    rwa [Fin.last_add_one] at this
   set N1 : Finset (Fin (m + 1)) := {i | G.Adj v (c i)} with hN1def
   set N2 : Finset (Fin (m + 1)) := {i | G.Adj w (c (i + 1))} with hN2def
   have hN1 : #N1 = G.degree v := by
@@ -203,7 +198,6 @@ theorem exists_rev
   have hcard := card_le_card hsub
   rw [card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin] at hcard
   have hui := card_union_add_card_inter N1 N2
-  have hO := hOre v w hvw hnadj
   obtain ⟨j, hj⟩ : (N1 ∩ N2).Nonempty := by rw [← card_pos]; omega
   rw [mem_inter] at hj
   have hjl : j ≠ Fin.last m := fun h => by
@@ -212,49 +206,69 @@ theorem exists_rev
   exact ⟨j, lt_of_le_of_ne (Fin.le_last j) hjl, by simpa [N1] using hj.1,
     by simpa [N2] using hj.2⟩
 
+/-- **One closing step.** If position `i` is a gap of a bijective arrangement and the two
+vertices around it have degree sum at least `n`, some arrangement has fewer gaps. -/
+theorem exists_card_gaps_lt (hm : Fintype.card V = m + 1) (c : Fin (m + 1) ≃ V)
+    {i : Fin (m + 1)} (hi : i ∈ gaps G c)
+    (hO : Fintype.card V ≤ G.degree (c i) + G.degree (c (i + 1))) :
+    ∃ c' : Fin (m + 1) ≃ V, #(gaps G c') < #(gaps G c) := by
+  let c₁ : Fin (m + 1) ≃ V := (Equiv.addRight (i + 1)).trans c
+  have hc₁ : ∀ x, c₁ x = c (x + (i + 1)) := fun x => rfl
+  have hli : Fin.last m + (i + 1) = i := by
+    rw [show Fin.last m + (i + 1) = (Fin.last m + 1) + i by abel, Fin.last_add_one, zero_add]
+  have hlast : Fin.last m ∈ gaps G c₁ := by
+    rw [mem_gaps, hc₁, hc₁, Fin.last_add_one, zero_add, hli]
+    exact (mem_gaps G).1 hi
+  have hcard1 : #(gaps G c₁) = #(gaps G c) := card_gaps_rotate G c (i + 1)
+  have hO₁ : Fintype.card V ≤ G.degree (c₁ (Fin.last m)) + G.degree (c₁ 0) := by
+    rwa [hc₁, hc₁, hli, zero_add]
+  obtain ⟨j, hj, h1, h2⟩ := exists_rev G hm c₁ hO₁
+  refine ⟨(revEquiv j).trans c₁, ?_⟩
+  rw [← hcard1]
+  exact card_gaps_rev G c₁ j hj hlast h1 h2
+
+omit [Fintype V] in
+/-- An arrangement without gaps. -/
+theorem exists_cycle_of_gaps
+    (hstep : ∀ c : Fin (m + 1) ≃ V, (gaps G c).Nonempty →
+      ∃ c' : Fin (m + 1) ≃ V, #(gaps G c') < #(gaps G c))
+    (c₀ : Fin (m + 1) ≃ V) :
+    ∃ c : Fin (m + 1) ≃ V, ∀ i, G.Adj (c i) (c (i + 1)) := by
+  suffices H : ∀ k, ∀ c : Fin (m + 1) ≃ V, #(gaps G c) = k →
+      ∃ c : Fin (m + 1) ≃ V, ∀ i, G.Adj (c i) (c (i + 1)) from H _ c₀ rfl
+  intro k
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+  intro c hk
+  by_cases hg : (gaps G c).Nonempty
+  · obtain ⟨c', hc'⟩ := hstep c hg
+    exact ih _ (hk ▸ hc') c' rfl
+  · refine ⟨c, fun i => ?_⟩
+    by_contra h
+    exact hg ⟨i, (mem_gaps G).2 h⟩
+
 /-- **Ore's theorem, cyclic form.** Under the Ore condition the vertices admit a cyclic order in
 which consecutive vertices are adjacent. -/
 theorem exists_cycle
     (hOre : ∀ u v, u ≠ v → ¬ G.Adj u v → Fintype.card V ≤ G.degree u + G.degree v)
     (hm : Fintype.card V = m + 1) (hm1 : 1 ≤ m) :
     ∃ c : Fin (m + 1) ≃ V, ∀ i, G.Adj (c i) (c (i + 1)) := by
-  suffices H : ∀ k, ∀ c : Fin (m + 1) ≃ V, #(gaps G c) = k →
-      ∃ c : Fin (m + 1) ≃ V, ∀ i, G.Adj (c i) (c (i + 1)) from
-    H _ (Fintype.equivFinOfCardEq hm).symm rfl
-  intro k
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-  intro c hk
-  by_cases hg : gaps G c = ∅
-  · refine ⟨c, fun i => ?_⟩
-    by_contra h
-    have : i ∈ gaps G c := (mem_gaps G).2 h
-    simp [hg] at this
-  · obtain ⟨i, hi⟩ := nonempty_iff_ne_empty.2 hg
-    let c₁ : Fin (m + 1) ≃ V := (Equiv.addRight (i + 1)).trans c
-    have hc₁ : ∀ x, c₁ x = c (x + (i + 1)) := fun x => rfl
-    have hlast : Fin.last m ∈ gaps G c₁ := by
-      rw [mem_gaps, hc₁, hc₁, Fin.last_add_one, zero_add,
-        show Fin.last m + (i + 1) = i by
-          rw [show Fin.last m + (i + 1) = (Fin.last m + 1) + i by abel, Fin.last_add_one,
-            zero_add]]
-      exact (mem_gaps G).1 hi
-    have hcard1 : #(gaps G c₁) = #(gaps G c) := card_gaps_rotate G c (i + 1)
-    obtain ⟨j, hj, h1, h2⟩ := exists_rev G hOre hm hm1 c₁ hlast
-    have hlt : #(gaps G ((revEquiv j).trans c₁)) < k := by
-      have := card_gaps_rev G c₁ j hj hlast h1 h2
-      rw [← hk, ← hcard1]
-      exact this
-    exact ih _ hlt _ rfl
+  refine exists_cycle_of_gaps G (fun c ⟨i, hi⟩ => ?_) (Fintype.equivFinOfCardEq hm).symm
+  refine exists_card_gaps_lt G hm c hi (hOre _ _ ?_ ((mem_gaps G).1 hi))
+  refine c.injective.ne fun h => ?_
+  have := congrArg Fin.val h
+  rw [Fin.val_add_one] at this
+  split_ifs at this with h
+  · rw [h, Fin.val_last] at this; omega
+  · omega
 
-/-- **Ore's theorem.** A graph on `n ≥ 3` vertices with `deg u + deg v ≥ n` for all distinct
-non-adjacent `u, v` is Hamiltonian. -/
-theorem isHamiltonian_of_ore [DecidableEq V] (h3 : 3 ≤ Fintype.card V)
-    (hOre : ∀ u v, u ≠ v → ¬ G.Adj u v → Fintype.card V ≤ G.degree u + G.degree v) :
-    G.IsHamiltonian := by
-  obtain ⟨k, hk⟩ : ∃ k, Fintype.card V = k + 2 + 1 := ⟨Fintype.card V - 3, by omega⟩
-  obtain ⟨c, hc⟩ := exists_cycle G hOre hk (by omega)
-  rw [isHamiltonian_iff_cycleGraph_isContained h3, hk]
+omit [DecidableRel G.Adj] in
+/-- A cyclic arrangement of all vertices with consecutive vertices adjacent is a Hamiltonian
+cycle. -/
+theorem isHamiltonian_of_arrangement [DecidableEq V] {k : ℕ}
+    (hk : Fintype.card V = k + 2 + 1) (c : Fin (k + 2 + 1) ≃ V)
+    (hc : ∀ i, G.Adj (c i) (c (i + 1))) : G.IsHamiltonian := by
+  rw [isHamiltonian_iff_cycleGraph_isContained (by omega), hk]
   refine ⟨⟨c, fun {a b} hab => ?_⟩, c.injective⟩
   rcases cycleGraph_adj'.1 hab with h | h
   · have : a = b + 1 := by
@@ -269,6 +283,15 @@ theorem isHamiltonian_of_ore [DecidableEq V] (h3 : 3 ≤ Fintype.card V)
       exact (add_sub_cancel a b).symm
     rw [this]
     exact hc a
+
+/-- **Ore's theorem.** A graph on `n ≥ 3` vertices with `deg u + deg v ≥ n` for all distinct
+non-adjacent `u, v` is Hamiltonian. -/
+theorem isHamiltonian_of_ore [DecidableEq V] (h3 : 3 ≤ Fintype.card V)
+    (hOre : ∀ u v, u ≠ v → ¬ G.Adj u v → Fintype.card V ≤ G.degree u + G.degree v) :
+    G.IsHamiltonian := by
+  obtain ⟨k, hk⟩ : ∃ k, Fintype.card V = k + 2 + 1 := ⟨Fintype.card V - 3, by omega⟩
+  obtain ⟨c, hc⟩ := exists_cycle G hOre hk (by omega)
+  exact isHamiltonian_of_arrangement G hk c hc
 
 /-- **Dirac's theorem.** A graph on `n ≥ 3` vertices of minimum degree at least `n / 2` is
 Hamiltonian. -/
