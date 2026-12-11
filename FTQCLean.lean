@@ -705,6 +705,7 @@ import FTQCLean.ForMathlib.Learning.Prophet
 import FTQCLean.ForMathlib.Learning.MinimaxLowerBounds
 import FTQCLean.ForMathlib.Learning.Hellinger
 import FTQCLean.ForMathlib.Learning.CongestionGames
+import FTQCLean.ForMathlib.Learning.Cournot
 import FTQCLean.ForMathlib.Learning.VCG
 import FTQCLean.ForMathlib.Learning.NoRegretEquilibria
 import FTQCLean.ForMathlib.Learning.SelfishRouting
