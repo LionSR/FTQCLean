@@ -43,7 +43,6 @@ open QCoh QCohAKP CSSTower HTower STower CoherentTower NonMarkovianModel NonMark
 
 variable {Out : Type} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
--- SKEL unit=g15.ham_distance size=M route=factor_of_gram on the good part, then the factor bound
 /-- **The statistical distance from a fault-path expansion.** Let `W` be operators indexed by the
 fault paths of a circuit `D`, `P` a probability distribution on the outcomes and `good` a set of
 fault paths such that the Gram form of any two fault runs on good fault paths is proportional to
@@ -58,19 +57,37 @@ theorem statDist_le_of_cover [Fintype Out] [DecidableEq Out] (D : STower.Circuit
     (hspan : ∀ Φ, W Φ ψ₀ ∈ runSpan D Φ D.prog) (hn : ‖(∑ Φ, W Φ) ψ₀‖ = 1) {ε : ℝ}
     (hB : ‖(∑ Φ with ¬ good Φ, W Φ) ψ₀‖ ≤ ε) :
     statDist (outDistQ (readQ D) ((∑ Φ, W Φ) ψ₀)) P ≤ ε * (2 + 3 * ε) := by
-  sorry
+  set S : Set (Cfg D.L D.Q → ℂ) :=
+    {ξ | ∃ Φ, good Φ ∧ ∃ M ∈ Frames D Φ, ξ = runC D.prog M} with hS
+  have hSG : ∀ ξ ∈ S, ∀ ξ' ∈ S, ∃ c : ℂ, ∀ o, gramQ (readQ D) ξ ξ' o = c * P o := by
+    rintro _ ⟨Φ, hΦ, M, hM, rfl⟩ _ ⟨Φ', hΦ', M', hM', rfl⟩
+    exact hG Φ Φ' hΦ hΦ' M hM M' hM'
+  have hmem : (∑ Φ with good Φ, W Φ) ψ₀ ∈
+      Submodule.span ℂ {w | ∃ ξ ∈ S, ∃ h : H, w = tensV ξ h} := by
+    rw [_root_.sum_apply]
+    refine Submodule.sum_mem _ fun Φ hΦ => ?_
+    refine Submodule.span_mono ?_ (hspan Φ)
+    rintro _ ⟨_, ⟨M, hM, rfl⟩, h, rfl⟩
+    exact ⟨_, ⟨Φ, (mem_filter.mp hΦ).2, M, hM, rfl⟩, h, rfl⟩
+  obtain ⟨κ, hκ⟩ := factor_of_gram (readQ D) hSG hmem
+  have hsplit : (∑ Φ, W Φ) ψ₀ =
+      (∑ Φ with good Φ, W Φ) ψ₀ + (∑ Φ with ¬ good Φ, W Φ) ψ₀ := by
+    rw [← _root_.add_apply, sum_filter_add_sum_filter_not]
+  rw [hsplit] at hn ⊢
+  exact statDist_outDistQ_le_of_factor _ hn hB hP hκ
 
 variable [CompleteSpace H]
 
--- SKEL unit=g15.ham_distance size=S route=evolution_mem_unitary; a unitary operator is an isometry
 /-- **The evolution of the Hamiltonian model preserves the norm.** -/
 theorem HamModel.norm_evolution {D : STower.Circuit Out} {r : ℕ} (M : HamModel D H r)
     (Ψ : StateSp (Cfg D.L D.Q) H) : ‖M.evolution Ψ‖ = ‖Ψ‖ := by
-  sorry
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · have hΨ : Ψ = 0 := PiLp.ext fun _ => Subsingleton.elim _ _
+    rw [hΨ, map_zero]
+  · exact ContinuousLinearMap.norm_map_of_mem_unitary M.evolution_mem_unitary Ψ
 
 variable [Fintype Out] [DecidableEq Out]
 
--- SKEL unit=g15.ham_distance size=M route=statDist_le_of_cover, GramDecodes, norm_sum_cbadS_ne_le
 /-- **Theorem 15.5 in the Hamiltonian model as a statistical distance, at every level of the
 Clifford tower.** For a Hamiltonian model of the level-`L` simulation of `C` with coupling terms
 of norm at most `η`, at most `m` of them at each location, and `m η` below the threshold, the
@@ -85,7 +102,31 @@ theorem statDist_tower_le_of_hamModel (C : STower.Circuit Out)
     statDist (outDistQ (readQ (towerS C L)) (M.evolution (initVec _ _ h₀))) (C.bornLaw 0) ≤
       ((1 + NonMarkovianLevel.towerRate cohS 1 (m * η) L) ^ Fintype.card C.L - 1) *
         (2 + 3 * ((1 + NonMarkovianLevel.towerRate cohS 1 (m * η) L) ^ Fintype.card C.L - 1)) := by
-  sorry
+  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
+  have : Nontrivial H := ⟨⟨h₀, 0, fun h => by simp [h] at hn₀⟩⟩
+  have hG : GramDecodes C L := gramDecodes_of_recGram C L (recGram_of_periodic C hC L
+    (gramPeriodic_of_liftStab C (fun k => liftStab_of_liftSymp _ (liftSymp_towerS C hC k)) L))
+  have hv : ‖initVec (towerS C L).L (towerS C L).Q h₀‖ = 1 := by rw [norm_initVec, hn₀]
+  have hW : IsLocallyBounded (fun Φ => M.W Φ (initVec _ _ h₀)) fun _ => (m : ℝ) * η := by
+    intro S
+    calc ‖∑ Φ with S ⊆ Φ, M.W Φ (initVec _ _ h₀)‖
+        = ‖(∑ Φ with S ⊆ Φ, M.W Φ) (initVec _ _ h₀)‖ := by rw [_root_.sum_apply]
+      _ ≤ ‖∑ Φ with S ⊆ Φ, M.W Φ‖ * ‖initVec (towerS C L).L (towerS C L).Q h₀‖ :=
+        ContinuousLinearMap.le_opNorm _ _
+      _ ≤ ∏ l ∈ S, (m : ℝ) * η := by
+        rw [hv, mul_one]
+        refine (M.isLocallyBounded_W hη S).trans
+          (prod_le_prod₀ (fun _ _ => by positivity) fun l _ => ?_)
+        gcongr
+        exact_mod_cast hm l
+  have hB := norm_sum_cbadS_ne_le C (by positivity) hsmall hth L _ hW
+  rw [← _root_.sum_apply] at hB
+  rw [← M.sum_W]
+  exact statDist_le_of_cover _ (C.isProbDist_bornLaw 0)
+    (fun Φ => cbadS C L Φ = ∅)
+    (fun Φ Φ' hΦ hΦ' N hN N' hN' => hG _ ⟨Φ, hΦ, N, hN, rfl⟩ _ ⟨Φ', hΦ', N', hN', rfl⟩)
+    M.W _ (fun Φ => M.W_mem_runSpan Φ h₀)
+    (by rw [M.sum_W, M.norm_evolution, hv]) hB
 
 -- SKEL unit=g15.ham_distance size=S route=exists_level_tower_lt with δ = min 1 (ε / 5)
 /-- **Theorem 15.5 in the Hamiltonian model as a statistical distance, the threshold, with the

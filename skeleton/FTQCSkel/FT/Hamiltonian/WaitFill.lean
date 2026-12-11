@@ -78,11 +78,38 @@ def IsPrev (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (j : ℕ) (q : Q) (l
   ∃ x ∈ P, x.1 = l ∧ q ∈ opSupp x.2 ∧ τ l < j ∧
     ∀ y ∈ P, q ∈ opSupp y.2 → τ y.1 < j → τ y.1 ≤ τ l
 
--- SKEL unit=g15.wait_fill size=S route=equal times and a common qubit; IsSched excludes two entries
+/-- Two entries of a list on which a relation holds pairwise are equal or related in one of the
+two orders. -/
+theorem eq_or_rel_of_pairwise {α : Type*} {R : α → α → Prop} {l : List α}
+    (h : l.Pairwise R) {a b : α} (ha : a ∈ l) (hb : b ∈ l) : a = b ∨ R a b ∨ R b a := by
+  induction l with
+  | nil => simp at ha
+  | cons c l ih =>
+    rw [List.pairwise_cons] at h
+    rcases List.mem_cons.mp ha with rfl | ha' <;> rcases List.mem_cons.mp hb with rfl | hb'
+    · exact Or.inl rfl
+    · exact Or.inr (Or.inl (h.1 b hb'))
+    · exact Or.inr (Or.inr (h.1 a ha'))
+    · exact ih h.2 ha' hb'
+
+/-- For a schedule, two entries of the program with a common qubit and the same time step are
+equal. -/
+theorem IsSched.eq_of_time_eq {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} (hτ : IsSched P τ)
+    {x y : L × CSSTower.Op Q} (hx : x ∈ P) (hy : y ∈ P) (hxy : ¬ Disjoint (opSupp x.2) (opSupp y.2))
+    (ht : τ x.1 = τ y.1) : x = y := by
+  rcases eq_or_rel_of_pairwise hτ hx hy with h | h | h
+  · exact h
+  · exact absurd (h hxy) (by omega)
+  · exact absurd (h (fun h' => hxy h'.symm)) (by omega)
+
 /-- For a schedule, the last location before a step on a qubit is unique. -/
 theorem IsPrev.eq {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} (hτ : IsSched P τ) {j : ℕ} {q : Q}
     {l l' : L} (h : IsPrev P τ j q l) (h' : IsPrev P τ j q l') : l = l' := by
-  sorry
+  obtain ⟨x, hx, rfl, hq, hj, hmax⟩ := h
+  obtain ⟨y, hy, rfl, hq', hj', hmax'⟩ := h'
+  have e := hτ.eq_of_time_eq hx hy
+    (Finset.not_disjoint_iff.mpr ⟨q, hq, hq'⟩) (le_antisymm (hmax' x hx hq hj) (hmax y hy hq' hj'))
+  rw [e]
 
 variable [Fintype L]
 
@@ -123,11 +150,17 @@ noncomputable def wattr (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) : L ⊕
 theorem wattr_inl (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (l : L) :
     wattr P τ (Sum.inl l) = l := rfl
 
--- SKEL unit=g15.wait_fill size=S route=largest time below the step among the locations on q
 /-- A waiting cell has a last location before it on its qubit. -/
 theorem exists_isPrev (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (c : WCell P τ) :
     ∃ l, IsPrev P τ c.val.1 c.val.2 l := by
-  sorry
+  classical
+  obtain ⟨⟨x, hx, hq, hle⟩, -⟩ := c.property.1
+  have hlt : τ x.1 < c.val.1 := lt_of_le_of_ne hle fun h => c.property.2 ⟨x, hx, h, hq⟩
+  set s := (P.filter fun y => decide (c.val.2 ∈ opSupp y.2 ∧ τ y.1 < c.val.1)).toFinset
+  have hs : x ∈ s := by simp [s, hx, hq, hlt]
+  obtain ⟨y, hy, hmax⟩ := s.exists_max_image (fun y => τ y.1) ⟨x, hs⟩
+  simp only [s, List.mem_toFinset, List.mem_filter, decide_eq_true_eq] at hy hmax
+  exact ⟨y.1, y, hy.1, rfl, hy.2.1, hy.2.2, fun z hz hzq hzt => hmax z ⟨hz, hzq, hzt⟩⟩
 
 /-- A wait is attributed to the last location before it on its qubit. -/
 theorem isPrev_wattr (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (c : WCell P τ) :
@@ -156,35 +189,142 @@ noncomputable def wprog (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) :
     List ((L ⊕ WCell P τ) × CSSTower.Op Q) :=
   (List.range (wsteps τ)).flatMap (wlayer P τ)
 
--- SKEL unit=g15.wait_fill size=S route=List.nodup_flatMap over the steps; Finset.nodup_toList
+/-- The locations of the step `j` of the filled program: the locations of the program at the
+step `j` and the waits on the waiting cells of the step. -/
+theorem mem_wlayer {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} {j : ℕ}
+    {e : (L ⊕ WCell P τ) × CSSTower.Op Q} :
+    e ∈ wlayer P τ j ↔ (∃ y ∈ P, τ y.1 = j ∧ e = (Sum.inl y.1, y.2)) ∨
+      ∃ c : WCell P τ, (c.val.1 : ℕ) = j ∧ e = (Sum.inr c, CSSTower.Op.wait c.val.2) := by
+  simp only [wlayer, List.mem_append, List.mem_map, List.mem_filter, decide_eq_true_eq,
+    Finset.mem_toList, Finset.mem_univ, true_and]
+  constructor
+  · rintro (⟨y, ⟨hy, hj⟩, rfl⟩ | ⟨c, hc, rfl⟩)
+    · exact Or.inl ⟨y, hy, hj, rfl⟩
+    · exact Or.inr ⟨c, hc, rfl⟩
+  · rintro (⟨y, hy, hj, rfl⟩ | ⟨c, hc, rfl⟩)
+    · exact Or.inl ⟨y, ⟨hy, hj⟩, rfl⟩
+    · exact Or.inr ⟨c, hc, rfl⟩
+
+/-- The locations of the step `j` of the filled program have the time step `j`. -/
+theorem wtime_of_mem_wlayer {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} {j : ℕ}
+    {e : (L ⊕ WCell P τ) × CSSTower.Op Q} (he : e ∈ wlayer P τ j) : wtime P τ e.1 = j := by
+  rcases mem_wlayer.mp he with ⟨y, -, hj, rfl⟩ | ⟨c, hc, rfl⟩
+  · exact hj
+  · exact hc
+
+/-- The locations of the filled program: those of the program and a wait on every waiting
+cell. -/
+theorem mem_wprog {P : List (L × CSSTower.Op Q)} {τ : L → ℕ}
+    {e : (L ⊕ WCell P τ) × CSSTower.Op Q} :
+    e ∈ wprog P τ ↔ (∃ y ∈ P, e = (Sum.inl y.1, y.2)) ∨
+      ∃ c : WCell P τ, e = (Sum.inr c, CSSTower.Op.wait c.val.2) := by
+  simp only [wprog, List.mem_flatMap, List.mem_range, mem_wlayer]
+  constructor
+  · rintro ⟨j, -, ⟨y, hy, -, rfl⟩ | ⟨c, -, rfl⟩⟩
+    · exact Or.inl ⟨y, hy, rfl⟩
+    · exact Or.inr ⟨c, rfl⟩
+  · rintro (⟨y, hy, rfl⟩ | ⟨c, rfl⟩)
+    · exact ⟨τ y.1, lt_wsteps τ y.1, Or.inl ⟨y, hy, rfl, rfl⟩⟩
+    · exact ⟨c.val.1, c.val.1.isLt, Or.inr ⟨c, rfl, rfl⟩⟩
+
 /-- The locations of the filled program have distinct labels. -/
 theorem wprog_nodup (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (hP : (P.map Prod.fst).Nodup) :
     ((wprog P τ).map Prod.fst).Nodup := by
-  sorry
+  rw [wprog, List.map_flatMap, List.nodup_flatMap]
+  refine ⟨fun j _ => ?_, ?_⟩
+  · simp only [wlayer, List.map_append, List.map_map]
+    refine List.Nodup.append ?_ ?_ ?_
+    · have h : ((P.filter fun x => decide (τ x.1 = j)).map Prod.fst).Nodup :=
+        hP.sublist (List.filter_sublist.map _)
+      simpa [List.map_map, Function.comp_def] using h.map Sum.inl_injective
+    · exact ((Finset.nodup_toList _).filter _).map (fun _ _ h => Sum.inr_injective h)
+    · simp [List.disjoint_left]
+  · refine List.pairwise_lt_range.imp fun {i j} hij => ?_
+    rw [Function.onFun, List.disjoint_left]
+    intro x hx hx'
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨e', he', hee⟩ := List.mem_map.mp hx'
+    have h1 := wtime_of_mem_wlayer he
+    have h2 := wtime_of_mem_wlayer he'
+    rw [hee] at h2
+    omega
 
--- SKEL unit=g15.wait_fill size=S route=inl l is in the layer of τ l, inr c in that of its step
 /-- Every label of the filled program is the label of a location. -/
 theorem wprog_complete (P : List (L × CSSTower.Op Q)) (τ : L → ℕ)
     (hP : ∀ l : L, l ∈ P.map Prod.fst) (x : L ⊕ WCell P τ) : x ∈ (wprog P τ).map Prod.fst := by
-  sorry
+  rcases x with l | c
+  · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp (hP l)
+    exact List.mem_map.mpr ⟨_, mem_wprog.mpr (Or.inl ⟨y, hy, rfl⟩), rfl⟩
+  · exact List.mem_map.mpr ⟨_, mem_wprog.mpr (Or.inr ⟨c, rfl⟩), rfl⟩
 
--- SKEL unit=g15.wait_fill size=S route=List.pairwise_flatMap; the layer j has time j
 /-- The filled program is ordered by the time steps. -/
 theorem sorted_wprog (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) :
     (wprog P τ).Pairwise fun x y => wtime P τ x.1 ≤ wtime P τ y.1 := by
-  sorry
+  rw [wprog, List.pairwise_flatMap]
+  refine ⟨fun j _ => List.pairwise_of_forall_mem_list fun x hx y hy => ?_, ?_⟩
+  · rw [wtime_of_mem_wlayer hx, wtime_of_mem_wlayer hy]
+  · refine List.pairwise_lt_range.imp fun {i j} hij x hx y hy => ?_
+    rw [wtime_of_mem_wlayer hx, wtime_of_mem_wlayer hy]
+    exact hij.le
 
--- SKEL unit=g15.wait_fill size=M route=times increase across layers; a layer is disjoint
+/-- The locations of one step of the filled program act on disjoint sets of qubits. -/
+theorem pairwise_disjoint_wlayer {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} (hτ : IsSched P τ)
+    (j : ℕ) : (wlayer P τ j).Pairwise fun x y => Disjoint (opSupp x.2) (opSupp y.2) := by
+  rw [wlayer, List.pairwise_append, List.pairwise_map, List.pairwise_map]
+  refine ⟨?_, ?_, ?_⟩
+  · refine (hτ.sublist List.filter_sublist).imp_of_mem fun {x y} hx hy h => ?_
+    simp only [List.mem_filter, decide_eq_true_eq] at hx hy
+    by_contra hd
+    have := h hd
+    omega
+  · refine (((Finset.nodup_toList _).filter _)).imp_of_mem fun {c c'} hc hc' hne => ?_
+    simp only [List.mem_filter, decide_eq_true_eq] at hc hc'
+    simp only [opSupp, Finset.disjoint_singleton]
+    intro hq
+    refine hne (Subtype.ext (Prod.ext (Fin.ext (hc.2.trans hc'.2.symm)) hq))
+  · intro x hx y hy
+    obtain ⟨y', hy', rfl⟩ := List.mem_map.mp hy
+    obtain ⟨x', hx', rfl⟩ := List.mem_map.mp hx
+    simp only [List.mem_filter, decide_eq_true_eq] at hx' hy'
+    simp only [opSupp, Finset.disjoint_singleton_right]
+    intro hq
+    exact y'.property.2 ⟨x', hx'.1, hx'.2.trans hy'.2.symm, hq⟩
+
 /-- The time steps of the filled program are a schedule. -/
 theorem isSched_wprog {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} (hτ : IsSched P τ) :
     IsSched (wprog P τ) (wtime P τ) := by
-  sorry
+  rw [IsSched, wprog, List.pairwise_flatMap]
+  refine ⟨fun j _ => (pairwise_disjoint_wlayer hτ j).imp fun h h' => absurd h h', ?_⟩
+  refine List.pairwise_lt_range.imp fun {i j} hij x hx y hy _ => ?_
+  rw [wtime_of_mem_wlayer hx, wtime_of_mem_wlayer hy]
+  exact hij
 
--- SKEL unit=g15.wait_fill size=S route=alive in the filled program is alive in P; busy or a cell
 /-- In the filled program a location acts on every alive qubit at every step. -/
 theorem isFull_wprog (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) :
     IsFull (wprog P τ) (wtime P τ) := by
-  sorry
+  rintro j q ⟨⟨x, hx, hqx, hxj⟩, ⟨y, hy, hqy, hyj⟩⟩
+  have hA : Alive P τ j q := by
+    refine ⟨?_, ?_⟩
+    · rcases mem_wprog.mp hx with ⟨x', hx', rfl⟩ | ⟨c, rfl⟩
+      · exact ⟨x', hx', hqx, hxj⟩
+      · obtain ⟨⟨z, hz, hqz, hzc⟩, -⟩ := c.property.1
+        simp only [opSupp, Finset.mem_singleton] at hqx
+        subst hqx
+        exact ⟨z, hz, hqz, hzc.trans hxj⟩
+    · rcases mem_wprog.mp hy with ⟨y', hy', rfl⟩ | ⟨c, rfl⟩
+      · exact ⟨y', hy', hqy, hyj⟩
+      · obtain ⟨-, ⟨z, hz, hqz, hzc⟩⟩ := c.property.1
+        simp only [opSupp, Finset.mem_singleton] at hqy
+        subst hqy
+        exact ⟨z, hz, hqz, hyj.trans hzc⟩
+  by_cases hB : Busy P τ j q
+  · obtain ⟨z, hz, hzj, hqz⟩ := hB
+    exact ⟨_, mem_wprog.mpr (Or.inl ⟨z, hz, rfl⟩), hzj, hqz⟩
+  · have hj : j < wsteps τ := by
+      obtain ⟨-, ⟨z, -, -, hz⟩⟩ := hA
+      exact lt_of_le_of_lt hz (lt_wsteps τ z.1)
+    exact ⟨_, mem_wprog.mpr (Or.inr ⟨⟨(⟨j, hj⟩, q), hA, hB⟩, rfl⟩), rfl,
+      Finset.mem_singleton_self q⟩
 
 end Prog
 
