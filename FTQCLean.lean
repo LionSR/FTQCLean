@@ -521,7 +521,6 @@ import FTQCLean.ForMathlib.Combinatorics.SkewBollobas
 import FTQCLean.ForMathlib.Combinatorics.Joints
 import FTQCLean.ForMathlib.Combinatorics.Dilworth
 import FTQCLean.ForMathlib.Combinatorics.LittlewoodOfford
-import FTQCLean.ForMathlib.Combinatorics.LoomisWhitney
 import FTQCLean.ForMathlib.Combinatorics.CommunicationComplexity
 import FTQCLean.ForMathlib.Combinatorics.CommunicationRank
 import FTQCLean.ForMathlib.Combinatorics.CommunicationIP
@@ -581,7 +580,6 @@ import FTQCLean.ForMathlib.Combinatorics.MisraGries
 import FTQCLean.ForMathlib.Combinatorics.ListScheduling
 import FTQCLean.ForMathlib.Combinatorics.KCenter
 import FTQCLean.ForMathlib.Combinatorics.VertexCoverApprox
-import FTQCLean.ForMathlib.Combinatorics.LoomisWhitney
 import FTQCLean.ForMathlib.Combinatorics.CommunicationComplexity
 import FTQCLean.ForMathlib.Combinatorics.CommunicationRank
 import FTQCLean.ForMathlib.Combinatorics.CommunicationIP
