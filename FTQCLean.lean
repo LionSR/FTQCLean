@@ -546,6 +546,7 @@ import FTQCLean.ForMathlib.Combinatorics.TriangleShearer
 import FTQCLean.ForMathlib.Combinatorics.Bregman
 import FTQCLean.ForMathlib.Combinatorics.LatinSquareCount
 import FTQCLean.ForMathlib.Combinatorics.GalvinTetali
+import FTQCLean.ForMathlib.Combinatorics.TriangleIntersecting
 import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
