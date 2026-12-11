@@ -649,6 +649,7 @@ import FTQCLean.ForMathlib.Learning.NoRegretEquilibria
 import FTQCLean.ForMathlib.Learning.SelfishRouting
 import FTQCLean.ForMathlib.Learning.Myerson
 import FTQCLean.ForMathlib.Learning.ShapleyValue
+import FTQCLean.ForMathlib.Learning.FrankWolfe
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
