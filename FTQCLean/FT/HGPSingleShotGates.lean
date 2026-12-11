@@ -21,6 +21,10 @@ explicit threshold `p_th(r, a, d) > 0`, depending only on the check degree `r` a
 probability at most `(T + 1) · 2 |V| / (e Δ_G) · 2^{-t}`, where `V` are the qubits and checks of
 all blocks and `(11 + 10 r) t ≤ A + 1`.
 
+`hgp_blocks_gates_threshold` states this for one code `H` with the expansion key at width `W`
+(`(11 + 10 r) t ≤ W`); `exists_hgp_blocks_gates_threshold` instantiates it on Gallager codes,
+with `W = A + 1`.
+
 The constants: `q₀ = 1 / (4 e Δ_G)`, `M = 11 (1 + r)`, `σ = q₀^{2M} / (4 a)`,
 `q = min(q₀, σ^d / (4 e))` and `p_th = min(q₀^{2M} / 4, q^{202})`.
 
@@ -60,54 +64,38 @@ theorem gateQ_pos {r a d : ℕ} (hr : 1 ≤ r) (ha : 1 ≤ a) : 0 < gateQ r a d 
 theorem pthGate_pos {r a d : ℕ} (hr : 1 ≤ r) (ha : 1 ≤ a) : 0 < pthGate r a d :=
   lt_min (by have := thrQ₀_pos hr; positivity) (pow_pos (gateQ_pos hr ha) _)
 
--- The noise space is a nested sum of products of `Fin` types.
+-- The noise space is a nested sum of products.
 set_option synthInstance.maxSize 2048 in
-/-- **Transversal gates between blocks of hypergraph-product codes, with single-shot decoding**
-(Fawzi–Grospellier–Leverrier, Theorem 1 and Section 1). For `121 ≤ c ≤ r` and
-`4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree `r`) has a
-hypergraph product with at least `(n - c b)²` logical qubits and both distances greater than `A`,
-such that the following holds. Take any finite set `β` of blocks, block-linear gates `blin (Ms s)`
-whose matrices have at most `a ≥ 1` nonzero entries per row and `d ≥ 1` per column (a layer of
-transversal CNOTs has `a = d = 2`), every `t ≥ 1` with `(11 + 10 r) t ≤ A + 1`, every number `T` of
-rounds and every choice `decS` of stopped decoder states of the blocks. If the spacetime faults
-are local stochastic with rates at most `p_th(r, a, d) > 0`, the `X` error after `T` rounds with
-gates and a final perfect round lies outside the stabilizers with probability at most
+/-- **Transversal gates between blocks of the hypergraph product of one code, with single-shot
+decoding** (Fawzi–Grospellier–Leverrier, Theorem 1 and Section 1, per code). Let `H` have column
+and row weights at most `r`, let the small-set-flip decoder of `hgp H H` satisfy the expansion key
+at width `W`, and let `hgp H H` have `Z`-distance at least `W`. Take any finite set `β` of blocks,
+block-linear gates `blin (Ms s)` with at most `a ≥ 1` nonzero entries per row and `d ≥ 1` per
+column, every `t ≥ 1` with `(11 + 10 r) t ≤ W`, and stopped decoder states `decS`. If the
+spacetime faults are local stochastic with rates at most `p_th(r, a, d)`, the `X` error after `T`
+rounds with gates and a final perfect round lies outside the stabilizers with probability at most
 `(T + 1) · 2 |V| / (e Δ_G) · (1/2)^t`. -/
-theorem exists_hgp_blocks_gates_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
-    (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
-    ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
-      (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
-      (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
-      ∀ t T : ℕ, 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →
-      ∀ (β : Type) [Fintype β] [DecidableEq β] (Ms : ℕ → Matrix β β F2) (a d : ℕ), 1 ≤ a →
-        1 ≤ d → (∀ s i, #(univ.filter fun j => Ms s i j ≠ 0) ≤ a) →
-        (∀ s j, #(univ.filter fun i => Ms s i j ≠ 0) ≤ d) →
-      ∀ (decS : (β × ((Fin c × Fin b) × (Fin b × Fin r)) → F2) →
-          (β × ((Fin c × Fin b) × (Fin b × Fin r)) → F2) ×
-            (β × Qb (Fin c × Fin b) (Fin b × Fin r) → F2)),
-        (∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
-          Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ)) →
-      ∀ (w : Finset (Fin T × ((β × Qb (Fin c × Fin b) (Fin b × Fin r)) ⊕
-          (β × ((Fin c × Fin b) × (Fin b × Fin r))))) → ℝ)
-        (p : Fin T × ((β × Qb (Fin c × Fin b) (Fin b × Fin r)) ⊕
-          (β × ((Fin c × Fin b) × (Fin b × Fin r)))) → ℝ),
-        IsLocalStochastic w p → (∀ l, p l ≤ pthGate r a d) →
-        ∑ Φ with LogicalErrorG (bdiag (hgpHX H H)) (bstab (stab H)) decS
-            (fun s => blin (Ms s)) Φ, w Φ ≤
-          ((T : ℝ) + 1) * (2 * (Fintype.card ((β × Qb (Fin c × Fin b) (Fin b × Fin r)) ⊕
-              (β × ((Fin c × Fin b) × (Fin b × Fin r)))) : ℝ) /
-              (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
-  have hr : 1 ≤ r := by omega
-  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hUA40, hUB40⟩ :=
-    exists_gallager_uniq40 (b := b) hc121 hc hA
-  refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht β _ _ Ms a d ha1 hd1 ha hd decS
-    hdecS w p h hp => ?_⟩
+theorem hgp_blocks_gates_threshold {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ]
+    [DecidableEq ι] {H : Matrix κ ι F2} {r W : ℕ} (hr : 1 ≤ r)
+    (hkey : Key (hgpHX H H) (gen H) (stab H) 5 W) (hdist : (CSSCode.hgp H H).ZDistGE W)
+    (hcn : ∀ j, #(cn H j) ≤ r) (hrn : ∀ i, #(rn H i) ≤ r) {t T : ℕ} (ht1 : 1 ≤ t)
+    (ht : (11 + 10 * r) * t ≤ W) (β : Type*) [Fintype β] [DecidableEq β]
+    (Ms : ℕ → Matrix β β F2) {a d : ℕ} (ha1 : 1 ≤ a) (hd1 : 1 ≤ d)
+    (ha : ∀ s i, #(univ.filter fun j => Ms s i j ≠ 0) ≤ a)
+    (hd : ∀ s j, #(univ.filter fun i => Ms s i j ≠ 0) ≤ d)
+    (decS : (β × (κ × ι) → F2) → (β × (κ × ι) → F2) × (β × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    {w : Finset (Fin T × ((β × Qb κ ι) ⊕ (β × (κ × ι)))) → ℝ}
+    {p : Fin T × ((β × Qb κ ι) ⊕ (β × (κ × ι))) → ℝ}
+    (h : IsLocalStochastic w p) (hp : ∀ l, p l ≤ pthGate r a d) :
+    ∑ Φ with LogicalErrorG (bdiag (hgpHX H H)) (bstab (stab H)) decS
+        (fun s => blin (Ms s)) Φ, w Φ ≤
+      ((T : ℝ) + 1) * (2 * (Fintype.card ((β × Qb κ ι) ⊕ (β × (κ × ι))) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
   classical
   have hdist' := hdist
   simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist'
-  have hcn' : ∀ j, #(cn H j) ≤ r := fun j => (hcn j).trans_le hc
-  have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
   set q₀ := thrQ₀ r
   set σ := gateSigma r a
   set q := gateQ r a d
@@ -156,7 +144,7 @@ theorem exists_hgp_blocks_gates_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (h
   rw [eD] at hx₀ hx hρσ
   rw [eM] at haσ hpthQ
   have hq₀M : 0 ≤ q₀ ^ ((1 + 2 * 5) * (1 + r)) := by positivity
-  have ht' : (1 + 2 * 5 * (r + 1)) * t ≤ A + 1 := by
+  have ht' : (1 + 2 * 5 * (r + 1)) * t ≤ W := by
     have : 1 + 2 * 5 * (r + 1) = 11 + 10 * r := by ring
     rw [this]
     exact ht
@@ -164,12 +152,57 @@ theorem exists_hgp_blocks_gates_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (h
     have := degG_pos hr
     rwa [eD] at this
   have hbound := blocks_memory_gates (K := 5) (Δ := r)
-    (fun z hz => hgpHX_mulVec_of_mem_stab hz) hdist' (key40 hUA40 hUB40)
-    (card_nbr_hgpHX_le hcn' hrn') ht' ht1 (card_neighborFinset_hgp_le hcn' hrn') hG1 decS hdecS
+    (fun z hz => hgpHX_mulVec_of_mem_stab hz) hdist' hkey
+    (card_nbr_hgpHX_le hcn hrn) ht' ht1 (card_neighborFinset_hgp_le hcn hrn) hG1 decS hdecS
     Ms ha1 hd1 ha hd h hpth0.le hpth0.le hpQ hpD hq₀0.le hq₀1 (by linarith) hq0.le hq1
     (by linarith) hσ0.le hσ1 hρσ (by linarith) (by linarith) hpthD
   refine hbound.trans_eq ?_
   rw [eD, hx₀]
   ring
+
+-- The noise space is a nested sum of products of `Fin` types.
+set_option synthInstance.maxSize 2048 in
+/-- **Transversal gates between blocks of hypergraph-product codes, with single-shot decoding**
+(Fawzi–Grospellier–Leverrier, Theorem 1 and Section 1). For `121 ≤ c ≤ r` and
+`4 · 36^r · r² · A ≤ n = b r`, some Gallager code `H` (bit degree `c`, check degree `r`) has a
+hypergraph product with at least `(n - c b)²` logical qubits and both distances greater than `A`,
+such that the following holds. Take any finite set `β` of blocks, block-linear gates `blin (Ms s)`
+whose matrices have at most `a ≥ 1` nonzero entries per row and `d ≥ 1` per column (a layer of
+transversal CNOTs has `a = d = 2`), every `t ≥ 1` with `(11 + 10 r) t ≤ A + 1`, every number `T` of
+rounds and every choice `decS` of stopped decoder states of the blocks. If the spacetime faults
+are local stochastic with rates at most `p_th(r, a, d) > 0`, the `X` error after `T` rounds with
+gates and a final perfect round lies outside the stabilizers with probability at most
+`(T + 1) · 2 |V| / (e Δ_G) · (1/2)^t`. -/
+theorem exists_hgp_blocks_gates_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
+    (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
+    ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
+      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
+      (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
+      ∀ t T : ℕ, 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →
+      ∀ (β : Type) [Fintype β] [DecidableEq β] (Ms : ℕ → Matrix β β F2) (a d : ℕ), 1 ≤ a →
+        1 ≤ d → (∀ s i, #(univ.filter fun j => Ms s i j ≠ 0) ≤ a) →
+        (∀ s j, #(univ.filter fun i => Ms s i j ≠ 0) ≤ d) →
+      ∀ (decS : (β × ((Fin c × Fin b) × (Fin b × Fin r)) → F2) →
+          (β × ((Fin c × Fin b) × (Fin b × Fin r)) → F2) ×
+            (β × Qb (Fin c × Fin b) (Fin b × Fin r) → F2)),
+        (∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+          Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ)) →
+      ∀ (w : Finset (Fin T × ((β × Qb (Fin c × Fin b) (Fin b × Fin r)) ⊕
+          (β × ((Fin c × Fin b) × (Fin b × Fin r))))) → ℝ)
+        (p : Fin T × ((β × Qb (Fin c × Fin b) (Fin b × Fin r)) ⊕
+          (β × ((Fin c × Fin b) × (Fin b × Fin r)))) → ℝ),
+        IsLocalStochastic w p → (∀ l, p l ≤ pthGate r a d) →
+        ∑ Φ with LogicalErrorG (bdiag (hgpHX H H)) (bstab (stab H)) decS
+            (fun s => blin (Ms s)) Φ, w Φ ≤
+          ((T : ℝ) + 1) * (2 * (Fintype.card ((β × Qb (Fin c × Fin b) (Fin b × Fin r)) ⊕
+              (β × ((Fin c × Fin b) × (Fin b × Fin r)))) : ℝ) /
+              (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
+  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hUA40, hUB40⟩ :=
+    exists_gallager_uniq40 (b := b) hc121 hc hA
+  exact ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht β _ _ Ms a d ha1 hd1 ha hd decS
+    hdecS w p h hp => hgp_blocks_gates_threshold (by omega) (key40 hUA40 hUB40) hdist
+      (fun j => (hcn j).trans_le hc) (fun i => (hrn i).le) ht1 ht β Ms ha1 hd1 ha hd decS hdecS
+      h hp⟩
 
 end HGPSSF

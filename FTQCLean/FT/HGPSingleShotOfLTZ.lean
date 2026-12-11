@@ -198,9 +198,8 @@ theorem exists_lift_hgp_single_shot_memory {dL dR m : ℕ} {δ : ℝ} (hL : 2 �
               (Fintype.card P + Fintype.card P) : ℕ) : ℝ) * q₀)) := by
   obtain ⟨H, hLTZ, hk⟩ := RandomLift.exists_isLTZExpanding hL hLq hR hRp hb₁ hb₂ hδL hδR
     (by linarith)
-  obtain ⟨hA, hB⟩ := uniq40_of_isLTZExpanding hLTZ hδ hδ
   obtain ⟨hkey, hdist⟩ := key_of_isLTZExpanding hLTZ hδ hδ
-  rw [min_self] at hA hB hkey hdist
+  rw [min_self] at hkey hdist
   have hdistX : (CSSCode.hgp H H).XDistGE (m + 1) := (CSSCode.zDistGE_hgp_iff H H _).1 hdist
   have hcn : ∀ j, #(cn H j) ≤ Fintype.card P := fun j =>
     (hLTZ.col_weight₁ j).le.trans hQP
@@ -208,7 +207,7 @@ theorem exists_lift_hgp_single_shot_memory {dL dR m : ℕ} {δ : ℝ} (hL : 2 �
   refine ⟨H, hLTZ, CSSCode.sq_card_sub_le_numLogical_hgp_self H hk, hdistX, hdist, hkey,
     fun t T ht1 ht decS hdecS w p pQ pD q₀ q h hpQ0 hpD0 hpQ hpD hq₀0 hq₀1 hr₀ hq0 hq1 hr hρQ
       hρD hqD => ?_⟩
-  exact hgp_single_shot_memory hA hB hdist hcn hrn (by omega) ht ht1 decS hdecS h hpQ0 hpD0 hpQ
+  exact hgp_single_shot_memory hkey hdist hcn hrn (by omega) ht ht1 decS hdecS h hpQ0 hpD0 hpQ
     hpD hq₀0 hq₀1 hr₀ hq0 hq1 hr hρQ hρD hqD
 
 /-- The lift-size multiplier `8 (400 · 3^200 + 200 · 3^400)` of the family of lifts of

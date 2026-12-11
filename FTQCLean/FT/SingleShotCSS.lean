@@ -22,6 +22,8 @@ other sector. On `hgp H H` the other sector is the first one after relabelling:
   the qubits. The decoder of the relabelled code is the relabelled decoder `decR`.
 * `stabZ_eq_comap`: the stabilizers of the other sector of `hgp H H` (the span of the rows of
   `hgpHX H H`) are the relabelled stabilizers `stab H`.
+* `hgp_css_memory_threshold`: the CSS memory on `hgp H H` for one code `H` with the expansion
+  key; `exists_hgp_css_memory_threshold` instantiates it on Gallager codes.
 * `exists_hgp_css_memory_threshold`: **a CSS quantum memory.** Let the faults of both sectors
   (qubit and syndrome errors of each type, possibly correlated with each other) be local
   stochastic with rate at most `p_th(r)`. Decode each sector single-shot with the small-set-flip
@@ -276,6 +278,42 @@ theorem sum_filter_or_le {γ : Type*} [Fintype γ] {w : γ → ℝ} (hw : ∀ x,
   have := hw x
   by_cases hP : P x <;> by_cases hQ : Q x <;> simp [hP, hQ, this]
 
+-- The noise space is a nested sum of products.
+set_option synthInstance.maxSize 2048 in
+/-- **A CSS quantum memory on the hypergraph product of one code** (Fawzi–Grospellier–Leverrier,
+Theorem 1, per code). Let `H` have column and row weights at most `r`, let the small-set-flip
+decoder of `hgp H H` satisfy the expansion key at width `W`, and let `hgp H H` have `Z`-distance at
+least `W`. Let the faults of both sectors (`Φ.toLeft` for the `X`-checks `hgpHX H H`, `Φ.toRight`
+for the `Z`-checks `hgpHZ H H`, possibly correlated) be local stochastic with rates at most
+`p_th(r)`, the first sector decoded by `decS` and the second by the relabelled decoder `decR`.
+Then for every `t ≥ 1` with `(11 + 10 r) t ≤ W`, a logical error in either sector after `T` noisy
+rounds and a final perfect round has probability at most
+`2 (T + 1) · 2 |V| / (e Δ_G) · (1/2)^t`. -/
+theorem hgp_css_memory_threshold {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ]
+    [DecidableEq ι] {H : Matrix κ ι F2} {r W : ℕ} (hr : 1 ≤ r)
+    (hkey : Key (hgpHX H H) (gen H) (stab H) 5 W) (hdist : (CSSCode.hgp H H).ZDistGE W)
+    (hcn : ∀ j, #(cn H j) ≤ r) (hrn : ∀ i, #(rn H i) ≤ r) {t T : ℕ} (ht1 : 1 ≤ t)
+    (ht : (11 + 10 * r) * t ≤ W) (decS : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS σ))
+    {w : Finset ((Fin T × (Qb κ ι ⊕ (κ × ι))) ⊕ (Fin T × (Qb κ ι ⊕ (ι × κ)))) → ℝ}
+    {p : (Fin T × (Qb κ ι ⊕ (κ × ι))) ⊕ (Fin T × (Qb κ ι ⊕ (ι × κ))) → ℝ}
+    (h : IsLocalStochastic w p) (hp : ∀ l, p l ≤ pth r) :
+    ∑ Φ with (LogicalError (hgpHX H H) (stab H) decS Φ.toLeft ∨
+        LogicalError (hgpHZ H H) (stabZ H)
+          (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS) Φ.toRight), w Φ ≤
+      2 * (((T : ℝ) + 1) * (2 * (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t)) := by
+  refine (sum_filter_or_le h.nonneg _ _).trans ?_
+  rw [two_mul]
+  refine add_le_add ?_ ?_
+  · rw [← sum_push_filter w Finset.toLeft (LogicalError (hgpHX H H) (stab H) decS)]
+    exact hgp_memory_threshold hr hkey hdist hcn hrn ht1 ht decS hdecS
+      (isLocalStochastic_toLeft h) fun _ => hp _
+  · rw [← sum_push_filter w Finset.toRight, sum_logicalErrorZ_eq]
+    exact hgp_memory_threshold hr hkey hdist hcn hrn ht1 ht decS hdecS
+      (isLocalStochastic_equiv (isLocalStochastic_toRight h) _) fun _ => hp _
+
 -- The noise space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 2048 in
 /-- **A CSS quantum memory on hypergraph products of Gallager codes** (Fawzi–Grospellier–
@@ -315,15 +353,10 @@ theorem exists_hgp_css_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc 
           2 * (((T : ℝ) + 1) * (2 * (Fintype.card (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
               ((Fin c × Fin b) × (Fin b × Fin r))) : ℝ) /
               (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t)) := by
-  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ := exists_hgp_memory_threshold hc121 hc hA
-  refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht decS hdecS w p h hp => ?_⟩
-  refine (sum_filter_or_le h.nonneg _ _).trans ?_
-  rw [two_mul]
-  refine add_le_add ?_ ?_
-  · rw [← sum_push_filter w Finset.toLeft (LogicalError (hgpHX H H) (stab H) decS)]
-    exact hmem t T ht1 ht decS hdecS _ _ (isLocalStochastic_toLeft h) fun _ => hp _
-  · rw [← sum_push_filter w Finset.toRight, sum_logicalErrorZ_eq]
-    exact hmem t T ht1 ht decS hdecS _ _
-      (isLocalStochastic_equiv (isLocalStochastic_toRight h) _) fun _ => hp _
+  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hUA40, hUB40⟩ :=
+    exists_gallager_uniq40 (b := b) hc121 hc hA
+  exact ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht decS hdecS w p h hp =>
+    hgp_css_memory_threshold (by omega) (key40 hUA40 hUB40) hdist (fun j => (hcn j).trans_le hc)
+      (fun i => (hrn i).le) ht1 ht decS hdecS h hp⟩
 
 end SingleShotCSS

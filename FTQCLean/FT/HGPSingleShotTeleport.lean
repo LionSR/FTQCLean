@@ -48,7 +48,9 @@ size.
 * `SingleShotBlocks.card_row_mul_le`, `SingleShotBlocks.card_col_mul_le`.
 * `SingleShotBlocks.blin_teleMat_target`, `SingleShotBlocks.teleMat_row_le`,
   `SingleShotBlocks.teleMat_col_le`.
-* `SingleShotCSS.exists_css_polylog_blocks_teleport`.
+* `SingleShotCSSFamily.polylog_blocks_teleport`: the architecture runs teleportation circuits,
+  for any `SingleShotCSSFamily`.
+* `SingleShotCSS.exists_css_polylog_blocks_teleport`: its instance on the Gallager family.
 
 Sources:
 * D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
@@ -380,31 +382,32 @@ set_option synthInstance.maxSize 4096 in
 /-- **Every teleportation circuit on `B` blocks of `hgp H H` fails with probability at most
 `ε`.** This is `GatesMeasBound` with the degree hypotheses on the gates replaced by: every gate
 step `Ms s` is a layer of transversal CNOTs or a reset of some blocks (`TeleStep`); a
-teleportation is two such steps. For these steps the `Z` model `blin (Ms s)ᵀ` is exact. -/
-def TeleMeasBound {c b r : ℕ} (H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2)
-    (S T B s K' : ℕ) (p ε : ℝ) : Prop :=
+teleportation is two such steps. For these steps the `Z` model `blin (Ms s)ᵀ` is exact. The code
+is `hgp H H` for any `H : Matrix κ ι F2`. -/
+def TeleMeasBound {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
+    (H : Matrix κ ι F2) (S T B s K' : ℕ) (p ε : ℝ) : Prop :=
   ∀ (Ms : ℕ → Matrix (Fin B) (Fin B) F2), (∀ s, TeleStep (Ms s)) →
   ∀ (Meas : Finset (Fin (T + 1) × Fin B))
-    (τX : BX (Fin B) c b r → BQ (Fin B) c b r → Fin S)
-    (τZ : BZ (Fin B) c b r → BQ (Fin B) c b r → Fin S)
-    (decS : (BX (Fin B) c b r → F2) → (BX (Fin B) c b r → F2) × (BQ (Fin B) c b r → F2)),
+    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
+    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2)),
     (∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
       Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ)) →
-  ∀ (decS₁ : (KX c b r → F2) → (KX c b r → F2) × (QG c b r → F2)),
+  ∀ (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)),
     (∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
       Terminal (hgpHX H H) (gen H) 5 (decS₁ σ)) →
   ∀ (Λ : Type) [Fintype Λ] [DecidableEq Λ]
-    (effX : Λ → Finset (ExtLoc (BQ (Fin B) c b r) (BX (Fin B) c b r) S T))
-    (effZ : Λ → Finset (ExtLoc (BQ (Fin B) c b r) (BZ (Fin B) c b r) S T)),
+    (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T))
+    (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T)),
     (∀ l, #(effX l) ≤ s) → (∀ l, #(effZ l) ≤ s) →
     (∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K') →
     (∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K') →
-  ∀ (w : Finset (Λ ⊕ RLoc (Fin B) (QG c b r) T) → ℝ), IsLocalStochastic w (fun _ => p) →
-  ∀ (ad : Finset (Λ ⊕ RLoc (Fin B) (QG c b r) T) →
-      ((ExtLoc (BQ (Fin B) c b r) (BX (Fin B) c b r) S T → F2) ×
-        (RLoc (Fin B) (QG c b r) T → F2)) ×
-      ((ExtLoc (BQ (Fin B) c b r) (BZ (Fin B) c b r) S T → F2) ×
-        (RLoc (Fin B) (QG c b r) T → F2)) → ℝ),
+  ∀ (w : Finset (Λ ⊕ RLoc (Fin B) (Qb κ ι) T) → ℝ), IsLocalStochastic w (fun _ => p) →
+  ∀ (ad : Finset (Λ ⊕ RLoc (Fin B) (Qb κ ι) T) →
+      ((ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T → F2) ×
+        (RLoc (Fin B) (Qb κ ι) T → F2)) ×
+      ((ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T → F2) ×
+        (RLoc (Fin B) (Qb κ ι) T → F2)) → ℝ),
     (∀ ω x, 0 ≤ ad ω x) → (∀ ω, ∑ x, ad ω x = 1) →
     ∑ ω, ∑ x, (if (CircLogicalErrorG (bdiag (hgpHX H H)) τX (fun s => blin (Ms s))
             (bstab (stab H)) decS (restrictTo (ω.toLeft.biUnion effX) x.1.1) ∨
@@ -423,16 +426,58 @@ def TeleMeasBound {c b r : ℕ} (H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2
 
 /-- A failure bound for all circuits with gates of row and column degree `2` covers all
 teleportation circuits. -/
-theorem GatesMeasBound.teleMeasBound {c b r : ℕ} {H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2}
+theorem GatesMeasBound.teleMeasBound {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ]
+    [DecidableEq ι] {H : Matrix κ ι F2}
     {S T B s K' : ℕ} {p ε : ℝ} (h : GatesMeasBound H S T B 2 2 s K' p ε) :
     TeleMeasBound H S T B s K' p ε :=
   fun Ms hMs => h Ms (fun s => (hMs s).row_le) (fun s => (hMs s).col_le)
+
+end SingleShotCSS
+
+namespace SingleShotCSSFamily
+
+open SingleShotCSS
+
+variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
+  [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
+
+-- The location spaces are nested sums of products.
+set_option synthInstance.maxSize 4096 in
+/-- **Gottesman's block architecture runs teleportation circuits, for any family.** Let `F` be a
+`SingleShotCSSFamily` with degree bound `D`, rate `R` and overhead constant `Ω`. Fix a schedule
+depth `S`, a composite-fault structure `(s, K')`, a rate `0 ≤ p ≤ p_comp(D, 2, 2, S, s, K')`, a
+polynomial `A W^β` and a target `ε > 0`, and let `η > 0`. Then there is a constant `K₀` such that
+every large number `W` of logical qubits fits in `B` blocks of some member `hgp (H m) (H m)`,
+`W ≤ B k_m`, with at most `(1 + η) / R · W` data qubits, at most `(1 + η) Ω W` qubits in all and
+at most `K₀ (⌊log₂ W⌋ + 1)²` data qubits per block, and for every number `T ≤ A W^β` of rounds
+every circuit whose gate steps are CNOT layers and resets, with noisy transversal measurements,
+fails with probability at most `ε` (`TeleMeasBound`) (Gottesman, arXiv:1310.2984, Sections 5–6;
+Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1). -/
+theorem polylog_blocks_teleport (F : SingleShotCSSFamily κ ι D R) (S s K' : ℕ) {p A β ε η : ℝ}
+    (hs1 : 1 ≤ s) (hK1 : 1 ≤ K') (hp0 : 0 ≤ p) (hp : p ≤ pcompGate D 2 2 S s K') (hA : 0 ≤ A)
+    (hε : 0 < ε) (hη : 0 < η) :
+    ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
+      ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ (1 + η) / R * W ∧
+      ((B * (Fintype.card (Qb (κ m) (ι m)) + Fintype.card (κ m × ι m) +
+          Fintype.card (ι m × κ m)) : ℕ) : ℝ) ≤ (1 + η) * F.overhead * W ∧
+      Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
+      ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → TeleMeasBound (F.H m) S T B s K' p ε := by
+  obtain ⟨K₀, W₀, hW⟩ := F.polylog_blocks_gates_meas (β := β) S s K' 2 2 hs1 hK1 (by norm_num)
+    (by norm_num) hp0 hp hp hA hε hη
+  exact ⟨K₀, W₀, fun W hW' => (hW W hW').imp fun m => Exists.imp fun B h =>
+    ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, fun T hT => (h.2.2.2.2 T hT).teleMeasBound⟩⟩
+
+end SingleShotCSSFamily
+
+namespace SingleShotCSS
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **Gottesman's block architecture runs teleportation circuits.** Let `121 ≤ c < r`. There are
 Gallager codes `H m` whose hypergraph products have at least `k_m` logical qubits and both
-distances greater than `A_m`, such that the following holds. Fix a schedule depth `S`, a
+distances greater than `A_m`, such that the following holds (the Gallager instance of
+`SingleShotCSSFamily.polylog_blocks_teleport`). Fix a schedule depth `S`, a
 composite-fault structure `(s, K')`, a rate `0 ≤ p ≤ p_comp(r, 2, 2, S, s, K')`, a polynomial
 `A W^β` and a target `ε > 0`, and let `η > 0`. Then there is a constant `K₀` such that every large
 number `W` of logical qubits fits in `B` blocks of some `hgp (H m) (H m)`, `W ≤ B k_m`, with at
@@ -453,11 +498,10 @@ theorem exists_css_polylog_blocks_teleport {c r : ℕ} (hc121 : 121 ≤ c) (hcr 
         ((B * famN c r m : ℕ) : ℝ) ≤ (1 + η) * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) / ((r : ℝ) - c) ^ 2 * W ∧
         famN c r m ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → TeleMeasBound (H m) S T B s K' p ε := by
-  obtain ⟨H, h1, h2, h3, h4⟩ := exists_css_polylog_blocks_gates_meas hc121 hcr
-  refine ⟨H, h1, h2, h3, fun S s K' p A β ε η hs hK hp0 hp hA hβ hε hη => ?_⟩
-  obtain ⟨K₀, W₀, hW⟩ := h4 S s K' 2 2 hs hK (by norm_num) (by norm_num) hp0 hp hp hA hβ hε hη
-  refine ⟨K₀, W₀, fun W hW' => ?_⟩
-  obtain ⟨m, B, e1, e2, e3, e4⟩ := hW W hW'
-  exact ⟨m, B, e1, e2, e3, fun T hT => (e4 T hT).teleMeasBound⟩
-
+  obtain ⟨H, hdeg, hk, hd, hu⟩ := exists_gallager_ss hc121 hcr
+  refine ⟨H, hdeg, hk, hd, fun S s K' p A β ε η hs hK hp0 hp hA _ hε hη => ?_⟩
+  obtain ⟨K₀, W₀, hW⟩ := (gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2)
+    hu).polylog_blocks_teleport (β := β) S s K' hs hK hp0 hp hA hε hη
+  exact ⟨K₀, W₀, fun W hW' => (hW W hW').imp fun m => Exists.imp fun B h =>
+    ⟨h.1, gallager_data_le h.2.1, gallager_block_le h.2.2.2.1, h.2.2.2.2⟩⟩
 end SingleShotCSS

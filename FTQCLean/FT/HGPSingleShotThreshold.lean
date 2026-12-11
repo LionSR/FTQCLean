@@ -24,6 +24,9 @@ error stays exponentially small in `n`.
 The constants: `M = 11 (1 + r)`, `q₀ = 1 / (4 e Δ_G)` (so that `2 e Δ_G q₀ = 1/2`),
 `q = min(q₀, q₀^{2M} / (16 e))` and `p_th = min(q₀^{2M} / 4, q^{202})`.
 
+The threshold theorem is `hgp_memory_threshold`, for any `H : Matrix κ ι F2` with the
+single-shot key; `exists_hgp_memory_threshold` is its instance on a Gallager code.
+
 Source: O. Fawzi, A. Grospellier, A. Leverrier, *Constant overhead quantum fault-tolerance with
 quantum expander codes*, arXiv:1808.03821, Theorem 1.
 -/
@@ -78,39 +81,28 @@ theorem sqrt_le_of_le_sq {x y : ℝ} (hy : 0 ≤ y) (h : x ≤ y ^ 2) : Real.sqr
   calc Real.sqrt x ≤ Real.sqrt (y ^ 2) := Real.sqrt_le_sqrt h
     _ = y := Real.sqrt_sq hy
 
--- The noise space is a nested sum of products of `Fin` types.
+-- The noise space is a nested sum of products.
 set_option synthInstance.maxSize 1024 in
-/-- **A threshold for the single-shot memory on hypergraph products of Gallager codes**
-(Fawzi–Grospellier–Leverrier, Theorem 1). For `121 ≤ c ≤ r` and `4 · 36^r · r² · A ≤ n = b r`,
-some Gallager code `H` (bit degree `c`, check degree `r`) has a hypergraph product with at least
-`(n - c b)²` logical qubits and both distances greater than `A`, such that the following holds.
-For every `t ≥ 1` with `(11 + 10 r) t ≤ A + 1`, every number `T` of rounds, every choice `decS`
-of stopped decoder states, and every local stochastic distribution of spacetime faults whose
-qubit and syndrome-error rates are at most `p_th(r) > 0`, a logical error after `T` noisy rounds
-and a final perfect round has probability at most `(T + 1) · 2 |V| / (e Δ_G) · (1/2)^t`. -/
-theorem exists_hgp_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
-    (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
-    ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
-      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
-      (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
-      (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
-      ∀ t T : ℕ, 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →
-      ∀ (decS : ((Fin c × Fin b) × (Fin b × Fin r) → F2) →
-          ((Fin c × Fin b) × (Fin b × Fin r) → F2) × (Qb (Fin c × Fin b) (Fin b × Fin r) → F2)),
-        (∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
-          Terminal (hgpHX H H) (gen H) 5 (decS σ)) →
-      ∀ (w : Finset (Fin T × (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
-          ((Fin c × Fin b) × (Fin b × Fin r)))) → ℝ)
-        (p : Fin T × (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
-          ((Fin c × Fin b) × (Fin b × Fin r))) → ℝ),
-        IsLocalStochastic w p → (∀ l, p l ≤ pth r) →
-        ∑ Φ with LogicalError (hgpHX H H) (stab H) decS Φ, w Φ ≤
-          ((T : ℝ) + 1) * (2 * (Fintype.card (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
-              ((Fin c × Fin b) × (Fin b × Fin r))) : ℝ) /
-              (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
-  have hr : 1 ≤ r := by omega
-  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ := exists_hgp_single_shot_memory hc121 hc hA
-  refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht decS hdecS w p h hp => ?_⟩
+/-- **A threshold for the single-shot memory on `hgp H H`, for any code with the single-shot
+key** (Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1). Let `H : Matrix κ ι F2` have
+bit and check degrees at most `r ≥ 1`, and let `hgp H H` satisfy `SingleShot.Key` with `K = 5`
+below the width `W` and have `Z`-distance at least `W`. For every `t ≥ 1` with
+`(11 + 10 r) t ≤ W`, every number `T` of rounds, every choice `decS` of stopped decoder states,
+and every local stochastic distribution of spacetime faults whose qubit and syndrome-error rates
+are at most `p_th(r) > 0`, a logical error after `T` noisy rounds and a final perfect round has
+probability at most `(T + 1) · 2 |V| / (e Δ_G) · (1/2)^t`. -/
+theorem hgp_memory_threshold {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ]
+    [DecidableEq ι] {H : Matrix κ ι F2} {r W : ℕ} (hr : 1 ≤ r)
+    (hkey : Key (hgpHX H H) (gen H) (stab H) 5 W) (hdist : (CSSCode.hgp H H).ZDistGE W)
+    (hcn : ∀ j, #(cn H j) ≤ r) (hrn : ∀ i, #(rn H i) ≤ r) {t T : ℕ} (ht1 : 1 ≤ t)
+    (ht : (11 + 10 * r) * t ≤ W) (decS : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS σ))
+    {w : Finset (Fin T × (Qb κ ι ⊕ (κ × ι))) → ℝ} {p : Fin T × (Qb κ ι ⊕ (κ × ι)) → ℝ}
+    (h : IsLocalStochastic w p) (hp : ∀ l, p l ≤ pth r) :
+    ∑ Φ with LogicalError (hgpHX H H) (stab H) decS Φ, w Φ ≤
+      ((T : ℝ) + 1) * (2 * (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
   set q₀ := thrQ₀ r
   set q := thrQ r
   have hq₀0 : 0 < q₀ := thrQ₀_pos hr
@@ -152,10 +144,48 @@ theorem exists_hgp_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c 
   rw [eD] at hx₀ hx hρ
   rw [eM] at hρ hpthQ
   have hq₀M : 0 ≤ q₀ ^ (11 * (1 + r)) := by positivity
-  have hbound := hmem t T ht1 ht decS hdecS w p (pth r) (pth r) q₀ q h hpth0.le hpth0.le hpQ hpD
-    hq₀0.le hq₀1 (by linarith) hq0.le hq1 (by linarith) (by linarith) (by linarith) hpthD
+  have hbound := hgp_single_shot_memory hkey hdist hcn hrn hr ht ht1 decS hdecS (pQ := pth r)
+    (pD := pth r) (q₀ := q₀) (q := q) h hpth0.le hpth0.le hpQ hpD hq₀0.le hq₀1 (by linarith)
+    hq0.le hq1 (by linarith) (by linarith) (by linarith) hpthD
   refine hbound.trans_eq ?_
   rw [eD, hx₀]
   ring
+
+
+-- The noise space is a nested sum of products of `Fin` types.
+set_option synthInstance.maxSize 1024 in
+/-- **A threshold for the single-shot memory on hypergraph products of Gallager codes**
+(Fawzi–Grospellier–Leverrier, Theorem 1). For `121 ≤ c ≤ r` and `4 · 36^r · r² · A ≤ n = b r`,
+some Gallager code `H` (bit degree `c`, check degree `r`) has a hypergraph product with at least
+`(n - c b)²` logical qubits and both distances greater than `A`, such that the following holds.
+For every `t ≥ 1` with `(11 + 10 r) t ≤ A + 1`, every number `T` of rounds, every choice `decS`
+of stopped decoder states, and every local stochastic distribution of spacetime faults whose
+qubit and syndrome-error rates are at most `p_th(r) > 0`, a logical error after `T` noisy rounds
+and a final perfect round has probability at most `(T + 1) · 2 |V| / (e Δ_G) · (1/2)^t`. -/
+theorem exists_hgp_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤ c) (hc : c ≤ r)
+    (hA : 4 * 36 ^ r * r ^ 2 * A ≤ b * r) :
+    ∃ H : Matrix (Fin c × Fin b) (Fin b × Fin r) F2,
+      (∀ q, #(cn H q) = c) ∧ (∀ i, #(rn H i) = r) ∧
+      (b * r - c * b) ^ 2 ≤ (CSSCode.hgp H H).toStabCode.numLogical ∧
+      (CSSCode.hgp H H).XDistGE (A + 1) ∧ (CSSCode.hgp H H).ZDistGE (A + 1) ∧
+      ∀ t T : ℕ, 1 ≤ t → (11 + 10 * r) * t ≤ A + 1 →
+      ∀ (decS : ((Fin c × Fin b) × (Fin b × Fin r) → F2) →
+          ((Fin c × Fin b) × (Fin b × Fin r) → F2) × (Qb (Fin c × Fin b) (Fin b × Fin r) → F2)),
+        (∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
+          Terminal (hgpHX H H) (gen H) 5 (decS σ)) →
+      ∀ (w : Finset (Fin T × (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
+          ((Fin c × Fin b) × (Fin b × Fin r)))) → ℝ)
+        (p : Fin T × (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
+          ((Fin c × Fin b) × (Fin b × Fin r))) → ℝ),
+        IsLocalStochastic w p → (∀ l, p l ≤ pth r) →
+        ∑ Φ with LogicalError (hgpHX H H) (stab H) decS Φ, w Φ ≤
+          ((T : ℝ) + 1) * (2 * (Fintype.card (Qb (Fin c × Fin b) (Fin b × Fin r) ⊕
+              ((Fin c × Fin b) × (Fin b × Fin r))) : ℝ) /
+              (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
+  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hUA40, hUB40⟩ :=
+    exists_gallager_uniq40 (b := b) hc121 hc hA
+  exact ⟨H, hcn, hrn, hrate, hdistX, hdist, fun t T ht1 ht decS hdecS w p h hp =>
+    hgp_memory_threshold (by omega) (key40 hUA40 hUB40) hdist (fun j => (hcn j).trans_le hc)
+      (fun i => (hrn i).le) ht1 ht decS hdecS h hp⟩
 
 end HGPSSF

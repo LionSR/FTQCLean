@@ -26,6 +26,8 @@ composite circuit noise they are local stochastic with the composite rate
   `NoisyMeasError` of its faults.
 * `SingleShotCirc.isLocalStochastic_noisyFaults`: the faults of the circuit and the read-out
   flips are local stochastic with rate `compRate K' r c S s p`.
+* `HGPSSF.hgp_circuit_blocks_gates_noisy_meas_threshold`: the same for one code `H` with the
+  expansion key at width `W`; the existential below instantiates it on Gallager codes.
 * `HGPSSF.exists_hgp_circuit_blocks_gates_noisy_meas_threshold`: blocks of `hgp H H` with
   block-linear gates and transversal measurements with noisy read-out, under composite circuit
   noise below `p_comp(r, a, d, S, s, K')`.
@@ -208,6 +210,63 @@ namespace HGPSSF
 
 open SingleShotCSS
 
+-- The location spaces are nested sums of products.
+set_option synthInstance.maxSize 4096 in
+/-- **Transversal gates and transversal measurements with noisy read-out on blocks of the
+hypergraph product of one code under composite circuit noise** (Fawzi–Grospellier–Leverrier,
+Theorem 1 with Section 2, per code). Let `H` have column and row weights at most `r`, let the
+small-set-flip decoder of `hgp H H` satisfy the expansion key at width `W`, and let `hgp H H` have
+`Z`-distance at least `W`. Take blocks `β`, block-linear gates `blin (Ms s)` with at most `a ≥ 1`
+nonzero entries per row and `d ≥ 1` per column, an extraction schedule `τ` of depth `S`, stopped
+decoder states `decS` of the blocks and `decS₁` of one block, transversal measurements `Meas`,
+and a physical circuit with locations `Λ` (each acting on at most `s ≥ 1` elementary locations
+`eff λ`, each elementary location in at most `K' ≥ 1` of them) together with the read-out
+locations. If the faulty locations are local stochastic with rate
+`p ≤ p_comp(r, a, d, S, s, K')` and do anything (a kernel `ad`), then for every `t ≥ 1` with
+`(11 + 10 r) t ≤ W`, a wrong measured outcome or a final logical error has probability at most
+`(T + 1) · 2 |V_B| / (e Δ_G) · (1/2)^t + |Meas| · 2 |V| / (e Δ_G) · (1/2)^t`. -/
+theorem hgp_circuit_blocks_gates_noisy_meas_threshold {κ ι : Type*} [Fintype κ] [Fintype ι]
+    [DecidableEq κ] [DecidableEq ι] {H : Matrix κ ι F2} {r W : ℕ} (hr : 1 ≤ r)
+    (hkey : Key (hgpHX H H) (gen H) (stab H) 5 W) (hdist : (CSSCode.hgp H H).ZDistGE W)
+    (hcn : ∀ j, #(cn H j) ≤ r) (hrn : ∀ i, #(rn H i) ≤ r) {S t T s K' : ℕ} (ht1 : 1 ≤ t)
+    (ht : (11 + 10 * r) * t ≤ W) (hs1 : 1 ≤ s) (hK1 : 1 ≤ K') (β : Type*) [Fintype β]
+    [DecidableEq β] (Ms : ℕ → Matrix β β F2) {a d : ℕ} (ha1 : 1 ≤ a) (hd1 : 1 ≤ d)
+    (ha : ∀ s i, #(univ.filter fun j => Ms s i j ≠ 0) ≤ a)
+    (hd : ∀ s j, #(univ.filter fun i => Ms s i j ≠ 0) ≤ d)
+    (Meas : Finset (Fin (T + 1) × β)) (τ : β × (κ × ι) → β × Qb κ ι → Fin S)
+    (decS : (β × (κ × ι) → F2) → (β × (κ × ι) → F2) × (β × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
+    (Λ : Type*) [Fintype Λ] [DecidableEq Λ]
+    (eff : Λ → Finset (ExtLoc (β × Qb κ ι) (β × (κ × ι)) S T))
+    (hs : ∀ l, #(eff l) ≤ s) (hK : ∀ e, #(univ.filter fun l : Λ => e ∈ eff l) ≤ K')
+    {w : Finset (Λ ⊕ RLoc β (Qb κ ι) T) → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p ≤ pcompGate r a d S s K')
+    (ad : Finset (Λ ⊕ RLoc β (Qb κ ι) T) →
+      (ExtLoc (β × Qb κ ι) (β × (κ × ι)) S T → F2) × (RLoc β (Qb κ ι) T → F2) → ℝ)
+    (had0 : ∀ ω x, 0 ≤ ad ω x) (had1 : ∀ ω, ∑ x, ad ω x = 1) :
+    ∑ ω, ∑ xy, (if CircLogicalErrorG (bdiag (hgpHX H H)) τ (fun s => blin (Ms s))
+          (bstab (stab H)) decS (restrictTo (ω.toLeft.biUnion eff) xy.1) ∨
+        ∃ m ∈ Meas, CircNoisyMeasError (hgpHX H H) τ (fun s => blin (Ms s)) (stab H) decS
+          decS₁ m (restrictTo (ω.toLeft.biUnion eff) xy.1) (readFlip ω xy.2)
+        then w ω * ad ω xy else 0) ≤
+      ((T : ℝ) + 1) * (2 * (Fintype.card ((β × Qb κ ι) ⊕ (β × (κ × ι))) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) +
+      #Meas * (2 * (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
+  obtain ⟨hrate', hKp⟩ := compRate_le_pthGate (d := d) hr ha1 hs1 hK1 hp0 hp
+  rw [prob_noisy_meas_eq (hgpHX H H) τ (fun s => blin (Ms s)) eff (fun s => blin_add (Ms s))
+    (stab H) decS decS₁ Meas w ad]
+  exact hgp_blocks_gates_noisy_meas_threshold hr hkey hdist hcn hrn ht1 ht β Ms ha1 hd1 ha hd Meas
+    decS hdecS decS₁ hdecS₁
+    (isLocalStochastic_noisyFaults (hgpHX H H) τ eff
+      (fun j => card_row_bdiag_le (card_row_hgpHX_le hcn hrn) j)
+      (fun q => card_nbr_bdiag_le (card_nbr_hgpHX_le hcn hrn) q)
+      hs1 hK1 hs hK hw had0 had1 hp0 hKp) fun _ => hrate'
+
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **Transversal gates and transversal measurements with noisy read-out on blocks of
@@ -257,20 +316,12 @@ theorem exists_hgp_circuit_blocks_gates_noisy_meas_threshold {b r c A : ℕ} (hc
               (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) +
           #Meas * (2 * (Fintype.card (QG c b r ⊕ KX c b r) : ℝ) /
               (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
-  have hr : 1 ≤ r := by omega
-  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ :=
-    exists_hgp_blocks_gates_noisy_meas_threshold hc121 hc hA
-  refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun S t T s K' ht1 ht hs1 hK1 β _ _ Ms a d ha1 hd1
-    ha hd Meas τ decS hdecS decS₁ hdecS₁ Λ _ _ eff hs hK w p hw hp0 hp ad had0 had1 => ?_⟩
-  have hcn' : ∀ q, #(cn H q) ≤ r := fun q => (hcn q).le.trans hc
-  have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
-  obtain ⟨hrate', hKp⟩ := compRate_le_pthGate (d := d) hr ha1 hs1 hK1 hp0 hp
-  rw [prob_noisy_meas_eq (hgpHX H H) τ (fun s => blin (Ms s)) eff (fun s => blin_add (Ms s))
-    (stab H) decS decS₁ Meas w ad]
-  exact hmem t T ht1 ht β Ms a d ha1 hd1 ha hd Meas decS hdecS decS₁ hdecS₁ _ _
-    (isLocalStochastic_noisyFaults (hgpHX H H) τ eff
-      (fun j => card_row_bdiag_le (card_row_hgpHX_le hcn' hrn') j)
-      (fun q => card_nbr_bdiag_le (card_nbr_hgpHX_le hcn' hrn') q)
-      hs1 hK1 hs hK hw had0 had1 hp0 hKp) fun _ => hrate'
+  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hUA40, hUB40⟩ :=
+    exists_gallager_uniq40 (b := b) hc121 hc hA
+  exact ⟨H, hcn, hrn, hrate, hdistX, hdist, fun S t T s K' ht1 ht hs1 hK1 β _ _ Ms a d ha1 hd1
+    ha hd Meas τ decS hdecS decS₁ hdecS₁ Λ _ _ eff hs hK w p hw hp0 hp ad had0 had1 =>
+      hgp_circuit_blocks_gates_noisy_meas_threshold (by omega) (key40 hUA40 hUB40) hdist
+        (fun q => (hcn q).trans_le hc) (fun i => (hrn i).le) ht1 ht hs1 hK1 β Ms ha1 hd1 ha hd
+        Meas τ decS hdecS decS₁ hdecS₁ Λ eff hs hK hw hp0 hp ad had0 had1⟩
 
 end HGPSSF

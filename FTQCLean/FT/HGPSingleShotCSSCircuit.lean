@@ -24,11 +24,12 @@ A physical location `λ` of the whole circuit (data qubits, both kinds of ancill
 acts on the elementary locations `effX λ` of the bit-flip sector and `effZ λ` of the phase-flip
 sector. The hook errors are the cases where `effX λ` contains several data locations: a
 fault of an `X`-check ancilla spreads bit flips onto the data qubits it reaches later.
-`exists_hgp_css_circuit_memory_threshold` states the result: if every `effX λ`, `effZ λ` has at
-most `s` elements, every elementary location lies in at most `K'` of them, and the physical faults
-are local stochastic with rate `p ≤ p_comp(r, S, s, K')`, then a logical error in either sector
-has probability at most `2 (T + 1) · 2 |V| / (e Δ_G) · 2^{-t}`. The adversary chooses what the
-faulty locations do, jointly in both sectors.
+`hgp_css_circuit_memory_threshold` states the result for one code `H` with the expansion key at
+width `W`; `exists_hgp_css_circuit_memory_threshold` instantiates it on Gallager codes. If
+every `effX λ`, `effZ λ` has at most `s` elements, every elementary location lies in at most `K'`
+of them, and the physical faults are local stochastic with rate `p ≤ p_comp(r, S, s, K')`, then
+a logical error in either sector has probability at most `2 (T + 1) · 2 |V| / (e Δ_G) · 2^{-t}`.
+The adversary chooses what the faulty locations do, jointly in both sectors.
 
 Source: O. Fawzi, A. Grospellier, A. Leverrier, *Constant overhead quantum fault-tolerance with
 quantum expander codes*, arXiv:1808.03821, Theorem 1 and Section 2.
@@ -105,6 +106,92 @@ abbrev KX (c b r : ℕ) : Type := (Fin c × Fin b) × (Fin b × Fin r)
 /-- The `X`-checks `hgpHZ H H`. -/
 abbrev KZ (c b r : ℕ) : Type := (Fin b × Fin r) × (Fin c × Fin b)
 
+-- The location spaces are nested sums of products.
+set_option synthInstance.maxSize 2048 in
+/-- **A circuit-level CSS quantum memory on the hypergraph product of one code**
+(Fawzi–Grospellier–Leverrier, Theorem 1 with Section 2, per code). Let `H` have column and row
+weights at most `r`, let the small-set-flip decoder of `hgp H H` satisfy the expansion key at
+width `W`, and let `hgp H H` have `Z`-distance at least `W`. Take extraction schedules `τX`, `τZ`
+of depth `S`, stopped decoder states `decS` (relabelled by `decR` for the second sector), and a
+physical circuit with locations `Λ`, a fault at `λ` acting on `effX λ` and `effZ λ`, each of at
+most `s ≥ 1` elements, every elementary location in at most `K' ≥ 1` of them, with physical
+faults local stochastic of rate `p ≤ p_comp(r, S, s, K')` and doing anything (the kernel `ad`).
+Then for every `t ≥ 1` with `(11 + 10 r) t ≤ W`, a logical error in either sector after `T` noisy
+rounds and a final perfect round has probability at most
+`2 (T + 1) · 2 |V| / (e Δ_G) · (1/2)^t`. -/
+theorem hgp_css_circuit_memory_threshold {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ]
+    [DecidableEq ι] {H : Matrix κ ι F2} {r W : ℕ} (hr : 1 ≤ r)
+    (hkey : Key (hgpHX H H) (gen H) (stab H) 5 W) (hdist : (CSSCode.hgp H H).ZDistGE W)
+    (hcn : ∀ j, #(cn H j) ≤ r) (hrn : ∀ i, #(rn H i) ≤ r) {S t T s K' : ℕ} (ht1 : 1 ≤ t)
+    (ht : (11 + 10 * r) * t ≤ W) (hs1 : 1 ≤ s) (hK1 : 1 ≤ K')
+    (τX : κ × ι → Qb κ ι → Fin S) (τZ : ι × κ → Qb κ ι → Fin S)
+    (decS : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS σ))
+    (Λ : Type*) [Fintype Λ] [DecidableEq Λ]
+    (effX : Λ → Finset (ExtLoc (Qb κ ι) (κ × ι) S T))
+    (effZ : Λ → Finset (ExtLoc (Qb κ ι) (ι × κ) S T))
+    (hsX : ∀ l, #(effX l) ≤ s) (hsZ : ∀ l, #(effZ l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K')
+    {w : Finset Λ → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w (fun _ => p)) (hp0 : 0 ≤ p) (hp : p ≤ pcomp r S s K')
+    (ad : Finset Λ → (ExtLoc (Qb κ ι) (κ × ι) S T → F2) ×
+      (ExtLoc (Qb κ ι) (ι × κ) S T → F2) → ℝ)
+    (had0 : ∀ ω x, 0 ≤ ad ω x) (had1 : ∀ ω, ∑ x, ad ω x = 1) :
+    ∑ ω, ∑ x, (if CircLogicalError (hgpHX H H) τX (stab H) decS
+          (restrictTo (ω.biUnion effX) x.1) ∨
+        CircLogicalError (hgpHZ H H) τZ (stabZ H)
+          (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS)
+          (restrictTo (ω.biUnion effZ) x.2)
+        then w ω * ad ω x else 0) ≤
+      2 * (((T : ℝ) + 1) * (2 * (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t)) := by
+  obtain ⟨hrate', hKp⟩ := compRate_le_pth hr hs1 hK1 hp0 hp
+  -- The marginal kernels of the two sectors.
+  set adX : Finset Λ → (ExtLoc (Qb κ ι) (κ × ι) S T → F2) → ℝ :=
+    fun ω x => ∑ y, ad ω (x, y)
+  set adZ : Finset Λ → (ExtLoc (Qb κ ι) (ι × κ) S T → F2) → ℝ :=
+    fun ω y => ∑ x, ad ω (x, y)
+  have hX0 : ∀ ω x, 0 ≤ adX ω x := fun ω x => sum_nonneg fun y _ => had0 ω (x, y)
+  have hZ0 : ∀ ω y, 0 ≤ adZ ω y := fun ω y => sum_nonneg fun x _ => had0 ω (x, y)
+  have hX1 : ∀ ω, ∑ x, adX ω x = 1 := fun ω => by
+    rw [← had1 ω, Fintype.sum_prod_type]
+  have hZ1 : ∀ ω, ∑ y, adZ ω y = 1 := fun ω => by
+    rw [← had1 ω, Fintype.sum_prod_type_right]
+  -- The union bound.
+  have hsplit : ∀ ω, ∑ x, (if CircLogicalError (hgpHX H H) τX (stab H) decS
+        (restrictTo (ω.biUnion effX) x.1) ∨
+      CircLogicalError (hgpHZ H H) τZ (stabZ H)
+        (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS)
+        (restrictTo (ω.biUnion effZ) x.2) then w ω * ad ω x else 0) ≤
+      ∑ x, (if CircLogicalError (hgpHX H H) τX (stab H) decS
+        (restrictTo (ω.biUnion effX) x) then w ω * adX ω x else 0) +
+      ∑ y, (if CircLogicalError (hgpHZ H H) τZ (stabZ H)
+        (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS)
+        (restrictTo (ω.biUnion effZ) y) then w ω * adZ ω y else 0) := by
+    intro ω
+    rw [← sum_ite_fst w ad (fun x => CircLogicalError (hgpHX H H) τX (stab H) decS
+        (restrictTo (ω.biUnion effX) x)) ω,
+      ← sum_ite_snd w ad (fun y => CircLogicalError (hgpHZ H H) τZ (stabZ H)
+        (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS)
+        (restrictTo (ω.biUnion effZ) y)) ω, ← sum_add_distrib]
+    refine sum_le_sum fun x _ => ?_
+    exact ite_or_le _ _ (mul_nonneg (hw.nonneg ω) (had0 ω x))
+  refine (sum_le_sum fun ω _ => hsplit ω).trans ?_
+  rw [sum_add_distrib, two_mul]
+  refine add_le_add ?_ ?_
+  · rw [prob_composite_logicalError_eq]
+    exact hgp_memory_threshold hr hkey hdist hcn hrn ht1 ht decS hdecS
+      (isLocalStochastic_compositeFaults (hgpHX H H) τX effX
+        (fun j => card_row_hgpHX_le hcn hrn j) (fun q => card_nbr_hgpHX_le hcn hrn q)
+        hs1 hsX hKX hw hX0 hX1 hp0 hKp) fun _ => hrate'
+  · rw [prob_compositeZ_eq]
+    exact hgp_memory_threshold hr hkey hdist hcn hrn ht1 ht decS hdecS
+      (isLocalStochastic_equiv (isLocalStochastic_compositeFaults (hgpHZ H H) τZ effZ
+        (hammingNorm_row_hgpHZ_le hcn hrn) (hammingNorm_col_hgpHZ_le hcn hrn)
+        hs1 hsZ hKZ hw hZ0 hZ1 hp0 hKp) _) fun _ => hrate'
+
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 2048 in
 /-- **A circuit-level CSS quantum memory on hypergraph products of Gallager codes**
@@ -150,55 +237,12 @@ theorem exists_hgp_css_circuit_memory_threshold {b r c A : ℕ} (hc121 : 121 ≤
             then w ω * ad ω x else 0) ≤
           2 * (((T : ℝ) + 1) * (2 * (Fintype.card (QG c b r ⊕ KX c b r) : ℝ) /
               (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t)) := by
-  have hr : 1 ≤ r := by omega
-  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hmem⟩ := exists_hgp_memory_threshold hc121 hc hA
-  refine ⟨H, hcn, hrn, hrate, hdistX, hdist, fun S t T s K' ht1 ht hs1 hK1 τX τZ decS hdecS
-    Λ _ _ effX effZ hsX hsZ hKX hKZ w p hw hp0 hp ad had0 had1 => ?_⟩
-  have hcn' : ∀ q, #(cn H q) ≤ r := fun q => (hcn q).le.trans hc
-  have hrn' : ∀ i, #(rn H i) ≤ r := fun i => (hrn i).le
-  obtain ⟨hrate', hKp⟩ := compRate_le_pth hr hs1 hK1 hp0 hp
-  -- The marginal kernels of the two sectors.
-  set adX : Finset Λ → (ExtLoc (QG c b r) (KX c b r) S T → F2) → ℝ :=
-    fun ω x => ∑ y, ad ω (x, y)
-  set adZ : Finset Λ → (ExtLoc (QG c b r) (KZ c b r) S T → F2) → ℝ :=
-    fun ω y => ∑ x, ad ω (x, y)
-  have hX0 : ∀ ω x, 0 ≤ adX ω x := fun ω x => sum_nonneg fun y _ => had0 ω (x, y)
-  have hZ0 : ∀ ω y, 0 ≤ adZ ω y := fun ω y => sum_nonneg fun x _ => had0 ω (x, y)
-  have hX1 : ∀ ω, ∑ x, adX ω x = 1 := fun ω => by
-    rw [← had1 ω, Fintype.sum_prod_type]
-  have hZ1 : ∀ ω, ∑ y, adZ ω y = 1 := fun ω => by
-    rw [← had1 ω, Fintype.sum_prod_type_right]
-  -- The union bound.
-  have hsplit : ∀ ω, ∑ x, (if CircLogicalError (hgpHX H H) τX (stab H) decS
-        (restrictTo (ω.biUnion effX) x.1) ∨
-      CircLogicalError (hgpHZ H H) τZ (stabZ H)
-        (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS)
-        (restrictTo (ω.biUnion effZ) x.2) then w ω * ad ω x else 0) ≤
-      ∑ x, (if CircLogicalError (hgpHX H H) τX (stab H) decS
-        (restrictTo (ω.biUnion effX) x) then w ω * adX ω x else 0) +
-      ∑ y, (if CircLogicalError (hgpHZ H H) τZ (stabZ H)
-        (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS)
-        (restrictTo (ω.biUnion effZ) y) then w ω * adZ ω y else 0) := by
-    intro ω
-    rw [← sum_ite_fst w ad (fun x => CircLogicalError (hgpHX H H) τX (stab H) decS
-        (restrictTo (ω.biUnion effX) x)) ω,
-      ← sum_ite_snd w ad (fun y => CircLogicalError (hgpHZ H H) τZ (stabZ H)
-        (decR (Equiv.prodComm _ _) (hgpSwapEquiv _ _ _ _) decS)
-        (restrictTo (ω.biUnion effZ) y)) ω, ← sum_add_distrib]
-    refine sum_le_sum fun x _ => ?_
-    exact ite_or_le _ _ (mul_nonneg (hw.nonneg ω) (had0 ω x))
-  refine (sum_le_sum fun ω _ => hsplit ω).trans ?_
-  rw [sum_add_distrib, two_mul]
-  refine add_le_add ?_ ?_
-  · rw [prob_composite_logicalError_eq]
-    exact hmem t T ht1 ht decS hdecS _ _
-      (isLocalStochastic_compositeFaults (hgpHX H H) τX effX
-        (fun j => card_row_hgpHX_le hcn' hrn' j) (fun q => card_nbr_hgpHX_le hcn' hrn' q)
-        hs1 hsX hKX hw hX0 hX1 hp0 hKp) fun _ => hrate'
-  · rw [prob_compositeZ_eq]
-    exact hmem t T ht1 ht decS hdecS _ _
-      (isLocalStochastic_equiv (isLocalStochastic_compositeFaults (hgpHZ H H) τZ effZ
-        (hammingNorm_row_hgpHZ_le hcn' hrn') (hammingNorm_col_hgpHZ_le hcn' hrn')
-        hs1 hsZ hKZ hw hZ0 hZ1 hp0 hKp) _) fun _ => hrate'
+  obtain ⟨H, hcn, hrn, hrate, hdistX, hdist, hUA40, hUB40⟩ :=
+    exists_gallager_uniq40 (b := b) hc121 hc hA
+  exact ⟨H, hcn, hrn, hrate, hdistX, hdist, fun S t T s K' ht1 ht hs1 hK1 τX τZ decS hdecS
+    Λ _ _ effX effZ hsX hsZ hKX hKZ w p hw hp0 hp ad had0 had1 =>
+      hgp_css_circuit_memory_threshold (by omega) (key40 hUA40 hUB40) hdist
+        (fun q => (hcn q).trans_le hc) (fun i => (hrn i).le) ht1 ht hs1 hK1 τX τZ decS hdecS Λ
+        effX effZ hsX hsZ hKX hKZ hw hp0 hp ad had0 had1⟩
 
 end SingleShotCSS
