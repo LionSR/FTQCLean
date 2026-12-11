@@ -97,6 +97,7 @@ import FTQCLean.Classical.MassFormula
 import FTQCLean.Classical.SelfDualGV
 import FTQCLean.Classical.Bonisoli
 import FTQCLean.Classical.ConstantWeight
+import FTQCLean.Classical.Z4Gray
 import FTQCLean.Classical.Cyclic.QuantumGolay
 import FTQCLean.Classical.Cyclic.BinaryGolayWeights
 import FTQCLean.Classical.Cyclic.QuantumTernaryGolay
