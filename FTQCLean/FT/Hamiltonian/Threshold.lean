@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CoherentCliffordAKP
 import FTQCLean.FT.Tower.CoherentCliffordTower
-import FTQCSkel.FT.Hamiltonian.Support
+import FTQCLean.FT.Hamiltonian.Support
 
 /-!
 # Theorem 15.5 in the Hamiltonian model, for the Clifford tower

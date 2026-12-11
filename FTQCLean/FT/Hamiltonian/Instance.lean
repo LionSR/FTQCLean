@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Clifford.HierarchyLevels
 import FTQCLean.FT.Tower.CoherentCliffordLiftStep
-import FTQCSkel.FT.Hamiltonian.Model
+import FTQCLean.FT.Hamiltonian.Model
 
 /-!
 # Hamiltonian models exist: the sequential schedule
@@ -518,14 +518,75 @@ theorem exists_ideal_generator (D : STower.Circuit Out) (x : D.L × CSSTower.Op 
         hp, hs, rot_eq_exp_smul]
 
 
--- SKEL unit=g15.ham_instance size=L route=steps = the length of the program, time l = the index
---   of l among the labels (sorted and never equal at two places, by D.nodup); k l constant, from
---   exists_ideal_generator at the location of l (timeOrderedExp_const for k_ideal). Two coupling
---   terms: at a time of the step j < length, the term a is g q at the a-th qubit q of the j-th
---   location (one qubit for prep, meas, wait; control and target for cnot) and 0 if there is
---   none or after the end; cloc j a = the label of the j-th location when that qubit exists and
---   none otherwise. Continuity on a step: s ↦ g q (j + s). The count at a label is at most 2
---   (only the pairs (j, a) with j its index)
+section Schedule
+
+/-- The qubits of a location, one per coupling slot: one qubit for a preparation, a measurement
+or a wait, the control and the target for a `CNOT`. -/
+def opQubit {Q : Type} : CSSTower.Op Q → Fin 2 → Option Q
+  | .prep q => ![some q, none]
+  | .cnot a c _ => ![some a, some c]
+  | .meas q => ![some q, none]
+  | .wait q => ![some q, none]
+
+/-- The qubit of a coupling slot is a qubit of the location. -/
+theorem mem_opSupp_of_opQubit {Q : Type} [DecidableEq Q] {op : CSSTower.Op Q} {a : Fin 2} {q : Q}
+    (h : opQubit op a = some q) : q ∈ opSupp op := by
+  cases op <;> fin_cases a <;> simp_all [opQubit, opSupp]
+
+/-- Summing over the coupling slots of a location is summing over its qubits. -/
+theorem sum_opQubit_elim {Q : Type} {M : Type*} [DecidableEq Q] [AddCommMonoid M]
+    (op : CSSTower.Op Q) (f : Q → M) :
+    ∑ a : Fin 2, (opQubit op a).elim 0 f = ∑ q ∈ opSupp op, f q := by
+  cases op with
+  | cnot a c hac => simp [opQubit, opSupp, Fin.sum_univ_two, sum_pair hac]
+  | _ => simp [opQubit, opSupp, Fin.sum_univ_two]
+
+variable (D : STower.Circuit Out)
+
+/-- **The sequential schedule**: the time step of a location is its index in the program. -/
+def seqTime (l : D.L) : ℕ :=
+  (D.prog.map Prod.fst).idxOf l
+
+/-- Every location is performed during the computation. -/
+theorem seqTime_lt (l : D.L) : seqTime D l < D.prog.length := by
+  rw [seqTime, ← List.length_map (f := Prod.fst)]
+  exact List.idxOf_lt_length_iff.2 (D.complete l)
+
+/-- The location at the index `i` of the program is performed at the time step `i`. -/
+theorem seqTime_getElem (i : ℕ) (hi : i < D.prog.length) : seqTime D (D.prog[i]).1 = i := by
+  rw [seqTime, ← List.getElem_map Prod.fst]
+  exact D.nodup.idxOf_getElem i (by simpa using hi)
+
+/-- The location of the program performed at the time step of `x` is `x`. -/
+theorem getElem_seqTime {x : D.L × CSSTower.Op D.Q} (hx : x ∈ D.prog) :
+    D.prog[seqTime D x.1]'(seqTime_lt D x.1) = x := by
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hx
+  simp only [seqTime_getElem]
+
+/-- The coupling slot `a` during the time step `j`: the coupling of the `a`-th qubit of the
+location of the step, if any. -/
+noncomputable def seqCoupling (g : D.Q → ℝ → CoherentTower.Op (Cfg D.L D.Q) H) (j : ℕ) (a : Fin 2)
+    (t : ℝ) : CoherentTower.Op (Cfg D.L D.Q) H :=
+  if h : j < D.prog.length then (opQubit (D.prog[j]).2 a).elim 0 fun q => g q t else 0
+
+/-- The location of the coupling slot `a` during the time step `j`. -/
+def seqCloc (j : ℕ) (a : Fin 2) : Option D.L :=
+  if h : j < D.prog.length then (opQubit (D.prog[j]).2 a).map fun _ => (D.prog[j]).1 else none
+
+end Schedule
+
+/-- The time step of a time in the step `j`. -/
+theorem floor_natCast_add {j : ℕ} {s : ℝ} (hs : s ∈ Set.Ico (0 : ℝ) 1) : ⌊(j : ℝ) + s⌋₊ = j := by
+  rw [Nat.floor_eq_iff (by linarith [hs.1, (Nat.cast_nonneg j : (0 : ℝ) ≤ j)])]
+  constructor <;> linarith [hs.1, hs.2]
+
+/-- The zero operator is self-adjoint. -/
+theorem isSelfAdjoint_zero_op {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q]
+    [DecidableEq Q] :
+    IsSelfAdjoint (0 : CoherentTower.Op (Cfg L Q) H) := by
+  rw [IsSelfAdjoint, ContinuousLinearMap.star_eq_adjoint]
+  exact map_zero _
+
 /-- **Hamiltonian models exist** (non-vacuity of `QHam.HamModel`). For every nonempty circuit,
 every bounded self-adjoint continuous Hamiltonian of the bath and every family of couplings of
 the qubits to the bath of norm at most `η`, there is a Hamiltonian model with one location per
@@ -543,6 +604,91 @@ theorem exists_hamModel (D : STower.Circuit Out) (hD : D.prog ≠ [])
       (∀ l, locCount M.cloc M.steps (some l) ≤ 2) ∧
       ∀ (j : ℕ) (hj : j < D.prog.length), ∀ s ∈ Set.Ico (0 : ℝ) 1,
         ∑ a, M.hSB a (j + s) = ∑ q ∈ opSupp (D.prog[j]).2, g q (j + s) := by
-  sorry
+  choose k hkH hkloc hkid using fun l =>
+    exists_ideal_generator (H := H) D (D.prog[seqTime D l]'(seqTime_lt D l))
+  have hcl : ∀ j (hj : j < D.prog.length) a l, seqCloc D j a = some l →
+      ∃ q, opQubit (D.prog[j]).2 a = some q ∧ (D.prog[j]).1 = l := by
+    intro j hj a l h
+    simp only [seqCloc, hj, ↓reduceDIte, Option.map_eq_some_iff] at h
+    obtain ⟨q, hq, rfl⟩ := h
+    exact ⟨q, hq, rfl⟩
+  have hSBeq : ∀ j (hj : j < D.prog.length) a, ∀ s ∈ Set.Ico (0 : ℝ) 1,
+      seqCoupling D g ⌊(j : ℝ) + s⌋₊ a (j + s) =
+        (opQubit (D.prog[j]).2 a).elim 0 fun q => g q (j + s) := by
+    intro j hj a s hs
+    rw [floor_natCast_add hs]
+    simp only [seqCoupling, hj, ↓reduceDIte]
+  refine ⟨{
+    steps := D.prog.length
+    one_le_steps := List.length_pos_iff.2 hD
+    time := seqTime D
+    time_lt := seqTime_lt D
+    time_sorted := List.pairwise_iff_getElem.2 fun i j hi hj hij => by
+      rw [seqTime_getElem, seqTime_getElem]
+      exact hij.le
+    disjoint := List.pairwise_iff_getElem.2 fun i j hi hj hij h => by
+      rw [seqTime_getElem, seqTime_getElem] at h
+      exact absurd h hij.ne
+    k := fun l _ => k l
+    k_isHermitian := fun l _ => hkH l
+    k_continuousOn := fun _ => continuousOn_const
+    k_local := fun x hx _ => by
+      have h := hkloc x.1
+      rwa [getElem_seqTime D hx] at h
+    k_ideal := fun x hx Ψ hΨ => by
+      rcases subsingleton_or_nontrivial H with hH | hH
+      · ext p
+        exact Subsingleton.elim _ _
+      rw [timeOrderedExp_const _ zero_le_one]
+      have h := hkid x.1
+      rw [getElem_seqTime D hx] at h
+      exact h Ψ hΨ
+    HB := HB
+    HB_isSelfAdjoint := hB
+    HB_mem := hBm
+    HB_stepwise := IsStepwiseContinuous.of_continuousOn hBc.continuousOn
+    hSB := fun a t => seqCoupling D g ⌊t⌋₊ a t
+    hSB_isSelfAdjoint := fun a t => by
+      unfold seqCoupling
+      split_ifs
+      · cases opQubit _ a with
+        | none => exact isSelfAdjoint_zero_op (L := D.L) (Q := D.Q)
+        | some q => exact hg q t
+      · exact isSelfAdjoint_zero_op (L := D.L) (Q := D.Q)
+    hSB_stepwise := fun a j hj => by
+      refine ⟨fun s => (opQubit (D.prog[j]).2 a).elim 0 fun q => g q (j + s), ?_,
+        fun s hs => hSBeq j hj a s hs⟩
+      cases opQubit (D.prog[j]).2 a with
+      | none => exact continuousOn_const
+      | some q => exact ((hgc q).comp (continuous_const.add continuous_id)).continuousOn
+    cloc := seqCloc D
+    cloc_some := fun j hj a l h => by
+      obtain ⟨q, hq, rfl⟩ := hcl j hj a l h
+      refine ⟨D.prog[j], List.getElem_mem hj, rfl, seqTime_getElem D j hj, fun s hs => ?_⟩
+      rw [hSBeq j hj a s hs, hq]
+      exact qloc_mono (singleton_subset_iff.2 (mem_opSupp_of_opQubit hq)) (hgm q _)
+    cloc_none := fun j hj a h s hs => by
+      simp only [seqCloc, hj, ↓reduceDIte, Option.map_eq_none_iff] at h
+      rw [hSBeq j hj a s hs, h]
+      rfl }, rfl, rfl, ?_, ?_, ?_⟩
+  · intro a s _
+    simp only [seqCoupling]
+    split_ifs
+    · cases opQubit _ a with
+      | none => simpa using hη
+      | some q => exact hgη q _
+    · simpa using hη
+  · intro l
+    refine (card_le_card (t := {seqTime D l} ×ˢ univ) fun p hp => ?_).trans (by simp)
+    simp only [mem_filter, mem_product, mem_range, mem_univ, and_true] at hp
+    obtain ⟨hp1, hp2⟩ := hp
+    obtain ⟨q, _, hl⟩ := hcl p.1 hp1 p.2 l hp2
+    rw [mem_product, mem_singleton, ← hl, seqTime_getElem]
+    exact ⟨rfl, mem_univ _⟩
+  · intro j hj s hs
+    simp only
+    rw [Finset.sum_congr rfl fun a _ => hSBeq j hj a s hs]
+    exact sum_opQubit_elim _ _
+
 
 end QHam

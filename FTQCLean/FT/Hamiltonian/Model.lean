@@ -5,8 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Assumptions.NonMarkovianStepwise
 import FTQCLean.FT.Tower.CoherentClifford
-import FTQCSkel.FT.Hamiltonian.CellLocal
-import FTQCSkel.FT.Hamiltonian.TimeOrdered
+import FTQCLean.FT.Hamiltonian.CellLocal
+import FTQCLean.FT.Hamiltonian.TimeOrdered
 
 /-!
 # The Hamiltonian model on a circuit with a schedule

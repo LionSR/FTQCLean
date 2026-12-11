@@ -940,3 +940,10 @@ import FTQCLean.FT.SurfaceUniversal.OutputLaw
 import FTQCLean.FT.SurfaceUniversal.PatchSites
 import FTQCLean.FT.SurfaceUniversal.RotationInstance
 import FTQCLean.FT.SurfaceUniversal.RotationRounds
+import FTQCLean.FT.Hamiltonian.CellLocal
+import FTQCLean.FT.Hamiltonian.CellMat
+import FTQCLean.FT.Hamiltonian.Instance
+import FTQCLean.FT.Hamiltonian.Model
+import FTQCLean.FT.Hamiltonian.Support
+import FTQCLean.FT.Hamiltonian.Threshold
+import FTQCLean.FT.Hamiltonian.TimeOrdered
