@@ -617,10 +617,6 @@ import FTQCLean.ForMathlib.Combinatorics.BinPacking
 import FTQCLean.ForMathlib.Combinatorics.ListScheduling
 import FTQCLean.ForMathlib.Combinatorics.KCenter
 import FTQCLean.ForMathlib.Combinatorics.VertexCoverApprox
-import FTQCLean.ForMathlib.Combinatorics.CommunicationComplexity
-import FTQCLean.ForMathlib.Combinatorics.CommunicationRank
-import FTQCLean.ForMathlib.Combinatorics.CommunicationIP
-import FTQCLean.ForMathlib.Combinatorics.ComplexityMeasures
 import FTQCLean.ForMathlib.Combinatorics.MotzkinStraus
 import FTQCLean.ForMathlib.Combinatorics.Ramsey333
 import FTQCLean.ForMathlib.Combinatorics.SmallRamsey
@@ -717,10 +713,6 @@ import FTQCLean.ForMathlib.Learning.RoundRobin
 import FTQCLean.ForMathlib.Learning.EnvyCycle
 import FTQCLean.ForMathlib.Learning.Agreement
 import FTQCLean.ForMathlib.Learning.BackwardInduction
-import FTQCLean.ForMathlib.Learning.FrankWolfe
-import FTQCLean.ForMathlib.Learning.EstimationBounds
-import FTQCLean.ForMathlib.Learning.ConvexGames
-import FTQCLean.ForMathlib.Learning.BondarevaShapley
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
