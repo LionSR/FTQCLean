@@ -104,7 +104,7 @@ theorem eq_zero_of_mulVec_eq_zero {x : Fin 7 → ZMod 2} (hx : hammingChecks *�
     (h : #(supp7 x) < 3) : x = 0 := by
   by_contra hne
   obtain ⟨i, hi⟩ : (supp7 x).Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     intro he
     exact hne (funext fun j => by
       by_contra hj

@@ -45,7 +45,7 @@ theorem pow_self_le_three_pow_mul_factorial (k : ℕ) : k ^ k ≤ 3 ^ k * k ! :=
   have hf : (0 : ℝ) < k ! := by exact_mod_cast Nat.factorial_pos k
   rw [div_le_iff₀ hf] at h
   have he : Real.exp k ≤ 3 ^ k := by
-    rw [show (k : ℝ) = k * 1 by ring, Real.exp_nat_mul]
+    rw [show (k : ℝ) = k * 1 by ring, Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_three.le k
   have : ((k ^ k : ℕ) : ℝ) ≤ ((3 ^ k * k ! : ℕ) : ℝ) := by
     push_cast

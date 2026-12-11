@@ -462,7 +462,7 @@ theorem colKron_mem_unitaryGroup {V : Matrix (β → F2) (β → F2) ℂ}
 
 /-- **The transversal Clifford gate `U^⊗n`**: `U` applied to every column. -/
 noncomputable def tensorPow (U : Clifford β) : Clifford α :=
-  ⟨⟨_, colKron_mem_unitaryGroup e (U : Matrix.unitaryGroup (β → F2) ℂ).2⟩,
+  ⟨⟨_, colKron_mem_unitaryGroup e (U : Matrix.unitaryGroup (β → F2) ℂ).property⟩,
     (exists_conjAut_eq_of_forall_mul_eq _ _ (colKron_mul_toMatrix e (mul_toMatrix U))).1⟩
 
 theorem coe_tensorPow (U : Clifford β) :
@@ -762,20 +762,20 @@ theorem mem_hat_blockPower_iff {S : StabCode ι} {v : Symp (β × ι) F2} :
 
 /-- The classes of `m` blocks are the `m`-tuples of classes of one block. -/
 def hatBlockPowerEquiv (S : StabCode ι) : (S.blockPower β).hat ≃ₗ[F2] (β → S.hat) where
-  toFun v b := ⟨sympSlice b v, mem_hat_blockPower_iff.1 v.2 b⟩
+  toFun v b := ⟨sympSlice b v, mem_hat_blockPower_iff.1 v.property b⟩
   invFun w := ⟨Symp.mk (fun p => Symp.x (w p.1 : Symp ι F2) p.2)
       (fun p => Symp.z (w p.1 : Symp ι F2) p.2), mem_hat_blockPower_iff.2 fun b => by
         have : sympSlice b (Symp.mk (fun p => Symp.x (w p.1 : Symp ι F2) p.2)
             (fun p => Symp.z (w p.1 : Symp ι F2) p.2)) = (w b : Symp ι F2) := by
           apply Symp.ext_xz <;> funext i <;> rfl
         rw [this]
-        exact (w b).2⟩
+        exact (w b).property⟩
   map_add' v w := by
     funext b
-    exact Subtype.ext (map_add (sympSlice b) v.1 w.1)
+    exact Subtype.ext (map_add (sympSlice b) v.val w.val)
   map_smul' c v := by
     funext b
-    exact Subtype.ext (map_smul (sympSlice b) c v.1)
+    exact Subtype.ext (map_smul (sympSlice b) c v.val)
   left_inv v := by
     apply Subtype.ext
     apply Symp.ext_xz <;> funext ⟨b, i⟩ <;> rfl

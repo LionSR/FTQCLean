@@ -237,7 +237,9 @@ theorem copyAllocationColumns_eq (C D : Set W)
     (t : Fin (FactoryCopyAllocationClock.targets (PairedReplacement.visits I)).length)
     (K : Matrix (Live R I p) (Live R I p) ℂ) :
     copyAllocationColumns p C D t K = heldColumns p C D (.raw 0) K := by
-  rw [copyAllocationColumns, FactoryCopyAllocationClock.heldColumns_split, heldColumns_eq,
+  rw [copyAllocationColumns]
+  dsimp only
+  rw [FactoryCopyAllocationClock.heldColumns_split, heldColumns_eq,
     ← (HoldCut.raw (I := I) 0).compose p C D]
   simp only [HoldCut.before, Fin.val_zero, List.take_zero, eval, Matrix.one_mul]
   rfl

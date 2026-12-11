@@ -660,7 +660,6 @@ theorem heis_conjTranspose (C : STower.Circuit Out) (a : C.L → Bool) :
   refine sum_congr rfl fun r _ => ?_
   rw [conjTranspose_smul, gE_conjTranspose]
   congr 1
-  simp
 
 theorem pmat4_mul_self_of_herm {Q : Type} [Fintype Q] [DecidableEq Q] {w : PV Q}
     (h : (pmat4 w)ᴴ = pmat4 w) : pmat4 w * pmat4 w = 1 := by
@@ -893,9 +892,7 @@ theorem hproj_herm {n : Type} [Fintype n] [DecidableEq n] {W : Matrix n n ℂ} (
   unfold hproj
   rw [conjTranspose_smul, conjTranspose_add, conjTranspose_one, conjTranspose_smul, hWh]
   congr 1
-  · simp
-  · congr 2
-    simp
+  simp
 
 theorem hproj_add {n : Type} [Fintype n] [DecidableEq n] (W : Matrix n n ℂ) :
     hproj W 1 + hproj W (-1) = 1 := by

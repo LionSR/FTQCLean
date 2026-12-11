@@ -88,7 +88,9 @@ theorem runAfter_pauli {α : Type} (h : Insertions m) (ds : List Phase)
   induction ds generalizing P A with
   | nil => rfl
   | cons d rest ih =>
-    change runAfter h rest (Pauli.toMatrix (h.after d) * (gateK m d * (Pauli.toMatrix P * A))) = _
+    have e : ∀ B : Matrix (Bits m) α ℂ, runAfter h (d :: rest) B =
+        runAfter h rest (Pauli.toMatrix (h.after d) * (gateK m d * B)) := fun _ => rfl
+    rw [e]
     rw [← Matrix.mul_assoc (gateK m d),gate_pauli,Matrix.mul_assoc,← Matrix.mul_assoc,← map_mul,ih]
     rfl
 

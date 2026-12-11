@@ -334,8 +334,8 @@ theorem piKron_mul_toMatrix_mul (U : ι → Matrix F2 F2 ℂ) (P : Pauli ι) :
 theorem conj_mul_projMatrix {S : StabCode ι} {W : Matrix (ι → F2) (ι → F2) ℂ} (hW : Wᴴ * W = 1)
     (hmap : S.codeSpace.map W.mulVecLin = S.codeSpace) {g : Pauli ι} (hg : g ∈ S) :
     W * toMatrix g * Wᴴ * S.codeSpace.projMatrix = S.codeSpace.projMatrix := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun ψ => ?_)
-  simp only [Matrix.toLin'_apply, ← Matrix.mulVec_mulVec]
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun ψ => ?_)
+  simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec]
   have hφ : S.codeSpace.projMatrix *ᵥ ψ ∈ S.codeSpace.map W.mulVecLin := by
     rw [hmap]
     exact S.codeSpace.projMatrix_mulVec_mem ψ
@@ -347,8 +347,12 @@ theorem conj_mul_projMatrix {S : StabCode ι} {W : Matrix (ι → F2) (ι → F2
 open Classical in
 /-- The elements of a stabilizer, as a finite set (irreducible, so that membership is never
 evaluated by unfolding). -/
-noncomputable irreducible_def stabFinset (S : StabCode ι) : Finset (Pauli ι) :=
+@[irreducible] noncomputable def stabFinset (S : StabCode ι) : Finset (Pauli ι) :=
   univ.filter (· ∈ S)
+
+open Classical in
+theorem stabFinset_def (S : StabCode ι) : stabFinset S = univ.filter (· ∈ S) := by
+  rw [stabFinset]
 
 theorem mem_stabFinset {S : StabCode ι} {P : Pauli ι} : P ∈ stabFinset S ↔ P ∈ S := by
   classical

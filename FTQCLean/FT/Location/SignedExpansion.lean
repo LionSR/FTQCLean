@@ -40,7 +40,7 @@ def coefficient (scale : Loc → R) (F S : Finset Loc) : R :=
 /-- The subhistory `S` uses physical operations even when the marked term
 that generated it fails positivity. The same addresses and modules are
 used throughout the expansion. -/
-theorem map_markedInput (eval : MultilinearMap R Slot W) (scale : Loc → R)
+theorem map_markedInput (eval : MultilinearMap (RingHom.id R) Slot W) (scale : Loc → R)
     (ideal actual : ∀ l, Slot l) (F : Finset Loc) :
     eval (markedInput scale ideal actual F) =
       ∑ S ∈ F.powerset, coefficient scale F S • eval (S.piecewise actual ideal) := by
@@ -62,6 +62,7 @@ theorem map_markedInput (eval : MultilinearMap R Slot W) (scale : Loc → R)
     · simp [hS]
     · by_cases hF : l ∈ F <;> simp [hS, hF, base]
   rw [hs, eval.map_smul_univ, coefficient]
+  simp only [RingHom.id_apply]
 
 /-- The coefficients sum to the scalar obtained by replacing every
 physical operator by the scalar one. In particular the subtractions do
@@ -92,7 +93,7 @@ def familyMass (scale : Loc → R) (family : Finset (Finset Loc)) : R :=
 subhistories share an output gives that output times its scalar mass.
 The codomain can be a complete readout law rather than a single event. -/
 theorem observe_markedInput {V : Type} [AddCommGroup V] [Module R V]
-    (eval : MultilinearMap R Slot W) (observe : W →ₗ[R] V)
+    (eval : MultilinearMap (RingHom.id R) Slot W) (observe : W →ₗ[R] V)
     (scale : Loc → R) (ideal actual : ∀ l, Slot l) (F : Finset Loc) (value : V)
     (h : ∀ S ⊆ F, observe (eval (S.piecewise actual ideal)) = value) :
     observe (eval (markedInput scale ideal actual F)) =
@@ -105,7 +106,7 @@ theorem observe_markedInput {V : Type} [AddCommGroup V] [Module R V]
 /-- For a good family closed under deleting faults, the signed
 good part is a scalar multiple of the shared physical output observable. -/
 theorem observe_good_sum {V : Type} [AddCommGroup V] [Module R V]
-    (eval : MultilinearMap R Slot W) (observe : W →ₗ[R] V)
+    (eval : MultilinearMap (RingHom.id R) Slot W) (observe : W →ₗ[R] V)
     (scale : Loc → R) (ideal actual : ∀ l, Slot l)
     (good : Finset (Finset Loc)) (value : V)
     (hdown : ∀ F ∈ good, ∀ S ⊆ F, S ∈ good)
@@ -119,7 +120,7 @@ theorem observe_good_sum {V : Type} [AddCommGroup V] [Module R V]
 
 /-- The complete expansion of the original physical operator family
 in signed marked terms. -/
-theorem map_actual_eq_marked_sum (eval : MultilinearMap R Slot W)
+theorem map_actual_eq_marked_sum (eval : MultilinearMap (RingHom.id R) Slot W)
     (scale : Loc → R) (ideal actual : ∀ l, Slot l) :
     eval actual = ∑ F : Finset Loc, eval (markedInput scale ideal actual F) := by
   let base : ∀ l, Slot l := fun l => scale l • ideal l
@@ -132,7 +133,7 @@ theorem map_actual_eq_marked_sum (eval : MultilinearMap R Slot W)
 /-- Split the original observed process into a scalar-weighted ideal
 readout and the full signed bad remainder. -/
 theorem observe_eq_good_add_bad {V : Type} [AddCommGroup V] [Module R V]
-    (eval : MultilinearMap R Slot W) (observe : W →ₗ[R] V)
+    (eval : MultilinearMap (RingHom.id R) Slot W) (observe : W →ₗ[R] V)
     (scale : Loc → R) (ideal actual : ∀ l, Slot l)
     (good : Finset (Finset Loc)) (value : V)
     (hdown : ∀ F ∈ good, ∀ S ⊆ F, S ∈ good)

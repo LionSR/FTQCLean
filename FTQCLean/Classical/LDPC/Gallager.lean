@@ -178,7 +178,7 @@ theorem card_blockEven_le {w : ℕ} (hw : w / 2 ≤ b) :
         rw [Finset.sum_congr rfl fun U hU => by
           rw [card_powersetCard, card_product, (mem_powersetCard.1 hU).2, card_univ,
             Fintype.card_fin]]
-        simp [nsmul_eq_mul]
+        simp
 
 end Blocks
 

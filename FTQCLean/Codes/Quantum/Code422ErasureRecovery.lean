@@ -129,7 +129,7 @@ theorem encoding_range : LinearMap.range encodingMatrix.mulVecLin = code.codeSpa
 private def lastValue : {i : Site // i ∈ erased} := ⟨3, Finset.mem_singleton_self 3⟩
 
 private theorem lastValue_unique (i : {i : Site // i ∈ erased}) : i = lastValue :=
-  Subtype.ext (Finset.mem_singleton.mp i.2)
+  Subtype.ext (Finset.mem_singleton.mp i.property)
 
 private def bitOnErased : F2 ≃ Register.Erased InSystem erased where
   toFun e _ := e
@@ -156,7 +156,7 @@ private theorem erasedCut_join (x : Word) (b : F2) :
   by_cases hi : i = 3
   · subst i
     rw [Register.cut_symm_apply_of_mem (X := InSystem) (S := erased) _ _
-      (show (3 : Site) ∈ erased from lastValue.2)]
+      (show (3 : Site) ∈ erased from lastValue.property)]
     simp [setLast, bitOnErased]
   · rw [Register.cut_symm_apply_of_notMem (X := InSystem) (S := erased) _ _
       (fun hm => hi (Finset.mem_singleton.mp hm))]

@@ -216,8 +216,8 @@ theorem encoder_mulVec_sum (l : List (κ × (κ → F2))) (hctrl : ∀ p ∈ l, 
 
 /-- The encoder is undone by the reversed circuit: every `CNOT` is an involution. -/
 theorem cnot_mul_self {c t : κ} (h : c ≠ t) : Clifford.cnot c t * Clifford.cnot c t = 1 := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun Φ => ?_)
-  rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← Matrix.mulVec_mulVec, Matrix.one_mulVec]
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun Φ => ?_)
+  rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, Matrix.one_mulVec]
   funext s
   rw [AncillaMeas.cnot_mulVec_apply h, AncillaMeas.cnot_mulVec_apply h]
   congr 1
@@ -340,8 +340,8 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 `j`. -/
 theorem ctrlPauli_X (j : ι) :
     ctrlPauli (Pauli.X j : Pauli ι) = Clifford.cnot anc (Sum.inl j) := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun Φ => ?_)
-  rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← branch_ancBranch Φ, ctrlPauli_mulVec_branch]
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun Φ => ?_)
+  rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← branch_ancBranch Φ, ctrlPauli_mulVec_branch]
   funext s
   have hne : (anc : ι ⊕ Unit) ≠ Sum.inl j := by simp [anc]
   rw [cnot_mulVec_apply hne]
@@ -364,8 +364,8 @@ theorem ctrlPauli_ofX_ind : ∀ L : List ι, L.Nodup →
   | [], _ => by
       have : ind ([] : List ι) = 0 := funext fun _ => by simp [ind]
       rw [this, GenPauli.ofX_zero, List.map_nil, List.prod_nil]
-      refine Matrix.toLin'.injective (LinearMap.ext fun Φ => ?_)
-      rw [Matrix.toLin'_apply, Matrix.toLin'_apply, Matrix.one_mulVec, ← branch_ancBranch Φ,
+      refine Matrix.mulVecLin_injective (LinearMap.ext fun Φ => ?_)
+      rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, Matrix.one_mulVec, ← branch_ancBranch Φ,
         ctrlPauli_mulVec_branch, map_one, Matrix.one_mulVec]
   | j :: L, hnd => by
       have hsplit : ind (j :: L) = Pi.single j 1 + ind L := by

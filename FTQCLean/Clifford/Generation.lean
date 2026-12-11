@@ -199,7 +199,7 @@ private theorem fixes_mul {s : Finset ι} {A B : Matrix (ι ⊕ ι) (ι ⊕ ι) 
   rw [← mulVec_mulVec, ← mulVec_mulVec, (hB j hj).1, (hB j hj).2]
   exact hA j hj
 
-private theorem fixes_sympH {s : Finset ι} {j : ι} (hj : j ∉ s) : Fixes s (sympH j).1 := by
+private theorem fixes_sympH {s : Finset ι} {j : ι} (hj : j ∉ s) : Fixes s (sympH j).val := by
   intro i hi
   have hij : j ≠ i := fun h => hj (h ▸ hi)
   refine ⟨?_, ?_⟩
@@ -210,7 +210,7 @@ private theorem fixes_sympH {s : Finset ι} {j : ι} (hj : j ∉ s) : Fixes s (s
     rw [hadamardMatrix_mulVec]
     apply Symp.ext_xz <;> funext l <;> by_cases h : l = j <;> simp [eZ, h, hij]
 
-private theorem fixes_sympS {s : Finset ι} {j : ι} (hj : j ∉ s) : Fixes s (sympS j).1 := by
+private theorem fixes_sympS {s : Finset ι} {j : ι} (hj : j ∉ s) : Fixes s (sympS j).val := by
   intro i hi
   have hij : j ≠ i := fun h => hj (h ▸ hi)
   refine ⟨?_, ?_⟩
@@ -222,7 +222,7 @@ private theorem fixes_sympS {s : Finset ι} {j : ι} (hj : j ∉ s) : Fixes s (s
     apply Symp.ext_xz <;> funext l <;> by_cases h : l = j <;> simp [eZ, h, hij]
 
 private theorem fixes_sympCNOT {s : Finset ι} {c t : ι} (hct : c ≠ t) (hc : c ∉ s)
-    (ht : t ∉ s) : Fixes s (sympCNOT c t hct).1 := by
+    (ht : t ∉ s) : Fixes s (sympCNOT c t hct).val := by
   intro i hi
   have hci : c ≠ i := fun h => hc (h ▸ hi)
   have hti : t ≠ i := fun h => ht (h ▸ hi)
@@ -237,42 +237,42 @@ private theorem fixes_sympCNOT {s : Finset ι} {c t : ι} (hct : c ≠ t) (hc : 
       simp [eZ, h1, h2, hci, hti, hct.symm]
 
 private theorem fixes_sympCZ {s : Finset ι} {a b : ι} (hab : a ≠ b) (ha : a ∉ s)
-    (hb : b ∉ s) : Fixes s (sympCZ a b hab).1 := by
-  have heq : (sympCZ a b hab).1 = (sympH b).1 * (sympCNOT a b hab).1 * (sympH b).1 := by
+    (hb : b ∉ s) : Fixes s (sympCZ a b hab).val := by
+  have heq : (sympCZ a b hab).val = (sympH b).val * (sympCNOT a b hab).val * (sympH b).val := by
     rw [sympCZ, PauliAut.coe_toSymplectic, PauliAut.cz_eq a b hab, PauliAut.symplecticMatrix_mul,
       PauliAut.symplecticMatrix_mul]
     simp [sympH, sympCNOT, PauliAut.symplecticMatrix_hadamard, PauliAut.symplecticMatrix_cnot]
   rw [heq]
   exact fixes_mul (fixes_mul (fixes_sympH hb) (fixes_sympCNOT hab ha hb)) (fixes_sympH hb)
 
-private theorem fixes_sympDualS {s : Finset ι} {j : ι} (hj : j ∉ s) : Fixes s (sympDualS j).1 :=
+private theorem fixes_sympDualS {s : Finset ι} {j : ι} (hj : j ∉ s) : Fixes s (sympDualS j).val :=
   fixes_mul (fixes_mul (fixes_sympH hj) (fixes_sympS hj)) (fixes_sympH hj)
 
 private theorem sympCNOT_mulVec_eX_target {a k : ι} (h : a ≠ k) :
-    (sympCNOT a k h).1 *ᵥ eX k = eX k := by
+    (sympCNOT a k h).val *ᵥ eX k = eX k := by
   change cnotMatrix a k *ᵥ eX k = eX k
   rw [cnotMatrix_mulVec]
   apply Symp.ext_xz <;> funext l <;> by_cases h1 : l = k <;> by_cases h2 : l = a <;>
     simp [eX, h1, h2, h]
 
-private theorem sympDualS_mulVec_eX (k : ι) : (sympDualS k).1 *ᵥ eX k = eX k := by
+private theorem sympDualS_mulVec_eX (k : ι) : (sympDualS k).val *ᵥ eX k = eX k := by
   rw [sympDualS_mulVec]
   apply Symp.ext_xz <;> funext l <;> by_cases h : l = k <;> simp [eX, h]
 
 private theorem supportedOff_mulVec {s : Finset ι} {L : Matrix.symplecticGroup ι F2}
-    {v : Symp ι F2} (hL : Fixes s L.1) (hv : SupportedOff s v) :
-    SupportedOff s (L.1 *ᵥ v) := by
+    {v : Symp ι F2} (hL : Fixes s L.val) (hv : SupportedOff s v) :
+    SupportedOff s (L.val *ᵥ v) := by
   intro j hj
-  have hmem := (mem_symplecticGroup_iff L.1).1 L.2
-  have hx : Symp.x (L.1 *ᵥ v) j = 0 := by
+  have hmem := (mem_symplecticGroup_iff L.val).1 L.property
+  have hx : Symp.x (L.val *ᵥ v) j = 0 := by
     rw [← form_eZ_left, ← (hL j hj).2, hmem, form_eZ_left, (hv j hj).1]
-  have hz : Symp.z (L.1 *ᵥ v) j = 0 := by
+  have hz : Symp.z (L.val *ᵥ v) j = 0 := by
     rw [← form_eX_right, ← (hL j hj).1, hmem, form_eX_right, (hv j hj).2]
   exact ⟨hx, hz⟩
 
 private theorem exists_x_eq_one {s : Finset ι} {k : ι} (hk : k ∉ s) {v : Symp ι F2}
     (hv0 : v ≠ 0) (hvs : SupportedOff s v) :
-    ∃ L ∈ gateSubgroup ι, Fixes s L.1 ∧ Symp.x (L.1 *ᵥ v) k = 1 := by
+    ∃ L ∈ gateSubgroup ι, Fixes s L.val ∧ Symp.x (L.val *ᵥ v) k = 1 := by
   have hex : ∃ i, Symp.x v i ≠ 0 ∨ Symp.z v i ≠ 0 := by
     by_contra hall
     push Not at hall
@@ -280,7 +280,7 @@ private theorem exists_x_eq_one {s : Finset ι} {k : ι} (hk : k ∉ s) {v : Sym
     exact Symp.eq_zero_iff.2 ⟨funext fun i => (hall i).1, funext fun i => (hall i).2⟩
   obtain ⟨i, hi⟩ := hex
   have his : i ∉ s := fun h => by rcases hi with hx | hz <;> simp [(hvs i h).1, (hvs i h).2] at *
-  have step1 : ∃ L₁ ∈ gateSubgroup ι, Fixes s L₁.1 ∧ Symp.x (L₁.1 *ᵥ v) i = 1 := by
+  have step1 : ∃ L₁ ∈ gateSubgroup ι, Fixes s L₁.val ∧ Symp.x (L₁.val *ᵥ v) i = 1 := by
     rcases F2.eq_zero_or_eq_one (Symp.x v i) with hx | hx
     · have hz : Symp.z v i = 1 := by
         rcases hi with h | h
@@ -292,7 +292,7 @@ private theorem exists_x_eq_one {s : Finset ι} {k : ι} (hk : k ∉ s) {v : Sym
       simp [hz]
     · exact ⟨1, one_mem _, fixes_one s, by simpa using hx⟩
   obtain ⟨L₁, hL₁G, hL₁fix, hxi⟩ := step1
-  set v₁ := L₁.1 *ᵥ v
+  set v₁ := L₁.val *ᵥ v
   rcases F2.eq_zero_or_eq_one (Symp.x v₁ k) with hxk | hxk
   · have hik : i ≠ k := fun h => by rw [h, hxk] at hxi; exact zero_ne_one hxi
     refine ⟨sympCNOT i k hik * L₁, mul_mem (sympCNOT_mem i k hik) hL₁G,
@@ -305,15 +305,15 @@ private theorem exists_x_eq_one {s : Finset ι} {k : ι} (hk : k ∉ s) {v : Sym
 
 private theorem clear_x_on_finset {s : Finset ι} {k : ι} (hk : k ∉ s) (t : Finset ι)
     (ht : ∀ j ∈ t, j ≠ k ∧ j ∉ s) (v : Symp ι F2) (hvk : Symp.x v k = 1) :
-    ∃ L ∈ gateSubgroup ι, Fixes s L.1 ∧ Symp.x (L.1 *ᵥ v) k = 1 ∧
-      ∀ j ∈ t, Symp.x (L.1 *ᵥ v) j = 0 := by
+    ∃ L ∈ gateSubgroup ι, Fixes s L.val ∧ Symp.x (L.val *ᵥ v) k = 1 ∧
+      ∀ j ∈ t, Symp.x (L.val *ᵥ v) j = 0 := by
   induction t using Finset.induction_on with
   | empty => exact ⟨1, one_mem _, fixes_one s, by simpa using hvk, fun _ h => by simp at h⟩
   | @insert a t' ha ih =>
     have hat := ht a (Finset.mem_insert_self a t')
     obtain ⟨L₁, hL₁G, hL₁fix, hxk, hxt'⟩ :=
       ih (fun j hj => ht j (Finset.mem_insert_of_mem hj))
-    set v' := L₁.1 *ᵥ v
+    set v' := L₁.val *ᵥ v
     rcases F2.eq_zero_or_eq_one (Symp.x v' a) with hxa | hxa
     · refine ⟨L₁, hL₁G, hL₁fix, hxk, fun j hj => ?_⟩
       rcases Finset.mem_insert.1 hj with rfl | hj'
@@ -336,15 +336,15 @@ private theorem clear_x_on_finset {s : Finset ι} {k : ι} (hk : k ∉ s) (t : F
 
 private theorem clear_z_on_finset {s : Finset ι} {k : ι} (hk : k ∉ s) (t : Finset ι)
     (ht : ∀ j ∈ t, j ≠ k ∧ j ∉ s) (v : Symp ι F2) (hvx : Symp.x v = Pi.single k 1) :
-    ∃ L ∈ gateSubgroup ι, Fixes s L.1 ∧ Symp.x (L.1 *ᵥ v) = Pi.single k 1 ∧
-      ∀ j ∈ t, Symp.z (L.1 *ᵥ v) j = 0 := by
+    ∃ L ∈ gateSubgroup ι, Fixes s L.val ∧ Symp.x (L.val *ᵥ v) = Pi.single k 1 ∧
+      ∀ j ∈ t, Symp.z (L.val *ᵥ v) j = 0 := by
   induction t using Finset.induction_on with
   | empty => exact ⟨1, one_mem _, fixes_one s, by simpa using hvx, fun _ h => by simp at h⟩
   | @insert a t' ha ih =>
     have hat := ht a (Finset.mem_insert_self a t')
     obtain ⟨L₁, hL₁G, hL₁fix, hxv', hzt'⟩ :=
       ih (fun j hj => ht j (Finset.mem_insert_of_mem hj))
-    set v' := L₁.1 *ᵥ v
+    set v' := L₁.val *ᵥ v
     rcases F2.eq_zero_or_eq_one (Symp.z v' a) with hza | hza
     · refine ⟨L₁, hL₁G, hL₁fix, hxv', fun j hj => ?_⟩
       rcases Finset.mem_insert.1 hj with rfl | hj'
@@ -356,7 +356,7 @@ private theorem clear_z_on_finset {s : Finset ι} {k : ι} (hk : k ∉ s) (t : F
         simpa using hxv'
       · intro j hj
         rw [MulMemClass.coe_mul, ← mulVec_mulVec]
-        change Symp.z ((sympCZ k a hat.1.symm).1 *ᵥ v') j = 0
+        change Symp.z ((sympCZ k a hat.1.symm).val *ᵥ v') j = 0
         rw [sympCZ_mulVec]
         rcases Finset.mem_insert.1 hj with rfl | hj'
         · simp only [Symp.z_mk, Function.update_self, hza, hxv', Pi.single_eq_same,
@@ -367,14 +367,14 @@ private theorem clear_z_on_finset {s : Finset ι} {k : ι} (hk : k ∉ s) (t : F
 
 private theorem exists_mulVec_eq_eX {s : Finset ι} {k : ι} (hk : k ∉ s) {v : Symp ι F2}
     (hv0 : v ≠ 0) (hvs : SupportedOff s v) :
-    ∃ L ∈ gateSubgroup ι, Fixes s L.1 ∧ L.1 *ᵥ v = eX k := by
+    ∃ L ∈ gateSubgroup ι, Fixes s L.val ∧ L.val *ᵥ v = eX k := by
   obtain ⟨L₁, hL₁G, hL₁fix, hx1⟩ := exists_x_eq_one hk hv0 hvs
-  set v₁ := L₁.1 *ᵥ v
+  set v₁ := L₁.val *ᵥ v
   have hv₁s : SupportedOff s v₁ := supportedOff_mulVec hL₁fix hvs
   let t : Finset ι := Finset.univ.filter fun j => j ≠ k ∧ j ∉ s
   have ht : ∀ j ∈ t, j ≠ k ∧ j ∉ s := fun j hj => (Finset.mem_filter.1 hj).2
   obtain ⟨L₂, hL₂G, hL₂fix, hxk2, hxt2⟩ := clear_x_on_finset hk t ht v₁ hx1
-  set v₂ := L₂.1 *ᵥ v₁
+  set v₂ := L₂.val *ᵥ v₁
   have hv₂s : SupportedOff s v₂ := supportedOff_mulVec hL₂fix hv₁s
   have hv₂x : Symp.x v₂ = Pi.single k 1 := by
     funext j
@@ -384,14 +384,14 @@ private theorem exists_mulVec_eq_eX {s : Finset ι} {k : ι} (hk : k ∉ s) {v :
       · simp [hjk, (hv₂s j hjs).1]
       · simp [hjk, hxt2 j (Finset.mem_filter.2 ⟨Finset.mem_univ j, hjk, hjs⟩)]
   obtain ⟨L₃, hL₃G, hL₃fix, hv₃x, hzt3⟩ := clear_z_on_finset hk t ht v₂ hv₂x
-  set v₃ := L₃.1 *ᵥ v₂
+  set v₃ := L₃.val *ᵥ v₂
   have hv₃s : SupportedOff s v₃ := supportedOff_mulVec hL₃fix hv₂s
   have hv₃z_ne : ∀ j ≠ k, Symp.z v₃ j = 0 := by
     intro j hjk
     by_cases hjs : j ∈ s
     · exact (hv₃s j hjs).2
     · exact hzt3 j (Finset.mem_filter.2 ⟨Finset.mem_univ j, hjk, hjs⟩)
-  have hv₃ : (L₃ * L₂ * L₁).1 *ᵥ v = v₃ := by
+  have hv₃ : (L₃ * L₂ * L₁).val *ᵥ v = v₃ := by
     rw [MulMemClass.coe_mul, MulMemClass.coe_mul, ← mulVec_mulVec, ← mulVec_mulVec]
   rcases F2.eq_zero_or_eq_one (Symp.z v₃ k) with hzk | hzk
   · refine ⟨L₃ * L₂ * L₁, mul_mem (mul_mem hL₃G hL₂G) hL₁G,
@@ -420,9 +420,9 @@ private theorem exists_mulVec_eq_eX {s : Finset ι} {k : ι} (hk : k ∉ s) {v :
 
 private theorem clear_xz_fixing_eX {s : Finset ι} {k : ι} (hk : k ∉ s) (t : Finset ι)
     (ht : ∀ j ∈ t, j ≠ k ∧ j ∉ s) (w : Symp ι F2) (hwk : Symp.z w k = 1) :
-    ∃ L ∈ gateSubgroup ι, Fixes s L.1 ∧ L.1 *ᵥ eX k = eX k ∧
-      Symp.z (L.1 *ᵥ w) k = 1 ∧
-      ∀ j ∈ t, Symp.x (L.1 *ᵥ w) j = 0 ∧ Symp.z (L.1 *ᵥ w) j = 0 := by
+    ∃ L ∈ gateSubgroup ι, Fixes s L.val ∧ L.val *ᵥ eX k = eX k ∧
+      Symp.z (L.val *ᵥ w) k = 1 ∧
+      ∀ j ∈ t, Symp.x (L.val *ᵥ w) j = 0 ∧ Symp.z (L.val *ᵥ w) j = 0 := by
   induction t using Finset.induction_on with
   | empty =>
     exact ⟨1, one_mem _, fixes_one s, one_mulVec _, by simpa using hwk, fun _ h => by simp at h⟩
@@ -430,16 +430,16 @@ private theorem clear_xz_fixing_eX {s : Finset ι} {k : ι} (hk : k ∉ s) (t : 
     have hat := ht a (Finset.mem_insert_self a t')
     obtain ⟨L₁, hL₁G, hL₁fix, hL₁X, hzk, hzt'⟩ :=
       ih (fun j hj => ht j (Finset.mem_insert_of_mem hj))
-    set w' := L₁.1 *ᵥ w
-    have hHaX : (sympH a).1 *ᵥ eX k = eX k :=
+    set w' := L₁.val *ᵥ w
+    have hHaX : (sympH a).val *ᵥ eX k = eX k :=
       (fixes_sympH (s := {k}) (by simpa using hat.1) k (Finset.mem_singleton_self k)).1
-    have hSaX : (sympS a).1 *ᵥ eX k = eX k :=
+    have hSaX : (sympS a).val *ᵥ eX k = eX k :=
       (fixes_sympS (s := {k}) (by simpa using hat.1) k (Finset.mem_singleton_self k)).1
-    have hCX : (sympCNOT a k hat.1).1 *ᵥ eX k = eX k := sympCNOT_mulVec_eX_target hat.1
-    have step : ∃ L₂ ∈ gateSubgroup ι, Fixes s L₂.1 ∧ L₂.1 *ᵥ eX k = eX k ∧
-        Symp.z (L₂.1 *ᵥ w') k = 1 ∧
-        Symp.x (L₂.1 *ᵥ w') a = 0 ∧ Symp.z (L₂.1 *ᵥ w') a = 0 ∧
-        ∀ j ∈ t', Symp.x (L₂.1 *ᵥ w') j = 0 ∧ Symp.z (L₂.1 *ᵥ w') j = 0 := by
+    have hCX : (sympCNOT a k hat.1).val *ᵥ eX k = eX k := sympCNOT_mulVec_eX_target hat.1
+    have step : ∃ L₂ ∈ gateSubgroup ι, Fixes s L₂.val ∧ L₂.val *ᵥ eX k = eX k ∧
+        Symp.z (L₂.val *ᵥ w') k = 1 ∧
+        Symp.x (L₂.val *ᵥ w') a = 0 ∧ Symp.z (L₂.val *ᵥ w') a = 0 ∧
+        ∀ j ∈ t', Symp.x (L₂.val *ᵥ w') j = 0 ∧ Symp.z (L₂.val *ᵥ w') j = 0 := by
       rcases F2.eq_zero_or_eq_one (Symp.x w' a) with hxa | hxa <;>
         rcases F2.eq_zero_or_eq_one (Symp.z w' a) with hza | hza
       · exact ⟨1, one_mem _, fixes_one s, one_mulVec _, by simpa using hzk,
@@ -515,11 +515,11 @@ private theorem clear_xz_fixing_eX {s : Finset ι} {k : ι} (hk : k ∉ s) (t : 
 
 private theorem exists_mulVec_eq_eZ_fixing_eX {s : Finset ι} {k : ι} (hk : k ∉ s)
     {w : Symp ι F2} (hws : SupportedOff s w) (hwk : Symp.z w k = 1) :
-    ∃ L ∈ gateSubgroup ι, Fixes s L.1 ∧ L.1 *ᵥ eX k = eX k ∧ L.1 *ᵥ w = eZ k := by
+    ∃ L ∈ gateSubgroup ι, Fixes s L.val ∧ L.val *ᵥ eX k = eX k ∧ L.val *ᵥ w = eZ k := by
   let t : Finset ι := Finset.univ.filter fun j => j ≠ k ∧ j ∉ s
   have ht : ∀ j ∈ t, j ≠ k ∧ j ∉ s := fun j hj => (Finset.mem_filter.1 hj).2
   obtain ⟨L₁, hL₁G, hL₁fix, hL₁X, hzk1, hzt1⟩ := clear_xz_fixing_eX hk t ht w hwk
-  set w₁ := L₁.1 *ᵥ w
+  set w₁ := L₁.val *ᵥ w
   have hw₁s : SupportedOff s w₁ := supportedOff_mulVec hL₁fix hws
   have hw₁_ne : ∀ j ≠ k, Symp.x w₁ j = 0 ∧ Symp.z w₁ j = 0 := by
     intro j hjk
@@ -537,7 +537,7 @@ private theorem exists_mulVec_eq_eZ_fixing_eX {s : Finset ι} {k : ι} (hk : k �
       fixes_mul (fixes_sympDualS hk) hL₁fix,
       by rw [MulMemClass.coe_mul, ← mulVec_mulVec, hL₁X, sympDualS_mulVec_eX], ?_⟩
     rw [MulMemClass.coe_mul, ← mulVec_mulVec]
-    change (sympDualS k).1 *ᵥ w₁ = eZ k
+    change (sympDualS k).val *ᵥ w₁ = eZ k
     rw [sympDualS_mulVec]
     apply Symp.ext_xz <;> funext j <;> by_cases hjk : j = k
     · subst hjk
@@ -548,14 +548,14 @@ private theorem exists_mulVec_eq_eZ_fixing_eX {s : Finset ι} {k : ι} (hk : k �
     · simpa [eZ, hjk] using (hw₁_ne j hjk).2
 
 private theorem exists_fixes_mul (s : Finset ι) (U : Matrix.symplecticGroup ι F2) :
-    ∃ L ∈ gateSubgroup ι, Fixes s (L * U).1 := by
+    ∃ L ∈ gateSubgroup ι, Fixes s (L * U).val := by
   induction s using Finset.induction_on with
   | empty => exact ⟨1, one_mem _, fun _ h => by simp at h⟩
   | @insert k s' hk ih =>
     obtain ⟨L₀, hL₀G, hL₀fix⟩ := ih
     set U₀ := L₀ * U
-    have hU₀mem := (mem_symplecticGroup_iff U₀.1).1 U₀.2
-    have hvs : SupportedOff s' (U₀.1 *ᵥ eX k) := by
+    have hU₀mem := (mem_symplecticGroup_iff U₀.val).1 U₀.property
+    have hvs : SupportedOff s' (U₀.val *ᵥ eX k) := by
       intro j hj
       have hjk : j ≠ k := fun h => hk (h ▸ hj)
       refine ⟨?_, ?_⟩
@@ -563,23 +563,23 @@ private theorem exists_fixes_mul (s : Finset ι) (U : Matrix.symplecticGroup ι 
         simp [eX, hjk]
       · rw [← form_eX_right, ← (hL₀fix j hj).1, hU₀mem, form_eX_right]
         simp [eX]
-    have hv0 : U₀.1 *ᵥ eX k ≠ 0 := by
+    have hv0 : U₀.val *ᵥ eX k ≠ 0 := by
       intro h0
-      have h1 : Symp.form (U₀.1 *ᵥ eZ k) (U₀.1 *ᵥ eX k) = 1 := by
+      have h1 : Symp.form (U₀.val *ᵥ eZ k) (U₀.val *ᵥ eX k) = 1 := by
         rw [hU₀mem, form_eZ_left]
         simp [eX]
       rw [h0, map_zero] at h1
       exact zero_ne_one h1
     obtain ⟨L₁, hL₁G, hL₁fix, hL₁v⟩ := exists_mulVec_eq_eX hk hv0 hvs
     set U₁ := L₁ * U₀
-    have hU₁fix : Fixes s' U₁.1 := by
+    have hU₁fix : Fixes s' U₁.val := by
       rw [MulMemClass.coe_mul]
       exact fixes_mul hL₁fix hL₀fix
-    have hU₁X : U₁.1 *ᵥ eX k = eX k := by
+    have hU₁X : U₁.val *ᵥ eX k = eX k := by
       rw [MulMemClass.coe_mul, ← mulVec_mulVec]
       exact hL₁v
-    have hU₁mem := (mem_symplecticGroup_iff U₁.1).1 U₁.2
-    have hws : SupportedOff s' (U₁.1 *ᵥ eZ k) := by
+    have hU₁mem := (mem_symplecticGroup_iff U₁.val).1 U₁.property
+    have hws : SupportedOff s' (U₁.val *ᵥ eZ k) := by
       intro j hj
       have hjk : j ≠ k := fun h => hk (h ▸ hj)
       refine ⟨?_, ?_⟩
@@ -587,7 +587,7 @@ private theorem exists_fixes_mul (s : Finset ι) (U : Matrix.symplecticGroup ι 
         simp [eZ]
       · rw [← form_eX_right, ← (hU₁fix j hj).1, hU₁mem, form_eX_right]
         simp [eZ, hjk.symm]
-    have hwk : Symp.z (U₁.1 *ᵥ eZ k) k = 1 := by
+    have hwk : Symp.z (U₁.val *ᵥ eZ k) k = 1 := by
       rw [← form_eX_right, ← hU₁X, hU₁mem, form_eX_right]
       simp [eZ]
     obtain ⟨L₂, hL₂G, hL₂fix, hL₂X, hL₂w⟩ := exists_mulVec_eq_eZ_fixing_eX hk hws hwk

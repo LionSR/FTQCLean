@@ -764,7 +764,7 @@ theorem distill_slow_statDist_le (hT : FStamped A) (h0 : ∀ y ∈ A.C.prog.head
     PosLatent (dlv A M (F.pad c hc) n).B
         (fun r => (dlv A M (F.pad c hc) n).hadK ((dlv A M (F.pad c hc) n).dec r))
         (fun r => (dlv A M (F.pad c hc) n).phK ((dlv A M (F.pad c hc) n).dec r)) c ∧
-      statDist (fun x => ∑ i, ν.w i * (dlv A M (F.pad c hc) n).physLaw (ν.real i).1 x)
+      statDist (fun x => ∑ i, ν.w i * (dlv A M (F.pad c hc) n).physLaw (ν.real i).val x)
         (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤ dBound A M (F.pad c hc) n p :=
   ⟨posLatent_dlv_pad A M F hc hT h0 hA n, distill_le A M _ n ν hp0 hp hν⟩
 
@@ -783,7 +783,7 @@ theorem distill_slow_lt (hT : FStamped A) (h0 : ∀ y ∈ A.C.prog.head?, A.rk y
       ∀ {I : Type} [Fintype I]
         (ν : AdvNoise (snoisy (dlv A M ((Fac.depth r).pad c hc) n).B) I), (∀ L, ν.rate L ≤ p) →
         statDist (fun x => ∑ i, ν.w i * (dlv A M ((Fac.depth r).pad c hc) n).physLaw
-          (ν.real i).1 x) (A.adaptLaw (MInj.embed M.ι sigmaT)) < ε := by
+          (ν.real i).val x) (A.adaptLaw (MInj.embed M.ι sigmaT)) < ε := by
   obtain ⟨r, n, h⟩ := exists_depth_level (Rm := Rm)
     (fun r => Fintype.card (compW A M ((Fac.depth r).pad c hc)).C.L) hp0 hp hε
   refine ⟨r, n, posLatent_dlv_pad A M _ hc hT h0 hA n, fun ν hν =>
@@ -819,7 +819,7 @@ theorem tInjD_distilled_slow (r n : ℕ) {I : Type} [Fintype I]
           ((dlv (MInj.withWaits tInjD tMag) tMagicDD ((Fac.depth r).pad 2 two_pos) n).dec ρ))
         2 ∧
       statDist (fun x => ∑ i, ν.w i * (dlv (MInj.withWaits tInjD tMag) tMagicDD
-          ((Fac.depth r).pad 2 two_pos) n).physLaw (ν.real i).1 x)
+          ((Fac.depth r).pad 2 two_pos) n).physLaw (ν.real i).val x)
         (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
       Fintype.card (compW (MInj.withWaits tInjD tMag) tMagicDD
           ((Fac.depth r).pad 2 two_pos)).C.L *

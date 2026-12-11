@@ -40,7 +40,9 @@ theorem encoded_wire {d : State} (hd : d ∈ Encoded) (b : Bool) : encodedWire b
       simp_rw [mul_comm _ (css.cosetState (fun i => s (true, i)) w)]
       exact code.codeSpace.smul_mem (css.cosetState (fun i => s (true, i)) w)
           (css.cosetState_mem_codeSpace hx)
-    · exact code.codeSpace.smul_mem _ (css.cosetState_mem_codeSpace hy)
+    · change (fun x => css.cosetState _ w * css.cosetState _ x) ∈ code.codeSpace
+      exact code.codeSpace.smul_mem (css.cosetState (fun i => s (false, i)) w)
+          (css.cosetState_mem_codeSpace hy)
   exact inc hd
 
 /-- The spectator may be outside the code. One scalar suffices for every slice. -/
@@ -88,7 +90,7 @@ theorem Boundary.ideal_decodes (r : Boundary) :
   rw [blocks_product, blocks_product, Transcript.ideal_sector, Transcript.ideal_sector]
   funext s
   simp only [tensorBlock, Pi.smul_apply, smul_eq_mul, decodeAt, LinearMap.comp_apply,
-    Submodule.subtype_apply, LinearMap.proj_apply, LinearEquiv.coe_coe]
+    Submodule.subtype_apply, LinearMap.proj_apply, LinearEquiv.coe_toLinearMap]
   ring
 
 /-- The clean-boundary case of decoder insertion, with the actual pair of

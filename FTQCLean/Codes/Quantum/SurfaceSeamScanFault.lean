@@ -68,7 +68,7 @@ theorem rereading (h : SeamShot m) (s : Rows m) :
     seamRun h s (freshK m) = h.sign s •
       (Pauli.toMatrix h.insertions.outputPauli * reread (h.clean s)) := by
   rw [seamRun_eq]
-  congr 2
+  refine congrArg _ (congrArg _ ?_)
   change _ = (readK _ * ((((1 * gateK m .lower) * gateK m .upper) *
     gateK m .right) * gateK m .left)) * freshK m
   simp only [Matrix.one_mul,Matrix.mul_assoc,schedule,List.foldl_cons,List.foldl_nil]

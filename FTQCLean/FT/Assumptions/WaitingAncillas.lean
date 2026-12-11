@@ -273,7 +273,7 @@ theorem pow_eq (h : IsDamping Φ p η) (k : ℕ) :
     refine LinearMap.ext fun X => ?_
     have h10 : (1 : ZMod 2) ≠ 0 := by decide
     obtain ⟨t0, t1, t01, t10⟩ := thermal_apply η
-    simp only [pow_zero, one_smul, LinearMap.add_apply, Module.End.one_apply, prepMap_apply,
+    simp only [pow_zero, one_smul, LinearMap.add_apply, one_apply_eq_self, prepMap_apply,
       popMap_apply, cohMap_apply, trace_qubit]
     apply m2_ext
     · simp [t0, zdiff, h10]; ring
@@ -283,7 +283,7 @@ theorem pow_eq (h : IsDamping Φ p η) (k : ℕ) :
   | succ k ih =>
     rw [pow_succ', ih]
     refine LinearMap.ext fun X => ?_
-    simp only [Module.End.mul_apply, LinearMap.add_apply, LinearMap.smul_apply, map_add,
+    simp only [mul_apply_eq_comp, LinearMap.add_apply, LinearMap.smul_apply, map_add,
       map_smul, prepMap_apply, popMap_apply, cohMap_apply, h.map_thermal, h.map_zdiff,
       h.map_single01, h.map_single10, smul_smul, pow_succ]
     module
@@ -514,7 +514,7 @@ theorem waitError_le {p δ : ℝ} (hp : 0 < p) (hp1 : p ≤ 1) (hδ : 0 < δ) {N
     exact Real.sqrt_le_sqrt (by linarith [Real.one_sub_le_exp_neg p])
   have hpow : √(1 - p) ^ k ≤ Real.exp (-(p * k) / 2) := by
     calc √(1 - p) ^ k ≤ Real.exp (-p / 2) ^ k := pow_le_pow_left₀ hs0 hexp k
-      _ = Real.exp (-(p * k) / 2) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (-(p * k) / 2) := by rw [← Real.exp_natCast_mul]; ring_nf
   have hNpos : (0 : ℝ) < N := by exact_mod_cast hN
   have h4 : 0 < 4 * N / δ := by positivity
   have hfin : Real.exp (-(p * k) / 2) ≤ δ / (4 * N) := by
@@ -569,7 +569,7 @@ prepared in `|0⟩` and left for `k` steps under dephasing is exactly a fresh `|
 theorem dephasing_pow_comp_prepMap_ground {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (k : ℕ) :
     ((dephasingChannel p).map ^ k) ∘ₗ prepMap ground = prepMap ground := by
   refine LinearMap.ext fun X => ?_
-  rw [LinearMap.comp_apply, prepMap_apply, map_smul, Module.End.pow_apply,
+  rw [LinearMap.comp_apply, prepMap_apply, map_smul, pow_apply_eq_iterate,
     dephasing_iterate_ground hp hp1 k]
 
 /-- **The weakened threshold for dephasing** (Gottesman, Section 15.4.3, p. 295): if the ancillas
@@ -590,7 +590,7 @@ theorem dephasing_pow_excited {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (k : ℕ)
     ((dephasingChannel p).map ^ k) (Matrix.single 1 1 1) = Matrix.single 1 1 1 ∧
       Matrix.single 1 1 1 ≠ ground := by
   refine ⟨?_, fun h => ?_⟩
-  · rw [Module.End.pow_apply]
+  · rw [pow_apply_eq_iterate]
     refine dephasing_iterate_of_diagonal hp hp1 (fun a b hab => ?_) k
     rw [single_apply, ite_eq_right_iff]
     rintro ⟨rfl, rfl⟩

@@ -198,9 +198,9 @@ theorem isDegenerate_codeSpace_iff {𝓔 : Set (Pauli ι)} :
     obtain ⟨c, hc, rfl⟩ := hspan A hA
     have hproj :
         (∑ v : Symp ι F2, c v • toMatrix (ofSymp v : Pauli ι)) * S.projector = 0 := by
-      apply Matrix.toLin'.injective
+      apply Matrix.mulVecLin_injective
       refine LinearMap.ext fun ψ => ?_
-      simp only [Matrix.toLin'_apply, ← Matrix.mulVec_mulVec, Matrix.zero_mulVec,
+      simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, Matrix.zero_mulVec,
         S.projector_eq_projMatrix]
       exact hAQ _ (S.codeSpace.projMatrix_mulVec_mem ψ)
     have hcv : ∃ v, c v ≠ 0 := by

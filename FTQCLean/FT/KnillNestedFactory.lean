@@ -2643,8 +2643,8 @@ theorem prob_root_le {k : ℕ}
   set X := (kb (6 * recB σ) (6 * recB σ ^ 2) ((6 * physB σ + 2) * q) k).1
   let I := {pr : Rec σ k × Rec σ k // Disjoint (oreg pr.1) (oreg pr.2)}
   let E : I → Finset (FLoc σ (k + 1)) → Prop := fun i Ψ =>
-    gFail (k + 1) (real Ψ).1 (real Ψ).2 (gown rfl i.1.1) ∧
-      gFail (k + 1) (real Ψ).1 (real Ψ).2 (gown rfl i.1.2)
+    gFail (k + 1) (real Ψ).1 (real Ψ).2 (gown rfl i.val.1) ∧
+      gFail (k + 1) (real Ψ).1 (real Ψ).2 (gown rfl i.val.2)
   classical
   have hstep := sum_filter_le_sum_of_exists hw.nonneg (fun Ψ => Holds
     ((fac σ (k + 1) (real Ψ).1 (real Ψ).2).fE b) ((fac σ (k + 1) (real Ψ).1 (real Ψ).2).fD b)
@@ -2656,11 +2656,11 @@ theorem prob_root_le {k : ℕ}
   have hX : ∀ i : I, ∑ Ψ with E i Ψ, w Ψ ≤ X ^ 2 := by
     intro i
     have h := prob_all_fail_le hw hq hq0 hreal (univ : Finset (Fin 2)) (fun _ => k)
-      (fun t => gown rfl (if t = 0 then i.1.1 else i.1.2)) (fun s _ t _ hst => by
+      (fun t => gown rfl (if t = 0 then i.val.1 else i.val.2)) (fun s _ t _ hst => by
         fin_cases s <;> fin_cases t
         · exact absurd rfl hst
-        · exact i.2
-        · exact i.2.symm
+        · exact i.property
+        · exact i.property.symm
         · exact absurd rfl hst)
     simpa [prod_const, X] using h
   have hX0 : 0 ≤ X := (kb_nonneg (by positivity) (by positivity)

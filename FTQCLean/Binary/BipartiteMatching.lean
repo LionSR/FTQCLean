@@ -87,7 +87,7 @@ theorem IsBipartite.loopless {E : Finset (Sym2 V)} {side : V → Bool} (h : IsBi
     Loopless E := by
   intro e he hd
   induction e using Sym2.ind with
-  | h a b =>
+  | mk a b =>
     rw [Sym2.mk_isDiag_iff] at hd
     subst hd
     exact h a a he rfl
@@ -926,7 +926,7 @@ theorem inv_init (hB : IsBipartite E side) (r : V) : Inv E w (init E w r) where
   nonneg v := div_nonneg ((le_fold_max _).mpr (Or.inl le_rfl)) zero_le_two
   feasible e he := by
     induction e using Sym2.ind with
-    | h a b =>
+    | mk a b =>
       have hab : a ≠ b := fun h => hB a b he (h ▸ rfl)
       have h1 := le_fold_incident (w := w) he (Sym2.mem_mk_left a b)
       have h2 := le_fold_incident (w := w) he (Sym2.mem_mk_right a b)
@@ -991,7 +991,7 @@ theorem exists_vertex_certificate [Finite V] (hB : IsBipartite E side) :
     refine ⟨∅, 0, IsMatching.empty E, fun _ => le_rfl, fun e _ => ?_, by simp,
       fun v => isEmptyElim v⟩
     induction e using Sym2.ind with
-    | h a b => exact isEmptyElim a
+    | mk a b => exact isEmptyElim a
   | inr hV =>
     obtain ⟨r⟩ := hV
     obtain ⟨τ, -, hτ, hterm⟩ := exists_terminal_of_inv hB (inv_init (w := w) hB r)

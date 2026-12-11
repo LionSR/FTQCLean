@@ -71,7 +71,7 @@ sites of `S`, is the trace of a product of two partial traces over the sites out
 theorem sum_piecewise_eq_trace (S : Finset ι) (φ₁ ψ₁ φ₂ ψ₂ : (∀ i, X i) → ℂ) :
     ∑ σ, ∑ τ, φ₁ σ * star (ψ₁ (S.piecewise τ σ)) * (φ₂ τ * star (ψ₂ (S.piecewise σ τ))) =
       (reducedOn S (vecMulVec φ₁ (star ψ₁)) * reducedOn S (vecMulVec φ₂ (star ψ₂))).trace := by
-  simp only [trace, diag_apply, mul_apply, reducedOn_apply, vecMulVec_apply, Pi.star_apply,
+  simp only [trace, diag_apply, Matrix.mul_apply, reducedOn_apply, vecMulVec_apply, Pi.star_apply,
     Finset.sum_mul_sum, Register.sum_cut S, piecewise_cut_symm]
   exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_comm
 
@@ -145,13 +145,13 @@ variable {S T C : Finset ι}
 configuration of the sites outside `S` is a pair of configurations of `T` and of `C`. -/
 def offEquiv (hST : Disjoint S T) (hC : ∀ i, i ∈ C ↔ i ∉ S ∧ i ∉ T) :
     ({i // i ∈ T} → α) × ({i // i ∈ C} → α) ≃ ({i // i ∉ S} → α) where
-  toFun p i := if h : (i : ι) ∈ T then p.1 ⟨i, h⟩ else p.2 ⟨i, (hC i).2 ⟨i.2, h⟩⟩
-  invFun w := (fun j ↦ w ⟨j, Finset.disjoint_right.mp hST j.2⟩,
-    fun k ↦ w ⟨k, ((hC k).1 k.2).1⟩)
+  toFun p i := if h : (i : ι) ∈ T then p.1 ⟨i, h⟩ else p.2 ⟨i, (hC i).2 ⟨i.property, h⟩⟩
+  invFun w := (fun j ↦ w ⟨j, Finset.disjoint_right.mp hST j.property⟩,
+    fun k ↦ w ⟨k, ((hC k).1 k.property).1⟩)
   left_inv p := by
     ext j
-    · simp [j.2]
-    · simp [((hC j).1 j.2).2]
+    · simp [j.property]
+    · simp [((hC j).1 j.property).2]
   right_inv w := by
     funext i
     by_cases h : (i : ι) ∈ T <;> simp [h]

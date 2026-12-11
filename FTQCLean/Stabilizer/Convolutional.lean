@@ -434,11 +434,11 @@ stabilizer: choose a basis and lift it to commuting Hermitian Paulis. -/
 theorem exists_stabCode_hat_eq {V : Submodule F2 (Symp ν F2)} (hV : Symp.IsIsotropic V) :
     ∃ S : StabCode ν, S.hat = V := by
   let b := Module.finBasis F2 V
-  let M : Fin (Module.finrank F2 V) → Pauli ν := fun i => Pauli.herm (b i).1
+  let M : Fin (Module.finrank F2 V) → Pauli ν := fun i => Pauli.herm (b i).val
   have hH : ∀ i, (M i).IsHermitian := fun i => Pauli.isHermitian_herm _
   have hc : ∀ i j, Commute (M i) (M j) := fun i j => by
     rw [Pauli.commute_iff, Pauli.toSymp_herm, Pauli.toSymp_herm]
-    exact Symp.isIsotropic_iff.1 hV _ (b i).2 _ (b j).2
+    exact Symp.isIsotropic_iff.1 hV _ (b i).property _ (b j).property
   have hfun : (fun i => (M i).toSymp) = V.subtype ∘ b := funext fun i => Pauli.toSymp_herm _
   have hi : GenPauli.IsIndependent M := by
     rw [GenPauli.isIndependent_iff, hfun]
@@ -587,11 +587,11 @@ abbrev FitsIn (a : ℤ) (W : ℕ) : Type _ := {p : ℤ × κ // SupportedIn (del
 
 /-- The shifted generators fitting in the window, as symplectic vectors on its qubits. -/
 def truncGen (a : ℤ) (W : ℕ) (p : Q.FitsIn a W) : Symp (Fin W × ι) F2 :=
-  windowSymp a W (delay p.1.1 • Q.gen p.1.2)
+  windowSymp a W (delay p.val.1 • Q.gen p.val.2)
 
 theorem form_truncGen (a : ℤ) (W : ℕ) (p q : Q.FitsIn a W) :
     Symp.form (Q.truncGen a W p) (Q.truncGen a W q) = 0 := by
-  rw [truncGen, truncGen, form_windowSymp p.2, Q.pairing_delay_gen]
+  rw [truncGen, truncGen, form_windowSymp p.property, Q.pairing_delay_gen]
 
 /-- The terminated code on the blocks `[a, a + W)` (Gottesman, Section 9.2.1, ignoring the
 terminating unitaries `W` and `V_i`): the stabilizer generated, up to signs, by the shifted

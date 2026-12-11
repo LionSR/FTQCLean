@@ -226,11 +226,11 @@ private theorem map_symplectic {f : Symp ι K ≃ₗ[K] Symp ι K}
   refine ⟨fun hV => ?_, fun u hu => ?_, fun u => ?_⟩
   · rw [isIsotropic_iff]
     rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
-    simp only [LinearEquiv.coe_coe]
+    simp only [LinearEquiv.coe_toLinearMap]
     rw [hf]
     exact isIsotropic_iff.1 hV a ha b hb
   · rintro _ ⟨a, ha, rfl⟩
-    simp only [LinearEquiv.coe_coe]
+    simp only [LinearEquiv.coe_toLinearMap]
     rw [hf]
     exact hu a ha
   · constructor
@@ -767,7 +767,7 @@ theorem distance_toQudit_le_weight (S : FieldStabCode p F ι) {v : Symp ι F}
     (hv : v ∈ Symp.traceDual p S.hat) (hn : v ∉ S.hat) :
     (S.toQudit D).distance ≤ Symp.weight (D.sympEquiv v) :=
   iInf_le (fun w : {w : Symp (ι × κ) (ZMod p) // w ∈ Symp.dual (S.toQudit D).hat ∧
-      w ∉ (S.toQudit D).hat} => (Symp.weight w.1 : ℕ∞))
+      w ∉ (S.toQudit D).hat} => (Symp.weight w.val : ℕ∞))
     ⟨D.sympEquiv v, by rwa [mem_dual_hat_toQudit, LinearEquiv.symm_apply_apply],
       by rwa [mem_hat_toQudit, LinearEquiv.symm_apply_apply]⟩
 
@@ -1590,7 +1590,7 @@ theorem hasLocalIsotropicPair_polynomialCode [Finite F] {α : ι → F} (hinj : 
   have hmem : ∀ c : lowVanishingCode α h0 k₁ k₂, Symp.mk (c : ι → F) 0 ∈
       (polynomialCode (p := p) α h0 k₁ k₂ hk).hatF isTrue_polynomialCode := fun c => by
     rw [mem_hatF, mem_hat_polynomialCode, Symp.x_mk, Symp.z_mk]
-    exact ⟨c.2, Submodule.zero_mem _⟩
+    exact ⟨c.property, Submodule.zero_mem _⟩
   refine ⟨_, hmem x, _, hmem y, ?_, fun j => ?_⟩
   · rw [LinearIndependent.pair_iff] at hxy ⊢
     intro s t hst

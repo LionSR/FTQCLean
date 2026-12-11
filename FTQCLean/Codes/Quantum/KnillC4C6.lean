@@ -320,7 +320,7 @@ theorem logicalXVec_notMem : logicalXVec 0 ∉ classicalCode := by
 theorem xDistance_eq : css.xDistance = 2 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le (fun x : {x : Fin 3 × Fin 2 → F2 // x ∈ css.C_Z.dual ∧ x ∉ css.C_X} =>
-      (hammingNorm x.1 : ℕ∞)) ⟨logicalXVec 0, logicalXVec_mem_dual 0, logicalXVec_notMem⟩
+      (hammingNorm x.val : ℕ∞)) ⟨logicalXVec 0, logicalXVec_mem_dual 0, logicalXVec_notMem⟩
     have h2 : hammingNorm (logicalXVec 0) = 2 := by decide
     simpa [CSSCode.xDistance, h2] using hle
   · refine (CSSCode.le_xDistance_iff (d := 2)).2 fun x hx hw => ?_
@@ -562,7 +562,7 @@ theorem weight_logicalXVec (a : Fin 2) : hammingNorm (logicalXVec a) = 4 := by
 theorem xDistance_eq : css.xDistance = 4 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le (fun x : {x : Fin 3 × Fin 4 → F2 // x ∈ css.C_Z.dual ∧ x ∉ css.C_X} =>
-      (hammingNorm x.1 : ℕ∞)) ⟨logicalXVec 0, logicalXVec_mem_dual 0, logicalXVec_notMem 0⟩
+      (hammingNorm x.val : ℕ∞)) ⟨logicalXVec 0, logicalXVec_mem_dual 0, logicalXVec_notMem 0⟩
     simpa [CSSCode.xDistance, weight_logicalXVec] using hle
   · refine (CSSCode.le_xDistance_iff (d := 4)).2 fun x hx hw => ?_
     rw [eq_zero_of_mem_dual_C_Z hx hw]
@@ -585,7 +585,7 @@ theorem weight_logicalZVec (a : Fin 2) : hammingNorm (logicalZVec a) = 4 := by
 theorem zDistance_eq : css.zDistance = 4 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le (fun z : {z : Fin 3 × Fin 4 → F2 // z ∈ css.C_X.dual ∧ z ∉ css.C_Z} =>
-      (hammingNorm z.1 : ℕ∞)) ⟨logicalZVec 0, logicalZVec_mem_dual 0, logicalZVec_notMem 0⟩
+      (hammingNorm z.val : ℕ∞)) ⟨logicalZVec 0, logicalZVec_mem_dual 0, logicalZVec_notMem 0⟩
     simpa [CSSCode.zDistance, weight_logicalZVec] using hle
   · refine (CSSCode.le_zDistance_iff (d := 4)).2 fun z hz hw => ?_
     rw [eq_zero_of_mem_dual_C_X hz hw]

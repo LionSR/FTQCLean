@@ -247,7 +247,7 @@ theorem conjAut_surjective : Function.Surjective (conjAut (ι := ι)) := by
     have hP : M P * U = U * toUnitary P := by
       rw [hU P, inv_mul_cancel_right]
     exact (congrArg Subtype.val hP).symm
-  obtain ⟨hC, hconj⟩ := exists_conjAut_eq_of_forall_mul_eq U.2 φ hmul
+  obtain ⟨hC, hconj⟩ := exists_conjAut_eq_of_forall_mul_eq U.property φ hmul
   exact ⟨⟨U, hC⟩, hconj⟩
 
 /-- The Clifford group modulo phases is the group of phase-fixing automorphisms of the Pauli

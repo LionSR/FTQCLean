@@ -129,7 +129,7 @@ theorem blockOp_mul_encoderMixed {κ : B → ℕ} {k' : ℕ} {M : Matrix (ι →
     (hML : ∀ s, M *ᵥ shareState α (κ b₀) s = ∑ t, L t s • shareState α k' t) :
     blockOp b₀ M * encoderMixed α κ = encoderMixed α (Function.update κ b₀ k') * blockOp b₀ L := by
   ext y s
-  rw [mul_apply, mul_apply]
+  rw [Matrix.mul_apply, Matrix.mul_apply]
   simp only [encoderMixed, of_apply]
   rw [sum_blockOp_mul, sum_mul_blockOp]
   simp only [prod_apply_update (fun b w => shareState α (κ b) (s b) w),

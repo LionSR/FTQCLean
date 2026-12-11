@@ -181,60 +181,60 @@ theorem bw_zero (q : Q) : bw (0 : PSt (PQ P) (PSite P)) q = 0 := rfl
 
 /-- **The EC gadget of `k` in the Z picture.** -/
 theorem ec_z (k : Lnk P) (hβ : ∀ e, βf (pe P k e) = !ecBasisL e) (s : PSt (PQ P) (PSite P)) :
-    bw (run βf (ecProg P k) F ω s) k.1.2 = bw s k.1.2 + datZ (F ∘ pe P k) ∧
+    bw (run βf (ecProg P k) F ω s) k.val.2 = bw s k.val.2 + datZ (F ∘ pe P k) ∧
     ecRec P k (run βf (ecProg P k) F ω s).r =
-      catZ (F ∘ pe P k) (ω (pe P k 0)) + bw s k.1.2 + ancZ (F ∘ pe P k) ∧
-    (∀ q, q ≠ k.1.2 → bw (run βf (ecProg P k) F ω s) q = bw s q) ∧
+      catZ (F ∘ pe P k) (ω (pe P k 0)) + bw s k.val.2 + ancZ (F ∘ pe P k) ∧
+    (∀ q, q ≠ k.val.2 → bw (run βf (ecProg P k) F ω s) q = bw s q) ∧
     ∀ l', (∀ e, l' ≠ pe P k e) → (run βf (ecProg P k) F ω s).r l' = s.r l' := by
   have hb : βf ∘ pe P k = fun e => !ecBasisL e := funext hβ
-  obtain ⟨h1, h2⟩ := ecL_z (F ∘ pe P k) (ω ∘ pe P k) ⟨s.v ∘ ιE P k.1.2 k, s.r ∘ pe P k⟩
+  obtain ⟨h1, h2⟩ := ecL_z (F ∘ pe P k) (ω ∘ pe P k) ⟨s.v ∘ ιE P k.val.2 k, s.r ∘ pe P k⟩
   refine ⟨funext fun i => ?_, funext fun i => ?_, fun q hq => funext fun i => ?_,
     fun l' hl' => ?_⟩
-  · have := run_loc_v (ιE P k.1.2 k) (ιE_injective P k.1.2 k) (pe P k) (pe_injective P k) βf
+  · have := run_loc_v (ιE P k.val.2 k) (ιE_injective P k.val.2 k) (pe P k) (pe_injective P k) βf
       (progL ecOpL) F ω s (.inl i)
     rw [hb] at this
     exact this.trans (congrFun h1 i)
-  · have := run_loc_r (ιE P k.1.2 k) (ιE_injective P k.1.2 k) (pe P k) (pe_injective P k) βf
+  · have := run_loc_r (ιE P k.val.2 k) (ιE_injective P k.val.2 k) (pe P k) (pe_injective P k) βf
       (progL ecOpL) F ω s (ecM i)
     rw [hb] at this
     exact this.trans (congrFun h2 i)
-  · refine run_loc_v_of_notMem (ιE P k.1.2 k) (ιE_injective P k.1.2 k) (pe P k) βf _ F ω s ?_
+  · refine run_loc_v_of_notMem (ιE P k.val.2 k) (ιE_injective P k.val.2 k) (pe P k) βf _ F ω s ?_
     rintro (j | j) he <;> simp_all [ιE]
-  · exact run_loc_r_of_notMem (ιE P k.1.2 k) (ιE_injective P k.1.2 k) (pe P k) βf _ F ω s
+  · exact run_loc_r_of_notMem (ιE P k.val.2 k) (ιE_injective P k.val.2 k) (pe P k) βf _ F ω s
       fun e he => hl' e he.symm
 
 /-- **The EC gadget of `k` is local**, whatever its faults and bases: it acts on its block and
 writes its own records only. -/
 theorem ec_loc (k : Lnk P) (s : PSt (PQ P) (PSite P)) :
-    (∀ q, q ≠ k.1.2 → bw (run βf (ecProg P k) F ω s) q = bw s q) ∧
+    (∀ q, q ≠ k.val.2 → bw (run βf (ecProg P k) F ω s) q = bw s q) ∧
     ∀ l', (∀ e, l' ≠ pe P k e) → (run βf (ecProg P k) F ω s).r l' = s.r l' := by
   refine ⟨fun q hq => funext fun i => ?_, fun l' hl' => ?_⟩
-  · refine run_loc_v_of_notMem (ιE P k.1.2 k) (ιE_injective P k.1.2 k) (pe P k) βf _ F ω s ?_
+  · refine run_loc_v_of_notMem (ιE P k.val.2 k) (ιE_injective P k.val.2 k) (pe P k) βf _ F ω s ?_
     rintro (j | j) he <;> simp_all [ιE]
-  · exact run_loc_r_of_notMem (ιE P k.1.2 k) (ιE_injective P k.1.2 k) (pe P k) βf _ F ω s
+  · exact run_loc_r_of_notMem (ιE P k.val.2 k) (ιE_injective P k.val.2 k) (pe P k) βf _ F ω s
       fun e he => hl' e he.symm
 
 /-- **The fault-free EC gadget of `k` in the X picture** keeps the parity of its block. -/
 theorem ec_x (k : Lnk P) (hβ : ∀ e, βf (pe P k e) = ecBasisL e) (hF : ∀ e, F (pe P k e) = 0)
     (s : PSt (PQ P) (PSite P)) :
-    par3 (bw (run βf (ecProg P k) F ω s) k.1.2) = par3 (bw s k.1.2) ∧
-    (∀ q, q ≠ k.1.2 → bw (run βf (ecProg P k) F ω s) q = bw s q) ∧
+    par3 (bw (run βf (ecProg P k) F ω s) k.val.2) = par3 (bw s k.val.2) ∧
+    (∀ q, q ≠ k.val.2 → bw (run βf (ecProg P k) F ω s) q = bw s q) ∧
     ∀ l', (∀ e, l' ≠ pe P k e) → (run βf (ecProg P k) F ω s).r l' = s.r l' := by
   have hb : βf ∘ pe P k = ecBasisL := funext hβ
   have hF' : F ∘ pe P k = 0 := funext hF
   refine ⟨?_, fun q hq => funext fun i => ?_, fun l' hl' => ?_⟩
-  · have e : bw (run βf (ecProg P k) F ω s) k.1.2 = fun i =>
-        (run ecBasisL (progL ecOpL) 0 (ω ∘ pe P k) ⟨s.v ∘ ιE P k.1.2 k, s.r ∘ pe P k⟩).v
+  · have e : bw (run βf (ecProg P k) F ω s) k.val.2 = fun i =>
+        (run ecBasisL (progL ecOpL) 0 (ω ∘ pe P k) ⟨s.v ∘ ιE P k.val.2 k, s.r ∘ pe P k⟩).v
           (.inl i) := funext fun i => by
-      have := run_loc_v (ιE P k.1.2 k) (ιE_injective P k.1.2 k) (pe P k) (pe_injective P k) βf
+      have := run_loc_v (ιE P k.val.2 k) (ιE_injective P k.val.2 k) (pe P k) (pe_injective P k) βf
         (progL ecOpL) F ω s (.inl i)
       rw [hb, hF'] at this
       exact this
     rw [e, ecL_x]
     rfl
-  · refine run_loc_v_of_notMem (ιE P k.1.2 k) (ιE_injective P k.1.2 k) (pe P k) βf _ F ω s ?_
+  · refine run_loc_v_of_notMem (ιE P k.val.2 k) (ιE_injective P k.val.2 k) (pe P k) βf _ F ω s ?_
     rintro (j | j) he <;> simp_all [ιE]
-  · exact run_loc_r_of_notMem (ιE P k.1.2 k) (ιE_injective P k.1.2 k) (pe P k) βf _ F ω s
+  · exact run_loc_r_of_notMem (ιE P k.val.2 k) (ιE_injective P k.val.2 k) (pe P k) βf _ F ω s
       fun e he => hl' e he.symm
 
 /-- **A gadget acts on the blocks of its location only.** -/

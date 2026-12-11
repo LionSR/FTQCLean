@@ -393,7 +393,7 @@ theorem step_map (β c : Bool) (op : Op Q) (f : Fault) (k : ZMod 4) (u v : Q →
       add_dotProduct, dotProduct_add, sumElim_dotProduct_sumElim, zero_dotProduct,
       dotProduct_zero, add_zero, Sum.elim_inl, hbase, Bool.false_eq_true,
       ↓reduceIte, Sum.update_elim_inl, liftW_some, Option.map_some] <;>
-    (try split_ifs) <;> rfl
+    split_ifs <;> rfl
 
 end Steps
 

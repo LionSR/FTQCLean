@@ -303,9 +303,9 @@ theorem frame_blockC (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path
     have hσ : σ a ≠ σ b := fun h => hab (Option.some_injective _ (ha.symm.trans (h ▸ hb)))
     obtain ⟨-, -, -, hav, -⟩ := safe_facts hs hσ
     set Z := blockD D σ path (l, .cnot a b hab) hx
-    have hmZ : ∀ y ∈ Z, (y.1.1.2.1, y.2) ∈ blockOps σ path (.cnot a b hab) := fun y hy => by
+    have hmZ : ∀ y ∈ Z, (y.1.val.2.1, y.2) ∈ blockOps σ path (.cnot a b hab) := fun y hy => by
       rw [← map_flag_blockD D σ path (l, .cnot a b hab) hx]
-      exact List.mem_map_of_mem (f := fun z : Lab D σ path × Op P => (z.1.1.2.1, z.2)) hy
+      exact List.mem_map_of_mem (f := fun z : Lab D σ path × Op P => (z.1.val.2.1, z.2)) hy
     set t' := STower.frun (conv D σ path).basis (conv D σ path).had (conv D σ path).ph F' Z s'
     set t0 := bfr D σ path F' (l, .cnot a b hab) hx
     have hrec := frun_r_noMeas (conv D σ path).basis (conv D σ path).had (conv D σ path).ph F'
@@ -322,16 +322,16 @@ theorem frame_blockC (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path
     -- the fault-free block acts as the `CNOT` on the sites
     have hfl := frun_flags (Λ := Lab D σ path) (conv D σ path).basis (conv D σ path).had
       (conv D σ path).ph
-      (fun y : Lab D σ path => y.1.2.1) (D.basis l) 0 Z (fun y hy => by
+      (fun y : Lab D σ path => y.val.2.1) (D.basis l) 0 Z (fun y hy => by
         have hl := label_of_mem_blockD D σ path hy
         refine ⟨rfl, noMeas_cnotBlock (hmZ y hy), fun h => ⟨?_, ?_⟩, fun h => ?_⟩
         · simp [h, hl]
         · have hy' := hmZ y hy
-          rw [show y.1.1.2.1 = true from h] at hy'
+          rw [show y.1.val.2.1 = true from h] at hy'
           refine ⟨_, _, (safe_facts hs hσ).2.2.1, (flagged_cnotBlock hy').trans ?_⟩
           simp [cnotTo, (safe_facts hs hσ).2.2.1]
-        · simp [show y.1.1.2.1 = false from h]) s'
-    have hZm : Z.map (fun z => (z.1.1.2.1, z.2)) = blockOps σ path (.cnot a b hab) :=
+        · simp [show y.1.val.2.1 = false from h]) s'
+    have hZm : Z.map (fun z => (z.1.val.2.1, z.2)) = blockOps σ path (.cnot a b hab) :=
       map_flag_blockD D σ path (l, .cnot a b hab) hx
     rw [hZm] at hfl
     set t1 := STower.frun (conv D σ path).basis (conv D σ path).had (conv D σ path).ph 0 Z s'
@@ -422,19 +422,19 @@ theorem convG_of_mem (F' : (conv D σ path).L → Fault) {x : D.L × Op D.Q} (hx
 
 omit [Fintype P] in
 theorem entry_block {l : D.L} {z : Lab D σ path × Op P}
-    (hz : z ∈ blockD D σ path (entry D l) (entry_mem D l)) : z.1.1.1 = l :=
+    (hz : z ∈ blockD D σ path (entry D l) (entry_mem D l)) : z.1.val.1 = l :=
   (label_of_mem_blockD D σ path hz).trans (entry_fst D l)
 
 /-- **The fault of a location reads only the faults of its block**: of the converted locations
 with parent `l`. -/
 theorem convG_congr {F₁ F₂ : (conv D σ path).L → Fault} {l : D.L}
-    (h : ∀ y : (conv D σ path).L, y.1.1 = l → F₁ y = F₂ y) :
+    (h : ∀ y : (conv D σ path).L, y.val.1 = l → F₁ y = F₂ y) :
     convG D σ path F₁ l = convG D σ path F₂ l :=
   blkG_congr D σ path _ fun z hz => h z.1 (entry_block D σ path hz)
 
 /-- **A location without faults in its block has no fault.** -/
 theorem convG_eq_zero {F' : (conv D σ path).L → Fault} {l : D.L}
-    (h : ∀ y : (conv D σ path).L, y.1.1 = l → F' y = 0) : convG D σ path F' l = 0 :=
+    (h : ∀ y : (conv D σ path).L, y.val.1 = l → F' y = 0) : convG D σ path F' l = 0 :=
   (convG_congr D σ path (F₂ := 0) h).trans (blkG_zero D σ path _)
 
 /-- **The Pauli frame of the converted circuit, moved to the sites, with explicit faults**: the
@@ -597,7 +597,7 @@ theorem tKraus_mul_isoM (hWF : WF st o) (hι : Function.Injective (st ∘ ι))
     MLocal.tKraus st o y * MInj.isoM ι = if y = 0 then MInj.isoM (st ∘ ι) else 0 := by
   have hoff : ∀ (t : R → F2) (q : {q // ¬ MLocal.Occ st o q}), MInj.ext ι t q = 0 := by
     intro t q
-    refine MInj.ext_off t fun ⟨r, hr⟩ => q.2 ?_
+    refine MInj.ext_off t fun ⟨r, hr⟩ => q.property ?_
     rw [← hr]
     exact hocc r
   ext s t
@@ -657,9 +657,9 @@ theorem supp_blockD (hs : SafeWalks σ path) {x : D.L × Op D.Q} (hx : x ∈ D.p
     (hz : z ∈ blockD D σ path x hx) {p : P} (hp : p ∈ z.2.supp) :
     (∃ q ∈ x.2.supp, p = σ q) ∨ ∀ d, σ d ≠ p := by
   obtain ⟨l, op⟩ := x
-  have hmZ : (z.1.1.2.1, z.2) ∈ blockOps σ path op := by
+  have hmZ : (z.1.val.2.1, z.2) ∈ blockOps σ path op := by
     rw [← map_flag_blockD D σ path (l, op) hx]
-    exact List.mem_map_of_mem (f := fun z : Lab D σ path × Op P => (z.1.1.2.1, z.2)) hz
+    exact List.mem_map_of_mem (f := fun z : Lab D σ path × Op P => (z.1.val.2.1, z.2)) hz
   cases op with
   | cnot a b hab =>
     obtain ⟨ha, hb⟩ := hok
@@ -720,10 +720,10 @@ first locations the flagged locations of their blocks). -/
 noncomputable def convJ (lv : JLevel A R) (st : lv.B.Q → P) (path : lv.B.Q → lv.B.Q → List P) :
     JLevel A R where
   B := conv lv.B st path
-  hadK κ y := if y.1.2.1 then lv.hadK κ y.1.1 else false
-  phK κ y := if y.1.2.1 then lv.phK κ y.1.1 else false
+  hadK κ y := if y.val.2.1 then lv.hadK κ y.val.1 else false
+  phK κ y := if y.val.2.1 then lv.phK κ y.val.1 else false
   roK κ r := lv.roK κ fun l => r (mainLab lv.B st path l)
-  own y := lv.own y.1.1
+  own y := lv.own y.val.1
   ι r := st (lv.ι r)
   wl r := mainLab lv.B st path (lv.wl r)
 
@@ -735,13 +735,13 @@ theorem jgood_convJ (hg : JGood A lv) (hs : SafeWalks st path) {o : P → Option
     (hocc : OccOK st o lv.B.prog) (hreg : ∀ r q, st q = st (lv.ι r) → q = lv.ι r) :
     JGood A (convJ lv st path) where
   flags κ κ' s h := by
-    obtain ⟨h1, h2⟩ := hg.flags κ κ' s.1.1 h
+    obtain ⟨h1, h2⟩ := hg.flags κ κ' s.val.1 h
     refine ⟨?_, ?_⟩
-    · change (if s.1.2.1 then lv.hadK κ s.1.1 else false) =
-        (if s.1.2.1 then lv.hadK κ' s.1.1 else false)
+    · change (if s.val.2.1 then lv.hadK κ s.val.1 else false) =
+        (if s.val.2.1 then lv.hadK κ' s.val.1 else false)
       rw [h1]
-    · change (if s.1.2.1 then lv.phK κ s.1.1 else false) =
-        (if s.1.2.1 then lv.phK κ' s.1.1 else false)
+    · change (if s.val.2.1 then lv.phK κ s.val.1 else false) =
+        (if s.val.2.1 then lv.phK κ' s.val.1 else false)
       rw [h2]
   sorted := MLocal.pairwise_conv lv.B st path (fun l => A.rk (lv.own l)) hg.sorted
   ro κ κ' ρ ρ' i hκ hρ := hg.ro κ κ' _ _ i hκ fun t ht => hρ (mainLab lv.B st path t) ht
@@ -756,7 +756,7 @@ theorem jgood_convJ (hg : JGood A lv) (hs : SafeWalks st path) {o : P → Option
     o hocc (hg.first r)
   wlf κ r := hg.wlf κ r
   wlinj r r' h := hg.wlinj (mainLab_injective lv.B st path h)
-  minr r t := hg.minr r t.1.1
+  minr r t := hg.minr r t.val.1
 
 variable [Fintype R] [DecidableEq R]
 
@@ -794,19 +794,19 @@ noncomputable def convRefJ (hg : JGood A lv) (hs : SafeWalks st path)
     (hσ : IsDensity σ) :
     LocationRefinement (cnoisy (convJ lv st path) (jgood_convJ hg hs hocc hreg) hσ)
       (cnoisy lv hg hσ) where
-  parent y := y.1.1
+  parent y := y.val.1
   sim {Φ} G := by
-    have hlaw : (lv.toI σ).lawG (fun κ => convG lv.B st path (G.1 κ)) =
-        ((convJ lv st path).toI σ).lawG G.1 := by
+    have hlaw : (lv.toI σ).lawG (fun κ => convG lv.B st path (G.val κ)) =
+        ((convJ lv st path).toI σ).lawG G.val := by
       funext x
       unfold ILevel.lawG
       refine Finset.sum_congr rfl fun κ _ => ?_
-      rw [bornLawI_convJ hg hs hWF hocc hreg hoccR σ κ (G.1 κ)]
-    refine ⟨⟨fun κ => convG lv.B st path (G.1 κ), fun κ l hl => ?_, fun κ κ' l h => ?_,
-      hlaw ▸ G.2.2.2⟩, hlaw⟩
-    · refine convG_eq_zero lv.B st path fun y hy => G.2.1 κ y fun hyΦ => hl ?_
+      rw [bornLawI_convJ hg hs hWF hocc hreg hoccR σ κ (G.val κ)]
+    refine ⟨⟨fun κ => convG lv.B st path (G.val κ), fun κ l hl => ?_, fun κ κ' l h => ?_,
+      hlaw ▸ G.property.2.2⟩, hlaw⟩
+    · refine convG_eq_zero lv.B st path fun y hy => G.property.1 κ y fun hyΦ => hl ?_
       exact Finset.mem_image.mpr ⟨y, hyΦ, hy⟩
-    · exact convG_congr lv.B st path fun y hy => G.2.2.1 κ κ' y fun i hi => h i (hy ▸ hi)
+    · exact convG_congr lv.B st path fun y hy => G.property.2.1 κ κ' y fun i hi => h i (hy ▸ hi)
 
 end ConvJ
 

@@ -639,11 +639,9 @@ theorem not_isQuditPure_of_trace_ne_zero (hQ : Q ≠ ⊥) {d' : ℕ} {v : Symp �
     have : (finrank ℂ Q : ℝ) ≠ 0 := by exact_mod_cast Q.finrank_ne_zero_of_ne_bot hQ
     positivity
   have hpos : 0 < Q.quditWeightCoeff (Symp.weight v) := by
+    rw [quditWeightCoeff]
     refine mul_pos hK (lt_of_lt_of_le (Complex.normSq_pos.2 hv) ?_)
-    exact single_le_sum
-      (s := univ.filter fun w : Symp ι (ZMod d) => Symp.weight w = Symp.weight v)
-      (f := fun w => Complex.normSq (sigma w * Q.projMatrix).trace)
-      (fun _ _ => Complex.normSq_nonneg _) (a := v) (by simp)
+    exact single_le_sum (fun _ _ => Complex.normSq_nonneg _) (by simp)
   exact hpos.ne' (h _ hv0 hvd).1
 
 end Purity

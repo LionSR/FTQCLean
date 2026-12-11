@@ -106,7 +106,7 @@ theorem kron_conj_apply (A : Matrix n n ℂ) (J : Matrix S' S ℂ) (X : Matrix (
     (a a' : n) (s t : S') :
     ((A ⊗ₖ J) * X * (A ⊗ₖ J)ᴴ) (a, s) (a', t) =
       ∑ p, ∑ q, A a p.1 * J s p.2 * X p q * (star (A a' q.1) * star (J t q.2)) := by
-  simp only [mul_apply, kroneckerMap_apply, conjTranspose_apply, Finset.sum_mul, star_mul']
+  simp only [Matrix.mul_apply, kroneckerMap_apply, conjTranspose_apply, Finset.sum_mul, star_mul']
   exact Finset.sum_comm
 
 /-- Reversing a three-fold sum. -/
@@ -124,8 +124,8 @@ theorem blk_kron_conj (A : Matrix n n ℂ) (J : Matrix S' S ℂ) (X : Matrix (n 
       ∑ s₁, ∑ t₁, (J s s₁ * star (J t t₁)) • (A * blk X s₁ t₁ * Aᴴ) := by
   ext a a'
   rw [blk_apply', kron_conj_apply]
-  simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, mul_apply, conjTranspose_apply,
-    blk_apply', Fintype.sum_prod_type, Finset.mul_sum, Finset.sum_mul]
+  simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply,
+    conjTranspose_apply, blk_apply', Fintype.sum_prod_type, Finset.mul_sum, Finset.sum_mul]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun s₁ _ ↦ ?_
   rw [sum_reverse_three]
@@ -172,7 +172,7 @@ theorem ptrL_kron_conj [DecidableEq n] {A : Matrix n n ℂ} (hA : Aᴴ * A = 1) 
   simp only [Matrix.trace_sum, Matrix.trace_smul, smul_eq_mul]
   have hA' : ∀ Y : Matrix n n ℂ, (A * Y * Aᴴ).trace = Y.trace := fun Y ↦ by
     rw [Matrix.trace_mul_cycle, hA, Matrix.one_mul]
-  simp only [hA', mul_apply, conjTranspose_apply, ptrL_apply_eq_trace_blk, Finset.sum_mul]
+  simp only [hA', Matrix.mul_apply, conjTranspose_apply, ptrL_apply_eq_trace_blk, Finset.sum_mul]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun t₁ _ ↦ Finset.sum_congr rfl fun s₁ _ ↦ ?_
   ring
@@ -189,7 +189,7 @@ theorem ptrR_kron_conj [Fintype S'] [DecidableEq S] (A : Matrix n n ℂ) {J : Ma
   simp only [← Finset.sum_smul]
   have h : ∀ t₁, ∑ s, J s s₁ * star (J s t₁) = if t₁ = s₁ then 1 else 0 := fun t₁ ↦ by
     have := congrFun (congrFun hJ t₁) s₁
-    simp only [mul_apply, conjTranspose_apply, one_apply] at this
+    simp only [Matrix.mul_apply, conjTranspose_apply, Matrix.one_apply] at this
     rw [← this]
     exact Finset.sum_congr rfl fun s _ ↦ mul_comm _ _
   simp only [h, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
@@ -399,7 +399,7 @@ theorem ptrRefR_purifyCol {ρ : Matrix (n × S) (n × S) ℂ} (hρ : ρ.PosSemid
     exact CFC.sqrt_mul_sqrt_self ρ hρ.nonneg
   conv_rhs => rw [← hC]
   ext ⟨a, s⟩ ⟨a', t⟩
-  simp [ptrRefR_apply, mul_apply, purifyCol]
+  simp [ptrRefR_apply, Matrix.mul_apply, purifyCol]
 
 end Purification
 
@@ -415,8 +415,8 @@ theorem col_conj_kron_one_mul (ψ : Matrix (n × S) Unit ℂ) (M : Matrix n n �
     ψᴴ * (M ⊗ₖ (1 : Matrix S S ℂ)) * ψ =
       (M * ptrR (ψ * ψᴴ)).trace • (1 : Matrix Unit Unit ℂ) := by
   ext ⟨⟩ ⟨⟩
-  simp only [mul_apply, conjTranspose_apply, kroneckerMap_apply, one_apply, Matrix.smul_apply,
-    smul_eq_mul, Matrix.trace, Matrix.diag, ptrR, Fintype.sum_prod_type,
+  simp only [Matrix.mul_apply, conjTranspose_apply, kroneckerMap_apply, Matrix.one_apply,
+    Matrix.smul_apply, smul_eq_mul, Matrix.trace, Matrix.diag, ptrR, Fintype.sum_prod_type,
     Finset.sum_mul, Finset.mul_sum, Finset.univ_unique, Finset.sum_singleton]
   simp only [mul_ite, ite_mul, mul_zero, zero_mul, mul_one, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true]
@@ -432,10 +432,10 @@ theorem traceEntropy_ptrL_col (ψ : Matrix (n × S) Unit ℂ) :
   set D : Matrix n S ℂ := Matrix.of fun a s ↦ ψ (a, s) ()
   have h1 : ptrR (ψ * ψᴴ) = D * Dᴴ := by
     ext a a'
-    simp [ptrR, mul_apply, D]
+    simp [ptrR, Matrix.mul_apply, D]
   have h2 : ptrL (ψ * ψᴴ) = (Dᴴ * D)ᵀ := by
     ext s s'
-    simp only [ptrL, mul_apply, conjTranspose_apply, transpose_apply, D, of_apply,
+    simp only [ptrL, Matrix.mul_apply, conjTranspose_apply, transpose_apply, D, of_apply,
       Finset.univ_unique, Finset.sum_singleton]
     exact Finset.sum_congr rfl fun a _ ↦ mul_comm _ _
   rw [h1, h2, ConditionalMovement.QuantumSSA.traceEntropy_transpose
@@ -461,7 +461,7 @@ theorem blockExt_pauliMixture {p : V → ℝ} (hp : ∀ v, 0 ≤ p v) (X : Matri
   congr 1
   rw [← blk_apply' ((F.op v ⊗ₖ (1 : Matrix S S ℂ)) * X * (F.op v ⊗ₖ (1 : Matrix S S ℂ))ᴴ) s t b b',
     blk_kron_conj, F.conjTranspose_op]
-  simp [one_apply]
+  simp [Matrix.one_apply, apply_ite (fun M : Matrix n n ℂ ↦ M b b')]
 
 variable [Nonempty n]
 
@@ -606,10 +606,10 @@ def tagIso (S : Type) [DecidableEq S] {V : Type} [DecidableEq V] (u : V) : Matri
 theorem tagIso_conj_mul {S V : Type} [Fintype S] [DecidableEq S] [Fintype V] [DecidableEq V]
     (u w : V) : (tagIso S u)ᴴ * tagIso S w = if u = w then 1 else 0 := by
   ext s s'
-  simp only [tagIso, mul_apply, conjTranspose_apply, of_apply, Fintype.sum_prod_type]
+  simp only [tagIso, Matrix.mul_apply, conjTranspose_apply, of_apply, Fintype.sum_prod_type]
   split_ifs with h
   · subst h
-    simp [one_apply, ite_and, eq_comm]
+    simp [Matrix.one_apply, ite_and, eq_comm]
   · simp only [ite_and]
     simp [Ne.symm h]
 

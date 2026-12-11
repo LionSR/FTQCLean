@@ -1244,25 +1244,29 @@ and a block `b ∈ blk j` enters the next location acting on `b` (every block is
 end, `hlast`). -/
 def ofBlocks : Layout n B (BLink blk) where
   W :=
-    { prod := fun p => p.1.1.castSucc
-      cons := fun p => ⟨nextTime blk hlast p.1.1.val (Nat.lt_succ_iff.1 p.1.1.isLt) p.1.2,
-        by have := nextTime_le blk hlast p.1.1.val (Nat.lt_succ_iff.1 p.1.1.isLt) p.1.2; omega⟩
+    { prod := fun p => p.val.1.castSucc
+      cons := fun p => ⟨nextTime blk hlast p.val.1.val (Nat.lt_succ_iff.1 p.val.1.isLt) p.val.2,
+        by
+          have := nextTime_le blk hlast p.val.1.val (Nat.lt_succ_iff.1 p.val.1.isLt) p.val.2
+          omega⟩
       rk := fun j => j.val
       rk_lt := fun p =>
-        (nextTime_spec blk hlast p.1.1.val (Nat.lt_succ_iff.1 p.1.1.isLt) p.1.2).1
+        (nextTime_spec blk hlast p.val.1.val (Nat.lt_succ_iff.1 p.val.1.isLt) p.val.2).1
       depth := n + 2
       rk_lt_depth := fun j => j.isLt }
   rk_eq _ := rfl
   blk := blk
-  lblk p := p.1.2
-  lblk_prod p := p.2
+  lblk p := p.val.2
+  lblk_prod p := p.property
   lblk_cons p := by
-    obtain ⟨_, h, hb⟩ := nextTime_spec blk hlast p.1.1.val (Nat.lt_succ_iff.1 p.1.1.isLt) p.1.2
+    obtain ⟨_, h, hb⟩ :=
+      nextTime_spec blk hlast p.val.1.val (Nat.lt_succ_iff.1 p.val.1.isLt) p.val.2
     exact hb
   lblk_between p j h1 h2 :=
-    notMem_of_lt_nextTime blk hlast p.1.1.val (Nat.lt_succ_iff.1 p.1.1.isLt) p.1.2 h1 h2 j.isLt
+    notMem_of_lt_nextTime blk hlast p.val.1.val (Nat.lt_succ_iff.1 p.val.1.isLt) p.val.2 h1 h2
+      j.isLt
   lblk_inj p p' h1 h2 := by
-    have : p.1.1 = p'.1.1 := Fin.castSucc_injective _ h1
+    have : p.val.1 = p'.val.1 := Fin.castSucc_injective _ h1
     exact Subtype.ext (Prod.ext this h2)
 
 end OfBlocks
@@ -1327,7 +1331,7 @@ theorem bareSim_correct :
     (bareSim C Λ Le Lg).Correct (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) 0) := by
   intro Φ r j cut hgood
   have hF : Λ.W.faultsIn Φ j cut = ∅ := by
-    simpa [Finset.card_pos, Finset.nonempty_iff_ne_empty] using hgood
+    simpa [Finset.card_pos, ← Finset.ne_empty_iff_nonempty] using hgood
   have hmem : ∀ x ∈ Φ, Λ.W.inExRec j cut x = true → False := fun x hx hin => by
     have : x ∈ Λ.W.faultsIn Φ j cut := Finset.mem_filter.mpr ⟨hx, hin⟩
     rw [hF] at this

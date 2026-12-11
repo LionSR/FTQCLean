@@ -69,7 +69,7 @@ theorem placeOn_eq_sum_piKron [DecidableEq ι] [∀ i, Fintype (X i)] (S : Finse
         if (if h : p ∈ S then a ⟨p, h⟩ = σ p ∧ b ⟨p, h⟩ = τ p else σ p = τ p) then 1
         else 0 := by
     intro a b p
-    by_cases hp : p ∈ S <;> simp [hp, single, one_apply]
+    by_cases hp : p ∈ S <;> simp [hp, single, Matrix.one_apply]
   have hcond : ∀ a b : (∀ i : {i // i ∈ S}, X i),
       (∀ p, if h : p ∈ S then a ⟨p, h⟩ = σ p ∧ b ⟨p, h⟩ = τ p else σ p = τ p) ↔
         ((a = fun v : {i // i ∈ S} ↦ σ v) ∧ (b = fun v : {i // i ∈ S} ↦ τ v)) ∧
@@ -77,15 +77,16 @@ theorem placeOn_eq_sum_piKron [DecidableEq ι] [∀ i, Fintype (X i)] (S : Finse
     intro a b
     refine ⟨fun h ↦ ⟨⟨funext fun v ↦ ?_, funext fun v ↦ ?_⟩, fun v hv ↦ ?_⟩, ?_⟩
     · have := h v
-      simp only [v.2, dite_true] at this
+      simp only [v.property, dite_true] at this
       exact this.1
     · have := h v
-      simp only [v.2, dite_true] at this
+      simp only [v.property, dite_true] at this
       exact this.2
     · simpa [hv] using h v
     · rintro ⟨⟨rfl, rfl⟩, h⟩ p
       by_cases hp : p ∈ S <;> simp [hp, h]
-  simp only [placeOn_apply, sum_apply, smul_apply, piKron_apply, hfac, Finset.prod_ite_zero,
+  simp only [placeOn_apply, Matrix.sum_apply, Matrix.smul_apply, piKron_apply, hfac,
+    Finset.prod_ite_zero,
     Finset.prod_const_one, smul_eq_mul, Finset.mem_univ, true_implies, hcond, ite_and,
     mul_ite, mul_one, mul_zero]
   by_cases hst : ∀ v ∉ S, σ v = τ v <;> simp [hst, Finset.sum_ite_eq']
@@ -344,7 +345,7 @@ theorem concatPower_succ (V : Matrix (ι → α) α ℂ) (l : ℕ) :
 theorem concatPower_zero (V : Matrix (ι → α) α ℂ) :
     concatPower V 0 = (1 : Matrix α α ℂ).submatrix (Equiv.funUnique (Fin 0 → ι) α) id := by
   ext x a
-  simp [concatPower, one_apply, Subsingleton.elim Fin.elim0 default]
+  simp [concatPower, Matrix.one_apply, Subsingleton.elim Fin.elim0 default]
 
 /-- The encoder of the `l`-fold concatenation is an isometry. -/
 theorem concatPower_isometry {V : Matrix (ι → α) α ℂ} (hV : Vᴴ * V = 1) (l : ℕ) :

@@ -577,7 +577,7 @@ theorem slidingCheck_mulVec_eq_zero (hH : ∀ j s, PolySupportedIn (H j s) 0 (m 
     (slidingCheck H 0 W *ᵥ e) (j, k) = 0 := by
   refine Finset.sum_eq_zero fun p _ => ?_
   simp only [slidingCheck, zero_add]
-  rw [(hH j p.2).coeff_eq_zero (by have := p.1.2; omega), zero_mul]
+  rw [(hH j p.2).coeff_eq_zero (by have := p.1.isLt; omega), zero_mul]
 
 /-- **The sliding checks are local.** On the error sequence of a block error, the sliding
 check `(j, i)` is the local check read on the window at time `i`. -/
@@ -867,7 +867,7 @@ theorem isCatastrophic_example :
     simp only [Function.mem_support, encodeSeq, Fin.sum_univ_one, hG, conv_add_left,
       Pi.add_apply, conv_one, conv_delay] at hk
     simp only [Set.mem_Icc]
-    have := s.2
+    have := s.isLt
     by_contra hk'
     apply hk
     split_ifs <;> first | rfl | omega

@@ -150,7 +150,7 @@ def dataP (P : List (L × Op Q)) (S : Set Q) : Set (PQ P) :=
   {y | ∃ q ∈ S, ∃ i, y = Sum.inl (q, i)}
 
 /-- **The EC gadget of a link acts on prepared qubits** once its data block is prepared. -/
-theorem pf_ecProg (k : Lnk P) {T : Set (PQ P)} (hT : ∀ i, (Sum.inl (k.1.2, i) : PQ P) ∈ T) :
+theorem pf_ecProg (k : Lnk P) {T : Set (PQ P)} (hT : ∀ i, (Sum.inl (k.val.2, i) : PQ P) ∈ T) :
     PrepFirst T (ecProg P k) :=
   prepFirst_map _ _ _ (by rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩; exact hT i) pf_ecL
 
@@ -274,17 +274,17 @@ with the Born-rule outcome distribution of the quantum circuit with these Pauli 
 `|0…0⟩`. -/
 noncomputable def qbiased (C : Circuit Out) : NoisyCircuit (C.L ⊕ C.L) Out where
   Real Φ := (biased C).Real Φ
-  out F := C.bornLaw F.1
+  out F := C.bornLaw F.val
   ideal := C.bornLaw 0
   isProbDist_out _ := C.isProbDist_bornLaw _
   isProbDist_ideal := C.isProbDist_bornLaw _
   out_empty F := by
-    have : F.1 = 0 := funext fun l => (F.2 l).2 (notMem_empty _) (notMem_empty _)
-    change C.bornLaw F.1 = _
+    have : F.val = 0 := funext fun l => (F.property l).2 (notMem_empty _) (notMem_empty _)
+    change C.bornLaw F.val = _
     rw [this]
 
 theorem qbiased_out (C : Circuit Out) {Φ : Finset (C.L ⊕ C.L)} (F : (qbiased C).Real Φ) :
-    (qbiased C).out F = C.bornLaw F.1 := rfl
+    (qbiased C).out F = C.bornLaw F.val := rfl
 
 theorem qbiased_ideal (C : Circuit Out) : (qbiased C).ideal = C.bornLaw 0 := rfl
 

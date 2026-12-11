@@ -65,7 +65,7 @@ theorem final_support (h : History) (a : Axis) {Φ : Finset Address} (ins : Conf
     by_cases empty : (h.lower b j).path = ∅
     · rw [inputFrames,empty_seed empty,clean_frame]
       exact fun i hi => by simp [GenPauli.mem_support] at hi
-    · obtain ⟨k,hk⟩ := nonempty_iff_ne_empty.mpr empty
+    · obtain ⟨k,hk⟩ := ne_empty_iff_nonempty.mp empty
       exact onsite (ins.lower b j k hk)
   have enc (b : Bool) : Supported (beforeCheck h b) s := by
     apply mul_supported _ (transported_support _ _ (lower b))

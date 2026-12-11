@@ -123,7 +123,7 @@ theorem statDist_born_compiled_lt {T : ℕ} (hT : 0 < T)
   have hP : ∀ i, μ i • (l i).prod ∈ unitary (Matrix (ι → F2) (ι → F2) ℂ) := fun i =>
     smul_mem_unitary (hμ i) (list_prod_mem_unitary (hl i))
   have hU : ∀ i, (U i : Matrix (ι → F2) (ι → F2) ℂ) ∈ unitary (Matrix (ι → F2) (ι → F2) ℂ) :=
-    fun i => (U i).2
+    fun i => (U i).property
   have hphase : ‖∏ i, μ i‖ = 1 := by
     rw [norm_prod]
     exact prod_eq_one fun i _ => hμ i
@@ -209,7 +209,7 @@ theorem cliffordT_register_compiled_statDist_lt (ι : Type) [Fintype ι] [Decida
   refine ⟨hdist', fun D' q pl hD' hq0 hq1 hq hpl => ?_⟩
   have hU : (List.ofFn fun i => (U i : Matrix (ι → F2) (ι → F2) ℂ)).prod ∈
       unitary (Matrix (ι → F2) (ι → F2) ℂ) :=
-    SolovayKitaev.list_prod_ofFn_mem_unitary fun i => (U i).2
+    SolovayKitaev.list_prod_ofFn_mem_unitary fun i => (U i).property
   have hideal := isProbDist_born (n := ι → F2)
     (ψ := circuitOut (List.ofFn fun i => (U i : Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)
     (by rw [norm_circuitOut_of_unitary hU, hψ])

@@ -203,8 +203,9 @@ private theorem commute_prefix (h : Insertions L) (ds : List Direction) (P : Pau
   | cons d rest ih =>
     have hc : matchK L d * Pauli.toMatrix P = Pauli.toMatrix (propagate d P) * matchK L d :=
       layer_pauli d _ P
-    change runAfter h rest (Pauli.toMatrix (h.afterCnot d) *
-      (matchK L d * (Pauli.toMatrix P * A))) = _
+    have e : ∀ B, runAfter h (d :: rest) B =
+        runAfter h rest (Pauli.toMatrix (h.afterCnot d) * (matchK L d * B)) := fun _ => rfl
+    rw [e]
     rw [← Matrix.mul_assoc (matchK L d), hc, Matrix.mul_assoc,
       ← Matrix.mul_assoc, ← map_mul, ih]
     rfl

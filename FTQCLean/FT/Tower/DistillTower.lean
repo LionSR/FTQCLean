@@ -484,7 +484,7 @@ theorem comp_branch (m : (Rm × F.L) ⊕ A.C.L → Bool) (ψ : (A.C.Q ⊕ (Rm ×
           fun l => m (.inl ((eR (Rm := Rm)).symm k, l))) := by
       funext l
       simp only [Function.comp_apply, compPh, Sum.elim_inl]
-      congr 1
+      refine congrArg (F.ph · l) ?_
       funext l'
       rw [hR, compRec_inl]
     rw [e, skprod_mapL (fun l => (Sum.inl ((eR (Rm := Rm)).symm k, l) : (Rm × F.L) ⊕ A.C.L)),
@@ -502,12 +502,8 @@ theorem comp_branch (m : (Rm × F.L) ⊕ A.C.L → Bool) (ψ : (A.C.Q ⊕ (Rm ×
     simp only [compHad, compPh, Function.comp_def, Sum.elim_inr]
     rw [← Function.comp_def R Sum.inr, e1]
     rfl
-  rw [compProg, skprod_append_mulVec, skprod_flatMap_mulVec, hcons]
-  congr 1
-  unfold facState
-  congr 1
-  funext v k
-  rw [hblk]
+  rw [compProg, skprod_append_mulVec, skprod_flatMap_mulVec, hcons, facState]
+  simp only [hblk]
 
 end CompLaw
 
@@ -732,14 +728,14 @@ noncomputable def cnoisy (lv : MInj.JLevel A R) (hg : MInj.JGood A lv) (hσ : Is
     NoisyCircuit lv.B.L Out where
   Real Φ := {G : (A.C.L → Bool) → lv.B.L → Fault //
     (∀ κ l, l ∉ Φ → G κ l = 0) ∧ CausalG lv G ∧ IsProbDist ((lv.toI σ).lawG G)}
-  out G := (lv.toI σ).lawG G.1
+  out G := (lv.toI σ).lawG G.val
   ideal := (lv.toI σ).lawG fun _ => 0
-  isProbDist_out G := G.2.2.2
+  isProbDist_out G := G.property.2.2
   isProbDist_ideal := (anoisyI (lv.toI σ) (hg.igood hσ)).isProbDist_ideal
   out_empty G := by
-    have : G.1 = fun _ => 0 :=
-      funext fun κ => funext fun l => G.2.1 κ l (Finset.notMem_empty l)
-    change (lv.toI σ).lawG G.1 = _
+    have : G.val = fun _ => 0 :=
+      funext fun κ => funext fun l => G.property.1 κ l (Finset.notMem_empty l)
+    change (lv.toI σ).lawG G.val = _
     exact congrArg (lv.toI σ).lawG this
 
 /-- **The causal level reduction**: the simulation theorem of a level of the tower with injected
@@ -1414,7 +1410,7 @@ theorem distill_statDist_le (n : ℕ)
     (ν : AdvNoise (snoisy (MInj.jlevel (compMagic A M F) n).B) I) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold / 2) (hν : ∀ L, ν.rate L ≤ p) :
     statDist (fun x => ∑ i, ν.w i *
-        ((MInj.jlevel (compMagic A M F) n).toI sigmaT).physLaw (ν.real i).1 x)
+        ((MInj.jlevel (compMagic A M F) n).toI sigmaT).physLaw (ν.real i).val x)
         (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
       Fintype.card (compW A M F).C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
         Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * (37 * p) ^ (2 ^ F.dep)) := by
@@ -1425,8 +1421,9 @@ theorem distill_statDist_le (n : ℕ)
       w_nonneg := ν.w_nonneg
       w_sum := ν.w_sum
       path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).1, fun _ => (ν.real i).2, fun _ _ _ _ => rfl, by
-        convert ILevel.isProbDist_physLaw hg (ν.real i).1 using 1
+      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property,
+        fun _ _ _ _ => rfl, by
+        convert ILevel.isProbDist_physLaw hg (ν.real i).val using 1
         exact ILevel.lawG_const hg _⟩
       rate := ν.rate
       sum_superset_le := ν.sum_superset_le }
@@ -1434,7 +1431,7 @@ theorem distill_statDist_le (n : ℕ)
   convert h using 2
   funext x
   refine Finset.sum_congr rfl fun i _ => ?_
-  exact congrArg (fun z => ν.w i * z) (congrFun (ILevel.lawG_const hg (ν.real i).1) x).symm
+  exact congrArg (fun z => ν.w i * z) (congrFun (ILevel.lawG_const hg (ν.real i).val) x).symm
 
 /-- **Unconditionally at the level `0`**: the composite run without encoding, under physical
 local stochastic noise, is within `|L| p + |R| 105 ^ (2 ^ r - 1) p ^ (2 ^ r)`-type bounds; here in
@@ -1443,7 +1440,7 @@ theorem distill_statDist_le_zero {I : Type} [Fintype I]
     (ν : AdvNoise (snoisy (MInj.jlevel (compMagic A M F) 0).B) I) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold / 2) (hν : ∀ L, ν.rate L ≤ p) :
     statDist (fun x => ∑ i, ν.w i *
-        ((MInj.jlevel (compMagic A M F) 0).toI sigmaT).physLaw (ν.real i).1 x)
+        ((MInj.jlevel (compMagic A M F) 0).toI sigmaT).physLaw (ν.real i).val x)
         (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
       Fintype.card (compW A M F).C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ 0)) +
         Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * (37 * p) ^ (2 ^ F.dep)) :=
@@ -1587,7 +1584,7 @@ theorem tInj_distilled_statDist_le (r n : ℕ)
       (Fac.depth r)) n).B) I) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2)
     (hν : ∀ L, ν.rate L ≤ p) :
     statDist (fun x => ∑ i, ν.w i * ((MInj.jlevel (compMagic (MInj.withWaits MTower.tInj tMag)
-        tMagicD (Fac.depth r)) n).toI sigmaT).physLaw (ν.real i).1 x)
+        tMagicD (Fac.depth r)) n).toI sigmaT).physLaw (ν.real i).val x)
         (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
       Fintype.card (compW (MInj.withWaits MTower.tInj tMag) tMagicD (Fac.depth r)).C.L *
           (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
@@ -1607,7 +1604,7 @@ theorem tInj_distilled_statDist_le_zero (r : ℕ) {I : Type} [Fintype I]
       (Fac.depth r)) 0).B) I) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2)
     (hν : ∀ L, ν.rate L ≤ p) :
     statDist (fun x => ∑ i, ν.w i * ((MInj.jlevel (compMagic (MInj.withWaits MTower.tInj tMag)
-        tMagicD (Fac.depth r)) 0).toI sigmaT).physLaw (ν.real i).1 x)
+        tMagicD (Fac.depth r)) 0).toI sigmaT).physLaw (ν.real i).val x)
         (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
       Fintype.card (compW (MInj.withWaits MTower.tInj tMag) tMagicD (Fac.depth r)).C.L *
           (towerThreshold * (p / towerThreshold) ^ (2 ^ 0)) +

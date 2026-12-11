@@ -94,7 +94,8 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] {J Loc : Type*} [Finty
 /-- The sum of the evolution over the detailed fault paths `F` (sets of interaction events at
 which the insertion `D` occurs) that contain `P`, avoid `Q` and make every location of `S`
 faulty. -/
-def coverSum (M : MultilinearMap ℂ (fun _ : J => A) A) (supp : J → Finset Loc) (D : J → A)
+def coverSum (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A) (supp : J → Finset Loc)
+    (D : J → A)
     (P Q : Finset J) (S : Finset Loc) : A :=
   ∑ F with P ⊆ F ∧ Disjoint F Q ∧ S ⊆ eventFaultPath supp F, M (F.piecewise D 1)
 
@@ -105,7 +106,8 @@ def coverers (supp : J → Finset Loc) (Q : Finset J) (l : Loc) : Finset J :=
 /-- **The first-covering-event decomposition** (the analogue for interaction events of
 Gottesman's eq. (15.50)): a location `l ∈ S` not yet covered by `P` is made faulty by a first
 event `j` among those that can, and the earlier ones are absent. -/
-theorem coverSum_split (M : MultilinearMap ℂ (fun _ : J => A) A) (supp : J → Finset Loc)
+theorem coverSum_split (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
+    (supp : J → Finset Loc)
     (D : J → A) (P Q : Finset J) (S : Finset Loc) {l : Loc} (hl : l ∈ S) :
     coverSum M supp D P Q S = ∑ j ∈ coverers supp Q l,
       coverSum M supp D (insert j P) (Q ∪ (coverers supp Q l).filter (· < j)) S := by
@@ -148,7 +150,8 @@ theorem coverSum_split (M : MultilinearMap ℂ (fun _ : J => A) A) (supp : J →
 /-- With every location of `S` already covered by `P`, the covering condition is automatic and
 the sum is the evolution with `D` on `P`, the identity on `Q` and the full interaction
 elsewhere. -/
-theorem coverSum_of_subset (M : MultilinearMap ℂ (fun _ : J => A) A) (supp : J → Finset Loc)
+theorem coverSum_of_subset (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
+    (supp : J → Finset Loc)
     (D : J → A) {P Q : Finset J} (hPQ : Disjoint P Q) {S : Finset Loc}
     (hS : S ⊆ eventFaultPath supp P) :
     coverSum M supp D P Q S =
@@ -177,7 +180,7 @@ at most `R ≤ 1`. Then for every `k` with `m k < #(S \ cover P) + m`, the sum o
 fault paths containing `P`, avoiding `Q` and covering `S` has norm at most
 `(∏ j ∈ P, ‖X j - 1‖) * R ^ k`. Unlike the stochastic case, the set of fault paths summed over
 cannot be enlarged; it is decomposed exactly by `coverSum_split`. -/
-theorem norm_coverSum_le [NormOneClass A] (M : MultilinearMap ℂ (fun _ : J => A) A)
+theorem norm_coverSum_le [NormOneClass A] (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) (supp : J → Finset Loc) (X : J → A)
     (hX : ∀ j, ‖X j‖ ≤ 1) {m : ℕ} (hm : ∀ j, #(supp j) ≤ m) {R : ℝ} (hR0 : 0 ≤ R)
     (hR1 : R ≤ 1) (hR : ∀ l, ∑ j with l ∈ supp j, ‖X j - 1‖ ≤ R) (S : Finset Loc) :
@@ -294,12 +297,13 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] {J Loc : Type*} [Finty
 the insertion `X j - 1` at the events of `F` and the identity at the other events, summed over
 the detailed fault paths `F` whose events make exactly the locations of `Ω` faulty (Aharonov,
 Kitaev and Preskill, Section III; Gottesman, eqs. (15.46)-(15.49) for events on one location). -/
-def coverWeight (M : MultilinearMap ℂ (fun _ : J => A) A) (supp : J → Finset Loc) (X : J → A)
+def coverWeight (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A) (supp : J → Finset Loc)
+    (X : J → A)
     (Ω : Finset Loc) : A :=
   ∑ F : Finset J with eventFaultPath supp F = Ω, M (F.piecewise (fun j => X j - 1) 1)
 
 /-- The fault-path operators sum to the evolution: `U = ∑ Ω, W_Ω`. -/
-theorem sum_coverWeight [Fintype Loc] (M : MultilinearMap ℂ (fun _ : J => A) A)
+theorem sum_coverWeight [Fintype Loc] (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (supp : J → Finset Loc) (X : J → A) : ∑ Ω, coverWeight M supp X Ω = M X := by
   unfold coverWeight
   rw [sum_fiberwise_of_maps_to (g := eventFaultPath supp) (fun _ _ => mem_univ _)]
@@ -315,7 +319,8 @@ theorem piecewise_eq_one_of_not_subset {supp : J → Finset Loc} {X : J → A} {
   simp [Finset.piecewise, hjF]
 
 /-- The superset sums of the fault-path operators. -/
-theorem sum_superset_coverWeight [Fintype Loc] (M : MultilinearMap ℂ (fun _ : J => A) A)
+theorem sum_superset_coverWeight [Fintype Loc]
+    (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (supp : J → Finset Loc) (X : J → A) (S : Finset Loc) :
     ∑ Ω with S ⊆ Ω, coverWeight M supp X Ω = coverSum M supp (fun j => X j - 1) ∅ ∅ S := by
   unfold coverWeight coverSum
@@ -343,7 +348,7 @@ have total norm at most `R ≤ r ^ m`, `0 ≤ r ≤ 1`, then the operators `W_Ω
 with the rate `r`: `‖∑_{Ω ⊇ S} W_Ω‖ ≤ r ^ #S`. For pair interactions (`m = 2`) the rate is
 `√R`. -/
 theorem isLocallyBounded_coverWeight [Fintype Loc] [NormOneClass A]
-    (M : MultilinearMap ℂ (fun _ : J => A) A) (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖)
+    (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A) (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖)
     (supp : J → Finset Loc) (X : J → A) (hX : ∀ j, ‖X j‖ ≤ 1) {m : ℕ} (hm0 : 0 < m)
     (hm : ∀ j, #(supp j) ≤ m) {R r : ℝ} (hR0 : 0 ≤ R)
     (hR : ∀ l, ∑ j with l ∈ supp j, ‖X j - 1‖ ≤ R) (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
@@ -558,7 +563,7 @@ at most `Λ` and `akpRate N δ η Λ ≤ 1`, then the fault-path operators of th
 bounded with the rate `√(akpRate N δ η Λ)`: the norm of the sum of all fault paths in which the
 locations of `S` are faulty is at most `akpRate ^ (#S / 2)`. The rate depends on the size of the
 computer only through `Λ`. -/
-theorem akp_isLocallyBounded (M : MultilinearMap ℂ (fun _ : J => A) A)
+theorem akp_isLocallyBounded (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) (loc : Q → ℕ → Loc) (time : J → ℕ) (x y : J → Q)
     (hinj : Function.Injective fun j => ((time j, x j), y j)) {T : ℕ} (htime : ∀ j, time j < T)
     {N : ℕ} (hN : ∀ l, #((range T ×ˢ univ).filter fun tq : ℕ × Q => loc tq.2 tq.1 = l) ≤ N)
@@ -590,7 +595,7 @@ distance `r` from any qubit, distance symmetric), pair interactions of strength 
 `λ₀ d ^ (-α)` and self-interactions at most `λ₀`, with `α > D`, the fault-path operators are
 locally bounded with the rate `√(2 N δ e^{δ η} λ₀ (1 + c ∑ r ^ (D - 1 - α)))`, independent of the
 number of qubits. -/
-theorem akp_powerLaw_isLocallyBounded (M : MultilinearMap ℂ (fun _ : J => A) A)
+theorem akp_powerLaw_isLocallyBounded (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) (loc : Q → ℕ → Loc) (time : J → ℕ) (x y : J → Q)
     (hinj : Function.Injective fun j => ((time j, x j), y j)) {T : ℕ} (htime : ∀ j, time j < T)
     {N : ℕ} (hN : ∀ l, #((range T ×ˢ univ).filter fun tq : ℕ × Q => loc tq.2 tq.1 = l) ≤ N)
@@ -631,7 +636,7 @@ reduce a locally bounded rate `q ≤ q₀` to `c q ^ (t + 1)` (Lemma 15.7). If t
 with the rate `p_th (q₀ / p_th) ^ ((t + 1) ^ L)`, and the bad part of its evolution has norm at
 most `(1 + p_L) ^ #locations - 1`. -/
 theorem akp_tower {c : ℝ} {t : ℕ} (hc : 0 < c) (ht : t ≠ 0) (W : ∀ k, Finset (Loc k) → A)
-    (L : ℕ) (M : MultilinearMap ℂ (fun _ : J => A) A) (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖)
+    (L : ℕ) (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A) (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖)
     (loc : Q → ℕ → Loc L) (time : J → ℕ) (x y : J → Q)
     (hinj : Function.Injective fun j => ((time j, x j), y j)) {T : ℕ} (htime : ∀ j, time j < T)
     {N : ℕ} (hN : ∀ l, #((range T ×ˢ univ).filter fun tq : ℕ × Q => loc tq.2 tq.1 = l) ≤ N)

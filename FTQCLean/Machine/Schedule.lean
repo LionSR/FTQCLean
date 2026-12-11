@@ -1876,7 +1876,7 @@ def valid_rydberg_yields_entangleConfig {c : Conf Q} {pairs : List (Q × Q)}
     (pairs.attach.map fun ⟨p, hp⟩ =>
       s(⟨p.1, (hval'.2.1 p hp).1⟩, ⟨p.2, (hval'.2.1 p hp).2.1⟩)).toFinset
   have hmem_iff : ∀ (a b : {q : Q // c.zone q = .entangle}),
-      s(a, b) ∈ pairSet ↔ s(a.1, b.1) ∈ (pairs.map fun p => s(p.1, p.2)).toFinset := by
+      s(a, b) ∈ pairSet ↔ s(a.val, b.val) ∈ (pairs.map fun p => s(p.1, p.2)).toFinset := by
     intro a b
     simp only [pairSet, List.mem_toFinset, List.mem_map, List.mem_attach, true_and,
       Sym2.eq_iff, Subtype.ext_iff]
@@ -1886,7 +1886,7 @@ def valid_rydberg_yields_entangleConfig {c : Conf Q} {pairs : List (Q × Q)}
     · rintro ⟨⟨x, y⟩, hxy, h⟩
       exact ⟨⟨(x, y), hxy⟩, h⟩
   have hsym := pairs_nodup_sym2_props (nodupB_sound hval'.1)
-  { pos := fun q => c.pos q.1
+  { pos := fun q => c.pos q.val
     rGate2 := params.rGate2
     rSafe2 := params.rSafe2
     hRad := params.hRad
@@ -1895,35 +1895,35 @@ def valid_rydberg_yields_entangleConfig {c : Conf Q} {pairs : List (Q × Q)}
       induction e using Sym2.ind with
       | _ a b =>
         intro hd
-        have hab : a.1 = b.1 := congrArg Subtype.val (Sym2.mk_isDiag_iff.1 hd)
-        exact hsym.1 s(a.1, b.1) ((hmem_iff a b).1 he) (Sym2.mk_isDiag_iff.2 hab)
+        have hab : a.val = b.val := congrArg Subtype.val (Sym2.mk_isDiag_iff.1 hd)
+        exact hsym.1 s(a.val, b.val) ((hmem_iff a b).1 he) (Sym2.mk_isDiag_iff.2 hab)
     disjoint_pairs := fun e₁ he₁ e₂ he₂ hne q ⟨hq₁, hq₂⟩ => by
       induction e₁ using Sym2.ind with
       | _ a₁ b₁ =>
         induction e₂ using Sym2.ind with
         | _ a₂ b₂ =>
-          have hne' : s(a₁.1, b₁.1) ≠ s(a₂.1, b₂.1) := by
+          have hne' : s(a₁.val, b₁.val) ≠ s(a₂.val, b₂.val) := by
             intro heq
             apply hne
             rcases Sym2.eq_iff.1 heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
             · exact Sym2.eq_iff.2 (Or.inl ⟨Subtype.ext h1, Subtype.ext h2⟩)
             · exact Sym2.eq_iff.2 (Or.inr ⟨Subtype.ext h1, Subtype.ext h2⟩)
-          have hq₁' : q.1 ∈ s(a₁.1, b₁.1) := by
+          have hq₁' : q.val ∈ s(a₁.val, b₁.val) := by
             rcases Sym2.mem_iff.1 hq₁ with rfl | rfl <;> simp
-          have hq₂' : q.1 ∈ s(a₂.1, b₂.1) := by
+          have hq₂' : q.val ∈ s(a₂.val, b₂.val) := by
             rcases Sym2.mem_iff.1 hq₂ with rfl | rfl <;> simp
-          exact hsym.2 _ ((hmem_iff a₁ b₁).1 he₁) _ ((hmem_iff a₂ b₂).1 he₂) hne' q.1 ⟨hq₁', hq₂'⟩
+          exact hsym.2 _ ((hmem_iff a₁ b₁).1 he₁) _ ((hmem_iff a₂ b₂).1 he₂) hne' q.val ⟨hq₁', hq₂'⟩
     gate_dist := fun a b hab => by
       have hab' := (hmem_iff a b).1 hab
       simp only [List.mem_toFinset, List.mem_map, Prod.exists, Sym2.eq_iff] at hab'
       obtain ⟨x, y, hxy, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ := hab'
-      · exact (hval'.2.1 (a.1, b.1) hxy).2.2
+      · exact (hval'.2.1 (a.val, b.val) hxy).2.2
       · rw [distSq_comm]
-        exact (hval'.2.1 (b.1, a.1) hxy).2.2
+        exact (hval'.2.1 (b.val, a.val) hxy).2.2
     safe_dist := fun a b hab hnot => by
-      have hnot' : inPairsB pairs a.1 b.1 = false :=
-        (inPairsB_eq_false pairs a.1 b.1).2 (mt (hmem_iff a b).2 hnot)
-      exact hval'.2.2 a.1 b.1 (fun h => hab (Subtype.ext h)) a.2 b.2 hnot' }
+      have hnot' : inPairsB pairs a.val b.val = false :=
+        (inPairsB_eq_false pairs a.val b.val).2 (mt (hmem_iff a b).2 hnot)
+      exact hval'.2.2 a.val b.val (fun h => hab (Subtype.ext h)) a.property b.property hnot' }
 
 /-- **Full-array Rydberg-to-`QICLean.Circuit` compilation bridge**: whenever `(.rydberg pairs)` is
 valid on `AtomArray.Machine` in a configuration where all atoms lie in `Zone.entangle`, the pairs

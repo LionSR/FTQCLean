@@ -395,7 +395,7 @@ theorem exists_cssFrame (C : CSSCode ι) (hk : C.toStabCode.numLogical = 1) :
   have h2 := LinearCode.finrank_dual_add_finrank C.C_Z
   have hlt : C.C_X < C.C_Z.dual :=
     Submodule.lt_of_le_of_finrank_lt_finrank C.orth (by omega)
-  obtain ⟨u, hu, hux⟩ := IsConcreteLE.exists_of_lt hlt
+  obtain ⟨u, hu, hux⟩ := exists_mem_notMem_of_lt hlt
   have hex : ∃ v ∈ C.C_X.dual, v ⬝ᵥ u ≠ 0 := by
     by_contra h
     push Not at h

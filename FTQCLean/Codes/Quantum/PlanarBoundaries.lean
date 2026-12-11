@@ -377,7 +377,7 @@ theorem rank_smoothHZ (a b : ℕ) : (smoothHZ a b).rank = a * b := by
 
 theorem linearIndependent_smoothHZ (a b : ℕ) : LinearIndependent F2 (smoothHZ a b).row := by
   rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank,
-    ← Matrix.rank_eq_finrank_span_row, rank_smoothHZ]
+    Matrix.finrank_span_range_row, rank_smoothHZ]
   simp
 
 /-- The `Z` checks that remain after removing the faces in `F`. -/
@@ -389,7 +389,7 @@ theorem holeHZ_css (a b : ℕ) (F : Finset (Fin a × Fin b)) :
     smoothHX a b * (holeHZ a b F)ᵀ = 0 := by
   have h := hgpHX_mul_hgpHZ_transpose (openRepCheck a)ᵀ (openRepCheck b)
   ext i f
-  have := congrFun (congrFun h i) f.1
+  have := congrFun (congrFun h i) f.val
   simpa [holeHZ, smoothHX, smoothHZ, Matrix.mul_apply] using this
 
 /-- **A surface code with smooth holes.** The smooth patch with the face operators of the faces
@@ -455,7 +455,7 @@ theorem zDistance_holeCode_le (a b : ℕ) {F : Finset (Fin a × Fin b)} (hF : F.
   obtain ⟨f, hf⟩ := hF
   obtain ⟨h1, h2, h3⟩ := hole_loop_logical a b F hf
   refine (iInf_le (fun x : {x // x ∈ (holeCode a b F).C_X.dual ∧ x ∉ (holeCode a b F).C_Z} =>
-    (hammingNorm x.1 : ℕ∞)) ⟨_, h1, h2⟩).trans ?_
+    (hammingNorm x.val : ℕ∞)) ⟨_, h1, h2⟩).trans ?_
   exact_mod_cast h3
 
 end Planar

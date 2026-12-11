@@ -288,7 +288,7 @@ theorem choose_mul_le_pow {A r : ℕ} (hr : 1 ≤ r) (s : ℕ) :
     _ = (A / r : ℝ) ^ k * ((k : ℝ) ^ k / k.factorial) := by rw [hrat, mul_pow]; ring
     _ ≤ (A / r : ℝ) ^ k * Real.exp k := by gcongr
     _ = (Real.exp 1 * A / r) ^ k := by
-        rw [show Real.exp k = Real.exp 1 ^ k by rw [← Real.exp_nat_mul, mul_one]]
+        rw [show Real.exp k = Real.exp 1 ^ k by rw [← Real.exp_natCast_mul, mul_one]]
         rw [← mul_pow]
         ring
 
@@ -665,10 +665,10 @@ theorem norm_sum_cbad_ne_le (C : BitCircuit Out) {r : ℕ} (hr2 : 2 ≤ r) (hr :
   by_cases h : Ω.Nonempty
   · rw [ite_eq_left h]
     refine sum_congr rfl fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_left (nonempty_iff_ne_empty.mp h)]
+    rw [(mem_filter.mp hΦ).2, ite_eq_left (ne_empty_iff_nonempty.mpr h)]
   · rw [ite_eq_right h]
     refine sum_eq_zero fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (nonempty_iff_ne_empty.mpr h')]
+    rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (ne_empty_iff_nonempty.mp h')]
 
 end BitTower
 
@@ -815,7 +815,7 @@ def labelEquiv (D : BitCircuit Out) : Fin (D.prog.map Prod.fst).length ≃ D.L :
 /-- **The evolution of a bit circuit** as a multilinear function of its location operators: the
 time-ordered product, later locations to the left (eq. (15.34): `∏_L V_L`). -/
 noncomputable def evol (D : BitCircuit Out) (A : Type*) [Ring A] [Algebra ℂ A] :
-    MultilinearMap ℂ (fun _ : D.L => A) A :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : D.L => A) A :=
   (MultilinearMap.mkPiAlgebraFin ℂ _ A).domDomCongr (labelEquiv D)
 
 theorem evol_apply (D : BitCircuit Out) {A : Type*} [Ring A] [Algebra ℂ A] (y : D.L → A) :
@@ -1239,6 +1239,11 @@ theorem cohConst_seven_lt : cohConst (exRecBound 3) 2 (1 / 30000) < 30000 := by
       < (63 * 2.7182818286) ^ 2 * 1.0043 := mul_lt_mul h1 h2 (by positivity) (by positivity)
     _ ≤ 30000 := by norm_num
 
+/- Mathlib's `Real.lt` is an unfoldable pattern-matching definition, and `cohConst` contains the
+power `(1 + 2 q) ^ 63`, so checking a strict inequality on it can make Lean unfold `npowRec`
+recursively. Keep `<` on `ℝ` opaque here. -/
+attribute [local irreducible] Real.instLT
+
 /-- The amplitude `1 / 30000` is below the coherent threshold of the 7-bit repetition code. -/
 theorem lt_threshold_seven :
     (1 / 30000 : ℝ) < thresholdRate (cohConst (exRecBound 3) 2 (1 / 30000)) (2 - 1) := by
@@ -1317,6 +1322,11 @@ theorem cohConst_mono {A r : ℕ} {q q' : ℝ} (hq : 0 ≤ q) (h : q ≤ q') :
   unfold cohConst
   have : (1 + 2 * q) ^ A ≤ (1 + 2 * q') ^ A := pow_le_pow_left₀ (by linarith) (by linarith) _
   gcongr
+
+/- Mathlib's `Real.lt` is an unfoldable pattern-matching definition, and `cohConst` contains the
+power `(1 + 2 q) ^ 63`, so checking a strict inequality on it can make Lean unfold `npowRec`
+recursively. Keep `<` on `ℝ` opaque here. -/
+attribute [local irreducible] Real.instLT
 
 /-- **Theorem 15.5 with its overhead, for the 7-bit repetition code** (Gottesman, Theorem 15.5:
 "the overhead for the fault-tolerant simulation is polylogarithmic in `T / ε`"). For every

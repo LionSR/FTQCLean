@@ -419,7 +419,7 @@ theorem twirl_mul_left {i : ι} {A : Op ι} (hA : twirl i A = A) (X : Op ι) :
     twirl i (A * X) = A * twirl i X := by
   have hA' := (twirl_eq_self_iff i A).1 hA
   ext x y
-  simp only [twirl_apply, avg, mul_apply]
+  simp only [twirl_apply, avg, Matrix.mul_apply]
   by_cases hxy : x i = y i
   · rw [ite_eq_left hxy]
     set F : (ι → ZMod 2) → ℂ := fun z => A (Function.update x i 0) (Function.update z i 0) *
@@ -695,13 +695,13 @@ theorem hsNormSq_le_sq_trace {α : Type} [Fintype α] {ρ : Matrix α α ℂ} (h
     rw [hs, CFC.sqrt_mul_sqrt_self ρ hρ.nonneg]
   set c : α → ℝ := fun x => ∑ z, ‖B z x‖ ^ 2
   have hc : ∑ x, c x = (Bᴴ * B).trace.re := by
-    simp only [c, trace, diag_apply, mul_apply, conjTranspose_apply, Complex.re_sum]
+    simp only [c, trace, diag_apply, Matrix.mul_apply, conjTranspose_apply, Complex.re_sum]
     refine sum_congr rfl fun x _ => sum_congr rfl fun z _ => ?_
     rw [RCLike.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
     norm_cast
   have hentry : ∀ x y, Complex.normSq ((Bᴴ * B) x y) ≤ c x * c y := by
     intro x y
-    rw [Complex.normSq_eq_norm_sq, mul_apply]
+    rw [Complex.normSq_eq_norm_sq, Matrix.mul_apply]
     have h1 : ‖∑ z, Bᴴ x z * B z y‖ ≤ ∑ z, ‖B z x‖ * ‖B z y‖ := by
       refine (norm_sum_le _ _).trans (le_of_eq (sum_congr rfl fun z _ => ?_))
       rw [norm_mul, conjTranspose_apply, norm_star]
@@ -747,7 +747,7 @@ theorem localNormSq_le_of_state {ρ : Op ι} (hρ : ρ.PosSemidef) (htr : ρ.tra
 theorem hsNormSq_sub_le_add {α : Type} [Fintype α] {A B : Matrix α α ℂ} (hA : A.PosSemidef)
     (hB : B.PosSemidef) : hsNormSq (A - B) ≤ hsNormSq A + hsNormSq B := by
   have hcross : ∑ x, ∑ y, (A x y * (starRingEnd ℂ) (B x y)).re = (A * B).trace.re := by
-    simp only [trace, diag_apply, mul_apply, Complex.re_sum]
+    simp only [trace, diag_apply, Matrix.mul_apply, Complex.re_sum]
     refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
     rw [← hB.isHermitian.apply y x, Complex.star_def]
   have h := hA.re_trace_mul_nonneg hB
@@ -870,7 +870,7 @@ theorem normSq_trace_mul_le {α : Type} [Fintype α] (A B : Matrix α α ℂ) :
     Complex.normSq (A * B).trace ≤ hsNormSq A * hsNormSq B := by
   have h1 : ‖(A * B).trace‖ ≤ ∑ p : α × α, ‖A p.1 p.2‖ * ‖B p.2 p.1‖ := by
     rw [Fintype.sum_prod_type]
-    simp only [trace, diag_apply, mul_apply]
+    simp only [trace, diag_apply, Matrix.mul_apply]
     exact (norm_sum_le _ _).trans (sum_le_sum fun x _ => (norm_sum_le _ _).trans
       (le_of_eq (sum_congr rfl fun y _ => norm_mul _ _)))
   have h2 := sum_mul_sq_le_sq_mul_sq univ (fun p : α × α => ‖A p.1 p.2‖) fun p => ‖B p.2 p.1‖
@@ -985,7 +985,7 @@ theorem one_add_sq_pow_lt_two_of_mul_sq_lt_log_two {q : ℝ} {k : ℕ}
   calc (1 + (1 - q) ^ 2) ^ k ≤ Real.exp ((1 - q) ^ 2) ^ k := by
         gcongr
         linarith [Real.add_one_le_exp ((1 - q) ^ 2)]
-    _ = Real.exp (k * (1 - q) ^ 2) := (Real.exp_nat_mul _ k).symm
+    _ = Real.exp (k * (1 - q) ^ 2) := (Real.exp_natCast_mul k _).symm
     _ < Real.exp (Real.log 2) := Real.exp_lt_exp.2 h
     _ = 2 := Real.exp_log two_pos
 

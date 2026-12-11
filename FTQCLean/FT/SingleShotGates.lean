@@ -57,10 +57,10 @@ when every input lies in at most `b` of the sets `nbr x`. -/
 theorem card_le_mul_card_image_pi {nbr : Q → Finset Q} {b : ℕ}
     (hb : ∀ y, #(univ.filter fun x => y ∈ nbr x) ≤ b) (A : Finset Q)
     (g : ∀ x ∈ A, Q) (hg : ∀ x hx, g x hx ∈ nbr x) :
-    #A ≤ b * #(A.attach.image fun x => g x.1 x.2) := by
+    #A ≤ b * #(A.attach.image fun x => g x.val x.property) := by
   rw [← card_attach (s := A)]
   refine card_le_mul_card_image _ _ fun y _ => ?_
-  calc #(A.attach.filter fun x => g x.1 x.2 = y)
+  calc #(A.attach.filter fun x => g x.val x.property = y)
       ≤ #(univ.filter fun x => y ∈ nbr x) := by
         refine card_le_card_of_injOn Subtype.val (by
           intro x hx
@@ -84,7 +84,7 @@ theorem sum_map_ne_zero_le {Ω : Type*} [Fintype Ω] {w : Ω → ℝ} (hw : ∀ 
     (A : Finset Q) :
     ∑ Φ with ∀ x ∈ A, f (v Φ) x ≠ 0, w Φ ≤ ((a : ℝ) * σ) ^ #A := by
   classical
-  set img : (∀ x ∈ A, Q) → Finset Q := fun g => A.attach.image fun x => g x.1 x.2
+  set img : (∀ x ∈ A, Q) → Finset Q := fun g => A.attach.image fun x => g x.val x.property
   have hcover : ∀ Φ, (∀ x ∈ A, f (v Φ) x ≠ 0) → ∃ g ∈ A.pi nbr, ∀ y ∈ img g, v Φ y ≠ 0 := by
     intro Φ hΦ
     have hex : ∀ x ∈ A, ∃ y ∈ nbr x, v Φ y ≠ 0 := fun x hx => by
@@ -94,7 +94,7 @@ theorem sum_map_ne_zero_le {Ω : Type*} [Fintype Ω] {w : Ω → ℝ} (hw : ∀ 
     choose g hg1 hg2 using hex
     refine ⟨g, mem_pi.2 hg1, fun y hy => ?_⟩
     obtain ⟨x, -, rfl⟩ := mem_image.1 hy
-    exact hg2 x.1 x.2
+    exact hg2 x.val x.property
   have hone : ∀ g ∈ A.pi nbr, ∑ Φ with ∀ y ∈ img g, v Φ y ≠ 0, w Φ ≤ σ ^ #A := by
     intro g hg
     have hcard := card_le_mul_card_image_pi hb A g (mem_pi.1 hg)
@@ -490,7 +490,7 @@ theorem single_shot_memory_gates [Finite ι] [DecidableRel (clusterGraph HX G).A
         simpa [fin, mk] using this
       · rw [← hA]
         exact pow_le_pow_left₀ hρ0 hρM _
-    · obtain ⟨k, hk⟩ := nonempty_iff_ne_empty.2 hR
+    · obtain ⟨k, hk⟩ := ne_empty_iff_nonempty.1 hR
       have : (univ.filter fun Φ => A ⊆ fin Φ) = ∅ := by
         refine filter_eq_empty_iff.2 fun Φ _ hA => ?_
         have := hA (mem_toRight.1 hk)

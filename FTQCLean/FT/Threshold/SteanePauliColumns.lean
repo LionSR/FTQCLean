@@ -73,7 +73,7 @@ theorem cxLayer_kraus (v w : Label) (k : (cxLayer v w).Index) :
   rw [CNOT.reindex, ← submatrix_mul_equiv _ _ _ CNOT.columns.symm _]
   change (_ * CNOT.reindex (piKron fun _ : Wire => checkCX)).mulVecLin = _
   rw [CNOT.ideal_matrix, Matrix.mulVecLin_mul]
-  congr 1
+  refine congrArg (fun f : CNOT.EndPair => f.comp CNOT.U.mulVecLin) ?_
   apply CNOT.product_ext
   intro x y
   rw [CNOT.error_product]

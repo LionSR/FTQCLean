@@ -76,9 +76,9 @@ theorem IsOrthonormal.linearIndependent {s : Finset V} (h : IsOrthonormal B s) :
   simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
     map_zero, LinearMap.zero_apply] at ht
   rw [Finset.sum_eq_single t] at ht
-  · rwa [h.1 t t.2, mul_one] at ht
+  · rwa [h.1 t t.property, mul_one] at ht
   · intro u _ hu
-    rw [h.2 u u.2 t t.2 fun e => hu (Subtype.ext e), mul_zero]
+    rw [h.2 u u.property t t.property fun e => hu (Subtype.ext e), mul_zero]
   · simp
 
 /-- An orthonormal set has at most `dim V` elements. -/
@@ -191,7 +191,7 @@ theorem exists_isOrthonormal_card_eq (hB : ∀ x y, B x y = B y x)
   have hww : B w w = 0 := hno_unit w (hproj z)
   -- `s` is not empty, since the form is not alternating
   obtain ⟨e, he⟩ : s.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     rintro rfl
     obtain ⟨x, hx⟩ := hna
     exact hno_unit x (by simp) |> hx
@@ -340,8 +340,9 @@ theorem exists_isSelfDual_of_char_two :
   rw [hb', hb', ← Algebra.traceForm_apply]
   split_ifs with hij
   · subst hij
-    exact hs.1 _ (e.symm i).2
-  · exact hs.2 _ (e.symm i).2 _ (e.symm j).2 fun h => hij (e.symm.injective (Subtype.ext h))
+    exact hs.1 _ (e.symm i).property
+  · exact hs.2 _ (e.symm i).property _ (e.symm j).property
+      fun h => hij (e.symm.injective (Subtype.ext h))
 
 end TraceDualBasis
 

@@ -117,10 +117,10 @@ elements (Gottesman, Proposition 3.9, p. 53). -/
 theorem card_normalizer (S : StabCode ι) :
     Nat.card S.normalizer = 4 * 2 ^ (Fintype.card ι + S.numLogical) := by
   let e : S.normalizer ≃ Symp.dual S.hat × ZMod 4 :=
-    { toFun := fun P => (⟨P.1.toSymp, mem_normalizer_iff_toSymp.1 P.2⟩, P.1.phase)
-      invFun := fun p => ⟨GenPauli.scalar p.2 * GenPauli.ofSymp p.1.1,
-        mem_normalizer_iff_toSymp.2 (by simp [p.1.2])⟩
-      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.1).symm
+    { toFun := fun P => (⟨P.val.toSymp, mem_normalizer_iff_toSymp.1 P.property⟩, P.val.phase)
+      invFun := fun p => ⟨GenPauli.scalar p.2 * GenPauli.ofSymp p.1.val,
+        mem_normalizer_iff_toSymp.2 (by simp [p.1.property])⟩
+      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.val).symm
       right_inv := fun p => Prod.ext (Subtype.ext (by simp)) (by simp [GenPauli.scalar_mul_eq]) }
   rw [Nat.card_congr e, Nat.card_prod, Module.natCard_eq_pow_finrank (K := F2),
     finrank_dual_hat, Nat.card_zmod, Nat.card_zmod, mul_comm]

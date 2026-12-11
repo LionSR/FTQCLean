@@ -438,7 +438,7 @@ theorem blk_inj (q : C.Q) : Function.Injective (blk C q) := fun p p' h => by
 
 /-- **The injection encoder of the register qubit `r`**, on the block of `r`. -/
 def encR (r : RQ C R) : List ((RQ C R × EL) × Op (BQ C.prog)) :=
-  encL.map fun x => ((r, x.1), x.2.map (blk C r.1) (blk_inj C r.1))
+  encL.map fun x => ((r, x.1), x.2.map (blk C r.val) (blk_inj C r.val))
 
 /-- The encoders of all register qubits. -/
 noncomputable def encAll : List ((RQ C R × EL) × Op (BQ C.prog)) :=
@@ -814,7 +814,7 @@ theorem encPart_eq : encPart C R = R.attach.toList.flatMap (encPr C R) := by
 def locRun (β : IL C R → Bool) (F : IL C R → PF) (ω : IL C R → Bool) (r : RQ C R)
     (v : BQ C.prog → Bool) : Pos → Bool :=
   (run (fun e => β (.inl (r, e))) encL (fun e => F (.inl (r, e))) (fun e => ω (.inl (r, e)))
-    ⟨fun p => v (.inl (r.1, p)), 0⟩).v
+    ⟨fun p => v (.inl (r.val, p)), 0⟩).v
 
 theorem encPr_noMeas (r : RQ C R) : ∀ x ∈ encPr C R r, ∀ q, x.2 ≠ .meas q := by
   intro x hx q
@@ -824,7 +824,7 @@ theorem encPr_noMeas (r : RQ C R) : ∀ x ∈ encPr C R r, ∀ q, x.2 ≠ .meas 
   obtain ⟨l, op⟩ := y
   cases op <;> simp_all [Op.map]
 
-theorem encPr_supp (r : RQ C R) : ∀ x ∈ encPr C R r, ∀ b ∈ x.2.supp, ∃ p, b = .inl (r.1, p) := by
+theorem encPr_supp (r : RQ C R) : ∀ x ∈ encPr C R r, ∀ b ∈ x.2.supp, ∃ p, b = .inl (r.val, p) := by
   intro x hx b hb
   simp only [encPr, encR, List.map_map, List.mem_map, Function.comp_apply] at hx
   obtain ⟨y, -, rfl⟩ := hx
@@ -836,24 +836,24 @@ theorem encPr_supp (r : RQ C R) : ∀ x ∈ encPr C R r, ∀ b ∈ x.2.supp, ∃
 theorem run_encPr (β : IL C R → Bool) (F : IL C R → PF) (ω : IL C R → Bool) (r : RQ C R)
     (s : PSt (BQ C.prog) (IL C R)) :
     (run β (encPr C R r) F ω s).r = s.r ∧
-    (∀ b, (∀ p, b ≠ .inl (r.1, p)) → (run β (encPr C R r) F ω s).v b = s.v b) ∧
-    ∀ p, (run β (encPr C R r) F ω s).v (.inl (r.1, p)) = locRun C R β F ω r s.v p := by
+    (∀ b, (∀ p, b ≠ .inl (r.val, p)) → (run β (encPr C R r) F ω s).v b = s.v b) ∧
+    ∀ p, (run β (encPr C R r) F ω s).v (.inl (r.val, p)) = locRun C R β F ω r s.v p := by
   refine ⟨run_r_of_noMeas β _ F ω (encPr_noMeas C R r) s, fun b hb => ?_, fun p => ?_⟩
   · refine run_v_of_notMem β _ F ω (fun x hx hm => ?_) s
     obtain ⟨p, rfl⟩ := encPr_supp C R r x hx b hm
     exact hb p rfl
   · have hlab : Function.Injective fun e : EL => (Sum.inl (r, e) : IL C R) :=
       fun _ _ h => (Prod.mk.inj (Sum.inl_injective h)).2
-    have e1 : encPr C R r = ((encL.map fun x => (x.1, x.2.map (blk C r.1) (blk_inj C r.1))).map
+    have e1 : encPr C R r = ((encL.map fun x => (x.1, x.2.map (blk C r.val) (blk_inj C r.val))).map
         fun x => ((Sum.inl (r, x.1) : IL C R), x.2)) := by
       simp [encPr, encR, Function.comp_def]
     have h1 := run_relab (fun e : EL => (Sum.inl (r, e) : IL C R)) hlab β
-      (encL.map fun x => (x.1, x.2.map (blk C r.1) (blk_inj C r.1))) F ω s
-    have h2 := run_map (blk C r.1) (blk_inj C r.1) (β ∘ fun e : EL => (Sum.inl (r, e) : IL C R))
+      (encL.map fun x => (x.1, x.2.map (blk C r.val) (blk_inj C r.val))) F ω s
+    have h2 := run_map (blk C r.val) (blk_inj C r.val) (β ∘ fun e : EL => (Sum.inl (r, e) : IL C R))
       encL (F ∘ fun e => Sum.inl (r, e)) (ω ∘ fun e => Sum.inl (r, e))
       (PSt.relab (fun e : EL => (Sum.inl (r, e) : IL C R)) s)
     rw [← e1] at h1
-    have h3 := congrArg (fun t => (PSt.comap (blk C r.1) t).v p) h1
+    have h3 := congrArg (fun t => (PSt.comap (blk C r.val) t).v p) h1
     rw [h2] at h3
     simp only [PSt.comap, PSt.relab, Function.comp_apply] at h3
     rw [blk] at h3
@@ -865,9 +865,9 @@ other bits and the records are unchanged. -/
 theorem run_encAll (β : IL C R → Bool) (F : IL C R → PF) (ω : IL C R → Bool) :
     ∀ (l : List (RQ C R)), l.Nodup → ∀ s : PSt (BQ C.prog) (IL C R),
       (run β (l.flatMap (encPr C R)) F ω s).r = s.r ∧
-      (∀ b, (∀ r ∈ l, ∀ p, b ≠ .inl (r.1, p)) → (run β (l.flatMap (encPr C R)) F ω s).v b =
+      (∀ b, (∀ r ∈ l, ∀ p, b ≠ .inl (r.val, p)) → (run β (l.flatMap (encPr C R)) F ω s).v b =
         s.v b) ∧
-      ∀ r ∈ l, ∀ p, (run β (l.flatMap (encPr C R)) F ω s).v (.inl (r.1, p)) =
+      ∀ r ∈ l, ∀ p, (run β (l.flatMap (encPr C R)) F ω s).v (.inl (r.val, p)) =
         locRun C R β F ω r s.v p := by
   intro l
   induction l with
@@ -922,7 +922,7 @@ def encErr (βe : EL → Bool) (Fp : IL C R → PF) (r : RQ C R) : Pos → Bool 
 /-- The faults of `FT(C)` carrying the errors of the encoders, at the first waits. -/
 noncomputable def dltAll (wl : C.Q → C.L) (βe : EL → Bool) (Fp : IL C R → PF) :
     BS5Tower.Site C.prog → PF :=
-  ∑ r : RQ C R, dltF (wl r.1) (encErr C R βe Fp r)
+  ∑ r : RQ C R, dltF (wl r.val) (encErr C R βe Fp r)
 
 /-- The encoded initial point: the fault-free encoder outputs on the register blocks, zero on
 the other blocks, the ancillas unchanged. -/
@@ -934,7 +934,7 @@ def vStar (βe : EL → Bool) (ω : IL C R → Bool) (X : BQ C.prog → Bool) : 
 
 /-- The sum of the encoder errors on the register blocks. -/
 noncomputable def errAll (βe : EL → Bool) (Fp : IL C R → PF) : BQ C.prog → Bool :=
-  ∑ r : RQ C R, blkE r.1 (encErr C R βe Fp r)
+  ∑ r : RQ C R, blkE r.val (encErr C R βe Fp r)
 
 /-- The other blocks, as they are at the start. -/
 def junk (X : BQ C.prog → Bool) : BQ C.prog → Bool
@@ -942,24 +942,24 @@ def junk (X : BQ C.prog → Bool) : BQ C.prog → Bool
   | .inr _ => false
 
 theorem blkE_sum_apply (e : RQ C R → Pos → Bool) (q : C.Q) (p : Pos) :
-    (∑ r : RQ C R, blkE (P := C.prog) r.1 (e r)) (.inl (q, p)) =
+    (∑ r : RQ C R, blkE (P := C.prog) r.val (e r)) (.inl (q, p)) =
       if h : q ∈ R then e ⟨q, h⟩ p else false := by
   rw [Finset.sum_apply]
   split_ifs with h
   · rw [Finset.sum_eq_single ⟨q, h⟩]
     · simp [blkE]
     · intro r _ hr
-      have : q ≠ r.1 := fun he => hr (Subtype.ext he.symm)
+      have : q ≠ r.val := fun he => hr (Subtype.ext he.symm)
       rw [show (0 : Bool) = false from rfl]
       simp [blkE, this]
     · simp
   · refine Finset.sum_eq_zero fun r _ => ?_
-    have : q ≠ r.1 := fun he => h (he ▸ r.2)
+    have : q ≠ r.val := fun he => h (he ▸ r.property)
     simp [blkE, this]
     rfl
 
 theorem blkE_sum_inr (e : RQ C R → Pos → Bool) (a : Lnk C.prog × Chk) :
-    (∑ r : RQ C R, blkE (P := C.prog) r.1 (e r)) (.inr a) = false := by
+    (∑ r : RQ C R, blkE (P := C.prog) r.val (e r)) (.inr a) = false := by
   rw [Finset.sum_apply]
   exact Finset.sum_eq_zero fun r _ => rfl
 
@@ -1032,7 +1032,7 @@ theorem picture_core {wl : C.Q → C.L} (hok : InjOK C R wl) (βe : EL → Bool)
         rfl
       · rw [hTo _ fun r _ p' he => h (by
           have := (Prod.mk.inj (Sum.inl_injective he)).1
-          rw [this]; exact r.2)]
+          rw [this]; exact r.property)]
         rw [Pi.add_apply, errAll, blkE_sum_apply]
         simp [vStar, junk, h]
     · rw [hTo _ fun r _ p' he => Sum.inr_ne_inl he]
@@ -1053,7 +1053,7 @@ theorem picture_core {wl : C.Q → C.L} (hok : InjOK C R wl) (βe : EL → Bool)
   have hmove : run βf (BS5Tower.ftProg C.prog) 0 0 ⟨errAll C R βe Fp, 0⟩ =
       run βf (BS5Tower.ftProg C.prog) (dltAll C R wl βe Fp) 0 0 := by
     refine run_sum βf _ univ _ _ fun r _ => ?_
-    obtain ⟨pre, post, hs, hpre⟩ := hok.wait r.1 r.2
+    obtain ⟨pre, post, hs, hpre⟩ := hok.wait r.val r.property
     exact frame_move βf C.nodup hs hpre _
   have z0 : (0 : PSt (BQ C.prog) (BS5Tower.Site C.prog)) + 0 = 0 := by ext <;> simp
   have hlin1 := run_add βf (BS5Tower.ftProg C.prog) F' 0 ω' 0 ⟨vStar C R βe ω X, 0⟩
@@ -1105,7 +1105,7 @@ faulty location. -/
 noncomputable def phiS (wl : C.Q → C.L) (Φ : Finset (IL C R)) : Finset (BS5Tower.Site C.prog) :=
   Φ.preimage Sum.inr Sum.inr_injective.injOn ∪
     (univ.filter fun r : RQ C R => ∃ e, (Sum.inl (r, e) : IL C R) ∈ Φ).biUnion
-      fun r => univ.image (BS5Tower.gs C.prog (wl r.1))
+      fun r => univ.image (BS5Tower.gs C.prog (wl r.val))
 
 /-- The faults of `FT(C)` of the simulation: the faults of the sites of `FT(C)` and the encoder
 errors at the first waits, in both pictures. -/
@@ -1144,7 +1144,7 @@ theorem dltAll_eq_zero (wl : C.Q → C.L) (βe : EL → Bool) (Fp : IL C R → P
       rw [run_zero]
       rfl
     rw [he]
-    exact dltF_zero C (wl r.1) s
+    exact dltF_zero C (wl r.val) s
 
 theorem simF_eq_zero (wl : C.Q → C.L) {Φ : Finset (IL C R)} {F : IL C R → Fault}
     (hF : ∀ s, s ∉ Φ → F s = 0) (s : BS5Tower.Site C.prog) (hs : s ∉ phiS C R wl Φ) :
@@ -1520,13 +1520,13 @@ path, the Born rule on `ρ`. -/
 noncomputable def cnoisy (D : Circuit Out) (ρ : Matrix (D.Q → F2) (D.Q → F2) ℂ)
     (hρ : MTower.IsDensity ρ) : NoisyCircuit D.L Out where
   Real Φ := {F : D.L → Fault // ∀ l, l ∉ Φ → F l = 0}
-  out F := bornLawI D ρ F.1
+  out F := bornLawI D ρ F.val
   ideal := bornLawI D ρ 0
-  isProbDist_out F := isProbDist_bornLawI D hρ F.1
+  isProbDist_out F := isProbDist_bornLawI D hρ F.val
   isProbDist_ideal := isProbDist_bornLawI D hρ 0
   out_empty F := by
-    have : F.1 = 0 := funext fun l => F.2 l (Finset.notMem_empty l)
-    change bornLawI D ρ F.1 = _
+    have : F.val = 0 := funext fun l => F.property l (Finset.notMem_empty l)
+    change bornLawI D ρ F.val = _
     rw [this]
 
 open Classical in
@@ -1536,7 +1536,7 @@ the encoder of `r`. -/
 noncomputable def malInj (wl : C.Q → C.L) (l : C.L) : Finset (Finset (IL C R)) :=
   (((wir C.nodup).exRec (Le := ELab) (Lg := fun _ => Pos) l fun _ => false).powersetCard 3).image
       (Finset.map ⟨Sum.inr, Sum.inr_injective⟩) ∪
-    (univ.filter fun r : RQ C R => wl r.1 = l).biUnion
+    (univ.filter fun r : RQ C R => wl r.val = l).biUnion
       fun r => univ.image fun e : EL => ({Sum.inl (r, e)} : Finset (IL C R))
 
 /-- **Level reduction with injection** (Lemma 14.5, Theorem 14.6 and Gottesman's
@@ -1551,7 +1551,7 @@ noncomputable def injReduction {wl : C.Q → C.L} (hok : InjOK C R wl)
   bad Φ := badS C.nodup (phiS C R wl Φ)
   malignant l := malInj C R wl l
   sim {Φ} F := by
-    obtain ⟨G, hG, hlaw⟩ := bornLawI_inj C R hok F.2
+    obtain ⟨G, hG, hlaw⟩ := bornLawI_inj C R hok F.property
     exact ⟨⟨G, hG⟩, (hlaw ρ).symm⟩
   exists_disjoint_witness Φ := by
     classical
@@ -1560,7 +1560,7 @@ noncomputable def injReduction {wl : C.Q → C.L} (hok : InjOK C R wl)
     -- a bad location whose witness meets the encoder part is the first wait of a faulty
     -- register qubit
     have key : ∀ l, (∃ s ∈ g l, (Sum.inr s : IL C R) ∉ Φ) → l ∈ badS C.nodup (phiS C R wl Φ) →
-        ∃ r : RQ C R, wl r.1 = l ∧ ∃ e, (Sum.inl (r, e) : IL C R) ∈ Φ := by
+        ∃ r : RQ C R, wl r.val = l ∧ ∃ e, (Sum.inl (r, e) : IL C R) ∈ Φ := by
       intro l ⟨s, hs, hsΦ⟩ hl
       have hsP := (hg l hl).2 hs
       rcases Finset.mem_union.mp hsP with h1 | h2
@@ -1620,13 +1620,13 @@ theorem sum_biUnion_le_of_nonneg {α ι : Type} [DecidableEq α] (s : Finset ι)
 omit [Fintype Out] [DecidableEq Out] in
 /-- At most one register qubit has a given first location. -/
 theorem card_wl_le_one {wl : C.Q → C.L} (hok : InjOK C R wl) (l : C.L) :
-    #(univ.filter fun r : RQ C R => wl r.1 = l) ≤ 1 := by
+    #(univ.filter fun r : RQ C R => wl r.val = l) ≤ 1 := by
   refine Finset.card_le_one.mpr fun r hr r' hr' => ?_
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr hr'
-  obtain ⟨pre, post, hs, -⟩ := hok.wait r.1 r.2
-  obtain ⟨pre', post', hs', -⟩ := hok.wait r'.1 r'.2
-  have m1 : (wl r.1, Op.wait r.1) ∈ C.prog := by rw [hs]; simp
-  have m2 : (wl r'.1, Op.wait r'.1) ∈ C.prog := by rw [hs']; simp
+  obtain ⟨pre, post, hs, -⟩ := hok.wait r.val r.property
+  obtain ⟨pre', post', hs', -⟩ := hok.wait r'.val r'.property
+  have m1 : (wl r.val, Op.wait r.val) ∈ C.prog := by rw [hs]; simp
+  have m2 : (wl r'.val, Op.wait r'.val) ∈ C.prog := by rw [hs']; simp
   have := List.inj_on_of_nodup_map C.nodup m1 m2 (by rw [hr, hr'])
   simp only [Prod.mk.injEq, Op.wait.injEq] at this
   exact Subtype.ext this.2
@@ -1645,7 +1645,7 @@ theorem rate_injReduction_le {wl : C.Q → C.L} (hok : InjOK C R wl)
   change ∑ S ∈ malInj C R wl l, ∏ x ∈ S, p x ≤ _
   set A : Finset (Finset (IL C R)) := (((wir C.nodup).exRec (Le := ELab) (Lg := fun _ => Pos) l
     fun _ => false).powersetCard 3).image (Finset.map ⟨Sum.inr, Sum.inr_injective⟩)
-  set B : Finset (Finset (IL C R)) := (univ.filter fun r : RQ C R => wl r.1 = l).biUnion
+  set B : Finset (Finset (IL C R)) := (univ.filter fun r : RQ C R => wl r.val = l).biUnion
     fun r => univ.image fun e : EL => ({Sum.inl (r, e)} : Finset (IL C R))
   have hnn : ∀ S : Finset (IL C R), 0 ≤ ∏ x ∈ S, p x := fun S => Finset.prod_nonneg fun x _ => hp0 x
   have hsplit : ∑ S ∈ A ∪ B, ∏ x ∈ S, p x ≤ ∑ S ∈ A, ∏ x ∈ S, p x + ∑ S ∈ B, ∏ x ∈ S, p x := by
@@ -1668,7 +1668,7 @@ theorem rate_injReduction_le {wl : C.Q → C.L} (hok : InjOK C R wl)
     exact Nat.cast_le.mpr (Nat.choose_le_choose 3 (BS5Tower.card_exRec_le C l _))
   have hB : ∑ S ∈ B, ∏ x ∈ S, p x ≤ 50 * q := by
     refine (sum_biUnion_le_of_nonneg _ _ _ fun S => hnn S).trans ?_
-    have hr : ∀ r ∈ univ.filter fun r : RQ C R => wl r.1 = l,
+    have hr : ∀ r ∈ univ.filter fun r : RQ C R => wl r.val = l,
         ∑ S ∈ univ.image (fun e : EL => ({Sum.inl (r, e)} : Finset (IL C R))), ∏ x ∈ S, p x ≤
           50 * q := by
       intro r _
@@ -1682,7 +1682,7 @@ theorem rate_injReduction_le {wl : C.Q → C.L} (hok : InjOK C R wl)
     rw [Finset.sum_const, nsmul_eq_mul]
     have h1 := card_wl_le_one C R hok l
     have h50 : 0 ≤ 50 * q := by positivity
-    calc (#(univ.filter fun r : RQ C R => wl r.1 = l) : ℝ) * (50 * q) ≤ 1 * (50 * q) :=
+    calc (#(univ.filter fun r : RQ C R => wl r.val = l) : ℝ) * (50 * q) ≤ 1 * (50 * q) :=
           mul_le_mul_of_nonneg_right (by exact_mod_cast h1) h50
       _ = 50 * q := one_mul _
   exact hsplit.trans (add_le_add hA hB)

@@ -1026,7 +1026,7 @@ def bitSuppQ (Pc : LocGadget Qa Lc ((ι → F2) → ℂ)) (ea : ι → Qa) :
 /-- A layer of fault locations of the register `ι ⊕ Qa` acting on `ι ⊕ ea (ι)`, read on the two
 blocks, after the matrix `F`. -/
 noncomputable def layerR (ea : ι → Qa) (F : Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ) :
-    MultilinearMap ℂ (fun _ : ι => Matrix (ι ⊕ Qa → F2) (ι ⊕ Qa → F2) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun _ : ι => Matrix (ι ⊕ Qa → F2) (ι ⊕ Qa → F2) ℂ)
       (Matrix (ι ⊕ ι → F2) (ι ⊕ ι → F2) ℂ) :=
   (LinearMap.mulRight ℂ F).compMultilinearMap
     ((prodML ι _).compLinearMap fun _ => restrictLin (Sum.map id ea))

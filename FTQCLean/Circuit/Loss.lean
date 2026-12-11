@@ -172,7 +172,7 @@ supercheck rank satisfies `S.rank ≤ (S.superchecks L).rank + 2 * L.card`
 theorem rank_superchecks_ge (S : StabCode ι) (L : Finset ι) :
     S.rank ≤ (S.superchecks L).rank + 2 * L.card := by
   let res : S.hat →ₗ[F2] ({i // i ∈ L} → F2 × F2) :=
-    { toFun := fun v i => (Symp.x v.1 i.1, Symp.z v.1 i.1)
+    { toFun := fun v i => (Symp.x v.val i.val, Symp.z v.val i.val)
       map_add' := fun v w => by ext i <;> rfl
       map_smul' := fun c v => by ext i <;> rfl }
   have hker : (LinearMap.ker res).map S.hat.subtype = (S.superchecks L).hat := by
@@ -368,7 +368,7 @@ theorem finrank_le_finrank_inf_vanishingOn_add {ι : Type*} [Finite ι] (C : Lin
     (L : Finset ι) :
     finrank F2 C ≤ finrank F2 (C ⊓ vanishingOn L : LinearCode F2 ι) + L.card := by
   let res : C →ₗ[F2] ({i // i ∈ L} → F2) :=
-    { toFun := fun x i => x.1 i.1
+    { toFun := fun x i => x.val i.val
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
   have hker : (LinearMap.ker res).map C.subtype = C ⊓ vanishingOn L := by
@@ -636,7 +636,7 @@ theorem given_none (c : CliffordCircuit Q) (ℓ : LossPattern Q c.length)
   have hmap : c.given ℓ = (List.finRange c.length).map (fun i : Fin c.length => c[i.val]) := by
     unfold given
     rw [← List.filterMap_eq_map]
-    refine List.filterMap_congr fun i _ => ?_
+    refine List.filterMap_congr rfl fun i _ => ?_
     simp [hnodrop i]
   rw [hmap]
   refine List.ext_getElem (by simp) fun n hn _ => ?_
@@ -761,7 +761,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 def sympSupportedEquiv (L : Finset ι) :
     {v : Symp ι F2 // Symp.support v ⊆ L} ≃
       ({i // i ∈ L} → F2) × ({i // i ∈ L} → F2) where
-  toFun v := (fun i => Symp.x v.1 i.1, fun i => Symp.z v.1 i.1)
+  toFun v := (fun i => Symp.x v.val i.val, fun i => Symp.z v.val i.val)
   invFun p :=
     ⟨Symp.mk (fun i => if h : i ∈ L then p.1 ⟨i, h⟩ else 0)
         (fun i => if h : i ∈ L then p.2 ⟨i, h⟩ else 0), by
@@ -773,11 +773,11 @@ def sympSupportedEquiv (L : Finset ι) :
     apply Symp.ext_xz <;> funext i
     · by_cases hi : i ∈ L
       · simp [hi]
-      · have hnot : i ∉ Symp.support v.1 := fun h => hi (v.2 h)
+      · have hnot : i ∉ Symp.support v.val := fun h => hi (v.property h)
         simp [hi, (Symp.notMem_support.1 hnot).1]
     · by_cases hi : i ∈ L
       · simp [hi]
-      · have hnot : i ∉ Symp.support v.1 := fun h => hi (v.2 h)
+      · have hnot : i ∉ Symp.support v.val := fun h => hi (v.property h)
         simp [hi, (Symp.notMem_support.1 hnot).2]
   right_inv p := by
     apply Prod.ext <;> funext ⟨i, hi⟩ <;> simp [hi]
@@ -807,14 +807,14 @@ noncomputable def pauliDepolarize (L : Finset ι) (ρ : Matrix (ι → F2) (ι �
     Matrix (ι → F2) (ι → F2) ℂ :=
   ((4 : ℂ) ^ L.card)⁻¹ •
     ∑ v : {v : Symp ι F2 // Symp.support v ⊆ L},
-      Pauli.toMatrix (Pauli.herm v.1) * ρ * (Pauli.toMatrix (Pauli.herm v.1))ᴴ
+      Pauli.toMatrix (Pauli.herm v.val) * ρ * (Pauli.toMatrix (Pauli.herm v.val))ᴴ
 
 /-- Equivalent presentation of `pauliDepolarize` using phaseless operators `Pauli.ofSymp v`. -/
 theorem pauliDepolarize_eq_ofSymp (L : Finset ι) (ρ : Matrix (ι → F2) (ι → F2) ℂ) :
     pauliDepolarize L ρ =
       ((4 : ℂ) ^ L.card)⁻¹ •
         ∑ v : {v : Symp ι F2 // Symp.support v ⊆ L},
-          Pauli.toMatrix (Pauli.ofSymp v.1) * ρ * (Pauli.toMatrix (Pauli.ofSymp v.1))ᴴ := by
+          Pauli.toMatrix (Pauli.ofSymp v.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp v.val))ᴴ := by
   unfold pauliDepolarize
   refine congrArg (((4 : ℂ) ^ L.card)⁻¹ • ·) (Finset.sum_congr rfl fun v _ => ?_)
   exact toMatrix_conj_eq_of_toSymp_eq
@@ -826,9 +826,9 @@ theorem pauliDepolarize_eq_ofSymp (L : Finset ι) (ρ : Matrix (ι → F2) (ι �
   rw [pauliDepolarize_eq_ofSymp]
   have huniq : ∀ v : {v : Symp ι F2 // Symp.support v ⊆ (∅ : Finset ι)},
       v = ⟨0, by simp⟩ := fun v =>
-    Subtype.ext (Symp.support_eq_empty.1 (Finset.subset_empty.1 v.2))
+    Subtype.ext (Symp.support_eq_empty.1 (Finset.subset_empty.1 v.property))
   have hsum : (∑ v : {v : Symp ι F2 // Symp.support v ⊆ (∅ : Finset ι)},
-      Pauli.toMatrix (Pauli.ofSymp v.1) * ρ * (Pauli.toMatrix (Pauli.ofSymp v.1))ᴴ) = ρ := by
+      Pauli.toMatrix (Pauli.ofSymp v.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp v.val))ᴴ) = ρ := by
     rw [Finset.sum_eq_single ⟨0, by simp⟩ (fun v _ hv => absurd (huniq v) hv)
       (fun h => absurd (Finset.mem_univ _) h)]
     have h0 : (Pauli.ofSymp (0 : Symp ι F2) : Pauli ι) = 1 := GenPauli.ext rfl rfl rfl
@@ -887,15 +887,15 @@ theorem pauliDepolarize_eq_partialTrace_tensor_id (L : Finset ι)
     Matrix.placeOn_apply]
   have hreidx :
       (∑ v : {v : Symp ι F2 // Symp.support v ⊆ L},
-        (Pauli.toMatrix (Pauli.ofSymp v.1) * ρ * (Pauli.toMatrix (Pauli.ofSymp v.1))ᴴ) t s) =
+        (Pauli.toMatrix (Pauli.ofSymp v.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp v.val))ᴴ) t s) =
       (∑ z' : {i // i ∈ L} → F2,
-        Pauli.phaseChar (F2.toPhase (z' ⬝ᵥ fun i : {i // i ∈ L} => (t + s) i.1))) *
+        Pauli.phaseChar (F2.toPhase (z' ⬝ᵥ fun i : {i // i ∈ L} => (t + s) i.val))) *
       (∑ x' : {i // i ∈ L} → F2, ρ (t + extL x') (s + extL x')) := by
     rw [← Equiv.sum_comp (sympSupportedEquiv L).symm, Fintype.sum_prod_type]
     have hterm : ∀ x' z' : {i // i ∈ L} → F2,
-        (Pauli.toMatrix (Pauli.ofSymp ((sympSupportedEquiv L).symm (x', z')).1) * ρ *
-          (Pauli.toMatrix (Pauli.ofSymp ((sympSupportedEquiv L).symm (x', z')).1))ᴴ) t s =
-        Pauli.phaseChar (F2.toPhase (z' ⬝ᵥ fun i : {i // i ∈ L} => (t + s) i.1)) *
+        (Pauli.toMatrix (Pauli.ofSymp ((sympSupportedEquiv L).symm (x', z')).val) * ρ *
+          (Pauli.toMatrix (Pauli.ofSymp ((sympSupportedEquiv L).symm (x', z')).val))ᴴ) t s =
+        Pauli.phaseChar (F2.toPhase (z' ⬝ᵥ fun i : {i // i ∈ L} => (t + s) i.val)) *
           ρ (t + extL x') (s + extL x') := fun x' z' => by
       change (Pauli.toMatrix (Pauli.ofSymp (Symp.mk (extL x') (extL z'))) * ρ *
         (Pauli.toMatrix (Pauli.ofSymp (Symp.mk (extL x') (extL z'))))ᴴ) t s = _
@@ -912,7 +912,7 @@ theorem pauliDepolarize_eq_partialTrace_tensor_id (L : Finset ι)
       have hfilt : Finset.univ.filter (· ∈ L) = L := by ext i; simp
       rw [hfilt, ← Finset.sum_attach L]
       refine Finset.sum_congr rfl fun i _ => ?_
-      simp [i.2]
+      simp [i.property]
     simp_rw [hterm]
     rw [Finset.sum_comm, Finset.sum_mul]
     refine Finset.sum_congr rfl fun z' _ => ?_
@@ -920,19 +920,19 @@ theorem pauliDepolarize_eq_partialTrace_tensor_id (L : Finset ι)
   rw [hreidx]
   have hzsum :
       (∑ z' : {i // i ∈ L} → F2,
-        Pauli.phaseChar (F2.toPhase (z' ⬝ᵥ fun i : {i // i ∈ L} => (t + s) i.1))) =
+        Pauli.phaseChar (F2.toPhase (z' ⬝ᵥ fun i : {i // i ∈ L} => (t + s) i.val))) =
       if ∀ i ∈ L, t i = s i then (2 : ℂ) ^ L.card else 0 := by
     have hsum := GenPauli.sum_dotChar Pauli.isPrimitive_phaseChar_toPhase
-      (fun i : {i // i ∈ L} => (t + s) i.1)
+      (fun i : {i // i ∈ L} => (t + s) i.val)
     simp only [GenPauli.dotChar_apply, AddChar.compAddMonoidHom_apply, ZMod.card,
       Nat.cast_ofNat, Fintype.card_coe] at hsum
     have hcomm : (∑ z' : {i // i ∈ L} → F2,
-        Pauli.phaseChar (F2.toPhase (z' ⬝ᵥ fun i : {i // i ∈ L} => (t + s) i.1))) =
+        Pauli.phaseChar (F2.toPhase (z' ⬝ᵥ fun i : {i // i ∈ L} => (t + s) i.val))) =
       ∑ z' : {i // i ∈ L} → F2,
-        Pauli.phaseChar (F2.toPhase ((fun i : {i // i ∈ L} => (t + s) i.1) ⬝ᵥ z')) :=
+        Pauli.phaseChar (F2.toPhase ((fun i : {i // i ∈ L} => (t + s) i.val) ⬝ᵥ z')) :=
       Finset.sum_congr rfl fun z' _ => by rw [dotProduct_comm]
     rw [hcomm, hsum]
-    have hiff : (fun i : {i // i ∈ L} => (t + s) i.1) = 0 ↔ ∀ i ∈ L, t i = s i := by
+    have hiff : (fun i : {i // i ∈ L} => (t + s) i.val) = 0 ↔ ∀ i ∈ L, t i = s i := by
       simp only [funext_iff, Pi.add_apply, Pi.zero_apply, Subtype.forall]
       refine forall₂_congr fun i _ => ?_
       generalize t i = a; generalize s i = b
@@ -947,11 +947,11 @@ theorem pauliDepolarize_eq_partialTrace_tensor_id (L : Finset ι)
     simp only [smul_eq_mul, Matrix.reducedOn_apply]
     have hxsum : (∑ x' : {i // i ∈ L} → F2, ρ (t + extL x') (s + extL x')) =
         ∑ y : {i // i ∉ Lᶜ} → F2,
-          ρ ((Register.cut (fun _ : ι => F2) Lᶜ).symm (fun v => t v.1, y))
-            ((Register.cut (fun _ : ι => F2) Lᶜ).symm (fun v => s v.1, y)) := by
+          ρ ((Register.cut (fun _ : ι => F2) Lᶜ).symm (fun v => t v.val, y))
+            ((Register.cut (fun _ : ι => F2) Lᶜ).symm (fun v => s v.val, y)) := by
       let e : ({i // i ∈ L} → F2) ≃ ({i // i ∉ Lᶜ} → F2) :=
-        { toFun := fun x' i => t i.1 + x' ⟨i.1, Finset.notMem_compl.mp i.2⟩
-          invFun := fun y i => t i.1 + y ⟨i.1, Finset.notMem_compl.mpr i.2⟩
+        { toFun := fun x' i => t i.val + x' ⟨i.val, Finset.notMem_compl.mp i.property⟩
+          invFun := fun y i => t i.val + y ⟨i.val, Finset.notMem_compl.mpr i.property⟩
           left_inv := fun x' => funext fun i => by
             simp [← add_assoc, CharTwo.add_self_eq_zero]
           right_inv := fun y => funext fun i => by
@@ -1011,16 +1011,16 @@ theorem pauliDepolarize_singleton (q : ι) (ρ : Matrix (ι → F2) (ι → F2) 
     fun f => Fin.sum_univ_two f
   rw [← Equiv.sum_comp (e.trans (sympSupportedEquiv {q}).symm), Fintype.sum_prod_type]
   simp_rw [hsum2]
-  have h00 : ((sympSupportedEquiv {q}).symm (e (0, 0))).1 = (1 : Pauli ι).toSymp := by
+  have h00 : ((sympSupportedEquiv {q}).symm (e (0, 0))).val = (1 : Pauli ι).toSymp := by
     apply Symp.ext_xz <;> funext i <;> by_cases hi : i = q <;>
       simp [sympSupportedEquiv, e, hi]
-  have h10 : ((sympSupportedEquiv {q}).symm (e (1, 0))).1 = (Pauli.X q : Pauli ι).toSymp := by
+  have h10 : ((sympSupportedEquiv {q}).symm (e (1, 0))).val = (Pauli.X q : Pauli ι).toSymp := by
     apply Symp.ext_xz <;> funext i <;> by_cases hi : i = q <;>
       simp [sympSupportedEquiv, e, hi, GenPauli.toSymp]
-  have h01 : ((sympSupportedEquiv {q}).symm (e (0, 1))).1 = (Pauli.Z q : Pauli ι).toSymp := by
+  have h01 : ((sympSupportedEquiv {q}).symm (e (0, 1))).val = (Pauli.Z q : Pauli ι).toSymp := by
     apply Symp.ext_xz <;> funext i <;> by_cases hi : i = q <;>
       simp [sympSupportedEquiv, e, hi, GenPauli.toSymp]
-  have h11 : ((sympSupportedEquiv {q}).symm (e (1, 1))).1 = (Pauli.Y q : Pauli ι).toSymp := by
+  have h11 : ((sympSupportedEquiv {q}).symm (e (1, 1))).val = (Pauli.Y q : Pauli ι).toSymp := by
     apply Symp.ext_xz <;> funext i <;> by_cases hi : i = q <;>
       simp [sympSupportedEquiv, e, hi, GenPauli.toSymp, Pauli.Y]
   have hc00 := toMatrix_conj_eq_of_toSymp_eq
@@ -1065,8 +1065,8 @@ theorem pauliDepolarize_univ (ρ : Matrix (ι → F2) (ι → F2) ℂ) :
     simp only [Matrix.trace, Matrix.diag_apply]
     rw [Register.sum_cut (X := fun _ : ι => F2) (∅ : Finset ι) (fun σ => ρ σ σ)]
     have huniq : ∀ a : {i // i ∈ (∅ : Finset ι)} → F2,
-        a = fun v => t v.1 := fun a => funext fun v => (Finset.notMem_empty v.1 v.2).elim
-    rw [Finset.sum_eq_single (fun v : {i // i ∈ (∅ : Finset ι)} => t v.1)
+        a = fun v => t v.val := fun a => funext fun v => (Finset.notMem_empty v.val v.property).elim
+    rw [Finset.sum_eq_single (fun v : {i // i ∈ (∅ : Finset ι)} => t v.val)
       (fun a _ ha => absurd (huniq a) ha) (fun h => absurd (Finset.mem_univ _) h)]
   · have hne : ¬ ∀ v, t v = s v := fun h => hts (funext h)
     rw [ite_eq_right hne, ite_eq_right hts]
@@ -1080,16 +1080,16 @@ theorem pauliDepolarize_conj_pauli_of_support_subset {L : Finset ι} {P : Pauli 
   have hadd : ∀ v : Symp ι F2, Symp.support v ⊆ L → Symp.support (v + P.toSymp) ⊆ L :=
     fun v hv => (Symp.support_add_subset v P.toSymp).trans (Finset.union_subset hv hP)
   let e : {v : Symp ι F2 // Symp.support v ⊆ L} ≃ {v : Symp ι F2 // Symp.support v ⊆ L} :=
-    { toFun := fun v => ⟨v.1 + P.toSymp, hadd v.1 v.2⟩
-      invFun := fun v => ⟨v.1 + P.toSymp, hadd v.1 v.2⟩
+    { toFun := fun v => ⟨v.val + P.toSymp, hadd v.val v.property⟩
+      invFun := fun v => ⟨v.val + P.toSymp, hadd v.val v.property⟩
       left_inv := fun v => Subtype.ext (by
         ext i; simp [add_assoc, CharTwo.add_self_eq_zero])
       right_inv := fun v => Subtype.ext (by
         ext i; simp [add_assoc, CharTwo.add_self_eq_zero]) }
   refine Fintype.sum_equiv e _ _ fun v => ?_
-  have hmul : Pauli.toMatrix (Pauli.ofSymp v.1) * (Pauli.toMatrix P * ρ * (Pauli.toMatrix P)ᴴ) *
-      (Pauli.toMatrix (Pauli.ofSymp v.1))ᴴ =
-      Pauli.toMatrix (Pauli.ofSymp v.1 * P) * ρ * (Pauli.toMatrix (Pauli.ofSymp v.1 * P))ᴴ := by
+  have hmul : Pauli.toMatrix (Pauli.ofSymp v.val) * (Pauli.toMatrix P * ρ * (Pauli.toMatrix P)ᴴ) *
+      (Pauli.toMatrix (Pauli.ofSymp v.val))ᴴ =
+      Pauli.toMatrix (Pauli.ofSymp v.val * P) * ρ * (Pauli.toMatrix (Pauli.ofSymp v.val * P))ᴴ := by
     simp only [map_mul, Matrix.conjTranspose_mul, Matrix.mul_assoc]
   rw [hmul]
   exact toMatrix_conj_eq_of_toSymp_eq
@@ -1107,16 +1107,16 @@ theorem pauliDepolarize_comp (L₁ L₂ : Finset ι) (ρ : Matrix (ι → F2) (�
   rw [← Fintype.sum_prod_type']
   have hstep : ∀ p : {v : Symp ι F2 // Symp.support v ⊆ L₁} ×
       {v : Symp ι F2 // Symp.support v ⊆ L₂},
-      Pauli.toMatrix (Pauli.ofSymp p.1.1) *
-        (Pauli.toMatrix (Pauli.ofSymp p.2.1) * ρ * (Pauli.toMatrix (Pauli.ofSymp p.2.1))ᴴ) *
-        (Pauli.toMatrix (Pauli.ofSymp p.1.1))ᴴ =
-      Pauli.toMatrix (Pauli.ofSymp (p.1.1 + p.2.1)) * ρ *
-        (Pauli.toMatrix (Pauli.ofSymp (p.1.1 + p.2.1)))ᴴ := fun p => by
-    have hmul : Pauli.toMatrix (Pauli.ofSymp p.1.1) *
-        (Pauli.toMatrix (Pauli.ofSymp p.2.1) * ρ * (Pauli.toMatrix (Pauli.ofSymp p.2.1))ᴴ) *
-        (Pauli.toMatrix (Pauli.ofSymp p.1.1))ᴴ =
-        Pauli.toMatrix (Pauli.ofSymp p.1.1 * Pauli.ofSymp p.2.1) * ρ *
-          (Pauli.toMatrix (Pauli.ofSymp p.1.1 * Pauli.ofSymp p.2.1))ᴴ := by
+      Pauli.toMatrix (Pauli.ofSymp p.1.val) *
+        (Pauli.toMatrix (Pauli.ofSymp p.2.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp p.2.val))ᴴ) *
+        (Pauli.toMatrix (Pauli.ofSymp p.1.val))ᴴ =
+      Pauli.toMatrix (Pauli.ofSymp (p.1.val + p.2.val)) * ρ *
+        (Pauli.toMatrix (Pauli.ofSymp (p.1.val + p.2.val)))ᴴ := fun p => by
+    have hmul : Pauli.toMatrix (Pauli.ofSymp p.1.val) *
+        (Pauli.toMatrix (Pauli.ofSymp p.2.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp p.2.val))ᴴ) *
+        (Pauli.toMatrix (Pauli.ofSymp p.1.val))ᴴ =
+        Pauli.toMatrix (Pauli.ofSymp p.1.val * Pauli.ofSymp p.2.val) * ρ *
+          (Pauli.toMatrix (Pauli.ofSymp p.1.val * Pauli.ofSymp p.2.val))ᴴ := by
       simp only [map_mul, Matrix.conjTranspose_mul, Matrix.mul_assoc]
     rw [hmul]
     exact toMatrix_conj_eq_of_toSymp_eq (by simp [GenPauli.toSymp_mul]) ρ
@@ -1134,18 +1134,18 @@ theorem pauliDepolarize_comp (L₁ L₂ : Finset ι) (ρ : Matrix (ι → F2) (�
       ({w : Symp ι F2 // Symp.support w ⊆ L₁ ∪ L₂} ×
         {u : Symp ι F2 // Symp.support u ⊆ L₁ ∩ L₂}) :=
     { toFun := fun p =>
-        (⟨p.1.1 + p.2.1, (Symp.support_add_subset _ _).trans
-            (Finset.union_subset_union p.1.2 p.2.2)⟩,
-         ⟨mask (L₁ ∩ L₂) p.1.1, hmask_supp (L₁ ∩ L₂) p.1.1⟩)
+        (⟨p.1.val + p.2.val, (Symp.support_add_subset _ _).trans
+            (Finset.union_subset_union p.1.property p.2.property)⟩,
+         ⟨mask (L₁ ∩ L₂) p.1.val, hmask_supp (L₁ ∩ L₂) p.1.val⟩)
       invFun := fun q =>
-        (⟨mask (L₁ \ L₂) q.1.1 + q.2.1, by
+        (⟨mask (L₁ \ L₂) q.1.val + q.2.val, by
             refine (Symp.support_add_subset _ _).trans (Finset.union_subset ?_ ?_)
-            · exact (hmask_supp (L₁ \ L₂) q.1.1).trans Finset.sdiff_subset
-            · exact q.2.2.trans Finset.inter_subset_left⟩,
-         ⟨mask L₂ q.1.1 + q.2.1, by
+            · exact (hmask_supp (L₁ \ L₂) q.1.val).trans Finset.sdiff_subset
+            · exact q.2.property.trans Finset.inter_subset_left⟩,
+         ⟨mask L₂ q.1.val + q.2.val, by
             refine (Symp.support_add_subset _ _).trans (Finset.union_subset ?_ ?_)
-            · exact hmask_supp L₂ q.1.1
-            · exact q.2.2.trans Finset.inter_subset_right⟩)
+            · exact hmask_supp L₂ q.1.val
+            · exact q.2.property.trans Finset.inter_subset_right⟩)
       left_inv := fun ⟨⟨v₁, hv₁⟩, ⟨v₂, hv₂⟩⟩ => by
         have hzero : ∀ (S : Finset ι) (v : Symp ι F2), Symp.support v ⊆ S →
             ∀ i ∉ S, v (Sum.inl i) = 0 ∧ v (Sum.inr i) = 0 := fun S v hv i hi =>
@@ -1221,26 +1221,26 @@ theorem pauliDepolarize_comp (L₁ L₂ : Finset ι) (ρ : Matrix (ι → F2) (�
   have hsum :
       (∑ p : {v : Symp ι F2 // Symp.support v ⊆ L₁} ×
           {v : Symp ι F2 // Symp.support v ⊆ L₂},
-        Pauli.toMatrix (Pauli.ofSymp (p.1.1 + p.2.1)) * ρ *
-          (Pauli.toMatrix (Pauli.ofSymp (p.1.1 + p.2.1)))ᴴ) =
+        Pauli.toMatrix (Pauli.ofSymp (p.1.val + p.2.val)) * ρ *
+          (Pauli.toMatrix (Pauli.ofSymp (p.1.val + p.2.val)))ᴴ) =
       ((4 : ℂ) ^ (L₁ ∩ L₂).card) •
         ∑ w : {w : Symp ι F2 // Symp.support w ⊆ L₁ ∪ L₂},
-          Pauli.toMatrix (Pauli.ofSymp w.1) * ρ * (Pauli.toMatrix (Pauli.ofSymp w.1))ᴴ := by
+          Pauli.toMatrix (Pauli.ofSymp w.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp w.val))ᴴ := by
     calc (∑ p : {v : Symp ι F2 // Symp.support v ⊆ L₁} ×
               {v : Symp ι F2 // Symp.support v ⊆ L₂},
-            Pauli.toMatrix (Pauli.ofSymp (p.1.1 + p.2.1)) * ρ *
-              (Pauli.toMatrix (Pauli.ofSymp (p.1.1 + p.2.1)))ᴴ)
+            Pauli.toMatrix (Pauli.ofSymp (p.1.val + p.2.val)) * ρ *
+              (Pauli.toMatrix (Pauli.ofSymp (p.1.val + p.2.val)))ᴴ)
         = ∑ q : {w : Symp ι F2 // Symp.support w ⊆ L₁ ∪ L₂} ×
             {u : Symp ι F2 // Symp.support u ⊆ L₁ ∩ L₂},
-            Pauli.toMatrix (Pauli.ofSymp q.1.1) * ρ * (Pauli.toMatrix (Pauli.ofSymp q.1.1))ᴴ :=
+            Pauli.toMatrix (Pauli.ofSymp q.1.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp q.1.val))ᴴ :=
           Fintype.sum_equiv e _ _ fun _ => rfl
       _ = ∑ w : {w : Symp ι F2 // Symp.support w ⊆ L₁ ∪ L₂},
             ∑ _ : {u : Symp ι F2 // Symp.support u ⊆ L₁ ∩ L₂},
-              Pauli.toMatrix (Pauli.ofSymp w.1) * ρ * (Pauli.toMatrix (Pauli.ofSymp w.1))ᴴ :=
+              Pauli.toMatrix (Pauli.ofSymp w.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp w.val))ᴴ :=
           Fintype.sum_prod_type _
       _ = ((4 : ℂ) ^ (L₁ ∩ L₂).card) •
             ∑ w : {w : Symp ι F2 // Symp.support w ⊆ L₁ ∪ L₂},
-              Pauli.toMatrix (Pauli.ofSymp w.1) * ρ * (Pauli.toMatrix (Pauli.ofSymp w.1))ᴴ := by
+              Pauli.toMatrix (Pauli.ofSymp w.val) * ρ * (Pauli.toMatrix (Pauli.ofSymp w.val))ᴴ := by
           simp only [Finset.sum_const, Finset.card_univ, card_symp_support_subset,
             ← Nat.cast_smul_eq_nsmul ℂ, Nat.cast_pow, Nat.cast_ofNat, ← Finset.smul_sum]
   rw [hsum, smul_smul]
@@ -1256,7 +1256,7 @@ theorem pauliDepolarize_comp (L₁ L₂ : Finset ι) (ρ : Matrix (ι → F2) (�
 /-- Complete Pauli depolarization is idempotent. -/
 theorem pauliDepolarize_idempotent (L : Finset ι) (ρ : Matrix (ι → F2) (ι → F2) ℂ) :
     pauliDepolarize L (pauliDepolarize L ρ) = pauliDepolarize L ρ := by
-  rw [pauliDepolarize_comp, Finset.union_idempotent]
+  rw [pauliDepolarize_comp, Finset.union_self]
 
 /-- **Clifford propagation of Pauli depolarization (Pauli envelope)**: conjugating complete
 depolarization on `L` by a Clifford unitary `U : Clifford ι` yields the uniform Pauli mixture
@@ -1269,10 +1269,10 @@ theorem conj_pauliDepolarize_by_clifford (U : Clifford ι) (L : Finset ι)
         ((U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ)ᴴ =
       ((4 : ℂ) ^ L.card)⁻¹ •
         ∑ v : {v : Symp ι F2 // Symp.support v ⊆ L},
-          Pauli.toMatrix (Clifford.conjAut U (Pauli.herm v.1)) *
+          Pauli.toMatrix (Clifford.conjAut U (Pauli.herm v.val)) *
             (((U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) * ρ *
               ((U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ)ᴴ) *
-            (Pauli.toMatrix (Clifford.conjAut U (Pauli.herm v.1)))ᴴ := by
+            (Pauli.toMatrix (Clifford.conjAut U (Pauli.herm v.val)))ᴴ := by
   have hconj : ∀ (M A : Matrix (ι → F2) (ι → F2) ℂ), Mᴴ * M = 1 →
       M * (A * ρ * Aᴴ) * Mᴴ = (M * A * Mᴴ) * (M * ρ * Mᴴ) * (M * A * Mᴴ)ᴴ := by
     intro M A hM
@@ -1284,13 +1284,13 @@ theorem conj_pauliDepolarize_by_clifford (U : Clifford ι) (L : Finset ι)
       _ = (M * A * Mᴴ) * (M * ρ * Mᴴ) * (M * (Aᴴ * Mᴴ)) := by simp only [Matrix.mul_assoc]
   have hU : ((U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ)ᴴ *
       ((U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) = 1 :=
-    Unitary.star_mul_self_of_mem U.1.2
+    Unitary.star_mul_self_of_mem U.val.property
   unfold pauliDepolarize
   rw [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sum, Matrix.sum_mul]
   refine congrArg (((4 : ℂ) ^ L.card)⁻¹ • ·) (Finset.sum_congr rfl fun v _ => ?_)
   rw [Clifford.toMatrix_conjAut]
   exact hconj ((U : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ)
-    (Pauli.toMatrix (Pauli.herm v.1)) hU
+    (Pauli.toMatrix (Pauli.herm v.val)) hU
 
 end PauliDepolarize
 
@@ -1303,7 +1303,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 noncomputable def pauliDepolarizeKraus (L : Finset ι) : KrausFamily (ι → F2) (ι → F2) :=
   KrausFamily.mixture
     (fun _ : {v : Symp ι F2 // Symp.support v ⊆ L} => ((4 : ℝ) ^ L.card)⁻¹)
-    (fun v => Pauli.toMatrix (Pauli.herm v.1))
+    (fun v => Pauli.toMatrix (Pauli.herm v.val))
 
 /-- Complete Pauli depolarization on `L` is a trace-preserving quantum channel (CPTP map). -/
 theorem isTP_pauliDepolarizeKraus (L : Finset ι) : (pauliDepolarizeKraus L).IsTP := by
@@ -1332,17 +1332,17 @@ theorem StabCode.CorrectsErasure.corrects_pauliDepolarizeKraus {S : StabCode ι}
     StabCode.corrects_codeSpace_iff.2 hL
   rintro _ ⟨v, rfl⟩ _ ⟨w, rfl⟩
   change ((((Real.sqrt (((4 : ℝ) ^ L.card)⁻¹) : ℝ) : ℂ) •
-      Pauli.toMatrix (Pauli.herm v.1))ᴴ *
+      Pauli.toMatrix (Pauli.herm v.val))ᴴ *
       (((Real.sqrt (((4 : ℝ) ^ L.card)⁻¹) : ℝ) : ℂ) •
-        Pauli.toMatrix (Pauli.herm w.1))) ∈ QCode.detectable S.codeSpace
+        Pauli.toMatrix (Pauli.herm w.val))) ∈ QCode.detectable S.codeSpace
   rw [Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
   refine Submodule.smul_mem (QCode.detectable S.codeSpace) _ ?_
-  have hv : Pauli.toMatrix (Pauli.herm v.1) ∈
+  have hv : Pauli.toMatrix (Pauli.herm v.val) ∈
       Pauli.toMatrix '' {E : Pauli ι | E.support ⊆ L} :=
-    ⟨Pauli.herm v.1, by simpa [GenPauli.support_def] using v.2, rfl⟩
-  have hw : Pauli.toMatrix (Pauli.herm w.1) ∈
+    ⟨Pauli.herm v.val, by simpa [GenPauli.support_def] using v.property, rfl⟩
+  have hw : Pauli.toMatrix (Pauli.herm w.val) ∈
       Pauli.toMatrix '' {E : Pauli ι | E.support ⊆ L} :=
-    ⟨Pauli.herm w.1, by simpa [GenPauli.support_def] using w.2, rfl⟩
+    ⟨Pauli.herm w.val, by simpa [GenPauli.support_def] using w.property, rfl⟩
   exact hcode _ hv _ hw
 
 end KrausChannel

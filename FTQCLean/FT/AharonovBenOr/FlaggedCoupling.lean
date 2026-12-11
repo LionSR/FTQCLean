@@ -164,7 +164,7 @@ theorem evalLayer_perm_entry (e : (i : I) →
   classical
   let L := layer p (fun i => Qudit.permMatrix (e i))
   let ind : L.Index := (fun _ => (), fun _ => ())
-  let : IsEmpty L.Free := ⟨fun s => s.2 (Finset.mem_biUnion.mpr
+  let : IsEmpty L.Free := ⟨fun s => s.property (Finset.mem_biUnion.mpr
     ⟨s.val.1, Finset.mem_univ _, (mem_cell s.val.1 s.val).mpr rfl⟩)⟩
   change L.kraus KrausGate.ev ind y x = _
   rw [Layer.kraus_apply]
@@ -175,7 +175,7 @@ theorem evalLayer_perm_entry (e : (i : I) →
     change Qudit.permMatrix (e b.val) (fun s => y s.val) (fun s => x s.val) = _
     rw [Qudit.permMatrix_apply, hupdate]
     apply ite_congr _ (fun _ => rfl) (fun _ => rfl)
-    exact propext ⟨fun h s hs => congrFun h ⟨s, hs⟩, fun h => funext fun s => h s.val s.2⟩
+    exact propext ⟨fun h s hs => congrFun h ⟨s, hs⟩, fun h => funext fun s => h s.val s.property⟩
   simp only [hcell]
   rw [Fintype.prod_boole]
   have h : (∀ b : L.cells, ∀ s ∈ (geometry I).cell b.val, y s = update x s) ↔

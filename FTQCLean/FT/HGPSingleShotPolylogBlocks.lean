@@ -63,6 +63,7 @@ theorem half_pow_succ_mul (m : ℕ) : (1 / 2 : ℝ) ^ (m + 1) * 2 ^ m = 1 / 2 :=
 set_option synthInstance.maxSize 4096 in
 set_option maxHeartbeats 400000 in
 -- The proof carries the large failure statement of the blocks through a long arithmetic argument.
+set_option linter.longDeclaration false in
 /-- **Gottesman's block architecture with single-shot decoding.** Let `121 ≤ c < r`. There are
 Gallager codes `H m` whose hypergraph products have at least `k_m` logical qubits and both
 distances greater than `A_m`, such that the following holds. Fix gate degrees `a, d ≥ 1`, a

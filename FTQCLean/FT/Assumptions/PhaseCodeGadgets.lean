@@ -211,7 +211,7 @@ theorem czLayer_X_anc : czLayer (X 3) = Z 0 * Z 1 * Z 2 * X 3 := by
 /-- The `C-Z` gates of Figure 15.8 fix every phase error: no propagation from the ancilla to the
 data, or back. -/
 theorem czLayer_ofZ (v : Fin 5 → F2) : czLayer (ofZ v) = ofZ v := by
-  simp only [czLayer, mul_apply, cz_ofZ]
+  simp only [czLayer, PauliAut.mul_apply, cz_ofZ]
 
 /-- The frame before Figure 15.8: a logical qubit of the phase code (qubits `0, 1, 2`) maximally
 entangled with the reference qubit `4` (generators `X̄ X_R`, `Z̄ Z_R`), and the ancilla `3` in
@@ -447,7 +447,7 @@ provided the physical `CNOT` does: by `BiasedNoise.exists_not_isDiag_midGateErro
 needs more than a qubit (Gottesman, Section 15.7.1). -/
 theorem revCnot_ofZ (v : Fin 6 → F2) :
     revCnot (ofZ v) = ofZ ![v 0, v 1, v 2, v 3 + v 0, v 4 + v 1, v 5 + v 2] := by
-  simp only [revCnot, mul_apply, cnot_ofZ]
+  simp only [revCnot, PauliAut.mul_apply, cnot_ofZ]
   congr 1
   funext i
   fin_cases i <;> simp

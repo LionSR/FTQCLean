@@ -387,16 +387,16 @@ noncomputable def pnoisy (lv : ILevel A) (hg : IGood A lv) (hH : ∀ κ s, lv.ha
     NoisyCircuit (PL lv ⊕ PL lv) Out where
   Real Φ := {G : (A.C.L → Bool) → PL lv → Fault //
     (∀ κ, BConf Φ (G κ)) ∧ IsProbDist (plaw lv G)}
-  out G := plaw lv G.1
+  out G := plaw lv G.val
   ideal := lv.lawG fun _ => 0
-  isProbDist_out G := G.2.2
+  isProbDist_out G := G.property.2
   isProbDist_ideal := by
     rw [ILevel.lawG_const hg]
     exact ILevel.isProbDist_physLaw hg 0
   out_empty G := by
-    have : G.1 = fun _ => 0 := funext fun κ => funext fun l =>
-      (G.2.1 κ l).2 (notMem_empty _) (notMem_empty _)
-    change plaw lv G.1 = _
+    have : G.val = fun _ => 0 := funext fun κ => funext fun l =>
+      (G.property.1 κ l).2 (notMem_empty _) (notMem_empty _)
+    change plaw lv G.val = _
     rw [this, plaw_zero lv hg hH]
 
 /-- The simulation of the bottom by the level, slice by slice. -/
@@ -407,15 +407,16 @@ theorem aReduction_sim (lv : ILevel A) (hg : IGood A lv) (hH : ∀ κ s, lv.hadK
       (anoisyI lv hg).out r' = (pnoisy lv hg hH).out G := by
   have hS : ∀ κ, ∃ G' : lv.B.L → Fault, (∀ l, l ∉
       ((PhaseTower.phaseReduction (cmp (lv.slice 0)).toHCircuit.toCircuit).bad Φ).image own →
-        G' l = 0) ∧ bornLawI (lv.slice κ) lv.inp G' = bornLawI (pslice lv κ) (pinp lv κ) (G.1 κ) :=
+        G' l = 0) ∧
+        bornLawI (lv.slice κ) lv.inp G' = bornLawI (pslice lv κ) (pinp lv κ) (G.val κ) :=
     fun κ => bornLawI_pftS (lv.slice κ) (hH κ) hg.inp
-      (PhaseTower.goodZ_of (cmp (lv.slice κ)).toHCircuit.toCircuit ⟨G.1 κ, G.2.1 κ⟩)
-      (PhaseTower.goodX_of (cmp (lv.slice κ)).toHCircuit.toCircuit ⟨G.1 κ, G.2.1 κ⟩)
+      (PhaseTower.goodZ_of (cmp (lv.slice κ)).toHCircuit.toCircuit ⟨G.val κ, G.property.1 κ⟩)
+      (PhaseTower.goodX_of (cmp (lv.slice κ)).toHCircuit.toCircuit ⟨G.val κ, G.property.1 κ⟩)
   choose G' hG' hlaw using hS
-  have he : lv.lawG G' = plaw lv G.1 := by
+  have he : lv.lawG G' = plaw lv G.val := by
     funext x
     simp only [ILevel.lawG, plaw, hlaw]
-  exact ⟨⟨G', fun κ => hG' κ, he ▸ G.2.2⟩, he⟩
+  exact ⟨⟨G', fun κ => hG' κ, he ▸ G.property.2⟩, he⟩
 
 /-- **Level reduction for the phase code with feed-forward gadgets** (Lemma 14.5 and Theorem
 14.6 for the phase code with `S̄`, `S̄†` locations chosen on the logical record): biased noise on

@@ -363,9 +363,9 @@ theorem exists_clifford_mul_encoderMatrix (z : L.ZeroState) (U : Clifford ι)
   have hEE : Eᴴ * E = 1 := L.conjTranspose_encoderMatrix_mul_self z
   have hmap := (Clifford.map_codeSpace_eq_iff U S).2 hU
   have hUE : E * W = Um * E := by
-    apply Matrix.toLin'.injective
+    apply Matrix.mulVecLin_injective
     refine LinearMap.ext fun v => ?_
-    simp only [Matrix.toLin'_apply]
+    simp only [Matrix.mulVecLin_apply]
     have hmem : Um *ᵥ (E *ᵥ v) ∈ S.codeSpace := by
       rw [← hmap]
       refine Submodule.mem_map_of_mem ?_
@@ -807,12 +807,13 @@ theorem IsSelfDual.exists_toPhase_dotProduct {C : CSSCode ι} (h : C.IsSelfDual)
   have hg : ∀ x ∈ C.C_X, (hammingNorm x : ZMod 4) = F2.toPhase (g x) :=
     fun x hx => h.natCast_hammingNorm_eq_toPhase hx
   let f : C.C_X →ₗ[F2] F2 :=
-    { toFun := fun x => g x.1
+    { toFun := fun x => g x.val
       map_add' := fun x y => by
         apply F2.toPhase_injective
-        change F2.toPhase (g (x.1 + y.1)) = F2.toPhase (g x.1 + g y.1)
-        rw [map_add, ← hg _ x.2, ← hg _ y.2, ← hg _ (C.C_X.add_mem x.2 y.2),
-          natCast_hammingNorm_add, C.dotProduct_eq_zero x.2 (h ▸ y.2), map_zero, add_zero]
+        change F2.toPhase (g (x.val + y.val)) = F2.toPhase (g x.val + g y.val)
+        rw [map_add, ← hg _ x.property, ← hg _ y.property,
+          ← hg _ (C.C_X.add_mem x.property y.property), natCast_hammingNorm_add,
+          C.dotProduct_eq_zero x.property (h ▸ y.property), map_zero, add_zero]
       map_smul' := fun c x => by
         rcases F2.eq_zero_or_eq_one c with rfl | rfl
         · simp [g]

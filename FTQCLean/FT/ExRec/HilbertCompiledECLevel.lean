@@ -719,7 +719,7 @@ theorem slotGate_local (v : Fin (n + 2)) :
     refine Matrix.IsSupportedOn.mono (isSupportedOn_liftI (colι_injective _ i)
       (Matrix.isSupportedOn_univ _)) fun x hx => ?_
     obtain ⟨c, -, rfl⟩ := Finset.mem_map.1 hx
-    exact mem_product.2 ⟨c.2, mem_singleton_self _⟩
+    exact mem_product.2 ⟨c.property, mem_singleton_self _⟩
   | Sum.inr (m, l), a => by
     refine Matrix.IsSupportedOn.mono (isSupportedOn_liftI (fun q q' h =>
       (Prod.mk.injEq _ _ _ _ ▸ h).2) (ftGate_local l.isLt a)) fun x hx => ?_

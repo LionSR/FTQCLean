@@ -512,13 +512,13 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
 `Φ`; its outcome distribution is the law of the outcome under the uniform tape. -/
 noncomputable def noisy (C : Circuit Out) : NoisyCircuit C.L Out where
   Real Φ := {F : C.L → Fault // ∀ l, l ∉ Φ → F l = 0}
-  out F := lawOf (C.outcome F.1)
+  out F := lawOf (C.outcome F.val)
   ideal := lawOf (C.outcome 0)
   isProbDist_out _ := isProbDist_lawOf _
   isProbDist_ideal := isProbDist_lawOf _
   out_empty F := by
-    have : F.1 = 0 := funext fun l => F.2 l (notMem_empty l)
-    change lawOf (C.outcome F.1) = _
+    have : F.val = 0 := funext fun l => F.property l (notMem_empty l)
+    change lawOf (C.outcome F.val) = _
     rw [this]
 
 theorem noisy_ideal (C : Circuit Out) : (noisy C).ideal = lawOf (C.outcome 0) := rfl

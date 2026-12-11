@@ -134,12 +134,12 @@ private abbrev prepUnique (w : Wire L) : Unique (prepSite w).Index := by
   rcases w with (v | u) | e <;> exact inferInstanceAs (Unique Unit)
 
 private noncomputable def prepIndex : (prepare L).Index :=
-  ⟨fun b => False.elim (Finset.notMem_empty _ b.2), fun w => (prepUnique w.1).default⟩
+  ⟨fun b => False.elim (Finset.notMem_empty _ b.property), fun w => (prepUnique w.val).default⟩
 
 private theorem prepIndex_unique (p : (prepare L).Index) : p = prepIndex := by
   apply Prod.ext
-  · exact funext fun b => False.elim (Finset.notMem_empty _ b.2)
-  · exact funext fun w => (prepUnique w.1).uniq _
+  · exact funext fun b => False.elim (Finset.notMem_empty _ b.property)
+  · exact funext fun w => (prepUnique w.val).uniq _
 
 private def layerIndex (d : Direction) : (layer L d).Index := ⟨fun _ => (), fun _ => ()⟩
 
@@ -148,7 +148,7 @@ private theorem layerIndex_unique (d : Direction) (p : (layer L d).Index) :
   exact Prod.ext (funext fun _ => rfl) (funext fun _ => rfl)
 
 private noncomputable def readIndex (r : Anc L → F2) : (readout L).Index :=
-  ⟨fun b => False.elim (Finset.notMem_empty _ b.2), fun w => by
+  ⟨fun b => False.elim (Finset.notMem_empty _ b.property), fun w => by
     obtain ⟨(a | e), hw⟩ := w
     · cases a with
       | inl v => exact r (.inl v)
@@ -157,7 +157,7 @@ private noncomputable def readIndex (r : Anc L → F2) : (readout L).Index :=
 
 private theorem readIndex_outcome (p : (readout L).Index) : readIndex (outcome p) = p := by
   apply Prod.ext
-  · exact funext fun b => False.elim (Finset.notMem_empty _ b.2)
+  · exact funext fun b => False.elim (Finset.notMem_empty _ b.property)
   · funext ⟨w, hw⟩
     rcases w with (v | u) | e <;> rfl
 

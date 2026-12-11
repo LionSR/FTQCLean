@@ -215,7 +215,7 @@ theorem ofReal_smul_matrix {m : Type*} (r : ℝ) (M : Matrix m m ℂ) : (r : ℂ
 
 theorem herm_mem_clifford (w : Symp ι F2) :
     (toUnitary (herm w) : Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι :=
-  (Clifford.ofPauli (herm w)).2
+  (Clifford.ofPauli (herm w)).property
 
 /-- **A Pauli direction in the Lie algebra.** If `G` contains the Clifford group and its Lie
 algebra contains a nonzero traceless `X`, it contains `i σ_v` for some `v ≠ 0`. -/
@@ -463,9 +463,9 @@ theorem dense_of_clifford_lt_unique {G : Subgroup (Matrix.unitaryGroup (ι → F
     (hCG : Clifford ι ≤ G) (hG : ¬ G ≤ Clifford ι) :
     Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)) := by
   obtain ⟨U, hUG, hUC⟩ := Set.not_subset.mp hG
-  set V : Matrix.unitaryGroup F2 ℂ := ⟨_, submatrix_funUnique_mem_unitaryGroup U.2⟩
-  have hUV : (⟨Qubit.onSite (default : ι) V.1, Universality.onSite_mem_unitaryGroup _ V.2⟩ :
-      Matrix.unitaryGroup (ι → F2) ℂ) = U :=
+  set V : Matrix.unitaryGroup F2 ℂ := ⟨_, submatrix_funUnique_mem_unitaryGroup U.property⟩
+  have hUV : (⟨Qubit.onSite (default : ι) V.val,
+      Universality.onSite_mem_unitaryGroup _ V.property⟩ : Matrix.unitaryGroup (ι → F2) ℂ) = U :=
     Subtype.ext (eq_onSite_unique (U : Matrix (ι → F2) (ι → F2) ℂ)).symm
   exact Universality.dense_unitary_of_clifford_le_of_onSite hCG (hUV ▸ hUC) (hUV ▸ hUG)
 

@@ -466,8 +466,8 @@ def TwoLevelFaults.supp (t : ℕ) (φ : TwoLevelFaults ι Φe) : Finset ι :=
 acceptance. -/
 def twoLevelPrep (E : PrepGadget ι Φe) (A B : Submodule F2 (ι → F2)) (t : ℕ) :
     PrepGadget ι {φ : TwoLevelFaults ι Φe // φ.Accepted E A B t} where
-  out φ := keepTraj (survivor E t φ.1 0) (fun g => survivor E t φ.1 (g + 1)) φ.1.bit t
-  faults φ := ∑ g ∈ range (t + 1), φ.1.groupFaults E t g + ∑ g ∈ range t, (φ.1.bit g).count
+  out φ := keepTraj (survivor E t φ.val 0) (fun g => survivor E t φ.val (g + 1)) φ.val.bit t
+  faults φ := ∑ g ∈ range (t + 1), φ.val.groupFaults E t g + ∑ g ∈ range t, (φ.val.bit g).count
 
 theorem TwoLevelFaults.card_supp_le (E : PrepGadget ι Φe) (t : ℕ) (φ : TwoLevelFaults ι Φe) :
     (φ.supp t).card ≤
@@ -689,8 +689,8 @@ one bit-flip comparison (transversal `CNOT` from the kept copy to the other, tra
 measurement of the other), kept when the record lies in `A`. -/
 def fig133Prep (E : PrepGadget ι Φe) (A : Submodule F2 (ι → F2)) :
     PrepGadget ι {φ : Fig133Faults ι Φe // bitRec (E.out φ.kept) (E.out φ.anc) φ.cmp ∈ A} where
-  out φ := bitOut (E.out φ.1.kept) (E.out φ.1.anc) φ.1.cmp
-  faults φ := E.faults φ.1.kept + E.faults φ.1.anc + φ.1.cmp.count
+  out φ := bitOut (E.out φ.val.kept) (E.out φ.val.anc) φ.val.cmp
+  faults φ := E.faults φ.val.kept + E.faults φ.val.anc + φ.val.cmp.count
 
 /-- **Figure 13.3 (Gottesman, Section 13.1.2).** If every `Z` frame is within one error of `B`
 (for `|0̄⟩` of the Steane code, `B` is the perfect Hamming code: "every state passes a 1-filter for

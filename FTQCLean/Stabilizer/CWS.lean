@@ -273,9 +273,9 @@ theorem cwsVec_mem_cwsCode {G : SimpleGraph ι} [DecidableRel G.Adj] {C : Finset
 `|C|`. -/
 theorem finrank_cwsCode (G : SimpleGraph ι) [DecidableRel G.Adj] (C : Finset (ι → F2)) :
     Module.finrank ℂ (cwsCode G C) = C.card := by
-  have hli : LinearIndependent ℂ (fun w : C => cwsVec G w.1) :=
+  have hli : LinearIndependent ℂ (fun w : C => cwsVec G w.val) :=
     (linearIndependent_cwsVec G).comp Subtype.val Subtype.val_injective
-  have hrange : Set.range (fun w : C => cwsVec G w.1) = cwsVec G '' (C : Set (ι → F2)) := by
+  have hrange : Set.range (fun w : C => cwsVec G w.val) = cwsVec G '' (C : Set (ι → F2)) := by
     ext ψ
     simp
   rw [cwsCode, ← hrange, finrank_span_eq_card hli, Fintype.card_coe]
@@ -677,20 +677,20 @@ theorem exists_stabCode_codeSpace_eq_cwsCode (G : SimpleGraph ι) [DecidableRel 
   have hle_graph : S ≤ StabCode.ofGraph G := fun _ hP => hP.1
   let f : S.hat →ₗ[F2] B.orthogonal W :=
     { toFun := fun v =>
-        ⟨Symp.x v.1, fun w hw => by
-          obtain ⟨P, hP, hPv⟩ := StabCode.mem_hat.1 v.2
-          change w ⬝ᵥ Symp.x v.1 = 0
+        ⟨Symp.x v.val, fun w hw => by
+          obtain ⟨P, hP, hPv⟩ := StabCode.mem_hat.1 v.property
+          change w ⬝ᵥ Symp.x v.val = 0
           rw [← hPv, GenPauli.x_toSymp, dotProduct_comm]
           exact hP.2 w hw⟩
       map_add' := fun _ _ => by ext; simp
       map_smul' := fun _ _ => by ext; simp }
   have hf_inj : Function.Injective f := by
     intro v₁ v₂ hEq
-    have hx : Symp.x (v₁.1 - v₂.1) = 0 := by
+    have hx : Symp.x (v₁.val - v₂.val) = 0 := by
       rw [map_sub, sub_eq_zero]
       exact congrArg Subtype.val hEq
-    have hmem : v₁.1 - v₂.1 ∈ (StabCode.ofGraph G).hat :=
-      StabCode.hat_mono hle_graph (sub_mem v₁.2 v₂.2)
+    have hmem : v₁.val - v₂.val ∈ (StabCode.ofGraph G).hat :=
+      StabCode.hat_mono hle_graph (sub_mem v₁.property v₂.property)
     rw [(StabCode.isBasis_graphGen_ofGraph G).isGeneratedBy.hat_eq,
       Submodule.mem_span_range_iff_exists_fun] at hmem
     obtain ⟨c, hc⟩ := hmem
@@ -701,7 +701,7 @@ theorem exists_stabCode_codeSpace_eq_cwsCode (G : SimpleGraph ι) [DecidableRel 
         GenPauli.x_toSymp, Pauli.graphGen_x, Pi.single_apply, mul_ite, mul_one, mul_zero,
         Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Pi.zero_apply] at hj
       exact hj
-    have hv0 : v₁.1 - v₂.1 = 0 := by rw [← hc, hc0]; simp
+    have hv0 : v₁.val - v₂.val = 0 := by rw [← hc, hc0]; simp
     exact Subtype.ext (sub_eq_zero.1 hv0)
   have hf_surj : Function.Surjective f := by
     rintro ⟨x, hx⟩
@@ -835,7 +835,7 @@ private theorem no_weight_one_in_hat_of_rank_le_two {V : Submodule F2 (Symp ι F
       rw [heq] at hdim_span_e
       omega
     have hlt : Submodule.span F2 ({e} : Set (Symp ι F2)) < V := lt_of_le_of_ne hle_e hne_sub
-    obtain ⟨h, hhV, hh_not⟩ := IsConcreteLE.exists_of_lt hlt
+    obtain ⟨h, hhV, hh_not⟩ := exists_mem_notMem_of_lt hlt
     have hVeq : V = Submodule.span F2 ({e, h} : Set (Symp ι F2)) := by
       have hle_eh : Submodule.span F2 ({e, h} : Set (Symp ι F2)) ≤ V := by
         rw [Submodule.span_le]
@@ -941,10 +941,10 @@ theorem three_le_rank_of_distGE_two_of_odd
   have hcase1 : Module.finrank F2 S.hat ≠ 1 := by
     intro h1
     let b := Module.finBasisOfFinrankEq F2 S.hat h1
-    let g : Symp ι F2 := (b 0).1
+    let g : Symp ι F2 := (b 0).val
     have hVeq : S.hat = Submodule.span F2 ({g} : Set (Symp ι F2)) := by
       have h1' : Submodule.span F2 ({g} : Set (Symp ι F2)) ≤ S.hat :=
-        Submodule.span_singleton_le_iff_mem g S.hat |>.2 (b 0).2
+        Submodule.span_singleton_le_iff_mem g S.hat |>.2 (b 0).property
       have hne : g ≠ 0 := fun h0 => b.ne_zero 0 (Subtype.ext h0)
       exact (Submodule.eq_of_le_of_finrank_eq h1'
         (by rw [finrank_span_singleton hne, h1])).symm
@@ -972,8 +972,8 @@ theorem three_le_rank_of_distGE_two_of_odd
     exact hno1 v (hdist v hv_dual (by omega)) hv_wt
   have h2 : Module.finrank F2 S.hat = 2 := by omega
   let b := Module.finBasisOfFinrankEq F2 S.hat h2
-  let g₁ : Symp ι F2 := (b 0).1
-  let g₂ : Symp ι F2 := (b 1).1
+  let g₁ : Symp ι F2 := (b 0).val
+  let g₂ : Symp ι F2 := (b 1).val
   have hVeq : S.hat = Submodule.span F2 ({g₁, g₂} : Set (Symp ι F2)) := by
     refine le_antisymm ?_ ?_
     · intro u hu
@@ -984,8 +984,8 @@ theorem three_le_rank_of_distGE_two_of_odd
       exact Submodule.mem_span_pair.2 ⟨b.repr ⟨u, hu⟩ 0, b.repr ⟨u, hu⟩ 1, hrep⟩
     · rw [Submodule.span_le]
       rintro x (rfl | rfl)
-      · exact (b 0).2
-      · exact (b 1).2
+      · exact (b 0).property
+      · exact (b 1).property
   have hloc : ∀ i : ι, Symp.x g₁ i * Symp.z g₂ i + Symp.x g₂ i * Symp.z g₁ i = 1 := by
     intro i
     by_contra hne1
@@ -1014,7 +1014,7 @@ theorem three_le_rank_of_distGE_two_of_odd
       rw [Symp.weight, hsupp, Finset.card_singleton]
     exact hno1 v (hdist v hv_dual (by omega)) hv_wt
   have hform0 : Symp.form g₁ g₂ = 0 :=
-    Symp.isIsotropic_iff.1 S.isIsotropic_hat g₁ (b 0).2 g₂ (b 1).2
+    Symp.isIsotropic_iff.1 S.isIsotropic_hat g₁ (b 0).property g₂ (b 1).property
   rw [Symp.form_eq_add, dotProduct, dotProduct, ← Finset.sum_add_distrib] at hform0
   have hsum : (∑ i : ι, (Symp.x g₁ i * Symp.z g₂ i + Symp.x g₂ i * Symp.z g₁ i)) =
       (Fintype.card ι : F2) := by
@@ -1126,7 +1126,7 @@ theorem distance_eq_two : QCode.distance (X := fun _ : Fin 5 => F2) code = 2 := 
     decide
   have hle := iInf_le
     (fun M : {M : Matrix (Fin 5 → F2) (Fin 5 → F2) ℂ // M ∉ QCode.detectable code} =>
-      (M.1.opWeight : ℕ∞))
+      (M.val.opWeight : ℕ∞))
     ⟨Pauli.toMatrix E, hE_not_det⟩
   simpa [QCode.distance, Pauli.opWeight_toMatrix, hE_wt] using hle
 

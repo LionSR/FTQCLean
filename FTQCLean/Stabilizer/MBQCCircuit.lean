@@ -1141,9 +1141,9 @@ theorem circOp_rot_inv (j : ι) (θ : ℝ) :
 
 /-- The controlled-`NOT` is its own inverse. -/
 theorem cnot_mul_cnot {c t : ι} (hct : c ≠ t) : Clifford.cnot c t * Clifford.cnot c t = 1 := by
-  apply Matrix.toLin'.injective
+  apply Matrix.mulVecLin_injective
   refine LinearMap.ext fun v => ?_
-  rw [Matrix.toLin'_apply, Matrix.toLin'_apply, Matrix.one_mulVec, ← Matrix.mulVec_mulVec]
+  rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, Matrix.one_mulVec, ← Matrix.mulVec_mulVec]
   erw [cnot_mulVec hct, cnot_mulVec hct]
   funext y
   simp only [cnotAct, Function.update_self, Function.update_of_ne hct, Function.update_idem]
@@ -1158,9 +1158,9 @@ theorem cnot_mul_cnot {c t : ι} (hct : c ≠ t) : Clifford.cnot c t * Clifford.
   · rw [Function.update_of_ne hi]
 
 private theorem star_eq_of_mul_eq_one {U : Matrix.unitaryGroup (ι → F2) ℂ}
-    {M : Matrix (ι → F2) (ι → F2) ℂ} (h : M * U.1 = 1) : star U.1 = M := by
-  calc star U.1 = (M * U.1) * star U.1 := by rw [h, Matrix.one_mul]
-    _ = M := by rw [Matrix.mul_assoc, Matrix.mem_unitaryGroup_iff.mp U.2, Matrix.mul_one]
+    {M : Matrix (ι → F2) (ι → F2) ℂ} (h : M * U.val = 1) : star U.val = M := by
+  calc star U.val = (M * U.val) * star U.val := by rw [h, Matrix.one_mul]
+    _ = M := by rw [Matrix.mul_assoc, Matrix.mem_unitaryGroup_iff.mp U.property, Matrix.mul_one]
 
 /-- **Every unitary is a circuit of `mbqcGates` up to a phase**: from
 `MBQC.unitary_mem_closure_mbqcGates`, with the inverses of the generators written as circuits
@@ -1200,7 +1200,7 @@ theorem exists_circuit (U : Matrix.unitaryGroup (ι → F2) ℂ) :
       · exact hD g hg
       · exact hC g hg
     · rw [show ((x * y : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
-        x.1 * y.1 from rfl, hxC, hyD, circOp_append, Matrix.smul_mul, Matrix.mul_smul,
+        x.val * y.val from rfl, hxC, hyD, circOp_append, Matrix.smul_mul, Matrix.mul_smul,
         smul_smul]
 
 /-- **Universality of measurement-based computation with one pattern on one graph state**

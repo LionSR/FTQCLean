@@ -446,7 +446,7 @@ theorem blockOp_mul_encoder {k : ℕ} {M : Matrix (ι → F) (ι → F) ℂ} {L 
     (hML : ∀ s, M *ᵥ shareState α k s = ∑ t, L t s • shareState α k t) (b₀ : B) :
     blockOp b₀ M * encoder α k = encoder α k * blockOp b₀ L := by
   ext y s
-  rw [mul_apply, mul_apply]
+  rw [Matrix.mul_apply, Matrix.mul_apply]
   simp only [encoder, of_apply]
   rw [sum_blockOp_mul, sum_mul_blockOp]
   simp only [prod_apply_update (fun b w => shareState α k (s b) w),
@@ -534,7 +534,7 @@ theorem blockOp_logicalFourier_mul_cczPhase_mul {χ : AddChar F ℂ} (hχ : χ �
     · simpa [hu0] using h0
     · simpa [hu1] using h1
     · exact absurd rfl hb
-  rw [mul_apply, sum_congr rfl fun z _ => hterm z, sum_blockOp_mul]
+  rw [Matrix.mul_apply, sum_congr rfl fun z _ => hterm z, sum_blockOp_mul]
   simp only [blockOp, of_apply, hcond, Function.update_self, hu0, hu1, logicalFourier]
   rw [Matrix.smul_apply, Qudit.permMatrix_apply, smul_eq_mul]
   simp only [eq_toffoliPerm_iff]

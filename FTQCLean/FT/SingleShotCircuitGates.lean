@@ -185,6 +185,11 @@ end SingleShotBlocks
 
 namespace HGPSSF
 
+/- Mathlib's `Real.lt` is an unfoldable pattern-matching definition and real powers unfold
+through `npowRec`, so checking a strict inequality involving `q ^ 202` can make Lean unfold the
+power `202` times. Keep `<` on `ℝ` opaque in this namespace. -/
+attribute [local irreducible] Real.instLT
+
 open SingleShotCirc SingleShotBlocks
 
 /-- **The circuit-level threshold with gates**

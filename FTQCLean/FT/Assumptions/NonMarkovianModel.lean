@@ -111,7 +111,7 @@ of `T` and on the bath. -/
 def ActsOn (T : Finset Q) (M : Matrix (Idx Q B) (Idx Q B) ℂ) : Prop :=
   ∃ K : Matrix ((T → ZMod 2) × B) ((T → ZMod 2) × B) ℂ, ∀ x b y b',
     M (x, b) (y, b') =
-      if ∀ q ∉ T, x q = y q then K (fun q => x q.1, b) (fun q => y q.1, b') else 0
+      if ∀ q ∉ T, x q = y q then K (fun q => x q.val, b) (fun q => y q.val, b') else 0
 
 /-- **Definition 15.2: a non-Markovian error model** `H = H_S + H_B + H_SB`, all terms possibly
 time-dependent. `HS` acts on the computer only and implements the ideal gates (measurements and
@@ -401,7 +401,7 @@ theorem norm_riemann_sub_riemann_mul_le {H : ℝ → A} {T η ε : ℝ} (hT : 0 
   set R : ℝ := Real.exp (Δ * η) with hR
   have hR1 : 1 ≤ R := Real.one_le_exp (by positivity)
   have hRpow : Real.exp (δ * η) ^ M = R := by
-    rw [← Real.exp_nat_mul, hR, ← hMδ]
+    rw [← Real.exp_natCast_mul, hR, ← hMδ]
     ring_nf
   have hgnorm : ∀ j < N, ‖g j‖ ≤ R := fun j hj =>
     norm_stepExp_le_of_le _ hΔ0 (hη _ (hmemg j hj.le))
@@ -447,7 +447,7 @@ theorem norm_riemann_sub_riemann_mul_le {H : ℝ → A} {T η ε : ℝ} (hT : 0 
   rw [hPN, hPNM]
   refine (norm_tprod_sub_le hR1 hgnorm hblock).trans ?_
   have h1 : R * R ^ N ≤ Real.exp (2 * (T * η)) := by
-    rw [hR, ← Real.exp_nat_mul, ← Real.exp_add]
+    rw [hR, ← Real.exp_natCast_mul, ← Real.exp_add]
     apply Real.exp_le_exp.mpr
     have : (N : ℝ) * (Δ * η) = T * η := by rw [← hNΔ]; ring
     nlinarith [mul_le_mul_of_nonneg_right hΔT hη0]
@@ -708,7 +708,7 @@ theorem tendsto_splitRiemann {r : ℕ} {h : Fin r → ℝ → A} {T : ℝ} (hT :
       (fun j hj => norm_splitStep_le h hΔ0 fun i => hη i _ (hmem j hj))
       (fun j hj => norm_stepExp_le_of_le _ hΔ0 (hsum_le _ (hmem j hj)))).trans ?_
     have hRN : R * R ^ N ≤ Real.exp (2 * (T * σ)) := by
-      rw [← Real.exp_nat_mul, ← Real.exp_add]
+      rw [← Real.exp_natCast_mul, ← Real.exp_add]
       apply Real.exp_le_exp.mpr
       have : (N : ℝ) * (Δ * σ) = T * σ := by rw [← hNΔ]; ring
       nlinarith [mul_le_mul_of_nonneg_right hΔT hσ0]
@@ -796,7 +796,7 @@ noncomputable def fineG (D K k : ℕ) : A :=
 /-- The evolution of system and bath with `K` fine steps per unit time as a multilinear function
 of the interaction factors of the fine-grained locations (eqs. (15.43)-(15.47)). -/
 noncomputable def fineEvolution (D K : ℕ) :
-    MultilinearMap ℂ (fun _ : Fin (D * K * (r + 1)) => A) A :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : Fin (D * K * (r + 1)) => A) A :=
   FaultPathExpansion.interleavedProduct (D * K * (r + 1)) fun k => fineG (r := r) HS HB D K k
 
 /-- The location of the circuit to which the fine-grained location `k` belongs: the location
@@ -1122,7 +1122,7 @@ part `D_l` at the locations of `Ω` and the ideal part `G_l` elsewhere, and the 
 bounded with the rates `‖D_l‖`: the amplitude of faults at a given set of locations, whatever
 happens elsewhere, is at most `∏ ‖D_l‖`. -/
 theorem isLocallyBounded_split {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [NormOneClass A]
-    {J : Type*} [Fintype J] [DecidableEq J] (M : MultilinearMap ℂ (fun _ : J => A) A)
+    {J : Type*} [Fintype J] [DecidableEq J] (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) (G D : J → A) (hGD : ∀ j, ‖G j + D j‖ ≤ 1) :
     ∑ Ω : Finset J, M (Ω.piecewise D G) = M (fun j => G j + D j) ∧
       IsLocallyBounded (fun Ω : Finset J => M (Ω.piecewise D G)) fun j => ‖D j‖ := by
@@ -1207,7 +1207,7 @@ identity-Pauli part plus its faulty part (eq. (15.35)). Then the noisy circuit `
 sum over the Pauli fault paths of eq. (15.34), and the fault-path operators are locally bounded
 with the rate `3 ε` (eqs. (15.36)-(15.38), `c = 3`). -/
 theorem isLocallyBounded_purified {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [NormOneClass A]
-    {J : Type*} [Fintype J] [DecidableEq J] (M : MultilinearMap ℂ (fun _ : J => A) A)
+    {J : Type*} [Fintype J] [DecidableEq J] (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖)
     (ι : J → Matrix (ZMod 2 × E) (ZMod 2 × E) ℂ →ₗ[ℂ] A) (hι : ∀ j x, ‖ι j x‖ ≤ ‖x‖)
     (U V : J → Matrix (ZMod 2 × E) (ZMod 2 × E) ℂ) (hU : ∀ j, U j ∈ Matrix.unitaryGroup _ ℂ)

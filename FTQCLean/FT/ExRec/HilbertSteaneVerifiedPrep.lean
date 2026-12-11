@@ -282,7 +282,7 @@ theorem actQ_zmat (q : Fin 7) (φ : (Fin 7 → F2) → ℂ) (d : Fin 7 → F2) :
 
 theorem actQ_one (q : Fin 7) (φ : (Fin 7 → F2) → ℂ) : actQ q 1 φ = φ := by
   funext d
-  simp only [actQ, one_apply]
+  simp only [actQ, Matrix.one_apply]
   rw [Finset.sum_eq_single (d q) (fun z _ hz => by rw [ite_eq_right (Ne.symm hz), zero_mul])
     (fun h => absurd (mem_univ _) h), ite_eq_left rfl, one_mul, update_self']
 
@@ -437,8 +437,12 @@ theorem zeroState_css_eq : zeroState css = sxInd := by
   · rw [ite_eq_left h, ite_eq_left ((isSx_iff_mem d).1 h)]
   · rw [ite_eq_right h, ite_eq_right (fun h' => h ((isSx_iff_mem d).2 h'))]
 
+-- Mathlib's `Real.lt`/`Real.le` unfold to Cauchy sequences; keep them opaque so that checking
+-- the positivity of a finite sum does not evaluate it.
+attribute [local irreducible] Real.instLT Real.instLE in
 theorem zeta0_eq : ∃ κ : ℂ, κ ≠ 0 ∧ zeta0 = κ • sxInd := by
-  refine ⟨_, ?_, by rw [zeta0, nrmz, zeroState_css_eq]⟩
+  refine ⟨((Real.sqrt (∑ x, Complex.normSq (sxInd x)) : ℝ) : ℂ)⁻¹, ?_, by
+    rw [zeta0, nrmz, zeroState_css_eq]⟩
   refine inv_ne_zero (Complex.ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 ?_))
   refine lt_of_lt_of_le ?_ (Finset.single_le_sum (fun x _ => Complex.normSq_nonneg (sxInd x))
     (mem_univ 0))
@@ -1002,7 +1006,7 @@ theorem cx_chunk_fault_right {c g : Fin 3} (h : c ≠ g) (Z : ℕ → Matrix Reg
     cx_chunk_ideal h _ (fun _ _ => rfl), kr_mul, Matrix.mul_one]
   by_cases ht : t < 7
   · simp only [U, ite_eq_left ht, cxOp, kr_mul, Matrix.mul_one]
-    congr 1
+    refine congrArg (kr · 1) ?_
     refine hN.commute_of_disjoint (isSupportedOn_cx1 (fin7 t)) ?_
     have hne := fin7_ne ht0 ht (Ne.symm htt)
     simp [Finset.disjoint_left, hne]
@@ -1328,7 +1332,7 @@ theorem xp_stage_mem {F : Finset ℕ} (hF1 : F.card ≤ 1) {Y : ℕ → Matrix R
       omega)
     subst hφ'
     simp only [kr_mul, Matrix.mul_one, Matrix.mul_assoc]
-    refine mem_of_span_of_linear
+    refine mem_of_span_of_linear (x := N)
       (fun A => kr (cnotMat 0 2 * (cnotMat 0 1 * (A * R3 (fun _ => zeta0) x))) 1)
       (fun a b => by simp only [Matrix.add_mul, Matrix.mul_add, kr_add_left])
       (fun c a => by simp only [Matrix.smul_mul, Matrix.mul_smul, kr_smul_left])
@@ -1357,9 +1361,9 @@ theorem m_stage (Z : ℕ → Matrix Reg Reg ℂ) (m : ℕ → F2) (ro : ℕ → 
     prodUpTo Z 14 = kr (projT (Tm t0) (mmOf m)) (Bm t0 m ro) := by
   rw [meas_chunk Z (fun t => if some t = t0 then 1 else hZ (m t))
     (fun t q => if some t = t0 then 1 else wrF (m t) (ro t q.2.2)) (fun t ht => ?_)]
-  · congr 1
+  · refine congrArg₂ kr ?_ rfl
     · rw [projT]
-      congr 1
+      refine congrArg piKron ?_
       funext q
       by_cases h : idxV q < 14
       · by_cases h' : some (idxV q) = t0
@@ -1487,7 +1491,7 @@ theorem k_stage (Z : ℕ → Matrix Reg Reg ℂ) (H : Finset ℕ)
     · simp only [ite_eq_left h, Pi.single_zero, xw_zero, lift0_one, ctrl_one]
     · simp only [ite_eq_right h, vcorrOp]
   rw [prodUpTo_congr e, prodUpTo_ctrl]
-  congr 1
+  refine congrArg ctrl ?_
   funext ρ
   rw [prodUpTo_lift0, prodUpTo_xw]
   congr 2

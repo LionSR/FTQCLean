@@ -106,16 +106,16 @@ variable {L L' R R' : Type*} [Fintype L] [Fintype R]
 theorem one_kronecker_mul_apply {Z : Type*} [DecidableEq L] (A : Matrix R' R ℂ)
     (N : Matrix (L × R) Z ℂ) (l : L) (r' : R') (x : Z) :
     (((1 : Matrix L L ℂ) ⊗ₖ A) * N) (l, r') x = ∑ r, A r' r * N (l, r) x := by
-  rw [mul_apply, Fintype.sum_prod_type,
-    Finset.sum_eq_single l (fun a _ ha => by simp [one_apply, Ne.symm ha]) (by simp)]
-  simp [one_apply]
+  rw [Matrix.mul_apply, Fintype.sum_prod_type,
+    Finset.sum_eq_single l (fun a _ ha => by simp [Ne.symm ha]) (by simp)]
+  simp
 
 theorem mul_one_kronecker_apply {Z : Type*} [DecidableEq L] (B : Matrix R R' ℂ)
     (N : Matrix Z (L × R) ℂ) (x : Z) (l : L) (r' : R') :
     (N * ((1 : Matrix L L ℂ) ⊗ₖ B)) x (l, r') = ∑ r, N x (l, r) * B r r' := by
-  rw [mul_apply, Fintype.sum_prod_type,
-    Finset.sum_eq_single l (fun a _ ha => by simp [one_apply, ha]) (by simp)]
-  simp [one_apply]
+  rw [Matrix.mul_apply, Fintype.sum_prod_type,
+    Finset.sum_eq_single l (fun a _ ha => by simp [ha]) (by simp)]
+  simp
 
 /-- Conjugating by an operator on the traced factor: `tr_R ((1 ⊗ A) M (1 ⊗ A)†) =
 tr_R (M (1 ⊗ A† A))`. -/
@@ -128,7 +128,7 @@ theorem partialTraceRight_one_kronecker_conj [Fintype R'] [DecidableEq L] (A : M
   simp only [partialTraceRight_apply]
   simp only [mul_one_kronecker_apply]
   simp only [one_kronecker_mul_apply]
-  simp only [mul_apply, conjTranspose_apply, Finset.sum_mul, Finset.mul_sum]
+  simp only [Matrix.mul_apply, conjTranspose_apply, Finset.sum_mul, Finset.mul_sum]
   conv_lhs => rw [Finset.sum_comm]; enter [2, d]; rw [Finset.sum_comm]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun d _ =>
