@@ -511,6 +511,7 @@ import FTQCLean.ForMathlib.Combinatorics.ShannonPentagon
 import FTQCLean.ForMathlib.Combinatorics.Mycielski
 import FTQCLean.ForMathlib.Combinatorics.Goodman
 import FTQCLean.ForMathlib.Combinatorics.PerfectGraph
+import FTQCLean.ForMathlib.Combinatorics.GallaiRoy
 import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
