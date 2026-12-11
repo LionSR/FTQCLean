@@ -78,34 +78,186 @@ def withChecks : List ℕ → List (Round n × Stage n) → List (Round n × Sta
 stage. -/
 theorem spanStep_checkRound {s : Stage n} (hs : s.IsCSS) (τ : Bool) :
     SpanStep (s.checkRound τ) s s := by
-  -- SKEL unit=g17.rotation_rounds size=S route=subset_combSpan_gens; x + x = 0; hs both parts
-  sorry
+  intro τ'
+  refine ⟨fun g hg => ⟨subset_combSpan_gens hg, fun hne m hm => ?_⟩,
+    by rw [F2.vec_add_self]; exact Submodule.zero_mem _, fun hne m hm => ?_⟩
+  · change m ∈ s.gens τ at hm
+    cases τ' <;> cases τ
+    · exact absurd rfl hne
+    · rw [dotProduct_comm]; exact hs.1 m hm g hg
+    · exact hs.1 g hg m hm
+    · exact absurd rfl hne
+  · change m ∈ s.gens τ at hm
+    have h : τ = !τ' := by cases τ <;> cases τ' <;> simp_all [Stage.checkRound]
+    subst h
+    exact hs.2 τ' m hm
+
+/-- Certification of a concatenation: the first part, then the second from the stage the first
+reaches. -/
+theorem spanOK_append : ∀ (s : Stage n) (A B : List (Round n × Stage n)),
+    SpanOK s (A ++ B) ↔ SpanOK s A ∧ SpanOK (lastStage s A) B
+  | s, [], B => by simp [SpanOK, lastStage]
+  | s, (r, s') :: A, B => by
+    simp only [List.cons_append, SpanOK, lastStage, spanOK_append s' A B, and_assoc]
+
+/-- The last stage of a concatenation. -/
+theorem lastStage_append : ∀ (s : Stage n) (A B : List (Round n × Stage n)),
+    lastStage s (A ++ B) = lastStage (lastStage s A) B
+  | _, [], _ => rfl
+  | _, (_, s') :: A, B => lastStage_append s' A B
+
+/-- Rounds of syndrome measurement stay at their stage. -/
+theorem lastStage_syndromeRounds (s : Stage n) (k : ℕ) :
+    lastStage s (s.syndromeRounds k) = s := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [Stage.syndromeRounds, List.replicate_succ, List.flatten_cons, lastStage_append]
+    exact ih
+
+/-- Rounds of syndrome measurement at a stage of CSS type are certified. -/
+theorem spanOK_syndromeRounds {s : Stage n} (hs : s.IsCSS) (k : ℕ) :
+    SpanOK s (s.syndromeRounds k) := by
+  induction k with
+  | zero => trivial
+  | succ k ih =>
+    rw [Stage.syndromeRounds, List.replicate_succ, List.flatten_cons, spanOK_append]
+    exact ⟨⟨spanStep_checkRound hs true, spanStep_checkRound hs false, trivial⟩, ih⟩
 
 /-- **Inserting syndrome rounds keeps a protocol certified.** -/
 theorem spanOK_withChecks : ∀ (s : Stage n) (P : List (Round n × Stage n)) (ks : List ℕ),
-    SpanOK s P → (∀ rs ∈ P, rs.2.IsCSS) → SpanOK s (withChecks ks P) := by
-  -- SKEL unit=g17.rotation_rounds size=M route=induction on P; inner induction on replicate
-  sorry
+    SpanOK s P → (∀ rs ∈ P, rs.2.IsCSS) → SpanOK s (withChecks ks P)
+  | _, [], _, _, _ => trivial
+  | _, (r, s') :: rest, ks, hP, hc => by
+    refine ⟨hP.1, (spanOK_append _ _ _).2 ⟨spanOK_syndromeRounds (hc _ List.mem_cons_self) _,
+      ?_⟩⟩
+    rw [lastStage_syndromeRounds]
+    exact spanOK_withChecks s' rest ks.tail hP.2 fun rs h => hc rs (List.mem_cons_of_mem _ h)
 
 /-- Inserting syndrome rounds does not change the last stage. -/
 theorem lastStage_withChecks : ∀ (s : Stage n) (P : List (Round n × Stage n)) (ks : List ℕ),
-    lastStage s (withChecks ks P) = lastStage s P := by
-  -- SKEL unit=g17.rotation_rounds size=S route=induction on P; lastStage of syndromeRounds is s
-  sorry
+    lastStage s (withChecks ks P) = lastStage s P
+  | _, [], _ => rfl
+  | _, (r, s') :: rest, ks => by
+    change lastStage s' (_ ++ _) = lastStage s' rest
+    rw [lastStage_append, lastStage_syndromeRounds, lastStage_withChecks]
 
 /-- **A stage of CSS type has a nonzero state**, for suitable signs: measure all `X`
 generators and then all `Z` generators on any nonzero state; some branch survives. -/
 theorem Stage.exists_ne_zero_of_isCSS {s : Stage n} (hs : s.IsCSS) :
     ∃ (σ : Bool → ℕ → F2) (ψ : (Fin n → F2) → ℂ), ψ ≠ 0 ∧ InStage s σ ψ := by
-  -- SKEL unit=g17.rotation_rounds size=M route=two check rounds from the stage without generators
-  sorry
+  let s₀ : Stage n := ⟨fun _ => [], s.logical⟩
+  let s₁ : Stage n := ⟨fun τ => bif τ then s.gens true else [], s.logical⟩
+  have h₁ : SpanStep (s.checkRound true) s₀ s₁ := by
+    intro τ
+    cases τ
+    · refine ⟨fun g hg => absurd hg List.not_mem_nil, ?_, fun _ m hm => hs.2 false m hm⟩
+      rw [F2.vec_add_self]; exact Submodule.zero_mem _
+    · refine ⟨fun g hg => ⟨subset_combSpan_meas hg, fun h => absurd rfl h⟩, ?_,
+        fun h => absurd rfl h⟩
+      rw [F2.vec_add_self]; exact Submodule.zero_mem _
+  have h₂ : SpanStep (s.checkRound false) s₁ s := by
+    intro τ
+    cases τ
+    · refine ⟨fun g hg => ⟨subset_combSpan_meas hg, fun h => absurd rfl h⟩, ?_,
+        fun h => absurd rfl h⟩
+      rw [F2.vec_add_self]; exact Submodule.zero_mem _
+    · refine ⟨fun g hg => ⟨subset_combSpan_gens hg, fun _ m hm => hs.1 g hg m hm⟩, ?_,
+        fun _ m hm => hs.2 true m hm⟩
+      rw [F2.vec_add_self]; exact Submodule.zero_mem _
+  have hP : SpanOK s₀ [(s.checkRound true, s₁), (s.checkRound false, s)] := ⟨h₁, h₂, trivial⟩
+  have hψ : (fun _ => 1 : (Fin n → F2) → ℂ) ≠ 0 := fun h => one_ne_zero (congrFun h 0)
+  obtain ⟨o, ho⟩ := exists_protoBranch_ne_zero
+    (spanProtocol s₀ [(s.checkRound true, s₁), (s.checkRound false, s)]) hψ
+  obtain ⟨σ', _, h⟩ := protocol_sound _ _ (protocolOK_spanProtocol _ _ hP) 0 o
+  rw [finalStage_spanProtocol] at h
+  exact ⟨σ', _, ho, (h _ fun τ j hj => absurd hj (Nat.not_lt_zero _)).1⟩
+
+/-- Operators of different types: `op s w * op t u` is `op t u * op s w` up to the sign of the
+overlap of `u` and `w`. -/
+theorem op_mul_op_of_ne {t s : Bool} (hts : t ≠ s) (u w : Fin n → F2) :
+    op s w * op t u = sgn (u ⬝ᵥ w) • (op t u * op s w) := by
+  cases t <;> cases s
+  · exact absurd rfl hts
+  · rw [op_true_mul_op_false, dotProduct_comm]
+  · rw [op_true_mul_op_false, smul_smul, sgn_mul_self, one_smul]
+  · exact absurd rfl hts
+
+/-- A bit whose sign is `1` is `0`. -/
+theorem eq_zero_of_sgn_eq_one {a : F2} (h : sgn a = 1) : a = 0 := by
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl
+  · rfl
+  · rw [sgn_one] at h; norm_num at h
+
+/-- **Commutation from a common eigenvector.** If `χ ≠ 0` and `op t u χ` are eigenvectors of an
+operator `op s w` of the other type with the same eigenvalue, then `u` and `w` overlap evenly. -/
+theorem dotProduct_eq_zero_of_eigen {t s : Bool} (hts : t ≠ s) {u w : Fin n → F2}
+    {χ : (Fin n → F2) → ℂ} (hχ : χ ≠ 0) {d : ℂ} (hw : op s w *ᵥ χ = d • χ)
+    (hw' : op s w *ᵥ (op t u *ᵥ χ) = d • (op t u *ᵥ χ)) : u ⬝ᵥ w = 0 := by
+  have hv : op t u *ᵥ χ ≠ 0 := fun h => hχ (by
+    rw [← Matrix.one_mulVec χ, ← op_mul_self t u, ← Matrix.mulVec_mulVec, h,
+      Matrix.mulVec_zero])
+  have hd : d ≠ 0 := fun h => hχ (by
+    rw [← Matrix.one_mulVec χ, ← op_mul_self s w, ← Matrix.mulVec_mulVec, hw, h, zero_smul,
+      Matrix.mulVec_zero])
+  rw [Matrix.mulVec_mulVec, op_mul_op_of_ne hts, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec,
+    hw, Matrix.mulVec_smul, smul_smul] at hw'
+  have := smul_left_injective ℂ hv hw'
+  exact eq_zero_of_sgn_eq_one (mul_right_cancel₀ hd (by simpa using this))
+
+/-- At a stage of CSS type, a logical representative maps states of the stage to states of
+the stage with the same signs. -/
+theorem InStage.op_logical {s : Stage n} (hs : s.IsCSS) {σ : Bool → ℕ → F2}
+    {ψ : (Fin n → F2) → ℂ} (hψ : InStage s σ ψ) (τ : Bool) :
+    InStage s σ (op τ (s.logical τ) *ᵥ ψ) := by
+  intro τ' j hj
+  have hc : Commute (op τ' (s.gens τ')[j]) (op τ (s.logical τ)) := by
+    refine commute_op ?_
+    by_cases h : τ' = τ
+    · exact Or.inl h
+    · right
+      have h' : τ' = !τ := by cases τ <;> cases τ' <;> simp_all
+      subst h'
+      rw [dotProduct_comm]
+      exact hs.2 τ _ (List.getElem_mem hj)
+  rw [Matrix.mulVec_mulVec, hc.eq, ← Matrix.mulVec_mulVec, hψ τ' j hj, Matrix.mulVec_smul]
+
+/-- **One certified round from a CSS stage with a nonzero state** reaches a CSS stage with a
+nonzero state. -/
+theorem isCSS_of_spanStep {r : Round n} {s s' : Stage n} (h : SpanStep r s s') (hs : s.IsCSS)
+    {σ : Bool → ℕ → F2} {ψ : (Fin n → F2) → ℂ} (hψ0 : ψ ≠ 0) (hψ : InStage s σ ψ) :
+    s'.IsCSS ∧ ∃ (σ' : Bool → ℕ → F2) (χ : (Fin n → F2) → ℂ), χ ≠ 0 ∧ InStage s' σ' χ := by
+  obtain ⟨o₀, hχ⟩ := exists_branch_ne_zero r.typ r.meas hψ0
+  have hk := stepOK_spanCert h
+  obtain ⟨h1, h2⟩ := step_sound hk hψ (extend o₀)
+  refine ⟨⟨fun g hg g' hg' => ?_, fun τ g hg => ?_⟩, _, _, hχ, h1⟩
+  · obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hg
+    obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hg'
+    refine dotProduct_eq_zero_of_eigen (t := true) (s := false) (by decide) hχ (h1 false j hj) ?_
+    rw [h1 true i hi, Matrix.mulVec_smul, h1 false j hj, smul_comm]
+  · obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hg
+    have hφ := (step_sound hk (hψ.op_logical hs τ) (extend o₀)).1
+    refine dotProduct_eq_zero_of_eigen (t := τ) (s := !τ) (by cases τ <;> decide) hχ
+      (h1 (!τ) j hj) ?_
+    rw [h2 τ, Matrix.mulVec_smul, hφ (!τ) j hj, smul_comm]
+
+/-- Certified rounds from a CSS stage with a nonzero state reach only CSS stages. -/
+theorem isCSS_of_spanOK_of_state : ∀ (s : Stage n) (P : List (Round n × Stage n)), SpanOK s P →
+    s.IsCSS → (∃ (σ : Bool → ℕ → F2) (ψ : (Fin n → F2) → ℂ), ψ ≠ 0 ∧ InStage s σ ψ) →
+    ∀ rs ∈ P, rs.2.IsCSS
+  | _, [], _, _, _ => by simp
+  | _, (_, s') :: rest, hP, hs, ⟨_, _, hψ0, hψ⟩ => by
+    obtain ⟨hs', hex⟩ := isCSS_of_spanStep hP.1 hs hψ0 hψ
+    intro rs hrs
+    rcases List.mem_cons.1 hrs with rfl | hrs
+    · exact hs'
+    · exact isCSS_of_spanOK_of_state s' rest hP.2 hs' hex rs hrs
 
 /-- **Certified rounds keep the CSS type**: every stage of a span-certified list of rounds
 started at a stage of CSS type is of CSS type. -/
 theorem isCSS_of_spanOK : ∀ (s : Stage n) (P : List (Round n × Stage n)), SpanOK s P →
-    s.IsCSS → ∀ rs ∈ P, rs.2.IsCSS := by
-  -- SKEL unit=g17.rotation_rounds size=M route=carry a nonzero state; protocol_sound; see unit
-  sorry
+    s.IsCSS → ∀ rs ∈ P, rs.2.IsCSS :=
+  fun s P hP hs => isCSS_of_spanOK_of_state s P hP hs (Stage.exists_ne_zero_of_isCSS hs)
 
 /-- **A segment of a noisy run**: the rounds `P` with true outcomes `o` and the Pauli error
 `X^{x i} Z^{z i}` before round `i`, followed by the Pauli operator `X^{xf} Z^{zf}` (the
