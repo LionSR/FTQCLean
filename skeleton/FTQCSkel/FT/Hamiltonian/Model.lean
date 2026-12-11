@@ -110,6 +110,76 @@ structure HamModel (D : STower.Circuit Out) (H : Type*) [NormedAddCommGroup H]
   /-- A coupling term without a location vanishes during the time step. -/
   cloc_none : ∀ j < steps, ∀ a, cloc j a = none → ∀ s ∈ Set.Ico (0 : ℝ) 1, hSB a (j + s) = 0
 
+section Clear
+
+variable {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
+
+omit [CompleteSpace H] in
+/-- A location operator on the cell `l` keeps another cell `c` clear. -/
+theorem slotOp_apply_eq_zero_of_clear {l c : L} (hc : c ≠ l)
+    (N : Bool → Matrix (Q → F2) (Q → F2) ℂ) (E : Bool → H →L[ℂ] H) {Ψ : StateSp (Cfg L Q) H}
+    (hΨ : ∀ p : Cfg L Q, p.1 c = true → Ψ p = 0) (p : Cfg L Q) (hp : p.1 c = true) :
+    slotOp l N E Ψ p = 0 := by
+  rw [slotOp_apply]
+  refine sum_eq_zero fun y _ => ?_
+  rw [hΨ _ (by simp only [Function.update_of_ne hc]; exact hp), map_zero, smul_zero]
+
+omit [CompleteSpace H] in
+/-- A product of a qubit matrix and a bath operator keeps every cell clear. -/
+theorem qbOp_apply_eq_zero_of_clear {c : L} (N : Matrix (Q → F2) (Q → F2) ℂ) (E : H →L[ℂ] H)
+    {Ψ : StateSp (Cfg L Q) H} (hΨ : ∀ p : Cfg L Q, p.1 c = true → Ψ p = 0) (p : Cfg L Q)
+    (hp : p.1 c = true) : qbOp L N E Ψ p = 0 := by
+  rw [qbOp_apply]
+  exact sum_eq_zero fun y _ => by rw [hΨ (p.1, y) hp, map_zero, smul_zero]
+
+omit [CompleteSpace H] in
+/-- A product of operators that keep the cell `c` clear keeps it clear. -/
+theorem list_prod_apply_eq_zero_of_clear {c : L} (Os : List (CoherentTower.Op (Cfg L Q) H))
+    (hOs : ∀ O ∈ Os, ∀ Ψ : StateSp (Cfg L Q) H, (∀ p : Cfg L Q, p.1 c = true → Ψ p = 0) →
+      ∀ p : Cfg L Q, p.1 c = true → O Ψ p = 0)
+    {Ψ : StateSp (Cfg L Q) H} (hΨ : ∀ p : Cfg L Q, p.1 c = true → Ψ p = 0) (p : Cfg L Q)
+    (hp : p.1 c = true) : Os.prod Ψ p = 0 := by
+  induction Os generalizing p with
+  | nil => exact hΨ p hp
+  | cons O Os ih =>
+    rw [List.prod_cons, mul_apply_eq_comp]
+    exact hOs O List.mem_cons_self _ (fun p' hp' => ih (fun O' hO' => hOs O'
+      (List.mem_cons_of_mem _ hO')) p' hp') p hp
+
+omit [Fintype Q] [DecidableEq Q] in
+/-- The blocks of the matrix of a location operator with local matrices are local. -/
+theorem isLocalMat_cellBlock_slotMat {S : Finset Q} {N : Bool → Matrix (Q → F2) (Q → F2) ℂ}
+    (hN : ∀ b, IsLocalMat S (N b)) (b b' : Bool) : IsLocalMat S (cellBlock (slotMat N) b b') := by
+  rw [cellBlock_slotMat]
+  split_ifs
+  · exact hN b
+  · exact isLocalMat_zero S
+
+omit [CompleteSpace H] in
+/-- **Location operators on different cells with local matrices on disjoint qubits commute.** -/
+theorem commute_slotOp {l l' : L} (hl : l ≠ l') {S S' : Finset Q} (hS : Disjoint S S')
+    {N N' : Bool → Matrix (Q → F2) (Q → F2) ℂ} (hN : ∀ b, IsLocalMat S (N b))
+    (hN' : ∀ b, IsLocalMat S' (N' b)) :
+    Commute (slotOp l N fun _ => ContinuousLinearMap.id ℂ H)
+      (slotOp l' N' fun _ => ContinuousLinearMap.id ℂ H) := by
+  rw [slotOp_eq_cellMat, slotOp_eq_cellMat]
+  exact commute_cellMat_of_mem_cqloc (C := {l'}) (Finset.notMem_singleton.2 hl) hS
+    (isLocalMat_cellBlock_slotMat hN)
+    (cellMat_mem_cqloc (Finset.mem_singleton_self l') (isLocalMat_cellBlock_slotMat hN'))
+
+omit [CompleteSpace H] in
+/-- **A bath operator commutes with every location operator** with the identity on the bath. -/
+theorem commute_slotOp_qbOp (l : L) (N : Bool → Matrix (Q → F2) (Q → F2) ℂ) (E : H →L[ℂ] H) :
+    Commute (slotOp l N fun _ => ContinuousLinearMap.id ℂ H) (qbOp L 1 E) := by
+  rw [slotOp_eq_cellMat]
+  exact commute_cellMat_of_mem_cqloc (C := ∅) (S := univ) (Finset.notMem_empty l)
+    (disjoint_empty_right _) (isLocalMat_cellBlock_slotMat fun b =>
+      ⟨fun x y ⟨q, hq, _⟩ => absurd (mem_univ q) hq, fun x y z hz => by
+        rw [show z = 0 from funext fun q => hz q (mem_univ q), add_zero, add_zero]⟩)
+    (qloc_le_cqloc ∅ ∅ (qbOp_mem_qloc (isLocalMat_one ∅) E))
+
+end Clear
+
 namespace HamModel
 
 variable {D : STower.Circuit Out} {r : ℕ} (M : HamModel D H r)
@@ -336,15 +406,29 @@ theorem exists_stepEvol_eq (Ξ : Finset (Option D.L)) {j : ℕ} (hj : j < M.step
   rw [stepEvol, timeOrderedExp_congr_Ico (G := fun s => X s + Y s) hgen,
     timeOrderedExp_add_of_commute zero_le_one hXc hYc hXY, hX]
 
--- SKEL unit=g15.ham_step size=L route=exists_stepEvol_eq, then exists_sum_slotOp_of_mem_cqloc
---   for Y on the list M.faulty Ξ j (distinct cells by D.nodup, disjoint sets by M.disjoint)
---   gives ι, E and the matrices at the locations in Ξ; put N i l = idealK at the others. The
---   vectors qbOp 1 (E i) (∏ slotOp … Ψ) keep the cells of the ideal locations clear
---   (slotOp_apply, qbOp_apply), so k_ideal turns every ideal factor into its location operator,
---   one after the other (a location operator on another cell keeps a cell clear). Finally move
---   qbOp 1 (E i) to the left and sort the commuting location operators into the order of the
---   layer (distinct cells, disjoint local matrices: IsLocalMat.commute; isLocalMat_skraus for
---   the ideal ones). Empty layer: Y is a bath operator and ι = Unit
+/-- **Ideal locations on clear cells**: on a vector whose cells of a list of locations with
+distinct labels are clear, the product of the evolutions of their terms is the product of their
+ideal location operators. -/
+theorem prod_map_timeOrderedExp_apply (l : List (D.L × CSSTower.Op D.Q))
+    (hl : ∀ x ∈ l, x ∈ D.prog) (hnd : (l.map Prod.fst).Nodup) (φ : StateSp (Cfg D.L D.Q) H)
+    (hφ : ∀ x ∈ l, ∀ p : Cfg D.L D.Q, p.1 x.1 = true → φ p = 0) :
+    (l.map fun x => timeOrderedExp (fun s => (cellMat x.1 (M.k x.1 s) :
+        CoherentTower.Op (Cfg D.L D.Q) H)) 1).prod φ =
+      (l.map fun x => slotOp x.1 (idealK D x) fun _ => ContinuousLinearMap.id ℂ H).prod φ := by
+  induction l with
+  | nil => rfl
+  | cons x l ih =>
+    rw [List.map_cons, List.map_cons, List.nodup_cons] at *
+    rw [List.prod_cons, List.prod_cons, mul_apply_eq_comp,
+      mul_apply_eq_comp, ih (fun y hy => hl y (List.mem_cons_of_mem _ hy)) hnd.2
+        fun y hy => hφ y (List.mem_cons_of_mem _ hy)]
+    refine M.k_ideal x (hl x List.mem_cons_self) _ fun p hp => ?_
+    refine list_prod_apply_eq_zero_of_clear _ (fun O hO Ψ hΨ p' hp' => ?_)
+      (hφ x List.mem_cons_self) p hp
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hO
+    exact slotOp_apply_eq_zero_of_clear (fun h => hnd.1 (by rw [h]; exact List.mem_map_of_mem hy))
+      _ _ hΨ p' hp'
+
 /-- **A time step on states with clear cells** (the form of the faulty locations in the proof of
 Theorem 15.5). On the states whose cells of the step `j` are clear, the evolution of the step
 with the coupling switched off outside `Ξ` is a finite sum of products of location operators of
@@ -360,7 +444,94 @@ theorem stepEvol_apply_clear (Ξ : Finset (Option D.L)) {j : ℕ} (hj : j < M.st
         M.stepEvol Ξ j Ψ = ∑ i, qbOp D.L 1 (E i)
           (((M.layer j).map fun x => slotOp x.1 (N i x.1) fun _ =>
             ContinuousLinearMap.id ℂ H).reverse.prod Ψ) := by
-  sorry
+  obtain ⟨Y, hY, hstep⟩ := M.exists_stepEvol_eq Ξ hj
+  set good := (M.layer j).filter fun x => some x.1 ∉ Ξ with hgood
+  set bad := (M.layer j).filter fun x => some x.1 ∈ Ξ with hbad
+  have hgl : ∀ x ∈ good, x ∈ M.layer j := fun x hx => List.mem_of_mem_filter hx
+  have hbl : ∀ x ∈ bad, x ∈ M.layer j := fun x hx => List.mem_of_mem_filter hx
+  have hgΞ : ∀ x ∈ good, some x.1 ∉ Ξ := fun x hx => by
+    simpa using (List.mem_filter.1 hx).2
+  have hbΞ : ∀ x ∈ bad, some x.1 ∈ Ξ := fun x hx => by
+    simpa using (List.mem_filter.1 hx).2
+  have hlabel : ∀ x ∈ good, ∀ y ∈ bad, x.1 ≠ y.1 := fun x hx y hy h =>
+    hgΞ x hx (h ▸ hbΞ y hy)
+  have hcases : ∀ x ∈ M.layer j, x ∈ good ∨ x ∈ bad := fun x hx => by
+    by_cases h : some x.1 ∈ Ξ
+    · exact Or.inr (List.mem_filter.2 ⟨hx, by simpa using h⟩)
+    · exact Or.inl (List.mem_filter.2 ⟨hx, by simpa using h⟩)
+  have hndf : ((M.faulty Ξ j).map Prod.fst).Nodup := by
+    rw [faulty, List.map_map]
+    exact (M.nodup_layer j).sublist (List.filter_sublist.map _)
+  have hdf : (M.faulty Ξ j).Pairwise fun x y => Disjoint x.2 y.2 := by
+    rw [faulty, List.pairwise_map]
+    exact ((M.pairwise_layer j).sublist List.filter_sublist).imp fun h => h.2
+  obtain ⟨ι, hι, E, N', hN'loc, hYeq⟩ := exists_sum_slotOp_of_mem_cqloc _ hndf hdf hY
+  classical
+  let N : ι → D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ := fun i l =>
+    if h : ∃ x ∈ good, x.1 = l then idealK D h.choose else N' i l
+  have hNgood : ∀ i, ∀ x ∈ good, N i x.1 = idealK D x := by
+    intro i x hx
+    have h : ∃ y ∈ good, y.1 = x.1 := ⟨x, hx, rfl⟩
+    simp only [N, h, ↓reduceDIte]
+    rw [List.inj_on_of_nodup_map (M.nodup_layer j) (hgl _ h.choose_spec.1) (hgl x hx)
+      h.choose_spec.2]
+  have hNbad : ∀ i, ∀ x ∈ bad, N i x.1 = N' i x.1 := by
+    intro i x hx
+    have h : ¬ ∃ y ∈ good, y.1 = x.1 := fun ⟨y, hy, hyx⟩ => hlabel y hy x hx hyx
+    simp only [N, h, ↓reduceDIte]
+  have hNloc : ∀ i, ∀ x ∈ M.layer j, ∀ b, IsLocalMat (opSupp x.2) (N i x.1 b) := by
+    intro i x hx b
+    rcases hcases x hx with hg | hb
+    · rw [hNgood i x hg]
+      exact isLocalMat_skraus _ _ _ _ x.2 b
+    · rw [hNbad i x hb]
+      exact hN'loc i (x.1, opSupp x.2) (List.mem_map_of_mem hb) b
+  refine ⟨ι, hι, E, N, fun i x hx hxΞ => hNgood i x (List.mem_filter.2 ⟨hx, by simpa using hxΞ⟩),
+    hNloc, fun Ψ hΨ => ?_⟩
+  let Sl : ι → D.L × CSSTower.Op D.Q → CoherentTower.Op (Cfg D.L D.Q) H := fun i x =>
+    slotOp x.1 (N i x.1) fun _ => ContinuousLinearMap.id ℂ H
+  have hfΨ : ∀ p : Cfg D.L D.Q, (∃ x ∈ M.faulty Ξ j, p.1 x.1 = true) → Ψ p = 0 := by
+    rintro p ⟨x, hx, hp⟩
+    rw [faulty, List.mem_map] at hx
+    obtain ⟨y, hy, rfl⟩ := hx
+    exact hΨ p ⟨y, hbl y hy, hp⟩
+  have hfaulty : ∀ i, ((M.faulty Ξ j).map fun x => slotOp x.1 (N' i x.1) fun _ =>
+      ContinuousLinearMap.id ℂ H) = bad.map (Sl i) := by
+    intro i
+    rw [faulty, List.map_map]
+    exact List.map_congr_left fun x hx => by simp only [Function.comp_apply, Sl, hNbad i x hx]
+  have hcommL : ∀ i, (M.layer j).Pairwise fun x y => Commute (Sl i x) (Sl i y) := fun i =>
+    (M.pairwise_layer j).imp_of_mem fun hx hy h =>
+      commute_slotOp h.1 h.2 (hNloc i _ hx) (hNloc i _ hy)
+  have hperm : (good ++ bad).Perm (M.layer j) := by
+    have hbad' : ((M.layer j).filter fun x => !decide (some x.1 ∉ Ξ)) = bad := by
+      rw [hbad]
+      exact List.filter_congr fun x _ => by simp
+    rw [← hbad']
+    exact List.filter_append_perm _ _
+  have hop : ∀ i, (good.map (Sl i)).prod * qbOp D.L 1 (E i) * (bad.map (Sl i)).prod =
+      qbOp D.L 1 (E i) * ((M.layer j).map (Sl i)).reverse.prod := by
+    intro i
+    rw [(Commute.list_prod_left _ _ fun O hO => by
+      obtain ⟨x, _, rfl⟩ := List.mem_map.1 hO
+      exact commute_slotOp_qbOp _ _ _).eq, mul_assoc, ← List.prod_append, ← List.map_append]
+    congr 1
+    refine ((hperm.map (Sl i)).trans (List.reverse_perm _).symm).symm.prod_eq' ?_ |>.symm
+    rw [List.pairwise_reverse, List.pairwise_map]
+    exact (hcommL i).imp fun h => h.symm
+  rw [hstep, mul_apply_eq_comp, hYeq Ψ hfΨ, map_sum]
+  refine sum_congr rfl fun i _ => ?_
+  rw [hfaulty i, M.prod_map_timeOrderedExp_apply good (fun x hx => (M.mem_layer.1 (hgl x hx)).1)
+    ((M.nodup_layer j).sublist (List.filter_sublist.map _))]
+  · rw [List.map_congr_left fun x hx => (show slotOp x.1 (idealK D x) (fun _ =>
+      ContinuousLinearMap.id ℂ H) = Sl i x by simp only [Sl, hNgood i x hx])]
+    exact congrArg (fun O : CoherentTower.Op (Cfg D.L D.Q) H => O Ψ) (hop i)
+  · intro x hx p hp
+    refine qbOp_apply_eq_zero_of_clear _ _ (fun p' hp' => ?_) p hp
+    refine list_prod_apply_eq_zero_of_clear _ (fun O hO Φ hΦ p'' hp'' => ?_)
+      (fun q hq => hΨ q ⟨x, hgl x hx, hq⟩) p' hp'
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hO
+    exact slotOp_apply_eq_zero_of_clear (hlabel x hx y hy) _ _ hΦ p'' hp''
 
 end HamModel
 
