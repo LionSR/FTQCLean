@@ -28,6 +28,11 @@ difference, because `-1` is a non-square. Hence `w² - w = 2 ∑_{k ∈ Q} N_k �
 Odd weights `w` satisfy `w² - w + 1 ≥ 23` (`CyclicCode.QR.add_le_sq`), hence `w ≥ 7`. So the code
 is `[23, 12, 7]`. It is perfect: the radius-3 balls around its `2^12` codewords fill `𝔽₂^{23}`.
 
+**Extended codes** (`CyclicCode.QR.isSelfDual_extCode`). Odd weights are `≡ 3 (mod 4)`, since
+`1 + c` has even weight `p - wt(c)`. Hence appending a parity check gives a doubly-even, and so
+self-orthogonal, code of dimension `(p + 1)/2`: a self-dual code. For `p = 23` this is the
+extended Golay code `[24, 12, 8]` (`CyclicCode.QR.exists_extendedGolay`).
+
 ## References
 
 * M. J. E. Golay, *Notes on digital coding*, Proc. IRE 37 (1949).
@@ -99,6 +104,13 @@ theorem eq_one_of_ne_zero' {x : F2} (hx : x ≠ 0) : x = 1 := by
 
 /-- The coordinate sum of a binary word is the parity of its weight. -/
 theorem sum_eq_natCast_hammingNorm (c : ZMod p → F2) :
+    ∑ i, c i = (hammingNorm c : F2) := by
+  rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => eq_one_of_ne_zero' (mem_filter.1 hi).2,
+    sum_const, nsmul_eq_mul, mul_one]
+  rfl
+
+omit [Fact p.Prime] in
+theorem sum_eq_natCast_hammingNorm' {ι : Type*} [Fintype ι] (c : ι → F2) :
     ∑ i, c i = (hammingNorm c : F2) := by
   rw [← sum_filter_ne_zero, sum_congr rfl fun i hi => eq_one_of_ne_zero' (mem_filter.1 hi).2,
     sum_const, nsmul_eq_mul, mul_one]
@@ -270,5 +282,144 @@ theorem exists_golay :
   refine ⟨gen 23 g, hdim, fun c hc hne => golay_le_hammingNorm hα hg hc hne, ?_⟩
   rw [hdim]
   decide
+
+/-! ### Odd weights and the extended code -/
+
+/-- For `p ≡ 7 (mod 8)`, odd-weight words of the quadratic residue code have weight
+`≡ 3 (mod 4)`: their complement `1 + c` is an even-weight codeword. -/
+theorem hammingNorm_mod_four_of_odd (hα : IsPrimitiveRoot α p) (hp8 : p % 8 = 7)
+    (hg : g.map (algebraMap F2 L) = qrPoly p α) {c : ZMod p → F2} (hc : c ∈ gen p g)
+    (hsum : ∑ i, c i ≠ 0) : hammingNorm c % 4 = 3 := by
+  have hneg : ¬IsSquare (-1 : ZMod p) := by
+    rw [ZMod.exists_sq_eq_neg_one_iff]
+    omega
+  have h1 : (1 : ZMod p → F2) + c ∈ gen p g := Submodule.add_mem _ (one_mem hα hg) hc
+  have hs1 : ∑ i, ((1 : ZMod p → F2) + c) i = 0 := by
+    simp only [Pi.add_apply]
+    rw [sum_add_distrib, sum_one (by omega), eq_one_of_ne_zero' hsum]
+    decide
+  have h4 := four_dvd_hammingNorm hα hneg hg h1 hs1
+  have hcompl : hammingNorm ((1 : ZMod p → F2) + c) + hammingNorm c = p := by
+    have : (({i | ((1 : ZMod p → F2) + c) i ≠ 0} : Finset (ZMod p))) =
+        ({i | ¬ c i ≠ 0} : Finset (ZMod p)) := by
+      ext i
+      simp only [mem_filter, mem_univ, true_and, Pi.add_apply, Pi.one_apply]
+      generalize c i = a
+      revert a
+      decide
+    unfold hammingNorm
+    rw [this, add_comm, card_filter_add_card_filter_not, card_univ, ZMod.card]
+  omega
+
+variable (p) in
+/-- Extension by an overall parity check, on the coordinates `Option (ZMod p)`. -/
+def extend : (ZMod p → F2) →ₗ[F2] (Option (ZMod p) → F2) where
+  toFun c i := i.elim (∑ j, c j) c
+  map_add' c d := by
+    funext i
+    cases i <;> simp [sum_add_distrib]
+  map_smul' a c := by
+    funext i
+    cases i <;> simp [mul_sum]
+
+theorem extend_injective : Function.Injective (extend p) := by
+  intro c d h
+  funext i
+  exact congrFun h (some i)
+
+theorem hammingNorm_extend (c : ZMod p → F2) :
+    hammingNorm (extend p c) = hammingNorm c + if ∑ i, c i = 0 then 0 else 1 := by
+  simp only [hammingNorm, card_filter, Fintype.sum_option]
+  change (if ∑ j, c j ≠ 0 then 1 else 0) + ∑ i, (if c i ≠ 0 then 1 else 0) = _
+  by_cases h : ∑ j, c j = 0 <;> simp [h, add_comm]
+
+/-- **Extended quadratic residue codes are doubly even** for `p ≡ 7 (mod 8)`. -/
+theorem four_dvd_hammingNorm_extend (hα : IsPrimitiveRoot α p) (hp8 : p % 8 = 7)
+    (hg : g.map (algebraMap F2 L) = qrPoly p α) {c : ZMod p → F2} (hc : c ∈ gen p g) :
+    4 ∣ hammingNorm (extend p c) := by
+  rw [hammingNorm_extend]
+  by_cases hs : ∑ i, c i = 0
+  · rw [ite_eq_left hs, add_zero]
+    exact four_dvd_hammingNorm hα (by rw [ZMod.exists_sq_eq_neg_one_iff]; omega) hg hc hs
+  · rw [ite_eq_right hs]
+    have := hammingNorm_mod_four_of_odd hα hp8 hg hc hs
+    omega
+
+/-- The binary weight law `wt(x + y) + 2 wt(x ∗ y) = wt(x) + wt(y)`. -/
+theorem hammingNorm_add_add_two_mul' {ι : Type*} [Fintype ι] (x y : ι → F2) :
+    hammingNorm (x + y) + 2 * hammingNorm (fun i => x i * y i) =
+      hammingNorm x + hammingNorm y := by
+  simp only [hammingNorm, Finset.card_filter, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  change (if x i + y i ≠ 0 then 1 else 0) + 2 * (if x i * y i ≠ 0 then 1 else 0) =
+    (if x i ≠ 0 then 1 else 0) + (if y i ≠ 0 then 1 else 0)
+  generalize x i = a
+  generalize y i = b
+  revert a b
+  decide
+
+/-- A doubly-even binary code is self-orthogonal. -/
+theorem le_dual_of_four_dvd {ι : Type*} [Fintype ι] {C : LinearCode F2 ι}
+    (h : ∀ x ∈ C, 4 ∣ hammingNorm x) : C ≤ C.dual := by
+  intro y hy
+  rw [LinearCode.mem_dual]
+  intro x hx
+  have hsum := hammingNorm_add_add_two_mul' x y
+  have h1 := h x hx
+  have h2 := h y hy
+  have h3 := h _ (C.add_mem hx hy)
+  have heven : 2 ∣ hammingNorm (fun i => x i * y i) := by omega
+  have : x ⬝ᵥ y = (hammingNorm (fun i => x i * y i) : F2) := by
+    rw [dotProduct, ← sum_eq_natCast_hammingNorm' (fun i => x i * y i)]
+  rw [this, ZMod.natCast_eq_zero_iff]
+  exact heven
+
+variable (p) in
+/-- The extended quadratic residue code. -/
+noncomputable def extCode (g : F2[X]) : LinearCode F2 (Option (ZMod p)) :=
+  (gen p g).map (extend p)
+
+theorem finrank_extCode (g : F2[X]) : finrank F2 (extCode p g) = finrank F2 (gen p g) :=
+  LinearEquiv.finrank_eq (Submodule.equivMapOfInjective _ extend_injective _).symm
+
+/-- **Extended quadratic residue codes are self-dual** for `p ≡ 7 (mod 8)`: doubly even, hence
+self-orthogonal, of dimension `(p + 1) / 2`. -/
+theorem isSelfDual_extCode (hα : IsPrimitiveRoot α p) (hp8 : p % 8 = 7)
+    (hg : g.map (algebraMap F2 L) = qrPoly p α) : (extCode p g).IsSelfDual := by
+  have hle : extCode p g ≤ (extCode p g).dual := le_dual_of_four_dvd fun x hx => by
+    obtain ⟨c, hc, rfl⟩ := Submodule.mem_map.1 hx
+    exact four_dvd_hammingNorm_extend hα hp8 hg hc
+  have hd := LinearCode.finrank_dual_add_finrank (extCode p g)
+  have hk : finrank F2 (extCode p g) = p - #(Q p) := by
+    rw [finrank_extCode, finrank_gen hα hg]
+  have hQ := two_mul_card_Q (p := p) (by omega)
+  rw [hk, Fintype.card_option, ZMod.card] at hd
+  refine (Submodule.eq_of_le_of_finrank_eq hle ?_).symm
+  rw [hk]
+  omega
+
+/-- **The extended binary Golay code** `[24, 12, 8]`: self-dual and doubly even. -/
+theorem exists_extendedGolay :
+    ∃ C : LinearCode F2 (Option (ZMod 23)), finrank F2 C = 12 ∧ C.IsSelfDual ∧
+      (∀ x ∈ C, 4 ∣ hammingNorm x) ∧ (∀ x ∈ C, x ≠ 0 → 8 ≤ hammingNorm x) := by
+  obtain ⟨α, hα⟩ := exists_primitive_root (p := 23) (by norm_num)
+  have h2 : IsSquare (2 : ZMod 23) :=
+    (ZMod.exists_sq_eq_two_iff (by norm_num)).2 (Or.inr (by norm_num))
+  obtain ⟨g, hg⟩ := exists_lift hα.pow_eq_one (by norm_num) h2
+  refine ⟨extCode 23 g, ?_, isSelfDual_extCode hα (by norm_num) hg, fun x hx => ?_,
+    fun x hx hne => ?_⟩
+  · rw [finrank_extCode, finrank_gen hα hg]
+    have := two_mul_card_Q (p := 23) (by norm_num)
+    omega
+  · obtain ⟨c, hc, rfl⟩ := Submodule.mem_map.1 hx
+    exact four_dvd_hammingNorm_extend hα (by norm_num) hg hc
+  · obtain ⟨c, hc, rfl⟩ := Submodule.mem_map.1 hx
+    have hc0 : c ≠ 0 := fun h => hne (by rw [h, map_zero])
+    have h7 := golay_le_hammingNorm hα hg hc hc0
+    have h4 := four_dvd_hammingNorm_extend hα (by norm_num) hg hc
+    have h7' : 7 ≤ hammingNorm (extend 23 c) := by
+      rw [hammingNorm_extend]
+      omega
+    omega
 
 end CyclicCode.QR
