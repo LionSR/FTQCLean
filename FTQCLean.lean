@@ -622,6 +622,7 @@ import FTQCLean.ForMathlib.Combinatorics.MotzkinStraus
 import FTQCLean.ForMathlib.Combinatorics.Ramsey333
 import FTQCLean.ForMathlib.Combinatorics.SmallRamsey
 import FTQCLean.ForMathlib.Combinatorics.ChromaticBounds
+import FTQCLean.ForMathlib.Combinatorics.BrooksNonregular
 import FTQCLean.ForMathlib.Combinatorics.Landau
 import FTQCLean.ForMathlib.Combinatorics.LatinRectangle
 import FTQCLean.ForMathlib.Combinatorics.DominatingSet
