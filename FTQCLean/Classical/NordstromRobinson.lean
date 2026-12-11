@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Classical.AssmusMattson
 import FTQCLean.Classical.PerfectCodeDesign
 import FTQCLean.Classical.Cyclic.BinaryGolay
+import FTQCLean.Classical.Delsarte
 
 /-!
 # The Nordstrom–Robinson code
@@ -29,8 +30,12 @@ codeword has even weight on `O`. Eight patterns give `8 · 32 = 256` codewords
 most two positions of `O`, so after deleting `O` they are at distance `≥ 6`
 (`NordstromRobinson.six_le_hammingDist`). In particular deleting `O` is injective on them.
 
-For comparison, a linear binary code of length `16` and minimum distance `6` has at most `2^7 = 128`
-words.
+**Optimality** (`NordstromRobinson.card_le`). No binary code of length `16` and minimum distance
+`6` has more than `256` words: the Delsarte linear programming bound (`Delsarte.card_mul_le`)
+with `F = 2800 K₀ + 2205 K₁ + 840 K₂ + 320 K₃ + 78 K₄ + 7 K₉ + 62 K₁₂ + 114 K₁₃` gives
+`2800 |C| ≤ F(0) = 256 · 2800`, since `F(i) ≤ 0` for `6 ≤ i ≤ 16`. So `A(16, 6) = 256`
+(`NordstromRobinson.A_16_6`). For comparison, a linear binary code of length `16` and minimum
+distance `6` has at most `2^7 = 128` words.
 
 ## References
 
@@ -311,5 +316,47 @@ theorem exists_nordstromRobinson :
     obtain ⟨_, ⟨c', hc', rfl⟩, rfl⟩ := hy
     rw [hf]
     refine six_le_hammingDist h8 hc hc' fun h => hxy (by rw [h])
+
+/-! ### Optimality -/
+
+/-- The coefficients of the linear programming certificate. -/
+def lpCoeff : ℕ → ℤ := fun k => [2800, 2205, 840, 320, 78, 0, 0, 0, 0, 7, 0, 0, 62, 114].getD k 0
+
+theorem lpCoeff_nonneg : ∀ k ∈ range 14, 0 ≤ lpCoeff k := by decide
+
+theorem lp_nonpos : ∀ i ∈ Icc 6 16, ∑ k ∈ range 14, lpCoeff k * krawtchouk 1 16 k i ≤ 0 := by
+  decide
+
+theorem lp_zero : ∑ k ∈ range 14, lpCoeff k * krawtchouk 1 16 k 0 = 256 * 2800 := by decide
+
+omit [DecidableEq ι] in
+/-- **The Nordstrom–Robinson code is optimal**: a binary code of length `16` and minimum distance
+`6` has at most `256` words. -/
+theorem card_le (h16 : Fintype.card ι = 16) (C : Finset (ι → ZMod 2))
+    (hd : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 6 ≤ hammingDist x y) : #C ≤ 256 := by
+  rcases C.eq_empty_or_nonempty with rfl | hC
+  · simp
+  have h := Delsarte.card_mul_le C hC hd 13 (fun k => (lpCoeff k : ℝ))
+    (fun k hk _ => by exact_mod_cast lpCoeff_nonneg k hk)
+    (fun i hi hin => by
+      rw [h16] at hin ⊢
+      have := lp_nonpos i (mem_Icc.2 ⟨hi, hin⟩)
+      exact_mod_cast this)
+  rw [h16] at h
+  have h0 : ∑ k ∈ range (13 + 1), (lpCoeff k : ℝ) * (krawtchouk 1 16 k 0 : ℝ) = 256 * 2800 := by
+    exact_mod_cast lp_zero
+  rw [h0, show lpCoeff 0 = 2800 from rfl] at h
+  push_cast at h
+  have : (#C : ℝ) ≤ 256 := by linarith
+  exact_mod_cast this
+
+/-- **`A(16, 6) = 256`**: the largest binary code of length `16` and minimum distance `6` has
+`256` words. -/
+theorem A_16_6 :
+    (∃ N : Finset (Fin 16 → ZMod 2), #N = 256 ∧
+      ∀ x ∈ N, ∀ y ∈ N, x ≠ y → 6 ≤ hammingDist x y) ∧
+    ∀ N : Finset (Fin 16 → ZMod 2), (∀ x ∈ N, ∀ y ∈ N, x ≠ y → 6 ≤ hammingDist x y) →
+      #N ≤ 256 :=
+  ⟨exists_nordstromRobinson, fun N hN => card_le (by simp) N hN⟩
 
 end LinearCode.NordstromRobinson
