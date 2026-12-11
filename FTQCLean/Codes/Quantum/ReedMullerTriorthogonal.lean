@@ -17,7 +17,9 @@ For `1 ≤ r` and `3r < m`, puncture the Reed–Muller code `R(r, m)` at the ori
 A product of rows is the monomial of the union of their variable sets, of weight `2^{m - |U|}`
 when `U ≠ ∅`. As `|U| ≤ 3r < m` this is even, so the matrix is triorthogonal
 (`PuncturedRMTriorthogonal.triorthogonal`). It encodes one logical qubit in `2^m - 1` physical
-qubits.
+qubits, and has distance at least `2^{r+1} - 1` (`PuncturedRMTriorthogonal.distGE`): the
+logical candidates are the punctured Reed–Muller codes `R*(r, m)` and `R*(m - r - 1, m)`, of
+distances `2^{m-r} - 1` and `2^{r+1} - 1`.
 
 The stabilizer weights `2^{m - |S|}` are divisible by `8` and the pairwise overlaps by `4`, and the
 logical weight is `2^m - 1 ≡ 7 (mod 8)`. Hence transversal `T` on every qubit acts as logical
@@ -88,6 +90,33 @@ theorem puncturedMonomial_mul (S T : Finset (Fin m)) :
 theorem puncturedMonomial_mul_apply (S T : Finset (Fin m)) (x : Qubit m) :
     puncturedMonomial S x * puncturedMonomial T x = puncturedMonomial (S ∪ T) x :=
   congrFun (puncturedMonomial_mul S T) x
+
+/-- Puncturing at the origin loses at most one unit of weight. -/
+theorem hammingNorm_le_puncture_add_one (f : (Fin m → ZMod 2) → ZMod 2) :
+    hammingNorm f ≤ hammingNorm (fun x : Qubit m => f x.1) + 1 := by
+  classical
+  unfold hammingNorm
+  calc #({y | f y ≠ 0} : Finset _)
+      ≤ #(insert 0 (({x | f x.1 ≠ 0} : Finset (Qubit m)).map (Function.Embedding.subtype _))) := by
+        refine card_le_card fun y hy => ?_
+        rw [mem_insert, mem_map]
+        by_cases h0 : y = 0
+        · exact Or.inl h0
+        · exact Or.inr ⟨⟨y, h0⟩, by simpa using hy, rfl⟩
+    _ ≤ _ := by rw [← card_map (Function.Embedding.subtype _)]; exact card_insert_le _ _
+
+/-- **Distance of punctured Reed–Muller codes**: a nonzero word of `R*(s, m)` has weight at least
+`2^{m - s} - 1`. -/
+theorem le_hammingNorm_puncturedReedMuller {s : ℕ} {c : Qubit m → ZMod 2}
+    (hc : c ∈ puncturedReedMuller s m) (hc0 : c ≠ 0) : 2 ^ (m - s) - 1 ≤ hammingNorm c := by
+  obtain ⟨f, hf, rfl⟩ := LinearCode.mem_restrict.1 hc
+  have hf0 : f ≠ 0 := by
+    rintro rfl
+    exact hc0 rfl
+  have h1 := (LinearCode.natCast_le_minDist_iff _).1 (pow_le_minDist_reedMuller m s) f hf hf0
+  have h2 := hammingNorm_le_puncture_add_one f
+  change 2 ^ (m - s) - 1 ≤ hammingNorm (fun x : Qubit m => f x.1)
+  omega
 
 /-! ### The triorthogonal matrix -/
 
@@ -259,5 +288,65 @@ theorem transversalT_logical (a : Unit → F2) :
         Complex.exp (-(hammingNorm a : ℂ) * (Real.pi / 4) * Complex.I)) •
         (triorthogonal hr hm).logicalBasis a :=
   (triorthogonal hr hm).transversalTDag_logical (isPureLogicalTDag hr hm) a
+
+/-! ### Distance `2^{r+1} - 1` -/
+
+/-- The `X`-stabilizers are the punctured Reed–Muller code without constants, `R*(r, m)⁰`. -/
+theorem C_X_eq : (triorthogonal hr hm).toCSSCode.C_X = puncturedReedMullerEven r m := by
+  rw [TriorthogonalMatrix.toCSSCode_C_X, LinearCode.ofGenerator, puncturedReedMullerEven]
+  congr 1
+  ext v
+  simp only [Set.mem_range, Set.mem_image, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨S, rfl⟩
+    exact ⟨S.1, ⟨card_pos.2 S.2.1, S.2.2⟩, rfl⟩
+  · rintro ⟨S, ⟨h1, h2⟩, rfl⟩
+    exact ⟨⟨S, card_pos.1 h1, h2⟩, rfl⟩
+
+/-- The `Z`-logical candidates `C_X^⊥` form the punctured code `R*(m - r - 1, m)`. -/
+theorem dual_C_X_eq :
+    (triorthogonal hr hm).toCSSCode.C_X.dual = puncturedReedMuller (m - r - 1) m := by
+  rw [C_X_eq]
+  obtain ⟨s, rfl⟩ : ∃ s, m = r + s + 1 := ⟨m - r - 1, by omega⟩
+  rw [dual_puncturedReedMullerEven, show r + s + 1 - r - 1 = s by omega]
+
+/-- The `X`-logical candidates `C_Z^⊥` form the punctured code `R*(r, m)`. -/
+theorem dual_C_Z_eq : (triorthogonal hr hm).toCSSCode.C_Z.dual = puncturedReedMuller r m := by
+  rw [TriorthogonalMatrix.toCSSCode_dual_C_Z, LinearCode.ofGenerator, puncturedReedMuller_eq_span]
+  congr 1
+  ext v
+  simp only [Set.mem_range, Set.mem_image, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨a, rfl⟩
+    exact ⟨rowSet a, card_rowSet_le a, (row_eq a).symm⟩
+  · rintro ⟨S, hS, rfl⟩
+    rcases S.eq_empty_or_nonempty with rfl | hne
+    · exact ⟨Sum.inl (), rfl⟩
+    · exact ⟨Sum.inr ⟨S, hne, hS⟩, rfl⟩
+
+/-- `Z`-distance at least `2^{r+1} - 1`. -/
+theorem zDistGE : (triorthogonal hr hm).toCSSCode.ZDistGE (2 ^ (r + 1) - 1) := by
+  intro z hz hw
+  rw [dual_C_X_eq] at hz
+  by_contra hzC
+  have hz0 : z ≠ 0 := fun h => hzC (h ▸ Submodule.zero_mem _)
+  have := le_hammingNorm_puncturedReedMuller hz hz0
+  rw [show m - (m - r - 1) = r + 1 by omega] at this
+  omega
+
+/-- `X`-distance at least `2^{r+1} - 1` (in fact at least `2^{m-r} - 1`). -/
+theorem xDistGE : (triorthogonal hr hm).toCSSCode.XDistGE (2 ^ (r + 1) - 1) := by
+  intro x hx hw
+  rw [dual_C_Z_eq] at hx
+  by_contra hxC
+  have hx0 : x ≠ 0 := fun h => hxC (h ▸ Submodule.zero_mem _)
+  have h1 := le_hammingNorm_puncturedReedMuller hx hx0
+  have h2 : 2 ^ (r + 1) ≤ 2 ^ (m - r) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  omega
+
+/-- **The punctured Reed–Muller triorthogonal code is a `[[2^m - 1, 1, ≥ 2^{r+1} - 1]]` code**,
+for `1 ≤ r` and `3r < m`, with transversal `T†` (`transversalT_logical`). -/
+theorem distGE : (triorthogonal hr hm).toCSSCode.toStabCode.DistGE (2 ^ (r + 1) - 1) :=
+  CSSCode.distGE_toStabCode_iff.2 ⟨xDistGE hr hm, zDistGE hr hm⟩
 
 end PuncturedRMTriorthogonal
