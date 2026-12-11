@@ -134,7 +134,50 @@ theorem pastProj_apply (j : ℕ) (c : lv.B.L → Bool) (Ψ : StateSp (Cfg lv.B.L
   · rw [ite_eq_right h, decide_eq_false h]
     rfl
 
--- SKEL unit=g15.magic_causal size=M route=terms of step j act on its cells, qubits and bath only
+/-- Two registers that agree outside a set of cells of the time step `j` or later have the same
+past before `j`. -/
+theorem past_iff_of_agree {j : ℕ} (c : lv.B.L → Bool) {C : Finset lv.B.L}
+    (hC : ∀ l ∈ C, j ≤ M.time l) {s s' : lv.B.L → Bool} (h : ∀ l ∉ C, s l = s' l) :
+    (∀ l, M.time l < j → s l = c l) ↔ ∀ l, M.time l < j → s' l = c l := by
+  have h' : ∀ l, M.time l < j → s l = s' l := fun l hl =>
+    h l fun hlC => absurd hl (not_lt.2 (hC l hlC))
+  exact forall_congr' fun l => imp_congr_right fun hl => by rw [h' l hl]
+
+/-- **The projection onto a past of the record commutes with the operators on later cells**:
+those acting only on cells of the time step `j` or later, on qubits and on the bath. -/
+theorem commute_pastProj_of_mem_cqloc {j : ℕ} (c : lv.B.L → Bool) {C : Finset lv.B.L}
+    {S : Finset lv.B.Q} (hC : ∀ l ∈ C, j ≤ M.time l)
+    {O : CoherentTower.Op (Cfg lv.B.L lv.B.Q) H} (hO : O ∈ cqloc lv.B.L H C S) :
+    Commute (M.pastProj j c) O := by
+  have hO' : IsCellLocal C S O := hO
+  ext Ψ p
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, pastProj_apply, apply_eq_sum_ent, apply_eq_sum_ent]
+  split_ifs with hp
+  · refine sum_congr rfl fun p' _ => ?_
+    rw [pastProj_apply]
+    by_cases hpp : (∀ l ∉ C, p.1 l = p'.1 l) ∧ ∀ q ∉ S, p.2 q = p'.2 q
+    · rw [ite_eq_left ((M.past_iff_of_agree c hC hpp.1).1 hp)]
+    · rw [hO'.ent_eq_zero hpp, _root_.zero_apply, _root_.zero_apply]
+  · refine (sum_eq_zero fun p' _ => ?_).symm
+    rw [pastProj_apply]
+    by_cases hpp : (∀ l ∉ C, p.1 l = p'.1 l) ∧ ∀ q ∉ S, p.2 q = p'.2 q
+    · rw [ite_eq_right fun h => hp ((M.past_iff_of_agree c hC hpp.1).2 h), map_zero]
+    · rw [hO'.ent_eq_zero hpp, _root_.zero_apply]
+
+/-- **On a past of the record, the controlled choice at a location of the step `j` is the choice
+of the register `c`**: the decision at such a location reads only cells of earlier steps. -/
+theorem selOp_mul_pastProj (hg : IGood A lv) {j : ℕ} (c : lv.B.L → Bool) {l : lv.B.L}
+    (hl : M.time l = j) (X : (A.C.L → Bool) → CoherentTower.Op (Cfg lv.B.L lv.B.Q) H)
+    (hX : ∀ κ, Commute (M.pastProj j c) (X κ)) :
+    selOp (sel lv l) X * M.pastProj j c = X (sel lv l c) * M.pastProj j c := by
+  have e : ∀ κ Ψ, X κ (M.pastProj j c Ψ) = M.pastProj j c (X κ Ψ) := fun κ Ψ => by
+    rw [← mul_apply_eq_comp, ← (hX κ).eq, mul_apply_eq_comp]
+  ext Ψ p
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, selOp_apply, e, e, pastProj_apply, pastProj_apply]
+  split_ifs with hp
+  · rw [sel_congr hg l fun t ht => hp t (hl ▸ M.time_rank t l ht)]
+  · rfl
+
 /-- **One time step is causal**: on the states whose cells of the earlier time steps are those of
 the register `c`, the evolution of the step `j` with the coupling switched off outside `Ξ` is
 that of the model of the record decoded from `c`. -/
@@ -143,7 +186,74 @@ theorem stepEvol_mul_pastProj (hg : IGood A lv) (Ξ : Finset (Option lv.B.L)) {j
     timeOrderedExp (fun s => ∑ i, blockTerms M.HS M.HB M.hSB M.cloc Ξ j i s) 1 *
         M.pastProj j c =
       (M.slice (lv.dec (regRec lv.B.prog c))).stepEvol Ξ j * M.pastProj j c := by
-  sorry
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · ext Ψ p
+    exact Subsingleton.elim _ _
+  set κc := lv.dec (regRec lv.B.prog c)
+  set P := M.pastProj j c
+  rw [HamModel.stepEvol]
+  change _ = timeOrderedExp
+    (fun s => ∑ i, blockTerms (M.slice κc).HS M.HB M.hSB M.cloc Ξ j i s) 1 * P
+  have hcell : ∀ {s : ℝ}, s ∈ Set.Ico (0 : ℝ) 1 → ∀ l ∈ ({l | M.time l = ⌊(j : ℝ) + s⌋₊} :
+      Finset lv.B.L), ∀ k : Matrix (Bool × (lv.B.Q → F2)) (Bool × (lv.B.Q → F2)) ℂ,
+      M.time l = j ∧ Commute P (cellMat l k) := fun hs l hl k =>
+    ⟨(mem_filter.1 hl).2.trans (floor_natCast_add hs),
+      M.commute_pastProj_of_mem_cqloc c (C := {l}) (S := univ)
+        (fun l' hl' => by
+          rw [mem_singleton.1 hl', (mem_filter.1 hl).2, floor_natCast_add hs])
+        (cellMat_mem_cqloc (mem_singleton_self l) fun b b' =>
+          ⟨fun x y ⟨q, hq, _⟩ => absurd (mem_univ q) hq, fun x y z hz => by
+            rw [show z = 0 from funext fun q => hz q (mem_univ q), add_zero, add_zero]⟩)⟩
+  have hqloc : ∀ {S : Finset lv.B.Q} {O : CoherentTower.Op (Cfg lv.B.L lv.B.Q) H},
+      O ∈ qloc lv.B.L H S → Commute P O := fun hO =>
+    M.commute_pastProj_of_mem_cqloc c (C := ∅) (fun _ h => absurd h (notMem_empty _))
+      (qloc_le_cqloc ∅ _ hO)
+  have hcomm : ∀ s ∈ Set.Ico (0 : ℝ) 1,
+      Commute P (∑ i, blockTerms (M.slice κc).HS M.HB M.hSB M.cloc Ξ j i s) := by
+    intro s hs
+    simp only [blockTerms, sum_fullTerms, HamModel.HS]
+    refine ((Commute.sum_right _ _ _ fun l hl => (hcell hs l hl _).2).add_right
+      (hqloc (M.HB_mem _))).add_right (Commute.sum_right _ _ _ fun a _ => ?_)
+    split_ifs
+    · cases hc : M.cloc j a with
+      | none =>
+        rw [M.cloc_none j hj a hc s hs]
+        exact Commute.zero_right _
+      | some l =>
+        obtain ⟨x, -, -, -, hmem⟩ := M.cloc_some j hj a l hc
+        exact hqloc (hmem s hs)
+    · exact Commute.zero_right _
+  have hHS : ∀ s ∈ Set.Ico (0 : ℝ) 1, M.HS (j + s) * P = (M.slice κc).HS (j + s) * P := by
+    intro s hs
+    rw [HS, HamModel.HS, sum_mul, sum_mul]
+    refine sum_congr rfl fun l hl => ?_
+    obtain ⟨hlj, -⟩ := hcell hs l hl 0
+    rw [M.selOp_mul_pastProj hg c hlj _ fun κ => (hcell hs l hl _).2,
+      M.k_causal (sel lv l c) κc l fun i hi => trunc_apply_of_lt lv l _ hi]
+    rfl
+  have hagree : ∀ s ∈ Set.Ico (0 : ℝ) 1,
+      (∑ i, blockTerms M.HS M.HB M.hSB M.cloc Ξ j i s) * P =
+        (∑ i, blockTerms (M.slice κc).HS M.HB M.hSB M.cloc Ξ j i s) * P := by
+    intro s hs
+    simp only [blockTerms, sum_fullTerms, add_mul, hHS s hs]
+  obtain ⟨G, hGc, hG⟩ := exists_blockTerms_eqOn (cloc := M.cloc) M.HS_stepwise M.HB_stepwise
+    M.hSB_stepwise Ξ hj
+  obtain ⟨G', hG'c, hG'⟩ := exists_blockTerms_eqOn (cloc := M.cloc) (M.slice κc).HS_stepwise
+    M.HB_stepwise M.hSB_stepwise Ξ hj
+  have hsum : ∀ F F' : Fin (r + 3) → ℝ → CoherentTower.Op (Cfg lv.B.L lv.B.Q) H,
+      (∀ i, Set.EqOn (F i) (F' i) (Set.Ico 0 1)) →
+        Set.EqOn (fun s => ∑ i, F i s) (fun s => ∑ i, F' i s) (Set.Ico 0 1) :=
+    fun F F' h s hs => sum_congr rfl fun i _ => h i hs
+  rw [timeOrderedExp_congr_Ico (hsum _ _ hG), timeOrderedExp_congr_Ico (hsum _ _ hG')]
+  refine timeOrderedExp_mul_eq_of_agree zero_le_one (continuousOn_finsetSum _ fun i _ => hGc i)
+    (continuousOn_finsetSum _ fun i _ => hG'c i) (fun s hs => ?_) fun s hs => ?_
+  · have e : ∑ i, G' i s = _ := (hsum _ _ hG' hs).symm
+    rw [e]
+    exact hcomm s hs
+  · have e : ∑ i, G i s = _ := (hsum _ _ hG hs).symm
+    have e' : ∑ i, G' i s = _ := (hsum _ _ hG' hs).symm
+    rw [e, e']
+    exact hagree s hs
 
 -- SKEL unit=g15.magic_causal size=M route=induction on the steps with pastProj of the register p
 /-- **The evolution with the coupling switched off outside `Ξ` is causal.** -/
