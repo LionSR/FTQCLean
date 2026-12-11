@@ -263,9 +263,9 @@ distillation rounds and a level `l` such that the fault-tolerant circuit `ftW gl
   locations also run one per step, in windows of `459` steps per logical step;
 * a qubit carries no wait location before its first location, after its last one, or between
   a location and the preparation that resets it;
-* the ideal circuit lists its gates one after the other, its own wait locations are not
-  counted in `T`, and its measurements are deferred, so every qubit and every record costs a
-  preparation and a final measurement;
+* the ideal circuit prepares all its qubits in `|0⟩` at the start and lists its instructions
+  one after the other; its own wait locations are not counted in `T`, and its measurements
+  are deferred, so every qubit and every record costs a preparation and a final measurement;
 * the classical control of a gate reads a bounded number of records through the finite
   family `V`, and every record slot is written at most once. -/
 theorem threshold_wait_quadratic {G : Type} [Finite G] {κ lam : G → Type} [∀ g, Fintype (κ g)]
