@@ -456,6 +456,24 @@ noncomputable def ECReal.gad {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F : Fins
     (R : ECReal Eb F) : KFam (Reg × (ECQ → Eb)) :=
   KFam.chain R.f R.a0 37
 
+/-- The span of the product operators acting on the qubits of `S` is the algebra of the
+operators supported on `S`. -/
+theorem span_range_piKronecker_ite {ι : Type} [Fintype ι] [DecidableEq ι] (S : Finset ι) :
+    Submodule.span ℂ (Set.range fun B : ι → Matrix F2 F2 ℂ =>
+      piKronecker fun i => if i ∈ S then B i else 1) =
+      (ManyBody.supportedOperators (fun _ : ι => F2) S).toSubmodule := by
+  rw [ManyBody.supportedOperators_toSubmodule_eq_span]
+  congr 1
+  ext A
+  constructor
+  · rintro ⟨B, rfl⟩
+    exact ⟨_, fun _ hi => ite_eq_right hi, rfl⟩
+  · rintro ⟨m, hm, rfl⟩
+    refine ⟨m, congrArg piKronecker (funext fun i => ?_)⟩
+    by_cases hi : i ∈ S
+    · exact ite_eq_left hi
+    · rw [ite_eq_right hi, hm i hi]
+
 /-- The product operators acting on the qubits of `T`. -/
 def faultSet (T : Finset ECQ) : Set (Matrix Reg Reg ℂ) :=
   Set.range fun B : ECQ → Matrix F2 F2 ℂ => piKronecker fun q => if q ∈ T then B q else 1
@@ -468,7 +486,7 @@ theorem esl_loc_mem {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F : Finset ℕ} (
     {l : ℕ} (hl : l < 37) (k : (R.f (R.a0 + l)).idx) (e e' : ECQ → Eb) :
     esl e e' ((R.f (R.a0 + l)).op k) ∈ Submodule.span ℂ (locSet F l) := by
   by_cases hF : l ∈ F
-  · rw [locSet, ite_eq_left hF, faultSet, ← ManyBody.supportedOperators_toSubmodule_eq_span]
+  · rw [locSet, ite_eq_left hF, faultSet, HilbertMB.SteaneCh.span_range_piKronecker_ite]
     exact DepthOne.isSupportedOn_esl (R.loc_local l hl k) e e'
   · rw [locSet, ite_eq_right hF]
     obtain ⟨lab, A, hK, -⟩ := R.loc_ideal l hl hF
@@ -1807,9 +1825,8 @@ theorem ecGate_local {l : ℕ} (hl : l < 37) (k : (ecGate l).idx) :
         funext q
         simp
       rw [e]
-      exact (show ManyBody.IsSupportedOn (piKronecker fun q ↦ if q ∈ _ then wrF k.1 (k.2 q.2.2) else
-          1) _ from
-          ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
+      exact ManyBody.piKronecker_mem_supportedOperators
+        (D := univ.filter fun q : RIdx => idxR q = t) fun _ hi ↦ ite_eq_right hi
   · obtain ⟨t, rfl⟩ : ∃ t, l = 30 + t := ⟨l - 30, by omega⟩
     rw [ecSupp_corr (by omega)]
     revert k

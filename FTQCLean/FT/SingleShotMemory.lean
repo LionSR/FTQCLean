@@ -181,9 +181,9 @@ theorem single_shot_memory [Finite ι] [DecidableRel (clusterGraph HX G).Adj]
   have hfin : ∑ Φ with ¬ NoFrac HX G M t (fin Φ), w Φ ≤ fail := by
     rw [← sum_push_filter w fin fun B => ¬ NoFrac HX G M t B]
     refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => hlaw.nonneg _)
-      (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G) (M := M)
+      (SimpleGraph.prob_exists_fracFaulty_connected_le (clusterGraph HX G) (k := M)
         (Nat.one_le_iff_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))) hΔG hΔG1 ht1 hlaw
-        (pow_nonneg hq₀0 _) hq₀0 hq₀1 le_rfl hr₀)
+        hq₀0 le_rfl hr₀)
     intro B hB
     simp only [mem_filter, mem_univ, true_and, NoFrac, not_forall, not_lt] at hB ⊢
     obtain ⟨C, h1, h2, h3⟩ := hB

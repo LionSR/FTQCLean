@@ -158,7 +158,7 @@ theorem isECb_chain (e₀ : EnvE2 Eb) (f : ℕ → KFam (Reg2 × (ECQ2 → Eb)))
         Submodule.span ℂ (prodSet (ftLocSet F) 118) := by
       refine esl_chain_mem f a0 (ftLocSet F) 118 (fun l hl k e e' => ?_) 118 le_rfl p
       by_cases hF : l ∈ F
-      · rw [ftLocSet, ite_eq_left hF, faultSet2, ← ManyBody.supportedOperators_toSubmodule_eq_span]
+      · rw [ftLocSet, ite_eq_left hF, faultSet2, HilbertMB.SteaneCh.span_range_piKronecker_ite]
         exact DepthOne.isSupportedOn_esl (hloc l hl hF k) e e'
       · rw [ftLocSet, ite_eq_right hF]
         obtain ⟨g, A, hK⟩ := hid l hl hF k

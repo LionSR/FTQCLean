@@ -733,7 +733,7 @@ theorem mem_span_piKron_of_isSupportedOn {ι : Type} [Fintype ι] [DecidableEq �
     {A : Matrix (ι → F2) (ι → F2) ℂ} {S : Finset ι} (h : ManyBody.IsSupportedOn A S) :
     A ∈ Submodule.span ℂ (Set.range fun B : ι → Matrix F2 F2 ℂ =>
       piKronecker fun i => if i ∈ S then B i else 1) := by
-  rw [← ManyBody.supportedOperators_toSubmodule_eq_span]
+  rw [HilbertMB.SteaneCh.span_range_piKronecker_ite]
   exact h
 
 /-- The single-qubit operator `e` on the qubit `s` of the blocks. -/
@@ -1392,9 +1392,8 @@ theorem isSupportedOn_zmeasOp (t : ℕ) (m : F2) (r : Fin 7 → F2) :
       funext q
       simp
     rw [e]
-    exact (show ManyBody.IsSupportedOn (piKronecker fun q ↦ if q ∈ _ then wrF m (r q.2.2) else 1) _
-        from
-        ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right hi)
+    exact ManyBody.piKronecker_mem_supportedOperators
+      (D := univ.filter fun q : RIdx => idxR q = t) fun _ hi ↦ ite_eq_right hi
 
 theorem isSupportedOn_of_mem_faultSet {M : Matrix Reg Reg ℂ} {T : Finset ECQ}
     (h : M ∈ faultSet T) : ManyBody.IsSupportedOn M T := by

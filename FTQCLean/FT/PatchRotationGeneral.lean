@@ -120,13 +120,13 @@ theorem exists_stepOK_of_spanStep {r : Round n} {s s' : Stage n} (h : SpanStep r
   exact ⟨⟨fg, fl⟩, fun τ => ⟨fun i hi => hfg τ i hi, hfl τ⟩⟩
 
 /-- The certificate of a span-certified round (chosen). -/
-noncomputable def spanCert (r : Round n) (s s' : Stage n) : StepCert :=
+noncomputable def spanStepCert (r : Round n) (s s' : Stage n) : StepCert :=
   open Classical in
   if h : ∃ k, StepOK r s s' k then h.choose else ⟨fun _ _ => (0, 0), fun _ => (0, 0)⟩
 
-theorem stepOK_spanCert {r : Round n} {s s' : Stage n} (h : SpanStep r s s') :
-    StepOK r s s' (spanCert r s s') := by
-  unfold spanCert
+theorem stepOK_spanStepCert {r : Round n} {s s' : Stage n} (h : SpanStep r s s') :
+    StepOK r s s' (spanStepCert r s s') := by
+  unfold spanStepCert
   split
   · rename_i he
     exact he.choose_spec
@@ -136,7 +136,7 @@ theorem stepOK_spanCert {r : Round n} {s s' : Stage n} (h : SpanStep r s s') :
 /-- The protocol of a list of rounds and stages, with the chosen certificates. -/
 noncomputable def spanProtocol : Stage n → List (Round n × Stage n) → Protocol n
   | _, [] => []
-  | s, (r, s') :: rest => (r, s', spanCert r s s') :: spanProtocol s' rest
+  | s, (r, s') :: rest => (r, s', spanStepCert r s s') :: spanProtocol s' rest
 
 /-- Every round of a list is span-certified. -/
 def SpanOK : Stage n → List (Round n × Stage n) → Prop
@@ -151,7 +151,7 @@ def lastStage : Stage n → List (Round n × Stage n) → Stage n
 theorem protocolOK_spanProtocol : ∀ (s : Stage n) (P : List (Round n × Stage n)),
     SpanOK s P → ProtocolOK s (spanProtocol s P)
   | _, [], _ => trivial
-  | _, (_, s') :: rest, h => ⟨stepOK_spanCert h.1, protocolOK_spanProtocol s' rest h.2⟩
+  | _, (_, s') :: rest, h => ⟨stepOK_spanStepCert h.1, protocolOK_spanProtocol s' rest h.2⟩
 
 theorem finalStage_spanProtocol : ∀ (s : Stage n) (P : List (Round n × Stage n)),
     finalStage s (spanProtocol s P) = lastStage s P

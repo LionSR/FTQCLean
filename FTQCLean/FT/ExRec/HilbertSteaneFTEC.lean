@@ -273,7 +273,7 @@ theorem isSupportedOn_liftI {ι : α → β} (hι : Function.Injective ι)
     congr 2
     funext a
     rw [dite_choose hι B 1 a]
-  rw [← ManyBody.supportedOperators_toSubmodule_eq_span] at h2
+  rw [HilbertMB.SteaneCh.span_range_piKronecker_ite] at h2
   exact h2
 
 end LiftI
@@ -1443,7 +1443,7 @@ theorem esl_ftLoc_mem {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F : Finset ℕ}
     {l : ℕ} (hl : l < 118) (k : (R.f (R.a0 + l)).idx) (e e' : ECQ2 → Eb) :
     esl e e' ((R.f (R.a0 + l)).op k) ∈ Submodule.span ℂ (ftLocSet F l) := by
   by_cases hF : l ∈ F
-  · rw [ftLocSet, ite_eq_left hF, faultSet2, ← ManyBody.supportedOperators_toSubmodule_eq_span]
+  · rw [ftLocSet, ite_eq_left hF, faultSet2, HilbertMB.SteaneCh.span_range_piKronecker_ite]
     exact DepthOne.isSupportedOn_esl (R.loc_local l hl k) e e'
   · rw [ftLocSet, ite_eq_right hF]
     obtain ⟨lab, A, hK, -⟩ := R.loc_ideal l hl hF
