@@ -573,6 +573,7 @@ import FTQCLean.ForMathlib.Learning.Littlestone
 import FTQCLean.ForMathlib.Learning.NoFreeLunch
 import FTQCLean.ForMathlib.Learning.GradientDescent
 import FTQCLean.ForMathlib.Learning.Nesterov
+import FTQCLean.ForMathlib.Learning.Winnow
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
