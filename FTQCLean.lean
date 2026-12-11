@@ -826,6 +826,7 @@ import FTQCLean.FT.HGPSingleShotGates
 import FTQCLean.FT.HGPSingleShotGatesCSS
 import FTQCLean.FT.HGPSingleShotMeasCSS
 import FTQCLean.FT.HGPSingleShotNoisyMeasCSS
+import FTQCLean.FT.HGPSingleShotOfLTZ
 import FTQCLean.FT.HGPSingleShotOverhead
 import FTQCLean.FT.HGPSingleShotOverheadGates
 import FTQCLean.FT.HGPSingleShotOverheadMeas
@@ -947,6 +948,7 @@ import FTQCLean.FT.PermutationGadgets
 import FTQCLean.FT.PersistentEnvironment
 import FTQCLean.FT.PhiRotationCascade
 import FTQCLean.FT.RecursiveDistillation
+import FTQCLean.FT.Resources.Timeline
 import FTQCLean.FT.RobustSuppression
 import FTQCLean.FT.RotationTransitions
 import FTQCLean.FT.SafeSwapFigure
