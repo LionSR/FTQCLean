@@ -310,7 +310,6 @@ theorem Round.op_mulVec_eq_zero {O : Type} (R : Round D O) (Ψin : (Q15 → ∀ 
 
 /-! ### The inputs of a round -/
 
--- SKEL unit=g13.distill134_round size=S route=as blockDec_mem_localMagic_of_isFTPrep on main
 /-- **The magic states after step 2**: if every block outside `E` is a fault-tolerant preparation
 of `|T⟩` whose error together with the faults of its error correction has weight at most `t`, and
 the blocks of `E` are arbitrary, the ideal decoding after step 2 lies in `localMagic E`. -/
@@ -319,7 +318,16 @@ theorem blockDec_mem_localMagic {ψ : Q15 → (∀ i, X i) → ℂ} {E : Finset 
     {ec : Q15 → Matrix (∀ i, X i) (∀ i, X i) ℂ} {e : Q15 → ℕ} (hec : ∀ j, D.IsFTEC (ec j) (e j))
     (hr : ∀ j, j ∉ E → r j + e j ≤ t) (k : Q15 → D.dec.Index) :
     (D.blockDec Q15).op k *ᵥ (Matrix.piKron ec *ᵥ blockVec ψ) ∈ localMagic E := by
-  sorry
+  rw [QCode.piKron_mulVec_blockVec, QCode.IdealDecoder.blockDec_op, QCode.piKron_mulVec_blockVec]
+  refine blockVec_mem_localMagic fun j hj => ?_
+  have hrj := hr j hj
+  obtain ⟨G, hG, hψG⟩ := (hψ j hj).exists_eq D (by omega)
+  obtain ⟨G', hG', hG'e⟩ := D.exists_ec_mul_enc (hec j) hG hrj
+  obtain ⟨a, ha⟩ := D.exists_scalar_of_le (by omega) hG' (k j)
+  refine ⟨a, ?_⟩
+  rw [Matrix.mul_assoc] at hG'e
+  rw [hψG, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, hG'e,
+    ← Matrix.mul_assoc, ha, Matrix.smul_mulVec, Matrix.one_mulVec]
 
 /-- **One round on blocks prepared separately**: the inputs outside a set `E` of at most two
 blocks are fault-tolerant preparations of `|T⟩` (for instance outputs of earlier rounds), the

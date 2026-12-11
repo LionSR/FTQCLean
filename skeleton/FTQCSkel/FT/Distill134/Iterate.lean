@@ -98,12 +98,41 @@ noncomputable def Tree.badLeaves : Tree D O → ℕ
   | .leaf ψ r => if D.IsFTPrep magicL ψ r then 0 else 1
   | .node _ child => ∑ j, (child j).badLeaves
 
--- SKEL unit=g13.distill134_round size=S route=induction on n; children with 3^n bad leaves: ≤ 2
 /-- **Counting bad magic states**: a tree of `n` rounds within its budgets with fewer than `3 ^ n`
 bad leaves is good, because at most two children of a node can have `3 ^ n` bad leaves each. -/
 theorem Tree.good_of_badLeaves_lt :
     ∀ (n : ℕ) (T : Tree D O), T.Uniform n → T.InBudget → T.badLeaves < 3 ^ n → T.Good := by
-  sorry
+  intro n
+  induction n with
+  | zero =>
+    intro T hU _ hbad
+    cases T with
+    | leaf ψ r =>
+      classical
+      simp only [Tree.badLeaves, pow_zero] at hbad
+      split_ifs at hbad with h
+      · exact h
+      · omega
+    | node R child => exact hU.elim
+  | succ n ih =>
+    intro T hU hB hbad
+    cases T with
+    | leaf ψ r => exact hU.elim
+    | node R child =>
+      classical
+      obtain ⟨hacc, hblk, hout, hch, hin⟩ := hB
+      let E : Finset Q15 := univ.filter fun j => 3 ^ n ≤ (child j).badLeaves
+      have hsum : E.card * 3 ^ n ≤ ∑ j, (child j).badLeaves := by
+        calc E.card * 3 ^ n = ∑ j ∈ E, 3 ^ n := by rw [sum_const, smul_eq_mul]
+          _ ≤ ∑ j ∈ E, (child j).badLeaves := sum_le_sum fun j hj => (mem_filter.mp hj).2
+          _ ≤ ∑ j, (child j).badLeaves := sum_le_sum_of_subset (subset_univ _)
+      have hlt : ∑ j, (child j).badLeaves < 3 * 3 ^ n := by
+        rw [← pow_succ']; exact hbad
+      refine ⟨E, ?_, fun j hj => ⟨ih _ (hU j) (hin j) ?_, hch j⟩, hacc, hblk, hout⟩
+      · by_contra h
+        have : 3 * 3 ^ n ≤ E.card * 3 ^ n := Nat.mul_le_mul_right _ (by omega)
+        omega
+      · simpa [E] using hj
 
 /-- **`n` rounds of Protocol 13.4 tolerate `3 ^ n - 1` bad magic states**: the output is a
 fault-tolerant preparation of `|T⟩` when all rounds are within their budgets. -/
@@ -111,7 +140,6 @@ theorem Tree.isFTPrep_of_badLeaves_lt {n : ℕ} (T : Tree D O) (hn : T.Uniform n
     (hT : T.InBudget) (hbad : T.badLeaves < 3 ^ n) : D.IsFTPrep magicL T.state T.outFaults :=
   T.isFTPrep (Tree.good_of_badLeaves_lt n T hn hT hbad)
 
--- SKEL unit=g13.distill134_round size=S route=first rounds with ≥ 3 bad inputs: ≤ 2; blockVec
 /-- **Two rounds detect up to eight erroneous magic states in the pool of `15²`** (the count
 printed after Protocol 13.4, for the encoded circuit): if at most eight of the `225` magic blocks
 are bad, the other ones are fault-tolerant preparations of `|T⟩`, and the 16 rounds are accepted
@@ -125,6 +153,25 @@ theorem two_rounds_isFTPrep (R₂ : Round D O) (R₁ : Q15 → Round D O)
     (h₁₂ : ∀ q, (R₁ q).outFaults + R₂.sEC q ≤ t)
     (h₂ : R₂.Accepted ∧ (∀ j, R₂.blockFaults j ≤ t) ∧ R₂.outFaults ≤ t) :
     D.IsFTPrep magicL (R₂.op *ᵥ blockVec fun q => (R₁ q).op *ᵥ blockVec (ψ q)) R₂.outFaults := by
-  sorry
+  classical
+  let F : Q15 → Finset (Q15 × Q15) := fun q => B.filter fun x => x.1 = q
+  let E₂ : Finset Q15 := univ.filter fun q => 3 ≤ (F q).card
+  have hE₂ : E₂.card ≤ 2 := by
+    have hsum : E₂.card * 3 ≤ B.card := by
+      calc E₂.card * 3 = ∑ q ∈ E₂, 3 := by rw [sum_const, smul_eq_mul]
+        _ ≤ ∑ q ∈ E₂, (F q).card := sum_le_sum fun q hq => (mem_filter.mp hq).2
+        _ ≤ ∑ q, (F q).card := sum_le_sum_of_subset (subset_univ _)
+        _ = B.card := (card_eq_sum_card_fiberwise fun x _ => mem_univ x.1).symm
+    omega
+  refine R₂.isFTPrep_blockVec hE₂ (r := fun q => (R₁ q).outFaults) (fun q hq => ?_)
+    (fun q _ => h₁₂ q) h₂.1 h₂.2.1 h₂.2.2
+  have hq' : (F q).card < 3 := by simpa [E₂] using hq
+  have hE₁ : ((F q).image Prod.snd).card ≤ 2 := by
+    have := card_image_le (s := F q) (f := Prod.snd)
+    omega
+  have hnot : ∀ p, p ∉ (F q).image Prod.snd → (q, p) ∉ B := fun p hp hB =>
+    hp (mem_image.mpr ⟨(q, p), mem_filter.mpr ⟨hB, rfl⟩, rfl⟩)
+  exact (R₁ q).isFTPrep_blockVec hE₁ (fun p hp => hψ q p (hnot p hp))
+    (fun p hp => hr q p (hnot p hp)) (h₁ q).1 (h₁ q).2.1 (h₁ q).2.2
 
 end Distill134
