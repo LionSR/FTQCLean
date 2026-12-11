@@ -492,6 +492,7 @@ import FTQCLean.ForMathlib.Coding.SymmetricChannel
 import FTQCLean.ForMathlib.Coding.LempelZiv
 import FTQCLean.ForMathlib.Coding.ShannonFanoElias
 import FTQCLean.ForMathlib.Coding.GolombRice
+import FTQCLean.ForMathlib.Coding.WaterFilling
 import FTQCLean.ForMathlib.Coding.GallagerExponent
 import FTQCLean.ForMathlib.Coding.SlepianWolf
 import FTQCLean.ForMathlib.Coding.SlepianWolfConverse
