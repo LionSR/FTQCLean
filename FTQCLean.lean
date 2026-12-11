@@ -666,6 +666,7 @@ import FTQCLean.ForMathlib.Learning.WeightedMajority
 import FTQCLean.ForMathlib.Learning.PACBayes
 import FTQCLean.ForMathlib.Learning.OnlineToBatch
 import FTQCLean.ForMathlib.Learning.Minimax
+import FTQCLean.ForMathlib.Learning.MinimaxLP
 import FTQCLean.ForMathlib.Learning.EXP3
 import FTQCLean.ForMathlib.Learning.LogRegret
 import FTQCLean.ForMathlib.Learning.UniversalPrediction
