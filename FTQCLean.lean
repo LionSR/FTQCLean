@@ -520,6 +520,7 @@ import FTQCLean.ForMathlib.Combinatorics.Chomp
 import FTQCLean.ForMathlib.Combinatorics.SetPairs
 import FTQCLean.ForMathlib.Combinatorics.SidonSets
 import FTQCLean.ForMathlib.Combinatorics.ErdosSzekeres
+import FTQCLean.ForMathlib.Combinatorics.SortingLowerBound
 import FTQCLean.ForMathlib.Combinatorics.SpernerLemma
 import FTQCLean.ForMathlib.Combinatorics.RegularSubgraph
 import FTQCLean.ForMathlib.Combinatorics.GrahamPollak
@@ -537,6 +538,7 @@ import FTQCLean.ForMathlib.Combinatorics.CommunicationRank
 import FTQCLean.ForMathlib.Combinatorics.CommunicationIP
 import FTQCLean.ForMathlib.Combinatorics.ComplexityMeasures
 import FTQCLean.ForMathlib.Combinatorics.ErdosSzekeres
+import FTQCLean.ForMathlib.Combinatorics.SortingLowerBound
 import FTQCLean.ForMathlib.Combinatorics.Schur
 import FTQCLean.ForMathlib.Combinatorics.Bondy
 import FTQCLean.ForMathlib.Combinatorics.Borsuk
