@@ -331,7 +331,7 @@ namespace QSpec
 
 /-- **The previous location on a qubit** is the location before `j` on `q` after which no
 location before `j` acts on `q`. -/
-theorem prev_eq_some_iff (A : QSpec Q n Out) {j i : Fin (n + 2)} {q : Q} :
+theorem prev_eq_some_iff_forall_not (A : QSpec Q n Out) {j i : Fin (n + 2)} {q : Q} :
     A.prev j q = some i ↔
       (i < j ∧ q ∈ A.blk i) ∧ ∀ k, i < k → ¬ (k < j ∧ q ∈ A.blk k) :=
   getLast?_filter_finRange_eq_some_iff _ i
@@ -395,7 +395,7 @@ theorem gap_compile_le {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (hS : A.Is
   · simp
   obtain ⟨⟨j', t'⟩, rfl⟩ := A.locEq.surjective y'
   simp only [Option.elim, ctime_locEq]
-  obtain ⟨⟨hlt, hx'⟩, hmax⟩ := A.compile.prev_eq_some_iff.1 hp
+  obtain ⟨⟨hlt, hx'⟩, hmax⟩ := A.compile.prev_eq_some_iff_forall_not.1 hp
   obtain ⟨hjj, -⟩ := A.locEq_lt hlt
   have htl : t.val < 459 := t.isLt.trans_le (QK.len_le _)
   rcases lt_or_eq_of_le hjj with hj | rfl
@@ -416,7 +416,7 @@ theorem gap_compile_le {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (hS : A.Is
     · exact absurd hm (hearly s hs)
   have hq : q ∈ A.blk j := segOp_supp _ _ _ hx
   have hprev : A.prev j q = some j' := by
-    refine A.prev_eq_some_iff.2 ⟨⟨hj, segOp_supp _ _ _ hx'⟩, fun k hk ⟨hkj, hqk⟩ => ?_⟩
+    refine A.prev_eq_some_iff_forall_not.2 ⟨⟨hj, segOp_supp _ _ _ hx'⟩, fun k hk ⟨hkj, hqk⟩ => ?_⟩
     obtain ⟨s, hs, hm⟩ := segOp_touch_data hqk i
     exact hbet k ⟨s, hs⟩ hk (A.locEq_lt_of_lt _ _ hkj) hm
   have hnr : ¬ (A.kind j).IsReset := by
