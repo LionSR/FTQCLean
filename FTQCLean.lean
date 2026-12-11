@@ -772,6 +772,7 @@ import FTQCLean.ForMathlib.Learning.Logistic
 import FTQCLean.ForMathlib.Learning.DepthSeparation
 import FTQCLean.ForMathlib.Learning.ScaleInvariance
 import FTQCLean.ForMathlib.Learning.ReLUInterpolation
+import FTQCLean.ForMathlib.Learning.Kernels
 import FTQCLean.ForMathlib.Learning.Stackelberg
 import FTQCLean.ForMathlib.Learning.Tullock
 import FTQCLean.ForMathlib.Learning.Hotelling
