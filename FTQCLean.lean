@@ -113,6 +113,7 @@ import FTQCLean.Classical.SteinerTripleSkolem
 import FTQCLean.Classical.ProjectivePlane
 import FTQCLean.Classical.HadamardDesign
 import FTQCLean.Classical.DesignLDPC
+import FTQCLean.Classical.FranklWilson
 import FTQCLean.Classical.Cyclic.QuantumGolay
 import FTQCLean.Classical.Cyclic.BinaryGolayWeights
 import FTQCLean.Classical.Cyclic.QuantumTernaryGolay
