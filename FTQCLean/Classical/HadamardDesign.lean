@@ -21,6 +21,9 @@ A Hadamard matrix of order `4 t` gives a symmetric `2`-`(4t - 1, 2t - 1, t - 1)`
   A column `j ≠ none` is orthogonal to the first, so it has `2t - 1` further entries `1`; and two
   rows `a ≠ b` have `H_{aj} = H_{bj} = 1` on a quarter of the columns
   (`Hadamard.four_mul_card_filter`), one of them `none`.
+* **`3`-designs** (`Hadamard.isDesign3_of_normalized`). The rows `i ≠ none` of a normalised
+  Hadamard matrix of order `4 t` and their negatives, read as sets of columns, form a
+  `3`-`(4t, 2t, t - 1)` design with `8t - 2` blocks.
 * **Families** (`Hadamard.exists_design_paley`, `Hadamard.exists_design_two_pow`). Paley's matrices
   give the symmetric `2`-`(p, (p - 1)/2, (p - 3)/4)` designs for primes `p ≡ 3 (mod 4)`, and
   Sylvester's give `2`-`(2^m - 1, 2^{m-1} - 1, 2^{m-2} - 1)` designs.
@@ -215,6 +218,122 @@ theorem isDesign_of_normalized (hH : IsHadamard H) (hrow : ∀ j, H none j = 1)
 
 end Design
 
+/-! ### Hadamard `3`-designs -/
+
+section Design3
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ] {H : Matrix (Option κ) (Option κ) ℤ}
+
+/-- The sign `±1` encoded by a boolean. -/
+def sgn (b : Bool) : ℤ := if b then 1 else -1
+
+/-- The block of row `i ≠ none` and sign `s`: the columns `j` with `H_{ij} = s`. -/
+def block3 (H : Matrix (Option κ) (Option κ) ℤ) (p : κ × Bool) : Finset (Option κ) :=
+  univ.filter fun j => H (some p.1) j = sgn p.2
+
+/-- The `2 (n - 1)` blocks of the rows `i ≠ none`, with both signs. -/
+def blocks3 (H : Matrix (Option κ) (Option κ) ℤ) : Finset (Finset (Option κ)) :=
+  univ.image (block3 H)
+
+theorem eq_sgn_iff (hH : IsHadamard H) (i j : Option κ) (b : Bool) :
+    H i j = sgn b ↔ (H i j = 1 ↔ b = true) := by
+  rcases hH.1 i j with h | h <;> cases b <;> simp [sgn, h]
+
+theorem block3_injective (hH : IsHadamard H) (hn : 0 < Fintype.card κ) :
+    Function.Injective (block3 H) := by
+  rintro ⟨i, b⟩ ⟨i', b'⟩ hii
+  have hmem : ∀ j, H (some i) j = sgn b ↔ H (some i') j = sgn b' := fun j => by
+    have := congrArg (fun s => j ∈ s) hii
+    simpa [block3] using this
+  -- the two rows are proportional: `H_i = sgn b * sgn b' * H_{i'}`
+  have hprop : ∀ j, H (some i) j = sgn b * sgn b' * H (some i') j := by
+    intro j
+    have h1 : (H (some i) j = 1 ↔ b = true) ↔ (H (some i') j = 1 ↔ b' = true) :=
+      (eq_sgn_iff hH _ j b).symm.trans ((hmem j).trans (eq_sgn_iff hH _ j b'))
+    rcases hH.1 (some i) j with h | h <;> rcases hH.1 (some i') j with h' | h' <;>
+      cases b <;> cases b' <;> simp_all [sgn]
+  by_cases hi : i = i'
+  · subst hi
+    obtain ⟨j0⟩ : Nonempty κ := Fintype.card_pos_iff.1 hn
+    have := hprop (some j0)
+    have hne : H (some i) (some j0) ≠ 0 := by rcases hH.1 (some i) (some j0) with h | h <;> simp [h]
+    have hb : sgn b * sgn b' = 1 := by
+      have h2 : (sgn b * sgn b' - 1) * H (some i) (some j0) = 0 := by linear_combination -this
+      exact sub_eq_zero.1 ((mul_eq_zero.1 h2).resolve_right hne)
+    cases b <;> cases b' <;> simp only [sgn] at hb <;> first | rfl | norm_num at hb
+  · exfalso
+    have horth := sum_mul_eq_zero hH (i := some i) (k := some i') (by simpa using hi)
+    simp only [hprop, mul_assoc, mul_self_eq_one hH, mul_one] at horth
+    rw [← mul_sum] at horth
+    simp only [sum_const, card_univ, nsmul_eq_mul] at horth
+    have hs : ∀ b, sgn b ≠ 0 := fun b => by cases b <;> simp [sgn]
+    have : (Fintype.card (Option κ) : ℤ) ≠ 0 := by
+      rw [Fintype.card_option]; positivity
+    exact mul_ne_zero (hs b) (mul_ne_zero this (hs b')) horth
+
+/-- **A normalised Hadamard matrix of order `4 t` gives a `3`-`(4t, 2t, t - 1)` design:** the
+rows `i ≠ none` and their negatives, read as sets of columns. Three distinct columns have the
+same sign in a quarter of the rows (`Hadamard.four_mul_card_filter` for `Hᵀ`), one of them the
+all-ones row. -/
+theorem isDesign3_of_normalized (hH : IsHadamard H) (hrow : ∀ j, H none j = 1)
+    {t : ℕ} (ht : Fintype.card κ + 1 = 4 * t) :
+    Designs.IsDesign 3 (2 * t) (t - 1) (blocks3 H) ∧
+      #(blocks3 H) = 2 * Fintype.card κ := by
+  have hHT := hH.transpose
+  have hn : 0 < Fintype.card κ := by omega
+  have hinj := block3_injective hH hn
+  refine ⟨⟨fun b hb => ?_, fun T hT => ?_⟩, ?_⟩
+  · obtain ⟨⟨i, s⟩, -, rfl⟩ := mem_image.1 hb
+    -- row `i` is orthogonal to the all-ones row: `n/2` entries of each sign
+    have h0 := sum_mul_eq_zero hH (i := some i) (k := none) (by simp)
+    simp only [hrow, mul_one] at h0
+    have hsplit : ∀ j, H (some i) j = 2 * (if H (some i) j = sgn s then sgn s else 0) - sgn s :=
+      fun j => by rcases hH.1 (some i) j with h | h <;> cases s <;> simp [sgn, h]
+    rw [sum_congr rfl fun j _ => hsplit j, sum_sub_distrib, ← mul_sum, ← sum_filter,
+      sum_const, sum_const, card_univ, nsmul_eq_mul, nsmul_eq_mul] at h0
+    have hss : sgn s ≠ 0 := by cases s <;> simp [sgn]
+    have h1 : sgn s * (2 * #(block3 H (i, s)) - Fintype.card (Option κ)) = 0 := by
+      simp only [block3]
+      linear_combination h0
+    have h2 := (mul_eq_zero.1 h1).resolve_left hss
+    rw [Fintype.card_option] at h2
+    omega
+  · obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := card_eq_three.1 hT
+    rw [blocks3, filter_image, card_image_of_injective _ hinj]
+    have h4 := four_mul_card_filter hHT hab hac hbc
+    have hnone : Hᵀ a none * Hᵀ b none = 1 ∧ Hᵀ a none * Hᵀ c none = 1 := by
+      simp [hrow]
+    rw [card_filter_option, ite_eq_left hnone, Fintype.card_option] at h4
+    have : #(univ.filter fun p : κ × Bool => {a, b, c} ⊆ block3 H p) =
+        #(univ.filter fun i : κ => Hᵀ a (some i) * Hᵀ b (some i) = 1 ∧
+          Hᵀ a (some i) * Hᵀ c (some i) = 1) := by
+      refine card_nbij' Prod.fst (fun i => (i, decide (H (some i) a = 1))) (fun p hp => ?_)
+        (fun i hi => ?_) (fun p hp => ?_) (fun i _ => rfl)
+      · obtain ⟨i, s⟩ := p
+        simp only [mem_coe, mem_filter, mem_univ, true_and] at hp ⊢
+        simp only [block3, insert_subset_iff, singleton_subset_iff, mem_filter, mem_univ,
+          true_and, transpose_apply] at hp ⊢
+        rw [hp.1, hp.2.1, hp.2.2]
+        cases s <;> simp [sgn]
+      · simp only [mem_coe, mem_filter, mem_univ, true_and] at hi ⊢
+        simp only [block3, insert_subset_iff, singleton_subset_iff, mem_filter, mem_univ,
+          true_and, transpose_apply] at hi ⊢
+        rcases hH.1 (some i) a with h | h <;> rw [h] at hi <;> simp [sgn, h] at hi ⊢ <;>
+          omega
+      · obtain ⟨i, s⟩ := p
+        simp only [mem_coe, mem_filter, mem_univ, true_and] at hp
+        simp only [block3, insert_subset_iff, singleton_subset_iff, mem_filter, mem_univ,
+          true_and] at hp
+        simp only [Prod.mk.injEq, true_and, hp.1]
+        cases s <;> simp [sgn]
+    rw [this]
+    have key : ∀ m : ℕ, 4 * (m + 1) = 4 * t → m = t - 1 := fun m hm => by omega
+    exact key _ (h4.trans ht)
+  · rw [blocks3, card_image_of_injective _ hinj, card_univ, Fintype.card_prod, Fintype.card_bool,
+      mul_comm]
+
+end Design3
+
 /-! ### Families of Hadamard designs -/
 
 /-- **Hadamard designs exist for every Hadamard order:** if there is a Hadamard matrix of order
@@ -232,6 +351,25 @@ theorem exists_design {ι : Type*} [Fintype ι] [DecidableEq ι] {H : Matrix ι 
     (normalize_col _ (hH.reindex e)) (t := t) (by rw [Fintype.card_fin]; omega)
   refine ⟨Fin (4 * t - 1), inferInstance, inferInstance, _, Fintype.card_fin _, ?_, hD⟩
   rw [hB, Fintype.card_fin]
+
+/-- **Hadamard `3`-designs exist for every Hadamard order:** if there is a Hadamard matrix of
+order `4 t ≥ 4`, there is a `3`-`(4t, 2t, t - 1)` design with `8t - 2` blocks. -/
+theorem exists_design3 {ι : Type*} [Fintype ι] [DecidableEq ι] {H : Matrix ι ι ℤ}
+    (hH : IsHadamard H) {t : ℕ} (ht : Fintype.card ι = 4 * t) (ht1 : 1 ≤ t) :
+    ∃ (κ : Type) (_ : Fintype κ) (_ : DecidableEq κ) (B : Finset (Finset κ)),
+      Fintype.card κ = 4 * t ∧ #B = 8 * t - 2 ∧ Designs.IsDesign 3 (2 * t) (t - 1) B := by
+  have hc : Fintype.card (Option (Fin (4 * t - 1))) = Fintype.card ι := by
+    rw [Fintype.card_option, Fintype.card_fin, ht]
+    omega
+  let e : Option (Fin (4 * t - 1)) ≃ ι := Fintype.equivOfCardEq hc
+  have hH' := (hH.reindex e).normalize
+  obtain ⟨hD, hB⟩ := isDesign3_of_normalized hH' (normalize_row _ (hH.reindex e)) (t := t)
+    (by rw [Fintype.card_fin]; omega)
+  refine ⟨Option (Fin (4 * t - 1)), inferInstance, inferInstance, _, ?_, ?_, hD⟩
+  · rw [Fintype.card_option, Fintype.card_fin]
+    omega
+  · rw [hB, Fintype.card_fin]
+    omega
 
 /-- **Paley difference-set designs:** for a prime `p ≡ 3 (mod 4)` there is a symmetric
 `2`-`(p, (p - 1)/2, (p - 3)/4)` design. -/
