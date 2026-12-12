@@ -245,6 +245,7 @@ import FTQCLean.FT.AharonovBenOr.StitchedTailHistories
 import FTQCLean.FT.AharonovBenOr.ExtractionFaultHistory
 import FTQCLean.FT.AharonovBenOr.ExtractionColumnRecovery
 import FTQCLean.FT.AharonovBenOr.ExtractionRecordCoefficients
+import FTQCLean.FT.AharonovBenOr.CoherentRecordFiber
 import FTQCLean.FT.AharonovBenOr.DitOccurrenceBudget
 import FTQCLean.FT.AharonovBenOr.DualExtractionFaultSets
 import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
