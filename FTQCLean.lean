@@ -1004,6 +1004,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.WilfEigenvalue
 import FTQCLean.ForMathlib.LinearAlgebra.FiedlerDegree
 import FTQCLean.ForMathlib.LinearAlgebra.RegularTraceBound
 import FTQCLean.ForMathlib.LinearAlgebra.PathCycleSpectrum
+import FTQCLean.ForMathlib.LinearAlgebra.ChungDiameter
 import FTQCLean.ForMathlib.LinearAlgebra.SchurTest
 import FTQCLean.ForMathlib.LinearAlgebra.SpectralGapMixing
 import FTQCLean.ForMathlib.LinearAlgebra.BrauerOvals
