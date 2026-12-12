@@ -897,6 +897,7 @@ import FTQCLean.ForMathlib.Numerics.GaussSeidel
 import FTQCLean.ForMathlib.Numerics.RoundoffSummation
 import FTQCLean.ForMathlib.Numerics.PairwiseSummation
 import FTQCLean.ForMathlib.Numerics.HornerError
+import FTQCLean.ForMathlib.Numerics.Householder
 import FTQCLean.ForMathlib.Numerics.RelativeErrorCounters
 import FTQCLean.ForMathlib.Numerics.DotProductBackward
 import FTQCLean.ForMathlib.Numerics.LinearSystemPerturbation
