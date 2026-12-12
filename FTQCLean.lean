@@ -627,6 +627,7 @@ import FTQCLean.ForMathlib.Combinatorics.RussoMargulis
 import FTQCLean.ForMathlib.Combinatorics.BollobasThomason
 import FTQCLean.ForMathlib.Combinatorics.UnitDistance
 import FTQCLean.ForMathlib.Combinatorics.Khintchine
+import FTQCLean.ForMathlib.Combinatorics.KhintchineMoments
 import FTQCLean.ForMathlib.Combinatorics.GaleBerlekamp
 import FTQCLean.ForMathlib.Combinatorics.FareyFord
 import FTQCLean.ForMathlib.Combinatorics.CrossingLemma
