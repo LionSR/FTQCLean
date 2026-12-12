@@ -934,6 +934,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.CourantFischer
 import FTQCLean.ForMathlib.LinearAlgebra.CauchyInterlacing
 import FTQCLean.ForMathlib.LinearAlgebra.WeylInequalities
 import FTQCLean.ForMathlib.LinearAlgebra.KyFan
+import FTQCLean.ForMathlib.LinearAlgebra.SchurMajorization
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
