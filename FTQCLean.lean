@@ -1222,6 +1222,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.Oppenheim
 import FTQCLean.ForMathlib.Combinatorics.Fubini
 import FTQCLean.ForMathlib.LinearAlgebra.JacobiFormula
 import FTQCLean.ForMathlib.Coding.RenyiDivergence
+import FTQCLean.ForMathlib.LinearAlgebra.NewtonInequalities
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
