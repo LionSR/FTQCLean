@@ -23,7 +23,7 @@ replaced by the `i`-th column of `A'`, and by Cramer's rule
 * `det_updateCol_eq` : `det (updateCol A i c) = ∑ₖ (adj A)ᵢₖ cₖ`.
 * `trace_adjugate_mul` : `tr (adj A · B) = ∑ᵢ det (updateCol A i (B · i))`.
 * `hasDerivAt_det` : Jacobi's formula.
-* `hasDerivAt_det_of_invertible` : for invertible `A(t)`,
+* `hasDerivAt_det_of_isUnit` : for invertible `A(t)`,
   `d/dt det A = det A · tr (A⁻¹ A')`.
 -/
 
