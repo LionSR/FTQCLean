@@ -1045,6 +1045,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.InertiaBound
 import FTQCLean.ForMathlib.LinearAlgebra.PCAOptimality
 import FTQCLean.ForMathlib.LinearAlgebra.SylvesterInertia
 import FTQCLean.ForMathlib.LinearAlgebra.SylvesterEquation
+import FTQCLean.ForMathlib.LinearAlgebra.SpectralRadiusPow
 import FTQCLean.ForMathlib.LinearAlgebra.MoorePenrose
 import FTQCLean.ForMathlib.LinearAlgebra.CompanionMatrix
 import FTQCLean.ForMathlib.LinearAlgebra.KyFanSubadditive
