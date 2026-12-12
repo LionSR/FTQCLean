@@ -454,14 +454,81 @@ sixteen steps of the protocol.
 The liveness conditions of the preceding scope restriction are derived from the schedule
 (\leanid{SingleShotBlocks.IsWellScheduled}, \leanid{SingleShotBlocks.schedOcc}).
 
+\paragraph{Supplied magic states and adaptive read-out.} A gate outside the Clifford group is
+teleported through a magic state, which is not a stabilizer state (\S6 of~\cite{G14}, line 447),
+and the correction depends on the outcome of the teleportation (lines 441 and 573). Two
+additions to the physical circuit cover this conditionally. First, the final basis of every
+block may be chosen by a rule on the controller's read-outs that is causal for an order of the
+blocks: the basis of a block depends only on the read-outs of the blocks of smaller rank
+(\leanid{SingleShotBlocks.Phys.CausalRead}). On every record the bases are the unique fixed point
+of the rule, and the law of the read-outs with these bases
+(\leanid{SingleShotBlocks.Phys.Spec.physAdaptLawIn}) is, for arbitrary pair states, within
+$\varepsilon$ in total variation of the signed pushforward of the phase-point coefficients of the
+pair states along the shifted logical run, each final read-out reduced to the basis chosen on it,
+provided that on every good sample of positive weight the error of every tower plus its
+representative on its bad region fixes the state of its pair
+(\leanid{SingleShotBlocks.Phys.Spec.tvDist_physAdaptLawIn_le}); the constant rule gives the bound
+with fixed final bases (\leanid{SingleShotBlocks.Phys.Spec.tvDist_physLawIn_le}). Second, at a
+chosen set of initial pairs the pair state is the encoding of an arbitrary logical density matrix
+of the two blocks (\leanid{SingleShotCSS.CSSProtocol.suppliedRho}), under the supply hypothesis
+(\leanid{SingleShotCSS.CSSProtocol.MagicSupply}) that the fault-set law gives weight zero to every
+fault set meeting the towers of the supplied pairs. The towers of these pairs then have an empty
+fault path, leave no error and have an empty bad region, so the condition above holds for them
+(\leanid{SingleShotCSS.CSSProtocol.tvDist_physAdaptLawIn_suppliedRho_le}). For a sequential
+circuit of logical Hadamard, phase and controlled-\textsc{not} gates on the logical pivot qubits
+of the data blocks, with supplied states at some initial pairs and the final bases of the data
+blocks chosen by a causal rule on their logical outcomes, the law of the controller's read-outs
+of the data blocks is within $\varepsilon$ of the law of reading the blocks of the output state of
+the circuit one after another in the chosen bases
+(\leanid{SingleShotCSSFamily.exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply}). A
+$\pi/8$ gate $T$ on a logical qubit is compiled into a Clifford circuit on two ancilla blocks of its
+own initial pair, the first carrying $T|+\rangle$ and the second $|+\rangle$ on one logical qubit
+and $|0\rangle$ on the others, with a causal choice of the bases of the two ancilla blocks and a
+Pauli-frame post-processing of the outcomes; read this way, the compiled circuit has the output
+law of the Clifford+T circuit (\leanid{CliffordWord.pushforward_ctCompile}). Hence for every
+sequential circuit of logical Hadamard, phase, controlled-\textsc{not} and $T$ gates on a product
+input of logical $|0\rangle$ and $|+\rangle$ states within the tower budget, with the magic states
+supplied at the last initial pairs, the post-processed read-outs of the data blocks have a law
+within $\varepsilon$ in total variation of the output law of the circuit at every rate below the
+threshold (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply}).
+
+\textbf{Scope restriction (supplied magic states).} The statement for Clifford+T circuits is
+conditional on the supply hypothesis; it is not the universality at constant overhead of
+Theorem~1 of~\cite{G14}.
+\begin{enumerate}
+\item The magic states are delivered fault-free in the code space: no fault set of positive
+  weight meets the towers of the supplied pairs, which are still counted in space and locations.
+  This is stronger than the source, where the non-Clifford ancilla is made by a noisy
+  concatenated-code preparation decoded level by level (lines 447--449) and arrives with a small
+  probability of failure and local stochastic errors of rate $Bp$ per qubit (line 573). That
+  production is not formalised; neither is magic-state distillation, which the source does not
+  use. A weaker hypothesis is not available through the present interface. The bound asks that on
+  good samples the error of a tower plus its representative on its bad region fix the state of
+  its pair, and this element is known only to lie in the residual subspace $S_p$ of the pair. That
+  subspace receives the $Z$-type input errors of the preparation, so it contains the whole
+  stabilizer of the scaffold state, logical operators included, such as $\bar X$ on a logical
+  $|+\rangle$; these do not fix a magic state, and a single tower fault can leave one on a good
+  sample. A weaker condition that holds would need a distance argument for the code and the
+  tower.
+\item Every $T$ gate uses its own initial pair of blocks, so the number of $T$ gates is bounded by
+  the number of spare initial pairs: with $N_d$ data pairs and $N_T$ gates $T$,
+  $2(N_d+N_T)+2\le B$. An unbounded number of $T$ gates needs gates teleported adaptively within
+  the chain, which is not formalised.
+\item Only the bases of the final read-outs are adaptive: every block is read once, after the
+  last round, and choosing the bases takes no time step, no location and no noise, so no storage
+  noise acts while the rule is computed. The Clifford correction of the $\pi/8$ gate (line 573)
+  is replaced by this choice of bases and a classical post-processing of the outcomes.
+\item Every restriction of the physical circuit listed next applies.
+\end{enumerate}
+
 \textbf{Scope restriction (physical circuit).} Compared with Theorem~1 and \S\S5--7
 of~\cite{G14}: the faults are Pauli faults and the adversary's kernel depends on the set of
 faulty locations only, not on the outcomes of the towers or of the engine; the Pauli frames of
 the towers are applied classically, as a shift of the record read by the controller; the outputs
 of the towers are the qubits of the blocks, with no transfer location; only logical Clifford
-gates are covered (logical CSS gates, and logical Hadamard, phase and controlled-\textsc{not}
-gates), with no non-Clifford gate and no supply of magic states, so the logical circuits are not
-universal; the
+gates are covered without further hypothesis (logical CSS gates, and logical Hadamard, phase and
+controlled-\textsc{not} gates); the $\pi/8$ gate is covered only under the supply hypothesis of
+the preceding restriction, so the logical circuits are not universal; the
 gates and the towers run one after the other; the syndromes are extracted with bare ancillas,
 the $Z$-type checks of a slot first
 (\texttt{docs/paper-gaps/gottesman\_bare\_ancilla\_extraction.tex});
@@ -474,7 +541,8 @@ compiled into protocols are the sequential circuits of logical controlled-\texts
 between any two logical qubits of the data blocks, and the sequential circuits of logical
 Hadamard, phase and controlled-\textsc{not} gates on the logical pivot qubits of the data blocks,
 on product inputs of logical $|0\rangle$ and $|+\rangle$ states, with $2N_p$ data blocks and two
-free blocks, every data block read out at the end in one basis.
+free blocks, every data block read out at the end in one basis; under the supply hypothesis, also
+these circuits on supplied states with adaptive final bases, and the circuits with $T$ gates.
 
 \section{Elimination}
 
@@ -491,10 +559,16 @@ the logical Clifford gate $\bar U$ (it prepares the CSS state of its code,
 restrictions of the run and of the physical circuit (an adversary choosing as a function of the
 fault path only, Pauli faults, the Pauli frames of the towers applied as a shift of the
 controller's input, the tower outputs identified with the qubits of the blocks without transfer
-locations, logical Clifford gates only with no magic states, sequential gates, bare ancillas
+locations, sequential gates, bare ancillas
 with the
 $Z$-type checks of a slot first, uncounted classical
-computation, and $\beta_t\ge1$ for the existence of a protocol).
+computation, and $\beta_t\ge1$ for the existence of a protocol); and, for the $\pi/8$ gate, the
+three restrictions of the supplied magic states: a noisy supply of magic states, by a distance
+argument for the code and the tower or by a tower interface that controls the residual error up
+to stabilizers of the code rather than up to the residual subspace $S_p$; gates teleported
+adaptively within the chain, for an unbounded number of $T$ gates at constant overhead; and
+storage noise on the blocks while the classical rule choosing the bases is computed, with
+mid-circuit read-outs in adaptively chosen bases.
 
 \begin{thebibliography}{3}
 \bibitem{G14}
