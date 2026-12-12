@@ -1350,6 +1350,7 @@ import FTQCLean.ForMathlib.FiniteField.TotientMinimalOrder
 import FTQCLean.ForMathlib.FiniteField.SigmaMaximalOrder
 import FTQCLean.ForMathlib.FiniteField.SemiprimeCount
 import FTQCLean.ForMathlib.FiniteField.PowerfulNumbers
+import FTQCLean.ForMathlib.FiniteField.OmegaMaximalOrder
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
