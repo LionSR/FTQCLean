@@ -1216,6 +1216,7 @@ import FTQCLean.ForMathlib.Combinatorics.Lah
 import FTQCLean.ForMathlib.FiniteField.HermiteCriterion
 import FTQCLean.ForMathlib.LinearAlgebra.HadamardPSD
 import FTQCLean.ForMathlib.LinearAlgebra.DetMonotone
+import FTQCLean.ForMathlib.FiniteField.SubspaceMobius
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
