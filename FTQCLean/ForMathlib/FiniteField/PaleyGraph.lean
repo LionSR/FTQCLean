@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.FiniteField.ConsecutiveResidues
 import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
+import Mathlib.Combinatorics.SimpleGraph.Clique
 
 /-!
 # Paley graphs are strongly regular
@@ -18,7 +19,9 @@ square, i.e. `χ(a - b) = 1`.
 * `two_mul_card_squares`: `2 · #{a | χ(a) = 1} = q - 1`;
 * `isSRGWith`: the Paley graph is strongly regular with parameters
   `(q, (q - 1)/2, (q - 5)/4, (q - 1)/4)`;
-* `complIso`: the Paley graph is self-complementary, via multiplication by a nonsquare.
+* `complIso`: the Paley graph is self-complementary, via multiplication by a nonsquare;
+* `card_sq_le_of_isClique`, `card_sq_le_of_isClique_compl`: cliques and independent sets have
+  at most `√q` vertices (the map `(a, b) ↦ a + n b`, `n` a nonsquare, is injective on `K × K`).
 
 ## References
 * R. E. A. C. Paley, *On orthogonal matrices*, J. Math. Phys. 12 (1933).
@@ -218,6 +221,51 @@ theorem nonempty_complIso (hF : ringChar F ≠ 2) (h : quadraticChar F (-1) = 1)
   refine ⟨complIsoOf h g ?_⟩
   rcases quadraticChar_dichotomy hg0 with h' | h'
   · exact absurd ((quadraticChar_one_iff_isSquare hg0).mp h') hg
+  · exact h'
+
+/-- If all differences of distinct elements of `s` have the same character `ε = ±1`, then
+`#s² ≤ q`: for a nonsquare `n`, the map `(a, b) ↦ a + n b` is injective on `s × s`. -/
+theorem card_sq_le_of_char_eq (hF : ringChar F ≠ 2) {ε : ℤ} (hε : ε = 1 ∨ ε = -1)
+    (s : Finset F) (hs : ∀ a ∈ s, ∀ b ∈ s, a ≠ b → quadraticChar F (a - b) = ε) :
+    #s ^ 2 ≤ Fintype.card F := by
+  obtain ⟨n, hn⟩ := quadraticChar_exists_neg_one hF
+  have hn0 : n ≠ 0 := fun h0 => by simp [h0] at hn
+  have hinj : Set.InjOn (fun p : F × F => p.1 + n * p.2) (s ×ˢ s : Finset (F × F)) := by
+    rintro ⟨a, b⟩ hab ⟨a', b'⟩ hab' heq
+    simp only [coe_product, Set.mem_prod, mem_coe] at hab hab'
+    simp only at heq
+    by_cases hb : b = b'
+    · subst hb
+      simp only [Prod.mk.injEq, and_true]
+      exact add_right_cancel heq
+    · exfalso
+      have hd : a - a' = n * (b' - b) := by linear_combination heq
+      have hχ : quadraticChar F (n * (b' - b)) = -ε := by
+        rw [map_mul, hn, hs b' hab'.2 b hab.2 (Ne.symm hb)]
+        ring
+      by_cases ha : a = a'
+      · rw [ha, sub_self] at hd
+        exact mul_ne_zero hn0 (sub_ne_zero.mpr (Ne.symm hb)) hd.symm
+      · rw [← hd, hs a hab.1 a' hab'.1 ha] at hχ
+        rcases hε with rfl | rfl <;> norm_num at hχ
+  have := card_le_card_of_injOn _ (fun _ _ => mem_univ _) hinj
+  rw [card_product, card_univ] at this
+  rw [sq]
+  exact this
+
+/-- **Cliques of the Paley graph have at most `√q` vertices.** -/
+theorem card_sq_le_of_isClique (hF : ringChar F ≠ 2) (h : quadraticChar F (-1) = 1)
+    (s : Finset F) (hs : (graph F h).IsClique (s : Set F)) : #s ^ 2 ≤ Fintype.card F :=
+  card_sq_le_of_char_eq hF (Or.inl rfl) s fun _ ha _ hb hab => hs ha hb hab
+
+/-- **Independent sets of the Paley graph have at most `√q` vertices.** -/
+theorem card_sq_le_of_isClique_compl (hF : ringChar F ≠ 2) (h : quadraticChar F (-1) = 1)
+    (s : Finset F) (hs : (graph F h)ᶜ.IsClique (s : Set F)) : #s ^ 2 ≤ Fintype.card F := by
+  refine card_sq_le_of_char_eq hF (Or.inr rfl) s fun a ha b hb hab => ?_
+  have hadj := hs ha hb hab
+  rw [SimpleGraph.compl_adj, graph_adj] at hadj
+  rcases quadraticChar_dichotomy (sub_ne_zero.mpr hab) with h' | h'
+  · exact absurd h' hadj.2
   · exact h'
 
 end Paley
