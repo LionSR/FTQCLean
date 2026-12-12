@@ -899,6 +899,7 @@ import FTQCLean.ForMathlib.Numerics.HornerError
 import FTQCLean.ForMathlib.Numerics.RelativeErrorCounters
 import FTQCLean.ForMathlib.Numerics.DotProductBackward
 import FTQCLean.ForMathlib.Numerics.LinearSystemPerturbation
+import FTQCLean.ForMathlib.Numerics.PivotingGrowth
 import FTQCLean.ForMathlib.Learning.TeachingDimension
 import FTQCLean.ForMathlib.Learning.PseudoDimension
 import FTQCLean.ForMathlib.Learning.Halpern
