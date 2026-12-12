@@ -1356,6 +1356,7 @@ import FTQCLean.ForMathlib.Probability.DeterminantalPointProcess
 import FTQCLean.ForMathlib.Probability.FDivergence
 import FTQCLean.ForMathlib.Probability.JensenShannon
 import FTQCLean.ForMathlib.Probability.TwoPointLogSobolev
+import FTQCLean.ForMathlib.Probability.HypercubeLogSobolev
 import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
