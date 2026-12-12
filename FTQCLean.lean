@@ -1306,6 +1306,7 @@ import FTQCLean.ForMathlib.FiniteField.HardyRamanujan
 import FTQCLean.ForMathlib.FiniteField.ElementaryEstimates
 import FTQCLean.ForMathlib.FiniteField.TotientAverage
 import FTQCLean.ForMathlib.FiniteField.SigmaAverage
+import FTQCLean.ForMathlib.FiniteField.SquarefreeDensity
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
