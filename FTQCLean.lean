@@ -1263,6 +1263,7 @@ import FTQCLean.ForMathlib.Combinatorics.ForestArboricity
 import FTQCLean.ForMathlib.Combinatorics.FourthMoment
 import FTQCLean.ForMathlib.Combinatorics.AntiConcentration
 import FTQCLean.ForMathlib.Combinatorics.FineTheorem
+import FTQCLean.ForMathlib.Combinatorics.Upcrossing
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
