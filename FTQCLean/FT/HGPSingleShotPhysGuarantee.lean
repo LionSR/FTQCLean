@@ -461,12 +461,12 @@ namespace TeleChain
 variable {B T : ℕ}
 
 /-- **The occupied blocks are alive in the logical run** of a chain when the data block of every
-gate is occupied when the gate starts and the control block of every link is occupied after the
-gate of its step. -/
+gate is occupied when the gate starts and both blocks of every link are occupied after the gate
+of its step. -/
 theorem liveRun_of_schedOcc {Nt Ni : ℕ} (C : TeleChain B T Nt) (i₁ i₂ : Fin Ni → Fin B)
     (hd : ∀ k : Fin Nt, schedOcc C.gate i₁ i₂ k (C.gate k).data = 1)
     (hl : ∀ (k : Fin Nt) (e : Fin B × Fin B), C.link k = some e →
-      schedOcc C.gate i₁ i₂ (k + 1) e.1 = 1) :
+      schedOcc C.gate i₁ i₂ (k + 1) e.1 = 1 ∧ schedOcc C.gate i₁ i₂ (k + 1) e.2 = 1) :
     ∀ n i, schedOcc C.gate i₁ i₂ n i = 1 → C.liveRun n i = 1 := by
   intro n
   induction n with
@@ -500,8 +500,9 @@ theorem liveRun_of_schedOcc {Nt Ni : ℕ} (C : TeleChain B T Nt) (i₁ i₂ : Fi
         exact hG i hi
       · rw [C.linkApply_of_some _ hlk]
         simp only [linkLive]
-        by_cases he : i = e'.2
-        · rw [ite_eq_left he, hG i hi, hG e'.1 (hl ⟨n, hn⟩ e' hlk), mul_one]
+        by_cases he : i = e'.1 ∨ i = e'.2
+        · rw [ite_eq_left he, hG e'.1 (hl ⟨n, hn⟩ e' hlk).1, hG e'.2 (hl ⟨n, hn⟩ e' hlk).2,
+            mul_one]
         · rw [ite_eq_right he]
           exact hG i hi
     · simp only [schedOcc, hn, dite_false] at hi
@@ -901,7 +902,7 @@ def PhysBound (p ε : ℝ) : Prop :=
         (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
         (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)))
       (pushforward (fun y : Fin B → LogX H => fun m : fin => y m.1.2)
-        fun y => ‖LogicalCSS.permVec (Pr.chain.logicalCirc (fun j => logMe (Pr.gate j)) Nt)
+        fun y => ‖LogicalCSS.permVec (Pr.chain.logicalCirc false (fun j => logMe (Pr.gate j)) Nt)
           (LogicalCSS.cssVec (initReadSpace (logRead H) Pr.init₁ Pr.init₂ Pr.initCode)) y‖ ^ 2)
         ≤ ε
 
@@ -935,7 +936,7 @@ theorem physBound_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j)
     (fun m hm => ⟨(hfin m hm).1, (Pr.physSpec hs.1 d).endLive_of_schedOcc (Nat.mul_add _ _ _) hNt
       (hfin m hm).2⟩)
     (fun m hm => Pr.chain.liveRun_of_schedOcc Pr.init₁ Pr.init₂ (fun k => (hs.2.1 k).1)
-      (fun k e he => (hs.2.2 k e he).1) Nt m.2 (hfin m hm).2)
+      (fun k e he => hs.2.2 k e he) Nt m.2 (hfin m hm).2)
     _ (Pr.isLocalStochastic_protocolLoc hw) _ (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _)
 
 /-- **The guarantees of a protocol with the bound of its physical circuit**: `Guarantee` and

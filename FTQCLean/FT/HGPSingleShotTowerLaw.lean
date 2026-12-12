@@ -369,7 +369,7 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
       (E.towerLaw (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) (fun _ => ℓ)
         (E.ctrl decS decS₁ (fun k => (G k).frame) rd fin) w κP)
       (pushforward (fun y : Fin B → O => fun m : fin => y m.1.2)
-        fun y => ‖LogicalCSS.permVec (E.chain.logicalCirc Me Nt)
+        fun y => ‖LogicalCSS.permVec (E.chain.logicalCirc false Me Nt)
           (LogicalCSS.cssVec (initReadSpace rd E.init₁ E.init₂ V0)) y‖ ^ 2) ≤ ε := by
   have hprep : ∀ c, (steaneUnenc.lev (cssState (Fin.append (fun k => (G k).anc) V0 c)) ℓ).Prepares
       (steaneUnenc.frLev (cssState (Fin.append (fun k => (G k).anc) V0 c)) decTrX decTrZ ℓ)
@@ -400,10 +400,12 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
   have hfin : ∀ m ∈ fin, E.chain.start + E.chain.period * Nt ≤ m.1 := fun m hm => by
     rw [(hfinL m hm).1, Fin.val_last]
     exact E.chain.start_add_le
-  refine le_of_eq_of_le ?_ (h.tvDist_born_init_le hVd E.chain E.init_le fin (stagger E.slot E.τX)
-    (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ G rd hrd
-    (fun v hv => by rw [hrdx, hv, Symp.mk_zero, map_zero]) Me hM _ E.init₁ E.init₂ E.init_ne V0 _
-    hSp0
+  refine le_of_eq_of_le ?_ (h.tvDist_logical_init_le hVd E.chain E.init_le fin
+    (stagger E.slot E.τX) (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ
+    hKX hKZ G rd hrd (TeleChain.linkAdd false)
+    (TeleChain.rd_linkSymp rd fun v hv => by rw [hrdx, hv, Symp.mk_zero, map_zero])
+    (TeleChain.linkAdd_add false) (fun j => (Me j).toLinearMap) hM _ E.init₁ E.init₂ E.init_ne V0
+    _ hSp0
     (fun j v hv => Submodule.mem_map.2 ⟨_, cssState_mem _ v hv, rfl⟩) w hw (E.engKernel _ _ κP)
     (E.engKernel_nonneg _ _ hκ0) (E.sum_engKernel _ _ hκ0 hκ1) (unifLabTape E.labs)
     (isProbDist_unifLabTape _) (fun r => E.tapeInit (CSSLine.ext r))
@@ -411,8 +413,13 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
       (fun j _ hy => E.hgpSympCheck_half_of_pairSynFree hHX hHZ hc _ hy) _ i)
     (fun r => E.tapeAncL (CSSLine.ext r)) (fun r => E.tapeAncR (CSSLine.ext r))
     (fun r j => E.frame_tapeAncL_add_tapeAncR_mem G hA _ j)
-    hπ hfin hlive)
+    hπ hfin)
   congr 1
+  swap
+  · rw [LogicalCSS.born_permVec_cssVec, ← LogicalCSS.pushforward_unifOn, ← pushforward_comp]
+    congr 1
+    funext x0 m
+    exact (E.chain.logicalRun_eq_logicalCirc false Me x0 Nt m.1.2 (hlive _ m.2)).symm
   rw [E.physLaw_eq_frame hHX hHZ hd hL hc decS decS₁ _ (fun k => (G k).frame_mem_hgpSympStab) rd
     hrd hrdx fin hfinL]
   simp only [← E.initTeleErrX_engSample G V0 ℓ, ← E.initTeleErrZ_engSample G V0 ℓ]

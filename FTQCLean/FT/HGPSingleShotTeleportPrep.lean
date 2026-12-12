@@ -56,11 +56,14 @@ errors of the initial pairs are at the start of the first gate the initial error
   logical subspace.
 * `SingleShotCSS.teleOut_eq_logicalRun_of_good`: on a good run the corrected output is the
   logical run from the shifted ideal inputs.
-* `SingleShotCSS.TeleTowerBound.tvDist_born_init_le`: the law of the corrected outputs is within
-  `ε` in total variation of the Born law of the logical circuit on the logical CSS state.
+* `SingleShotCSS.TeleTowerBound.tvDist_logical_init_le`: the law of the corrected outputs is
+  within `ε` in total variation of the law of the logical run from a uniform logical point.
+* `SingleShotCSS.TeleTowerBound.tvDist_born_init_le`: with each final block measured in the `Z`
+  or in the `X` basis, the law of the corrected outputs is within `ε` in total variation of the
+  Born law of the logical circuit on the logical CSS state, measured in these bases.
 
 **Scope restriction (frame reading; paired initial blocks; zero-error blocks elsewhere; ideal
-tape; one read-out basis; live blocks; sequential steps):** the statements are about error
+tape; live blocks; sequential steps):** the statements are about error
 vectors and the frame reading of the records, not states. Towers prepare two-block states, so the
 initial blocks come in pairs `(i₁ j, i₂ j)` of two distinct blocks. Every other block starts with
 zero error, and a block that has been measured or reset, or that does not yet hold a pair, is
@@ -68,8 +71,8 @@ treated as a code block with meaningful syndrome records; the physical
 circuit gives such blocks no code state. The hypotheses on the ideal tape (`hπ0`, `hπ`, `hpair`)
 are assumed here; `SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le`
 (`FTQCLean/FT/HGPSingleShotTowerLaw.lean`) discharges them for the tape of the physical
-circuit. A single read-out map is used for every final block, only blocks alive at the end
-are read, and the steps act one after another. See `docs/paper-gaps/gottesman_unencoding.tex`.
+circuit. Only blocks alive at the end are read, and the steps act one after another. See
+`docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
 open Finset Matrix ConstantOverheadCircuit
@@ -903,7 +906,9 @@ theorem teleOut_eq_logicalRun_of_good {H : Matrix κ ι F2} {C : TeleChain B T N
     (hgood : TeleFrameGoodDefect H C fin τX τZ decS decS₁ (fun k => (G k).frame) a b p e0)
     (hp : ∀ k, p k ∈ (G k).pairStab) (he0 : ∀ i, hgpSympCheck H *ᵥ e0 i = 0)
     (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
-    (hrdX : ∀ v, Symp.x v = 0 → rd v = 0) (M : Fin Nt → O →ₗ[F2] O)
+    (lk : Fin B × Fin B → (Fin B → O) → Fin B → O)
+    (hlk : ∀ e F i, rd (TeleChain.linkSymp e F i) = lk e (fun j => rd (F j)) i)
+    (hlk_add : ∀ e F G, lk e (F + G) = lk e F + lk e G) (M : Fin Nt → O →ₗ[F2] O)
     (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((G j).frame v) = M j (rd v))
     (π0 : Fin B → Symp (Qb κ ι) F2) (hπ0 : ∀ i, hgpSympCheck H *ᵥ π0 i = 0)
     (u₁ u₂ : Fin Nt → Symp (Qb κ ι) F2)
@@ -912,17 +917,17 @@ theorem teleOut_eq_logicalRun_of_good {H : Matrix κ ι F2} {C : TeleChain B T N
     teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd 0
         (C.idealRec TeleChain.linkSymp π0 u₁ u₂)
         (fun m => C.idealRun TeleChain.linkSymp π0 u₂ Nt m.2) a b m =
-      C.logicalRun M (fun i => rd (π0 i) + rd (e0 i)) Nt m.2 := by
+      C.logicalRun lk M (fun i => rd (π0 i) + rd (e0 i)) Nt m.2 := by
   have h2 := (hgood (C.idealRec TeleChain.linkSymp π0 u₁ u₂) 0).2 m hm hlate
   have hδ : ∀ k, (G k).frame (fstBlock (p k)) + sndBlock (p k) ∈ hgpSympStab H := fun k => by
     rw [add_comm]
     exact (hp k).2
   have hD : rd (C.blockRun TeleChain.linkSymp e0 (fun k F => (G k).frame (fstBlock (p k)) +
       sndBlock (p k) + (G k).frame (F (C.gate k).data)) Nt m.2) =
-      C.logicalRun M (fun i => rd (e0 i)) Nt m.2 :=
+      C.logicalRun lk M (fun i => rd (e0 i)) Nt m.2 :=
     C.blockRun_comp_of_inv (fun v => hgpSympCheck H *ᵥ v = 0) (mulVec_zero _) rd (map_zero rd)
-      TeleChain.linkSymp (TeleChain.linkAdd false) (fun e F hF => hgpSympCheck_linkSymp e F hF)
-      (fun e F _ => TeleChain.rd_linkSymp rd hrdX e F)
+      TeleChain.linkSymp lk (fun e F hF => hgpSympCheck_linkSymp e F hF)
+      (fun e F _ => hlk e F)
       e0 he0 _ (fun k x => M k (x (C.gate k).data))
       (fun k F hF => by
         rw [mulVec_add, hgpSympCheck_mulVec_of_mem H (hδ k), zero_add]
@@ -931,8 +936,8 @@ theorem teleOut_eq_logicalRun_of_good {H : Matrix κ ι F2} {C : TeleChain B T N
   unfold teleOut
   beta_reduce
   rw [rd_eq_of_mem hrd h2, hD,
-    rd_ideal_eq_logicalRun C G rd hrd hrdX M hM π0 hπ0 u₁ u₂ hpair m.2]
-  exact (C.blockRun_add _ _ _ (TeleChain.linkAdd_add false) (fun i => rd (π0 i))
+    rd_ideal_eq_logicalRun C G rd hrd lk hlk M hM π0 hπ0 u₁ u₂ hpair m.2]
+  exact (C.blockRun_add _ _ _ hlk_add (fun i => rd (π0 i))
     (fun i => rd (e0 i))
     (fun j x => M j (x (C.gate j).data)) (fun j x => M j (x (C.gate j).data))
     (fun j x => M j (x (C.gate j).data)) (fun k F G => by simp [map_add]) Nt m.2).symm
@@ -1009,20 +1014,22 @@ noncomputable def initTeleErrZ {H : Matrix κ ι F2} (C : TeleChain B T Nt) (hNi
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 open Classical in
-/-- **The law of a chain of teleported gates with prepared initial blocks** (Gottesman
-`arXiv:1310.2984v3`, Theorem 1 and Section 5). Let the joint read-outs of the initial points of
-the ideal tape `ν` be uniform on a logical subspace `W` of `Fin B → O` (`hπ`), and let every
-element of the residual subspace `Sp0 j` of initial pair `j` have halves of zero syndrome whose
-joint read-out on the blocks `i₁ j`, `i₂ j` lies in `W` (`hSp0`). The subspace `W` need not be a
-product over the blocks, so entangled initial pairs such as encoded Bell pairs are covered. Then
-the joint law of the corrected final read-outs, under the tower-and-extraction noise and the
-ideal tape, is within `ε` in total variation of the Born law of the logical circuit on the
-logical CSS state `|W⟩`. On a good sample the read-out is the logical run from the ideal logical
-inputs shifted by the joint read-out of the initial errors, which lies in `W`
-(`prep_defect_mem`); the uniform law on `W` is invariant under the shift, and the bound follows
-by mixing over the noise. The pointwise statement is false: a good tower may leave a logical
-operator fixing its state. -/
-theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ}
+/-- **The law of a chain of teleported gates with prepared initial blocks is close to the law of
+the logical run** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 5). Let `rd` be a
+read-out vanishing on the stabilizers which sees the links as the additive action `lk` on
+read-outs (`hlk`, `hlk_add`) and on which gate `j` acts by `M j` (`hM`). Let the joint read-outs
+of the initial points of the ideal tape `ν` be uniform on a subspace `W` of `Fin B → O` (`hπ`),
+and let every element of the residual subspace `Sp0 j` of initial pair `j` have halves of zero
+syndrome whose joint read-out on the blocks `i₁ j`, `i₂ j` lies in `W` (`hSp0`). The subspace `W`
+need not be a product over the blocks, so entangled initial pairs such as encoded Bell pairs are
+covered. Then the joint law of the corrected final read-outs, under the tower-and-extraction
+noise and the ideal tape, is within `ε` in total variation of the law of the final values of the
+logical run started from a uniform point of `W`. On a good sample the read-out is the logical run
+from the ideal logical inputs shifted by the joint read-out of the initial errors, which lies in
+`W` (`prep_defect_mem`); the uniform law on `W` is invariant under the shift, and the bound
+follows by mixing over the noise. The pointwise statement is false: a good tower may leave a
+logical operator fixing its state. -/
+theorem TeleTowerBound.tvDist_logical_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ}
     {p ε : ℝ}
     (h : TeleTowerBound H S T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (C : TeleChain B T Nt)
     (hNi : Ni ≤ C.off) (fin : Finset (Fin (T + 1) × Fin B))
@@ -1043,8 +1050,10 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
     (G : Fin Nt → HGPCSSGate H)
     {O : Type*} [AddCommGroup O] [Module F2 O] [Fintype O] [DecidableEq O]
     (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
-    (hrdX : ∀ v, Symp.x v = 0 → rd v = 0) (Me : Fin Nt → O ≃ₗ[F2] O)
-    (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((G j).frame v) = Me j (rd v))
+    (lk : Fin B × Fin B → (Fin B → O) → Fin B → O)
+    (hlk : ∀ e F i, rd (TeleChain.linkSymp e F i) = lk e (fun j => rd (F j)) i)
+    (hlk_add : ∀ e F G, lk e (F + G) = lk e F + lk e G) (M : Fin Nt → O →ₗ[F2] O)
+    (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((G j).frame v) = M j (rd v))
     (W : Submodule F2 (Fin B → O)) (i₁ i₂ : Fin Ni → Fin B)
     (hne : ∀ j, i₁ j ≠ i₂ j)
     (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι))
@@ -1071,7 +1080,7 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
     (u₁ u₂ : R → Fin Nt → Symp (Qb κ ι) F2)
     (hpair : ∀ r j, (G j).frame (u₁ r j) + u₂ r j ∈ hgpSympStab H)
     (hπ : pushforward (fun r i => rd (π0 r i)) ν = LogicalCSS.unifOn W)
-    (hfin : ∀ m ∈ fin, C.start + C.period * Nt ≤ m.1) (hlive : ∀ m ∈ fin, C.liveRun Nt m.2 = 1) :
+    (hfin : ∀ m ∈ fin, C.start + C.period * Nt ≤ m.1) :
     tvDist
       (pushforward
         (fun ωr : JointSampleOf (steaneTowers
@@ -1085,8 +1094,8 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
             (initTeleErrX C hNi G V0 ℓ i₁ i₂ effX ωr.1)
             (initTeleErrZ C hNi G V0 ℓ i₁ i₂ effZ ωr.1) m.1)
         fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
-      (pushforward (fun y : Fin B → O => fun m : fin => y m.1.2)
-        fun y => ‖LogicalCSS.permVec (C.logicalCirc Me Nt) (LogicalCSS.cssVec W) y‖ ^ 2) ≤ ε := by
+      (pushforward (fun x0 => fun m : fin => C.logicalRun lk M x0 Nt m.1.2)
+        (LogicalCSS.unifOn W)) ≤ ε := by
   have hSpG : ∀ k, ∀ v ∈ (G k).pairStab,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 := fun k v hv => by
     refine ⟨hv.1, ?_⟩
@@ -1100,14 +1109,14 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
     hKX hKZ (fun k => (G k).frame) (fun k => (G k).frame_mem_hgpSympStab) (fun k => (G k).anc)
     (fun k => (G k).pairStab) hSpG (fun k => (G k).h0) i₁ i₂ hne V0 Sp0
     (fun j v hv => ⟨(hSp0 j v hv).1, (hSp0 j v hv).2.1⟩) h00 w hw κ' hκ0 hκ1
-  rw [← C.logicalLaw_eq_born Me W fin hlive, pushforward_prod_eq_mixture
+  rw [pushforward_prod_eq_mixture
     (Ω := JointSampleOf (steaneTowers
       (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T)) _
     (jointWeight w κ') ν]
   set L0 := pushforward (fun x0 => fun m : fin =>
-    C.logicalRun (fun j => (Me j).toLinearMap) x0 Nt m.1.2)
+    C.logicalRun lk M x0 Nt m.1.2)
     (LogicalCSS.unifOn W) with hL0
   have hL : L0 = fun x => ∑ ω : JointSampleOf (steaneTowers
       (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ)
@@ -1143,14 +1152,119 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
         (pairRegion (towerReg (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k))
           (fun _ => ℓ) ω (Fin.natAdd Nt j)))) i)) with ha_def
   calc _ = pushforward ((fun x0 => fun m : fin =>
-        C.logicalRun (fun j => (Me j).toLinearMap) x0 Nt m.1.2) ∘ (fun x => x + a) ∘
+        C.logicalRun lk M x0 Nt m.1.2) ∘ (fun x => x + a) ∘
           (fun r i => rd (π0 r i))) ν := by
         congr 1
         funext r m
-        exact teleOut_eq_logicalRun_of_good hgood hp he0 rd hrd hrdX _ hM (π0 r)
+        exact teleOut_eq_logicalRun_of_good hgood hp he0 rd hrd lk hlk hlk_add _ hM (π0 r)
           (hπ0 r) (u₁ r) (u₂ r) (hpair r) m.2 (hfin _ m.2)
     _ = L0 := by
         rw [pushforward_comp, pushforward_comp, hπ, pushforward_add_unifOn ha]
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The law of a chain of teleported gates with prepared initial blocks, each final block
+measured in the `Z` or in the `X` basis, is close to the Born law of the logical circuit**
+(Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 5). Let `rdx` read the `X` parts and `rdz`
+the `Z` parts, both vanishing on the stabilizers, with logical outcomes paired by a nondegenerate
+pairing `β`, and let gate `j` act on them by `Mx j` and `Mz j`, adjoint to each other's inverses
+(`hadj`). Let the joint read-outs of both parts of the initial points of the ideal tape `ν` be
+uniform on the phase-space description `jointSpace β W` of a logical subspace `W`
+(`hπ`), and let the joint read-outs of the halves of every element of the residual subspace
+`Sp0 j` of initial pair `j` lie in it (`hSp0`). Then the law of the corrected final read-outs on
+the alive blocks `fin`, block `i` decoded by `rdz` when it is measured in the `X` basis
+(`bas i = true`) and by `rdx` otherwise, is within `ε` in total variation of the Born law of the
+logical circuit `TeleChain.logicalCirc false Mx Nt` on the logical CSS state `|W⟩`, measured in
+the bases `bas`. This is `TeleTowerBound.tvDist_logical_init_le` for the read-out of both parts,
+followed by the reduction of each block to the read-out of its basis and
+`TeleChain.logicalLaw_eq_born`. -/
+theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ}
+    {p ε : ℝ}
+    (h : TeleTowerBound H S T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (C : TeleChain B T Nt)
+    (hNi : Ni ≤ C.off) (fin : Finset (Fin (T + 1) × Fin B))
+    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
+    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
+    (Λ : Type) [Fintype Λ] [DecidableEq Λ]
+    (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T))
+    (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T))
+    (hsX : ∀ l, #(effX l) ≤ s) (hsZ : ∀ l, #(effZ l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K')
+    (G : Fin Nt → HGPCSSGate H)
+    {X0 Y0 : Type*} [AddCommGroup X0] [Module F2 X0] [Fintype X0] [DecidableEq X0]
+    [AddCommGroup Y0] [Module F2 Y0] [Fintype Y0] [DecidableEq Y0]
+    (rdx : Symp (Qb κ ι) F2 →ₗ[F2] X0) (rdz : Symp (Qb κ ι) F2 →ₗ[F2] Y0)
+    (hrdx : ∀ s ∈ hgpSympStab H, rdx s = 0) (hrdz : ∀ s ∈ hgpSympStab H, rdz s = 0)
+    (hrdX : ∀ v, Symp.x v = 0 → rdx v = 0) (hrdZ : ∀ v, Symp.z v = 0 → rdz v = 0)
+    (β : X0 →ₗ[F2] Y0 →ₗ[F2] F2) (hl : ∀ x, (∀ y, β x y = 0) → x = 0)
+    (hr : ∀ y, (∀ x, β x y = 0) → y = 0) (Mx : Fin Nt → X0 ≃ₗ[F2] X0)
+    (Mz : Fin Nt → Y0 ≃ₗ[F2] Y0) (hadj : ∀ j x z, β (Mx j x) (Mz j z) = β x z)
+    (hMx : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rdx ((G j).frame v) = Mx j (rdx v))
+    (hMz : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rdz ((G j).frame v) = Mz j (rdz v))
+    (W : Submodule F2 (Fin B → X0)) (i₁ i₂ : Fin Ni → Fin B)
+    (hne : ∀ j, i₁ j ≠ i₂ j)
+    (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι))
+    (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
+    (hSp0 : ∀ j, ∀ v ∈ Sp0 j,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 ∧
+        (fun i => (rdx.prod rdz) (initBlock i₁ i₂ (Pi.single j (fstBlock v))
+          (Pi.single j (sndBlock v)) i)) ∈ LogicalCSS.jointSpace β W)
+    (h00 : ∀ j, ∀ v : Symp (cssState (V0 j)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (cssState (V0 j)).out ((cssState (V0 j)).circ.frag.outFrame v 0)) ∈
+        Sp0 j)
+    (w : Finset (JointLoc (steaneTowers
+      (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ) (hw : IsLocalStochastic w (fun _ => p))
+    (κ' : Finset (JointLoc (steaneTowers
+      (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ)
+      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
+      (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
+        TowerChoice (steaneTowers
+          (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ) → ℝ)
+    (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1)
+    {R : Type*} [Fintype R] (ν : R → ℝ) (hν : IsProbDist ν)
+    (π0 : R → Fin B → Symp (Qb κ ι) F2) (hπ0 : ∀ r i, hgpSympCheck H *ᵥ π0 r i = 0)
+    (u₁ u₂ : R → Fin Nt → Symp (Qb κ ι) F2)
+    (hpair : ∀ r j, (G j).frame (u₁ r j) + u₂ r j ∈ hgpSympStab H)
+    (hπ : pushforward (fun r i => (rdx.prod rdz) (π0 r i)) ν =
+      LogicalCSS.unifOn (LogicalCSS.jointSpace β W)) (bas : Fin B → Bool)
+    (hfin : ∀ m ∈ fin, C.start + C.period * Nt ≤ m.1) (hlive : ∀ m ∈ fin, C.liveRun Nt m.2 = 1) :
+    tvDist
+      (pushforward
+        (fun ωr : JointSampleOf (steaneTowers
+            (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ)
+            (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+            (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
+              R =>
+          fun m : fin => LogicalCSS.selPair (bas m.1.2)
+            (teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) (rdx.prod rdz) 0
+              (C.idealRec TeleChain.linkSymp (π0 ωr.2) (u₁ ωr.2) (u₂ ωr.2))
+              (fun m => C.idealRun TeleChain.linkSymp (π0 ωr.2) (u₂ ωr.2) Nt m.2)
+              (initTeleErrX C hNi G V0 ℓ i₁ i₂ effX ωr.1)
+              (initTeleErrZ C hNi G V0 ℓ i₁ i₂ effZ ωr.1) m.1))
+        fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
+      (pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.1.2)
+        fun y => ‖LogicalCSS.mixedAmp β bas
+          (LogicalCSS.permVec (C.logicalCirc false Mx Nt) (LogicalCSS.cssVec W)) y‖ ^ 2) ≤ ε := by
+  set sel : (fin → X0 × Y0) → fin → X0 × Y0 := fun q m => LogicalCSS.selPair (bas m.1.2) (q m)
+  have hrd : ∀ s ∈ hgpSympStab H, (rdx.prod rdz) s = 0 := fun s hs =>
+    Prod.ext (hrdx s hs) (hrdz s hs)
+  rw [← C.logicalLaw_eq_born β hl hr Mx Mz hadj W bas fin hlive]
+  refine le_trans (le_of_eq ?_) ((tvDist_pushforward_le sel _ _).trans
+    (h.tvDist_logical_init_le hVd C hNi fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX
+    effZ hsX hsZ hKX hKZ G (rdx.prod rdz) hrd TeleChain.linkXZ
+    (TeleChain.prod_linkSymp rdx rdz hrdX hrdZ) TeleChain.linkXZ_add
+    (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap)
+    (fun j v hv => Prod.ext (hMx j v hv) (hMz j v hv)) _ i₁ i₂ hne V0 Sp0 hSp0 h00 w hw κ' hκ0
+    hκ1 ν hν π0 hπ0 u₁ u₂ hpair hπ hfin))
+  rw [← pushforward_comp, ← pushforward_comp]
+  rfl
 
 end Law
 

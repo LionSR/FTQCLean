@@ -340,10 +340,14 @@ a step lasts at least four rounds (\leanid{SingleShotBlocks.TeleChain}). The run
 the Pauli frame kept by the controller and the noiseless run carry the link: the \textsc{cnot}
 adds the $X$ part of the control to the target and the $Z$ part of the target to the control.
 At the level of Pauli frames and of the ideal law the statements hold for every chain with links:
-for a read-out of the $X$ parts that vanishes on the stabilizers, the ideal law is the Born law of
-the logical circuit in which the link of a step applies the logical \textsc{cnot} after the
-teleported gate, on the blocks alive at the end, the target of a link staying alive when both of
-its blocks are (\leanid{SingleShotCSS.idealLaw_eq_logical},
+with each final block measured in the $Z$ basis (read-out of its $X$ part) or in the $X$ basis
+(read-out of its $Z$ part), both read-outs vanishing on the stabilizers and paired
+nondegenerately, the ideal law is the Born law of the logical circuit in which the link of a step
+applies the logical \textsc{cnot} after the teleported gate, measured block by block in these
+bases, on the blocks alive at the end, both blocks of a link staying alive when both are. The
+$X$-basis outcomes are described jointly over the blocks by the annihilator of the logical
+subspace, independently of the $Z$-basis outcomes; the physical circuit still measures every
+final block in the $Z$ basis (\leanid{SingleShotCSS.idealLaw_eq_logical},
 \leanid{SingleShotBlocks.TeleChain.logicalLaw_eq_born},
 \leanid{SingleShotCSS.TeleCSSBound.tvDist_born_le},
 \leanid{SingleShotCSS.TeleTowerBound.tvDist_born_init_le}).

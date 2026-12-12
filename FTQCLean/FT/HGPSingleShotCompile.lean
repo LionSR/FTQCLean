@@ -168,8 +168,8 @@ variable [DecidableEq K]
 /-- **The action of a step on the logical bits.** -/
 def bits : CnotStep Bd K → (Fin Bd → K → F2) ≃ₗ[F2] (Fin Bd → K → F2)
   | inBlock g => g.bits
-  | trans a b hab => LinearEquiv.ofInvolutive (TeleChain.linkLin (a, b))
-      (TeleChain.linkLin_involutive (e := (a, b)) hab)
+  | trans a b hab => LinearEquiv.ofInvolutive (TeleChain.linkLin false (a, b))
+      (TeleChain.linkLin_involutive false (e := (a, b)) hab)
 
 /-- The action of a transversal CNOT on one logical bit. -/
 theorem bits_trans_apply (a b : Fin Bd) (hab : a ≠ b) (x : Fin Bd → K → F2) (i : Fin Bd)
@@ -770,8 +770,8 @@ omit [DecidableEq K] in
 step `m` of the compiled circuit, when the second free block carries `0`. -/
 theorem circStep_two (hCh : Ch.gate = tele hB hNp C) (hl : Ch.link = link hB C) {m : ℕ}
     (hm : m < C.length + 1) (z : Fin B → LogX H) (h2 : z (spare₂ hB) = 0) :
-    Ch.circStep (fun k => logMe (gate LB C k)) (2 * m + 1)
-        (Ch.circStep (fun k => logMe (gate LB C k)) (2 * m) z) =
+    Ch.circStep false (fun k => logMe (gate LB C k)) (2 * m + 1)
+        (Ch.circStep false (fun k => logMe (gate LB C k)) (2 * m) z) =
       twoSteps hB hNp LB C[m]? z := by
   have hm0 : 2 * m < 2 * (C.length + 1) := by omega
   have hm1 : 2 * m + 1 < 2 * (C.length + 1) := by omega
@@ -803,17 +803,17 @@ blocks. -/
 theorem logicalCirc_two_mul (hCh : Ch.gate = tele hB hNp C) (hl : Ch.link = link hB C)
     (y : Fin B → LogX H) (h1 : y (spare₁ hB) = 0) (h2 : y (spare₂ hB) = 0) :
     ∀ m, m ≤ C.length + 1 →
-      Ch.logicalCirc (fun k => logMe (gate LB C k)) (2 * m) y (spare₁ hB) = 0 ∧
-      Ch.logicalCirc (fun k => logMe (gate LB C k)) (2 * m) y (spare₂ hB) = 0 ∧
-      readData hB LB (Ch.logicalCirc (fun k => logMe (gate LB C k)) (2 * m) y) =
+      Ch.logicalCirc false (fun k => logMe (gate LB C k)) (2 * m) y (spare₁ hB) = 0 ∧
+      Ch.logicalCirc false (fun k => logMe (gate LB C k)) (2 * m) y (spare₂ hB) = 0 ∧
+      readData hB LB (Ch.logicalCirc false (fun k => logMe (gate LB C k)) (2 * m) y) =
         stepCirc (C.take m) (readData hB LB y)
   | 0, _ => ⟨h1, h2, rfl⟩
   | m + 1, hm => by
     obtain ⟨ih1, ih2, ih3⟩ := logicalCirc_two_mul hCh hl y h1 h2 m (by omega)
-    have e : Ch.logicalCirc (fun k => logMe (gate LB C k)) (2 * (m + 1)) y =
-        Ch.circStep (fun k => logMe (gate LB C k)) (2 * m + 1)
-          (Ch.circStep (fun k => logMe (gate LB C k)) (2 * m)
-            (Ch.logicalCirc (fun k => logMe (gate LB C k)) (2 * m) y)) := rfl
+    have e : Ch.logicalCirc false (fun k => logMe (gate LB C k)) (2 * (m + 1)) y =
+        Ch.circStep false (fun k => logMe (gate LB C k)) (2 * m + 1)
+          (Ch.circStep false (fun k => logMe (gate LB C k)) (2 * m)
+            (Ch.logicalCirc false (fun k => logMe (gate LB C k)) (2 * m) y)) := rfl
     rw [e, circStep_two hB hNp LB C Ch hCh hl (by omega) _ ih2, stepCirc_take_succ, ← ih3]
     exact twoSteps_spec hB hNp LB C[m]? _ ih1 ih2
 
@@ -895,7 +895,7 @@ of `inputSpace inp`. -/
 theorem pushforward_readData_born (hCh : Ch.gate = tele hB hNp C) (hl : Ch.link = link hB C)
     (inp : Fin (2 * Np) → K → Bool) :
     pushforward (readData hB LB)
-        (fun y => ‖LogicalCSS.permVec (Ch.logicalCirc (fun k => logMe (gate LB C k))
+        (fun y => ‖LogicalCSS.permVec (Ch.logicalCirc false (fun k => logMe (gate LB C k))
           (2 * (C.length + 1)))
           (LogicalCSS.cssVec (initReadSpace (logRead H) (initL hB) (initR hB)
             (initCode LB inp))) y‖ ^ 2) =
@@ -1024,7 +1024,7 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
                   W m B LB hNp hB inp Cc).rounds => y x.1.2)
               fun y => ‖LogicalCSS.permVec
                 ((F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp
-                  Cc).chain.logicalCirc
+                  Cc).chain.logicalCirc false
                   (fun j => logMe ((F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp
                     hB inp Cc).gate j)) (2 * ((Cc.flatMap LogicalCnot.steps).length + 1)))
                 (LogicalCSS.cssVec (initReadSpace (logRead (F.H m))
