@@ -20,6 +20,7 @@ Let `K` be a finite field with `q` elements.
 * `hermite` : **Hermite's criterion.**  For a polynomial `f`, `x ↦ f(x)` permutes `K` iff for all
   `1 ≤ t ≤ q - 1` the reduction of `f^t` modulo `X^q - X` has `X^(q-1)`-coefficient `0` for
   `t < q - 1` and `1` for `t = q - 1`.
+* `not_bijective_of_natDegree_dvd` : no permutation polynomial has degree `d > 1` with `d ∣ q - 1`.
 -/
 
 namespace FTQCLean.Hermite
@@ -157,5 +158,27 @@ theorem hermite (f : K[X]) :
     refine ⟨fun t ht0 ht => ?_, ?_⟩
     · rw [h t ht0 ht.le, ite_eq_right ht.ne, neg_zero]
     · rw [h _ (Nat.pos_of_ne_zero card_sub_one_ne_zero) le_rfl, ite_eq_left rfl]
+
+/-- A corollary of Hermite's criterion: there is no permutation polynomial of degree `d > 1` with
+`d ∣ q - 1`. -/
+theorem not_bijective_of_natDegree_dvd {f : K[X]} (hd : 1 < f.natDegree)
+    (hdvd : f.natDegree ∣ q - 1) : ¬ Bijective (fun x => f.eval x) := by
+  intro hf
+  obtain ⟨t, ht⟩ := hdvd
+  have hq := card_sub_one_ne_zero (K := K)
+  have ht0 : 0 < t := Nat.pos_of_ne_zero (by rintro rfl; omega)
+  have htlt : t < q - 1 := by
+    rw [ht]
+    nlinarith
+  have hf0 : f ≠ 0 := by rintro rfl; simp at hd
+  have hdeg : (f ^ t).natDegree = q - 1 := by rw [natDegree_pow, ht, mul_comm]
+  have hmod : (f ^ t) %ₘ (X ^ q - X) = f ^ t := by
+    rw [modByMonic_eq_self_iff monic_X_pow_card_sub_X]
+    apply degree_lt_degree
+    rw [hdeg, FiniteField.X_pow_card_sub_X_natDegree_eq K Fintype.one_lt_card]
+    omega
+  have h := (hermite f).mp hf t ht0 htlt.le
+  rw [ite_eq_right htlt.ne, hmod, ← hdeg, coeff_natDegree, leadingCoeff_pow] at h
+  exact pow_ne_zero _ (leadingCoeff_ne_zero.mpr hf0) h
 
 end FTQCLean.Hermite
