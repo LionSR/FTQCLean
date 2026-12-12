@@ -17,12 +17,13 @@ blocks, and the subspace of its residual errors is the graph subspace of the cor
 
 `SingleShotCSSFamily.staggered_overhead_tele_frame` of
 `FTQCLean/FT/HGPSingleShotTeleportFrame.lean` holds for arbitrary corrections `Γ k`, ancilla
-codes `V k` and pair subspaces `Sp k`, under four hypotheses on them (`Γ k` preserves the
-stabilizers and the vectors of zero syndrome, `Sp k` lies in the graph subspace of `Γ k`, and the
-`Z`-type input errors of the preparation of `V k` propagate into `Sp k`). This file fixes these
-data to those of a logical CSS gate (`SingleShotCSS.HGPCSSGate`) and discharges the four
-hypotheses (`SingleShotCSS.TeleFrameBound.teleCSSBound`), so that the capstone is stated for
-chains of logical CSS gates with no hypothesis on the corrections
+preparations `X k` and pair subspaces `Sp k`, under five hypotheses on them (`Γ k` preserves the
+stabilizers and the vectors of zero syndrome, `X k` is fit for a tower, `Sp k` lies in the graph
+subspace of `Γ k`, and the `Z`-type input errors of `X k` propagate into `Sp k`). This file fixes
+these data to those of a logical CSS gate (`SingleShotCSS.HGPCSSGate`), with `X k` the
+preparation `cssState` of its ancilla code, and discharges the five hypotheses
+(`SingleShotCSS.TeleFrameBound.teleCSSBound`), so that the capstone is stated for chains of
+logical CSS gates with no hypothesis on the corrections
 (`SingleShotCSSFamily.staggered_overhead_tele_css`).
 
 The identity (a memory step, or a move of the data to a fresh block) and the logical
@@ -223,23 +224,23 @@ def TeleCSSBound (H : Matrix κ ι F2) (S T B s K' ℓ Nt : ℕ) (p ε : ℝ) : 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **The frame-level bound for logical CSS gates**: `TeleFrameBound` with `Γ k = (G k).frame`,
-`V k = (G k).anc` and `Sp k = (G k).pairStab`, whose four hypotheses hold for logical CSS gates
-(`HGPCSSGate.frame_mem_hgpSympStab`, `HGPCSSGate.hgpSympCheck_frame`, `le_rfl`,
-`HGPCSSGate.h0`). -/
+`X k = cssState (G k).anc` and `Sp k = (G k).pairStab`, whose five hypotheses hold for logical
+CSS gates (`HGPCSSGate.frame_mem_hgpSympStab`, `HGPCSSGate.hgpSympCheck_frame`,
+`cssState_isTowerPrep`, `le_rfl`, `HGPCSSGate.h0`). -/
 theorem TeleFrameBound.teleCSSBound {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : ℝ}
     (h : TeleFrameBound H S T B s K' ℓ Nt p ε) : TeleCSSBound H S T B s K' ℓ Nt p ε := by
   intro C fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ G w hw κ' hκ0 hκ1
   exact h C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ (fun k => (G k).frame)
     (fun k => (G k).frame_mem_hgpSympStab) (fun k => (G k).hgpSympCheck_frame)
-    (fun k => (G k).anc) (fun k => (G k).pairStab) (fun _ => le_rfl) (fun k => (G k).h0) w hw
-    κ' hκ0 hκ1
+    (fun k => cssState (G k).anc) (fun k => cssState_isTowerPrep _) (fun k => (G k).pairStab)
+    (fun _ => le_rfl) (fun k => (G k).h0) w hw κ' hκ0 hκ1
 
 end SingleShotCSS
 
 namespace SingleShotCSSFamily
 
 open SingleShotCSS SingleShotCirc HGPSSF FTQCLean ExtractionSchedule SingleShotSpace
-open FTQCLean.Tower (cssState towerLevel)
+open FTQCLean.Tower (OutCirc towerLevel)
 open FTQCLean.Tower.Steane (steaneUnenc)
 
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
@@ -262,8 +263,9 @@ a number `B` of blocks with
 
 * `W ≤ B k_m`: the blocks hold the `W` logical qubits;
 * block size `N ≤ K₀ (⌊log₂ W⌋ + 1)²`;
-* for all ancilla pairs `V k` prepared in their Steane towers of level `towerLevel βt W` and run
-  in pairwise disjoint time windows, the protocol occupies at most `η / R · W` qubits at any time;
+* for all ancilla pairs prepared by circuits `X k` fit for a tower (`OutCirc.IsTowerPrep`, such as
+  the CSS states of the gates) in their Steane towers of level `towerLevel βt W` and run in
+  pairwise disjoint time windows, the protocol occupies at most `η / R · W` qubits at any time;
 * every chain of `Nt ≤ W ^ βt` teleported logical CSS gates `G k` on the blocks, of
   `T ≤ A W ^ β` single-shot rounds, whose step `k` teleports through the ancilla pair of `G k`
   prepared in its Steane tower, fails to be correct at the level of Pauli frames
@@ -285,8 +287,8 @@ theorem staggered_overhead_tele_css (F : SingleShotCSSFamily κ ι D R) {η : �
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         (∀ (Dh T D' : ℕ) {ιT : Type} [Fintype ιT]
-          (V : ιT → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m)))
-          (τT : ∀ k, Timeline (steaneUnenc.lev (cssState (V k)) (towerLevel βt W)).circ.Q)
+          (X : ιT → OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))), (∀ k, (X k).IsTowerPrep) →
+          ∀ (τT : ∀ k, Timeline (steaneUnenc.lev (X k) (towerLevel βt W)).circ.Q)
           {a b : ιT → ℕ},
           (∀ k q, a k ≤ (τT k).birth q ∧ (τT k).death q ≤ b k) →
           (Pairwise fun k l => b k < a l ∨ b l < a k) →

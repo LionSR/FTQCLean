@@ -41,6 +41,8 @@ qubit reuse inside the tower is not expressed (Gottesman's width-`2n` encoder is
 
 * `FTQCLean.Tower.Gadgets.Unenc.sizeConst`: the growth constant of one step of unencoding.
 * `FTQCLean.Tower.towerLevel`: the level `⌈log₂ ((β + 1) ⌈log₂ N⌉ + 1)⌉`.
+* `FTQCLean.Tower.OutCirc.IsTowerPrep`: a preparation fit for an unencoding tower: well formed,
+  outputs acted on and not measured, at most `2 m + m²` qubits plus locations on `m` outputs.
 
 ## Main statements
 
@@ -48,8 +50,12 @@ qubit reuse inside the tower is not expressed (Gottesman's width-`2n` encoder is
   `FTQCLean.Tower.Gadgets.Unenc.card_lev_le`, `FTQCLean.Tower.Gadgets.Unenc.card_lev_q_le`,
   `FTQCLean.Tower.Gadgets.Unenc.card_lev_loc_le`.
 * `FTQCLean.Tower.card_cssState_loc_le`.
+* `FTQCLean.Tower.cssState_isTowerPrep`: the preparation of a CSS state is fit for a tower
+  (`FTQCLean.Tower.OutCirc.IsTowerPrep`).
 * `FTQCLean.Tower.Steane.steaneUnenc_sizeConst`: `K = 391`.
 * `FTQCLean.Tower.pow_mul_half_pow_towerLevel_le`: the level condition.
+* `FTQCLean.Tower.Steane.card_lev_le_of_isTowerPrep`: the bound for every preparation fit for a
+  tower.
 * `FTQCLean.Tower.Steane.card_lev_cssState_q_le`,
   `FTQCLean.Tower.Steane.card_lev_cssState_pair_q_le`: the explicit polylogarithmic bound.
 -/
@@ -176,6 +182,45 @@ theorem card_cssState_q (V : LinearCode F2 R) :
 
 end CSSState
 
+/-! ### Preparations fit for an unencoding tower -/
+
+/-- **A preparation fit for an unencoding tower** of a state on the output qubits `O` (Gottesman
+`arXiv:1310.2984v3`, Section 6, lines 441–502: the ancilla is prepared by a circuit simulated
+fault-tolerantly and then decoded): the circuit is well formed, every output qubit is acted on and
+never measured, and on `m = |O|` output qubits it has at most `2 m + m²` qubits plus locations.
+These are the only facts about the preparation that the failure and size bounds of the towers use;
+the state prepared is not constrained. -/
+structure OutCirc.IsTowerPrep {Out O : Type} [Fintype O] (X : OutCirc Out O) : Prop where
+  /-- Every qubit is prepared once, first. -/
+  wellFormed : X.circ.frag.WellFormed
+  /-- Every output qubit is acted on. -/
+  out_mem : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support
+  /-- No location acting on an output qubit is a measurement. -/
+  not_isMeas : ∀ o L, X.out o ∈ (X.circ.frag.op L).support → ¬ (X.circ.frag.op L).kind.IsMeas
+  /-- At most `2 m + m²` qubits plus locations, for `m` output qubits. -/
+  card_le : Fintype.card X.circ.Q + Fintype.card X.circ.Loc ≤
+    2 * Fintype.card O + Fintype.card O ^ 2
+
+/-- A preparation fit for a tower on `m` output qubits has at most `m + m²` locations: it has at
+least `m` qubits. -/
+theorem OutCirc.IsTowerPrep.card_loc_le {Out O : Type} [Fintype O] {X : OutCirc Out O}
+    (hX : X.IsTowerPrep) : Fintype.card X.circ.Loc ≤ Fintype.card O + Fintype.card O ^ 2 := by
+  have := Fintype.card_le_of_embedding X.out
+  have := hX.card_le
+  omega
+
+/-- **The preparation of a CSS state is fit for a tower** (`cssState_wellFormed`,
+`cssState_out_mem`, `cssState_not_isMeas`, `card_cssState_q`, `card_cssState_loc_le`). -/
+theorem cssState_isTowerPrep {R : Type} [Fintype R] [DecidableEq R] (V : LinearCode F2 R) :
+    (cssState V).IsTowerPrep where
+  wellFormed := cssState_wellFormed V
+  out_mem := cssState_out_mem V
+  not_isMeas := cssState_not_isMeas V
+  card_le := by
+    have := card_cssState_loc_le V
+    rw [card_cssState_q]
+    omega
+
 /-! ### The level of the tower -/
 
 /-- **The level of the unencoding tower** for a code of `N` qubits and a polynomial bound
@@ -259,19 +304,17 @@ theorem card_lev_le {Out O : Type} [Fintype O] [DecidableEq O] (X : OutCirc Out 
   rw [← steaneUnenc_sizeConst]
   exact steaneUnenc.card_lev_le X n
 
-/-- **The size of the Steane unencoding tower of a CSS-state preparation** at the level
-`towerLevel β N`: for a CSS state on `m` qubits, at most
+/-- **The size of the Steane unencoding tower of a preparation fit for a tower** at the level
+`towerLevel β N`: for a preparation on `m` output qubits, at most
 `(2 m + m²) (2 ((β + 1) ⌈log₂ N⌉ + 1)) ^ 9` qubits plus locations, quadratic in `m` and
 polylogarithmic in `N` (Gottesman `arXiv:1310.2984v3`, Sections 6–7: the ancilla factory is
 `o(k)`). -/
-theorem card_lev_cssState_le {R : Type} [Fintype R] [DecidableEq R] (V : LinearCode F2 R)
-    (β N : ℕ) :
-    Fintype.card (steaneUnenc.lev (cssState V) (towerLevel β N)).circ.Q +
-        Fintype.card (steaneUnenc.lev (cssState V) (towerLevel β N)).circ.Loc ≤
-      (2 * Fintype.card R + Fintype.card R ^ 2) * (2 * ((β + 1) * Nat.clog 2 N + 1)) ^ 9 := by
-  refine (card_lev_le (cssState V) (towerLevel β N)).trans ?_
-  rw [card_cssState_q]
-  refine Nat.mul_le_mul (by have := card_cssState_loc_le V; omega) ?_
+theorem card_lev_le_of_isTowerPrep {Out O : Type} [Fintype O] [DecidableEq O]
+    {X : OutCirc Out O} (hX : X.IsTowerPrep) (β N : ℕ) :
+    Fintype.card (steaneUnenc.lev X (towerLevel β N)).circ.Q +
+        Fintype.card (steaneUnenc.lev X (towerLevel β N)).circ.Loc ≤
+      (2 * Fintype.card O + Fintype.card O ^ 2) * (2 * ((β + 1) * Nat.clog 2 N + 1)) ^ 9 := by
+  refine (card_lev_le X (towerLevel β N)).trans (Nat.mul_le_mul hX.card_le ?_)
   calc 391 ^ towerLevel β N ≤ (2 ^ 9) ^ towerLevel β N :=
         Nat.pow_le_pow_left (by norm_num) _
     _ = (2 ^ towerLevel β N) ^ 9 := by rw [← pow_mul, ← pow_mul, mul_comm]
@@ -284,7 +327,7 @@ theorem card_lev_cssState_q_le {R : Type} [Fintype R] [DecidableEq R] (V : Linea
     (β N : ℕ) :
     Fintype.card (steaneUnenc.lev (cssState V) (towerLevel β N)).circ.Q ≤
       (2 * Fintype.card R + Fintype.card R ^ 2) * (2 * ((β + 1) * Nat.clog 2 N + 1)) ^ 9 :=
-  (Nat.le_add_right _ _).trans (card_lev_cssState_le V β N)
+  (Nat.le_add_right _ _).trans (card_lev_le_of_isTowerPrep (cssState_isTowerPrep V) β N)
 
 /-- **The ancilla pair of a teleported gate on a code of `N` qubits** (a CSS state on two blocks,
 such as `cssGate`): its Steane unencoding tower at the level `towerLevel β N` has at most

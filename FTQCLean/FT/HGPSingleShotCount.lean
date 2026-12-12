@@ -280,21 +280,21 @@ theorem telePeriod_le (L m : ℕ) : telePeriod L m ≤ L + 4 :=
 
 /-- **The size bound of a Steane tower of a pair ancilla on blocks of `N` qubits** at level
 `towerLevel βt W`: `(4 N + 4 N²) (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ 9`
-(`Steane.card_lev_cssState_le`). -/
+(`Steane.card_lev_le_of_isTowerPrep`). -/
 def towerTime (N βt W : ℕ) : ℕ :=
   (4 * N + 4 * N ^ 2) * (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ 9
 
 /-- The constant `8 (K₀ + 1)² (4 (βt + 1)) ^ 9` of the polylogarithmic tower bound. -/
 def towerConst (K₀ βt : ℕ) : ℕ := 8 * (K₀ + 1) ^ 2 * (4 * (βt + 1)) ^ 9
 
-/-- **The qubits plus the locations of the Steane tower of a pair ancilla** at level
-`towerLevel βt W` are at most `towerTime N βt W`. -/
-theorem card_lev_le_towerTime {Qp : Type} [Fintype Qp] [DecidableEq Qp]
-    (V : LinearCode F2 (Qp ⊕ Qp)) (βt W : ℕ) :
-    Fintype.card (Steane.steaneUnenc.lev (cssState V) (towerLevel βt W)).circ.Q +
-        Fintype.card (Steane.steaneUnenc.lev (cssState V) (towerLevel βt W)).circ.Loc ≤
+/-- **The qubits plus the locations of the Steane tower of a pair ancilla** prepared by a circuit
+fit for a tower, at level `towerLevel βt W`, are at most `towerTime N βt W`. -/
+theorem card_lev_le_towerTime {Out Qp : Type} [Fintype Qp] [DecidableEq Qp]
+    {X : OutCirc Out (Qp ⊕ Qp)} (hX : X.IsTowerPrep) (βt W : ℕ) :
+    Fintype.card (Steane.steaneUnenc.lev X (towerLevel βt W)).circ.Q +
+        Fintype.card (Steane.steaneUnenc.lev X (towerLevel βt W)).circ.Loc ≤
       towerTime (Fintype.card Qp) βt W := by
-  refine (Steane.card_lev_cssState_le V βt W).trans (le_of_eq ?_)
+  refine (Steane.card_lev_le_of_isTowerPrep hX βt W).trans (le_of_eq ?_)
   rw [towerTime, Fintype.card_sum]
   ring
 
@@ -323,7 +323,7 @@ end SingleShotSpace
 namespace SingleShotCSSFamily
 
 open SingleShotCSS SingleShotCirc HGPSSF FTQCLean ExtractionSchedule SingleShotSpace
-open FTQCLean.Tower (cssState towerLevel Circ)
+open FTQCLean.Tower (OutCirc towerLevel Circ)
 open FTQCLean.Tower.Steane (steaneUnenc)
 
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
@@ -356,13 +356,13 @@ In words: the statement of `staggered_overhead_tower_noise`, in which for every 
 * `P ≤ W`, so a chain of `Nt ≤ W ^ βt` steps of period `P` has at most `W ^ (βt + 1)` rounds;
 * time per logical gate: a protocol step has
   `P s S₀ ≤ (towerConst K₀ βt + 4 s S₀) (⌊log₂ W⌋ + 1) ^ 13` time steps;
-* for every number `Nt` of gates and all pair ancillas `V k` prepared in their Steane towers of
-  level `towerLevel βt W`: the towers, run one after the other in the windows of
-  `towerTimeline` (one per protocol step), have their locations on the clock served by their
-  timelines (`towerLayout_serves`); the protocol timeline of `Nt + 1` protocol steps with these
-  windows has width at most `η / R · W` at every horizon (the window hypotheses of
-  `staggered_overhead_tower_noise` are discharged); every qubit dies by the time step
-  `(Nt + 1) P s S₀`; and the number of physical locations (`ProtocolLoc`) is at most
+* for every number `Nt` of gates and all pair ancillas prepared by circuits `X k` fit for a tower
+  (`OutCirc.IsTowerPrep`) in their Steane towers of level `towerLevel βt W`: the towers, run one
+  after the other in the windows of `towerTimeline` (one per protocol step), have their locations
+  on the clock served by their timelines (`towerLayout_serves`); the protocol timeline of `Nt + 1`
+  protocol steps with these windows has width at most `η / R · W` at every horizon (the window
+  hypotheses of `staggered_overhead_tower_noise` are discharged); every qubit dies by the time
+  step `(Nt + 1) P s S₀`; and the number of physical locations (`ProtocolLoc`) is at most
   `(Nt + 1) ((4 c + 16 s S₀ + 1) η / R + c) W (⌊log₂ W⌋ + 1) ^ 13`, `c = towerConst K₀ βt`;
 * the failure bound `TeleTowerBound` of the teleportation circuits with tower-prepared pairs, as
   in `staggered_overhead_tower_noise`, for every number `Nt ≤ W ^ βt` of towers. The bound
@@ -388,29 +388,30 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
         telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) ≤ W ∧
         telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) * (s * S₀) ≤
           (towerConst K₀ βt + 4 * s * S₀) * (Nat.log 2 W + 1) ^ 13 ∧
-        (∀ (Nt : ℕ) (V : Fin Nt → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
+        (∀ (Nt : ℕ) (X : Fin Nt → OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
+          (∀ k, (X k).IsTowerPrep) →
           (Timeline.sigma fun k : Fin Nt => towerTimeline
               (telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) * (s * S₀))
               (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) k
-              (steaneUnenc.lev (cssState (V k)) (towerLevel βt W)).circ.Q).Serves
+              (steaneUnenc.lev (X k) (towerLevel βt W)).circ.Q).Serves
             (towerLayout
               (telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) * (s * S₀))
-              fun k => (steaneUnenc.lev (cssState (V k)) (towerLevel βt W)).circ) ∧
+              fun k => (steaneUnenc.lev (X k) (towerLevel βt W)).circ) ∧
           (∀ D', (((teleTimeline (Fin B × Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) Nt
               (telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀)) S₀ s
               (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (modSlot hs B)
-              fun k => (steaneUnenc.lev (cssState (V k)) (towerLevel βt W)).circ).width D' :
+              fun k => (steaneUnenc.lev (X k) (towerLevel βt W)).circ).width D' :
                 ℕ) : ℝ) ≤ η / R * W) ∧
           (∀ x, (teleTimeline (Fin B × Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) Nt
               (telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀)) S₀ s
               (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (modSlot hs B)
-              fun k => (steaneUnenc.lev (cssState (V k)) (towerLevel βt W)).circ).death x ≤
+              fun k => (steaneUnenc.lev (X k) (towerLevel βt W)).circ).death x ≤
             (Nt + 1) *
               (telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) *
                 (s * S₀))) ∧
           ((Fintype.card (ProtocolLoc (Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) B
               (telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) * (Nt + 1))
-              S₀ s fun k => (steaneUnenc.lev (cssState (V k)) (towerLevel βt W)).circ) : ℕ) :
+              S₀ s fun k => (steaneUnenc.lev (X k) (towerLevel βt W)).circ) : ℕ) :
                 ℝ) ≤
             (Nt + 1) * (((4 * towerConst K₀ βt + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) +
               towerConst K₀ βt) * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) ∧
@@ -441,19 +442,19 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
   -- the data qubits fit in the space bound
   have hBN : ((B * N : ℕ) : ℝ) ≤ η / R * W := by
     refine le_trans ?_ (hwidth 0 0 0 (ιT := Fin 0) Fin.elim0 (fun k => k.elim0)
-      (a := fun _ => 0) (b := fun _ => 0) (fun k => k.elim0) fun k => k.elim0)
+      (fun k => k.elim0) (a := fun _ => 0) (b := fun _ => 0) (fun k => k.elim0) fun k => k.elim0)
     have h := card_le_width_protocolTimeline (Fin B × Qb (κ m) (ι m))
       ((κ m × ι m) ⊕ (ι m × κ m)) (D := 0) (T := 0) (S₀ := S₀) (modSlot hs B)
       (fun k : Fin 0 => k.elim0 :
-        ∀ k : Fin 0, Timeline (steaneUnenc.lev (cssState (Fin.elim0 k :
-          LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m)))) (towerLevel βt W)).circ.Q) 0
+        ∀ k : Fin 0, Timeline (steaneUnenc.lev (Fin.elim0 k :
+          OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))) (towerLevel βt W)).circ.Q) 0
     rw [Fintype.card_prod, Fintype.card_fin] at h
     exact_mod_cast h
   -- the tower sizes
-  have hLoc : ∀ (V : LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
-      Fintype.card (steaneUnenc.lev (cssState V) (towerLevel βt W)).circ.Loc ≤ L := fun V =>
-    (Nat.le_add_left _ _).trans (card_lev_le_towerTime V βt W)
-  refine ⟨m, B, hk, hN, hBN, ?_, ?_, fun Nt V => ⟨?_, fun D' => ?_, fun x => ?_, ?_⟩, hbound⟩
+  have hLoc : ∀ {Y : OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))}, Y.IsTowerPrep →
+      Fintype.card (steaneUnenc.lev Y (towerLevel βt W)).circ.Loc ≤ L := fun hY =>
+    (Nat.le_add_left _ _).trans (card_lev_le_towerTime hY βt W)
+  refine ⟨m, B, hk, hN, hBN, ?_, ?_, fun Nt Y hY => ⟨?_, fun D' => ?_, fun x => ?_, ?_⟩, hbound⟩
   · -- `P ≤ W`
     have hL2 : (L : ℝ) ≤ 1 / 2 * W := hW₁ W hW1 N hN
     have hP3 : P ≤ L + 4 := telePeriod_le L M
@@ -464,15 +465,15 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
     calc P * M ≤ L + 4 * M := hPM
       _ ≤ c * X + 4 * M * X := Nat.add_le_add hLc (Nat.le_mul_of_pos_right _ hX1)
       _ = (c + 4 * s * S₀) * X := by rw [hMdef]; ring
-  · exact towerLayout_serves _ (fun k => hLoc (V k)) hLP
-  · exact hwidth _ _ D' V _ (a := fun k => k * (P * M)) (b := fun k => k * (P * M) + (L - 1))
+  · exact towerLayout_serves _ (fun k => hLoc (hY k)) hLP
+  · exact hwidth _ _ D' Y hY _ (a := fun k => k * (P * M)) (b := fun k => k * (P * M) + (L - 1))
       (fun _ _ => ⟨le_rfl, le_rfl⟩) (pairwise_towerWindow (Nat.mul_pos (by
         have := four_le_telePeriod L M; omega) hM) hLP)
   · exact death_teleTimeline_le _ _ _ _ hLP x
   · -- the location count
     have hcount := card_protocolLoc_le (Q := Qb (κ m) (ι m)) (A := (κ m × ι m) ⊕ (ι m × κ m))
       (B := B) (S₀ := S₀) (s := s) (P := P)
-      (fun k => (steaneUnenc.lev (cssState (V k)) (towerLevel βt W)).circ) fun k => hLoc (V k)
+      (fun k => (steaneUnenc.lev (Y k) (towerLevel βt W)).circ) fun k => hLoc (hY k)
     have hA := card_checks_le_card_qb (κ m) (ι m)
     set a := Fintype.card ((κ m × ι m) ⊕ (ι m × κ m))
     have hs1 : 1 ≤ s := hs
@@ -488,7 +489,7 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
         _ ≤ N * (4 * M) := h3
         _ = 4 * M * N := by ring
     have hnat : Fintype.card (ProtocolLoc (Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) B
-        (P * (Nt + 1)) S₀ s fun k => (steaneUnenc.lev (cssState (V k)) (towerLevel βt W)).circ)
+        (P * (Nt + 1)) S₀ s fun k => (steaneUnenc.lev (Y k) (towerLevel βt W)).circ)
         ≤ (Nt + 1) * ((4 * c + 16 * s * S₀ + 1) * X * (B * N) + c * X) := by
       refine hcount.trans ?_
       have e1 : P * (B * (N * (s * S₀ + 2) + a * S₀)) ≤ 4 * (P * M) * (B * N) := by

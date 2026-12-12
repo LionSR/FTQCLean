@@ -641,9 +641,9 @@ open Classical in
 /-- The tower bound at a rate `q` holds at every rate `p ≤ q`. -/
 theorem towerBound_of_le {sc K' : ℕ} {p q ε : ℝ} (h : Pr.TowerBound sc K' q ε) (hpq : p ≤ q) :
     Pr.TowerBound sc K' p ε := by
-  intro Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ V Sp h0 w hw
-    κ' hκ0 hκ1 plX plZ hVX hVZ
-  exact h Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ V Sp h0 w
+  intro Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ X hX Sp h0 w
+    hw κ' hκ0 hκ1 plX plZ hVX hVZ
+  exact h Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ X hX Sp h0 w
     (hw.mono fun _ => hpq) κ' hκ0 hκ1 plX plZ hVX hVZ
 
 /-- **The guarantees of a protocol**: width at most `space` at every time step, the clock serves
@@ -667,7 +667,7 @@ namespace SingleShotCSSFamily
 
 open SingleShotCSS SingleShotCirc SingleShotBlocks HGPSSF FTQCLean ExtractionSchedule
   SingleShotSpace
-open FTQCLean.Tower (cssState towerLevel Circ)
+open FTQCLean.Tower (cssState cssState_isTowerPrep towerLevel Circ)
 open FTQCLean.Tower.Steane (steaneUnenc)
 
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
@@ -763,7 +763,7 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
     Nat.add_le_add_right (Nat.div_le_div_left (by omega) hM) 4
   have hP3 := four_le_telePeriod L (s * S₀ + 2)
   have hLoc : ∀ c, Fintype.card (Pr.tower c).Loc ≤ L := fun c =>
-    (Nat.le_add_left _ _).trans (card_lev_le_towerTime _ βt W)
+    (Nat.le_add_left _ _).trans (card_lev_le_towerTime (cssState_isTowerPrep _) βt W)
   -- the rounds of the chain and the failure bounds
   have hT : Pr.rounds ≤ W ^ (βt + 1) := by
     rw [pow_succ, mul_comm (W ^ βt)]
@@ -785,7 +785,7 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
         (fun V => (steaneUnenc.lev (cssState V) (towerLevel βt W)).circ)
         (fun c => Pr.code (finAddFlip c))
         hS₀ (by omega) hLP (by have := four_le_telePeriod L (s * S₀); omega) u
-      obtain ⟨-, hw, -, -⟩ := hrun n V'
+      obtain ⟨-, hw, -, -⟩ := hrun n (fun k => cssState (V' k)) fun _ => cssState_isTowerPrep _
       refine hle.trans (Nat.le_floor ?_)
       exact (Nat.cast_le.2 (Timeline.card_alive_le_width _ le_rfl)).trans (hw u')
     exact (Nat.cast_le.2 h).trans (Nat.floor_le hx0)
@@ -803,7 +803,8 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
       (B := B) (S₀ := S₀) (s := s) Pr.tower
       (Nat.mul_le_mul hP'P (by omega : Ni + Nt ≤ Ni + Nt + 1) :
         telePeriod L (s * S₀ + 2) * (Ni + Nt) ≤ telePeriod L (s * S₀) * (Ni + Nt + 1))
-    obtain ⟨-, -, -, hcount⟩ := hrun (Ni + Nt) fun c => Pr.code (finAddFlip c)
+    obtain ⟨-, -, -, hcount⟩ := hrun (Ni + Nt) (fun c => cssState (Pr.code (finAddFlip c)))
+      fun _ => cssState_isTowerPrep _
     refine (Nat.cast_le.2 hmono).trans (hcount.trans (le_of_eq ?_))
     push_cast
     ring

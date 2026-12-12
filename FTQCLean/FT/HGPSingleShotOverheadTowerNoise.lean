@@ -27,8 +27,11 @@ still has at most `(4 N + 4 N²) (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ 9` qubits,
 ## Main definitions
 
 * `SingleShotCSS.TeleTowerBound`: the failure bound of the teleportation circuits of the engine
-  whose ancilla pairs are the CSS states `V k` prepared in Steane towers of level `ℓ`, injected
-  by placements of degree at most `Vd`, under one noise law on all locations.
+  whose ancilla pairs are prepared by any circuits `X k` fit for a tower
+  (`FTQCLean.Tower.OutCirc.IsTowerPrep`) and unencoded in Steane towers of level `ℓ`, injected
+  by placements of degree at most `Vd`, under one noise law on all locations. The prepared state
+  enters only through the subspaces `Sp k` into which the `Z`-type input errors of `X k`
+  propagate; the CSS states `cssState V` are one instance (`FTQCLean.Tower.cssState_isTowerPrep`).
 
 ## Main statements
 
@@ -52,7 +55,7 @@ open Finset Matrix Relation Filter SingleShot SingleShotPerc ConstantOverheadCir
   SingleShotBlocks HGPSSF FTQCLean ExtractionSchedule SingleShotSpace CircuitMemory
   ConstantOverheadJointNoise SmallSetFlip
 
-open FTQCLean.Tower (cssState towerLevel)
+open FTQCLean.Tower (OutCirc towerLevel)
 open FTQCLean.Tower.Steane (steaneUnenc)
 
 namespace SingleShotCSS
@@ -67,11 +70,13 @@ open Classical in
 Theorem 1). For every teleportation circuit of the engine on `hgp H H` (gate steps `TeleStep`,
 measurements, schedules and stopped decoders, as in `TeleMeasBound`), every physical circuit `Λ`
 with spreads of sizes at most `s` and multiplicities at most `K'`, every family of `Nt` ancilla
-pairs, the CSS states `V k` on two blocks prepared and unencoded in Steane towers of level `ℓ`
-whose `Z`-type input errors propagate into `Sp k`, every law `w` of the fault path of all
-locations local stochastic of rate `p`, every adversary `κ'` and all placements of the pairs on
-the elementary locations of degree at most `Vd`: the probability that some tower fails or the
-block circuit fails on the run with the injected representatives is at most `ε`. -/
+pairs on two blocks, prepared by circuits `X k` fit for a tower (well formed, outputs acted on and
+not measured, at most `4 N + 4 N²` qubits plus locations on blocks of `N` qubits) and unencoded
+in Steane towers of level `ℓ`, whose `Z`-type input errors propagate into `Sp k`, every law `w`
+of the fault path of all locations local stochastic of rate `p`, every adversary `κ'` and all
+placements of the pairs on the elementary locations of degree at most `Vd`: the probability
+that some tower fails or the block circuit fails on the run with the injected representatives is
+at most `ε`. -/
 def TeleTowerBound (H : Matrix κ ι F2) (S T B s K' Vd ℓ Nt : ℕ) (p ε : ℝ) : Prop :=
   ∀ (Ms : ℕ → Matrix (Fin B) (Fin B) F2), (∀ s, TeleStep (Ms s)) →
   ∀ (Meas : Finset (Fin (T + 1) × Fin B))
@@ -89,53 +94,52 @@ def TeleTowerBound (H : Matrix κ ι F2) (S T B s K' Vd ℓ Nt : ℕ) (p ε : �
     (∀ l, #(effX l) ≤ s) → (∀ l, #(effZ l) ≤ s) →
     (∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K') →
     (∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K') →
-  ∀ (V : Fin Nt → LinearCode F2 (Qb κ ι ⊕ Qb κ ι))
-    (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)),
-    (∀ k, ∀ v : Symp (cssState (V k)).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (cssState (V k)).out ((cssState (V k)).circ.frag.outFrame v 0)) ∈
-        Sp k) →
-  ∀ (w : Finset (JointLoc (steaneTowers (fun k => cssState (V k)) fun _ => ℓ)
+  ∀ (X : Fin Nt → OutCirc Unit (Qb κ ι ⊕ Qb κ ι)), (∀ k, (X k).IsTowerPrep) →
+  ∀ (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)),
+    (∀ k, ∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈ Sp k) →
+  ∀ (w : Finset (JointLoc (steaneTowers X fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ), IsLocalStochastic w (fun _ => p) →
-  ∀ (κ' : Finset (JointLoc (steaneTowers (fun k => cssState (V k)) fun _ => ℓ)
+  ∀ (κ' : Finset (JointLoc (steaneTowers X fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
-        TowerChoice (steaneTowers (fun k => cssState (V k)) fun _ => ℓ) → ℝ),
+        TowerChoice (steaneTowers X fun _ => ℓ) → ℝ),
     (∀ Ψ x, 0 ≤ κ' Ψ x) → (∀ Ψ, ∑ x, κ' Ψ x = 1) →
   ∀ (plX : Fin Nt → Qb κ ι ⊕ Qb κ ι → ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T)
     (plZ : Fin Nt → Qb κ ι ⊕ Qb κ ι → ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T),
     (∀ e, #(univ.filter fun ko : Σ _ : Fin Nt, Qb κ ι ⊕ Qb κ ι => plX ko.1 ko.2 = e) ≤ Vd) →
     (∀ e, #(univ.filter fun ko : Σ _ : Fin Nt, Qb κ ι ⊕ Qb κ ι => plZ ko.1 ko.2 = e) ≤ Vd) →
-    (∑ ω : JointSampleOf (steaneTowers (fun k => cssState (V k)) fun _ => ℓ)
+    (∑ ω : JointSampleOf (steaneTowers X fun _ => ℓ)
           (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
-        ((∃ k, ¬ IsSupportedMod (Sp k) (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k)
-            (pairRegion (towerReg (fun k => cssState (V k)) (fun _ => ℓ) ω k))) ∨
+        ((∃ k, ¬ IsSupportedMod (Sp k) (towerAnc X (fun _ => ℓ) ω k)
+            (pairRegion (towerReg X (fun _ => ℓ) ω k))) ∨
           BlockCircFail H τX τZ Ms Meas decS decS₁
             (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
-              towerInjX plX Sp (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω)
-                (towerReg (fun k => cssState (V k)) (fun _ => ℓ) ω),
+              towerInjX plX Sp (towerAnc X (fun _ => ℓ) ω)
+                (towerReg X (fun _ => ℓ) ω),
             readFlip ω.1.1.toLeft ω.1.2.1.1.2)
             (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
-              towerInjZ plZ Sp (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω)
-                (towerReg (fun k => cssState (V k)) (fun _ => ℓ) ω),
+              towerInjZ plZ Sp (towerAnc X (fun _ => ℓ) ω)
+                (towerReg X (fun _ => ℓ) ω),
             readFlip ω.1.1.toLeft ω.1.2.1.2.2)),
         jointWeight w κ' ω) ≤ ε
 
-/-- The tower failure of `Nt` CSS-state towers of level `ℓ`, each on two blocks of `N` qubits:
-`Nt (2 N + 4 N²) p (levelRatio 1 p) ^ (2 ^ ℓ - 1)` is at most
+/-- The tower failure of `Nt` towers of level `ℓ` of preparations fit for a tower, each on two
+blocks of `N` qubits: `Nt (2 N + 4 N²) p (levelRatio 1 p) ^ (2 ^ ℓ - 1)` is at most
 `Nt (2 N + 4 N²) p (1/2) ^ (2 ^ ℓ - 1)` when `levelRatio 1 p ≤ 1/2`. -/
-theorem sum_card_cssState_le {P : Type} [Fintype P] [DecidableEq P] {Nt ℓ : ℕ}
-    (V : Fin Nt → LinearCode F2 (P ⊕ P)) {p : ℝ} (hp : 0 ≤ p)
+theorem sum_card_towerPrep_le {Out P : Type} [Fintype P] {Nt ℓ : ℕ}
+    {X : Fin Nt → OutCirc Out (P ⊕ P)} (hX : ∀ k, (X k).IsTowerPrep) {p : ℝ} (hp : 0 ≤ p)
     (hc : FTQCLean.Tower.Steane.steane.levelRatio 1 p ≤ 1 / 2) :
-    ∑ k, (Fintype.card (cssState (V k)).circ.Loc : ℝ) *
+    ∑ k, (Fintype.card (X k).circ.Loc : ℝ) *
         (p * FTQCLean.Tower.Steane.steane.levelRatio 1 p ^ (2 ^ ℓ - 1)) ≤
       Nt * ((2 * Fintype.card P + (2 * Fintype.card P) ^ 2 : ℕ) * (p * (1 / 2) ^ (2 ^ ℓ - 1))) := by
   have hl0 := FTQCLean.Tower.Steane.steane.levelRatio_nonneg 1 hp
-  have hterm : ∀ k, (Fintype.card (cssState (V k)).circ.Loc : ℝ) *
+  have hterm : ∀ k, (Fintype.card (X k).circ.Loc : ℝ) *
       (p * FTQCLean.Tower.Steane.steane.levelRatio 1 p ^ (2 ^ ℓ - 1)) ≤
       (2 * Fintype.card P + (2 * Fintype.card P) ^ 2 : ℕ) * (p * (1 / 2) ^ (2 ^ ℓ - 1)) := by
     intro k
-    have hcard := FTQCLean.Tower.card_cssState_loc_le (V k)
+    have hcard := (hX k).card_loc_le
     rw [Fintype.card_sum, ← two_mul] at hcard
     exact mul_le_mul (by exact_mod_cast hcard)
       (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hl0 hc _) hp)
@@ -157,21 +161,20 @@ theorem TeleMeasBound.teleTowerBound {H : Matrix κ ι F2} {S T B s K' Vd ℓ Nt
     (htow : (Nt : ℝ) * ((2 * Fintype.card (Qb κ ι) + (2 * Fintype.card (Qb κ ι)) ^ 2 : ℕ) *
       (p * (1 / 2) ^ (2 ^ ℓ - 1))) ≤ ε') :
     TeleTowerBound H S T B s K' Vd ℓ Nt p (ε + ε') := by
-  intro Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ V Sp h0 w hw
-    κ' hκ0 hκ1 plX plZ hVX hVZ
+  intro Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ X hX Sp h0 w
+    hw κ' hκ0 hκ1 plX plZ hVX hVZ
   obtain ⟨h1, -⟩ := (h.compositeFailBound Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁).inject_steane
-    hs effX effZ hsX hsZ hKX hKZ (X := fun k => cssState (V k))
-    (fun k => FTQCLean.Tower.cssState_wellFormed _) (fun k => FTQCLean.Tower.cssState_out_mem _)
-    (fun k => FTQCLean.Tower.cssState_not_isMeas _) (fun _ => ℓ) h0 hw hp hκ0 hκ1 plX plZ hVd
+    hs effX effZ hsX hsZ hKX hKZ (X := X) (fun k => (hX k).wellFormed) (fun k => (hX k).out_mem)
+    (fun k => (hX k).not_isMeas) (fun _ => ℓ) h0 hw hp hκ0 hκ1 plX plZ hVd
     hVX hVZ hpe hthr
   refine h1.trans (add_le_add_right (le_trans ?_ htow) ε)
-  exact sum_card_cssState_le V hp (levelRatio_le_of_le_injSteaneThreshold hthr)
+  exact sum_card_towerPrep_le hX hp (levelRatio_le_of_le_injSteaneThreshold hthr)
 
 /-- **The Steane tower of a pair ancilla at level `towerLevel β W` on polylogarithmic blocks is
 `o(W)`**: for constants `K₀ β e` and `δ > 0`, eventually in `W`, every block size
 `N ≤ K₀ (⌊log₂ W⌋ + 1)²` has `(4 N + 4 N²) (2 ((β + 1) ⌈log₂ W⌉ + 1)) ^ e ≤ δ W` (Gottesman,
 arXiv:1310.2984, Section 7, eqs. (34) and (39); with `e = 9` the bound of
-`Steane.card_lev_cssState_q_le` at level `towerLevel β W`). -/
+`Steane.card_lev_le_of_isTowerPrep` at level `towerLevel β W`). -/
 theorem eventually_towerW_le (K₀ β e : ℕ) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ W : ℕ in atTop, ∀ N : ℕ, N ≤ K₀ * (Nat.log 2 W + 1) ^ 2 →
       (((4 * N + 4 * N ^ 2) * (2 * ((β + 1) * Nat.clog 2 W + 1)) ^ e : ℕ) : ℝ) ≤ δ * W := by
@@ -244,9 +247,10 @@ positive threshold `injSteaneThreshold (pcompGate D 2 2 (s S₀) sc (K' + 1)) Vd
 every large `W`, there are `m, B` with `W ≤ B k_m` and block size `N ≤ K₀ (⌊log₂ W⌋ + 1)²` such
 that
 
-* for every family of pair ancillas `V k` (CSS states on two blocks) prepared by their Steane
-  unencoding towers at level `towerLevel βt W`, placed in pairwise disjoint windows, the protocol
-  timeline has width at most `η / R · W`;
+* for every family of pair ancillas on two blocks prepared by circuits `X k` fit for a tower
+  (`OutCirc.IsTowerPrep`, such as the CSS states `cssState V`) and their Steane unencoding towers
+  at level `towerLevel βt W`, placed in pairwise disjoint windows, the protocol timeline has width
+  at most `η / R · W`;
 * every teleportation circuit of `T ≤ A W^β` rounds with at most `W ^ βt` tower-prepared ancilla
   pairs fails, under one adversarial local stochastic law of rate `p` on the locations of the
   engine, its read-out and the towers, with probability at most `ε` (`TeleTowerBound`), the
@@ -261,8 +265,8 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         (∀ (Dh T D' : ℕ) {ιT : Type} [Fintype ιT]
-          (V : ιT → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m)))
-          (τT : ∀ k, Timeline (steaneUnenc.lev (cssState (V k)) (towerLevel βt W)).circ.Q)
+          (X : ιT → OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))), (∀ k, (X k).IsTowerPrep) →
+          ∀ (τT : ∀ k, Timeline (steaneUnenc.lev (X k) (towerLevel βt W)).circ.Q)
           {a b : ιT → ℕ},
           (∀ k q, a k ≤ (τT k).birth q ∧ (τT k).death q ≤ b k) →
           (Pairwise fun k l => b k < a l ∨ b l < a k) →
@@ -287,18 +291,19 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
   have hW2 : W₂ ≤ W := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hW'
   have hW3 : 1 ≤ W := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hW'
   obtain ⟨m, B, hk, hblock, hwidth, hfail⟩ := hW W hW0
-  refine ⟨m, B, hk, hblock, fun Dh T D' ιT _ V τT a b hwin hdisj => ?_,
+  refine ⟨m, B, hk, hblock, fun Dh T D' ιT _ X hX τT a b hwin hdisj => ?_,
     fun T hT Nt hNt => ?_⟩
   · have h1 := hwidth Dh T D' τT hwin hdisj
     set N := Fintype.card (Qb (κ m) (ι m))
-    have hnat : (univ.sup fun k => Fintype.card (steaneUnenc.lev (cssState (V k))
+    have hnat : (univ.sup fun k => Fintype.card (steaneUnenc.lev (X k)
         (towerLevel βt W)).circ.Q) ≤
         (4 * N + 4 * N ^ 2) * (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ 9 := by
       refine Finset.sup_le fun k _ => ?_
-      have h := FTQCLean.Tower.Steane.card_lev_cssState_q_le (V k) βt W
+      have h := (Nat.le_add_right _ _).trans
+        (FTQCLean.Tower.Steane.card_lev_le_of_isTowerPrep (hX k) βt W)
       rw [Fintype.card_sum] at h
       exact h.trans_eq (by ring)
-    have hsup : (((univ.sup fun k => Fintype.card (steaneUnenc.lev (cssState (V k))
+    have hsup : (((univ.sup fun k => Fintype.card (steaneUnenc.lev (X k)
         (towerLevel βt W)).circ.Q) : ℕ) : ℝ) ≤ (η - 1) / (2 * R) * W :=
       (Nat.cast_le.2 hnat).trans (hW₁ W hW1 N hblock)
     have he : (1 + η) / 2 / R * W + (η - 1) / (2 * R) * W = η / R * W := by

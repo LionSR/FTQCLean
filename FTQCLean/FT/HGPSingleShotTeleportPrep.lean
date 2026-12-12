@@ -49,7 +49,9 @@ errors of the initial pairs are at the start of the first gate the initial error
 * `SingleShotCSS.teleChain_frame_init_of_not_fail`: a run whose representatives do not fail is
   correct up to carried defects, with the initial errors of the prepared pairs.
 * `SingleShotCSS.TeleTowerBound.teleChain_init`: the probability that a run with prepared initial
-  blocks is not correct up to carried defects is at most `ε`.
+  blocks is not correct up to carried defects is at most `ε`, for towers of any preparations fit
+  for a tower (`FTQCLean.Tower.OutCirc.IsTowerPrep`). The law statements below take the CSS
+  states `cssState` of logical CSS gates and of initial codes.
 * `SingleShotBlocks.initBlock_single`, `SingleShotBlocks.initBlock_eq_sum_single`: the initial
   errors are the sum of the initial errors of the single pairs.
 * `SingleShotCSS.prep_defect_mem`: the initial errors have zero syndrome and joint read-out in the
@@ -760,12 +762,11 @@ set_option synthInstance.maxSize 4096 in
 open Classical in
 /-- **The probability that a run with prepared initial blocks is not correct up to carried
 defects** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 5). From the tower bound with
-`Nt + Ni` towers, the first `Nt` preparing the ancilla pairs of the steps and the last `Ni`
-preparing the initial pairs injected at the rounds `period * j` before the first gate on the
-blocks `i₁ j`, `i₂ j`: the weight of the
-samples in which some tower leaves an error outside its pair subspace, or the run is not correct
-up to carried defects with initial errors `initErr i₁ i₂` of the errors of the initial pairs, is
-at most `ε`. -/
+`Nt + Ni` towers of preparations `X` fit for a tower, the first `Nt` preparing the ancilla pairs
+of the steps and the last `Ni` preparing the initial pairs injected at the rounds `period * j`
+before the first gate on the blocks `i₁ j`, `i₂ j`: the weight of the samples in which some
+tower leaves an error outside its pair subspace, or the run is not correct up to carried defects
+with initial errors `initErr i₁ i₂` of the errors of the initial pairs, is at most `ε`. -/
 theorem TeleTowerBound.teleChain_init {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (h : TeleTowerBound H S T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (C : TeleChain B T Nt)
     (hNi : Ni ≤ C.off) (fin : Finset (Fin (T + 1) × Fin B))
@@ -785,73 +786,71 @@ theorem TeleTowerBound.teleChain_init {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ} 
     (hKZ : ∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K')
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
     (hΓS : ∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H)
-    (V : Fin Nt → LinearCode F2 (Qb κ ι ⊕ Qb κ ι))
+    (X : Fin (Nt + Ni) → OutCirc Unit (Qb κ ι ⊕ Qb κ ι)) (hX : ∀ k, (X k).IsTowerPrep)
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp : ∀ k, ∀ v ∈ Sp k,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
-    (h0 : ∀ k, ∀ v : Symp (cssState (V k)).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (cssState (V k)).out ((cssState (V k)).circ.frag.outFrame v 0)) ∈
-        Sp k)
+    (h0 : ∀ k, ∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
+        ((X (Fin.castAdd Ni k)).circ.frag.outFrame v 0)) ∈ Sp k)
     (i₁ i₂ : Fin Ni → Fin B)
     (hne : ∀ j, i₁ j ≠ i₂ j)
-    (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι))
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp0 : ∀ j, ∀ v ∈ Sp0 j,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
-    (h00 : ∀ j, ∀ v : Symp (cssState (V0 j)).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (cssState (V0 j)).out ((cssState (V0 j)).circ.frag.outFrame v 0)) ∈
-        Sp0 j)
-    (w : Finset (JointLoc (steaneTowers (fun k => cssState (Fin.append V V0 k)) fun _ => ℓ)
+    (h00 : ∀ j, ∀ v : Symp (X (Fin.natAdd Nt j)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
+        ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j)
+    (w : Finset (JointLoc (steaneTowers X fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ) (hw : IsLocalStochastic w (fun _ => p))
-    (κ' : Finset (JointLoc (steaneTowers (fun k => cssState (Fin.append V V0 k)) fun _ => ℓ)
+    (κ' : Finset (JointLoc (steaneTowers X fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
-        TowerChoice (steaneTowers (fun k => cssState (Fin.append V V0 k)) fun _ => ℓ) → ℝ)
+        TowerChoice (steaneTowers X fun _ => ℓ) → ℝ)
     (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1) :
-    (∑ ω : JointSampleOf (steaneTowers (fun k => cssState (Fin.append V V0 k)) fun _ => ℓ)
+    (∑ ω : JointSampleOf (steaneTowers X fun _ => ℓ)
           (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
-        ¬ ((∀ k, towerAnc (fun k => cssState (Fin.append V V0 k)) (fun _ => ℓ) ω k +
+        ¬ ((∀ k, towerAnc X (fun _ => ℓ) ω k +
             supportedRep (Fin.append Sp Sp0 k)
-              (towerAnc (fun k => cssState (Fin.append V V0 k)) (fun _ => ℓ) ω k)
-              (pairRegion (towerReg (fun k => cssState (Fin.append V V0 k)) (fun _ => ℓ) ω k)) ∈
+              (towerAnc X (fun _ => ℓ) ω k)
+              (pairRegion (towerReg X (fun _ => ℓ) ω k)) ∈
               Fin.append Sp Sp0 k) ∧
           TeleFrameGoodDefect H C fin τX τZ decS decS₁ Γ
             (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
                 ∑ j, pairInjX (initPl (C.initRound hNi) i₁ i₂ j)
-                  (towerAnc (fun k => cssState (Fin.append V V0 k)) (fun _ => ℓ) ω
+                  (towerAnc X (fun _ => ℓ) ω
                     (Fin.natAdd Nt j)) +
-                ∑ k, pairInjX (C.pl k) (towerAnc (fun k => cssState (Fin.append V V0 k))
+                ∑ k, pairInjX (C.pl k) (towerAnc X
                   (fun _ => ℓ) ω (Fin.castAdd Ni k)),
               readFlip ω.1.1.toLeft ω.1.2.1.1.2)
             (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
                 ∑ j, pairInjZ (initPl (C.initRound hNi) i₁ i₂ j)
-                  (towerAnc (fun k => cssState (Fin.append V V0 k)) (fun _ => ℓ) ω
+                  (towerAnc X (fun _ => ℓ) ω
                     (Fin.natAdd Nt j)) +
-                ∑ k, pairInjZ (C.pl k) (towerAnc (fun k => cssState (Fin.append V V0 k))
+                ∑ k, pairInjZ (C.pl k) (towerAnc X
                   (fun _ => ℓ) ω (Fin.castAdd Ni k)),
               readFlip ω.1.1.toLeft ω.1.2.1.2.2)
-            (fun k => towerAnc (fun k => cssState (Fin.append V V0 k)) (fun _ => ℓ) ω
+            (fun k => towerAnc X (fun _ => ℓ) ω
                 (Fin.castAdd Ni k) +
-              supportedRep (Sp k) (towerAnc (fun k => cssState (Fin.append V V0 k)) (fun _ => ℓ)
-                ω (Fin.castAdd Ni k)) (pairRegion (towerReg (fun k => cssState (Fin.append V V0 k))
+              supportedRep (Sp k) (towerAnc X (fun _ => ℓ)
+                ω (Fin.castAdd Ni k)) (pairRegion (towerReg X
                   (fun _ => ℓ) ω (Fin.castAdd Ni k))))
-            (initErr i₁ i₂ fun j => towerAnc (fun k => cssState (Fin.append V V0 k)) (fun _ => ℓ)
+            (initErr i₁ i₂ fun j => towerAnc X (fun _ => ℓ)
                 ω (Fin.natAdd Nt j) +
-              supportedRep (Sp0 j) (towerAnc (fun k => cssState (Fin.append V V0 k)) (fun _ => ℓ)
-                ω (Fin.natAdd Nt j)) (pairRegion (towerReg (fun k => cssState (Fin.append V V0 k))
+              supportedRep (Sp0 j) (towerAnc X (fun _ => ℓ)
+                ω (Fin.natAdd Nt j)) (pairRegion (towerReg X
                   (fun _ => ℓ) ω (Fin.natAdd Nt j))))),
         jointWeight w κ' ω) ≤ ε := by
-  have h0' : ∀ k, ∀ v : Symp (cssState (Fin.append V V0 k)).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (cssState (Fin.append V V0 k)).out
-        ((cssState (Fin.append V V0 k)).circ.frag.outFrame v 0)) ∈ Fin.append Sp Sp0 k := by
+  have h0' : ∀ k, ∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈ Fin.append Sp Sp0 k := by
     intro k
     induction k using Fin.addCases with
     | left i =>
-      rw [Fin.append_left, Fin.append_left]
+      rw [Fin.append_left]
       exact h0 i
     | right j =>
-      rw [Fin.append_right, Fin.append_right]
+      rw [Fin.append_right]
       exact h00 j
   have hcX : ∀ e : ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T,
       #(univ.filter fun ko : Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι =>
@@ -867,7 +866,7 @@ theorem TeleTowerBound.teleChain_init {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ} 
       ((mem_filter.1 ha).2.trans (mem_filter.1 hb).2.symm)).trans hVd
   refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun ω _ _ => jointWeight_nonneg hw hκ0 ω)
     (h (C.mat false) (C.teleStep_mat false) (C.meas ∪ fin) τX τZ decS hdecS decS₁ hdecS₁ Λ effX
-      effZ hsX hsZ hKX hKZ (Fin.append V V0) (Fin.append Sp Sp0) h0' w hw κ' hκ0 hκ1 _ _ hcX hcZ)
+      effZ hsX hsZ hKX hKZ X hX (Fin.append Sp Sp0) h0' w hw κ' hκ0 hκ1 _ _ hcX hcZ)
   intro ω hω
   rw [mem_filter] at hω ⊢
   refine ⟨mem_univ _, ?_⟩
@@ -1140,9 +1139,11 @@ theorem TeleTowerBound.tvDist_logical_init_le {H : Matrix κ ι F2} {s K' Vd ℓ
     rw [e, mulVec_add, hgpSympCheck_mulVec_of_mem H hv.2,
       (G k).hgpSympCheck_frame _ hv.1, add_zero]
   have bound := h.teleChain_init hVd C hNi fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ
-    hKX hKZ (fun k => (G k).frame) (fun k => (G k).frame_mem_hgpSympStab) (fun k => (G k).anc)
-    (fun k => (G k).pairStab) hSpG (fun k => (G k).h0) i₁ i₂ hne V0 Sp0
-    (fun j v hv => ⟨(hSp0 j v hv).1, (hSp0 j v hv).2.1⟩) h00 w hw κ' hκ0 hκ1
+    hKX hKZ (fun k => (G k).frame) (fun k => (G k).frame_mem_hgpSympStab)
+    (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) (fun k => cssState_isTowerPrep _)
+    (fun k => (G k).pairStab) hSpG (fun k => by rw [Fin.append_left]; exact (G k).h0) i₁ i₂ hne
+    Sp0 (fun j v hv => ⟨(hSp0 j v hv).1, (hSp0 j v hv).2.1⟩)
+    (fun j => by rw [Fin.append_right]; exact h00 j) w hw κ' hκ0 hκ1
   rw [pushforward_prod_eq_mixture
     (Ω := JointSampleOf (steaneTowers
       (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ)

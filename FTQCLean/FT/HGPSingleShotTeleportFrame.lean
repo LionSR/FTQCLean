@@ -53,7 +53,7 @@ halves of the elements of `Sp k` have zero syndrome.
   Steane towers counted in space and noise.
 * `SingleShotCSS.cssGate_h0_hgp`, `SingleShotCSS.cssFrame_mem_hgpSympStab`,
   `SingleShotCSS.hgpSympCheck_cssFrame`: for logical CSS gates, the hypotheses of
-  `TeleFrameBound` on `Γ k`, `V k` and `Sp k` hold with the ancilla `cssGate` of the gate.
+  `TeleFrameBound` on `Γ k`, `X k` and `Sp k` hold with the ancilla `cssGate` of the gate.
 
 The ideal records enter as data: the decoded record is the ideal record plus the decoded error
 (the Pauli-frame reading of measurement outcomes). The law of the ideal records (the Born law of
@@ -64,9 +64,10 @@ after the other, each teleporting one block; the corrections `Γ k` are linear m
 that preserve the stabilizers of `hgp H H`, and both halves of the elements of `Sp k` have zero
 syndrome; for `TeleFrameGood` the corrections also preserve the zero-syndrome vectors (for a CSS
 gate this asks `Lz` to preserve the `Z`-type operators commuting with the `X` stabilizers, which
-`IsCSSFramePair` does not contain) and `Sp k` lies in the graph subspace of `Γ k`, and the towers
-prepare only CSS ancillas (`cssState`), so gates mixing the sectors enter only through `Γ k` and an
-ancilla with such `Sp k`. The statements are about error vectors and Pauli frames, not states. See
+`IsCSSFramePair` does not contain) and `Sp k` lies in the graph subspace of `Γ k`. The towers
+prepare any ancilla fit for a tower (`OutCirc.IsTowerPrep`); the prepared state enters only through
+`Sp k`, so gates mixing the sectors enter only through `Γ k` and an ancilla with such `Sp k`.
+The statements are about error vectors and Pauli frames, not states. See
 `docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
@@ -876,8 +877,8 @@ theorem sympCheck_hgp (H : Matrix κ ι F2) :
 
 /-- **The ancilla pair of a logical CSS gate prepared by its Steane tower propagates its `Z`-type
 input errors into the graph subspace of the correction** (`cssGate_h0_symp` for the CSS code of
-`hgp H H`): the hypothesis on `V k` and `Sp k` of `TeleFrameBound`, for
-`V k = (graphStab (hgpHZ H H) (stabZ H) (Lz k)).dual` (the ancilla `cssGate`) and
+`hgp H H`): the hypothesis on `X k` and `Sp k` of `TeleFrameBound`, for `X k` the preparation
+`cssGate` of the CSS state of `(graphStab (hgpHZ H H) (stabZ H) (Lz k)).dual` and
 `Sp k = graphStab (hgpSympCheck H) (hgpSympStab H) (cssFrame (Lx k) (Lz k))`
 (`hgpEngineCode_sympStab`, `sympCheck_hgp`). -/
 theorem cssGate_h0_hgp {H : Matrix κ ι F2} {Lx Lz : (Qb κ ι → F2) →ₗ[F2] (Qb κ ι → F2)}
@@ -898,8 +899,9 @@ Theorem `thm:main` and Sections 6–7, eqs. (28)–(29)). For every chain `C` of
 gates on `B` blocks of `hgp H H` with `T` rounds, every set `fin` of final read-outs, all
 schedules and stopped decoders, every physical circuit `Λ` with spreads of sizes at most `s` and
 multiplicities at most `K'`, all corrections `Γ k` preserving the stabilizers and the
-zero-syndrome vectors, all CSS states `V k` on two blocks prepared in Steane towers of level `ℓ`
-whose `Z`-type input errors propagate into subspaces `Sp k` of the graph subspaces of `Γ k`,
+zero-syndrome vectors, all ancilla pairs on two blocks prepared by circuits `X k` fit for a tower
+(`OutCirc.IsTowerPrep`) and unencoded in Steane towers of level `ℓ`, whose `Z`-type input errors
+propagate into subspaces `Sp k` of the graph subspaces of `Γ k`,
 every law `w` local stochastic of rate `p` and every adversary `κ'`: with the ancilla pairs placed
 by the chain (`TeleChain.pl`) and their residual errors injected, the probability that the run
 is not correct at the level of Pauli frames (`TeleFrameGood`, with the pair errors relative to
@@ -923,32 +925,31 @@ def TeleFrameBound (H : Matrix κ ι F2) (S T B s K' ℓ Nt : ℕ) (p ε : ℝ) 
   ∀ (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2),
     (∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H) →
     (∀ k v, hgpSympCheck H *ᵥ v = 0 → hgpSympCheck H *ᵥ Γ k v = 0) →
-  ∀ (V : Fin Nt → LinearCode F2 (Qb κ ι ⊕ Qb κ ι))
-    (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)),
+  ∀ (X : Fin Nt → OutCirc Unit (Qb κ ι ⊕ Qb κ ι)), (∀ k, (X k).IsTowerPrep) →
+  ∀ (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)),
     (∀ k, Sp k ≤ graphStab (hgpSympCheck H) (hgpSympStab H) (Γ k)) →
-    (∀ k, ∀ v : Symp (cssState (V k)).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (cssState (V k)).out ((cssState (V k)).circ.frag.outFrame v 0)) ∈
-        Sp k) →
-  ∀ (w : Finset (JointLoc (steaneTowers (fun k => cssState (V k)) fun _ => ℓ)
+    (∀ k, ∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈ Sp k) →
+  ∀ (w : Finset (JointLoc (steaneTowers X fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ), IsLocalStochastic w (fun _ => p) →
-  ∀ (κ' : Finset (JointLoc (steaneTowers (fun k => cssState (V k)) fun _ => ℓ)
+  ∀ (κ' : Finset (JointLoc (steaneTowers X fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
-        TowerChoice (steaneTowers (fun k => cssState (V k)) fun _ => ℓ) → ℝ),
+        TowerChoice (steaneTowers X fun _ => ℓ) → ℝ),
     (∀ Ψ x, 0 ≤ κ' Ψ x) → (∀ Ψ, ∑ x, κ' Ψ x = 1) →
-    (∑ ω : JointSampleOf (steaneTowers (fun k => cssState (V k)) fun _ => ℓ)
+    (∑ ω : JointSampleOf (steaneTowers X fun _ => ℓ)
           (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
         ¬ TeleFrameGood H C fin τX τZ decS decS₁ Γ
           (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
-              ∑ k, pairInjX (C.pl k) (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k),
+              ∑ k, pairInjX (C.pl k) (towerAnc X (fun _ => ℓ) ω k),
             readFlip ω.1.1.toLeft ω.1.2.1.1.2)
           (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
-              ∑ k, pairInjZ (C.pl k) (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k),
+              ∑ k, pairInjZ (C.pl k) (towerAnc X (fun _ => ℓ) ω k),
             readFlip ω.1.1.toLeft ω.1.2.1.2.2)
-          (fun k => towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k +
-            supportedRep (Sp k) (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k)
-              (pairRegion (towerReg (fun k => cssState (V k)) (fun _ => ℓ) ω k))),
+          (fun k => towerAnc X (fun _ => ℓ) ω k +
+            supportedRep (Sp k) (towerAnc X (fun _ => ℓ) ω k)
+              (pairRegion (towerReg X (fun _ => ℓ) ω k))),
         jointWeight w κ' ω) ≤ ε
 
 -- The location spaces are nested sums of products of `Fin` types.
@@ -978,35 +979,34 @@ def TeleFrameDefectBound (H : Matrix κ ι F2) (S T B s K' ℓ Nt : ℕ) (p ε :
     (∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K') →
   ∀ (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2),
     (∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H) →
-  ∀ (V : Fin Nt → LinearCode F2 (Qb κ ι ⊕ Qb κ ι))
-    (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)),
+  ∀ (X : Fin Nt → OutCirc Unit (Qb κ ι ⊕ Qb κ ι)), (∀ k, (X k).IsTowerPrep) →
+  ∀ (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)),
     (∀ k, ∀ v ∈ Sp k, hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0) →
-    (∀ k, ∀ v : Symp (cssState (V k)).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (cssState (V k)).out ((cssState (V k)).circ.frag.outFrame v 0)) ∈
-        Sp k) →
-  ∀ (w : Finset (JointLoc (steaneTowers (fun k => cssState (V k)) fun _ => ℓ)
+    (∀ k, ∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈ Sp k) →
+  ∀ (w : Finset (JointLoc (steaneTowers X fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ), IsLocalStochastic w (fun _ => p) →
-  ∀ (κ' : Finset (JointLoc (steaneTowers (fun k => cssState (V k)) fun _ => ℓ)
+  ∀ (κ' : Finset (JointLoc (steaneTowers X fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
-        TowerChoice (steaneTowers (fun k => cssState (V k)) fun _ => ℓ) → ℝ),
+        TowerChoice (steaneTowers X fun _ => ℓ) → ℝ),
     (∀ Ψ x, 0 ≤ κ' Ψ x) → (∀ Ψ, ∑ x, κ' Ψ x = 1) →
-    (∑ ω : JointSampleOf (steaneTowers (fun k => cssState (V k)) fun _ => ℓ)
+    (∑ ω : JointSampleOf (steaneTowers X fun _ => ℓ)
           (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
-        ¬ ((∀ k, towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k +
-            supportedRep (Sp k) (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k)
-              (pairRegion (towerReg (fun k => cssState (V k)) (fun _ => ℓ) ω k)) ∈ Sp k) ∧
+        ¬ ((∀ k, towerAnc X (fun _ => ℓ) ω k +
+            supportedRep (Sp k) (towerAnc X (fun _ => ℓ) ω k)
+              (pairRegion (towerReg X (fun _ => ℓ) ω k)) ∈ Sp k) ∧
           TeleFrameGoodDefect H C fin τX τZ decS decS₁ Γ
             (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
-                ∑ k, pairInjX (C.pl k) (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k),
+                ∑ k, pairInjX (C.pl k) (towerAnc X (fun _ => ℓ) ω k),
               readFlip ω.1.1.toLeft ω.1.2.1.1.2)
             (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
-                ∑ k, pairInjZ (C.pl k) (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k),
+                ∑ k, pairInjZ (C.pl k) (towerAnc X (fun _ => ℓ) ω k),
               readFlip ω.1.1.toLeft ω.1.2.1.2.2)
-            (fun k => towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k +
-              supportedRep (Sp k) (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k)
-                (pairRegion (towerReg (fun k => cssState (V k)) (fun _ => ℓ) ω k))) 0),
+            (fun k => towerAnc X (fun _ => ℓ) ω k +
+              supportedRep (Sp k) (towerAnc X (fun _ => ℓ) ω k)
+                (pairRegion (towerReg X (fun _ => ℓ) ω k))) 0),
         jointWeight w κ' ω) ≤ ε
 
 -- The location spaces are nested sums of products of `Fin` types.
@@ -1019,11 +1019,11 @@ elements of `Sp k` (`add_supportedRep_mem`) and the run is correct up to carried
 theorem TeleTowerBound.teleFrameDefectBound {H : Matrix κ ι F2} {S T B s K' Vd ℓ Nt : ℕ}
     {p ε : ℝ} (h : TeleTowerBound H S T B s K' Vd ℓ Nt p ε) (hVd : 1 ≤ Vd) :
     TeleFrameDefectBound H S T B s K' ℓ Nt p ε := by
-  intro C fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ Γ hΓS V Sp hSp h0
-    w hw κ' hκ0 hκ1
+  intro C fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ Γ hΓS X hX Sp hSp
+    h0 w hw κ' hκ0 hκ1
   refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun ω _ _ => jointWeight_nonneg hw hκ0 ω)
-    (h.teleChain hVd C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ V Sp h0 w hw
-      κ' hκ0 hκ1)
+    (h.teleChain hVd C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ X hX Sp h0 w
+      hw κ' hκ0 hκ1)
   intro ω hω
   rw [mem_filter] at hω ⊢
   refine ⟨mem_univ _, ?_⟩
@@ -1031,9 +1031,9 @@ theorem TeleTowerBound.teleFrameDefectBound {H : Matrix κ ι F2} {S T B s K' Vd
   obtain ⟨ht, hf⟩ := not_or.1 hc
   have hmem := fun k => add_supportedRep_mem (not_exists_not.1 ht k)
   exact hω.2 ⟨hmem, teleChain_frame_defect_of_not_fail H C fin τX τZ decS decS₁ Γ hΓS Sp hSp _ _ _
-    _ (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω)
-    (fun k => supportedRep (Sp k) (towerAnc (fun k => cssState (V k)) (fun _ => ℓ) ω k)
-      (pairRegion (towerReg (fun k => cssState (V k)) (fun _ => ℓ) ω k))) hmem hf⟩
+    _ (towerAnc X (fun _ => ℓ) ω)
+    (fun k => supportedRep (Sp k) (towerAnc X (fun _ => ℓ) ω k)
+      (pairRegion (towerReg X (fun _ => ℓ) ω k))) hmem hf⟩
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -1045,8 +1045,8 @@ are stabilizers, so the run is correct at the level of Pauli frames
 (`TeleFrameGoodDefect.teleFrameGood`). -/
 theorem TeleFrameDefectBound.teleFrameBound {H : Matrix κ ι F2} {S T B s K' ℓ Nt : ℕ} {p ε : ℝ}
     (h : TeleFrameDefectBound H S T B s K' ℓ Nt p ε) : TeleFrameBound H S T B s K' ℓ Nt p ε := by
-  intro C fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ Γ hΓS hΓK V Sp hSp h0
-    w hw κ' hκ0 hκ1
+  intro C fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ Γ hΓS hΓK X hX Sp hSp
+    h0 w hw κ' hκ0 hκ1
   have hSp' : ∀ k, ∀ v ∈ Sp k,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 := fun k v hv => by
     have hg := hSp k hv
@@ -1055,8 +1055,8 @@ theorem TeleFrameDefectBound.teleFrameBound {H : Matrix κ ι F2} {S T B s K' �
       rw [add_assoc, f2_add_self, add_zero]
     rw [e, mulVec_add, hgpSympCheck_mulVec_of_mem H hg.2, hΓK k _ hg.1, add_zero]
   refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun ω _ _ => jointWeight_nonneg hw hκ0 ω)
-    (h C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ Γ hΓS V Sp hSp' h0 w hw κ'
-      hκ0 hκ1)
+    (h C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ Γ hΓS X hX Sp hSp' h0 w hw
+      κ' hκ0 hκ1)
   intro ω hω
   rw [mem_filter] at hω ⊢
   refine ⟨mem_univ _, fun ⟨hmem, hgood⟩ => hω.2 (hgood.teleFrameGood hΓS fun k => ?_)⟩
@@ -1068,7 +1068,7 @@ end SingleShotCSS
 namespace SingleShotCSSFamily
 
 open SingleShotCSS SingleShotCirc HGPSSF FTQCLean ExtractionSchedule SingleShotSpace
-open FTQCLean.Tower (cssState towerLevel)
+open FTQCLean.Tower (OutCirc towerLevel)
 open FTQCLean.Tower.Steane (steaneUnenc)
 
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
@@ -1097,8 +1097,8 @@ theorem staggered_overhead_tele_frame (F : SingleShotCSSFamily κ ι D R) {η : 
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         (∀ (Dh T D' : ℕ) {ιT : Type} [Fintype ιT]
-          (V : ιT → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m)))
-          (τT : ∀ k, Timeline (steaneUnenc.lev (cssState (V k)) (towerLevel βt W)).circ.Q)
+          (X : ιT → OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))), (∀ k, (X k).IsTowerPrep) →
+          ∀ (τT : ∀ k, Timeline (steaneUnenc.lev (X k) (towerLevel βt W)).circ.Q)
           {a b : ιT → ℕ},
           (∀ k q, a k ≤ (τT k).birth q ∧ (τT k).death q ≤ b k) →
           (Pairwise fun k l => b k < a l ∨ b l < a k) →
