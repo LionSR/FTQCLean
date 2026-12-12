@@ -538,6 +538,7 @@ import FTQCLean.ForMathlib.Combinatorics.CaroWei
 import FTQCLean.ForMathlib.Combinatorics.Chomp
 import FTQCLean.ForMathlib.Combinatorics.SetPairs
 import FTQCLean.ForMathlib.Combinatorics.SidonSets
+import FTQCLean.ForMathlib.Combinatorics.SidonConstruction
 import FTQCLean.ForMathlib.Combinatorics.ErdosSzekeres
 import FTQCLean.ForMathlib.Combinatorics.SortingLowerBound
 import FTQCLean.ForMathlib.Combinatorics.Josephus
