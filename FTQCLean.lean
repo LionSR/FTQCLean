@@ -1288,6 +1288,7 @@ import FTQCLean.ForMathlib.FiniteField.PaleyGraph
 import FTQCLean.ForMathlib.FiniteField.RamanujanSum
 import FTQCLean.ForMathlib.FiniteField.SupersingularCount
 import FTQCLean.ForMathlib.FiniteField.Jacobsthal
+import FTQCLean.ForMathlib.FiniteField.FibonacciMod
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
