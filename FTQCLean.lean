@@ -1201,6 +1201,7 @@ import FTQCLean.ForMathlib.Combinatorics.DavenportLower
 import FTQCLean.ForMathlib.Combinatorics.EulerianNumbers
 import FTQCLean.ForMathlib.Combinatorics.Rencontres
 import FTQCLean.ForMathlib.Combinatorics.Delannoy
+import FTQCLean.ForMathlib.FiniteField.PrimitivePolyCount
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
