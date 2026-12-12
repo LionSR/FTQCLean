@@ -1309,6 +1309,7 @@ import FTQCLean.FT.Tower.DistillTower
 import FTQCLean.FT.Tower.DistilledLocal
 import FTQCLean.FT.Tower.DistilledRecompose
 import FTQCLean.FT.Tower.EffectiveFrame
+import FTQCLean.FT.Tower.EncGateState
 import FTQCLean.FT.Tower.ErrorCorrection
 import FTQCLean.FT.Tower.ExtractionProgram
 import FTQCLean.FT.Tower.ExtractionProgramCSS
