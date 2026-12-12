@@ -933,6 +933,7 @@ import FTQCLean.ForMathlib.Numerics.EulerMethod
 import FTQCLean.ForMathlib.Numerics.RelativeErrorCounters
 import FTQCLean.ForMathlib.Numerics.DotProductBackward
 import FTQCLean.ForMathlib.Numerics.LinearSystemPerturbation
+import FTQCLean.ForMathlib.Numerics.LUUnique
 import FTQCLean.ForMathlib.Numerics.PivotingGrowth
 import FTQCLean.ForMathlib.Numerics.Kantorovich
 import FTQCLean.ForMathlib.Numerics.InterpolationError
