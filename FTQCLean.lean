@@ -1343,6 +1343,7 @@ import FTQCLean.ForMathlib.FiniteField.WeylPolynomial
 import FTQCLean.ForMathlib.FiniteField.EquidistributedSets
 import FTQCLean.ForMathlib.FiniteField.BenfordPowersOfTwo
 import FTQCLean.ForMathlib.FiniteField.MetricWeyl
+import FTQCLean.ForMathlib.FiniteField.BorelNormal
 import FTQCLean.ForMathlib.FiniteField.GaussCircle
 import FTQCLean.ForMathlib.FiniteField.TotientRatio
 import FTQCLean.ForMathlib.FiniteField.EgyptianFractions
