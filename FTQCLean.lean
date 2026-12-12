@@ -1208,6 +1208,7 @@ import FTQCLean.ForMathlib.Order.PosetDimension
 import FTQCLean.ForMathlib.Order.IntervalOrder
 import FTQCLean.ForMathlib.Combinatorics.SurjectionCount
 import FTQCLean.ForMathlib.Combinatorics.StirlingFirstPoly
+import FTQCLean.ForMathlib.Combinatorics.StirlingOrthogonality
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
