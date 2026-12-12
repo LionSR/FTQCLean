@@ -916,6 +916,7 @@ import FTQCLean.ForMathlib.Numerics.JacobiRotation
 import FTQCLean.ForMathlib.Numerics.Galerkin
 import FTQCLean.ForMathlib.Numerics.LaxRichtmyer
 import FTQCLean.ForMathlib.Numerics.FiniteDifferenceError
+import FTQCLean.ForMathlib.Numerics.EulerMethod
 import FTQCLean.ForMathlib.Numerics.RelativeErrorCounters
 import FTQCLean.ForMathlib.Numerics.DotProductBackward
 import FTQCLean.ForMathlib.Numerics.LinearSystemPerturbation
