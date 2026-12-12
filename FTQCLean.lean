@@ -1355,6 +1355,7 @@ import FTQCLean.ForMathlib.FiniteField.PrimeFactorParity
 import FTQCLean.ForMathlib.FiniteField.LiouvilleDivSumZero
 import FTQCLean.ForMathlib.FiniteField.LcmUptoAsymptotic
 import FTQCLean.ForMathlib.FiniteField.PrimorialAsymptotic
+import FTQCLean.ForMathlib.FiniteField.SemiprimeAsymptotic
 import FTQCLean.ForMathlib.FiniteField.MultiplicationTable
 import FTQCLean.ForMathlib.FiniteField.GoldbachSieve
 import FTQCLean.ForMathlib.FiniteField.SchnirelmannGoldbach
