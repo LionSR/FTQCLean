@@ -1224,6 +1224,7 @@ import FTQCLean.FT.Tower.CSSInputDensity
 import FTQCLean.FT.Tower.CSSInputEncoded
 import FTQCLean.FT.Tower.CSSInputPauli
 import FTQCLean.FT.Tower.CSSLine
+import FTQCLean.FT.Tower.CSSPairGateState
 import FTQCLean.FT.Tower.CSSPhase
 import FTQCLean.FT.Tower.CSSStateVector
 import FTQCLean.FT.Tower.CSSUnfold
