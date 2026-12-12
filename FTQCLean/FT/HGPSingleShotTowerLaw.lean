@@ -66,10 +66,6 @@ faults of the composite are those of `Spec.physLaw`.
   intermediate law `physLawIn`, when every tower prepares its pair state.
 * `SingleShotBlocks.Phys.Spec.physLawIn_cssRho`: on the CSS states of the pair codes, the
   intermediate law is the physical law.
-* `SingleShotBlocks.Phys.Spec.bornLawI_towerIn`: on one sample, the Born law of the engine on
-  the outputs of the towers at the noisy records `recFlip`, with the frame shift, is the weight
-  of the ideal records times the law of the engine with ideal encoding networks and the
-  residuals injected.
 * `SingleShotBlocks.Phys.Spec.towerLaw_eq_physLaw`: the law of the composite is the physical
   law, when every tower prepares the CSS state of its pair code.
 * `SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le`: with the Steane towers of level `ℓ` of the
@@ -446,37 +442,6 @@ theorem bornLawI_conjSigma_cssRho [DecidableEq Out] (v : Fin (Nt + Ni) → Symp 
   rw [Finset.sum_congr rfl fun r _ => e r, ← Finset.mul_sum, Finset.sum_comm]
   congr 1
   exact Finset.sum_congr rfl fun t _ => sum_ite_lawOf (f t) _ o
-
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-/-- **The engine on the outputs of the towers, on one sample** (Gottesman `arXiv:1310.2984v3`,
-Sections 6–7): when every tower prepares the CSS state of its pair code, the Born law of the
-engine with the pairs as inputs on the outputs of the towers with faults on `Ψ` at the noisy
-records of the ideal records `s`, read with the shift of the frames, is the weight of the ideal
-records times the average, over the bits `t` of the preparations of the encoding networks, of
-the law of the outcome from the points prepared from `t` plus the residual errors of the towers
-at `s`. -/
-theorem bornLawI_towerIn [DecidableEq Out]
-    (hprep : ∀ c, (steaneUnenc.lev (X c) (n c)).Prepares
-      (steaneUnenc.frLev (X c) decTrX decTrZ (n c)) (cssRho (E.code c)))
-    (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells)) (tc : TowerChoice (steaneTowers X n))
-    (Fe : E.Cells → Fault) (s : TowerRec (steaneTowers X n)) (o : Out) :
-    bornLawI (E.circJ fun R => rdo (R + E.frameRec X n rdo (E.noisyRec X n Ψ tc s)))
-        (E.towerIn X n Ψ tc (E.noisyRec X n Ψ tc s)) (fun l => E.faultOf Fe 0 l.1) o =
-      recWeight s * (((2 : ℝ) ^ Fintype.card (Σ _ : Fin (Nt + Ni), Q ⊕ Q))⁻¹ *
-        ∑ t : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool, lawOf (fun ωJ : E.labsJ → Bool =>
-          (E.circJ rdo).readout (grecord (E.circJ rdo)
-            (Function.extend E.pairIn (E.encPtX t + fun p => ofF (fun o =>
-              pairSymp ((steaneUnenc.lev (X p.1) (n p.1)).residual
-                (steaneUnenc.frLev (X p.1) decTrX decTrZ (n p.1)) (towerFault Ψ tc p.1) (s p.1))
-                (xCoord o)) p.2) 0)
-            (Function.extend E.pairIn (E.encPtZ t + fun p => ofF (fun o =>
-              pairSymp ((steaneUnenc.lev (X p.1) (n p.1)).residual
-                (steaneUnenc.frLev (X p.1) decTrX decTrZ (n p.1)) (towerFault Ψ tc p.1) (s p.1))
-                (zCoord o)) p.2) 0)
-            (fun l => E.faultOf Fe 0 l.1) ωJ)) o) :=
-  (E.bornLawI_towerIn_gen X n rdo _ hprep Ψ tc _ s o).trans
-    (congrArg (recWeight s * ·) (E.bornLawI_conjSigma_cssRho rdo _ _ o))
 
 /-! ### The law -/
 

@@ -38,7 +38,8 @@ supplies the positivity facts and a signed pushforward of the phase-point coeffi
 ## Main statements
 
 * `CSSInput.isDensity_pmat_conj`, `CSSInput.isDensity_sigmaTensor`, `CSSInput.isDensity_outExt`.
-* `CSSInput.ppPush_shift`, `CSSInput.ppPush_congr_support`, `CSSInput.ppPush_sum`,
+* `CSSInput.ppCoef_add_of_mem_stateStab`, `CSSInput.ppPush_shift`,
+  `CSSInput.ppPush_congr_support`, `CSSInput.ppPush_sum`,
   `CSSInput.natCard_cssPhase`, `CSSInput.ppPush_cssRho`.
 * `ComposableFT.tvDist_mixture_le_of_exists_good`.
 -/
@@ -176,17 +177,22 @@ noncomputable def ppPush (ρ : Matrix (O → F2) (O → F2) ℂ) (g : (O → Boo
     (o : α) : ℝ :=
   (∑ x, ∑ z, if g x z = o then ppCoef ρ x z else 0).re
 
+/-- **The coefficients are invariant under the stabilizers of the state**: shifting the point by
+the bits of a Pauli operator fixing `ρ` does not change the coefficient. -/
+theorem ppCoef_add_of_mem_stateStab {ρ : Matrix (O → F2) (O → F2) ℂ} {v : Symp O F2}
+    (hv : v ∈ stateStab ρ) (x z : O → Bool) :
+    ppCoef ρ x z = ppCoef ρ (x + ofF (Symp.x v)) (z + ofF (Symp.z v)) := by
+  obtain ⟨P, hP, hfix⟩ := hv
+  have hs : P.toSymp = (GenPauli.ofSymp v : Pauli O).toSymp := by
+    rw [hP, GenPauli.toSymp_ofSymp]
+  rw [← ppCoef_pauli_conj, ← pauli_conj_eq_of_toSymp_eq hs, hfix]
+
 /-- **The signed pushforward is invariant under the stabilizers of the state**: shifting the
 points by the bits of a Pauli operator fixing `ρ` does not change it. -/
 theorem ppPush_shift {ρ : Matrix (O → F2) (O → F2) ℂ} {v : Symp O F2} (hv : v ∈ stateStab ρ)
     (g : (O → Bool) → (O → Bool) → α) :
     ppPush ρ (fun x z => g (x + ofF (Symp.x v)) (z + ofF (Symp.z v))) = ppPush ρ g := by
-  obtain ⟨P, hP, hfix⟩ := hv
-  have hc : ∀ x z, ppCoef ρ x z = ppCoef ρ (x + ofF (Symp.x v)) (z + ofF (Symp.z v)) := by
-    intro x z
-    have hs : P.toSymp = (GenPauli.ofSymp v : Pauli O).toSymp := by
-      rw [hP, GenPauli.toSymp_ofSymp]
-    rw [← ppCoef_pauli_conj, ← pauli_conj_eq_of_toSymp_eq hs, hfix]
+  have hc := ppCoef_add_of_mem_stateStab hv
   funext o
   unfold ppPush
   congr 1
