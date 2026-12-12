@@ -1241,6 +1241,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.LLLBasis
 import FTQCLean.ForMathlib.LinearAlgebra.LagrangeGaussReduction
 import FTQCLean.ForMathlib.LinearAlgebra.BabaiNearestPlane
 import FTQCLean.ForMathlib.LinearAlgebra.GramSchmidtUnique
+import FTQCLean.ForMathlib.LinearAlgebra.LLLSwap
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
