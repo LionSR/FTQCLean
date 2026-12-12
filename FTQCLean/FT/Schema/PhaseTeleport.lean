@@ -393,6 +393,27 @@ noncomputable def bellGate (U : Matrix (ι → F2) (ι → F2) ℂ) (Γ : Symp �
     (m : Symp ι F2) : Matrix (ι → F2) (ι → F2) ℂ :=
   pmat (Symp.x (Γ m)) (Symp.z (Γ m)) * U * pmat (Symp.x m) (Symp.z m)
 
+/-- **For a Pauli normaliser the Bell outcome is a phase**: if `U X^a Z^b = c X^{a'} Z^{b'} U`
+with `(a' | b') = Γ (a | b)` and `|c| = 1`, then `X^{Γ m} U X^m` is `U` times a phase. -/
+theorem bellGate_eq_smul_of_normalizer {U : Matrix (ι → F2) (ι → F2) ℂ}
+    {Γ : Symp ι F2 → Symp ι F2}
+    (hU : ∀ p, ∃ c : ℂ, ‖c‖ = 1 ∧ U * pmat (Symp.x p) (Symp.z p) =
+      c • (pmat (Symp.x (Γ p)) (Symp.z (Γ p)) * U)) (m : Symp ι F2) :
+    ∃ c : ℂ, ‖c‖ = 1 ∧ bellGate U Γ m = c • U := by
+  obtain ⟨c, hc, h⟩ := hU m
+  have hsq : ∀ a b : ι → F2, pmat a b * pmat a b = sg (a ⬝ᵥ b) • 1 := by
+    intro a b
+    have h1 := pmat_conjTranspose_mul_self a b
+    rw [pmat_conjTranspose, Matrix.smul_mul] at h1
+    rw [← h1, smul_smul, sg_mul_self, one_smul]
+  have hs : ∀ t : F2, ‖sg t‖ = 1 := by
+    intro t
+    have h2 : ‖sg t‖ * ‖sg t‖ = 1 := by rw [← norm_mul, sg_mul_self, norm_one]
+    nlinarith [norm_nonneg (sg t)]
+  refine ⟨c * sg (Symp.x (Γ m) ⬝ᵥ Symp.z (Γ m)), by rw [norm_mul, hc, hs, one_mul], ?_⟩
+  rw [bellGate, Matrix.mul_assoc, h, Matrix.mul_smul, ← Matrix.mul_assoc, hsq, Matrix.smul_mul,
+    Matrix.one_mul, smul_smul]
+
 /-- **One step of gate teleportation with its Bell outcome**, for any gate `U` and any additive
 frame map `Γ` (Gottesman arXiv:1310.2984, Section 6, l.441). The coefficients of the
 vectorization state `Φ_U` at the pair point `(u₁, u₂)`, weighted by `G` at the Bell outcome
