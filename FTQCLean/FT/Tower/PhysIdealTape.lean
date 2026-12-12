@@ -31,10 +31,15 @@ need not be a product over the blocks.
 ## Main definitions
 
 * `initReadMap`, `initReadSpace`: the joint read-out of the initial points and its image, the
-  logical subspace of the initial state.
+  logical subspace of the initial state; `pairRead`: the read-outs of the two halves of a pair.
 
 ## Main statements
 
+* `mem_initReadSpace_iff_pairRead`: the logical subspace of the initial state, pair by pair.
+* `initReadSpace_prod_le_jointSpace`, `exists_mem_initReadSpace_prod_eq`: the joint read-outs of
+  both parts of the initial points lie in the phase-space description `LogicalCSS.jointSpace` of
+  the logical subspace of the read-outs of their `X` parts, and agree with it on the blocks
+  holding initial pairs.
 * `Spec.pushforward_toF_unifLabTape`: the uniform tape is uniform on the bit vectors.
 * `Spec.hgpSympCheck_tapeInit` (`hπ0`), `Spec.frame_tapeAncL_add_tapeAncR_mem` (`hpair`),
   `Spec.pushforward_tapeInit` (`hπ`).
@@ -105,6 +110,15 @@ theorem initReadMap_single (rd : Symp Q F2 →ₗ[F2] O) (i₁ i₂ : Fin Ni →
   · exact funext fun j' => Pi.apply_single (fun _ => halfL) (fun _ => map_zero _) j q j'
   · exact funext fun j' => Pi.apply_single (fun _ => halfR) (fun _ => map_zero _) j q j'
 
+/-- **The read-outs of the two halves of a pair**: `rd` of the first block and `rd` of the
+second block. -/
+def pairRead (rd : Symp Q F2 →ₗ[F2] O) : Symp (Q ⊕ Q) F2 →ₗ[F2] O × O :=
+  (rd ∘ₗ halfL).prod (rd ∘ₗ halfR)
+
+theorem pairRead_apply (rd : Symp Q F2 →ₗ[F2] O) (p : Symp (Q ⊕ Q) F2) :
+    pairRead rd p = (rd (halfL p), rd (halfR p)) :=
+  rfl
+
 variable [Fintype Q]
 
 /-- **The logical subspace of the initial state**: the joint read-outs `initReadMap rd i₁ i₂` of
@@ -139,6 +153,153 @@ theorem initRead_single_mem (rd : Symp Q F2 →ₗ[F2] O) (i₁ i₂ : Fin Ni �
     rwa [Pi.single_eq_same]
   · rw [Pi.single_eq_of_ne h]
     exact Submodule.zero_mem _
+
+/-- **The logical subspace of the initial state, pair by pair**: for distinct initial blocks, a
+joint read-out `y` lies in `initReadSpace` exactly when, for every pair `j`, the read-outs of its
+two blocks are the read-outs of the two halves of a point of the CSS state of `V j`, and every
+block holding no half of a pair reads `0`. -/
+theorem mem_initReadSpace_iff_pairRead {rd : Symp Q F2 →ₗ[F2] O} {i₁ i₂ : Fin Ni → Fin B}
+    (hinj : Function.Injective (Sum.elim i₁ i₂)) {V : Fin Ni → LinearCode F2 (Q ⊕ Q)}
+    {y : Fin B → O} :
+    y ∈ initReadSpace rd i₁ i₂ V ↔
+      (∀ j, (y (i₁ j), y (i₂ j)) ∈ (BlockCSS.cssPhase (V j)).map (pairRead rd)) ∧
+        ∀ i, (∀ j, i₁ j ≠ i ∧ i₂ j ≠ i) → y i = 0 := by
+  rw [mem_initReadSpace]
+  constructor
+  · rintro ⟨p, hp, rfl⟩
+    refine ⟨fun j => ⟨p j, hp j, ?_⟩, fun i hi => ?_⟩
+    · simp only [pairRead_apply, initBlock_left hinj, initBlock_right hinj]
+    · simp only [initBlock_of_forall_ne _ _ hi, map_zero]
+  · rintro ⟨hy, h0⟩
+    choose p hp hpy using hy
+    refine ⟨p, hp, funext fun i => ?_⟩
+    by_cases h1 : ∃ j, i₁ j = i
+    · obtain ⟨j, rfl⟩ := h1
+      rw [initBlock_left hinj]
+      exact (congrArg Prod.fst (hpy j)).symm
+    by_cases h2 : ∃ j, i₂ j = i
+    · obtain ⟨j, rfl⟩ := h2
+      rw [initBlock_right hinj]
+      exact (congrArg Prod.snd (hpy j)).symm
+    push Not at h1 h2
+    rw [h0 i fun j => ⟨h1 j, h2 j⟩, initBlock_of_forall_ne _ _ fun j => ⟨h1 j, h2 j⟩, map_zero]
+
+omit [Fintype Q] in
+/-- **The pairing with the read-out of one initial pair**: the pairing of the read-outs `rd` of
+the point `u` of initial pair `j`, placed on its blocks, with values `z` on the blocks is the
+sum of the pairings on the two blocks of the pair. -/
+theorem piPair_initReadMap_single {X0 Y0 : Type} [AddCommGroup X0] [Module F2 X0]
+    [AddCommGroup Y0] [Module F2 Y0] (β : X0 →ₗ[F2] Y0 →ₗ[F2] F2) (rd : Symp Q F2 →ₗ[F2] X0)
+    (i₁ i₂ : Fin Ni → Fin B) (j : Fin Ni) (u : Symp (Q ⊕ Q) F2) (z : Fin B → Y0) :
+    LogicalCSS.piPair β (initReadMap rd i₁ i₂ (Pi.single j u)) z =
+      β (rd (halfL u)) (z (i₁ j)) + β (rd (halfR u)) (z (i₂ j)) := by
+  have h : ∀ i, β (rd (initBlock i₁ i₂ (Pi.single j (halfL u)) (Pi.single j (halfR u)) i)) (z i) =
+      (if i₁ j = i then β (rd (halfL u)) (z (i₁ j)) else 0) +
+        (if i₂ j = i then β (rd (halfR u)) (z (i₂ j)) else 0) := by
+    intro i
+    rw [initBlock_single, map_add, map_add, LinearMap.add_apply]
+    congr 1 <;> split_ifs with h <;> simp [h]
+  simp only [initReadMap_single, LogicalCSS.piPair_apply, h, sum_add_distrib, sum_ite_eq,
+    mem_univ, ↓reduceIte]
+
+section Joint
+
+variable {X0 Y0 : Type} [AddCommGroup X0] [Module F2 X0] [AddCommGroup Y0] [Module F2 Y0]
+  (rdx : Symp Q F2 →ₗ[F2] X0) (rdz : Symp Q F2 →ₗ[F2] Y0) (β : X0 →ₗ[F2] Y0 →ₗ[F2] F2)
+  (Sf : Submodule F2 (Symp Q F2))
+  (hβ : ∀ u ∈ Sf, ∀ v ∈ Sf, β (rdx u) (rdz v) = Symp.x u ⬝ᵥ Symp.z v)
+  {i₁ i₂ : Fin Ni → Fin B} (hinj : Function.Injective (Sum.elim i₁ i₂))
+  (V : Fin Ni → LinearCode F2 (Q ⊕ Q))
+  (hVf : ∀ j, ∀ p ∈ cssPhase (V j), halfL p ∈ Sf ∧ halfR p ∈ Sf)
+
+include hβ hinj hVf in
+/-- **The joint read-outs of the initial state lie in its phase-space description**: the joint
+read-outs of both parts of the points of the CSS states of the initial pairs lie in the
+phase-space description `jointSpace β` of the logical subspace of the read-outs of their `X`
+parts, when the halves of these points lie in a subspace `Sf` on which the pairing `β` of the
+read-outs `rdx`, `rdz` is the dot product of the `X` and the `Z` parts (`hβ`). -/
+theorem initReadSpace_prod_le_jointSpace :
+    initReadSpace (rdx.prod rdz) i₁ i₂ V ≤
+      LogicalCSS.jointSpace β (initReadSpace rdx i₁ i₂ V) := by
+  rintro _ ⟨p, hp, rfl⟩
+  have hp' : ∀ j, p j ∈ cssPhase (V j) := fun j => hp j (Set.mem_univ j)
+  refine LogicalCSS.mem_jointSpace.2 ⟨⟨p, hp, funext fun i => ?_⟩, ?_⟩
+  · rw [LogicalCSS.xPart_apply, initReadMap_apply, initReadMap_apply]
+    rfl
+  rw [LogicalCSS.mem_annih]
+  rintro _ ⟨p', hp'', rfl⟩
+  rw [← Finset.univ_sum_single p', map_sum, map_sum, LinearMap.sum_apply]
+  refine Finset.sum_eq_zero fun j _ => ?_
+  have hpj := hp'' j (Set.mem_univ j)
+  rw [piPair_initReadMap_single, LogicalCSS.zPart_apply, LogicalCSS.zPart_apply,
+    initReadMap_apply, initReadMap_apply, initBlock_left hinj, initBlock_right hinj]
+  simp only [LinearMap.coe_prod, Function.prod_apply]
+  rw [hβ _ (hVf j _ hpj).1 _ (hVf j _ (hp' j)).1, hβ _ (hVf j _ hpj).2 _ (hVf j _ (hp' j)).2]
+  have h0 := LinearCode.mem_dual.1 (hp' j).2 _ hpj.1
+  simp only [dotProduct, Fintype.sum_sum_type] at h0 ⊢
+  exact h0
+
+include hβ hinj hVf in
+/-- **The phase-space description of the initial state is the joint read-out on the occupied
+blocks**: every element `s` of `jointSpace β` of the logical subspace of the initial state agrees,
+on the blocks holding a half of an initial pair, with a joint read-out of both parts of the points
+of the CSS states of the initial pairs, when moreover `rdx` vanishes on the points without `X`
+part (`hrdX`) and every value `y` of `rdz` is read from a point of `Sf` without `X` part
+(`hsurj`). On the other blocks, which hold the logical `|0⟩`, the joint read-outs vanish while
+the `X`-basis component of `jointSpace β` is free. -/
+theorem exists_mem_initReadSpace_prod_eq (hrdX : ∀ v, Symp.x v = 0 → rdx v = 0)
+    (hsurj : ∀ y, ∃ v ∈ Sf, Symp.x v = 0 ∧ rdz v = y) {s : Fin B → X0 × Y0}
+    (hs : s ∈ LogicalCSS.jointSpace β (initReadSpace rdx i₁ i₂ V)) :
+    ∃ q ∈ initReadSpace (rdx.prod rdz) i₁ i₂ V,
+      ∀ i, (∃ j, i₁ j = i ∨ i₂ j = i) → s i = q i := by
+  classical
+  obtain ⟨⟨p, hp, hpx⟩, -⟩ := LogicalCSS.mem_jointSpace.1 hs
+  have hq0 : initReadMap (rdx.prod rdz) i₁ i₂ p ∈ initReadSpace (rdx.prod rdz) i₁ i₂ V :=
+    ⟨p, hp, rfl⟩
+  set d := s - initReadMap (rdx.prod rdz) i₁ i₂ p with hd_def
+  have hdS : d ∈ LogicalCSS.jointSpace β (initReadSpace rdx i₁ i₂ V) :=
+    sub_mem hs (initReadSpace_prod_le_jointSpace rdx rdz β Sf hβ hinj V hVf hq0)
+  have hdx : ∀ i, (d i).1 = 0 := by
+    intro i
+    have h := congrFun hpx i
+    rw [LogicalCSS.xPart_apply, initReadMap_apply] at h
+    rw [hd_def, Pi.sub_apply, Prod.fst_sub, initReadMap_apply, ← h]
+    exact sub_self _
+  have hdz := (LogicalCSS.mem_jointSpace.1 hdS).2
+  choose c hcS hcx hcz using hsurj
+  let r : Fin Ni → Symp (Q ⊕ Q) F2 := fun j =>
+    Symp.mk 0 (Sum.elim (Symp.z (c (d (i₁ j)).2)) (Symp.z (c (d (i₂ j)).2)))
+  have hL : ∀ j, halfL (r j) = c (d (i₁ j)).2 := fun j =>
+    Symp.ext_xz (by rw [hcx]; funext q; rfl) (by funext q; rfl)
+  have hR : ∀ j, halfR (r j) = c (d (i₂ j)).2 := fun j =>
+    Symp.ext_xz (by rw [hcx]; funext q; rfl) (by funext q; rfl)
+  have hr : ∀ j, r j ∈ cssPhase (V j) := by
+    intro j
+    refine mem_cssPhase.2 ⟨Submodule.zero_mem _, LinearCode.mem_dual.2 fun x hx => ?_⟩
+    have hu : Symp.mk x 0 ∈ cssPhase (V j) := mem_cssPhase.2 ⟨hx, Submodule.zero_mem _⟩
+    have hW : initReadMap rdx i₁ i₂ (Pi.single j (Symp.mk x 0)) ∈ initReadSpace rdx i₁ i₂ V := by
+      rw [initReadMap_single]
+      exact initRead_single_mem rdx i₁ i₂ V hu
+    have h0 := LogicalCSS.mem_annih.1 hdz _ hW
+    rw [piPair_initReadMap_single, LogicalCSS.zPart_apply, LogicalCSS.zPart_apply,
+      ← hcz (d (i₁ j)).2, ← hcz (d (i₂ j)).2, hβ _ (hVf j _ hu).1 _ (hcS _),
+      hβ _ (hVf j _ hu).2 _ (hcS _)] at h0
+    simp only [dotProduct, Fintype.sum_sum_type] at h0 ⊢
+    exact h0
+  refine ⟨initReadMap (rdx.prod rdz) i₁ i₂ p + initReadMap (rdx.prod rdz) i₁ i₂ r,
+    add_mem hq0 ⟨r, fun j _ => hr j, rfl⟩, ?_⟩
+  have key : ∀ i (v : Symp Q F2), (d i).2 = rdz v → Symp.x v = 0 → rdx v = 0 →
+      s i = initReadMap (rdx.prod rdz) i₁ i₂ p i + (rdx.prod rdz) v := by
+    intro i v hz _ hx0
+    have hd : d i = (rdx.prod rdz) v := Prod.ext (by rw [hdx]; exact hx0.symm) hz
+    rw [← hd, hd_def, Pi.sub_apply, add_sub_cancel]
+  rintro i ⟨j, rfl | rfl⟩
+  · rw [Pi.add_apply, initReadMap_apply (rdx.prod rdz) i₁ i₂ r, initBlock_left hinj, hL]
+    exact key _ _ (hcz _).symm (hcx _) (hrdX _ (hcx _))
+  · rw [Pi.add_apply, initReadMap_apply (rdx.prod rdz) i₁ i₂ r, initBlock_right hinj, hR]
+    exact key _ _ (hcz _).symm (hcx _) (hrdX _ (hcx _))
+
+end Joint
 
 end InitRead
 

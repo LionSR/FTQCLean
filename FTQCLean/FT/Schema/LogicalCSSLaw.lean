@@ -26,7 +26,8 @@ and its law must be identified with the Born law of the logical circuit.
   translation invariance `unifOn_add_of_mem`.
 * `LogicalCSS.pushforward_unifOn`: the image of the uniform law on `W` under **any** linear map
   `M` is the uniform law on `M W` (no injectivity is needed: all nonempty fibres of `M` on `W`
-  are cosets of `ker M ⊓ W`).
+  are cosets of `ker M ⊓ W`); `LogicalCSS.pushforward_unifOn_eq_of_le`: two nested subspaces
+  with the same image have the same image law.
 * `LogicalCSS.born_permVec_cssVec`: the Born law of the CSS state vector `cssVec W` after the
   basis permutation of an invertible linear map `M` is `unifOn (W.map M)`.
 * `LogicalCSS.unifOn_pi`, `LogicalCSS.cssVec_pi`: on `B` blocks, the uniform law (the CSS
@@ -155,6 +156,22 @@ theorem pushforward_unifOn [Finite Y] (M : X →ₗ[F2] Y) (W : Submodule F2 X) 
   split_ifs
   · exact h0
   · rfl
+
+/-- **Two subspaces with the same image have the same image law**: if `J ≤ S` and every element
+of `S` has the image of an element of `J` under the additive map `g`, the images under `g` of the
+uniform laws on `J` and on `S` agree. -/
+theorem pushforward_unifOn_eq_of_le [Finite Y] (g : X →+ Y) {J S : Submodule F2 X} (hJ : J ≤ S)
+    (h : ∀ p ∈ S, ∃ q ∈ J, g p = g q) :
+    ComposableFT.pushforward (⇑g) (unifOn J) = ComposableFT.pushforward (⇑g) (unifOn S) := by
+  have e := pushforward_unifOn (g.toZModLinearMap 2) J
+  have e' := pushforward_unifOn (g.toZModLinearMap 2) S
+  rw [AddMonoidHom.coe_toZModLinearMap] at e e'
+  rw [e, e']
+  congr 1
+  refine le_antisymm (Submodule.map_mono hJ) ?_
+  rintro _ ⟨p, hp, rfl⟩
+  obtain ⟨q, hq, hpq⟩ := h p hp
+  exact ⟨q, hq, hpq.symm⟩
 
 end Pushforward
 

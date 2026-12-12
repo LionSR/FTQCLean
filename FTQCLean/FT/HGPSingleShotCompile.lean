@@ -21,9 +21,15 @@ qubits of the data blocks, in one block or in two (`SingleShotCSS.LogicalCnot`),
 blocks of `hgp(H, H)` with the logical qubits of a logical basis (`CSSCode.LogicalBasis`; every
 CSS code has one, by `CSSCode.exists_logicalVectors` and `CSSCode.LogicalBasis.ofPairing`),
 started from a product of logical `|0⟩` and `|+⟩` states (`inp i k = true` for `|+⟩`) and
-measured at the end in the logical `Z` basis. Its output law `SingleShotCSS.cnotLaw inp C` is the
-Born law of the permutation `SingleShotCSS.cnotCirc C` of the logical bits applied to the logical
-CSS state `SingleShotCSS.inputSpace inp`.
+measured at the end block by block, every block in the logical `Z` basis or in the logical `X`
+basis. Its output law `SingleShotCSS.cnotLaw inp bas C` is the Born law of the permutation
+`SingleShotCSS.cnotCirc C` of the logical bits applied to the logical CSS state
+`SingleShotCSS.inputSpace inp`, block `i` measured in the basis `bas i`
+(`LogicalCSS.mixedAmp`). The logical outcomes of a block are read from the logical read-outs of
+the protocol by the logical basis: `SingleShotCSS.logZRead` (the bits `lz k ⬝ c`) after a
+measurement in the `Z` basis and `SingleShotCSS.logXRead` (the bits `lx k ⬝ a`) after a
+measurement in the `X` basis; the pairing of the read-outs becomes the dot product of the bits
+(`SingleShotCSS.logPair_eq_dotProduct`).
 
 Every logical CNOT is first written as a list of steps (`SingleShotCSS.LogicalCnot.steps`), each
 a logical CNOT within one block or the transversal CNOT between two blocks
@@ -46,10 +52,11 @@ identity step on block `0` makes the number of protocol steps positive.
 ## Main definitions
 
 * `SingleShotCSS.LogicalCnot`, `SingleShotCSS.cnotCirc`, `SingleShotCSS.inputSpace`,
-  `SingleShotCSS.cnotLaw`: logical CNOT circuits and their output laws.
+  `SingleShotCSS.bitPair`, `SingleShotCSS.cnotLaw`: logical CNOT circuits and their output laws.
 * `SingleShotCSS.InBlockCnot`, `SingleShotCSS.CnotStep`, `SingleShotCSS.stepCirc`,
   `SingleShotCSS.LogicalCnot.steps`: the steps of the compiled circuits.
-* `SingleShotCSS.logZRead`: the logical `Z` read-out of a logical basis on `C_Z^⊥ / C_X`.
+* `SingleShotCSS.logZRead`, `SingleShotCSS.logXRead`: the logical `Z` and `X` read-outs of a
+  logical basis on `C_Z^⊥ / C_X` and on `C_X^⊥ / C_Z`.
 * `SingleShotCSS.CnotCompile.tele`, `SingleShotCSS.CnotCompile.link`,
   `SingleShotCSS.CnotCompile.gate`, `SingleShotCSS.CnotCompile.initCode`: the schedule, links,
   gates and initial pairs of the compiled protocol; `SingleShotCSSFamily.cnotProtocol`: the
@@ -59,14 +66,17 @@ identity step on block `0` makes the number of protocol steps positive.
 
 * `SingleShotCSS.stepCirc_flatMap_steps`: the steps of a circuit act as the circuit.
 * `SingleShotCSS.CnotCompile.isWellScheduled_tele`: the compiled schedule is well formed.
-* `SingleShotCSS.CnotCompile.pushforward_readData_born`: the Born law of the logical circuit of
-  the compiled protocol, read by `logZRead` on the data blocks, is the Born law of the steps.
+* `SingleShotCSS.CnotCompile.map_readData_logicalCirc`: the logical subspace of the compiled
+  protocol at the end, read on the data blocks, is the input subspace after the steps.
+* `SingleShotCSS.CnotCompile.pushforward_readPairData_born`: the Born law of the logical circuit
+  of the compiled protocol in any final bases, read by `logZRead` and `logXRead` on the data
+  blocks, is the Born law of the steps in the same bases.
 * `SingleShotCSSFamily.exists_protocol_of_cnotCircuit`: for every circuit of the class within the
   budget, the compiled protocol is well scheduled, has syndrome-free initial pairs, satisfies
-  `PhysGuarantee`, and the ideal law of `PhysBound`, read by `logZRead` on the data blocks, is
-  `cnotLaw inp C`.
+  `PhysGuarantee`, and for every choice `fb` of the final bases the ideal law of `PhysBound`,
+  read by `logZRead` and `logXRead` on the data blocks, is `cnotLaw inp (fb ∘ dataBlock) C`.
 
-**Scope restriction (CNOT circuits, `|0⟩`/`|+⟩` product inputs, `Z` read-out, tower budget):**
+**Scope restriction (CNOT circuits, `|0⟩`/`|+⟩` product inputs, tower budget):**
 the logical circuits are those above, a strict subclass of the sequential circuits of Gottesman's
 Theorem 1 (only logical CNOT gates). The circuit acts on the `2 Np k` logical qubits of
 `2 Np ≤ B - 2` data blocks, which can be chosen to be at least `W - 3 k` of the `W ≤ B k` logical
@@ -387,11 +397,32 @@ theorem mem_inputSpace {inp : Fin Bd → K → Bool} {x : Fin Bd → K → F2} :
     x ∈ inputSpace inp ↔ ∀ i k, inp i k = false → x i k = 0 := by
   simp [inputSpace, Submodule.mem_pi]
 
-/-- **The output law of a logical CNOT circuit**: the Born law, in the logical computational
-basis, of the circuit `cnotCirc C` applied to the logical CSS state of `inputSpace inp`. -/
-noncomputable def cnotLaw (inp : Fin Bd → K → Bool) (C : List (LogicalCnot Bd K)) :
-    (Fin Bd → K → F2) → ℝ :=
-  fun x => ‖LogicalCSS.permVec (cnotCirc C) (LogicalCSS.cssVec (inputSpace inp)) x‖ ^ 2
+/-- **The dot product of the logical bits of one block**: it pairs the outcomes of a measurement
+of the logical qubits in the `Z` basis with those in the `X` basis. -/
+def bitPair (K : Type) [Fintype K] : (K → F2) →ₗ[F2] (K → F2) →ₗ[F2] F2 :=
+  LinearMap.mk₂ F2 (· ⬝ᵥ ·) (fun _ _ _ => add_dotProduct _ _ _)
+    (fun _ _ _ => smul_dotProduct _ _ _) (fun _ _ _ => dotProduct_add _ _ _)
+    (fun _ _ _ => dotProduct_smul _ _ _)
+
+omit [DecidableEq K] in
+/-- The dot product of logical bits is nondegenerate on the left. -/
+theorem bitPair_nondeg_left (x : K → F2) (h : ∀ y, bitPair K x y = 0) : x = 0 :=
+  funext fun k => by classical simpa [bitPair, dotProduct_single] using h (Pi.single k 1)
+
+omit [DecidableEq K] in
+/-- The dot product of logical bits is nondegenerate on the right. -/
+theorem bitPair_nondeg_right (y : K → F2) (h : ∀ x, bitPair K x y = 0) : y = 0 :=
+  funext fun k => by classical simpa [bitPair, single_dotProduct] using h (Pi.single k 1)
+
+/-- **The output law of a logical CNOT circuit**: the Born law of the circuit `cnotCirc C` applied
+to the logical CSS state of `inputSpace inp`, every block `i` measured in the logical `Z` basis
+(`bas i = false`, with the outcome in the first component) or in the logical `X` basis
+(`bas i = true`, with the outcome in the second component), the outcomes of the two bases paired
+by the dot product (`LogicalCSS.mixedAmp`). -/
+noncomputable def cnotLaw (inp : Fin Bd → K → Bool) (bas : Fin Bd → Bool)
+    (C : List (LogicalCnot Bd K)) : (Fin Bd → (K → F2) × (K → F2)) → ℝ :=
+  fun y => ‖LogicalCSS.mixedAmp (bitPair K) bas
+    (LogicalCSS.permVec (cnotCirc C) (LogicalCSS.cssVec (inputSpace inp))) y‖ ^ 2
 
 variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
   {H : Matrix κ ι F2}
@@ -411,6 +442,48 @@ omit [DecidableEq K] in
 theorem logZRead_mk (LB : (hgpEngineCode H).LogicalBasis K) (c : ↥(hgpEngineCode H).C_Z.dual) :
     logZRead LB (Submodule.Quotient.mk c) = fun k => LB.lz k ⬝ᵥ (c : Qb κ ι → F2) :=
   rfl
+
+/-- **The logical `X` read-out of a logical basis** on the logical `Z` space `C_X^⊥ / C_Z`: the
+class of `a` gives the bits `lx k ⬝ a`. -/
+def logXRead (LB : (hgpEngineCode H).LogicalBasis K) : LogZ H →ₗ[F2] (K → F2) :=
+  Submodule.liftQ _ (zReadoutX LB.lx ∘ₗ (hgpEngineCode H).C_X.dual.subtype) fun a ha => by
+    rw [LinearMap.mem_ker]
+    funext k
+    exact (dotProduct_comm _ _).trans (LB.dotProduct_lx_eq_zero ha k)
+
+omit [DecidableEq K] in
+/-- The logical `X` read-out of a class. -/
+theorem logXRead_mk (LB : (hgpEngineCode H).LogicalBasis K) (a : ↥(hgpEngineCode H).C_X.dual) :
+    logXRead LB (Submodule.Quotient.mk a) = fun k => LB.lx k ⬝ᵥ (a : Qb κ ι → F2) :=
+  rfl
+
+omit [DecidableEq K] in
+/-- **The pairing of the two logical read-outs is the dot product of the logical bits**: for
+`c ∈ C_Z^⊥` and `a ∈ C_X^⊥`, `c ⬝ a = ∑_k (lz k ⬝ c) (lx k ⬝ a)`, since `c` is
+`∑_k (c ⬝ lz k) lx k` up to an `X` stabilizer (`CSSCode.LogicalBasis.sub_sum_mem`). -/
+theorem logPair_eq_dotProduct (LB : (hgpEngineCode H).LogicalBasis K) (x : LogX H)
+    (y : LogZ H) : logPair H x y = logZRead LB x ⬝ᵥ logXRead LB y := by
+  induction x using Submodule.Quotient.induction_on with
+  | _ c =>
+  induction y using Submodule.Quotient.induction_on with
+  | _ a =>
+  rw [logPair_mk, logZRead_mk, logXRead_mk]
+  have h := LinearCode.mem_dual.1 a.2 _ (LB.sub_sum_mem c.2)
+  rw [sub_dotProduct, sub_eq_zero, sum_dotProduct] at h
+  refine h.trans (Finset.sum_congr rfl fun k _ => ?_)
+  simp only [smul_dotProduct, smul_eq_mul, dotProduct_comm (c : Qb κ ι → F2)]
+
+omit [DecidableEq K] in
+/-- Every string of logical bits is the logical `X` read-out of a class: the class of
+`∑_k w k • lz k`. -/
+theorem exists_logXRead_eq (LB : (hgpEngineCode H).LogicalBasis K) (w : K → F2) :
+    ∃ y, logXRead LB y = w :=
+  ⟨Submodule.Quotient.mk ⟨∑ k, w k • LB.lz k,
+      Submodule.sum_mem _ fun k _ => Submodule.smul_mem _ _ (LB.lz_mem k)⟩, by
+    rw [logXRead_mk]
+    funext k
+    rw [dotProduct_comm]
+    exact LB.dual.sum_smul_dotProduct w k⟩
 
 /-- **The logical CSS gate of an optional step** (Gottesman `arXiv:1310.2984v3`, §6, line 443):
 for an in-block CNOT, `HGPCSSGate.logicalCnot` with the logical `X` operator of the target and
@@ -887,22 +960,15 @@ theorem exists_readData_eq {inp : Fin (2 * Np) → K → Bool} {w : Fin (2 * Np)
     rw [dotProduct_comm]
     exact LB.sum_smul_dotProduct (w i) k
 
-/-- **The ideal law of the compiled protocol is the output law of the compiled circuit**: for
-every chain whose gates and links are the compiled schedule, the Born law of its logical circuit,
-with the logical actions of the compiled gates, on the logical CSS state of the initial pairs,
-read by `logZRead` on the data blocks, is the Born law of `stepCirc C` on the logical CSS state
-of `inputSpace inp`. -/
-theorem pushforward_readData_born (hCh : Ch.gate = tele hB hNp C) (hl : Ch.link = link hB C)
+/-- **The logical subspace of the compiled protocol at the end, read on the data blocks, is the
+input subspace after the compiled circuit**: the image under `readData` of the logical circuit of
+the compiled protocol applied to the logical subspace of the initial pairs is `stepCirc C` of
+`inputSpace inp`. -/
+theorem map_readData_logicalCirc (hCh : Ch.gate = tele hB hNp C) (hl : Ch.link = link hB C)
     (inp : Fin (2 * Np) → K → Bool) :
-    pushforward (readData hB LB)
-        (fun y => ‖LogicalCSS.permVec (Ch.logicalCirc false (fun k => logMe (gate LB C k))
-          (2 * (C.length + 1)))
-          (LogicalCSS.cssVec (initReadSpace (logRead H) (initL hB) (initR hB)
-            (initCode LB inp))) y‖ ^ 2) =
-      fun x => ‖LogicalCSS.permVec (stepCirc C) (LogicalCSS.cssVec (inputSpace inp)) x‖ ^ 2 := by
-  rw [LogicalCSS.born_permVec_cssVec, LogicalCSS.pushforward_unifOn,
-    LogicalCSS.born_permVec_cssVec]
-  congr 1
+    ((initReadSpace (logRead H) (initL hB) (initR hB) (initCode LB inp)).map
+        (Ch.logicalCirc false (fun k => logMe (gate LB C k)) (2 * (C.length + 1))).toLinearMap).map
+      (readData hB LB) = (inputSpace inp).map (stepCirc C).toLinearMap := by
   ext x
   simp only [Submodule.mem_map, LinearEquiv.coe_coe]
   constructor
@@ -918,6 +984,119 @@ theorem pushforward_readData_born (hCh : Ch.gate = tele hB hNp C) (hl : Ch.link 
     rw [List.take_of_length_le (by omega)] at h3
     exact ⟨_, ⟨y, hy, rfl⟩, h3⟩
 
+omit [DecidableEq K] in
+/-- The two protocol steps of an optional step leave the blocks other than the data blocks
+unchanged. -/
+theorem twoSteps_offData (o : Option (CnotStep (2 * Np) K)) (z : Fin B → LogX H) {b : Fin B}
+    (hb : ∀ i, dataBlock hB i ≠ b) : twoSteps hB hNp LB o z b = z b := by
+  have hb' : ∀ i, b ≠ dataBlock hB i := fun i h => hb i h.symm
+  rcases o with _ | (g | ⟨a, c, hac⟩) <;>
+    simp [twoSteps, CnotStep.link, CnotStep.blk, TeleChain.linkAdd, TeleChain.linkPair, hb']
+
+omit [DecidableEq K] in
+/-- The logical circuit of the compiled protocol leaves the blocks other than the data blocks
+unchanged, from logical values vanishing on the free blocks. -/
+theorem logicalCirc_offData (hCh : Ch.gate = tele hB hNp C) (hl : Ch.link = link hB C)
+    (y : Fin B → LogX H) (h1 : y (spare₁ hB) = 0) (h2 : y (spare₂ hB) = 0) {b : Fin B}
+    (hb : ∀ i, dataBlock hB i ≠ b) :
+    ∀ m, m ≤ C.length + 1 →
+      Ch.logicalCirc false (fun k => logMe (gate LB C k)) (2 * m) y b = y b
+  | 0, _ => rfl
+  | m + 1, hm => by
+    classical
+    obtain ⟨-, ih2, -⟩ := logicalCirc_two_mul hB hNp LB C Ch hCh hl y h1 h2 m (by omega)
+    have e : Ch.logicalCirc false (fun k => logMe (gate LB C k)) (2 * (m + 1)) y =
+        Ch.circStep false (fun k => logMe (gate LB C k)) (2 * m + 1)
+          (Ch.circStep false (fun k => logMe (gate LB C k)) (2 * m)
+            (Ch.logicalCirc false (fun k => logMe (gate LB C k)) (2 * m) y)) := rfl
+    rw [e, circStep_two hB hNp LB C Ch hCh hl (by omega) _ ih2, twoSteps_offData hB hNp LB _ _ hb]
+    exact logicalCirc_offData hCh hl y h1 h2 hb m (by omega)
+
+omit [DecidableEq K] in
+/-- The initial logical values vanish on the blocks other than the data blocks. -/
+theorem offData_of_mem {inp : Fin (2 * Np) → K → Bool} {y : Fin B → LogX H}
+    (hy : y ∈ initReadSpace (logRead H) (initL hB) (initR hB) (initCode LB inp)) {b : Fin B}
+    (hb : ∀ i, dataBlock hB i ≠ b) : y b = 0 :=
+  ((mem_initReadSpace_iff_pairRead (injective_init hB)).1 hy).2 b fun _ => ⟨hb _, hb _⟩
+
+/-- **The logical outcomes of the data blocks**: `logZRead` of the outcome of the `Z` basis and
+`logXRead` of the outcome of the `X` basis, on every data block. -/
+def readPairData : (Fin B → LogX H × LogZ H) →ₗ[F2] (Fin (2 * Np) → (K → F2) × (K → F2)) :=
+  LinearMap.pi fun i => (logZRead LB).prodMap (logXRead LB) ∘ₗ LinearMap.proj (dataBlock hB i)
+
+omit [DecidableEq K] in
+/-- The logical outcomes of one data block. -/
+theorem readPairData_apply (y : Fin B → LogX H × LogZ H) (i : Fin (2 * Np)) :
+    readPairData hB LB y i =
+      (logZRead LB (y (dataBlock hB i)).1, logXRead LB (y (dataBlock hB i)).2) :=
+  rfl
+
+/-- **The ideal law of the compiled protocol is the output law of the compiled circuit**: for
+every chain whose gates and links are the compiled schedule and every choice `fb` of the final
+bases of the blocks, the Born law of its logical circuit, with the logical actions of the
+compiled gates, on the logical CSS state of the initial pairs, measured block by block in the
+bases `fb` with the outcomes paired by `logPair`, and read by `logZRead` and `logXRead` on the
+data blocks, is the Born law of `stepCirc C` on the logical CSS state of `inputSpace inp`,
+measured in the bases `fb` of the data blocks with the outcomes paired by the dot product. -/
+theorem pushforward_readPairData_born (hCh : Ch.gate = tele hB hNp C)
+    (hl : Ch.link = link hB C) (inp : Fin (2 * Np) → K → Bool) (fb : Fin B → Bool) :
+    pushforward (readPairData hB LB)
+        (fun y => ‖LogicalCSS.mixedAmp (logPair H) fb
+          (LogicalCSS.permVec (Ch.logicalCirc false (fun k => logMe (gate LB C k))
+            (2 * (C.length + 1)))
+          (LogicalCSS.cssVec (initReadSpace (logRead H) (initL hB) (initR hB)
+            (initCode LB inp)))) y‖ ^ 2) =
+      fun x => ‖LogicalCSS.mixedAmp (bitPair K) (fun i => fb (dataBlock hB i))
+        (LogicalCSS.permVec (stepCirc C) (LogicalCSS.cssVec (inputSpace inp))) x‖ ^ 2 := by
+  rw [LogicalCSS.norm_mixedAmp_permVec_cssVec_sq _ logPair_nondeg_left logPair_nondeg_right,
+    LogicalCSS.norm_mixedAmp_permVec_cssVec_sq _ bitPair_nondeg_left bitPair_nondeg_right,
+    LogicalCSS.pushforward_unifOn]
+  congr 1
+  have hcomm : (readPairData hB LB).comp (LogicalCSS.selLin fb) =
+      (LogicalCSS.selLin fun i => fb (dataBlock hB i)).comp (readPairData hB LB) := by
+    refine LinearMap.ext fun p => funext fun i => ?_
+    simp only [LinearMap.comp_apply, readPairData_apply, LogicalCSS.selLin_apply,
+      LogicalCSS.selPair]
+    split_ifs <;> simp
+  rw [← Submodule.map_comp, hcomm, Submodule.map_comp, ← map_readData_logicalCirc hB hNp LB C Ch
+    hCh hl inp]
+  congr 1
+  have hoff : ∀ x ∈ (initReadSpace (logRead H) (initL hB) (initR hB) (initCode LB inp)).map
+      (Ch.logicalCirc false (fun k => logMe (gate LB C k)) (2 * (C.length + 1))).toLinearMap,
+      ∀ b, (∀ i, dataBlock hB i ≠ b) → x b = 0 := by
+    rintro _ ⟨y, hy, rfl⟩ b hb
+    obtain ⟨h1, h2⟩ := spare_eq_zero_of_mem hB LB hy
+    rw [LinearEquiv.coe_coe, logicalCirc_offData hB hNp LB C Ch hCh hl y h1 h2 hb _ le_rfl]
+    exact offData_of_mem hB LB hy hb
+  have hsum : ∀ x ∈ (initReadSpace (logRead H) (initL hB) (initR hB) (initCode LB inp)).map
+      (Ch.logicalCirc false (fun k => logMe (gate LB C k)) (2 * (C.length + 1))).toLinearMap,
+      ∀ z : Fin B → LogZ H, LogicalCSS.piPair (logPair H) x z =
+        LogicalCSS.piPair (bitPair K) (readData hB LB x)
+          (fun i => logXRead LB (z (dataBlock hB i))) := by
+    intro x hx z
+    rw [LogicalCSS.piPair_apply, LogicalCSS.piPair_apply]
+    refine (Fintype.sum_of_injective (dataBlock hB) (dataBlock_injective hB) _ _ (fun b hb => ?_)
+      fun i => (logPair_eq_dotProduct LB _ _).symm).symm
+    rw [hoff x hx b fun i h => hb ⟨i, h⟩, map_zero, LinearMap.zero_apply]
+  apply le_antisymm
+  · rintro _ ⟨p, ⟨hpx, hpz⟩, rfl⟩
+    exact ⟨⟨LogicalCSS.xPart p, hpx, rfl⟩, LogicalCSS.mem_annih.2 fun _ ⟨x, hx, hxe⟩ =>
+      hxe ▸ (hsum x hx (LogicalCSS.zPart p)).symm.trans (LogicalCSS.mem_annih.1 hpz x hx)⟩
+  · rintro q ⟨⟨x, hx, hxq⟩, hqz⟩
+    choose g hg using exists_logXRead_eq LB
+    let z : Fin B → LogZ H := fun b => if h : (b : ℕ) < 2 * Np then g (q ⟨b, h⟩).2 else 0
+    have hz : ∀ i, z (dataBlock hB i) = g (q i).2 := fun i => by simp [z, dataBlock]
+    refine ⟨fun b => (x b, z b), ⟨hx, LogicalCSS.mem_annih.2 fun x' hx' => ?_⟩,
+      funext fun i => ?_⟩
+    · have e : (fun i => logXRead LB (LogicalCSS.zPart (fun b => (x b, z b)) (dataBlock hB i))) =
+          LogicalCSS.zPart q := funext fun i => by
+        simp only [LogicalCSS.zPart_apply, hz, hg]
+      rw [hsum x' hx', e]
+      exact LogicalCSS.mem_annih.1 hqz _ ⟨x', hx', rfl⟩
+    · have h1 := congrFun hxq i
+      rw [readData_apply, LogicalCSS.xPart_apply] at h1
+      simp only [readPairData_apply, hz, hg, h1]
+
 end Logical
 
 variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
@@ -931,16 +1110,18 @@ def finData (T : ℕ) : Finset (Fin (T + 1) × Fin B) :=
 theorem mem_finData (T : ℕ) (i : Fin (2 * Np)) : (Fin.last T, dataBlock hB i) ∈ finData hB T :=
   mem_image_of_mem _ (mem_univ i)
 
-/-- **The logical bits read at the end**: `logZRead` of every data block. -/
-def readFin (LB : (hgpEngineCode H).LogicalBasis K) (T : ℕ) :
-    (finData hB T → LogX H) → Fin (2 * Np) → K → F2 :=
-  fun r i => logZRead LB (r ⟨_, mem_finData hB T i⟩)
+/-- **The logical outcomes read at the end**: `logZRead` of the outcome of the `Z` basis and
+`logXRead` of the outcome of the `X` basis of every data block. -/
+def readPairFin (LB : (hgpEngineCode H).LogicalBasis K) (T : ℕ) :
+    (finData hB T → LogX H × LogZ H) → Fin (2 * Np) → (K → F2) × (K → F2) :=
+  fun r i => (logZRead LB (r ⟨_, mem_finData hB T i⟩).1, logXRead LB (r ⟨_, mem_finData hB T i⟩).2)
 
-/-- Reading the read-out points of a law on block values is reading its data blocks. -/
-theorem pushforward_readFin (LB : (hgpEngineCode H).LogicalBasis K) (T : ℕ)
-    (μ : (Fin B → LogX H) → ℝ) :
-    pushforward (readFin hB LB T) (pushforward (fun y : Fin B → LogX H => fun x : finData hB T =>
-      y x.1.2) μ) = pushforward (readData hB LB) μ := by
+/-- Reading the read-out points of a law on block outcomes is reading its data blocks. -/
+theorem pushforward_readPairFin (LB : (hgpEngineCode H).LogicalBasis K) (T : ℕ)
+    (μ : (Fin B → LogX H × LogZ H) → ℝ) :
+    pushforward (readPairFin hB LB T)
+      (pushforward (fun y : Fin B → LogX H × LogZ H => fun x : finData hB T => y x.1.2) μ) =
+        pushforward (readPairData hB LB) μ := by
   rw [← pushforward_comp]
   rfl
 
@@ -992,8 +1173,10 @@ circuit `C` of logical CNOTs between arbitrary logical qubits of the data blocks
 `20 |C| + 2 + Np ≤ W ^ βt`, the compiled protocol, with the steps `S` of `C`
 (`LogicalCnot.steps`), is well scheduled, has syndrome-free initial pairs, admits physical data,
 has its read-out points at the end on occupied blocks, satisfies `PhysGuarantee` with the bounds
-of `constant_overhead_protocol_phys`, and the ideal law of `PhysBound` on the data blocks, read by
-`logZRead`, is the output law `cnotLaw inp C` of the circuit. -/
+of `constant_overhead_protocol_phys`, and for every choice `fb` of the final bases of the blocks
+the ideal law of `PhysBound` on the data blocks, read by `logZRead` after a measurement in the `Z`
+basis and by `logXRead` after a measurement in the `X` basis, is the output law
+`cnotLaw inp (fb ∘ dataBlock) C` of the circuit, every data block measured in its basis. -/
 theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
     (βt : ℕ) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
@@ -1017,12 +1200,12 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
           (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).PhysGuarantee
             (η / R * W) (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13)
             (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
-          pushforward (CnotCompile.readFin hB LB
+          ∀ fb : Fin B → Bool, pushforward (CnotCompile.readPairFin hB LB
               (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).rounds)
-            (pushforward (fun y : Fin B → LogX (F.H m) =>
+            (pushforward (fun y : Fin B → LogX (F.H m) × LogZ (F.H m) =>
                 fun x : CnotCompile.finData hB (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt
                   W m B LB hNp hB inp Cc).rounds => y x.1.2)
-              fun y => ‖LogicalCSS.permVec
+              fun y => ‖LogicalCSS.mixedAmp (logPair (F.H m)) fb (LogicalCSS.permVec
                 ((F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp
                   Cc).chain.logicalCirc false
                   (fun j => logMe ((F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp
@@ -1031,8 +1214,8 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
                   (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).init₁
                   (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).init₂
                   (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp
-                    Cc).initCode)) y‖ ^ 2) =
-            cnotLaw inp Cc := by
+                    Cc).initCode))) y‖ ^ 2) =
+            cnotLaw inp (fun i => fb (CnotCompile.dataBlock hB i)) Cc := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_protocol_phys hη βt
   refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
   obtain ⟨C, C', K₀, W₀, h2⟩ := h ε hε
@@ -1065,11 +1248,11 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
     CSSProtocol.initSynFree_of_pairCode _ _ _ (fun _ => rfl)
       (fun _ => CnotCompile.isLogicalCSS_inputCode LB inp _)
       (fun _ => CnotCompile.isLogicalCSS_inputCode LB inp _),
-    hd, CnotCompile.finData_occ hB hNp _ _, g, ?_⟩
-  rw [CnotCompile.pushforward_readFin]
-  refine (CnotCompile.pushforward_readData_born hB hNp LB _
+    hd, CnotCompile.finData_occ hB hNp _ _, g, fun fb => ?_⟩
+  rw [CnotCompile.pushforward_readPairFin]
+  refine (CnotCompile.pushforward_readPairData_born hB hNp LB _
     (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).chain rfl rfl
-    inp).trans ?_
+    inp fb).trans ?_
   rw [stepCirc_flatMap_steps]
   rfl
 

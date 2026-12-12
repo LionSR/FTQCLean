@@ -11,9 +11,9 @@ import FTQCLean.FT.Tower.PhysIdealRec
 Gottesman (`arXiv:1310.2984v3`, Sections 5–6) reads the logical Bell measurement of a teleported
 gate from the transversal measurements of its data block (in the `X` basis) and of its first
 ancilla block (in the `Z` basis), and the output of the computation from the final transversal
-`Z` measurements. This file computes these records for the physical circuit
-`SingleShotBlocks.Phys.Spec.circ` with all faults zero: each equals the corresponding part of the
-ideal point `Spec.idealPt` up to a stabilizer.
+measurements, each block in the `Z` or in the `X` basis. This file computes these records for
+the physical circuit `SingleShotBlocks.Phys.Spec.circ` with all faults zero: each equals the
+corresponding part of the ideal point `Spec.idealPt` up to a stabilizer.
 
 ## Main statements
 
@@ -25,8 +25,9 @@ ideal point `Spec.idealPt` up to a stabilizer.
   the start `t₀ = start + period k` of gate `k`, each up to a stabilizer of its type. By
   `Spec.idealPt_cnot_anc₁` and `Spec.idealPt_cnot_data` these are the `X` part of
   `idealPt t₀ anc₁ + idealPt t₀ data` and the `Z` part of `idealPt t₀ data + idealPt t₀ anc₁`.
-* `Spec.finalRec_add_mem`: **the final records** of a block live at the end are the `X` part of
-  its ideal point after the last round, up to a stabilizer.
+* `Spec.finalRec_add_mem`, `Spec.finalRecZ_add_mem`: **the final records** of a block live at
+  the end, measured in the `Z` (in the `X`) basis, are the `X` (the `Z`) part of its ideal
+  point after the last round, up to a stabilizer.
 * `Spec.record_circ_noFault`: the records of the circuit `Spec.circ` without faults are the records
   of these runs, with the tape extended by `0`.
 
@@ -147,8 +148,8 @@ omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- The first ancilla block of gate `k` is read out in the `Z` basis. -/
 theorem basis_lR_anc₁ (k : Fin Nt) (q : Q) :
     E.basis (E.lR (E.bellRound k).castSucc (E.chain.gate k).anc₁ q) = false := by
-  simp only [basis, lR, bellRound, Fin.val_castSucc, decide_eq_false_iff_not, not_exists,
-    not_and]
+  rw [E.basis_lR_of_lt (E.bellRound k).isLt, decide_eq_false_iff_not]
+  simp only [bellRound, Fin.val_castSucc, not_exists, not_and]
   intro k' hk' hd
   have h3 := E.chain.three_le_period
   have := E.eq_of_period_mul_add (a := k') (b := k) (r := 2) (r' := 2) (by omega) (by omega)
@@ -160,7 +161,7 @@ omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- The data block of gate `k` is read out in the `X` basis. -/
 theorem basis_lR_data (k : Fin Nt) (q : Q) :
     E.basis (E.lR (E.bellRound k).castSucc (E.chain.gate k).data q) = true := by
-  simp only [basis, lR, bellRound, Fin.val_castSucc, decide_eq_true_eq]
+  rw [E.basis_lR_of_lt (E.bellRound k).isLt, decide_eq_true_iff]
   exact ⟨k, rfl, rfl⟩
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
@@ -221,14 +222,29 @@ theorem bellRec_data_add_mem (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
 /-- **The final `Z` measurement of a block live at the end** (Gottesman `arXiv:1310.2984v3`,
 Section 6) records, without faults, the `X` part of its ideal point after the last round, up to
 a stabilizer. -/
-theorem finalRec_add_mem (ω : E.Lab → Bool) {i : Fin B} (hr : E.EndLive i) :
+theorem finalRec_add_mem (ω : E.Lab → Bool) {i : Fin B} (hr : E.EndLive i)
+    (hb : E.finalBasis i = false) :
     (fun q => bf ((run E.basis E.prog 0 ω 0).r (E.lR (Fin.last T) i q))) +
       Symp.x (E.idealPt ω (T - 1) i) ∈ LinearCode.ofGenerator E.HZ := by
   have h := E.blockBits_xSt_add_mem ω (T - 1) (by have := hr.1; omega) i hr.2
   rw [Nat.sub_add_cancel hr.1] at h
   convert h using 2
   funext q
-  rw [E.run_prog_r_final _ ω hr (fun q => E.basis_lR_last i q) q]
+  rw [E.run_prog_r_final _ ω hr (fun q => by rw [E.basis_lR_last, hb]) q]
+  rfl
+
+/-- **The final `X` measurement of a block live at the end** (Gottesman `arXiv:1310.2984v3`,
+Section 6) records, without faults, the `Z` part of its ideal point after the last round, up to
+a stabilizer. -/
+theorem finalRecZ_add_mem (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (ω : E.Lab → Bool)
+    {i : Fin B} (hr : E.EndLive i) (hb : E.finalBasis i = true) :
+    (fun q => bf ((run (fun l => !E.basis l) E.prog 0 ω 0).r (E.lR (Fin.last T) i q))) +
+      Symp.z (E.idealPt ω (T - 1) i) ∈ LinearCode.ofGenerator E.HX := by
+  have h := E.blockBits_zSt_add_mem hcomm ω (T - 1) (by have := hr.1; omega) i hr.2
+  rw [Nat.sub_add_cancel hr.1] at h
+  convert h using 2
+  funext q
+  rw [E.run_prog_r_final _ ω hr (fun q => by rw [E.basis_lR_last, hb]; rfl) q]
   rfl
 
 /-- **The records of the circuit without faults** are the records of the run of its program in

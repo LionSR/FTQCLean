@@ -101,17 +101,28 @@ theorem bellRecP_record_zero (ω : (E.circ rdo).L → Bool) :
     rfl
 
 /-- **The two descriptions of the ideal final records agree**: the final read-out of a block read
-by the controller from the record of the circuit without faults is the final record of the run
-without faults (`Spec.physFinalRec`) on the extended tape. -/
+by the controller from the record of the circuit without faults, in both components and reduced
+to the part read in the final basis of the block, is the final record of the run without faults
+(`Spec.physFinalRec`) on the extended tape. -/
 theorem rawR_record_zero_last (ω : (E.circ rdo).L → Bool) (i : Fin B) :
-    Symp.mk (E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i)) 0 =
+    basisPart (E.finalBasis i)
+        (Symp.mk (E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i))
+          (E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i))) =
       E.physFinalRec (CSSLine.ext ω) i := by
-  simp only [physFinalRec]
-  congr 1
-  funext q
-  simp only [rawR]
-  rw [E.ext_record_zero rdo, E.basis_lR_last]
-  rfl
+  unfold physFinalRec
+  cases hb : E.finalBasis i
+  · simp only [basisPart_false, Symp.x_mk, Bool.false_eq_true, ↓reduceIte]
+    congr 1
+    funext q
+    simp only [rawR]
+    rw [E.ext_record_zero rdo, E.basis_lR_last, hb]
+    rfl
+  · simp only [basisPart_true, Symp.z_mk, ↓reduceIte]
+    congr 1
+    funext q
+    simp only [rawR]
+    rw [E.ext_record_zero rdo, E.basis_lR_last, hb]
+    rfl
 
 /-! ### The facts on the record without faults used by the controller -/
 
@@ -157,19 +168,37 @@ theorem idealRec_record_zero (hd : E.DataLive) (hcomm : ∀ c c', ∑ q, E.HX c 
     refine E.mulVec_HZ_eq_zero hcomm (LinearCode.mem_ofGenerator.1 ?_)
     exact E.bellRec_data_add_mem hcomm (CSSLine.ext ω) hck
 
-/-- **The final read-out without faults of a block live at the end has zero syndrome.** -/
+/-- **The final read-out without faults of a block live at the end and measured in the `Z` basis
+has zero syndrome.** -/
 theorem mulVec_rawR_record_zero_last (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (hc : E.PairSynFree)
-    (ω : (E.circ rdo).L → Bool) {i : Fin B} (hi : E.EndLive i) :
+    (ω : (E.circ rdo).L → Bool) {i : Fin B} (hi : E.EndLive i) (hb : E.finalBasis i = false) :
     E.HX *ᵥ E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i) = 0 := by
   have hr : E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i) =
       Symp.x (E.physFinalRec (CSSLine.ext ω) i) := by
-    rw [← E.rawR_record_zero_last rdo ω i]
-    rfl
+    rw [← E.rawR_record_zero_last rdo ω i, hb, basisPart_false, Symp.x_mk, Symp.x_mk]
+  have hm := E.finalRec_add_mem (CSSLine.ext ω) hi hb
   rw [hr, eq_add_add_F2 (Symp.x (E.physFinalRec (CSSLine.ext ω) i))
     (Symp.x (E.idealPt (CSSLine.ext ω) (T - 1) i)),
     Matrix.mulVec_add, (E.mem_synFree.1 (E.idealPt_mem hc _ _ _)).1, zero_add]
-  exact E.mulVec_HX_eq_zero hcomm (LinearCode.mem_ofGenerator.1 (E.finalRec_add_mem _ hi))
+  refine E.mulVec_HX_eq_zero hcomm (LinearCode.mem_ofGenerator.1 ?_)
+  simpa only [physFinalRec, hb, Bool.false_eq_true, ↓reduceIte, Symp.x_mk] using hm
+
+/-- **The final read-out without faults of a block live at the end and measured in the `X` basis
+has zero syndrome.** -/
+theorem mulVec_rawR_record_zero_lastZ (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
+    (hc : E.PairSynFree)
+    (ω : (E.circ rdo).L → Bool) {i : Fin B} (hi : E.EndLive i) (hb : E.finalBasis i = true) :
+    E.HZ *ᵥ E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i) = 0 := by
+  have hr : E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i) =
+      Symp.z (E.physFinalRec (CSSLine.ext ω) i) := by
+    rw [← E.rawR_record_zero_last rdo ω i, hb, basisPart_true, Symp.z_mk, Symp.z_mk]
+  have hm := E.finalRecZ_add_mem hcomm (CSSLine.ext ω) hi hb
+  rw [hr, eq_add_add_F2 (Symp.z (E.physFinalRec (CSSLine.ext ω) i))
+    (Symp.z (E.idealPt (CSSLine.ext ω) (T - 1) i)),
+    Matrix.mulVec_add, (E.mem_synFree.1 (E.idealPt_mem hc _ _ _)).2, zero_add]
+  refine E.mulVec_HZ_eq_zero hcomm (LinearCode.mem_ofGenerator.1 ?_)
+  simpa only [physFinalRec, hb, ↓reduceIte, Symp.z_mk] using hm
 
 /-! ### The labels of the encoding networks -/
 
@@ -292,8 +321,9 @@ the engine with the tape quantities** (Gottesman `arXiv:1310.2984v3`, §§5–6)
 pattern `F` without faults on the encoding networks and a tape `ω`, the controller's final
 read-out of a block live at the end is `SingleShotCSS.teleOut` of the error vectors `errX F`,
 `errZ F` with the noiseless Bell records `idealRec` and the noiseless final points `idealRun` of
-the tape quantities `tapeInit`, `tapeAncL`, `tapeAncR` of the extended tape, for frame maps
-preserving the stabilizers and a `Z`-basis read-out vanishing on them. -/
+the tape quantities `tapeInit`, `tapeAncL`, `tapeAncR` of the extended tape, read by `rd` after
+the part read in the final basis of the block (`basisPart`), for frame maps preserving the
+stabilizers and a read-out vanishing on them. -/
 theorem physOut_record_eq_teleOut (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
     (hd : E.DataLive) (hL : E.LinkLive) (hc : E.PairSynFree) {Out : Type}
     (rdo : (E.Lab → Bool) → Out) (F : (E.circ rdo).L → Fault)
@@ -303,10 +333,11 @@ theorem physOut_record_eq_teleOut (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
     (hΓ : ∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H) {O : Type*} [AddCommGroup O]
     [Module F2 O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
-    (hrdx : ∀ v, rd v = rd (Symp.mk (Symp.x v) 0)) {i : Fin B} (hi : E.EndLive i) :
+    {i : Fin B} (hi : E.EndLive i) :
     E.physOut decS decS₁ (zDecS decS) (zDecS₁ decS₁) Γ rd (CSSLine.ext ((E.circ rdo).record F ω))
         (Fin.last T, i) =
-      teleOut H E.chain (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ Γ rd 0
+      teleOut H E.chain (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ Γ
+        (rd ∘ₗ basisPart (E.finalBasis i)) 0
         (E.chain.idealRec TeleChain.linkSymp (E.tapeInit (CSSLine.ext ω))
           (E.tapeAncL (CSSLine.ext ω)) (E.tapeAncR (CSSLine.ext ω)))
         (fun m => E.chain.idealRun TeleChain.linkSymp (E.tapeInit (CSSLine.ext ω))
@@ -314,21 +345,20 @@ theorem physOut_record_eq_teleOut (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H
         (E.errX (CSSLine.ext F)) (E.errZ (CSSLine.ext F)) (Fin.last T, i) := by
   have hcomm := E.hcomm_of_hgp hHX hHZ
   have hS := E.stab_eq_hgpSympStab hHX hHZ
-  rw [E.physOut_record hHX hHZ hd hL rdo F hF ω decS decS₁ Γ rd hrdx
+  rw [E.physOut_record hHX hHZ hd hL rdo F hF ω decS decS₁ Γ rd
     (E.idealRec_record_zero rdo hd hcomm hc ω) hi
-    (E.mulVec_rawR_record_zero_last rdo hcomm hc ω hi)]
-  refine teleOut_congr H E.chain _ _ decS decS₁ Γ rd 0 E.stab
-    ((LinearCode.ofGenerator E.HZ).comap Symp.x) (fun k s hs => by rw [hS] at hs ⊢; exact hΓ k s hs)
+    (E.mulVec_rawR_record_zero_last rdo hcomm hc ω hi)
+    (E.mulVec_rawR_record_zero_lastZ rdo hcomm hc ω hi)]
+  refine teleOut_congr H E.chain _ _ decS decS₁ Γ _ 0 E.stab
+    (E.stab.comap (basisPart (E.finalBasis i)))
+    (fun k s hs => by rw [hS] at hs ⊢; exact hΓ k s hs)
     (fun e F hF i => TeleChain.linkSymp_mem_sumStab _ _ e F hF i)
-    (fun s hs => (E.mem_stab.1 hs).1) (fun s hs => ?_) (fun k => ?_) _ _ ?_
-  · rw [hrdx]
-    refine hrd _ ?_
-    rw [← hS]
-    exact E.mem_stab.2 ⟨hs, by rw [Symp.z_mk]; exact Submodule.zero_mem _⟩
+    (fun s hs => E.basisPart_mem_stab _ hs)
+    (fun s hs => hrd (basisPart _ s) (by rw [← hS]; exact hs)) (fun k => ?_) _ _ ?_
   · rw [E.bellRecP_record_zero rdo ω]
     exact E.physBellRec_add_idealRec_mem hL hcomm _ (E.cnotAt_of_dataLive hd k)
-  · rw [E.rawR_record_zero_last rdo ω i, Submodule.mem_comap, map_add]
-    exact E.physFinalRec_add_idealRun_mem hL _ hi
+  · rw [Submodule.mem_comap, map_add, E.rawR_record_zero_last rdo ω i]
+    exact E.physFinalRec_add_idealRun_mem hL hcomm _ hi
 
 /-! ### The tape quantities under the uniform tape -/
 
@@ -559,7 +589,8 @@ step of the proof of `Spec.tvDist_towerLaw_le` on the intermediate circuit: the 
 the controller's final read-outs at the points `fin`, all at the end on blocks live at the end,
 is the law, under the joint noise and an independent uniform tape on the labels of the circuit,
 of the corrected output `teleOut` of the noiseless Bell records and final points of the tape
-quantities and of the error vectors `errX`, `errZ` of the fault pattern of the sample. -/
+quantities and of the error vectors `errX`, `errZ` of the fault pattern of the sample, the
+read-out of each point after the part read in the final basis of its block (`basisPart`). -/
 theorem physLaw_eq_frame (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
     (hd : E.DataLive) (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -567,7 +598,7 @@ theorem physLaw_eq_frame (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
     (hΓ : ∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H) {O : Type} [AddCommGroup O]
     [Module F2 O] [DecidableEq O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
-    (hrd : ∀ s ∈ hgpSympStab H, rd s = 0) (hrdx : ∀ v, rd v = rd (Symp.mk (Symp.x v) 0))
+    (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
     (fin : Finset (Fin (T + 1) × Fin B)) (hfinL : ∀ m ∈ fin, m.1 = Fin.last T ∧ E.EndLive m.2)
     {Ot : Type} (X : Fin (Nt + Ni) → FTQCLean.Tower.OutCirc Ot (Qb κ ι ⊕ Qb κ ι))
     (n : Fin (Nt + Ni) → ℕ) (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
@@ -577,7 +608,7 @@ theorem physLaw_eq_frame (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
       pushforward
         (fun ωr : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) × (E.labs → Bool) =>
           fun m : fin => teleOut H E.chain (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁
-            Γ rd 0
+            Γ (rd ∘ₗ basisPart (E.finalBasis m.1.2)) 0
             (E.chain.idealRec TeleChain.linkSymp (E.tapeInit (CSSLine.ext ωr.2))
               (E.tapeAncL (CSSLine.ext ωr.2)) (E.tapeAncR (CSSLine.ext ωr.2)))
             (fun m => E.chain.idealRun TeleChain.linkSymp (E.tapeInit (CSSLine.ext ωr.2))
@@ -595,6 +626,6 @@ theorem physLaw_eq_frame (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
   obtain ⟨⟨t, i⟩, hm⟩ := m
   obtain ⟨rfl, hi⟩ := hfinL _ hm
   exact E.physOut_record_eq_teleOut hHX hHZ hd hL hc _ _ (E.encFree_physFault X n ω) r decS
-    decS₁ Γ hΓ rd hrd hrdx hi
+    decS₁ Γ hΓ rd hrd hi
 
 end SingleShotBlocks.Phys.Spec

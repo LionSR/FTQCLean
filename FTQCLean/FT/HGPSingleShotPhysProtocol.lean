@@ -24,9 +24,9 @@ the protocol. The bound for the protocol and its family form are stated in
 The physical circuit of a protocol `Pr` (`CSSProtocol.physSpec`) has the chain of teleported
 gates, the codes of the pairs, the initial pairs and the slots of `Pr`, the checks of `hgp H H`,
 and the data `CSSProtocol.PhysData`: a pivot basis of the code of every pair (the encoding
-network of the intermediate circuit `Spec.circ`, which the composite circuit does not run) and an
-extraction slot of `Pr.S₀` steps with the `X` checks first
-(`ExtractionSchedule.XFirst`).
+network of the intermediate circuit `Spec.circ`, which the composite circuit does not run), an
+extraction slot of `Pr.S₀` steps with the `X` checks first (`ExtractionSchedule.XFirst`), and the
+basis of the final measurement of every block.
 
 ## The noise
 
@@ -63,7 +63,7 @@ adversary's kernel that depends on the fault set only, the Pauli frames of the t
 a shift of the controller's record, syndromes extracted with bare ancillas, the `X` checks first
 (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`), only logical CSS gates, the gates run
 one after the other, the outputs of the towers are the qubits of the blocks without transfer
-locations, the final read-out is in the `Z` basis, and classical computation takes no time step
+locations, and classical computation takes no time step
 and no location; in addition, the initial preparations of the data qubits carry no counted location
 (`docs/paper-gaps/gottesman_unencoding.tex`).
 
@@ -135,9 +135,10 @@ variable {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni)
 /-! ### The physical circuit of a protocol -/
 
 /-- **The data of the physical circuit of a protocol not fixed by the protocol**: a pivot basis
-of the code of every pair, which fixes its encoding network, and an extraction slot of `Pr.S₀`
+of the code of every pair, which fixes its encoding network, an extraction slot of `Pr.S₀`
 steps with every `CNOT` of the `Z`-type checks `hgpHX H H` before every `CNOT` of the `X`-type
-checks `hgpHZ H H` (`ExtractionSchedule.XFirst`). -/
+checks `hgpHZ H H` (`ExtractionSchedule.XFirst`), and the basis of the final measurement of every
+block (`false`: the `Z` basis, `true`: the `X` basis). -/
 structure PhysData where
   /-- A pivot basis of the code of each pair. -/
   enc : ∀ c, PivotBasis (Pr.code c)
@@ -146,13 +147,15 @@ structure PhysData where
   /-- The steps of the `CNOT`s of the checks `hgpHZ H H` in a slot. -/
   τZ : ι × κ → Qb κ ι → Fin Pr.S₀
   xFirst : XFirst (hgpHX H H) (hgpHZ H H) τX τZ
+  /-- The basis of the final measurement of each block: `false` for `Z`, `true` for `X`. -/
+  finalBasis : Fin B → Bool
 
 /-- **The physical circuit of a protocol** (Gottesman `arXiv:1310.2984v3`, §§3–6): the chain of
 teleported gates, the initial pairs and the codes of the pairs of `Pr` (the ancilla pairs of the
 gates, then the initial pairs), the checks of `hgp H H`, the `s` slots of `S₀` steps of `Pr`
-assigned to the blocks by `modSlot`, and the encoding networks and extraction slot of `d`. The
-initial blocks are distinct (`hinj`), and initial pair `j` is injected at round `period j`, before
-the first gate starts at round `period Ni`. -/
+assigned to the blocks by `modSlot`, and the encoding networks, extraction slot and final bases
+of `d`. The initial blocks are distinct (`hinj`), and initial pair `j` is injected at round
+`period j`, before the first gate starts at round `period Ni`. -/
 def physSpec (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (d : Pr.PhysData) :
     Phys.Spec B Pr.rounds Nt Ni (Qb κ ι) (κ × ι) (ι × κ) where
   chain := Pr.chain
@@ -170,6 +173,7 @@ def physSpec (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (d : P
   τX := d.τX
   τZ := d.τZ
   xFirst := d.xFirst
+  finalBasis := d.finalBasis
 
 /-- **The codes of the initial pairs have no syndrome on either block**: the `X` words of every
 initial code are annihilated blockwise by `hgpHX H H`, the words of its dual blockwise by

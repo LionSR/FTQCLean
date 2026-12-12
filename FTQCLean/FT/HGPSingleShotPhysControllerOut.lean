@@ -151,7 +151,8 @@ def bellT (k : Fin Nt) : Fin T :=
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 theorem basis_lR_measTime_anc₁ (k : Fin Nt) (q : Q) :
     E.basis (E.lR (E.chain.measTime k) (E.chain.gate k).anc₁ q) = false := by
-  simp only [basis, lR, TeleChain.measTime, decide_eq_false_iff_not, not_exists, not_and]
+  rw [E.basis_lR_of_lt (E.period_mul_add_two_lt k), decide_eq_false_iff_not]
+  simp only [TeleChain.measTime, not_exists, not_and]
   intro k' hk' hd
   have := E.chain.eq_of_period_mul_add_eq (k := k') (k' := k) (r := 2) (by omega)
   rw [Fin.ext this] at hd
@@ -160,7 +161,7 @@ theorem basis_lR_measTime_anc₁ (k : Fin Nt) (q : Q) :
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 theorem basis_lR_measTime_data (k : Fin Nt) (q : Q) :
     E.basis (E.lR (E.chain.measTime k) (E.chain.gate k).data q) = true := by
-  simp only [basis, lR, TeleChain.measTime, decide_eq_true_eq]
+  rw [E.basis_lR_of_lt (E.period_mul_add_two_lt k), decide_eq_true_iff]
   exact ⟨k, rfl, rfl⟩
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
@@ -224,21 +225,23 @@ def decZ (decS : (Fin B × CZ → F2) → (Fin B × CZ → F2) × (Fin B × Q �
   decOfRec E.HZ (fun t => blin (E.chain.mat true t)) decS decS₁ (E.synZ rec) m (E.rawR rec m)
 
 /-- **The controller** (Gottesman `arXiv:1310.2984v3`, §§5–6): the final read-out of block `m.2`
-at the round boundary `m.1`, decoded in the `X` sector and corrected by the Pauli frame of the
-teleported gates (`TeleChain.frameRun`, with the corrections `Γ k`), kept from the decoded Bell
+at the round boundary `m.1`, decoded in both sectors, corrected by the Pauli frame of the
+teleported gates (`TeleChain.frameRun`, with the corrections `Γ k`) kept from the decoded Bell
 records of the gates (the `X` record of the first ancilla block and the `Z` record of the data
-block), read by `rd`. The decoders of the `X` sector are `decSX`, `decSX₁`, those of the `Z`
-sector `decSZ`, `decSZ₁`. -/
+block), reduced to the part read in the final basis of the block (`basisPart`: the `X` sector
+for a `Z` measurement, the `Z` sector for an `X` measurement), and read by `rd`. The decoders of
+the `X` sector are `decSX`, `decSX₁`, those of the `Z` sector `decSZ`, `decSZ₁`. -/
 def physOut {O : Type*} [AddCommGroup O] [Module F2 O]
     (decSX : (Fin B × CX → F2) → (Fin B × CX → F2) × (Fin B × Q → F2))
     (decSX₁ : (CX → F2) → (CX → F2) × (Q → F2))
     (decSZ : (Fin B × CZ → F2) → (Fin B × CZ → F2) × (Fin B × Q → F2))
     (decSZ₁ : (CZ → F2) → (CZ → F2) × (Q → F2)) (Γ : Fin Nt → Symp Q F2 →ₗ[F2] Symp Q F2)
     (rd : Symp Q F2 →ₗ[F2] O) (rec : E.Lab → Bool) (m : Fin (T + 1) × Fin B) : O :=
-  rd (Symp.mk (E.decX decSX decSX₁ rec m) 0 +
-    E.chain.frameRun TeleChain.linkSymp Γ 0 (fun k =>
-      Symp.mk (E.decX decSX decSX₁ rec (E.chain.measTime k, (E.chain.gate k).anc₁))
-        (E.decZ decSZ decSZ₁ rec (E.chain.measTime k, (E.chain.gate k).data))) Nt m.2)
+  rd (basisPart (E.finalBasis m.2)
+    (Symp.mk (E.decX decSX decSX₁ rec m) (E.decZ decSZ decSZ₁ rec m) +
+      E.chain.frameRun TeleChain.linkSymp Γ 0 (fun k =>
+        Symp.mk (E.decX decSX decSX₁ rec (E.chain.measTime k, (E.chain.gate k).anc₁))
+          (E.decZ decSZ decSZ₁ rec (E.chain.measTime k, (E.chain.gate k).data))) Nt m.2))
 
 /-- The ideal Bell record of gate `k` in a record: the `X` record of the first ancilla block and
 the `Z` record of the data block. -/
@@ -326,10 +329,10 @@ theorem rawR_record_data (hd : E.DataLive) (hF : E.EncFree (CSSLine.ext F)) (hL 
   exact E.phys_readout true (CSSLine.ext F) hF hL _ (E.bellT k)
     (E.readAt_bellT hd k _ (Or.inl rfl)) q hb
 
-/-- The `X` read-out of a block live in the last round at the last round boundary in the
+/-- The final read-out of a block live in the last round and measured in the `Z` basis, in the
 record. -/
 theorem rawR_record_last (hF : E.EncFree (CSSLine.ext F)) (hL : E.LinkLive) {i : Fin B}
-    (hi : E.EndLive i) :
+    (hi : E.EndLive i) (hb : E.finalBasis i = false) :
     E.rawR (CSSLine.ext ((E.circ rdo).record F ω)) (Fin.last T, i) =
       E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i) +
         blk (dataG (fun t => blin (E.chain.mat false t)) (E.errX (CSSLine.ext F)).1
@@ -337,9 +340,24 @@ theorem rawR_record_last (hF : E.EncFree (CSSLine.ext F)) (hL : E.LinkLive) {i :
         fun q => (E.errX (CSSLine.ext F)).2 (Fin.last T, (i, q)) := by
   funext q
   simp only [rawR, Pi.add_apply, blk]
-  rw [E.bf_ext_record rdo F ω, E.basis_lR_last, add_assoc]
+  rw [E.bf_ext_record rdo F ω, E.basis_lR_last, hb, add_assoc]
   congr 1
-  exact E.phys_final false (CSSLine.ext F) hF hL _ hi q (E.basis_lR_last i q)
+  exact E.phys_final false (CSSLine.ext F) hF hL _ hi q (by rw [pbas, E.basis_lR_last, hb]; rfl)
+
+/-- The final read-out of a block live in the last round and measured in the `X` basis, in the
+record. -/
+theorem rawR_record_lastZ (hF : E.EncFree (CSSLine.ext F)) (hL : E.LinkLive) {i : Fin B}
+    (hi : E.EndLive i) (hb : E.finalBasis i = true) :
+    E.rawR (CSSLine.ext ((E.circ rdo).record F ω)) (Fin.last T, i) =
+      E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i) +
+        blk (dataG (fun t => blin (E.chain.mat true t)) (E.errZ (CSSLine.ext F)).1
+          (Fin.last T)) i +
+        fun q => (E.errZ (CSSLine.ext F)).2 (Fin.last T, (i, q)) := by
+  funext q
+  simp only [rawR, Pi.add_apply, blk]
+  rw [E.bf_ext_record rdo F ω, E.basis_lR_last, hb, add_assoc]
+  congr 1
+  exact E.phys_final true (CSSLine.ext F) hF hL _ hi q (by rw [pbas, E.basis_lR_last, hb]; rfl)
 
 end SingleShotBlocks.Phys.Spec
 
@@ -355,10 +373,10 @@ set_option synthInstance.maxSize 4096 in
 /-- **The controller outputs the engine's corrected read-out** (Gottesman `arXiv:1310.2984v3`,
 §§5–6): for the hypergraph-product code `hgp H H`, on the record of the physical circuit with a
 fault pattern `F` without faults on the encoding networks, with disjoint injections and with
-links between live blocks, the controller's final read-out of a block live in the last round, at
-the last round boundary, is `SingleShotCSS.teleOut` of the error vectors `errX F`, `errZ F`, with
-the ideal Bell records and the ideal final read-out read from the record of the fault-free circuit
-on the same tape. The read-out `rd` sees only the `X` part of the corrected outcome. -/
+links between live blocks, the controller's final read-out of a block `i` live in the last round,
+at the last round boundary, is `SingleShotCSS.teleOut` of the error vectors `errX F`, `errZ F`
+read by `rd` after `basisPart (finalBasis i)`, with the ideal Bell records and the ideal final
+read-out read from the record of the fault-free circuit on the same tape. -/
 theorem physOut_record (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) {Out : Type} (rdo : (E.Lab → Bool) → Out)
     (F : (E.circ rdo).L → Fault)
@@ -367,14 +385,18 @@ theorem physOut_record (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2) {O : Type*} [AddCommGroup O]
     [Module F2 O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
-    (hrdx : ∀ v, rd v = rd (Symp.mk (Symp.x v) 0))
     (h0 : E.IdealRec (CSSLine.ext ((E.circ rdo).record 0 ω))) {i : Fin B} (hi : E.EndLive i)
-    (hf : E.HX *ᵥ E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i) = 0) :
+    (hfX : E.finalBasis i = false →
+      E.HX *ᵥ E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i) = 0)
+    (hfZ : E.finalBasis i = true →
+      E.HZ *ᵥ E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i) = 0) :
     E.physOut decS decS₁ (zDecS decS) (zDecS₁ decS₁) Γ rd (CSSLine.ext ((E.circ rdo).record F ω))
         (Fin.last T, i) =
-      teleOut H E.chain (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ Γ rd 0
+      teleOut H E.chain (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ Γ
+        (rd ∘ₗ basisPart (E.finalBasis i)) 0
         (E.bellRecP (CSSLine.ext ((E.circ rdo).record 0 ω)))
-        (fun m => Symp.mk (E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) m) 0)
+        (fun m => Symp.mk (E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) m)
+          (E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) m))
         (E.errX (CSSLine.ext F)) (E.errZ (CSSLine.ext F)) (Fin.last T, i) := by
   have hX : ∀ m, E.HX *ᵥ E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) m = 0 →
       E.rawR (CSSLine.ext ((E.circ rdo).record F ω)) m =
@@ -387,16 +409,18 @@ theorem physOut_record (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E
             decS decS₁ m (E.errX (CSSLine.ext F)).1 (E.errX (CSSLine.ext F)).2 := by
     intro m hm hr
     rw [decX, E.synX_record rdo hF hL h0, hr, decOfRec_eq _ _ _ _ _ _ _ _ _ hm, hHX]
-  have hZ : ∀ k, E.decZ (zDecS decS) (zDecS₁ decS₁) (CSSLine.ext ((E.circ rdo).record F ω))
-      (E.chain.measTime k, (E.chain.gate k).data) =
-        E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω))
-            (E.chain.measTime k, (E.chain.gate k).data) +
+  have hZ : ∀ m, E.HZ *ᵥ E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) m = 0 →
+      E.rawR (CSSLine.ext ((E.circ rdo).record F ω)) m =
+        E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) m +
+          blk (dataG (fun t => blin (E.chain.mat true t)) (E.errZ (CSSLine.ext F)).1 m.1) m.2 +
+          (fun q => (E.errZ (CSSLine.ext F)).2 (m.1, (m.2, q))) →
+      E.decZ (zDecS decS) (zDecS₁ decS₁) (CSSLine.ext ((E.circ rdo).record F ω)) m =
+        E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) m +
           measDec (hgpHZ H H) (stagger E.slot E.τZ) (fun t => blin (E.chain.mat true t))
-            (zDecS decS) (zDecS₁ decS₁) (E.chain.measTime k, (E.chain.gate k).data)
-            (E.errZ (CSSLine.ext F)).1 (E.errZ (CSSLine.ext F)).2 := by
-    intro k
-    rw [decZ, E.synZ_record rdo hd hF hL h0, E.rawR_record_data rdo hd hF hL k,
-      decOfRec_eq _ _ _ _ _ _ _ _ _ (h0.bellZ k), hHZ]
+            (zDecS decS) (zDecS₁ decS₁) m (E.errZ (CSSLine.ext F)).1
+            (E.errZ (CSSLine.ext F)).2 := by
+    intro m hm hr
+    rw [decZ, E.synZ_record rdo hd hF hL h0, hr, decOfRec_eq _ _ _ _ _ _ _ _ _ hm, hHZ]
   have hd' : (fun k => Symp.mk
       (E.decX decS decS₁ (CSSLine.ext ((E.circ rdo).record F ω))
         (E.chain.measTime k, (E.chain.gate k).anc₁))
@@ -408,12 +432,27 @@ theorem physOut_record (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E
           (E.chain.measTime k, (E.chain.gate k).anc₁)
           (E.chain.measTime k, (E.chain.gate k).data) := by
     funext k
-    rw [hX _ (h0.bellX k) (E.rawR_record_anc₁ rdo hd hF hL k), hZ k]
+    rw [hX _ (h0.bellX k) (E.rawR_record_anc₁ rdo hd hF hL k),
+      hZ _ (h0.bellZ k) (E.rawR_record_data rdo hd hF hL k)]
     funext s
     rcases s with q | q <;> rfl
-  unfold physOut teleOut
-  rw [hd', map_add, map_add, hrdx (_ + sympMeasDec _ _ _ _ _ _ _ _ _ _),
-    hX _ hf (E.rawR_record_last rdo hF hL hi)]
-  rfl
+  have hfin : basisPart (E.finalBasis i) (Symp.mk
+      (E.decX decS decS₁ (CSSLine.ext ((E.circ rdo).record F ω)) (Fin.last T, i))
+      (E.decZ (zDecS decS) (zDecS₁ decS₁) (CSSLine.ext ((E.circ rdo).record F ω))
+        (Fin.last T, i))) =
+      basisPart (E.finalBasis i)
+        (Symp.mk (E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i))
+          (E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i)) +
+        sympMeasDec H E.chain (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁
+          (E.errX (CSSLine.ext F)) (E.errZ (CSSLine.ext F)) (Fin.last T, i) (Fin.last T, i)) := by
+    cases hb : E.finalBasis i
+    · rw [basisPart_false, basisPart_false, hX _ (hfX hb) (E.rawR_record_last rdo hF hL hi hb)]
+      rfl
+    · rw [basisPart_true, basisPart_true, hZ _ (hfZ hb) (E.rawR_record_lastZ rdo hF hL hi hb)]
+      rfl
+  dsimp only [physOut, teleOut]
+  rw [hd', LinearMap.comp_apply]
+  congr 1
+  rw [map_add, map_add, hfin]
 
 end SingleShotBlocks.Phys.Spec

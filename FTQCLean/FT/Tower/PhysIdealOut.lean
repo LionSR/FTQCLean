@@ -26,7 +26,8 @@ output of the physical circuit is the noiseless one.
 * `SingleShotBlocks.Phys.Spec.idealOut_phys_eq`: **the corrected output of the physical circuit
   without faults is the noiseless corrected output** of the tape quantities `Spec.tapeInit`,
   `Spec.tapeAncL`, `Spec.tapeAncR`, for every block live at the end; the final record enters
-  only through its `X` part, as for a read-out with `rd v = rd (Symp.mk (Symp.x v) 0)`.
+  only through its part read in the final basis of the block, as for a read-out with
+  `rd v = rd (basisPart (finalBasis i) v)`.
 
 This file adds no restriction beyond the scope restriction of
 `FTQCLean.FT.Tower.PhysCircuit`.
@@ -144,29 +145,31 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
 
 /-- **The corrected output of the physical circuit without faults is the noiseless one**
 (Gottesman `arXiv:1310.2984v3`, Sections 5–6): for frame maps preserving the stabilizer group
-`Spec.stab` and a read-out vanishing on it and reading only the `X` part, the corrected outcome
-of the physical Bell records (`Spec.physBellRec`) and final records (`Spec.physFinalRec`) of a
-block live at the end is `idealOut` of the noiseless Bell records and final points of the tape
-quantities. -/
+`Spec.stab` and a read-out vanishing on it and reading only the part of a point read in the
+final basis of block `m.2` (`basisPart`), the corrected outcome of the physical Bell records
+(`Spec.physBellRec`) and final records (`Spec.physFinalRec`) of a block live at the end is
+`idealOut` of the noiseless Bell records and final points of the tape quantities. -/
 theorem idealOut_phys_eq (hL : E.LinkLive)
     (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (ω : E.Lab → Bool) (hcnot : ∀ k : Fin Nt, E.CnotAt (E.chain.start + E.chain.period * k + 1) k)
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
     (hΓ : ∀ k, ∀ s ∈ E.stab, Γ k s ∈ E.stab) (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
-    (hrd : ∀ s ∈ E.stab, rd s = 0) (hrdx : ∀ v, rd v = rd (Symp.mk (Symp.x v) 0))
-    (F0 : Fin B → Symp (Qb κ ι) F2) {m : Fin (T + 1) × Fin B} (hr : E.EndLive m.2) :
+    (hrd : ∀ s ∈ E.stab, rd s = 0) (F0 : Fin B → Symp (Qb κ ι) F2) {m : Fin (T + 1) × Fin B}
+    (hrdb : ∀ v, rd v = rd (basisPart (E.finalBasis m.2) v)) (hr : E.EndLive m.2) :
     idealOut E.chain Γ rd F0 (E.physBellRec ω) (fun m => E.physFinalRec ω m.2) m =
       idealOut E.chain Γ rd F0
         (E.chain.idealRec TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncL ω) (E.tapeAncR ω))
         (fun m => E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) Nt m.2) m := by
   refine idealOut_congr E.chain Γ rd F0 E.stab
-    ((LinearCode.ofGenerator E.HZ).comap Symp.x) hΓ
-    (fun e F hF i => TeleChain.linkSymp_mem_sumStab _ _ e F hF i) (fun s hs => (E.mem_stab.1 hs).1)
-    (fun s hs => ?_) (fun k => E.physBellRec_add_idealRec_mem hL hcomm ω (hcnot k)) ?_
-  · rw [hrdx]
-    exact hrd _ (E.mem_stab.2 ⟨hs, by rw [Symp.z_mk]; exact Submodule.zero_mem _⟩)
-  · rw [Submodule.mem_comap, map_add]
-    exact E.physFinalRec_add_idealRun_mem hL ω hr
+    (E.stab.comap (basisPart (E.finalBasis m.2))) hΓ
+    (fun e F hF i => TeleChain.linkSymp_mem_sumStab _ _ e F hF i)
+    (fun s hs => E.basisPart_mem_stab _ hs) (fun s hs => by rw [hrdb]; exact hrd _ hs)
+    (fun k => E.physBellRec_add_idealRec_mem hL hcomm ω (hcnot k)) ?_
+  have h := E.physFinalRec_add_idealRun_mem hL hcomm ω hr
+  rw [Submodule.mem_comap, map_add]
+  convert h using 2
+  unfold physFinalRec
+  split_ifs with hb <;> simp only [hb, basisPart_true, basisPart_false, Symp.x_mk, Symp.z_mk]
 
 end Spec
 

@@ -45,10 +45,10 @@ extracted in every round, whether it waits or takes part in a gate (Gottesman, S
 
 Before the first round every data qubit is prepared in `|0⟩` (fault-free labels; the identity on
 the initial state `|0…0⟩` of the circuit class, which makes every `CNOT` and measurement act on
-prepared qubits), and after the last round the blocks live at the end are measured in the `Z`
-basis. Nothing acts on a block that is not live, apart from that initial preparation. Commuting
-locations on disjoint qubits are written block after block; the record does not depend on that
-order.
+prepared qubits), and after the last round each block `i` live at the end is measured in the
+basis `finalBasis i` (`X` for `true`, `Z` for `false`). Nothing acts on a block that is not
+live, apart from that initial preparation. Commuting locations on disjoint qubits are written
+block after block; the record does not depend on that order.
 
 ## Labels
 
@@ -134,9 +134,24 @@ theorem record_add (F : C.L → Fault) (ω : C.L → Bool) :
 
 end CSSTower.Circuit
 
-/-! ### Programs on all labels -/
-
 namespace SingleShotBlocks.Phys
+
+/-! ### The part of a point read by a transversal measurement -/
+
+/-- **The part of a point read by a transversal measurement in the basis `b`**: its `X` part for
+a `Z` measurement (`b = false`) and its `Z` part for an `X` measurement (`b = true`). -/
+def basisPart {Q : Type*} (b : Bool) : Symp Q F2 →ₗ[F2] Symp Q F2 where
+  toFun v := Symp.mk (if b then 0 else Symp.x v) (if b then Symp.z v else 0)
+  map_add' v w := by cases b <;> simp
+  map_smul' c v := by cases b <;> simp [Symp.smul_mk]
+
+theorem basisPart_false {Q : Type*} (v : Symp Q F2) : basisPart false v = Symp.mk (Symp.x v) 0 :=
+  rfl
+
+theorem basisPart_true {Q : Type*} (v : Symp Q F2) : basisPart true v = Symp.mk 0 (Symp.z v) :=
+  rfl
+
+/-! ### Programs on all labels -/
 
 section Frag
 
@@ -260,8 +275,8 @@ rounds, the `Ni` initial pairs of distinct blocks `(init₁ j, init₂ j)`, the 
 `Nt + Ni` pairs (the ancilla pair of gate `k` at `Fin.castAdd Ni k`, the initial pair `j` at
 `Fin.natAdd Nt j`) with pivot bases whose encoding networks prepare them, the checks `HX`
 (`Z`-type, reading `X` errors) and `HZ` (`X`-type, reading `Z` errors) of the code of the blocks,
-the `XFirst` extraction slot of `S₀` steps given by `τX`, `τZ`, and the slot of each block among
-`s` slots. -/
+the `XFirst` extraction slot of `S₀` steps given by `τX`, `τZ`, the slot of each block among
+`s` slots, and the basis of the transversal measurement of each block after the last round. -/
 structure Spec (B T Nt Ni : ℕ) (Q CX CZ : Type) [Fintype Q] [DecidableEq Q] where
   /-- The chain of teleported gates. -/
   chain : TeleChain B T Nt
@@ -294,6 +309,9 @@ structure Spec (B T Nt Ni : ℕ) (Q CX CZ : Type) [Fintype Q] [DecidableEq Q] wh
   /-- The steps of the `CNOT`s of the checks `HZ` in a slot. -/
   τZ : CZ → Q → Fin S₀
   xFirst : XFirst HX HZ τX τZ
+  /-- The basis of the transversal measurement of each block after the last round: `true` for
+  the `X` basis, `false` for the `Z` basis. -/
+  finalBasis : Fin B → Bool
 
 /-- **The qubits of the physical circuit**: the data qubits of the blocks and a fresh ancilla for
 every check, block and round (`SingleShotCSS.CSSProtocol.Qubit` without the towers). -/
@@ -636,14 +654,17 @@ instance instDecidableEndLive (i : Fin B) : Decidable (E.EndLive i) := by
 /-- **The bases of the locations**: the data cells (waits and the transversal `CNOT`s, from the
 data block to the first ancilla block of a gate and from the control block to the target block of
 a link) have basis `false`; the ancilla cells follow
-`CSSTower.ExtProg.SlotBasis`; a read-out is an `X` measurement on the data block of a gate at its
-measurement time and a `Z` measurement otherwise; the encoding networks prepare `|+⟩` on the
-pivots and `|0⟩` elsewhere; the injections and initial preparations have basis `false`. -/
+`CSSTower.ExtProg.SlotBasis`; a read-out before the last round boundary is an `X` measurement on
+the data block of a gate at its measurement time and a `Z` measurement otherwise, and a read-out
+of block `i` after the last round is in the basis `finalBasis i`; the encoding networks prepare
+`|+⟩` on the pivots and `|0⟩` elsewhere; the injections and initial preparations have basis
+`false`. -/
 def basis : E.Lab → Bool
   | .inl (.inl (_, _, .inl _)) => false
   | .inl (.inl (_, _, .inr (a, j))) => ancBasis Sum.isLeft a j
   | .inl (.inr (b, (i, _))) =>
-    decide (∃ k : Fin Nt, E.chain.start + E.chain.period * k + 2 = (b : ℕ) ∧
+    if (b : ℕ) = T then E.finalBasis i
+    else decide (∃ k : Fin Nt, E.chain.start + E.chain.period * k + 2 = (b : ℕ) ∧
       (E.chain.gate k).data = i)
   | .inr (.inl (c, o)) => decide (o ∈ (E.enc c).piv)
   | .inr (.inr _) => false
@@ -675,15 +696,18 @@ theorem encBasis (c : Fin (Nt + Ni)) :
   ⟨fun _ => rfl, fun _ => rfl⟩
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
-/-- The read-outs after the last round are `Z` measurements. -/
-theorem basis_lR_last (i : Fin B) (q : Q) : E.basis (E.lR (Fin.last T) i q) = false := by
-  simp only [basis, lR, Fin.val_last, decide_eq_false_iff_not, not_exists, not_and]
-  intro k hk _
-  have h1 := E.chain.three_le_period
-  have h2 := E.chain.start_add_le
-  have h3 := Nat.mul_le_mul_left E.chain.period (show (k : ℕ) + 1 ≤ Nt from k.isLt)
-  rw [mul_add, mul_one] at h3
-  omega
+/-- The read-outs after the last round of block `i` are in the basis `finalBasis i`. -/
+theorem basis_lR_last (i : Fin B) (q : Q) :
+    E.basis (E.lR (Fin.last T) i q) = E.finalBasis i := by
+  simp only [basis, lR, Fin.val_last, ↓reduceIte]
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- A read-out before the last round boundary is an `X` measurement exactly on the data block of
+a gate at its measurement time. -/
+theorem basis_lR_of_lt {b : Fin (T + 1)} (hb : (b : ℕ) < T) (i : Fin B) (q : Q) :
+    E.basis (E.lR b i q) = decide (∃ k : Fin Nt, E.chain.start + E.chain.period * k + 2 =
+      (b : ℕ) ∧ (E.chain.gate k).data = i) := by
+  simp only [basis, lR, hb.ne, ↓reduceIte]
 
 /-- **The read-outs of round `t`** (offset `0`): the transversal measurements of the blocks
 measured at the boundary `t`. -/

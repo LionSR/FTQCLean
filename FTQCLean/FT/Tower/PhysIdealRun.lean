@@ -35,7 +35,8 @@ identifies the two and expresses the read-outs of a run without faults through t
 * `Spec.physBellRec_add_idealRec_mem`: **the Bell records of gate `k`** of a run without faults
   are the noiseless Bell record `idealRec` up to an element of the stabilizer group `Spec.stab`.
 * `Spec.physFinalRec_add_idealRun_mem`: **the final records** of a block live at the end are the
-  `X` part of its noiseless point after `Nt` steps, up to a stabilizer.
+  part of its noiseless point after `Nt` steps read in its final basis (`basisPart`), up to a
+  stabilizer.
 
 The hypotheses are `Spec.LinkLive` (the two blocks of every link are live in its
 round), `HX HZᵀ = 0` for the `Z` picture, and, for the Bell records of gate `k`, that its
@@ -477,10 +478,13 @@ noncomputable def physBellRec (ω : E.Lab → Bool) (k : Fin Nt) : Symp Q F2 :=
     (fun q => bf ((run (fun l => !E.basis l) E.prog 0 ω 0).r
       (E.lR (E.bellRound k).castSucc (E.chain.gate k).data q)))
 
-/-- **The final record of block `i` of a run without faults**: its final `Z` measurement, read in
-the `X` picture, as the `X` part of a point. -/
+/-- **The final record of block `i` of a run without faults**: its final measurement, in the
+basis `finalBasis i`, read in the picture in which it records. A `Z` measurement is read in the
+`X` picture as the `X` part of a point, an `X` measurement in the `Z` picture as the `Z` part. -/
 noncomputable def physFinalRec (ω : E.Lab → Bool) (i : Fin B) : Symp Q F2 :=
-  Symp.mk (fun q => bf ((run E.basis E.prog 0 ω 0).r (E.lR (Fin.last T) i q))) 0
+  if E.finalBasis i then
+    Symp.mk 0 fun q => bf ((run (fun l => !E.basis l) E.prog 0 ω 0).r (E.lR (Fin.last T) i q))
+  else Symp.mk (fun q => bf ((run E.basis E.prog 0 ω 0).r (E.lR (Fin.last T) i q))) 0
 
 /-- **The Bell records without faults are the noiseless Bell records** (Gottesman
 `arXiv:1310.2984v3`, Section 6), up to an element of the stabilizer group: the record of gate `k`
@@ -510,18 +514,37 @@ theorem physBellRec_add_idealRec_mem (hL : E.LinkLive)
   · convert hz using 1
     simp only [physBellRec, TeleChain.idealRec, map_add, Symp.z_mk]
 
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- The part of a stabilizer read in either basis is a stabilizer. -/
+theorem basisPart_mem_stab (b : Bool) {s : Symp Q F2} (hs : s ∈ E.stab) :
+    basisPart b s ∈ E.stab := by
+  obtain ⟨h1, h2⟩ := E.mem_stab.1 hs
+  cases b
+  · exact E.mem_stab.2 ⟨h1, Submodule.zero_mem _⟩
+  · exact E.mem_stab.2 ⟨Submodule.zero_mem _, h2⟩
+
 /-- **The final records without faults are the noiseless final points** (Gottesman
-`arXiv:1310.2984v3`, Section 6): for a block live at the end, the `X` part of its final record
-plus the `X` part of its noiseless point after all `Nt` steps lies in the span of `HZ`. -/
-theorem physFinalRec_add_idealRun_mem (hL : E.LinkLive) (ω : E.Lab → Bool)
-    {i : Fin B}
+`arXiv:1310.2984v3`, Section 6): for a block live at the end, its final record plus the part of
+its noiseless point after all `Nt` steps read in its final basis lies in `Spec.stab`. -/
+theorem physFinalRec_add_idealRun_mem (hL : E.LinkLive)
+    (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (ω : E.Lab → Bool) {i : Fin B}
     (hr : E.EndLive i) :
-    Symp.x (E.physFinalRec ω i) +
-      Symp.x (E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) Nt i) ∈
-        LinearCode.ofGenerator E.HZ := by
-  have h := E.finalRec_add_mem ω hr
-  rw [E.idealPt_last_eq_idealRun hL ω hr.1 hr.2] at h
-  exact h
+    E.physFinalRec ω i + basisPart (E.finalBasis i)
+      (E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) Nt i) ∈ E.stab := by
+  rw [← E.idealPt_last_eq_idealRun hL ω hr.1 hr.2]
+  cases hb : E.finalBasis i
+  · refine E.mem_stab.2 ⟨?_, ?_⟩
+    · simp only [physFinalRec, hb, Bool.false_eq_true, ↓reduceIte, basisPart_false, map_add,
+        Symp.x_mk]
+      exact E.finalRec_add_mem ω hr hb
+    · simp only [physFinalRec, hb, Bool.false_eq_true, ↓reduceIte, basisPart_false, map_add,
+        Symp.z_mk, add_zero]
+      exact Submodule.zero_mem _
+  · refine E.mem_stab.2 ⟨?_, ?_⟩
+    · simp only [physFinalRec, hb, ↓reduceIte, basisPart_true, map_add, Symp.x_mk, add_zero]
+      exact Submodule.zero_mem _
+    · simp only [physFinalRec, hb, ↓reduceIte, basisPart_true, map_add, Symp.z_mk]
+      exact E.finalRecZ_add_mem hcomm ω hr hb
 
 end Spec
 

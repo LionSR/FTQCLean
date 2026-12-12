@@ -49,7 +49,10 @@ the CNOT of its link (`TeleChain.linkStep`); on the `X` basis it acts by the cir
 `TeleChain.logicalCirc true` of the dual actions (`TeleChain.piPair_logicalCirc`). On alive
 blocks (`TeleChain.liveRun`: the two blocks of a link stay alive when both are) the logical run
 of each sector agrees with the logical circuit of that sector
-(`TeleChain.logicalRun_eq_logicalCirc`).
+(`TeleChain.logicalRun_eq_logicalCirc`). The blocks occupied from the blocks of the initial pairs
+(`TeleChain.occRun` of `TeleChain.initOcc`) are alive (`TeleChain.liveRun_of_occRun`), and on them
+the logical run does not see the values of the blocks holding no initial pair
+(`TeleChain.logicalRun_eq_zero_of_occRun`).
 
 Combined with `SingleShotCSS.TeleCSSBound.tvDist_le` this gives the bound in total variation
 between the protocol's corrected outcomes, each final block measured in its basis, and the Born
@@ -64,12 +67,15 @@ bits (`SingleShotCSS.zReadout_frame_logicalCnot`).
 ## Main definitions
 
 * `SingleShotBlocks.TeleChain.logicalRun`, `SingleShotBlocks.TeleChain.liveRun`,
+  `SingleShotBlocks.TeleChain.initOcc`, `SingleShotBlocks.TeleChain.occRun`,
   `SingleShotBlocks.TeleChain.linkXZ`.
 * `SingleShotBlocks.TeleChain.swapStep`, `SingleShotBlocks.TeleChain.logicalCirc`.
 * `SingleShotCSS.cnotLin`, `SingleShotCSS.cnotEquiv`, `SingleShotCSS.zReadout`.
 
 ## Main statements
 
+* `SingleShotBlocks.TeleChain.liveRun_of_occRun`,
+  `SingleShotBlocks.TeleChain.logicalRun_eq_zero_of_occRun`.
 * `SingleShotBlocks.TeleChain.logicalRun_eq_logicalCirc`,
   `SingleShotBlocks.TeleChain.piPair_logicalCirc`,
   `SingleShotBlocks.TeleChain.logicalLaw_eq_born`.
@@ -110,6 +116,97 @@ alive exactly when its data block is, and kills its data block and its first anc
 two blocks of a link stay alive when both are. A block is alive when `liveRun` is `1`. -/
 def liveRun : ℕ → Fin B → F2 :=
   C.blockRun linkLive (fun _ => 1) fun j x => x (C.gate j).data
+
+/-- **The blocks holding initial pairs**: `1` on the blocks `i₁ j`, `i₂ j` of the initial pairs,
+`0` elsewhere. -/
+def initOcc {Ni : ℕ} (i₁ i₂ : Fin Ni → Fin B) : Fin B → F2 :=
+  fun i => if ∃ j, i₁ j = i ∨ i₂ j = i then 1 else 0
+
+/-- **The occupied blocks** from the occupation `F0` at the start, in the dynamics of `liveRun`:
+step `j` occupies its output block exactly when its data block is occupied and frees its data
+block and its first ancilla block; the two blocks of a link stay occupied when both are. -/
+def occRun (F0 : Fin B → F2) : ℕ → Fin B → F2 :=
+  C.blockRun linkLive F0 fun j x => x (C.gate j).data
+
+private theorem f2_mul_eq_one {a b : F2} (h : a * b = 1) : a = 1 ∧ b = 1 := by
+  revert a b
+  decide
+
+/-- A link keeps the occupation larger on a larger occupation. -/
+theorem linkApply_live_mono (k : Fin Nt) {F G : Fin B → F2} (h : ∀ j, F j = 1 → G j = 1)
+    (i : Fin B) (hi : C.linkApply linkLive k F i = 1) : C.linkApply linkLive k G i = 1 := by
+  rcases hl : C.link k with _ | e
+  · rw [C.linkApply_of_none _ hl] at hi ⊢
+    exact h i hi
+  · rw [C.linkApply_of_some _ hl] at hi ⊢
+    simp only [linkLive] at hi ⊢
+    split_ifs at hi ⊢ with he
+    · obtain ⟨h1, h2⟩ := f2_mul_eq_one hi
+      rw [h _ h1, h _ h2, mul_one]
+    · exact h i hi
+
+/-- **The occupation grows with the occupation at the start.** -/
+theorem occRun_mono {F G : Fin B → F2} (h : ∀ i, F i = 1 → G i = 1) :
+    ∀ n i, C.occRun F n i = 1 → C.occRun G n i = 1 := by
+  intro n
+  induction n with
+  | zero => exact h
+  | succ n ih =>
+    intro i hi
+    by_cases hn : n < Nt
+    · simp only [occRun] at ih hi ⊢
+      rw [blockRun_succ _ _ _ _ hn] at hi ⊢
+      refine C.linkApply_live_mono _ (fun j hj => ?_) i hi
+      split_ifs at hj ⊢ with h2 h01
+      · exact ih _ hj
+      · exact absurd hj (by decide)
+      · exact ih _ hj
+    · simp only [occRun, blockRun, hn, dite_false] at ih hi ⊢
+      exact ih i hi
+
+/-- A block occupied from any occupation at the start is alive. -/
+theorem liveRun_of_occRun {F : Fin B → F2} {n : ℕ} {i : Fin B} (h : C.occRun F n i = 1) :
+    C.liveRun n i = 1 :=
+  C.occRun_mono (G := fun _ => 1) (fun _ _ => rfl) n i h
+
+/-- **The logical run of values vanishing on the occupied blocks at the start vanishes on the
+occupied blocks**, for a link action `lk` that writes `0` on the blocks kept occupied by the
+link when the values vanish on the occupied blocks (`hlk`). -/
+theorem logicalRun_eq_zero_of_occRun (lk : Fin B × Fin B → (Fin B → O) → Fin B → O)
+    (hlk : ∀ e (V : Fin B → O) (G : Fin B → F2), (∀ j, G j = 1 → V j = 0) →
+      ∀ i, linkLive e G i = 1 → lk e V i = 0)
+    (M : Fin Nt → O →ₗ[F2] O) {F0 : Fin B → F2} {x0 : Fin B → O}
+    (h0 : ∀ i, F0 i = 1 → x0 i = 0) :
+    ∀ n i, C.occRun F0 n i = 1 → C.logicalRun lk M x0 n i = 0 := by
+  intro n
+  induction n with
+  | zero => exact h0
+  | succ n ih =>
+    intro i hi
+    by_cases hn : n < Nt
+    · simp only [occRun, logicalRun] at ih hi ⊢
+      rw [blockRun_succ _ _ _ _ hn] at hi ⊢
+      have hpre : ∀ j, (if j = (C.gate ⟨n, hn⟩).anc₂ then
+            C.blockRun linkLive F0 (fun j x => x (C.gate j).data) n (C.gate ⟨n, hn⟩).data
+          else if j = (C.gate ⟨n, hn⟩).data ∨ j = (C.gate ⟨n, hn⟩).anc₁ then 0
+          else C.blockRun linkLive F0 (fun j x => x (C.gate j).data) n j) = 1 →
+          (if j = (C.gate ⟨n, hn⟩).anc₂ then
+            M ⟨n, hn⟩ (C.blockRun lk x0 (fun j x => M j (x (C.gate j).data)) n
+              (C.gate ⟨n, hn⟩).data)
+          else if j = (C.gate ⟨n, hn⟩).data ∨ j = (C.gate ⟨n, hn⟩).anc₁ then 0
+          else C.blockRun lk x0 (fun j x => M j (x (C.gate j).data)) n j) = 0 := by
+        intro j hj
+        split_ifs at hj ⊢ with h2 h01
+        · rw [ih _ hj, map_zero]
+        · rfl
+        · exact ih _ hj
+      rcases hl : C.link ⟨n, hn⟩ with _ | e
+      · rw [C.linkApply_of_none _ hl] at hi ⊢
+        exact hpre i hi
+      · rw [C.linkApply_of_some _ hl] at hi ⊢
+        exact hlk e _ _ hpre i hi
+    · simp only [occRun, logicalRun, blockRun, hn, dite_false] at ih hi ⊢
+      exact ih i hi
 
 /-- **One step of the logical circuit**: the contents of the data block and of the output block
 are exchanged, with `M` applied on the way to the output block and `M⁻¹` on the way back. -/
@@ -188,10 +285,6 @@ effected by the circuit; in the sector `true`, with the actions dual to those of
 def logicalCirc (rev : Bool) (Me : Fin Nt → O ≃ₗ[F2] O) : ℕ → (Fin B → O) ≃ₗ[F2] (Fin B → O)
   | 0 => LinearEquiv.refl F2 _
   | n + 1 => (logicalCirc rev Me n).trans (C.circStep rev Me n)
-
-private theorem f2_mul_eq_one {a b : F2} (h : a * b = 1) : a = 1 ∧ b = 1 := by
-  revert a b
-  decide
 
 omit [Module F2 O] in
 /-- A link agrees on two carried logical values on the blocks alive after it, when they agree on
@@ -320,6 +413,21 @@ theorem prod_linkSymp {Q : Type*} (rdx : Symp Q F2 →ₗ[F2] X0) (rdz : Symp Q 
     (e : Fin B × Fin B) (F : Fin B → Symp Q F2) (i : Fin B) :
     (rdx.prod rdz) (linkSymp e F i) = linkXZ e (fun j => (rdx.prod rdz) (F j)) i :=
   Prod.ext (rd_linkSymp rdx hrdX e F i) (rd_linkSymp_z rdz hrdZ e F i)
+
+omit [Module F2 X0] [Module F2 Y0] in
+/-- The action of a link on pairs writes `0` on the blocks it keeps occupied, when the pairs
+vanish on the occupied blocks. -/
+theorem linkXZ_eq_zero_of_live (e : Fin B × Fin B) (V : Fin B → X0 × Y0) (G : Fin B → F2)
+    (h : ∀ j, G j = 1 → V j = 0) (i : Fin B) (hi : linkLive e G i = 1) : linkXZ e V i = 0 := by
+  simp only [linkLive] at hi
+  simp only [linkXZ, linkAdd, linkPair, Bool.false_eq_true, ↓reduceIte, Prod.fst_swap,
+    Prod.snd_swap]
+  split_ifs at hi with he
+  · obtain ⟨h1, h2⟩ := f2_mul_eq_one hi
+    rcases he with rfl | rfl <;> simp [h _ h1, h _ h2]
+  · have h1 : i ≠ e.1 := fun h' => he (Or.inl h')
+    have h2 : i ≠ e.2 := fun h' => he (Or.inr h')
+    simp [h1, h2, h i hi]
 
 /-- **The logical run on pairs is the pair of the logical runs of the two sectors**: the
 `X` values run with the links `linkAdd false` and the actions `Mx`, the `Z` values with the

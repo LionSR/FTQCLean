@@ -28,11 +28,12 @@ to the protocols compiled from logical CNOT circuits.
 on a data block occupied in the schedule `SingleShotBlocks.schedOcc` and on two free ancilla
 blocks, and the two blocks of every link occupied after its gate), at least one gate, initial
 codes without syndrome (`CSSProtocol.InitSynFree`), the data of the physical circuit
-(`CSSProtocol.PhysData`), a set of read-out points at the end on blocks occupied at the end, a
-local stochastic fault-set law of rate `p` on the counted locations, and an adversary's kernel.
-Its conclusion compares the law of the controller's read-outs with the Born law of the logical
-circuit on the logical CSS state of the read-outs of the initial pairs
-(`SingleShotBlocks.Phys.initReadSpace`). That state need not be a product over the blocks: an
+(`CSSProtocol.PhysData`, which includes the basis of the final measurement of every block), a
+set of read-out points at the end on blocks occupied at the end, a local stochastic fault-set law
+of rate `p` on the counted locations, and an adversary's kernel. Its conclusion compares the law
+of the controller's read-outs with the Born law of the logical circuit on the logical CSS state of
+the read-outs of the initial pairs (`SingleShotBlocks.Phys.initReadSpace`), every block measured
+in its final basis (`LogicalCSS.mixedAmp`). That state need not be a product over the blocks: an
 initial encoded Bell pair (`CSSProtocol.initSynFree_of_eq_anc`) gives the diagonal on its two
 blocks.
 
@@ -40,19 +41,24 @@ The remaining data are fixed:
 
 * Decoders: `SingleShotCSS.ssfDecS`, `SingleShotCSS.ssfDecS₁`, terminal runs of the small-set-flip
   decoder (`SingleShot.exists_terminal`).
-* Read-out: `SingleShotCSS.logRead`, the class in the logical `X` space `C_Z^⊥ / C_X`
-  (`SingleShotCSS.LogX`) of the `X` part. Every logical CSS gate acts on it by the invertible map
-  `SingleShotCSS.logMe` (`logRead_frame`); invertibility follows from the commutation form of the
-  frame pair, so no logical basis is needed.
+* Read-out: after a measurement in the `Z` basis, `SingleShotCSS.logRead`, the class in the
+  logical `X` space `C_Z^⊥ / C_X` (`SingleShotCSS.LogX`) of the `X` part; after a measurement in
+  the `X` basis, `SingleShotCSS.logReadZ`, the class in the logical `Z` space `C_X^⊥ / C_Z`
+  (`SingleShotCSS.LogZ`) of the `Z` part. The two spaces are paired by the dot product
+  (`SingleShotCSS.logPair`, nondegenerate). Every logical CSS gate acts on them by the invertible
+  maps `SingleShotCSS.logMe` and `SingleShotCSS.logMeZ` (`logRead_frame`, `logReadZ_frame`),
+  which preserve the pairing (`logPair_logMe`); invertibility follows from the commutation form
+  of the frame pair, so no logical basis is needed.
 * Liveness: `SingleShotBlocks.Phys.Spec.liveN_mul_add_iff` computes the live blocks of the physical
   circuit from `schedOcc`, giving the liveness hypotheses of `Phys.Spec.tvDist_towerLaw_le`
   (`dataLive_of_schedOcc`, `linkLive_of_schedOcc`, `endLive_of_schedOcc`,
-  `liveRun_of_schedOcc`).
+  `occRun_of_schedOcc`).
 
 ## Main definitions
 
 * `SingleShotBlocks.schedOcc`, `SingleShotBlocks.IsWellScheduled`.
-* `SingleShotCSS.logRead`, `SingleShotCSS.logMe`, `SingleShotCSS.ssfDecS`,
+* `SingleShotCSS.logRead`, `SingleShotCSS.logMe`, `SingleShotCSS.logReadZ`,
+  `SingleShotCSS.logMeZ`, `SingleShotCSS.logPair`, `SingleShotCSS.ssfDecS`,
   `SingleShotCSS.ssfDecS₁`.
 * `SingleShotCSS.CSSProtocol.PhysBound`, `SingleShotCSS.CSSProtocol.PhysGuarantee`.
 
@@ -63,6 +69,9 @@ The remaining data are fixed:
 * `SingleShotCSSFamily.constant_overhead_protocol_phys`: the constant-overhead family satisfies
   `PhysGuarantee`, with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block, so that the number of
   blocks `B ≥ W / N` tends to infinity.
+* `SingleShotCSS.logPair_logRead`, `SingleShotCSS.logPair_logMe`: the pairing of the two
+  read-outs is the dot product of the `X` and `Z` parts of points of zero syndrome, and the
+  logical actions of a gate in the two bases preserve it.
 * `SingleShotCSS.map_cssPhase_anc`: the logical read-out space of the ancilla pair of a logical
   CSS gate `G` is the graph of `logMe G` (Gottesman `arXiv:1310.2984v3`, §6, line 441).
 * `SingleShotCSS.mem_initReadSpace_anc`: the same for a family of initial pairs, each the ancilla
@@ -84,7 +93,7 @@ statements here differ as follows.
   gate.
 * The syndromes are extracted with bare ancillas, the `X` checks first
   (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`).
-* The final read-out is `logRead`, in the `Z` basis, at points at the end on occupied blocks.
+* The final read-outs are at points at the end on occupied blocks.
 * The codes of the initial pairs have no syndrome (`InitSynFree`).
 * Initial pair `j` enters the engine at round `period · j`, before the first gate, and waits there
   as live blocks with noise and an extraction every round.
@@ -460,24 +469,25 @@ namespace TeleChain
 
 variable {B T : ℕ}
 
-/-- **The occupied blocks are alive in the logical run** of a chain when the data block of every
-gate is occupied when the gate starts and both blocks of every link are occupied after the gate
-of its step. -/
-theorem liveRun_of_schedOcc {Nt Ni : ℕ} (C : TeleChain B T Nt) (i₁ i₂ : Fin Ni → Fin B)
+/-- **The occupied blocks of a schedule are occupied in the logical run** of a chain
+(`occRun` from the blocks of the initial pairs, `initOcc`) when the data block of every gate is
+occupied when the gate starts and both blocks of every link are occupied after the gate of its
+step. -/
+theorem occRun_of_schedOcc {Nt Ni : ℕ} (C : TeleChain B T Nt) (i₁ i₂ : Fin Ni → Fin B)
     (hd : ∀ k : Fin Nt, schedOcc C.gate i₁ i₂ k (C.gate k).data = 1)
     (hl : ∀ (k : Fin Nt) (e : Fin B × Fin B), C.link k = some e →
       schedOcc C.gate i₁ i₂ (k + 1) e.1 = 1 ∧ schedOcc C.gate i₁ i₂ (k + 1) e.2 = 1) :
-    ∀ n i, schedOcc C.gate i₁ i₂ n i = 1 → C.liveRun n i = 1 := by
+    ∀ n i, schedOcc C.gate i₁ i₂ n i = 1 → C.occRun (initOcc i₁ i₂) n i = 1 := by
   intro n
   induction n with
-  | zero => intro i _; rfl
+  | zero => intro i hi; exact hi
   | succ n ih =>
     intro i hi
     by_cases hn : n < Nt
     · have hG : ∀ j, schedOcc C.gate i₁ i₂ (n + 1) j = 1 →
-          (if j = (C.gate ⟨n, hn⟩).anc₂ then C.liveRun n (C.gate ⟨n, hn⟩).data
+          (if j = (C.gate ⟨n, hn⟩).anc₂ then C.occRun (initOcc i₁ i₂) n (C.gate ⟨n, hn⟩).data
           else if j = (C.gate ⟨n, hn⟩).data ∨ j = (C.gate ⟨n, hn⟩).anc₁ then 0
-          else C.liveRun n j) = 1 := by
+          else C.occRun (initOcc i₁ i₂) n j) = 1 := by
         intro j hj
         rw [schedOcc_succ _ _ _ hn] at hj
         by_cases h2 : j = (C.gate ⟨n, hn⟩).anc₂
@@ -489,10 +499,10 @@ theorem liveRun_of_schedOcc {Nt Ni : ℕ} (C : TeleChain B T Nt) (i₁ i₂ : Fi
             exact absurd hj (by decide)
           · rw [ite_eq_right h1] at hj ⊢
             exact ih j hj
-      have e : C.liveRun (n + 1) = C.linkApply linkLive ⟨n, hn⟩ fun j =>
-          if j = (C.gate ⟨n, hn⟩).anc₂ then C.liveRun n (C.gate ⟨n, hn⟩).data
+      have e : C.occRun (initOcc i₁ i₂) (n + 1) = C.linkApply linkLive ⟨n, hn⟩ fun j =>
+          if j = (C.gate ⟨n, hn⟩).anc₂ then C.occRun (initOcc i₁ i₂) n (C.gate ⟨n, hn⟩).data
           else if j = (C.gate ⟨n, hn⟩).data ∨ j = (C.gate ⟨n, hn⟩).anc₁ then 0
-          else C.liveRun n j :=
+          else C.occRun (initOcc i₁ i₂) n j :=
         C.blockRun_succ _ _ _ hn
       rw [e]
       rcases hlk : C.link ⟨n, hn⟩ with _ | e'
@@ -506,7 +516,7 @@ theorem liveRun_of_schedOcc {Nt Ni : ℕ} (C : TeleChain B T Nt) (i₁ i₂ : Fi
         · rw [ite_eq_right he]
           exact hG i hi
     · simp only [schedOcc, hn, dite_false] at hi
-      simp only [liveRun, blockRun, hn, dite_false] at ih ⊢
+      simp only [occRun, blockRun, hn, dite_false] at ih ⊢
       exact ih i hi
 
 end TeleChain
@@ -566,9 +576,9 @@ theorem logRead_stab : ∀ s ∈ hgpSympStab H, logRead H s = 0 := by
   rw [logRead_of_mem ((hgpEngineCode H).orth hx), Submodule.Quotient.mk_eq_zero]
   exact hx
 
-/-- The read-out sees only the `X` part. -/
-theorem logRead_x (v : Symp (Qb κ ι) F2) : logRead H v = logRead H (Symp.mk (Symp.x v) 0) :=
-  rfl
+/-- The read-out vanishes on points without `X` part. -/
+theorem logRead_eq_zero_of_x {v : Symp (Qb κ ι) F2} (hv : Symp.x v = 0) : logRead H v = 0 := by
+  simp only [logRead, LinearMap.coe_comp, Function.comp_apply, hv, map_zero]
 
 /-- **The logical action of a logical CSS gate in the `Z` basis**: `Lx` on `C_Z^⊥ / C_X`. -/
 noncomputable def logAct (G : HGPCSSGate H) : LogX H →ₗ[F2] LogX H :=
@@ -602,8 +612,8 @@ noncomputable def logMe (G : HGPCSSGate H) : LogX H ≃ₗ[F2] LogX H :=
   LinearEquiv.ofInjectiveEndo (logAct G) (logAct_injective G)
 
 /-- **Every logical CSS gate acts on the read-out by its logical action** on points of zero
-syndrome: this is the hypothesis `hM` of `Phys.Spec.tvDist_towerLaw_le` for `logRead` and `logMe`.
--/
+syndrome: this is the hypothesis `hMx` of `Phys.Spec.tvDist_towerLaw_le` for `logRead` and
+`logMe`. -/
 theorem logRead_frame (G : HGPCSSGate H) (v : Symp (Qb κ ι) F2)
     (hv : hgpSympCheck H *ᵥ v = 0) : logRead H (G.frame v) = logMe G (logRead H v) := by
   have hx : Symp.x v ∈ (hgpEngineCode H).C_Z.dual :=
@@ -621,6 +631,189 @@ theorem logMe_mk (G : HGPCSSGate H) (c : ↥(hgpEngineCode H).C_Z.dual) :
     logMe G (Submodule.Quotient.mk c) =
       Submodule.Quotient.mk ⟨G.Lx c, G.isFramePair.x_log _ c.2⟩ :=
   rfl
+
+/-! ### The logical read-out in the `X` basis -/
+
+/-- **The logical `Z` space of `hgp H H`**: the `Z`-type operators commuting with the `X`
+stabilizers modulo the `Z` stabilizers, `C_X^⊥ / C_Z`. A measurement of every qubit of a block in
+the `X` basis reveals the class of the `Z` part of its frame in this space. -/
+abbrev LogZ (H : Matrix κ ι F2) : Type :=
+  ↥(hgpEngineCode H).C_X.dual ⧸ (hgpEngineCode H).C_Z.comap (hgpEngineCode H).C_X.dual.subtype
+
+/-- The logical `Z` space is finite. -/
+noncomputable instance instFintypeLogZ : Fintype (LogZ H) :=
+  haveI : Finite (LogZ H) := Finite.of_surjective _ (Submodule.mkQ_surjective _)
+  Fintype.ofFinite _
+
+/-- Equality in the logical `Z` space is decidable (classically). -/
+noncomputable instance instDecidableEqLogZ : DecidableEq (LogZ H) :=
+  Classical.decEq _
+
+/-- A projection of all `Z`-type operators onto `C_X^⊥`, along a chosen complement. -/
+noncomputable def logProjZ (H : Matrix κ ι F2) :
+    (Qb κ ι → F2) →ₗ[F2] ↥(hgpEngineCode H).C_X.dual :=
+  Submodule.projectionOnto _ _
+    (Classical.choose_spec (Submodule.exists_isCompl (hgpEngineCode H).C_X.dual))
+
+/-- The projection fixes `C_X^⊥`. -/
+theorem logProjZ_of_mem {a : Qb κ ι → F2} (ha : a ∈ (hgpEngineCode H).C_X.dual) :
+    logProjZ H a = ⟨a, ha⟩ :=
+  Submodule.projectionOnto_apply_of_mem_left _ ha
+
+/-- **The logical read-out in the `X` basis**: the class in `C_X^⊥ / C_Z` of the projection of the
+`Z` part of a Pauli point. On points of zero syndrome it is the class of the `Z` part itself. -/
+noncomputable def logReadZ (H : Matrix κ ι F2) : Symp (Qb κ ι) F2 →ₗ[F2] LogZ H :=
+  Submodule.mkQ _ ∘ₗ logProjZ H ∘ₗ Symp.z
+
+/-- On a point whose `Z` part lies in `C_X^⊥`, the read-out is the class of the `Z` part. -/
+theorem logReadZ_of_mem {v : Symp (Qb κ ι) F2} (hv : Symp.z v ∈ (hgpEngineCode H).C_X.dual) :
+    logReadZ H v = Submodule.Quotient.mk ⟨Symp.z v, hv⟩ := by
+  simp only [logReadZ, LinearMap.coe_comp, Function.comp_apply, logProjZ_of_mem hv,
+    Submodule.mkQ_apply]
+
+/-- The read-out in the `X` basis vanishes on the stabilizers. -/
+theorem logReadZ_stab : ∀ s ∈ hgpSympStab H, logReadZ H s = 0 := by
+  intro s hs
+  have hz := (CSSCode.mem_sympStab.1 (show s ∈ (hgpEngineCode H).sympStab from hs)).2
+  rw [logReadZ_of_mem ((hgpEngineCode H).C_Z_le_C_X_dual hz), Submodule.Quotient.mk_eq_zero]
+  exact hz
+
+/-- The read-out in the `X` basis vanishes on points without `Z` part. -/
+theorem logReadZ_eq_zero_of_z {v : Symp (Qb κ ι) F2} (hv : Symp.z v = 0) :
+    logReadZ H v = 0 := by
+  simp only [logReadZ, LinearMap.coe_comp, Function.comp_apply, hv, map_zero]
+
+/-- The dot product of `C_Z^⊥` with `C_X^⊥`, on the classes of its second argument. -/
+noncomputable def logPairAux (H : Matrix κ ι F2) :
+    LogZ H →ₗ[F2] ↥(hgpEngineCode H).C_Z.dual →ₗ[F2] F2 :=
+  Submodule.liftQ _ (LinearMap.mk₂ F2
+      (fun (a : ↥(hgpEngineCode H).C_X.dual) (c : ↥(hgpEngineCode H).C_Z.dual) =>
+        (c : Qb κ ι → F2) ⬝ᵥ (a : Qb κ ι → F2))
+      (fun a a' c => by simp [dotProduct_add]) (fun r a c => by simp [dotProduct_smul])
+      (fun a c c' => by simp [add_dotProduct]) (fun r a c => by simp [smul_dotProduct]))
+    fun a ha => by
+      rw [LinearMap.mem_ker]
+      ext c
+      rw [LinearMap.mk₂_apply, LinearMap.zero_apply, dotProduct_comm]
+      exact LinearCode.mem_dual.1 c.2 _ ha
+
+/-- **The pairing of the two logical read-outs**: the dot product of an `X`-type and a `Z`-type
+logical operator, on the logical `X` space `C_Z^⊥ / C_X` and the logical `Z` space
+`C_X^⊥ / C_Z`. -/
+noncomputable def logPair (H : Matrix κ ι F2) : LogX H →ₗ[F2] LogZ H →ₗ[F2] F2 :=
+  Submodule.liftQ _ (logPairAux H).flip fun c hc => by
+    rw [LinearMap.mem_ker]
+    refine LinearMap.ext fun y => ?_
+    induction y using Submodule.Quotient.induction_on with
+    | _ a =>
+    rw [LinearMap.flip_apply, LinearMap.zero_apply, logPairAux, Submodule.liftQ_apply,
+      LinearMap.mk₂_apply]
+    exact LinearCode.mem_dual.1 a.2 _ hc
+
+/-- The pairing on two classes is the dot product of their representatives. -/
+theorem logPair_mk (c : ↥(hgpEngineCode H).C_Z.dual) (a : ↥(hgpEngineCode H).C_X.dual) :
+    logPair H (Submodule.Quotient.mk c) (Submodule.Quotient.mk a) =
+      (c : Qb κ ι → F2) ⬝ᵥ (a : Qb κ ι → F2) :=
+  rfl
+
+/-- The pairing is nondegenerate on the logical `X` space: `C_X^⊥⊥ = C_X`. -/
+theorem logPair_nondeg_left (x : LogX H) (h : ∀ y, logPair H x y = 0) : x = 0 := by
+  induction x using Submodule.Quotient.induction_on with
+  | _ c =>
+  rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply,
+    ← LinearCode.dual_dual (hgpEngineCode H).C_X]
+  refine LinearCode.mem_dual.2 fun a ha => ?_
+  rw [dotProduct_comm]
+  exact h (Submodule.Quotient.mk ⟨a, ha⟩)
+
+/-- The pairing is nondegenerate on the logical `Z` space: `C_Z^⊥⊥ = C_Z`. -/
+theorem logPair_nondeg_right (y : LogZ H) (h : ∀ x, logPair H x y = 0) : y = 0 := by
+  induction y using Submodule.Quotient.induction_on with
+  | _ a =>
+  rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply,
+    ← LinearCode.dual_dual (hgpEngineCode H).C_Z]
+  exact LinearCode.mem_dual.2 fun c hc => h (Submodule.Quotient.mk ⟨c, hc⟩)
+
+/-- **The pairing of the read-outs of points of zero syndrome is the dot product of the `X` part
+of the first with the `Z` part of the second.** -/
+theorem logPair_logRead (u v : Symp (Qb κ ι) F2) (hu : hgpSympCheck H *ᵥ u = 0)
+    (hv : hgpSympCheck H *ᵥ v = 0) :
+    logPair H (logRead H u) (logReadZ H v) = Symp.x u ⬝ᵥ Symp.z v := by
+  rw [logRead_of_mem ((hgpHX_mulVec_eq_zero_iff_mem_dual H _).1
+      (hgpHX_mulVec_x_of_hgpSympCheck hu)),
+    logReadZ_of_mem ((hgpHZ_mulVec_eq_zero_iff_mem_dual H _).1
+      (hgpHZ_mulVec_z_of_hgpSympCheck hv)), logPair_mk]
+
+/-- **Every value of the read-out in the `X` basis is read from a point of zero syndrome without
+`X` part.** -/
+theorem exists_logReadZ_eq (y : LogZ H) :
+    ∃ v, hgpSympCheck H *ᵥ v = 0 ∧ Symp.x v = 0 ∧ logReadZ H v = y := by
+  induction y using Submodule.Quotient.induction_on with
+  | _ a =>
+  refine ⟨Symp.mk 0 a, ?_, Symp.x_mk _ _, ?_⟩
+  · rw [Symp.mk, sumCheck_mulVec_sumElim, mulVec_zero,
+      (hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 a.2, Sum.elim_zero_zero]
+  · exact logReadZ_of_mem (v := Symp.mk 0 (a : Qb κ ι → F2)) a.2
+
+/-- **The logical action of a logical CSS gate in the `X` basis**: `Lz` on `C_X^⊥ / C_Z`. -/
+noncomputable def logActZ (G : HGPCSSGate H) : LogZ H →ₗ[F2] LogZ H :=
+  Submodule.mapQ _ _ (G.Lz.restrict G.lz_dual) fun _ ha =>
+    Submodule.mem_comap.2 (Submodule.mem_comap.2
+      (G.isFramePair.z_stab _ (Submodule.mem_comap.1 ha)))
+
+/-- The logical action in the `X` basis on a class. -/
+theorem logActZ_mk (G : HGPCSSGate H) (a : ↥(hgpEngineCode H).C_X.dual) :
+    logActZ G (Submodule.Quotient.mk a) =
+      Submodule.Quotient.mk ⟨G.Lz a, G.lz_dual _ a.2⟩ :=
+  rfl
+
+/-- The logical action in the `X` basis is injective: if `Lz a ∈ C_Z` then `a` pairs to `0` with
+every `c ∈ C_Z^⊥`, since `c ⬝ a = Lx c ⬝ Lz a` and `Lx c ∈ C_Z^⊥`; so `a ∈ C_Z^⊥⊥ = C_Z`. -/
+theorem logActZ_injective (G : HGPCSSGate H) : Function.Injective (logActZ G) := by
+  rw [injective_iff_map_eq_zero]
+  intro y hy
+  induction y using Submodule.Quotient.induction_on with
+  | _ a =>
+  rw [logActZ_mk, Submodule.Quotient.mk_eq_zero] at hy
+  rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply,
+    ← LinearCode.dual_dual (hgpEngineCode H).C_Z]
+  refine LinearCode.mem_dual.2 fun c hc => ?_
+  rw [← G.isFramePair.form c hc a a.2, dotProduct_comm]
+  exact LinearCode.mem_dual.1 (G.isFramePair.x_log c hc) _ hy
+
+/-- **The logical action of a logical CSS gate in the `X` basis**, as an invertible linear map. -/
+noncomputable def logMeZ (G : HGPCSSGate H) : LogZ H ≃ₗ[F2] LogZ H :=
+  LinearEquiv.ofInjectiveEndo (logActZ G) (logActZ_injective G)
+
+/-- The logical action in the `X` basis of a logical CSS gate on a class. -/
+theorem logMeZ_mk (G : HGPCSSGate H) (a : ↥(hgpEngineCode H).C_X.dual) :
+    logMeZ G (Submodule.Quotient.mk a) = Submodule.Quotient.mk ⟨G.Lz a, G.lz_dual _ a.2⟩ :=
+  rfl
+
+/-- **The two logical actions of a logical CSS gate preserve the pairing** (the commutation form
+of its frame pair, `IsCSSFramePair.form`): `logMeZ G` is the inverse adjoint of `logMe G`. -/
+theorem logPair_logMe (G : HGPCSSGate H) (x : LogX H) (y : LogZ H) :
+    logPair H (logMe G x) (logMeZ G y) = logPair H x y := by
+  induction x using Submodule.Quotient.induction_on with
+  | _ c =>
+  induction y using Submodule.Quotient.induction_on with
+  | _ a =>
+  rw [logMe_mk, logMeZ_mk, logPair_mk, logPair_mk]
+  exact G.isFramePair.form c c.2 a a.2
+
+/-- **Every logical CSS gate acts on the read-out in the `X` basis by `logMeZ`** on points of
+zero syndrome. -/
+theorem logReadZ_frame (G : HGPCSSGate H) (v : Symp (Qb κ ι) F2)
+    (hv : hgpSympCheck H *ᵥ v = 0) : logReadZ H (G.frame v) = logMeZ G (logReadZ H v) := by
+  have hz : Symp.z v ∈ (hgpEngineCode H).C_X.dual :=
+    (hgpHZ_mulVec_eq_zero_iff_mem_dual H _).1 (hgpHZ_mulVec_z_of_hgpSympCheck hv)
+  have hfz : Symp.z (G.frame v) = G.Lz (Symp.z v) := by
+    simp [HGPCSSGate.frame, cssFrame_apply]
+  have hz' : Symp.z (G.frame v) ∈ (hgpEngineCode H).C_X.dual := by
+    rw [hfz]
+    exact G.lz_dual _ hz
+  rw [logReadZ_of_mem hz', logReadZ_of_mem hz, logMeZ_mk]
+  congr 1
 
 /-! ### Initial pairs of two logical CSS states -/
 
@@ -664,89 +857,6 @@ theorem mem_dual_pairCode {V₁ V₂ : LinearCode F2 Q} {z : Q ⊕ Q → F2} :
 end Pair
 
 /-! ### The logical state of the initial pairs -/
-
-section InitPairs
-
-variable {B Ni : ℕ} {i₁ i₂ : Fin Ni → Fin B}
-
-/-- With distinct initial blocks, the first block of pair `j` holds the first half of pair `j`. -/
-theorem initBlock_left (hinj : Function.Injective (Sum.elim i₁ i₂)) {V : Type*}
-    [AddCommMonoid V] (f₁ f₂ : Fin Ni → V) (j : Fin Ni) :
-    initBlock i₁ i₂ f₁ f₂ (i₁ j) = f₁ j := by
-  rw [initBlock, Finset.sum_eq_single j]
-  · have h : i₂ j ≠ i₁ j := fun h => Sum.inr_ne_inl (hinj (a₁ := .inr j) (a₂ := .inl j) h)
-    simp [h]
-  · intro j' _ hj
-    have h1 : i₁ j' ≠ i₁ j := fun h =>
-      hj (Sum.inl_injective (hinj (a₁ := .inl j') (a₂ := .inl j) h))
-    have h2 : i₂ j' ≠ i₁ j := fun h => Sum.inr_ne_inl (hinj (a₁ := .inr j') (a₂ := .inl j) h)
-    simp [h1, h2]
-  · exact fun h => absurd (Finset.mem_univ j) h
-
-/-- With distinct initial blocks, the second block of pair `j` holds the second half of pair
-`j`. -/
-theorem initBlock_right (hinj : Function.Injective (Sum.elim i₁ i₂)) {V : Type*}
-    [AddCommMonoid V] (f₁ f₂ : Fin Ni → V) (j : Fin Ni) :
-    initBlock i₁ i₂ f₁ f₂ (i₂ j) = f₂ j := by
-  rw [initBlock, Finset.sum_eq_single j]
-  · have h : i₁ j ≠ i₂ j := fun h => Sum.inl_ne_inr (hinj (a₁ := .inl j) (a₂ := .inr j) h)
-    simp [h]
-  · intro j' _ hj
-    have h1 : i₁ j' ≠ i₂ j := fun h => Sum.inl_ne_inr (hinj (a₁ := .inl j') (a₂ := .inr j) h)
-    have h2 : i₂ j' ≠ i₂ j := fun h =>
-      hj (Sum.inr_injective (hinj (a₁ := .inr j') (a₂ := .inr j) h))
-    simp [h1, h2]
-  · exact fun h => absurd (Finset.mem_univ j) h
-
-/-- A block holding no half of an initial pair holds nothing. -/
-theorem initBlock_of_forall_ne {V : Type*} [AddCommMonoid V] (f₁ f₂ : Fin Ni → V) {i : Fin B}
-    (h : ∀ j, i₁ j ≠ i ∧ i₂ j ≠ i) : initBlock i₁ i₂ f₁ f₂ i = 0 :=
-  Finset.sum_eq_zero fun j _ => by simp [(h j).1, (h j).2]
-
-variable {Q : Type} {O : Type} [AddCommGroup O] [Module F2 O]
-
-/-- **The read-outs of the two halves of a pair**: `rd` of the first block and `rd` of the
-second block. -/
-def pairRead (rd : Symp Q F2 →ₗ[F2] O) : Symp (Q ⊕ Q) F2 →ₗ[F2] O × O :=
-  (rd ∘ₗ halfL).prod (rd ∘ₗ halfR)
-
-theorem pairRead_apply (rd : Symp Q F2 →ₗ[F2] O) (p : Symp (Q ⊕ Q) F2) :
-    pairRead rd p = (rd (halfL p), rd (halfR p)) :=
-  rfl
-
-variable [Fintype Q]
-
-/-- **The logical subspace of the initial state, pair by pair**: for distinct initial blocks, a
-joint read-out `y` lies in `initReadSpace` exactly when, for every pair `j`, the read-outs of its
-two blocks are the read-outs of the two halves of a point of the CSS state of `V j`, and every
-block holding no half of a pair reads `0`. -/
-theorem mem_initReadSpace_iff_pairRead {rd : Symp Q F2 →ₗ[F2] O}
-    (hinj : Function.Injective (Sum.elim i₁ i₂)) {V : Fin Ni → LinearCode F2 (Q ⊕ Q)}
-    {y : Fin B → O} :
-    y ∈ initReadSpace rd i₁ i₂ V ↔
-      (∀ j, (y (i₁ j), y (i₂ j)) ∈ (BlockCSS.cssPhase (V j)).map (pairRead rd)) ∧
-        ∀ i, (∀ j, i₁ j ≠ i ∧ i₂ j ≠ i) → y i = 0 := by
-  rw [mem_initReadSpace]
-  constructor
-  · rintro ⟨p, hp, rfl⟩
-    refine ⟨fun j => ⟨p j, hp j, ?_⟩, fun i hi => ?_⟩
-    · simp only [pairRead_apply, initBlock_left hinj, initBlock_right hinj]
-    · simp only [initBlock_of_forall_ne _ _ hi, map_zero]
-  · rintro ⟨hy, h0⟩
-    choose p hp hpy using hy
-    refine ⟨p, hp, funext fun i => ?_⟩
-    by_cases h1 : ∃ j, i₁ j = i
-    · obtain ⟨j, rfl⟩ := h1
-      rw [initBlock_left hinj]
-      exact (congrArg Prod.fst (hpy j)).symm
-    by_cases h2 : ∃ j, i₂ j = i
-    · obtain ⟨j, rfl⟩ := h2
-      rw [initBlock_right hinj]
-      exact (congrArg Prod.snd (hpy j)).symm
-    push Not at h1 h2
-    rw [h0 i fun j => ⟨h1 j, h2 j⟩, initBlock_of_forall_ne _ _ fun j => ⟨h1 j, h2 j⟩, map_zero]
-
-end InitPairs
 
 /-- **The logical state of the ancilla pair of a logical CSS gate is the graph of the logical
 gate** (Gottesman `arXiv:1310.2984v3`, Section 6, line 441: the ancilla is `(I ⊗ U)|Φ⟩`). The
@@ -884,10 +994,13 @@ controller's final read-outs at `fin` of the composite circuit (`Phys.Spec.tower
 every pair is the output of the faulted Steane tower of level `Pr.level` of the CSS state of its
 pair code and the Pauli frames of the towers shift the record read by the controller, with the
 stopped small-set-flip decoders `ssfDecS`,
-`ssfDecS₁` and the logical read-out `logRead` in the `Z` basis, under the noise `w` and `κP` read
-along `protocolLocEquiv`, is within `ε` in total variation of the Born law, on `fin`, of the
-logical circuit with the logical actions `logMe` of the gates on the logical CSS state of the
-read-outs of the initial pairs (`initReadSpace`). -/
+`ssfDecS₁` and the logical read-outs `logRead` after a measurement in the `Z` basis and
+`logReadZ` after a measurement in the `X` basis, every block `i` measured in the basis
+`d.finalBasis i`, under the noise `w` and `κP` read along `protocolLocEquiv`, is within `ε` in
+total variation of the Born law, on `fin`, of the logical circuit with the logical actions
+`logMe` of the gates on the logical CSS state of the read-outs of the initial pairs
+(`initReadSpace`), measured block by block in the bases `d.finalBasis` with the outcomes paired
+by `logPair` (`LogicalCSS.mixedAmp`). -/
 def PhysBound (p ε : ℝ) : Prop :=
   ∀ (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂), 0 < Nt → Pr.InitSynFree →
   ∀ (d : Pr.PhysData) (fin : Finset (Fin (Pr.rounds + 1) × Fin B)),
@@ -898,12 +1011,13 @@ def PhysBound (p ε : ℝ) : Prop :=
     tvDist
       ((Pr.physSpec hs.1 d).towerLaw (fun k => cssState (Pr.code k)) (fun _ => Pr.level)
         ((Pr.physSpec hs.1 d).ctrl (ssfDecS H B) (ssfDecS₁ H) (fun k => (Pr.gate k).frame)
-          (logRead H) fin)
+          ((logRead H).prod (logReadZ H)) fin)
         (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
         (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)))
-      (pushforward (fun y : Fin B → LogX H => fun m : fin => y m.1.2)
-        fun y => ‖LogicalCSS.permVec (Pr.chain.logicalCirc false (fun j => logMe (Pr.gate j)) Nt)
-          (LogicalCSS.cssVec (initReadSpace (logRead H) Pr.init₁ Pr.init₂ Pr.initCode)) y‖ ^ 2)
+      (pushforward (fun y : Fin B → LogX H × LogZ H => fun m : fin => y m.1.2)
+        fun y => ‖LogicalCSS.mixedAmp (logPair H) d.finalBasis
+          (LogicalCSS.permVec (Pr.chain.logicalCirc false (fun j => logMe (Pr.gate j)) Nt)
+            (LogicalCSS.cssVec (initReadSpace (logRead H) Pr.init₁ Pr.init₂ Pr.initCode))) y‖ ^ 2)
         ≤ ε
 
 -- The location spaces are nested sums of products of `Fin` types.
@@ -914,8 +1028,10 @@ set_option synthInstance.maxSize 4096 in
 `linkLive_of_schedOcc`,
 `pairSynFree_physSpec`,
 `card_effXE_le` and `mult_effXE_le` (spreads at most `2 D`, multiplicities at most `S₀`),
-`ssfDecS_spec`, `ssfDecS₁_spec`, `logRead_stab`, `logRead_x`, `logRead_frame`,
-`endLive_of_schedOcc`, `liveRun_of_schedOcc` and `isLocalStochastic_protocolLoc`. -/
+`ssfDecS_spec`, `ssfDecS₁_spec`, `logRead_stab`, `logReadZ_stab`, `logRead_eq_zero_of_x`,
+`logReadZ_eq_zero_of_z`, `logPair_nondeg_left`, `logPair_nondeg_right`, `logPair_logRead`,
+`exists_logReadZ_eq`, `logPair_logMe`, `logRead_frame`, `logReadZ_frame`,
+`endLive_of_schedOcc`, `occRun_of_schedOcc` and `isLocalStochastic_protocolLoc`. -/
 theorem physBound_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) :
     Pr.PhysBound p ε := by
@@ -930,12 +1046,15 @@ theorem physBound_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j)
     (Pr.card_effXE_le hD hcn hrn hs.1 d) (Pr.card_effZE_le hD hcn hrn hs.1 d)
     (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effXE_le hs.1 d e))
     (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effZE_le hs.1 d e)) Pr.gate
-    (Pr.physSpec_code_castAdd hs.1 d) (logRead H) logRead_stab logRead_x
-    (fun j => logMe (Pr.gate j)) (fun j v hv => logRead_frame _ v hv) Pr.initCode
+    (Pr.physSpec_code_castAdd hs.1 d) (logRead H) (logReadZ H) logRead_stab logReadZ_stab
+    (fun _ hv => logRead_eq_zero_of_x hv) (fun _ hv => logReadZ_eq_zero_of_z hv) (logPair H)
+    logPair_nondeg_left logPair_nondeg_right logPair_logRead exists_logReadZ_eq
+    (fun j => logMe (Pr.gate j)) (fun j => logMeZ (Pr.gate j)) (fun j => logPair_logMe _)
+    (fun j v hv => logRead_frame _ v hv) (fun j v hv => logReadZ_frame _ v hv) Pr.initCode
     (Pr.physSpec_code_natAdd hs.1 d) fin
     (fun m hm => ⟨(hfin m hm).1, (Pr.physSpec hs.1 d).endLive_of_schedOcc (Nat.mul_add _ _ _) hNt
       (hfin m hm).2⟩)
-    (fun m hm => Pr.chain.liveRun_of_schedOcc Pr.init₁ Pr.init₂ (fun k => (hs.2.1 k).1)
+    (fun m hm => Pr.chain.occRun_of_schedOcc Pr.init₁ Pr.init₂ (fun k => (hs.2.1 k).1)
       (fun k e he => hs.2.2 k e he) Nt m.2 (hfin m hm).2)
     _ (Pr.isLocalStochastic_protocolLoc hw) _ (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _)
 
@@ -974,7 +1093,8 @@ blocks `tele k`, each followed by a transversal `CNOT` `link k` between two dist
 none, and every family of `Ni` initial pairs `V0 j` on blocks `i₁ j`, `i₂ j` with
 `Nt + Ni ≤ W ^ βt`, the protocol `F.protocol s hs S₀ βt W m B Nt Ni tele link hlink G i₁ i₂ V0`
 has data for
-its physical circuit (pivot bases of the pair codes and an `X`-first slot) and satisfies:
+its physical circuit (pivot bases of the pair codes, an `X`-first slot and final bases) and
+satisfies:
 
 * the guarantees `CSSProtocol.Guarantee` of `constant_overhead_protocol` with spreads `2 D` and
   multiplicities `S₀`: at most `η / R · W` qubits alive at every time step, the clock serving the
@@ -988,7 +1108,7 @@ its physical circuit (pivot bases of the pair codes and an `X`-first slot) and s
   occupied blocks, every local stochastic law of rate `p` on the counted locations and every
   adversary's kernel, the law of the controller's read-outs is within `ε` in total variation of
   the Born law of the logical circuit on the logical CSS state of the read-outs of the initial
-  pairs.
+  pairs, every block measured in the final basis chosen in the data.
 
 Since `W ≤ B k_m ≤ B N`, the number of blocks is at least `W / (K₀ (⌊log₂ W⌋ + 1) ^ 2)`, which
 tends to infinity with `W`. The scope restriction of the module docstring applies. -/
@@ -1022,7 +1142,8 @@ theorem constant_overhead_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η 
     exact ⟨{ enc := fun _ => Classical.choice (PivotBasis.nonempty _)
              τX := slotFst τX
              τZ := slotSnd τZ
-             xFirst := hx }⟩
+             xFirst := hx
+             finalBasis := fun _ => false }⟩
   · have g := h6 Nt Ni hNi tele link hlink G i₁ i₂ V0
     exact { g with
       physBound := fun p hp => CSSProtocol.physBound_of_towerBound _ hD (F.card_cn_le m)

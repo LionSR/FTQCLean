@@ -346,8 +346,8 @@ nondegenerately, the ideal law is the Born law of the logical circuit in which t
 applies the logical \textsc{cnot} after the teleported gate, measured block by block in these
 bases, on the blocks alive at the end, both blocks of a link staying alive when both are. The
 $X$-basis outcomes are described jointly over the blocks by the annihilator of the logical
-subspace, independently of the $Z$-basis outcomes; the physical circuit still measures every
-final block in the $Z$ basis (\leanid{SingleShotCSS.idealLaw_eq_logical},
+subspace, independently of the $Z$-basis outcomes; the physical circuit measures every final
+block in the basis chosen for it (\leanid{SingleShotCSS.idealLaw_eq_logical},
 \leanid{SingleShotBlocks.TeleChain.logicalLaw_eq_born},
 \leanid{SingleShotCSS.TeleCSSBound.tvDist_born_le},
 \leanid{SingleShotCSS.TeleTowerBound.tvDist_born_init_le}).
@@ -360,13 +360,13 @@ error a good tower leaves on an initial block is a state stabilizer, whose logic
 in the logical subspace of the initial state, and the uniform law on that subspace is invariant
 under the shift. The chain may carry links.
 
-\textbf{Scope restriction (frame reading; live blocks; $Z$ read-out).} In
+\textbf{Scope restriction (frame reading; live blocks).} In
 this statement the record of a noisy run is taken to be the ideal record plus the decoded Pauli
 flips, the ideal tape independent of the noise sample, and the hypotheses on the ideal tape (zero
 syndrome of the initial points, the pair relation of every ancilla pair, uniform joint read-outs
 of the initial points) are assumed. For the physical circuit of the next paragraph this reading
 is derived and these hypotheses are discharged. The data block of every step and every block
-read at the end are alive; the final read-out is in the $Z$ basis; the pivot bases of the codes
+read at the end are alive; the pivot bases of the codes
 are data; the gates are logical CSS gates and the tower faults Pauli faults. The engine runs
 some rounds without gates before its first gate; initial pair $j$ is injected at round $pj$ of
 the engine, where $p$ is the length of a step, with the residual error of its tower
@@ -416,10 +416,12 @@ logical circuit on the logical CSS state of the joint read-outs of the initial p
 not be a product over the blocks (\leanid{SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le}). Read
 off a protocol
 (\leanid{SingleShotCSS.CSSProtocol.physSpec}), with the fault-set law on its counted locations,
-stopped small-set-flip decoders and the read-out in $C_Z^\perp/C_X$, this is the bound
+stopped small-set-flip decoders, the read-out in $C_Z^\perp/C_X$ after a $Z$ measurement and the
+read-out in $C_X^\perp/C_Z$ after an $X$ measurement, paired by the dot product
+(\leanid{SingleShotCSS.logPair}), this is the bound
 \leanid{SingleShotCSS.CSSProtocol.PhysBound}, quantified over every well-formed schedule with at
-least one gate, every choice of pivot bases of the pair codes and extraction slot, every set of
-read-out
+least one gate, every choice of pivot bases of the pair codes, extraction slot and bases of the
+final measurements, every set of read-out
 points at the end on occupied blocks, every local stochastic fault-set law of rate $p$ and every
 adversary's kernel; the constant-overhead family satisfies it at every rate below its threshold
 (\leanid{SingleShotCSSFamily.constant_overhead_protocol_phys}); a step of the protocol may carry a
@@ -427,9 +429,10 @@ link, a transversal \textsc{cnot} between two different blocks, which performs t
 \textsc{cnot} between corresponding logical qubits (\S6 of~\cite{G14}). For every sequential
 circuit $C$ of logical controlled-\textsc{not} gates, each between two different logical qubits of
 any data blocks, on data blocks started in a product of logical $|0\rangle$ and $|+\rangle$
-states and read out in the logical $Z$ basis, with $20|C|+2+N_p\le W^{\beta_t}$, the protocol of
-the family compiled from it meets every premise of the bound, and the Born law of its logical circuit, read on the
-data blocks, is the output law of the logical circuit
+states, with $20|C|+2+N_p\le W^{\beta_t}$, the protocol of the family compiled from it meets
+every premise of the bound, and for every choice of the bases of the final measurements the Born
+law of its logical circuit, read on the data blocks by a logical basis, is the output law of the
+logical circuit measured block by block in those bases
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cnotCircuit}); the circuit acts on at least
 $W-3k$ of the $W\le Bk$ logical qubits. A gate within one block is one step of the compiled
 protocol, teleported onto a free block through its ancilla and back through an encoded Bell
@@ -451,7 +454,7 @@ covered, with no supply of magic states; the
 gates and the towers run one after the other; the syndromes are extracted with bare ancillas,
 the $Z$-type checks of a slot first
 (\texttt{docs/paper-gaps/gottesman\_bare\_ancilla\_extraction.tex});
-the final read-out is in the $Z$ basis; the codes of the initial pairs have no syndrome;
+the codes of the initial pairs have no syndrome;
 classical computation takes no
 time step and no location; the initial preparations of the data qubits carry no counted
 location; and the bound $N_t+N_i\le W^{\beta_t}$ on the number of
@@ -475,7 +478,7 @@ restrictions of the run and of the physical circuit (an adversary choosing as a 
 fault path only, Pauli faults, the Pauli frames of the towers applied as a shift of the
 controller's input, the tower outputs identified with the qubits of the blocks without transfer
 locations, logical CSS gates only, sequential gates, bare ancillas with the
-$Z$-type checks of a slot first, $Z$ read-out, uncounted classical
+$Z$-type checks of a slot first, uncounted classical
 computation, and $\beta_t\ge1$ for the existence of a protocol).
 
 \begin{thebibliography}{3}

@@ -112,6 +112,40 @@ theorem initBlock_single (i₁ i₂ : Fin Ni → Fin B) {V : Type*} [AddCommMono
     rw [Pi.single_eq_of_ne hj, Pi.single_eq_of_ne hj, ite_self, ite_self, add_zero]
   · exact fun h => absurd (Finset.mem_univ j) h
 
+/-- With distinct initial blocks, the first block of pair `j` holds the first half of pair `j`. -/
+theorem initBlock_left {i₁ i₂ : Fin Ni → Fin B} (hinj : Function.Injective (Sum.elim i₁ i₂))
+    {V : Type*} [AddCommMonoid V] (f₁ f₂ : Fin Ni → V) (j : Fin Ni) :
+    initBlock i₁ i₂ f₁ f₂ (i₁ j) = f₁ j := by
+  rw [initBlock, Finset.sum_eq_single j]
+  · have h : i₂ j ≠ i₁ j := fun h => Sum.inr_ne_inl (hinj (a₁ := .inr j) (a₂ := .inl j) h)
+    simp [h]
+  · intro j' _ hj
+    have h1 : i₁ j' ≠ i₁ j := fun h =>
+      hj (Sum.inl_injective (hinj (a₁ := .inl j') (a₂ := .inl j) h))
+    have h2 : i₂ j' ≠ i₁ j := fun h => Sum.inr_ne_inl (hinj (a₁ := .inr j') (a₂ := .inl j) h)
+    simp [h1, h2]
+  · exact fun h => absurd (Finset.mem_univ j) h
+
+/-- With distinct initial blocks, the second block of pair `j` holds the second half of pair
+`j`. -/
+theorem initBlock_right {i₁ i₂ : Fin Ni → Fin B} (hinj : Function.Injective (Sum.elim i₁ i₂))
+    {V : Type*} [AddCommMonoid V] (f₁ f₂ : Fin Ni → V) (j : Fin Ni) :
+    initBlock i₁ i₂ f₁ f₂ (i₂ j) = f₂ j := by
+  rw [initBlock, Finset.sum_eq_single j]
+  · have h : i₁ j ≠ i₂ j := fun h => Sum.inl_ne_inr (hinj (a₁ := .inl j) (a₂ := .inr j) h)
+    simp [h]
+  · intro j' _ hj
+    have h1 : i₁ j' ≠ i₂ j := fun h => Sum.inl_ne_inr (hinj (a₁ := .inl j') (a₂ := .inr j) h)
+    have h2 : i₂ j' ≠ i₂ j := fun h =>
+      hj (Sum.inr_injective (hinj (a₁ := .inr j') (a₂ := .inr j) h))
+    simp [h1, h2]
+  · exact fun h => absurd (Finset.mem_univ j) h
+
+/-- A block holding no half of an initial pair holds nothing. -/
+theorem initBlock_of_forall_ne {i₁ i₂ : Fin Ni → Fin B} {V : Type*} [AddCommMonoid V]
+    (f₁ f₂ : Fin Ni → V) {i : Fin B} (h : ∀ j, i₁ j ≠ i ∧ i₂ j ≠ i) : initBlock i₁ i₂ f₁ f₂ i = 0 :=
+  Finset.sum_eq_zero fun j _ => by simp [(h j).1, (h j).2]
+
 /-- **The initial errors are the sum of the initial errors of the single pairs.** -/
 theorem initBlock_eq_sum_single (i₁ i₂ : Fin Ni → Fin B) {V : Type*} [AddCommMonoid V]
     (f₁ f₂ : Fin Ni → V) (i : Fin B) :
@@ -1169,15 +1203,16 @@ measured in the `Z` or in the `X` basis, is close to the Born law of the logical
 the `Z` parts, both vanishing on the stabilizers, with logical outcomes paired by a nondegenerate
 pairing `β`, and let gate `j` act on them by `Mx j` and `Mz j`, adjoint to each other's inverses
 (`hadj`). Let the joint read-outs of both parts of the initial points of the ideal tape `ν` be
-uniform on the phase-space description `jointSpace β W` of a logical subspace `W`
-(`hπ`), and let the joint read-outs of the halves of every element of the residual subspace
-`Sp0 j` of initial pair `j` lie in it (`hSp0`). Then the law of the corrected final read-outs on
-the alive blocks `fin`, block `i` decoded by `rdz` when it is measured in the `X` basis
-(`bas i = true`) and by `rdx` otherwise, is within `ε` in total variation of the Born law of the
-logical circuit `TeleChain.logicalCirc false Mx Nt` on the logical CSS state `|W⟩`, measured in
-the bases `bas`. This is `TeleTowerBound.tvDist_logical_init_le` for the read-out of both parts,
-followed by the reduction of each block to the read-out of its basis and
-`TeleChain.logicalLaw_eq_born`. -/
+uniform on a subspace `J` of the phase-space description `jointSpace β W` of a logical subspace
+`W` (`hπ`, `hJ`), such that every element of `jointSpace β W` has the logical run of an element of
+`J` on the read blocks `fin` (`hJD`), and let the joint read-outs of the halves of every element
+of the residual subspace `Sp0 j` of initial pair `j` lie in `J` (`hSp0`). Then the law of the
+corrected final read-outs on the alive blocks `fin`, block `i` decoded by `rdz` when it is
+measured in the `X` basis (`bas i = true`) and by `rdx` otherwise, is within `ε` in total
+variation of the Born law of the logical circuit `TeleChain.logicalCirc false Mx Nt` on the
+logical CSS state `|W⟩`, measured in the bases `bas`. This is
+`TeleTowerBound.tvDist_logical_init_le` for the read-out of both parts, followed by the
+reduction of each block to the read-out of its basis and `TeleChain.logicalLaw_eq_born`. -/
 theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ}
     {p ε : ℝ}
     (h : TeleTowerBound H S T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (C : TeleChain B T Nt)
@@ -1211,10 +1246,16 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
     (hne : ∀ j, i₁ j ≠ i₂ j)
     (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι))
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
+    (J : Submodule F2 (Fin B → X0 × Y0)) (hJ : J ≤ LogicalCSS.jointSpace β W)
+    (hJD : ∀ p ∈ LogicalCSS.jointSpace β W, ∃ q ∈ J, ∀ m ∈ fin,
+      C.logicalRun TeleChain.linkXZ (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap) p
+          Nt m.2 =
+        C.logicalRun TeleChain.linkXZ (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap) q
+          Nt m.2)
     (hSp0 : ∀ j, ∀ v ∈ Sp0 j,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 ∧
         (fun i => (rdx.prod rdz) (initBlock i₁ i₂ (Pi.single j (fstBlock v))
-          (Pi.single j (sndBlock v)) i)) ∈ LogicalCSS.jointSpace β W)
+          (Pi.single j (sndBlock v)) i)) ∈ J)
     (h00 : ∀ j, ∀ v : Symp (cssState (V0 j)).circ.Q F2, Symp.x v = 0 →
       pairSymp (Symp.comap (cssState (V0 j)).out ((cssState (V0 j)).circ.frag.outFrame v 0)) ∈
         Sp0 j)
@@ -1232,8 +1273,8 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
     (π0 : R → Fin B → Symp (Qb κ ι) F2) (hπ0 : ∀ r i, hgpSympCheck H *ᵥ π0 r i = 0)
     (u₁ u₂ : R → Fin Nt → Symp (Qb κ ι) F2)
     (hpair : ∀ r j, (G j).frame (u₁ r j) + u₂ r j ∈ hgpSympStab H)
-    (hπ : pushforward (fun r i => (rdx.prod rdz) (π0 r i)) ν =
-      LogicalCSS.unifOn (LogicalCSS.jointSpace β W)) (bas : Fin B → Bool)
+    (hπ : pushforward (fun r i => (rdx.prod rdz) (π0 r i)) ν = LogicalCSS.unifOn J)
+    (bas : Fin B → Bool)
     (hfin : ∀ m ∈ fin, C.start + C.period * Nt ≤ m.1) (hlive : ∀ m ∈ fin, C.liveRun Nt m.2 = 1) :
     tvDist
       (pushforward
@@ -1255,7 +1296,22 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
   set sel : (fin → X0 × Y0) → fin → X0 × Y0 := fun q m => LogicalCSS.selPair (bas m.1.2) (q m)
   have hrd : ∀ s ∈ hgpSympStab H, (rdx.prod rdz) s = 0 := fun s hs =>
     Prod.ext (hrdx s hs) (hrdz s hs)
+  let g : (Fin B → X0 × Y0) →+ (fin → X0 × Y0) := AddMonoidHom.mk'
+    (fun p m => C.logicalRun TeleChain.linkXZ
+      (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap) p Nt m.1.2)
+    fun p q => funext fun m => C.blockRun_add _ _ _ TeleChain.linkXZ_add p q _ _ _
+      (fun k F G => by simp [map_add]) Nt m.1.2
+  have hJS := LogicalCSS.pushforward_unifOn_eq_of_le g hJ fun p hp => by
+    obtain ⟨q, hq, hpq⟩ := hJD p hp
+    exact ⟨q, hq, funext fun m => hpq m.1 m.2⟩
   rw [← C.logicalLaw_eq_born β hl hr Mx Mz hadj W bas fin hlive]
+  have e1 : pushforward (fun p => fun m : fin => LogicalCSS.selPair (bas m.1.2)
+      (C.logicalRun TeleChain.linkXZ (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap) p
+        Nt m.1.2)) (LogicalCSS.unifOn (LogicalCSS.jointSpace β W)) =
+      pushforward sel (pushforward (⇑g) (LogicalCSS.unifOn J)) := by
+    rw [hJS, ← pushforward_comp]
+    rfl
+  rw [e1]
   refine le_trans (le_of_eq ?_) ((tvDist_pushforward_le sel _ _).trans
     (h.tvDist_logical_init_le hVd C hNi fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX
     effZ hsX hsZ hKX hKZ G (rdx.prod rdz) hrd TeleChain.linkXZ
@@ -1263,7 +1319,8 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
     (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap)
     (fun j v hv => Prod.ext (hMx j v hv) (hMz j v hv)) _ i₁ i₂ hne V0 Sp0 hSp0 h00 w hw κ' hκ0
     hκ1 ν hν π0 hπ0 u₁ u₂ hpair hπ hfin))
-  rw [← pushforward_comp, ← pushforward_comp]
+  congr 1
+  rw [← pushforward_comp]
   rfl
 
 end Law

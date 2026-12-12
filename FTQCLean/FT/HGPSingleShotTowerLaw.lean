@@ -59,8 +59,9 @@ composite are those of `Spec.physLaw`.
   law, when every tower prepares the CSS state of its pair code.
 * `SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le`: with the Steane towers of level `ℓ` of the
   CSS states of the pair codes, the law of the controller's final read-outs of the composite is
-  within `ε` in total variation of the logical Born law, under `SingleShotCSS.TeleTowerBound`
-  over the `Nt + Ni` towers and a fault-set law that is local stochastic of rate `p`.
+  within `ε` in total variation of the logical Born law, each final block measured in its basis
+  `finalBasis`, under `SingleShotCSS.TeleTowerBound` over the `Nt + Ni` towers and a fault-set law
+  that is local stochastic of rate `p`.
 
 **Scope restriction:** compared with Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7, the
 composite differs as follows.
@@ -77,7 +78,6 @@ composite differs as follows.
 * The gates are sequential, one per period.
 * The syndromes are extracted with bare ancillas, the `X` checks first
   (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`).
-* The final read-out is in the `Z` basis.
 * Classical computation (decoding, frame updates) takes no time step and no location.
 * Some conditions on the live blocks are hypotheses of `Spec.tvDist_towerLaw_le`: the data block
   of every gate is live when the gate starts, and every read-out point is at the end, on a block
@@ -315,6 +315,41 @@ open CSSTower.BlockProg CSSTower.ExtProg ExtractionSchedule SingleShotSpace Cons
 variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι] {H : Matrix κ ι F2}
   {B T Nt Ni : ℕ} (E : Spec B T Nt Ni (Qb κ ι) (κ × ι) (ι × κ))
 
+/-- **A read-out after the part read in a basis is the selection of that basis**: for read-outs
+`rdx` of the `X` part and `rdz` of the `Z` part, the corrected outcome read by both after
+`basisPart b` is the pair of the two read-outs reduced to the component of the basis `b`
+(`LogicalCSS.selPair`). -/
+theorem teleOut_prod_basisPart {S : ℕ} {X0 Y0 : Type} [AddCommGroup X0] [Module F2 X0]
+    [AddCommGroup Y0] [Module F2 Y0] {rdx : Symp (Qb κ ι) F2 →ₗ[F2] X0}
+    {rdz : Symp (Qb κ ι) F2 →ₗ[F2] Y0} (hrdX : ∀ v, Symp.x v = 0 → rdx v = 0)
+    (hrdZ : ∀ v, Symp.z v = 0 → rdz v = 0) (b : Bool) (C : TeleChain B T Nt)
+    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
+    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2) (F0 : Fin B → Symp (Qb κ ι) F2)
+    (c : Fin Nt → Symp (Qb κ ι) F2) (fid : Fin (T + 1) × Fin B → Symp (Qb κ ι) F2)
+    (a : SectorErr (Fin B) (Qb κ ι) (κ × ι) S T) (e : SectorErr (Fin B) (Qb κ ι) (ι × κ) S T)
+    (m : Fin (T + 1) × Fin B) :
+    teleOut H C τX τZ decS decS₁ Γ ((rdx.prod rdz) ∘ₗ basisPart b) F0 c fid a e m =
+      LogicalCSS.selPair b (teleOut H C τX τZ decS decS₁ Γ (rdx.prod rdz) F0 c fid a e m) := by
+  unfold teleOut
+  rw [LinearMap.comp_apply]
+  generalize fid m + _ + _ = v
+  have hx : rdx (Symp.mk 0 (Symp.z v)) = 0 := hrdX _ (Symp.x_mk _ _)
+  have hz : rdz (Symp.mk (Symp.x v) 0) = 0 := hrdZ _ (Symp.z_mk _ _)
+  have hv : v = Symp.mk (Symp.x v) 0 + Symp.mk 0 (Symp.z v) := by
+    rw [Symp.mk_add, add_zero, zero_add, Symp.mk_x_z]
+  cases b
+  · rw [basisPart_false]
+    conv_rhs => rw [hv]
+    simp only [LogicalCSS.selPair, Bool.false_eq_true, ↓reduceIte, LinearMap.coe_prod,
+      Function.prod_apply, map_add, hx, hz, Prod.fst_add, add_zero]
+  · rw [basisPart_true]
+    conv_rhs => rw [hv]
+    simp only [LogicalCSS.selPair, ↓reduceIte, LinearMap.coe_prod, Function.prod_apply, map_add,
+      hz, hx, Prod.snd_add, zero_add]
+
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 open Classical Relation SingleShot CircuitMemory FTQCLean.Tower in
@@ -325,17 +360,26 @@ code: the ancilla codes of the gates `G` and the codes `V0` of the initial pairs
 noise of these towers, the engine cells and the read-out cells, with a fault-set law `w` local
 stochastic of rate `p` and an adversary's kernel `κP` choosing Pauli faults on the faulty
 locations from the fault set, the law of the controller's final read-outs at the points `fin`,
-with the Pauli frames of the towers read from their records (`Spec.towerLaw`), is within `ε` in
-total variation of the Born law of the logical circuit on the logical CSS state of the logical
-subspace of the initial state, the joint read-outs of the points of the CSS states of the
-initial pair codes `V0 j` placed on their blocks (`initReadSpace`), given the
-tower-and-extraction bound `TeleTowerBound` over the `Nt + Ni` towers, when the data block of
-every gate is live when the gate starts (`Spec.DataLive`) and both blocks of every link are live
-in the round of the link (`Spec.LinkLive`).
+each block `i` measured in the basis `E.finalBasis i` and read by `rdz` (its `Z` part) after an
+`X` measurement and by `rdx` (its `X` part) after a `Z` measurement, with the Pauli frames of the
+towers read from their records (`Spec.towerLaw`), is within `ε` in total variation of the Born law
+of the logical circuit `logicalCirc false Mx Nt` on the logical CSS state of the logical subspace
+of the initial state (the read-outs by `rdx` of the points of the CSS states of the initial pair
+codes `V0 j` placed on their blocks, `initReadSpace`), measured block by block in the bases
+`E.finalBasis` (`LogicalCSS.mixedAmp`). The hypotheses are the tower-and-extraction bound
+`TeleTowerBound` over the `Nt + Ni` towers; the liveness of the data block of every gate when the
+gate starts (`Spec.DataLive`) and of both blocks of every link in its round (`Spec.LinkLive`);
+the read-out blocks occupied at the end from the blocks of the initial pairs (`hocc`); read-outs
+vanishing on the stabilizers and on the other part, with logical outcomes paired by a
+nondegenerate pairing `β` that is the dot product of the `X` and `Z` parts of syndrome-free
+points (`hβ`), every `Z` value read from a syndrome-free point without `X` part (`hsurj`); and
+gate actions `Mx j`, `Mz j` on the two read-outs adjoint to each other's inverses (`hadj`).
 
 The proof identifies the law with the intermediate model `Spec.physLaw`
 (`Spec.towerLaw_eq_physLaw`; every tower prepares the CSS state of its pair code,
-`Steane.steane_cssState_prepares_lev`) and bounds that law. -/
+`Steane.steane_cssState_prepares_lev`) and bounds that law by
+`TeleTowerBound.tvDist_born_init_le`, with the joint read-outs of the initial state
+(`initReadSpace_prod_le_jointSpace`, `exists_mem_initReadSpace_prod_eq`). -/
 theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
@@ -350,13 +394,23 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXE l) ≤ K')
     (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZE l) ≤ K')
     (G : Fin Nt → HGPCSSGate H) (hA : ∀ k, E.code (Fin.castAdd Ni k) = (G k).anc)
-    {O : Type} [AddCommGroup O] [Module F2 O] [Fintype O] [DecidableEq O]
-    (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
-    (hrdx : ∀ v, rd v = rd (Symp.mk (Symp.x v) 0)) (Me : Fin Nt → O ≃ₗ[F2] O)
-    (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((G j).frame v) = Me j (rd v))
+    {X0 Y0 : Type} [AddCommGroup X0] [Module F2 X0] [Fintype X0] [DecidableEq X0]
+    [AddCommGroup Y0] [Module F2 Y0] [Fintype Y0] [DecidableEq Y0]
+    (rdx : Symp (Qb κ ι) F2 →ₗ[F2] X0) (rdz : Symp (Qb κ ι) F2 →ₗ[F2] Y0)
+    (hrdx : ∀ s ∈ hgpSympStab H, rdx s = 0) (hrdz : ∀ s ∈ hgpSympStab H, rdz s = 0)
+    (hrdX : ∀ v, Symp.x v = 0 → rdx v = 0) (hrdZ : ∀ v, Symp.z v = 0 → rdz v = 0)
+    (β : X0 →ₗ[F2] Y0 →ₗ[F2] F2) (hl : ∀ x, (∀ y, β x y = 0) → x = 0)
+    (hr : ∀ y, (∀ x, β x y = 0) → y = 0)
+    (hβ : ∀ u v, hgpSympCheck H *ᵥ u = 0 → hgpSympCheck H *ᵥ v = 0 →
+      β (rdx u) (rdz v) = Symp.x u ⬝ᵥ Symp.z v)
+    (hsurj : ∀ y, ∃ v, hgpSympCheck H *ᵥ v = 0 ∧ Symp.x v = 0 ∧ rdz v = y)
+    (Mx : Fin Nt → X0 ≃ₗ[F2] X0) (Mz : Fin Nt → Y0 ≃ₗ[F2] Y0)
+    (hadj : ∀ j x z, β (Mx j x) (Mz j z) = β x z)
+    (hMx : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rdx ((G j).frame v) = Mx j (rdx v))
+    (hMz : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rdz ((G j).frame v) = Mz j (rdz v))
     (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι)) (hV0 : ∀ j, E.code (Fin.natAdd Nt j) = V0 j)
     (fin : Finset (Fin (T + 1) × Fin B)) (hfinL : ∀ m ∈ fin, m.1 = Fin.last T ∧ E.EndLive m.2)
-    (hlive : ∀ m ∈ fin, E.chain.liveRun Nt m.2 = 1)
+    (hocc : ∀ m ∈ fin, E.chain.occRun (TeleChain.initOcc E.init₁ E.init₂) Nt m.2 = 1)
     (w : Finset (JointLoc (steaneTowers
       (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) fun _ => ℓ) E.Cells) → ℝ)
     (hw : IsLocalStochastic w fun _ => p)
@@ -367,10 +421,11 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) :
     tvDist
       (E.towerLaw (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) (fun _ => ℓ)
-        (E.ctrl decS decS₁ (fun k => (G k).frame) rd fin) w κP)
-      (pushforward (fun y : Fin B → O => fun m : fin => y m.1.2)
-        fun y => ‖LogicalCSS.permVec (E.chain.logicalCirc false Me Nt)
-          (LogicalCSS.cssVec (initReadSpace rd E.init₁ E.init₂ V0)) y‖ ^ 2) ≤ ε := by
+        (E.ctrl decS decS₁ (fun k => (G k).frame) (rdx.prod rdz) fin) w κP)
+      (pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.1.2)
+        fun y => ‖LogicalCSS.mixedAmp β E.finalBasis
+          (LogicalCSS.permVec (E.chain.logicalCirc false Mx Nt)
+            (LogicalCSS.cssVec (initReadSpace rdx E.init₁ E.init₂ V0))) y‖ ^ 2) ≤ ε := by
   have hprep : ∀ c, (steaneUnenc.lev (cssState (Fin.append (fun k => (G k).anc) V0 c)) ℓ).Prepares
       (steaneUnenc.frLev (cssState (Fin.append (fun k => (G k).anc) V0 c)) decTrX decTrZ ℓ)
       (CSSInput.cssRho (E.code c)) := by
@@ -382,30 +437,69 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     rw [hcode]
     exact Steane.steane_cssState_prepares_lev _ ℓ
   rw [E.towerLaw_eq_physLaw _ _ _ hprep]
-  have hSp0 : ∀ j, ∀ v ∈ (BlockCSS.cssPhase (V0 j)).map pairSymp.toLinearMap,
-      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 ∧
-        (fun i => rd (initBlock E.init₁ E.init₂ (Pi.single j (fstBlock v))
-          (Pi.single j (sndBlock v)) i)) ∈ initReadSpace rd E.init₁ E.init₂ V0 := by
-    intro j v hv
-    obtain ⟨q, hq, rfl⟩ := Submodule.mem_map.1 hv
-    rw [LinearEquiv.coe_coe, fstBlock_pairSymp_eq_halfL, sndBlock_pairSymp_eq_halfR]
+  have hrd : ∀ s ∈ hgpSympStab H, (rdx.prod rdz) s = 0 := fun s hs =>
+    Prod.ext (hrdx s hs) (hrdz s hs)
+  let Sf : Submodule F2 (Symp (Qb κ ι) F2) := LinearMap.ker (hgpSympCheck H).mulVecLin
+  have hβ' : ∀ u ∈ Sf, ∀ v ∈ Sf, β (rdx u) (rdz v) = Symp.x u ⬝ᵥ Symp.z v :=
+    fun u hu v hv => hβ u v (LinearMap.mem_ker.1 hu) (LinearMap.mem_ker.1 hv)
+  have hVf : ∀ j, ∀ q ∈ BlockCSS.cssPhase (V0 j), halfL q ∈ Sf ∧ halfR q ∈ Sf := by
+    intro j q hq
     have hq' : q ∈ BlockCSS.cssPhase (E.code (Fin.natAdd Nt j)) := by
       rw [hV0 j]
       exact hq
     obtain ⟨h1, h2⟩ := E.hgpSympCheck_half_of_pairSynFree hHX hHZ hc _ hq'
-    exact ⟨h1, h2, initRead_single_mem rd _ _ V0 hq⟩
-  have hπ : pushforward (fun r : E.labs → Bool => fun i => rd (E.tapeInit (CSSLine.ext r) i))
-      (unifLabTape E.labs) = LogicalCSS.unifOn (initReadSpace rd E.init₁ E.init₂ V0) := by
-    rw [E.pushforward_tapeInit_labs rd, funext hV0]
+    exact ⟨LinearMap.mem_ker.2 h1, LinearMap.mem_ker.2 h2⟩
+  have hJ := initReadSpace_prod_le_jointSpace rdx rdz β Sf hβ' E.init_inj V0 hVf
+  have hJD : ∀ q ∈ LogicalCSS.jointSpace β (initReadSpace rdx E.init₁ E.init₂ V0),
+      ∃ q' ∈ initReadSpace (rdx.prod rdz) E.init₁ E.init₂ V0, ∀ m ∈ fin,
+        E.chain.logicalRun TeleChain.linkXZ
+            (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap) q Nt m.2 =
+          E.chain.logicalRun TeleChain.linkXZ
+            (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap) q' Nt m.2 := by
+    intro q hq
+    obtain ⟨q', hq', hqq⟩ := exists_mem_initReadSpace_prod_eq rdx rdz β Sf hβ' E.init_inj V0 hVf
+      hrdX (fun y => by
+        obtain ⟨v, hv, hvx, hvy⟩ := hsurj y
+        exact ⟨v, LinearMap.mem_ker.2 hv, hvx, hvy⟩) hq
+    refine ⟨q', hq', fun m hm => ?_⟩
+    have h0 := E.chain.logicalRun_eq_zero_of_occRun TeleChain.linkXZ
+      TeleChain.linkXZ_eq_zero_of_live (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap)
+      (F0 := TeleChain.initOcc E.init₁ E.init₂) (x0 := q - q') (fun i hi => by
+        unfold TeleChain.initOcc at hi
+        split_ifs at hi with hi'
+        · rw [Pi.sub_apply, hqq i hi', sub_self]
+        · exact absurd hi (by decide)) Nt m.2 (hocc m hm)
+    let out : Fin Nt → (Fin B → X0 × Y0) → X0 × Y0 := fun j x =>
+      (Mx j).toLinearMap.prodMap (Mz j).toLinearMap (x (E.chain.gate j).data)
+    have hadd := E.chain.blockRun_add _ _ _ TeleChain.linkXZ_add q' (q - q') out out out
+      (fun k F G => by simp only [out, Pi.add_apply, map_add]) Nt m.2
+    rw [add_sub_cancel] at hadd
+    simp only [TeleChain.logicalRun]
+    rw [hadd]
+    simp only [TeleChain.logicalRun] at h0
+    rw [h0, add_zero]
+  have hSp0 : ∀ j, ∀ v ∈ (BlockCSS.cssPhase (V0 j)).map pairSymp.toLinearMap,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 ∧
+        (fun i => (rdx.prod rdz) (initBlock E.init₁ E.init₂ (Pi.single j (fstBlock v))
+          (Pi.single j (sndBlock v)) i)) ∈
+          initReadSpace (rdx.prod rdz) E.init₁ E.init₂ V0 := by
+    intro j v hv
+    obtain ⟨q, hq, rfl⟩ := Submodule.mem_map.1 hv
+    rw [LinearEquiv.coe_coe, fstBlock_pairSymp_eq_halfL, sndBlock_pairSymp_eq_halfR]
+    exact ⟨LinearMap.mem_ker.1 (hVf j q hq).1, LinearMap.mem_ker.1 (hVf j q hq).2,
+      initRead_single_mem (rdx.prod rdz) _ _ V0 hq⟩
+  have hπ : pushforward
+      (fun r : E.labs → Bool => fun i => (rdx.prod rdz) (E.tapeInit (CSSLine.ext r) i))
+      (unifLabTape E.labs) =
+        LogicalCSS.unifOn (initReadSpace (rdx.prod rdz) E.init₁ E.init₂ V0) := by
+    rw [E.pushforward_tapeInit_labs (rdx.prod rdz), funext hV0]
   have hfin : ∀ m ∈ fin, E.chain.start + E.chain.period * Nt ≤ m.1 := fun m hm => by
     rw [(hfinL m hm).1, Fin.val_last]
     exact E.chain.start_add_le
-  refine le_of_eq_of_le ?_ (h.tvDist_logical_init_le hVd E.chain E.init_le fin
+  refine le_of_eq_of_le ?_ (h.tvDist_born_init_le hVd E.chain E.init_le fin
     (stagger E.slot E.τX) (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ
-    hKX hKZ G rd hrd (TeleChain.linkAdd false)
-    (TeleChain.rd_linkSymp rd fun v hv => by rw [hrdx, hv, Symp.mk_zero, map_zero])
-    (TeleChain.linkAdd_add false) (fun j => (Me j).toLinearMap) hM _ E.init₁ E.init₂ E.init_ne V0
-    _ hSp0
+    hKX hKZ G rdx rdz hrdx hrdz hrdX hrdZ β hl hr Mx Mz hadj hMx hMz _ E.init₁ E.init₂ E.init_ne
+    V0 _ _ hJ hJD hSp0
     (fun j v hv => Submodule.mem_map.2 ⟨_, cssState_mem _ v hv, rfl⟩) w hw (E.engKernel _ _ κP)
     (E.engKernel_nonneg _ _ hκ0) (E.sum_engKernel _ _ hκ0 hκ1) (unifLabTape E.labs)
     (isProbDist_unifLabTape _) (fun r => E.tapeInit (CSSLine.ext r))
@@ -413,15 +507,11 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
       (fun j _ hy => E.hgpSympCheck_half_of_pairSynFree hHX hHZ hc _ hy) _ i)
     (fun r => E.tapeAncL (CSSLine.ext r)) (fun r => E.tapeAncR (CSSLine.ext r))
     (fun r j => E.frame_tapeAncL_add_tapeAncR_mem G hA _ j)
-    hπ hfin)
+    hπ E.finalBasis hfin fun m hm => E.chain.liveRun_of_occRun (hocc m hm))
   congr 1
-  swap
-  · rw [LogicalCSS.born_permVec_cssVec, ← LogicalCSS.pushforward_unifOn, ← pushforward_comp]
-    congr 1
-    funext x0 m
-    exact (E.chain.logicalRun_eq_logicalCirc false Me x0 Nt m.1.2 (hlive _ m.2)).symm
-  rw [E.physLaw_eq_frame hHX hHZ hd hL hc decS decS₁ _ (fun k => (G k).frame_mem_hgpSympStab) rd
-    hrd hrdx fin hfinL]
+  rw [E.physLaw_eq_frame hHX hHZ hd hL hc decS decS₁ _ (fun k => (G k).frame_mem_hgpSympStab)
+    (rdx.prod rdz) hrd fin hfinL]
+  simp only [teleOut_prod_basisPart hrdX hrdZ]
   simp only [← E.initTeleErrX_engSample G V0 ℓ, ← E.initTeleErrZ_engSample G V0 ℓ]
   rw [← E.pushforward_engSample]
 
