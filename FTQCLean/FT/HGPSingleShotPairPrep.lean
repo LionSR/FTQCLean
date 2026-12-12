@@ -36,6 +36,8 @@ the circuit of the engine.
   syndrome on either block.
 * `SingleShotCSS.halves_of_mem_stateStab`: every Pauli operator fixing a state whose phase-point
   coefficients live on points of zero syndrome on both halves has zero syndrome on both halves.
+* `SingleShotCSS.halves_of_ppCoef_netRho_ne_zero`: on the support of a state of a pair encoded
+  by the two networks of the pair, both halves have zero syndrome.
 * `SingleShotCSS.PairPrep.SynFree.halves`: the residual errors of a pair without syndrome have
   zero syndrome on both halves.
 * `SingleShotCSS.PairPrep.synFree_ofCSS`, `synFree_ofGate`, `synFree_ofGates`.
@@ -249,6 +251,26 @@ theorem HGPCSSGate.mem_cssPhase_anc_of_mem_pairStab (G : HGPCSSGate H)
   · rw [HGPCSSGate.anc, LinearCode.dual_dual]
     exact mem_graphStab_iff.2 ⟨hgpHZ_mulVec_z_of_hgpSympCheck h1, h2.2⟩
 
+/-- **On the support of a state of a pair encoded by the two networks of the pair, both halves
+have zero syndrome** (Gottesman `arXiv:1310.2984v3`, Section 6, lines 441–449): whatever the
+logical state `σ`, a point with a nonzero coefficient has both halves of its `X` part in `C_Z^⊥`
+and both halves of its `Z` part in `C_X^⊥` (`netRho_pair_ppCoef_ne_zero`). -/
+theorem halves_of_ppCoef_netRho_ne_zero
+    (σ : Matrix (pairReg (cssLogPiv (hgpEngineCode H)) → F2)
+      (pairReg (cssLogPiv (hgpEngineCode H)) → F2) ℂ) {x z : Qb κ ι ⊕ Qb κ ι → Bool}
+    (hc : ppCoef (netRho (cssStabBasis (hgpEngineCode H)).pair
+      ((cssPrepCode (hgpEngineCode H)).comap fstBlock ⊓
+        (cssPrepCode (hgpEngineCode H)).comap sndBlock)
+      (pairReg (cssLogPiv (hgpEngineCode H))) σ) x z ≠ 0) :
+    hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
+      hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 := by
+  obtain ⟨⟨hx1, hx2⟩, hz1, hz2⟩ := netRho_pair_ppCoef_ne_zero _ σ hc
+  rw [fstBlock_pairSymp, sndBlock_pairSymp, Symp.x_mk, Symp.z_mk]
+  exact ⟨hgpSympCheck_mulVec_mk ((hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 hx1)
+      ((hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 hz1),
+    hgpSympCheck_mulVec_mk ((hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 hx2)
+      ((hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 hz2)⟩
+
 namespace PairPrep
 
 /-- **The ancilla pair of a logical CSS gate** (Gottesman `arXiv:1310.2984v3`, §6, lines
@@ -304,17 +326,11 @@ noncomputable def ofGates (gs : List (EncGate (cssLogPiv (hgpEngineCode H))))
 /-- **The encoded gate-teleportation ancilla is a pair without syndrome**: its label is the
 ancilla code of the identity gate (`HGPCSSGate.pairSynFree_anc`), and its phase-point
 coefficients vanish unless both halves of the `X` part lie in `C_Z^⊥` and both halves of the
-`Z` part in `C_X^⊥` (`cssPairRho_ppCoef_ne_zero`). -/
+`Z` part in `C_X^⊥` (`halves_of_ppCoef_netRho_ne_zero`). -/
 theorem synFree_ofGates (gs : List (EncGate (cssLogPiv (hgpEngineCode H))))
     (hgs : 2 * #(cssLogPiv (hgpEngineCode H)) + gs.length ≤ 2 * Fintype.card (Qb κ ι)) :
-    (ofGates gs hgs).SynFree := by
-  refine ⟨(HGPCSSGate.identity H).pairSynFree_anc, fun x z hxz => ?_⟩
-  obtain ⟨⟨hx1, hx2⟩, hz1, hz2⟩ := cssPairRho_ppCoef_ne_zero _ gs hxz
-  rw [fstBlock_pairSymp, sndBlock_pairSymp, Symp.x_mk, Symp.z_mk]
-  exact ⟨hgpSympCheck_mulVec_mk ((hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 hx1)
-      ((hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 hz1),
-    hgpSympCheck_mulVec_mk ((hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 hx2)
-      ((hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 hz2)⟩
+    (ofGates gs hgs).SynFree :=
+  ⟨(HGPCSSGate.identity H).pairSynFree_anc, fun _ _ hxz => halves_of_ppCoef_netRho_ne_zero _ hxz⟩
 
 end PairPrep
 

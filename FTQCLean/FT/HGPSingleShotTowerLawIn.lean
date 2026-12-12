@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.HGPSingleShotPhysPoint
+import FTQCLean.FT.HGPSingleShotAdaptiveRead
 
 /-!
 # The bound of the engine fed by towers preparing arbitrary pair states
@@ -20,17 +20,13 @@ pushforward is a probability law.
 The law of the composite is the mixture, over the samples of the joint noise, of the Born law of
 the engine on the pair states conjugated by the residual errors of the towers
 (`Spec.towerLaw_eq_physLawIn`). This mixture, the intermediate law `Spec.physLawIn`, is defined
-for any pair states, prepared by the towers or not, and the bound holds for it directly. On a good
-sample of positive weight whose tower errors stabilize the pair states, the Born law is the signed
-pushforward (`Spec.bornLawI_circJ_eq_ppPush_of_good`), and the samples whose induced engine
-sample is not good weigh at most `ε` (`SingleShotCSS.TeleTowerBound.teleChain_init`, with the
-adversary's kernel pushed to the engine, `Spec.engKernel`).
+for any pair states, prepared by the towers or not, and the bound holds for it directly: it is the
+bound with adaptive final bases (`Spec.tvDist_physAdaptLawIn_le`,
+`FTQCLean.FT.HGPSingleShotAdaptiveRead`) for the constant rule `finalBasis`, whose intermediate
+law is `Spec.physLawIn` (`Spec.physAdaptLawIn_const`).
 
 ## Main statements
 
-* `SingleShotBlocks.Phys.Spec.sum_jointWeight_filter_engSample`: the weight of the samples whose
-  induced engine sample has a property is the weight of the engine samples with that property
-  under the pushed kernel.
 * `SingleShotBlocks.Phys.Spec.tvDist_physLawIn_le`: the bound of the engine on arbitrary pair
   states, with the stabilizer condition required only on good samples of positive weight.
 * `SingleShotBlocks.Phys.Spec.tvDist_towerLawIn_le`: the bound of the engine fed by towers
@@ -66,53 +62,6 @@ open Finset Matrix CSSTower SingleShotBlocks.Phys CSSInput ConstantOverheadJoint
 
 namespace SingleShotBlocks.Phys.Spec
 
-open ComposableFT
-
-variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q] [Fintype CX]
-  [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] (E : Spec B T Nt Ni Q CX CZ)
-  {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Q ⊕ Q)) (n : Fin (Nt + Ni) → ℕ)
-
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-open Classical in
-/-- **The weight of an event of the induced engine sample** (Gottesman `arXiv:1310.2984v3`, §7):
-under the joint noise with the adversary's kernel `κP` on the cell faults, the weight of the
-samples whose induced engine sample lies in an event `P` is the weight of `P` under the joint
-noise with the kernel pushed to the engine (`Spec.engKernel`). -/
-theorem sum_jointWeight_filter_engSample (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
-    (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
-      (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ)
-    (P : JointSampleOf (steaneTowers X n) E.Cells
-      (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) → Prop)
-    [DecidablePred P] :
-    ∑ ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) with P (E.engSample X n ω),
-        jointWeight w κP ω =
-      ∑ ω with P ω, jointWeight w (E.engKernel X n κP) ω := by
-  refine (Finset.sum_filter _ _).trans (Eq.trans ?_ (Finset.sum_filter _ _).symm)
-  have e : ∀ ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault),
-      (if P (E.engSample X n ω) then jointWeight w κP ω else 0) = jointWeight w κP ω *
-        (fun ω' : JointSampleOf (steaneTowers X n) E.Cells
-          (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) =>
-            if P ω' then (1 : ℝ) else 0) ((ω.1.1, (E.engChoice X n ω.1.1 ω.1.2.1, ω.1.2.2)), ω.2) :=
-    fun ω => by
-      rw [E.engSample_eq]
-      dsimp only
-      rw [mul_ite, mul_one, mul_zero]
-  have e' : ∀ ω : JointSampleOf (steaneTowers X n) E.Cells
-      (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T),
-      (if P ω then jointWeight w (E.engKernel X n κP) ω else 0) =
-        jointWeight w (E.engKernel X n κP) ω * if P ω then 1 else 0 :=
-    fun ω => by rw [mul_ite, mul_one, mul_zero]
-  refine (sum_congr rfl fun ω _ => e ω).trans (Eq.trans ?_ (sum_congr rfl fun ω _ => e' ω).symm)
-  exact sum_kernel_map w κP recWeight (fun Ψ x => (E.engChoice X n Ψ x.1, x.2))
-    fun ω' : JointSampleOf (steaneTowers X n) E.Cells
-      (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) =>
-        if P ω' then 1 else 0
-
-end SingleShotBlocks.Phys.Spec
-
-namespace SingleShotBlocks.Phys.Spec
-
 open CSSTower.BlockProg CSSTower.ExtProg ExtractionSchedule SingleShotSpace ConstantOverheadCircuit
   SingleShotBlocks SingleShotCSS HGPSSF ComposableFT
 
@@ -138,7 +87,8 @@ the coefficients of the tensor product of the `ρ c` along the shifted logical r
 `Spec.pairLogicalOut` of the read-outs at the points `fin`. Each final read-out is reduced to the
 component of the final basis of its block, and this signed pushforward is a probability law. The
 read-out `rdx.prod rdz` vanishes on the stabilizers and sees the links as `lk` and gate `j` as
-`M j`. -/
+`M j`. This is `Spec.tvDist_physAdaptLawIn_le` for the constant rule `finalBasis`
+(`Spec.physAdaptLawIn_const`). -/
 theorem tvDist_physLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
@@ -202,30 +152,12 @@ theorem tvDist_physLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
         (ppPush (sigmaTensor ρ) fun x z => fun m : fin =>
           LogicalCSS.selPair (E.finalBasis m.1.2)
             (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.1.2)) ≤ ε := by
-  have hSpA : ∀ c, ∀ v ∈ Fin.append Sp Sp0 c,
-      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 := by
-    intro c
-    induction c using Fin.addCases with
-    | left k => rw [Fin.append_left]; exact hSp k
-    | right j => rw [Fin.append_right]; exact hSp0 j
-  have bound := h.teleChain_init hVd E.chain E.init_le fin (stagger E.slot E.τX)
-    (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ Γ hΓS X hX
-    Sp hSp h0 E.init₁ E.init₂ E.init_ne Sp0 hSp0 h00 w hw (E.engKernel X _ κP)
-    (E.engKernel_nonneg _ _ hκ0) (E.sum_engKernel _ _ hκ0 hκ1)
-  rw [← E.sum_jointWeight_filter_engSample X _ w κP] at bound
-  have hz : ∀ {α : Type} [Fintype α] (f : α → ℝ) (g : α → Prop)
-      [DecidablePred fun a => ¬(f a ≠ 0 ∧ g a)] [DecidablePred fun a => ¬g a],
-      ∑ a with ¬(f a ≠ 0 ∧ g a), f a = ∑ a with ¬g a, f a := fun f g _ _ => by
-    rw [Finset.sum_filter, Finset.sum_filter]
-    exact Finset.sum_congr rfl fun a _ => by by_cases h : f a = 0 <;> simp [h]
-  exact tvDist_mixture_le_of_exists_good ⟨jointWeight_nonneg hw hκ0, sum_jointWeight hw hκ1⟩
-    (fun ω => E.isProbDist_physLawIn_inner X _ _ ρ hρ ω.1.1 ω.1.2.2 ω.2 _)
-    (fun ω => jointWeight w κP ω ≠ 0 ∧ TeleInitGood H E.chain E.init_le fin
-      (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ Γ E.effXE E.effZE X (fun _ => ℓ)
-      Sp Sp0 E.init₁ E.init₂ (E.engSample X _ ω))
-    (fun ω hg => E.bornLawI_circJ_eq_ppPush_of_good hHX hHZ hd hL hc decS decS₁ Γ hΓS hΓ0 rdx
-      rdz hrd hrdX hrdZ lk hlk M hM fin hfinL X _ Sp Sp0 hSpA ω hg.2 ρ (hfix ω hg.1 hg.2) hsupp)
-    ((hz _ _).le.trans bound) hε
+  have key := E.tvDist_physAdaptLawIn_le h hVd hε hHX hHZ hd hL hc decS hdecS decS₁ hdecS₁ hsX hsZ
+    hKX hKZ Γ hΓS hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL (χ := fun _ => E.finalBasis)
+    (rk := fun _ => 0) (fun _ _ _ _ => rfl) X hX ρ hρ Sp hSp h0 Sp0 hSp0 h00 hsupp w hw κP hκ0
+    hκ1 hfix
+  rw [physAdaptLawIn_const] at key
+  exact key
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in

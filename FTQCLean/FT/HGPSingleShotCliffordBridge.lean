@@ -225,41 +225,6 @@ theorem cssLogCoord_sndBlock_bitPairVec {Q : Type} [Fintype Q] [DecidableEq Q] (
   rw [bitPairVec, sndBlock_pairSymp]
   exact (comap_logSnd_pairCoord C _).symm
 
-/-- **On the support of a state of a pair encoded by the two networks of the pair, both halves
-have zero syndrome** (Gottesman `arXiv:1310.2984v3`, Section 6, lines 441–449): whatever the
-logical state `σ`, a point with a nonzero coefficient has both halves of its `X` part in `C_Z^⊥`
-and both halves of its `Z` part in `C_X^⊥` (`NetSplit.ppCoef_ne_zero`). -/
-theorem halves_of_ppCoef_netRho_ne_zero
-    (σ : Matrix (pairReg (cssLogPiv (hgpEngineCode H)) → F2)
-      (pairReg (cssLogPiv (hgpEngineCode H)) → F2) ℂ) {x z : Qb κ ι ⊕ Qb κ ι → Bool}
-    (hc : ppCoef (netRho (cssStabBasis (hgpEngineCode H)).pair
-      ((cssPrepCode (hgpEngineCode H)).comap fstBlock ⊓
-        (cssPrepCode (hgpEngineCode H)).comap sndBlock)
-      (pairReg (cssLogPiv (hgpEngineCode H))) σ) x z ≠ 0) :
-    hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
-      hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 := by
-  obtain ⟨hx, hz⟩ := (netSplit_cssPair (hgpEngineCode H)).ppCoef_ne_zero _ hc
-  rw [PivotBasis.pair_encX] at hx
-  simp only [Submodule.mem_inf, Submodule.mem_comap, fstBlock_sumElim, sndBlock_sumElim,
-    encX_mem_cssPrepCode_iff] at hx
-  have hz1 : fstBlock (toF z) ∈ (hgpEngineCode H).C_X.dual := LinearCode.mem_dual.2 fun s hs => by
-    have h := LinearCode.mem_dual.1 hz (Sum.elim s 0) (Submodule.mem_inf.2
-      ⟨by rw [Submodule.mem_comap, fstBlock_sumElim]; exact hs,
-        by rw [Submodule.mem_comap, sndBlock_sumElim]; exact (hgpEngineCode H).C_X.zero_mem⟩)
-    rwa [dotProduct_eq_blocks, fstBlock_sumElim, sndBlock_sumElim, zero_dotProduct,
-      add_zero] at h
-  have hz2 : sndBlock (toF z) ∈ (hgpEngineCode H).C_X.dual := LinearCode.mem_dual.2 fun s hs => by
-    have h := LinearCode.mem_dual.1 hz (Sum.elim 0 s) (Submodule.mem_inf.2
-      ⟨by rw [Submodule.mem_comap, fstBlock_sumElim]; exact (hgpEngineCode H).C_X.zero_mem,
-        by rw [Submodule.mem_comap, sndBlock_sumElim]; exact hs⟩)
-    rwa [dotProduct_eq_blocks, fstBlock_sumElim, sndBlock_sumElim, zero_dotProduct,
-      zero_add] at h
-  rw [fstBlock_pairSymp, sndBlock_pairSymp, Symp.x_mk, Symp.z_mk]
-  exact ⟨hgpSympCheck_mulVec_mk ((hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 hx.1)
-      ((hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 hz1),
-    hgpSympCheck_mulVec_mk ((hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 hx.2)
-      ((hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 hz2)⟩
-
 /-- **On the support of the coefficients of pairs encoded by the two networks of the pair, the
 errors of the pairs have halves of zero syndrome** (`halves_of_ppCoef_netRho_ne_zero`). -/
 theorem halves_bitPairVec_of_ppCoef_ne_zero {N : ℕ}

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.HGPSingleShotTowerLawIn
+import FTQCLean.FT.HGPSingleShotPhysPoint
 import FTQCLean.FT.Tower.PhysFinalBasis
 import FTQCLean.FT.Schema.AdaptiveReadLaw
 
@@ -12,7 +12,7 @@ import FTQCLean.FT.Schema.AdaptiveReadLaw
 
 In the teleported gates of Gottesman `arXiv:1310.2984v3`, §6, l.441, the correction applied after
 a logical Bell measurement depends on its result. For the engine of
-`FTQCLean.FT.HGPSingleShotTowerLawIn` this is a choice of the final basis of each block by a rule
+`FTQCLean.FT.HGPSingleShotPhysPoint` this is a choice of the final basis of each block by a rule
 `χ` on the controller's read-outs, causal for an order of ranks of the blocks
 (`SingleShotBlocks.Phys.CausalRead`): the basis of block `i` depends only on the read-outs of the
 blocks of smaller rank.
@@ -23,33 +23,95 @@ computed with the bases chosen on it. At the read-outs `o` this is the Born law 
 with the fixed final bases `χ o` (`Spec.adaptLawI_eq`), so on a good sample of the joint noise it
 is the logical law read in the bases `χ o`.
 
+The mixture of these laws over the samples of the joint noise (`Spec.physAdaptLawIn`) is within
+`ε` of the logical law: on a good sample of positive weight whose tower errors stabilize the pair
+states it is the signed pushforward (`Spec.adaptLawI_eq_ppPush_of_good`), and the samples whose
+induced engine sample is not good weigh at most `ε` (`SingleShotCSS.TeleTowerBound.teleChain_init`,
+with the adversary's kernel pushed to the engine, `Spec.engKernel`). The bound with the fixed
+final bases `finalBasis` (`Spec.tvDist_physLawIn_le`, in `FTQCLean.FT.HGPSingleShotTowerLawIn`)
+is the case of the constant rule.
+
 ## Main results
 
+* `SingleShotBlocks.Phys.Spec.sum_jointWeight_filter_engSample`: the weight of the samples whose
+  induced engine sample has a property is the weight of the engine samples with that property
+  under the pushed kernel.
 * `SingleShotBlocks.Phys.Spec.isProbDist_adaptLawI`: for a causal rule and a density matrix, the
   law of the read-outs with adaptive final bases is a probability law.
 * `SingleShotBlocks.Phys.Spec.adaptLawI_eq`: at the read-outs `o` it is the Born law with the
   final bases `χ o`.
 * `SingleShotBlocks.Phys.Spec.physAdaptLawIn`: the mixture over the joint noise, on pair states.
   With the constant rule `finalBasis` it is `Spec.physLawIn` (`Spec.physAdaptLawIn_const`).
-* `SingleShotBlocks.Phys.Spec.tvDist_physAdaptLawIn_le`: under the hypotheses of
-  `Spec.tvDist_physLawIn_le` and for a causal rule `χ`, this mixture is within `ε` in total
-  variation of the law whose probability of the read-outs `o` is the signed pushforward of the
-  coefficients of the pair states along the shifted logical run, each final read-out reduced to
-  the component of the basis `χ o` of its block.
+* `SingleShotBlocks.Phys.Spec.tvDist_physAdaptLawIn_le`: for a causal rule `χ`, this mixture is
+  within `ε` in total variation of the law whose probability of the read-outs `o` is the signed
+  pushforward of the coefficients of the pair states along the shifted logical run, each final
+  read-out reduced to the component of the basis `χ o` of its block.
 
-**Scope restriction:** besides the restrictions of `FTQCLean.FT.HGPSingleShotTowerLawIn`, every
-block is read once, after the last round, and the bases of these final read-outs are the only
-adaptive choice. The read-outs on which the rule depends are taken at the same final time step,
-and choosing the bases takes no time step and no location, so no noise acts while the rule is
+**Scope restriction:** the composite is that of `FTQCLean.FT.HGPSingleShotTowerLaw`, with the
+deviations from Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7, listed there
+(`docs/paper-gaps/gottesman_unencoding.tex`,
+`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`). In addition, the data block of every
+gate is live when the gate starts, every read-out point is at the end, on a block live at the
+end, and the initial blocks are prepared in pairs, by the codes of the initial pairs. Every block
+is read once, after the last round, and the bases of these final read-outs are the only adaptive
+choice. The read-outs on which the rule depends are taken at the same final time step, and
+choosing the bases takes no time step and no location, so no noise acts while the rule is
 computed (Gottesman `arXiv:1310.2984v3`, §6, l.441;
 `docs/paper-gaps/gottesman_unencoding.tex`).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
-Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and Section 6.
+Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and Sections 5–7.
 -/
 
 open Finset Matrix CSSTower SingleShotBlocks.Phys CSSInput ConstantOverheadJointNoise
   SingleShotCirc FTQCLean.Tower FTQCLean.Tower.Steane CircuitMemory
+
+namespace SingleShotBlocks.Phys.Spec
+
+open ComposableFT
+
+variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q] [Fintype CX]
+  [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] (E : Spec B T Nt Ni Q CX CZ)
+  {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Q ⊕ Q)) (n : Fin (Nt + Ni) → ℕ)
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+open Classical in
+/-- **The weight of an event of the induced engine sample** (Gottesman `arXiv:1310.2984v3`, §7):
+under the joint noise with the adversary's kernel `κP` on the cell faults, the weight of the
+samples whose induced engine sample lies in an event `P` is the weight of `P` under the joint
+noise with the kernel pushed to the engine (`Spec.engKernel`). -/
+theorem sum_jointWeight_filter_engSample (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
+    (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
+      (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ)
+    (P : JointSampleOf (steaneTowers X n) E.Cells
+      (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) → Prop)
+    [DecidablePred P] :
+    ∑ ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) with P (E.engSample X n ω),
+        jointWeight w κP ω =
+      ∑ ω with P ω, jointWeight w (E.engKernel X n κP) ω := by
+  refine (Finset.sum_filter _ _).trans (Eq.trans ?_ (Finset.sum_filter _ _).symm)
+  have e : ∀ ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault),
+      (if P (E.engSample X n ω) then jointWeight w κP ω else 0) = jointWeight w κP ω *
+        (fun ω' : JointSampleOf (steaneTowers X n) E.Cells
+          (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) =>
+            if P ω' then (1 : ℝ) else 0) ((ω.1.1, (E.engChoice X n ω.1.1 ω.1.2.1, ω.1.2.2)), ω.2) :=
+    fun ω => by
+      rw [E.engSample_eq]
+      dsimp only
+      rw [mul_ite, mul_one, mul_zero]
+  have e' : ∀ ω : JointSampleOf (steaneTowers X n) E.Cells
+      (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T),
+      (if P ω then jointWeight w (E.engKernel X n κP) ω else 0) =
+        jointWeight w (E.engKernel X n κP) ω * if P ω then 1 else 0 :=
+    fun ω => by rw [mul_ite, mul_one, mul_zero]
+  refine (sum_congr rfl fun ω _ => e ω).trans (Eq.trans ?_ (sum_congr rfl fun ω _ => e' ω).symm)
+  exact sum_kernel_map w κP recWeight (fun Ψ x => (E.engChoice X n Ψ x.1, x.2))
+    fun ω' : JointSampleOf (steaneTowers X n) E.Cells
+      (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) =>
+        if P ω' then 1 else 0
+
+end SingleShotBlocks.Phys.Spec
 
 namespace SingleShotBlocks.Phys
 
@@ -427,14 +489,24 @@ theorem adaptLawI_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ
 set_option synthInstance.maxSize 4096 in
 open Classical Relation SingleShot CircuitMemory FTQCLean.Tower in
 /-- **The bound of the engine on arbitrary pair states with adaptive final bases** (Gottesman
-`arXiv:1310.2984v3`, Theorem 1 and §6, l.441). Under the hypotheses of
-`Spec.tvDist_physLawIn_le`, let the final basis of every block be chosen by a causal rule `χ` on
-the controller's read-outs: the basis of block `i` depends only on the read-outs of the blocks of
-smaller rank `rk`. Then the intermediate law with these adaptive final bases is within `ε` in
-total variation of the law whose probability of the read-outs `o` is the signed pushforward of
-the coefficients of the tensor product of the `ρ c` along the shifted logical run, each final
-read-out reduced to the component of the basis `χ o` of its block; this law is a probability
-law. -/
+`arXiv:1310.2984v3`, Theorem 1 and §§5–7, and §6, l.441). Let `X c` be preparations fit for a
+tower, and let `ρ c` be any density matrices, which the towers need not prepare. Let the residual
+subspaces `Sp k` of the ancilla pairs and `Sp0 j` of the initial pairs have halves of zero
+syndrome and receive the `Z`-type input errors of the preparations (`h0`, `h00`), and let the
+phase-point coefficients of every `ρ c` live on points with halves of zero syndrome (`hsupp`).
+Let the fault-set law `w` be local stochastic of rate `p`, let the adversary's kernel `κP` choose
+Pauli faults on the faulty locations from the fault set, and let the tower-and-extraction bound
+`TeleTowerBound` hold with `ε < 1`. Suppose that on every sample of positive weight whose induced
+engine sample is good (`SingleShotCSS.TeleInitGood`), the error of every tower `c` plus its
+representative on the region of the tower stabilizes `ρ c` (`hfix`). Let the final basis of every
+block be chosen by a causal rule `χ` on the controller's read-outs: the basis of block `i`
+depends only on the read-outs of the blocks of smaller rank `rk`. Then the intermediate law with
+these adaptive final bases is within `ε` in total variation of the law whose probability of the
+read-outs `o` is the signed pushforward of the coefficients of the tensor product of the `ρ c`
+along the shifted logical run `Spec.pairLogicalOut` of the read-outs at the points `fin`, each
+final read-out reduced to the component of the basis `χ o` of its block; this law is a
+probability law. The read-out `rdx.prod rdz` vanishes on the stabilizers and sees the links as
+`lk` and gate `j` as `M j`. -/
 theorem tvDist_physAdaptLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)

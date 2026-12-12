@@ -1908,3 +1908,6 @@ import FTQCLean.Stabilizer.XYZProductRelations
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight
+import FTQCLean.FT.Tower.PhysFinalBasis
+import FTQCLean.FT.HGPSingleShotAdaptiveRead
+import FTQCLean.FT.HGPSingleShotMagicSupply

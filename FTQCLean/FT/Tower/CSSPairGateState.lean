@@ -28,10 +28,11 @@ pivots of `C_X`, and then the network of `cssStabBasis C`, which spreads the lat
 * `cssPairState_isTowerPrep`: the circuit is a tower preparation.
 * `cssPairRho_nil`, `cssPairRho_nil_hgp`: without logical gates the state is the CSS state of the
   encoded Bell pairs, for `hgp H H` the ancilla code of the identity gate.
-* `cssPairRho_mem_stateStab_x`, `cssPairRho_mem_stateStab_z`, `cssPairRho_ppCoef_ne_zero`: the
-  `X` and `Z` stabilizers of the code on either block fix the state, and its phase-point
-  coefficients vanish unless both halves of `x` lie in `C_Z^⊥` and both halves of `z` in
-  `C_X^⊥`.
+* `cssPairRho_mem_stateStab_x`, `cssPairRho_mem_stateStab_z`: the `X` and `Z` stabilizers of
+  the code on either block fix the state.
+* `netRho_pair_ppCoef_ne_zero`: the encoding by the two networks of the pair of any logical
+  matrix, such as the state `cssPairRho`, has phase-point coefficients vanishing unless both
+  halves of `x` lie in `C_Z^⊥` and both halves of `z` in `C_X^⊥`.
 -/
 
 open Matrix Finset FTQCLean.Semantics CircuitMemory
@@ -868,11 +869,17 @@ theorem cssPairRho_mem_stateStab_z (gs : List (EncGate (cssLogPiv C))) {z : Q �
     add_zero]
 
 open CSSTower in
-/-- **The phase-point coefficients of the ancilla are supported on syndrome-free halves**
-(Gottesman, `arXiv:1310.2984v3`, Section 6, lines 441–449): at a point `(x, z)` with a nonzero
-coefficient, both halves of `x` lie in `C_Z^⊥` and both halves of `z` in `C_X^⊥`. -/
-theorem cssPairRho_ppCoef_ne_zero (gs : List (EncGate (cssLogPiv C))) {x z : Q ⊕ Q → Bool}
-    (hc : CSSInput.ppCoef (cssPairRho C gs) x z ≠ 0) :
+/-- **The phase-point coefficients of a matrix encoded by the two networks of the pair are
+supported on syndrome-free halves** (Gottesman, `arXiv:1310.2984v3`, Section 6, lines 441–449):
+whatever the logical matrix `σ`, for instance the logical state of the ancilla `cssPairRho`, at a
+point `(x, z)` with a nonzero coefficient both halves of `x` lie in `C_Z^⊥` and both halves of
+`z` in `C_X^⊥` (`NetSplit.ppCoef_ne_zero`). -/
+theorem netRho_pair_ppCoef_ne_zero
+    (σ : Matrix (pairReg (cssLogPiv C) → F2) (pairReg (cssLogPiv C) → F2) ℂ)
+    {x z : Q ⊕ Q → Bool}
+    (hc : CSSInput.ppCoef (netRho (cssStabBasis C).pair
+      ((cssPrepCode C).comap fstBlock ⊓ (cssPrepCode C).comap sndBlock)
+      (pairReg (cssLogPiv C)) σ) x z ≠ 0) :
     (fstBlock (toF x) ∈ C.C_Z.dual ∧ sndBlock (toF x) ∈ C.C_Z.dual) ∧
       fstBlock (toF z) ∈ C.C_X.dual ∧ sndBlock (toF z) ∈ C.C_X.dual := by
   obtain ⟨hx, hz⟩ := (netSplit_cssPair C).ppCoef_ne_zero _ hc
