@@ -1336,6 +1336,7 @@ import FTQCLean.ForMathlib.Combinatorics.SolymosiSumProduct
 import FTQCLean.ForMathlib.Combinatorics.VinhIncidence
 import FTQCLean.ForMathlib.FiniteField.WeylQuadratic
 import FTQCLean.ForMathlib.FiniteField.WeylEquidistribution
+import FTQCLean.ForMathlib.FiniteField.WeylEquidistributionSets
 import FTQCLean.ForMathlib.FiniteField.GaussCircle
 import FTQCLean.ForMathlib.FiniteField.TotientRatio
 import FTQCLean.ForMathlib.FiniteField.EgyptianFractions
