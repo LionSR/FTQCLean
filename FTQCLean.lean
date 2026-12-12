@@ -593,6 +593,7 @@ import FTQCLean.ForMathlib.Combinatorics.HoffmanSingleton
 import FTQCLean.ForMathlib.Combinatorics.BeckFiala
 import FTQCLean.ForMathlib.Combinatorics.Friendship
 import FTQCLean.ForMathlib.Combinatorics.Tournament
+import FTQCLean.ForMathlib.Combinatorics.SchutteTournament
 import FTQCLean.ForMathlib.Combinatorics.TournamentKings
 import FTQCLean.ForMathlib.Combinatorics.SmithSet
 import FTQCLean.ForMathlib.Combinatorics.ErdosGirth
