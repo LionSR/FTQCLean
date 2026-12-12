@@ -19,6 +19,8 @@ Continuing `FTQCLean.ForMathlib.Coding.TypeClasses`:
 * `prob_typeClass_le` : under `P = c/n` the type class `T_c` is the most likely one.
 * `exp_le_card_typeClass` : **the lower bound** `exp(n H(c/n)) ≤ (n+1)^{|α|} |T_c|`, matching
   the upper bound `card_typeClass_le_exp` up to the polynomial factor.
+* `exp_le_prob_typeClass` : **the Sanov-type lower bound**
+  `exp(-n D(c/n ‖ P)) ≤ (n+1)^{|α|} Pⁿ(T_c)`, matching `sum_typeClass_prodDist_le_exp`.
 
 ## References
 
@@ -212,5 +214,37 @@ theorem exp_le_card_typeClass {c : α → ℕ} (hc : ∑ a, c a = n) (hn : 0 < n
   have h3 := mul_le_mul_of_nonneg_right h2 (exp_pos (n * DiscreteEntropy.H P)).le
   rw [one_mul, mul_assoc, mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one] at h3
   exact h3
+
+/-- **Sanov-type lower bound**: for `P > 0` and a type `c` with `Q = c/n`,
+`exp(-n D(Q ‖ P)) ≤ (n+1)^{|α|} Pⁿ(T_c)`. -/
+theorem exp_le_prob_typeClass {c : α → ℕ} (hc : ∑ a, c a = n) (hn : 0 < n) {P : α → ℝ}
+    (hP : ∀ a, 0 < P a) :
+    exp (-(n * klDiv (fun a => (c a : ℝ) / n) P)) ≤
+      ((n + 1) ^ Fintype.card α : ℝ) * ∑ x ∈ typeClass n c, prodDist n P x := by
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hcard := exp_le_card_typeClass hc hn
+  rw [sum_typeClass_prodDist]
+  have hprodP : ∏ a, P a ^ c a = exp (∑ a, (c a : ℝ) * log (P a)) := by
+    rw [exp_sum]
+    refine prod_congr rfl fun a _ => ?_
+    rw [← rpow_natCast, rpow_def_of_pos (hP a), mul_comm]
+  have hsplit : -(n * klDiv (fun a => (c a : ℝ) / n) P) =
+      n * DiscreteEntropy.H (fun a => (c a : ℝ) / n) + ∑ a, (c a : ℝ) * log (P a) := by
+    rw [klDiv, DiscreteEntropy.H, mul_sum, mul_sum, ← sum_neg_distrib, ← sum_add_distrib]
+    refine sum_congr rfl fun a _ => ?_
+    rcases Nat.eq_zero_or_pos (c a) with h0 | hpos
+    · simp [h0]
+    · have hca : (0 : ℝ) < (c a : ℝ) / n := by
+        have : (0 : ℝ) < c a := by exact_mod_cast hpos
+        positivity
+      rw [negMulLog, log_div hca.ne' (hP a).ne']
+      field_simp
+      ring
+  rw [hsplit, exp_add, hprodP]
+  have h := mul_le_mul_of_nonneg_right hcard (exp_pos (∑ a, (c a : ℝ) * log (P a))).le
+  calc exp (n * DiscreteEntropy.H fun a => (c a : ℝ) / n) * exp (∑ a, (c a : ℝ) * log (P a))
+      ≤ ((n + 1) ^ Fintype.card α : ℝ) * #(typeClass n c) *
+          exp (∑ a, (c a : ℝ) * log (P a)) := h
+    _ = _ := by ring
 
 end MethodOfTypes
