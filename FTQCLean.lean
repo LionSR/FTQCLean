@@ -1232,6 +1232,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.DetTrace
 import FTQCLean.ForMathlib.Numerics.EulerMaclaurin
 import FTQCLean.ForMathlib.Numerics.ChristoffelDarboux
 import FTQCLean.ForMathlib.Numerics.Continuant
+import FTQCLean.ForMathlib.Numerics.JacobiRoots
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
