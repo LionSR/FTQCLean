@@ -894,6 +894,7 @@ import FTQCLean.ForMathlib.Learning.UniversalPortfolio
 import FTQCLean.ForMathlib.Numerics.OneStepMethods
 import FTQCLean.ForMathlib.Numerics.GaussSeidel
 import FTQCLean.ForMathlib.Numerics.RoundoffSummation
+import FTQCLean.ForMathlib.Numerics.PairwiseSummation
 import FTQCLean.ForMathlib.Learning.TeachingDimension
 import FTQCLean.ForMathlib.Learning.PseudoDimension
 import FTQCLean.ForMathlib.Learning.Halpern
