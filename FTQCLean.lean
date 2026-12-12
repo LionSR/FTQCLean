@@ -767,6 +767,7 @@ import FTQCLean.ForMathlib.Learning.CoordinateDescent
 import FTQCLean.ForMathlib.Learning.StronglyConvexSubgradient
 import FTQCLean.ForMathlib.Learning.FISTA
 import FTQCLean.ForMathlib.Learning.AdaGrad
+import FTQCLean.ForMathlib.Learning.AdamStepBound
 import FTQCLean.ForMathlib.Learning.KMeans
 import FTQCLean.ForMathlib.Learning.Newton
 import FTQCLean.ForMathlib.Learning.FTRL
