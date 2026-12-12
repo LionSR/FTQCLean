@@ -1320,6 +1320,7 @@ import FTQCLean.ForMathlib.FiniteField.CoprimeTuples
 import FTQCLean.ForMathlib.FiniteField.WintnerMean
 import FTQCLean.ForMathlib.FiniteField.DedekindPsi
 import FTQCLean.ForMathlib.FiniteField.SquarefreeLog
+import FTQCLean.ForMathlib.FiniteField.LogarithmicMeans
 import FTQCLean.ForMathlib.FiniteField.CoprimePairs
 import FTQCLean.ForMathlib.FiniteField.DirichletHyperbola
 import FTQCLean.ForMathlib.FiniteField.VonMangoldtMertens
