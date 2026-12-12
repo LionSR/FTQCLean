@@ -1350,6 +1350,7 @@ import FTQCLean.ForMathlib.FiniteField.DivisorBound
 import FTQCLean.ForMathlib.FiniteField.WigertDivisor
 import FTQCLean.ForMathlib.FiniteField.TotientMinimalOrder
 import FTQCLean.ForMathlib.FiniteField.SigmaMaximalOrder
+import FTQCLean.ForMathlib.FiniteField.AbundantDensity
 import FTQCLean.ForMathlib.FiniteField.SemiprimeCount
 import FTQCLean.ForMathlib.FiniteField.PowerfulNumbers
 import FTQCLean.ForMathlib.FiniteField.OmegaMaximalOrder
