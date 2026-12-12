@@ -942,6 +942,7 @@ import FTQCLean.ForMathlib.Numerics.ConjugateGradientRate
 import FTQCLean.ForMathlib.Numerics.KrylovTermination
 import FTQCLean.ForMathlib.Numerics.MidpointRule
 import FTQCLean.ForMathlib.Numerics.SimpsonRule
+import FTQCLean.ForMathlib.Numerics.SORKahan
 import FTQCLean.ForMathlib.Numerics.TrotterError
 import FTQCLean.ForMathlib.Numerics.ExpLipschitz
 import FTQCLean.ForMathlib.Numerics.TrotterMultiTerm
