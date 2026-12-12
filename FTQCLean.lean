@@ -1227,6 +1227,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.Maclaurin
 import FTQCLean.ForMathlib.Coding.TypeClassLowerBound
 import FTQCLean.ForMathlib.Order.ClassicalInequalities
 import FTQCLean.ForMathlib.LinearAlgebra.MinkowskiDet
+import FTQCLean.ForMathlib.LinearAlgebra.LogDetConcave
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
