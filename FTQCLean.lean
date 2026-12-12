@@ -1211,6 +1211,7 @@ import FTQCLean.ForMathlib.Combinatorics.StirlingFirstPoly
 import FTQCLean.ForMathlib.Combinatorics.StirlingOrthogonality
 import FTQCLean.ForMathlib.Combinatorics.BellStirling
 import FTQCLean.ForMathlib.LinearAlgebra.SylvesterCriterion
+import FTQCLean.ForMathlib.Combinatorics.Narayana
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
