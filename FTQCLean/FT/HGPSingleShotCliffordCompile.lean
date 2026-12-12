@@ -67,13 +67,14 @@ through encoded ancillas as in §6, lines 441–449).
 
 In words: let `F` be a single-shot CSS family of degree at most `D` with rate bound `R`, let
 `η > 1` and let `βt` be the exponent of the number of towers. There are a stagger period `s ≥ 1`
-and a threshold `pT > 0` such that for every target `ε > 0` there are constants `C`, `C'` and
-`W₀` such that for every `W ≥ W₀` there are a member `m` of the family and a number `B ≥ 4` of
-blocks with `W ≤ B k_m` logical qubits on at most `η W / R` physical qubits, with the following
-property. For every `Np` with `2 Np + 2 ≤ B`, every input pattern `inp` of logical `|0⟩` and
-`|+⟩` states on the logical pivot qubits of the `2 Np` data blocks, and every circuit `Cl` of
-logical Hadamard, phase and controlled-NOT gates on those qubits with `16 |Cl| + 2 + Np ≤ W ^ βt`,
-the compiled protocol `cliffCircuitProtocol`
+and a threshold `pT > 0` such that for every target `ε > 0` there are constants `C`, `C'`, `K₀`
+and `W₀` such that for every `W ≥ W₀` there are a member `m` of the family and a number `B ≥ 4` of
+blocks with `W ≤ B k_m` logical qubits on at most `η W / R` physical qubits, each block of at most
+`K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits, with the following property. For every `Np` with
+`2 Np + 2 ≤ B`, every input pattern `inp` of logical `|0⟩` and `|+⟩` states on the logical pivot
+qubits of the `2 Np` data blocks, and every circuit `Cl` of logical Hadamard, phase and
+controlled-NOT gates on those qubits with `16 |Cl| + 2 + Np ≤ W ^ βt`, the compiled protocol
+`cliffCircuitProtocol`
 
 * is well scheduled, its pairs have no syndrome, and it admits data for its physical circuit;
 * has its read-out points `finData` at the end on blocks occupied at the end of the schedule;
@@ -95,9 +96,10 @@ depends on the fault set only, not general or adaptive faults. The restrictions 
 theorem exists_protocol_of_cliffordCircuit (F : SingleShotCSSFamily κ ι D R) {η : ℝ}
     (hη : 1 < η) (βt : ℕ) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
-        ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧ 4 ≤ B ∧
+        ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧ 4 ≤ B ∧
         ∀ (Np : ℕ) (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
           (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
@@ -160,7 +162,7 @@ theorem exists_protocol_of_cliffordCircuit (F : SingleShotCSSFamily κ ι D R) {
   obtain ⟨C, C', K₀, W₀, h2⟩ := h ε hε
   obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
     (eventually_mul_log_sq_le (3 * K₀) (δ := 1 / 2) (by norm_num))
-  refine ⟨C, C', max W₀ (max W₁ 2), fun W hW => ?_⟩
+  refine ⟨C, C', K₀, max W₀ (max W₁ 2), fun W hW => ?_⟩
   have hW0 : W₀ ≤ W := le_of_max_le_left hW
   have hW1 : W₁ ≤ W := le_of_max_le_left (le_of_max_le_right hW)
   have hW2 : 2 ≤ W := le_of_max_le_right (le_of_max_le_right hW)
@@ -176,7 +178,7 @@ theorem exists_protocol_of_cliffordCircuit (F : SingleShotCSSFamily κ ι D R) {
     have hW2' : (2 : ℝ) ≤ W := by exact_mod_cast hW2
     push_cast at h1' h4
     linarith
-  refine ⟨m, B, hk, hBN, hB4, fun Np hNp hB inp Cl hbud => ?_⟩
+  refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Cl hbud => ?_⟩
   have hBd : 0 < 2 * Np := by omega
   obtain ⟨hb1, hb2⟩ := budget_compileCliff hBd Cl Np
   obtain ⟨hd, g, hphys⟩ := h3 _ Np (hb1.trans hbud) (CliffCompile.tele hB (compileCliff hBd Cl))

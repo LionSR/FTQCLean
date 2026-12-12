@@ -808,6 +808,7 @@ import FTQCLean.FT.HGPSingleShotCSSCircuitNoisyMeas
 import FTQCLean.FT.HGPSingleShotCircuit
 import FTQCLean.FT.HGPSingleShotCliffordAncilla
 import FTQCLean.FT.HGPSingleShotCliffordBridge
+import FTQCLean.FT.HGPSingleShotCliffordCard
 import FTQCLean.FT.HGPSingleShotCliffordCompile
 import FTQCLean.FT.HGPSingleShotCliffordLaw
 import FTQCLean.FT.HGPSingleShotCliffordRead
