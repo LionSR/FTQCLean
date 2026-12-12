@@ -724,6 +724,7 @@ import FTQCLean.ForMathlib.Learning.BayesClassifier
 import FTQCLean.ForMathlib.Learning.Littlestone
 import FTQCLean.ForMathlib.Learning.NoFreeLunch
 import FTQCLean.ForMathlib.Learning.GradientDescent
+import FTQCLean.ForMathlib.Learning.PolyakLojasiewicz
 import FTQCLean.ForMathlib.Learning.Nesterov
 import FTQCLean.ForMathlib.Learning.Winnow
 import FTQCLean.ForMathlib.Learning.SampleCompression
