@@ -56,7 +56,7 @@ theorem key {k : ℕ} (hk : 0 < k) {lmin lmax : ℝ}
         lmax - 2 * k * inner ℝ (T x) (xs i) := by
       rw [map_sub, map_smul, inner_sub_left, inner_sub_right, inner_sub_right, inner_smul_left,
         inner_smul_right, inner_smul_left, inner_smul_right, hR, hzero,
-        real_inner_comm x (T (xs i)),        ← hT x (xs i)]
+        real_inner_comm x (T (xs i)), ← hT x (xs i)]
       simp only [conj_trivial]
       ring
     rwa [e1, e2] at h
