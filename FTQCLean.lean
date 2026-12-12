@@ -1299,6 +1299,7 @@ import FTQCLean.ForMathlib.FiniteField.SumPrimitiveRoots
 import FTQCLean.ForMathlib.FiniteField.LeastNonresidue
 import FTQCLean.ForMathlib.FiniteField.SubsetSumCount
 import FTQCLean.ForMathlib.FiniteField.OddPerfect
+import FTQCLean.ForMathlib.FiniteField.PolyaVinogradov
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
