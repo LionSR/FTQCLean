@@ -804,6 +804,7 @@ import FTQCLean.FT.HGPSingleShotCSSCircuitGates
 import FTQCLean.FT.HGPSingleShotCSSCircuitMeas
 import FTQCLean.FT.HGPSingleShotCSSCircuitNoisyMeas
 import FTQCLean.FT.HGPSingleShotCircuit
+import FTQCLean.FT.HGPSingleShotCliffordLaw
 import FTQCLean.FT.HGPSingleShotCompile
 import FTQCLean.FT.HGPSingleShotCount
 import FTQCLean.FT.HGPSingleShotFamily
@@ -842,6 +843,7 @@ import FTQCLean.FT.HGPSingleShotTeleportPrep
 import FTQCLean.FT.HGPSingleShotTeleportStep
 import FTQCLean.FT.HGPSingleShotThreshold
 import FTQCLean.FT.HGPSingleShotTowerLaw
+import FTQCLean.FT.HGPSingleShotTowerLawIn
 import FTQCLean.FT.HGPSurgery
 import FTQCLean.FT.HGPSurgeryDressed
 import FTQCLean.FT.HGPSurgeryMerged
@@ -964,6 +966,7 @@ import FTQCLean.FT.Schema.Law
 import FTQCLean.FT.Schema.LogicalCSSLaw
 import FTQCLean.FT.Schema.LogicalTeleport
 import FTQCLean.FT.Schema.PhaseTeleport
+import FTQCLean.FT.Schema.PhaseTeleportChain
 import FTQCLean.FT.SimultaneousClifford
 import FTQCLean.FT.SingleShotBlocks
 import FTQCLean.FT.SingleShotBlocksLogical

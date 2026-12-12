@@ -353,7 +353,7 @@ theorem re_sum_readOut_eq_mixedBorn {U : Fin Nt → Matrix (K → F2) (K → F2)
 /-- **The transversal CNOT `e = (c, t)` on the bits of the blocks**: every qubit `(t, q)` of the
 target block is added the bit of the qubit `(c, q)` of the control block; the identity when
 `c = t`. -/
-def linkLin (e : Fin B × Fin B) : (Fin B × K → F2) →ₗ[F2] (Fin B × K → F2) where
+def linkBitLin (e : Fin B × Fin B) : (Fin B × K → F2) →ₗ[F2] (Fin B × K → F2) where
   toFun x p := if p.1 = e.2 ∧ e.1 ≠ e.2 then x p + x (e.1, p.2) else x p
   map_add' x y := by
     funext p
@@ -365,15 +365,16 @@ def linkLin (e : Fin B × Fin B) : (Fin B × K → F2) →ₗ[F2] (Fin B × K �
     split_ifs <;> ring
 
 omit [Fintype K] [DecidableEq K] in
-theorem linkLin_apply (e : Fin B × Fin B) (x : Fin B × K → F2) (p : Fin B × K) :
-    linkLin e x p = if p.1 = e.2 ∧ e.1 ≠ e.2 then x p + x (e.1, p.2) else x p :=
+theorem linkBitLin_apply (e : Fin B × Fin B) (x : Fin B × K → F2) (p : Fin B × K) :
+    linkBitLin e x p = if p.1 = e.2 ∧ e.1 ≠ e.2 then x p + x (e.1, p.2) else x p :=
   rfl
 
 omit [Fintype K] [DecidableEq K] in
-theorem linkLin_involutive (e : Fin B × Fin B) : Function.Involutive (linkLin (K := K) e) := by
+theorem linkBitLin_involutive (e : Fin B × Fin B) :
+    Function.Involutive (linkBitLin (K := K) e) := by
   intro x
   funext p
-  simp only [linkLin_apply]
+  simp only [linkBitLin_apply]
   by_cases h : p.1 = e.2 ∧ e.1 ≠ e.2
   · have h' : ¬ ((e.1, p.2).1 = e.2 ∧ e.1 ≠ e.2) := fun h' => h.2 h'.1
     rw [ite_eq_left h, ite_eq_left h, ite_eq_right h', add_assoc, CharTwo.add_self_eq_zero,
@@ -384,7 +385,7 @@ theorem linkLin_involutive (e : Fin B × Fin B) : Function.Involutive (linkLin (
 permutation matrix is the transversal CNOT, the logical CNOT between two blocks of a CSS code
 (Gottesman arXiv:1310.2984, Section 6, l.439). -/
 def linkEquiv (e : Fin B × Fin B) : (Fin B × K → F2) ≃ₗ[F2] (Fin B × K → F2) :=
-  LinearEquiv.ofInvolutive (linkLin e) (linkLin_involutive e)
+  LinearEquiv.ofInvolutive (linkBitLin e) (linkBitLin_involutive e)
 
 /-- **A transversal CNOT moves the points of the blocks as a link** (`TeleChain.linkSymp`): the
 `X` part of the control is added to the target and the `Z` part of the target to the control. -/
@@ -394,7 +395,7 @@ theorem blkOf_permFrame_linkEquiv {e : Fin B × Fin B} (he : e.1 ≠ e.2)
   funext i o
   rcases o with r | r
   · simp only [blkOf, LogicalTeleport.permFrame, linkSymp, linkAdd, linkPair, Symp.mk_inl,
-      Symp.x_mk, linkEquiv, LinearEquiv.coe_ofInvolutive, linkLin_apply, Bool.false_eq_true,
+      Symp.x_mk, linkEquiv, LinearEquiv.coe_ofInvolutive, linkBitLin_apply, Bool.false_eq_true,
       ite_false, Sum.elim_inl]
     by_cases hi : i = e.2
     · rw [ite_eq_left ⟨hi, he⟩, ite_eq_left hi]
@@ -405,8 +406,8 @@ theorem blkOf_permFrame_linkEquiv {e : Fin B × Fin B} (he : e.1 ≠ e.2)
     have hs : (linkEquiv e).symm (Pi.single (i, r) 1) =
         Pi.single (i, r) 1 + if i = e.1 then Pi.single (e.2, r) (1 : F2) else 0 := by
       funext q
-      change linkLin e (Pi.single (i, r) 1) q = _
-      rw [linkLin_apply]
+      change linkBitLin e (Pi.single (i, r) 1) q = _
+      rw [linkBitLin_apply]
       obtain ⟨j, s⟩ := q
       by_cases hj : j = e.2
       · subst hj
