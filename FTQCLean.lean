@@ -1340,6 +1340,7 @@ import FTQCLean.ForMathlib.FiniteField.WeylEquidistributionSets
 import FTQCLean.ForMathlib.FiniteField.WeylCriterion
 import FTQCLean.ForMathlib.FiniteField.VdCDifference
 import FTQCLean.ForMathlib.FiniteField.WeylPolynomial
+import FTQCLean.ForMathlib.FiniteField.EquidistributedSets
 import FTQCLean.ForMathlib.FiniteField.GaussCircle
 import FTQCLean.ForMathlib.FiniteField.TotientRatio
 import FTQCLean.ForMathlib.FiniteField.EgyptianFractions
