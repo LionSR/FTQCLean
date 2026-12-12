@@ -1243,6 +1243,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.BabaiNearestPlane
 import FTQCLean.ForMathlib.LinearAlgebra.GramSchmidtUnique
 import FTQCLean.ForMathlib.LinearAlgebra.LLLSwap
 import FTQCLean.ForMathlib.LinearAlgebra.LLLPotential
+import FTQCLean.ForMathlib.LinearAlgebra.GramDeterminant
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
