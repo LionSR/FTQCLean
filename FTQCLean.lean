@@ -1342,6 +1342,7 @@ import FTQCLean.ForMathlib.FiniteField.SylvesterSchur
 import FTQCLean.ForMathlib.FiniteField.PrimitiveSet
 import FTQCLean.ForMathlib.FiniteField.BrunTitchmarshAP
 import FTQCLean.ForMathlib.FiniteField.PsiLimit
+import FTQCLean.ForMathlib.FiniteField.ElementaryPNT
 import FTQCLean.ForMathlib.FiniteField.MultiplicationTable
 import FTQCLean.ForMathlib.FiniteField.GoldbachSieve
 import FTQCLean.ForMathlib.FiniteField.SchnirelmannGoldbach
