@@ -1175,6 +1175,7 @@ import FTQCLean.ForMathlib.Probability.JensenShannon
 import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
+import FTQCLean.ForMathlib.Symplectic.SpTwo
 import FTQCLean.Machine.AtomArray
 import FTQCLean.Machine.Schedule
 import FTQCLean.Pauli.Basic
