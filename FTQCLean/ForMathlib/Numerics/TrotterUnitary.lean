@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.ForMathlib.Numerics.TrotterCommutator
+import FTQCLean.ForMathlib.Numerics.TrotterMultiTerm
 import Mathlib.Analysis.CStarAlgebra.Basic
 
 /-!
@@ -16,6 +17,8 @@ one, and the exponential growth factor `e^S` of the general bounds disappears.
 With `S = ‖A‖ + ‖B‖`, `n ≥ S` and `n > 0`:
 
 * `trotter_error`: `‖e^{A+B} - (e^{A/n} e^{B/n})ⁿ‖ ≤ ‖[A, B]‖ / (2n) + 2 S³ / n²`.
+* `trotter_error_list`: for a list of skew-adjoint terms `A₁, …, A_L` with
+  `S = ∑ ‖Aⱼ‖`, `‖e^{∑ Aⱼ} - (e^{A₁/n} ⋯ e^{A_L/n})ⁿ‖ ≤ 2 S² / n`, independently of `L`.
 * `strang_error`:
   `‖e^{A+B} - (e^{A/2n} e^{B/n} e^{A/2n})ⁿ‖ ≤ 20 S³ / n²`.
 
@@ -126,5 +129,44 @@ theorem strang_error {A B : 𝔸} (hA : A ∈ skewAdjoint 𝔸) (hB : B ∈ skew
       ≤ n * ‖exp u * exp b * exp u - exp (u + u + b)‖ := htel
     _ ≤ n * (20 * (S / n) ^ 3) := by gcongr
     _ = 20 * S ^ 3 / (n : ℝ) ^ 2 := by field_simp
+
+omit [StarModule ℝ 𝔸] in
+lemma norm_prod_exp_le {l : List 𝔸} (hl : ∀ x ∈ l, x ∈ skewAdjoint 𝔸) :
+    ‖(l.map exp).prod‖ ≤ 1 := by
+  induction l with
+  | nil => simp
+  | cons b l ih =>
+    rw [List.map_cons, List.prod_cons]
+    refine (norm_mul_le _ _).trans ?_
+    rw [norm_exp_skew (hl b List.mem_cons_self), one_mul]
+    exact ih fun x hx => hl x (List.mem_cons_of_mem _ hx)
+
+/-- **First-order Trotter error for `L` skew-adjoint terms**: `≤ 2 S² / n`. -/
+theorem trotter_error_list {A : List 𝔸} (hA : ∀ x ∈ A, x ∈ skewAdjoint 𝔸) {n : ℕ} (hn : 0 < n)
+    (hS : TrotterMultiTerm.normSum A ≤ n) :
+    ‖exp A.sum - ((A.map ((n : ℝ)⁻¹ • ·)).map exp).prod ^ n‖ ≤
+      2 * TrotterMultiTerm.normSum A ^ 2 / n := by
+  set S := TrotterMultiTerm.normSum A
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  set a := A.map ((n : ℝ)⁻¹ • ·)
+  have ha : ∀ x ∈ a, x ∈ skewAdjoint 𝔸 := by
+    intro x hx
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
+    exact skewAdjoint.smul_mem _ (hA y hy)
+  have hs : TrotterMultiTerm.normSum a = S / n := by
+    rw [TrotterMultiTerm.normSum_smul _ (inv_nonneg.2 hn'.le)]; ring
+  have hs1 : TrotterMultiTerm.normSum a ≤ 1 := by rw [hs, div_le_one hn']; exact hS
+  have hsum : a.sum = (n : ℝ)⁻¹ • A.sum := List.smul_sum.symm
+  rw [exp_pow (x := A.sum) hn'.ne', ← hsum]
+  have hsk : a.sum ∈ skewAdjoint 𝔸 := by
+    rw [hsum]; exact skewAdjoint.smul_mem _ (AddSubgroup.list_sum_mem _ hA)
+  have hX : ‖exp a.sum‖ ≤ 1 := (norm_exp_skew hsk).le
+  have htel := n_mul_pow_le hX (norm_prod_exp_le ha) n
+  have hloc := TrotterMultiTerm.local_error_sq a hs1
+  rw [hs] at hloc
+  calc ‖exp a.sum ^ n - (a.map exp).prod ^ n‖
+      ≤ n * ‖(a.map exp).prod - exp a.sum‖ := htel
+    _ ≤ n * (2 * (S / n) ^ 2) := by gcongr
+    _ = 2 * S ^ 2 / n := by field_simp
 
 end TrotterUnitary
