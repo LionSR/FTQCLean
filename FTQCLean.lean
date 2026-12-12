@@ -962,6 +962,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.SpectralRadiusDegrees
 import FTQCLean.ForMathlib.LinearAlgebra.StanleyBound
 import FTQCLean.ForMathlib.LinearAlgebra.HongBound
 import FTQCLean.ForMathlib.LinearAlgebra.AndersonMorley
+import FTQCLean.ForMathlib.LinearAlgebra.LaplacianCuts
 import FTQCLean.ForMathlib.LinearAlgebra.BipartiteSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianConnectivity
