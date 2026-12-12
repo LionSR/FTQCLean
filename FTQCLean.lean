@@ -1213,6 +1213,7 @@ import FTQCLean.ForMathlib.Combinatorics.BellStirling
 import FTQCLean.ForMathlib.LinearAlgebra.SylvesterCriterion
 import FTQCLean.ForMathlib.Combinatorics.Narayana
 import FTQCLean.ForMathlib.Combinatorics.Lah
+import FTQCLean.ForMathlib.FiniteField.HermiteCriterion
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
