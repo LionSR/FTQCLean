@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Tower.PhysCircuitLaw
 import FTQCLean.FT.HGPSingleShotProtocol
 import FTQCLean.FT.HGPSingleShotTeleportPrep
-import FTQCLean.FT.Tower.BlockCSSLaw
+import FTQCLean.FT.Tower.CSSPhase
 
 /-!
 # The physical circuit of the single-shot engine without faults: definitions

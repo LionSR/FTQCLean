@@ -18,8 +18,7 @@ uniform tape on the labels, for the hypergraph-product codes `hgp H H` (Gottesma
 `arXiv:1310.2984v3`, Section 6).
 
 The physical circuit prepares the initial blocks in pairs, by the encoding network of the code
-of each initial pair, while the block circuit of `FTQCLean.FT.Tower.BlockCSSLaw` prepares each
-initial block by its own network. The hypotheses are therefore on the pair codes:
+of each initial pair. The hypotheses are therefore on the pair codes:
 
 * `hV0`: the two halves of every point of the CSS state of an initial pair code have zero
   syndrome for `hgp H H`;

@@ -487,8 +487,8 @@ within `ε` in total variation of the marginal on `fin` of the Born law of the l
 blocks):** the law of the protocol rests on the frame reading of the
 records, as in `TeleCSSBound.tvDist_le`, with the restrictions of `TeleCSSBound` (frame level,
 CSS gates, perfect initial blocks, Pauli tower faults). The hypotheses on the ideal tape
-(`hπ0`, `hπ`, `hpair`) are assumed here, to be discharged by the noiseless circuit preparing the
-initial blocks and the ancilla pairs; a single read-out map `rd`, that is one basis of read-out,
+(`hπ0`, `hπ`, `hpair`) are assumed here; for the tape of the physical circuit they are proved in
+`FTQCLean/FT/Tower/PhysIdealTape.lean`; a single read-out map `rd`, that is one basis of read-out,
 is used for every final block, and it sees only the `X` parts (`hrdX`); the gates between two
 blocks are the links of the chain, logical CNOTs; only blocks alive at the end (`hlive`) are
 read. See `docs/paper-gaps/gottesman_unencoding.tex`. -/

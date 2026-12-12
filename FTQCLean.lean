@@ -1198,7 +1198,6 @@ import FTQCLean.FT.Tower.BaconShorTower
 import FTQCLean.FT.Tower.BaconShorTowerGadgets
 import FTQCLean.FT.Tower.BitCircuit
 import FTQCLean.FT.Tower.BitThreshold
-import FTQCLean.FT.Tower.BlockCSSLaw
 import FTQCLean.FT.Tower.BlockCSSProgram
 import FTQCLean.FT.Tower.BlockFrames
 import FTQCLean.FT.Tower.BornBridge
@@ -1218,6 +1217,7 @@ import FTQCLean.FT.Tower.CSSGateState
 import FTQCLean.FT.Tower.CSSInputBorn
 import FTQCLean.FT.Tower.CSSInputPauli
 import FTQCLean.FT.Tower.CSSLine
+import FTQCLean.FT.Tower.CSSPhase
 import FTQCLean.FT.Tower.CSSStateVector
 import FTQCLean.FT.Tower.CSSUnfold
 import FTQCLean.FT.Tower.CausalFrame

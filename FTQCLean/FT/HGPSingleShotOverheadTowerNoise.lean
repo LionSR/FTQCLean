@@ -250,10 +250,7 @@ that
 * every teleportation circuit of `T ≤ A W^β` rounds with at most `W ^ βt` tower-prepared ancilla
   pairs fails, under one adversarial local stochastic law of rate `p` on the locations of the
   engine, its read-out and the towers, with probability at most `ε` (`TeleTowerBound`), the
-  failure of the towers included.
-
-**Scope restriction (representative modulo `Sp`; placements as data; tower level in `W`):** see
-the module docstring. -/
+  failure of the towers included. -/
 theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
     (βt Vd : ℕ) (hVd : 2 ≤ Vd) :
     ∃ (s : ℕ) (hs : 0 < s),

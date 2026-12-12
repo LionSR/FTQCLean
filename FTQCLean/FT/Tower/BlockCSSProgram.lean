@@ -10,20 +10,19 @@ import FTQCLean.FT.Tower.CSSBellPrep
 # Noiseless fragments of CSS circuits on blocks
 
 Gottesman (`arXiv:1310.2984v3`, Sections 4–5) prepares the encoded blocks of a computation and
-the ancillas of its teleported gates by noiseless encoding circuits, and couples and reads the
-blocks by transversal gates and measurements. This file writes these pieces as program fragments
-of the CSS circuits of `FTQCLean.FT.Tower.PauliCircuit` and computes their action on the two
-pictures of the noiseless run (`CSSTower.run` with zero faults): the `X` picture (the bits seen by
-`Z` measurements) with the bases `β` and the `Z` picture with the bases `!β`.
+the ancillas of its teleported gates by noiseless encoding circuits. This file writes the pieces
+of such circuits as program fragments of the CSS circuits of `FTQCLean.FT.Tower.PauliCircuit` and
+computes their action on the two pictures of the noiseless run (`CSSTower.run` with zero faults):
+the `X` picture (the bits seen by `Z` measurements) with the bases `β` and the `Z` picture with
+the bases `!β`.
 
 * `CSSTower.BlockProg.prepProg`: preparations on distinct qubits; in the `X` picture a qubit
   prepared in `|+⟩` takes its fresh bit and one prepared in `|0⟩` the bit `0`
-  (`run_prepProg_v`); a block reset is the case of `|0⟩` on every qubit of the block.
+  (`run_prepProg_v`).
 * `CSSTower.BlockProg.cnotProg`: a list of `CNOT`s in which no qubit is both written and read;
   each picture adds the read bits onto the written ones (`toF_run_cnotProg`).
 * `CSSTower.BlockProg.measProg`: measurements of distinct qubits; a `Z` measurement records the
-  `X` bit and leaves it (`run_measProg_r_of_false`, `run_measProg_v_of_false`), an `X`
-  measurement leaves the record of the `X` picture (`run_measProg_r_of_true`).
+  `X` bit (`run_measProg_r_of_false`).
 * `CSSTower.BlockProg.encProg`: the encoding network of a pivot basis `D` of a binary code `V` on
   an embedded block (`|+⟩` on the pivots, `|0⟩` elsewhere, then the `CNOT`s of `D.pairs`). In the
   `X` picture it writes `D.encX` of the pivot bits of the tape (`toF_run_encProg_x`), a word of
@@ -32,9 +31,6 @@ pictures of the noiseless run (`CSSTower.run` with zero faults): the `X` picture
   arises (`PivotBasis.encX_pivIn_of_mem`, `PivotBasis.encZ_offIn_of_mem_dual`): the run prepares
   the CSS state with `X` stabilizers `V` and `Z` stabilizers `V^⊥`, with uniformly distributed
   phase-space point.
-* `CSSTower.BlockProg.transCnotProg`, `CSSTower.BlockProg.transMeasProg`: the transversal `CNOT`
-  from block `a` to block `c` and the transversal measurement of a block, on the register
-  `Fin B × Q` of `B` blocks of `Q` qubits.
 
 For each fragment the property needed by `CSSTower.Circuit.bornLaw_eq_lawOf` is `PrepFirst`:
 preparations satisfy it from any set of qubits, and `CNOT`s and measurements on prepared qubits
@@ -46,7 +42,6 @@ preparations satisfy it from any set of qubits, and `CNOT`s and measurements on 
 * `CSSTower.BlockProg.run_prepProg_v`, `CSSTower.BlockProg.toF_run_cnotProg`,
   `CSSTower.BlockProg.run_measProg_r_of_false`.
 * `CSSTower.BlockProg.toF_run_encProg_x`, `CSSTower.BlockProg.toF_run_encProg_z`.
-* `CSSTower.BlockProg.toF_run_transCnotProg_dst`, `CSSTower.BlockProg.run_transMeasProg_r`.
 * `CSSTower.BlockProg.prepFirst_append`, `CSSTower.BlockProg.prepFirst_encProg`.
 -/
 
@@ -138,14 +133,6 @@ theorem map_fst_measProg (lab : α → L) (e : α → R) (l : List α) :
 
 variable [DecidableEq R] [DecidableEq L] (β : L → Bool) (ω : L → Bool)
 
-theorem run_prepProg_r (lab : α → L) (e : α → R) (l : List α) (s : PSt R L) :
-    (run β (prepProg lab e l) 0 ω s).r = s.r := by
-  induction l generalizing s with
-  | nil => rfl
-  | cons a l ih =>
-    rw [prepProg_cons, run_cons, ih]
-    rfl
-
 theorem run_prepProg_v_of_notMem (lab : α → L) (e : α → R) (l : List α) (s : PSt R L) {r : R}
     (h : ∀ a ∈ l, e a ≠ r) : (run β (prepProg lab e l) 0 ω s).v r = s.v r :=
   run_v_of_notMem _ _ _ _ _ fun x hx hr => by
@@ -166,15 +153,6 @@ theorem run_prepProg_v (lab : α → L) {e : α → R} (he : Function.Injective 
     · rw [run_prepProg_v_of_notMem _ _ _ _ _ _ fun b hb heq => hl.1 ((he heq : b = a) ▸ hb)]
       simp [step]
     · exact ih hl.2 _ ha
-
-theorem run_cnotProg_r (lab : α → L) (ctl tgt : α → R) (h : ∀ a, ctl a ≠ tgt a) (l : List α)
-    (s : PSt R L) : (run β (cnotProg lab ctl tgt h l) 0 ω s).r = s.r := by
-  induction l generalizing s with
-  | nil => rfl
-  | cons a l ih =>
-    rw [cnotProg_cons, run_cons, ih]
-    simp only [step, Pi.zero_apply]
-    split_ifs <;> rfl
 
 /-- The qubit written by a `CNOT` with basis `b` on `(a, c)`: the target `c` for basis `false`,
 the control `a` for basis `true` (where the picture sees the reversed `CNOT`). -/
@@ -227,16 +205,6 @@ theorem toF_run_cnotProg (lab : α → L) (ctl tgt : α → R) (h : ∀ a, ctl a
     · simp only [Function.update_of_ne (Ne.symm h1), h1, ↓reduceIte]
       ring
 
-theorem run_measProg_v_of_false (lab : α → L) (e : α → R) {l : List α}
-    (hβ : ∀ a ∈ l, β (lab a) = false) (s : PSt R L) :
-    (run β (measProg lab e l) 0 ω s).v = s.v := by
-  induction l generalizing s with
-  | nil => rfl
-  | cons a l ih =>
-    rw [measProg_cons, run_cons, ih fun a' ha' => hβ a' (List.mem_cons_of_mem _ ha'),
-      hβ a List.mem_cons_self]
-    simp [step]
-
 /-- **`Z` measurements in the `X` picture** record the `X` bit of the measured qubit. -/
 theorem run_measProg_r_of_false (lab : α → L) (e : α → R) {l : List α}
     (hβ : ∀ a ∈ l, β (lab a) = false) (hl : (l.map lab).Nodup) (s : PSt R L) {a : α}
@@ -255,42 +223,7 @@ theorem run_measProg_r_of_false (lab : α → L) (e : α → R) {l : List α}
       simp [step]
     · rw [ih (fun a'' ha'' => hβ a'' (List.mem_cons_of_mem _ ha'')) hl.2 _ ha, hs]
 
-/-- **`X` measurements leave the record of the `X` picture.** -/
-theorem run_measProg_r_of_true (lab : α → L) (e : α → R) {l : List α}
-    (hβ : ∀ a ∈ l, β (lab a) = true) (s : PSt R L) :
-    (run β (measProg lab e l) 0 ω s).r = s.r := by
-  induction l generalizing s with
-  | nil => rfl
-  | cons a l ih =>
-    rw [measProg_cons, run_cons, ih fun a' ha' => hβ a' (List.mem_cons_of_mem _ ha'),
-      hβ a List.mem_cons_self]
-    rfl
-
-theorem run_measProg_v_of_notMem (lab : α → L) (e : α → R) (l : List α) (s : PSt R L) {r : R}
-    (h : ∀ a ∈ l, e a ≠ r) : (run β (measProg lab e l) 0 ω s).v r = s.v r :=
-  run_v_of_notMem _ _ _ _ _ fun x hx hr => by
-    obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hx
-    exact h a ha (List.mem_singleton.1 hr).symm
-
-theorem run_cnotProg_v_of_notMem (lab : α → L) (ctl tgt : α → R) (h : ∀ a, ctl a ≠ tgt a)
-    (l : List α) (s : PSt R L) {r : R} (hr : ∀ a ∈ l, ctl a ≠ r ∧ tgt a ≠ r) :
-    (run β (cnotProg lab ctl tgt h l) 0 ω s).v r = s.v r :=
-  run_v_of_notMem _ _ _ _ _ fun x hx hm => by
-    obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hx
-    rcases List.mem_pair.1 hm with he | he
-    · exact (hr a ha).1 he.symm
-    · exact (hr a ha).2 he.symm
-
 end Frag
-
-/-! ### The encoding network of a pivot basis -/
-
-section Enc
-
-variable {R L Q : Type} [DecidableEq R] [DecidableEq L] [Fintype Q] [DecidableEq Q]
-  {V : LinearCode F2 Q} (D : PivotBasis V)
-
-end Enc
 
 end BlockProg
 
@@ -374,6 +307,8 @@ namespace BlockProg
 
 open FTQCLean.Tower
 
+/-! ### The encoding network of a pivot basis -/
+
 section Enc
 
 variable {R L Q : Type} [DecidableEq R] [DecidableEq L] [Fintype Q] [DecidableEq Q]
@@ -401,15 +336,6 @@ def EncBasis (β : L → Bool) (lp : Q → L) (lc : D.pairs → L) : Prop :=
   (∀ q, β (lp q) = decide (q ∈ D.piv)) ∧ ∀ pr, β (lc pr) = false
 
 variable (β ω : L → Bool)
-
-theorem run_encProg_r (e : Q ↪ R) (lp : Q → L) (lc : D.pairs → L) (s : PSt R L) :
-    (run β (encProg D e lp lc) 0 ω s).r = s.r := by
-  rw [encProg, run_append, run_cnotProg_r, run_prepProg_r]
-
-theorem run_encProg_v_of_notMem (e : Q ↪ R) (lp : Q → L) (lc : D.pairs → L) (s : PSt R L)
-    {r : R} (h : ∀ q, e q ≠ r) : (run β (encProg D e lp lc) 0 ω s).v r = s.v r := by
-  rw [encProg, run_append, run_cnotProg_v_of_notMem _ _ _ _ _ _ _ _ fun pr _ => ⟨h _, h _⟩,
-    run_prepProg_v_of_notMem _ _ _ _ _ _ fun q _ => h q]
 
 theorem sum_pairs_snd (e : Q ↪ R) (f : R → F2) (j : Q) :
     ((univ : Finset D.pairs).toList.map fun pr : D.pairs =>
@@ -470,107 +396,6 @@ theorem toF_run_encProg_z {e : Q ↪ R} {lp : Q → L} {lc : D.pairs → L}
   simp only [hs]
 
 end Enc
-
-/-! ### Transversal gates on blocks -/
-
-section Blocks
-
-variable {B : ℕ} {Q L : Type}
-
-/-- The qubits of block `i` in the register `Fin B × Q`. -/
-def blockEmb (i : Fin B) : Q ↪ Fin B × Q :=
-  ⟨fun q => (i, q), fun _ _ h => (Prod.mk.inj h).2⟩
-
-@[simp] theorem blockEmb_apply (i : Fin B) (q : Q) : blockEmb i q = (i, q) := rfl
-
-variable [Fintype Q] [DecidableEq Q] [DecidableEq L]
-
-/-- **The transversal `CNOT`** from block `a` to block `c` (Gottesman `arXiv:1310.2984v3`,
-Section 6, the Bell measurement of a teleported gate), with the labels `lab`. -/
-noncomputable def transCnotProg (lab : Q → L) {a c : Fin B} (h : a ≠ c) :
-    List (L × Op (Fin B × Q)) :=
-  cnotProg lab (fun q => (a, q)) (fun q => (c, q)) (fun _ he => h (Prod.mk.inj he).1)
-    (univ : Finset Q).toList
-
-/-- **The transversal measurement** of block `a`, with the labels `lab`. -/
-noncomputable def transMeasProg (lab : Q → L) (a : Fin B) : List (L × Op (Fin B × Q)) :=
-  measProg lab (fun q => (a, q)) (univ : Finset Q).toList
-
-/-- **The reset of block `a`**: preparations of its qubits, in `|0⟩` when their labels have basis
-`false`. -/
-noncomputable def resetProg (lab : Q → L) (a : Fin B) : List (L × Op (Fin B × Q)) :=
-  prepProg lab (fun q => (a, q)) (univ : Finset Q).toList
-
-variable (β ω : L → Bool)
-
-theorem run_transCnotProg_r (lab : Q → L) {a c : Fin B} (h : a ≠ c) (s : PSt (Fin B × Q) L) :
-    (run β (transCnotProg lab h) 0 ω s).r = s.r :=
-  run_cnotProg_r _ _ _ _ _ _ _ _
-
-/-- **The transversal `CNOT` in one picture**: with basis `b` it adds block `cnotSrc b a c`
-onto block `cnotDst b a c` qubit by qubit. -/
-theorem toF_run_transCnotProg_dst (lab : Q → L) {a c : Fin B} (h : a ≠ c) (b : Bool)
-    (hβ : ∀ q, β (lab q) = b) (s : PSt (Fin B × Q) L) (q : Q) :
-    toF (run β (transCnotProg lab h) 0 ω s).v (cnotDst b a c, q) =
-      toF s.v (cnotDst b a c, q) + toF s.v (cnotSrc b a c, q) := by
-  rw [transCnotProg, toF_run_cnotProg _ _ _ _ _ _ b (fun q _ => hβ q)
-    (fun q _ q' _ he => by cases b <;> simp_all [cnotDst, cnotSrc])]
-  rw [sum_map_toList, sum_eq_single q]
-  · cases b <;> simp [cnotDst, cnotSrc]
-  · intro q' _ hq'
-    cases b <;> simp_all [cnotDst]
-  · simp
-
-theorem run_transCnotProg_v_of_ne (lab : Q → L) {a c : Fin B} (h : a ≠ c)
-    (s : PSt (Fin B × Q) L) {r : Fin B × Q} (ha : r.1 ≠ a) (hc : r.1 ≠ c) :
-    (run β (transCnotProg lab h) 0 ω s).v r = s.v r :=
-  run_cnotProg_v_of_notMem _ _ _ _ _ _ _ _ fun _ _ =>
-    ⟨fun he => ha (he ▸ rfl), fun he => hc (he ▸ rfl)⟩
-
-/-- **The transversal `CNOT` in one picture leaves the block it reads.** -/
-theorem run_transCnotProg_v_src (lab : Q → L) {a c : Fin B} (h : a ≠ c) (b : Bool)
-    (hβ : ∀ q, β (lab q) = b) (s : PSt (Fin B × Q) L) (q : Q) :
-    (run β (transCnotProg lab h) 0 ω s).v (cnotSrc b a c, q) = s.v (cnotSrc b a c, q) := by
-  have := toF_run_cnotProg β ω lab (fun q => (a, q)) (fun q => (c, q))
-    (fun _ he => h (Prod.mk.inj he).1) b (l := (univ : Finset Q).toList) (fun q _ => hβ q)
-    (fun q _ q' _ he => by cases b <;> simp_all [cnotDst, cnotSrc]) s (cnotSrc b a c, q)
-  rw [List.sum_eq_zero, add_zero] at this
-  · exact bf_injective this
-  · intro x hx
-    obtain ⟨q', -, rfl⟩ := List.mem_map.1 hx
-    cases b <;> simp [cnotDst, cnotSrc, h, h.symm]
-
-theorem run_transMeasProg_r_of_true (lab : Q → L) (a : Fin B) (hβ : ∀ q, β (lab q) = true)
-    (s : PSt (Fin B × Q) L) : (run β (transMeasProg lab a) 0 ω s).r = s.r :=
-  run_measProg_r_of_true _ _ _ _ (fun q _ => hβ q) _
-
-theorem run_transMeasProg_v_of_false (lab : Q → L) (a : Fin B) (hβ : ∀ q, β (lab q) = false)
-    (s : PSt (Fin B × Q) L) : (run β (transMeasProg lab a) 0 ω s).v = s.v :=
-  run_measProg_v_of_false _ _ _ _ (fun q _ => hβ q) _
-
-/-- **The transversal `Z` measurement records the `X` bits of the block.** -/
-theorem run_transMeasProg_r (lab : Q → L) (hlab : Function.Injective lab) (a : Fin B)
-    (hβ : ∀ q, β (lab q) = false) (s : PSt (Fin B × Q) L) (q : Q) :
-    (run β (transMeasProg lab a) 0 ω s).r (lab q) = s.v (a, q) :=
-  run_measProg_r_of_false _ _ _ _ (fun q _ => hβ q)
-    ((nodup_toList _).map hlab) _ (mem_toList.2 (mem_univ q))
-
-theorem run_transMeasProg_v_of_ne (lab : Q → L) (a : Fin B) (s : PSt (Fin B × Q) L)
-    {r : Fin B × Q} (ha : r.1 ≠ a) : (run β (transMeasProg lab a) 0 ω s).v r = s.v r :=
-  run_measProg_v_of_notMem _ _ _ _ _ _ fun _ _ he => ha (he ▸ rfl)
-
-/-- **A block reset in the `X` picture** clears the block. -/
-theorem run_resetProg_v (lab : Q → L) (a : Fin B) (hβ : ∀ q, β (lab q) = false)
-    (s : PSt (Fin B × Q) L) (q : Q) : (run β (resetProg lab a) 0 ω s).v (a, q) = 0 := by
-  rw [resetProg, run_prepProg_v _ _ _ (e := fun q => (a, q)) (fun _ _ h => (Prod.mk.inj h).2)
-    (nodup_toList _) _ (mem_toList.2 (mem_univ q)), hβ q]
-  rfl
-
-theorem run_resetProg_v_of_ne (lab : Q → L) (a : Fin B) (s : PSt (Fin B × Q) L)
-    {r : Fin B × Q} (ha : r.1 ≠ a) : (run β (resetProg lab a) 0 ω s).v r = s.v r :=
-  run_prepProg_v_of_notMem _ _ _ _ _ _ fun _ _ he => ha (he ▸ rfl)
-
-end Blocks
 
 /-! ### Preparation before use -/
 
@@ -659,12 +484,6 @@ theorem prepFirst_encProg {Q : Type} [Fintype Q] [DecidableEq Q] {V : LinearCode
   prepFirst_append (prepFirst_prepProg S lp e _) (prepFirst_cnotProg _ _ _ _ fun _ _ =>
     ⟨Or.inr (mem_prepped_prepProg _ _ (mem_toList.2 (mem_univ _))),
       Or.inr (mem_prepped_prepProg _ _ (mem_toList.2 (mem_univ _)))⟩)
-
-theorem mem_prepped_encProg {Q : Type} [Fintype Q] [DecidableEq Q] {V : LinearCode F2 Q}
-    (D : PivotBasis V) (e : Q ↪ R) (lp : Q → L) (lc : D.pairs → L) (q : Q) :
-    e q ∈ prepped (encProg D e lp lc) := by
-  obtain ⟨l, hl⟩ := mem_prepped_prepProg lp e (mem_toList.2 (mem_univ q))
-  exact ⟨l, List.mem_append_left _ hl⟩
 
 end PrepFirst
 

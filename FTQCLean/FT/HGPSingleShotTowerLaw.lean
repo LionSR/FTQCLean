@@ -72,8 +72,8 @@ composite differs as follows.
 * The outputs of the towers are the qubits of the blocks, with no transfer location, and the
   initial pairs wait without noise from the end of their towers to round `0`
   (`docs/paper-gaps/gottesman_unencoding.tex`).
-* The gates are CSS gates (`HGPCSSGate`), and the logical circuit acts block by block through
-  the maps `Me`.
+* The gates are logical CSS gates (`HGPCSSGate`), each acting on its block by its map `Me`, and
+  the links transversal `CNOT`s between two blocks; there is no supply of magic states.
 * The gates are sequential, one per period.
 * The syndromes are extracted with bare ancillas, the `X` checks first
   (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`).

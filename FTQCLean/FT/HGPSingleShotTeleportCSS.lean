@@ -46,11 +46,12 @@ controlled-NOT between two logical qubits of one block are logical CSS gates
 * `SingleShotCSSFamily.staggered_overhead_tele_css`: the capstone for chains of logical CSS gates.
 
 **Scope restriction (frame level; CSS gates; perfect initial blocks; Pauli tower faults; rate
-bound):** the conclusion is correctness of Pauli frames (`TeleFrameGood`), not of states; only
-logical CSS gates whose `Z` action preserves the `Z`-type operators commuting with the `X`
-stabilizers (`HGPCSSGate.lz_dual`, not part of `IsCSSFramePair`) are covered; the data blocks
-start without error; tower faults are Pauli faults; `R` is the proven lower bound on the rate of
-the family. See `docs/paper-gaps/gottesman_unencoding.tex`.
+bound; sequential steps):** the conclusion is correctness of Pauli frames (`TeleFrameGood`), not
+of states; only logical CSS gates whose `Z` action preserves the `Z`-type operators commuting
+with the `X` stabilizers (`HGPCSSGate.lz_dual`, not part of `IsCSSFramePair`) are covered; the
+data blocks start without error; tower faults are Pauli faults; `R` is the proven lower bound on
+the rate of the family; the steps of a chain run one after the other. See
+`docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
 open Finset Matrix ConstantOverheadCircuit
@@ -272,10 +273,8 @@ a number `B` of blocks with
 No hypothesis on the corrections, the ancilla codes or the pair subspaces remains: they are those
 of the gates `G k` (`TeleFrameBound.teleCSSBound`).
 
-**Scope restriction (frame level; CSS gates; perfect initial blocks; Pauli tower faults; rate
-bound; sequential steps):** see the module docstring and
-`docs/paper-gaps/gottesman_unencoding.tex`. The time windows of the towers are a hypothesis
-here; `FTQCLean/FT/HGPSingleShotCount.lean` constructs them. -/
+The time windows of the towers are a hypothesis here; `FTQCLean/FT/HGPSingleShotCount.lean`
+constructs them. -/
 theorem staggered_overhead_tele_css (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
     (βt Vd : ℕ) (hVd : 2 ≤ Vd) :
     ∃ (s : ℕ) (hs : 0 < s),

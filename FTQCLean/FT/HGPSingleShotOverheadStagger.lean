@@ -32,7 +32,7 @@ of logical qubits fits in `B` blocks of a member of the family with
 member (`SingleShotCSSFamily.rate_le`), not the limit `lim k_i / n_i` of the source; for the
 Gallager instance it is `(r - c)² / (r² + c²)`. The overhead is `η / R` against this bound.
 
-**Scope restriction (bare ancillas; tower term not yet bounded):** the ancillas are those of the
+**Scope restriction (bare ancillas; tower term explicit):** the ancillas are those of the
 engine, one bare ancilla per check with hook errors, not the cat states counted in eq. (37), and
 `⌈B / s⌉ (|κ × ι| + |ι × κ|) ≤ (B / s + 1) · 2 N` uses `|κ × ι| ≤ N`. The tower pieces are a
 parameter; that their largest size is `o(W)` (Section 6) is not proved here, so the theorem leaves

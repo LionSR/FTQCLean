@@ -59,15 +59,15 @@ The ideal records enter as data: the decoded record is the ideal record plus the
 (the Pauli-frame reading of measurement outcomes). The law of the ideal records (the Born law of
 the logical circuit) and the initial state are not part of this file.
 
-**Scope restriction (sequential steps; zero-syndrome pair halves; frame level):** the steps run
-one after the other on single blocks; the corrections `Γ k` are linear maps of Pauli errors that
-preserve the stabilizers of `hgp H H`, and both halves of the elements of `Sp k` have zero
+**Scope restriction (sequential steps; zero-syndrome pair halves; frame level):** the steps run one
+after the other, each teleporting one block; the corrections `Γ k` are linear maps of Pauli errors
+that preserve the stabilizers of `hgp H H`, and both halves of the elements of `Sp k` have zero
 syndrome; for `TeleFrameGood` the corrections also preserve the zero-syndrome vectors (for a CSS
 gate this asks `Lz` to preserve the `Z`-type operators commuting with the `X` stabilizers, which
 `IsCSSFramePair` does not contain) and `Sp k` lies in the graph subspace of `Γ k`, and the towers
-prepare only CSS ancillas (`cssState`), so gates mixing the sectors enter only through `Γ k` and
-an ancilla with such `Sp k`. The statements are about error vectors and Pauli frames, not
-states. See `docs/paper-gaps/gottesman_unencoding.tex`.
+prepare only CSS ancillas (`cssState`), so gates mixing the sectors enter only through `Γ k` and an
+ancilla with such `Sp k`. The statements are about error vectors and Pauli frames, not states. See
+`docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
 open Finset Matrix ConstantOverheadCircuit

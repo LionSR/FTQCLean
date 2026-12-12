@@ -59,10 +59,13 @@ host no operation of the circuit are counted but their faults do not act.
 
 **Scope restriction:** the circuit is the composite of `SingleShotBlocks.Phys.Spec.towerLaw`,
 with the restrictions of `FTQCLean/FT/HGPSingleShotTowerLaw.lean`: Pauli faults with an
-adversary's kernel that depends on the fault set only, syndromes extracted with bare ancillas,
-the `X` checks first (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`), the gates run
+adversary's kernel that depends on the fault set only, the Pauli frames of the towers applied as
+a shift of the controller's record, syndromes extracted with bare ancillas, the `X` checks first
+(`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`), only logical CSS gates, the gates run
 one after the other, the outputs of the towers are the qubits of the blocks without transfer
-locations, and the initial pairs wait without noise from the end of their towers to round `0`
+locations, the initial pairs wait without noise from the end of their towers to round `0`, the
+final read-out is in the `Z` basis, and classical computation takes no time step and no
+location; in addition, the initial preparations of the data qubits carry no counted location
 (`docs/paper-gaps/gottesman_unencoding.tex`).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,

@@ -47,7 +47,7 @@ a block that is not live vanish only when the data block of every gate is live w
 starts (`Spec.DataLive`): the engine's transposed gate step adds the first ancilla block of a gate
 to its data block whether or not that block is live. The final read-outs are those at the last
 round boundary of blocks live in the last round. These are the live-block conditions of the scope
-restriction (frame reading; ready and live blocks) of `docs/paper-gaps/gottesman_unencoding.tex`;
+restriction (frame reading; live blocks) of `docs/paper-gaps/gottesman_unencoding.tex`;
 this file derives the frame reading of that restriction from the physical circuit, with the facts
 on the fault-free record (`Spec.IdealRec`: zero syndromes on live blocks, zero syndrome of the
 Bell and final read-outs) as hypotheses.

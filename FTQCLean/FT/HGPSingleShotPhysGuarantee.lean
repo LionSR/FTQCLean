@@ -77,8 +77,9 @@ statements here differ as follows.
   controller (`SingleShotBlocks.Phys.Spec.frameRec`).
 * The outputs of the towers are the qubits of the blocks, with no transfer location
   (`docs/paper-gaps/gottesman_unencoding.tex`).
-* Only logical CSS gates (`HGPCSSGate`), acting block by block through `logMe`, and transversal
-  `CNOT`s between two blocks (the links of the protocol) are covered.
+* Only logical CSS gates (`HGPCSSGate`), each acting on the logical read-out of its block by
+  `logMe`, and transversal `CNOT`s between two blocks (the links of the protocol) are covered;
+  there is no supply of magic states.
 * The gates and the towers run one after the other, on a well-formed schedule with at least one
   gate.
 * The syndromes are extracted with bare ancillas, the `X` checks first
@@ -87,6 +88,7 @@ statements here differ as follows.
 * The codes of the initial pairs have no syndrome (`InitSynFree`).
 * The output pairs of the initial towers wait for round `0` without locations and without noise.
 * Classical computation (decoding, frame updates) takes no time step and no location.
+* The initial preparations of the data qubits carry no counted location.
 * The bound `Nt + Ni ≤ W ^ βt` on the number of towers leaves room for a gate and an initial pair
   only when `βt ≥ 1`; at `βt = 0` it forces `Nt + Ni ≤ 1`, so a protocol with a gate has no
   initial pair.

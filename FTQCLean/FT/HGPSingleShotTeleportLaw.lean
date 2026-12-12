@@ -32,24 +32,22 @@ two laws are within the failure probability, by the coupling of the noise sample
   a run and in the ideal run.
 * `SingleShotCSS.teleErrX`, `SingleShotCSS.teleErrZ`: the sector errors of a sample of the joint
   noise, as in `SingleShotCSS.TeleCSSBound`.
-* `SingleShotCSS.TeleCSSLawBound`: the bound in total variation for chains of logical CSS gates.
 
 ## Main statements
 
 * `SingleShotCSS.teleOut_eq_idealOut_of_good`.
 * `SingleShotCSS.tvDist_le_of_failure_le`: the coupling for one chain from its failure bound.
-* `SingleShotCSS.TeleCSSBound.tvDist_le`, `SingleShotCSS.TeleCSSBound.teleCSSLawBound`.
-* `SingleShotCSSFamily.staggered_overhead_tele_css_law`: the capstone for chains of logical CSS
-  gates, with the conclusion in total variation.
+* `SingleShotCSS.TeleCSSBound.tvDist_le`.
 
 **Scope restriction (frame reading of the records; frame level; CSS gates; perfect initial
-blocks; Pauli tower faults; rate bound):** the law of the protocol is defined by the frame
-reading: the record actually read is the ideal record plus the decoded Pauli flips of the run,
-and the ideal tape is independent of the noise sample. The derivation of this reading from a
-physical extraction circuit, and the identification of the ideal law with the Born law of the
-logical circuit, are not part of this file. The remaining restrictions are those of
-`SingleShotCSSFamily.staggered_overhead_tele_css`; see
-`docs/paper-gaps/gottesman_unencoding.tex`.
+blocks; Pauli tower faults):** the law of the protocol is defined by the frame reading: the
+record actually read is the ideal record plus the decoded Pauli flips of the run, and the ideal
+tape is independent of the noise sample. The derivation of this reading from a physical
+extraction circuit (`SingleShotBlocks.Phys.Spec.physLaw_eq_frame`) and the identification of
+the ideal law with the Born law of the logical circuit
+(`SingleShotBlocks.TeleChain.logicalLaw_eq_born`) are made elsewhere. The remaining restrictions
+are those of the hypothesis `SingleShotCSS.TeleCSSBound` (frame level, CSS gates, perfect initial
+blocks, Pauli tower faults); see `docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 
 open Finset Matrix ConstantOverheadCircuit
@@ -265,16 +263,9 @@ of the ideal law in total variation** (Gottesman `arXiv:1310.2984v3`, Theorem 1 
 `rd` to an `F2`-module `O` vanishing on the stabilizers of `hgp H H`, and every set `fin` of
 final read-outs after the last step: the law of the corrected outcomes `teleOut` of the read-outs
 in `fin`, over the sample `ω` of the joint noise and an independent tape `r`, is within `ε` in
-total variation of the law of the ideal corrected outcomes `idealOut` over the tape.
-
-**Scope restriction (frame reading of the records):** the law of the protocol rests on the frame
-reading of the records: the record actually read is the ideal record plus the decoded Pauli
-flips of the run (`sympMeasDec` of the sector errors `teleErrX ω`, `teleErrZ ω`), and the ideal
-tape is independent of the noise sample. The derivation of this reading from a physical
-extraction circuit, and the identification of the ideal law with the Born law of the logical
-circuit, are separate statements not proved here. The other restrictions are those of
-`TeleCSSBound` (frame level, CSS gates, perfect initial blocks, Pauli tower faults); see
-`docs/paper-gaps/gottesman_unencoding.tex`. -/
+total variation of the law of the ideal corrected outcomes `idealOut` over the tape. The record
+actually read is the ideal record plus the decoded Pauli flips of the run (`sympMeasDec` of the
+sector errors `teleErrX ω`, `teleErrZ ω`). -/
 theorem TeleCSSBound.tvDist_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : ℝ}
     (h : TeleCSSBound H S T B s K' ℓ Nt p ε) (C : TeleChain B T Nt)
     (fin : Finset (Fin (T + 1) × Fin B))
@@ -324,118 +315,4 @@ theorem TeleCSSBound.tvDist_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : �
   convert this using 3
   exact Iff.rfl
 
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-/-- **The bound in total variation for chains of teleported logical CSS gates** (Gottesman
-`arXiv:1310.2984v3`, Theorem 1 and Sections 6–7, eqs. (28)–(29)): the conclusion of
-`TeleCSSBound.tvDist_le` for all the data of `TeleCSSBound`, every law `ν` of an ideal tape,
-every read-out `rd` vanishing on the stabilizers and every set `fin` of final read-outs after the
-last step. The scope restriction of `TeleCSSBound.tvDist_le` (frame reading of the records)
-applies. -/
-def TeleCSSLawBound (H : Matrix κ ι F2) (S T B s K' ℓ Nt : ℕ) (p ε : ℝ) : Prop :=
-  ∀ (C : TeleChain B T Nt) (fin : Finset (Fin (T + 1) × Fin B))
-    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
-    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
-    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2)),
-    (∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
-      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ)) →
-  ∀ (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)),
-    (∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
-      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ)) →
-  ∀ (Λ : Type) [Fintype Λ] [DecidableEq Λ]
-    (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T))
-    (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T)),
-    (∀ l, #(effX l) ≤ s) → (∀ l, #(effZ l) ≤ s) →
-    (∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K') →
-    (∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K') →
-  ∀ (G : Fin Nt → HGPCSSGate H)
-    (w : Finset (JointLoc (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
-      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ), IsLocalStochastic w (fun _ => p) →
-  ∀ (κ' : Finset (JointLoc (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
-      (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
-      (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
-        TowerChoice (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ) → ℝ),
-    (∀ Ψ x, 0 ≤ κ' Ψ x) → (∀ Ψ, ∑ x, κ' Ψ x = 1) →
-  ∀ (R : Type) [Fintype R] (ν : R → ℝ), IsProbDist ν →
-  ∀ (O : Type) [AddCommGroup O] [Module F2 O] [Fintype O] [DecidableEq O]
-    (rd : Symp (Qb κ ι) F2 →ₗ[F2] O), (∀ s ∈ hgpSympStab H, rd s = 0) →
-  ∀ (F0 : R → Fin B → Symp (Qb κ ι) F2) (c : R → Fin Nt → Symp (Qb κ ι) F2)
-    (fid : R → Fin (T + 1) × Fin B → Symp (Qb κ ι) F2),
-    (∀ m ∈ fin, C.period * Nt ≤ m.1) →
-    tvDist
-      (pushforward
-        (fun ωr : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
-            (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
-            (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
-              R =>
-          fun m : fin => teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd (F0 ωr.2)
-            (c ωr.2) (fid ωr.2) (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.1)
-        fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
-      (pushforward
-        (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.1)
-        ν) ≤ ε
-
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-/-- The frame-level bound gives the bound in total variation (`TeleCSSBound.tvDist_le`). -/
-theorem TeleCSSBound.teleCSSLawBound {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : ℝ}
-    (h : TeleCSSBound H S T B s K' ℓ Nt p ε) : TeleCSSLawBound H S T B s K' ℓ Nt p ε := by
-  intro C fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ G w hw κ' hκ0 hκ1
-    R _ ν hν O _ _ _ _ rd hrd F0 c fid hfin
-  exact h.tvDist_le C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ G w hw κ'
-    hκ0 hκ1 ν hν rd hrd F0 c fid hfin
-
 end SingleShotCSS
-
-namespace SingleShotCSSFamily
-
-open SingleShotCSS SingleShotCirc HGPSSF FTQCLean ExtractionSchedule SingleShotSpace
-open FTQCLean.Tower (cssState towerLevel)
-open FTQCLean.Tower.Steane (steaneUnenc)
-
-variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
-  [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
-
--- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
-/-- **The law of the corrected outcomes of chains of teleported logical CSS gates is within `ε`
-of the ideal law in total variation, with space overhead `η / R` for every `η > 1`** (Gottesman
-`arXiv:1310.2984v3`, Theorem 1 and Sections 6–7, eqs. (28)–(29), (34) and (39); the code family
-in the single-shot form of Fawzi–Grospellier–Leverrier `arXiv:1808.03821`, Theorem 1 and
-Lemma 5). The statement of `staggered_overhead_tele_css`, with the frame-level bound
-`TeleCSSBound` replaced by the bound in total variation `TeleCSSLawBound`
-(`TeleCSSBound.teleCSSLawBound`).
-
-**Scope restriction (frame reading of the records; frame level; CSS gates; perfect initial
-blocks; Pauli tower faults; rate bound; sequential steps):** the law of the protocol rests on the
-frame reading of the records (the record actually read is the ideal record plus the decoded
-Pauli flips; the ideal tape is independent of the noise sample), not derived here from a
-physical extraction circuit; the ideal law is not identified here with the Born law of the
-logical circuit. See the module docstring and `docs/paper-gaps/gottesman_unencoding.tex`. -/
-theorem staggered_overhead_tele_css_law (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
-    (βt Vd : ℕ) (hVd : 2 ≤ Vd) :
-    ∃ (s : ℕ) (hs : 0 < s),
-      (∀ S₀ sc K' : ℕ, 0 < injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd) ∧
-      ∀ (S₀ sc K' : ℕ) {p A β ε : ℝ}, 0 < S₀ → 1 ≤ sc → 0 ≤ p →
-        p ≤ injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd → 0 ≤ A → 0 < ε →
-      ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
-        W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
-        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
-        (∀ (Dh T D' : ℕ) {ιT : Type} [Fintype ιT]
-          (V : ιT → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m)))
-          (τT : ∀ k, Timeline (steaneUnenc.lev (cssState (V k)) (towerLevel βt W)).circ.Q)
-          {a b : ιT → ℕ},
-          (∀ k q, a k ≤ (τT k).birth q ∧ (τT k).death q ≤ b k) →
-          (Pairwise fun k l => b k < a l ∨ b l < a k) →
-          (((protocolTimeline (Fin B × Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) Dh T S₀ s
-              (modSlot hs B) τT).width D' : ℕ) : ℝ) ≤ η / R * W) ∧
-        ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ W ^ βt →
-          TeleCSSLawBound (F.H m) (s * S₀) T B sc K' (towerLevel βt W) Nt p ε := by
-  obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tele_css hη βt Vd hVd
-  refine ⟨s, hs, hpos, fun S₀ sc K' p A β ε hS₀ hsc hp0 hp hA hε => ?_⟩
-  obtain ⟨K₀, W₀, hW⟩ := hmain S₀ sc K' hS₀ hsc hp0 hp hA hε
-  refine ⟨K₀, W₀, fun W hW' => ?_⟩
-  obtain ⟨m, B, h1, h2, h3, h4⟩ := hW W hW'
-  exact ⟨m, B, h1, h2, h3, fun T hT Nt hNt => (h4 T hT Nt hNt).teleCSSLawBound⟩
-
-end SingleShotCSSFamily
