@@ -916,6 +916,7 @@ import FTQCLean.ForMathlib.Numerics.ScalingSquaring
 import FTQCLean.ForMathlib.Numerics.StrangSplitting
 import FTQCLean.ForMathlib.Numerics.TrotterCommutator
 import FTQCLean.ForMathlib.Numerics.TrotterUnitary
+import FTQCLean.ForMathlib.Numerics.AStability
 import FTQCLean.ForMathlib.Learning.TeachingDimension
 import FTQCLean.ForMathlib.Learning.PseudoDimension
 import FTQCLean.ForMathlib.Learning.Halpern
