@@ -907,6 +907,7 @@ import FTQCLean.ForMathlib.Numerics.ChebyshevAcceleration
 import FTQCLean.ForMathlib.Numerics.ConjugateGradientRate
 import FTQCLean.ForMathlib.Numerics.KrylovTermination
 import FTQCLean.ForMathlib.Numerics.MidpointRule
+import FTQCLean.ForMathlib.Numerics.SimpsonRule
 import FTQCLean.ForMathlib.Learning.TeachingDimension
 import FTQCLean.ForMathlib.Learning.PseudoDimension
 import FTQCLean.ForMathlib.Learning.Halpern
