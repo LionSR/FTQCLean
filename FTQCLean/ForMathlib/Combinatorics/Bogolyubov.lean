@@ -26,6 +26,8 @@ The proof is the standard Fourier-analytic one, with characters `χ_v(x) = (-1)^
 
 ## Main result
 
+* `Bogolyubov.mem_of_forall_spec`: the annihilator of the large spectrum lies in `4A`.
+* `Bogolyubov.two_pow_le_card_annihilator`: the annihilator of `Λ` has index at most `2^|Λ|`.
 * `Bogolyubov.bogolyubov`.
 -/
 
@@ -136,6 +138,118 @@ lemma fourier_N (A : Finset (Fin n → ZMod 2)) (x : Fin n → ZMod 2) :
   · rw [ite_eq_left h1, ite_eq_left (add_eq_zero_iff.mpr h1.symm), mul_one]
   · rw [ite_eq_right h1, ite_eq_right fun h => h1 (add_eq_zero_iff.mp h).symm, mul_zero]
 
+/-- An `x` annihilated by the large spectrum `{v : S_A(v)² ≥ |A|³/2ⁿ}` lies in `A + A + A + A`. -/
+lemma mem_of_forall_spec (A : Finset (Fin n → ZMod 2)) (hA : A.Nonempty) (x : Fin n → ZMod 2)
+    (hx : ∀ v, (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2 → dotProduct v x = 0) :
+    x ∈ A + A + A + A := by
+  classical
+  have ha : (0 : ℝ) < #A := by exact_mod_cast hA.card_pos
+  have h2n : (0 : ℝ) < 2 ^ n := by positivity
+  have hAle : (#A : ℝ) ≤ 2 ^ n := by
+    rw [← card_univ]; exact_mod_cast card_le_univ A
+  set Spec : Finset (Fin n → ZMod 2) := {v | (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2} with hSpec
+  have h0 : (0 : Fin n → ZMod 2) ∈ Spec := by
+    rw [hSpec, mem_filter]; refine ⟨mem_univ _, ?_⟩
+    rw [S_zero, div_le_iff₀ h2n]
+    have : (#A : ℝ) ^ 3 = (#A : ℝ) ^ 2 * #A := by ring
+    rw [this]; exact mul_le_mul_of_nonneg_left hAle (by positivity)
+  have hχ : ∀ v ∈ Spec, χ v x = 1 := by
+    intro v hv; simp [χ, hx v (mem_filter.mp hv).2]
+  have hF := fourier_N A x
+  have hsplit := sum_filter_add_sum_filter_not (univ : Finset (Fin n → ZMod 2))
+    (fun v => (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2) (fun v => χ v x * S A v ^ 4)
+  have hin : (#A : ℝ) ^ 4 ≤ ∑ v ∈ Spec, χ v x * S A v ^ 4 := by
+    rw [sum_congr rfl fun v hv => by rw [hχ v hv, one_mul]]
+    have := single_le_sum (f := fun v => S A v ^ 4) (fun v _ => by positivity) h0
+    simp only [S_zero] at this
+    exact this
+  have hSnot : ∑ v ∈ univ with ¬ (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2, S A v ^ 2 ≤
+      2 ^ n * #A - #A ^ 2 := by
+    have hs2 := sum_filter_add_sum_filter_not (univ : Finset (Fin n → ZMod 2))
+      (fun v => (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2) (fun v => S A v ^ 2)
+    have := single_le_sum (f := fun v => S A v ^ 2) (fun v _ => sq_nonneg _) h0
+    simp only [S_zero] at this
+    rw [parseval] at hs2
+    linarith
+  have hout : -((#A : ℝ) ^ 3 / 2 ^ n * (2 ^ n * #A - #A ^ 2)) ≤
+      ∑ v ∈ univ with ¬ (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2, χ v x * S A v ^ 4 := by
+    rw [← neg_le_neg_iff, neg_neg, ← sum_neg_distrib]
+    calc ∑ v ∈ univ with ¬ (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2, -(χ v x * S A v ^ 4)
+        ≤ ∑ v ∈ univ with ¬ (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2,
+            (#A : ℝ) ^ 3 / 2 ^ n * S A v ^ 2 := by
+          refine sum_le_sum fun v hv => ?_
+          have hlt := not_le.mp (mem_filter.mp hv).2
+          have hχ1 : -1 ≤ χ v x := by nlinarith [χ_sq v x]
+          have hS4 : S A v ^ 4 = S A v ^ 2 * S A v ^ 2 := by ring
+          have h1 : S A v ^ 2 * S A v ^ 2 ≤ (#A : ℝ) ^ 3 / 2 ^ n * S A v ^ 2 :=
+            mul_le_mul_of_nonneg_right hlt.le (sq_nonneg _)
+          have h2 : 0 ≤ S A v ^ 4 := by positivity
+          nlinarith
+      _ = (#A : ℝ) ^ 3 / 2 ^ n * ∑ v ∈ univ with ¬ (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2,
+            S A v ^ 2 := by rw [mul_sum]
+      _ ≤ (#A : ℝ) ^ 3 / 2 ^ n * (2 ^ n * #A - #A ^ 2) :=
+          mul_le_mul_of_nonneg_left hSnot (by positivity)
+  have hNpos : 0 < N A x := by
+    have e : (#A : ℝ) ^ 3 / 2 ^ n * (2 ^ n * #A - #A ^ 2) = #A ^ 4 - #A ^ 5 / 2 ^ n := by
+      field_simp
+    have h5 : 0 < (#A : ℝ) ^ 5 / 2 ^ n := by positivity
+    have : 0 < 2 ^ n * N A x := by
+      rw [hF, ← hsplit]; linarith
+    exact pos_of_mul_pos_right this h2n.le
+  by_contra hx'
+  have : N A x = 0 := by
+    refine sum_eq_zero fun a ha => sum_eq_zero fun b hb => sum_eq_zero fun c hc =>
+      sum_eq_zero fun d hd => ?_
+    refine ite_eq_right_iff.mpr fun h => absurd ?_ hx'
+    rw [← h]
+    exact add_mem_add (add_mem_add (add_mem_add ha hb) hc) hd
+  linarith
+
+/-- The annihilator `{x : v · x = 0 for all v ∈ Λ}` of a finite set of characters. -/
+def annihilator (Λ : Finset (Fin n → ZMod 2)) : AddSubgroup (Fin n → ZMod 2) where
+  carrier := {x | ∀ v ∈ Λ, dotProduct v x = 0}
+  add_mem' := fun {x y} hx hy v hv => by rw [dotProduct_add, hx v hv, hy v hv, add_zero]
+  zero_mem' := fun v _ => dotProduct_zero v
+  neg_mem' := fun {x} hx v hv => by rw [dotProduct_neg, hx v hv, neg_zero]
+
+lemma mem_annihilator {Λ : Finset (Fin n → ZMod 2)} {x : Fin n → ZMod 2} :
+    x ∈ annihilator Λ ↔ ∀ v ∈ Λ, dotProduct v x = 0 := Iff.rfl
+
+/-- The annihilator of `Λ` has index at most `2^|Λ|`, via the fibres of `x ↦ (v · x)_{v ∈ Λ}`. -/
+lemma two_pow_le_card_annihilator (Λ : Finset (Fin n → ZMod 2)) :
+    2 ^ n ≤ 2 ^ #Λ * Nat.card (annihilator Λ) := by
+  classical
+  set ψ : (Fin n → ZMod 2) → (Λ → ZMod 2) := fun x v => dotProduct v.1 x
+  have hfib : ∀ w : Λ → ZMod 2, #{x | ψ x = w} ≤ Nat.card (annihilator Λ) := by
+    intro w
+    rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
+    rcases (filter (fun x => ψ x = w) univ).eq_empty_or_nonempty with h | ⟨x₀, hx₀⟩
+    · rw [h]; simp
+    · have hx₀' : ψ x₀ = w := (mem_filter.mp hx₀).2
+      refine Fintype.card_le_of_injective (fun x => ⟨x.1 - x₀, ?_⟩) ?_
+      · rw [mem_annihilator]
+        intro v hv
+        have h1 : ψ x.1 = w := (mem_filter.mp x.2).2
+        have e1 := congrFun h1 ⟨v, hv⟩
+        have e2 := congrFun hx₀' ⟨v, hv⟩
+        simp only [ψ] at e1 e2
+        rw [sub_eq_add_neg, dotProduct_add, dotProduct_neg, e1, e2, add_neg_cancel]
+      · intro x y h
+        simp only [Subtype.mk.injEq, sub_left_inj] at h
+        exact Subtype.ext h
+  have htot : Fintype.card (Fin n → ZMod 2) = ∑ w : Λ → ZMod 2, #{x | ψ x = w} := by
+    rw [← Finset.card_univ (α := Fin n → ZMod 2)]
+    exact card_eq_sum_card_fiberwise (fun x _ => mem_univ _)
+  have hle : Fintype.card (Fin n → ZMod 2) ≤ 2 ^ #Λ * Nat.card (annihilator Λ) := by
+    rw [htot]
+    calc ∑ w : Λ → ZMod 2, #{x | ψ x = w} ≤ ∑ w : Λ → ZMod 2, Nat.card (annihilator Λ) :=
+          sum_le_sum fun w _ => hfib w
+      _ = 2 ^ #Λ * Nat.card (annihilator Λ) := by
+          rw [sum_const, Finset.card_univ, Fintype.card_fun, ZMod.card, Fintype.card_coe,
+            smul_eq_mul]
+  have e : Fintype.card (Fin n → ZMod 2) = 2 ^ n := by simp
+  rwa [e] at hle
+
 /-- **Bogolyubov's lemma in `𝔽₂ⁿ`.** For nonempty `A ⊆ 𝔽₂ⁿ`, `A + A + A + A` (which is
 `2A - 2A` in characteristic two) contains a subgroup `V` of codimension `k ≤ 4ⁿ/|A|² = α⁻²`,
 where `α = |A|/2ⁿ` is the density of `A`. -/
@@ -148,11 +262,6 @@ theorem bogolyubov (A : Finset (Fin n → ZMod 2)) (hA : A.Nonempty) :
   have hAle : (#A : ℝ) ≤ 2 ^ n := by
     rw [← card_univ]; exact_mod_cast card_le_univ A
   set Spec : Finset (Fin n → ZMod 2) := {v | (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2} with hSpec
-  have h0 : (0 : Fin n → ZMod 2) ∈ Spec := by
-    rw [hSpec, mem_filter]; refine ⟨mem_univ _, ?_⟩
-    rw [S_zero, div_le_iff₀ h2n]
-    have : (#A : ℝ) ^ 3 = (#A : ℝ) ^ 2 * #A := by ring
-    rw [this]; exact mul_le_mul_of_nonneg_left hAle (by positivity)
   -- the large spectrum is small
   have hk : (#Spec : ℝ) * #A ^ 2 ≤ 4 ^ n := by
     have h1 : (#Spec : ℝ) * ((#A : ℝ) ^ 3 / 2 ^ n) ≤ 2 ^ n * #A := by
@@ -171,97 +280,8 @@ theorem bogolyubov (A : Finset (Fin n → ZMod 2)) (hA : A.Nonempty) :
       have : (2 : ℝ) ^ n * 2 ^ n * (#A / 2 ^ n) = 2 ^ n * #A := by field_simp
       rw [this]; exact h1
     exact le_of_mul_le_mul_right h2 (by positivity)
-  -- the annihilator of the spectrum
-  let V : AddSubgroup (Fin n → ZMod 2) :=
-    { carrier := {x | ∀ v ∈ Spec, dotProduct v x = 0}
-      add_mem' := fun {x y} hx hy v hv => by
-        rw [dotProduct_add, hx v hv, hy v hv, add_zero]
-      zero_mem' := fun v _ => dotProduct_zero v
-      neg_mem' := fun {x} hx v hv => by rw [dotProduct_neg, hx v hv, neg_zero] }
-  have hmemV : ∀ x, x ∈ V ↔ ∀ v ∈ Spec, dotProduct v x = 0 := fun x => Iff.rfl
-  refine ⟨V, ?_, #Spec, hk, ?_⟩
-  · intro x hx
-    have hχ : ∀ v ∈ Spec, χ v x = 1 := by
-      intro v hv; simp [χ, (hmemV x).mp hx v hv]
-    have hF := fourier_N A x
-    have hsplit := sum_filter_add_sum_filter_not (univ : Finset (Fin n → ZMod 2))
-      (fun v => (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2) (fun v => χ v x * S A v ^ 4)
-    have hin : (#A : ℝ) ^ 4 ≤ ∑ v ∈ Spec, χ v x * S A v ^ 4 := by
-      rw [sum_congr rfl fun v hv => by rw [hχ v hv, one_mul]]
-      have := single_le_sum (f := fun v => S A v ^ 4) (fun v _ => by positivity) h0
-      simp only [S_zero] at this
-      exact this
-    have hSnot : ∑ v ∈ univ with ¬ (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2, S A v ^ 2 ≤
-        2 ^ n * #A - #A ^ 2 := by
-      have hs2 := sum_filter_add_sum_filter_not (univ : Finset (Fin n → ZMod 2))
-        (fun v => (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2) (fun v => S A v ^ 2)
-      have := single_le_sum (f := fun v => S A v ^ 2) (fun v _ => sq_nonneg _) h0
-      simp only [S_zero] at this
-      rw [parseval] at hs2
-      linarith
-    have hout : -((#A : ℝ) ^ 3 / 2 ^ n * (2 ^ n * #A - #A ^ 2)) ≤
-        ∑ v ∈ univ with ¬ (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2, χ v x * S A v ^ 4 := by
-      rw [← neg_le_neg_iff, neg_neg, ← sum_neg_distrib]
-      calc ∑ v ∈ univ with ¬ (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2, -(χ v x * S A v ^ 4)
-          ≤ ∑ v ∈ univ with ¬ (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2,
-              (#A : ℝ) ^ 3 / 2 ^ n * S A v ^ 2 := by
-            refine sum_le_sum fun v hv => ?_
-            have hlt := not_le.mp (mem_filter.mp hv).2
-            have hχ1 : -1 ≤ χ v x := by nlinarith [χ_sq v x]
-            have hS4 : S A v ^ 4 = S A v ^ 2 * S A v ^ 2 := by ring
-            have h1 : S A v ^ 2 * S A v ^ 2 ≤ (#A : ℝ) ^ 3 / 2 ^ n * S A v ^ 2 :=
-              mul_le_mul_of_nonneg_right hlt.le (sq_nonneg _)
-            have h2 : 0 ≤ S A v ^ 4 := by positivity
-            nlinarith
-        _ = (#A : ℝ) ^ 3 / 2 ^ n * ∑ v ∈ univ with ¬ (#A : ℝ) ^ 3 / 2 ^ n ≤ S A v ^ 2,
-              S A v ^ 2 := by rw [mul_sum]
-        _ ≤ (#A : ℝ) ^ 3 / 2 ^ n * (2 ^ n * #A - #A ^ 2) :=
-            mul_le_mul_of_nonneg_left hSnot (by positivity)
-    have hNpos : 0 < N A x := by
-      have e : (#A : ℝ) ^ 3 / 2 ^ n * (2 ^ n * #A - #A ^ 2) = #A ^ 4 - #A ^ 5 / 2 ^ n := by
-        field_simp
-      have h5 : 0 < (#A : ℝ) ^ 5 / 2 ^ n := by positivity
-      have : 0 < 2 ^ n * N A x := by
-        rw [hF, ← hsplit]; linarith
-      exact pos_of_mul_pos_right this h2n.le
-    by_contra hx'
-    have : N A x = 0 := by
-      refine sum_eq_zero fun a ha => sum_eq_zero fun b hb => sum_eq_zero fun c hc =>
-        sum_eq_zero fun d hd => ?_
-      refine ite_eq_right_iff.mpr fun h => absurd ?_ hx'
-      rw [← h]
-      exact add_mem_add (add_mem_add (add_mem_add ha hb) hc) hd
-    linarith
-  · -- counting: `2ⁿ ≤ 2^k |V|` via the fibres of `x ↦ (v · x)_{v ∈ Spec}`
-    set ψ : (Fin n → ZMod 2) → (Spec → ZMod 2) := fun x v => dotProduct v.1 x
-    have hfib : ∀ w : Spec → ZMod 2, #{x | ψ x = w} ≤ Nat.card V := by
-      intro w
-      rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
-      rcases (filter (fun x => ψ x = w) univ).eq_empty_or_nonempty with h | ⟨x₀, hx₀⟩
-      · rw [h]; simp
-      · have hx₀' : ψ x₀ = w := (mem_filter.mp hx₀).2
-        refine Fintype.card_le_of_injective (fun x => ⟨x.1 - x₀, ?_⟩) ?_
-        · rw [hmemV]
-          intro v hv
-          have h1 : ψ x.1 = w := (mem_filter.mp x.2).2
-          have e1 := congrFun h1 ⟨v, hv⟩
-          have e2 := congrFun hx₀' ⟨v, hv⟩
-          simp only [ψ] at e1 e2
-          rw [sub_eq_add_neg, dotProduct_add, dotProduct_neg, e1, e2, add_neg_cancel]
-        · intro x y h
-          simp only [Subtype.mk.injEq, sub_left_inj] at h
-          exact Subtype.ext h
-    have htot : Fintype.card (Fin n → ZMod 2) = ∑ w : Spec → ZMod 2, #{x | ψ x = w} := by
-      rw [← Finset.card_univ (α := Fin n → ZMod 2)]
-      exact card_eq_sum_card_fiberwise (fun x _ => mem_univ _)
-    have hle : Fintype.card (Fin n → ZMod 2) ≤ 2 ^ #Spec * Nat.card V := by
-      rw [htot]
-      calc ∑ w : Spec → ZMod 2, #{x | ψ x = w} ≤ ∑ w : Spec → ZMod 2, Nat.card V :=
-            sum_le_sum fun w _ => hfib w
-        _ = 2 ^ #Spec * Nat.card V := by
-            rw [sum_const, Finset.card_univ, Fintype.card_fun, ZMod.card, Fintype.card_coe,
-              smul_eq_mul]
-    have e : Fintype.card (Fin n → ZMod 2) = 2 ^ n := by simp
-    rwa [e] at hle
+  refine ⟨annihilator Spec, fun x hx => mem_of_forall_spec A hA x fun v hv =>
+    mem_annihilator.mp hx v (mem_filter.mpr ⟨mem_univ _, hv⟩), #Spec, hk,
+    two_pow_le_card_annihilator Spec⟩
 
 end Bogolyubov
