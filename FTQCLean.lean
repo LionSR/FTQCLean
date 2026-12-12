@@ -933,6 +933,7 @@ import FTQCLean.ForMathlib.Numerics.LeapfrogWave
 import FTQCLean.ForMathlib.Numerics.DiscretePoisson
 import FTQCLean.ForMathlib.Numerics.ThomasAlgorithm
 import FTQCLean.ForMathlib.Numerics.Neville
+import FTQCLean.ForMathlib.Numerics.GaussLegendreRules
 import FTQCLean.ForMathlib.Learning.TeachingDimension
 import FTQCLean.ForMathlib.Learning.PseudoDimension
 import FTQCLean.ForMathlib.Learning.Halpern
