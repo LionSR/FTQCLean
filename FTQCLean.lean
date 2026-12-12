@@ -817,6 +817,7 @@ import FTQCLean.FT.HGPSingleShotCliffordRead
 import FTQCLean.FT.HGPSingleShotCliffordSchedule
 import FTQCLean.FT.HGPSingleShotCliffordTBridge
 import FTQCLean.FT.HGPSingleShotCliffordTCompile
+import FTQCLean.FT.HGPSingleShotCliffordTTeleport
 import FTQCLean.FT.HGPSingleShotCompile
 import FTQCLean.FT.HGPSingleShotCount
 import FTQCLean.FT.HGPSingleShotFamily
