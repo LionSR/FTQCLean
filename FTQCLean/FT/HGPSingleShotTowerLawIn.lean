@@ -213,17 +213,19 @@ theorem tvDist_physLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     Sp hSp h0 E.init₁ E.init₂ E.init_ne Sp0 hSp0 h00 w hw (E.engKernel X _ κP)
     (E.engKernel_nonneg _ _ hκ0) (E.sum_engKernel _ _ hκ0 hκ1)
   rw [← E.sum_jointWeight_filter_engSample X _ w κP] at bound
-  refine tvDist_mixture_le_of_exists_good ⟨jointWeight_nonneg hw hκ0, sum_jointWeight hw hκ1⟩
+  have hz : ∀ {α : Type} [Fintype α] (f : α → ℝ) (g : α → Prop)
+      [DecidablePred fun a => ¬(f a ≠ 0 ∧ g a)] [DecidablePred fun a => ¬g a],
+      ∑ a with ¬(f a ≠ 0 ∧ g a), f a = ∑ a with ¬g a, f a := fun f g => by
+    rw [Finset.sum_filter, Finset.sum_filter]
+    exact Finset.sum_congr rfl fun a _ => by by_cases h : f a = 0 <;> simp [h]
+  exact tvDist_mixture_le_of_exists_good ⟨jointWeight_nonneg hw hκ0, sum_jointWeight hw hκ1⟩
     (fun ω => E.isProbDist_physLawIn_inner X _ _ ρ hρ ω.1.1 ω.1.2.2 ω.2 _)
     (fun ω => jointWeight w κP ω ≠ 0 ∧ TeleInitGood H E.chain E.init_le fin
       (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ Γ E.effXE E.effZE X (fun _ => ℓ)
       Sp Sp0 E.init₁ E.init₂ (E.engSample X _ ω))
     (fun ω hg => E.bornLawI_circJ_eq_ppPush_of_good hHX hHZ hd hL hc decS decS₁ Γ hΓS hΓ0 rdx
       rdz hrd hrdX hrdZ lk hlk M hM fin hfinL X _ Sp Sp0 hSpA ω hg.2 ρ (hfix ω hg.1 hg.2) hsupp)
-    ((le_of_eq ?_).trans bound) hε
-  simp only [Finset.sum_filter]
-  refine Finset.sum_congr rfl fun ω _ => ?_
-  by_cases h0 : jointWeight w κP ω = 0 <;> simp [h0]
+    ((hz _ _).le.trans bound) hε
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in

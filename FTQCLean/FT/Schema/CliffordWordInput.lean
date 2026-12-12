@@ -264,6 +264,29 @@ omit [Fintype K] [DecidableEq K] in
     pairData x (pairBlockR j, q) = x j (Sum.inr q) :=
   pairData_pairSplit x (j, Sum.inr q)
 
+variable (Np K) in
+/-- The qubits of the data blocks as the qubits `Σ j, K ⊕ K` of the pairs, along `pairSplit`. -/
+def pairSigma : Fin (2 * Np) × K ≃ (Σ _ : Fin Np, K ⊕ K) :=
+  (pairSplit Np K).symm.trans (Equiv.sigmaEquivProd _ _).symm
+
+/-- **The tensor product of states of the pairs** (Gottesman arXiv:1310.2984, Section 6,
+l.441–447): the state `σin j` of pair `j` on the blocks `2 j` (first half) and `2 j + 1` (second
+half), the tensor product `CSSInput.sigmaTensor` relabelled along `pairSplit`. -/
+noncomputable def pairTensor (σin : Fin Np → Matrix (K ⊕ K → F2) (K ⊕ K → F2) ℂ) :
+    Matrix (Fin (2 * Np) × K → F2) (Fin (2 * Np) × K → F2) ℂ :=
+  (sigmaTensor (B := fun _ : Fin Np => K ⊕ K) σin).submatrix
+    ((pairSigma Np K).arrowCongr (Equiv.refl F2)) ((pairSigma Np K).arrowCongr (Equiv.refl F2))
+
+/-- **The coefficients of a tensor product of states of the pairs are products over the
+pairs**: at the point of the data blocks assembled from the points `(x j, z j)` of the pairs, the
+coefficient of `pairTensor σin` is the product of the coefficients of `σin j` at `(x j, z j)`. -/
+theorem ppCoef_pairTensor (σin : Fin Np → Matrix (K ⊕ K → F2) (K ⊕ K → F2) ℂ)
+    (x z : Fin Np → K ⊕ K → Bool) :
+    ppCoef (pairTensor σin) (pairData x) (pairData z) = ∏ j, ppCoef (σin j) (x j) (z j) := by
+  rw [pairTensor, ppCoef_submatrix, ppCoef_sigmaTensor]
+  refine Finset.prod_congr rfl fun j _ => ?_
+  congr 1 <;> funext q <;> exact pairData_pairSplit _ (j, q)
+
 /-- **The input code of pair `j`**: the vectors on the two blocks of the pair vanishing on the
 qubits prepared in `|0⟩`. -/
 def pairInCode (inp : Fin (2 * Np) → K → Bool) (j : Fin Np) : LinearCode F2 (K ⊕ K) :=
@@ -335,25 +358,40 @@ theorem blkOf_bpt_pairInit (a : Fin Np → (K ⊕ K → Bool) × (K ⊕ K → Bo
       refine ⟨fun h => ?_, fun h => ?_⟩ <;> have := congrArg Fin.val h <;>
         simp [pairBlockL, pairBlockR] at this <;> omega
 
-/-- **The weighted coefficients of the input state as a sum over the initial pairs**: with the
-spare blocks at `A(0, 0)`, summing the coefficients of the input state against a weight of the
-blocks is summing over the points `a j` of the pairs, weighted by the products of the
-coefficients of the CSS states of the input codes of the pairs, the blocks being `pairInit a`. -/
-theorem sum_ppCoef_input_mul (inp : Fin (2 * Np) → K → Bool)
+/-- **The input state is the tensor product of the CSS states of the input codes of the
+pairs** (Gottesman arXiv:1310.2984, Section 6, l.441–447). -/
+theorem pairTensor_cssRho_pairInCode (inp : Fin (2 * Np) → K → Bool) :
+    pairTensor (fun j => cssRho (pairInCode inp j)) =
+      vecMulVec (inputVec inp) (star (inputVec inp)) := by
+  have h : ∀ x z, ppCoef (pairTensor fun j => cssRho (pairInCode inp j)) x z =
+      ppCoef (cssRho (inCode inp)) x z := by
+    intro x z
+    obtain ⟨x, rfl⟩ := pairData.surjective x
+    obtain ⟨z, rfl⟩ := pairData.surjective z
+    rw [ppCoef_pairTensor, prod_ppCoef_pairInCode]
+  rw [vecMulVec_inputVec, ← sum_ppCoef_smul (pairTensor fun j => cssRho (pairInCode inp j)),
+    ← sum_ppCoef_smul (cssRho (inCode inp))]
+  simp only [h]
+
+/-- **The weighted coefficients of a tensor product of states of the pairs as a sum over the
+initial pairs**: with the spare blocks at `A(0, 0)`, summing the coefficients of
+`pairTensor σin` against a weight of the blocks is summing over the points `a j` of the pairs,
+weighted by the products of the coefficients of the states `σin j`, the blocks being
+`pairInit a`. -/
+theorem sum_ppCoef_pairTensor_mul (σin : Fin Np → Matrix (K ⊕ K → F2) (K ⊕ K → F2) ℂ)
     (G : (Fin (2 * Np + 2) → Symp K F2) → ℂ) :
-    ∑ x, ∑ z, ppCoef (regTensor (vecMulVec (inputVec inp) (star (inputVec inp))) (ppoB 0 0))
-        x z * G (blkOf (bpt x z)) =
+    ∑ x, ∑ z, ppCoef (regTensor (pairTensor σin) (ppoB 0 0)) x z * G (blkOf (bpt x z)) =
       ∑ a : Fin Np → (K ⊕ K → Bool) × (K ⊕ K → Bool),
-        (∏ j, ppCoef (cssRho (pairInCode inp j)) (a j).1 (a j).2) * G (pairInit a) := by
-  rw [sum_ppCoef_regTensor_ppoB_mul _ fun x z => G (blkOf (bpt x z)), vecMulVec_inputVec]
+        (∏ j, ppCoef (σin j) (a j).1 (a j).2) * G (pairInit a) := by
+  rw [sum_ppCoef_regTensor_ppoB_mul _ fun x z => G (blkOf (bpt x z))]
   symm
   refine (Fintype.sum_equiv (Equiv.arrowProdEquivProdArrow _ _ _) _
-    (fun p => (∏ j, ppCoef (cssRho (pairInCode inp j)) (p.1 j) (p.2 j)) *
+    (fun p => (∏ j, ppCoef (σin j) (p.1 j) (p.2 j)) *
       G (pairInit fun j => (p.1 j, p.2 j))) fun a => rfl).trans ?_
   rw [Fintype.sum_prod_type]
   refine Fintype.sum_equiv pairData _ _ fun x => ?_
   refine Fintype.sum_equiv pairData _ _ fun z => ?_
-  rw [prod_ppCoef_pairInCode, ← blkOf_bpt_pairInit]
+  rw [← ppCoef_pairTensor, ← blkOf_bpt_pairInit]
 
 end Pairs
 
