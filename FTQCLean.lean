@@ -970,6 +970,7 @@ import FTQCLean.FT.SingleShotCSS
 import FTQCLean.FT.SingleShotCircuit
 import FTQCLean.FT.SingleShotCircuitGates
 import FTQCLean.FT.SingleShotCircuitNoisyMeas
+import FTQCLean.FT.SingleShotFailUniform
 import FTQCLean.FT.SingleShotFamily
 import FTQCLean.FT.SingleShotGates
 import FTQCLean.FT.SingleShotInject
