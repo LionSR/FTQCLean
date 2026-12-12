@@ -663,6 +663,7 @@ import FTQCLean.ForMathlib.Combinatorics.FloydWarshall
 import FTQCLean.ForMathlib.Combinatorics.LongestCommonSubsequence
 import FTQCLean.ForMathlib.Combinatorics.ChromaticPolynomial
 import FTQCLean.ForMathlib.Combinatorics.AssignmentAuction
+import FTQCLean.ForMathlib.Combinatorics.ChromaticDeletion
 import FTQCLean.ForMathlib.Combinatorics.SmithRule
 import FTQCLean.ForMathlib.Combinatorics.JacksonRule
 import FTQCLean.ForMathlib.Combinatorics.JohnsonFlowShop
