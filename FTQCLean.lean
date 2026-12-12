@@ -1330,6 +1330,7 @@ import FTQCLean.ForMathlib.FiniteField.SelbergSymmetry
 import FTQCLean.ForMathlib.FiniteField.PiltzDivisor
 import FTQCLean.ForMathlib.FiniteField.BrunTitchmarshAP
 import FTQCLean.ForMathlib.FiniteField.PsiLimit
+import FTQCLean.ForMathlib.FiniteField.MultiplicationTable
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
