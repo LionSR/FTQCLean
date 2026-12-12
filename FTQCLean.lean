@@ -798,6 +798,7 @@ import FTQCLean.FT.GenericThreshold
 import FTQCLean.FT.HGPConstantOverheadMain
 import FTQCLean.FT.HGPFoldSigned
 import FTQCLean.FT.HGPParallelTeleport
+import FTQCLean.FT.HGPSingleShotAdaptiveRead
 import FTQCLean.FT.HGPSingleShotAsymptotic
 import FTQCLean.FT.HGPSingleShotCSSCircuit
 import FTQCLean.FT.HGPSingleShotCSSCircuitGates
@@ -816,6 +817,7 @@ import FTQCLean.FT.HGPSingleShotFamily
 import FTQCLean.FT.HGPSingleShotGates
 import FTQCLean.FT.HGPSingleShotGatesCSS
 import FTQCLean.FT.HGPSingleShotLiftOverhead
+import FTQCLean.FT.HGPSingleShotMagicSupply
 import FTQCLean.FT.HGPSingleShotMeasCSS
 import FTQCLean.FT.HGPSingleShotNoisyMeasCSS
 import FTQCLean.FT.HGPSingleShotOfLTZ
@@ -968,8 +970,11 @@ import FTQCLean.FT.Resources.Timeline
 import FTQCLean.FT.RobustSuppression
 import FTQCLean.FT.RotationTransitions
 import FTQCLean.FT.SafeSwapFigure
-import FTQCLean.FT.Schema.CliffordWordCompile
 import FTQCLean.FT.Schema.AdaptiveReadLaw
+import FTQCLean.FT.Schema.CliffordTCompile
+import FTQCLean.FT.Schema.CliffordTGadget
+import FTQCLean.FT.Schema.CliffordTSpare
+import FTQCLean.FT.Schema.CliffordWordCompile
 import FTQCLean.FT.Schema.CliffordWordInput
 import FTQCLean.FT.Schema.CliffordWordLaw
 import FTQCLean.FT.Schema.Law
@@ -1452,6 +1457,7 @@ import FTQCLean.FT.Tower.PhysFaultInject
 import FTQCLean.FT.Tower.PhysFaultRecord
 import FTQCLean.FT.Tower.PhysFaultRound
 import FTQCLean.FT.Tower.PhysFaultSupport
+import FTQCLean.FT.Tower.PhysFinalBasis
 import FTQCLean.FT.Tower.PhysIdeal
 import FTQCLean.FT.Tower.PhysIdealBell
 import FTQCLean.FT.Tower.PhysIdealOut
@@ -1908,6 +1914,3 @@ import FTQCLean.Stabilizer.XYZProductRelations
 import FTQCLean.Symplectic.Basic
 import FTQCLean.Symplectic.Reindex
 import FTQCLean.Symplectic.Weight
-import FTQCLean.FT.Tower.PhysFinalBasis
-import FTQCLean.FT.HGPSingleShotAdaptiveRead
-import FTQCLean.FT.HGPSingleShotMagicSupply

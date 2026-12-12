@@ -52,36 +52,6 @@ structure CausalBlocks {B : ℕ} {Y : Type*} (χ : (Fin B → Y) → Fin B → B
   /-- The basis of a block is determined by the outcomes of the blocks of smaller rank. -/
   causal : ∀ y y' i, (∀ j, rk j < rk i → y j = y' j) → χ y i = χ y' i
 
-/-- **A causal map has exactly one fixed point**: if the value `Φ y i` depends only on the values
-`y j` at the indices of strictly smaller rank, then `Φ y = y` has exactly one solution. -/
-theorem existsUnique_fix_of_rank {ι Y : Type*} [Finite ι] [Nonempty Y] (rk : ι → ℕ)
-    (Φ : (ι → Y) → ι → Y) (h : ∀ y y' i, (∀ j, rk j < rk i → y j = y' j) → Φ y i = Φ y' i) :
-    ∃! y, Φ y = y := by
-  have := Fintype.ofFinite ι
-  set y₀ : ι → Y := fun _ => Classical.arbitrary Y
-  -- the iterates are fixed on the indices of rank below `n` after `n` steps
-  have key : ∀ n : ℕ, ∀ i, rk i < n → Φ (Φ^[n] y₀) i = (Φ^[n] y₀) i := by
-    intro n
-    induction n with
-    | zero => intro i hi; exact absurd hi (Nat.not_lt_zero _)
-    | succ n ih =>
-      intro i hi
-      rw [Function.iterate_succ_apply']
-      exact h _ _ i fun j hj => ih j (by omega)
-  set s := Φ^[Finset.univ.sup rk + 1] y₀
-  have hs : Φ s = s := funext fun i => key _ i
-    (Nat.lt_succ_of_le (Finset.le_sup (Finset.mem_univ i)))
-  refine ⟨s, hs, fun y hy => ?_⟩
-  -- two fixed points agree, by strong induction on the rank
-  have : ∀ n, ∀ i, rk i = n → y i = s i := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | _ n ih =>
-      intro i hi
-      rw [← hy, ← hs]
-      exact h _ _ i fun j hj => ih (rk j) (hi ▸ hj) j rfl
-  exact funext fun i => this _ i rfl
-
 variable {B : ℕ} {K : Type} [Fintype K] [DecidableEq K]
 
 /-- **The law of an adaptive read-out**: the blocks are measured one after another in the order
@@ -124,7 +94,7 @@ exactly one outcome `y` that the point reads when every block is read in the bas
 theorem existsUnique_readOut_fix {χ : (Fin B → (K → F2) × (K → F2)) → Fin B → Bool}
     {rk : Fin B → ℕ} (hχ : CausalBlocks χ rk) (x z : Fin B × K → Bool) :
     ∃! y, readOut (χ y) (blkOf (bpt x z)) = y :=
-  existsUnique_fix_of_rank rk (fun y => readOut (χ y) (blkOf (bpt x z))) fun y y' i h => by
+  ATower.existsUnique_fix_of_rank rk (fun y => readOut (χ y) (blkOf (bpt x z))) fun y y' i h => by
     simp only [readOut, hχ.causal y y' i h]
 
 /-- **The adaptive law has total mass the trace** (Gottesman arXiv:1310.2984, Section 6, l.441):

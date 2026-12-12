@@ -204,7 +204,7 @@ variable {χ : (fin → O) → Fin B → Bool} {rk : Fin B → ℕ}
 
 theorem existsUnique_adaptFinal (hχ : CausalRead χ rk) (rec : E.Lab → Bool) :
     ∃! b, χ ((E.withFinal b).ctrl decS decS₁ Γ rd fin rec) = b :=
-  PhaseTeleport.existsUnique_fix_of_rank rk _ fun _ _ i h => hχ _ _ i fun m hm =>
+  ATower.existsUnique_fix_of_rank rk _ fun _ _ i h => hχ _ _ i fun m hm =>
     E.ctrl_withFinal_congr decS decS₁ Γ rd fin m (h _ hm) (fun _ _ => rfl) fun _ => rfl
 
 theorem adaptFinal_spec (hχ : CausalRead χ rk) (rec : E.Lab → Bool) :
