@@ -50,6 +50,9 @@ sets meeting the towers of the supplied pairs, those towers leave no error
   law with adaptive final bases is a probability law.
 * `SingleShotCSS.CSSProtocol.MagicSupply.of_quiet`: fault-free delivery satisfies the supply
   hypothesis.
+* `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawG_suppliedRho_le`: the same with adaptively chosen
+  branches (final bases, frame maps and supplied states), for a rule fixing the branch chosen on
+  every record and a normalized law.
 * `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawIn_suppliedRho_le`: under the tower bound and the
   supply hypothesis, the physical circuit on the delivered states, with final bases chosen by a
   causal rule, is within `ε` of the signed logical law of the delivered states read in the chosen
@@ -65,9 +68,9 @@ failure probability of the delivery is allowed. In Gottesman (`arXiv:1310.2984v3
 lines 447–449, and line 573) the magic ancilla is made by a noisy concatenated-code preparation
 unencoded level by level, which fails with a small probability and otherwise leaves local
 stochastic noise on it; that production is not formalised here. The towers of the supplied pairs
-are still counted in the space and location bounds. Only the bases of the final read-outs are
-adaptive, chosen with no time step, location or noise. The restrictions of
-`FTQCLean/FT/HGPSingleShotAdaptiveRead.lean` otherwise apply. Documented in
+are still counted in the space and location bounds. The adaptive choices (final bases, frame maps
+and supplied states, with the set of supplied pairs fixed) take no time step, location or noise.
+The restrictions of `FTQCLean/FT/HGPSingleShotAdaptiveRead.lean` otherwise apply. Documented in
 `docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
@@ -223,6 +226,138 @@ theorem isDensity_suppliedRho {M : Finset (Fin (Nt + Ni))}
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 open Relation SingleShot in
+/-- **The physical circuit of a protocol on supplied states with adaptively chosen branches is
+close to the signed logical law** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7, with the
+states of the pairs `c ∈ Mg` supplied, and §6, l.441–449, with the correction chosen from earlier
+outcomes). The hypotheses on the protocol, the tower bound and the supply are those of
+`tvDist_physAdaptLawIn_suppliedRho_le`. Branch `b` has final bases `basb b`, frame maps `Γb b`
+preserving the stabilizer with gate actions `M b` of the read-out, and supplied logical density
+matrices `σ b c` at the pairs `c ∈ Mg`; the set `Mg`, the towers and the states of the other
+pairs are the same in every branch. The branch `sel r` is chosen on every record `r`, the rule
+`χ` on the read-outs of the controllers of the branches (`Phys.Spec.branchCtrl`) fixes it
+(`hχ`), and the law with these branches is normalized on every sample (`hnorm`). Then the
+intermediate law `Phys.Spec.physAdaptLawG` on the delivered states `Pr.suppliedRho Mg (σ b)` is
+within `ε` in total variation of the law whose probability of the read-outs `o` is the signed
+pushforward of the coefficients of the tensor product of the delivered states of the branch
+`χ o` along its carried frames `Phys.Spec.pairFrameOut` and its shifted logical run
+`Phys.Spec.pairLogicalOut`, each final read-out reduced to the component of the final basis of its
+block in that branch; that law is a probability law. -/
+theorem tvDist_physAdaptLawG_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+    (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) (hε : ε < 1)
+    (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)
+    (hsyn : ∀ c, (Pr.prep c).SynFree) (d : Pr.PhysData)
+    (fin : Finset (Fin (Pr.rounds + 1) × Fin B))
+    (hfin : ∀ m ∈ fin, m.1 = Fin.last Pr.rounds ∧ schedOcc Pr.tele Pr.init₁ Pr.init₂ Nt m.2 = 1)
+    {β : Type} (basb : β → Fin B → Bool)
+    (Γb : β → Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
+    (hΓS : ∀ b k, ∀ v ∈ hgpSympStab H, Γb b k v ∈ hgpSympStab H)
+    (hΓ0 : ∀ b k v, hgpSympCheck H *ᵥ v = 0 → hgpSympCheck H *ᵥ Γb b k v = 0)
+    (M : β → Fin Nt → (LogX H × LogZ H) →ₗ[F2] LogX H × LogZ H)
+    (hM : ∀ b j v, hgpSympCheck H *ᵥ v = 0 →
+      (logRead H).prod (logReadZ H) (Γb b j v) = M b j ((logRead H).prod (logReadZ H) v))
+    {χ : (Fin Nt → LogX H × LogZ H) × (fin → LogX H × LogZ H) → β}
+    {sel : ((Pr.physSpec hs.1 d).Lab → Bool) → β}
+    (hχ : IsRuleFix ((Pr.physSpec hs.1 d).branchCtrl (ssfDecS H B) (ssfDecS₁ H)
+      ((logRead H).prod (logReadZ H)) fin basb Γb) χ sel)
+    (Mg : Finset (Fin (Nt + Ni)))
+    (σ : β → Fin (Nt + Ni) →
+      Matrix (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2)
+        (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2) ℂ)
+    (hσ : ∀ b, ∀ c ∈ Mg, MTower.IsDensity (σ b c))
+    (w : Finset Pr.Loc → ℝ) (hw : IsLocalStochastic w (fun _ => p))
+    (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ)
+    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (hq : Pr.MagicSupply Mg w κP)
+    (hnorm : ∀ ω : JointSampleOf Pr.jointTowers Pr.Cells (Pr.Cells → Fault),
+      ∑ o, (Pr.physSpec hs.1 d).adaptLawG ((Pr.physSpec hs.1 d).branchCtrl (ssfDecS H B)
+          (ssfDecS₁ H) ((logRead H).prod (logReadZ H)) fin basb Γb) basb sel
+        (fun b => outExt (Pr.physSpec hs.1 d).pairIn (conjSigma
+          ((Pr.physSpec hs.1 d).towerRes (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω.1.1
+            ω.1.2.2 ω.2) (Pr.suppliedRho Mg (σ b))))
+        (fun l => (Pr.physSpec hs.1 d).faultOf ((Pr.physSpec hs.1 d).cellFault
+          (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω.1.1 ω.1.2.1) 0 l.1) o = 1) :
+    IsProbDist (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg (σ (χ o)))) (fun x z =>
+      (fun k => (Pr.physSpec hs.1 d).pairFrameOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
+          (bitPairVec x z) k,
+        fun m : fin => LogicalCSS.selPair (basb (χ o) m.1.2)
+          ((Pr.physSpec hs.1 d).pairLogicalOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
+            TeleChain.linkXZ (M (χ o)) (bitPairVec x z) m.1.2))) o) ∧
+    tvDist
+      ((Pr.physSpec hs.1 d).physAdaptLawG (ssfDecS H B) (ssfDecS₁ H)
+        ((logRead H).prod (logReadZ H)) fin basb Γb sel (fun k => (Pr.prep k).X)
+        (fun _ => Pr.level) (fun b => Pr.suppliedRho Mg (σ b))
+        (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
+        (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)))
+      (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg (σ (χ o)))) (fun x z =>
+        (fun k => (Pr.physSpec hs.1 d).pairFrameOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
+            (bitPairVec x z) k,
+          fun m : fin => LogicalCSS.selPair (basb (χ o) m.1.2)
+            ((Pr.physSpec hs.1 d).pairLogicalOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
+              TeleChain.linkXZ (M (χ o)) (bitPairVec x z) m.1.2))) o) ≤ ε := by
+  have hd : (Pr.physSpec hs.1 d).DataLive :=
+    (Pr.physSpec hs.1 d).dataLive_of_schedOcc fun k => (hs.2.1 k).1
+  have hL : (Pr.physSpec hs.1 d).LinkLive :=
+    (Pr.physSpec hs.1 d).linkLive_of_schedOcc hs.2.2
+  -- The residual subspace of a pair: the stabilizers of the code on both blocks at a supplied
+  -- pair, the residual subspace of its preparation otherwise.
+  let Sp : Fin (Nt + Ni) → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) :=
+    fun c => if c ∈ Mg then pairCodeStab H else (Pr.prep c).Sp
+  have hSp : ∀ c, ∀ v ∈ Sp c,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 := fun c => by
+    simp only [Sp]
+    split_ifs
+    · exact fun _ hv => halves_of_mem_pairCodeStab hv
+    · exact (hsyn _).halves
+  have hSp0 : ∀ c, (∀ v : Symp (Pr.prep c).X.circ.Q F2, Symp.x v = 0 →
+        pairSymp (Symp.comap (Pr.prep c).X.out ((Pr.prep c).X.circ.frag.outFrame v 0)) ∈ Sp c) ∨
+      ∀ ω : JointSampleOf Pr.jointTowers Pr.Cells (Pr.Cells → Fault),
+        jointWeight (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
+          (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)) ω ≠ 0 →
+          SmallSetFlip.IsSupportedMod (Sp c)
+            (towerAnc (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω c)
+            (pairRegion (towerReg (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω c)) :=
+    fun c => by
+      simp only [Sp]
+      split_ifs with hc
+      · exact Or.inr fun ω hω => hq.supported ω hω c hc
+      · exact Or.inl (Pr.prep c).h0
+  have hsupp : ∀ b c x z, ppCoef (Pr.suppliedRho Mg (σ b) c) x z ≠ 0 →
+      hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
+        hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 := by
+    intro b c
+    rw [suppliedRho]
+    split_ifs with hc
+    · exact fun x z hxz => halves_of_ppCoef_netRho_ne_zero _ hxz
+    · exact (hsyn _).2
+  refine (Pr.physSpec hs.1 d).tvDist_physAdaptLawG_le h (by norm_num) hε rfl rfl hd hL
+    (Pr.pairSynFree_physSpec hs.1 d hsyn) (ssfDecS H B) (ssfDecS_spec B)
+    (ssfDecS₁ H) ssfDecS₁_spec
+    (Pr.card_effXE_le hD hcn hrn hs.1 d) (Pr.card_effZE_le hD hcn hrn hs.1 d)
+    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effXE_le hs.1 d e))
+    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effZE_le hs.1 d e))
+    basb Γb hΓS hΓ0 (logRead H) (logReadZ H)
+    (fun s hs => Prod.ext (logRead_stab s hs) (logReadZ_stab s hs))
+    (fun _ hv => logRead_eq_zero_of_x hv) (fun _ hv => logReadZ_eq_zero_of_z hv)
+    TeleChain.linkXZ (TeleChain.prod_linkSymp _ _ (fun _ hv => logRead_eq_zero_of_x hv)
+      (fun _ hv => logReadZ_eq_zero_of_z hv)) M hM fin
+    (fun m hm => ⟨(hfin m hm).1, (Pr.physSpec hs.1 d).endLive_of_schedOcc (Nat.mul_add _ _ _) hNt
+      (hfin m hm).2⟩) hχ
+    (fun c => (Pr.prep c).X) (fun c => (Pr.prep c).isTowerPrep) (fun b => Pr.suppliedRho Mg (σ b))
+    (fun b => Pr.isDensity_suppliedRho (hσ b)) (fun k => Sp (Fin.castAdd Ni k)) (fun k => hSp _)
+    (fun j => Sp (Fin.natAdd Nt j)) (fun j => hSp _) hsupp
+    _ (Pr.isLocalStochastic_protocolLoc hw) _ (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _)
+    (fun k => hSp0 _) (fun j => hSp0 _) ?_ hnorm
+  intro ω hω hg b c
+  have h1 := (hg (Γb b) (hΓS b)).1 c
+  rw [Fin.append_castAdd_natAdd] at h1 ⊢
+  simp only [Sp] at h1 ⊢
+  rw [suppliedRho]
+  split_ifs at h1 ⊢ with hc
+  · exact mem_stateStab_netRho_of_mem_pairCodeStab _ h1
+  · exact (Pr.prep _).fix _ h1
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+open Relation SingleShot in
 /-- **The physical circuit of a protocol on supplied states at some pairs, with adaptive final
 bases, is close to the signed logical law** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7,
 with the states of the pairs `c ∈ Mg`, gate pairs or initial pairs, supplied, and §6, l.441, with
@@ -245,7 +380,9 @@ law `Phys.Spec.physLawIn` (`Phys.Spec.physAdaptLawIn_const`). The ordinary pairs
 residual subspace, which fix the encoding of `σ c` (`mem_stateStab_netRho_of_mem_pairCodeStab`), and
 the encoding of `σ c` has halves of zero syndrome on its support
 (`halves_of_ppCoef_netRho_ne_zero`). This holds at a gate pair as at an initial pair: the general
-bound treats the residual subspaces of both kinds of pairs alike. -/
+bound treats the residual subspaces of both kinds of pairs alike. This is the marginal of the
+final read-outs of `tvDist_physAdaptLawG_suppliedRho_le` whose branches are the final bases chosen
+by the rule (`Phys.Spec.adaptFinal`). -/
 theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) (hε : ε < 1)
     (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)
@@ -276,68 +413,17 @@ theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀
       (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg σ)) (fun x z =>
         fun m : fin => LogicalCSS.selPair (χ o m.1.2)
           ((Pr.physSpec hs.1 d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
-            TeleChain.linkXZ M (bitPairVec x z) m.1.2)) o) ≤ ε := by
-  have hd : (Pr.physSpec hs.1 d).DataLive :=
-    (Pr.physSpec hs.1 d).dataLive_of_schedOcc fun k => (hs.2.1 k).1
-  have hL : (Pr.physSpec hs.1 d).LinkLive :=
-    (Pr.physSpec hs.1 d).linkLive_of_schedOcc hs.2.2
-  -- The residual subspace of a pair: the stabilizers of the code on both blocks at a supplied
-  -- pair, the residual subspace of its preparation otherwise.
-  let Sp : Fin (Nt + Ni) → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) :=
-    fun c => if c ∈ Mg then pairCodeStab H else (Pr.prep c).Sp
-  have hSp : ∀ c, ∀ v ∈ Sp c,
-      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 := fun c => by
-    simp only [Sp]
-    split_ifs
-    · exact fun _ hv => halves_of_mem_pairCodeStab hv
-    · exact (hsyn _).halves
-  have hSp0 : ∀ c, (∀ v : Symp (Pr.prep c).X.circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (Pr.prep c).X.out ((Pr.prep c).X.circ.frag.outFrame v 0)) ∈ Sp c) ∨
-      ∀ ω : JointSampleOf Pr.jointTowers Pr.Cells (Pr.Cells → Fault),
-        jointWeight (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
-          (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)) ω ≠ 0 →
-          SmallSetFlip.IsSupportedMod (Sp c)
-            (towerAnc (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω c)
-            (pairRegion (towerReg (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω c)) :=
-    fun c => by
-      simp only [Sp]
-      split_ifs with hc
-      · exact Or.inr fun ω hω => hq.supported ω hω c hc
-      · exact Or.inl (Pr.prep c).h0
-  have hsupp : ∀ c x z, ppCoef (Pr.suppliedRho Mg σ c) x z ≠ 0 →
-      hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
-        hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 := by
-    intro c
-    rw [suppliedRho]
-    split_ifs with hc
-    · exact fun x z hxz => halves_of_ppCoef_netRho_ne_zero _ hxz
-    · exact (hsyn _).2
-  refine (Pr.physSpec hs.1 d).tvDist_physAdaptLawIn_le h (by norm_num) hε rfl rfl hd hL
-    (Pr.pairSynFree_physSpec hs.1 d hsyn) (ssfDecS H B) (ssfDecS_spec B)
-    (ssfDecS₁ H) ssfDecS₁_spec
-    (Pr.card_effXE_le hD hcn hrn hs.1 d) (Pr.card_effZE_le hD hcn hrn hs.1 d)
-    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effXE_le hs.1 d e))
-    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effZE_le hs.1 d e))
-    Pr.frame Pr.frame_mem Pr.frame_check (logRead H) (logReadZ H)
-    (fun s hs => Prod.ext (logRead_stab s hs) (logReadZ_stab s hs))
-    (fun _ hv => logRead_eq_zero_of_x hv) (fun _ hv => logReadZ_eq_zero_of_z hv)
-    TeleChain.linkXZ (TeleChain.prod_linkSymp _ _ (fun _ hv => logRead_eq_zero_of_x hv)
-      (fun _ hv => logReadZ_eq_zero_of_z hv)) M hM fin
-    (fun m hm => ⟨(hfin m hm).1, (Pr.physSpec hs.1 d).endLive_of_schedOcc (Nat.mul_add _ _ _) hNt
-      (hfin m hm).2⟩) hχ
-    (fun c => (Pr.prep c).X) (fun c => (Pr.prep c).isTowerPrep) (Pr.suppliedRho Mg σ)
-    (Pr.isDensity_suppliedRho hσ) (fun k => Sp (Fin.castAdd Ni k)) (fun k => hSp _)
-    (fun j => Sp (Fin.natAdd Nt j)) (fun j => hSp _) hsupp
-    _ (Pr.isLocalStochastic_protocolLoc hw) _ (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _)
-    (fun k => hSp0 _) (fun j => hSp0 _) ?_
-  intro ω hω hg c
-  have h1 := hg.1 c
-  rw [Fin.append_castAdd_natAdd] at h1 ⊢
-  simp only [Sp] at h1 ⊢
-  rw [suppliedRho]
-  split_ifs at h1 ⊢ with hc
-  · exact mem_stateStab_netRho_of_mem_pairCodeStab _ h1
-  · exact (Pr.prep _).fix _ h1
+            TeleChain.linkXZ M (bitPairVec x z) m.1.2)) o) ≤ ε :=
+  (Pr.physSpec hs.1 d).tvDist_physAdaptLawIn_le_of_physAdaptLawG (ssfDecS H B) (ssfDecS₁ H)
+    Pr.frame ((logRead H).prod (logReadZ H)) TeleChain.linkXZ M fin χ (fun k => (Pr.prep k).X)
+    (fun _ => Pr.level) (Pr.suppliedRho Mg σ) _ _
+    (Pr.tvDist_physAdaptLawG_suppliedRho_le hD hcn hrn h hε hs hNt hsyn d fin hfin id
+      (fun _ => Pr.frame) (fun _ => Pr.frame_mem) (fun _ => Pr.frame_check) (fun _ => M)
+      (fun _ => hM) (χ := fun o => χ o.2)
+      ((Pr.physSpec hs.1 d).isRuleFix_adaptFinal (ssfDecS H B) (ssfDecS₁ H) Pr.frame
+        ((logRead H).prod (logReadZ H)) fin hχ) Mg (fun _ => σ) (fun _ => hσ) w hw κP hκ0 hκ1 hq
+      fun _ => (Pr.physSpec hs.1 d).sum_adaptLawG_adaptFinal (ssfDecS H B) (ssfDecS₁ H) Pr.frame
+        _ fin hχ (isDensity_outExt _ (isDensity_conjSigma _ (Pr.isDensity_suppliedRho hσ))) _)
 
 end CSSProtocol
 

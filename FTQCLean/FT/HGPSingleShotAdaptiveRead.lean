@@ -508,6 +508,20 @@ theorem adaptLawI_eq_sum_adaptLawG [DecidableEq O] [Fintype O]
   exact (sum_ite_eq_prod_mk (E.branchCtrl decS decS₁ rd fin id (fun _ => Γ)
     (E.adaptFinal decS decS₁ Γ rd fin χ (CSSLine.ext r)) (CSSLine.ext r)) o _).symm
 
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The law with final bases chosen by a causal rule is normalized** on a density matrix: the
+law whose branches are the final bases chosen on the record (`Spec.adaptFinal`), with the frame
+maps `Γ` and the input `σ` in every branch, has total mass `1`. -/
+theorem sum_adaptLawG_adaptFinal [DecidableEq O] [Fintype O] (hχ : CausalRead χ rk)
+    {σ : Matrix (E.Name → F2) (E.Name → F2) ℂ} (hσ : MTower.IsDensity σ) (F : E.labsJ → Fault) :
+    ∑ f, E.adaptLawG (E.branchCtrl decS decS₁ rd fin id fun _ => Γ) id
+      (E.adaptFinal decS decS₁ Γ rd fin χ) (fun _ => σ) F f = 1 := by
+  rw [Fintype.sum_prod_type_right]
+  refine (Finset.sum_congr rfl fun o _ =>
+    (E.adaptLawI_eq_sum_adaptLawG decS decS₁ Γ rd fin (χ := χ) σ F o).symm).trans ?_
+  exact (E.isProbDist_adaptLawI decS decS₁ Γ rd fin hχ hσ F).sum_eq_one
+
 end Spec
 
 namespace Spec
@@ -840,6 +854,61 @@ theorem tvDist_physAdaptLawG_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
+/-- **The bound with adaptive final bases from the bound with branches**: if the intermediate law
+whose branches are the final bases chosen by the rule `χ` (`Spec.adaptFinal`), with the frame
+maps `Γ` and the pair states `ρ` in every branch, is within `ε` of its logical law, that law being
+a probability law, then the intermediate law with adaptive final bases is within `ε` of the
+marginal of the final read-outs, which is a probability law. -/
+theorem tvDist_physAdaptLawIn_le_of_physAdaptLawG
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2) {X0 Y0 : Type} [AddCommGroup X0]
+    [Module F2 X0] [Fintype X0] [DecidableEq X0] [AddCommGroup Y0] [Module F2 Y0] [Fintype Y0]
+    [DecidableEq Y0] (rd : Symp (Qb κ ι) F2 →ₗ[F2] X0 × Y0)
+    (lk : Fin B × Fin B → (Fin B → X0 × Y0) → Fin B → X0 × Y0)
+    (M : Fin Nt → (X0 × Y0) →ₗ[F2] X0 × Y0) (fin : Finset (Fin (T + 1) × Fin B))
+    (χ : (fin → X0 × Y0) → Fin B → Bool) {Ot : Type}
+    (X : Fin (Nt + Ni) → OutCirc Ot (Qb κ ι ⊕ Qb κ ι)) (n : Fin (Nt + Ni) → ℕ)
+    (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
+    (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
+    (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
+      (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ) {ε : ℝ}
+    (key : IsProbDist (fun o => ppPush (sigmaTensor ρ) (fun x z =>
+        (fun k => E.pairFrameOut Γ rd (bitPairVec x z) k,
+          fun m : fin => LogicalCSS.selPair (χ o.2 m.1.2)
+            (E.pairLogicalOut Γ rd lk M (bitPairVec x z) m.1.2))) o) ∧
+      tvDist (E.physAdaptLawG decS decS₁ rd fin id (fun _ => Γ)
+          (E.adaptFinal decS decS₁ Γ rd fin χ) X n (fun _ => ρ) w κP)
+        (fun o => ppPush (sigmaTensor ρ) (fun x z =>
+          (fun k => E.pairFrameOut Γ rd (bitPairVec x z) k,
+            fun m : fin => LogicalCSS.selPair (χ o.2 m.1.2)
+              (E.pairLogicalOut Γ rd lk M (bitPairVec x z) m.1.2))) o) ≤ ε) :
+    IsProbDist (fun o => ppPush (sigmaTensor ρ) (fun x z => fun m : fin =>
+        LogicalCSS.selPair (χ o m.1.2) (E.pairLogicalOut Γ rd lk M (bitPairVec x z) m.1.2)) o) ∧
+      tvDist (E.physAdaptLawIn decS decS₁ Γ rd fin χ X n ρ w κP)
+        (fun o => ppPush (sigmaTensor ρ) (fun x z => fun m : fin =>
+          LogicalCSS.selPair (χ o m.1.2) (E.pairLogicalOut Γ rd lk M (bitPairVec x z) m.1.2))
+          o) ≤ ε := by
+  have e : pushforward Prod.snd (fun o => ppPush (sigmaTensor ρ) (fun x z =>
+      ((fun k => E.pairFrameOut Γ rd (bitPairVec x z) k : Fin Nt → X0 × Y0),
+        fun m : fin => LogicalCSS.selPair (χ o.2 m.1.2)
+          (E.pairLogicalOut Γ rd lk M (bitPairVec x z) m.1.2))) o) =
+      fun o => ppPush (sigmaTensor ρ) (fun x z => fun m : fin =>
+        LogicalCSS.selPair (χ o m.1.2) (E.pairLogicalOut Γ rd lk M (bitPairVec x z) m.1.2)) o :=
+    funext fun o => by
+      rw [pushforward_snd_apply]
+      exact sum_ppPush_prod_mk (sigmaTensor ρ)
+        (fun x z k => E.pairFrameOut Γ rd (bitPairVec x z) k)
+        (fun x z (m : fin) => LogicalCSS.selPair (χ o m.1.2)
+          (E.pairLogicalOut Γ rd lk M (bitPairVec x z) m.1.2)) o
+  have h1 := isProbDist_pushforward Prod.snd key.1
+  have h2 := (tvDist_pushforward_le Prod.snd _ _).trans key.2
+  rw [e] at h1 h2
+  rw [← E.physAdaptLawIn_eq_pushforward] at h2
+  exact ⟨h1, h2⟩
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
 open Classical Relation SingleShot CircuitMemory FTQCLean.Tower in
 /-- **The bound of the engine on arbitrary pair states with adaptive final bases** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1 and §§5–7, and §6, l.441). Let `X c` be preparations fit for a
@@ -935,38 +1004,16 @@ theorem tvDist_physAdaptLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
       tvDist (E.physAdaptLawIn decS decS₁ Γ (rdx.prod rdz) fin χ X (fun _ => ℓ) ρ w κP)
         (fun o => ppPush (sigmaTensor ρ) (fun x z => fun m : fin =>
           LogicalCSS.selPair (χ o m.1.2)
-            (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.1.2)) o) ≤ ε := by
-  have key := E.tvDist_physAdaptLawG_le h hVd hε hHX hHZ hd hL hc decS hdecS decS₁ hdecS₁ hsX
-    hsZ hKX hKZ id (fun _ => Γ) (fun _ => hΓS) (fun _ => hΓ0) rdx rdz hrd hrdX hrdZ lk hlk
-    (fun _ => M) (fun _ => hM) fin hfinL (χ := fun o => χ o.2)
-    (sel := E.adaptFinal decS decS₁ Γ (rdx.prod rdz) fin χ)
-    (E.isRuleFix_adaptFinal decS decS₁ Γ (rdx.prod rdz) fin hχ) X hX (fun _ => ρ) (fun _ => hρ)
-    Sp hSp Sp0 hSp0 (fun _ => hsupp) w hw κP hκ0 hκ1 h0 h00
-    (fun ω hω hg _ => hfix ω hω (hg Γ hΓS)) fun ω => by
-      rw [Fintype.sum_prod_type_right]
-      refine (Finset.sum_congr rfl fun o _ =>
-        (E.adaptLawI_eq_sum_adaptLawG decS decS₁ Γ (rdx.prod rdz) fin _ _ o).symm).trans ?_
-      exact (E.isProbDist_adaptLawI decS decS₁ Γ _ fin hχ
-        (isDensity_outExt E.pairIn (isDensity_conjSigma _ hρ)) _).sum_eq_one
-  beta_reduce at key
-  have e : pushforward Prod.snd (fun o => ppPush (sigmaTensor ρ) (fun x z =>
-      ((fun k => E.pairFrameOut Γ (rdx.prod rdz) (bitPairVec x z) k : Fin Nt → X0 × Y0),
-        fun m : fin => LogicalCSS.selPair (id (χ o.2) m.1.2)
-          (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.1.2))) o) =
-      fun o => ppPush (sigmaTensor ρ) (fun x z => fun m : fin =>
-        LogicalCSS.selPair (χ o m.1.2)
-          (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.1.2)) o :=
-    funext fun o => by
-      rw [pushforward_snd_apply]
-      exact sum_ppPush_prod_mk (sigmaTensor ρ)
-        (fun x z k => E.pairFrameOut Γ (rdx.prod rdz) (bitPairVec x z) k)
-        (fun x z (m : fin) => LogicalCSS.selPair (id (χ o) m.1.2)
-          (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.1.2)) o
-  have h1 := isProbDist_pushforward Prod.snd key.1
-  have h2 := (tvDist_pushforward_le Prod.snd _ _).trans key.2
-  rw [e] at h1 h2
-  rw [← E.physAdaptLawIn_eq_pushforward] at h2
-  exact ⟨h1, h2⟩
+            (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.1.2)) o) ≤ ε :=
+  E.tvDist_physAdaptLawIn_le_of_physAdaptLawG decS decS₁ Γ (rdx.prod rdz) lk M fin χ X _ ρ w κP
+    (E.tvDist_physAdaptLawG_le h hVd hε hHX hHZ hd hL hc decS hdecS decS₁ hdecS₁ hsX hsZ hKX
+      hKZ id (fun _ => Γ) (fun _ => hΓS) (fun _ => hΓ0) rdx rdz hrd hrdX hrdZ lk hlk
+      (fun _ => M) (fun _ => hM) fin hfinL (χ := fun o => χ o.2)
+      (E.isRuleFix_adaptFinal decS decS₁ Γ (rdx.prod rdz) fin hχ) X hX (fun _ => ρ)
+      (fun _ => hρ) Sp hSp Sp0 hSp0 (fun _ => hsupp) w hw κP hκ0 hκ1 h0 h00
+      (fun ω hω hg _ => hfix ω hω (hg Γ hΓS)) fun _ =>
+        E.sum_adaptLawG_adaptFinal decS decS₁ Γ _ fin hχ
+          (isDensity_outExt E.pairIn (isDensity_conjSigma _ hρ)) _)
 
 end Spec
 

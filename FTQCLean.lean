@@ -800,6 +800,7 @@ import FTQCLean.FT.HGPFoldSigned
 import FTQCLean.FT.HGPParallelTeleport
 import FTQCLean.FT.HGPSingleShotAdaptiveCard
 import FTQCLean.FT.HGPSingleShotAdaptiveCompile
+import FTQCLean.FT.HGPSingleShotAdaptivePair
 import FTQCLean.FT.HGPSingleShotAdaptiveRead
 import FTQCLean.FT.HGPSingleShotAsymptotic
 import FTQCLean.FT.HGPSingleShotCSSCircuit
