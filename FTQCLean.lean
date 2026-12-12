@@ -798,6 +798,7 @@ import FTQCLean.FT.GenericThreshold
 import FTQCLean.FT.HGPConstantOverheadMain
 import FTQCLean.FT.HGPFoldSigned
 import FTQCLean.FT.HGPParallelTeleport
+import FTQCLean.FT.HGPSingleShotAdaptiveCard
 import FTQCLean.FT.HGPSingleShotAdaptiveCompile
 import FTQCLean.FT.HGPSingleShotAdaptiveRead
 import FTQCLean.FT.HGPSingleShotAsymptotic

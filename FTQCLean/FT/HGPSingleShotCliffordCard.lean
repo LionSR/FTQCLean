@@ -6,24 +6,22 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.HGPSingleShotCliffordCompile
 
 /-!
-# Logical Clifford circuits on `k` logical qubits with `η k / R` physical qubits
+# From the tower parameter `W` to the number `k` of logical qubits
 
 Gottesman (`arXiv:1310.2984v3`, Theorem 1, lines 139–154) asserts that for every `η > 1` a
 sequential circuit on `k` logical qubits has a fault-tolerant simulation on at most `η k / R`
-physical qubits whose output law is within `ε` of the output law of the circuit. The end theorem
-`SingleShotCSSFamily.exists_protocol_of_cliffordCircuit` is indexed by a parameter `W` with
-`W ≤ B k_m` logical qubits in the `B` blocks; this file restates it in terms of the number `k`
-of logical qubits of the register on which the logical circuit acts.
+physical qubits whose output law is within `ε` of the output law of the circuit. The end theorems
+for logical Clifford circuits are indexed by a parameter `W` with `W ≤ B k_m` logical qubits in
+the `B` blocks. This file holds the two steps that restate them in terms of the number `k` of
+logical qubits of the register on which the logical circuit acts: the choice of `W` for a given
+`k`, and the move of the guarantees from `W` to `k`.
 
-For every large enough `k` there are a member `m` of the family and a number `B` of blocks such
-that the logical pivot qubits of the `2 Np` data blocks, `Np = ⌊(B - 2) / 2⌋`, number at least
-`k`, the `B` blocks hold at most `η k / R` physical qubits, and every logical Clifford circuit
-on that register within the tower budget `16 |Cl| + 2 + Np ≤ k ^ βt` is simulated with the
-conclusions of `exists_protocol_of_cliffordCircuit`, its guarantees stated in `k`. The proof
-applies `exists_protocol_of_cliffordCircuit` at `(1 + η) / 2` and at
-`W = ⌊2 η / (1 + η) · k⌋`: the margin `W - k`, a fixed fraction of `k`, absorbs the three blocks
-not used as data blocks, whose size is at most `K₀ (⌊log₂ W⌋ + 1) ^ 2`
-(`SingleShotCSS.exists_register_of_blocks`).
+For every large enough `k`, the parameter `W = ⌊2 η / (1 + η) · k⌋`, with the blocks of the end
+theorem at `(1 + η) / 2`, gives `B` blocks holding at most `η k / R` physical qubits whose `2 Np`
+data blocks, `Np = ⌊(B - 2) / 2⌋`, hold at least `k` logical qubits: the margin `W - k`, a fixed
+fraction of `k`, absorbs the three blocks not used as data blocks, whose size is at most
+`K₀ (⌊log₂ W⌋ + 1) ^ 2`. The restated end theorems are in
+`FTQCLean/FT/HGPSingleShotAdaptiveCard.lean`.
 
 ## Main statements
 
@@ -31,16 +29,6 @@ not used as data blocks, whose size is at most `K₀ (⌊log₂ W⌋ + 1) ^ 2`
   the guarantees of a protocol are monotone in their bounds, and bounds polylogarithmic in `W`
   give bounds polylogarithmic in `k` when `W ≤ 2 k`.
 * `SingleShotCSS.exists_register_of_blocks`: the choice of `W` for a given `k`.
-* `SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_card`: the end theorem for logical
-  Clifford circuits, quantified over the number `k` of logical qubits.
-
-**Scope restriction (register of at least `k` logical qubits):** the logical circuit acts on the
-logical pivot qubits of the `2 Np` data blocks, a register of at least `k` logical qubits, not of
-exactly `k`; a circuit on `k` logical qubits is a circuit on a subset of that register, and the
-embedding of a circuit on `Fin k` into the register, with the marginal of the output law on the
-`k` qubits, is not formalised. The restrictions of
-`FTQCLean/FT/HGPSingleShotCliffordCompile.lean` apply. Documented in
-`docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Theorem 1, lines 139–154.
@@ -168,96 +156,3 @@ theorem exists_register_of_blocks {η R : ℝ} (hη : 1 < η) (hR : 0 < R) {n N 
   omega
 
 end SingleShotCSS
-
-namespace SingleShotCSSFamily
-
-open SingleShotCSS SingleShotBlocks SingleShotBlocks.Phys HGPSSF FTQCLean FTQCLean.Tower
-  CliffordWord ComposableFT ConstantOverheadJointNoise CSSTower ExtractionSchedule
-  SingleShotSpace SingleShotCirc ConstantOverheadCircuit
-
-variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
-  [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
-
--- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
-/-- **Simulation of logical Clifford circuits on `k` logical qubits with at most `η k / R`
-physical qubits** (Gottesman `arXiv:1310.2984v3`, Theorem 1, lines 139–154, for logical Clifford
-circuits; the gates teleported through encoded ancillas as in §6, lines 441–449).
-
-In words: let `F` be a single-shot CSS family of degree at most `D` with rate bound `R`, let
-`η > 1` and let `βt` be the exponent of the number of towers. There are a stagger period `s ≥ 1`
-and a threshold `pT > 0` such that for every target `ε > 0` there are constants `C`, `C'` and
-`k₀` such that for every number `k ≥ k₀` of logical qubits there are a tower parameter `W ≥ k`,
-a member `m` of the family, a number `B` of blocks and a number `Np ≥ 1` of initial pairs with
-`2 Np + 2 ≤ B`, such that the logical pivot qubits of the `2 Np` data blocks number at least
-`k`, the `B` blocks hold at most `η k / R` physical qubits, and for every input pattern `inp` of
-logical `|0⟩` and `|+⟩` states on those qubits and every circuit `Cl` of logical Hadamard, phase
-and controlled-NOT gates on them with `16 |Cl| + 2 + Np ≤ k ^ βt`, the compiled protocol
-`Pr = cliffCircuitProtocol`
-
-* is well scheduled, its pairs have no syndrome, and it admits data for its physical circuit;
-* has its read-out points `finData` at the end on blocks occupied at the end of the schedule;
-* satisfies the guarantees `CSSProtocol.Guarantee` with width at most `η k / R`, horizon
-  constant `C (⌊log₂ k⌋ + 1) ^ 13` and location constant `C' k (⌊log₂ k⌋ + 1) ^ 13`;
-* at every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit, every
-  fault-set law `w` on the counted locations that is local stochastic of rate `p`, and every
-  adversary's kernel `κP` choosing Pauli faults and tower faults from the fault set: the law of
-  the controller's read-outs of the data blocks at the end, read by `CliffCompile.readFin`, is
-  within `ε` in total variation of the output law `cliffLaw inp bas Cl` of the circuit, data
-  block `i` measured in the final basis `bas i` of its block.
-
-**Scope restriction (register of at least `k` logical qubits):** the circuit acts on a register
-of at least `k` logical qubits, not exactly `k`; see the module docstring. The restrictions of
-`exists_protocol_of_cliffordCircuit` apply. Documented in
-`docs/paper-gaps/gottesman_unencoding.tex`. -/
-theorem exists_protocol_of_cliffordCircuit_of_card (F : SingleShotCSSFamily κ ι D R) {η : ℝ}
-    (hη : 1 < η) (βt : ℕ) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
-        (hB : 2 * Np + 2 ≤ B),
-        k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
-        ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
-        ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
-          (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
-          16 * Cl.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Cl
-          IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
-          (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
-          (∀ x ∈ CnotCompile.finData hB Pr.rounds,
-            x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB (compileCliff (by omega) Cl))
-              (CnotCompile.initL hB) (CnotCompile.initR hB)
-              (2 * (compileCliff (by omega) Cl).length) x.2 = 1) ∧
-          Pr.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ 13)
-            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
-          ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
-            IsLocalStochastic w (fun _ => p) →
-          ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
-            tvDist
-              (pushforward (CliffCompile.readFin hB Pr.rounds)
-                ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLaw
-                  (fun c => (Pr.prep c).X) (fun _ => Pr.level)
-                  ((Pr.physSpec (CnotCompile.injective_init hB) d).ctrl (ssfDecS (F.H m) B)
-                    (ssfDecS₁ (F.H m)) Pr.frame ((logRead (F.H m)).prod (logReadZ (F.H m)))
-                    (CnotCompile.finData hB Pr.rounds))
-                  (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
-                  (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
-              (cliffLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Cl) ≤ ε := by
-  obtain ⟨s, hs, pT, hpT, h⟩ :=
-    F.exists_protocol_of_cliffordCircuit (η := (1 + η) / 2) (by linarith) βt
-  refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h ε hε
-  obtain ⟨k₀, hk₀⟩ := exists_register_of_blocks hη F.rate_pos
-    (n := fun m => (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical)
-    (N := fun m => Fintype.card (Qb (κ m) (ι m))) (fun m => Nat.sub_le _ _) h2
-  refine ⟨C * 2 ^ 13, C' * 2 ^ 14, k₀, fun k hk => ?_⟩
-  obtain ⟨W, m, B, hk0, hkW, hW2, hlog, hsp, hreg, hBN, hB4, h3⟩ := hk₀ k hk
-  have hNp : 0 < (B - 2) / 2 := by omega
-  have hB : 2 * ((B - 2) / 2) + 2 ≤ B := by omega
-  refine ⟨W, m, B, (B - 2) / 2, hNp, hB, hkW, by rwa [F.card_cssLogPiv_eq m], hBN,
-    fun inp Cl hbud => ?_⟩
-  obtain ⟨hsch, hsyn, hd, hocc, g, hlaw⟩ :=
-    h3 _ hNp hB inp Cl (hbud.trans (Nat.pow_le_pow_left hkW _))
-  exact ⟨hsch, hsyn, hd, hocc, g.mono_log hsp (hk0.trans_le hkW) hW2 hlog, hlaw⟩
-
-end SingleShotCSSFamily
