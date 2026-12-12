@@ -204,6 +204,8 @@ import FTQCLean.FT.AharonovBenOr.TotalSyndromeReset
 import FTQCLean.FT.AharonovBenOr.JointSyndromeReset
 import FTQCLean.FT.AharonovBenOr.CharacterSyndromeFrame
 import FTQCLean.FT.AharonovBenOr.CleanRawSyndromeInstrument
+import FTQCLean.FT.AharonovBenOr.CleanReserveOutput
+import FTQCLean.FT.AharonovBenOr.CleanNativeReserve
 import FTQCLean.FT.AharonovBenOr.RecoveryPreparedAttachment
 import FTQCLean.FT.AharonovBenOr.RecoveryTargetPhaseWitness
 import FTQCLean.FT.AharonovBenOr.RecoveryVerifiedTarget
