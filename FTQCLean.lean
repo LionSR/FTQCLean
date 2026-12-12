@@ -985,6 +985,7 @@ import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.Matrix.JacobiIteration
 import FTQCLean.ForMathlib.Matrix.NullSpaceProperty
 import FTQCLean.ForMathlib.Matrix.CoherenceNSP
+import FTQCLean.ForMathlib.Matrix.WelchBound
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.LinearAlgebra.FourierMotzkin
 import FTQCLean.ForMathlib.LinearAlgebra.LPDuality
