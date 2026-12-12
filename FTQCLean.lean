@@ -976,6 +976,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.SpectralGapMixing
 import FTQCLean.ForMathlib.LinearAlgebra.BrauerOvals
 import FTQCLean.ForMathlib.LinearAlgebra.BauerFike
 import FTQCLean.ForMathlib.LinearAlgebra.RankOneInterlacing
+import FTQCLean.ForMathlib.LinearAlgebra.LaplacianEdgeInterlacing
 import FTQCLean.ForMathlib.LinearAlgebra.BipartiteSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianConnectivity
