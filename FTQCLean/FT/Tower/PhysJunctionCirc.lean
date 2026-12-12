@@ -383,7 +383,7 @@ omit [Fintype CX] [Fintype CZ] in
 theorem run_pairProg_v_of_ne (β : E.Lab → Bool) (F : E.Lab → PF) (ω : E.Lab → Bool)
     (s : PSt E.Name E.Lab) {n : E.Name} (hn : ∀ c o, n ≠ E.pairName c o) :
     (run β E.pairProg F ω s).v n = s.v n :=
-  run_v_of_notMem _ _ _ _ _ fun x hx hnx => by
+  BlockProg.run_v_of_notMem _ _ _ _ _ fun x hx hnx => by
     obtain ⟨c, o, rfl⟩ := E.supp_pairProg hx hnx
     exact hn c o rfl
 
@@ -531,7 +531,7 @@ theorem ext_record_circ (rdo : (E.Lab → Bool) → Out) (F : E.Lab → Fault)
       rw [← E.run_circProgJ_r _ _ _ _ ⟨l, hlJ⟩, ← E.run_circProgJ_r _ _ _ _ ⟨l, hlJ⟩]
       rfl
     · have hn : l ∉ E.progJ.map Prod.fst := fun h => hlJ (List.mem_toFinset.2 h)
-      simp only [CSSLine.ext, hlJ, ↓reduceDIte, run_r_of_notMem _ _ _ _ _ hn]
+      simp only [CSSLine.ext, hlJ, ↓reduceDIte, BlockProg.run_r_of_notMem _ _ _ _ _ hn]
       split_ifs <;> rfl
   · have hlJ : l ∉ E.labsJ := fun h => hl (E.labsJ_subset h)
     simp [CSSLine.ext, hl, hlJ]

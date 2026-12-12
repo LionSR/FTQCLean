@@ -820,6 +820,7 @@ import FTQCLean.FT.HGPSingleShotOverheadMeas
 import FTQCLean.FT.HGPSingleShotOverheadStagger
 import FTQCLean.FT.HGPSingleShotOverheadTower
 import FTQCLean.FT.HGPSingleShotOverheadTowerNoise
+import FTQCLean.FT.HGPSingleShotPairPrep
 import FTQCLean.FT.HGPSingleShotPhysController
 import FTQCLean.FT.HGPSingleShotPhysControllerOut
 import FTQCLean.FT.HGPSingleShotPhysGuarantee
@@ -962,6 +963,7 @@ import FTQCLean.FT.Resources.Timeline
 import FTQCLean.FT.RobustSuppression
 import FTQCLean.FT.RotationTransitions
 import FTQCLean.FT.SafeSwapFigure
+import FTQCLean.FT.Schema.CliffordWordLaw
 import FTQCLean.FT.Schema.Law
 import FTQCLean.FT.Schema.LogicalCSSLaw
 import FTQCLean.FT.Schema.LogicalTeleport

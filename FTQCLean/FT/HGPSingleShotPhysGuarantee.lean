@@ -11,11 +11,13 @@ import FTQCLean.FT.HGPSingleShotTowerLawIn
 
 Gottesman (`arXiv:1310.2984v3`, Theorem 1 and §§5–7) claims that the output distribution of the
 fault-tolerant simulation under local stochastic noise is close to the output distribution of the
-ideal circuit. This file states that bound for the physical circuit of a protocol
-(`SingleShotCSS.CSSProtocol.PhysBound`), the composite circuit in which every pair of blocks is
-the output of a faulted Steane tower of the CSS state of its pair code
-(`SingleShotBlocks.Phys.Spec.towerLaw`), with every datum of the circuit fixed except the ones the
-claim quantifies over, proves it from the tower bound of the protocol, states it for the
+ideal circuit. This file states that bound for the physical circuit of a protocol, the composite
+circuit in which every pair of blocks is the output of a faulted Steane tower of its preparation
+(`SingleShotBlocks.Phys.Spec.towerLaw`): against the signed logical law of the pair states for every
+protocol (`SingleShotCSS.CSSProtocol.PhysBoundIn`), and against the logical Born law for a protocol
+of logical CSS gates (`SingleShotCSS.CSSProtocol.PhysBound`), with every datum of the circuit fixed
+except the ones the claim quantifies over, proves both from the tower bound of the protocol, the
+second from the first (`SingleShotCSS.CSSProtocol.physBound_of_physBoundIn`), states them for the
 constant-overhead family (`SingleShotCSSFamily.constant_overhead_protocol_phys`), and computes the
 logical CSS state of the read-outs of initial pairs that are gate ancillas
 (`SingleShotCSS.mem_initReadSpace_anc`). `FTQCLean/FT/HGPSingleShotCompile.lean` applies the bound
@@ -23,19 +25,19 @@ to the protocols compiled from logical CNOT circuits.
 
 ## The bound
 
-`CSSProtocol.PhysBound p ε` quantifies over: a well-formed schedule
-(`SingleShotBlocks.IsWellScheduled`, decidable: distinct initial blocks, every gate starting
-on a data block occupied in the schedule `SingleShotBlocks.schedOcc` and on two free ancilla
-blocks, and the two blocks of every link occupied after its gate), at least one gate, initial
-codes without syndrome (`CSSProtocol.InitSynFree`), the data of the physical circuit
-(`CSSProtocol.PhysData`, which includes the basis of the final measurement of every block), a
-set of read-out points at the end on blocks occupied at the end, a local stochastic fault-set law
-of rate `p` on the counted locations, and an adversary's kernel. Its conclusion compares the law
-of the controller's read-outs with the Born law of the logical circuit on the logical CSS state of
-the read-outs of the initial pairs (`SingleShotBlocks.Phys.initReadSpace`), every block measured
-in its final basis (`LogicalCSS.mixedAmp`). That state need not be a product over the blocks: an
-initial encoded Bell pair (`CSSProtocol.initSynFree_of_eq_anc`) gives the diagonal on its two
-blocks.
+`CSSProtocol.PhysBound p ε` quantifies over: logical CSS gates `G k` and initial codes `V0 j` whose
+frame maps and CSS states are those of the protocol (`CSSProtocol.cssPrep`), a well-formed schedule
+(`SingleShotBlocks.IsWellScheduled`, decidable: distinct initial blocks, every gate starting on a
+data block occupied in the schedule `SingleShotBlocks.schedOcc` and on two free ancilla blocks, and
+the two blocks of every link occupied after its gate), at least one gate, initial codes without
+syndrome (`CSSProtocol.InitSynFree`), the data of the physical circuit (`CSSProtocol.PhysData`,
+which includes the basis of the final measurement of every block), a set of read-out points at the
+end on blocks occupied at the end, a local stochastic fault-set law of rate `p` on the counted
+locations, and an adversary's kernel. Its conclusion compares the law of the controller's read-outs
+with the Born law of the logical circuit on the logical CSS state of the read-outs of the initial
+pairs (`SingleShotBlocks.Phys.initReadSpace`), every block measured in its final basis
+(`LogicalCSS.mixedAmp`). That state need not be a product over the blocks: an initial encoded Bell
+pair (`CSSProtocol.initSynFree_of_eq_anc`) gives the diagonal on its two blocks.
 
 The remaining data are fixed:
 
@@ -50,7 +52,7 @@ The remaining data are fixed:
   which preserve the pairing (`logPair_logMe`); invertibility follows from the commutation form
   of the frame pair, so no logical basis is needed.
 * Liveness: `SingleShotBlocks.Phys.Spec.liveN_mul_add_iff` computes the live blocks of the physical
-  circuit from `schedOcc`, giving the liveness hypotheses of `Phys.Spec.tvDist_towerLaw_le`
+  circuit from `schedOcc`, giving the liveness hypotheses of `Phys.Spec.tvDist_towerLawIn_le`
   (`dataLive_of_schedOcc`, `linkLive_of_schedOcc`, `endLive_of_schedOcc`,
   `occRun_of_schedOcc`).
 
@@ -60,12 +62,15 @@ The remaining data are fixed:
 * `SingleShotCSS.logRead`, `SingleShotCSS.logMe`, `SingleShotCSS.logReadZ`,
   `SingleShotCSS.logMeZ`, `SingleShotCSS.logPair`, `SingleShotCSS.ssfDecS`,
   `SingleShotCSS.ssfDecS₁`.
-* `SingleShotCSS.CSSProtocol.PhysBound`, `SingleShotCSS.CSSProtocol.PhysGuarantee`.
+* `SingleShotCSS.CSSProtocol.PhysBoundIn`, `SingleShotCSS.CSSProtocol.PhysBound`,
+  `SingleShotCSS.CSSProtocol.PhysGuarantee`.
 
 ## Main statements
 
-* `SingleShotCSS.CSSProtocol.physBound_of_towerBound`: the tower bound of the protocol with
-  spreads `2 D` and multiplicities `S₀` gives `PhysBound`.
+* `SingleShotCSS.CSSProtocol.physBoundIn_of_towerBound`, `physBound_of_towerBound`: the tower
+  bound of the protocol with spreads `2 D` and multiplicities `S₀` gives `PhysBoundIn` and
+  `PhysBound`.
+* `SingleShotCSS.CSSProtocol.physBound_of_physBoundIn`: `PhysBoundIn` gives `PhysBound`.
 * `SingleShotCSSFamily.constant_overhead_protocol_phys`: the constant-overhead family satisfies
   `PhysGuarantee`, with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block, so that the number of
   blocks `B ≥ W / N` tends to infinity.
@@ -86,15 +91,17 @@ statements here differ as follows.
   controller (`SingleShotBlocks.Phys.Spec.frameRec`).
 * The outputs of the towers are the qubits of the blocks, with no transfer location
   (`docs/paper-gaps/gottesman_unencoding.tex`).
-* Only logical CSS gates (`HGPCSSGate`), each acting on the logical read-out of its block by
-  `logMe`, and transversal `CNOT`s between two blocks (the links of the protocol) are covered;
-  there is no supply of magic states.
+* In `PhysBound`, only logical CSS gates (`HGPCSSGate`), each acting on the logical read-out of
+  its block by `logMe`, and transversal `CNOT`s between two blocks (the links of the protocol)
+  are covered; there is no supply of magic states. `PhysBoundIn` covers any frame maps and
+  preparations of the protocol, and compares with the signed logical law of the pair states.
 * The gates and the towers run one after the other, on a well-formed schedule with at least one
   gate.
 * The syndromes are extracted with bare ancillas, the `X` checks first
   (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`).
 * The final read-outs are at points at the end on occupied blocks.
-* The codes of the initial pairs have no syndrome (`InitSynFree`).
+* The codes of the initial pairs have no syndrome (`InitSynFree`); in `PhysBoundIn`, the
+  preparations have no syndrome (`PairPrep.SynFree`).
 * Initial pair `j` enters the engine at round `period · j`, before the first gate, and waits there
   as live blocks with noise and an extraction every round.
 * Classical computation (decoding, frame updates) takes no time step and no location.
@@ -968,40 +975,122 @@ variable {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni)
 
 /-- **Initial pairs of two logical CSS states have no syndrome** on either block. -/
 theorem initSynFree_of_pairCode (V₁ V₂ : Fin Ni → LinearCode F2 (Qb κ ι))
-    (hV : ∀ j, Pr.initCode j = pairCode (V₁ j) (V₂ j)) (h₁ : ∀ j, IsLogicalCSS H (V₁ j))
-    (h₂ : ∀ j, IsLogicalCSS H (V₂ j)) : Pr.InitSynFree := by
+    (hV : ∀ j, Pr.code (Fin.natAdd Nt j) = pairCode (V₁ j) (V₂ j))
+    (h₁ : ∀ j, IsLogicalCSS H (V₁ j)) (h₂ : ∀ j, IsLogicalCSS H (V₂ j)) : Pr.InitSynFree := by
   intro j
-  rw [hV j]
+  rw [hV j, PairCodeSynFree]
   refine ⟨fun y hy => ⟨(hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 ((h₁ j).2 hy.1),
     (hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 ((h₂ j).2 hy.2)⟩, fun z hz => ?_⟩
   obtain ⟨hz₁, hz₂⟩ := mem_dual_pairCode.1 hz
   exact ⟨(hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 (LinearCode.dual_anti (h₁ j).1 hz₁),
     (hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 (LinearCode.dual_anti (h₂ j).1 hz₂)⟩
 
+section CSSPrep
+
+variable (G : Fin Nt → HGPCSSGate H) (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι))
+
+/-- The scaffold code of the ancilla pair of gate `k` of a CSS protocol is the ancilla code of
+the gate. -/
+theorem scaf_cssPrep_castAdd (k : Fin Nt) :
+    (cssPrep G V0 (Fin.castAdd Ni k)).scaf = (G k).anc := by
+  rw [cssPrep, Fin.append_left]
+  rfl
+
+/-- The scaffold code of initial pair `j` of a CSS protocol is its code `V0 j`. -/
+theorem scaf_cssPrep_natAdd (j : Fin Ni) : (cssPrep G V0 (Fin.natAdd Nt j)).scaf = V0 j := by
+  rw [cssPrep, Fin.append_right]
+  rfl
+
+/-- The pair states of a CSS protocol are the CSS states of their scaffold codes. -/
+theorem rho_cssPrep (c : Fin (Nt + Ni)) :
+    (cssPrep G V0 c).ρ = CSSInput.cssRho (cssPrep G V0 c).scaf := by
+  induction c using Fin.addCases with
+  | left k => rw [cssPrep, Fin.append_left]; rfl
+  | right j => rw [cssPrep, Fin.append_right]; rfl
+
+/-- **The preparations of a CSS protocol have no syndrome** when the codes of its initial pairs
+have none. -/
+theorem synFree_cssPrep (hV : ∀ j, PairCodeSynFree H (V0 j)) (c : Fin (Nt + Ni)) :
+    (cssPrep G V0 c).SynFree := by
+  induction c using Fin.addCases with
+  | left k => rw [cssPrep, Fin.append_left]; exact PairPrep.synFree_ofGate _
+  | right j => rw [cssPrep, Fin.append_right]; exact PairPrep.synFree_ofCSS (hV j)
+
+end CSSPrep
+
 open ComposableFT ConstantOverheadJointNoise CSSTower ExtractionSchedule SingleShotSpace
   SingleShotCirc ConstantOverheadCircuit
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The bound in total variation of the physical circuit of the protocol** (Gottesman
-`arXiv:1310.2984v3`, Theorem 1 and §§5–7): for every well-formed schedule (`IsWellScheduled`)
-with at least one gate, initial codes without syndrome (`InitSynFree`), every choice `d` of the
-data of the physical circuit `Pr.physSpec hs.1 d`, every set `fin` of read-out points at the end
-on blocks occupied at the end of the schedule (`schedOcc`), every fault-set law `w` on the
+/-- **The bound in total variation of the physical circuit of the protocol, against the signed
+logical law** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7): for every target `ε < 1`,
+every well-formed schedule (`IsWellScheduled`) with at least one gate, preparations without
+syndrome (`PairPrep.SynFree`), every choice `d` of the data of the physical circuit
+`Pr.physSpec hs.1 d`, every set `fin` of read-out points at the end on blocks occupied at the end
+of the schedule (`schedOcc`), every action `M j` of the frame map of gate `j` on the joint
+read-outs `logRead`, `logReadZ` of points of zero syndrome, every fault-set law `w` on the
 counted locations `Pr.Loc` local stochastic of rate `p`, and every adversary's kernel `κP`
 choosing Pauli faults on the faulty cells and tower faults from the fault set: the law of the
 controller's final read-outs at `fin` of the composite circuit (`Phys.Spec.towerLaw`), in which
+every pair is the output of the faulted Steane tower of level `Pr.level` of its preparation, the
+Pauli frames of the towers shift the record read by the controller, the gates update the record
+by their frame maps `Pr.frame`, and the decoders are the stopped small-set-flip decoders
+`ssfDecS`, `ssfDecS₁`, under the noise `w` and `κP` read along `protocolLocEquiv`, is within `ε`
+in total variation of the signed pushforward `CSSInput.ppPush` of the phase-point coefficients of
+the tensor product of the pair states along the shifted logical run of the read-outs
+(`Phys.Spec.pairLogicalOut`), each final read-out reduced to the component of the final basis of
+its block, and that signed pushforward is a probability law. -/
+def PhysBoundIn (p ε : ℝ) : Prop :=
+  ε < 1 → ∀ (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂), 0 < Nt →
+  (∀ c, (Pr.prep c).SynFree) →
+  ∀ (d : Pr.PhysData) (fin : Finset (Fin (Pr.rounds + 1) × Fin B)),
+    (∀ m ∈ fin, m.1 = Fin.last Pr.rounds ∧ schedOcc Pr.tele Pr.init₁ Pr.init₂ Nt m.2 = 1) →
+  ∀ (M : Fin Nt → (LogX H × LogZ H) →ₗ[F2] LogX H × LogZ H),
+    (∀ j v, hgpSympCheck H *ᵥ v = 0 →
+      (logRead H).prod (logReadZ H) (Pr.frame j v) = M j ((logRead H).prod (logReadZ H) v)) →
+  ∀ (w : Finset Pr.Loc → ℝ), IsLocalStochastic w (fun _ => p) →
+  ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
+    (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
+    IsProbDist (CSSInput.ppPush (CSSInput.sigmaTensor fun c => (Pr.prep c).ρ) fun x z =>
+      fun m : fin => LogicalCSS.selPair ((Pr.physSpec hs.1 d).finalBasis m.1.2)
+        ((Pr.physSpec hs.1 d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
+          TeleChain.linkXZ M (CSSInput.bitPairVec x z) m.1.2)) ∧
+    tvDist
+      ((Pr.physSpec hs.1 d).towerLaw (fun k => (Pr.prep k).X) (fun _ => Pr.level)
+        ((Pr.physSpec hs.1 d).ctrl (ssfDecS H B) (ssfDecS₁ H) Pr.frame
+          ((logRead H).prod (logReadZ H)) fin)
+        (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
+        (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)))
+      (CSSInput.ppPush (CSSInput.sigmaTensor fun c => (Pr.prep c).ρ) fun x z =>
+        fun m : fin => LogicalCSS.selPair ((Pr.physSpec hs.1 d).finalBasis m.1.2)
+          ((Pr.physSpec hs.1 d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
+            TeleChain.linkXZ M (CSSInput.bitPairVec x z) m.1.2)) ≤ ε
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The bound in total variation of the physical circuit of a CSS protocol** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1 and §§5–7): when the frame maps of the protocol are those of
+logical CSS gates `G k` and its preparations are the CSS states of the ancilla codes of the gates
+and of initial codes `V0 j` (`CSSProtocol.cssPrep`), for every well-formed schedule
+(`IsWellScheduled`) with at least one gate, initial codes without syndrome (`InitSynFree`), every
+choice `d` of the data of the physical circuit `Pr.physSpec hs.1 d`, every set `fin` of read-out
+points at the end on blocks occupied at the end of the schedule (`schedOcc`), every fault-set law
+`w` on the counted locations `Pr.Loc` local stochastic of rate `p`, and every adversary's kernel
+`κP` choosing Pauli faults on the faulty cells and tower faults from the fault set: the law of the
+controller's final read-outs at `fin` of the composite circuit (`Phys.Spec.towerLaw`), in which
 every pair is the output of the faulted Steane tower of level `Pr.level` of the CSS state of its
 pair code and the Pauli frames of the towers shift the record read by the controller, with the
-stopped small-set-flip decoders `ssfDecS`,
-`ssfDecS₁` and the logical read-outs `logRead` after a measurement in the `Z` basis and
-`logReadZ` after a measurement in the `X` basis, every block `i` measured in the basis
-`d.finalBasis i`, under the noise `w` and `κP` read along `protocolLocEquiv`, is within `ε` in
-total variation of the Born law, on `fin`, of the logical circuit with the logical actions
-`logMe` of the gates on the logical CSS state of the read-outs of the initial pairs
-(`initReadSpace`), measured block by block in the bases `d.finalBasis` with the outcomes paired
-by `logPair` (`LogicalCSS.mixedAmp`). -/
+stopped small-set-flip decoders `ssfDecS`, `ssfDecS₁` and the logical read-outs `logRead` after a
+measurement in the `Z` basis and `logReadZ` after a measurement in the `X` basis, every block `i`
+measured in the basis `d.finalBasis i`, under the noise `w` and `κP` read along
+`protocolLocEquiv`, is within `ε` in total variation of the Born law, on `fin`, of the logical
+circuit with the logical actions `logMe` of the gates on the logical CSS state of the read-outs of
+the initial pairs (`initReadSpace`), measured block by block in the bases `d.finalBasis` with the
+outcomes paired by `logPair` (`LogicalCSS.mixedAmp`). -/
 def PhysBound (p ε : ℝ) : Prop :=
+  ∀ (G : Fin Nt → HGPCSSGate H) (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι)),
+    Pr.frame = (fun k => (G k).frame) → Pr.prep = cssPrep G V0 →
   ∀ (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂), 0 < Nt → Pr.InitSynFree →
   ∀ (d : Pr.PhysData) (fin : Finset (Fin (Pr.rounds + 1) × Fin B)),
     (∀ m ∈ fin, m.1 = Fin.last Pr.rounds ∧ schedOcc Pr.tele Pr.init₁ Pr.init₂ Nt m.2 = 1) →
@@ -1009,59 +1098,117 @@ def PhysBound (p ε : ℝ) : Prop :=
   ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
     (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
     tvDist
-      ((Pr.physSpec hs.1 d).towerLaw (fun k => cssState (Pr.code k)) (fun _ => Pr.level)
-        ((Pr.physSpec hs.1 d).ctrl (ssfDecS H B) (ssfDecS₁ H) (fun k => (Pr.gate k).frame)
+      ((Pr.physSpec hs.1 d).towerLaw (fun k => (Pr.prep k).X) (fun _ => Pr.level)
+        ((Pr.physSpec hs.1 d).ctrl (ssfDecS H B) (ssfDecS₁ H) Pr.frame
           ((logRead H).prod (logReadZ H)) fin)
         (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
         (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)))
       (pushforward (fun y : Fin B → LogX H × LogZ H => fun m : fin => y m.1.2)
         fun y => ‖LogicalCSS.mixedAmp (logPair H) d.finalBasis
-          (LogicalCSS.permVec (Pr.chain.logicalCirc false (fun j => logMe (Pr.gate j)) Nt)
-            (LogicalCSS.cssVec (initReadSpace (logRead H) Pr.init₁ Pr.init₂ Pr.initCode))) y‖ ^ 2)
+          (LogicalCSS.permVec (Pr.chain.logicalCirc false (fun j => logMe (G j)) Nt)
+            (LogicalCSS.cssVec (initReadSpace (logRead H) Pr.init₁ Pr.init₂ V0))) y‖ ^ 2)
         ≤ ε
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The tower bound of the protocol gives the bound of its physical circuit**
-(`Phys.Spec.tvDist_towerLaw_le`), when every bit and every check of `H` has degree at most
-`D ≥ 1`. The hypotheses of `tvDist_towerLaw_le` are discharged by: `dataLive_of_schedOcc`,
-`linkLive_of_schedOcc`,
-`pairSynFree_physSpec`,
-`card_effXE_le` and `mult_effXE_le` (spreads at most `2 D`, multiplicities at most `S₀`),
-`ssfDecS_spec`, `ssfDecS₁_spec`, `logRead_stab`, `logReadZ_stab`, `logRead_eq_zero_of_x`,
-`logReadZ_eq_zero_of_z`, `logPair_nondeg_left`, `logPair_nondeg_right`, `logPair_logRead`,
-`exists_logReadZ_eq`, `logPair_logMe`, `logRead_frame`, `logReadZ_frame`,
-`endLive_of_schedOcc`, `occRun_of_schedOcc` and `isLocalStochastic_protocolLoc`. -/
-theorem physBound_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+/-- **The tower bound of the protocol gives the bound of its physical circuit against the signed
+logical law** (`Phys.Spec.tvDist_towerLawIn_le`), when every bit and every check of `H` has
+degree at most `D ≥ 1`. The hypotheses of `tvDist_towerLawIn_le` are discharged by:
+`dataLive_of_schedOcc`, `linkLive_of_schedOcc`, `pairSynFree_physSpec`, `card_effXE_le` and
+`mult_effXE_le` (spreads at most `2 D`, multiplicities at most `S₀`), `ssfDecS_spec`,
+`ssfDecS₁_spec`, `logRead_stab`, `logReadZ_stab`, `logRead_eq_zero_of_x`,
+`logReadZ_eq_zero_of_z`, `TeleChain.prod_linkSymp`, `endLive_of_schedOcc`, the fields of the
+preparations (`PairPrep`, `PairPrep.SynFree.halves`) and `isLocalStochastic_protocolLoc`. -/
+theorem physBoundIn_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) :
-    Pr.PhysBound p ε := by
-  intro hs hNt hsyn d fin hfin w hw κP hκ0 hκ1
+    Pr.PhysBoundIn p ε := by
+  intro hε hs hNt hsyn d fin hfin M hM w hw κP hκ0 hκ1
   have hd : (Pr.physSpec hs.1 d).DataLive :=
     (Pr.physSpec hs.1 d).dataLive_of_schedOcc fun k => (hs.2.1 k).1
   have hL : (Pr.physSpec hs.1 d).LinkLive :=
     (Pr.physSpec hs.1 d).linkLive_of_schedOcc hs.2.2
-  exact (Pr.physSpec hs.1 d).tvDist_towerLaw_le h (by norm_num) rfl rfl hd hL
+  have hfix : ∀ c, ∀ v ∈ Fin.append (fun k => (Pr.prep (Fin.castAdd Ni k)).Sp)
+      (fun j => (Pr.prep (Fin.natAdd Nt j)).Sp) c, pairSymp.symm v ∈ stateStab (Pr.prep c).ρ := by
+    intro c
+    induction c using Fin.addCases with
+    | left k => rw [Fin.append_left]; exact (Pr.prep _).fix
+    | right j => rw [Fin.append_right]; exact (Pr.prep _).fix
+  exact (Pr.physSpec hs.1 d).tvDist_towerLawIn_le h (by norm_num) hε rfl rfl hd hL
     (Pr.pairSynFree_physSpec hs.1 d hsyn) (ssfDecS H B) (ssfDecS_spec B)
     (ssfDecS₁ H) ssfDecS₁_spec
     (Pr.card_effXE_le hD hcn hrn hs.1 d) (Pr.card_effZE_le hD hcn hrn hs.1 d)
     (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effXE_le hs.1 d e))
-    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effZE_le hs.1 d e)) Pr.gate
-    (Pr.physSpec_code_castAdd hs.1 d) (logRead H) (logReadZ H) logRead_stab logReadZ_stab
-    (fun _ hv => logRead_eq_zero_of_x hv) (fun _ hv => logReadZ_eq_zero_of_z hv) (logPair H)
-    logPair_nondeg_left logPair_nondeg_right logPair_logRead exists_logReadZ_eq
-    (fun j => logMe (Pr.gate j)) (fun j => logMeZ (Pr.gate j)) (fun j => logPair_logMe _)
-    (fun j v hv => logRead_frame _ v hv) (fun j v hv => logReadZ_frame _ v hv) Pr.initCode
-    (Pr.physSpec_code_natAdd hs.1 d) fin
+    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effZE_le hs.1 d e))
+    Pr.frame Pr.frame_mem Pr.frame_check (logRead H) (logReadZ H)
+    (fun s hs => Prod.ext (logRead_stab s hs) (logReadZ_stab s hs))
+    (fun _ hv => logRead_eq_zero_of_x hv) (fun _ hv => logReadZ_eq_zero_of_z hv)
+    TeleChain.linkXZ (TeleChain.prod_linkSymp _ _ (fun _ hv => logRead_eq_zero_of_x hv)
+      (fun _ hv => logReadZ_eq_zero_of_z hv)) M hM fin
     (fun m hm => ⟨(hfin m hm).1, (Pr.physSpec hs.1 d).endLive_of_schedOcc (Nat.mul_add _ _ _) hNt
       (hfin m hm).2⟩)
-    (fun m hm => Pr.chain.occRun_of_schedOcc Pr.init₁ Pr.init₂ (fun k => (hs.2.1 k).1)
-      (fun k e he => hs.2.2 k e he) Nt m.2 (hfin m hm).2)
+    (fun c => (Pr.prep c).X) (fun c => (Pr.prep c).isTowerPrep) (fun c => (Pr.prep c).ρ)
+    (fun c => (Pr.prep c).isDensity) (fun c => (Pr.prep c).prepares)
+    (fun k => (Pr.prep (Fin.castAdd Ni k)).Sp) (fun k => (hsyn _).halves)
+    (fun k => (Pr.prep (Fin.castAdd Ni k)).h0)
+    (fun j => (Pr.prep (Fin.natAdd Nt j)).Sp) (fun j => (hsyn _).halves)
+    (fun j => (Pr.prep (Fin.natAdd Nt j)).h0) hfix (fun c => (hsyn c).2)
     _ (Pr.isLocalStochastic_protocolLoc hw) _ (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _)
 
-/-- **The guarantees of a protocol with the bound of its physical circuit**: `Guarantee` and
-`PhysBound` at every rate at most `pT`. -/
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The bound against the signed logical law gives the bound of a CSS protocol against the
+logical Born law**: on the CSS states of the pair codes the signed pushforward is the Born law of
+the logical circuit (`Phys.Spec.ppPush_cssRho_eq_born`), and for `ε ≥ 1` both laws are
+probability laws (`Phys.Spec.isProbDist_towerLaw`). -/
+theorem physBound_of_physBoundIn {p ε : ℝ} (h : Pr.PhysBoundIn p ε) : Pr.PhysBound p ε := by
+  intro G V0 hΓ hP hs hNt hsyn d fin hfin w hw κP hκ0 hκ1
+  have hA : ∀ k, Pr.code (Fin.castAdd Ni k) = (G k).anc := fun k =>
+    (congrArg (fun P => (P (Fin.castAdd Ni k)).scaf) hP).trans (scaf_cssPrep_castAdd G V0 k)
+  have hV0 : ∀ j, Pr.code (Fin.natAdd Nt j) = V0 j := fun j =>
+    (congrArg (fun P => (P (Fin.natAdd Nt j)).scaf) hP).trans (scaf_cssPrep_natAdd G V0 j)
+  have hsynP : ∀ c, (Pr.prep c).SynFree := by
+    rw [hP]
+    exact synFree_cssPrep G V0 fun j => hV0 j ▸ hsyn j
+  obtain ⟨hlaw, hν⟩ := (Pr.physSpec hs.1 d).ppPush_cssRho_eq_born rfl rfl
+    (Pr.pairSynFree_physSpec hs.1 d hsynP) G hA (logRead H) (logReadZ H) logRead_stab
+    logReadZ_stab (fun _ hv => logRead_eq_zero_of_x hv) (logPair H) logPair_nondeg_left
+    logPair_nondeg_right logPair_logRead exists_logReadZ_eq (fun j => logMe (G j))
+    (fun j => logMeZ (G j)) (fun j => logPair_logMe _) V0 hV0 fin
+    (fun m hm => Pr.chain.occRun_of_schedOcc Pr.init₁ Pr.init₂ (fun k => (hs.2.1 k).1)
+      (fun k e he => hs.2.2 k e he) Nt m.2 (hfin m hm).2)
+  by_cases hε : ε < 1
+  · have hρ : (fun c => (Pr.prep c).ρ) =
+        fun c => CSSInput.cssRho ((Pr.physSpec hs.1 d).code c) :=
+      funext fun c => (congrArg (fun P => (P c).ρ) hP).trans ((rho_cssPrep G V0 c).trans
+        (congrArg (fun P => CSSInput.cssRho (P c).scaf) hP).symm)
+    have hb := (h hε hs hNt hsynP d fin hfin
+      (fun j => (logMe (G j)).toLinearMap.prodMap (logMeZ (G j)).toLinearMap)
+      (fun j v hv => by
+        rw [hΓ]
+        exact Prod.ext (logRead_frame _ v hv) (logReadZ_frame _ v hv)) w hw κP hκ0 hκ1).2
+    rw [hρ, hΓ, hν] at hb
+    rw [hΓ]
+    exact hb
+  · exact (tvDist_le_one ((Pr.physSpec hs.1 d).isProbDist_towerLaw _ (fun c => (Pr.prep c).X)
+      (fun c => (Pr.prep c).isTowerPrep) (fun c => (Pr.prep c).ρ) (fun c => (Pr.prep c).isDensity)
+      (fun c => (Pr.prep c).prepares) (w := fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
+      (κP := fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))
+      (Pr.isLocalStochastic_protocolLoc hw) (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _)) hlaw).trans
+      (not_lt.1 hε)
+
+/-- **The tower bound of the protocol gives the bound of the physical circuit of a CSS
+protocol** (`physBoundIn_of_towerBound`, `physBound_of_physBoundIn`), when every bit and every
+check of `H` has degree at most `D ≥ 1`. -/
+theorem physBound_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+    (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) :
+    Pr.PhysBound p ε :=
+  Pr.physBound_of_physBoundIn (Pr.physBoundIn_of_towerBound hD hcn hrn h)
+
+/-- **The guarantees of a protocol with the bounds of its physical circuit**: `Guarantee`, and
+`PhysBoundIn` and `PhysBound` at every rate at most `pT`. -/
 structure PhysGuarantee (space : ℝ) (C : ℕ) (C' : ℝ) (sc K' : ℕ) (pT ε : ℝ) : Prop
     extends Pr.Guarantee space C C' sc K' pT ε where
+  physBoundIn : ∀ p, p ≤ pT → Pr.PhysBoundIn p ε
   physBound : ∀ p, p ≤ pT → Pr.PhysBound p ε
 
 end CSSProtocol
@@ -1108,7 +1255,9 @@ satisfies:
   occupied blocks, every local stochastic law of rate `p` on the counted locations and every
   adversary's kernel, the law of the controller's read-outs is within `ε` in total variation of
   the Born law of the logical circuit on the logical CSS state of the read-outs of the initial
-  pairs, every block measured in the final basis chosen in the data.
+  pairs, every block measured in the final basis chosen in the data;
+* the bound `CSSProtocol.PhysBoundIn` at every rate `p ≤ pT` against the signed logical law of
+  the pair states, for every target below `1`.
 
 Since `W ≤ B k_m ≤ B N`, the number of blocks is at least `W / (K₀ (⌊log₂ W⌋ + 1) ^ 2)`, which
 tends to infinity with `W`. The scope restriction of the module docstring applies. -/
@@ -1146,6 +1295,8 @@ theorem constant_overhead_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η 
              finalBasis := fun _ => false }⟩
   · have g := h6 Nt Ni hNi tele link hlink G i₁ i₂ V0
     exact { g with
+      physBoundIn := fun p hp => CSSProtocol.physBoundIn_of_towerBound _ hD (F.card_cn_le m)
+        (F.card_rn_le m) (g.towerBound p hp)
       physBound := fun p hp => CSSProtocol.physBound_of_towerBound _ hD (F.card_cn_le m)
         (F.card_rn_le m) (g.towerBound p hp) }
 

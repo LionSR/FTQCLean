@@ -182,7 +182,7 @@ theorem bf_run_extSeg_rec (t : Fin T) {i : Fin B} (hi : E.live t i = true) {a : 
   rw [run_flatMap_r_local (E.supp_extBlk t) (blockQ_disj t) ?_ (List.nodup_finRange B) s
     (List.mem_finRange i), ite_eq_left hi]
   · unfold extBlk
-    rw [run_append, run_r_of_notMem]
+    rw [run_append, BlockProg.run_r_of_notMem]
     · rw [run_append]
       have h := bf_run_slotProg_rec (H := cssH E.HX E.HZ) (τ := cssτ E.τX E.τZ)
         (lab := E.slotLab t i) (W := slotQubits t i) (rd := rdS sec) (F := E.pfl sec F) (ω := 0)

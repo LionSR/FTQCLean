@@ -79,7 +79,7 @@ theorem run_prog_r_read (γ ω : E.Lab → Bool) (t : Fin T) {i : Fin B} (hr : E
       (E.injSeg t ++ E.cnotSeg t ++ E.linkSeg t ++ E.gwaitSeg t ++ E.extSeg t) := by
     simp only [roundProg, List.append_assoc]
   rw [he] at hnd ⊢
-  rw [run_append, run_r_of_notMem _ _ _ _ _ fun h => by
+  rw [run_append, BlockProg.run_r_of_notMem _ _ _ _ _ fun h => by
     rw [List.map_append, List.nodup_append] at hnd
     exact hnd.2.2 _ hm _ h rfl]
   rw [readSeg] at hnd ⊢

@@ -1208,13 +1208,12 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
               fun y => ‖LogicalCSS.mixedAmp (logPair (F.H m)) fb (LogicalCSS.permVec
                 ((F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp
                   Cc).chain.logicalCirc false
-                  (fun j => logMe ((F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp
-                    hB inp Cc).gate j)) (2 * ((Cc.flatMap LogicalCnot.steps).length + 1)))
+                  (fun j => logMe (CnotCompile.gate LB (Cc.flatMap LogicalCnot.steps) j))
+                  (2 * ((Cc.flatMap LogicalCnot.steps).length + 1)))
                 (LogicalCSS.cssVec (initReadSpace (logRead (F.H m))
                   (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).init₁
                   (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).init₂
-                  (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp
-                    Cc).initCode))) y‖ ^ 2) =
+                  (CnotCompile.initCode LB inp)))) y‖ ^ 2) =
             cnotLaw inp (fun i => fb (CnotCompile.dataBlock hB i)) Cc := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_protocol_phys hη βt
   refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
@@ -1245,7 +1244,8 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
     (CnotCompile.gate LB (Cc.flatMap LogicalCnot.steps))
     (CnotCompile.initL hB) (CnotCompile.initR hB) (CnotCompile.initCode LB inp)
   refine ⟨CnotCompile.isWellScheduled_tele hB hNp _,
-    CSSProtocol.initSynFree_of_pairCode _ _ _ (fun _ => rfl)
+    CSSProtocol.initSynFree_of_pairCode _ _ _
+      (CSSProtocol.scaf_cssPrep_natAdd (CnotCompile.gate LB _) (CnotCompile.initCode LB inp))
       (fun _ => CnotCompile.isLogicalCSS_inputCode LB inp _)
       (fun _ => CnotCompile.isLogicalCSS_inputCode LB inp _),
     hd, CnotCompile.finData_occ hB hNp _ _, g, fun fb => ?_⟩

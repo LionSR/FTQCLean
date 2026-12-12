@@ -65,7 +65,7 @@ theorem run_prog_r (t : Fin T) {l : E.Lab} (hl : E.labRound l = t) (hp : E.labPa
   rw [show (t : ℕ) + 1 + (T - (t + 1)) = T by omega] at h
   rw [pst, prog, h]
   simp only [List.append_assoc]
-  rw [← List.append_assoc, run_append, run_r_of_notMem]
+  rw [← List.append_assoc, run_append, BlockProg.run_r_of_notMem]
   intro hx
   rw [List.map_append, List.mem_append] at hx
   rcases hx with hx | hx <;> obtain ⟨x, hx', hxl⟩ := List.mem_map.1 hx
@@ -311,7 +311,7 @@ theorem phys_readout (hF : E.EncFree F) (hL : E.LinkLive) {C : Type}
   have hne : ∀ (P : List (E.Lab × Op (Qubit B T Q CX CZ))),
       (∀ x ∈ P, E.labKind x.1 ≠ 0) → ∀ s : PSt (Qubit B T Q CX CZ) E.Lab,
       (run (E.pbas sec) P (E.pfl sec F) 0 s).r (E.lR t.castSucc i q) = s.r (E.lR t.castSucc i q) :=
-    fun P hP s => run_r_of_notMem _ _ _ _ _ fun hx => by
+    fun P hP s => BlockProg.run_r_of_notMem _ _ _ _ _ fun hx => by
       obtain ⟨x, hx, hxl⟩ := List.mem_map.1 hx
       exact hP x hx (by rw [hxl]; rfl)
   rw [run_append, hne, run_append, hne, run_append, hne, run_append, hne, run_append, hne]

@@ -31,6 +31,10 @@ kernel pushed to the engine, `Spec.engKernel`).
   under the pushed kernel.
 * `SingleShotBlocks.Phys.Spec.tvDist_towerLawIn_le`: the bound of the engine fed by towers
   preparing arbitrary pair states.
+* `SingleShotBlocks.Phys.Spec.isProbDist_towerLaw`: the law of the read-outs of the composite is
+  a probability law.
+* `SingleShotBlocks.Phys.Spec.ppPush_cssRho_eq_born`: on the CSS states of the pair codes the
+  signed pushforward is the logical Born law.
 * `SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le`: with the Steane towers of level `ℓ` of the
   CSS states of the pair codes, the law of the controller's final read-outs of the composite is
   within `ε` in total variation of the logical Born law, each final block measured in its basis
@@ -213,6 +217,197 @@ theorem tvDist_towerLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 open Classical Relation SingleShot CircuitMemory FTQCLean.Tower in
+/-- **The law of the controller's read-outs of the composite is a probability law** when every
+pair is the output of a Steane tower of level `ℓ` on a preparation fit for a tower that prepares
+a density matrix, under a fault-set law local stochastic of some rate and a kernel of probability
+laws. -/
+theorem isProbDist_towerLaw {ℓ : ℕ} {p : ℝ} {Out : Type} [DecidableEq Out] [Fintype Out]
+    (rdo : (E.Lab → Bool) → Out) (X : Fin (Nt + Ni) → OutCirc Unit (Qb κ ι ⊕ Qb κ ι))
+    (hX : ∀ c, (X c).IsTowerPrep)
+    (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
+    (hρ : ∀ c, MTower.IsDensity (ρ c)) (hprep : ∀ c, (X c).Prepares 0 (ρ c))
+    {w : Finset (JointLoc (steaneTowers X fun _ => ℓ) E.Cells) → ℝ}
+    (hw : IsLocalStochastic w fun _ => p)
+    {κP : Finset (JointLoc (steaneTowers X fun _ => ℓ) E.Cells) →
+      (E.Cells → Fault) × TowerChoice (steaneTowers X fun _ => ℓ) → ℝ}
+    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) :
+    IsProbDist (E.towerLaw X (fun _ => ℓ) rdo w κP) := by
+  rw [E.towerLaw_eq_physLawIn X (fun _ => ℓ) _ ρ fun c =>
+    steane_prepares_lev (hX c).wellFormed (hX c).out_mem (hX c).not_isMeas (hprep c) ℓ]
+  exact isProbDist_mixture ⟨jointWeight_nonneg hw hκ0, sum_jointWeight hw hκ1⟩ fun ω =>
+    E.isProbDist_physLawIn_inner _ _ _ _ hρ _ _ _ _
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+open Classical Relation SingleShot CircuitMemory FTQCLean.Tower in
+/-- **On the CSS states of the pair codes the signed pushforward is the logical Born law**
+(Gottesman `arXiv:1310.2984v3`, §§5–7): when the codes of the ancilla pairs are those of the
+logical CSS gates `G k` and the codes of the initial pairs are `V0 j`, the signed pushforward
+`CSSInput.ppPush` of the coefficients of the tensor product of the CSS states of the pair codes
+along the shifted logical run of the read-outs, with the Pauli frames of the gates and the actions
+`Mx j`, `Mz j` of the gates on the two read-outs, is the Born law of the logical circuit
+`logicalCirc false Mx Nt` on the logical CSS state of the read-outs of the initial pairs
+(`initReadSpace`), measured block by block in the bases `E.finalBasis` (`LogicalCSS.mixedAmp`),
+and that Born law is a probability law. The coefficients of the tensor product of the CSS states
+are uniform on the phase-space points chosen pair by pair (`CSSInput.ppPush_sigmaTensor_cssRho`);
+on the ancilla pairs the pair relation of the gate holds, so the shifted logical run is the
+logical run, whose initial joint read-outs are uniform on the logical subspace of the initial
+state (`initReadSpace_prod_le_jointSpace`, `exists_mem_initReadSpace_prod_eq`), and the identity
+is `TeleChain.logicalLaw_eq_born`. -/
+theorem ppPush_cssRho_eq_born (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
+    (hc : E.PairSynFree) (G : Fin Nt → HGPCSSGate H)
+    (hA : ∀ k, E.code (Fin.castAdd Ni k) = (G k).anc)
+    {X0 Y0 : Type} [AddCommGroup X0] [Module F2 X0] [Fintype X0] [DecidableEq X0]
+    [AddCommGroup Y0] [Module F2 Y0] [Fintype Y0] [DecidableEq Y0]
+    (rdx : Symp (Qb κ ι) F2 →ₗ[F2] X0) (rdz : Symp (Qb κ ι) F2 →ₗ[F2] Y0)
+    (hrdx : ∀ s ∈ hgpSympStab H, rdx s = 0) (hrdz : ∀ s ∈ hgpSympStab H, rdz s = 0)
+    (hrdX : ∀ v, Symp.x v = 0 → rdx v = 0)
+    (β : X0 →ₗ[F2] Y0 →ₗ[F2] F2) (hl : ∀ x, (∀ y, β x y = 0) → x = 0)
+    (hr : ∀ y, (∀ x, β x y = 0) → y = 0)
+    (hβ : ∀ u v, hgpSympCheck H *ᵥ u = 0 → hgpSympCheck H *ᵥ v = 0 →
+      β (rdx u) (rdz v) = Symp.x u ⬝ᵥ Symp.z v)
+    (hsurj : ∀ y, ∃ v, hgpSympCheck H *ᵥ v = 0 ∧ Symp.x v = 0 ∧ rdz v = y)
+    (Mx : Fin Nt → X0 ≃ₗ[F2] X0) (Mz : Fin Nt → Y0 ≃ₗ[F2] Y0)
+    (hadj : ∀ j x z, β (Mx j x) (Mz j z) = β x z)
+    (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι)) (hV0 : ∀ j, E.code (Fin.natAdd Nt j) = V0 j)
+    (fin : Finset (Fin (T + 1) × Fin B))
+    (hocc : ∀ m ∈ fin, E.chain.occRun (TeleChain.initOcc E.init₁ E.init₂) Nt m.2 = 1) :
+    IsProbDist (pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.1.2)
+      fun y => ‖LogicalCSS.mixedAmp β E.finalBasis
+        (LogicalCSS.permVec (E.chain.logicalCirc false Mx Nt)
+          (LogicalCSS.cssVec (initReadSpace rdx E.init₁ E.init₂ V0))) y‖ ^ 2) ∧
+    ppPush (sigmaTensor fun c => CSSInput.cssRho (E.code c)) (fun x z => fun m : fin =>
+      LogicalCSS.selPair (E.finalBasis m.1.2)
+        (E.pairLogicalOut (fun k => (G k).frame) (rdx.prod rdz) TeleChain.linkXZ
+          (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap) (bitPairVec x z) m.1.2)) =
+      pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.1.2)
+        fun y => ‖LogicalCSS.mixedAmp β E.finalBasis
+          (LogicalCSS.permVec (E.chain.logicalCirc false Mx Nt)
+            (LogicalCSS.cssVec (initReadSpace rdx E.init₁ E.init₂ V0))) y‖ ^ 2 := by
+  have hrd : ∀ s ∈ hgpSympStab H, (rdx.prod rdz) s = 0 := fun s hs =>
+    Prod.ext (hrdx s hs) (hrdz s hs)
+  have hphase : ∀ c x z, ppCoef (CSSInput.cssRho (E.code c)) x z ≠ 0 →
+      Symp.mk (toF x) (toF z) ∈ BlockCSS.cssPhase (E.code c) := by
+    intro c x z hxz
+    rw [ppCoef_cssRho] at hxz
+    split_ifs at hxz with h
+    · exact BlockCSS.mem_cssPhase.2 ⟨by rw [Symp.x_mk]; exact h.1, by rw [Symp.z_mk]; exact h.2⟩
+    · exact absurd rfl hxz
+  -- the logical law of the initial state
+  set Mp : Fin Nt → (X0 × Y0) →ₗ[F2] X0 × Y0 :=
+    fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap with hMp
+  set sel : (fin → X0 × Y0) → fin → X0 × Y0 :=
+    fun q m => LogicalCSS.selPair (E.finalBasis m.1.2) (q m) with hsel
+  let gR : (Fin B → X0 × Y0) →+ (fin → X0 × Y0) := AddMonoidHom.mk'
+    (fun p m => E.chain.logicalRun TeleChain.linkXZ Mp p Nt m.1.2)
+    fun p q => funext fun m => E.chain.blockRun_add _ _ _ TeleChain.linkXZ_add p q _ _ _
+      (fun k F G => by simp [map_add]) Nt m.1.2
+  set J := initReadSpace (rdx.prod rdz) E.init₁ E.init₂ V0 with hJ_def
+  let Sf : Submodule F2 (Symp (Qb κ ι) F2) := LinearMap.ker (hgpSympCheck H).mulVecLin
+  have hβ' : ∀ u ∈ Sf, ∀ v ∈ Sf, β (rdx u) (rdz v) = Symp.x u ⬝ᵥ Symp.z v :=
+    fun u hu v hv => hβ u v (LinearMap.mem_ker.1 hu) (LinearMap.mem_ker.1 hv)
+  have hVf : ∀ j, ∀ q ∈ BlockCSS.cssPhase (V0 j), halfL q ∈ Sf ∧ halfR q ∈ Sf := by
+    intro j q hq
+    have hq' : q ∈ BlockCSS.cssPhase (E.code (Fin.natAdd Nt j)) := by
+      rw [hV0 j]
+      exact hq
+    obtain ⟨h1, h2⟩ := E.hgpSympCheck_half_of_pairSynFree hHX hHZ hc _ hq'
+    exact ⟨LinearMap.mem_ker.2 h1, LinearMap.mem_ker.2 h2⟩
+  have hJ := initReadSpace_prod_le_jointSpace rdx rdz β Sf hβ' E.init_inj V0 hVf
+  have hJD : ∀ q ∈ LogicalCSS.jointSpace β (initReadSpace rdx E.init₁ E.init₂ V0),
+      ∃ q' ∈ J, gR q = gR q' := by
+    intro q hq
+    obtain ⟨q', hq', hqq⟩ := exists_mem_initReadSpace_prod_eq rdx rdz β Sf hβ' E.init_inj V0 hVf
+      hrdX (fun y => by
+        obtain ⟨v, hv, hvx, hvy⟩ := hsurj y
+        exact ⟨v, LinearMap.mem_ker.2 hv, hvx, hvy⟩) hq
+    refine ⟨q', hq', funext fun m => ?_⟩
+    have h0 := E.chain.logicalRun_eq_zero_of_occRun TeleChain.linkXZ
+      TeleChain.linkXZ_eq_zero_of_live Mp (F0 := TeleChain.initOcc E.init₁ E.init₂)
+      (x0 := q - q') (fun i hi => by
+        unfold TeleChain.initOcc at hi
+        split_ifs at hi with hi'
+        · rw [Pi.sub_apply, hqq i hi', sub_self]
+        · exact absurd hi (by decide)) Nt m.1.2 (hocc m.1 m.2)
+    let out : Fin Nt → (Fin B → X0 × Y0) → X0 × Y0 := fun j x => Mp j (x (E.chain.gate j).data)
+    have hadd := E.chain.blockRun_add _ _ _ TeleChain.linkXZ_add q' (q - q') out out out
+      (fun k F G => by simp only [out, Pi.add_apply, map_add]) Nt m.1.2
+    rw [add_sub_cancel] at hadd
+    simp only [gR, AddMonoidHom.mk'_apply, TeleChain.logicalRun]
+    rw [hadd]
+    simp only [TeleChain.logicalRun] at h0
+    rw [h0, add_zero]
+  have hJS := LogicalCSS.pushforward_unifOn_eq_of_le gR hJ hJD
+  have hlog : pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.1.2)
+      (fun y => ‖LogicalCSS.mixedAmp β E.finalBasis
+        (LogicalCSS.permVec (E.chain.logicalCirc false Mx Nt)
+          (LogicalCSS.cssVec (initReadSpace rdx E.init₁ E.init₂ V0))) y‖ ^ 2) =
+      pushforward (sel ∘ gR) (LogicalCSS.unifOn J) := by
+    rw [← E.chain.logicalLaw_eq_born β hl hr Mx Mz hadj _ E.finalBasis fin
+      fun m hm => E.chain.liveRun_of_occRun (hocc m hm), pushforward_comp, hJS,
+      ← pushforward_comp]
+    rfl
+  -- the signed pushforward of the CSS states is the logical law
+  have hν : ppPush (sigmaTensor fun c => CSSInput.cssRho (E.code c)) (fun x z => fun m : fin =>
+      LogicalCSS.selPair (E.finalBasis m.1.2)
+        (E.pairLogicalOut (fun k => (G k).frame) (rdx.prod rdz) TeleChain.linkXZ Mp
+          (bitPairVec x z) m.1.2)) =
+      pushforward (sel ∘ gR) (LogicalCSS.unifOn J) := by
+    let L : (Fin (Nt + Ni) → Symp (Qb κ ι ⊕ Qb κ ι) F2) →ₗ[F2] (Fin B → X0 × Y0) :=
+      initReadMap (rdx.prod rdz) E.init₁ E.init₂ ∘ₗ
+        LinearMap.pi fun j => LinearMap.proj (Fin.natAdd Nt j)
+    rw [ppPush_congr_support (g' := fun x z => (sel ∘ gR) fun i => (rdx.prod rdz)
+      (initErr E.init₁ E.init₂ (fun j => bitPairVec x z (Fin.natAdd Nt j)) i))]
+    · rw [ppPush_sigmaTensor_cssRho]
+      have hL : (fun p : Fin (Nt + Ni) → Symp (Qb κ ι ⊕ Qb κ ι) F2 =>
+          (sel ∘ gR) fun i => (rdx.prod rdz) (initErr E.init₁ E.init₂ (fun j =>
+            bitPairVec (fun q => ofF (Symp.x (p q.1)) q.2) (fun q => ofF (Symp.z (p q.1)) q.2)
+              (Fin.natAdd Nt j)) i)) = (sel ∘ gR) ∘ ⇑L := by
+        funext p
+        simp only [Function.comp_apply, bitPairVec_ofF, initErr, fstBlock_pairSymp_eq_halfL,
+          sndBlock_pairSymp_eq_halfR, L, LinearMap.comp_apply]
+        congr 2
+        funext i
+        rw [initReadMap_apply]
+        rfl
+      have hproj : (Submodule.pi Set.univ fun c => BlockCSS.cssPhase (E.code c)).map
+          (LinearMap.pi fun j => LinearMap.proj (Fin.natAdd Nt j)) =
+            Submodule.pi Set.univ fun j => BlockCSS.cssPhase (V0 j) := by
+        ext y
+        simp only [Submodule.mem_map, Submodule.mem_pi, Set.mem_univ, true_implies]
+        constructor
+        · rintro ⟨p, hp, rfl⟩ j
+          rw [← hV0 j]
+          exact hp _
+        · intro hy
+          refine ⟨Fin.append 0 y, fun c => ?_, funext fun j => ?_⟩
+          · induction c using Fin.addCases with
+            | left k => rw [Fin.append_left]; exact Submodule.zero_mem _
+            | right j => rw [Fin.append_right, hV0 j]; exact hy j
+          · simp only [LinearMap.pi_apply, LinearMap.proj_apply, Fin.append_right]
+      rw [hL, pushforward_comp, LogicalCSS.pushforward_unifOn, Submodule.map_comp, hproj]
+      rfl
+    · intro x z hxz
+      rw [ppCoef_sigmaTensor] at hxz
+      have hk : ∀ c, Symp.mk (toF fun o => x ⟨c, o⟩) (toF fun o => z ⟨c, o⟩) ∈
+          BlockCSS.cssPhase (E.code c) := fun c =>
+        hphase c _ _ (Finset.prod_ne_zero_iff.1 hxz c (mem_univ c))
+      have hsh : ∀ k, (rdx.prod rdz) ((G k).frame (fstBlock (bitPairVec x z (Fin.castAdd Ni k))) +
+          sndBlock (bitPairVec x z (Fin.castAdd Ni k))) = 0 := fun k => by
+        refine hrd _ ?_
+        rw [bitPairVec, fstBlock_pairSymp_eq_halfL, sndBlock_pairSymp_eq_halfR]
+        have hm := hk (Fin.castAdd Ni k)
+        rw [hA k] at hm
+        exact (G k).frame_halfL_add_halfR_mem hm
+      funext m
+      simp only [pairLogicalOut, TeleChain.pairLogicalRun, hsh, zero_add]
+      rfl
+  rw [hlog]
+  exact ⟨isProbDist_pushforward _ (LogicalCSS.isProbDist_unifOn _), hν⟩
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+open Classical Relation SingleShot CircuitMemory FTQCLean.Tower in
 /-- **The engine fed by the towers is close to the logical Born law** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1 and §§5–7). Every pair of the engine is the output of a faulted
 Steane tower of level `ℓ` (`steaneUnenc.lev`) on the preparation of the CSS state of its pair
@@ -339,134 +534,23 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     intro c x z hxz
     rw [fstBlock_pairSymp_eq_halfL, sndBlock_pairSymp_eq_halfR]
     exact E.hgpSympCheck_half_of_pairSynFree hHX hHZ hc c (hphase c x z hxz)
-  -- the logical law of the initial state
-  set Mp : Fin Nt → (X0 × Y0) →ₗ[F2] X0 × Y0 :=
-    fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap with hMp
-  set sel : (fin → X0 × Y0) → fin → X0 × Y0 :=
-    fun q m => LogicalCSS.selPair (E.finalBasis m.1.2) (q m) with hsel
-  let gR : (Fin B → X0 × Y0) →+ (fin → X0 × Y0) := AddMonoidHom.mk'
-    (fun p m => E.chain.logicalRun TeleChain.linkXZ Mp p Nt m.1.2)
-    fun p q => funext fun m => E.chain.blockRun_add _ _ _ TeleChain.linkXZ_add p q _ _ _
-      (fun k F G => by simp [map_add]) Nt m.1.2
-  set J := initReadSpace (rdx.prod rdz) E.init₁ E.init₂ V0 with hJ_def
-  let Sf : Submodule F2 (Symp (Qb κ ι) F2) := LinearMap.ker (hgpSympCheck H).mulVecLin
-  have hβ' : ∀ u ∈ Sf, ∀ v ∈ Sf, β (rdx u) (rdz v) = Symp.x u ⬝ᵥ Symp.z v :=
-    fun u hu v hv => hβ u v (LinearMap.mem_ker.1 hu) (LinearMap.mem_ker.1 hv)
-  have hVf : ∀ j, ∀ q ∈ BlockCSS.cssPhase (V0 j), halfL q ∈ Sf ∧ halfR q ∈ Sf := by
-    intro j q hq
-    have hq' : q ∈ BlockCSS.cssPhase (E.code (Fin.natAdd Nt j)) := by
-      rw [hV0 j]
-      exact hq
-    obtain ⟨h1, h2⟩ := E.hgpSympCheck_half_of_pairSynFree hHX hHZ hc _ hq'
-    exact ⟨LinearMap.mem_ker.2 h1, LinearMap.mem_ker.2 h2⟩
-  have hJ := initReadSpace_prod_le_jointSpace rdx rdz β Sf hβ' E.init_inj V0 hVf
-  have hJD : ∀ q ∈ LogicalCSS.jointSpace β (initReadSpace rdx E.init₁ E.init₂ V0),
-      ∃ q' ∈ J, gR q = gR q' := by
-    intro q hq
-    obtain ⟨q', hq', hqq⟩ := exists_mem_initReadSpace_prod_eq rdx rdz β Sf hβ' E.init_inj V0 hVf
-      hrdX (fun y => by
-        obtain ⟨v, hv, hvx, hvy⟩ := hsurj y
-        exact ⟨v, LinearMap.mem_ker.2 hv, hvx, hvy⟩) hq
-    refine ⟨q', hq', funext fun m => ?_⟩
-    have h0 := E.chain.logicalRun_eq_zero_of_occRun TeleChain.linkXZ
-      TeleChain.linkXZ_eq_zero_of_live Mp (F0 := TeleChain.initOcc E.init₁ E.init₂)
-      (x0 := q - q') (fun i hi => by
-        unfold TeleChain.initOcc at hi
-        split_ifs at hi with hi'
-        · rw [Pi.sub_apply, hqq i hi', sub_self]
-        · exact absurd hi (by decide)) Nt m.1.2 (hocc m.1 m.2)
-    let out : Fin Nt → (Fin B → X0 × Y0) → X0 × Y0 := fun j x => Mp j (x (E.chain.gate j).data)
-    have hadd := E.chain.blockRun_add _ _ _ TeleChain.linkXZ_add q' (q - q') out out out
-      (fun k F G => by simp only [out, Pi.add_apply, map_add]) Nt m.1.2
-    rw [add_sub_cancel] at hadd
-    simp only [gR, AddMonoidHom.mk'_apply, TeleChain.logicalRun]
-    rw [hadd]
-    simp only [TeleChain.logicalRun] at h0
-    rw [h0, add_zero]
-  have hJS := LogicalCSS.pushforward_unifOn_eq_of_le gR hJ hJD
-  have hlog : pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.1.2)
-      (fun y => ‖LogicalCSS.mixedAmp β E.finalBasis
-        (LogicalCSS.permVec (E.chain.logicalCirc false Mx Nt)
-          (LogicalCSS.cssVec (initReadSpace rdx E.init₁ E.init₂ V0))) y‖ ^ 2) =
-      pushforward (sel ∘ gR) (LogicalCSS.unifOn J) := by
-    rw [← E.chain.logicalLaw_eq_born β hl hr Mx Mz hadj _ E.finalBasis fin
-      fun m hm => E.chain.liveRun_of_occRun (hocc m hm), pushforward_comp, hJS,
-      ← pushforward_comp]
-    rfl
-  -- the signed pushforward of the CSS states is the logical law
-  have hν : ppPush (sigmaTensor fun c => CSSInput.cssRho (E.code c)) (fun x z => fun m : fin =>
-      LogicalCSS.selPair (E.finalBasis m.1.2)
-        (E.pairLogicalOut (fun k => (G k).frame) (rdx.prod rdz) TeleChain.linkXZ Mp
-          (bitPairVec x z) m.1.2)) =
-      pushforward (sel ∘ gR) (LogicalCSS.unifOn J) := by
-    let L : (Fin (Nt + Ni) → Symp (Qb κ ι ⊕ Qb κ ι) F2) →ₗ[F2] (Fin B → X0 × Y0) :=
-      initReadMap (rdx.prod rdz) E.init₁ E.init₂ ∘ₗ
-        LinearMap.pi fun j => LinearMap.proj (Fin.natAdd Nt j)
-    rw [ppPush_congr_support (g' := fun x z => (sel ∘ gR) fun i => (rdx.prod rdz)
-      (initErr E.init₁ E.init₂ (fun j => bitPairVec x z (Fin.natAdd Nt j)) i))]
-    · rw [ppPush_sigmaTensor_cssRho]
-      have hL : (fun p : Fin (Nt + Ni) → Symp (Qb κ ι ⊕ Qb κ ι) F2 =>
-          (sel ∘ gR) fun i => (rdx.prod rdz) (initErr E.init₁ E.init₂ (fun j =>
-            bitPairVec (fun q => ofF (Symp.x (p q.1)) q.2) (fun q => ofF (Symp.z (p q.1)) q.2)
-              (Fin.natAdd Nt j)) i)) = (sel ∘ gR) ∘ ⇑L := by
-        funext p
-        simp only [Function.comp_apply, bitPairVec_ofF, initErr, fstBlock_pairSymp_eq_halfL,
-          sndBlock_pairSymp_eq_halfR, L, LinearMap.comp_apply]
-        congr 2
-        funext i
-        rw [initReadMap_apply]
-        rfl
-      have hproj : (Submodule.pi Set.univ fun c => BlockCSS.cssPhase (E.code c)).map
-          (LinearMap.pi fun j => LinearMap.proj (Fin.natAdd Nt j)) =
-            Submodule.pi Set.univ fun j => BlockCSS.cssPhase (V0 j) := by
-        ext y
-        simp only [Submodule.mem_map, Submodule.mem_pi, Set.mem_univ, true_implies]
-        constructor
-        · rintro ⟨p, hp, rfl⟩ j
-          rw [← hV0 j]
-          exact hp _
-        · intro hy
-          refine ⟨Fin.append 0 y, fun c => ?_, funext fun j => ?_⟩
-          · induction c using Fin.addCases with
-            | left k => rw [Fin.append_left]; exact Submodule.zero_mem _
-            | right j => rw [Fin.append_right, hV0 j]; exact hy j
-          · simp only [LinearMap.pi_apply, LinearMap.proj_apply, Fin.append_right]
-      rw [hL, pushforward_comp, LogicalCSS.pushforward_unifOn, Submodule.map_comp, hproj]
-      rfl
-    · intro x z hxz
-      rw [ppCoef_sigmaTensor] at hxz
-      have hk : ∀ c, Symp.mk (toF fun o => x ⟨c, o⟩) (toF fun o => z ⟨c, o⟩) ∈
-          BlockCSS.cssPhase (E.code c) := fun c =>
-        hphase c _ _ (Finset.prod_ne_zero_iff.1 hxz c (mem_univ c))
-      have hsh : ∀ k, (rdx.prod rdz) ((G k).frame (fstBlock (bitPairVec x z (Fin.castAdd Ni k))) +
-          sndBlock (bitPairVec x z (Fin.castAdd Ni k))) = 0 := fun k => by
-        refine hrd _ ?_
-        rw [bitPairVec, fstBlock_pairSymp_eq_halfL, sndBlock_pairSymp_eq_halfR]
-        have hm := hk (Fin.castAdd Ni k)
-        rw [hA k] at hm
-        exact (G k).frame_halfL_add_halfR_mem hm
-      funext m
-      simp only [pairLogicalOut, TeleChain.pairLogicalRun, hsh, zero_add]
-      rfl
-  rw [hlog]
+  obtain ⟨hP, hν⟩ := E.ppPush_cssRho_eq_born hHX hHZ hc G hA rdx rdz hrdx hrdz hrdX β hl hr hβ hsurj
+    Mx Mz hadj V0 hV0 fin hocc
   by_cases hε : ε < 1
   · rw [← hν]
     exact (E.tvDist_towerLawIn_le h hVd hε hHX hHZ hd hL hc decS hdecS decS₁ hdecS₁ hsX hsZ hKX
       hKZ (fun k => (G k).frame) (fun k => (G k).frame_mem_hgpSympStab)
       (fun k => (G k).hgpSympCheck_frame) rdx rdz hrd hrdX hrdZ TeleChain.linkXZ
-      (TeleChain.prod_linkSymp rdx rdz hrdX hrdZ) Mp
+      (TeleChain.prod_linkSymp rdx rdz hrdX hrdZ)
+      (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap)
       (fun j v hv => Prod.ext (hMx j v hv) (hMz j v hv)) fin hfinL _
       (fun c => cssState_isTowerPrep _) (fun c => CSSInput.cssRho (E.code c))
       (fun c => isDensity_cssRho _) (fun c => by rw [hcode c]; exact cssState_prepares _)
       (fun k => Spc (Fin.castAdd Ni k)) (fun k => hSpc _) (fun k => h0c _)
       (fun j => Spc (Fin.natAdd Nt j)) (fun j => hSpc _) (fun j => h0c _) hfix hsupp w hw κP hκ0
       hκ1).2
-  · have hT : IsProbDist (E.towerLaw (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k))
-        (fun _ => ℓ) (E.ctrl decS decS₁ (fun k => (G k).frame) (rdx.prod rdz) fin) w κP) := by
-      rw [E.towerLaw_eq_physLawIn _ _ _ _ hprep]
-      exact isProbDist_mixture ⟨jointWeight_nonneg hw hκ0, sum_jointWeight hw hκ1⟩ fun ω =>
-        E.isProbDist_physLawIn_inner _ _ _ _ (fun c => isDensity_cssRho _) _ _ _ _
-    exact (tvDist_le_one hT (isProbDist_pushforward _ (LogicalCSS.isProbDist_unifOn _))).trans
-      (not_lt.1 hε)
+  · exact (tvDist_le_one (E.isProbDist_towerLaw _ _ (fun c => cssState_isTowerPrep _)
+      (fun c => CSSInput.cssRho (E.code c)) (fun c => isDensity_cssRho _)
+      (fun c => by rw [hcode c]; exact cssState_prepares _) hw hκ0 hκ1) hP).trans (not_lt.1 hε)
 
 end SingleShotBlocks.Phys.Spec

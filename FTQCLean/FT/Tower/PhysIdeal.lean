@@ -70,14 +70,14 @@ theorem run_congr_supp (β : L → Bool) {P : List (L × Op R)} {V : R → Prop}
       intro r hr
       by_cases hm : r ∈ x.2.supp
       · exact step_v_congr_of_supp _ _ _ _ _ (fun r' hr' => h r' (hx r' hr')) hm
-      · rw [step_v_of_notMem _ _ _ _ _ _ hm, step_v_of_notMem _ _ _ _ _ _ hm]
+      · rw [BlockProg.step_v_of_notMem _ _ _ _ _ _ hm, BlockProg.step_v_of_notMem _ _ _ _ _ _ hm]
         exact h r hr
     obtain ⟨ih1, ih2⟩ := ih (fun y hy => hP y (List.mem_cons_of_mem _ hy)) h'
     refine ⟨ih1, fun l hl => ih2 l ?_⟩
     by_cases hlx : l = x.1
     · subst hlx
       exact step_r_congr_of_supp _ _ _ _ _ (fun r' hr' => h r' (hx r' hr')) hl
-    · rw [step_r_of_ne _ _ _ _ _ _ hlx, step_r_of_ne _ _ _ _ _ _ hlx]
+    · rw [BlockProg.step_r_of_ne _ _ _ _ _ _ hlx, BlockProg.step_r_of_ne _ _ _ _ _ _ hlx]
       exact hl
 
 /-- **Programs on disjoint qubits run independently**: in a flattened family of programs acting
@@ -98,8 +98,8 @@ theorem run_flatMap_local (β : L → Bool) {l : List α} (hl : l.Nodup) (f : α
     rw [List.nodup_cons] at hl
     by_cases hab : a = b
     · subst hab
-      refine ⟨fun r hr => run_v_of_notMem _ _ _ _ _ fun x hx hrx => ?_,
-        fun y hy => run_r_of_notMem _ _ _ _ _ fun hy' => ?_⟩
+      refine ⟨fun r hr => BlockProg.run_v_of_notMem _ _ _ _ _ fun x hx hrx => ?_,
+        fun y hy => BlockProg.run_r_of_notMem _ _ _ _ _ fun hy' => ?_⟩
       · obtain ⟨c, hc, hxc⟩ := List.mem_flatMap.1 hx
         have hca : c ≠ a := fun h => hl.1 (h ▸ hc)
         exact hdisj a List.mem_cons_self c (List.mem_cons_of_mem _ hc) hca.symm r hr
@@ -110,11 +110,11 @@ theorem run_flatMap_local (β : L → Bool) {l : List α} (hl : l.Nodup) (f : α
         (fun c hc d hd => hdisj c (List.mem_cons_of_mem _ hc) d (List.mem_cons_of_mem _ hd))
         hn.2.1 (run β (f b) F ω s) ha'
       have hagree : ∀ r, sup a r → (run β (f b) F ω s).v r = s.v r := fun r hr =>
-        run_v_of_notMem _ _ _ _ _ fun x hx hrx =>
+        BlockProg.run_v_of_notMem _ _ _ _ _ fun x hx hrx =>
           hdisj a ha b List.mem_cons_self hab r hr (hsup b List.mem_cons_self x hx r hrx)
       obtain ⟨c1, c2⟩ := run_congr_supp β (fun x hx r hr => hsup a ha x hx r hr) F ω hagree
       refine ⟨fun r hr => (ih1 r hr).trans (c1 r hr), fun y hy => (ih2 y hy).trans (c2 y ?_)⟩
-      refine run_r_of_notMem _ _ _ _ _ fun hy' => hn.2.2 y hy' y ?_ rfl
+      refine BlockProg.run_r_of_notMem _ _ _ _ _ fun hy' => hn.2.2 y hy' y ?_ rfl
       rw [List.map_flatMap]
       exact List.mem_flatMap.2 ⟨a, ha', hy⟩
 
@@ -540,7 +540,7 @@ receive a pair. -/
 theorem run_readInj_v (γ ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B T Q CX CZ) E.Lab)
     {j : Fin B} (hj : ¬ E.ReadAt t j) (hj' : ¬ E.BornAt t j) (q : Q) :
     (run γ (E.readSeg t ++ E.injSeg t) 0 ω s).v (.inl (j, q)) = s.v (.inl (j, q)) := by
-  refine run_v_of_notMem _ _ _ _ _ fun x hx hr => ?_
+  refine BlockProg.run_v_of_notMem _ _ _ _ _ fun x hx hr => ?_
   rcases List.mem_append.1 hx with hx | hx
   · obtain ⟨i', q'', hi', he⟩ := E.supp_readSeg hx hr
     simp only [Sum.inl.injEq, Prod.mk.injEq] at he

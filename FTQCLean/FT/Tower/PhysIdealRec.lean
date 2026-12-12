@@ -369,7 +369,7 @@ theorem run_prog_r_of_mem (γ ω : E.Lab → Bool) {n : ℕ} (hn : n ≤ T) {l :
     simp only [List.append_assoc]
   rw [he] at hnd ⊢
   rw [run_append]
-  refine run_r_of_notMem _ _ _ _ _ fun hl' => ?_
+  refine BlockProg.run_r_of_notMem _ _ _ _ _ fun hl' => ?_
   rw [List.map_append, List.nodup_append] at hnd
   exact hnd.2.2 l hl l hl' rfl
 
