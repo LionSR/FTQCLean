@@ -804,6 +804,7 @@ import FTQCLean.FT.HGPSingleShotCSSCircuitGates
 import FTQCLean.FT.HGPSingleShotCSSCircuitMeas
 import FTQCLean.FT.HGPSingleShotCSSCircuitNoisyMeas
 import FTQCLean.FT.HGPSingleShotCircuit
+import FTQCLean.FT.HGPSingleShotCliffordAncilla
 import FTQCLean.FT.HGPSingleShotCliffordLaw
 import FTQCLean.FT.HGPSingleShotCompile
 import FTQCLean.FT.HGPSingleShotCount
