@@ -1295,6 +1295,7 @@ import FTQCLean.ForMathlib.FiniteField.QuadraticPolySum
 import FTQCLean.ForMathlib.FiniteField.KloostermanFourth
 import FTQCLean.ForMathlib.FiniteField.BirchMoments
 import FTQCLean.ForMathlib.FiniteField.Salie
+import FTQCLean.ForMathlib.FiniteField.SumPrimitiveRoots
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
