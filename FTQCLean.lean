@@ -732,6 +732,7 @@ import FTQCLean.ForMathlib.Combinatorics.QBinomial
 import FTQCLean.ForMathlib.Combinatorics.GalvinTetali
 import FTQCLean.ForMathlib.Combinatorics.TriangleIntersecting
 import FTQCLean.ForMathlib.Combinatorics.Janson
+import FTQCLean.ForMathlib.Combinatorics.IsolatedVertices
 import FTQCLean.ForMathlib.Combinatorics.TriangleFree
 import FTQCLean.ForMathlib.Combinatorics.Vizing
 import FTQCLean.ForMathlib.Combinatorics.DependentRandomChoice
