@@ -1247,6 +1247,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.GramDeterminant
 import FTQCLean.ForMathlib.LinearAlgebra.LLLHermite
 import FTQCLean.ForMathlib.Combinatorics.ThueLemma
 import FTQCLean.ForMathlib.FiniteField.Pocklington
+import FTQCLean.ForMathlib.Combinatorics.Etemadi
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
