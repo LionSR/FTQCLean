@@ -1171,6 +1171,7 @@ import FTQCLean.ForMathlib.Combinatorics.MatchingOther
 import FTQCLean.ForMathlib.Combinatorics.VeblenCycles
 import FTQCLean.ForMathlib.Combinatorics.LexLocallyFinite
 import FTQCLean.ForMathlib.Combinatorics.OrientedIncidence
+import FTQCLean.ForMathlib.Combinatorics.StrongShatter
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
