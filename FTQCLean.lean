@@ -925,6 +925,7 @@ import FTQCLean.ForMathlib.Numerics.GaussQuadrature
 import FTQCLean.ForMathlib.Numerics.HardyInequality
 import FTQCLean.ForMathlib.Numerics.CarlemanInequality
 import FTQCLean.ForMathlib.Numerics.HermiteHadamard
+import FTQCLean.ForMathlib.Numerics.HeatScheme
 import FTQCLean.ForMathlib.Learning.TeachingDimension
 import FTQCLean.ForMathlib.Learning.PseudoDimension
 import FTQCLean.ForMathlib.Learning.Halpern
