@@ -18,7 +18,7 @@ with `1/4 < δ`, `α = 1/(δ - 1/4)`):
 
 open InnerProductSpace Finset RealInnerProductSpace
 
-namespace LLL
+namespace LLLReduction
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (b : ℕ → E)
 
@@ -46,4 +46,4 @@ theorem pow_norm_sq_le_det_gram {n : ℕ} {δ : ℝ} (hδ : 1 / 4 < δ)
   rw [det_gram]
   exact pow_norm_sq_le_D b hδ hsize hlov
 
-end LLL
+end LLLReduction

@@ -21,7 +21,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 open InnerProductSpace Finset RealInnerProductSpace Matrix
 
-namespace LLL
+namespace LLLReduction
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (b : ℕ → E)
 
@@ -139,4 +139,4 @@ theorem swaps_le {P : ℕ → ℝ} {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) {T
   rw [le_div_iff₀ hl, one_div, Real.log_inv]
   linarith
 
-end LLL
+end LLLReduction

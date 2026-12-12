@@ -19,7 +19,7 @@ A basis `b₀, b₁` is *Lagrange–Gauss reduced* if `‖b₀‖ ≤ ‖b₁‖
 
 open InnerProductSpace Finset RealInnerProductSpace
 
-namespace LLL
+namespace LLLReduction
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (b : ℕ → E)
 
@@ -108,4 +108,4 @@ theorem norm_le_of_reduced (hred : ‖b 0‖ ≤ ‖b 1‖) (hμ : |μ b 1 0| �
     nlinarith [norm_nonneg (b 0)]
   · exact hred.trans (norm_b₁_le_of_reduced b hred hμ c₀ c₁ hc₁)
 
-end LLL
+end LLLReduction

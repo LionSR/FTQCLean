@@ -21,7 +21,7 @@ import Mathlib.Algebra.Order.Round
 
 open InnerProductSpace Finset RealInnerProductSpace Submodule
 
-namespace LLL
+namespace LLLReduction
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -121,4 +121,4 @@ theorem abs_μ_sizeReduce_round {k j : ℕ} (hjk : j < k) (h : gs b j ≠ 0) :
   rw [μ_sizeReduce b hjk, μ_self b h, mul_one]
   exact abs_sub_round _
 
-end LLL
+end LLLReduction

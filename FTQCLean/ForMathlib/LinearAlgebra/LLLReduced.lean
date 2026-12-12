@@ -28,7 +28,7 @@ orthogonalisation and `μᵢⱼ = ⟪bᵢ, b*ⱼ⟫ / ‖b*ⱼ‖²`.
 
 open InnerProductSpace Finset RealInnerProductSpace
 
-namespace LLL
+namespace LLLReduction
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (b : ℕ → E)
 
@@ -140,4 +140,4 @@ theorem lll_approx {n : ℕ} {δ : ℝ} (hδ : 1 / 4 < δ) (hδ1 : δ ≤ 1)
   refine h1.trans (mul_le_mul (pow_le_pow_right₀ hα (by omega)) h2 (sq_nonneg _)
     (by positivity))
 
-end LLL
+end LLLReduction

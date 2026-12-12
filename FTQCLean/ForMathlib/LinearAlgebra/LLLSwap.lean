@@ -24,7 +24,7 @@ Hence the LLL potential `∏ᵢ ∏_{j<i} ‖b*ⱼ‖²` drops by a factor `δ` 
 
 open InnerProductSpace Finset RealInnerProductSpace Submodule
 
-namespace LLL
+namespace LLLReduction
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (b : ℕ → E) (k : ℕ)
 
@@ -194,4 +194,4 @@ theorem norm_u_sq_mul_norm_w_sq :
     rw [hw, ν, inner_gs_k_u, mul_sub, ← mul_assoc, mul_div_cancel₀ _ hpos.ne', norm_u_sq]
     ring
 
-end LLL
+end LLLReduction

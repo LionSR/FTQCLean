@@ -26,7 +26,7 @@ coordinates along `b*ₖ`, `k > j`.
 
 open InnerProductSpace Finset RealInnerProductSpace
 
-namespace LLL
+namespace LLLReduction
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (b : ℕ → E)
 
@@ -81,4 +81,4 @@ theorem nearest_plane_dist (n : ℕ) (τ : ℕ → ℝ) : ∃ c : ℕ → ℤ,
   have := sq_le_sq' (abs_le.1 (he j)).1 (abs_le.1 (he j)).2
   linarith
 
-end LLL
+end LLLReduction

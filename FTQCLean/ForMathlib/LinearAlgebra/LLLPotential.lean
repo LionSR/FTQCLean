@@ -23,7 +23,7 @@ Let `Dᵢ = ∏_{j<i} ‖b*ⱼ‖²` (the Gram determinant of `b₀, …, b_{i-1
 
 open InnerProductSpace Finset RealInnerProductSpace
 
-namespace LLL
+namespace LLLReduction
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (b : ℕ → E) (k : ℕ)
 
@@ -99,4 +99,4 @@ theorem potential_swap_lt {n : ℕ} (hk : k + 1 ≤ n) {δ : ℝ}
     nlinarith
   exact lt_of_mul_lt_mul_right key hDk1.le
 
-end LLL
+end LLLReduction

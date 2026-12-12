@@ -20,7 +20,7 @@ With `b*ᵢ` the Gram–Schmidt vectors and `μᵢⱼ` the Gram–Schmidt coeffi
 
 open InnerProductSpace Finset RealInnerProductSpace
 
-namespace LLL
+namespace LLLReduction
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (b : ℕ → E)
 
@@ -162,4 +162,4 @@ theorem prod_norm_sq_le {n : ℕ} {δ : ℝ} (hδ : 1 / 4 < δ) (hδ1 : δ ≤ 1
         rw [prod_mul_distrib, prod_pow_eq_pow_sum]
     _ = _ := by rw [sum_range_id]
 
-end LLL
+end LLLReduction
