@@ -1055,6 +1055,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.CauchyDeterminant
 import FTQCLean.ForMathlib.LinearAlgebra.CayleyTransform
 import FTQCLean.ForMathlib.LinearAlgebra.HankelMoment
 import FTQCLean.ForMathlib.LinearAlgebra.KacMurdockSzego
+import FTQCLean.ForMathlib.LinearAlgebra.Aczel
 import FTQCLean.ForMathlib.LinearAlgebra.ChungDiameter
 import FTQCLean.ForMathlib.LinearAlgebra.TannerVertexExpansion
 import FTQCLean.ForMathlib.LinearAlgebra.SchurTest
