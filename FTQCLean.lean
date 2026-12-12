@@ -954,6 +954,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.KyFanSubadditive
 import FTQCLean.ForMathlib.LinearAlgebra.PerronFrobeniusSymm
 import FTQCLean.ForMathlib.LinearAlgebra.GraphSpectrumBounds
 import FTQCLean.ForMathlib.LinearAlgebra.BipartiteSpectrum
+import FTQCLean.ForMathlib.LinearAlgebra.LaplacianSpectrum
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
