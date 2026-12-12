@@ -3,6 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
+import FTQCLean.FT.Schema.LogicalTeleport
 import FTQCLean.FT.Tower.CSSInputPauli
 
 /-!
@@ -28,15 +29,19 @@ The coefficients are not covariant under `U` itself: for the Hadamard gate `H` o
 `H A(0, 0) H = |0⟩⟨0| + |0⟩⟨1|` has the coefficients `1/2, 1/2, 1/2, -1/2` at the four points,
 while `A(0, 0)` has the single coefficient `1` at `(0, 0)`. So `ppCoef (U ρ U†)` is in general
 not `ppCoef ρ` moved by `Γ⁻¹`, and the coefficients of `Φ_U` are in general not supported on the
-graph `Γ u₁ = u₂`. What holds for every Pauli normalizer is:
+graph `Γ u₁ = u₂`. For the phase gate `S` they are not even real: `S A(0, 0) S†` has the
+coefficients `(1 ± i)/2` at `(0, 0)` and `(0, 1)`. What holds for every Pauli normalizer is:
 
 * covariance under the Pauli operators, with the phases `c` cancelling in `c c̄ = 1`
   (`PhaseTeleport.ppCoef_conj_pmat_conj`);
 * the coefficients of `Φ_U` are `4^{-n}` times the coefficients of `U A(u₁) U†` at `u₂`
   (`PhaseTeleport.ppCoef_teleState`).
 
-These two facts give the teleportation identity. For `U = 1` the coefficients of `Φ_U` are
-uniform on the diagonal `u₁ = u₂` (`PhaseTeleport.ppCoef_teleState_one`).
+These two facts give the teleportation identity, in which the phases appear nowhere. For a
+logical CNOT circuit `|x⟩ ↦ |M x⟩` (`LogicalTeleport.permMat`, the phases are trivial and
+`U = 1` is the case `M = 1`) the calculus is covariant: the coefficients are pushed forward
+along the frame map (`PhaseTeleport.sum_ppCoef_permMat_conj_mul`), and those of `Φ_U` are
+uniform, `4^{-n}`, on the graph of the frame map (`PhaseTeleport.ppCoef_teleState_permMat`).
 
 ## Main statements
 
@@ -44,6 +49,8 @@ uniform on the diagonal `u₁ = u₂` (`PhaseTeleport.ppCoef_teleState_one`).
 * `PhaseTeleport.ppCoef_conj_pmat_conj`: Pauli covariance through a Pauli normalizer.
 * `PhaseTeleport.sum_ppCoef_conj_mul`: the one-step teleportation identity.
 * `PhaseTeleport.sum_ppCoef_conj_spectator_mul`: the same with spectators.
+* `PhaseTeleport.ppCoef_teleState_permMat`, `PhaseTeleport.sum_ppCoef_permMat_conj_mul`: logical
+  CNOT circuits.
 -/
 
 open Matrix Finset CSSTower CSSInput
@@ -62,6 +69,19 @@ def bpt (x z : ι → Bool) : Symp ι F2 := Symp.mk (toF x) (toF z)
 theorem bpt_add (x z a b : ι → Bool) : bpt (x + a) (z + b) = bpt x z + bpt a b := by
   simp [bpt, toF_add]
 
+/-- `0 = x + a` for bit vectors exactly when `x` is `a` over `F2`. -/
+theorem zero_eq_add_ofF_iff (x : ι → Bool) (a : ι → F2) : 0 = x + ofF a ↔ toF x = a := by
+  constructor
+  · intro h
+    have h' := congrArg toF h
+    rw [toF_zero, toF_add, toF_ofF] at h'
+    rw [← add_zero (toF x), h', ← add_assoc, F2.vec_add_self, zero_add]
+  · rintro rfl
+    rw [ofF_toF]
+    funext q
+    simp only [Pi.add_apply, Pi.zero_apply]
+    cases x q <;> rfl
+
 theorem bpt_ofF (p : Symp ι F2) : bpt (ofF (Symp.x p)) (ofF (Symp.z p)) = p := by
   simp [bpt, toF_ofF]
 
@@ -74,7 +94,7 @@ theorem sum_add_right (f : (ι → Bool) → (ι → Bool) → ℂ) (a b : ι �
   exact Fintype.sum_equiv (Equiv.addRight b) _ _ fun z => rfl
 
 /-- A sum over the functions on `ι ⊕ κ` is a double sum over their two restrictions. -/
-theorem sum_sumArrow {κ R M : Type} [Fintype κ] [Fintype R] [DecidableEq κ] [DecidableEq R]
+theorem sum_sumArrow {κ R M : Type} [Fintype κ] [Fintype R] [DecidableEq κ]
     [AddCommMonoid M] (f : (ι ⊕ κ → R) → M) :
     ∑ u, f u = ∑ a : ι → R, ∑ b : κ → R, f (Sum.elim a b) := by
   rw [← Fintype.sum_prod_type']
@@ -109,6 +129,63 @@ theorem sum_ppCoef_conj_mul_eq (V ρ : Matrix (Q → F2) (Q → F2) ℂ)
     ((Equiv.prodComm _ _).trans (Equiv.prodAssoc _ _ _))) _ _ fun _ => by simp [mul_assoc]
 
 end Expansion
+
+/-! ### Tensor products along `ι ⊕ κ` -/
+
+section SumTensor
+
+variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
+
+/-- **The tensor product along a sum of registers**: the entry at `(u, v)` is the product of the
+entries of `σ` at the restrictions to `ι` and of `τ` at the restrictions to `κ`. -/
+noncomputable def sumTensor (σ : Matrix (ι → F2) (ι → F2) ℂ) (τ : Matrix (κ → F2) (κ → F2) ℂ) :
+    Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ :=
+  Matrix.of fun u v => σ (fun q => u (Sum.inl q)) (fun q => v (Sum.inl q)) *
+    τ (fun q => u (Sum.inr q)) (fun q => v (Sum.inr q))
+
+theorem sumTensor_mul (σ σ' : Matrix (ι → F2) (ι → F2) ℂ) (τ τ' : Matrix (κ → F2) (κ → F2) ℂ) :
+    sumTensor σ τ * sumTensor σ' τ' = sumTensor (σ * σ') (τ * τ') := by
+  ext u v
+  simp only [Matrix.mul_apply, sumTensor, of_apply]
+  rw [sum_sumArrow, Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+  simp only [Sum.elim_inl, Sum.elim_inr]
+  ring
+
+omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
+theorem conjTranspose_sumTensor (σ : Matrix (ι → F2) (ι → F2) ℂ)
+    (τ : Matrix (κ → F2) (κ → F2) ℂ) : (sumTensor σ τ)ᴴ = sumTensor σᴴ τᴴ := by
+  ext u v
+  simp [sumTensor]
+
+/-- **The coefficients of a tensor product along `ι ⊕ κ`** are the products of the coefficients
+of the factors at the restricted points. -/
+theorem ppCoef_sumTensor (σ : Matrix (ι → F2) (ι → F2) ℂ) (τ : Matrix (κ → F2) (κ → F2) ℂ)
+    (x₁ z₁ : ι → Bool) (x₂ z₂ : κ → Bool) :
+    ppCoef (sumTensor σ τ) (Sum.elim x₁ x₂) (Sum.elim z₁ z₂) = ppCoef σ x₁ z₁ * ppCoef τ x₂ z₂ :=
+  by
+  unfold ppCoef sumTensor
+  rw [Fintype.card_sum, pow_add, mul_inv, sum_sumArrow, mul_mul_mul_comm, Finset.sum_mul_sum]
+  simp only [of_apply, toF_elim, Sum.elim_inl, Sum.elim_inr, ← Sum.elim_add_add,
+    sumElim_dotProduct_sumElim, sg_add]
+  congr 1
+  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+  ring
+
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- The phase-point operator of a point of `ι ⊕ κ` is the tensor product of those of its
+restrictions. -/
+theorem ppoB_elim (x₁ z₁ : ι → Bool) (x₂ z₂ : κ → Bool) :
+    ppoB (Sum.elim x₁ x₂) (Sum.elim z₁ z₂) = sumTensor (ppoB x₁ z₁) (ppoB x₂ z₂) := by
+  ext u v
+  obtain ⟨a, b, rfl⟩ : ∃ a b, u = Sum.elim a b := ⟨_, _, (Sum.elim_comp_inl_inr u).symm⟩
+  obtain ⟨a', b', rfl⟩ : ∃ a b, v = Sum.elim a b := ⟨_, _, (Sum.elim_comp_inl_inr v).symm⟩
+  simp only [ppoB, ppo_apply, sumTensor, of_apply, toF_elim, Sum.elim_inl, Sum.elim_inr,
+    ← Sum.elim_add_add, sumElim_dotProduct_sumElim, sg_add, Sum.elim_eq_iff]
+  by_cases h₁ : a' = toF x₁ <;> by_cases h₂ : b' = toF x₂ <;>
+    simp only [h₁, h₂, ↓reduceIte, and_self, and_false, false_and, mul_zero, zero_mul]
+
+end SumTensor
 
 /-! ### Pauli normalizers -/
 
@@ -174,15 +251,185 @@ noncomputable def teleState (U : Matrix (ι → F2) (ι → F2) ℂ) :
     (U (fun q => u (Sum.inr q)) (fun q => u (Sum.inl q)) *
       star (U (fun q => v (Sum.inr q)) (fun q => v (Sum.inl q))))
 
+/-- **The coefficients of the vectorization state**: the coefficient of `Φ_U` at the pair point
+`(u₁, u₂)` is `4^{-n}` times the coefficient of `U A(u₁) U†` at `u₂`. It is signed, and for a
+gate that is not a logical CNOT circuit it is in general not supported on the graph of the frame
+map. -/
 theorem ppCoef_teleState (U : Matrix (ι → F2) (ι → F2) ℂ) (x₁ z₁ x₂ z₂ : ι → Bool) :
     ppCoef (teleState U) (Sum.elim x₁ x₂) (Sum.elim z₁ z₂) =
       ((2 : ℂ) ^ Fintype.card ι)⁻¹ ^ 2 * ppCoef (U * ppoB x₁ z₁ * Uᴴ) x₂ z₂ := by
   unfold ppCoef teleState
   rw [Fintype.card_sum, sum_sumArrow]
   simp only [of_apply, toF_elim, Sum.elim_inl, Sum.elim_inr]
-  simp only [← Sum.elim_add_add, sumElim_dotProduct_sumElim, sg_add, Matrix.mul_apply, ppoB, ppo_apply, conjTranspose_apply]
-  done
+  simp only [← Sum.elim_add_add, sumElim_dotProduct_sumElim, sg_add, Matrix.mul_apply, ppoB,
+    ppo_apply, conjTranspose_apply, mul_ite, mul_zero, Finset.sum_ite_irrel,
+    Finset.sum_const_zero, ite_mul, zero_mul, Finset.sum_ite_eq']
+  rw [Finset.sum_comm, pow_add]
+  simp only [Finset.mul_sum, Finset.sum_mul, Finset.mem_univ, ite_true]
+  refine Finset.sum_congr rfl fun s₂ _ => Finset.sum_congr rfl fun s₁ _ => ?_
+  ring
 
 end TeleState
+
+/-! ### One step of gate teleportation -/
+
+section Teleport
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {U : Matrix (ι → F2) (ι → F2) ℂ}
+  {Γ : Symp ι F2 → Symp ι F2}
+
+/-- **Teleporting a phase-point operator**: the coefficients of `U A(d) U†`, weighted by `G`, are
+the coefficients of the vectorization state `Φ_U` at the pair points `(u₁, u₂)`, weighted by `G`
+at `Γ u₁ + u₂ + Γ d`. -/
+theorem sum_ppCoef_conj_ppoB_mul
+    (hU : ∀ p, ∃ c : ℂ, ‖c‖ = 1 ∧ U * pmat (Symp.x p) (Symp.z p) =
+      c • (pmat (Symp.x (Γ p)) (Symp.z (Γ p)) * U))
+    (x z : ι → Bool) (G : Symp ι F2 → ℂ) :
+    ∑ x', ∑ z', ppCoef (U * ppoB x z * Uᴴ) x' z' * G (bpt x' z') =
+      ∑ x₁, ∑ z₁, ∑ x₂, ∑ z₂, ppCoef (teleState U) (Sum.elim x₁ x₂) (Sum.elim z₁ z₂) *
+        G (Γ (bpt x₁ z₁) + bpt x₂ z₂ + Γ (bpt x z)) := by
+  set c : ℂ := ((2 : ℂ) ^ Fintype.card ι)⁻¹
+  have key : ∀ x₁ z₁ : ι → Bool, ∑ x₂, ∑ z₂, ppCoef (teleState U) (Sum.elim x₁ x₂)
+      (Sum.elim z₁ z₂) * G (Γ (bpt x₁ z₁) + bpt x₂ z₂ + Γ (bpt x z)) = c ^ 2 *
+        ∑ x₂, ∑ z₂, ppCoef (U * ppoB 0 0 * Uᴴ) x₂ z₂ * G (bpt x₂ z₂ + Γ (bpt x z)) := by
+    intro x₁ z₁
+    conv_rhs => rw [← sum_add_right _ (ofF (Symp.x (Γ (bpt x₁ z₁))))
+      (ofF (Symp.z (Γ (bpt x₁ z₁))))]
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun x₂ _ => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun z₂ _ => ?_
+    rw [ppCoef_teleState, ppCoef_conj_ppoB hU, bpt_add, bpt_ofF,
+      add_comm (Γ (bpt x₁ z₁)) (bpt x₂ z₂)]
+    ring
+  have hS : ∑ x₂, ∑ z₂, ppCoef (U * ppoB 0 0 * Uᴴ) x₂ z₂ * G (bpt x₂ z₂ + Γ (bpt x z)) =
+      ∑ x', ∑ z', ppCoef (U * ppoB x z * Uᴴ) x' z' * G (bpt x' z') := by
+    rw [← sum_add_right _ (ofF (Symp.x (Γ (bpt x z)))) (ofF (Symp.z (Γ (bpt x z))))]
+    refine Finset.sum_congr rfl fun x' _ => Finset.sum_congr rfl fun z' _ => ?_
+    rw [ppCoef_conj_ppoB hU x z, bpt_add, bpt_ofF, add_assoc, F2.vec_add_self, add_zero]
+  simp only [key, Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_bool,
+    nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat, ← hS]
+  simp only [c]
+  field_simp
+
+/-- **One step of gate teleportation in the phase-point calculus** (Gottesman
+arXiv:1310.2984, Section 6, l.441). Let `U` normalize the Pauli operators with the frame map `Γ`,
+`U X^a Z^b = c X^{a'} Z^{b'} U`, `(a' | b') = Γ (a | b)`, `|c| = 1`. Then the coefficients of
+`U ρ U†`, weighted by any `G`, are the products of the coefficients of `ρ` at the data point `d`
+and of the vectorization state `Φ_U` at the pair point `(u₁, u₂)`, weighted by `G` at
+`Γ u₁ + u₂ + Γ d`: the phase-point coefficients of the teleported state are the signed
+pushforward of those of `ρ ⊗ Φ_U` under the map of the Pauli frame of the teleported gate. -/
+theorem sum_ppCoef_conj_mul
+    (hU : ∀ p, ∃ c : ℂ, ‖c‖ = 1 ∧ U * pmat (Symp.x p) (Symp.z p) =
+      c • (pmat (Symp.x (Γ p)) (Symp.z (Γ p)) * U))
+    (ρ : Matrix (ι → F2) (ι → F2) ℂ) (G : Symp ι F2 → ℂ) :
+    ∑ x, ∑ z, ppCoef (U * ρ * Uᴴ) x z * G (bpt x z) =
+      ∑ x, ∑ z, ∑ x₁, ∑ z₁, ∑ x₂, ∑ z₂, ppCoef ρ x z *
+        ppCoef (teleState U) (Sum.elim x₁ x₂) (Sum.elim z₁ z₂) *
+          G (Γ (bpt x₁ z₁) + bpt x₂ z₂ + Γ (bpt x z)) := by
+  rw [sum_ppCoef_conj_mul_eq U ρ fun x z => G (bpt x z)]
+  simp only [sum_ppCoef_conj_ppoB_mul hU]
+  simp only [Finset.mul_sum, mul_assoc]
+
+/-- **One step of gate teleportation with spectators** (Gottesman arXiv:1310.2984, Section 6,
+l.441). The data register `ι` is part of the register `ι ⊕ κ`, the gate `U ⊗ 1` acts on `ι`
+only, and `U` normalizes the Pauli operators with the frame map `Γ`. Then the coefficients of
+`(U ⊗ 1) ρ (U ⊗ 1)†`, weighted by `G` at the restrictions of the point to `ι` and to `κ`, are the
+products of the coefficients of `ρ` at `d` and of `Φ_U` at `(u₁, u₂)`, weighted by `G` at
+`Γ u₁ + u₂ + Γ d_ι` on `ι` and at the unchanged `d_κ` on `κ`. -/
+theorem sum_ppCoef_conj_spectator_mul {κ : Type} [Fintype κ] [DecidableEq κ]
+    (hU : ∀ p, ∃ c : ℂ, ‖c‖ = 1 ∧ U * pmat (Symp.x p) (Symp.z p) =
+      c • (pmat (Symp.x (Γ p)) (Symp.z (Γ p)) * U))
+    (ρ : Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ) (G : Symp ι F2 → Symp κ F2 → ℂ) :
+    ∑ x, ∑ z, ppCoef (sumTensor U 1 * ρ * (sumTensor U 1)ᴴ) x z *
+        G (bpt (x ∘ Sum.inl) (z ∘ Sum.inl)) (bpt (x ∘ Sum.inr) (z ∘ Sum.inr)) =
+      ∑ x, ∑ z, ∑ x₁, ∑ z₁, ∑ x₂, ∑ z₂, ppCoef ρ x z *
+        ppCoef (teleState U) (Sum.elim x₁ x₂) (Sum.elim z₁ z₂) *
+          G (Γ (bpt x₁ z₁) + bpt x₂ z₂ + Γ (bpt (x ∘ Sum.inl) (z ∘ Sum.inl)))
+            (bpt (x ∘ Sum.inr) (z ∘ Sum.inr)) := by
+  rw [sum_ppCoef_conj_mul_eq (sumTensor U 1) ρ fun x z =>
+    G (bpt (x ∘ Sum.inl) (z ∘ Sum.inl)) (bpt (x ∘ Sum.inr) (z ∘ Sum.inr))]
+  simp only [← Finset.mul_sum, mul_assoc]
+  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun z _ => ?_
+  congr 1
+  obtain ⟨a, b, rfl⟩ : ∃ a b, x = Sum.elim a b := ⟨_, _, (Sum.elim_comp_inl_inr x).symm⟩
+  obtain ⟨a', b', rfl⟩ : ∃ a b, z = Sum.elim a b := ⟨_, _, (Sum.elim_comp_inl_inr z).symm⟩
+  rw [ppoB_elim, conjTranspose_sumTensor, sumTensor_mul, sumTensor_mul, conjTranspose_one,
+    Matrix.one_mul, Matrix.mul_one, sum_sumArrow]
+  simp only [sum_sumArrow, Sum.elim_comp_inl, Sum.elim_comp_inr, ppCoef_sumTensor, ppCoef_ppoB,
+    ite_and, mul_ite, ite_mul, mul_zero, zero_mul, mul_one, Finset.sum_ite_irrel,
+    Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true, ← Matrix.mul_assoc]
+  exact sum_ppCoef_conj_ppoB_mul hU a a' fun p => G p (bpt b b')
+
+end Teleport
+
+/-! ### Gates permuting the computational basis -/
+
+section Perm
+
+open LogicalTeleport
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+
+/-- A logical CNOT circuit `|x⟩ ↦ |M x⟩` normalizes the Pauli operators with the frame map
+`(a | b) ↦ (M a | M^{-T} b)`, with trivial phases. -/
+theorem permMat_normalizes (M : (ι → F2) ≃ₗ[F2] (ι → F2)) (p : Symp ι F2) :
+    ∃ c : ℂ, ‖c‖ = 1 ∧ permMat M * pmat (Symp.x p) (Symp.z p) =
+      c • (pmat (Symp.x (permFrame M p)) (Symp.z (permFrame M p)) * permMat M) :=
+  ⟨1, norm_one, by rw [one_smul, permMat_mul_pmat]; rfl⟩
+
+/-- A logical CNOT circuit fixes the phase-point operator `A(0, 0) = ∑_u |u⟩⟨0|`. -/
+theorem permMat_conj_ppoB_zero (M : (ι → F2) ≃ₗ[F2] (ι → F2)) :
+    permMat M * ppoB 0 0 * (permMat M)ᴴ = ppoB 0 0 := by
+  ext u v
+  simp only [permMat, Matrix.mul_apply, of_apply, ppo_apply, toF_zero, add_zero,
+    zero_dotProduct, sg_zero, mul_ite, mul_one, mul_zero, sum_ite_irrel, sum_boole,
+    sum_const_zero, conjTranspose_apply, RCLike.star_def, MonoidWithZeroHom.map_ite_one_zero]
+  rw [Finset.sum_eq_single 0 (fun x _ hx => by simp [hx]) (by simp)]
+  have hcard : (Finset.univ.filter fun x => u = M x).card = 1 := by
+    rw [Finset.card_eq_one]
+    exact ⟨M.symm u, by ext x; simp [LinearEquiv.eq_symm_apply, eq_comm]⟩
+  simp [hcard]
+
+/-- **A logical CNOT circuit is covariant in the phase-point calculus**: it moves `A(d)` to the
+single point `permFrame M d`, with coefficient `1`. -/
+theorem ppCoef_permMat_conj_ppoB (M : (ι → F2) ≃ₗ[F2] (ι → F2)) (x z x' z' : ι → Bool) :
+    ppCoef (permMat M * ppoB x z * (permMat M)ᴴ) x' z' =
+      if bpt x' z' = permFrame M (bpt x z) then 1 else 0 := by
+  rw [ppCoef_conj_ppoB (permMat_normalizes M), permMat_conj_ppoB_zero, ppCoef_ppoB]
+  refine if_congr ?_ rfl rfl
+  rw [zero_eq_add_ofF_iff, zero_eq_add_ofF_iff, Symp.ext_xz_iff]
+  rfl
+
+/-- **Sanity check: for a logical CNOT circuit the vectorization state is supported on the
+graph of the frame map.** The coefficients of `Φ_M` are `4^{-n}` on the pair points with
+`u₂ = permFrame M u₁` and vanish elsewhere; the phases are trivial. -/
+theorem ppCoef_teleState_permMat (M : (ι → F2) ≃ₗ[F2] (ι → F2)) (x₁ z₁ x₂ z₂ : ι → Bool) :
+    ppCoef (teleState (permMat M)) (Sum.elim x₁ x₂) (Sum.elim z₁ z₂) =
+      if bpt x₂ z₂ = permFrame M (bpt x₁ z₁) then ((2 : ℂ) ^ Fintype.card ι)⁻¹ ^ 2 else 0 := by
+  rw [ppCoef_teleState, ppCoef_permMat_conj_ppoB, mul_ite, mul_one, mul_zero]
+
+/-- **Sanity check: a logical CNOT circuit pushes the coefficients forward along its frame
+map.** The weighted coefficients of `P_M ρ P_M†` are those of `ρ` with the weight read at
+`permFrame M d`. -/
+theorem sum_ppCoef_permMat_conj_mul (M : (ι → F2) ≃ₗ[F2] (ι → F2))
+    (ρ : Matrix (ι → F2) (ι → F2) ℂ) (G : Symp ι F2 → ℂ) :
+    ∑ x, ∑ z, ppCoef (permMat M * ρ * (permMat M)ᴴ) x z * G (bpt x z) =
+      ∑ x, ∑ z, ppCoef ρ x z * G (permFrame M (bpt x z)) := by
+  rw [sum_ppCoef_conj_mul_eq (permMat M) ρ fun x z => G (bpt x z)]
+  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun z _ => ?_
+  congr 1
+  simp only [ppCoef_permMat_conj_ppoB, ite_mul, one_mul, zero_mul, ← Fintype.sum_prod_type']
+  set p := permFrame M (bpt x z)
+  rw [Finset.sum_eq_single (ofF (Symp.x p), ofF (Symp.z p))]
+  · simp only [bpt_ofF, ↓reduceIte]
+  · rintro ⟨a, b⟩ _ hab
+    refine ite_eq_right_iff.mpr fun h => absurd ?_ hab
+    rw [← bpt_ofF p] at h
+    obtain ⟨ha, hb⟩ := Symp.mk_inj.mp h
+    exact Prod.ext (toF_injective ha) (toF_injective hb)
+  · simp
+
+end Perm
 
 end PhaseTeleport

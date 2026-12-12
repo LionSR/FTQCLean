@@ -962,6 +962,7 @@ import FTQCLean.FT.SafeSwapFigure
 import FTQCLean.FT.Schema.Law
 import FTQCLean.FT.Schema.LogicalCSSLaw
 import FTQCLean.FT.Schema.LogicalTeleport
+import FTQCLean.FT.Schema.PhaseTeleport
 import FTQCLean.FT.SimultaneousClifford
 import FTQCLean.FT.SingleShotBlocks
 import FTQCLean.FT.SingleShotBlocksLogical
