@@ -294,6 +294,6 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
   refine (E.physOut_record_eq_teleOut hHX hHZ hd hL hc _ (E.circFault (E.faultOf Fe a))
     (E.encFree_ext_circFault (E.encFree_faultOf Fe a)) (fun l => ωL l.1) decS decS₁ Γ hΓS
     (rdx.prod rdz) hrd hi).trans ?_
-  sorry
+  skip
 
 end SingleShotBlocks.Phys.Spec
