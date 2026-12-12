@@ -12,6 +12,8 @@ Let `f` be four times differentiable on `ℝ` with `|f⁽⁴⁾| ≤ ζ`.
 
 * `simpson_error_le`: for `a ≤ b`,
   `|∫_a^b f - (b - a)/6 (f(a) + 4 f((a + b)/2) + f(b))| ≤ ζ (b - a)⁵ / 2880`.
+* `composite_simpson_error_le`: with `N` panels of width `h = (b - a)/N` the error is at most
+  `ζ (b - a)⁵ / (2880 N⁴)`.
 
 **Proof.** With `c = (a + b)/2` put
 `φ(t) = ∫_{c-t}^{c+t} f - t/3 (f(c - t) + 4 f(c) + f(c + t))`. Then `φ(0) = φ'(0) = φ''(0) = 0`
@@ -121,5 +123,39 @@ theorem simpson_error_le {a b : ℝ} (hab : a ≤ b) :
   convert b0 using 2
   · ring
   · push_cast; ring
+
+include h₀ h₁ h₂ h₃ hζ in
+/-- **Composite Simpson's rule** with `N` panels: error at most `ζ (b - a)⁵ / (2880 N⁴)`. -/
+theorem composite_simpson_error_le {a b : ℝ} (hab : a ≤ b) {N : ℕ} (hN : 0 < N) :
+    |(∫ x in a..b, f x) - (b - a) / N / 6 * ∑ k ∈ Finset.range N,
+      (f (a + k * ((b - a) / N)) + 4 * f (a + (k + 1 / 2) * ((b - a) / N)) +
+        f (a + (k + 1) * ((b - a) / N)))| ≤ ζ * (b - a) ^ 5 / (2880 * N ^ 4) := by
+  have hfc : Continuous f := continuous_iff_continuousAt.2 fun x => (h₀ x).continuousAt
+  set h := (b - a) / N
+  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
+  have hh : 0 ≤ h := div_nonneg (by linarith) hNr.le
+  set x : ℕ → ℝ := fun k => a + k * h
+  have hx0 : x 0 = a := by simp [x]
+  have hxN : x N = b := by simp only [x, h]; field_simp; ring
+  have hint := sum_integral_adjacent_intervals (μ := MeasureTheory.volume) (f := f) (a := x)
+    (n := N) fun k _ => hfc.intervalIntegrable _ _
+  rw [hx0, hxN] at hint
+  rw [← hint, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  have hk : ∀ k ∈ Finset.range N, |(∫ y in x k..x (k + 1), f y) - h / 6 *
+      (f (x k) + 4 * f (a + (k + 1 / 2) * h) + f (x (k + 1)))| ≤
+      ζ * h ^ 5 / 2880 := fun k _ => by
+    have hle : x k ≤ x (k + 1) := by simp only [x]; push_cast; nlinarith
+    have := simpson_error_le h₀ h₁ h₂ h₃ hζ hle
+    have e1 : x (k + 1) - x k = h := by simp only [x]; push_cast; ring
+    have e2 : (x k + x (k + 1)) / 2 = a + (k + 1 / 2) * h := by simp only [x]; push_cast; ring
+    rwa [e1, e2] at this
+  refine (Finset.sum_le_sum fun k hk' => ?_).trans_eq (b := ∑ _k ∈ Finset.range N,
+    ζ * h ^ 5 / 2880) ?_
+  · convert hk k hk' using 4
+    simp only [x]; push_cast; ring_nf
+  · rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    simp only [h]
+    field_simp
 
 end SimpsonRule
