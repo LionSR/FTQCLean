@@ -24,8 +24,8 @@ every extra point of the pairs with halves of zero syndrome), the read-out at th
 `y + r` (`r` the residual errors of the towers) is the logical run of the read-outs of
 `y + r + R`, `R` the representatives of the residuals, in which step `k` is shifted by the
 read-out of the failure of the pair relation of its ancilla pair
-(`SingleShotCSS.teleOut_eq_pairLogicalRun_of_good`). If the subspaces of the residuals fix the
-pair states and the coefficients of the pair states live on points with halves of zero syndrome,
+(`SingleShotCSS.teleOut_eq_pairLogicalRun_of_good`). If every shift `r + R` stabilizes its pair
+state and the coefficients of the pair states live on points with halves of zero syndrome,
 the shift `r + R` is absorbed by the coefficients, and the Born law on the good sample is the
 signed pushforward `CSSInput.ppPush` of the coefficients of the pair states along that logical
 read-out.
@@ -371,8 +371,9 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
 set_option synthInstance.maxSize 4096 in
 /-- **The Born law of the engine on the pair states, on a good sample, is a signed pushforward**
 (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 5–7). Let the run of the sample be good
-(`SingleShotCSS.TeleInitGood`), let the residual subspaces `Sp`, `Sp0` fix the states `ρ c` of the
-pairs, and let the coefficients of every `ρ c` live on points with halves of zero syndrome. Then
+(`SingleShotCSS.TeleInitGood`), let the error of every tower `c` plus its representative on the
+region of the tower (`towerAnc`, `supportedRep`) stabilize the state `ρ c` of the pair, and let the
+coefficients of every `ρ c` live on points with halves of zero syndrome. Then
 the Born law of the engine on the pair states conjugated by the residual errors of the towers,
 with the faults of the cells of the sample, is the signed pushforward of the coefficients of the
 tensor product of the `ρ c` along the shifted logical run `Spec.pairLogicalOut` of the point,
@@ -404,7 +405,8 @@ theorem bornLawI_circJ_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
     (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
       decS decS₁ Γ E.effXE E.effZE X n Sp Sp0 E.init₁ E.init₂ (E.engSample X n ω))
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
-    (hfix : ∀ c, ∀ v ∈ Fin.append Sp Sp0 c, pairSymp.symm v ∈ stateStab (ρ c))
+    (hfix : ∀ c, pairSymp.symm (towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c)
+      (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) ∈ stateStab (ρ c))
     (hsupp : ∀ c x z, ppCoef (ρ c) x z ≠ 0 →
       hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
@@ -464,8 +466,6 @@ theorem bornLawI_circJ_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
       rep c) m.1.2)
   rw [← hrX, ← hrZ] at hc
   rw [hc]
-  have hv : ∀ c, pairSymp.symm (towerAnc X n ω c + rep c) ∈ stateStab (ρ c) :=
-    fun c => hfix c _ (hgood.1 c)
   have e : ∀ x z, (fun c => towerAnc X n ω c + bitPairVec x z c + rep c) =
       bitPairVec (x + fun p => ofF (Symp.x (pairSymp.symm (towerAnc X n ω p.1 + rep p.1))) p.2)
         (z + fun p => ofF (Symp.z (pairSymp.symm (towerAnc X n ω p.1 + rep p.1))) p.2) :=
@@ -473,7 +473,7 @@ theorem bornLawI_circJ_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
       rw [bitPairVec_add, bitPairVec_ofF (fun c => pairSymp.symm (towerAnc X n ω c + rep c)) c,
         LinearEquiv.apply_symm_apply, add_left_comm, add_assoc]
   simp only [e]
-  exact ppPush_sigmaTensor_shift (fun c => pairSymp.symm (towerAnc X n ω c + rep c)) hv
+  exact ppPush_sigmaTensor_shift (fun c => pairSymp.symm (towerAnc X n ω c + rep c)) hfix
     fun x z => fun m : fin => LogicalCSS.selPair (E.finalBasis m.1.2)
       (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.1.2)
 

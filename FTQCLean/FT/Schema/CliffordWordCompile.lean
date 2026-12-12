@@ -14,7 +14,7 @@ logical qubits by teleporting one block at a time through the state `(I ⊗ U)|�
 acting on that block, and by transversal CNOTs between blocks. This file compiles a logical
 Clifford circuit `C` on `Bd` data blocks into such a chain on the register of `Bd + 2` blocks
 (the data blocks first, then two spare blocks), and identifies the output law of the chain with
-the law `CliffordWord.cliffLaw` of `C`, at the logical level.
+the law `CliffordWord.cliffLawOn` of `C`, at the logical level.
 
 ## The compile pattern
 
@@ -45,10 +45,10 @@ A final pair with the identity gate clears the spare blocks also for the empty c
 * `CliffordWord.re_sum_readOut_outPairs`: the logical law of the chain of any nonempty list of
   pairs, from a product state of the data and the spare blocks.
 * `CliffordWord.re_sum_readOut_compile`: **the logical compile theorem**. The signed pushforward
-  of the phase-point coefficients of the input state (tensored with any trace-one state of the
-  spare blocks) and of the teleportation states of the gates, along the linked logical run with
-  every block read in its basis, is the law `cliffLaw` of `C` on the data blocks, with the spare
-  blocks reading `0`.
+  of the phase-point coefficients of any input matrix `σ` (tensored with any trace-one state of
+  the spare blocks) and of the teleportation states of the gates, along the linked logical run
+  with every block read in its basis, is the law `cliffLawOn σ` of `C` on the data blocks, with
+  the spare blocks reading `0`.
 * `CliffordWord.star_mixedVec_dotProduct_eq_mixedAmp`: the Born amplitude in the mixed basis is
   the amplitude `LogicalCSS.mixedAmp` with the dot product of the bits of a block;
   `CliffordWord.cliffLaw_eq_mixedAmp` is the law of a circuit in that form.
@@ -727,19 +727,20 @@ theorem re_sum_readOut_outPairs {T : ℕ} (P : List (OutPair Bd K)) (hP : P ≠ 
 and Section 6, l.441–447). Let `C` be a chain on the register of `Bd` data blocks and two spare
 blocks whose teleported gates and links are those of the compiled pairs `compileCliff hBd Cl` of
 a logical Clifford circuit `Cl` (Hadamard, phase and CNOT gates between any two logical qubits of
-the data blocks). Start from the input state `|in⟩⟨in|` of `inputVec inp` on the data blocks,
-tensored with any matrix `τ` of trace one on the spare blocks. Then the signed pushforward of the
-products of the phase-point coefficients of the initial state and of the vectorization states
-`teleState (U k)` of the gates, along the linked logical run of the chain with every block read in
-its basis `bas`, gives probability `0` to every outcome not reading `0` on the spare blocks, and
-on the others it is the law `cliffLaw inp bas Cl` of the circuit on the data blocks. -/
+the data blocks). Start from any matrix `σ` on the data blocks, tensored with any matrix `τ` of
+trace one on the spare blocks. Then the signed pushforward of the products of the phase-point
+coefficients of the initial state and of the vectorization states `teleState (U k)` of the gates,
+along the linked logical run of the chain with every block read in its basis `bas`, gives
+probability `0` to every outcome not reading `0` on the spare blocks, and on the others it is the
+law `cliffLawOn σ bas Cl` of the circuit on the data blocks. -/
 theorem re_sum_readOut_compile {T : ℕ} (hBd : 0 < Bd) (Cl : List (CliffStep Bd K))
     (C : TeleChain (Bd + 2) T (2 * (compileCliff hBd Cl).length))
     (hg : C.gate = outPairTele (compileCliff hBd Cl))
-    (hl : C.link = outPairLink (compileCliff hBd Cl)) (inp : Fin Bd → K → Bool)
+    (hl : C.link = outPairLink (compileCliff hBd Cl))
+    (σ : Matrix (Fin Bd × K → F2) (Fin Bd × K → F2) ℂ)
     {τ : Matrix (Fin 2 × K → F2) (Fin 2 × K → F2) ℂ} (hτ : trace τ = 1)
     (bas : Fin (Bd + 2) → Bool) (y : Fin (Bd + 2) → (K → F2) × (K → F2)) :
-    (∑ x, ∑ z, ppCoef (regTensor (vecMulVec (inputVec inp) (star (inputVec inp))) τ) x z *
+    (∑ x, ∑ z, ppCoef (regTensor σ τ) x z *
       ∑ u : Fin (2 * (compileCliff hBd Cl).length) → (K ⊕ K → Bool) × (K ⊕ K → Bool),
         (∏ k, ppCoef (teleState (CliffordCircuit.toMatrix (outPairGate (compileCliff hBd Cl) k)))
           (u k).1 (u k).2) *
@@ -748,10 +749,9 @@ theorem re_sum_readOut_compile {T : ℕ} (hBd : 0 < Bd) (Cl : List (CliffStep Bd
             CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k) (F (C.gate k).data))
           (2 * (compileCliff hBd Cl).length)) = y then 1 else 0).re =
       if ∀ j : Fin 2, y (Fin.natAdd Bd j) = 0 then
-        cliffLaw inp (fun i => bas (Fin.castAdd 2 i)) Cl (fun i => y (Fin.castAdd 2 i))
+        cliffLawOn σ (fun i => bas (Fin.castAdd 2 i)) Cl (fun i => y (Fin.castAdd 2 i))
       else 0 := by
-  rw [re_sum_readOut_outPairs _ (compileCliff_ne_nil hBd Cl) C hg hl _ hτ, outPairWord_compile,
-    mul_vecMulVec, vecMulVec_mul, ← star_mulVec]
+  rw [re_sum_readOut_outPairs _ (compileCliff_ne_nil hBd Cl) C hg hl _ hτ, outPairWord_compile]
   rfl
 
 end Law

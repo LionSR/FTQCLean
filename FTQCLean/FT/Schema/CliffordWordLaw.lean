@@ -23,7 +23,9 @@ state of a chain of teleported gates that teleports each gate out to a spare blo
 * `CliffordWord.CliffStep`: a step of a logical Clifford circuit on `Bd` blocks of `K` logical
   qubits (a CNOT, a Hadamard or a phase gate); `CliffordWord.cliffWord`: its unitary.
 * `CliffordWord.inputVec`: the product of `|0⟩` and `|+⟩` states; `CliffordWord.cliffLaw`: the
-  Born law of the word on that input, every block read in the `Z` or the `X` basis.
+  Born law of the word on that input, every block read in the `Z` or the `X` basis;
+  `CliffordWord.cliffLawOn`: the Born law of the word on any input matrix
+  (`CliffordWord.cliffLaw_eq_cliffLawOn`).
 * `CliffordWord.clearState`: the state with the blocks of a set replaced by `A(0, 0)`.
 
 ## Main statements
@@ -170,6 +172,22 @@ component), as `PhaseTeleport.mixedBorn` of the pure output state. -/
 noncomputable def cliffLaw (inp : Fin Bd → K → Bool) (bas : Fin Bd → Bool)
     (C : List (CliffStep Bd K)) : (Fin Bd → (K → F2) × (K → F2)) → ℝ :=
   mixedBorn (vecMulVec (cliffWord C *ᵥ inputVec inp) (star (cliffWord C *ᵥ inputVec inp))) bas
+
+/-- **The output law of a logical Clifford circuit on an input matrix** `σ` (Gottesman
+arXiv:1310.2984, Section 6, l.441–445): the Born law `PhaseTeleport.mixedBorn` of
+`U_C σ U_C†`, `U_C = cliffWord C`, every block `i` read in the logical `Z` basis
+(`bas i = false`) or the logical `X` basis (`bas i = true`). -/
+noncomputable def cliffLawOn (σ : Matrix (Fin Bd × K → F2) (Fin Bd × K → F2) ℂ)
+    (bas : Fin Bd → Bool) (C : List (CliffStep Bd K)) : (Fin Bd → (K → F2) × (K → F2)) → ℝ :=
+  mixedBorn (cliffWord C * σ * (cliffWord C)ᴴ) bas
+
+/-- The output law of a logical Clifford circuit on the input `inputVec inp` is its law on the
+input matrix `|in⟩⟨in|`. -/
+theorem cliffLaw_eq_cliffLawOn (inp : Fin Bd → K → Bool) (bas : Fin Bd → Bool)
+    (C : List (CliffStep Bd K)) :
+    cliffLaw inp bas C = cliffLawOn (vecMulVec (inputVec inp) (star (inputVec inp))) bas C := by
+  rw [cliffLawOn, mul_vecMulVec, vecMulVec_mul, ← star_mulVec]
+  rfl
 
 end Word
 
