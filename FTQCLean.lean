@@ -931,6 +931,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.FourierMotzkin
 import FTQCLean.ForMathlib.LinearAlgebra.LPDuality
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
 import FTQCLean.ForMathlib.LinearAlgebra.CourantFischer
+import FTQCLean.ForMathlib.LinearAlgebra.CauchyInterlacing
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
