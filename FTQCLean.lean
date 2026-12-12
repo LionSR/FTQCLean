@@ -1318,6 +1318,7 @@ import FTQCLean.ForMathlib.Combinatorics.FreimanRuzsaF2
 import FTQCLean.ForMathlib.Combinatorics.Meshulam
 import FTQCLean.ForMathlib.Combinatorics.ChangLemma
 import FTQCLean.ForMathlib.Combinatorics.BogolyubovChang
+import FTQCLean.ForMathlib.Combinatorics.SolymosiSumProduct
 import FTQCLean.ForMathlib.FiniteField.WeylQuadratic
 import FTQCLean.ForMathlib.FiniteField.GaussCircle
 import FTQCLean.ForMathlib.FiniteField.TotientRatio
