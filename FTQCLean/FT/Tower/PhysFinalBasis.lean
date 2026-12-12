@@ -234,7 +234,134 @@ theorem finalRank_lR_last (rk : Fin B → ℕ) (i : Fin B) (q : Q) :
     E.finalRank rk (E.lR (Fin.last T) i q) = rk i + 1 := by
   simp only [finalRank, lR, Fin.val_last, ↓reduceIte]
 
+theorem labPart_eq_two_iff {l : E.Lab} : E.labPart l = 2 ↔ ∃ i q, l = E.lR (Fin.last T) i q := by
+  constructor
+  · intro h
+    rcases l with (l | ⟨t, i, q⟩) | (x | x | x | x)
+    all_goals simp only [labPart] at h
+    all_goals try omega
+    split_ifs at h with ht
+    · exact ⟨i, q, by rw [show t = Fin.last T from Fin.ext ht]; rfl⟩
+    · omega
+  · rintro ⟨i, q, rfl⟩
+    simp [labPart, lR]
+
 variable [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ]
 
+/-! ### The final read-outs of the engine with the pairs as inputs -/
+
+omit [DecidableEq CX] [DecidableEq CZ] in
+/-- **The final read-outs come last in the program**, as the transversal measurement of every
+block live at the end. -/
+theorem prog_eq_append_finalSeg :
+    E.prog = (E.initSeg ++ E.roundsUpTo T) ++ E.finalSeg :=
+  rfl
+
+omit [DecidableEq CX] [DecidableEq CZ] in
+theorem labPart_ne_two_of_mem {x : E.Lab × Op (Qubit B T Q CX CZ)}
+    (hx : x ∈ E.initSeg ++ E.roundsUpTo T) : E.labPart x.1 ≠ 2 := by
+  rcases List.mem_append.1 hx with hx | hx
+  · obtain ⟨iq, -, hq⟩ := fst_mem_of_mem_map hx
+    rw [hq]
+    simp [labPart, l0]
+  · obtain ⟨t, -, hx⟩ := List.mem_flatMap.1 hx
+    split_ifs at hx with h
+    · rw [(mem_roundProg hx).2]
+      omega
+    · simp at hx
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+theorem eq_of_mem_finalSeg {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.finalSeg) :
+    ∃ i q, x = (E.lR (Fin.last T) i q, .meas (.inl (i, q))) := by
+  obtain ⟨i, -, hx⟩ := List.mem_flatMap.1 hx
+  split_ifs at hx
+  · obtain ⟨q, -, rfl⟩ := List.mem_map.1 hx
+    exact ⟨i, q, rfl⟩
+  · simp at hx
+
+omit [DecidableEq CX] [DecidableEq CZ] in
+/-- **The final read-outs come after every other location of the program.** -/
+theorem pairwise_prog_final :
+    E.prog.Pairwise fun x y => E.labPart x.1 = 2 → E.labPart y.1 = 2 := by
+  have hF : ∀ y ∈ E.finalSeg, E.labPart y.1 = 2 := fun y hy => by
+    obtain ⟨i, q, rfl⟩ := E.eq_of_mem_finalSeg hy
+    exact (E.labPart_eq_two_iff).2 ⟨i, q, rfl⟩
+  rw [prog_eq_append_finalSeg]
+  refine List.pairwise_append.2 ⟨?_, ?_, fun x _ y hy _ => hF y hy⟩
+  · exact List.pairwise_of_forall_mem_list fun x hx y _ h => absurd h (E.labPart_ne_two_of_mem hx)
+  · exact List.pairwise_of_forall_mem_list fun x _ y hy _ => hF y hy
+
+omit [DecidableEq CX] [DecidableEq CZ] in
+/-- A location of the program at a final read-out label is the measurement of its qubit. -/
+theorem eq_of_mem_prog_final {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.prog)
+    (h : E.labPart x.1 = 2) : ∃ i q, x = (E.lR (Fin.last T) i q, .meas (.inl (i, q))) := by
+  rw [prog_eq_append_finalSeg] at hx
+  rcases List.mem_append.1 hx with hx | hx
+  · exact absurd h (E.labPart_ne_two_of_mem hx)
+  · exact E.eq_of_mem_finalSeg hx
+
+/-- **The final read-outs come last in the engine with the pairs as inputs.** -/
+theorem pairwise_circProgJ_final :
+    E.circProgJ.Pairwise fun x y => E.labPart x.1.1 = 2 → E.labPart y.1.1 = 2 := by
+  have h1 : (unfoldL E.prog).Pairwise fun x y => E.labPart x.1 = 2 → E.labPart y.1 = 2 := by
+    have h := (List.pairwise_map (f := Prod.fst)
+      (R := fun l l' => E.labPart l = 2 → E.labPart l' = 2)).2 E.pairwise_prog_final
+    rw [← map_fst_unfoldL] at h
+    exact List.pairwise_map.1 h
+  exact (List.pairwise_pmap _).2 ((h1.filter _).imp fun h _ _ => h)
+
+/-- **The final read-outs of the engine with the pairs as inputs measure distinct qubits.** -/
+theorem circProgJ_final_meas : ∀ x ∈ E.circProgJ, ∀ y ∈ E.circProgJ, E.labPart x.1.1 = 2 →
+    E.labPart y.1.1 = 2 → x ≠ y → ∃ n n', x.2 = .meas n ∧ y.2 = .meas n' ∧ n ≠ n' := by
+  have key : ∀ x ∈ E.circProgJ, E.labPart x.1.1 = 2 → ∃ i q g,
+      x.1.1 = E.lR (Fin.last T) i q ∧ x.2 = .meas ((.inl (i, q) : Qubit B T Q CX CZ), g) := by
+    intro x hx h
+    obtain ⟨y, hy, rfl⟩ := List.mem_pmap.1 hx
+    obtain ⟨z, hz, g, rfl⟩ := mem_unfoldL (List.mem_filter.1 hy).1
+    obtain ⟨i, q, rfl⟩ := E.eq_of_mem_prog_final hz h
+    exact ⟨i, q, _, rfl, rfl⟩
+  intro x hx y hy hxf hyf hxy
+  obtain ⟨i, q, g, hl, ho⟩ := key x hx hxf
+  obtain ⟨i', q', g', hl', ho'⟩ := key y hy hyf
+  refine ⟨_, _, ho, ho', fun hn => hxy ?_⟩
+  have hiq := Sum.inl_injective (congrArg Prod.fst hn)
+  simp only [Prod.mk.injEq] at hiq
+  obtain ⟨rfl, rfl⟩ := hiq
+  have hlab : x.1 = y.1 := Subtype.ext (by rw [hl, hl'])
+  exact List.inj_on_of_nodup_map (E.circJ fun _ => ()).nodup hx hy hlab
+
+/-- **The Born rule of the engine with the pairs as inputs, with causally chosen final bases, is
+normalized** (Gottesman `arXiv:1310.2984v3`, Section 6, l.441: the correction depends on the
+result of the logical Bell measurement). Let the final basis `rule r i` of block `i` depend only
+on the record `r` at the labels before the final read-outs and at the final read-outs of the
+blocks of smaller rank `rk`. Then the Born probabilities of the records on the input `ρ`, each
+computed with the final bases chosen on that record, sum to `Re tr ρ`, for every Pauli fault
+pattern. -/
+theorem sum_adaptive_recDistI_circJ {Out : Type} (rdo : (E.Lab → Bool) → Out)
+    (rule : (E.labsJ → Bool) → Fin B → Bool) (rk : Fin B → ℕ)
+    (hrule : ∀ r r' i, (∀ l : E.labsJ, E.finalRank rk l.1 ≤ rk i → r l = r' l) →
+      rule r i = rule r' i)
+    (ρ : Matrix (E.Name → F2) (E.Name → F2) ℂ) (F : E.labsJ → Fault) :
+    ∑ r, recDistI (rebase (E.circJ rdo) fun l => (E.withFinal (rule r)).basis l.1) ρ F r =
+      (trace ρ).re := by
+  refine sum_adaptive_recDistI_of_final (E.circJ rdo) (fun l => decide (E.labPart l.1 = 2))
+    ?_ ?_ (rk := fun l => E.finalRank rk l.1) ?_ ?_ ρ F
+  · exact E.pairwise_circProgJ_final.imp fun h hx => decide_eq_true (h (of_decide_eq_true hx))
+  · intro x hx y hy hxf hyf
+    exact E.circProgJ_final_meas x hx y hy (of_decide_eq_true hxf) (of_decide_eq_true hyf)
+  · intro l hl
+    refine E.finalRank_of_ne rk fun i q he => ?_
+    rw [he] at hl
+    simp [labPart, lR] at hl
+  · intro r r' s h
+    by_cases hs : ∃ i q, s.1 = E.lR (Fin.last T) i q
+    · obtain ⟨i, q, hs⟩ := hs
+      rw [hs]
+      refine (((E.withFinal (rule r)).basis_lR_last i q).trans
+        (hrule r r' i fun l hl => h l ?_)).trans ((E.withFinal (rule r')).basis_lR_last i q).symm
+      rw [hs, finalRank_lR_last]
+      omega
+    · push Not at hs
+      simp only [E.basis_withFinal_of_ne _ hs]
 
 end SingleShotBlocks.Phys.Spec
