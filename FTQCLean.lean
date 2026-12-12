@@ -1210,6 +1210,7 @@ import FTQCLean.ForMathlib.Combinatorics.SurjectionCount
 import FTQCLean.ForMathlib.Combinatorics.StirlingFirstPoly
 import FTQCLean.ForMathlib.Combinatorics.StirlingOrthogonality
 import FTQCLean.ForMathlib.Combinatorics.BellStirling
+import FTQCLean.ForMathlib.LinearAlgebra.SylvesterCriterion
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
