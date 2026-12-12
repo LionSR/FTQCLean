@@ -1150,6 +1150,7 @@ import FTQCLean.ForMathlib.Probability.GoodTuring
 import FTQCLean.ForMathlib.Probability.HutchinsonTrace
 import FTQCLean.ForMathlib.Probability.ArcsineLaw
 import FTQCLean.ForMathlib.Combinatorics.BellPartitions
+import FTQCLean.ForMathlib.Combinatorics.EulerCircuit
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
