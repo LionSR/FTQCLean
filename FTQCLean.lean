@@ -958,6 +958,7 @@ import FTQCLean.ForMathlib.Learning.EnvyFreeCake
 import FTQCLean.ForMathlib.Learning.Agreement
 import FTQCLean.ForMathlib.Learning.BackwardInduction
 import FTQCLean.ForMathlib.Learning.AutoDiff
+import FTQCLean.ForMathlib.LinearAlgebra.RayleighQuadratic
 import FTQCLean.ForMathlib.Combinatorics.BoundedDifferences
 import FTQCLean.ForMathlib.Combinatorics.RademacherComplexity
 import FTQCLean.ForMathlib.Combinatorics.CauchyBinet
