@@ -615,6 +615,7 @@ import FTQCLean.ForMathlib.Combinatorics.HypercubeIsoperimetry
 import FTQCLean.ForMathlib.Combinatorics.MoonMoser
 import FTQCLean.ForMathlib.Combinatorics.Bonami
 import FTQCLean.ForMathlib.Combinatorics.KKL
+import FTQCLean.ForMathlib.Combinatorics.TalagrandInfluence
 import FTQCLean.ForMathlib.Combinatorics.FriedgutJunta
 import FTQCLean.ForMathlib.Combinatorics.MonotoneInfluence
 import FTQCLean.ForMathlib.Combinatorics.ArrowKalai
