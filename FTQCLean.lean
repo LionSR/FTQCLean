@@ -960,6 +960,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.BipartiteSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianConnectivity
 import FTQCLean.ForMathlib.LinearAlgebra.RichardsonIteration
+import FTQCLean.ForMathlib.LinearAlgebra.GraphWalks
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
