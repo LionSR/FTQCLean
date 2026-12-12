@@ -904,6 +904,7 @@ import FTQCLean.ForMathlib.Numerics.Kantorovich
 import FTQCLean.ForMathlib.Numerics.InterpolationError
 import FTQCLean.ForMathlib.Numerics.ChebyshevInterpolation
 import FTQCLean.ForMathlib.Numerics.ChebyshevAcceleration
+import FTQCLean.ForMathlib.Numerics.ConjugateGradientRate
 import FTQCLean.ForMathlib.Learning.TeachingDimension
 import FTQCLean.ForMathlib.Learning.PseudoDimension
 import FTQCLean.ForMathlib.Learning.Halpern
