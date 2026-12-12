@@ -982,6 +982,7 @@ import FTQCLean.ForMathlib.Learning.EvolutionaryStability
 import FTQCLean.ForMathlib.Learning.Braess
 import FTQCLean.ForMathlib.Learning.VCG
 import FTQCLean.ForMathlib.Learning.NoRegretEquilibria
+import FTQCLean.ForMathlib.Learning.Nystrom
 import FTQCLean.ForMathlib.Learning.SelfishRouting
 import FTQCLean.ForMathlib.Learning.Myerson
 import FTQCLean.ForMathlib.Learning.FirstPriceAuction
