@@ -1311,6 +1311,7 @@ import FTQCLean.ForMathlib.FiniteField.CoprimePairs
 import FTQCLean.ForMathlib.FiniteField.DirichletHyperbola
 import FTQCLean.ForMathlib.FiniteField.VonMangoldtMertens
 import FTQCLean.ForMathlib.Combinatorics.AlonTarsi
+import FTQCLean.ForMathlib.Combinatorics.VanDerCorput
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
