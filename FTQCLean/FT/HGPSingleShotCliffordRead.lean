@@ -71,6 +71,11 @@ def logInPair (q₁ q₂ : L → Bool) : LinearCode F2 (pairReg L) where
   zero_mem' := ⟨fun _ _ => rfl, fun _ _ => rfl⟩
   smul_mem' c a ha := ⟨fun p hp => by simp [ha.1 p hp], fun p hp => by simp [ha.2 p hp]⟩
 
+theorem mem_logInPair {q₁ q₂ : L → Bool} {a : pairReg L → F2} :
+    a ∈ logInPair q₁ q₂ ↔
+      (∀ p, q₁ p = false → a (logFst p) = 0) ∧ ∀ p, q₂ p = false → a (logSnd p) = 0 :=
+  Iff.rfl
+
 end LogIn
 
 section CSSNet
@@ -144,8 +149,7 @@ theorem cssRho_pairCode_cssInCode (q₁ q₂ : cssLogPiv C → Bool) :
   refine (netRho_cssRho _ (netSplit_cssPair C).sub _ fun u => ?_).symm
   rw [PivotBasis.pair_encX]
   simp only [SingleShotCSS.pairCode, Submodule.mem_inf, Submodule.mem_comap, fstBlock_sumElim,
-    sndBlock_sumElim, mem_cssInCode_iff]
-  change _ ↔ _ ∧ (∀ p, q₁ p = false → _) ∧ ∀ p, q₂ p = false → _
+    sndBlock_sumElim, mem_cssInCode_iff, mem_logInPair]
   simp only [logFst, logSnd, Sum.elim_inl, Sum.elim_inr]
   exact ⟨fun h => ⟨⟨h.1.1, h.2.1⟩, h.1.2, h.2.2⟩, fun h => ⟨⟨h.1.1, h.2.1⟩, h.1.2, h.2.2⟩⟩
 
