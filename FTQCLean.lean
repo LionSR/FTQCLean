@@ -1133,6 +1133,7 @@ import FTQCLean.ForMathlib.Probability.ChernoffBounds
 import FTQCLean.ForMathlib.Probability.ChiSquareDivergence
 import FTQCLean.ForMathlib.Probability.ChungErdos
 import FTQCLean.ForMathlib.Probability.CouplingInequality
+import FTQCLean.ForMathlib.Probability.DeterminantalPointProcess
 import FTQCLean.ForMathlib.Probability.FDivergence
 import FTQCLean.ForMathlib.Probability.JensenShannon
 import FTQCLean.ForMathlib.Symplectic.Basic
