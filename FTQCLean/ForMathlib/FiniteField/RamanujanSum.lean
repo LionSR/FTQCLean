@@ -18,7 +18,9 @@ of unity:
 * `ramanujan_eq` (**Ramanujan's formula**): `c_q(n) = ∑_{d ∣ q, d ∣ n} μ(q / d) d`; in particular
   `c_q(n)` is an integer;
 * `ramanujan_one`: the sum of the primitive `q`-th roots of unity is `μ(q)`;
-* `ramanujan_zero`: `c_q(0) = φ(q)`.
+* `ramanujan_zero`: `c_q(0) = φ(q)`;
+* `c_mul`: `q ↦ c_q(n)` is multiplicative, since it is the Dirichlet convolution of `μ` with the
+  multiplicative function `d ↦ d · [d ∣ n]`.
 
 ## References
 * S. Ramanujan, *On certain trigonometrical sums and their applications in the theory of
@@ -129,5 +131,41 @@ theorem c_one {q : ℕ} (hq : q ≠ 0) : c q 1 = μ q := by
 theorem c_zero (q : ℕ) : c q 0 = q.totient := by
   rw [c, Nat.totient_eq_card_coprime]
   simp
+
+/-- The multiplicative function `d ↦ d · [d ∣ n]`. -/
+def divId (n : ℕ) : ArithmeticFunction ℤ :=
+  ⟨fun d => if d ∣ n then (d : ℤ) else 0, by simp⟩
+
+theorem divId_apply (n d : ℕ) : divId n d = if d ∣ n then (d : ℤ) else 0 := rfl
+
+theorem isMultiplicative_divId (n : ℕ) : (divId n).IsMultiplicative := by
+  refine ⟨by simp [divId_apply], fun {a b} hab => ?_⟩
+  simp only [divId_apply]
+  by_cases ha : a ∣ n <;> by_cases hb : b ∣ n
+  · simp [ha, hb, hab.mul_dvd_of_dvd_of_dvd ha hb]
+  · have : ¬a * b ∣ n := fun h => hb (dvd_of_mul_left_dvd h)
+    simp only [this, hb, ↓reduceIte, mul_zero]
+  · have : ¬a * b ∣ n := fun h => ha (dvd_of_mul_right_dvd h)
+    simp only [this, ha, ↓reduceIte, zero_mul]
+  · have : ¬a * b ∣ n := fun h => ha (dvd_of_mul_right_dvd h)
+    simp only [this, ha, ↓reduceIte, zero_mul]
+
+theorem c_eq_moebius_mul {q : ℕ} (hq : q ≠ 0) (n : ℕ) :
+    c q n = ((μ * divId n) q : ℂ) := by
+  rw [c_eq_int hq, ArithmeticFunction.mul_apply,
+    Nat.sum_divisorsAntidiagonal' (fun x y => μ x * divId n y),
+    sum_filter]
+  push_cast
+  refine sum_congr rfl fun d _ => ?_
+  split_ifs with h <;> simp [divId_apply, h]
+
+/-- **Multiplicativity of Ramanujan sums** in `q`. -/
+theorem c_mul {q₁ q₂ : ℕ} (h : q₁.Coprime q₂) (h₁ : q₁ ≠ 0) (h₂ : q₂ ≠ 0) (n : ℕ) :
+    c (q₁ * q₂) n = c q₁ n * c q₂ n := by
+  rw [c_eq_moebius_mul (mul_ne_zero h₁ h₂), c_eq_moebius_mul h₁, c_eq_moebius_mul h₂,
+    (ArithmeticFunction.isMultiplicative_moebius.mul
+      (isMultiplicative_divId n)).map_mul_of_coprime h]
+  push_cast
+  ring
 
 end Ramanujan
