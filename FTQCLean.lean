@@ -1050,6 +1050,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.WilfEigenvalue
 import FTQCLean.ForMathlib.LinearAlgebra.FiedlerDegree
 import FTQCLean.ForMathlib.LinearAlgebra.RegularTraceBound
 import FTQCLean.ForMathlib.LinearAlgebra.PathCycleSpectrum
+import FTQCLean.ForMathlib.LinearAlgebra.CirculantSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.ChungDiameter
 import FTQCLean.ForMathlib.LinearAlgebra.TannerVertexExpansion
 import FTQCLean.ForMathlib.LinearAlgebra.SchurTest
