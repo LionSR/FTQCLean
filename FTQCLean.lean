@@ -1195,6 +1195,7 @@ import FTQCLean.ForMathlib.FiniteField.RankCount
 import FTQCLean.ForMathlib.Combinatorics.ErdosGallaiPath
 import FTQCLean.ForMathlib.FiniteField.ComplementCount
 import FTQCLean.ForMathlib.FiniteField.InvolutionCount
+import FTQCLean.ForMathlib.Combinatorics.Davenport
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
