@@ -941,6 +941,7 @@ import FTQCLean.ForMathlib.Numerics.DotProductBackward
 import FTQCLean.ForMathlib.Numerics.LinearSystemPerturbation
 import FTQCLean.ForMathlib.Numerics.LUUnique
 import FTQCLean.ForMathlib.Numerics.Cholesky
+import FTQCLean.ForMathlib.Numerics.QRDecomposition
 import FTQCLean.ForMathlib.Numerics.TridiagonalToeplitz
 import FTQCLean.ForMathlib.Numerics.PivotingGrowth
 import FTQCLean.ForMathlib.Numerics.Kantorovich
