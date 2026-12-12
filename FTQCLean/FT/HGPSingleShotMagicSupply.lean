@@ -12,20 +12,22 @@ Gottesman (`arXiv:1310.2984v3`, §6, lines 441–449) teleports every logical ga
 encoded ancilla `(I ⊗ U)|Φ̄⟩`; for a non-Clifford `U` this ancilla is a magic state, not a
 stabilizer state (line 447), and the `π/8` gate needs a further Clifford correction chosen by the
 teleportation outcome (lines 573–583). This file feeds logical states that need not be stabilizer
-states to the protocol of a compiled logical Clifford circuit, at a chosen set `Mg` of its initial
-pairs, and proves the bound of Theorem 1 for the resulting law.
+states to the physical circuit of a protocol, at a chosen set `Mg` of its initial pairs, with the
+final read-out bases chosen from earlier read-outs, and proves the bound of Theorem 1 for the
+resulting law. The end theorems for compiled logical Clifford circuits are in
+`FTQCLean/FT/HGPSingleShotAdaptiveCompile.lean`.
 
 The delivered pair states (`SingleShotCSS.CSSProtocol.suppliedRho`) are the states of the
 protocol, except at the pairs `j ∈ Mg`, which carry the encoding `cssPairInRho (σ j)` of an
 arbitrary logical density matrix `σ j` of their two blocks. The law of the physical circuit is the
-intermediate law `Phys.Spec.physLawIn` on these states: the engine runs on the delivered states,
-each conjugated by the residual error of the tower of its pair.
+intermediate law with adaptive final bases `Phys.Spec.physAdaptLawIn` on these states: the engine
+runs on the delivered states, each conjugated by the residual error of the tower of its pair.
 
 The supply hypothesis (`SingleShotCSS.CSSProtocol.MagicSupply`) is that the fault-set law gives no
 weight to fault sets meeting the towers of the pairs of `Mg`. The bound
-`Phys.Spec.tvDist_physLawIn_le` asks that on good samples of positive weight the error of every
-tower plus its representative on the bad region fix the state of its pair. That element is some
-member of the residual subspace of the pair, which receives the `Z`-type input errors of the
+`Phys.Spec.tvDist_physAdaptLawIn_le` asks that on good samples of positive weight the error of
+every tower plus its representative on the bad region fix the state of its pair. That element is
+some member of the residual subspace of the pair, which receives the `Z`-type input errors of the
 preparation and so, for the preparations of the protocol, contains the logical operators fixing
 the scaffold state, such as a logical `X` on a logical `|+⟩`. A single tower fault can leave
 such an operator on a good sample, and it does not fix a magic state. A preparation without
@@ -41,14 +43,12 @@ holds.
   error, and its representative on its bad region vanishes.
 * `FTQCLean.Tower.isDensity_cssPairInRho`: the encoding of a logical density matrix of a pair is
   a density matrix.
-* `SingleShotCSS.CSSProtocol.tvDist_physLawIn_suppliedRho_le`: under the tower bound and the
-  supply hypothesis, the physical circuit on the delivered states is within `ε` of the signed
-  logical law of the delivered states.
-* `SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_magicSupply`: for the protocol of a
-  logical Clifford circuit with supplied logical states `σ j` at the initial pairs `j ∈ Mg`, the
-  law of the read-out of the data blocks is within `ε` of the Born law `cliffLawOn` of the circuit
-  on the tensor product of `σ j` at the pairs of `Mg` and of the logical `|0⟩`/`|+⟩` product
-  states at the other pairs.
+* `SingleShotBlocks.Phys.Spec.isProbDist_physAdaptLawIn`: on density matrices the intermediate
+  law with adaptive final bases is a probability law.
+* `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawIn_suppliedRho_le`: under the tower bound and the
+  supply hypothesis, the physical circuit on the delivered states, with final bases chosen by a
+  causal rule, is within `ε` of the signed logical law of the delivered states read in the chosen
+  bases.
 
 **Scope restriction:** the supplied states are assumed, not produced. The hypothesis
 `MagicSupply` assumes that each supplied state `σ j` arrives exactly, encoded by the two networks
@@ -57,10 +57,9 @@ every fault set containing a location of those towers; the supplied states then 
 error. In Gottesman (`arXiv:1310.2984v3`, §6, lines 447–449 and 573–583) the magic ancilla is
 made by a noisy concatenated-code preparation unencoded level by level, which leaves local
 stochastic errors on it; that production, like magic-state distillation, is not formalised here.
-The towers of the supplied pairs are still counted in the space and location bounds. The logical
-circuit is a Clifford circuit with one fixed read-out basis per data block: the adaptive
-correction needed by a teleported non-Clifford gate is not covered. The restrictions of
-`FTQCLean/FT/HGPSingleShotCliffordCompile.lean` otherwise apply. Documented in
+The towers of the supplied pairs are still counted in the space and location bounds. Only the
+bases of the final read-outs are adaptive, chosen with no time step, location or noise. The
+restrictions of `FTQCLean/FT/HGPSingleShotAdaptiveRead.lean` otherwise apply. Documented in
 `docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
@@ -152,53 +151,41 @@ theorem isDensity_cssPairInRho (C : CSSCode Q)
 
 end FTQCLean.Tower
 
-/-! ### The intermediate law on density matrices is a probability law -/
+/-! ### The intermediate law with adaptive final bases is a probability law -/
 
 namespace SingleShotBlocks.Phys.Spec
 
-open CSSInput CSSTower ComposableFT ConstantOverheadJointNoise FTQCLean.Tower SingleShotCirc
+open CSSInput CSSTower ComposableFT ConstantOverheadJointNoise FTQCLean.Tower SingleShotCirc HGPSSF
 
-variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q] [Fintype CX]
-  [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] (E : Spec B T Nt Ni Q CX CZ)
-  {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Q ⊕ Q)) (n : Fin (Nt + Ni) → ℕ)
+variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
+  {B T Nt Ni : ℕ} (E : Spec B T Nt Ni (Qb κ ι) (κ × ι) (ι × κ))
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The intermediate law on density matrices is a probability law**, for a fault-set law `w`
-local stochastic of some rate and a kernel `κP` of probability laws: it is a mixture of the
-Born laws of the engine on the residual-conjugated pair states (`isProbDist_physLawIn_inner`). -/
-theorem isProbDist_physLawIn {Out : Type} [DecidableEq Out] [Fintype Out]
-    (rdo : (E.Lab → Bool) → Out) {ρ : Fin (Nt + Ni) → Matrix (Q ⊕ Q → F2) (Q ⊕ Q → F2) ℂ}
+/-- **The intermediate law with adaptive final bases on density matrices is a probability law**,
+for a causal rule `χ`, a fault-set law `w` local stochastic of some rate and a kernel `κP` of
+probability laws: it is a mixture of the adaptive laws of the engine on the residual-conjugated
+pair states (`Spec.isProbDist_adaptLawI`). -/
+theorem isProbDist_physAdaptLawIn
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2) {O : Type} [AddCommGroup O]
+    [Module F2 O] [DecidableEq O] [Fintype O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
+    (fin : Finset (Fin (T + 1) × Fin B)) {χ : (fin → O) → Fin B → Bool} {rk : Fin B → ℕ}
+    (hχ : CausalRead χ rk) {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Qb κ ι ⊕ Qb κ ι))
+    (n : Fin (Nt + Ni) → ℕ)
+    {ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ}
     (hρ : ∀ c, MTower.IsDensity (ρ c)) {p : ℝ}
     {w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ} (hw : IsLocalStochastic w fun _ => p)
     {κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
       (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ}
     (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) :
-    IsProbDist (E.physLawIn X n rdo ρ w κP) :=
+    IsProbDist (E.physAdaptLawIn decS decS₁ Γ rd fin χ X n ρ w κP) :=
   isProbDist_mixture ⟨jointWeight_nonneg hw hκ0, sum_jointWeight hw hκ1⟩ fun _ =>
-    E.isProbDist_physLawIn_inner _ _ _ _ hρ _ _ _ _
+    E.isProbDist_adaptLawI decS decS₁ Γ rd fin hχ
+      (isDensity_outExt E.pairIn (isDensity_conjSigma _ hρ)) _
 
 end SingleShotBlocks.Phys.Spec
-
-/-! ### The tensor product of states of the pairs is a state -/
-
-namespace CliffordWord
-
-open CSSInput
-open scoped ComplexOrder
-
-variable {Np : ℕ} {K : Type} [Fintype K] [DecidableEq K]
-
-/-- **The tensor product of states of the pairs is a state**: if every `σin j` is a density
-matrix, so is `pairTensor σin`. -/
-theorem isDensity_pairTensor {σin : Fin Np → Matrix (K ⊕ K → F2) (K ⊕ K → F2) ℂ}
-    (h : ∀ j, MTower.IsDensity (σin j)) : MTower.IsDensity (pairTensor σin) where
-  psd := (posSemidef_submatrix_equiv _).2 (isDensity_sigmaTensor h).psd
-  trace_eq := by
-    rw [pairTensor, ← (isDensity_sigmaTensor h).trace_eq]
-    exact Equiv.sum_comp _ fun u => sigmaTensor (B := fun _ : Fin Np => K ⊕ K) σin u u
-
-end CliffordWord
 
 /-! ### Supplied states at the initial pairs -/
 
@@ -250,27 +237,33 @@ theorem isDensity_suppliedRho {M : Finset (Fin Ni)}
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 open Relation SingleShot in
-/-- **The physical circuit of a protocol on supplied states at some initial pairs is close to the
-signed logical law** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7, with the states of the
-initial pairs `j ∈ M` supplied). Let the tower bound of the protocol hold at rate `p` and target
+/-- **The physical circuit of a protocol on supplied states at some initial pairs, with adaptive
+final bases, is close to the signed logical law** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and
+§§5–7, with the states of the initial pairs `j ∈ M` supplied, and §6, l.441, with the final bases
+chosen from earlier read-outs). Let the tower bound of the protocol hold at rate `p` and target
 `ε < 1`, every bit and check of `H` having degree at most `D ≥ 1`, and let the schedule be well
 formed with at least one gate and the preparations without syndrome. Let the pair states be the
 delivered states `Pr.suppliedRho M σ`, with density matrices `σ j` of the logical qubits of the
 supplied pairs, and let the fault-set law `w` give no weight to faults in the towers of the
-supplied pairs (`MagicSupply`). Then the intermediate law `Phys.Spec.physLawIn` of the physical
-circuit on the delivered states, with the controller of the protocol, is within `ε` in total
-variation of the signed pushforward of the phase-point coefficients of the tensor product of the
-delivered states along the shifted logical run of the read-outs (`Phys.Spec.pairLogicalOut`),
-and that signed pushforward is a probability law. The ordinary pairs are handled as in
-`physBoundIn_of_towerBound`; on a supplied pair the tower leaves no error
+supplied pairs (`MagicSupply`). Let the final basis of every block be chosen by a rule `χ` on
+the controller's read-outs, causal for the ranks `rk` (`Phys.CausalRead`). Then the intermediate
+law `Phys.Spec.physAdaptLawIn` of the physical circuit on the delivered states, with the
+controller of the protocol and the final bases chosen by `χ`, is within `ε` in total variation of
+the law whose probability of the read-outs `o` is the signed pushforward of the phase-point
+coefficients of the tensor product of the delivered states along the shifted logical run of the
+read-outs (`Phys.Spec.pairLogicalOut`), each final read-out reduced to the component of the basis
+`χ o` of its block; that law is a probability law. With the constant rule of the final bases of
+`d` this is the law `Phys.Spec.physLawIn` (`Phys.Spec.physAdaptLawIn_const`). The ordinary
+pairs are handled as in `physBoundIn_of_towerBound`; on a supplied pair the tower leaves no error
 (`towerAnc_add_supportedRep_eq_zero`), and the encoding of `σ j` has halves of zero syndrome on
 its support (`halves_of_ppCoef_netRho_ne_zero`). -/
-theorem tvDist_physLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) (hε : ε < 1)
     (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)
     (hsyn : ∀ c, (Pr.prep c).SynFree) (d : Pr.PhysData)
     (fin : Finset (Fin (Pr.rounds + 1) × Fin B))
     (hfin : ∀ m ∈ fin, m.1 = Fin.last Pr.rounds ∧ schedOcc Pr.tele Pr.init₁ Pr.init₂ Nt m.2 = 1)
+    {χ : (fin → LogX H × LogZ H) → Fin B → Bool} {rk : Fin B → ℕ} (hχ : CausalRead χ rk)
     (M : Fin Nt → (LogX H × LogZ H) →ₗ[F2] LogX H × LogZ H)
     (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 →
       (logRead H).prod (logReadZ H) (Pr.frame j v) = M j ((logRead H).prod (logReadZ H) v))
@@ -281,20 +274,20 @@ theorem tvDist_physLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #
     (w : Finset Pr.Loc → ℝ) (hw : IsLocalStochastic w (fun _ => p)) (hq : Pr.MagicSupply Mg w)
     (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ)
     (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) :
-    IsProbDist (ppPush (sigmaTensor (Pr.suppliedRho Mg σ)) fun x z =>
-      fun m : fin => LogicalCSS.selPair ((Pr.physSpec hs.1 d).finalBasis m.1.2)
+    IsProbDist (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg σ)) (fun x z =>
+      fun m : fin => LogicalCSS.selPair (χ o m.1.2)
         ((Pr.physSpec hs.1 d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
-          TeleChain.linkXZ M (bitPairVec x z) m.1.2)) ∧
+          TeleChain.linkXZ M (bitPairVec x z) m.1.2)) o) ∧
     tvDist
-      ((Pr.physSpec hs.1 d).physLawIn (fun k => (Pr.prep k).X) (fun _ => Pr.level)
-        ((Pr.physSpec hs.1 d).ctrl (ssfDecS H B) (ssfDecS₁ H) Pr.frame
-          ((logRead H).prod (logReadZ H)) fin) (Pr.suppliedRho Mg σ)
+      ((Pr.physSpec hs.1 d).physAdaptLawIn (ssfDecS H B) (ssfDecS₁ H) Pr.frame
+        ((logRead H).prod (logReadZ H)) fin χ (fun k => (Pr.prep k).X) (fun _ => Pr.level)
+        (Pr.suppliedRho Mg σ)
         (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
         (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)))
-      (ppPush (sigmaTensor (Pr.suppliedRho Mg σ)) fun x z =>
-        fun m : fin => LogicalCSS.selPair ((Pr.physSpec hs.1 d).finalBasis m.1.2)
+      (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg σ)) (fun x z =>
+        fun m : fin => LogicalCSS.selPair (χ o m.1.2)
           ((Pr.physSpec hs.1 d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
-            TeleChain.linkXZ M (bitPairVec x z) m.1.2)) ≤ ε := by
+            TeleChain.linkXZ M (bitPairVec x z) m.1.2)) o) ≤ ε := by
   have hd : (Pr.physSpec hs.1 d).DataLive :=
     (Pr.physSpec hs.1 d).dataLive_of_schedOcc fun k => (hs.2.1 k).1
   have hL : (Pr.physSpec hs.1 d).LinkLive :=
@@ -310,7 +303,7 @@ theorem tvDist_physLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #
       split_ifs with hj
       · exact fun x z hxz => halves_of_ppCoef_netRho_ne_zero _ hxz
       · exact (hsyn _).2
-  refine (Pr.physSpec hs.1 d).tvDist_physLawIn_le h (by norm_num) hε rfl rfl hd hL
+  refine (Pr.physSpec hs.1 d).tvDist_physAdaptLawIn_le h (by norm_num) hε rfl rfl hd hL
     (Pr.pairSynFree_physSpec hs.1 d hsyn) (ssfDecS H B) (ssfDecS_spec B)
     (ssfDecS₁ H) ssfDecS₁_spec
     (Pr.card_effXE_le hD hcn hrn hs.1 d) (Pr.card_effZE_le hD hcn hrn hs.1 d)
@@ -322,7 +315,7 @@ theorem tvDist_physLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #
     TeleChain.linkXZ (TeleChain.prod_linkSymp _ _ (fun _ hv => logRead_eq_zero_of_x hv)
       (fun _ hv => logReadZ_eq_zero_of_z hv)) M hM fin
     (fun m hm => ⟨(hfin m hm).1, (Pr.physSpec hs.1 d).endLive_of_schedOcc (Nat.mul_add _ _ _) hNt
-      (hfin m hm).2⟩)
+      (hfin m hm).2⟩) hχ
     (fun c => (Pr.prep c).X) (fun c => (Pr.prep c).isTowerPrep) (Pr.suppliedRho Mg σ)
     (Pr.isDensity_suppliedRho hσ)
     (fun k => (Pr.prep (Fin.castAdd Ni k)).Sp) (fun k => (hsyn _).halves)
@@ -351,152 +344,3 @@ theorem tvDist_physLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #
 end CSSProtocol
 
 end SingleShotCSS
-
-namespace SingleShotCSSFamily
-
-open SingleShotCSS SingleShotBlocks SingleShotBlocks.Phys HGPSSF FTQCLean FTQCLean.Tower
-  CliffordWord ComposableFT ConstantOverheadJointNoise CSSTower ExtractionSchedule
-  SingleShotSpace SingleShotCirc ConstantOverheadCircuit CSSInput
-
-variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
-  [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
-
--- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
-/-- **Simulation of logical Clifford circuits on supplied logical states, with constant space
-overhead** (Gottesman `arXiv:1310.2984v3`, Theorem 1, lines 139–154, for logical Clifford
-circuits; gates teleported through encoded ancillas as in §6, lines 441–449; logical states that
-need not be stabilizer states supplied at some initial pairs, as magic states are in §6).
-
-In words: the stagger period `s`, threshold `pT`, constants and code member of
-`exists_protocol_of_cliffordCircuit`, and for every `Np`, input pattern `inp` and circuit `Cl`
-within the tower budget, the protocol `cliffCircuitProtocol` with the structural properties
-listed there, satisfy in addition: at every rate `p ≤ pT`, for every choice `d` of the data of
-the physical circuit, every fault-set law `w` local stochastic of rate `p`, every set `Mg` of
-initial pairs, every family `σ` of density matrices of the logical qubits of the two blocks of
-the pairs `j ∈ Mg`, under the supply hypothesis `MagicSupply Mg w` (no weight on faults in the
-towers of the pairs of `Mg`), and every adversary's kernel `κP`: the law of the controller's
-read-outs of the data blocks at the end, read by `CliffCompile.readFin`, of the physical circuit
-on the delivered states `suppliedRho Mg σ` (the encodings of `σ j` at the pairs `j ∈ Mg`, the
-prepared CSS input states elsewhere) is within `ε` in total variation of the Born law
-`cliffLawOn` of `Cl` on the tensor product of the logical states of the pairs: `σ j` at the pairs
-`j ∈ Mg`, the logical `|0⟩`/`|+⟩` product of `inp` at the other pairs, data block `i` measured
-in the final basis of its block.
-The scope restriction of the module docstring applies. -/
-theorem exists_protocol_of_cliffordCircuit_of_magicSupply (F : SingleShotCSSFamily κ ι D R)
-    {η : ℝ} (hη : 1 < η) (βt : ℕ) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
-        W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
-        ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧ 4 ≤ B ∧
-        ∀ (Np : ℕ) (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
-          (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
-          (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
-          16 * Cl.length + 2 + Np ≤ W ^ βt →
-          IsWellScheduled (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
-              inp Cl).tele
-            (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Cl).link
-            (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Cl).init₁
-            (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-              Cl).init₂ ∧
-          (∀ c, ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-            Cl).prep c).SynFree) ∧
-          Nonempty (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-            Cl).PhysData ∧
-          (∀ x ∈ CnotCompile.finData hB (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt
-              W m B hNp hB inp Cl).rounds,
-            x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB (compileCliff (by omega) Cl))
-              (CnotCompile.initL hB) (CnotCompile.initR hB)
-              (2 * (compileCliff (by omega) Cl).length) x.2 = 1) ∧
-          (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Cl).Guarantee
-            (η / R * W) (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13)
-            (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
-          ∀ p, p ≤ pT →
-          ∀ (d : (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-              Cl).PhysData)
-            (w : Finset (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
-              inp Cl).Loc → ℝ),
-            IsLocalStochastic w (fun _ => p) →
-          ∀ (Mg : Finset (Fin Np))
-            (σ : Fin Np → Matrix
-              (cssLogPiv (hgpEngineCode (F.H m)) ⊕ cssLogPiv (hgpEngineCode (F.H m)) → F2)
-              (cssLogPiv (hgpEngineCode (F.H m)) ⊕ cssLogPiv (hgpEngineCode (F.H m)) → F2) ℂ),
-            (∀ j ∈ Mg, MTower.IsDensity (σ j)) →
-            (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-              Cl).MagicSupply Mg w →
-          ∀ (κP : Finset (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
-              inp Cl).Loc →
-            ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-              Cl).Cells → Fault) ×
-              TowerChoice (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp
-                hB inp Cl).jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
-            tvDist
-              (pushforward (CliffCompile.readFin hB (F.cliffCircuitProtocol s hs
-                  (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Cl).rounds)
-                (((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-                    Cl).physSpec (CnotCompile.injective_init hB) d).physLawIn
-                  (fun k => ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp
-                    hB inp Cl).prep k).X)
-                  (fun _ => (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp
-                    hB inp Cl).level)
-                  (((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-                      Cl).physSpec (CnotCompile.injective_init hB) d).ctrl (ssfDecS (F.H m) B)
-                    (ssfDecS₁ (F.H m))
-                    (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-                      Cl).frame
-                    ((logRead (F.H m)).prod (logReadZ (F.H m)))
-                    (CnotCompile.finData hB (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2)
-                      βt W m B hNp hB inp Cl).rounds))
-                  ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-                    Cl).suppliedRho Mg σ)
-                  (fun Φ => w ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B
-                    hNp hB inp Cl).protocolLocEquiv.finsetCongr Φ))
-                  (fun Φ => κP ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B
-                    hNp hB inp Cl).protocolLocEquiv.finsetCongr Φ))))
-              (cliffLawOn (pairTensor fun j =>
-                  if j ∈ Mg then σ j else cssRho (pairInCode inp j))
-                (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Cl) ≤ ε := by
-  obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_protocol_of_cliffordCircuit hη βt
-  refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
-  obtain ⟨C, C', W₀, h2⟩ := h ε hε
-  refine ⟨C, C', W₀, fun W hW => ?_⟩
-  obtain ⟨m, B, hk, hBN, hB4, h3⟩ := h2 W hW
-  refine ⟨m, B, hk, hBN, hB4, fun Np hNp hB inp Cl hbud => ?_⟩
-  obtain ⟨hsch, hsyn, hd, hocc, g, -⟩ := h3 Np hNp hB inp Cl hbud
-  refine ⟨hsch, hsyn, hd, hocc, g, fun p hp d w hw Mg σ hσ hq κP hκ0 hκ1 => ?_⟩
-  have hBd : 0 < 2 * Np := by omega
-  have hprep : (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-      Cl).prep = CSSProtocol.cliffPrep
-      (fun k => EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k))
-      (hgs_compileCliff F m hBd Cl) (CliffCompile.initCode inp) := rfl
-  have hσd : ∀ j, MTower.IsDensity (if j ∈ Mg then σ j else cssRho (pairInCode inp j)) :=
-    fun j => by
-      split_ifs with hj
-      · exact hσ j hj
-      · exact isDensity_cssRho _
-  by_cases hε1 : ε < 1
-  · have hb := ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-      Cl).tvDist_physLawIn_suppliedRho_le F.one_le_deg (F.card_cn_le m)
-      (F.card_rn_le m) (g.towerBound p hp) hε1 hsch (budget_compileCliff hBd Cl Np).2 hsyn d
-      (CnotCompile.finData hB (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B
-        hNp hB inp Cl).rounds) (CliffCompile.finData_occ hB _ _)
-      (fun k => cliffLogAct (F.H m) (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)))
-      (fun _ _ hv => logRead_prod_cssCliffFrame _ hv) Mg σ hσ w hw hq κP hκ0 hκ1).2
-    rw [← CliffCompile.pushforward_readFin_cliffProtocolOn hB hBd Cl _ _ _ (fun k => ?_)
-      (fun j => ?_) rfl rfl rfl rfl rfl (CnotCompile.injective_init hB) d]
-    · exact (tvDist_pushforward_le _ _ _).trans hb
-    · rw [CSSProtocol.suppliedRho, Fin.append_left, hprep, CSSProtocol.cliffPrep,
-        Fin.append_left]
-      rfl
-    · rw [CSSProtocol.suppliedRho, Fin.append_right]
-      split_ifs with hj
-      · rfl
-      · rw [hprep, CSSProtocol.cliffPrep, Fin.append_right]
-        exact (cssRho_pairCode_cssInCode _ _ _).trans (congrArg _ (cssRho_logInPair _ _))
-  · refine (tvDist_le_one (isProbDist_pushforward _ ?_)
-      (isProbDist_cliffLawOn (isDensity_pairTensor hσd) _ _)).trans (not_lt.1 hε1)
-    exact Spec.isProbDist_physLawIn _ _ _ _ (CSSProtocol.isDensity_suppliedRho _ hσ)
-      (CSSProtocol.isLocalStochastic_protocolLoc _ hw) (fun Ψ x => hκ0 _ x) fun Ψ => hκ1 _
-
-end SingleShotCSSFamily

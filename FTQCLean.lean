@@ -798,6 +798,7 @@ import FTQCLean.FT.GenericThreshold
 import FTQCLean.FT.HGPConstantOverheadMain
 import FTQCLean.FT.HGPFoldSigned
 import FTQCLean.FT.HGPParallelTeleport
+import FTQCLean.FT.HGPSingleShotAdaptiveCompile
 import FTQCLean.FT.HGPSingleShotAdaptiveRead
 import FTQCLean.FT.HGPSingleShotAsymptotic
 import FTQCLean.FT.HGPSingleShotCSSCircuit
@@ -811,6 +812,7 @@ import FTQCLean.FT.HGPSingleShotCliffordCompile
 import FTQCLean.FT.HGPSingleShotCliffordLaw
 import FTQCLean.FT.HGPSingleShotCliffordRead
 import FTQCLean.FT.HGPSingleShotCliffordSchedule
+import FTQCLean.FT.HGPSingleShotCliffordTCompile
 import FTQCLean.FT.HGPSingleShotCompile
 import FTQCLean.FT.HGPSingleShotCount
 import FTQCLean.FT.HGPSingleShotFamily
