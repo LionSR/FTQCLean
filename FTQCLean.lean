@@ -949,6 +949,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.VonNeumannTrace
 import FTQCLean.ForMathlib.LinearAlgebra.DavisKahan
 import FTQCLean.ForMathlib.LinearAlgebra.InertiaBound
 import FTQCLean.ForMathlib.LinearAlgebra.PCAOptimality
+import FTQCLean.ForMathlib.LinearAlgebra.SylvesterInertia
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
