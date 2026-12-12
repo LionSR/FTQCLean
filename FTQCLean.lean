@@ -1185,6 +1185,7 @@ import FTQCLean.ForMathlib.FiniteField.IrreducibleCount
 import FTQCLean.ForMathlib.FiniteField.ConicCount
 import FTQCLean.ForMathlib.FiniteField.DiagonalForm
 import FTQCLean.ForMathlib.FiniteField.PowerMap
+import FTQCLean.ForMathlib.Order.M3N5
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
