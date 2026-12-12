@@ -1339,6 +1339,7 @@ import FTQCLean.ForMathlib.FiniteField.MultiplicationTable
 import FTQCLean.ForMathlib.FiniteField.GoldbachSieve
 import FTQCLean.ForMathlib.FiniteField.SchnirelmannGoldbach
 import FTQCLean.ForMathlib.FiniteField.ShiftedPrimeSieve
+import FTQCLean.ForMathlib.FiniteField.RomanoffLemma
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
