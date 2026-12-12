@@ -734,6 +734,7 @@ import FTQCLean.ForMathlib.Learning.Hedge
 import FTQCLean.ForMathlib.Learning.AdaBoost
 import FTQCLean.ForMathlib.Learning.BayesClassifier
 import FTQCLean.ForMathlib.Learning.Littlestone
+import FTQCLean.ForMathlib.Learning.LipschitzMargin
 import FTQCLean.ForMathlib.Learning.NoFreeLunch
 import FTQCLean.ForMathlib.Learning.GradientDescent
 import FTQCLean.ForMathlib.Learning.PolyakLojasiewicz
