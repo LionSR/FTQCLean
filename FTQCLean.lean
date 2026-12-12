@@ -1166,6 +1166,7 @@ import FTQCLean.ForMathlib.Combinatorics.KonigRay
 import FTQCLean.ForMathlib.Combinatorics.DysonInvariance
 import FTQCLean.ForMathlib.Combinatorics.FreimanAffine
 import FTQCLean.ForMathlib.Combinatorics.GraphProducts
+import FTQCLean.ForMathlib.Combinatorics.VanDerWaerdenFinite
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
