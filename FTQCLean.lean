@@ -1077,6 +1077,7 @@ import FTQCLean.ForMathlib.Probability.BenjaminiHochberg
 import FTQCLean.ForMathlib.Probability.Gruss
 import FTQCLean.ForMathlib.Probability.HittingTimes
 import FTQCLean.ForMathlib.Probability.FosterLyapunov
+import FTQCLean.ForMathlib.Probability.MultiplicativeDrift
 import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
