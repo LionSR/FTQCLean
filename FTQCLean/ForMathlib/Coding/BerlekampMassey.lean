@@ -152,7 +152,7 @@ theorem berlekamp_massey (s : ℕ → K) (N : ℕ)
   · set LN := linComplexity s N with hLN
     set m := Nat.findGreatest (fun j => linComplexity s j < LN) N with hm
     have hP0 : linComplexity s 0 < LN := by rw [linComplexity_zero]; exact hpos
-    have hPm : linComplexity s m < LN := 
+    have hPm : linComplexity s m < LN :=
       Nat.findGreatest_spec (P := fun j => linComplexity s j < LN) (Nat.zero_le N) hP0
     have hmN' : m ≤ N := Nat.findGreatest_le N
     have hmN : m < N := lt_of_le_of_ne hmN' fun h => by rw [h] at hPm; exact lt_irrefl _ hPm
