@@ -1250,6 +1250,7 @@ import FTQCLean.ForMathlib.FiniteField.Pocklington
 import FTQCLean.ForMathlib.Combinatorics.Etemadi
 import FTQCLean.ForMathlib.Combinatorics.Ottaviani
 import FTQCLean.ForMathlib.Combinatorics.LevyInequality
+import FTQCLean.ForMathlib.Combinatorics.HoffmannJorgensen
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
