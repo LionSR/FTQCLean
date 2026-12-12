@@ -1254,6 +1254,7 @@ import FTQCLean.ForMathlib.Combinatorics.HoffmannJorgensen
 import FTQCLean.ForMathlib.Combinatorics.HajekRenyi
 import FTQCLean.ForMathlib.Combinatorics.DoobMaximal
 import FTQCLean.ForMathlib.Combinatorics.KolmogorovConverse
+import FTQCLean.ForMathlib.Combinatorics.PolyaEnumeration
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
