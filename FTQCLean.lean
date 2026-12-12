@@ -865,6 +865,7 @@ import FTQCLean.ForMathlib.Learning.NormalizedCut
 import FTQCLean.ForMathlib.Learning.PCA
 import FTQCLean.ForMathlib.Learning.WilcoxonSignedRank
 import FTQCLean.ForMathlib.Learning.ElasticNet
+import FTQCLean.ForMathlib.Learning.EllipticalPotential
 import FTQCLean.ForMathlib.Learning.Contraction
 import FTQCLean.ForMathlib.Learning.CoveringNumbers
 import FTQCLean.ForMathlib.Learning.LinearRademacher
