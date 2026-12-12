@@ -10,16 +10,16 @@ import FTQCLean.FT.HGPSingleShotTeleportPrep
 
 Gottesman `arXiv:1310.2984v3`, Section 6 (lines 441–445), performs a logical gate `U` by
 teleporting the data through the state `(I ⊗ Ū)|Φ̄⟩` and correcting by a Pauli operator. The
-corrected output of a good run (`SingleShotCSS.teleOut_eq_logicalRun_of_good`) is computed there
-for an ideal tape whose ancilla pairs `(u₁ k, u₂ k)` satisfy the pair relation
-`Γ k (u₁ k) + u₂ k ∈ hgpSympStab H` of the correction `Γ k`, and for pair errors in the residual
-subspace of the correction. Here neither relation is assumed, and `Γ k` is any linear frame map
-preserving the points of zero syndrome. The corrected output is again a logical run, in which step
-`k` writes on its output block the logical action of the step on its data block plus a logical
-shift `d k`: the read-out of the failure `Γ k (u₁ k) + u₂ k` of the pair relation of the ideal
-tape plus that of the failure `Γ k (fstBlock (p k)) + sndBlock (p k)` of the pair error. When
-both failures are stabilizers the shift vanishes and the run is the logical run of
-`FTQCLean/FT/HGPSingleShotTeleportLogicalLaw.lean`.
+corrected output of a good run is the logical run for an ideal tape whose ancilla pairs
+`(u₁ k, u₂ k)` satisfy the pair relation `Γ k (u₁ k) + u₂ k ∈ hgpSympStab H` of the correction
+`Γ k`, and for pair errors in the residual subspace of the correction
+(`SingleShotCSS.pairLogicalRun_eq_logicalRun`). Here neither relation is assumed, and `Γ k` is
+any linear frame map preserving the points of zero syndrome. The corrected output is again a
+logical run, in which step `k` writes on its output block the logical action of the step on its
+data block plus a logical shift `d k`: the read-out of the failure `Γ k (u₁ k) + u₂ k` of the pair
+relation of the ideal tape plus that of the failure `Γ k (fstBlock (p k)) + sndBlock (p k)` of
+the pair error. When both failures are stabilizers the shift vanishes and the run is the logical
+run of `FTQCLean/FT/HGPSingleShotTeleportLogicalLaw.lean`.
 
 ## Main definitions
 
@@ -191,7 +191,7 @@ lines 441–445): if the ideal ancilla pairs satisfy the pair relation
 `Γ k (fstBlock (p k)) + sndBlock (p k) ∈ hgpSympStab H` (as for pair errors in the residual
 subspace `HGPCSSGate.pairStab` of a logical CSS gate), and `rd` vanishes on the stabilizers, then
 the shifted logical run of `teleOut_eq_pairLogicalRun_of_good` is the logical run. With this,
-`teleOut_eq_pairLogicalRun_of_good` gives the conclusion of `teleOut_eq_logicalRun_of_good`. -/
+`teleOut_eq_pairLogicalRun_of_good` gives the logical run as the corrected output. -/
 theorem pairLogicalRun_eq_logicalRun {H : Matrix κ ι F2} (C : TeleChain B T Nt)
     {Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2} {rd : Symp (Qb κ ι) F2 →ₗ[F2] O}
     (hrd : ∀ s ∈ hgpSympStab H, rd s = 0) (lk : Fin B × Fin B → (Fin B → O) → Fin B → O)

@@ -29,8 +29,7 @@ teleported gates are CSS states, up to a residual Pauli error):
   stabilizers `V^⊥` (`CSSInput.cssRho`) are uniform on its phase-space points
   `BlockCSS.cssPhase V` (`CSSInput.ppCoef_cssRho`), which the encoding network of a pivot basis
   parametrizes bijectively by the bits of its preparations; so feeding the CSS state as input is
-  averaging over the tape of the encoding network (`CSSInput.recDistI_cssRho_eq_avg`), on one
-  block or on a family of blocks (`CSSInput.sum_ppCoef_sigmaTensor_cssRho_mul`).
+  averaging over the tape of the encoding network (`CSSInput.recDistI_cssRho_eq_avg`).
 
 The CSS state is characterized by its signed stabilizers: a Hermitian matrix fixed by every `X^a`,
 `a ∈ V`, and every `Z^b`, `b ∈ V^⊥`, is its trace times `cssRho V`
@@ -48,8 +47,7 @@ The CSS state is characterized by its signed stabilizers: a Hermitian matrix fix
 * `CSSInput.ppCoef_sigmaTensor`.
 * `CSSInput.recDistI_eq_outTrace`, `CSSInput.recDistI_congr_marginal`.
 * `CSSInput.ppCoef_cssRho`, `CSSInput.eq_trace_smul_cssRho`.
-* `CSSInput.sum_ppCoef_cssRho_mul`, `CSSInput.recDistI_cssRho_eq_avg`,
-  `CSSInput.sum_ppCoef_sigmaTensor_cssRho_mul`.
+* `CSSInput.sum_ppCoef_cssRho_mul`, `CSSInput.recDistI_cssRho_eq_avg`.
 -/
 
 open Matrix Finset CSSTower FTQCLean.Tower
@@ -629,54 +627,5 @@ theorem recDistI_cssRho_eq_avg {Out : Type} (C : Circuit Out) {V : LinearCode F2
   rw [e, ← Complex.ofReal_mul, Complex.ofReal_re]
 
 end CSS
-
-/-! ### CSS states on a family of blocks -/
-
-section SigmaCSS
-
-open SingleShotBlocks.BlockCSS
-
-variable {ι : Type} [Fintype ι] [DecidableEq ι] {B : ι → Type} [∀ i, Fintype (B i)]
-  [∀ i, DecidableEq (B i)] {V : ∀ i, LinearCode F2 (B i)} (D : ∀ i, PivotBasis (V i))
-
-/-- **Feeding CSS states on a family of blocks is averaging over the tapes of their encoding
-networks**: summing a weight `G` against the coefficients of the tensor product of the states
-`cssRho (V i)` is the average of `G` over the points prepared, block by block, by the encoding
-networks of the pivot bases `D i` from the bits `t` of their preparations. -/
-theorem sum_ppCoef_sigmaTensor_cssRho_mul (G : ((Σ i, B i) → Bool) → ((Σ i, B i) → Bool) → ℂ) :
-    ∑ x, ∑ z, ppCoef (sigmaTensor fun i => cssRho (V i)) x z * G x z =
-      ((2 : ℂ) ^ Fintype.card (Σ i, B i))⁻¹ * ∑ t : (Σ i, B i) → Bool,
-        G (fun q => ofF (Symp.x (encPoint (D q.1) (toF fun b => t ⟨q.1, b⟩))) q.2)
-          (fun q => ofF (Symp.z (encPoint (D q.1) (toF fun b => t ⟨q.1, b⟩))) q.2) := by
-  classical
-  have hc : ∀ x z : (Σ i, B i) → Bool, ppCoef (sigmaTensor fun i => cssRho (V i)) x z =
-      if (∀ i, toF (fun b => x ⟨i, b⟩) ∈ V i ∧ toF (fun b => z ⟨i, b⟩) ∈ (V i).dual) then
-        ((2 : ℂ) ^ Fintype.card (Σ i, B i))⁻¹ else 0 := by
-    intro x z
-    rw [ppCoef_sigmaTensor]
-    simp only [ppCoef_cssRho]
-    rw [Fintype.prod_ite_zero, Fintype.card_sigma, Finset.prod_inv_distrib,
-      Finset.prod_pow_eq_pow_sum]
-  simp only [hc]
-  refine sum_ite_mul_eq_sum _ _ G
-    (fun t => (fun q => ofF (Symp.x (encPoint (D q.1) (toF fun b => t ⟨q.1, b⟩))) q.2,
-      fun q => ofF (Symp.z (encPoint (D q.1) (toF fun b => t ⟨q.1, b⟩))) q.2))
-    (fun x z q => if q.2 ∈ (D q.1).piv then x q else z q) (fun t i => ?_) (fun t => ?_)
-    (fun x z h => ?_)
-  · have hx : (toF fun b => ofF (Symp.x (encPoint (D i) (toF fun b => t ⟨i, b⟩))) b) =
-        Symp.x (encPoint (D i) (toF fun b => t ⟨i, b⟩)) := toF_ofF _
-    have hz : (toF fun b => ofF (Symp.z (encPoint (D i) (toF fun b => t ⟨i, b⟩))) b) =
-        Symp.z (encPoint (D i) (toF fun b => t ⟨i, b⟩)) := toF_ofF _
-    rw [hx, hz]
-    exact encPoint_mem (D i) _
-  · funext ⟨i, b⟩
-    exact congrFun (sel_encPoint (D i) fun b => t ⟨i, b⟩) b
-  · ext ⟨i, b⟩
-    · simp only [encPoint_sel (D i) (h i), Symp.x_mk, ofF, toF_apply]
-      cases x ⟨i, b⟩ <;> rfl
-    · simp only [encPoint_sel (D i) (h i), Symp.z_mk, ofF, toF_apply]
-      cases z ⟨i, b⟩ <;> rfl
-
-end SigmaCSS
 
 end CSSInput

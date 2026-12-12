@@ -27,13 +27,9 @@ circuit uses.
   whose tracking rule prepares `ρ`.
 * `CSSInput.sum_sum_add_right`: a double sum over bit vectors is invariant under translation.
 * `CSSInput.recDistI_outExt`: the record distribution on a state of the unprepared qubits.
-* `CSSInput.recDistI_outExt_cssRho`: the record distribution on shifted CSS states, as the
-  average over the tapes of their encoding networks of the record laws from shifted points.
 * `CSSTower.prepFirst_filter`: deleting locations that act on a set `S'` of qubits keeps
   preparation before use, relative to `S'`.
-* `CSSTower.sum_ite_lawOf`, `CSSTower.lawOf_comp_embedding`, `CSSTower.lawOf_sumElim`: the law
-  of a function of a function of the tape, of a restriction of the tape, and of a tape on a sum
-  of label sets.
+* `CSSTower.sum_ite_lawOf`: the law of a function of a function of the tape.
 -/
 
 open Matrix Finset CSSTower FTQCLean.Tower
@@ -84,75 +80,6 @@ theorem recDistI_outExt {Out I : Type} (C : Circuit Out) [Fintype I] [DecidableE
       (lawOf (fun ω => grecord C (Function.extend out a 0) (Function.extend out b 0) F ω) r :
         ℂ)).re := by
   rw [recDistI_eq_outTrace C out hP, outTrace_outExt]
-
-section SigmaCSS
-
-open SingleShotBlocks.BlockCSS
-
-variable {ι : Type} [Fintype ι] [DecidableEq ι] {B : ι → Type} [∀ i, Fintype (B i)]
-  [∀ i, DecidableEq (B i)] {V : ∀ i, LinearCode F2 (B i)} (D : ∀ i, PivotBasis (V i))
-
-/-- **The record distribution on shifted CSS states**: if every qubit outside the image of `out`
-is prepared before it is used, and the coefficients of `σ` are `c` times those of the tensor
-product of the states `cssRho (V i)` shifted by `(u₁ + u₂, v₁ + v₂)`, then the record
-distribution on `σ ⊗ |0…0⟩⟨0…0|` at `r` is `c` times the average, over the bits `t` of the
-preparations of the encoding networks of the `D i`, of the record law from the prepared points
-shifted by `(u₁, v₁)`, at `r` shifted by the ideal record of the points `(u₂, v₂)`. -/
-theorem recDistI_outExt_cssRho {Out : Type} (C : Circuit Out) (out : (Σ i, B i) ↪ C.Q)
-    (hP : PrepFirst (Set.range out) C.prog) (σ : Matrix ((Σ i, B i) → F2) ((Σ i, B i) → F2) ℂ)
-    (c : ℝ) (u₁ u₂ v₁ v₂ : (Σ i, B i) → Bool)
-    (hσ : ∀ a b, ppCoef σ a b =
-      c * ppCoef (sigmaTensor fun i => cssRho (V i)) (a + (u₁ + u₂)) (b + (v₁ + v₂)))
-    (F : C.L → Fault) (r : C.L → Bool) :
-    recDistI C (outExt out σ) F r = c * (((2 : ℝ) ^ Fintype.card (Σ i, B i))⁻¹ *
-      ∑ t : (Σ i, B i) → Bool, lawOf (fun ω => grecord C
-        (Function.extend out ((fun q => ofF (Symp.x (encPoint (D q.1)
-          (toF fun b => t ⟨q.1, b⟩))) q.2) + u₁) 0)
-        (Function.extend out ((fun q => ofF (Symp.z (encPoint (D q.1)
-          (toF fun b => t ⟨q.1, b⟩))) q.2) + v₁) 0) F ω)
-        (r + grecord C (Function.extend out u₂ 0) (Function.extend out v₂ 0) 0 0)) := by
-  set L : ((Σ i, B i) → Bool) → ((Σ i, B i) → Bool) → ℝ := fun a b =>
-    lawOf (fun ω => grecord C (Function.extend out a 0) (Function.extend out b 0) F ω) r
-    with hL
-  have hext : ∀ (e w₁ w₂ : (Σ i, B i) → Bool),
-      Function.extend out (e + (w₁ + w₂)) 0 =
-        Function.extend out (e + w₁) 0 + Function.extend out w₂ 0 := by
-    intro e w₁ w₂
-    rw [← add_assoc]
-    funext y
-    by_cases hy : ∃ p, out p = y
-    · obtain ⟨p, rfl⟩ := hy
-      simp only [Pi.add_apply, out.injective.extend_apply]
-    · simp only [Pi.add_apply, Function.extend_apply' _ _ _ hy, Pi.zero_apply, add_zero]
-  have hshift : ∀ e e', L (e + (u₁ + u₂)) (e' + (v₁ + v₂)) =
-      lawOf (fun ω => grecord C (Function.extend out (e + u₁) 0)
-        (Function.extend out (e' + v₁) 0) F ω)
-        (r + grecord C (Function.extend out u₂ 0) (Function.extend out v₂ 0) 0 0) := by
-    intro e e'
-    simp only [hL, hext, grecord_add]
-    exact lawOf_add_const C _ _ r
-  rw [recDistI_outExt C out hP]
-  simp only [hσ]
-  have e1 : ∀ a b, (c : ℂ) * ppCoef (sigmaTensor fun i => cssRho (V i)) (a + (u₁ + u₂))
-      (b + (v₁ + v₂)) * (L a b : ℂ) =
-      (fun a b => ppCoef (sigmaTensor fun i => cssRho (V i)) a b *
-        ((c : ℂ) * (L (a + (u₁ + u₂)) (b + (v₁ + v₂)) : ℂ))) (a + (u₁ + u₂)) (b + (v₁ + v₂)) := by
-    intro a b
-    simp only [add_add_cancel_bool]
-    ring
-  refine (congrArg Complex.re (Finset.sum_congr rfl fun a _ =>
-    Finset.sum_congr rfl fun b _ => e1 a b)).trans ?_
-  rw [sum_sum_add_right (fun a b => ppCoef (sigmaTensor fun i => cssRho (V i)) a b *
-    ((c : ℂ) * (L (a + (u₁ + u₂)) (b + (v₁ + v₂)) : ℂ))), sum_ppCoef_sigmaTensor_cssRho_mul D]
-  simp only [hshift]
-  rw [← Complex.ofReal_re (c * _)]
-  congr 1
-  push_cast
-  rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun t _ => ?_
-  ring
-
-end SigmaCSS
 
 end CSSInput
 
@@ -256,35 +183,6 @@ theorem sum_ite_lawOf {β : Type} [Fintype β] [DecidableEq β] (f : (α → Boo
   refine Finset.sum_congr rfl fun ω _ => ?_
   rw [Finset.sum_eq_single (f ω) (fun r _ hr => by simp [Ne.symm hr]) (by simp)]
   simp
-
-/-- **The law of a function of a restriction of the tape**: restricting a uniform tape along an
-embedding gives a uniform tape. -/
-theorem lawOf_comp_embedding {β : Type} [Fintype β] [DecidableEq β] (j : β ↪ α)
-    (g : (β → Bool) → Out) : lawOf (fun ω : α → Bool => g (ω ∘ j)) = lawOf g := by
-  let π : (α → Bool) →+ (β → Bool) :=
-    { toFun := fun ω => ω ∘ j
-      map_zero' := rfl
-      map_add' := fun _ _ => rfl }
-  have hπ : Function.Surjective π := fun τ =>
-    ⟨Function.extend j τ fun _ => false, funext fun b => by
-      simp only [π, AddMonoidHom.coe_mk, ZeroHom.coe_mk, Function.comp_apply]
-      exact j.injective.extend_apply _ _ b⟩
-  have h := lawOf_comp_add π hπ 0 g
-  simp only [add_zero] at h
-  exact h
-
-/-- **The law of a function of a tape on a sum of label sets**: the average over the tape on the
-first set of the law of the function under the tape on the second. -/
-theorem lawOf_sumElim {A B : Type} [Fintype A] [DecidableEq A] [Fintype B] [DecidableEq B]
-    (g : (A ⊕ B → Bool) → Out) (o : Out) :
-    lawOf g o = ((2 : ℝ) ^ Fintype.card A)⁻¹ *
-      ∑ t : A → Bool, lawOf (fun τ : B → Bool => g (Sum.elim t τ)) o := by
-  simp only [lawOf_eq_sum_div, ← Finset.sum_div, Fintype.card_sum, pow_add]
-  rw [← (Equiv.sumArrowEquivProdArrow A B Bool).symm.sum_comp, Fintype.sum_prod_type]
-  have hs : ∀ (t : A → Bool) (τ : B → Bool),
-      (Equiv.sumArrowEquivProdArrow A B Bool).symm (t, τ) = Sum.elim t τ := fun _ _ => rfl
-  simp only [hs]
-  field_simp
 
 end Law
 

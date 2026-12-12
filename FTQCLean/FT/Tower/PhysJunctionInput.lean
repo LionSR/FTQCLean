@@ -8,34 +8,28 @@ import FTQCLean.FT.Tower.TowerOutCoef
 import FTQCLean.FT.HGPSingleShotPhysLaw
 
 /-!
-# The physical circuit as the engine on its pairs: the law
+# The physical circuit as the engine on its pairs: the point of the pairs
 
 `FTQCLean.FT.Tower.PhysJunctionCirc` shows that the record of the physical circuit
 `SingleShotBlocks.Phys.Spec.circ` of one run of the single-shot engine is the record of the
 engine with the pairs as inputs (`Spec.circJ`), run from the point of the pairs. This file puts
-that point and the law of the outcome in the form used to compare the circuit with the outputs
+that point in the form used to compare the circuit with the outputs
 of the unencoding towers (Gottesman `arXiv:1310.2984v3`, Sections 6–7):
 
 * the qubits of the pairs are the inputs of `Spec.circJ` (`Spec.pairIn`), and every other qubit
   is prepared before it is used (`Spec.prepFirst_circProgJ`);
 * for the fault pattern `Spec.faultOf Fe a` (faults `Fe` on the counted locations, errors `a c`
   of the pairs on the injection waits), the point of pair `c` is the point of its encoding
-  network plus the error `a c` (`Spec.pairX_faultOf`, `Spec.pairZ_faultOf`);
-* the Born law of the physical circuit is the average, over the bits `t` of the preparations of
-  the encoding networks, of the law of the outcome of `Spec.circJ` from that point under the
-  uniform tape of its own labels (`Spec.bornLaw_circ_faultOf`).
+  network plus the error `a c` (`Spec.pairX_faultOf`, `Spec.pairZ_faultOf`).
 
 ## Main definitions
 
 * `SingleShotBlocks.Phys.Spec.pairIn`: the qubits of the pairs, as names of `Spec.circJ`.
-* `SingleShotBlocks.Phys.Spec.encPtX`, `Spec.encPtZ`: the bits of the points prepared by the
-  encoding networks of all pairs from the bits `t` of their preparations.
 
 ## Main statements
 
 * `SingleShotBlocks.Phys.Spec.prepFirst_circProgJ`.
 * `SingleShotBlocks.Phys.Spec.pairX_faultOf`, `Spec.pairZ_faultOf`.
-* `SingleShotBlocks.Phys.Spec.bornLaw_circ_faultOf`.
 * `CircuitMemory.pairSymp_xCoord`, `CircuitMemory.pairSymp_zCoord`: the coordinates of the
   two-bit vector of a symplectic vector.
 * `CSSLine.ext_add_bool`: the extension by `false` is additive.
@@ -89,17 +83,6 @@ def pairIn : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) ↪ E.Name :=
 
 theorem pairIn_apply (p : Σ _ : Fin (Nt + Ni), Q ⊕ Q) : E.pairIn p = E.pairName p.1 p.2 :=
   rfl
-
-/-- The bits of the `X` parts of the points prepared by the encoding networks of the pairs from
-the bits `t` of their preparations. -/
-noncomputable def encPtX (t : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool) :
-    (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool :=
-  fun p => ofF (Symp.x (BlockCSS.encPoint (E.enc p.1) (toF fun b => t ⟨p.1, b⟩))) p.2
-
-/-- The bits of the `Z` parts of the points prepared by the encoding networks of the pairs. -/
-noncomputable def encPtZ (t : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool) :
-    (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool :=
-  fun p => ofF (Symp.z (BlockCSS.encPoint (E.enc p.1) (toF fun b => t ⟨p.1, b⟩))) p.2
 
 variable [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ]
 
@@ -172,90 +155,5 @@ theorem pairZ_faultOf (Fe : E.Cells → Fault)
       E.injVec_faultOf, Pi.add_apply, bf_add, bf_ofF, bf_ofF]
   · rw [Function.extend_apply' _ _ _ hn]
     exact E.pairZ_of_ne _ ω fun c o h => hn ⟨⟨c, o⟩, h.symm⟩
-
-/-! ### The law of the outcome -/
-
-/-- The labels of the preparations of the encoding networks and the labels of the engine without
-the pairs, embedded in the labels of the circuit. -/
-def tapeEmb : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) ⊕ E.labsJ ↪ E.labs :=
-  ⟨Sum.elim (fun p => ⟨E.lEP p.1 p.2, E.lEP_mem_labs p.1 p.2⟩)
-    (fun l => ⟨l.1, E.labsJ_subset l.2⟩), by
-    rintro (⟨c, o⟩ | l) (⟨c', o'⟩ | l') h <;>
-      simp only [Sum.elim_inl, Sum.elim_inr, Subtype.mk.injEq] at h
-    · simp only [lEP, Sum.inr.injEq, Sum.inl.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      rfl
-    · have h' := E.isPair_of_mem_labsJ l'.2
-      rw [← h] at h'
-      exact absurd h' (by simp [lEP, isPair])
-    · have h' := E.isPair_of_mem_labsJ l.2
-      rw [h] at h'
-      exact absurd h' (by simp [lEP, isPair])
-    · exact congrArg Sum.inr (Subtype.ext h)⟩
-
-variable {Out : Type} [DecidableEq Out] (rdo : (E.Lab → Bool) → Out)
-
-/-- **The Born law of the physical circuit as the engine on the pairs** (Gottesman
-`arXiv:1310.2984v3`, Sections 6–7): with the fault pattern `faultOf Fe a`, the Born law of the
-physical circuit is the average, over the bits `t` of the preparations of the encoding networks,
-of the law under the uniform tape of the outcome of `Spec.circJ` run from the points prepared
-from `t` plus the errors `a` of the pairs, with the faults `Fe` on its labels. -/
-theorem bornLaw_circ_faultOf (Fe : E.Cells → Fault)
-    (a : Fin (Nt + Ni) → (Q ⊕ Q) ⊕ (Q ⊕ Q) → F2) (o : Out) :
-    (E.circ rdo).bornLaw (E.circFault (E.faultOf Fe a)) o =
-      ((2 : ℝ) ^ Fintype.card (Σ _ : Fin (Nt + Ni), Q ⊕ Q))⁻¹ *
-        ∑ t : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool, lawOf (fun ωJ : E.labsJ → Bool =>
-          (E.circJ rdo).readout (grecord (E.circJ rdo)
-            (Function.extend E.pairIn (E.encPtX t + fun p => ofF (fun o => a p.1 (xCoord o)) p.2)
-              0)
-            (Function.extend E.pairIn (E.encPtZ t + fun p => ofF (fun o => a p.1 (zCoord o)) p.2)
-              0)
-            (fun l => E.faultOf Fe 0 l.1) ωJ)) o := by
-  set g : ((Σ _ : Fin (Nt + Ni), Q ⊕ Q) ⊕ E.labsJ → Bool) → Out := fun τ =>
-    (E.circJ rdo).readout (grecord (E.circJ rdo)
-      (Function.extend E.pairIn
-        (E.encPtX (fun p => τ (Sum.inl p)) + fun p => ofF (fun o => a p.1 (xCoord o)) p.2) 0)
-      (Function.extend E.pairIn
-        (E.encPtZ (fun p => τ (Sum.inl p)) + fun p => ofF (fun o => a p.1 (zCoord o)) p.2) 0)
-      (fun l => E.faultOf Fe 0 l.1) fun l => τ (Sum.inr l)) with hg
-  have key : ∀ ω, (E.circ rdo).outcome (E.circFault (E.faultOf Fe a)) ω =
-      g (ω ∘ E.tapeEmb) := by
-    intro ω
-    have hω : (fun l : E.labs => CSSLine.ext ω l.1) = ω := funext fun l => by
-      simp [CSSLine.ext, l.2]
-    have hF : (fun l : E.labsJ => E.faultOf Fe a l.1) = fun l => E.faultOf Fe 0 l.1 :=
-      funext fun l => E.faultOf_of_isPair (E.isPair_of_mem_labsJ l.2) Fe a
-    have hpt : ∀ p : Σ _ : Fin (Nt + Ni), Q ⊕ Q,
-        CSSLine.ext ω (E.lEP p.1 p.2) = (ω ∘ E.tapeEmb) (Sum.inl p) := fun p => by
-      simp only [CSSLine.ext, E.lEP_mem_labs, dite_true]
-      rfl
-    have hJ : (fun l : E.labsJ => CSSLine.ext ω l.1) =
-        fun l => (ω ∘ E.tapeEmb) (Sum.inr l) := funext fun l => by
-      simp only [CSSLine.ext, E.labsJ_subset l.2, dite_true]
-      rfl
-    have hX : E.pairX (E.faultOf Fe a) (CSSLine.ext ω) = Function.extend E.pairIn
-        (E.encPtX (fun p => (ω ∘ E.tapeEmb) (Sum.inl p)) +
-          fun p => ofF (fun o => a p.1 (xCoord o)) p.2) 0 := by
-      rw [E.pairX_faultOf]
-      simp only [pairPt, ← hpt]
-      rfl
-    have hZ : E.pairZ (E.faultOf Fe a) (CSSLine.ext ω) = Function.extend E.pairIn
-        (E.encPtZ (fun p => (ω ∘ E.tapeEmb) (Sum.inl p)) +
-          fun p => ofF (fun o => a p.1 (zCoord o)) p.2) 0 := by
-      rw [E.pairZ_faultOf]
-      simp only [pairPt, ← hpt]
-      rfl
-    refine (congrArg ((E.circ rdo).outcome (E.circFault (E.faultOf Fe a))) hω.symm).trans
-      ((E.outcome_circ_eq rdo (E.faultOf Fe a) (CSSLine.ext ω)).trans ?_)
-    rw [hX, hZ]
-    exact congrArg₂ (fun (G : E.labsJ → Fault) (ω' : E.labsJ → Bool) =>
-      (E.circJ rdo).readout (grecord (E.circJ rdo) _ _ G ω')) hF hJ
-  have h1 := lawOf_sumElim g o
-  have h2 := lawOf_comp_embedding (E.tapeEmb) g
-  refine (congrFun ((E.circ rdo).bornLaw_eq_lawOf E.prepFirst_circProg
-    (E.circFault (E.faultOf Fe a))) o).trans ?_
-  refine Eq.trans ?_ h1
-  rw [← h2]
-  exact congrFun (congrArg lawOf (funext key)) o
 
 end SingleShotBlocks.Phys.Spec

@@ -43,8 +43,8 @@ two laws are within the failure probability, by the coupling of the noise sample
 blocks; Pauli tower faults):** the law of the protocol is defined by the frame reading: the
 record actually read is the ideal record plus the decoded Pauli flips of the run, and the ideal
 tape is independent of the noise sample. The derivation of this reading from a physical
-extraction circuit (`SingleShotBlocks.Phys.Spec.physLaw_eq_frame`) and the identification of
-the ideal law with the Born law of the logical circuit
+extraction circuit (`SingleShotBlocks.Phys.Spec.physOut_record_eq_teleOut`) and the
+identification of the ideal law with the Born law of the logical circuit
 (`SingleShotBlocks.TeleChain.logicalLaw_eq_born`) are made elsewhere. The remaining restrictions
 are those of the hypothesis `SingleShotCSS.TeleCSSBound` (frame level, CSS gates, perfect initial
 blocks, Pauli tower faults); see `docs/paper-gaps/gottesman_unencoding.tex`.

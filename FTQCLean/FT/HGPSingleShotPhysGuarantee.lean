@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotPhysProtocol
-import FTQCLean.FT.HGPSingleShotTowerLaw
+import FTQCLean.FT.HGPSingleShotTowerLawIn
 
 /-!
 # The bound of the physical circuit of the constant-overhead protocol

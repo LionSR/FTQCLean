@@ -37,10 +37,6 @@ and the flips of the faulty read-outs.
 * `Spec.partner_injective`, `Spec.partner_live`: the conditions on the transversal `CNOT`s used
   by `PhysEff.mult_effX_le` and `PhysEff.effX_live`.
 * `Spec.errX_eq_event`, `Spec.errZ_eq_event`: the error vectors in the shape of the event.
-* `Spec.encFree_physFault`, `Spec.errX_physFault`, `Spec.errZ_physFault`,
-  `Spec.initTeleErrX_engSample`, `Spec.initTeleErrZ_engSample`: for a sample of the joint noise,
-  the encoding networks are fault-free and the error vectors are the sector errors
-  `SingleShotCSS.initTeleErrX`, `SingleShotCSS.initTeleErrZ` of the induced engine sample.
 
 ## The `Z` sector on dead blocks
 
@@ -304,66 +300,11 @@ variable {Out : Type} (X : Fin (Nt + Ni) → FTQCLean.Tower.OutCirc Out (Q ⊕ Q
 `arXiv:1310.2984v3`, §7): the adversary's fault on every faulty counted location, no fault on the
 other counted locations, the residual error of tower `c` (`SingleShotCirc.towerAnc`) on the
 injection waits of pair `c`, and no fault on the encoding networks and the initial preparations;
-restricted to the labels of the circuit. This is the fault pattern of the intermediate circuit
-`Spec.circ` of `Spec.physLaw`, whose law is that of the engine fed by the faulted towers
-(`Spec.towerLaw_eq_physLaw`). -/
+restricted to the labels of the circuit. The engine's sector errors of this pattern give the
+induced engine sample (`Spec.engSample`). -/
 noncomputable def physFault (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) :
     E.labs → Fault :=
   E.circFault (E.faultOf (fun l => if l ∈ ω.1.1.toLeft then ω.1.2.1 l else 0) (towerAnc X n ω))
-
-/-- **The encoding networks are fault-free** in the fault pattern of a sample. -/
-theorem encFree_physFault (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) :
-    E.EncFree (CSSLine.ext (E.physFault X n ω)) :=
-  E.encFree_ext_circFault (E.encFree_faultOf _ _)
-
-theorem physFault_inl_ne_zero (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
-    (l : E.Cells) (h : CSSLine.ext (E.physFault X n ω) (.inl l) ≠ 0) : l ∈ ω.1.1.toLeft := by
-  by_contra hl
-  refine h ?_
-  rw [physFault, ext_circFault]
-  split_ifs
-  · exact ite_eq_right hl
-  · rfl
-
-theorem injVec_physFault
-    (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) (c : Fin (Nt + Ni)) :
-    E.injVec (CSSLine.ext (E.physFault X n ω)) c = towerAnc X n ω c := by
-  rw [physFault, E.injVec_ext_circFault, injVec_faultOf]
-
-/-- **The `X`-sector error vector of a sample of the joint noise** (Gottesman
-`arXiv:1310.2984v3`, §§5–7), in the shape of `SingleShotCSS.initTeleErrX`: the flips of the
-counted locations restricted to the effects of the faulty cells, the residuals of the towers of
-the initial pairs and of the ancilla pairs injected along their placements, and the flips of the
-faulty read-outs. -/
-theorem errX_physFault
-    (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) :
-    E.errX (CSSLine.ext (E.physFault X n ω)) =
-      (restrictTo (ω.1.1.toLeft.toLeft.biUnion E.effXE)
-          (E.cellE false (CSSLine.ext (E.physFault X n ω)) fun ic t =>
-            E.outFlip false (CSSLine.ext (E.physFault X n ω)) t ic.1 (.inl ic.2)) +
-        ∑ j, pairInjX (initPl (E.chain.initRound E.init_le) E.init₁ E.init₂ j)
-          (towerAnc X n ω (Fin.natAdd Nt j)) +
-        ∑ k, pairInjX (E.chain.pl k) (towerAnc X n ω (Fin.castAdd Ni k)),
-        readFlip ω.1.1.toLeft (E.readE false (CSSLine.ext (E.physFault X n ω)))) := by
-  rw [E.errX_eq_event _ ω.1.1.toLeft (E.physFault_inl_ne_zero X n ω)]
-  simp only [E.injVec_physFault X n, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
-  rw [add_comm (∑ k : Fin Nt, _), add_assoc]
-
-/-- **The `Z`-sector error vector of a sample of the joint noise**, in the shape of
-`SingleShotCSS.initTeleErrZ`. -/
-theorem errZ_physFault
-    (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) :
-    E.errZ (CSSLine.ext (E.physFault X n ω)) =
-      (restrictTo (ω.1.1.toLeft.toLeft.biUnion E.effZE)
-          (E.cellE true (CSSLine.ext (E.physFault X n ω)) fun ic t =>
-            E.outFlip true (CSSLine.ext (E.physFault X n ω)) t ic.1 (.inr ic.2)) +
-        ∑ j, pairInjZ (initPl (E.chain.initRound E.init_le) E.init₁ E.init₂ j)
-          (towerAnc X n ω (Fin.natAdd Nt j)) +
-        ∑ k, pairInjZ (E.chain.pl k) (towerAnc X n ω (Fin.castAdd Ni k)),
-        readFlip ω.1.1.toLeft (E.readE true (CSSLine.ext (E.physFault X n ω)))) := by
-  rw [E.errZ_eq_event _ ω.1.1.toLeft (E.physFault_inl_ne_zero X n ω)]
-  simp only [E.injVec_physFault X n, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
-  rw [add_comm (∑ k : Fin Nt, _), add_assoc]
 
 /-- **The sample of the engine's joint noise induced by a sample of the physical noise**: the
 same fault path, tower faults and tower records, and as the adversary's choice at the counted
@@ -389,41 +330,5 @@ theorem towerReg_engSample (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cel
   rfl
 
 end Sample
-
-end SingleShotBlocks.Phys.Spec
-
-namespace SingleShotBlocks.Phys.Spec
-
-open SingleShotCSS HGPSSF FTQCLean.Tower
-
-variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι] {H : Matrix κ ι F2}
-  {B T Nt Ni : ℕ} (E : Spec B T Nt Ni (Qb κ ι) (κ × ι) (ι × κ))
-
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-/-- **The physical `X`-sector errors are the engine's sector errors of the induced sample**
-(Gottesman `arXiv:1310.2984v3`, §§5–7): `SingleShotCSS.initTeleErrX` of `engSample ω`, with the
-effects `effXE` of the counted locations, is `errX` of the fault pattern of `ω`, for the towers
-of the ancilla pairs of the gates `G` followed by those of the initial pairs `V0`. -/
-theorem initTeleErrX_engSample (G : Fin Nt → HGPCSSGate H)
-    (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι)) (ℓ : ℕ)
-    (ω : JointSampleOf (steaneTowers (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k))
-      fun _ => ℓ) E.Cells (E.Cells → Fault)) :
-    initTeleErrX E.chain E.init_le G V0 ℓ E.init₁ E.init₂ E.effXE (E.engSample _ _ ω) =
-      E.errX (CSSLine.ext (E.physFault _ _ ω)) := by
-  rw [E.errX_physFault _ _ ω]
-  rfl
-
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-/-- **The physical `Z`-sector errors are the engine's sector errors of the induced sample**. -/
-theorem initTeleErrZ_engSample (G : Fin Nt → HGPCSSGate H)
-    (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι)) (ℓ : ℕ)
-    (ω : JointSampleOf (steaneTowers (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k))
-      fun _ => ℓ) E.Cells (E.Cells → Fault)) :
-    initTeleErrZ E.chain E.init_le G V0 ℓ E.init₁ E.init₂ E.effZE (E.engSample _ _ ω) =
-      E.errZ (CSSLine.ext (E.physFault _ _ ω)) := by
-  rw [E.errZ_physFault _ _ ω]
-  rfl
 
 end SingleShotBlocks.Phys.Spec

@@ -71,14 +71,15 @@ A fault pattern on all of `Spec.Lab` is restricted to them.
 * `SingleShotBlocks.Phys.Spec.prog`: the program on all labels, with the bases `Spec.basis`.
 
 The circuit itself, the distinctness of its labels, the preparation of every qubit before use and
-the Born law are in `FTQCLean.FT.Tower.PhysCircuitLaw`.
+the frame of the circuit are in `FTQCLean.FT.Tower.PhysCircuitLaw`.
 
 **Scope restriction (bare ancillas, `X` sector first; sequential gates):** in this circuit the
 pairs of blocks are prepared by noiseless encoding networks followed by fault-free waits, which
-carry the residual errors of the towers as Pauli faults. This is the intermediate model
-of the proof, not the circuit of the bound: the composite circuit, in which the outputs of the
-faulted towers are the pairs, has the same law (`SingleShotBlocks.Phys.Spec.towerLaw_eq_physLaw`,
-`FTQCLean.FT.HGPSingleShotTowerLaw`). The syndrome is extracted with one bare ancilla per check,
+carry the residual errors of the towers as Pauli faults. This circuit gives the reading of the
+records by the controller (`SingleShotBlocks.Phys.Spec.physOut_record_eq_teleOut`); the bound is
+stated on the composite circuit, in which the outputs of the faulted towers are the pairs
+(`SingleShotBlocks.Phys.Spec.tvDist_towerLawIn_le`, `FTQCLean.FT.HGPSingleShotTowerLawIn`). The
+syndrome is extracted with one bare ancilla per check,
 every `CNOT` of the `Z`-type checks preceding every `CNOT` of the `X`-type checks of a slot, not
 with the cat-state ancillas of Gottesman (`arXiv:1310.2984v3`, Section 5); see
 `docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`. The gates are teleported one after another

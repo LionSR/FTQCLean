@@ -12,14 +12,11 @@ For the program `SingleShotBlocks.Phys.Spec.prog` of one run of the engine (Gott
 `arXiv:1310.2984v3`, Sections 5–7), written in `FTQCLean.FT.Tower.PhysCircuit`, this file shows
 that its labels are distinct and that it prepares every qubit before a `CNOT` or a measurement
 acts on it, builds the CSS circuit `Spec.circ` on the labels occurring in the program (so that
-every label of the circuit occurs), and transfers the Born law and the frame of the circuit
-class to it.
+every label of the circuit occurs), and transfers the frame of the circuit class to it.
 
 ## Main statements
 
 * `SingleShotBlocks.Phys.Spec.nodup_prog`, `Spec.prepFirst_prog`.
-* `SingleShotBlocks.Phys.Spec.bornLaw_circ`: the Born law of the circuit with any Pauli fault
-  pattern is the law of its outcome under the uniform tape.
 * `SingleShotBlocks.Phys.Spec.record_circ_add`: the record is the ideal record plus the record
   of the faults alone.
 * `SingleShotBlocks.Phys.Spec.xRun_circ_r`, `Spec.zRun_circ_r`, `Spec.record_circ`: the runs and
@@ -27,9 +24,7 @@ class to it.
 
 **Scope restriction (bare ancillas, `X` sector first; sequential gates):** the circuit is that
 of `FTQCLean.FT.Tower.PhysCircuit`: noiseless encoding networks of the pairs followed by
-fault-free waits carrying the residual errors of the towers (the intermediate model, whose law
-is that of the composite circuit fed by the faulted towers,
-`SingleShotBlocks.Phys.Spec.towerLaw_eq_physLaw`), one bare ancilla per check with the
+fault-free waits carrying the residual errors of the towers, one bare ancilla per check with the
 `Z`-type `CNOT`s of a slot first, not the cat-state ancillas of Gottesman (`arXiv:1310.2984v3`,
 Section 5), see `docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`; gates teleported one
 after another.
@@ -636,16 +631,7 @@ noncomputable def circ {Out : Type} (rdo : (E.Lab → Bool) → Out) : CSSTower.
   basis l := E.basis l.1
   readout r := rdo (CSSLine.ext r)
 
-theorem prepFirst_circProg : PrepFirst (∅ : Set (Qubit B T Q CX CZ)) E.circProg :=
-  prepFirst_pmap _ _ E.prepFirst_prog
-
 variable {Out : Type} (rdo : (E.Lab → Bool) → Out)
-
-/-- **The Born law of the physical circuit is the law of its outcome under the uniform tape**,
-for every Pauli fault pattern (`CSSTower.Circuit.bornLaw_eq_lawOf`). -/
-theorem bornLaw_circ [DecidableEq Out] (F : (E.circ rdo).L → Fault) :
-    (E.circ rdo).bornLaw F = lawOf ((E.circ rdo).outcome F) :=
-  (E.circ rdo).bornLaw_eq_lawOf E.prepFirst_circProg F
 
 /-- **The frame of the physical circuit**: the record is the ideal record plus the record of the
 faults alone. -/

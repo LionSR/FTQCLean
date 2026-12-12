@@ -349,23 +349,19 @@ $X$-basis outcomes are described jointly over the blocks by the annihilator of t
 subspace, independently of the $Z$-basis outcomes; the physical circuit measures every final
 block in the basis chosen for it (\leanid{SingleShotCSS.idealLaw_eq_logical},
 \leanid{SingleShotBlocks.TeleChain.logicalLaw_eq_born},
-\leanid{SingleShotCSS.TeleCSSBound.tvDist_born_le},
-\leanid{SingleShotCSS.TeleTowerBound.tvDist_born_init_le}).
+\leanid{SingleShotCSS.TeleCSSBound.tvDist_born_le}).
 
-\paragraph{The output law.} For a chain whose initial blocks are prepared in pairs by towers, the
-law of the corrected read-out is within $\varepsilon$ in total variation of the Born law of the logical circuit on the logical
-CSS state of the joint read-outs of the initial pairs, from the tower bound with one tower per
-gate and one per initial pair (\leanid{SingleShotCSS.TeleTowerBound.tvDist_born_init_le}): the
-error a good tower leaves on an initial block is a state stabilizer, whose logical read-out lies
-in the logical subspace of the initial state, and the uniform law on that subspace is invariant
-under the shift. The chain may carry links.
+\paragraph{The good event.} For a chain whose initial blocks are prepared in pairs by towers, the
+probability of leaving the good event is at most $\varepsilon$, from the tower bound with one
+tower per gate and one per initial pair (\leanid{SingleShotCSS.TeleTowerBound.teleChain_init}):
+on the good event the error a good tower leaves on an initial block is a state stabilizer, whose
+logical read-out lies in the logical subspace of the initial state
+(\leanid{SingleShotCSS.prep_defect_mem}). The chain may carry links.
 
 \textbf{Scope restriction (frame reading; live blocks).} In
 this statement the record of a noisy run is taken to be the ideal record plus the decoded Pauli
-flips, the ideal tape independent of the noise sample, and the hypotheses on the ideal tape (zero
-syndrome of the initial points, the pair relation of every ancilla pair, uniform joint read-outs
-of the initial points) are assumed. For the physical circuit of the next paragraph this reading
-is derived and these hypotheses are discharged. The data block of every step and every block
+flips. For the physical circuit of the next paragraph the controller's reading of the record is
+derived. The data block of every step and every block
 read at the end are alive; the pivot bases of the codes
 are data; the gates are logical CSS gates and the tower faults Pauli faults. The engine runs
 some rounds without gates before its first gate; initial pair $j$ is injected at round $pj$ of
@@ -392,25 +388,28 @@ engine and the circuit may differ at a link with a block that is not alive. A cl
 (\leanid{SingleShotBlocks.Phys.Spec.physOut}) decodes the measured syndromes, keeps the Pauli frame through the gate steps, decodes every
 read-out block and corrects the final read-outs by the frame of the teleported gates. On every
 record of the circuit with a fault pattern its output is the corrected output of the engine for
-the error vectors of the pattern (\leanid{SingleShotBlocks.Phys.Spec.physOut_record}). The
-frame reading is then derived as an equality of laws
-(\leanid{SingleShotBlocks.Phys.Spec.physLaw_eq_frame}): the law of the controller's final
-read-outs, the mixture over the samples of the joint noise of the Born laws of the circuit with
-the fault pattern of the sample, is the law of the corrected output of the noiseless Bell
-records and final points under an independent uniform tape and of the error vectors of the
-sample. In this circuit the pairs come from ideal encoding networks with the residual errors
-of the towers injected on the waits after them; it is the intermediate model of the proof. The
-composite circuit in which every pair is the output of a faulted Steane tower of level $\ell$ of
+the error vectors of the pattern (\leanid{SingleShotBlocks.Phys.Spec.physOut_record}); it is
+the corrected output of the noiseless Bell records and final points of the tape and of the error
+vectors (\leanid{SingleShotBlocks.Phys.Spec.physOut_record_eq_teleOut}). In this circuit the
+pairs come from ideal encoding networks with the residual errors of the towers injected on the
+waits after them. The composite circuit in which every pair is the output of a faulted Steane tower of level $\ell$ of
 the CSS state of its pair code (\leanid{SingleShotBlocks.Phys.Spec.towerLaw}) removes the
 encoding networks and the injection waits, takes the tower outputs as the qubits of the pairs,
 and applies the Pauli frame of every tower, read from its noisy record, as a shift of the record
-read by the controller. Its law equals the law of the intermediate circuit
-(\leanid{SingleShotBlocks.Phys.Spec.towerLaw_eq_physLaw}): at the noisy record $s'$ of a tower
-with faults $F$, its output is the probability of the ideal record $s'+\mathrm{flip}\,F$ times
-the CSS state with the residual error at that record (\leanid{OutCirc.towerOut_of_prepares},
-from \leanid{Steane.steane_cssState_prepares_lev}), the CSS state is the average over the tape
-of the encoding network, and the noisy records are reindexed by the ideal ones, which is possible
-because the adversary's kernel sees the fault set only. Under the tower bound over the $N_t+N_i$
+read by the controller. For towers preparing any pair states, its law is the mixture, over the
+samples of the joint noise, of the Born law of the engine on the pair states conjugated by the
+residual errors of the towers (\leanid{SingleShotBlocks.Phys.Spec.towerLaw_eq_physLawIn}): at
+the noisy record $s'$ of a tower with faults $F$, its output is the probability of the ideal
+record $s'+\mathrm{flip}\,F$ times its pair state with the residual error at that record
+(\leanid{OutCirc.towerOut_of_prepares}), and the noisy records are reindexed by the ideal ones,
+which is possible because the adversary's kernel sees the fault set only. On a good sample this
+Born law is the signed pushforward of the phase-point coefficients of the pair states along the
+shifted logical run of the read-outs, so the law of the composite is within $\varepsilon$ of that
+signed pushforward, which is a probability law
+(\leanid{SingleShotBlocks.Phys.Spec.tvDist_towerLawIn_le}). For the Steane towers of the CSS
+states of the pair codes (\leanid{Steane.steane_cssState_prepares_lev}) the signed pushforward
+is the law of the logical run from a uniform point of the logical subspace of the initial state.
+Under the tower bound over the $N_t+N_i$
 towers the law of the composite is within $\varepsilon$ in total variation of the Born law of the
 logical circuit on the logical CSS state of the joint read-outs of the initial pairs, which need
 not be a product over the blocks (\leanid{SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le}). Read
@@ -467,8 +466,9 @@ data blocks and two free blocks.
 
 The hypothesis at level $0$ is discharged for the ancilla \leanid{cssGate} of every frame pair
 of logical CSS gates (\leanid{cssGate_h0_symp}), and the laws of the tower faults are derived from
-one noise law on all locations, and the frame reading of the records is derived for the physical
-circuit of the protocol (\leanid{SingleShotBlocks.Phys.Spec.physLaw_eq_frame}), and the bound is
+one noise law on all locations, and the controller's reading of the records is derived for the physical
+circuit of the protocol (\leanid{SingleShotBlocks.Phys.Spec.physOut_record_eq_teleOut}), and the
+bound is
 stated on the composite circuit in which every pair is the output of a faulted tower
 (\leanid{SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le}). What remains: the state-level
 statement that \leanid{cssGate}$(H,C_Z,L)$ prepares $(I\otimes\bar U)|\bar\Phi\rangle$ for

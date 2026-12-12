@@ -8,31 +8,23 @@ import FTQCLean.FT.Tower.PhysIdealTape
 import FTQCLean.FT.HGPSingleShotTeleportPrep
 
 /-!
-# The law of the physical circuit of the single-shot engine
+# The controller and the engine of the physical circuit of the single-shot engine
 
 For the physical circuit of one run of the single-shot engine on the hypergraph-product code
 `hgp H H` (`SingleShotBlocks.Phys.Spec`, `FTQCLean.FT.Tower.PhysCircuit`), driven by the
-classical controller `Spec.physOut`, this file defines its law `Spec.physLaw` and reads it off
-the corrected output of the engine (`Spec.physLaw_eq_frame`). In this circuit the pairs are
-prepared by ideal encoding networks and the residual error of each tower is injected on the
-injection waits (`Spec.physFault`). It is the intermediate model of the bound of Gottesman
-`arXiv:1310.2984v3`, Theorem 1: the composite circuit in which the outputs of the faulted towers
-are the pairs has the same law (`Spec.towerLaw_eq_physLaw`), and the bound is stated on that
-composite (`Spec.tvDist_towerLaw_le`, `FTQCLean.FT.HGPSingleShotTowerLaw`).
-
-The proof reads the controller's output on every run as the corrected output of the engine
-(`SingleShotCSS.teleOut`). The engine's inputs are the noiseless Bell records and final points
-of the tape, and the error vectors of the fault pattern. Under the joint noise and the uniform
-tape, these inputs have the law that `SingleShotCSS.TeleTowerBound.tvDist_born_init_le`
-controls.
+classical controller `Spec.physOut`, this file reads the controller's output on every run as the
+corrected output of the engine (`SingleShotCSS.teleOut`, `Spec.physOut_record_eq_teleOut`). The
+engine's inputs are the noiseless Bell records and final points of the tape, and the error vectors
+of the fault pattern. It also pushes the adversary's kernel on the cell faults to the engine's
+choice of sector errors (`Spec.engKernel`), which reads the faults of the cells only. These are
+steps of the bound of Gottesman `arXiv:1310.2984v3`, Theorem 1, on the composite circuit in which
+the outputs of the faulted towers are the pairs (`Spec.tvDist_towerLawIn_le`,
+`FTQCLean.FT.HGPSingleShotTowerLawIn`).
 
 ## Main definitions
 
 * `Spec.engErr`: the engine's sector errors of a fault pattern without its injected flips.
 * `Spec.engChoice`: the engine's choice of the adversary from its faults on the faulty cells.
-* `Spec.physLaw`: the law of the read-out of the intermediate circuit. It is the mixture, over
-  the samples of the joint noise of the towers, the engine cells and the read-out cells, of the
-  Born law of the circuit with the fault pattern of the sample.
 * `Spec.engKernel`: the adversary's kernel pushed to the engine.
 * `Spec.ctrl`: the controller's final read-outs at given points.
 
@@ -42,14 +34,10 @@ controls.
   facts that the controller uses, and its Bell records are those of the noiseless run.
 * `Spec.physOut_record_eq_teleOut`: on every run, the controller's final read-out of a block
   live at the end is the engine's corrected output.
-* `Spec.pushforward_tapeInit_labs`: the joint logical read-outs of the initial points of the
-  uniform tape of the circuit are uniform on the logical subspace of the initial state
-  (`initReadSpace`).
 * `Spec.engErr_congr`, `Spec.engSample_eq`: the engine's sector errors read only the faults of
   the cells. The tower residuals therefore do not enter the engine's choice.
-* `Spec.pushforward_engSample`: the induced engine sample has the law of the joint noise with
-  the pushed kernel.
-* `Spec.physLaw_eq_frame`: the derived frame reading of the law of the intermediate circuit.
+* `Spec.sum_kernel_map`, `Spec.sum_engKernel`: summing against the joint noise with the choice
+  replaced by the engine's choice is summing against the pushed kernel, a probability kernel.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and §§5–7.
@@ -222,49 +210,6 @@ theorem lEP_mem_labs (c : Fin (Nt + Ni)) (o : Q ⊕ Q) : E.lEP c o ∈ E.labs :=
 
 end SingleShotBlocks.Phys.Spec
 
-/-! ### The tape -/
-
-namespace SingleShotBlocks.Phys.Spec
-
-open ComposableFT
-
-/-- The uniform law on the tapes of a finite set of labels is a probability law. -/
-theorem isProbDist_unifLabTape (L : Type) [Fintype L] [DecidableEq L] :
-    IsProbDist (unifLabTape L) where
-  nonneg _ := by
-    simp only [unifLabTape]
-    positivity
-  sum_eq_one := by
-    simp only [unifLabTape, sum_const, card_univ, Fintype.card_fun, Fintype.card_bool,
-      nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
-    exact mul_one_div_cancel (pow_ne_zero _ two_ne_zero)
-
-/-- The law of a function of a uniform tape is its pushforward of the uniform law. -/
-theorem lawOf_eq_pushforward {L β : Type} [Fintype L] [DecidableEq L] [DecidableEq β]
-    (g : (L → Bool) → β) : lawOf g = pushforward g (unifLabTape L) := by
-  funext x
-  simp only [lawOf, pushforward, unifLabTape, sum_const, nsmul_eq_mul, mul_one_div]
-
-/-- **The uniform tape of a set of labels is the restriction of the uniform tape of all labels**:
-a function of the tape on `S` has the same law under the uniform tape on `S` as under the uniform
-tape on all labels, read on `S`. -/
-theorem pushforward_restrict_unifLabTape {α : Type} [Fintype α] [DecidableEq α] (S : Finset α)
-    {β : Type} [DecidableEq β] (f : (S → Bool) → β) :
-    pushforward (fun ω : α → Bool => f fun l => ω l) (unifLabTape α) =
-      pushforward f (unifLabTape S) := by
-  let π : (α → Bool) →+ (S → Bool) :=
-    { toFun := fun ω l => ω l
-      map_zero' := rfl
-      map_add' := fun _ _ => rfl }
-  have hπ : Function.Surjective π := fun τ => ⟨CSSLine.ext τ, funext fun l => by
-    simp [π, CSSLine.ext, l.2]⟩
-  have h := lawOf_comp_add π hπ 0 f
-  simp only [add_zero] at h
-  rw [← lawOf_eq_pushforward, ← lawOf_eq_pushforward, ← h]
-  rfl
-
-end SingleShotBlocks.Phys.Spec
-
 namespace SingleShotBlocks.Phys.Spec
 
 open SingleShotCSS HGPSSF ComposableFT
@@ -360,7 +305,7 @@ theorem physOut_record_eq_teleOut (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H
   · rw [Submodule.mem_comap, map_add, E.rawR_record_zero_last rdo ω i]
     exact E.physFinalRec_add_idealRun_mem hL hcomm _ hi
 
-/-! ### The tape quantities under the uniform tape -/
+/-! ### The tape quantities -/
 
 /-- The tape quantities read only the labels of the circuit: the points of the pairs on the
 tape extended from the labels of the circuit are those on the tape. -/
@@ -370,19 +315,6 @@ theorem pairPt_ext (ω : E.Lab → Bool) (c : Fin (Nt + Ni)) :
   congr 1
   funext o
   simp [CSSLine.ext, E.lEP_mem_labs c o]
-
-/-- **The joint read-outs of the initial points of the tape of the circuit are uniform on the
-logical subspace of the initial state** (`hπ` of the protocol bound, `Spec.pushforward_tapeInit`,
-on the tape of the labels of the circuit). -/
-theorem pushforward_tapeInit_labs {O : Type} [AddCommGroup O] [Module F2 O]
-    [Finite O] [DecidableEq O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) :
-    pushforward (fun r : E.labs → Bool => fun i => rd (E.tapeInit (CSSLine.ext r) i))
-        (unifLabTape E.labs) =
-      LogicalCSS.unifOn (initReadSpace rd E.init₁ E.init₂ fun j => E.code (Fin.natAdd Nt j)) := by
-  rw [← pushforward_restrict_unifLabTape E.labs, ← E.pushforward_tapeInit rd]
-  congr 1
-  funext ω i
-  simp only [tapeInit, E.pairPt_ext]
 
 end SingleShotBlocks.Phys.Spec
 
@@ -451,22 +383,6 @@ theorem engSample_eq (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells →
   rw [engChoice, ← h]
   rfl
 
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-/-- **The physical law of the intermediate circuit**: the mixture, over the samples of the joint
-noise of the towers, the engine cells and the read-out cells under the fault-set law `w` and the
-adversary's kernel `κP`, of the Born law of the physical circuit `Spec.circ` (ideal encoding
-networks of the pairs) with read-out `rdo` and the fault pattern of the sample, whose injection
-waits carry the residual errors of the towers (`Spec.physFault`). It is the intermediate model of
-the proof: the law of the engine fed by the faulted towers is this law
-(`Spec.towerLaw_eq_physLaw`). -/
-noncomputable def physLaw {Out : Type} [DecidableEq Out] (rdo : (E.Lab → Bool) → Out)
-    (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
-    (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
-      (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ) (o : Out) : ℝ :=
-  ∑ ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault),
-    jointWeight w κP ω * (E.circ rdo).bornLaw (E.physFault X n ω) o
-
 set_option synthInstance.maxSize 4096 in
 open Classical in
 /-- **The adversary's kernel on the engine**: the kernel `κP` on the cell faults pushed to the
@@ -520,29 +436,6 @@ variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q] [Fintype
   [Fintype CZ] [DecidableEq CZ] (E : Spec B T Nt Ni Q CX CZ)
   {Ot : Type} (X : Fin (Nt + Ni) → FTQCLean.Tower.OutCirc Ot (Q ⊕ Q)) (n : Fin (Nt + Ni) → ℕ)
 
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-open Classical in
-/-- **The law of a function of the induced engine sample** (Gottesman `arXiv:1310.2984v3`, §7):
-under the joint noise with the adversary's kernel `κP` on the cell faults and an independent
-tape law `ν`, a function of the induced engine sample and the tape has the law of the same
-function under the joint noise with the pushed kernel `engKernel κP`. -/
-theorem pushforward_engSample (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
-    (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
-      (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ)
-    {R β : Type} [Fintype R] [DecidableEq β] (ν : R → ℝ)
-    (Φ : JointSampleOf (steaneTowers X n) E.Cells
-      (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) × R → β) :
-    pushforward (fun ωr : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) × R =>
-        Φ (E.engSample X n ωr.1, ωr.2)) (fun ωr => jointWeight w κP ωr.1 * ν ωr.2) =
-      pushforward Φ (fun ωr => jointWeight w (E.engKernel X n κP) ωr.1 * ν ωr.2) := by
-  rw [pushforward_prod_eq_mixture (fun ωr => Φ (E.engSample X n ωr.1, ωr.2)) (jointWeight w κP) ν,
-    pushforward_prod_eq_mixture Φ (jointWeight w (E.engKernel X n κP)) ν]
-  funext o
-  simp only [E.engSample_eq]
-  exact sum_kernel_map w κP recWeight (fun Ψ x => (E.engChoice X n Ψ x.1, x.2))
-    (fun ω' => pushforward (fun r => Φ (ω', r)) ν o)
-
 set_option synthInstance.maxSize 4096 in
 open Classical in
 /-- The pushed kernel is a probability kernel. -/
@@ -564,7 +457,7 @@ theorem sum_engKernel
 
 end SingleShotBlocks.Phys.Spec
 
-/-! ### The physical law of the hypergraph-product engine -/
+/-! ### The controller's final read-outs -/
 
 namespace SingleShotBlocks.Phys.Spec
 
@@ -581,51 +474,5 @@ def ctrl (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) �
     [Module F2 O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (fin : Finset (Fin (T + 1) × Fin B))
     (rec : E.Lab → Bool) : fin → O :=
   fun m => E.physOut decS decS₁ (zDecS decS) (zDecS₁ decS₁) Γ rd rec m.1
-
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-/-- **The derived frame reading of the physical law** (Gottesman `arXiv:1310.2984v3`, §§5–7), a
-step of the proof of `Spec.tvDist_towerLaw_le` on the intermediate circuit: the physical law of
-the controller's final read-outs at the points `fin`, all at the end on blocks live at the end,
-is the law, under the joint noise and an independent uniform tape on the labels of the circuit,
-of the corrected output `teleOut` of the noiseless Bell records and final points of the tape
-quantities and of the error vectors `errX`, `errZ` of the fault pattern of the sample, the
-read-out of each point after the part read in the final basis of its block (`basisPart`). -/
-theorem physLaw_eq_frame (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
-    (hd : E.DataLive) (hL : E.LinkLive) (hc : E.PairSynFree)
-    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
-    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
-    (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
-    (hΓ : ∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H) {O : Type} [AddCommGroup O]
-    [Module F2 O] [DecidableEq O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
-    (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
-    (fin : Finset (Fin (T + 1) × Fin B)) (hfinL : ∀ m ∈ fin, m.1 = Fin.last T ∧ E.EndLive m.2)
-    {Ot : Type} (X : Fin (Nt + Ni) → FTQCLean.Tower.OutCirc Ot (Qb κ ι ⊕ Qb κ ι))
-    (n : Fin (Nt + Ni) → ℕ) (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
-    (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
-      (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ) :
-    E.physLaw X n (E.ctrl decS decS₁ Γ rd fin) w κP =
-      pushforward
-        (fun ωr : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) × (E.labs → Bool) =>
-          fun m : fin => teleOut H E.chain (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁
-            Γ (rd ∘ₗ basisPart (E.finalBasis m.1.2)) 0
-            (E.chain.idealRec TeleChain.linkSymp (E.tapeInit (CSSLine.ext ωr.2))
-              (E.tapeAncL (CSSLine.ext ωr.2)) (E.tapeAncR (CSSLine.ext ωr.2)))
-            (fun m => E.chain.idealRun TeleChain.linkSymp (E.tapeInit (CSSLine.ext ωr.2))
-              (E.tapeAncR (CSSLine.ext ωr.2)) Nt m.2)
-            (E.errX (CSSLine.ext (E.physFault X n ωr.1)))
-            (E.errZ (CSSLine.ext (E.physFault X n ωr.1))) m.1)
-        (fun ωr => jointWeight w κP ωr.1 * unifLabTape E.labs ωr.2) := by
-  rw [pushforward_prod_eq_mixture (Ω := JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
-    _ (jointWeight w κP) (unifLabTape E.labs)]
-  funext o
-  refine sum_congr rfl fun ω _ => ?_
-  rw [E.bornLaw_circ (E.ctrl decS decS₁ Γ rd fin) (E.physFault X n ω), lawOf_eq_pushforward]
-  congr 2
-  funext r m
-  obtain ⟨⟨t, i⟩, hm⟩ := m
-  obtain ⟨rfl, hi⟩ := hfinL _ hm
-  exact E.physOut_record_eq_teleOut hHX hHZ hd hL hc _ _ (E.encFree_physFault X n ω) r decS
-    decS₁ Γ hΓ rd hrd hi
 
 end SingleShotBlocks.Phys.Spec
