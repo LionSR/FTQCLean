@@ -1236,6 +1236,7 @@ import FTQCLean.ForMathlib.Numerics.JacobiRoots
 import FTQCLean.ForMathlib.Numerics.EnestromKakeya
 import FTQCLean.ForMathlib.Numerics.FujiwaraBound
 import FTQCLean.ForMathlib.Numerics.Sterbenz
+import FTQCLean.ForMathlib.LinearAlgebra.LLLReduced
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
