@@ -1204,6 +1204,7 @@ import FTQCLean.ForMathlib.Combinatorics.Delannoy
 import FTQCLean.ForMathlib.FiniteField.PrimitivePolyCount
 import FTQCLean.ForMathlib.FiniteField.AdditiveHilbert90
 import FTQCLean.ForMathlib.FiniteField.MultiplicativeHilbert90
+import FTQCLean.ForMathlib.Order.PosetDimension
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
