@@ -1291,6 +1291,7 @@ import FTQCLean.ForMathlib.FiniteField.Jacobsthal
 import FTQCLean.ForMathlib.FiniteField.FibonacciMod
 import FTQCLean.ForMathlib.FiniteField.Kloosterman
 import FTQCLean.ForMathlib.FiniteField.QuadraticPolySum
+import FTQCLean.ForMathlib.FiniteField.KloostermanFourth
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
