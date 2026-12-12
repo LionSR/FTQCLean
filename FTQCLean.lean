@@ -1347,6 +1347,7 @@ import FTQCLean.ForMathlib.FiniteField.DivisorBound
 import FTQCLean.ForMathlib.FiniteField.WigertDivisor
 import FTQCLean.ForMathlib.FiniteField.TotientMinimalOrder
 import FTQCLean.ForMathlib.FiniteField.SigmaMaximalOrder
+import FTQCLean.ForMathlib.FiniteField.SemiprimeCount
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
