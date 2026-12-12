@@ -619,12 +619,12 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
   {H : Matrix κ ι F2} {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni)
 
 /-- **The locations of the noise model of the tower bound are the counted locations** of the
-protocol: the joint locations of the `Nt + Ni` towers of `Pr.code` (the ancilla pairs of the gates,
-then the initial pairs) and of the engine and the read-out, as in `TowerBound`, are the counted
-locations `Pr.Loc`, whose towers run in the order of the clock (`finAddFlip`: the initial pairs
-first). -/
+protocol: the joint locations of the `Nt + Ni` towers of the preparations `Pr.prep` (the ancilla
+pairs of the gates, then the initial pairs) and of the engine and the read-out, as in
+`TowerBound`, are the counted locations `Pr.Loc`, whose towers run in the order of the clock
+(`finAddFlip`: the initial pairs first). -/
 noncomputable def protocolLocEquiv :
-    JointLoc (steaneTowers (fun k => cssState (Pr.code k)) fun _ => Pr.level)
+    JointLoc (steaneTowers (fun k => (Pr.prep k).X) fun _ => Pr.level)
       (EngineLoc (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Pr.rounds Pr.S₀ Pr.s ⊕
         RLoc (Fin B) (Qb κ ι) Pr.rounds) ≃ Pr.Loc :=
   jointLocEquiv _ finAddFlip _ _
@@ -633,11 +633,11 @@ noncomputable def protocolLocEquiv :
 counted locations of the engine, the read-out and the `Nt` towers of the ancilla pairs of the
 gates. -/
 noncomputable def failLocEquiv :
-    JointLoc (steaneTowers (fun k => cssState (Pr.gate k).anc) fun _ => Pr.level)
+    JointLoc (steaneTowers Pr.ancPrep fun _ => Pr.level)
       (EngineLoc (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Pr.rounds Pr.S₀ Pr.s ⊕
         RLoc (Fin B) (Qb κ ι) Pr.rounds) ≃
       ProtocolLoc (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Pr.rounds Pr.S₀ Pr.s
-        (steaneTowers (fun k => cssState (Pr.gate k).anc) fun _ => Pr.level) :=
+        (steaneTowers Pr.ancPrep fun _ => Pr.level) :=
   jointLocEquiv _ (Equiv.refl _) _ _
 
 -- The location spaces are nested sums of products of `Fin` types.

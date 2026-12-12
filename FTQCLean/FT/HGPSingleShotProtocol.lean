@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotCount
+import FTQCLean.FT.HGPSingleShotPairPrep
 
 /-!
 # The constant-overhead protocol for a sequence of logical CSS gates
@@ -463,21 +464,23 @@ open FTQCLean.Tower.Steane (steaneUnenc)
 
 variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
 
-/-- **The protocol for a sequence of logical CSS gates** (Gottesman `arXiv:1310.2984v3`,
-Theorem 1 and Sections 5–8): the data of one run of the constant-overhead scheme on `B` blocks of
-`hgp H H` for a sequence of `Nt` logical CSS gates, run one after the other, on initial blocks
-prepared in `Ni` pairs. Initial pair `j` is the CSS state of `initCode j` on the blocks
-`init₁ j` and `init₂ j`, prepared in a Steane tower of level `level`. Gate `k` acts on the blocks
-`tele k` (data block, and the two blocks receiving its ancilla pair) and is teleported through
-the ancilla pair of `gate k`, prepared in a Steane tower of level `level`; step `k` then applies
-the transversal CNOT `link k` between two blocks, if any (§6: a CNOT between two code blocks is
-transversal); the blocks are
-extracted in `s` slots of `S₀` time steps; a protocol step is `period` rounds; a tower has at
-most `towerLen` locations. The derived objects are the chain of teleported gates
-(`CSSProtocol.chain`), the towers in the order of the clock (`CSSProtocol.tower`), the clock
+/-- **The protocol for a sequence of teleported logical gates** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1 and Sections 5–8): the data of one run of the constant-overhead
+scheme on `B` blocks of `hgp H H` for a sequence of `Nt` logical gates, run one after the other,
+on initial blocks prepared in `Ni` pairs. Every pair is prepared by a preparation `prep c`
+(`PairPrep`) unencoded in a Steane tower of level `level`: the ancilla pairs of the gates first,
+then the initial pairs. Gate `k` acts on the blocks `tele k` (data block, and the two blocks
+receiving its ancilla pair `prep (Fin.castAdd Ni k)`), and its output is corrected by the Pauli
+frame `frame k`, which preserves the stabilizers and the vectors of zero syndrome; step `k` then
+applies the transversal CNOT `link k` between two blocks, if any (§6: a CNOT between two code
+blocks is transversal); initial pair `j` is `prep (Fin.natAdd Nt j)` on the blocks `init₁ j` and
+`init₂ j`; the blocks are extracted in `s` slots of `S₀` time steps; a protocol step is `period`
+rounds; a tower has at most `towerLen` locations. The derived objects are the chain of teleported
+gates (`CSSProtocol.chain`), the towers in the order of the clock (`CSSProtocol.tower`), the clock
 (`CSSProtocol.timeline`), the counted locations (`CSSProtocol.Loc`) with their time steps
 (`CSSProtocol.layout`), the horizon (`CSSProtocol.horizon`) and the failure bounds
-(`CSSProtocol.FailBound`, `CSSProtocol.TowerBound`). -/
+(`CSSProtocol.FailBound`, `CSSProtocol.TowerBound`). Logical CSS gates on CSS initial pairs are
+the instance `CSSProtocol.cssPrep`. -/
 structure CSSProtocol (H : Matrix κ ι F2) (B Nt Ni : ℕ) where
   /-- The blocks of the teleported gates. -/
   tele : Fin Nt → TeleGate B
@@ -485,14 +488,16 @@ structure CSSProtocol (H : Matrix κ ι F2) (B Nt Ni : ℕ) where
   none. -/
   link : Fin Nt → Option (Fin B × Fin B)
   link_ne : ∀ k e, link k = some e → e.1 ≠ e.2
-  /-- The logical CSS gates. -/
-  gate : Fin Nt → HGPCSSGate H
+  /-- The Pauli-frame corrections of the gates. -/
+  frame : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2
+  frame_mem : ∀ k, ∀ v ∈ hgpSympStab H, frame k v ∈ hgpSympStab H
+  frame_check : ∀ k v, hgpSympCheck H *ᵥ v = 0 → hgpSympCheck H *ᵥ frame k v = 0
+  /-- The preparations of the pairs: the ancilla pairs of the gates, then the initial pairs. -/
+  prep : Fin (Nt + Ni) → PairPrep H
   /-- The first blocks of the initial pairs. -/
   init₁ : Fin Ni → Fin B
   /-- The second blocks of the initial pairs. -/
   init₂ : Fin Ni → Fin B
-  /-- The codes of the CSS states of the initial pairs. -/
-  initCode : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι)
   /-- The number of slots of the staggered extraction. -/
   s : ℕ
   s_pos : 0 < s
@@ -505,6 +510,22 @@ structure CSSProtocol (H : Matrix κ ι F2) (B Nt Ni : ℕ) where
   towerLen : ℕ
   /-- The level of the Steane towers. -/
   level : ℕ
+
+/-- **The preparations of logical CSS gates on CSS initial pairs**: the ancilla pairs of the gates
+`G k` (`PairPrep.ofGate`), then the CSS states of the codes `V0 j` of the initial pairs
+(`PairPrep.ofCSS`). -/
+noncomputable def CSSProtocol.cssPrep {H : Matrix κ ι F2} {Nt Ni : ℕ} (G : Fin Nt → HGPCSSGate H)
+    (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι)) : Fin (Nt + Ni) → PairPrep H :=
+  Fin.append (fun k => PairPrep.ofGate (G k)) fun j => PairPrep.ofCSS (V0 j)
+
+/-- The residual subspace of the ancilla pair of a logical CSS gate is the graph subspace of its
+correction. -/
+theorem CSSProtocol.cssPrep_sp_le {H : Matrix κ ι F2} {Nt Ni : ℕ} (G : Fin Nt → HGPCSSGate H)
+    (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι)) (k : Fin Nt) :
+    (CSSProtocol.cssPrep G V0 (Fin.castAdd Ni k)).Sp ≤
+      graphStab (hgpSympCheck H) (hgpSympStab H) (G k).frame := by
+  rw [CSSProtocol.cssPrep, Fin.append_left]
+  exact le_rfl
 
 namespace CSSProtocol
 
@@ -526,16 +547,16 @@ def chain : TeleChain B Pr.rounds Nt where
   off := Ni
   period_mul_le := (Nat.mul_add _ _ _).ge
 
-/-- **The codes of the pairs prepared by the towers**, in the order of the failure bound
-`TowerBound`: the ancilla pairs of the gates, then the initial pairs. -/
-abbrev code : Fin (Nt + Ni) → LinearCode F2 (Qb κ ι ⊕ Qb κ ι) :=
-  Fin.append (fun k => (Pr.gate k).anc) Pr.initCode
+/-- **The codes labelling the pairs** in the circuit of the engine, in the order of the failure
+bound `TowerBound`: the ancilla pairs of the gates, then the initial pairs (`PairPrep.scaf`). -/
+abbrev code (c : Fin (Nt + Ni)) : LinearCode F2 (Qb κ ι ⊕ Qb κ ι) :=
+  (Pr.prep c).scaf
 
 /-- **The Steane tower running in protocol step `c`**: the tower of initial pair `c` for
 `c < Ni`, the tower of the ancilla pair of gate `c - Ni` otherwise (`finAddFlip` exchanges the
 two orders). -/
 noncomputable abbrev tower (c : Fin (Ni + Nt)) : Circ Unit :=
-  (steaneUnenc.lev (cssState (Pr.code (finAddFlip c))) Pr.level).circ
+  (steaneUnenc.lev (Pr.prep (finAddFlip c)).X Pr.level).circ
 
 /-- **The counted physical locations of the protocol** (`SingleShotSpace.ProtocolLoc`). -/
 abbrev Loc : Type :=
@@ -555,6 +576,10 @@ noncomputable abbrev layout : CircuitLayout Pr.Loc Pr.Qubit :=
   clockLayout (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Ni Nt Pr.period Pr.S₀ Pr.s (modSlot Pr.s_pos B)
     Pr.tower
 
+/-- **The preparations of the ancilla pairs of the gates**: the first `Nt` preparations. -/
+abbrev ancPrep (k : Fin Nt) : OutCirc Unit (Qb κ ι ⊕ Qb κ ι) :=
+  (Pr.prep (Fin.castAdd Ni k)).X
+
 /-- **The horizon**: `Ni + Nt + 1` protocol steps of `period` rounds of `s S₀ + 2` time
 steps. -/
 def horizon : ℕ := (Ni + Nt + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2))
@@ -569,7 +594,8 @@ physical circuit `Λ` with spreads of sizes at most `sc` and multiplicities at m
 `w` local stochastic of rate `p` on the locations of the engine, the read-out and the towers of
 the protocol, and every adversary `κ'`, the probability that the chain of the protocol is not
 correct at the level of Pauli frames for the corrections of its gates (`TeleFrameGood`) is at
-most `ε`. This is `TeleCSSBound` for the chain and gates of the protocol. -/
+most `ε`. This is `TeleFrameBound` for the chain, corrections and ancilla preparations of the
+protocol. -/
 def FailBound (sc K' : ℕ) (p ε : ℝ) : Prop :=
   ∀ (fin : Finset (Fin (Pr.rounds + 1) × Fin B))
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin (Pr.s * Pr.S₀))
@@ -586,43 +612,48 @@ def FailBound (sc K' : ℕ) (p ε : ℝ) : Prop :=
     (∀ l, #(effX l) ≤ sc) → (∀ l, #(effZ l) ≤ sc) →
     (∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K') →
     (∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K') →
-  ∀ (w : Finset (JointLoc (steaneTowers (fun k => cssState (Pr.gate k).anc) fun _ => Pr.level)
+  ∀ (w : Finset (JointLoc (steaneTowers Pr.ancPrep fun _ => Pr.level)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) Pr.rounds)) → ℝ), IsLocalStochastic w (fun _ => p) →
-  ∀ (κ' : Finset (JointLoc (steaneTowers (fun k => cssState (Pr.gate k).anc) fun _ => Pr.level)
+  ∀ (κ' : Finset (JointLoc (steaneTowers Pr.ancPrep fun _ => Pr.level)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) Pr.rounds)) →
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) (Pr.s * Pr.S₀) Pr.rounds ×
         SectorErr (Fin B) (Qb κ ι) (ι × κ) (Pr.s * Pr.S₀) Pr.rounds) ×
-        TowerChoice (steaneTowers (fun k => cssState (Pr.gate k).anc) fun _ => Pr.level) → ℝ),
+        TowerChoice (steaneTowers Pr.ancPrep fun _ => Pr.level) → ℝ),
     (∀ Ψ x, 0 ≤ κ' Ψ x) → (∀ Ψ, ∑ x, κ' Ψ x = 1) →
-    (∑ ω : JointSampleOf (steaneTowers (fun k => cssState (Pr.gate k).anc) fun _ => Pr.level)
+    (∑ ω : JointSampleOf (steaneTowers Pr.ancPrep fun _ => Pr.level)
           (Λ ⊕ RLoc (Fin B) (Qb κ ι) Pr.rounds)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) (Pr.s * Pr.S₀) Pr.rounds ×
             SectorErr (Fin B) (Qb κ ι) (ι × κ) (Pr.s * Pr.S₀) Pr.rounds) with
-        ¬ TeleFrameGood H Pr.chain fin τX τZ decS decS₁ (fun k => (Pr.gate k).frame)
+        ¬ TeleFrameGood H Pr.chain fin τX τZ decS decS₁ Pr.frame
           (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
               ∑ k, pairInjX (Pr.chain.pl k)
-                (towerAnc (fun k => cssState (Pr.gate k).anc) (fun _ => Pr.level) ω k),
+                (towerAnc Pr.ancPrep (fun _ => Pr.level) ω k),
             readFlip ω.1.1.toLeft ω.1.2.1.1.2)
           (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
               ∑ k, pairInjZ (Pr.chain.pl k)
-                (towerAnc (fun k => cssState (Pr.gate k).anc) (fun _ => Pr.level) ω k),
+                (towerAnc Pr.ancPrep (fun _ => Pr.level) ω k),
             readFlip ω.1.1.toLeft ω.1.2.1.2.2)
-          (fun k => towerAnc (fun k => cssState (Pr.gate k).anc) (fun _ => Pr.level) ω k +
-            supportedRep (Pr.gate k).pairStab
-              (towerAnc (fun k => cssState (Pr.gate k).anc) (fun _ => Pr.level) ω k)
-              (pairRegion (towerReg (fun k => cssState (Pr.gate k).anc) (fun _ => Pr.level)
+          (fun k => towerAnc Pr.ancPrep (fun _ => Pr.level) ω k +
+            supportedRep (Pr.prep (Fin.castAdd Ni k)).Sp
+              (towerAnc Pr.ancPrep (fun _ => Pr.level) ω k)
+              (pairRegion (towerReg Pr.ancPrep (fun _ => Pr.level)
                 ω k))),
         jointWeight w κ' ω) ≤ ε
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **The failure bound of the protocol from the bound for all chains**, for every rate `p` at
-most the rate `q` of the bound. -/
-theorem failBound_of_teleCSSBound {sc K' : ℕ} {p q ε : ℝ}
-    (h : TeleCSSBound H (Pr.s * Pr.S₀) Pr.rounds B sc K' Pr.level Nt q ε) (hpq : p ≤ q) :
+most the rate `q` of the bound, when the residual subspace of the ancilla pair of every gate lies
+in the graph subspace of its correction. -/
+theorem failBound_of_teleFrameBound {sc K' : ℕ} {p q ε : ℝ}
+    (h : TeleFrameBound H (Pr.s * Pr.S₀) Pr.rounds B sc K' Pr.level Nt q ε) (hpq : p ≤ q)
+    (hSp : ∀ k, (Pr.prep (Fin.castAdd Ni k)).Sp ≤
+      graphStab (hgpSympCheck H) (hgpSympStab H) (Pr.frame k)) :
     Pr.FailBound sc K' p ε := by
   intro fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ w hw κ' hκ0 hκ1
-  exact h Pr.chain fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ Pr.gate w
+  exact h Pr.chain fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ Pr.frame
+    Pr.frame_mem Pr.frame_check Pr.ancPrep (fun k => (Pr.prep (Fin.castAdd Ni k)).isTowerPrep)
+    (fun k => (Pr.prep (Fin.castAdd Ni k)).Sp) hSp (fun k => (Pr.prep (Fin.castAdd Ni k)).h0) w
     (hw.mono fun _ => hpq) κ' hκ0 hκ1
 
 /-- **The tower bound of the protocol** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and
@@ -666,8 +697,8 @@ end SingleShotCSS
 namespace SingleShotCSSFamily
 
 open SingleShotCSS SingleShotCirc SingleShotBlocks HGPSSF FTQCLean ExtractionSchedule
-  SingleShotSpace
-open FTQCLean.Tower (cssState cssState_isTowerPrep towerLevel Circ)
+  SingleShotSpace CircuitMemory
+open FTQCLean.Tower (towerLevel Circ)
 open FTQCLean.Tower.Steane (steaneUnenc)
 
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
@@ -675,19 +706,26 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
 
 /-- **The protocol at the parameters of the family**: on `B` blocks of `hgp H_m H_m` with `N`
 qubits each, towers of level `towerLevel βt W` with at most `L = towerTime N βt W` locations, and
-protocol steps of `telePeriod L (s S₀ + 2)` rounds, long enough for a tower to run in one step. -/
-def protocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s) (S₀ βt W m B Nt Ni : ℕ)
+protocol steps of `telePeriod L (s S₀ + 2)` rounds, long enough for a tower to run in one step,
+with gates on the blocks `tele`, corrections `Γ`, links `link`, preparations `prep` and initial
+pairs on the blocks `i₁`, `i₂`. -/
+def protocolIn (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s) (S₀ βt W m B Nt Ni : ℕ)
     (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
-    (hlink : ∀ k e, link k = some e → e.1 ≠ e.2) (G : Fin Nt → HGPCSSGate (F.H m))
-    (i₁ i₂ : Fin Ni → Fin B) (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))) :
+    (hlink : ∀ k e, link k = some e → e.1 ≠ e.2)
+    (Γ : Fin Nt → Symp (Qb (κ m) (ι m)) F2 →ₗ[F2] Symp (Qb (κ m) (ι m)) F2)
+    (hΓS : ∀ k, ∀ v ∈ hgpSympStab (F.H m), Γ k v ∈ hgpSympStab (F.H m))
+    (hΓ0 : ∀ k v, hgpSympCheck (F.H m) *ᵥ v = 0 → hgpSympCheck (F.H m) *ᵥ Γ k v = 0)
+    (prep : Fin (Nt + Ni) → PairPrep (F.H m)) (i₁ i₂ : Fin Ni → Fin B) :
     CSSProtocol (F.H m) B Nt Ni where
   tele := tele
   link := link
   link_ne := hlink
-  gate := G
+  frame := Γ
+  frame_mem := hΓS
+  frame_check := hΓ0
+  prep := prep
   init₁ := i₁
   init₂ := i₂
-  initCode := V0
   s := s
   s_pos := hs
   S₀ := S₀
@@ -696,9 +734,21 @@ def protocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s) (S₀ β
   towerLen := towerTime (Fintype.card (Qb (κ m) (ι m))) βt W
   level := towerLevel βt W
 
+/-- **The protocol of logical CSS gates at the parameters of the family**: `protocolIn` with the
+corrections of the logical CSS gates `G k` and the preparations `CSSProtocol.cssPrep G V0` of
+their ancilla pairs and of the CSS states of the codes `V0 j` of the initial pairs. -/
+noncomputable def protocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
+    (S₀ βt W m B Nt Ni : ℕ) (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
+    (hlink : ∀ k e, link k = some e → e.1 ≠ e.2) (G : Fin Nt → HGPCSSGate (F.H m))
+    (i₁ i₂ : Fin Ni → Fin B) (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))) :
+    CSSProtocol (F.H m) B Nt Ni :=
+  F.protocolIn s hs S₀ βt W m B Nt Ni tele link hlink (fun k => (G k).frame)
+    (fun k => (G k).frame_mem_hgpSympStab) (fun k => (G k).hgpSympCheck_frame)
+    (CSSProtocol.cssPrep G V0) i₁ i₂
+
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
-/-- **The constant-overhead protocol for sequences of logical CSS gates on tower-prepared initial
+/-- **The constant-overhead protocol for sequences of teleported gates on tower-prepared initial
 blocks** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 5–8, eqs. (28)–(29), (34) and
 (39); the code family in the single-shot form of Fawzi–Grospellier–Leverrier `arXiv:1808.03821`,
 Theorem 1 and Lemma 5).
@@ -710,10 +760,13 @@ extraction depth `S₀ ≥ 1`, fault spread `sc ≥ 1` and multiplicity `K'` the
 `K₀` and `W₀` such that for every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m`
 of the family with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number `B` of blocks with
 `W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence
-of `Nt` logical CSS gates `G k` on blocks `tele k`, each followed by a transversal CNOT `link k`
-between two distinct blocks or by none, and every family of `Ni` initial pairs `V0 j` on the
-blocks `i₁ j`, `i₂ j`, with `Nt + Ni ≤ W ^ βt` towers in all, the protocol
-`F.protocol s hs S₀ βt W m B Nt Ni tele link hlink G i₁ i₂ V0` satisfies:
+of `Nt` gates on blocks `tele k` with corrections `Γ k` preserving the stabilizers and the
+vectors of zero syndrome, each followed by a transversal CNOT `link k` between two distinct
+blocks or by none, and every family `prep` of preparations of the `Nt` ancilla pairs and of `Ni`
+initial pairs on the blocks `i₁ j`, `i₂ j`, with `Nt + Ni ≤ W ^ βt` towers in all, such that the
+residual subspace of the ancilla pair of every gate lies in the graph subspace of its correction,
+the protocol `F.protocolIn s hs S₀ βt W m B Nt Ni tele link hlink Γ hΓS hΓ0 prep i₁ i₂`
+satisfies:
 
 * at every time step at most `η / R · W` qubits are alive, the towers of the initial pairs and
   the initial blocks waiting in the engine included;
@@ -730,7 +783,7 @@ the bound of `staggered_overhead_tele_css_count` is used with `A = 1`, `β = βt
 placements of degree at most `2`. Since `k_m ≤ N`, the number of blocks satisfies
 `W ≤ B K₀ (⌊log₂ W⌋ + 1) ^ 2`, so it tends to infinity with `W`. The scope restriction of the
 module docstring applies. -/
-theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
+theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
     (βt : ℕ) :
     ∃ (s : ℕ) (hs : 0 < s), ∀ S₀ sc K' : ℕ, 0 < S₀ → 1 ≤ sc →
       ∃ pT : ℝ, 0 < pT ∧ ∀ ε : ℝ, 0 < ε → ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
@@ -739,9 +792,15 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
         ∀ Nt Ni : ℕ, Nt + Ni ≤ W ^ βt →
         ∀ (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
-          (hlink : ∀ k e, link k = some e → e.1 ≠ e.2) (G : Fin Nt → HGPCSSGate (F.H m))
-          (i₁ i₂ : Fin Ni → Fin B) (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
-          (F.protocol s hs S₀ βt W m B Nt Ni tele link hlink G i₁ i₂ V0).Guarantee (η / R * W)
+          (hlink : ∀ k e, link k = some e → e.1 ≠ e.2)
+          (Γ : Fin Nt → Symp (Qb (κ m) (ι m)) F2 →ₗ[F2] Symp (Qb (κ m) (ι m)) F2)
+          (hΓS : ∀ k, ∀ v ∈ hgpSympStab (F.H m), Γ k v ∈ hgpSympStab (F.H m))
+          (hΓ0 : ∀ k v, hgpSympCheck (F.H m) *ᵥ v = 0 → hgpSympCheck (F.H m) *ᵥ Γ k v = 0)
+          (prep : Fin (Nt + Ni) → PairPrep (F.H m)) (i₁ i₂ : Fin Ni → Fin B),
+          (∀ k, (prep (Fin.castAdd Ni k)).Sp ≤
+            graphStab (hgpSympCheck (F.H m)) (hgpSympStab (F.H m)) (Γ k)) →
+          (F.protocolIn s hs S₀ βt W m B Nt Ni tele link hlink Γ hΓS hΓ0 prep i₁ i₂).Guarantee
+            (η / R * W)
             (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) sc K' pT
             ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tele_css_count hη βt 2 le_rfl
@@ -752,10 +811,10 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
     ((4 * towerConst K₀ βt + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) + towerConst K₀ βt, K₀, W₀,
     fun W hW' => ?_⟩
   obtain ⟨m, B, hk, hN, hBN, hPW, -, hrun, hbound⟩ := hW W hW'
-  refine ⟨m, B, hk, hN, hBN, fun Nt Ni hNi tele link hlink G i₁ i₂ V0 => ?_⟩
+  refine ⟨m, B, hk, hN, hBN, fun Nt Ni hNi tele link hlink Γ hΓS hΓ0 prep i₁ i₂ hSp => ?_⟩
   set N := Fintype.card (Qb (κ m) (ι m)) with hNdef
   set L := towerTime N βt W with hLdef
-  set Pr := F.protocol s hs S₀ βt W m B Nt Ni tele link hlink G i₁ i₂ V0 with hPr
+  set Pr := F.protocolIn s hs S₀ βt W m B Nt Ni tele link hlink Γ hΓS hΓ0 prep i₁ i₂ with hPr
   have hM2 : 0 < s * S₀ + 2 := by omega
   have hM : 0 < s * S₀ := Nat.mul_pos hs hS₀
   have hLP : L ≤ telePeriod L (s * S₀ + 2) * (s * S₀ + 2) := le_telePeriod_mul hM2
@@ -763,7 +822,7 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
     Nat.add_le_add_right (Nat.div_le_div_left (by omega) hM) 4
   have hP3 := four_le_telePeriod L (s * S₀ + 2)
   have hLoc : ∀ c, Fintype.card (Pr.tower c).Loc ≤ L := fun c =>
-    (Nat.le_add_left _ _).trans (card_lev_le_towerTime (cssState_isTowerPrep _) βt W)
+    (Nat.le_add_left _ _).trans (card_lev_le_towerTime (prep _).isTowerPrep βt W)
   -- the rounds of the chain and the failure bounds
   have hT : Pr.rounds ≤ W ^ (βt + 1) := by
     rw [pow_succ, mul_comm (W ^ βt)]
@@ -782,10 +841,10 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
       obtain ⟨n, V', u', hle⟩ := exists_card_alive_clockTimeline_le
         (Pold := telePeriod L (s * S₀)) (Qd := Fin B × Qb (κ m) (ι m))
         (A := (κ m × ι m) ⊕ (ι m × κ m)) (modSlot hs B)
-        (fun V => (steaneUnenc.lev (cssState V) (towerLevel βt W)).circ)
-        (fun c => Pr.code (finAddFlip c))
+        (fun P : PairPrep (F.H m) => (steaneUnenc.lev P.X (towerLevel βt W)).circ)
+        (fun c => prep (finAddFlip c))
         hS₀ (by omega) hLP (by have := four_le_telePeriod L (s * S₀); omega) u
-      obtain ⟨-, hw, -, -⟩ := hrun n (fun k => cssState (V' k)) fun _ => cssState_isTowerPrep _
+      obtain ⟨-, hw, -, -⟩ := hrun n (fun k => (V' k).X) fun k => (V' k).isTowerPrep
       refine hle.trans (Nat.le_floor ?_)
       exact (Nat.cast_le.2 (Timeline.card_alive_le_width _ le_rfl)).trans (hw u')
     exact (Nat.cast_le.2 h).trans (Nat.floor_le hx0)
@@ -803,16 +862,54 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
       (B := B) (S₀ := S₀) (s := s) Pr.tower
       (Nat.mul_le_mul hP'P (by omega : Ni + Nt ≤ Ni + Nt + 1) :
         telePeriod L (s * S₀ + 2) * (Ni + Nt) ≤ telePeriod L (s * S₀) * (Ni + Nt + 1))
-    obtain ⟨-, -, -, hcount⟩ := hrun (Ni + Nt) (fun c => cssState (Pr.code (finAddFlip c)))
-      fun _ => cssState_isTowerPrep _
+    obtain ⟨-, -, -, hcount⟩ := hrun (Ni + Nt) (fun c => (prep (finAddFlip c)).X)
+      fun c => (prep (finAddFlip c)).isTowerPrep
     refine (Nat.cast_le.2 hmono).trans (hcount.trans (le_of_eq ?_))
     push_cast
     ring
   · -- the failure bound with perfect initial blocks
-    refine Pr.failBound_of_teleCSSBound ?_ hp
-    exact ((hbound Pr.rounds hT' Nt ((Nat.le_add_right _ _).trans hNi)).teleFrameDefectBound
-      (by norm_num)).teleFrameBound.teleCSSBound
+    exact Pr.failBound_of_teleFrameBound ((hbound Pr.rounds hT' Nt
+      ((Nat.le_add_right _ _).trans hNi)).teleFrameDefectBound (by norm_num)).teleFrameBound hp
+      hSp
   · -- the tower bound
     exact Pr.towerBound_of_le (hbound Pr.rounds hT' (Nt + Ni) hNi) hp
+
+/-- **The constant-overhead protocol for sequences of logical CSS gates on tower-prepared initial
+blocks** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 5–8, eqs. (28)–(29), (34) and
+(39); the code family in the single-shot form of Fawzi–Grospellier–Leverrier `arXiv:1808.03821`,
+Theorem 1 and Lemma 5): `constant_overhead_protocolIn` for logical CSS gates `G k` on blocks
+`tele k` and the CSS states of the codes `V0 j` of the initial pairs, whose preparations
+`CSSProtocol.cssPrep G V0` have as residual subspace of each ancilla pair the graph subspace of
+the correction of its gate (`CSSProtocol.cssPrep_sp_le`). The protocol
+`F.protocol s hs S₀ βt W m B Nt Ni tele link hlink G i₁ i₂ V0` has width at most `η / R · W`,
+its clock serves its counted locations, its horizon is at most
+`(Ni + Nt + 1) C (⌊log₂ W⌋ + 1) ^ 13` time steps, it has at most
+`(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ 13` counted locations, and at every rate `p ≤ pT` the
+failure bound with perfect initial blocks and the tower bound hold. The scope restriction of the
+module docstring applies. -/
+theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
+    (βt : ℕ) :
+    ∃ (s : ℕ) (hs : 0 < s), ∀ S₀ sc K' : ℕ, 0 < S₀ → 1 ≤ sc →
+      ∃ pT : ℝ, 0 < pT ∧ ∀ ε : ℝ, 0 < ε → ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+        W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
+        ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
+        ∀ Nt Ni : ℕ, Nt + Ni ≤ W ^ βt →
+        ∀ (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
+          (hlink : ∀ k e, link k = some e → e.1 ≠ e.2) (G : Fin Nt → HGPCSSGate (F.H m))
+          (i₁ i₂ : Fin Ni → Fin B) (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
+          (F.protocol s hs S₀ βt W m B Nt Ni tele link hlink G i₁ i₂ V0).Guarantee (η / R * W)
+            (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) sc K' pT
+            ε := by
+  obtain ⟨s, hs, h⟩ := F.constant_overhead_protocolIn hη βt
+  refine ⟨s, hs, fun S₀ sc K' hS₀ hsc => ?_⟩
+  obtain ⟨pT, hpT, h⟩ := h S₀ sc K' hS₀ hsc
+  refine ⟨pT, hpT, fun ε hε => ?_⟩
+  obtain ⟨C, C', K₀, W₀, h⟩ := h ε hε
+  refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
+  obtain ⟨m, B, hk, hN, hBN, h⟩ := h W hW
+  exact ⟨m, B, hk, hN, hBN, fun Nt Ni hNi tele link hlink G i₁ i₂ V0 =>
+    h Nt Ni hNi tele link hlink _ _ _ (CSSProtocol.cssPrep G V0) i₁ i₂
+      (CSSProtocol.cssPrep_sp_le G V0)⟩
 
 end SingleShotCSSFamily
