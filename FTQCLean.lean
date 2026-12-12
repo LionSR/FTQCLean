@@ -722,6 +722,7 @@ import FTQCLean.ForMathlib.Combinatorics.MOLS
 import FTQCLean.ForMathlib.Combinatorics.Oddtown
 import FTQCLean.ForMathlib.Combinatorics.SteinerTriple
 import FTQCLean.ForMathlib.Combinatorics.Wolstenholme
+import FTQCLean.ForMathlib.Combinatorics.IsolationLemma
 import FTQCLean.ForMathlib.Combinatorics.GalvinTetali
 import FTQCLean.ForMathlib.Combinatorics.TriangleIntersecting
 import FTQCLean.ForMathlib.Combinatorics.Janson
