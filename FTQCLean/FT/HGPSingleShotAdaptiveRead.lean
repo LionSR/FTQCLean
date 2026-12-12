@@ -579,8 +579,9 @@ theorem tvDist_physAdaptLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     | right j => rw [Fin.append_right]; exact hSp0 j
   have bound := h.teleChain_init hVd E.chain E.init_le fin (stagger E.slot E.τX)
     (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ Γ hΓS X hX
-    Sp hSp h0 E.init₁ E.init₂ E.init_ne Sp0 hSp0 h00 w hw (E.engKernel X _ κP)
-    (E.engKernel_nonneg _ _ hκ0) (E.sum_engKernel _ _ hκ0 hκ1)
+    Sp hSp E.init₁ E.init₂ E.init_ne Sp0 hSp0 w hw (E.engKernel X _ κP)
+    (E.engKernel_nonneg _ _ hκ0) (E.sum_engKernel _ _ hκ0 hκ1) (fun k => Or.inl (h0 k))
+    (fun j => Or.inl (h00 j))
   rw [← E.sum_jointWeight_filter_engSample X _ w κP] at bound
   have hz : ∀ {α : Type} [Fintype α] (f : α → ℝ) (g : α → Prop)
       [DecidablePred fun a => ¬(f a ≠ 0 ∧ g a)] [DecidablePred fun a => ¬g a],

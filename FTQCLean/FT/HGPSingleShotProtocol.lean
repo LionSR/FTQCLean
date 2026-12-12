@@ -672,10 +672,10 @@ open Classical in
 /-- The tower bound at a rate `q` holds at every rate `p ≤ q`. -/
 theorem towerBound_of_le {sc K' : ℕ} {p q ε : ℝ} (h : Pr.TowerBound sc K' q ε) (hpq : p ≤ q) :
     Pr.TowerBound sc K' p ε := by
-  intro Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ X hX Sp h0 w
-    hw κ' hκ0 hκ1 plX plZ hVX hVZ
-  exact h Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ X hX Sp h0 w
-    (hw.mono fun _ => hpq) κ' hκ0 hκ1 plX plZ hVX hVZ
+  intro Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ X hX Sp w
+    hw κ' hκ0 hκ1 hres plX plZ hVX hVZ
+  exact h Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ X hX Sp w
+    (hw.mono fun _ => hpq) κ' hκ0 hκ1 hres plX plZ hVX hVZ
 
 /-- **The guarantees of a protocol**: width at most `space` at every time step, the clock serves
 the counted locations, every qubit is dead by the horizon, the horizon is at most
