@@ -901,6 +901,7 @@ import FTQCLean.ForMathlib.Numerics.DotProductBackward
 import FTQCLean.ForMathlib.Numerics.LinearSystemPerturbation
 import FTQCLean.ForMathlib.Numerics.PivotingGrowth
 import FTQCLean.ForMathlib.Numerics.Kantorovich
+import FTQCLean.ForMathlib.Numerics.InterpolationError
 import FTQCLean.ForMathlib.Learning.TeachingDimension
 import FTQCLean.ForMathlib.Learning.PseudoDimension
 import FTQCLean.ForMathlib.Learning.Halpern
