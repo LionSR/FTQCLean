@@ -1285,6 +1285,7 @@ import FTQCLean.ForMathlib.FiniteField.SylvesterCoin
 import FTQCLean.ForMathlib.FiniteField.QuadraticResidueSum
 import FTQCLean.ForMathlib.FiniteField.ConsecutiveResidues
 import FTQCLean.ForMathlib.FiniteField.PaleyGraph
+import FTQCLean.ForMathlib.FiniteField.RamanujanSum
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
