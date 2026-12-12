@@ -1155,6 +1155,7 @@ import FTQCLean.ForMathlib.Combinatorics.EulerTrail
 import FTQCLean.ForMathlib.Combinatorics.SchnirelmannTheorem
 import FTQCLean.ForMathlib.Combinatorics.BipartiteOddCycle
 import FTQCLean.ForMathlib.Combinatorics.UpwardLYM
+import FTQCLean.ForMathlib.Combinatorics.CayleyGraph
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
