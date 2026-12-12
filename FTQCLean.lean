@@ -1109,6 +1109,7 @@ import FTQCLean.ForMathlib.Probability.AMSSketch
 import FTQCLean.ForMathlib.Probability.CountSketch
 import FTQCLean.ForMathlib.Probability.Karger
 import FTQCLean.ForMathlib.Probability.VonNeumannExtractor
+import FTQCLean.ForMathlib.Probability.WaldIdentity
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
 import FTQCLean.ForMathlib.Probability.MinHash
