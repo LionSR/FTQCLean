@@ -918,6 +918,7 @@ import FTQCLean.ForMathlib.Numerics.TrotterCommutator
 import FTQCLean.ForMathlib.Numerics.TrotterUnitary
 import FTQCLean.ForMathlib.Numerics.AStability
 import FTQCLean.ForMathlib.Numerics.SecantMethod
+import FTQCLean.ForMathlib.Numerics.Extrapolation
 import FTQCLean.ForMathlib.Learning.TeachingDimension
 import FTQCLean.ForMathlib.Learning.PseudoDimension
 import FTQCLean.ForMathlib.Learning.Halpern
