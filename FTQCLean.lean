@@ -1219,6 +1219,7 @@ import FTQCLean.FT.Tower.CSSBellPrep
 import FTQCLean.FT.Tower.CSSGateState
 import FTQCLean.FT.Tower.CSSInputAdaptiveFault
 import FTQCLean.FT.Tower.CSSInputBorn
+import FTQCLean.FT.Tower.CSSInputDensity
 import FTQCLean.FT.Tower.CSSInputEncoded
 import FTQCLean.FT.Tower.CSSInputPauli
 import FTQCLean.FT.Tower.CSSLine
