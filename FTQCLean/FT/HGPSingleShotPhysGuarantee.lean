@@ -969,6 +969,15 @@ theorem isLogicalCSS_C_X : IsLogicalCSS H (hgpEngineCode H).C_X :=
 theorem isLogicalCSS_C_Z_dual : IsLogicalCSS H (hgpEngineCode H).C_Z.dual :=
   ⟨(hgpEngineCode H).orth, le_rfl⟩
 
+/-- **A pair of logical CSS states has no syndrome on either block.** -/
+theorem pairCodeSynFree_pairCode {V₁ V₂ : LinearCode F2 (Qb κ ι)} (h₁ : IsLogicalCSS H V₁)
+    (h₂ : IsLogicalCSS H V₂) : PairCodeSynFree H (pairCode V₁ V₂) := by
+  refine ⟨fun y hy => ⟨(hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 (h₁.2 hy.1),
+    (hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 (h₂.2 hy.2)⟩, fun z hz => ?_⟩
+  obtain ⟨hz₁, hz₂⟩ := mem_dual_pairCode.1 hz
+  exact ⟨(hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 (LinearCode.dual_anti h₁.1 hz₁),
+    (hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 (LinearCode.dual_anti h₂.1 hz₂)⟩
+
 namespace CSSProtocol
 
 variable {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni)
@@ -976,14 +985,8 @@ variable {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni)
 /-- **Initial pairs of two logical CSS states have no syndrome** on either block. -/
 theorem initSynFree_of_pairCode (V₁ V₂ : Fin Ni → LinearCode F2 (Qb κ ι))
     (hV : ∀ j, Pr.code (Fin.natAdd Nt j) = pairCode (V₁ j) (V₂ j))
-    (h₁ : ∀ j, IsLogicalCSS H (V₁ j)) (h₂ : ∀ j, IsLogicalCSS H (V₂ j)) : Pr.InitSynFree := by
-  intro j
-  rw [hV j, PairCodeSynFree]
-  refine ⟨fun y hy => ⟨(hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 ((h₁ j).2 hy.1),
-    (hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 ((h₂ j).2 hy.2)⟩, fun z hz => ?_⟩
-  obtain ⟨hz₁, hz₂⟩ := mem_dual_pairCode.1 hz
-  exact ⟨(hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 (LinearCode.dual_anti (h₁ j).1 hz₁),
-    (hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 (LinearCode.dual_anti (h₂ j).1 hz₂)⟩
+    (h₁ : ∀ j, IsLogicalCSS H (V₁ j)) (h₂ : ∀ j, IsLogicalCSS H (V₂ j)) : Pr.InitSynFree :=
+  fun j => hV j ▸ pairCodeSynFree_pairCode (h₁ j) (h₂ j)
 
 section CSSPrep
 

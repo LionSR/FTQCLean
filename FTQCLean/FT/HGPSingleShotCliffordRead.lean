@@ -33,8 +33,8 @@ the block.
   commutes with the transversal controlled-NOT gates and with the read-out in one basis.
 * `FTQCLean.Tower.cssRho_cssInCode`, `FTQCLean.Tower.cssRho_pairCode_cssInCode`: the encoded
   product states of one block and of a pair of blocks.
-* `SingleShotCSS.isLogicalCSS_cssInCode`, `SingleShotCSS.pairCodeSynFree_pairCode`: the encoded
-  product states are logical CSS states and have no syndrome.
+* `SingleShotCSS.isLogicalCSS_cssInCode`: the encoded product states are logical CSS states (so
+  a pair of them has no syndrome, `SingleShotCSS.pairCodeSynFree_pairCode`).
 * `SingleShotCSSFamily.card_cssLogPiv_lt`: a code of the family has fewer logical pivots than
   qubits.
 
@@ -265,15 +265,6 @@ of `hgp H H`. -/
 theorem isLogicalCSS_cssInCode (q : cssLogPiv (hgpEngineCode H) → Bool) :
     IsLogicalCSS H (cssInCode (hgpEngineCode H) q) :=
   cssInCode_le _ q
-
-/-- **A pair of logical CSS states has no syndrome on either block.** -/
-theorem pairCodeSynFree_pairCode {V₁ V₂ : LinearCode F2 (Qb κ ι)} (h₁ : IsLogicalCSS H V₁)
-    (h₂ : IsLogicalCSS H V₂) : PairCodeSynFree H (pairCode V₁ V₂) := by
-  refine ⟨fun y hy => ⟨(hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 (h₁.2 hy.1),
-    (hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 (h₂.2 hy.2)⟩, fun z hz => ?_⟩
-  obtain ⟨hz₁, hz₂⟩ := mem_dual_pairCode.1 hz
-  exact ⟨(hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 (LinearCode.dual_anti h₁.1 hz₁),
-    (hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 (LinearCode.dual_anti h₂.1 hz₂)⟩
 
 end SingleShotCSS
 

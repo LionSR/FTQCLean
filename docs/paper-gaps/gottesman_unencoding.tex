@@ -441,6 +441,16 @@ transversal \textsc{cnot} again and the in-block gate again; a gate between the 
 two blocks is the transversal \textsc{cnot} conjugated by in-block gates through another
 logical qubit, or the transversal \textsc{cnot} alone when the block has one logical qubit.
 Every gate takes at most ten steps.
+For every sequential circuit $C$ of logical Hadamard, phase and controlled-\textsc{not} gates on
+the logical pivot qubits of the data blocks, on data blocks started in a product of logical
+$|0\rangle$ and $|+\rangle$ states, with $16|C|+2+N_p\le W^{\beta_t}$, the protocol of the
+family compiled from it teleports every gate through an encoded ancilla
+$(I\otimes\bar U)|\bar\Phi\rangle$ (\S6 of~\cite{G14}, lines 441--449), meets every premise of
+its physical bound, and at every rate below the threshold the law of the controller's read-outs
+of the data blocks at the end is within $\varepsilon$ in total variation of the output law of the
+logical circuit, every data block measured in its final basis
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordCircuit}). Every gate takes at most
+sixteen steps of the protocol.
 The liveness conditions of the preceding scope restriction are derived from the schedule
 (\leanid{SingleShotBlocks.IsWellScheduled}, \leanid{SingleShotBlocks.schedOcc}).
 
@@ -448,8 +458,10 @@ The liveness conditions of the preceding scope restriction are derived from the 
 of~\cite{G14}: the faults are Pauli faults and the adversary's kernel depends on the set of
 faulty locations only, not on the outcomes of the towers or of the engine; the Pauli frames of
 the towers are applied classically, as a shift of the record read by the controller; the outputs
-of the towers are the qubits of the blocks, with no transfer location; only logical CSS gates are
-covered, with no supply of magic states; the
+of the towers are the qubits of the blocks, with no transfer location; only logical Clifford
+gates are covered (logical CSS gates, and logical Hadamard, phase and controlled-\textsc{not}
+gates), with no non-Clifford gate and no supply of magic states, so the logical circuits are not
+universal; the
 gates and the towers run one after the other; the syndromes are extracted with bare ancillas,
 the $Z$-type checks of a slot first
 (\texttt{docs/paper-gaps/gottesman\_bare\_ancilla\_extraction.tex});
@@ -459,8 +471,10 @@ time step and no location; the initial preparations of the data qubits carry no 
 location; and the bound $N_t+N_i\le W^{\beta_t}$ on the number of
 towers leaves room for a gate and an initial pair only when $\beta_t\ge1$. The logical circuits
 compiled into protocols are the sequential circuits of logical controlled-\textsc{not} gates
-between any two logical qubits of the data blocks, on product inputs of logical $|0\rangle$ and $|+\rangle$ states, with $2N_p$
-data blocks and two free blocks.
+between any two logical qubits of the data blocks, and the sequential circuits of logical
+Hadamard, phase and controlled-\textsc{not} gates on the logical pivot qubits of the data blocks,
+on product inputs of logical $|0\rangle$ and $|+\rangle$ states, with $2N_p$ data blocks and two
+free blocks, every data block read out at the end in one basis.
 
 \section{Elimination}
 
@@ -477,7 +491,8 @@ the logical Clifford gate $\bar U$ (it prepares the CSS state of its code,
 restrictions of the run and of the physical circuit (an adversary choosing as a function of the
 fault path only, Pauli faults, the Pauli frames of the towers applied as a shift of the
 controller's input, the tower outputs identified with the qubits of the blocks without transfer
-locations, logical CSS gates only, sequential gates, bare ancillas with the
+locations, logical Clifford gates only with no magic states, sequential gates, bare ancillas
+with the
 $Z$-type checks of a slot first, uncounted classical
 computation, and $\beta_t\ge1$ for the existence of a protocol).
 
