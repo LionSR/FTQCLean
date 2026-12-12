@@ -1258,6 +1258,7 @@ import FTQCLean.ForMathlib.Combinatorics.PolyaEnumeration
 import FTQCLean.ForMathlib.Combinatorics.DoobWeak
 import FTQCLean.ForMathlib.Combinatorics.MaximalHoeffding
 import FTQCLean.ForMathlib.Combinatorics.MaximalBernstein
+import FTQCLean.ForMathlib.Combinatorics.KahaneContraction
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
