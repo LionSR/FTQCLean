@@ -1313,6 +1313,7 @@ import FTQCLean.ForMathlib.FiniteField.VonMangoldtMertens
 import FTQCLean.ForMathlib.Combinatorics.AlonTarsi
 import FTQCLean.ForMathlib.Combinatorics.VanDerCorput
 import FTQCLean.ForMathlib.FiniteField.WeylQuadratic
+import FTQCLean.ForMathlib.FiniteField.GaussCircle
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
