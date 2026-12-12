@@ -1355,6 +1355,7 @@ import FTQCLean.ForMathlib.FiniteField.AbundantDensity
 import FTQCLean.ForMathlib.FiniteField.SemiprimeCount
 import FTQCLean.ForMathlib.FiniteField.PowerfulNumbers
 import FTQCLean.ForMathlib.FiniteField.OmegaMaximalOrder
+import FTQCLean.ForMathlib.FiniteField.OmegaExcess
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
