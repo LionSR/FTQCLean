@@ -819,6 +819,7 @@ import FTQCLean.ForMathlib.Learning.RankCorrelation
 import FTQCLean.ForMathlib.Learning.Welford
 import FTQCLean.ForMathlib.Learning.Bessel
 import FTQCLean.ForMathlib.Learning.LDA
+import FTQCLean.ForMathlib.Learning.LayerNorm
 import FTQCLean.ForMathlib.Learning.Dropout
 import FTQCLean.ForMathlib.Learning.Attention
 import FTQCLean.ForMathlib.Learning.BatchNorm
