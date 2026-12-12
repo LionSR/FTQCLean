@@ -957,6 +957,7 @@ import FTQCLean.ForMathlib.Combinatorics.MatrixTree
 import FTQCLean.ForMathlib.Combinatorics.BipartiteTrees
 import FTQCLean.ForMathlib.Combinatorics.MarcusTardos
 import FTQCLean.ForMathlib.Combinatorics.StanleyWilf
+import FTQCLean.ForMathlib.Combinatorics.LovaszCapacity
 import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.Matrix.JacobiIteration
 import FTQCLean.ForMathlib.Matrix.NullSpaceProperty
