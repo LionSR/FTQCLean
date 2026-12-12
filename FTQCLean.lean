@@ -956,6 +956,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.SylvesterInertia
 import FTQCLean.ForMathlib.LinearAlgebra.KyFanSubadditive
 import FTQCLean.ForMathlib.LinearAlgebra.PerronFrobeniusSymm
 import FTQCLean.ForMathlib.LinearAlgebra.GraphSpectrumBounds
+import FTQCLean.ForMathlib.LinearAlgebra.GraphEnergy
 import FTQCLean.ForMathlib.LinearAlgebra.BipartiteSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianConnectivity
