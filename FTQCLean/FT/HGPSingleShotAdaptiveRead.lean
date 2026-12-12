@@ -331,7 +331,6 @@ theorem adaptLawI_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ
     hfix hsupp) o
   have e1 : (E.withFinal (χ o)).pairIn = E.pairIn := rfl
   have e2 : (E.withFinal (χ o)).towerRes X n = E.towerRes X n := rfl
-  have e3 : (E.withFinal (χ o)).cellFault X n = E.cellFault X n := rfl
   sorry
 
 end Spec
