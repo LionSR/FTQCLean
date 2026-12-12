@@ -1161,6 +1161,7 @@ import FTQCLean.ForMathlib.Combinatorics.PetersenTwoFactor
 import FTQCLean.ForMathlib.Combinatorics.IncidenceInverse
 import FTQCLean.ForMathlib.Combinatorics.FussCatalan
 import FTQCLean.ForMathlib.Combinatorics.MobiusPi
+import FTQCLean.ForMathlib.Combinatorics.ZetaPowers
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
