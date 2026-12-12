@@ -1175,6 +1175,7 @@ import FTQCLean.ForMathlib.Combinatorics.StrongShatter
 import FTQCLean.ForMathlib.Combinatorics.UpperSetAntichain
 import FTQCLean.ForMathlib.Combinatorics.OrderConnected
 import FTQCLean.ForMathlib.Combinatorics.EvenBridgeless
+import FTQCLean.ForMathlib.Combinatorics.Robbins
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
