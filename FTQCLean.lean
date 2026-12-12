@@ -1313,6 +1313,7 @@ import FTQCLean.ForMathlib.FiniteField.VonMangoldtMertens
 import FTQCLean.ForMathlib.Combinatorics.AlonTarsi
 import FTQCLean.ForMathlib.Combinatorics.VanDerCorput
 import FTQCLean.ForMathlib.Combinatorics.BalogSzemerediGowers
+import FTQCLean.ForMathlib.Combinatorics.Bogolyubov
 import FTQCLean.ForMathlib.FiniteField.WeylQuadratic
 import FTQCLean.ForMathlib.FiniteField.GaussCircle
 import FTQCLean.ForMathlib.FiniteField.TotientRatio
