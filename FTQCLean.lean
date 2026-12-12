@@ -969,6 +969,7 @@ import FTQCLean.FT.RobustSuppression
 import FTQCLean.FT.RotationTransitions
 import FTQCLean.FT.SafeSwapFigure
 import FTQCLean.FT.Schema.CliffordWordCompile
+import FTQCLean.FT.Schema.AdaptiveReadLaw
 import FTQCLean.FT.Schema.CliffordWordInput
 import FTQCLean.FT.Schema.CliffordWordLaw
 import FTQCLean.FT.Schema.Law
