@@ -627,6 +627,7 @@ import FTQCLean.ForMathlib.Combinatorics.Khintchine
 import FTQCLean.ForMathlib.Combinatorics.GaleBerlekamp
 import FTQCLean.ForMathlib.Combinatorics.PropertyB
 import FTQCLean.ForMathlib.Combinatorics.SelfAvoidingWalks
+import FTQCLean.ForMathlib.Combinatorics.SelfAvoidingWalksBound
 import FTQCLean.ForMathlib.Combinatorics.EfronStein
 import FTQCLean.ForMathlib.Combinatorics.KolmogorovMaximal
 import FTQCLean.ForMathlib.Combinatorics.OSSS
