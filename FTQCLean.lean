@@ -1471,6 +1471,7 @@ import FTQCLean.FT.Tower.PhysIdealRun
 import FTQCLean.FT.Tower.PhysIdealTape
 import FTQCLean.FT.Tower.PhysJunctionCirc
 import FTQCLean.FT.Tower.PhysJunctionInput
+import FTQCLean.FT.Tower.PhysTimeRank
 import FTQCLean.FT.Tower.Post.AttemptBlock
 import FTQCLean.FT.Tower.Post.AttemptBlockEC
 import FTQCLean.FT.Tower.Post.AttemptFrame

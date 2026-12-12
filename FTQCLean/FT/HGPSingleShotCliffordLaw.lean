@@ -193,33 +193,6 @@ theorem sum_ppCoef_stepState_mul_eq (U : Fin Nt → Matrix (K → F2) (K → F2)
     simp only [hlk e hl]
     exact sum_ppCoef_moveState_mul _ _ _ _ fun F => G (lk e F)
 
-/-- **One step of the chain in the phase-point calculus** (Gottesman arXiv:1310.2984, Section 6,
-l.441–445). Let `U k` normalize the Pauli operators with the frame map `Γ k`, and let the link of
-the step act on the points of the blocks as `lk` (`hlk`). Then the coefficients of the state after
-step `k`, weighted by `G` at the points of the blocks, are the products of the coefficients of
-`σ` at its point `F` and of the vectorization state of `U k` at the pair point `a`, weighted by
-`G` at the point of the blocks after the step of the logical run: the second ancilla block carries
-`Γ u₁ + u₂ + Γ F_data`, the data block and the first ancilla block carry `0`, and the link acts. -/
-theorem sum_ppCoef_stepState_mul {U : Fin Nt → Matrix (K → F2) (K → F2) ℂ}
-    {Γ : Fin Nt → Symp K F2 → Symp K F2} {k : Fin Nt}
-    (hU : ∀ p, ∃ c : ℂ, ‖c‖ = 1 ∧ U k * pmat (Symp.x p) (Symp.z p) =
-      c • (pmat (Symp.x (Γ k p)) (Symp.z (Γ k p)) * U k))
-    {Lm : Fin B × Fin B → (Fin B × K → F2) ≃ₗ[F2] (Fin B × K → F2)}
-    {lk : Fin B × Fin B → (Fin B → Symp K F2) → Fin B → Symp K F2}
-    (hlk : ∀ e, C.link k = some e → ∀ p,
-      blkOf (LogicalTeleport.permFrame (Lm e) p) = lk e (blkOf p))
-    (σ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ) (G : (Fin B → Symp K F2) → ℂ) :
-    ∑ x, ∑ z, ppCoef (C.stepState U Lm k σ) x z * G (blkOf (bpt x z)) =
-      ∑ x, ∑ z, ppCoef σ x z * ∑ a : (K ⊕ K → Bool) × (K ⊕ K → Bool),
-        ppCoef (teleState (U k)) a.1 a.2 * G (C.linkApply lk k fun i =>
-          if i = (C.gate k).anc₂ then pairPt (Γ k) a + Γ k (blkOf (bpt x z) (C.gate k).data)
-          else if i = (C.gate k).data ∨ i = (C.gate k).anc₁ then 0 else blkOf (bpt x z) i) := by
-  rw [C.sum_ppCoef_stepState_mul_eq U hlk]
-  refine (sum_ppCoef_blockGate_conj_mul hU _ σ fun F => G (C.linkApply lk k fun i =>
-    if i = (C.gate k).anc₂ then F (C.gate k).data
-    else if i = (C.gate k).data ∨ i = (C.gate k).anc₁ then 0 else F i)).trans ?_
-  simp only [C.moved_update_data]
-
 /-- **One step of the chain with its Bell outcome**, for any gate `U` on the data block and any
 additive frame map `Γ` (Gottesman arXiv:1310.2984, Section 6, l.441–445). Let `V m` be gates whose
 gate at step `k` is `X^{Γ m} U X^m` (`PhaseTeleport.bellGate`), and let the link of the step act

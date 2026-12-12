@@ -41,9 +41,12 @@ A final pair with the identity gate clears the spare blocks also for the empty c
   cleared reads `0` on the spare blocks and is the Born law of `σ` on the data blocks.
 * `CliffordWord.outPairWord_compile`: the compiled pairs multiply to the unitary `cliffWord C`.
 * `CliffordWord.outBackWord_outPairs`: the word of the out-and-back chain is the word of its pairs
-  on the data blocks, tensored with the identity on the spare blocks.
-* `CliffordWord.re_sum_readOut_outPairs`: the logical law of the chain of any nonempty list of
-  pairs, from a product state of the data and the spare blocks.
+  (`CliffordWord.pairWord`, any gates on the blocks of the pairs) on the data blocks, tensored with
+  the identity on the spare blocks.
+* `CliffordWord.mixedBorn_idealState_outPairs`: the output law of the ideal state of the chain of
+  any nonempty list of pairs with any gates, from a product state of the data and the spare
+  blocks; `CliffordWord.re_sum_readOut_outPairs` is the logical law of the chain with the gates of
+  the circuits of the pairs.
 * `CliffordWord.re_sum_readOut_compile`: **the logical compile theorem**. The signed pushforward
   of the phase-point coefficients of any input matrix `σ` (tensored with any trace-one state of
   the spare blocks) and of the teleportation states of the gates, along the linked logical run
@@ -374,6 +377,43 @@ theorem outPairWord_append (P P' : List (OutPair Bd K)) :
   | nil => simp [outPairWord]
   | cons p P ih => rw [List.cons_append, outPairWord, ih, outPairWord, Matrix.mul_assoc]
 
+/-- **The unitary of a list of pairs with the gates `W`** on the data register: pair `j` applies
+the matrix `W j` on its block in place of the matrix of its circuit, then its link; the first pair
+rightmost. -/
+noncomputable def pairWord : List (OutPair Bd K) → (ℕ → Matrix (K → F2) (K → F2) ℂ) →
+    Matrix (Fin Bd × K → F2) (Fin Bd × K → F2) ℂ
+  | [], _ => 1
+  | p :: P, W => pairWord P (fun j => W (j + 1)) * (optLinkMat p.link * blockGate p.blk (W 0))
+
+theorem pairWord_append (P P' : List (OutPair Bd K)) (W : ℕ → Matrix (K → F2) (K → F2) ℂ) :
+    pairWord (P ++ P') W = pairWord P' (fun j => W (j + P.length)) * pairWord P W := by
+  induction P generalizing W with
+  | nil => simp [pairWord]
+  | cons p P ih =>
+    rw [List.cons_append, pairWord, ih, pairWord, Matrix.mul_assoc]
+    simp only [List.length_cons, add_assoc]
+
+/-- The unitary of a list of pairs depends only on the gates of its pairs. -/
+theorem pairWord_congr (P : List (OutPair Bd K)) {W W' : ℕ → Matrix (K → F2) (K → F2) ℂ}
+    (h : ∀ j < P.length, W j = W' j) : pairWord P W = pairWord P W' := by
+  induction P generalizing W W' with
+  | nil => rfl
+  | cons p P ih =>
+    rw [pairWord, pairWord, ih fun j hj => h (j + 1) (by simp; omega),
+      h 0 (by simp)]
+
+/-- The unitary of a list of pairs is its unitary with the matrices of the circuits of the
+pairs. -/
+theorem outPairWord_eq_pairWord (P : List (OutPair Bd K)) :
+    outPairWord P = pairWord P fun j =>
+      if h : j < P.length then CliffordCircuit.toMatrix P[j].gate else 1 := by
+  induction P with
+  | nil => rfl
+  | cons p P ih =>
+    rw [outPairWord, pairWord, ih, OutPair.mat]
+    congr 1
+    exact pairWord_congr P fun j hj => by simp [hj]
+
 omit [DecidableEq K] in
 /-- The transversal CNOT is the permutation matrix of its map of the bits. -/
 theorem permMat_linkEquiv_eq {B : ℕ} (e : Fin B × Fin B) :
@@ -611,20 +651,22 @@ theorem outPairLink_spec (P : List (OutPair Bd K)) {k : Fin (2 * P.length)}
   exact ⟨fun h' => (P[(k : ℕ) / 2]'(by have := k.isLt; omega)).link_ne e' he'
     (Fin.castAdd_injective _ _ h'), castAdd_ne_spare _, castAdd_ne_spare _⟩
 
+omit [DecidableEq K] in
 /-- **The chain of the pairs teleports every gate out to a spare block and back**
-(`CliffordWord.OutBack`, Gottesman arXiv:1310.2984, Section 6, l.441–447). -/
+(`CliffordWord.OutBack`, Gottesman arXiv:1310.2984, Section 6, l.441–447), for any gates that
+are the identity at the odd steps. -/
 theorem outBack_outPairs {T : ℕ} (P : List (OutPair Bd K))
     (C : TeleChain (Bd + 2) T (2 * P.length)) (hg : C.gate = outPairTele P)
-    (hl : C.link = outPairLink P) :
-    OutBack C (fun k => CliffordCircuit.toMatrix (outPairGate P k)) (Fin.natAdd Bd 0)
-      (Fin.natAdd Bd 1) where
+    (hl : C.link = outPairLink P) {U : Fin (2 * P.length) → Matrix (K → F2) (K → F2) ℂ}
+    (hU : ∀ m (h : 2 * m + 1 < 2 * P.length), U ⟨2 * m + 1, h⟩ = 1) :
+    OutBack C U (Fin.natAdd Bd 0) (Fin.natAdd Bd 1) where
   out_anc₁ m h := by rw [hg, outPairTele_even]; rfl
   out_anc₂ m h := by rw [hg, outPairTele_even]; rfl
   out_link m h := by rw [hl, outPairLink_even]
   back_data m h := by rw [hg, outPairTele_odd]; rfl
   back_anc₁ m h := by rw [hg, outPairTele_odd]; rfl
   back_anc₂ m h := by rw [hg, outPairTele_odd, outPairTele_even]; rfl
-  back_gate m h := by rw [outPairGate_odd]; rfl
+  back_gate m h := hU m h
 
 omit [DecidableEq K] in
 /-- The unitary of the link of step `2 m + 1` of the chain of the pairs is the link of pair `m`,
@@ -641,24 +683,26 @@ theorem linkUni_outPairs {T : ℕ} (P : List (OutPair Bd K))
   · simp [optLinkMat, permMat_linkEquiv_castAdd]
 
 /-- **The word of the chain of the pairs** (Gottesman arXiv:1310.2984, Section 6, l.441–447):
-after `m` pairs of steps, the word of the gates and links of the chain
-(`CliffordWord.outBackWord`) is the unitary of the first `m` pairs on the data blocks, tensored
-with the identity on the spare blocks. -/
+if the gate of step `2 j` is `W j`, then after `m` pairs of steps the word of the gates and links
+of the chain (`CliffordWord.outBackWord`) is the unitary `pairWord` of the first `m` pairs with
+the gates `W` on the data blocks, tensored with the identity on the spare blocks. -/
 theorem outBackWord_outPairs {T : ℕ} (P : List (OutPair Bd K))
     (C : TeleChain (Bd + 2) T (2 * P.length)) (hg : C.gate = outPairTele P)
-    (hl : C.link = outPairLink P) :
-    ∀ m, m ≤ P.length → outBackWord C (fun k => CliffordCircuit.toMatrix (outPairGate P k))
-      linkEquiv m = regTensor (outPairWord (P.take m)) 1 := by
+    (hl : C.link = outPairLink P) {U : Fin (2 * P.length) → Matrix (K → F2) (K → F2) ℂ}
+    {W : ℕ → Matrix (K → F2) (K → F2) ℂ}
+    (hW : ∀ m (h : 2 * m < 2 * P.length), U ⟨2 * m, h⟩ = W m) :
+    ∀ m, m ≤ P.length → outBackWord C U linkEquiv m = regTensor (pairWord (P.take m) W) 1 := by
   intro m
   induction m with
-  | zero => intro _; simp [outBackWord, outPairWord, regTensor_one_one]
+  | zero => intro _; simp [outBackWord, pairWord, regTensor_one_one]
   | succ m ih =>
     intro hm
     have h : 2 * m + 1 < 2 * P.length := by omega
     rw [outBackWord, dite_eq_left h, ih (by omega), List.take_succ_eq_append_getElem (by omega),
-      outPairWord_append, linkUni_outPairs P C hl h, hg, outPairTele_even, outPairGate_even]
-    simp only [outPairWord, OutPair.mat, Matrix.one_mul, outTele, blockGate_castAdd,
-      regTensor_mul, Matrix.mul_one, Matrix.mul_assoc]
+      pairWord_append, linkUni_outPairs P C hl h, hg, outPairTele_even, hW m (by omega),
+      List.length_take_of_le (by omega)]
+    simp only [pairWord, zero_add, Matrix.one_mul, outTele, blockGate_castAdd, regTensor_mul,
+      Matrix.mul_one, Matrix.mul_assoc]
 
 end Chain
 
@@ -669,6 +713,49 @@ section Law
 open SingleShotBlocks SingleShotBlocks.TeleChain
 
 variable {Bd : ℕ} {K : Type} [Fintype K] [DecidableEq K]
+
+/-- **The output law of the ideal state of the chain of the pairs** (Gottesman arXiv:1310.2984,
+Section 6, l.441–447). Let `P` be a nonempty list of pairs and `C` a chain on the register of
+`Bd + 2` blocks with the teleported gates `outPairTele P` and the links `outPairLink P`, with any
+gates `U` that are the identity at the odd steps and `W j` at step `2 j`. Start from `σ ⊗ τ`, `σ`
+a matrix on the data blocks and `τ` a matrix of trace one on the spare blocks. Then the Born law
+of the ideal state after the chain gives probability `0` to every outcome not reading `0` on the
+spare blocks, and on the others it is the Born law of `W σ W†` on the data blocks, `W` the unitary
+`pairWord P W` of the pairs with the gates `W`. -/
+theorem mixedBorn_idealState_outPairs {T : ℕ} (P : List (OutPair Bd K)) (hP : P ≠ [])
+    (C : TeleChain (Bd + 2) T (2 * P.length)) (hg : C.gate = outPairTele P)
+    (hl : C.link = outPairLink P) {U : Fin (2 * P.length) → Matrix (K → F2) (K → F2) ℂ}
+    (hU : ∀ m (h : 2 * m + 1 < 2 * P.length), U ⟨2 * m + 1, h⟩ = 1)
+    {W : ℕ → Matrix (K → F2) (K → F2) ℂ}
+    (hW : ∀ m (h : 2 * m < 2 * P.length), U ⟨2 * m, h⟩ = W m)
+    (σ : Matrix (Fin Bd × K → F2) (Fin Bd × K → F2) ℂ)
+    {τ : Matrix (Fin 2 × K → F2) (Fin 2 × K → F2) ℂ} (hτ : trace τ = 1)
+    (bas : Fin (Bd + 2) → Bool) (y : Fin (Bd + 2) → (K → F2) × (K → F2)) :
+    mixedBorn (C.idealState U linkEquiv (regTensor σ τ) (2 * P.length)) bas y =
+      if ∀ j : Fin 2, y (Fin.natAdd Bd j) = 0 then
+        mixedBorn (pairWord P W * σ * (pairWord P W)ᴴ) (fun i => bas (Fin.castAdd 2 i))
+          (fun i => y (Fin.castAdd 2 i))
+      else 0 := by
+  have hlk : ∀ k e, C.link k = some e → ∀ p,
+      blkOf (LogicalTeleport.permFrame (linkEquiv (K := K) e) p) = linkSymp e (blkOf p) :=
+    fun k e he p => blkOf_permFrame_linkEquiv (C.link_ne k e he) p
+  have hcl : ∀ k e, C.link k = some e → ∀ F : Fin (Bd + 2) → Symp K F2,
+      linkSymp e (clearPt (fun i => i = Fin.natAdd Bd 0 ∨ i = Fin.natAdd Bd 1) F) =
+        clearPt (fun i => i = Fin.natAdd Bd 0 ∨ i = Fin.natAdd Bd 1) (linkSymp e F) := by
+    intro k e he F
+    rw [hl] at he
+    obtain ⟨-, h1, h2⟩ := outPairLink_spec P he
+    exact linkSymp_clearPt _ h1 h2 F
+  obtain ⟨m, hm⟩ : ∃ m, P.length = m + 1 :=
+    Nat.exists_eq_succ_of_ne_zero (fun h => hP (List.length_eq_zero_iff.1 h))
+  have e : C.idealState U linkEquiv (regTensor σ τ) (2 * P.length) =
+      C.idealState U linkEquiv (regTensor σ τ) (2 * m + 2) := by
+    congr 1
+    omega
+  rw [e, idealState_outBack C hlk (outBack_outPairs P C hg hl hU) hcl _ m (by omega),
+    outBackWord_outPairs P C hg hl hW (m + 1) (by omega), List.take_of_length_le (by omega),
+    conjTranspose_regTensor, regTensor_mul, regTensor_mul, conjTranspose_one, Matrix.one_mul,
+    Matrix.mul_one, mixedBorn_clearState_regTensor _ hτ]
 
 /-- **The logical law of the chain of the pairs** (Gottesman arXiv:1310.2984, Section 6,
 l.441–447). Let `P` be a nonempty list of pairs and `C` a chain on the register of `Bd + 2`
@@ -695,33 +782,13 @@ theorem re_sum_readOut_outPairs {T : ℕ} (P : List (OutPair Bd K)) (hP : P ≠ 
         mixedBorn (outPairWord P * σ * (outPairWord P)ᴴ) (fun i => bas (Fin.castAdd 2 i))
           (fun i => y (Fin.castAdd 2 i))
       else 0 := by
-  have hU : ∀ k p, ∃ c : ℂ, ‖c‖ = 1 ∧ CliffordCircuit.toMatrix (outPairGate P k) *
-      pmat (Symp.x p) (Symp.z p) = c • (pmat (Symp.x (CliffordCircuit.frameLin (outPairGate P k) p))
-        (Symp.z (CliffordCircuit.frameLin (outPairGate P k) p)) *
-          CliffordCircuit.toMatrix (outPairGate P k)) :=
-    fun k p => CliffordCircuit.toMatrix_mul_pmat _ p
-  have hlk : ∀ k e, C.link k = some e → ∀ p,
-      blkOf (LogicalTeleport.permFrame (linkEquiv (K := K) e) p) = linkSymp e (blkOf p) :=
-    fun k e he p => blkOf_permFrame_linkEquiv (C.link_ne k e he) p
-  have hcl : ∀ k e, C.link k = some e → ∀ F : Fin (Bd + 2) → Symp K F2,
-      linkSymp e (clearPt (fun i => i = Fin.natAdd Bd 0 ∨ i = Fin.natAdd Bd 1) F) =
-        clearPt (fun i => i = Fin.natAdd Bd 0 ∨ i = Fin.natAdd Bd 1) (linkSymp e F) := by
-    intro k e he F
-    rw [hl] at he
-    obtain ⟨-, h1, h2⟩ := outPairLink_spec P he
-    exact linkSymp_clearPt _ h1 h2 F
-  obtain ⟨m, hm⟩ : ∃ m, P.length = m + 1 :=
-    Nat.exists_eq_succ_of_ne_zero (fun h => hP (List.length_eq_zero_iff.1 h))
-  rw [C.re_sum_readOut_eq_mixedBorn hU (fun _ p q => map_add _ p q) hlk (regTensor σ τ) bas y]
-  have e : C.idealState (fun k => CliffordCircuit.toMatrix (outPairGate P k)) linkEquiv
-      (regTensor σ τ) (2 * P.length) = C.idealState (fun k => CliffordCircuit.toMatrix
-        (outPairGate P k)) linkEquiv (regTensor σ τ) (2 * m + 2) := by
-    congr 1
-    omega
-  rw [e, idealState_outBack C hlk (outBack_outPairs P C hg hl) hcl _ m (by omega),
-    outBackWord_outPairs P C hg hl (m + 1) (by omega), List.take_of_length_le (by omega),
-    conjTranspose_regTensor, regTensor_mul, regTensor_mul, conjTranspose_one, Matrix.one_mul,
-    Matrix.mul_one, mixedBorn_clearState_regTensor _ hτ]
+  rw [C.re_sum_readOut_eq_mixedBorn (fun k p => CliffordCircuit.toMatrix_mul_pmat _ p)
+      (fun _ p q => map_add _ p q)
+      (fun k e he p => blkOf_permFrame_linkEquiv (C.link_ne k e he) p) (regTensor σ τ) bas y,
+    mixedBorn_idealState_outPairs P hP C hg hl (fun m h => by rw [outPairGate_odd]; rfl)
+      (W := fun j => if h : j < P.length then CliffordCircuit.toMatrix P[j].gate else 1)
+      (fun m h => by rw [outPairGate_even, dite_eq_left (by omega)]) σ hτ bas y,
+    outPairWord_eq_pairWord]
 
 /-- **The logical compile theorem for Clifford circuits** (Gottesman arXiv:1310.2984, Theorem 1
 and Section 6, l.441–447). Let `C` be a chain on the register of `Bd` data blocks and two spare

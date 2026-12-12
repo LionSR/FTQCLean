@@ -288,12 +288,13 @@ input pattern `inp`, final bases `bas` and Clifford+T circuit `Ct` on `2 Npd` bl
 compiled circuit fits the tower budget, the protocol `Pr` of the compiled circuit
 `ctCliffPairs q₀ Ct` on `Npd + tCount Ct` pairs with the structural properties listed there,
 satisfy in addition: at every rate `p ≤ pT`, for every choice `d` of the data of the physical
-circuit, every fault-set law `w` local stochastic of rate `p` and every adversary's kernel
-`κP` under which the magic states `magicPair q₀` arrive at the last `tCount Ct` pairs with an error
-supported, up to the stabilizers of the code on both blocks, in the bad region of the tower of
-their pair (`MagicSupply`), the law of `ctPostPairs` of the logical outcomes `readFin` of the final
-read-outs of the physical circuit, with the final bases chosen by the rule `ctBasPairs`, is within
-`ε` in total variation of the output law `ctLaw inp bas Ct` of the logical circuit.
+circuit, every fault-set law `w` local stochastic of rate `p` and every adversary's kernel `κP`
+under which the magic states `magicPair q₀` arrive at the last `tCount Ct` initial pairs (their
+image `Fin.natAddEmb` among all pairs is the supplied set) with an error supported, up to the
+stabilizers of the code on both blocks, in the bad region of the tower of their pair
+(`MagicSupply`), the law of `ctPostPairs` of the logical outcomes `readFin` of the final read-outs
+of the physical circuit, with the final bases chosen by the rule `ctBasPairs`, is within `ε` in
+total variation of the output law `ctLaw inp bas Ct` of the logical circuit.
 The scope restriction of the module docstring applies. -/
 theorem exists_protocol_of_cliffordTCircuit_of_magicSupply
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) (βt : ℕ) :
@@ -322,7 +323,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
-            Pr.MagicSupply (univ.filter fun j : Fin (Npd + tCount Ct) => Npd ≤ (j : ℕ)) w κP →
+            Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount Ct) => Npd ≤ (j : ℕ)).map
+              (Fin.natAddEmb _)) w κP →
             tvDist
               (pushforward (ctPostPairs q₀ bas Ct ∘ CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawIn
@@ -331,8 +333,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply
                   (CnotCompile.finData hB Pr.rounds)
                   (CliffCompile.adaptRule hB Pr.rounds (ctBasPairs q₀ bas Ct) d.finalBasis)
                   (fun k => (Pr.prep k).X) (fun _ => Pr.level)
-                  (Pr.suppliedRho (univ.filter fun j : Fin (Npd + tCount Ct) => Npd ≤ (j : ℕ))
-                    fun _ => magicPair q₀)
+                  (Pr.suppliedRho ((univ.filter fun j : Fin (Npd + tCount Ct) =>
+                    Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) fun _ => magicPair q₀)
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (ctLaw inp bas Ct) ≤ ε := by
@@ -352,7 +354,17 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply
       else cssRho (pairInCode (ctInp inp) j)) = ctPairState q₀ inp := by
     funext j
     simp [ctPairState]
-  rw [hσ] at key
+  have hρ : Pr.suppliedRho ((univ.filter fun j : Fin (Npd + tCount Ct) =>
+      Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) (Fin.append 0 fun _ => magicPair q₀) =
+      Pr.suppliedRho ((univ.filter fun j : Fin (Npd + tCount Ct) =>
+        Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) fun _ => magicPair q₀ := by
+    funext c
+    rw [CSSProtocol.suppliedRho, CSSProtocol.suppliedRho]
+    split_ifs with hc
+    · obtain ⟨j, -, rfl⟩ := Finset.mem_map.1 hc
+      rw [Fin.natAddEmb_apply, Fin.append_right]
+    · rfl
+  rw [hσ, hρ] at key
   rw [pushforward_comp, ← pushforward_ctPostPairs q₀ inp bas Ct]
   exact (tvDist_pushforward_le _ _ _).trans key
 

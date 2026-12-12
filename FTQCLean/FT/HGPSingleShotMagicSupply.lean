@@ -6,20 +6,20 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.HGPSingleShotCliffordCompile
 
 /-!
-# Supplied logical states at the initial pairs
+# Supplied logical states at the pairs of a protocol
 
 Gottesman (`arXiv:1310.2984v3`, §6, lines 441–449) teleports every logical gate `U` through an
 encoded ancilla `(I ⊗ U)|Φ̄⟩`; for a non-Clifford `U` this ancilla is a magic state, not a
 stabilizer state (line 447), and the `π/8` gate needs a further Clifford correction chosen by the
 teleportation outcome (lines 573–583). This file feeds logical states that need not be stabilizer
-states to the physical circuit of a protocol, at a chosen set `Mg` of its initial pairs, with the
-final read-out bases chosen from earlier read-outs, and proves the bound of Theorem 1 for the
-resulting law. The end theorems for compiled logical Clifford circuits are in
-`FTQCLean/FT/HGPSingleShotAdaptiveCompile.lean`.
+states to the physical circuit of a protocol, at a chosen set `Mg` of its pairs (ancilla pairs of
+gates as well as initial pairs), with the final read-out bases chosen from earlier read-outs, and
+proves the bound of Theorem 1 for the resulting law. The end theorems for compiled logical Clifford
+circuits are in `FTQCLean/FT/HGPSingleShotAdaptiveCompile.lean`.
 
 The delivered pair states (`SingleShotCSS.CSSProtocol.suppliedRho`) are the states of the
-protocol, except at the pairs `j ∈ Mg`, which carry the encoding `cssPairInRho (σ j)` of an
-arbitrary logical density matrix `σ j` of their two blocks. The law of the physical circuit is the
+protocol, except at the pairs `c ∈ Mg`, which carry the encoding `cssPairInRho (σ c)` of an
+arbitrary logical density matrix `σ c` of their two blocks. The law of the physical circuit is the
 intermediate law with adaptive final bases `Phys.Spec.physAdaptLawIn` on these states: the engine
 runs on the delivered states, each conjugated by the residual error of the tower of its pair.
 
@@ -56,7 +56,7 @@ sets meeting the towers of the supplied pairs, those towers leave no error
   bases.
 
 **Scope restriction:** the supplied states are assumed, not produced. The hypothesis
-`MagicSupply` assumes that each supplied state `σ j` arrives encoded by the two networks of its
+`MagicSupply` assumes that each supplied state `σ c` arrives encoded by the two networks of its
 pair at the output of the tower of its pair, with a Pauli error supported, up to the stabilizers
 of the code on both blocks, in the bad region of that tower, on every sample of positive weight.
 This is a condition on the fault-set law and the adversary's kernel jointly. The fault-free
@@ -154,7 +154,7 @@ theorem isProbDist_physAdaptLawIn
 
 end SingleShotBlocks.Phys.Spec
 
-/-! ### Supplied states at the initial pairs -/
+/-! ### Supplied states at the pairs -/
 
 namespace SingleShotCSS
 
@@ -170,84 +170,82 @@ namespace CSSProtocol
 variable {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni)
 
 /-- **The delivered pair states**: the states `(Pr.prep c).ρ` of the protocol, except at the
-initial pairs `j ∈ M`, which receive the encoding `cssPairInRho (σ j)` of a supplied logical
-state `σ j` of their two blocks. -/
-noncomputable def suppliedRho (M : Finset (Fin Ni))
-    (σ : Fin Ni → Matrix (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2)
+pairs `c ∈ M`, which receive the encoding `cssPairInRho (σ c)` of a supplied logical state `σ c`
+of their two blocks. A pair `c` is either the ancilla pair `Fin.castAdd Ni k` of the gate `k` or
+the initial pair `Fin.natAdd Nt j`; both kinds may be supplied. -/
+noncomputable def suppliedRho (M : Finset (Fin (Nt + Ni)))
+    (σ : Fin (Nt + Ni) → Matrix (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2)
       (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2) ℂ) :
     Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ :=
-  Fin.append (fun k => (Pr.prep (Fin.castAdd Ni k)).ρ) fun j =>
-    if j ∈ M then cssPairInRho (hgpEngineCode H) (σ j) else (Pr.prep (Fin.natAdd Nt j)).ρ
+  fun c => if c ∈ M then cssPairInRho (hgpEngineCode H) (σ c) else (Pr.prep c).ρ
 
 /-- **The supply hypothesis** (Gottesman `arXiv:1310.2984v3`, §6, l.573: the ancilla arrives with
 local stochastic noise): on every sample of the joint noise of nonzero weight under the fault-set
-law `w` and the adversary's kernel `κP`, the residual error of the tower of every supplied initial
-pair `j ∈ M` is supported in the bad region of that tower modulo the stabilizers of the code on
-both blocks (`pairCodeStab`). It constrains `w` and `κP` jointly. The fault-free delivery is the
-case `MagicSupply.of_quiet`. -/
-structure MagicSupply (M : Finset (Fin Ni)) (w : Finset Pr.Loc → ℝ)
+law `w` and the adversary's kernel `κP`, the residual error of the tower of every supplied pair
+`c ∈ M` (a gate pair or an initial pair) is supported in the bad region of that tower modulo the
+stabilizers of the code on both blocks (`pairCodeStab`). It constrains `w` and `κP` jointly. The
+fault-free delivery is the case `MagicSupply.of_quiet`. -/
+structure MagicSupply (M : Finset (Fin (Nt + Ni))) (w : Finset Pr.Loc → ℝ)
     (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ) : Prop where
   supported : ∀ ω : JointSampleOf Pr.jointTowers Pr.Cells (Pr.Cells → Fault),
     jointWeight (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
       (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)) ω ≠ 0 →
-    ∀ j ∈ M, SmallSetFlip.IsSupportedMod (pairCodeStab H)
-      (towerAnc (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω (Fin.natAdd Nt j))
-      (pairRegion (towerReg (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω (Fin.natAdd Nt j)))
+    ∀ c ∈ M, SmallSetFlip.IsSupportedMod (pairCodeStab H)
+      (towerAnc (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω c)
+      (pairRegion (towerReg (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω c))
 
 /-- **Fault-free delivery is a supply**: if the fault-set law `w` gives weight `0` to every fault
-set that contains a location of the tower of a supplied initial pair `j ∈ M`, then on every
+set that contains a location of the tower of a supplied pair `c ∈ M`, then on every
 sample of nonzero weight those towers leave no error (`towerAnc_eq_zero_of_forall_notMem`), and
 the supply hypothesis holds for every kernel `κP`. -/
-theorem MagicSupply.of_quiet {M : Finset (Fin Ni)} {w : Finset Pr.Loc → ℝ}
+theorem MagicSupply.of_quiet {M : Finset (Fin (Nt + Ni))} {w : Finset Pr.Loc → ℝ}
     (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ)
     (h : ∀ Φ : Finset (JointLoc Pr.jointTowers Pr.Cells),
-      w (Pr.protocolLocEquiv.finsetCongr Φ) ≠ 0 → ∀ j ∈ M, ∀ l,
-        (Sum.inr ⟨Fin.natAdd Nt j, l⟩ : JointLoc Pr.jointTowers Pr.Cells) ∉ Φ) :
+      w (Pr.protocolLocEquiv.finsetCongr Φ) ≠ 0 → ∀ c ∈ M, ∀ l,
+        (Sum.inr ⟨c, l⟩ : JointLoc Pr.jointTowers Pr.Cells) ∉ Φ) :
     Pr.MagicSupply M w κP where
-  supported ω hω j hj := by
+  supported ω hω c hc := by
     rw [towerAnc_eq_zero_of_forall_notMem
-      (h _ (left_ne_zero_of_mul (left_ne_zero_of_mul hω)) j hj)]
+      (h _ (left_ne_zero_of_mul (left_ne_zero_of_mul hω)) c hc)]
     exact ⟨0, zero_mem _, fun q hq => absurd (by simp) hq⟩
 
 /-- The delivered states are density matrices when the supplied logical states are. -/
-theorem isDensity_suppliedRho {M : Finset (Fin Ni)}
-    {σ : Fin Ni → Matrix (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2)
+theorem isDensity_suppliedRho {M : Finset (Fin (Nt + Ni))}
+    {σ : Fin (Nt + Ni) → Matrix (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2)
       (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2) ℂ}
-    (hσ : ∀ j ∈ M, MTower.IsDensity (σ j)) (c : Fin (Nt + Ni)) :
+    (hσ : ∀ c ∈ M, MTower.IsDensity (σ c)) (c : Fin (Nt + Ni)) :
     MTower.IsDensity (Pr.suppliedRho M σ c) := by
-  induction c using Fin.addCases with
-  | left k => rw [suppliedRho, Fin.append_left]; exact (Pr.prep _).isDensity
-  | right j =>
-    rw [suppliedRho, Fin.append_right]
-    split_ifs with hj
-    · exact isDensity_cssPairInRho _ (hσ j hj)
-    · exact (Pr.prep _).isDensity
+  rw [suppliedRho]
+  split_ifs with hc
+  · exact isDensity_cssPairInRho _ (hσ c hc)
+  · exact (Pr.prep _).isDensity
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 open Relation SingleShot in
-/-- **The physical circuit of a protocol on supplied states at some initial pairs, with adaptive
-final bases, is close to the signed logical law** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and
-§§5–7, with the states of the initial pairs `j ∈ M` supplied, and §6, l.441, with the final bases
-chosen from earlier read-outs). Let the tower bound of the protocol hold at rate `p` and target
-`ε < 1`, every bit and check of `H` having degree at most `D ≥ 1`, and let the schedule be well
-formed with at least one gate and the preparations without syndrome. Let the pair states be the
-delivered states `Pr.suppliedRho M σ`, with density matrices `σ j` of the logical qubits of the
-supplied pairs, and let the residual error of the tower of every supplied pair be supported, up
-to the stabilizers of the code on both blocks, in the bad region of that tower on every sample of
-positive weight (`MagicSupply`). Let the final basis of every block be chosen by a rule `χ` on
-the controller's read-outs, causal for the ranks `rk` (`Phys.CausalRead`). Then the intermediate
-law `Phys.Spec.physAdaptLawIn` of the physical circuit on the delivered states, with the
-controller of the protocol and the final bases chosen by `χ`, is within `ε` in total variation of
-the law whose probability of the read-outs `o` is the signed pushforward of the phase-point
-coefficients of the tensor product of the delivered states along the shifted logical run of the
-read-outs (`Phys.Spec.pairLogicalOut`), each final read-out reduced to the component of the basis
-`χ o` of its block; that law is a probability law. With the constant rule of the final bases of
-`d` this is the law `Phys.Spec.physLawIn` (`Phys.Spec.physAdaptLawIn_const`). The ordinary
-pairs are handled as in `physBoundIn_of_towerBound`; a supplied pair has the stabilizers of the
-code on both blocks as residual subspace, which fix the encoding of `σ j`
-(`mem_stateStab_netRho_of_mem_pairCodeStab`), and the encoding of `σ j` has halves of zero
-syndrome on its support (`halves_of_ppCoef_netRho_ne_zero`). -/
+/-- **The physical circuit of a protocol on supplied states at some pairs, with adaptive final
+bases, is close to the signed logical law** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7,
+with the states of the pairs `c ∈ Mg`, gate pairs or initial pairs, supplied, and §6, l.441, with
+the final bases chosen from earlier read-outs). Let the tower bound of the protocol hold at rate `p`
+and target `ε < 1`, every bit and check of `H` having degree at most `D ≥ 1`, and let the schedule
+be well formed with at least one gate and the preparations without syndrome. Let the pair states be
+the delivered states `Pr.suppliedRho Mg σ`, with density matrices `σ c` of the logical qubits of the
+supplied pairs, and let the residual error of the tower of every supplied pair be supported, up to
+the stabilizers of the code on both blocks, in the bad region of that tower on every sample of
+positive weight (`MagicSupply`). Let the final basis of every block be chosen by a rule `χ` on the
+controller's read-outs, causal for the ranks `rk` (`Phys.CausalRead`). Then the intermediate law
+`Phys.Spec.physAdaptLawIn` of the physical circuit on the delivered states, with the controller of
+the protocol and the final bases chosen by `χ`, is within `ε` in total variation of the law whose
+probability of the read-outs `o` is the signed pushforward of the phase-point coefficients of the
+tensor product of the delivered states along the shifted logical run of the read-outs
+(`Phys.Spec.pairLogicalOut`), each final read-out reduced to the component of the basis `χ o` of its
+block; that law is a probability law. With the constant rule of the final bases of `d` this is the
+law `Phys.Spec.physLawIn` (`Phys.Spec.physAdaptLawIn_const`). The ordinary pairs are handled as in
+`physBoundIn_of_towerBound`; a supplied pair has the stabilizers of the code on both blocks as
+residual subspace, which fix the encoding of `σ c` (`mem_stateStab_netRho_of_mem_pairCodeStab`), and
+the encoding of `σ c` has halves of zero syndrome on its support
+(`halves_of_ppCoef_netRho_ne_zero`). This holds at a gate pair as at an initial pair: the general
+bound treats the residual subspaces of both kinds of pairs alike. -/
 theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) (hε : ε < 1)
     (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)
@@ -258,10 +256,10 @@ theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀
     (M : Fin Nt → (LogX H × LogZ H) →ₗ[F2] LogX H × LogZ H)
     (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 →
       (logRead H).prod (logReadZ H) (Pr.frame j v) = M j ((logRead H).prod (logReadZ H) v))
-    (Mg : Finset (Fin Ni))
-    (σ : Fin Ni → Matrix (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2)
+    (Mg : Finset (Fin (Nt + Ni)))
+    (σ : Fin (Nt + Ni) → Matrix (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2)
       (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2) ℂ)
-    (hσ : ∀ j ∈ Mg, MTower.IsDensity (σ j))
+    (hσ : ∀ c ∈ Mg, MTower.IsDensity (σ c))
     (w : Finset Pr.Loc → ℝ) (hw : IsLocalStochastic w (fun _ => p))
     (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ)
     (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (hq : Pr.MagicSupply Mg w κP) :
@@ -283,17 +281,37 @@ theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀
     (Pr.physSpec hs.1 d).dataLive_of_schedOcc fun k => (hs.2.1 k).1
   have hL : (Pr.physSpec hs.1 d).LinkLive :=
     (Pr.physSpec hs.1 d).linkLive_of_schedOcc hs.2.2
+  -- The residual subspace of a pair: the stabilizers of the code on both blocks at a supplied
+  -- pair, the residual subspace of its preparation otherwise.
+  let Sp : Fin (Nt + Ni) → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) :=
+    fun c => if c ∈ Mg then pairCodeStab H else (Pr.prep c).Sp
+  have hSp : ∀ c, ∀ v ∈ Sp c,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 := fun c => by
+    simp only [Sp]
+    split_ifs
+    · exact fun _ hv => halves_of_mem_pairCodeStab hv
+    · exact (hsyn _).halves
+  have hSp0 : ∀ c, (∀ v : Symp (Pr.prep c).X.circ.Q F2, Symp.x v = 0 →
+        pairSymp (Symp.comap (Pr.prep c).X.out ((Pr.prep c).X.circ.frag.outFrame v 0)) ∈ Sp c) ∨
+      ∀ ω : JointSampleOf Pr.jointTowers Pr.Cells (Pr.Cells → Fault),
+        jointWeight (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
+          (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)) ω ≠ 0 →
+          SmallSetFlip.IsSupportedMod (Sp c)
+            (towerAnc (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω c)
+            (pairRegion (towerReg (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω c)) :=
+    fun c => by
+      simp only [Sp]
+      split_ifs with hc
+      · exact Or.inr fun ω hω => hq.supported ω hω c hc
+      · exact Or.inl (Pr.prep c).h0
   have hsupp : ∀ c x z, ppCoef (Pr.suppliedRho Mg σ c) x z ≠ 0 →
       hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 := by
     intro c
-    induction c using Fin.addCases with
-    | left k => rw [suppliedRho, Fin.append_left]; exact (hsyn _).2
-    | right j =>
-      rw [suppliedRho, Fin.append_right]
-      split_ifs with hj
-      · exact fun x z hxz => halves_of_ppCoef_netRho_ne_zero _ hxz
-      · exact (hsyn _).2
+    rw [suppliedRho]
+    split_ifs with hc
+    · exact fun x z hxz => halves_of_ppCoef_netRho_ne_zero _ hxz
+    · exact (hsyn _).2
   refine (Pr.physSpec hs.1 d).tvDist_physAdaptLawIn_le h (by norm_num) hε rfl rfl hd hL
     (Pr.pairSynFree_physSpec hs.1 d hsyn) (ssfDecS H B) (ssfDecS_spec B)
     (ssfDecS₁ H) ssfDecS₁_spec
@@ -308,33 +326,18 @@ theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀
     (fun m hm => ⟨(hfin m hm).1, (Pr.physSpec hs.1 d).endLive_of_schedOcc (Nat.mul_add _ _ _) hNt
       (hfin m hm).2⟩) hχ
     (fun c => (Pr.prep c).X) (fun c => (Pr.prep c).isTowerPrep) (Pr.suppliedRho Mg σ)
-    (Pr.isDensity_suppliedRho hσ)
-    (fun k => (Pr.prep (Fin.castAdd Ni k)).Sp) (fun k => (hsyn _).halves)
-    (fun j => if j ∈ Mg then pairCodeStab H else (Pr.prep (Fin.natAdd Nt j)).Sp)
-    (fun j => by
-      split_ifs
-      · exact fun _ hv => halves_of_mem_pairCodeStab hv
-      · exact (hsyn _).halves) hsupp
+    (Pr.isDensity_suppliedRho hσ) (fun k => Sp (Fin.castAdd Ni k)) (fun k => hSp _)
+    (fun j => Sp (Fin.natAdd Nt j)) (fun j => hSp _) hsupp
     _ (Pr.isLocalStochastic_protocolLoc hw) _ (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _)
-    (fun k => Or.inl (Pr.prep (Fin.castAdd Ni k)).h0)
-    (fun j => by
-      split_ifs with hj
-      · exact Or.inr fun ω hω => hq.supported ω hω j hj
-      · exact Or.inl (Pr.prep (Fin.natAdd Nt j)).h0) ?_
+    (fun k => hSp0 _) (fun j => hSp0 _) ?_
   intro ω hω hg c
-  induction c using Fin.addCases with
-  | left k =>
-    have h1 := hg.1 (Fin.castAdd Ni k)
-    simp only [Fin.append_left] at h1 ⊢
-    rw [suppliedRho, Fin.append_left]
-    exact (Pr.prep _).fix _ h1
-  | right j =>
-    have h1 := hg.1 (Fin.natAdd Nt j)
-    simp only [Fin.append_right] at h1 ⊢
-    rw [suppliedRho, Fin.append_right]
-    split_ifs at h1 ⊢ with hj
-    · exact mem_stateStab_netRho_of_mem_pairCodeStab _ h1
-    · exact (Pr.prep _).fix _ h1
+  have h1 := hg.1 c
+  rw [Fin.append_castAdd_natAdd] at h1 ⊢
+  simp only [Sp] at h1 ⊢
+  rw [suppliedRho]
+  split_ifs at h1 ⊢ with hc
+  · exact mem_stateStab_netRho_of_mem_pairCodeStab _ h1
+  · exact (Pr.prep _).fix _ h1
 
 end CSSProtocol
 

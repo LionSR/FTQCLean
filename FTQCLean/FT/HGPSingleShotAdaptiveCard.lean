@@ -73,16 +73,18 @@ every circuit `Cl` of logical Hadamard, phase and controlled-NOT gates on those 
 * has its read-out points `finData` at the end on blocks occupied at the end of the schedule;
 * satisfies the guarantees `CSSProtocol.Guarantee` with width at most `η k / R`, horizon
   constant `C (⌊log₂ k⌋ + 1) ^ 13` and location constant `C' k (⌊log₂ k⌋ + 1) ^ 13`;
-* at every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit, every
-  fault-set law `w` local stochastic of rate `p`, every set `Mg` of initial pairs, every family
-  `σ` of density matrices of the logical qubits of the two blocks of the pairs `j ∈ Mg`, every
-  adversary's kernel `κP` under the supply hypothesis `MagicSupply Mg w κP`, and every rule `χ`
-  of the bases of the data blocks on their logical outcomes, causal for some ranks `rk`: the law
-  of the controller's read-outs of the data blocks at the end, read by `CliffCompile.readFin`, of
-  the physical circuit on the delivered states `suppliedRho Mg σ` with the final bases chosen by
-  `CliffCompile.adaptRule χ d.finalBasis`, is within `ε` in total variation of the adaptive Born
-  law `adaptBorn` of the output of `Cl` on the tensor product of the logical states of the pairs
-  (`σ j` at the pairs `j ∈ Mg`, the logical `|0⟩`/`|+⟩` product of `inp` at the other pairs).
+* at every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit, every fault-set
+  law `w` local stochastic of rate `p`, every set `Mg` of initial pairs, every family `σ` of density
+  matrices of the logical qubits of the two blocks of the pairs `j ∈ Mg`, every adversary's kernel
+  `κP` under the supply hypothesis `MagicSupply (Mg.map (Fin.natAddEmb _)) w κP` (the image of `Mg`
+  among all pairs), and every rule `χ` of the bases of the data blocks on their logical outcomes,
+  causal for some ranks `rk`: the law of the controller's read-outs of the data blocks at the end,
+  read by `CliffCompile.readFin`, of the physical circuit on the delivered states
+  `suppliedRho (Mg.map (Fin.natAddEmb _)) (Fin.append 0 σ)` (the encoding of `σ j` at the initial
+  pair `j ∈ Mg`) with the final bases chosen by `CliffCompile.adaptRule χ d.finalBasis`, is within
+  `ε` in total variation of the adaptive Born law `adaptBorn` of the output of `Cl` on the tensor
+  product of the logical states of the pairs (`σ j` at the pairs `j ∈ Mg`, the logical `|0⟩`/`|+⟩`
+  product of `inp` at the other pairs).
 
 The scope restriction of the module docstring applies. -/
 theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply_of_card
@@ -112,7 +114,8 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply_of_card
               (cssLogPiv (hgpEngineCode (F.H m)) ⊕ cssLogPiv (hgpEngineCode (F.H m)) → F2) ℂ),
             (∀ j ∈ Mg, MTower.IsDensity (σ j)) →
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → Pr.MagicSupply Mg w κP →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
+            Pr.MagicSupply (Mg.map (Fin.natAddEmb _)) w κP →
           ∀ (χ : (Fin (2 * Np) → (cssLogPiv (hgpEngineCode (F.H m)) → F2) ×
               (cssLogPiv (hgpEngineCode (F.H m)) → F2)) → Fin (2 * Np) → Bool)
             (rk : Fin (2 * Np) → ℕ), CausalBlocks χ rk →
@@ -123,7 +126,8 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply_of_card
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
                   (CnotCompile.finData hB Pr.rounds)
                   (CliffCompile.adaptRule hB Pr.rounds χ d.finalBasis)
-                  (fun c => (Pr.prep c).X) (fun _ => Pr.level) (Pr.suppliedRho Mg σ)
+                  (fun c => (Pr.prep c).X) (fun _ => Pr.level)
+                  (Pr.suppliedRho (Mg.map (Fin.natAddEmb _)) (Fin.append 0 σ))
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (adaptBorn (cliffWord Cl * pairTensor (fun j =>
@@ -213,11 +217,12 @@ theorem exists_protocol_of_cliffordCircuit_of_card (F : SingleShotCSSFamily κ �
   obtain ⟨hsch, hsyn, hd, hocc, g, hb⟩ := h3 inp Cl hbud
   refine ⟨hsch, hsyn, hd, hocc, g, fun p hp d w hw κP hκ0 hκ1 => ?_⟩
   have key := hb p hp d w hw ∅ 0 (fun j hj => absurd hj (notMem_empty j)) κP hκ0 hκ1
-    ⟨fun _ _ j hj => absurd hj (notMem_empty j)⟩
+    ⟨fun _ _ c hc => absurd hc (by simp)⟩
     (fun _ i => d.finalBasis (CnotCompile.dataBlock hB i)) (fun _ => 0) ⟨fun _ _ _ _ => rfl⟩
-  have hρ : Pr.suppliedRho ∅ 0 = fun c => (Pr.prep c).ρ := by
+  have hρ : Pr.suppliedRho ((∅ : Finset (Fin Np)).map (Fin.natAddEmb _)) (Fin.append 0 0) =
+      fun c => (Pr.prep c).ρ := by
     funext c
-    induction c using Fin.addCases <;> simp [CSSProtocol.suppliedRho]
+    simp [CSSProtocol.suppliedRho]
   rw [CliffCompile.adaptRule_const] at key
   erw [Spec.physAdaptLawIn_const] at key
   rw [hρ] at key
