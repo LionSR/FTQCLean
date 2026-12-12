@@ -1325,6 +1325,7 @@ import FTQCLean.ForMathlib.FiniteField.TwinPrimeSieve
 import FTQCLean.ForMathlib.FiniteField.BrunSum
 import FTQCLean.ForMathlib.FiniteField.SelbergSymmetry
 import FTQCLean.ForMathlib.FiniteField.PiltzDivisor
+import FTQCLean.ForMathlib.FiniteField.BrunTitchmarshAP
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
