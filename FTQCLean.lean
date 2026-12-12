@@ -1366,6 +1366,7 @@ import FTQCLean.ForMathlib.FiniteField.PrimorialAsymptotic
 import FTQCLean.ForMathlib.FiniteField.SemiprimeAsymptotic
 import FTQCLean.ForMathlib.FiniteField.DickmanInterval
 import FTQCLean.ForMathlib.FiniteField.SumOfPrimes
+import FTQCLean.ForMathlib.FiniteField.LeastPrimeFactorSum
 import FTQCLean.ForMathlib.FiniteField.MultiplicationTable
 import FTQCLean.ForMathlib.FiniteField.GoldbachSieve
 import FTQCLean.ForMathlib.FiniteField.SchnirelmannGoldbach
