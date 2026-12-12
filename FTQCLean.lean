@@ -201,6 +201,7 @@ import FTQCLean.FT.AharonovBenOr.FactoryNoisyCompiledDitTail
 import FTQCLean.FT.AharonovBenOr.FactoryChargedDitTail
 import FTQCLean.FT.AharonovBenOr.FactoryChargedWeylTail
 import FTQCLean.FT.AharonovBenOr.TotalSyndromeReset
+import FTQCLean.FT.AharonovBenOr.JointSyndromeReset
 import FTQCLean.FT.AharonovBenOr.RecoveryPreparedAttachment
 import FTQCLean.FT.AharonovBenOr.RecoveryTargetPhaseWitness
 import FTQCLean.FT.AharonovBenOr.RecoveryVerifiedTarget
