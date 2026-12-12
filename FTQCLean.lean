@@ -208,6 +208,7 @@ import FTQCLean.FT.AharonovBenOr.CleanReserveOutput
 import FTQCLean.FT.AharonovBenOr.CleanNativeReserve
 import FTQCLean.FT.AharonovBenOr.CleanNativeReportTrace
 import FTQCLean.FT.AharonovBenOr.CleanPhaseRange
+import FTQCLean.FT.AharonovBenOr.CleanLogicalPreservation
 import FTQCLean.FT.AharonovBenOr.RecoveryPreparedAttachment
 import FTQCLean.FT.AharonovBenOr.RecoveryTargetPhaseWitness
 import FTQCLean.FT.AharonovBenOr.RecoveryVerifiedTarget
