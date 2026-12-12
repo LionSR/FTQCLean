@@ -1180,6 +1180,7 @@ import FTQCLean.ForMathlib.Combinatorics.PetersenMatching
 import FTQCLean.ForMathlib.Combinatorics.GallaiIdentity
 import FTQCLean.ForMathlib.Combinatorics.Camion
 import FTQCLean.ForMathlib.Combinatorics.TutteBerge
+import FTQCLean.ForMathlib.Combinatorics.Moon
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records

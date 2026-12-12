@@ -143,17 +143,15 @@ theorem exists_insert {W : List V} (hW : IsCyc beats W) {v : V} (hv : v ∉ W) {
     simp only [mem_append, mem_cons] at hu ⊢
     tauto
 
-/-- Replacing the second cycle vertex by a missing pair `c → d`, with `c` losing to the cycle and
-`d` beating it. -/
-theorem exists_replace {W : List V} (hW : IsCyc beats W) {c d : V} (hc : c ∉ W) (hd : d ∉ W)
-    (hcW : ∀ u ∈ W, beats u c) (hdW : ∀ u ∈ W, beats d u) (hcd : beats c d) :
-    ∃ W', IsCyc beats W' ∧ W'.length = W.length + 1 := by
-  obtain ⟨c₀, c₁, c₂, rest, rfl⟩ : ∃ c₀ c₁ c₂ rest, W = c₀ :: c₁ :: c₂ :: rest := by
-    match W, hW.three_le with
-    | c₀ :: c₁ :: c₂ :: rest, _ => exact ⟨c₀, c₁, c₂, rest, rfl⟩
+/-- Replacing the second cycle vertex `c₁` by a missing pair `c → d`, with `c` losing to the cycle
+and `d` beating it. -/
+theorem isCyc_replace {c₀ c₁ c₂ : V} {rest : List V} (hW : IsCyc beats (c₀ :: c₁ :: c₂ :: rest))
+    {c d : V} (hc : c ∉ c₀ :: c₁ :: c₂ :: rest) (hd : d ∉ c₀ :: c₁ :: c₂ :: rest)
+    (hcW : ∀ u ∈ c₀ :: c₁ :: c₂ :: rest, beats u c) (hdW : ∀ u ∈ c₀ :: c₁ :: c₂ :: rest, beats d u)
+    (hcd : beats c d) : IsCyc beats (c₀ :: c :: d :: c₂ :: rest) := by
   have hchain := hW.chain
   simp only [isChain_cons_cons] at hchain
-  refine ⟨c₀ :: c :: d :: c₂ :: rest, ⟨?_, ?_, ?_, ?_⟩, by simp⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · simp only [isChain_cons_cons]
     exact ⟨hcW c₀ (by simp), hcd, hdW c₂ (by simp), hchain.2.2⟩
   · simpa using hW.closed
@@ -169,15 +167,20 @@ theorem exists_replace {W : List V} (hW : IsCyc beats W) {c d : V} (hc : c ∉ W
       · exact hd (by simp [h])
   · simp
 
-/-- **Extension step.** In a strongly connected tournament, a cycle missing a vertex extends to a
-longer cycle containing it. -/
-theorem exists_longer (hs : ∀ u v, ReflTransGen beats u v) {W : List V} (hW : IsCyc beats W)
-    {v : V} (hv : v ∉ W) : ∃ W', IsCyc beats W' ∧ W'.length = W.length + 1 := by
-  by_cases hins : ∃ v ∉ W, (∃ y ∈ W, beats y v) ∧ ∃ z ∈ W, beats v z
-  · obtain ⟨v, hv, ⟨y, hy, hyv⟩, z, hz, hvz⟩ := hins
-    obtain ⟨W', h1, h2, -⟩ := exists_insert hT hW hv hy hyv hz hvz
-    exact ⟨W', h1, h2⟩
-  push Not at hins
+theorem exists_replace {W : List V} (hW : IsCyc beats W) {c d : V} (hc : c ∉ W) (hd : d ∉ W)
+    (hcW : ∀ u ∈ W, beats u c) (hdW : ∀ u ∈ W, beats d u) (hcd : beats c d) :
+    ∃ W', IsCyc beats W' ∧ W'.length = W.length + 1 := by
+  obtain ⟨c₀, c₁, c₂, rest, rfl⟩ : ∃ c₀ c₁ c₂ rest, W = c₀ :: c₁ :: c₂ :: rest := by
+    match W, hW.three_le with
+    | c₀ :: c₁ :: c₂ :: rest, _ => exact ⟨c₀, c₁, c₂, rest, rfl⟩
+  exact ⟨_, isCyc_replace hT hW hc hd hcW hdW hcd, by simp⟩
+
+/-- If no missing vertex can be inserted, strong connectivity gives a missing `c` losing to the
+whole cycle and a missing `d` beating it, with `c → d`. -/
+theorem exists_outside_pair (hs : ∀ u v, ReflTransGen beats u v) {W : List V}
+    (hW : IsCyc beats W) {v : V} (hv : v ∉ W)
+    (hins : ∀ v ∉ W, (∃ y ∈ W, beats y v) → ∀ z ∈ W, ¬ beats v z) :
+    ∃ c d, c ∉ W ∧ d ∉ W ∧ (∀ u ∈ W, beats u c) ∧ (∀ u ∈ W, beats d u) ∧ beats c d := by
   have hdich : ∀ v ∉ W, (∀ u ∈ W, beats u v) ∨ ∀ u ∈ W, beats v u := by
     intro v hv
     by_cases h : ∃ y ∈ W, beats y v
@@ -191,36 +194,46 @@ theorem exists_longer (hs : ∀ u v, ReflTransGen beats u v) {W : List V} (hW : 
   obtain ⟨x, hx⟩ : ∃ x, x ∈ W := by
     match W, hW.three_le with
     | x :: _, _ => exact ⟨x, by simp⟩
-  have key : ∃ c d, c ∉ W ∧ d ∉ W ∧ (∀ u ∈ W, beats u c) ∧ (∀ u ∈ W, beats d u) ∧ beats c d := by
-    rcases hdich v hv with hvd | hvd
-    · obtain ⟨c, d, hc, hcd, hd⟩ := exists_cross (fun z => z ∈ W ∨ ∀ u ∈ W, beats z u) (hs v x)
-        (by
-          rintro (h | h)
-          · exact hv h
-          · exact hT.asymm _ _ (hvd x hx) (h x hx))
-        (Or.inl hx)
-      push Not at hc
-      have hcW : ∀ u ∈ W, beats u c :=
-        ((hdich c hc.1).resolve_right fun h => by
-          obtain ⟨u, hu, hcu⟩ := hc.2
-          exact hcu (h u hu))
-      rcases hd with hd | hd
-      · exact absurd (hcW d hd) (hT.asymm _ _ hcd)
-      · exact ⟨c, d, hc.1, fun h => hT.asymm _ _ hcd (hcW d h), hcW, hd, hcd⟩
-    · obtain ⟨c, d, hc, hcd, hd⟩ := exists_cross (fun z => z ∉ W ∧ ∀ u ∈ W, beats z u) (hs x v)
-        (fun h => h.1 hx) ⟨hv, hvd⟩
-      have hcW : c ∉ W := fun h => hT.asymm _ _ hcd (hd.2 c h)
-      have hcW' : ∀ u ∈ W, beats u c :=
-        (hdich c hcW).resolve_right fun h => hc ⟨hcW, h⟩
-      exact ⟨c, d, hcW, hd.1, hcW', hd.2, hcd⟩
-  obtain ⟨c, d, hc, hd, hcW, hdW, hcd⟩ := key
+  rcases hdich v hv with hvd | hvd
+  · obtain ⟨c, d, hc, hcd, hd⟩ := exists_cross (fun z => z ∈ W ∨ ∀ u ∈ W, beats z u) (hs v x)
+      (by
+        rintro (h | h)
+        · exact hv h
+        · exact hT.asymm _ _ (hvd x hx) (h x hx))
+      (Or.inl hx)
+    push Not at hc
+    have hcW : ∀ u ∈ W, beats u c :=
+      ((hdich c hc.1).resolve_right fun h => by
+        obtain ⟨u, hu, hcu⟩ := hc.2
+        exact hcu (h u hu))
+    rcases hd with hd | hd
+    · exact absurd (hcW d hd) (hT.asymm _ _ hcd)
+    · exact ⟨c, d, hc.1, fun h => hT.asymm _ _ hcd (hcW d h), hcW, hd, hcd⟩
+  · obtain ⟨c, d, hc, hcd, hd⟩ := exists_cross (fun z => z ∉ W ∧ ∀ u ∈ W, beats z u) (hs x v)
+      (fun h => h.1 hx) ⟨hv, hvd⟩
+    have hcW : c ∉ W := fun h => hT.asymm _ _ hcd (hd.2 c h)
+    have hcW' : ∀ u ∈ W, beats u c :=
+      (hdich c hcW).resolve_right fun h => hc ⟨hcW, h⟩
+    exact ⟨c, d, hcW, hd.1, hcW', hd.2, hcd⟩
+
+/-- **Extension step.** In a strongly connected tournament, a cycle missing a vertex extends to a
+longer cycle. -/
+theorem exists_longer (hs : ∀ u v, ReflTransGen beats u v) {W : List V} (hW : IsCyc beats W)
+    {v : V} (hv : v ∉ W) : ∃ W', IsCyc beats W' ∧ W'.length = W.length + 1 := by
+  by_cases hins : ∃ v ∉ W, (∃ y ∈ W, beats y v) ∧ ∃ z ∈ W, beats v z
+  · obtain ⟨v, hv, ⟨y, hy, hyv⟩, z, hz, hvz⟩ := hins
+    obtain ⟨W', h1, h2, -⟩ := exists_insert hT hW hv hy hyv hz hvz
+    exact ⟨W', h1, h2⟩
+  push Not at hins
+  obtain ⟨c, d, hc, hd, hcW, hdW, hcd⟩ := exists_outside_pair hT hs hW hv hins
   exact exists_replace hT hW hc hd hcW hdW hcd
 
-/-- A strongly connected tournament on at least two vertices contains a cycle. -/
-theorem exists_cyc [Nontrivial V] (hs : ∀ u v, ReflTransGen beats u v) :
-    ∃ W, IsCyc beats W := by
-  obtain ⟨x, y, hxy⟩ := exists_pair_ne V
-  obtain ⟨c₀, y', hc₀, hxy', -⟩ := exists_cross (fun z => z ≠ x) (hs x y) (by simp) hxy.symm
+/-- In a strongly connected tournament on at least two vertices, every vertex lies on a cycle of
+length three. -/
+theorem exists_cyc_mem [Nontrivial V] (hs : ∀ u v, ReflTransGen beats u v) (x : V) :
+    ∃ W, IsCyc beats W ∧ W.length = 4 ∧ x ∈ W := by
+  obtain ⟨y, hxy⟩ := exists_ne x
+  obtain ⟨c₀, y', hc₀, hxy', -⟩ := exists_cross (fun z => z ≠ x) (hs x y) (by simp) hxy
   rw [show c₀ = x from not_not.1 hc₀] at hxy'
   obtain ⟨c, d, hc, hcd, hd⟩ := exists_cross (fun z => beats z x ∨ z = x) (hs y' x)
     (by
@@ -231,10 +244,16 @@ theorem exists_cyc [Nontrivial V] (hs : ∀ u v, ReflTransGen beats u v) :
   push Not at hc
   have hdx : beats d x := hd.resolve_right fun h => hc.1 (h ▸ hcd)
   have hxc : beats x c := (hT.total x c hc.2.symm).resolve_right hc.1
-  refine ⟨[x, c, d, x], ⟨by simp [hxc, hcd, hdx], by simp, ?_, by simp⟩⟩
+  refine ⟨[x, c, d, x], ⟨by simp [hxc, hcd, hdx], by simp, ?_, by simp⟩, rfl, by simp⟩
   have h1 : c ≠ d := fun h => irrefl hT c (h ▸ hcd)
   have h2 : d ≠ x := fun h => irrefl hT x (h ▸ hdx)
   simp [h1, h2, hc.2]
+
+/-- A strongly connected tournament on at least two vertices contains a cycle. -/
+theorem exists_cyc [Nontrivial V] (hs : ∀ u v, ReflTransGen beats u v) :
+    ∃ W, IsCyc beats W := by
+  obtain ⟨W, hW, -⟩ := exists_cyc_mem hT hs (Classical.arbitrary V)
+  exact ⟨W, hW⟩
 
 /-- **Camion's theorem.** A strongly connected tournament on at least two vertices has a
 Hamiltonian cycle. -/
