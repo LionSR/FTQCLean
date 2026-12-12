@@ -17,7 +17,8 @@ square, i.e. `χ(a - b) = 1`.
   `4 · #{n | χ(n) = ε, χ(n + 1) = δ} = q - 2 - ε χ(-1) - δ - ε δ`;
 * `two_mul_card_squares`: `2 · #{a | χ(a) = 1} = q - 1`;
 * `isSRGWith`: the Paley graph is strongly regular with parameters
-  `(q, (q - 1)/2, (q - 5)/4, (q - 1)/4)`.
+  `(q, (q - 1)/2, (q - 5)/4, (q - 1)/4)`;
+* `complIso`: the Paley graph is self-complementary, via multiplication by a nonsquare.
 
 ## References
 * R. E. A. C. Paley, *On orthogonal matrices*, J. Math. Phys. 12 (1933).
@@ -194,5 +195,29 @@ theorem isSRGWith (hF : ringChar F ≠ 2) (h : quadraticChar F (-1) = 1) :
     · exact absurd h' hvw
     · rw [h'] at this
       omega
+
+/-- Multiplication by an element `g` with `χ(g) = -1` maps the complement of the Paley graph
+isomorphically onto the Paley graph. -/
+def complIsoOf (h : quadraticChar F (-1) = 1) (g : F) (hg : quadraticChar F g = -1) :
+    (graph F h)ᶜ ≃g graph F h where
+  toEquiv := Equiv.mulLeft₀ g (fun h0 => by simp [h0] at hg)
+  map_rel_iff' {a b} := by
+    have hg0 : g ≠ 0 := fun h0 => by simp [h0] at hg
+    simp only [SimpleGraph.compl_adj, graph_adj]
+    change quadraticChar F (g * a - g * b) = 1 ↔ _
+    rw [← mul_sub, map_mul, hg]
+    by_cases hab : a = b
+    · simp [hab]
+    · rcases quadraticChar_dichotomy (sub_ne_zero.mpr hab) with h' | h' <;> simp [h', hab]
+
+/-- **The Paley graph is self-complementary.** -/
+theorem nonempty_complIso (hF : ringChar F ≠ 2) (h : quadraticChar F (-1) = 1) :
+    Nonempty ((graph F h)ᶜ ≃g graph F h) := by
+  obtain ⟨g, hg⟩ := FiniteField.exists_nonsquare hF
+  have hg0 : g ≠ 0 := fun h0 => hg (h0 ▸ ⟨0, by ring⟩)
+  refine ⟨complIsoOf h g ?_⟩
+  rcases quadraticChar_dichotomy hg0 with h' | h'
+  · exact absurd ((quadraticChar_one_iff_isSquare hg0).mp h') hg
+  · exact h'
 
 end Paley
