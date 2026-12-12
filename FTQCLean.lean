@@ -1206,6 +1206,7 @@ import FTQCLean.ForMathlib.FiniteField.AdditiveHilbert90
 import FTQCLean.ForMathlib.FiniteField.MultiplicativeHilbert90
 import FTQCLean.ForMathlib.Order.PosetDimension
 import FTQCLean.ForMathlib.Order.IntervalOrder
+import FTQCLean.ForMathlib.Combinatorics.SurjectionCount
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
