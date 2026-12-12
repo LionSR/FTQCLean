@@ -959,6 +959,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.GraphSpectrumBounds
 import FTQCLean.ForMathlib.LinearAlgebra.GraphEnergy
 import FTQCLean.ForMathlib.LinearAlgebra.SpectralTriangles
 import FTQCLean.ForMathlib.LinearAlgebra.SpectralRadiusDegrees
+import FTQCLean.ForMathlib.LinearAlgebra.StanleyBound
 import FTQCLean.ForMathlib.LinearAlgebra.BipartiteSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianConnectivity
