@@ -930,6 +930,7 @@ import FTQCLean.ForMathlib.Numerics.AdvectionScheme
 import FTQCLean.ForMathlib.Numerics.ValleePoussin
 import FTQCLean.ForMathlib.Numerics.ThetaMethodHeat
 import FTQCLean.ForMathlib.Numerics.LeapfrogWave
+import FTQCLean.ForMathlib.Numerics.DiscretePoisson
 import FTQCLean.ForMathlib.Learning.TeachingDimension
 import FTQCLean.ForMathlib.Learning.PseudoDimension
 import FTQCLean.ForMathlib.Learning.Halpern
