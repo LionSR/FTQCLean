@@ -1272,6 +1272,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.SmithDeterminant
 import FTQCLean.ForMathlib.FiniteField.LiouvilleCubes
 import FTQCLean.ForMathlib.FiniteField.TotientConvolution
 import FTQCLean.ForMathlib.FiniteField.CoprimeSums
+import FTQCLean.ForMathlib.FiniteField.Zolotarev
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
