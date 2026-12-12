@@ -1281,6 +1281,7 @@ import FTQCLean.ForMathlib.Probability.BallsIntoBins
 import FTQCLean.ForMathlib.Order.RadonInequality
 import FTQCLean.ForMathlib.Numerics.CopsonInequality
 import FTQCLean.ForMathlib.Probability.UStatisticVariance
+import FTQCLean.ForMathlib.FiniteField.SylvesterCoin
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
