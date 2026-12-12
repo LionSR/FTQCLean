@@ -471,10 +471,18 @@ representative on its bad region fixes the state of its pair
 with fixed final bases (\leanid{SingleShotBlocks.Phys.Spec.tvDist_physLawIn_le}). Second, at a
 chosen set of initial pairs the pair state is the encoding of an arbitrary logical density matrix
 of the two blocks (\leanid{SingleShotCSS.CSSProtocol.suppliedRho}), under the supply hypothesis
-(\leanid{SingleShotCSS.CSSProtocol.MagicSupply}) that the fault-set law gives weight zero to every
-fault set meeting the towers of the supplied pairs. The towers of these pairs then have an empty
-fault path, leave no error and have an empty bad region, so the condition above holds for them
-(\leanid{SingleShotCSS.CSSProtocol.tvDist_physAdaptLawIn_suppliedRho_le}). For a sequential
+(\leanid{SingleShotCSS.CSSProtocol.MagicSupply}) that on every sample of positive weight the
+residual error of the tower of every supplied pair is supported, up to the stabilizers of the code
+on both blocks (\leanid{SingleShotCSS.pairCodeStab}), in the bad region of that tower. The tower
+bound accepts, tower by tower, either the $Z$-type input errors of the preparation in the residual
+subspace or such an almost sure support condition, so the stabilizers of the code on both blocks
+serve as the residual subspace of the supplied pairs; they fix the encoding of every logical
+density matrix (\leanid{SingleShotCSS.mem_stateStab_netRho_of_mem_pairCodeStab}), so the
+condition above holds for these pairs
+(\leanid{SingleShotCSS.CSSProtocol.tvDist_physAdaptLawIn_suppliedRho_le}). If the fault-set law
+gives weight zero to every fault set meeting the towers of the supplied pairs, these towers leave
+no error and the supply hypothesis holds
+(\leanid{SingleShotCSS.CSSProtocol.MagicSupply.of_quiet}). For a sequential
 circuit of logical Hadamard, phase and controlled-\textsc{not} gates on the logical pivot qubits
 of the data blocks, with supplied states at some initial pairs and the final bases of the data
 blocks chosen by a causal rule on their logical outcomes, the law of the controller's read-outs
@@ -496,20 +504,20 @@ threshold (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_ma
 conditional on the supply hypothesis; it is not the universality at constant overhead of
 Theorem~1 of~\cite{G14}.
 \begin{enumerate}
-\item The magic states are delivered fault-free in the code space: no fault set of positive
-  weight meets the towers of the supplied pairs, which are still counted in space and locations.
-  This is stronger than the source, where the non-Clifford ancilla is made by a noisy
-  concatenated-code preparation decoded level by level (lines 447--449) and arrives with a small
-  probability of failure and local stochastic errors of rate $Bp$ per qubit (line 573). That
-  production is not formalised; neither is magic-state distillation, which the source does not
-  use. A weaker hypothesis is not available through the present interface. The bound asks that on
-  good samples the error of a tower plus its representative on its bad region fix the state of
-  its pair, and this element is known only to lie in the residual subspace $S_p$ of the pair. That
-  subspace receives the $Z$-type input errors of the preparation, so it contains the whole
-  stabilizer of the scaffold state, logical operators included, such as $\bar X$ on a logical
-  $|+\rangle$; these do not fix a magic state, and a single tower fault can leave one on a good
-  sample. A weaker condition that holds would need a distance argument for the code and the
-  tower.
+\item The magic states are supplied, not produced. Each arrives encoded at the output of the
+  tower of its pair, which is still counted in space and locations, with a Pauli error supported,
+  up to the stabilizers of the code on both blocks, in the bad region of that tower, on every
+  sample of positive weight. This is a condition on the fault-set law and the adversary's kernel
+  jointly. The fault-free delivery, no fault set of positive weight meeting the towers of the
+  supplied pairs, is the special case \leanid{SingleShotCSS.CSSProtocol.MagicSupply.of_quiet};
+  no other instance is exhibited. No failure probability of the delivery is allowed. In the
+  source the non-Clifford ancilla is made by a noisy concatenated-code preparation decoded level
+  by level (lines 447--449), which fails with a small probability and otherwise leaves local
+  stochastic noise of rate $Bp$ per qubit (line 573). That production is not formalised. The
+  residual subspace of the scaffold preparation could not replace the stabilizers of the code
+  here: it receives the $Z$-type input errors of the preparation, so it contains logical operators
+  fixing the scaffold state, such as $\bar X$ on a logical $|+\rangle$, which do not fix a magic
+  state.
 \item Every $T$ gate uses its own initial pair of blocks, so the number of $T$ gates is bounded by
   the number of spare initial pairs: with $N_d$ data pairs and $N_T$ gates $T$,
   $2(N_d+N_T)+2\le B$. An unbounded number of $T$ gates needs gates teleported adaptively within

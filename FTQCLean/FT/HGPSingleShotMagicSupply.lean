@@ -23,43 +23,51 @@ arbitrary logical density matrix `σ j` of their two blocks. The law of the phys
 intermediate law with adaptive final bases `Phys.Spec.physAdaptLawIn` on these states: the engine
 runs on the delivered states, each conjugated by the residual error of the tower of its pair.
 
-The supply hypothesis (`SingleShotCSS.CSSProtocol.MagicSupply`) is that the fault-set law gives no
-weight to fault sets meeting the towers of the pairs of `Mg`. The bound
-`Phys.Spec.tvDist_physAdaptLawIn_le` asks that on good samples of positive weight the error of
-every tower plus its representative on the bad region fix the state of its pair. That element is
-some member of the residual subspace of the pair, which receives the `Z`-type input errors of the
-preparation and so, for the preparations of the protocol, contains the logical operators fixing
-the scaffold state, such as a logical `X` on a logical `|+⟩`. A single tower fault can leave
-such an operator on a good sample, and it does not fix a magic state. A preparation without
-locations does not avoid this: its Steane tower still has locations, and the residual subspace
-of a preparation of `|0⟩` contains single-qubit `Z` operators, which do not fix an encoded state.
-Under the supply hypothesis the tower of a supplied pair has an empty fault path, hence no error
-and an empty bad region (`SingleShotCirc.towerAnc_add_supportedRep_eq_zero`), and the condition
-holds.
+The supply hypothesis (`SingleShotCSS.CSSProtocol.MagicSupply`) is that on every sample of the
+joint noise of positive weight, the residual error of the tower of each supplied pair is
+supported, up to the stabilizers of the code on both blocks (`SingleShotCSS.pairCodeStab`), in
+the bad region of that tower. The bound `Phys.Spec.tvDist_physAdaptLawIn_le` is applied with
+these stabilizers as the residual subspace of the supplied pairs: its tower-and-extraction bound
+accepts, tower by tower, either the `Z`-type input errors of the preparation or such an almost
+sure support condition, and on good samples it asks that the error of every tower plus its
+representative on the bad region fix the state of its pair. For a supplied pair that element is
+a stabilizer of the code on both blocks, which fixes the encoding of every logical matrix
+(`SingleShotCSS.mem_stateStab_netRho_of_mem_pairCodeStab`). The residual subspaces of the
+preparations of the protocol do not serve here: they receive the `Z`-type input errors of the
+preparation and so contain logical operators fixing the scaffold state, such as a logical `X` on
+a logical `|+⟩`, which do not fix a magic state. If the fault-set law gives no weight to fault
+sets meeting the towers of the supplied pairs, those towers leave no error
+(`SingleShotCirc.towerAnc_eq_zero_of_forall_notMem`) and the supply hypothesis holds
+(`SingleShotCSS.CSSProtocol.MagicSupply.of_quiet`).
 
 ## Main statements
 
-* `SingleShotCirc.towerAnc_add_supportedRep_eq_zero`: a tower whose fault path is empty leaves no
-  error, and its representative on its bad region vanishes.
+* `SingleShotCirc.towerAnc_eq_zero_of_forall_notMem`: a tower whose fault path is empty leaves
+  no error.
 * `FTQCLean.Tower.isDensity_cssPairInRho`: the encoding of a logical density matrix of a pair is
   a density matrix.
 * `SingleShotBlocks.Phys.Spec.isProbDist_physAdaptLawIn`: on density matrices the intermediate
   law with adaptive final bases is a probability law.
+* `SingleShotCSS.CSSProtocol.MagicSupply.of_quiet`: fault-free delivery satisfies the supply
+  hypothesis.
 * `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawIn_suppliedRho_le`: under the tower bound and the
   supply hypothesis, the physical circuit on the delivered states, with final bases chosen by a
   causal rule, is within `ε` of the signed logical law of the delivered states read in the chosen
   bases.
 
 **Scope restriction:** the supplied states are assumed, not produced. The hypothesis
-`MagicSupply` assumes that each supplied state `σ j` arrives exactly, encoded by the two networks
-of its pair, at the output of the tower of its pair, and that the fault-set law gives weight `0` to
-every fault set containing a location of those towers; the supplied states then carry no residual
-error. In Gottesman (`arXiv:1310.2984v3`, §6, lines 447–449 and 573–583) the magic ancilla is
-made by a noisy concatenated-code preparation unencoded level by level, which leaves local
-stochastic errors on it; that production, like magic-state distillation, is not formalised here.
-The towers of the supplied pairs are still counted in the space and location bounds. Only the
-bases of the final read-outs are adaptive, chosen with no time step, location or noise. The
-restrictions of `FTQCLean/FT/HGPSingleShotAdaptiveRead.lean` otherwise apply. Documented in
+`MagicSupply` assumes that each supplied state `σ j` arrives encoded by the two networks of its
+pair at the output of the tower of its pair, with a Pauli error supported, up to the stabilizers
+of the code on both blocks, in the bad region of that tower, on every sample of positive weight.
+This is a condition on the fault-set law and the adversary's kernel jointly. The fault-free
+delivery is the special case `MagicSupply.of_quiet`, and no other instance is exhibited. No
+failure probability of the delivery is allowed. In Gottesman (`arXiv:1310.2984v3`, §6,
+lines 447–449, and line 573) the magic ancilla is made by a noisy concatenated-code preparation
+unencoded level by level, which fails with a small probability and otherwise leaves local
+stochastic noise on it; that production is not formalised here. The towers of the supplied pairs
+are still counted in the space and location bounds. Only the bases of the final read-outs are
+adaptive, chosen with no time step, location or noise. The restrictions of
+`FTQCLean/FT/HGPSingleShotAdaptiveRead.lean` otherwise apply. Documented in
 `docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
@@ -67,37 +75,6 @@ Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead
 -/
 
 open Finset Matrix
-
-/-! ### Without faults the bad region of an unencoding gadget is empty -/
-
-namespace FTQCLean.Tower.Gadgets.Unenc
-
-variable {G : Gadgets} (t : ℕ) (U : G.Unenc) {Out O : Type} [Fintype O] [DecidableEq O]
-  (X : OutCirc Out O)
-
-/-- Every member of the bad family of an output qubit is nonempty. -/
-theorem nonempty_of_mem_regFam : ∀ (n : ℕ) (o : O), ∀ f ∈ U.regFam t X n o, f.Nonempty
-  | 0, _, f, hf => by simp [regFam] at hf
-  | n + 1, o, f, hf => by
-    rcases mem_union.1 hf with hf | hf
-    · obtain ⟨f₀, hf₀, hh⟩ := mem_biUnion.1 hf
-      obtain ⟨c, hc, rfl⟩ := mem_image.1 hh
-      obtain ⟨i, hi⟩ := nonempty_of_mem_regFam n o f₀ hf₀
-      obtain ⟨g, hg, hgc⟩ := mem_image.1 (mem_pi.1 (mem_filter.1 hc).1 i hi)
-      obtain ⟨y, hy⟩ : (c i hi).Nonempty := Finset.card_pos.1 <|
-        ((congrArg Finset.card hgc).symm.trans ((Finset.card_map _).trans
-          (mem_powersetCard.1 hg).2)).symm ▸ Nat.succ_pos t
-      exact ⟨y, mem_biUnion.2 ⟨⟨i, hi⟩, mem_attach _ _, hy⟩⟩
-    · obtain ⟨y, -, rfl⟩ := mem_image.1 hf
-      exact singleton_nonempty _
-
-/-- **Without faults the bad region of the unencoding gadget is empty.** -/
-theorem region_unencodeGadget_empty (n : ℕ) : (U.unencodeGadget t X n).region ∅ = ∅ :=
-  eq_empty_of_forall_notMem fun o ho => (mem_filter.1 ho).2 fun f hf hsub => by
-    obtain ⟨x, hx⟩ := U.nonempty_of_mem_regFam t X n o f hf
-    exact notMem_empty x (hsub hx)
-
-end FTQCLean.Tower.Gadgets.Unenc
 
 /-! ### A tower without faults leaves no error -/
 
@@ -108,26 +85,16 @@ open CircuitMemory ConstantOverheadJointNoise FTQCLean.Tower FTQCLean.Tower.Stea
 variable {Out P : Type} [Fintype P] [DecidableEq P] {N : ℕ} {α C : Type*}
 
 /-- **A tower without faults leaves no error**: if the fault path of a sample contains no location
-of the tower `k`, its error plus its representative modulo any subspace on its (empty) bad region
-vanishes. -/
-theorem towerAnc_add_supportedRep_eq_zero {X : Fin N → OutCirc Out (P ⊕ P)} {n : Fin N → ℕ}
+of the tower `k`, its residual error vanishes. -/
+theorem towerAnc_eq_zero_of_forall_notMem {X : Fin N → OutCirc Out (P ⊕ P)} {n : Fin N → ℕ}
     {ω : JointSampleOf (steaneTowers X n) α C} {k : Fin N}
-    (hk : ∀ l, (Sum.inr ⟨k, l⟩ : JointLoc (steaneTowers X n) α) ∉ ω.1.1)
-    (S : Submodule F2 ((P ⊕ P) ⊕ (P ⊕ P) → F2)) :
-    towerAnc X n ω k + supportedRep S (towerAnc X n ω k) (pairRegion (towerReg X n ω k)) = 0 := by
+    (hk : ∀ l, (Sum.inr ⟨k, l⟩ : JointLoc (steaneTowers X n) α) ∉ ω.1.1) :
+    towerAnc X n ω k = 0 := by
   have hp : towerPath ω.1.1 k = ∅ :=
     eq_empty_of_forall_notMem fun l hl => hk l (mem_towerPath.1 hl)
   have hF : towerFault ω.1.1 ω.1.2.2 k = 0 := funext fun l => by simp [towerFault, hp]
-  have hA : towerAnc X n ω k = 0 := by
-    rw [towerAnc, hF, OutCirc.residual, Frag.outFrame_zero_zero, Frag.flip_zero, add_zero,
-      map_zero, zero_add, ZModModule.add_self, map_zero]
-  have hR : towerReg X n ω k = ∅ := by
-    rw [towerReg, hp, Gadgets.Unenc.region_unencodeGadget_empty]
-  rw [hA, hR, zero_add]
-  funext q
-  by_contra h
-  have hq := supportedRep_ne_zero h
-  simp [pairRegion, sympRegion] at hq
+  rw [towerAnc, hF, OutCirc.residual, Frag.outFrame_zero_zero, Frag.flip_zero, add_zero,
+    map_zero, zero_add, ZModModule.add_self, map_zero]
 
 end SingleShotCirc
 
@@ -212,13 +179,35 @@ noncomputable def suppliedRho (M : Finset (Fin Ni))
   Fin.append (fun k => (Pr.prep (Fin.castAdd Ni k)).ρ) fun j =>
     if j ∈ M then cssPairInRho (hgpEngineCode H) (σ j) else (Pr.prep (Fin.natAdd Nt j)).ρ
 
-/-- **The supply hypothesis**: the fault-set law `w` on the counted locations gives weight `0` to
-every fault set that contains a location of the tower of a supplied initial pair `j ∈ M`. The
-supplied states are thus delivered at the outputs of those towers without residual error. -/
-structure MagicSupply (M : Finset (Fin Ni)) (w : Finset Pr.Loc → ℝ) : Prop where
-  quiet : ∀ Φ : Finset (JointLoc Pr.jointTowers Pr.Cells),
-    w (Pr.protocolLocEquiv.finsetCongr Φ) ≠ 0 → ∀ j ∈ M, ∀ l,
-      (Sum.inr ⟨Fin.natAdd Nt j, l⟩ : JointLoc Pr.jointTowers Pr.Cells) ∉ Φ
+/-- **The supply hypothesis** (Gottesman `arXiv:1310.2984v3`, §6, l.573: the ancilla arrives with
+local stochastic noise): on every sample of the joint noise of nonzero weight under the fault-set
+law `w` and the adversary's kernel `κP`, the residual error of the tower of every supplied initial
+pair `j ∈ M` is supported in the bad region of that tower modulo the stabilizers of the code on
+both blocks (`pairCodeStab`). It constrains `w` and `κP` jointly. The fault-free delivery is the
+case `MagicSupply.of_quiet`. -/
+structure MagicSupply (M : Finset (Fin Ni)) (w : Finset Pr.Loc → ℝ)
+    (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ) : Prop where
+  supported : ∀ ω : JointSampleOf Pr.jointTowers Pr.Cells (Pr.Cells → Fault),
+    jointWeight (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
+      (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)) ω ≠ 0 →
+    ∀ j ∈ M, SmallSetFlip.IsSupportedMod (pairCodeStab H)
+      (towerAnc (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω (Fin.natAdd Nt j))
+      (pairRegion (towerReg (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω (Fin.natAdd Nt j)))
+
+/-- **Fault-free delivery is a supply**: if the fault-set law `w` gives weight `0` to every fault
+set that contains a location of the tower of a supplied initial pair `j ∈ M`, then on every
+sample of nonzero weight those towers leave no error (`towerAnc_eq_zero_of_forall_notMem`), and
+the supply hypothesis holds for every kernel `κP`. -/
+theorem MagicSupply.of_quiet {M : Finset (Fin Ni)} {w : Finset Pr.Loc → ℝ}
+    (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ)
+    (h : ∀ Φ : Finset (JointLoc Pr.jointTowers Pr.Cells),
+      w (Pr.protocolLocEquiv.finsetCongr Φ) ≠ 0 → ∀ j ∈ M, ∀ l,
+        (Sum.inr ⟨Fin.natAdd Nt j, l⟩ : JointLoc Pr.jointTowers Pr.Cells) ∉ Φ) :
+    Pr.MagicSupply M w κP where
+  supported ω hω j hj := by
+    rw [towerAnc_eq_zero_of_forall_notMem
+      (h _ (left_ne_zero_of_mul (left_ne_zero_of_mul hω)) j hj)]
+    exact ⟨0, zero_mem _, fun q hq => absurd (by simp) hq⟩
 
 /-- The delivered states are density matrices when the supplied logical states are. -/
 theorem isDensity_suppliedRho {M : Finset (Fin Ni)}
@@ -244,8 +233,9 @@ chosen from earlier read-outs). Let the tower bound of the protocol hold at rate
 `ε < 1`, every bit and check of `H` having degree at most `D ≥ 1`, and let the schedule be well
 formed with at least one gate and the preparations without syndrome. Let the pair states be the
 delivered states `Pr.suppliedRho M σ`, with density matrices `σ j` of the logical qubits of the
-supplied pairs, and let the fault-set law `w` give no weight to faults in the towers of the
-supplied pairs (`MagicSupply`). Let the final basis of every block be chosen by a rule `χ` on
+supplied pairs, and let the residual error of the tower of every supplied pair be supported, up
+to the stabilizers of the code on both blocks, in the bad region of that tower on every sample of
+positive weight (`MagicSupply`). Let the final basis of every block be chosen by a rule `χ` on
 the controller's read-outs, causal for the ranks `rk` (`Phys.CausalRead`). Then the intermediate
 law `Phys.Spec.physAdaptLawIn` of the physical circuit on the delivered states, with the
 controller of the protocol and the final bases chosen by `χ`, is within `ε` in total variation of
@@ -254,9 +244,10 @@ coefficients of the tensor product of the delivered states along the shifted log
 read-outs (`Phys.Spec.pairLogicalOut`), each final read-out reduced to the component of the basis
 `χ o` of its block; that law is a probability law. With the constant rule of the final bases of
 `d` this is the law `Phys.Spec.physLawIn` (`Phys.Spec.physAdaptLawIn_const`). The ordinary
-pairs are handled as in `physBoundIn_of_towerBound`; on a supplied pair the tower leaves no error
-(`towerAnc_add_supportedRep_eq_zero`), and the encoding of `σ j` has halves of zero syndrome on
-its support (`halves_of_ppCoef_netRho_ne_zero`). -/
+pairs are handled as in `physBoundIn_of_towerBound`; a supplied pair has the stabilizers of the
+code on both blocks as residual subspace, which fix the encoding of `σ j`
+(`mem_stateStab_netRho_of_mem_pairCodeStab`), and the encoding of `σ j` has halves of zero
+syndrome on its support (`halves_of_ppCoef_netRho_ne_zero`). -/
 theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) (hε : ε < 1)
     (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)
@@ -271,9 +262,9 @@ theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀
     (σ : Fin Ni → Matrix (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2)
       (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2) ℂ)
     (hσ : ∀ j ∈ Mg, MTower.IsDensity (σ j))
-    (w : Finset Pr.Loc → ℝ) (hw : IsLocalStochastic w (fun _ => p)) (hq : Pr.MagicSupply Mg w)
+    (w : Finset Pr.Loc → ℝ) (hw : IsLocalStochastic w (fun _ => p))
     (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) :
+    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (hq : Pr.MagicSupply Mg w κP) :
     IsProbDist (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg σ)) (fun x z =>
       fun m : fin => LogicalCSS.selPair (χ o m.1.2)
         ((Pr.physSpec hs.1 d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
@@ -319,13 +310,18 @@ theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀
     (fun c => (Pr.prep c).X) (fun c => (Pr.prep c).isTowerPrep) (Pr.suppliedRho Mg σ)
     (Pr.isDensity_suppliedRho hσ)
     (fun k => (Pr.prep (Fin.castAdd Ni k)).Sp) (fun k => (hsyn _).halves)
-    (fun k => (Pr.prep (Fin.castAdd Ni k)).h0)
-    (fun j => (Pr.prep (Fin.natAdd Nt j)).Sp) (fun j => (hsyn _).halves)
-    (fun j => (Pr.prep (Fin.natAdd Nt j)).h0) hsupp
-    _ (Pr.isLocalStochastic_protocolLoc hw) _ (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _) ?_
+    (fun j => if j ∈ Mg then pairCodeStab H else (Pr.prep (Fin.natAdd Nt j)).Sp)
+    (fun j => by
+      split_ifs
+      · exact fun _ hv => halves_of_mem_pairCodeStab hv
+      · exact (hsyn _).halves) hsupp
+    _ (Pr.isLocalStochastic_protocolLoc hw) _ (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _)
+    (fun k => Or.inl (Pr.prep (Fin.castAdd Ni k)).h0)
+    (fun j => by
+      split_ifs with hj
+      · exact Or.inr fun ω hω => hq.supported ω hω j hj
+      · exact Or.inl (Pr.prep (Fin.natAdd Nt j)).h0) ?_
   intro ω hω hg c
-  have hw0 : w (Pr.protocolLocEquiv.finsetCongr ω.1.1) ≠ 0 :=
-    left_ne_zero_of_mul (left_ne_zero_of_mul hω)
   induction c using Fin.addCases with
   | left k =>
     have h1 := hg.1 (Fin.castAdd Ni k)
@@ -336,9 +332,8 @@ theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀
     have h1 := hg.1 (Fin.natAdd Nt j)
     simp only [Fin.append_right] at h1 ⊢
     rw [suppliedRho, Fin.append_right]
-    split_ifs with hj
-    · rw [towerAnc_add_supportedRep_eq_zero (hq.quiet _ hw0 j hj), map_zero]
-      exact zero_mem _
+    split_ifs at h1 ⊢ with hj
+    · exact mem_stateStab_netRho_of_mem_pairCodeStab _ h1
     · exact (Pr.prep _).fix _ h1
 
 end CSSProtocol

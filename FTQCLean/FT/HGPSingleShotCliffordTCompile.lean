@@ -33,14 +33,18 @@ compiled circuit on the pair states with the output law `ctLaw` of `Ct`, and the
   logical Clifford+T circuits with supplied magic states.
 
 **Scope restriction (supplied magic states, one pair per `T` gate, adaptive final read-out
-only):** (a) the magic states are supplied fault-free in the code space: `MagicSupply.quiet` asks
-that the fault-set law give weight `0` to every fault set meeting the towers of the supplied
-pairs. This is stronger than the source, where the magic ancilla comes from a noisy
-concatenated-code preparation (§6, line 449); magic-state production is not formalised. (b) Every
-`T` gate uses its own initial pair, so the number of pairs grows with the number of `T` gates; this
-is not universality at constant overhead for an unbounded number of `T` gates. (c) Only the bases
-of the final read-outs are adaptive, chosen with no time step, location or noise. (d) The
-restrictions of `FTQCLean/FT/HGPSingleShotAdaptiveCompile.lean` and
+only):** (a) the magic states are supplied, not produced: `MagicSupply` asks that each arrive
+encoded at the output of the tower of its pair with a Pauli error supported, up to the
+stabilizers of the code on both blocks, in the bad region of that tower, on every sample of
+positive weight, a condition on the fault-set law and the adversary's kernel jointly. The
+fault-free delivery is the special case `MagicSupply.of_quiet`; no other instance is exhibited,
+and no failure probability of the delivery is allowed. In the source the magic ancilla comes from
+a noisy concatenated-code preparation (§6, lines 447–449, and line 573), which fails with a small
+probability and otherwise leaves local stochastic noise; that production is not formalised.
+(b) Every `T` gate uses its own initial pair, so the number of pairs grows with the number of `T`
+gates; this is not universality at constant overhead for an unbounded number of `T` gates.
+(c) Only the bases of the final read-outs are adaptive, chosen with no time step, location or
+noise. (d) The restrictions of `FTQCLean/FT/HGPSingleShotAdaptiveCompile.lean` and
 `FTQCLean/FT/HGPSingleShotCliffordCompile.lean` otherwise apply. Documented in
 `docs/paper-gaps/gottesman_unencoding.tex`.
 
@@ -284,9 +288,10 @@ input pattern `inp`, final bases `bas` and Clifford+T circuit `Ct` on `2 Npd` bl
 compiled circuit fits the tower budget, the protocol `Pr` of the compiled circuit
 `ctCliffPairs q₀ Ct` on `Npd + tCount Ct` pairs with the structural properties listed there,
 satisfy in addition: at every rate `p ≤ pT`, for every choice `d` of the data of the physical
-circuit, every fault-set law `w` local stochastic of rate `p` under which the magic states
-`magicPair q₀` arrive fault-free at the last `tCount Ct` pairs (`MagicSupply`), and every
-adversary's kernel `κP`, the law of `ctPostPairs` of the logical outcomes `readFin` of the final
+circuit, every fault-set law `w` local stochastic of rate `p` and every adversary's kernel
+`κP` under which the magic states `magicPair q₀` arrive at the last `tCount Ct` pairs with an error
+supported, up to the stabilizers of the code on both blocks, in the bad region of the tower of
+their pair (`MagicSupply`), the law of `ctPostPairs` of the logical outcomes `readFin` of the final
 read-outs of the physical circuit, with the final bases chosen by the rule `ctBasPairs`, is within
 `ε` in total variation of the output law `ctLaw inp bas Ct` of the logical circuit.
 The scope restriction of the module docstring applies. -/
@@ -314,9 +319,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply
             (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
-            Pr.MagicSupply (univ.filter fun j : Fin (Npd + tCount Ct) => Npd ≤ (j : ℕ)) w →
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
+            Pr.MagicSupply (univ.filter fun j : Fin (Npd + tCount Ct) => Npd ≤ (j : ℕ)) w κP →
             tvDist
               (pushforward (ctPostPairs q₀ bas Ct ∘ CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawIn
@@ -338,9 +343,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply
   refine ⟨m, B, hk, hBN, hB4, fun Npd q₀ inp bas Ct hNp hB hbud => ?_⟩
   obtain ⟨hsch, hsyn, hd, hocc, g, hlaw⟩ := h3 (Npd + tCount Ct) hNp hB (ctInp inp)
     (ctCliffPairs q₀ Ct) (by simpa [ctCliffPairs] using hbud)
-  refine ⟨hsch, hsyn, hd, hocc, g, fun p hp d w hw hq κP hκ0 hκ1 => ?_⟩
-  have key := hlaw p hp d w hw _ (fun _ => magicPair q₀) (fun _ _ => isDensity_magicPair q₀) hq
-    κP hκ0 hκ1 (ctBasPairs q₀ bas Ct) (ctRankPairs Ct) (causalBlocks_ctBasPairs q₀ bas Ct)
+  refine ⟨hsch, hsyn, hd, hocc, g, fun p hp d w hw κP hκ0 hκ1 hq => ?_⟩
+  have key := hlaw p hp d w hw _ (fun _ => magicPair q₀) (fun _ _ => isDensity_magicPair q₀) κP
+    hκ0 hκ1 hq (ctBasPairs q₀ bas Ct) (ctRankPairs Ct) (causalBlocks_ctBasPairs q₀ bas Ct)
   have hσ : (fun j : Fin (Npd + tCount Ct) =>
       if j ∈ univ.filter (fun j : Fin (Npd + tCount Ct) => Npd ≤ (j : ℕ)) then magicPair q₀
       else cssRho (pairInCode (ctInp inp) j)) = ctPairState q₀ inp := by

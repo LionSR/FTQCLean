@@ -40,6 +40,10 @@ the circuit of the engine.
   by the two networks of the pair, both halves have zero syndrome.
 * `SingleShotCSS.PairPrep.SynFree.halves`: the residual errors of a pair without syndrome have
   zero syndrome on both halves.
+* `SingleShotCSS.halves_of_mem_pairCodeStab`,
+  `SingleShotCSS.mem_stateStab_netRho_of_mem_pairCodeStab`: the stabilizers of the code on both
+  blocks (`SingleShotCSS.pairCodeStab`) have zero syndrome on both halves and fix every state of
+  the pair encoded by the two networks of the pair.
 * `SingleShotCSS.PairPrep.synFree_ofCSS`, `synFree_ofGate`, `synFree_ofGates`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
@@ -270,6 +274,45 @@ theorem halves_of_ppCoef_netRho_ne_zero
       ((hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 hz1),
     hgpSympCheck_mulVec_mk ((hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 hx2)
       ((hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 hz2)⟩
+
+/-- **The stabilizers of the code on both blocks of a pair**: the residual errors of a pair, in
+the coordinates of `pairSymp`, whose halves are both stabilizers of `hgp H H`. -/
+def pairCodeStab (H : Matrix κ ι F2) :
+    Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) :=
+  (hgpSympStab H).comap fstBlock ⊓ (hgpSympStab H).comap sndBlock
+
+/-- The stabilizers of the code on both blocks have zero syndrome on both halves. -/
+theorem halves_of_mem_pairCodeStab {v : (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2}
+    (hv : v ∈ pairCodeStab H) :
+    hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 :=
+  ⟨hgpSympCheck_mulVec_of_mem H (Submodule.mem_inf.1 hv).1,
+    hgpSympCheck_mulVec_of_mem H (Submodule.mem_inf.1 hv).2⟩
+
+/-- **The stabilizers of the code on both blocks fix every state of a pair encoded by the two
+networks of the pair** (Gottesman `arXiv:1310.2984v3`, Section 6, lines 441–449), whatever the
+logical matrix `σ`: the `X` part of such an operator is an `X` stabilizer on either block and its
+`Z` part a `Z` stabilizer on either block (`netRho_pair_mem_stateStab_x`,
+`netRho_pair_mem_stateStab_z`). -/
+theorem mem_stateStab_netRho_of_mem_pairCodeStab
+    (σ : Matrix (pairReg (cssLogPiv (hgpEngineCode H)) → F2)
+      (pairReg (cssLogPiv (hgpEngineCode H)) → F2) ℂ)
+    {v : (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2} (hv : v ∈ pairCodeStab H) :
+    pairSymp.symm v ∈ stateStab (netRho (cssStabBasis (hgpEngineCode H)).pair
+      ((cssPrepCode (hgpEngineCode H)).comap fstBlock ⊓
+        (cssPrepCode (hgpEngineCode H)).comap sndBlock)
+      (pairReg (cssLogPiv (hgpEngineCode H))) σ) := by
+  set w := pairSymp.symm v with hw
+  have hv' : pairSymp w = v := by rw [hw, LinearEquiv.apply_symm_apply]
+  obtain ⟨h1, h2⟩ := Submodule.mem_inf.1 hv
+  rw [Submodule.mem_comap, ← hv', fstBlock_pairSymp, ← hgpEngineCode_sympStab,
+    CSSCode.mem_sympStab, Symp.x_mk, Symp.z_mk] at h1
+  rw [Submodule.mem_comap, ← hv', sndBlock_pairSymp, ← hgpEngineCode_sympStab,
+    CSSCode.mem_sympStab, Symp.x_mk, Symp.z_mk] at h2
+  have e : w = Symp.mk (Symp.x w) 0 + Symp.mk 0 (Symp.z w) := by
+    rw [Symp.mk_add, add_zero, zero_add, Symp.mk_x_z]
+  rw [e]
+  exact add_mem (netRho_pair_mem_stateStab_x _ σ h1.1 h2.1)
+    (netRho_pair_mem_stateStab_z _ σ h1.2 h2.2)
 
 namespace PairPrep
 

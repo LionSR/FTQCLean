@@ -154,8 +154,8 @@ theorem tvDist_physLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
             (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.1.2)) ≤ ε := by
   have key := E.tvDist_physAdaptLawIn_le h hVd hε hHX hHZ hd hL hc decS hdecS decS₁ hdecS₁ hsX hsZ
     hKX hKZ Γ hΓS hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL (χ := fun _ => E.finalBasis)
-    (rk := fun _ => 0) (fun _ _ _ _ => rfl) X hX ρ hρ Sp hSp h0 Sp0 hSp0 h00 hsupp w hw κP hκ0
-    hκ1 hfix
+    (rk := fun _ => 0) (fun _ _ _ _ => rfl) X hX ρ hρ Sp hSp Sp0 hSp0 hsupp w hw κP hκ0 hκ1
+    (fun k => Or.inl (h0 k)) (fun j => Or.inl (h00 j)) hfix
   rw [physAdaptLawIn_const] at key
   exact key
 

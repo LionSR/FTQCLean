@@ -29,8 +29,9 @@ pivots of `C_X`, and then the network of `cssStabBasis C`, which spreads the lat
 * `cssPairState_isTowerPrep`: the circuit is a tower preparation.
 * `cssPairRho_nil`, `cssPairRho_nil_hgp`: without logical gates the state is the CSS state of the
   encoded Bell pairs, for `hgp H H` the ancilla code of the identity gate.
-* `cssPairRho_mem_stateStab_x`, `cssPairRho_mem_stateStab_z`: the `X` and `Z` stabilizers of
-  the code on either block fix the state.
+* `netRho_pair_mem_stateStab_x`, `netRho_pair_mem_stateStab_z`: the `X` and `Z` stabilizers of
+  the code on either block fix the encoding by the two networks of the pair of any logical
+  matrix, such as the state `cssPairRho`.
 * `netRho_pair_ppCoef_ne_zero`: the encoding by the two networks of the pair of any logical
   matrix, such as the state `cssPairRho`, has phase-point coefficients vanishing unless both
   halves of `x` lie in `C_Z^⊥` and both halves of `z` in `C_X^⊥`.
@@ -855,11 +856,15 @@ theorem cssPairRho_nil : cssPairRho C [] = CSSInput.cssRho (bellXCode C) := by
     rw [add_comm]
     exact (encX_eq_on_cssLogPiv_iff C h1 h2).1 fun p hp => h3 ⟨p, hp⟩
 
-/-- **The `X` stabilizers of the code on either block fix the ancilla** (Gottesman,
-`arXiv:1310.2984v3`, Section 6, lines 441–449). -/
-theorem cssPairRho_mem_stateStab_x (gs : List (EncGate (cssLogPiv C))) {s : Q ⊕ Q → F2}
+/-- **The `X` stabilizers of the code on either block fix every matrix encoded by the two
+networks of the pair** (Gottesman, `arXiv:1310.2984v3`, Section 6, lines 441–449), whatever the
+logical matrix `σ`, for instance the logical state of the ancilla `cssPairRho`. -/
+theorem netRho_pair_mem_stateStab_x
+    (σ : Matrix (pairReg (cssLogPiv C) → F2) (pairReg (cssLogPiv C) → F2) ℂ) {s : Q ⊕ Q → F2}
     (h1 : fstBlock s ∈ C.C_X) (h2 : sndBlock s ∈ C.C_X) :
-    Symp.mk s 0 ∈ stateStab (cssPairRho C gs) :=
+    Symp.mk s 0 ∈ stateStab (netRho (cssStabBasis C).pair
+      ((cssPrepCode C).comap fstBlock ⊓ (cssPrepCode C).comap sndBlock)
+      (pairReg (cssLogPiv C)) σ) :=
   ⟨⟨s, 0, 0⟩, rfl, (netSplit_cssPair C).pmat_conj_netRho _ (Submodule.mem_inf.2 ⟨h1, h2⟩)⟩
 
 omit [DecidableEq Q] in
@@ -867,11 +872,15 @@ theorem dotProduct_eq_blocks (u v : Q ⊕ Q → F2) :
     u ⬝ᵥ v = fstBlock u ⬝ᵥ fstBlock v + sndBlock u ⬝ᵥ sndBlock v := by
   simp [dotProduct, Fintype.sum_sum_type, fstBlock_apply, sndBlock_apply]
 
-/-- **The `Z` stabilizers of the code on either block fix the ancilla** (Gottesman,
-`arXiv:1310.2984v3`, Section 6, lines 441–449). -/
-theorem cssPairRho_mem_stateStab_z (gs : List (EncGate (cssLogPiv C))) {z : Q ⊕ Q → F2}
+/-- **The `Z` stabilizers of the code on either block fix every matrix encoded by the two
+networks of the pair** (Gottesman, `arXiv:1310.2984v3`, Section 6, lines 441–449), whatever the
+logical matrix `σ`. -/
+theorem netRho_pair_mem_stateStab_z
+    (σ : Matrix (pairReg (cssLogPiv C) → F2) (pairReg (cssLogPiv C) → F2) ℂ) {z : Q ⊕ Q → F2}
     (h1 : fstBlock z ∈ C.C_Z) (h2 : sndBlock z ∈ C.C_Z) :
-    Symp.mk 0 z ∈ stateStab (cssPairRho C gs) := by
+    Symp.mk 0 z ∈ stateStab (netRho (cssStabBasis C).pair
+      ((cssPrepCode C).comap fstBlock ⊓ (cssPrepCode C).comap sndBlock)
+      (pairReg (cssLogPiv C)) σ) := by
   refine ⟨⟨0, z, 0⟩, rfl, pmat_zero_conj_netRho _ _ _ _ fun u hu => ?_⟩
   rw [PivotBasis.pair_encX] at hu
   simp only [Submodule.mem_inf, Submodule.mem_comap, fstBlock_sumElim, sndBlock_sumElim,
