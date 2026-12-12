@@ -993,6 +993,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.LaplacianTrace
 import FTQCLean.ForMathlib.LinearAlgebra.HoffmanChromatic
 import FTQCLean.ForMathlib.LinearAlgebra.AdjacencyExtremeEigenvalues
 import FTQCLean.ForMathlib.LinearAlgebra.WilfEigenvalue
+import FTQCLean.ForMathlib.LinearAlgebra.FiedlerDegree
 import FTQCLean.ForMathlib.LinearAlgebra.SchurTest
 import FTQCLean.ForMathlib.LinearAlgebra.SpectralGapMixing
 import FTQCLean.ForMathlib.LinearAlgebra.BrauerOvals
