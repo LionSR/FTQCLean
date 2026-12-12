@@ -974,6 +974,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.LaplacianTrace
 import FTQCLean.ForMathlib.LinearAlgebra.HoffmanChromatic
 import FTQCLean.ForMathlib.LinearAlgebra.SpectralGapMixing
 import FTQCLean.ForMathlib.LinearAlgebra.BrauerOvals
+import FTQCLean.ForMathlib.LinearAlgebra.BauerFike
 import FTQCLean.ForMathlib.LinearAlgebra.BipartiteSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianConnectivity
