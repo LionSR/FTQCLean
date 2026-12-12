@@ -37,7 +37,11 @@ coefficients `(1 ± i)/2` at `(0, 0)` and `(0, 1)`. What holds for every Pauli n
 * the coefficients of `Φ_U` are `4^{-n}` times the coefficients of `U A(u₁) U†` at `u₂`
   (`PhaseTeleport.ppCoef_teleState`).
 
-These two facts give the teleportation identity, in which the phases appear nowhere. For a
+These two facts give the teleportation identity, in which the phases appear nowhere. Without a
+normaliser hypothesis, keeping the Bell outcome `m` of the step, the data is conjugated by
+`X^{Γ m} U X^m` (`PhaseTeleport.bellGate`) for every additive frame map `Γ`
+(`PhaseTeleport.sum_ppCoef_teleState_bell`); for a Pauli normaliser this gate is `U` up to a phase
+(`PhaseTeleport.bellGate_eq_smul_of_normalizer`). For a
 logical CNOT circuit `|x⟩ ↦ |M x⟩` (`LogicalTeleport.permMat`, the phases are trivial and
 `U = 1` is the case `M = 1`) the calculus is covariant: the coefficients are pushed forward
 along the frame map (`PhaseTeleport.sum_ppCoef_permMat_conj_mul`), and those of `Φ_U` are
@@ -48,7 +52,11 @@ uniform, `4^{-n}`, on the graph of the frame map (`PhaseTeleport.ppCoef_teleStat
 * `PhaseTeleport.ppCoef_teleState`: the coefficients of the vectorization state.
 * `PhaseTeleport.ppCoef_conj_pmat_conj`: Pauli covariance through a Pauli normalizer.
 * `PhaseTeleport.sum_ppCoef_conj_mul`: the one-step teleportation identity.
-* `PhaseTeleport.sum_ppCoef_conj_spectator_mul`: the same with spectators.
+* `PhaseTeleport.sum_ppCoef_conj_spectator_mul_eq`: the expansion of a gate with spectators, for
+  any gate; `PhaseTeleport.sum_ppCoef_conj_spectator_mul`: the teleportation identity with
+  spectators.
+* `PhaseTeleport.bellGate`, `PhaseTeleport.sum_ppCoef_teleState_bell`: one step with its Bell
+  outcome, for any gate.
 * `PhaseTeleport.ppCoef_teleState_permMat`, `PhaseTeleport.sum_ppCoef_permMat_conj_mul`: logical
   CNOT circuits.
 -/

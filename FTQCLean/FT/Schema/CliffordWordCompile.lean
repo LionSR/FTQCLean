@@ -712,13 +712,13 @@ theorem re_sum_readOut_outPairs {T : ℕ} (P : List (OutPair Bd K)) (hP : P ≠ 
     exact linkSymp_clearPt _ h1 h2 F
   obtain ⟨m, hm⟩ : ∃ m, P.length = m + 1 :=
     Nat.exists_eq_succ_of_ne_zero (fun h => hP (List.length_eq_zero_iff.1 h))
-  rw [C.re_sum_readOut_eq_mixedBorn hU hlk (regTensor σ τ) bas y]
+  rw [C.re_sum_readOut_eq_mixedBorn hU (fun _ p q => map_add _ p q) hlk (regTensor σ τ) bas y]
   have e : C.idealState (fun k => CliffordCircuit.toMatrix (outPairGate P k)) linkEquiv
       (regTensor σ τ) (2 * P.length) = C.idealState (fun k => CliffordCircuit.toMatrix
         (outPairGate P k)) linkEquiv (regTensor σ τ) (2 * m + 2) := by
     congr 1
     omega
-  rw [e, idealState_outBack C hU hlk (outBack_outPairs P C hg hl) hcl _ m (by omega),
+  rw [e, idealState_outBack C hlk (outBack_outPairs P C hg hl) hcl _ m (by omega),
     outBackWord_outPairs P C hg hl (m + 1) (by omega), List.take_of_length_le (by omega),
     conjTranspose_regTensor, regTensor_mul, regTensor_mul, conjTranspose_one, Matrix.one_mul,
     Matrix.mul_one, mixedBorn_clearState_regTensor _ hτ]

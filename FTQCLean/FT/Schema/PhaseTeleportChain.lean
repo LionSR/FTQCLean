@@ -18,7 +18,8 @@ block (`PhaseTeleport.blkOf`):
 * the gate `U` on block `d` (`PhaseTeleport.blockGate`) teleports, with the other blocks as
   spectators: the weighted coefficients of the conjugated state are those of the state and of the
   vectorization state `Φ_U`, the point of block `d` replaced by `Γ u₁ + u₂ + Γ d`
-  (`PhaseTeleport.sum_ppCoef_blockGate_conj_mul`);
+  (`PhaseTeleport.sum_ppCoef_blockGate_conj_mul`); for any gate, keeping the Bell outcome `m`,
+  the block is conjugated by `X^{Γ m} U X^m` (`PhaseTeleport.sum_ppCoef_blockGate_bell_mul`);
 * moving block `d` onto block `a₂` and clearing the blocks `d` and `a₁`
   (`PhaseTeleport.moveState`) moves the points (`PhaseTeleport.sum_ppCoef_moveState_mul`). It is
   the linear map that sends the phase-point operator `A(P)` to `A(P')`, `P'` the moved point: it
@@ -37,8 +38,9 @@ block (`PhaseTeleport.blkOf`):
 ## Main statements
 
 * `PhaseTeleport.ppCoef_submatrix`: the coefficients are covariant under relabelling the qubits.
-* `PhaseTeleport.sum_ppCoef_blockGate_conj_mul`, `PhaseTeleport.sum_ppCoef_moveState_mul`,
-  `PhaseTeleport.ppPush_readOut`.
+* `PhaseTeleport.sum_ppCoef_blockGate_conj_mul_eq`: the expansion of a gate on one block.
+* `PhaseTeleport.sum_ppCoef_blockGate_conj_mul`, `PhaseTeleport.sum_ppCoef_blockGate_bell_mul`,
+  `PhaseTeleport.sum_ppCoef_moveState_mul`, `PhaseTeleport.ppPush_readOut`.
 
 The transversal CNOT of a link and its action on the blocks are in
 `FTQCLean.FT.HGPSingleShotCliffordLaw` (`SingleShotBlocks.TeleChain.linkEquiv`).

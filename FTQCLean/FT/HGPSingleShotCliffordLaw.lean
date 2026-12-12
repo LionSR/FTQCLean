@@ -10,7 +10,7 @@ import FTQCLean.FT.HGPSingleShotTeleportStep
 # The logical law of a chain of teleported Clifford gates
 
 A chain of teleported gates (`SingleShotBlocks.TeleChain`) acts on `B` registers of `K` logical
-qubits. Step `k` applies a Pauli normaliser `U k`, with frame map `Γ k`, through gate
+qubits. Step `k` applies a gate `U k`, corrected by the frame map `Γ k`, through gate
 teleportation (Gottesman arXiv:1310.2984, Section 6, l.441–445): the data block and the first
 ancilla are consumed, the output appears on the second ancilla, and an optional link (a
 transversal CNOT) follows. This file identifies the signed phase-point pushforward of such a chain
@@ -21,10 +21,15 @@ with the ideal output state, at the logical level and without codes or faults.
 * `TeleChain.idealState`: the ideal state after `n` steps; a consumed block is left in the formal
   phase-point operator `A(0, 0)` (trace one, read as `0` in both bases), so no liveness hypothesis
   on the blocks is needed.
+* `TeleChain.bellRun`, `TeleChain.sum_ppCoef_bellState`: for any gates and additive frame maps,
+  the pushforward that also records the Bell outcome `h k` of every step is, given the outcomes,
+  the ideal state of the gates `X^{Γ h} U X^h` (`PhaseTeleport.bellGate`).
+* `TeleChain.idealState_congr_smul`: gates equal up to phases give the same ideal state.
 * `TeleChain.sum_ppCoef_idealState`: the product of the phase-point coefficients of the initial
   state and of the teleportation states `teleState (U k)`, pushed forward along the linked logical
   run whose step `k` writes `Γ k u₁ + u₂ + Γ k (data)`, is the phase-point expansion of the ideal
-  output state.
+  output state, for Pauli normalisers with additive frame maps; it is
+  `TeleChain.sum_ppCoef_bellState` with the Bell outcomes forgotten.
 * `TeleChain.re_sum_readOut_eq_mixedBorn`: reading every block in its own basis (`selPair`) gives
   the Born law of the ideal output in that mixed basis.
 * `TeleChain.sum_ppCoef_permMat_chain`: for logical CNOT circuits (permutation matrices) the pair
@@ -209,7 +214,10 @@ theorem sum_ppCoef_stepState_mul {U : Fin Nt → Matrix (K → F2) (K → F2) �
         ppCoef (teleState (U k)) a.1 a.2 * G (C.linkApply lk k fun i =>
           if i = (C.gate k).anc₂ then pairPt (Γ k) a + Γ k (blkOf (bpt x z) (C.gate k).data)
           else if i = (C.gate k).data ∨ i = (C.gate k).anc₁ then 0 else blkOf (bpt x z) i) := by
-  rw [C.sum_ppCoef_stepState_mul_eq U hlk, sum_ppCoef_blockGate_conj_mul hU]
+  rw [C.sum_ppCoef_stepState_mul_eq U hlk]
+  refine (sum_ppCoef_blockGate_conj_mul hU _ σ fun F => G (C.linkApply lk k fun i =>
+    if i = (C.gate k).anc₂ then F (C.gate k).data
+    else if i = (C.gate k).data ∨ i = (C.gate k).anc₁ then 0 else F i)).trans ?_
   simp only [C.moved_update_data]
 
 /-- **One step of the chain with its Bell outcome**, for any gate `U` on the data block and any
@@ -289,6 +297,7 @@ theorem sum_prod_ite_succ {X : Type} [Fintype X] [DecidableEq X] [Zero X]
   simp only [hw]
   exact sum_prod_update_mul n' _ _ 0 (fun a => ite_eq_right (lt_irrefl n)) H
 
+omit [Fintype K] [DecidableEq K] in
 /-- Changing the pair point of step `n` does not change the logical run up to step `n`. -/
 theorem blockRun_update_of_le (Γ : Fin Nt → Symp K F2 → Symp K F2)
     (lk : Fin B × Fin B → (Fin B → Symp K F2) → Fin B → Symp K F2) (x₀ : Fin B → Symp K F2)
@@ -302,6 +311,7 @@ theorem blockRun_update_of_le (Γ : Fin Nt → Symp K F2 → Symp K F2)
       rw [h] at hk
       exact Nat.lt_irrefl n (lt_of_lt_of_le hk hm)]
 
+omit [Fintype K] [DecidableEq K] in
 /-- **Step `n` of the logical run with the pair point `a`**: the second ancilla block carries
 `Γ u₁ + u₂ + Γ F_data`, `F` the run before the step. -/
 theorem blockRun_succ_update (Γ : Fin Nt → Symp K F2 → Symp K F2)
@@ -378,8 +388,8 @@ theorem idealState_congr_smul {U U' : Fin Nt → Matrix (K → F2) (K → F2) �
   have hstep : ∀ k σ, C.stepState U' Lm k σ = C.stepState U Lm k σ := by
     intro k σ
     obtain ⟨c, hc, h⟩ := hU k
-    have hcc : c * star c = 1 := by
-      rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, hc]
+    have hcc : star c * c = 1 := by
+      rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, hc]
       simp
     have hb : ∀ d : Fin B, blockGate d (c • U k) = c • blockGate d (U k) := by
       intro d
@@ -388,7 +398,8 @@ theorem idealState_congr_smul {U U' : Fin Nt → Matrix (K → F2) (K → F2) �
           c • sumTensor (U k) 1 := by
         ext u v
         simp [sumTensor, mul_assoc]
-      rw [blockGate, blockGate, ht, submatrix_smul]
+      rw [blockGate, blockGate, ht]
+      rfl
     rw [stepState, stepState, h, hb, conjTranspose_smul]
     simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, hcc, one_smul]
   induction n with
@@ -433,21 +444,23 @@ theorem sum_ppCoef_bellState_le {U : Fin Nt → Matrix (K → F2) (K → F2) ℂ
           G (fun k => if (k : ℕ) < n then bpt (h k).1 (h k).2 else 0) (blkOf (bpt x z)) := by
   induction n generalizing G with
   | zero =>
-    simp only [sum_prod_ite_zero]
+    simp only [sum_prod_ite_zero fun (k : Fin Nt) (a : (K ⊕ K → Bool) × (K ⊕ K → Bool)) =>
+        ppCoef (teleState (U k)) a.1 a.2,
+      sum_prod_ite_zero (X := (K → Bool) × (K → Bool)) fun _ _ => ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2]
     simp only [Nat.not_lt_zero, ite_false]
     rfl
   | succ n ih =>
     by_cases hn : n < Nt
-    · set n' : Fin Nt := ⟨n, hn⟩
-      have hu : ∀ (P0 : Fin B → Symp K F2) (u : Fin Nt → (K ⊕ K → Bool) × (K ⊕ K → Bool)) a,
+    · have hu : ∀ (P0 : Fin B → Symp K F2) (u : Fin Nt → (K ⊕ K → Bool) × (K ⊕ K → Bool)) a,
           (fun k : Fin Nt => if (k : ℕ) < n + 1 then
-            C.bellRun lk Γ P0 (Function.update u n' a) k else 0) =
-          Function.update (fun k : Fin Nt => if (k : ℕ) < n then C.bellRun lk Γ P0 u k else 0) n'
-            (bpt (a.1 ∘ Sum.inl) (a.2 ∘ Sum.inl) + C.blockRun lk P0
-              (fun k F => pairPt (Γ k) (u k) + Γ k (F (C.gate k).data)) n (C.gate n').data) := by
+            C.bellRun lk Γ P0 (Function.update u ⟨n, hn⟩ a) k else 0) =
+          Function.update (fun k : Fin Nt => if (k : ℕ) < n then C.bellRun lk Γ P0 u k else 0)
+            ⟨n, hn⟩ (bpt (a.1 ∘ Sum.inl) (a.2 ∘ Sum.inl) + C.blockRun lk P0
+              (fun k F => pairPt (Γ k) (u k) + Γ k (F (C.gate k).data)) n
+                (C.gate ⟨n, hn⟩).data) := by
         intro P0 u a
         funext k
-        by_cases hk : k = n'
+        by_cases hk : k = ⟨n, hn⟩
         · subst hk
           rw [Function.update_self, ite_eq_left (Nat.lt_succ_self n), bellRun,
             Function.update_self, C.blockRun_update_of_le Γ lk P0 u hn a le_rfl]
@@ -459,12 +472,12 @@ theorem sum_ppCoef_bellState_le {U : Fin Nt → Matrix (K → F2) (K → F2) ℂ
             rw [ite_eq_right (by omega), ite_eq_right hlt]
       have hh : ∀ (h : Fin Nt → (K → Bool) × (K → Bool)) m,
           (fun k : Fin Nt => if (k : ℕ) < n + 1 then
-            bpt (Function.update h n' m k).1 (Function.update h n' m k).2 else 0) =
-          Function.update (fun k : Fin Nt => if (k : ℕ) < n then bpt (h k).1 (h k).2 else 0) n'
-            (bpt m.1 m.2) := by
+            bpt (Function.update h ⟨n, hn⟩ m k).1 (Function.update h ⟨n, hn⟩ m k).2 else 0) =
+          Function.update (fun k : Fin Nt => if (k : ℕ) < n then bpt (h k).1 (h k).2 else 0)
+            ⟨n, hn⟩ (bpt m.1 m.2) := by
         intro h m
         funext k
-        by_cases hk : k = n'
+        by_cases hk : k = ⟨n, hn⟩
         · subst hk
           rw [Function.update_self, ite_eq_left (Nat.lt_succ_self n), Function.update_self]
         · rw [Function.update_of_ne hk, Function.update_of_ne hk]
@@ -472,23 +485,35 @@ theorem sum_ppCoef_bellState_le {U : Fin Nt → Matrix (K → F2) (K → F2) ℂ
           · rw [ite_eq_left (Nat.lt_succ_of_lt hlt), ite_eq_left hlt]
           · have hkn : (k : ℕ) ≠ n := fun h => hk (Fin.ext h)
             rw [ite_eq_right (by omega), ite_eq_right hlt]
-      simp only [sum_prod_ite_succ (fun k a => ppCoef (teleState (U k)) a.1 a.2) hn,
-        sum_prod_ite_succ (fun _ _ => ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2) hn, hu, hh,
+      simp only [sum_prod_ite_succ (fun (k : Fin Nt) (a : (K ⊕ K → Bool) × (K ⊕ K → Bool)) =>
+          ppCoef (teleState (U k)) a.1 a.2) hn,
+        sum_prod_ite_succ (X := (K → Bool) × (K → Bool))
+          (fun _ _ => ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2) hn, hu, hh,
         C.blockRun_succ_update Γ lk _ _ hn]
       refine (ih fun H F => ∑ a : (K ⊕ K → Bool) × (K ⊕ K → Bool),
-        ppCoef (teleState (U n')) a.1 a.2 *
-          G (Function.update H n' (bpt (a.1 ∘ Sum.inl) (a.2 ∘ Sum.inl) + F (C.gate n').data))
-            (C.linkApply lk n' fun i =>
-              if i = (C.gate n').anc₂ then pairPt (Γ n') a + Γ n' (F (C.gate n').data)
-              else if i = (C.gate n').data ∨ i = (C.gate n').anc₁ then 0 else F i)).trans ?_
+        ppCoef (teleState (U ⟨n, hn⟩)) a.1 a.2 *
+          G (Function.update H ⟨n, hn⟩
+              (bpt (a.1 ∘ Sum.inl) (a.2 ∘ Sum.inl) + F (C.gate ⟨n, hn⟩).data))
+            (C.linkApply lk ⟨n, hn⟩ fun i =>
+              if i = (C.gate ⟨n, hn⟩).anc₂ then
+                pairPt (Γ ⟨n, hn⟩) a + Γ ⟨n, hn⟩ (F (C.gate ⟨n, hn⟩).data)
+              else if i = (C.gate ⟨n, hn⟩).data ∨ i = (C.gate ⟨n, hn⟩).anc₁ then 0
+              else F i)).trans ?_
       refine Finset.sum_congr rfl fun h _ => congrArg _ ?_
-      rw [C.sum_ppCoef_stepState_bell_mul (U n') (Γ n') (hΓ n')
-        (fun m k => bellGate (U k) (Γ k) (bpt (Function.update h n' m k).1
-          (Function.update h n' m k).2)) (fun m => by simp only [Function.update_self])
-        (hlk n'), Finset.mul_sum]
+      refine (C.sum_ppCoef_stepState_bell_mul (U ⟨n, hn⟩) (Γ ⟨n, hn⟩) (hΓ ⟨n, hn⟩)
+        (fun (m : (K → Bool) × (K → Bool)) k =>
+          bellGate (U k) (Γ k) (bpt (Function.update h ⟨n, hn⟩ m k).1
+            (Function.update h ⟨n, hn⟩ m k).2))
+        (fun m => by simp only [Function.update_self]) (hlk ⟨n, hn⟩) _ fun p F =>
+          G (Function.update (fun k : Fin Nt => if (k : ℕ) < n then bpt (h k).1 (h k).2 else 0)
+            ⟨n, hn⟩ p) F).trans ?_
+      rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun m _ => congrArg _ ?_
-      rw [idealState, dite_eq_left hn, C.idealState_congr_lt Lm ρ₀ n fun k hk => by
-        rw [Function.update_of_ne fun h => by rw [h] at hk; exact lt_irrefl n hk]]
+      rw [idealState, dite_eq_left hn, C.idealState_congr_lt
+        (U := fun k => bellGate (U k) (Γ k) (bpt (Function.update h ⟨n, hn⟩ m k).1
+          (Function.update h ⟨n, hn⟩ m k).2))
+        (U' := fun k => bellGate (U k) (Γ k) (bpt (h k).1 (h k).2)) Lm ρ₀ n fun k hk => by
+          rw [Function.update_of_ne fun h => by rw [h] at hk; exact lt_irrefl n hk]]
     · have hw : ∀ (k : Fin Nt), (k : ℕ) < n + 1 ↔ (k : ℕ) < n := fun k => by
         have := k.isLt
         omega
@@ -521,7 +546,7 @@ theorem sum_ppCoef_bellState {U : Fin Nt → Matrix (K → F2) (K → F2) ℂ}
       (((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2) ^ Nt * ∑ h : Fin Nt → (K → Bool) × (K → Bool), ∑ x, ∑ z,
         ppCoef (C.idealState (fun k => bellGate (U k) (Γ k) (bpt (h k).1 (h k).2)) Lm ρ₀ Nt)
           x z * G (fun k => bpt (h k).1 (h k).2) (blkOf (bpt x z)) := by
-  have h := C.sum_ppCoef_bellState_le hΓ hlk ρ₀ Nt G
+  have h := C.sum_ppCoef_bellState_le (U := U) hΓ hlk ρ₀ Nt G
   simp only [Fin.is_lt, ite_true, Finset.prod_const, Finset.card_univ, Fintype.card_fin] at h
   rw [h, Finset.mul_sum]
 
@@ -547,7 +572,7 @@ theorem sum_ppCoef_idealState_le {U : Fin Nt → Matrix (K → F2) (K → F2) �
   have hbell : ∀ h : Fin Nt → (K → Bool) × (K → Bool),
       C.idealState (fun k => bellGate (U k) (Γ k) (bpt (h k).1 (h k).2)) Lm ρ₀ n =
         C.idealState U Lm ρ₀ n := fun h =>
-    C.idealState_congr_smul (fun k => bellGate_eq_smul_of_normalizer (hU k) _) Lm ρ₀ n
+    C.idealState_congr_smul (U := U) (fun k => bellGate_eq_smul_of_normalizer (hU k) _) Lm ρ₀ n
   have hcount : ∑ h : Fin Nt → (K → Bool) × (K → Bool),
       (∏ k : Fin Nt, if (k : ℕ) < n then ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2
         else if h k = 0 then 1 else 0) = 1 := by
