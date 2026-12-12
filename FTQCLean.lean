@@ -971,6 +971,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.DiameterEigenvalues
 import FTQCLean.ForMathlib.LinearAlgebra.SpectralRadiusSubgraph
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianIndependence
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianTrace
+import FTQCLean.ForMathlib.LinearAlgebra.HoffmanChromatic
 import FTQCLean.ForMathlib.LinearAlgebra.BipartiteSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianConnectivity
