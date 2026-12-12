@@ -984,6 +984,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.DiagDominantPosDef
 import FTQCLean.ForMathlib.LinearAlgebra.BipartiteSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.GroneMerris
+import FTQCLean.ForMathlib.LinearAlgebra.LaplacianComplement
 import FTQCLean.ForMathlib.LinearAlgebra.LaplacianConnectivity
 import FTQCLean.ForMathlib.LinearAlgebra.RichardsonIteration
 import FTQCLean.ForMathlib.LinearAlgebra.GraphWalks
