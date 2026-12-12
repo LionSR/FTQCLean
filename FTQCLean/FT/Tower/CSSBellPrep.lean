@@ -41,6 +41,7 @@ the network of a pivot basis acts by `encX` and `encZ` (`CSSBell.propagate_net_b
 ## Main statements
 
 * `FTQCLean.Tower.PivotBasis.nonempty`: every binary code has a pivot basis.
+* `FTQCLean.Tower.PivotBasis.card_piv`: a pivot basis has as many pivots as the dimension.
 * `FTQCLean.Tower.PivotBasis.encX_mem`, `FTQCLean.Tower.PivotBasis.encZ_mem`.
 * `FTQCLean.Tower.Frag.outFrame_ofOps`, `FTQCLean.Tower.Frag.wellFormed_ofOps`.
 * `FTQCLean.Tower.CSSBell.foldl_prepAt`, `FTQCLean.Tower.CSSBell.foldl_net`,
@@ -117,6 +118,32 @@ theorem nonempty (V : LinearCode F2 Q) : Nonempty (PivotBasis V) := by
     exact sub_eq_zero.1 h0
 
 variable {V : LinearCode F2 Q} (D : PivotBasis V)
+
+/-- **A pivot basis has as many pivots as the dimension of the code**: restriction to the pivots
+is a linear isomorphism `V ≃ F₂^P`, injective since every word is `∑_{p ∈ P} v_p g_p`, and onto
+since `∑_{p ∈ P} t_p g_p` restricts to `t`. -/
+theorem card_piv : #D.piv = Module.finrank F2 V := by
+  let f : V →ₗ[F2] (D.piv → F2) :=
+    { toFun := fun v p => (v : Q → F2) p
+      map_add' := fun _ _ => rfl
+      map_smul' := fun _ _ => rfl }
+  have hbij : Function.Bijective f := by
+    refine ⟨fun v w h => Subtype.ext ?_, fun t => ?_⟩
+    · have h' : ∀ p ∈ D.piv, (v : Q → F2) p = (w : Q → F2) p := fun p hp => congrFun h ⟨p, hp⟩
+      rw [D.eq_sum v v.2, D.eq_sum w w.2]
+      exact sum_congr rfl fun p hp => by rw [h' p hp]
+    · refine ⟨⟨∑ p ∈ D.piv.attach, t p • D.vec p,
+        Submodule.sum_mem _ fun p _ => Submodule.smul_mem _ _ (D.vec_mem p p.2)⟩, ?_⟩
+      funext p
+      simp only [f, LinearMap.coe_mk, AddHom.coe_mk, Finset.sum_apply, Pi.smul_apply,
+        smul_eq_mul]
+      rw [sum_eq_single p (fun b _ hb => by
+          rw [D.vec_piv b b.2 p p.2]
+          simp [hb.symm])
+        (fun h => absurd (mem_attach _ p) h), D.vec_piv p p.2 p p.2]
+      simp
+  rw [(LinearEquiv.ofBijective f hbij).finrank_eq, Module.finrank_fintype_fun_eq_card,
+    Fintype.card_coe]
 
 /-- The pairs `(p, j)` of a pivot `p` and a non-pivot `j` with `(vec p)_j = 1`: the controlled-NOT
 gates of the encoding network. -/

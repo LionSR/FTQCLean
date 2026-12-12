@@ -23,6 +23,7 @@ pivots of `C_X`, and then the network of `cssStabBasis C`, which spreads the lat
 
 * `NetSplit.netIso_apply`: when two pivot bases split the pivots (`NetSplit`), the encoding
   isometry of the two networks is the CSS encoding `|a⟩ ↦ ∑_{s ∈ W} |X̄^a + s⟩`, normalized.
+* `card_cssLogPiv`: the logical pivots `cssLogPiv C` are as many as the logical qubits of `C`.
 * `gateRho_bellGates`, `gateRho_bellGates_append`: the logical state is `U |Φ⟩⟨Φ| U†`.
 * `cssPairState_prepares`, `cssPairRho_eq`: the circuit prepares the encoding of that state.
 * `cssPairState_isTowerPrep`: the circuit is a tower preparation.
@@ -665,6 +666,16 @@ noncomputable def cssStabBasis : PivotBasis C.C_X := (exists_cssStabBasis C).cho
 /-- **The logical pivots** of a CSS code: the pivots of `C_Z^⊥` that are not pivots of `C_X`; the
 vectors of `cssDualBasis C` at these pivots are logical `X` operators. -/
 noncomputable def cssLogPiv : Finset Q := (cssDualBasis C).piv \ (cssStabBasis C).piv
+
+/-- **The logical pivots are as many as the logical qubits**: the pivots of `C_X` lie among those
+of `C_Z^⊥`, so `#cssLogPiv = dim C_Z^⊥ − dim C_X = n − dim C_Z − dim C_X = k`. -/
+theorem card_cssLogPiv : #(cssLogPiv C) = C.toStabCode.numLogical := by
+  have h1 := C.numLogical_toStabCode_add
+  have h2 := LinearCode.finrank_dual_add_finrank C.C_Z
+  have hsub : (cssStabBasis C).piv ⊆ (cssDualBasis C).piv := (exists_cssStabBasis C).choose_spec
+  rw [cssLogPiv, card_sdiff_of_subset hsub, PivotBasis.card_piv (cssDualBasis C)]
+  have h3 := PivotBasis.card_piv (cssStabBasis C)
+  omega
 
 /-- The vectors of the first network: `δ_p` at a pivot of `C_X`, the vector of
 `cssDualBasis C` at a logical pivot. -/

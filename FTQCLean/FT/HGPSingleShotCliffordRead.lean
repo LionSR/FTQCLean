@@ -37,6 +37,8 @@ the block.
   a pair of them has no syndrome, `SingleShotCSS.pairCodeSynFree_pairCode`).
 * `SingleShotCSSFamily.card_cssLogPiv_lt`: a code of the family has fewer logical pivots than
   qubits.
+* `SingleShotCSSFamily.card_cssLogPiv_eq`: a code of the family has as many logical pivots as
+  `hgp H H` has logical qubits.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and Section 6,
@@ -289,5 +291,20 @@ theorem card_cssLogPiv_lt (F : SingleShotCSSFamily κ ι D R) (m : ℕ) :
     nlinarith
   · rw [hgpEngineCode, CSSCode.xDistGE_ofCheck_iff]
     exact hZ
+
+/-- **A code of the family has as many logical pivots as `hgp H_m H_m` has logical qubits**: the
+engine code `hgpEngineCode H_m` is `hgp H_m H_m` with the two sectors exchanged, and
+`k + dim C_X + dim C_Z = n` is symmetric in the sectors (`FTQCLean.Tower.card_cssLogPiv`). -/
+theorem card_cssLogPiv_eq (F : SingleShotCSSFamily κ ι D R) (m : ℕ) :
+    #(cssLogPiv (hgpEngineCode (F.H m))) =
+      (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical := by
+  have h1 : (hgpEngineCode (F.H m)).toStabCode.numLogical +
+      Module.finrank F2 (CSSCode.hgp (F.H m) (F.H m)).C_Z +
+      Module.finrank F2 (CSSCode.hgp (F.H m) (F.H m)).C_X =
+      Fintype.card (ι m × ι m ⊕ κ m × κ m) :=
+    (hgpEngineCode (F.H m)).numLogical_toStabCode_add
+  have h2 := (CSSCode.hgp (F.H m) (F.H m)).numLogical_toStabCode_add
+  rw [card_cssLogPiv]
+  omega
 
 end SingleShotCSSFamily

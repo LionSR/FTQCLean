@@ -175,7 +175,9 @@ elementary location. Let the fault path of **all** locations (engine, read-out a
 a law `w` local stochastic of rate `p` with `0 ≤ p ≤ injSteaneThreshold pe V`, and let the
 adversary choose the error vectors of the engine and the Pauli faults of the towers with any
 kernel `κ` given the fault path. The injected error of each sector is the representative of the
-ancilla error in its bad region (`towerInjX`, `towerInjZ`). Then
+ancilla error in its bad region (`towerInjX`, `towerInjZ`). For each tower `k`, either the
+images of the `Z`-type input errors of `X k` lie in `Sp k`, or on every sample of nonzero weight
+the ancilla error of the tower `k` is supported in its bad region modulo `Sp k`. Then
 
 * the probability that some tower fails (its ancilla error is not supported in its bad region
   modulo `Sp k`) or the engine fails on the run with the injected representatives is at most
@@ -200,13 +202,17 @@ theorem CompositeFailBound.inject_steane
     (hmeas : ∀ k o L, (X k).out o ∈ ((X k).circ.frag.op L).support →
       ¬ ((X k).circ.frag.op L).kind.IsMeas)
     (n : Fin N → ℕ) {Sp : Fin N → Submodule F2 ((P ⊕ P) ⊕ (P ⊕ P) → F2)}
-    (h0 : ∀ k, ∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈ Sp k)
     {w : Finset (JointLoc (steaneTowers X n) (Λ ⊕ RLoc β Q T)) → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w fun _ => p) (hp : 0 ≤ p)
     {κ : Finset (JointLoc (steaneTowers X n) (Λ ⊕ RLoc β Q T)) →
       (SectorErr β Q C S T × SectorErr β Q C' S T) × TowerChoice (steaneTowers X n) → ℝ}
     (hκ0 : ∀ Ψ x, 0 ≤ κ Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ Ψ x = 1)
+    (hres : ∀ k, (∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
+        pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈ Sp k) ∨
+      ∀ ω : JointSampleOf (steaneTowers X n) (Λ ⊕ RLoc β Q T)
+          (SectorErr β Q C S T × SectorErr β Q C' S T),
+        jointWeight w κ ω ≠ 0 →
+          IsSupportedMod (Sp k) (towerAnc X n ω k) (pairRegion (towerReg X n ω k)))
     (plX : Fin N → P ⊕ P → ExtLoc (β × Q) (β × C) S T)
     (plZ : Fin N → P ⊕ P → ExtLoc (β × Q) (β × C') S T) {V : ℕ} (hV : 2 ≤ V)
     (hVX : ∀ e, #(univ.filter fun ko : Σ _ : Fin N, P ⊕ P => plX ko.1 ko.2 = e) ≤ V)
@@ -244,10 +250,10 @@ theorem CompositeFailBound.inject_steane
     push_cast
     linarith
   -- the towers
-  obtain ⟨hfail, hrep, -, -⟩ := steane_supply hX hXout hmeas n h0 hμ0
+  obtain ⟨hfail, hrep, -, -⟩ := steane_supply hX hXout hmeas n hμ0
     (Φ := fun k ω => towerPath ω.1.1 k) (F := fun k ω => towerFault ω.1.1 ω.1.2.2 k)
     (s := fun k ω => ω.2 k) (fun k ω => adm_towerFault (Y := steaneTowers X n) ω.1.1 ω.1.2.2 k)
-    (fun k ω h => jointWeight_eq_zero_of_rec k ω h) hp
+    (fun k ω h => jointWeight_eq_zero_of_rec k ω h) hres hp
     (fun k => isLocalStochasticSet_towerPath_jointWeight hw hκ1 k) hc hp1 plX
   refine ⟨?_, hrep⟩
   -- the joint law of the faulty engine locations and the injected regions

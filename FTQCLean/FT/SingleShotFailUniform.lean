@@ -249,6 +249,6 @@ theorem TeleTowerBound.sum_fail_le_of_isLocalStochasticSet {H : Matrix κ ι F2}
     ⟨(0, fun _ _ => ⟨0, by simp [Symp.support]⟩)⟩
   exact sum_fun_le_of_forall_kernel _
     (fun κ' hκ0 hκ1 => h Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ
-      X hX Sp h0 w hw κ' hκ0 hκ1 plX plZ hVX hVZ) hμ0 Φ (fun _ => rfl) x
+      X hX Sp w hw κ' hκ0 hκ1 (fun k => Or.inl (h0 k)) plX plZ hVX hVZ) hμ0 Φ (fun _ => rfl) x
 
 end SingleShotCSS
