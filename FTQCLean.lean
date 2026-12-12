@@ -907,6 +907,7 @@ import FTQCLean.ForMathlib.Numerics.RungeKutta
 import FTQCLean.ForMathlib.Numerics.CooleyTukey
 import FTQCLean.ForMathlib.Numerics.LinearMultistep
 import FTQCLean.ForMathlib.Numerics.LebesgueConstant
+import FTQCLean.ForMathlib.Numerics.HeronSqrt
 import FTQCLean.ForMathlib.Numerics.RelativeErrorCounters
 import FTQCLean.ForMathlib.Numerics.DotProductBackward
 import FTQCLean.ForMathlib.Numerics.LinearSystemPerturbation
