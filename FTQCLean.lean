@@ -1043,6 +1043,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.DavisKahan
 import FTQCLean.ForMathlib.LinearAlgebra.InertiaBound
 import FTQCLean.ForMathlib.LinearAlgebra.PCAOptimality
 import FTQCLean.ForMathlib.LinearAlgebra.SylvesterInertia
+import FTQCLean.ForMathlib.LinearAlgebra.SylvesterEquation
 import FTQCLean.ForMathlib.LinearAlgebra.KyFanSubadditive
 import FTQCLean.ForMathlib.LinearAlgebra.PerronFrobeniusSymm
 import FTQCLean.ForMathlib.LinearAlgebra.GraphSpectrumBounds
