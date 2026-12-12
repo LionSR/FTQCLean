@@ -48,8 +48,11 @@ CNOT gates, at most one per pair, so they are lists of encoded gates
   `SingleShotCSS.CliffCompile.finData_occ`: the data blocks are occupied at the end.
 * `CliffordWord.map_toCliff_encOfCirc_outPairGate`, `CliffordWord.length_compileCliff_le`: the
   gates of the compiled pairs are encoded gates, and a circuit of `n` gates compiles into at most
-  `8 n + 1` pairs.
-* `SingleShotCSSFamily.synFree_cliffCircuitProtocol`: the pairs of the protocol have no syndrome.
+  `8 n + 1` pairs; `CliffordWord.budget_compileCliff`: the towers of a circuit of `n` gates on
+  `Np` initial pairs number at most `16 n + 2 + Np`.
+* `SingleShotCSSFamily.isWellScheduled_cliffCircuitProtocol`,
+  `SingleShotCSSFamily.synFree_cliffCircuitProtocol`: the protocol is well scheduled and its pairs
+  have no syndrome.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and Section 6,
