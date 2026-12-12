@@ -344,7 +344,8 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply
       split_ifs with hj
       · exact hσ j hj
       · exact isDensity_cssRho _
-  have hσM : ∀ c ∈ Mg.map (Fin.natAddEmb _), MTower.IsDensity (Fin.append 0 σ c) :=
+  have hσM : ∀ c ∈ Mg.map (Fin.natAddEmb (2 * (compileCliff hBd Cl).length)),
+      MTower.IsDensity (Fin.append 0 σ c) :=
     Finset.forall_mem_map.2 fun j hj => by
       rw [Fin.natAddEmb_apply, Fin.append_right]
       exact hσ j hj
@@ -362,16 +363,18 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply
     rw [← CliffCompile.pushforward_readFin_adaptRule hB hBd Cl _ _ _ (fun k => ?_)
       (fun j => ?_) rfl rfl rfl rfl rfl (CnotCompile.injective_init hB) d χ]
     · exact (tvDist_pushforward_le _ _ _).trans hb
-    · have hk : Fin.castAdd Np k ∉ Mg.map (Fin.natAddEmb _) := by
+    · have hk : Fin.castAdd Np k ∉ Mg.map (Fin.natAddEmb (2 * (compileCliff hBd Cl).length)) := by
         simp only [Finset.mem_map, Fin.natAddEmb_apply, not_exists, not_and]
         exact fun j _ h => by simp [Fin.ext_iff] at h; omega
-      rw [CSSProtocol.suppliedRho, if_neg hk, hprep, CSSProtocol.cliffPrep, Fin.append_left]
+      rw [CSSProtocol.suppliedRho, ite_eq_right hk, hprep, CSSProtocol.cliffPrep, Fin.append_left]
       rfl
-    · simp only [CSSProtocol.suppliedRho, Finset.mem_map_equiv]
-      rw [CSSProtocol.suppliedRho, Finset.mem_map' (Fin.natAddEmb _) (a := j)]
-      split_ifs with hj
-      · rw [Fin.append_right]
-      · rw [hprep, CSSProtocol.cliffPrep, Fin.append_right]
+    · have hj' : Fin.natAdd _ j ∈ Mg.map (Fin.natAddEmb (2 * (compileCliff hBd Cl).length)) ↔
+          j ∈ Mg := Finset.mem_map' _
+      rw [CSSProtocol.suppliedRho]
+      by_cases hj : j ∈ Mg
+      · rw [ite_eq_left (hj'.2 hj), ite_eq_left hj, Fin.append_right]
+      · rw [ite_eq_right (mt hj'.1 hj), ite_eq_right hj, hprep, CSSProtocol.cliffPrep,
+          Fin.append_right]
         exact (cssRho_pairCode_cssInCode _ _ _).trans (congrArg _ (cssRho_logInPair _ _))
   · refine (tvDist_le_one (isProbDist_pushforward _ ?_) (isProbDist_adaptBorn
       (isDensity_unitary_conj (CliffordCircuit.toMatrix_mem_unitaryGroup _)

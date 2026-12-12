@@ -354,10 +354,12 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply
       else cssRho (pairInCode (ctInp inp) j)) = ctPairState q₀ inp := by
     funext j
     simp [ctPairState]
-  have hρ : Pr.suppliedRho ((univ.filter fun j : Fin (Npd + tCount Ct) =>
-      Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) (Fin.append 0 fun _ => magicPair q₀) =
+  have hρ : ∀ {Nt : ℕ} (Pr : CSSProtocol (F.H m) B Nt (Npd + tCount Ct)),
       Pr.suppliedRho ((univ.filter fun j : Fin (Npd + tCount Ct) =>
-        Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) fun _ => magicPair q₀ := by
+        Npd ≤ (j : ℕ)).map (Fin.natAddEmb Nt)) (Fin.append 0 fun _ => magicPair q₀) =
+      Pr.suppliedRho ((univ.filter fun j : Fin (Npd + tCount Ct) =>
+        Npd ≤ (j : ℕ)).map (Fin.natAddEmb Nt)) fun _ => magicPair q₀ := by
+    intro Nt Pr
     funext c
     rw [CSSProtocol.suppliedRho, CSSProtocol.suppliedRho]
     split_ifs with hc

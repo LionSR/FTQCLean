@@ -66,6 +66,36 @@ Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and 
 open Finset Matrix CSSTower SingleShotBlocks.Phys CSSInput ConstantOverheadJointNoise
   SingleShotCirc FTQCLean.Tower FTQCLean.Tower.Steane CircuitMemory
 
+/-- Summing an indicator of `p = (a, o)` over the first components `a`. -/
+private theorem sum_ite_eq_prod_mk {α γ M : Type*} [Fintype α] [DecidableEq α] [DecidableEq γ]
+    [AddCommMonoid M] (p : α × γ) (o : γ) (x : M) :
+    ∑ a, (if p = (a, o) then x else 0) = if p.2 = o then x else 0 := by
+  obtain ⟨a, c⟩ := p
+  simp only [Prod.mk.injEq, ite_and, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+
+namespace ComposableFT
+
+/-- **The marginal of the second component**: the pushforward of a law on pairs along the second
+projection, at `o`, is the sum of its values at the pairs `(a, o)`. -/
+theorem pushforward_snd_apply {α γ : Type*} [Fintype α] [Fintype γ] [DecidableEq γ]
+    (μ : α × γ → ℝ) (o : γ) : pushforward Prod.snd μ o = ∑ a, μ (a, o) := by
+  rw [pushforward, Finset.sum_filter, Fintype.sum_prod_type]
+  exact Finset.sum_congr rfl fun a _ => by simp
+
+end ComposableFT
+
+namespace CSSInput
+
+/-- **The marginal of the second component of a signed pushforward** along a map of pairs is the
+signed pushforward along its second component. -/
+theorem sum_ppPush_prod_mk {O : Type} [Fintype O] [DecidableEq O] {α γ : Type} [Fintype α]
+    [DecidableEq α] [Fintype γ] [DecidableEq γ] (ρ : Matrix (O → F2) (O → F2) ℂ)
+    (g₁ : (O → Bool) → (O → Bool) → α) (g₂ : (O → Bool) → (O → Bool) → γ) (o : γ) :
+    ∑ a, ppPush ρ (fun x z => (g₁ x z, g₂ x z)) (a, o) = ppPush ρ g₂ o := by
+  rw [← ComposableFT.pushforward_snd_apply, pushforward_ppPush]
+
+end CSSInput
+
 namespace SingleShotBlocks.Phys.Spec
 
 open ComposableFT
@@ -122,6 +152,13 @@ result of an earlier measurement). -/
 def CausalRead {B T : ℕ} {fin : Finset (Fin (T + 1) × Fin B)} {O : Type*}
     (χ : (fin → O) → Fin B → Bool) (rk : Fin B → ℕ) : Prop :=
   ∀ o o' i, (∀ m : fin, rk m.1.2 < rk i → o m = o' m) → χ o i = χ o' i
+
+/-- **A rule fixing the branch chosen on every record** (Gottesman `arXiv:1310.2984v3`, §6,
+l.441): for controllers `ctl b` indexed by branches `b`, the rule `χ` on the read-outs assigns
+the branch `b` to the read-outs of a record `rec` by the controller of `b` exactly when `b` is the
+branch `sel rec` chosen on that record. -/
+def IsRuleFix {β Out R : Type*} (ctl : β → R → Out) (χ : Out → β) (sel : R → β) : Prop :=
+  ∀ rec b, χ (ctl b rec) = b ↔ b = sel rec
 
 namespace Spec
 
@@ -188,6 +225,79 @@ theorem ctrl_withFinal_congr {b b' : Fin B → Bool} {rec rec' : E.Lab → Bool}
             (E.chain.measTime k, (E.chain.gate k).data))) Nt m.1.2))
   simp only [decX, decZ, hsX, hsZ, hm, hk]
 
+/-! ### The law of the read-outs with adaptively chosen branches -/
+
+/-- **The Born law of the read-outs with adaptively chosen branches** (Gottesman
+`arXiv:1310.2984v3`, Section 6, l.441): for controllers `ctl b`, final bases `basb b` and inputs
+`σ b` indexed by branches `b`, and the branch `sel r` chosen on every record `r`, the probability
+of the read-outs `o` of the engine with the pairs as inputs, with the Pauli faults `F`, is the
+total Born probability of the records `r` read as `o` by the controller of the branch chosen on
+`r`, each computed on the input of that branch and read with its final bases. -/
+noncomputable def adaptLawG {β Out : Type} [DecidableEq Out] (ctl : β → (E.Lab → Bool) → Out)
+    (basb : β → Fin B → Bool) (sel : (E.Lab → Bool) → β)
+    (σ : β → Matrix (E.Name → F2) (E.Name → F2) ℂ) (F : E.labsJ → Fault) (o : Out) : ℝ :=
+  ∑ r : E.labsJ → Bool,
+    if ctl (sel (CSSLine.ext r)) (CSSLine.ext r) = o then
+      recDistI (rebase (E.circJ (ctl (sel (CSSLine.ext r)))) fun l =>
+        (E.withFinal (basb (sel (CSSLine.ext r)))).basis l.1) (σ (sel (CSSLine.ext r))) F r
+    else 0
+
+theorem adaptLawG_nonneg {β Out : Type} [DecidableEq Out] (ctl : β → (E.Lab → Bool) → Out)
+    (basb : β → Fin B → Bool) (sel : (E.Lab → Bool) → β)
+    {σ : β → Matrix (E.Name → F2) (E.Name → F2) ℂ} (hσ : ∀ b, (σ b).PosSemidef)
+    (F : E.labsJ → Fault) (o : Out) : 0 ≤ E.adaptLawG ctl basb sel σ F o := by
+  refine Finset.sum_nonneg fun r _ => ?_
+  split_ifs
+  · exact recDistI_nonneg _ (hσ _) F r
+  · exact le_rfl
+
+/-- **The total mass of the law with adaptively chosen branches** is the total Born probability
+of the records, each computed on the input of the branch chosen on it. -/
+theorem sum_adaptLawG {β Out : Type} [Fintype Out] [DecidableEq Out]
+    (ctl : β → (E.Lab → Bool) → Out) (basb : β → Fin B → Bool) (sel : (E.Lab → Bool) → β)
+    (σ : β → Matrix (E.Name → F2) (E.Name → F2) ℂ) (F : E.labsJ → Fault) :
+    ∑ o, E.adaptLawG ctl basb sel σ F o =
+      ∑ r : E.labsJ → Bool, recDistI (rebase (E.circJ (ctl (sel (CSSLine.ext r)))) fun l =>
+        (E.withFinal (basb (sel (CSSLine.ext r)))).basis l.1) (σ (sel (CSSLine.ext r))) F r := by
+  unfold adaptLawG
+  rw [Finset.sum_comm]
+  simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+
+/-- **The law with adaptively chosen branches at the read-outs `o` is the Born law of the branch
+`χ o`**, for a rule `χ` fixing the branch chosen on every record: a record is read as `o` by the
+controller of the branch chosen on it exactly when it is read as `o` by the controller of the
+branch `χ o`, and then the chosen branch is `χ o`. -/
+theorem adaptLawG_eq {β Out : Type} [DecidableEq Out] {ctl : β → (E.Lab → Bool) → Out}
+    {χ : Out → β} {sel : (E.Lab → Bool) → β} (hfix : IsRuleFix ctl χ sel)
+    (basb : β → Fin B → Bool) (σ : β → Matrix (E.Name → F2) (E.Name → F2) ℂ)
+    (F : E.labsJ → Fault) (o : Out) :
+    E.adaptLawG ctl basb sel σ F o =
+      bornLawI (rebase (E.circJ (ctl (χ o))) fun l => (E.withFinal (basb (χ o))).basis l.1)
+        (σ (χ o)) F o := by
+  unfold adaptLawG bornLawI
+  refine Finset.sum_congr rfl fun r _ => ?_
+  have key : ∀ b, b = sel (CSSLine.ext r : E.Lab → Bool) →
+      (if ctl b (CSSLine.ext r) = o then
+        recDistI (rebase (E.circJ (ctl b)) fun l => (E.withFinal (basb b)).basis l.1) (σ b) F r
+        else 0) =
+      if (rebase (E.circJ (ctl (χ o))) fun l => (E.withFinal (basb (χ o))).basis l.1).readout r =
+          o then
+        recDistI (rebase (E.circJ (ctl (χ o))) fun l => (E.withFinal (basb (χ o))).basis l.1)
+          (σ (χ o)) F r
+      else 0 := by
+    intro b hb
+    by_cases hr : ctl b (CSSLine.ext r) = o
+    · have h2 : χ o = b := hr ▸ (hfix _ b).2 hb
+      subst h2
+      exact (ite_eq_left hr).trans (ite_eq_left hr).symm
+    · refine (ite_eq_right hr).trans (ite_eq_right ?_).symm
+      intro ho
+      have ho' : ctl (χ o) (CSSLine.ext r) = o := ho
+      have hb' : χ o = b := ((hfix _ (χ o)).1 (congrArg χ ho')).trans hb.symm
+      rw [hb'] at ho'
+      exact hr ho'
+  exact key _ rfl
+
 /-! ### The final bases chosen on a record -/
 
 /-- **The final bases chosen on a record** by a rule `χ` on the controller's read-outs: the
@@ -243,6 +353,15 @@ theorem adaptFinal_congr (hχ : CausalRead χ rk) {rec rec' : E.Lab → Bool} (i
         omega
   exact key _ i rfl h
 
+/-- **A causal rule fixes the final bases chosen on every record**: with the controllers of `E`
+with the final bases `b`, the rule `χ` fixes the bases `Spec.adaptFinal` chosen on a record. -/
+theorem isRuleFix_adaptFinal (hχ : CausalRead χ rk) :
+    IsRuleFix (fun b => (E.withFinal b).ctrl decS decS₁ Γ rd fin) χ
+      (E.adaptFinal decS decS₁ Γ rd fin χ) := fun rec b =>
+  ⟨fun h => (E.adaptFinal_eq_of_fix decS decS₁ Γ rd fin hχ h).symm, fun h => by
+    subst h
+    exact E.adaptFinal_spec decS decS₁ Γ rd fin hχ rec⟩
+
 /-! ### The law of the read-outs with adaptive final bases -/
 
 variable (χ)
@@ -285,6 +404,15 @@ theorem adaptLawI_const [DecidableEq O] (σ : Matrix (E.Name → F2) (E.Name →
   funext o
   exact Finset.sum_congr rfl fun r _ => e o r _ (h _)
 
+/-- **The adaptive law is the law with adaptively chosen branches** whose branches are the final
+bases, with the controllers of `E` with these final bases and the bases chosen on the record. -/
+theorem adaptLawI_eq_adaptLawG [DecidableEq O] (σ : Matrix (E.Name → F2) (E.Name → F2) ℂ)
+    (F : E.labsJ → Fault) :
+    E.adaptLawI decS decS₁ Γ rd fin χ σ F =
+      E.adaptLawG (fun b => (E.withFinal b).ctrl decS decS₁ Γ rd fin) id
+        (E.adaptFinal decS decS₁ Γ rd fin χ) (fun _ => σ) F :=
+  rfl
+
 variable {χ}
 
 -- The location spaces are nested sums of products of `Fin` types.
@@ -293,10 +421,8 @@ set_option synthInstance.maxSize 4096 in
 theorem sum_adaptLawI [DecidableEq O] [Fintype O] (hχ : CausalRead χ rk)
     (σ : Matrix (E.Name → F2) (E.Name → F2) ℂ) (F : E.labsJ → Fault) :
     ∑ o, E.adaptLawI decS decS₁ Γ rd fin χ σ F o = (trace σ).re := by
-  unfold adaptLawI
-  rw [Finset.sum_comm]
-  simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-  refine E.sum_adaptive_recDistI_circJ _ _ rk (fun r r' i h =>
+  rw [adaptLawI_eq_adaptLawG, sum_adaptLawG]
+  refine E.sum_adaptive_recDistI_circJ (E.ctrl decS decS₁ Γ rd fin) _ rk (fun r r' i h =>
     E.adaptFinal_congr decS decS₁ Γ rd fin hχ i
     fun l hl => ?_) σ F
   unfold CSSLine.ext
@@ -309,17 +435,9 @@ set_option synthInstance.maxSize 4096 in
 theorem isProbDist_adaptLawI [DecidableEq O] [Fintype O] (hχ : CausalRead χ rk)
     {σ : Matrix (E.Name → F2) (E.Name → F2) ℂ} (hσ : MTower.IsDensity σ) (F : E.labsJ → Fault) :
     IsProbDist (E.adaptLawI decS decS₁ Γ rd fin χ σ F) where
-  nonneg o := by
-    unfold adaptLawI
-    refine Finset.sum_nonneg fun r _ => ?_
-    split_ifs
-    · exact recDistI_nonneg (rebase (E.circJ (E.ctrl decS decS₁ Γ rd fin)) fun l =>
-        (E.withFinal (E.adaptFinal decS decS₁ Γ rd fin χ (CSSLine.ext r : E.Lab → Bool))).basis
-          l.1) hσ.psd F r
-    · exact le_rfl
+  nonneg := E.adaptLawG_nonneg _ id _ (fun _ => hσ.psd) F
   sum_eq_one := by rw [E.sum_adaptLawI decS decS₁ Γ rd fin hχ, hσ.trace_eq, Complex.one_re]
 
-set_option synthInstance.maxSize 4096 in
 /-- **The adaptive law at the read-outs `o` is the Born law with the final bases `χ o`**, for a
 causal rule: a record is read as `o` with the bases chosen on it exactly when it is read as `o`
 with the bases `χ o`, and then the chosen bases are `χ o`. -/
@@ -328,34 +446,31 @@ theorem adaptLawI_eq [DecidableEq O] (hχ : CausalRead χ rk)
     E.adaptLawI decS decS₁ Γ rd fin χ σ F o =
       bornLawI (rebase (E.circJ ((E.withFinal (χ o)).ctrl decS decS₁ Γ rd fin)) fun l =>
         (E.withFinal (χ o)).basis l.1) σ F o := by
-  unfold adaptLawI bornLawI
+  rw [adaptLawI_eq_adaptLawG]
+  exact E.adaptLawG_eq (E.isRuleFix_adaptFinal decS decS₁ Γ rd fin hχ) id _ F o
+
+/-! ### The controllers of branches -/
+
+/-- **The controller of a branch** `b`: the controller's frames and final read-outs
+(`Spec.ctrlF`) of the run `E` with the final bases `basb b` and the frame maps `Γb b`. -/
+def branchCtrl {β : Type} (basb : β → Fin B → Bool)
+    (Γb : β → Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2) (b : β) :
+    (E.Lab → Bool) → (Fin Nt → O) × (fin → O) :=
+  (E.withFinal (basb b)).ctrlF decS decS₁ (Γb b) rd fin
+
+/-- **The adaptive law is the marginal of the final read-outs** of the law with adaptively chosen
+final bases of the controllers that also read out their frames. -/
+theorem adaptLawI_eq_sum_adaptLawG [DecidableEq O] [Fintype O]
+    (σ : Matrix (E.Name → F2) (E.Name → F2) ℂ) (F : E.labsJ → Fault) (o : fin → O) :
+    E.adaptLawI decS decS₁ Γ rd fin χ σ F o =
+      ∑ f, E.adaptLawG (E.branchCtrl decS decS₁ rd fin id fun _ => Γ) id
+        (E.adaptFinal decS decS₁ Γ rd fin χ) (fun _ => σ) F (f, o) := by
+  rw [adaptLawI_eq_adaptLawG]
+  unfold adaptLawG
+  rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun r _ => ?_
-  have key : ∀ b, b = E.adaptFinal decS decS₁ Γ rd fin χ (CSSLine.ext r : E.Lab → Bool) →
-      (if (E.withFinal b).ctrl decS decS₁ Γ rd fin (CSSLine.ext r : E.Lab → Bool) = o then
-        recDistI (rebase (E.circJ (E.ctrl decS decS₁ Γ rd fin)) fun l =>
-          (E.withFinal b).basis l.1) σ F r else 0) =
-      if (rebase (E.circJ ((E.withFinal (χ o)).ctrl decS decS₁ Γ rd fin)) fun l =>
-          (E.withFinal (χ o)).basis l.1).readout r = o then
-        recDistI (rebase (E.circJ ((E.withFinal (χ o)).ctrl decS decS₁ Γ rd fin)) fun l =>
-          (E.withFinal (χ o)).basis l.1) σ F r else 0 := by
-    intro b hb
-    by_cases hr : (E.withFinal b).ctrl decS decS₁ Γ rd fin (CSSLine.ext r : E.Lab → Bool) = o
-    · have h1 : χ ((E.withFinal b).ctrl decS decS₁ Γ rd fin (CSSLine.ext r : E.Lab → Bool)) =
-          b := by
-        rw [hb]
-        exact E.adaptFinal_spec decS decS₁ Γ rd fin hχ _
-      have h2 : χ o = b := hr ▸ h1
-      subst h2
-      refine (ite_eq_left hr).trans ?_
-      exact (ite_eq_left hr).symm
-    · refine (ite_eq_right hr).trans (ite_eq_right ?_).symm
-      intro ho
-      apply hr
-      have hb' : b = χ o := hb.trans (E.adaptFinal_eq_of_fix decS decS₁ Γ rd fin hχ
-        (congrArg χ ho))
-      rw [hb']
-      exact ho
-  exact key _ rfl
+  exact (sum_ite_eq_prod_mk (E.branchCtrl decS decS₁ rd fin id (fun _ => Γ)
+    (E.adaptFinal decS decS₁ Γ rd fin χ (CSSLine.ext r)) (CSSLine.ext r)) o _).symm
 
 end Spec
 
