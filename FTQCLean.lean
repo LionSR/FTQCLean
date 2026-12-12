@@ -923,6 +923,7 @@ import FTQCLean.ForMathlib.Numerics.Extrapolation
 import FTQCLean.ForMathlib.Numerics.Clenshaw
 import FTQCLean.ForMathlib.Numerics.GaussQuadrature
 import FTQCLean.ForMathlib.Numerics.HardyInequality
+import FTQCLean.ForMathlib.Numerics.CarlemanInequality
 import FTQCLean.ForMathlib.Learning.TeachingDimension
 import FTQCLean.ForMathlib.Learning.PseudoDimension
 import FTQCLean.ForMathlib.Learning.Halpern
