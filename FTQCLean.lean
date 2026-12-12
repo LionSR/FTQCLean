@@ -1337,6 +1337,7 @@ import FTQCLean.ForMathlib.FiniteField.SelbergSymmetry
 import FTQCLean.ForMathlib.FiniteField.PiltzDivisor
 import FTQCLean.ForMathlib.FiniteField.PiltzUpper
 import FTQCLean.ForMathlib.FiniteField.DivisorSquareSum
+import FTQCLean.ForMathlib.FiniteField.GcdSum
 import FTQCLean.ForMathlib.FiniteField.BrunTitchmarshAP
 import FTQCLean.ForMathlib.FiniteField.PsiLimit
 import FTQCLean.ForMathlib.FiniteField.MultiplicationTable
