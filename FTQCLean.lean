@@ -978,6 +978,7 @@ import FTQCLean.FT.Schema.AdaptiveReadLaw
 import FTQCLean.FT.Schema.CliffordTCompile
 import FTQCLean.FT.Schema.CliffordTGadget
 import FTQCLean.FT.Schema.CliffordTSpare
+import FTQCLean.FT.Schema.CliffordTTeleport
 import FTQCLean.FT.Schema.CliffordWordCompile
 import FTQCLean.FT.Schema.CliffordWordInput
 import FTQCLean.FT.Schema.CliffordWordLaw

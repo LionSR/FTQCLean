@@ -129,12 +129,6 @@ theorem blockGate_tGate {B : ℕ} {K : Type} [Fintype K] [DecidableEq K] (d : Fi
     blockGate d (Clifford.tGate j) = Clifford.tGate (d, j) :=
   blockGate_onSite d j _
 
-/-- The frame map of the empty circuit is the identity. -/
-theorem frameLin_nil {ι : Type} [Fintype ι] [DecidableEq ι] (p : Symp ι F2) :
-    CliffordCircuit.frameLin ([] : CliffordCircuit ι) p = p := by
-  rw [CliffordCircuit.frameLin_apply]
-  exact GenPauli.toSymp_ofSymp p
-
 /-! ### The pairs and the slots of the compiled chain -/
 
 section Slots
@@ -215,7 +209,8 @@ noncomputable def ttMat (c : ℕ → Bool) (Ct : List (CTStep Bd K)) (k : ℕ) :
 
 /-- **The frame map of step `k`** of the compiled chain of `Ct` for the correction bits `c`: the
 frame map of its circuit, the identity at the `T` steps. -/
-noncomputable def ttFrame (c : ℕ → Bool) (Ct : List (CTStep Bd K)) (k : ℕ) : Symp K F2 →ₗ[F2] Symp K F2 :=
+noncomputable def ttFrame (c : ℕ → Bool) (Ct : List (CTStep Bd K)) (k : ℕ) :
+    Symp K F2 →ₗ[F2] Symp K F2 :=
   CliffordCircuit.frameLin (ttCirc c Ct k)
 
 /-- **The correction bits from the Bell outcomes `H j` of the pairs `j`** of the compiled chain of
@@ -284,7 +279,8 @@ theorem ttSlot_pred_of_corr (Ct : List (CTStep Bd K)) :
         exact ⟨le_rfl, by rw [ttSlot, ite_eq_left rfl]⟩
       · obtain ⟨h1', h2⟩ := ih h
         refine ⟨by omega, ?_⟩
-        rw [ttSlot, ite_eq_right (by omega), ite_eq_right (by omega), show j - 1 - 2 = j - 2 - 1 by omega, h2]
+        rw [ttSlot, ite_eq_right (by omega), ite_eq_right (by omega),
+          show j - 1 - 2 = j - 2 - 1 by omega, h2]
 
 /-- **The correction rule reads only the Bell outcomes of the `T` pairs.** -/
 theorem ttRuleAt_congr (Ct : List (CTStep Bd K)) :
@@ -378,5 +374,283 @@ theorem ttFrame_ttRule_congr (hBd : 0 < Bd) (Ct : List (CTStep Bd K))
   rw [ttFrame, ttFrame, ttCirc_ttRule_congr hBd Ct k h]
 
 end Slots
+
+/-! ### The pairs carry no correction bit -/
+
+section Pairs
+
+variable {Bd : ℕ} {K : Type} [Fintype K] [DecidableEq K]
+
+theorem ttPairs_cons (hBd : 0 < Bd) (s : CTStep Bd K) (Ct : List (CTStep Bd K)) :
+    ttPairs hBd (s :: Ct) = ttStepPairs s ++ ttPairs hBd Ct := by
+  simp [ttPairs]
+
+/-- The circuit of pair `m` of the compiled chain is the circuit of its slot for the rule `0`. -/
+theorem getElem_ttPairs_gate (hBd : 0 < Bd) (Ct : List (CTStep Bd K)) :
+    ∀ (n m : ℕ) (hm : m < (ttPairs hBd Ct).length),
+      (ttPairs hBd Ct)[m].gate = slotCirc (fun _ => false) (ttSlot Ct n m) := by
+  induction Ct with
+  | nil =>
+    intro n m hm
+    obtain rfl : m = 0 := by simpa [ttPairs] using hm
+    rfl
+  | cons s Ct ih =>
+    intro n m hm
+    simp only [ttPairs_cons] at hm ⊢
+    cases s with
+    | cliff s =>
+      simp only [ttStepPairs] at hm ⊢
+      rw [ttSlot]
+      by_cases h1 : m < (compileStep s).length
+      · rw [List.getElem_append_left h1, dite_eq_left h1]
+        rfl
+      · rw [List.getElem_append_right (by omega), dite_eq_right h1]
+        exact ih n _ _
+    | t q =>
+      simp only [ttStepPairs] at hm ⊢
+      rw [ttSlot]
+      by_cases h0 : m = 0
+      · subst h0
+        rfl
+      by_cases h1 : m = 1
+      · subst h1
+        rfl
+      rw [ite_eq_right h0, ite_eq_right h1, List.getElem_append_right (by simp; omega)]
+      exact ih (n + 1) _ _
+
+/-- **The pairs of the compiled chain do not depend on the correction bits**: the circuit
+`outPairGate` of step `k` of the pairs is the circuit of the step for the rule `0`, the empty
+circuit at the `T` and the correction pairs. -/
+theorem outPairGate_ttPairs (hBd : 0 < Bd) (Ct : List (CTStep Bd K))
+    (k : Fin (2 * (ttPairs hBd Ct).length)) :
+    outPairGate (ttPairs hBd Ct) k = ttCirc (fun _ => false) Ct k := by
+  unfold outPairGate ttCirc
+  split_ifs
+  · exact getElem_ttPairs_gate hBd Ct 0 _ _
+  · rfl
+
+/-- Past the pairs of the steps, the slot is the empty Clifford circuit. -/
+theorem ttSlot_add_length (Ct : List (CTStep Bd K)) :
+    ∀ n j, ttSlot Ct n (j + (Ct.flatMap ttStepPairs).length) = .cliff [] := by
+  induction Ct with
+  | nil => intro n j; rfl
+  | cons s Ct ih =>
+    intro n j
+    cases s with
+    | cliff s =>
+      simp only [List.flatMap_cons, List.length_append, ttStepPairs]
+      rw [ttSlot, dite_eq_right (by omega), show j + ((compileStep s).length +
+        (Ct.flatMap ttStepPairs).length) - (compileStep s).length =
+          j + (Ct.flatMap ttStepPairs).length by omega, ih]
+    | t q =>
+      simp only [List.flatMap_cons, List.length_append, ttStepPairs, List.length_cons,
+        List.length_nil]
+      rw [ttSlot, ite_eq_right (by omega), ite_eq_right (by omega),
+        show j + (0 + 1 + 1 + (Ct.flatMap ttStepPairs).length) - 2 =
+          j + (Ct.flatMap ttStepPairs).length by omega, ih]
+
+/-- **The corrected gates of the pairs of the steps multiply to the unitary of the circuit**, for
+every rule `c`: at each `T` gate the correction `S^{c i}` cancels the phase `(S†)^{c i}`. -/
+theorem pairWord_flatMap_ttStepPairs (c : ℕ → Bool) (Ct : List (CTStep Bd K)) :
+    ∀ n, pairWord (Ct.flatMap ttStepPairs) (fun j => slotNorm c (ttSlot Ct n j)) = ctWord Ct := by
+  induction Ct with
+  | nil => intro n; rfl
+  | cons s Ct ih =>
+    intro n
+    rw [List.flatMap_cons, pairWord_append, ctWord_cons]
+    cases s with
+    | cliff s =>
+      have hsh : (fun j => slotNorm c (ttSlot (.cliff s :: Ct) n (j + (ttStepPairs
+          (.cliff s : CTStep Bd K)).length))) = fun j => slotNorm c (ttSlot Ct n j) := by
+        funext j
+        simp only [ttStepPairs]
+        rw [ttSlot, dite_eq_right (by omega), Nat.add_sub_cancel]
+      rw [hsh, ih n]
+      congr 1
+      simp only [ttStepPairs]
+      rw [pairWord_congr (compileStep s) (W' := fun j => if h : j < (compileStep s).length then
+          CliffordCircuit.toMatrix (compileStep s)[j].gate else 1) fun j hj => by
+        rw [ttSlot, dite_eq_left hj, dite_eq_left hj, slotNorm],
+        ← outPairWord_eq_pairWord, outPairWord_compileStep]
+      rfl
+    | t q =>
+      have hsh : (fun j => slotNorm c (ttSlot (.t q :: Ct) n (j + (ttStepPairs
+          (.t q : CTStep Bd K)).length))) = fun j => slotNorm c (ttSlot Ct (n + 1) j) := by
+        funext j
+        simp only [ttStepPairs, List.length_cons, List.length_nil]
+        rw [ttSlot, ite_eq_right (by omega), ite_eq_right (by omega),
+          show j + (0 + 1 + 1) - 2 = j by omega]
+      rw [hsh, ih (n + 1)]
+      congr 1
+      simp only [ttStepPairs, pairWord, optLinkMat, Option.elim, Matrix.one_mul]
+      rw [ttSlot, ttSlot, ite_eq_left rfl, ite_eq_right (by omega), ite_eq_left rfl, slotNorm,
+        slotNorm, ← blockGate_mul, CTStep.mat, ← blockGate_tGate]
+      congr 1
+      by_cases hc : c n = true
+      · simp only [slotCirc, hc, ite_true, CliffordCircuit.toMatrix, CliffordGate.toMatrix,
+          Matrix.one_mul]
+        exact phaseGate_mul_tGate_mul_conjTranspose q.2
+      · rw [slotCirc, ite_eq_right hc, ite_eq_right hc, Matrix.mul_one]
+        exact Matrix.one_mul (Clifford.tGate q.2)
+
+/-- **The corrected gates of the compiled chain multiply to the unitary of the circuit**
+(Gottesman arXiv:1310.2984, Section 6, l.441–449), for every rule `c`. -/
+theorem pairWord_ttPairs (hBd : 0 < Bd) (Ct : List (CTStep Bd K)) (c : ℕ → Bool) :
+    pairWord (ttPairs hBd Ct) (fun j => slotNorm c (ttSlot Ct 0 j)) = ctWord Ct := by
+  have h0 := ttSlot_add_length Ct 0 0
+  rw [zero_add] at h0
+  rw [ttPairs, pairWord_append, pairWord_flatMap_ttStepPairs c Ct 0]
+  simp only [pairWord, zero_add, h0, slotNorm, optLinkMat, Option.elim, Matrix.one_mul]
+  rw [show CliffordCircuit.toMatrix ([] : CliffordCircuit K) = 1 from rfl, blockGate_one,
+    Matrix.one_mul]
+
+end Pairs
+
+/-! ### The logical law of the compiled chain -/
+
+section Law
+
+open SingleShotBlocks SingleShotBlocks.TeleChain
+
+variable {Bd : ℕ} {K : Type} [Fintype K] [DecidableEq K]
+
+/-- **The gate applied by step `k` with the Bell outcome `m`** (Gottesman arXiv:1310.2984,
+Section 6, l.441–449). If the correction bit of the `T` gate of step `k` (if any) is the `X` bit
+of `m` at its qubit, then teleporting through the gate `ttMat c Ct k` with the frame map
+`ttFrame c Ct k` and the Bell outcome `m` applies, up to a phase, the gate of the slot with the
+phase absorbed (`CliffordWord.slotNorm`) at the even steps and the identity at the odd steps. -/
+theorem bellGate_ttMat (c : ℕ → Bool) (Ct : List (CTStep Bd K)) (k : ℕ) (m : Symp K F2)
+    (hc : k % 2 = 0 → ∀ i q, ttSlot Ct 0 (k / 2) = .tOut i q → c i = decide (Symp.x m q = 1)) :
+    ∃ u : ℂ, ‖u‖ = 1 ∧ bellGate (ttMat c Ct k) (ttFrame c Ct k) m =
+      u • if k % 2 = 0 then slotNorm c (ttSlot Ct 0 (k / 2)) else 1 := by
+  have hcl : ∀ g : CliffordCircuit K, ∃ u : ℂ, ‖u‖ = 1 ∧
+      bellGate (CliffordCircuit.toMatrix g) (CliffordCircuit.frameLin g) m =
+        u • CliffordCircuit.toMatrix g :=
+    fun g => bellGate_eq_smul_of_normalizer (CliffordCircuit.toMatrix_mul_pmat g) m
+  unfold ttMat ttFrame ttCirc
+  split_ifs with hk
+  · rcases hs : ttSlot Ct 0 (k / 2) with g | ⟨i, q⟩ | ⟨i, q⟩
+    · exact hcl g
+    · refine ⟨sg (Symp.z m ⬝ᵥ Symp.x m), by simp [sg], ?_⟩
+      rw [slotMat, slotCirc, slotNorm, hc hk i q hs, bellGate, CliffordCircuit.frameLin_nil,
+        pmat_mul_tGate_mul_pmat]
+      simp only [decide_eq_true_eq]
+    · exact hcl _
+  · exact hcl []
+
+/-- **The logical compile theorem for a Clifford+T circuit, for one history of Bell outcomes**
+(Gottesman arXiv:1310.2984, Theorem 1 and Section 6, l.441–449). Let `C` be a chain on the
+register of `Bd` data blocks and two spare blocks whose teleported gates and links are those of
+the pairs `ttPairs hBd Ct` of a logical Clifford+T circuit `Ct`. Fix the Bell outcomes `h k` of
+all steps, and let the correction bits `c` be read off them by `ttRule`. Start from any matrix
+`σ` on the data blocks, tensored with any matrix `τ` of trace one on the spare blocks. Then the
+signed pushforward of the products of the phase-point coefficients of the initial state and of
+the vectorization states `teleState (ttMat c Ct k)` of the gates, along the Bell outcomes and the
+linked logical run with the frame maps `ttFrame c Ct k`, restricted to the Bell outcomes `h` and
+every block read in its basis `bas`, is `4^{-|K| N}` (`N` the number of steps) times the law
+`ctLawOn σ` of the circuit on the data blocks when the spare blocks read `0`, and `0`
+otherwise. -/
+theorem re_sum_readOut_ttCompile {T : ℕ} (hBd : 0 < Bd) (Ct : List (CTStep Bd K))
+    (C : TeleChain (Bd + 2) T (2 * (ttPairs hBd Ct).length))
+    (hg : C.gate = outPairTele (ttPairs hBd Ct)) (hl : C.link = outPairLink (ttPairs hBd Ct))
+    (σ : Matrix (Fin Bd × K → F2) (Fin Bd × K → F2) ℂ)
+    {τ : Matrix (Fin 2 × K → F2) (Fin 2 × K → F2) ℂ} (hτ : trace τ = 1)
+    (bas : Fin (Bd + 2) → Bool) (h : Fin (2 * (ttPairs hBd Ct).length) → (K → Bool) × (K → Bool))
+    (y : Fin (Bd + 2) → (K → F2) × (K → F2)) :
+    let c := ttRule hBd Ct fun k => bpt (h k).1 (h k).2
+    (∑ x, ∑ z, ppCoef (regTensor σ τ) x z *
+      ∑ u : Fin (2 * (ttPairs hBd Ct).length) → (K ⊕ K → Bool) × (K ⊕ K → Bool),
+        (∏ k : Fin (2 * (ttPairs hBd Ct).length), ppCoef (teleState (ttMat c Ct k))
+          (u k).1 (u k).2) *
+        if C.bellRun linkSymp (fun k => ttFrame c Ct k) (blkOf (bpt x z)) u =
+              (fun k => bpt (h k).1 (h k).2) ∧
+            readOut bas (C.blockRun linkSymp (blkOf (bpt x z)) (fun k F =>
+              pairPt (ttFrame c Ct k) (u k) + ttFrame c Ct k (F (C.gate k).data))
+                (2 * (ttPairs hBd Ct).length)) = y
+        then 1 else 0).re =
+      (((2 : ℝ) ^ Fintype.card K)⁻¹ ^ 2) ^ (2 * (ttPairs hBd Ct).length) *
+        if ∀ j : Fin 2, y (Fin.natAdd Bd j) = 0 then
+          ctLawOn σ (fun i => bas (Fin.castAdd 2 i)) Ct (fun i => y (Fin.castAdd 2 i))
+        else 0 := by
+  intro c
+  have hlk : ∀ k e, C.link k = some e → ∀ p,
+      blkOf (LogicalTeleport.permFrame (linkEquiv (K := K) e) p) = linkSymp e (blkOf p) :=
+    fun k e he p => blkOf_permFrame_linkEquiv (C.link_ne k e he) p
+  have key := C.sum_ppCoef_bellState (U := fun k => ttMat c Ct k)
+    (Γ := fun k => ttFrame c Ct k) (fun k p q => map_add _ p q) hlk (regTensor σ τ)
+    fun H F => if H = (fun k => bpt (h k).1 (h k).2) ∧ readOut bas F = y then (1 : ℂ) else 0
+  refine (congrArg Complex.re key).trans ?_
+  have hcol : ∀ ρ : (Fin (2 * (ttPairs hBd Ct).length) → (K → Bool) × (K → Bool)) →
+      Matrix (Fin (Bd + 2) × K → F2) (Fin (Bd + 2) × K → F2) ℂ,
+      ∑ h' : Fin (2 * (ttPairs hBd Ct).length) → (K → Bool) × (K → Bool), ∑ x, ∑ z,
+        ppCoef (ρ h') x z * (if (fun k => bpt (h' k).1 (h' k).2) =
+          (fun k => bpt (h k).1 (h k).2) ∧ readOut bas (blkOf (bpt x z)) = y then 1 else 0) =
+      ∑ x, ∑ z, ppCoef (ρ h) x z * if readOut bas (blkOf (bpt x z)) = y then 1 else 0 := by
+    intro ρ
+    rw [Finset.sum_eq_single h]
+    · simp only [true_and]
+    · intro h' _ hne
+      have hne' : (fun k => bpt (h' k).1 (h' k).2) ≠ fun k => bpt (h k).1 (h k).2 := by
+        intro e
+        refine hne (funext fun k => ?_)
+        have e1 := congrArg Symp.x (congrFun e k)
+        have e2 := congrArg Symp.z (congrFun e k)
+        simp only [bpt, Symp.x_mk, Symp.z_mk] at e1 e2
+        exact Prod.ext (toF_injective e1) (toF_injective e2)
+      simp [hne']
+    · simp
+  rw [hcol fun h' => C.idealState (fun k => bellGate (ttMat c Ct k) (ttFrame c Ct k)
+      (bpt (h' k).1 (h' k).2)) linkEquiv (regTensor σ τ) (2 * (ttPairs hBd Ct).length)]
+  have hr : (((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2) ^ (2 * (ttPairs hBd Ct).length) =
+      ((((2 : ℝ) ^ Fintype.card K)⁻¹ ^ 2) ^ (2 * (ttPairs hBd Ct).length) : ℝ) := by
+    push_cast
+    rfl
+  rw [hr, Complex.re_ofReal_mul, ← mixedBorn_eq_re_sum,
+    C.idealState_congr_smul (U := fun k => if (k : ℕ) % 2 = 0 then
+      slotNorm c (ttSlot Ct 0 ((k : ℕ) / 2)) else 1)
+      (fun k => bellGate_ttMat c Ct k _ fun hk _ _ hs => ttRule_eq hBd Ct _ hk hs),
+    mixedBorn_idealState_outPairs (ttPairs hBd Ct) (ttPairs_ne_nil hBd Ct) C hg hl
+      (W := fun j => slotNorm c (ttSlot Ct 0 j)) (fun m hm => by simp [Nat.add_mod])
+      (fun m hm => by simp) σ hτ bas y, pairWord_ttPairs]
+  rfl
+
+/-- **The logical compile theorem for a Clifford+T circuit** (Gottesman arXiv:1310.2984,
+Theorem 1 and Section 6, l.441–449: the `π/8` gate teleported through `(I ⊗ T)|Φ⟩`, then the
+correction `S^b` teleported through `(I ⊗ S^b)|Φ⟩`, `b` chosen from the Bell outcome). Summing
+`CliffordWord.re_sum_readOut_ttCompile` over all histories `h` of Bell outcomes, each history
+with the correction bits read off it, gives probability `0` to every outcome not reading `0` on
+the spare blocks, and on the others the law `ctLawOn σ` of the circuit on the data blocks. -/
+theorem sum_re_sum_readOut_ttCompile {T : ℕ} (hBd : 0 < Bd) (Ct : List (CTStep Bd K))
+    (C : TeleChain (Bd + 2) T (2 * (ttPairs hBd Ct).length))
+    (hg : C.gate = outPairTele (ttPairs hBd Ct)) (hl : C.link = outPairLink (ttPairs hBd Ct))
+    (σ : Matrix (Fin Bd × K → F2) (Fin Bd × K → F2) ℂ)
+    {τ : Matrix (Fin 2 × K → F2) (Fin 2 × K → F2) ℂ} (hτ : trace τ = 1)
+    (bas : Fin (Bd + 2) → Bool) (y : Fin (Bd + 2) → (K → F2) × (K → F2)) :
+    ∑ h : Fin (2 * (ttPairs hBd Ct).length) → (K → Bool) × (K → Bool),
+      (∑ x, ∑ z, ppCoef (regTensor σ τ) x z *
+        ∑ u : Fin (2 * (ttPairs hBd Ct).length) → (K ⊕ K → Bool) × (K ⊕ K → Bool),
+          (∏ k : Fin (2 * (ttPairs hBd Ct).length),
+            ppCoef (teleState (ttMat (ttRule hBd Ct fun k => bpt (h k).1 (h k).2) Ct k))
+              (u k).1 (u k).2) *
+          if C.bellRun linkSymp
+                (fun k => ttFrame (ttRule hBd Ct fun k => bpt (h k).1 (h k).2) Ct k)
+                (blkOf (bpt x z)) u = (fun k => bpt (h k).1 (h k).2) ∧
+              readOut bas (C.blockRun linkSymp (blkOf (bpt x z)) (fun k F =>
+                pairPt (ttFrame (ttRule hBd Ct fun k => bpt (h k).1 (h k).2) Ct k) (u k) +
+                  ttFrame (ttRule hBd Ct fun k => bpt (h k).1 (h k).2) Ct k (F (C.gate k).data))
+                  (2 * (ttPairs hBd Ct).length)) = y
+          then 1 else 0).re =
+      if ∀ j : Fin 2, y (Fin.natAdd Bd j) = 0 then
+        ctLawOn σ (fun i => bas (Fin.castAdd 2 i)) Ct (fun i => y (Fin.castAdd 2 i))
+      else 0 := by
+  rw [Finset.sum_congr rfl fun h _ => re_sum_readOut_ttCompile hBd Ct C hg hl σ hτ bas h y,
+    Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc]
+  have hK : ((2 : ℝ) ^ Fintype.card K * 2 ^ Fintype.card K) * ((2 ^ Fintype.card K)⁻¹ ^ 2) = 1 := by
+    field_simp
+  simp only [Fintype.card_fun, Fintype.card_prod, Fintype.card_bool, Fintype.card_fin]
+  push_cast
+  rw [← mul_pow, hK, one_pow, one_mul]
+
+end Law
 
 end CliffordWord

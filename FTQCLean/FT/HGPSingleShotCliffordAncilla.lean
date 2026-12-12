@@ -170,12 +170,6 @@ end Split
 
 /-! ### The logical ancilla `(I ⊗ U)|Φ⟩` -/
 
-/-- The frame map of the empty circuit is the identity. -/
-theorem frameLin_nil {ι : Type} [Fintype ι] [DecidableEq ι] (p : Symp ι F2) :
-    CliffordCircuit.frameLin ([] : CliffordCircuit ι) p = p := by
-  rw [CliffordCircuit.frameLin_apply]
-  exact GenPauli.toSymp_ofSymp p
-
 section Bell
 
 variable {Q : Type} [DecidableEq Q] {L : Finset Q}
@@ -211,7 +205,7 @@ theorem comap_frameLin_map_toSnd (gs : List (EncGate L)) (b : Symp (pairReg L) F
       Symp.comap logSnd (CliffordCircuit.frameLin ((gs.map toSnd).map toCliff) b) =
         CliffordCircuit.frameLin (gs.map toCliff) (Symp.comap logSnd b) := by
   induction gs generalizing b with
-  | nil => simp [frameLin_nil]
+  | nil => simp [CliffordCircuit.frameLin_nil]
   | cons g gs ih =>
     have e : ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (a : CliffordGate ι) (C : CliffordCircuit ι)
         (p : Symp ι F2), CliffordCircuit.frameLin (a :: C) p =

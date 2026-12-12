@@ -100,6 +100,11 @@ theorem frameLin_CNOT {c t : ι} (h : c ≠ t) (p : Symp ι F2) :
   rw [frameLin_apply]
   rfl
 
+/-- The frame map of the empty circuit is the identity. -/
+theorem frameLin_nil (p : Symp ι F2) : frameLin ([] : CliffordCircuit ι) p = p := by
+  rw [frameLin_apply]
+  exact GenPauli.toSymp_ofSymp p
+
 /-- The frame map of a concatenation is the composite of the frame maps. -/
 theorem frameLin_append (C C' : CliffordCircuit ι) (p : Symp ι F2) :
     frameLin (C ++ C') p = frameLin C' (frameLin C p) := by
