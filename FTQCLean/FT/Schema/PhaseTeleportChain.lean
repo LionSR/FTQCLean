@@ -138,8 +138,59 @@ end Blocks
 
 section BlockTeleport
 
-variable {B : ℕ} {K : Type} [Fintype K] [DecidableEq K] {U : Matrix (K → F2) (K → F2) ℂ}
-  {Γ : Symp K F2 → Symp K F2}
+variable {B : ℕ} {K : Type} [Fintype K] [DecidableEq K]
+
+omit [Fintype K] [DecidableEq K] in
+/-- The point of block `d` is the bit point of the bits of block `d`. -/
+theorem blkOf_bpt_apply (x z : Fin B × K → Bool) (d : Fin B) :
+    blkOf (bpt x z) d = bpt (fun q => x (d, q)) fun q => z (d, q) :=
+  rfl
+
+/-- **Expansion of a gate on one block in the phase-point operators**: for any matrix `V` on
+block `d`, the coefficients of `σ` conjugated by `V` on block `d`, weighted by `G` at the points of
+the blocks, are the sum over the points `P` of `σ` of the coefficient of `σ` at `P` times the
+coefficients of `V A(P_d) V†`, weighted by `G` at `P` with the point of block `d` replaced; the
+other blocks are spectators. -/
+theorem sum_ppCoef_blockGate_conj_mul_eq (d : Fin B) (V : Matrix (K → F2) (K → F2) ℂ)
+    (σ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ) (G : (Fin B → Symp K F2) → ℂ) :
+    ∑ x, ∑ z, ppCoef (blockGate d V * σ * (blockGate d V)ᴴ) x z * G (blkOf (bpt x z)) =
+      ∑ x, ∑ z, ppCoef σ x z * ∑ x', ∑ z',
+        ppCoef (V * ppoB (fun q => x (d, q)) (fun q => z (d, q)) * Vᴴ) x' z' *
+          G (Function.update (blkOf (bpt x z)) d (bpt x' z')) := by
+  set σ' := σ.submatrix ((blockSplit d).symm.arrowCongr (Equiv.refl F2))
+    ((blockSplit d).symm.arrowCongr (Equiv.refl F2))
+  have hσ : σ = σ'.submatrix ((blockSplit d).arrowCongr (Equiv.refl F2))
+      ((blockSplit d).arrowCongr (Equiv.refl F2)) := by
+    ext u v
+    simp only [σ', submatrix_apply]
+    congr 1 <;> funext q <;> simp
+  have hM : blockGate d V * σ * (blockGate d V)ᴴ =
+      (sumTensor V 1 * σ' * (sumTensor V 1)ᴴ).submatrix ((blockSplit d).arrowCongr (Equiv.refl F2))
+        ((blockSplit d).arrowCongr (Equiv.refl F2)) := by
+    rw [hσ, blockGate, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv]
+  have hre : ∀ F : (Fin B × K → Bool) → (Fin B × K → Bool) → ℂ,
+      ∑ x, ∑ z, F x z = ∑ x : K ⊕ ({i : Fin B // i ≠ d} × K) → Bool, ∑ z : K ⊕ _ → Bool,
+        F (x ∘ blockSplit d) (z ∘ blockSplit d) := by
+    intro F
+    refine (Fintype.sum_equiv ((blockSplit d).arrowCongr (Equiv.refl Bool)) _ _ fun x => ?_)
+    refine Fintype.sum_equiv ((blockSplit d).arrowCongr (Equiv.refl Bool)) _ _ fun z => ?_
+    congr 1 <;> funext p <;> simp [Equiv.arrowCongr_apply]
+  rw [hM, hre, hre]
+  simp only [ppCoef_submatrix, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id,
+    blkOf_bpt_comp_blockSplit]
+  rw [sum_ppCoef_conj_spectator_mul_eq V σ' fun p s => G (assemble d p s)]
+  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun z _ => ?_
+  have hc : ppCoef σ (x ∘ blockSplit d) (z ∘ blockSplit d) = ppCoef σ' x z := by
+    rw [ppCoef_submatrix, Equiv.symm_symm]
+  have hb : ∀ w : K ⊕ ({i : Fin B // i ≠ d} × K) → Bool,
+      (fun q => (w ∘ blockSplit d) (d, q)) = w ∘ Sum.inl := fun w => by
+    funext q
+    simp [blockSplit]
+  rw [hc, hb, hb]
+  refine congrArg _ (Finset.sum_congr rfl fun x' _ => Finset.sum_congr rfl fun z' _ => ?_)
+  rw [← assemble_update]
+
+variable {U : Matrix (K → F2) (K → F2) ℂ} {Γ : Symp K F2 → Symp K F2}
 
 /-- **Gate teleportation on one block of a register** (Gottesman arXiv:1310.2984, Section 6,
 l.441). Let `U` normalize the Pauli operators with the frame map `Γ`. Then the coefficients of the
@@ -156,42 +207,63 @@ theorem sum_ppCoef_blockGate_conj_mul
       ∑ x, ∑ z, ppCoef σ x z * ∑ a : (K ⊕ K → Bool) × (K ⊕ K → Bool),
         ppCoef (teleState U) a.1 a.2 *
           G (Function.update (blkOf (bpt x z)) d (pairPt Γ a + Γ (blkOf (bpt x z) d))) := by
-  set σ' := σ.submatrix ((blockSplit d).symm.arrowCongr (Equiv.refl F2))
-    ((blockSplit d).symm.arrowCongr (Equiv.refl F2))
-  have hσ : σ = σ'.submatrix ((blockSplit d).arrowCongr (Equiv.refl F2))
-      ((blockSplit d).arrowCongr (Equiv.refl F2)) := by
-    ext u v
-    simp only [σ', submatrix_apply]
-    congr 1 <;> funext q <;> simp
-  have hM : blockGate d U * σ * (blockGate d U)ᴴ =
-      (sumTensor U 1 * σ' * (sumTensor U 1)ᴴ).submatrix ((blockSplit d).arrowCongr (Equiv.refl F2))
-        ((blockSplit d).arrowCongr (Equiv.refl F2)) := by
-    rw [hσ, blockGate, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv]
-  have hre : ∀ F : (Fin B × K → Bool) → (Fin B × K → Bool) → ℂ,
-      ∑ x, ∑ z, F x z = ∑ x : K ⊕ ({i : Fin B // i ≠ d} × K) → Bool, ∑ z : K ⊕ _ → Bool,
-        F (x ∘ blockSplit d) (z ∘ blockSplit d) := by
-    intro F
-    refine (Fintype.sum_equiv ((blockSplit d).arrowCongr (Equiv.refl Bool)) _ _ fun x => ?_)
-    refine Fintype.sum_equiv ((blockSplit d).arrowCongr (Equiv.refl Bool)) _ _ fun z => ?_
-    congr 1 <;> funext p <;> simp [Equiv.arrowCongr_apply]
-  rw [hM, hre, hre]
-  simp only [ppCoef_submatrix, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id,
-    blkOf_bpt_comp_blockSplit]
-  rw [sum_ppCoef_conj_spectator_mul hU σ' fun p s => G (assemble d p s)]
-  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun z _ => ?_
-  have hc : ppCoef σ (x ∘ blockSplit d) (z ∘ blockSplit d) = ppCoef σ' x z := by
-    rw [ppCoef_submatrix, Equiv.symm_symm]
-  rw [hc, Finset.mul_sum, Fintype.sum_prod_type, sum_sumArrow]
-  simp only [sum_sumArrow]
+  rw [sum_ppCoef_blockGate_conj_mul_eq]
+  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun z _ => congrArg _ ?_
+  rw [sum_ppCoef_conj_ppoB_mul hU _ _ fun p => G (Function.update (blkOf (bpt x z)) d p),
+    Fintype.sum_prod_type, sum_sumArrow]
+  simp only [sum_sumArrow, pairPt, Sum.elim_comp_inl, Sum.elim_comp_inr, blkOf_bpt_apply]
   refine Finset.sum_congr rfl fun x₁ _ => ?_
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun x₂ _ => Finset.sum_congr rfl fun z₁ _ =>
-    Finset.sum_congr rfl fun z₂ _ => ?_
-  simp only [pairPt, Sum.elim_comp_inl, Sum.elim_comp_inr, mul_assoc]
-  congr 2
-  rw [assemble_update d (bpt (x ∘ Sum.inl) (z ∘ Sum.inl))]
-  congr 2
-  simp [assemble]
+
+/-- **Gate teleportation on one block with its Bell outcome**, for any gate `U` and any additive
+frame map `Γ` (Gottesman arXiv:1310.2984, Section 6, l.441). The products of the coefficients of
+`σ` at its point `P` and of the vectorization state `Φ_U` at the pair point `a = (u₁, u₂)`,
+weighted by `G` at the Bell outcome `u₁ + P_d` and at `P` with the point of block `d` replaced by
+`Γ u₁ + u₂ + Γ P_d`, are `4^{-n}` times the sum over the Bell outcomes `m` of the coefficients of
+`σ` conjugated by `V_m = X^{Γ m} U X^m` (`PhaseTeleport.bellGate`) on block `d`, weighted by `G`
+at `m` and at the points of the blocks. -/
+theorem sum_ppCoef_blockGate_bell_mul (U : Matrix (K → F2) (K → F2) ℂ)
+    (Γ : Symp K F2 → Symp K F2) (hΓ : ∀ p q, Γ (p + q) = Γ p + Γ q) (d : Fin B)
+    (σ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ)
+    (G : Symp K F2 → (Fin B → Symp K F2) → ℂ) :
+    ∑ x, ∑ z, ppCoef σ x z * ∑ a : (K ⊕ K → Bool) × (K ⊕ K → Bool),
+        ppCoef (teleState U) a.1 a.2 *
+          G (bpt (a.1 ∘ Sum.inl) (a.2 ∘ Sum.inl) + blkOf (bpt x z) d)
+            (Function.update (blkOf (bpt x z)) d (pairPt Γ a + Γ (blkOf (bpt x z) d))) =
+      ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2 * ∑ m : (K → Bool) × (K → Bool), ∑ x, ∑ z,
+        ppCoef (blockGate d (bellGate U Γ (bpt m.1 m.2)) * σ *
+          (blockGate d (bellGate U Γ (bpt m.1 m.2)))ᴴ) x z * G (bpt m.1 m.2) (blkOf (bpt x z)) := by
+  have key : ∀ x z : Fin B × K → Bool, ∑ a : (K ⊕ K → Bool) × (K ⊕ K → Bool),
+      ppCoef (teleState U) a.1 a.2 *
+        G (bpt (a.1 ∘ Sum.inl) (a.2 ∘ Sum.inl) + blkOf (bpt x z) d)
+          (Function.update (blkOf (bpt x z)) d (pairPt Γ a + Γ (blkOf (bpt x z) d))) =
+      ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2 * ∑ a, ∑ b, ∑ x', ∑ z',
+        ppCoef (bellGate U Γ (bpt a b) * ppoB (fun q => x (d, q)) (fun q => z (d, q)) *
+          (bellGate U Γ (bpt a b))ᴴ) x' z' *
+          G (bpt a b) (Function.update (blkOf (bpt x z)) d (bpt x' z')) := by
+    intro x z
+    rw [Fintype.sum_prod_type, sum_sumArrow]
+    simp only [sum_sumArrow, pairPt, Sum.elim_comp_inl, Sum.elim_comp_inr, blkOf_bpt_apply]
+    refine Eq.trans ?_ (sum_ppCoef_teleState_bell U Γ hΓ _ _ fun p q =>
+      G p (Function.update (blkOf (bpt x z)) d q))
+    exact Finset.sum_congr rfl fun x₁ _ => Finset.sum_comm
+  simp only [key, Fintype.sum_prod_type, sum_ppCoef_blockGate_conj_mul_eq, Finset.mul_sum]
+  calc _ = ∑ x, ∑ a, ∑ z, ∑ b, ∑ x', ∑ z', ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2 * (ppCoef σ x z *
+        (ppCoef (bellGate U Γ (bpt a b) * ppoB (fun q => x (d, q)) (fun q => z (d, q)) *
+          (bellGate U Γ (bpt a b))ᴴ) x' z' *
+          G (bpt a b) (Function.update (blkOf (bpt x z)) d (bpt x' z')))) := by
+        refine Finset.sum_congr rfl fun x _ => ?_
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun z _ =>
+          Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun x' _ =>
+            Finset.sum_congr rfl fun z' _ => by ring
+    _ = ∑ a, ∑ x, ∑ z, ∑ b, ∑ x', ∑ z', ((2 : ℂ) ^ Fintype.card K)⁻¹ ^ 2 * (ppCoef σ x z *
+        (ppCoef (bellGate U Γ (bpt a b) * ppoB (fun q => x (d, q)) (fun q => z (d, q)) *
+          (bellGate U Γ (bpt a b))ᴴ) x' z' *
+          G (bpt a b) (Function.update (blkOf (bpt x z)) d (bpt x' z')))) := Finset.sum_comm
+    _ = _ := by
+        exact Finset.sum_congr rfl fun a _ =>
+          (Finset.sum_congr rfl fun x _ => Finset.sum_comm).trans Finset.sum_comm
 
 end BlockTeleport
 

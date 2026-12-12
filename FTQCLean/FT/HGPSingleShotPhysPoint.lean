@@ -207,6 +207,130 @@ noncomputable def pairLogicalOut {O : Type*} [AddCommGroup O] [Module F2 O]
     (fun i => rd (initErr E.init₁ E.init₂ (fun j => v (Fin.natAdd Nt j)) i))
     (fun k => rd (Γ k (fstBlock (v (Fin.castAdd Ni k))) + sndBlock (v (Fin.castAdd Ni k)))) Nt
 
+/-- **The carried frame of the errors of the pairs after a gate** (Gottesman
+`arXiv:1310.2984v3`, Section 5 and Section 6, eqs. (28)–(29)): on the output block of gate `k`
+right after gate `k`, the carried second halves of the errors `p j = v (Fin.castAdd Ni j)` of the
+ancilla pairs plus the carried defects `Γ j (fstBlock (p j)) + sndBlock (p j)`, both started from
+the initial errors of the blocks from the errors `v (Fin.natAdd Nt j)` of the initial pairs, read
+by `rd`. -/
+def pairFrameOut {O : Type*} [AddCommGroup O] [Module F2 O]
+    (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2) (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
+    (v : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) (k : Fin Nt) : O :=
+  rd (E.chain.blockRun TeleChain.linkSymp (initErr E.init₁ E.init₂ fun j => v (Fin.natAdd Nt j))
+      (fun j _ => sndBlock (v (Fin.castAdd Ni j))) (k + 1) (E.chain.gate k).anc₂ +
+    E.chain.blockRun TeleChain.linkSymp (initErr E.init₁ E.init₂ fun j => v (Fin.natAdd Nt j))
+      (fun j F => Γ j (fstBlock (v (Fin.castAdd Ni j))) + sndBlock (v (Fin.castAdd Ni j)) +
+        Γ j (F (E.chain.gate j).data)) (k + 1) (E.chain.gate k).anc₂)
+
+omit [Fintype κ] [Fintype ι] in
+/-- **The tape quantities of a tape on the labels of the engine with the pairs as inputs
+vanish**: such a tape reads `false` on the labels of the pairs. -/
+theorem tapes_ext_labsJ (ωJ : E.labsJ → Bool) :
+    E.tapeInit (CSSLine.ext fun l : E.labs => CSSLine.ext ωJ l.1) = 0 ∧
+      E.tapeAncL (CSSLine.ext fun l : E.labs => CSSLine.ext ωJ l.1) = 0 ∧
+      E.tapeAncR (CSSLine.ext fun l : E.labs => CSSLine.ext ωJ l.1) = 0 := by
+  have hp0 : ∀ c, E.pairPt (CSSLine.ext fun l : E.labs => CSSLine.ext ωJ l.1) c = 0 := by
+    intro c
+    rw [E.pairPt_ext]
+    have e : (fun o => bf (CSSLine.ext ωJ (E.lEP c o))) = 0 := funext fun o => by
+      simp only [CSSLine.ext]
+      split_ifs with h
+      · exact absurd (E.isPair_of_mem_labsJ h) (by simp [lEP, isPair])
+      · rfl
+    rw [pairPt, e, map_zero]
+  refine ⟨funext fun i => ?_, funext fun k => ?_, funext fun k => ?_⟩
+  · simp [tapeInit, hp0, initBlock]
+  · simp [tapeAncL, hp0]
+  · simp [tapeAncR, hp0]
+
+/-- **The record of the engine with the pairs as inputs at a point of the pairs is the record of
+the physical circuit** with the error `a` of the pairs injected on the pairs (`Spec.faultOf`) and
+the tape extended by `false` on the labels of the pairs. -/
+theorem ext_grecord_circJ_faultOf {Out : Type} (rdo : (E.Lab → Bool) → Out)
+    (Fe : E.Cells → Fault) (a : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)
+    (ωJ : E.labsJ → Bool) :
+    CSSLine.ext (grecord (E.circJ rdo)
+        (Function.extend E.pairIn (fun p => ofF (fun o => a p.1 (xCoord o)) p.2) 0)
+        (Function.extend E.pairIn (fun p => ofF (fun o => a p.1 (zCoord o)) p.2) 0)
+        (fun l => E.faultOf Fe 0 l.1) ωJ) =
+      CSSLine.ext ((E.circ rdo).record (E.circFault (E.faultOf Fe a))
+        fun l => CSSLine.ext ωJ l.1) := by
+  set ωL : E.Lab → Bool := CSSLine.ext ωJ
+  have hpt : ∀ c, E.pairPt ωL c = 0 := fun c => by
+    have e : (fun o => bf (ωL (E.lEP c o))) = 0 := funext fun o => by
+      simp only [ωL, CSSLine.ext]
+      split_ifs with h
+      · exact absurd (E.isPair_of_mem_labsJ h) (by simp [lEP, isPair])
+      · rfl
+    rw [pairPt, e, map_zero]
+  have h0x : (fun p : Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι =>
+      ofF (Symp.x (0 : Symp (Qb κ ι ⊕ Qb κ ι) F2)) p.2) = 0 := rfl
+  have h0z : (fun p : Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι =>
+      ofF (Symp.z (0 : Symp (Qb κ ι ⊕ Qb κ ι) F2)) p.2) = 0 := rfl
+  have hX : E.pairX (E.faultOf Fe a) ωL =
+      Function.extend E.pairIn (fun p => ofF (fun o => a p.1 (xCoord o)) p.2) 0 := by
+    rw [E.pairX_faultOf]
+    simp only [hpt, h0x, zero_add]
+  have hZ : E.pairZ (E.faultOf Fe a) ωL =
+      Function.extend E.pairIn (fun p => ofF (fun o => a p.1 (zCoord o)) p.2) 0 := by
+    rw [E.pairZ_faultOf]
+    simp only [hpt, h0z, zero_add]
+  have hF : (fun l : E.labsJ => E.faultOf Fe a l.1) = fun l => E.faultOf Fe 0 l.1 :=
+    funext fun l => E.faultOf_of_isPair (E.isPair_of_mem_labsJ l.2) Fe a
+  have hω : (fun l : E.labsJ => ωL l.1) = ωJ := funext fun l => by simp [ωL, CSSLine.ext, l.2]
+  rw [← hX, ← hZ, ← hF, ← hω]
+  exact (E.ext_record_circ rdo (E.faultOf Fe a) ωL).symm
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The error vectors of the physical circuit at a point of the pairs, on a sample** (Gottesman
+`arXiv:1310.2984v3`, §7): with the faults of the cells of a sample `ω` and the error `a` of the
+pairs injected on the pairs, the engine's sector errors are the adversary's choice of the induced
+engine sample on the effective locations of the faulty cells plus the injections of `a` on the
+initial pairs and on the ancilla pairs, with the read-out flips of the induced sample. -/
+theorem errXZ_faultOf_cellFault {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Qb κ ι ⊕ Qb κ ι))
+    (n : Fin (Nt + Ni) → ℕ) (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
+    (a : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) :
+    E.errX (CSSLine.ext (E.circFault (E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) a))) =
+        (restrictTo (ω.1.1.toLeft.toLeft.biUnion E.effXE) (E.engSample X n ω).1.2.1.1.1 +
+            ∑ j, pairInjX (initPl (E.chain.initRound E.init_le) E.init₁ E.init₂ j)
+              (a (Fin.natAdd Nt j)) +
+            ∑ k, pairInjX (E.chain.pl k) (a (Fin.castAdd Ni k)),
+          readFlip ω.1.1.toLeft (E.engSample X n ω).1.2.1.1.2) ∧
+      E.errZ (CSSLine.ext (E.circFault (E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) a))) =
+        (restrictTo (ω.1.1.toLeft.toLeft.biUnion E.effZE) (E.engSample X n ω).1.2.1.2.1 +
+            ∑ j, pairInjZ (initPl (E.chain.initRound E.init_le) E.init₁ E.init₂ j)
+              (a (Fin.natAdd Nt j)) +
+            ∑ k, pairInjZ (E.chain.pl k) (a (Fin.castAdd Ni k)),
+          readFlip ω.1.1.toLeft (E.engSample X n ω).1.2.1.2.2) := by
+  set Fe := E.cellFault X n ω.1.1 ω.1.2.1
+  have hA : ∀ l, CSSLine.ext (E.circFault (E.faultOf Fe a)) (.inl l) ≠ 0 →
+      l ∈ ω.1.1.toLeft := by
+    intro l h
+    by_contra hl
+    refine h ?_
+    rw [ext_circFault]
+    split_ifs
+    · exact ite_eq_right_iff.2 fun h => absurd h hl
+    · rfl
+  have hE := E.engErr_congr (F := CSSLine.ext (E.circFault (E.faultOf Fe a)))
+    (G := CSSLine.ext (E.physFault X n ω)) fun l => by
+      rw [physFault, ext_circFault, ext_circFault]
+      rfl
+  simp only [engErr, Prod.mk.injEq] at hE
+  obtain ⟨⟨h1, h2⟩, h3, h4⟩ := hE
+  constructor
+  · rw [E.errX_eq_event _ _ hA]
+    simp only [E.injVec_ext_circFault, E.injVec_faultOf, Fin.sum_univ_add, Fin.append_left,
+      Fin.append_right, h1, h2]
+    rw [add_comm (∑ k : Fin Nt, _), add_assoc]
+    rfl
+  · rw [E.errZ_eq_event _ _ hA]
+    simp only [E.injVec_ext_circFault, E.injVec_faultOf, Fin.sum_univ_add, Fin.append_left,
+      Fin.append_right, h3, h4]
+    rw [add_comm (∑ k : Fin Nt, _), add_assoc]
+    rfl
+
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **The controller's read-out of the engine at a point of the pairs, on a good sample**
@@ -256,93 +380,17 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
         (E.pairLogicalOut Γ (rdx.prod rdz) lk M (fun c => towerAnc X n ω c + y c +
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c)
             (pairRegion (towerReg X n ω c))) m.1.2) := by
-  set a : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2 :=
-    fun c => towerAnc X n ω c + y c
-  set Fe := E.cellFault X n ω.1.1 ω.1.2.1
-  set ωL : E.Lab → Bool := CSSLine.ext ωJ
-  have hpt : ∀ c, E.pairPt ωL c = 0 := fun c => by
-    have e : (fun o => bf (ωL (E.lEP c o))) = 0 := funext fun o => by
-      simp only [ωL, CSSLine.ext]
-      split_ifs with h
-      · exact absurd (E.isPair_of_mem_labsJ h) (by simp [lEP, isPair])
-      · rfl
-    rw [pairPt, e, map_zero]
-  have h0x : (fun p : Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι =>
-      ofF (Symp.x (0 : Symp (Qb κ ι ⊕ Qb κ ι) F2)) p.2) = 0 := rfl
-  have h0z : (fun p : Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι =>
-      ofF (Symp.z (0 : Symp (Qb κ ι ⊕ Qb κ ι) F2)) p.2) = 0 := rfl
-  have hX : E.pairX (E.faultOf Fe a) ωL =
-      Function.extend E.pairIn (fun p => ofF (fun o => a p.1 (xCoord o)) p.2) 0 := by
-    rw [E.pairX_faultOf]
-    simp only [hpt, h0x, zero_add]
-  have hZ : E.pairZ (E.faultOf Fe a) ωL =
-      Function.extend E.pairIn (fun p => ofF (fun o => a p.1 (zCoord o)) p.2) 0 := by
-    rw [E.pairZ_faultOf]
-    simp only [hpt, h0z, zero_add]
-  have hF : (fun l : E.labsJ => E.faultOf Fe a l.1) = fun l => E.faultOf Fe 0 l.1 :=
-    funext fun l => E.faultOf_of_isPair (E.isPair_of_mem_labsJ l.2) Fe a
-  have hω : (fun l : E.labsJ => ωL l.1) = ωJ := funext fun l => by simp [ωL, CSSLine.ext, l.2]
-  refine Eq.trans ?_ ((E.outcome_circ_eq (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin) (E.faultOf Fe a)
-    ωL).symm.trans ?_)
-  · rw [hX, hZ]
-    exact congrArg₂ (fun (G : E.labsJ → Fault) (ω' : E.labsJ → Bool) =>
-      (E.circJ (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin)).readout
-        (grecord (E.circJ (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin)) _ _ G ω')) hF.symm hω.symm
+  refine (congrArg (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin)
+    (E.ext_grecord_circJ_faultOf _ (E.cellFault X n ω.1.1 ω.1.2.1)
+      (fun c => towerAnc X n ω c + y c) ωJ)).trans ?_
   funext m
   obtain ⟨⟨t, i⟩, hm⟩ := m
   obtain ⟨rfl, hi⟩ := hfinL _ hm
-  let ωc : (E.circ (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin)).L → Bool := fun l => ωL l.1
-  refine (E.physOut_record_eq_teleOut hHX hHZ hd hL hc _ (E.circFault (E.faultOf Fe a))
-    (E.encFree_ext_circFault (E.encFree_faultOf Fe a)) ωc decS decS₁ Γ hΓS
+  refine (E.physOut_record_eq_teleOut hHX hHZ hd hL hc _ _
+    (E.encFree_ext_circFault (E.encFree_faultOf _ _)) _ decS decS₁ Γ hΓS
     (rdx.prod rdz) hrd hi).trans ?_
-  have hp0 : ∀ c, E.pairPt (CSSLine.ext ωc) c = 0 := fun c =>
-    (E.pairPt_ext ωL c).trans (hpt c)
-  have hI : E.tapeInit (CSSLine.ext ωc) = 0 := by
-    funext i
-    simp [tapeInit, hp0, initBlock]
-  have hAL : E.tapeAncL (CSSLine.ext ωc) = 0 := by
-    funext k
-    simp [tapeAncL, hp0]
-  have hAR : E.tapeAncR (CSSLine.ext ωc) = 0 := by
-    funext k
-    simp [tapeAncR, hp0]
-  have hA : ∀ l, CSSLine.ext (E.circFault (E.faultOf Fe a)) (.inl l) ≠ 0 →
-      l ∈ ω.1.1.toLeft := by
-    intro l h
-    by_contra hl
-    refine h ?_
-    rw [ext_circFault]
-    split_ifs
-    · exact ite_eq_right_iff.2 fun h => absurd h hl
-    · rfl
-  have hE := E.engErr_congr (F := CSSLine.ext (E.circFault (E.faultOf Fe a)))
-    (G := CSSLine.ext (E.physFault X n ω)) fun l => by
-      rw [physFault, ext_circFault, ext_circFault]
-      rfl
-  simp only [engErr, Prod.mk.injEq] at hE
-  obtain ⟨⟨h1, h2⟩, h3, h4⟩ := hE
-  have hX : E.errX (CSSLine.ext (E.circFault (E.faultOf Fe a))) =
-      (restrictTo (ω.1.1.toLeft.toLeft.biUnion E.effXE) (E.engSample X n ω).1.2.1.1.1 +
-          ∑ j, pairInjX (initPl (E.chain.initRound E.init_le) E.init₁ E.init₂ j)
-            (towerAnc X n ω (Fin.natAdd Nt j) + y (Fin.natAdd Nt j)) +
-          ∑ k, pairInjX (E.chain.pl k) (towerAnc X n ω (Fin.castAdd Ni k) + y (Fin.castAdd Ni k)),
-        readFlip ω.1.1.toLeft (E.engSample X n ω).1.2.1.1.2) := by
-    rw [E.errX_eq_event _ _ hA]
-    simp only [E.injVec_ext_circFault, E.injVec_faultOf, Fin.sum_univ_add, Fin.append_left,
-      Fin.append_right, h1, h2]
-    rw [add_comm (∑ k : Fin Nt, _), add_assoc]
-    rfl
-  have hZ : E.errZ (CSSLine.ext (E.circFault (E.faultOf Fe a))) =
-      (restrictTo (ω.1.1.toLeft.toLeft.biUnion E.effZE) (E.engSample X n ω).1.2.1.2.1 +
-          ∑ j, pairInjZ (initPl (E.chain.initRound E.init_le) E.init₁ E.init₂ j)
-            (towerAnc X n ω (Fin.natAdd Nt j) + y (Fin.natAdd Nt j)) +
-          ∑ k, pairInjZ (E.chain.pl k) (towerAnc X n ω (Fin.castAdd Ni k) + y (Fin.castAdd Ni k)),
-        readFlip ω.1.1.toLeft (E.engSample X n ω).1.2.1.2.2) := by
-    rw [E.errZ_eq_event _ _ hA]
-    simp only [E.injVec_ext_circFault, E.injVec_faultOf, Fin.sum_univ_add, Fin.append_left,
-      Fin.append_right, h3, h4]
-    rw [add_comm (∑ k : Fin Nt, _), add_assoc]
-    rfl
+  obtain ⟨hI, hAL, hAR⟩ := E.tapes_ext_labsJ ωJ
+  obtain ⟨hX, hZ⟩ := E.errXZ_faultOf_cellFault X n ω fun c => towerAnc X n ω c + y c
   have hsf : ∀ c, hgpSympCheck H *ᵥ fstBlock (towerAnc X n ω c + y c +
       supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) = 0 ∧
       hgpSympCheck H *ᵥ sndBlock (towerAnc X n ω c + y c +

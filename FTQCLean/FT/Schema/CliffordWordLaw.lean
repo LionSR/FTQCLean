@@ -11,9 +11,10 @@ import FTQCLean.Clifford.Matrix.Gates
 
 Gottesman (arXiv:1310.2984, Section 6, l.441–445) performs a logical Clifford gate `U` by
 teleporting a block through the state `(I ⊗ U)|Φ⟩`. The phase-point calculus of such a
-teleportation (`SingleShotBlocks.TeleChain.sum_ppCoef_idealState`) asks for a Pauli normaliser:
-`U X^a Z^b = c X^{a'} Z^{b'} U` with `(a' | b') = Γ (a | b)` for a frame map `Γ` and `|c| = 1`.
-This file supplies that hypothesis for every circuit of elementary Clifford gates, defines the
+teleportation with the Bell outcome forgotten (`SingleShotBlocks.TeleChain.sum_ppCoef_idealState`)
+asks for a Pauli normaliser: `U X^a Z^b = c X^{a'} Z^{b'} U` with `(a' | b') = Γ (a | b)` for a
+frame map `Γ` and `|c| = 1`. This file supplies that hypothesis for every circuit of elementary
+Clifford gates, defines the
 target law of a logical Clifford circuit on blocks of logical qubits, and identifies the ideal
 state of a chain of teleported gates that teleports each gate out to a spare block and back.
 
@@ -365,25 +366,28 @@ theorem blockGate_one (d : Fin B) :
       rcases hs with hs | hs <;> simp [hs, huv]
   rw [blockGate, h, submatrix_one_equiv]
 
-/-- **Clearing blocks commutes with a gate on another block**: for a Pauli normaliser `U` on a
-block `d` outside `sp`, clearing the blocks of `sp` after the gate is the gate after clearing. -/
-theorem clearState_blockGate_conj {d : Fin B} (hd : ¬ sp d) {U : Matrix (K → F2) (K → F2) ℂ}
-    {Γ : Symp K F2 → Symp K F2}
-    (hU : ∀ p, ∃ c : ℂ, ‖c‖ = 1 ∧ U * pmat (Symp.x p) (Symp.z p) =
-      c • (pmat (Symp.x (Γ p)) (Symp.z (Γ p)) * U))
+/-- **Clearing blocks commutes with a gate on another block**: for any matrix `U` on a block `d`
+outside `sp`, clearing the blocks of `sp` after the gate is the gate after clearing. -/
+theorem clearState_blockGate_conj {d : Fin B} (hd : ¬ sp d) (U : Matrix (K → F2) (K → F2) ℂ)
     (σ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ) :
     clearState sp (blockGate d U * σ * (blockGate d U)ᴴ) =
       blockGate d U * clearState sp σ * (blockGate d U)ᴴ := by
+  have hb : ∀ x z : Fin B × K → Bool, ppoB (fun q => x (d, q)) (fun q => z (d, q)) =
+      ppoB (ofF (Symp.x (blkOf (bpt x z) d))) (ofF (Symp.z (blkOf (bpt x z) d))) :=
+    fun x z => by rw [blkOf_bpt_apply, bpt, Symp.x_mk, Symp.z_mk, ofF_toF, ofF_toF]
   refine eq_of_sum_ppCoef_mul fun G => ?_
   rw [sum_ppCoef_clearState_mul sp _ G,
-    sum_ppCoef_blockGate_conj_mul hU d σ fun F => G (clearPt sp F),
-    sum_ppCoef_blockGate_conj_mul hU d (clearState sp σ) G,
-    sum_ppCoef_clearState_mul sp σ fun F => ∑ a : (K ⊕ K → Bool) × (K ⊕ K → Bool),
-      ppCoef (teleState U) a.1 a.2 * G (Function.update F d (pairPt Γ a + Γ (F d)))]
+    sum_ppCoef_blockGate_conj_mul_eq d U σ fun F => G (clearPt sp F),
+    sum_ppCoef_blockGate_conj_mul_eq d U (clearState sp σ) G]
+  simp only [hb]
+  rw [sum_ppCoef_clearState_mul sp σ fun F => ∑ x' : K → Bool, ∑ z' : K → Bool,
+      ppCoef (U * ppoB (ofF (Symp.x (F d))) (ofF (Symp.z (F d))) * Uᴴ) x' z' *
+        G (Function.update F d (bpt x' z'))]
+  have hdd : ∀ F : Fin B → Symp K F2, clearPt sp F d = F d := fun F => by simp [clearPt, hd]
   refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun z _ => congrArg _
-    (Finset.sum_congr rfl fun a _ => congrArg _ (congrArg G ?_))
-  have hdd : clearPt sp (blkOf (bpt x z)) d = blkOf (bpt x z) d := by simp [clearPt, hd]
+    (Finset.sum_congr rfl fun x' _ => Finset.sum_congr rfl fun z' _ => ?_)
   rw [hdd]
+  congr 2
   funext i
   by_cases hi : i = d
   · subst hi
@@ -554,16 +558,12 @@ noncomputable def outBackWord (U : Fin Nt → Matrix (K → F2) (K → F2) ℂ)
     else outBackWord U Lm m
 
 /-- **The ideal state of a chain that teleports every gate out and back** (Gottesman
-arXiv:1310.2984, Section 6, l.441–445). Let every gate `U k` normalize the Pauli operators with
-the frame map `Γ k`, let the link `e` of every step act on the state of the blocks by the
-permutation matrix of `Lm e` and on the points of the blocks as `lk e` (`hlk`), commuting with
-clearing the spare blocks `s₁`, `s₂` (`hcl`). Then after `m + 1` pairs of steps the ideal state
-of the chain is the initial state conjugated by the word of the gates and links
-(`CliffordWord.outBackWord`), with the spare blocks cleared to `A(0, 0)`. -/
+arXiv:1310.2984, Section 6, l.441–445). Let `U k` be any gates and let the link `e` of every
+step act on the state of the blocks by the permutation matrix of `Lm e` and on the points of the
+blocks as `lk e` (`hlk`), commuting with clearing the spare blocks `s₁`, `s₂` (`hcl`). Then after
+`m + 1` pairs of steps the ideal state of the chain is the initial state conjugated by the word of
+the gates and links (`CliffordWord.outBackWord`), with the spare blocks cleared to `A(0, 0)`. -/
 theorem idealState_outBack {U : Fin Nt → Matrix (K → F2) (K → F2) ℂ}
-    {Γ : Fin Nt → Symp K F2 → Symp K F2}
-    (hU : ∀ k p, ∃ c : ℂ, ‖c‖ = 1 ∧ U k * pmat (Symp.x p) (Symp.z p) =
-      c • (pmat (Symp.x (Γ k p)) (Symp.z (Γ k p)) * U k))
     {Lm : Fin B × Fin B → (Fin B × K → F2) ≃ₗ[F2] (Fin B × K → F2)}
     {lk : Fin B × Fin B → (Fin B → Symp K F2) → Fin B → Symp K F2}
     (hlk : ∀ k e, C.link k = some e → ∀ p,
@@ -603,7 +603,7 @@ theorem idealState_outBack {U : Fin Nt → Matrix (K → F2) (K → F2) ℂ}
     have h : 2 * (m + 1) + 1 < Nt := by omega
     rw [idealState_two_mul_add_two C hob Lm ρ₀ h,
       show C.idealState U Lm ρ₀ (2 * (m + 1)) = C.idealState U Lm ρ₀ (2 * m + 2) from rfl,
-      ih (by omega), ← clearState_blockGate_conj sp (hd _ h) (hU _),
+      ih (by omega), ← clearState_blockGate_conj sp (hd _ h),
       clearState_clearState_of_imp (fun _ h => h), hpair _ h]
     rw [outBackWord.eq_2 C U Lm (m + 1), dite_eq_left h]
     simp only [conjTranspose_mul, Matrix.mul_assoc]
@@ -615,9 +615,6 @@ arXiv:1310.2984, Section 6, l.441–445): under the hypotheses of
 reads `0` on the spare blocks `s₁`, `s₂`, and on the other blocks it is the marginal of the Born
 law of the initial state conjugated by the word of the gates and links. -/
 theorem mixedBorn_idealState_outBack {U : Fin Nt → Matrix (K → F2) (K → F2) ℂ}
-    {Γ : Fin Nt → Symp K F2 → Symp K F2}
-    (hU : ∀ k p, ∃ c : ℂ, ‖c‖ = 1 ∧ U k * pmat (Symp.x p) (Symp.z p) =
-      c • (pmat (Symp.x (Γ k p)) (Symp.z (Γ k p)) * U k))
     {Lm : Fin B × Fin B → (Fin B × K → F2) ≃ₗ[F2] (Fin B × K → F2)}
     {lk : Fin B × Fin B → (Fin B → Symp K F2) → Fin B → Symp K F2}
     (hlk : ∀ k e, C.link k = some e → ∀ p,
@@ -631,7 +628,7 @@ theorem mixedBorn_idealState_outBack {U : Fin Nt → Matrix (K → F2) (K → F2
       ∑ y', if (fun i => if i = s₁ ∨ i = s₂ then 0 else y' i) = y then
         mixedBorn (outBackWord C U Lm (m + 1) * ρ₀ * (outBackWord C U Lm (m + 1))ᴴ) bas y'
       else 0 := by
-  rw [idealState_outBack C hU hlk hob hcl ρ₀ m hm, mixedBorn_clearState]
+  rw [idealState_outBack C hlk hob hcl ρ₀ m hm, mixedBorn_clearState]
 
 end OutBack
 

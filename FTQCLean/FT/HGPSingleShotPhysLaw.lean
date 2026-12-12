@@ -27,6 +27,7 @@ the outputs of the faulted towers are the pairs (`Spec.tvDist_towerLawIn_le`,
 * `Spec.engChoice`: the engine's choice of the adversary from its faults on the faulty cells.
 * `Spec.engKernel`: the adversary's kernel pushed to the engine.
 * `Spec.ctrl`: the controller's final read-outs at given points.
+* `Spec.ctrlF`: the controller's frames after the gates and its final read-outs.
 
 ## Main statements
 
@@ -34,6 +35,8 @@ the outputs of the faulted towers are the pairs (`Spec.tvDist_towerLawIn_le`,
   facts that the controller uses, and its Bell records are those of the noiseless run.
 * `Spec.physOut_record_eq_teleOut`: on every run, the controller's final read-out of a block
   live at the end is the engine's corrected output.
+* `Spec.physFrame_record`: on every run, the controller's frame after a gate is the frame kept
+  from the noiseless Bell records plus the engine's decoded Bell outcomes.
 * `Spec.engErr_congr`, `Spec.engSample_eq`: the engine's sector errors read only the faults of
   the cells. The tower residuals therefore do not enter the engine's choice.
 * `Spec.sum_kernel_map`, `Spec.sum_engKernel`: summing against the joint noise with the choice
@@ -305,6 +308,61 @@ theorem physOut_record_eq_teleOut (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H
   · rw [Submodule.mem_comap, map_add, E.rawR_record_zero_last rdo ω i]
     exact E.physFinalRec_add_idealRun_mem hL hcomm _ hi
 
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The controller's frame after a gate on the record of the physical circuit, through the
+tape quantities** (Gottesman `arXiv:1310.2984v3`, §§5–6): with a fault pattern `F` without faults
+on the encoding networks and a tape `ω`, the controller's frame on the output block of gate `k`
+right after gate `k` (`physFrame`), read by `rd`, is the frame kept from the noiseless Bell records
+`idealRec` of the tape quantities plus the engine's decoded Bell outcomes `sympMeasDec` of the
+error vectors `errX F`, `errZ F`, for frame maps preserving the stabilizers and a read-out
+vanishing on them. -/
+theorem physFrame_record (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
+    (hd : E.DataLive) (hL : E.LinkLive) (hc : E.PairSynFree) {Out : Type}
+    (rdo : (E.Lab → Bool) → Out) (F : (E.circ rdo).L → Fault)
+    (hF : E.EncFree (CSSLine.ext F)) (ω : (E.circ rdo).L → Bool)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
+    (hΓ : ∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H) {O : Type*} [AddCommGroup O]
+    [Module F2 O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
+    (k : Fin Nt) :
+    E.physFrame decS decS₁ (zDecS decS) (zDecS₁ decS₁) Γ rd
+        (CSSLine.ext ((E.circ rdo).record F ω)) k =
+      rd (E.chain.frameRun TeleChain.linkSymp Γ 0
+        (E.chain.idealRec TeleChain.linkSymp (E.tapeInit (CSSLine.ext ω))
+            (E.tapeAncL (CSSLine.ext ω)) (E.tapeAncR (CSSLine.ext ω)) + fun k =>
+          sympMeasDec H E.chain (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁
+            (E.errX (CSSLine.ext F)) (E.errZ (CSSLine.ext F))
+            (E.chain.measTime k, (E.chain.gate k).anc₁)
+            (E.chain.measTime k, (E.chain.gate k).data)) (k + 1) (E.chain.gate k).anc₂) := by
+  have hcomm := E.hcomm_of_hgp hHX hHZ
+  have hS := E.stab_eq_hgpSympStab hHX hHZ
+  unfold physFrame ctrlFrame
+  rw [E.bellDec_record hHX hHZ hd hL rdo F hF ω decS decS₁
+    (E.idealRec_record_zero rdo hd hcomm hc ω)]
+  set c' := E.bellRecP (CSSLine.ext ((E.circ rdo).record 0 ω))
+  set c := E.chain.idealRec TeleChain.linkSymp (E.tapeInit (CSSLine.ext ω))
+    (E.tapeAncL (CSSLine.ext ω)) (E.tapeAncR (CSSLine.ext ω))
+  set D : Fin Nt → Symp (Qb κ ι) F2 := fun k =>
+    sympMeasDec H E.chain (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁
+      (E.errX (CSSLine.ext F)) (E.errZ (CSSLine.ext F))
+      (E.chain.measTime k, (E.chain.gate k).anc₁) (E.chain.measTime k, (E.chain.gate k).data)
+  have hcs : ∀ k, c' k + c k ∈ E.stab := fun k => by
+    simp only [c', c]
+    rw [E.bellRecP_record_zero rdo ω]
+    exact E.physBellRec_add_idealRec_mem hL hcomm _ (E.cnotAt_of_dataLive hd k)
+  have hcc : c' + D = (c + D) + (c' + c) := funext fun k => by
+    simp only [Pi.add_apply]
+    conv_lhs => rw [f2_eq_add_add (c' k) (c k)]
+    abel
+  have he := E.chain.frameRun_zero_mem TeleChain.linkSymp E.stab
+    (fun e F hF i => TeleChain.linkSymp_mem_sumStab _ _ e F hF i) Γ
+    (fun k s hs => by rw [hS] at hs ⊢; exact hΓ k s hs) (c' + c) hcs (k + 1) (E.chain.gate k).anc₂
+  rw [hS] at he
+  rw [hcc, E.chain.frameRun_add TeleChain.linkSymp TeleChain.linkSymp_add, map_add,
+    hrd _ he, add_zero]
+
 /-! ### The tape quantities -/
 
 /-- The tape quantities read only the labels of the circuit: the points of the pairs on the
@@ -496,5 +554,16 @@ def ctrl (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) �
     [Module F2 O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (fin : Finset (Fin (T + 1) × Fin B))
     (rec : E.Lab → Bool) : fin → O :=
   fun m => E.physOut decS decS₁ (zDecS decS) (zDecS₁ decS₁) Γ rd rec m.1
+
+/-- **The controller's frames and final read-outs**: the frames `physFrame` on the output block of
+every gate right after the gate, with the `Z` decoders `zDecS decS`, `zDecS₁ decS₁`, together
+with the final read-outs `ctrl` at the read-out points `fin`. -/
+def ctrlF (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2) {O : Type*} [AddCommGroup O]
+    [Module F2 O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (fin : Finset (Fin (T + 1) × Fin B))
+    (rec : E.Lab → Bool) : (Fin Nt → O) × (fin → O) :=
+  (fun k => E.physFrame decS decS₁ (zDecS decS) (zDecS₁ decS₁) Γ rd rec k,
+    E.ctrl decS decS₁ Γ rd fin rec)
 
 end SingleShotBlocks.Phys.Spec

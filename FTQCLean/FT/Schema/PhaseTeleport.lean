@@ -331,6 +331,30 @@ theorem sum_ppCoef_conj_mul
   simp only [sum_ppCoef_conj_ppoB_mul hU]
   simp only [Finset.mul_sum, mul_assoc]
 
+/-- **Expansion of a gate with spectators in the phase-point operators**: for any matrix `V` on
+`ι`, the coefficients of `(V ⊗ 1) ρ (V ⊗ 1)†`, weighted by `G` at the restrictions of the point
+to `ι` and to `κ`, are the sum over the points `d` of `ρ` of the coefficient of `ρ` at `d` times
+the coefficients of `V A(d_ι) V†`, weighted by `G` with the unchanged point `d_κ` on `κ`. -/
+theorem sum_ppCoef_conj_spectator_mul_eq {κ : Type} [Fintype κ] [DecidableEq κ]
+    (V : Matrix (ι → F2) (ι → F2) ℂ) (ρ : Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ)
+    (G : Symp ι F2 → Symp κ F2 → ℂ) :
+    ∑ x, ∑ z, ppCoef (sumTensor V 1 * ρ * (sumTensor V 1)ᴴ) x z *
+        G (bpt (x ∘ Sum.inl) (z ∘ Sum.inl)) (bpt (x ∘ Sum.inr) (z ∘ Sum.inr)) =
+      ∑ x, ∑ z, ppCoef ρ x z * ∑ x', ∑ z',
+        ppCoef (V * ppoB (x ∘ Sum.inl) (z ∘ Sum.inl) * Vᴴ) x' z' *
+          G (bpt x' z') (bpt (x ∘ Sum.inr) (z ∘ Sum.inr)) := by
+  rw [sum_ppCoef_conj_mul_eq (sumTensor V 1) ρ fun x z =>
+    G (bpt (x ∘ Sum.inl) (z ∘ Sum.inl)) (bpt (x ∘ Sum.inr) (z ∘ Sum.inr))]
+  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun z _ => ?_
+  congr 1
+  obtain ⟨a, b, rfl⟩ : ∃ a b, x = Sum.elim a b := ⟨_, _, (Sum.elim_comp_inl_inr x).symm⟩
+  obtain ⟨a', b', rfl⟩ : ∃ a b, z = Sum.elim a b := ⟨_, _, (Sum.elim_comp_inl_inr z).symm⟩
+  rw [ppoB_elim, conjTranspose_sumTensor, sumTensor_mul, sumTensor_mul, conjTranspose_one,
+    Matrix.one_mul, Matrix.mul_one, sum_sumArrow]
+  simp only [sum_sumArrow, Sum.elim_comp_inl, Sum.elim_comp_inr, ppCoef_sumTensor, ppCoef_ppoB,
+    ite_and, mul_ite, ite_mul, mul_zero, zero_mul, mul_one, Finset.sum_ite_irrel,
+    Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+
 /-- **One step of gate teleportation with spectators** (Gottesman arXiv:1310.2984, Section 6,
 l.441). The data register `ι` is part of the register `ι ⊕ κ`, the gate `U ⊗ 1` acts on `ι`
 only, and `U` normalizes the Pauli operators with the frame map `Γ`. Then the coefficients of
@@ -347,21 +371,71 @@ theorem sum_ppCoef_conj_spectator_mul {κ : Type} [Fintype κ] [DecidableEq κ]
         ppCoef (teleState U) (Sum.elim x₁ x₂) (Sum.elim z₁ z₂) *
           G (Γ (bpt x₁ z₁) + bpt x₂ z₂ + Γ (bpt (x ∘ Sum.inl) (z ∘ Sum.inl)))
             (bpt (x ∘ Sum.inr) (z ∘ Sum.inr)) := by
-  rw [sum_ppCoef_conj_mul_eq (sumTensor U 1) ρ fun x z =>
-    G (bpt (x ∘ Sum.inl) (z ∘ Sum.inl)) (bpt (x ∘ Sum.inr) (z ∘ Sum.inr))]
-  simp only [← Finset.mul_sum, mul_assoc]
+  rw [sum_ppCoef_conj_spectator_mul_eq U ρ G]
   refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun z _ => ?_
-  congr 1
-  obtain ⟨a, b, rfl⟩ : ∃ a b, x = Sum.elim a b := ⟨_, _, (Sum.elim_comp_inl_inr x).symm⟩
-  obtain ⟨a', b', rfl⟩ : ∃ a b, z = Sum.elim a b := ⟨_, _, (Sum.elim_comp_inl_inr z).symm⟩
-  rw [ppoB_elim, conjTranspose_sumTensor, sumTensor_mul, sumTensor_mul, conjTranspose_one,
-    Matrix.one_mul, Matrix.mul_one, sum_sumArrow]
-  simp only [sum_sumArrow, Sum.elim_comp_inl, Sum.elim_comp_inr, ppCoef_sumTensor, ppCoef_ppoB,
-    ite_and, mul_ite, ite_mul, mul_zero, zero_mul, mul_one, Finset.sum_ite_irrel,
-    Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true, ← Matrix.mul_assoc]
-  exact sum_ppCoef_conj_ppoB_mul hU a a' fun p => G p (bpt b b')
+  rw [sum_ppCoef_conj_ppoB_mul hU _ _ fun p => G p _]
+  simp only [Finset.mul_sum, mul_assoc]
 
 end Teleport
+
+/-! ### Gate teleportation with a recorded Bell outcome -/
+
+section Bell
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+
+/-- **The gate applied by a teleportation with Bell outcome `m`**: teleporting through
+`(I ⊗ U)|Φ⟩` with the Bell outcome `m` and the Pauli correction `Γ m` applies
+`X^{Γ m} U X^m` (with `X^m` the Pauli operator `X^a Z^b` of `m = (a | b)`) to the data
+(Gottesman arXiv:1310.2984, Section 6, l.441). For a Pauli normaliser `U` with frame map `Γ` it is
+`U` up to a phase; in general it depends on `m`. -/
+noncomputable def bellGate (U : Matrix (ι → F2) (ι → F2) ℂ) (Γ : Symp ι F2 → Symp ι F2)
+    (m : Symp ι F2) : Matrix (ι → F2) (ι → F2) ℂ :=
+  pmat (Symp.x (Γ m)) (Symp.z (Γ m)) * U * pmat (Symp.x m) (Symp.z m)
+
+/-- **One step of gate teleportation with its Bell outcome**, for any gate `U` and any additive
+frame map `Γ` (Gottesman arXiv:1310.2984, Section 6, l.441). The coefficients of the
+vectorization state `Φ_U` at the pair point `(u₁, u₂)`, weighted by `G` at the Bell outcome
+`u₁ + d` of the data point `d` and at the corrected output point `Γ u₁ + u₂ + Γ d`, are `4^{-n}`
+times the sum over the Bell outcomes `m` of the coefficients of `V_m A(d) V_m†`,
+`V_m = X^{Γ m} U X^m` (`PhaseTeleport.bellGate`), weighted by `G` at `m` and at the output
+point. No Pauli normaliser hypothesis is needed. -/
+theorem sum_ppCoef_teleState_bell (U : Matrix (ι → F2) (ι → F2) ℂ)
+    (Γ : Symp ι F2 → Symp ι F2) (hΓ : ∀ p q, Γ (p + q) = Γ p + Γ q) (x z : ι → Bool)
+    (G : Symp ι F2 → Symp ι F2 → ℂ) :
+    ∑ x₁, ∑ z₁, ∑ x₂, ∑ z₂, ppCoef (teleState U) (Sum.elim x₁ x₂) (Sum.elim z₁ z₂) *
+        G (bpt x₁ z₁ + bpt x z) (Γ (bpt x₁ z₁) + bpt x₂ z₂ + Γ (bpt x z)) =
+      ((2 : ℂ) ^ Fintype.card ι)⁻¹ ^ 2 * ∑ a, ∑ b, ∑ x', ∑ z',
+        ppCoef (bellGate U Γ (bpt a b) * ppoB x z * (bellGate U Γ (bpt a b))ᴴ) x' z' *
+          G (bpt a b) (bpt x' z') := by
+  rw [← sum_add_right _ x z, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  have hm : bpt (a + x) (b + z) + bpt x z = bpt a b := by
+    rw [bpt_add, add_assoc, F2.vec_add_self, add_zero]
+  have hA : ppoB (a + x) (b + z) = pmat (toF a) (toF b) * ppoB x z * (pmat (toF a) (toF b))ᴴ := by
+    rw [pmat_conj_ppoB, add_comm x a, add_comm z b]
+  have hV : bellGate U Γ (bpt a b) * ppoB x z * (bellGate U Γ (bpt a b))ᴴ =
+      pmat (Symp.x (Γ (bpt a b))) (Symp.z (Γ (bpt a b))) * (U * ppoB (a + x) (b + z) * Uᴴ) *
+        (pmat (Symp.x (Γ (bpt a b))) (Symp.z (Γ (bpt a b))))ᴴ := by
+    rw [hA, bellGate]
+    simp only [conjTranspose_mul, Matrix.mul_assoc]
+    rfl
+  rw [← sum_add_right _ (ofF (Symp.x (Γ (bpt a b)))) (ofF (Symp.z (Γ (bpt a b)))),
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun x' _ => ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun z' _ => ?_
+  have hG : Γ (bpt (a + x) (b + z)) +
+      bpt (x' + ofF (Symp.x (Γ (bpt a b)))) (z' + ofF (Symp.z (Γ (bpt a b)))) +
+      Γ (bpt x z) = bpt x' z' := by
+    rw [bpt_add, bpt_add, bpt_ofF, hΓ, add_right_comm (Γ (bpt a b) + Γ (bpt x z)),
+      add_assoc (Γ (bpt a b)),
+      F2.vec_add_self, add_zero, add_comm (Γ (bpt a b)), add_assoc, F2.vec_add_self, add_zero]
+  rw [ppCoef_teleState, hm, hG, hV, ← ppCoef_pmat_conj, toF_ofF, toF_ofF, mul_assoc]
+
+end Bell
 
 /-! ### Gates permuting the computational basis -/
 
