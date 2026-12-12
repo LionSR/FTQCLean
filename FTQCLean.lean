@@ -1183,6 +1183,7 @@ import FTQCLean.ForMathlib.Combinatorics.TutteBerge
 import FTQCLean.ForMathlib.Combinatorics.Moon
 import FTQCLean.ForMathlib.FiniteField.IrreducibleCount
 import FTQCLean.ForMathlib.FiniteField.ConicCount
+import FTQCLean.ForMathlib.FiniteField.DiagonalForm
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
