@@ -567,5 +567,98 @@ theorem compiled_shiftAtCut_recovery (before after : List (I × I)) (j₀ i₀ :
   exact (RepeatedExtraction.shiftAtCut_coordinateRecovery before after j₀ i₀ a b hn hall α hα
     hk hkm hq c e replacement targets hc ht he order ho hoa).2 j hj
 
+/-- The two live word ports. Every other port is report or scratch. -/
+def wordPort (s : Site I p) : Prop :=
+  s.2 = Sum.inr 0 ∨ s.2 = Sum.inr 1
+
+instance (s : Site I p) : Decidable (wordPort s) := by
+  unfold wordPort
+  infer_instance
+
+/-- Two received words can vary without changing any report, compiler
+ancilla, or terminal scratch wire. -/
+theorem reported_off_words (C : LinearCode (ZMod p) I) (q : ℕ)
+    (raw : Raw I p) (a b : Word I p × Word I p) (s : Site I p)
+    (hs : ¬ wordPort s) :
+    reported C q (a, raw) s = reported C q (b, raw) s := by
+  rcases s with ⟨i, t⟩
+  cases t with
+  | inl t => rfl
+  | inr k =>
+    have h : ¬ (k = 0 ∨ k = 1) := by
+      simpa [wordPort] using hs
+    simp [reported, extra, (not_or.mp h).1, (not_or.mp h).2]
+
+/-- At every other physical address the terminal gates restore the report
+configuration exactly. This includes all compiler ancillas and work dits. -/
+theorem reportAndUse_off_words (C : LinearCode (ZMod p) I) (q : ℕ)
+    (order : List I) (hn : order.Nodup) (hall : ∀ i, i ∈ order)
+    (a : Word I p × Word I p) (raw : Raw I p) (s : Site I p)
+    (hs : ¬ wordPort s) :
+    schedulePerm (reportAndUse C q order) (prepared (a, raw)) s =
+      reported C q (a, raw) s := by
+  classical
+  by_cases hrange : s ∈ Set.range (recoverySites (I := I) (p := p))
+  · obtain ⟨⟨j, t⟩, rfl⟩ := hrange
+    let extracted := RepeatedExtraction.wordBasis.symm (a.1, raw)
+    let coord := RepeatedExtraction.coordinateInputs C q extracted a.2
+    have h := congrFun (reportAndUse_terminal C q order hn hall extracted a.2) (j, t)
+    have hrep := congrFun (reported_terminal C q extracted a.2) (j, t)
+    change schedulePerm (reportAndUse C q order) (prepared (a, raw))
+        (recoverySites (j, t)) = schedulePerm (CoordinateRecovery.recoverySchedule order) coord
+          (j, t) at h
+    change reported C q (a, raw) (recoverySites (j, t)) = coord (j, t) at hrep
+    rw [h, hrep, CoordinateRecovery.recoverySchedule_apply order hn j (hall j)]
+    have hdata : (j, t) ≠ ((j, .data) : CoordinateRecovery.Site I) := by
+      intro he
+      apply hs
+      rw [he]
+      exact Or.inl rfl
+    have hres : (j, t) ≠ ((j, .replacement) : CoordinateRecovery.Site I) := by
+      intro he
+      apply hs
+      rw [he]
+      exact Or.inr rfl
+    have hw : coord (j, .work) = 0 := rfl
+    by_cases hreject : q < hammingNorm (correctionLeader C (raw j))
+    · have hbit : coord (j, .reject) = 1 := ite_eq_left hreject
+      rw [CoordinateRecovery.laneSchedule_reject j coord hbit hw,
+        Function.update_of_ne hres, Function.update_of_ne hdata]
+    · have hbit : coord (j, .reject) = 0 := ite_eq_right hreject
+      rw [CoordinateRecovery.laneSchedule_accept j coord hbit hw, Function.update_of_ne hdata]
+  · rw [reportAndUse, schedulePerm_append, reportSchedule_prepared C q order hn hall]
+    apply schedule_preserves_site
+    intro g hg hmem
+    obtain ⟨g', _, rfl⟩ := List.mem_map.mp hg
+    rw [FeedbackGate.embed_ports] at hmem
+    obtain ⟨t, _, ht⟩ := Finset.mem_map.mp hmem
+    exact hrange ⟨t, ht⟩
+
+/-- Reading both terminal words suffices to reconstruct every physical
+output address at fixed raw data. -/
+theorem reportAndUse_reported (C : LinearCode (ZMod p) I) (q : ℕ)
+    (order : List I) (hn : order.Nodup) (hall : ∀ i, i ∈ order)
+    (a : Word I p × Word I p) (raw : Raw I p) :
+    let y := schedulePerm (reportAndUse C q order) (prepared (a, raw))
+    y = reported C q ((fun j => y (j, .inr 0), fun j => y (j, .inr 1)), raw) := by
+  dsimp only
+  funext s
+  by_cases hs : wordPort s
+  · rcases s with ⟨j, t⟩
+    change t = Sum.inr 0 ∨ t = Sum.inr 1 at hs
+    rcases hs with rfl | rfl <;> simp [reported, extra]
+  · rw [reportAndUse_off_words C q order hn hall a raw s hs]
+    exact reported_off_words C q raw _ _ s hs
+
+/-- The complete addressed report and terminal schedule on an allocated
+input, before tracing any physical register. -/
+theorem reportAndUse_amplitude {R : Type} [Fintype R] [DecidableEq R]
+    (C : LinearCode (ZMod p) I) (q : ℕ) (order : List I)
+    (ψ : R × Payload I p → ℂ) (r : R) (y : Basis I p) :
+    (withReference R (reportAndUse C q order)).mulVec (preparedKet ψ) (r, y) =
+      ∑ x : Payload I p,
+        if y = schedulePerm (reportAndUse C q order) (prepared x) then ψ (r, x) else 0 :=
+  addressed_prepared_branch _ _ _ _
+
 end PrivateReports
 end FTQCLean.AharonovBenOr
