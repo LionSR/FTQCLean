@@ -1101,6 +1101,7 @@ import FTQCLean.ForMathlib.Probability.Bernstein
 import FTQCLean.ForMathlib.Probability.Bennett
 import FTQCLean.ForMathlib.Probability.ChernoffBounds
 import FTQCLean.ForMathlib.Probability.ChiSquareDivergence
+import FTQCLean.ForMathlib.Probability.ChungErdos
 import FTQCLean.ForMathlib.Symplectic.Basic
 import FTQCLean.ForMathlib.Symplectic.Basis
 import FTQCLean.ForMathlib.Symplectic.Counting
