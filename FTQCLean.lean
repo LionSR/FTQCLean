@@ -1314,6 +1314,7 @@ import FTQCLean.ForMathlib.FiniteField.TotientAverage
 import FTQCLean.ForMathlib.FiniteField.SigmaAverage
 import FTQCLean.ForMathlib.FiniteField.SquarefreeDensity
 import FTQCLean.ForMathlib.FiniteField.KFreeDensity
+import FTQCLean.ForMathlib.FiniteField.CoprimeTuples
 import FTQCLean.ForMathlib.FiniteField.CoprimePairs
 import FTQCLean.ForMathlib.FiniteField.DirichletHyperbola
 import FTQCLean.ForMathlib.FiniteField.VonMangoldtMertens
