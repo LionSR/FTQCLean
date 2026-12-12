@@ -15,8 +15,10 @@ Let `R` be a domain containing a primitive `n`-th root of unity `ζ`.
 * `sum_nthRootsFinset`: the `n`-th roots of unity sum to `0` for `n > 1` (and to `1` for `n = 1`);
 * `sum_primitiveRoots` (**Gauss**): the primitive `n`-th roots of unity sum to the Möbius
   function `μ(n)`, by Möbius inversion of `∑_{d ∣ n} (sum of primitive d-th roots) = [n = 1]`;
-* `sum_generators_zmod`: in particular the primitive roots modulo a prime `p` sum to
-  `μ(p - 1) (mod p)`.
+* `sum_primitiveRoots_zmod`: in particular the primitive roots modulo a prime `p` sum to
+  `μ(p - 1) (mod p)`;
+* `prod_primitiveRoots`: for `n > 2` the primitive `n`-th roots multiply to `1`, since they pair
+  off as `{ζ, ζ⁻¹}` with `ζ ≠ ζ⁻¹`.
 -/
 
 open Finset Polynomial
@@ -83,5 +85,33 @@ theorem sum_primitiveRoots_zmod (p : ℕ) [Fact p.Prime] :
     have := (Fact.out : p.Prime).two_le
     omega
   exact sum_primitiveRoots hζ hp
+
+/-- For `n > 2` the primitive `n`-th roots of unity multiply to `1`. -/
+theorem prod_primitiveRoots {n : ℕ} (hn : 2 < n) : ∏ x ∈ primitiveRoots n R, x = 1 := by
+  have hn0 : 0 < n := by omega
+  have hmem : ∀ a ∈ primitiveRoots n R, IsPrimitiveRoot a n := fun a ha =>
+    (mem_primitiveRoots hn0).mp ha
+  refine prod_involution (fun a _ => a ^ (n - 1)) (fun a ha => ?_) (fun a ha _ => ?_)
+    (fun a ha => ?_) (fun a ha => ?_)
+  · rw [← pow_succ', Nat.sub_add_cancel (n := n) (m := 1) (by omega), (hmem a ha).pow_eq_one]
+  · intro h
+    have ha0 : a ≠ 0 := (hmem a ha).ne_zero hn0.ne'
+    have h2 : a ^ (n - 2) = 1 := by
+      have : a ^ (n - 2) * a = 1 * a := by
+        rw [← pow_succ, show n - 2 + 1 = n - 1 by omega, h, one_mul]
+      exact mul_right_cancel₀ ha0 this
+    exact (hmem a ha).pow_ne_one_of_pos_of_lt (by omega) (by omega) h2
+  · rw [mem_primitiveRoots hn0]
+    exact (hmem a ha).pow_of_coprime _ (by
+      have : (n - 1).Coprime n := by
+        rw [Nat.coprime_comm, Nat.coprime_self_sub_right (by omega)]
+        exact Nat.coprime_one_right n
+      exact this)
+  · rw [← pow_mul]
+    have : (n - 1) * (n - 1) = n * (n - 2) + 1 := by
+      obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
+      simp only [show k + 3 - 1 = k + 2 by omega, show k + 3 - 2 = k + 1 by omega]
+      ring
+    rw [this, pow_succ, pow_mul, (hmem a ha).pow_eq_one, one_pow, one_mul]
 
 end SumPrimitiveRoots
