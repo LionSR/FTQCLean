@@ -1303,6 +1303,7 @@ import FTQCLean.ForMathlib.FiniteField.PolyaVinogradov
 import FTQCLean.ForMathlib.FiniteField.MertensFirst
 import FTQCLean.ForMathlib.FiniteField.MertensSecond
 import FTQCLean.ForMathlib.FiniteField.HardyRamanujan
+import FTQCLean.ForMathlib.FiniteField.ElementaryEstimates
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
