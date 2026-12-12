@@ -1049,6 +1049,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.SpectralRadiusPow
 import FTQCLean.ForMathlib.LinearAlgebra.SchurTriangulation
 import FTQCLean.ForMathlib.LinearAlgebra.SimultaneousTriangularization
 import FTQCLean.ForMathlib.LinearAlgebra.KroneckerSpectrum
+import FTQCLean.ForMathlib.LinearAlgebra.DetExp
 import FTQCLean.ForMathlib.LinearAlgebra.MoorePenrose
 import FTQCLean.ForMathlib.LinearAlgebra.CompanionMatrix
 import FTQCLean.ForMathlib.LinearAlgebra.KyFanSubadditive
