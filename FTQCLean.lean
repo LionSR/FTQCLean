@@ -628,6 +628,7 @@ import FTQCLean.ForMathlib.Combinatorics.UnitDistance
 import FTQCLean.ForMathlib.Combinatorics.Khintchine
 import FTQCLean.ForMathlib.Combinatorics.GaleBerlekamp
 import FTQCLean.ForMathlib.Combinatorics.FareyFord
+import FTQCLean.ForMathlib.Combinatorics.CrossingLemma
 import FTQCLean.ForMathlib.Combinatorics.PropertyB
 import FTQCLean.ForMathlib.Combinatorics.SelfAvoidingWalks
 import FTQCLean.ForMathlib.Combinatorics.SelfAvoidingWalksBound
