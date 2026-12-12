@@ -717,6 +717,7 @@ import FTQCLean.ForMathlib.Combinatorics.KahnIndependent
 import FTQCLean.ForMathlib.Combinatorics.TriangleShearer
 import FTQCLean.ForMathlib.Combinatorics.Bregman
 import FTQCLean.ForMathlib.Combinatorics.LatinSquareCount
+import FTQCLean.ForMathlib.Combinatorics.MOLS
 import FTQCLean.ForMathlib.Combinatorics.GalvinTetali
 import FTQCLean.ForMathlib.Combinatorics.TriangleIntersecting
 import FTQCLean.ForMathlib.Combinatorics.Janson
