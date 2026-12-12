@@ -356,18 +356,20 @@ error a good tower leaves on an initial block is a state stabilizer, whose logic
 in the logical subspace of the initial state, and the uniform law on that subspace is invariant
 under the shift. The chain may carry links.
 
-\textbf{Scope restriction (frame reading; live blocks; $Z$ read-out; stored initial pairs).} In
+\textbf{Scope restriction (frame reading; live blocks; $Z$ read-out).} In
 this statement the record of a noisy run is taken to be the ideal record plus the decoded Pauli
 flips, the ideal tape independent of the noise sample, and the hypotheses on the ideal tape (zero
 syndrome of the initial points, the pair relation of every ancilla pair, uniform joint read-outs
 of the initial points) are assumed. For the physical circuit of the next paragraph this reading
 is derived and these hypotheses are discharged. The data block of every step and every block
 read at the end are alive; the final read-out is in the $Z$ basis; the pivot bases of the codes
-are data; the gates are logical CSS gates and the tower faults Pauli faults. The tower bound
-charges each initial block with the residual error of its tower at round $0$ and nothing else,
-so the pairs prepared by the initial towers wait from the end of their towers to round $0$
-without counted locations and without noise; their qubits are counted in the width from the
-first time step on. Blocks outside the initial pairs start without error.
+are data; the gates are logical CSS gates and the tower faults Pauli faults. The engine runs
+some rounds without gates before its first gate; initial pair $j$ is injected at round $pj$ of
+the engine, where $p$ is the length of a step, with the residual error of its tower
+(\leanid{SingleShotBlocks.TeleChain.initRound}). From then on its two blocks are extracted in
+every round, so the pair waits for the first gate as data blocks under noise and error
+correction, as logical qubits created early wait in \S7 of~\cite{G14} (line 517). Blocks
+outside the initial pairs start without error.
 
 \paragraph{The physical circuit.} One run of the engine is written as one noisy CSS circuit on
 the data qubits and a fresh bare ancilla for every check, block and round
@@ -376,7 +378,10 @@ boundary, the gate step (the encoding networks of the pairs injected in that rou
 one wait per qubit, and the transversal $\textsc{cnot}$s of the gates), in the fourth round of a
 step with a link the transversal \textsc{cnot} from the control block to the target block of the
 link when both are alive (\leanid{SingleShotBlocks.Phys.Spec.LinkAt}), and the staggered
-extraction slots of the live blocks. The comparison with the engine assumes that both blocks of
+extraction slots of the live blocks. A block is alive from the round its pair is injected, the
+ancilla pair of a gate when the gate starts and initial pair $j$ at round $pj$ before the first
+gate, up to its transversal measurement; an initial pair therefore waits for the first gate with
+noise and extraction in every round. The comparison with the engine assumes that both blocks of
 every link are alive in its round (\leanid{SingleShotBlocks.Phys.Spec.LinkLive}); on the engine
 the target of a link stays alive exactly when its control is, so without this assumption the
 engine and the circuit may differ at a link with a block that is not alive. A classical controller
@@ -442,8 +447,8 @@ covered, with no supply of magic states; the
 gates and the towers run one after the other; the syndromes are extracted with bare ancillas,
 the $Z$-type checks of a slot first
 (\texttt{docs/paper-gaps/gottesman\_bare\_ancilla\_extraction.tex});
-the final read-out is in the $Z$ basis; the codes of the initial pairs have no syndrome; the
-stored initial pairs wait without locations and without noise; classical computation takes no
+the final read-out is in the $Z$ basis; the codes of the initial pairs have no syndrome;
+classical computation takes no
 time step and no location; the initial preparations of the data qubits carry no counted
 location; and the bound $N_t+N_i\le W^{\beta_t}$ on the number of
 towers leaves room for a gate and an initial pair only when $\beta_t\ge1$. The logical circuits
@@ -466,7 +471,7 @@ restrictions of the run and of the physical circuit (an adversary choosing as a 
 fault path only, Pauli faults, the Pauli frames of the towers applied as a shift of the
 controller's input, the tower outputs identified with the qubits of the blocks without transfer
 locations, logical CSS gates only, sequential gates, bare ancillas with the
-$Z$-type checks of a slot first, $Z$ read-out, stored initial pairs without noise, uncounted classical
+$Z$-type checks of a slot first, $Z$ read-out, uncounted classical
 computation, and $\beta_t\ge1$ for the existence of a protocol).
 
 \begin{thebibliography}{3}

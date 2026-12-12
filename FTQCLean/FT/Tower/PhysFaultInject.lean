@@ -13,8 +13,8 @@ import FTQCLean.FT.HGPSingleShotTeleportPrep
 For the physical circuit of one run of the single-shot engine (`SingleShotBlocks.Phys.Spec`), the
 injected flips `Spec.injE` of a fault pattern are the injected errors (`CircuitMemory.pairInjX`,
 `CircuitMemory.pairInjZ`) of the faults of the injection waits of the pairs, placed along the
-placements of the engine (`TeleChain.pl` for the ancilla pairs of the gates, `initPl` for the
-initial pairs; Gottesman `arXiv:1310.2984v3`, §6).
+placements of the engine (`TeleChain.pl` for the ancilla pairs of the gates, `initPl` at the
+rounds `TeleChain.initRound` for the initial pairs; Gottesman `arXiv:1310.2984v3`, §§6–7).
 
 ## Main statements
 
@@ -34,33 +34,35 @@ namespace SingleShotBlocks.Phys.Spec
 variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q]
   (E : Spec B T Nt Ni Q CX CZ) (F : E.Lab → Fault)
 
-theorem pairRound_lt (hT : 0 < T) (c : Fin (Nt + Ni)) : E.pairRound c < T := by
+theorem pairRound_lt (c : Fin (Nt + Ni)) : E.pairRound c < T := by
   rcases E.pairRound_cases c with ⟨k, -, h, -⟩ | ⟨j, -, h, -⟩
   · rw [h]
     exact (E.chain.round k).isLt
   · rw [h]
-    exact hT
+    exact (E.chain.initRound E.init_le j).isLt
 
 /-- **The placement of pair `c`**: its two halves on the qubits of its two blocks, at the engine
 index `0` of its round. -/
-def injPl {C : Type} (hT : 0 < T) (c : Fin (Nt + Ni)) (o : Q ⊕ Q) :
+def injPl {C : Type} (c : Fin (Nt + Ni)) (o : Q ⊕ Q) :
     ExtLoc (Fin B × Q) (Fin B × C) (E.s * E.S₀) T :=
   .inl ((Sum.elim (fun _ => E.pairFst c) (fun _ => E.pairSnd c) o, Sum.elim id id o), 0,
-    ⟨E.pairRound c, E.pairRound_lt hT c⟩)
+    ⟨E.pairRound c, E.pairRound_lt c⟩)
 
-theorem injPl_castAdd {C : Type} (hT : 0 < T) (k : Fin Nt) :
-    E.injPl (C := C) hT (Fin.castAdd Ni k) = E.chain.pl k := by
+theorem injPl_castAdd {C : Type} (k : Fin Nt) :
+    E.injPl (C := C) (Fin.castAdd Ni k) = E.chain.pl k := by
   funext o
   simp [injPl, TeleChain.pl, pairFst, pairSnd, pairRound, TeleChain.round]
 
-theorem injPl_natAdd {C : Type} (hT : 0 < T) (j : Fin Ni) :
-    E.injPl (C := C) hT (Fin.natAdd Nt j) = initPl hT E.init₁ E.init₂ j := by
+theorem injPl_natAdd {C : Type} (j : Fin Ni) :
+    E.injPl (C := C) (Fin.natAdd Nt j) =
+      initPl (E.chain.initRound E.init_le) E.init₁ E.init₂ j := by
   funext o
-  simp [injPl, initPl, pairFst, pairSnd, pairRound]
+  simp [injPl, initPl, pairFst, pairSnd, pairRound, TeleChain.initRound]
 
 /-- **The placements of the pairs are those of the engine.** -/
-theorem injPl_eq_append {C : Type} (hT : 0 < T) :
-    E.injPl (C := C) hT = Fin.append (fun k => E.chain.pl k) (initPl hT E.init₁ E.init₂) := by
+theorem injPl_eq_append {C : Type} :
+    E.injPl (C := C) = Fin.append (fun k => E.chain.pl k)
+      (initPl (E.chain.initRound E.init_le) E.init₁ E.init₂) := by
   funext c
   induction c using Fin.addCases with
   | left k => rw [injPl_castAdd, Fin.append_left]
@@ -83,9 +85,9 @@ theorem injVec_zCoord (c : Fin (Nt + Ni)) (o : Q ⊕ Q) :
   rfl
 
 /-- A function of the qubits of a pair summed over the qubits placed at one engine location. -/
-theorem sum_injPl {C : Type} [DecidableEq C] (hT : 0 < T) (c : Fin (Nt + Ni)) (g : Q ⊕ Q → F2)
+theorem sum_injPl {C : Type} [DecidableEq C] (c : Fin (Nt + Ni)) (g : Q ⊕ Q → F2)
     (e : ExtLoc (Fin B × Q) (Fin B × C) (E.s * E.S₀) T) :
-    ∑ o with E.injPl hT c o = e, g o =
+    ∑ o with E.injPl c o = e, g o =
       match e with
       | .inl ((i, q), k, t) => if (k : ℕ) = 0 then
           (if E.pairRound c = t then (if E.pairFst c = i then g (.inl q) else 0) +
@@ -99,7 +101,7 @@ theorem sum_injPl {C : Type} [DecidableEq C] (hT : 0 < T) (c : Fin (Nt + Ni)) (g
       rw [ite_eq_left hk]
       by_cases ht : E.pairRound c = t
       · rw [ite_eq_left ht]
-        have ht' : (⟨E.pairRound c, E.pairRound_lt hT c⟩ : Fin T) = t := Fin.ext ht
+        have ht' : (⟨E.pairRound c, E.pairRound_lt c⟩ : Fin T) = t := Fin.ext ht
         simp only [ht', and_true]
         congr 1 <;> split_ifs with h <;> simp [h, eq_comm]
       · rw [ite_eq_right ht, sum_eq_zero, sum_eq_zero, add_zero] <;>
@@ -110,11 +112,11 @@ theorem sum_injPl {C : Type} [DecidableEq C] (hT : 0 < T) (c : Fin (Nt + Ni)) (g
 
 /-- **The injected `X` flips are the injected `X` errors of the pairs** along their placements
 (Gottesman `arXiv:1310.2984v3`, §6). -/
-theorem injE_false_eq {C : Type} [DecidableEq C] (hT : 0 < T) :
-    E.injE (C := C) false F = ∑ c, pairInjX (E.injPl hT c) (E.injVec F c) := by
+theorem injE_false_eq {C : Type} [DecidableEq C] :
+    E.injE (C := C) false F = ∑ c, pairInjX (E.injPl c) (E.injVec F c) := by
   funext e
   rw [Finset.sum_apply]
-  simp only [pairInjX, injVec_xCoord, E.sum_injPl hT]
+  simp only [pairInjX, injVec_xCoord, E.sum_injPl]
   rcases e with ⟨⟨i, q⟩, k, t⟩ | e
   · simp only [injE, injFlip, pfl, Bool.cond_false]
     split_ifs with hk
@@ -124,11 +126,11 @@ theorem injE_false_eq {C : Type} [DecidableEq C] (hT : 0 < T) :
 
 /-- **The injected `Z` flips are the injected `Z` errors of the pairs** along their placements
 (Gottesman `arXiv:1310.2984v3`, §6). -/
-theorem injE_true_eq {C : Type} [DecidableEq C] (hT : 0 < T) :
-    E.injE (C := C) true F = ∑ c, pairInjZ (E.injPl hT c) (E.injVec F c) := by
+theorem injE_true_eq {C : Type} [DecidableEq C] :
+    E.injE (C := C) true F = ∑ c, pairInjZ (E.injPl c) (E.injVec F c) := by
   funext e
   rw [Finset.sum_apply]
-  simp only [pairInjZ, injVec_zCoord, E.sum_injPl hT]
+  simp only [pairInjZ, injVec_zCoord, E.sum_injPl]
   rcases e with ⟨⟨i, q⟩, k, t⟩ | e
   · simp only [injE, injFlip, pfl, Bool.cond_true]
     split_ifs with hk

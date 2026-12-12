@@ -63,9 +63,8 @@ adversary's kernel that depends on the fault set only, the Pauli frames of the t
 a shift of the controller's record, syndromes extracted with bare ancillas, the `X` checks first
 (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`), only logical CSS gates, the gates run
 one after the other, the outputs of the towers are the qubits of the blocks without transfer
-locations, the initial pairs wait without noise from the end of their towers to round `0`, the
-final read-out is in the `Z` basis, and classical computation takes no time step and no
-location; in addition, the initial preparations of the data qubits carry no counted location
+locations, the final read-out is in the `Z` basis, and classical computation takes no time step
+and no location; in addition, the initial preparations of the data qubits carry no counted location
 (`docs/paper-gaps/gottesman_unencoding.tex`).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
@@ -148,22 +147,19 @@ structure PhysData where
   τZ : ι × κ → Qb κ ι → Fin Pr.S₀
   xFirst : XFirst (hgpHX H H) (hgpHZ H H) τX τZ
 
-/-- The two blocks of an initial pair are distinct when the initial blocks are distinct. -/
-theorem init_ne_of_injective (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂))
-    (j : Fin Ni) : Pr.init₁ j ≠ Pr.init₂ j := fun h =>
-  Sum.inl_ne_inr (hinj (a₁ := .inl j) (a₂ := .inr j) h)
-
 /-- **The physical circuit of a protocol** (Gottesman `arXiv:1310.2984v3`, §§3–6): the chain of
 teleported gates, the initial pairs and the codes of the pairs of `Pr` (the ancilla pairs of the
 gates, then the initial pairs), the checks of `hgp H H`, the `s` slots of `S₀` steps of `Pr`
 assigned to the blocks by `modSlot`, and the encoding networks and extraction slot of `d`. The
-initial blocks are distinct (`hinj`). -/
+initial blocks are distinct (`hinj`), and initial pair `j` is injected at round `period j`, before
+the first gate starts at round `period Ni`. -/
 def physSpec (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (d : Pr.PhysData) :
     Phys.Spec B Pr.rounds Nt Ni (Qb κ ι) (κ × ι) (ι × κ) where
   chain := Pr.chain
   init₁ := Pr.init₁
   init₂ := Pr.init₂
-  init_ne := Pr.init_ne_of_injective hinj
+  init_inj := hinj
+  init_le := le_rfl
   code := Pr.code
   enc := d.enc
   HX := hgpHX H H

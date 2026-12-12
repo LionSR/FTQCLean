@@ -116,7 +116,7 @@ theorem teleOut_eq_idealOut_of_good {H : Matrix κ ι F2} {C : TeleChain B T Nt}
     {p : Fin Nt → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2}
     (hgood : TeleFrameGood H C fin τX τZ decS decS₁ Γ a b p) (F0 : Fin B → Symp (Qb κ ι) F2)
     (c : Fin Nt → Symp (Qb κ ι) F2) (fid : Fin (T + 1) × Fin B → Symp (Qb κ ι) F2)
-    {m : Fin (T + 1) × Fin B} (hm : m ∈ fin) (hlate : C.period * Nt ≤ m.1) :
+    {m : Fin (T + 1) × Fin B} (hm : m ∈ fin) (hlate : C.start + C.period * Nt ≤ m.1) :
     teleOut H C τX τZ decS decS₁ Γ rd F0 c fid a b m = idealOut C Γ rd F0 c fid m :=
   rd_add_eq_of_mem hrd _ _ _ _ ((hgood c F0).2 m hm hlate)
 
@@ -216,7 +216,7 @@ theorem tvDist_le_of_failure_le {H : Matrix κ ι F2} {ℓ : ℕ} {p ε : ℝ} (
     (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
     (F0 : R → Fin B → Symp (Qb κ ι) F2) (c : R → Fin Nt → Symp (Qb κ ι) F2)
     (fid : R → Fin (T + 1) × Fin B → Symp (Qb κ ι) F2)
-    (hfin : ∀ m ∈ fin, C.period * Nt ≤ m.1) :
+    (hfin : ∀ m ∈ fin, C.start + C.period * Nt ≤ m.1) :
     tvDist
       (pushforward
         (fun ωr : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
@@ -296,7 +296,7 @@ theorem TeleCSSBound.tvDist_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : �
     (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
     (F0 : R → Fin B → Symp (Qb κ ι) F2) (c : R → Fin Nt → Symp (Qb κ ι) F2)
     (fid : R → Fin (T + 1) × Fin B → Symp (Qb κ ι) F2)
-    (hfin : ∀ m ∈ fin, C.period * Nt ≤ m.1) :
+    (hfin : ∀ m ∈ fin, C.start + C.period * Nt ≤ m.1) :
     tvDist
       (pushforward
         (fun ωr : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)

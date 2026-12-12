@@ -90,22 +90,28 @@ theorem eq_of_period_mul_add_eq {k k' r : ℕ} (h : C.period * k + r = C.period 
 /-- **The gate step keeps the error of a block** that is not reset and not the target of the
 transversal `CNOT` of a gate or of a link in that round. -/
 theorem blin_mat_of_forall (rev : Bool) {t : ℕ} {i : Fin B}
-    (h0 : ∀ k : Fin Nt, C.period * k = t → i ≠ (C.gate k).anc₁ ∧ i ≠ (C.gate k).anc₂)
-    (h1 : ∀ k : Fin Nt, C.period * k + 1 = t → i ≠ (C.gate k).tgt rev)
-    (h2 : ∀ k : Fin Nt, C.period * k + 2 = t → i ≠ (C.gate k).data ∧ i ≠ (C.gate k).anc₁)
-    (h3 : ∀ k : Fin Nt, C.period * k + 3 = t → ∀ e, C.link k = some e → i ≠ (linkPair rev e).2)
+    (h0 : ∀ k : Fin Nt, C.start + C.period * k = t → i ≠ (C.gate k).anc₁ ∧ i ≠ (C.gate k).anc₂)
+    (h1 : ∀ k : Fin Nt, C.start + C.period * k + 1 = t → i ≠ (C.gate k).tgt rev)
+    (h2 : ∀ k : Fin Nt, C.start + C.period * k + 2 = t →
+      i ≠ (C.gate k).data ∧ i ≠ (C.gate k).anc₁)
+    (h3 : ∀ k : Fin Nt, C.start + C.period * k + 3 = t → ∀ e, C.link k = some e →
+      i ≠ (linkPair rev e).2)
     (u : Fin B × Q → F2) (q : Q) : blin (C.mat rev t) u (i, q) = u (i, q) := by
   unfold mat
   split_ifs with h hr3
-  · have ht : C.period * (t / C.period) + t % C.period = t := Nat.div_add_mod t C.period
-    set k : Fin Nt := ⟨t / C.period, h⟩ with hk
+  · have ht : C.period * ((t - C.start) / C.period) + (t - C.start) % C.period = t - C.start :=
+      Nat.div_add_mod _ C.period
+    have hs := h.1
+    set k : Fin Nt := ⟨(t - C.start) / C.period, h.2⟩ with hk
     rcases hl : C.link k with _ | e
     · rw [C.linkMat_of_none rev hl, blin_resetSetMat_empty]
     · rw [C.linkMat_of_some rev hl]
       refine blin_cnotLayerMat_ne (fun c hc => h3 k (by simp only [hk]; omega) e hl ?_) u q
       exact congrArg Prod.snd (mem_singleton.1 hc)
-  · have ht : C.period * (t / C.period) + t % C.period = t := Nat.div_add_mod t C.period
-    set k : Fin Nt := ⟨t / C.period, h⟩ with hk
+  · have ht : C.period * ((t - C.start) / C.period) + (t - C.start) % C.period = t - C.start :=
+      Nat.div_add_mod _ C.period
+    have hs := h.1
+    set k : Fin Nt := ⟨(t - C.start) / C.period, h.2⟩ with hk
     unfold TeleGate.stepMat
     split_ifs with r0 r1 r2
     · obtain ⟨a1, a2⟩ := h0 k (by simp only [hk]; omega)
@@ -122,7 +128,7 @@ theorem blin_mat_of_forall (rev : Bool) {t : ℕ} {i : Fin B}
 /-- The injection round of step `k` resets its ancilla blocks. -/
 theorem blin_mat_reset0 (rev : Bool) (k : Fin Nt) {i : Fin B}
     (hi : i = (C.gate k).anc₁ ∨ i = (C.gate k).anc₂) (u : Fin B × Q → F2) (q : Q) :
-    blin (C.mat rev (C.period * k)) u (i, q) = 0 := by
+    blin (C.mat rev (C.start + C.period * k)) u (i, q) = 0 := by
   have hm := C.mat_mul_add rev k.isLt (r := 0) C.period_pos (by decide)
   rw [add_zero] at hm
   rw [hm, TeleGate.stepMat_zero, blin_resetSetMat,
@@ -131,7 +137,7 @@ theorem blin_mat_reset0 (rev : Bool) (k : Fin Nt) {i : Fin B}
 /-- The measurement round of step `k` resets its measured blocks. -/
 theorem blin_mat_reset2 (rev : Bool) (k : Fin Nt) {i : Fin B}
     (hi : i = (C.gate k).data ∨ i = (C.gate k).anc₁) (u : Fin B × Q → F2) (q : Q) :
-    blin (C.mat rev (C.period * k + 2)) u (i, q) = 0 := by
+    blin (C.mat rev (C.start + C.period * k + 2)) u (i, q) = 0 := by
   have hm := C.mat_mul_add rev k.isLt (r := 2) (by have := C.three_le_period; omega)
     (by decide)
   rw [hm, TeleGate.stepMat_two, blin_resetSetMat,
@@ -139,7 +145,7 @@ theorem blin_mat_reset2 (rev : Bool) (k : Fin Nt) {i : Fin B}
 
 /-- The transversal `CNOT` of step `k` adds the error of its control to its target. -/
 theorem blin_mat_tgt (rev : Bool) (k : Fin Nt) (u : Fin B × Q → F2) (q : Q) :
-    blin (C.mat rev (C.period * k + 1)) u ((C.gate k).tgt rev, q) =
+    blin (C.mat rev (C.start + C.period * k + 1)) u ((C.gate k).tgt rev, q) =
       u ((C.gate k).tgt rev, q) + u ((C.gate k).ctl rev, q) := by
   have hm := C.mat_mul_add rev k.isLt (r := 1) (by have := C.three_le_period; omega)
     (by decide)
@@ -159,35 +165,32 @@ variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q]
 /-! ### Rounds of injections, transversal `CNOT`s and measurements -/
 
 theorem pairRound_cases (c : Fin (Nt + Ni)) :
-    (∃ k : Fin Nt, c = Fin.castAdd Ni k ∧ E.pairRound c = E.chain.period * k ∧
+    (∃ k : Fin Nt, c = Fin.castAdd Ni k ∧ E.pairRound c = E.chain.start + E.chain.period * k ∧
       E.pairFst c = (E.chain.gate k).anc₁ ∧ E.pairSnd c = (E.chain.gate k).anc₂) ∨
-    (∃ j : Fin Ni, c = Fin.natAdd Nt j ∧ E.pairRound c = 0 ∧ E.pairFst c = E.init₁ j ∧
+    (∃ j : Fin Ni, c = Fin.natAdd Nt j ∧ E.pairRound c = E.chain.period * j ∧
+      E.pairFst c = E.init₁ j ∧
       E.pairSnd c = E.init₂ j) := by
   induction c using Fin.addCases with
   | left k => exact Or.inl ⟨k, rfl, by simp [pairRound], by simp [pairFst], by simp [pairSnd]⟩
   | right j => exact Or.inr ⟨j, rfl, by simp [pairRound], by simp [pairFst], by simp [pairSnd]⟩
 
-/-- No pair is injected in a round `period k + r`, `0 < r < period`. -/
+/-- No pair is injected in a round `start + period k + r`, `0 < r < period`. -/
 theorem not_bornAt_period_mul_add {k r : ℕ} (h0 : 0 < r) (hr : r < E.chain.period) (i : Fin B) :
-    ¬ E.BornAt (E.chain.period * k + r) i := by
+    ¬ E.BornAt (E.chain.start + E.chain.period * k + r) i := by
   rintro ⟨c, hc, -⟩
+  rw [E.chain.start_add_mul] at hc
   rcases E.pairRound_cases c with ⟨k', -, h, -⟩ | ⟨j, -, h, -⟩
+  · rw [E.chain.start_add_mul] at h
+    exact E.chain.period_mul_add_ne h0 hr (hc.symm.trans h)
   · exact E.chain.period_mul_add_ne h0 hr (hc.symm.trans h)
-  · rw [h] at hc
-    omega
 
-/-- No block is measured in a round `period k + 1`. -/
+/-- No block is measured in a round `start + period k + 1`. -/
 theorem not_killAt_period_mul_add_one (k : ℕ) (i : Fin B) :
-    ¬ E.KillAt (E.chain.period * k + 1) i := by
+    ¬ E.KillAt (E.chain.start + E.chain.period * k + 1) i := by
   rintro ⟨k', hk', -⟩
   have h3 := E.chain.three_le_period
   exact E.chain.period_mul_add_ne_add (k := k') (k' := k) (r := 2) (r' := 1) (by omega)
-    (by omega) (by omega) hk'
-
-/-- A block injected in a round is not measured in it. -/
-theorem not_killAt_of_bornAt {t : ℕ} {i : Fin B} (h : E.BornAt t i) : ¬ E.KillAt t i := by
-  rintro ⟨k, rfl, -⟩
-  exact E.not_bornAt_period_mul_add (by omega) (by have := E.chain.three_le_period; omega) i h
+    (by omega) (by omega) (by omega)
 
 /-- No block is measured and no pair is injected in the round of a link. -/
 theorem not_killAt_of_linkAt {t : ℕ} {k : Fin Nt} {e : Fin B × Fin B} (h : E.LinkAt t k e)
@@ -195,7 +198,8 @@ theorem not_killAt_of_linkAt {t : ℕ} {k : Fin Nt} {e : Fin B × Fin B} (h : E.
   have h4 := E.chain.four_le_period
   rw [← h.1]
   refine ⟨fun ⟨k', hk', _⟩ => E.chain.period_mul_add_ne_add (k := k') (k' := k) (r := 2) (r' := 3)
-    (by omega) (by omega) (by omega) hk', E.not_bornAt_period_mul_add (by omega) (by omega) i⟩
+    (by omega) (by omega) (by omega) (by omega),
+    E.not_bornAt_period_mul_add (by omega) (by omega) i⟩
 
 /-- No block is in a transversal `CNOT` of a gate in the round of a link, and conversely. -/
 theorem not_inCnot_of_linkAt {t : ℕ} {k : Fin Nt} {e : Fin B × Fin B} (h : E.LinkAt t k e)
@@ -223,23 +227,24 @@ theorem liveN_succ_eq_false {t : ℕ} {i : Fin B} (h : E.liveN (t + 1) i = false
   exact h
 
 /-- In the round of the transversal `CNOT` of step `k`, its first ancilla block is live. -/
-theorem liveN_anc₁ (k : Fin Nt) : E.liveN (E.chain.period * k + 1) (E.chain.gate k).anc₁ = true :=
+theorem liveN_anc₁ (k : Fin Nt) :
+    E.liveN (E.chain.start + E.chain.period * k + 1) (E.chain.gate k).anc₁ = true :=
   E.liveN_anc_of_le k (Or.inl rfl)
 
 /-- A block of the transversal `CNOT` of round `t` was live in round `t - 1`. -/
 theorem liveN_pred_of_cnotAt {t : ℕ} {k : Fin Nt} (h : E.CnotAt t k) {i : Fin B}
     (hi : i = (E.chain.gate k).data ∨ i = (E.chain.gate k).anc₁) :
-    E.liveN (E.chain.period * k) i = true := by
+    E.liveN (E.chain.start + E.chain.period * k) i = true := by
   have hl : E.liveN t i = true := by rcases hi with rfl | rfl; exacts [h.2.1, h.2.2]
   rw [← h.1] at hl
   obtain ⟨m, hm, hl', -⟩ := E.liveN_pred hl
     (E.not_bornAt_period_mul_add one_pos (by have := E.chain.three_le_period; omega) i)
-  rw [show E.chain.period * k = m by omega]
+  rw [show E.chain.start + E.chain.period * k = m by omega]
   exact hl'
 
 /-- At most one transversal `CNOT` acts in a round. -/
 theorem cnotAt_unique {t : ℕ} {k k' : Fin Nt} (h : E.CnotAt t k) (h' : E.CnotAt t k') : k = k' :=
-  Fin.ext (E.chain.eq_of_period_mul_add_eq (h.1.trans h'.1.symm))
+  Fin.ext (E.chain.eq_of_period_mul_add_eq (r := 1) (by have := h.1.trans h'.1.symm; omega))
 
 /-- A block measured at the boundary `t` is killed there. -/
 theorem killAt_of_readAt {t : ℕ} {i : Fin B} (h : E.ReadAt t i) : E.KillAt t i := by
@@ -468,21 +473,23 @@ omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 gate or of a link, or the identity on a block that is not measured in round `t`. -/
 theorem blin_mat_cases (sec : Bool) (t : ℕ) (i : Fin B) (u : Fin B × Q → F2) (q : Q) :
     blin (E.chain.mat sec t) u (i, q) = 0 ∨
-      (∃ k : Fin Nt, E.chain.period * k + 1 = t ∧ i = (E.chain.gate k).tgt sec) ∨
-      (∃ (k : Fin Nt) (e : Fin B × Fin B), E.chain.period * k + 3 = t ∧
+      (∃ k : Fin Nt, E.chain.start + E.chain.period * k + 1 = t ∧
+        i = (E.chain.gate k).tgt sec) ∨
+      (∃ (k : Fin Nt) (e : Fin B × Fin B), E.chain.start + E.chain.period * k + 3 = t ∧
         E.chain.link k = some e ∧ i = (TeleChain.linkPair sec e).2) ∨
       (blin (E.chain.mat sec t) u (i, q) = u (i, q) ∧ ¬ E.KillAt t i) := by
-  by_cases h0 : ∃ k : Fin Nt, E.chain.period * k = t ∧
+  by_cases h0 : ∃ k : Fin Nt, E.chain.start + E.chain.period * k = t ∧
       (i = (E.chain.gate k).anc₁ ∨ i = (E.chain.gate k).anc₂)
   · obtain ⟨k, rfl, hi⟩ := h0
     exact Or.inl (E.chain.blin_mat_reset0 sec k hi u q)
-  by_cases h2 : ∃ k : Fin Nt, E.chain.period * k + 2 = t ∧
+  by_cases h2 : ∃ k : Fin Nt, E.chain.start + E.chain.period * k + 2 = t ∧
       (i = (E.chain.gate k).data ∨ i = (E.chain.gate k).anc₁)
   · obtain ⟨k, rfl, hi⟩ := h2
     exact Or.inl (E.chain.blin_mat_reset2 sec k hi u q)
-  by_cases h1 : ∃ k : Fin Nt, E.chain.period * k + 1 = t ∧ i = (E.chain.gate k).tgt sec
+  by_cases h1 : ∃ k : Fin Nt, E.chain.start + E.chain.period * k + 1 = t ∧
+      i = (E.chain.gate k).tgt sec
   · exact Or.inr (Or.inl h1)
-  by_cases h3 : ∃ (k : Fin Nt) (e : Fin B × Fin B), E.chain.period * k + 3 = t ∧
+  by_cases h3 : ∃ (k : Fin Nt) (e : Fin B × Fin B), E.chain.start + E.chain.period * k + 3 = t ∧
       E.chain.link k = some e ∧ i = (TeleChain.linkPair sec e).2
   · exact Or.inr (Or.inr (Or.inl h3))
   push Not at h0 h1 h2 h3
@@ -505,7 +512,8 @@ theorem dataG_dead (hL : E.LinkLive) (sec : Bool) {κ : Type*}
     (x : ExtLoc (Fin B × Q) κ (E.s * E.S₀) T → F2)
     (hx : ∀ i q k (t : Fin T), E.live t i = false → x (.inl ((i, q), k, t)) = 0) :
     ∀ (t : ℕ), t < T → ∀ (i : Fin B) (q : Q), E.liveN t i = false →
-      (sec = false ∨ ∀ k : Fin Nt, ¬ (E.chain.period * k + 1 = t ∧ (E.chain.gate k).data = i)) →
+      (sec = false ∨ ∀ k : Fin Nt,
+        ¬ (E.chain.start + E.chain.period * k + 1 = t ∧ (E.chain.gate k).data = i)) →
       dataG (fun t => blin (E.chain.mat sec t)) x (t + 1) (i, q) = 0 := by
   intro t
   induction t with

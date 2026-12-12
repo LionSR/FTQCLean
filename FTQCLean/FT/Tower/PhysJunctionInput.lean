@@ -141,7 +141,7 @@ omit [Fintype CX] [Fintype CZ] in
 /-- **The `X` picture of the point of the pairs** for the fault pattern `faultOf Fe a`: on the
 qubits of the pairs, the point of the encoding networks plus the `X` parts of the errors `a`;
 `0` elsewhere. -/
-theorem pairX_faultOf (hT : 0 < T) (Fe : E.Cells → Fault)
+theorem pairX_faultOf (Fe : E.Cells → Fault)
     (a : Fin (Nt + Ni) → (Q ⊕ Q) ⊕ (Q ⊕ Q) → F2) (ω : E.Lab → Bool) :
     E.pairX (E.faultOf Fe a) ω = Function.extend E.pairIn
       ((fun p => ofF (Symp.x (E.pairPt ω p.1)) p.2) +
@@ -151,14 +151,14 @@ theorem pairX_faultOf (hT : 0 < T) (Fe : E.Cells → Fault)
   · obtain ⟨⟨c, o⟩, rfl⟩ := hn
     rw [E.pairIn.injective.extend_apply]
     refine bf_injective ?_
-    rw [pairIn_apply, E.bf_pairX hT (E.encFree_faultOf Fe a), ← E.injVec_xCoord,
+    rw [pairIn_apply, E.bf_pairX (E.encFree_faultOf Fe a), ← E.injVec_xCoord,
       E.injVec_faultOf, Pi.add_apply, bf_add, bf_ofF, bf_ofF]
   · rw [Function.extend_apply' _ _ _ hn]
     exact E.pairX_of_ne _ ω fun c o h => hn ⟨⟨c, o⟩, h.symm⟩
 
 omit [Fintype CX] [Fintype CZ] in
 /-- **The `Z` picture of the point of the pairs** for the fault pattern `faultOf Fe a`. -/
-theorem pairZ_faultOf (hT : 0 < T) (Fe : E.Cells → Fault)
+theorem pairZ_faultOf (Fe : E.Cells → Fault)
     (a : Fin (Nt + Ni) → (Q ⊕ Q) ⊕ (Q ⊕ Q) → F2) (ω : E.Lab → Bool) :
     E.pairZ (E.faultOf Fe a) ω = Function.extend E.pairIn
       ((fun p => ofF (Symp.z (E.pairPt ω p.1)) p.2) +
@@ -168,7 +168,7 @@ theorem pairZ_faultOf (hT : 0 < T) (Fe : E.Cells → Fault)
   · obtain ⟨⟨c, o⟩, rfl⟩ := hn
     rw [E.pairIn.injective.extend_apply]
     refine bf_injective ?_
-    rw [pairIn_apply, E.bf_pairZ hT (E.encFree_faultOf Fe a), ← E.injVec_zCoord,
+    rw [pairIn_apply, E.bf_pairZ (E.encFree_faultOf Fe a), ← E.injVec_zCoord,
       E.injVec_faultOf, Pi.add_apply, bf_add, bf_ofF, bf_ofF]
   · rw [Function.extend_apply' _ _ _ hn]
     exact E.pairZ_of_ne _ ω fun c o h => hn ⟨⟨c, o⟩, h.symm⟩
@@ -177,8 +177,8 @@ theorem pairZ_faultOf (hT : 0 < T) (Fe : E.Cells → Fault)
 
 /-- The labels of the preparations of the encoding networks and the labels of the engine without
 the pairs, embedded in the labels of the circuit. -/
-def tapeEmb (hT : 0 < T) : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) ⊕ E.labsJ ↪ E.labs :=
-  ⟨Sum.elim (fun p => ⟨E.lEP p.1 p.2, E.lEP_mem_labs hT p.1 p.2⟩)
+def tapeEmb : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) ⊕ E.labsJ ↪ E.labs :=
+  ⟨Sum.elim (fun p => ⟨E.lEP p.1 p.2, E.lEP_mem_labs p.1 p.2⟩)
     (fun l => ⟨l.1, E.labsJ_subset l.2⟩), by
     rintro (⟨c, o⟩ | l) (⟨c', o'⟩ | l') h <;>
       simp only [Sum.elim_inl, Sum.elim_inr, Subtype.mk.injEq] at h
@@ -200,7 +200,7 @@ variable {Out : Type} [DecidableEq Out] (rdo : (E.Lab → Bool) → Out)
 physical circuit is the average, over the bits `t` of the preparations of the encoding networks,
 of the law under the uniform tape of the outcome of `Spec.circJ` run from the points prepared
 from `t` plus the errors `a` of the pairs, with the faults `Fe` on its labels. -/
-theorem bornLaw_circ_faultOf (hT : 0 < T) (Fe : E.Cells → Fault)
+theorem bornLaw_circ_faultOf (Fe : E.Cells → Fault)
     (a : Fin (Nt + Ni) → (Q ⊕ Q) ⊕ (Q ⊕ Q) → F2) (o : Out) :
     (E.circ rdo).bornLaw (E.circFault (E.faultOf Fe a)) o =
       ((2 : ℝ) ^ Fintype.card (Σ _ : Fin (Nt + Ni), Q ⊕ Q))⁻¹ *
@@ -219,30 +219,30 @@ theorem bornLaw_circ_faultOf (hT : 0 < T) (Fe : E.Cells → Fault)
         (E.encPtZ (fun p => τ (Sum.inl p)) + fun p => ofF (fun o => a p.1 (zCoord o)) p.2) 0)
       (fun l => E.faultOf Fe 0 l.1) fun l => τ (Sum.inr l)) with hg
   have key : ∀ ω, (E.circ rdo).outcome (E.circFault (E.faultOf Fe a)) ω =
-      g (ω ∘ E.tapeEmb hT) := by
+      g (ω ∘ E.tapeEmb) := by
     intro ω
     have hω : (fun l : E.labs => CSSLine.ext ω l.1) = ω := funext fun l => by
       simp [CSSLine.ext, l.2]
     have hF : (fun l : E.labsJ => E.faultOf Fe a l.1) = fun l => E.faultOf Fe 0 l.1 :=
       funext fun l => E.faultOf_of_isPair (E.isPair_of_mem_labsJ l.2) Fe a
     have hpt : ∀ p : Σ _ : Fin (Nt + Ni), Q ⊕ Q,
-        CSSLine.ext ω (E.lEP p.1 p.2) = (ω ∘ E.tapeEmb hT) (Sum.inl p) := fun p => by
-      simp only [CSSLine.ext, E.lEP_mem_labs hT, dite_true]
+        CSSLine.ext ω (E.lEP p.1 p.2) = (ω ∘ E.tapeEmb) (Sum.inl p) := fun p => by
+      simp only [CSSLine.ext, E.lEP_mem_labs, dite_true]
       rfl
     have hJ : (fun l : E.labsJ => CSSLine.ext ω l.1) =
-        fun l => (ω ∘ E.tapeEmb hT) (Sum.inr l) := funext fun l => by
+        fun l => (ω ∘ E.tapeEmb) (Sum.inr l) := funext fun l => by
       simp only [CSSLine.ext, E.labsJ_subset l.2, dite_true]
       rfl
     have hX : E.pairX (E.faultOf Fe a) (CSSLine.ext ω) = Function.extend E.pairIn
-        (E.encPtX (fun p => (ω ∘ E.tapeEmb hT) (Sum.inl p)) +
+        (E.encPtX (fun p => (ω ∘ E.tapeEmb) (Sum.inl p)) +
           fun p => ofF (fun o => a p.1 (xCoord o)) p.2) 0 := by
-      rw [E.pairX_faultOf hT]
+      rw [E.pairX_faultOf]
       simp only [pairPt, ← hpt]
       rfl
     have hZ : E.pairZ (E.faultOf Fe a) (CSSLine.ext ω) = Function.extend E.pairIn
-        (E.encPtZ (fun p => (ω ∘ E.tapeEmb hT) (Sum.inl p)) +
+        (E.encPtZ (fun p => (ω ∘ E.tapeEmb) (Sum.inl p)) +
           fun p => ofF (fun o => a p.1 (zCoord o)) p.2) 0 := by
-      rw [E.pairZ_faultOf hT]
+      rw [E.pairZ_faultOf]
       simp only [pairPt, ← hpt]
       rfl
     refine (congrArg ((E.circ rdo).outcome (E.circFault (E.faultOf Fe a))) hω.symm).trans
@@ -251,7 +251,7 @@ theorem bornLaw_circ_faultOf (hT : 0 < T) (Fe : E.Cells → Fault)
     exact congrArg₂ (fun (G : E.labsJ → Fault) (ω' : E.labsJ → Bool) =>
       (E.circJ rdo).readout (grecord (E.circJ rdo) _ _ G ω')) hF hJ
   have h1 := lawOf_sumElim g o
-  have h2 := lawOf_comp_embedding (E.tapeEmb hT) g
+  have h2 := lawOf_comp_embedding (E.tapeEmb) g
   refine (congrFun ((E.circ rdo).bornLaw_eq_lawOf E.prepFirst_circProg
     (E.circFault (E.faultOf Fe a))) o).trans ?_
   refine Eq.trans ?_ h1

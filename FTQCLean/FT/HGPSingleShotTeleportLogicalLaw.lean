@@ -527,7 +527,7 @@ theorem TeleCSSBound.tvDist_born_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε
     (hpair : ∀ r j, (G j).frame (u₁ r j) + u₂ r j ∈ hgpSympStab H)
     (W : Submodule F2 (Fin B → O))
     (hπ : pushforward (fun r i => rd (π0 r i)) ν = LogicalCSS.unifOn W)
-    (hfin : ∀ m ∈ fin, C.period * Nt ≤ m.1) (hlive : ∀ m ∈ fin, C.liveRun Nt m.2 = 1) :
+    (hfin : ∀ m ∈ fin, C.start + C.period * Nt ≤ m.1) (hlive : ∀ m ∈ fin, C.liveRun Nt m.2 = 1) :
     tvDist
       (pushforward
         (fun ωr : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)

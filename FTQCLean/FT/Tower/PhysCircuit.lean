@@ -23,8 +23,11 @@ The data of a run (`SingleShotBlocks.Phys.Spec`) are a chain of teleported gates
 pairs of blocks, the CSS codes of the `Nt + Ni` pairs (ancilla pairs of the gates first, then the
 initial pairs, as `SingleShotCSS.CSSProtocol.code`), the checks `HX`, `HZ`, the extraction slot
 (`ExtractionSchedule.XFirst`), and the slot of every block. A block is **live** in round `t`
-(`Spec.live`) from the round its pair is injected until its transversal measurement. Round `t`
-is, in the order of the clock of `SingleShotSpace.clockLayout`:
+(`Spec.live`) from the round its pair is injected until its transversal measurement: initial
+pair `j` in round `period j`, during the steps of the chain without gates, and the ancilla pair of
+gate `k` in round `start + period k` (`Spec.pairRound`). From its injection on, a block is
+extracted in every round, whether it waits or takes part in a gate (Gottesman, Section 7). Round
+`t` is, in the order of the clock of `SingleShotSpace.clockLayout`:
 
 * offset `0`: the transversal measurements of the boundary `t` (`X` basis on the data block,
   `Z` basis on the first ancilla block of a gate whose transversal `CNOT` acted), labelled by the
@@ -253,12 +256,12 @@ end Frag
 
 /-- **The data of one run of the single-shot engine** (Gottesman `arXiv:1310.2984v3`,
 Sections 5–7): the chain of teleported gates and links on `B` blocks of `Q` qubits over `T`
-rounds, the
-`Ni` initial pairs of blocks `(init₁ j, init₂ j)`, the CSS codes of the `Nt + Ni` pairs (the
-ancilla pair of gate `k` at `Fin.castAdd Ni k`, the initial pair `j` at `Fin.natAdd Nt j`) with
-pivot bases whose encoding networks prepare them, the checks `HX` (`Z`-type, reading `X` errors)
-and `HZ` (`X`-type, reading `Z` errors) of the code of the blocks, the `XFirst` extraction slot
-of `S₀` steps given by `τX`, `τZ`, and the slot of each block among `s` slots. -/
+rounds, the `Ni` initial pairs of distinct blocks `(init₁ j, init₂ j)`, the CSS codes of the
+`Nt + Ni` pairs (the ancilla pair of gate `k` at `Fin.castAdd Ni k`, the initial pair `j` at
+`Fin.natAdd Nt j`) with pivot bases whose encoding networks prepare them, the checks `HX`
+(`Z`-type, reading `X` errors) and `HZ` (`X`-type, reading `Z` errors) of the code of the blocks,
+the `XFirst` extraction slot of `S₀` steps given by `τX`, `τZ`, and the slot of each block among
+`s` slots. -/
 structure Spec (B T Nt Ni : ℕ) (Q CX CZ : Type) [Fintype Q] [DecidableEq Q] where
   /-- The chain of teleported gates. -/
   chain : TeleChain B T Nt
@@ -266,7 +269,12 @@ structure Spec (B T Nt Ni : ℕ) (Q CX CZ : Type) [Fintype Q] [DecidableEq Q] wh
   init₁ : Fin Ni → Fin B
   /-- The second blocks of the initial pairs. -/
   init₂ : Fin Ni → Fin B
-  init_ne : ∀ j, init₁ j ≠ init₂ j
+  /-- The blocks of the initial pairs are distinct: the physical circuit prepares every initial
+  pair afresh, and no initial pair overwrites a block holding another one. -/
+  init_inj : Function.Injective (Sum.elim init₁ init₂)
+  /-- The initial pairs are injected in the steps of the chain without gates: pair `j` in round
+  `period j` (`TeleChain.initRound`). -/
+  init_le : Ni ≤ chain.off
   /-- The codes of the pairs: the ancilla pairs of the gates, then the initial pairs. -/
   code : Fin (Nt + Ni) → LinearCode F2 (Q ⊕ Q)
   /-- A pivot basis of the code of each pair. -/
@@ -347,10 +355,11 @@ def gateJ : Fin (E.s * E.S₀ + 1) :=
 
 /-! #### The pairs and the live blocks -/
 
-/-- The round in which pair `c` is injected: `period k` for the ancilla pair of gate `k`, `0` for
-an initial pair. -/
+/-- The round in which pair `c` is injected: `start + period k` for the ancilla pair of gate `k`,
+`period j` for initial pair `j` (`TeleChain.initRound`), at the end of its tower. -/
 def pairRound (c : Fin (Nt + Ni)) : ℕ :=
-  Fin.append (fun k : Fin Nt => E.chain.period * k) (fun _ : Fin Ni => 0) c
+  Fin.append (fun k : Fin Nt => E.chain.start + E.chain.period * k)
+    (fun j : Fin Ni => E.chain.period * j) c
 
 /-- The block of the first half of pair `c`. -/
 def pairFst (c : Fin (Nt + Ni)) : Fin B :=
@@ -360,17 +369,43 @@ def pairFst (c : Fin (Nt + Ni)) : Fin B :=
 def pairSnd (c : Fin (Nt + Ni)) : Fin B :=
   Fin.append (fun k => (E.chain.gate k).anc₂) E.init₂ c
 
+theorem init_ne (j : Fin Ni) : E.init₁ j ≠ E.init₂ j := fun h =>
+  Sum.inl_ne_inr (E.init_inj (a₁ := .inl j) (a₂ := .inr j) h)
+
 theorem pairFst_ne_pairSnd (c : Fin (Nt + Ni)) : E.pairFst c ≠ E.pairSnd c := by
   induction c using Fin.addCases with
   | left k => simpa [pairFst, pairSnd] using (E.chain.gate k).anc₁_ne_anc₂
   | right j => simpa [pairFst, pairSnd] using E.init_ne j
 
-/-- **The pairs injected in one round act on disjoint blocks.** This holds when the initial
-pairs are disjoint and avoid the ancilla blocks of the first gate (the gates of later rounds are
-injected one per round). -/
-def InjDisj : Prop :=
-  ∀ c c' (i : Fin B), E.pairRound c = E.pairRound c' → (E.pairFst c = i ∨ E.pairSnd c = i) →
-    (E.pairFst c' = i ∨ E.pairSnd c' = i) → c = c'
+/-- Initial pair `j` is injected before the first gate. -/
+theorem period_mul_lt_start (j : Fin Ni) : E.chain.period * j < E.chain.start :=
+  Nat.mul_lt_mul_of_pos_left (j.isLt.trans_le E.init_le) E.chain.period_pos
+
+/-- **At most one pair is injected in a round**: the initial pairs in the rounds `period j`
+before the first gate, the ancilla pairs of the gates in the rounds `start + period k`. -/
+theorem pairRound_injective : Function.Injective E.pairRound := by
+  have hp := E.chain.period_pos
+  have hlt := E.period_mul_lt_start
+  intro c c' h
+  induction c using Fin.addCases with
+  | left k =>
+    induction c' using Fin.addCases with
+    | left k' =>
+      simp only [pairRound, Fin.append_left] at h
+      exact congrArg _ (Fin.ext (Nat.eq_of_mul_eq_mul_left hp (by omega)))
+    | right j' =>
+      simp only [pairRound, Fin.append_left, Fin.append_right] at h
+      have := hlt j'
+      omega
+  | right j =>
+    induction c' using Fin.addCases with
+    | left k' =>
+      simp only [pairRound, Fin.append_left, Fin.append_right] at h
+      have := hlt j
+      omega
+    | right j' =>
+      simp only [pairRound, Fin.append_right] at h
+      exact congrArg _ (Fin.ext (Nat.eq_of_mul_eq_mul_left hp h))
 
 /-- The qubits of the two blocks of pair `c`. -/
 def pairEmb (c : Fin (Nt + Ni)) : Q ⊕ Q ↪ Qubit B T Q CX CZ :=
@@ -385,7 +420,8 @@ def BornAt (t : ℕ) (i : Fin B) : Prop :=
 
 /-- Block `i` is measured transversally at the round boundary `t`. -/
 def KillAt (t : ℕ) (i : Fin B) : Prop :=
-  ∃ k : Fin Nt, E.chain.period * k + 2 = t ∧ ((E.chain.gate k).data = i ∨ (E.chain.gate k).anc₁ = i)
+  ∃ k : Fin Nt, E.chain.start + E.chain.period * k + 2 = t ∧
+    ((E.chain.gate k).data = i ∨ (E.chain.gate k).anc₁ = i)
 
 instance instDecidableBornAt (t : ℕ) (i : Fin B) : Decidable (E.BornAt t i) := by
   unfold BornAt
@@ -422,8 +458,8 @@ theorem liveN_pairSnd (c : Fin (Nt + Ni)) : E.liveN (E.pairRound c) (E.pairSnd c
 /-- The two ancilla blocks of gate `k` are live in the round of its transversal `CNOT`. -/
 theorem liveN_anc_of_le (k : Fin Nt) {i : Fin B}
     (hi : i = (E.chain.gate k).anc₁ ∨ i = (E.chain.gate k).anc₂) :
-    E.liveN (E.chain.period * k + 1) i = true := by
-  have h0 : E.liveN (E.chain.period * k) i = true := by
+    E.liveN (E.chain.start + E.chain.period * k + 1) i = true := by
+  have h0 : E.liveN (E.chain.start + E.chain.period * k) i = true := by
     refine E.liveN_of_bornAt ⟨Fin.castAdd Ni k, ?_, ?_⟩
     · simp [pairRound]
     · rcases hi with rfl | rfl
@@ -438,6 +474,52 @@ theorem liveN_anc_of_le (k : Fin Nt) {i : Fin B}
     omega
   · have := Nat.mul_le_mul_left E.chain.period h
     omega
+
+/-- Two initial pairs sharing a block are the same pair. -/
+theorem init_eq_of_block {i : Fin B} {j j' : Fin Ni} (h : E.init₁ j = i ∨ E.init₂ j = i)
+    (h' : E.init₁ j' = i ∨ E.init₂ j' = i) : j = j' := by
+  have key : ∀ x y : Fin Ni ⊕ Fin Ni, Sum.elim E.init₁ E.init₂ x = i →
+      Sum.elim E.init₁ E.init₂ y = i → x = y := fun x y hx hy => E.init_inj (hx.trans hy.symm)
+  rcases h with h | h <;> rcases h' with h' | h'
+  · exact Sum.inl_injective (key (.inl j) (.inl j') h h')
+  · exact absurd (key (.inl j) (.inr j') h h') Sum.inl_ne_inr
+  · exact absurd (key (.inr j) (.inl j') h h') Sum.inr_ne_inl
+  · exact Sum.inr_injective (key (.inr j) (.inr j') h h')
+
+/-- A live block was injected in an earlier round. -/
+theorem exists_bornAt_le {t : ℕ} {i : Fin B} (h : E.liveN t i = true) :
+    ∃ t' ≤ t, E.BornAt t' i := by
+  induction t with
+  | zero => exact ⟨0, le_rfl, by simpa [liveN] using h⟩
+  | succ m ih =>
+    by_cases hb : E.BornAt (m + 1) i
+    · exact ⟨_, le_rfl, hb⟩
+    · simp only [liveN, hb, decide_false, Bool.false_or, Bool.and_eq_true] at h
+      obtain ⟨t', ht', hb'⟩ := ih h.1
+      exact ⟨t', by omega, hb'⟩
+
+/-- Before the first gate, a block of initial pair `j` is injected only in round `period j`. -/
+theorem eq_period_mul_of_bornAt {j : Fin Ni} {i : Fin B} (hi : E.init₁ j = i ∨ E.init₂ j = i)
+    {s : ℕ} (hs : s < E.chain.start) (hb : E.BornAt s i) : s = E.chain.period * j := by
+  obtain ⟨c, rfl, hci⟩ := hb
+  induction c using Fin.addCases with
+  | left k =>
+    simp only [pairRound, Fin.append_left] at hs
+    omega
+  | right j' =>
+    simp only [pairRound, pairFst, pairSnd, Fin.append_right] at hci ⊢
+    rw [E.init_eq_of_block hci hi]
+
+/-- **A block of an initial pair is not live before the injection of the pair**: the blocks of the
+initial pairs are distinct, and the gates act after all initial pairs are injected. -/
+theorem liveN_init_eq_false {j : Fin Ni} {i : Fin B} (hi : E.init₁ j = i ∨ E.init₂ j = i)
+    {m : ℕ} (hm : m < E.chain.period * j) : E.liveN m i = false := by
+  by_contra h
+  rw [Bool.not_eq_false] at h
+  obtain ⟨t', ht', hb⟩ := E.exists_bornAt_le h
+  have := E.period_mul_lt_start j
+  have := E.eq_period_mul_of_bornAt hi (by omega) hb
+  omega
 
 /-! #### The locations of a round -/
 
@@ -460,7 +542,7 @@ instance instDecidableEqLab : DecidableEq E.Lab :=
 /-- **The transversal `CNOT` of gate `k` acts at the gate step of round `t`**: `t` is the second
 round of gate `k`, and its data block and first ancilla block are live. -/
 def CnotAt (t : ℕ) (k : Fin Nt) : Prop :=
-  E.chain.period * k + 1 = t ∧ E.liveN t (E.chain.gate k).data = true ∧
+  E.chain.start + E.chain.period * k + 1 = t ∧ E.liveN t (E.chain.gate k).data = true ∧
     E.liveN t (E.chain.gate k).anc₁ = true
 
 instance instDecidableCnotAt (t : ℕ) (k : Fin Nt) : Decidable (E.CnotAt t k) := by
@@ -479,7 +561,8 @@ instance instDecidableInCnot (t : ℕ) (i : Fin B) : Decidable (E.InCnot t i) :=
 the fourth round of step `k`, the link of step `k` is `e` (from the control block `e.1` to the
 target block `e.2`), and both blocks of the link are live. -/
 def LinkAt (t : ℕ) (k : Fin Nt) (e : Fin B × Fin B) : Prop :=
-  E.chain.period * k + 3 = t ∧ E.chain.link k = some e ∧ E.liveN t e.1 = true ∧
+  E.chain.start + E.chain.period * k + 3 = t ∧ E.chain.link k = some e ∧
+    E.liveN t e.1 = true ∧
     E.liveN t e.2 = true
 
 instance instDecidableLinkAt (t : ℕ) (k : Fin Nt) (e : Fin B × Fin B) :
@@ -500,8 +583,8 @@ Section 6: a transversal `CNOT` acts between two code blocks). The engine (`Tele
 applies a link whether or not its blocks hold code blocks, while the circuit acts only on live
 blocks (`LinkAt`); the two agree under this condition. -/
 def LinkLive : Prop :=
-  ∀ k e, E.chain.link k = some e → E.liveN (E.chain.period * k + 3) e.1 = true ∧
-    E.liveN (E.chain.period * k + 3) e.2 = true
+  ∀ k e, E.chain.link k = some e → E.liveN (E.chain.start + E.chain.period * k + 3) e.1 = true ∧
+    E.liveN (E.chain.start + E.chain.period * k + 3) e.2 = true
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- At most one link acts in a round. -/
@@ -518,23 +601,24 @@ the second and in the fourth round of a step. -/
 theorem not_linkAt_of_cnotAt {t : ℕ} {k k' : Fin Nt} {e : Fin B × Fin B} (h : E.CnotAt t k) :
     ¬ E.LinkAt t k' e := fun h' => by
   have hp := E.chain.four_le_period
-  have h1 : (E.chain.period * k + 1) % E.chain.period = 1 := by
-    rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
-  have h3 : (E.chain.period * k' + 3) % E.chain.period = 3 := by
-    rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
+  have h1 : (E.chain.start + E.chain.period * k + 1) % E.chain.period = 1 := by
+    rw [TeleChain.start, ← mul_add, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
+  have h3 : (E.chain.start + E.chain.period * k' + 3) % E.chain.period = 3 := by
+    rw [TeleChain.start, ← mul_add, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
   rw [h.1, ← h'.1] at h1
   omega
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- Under `LinkLive` the link of every step acts in the fourth round of the step. -/
 theorem linkAt_of_linkLive (hL : E.LinkLive) {k : Fin Nt} {e : Fin B × Fin B}
-    (h : E.chain.link k = some e) : E.LinkAt (E.chain.period * k + 3) k e :=
+    (h : E.chain.link k = some e) : E.LinkAt (E.chain.start + E.chain.period * k + 3) k e :=
   ⟨rfl, h, (hL k e h).1, (hL k e h).2⟩
 
 /-- Block `i` is measured transversally at the round boundary `t`: it is the data block or the
 first ancilla block of a gate whose transversal `CNOT` acted, and `t` is its third round. -/
 def ReadAt (t : ℕ) (i : Fin B) : Prop :=
-  ∃ k : Fin Nt, E.CnotAt (E.chain.period * k + 1) k ∧ E.chain.period * k + 2 = t ∧
+  ∃ k : Fin Nt, E.CnotAt (E.chain.start + E.chain.period * k + 1) k ∧
+    E.chain.start + E.chain.period * k + 2 = t ∧
     ((E.chain.gate k).data = i ∨ (E.chain.gate k).anc₁ = i)
 
 instance instDecidableReadAt (t : ℕ) (i : Fin B) : Decidable (E.ReadAt t i) := by
@@ -559,7 +643,8 @@ def basis : E.Lab → Bool
   | .inl (.inl (_, _, .inl _)) => false
   | .inl (.inl (_, _, .inr (a, j))) => ancBasis Sum.isLeft a j
   | .inl (.inr (b, (i, _))) =>
-    decide (∃ k : Fin Nt, E.chain.period * k + 2 = (b : ℕ) ∧ (E.chain.gate k).data = i)
+    decide (∃ k : Fin Nt, E.chain.start + E.chain.period * k + 2 = (b : ℕ) ∧
+      (E.chain.gate k).data = i)
   | .inr (.inl (c, o)) => decide (o ∈ (E.enc c).piv)
   | .inr (.inr _) => false
 
@@ -595,7 +680,7 @@ theorem basis_lR_last (i : Fin B) (q : Q) : E.basis (E.lR (Fin.last T) i q) = fa
   simp only [basis, lR, Fin.val_last, decide_eq_false_iff_not, not_exists, not_and]
   intro k hk _
   have h1 := E.chain.three_le_period
-  have h2 := E.chain.period_mul_le
+  have h2 := E.chain.start_add_le
   have h3 := Nat.mul_le_mul_left E.chain.period (show (k : ℕ) + 1 ≤ Nt from k.isLt)
   rw [mul_add, mul_one] at h3
   omega

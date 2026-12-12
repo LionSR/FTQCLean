@@ -11,8 +11,11 @@ import FTQCLean.FT.HGPSingleShotTeleportLogicalLaw
 The capstones of `FTQCLean/FT/HGPSingleShotTeleportLogicalLaw.lean` assume that the data blocks
 start as perfect code states. Here the initial blocks are prepared by towers as well
 (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 5). Tower `Fin.natAdd Nt j` prepares a pair
-of blocks, injected at the first time step of round `0` on the data locations of the blocks
-`i₁ j` and `i₂ j`; towers `Fin.castAdd Ni k` prepare the ancilla pairs of the steps, as before.
+of blocks, injected at the first time step of round `period * j` (`TeleChain.initRound`), in the
+steps before the first gate, on the data locations of the blocks `i₁ j` and `i₂ j`; from then on
+the two blocks are extracted in every round like every other block, so the pair waits for the
+first gate under noise and error correction (Gottesman `arXiv:1310.2984v3`, Section 7, line 517).
+Towers `Fin.castAdd Ni k` prepare the ancilla pairs of the steps, as before.
 
 The output of one run is then not pointwise the ideal output: the error left by a good tower on
 an initial block is a state stabilizer, whose halves have zero syndrome but may act as logical
@@ -26,14 +29,17 @@ law statement. The subspace `W` is a subspace of the read-outs of all blocks tog
 product over the blocks, so initial pairs may be entangled across their two blocks, as an encoded
 Bell pair is.
 
-The initial errors enter at round `0` through generic placements, not through a preparation step
-of the chain. A preparation step would need dead data and first-ancilla blocks, whose records
-are syndromes of blocks holding no code state, and has no ancilla-pair relation for the ideal
-tape.
+The initial errors enter through placements in the steps without gates (`TeleChain.off`), not
+through a preparation step of the chain. A preparation step would need dead data and
+first-ancilla blocks, whose records are syndromes of blocks holding no code state, and has no
+ancilla-pair relation for the ideal tape. Since no gate acts before the first gate, the injected
+errors of the initial pairs are at the start of the first gate the initial errors of the blocks
+(`TeleChain.dataG_initInj`).
 
 ## Main definitions
 
-* `SingleShotBlocks.initPl`: the placement of an initial pair at round `0`.
+* `SingleShotBlocks.initPl`: the placement of an initial pair at its round;
+  `SingleShotBlocks.TeleChain.initRound`: round `period * j` of initial pair `j`.
 * `SingleShotCSS.initErr`: the initial errors on the blocks from the errors of the pairs.
 * `SingleShotCSS.initTeleErrX`, `SingleShotCSS.initTeleErrZ`: the sector errors of a sample of
   the joint noise with prepared initial blocks.
@@ -56,9 +62,9 @@ tape.
 **Scope restriction (frame reading; paired initial blocks; zero-error blocks elsewhere; ideal
 tape; one read-out basis; live blocks; sequential steps):** the statements are about error
 vectors and the frame reading of the records, not states. Towers prepare two-block states, so the
-initial blocks come in pairs `(i₁ j, i₂ j)`, pairwise distinct and distinct from the ancilla
-blocks of the first step. Every other block starts with zero error, and a block that has been
-measured or reset is treated as a code block with meaningful syndrome records; the physical
+initial blocks come in pairs `(i₁ j, i₂ j)` of two distinct blocks. Every other block starts with
+zero error, and a block that has been measured or reset, or that does not yet hold a pair, is
+treated as a code block with meaningful syndrome records; the physical
 circuit gives such blocks no code state. The hypotheses on the ideal tape (`hπ0`, `hπ`, `hpair`)
 are assumed here; `SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le`
 (`FTQCLean/FT/HGPSingleShotTowerLaw.lean`) discharges them for the tape of the physical
@@ -76,12 +82,12 @@ section Init
 
 variable {Ni : ℕ}
 
-/-- **The placement of the initial pair `j`**: the qubit `q` of the first (second) block of the
-pair sits on the data location of qubit `q` of block `i₁ j` (`i₂ j`) at the first time step of
-round `0`. -/
-def initPl {P D : Type*} {S : ℕ} (hT : 0 < T) (i₁ i₂ : Fin Ni → Fin B) (j : Fin Ni)
+/-- **The placement of the initial pair `j`** injected in round `r j`: the qubit `q` of the first
+(second) block of the pair sits on the data location of qubit `q` of block `i₁ j` (`i₂ j`) at the
+first time step of round `r j`. -/
+def initPl {P D : Type*} {S : ℕ} (r : Fin Ni → Fin T) (i₁ i₂ : Fin Ni → Fin B) (j : Fin Ni)
     (o : P ⊕ P) : ExtLoc (Fin B × P) D S T :=
-  .inl ((Sum.elim (fun _ => i₁ j) (fun _ => i₂ j) o, Sum.elim id id o), 0, ⟨0, hT⟩)
+  .inl ((Sum.elim (fun _ => i₁ j) (fun _ => i₂ j) o, Sum.elim id id o), 0, r j)
 
 variable {Q : Type*}
 
@@ -116,61 +122,65 @@ theorem initBlock_apply (i₁ i₂ : Fin Ni → Fin B) {X V : Type*} [AddCommMon
   simp only [initBlock, Finset.sum_apply, Pi.add_apply, apply_ite (fun f : X → V => f x),
     Pi.zero_apply]
 
+/-- The initial errors are additive in the errors of the pairs. -/
+theorem initBlock_add (i₁ i₂ : Fin Ni → Fin B) {V : Type*} [AddCommMonoid V]
+    (f₁ f₂ g₁ g₂ : Fin Ni → V) (i : Fin B) :
+    initBlock i₁ i₂ (f₁ + g₁) (f₂ + g₂) i = initBlock i₁ i₂ f₁ f₂ i + initBlock i₁ i₂ g₁ g₂ i := by
+  simp only [initBlock, ← sum_add_distrib, Pi.add_apply]
+  refine sum_congr rfl fun j _ => ?_
+  split_ifs <;> simp [add_add_add_comm]
+
 variable [Fintype Q] [DecidableEq Q]
 
 /-- **The flips injected by the initial pairs** `g j` along `initPl`. -/
-def initInj {κ : Type*} [DecidableEq κ] {S : ℕ} (hT : 0 < T) (i₁ i₂ : Fin Ni → Fin B)
+def initInj {κ : Type*} [DecidableEq κ] {S : ℕ} (r : Fin Ni → Fin T) (i₁ i₂ : Fin Ni → Fin B)
     (g : Fin Ni → Q ⊕ Q → F2) :
     ExtLoc (Fin B × Q) (Fin B × κ) S T → F2 :=
-  ∑ j, fun e => ∑ o with initPl hT i₁ i₂ j o = e, g j o
+  ∑ j, fun e => ∑ o with initPl r i₁ i₂ j o = e, g j o
 
-theorem initInj_inl {κ : Type*} [DecidableEq κ] {S : ℕ} (hT : 0 < T) (i₁ i₂ : Fin Ni → Fin B)
-    (g : Fin Ni → Q ⊕ Q → F2) (i : Fin B) (q : Q) (k : Fin (S + 1)) (t : Fin T) :
-    initInj (κ := κ) hT i₁ i₂ g (.inl ((i, q), k, t)) =
-      if k = 0 then (if t = ⟨0, hT⟩ then
-        initBlock i₁ i₂ (fun j (q : Q) => g j (Sum.inl q)) (fun j (q : Q) => g j (Sum.inr q)) i q
-        else 0)
+theorem initInj_inl {κ : Type*} [DecidableEq κ] {S : ℕ} (r : Fin Ni → Fin T)
+    (i₁ i₂ : Fin Ni → Fin B) (g : Fin Ni → Q ⊕ Q → F2) (i : Fin B) (q : Q) (k : Fin (S + 1))
+    (t : Fin T) :
+    initInj (κ := κ) r i₁ i₂ g (.inl ((i, q), k, t)) =
+      if k = 0 then
+        initBlock i₁ i₂ (fun j => if r j = t then g j (Sum.inl q) else 0)
+          (fun j => if r j = t then g j (Sum.inr q) else 0) i
       else 0 := by
   unfold initInj initBlock
-  rw [Finset.sum_apply, Finset.sum_apply]
-  split_ifs with hk ht
-  · subst hk ht
+  rw [Finset.sum_apply]
+  split_ifs with hk
+  · subst hk
     refine sum_congr rfl fun j _ => ?_
     rw [sum_filter, Fintype.sum_sum_type]
-    simp only [initPl, Sum.inl.injEq, Prod.mk.injEq, Sum.elim_inl, Sum.elim_inr, id, and_true,
-      Pi.add_apply]
-    by_cases h1 : i₁ j = i <;> by_cases h2 : i₂ j = i <;> simp [h1, h2]
-  · refine sum_eq_zero fun j _ => sum_eq_zero fun o ho => ?_
-    simp only [mem_filter, initPl, Sum.inl.injEq, Prod.mk.injEq] at ho
-    exact absurd ho.2.2.2.symm ht
+    simp only [initPl, Sum.inl.injEq, Prod.mk.injEq, Sum.elim_inl, Sum.elim_inr, id, true_and]
+    by_cases hr : r j = t <;> by_cases h1 : i₁ j = i <;> by_cases h2 : i₂ j = i <;>
+      simp [hr, h1, h2]
   · refine sum_eq_zero fun j _ => sum_eq_zero fun o ho => ?_
     simp only [mem_filter, initPl, Sum.inl.injEq, Prod.mk.injEq] at ho
     exact absurd ho.2.2.1.symm hk
 
-theorem initInj_inr {κ : Type*} [DecidableEq κ] {S : ℕ} (hT : 0 < T) (i₁ i₂ : Fin Ni → Fin B)
-    (g : Fin Ni → Q ⊕ Q → F2) (c : (Fin B × κ) × Fin T ⊕ Fin B × Q) :
-    initInj (κ := κ) (S := S) hT i₁ i₂ g (.inr c) = 0 := by
+theorem initInj_inr {κ : Type*} [DecidableEq κ] {S : ℕ} (r : Fin Ni → Fin T)
+    (i₁ i₂ : Fin Ni → Fin B) (g : Fin Ni → Q ⊕ Q → F2) (c : (Fin B × κ) × Fin T ⊕ Fin B × Q) :
+    initInj (κ := κ) (S := S) r i₁ i₂ g (.inr c) = 0 := by
   unfold initInj
   rw [Finset.sum_apply]
   refine sum_eq_zero fun j _ => sum_eq_zero fun o ho => ?_
   simp [initPl] at ho
 
-theorem roundFlip_initInj {κ : Type*} [DecidableEq κ] {S : ℕ} (hT : 0 < T) (i₁ i₂ : Fin Ni → Fin B)
-    (g : Fin Ni → Q ⊕ Q → F2) (iq : Fin B × Q) (t : Fin T) :
-    roundFlip (initInj (κ := κ) (S := S) hT i₁ i₂ g) iq t =
-      if t = ⟨0, hT⟩ then
-        initBlock i₁ i₂ (fun j (q : Q) => g j (Sum.inl q)) (fun j (q : Q) => g j (Sum.inr q)) iq.1
-          iq.2
-      else 0 := by
+theorem roundFlip_initInj {κ : Type*} [DecidableEq κ] {S : ℕ} (r : Fin Ni → Fin T)
+    (i₁ i₂ : Fin Ni → Fin B) (g : Fin Ni → Q ⊕ Q → F2) (iq : Fin B × Q) (t : Fin T) :
+    roundFlip (initInj (κ := κ) (S := S) r i₁ i₂ g) iq t =
+      initBlock i₁ i₂ (fun j => if r j = t then g j (Sum.inl iq.2) else 0)
+        (fun j => if r j = t then g j (Sum.inr iq.2) else 0) iq.1 := by
   obtain ⟨i, q⟩ := iq
   unfold roundFlip
   simp only [initInj_inl, Finset.sum_ite_eq', mem_univ, ↓reduceIte]
 
 /-- The initial pairs flip no outcome. -/
-theorem bitVec_initInj {κ : Type*} [DecidableEq κ] {S : ℕ} (hT : 0 < T) (i₁ i₂ : Fin Ni → Fin B)
-    (HX : Matrix (Fin B × κ) (Fin B × Q) F2) (τ : Fin B × κ → Fin B × Q → Fin S)
-    (g : Fin Ni → Q ⊕ Q → F2) (c : (Fin B × κ) × Fin T) :
-    bitVec HX τ (initInj hT i₁ i₂ g) (.inr c) = 0 := by
+theorem bitVec_initInj {κ : Type*} [DecidableEq κ] {S : ℕ} (r : Fin Ni → Fin T)
+    (i₁ i₂ : Fin Ni → Fin B) (HX : Matrix (Fin B × κ) (Fin B × Q) F2)
+    (τ : Fin B × κ → Fin B × Q → Fin S) (g : Fin Ni → Q ⊕ Q → F2) (c : (Fin B × κ) × Fin T) :
+    bitVec HX τ (initInj r i₁ i₂ g) (.inr c) = 0 := by
   simp only [bitVec, initInj_inr, add_zero]
   refine sum_eq_zero fun q _ => ?_
   rw [sum_eq_zero fun k hk => ?_, mul_zero]
@@ -188,113 +198,163 @@ variable {Nt : ℕ} (C : TeleChain B T Nt)
 
 section Init
 
-variable {Q : Type*}
+variable {Ni : ℕ}
 
-/-- A chain with a step has a round. -/
-theorem pos_rounds (C : TeleChain B T Nt) (hNt : 0 < Nt) : 0 < T :=
-  lt_of_lt_of_le (Nat.mul_pos C.period_pos hNt) C.period_mul_le
+/-- **The round in which the initial pair `j` is injected**: round `period * j`, the start of
+step `j` of the `off` steps before the first gate (Gottesman `arXiv:1310.2984v3`, Section 7,
+line 517: logical qubits created early wait, under error correction, until they are used). -/
+def initRound (hNi : Ni ≤ C.off) (j : Fin Ni) : Fin T :=
+  ⟨C.period * j, by
+    have := Nat.mul_lt_mul_of_pos_left (lt_of_lt_of_le j.isLt hNi) C.period_pos
+    have := C.start_add_le
+    unfold start at this
+    omega⟩
 
-/-- The initial errors are untouched by the reset before the first round when the initial blocks
-are not the ancilla blocks of the first step. -/
-theorem blin_mat_zero_initBlock {Ni : ℕ} (rev : Bool) (i₁ i₂ : Fin Ni → Fin B)
-    (hI : ∀ (h : 0 < Nt) j, i₁ j ≠ (C.gate ⟨0, h⟩).anc₁ ∧ i₁ j ≠ (C.gate ⟨0, h⟩).anc₂ ∧
-      i₂ j ≠ (C.gate ⟨0, h⟩).anc₁ ∧ i₂ j ≠ (C.gate ⟨0, h⟩).anc₂)
-    (f₁ f₂ : Fin Ni → Q → F2) :
-    blin (C.mat rev 0) (fun iq => initBlock i₁ i₂ f₁ f₂ iq.1 iq.2) =
-      fun iq => initBlock i₁ i₂ f₁ f₂ iq.1 iq.2 := by
-  funext ⟨i, q⟩
-  by_cases hN : 0 < Nt
-  · have hm := C.mat_mul_add rev hN (r := 0) C.period_pos (by decide)
-    rw [mul_zero, add_zero] at hm
-    rw [hm, TeleGate.stepMat_zero, blin_resetSetMat]
-    split_ifs with hi
-    · simp only [mem_insert, mem_singleton] at hi
-      simp only [initBlock, Finset.sum_apply, Pi.add_apply]
-      refine (sum_eq_zero fun j _ => ?_).symm
-      obtain ⟨a, b, c, d⟩ := hI hN j
-      rcases hi with rfl | rfl <;> simp [a, b, c, d]
-    · rfl
-  · have h0 : C.period * Nt ≤ 0 := by
-      have : Nt = 0 := Nat.eq_zero_of_not_pos hN
-      simp [this]
-    rw [C.mat_of_le rev h0, blin_resetSetMat_empty]
+theorem initRound_lt_start (hNi : Ni ≤ C.off) (j : Fin Ni) :
+    (C.initRound hNi j : ℕ) < C.start :=
+  Nat.mul_lt_mul_of_pos_left (lt_of_lt_of_le j.isLt hNi) C.period_pos
+
+theorem initRound_injective (hNi : Ni ≤ C.off) : Function.Injective (C.initRound hNi) :=
+  fun _ _ h => Fin.ext (Nat.eq_of_mul_eq_mul_left C.period_pos (congrArg Fin.val h))
 
 end Init
 
 section InitSector
 
 variable {Q κ : Type*} [Fintype Q] [DecidableEq Q] [DecidableEq κ] {S Ni : ℕ}
-  (hT : 0 < T) (i₁ i₂ : Fin Ni → Fin B)
+  (hNi : Ni ≤ C.off) (i₁ i₂ : Fin Ni → Fin B)
 
 open SingleShotCirc
 
-/-- **The injected data errors of the initial pairs are the initial errors moved by the chain**,
-after the first round. -/
-theorem dataG_initInj (rev : Bool)
-    (hI : ∀ (h : 0 < Nt) j, i₁ j ≠ (C.gate ⟨0, h⟩).anc₁ ∧ i₁ j ≠ (C.gate ⟨0, h⟩).anc₂ ∧
-      i₂ j ≠ (C.gate ⟨0, h⟩).anc₁ ∧ i₂ j ≠ (C.gate ⟨0, h⟩).anc₂)
-    (g : Fin Ni → Q ⊕ Q → F2) :
-    ∀ t ≤ T, 0 < t → dataG (fun s => blin (C.mat rev s)) (initInj (κ := κ) (S := S) hT i₁ i₂ g) t =
-      C.injRun rev (initBlock i₁ i₂ (fun j q => g j (.inl q)) (fun j q => g j (.inr q))) 0 0 t := by
+private theorem ite_lt_add_ite_eq {V : Type*} [AddMonoid V] (a : V) (x t : ℕ) :
+    ((if x < t then a else 0) + if x = t then a else 0) = if x < t + 1 then a else 0 := by
+  rcases lt_trichotomy x t with h | rfl | h
+  · simp [h, h.ne, Nat.lt_succ_of_lt h]
+  · simp
+  · simp [h.not_gt, h.ne', show ¬ x < t + 1 by omega]
+
+/-- **Before the first gate the injected data errors of the initial pairs are the errors of the
+pairs injected so far**: no gate acts before the first gate. -/
+theorem dataG_initInj_of_le_start (rev : Bool) (g : Fin Ni → Q ⊕ Q → F2) :
+    ∀ t ≤ C.start, ∀ iq : Fin B × Q,
+      dataG (fun s => blin (C.mat rev s)) (initInj (κ := κ) (S := S) (C.initRound hNi) i₁ i₂ g) t
+        iq = initBlock i₁ i₂ (fun j => if (C.initRound hNi j : ℕ) < t then g j (.inl iq.2) else 0)
+          (fun j => if (C.initRound hNi j : ℕ) < t then g j (.inr iq.2) else 0) iq.1 := by
   intro t
   induction t with
-  | zero => intro _ h; omega
+  | zero => intro _ iq; simp [dataG, initBlock]
   | succ t ih =>
-    intro ht _
-    have h : t < T := ht
-    rw [dataG_succ _ _ ⟨t, h⟩, injRun_succ, C.injSlice_zero, add_zero]
-    rcases Nat.eq_zero_or_pos t with rfl | ht0
-    · refine Eq.trans ?_ (C.blin_mat_zero_initBlock rev i₁ i₂ hI _ _).symm
+    intro ht iq
+    have hT := C.start_add_le
+    have h : t < T := by omega
+    rw [dataG_succ _ _ ⟨t, h⟩, C.mat_of_lt_start rev (show t < C.start by omega),
+      blin_resetSetMat_empty]
+    simp only [Pi.add_apply]
+    rw [ih (by omega), roundFlip_initInj, ← initBlock_add]
+    congr 1 <;> funext j <;> simp only [Pi.add_apply, Fin.ext_iff, ite_lt_add_ite_eq]
+
+/-- **The injected data errors of the initial pairs are the initial errors moved by the chain**,
+from the first gate on. -/
+theorem dataG_initInj (rev : Bool) (g : Fin Ni → Q ⊕ Q → F2) :
+    ∀ t ≤ T, C.start ≤ t → dataG (fun s => blin (C.mat rev s))
+      (initInj (κ := κ) (S := S) (C.initRound hNi) i₁ i₂ g) t =
+      C.injRun rev (initBlock i₁ i₂ (fun j q => g j (.inl q)) (fun j q => g j (.inr q))) 0 0 t := by
+  have hstart : ∀ iq : Fin B × Q, dataG (fun s => blin (C.mat rev s))
+      (initInj (κ := κ) (S := S) (C.initRound hNi) i₁ i₂ g) C.start iq =
+      C.injRun rev (initBlock i₁ i₂ (fun j q => g j (.inl q)) (fun j q => g j (.inr q))) 0 0
+        C.start iq := by
+    intro iq
+    rw [C.dataG_initInj_of_le_start hNi i₁ i₂ rev g _ le_rfl iq,
+      C.injRun_of_le_start rev _ 0 0 _ le_rfl]
+    beta_reduce
+    rw [initBlock_apply]
+    congr 1 <;> funext j <;> rw [ite_eq_left (C.initRound_lt_start hNi j)]
+  intro t
+  induction t with
+  | zero =>
+    intro _ h0
+    have h00 : C.start = 0 := by omega
+    have := funext hstart
+    rwa [h00] at this
+  | succ t ih =>
+    intro ht hs
+    rcases Nat.eq_or_lt_of_le hs with he | hlt
+    · rw [← he]
+      exact funext hstart
+    · have h : t < T := ht
+      rw [dataG_succ _ _ ⟨t, h⟩, injRun_succ, C.injSlice_zero, add_zero, ih h.le (by omega)]
       funext iq
-      simp [roundFlip_initInj, dataG, blin_zero]
-    · rw [ih h.le ht0]
-      funext iq
-      have hne : (⟨t, h⟩ : Fin T) ≠ ⟨0, hT⟩ := fun e => by
-        have := congrArg Fin.val e
-        simp at this
+      simp only [Pi.add_apply, roundFlip_initInj, add_eq_left, initBlock]
+      refine sum_eq_zero fun j _ => ?_
+      have := C.initRound_lt_start hNi j
+      have hne : C.initRound hNi j ≠ ⟨t, h⟩ := fun e => by
+        rw [e] at this
+        simp only at this
         omega
-      simp only [Pi.add_apply, roundFlip_initInj, hne, ↓reduceIte, add_zero]
+      simp [hne]
 
 /-- **One sector of the chain with the initial pairs injected**: if both halves of every initial
-pair error have zero syndrome, the decoded outcome of every measurement after the first round
+pair error have zero syndrome, the decoded outcome of every measurement from the first gate on
 moves by the initial errors moved by the chain to the measured block. -/
 theorem measDec_add_initInj (Hm : Matrix κ Q F2) (τ : Fin B × κ → Fin B × Q → Fin S)
     (rev : Bool) (decS : (Fin B × κ → F2) → (Fin B × κ → F2) × (Fin B × Q → F2))
     (decS₁ : (κ → F2) → (κ → F2) × (Q → F2))
-    (hI : ∀ (h : 0 < Nt) j, i₁ j ≠ (C.gate ⟨0, h⟩).anc₁ ∧ i₁ j ≠ (C.gate ⟨0, h⟩).anc₂ ∧
-      i₂ j ≠ (C.gate ⟨0, h⟩).anc₁ ∧ i₂ j ≠ (C.gate ⟨0, h⟩).anc₂)
     (g : Fin Ni → Q ⊕ Q → F2) (h₁ : ∀ j, Hm *ᵥ (fun q => g j (.inl q)) = 0)
-    (h₂ : ∀ j, Hm *ᵥ (fun q => g j (.inr q)) = 0) (m : Fin (T + 1) × Fin B) (hm0 : 0 < m.1.val)
+    (h₂ : ∀ j, Hm *ᵥ (fun q => g j (.inr q)) = 0) (m : Fin (T + 1) × Fin B)
+    (hm0 : C.start ≤ m.1.val)
     (x : ExtLoc (Fin B × Q) (Fin B × κ) S T → F2) (r : RLoc (Fin B) Q T → F2) :
-    measDec Hm τ (fun s => blin (C.mat rev s)) decS decS₁ m (x + initInj hT i₁ i₂ g) r =
+    measDec Hm τ (fun s => blin (C.mat rev s)) decS decS₁ m
+        (x + initInj (C.initRound hNi) i₁ i₂ g) r =
       measDec Hm τ (fun s => blin (C.mat rev s)) decS decS₁ m x r +
         fun q => C.injRun rev (initBlock i₁ i₂ (fun j q => g j (.inl q))
           (fun j q => g j (.inr q))) 0 0 m.1 (m.2, q) := by
-  have hu : (fun iq : Fin B × Q => initBlock i₁ i₂ (fun j q => g j (.inl q))
-      (fun j q => g j (.inr q)) iq.1 iq.2) ∈ bker (Fin B) Hm := by
+  have hslice : ∀ (f₁ f₂ : Fin Ni → Q → F2), (∀ j, Hm *ᵥ f₁ j = 0) → (∀ j, Hm *ᵥ f₂ j = 0) →
+      (fun iq : Fin B × Q => initBlock i₁ i₂ f₁ f₂ iq.1 iq.2) ∈ bker (Fin B) Hm := by
+    intro f₁ f₂ hf₁ hf₂
     rw [mem_bker]
     funext ⟨i, c⟩
     rw [mulVec_bdiag]
-    have e : blk (fun iq : Fin B × Q => initBlock i₁ i₂ (fun j q => g j (.inl q))
-        (fun j q => g j (.inr q)) iq.1 iq.2) i =
-        initBlock i₁ i₂ (fun j q => g j (.inl q)) (fun j q => g j (.inr q)) i := rfl
+    have e : blk (fun iq : Fin B × Q => initBlock i₁ i₂ f₁ f₂ iq.1 iq.2) i =
+        initBlock i₁ i₂ f₁ f₂ i := rfl
     rw [e, initBlock, mulVec_sum]
     simp only [Finset.sum_apply, Pi.zero_apply]
     refine sum_eq_zero fun j _ => ?_
-    split_ifs <;> simp [mulVec_add, h₁, h₂]
-  have hd : ∀ t ≤ T, 0 < t → bdiag Hm *ᵥ dataG (fun s => blin (C.mat rev s))
-      (initInj (κ := κ) (S := S) hT i₁ i₂ g) t = 0 := fun t ht h0 => by
-    rw [C.dataG_initInj hT i₁ i₂ rev hI g t ht h0, ← mem_bker]
-    exact C.injRun_mem_bker rev hu (fun _ => mulVec_zero _) (fun _ => mulVec_zero _) t
+    split_ifs <;> simp [mulVec_add, hf₁, hf₂]
+  have hround : ∀ t : Fin T, (fun iq => roundFlip (initInj (κ := κ) (S := S) (C.initRound hNi)
+      i₁ i₂ g) iq t) ∈ bker (Fin B) Hm := by
+    intro t
+    have e : (fun iq => roundFlip (initInj (κ := κ) (S := S) (C.initRound hNi) i₁ i₂ g) iq t) =
+        fun iq : Fin B × Q => initBlock i₁ i₂
+          (fun j q => if C.initRound hNi j = t then g j (.inl q) else 0)
+          (fun j q => if C.initRound hNi j = t then g j (.inr q) else 0) iq.1 iq.2 := by
+      funext iq
+      rw [roundFlip_initInj, initBlock_apply]
+    rw [e]
+    refine hslice _ _ (fun j => ?_) (fun j => ?_) <;> split_ifs
+    · exact h₁ j
+    · exact mulVec_zero _
+    · exact h₂ j
+    · exact mulVec_zero _
+  have hd : ∀ t, dataG (fun s => blin (C.mat rev s))
+      (initInj (κ := κ) (S := S) (C.initRound hNi) i₁ i₂ g) t ∈ bker (Fin B) Hm := by
+    intro t
+    induction t with
+    | zero => exact (bker (Fin B) Hm).zero_mem
+    | succ t ih =>
+      by_cases h : t < T
+      · rw [dataG_succ _ _ ⟨t, h⟩]
+        exact (bker (Fin B) Hm).add_mem (blin_mem_bker _ ih) (hround ⟨t, h⟩)
+      · simp only [dataG, h, dite_false]
+        exact ih
   have hm1 : m.1.val ≤ T := Nat.lt_succ_iff.mp m.1.isLt
   have hm : Hm *ᵥ blk (dataG (fun s => blin (C.mat rev s))
-      (initInj (κ := κ) (S := S) hT i₁ i₂ g) m.1) m.2 = 0 := by
+      (initInj (κ := κ) (S := S) (C.initRound hNi) i₁ i₂ g) m.1) m.2 = 0 := by
     funext c
-    have := congrFun (hd _ hm1 hm0) (m.2, c)
+    have := congrFun (mem_bker.1 (hd m.1)) (m.2, c)
     rwa [mulVec_bdiag] at this
   rw [measDec_add_of Hm τ _ (fun t u v => blin_add _ u v) decS decS₁ m x _ r
-    (fun t => hd _ t.isLt (Nat.succ_pos _)) (bitVec_initInj hT i₁ i₂ _ τ g) hm,
-    C.dataG_initInj hT i₁ i₂ rev hI g _ hm1 hm0]
+    (fun t => mem_bker.1 (hd _)) (bitVec_initInj _ i₁ i₂ _ τ g) hm,
+    C.dataG_initInj hNi i₁ i₂ rev g _ hm1 hm0]
   rfl
 
 end InitSector
@@ -352,36 +412,21 @@ theorem frameRun_zero_blockRun (Γ : Fin Nt → V →ₗ[F2] V) (e0 : Fin B → 
 
 end Shift
 
-/-- **The placements of the ancilla pairs and of the initial pairs are injective** when the
-initial blocks are distinct and are not ancilla blocks of the first step. -/
-theorem append_pl_initPl_injective {P D : Type*} {S Ni : ℕ} (hNt : 0 < Nt)
-    (i₁ i₂ : Fin Ni → Fin B)
-    (hI : ∀ j, i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₁ ∧ i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₂ ∧
-      i₂ j ≠ (C.gate ⟨0, hNt⟩).anc₁ ∧ i₂ j ≠ (C.gate ⟨0, hNt⟩).anc₂)
-    (hinj : Function.Injective (Sum.elim i₁ i₂)) :
+/-- **The placements of the ancilla pairs and of the initial pairs are injective**: the initial
+pairs are injected in distinct rounds before the first gate, each on two distinct blocks. -/
+theorem append_pl_initPl_injective {P D : Type*} {S Ni : ℕ} (hNi : Ni ≤ C.off)
+    (i₁ i₂ : Fin Ni → Fin B) (hne : ∀ j, i₁ j ≠ i₂ j) :
     Function.Injective fun ko : Σ _ : Fin (Nt + Ni), P ⊕ P =>
       (Fin.append (fun k => C.pl (D := D) (S := S) k)
-        (fun j => initPl (C.pos_rounds hNt) i₁ i₂ j) ko.1 ko.2 : ExtLoc (Fin B × P) D S T) := by
+        (fun j => initPl (C.initRound hNi) i₁ i₂ j) ko.1 ko.2 : ExtLoc (Fin B × P) D S T) := by
   have hcross : ∀ (i : Fin Nt) (j : Fin Ni) (o o' : P ⊕ P),
-      C.pl (D := D) (S := S) i o ≠ initPl (C.pos_rounds hNt) i₁ i₂ j o' := by
+      C.pl (D := D) (S := S) i o ≠ initPl (C.initRound hNi) i₁ i₂ j o' := by
     intro i j o o' h
     simp only [pl, initPl, Sum.inl.injEq, Prod.mk.injEq] at h
-    obtain ⟨⟨hb, -⟩, -, hr⟩ := h
-    have hi : i = ⟨0, hNt⟩ := by
-      have := congrArg Fin.val hr
-      simp only [round] at this
-      exact Fin.ext (by
-        rcases Nat.mul_eq_zero.1 this with h | h
-        · exact absurd h C.period_pos.ne'
-        · exact h)
-    subst hi
-    obtain ⟨a, b, c, d⟩ := hI j
-    rcases o with q | q <;> rcases o' with q' | q' <;>
-      simp only [Sum.elim_inl, Sum.elim_inr] at hb
-    · exact a hb.symm
-    · exact c hb.symm
-    · exact b hb.symm
-    · exact d hb.symm
+    have h1 := congrArg Fin.val h.2.2
+    have h2 := C.initRound_lt_start hNi j
+    simp only [round] at h1
+    omega
   rintro ⟨k, o⟩ ⟨k', o'⟩ h
   simp only at h
   induction k using Fin.addCases with
@@ -402,19 +447,14 @@ theorem append_pl_initPl_injective {P D : Type*} {S Ni : ℕ} (hNt : 0 < Nt)
       exact absurd h.symm (hcross i' j o' o)
     | right j' =>
       simp only [Fin.append_right, initPl, Sum.inl.injEq, Prod.mk.injEq] at h
-      obtain ⟨⟨hb, hq⟩, -⟩ := h
-      rcases o with q | q <;> rcases o' with q' | q'
-      · have := hinj (a₁ := .inl j) (a₂ := .inl j') hb
-        simp only [Sum.inl.injEq] at this hq
-        subst this hq
-        rfl
-      · exact absurd (hinj (a₁ := .inl j) (a₂ := .inr j') hb) Sum.inl_ne_inr
-      · exact absurd (hinj (a₁ := .inr j) (a₂ := .inl j') hb) Sum.inr_ne_inl
-      · have := hinj (a₁ := .inr j) (a₂ := .inr j') hb
-        simp only [Sum.inr.injEq] at this hq
-        subst this hq
-        rfl
-
+      obtain ⟨⟨hb, hq⟩, -, hr⟩ := h
+      obtain rfl := C.initRound_injective hNi hr
+      rcases o with q | q <;> rcases o' with q' | q' <;>
+        simp only [Sum.elim_inl, Sum.elim_inr, id] at hb hq
+      · rw [hq]
+      · exact absurd hb (hne j)
+      · exact absurd hb.symm (hne j)
+      · rw [hq]
 
 end TeleChain
 
@@ -468,7 +508,7 @@ theorem TeleFrameGoodDefect.of_shift {H : Matrix κ ι F2} {C : TeleChain B T Nt
       sympMeasDec H C τX τZ decS decS₁ a b (C.measTime k, (C.gate k).anc₁)
         (C.measTime k, (C.gate k).data) +
         C.blockRun TeleChain.linkSymp e0 (fun _ _ => 0) k (C.gate k).data)
-    (hfin : ∀ m ∈ fin, C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁ a' b' m m =
+    (hfin : ∀ m ∈ fin, C.start + C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁ a' b' m m =
       sympMeasDec H C τX τZ decS decS₁ a b m m +
         C.blockRun TeleChain.linkSymp e0 (fun _ _ => 0) Nt m.2) :
     TeleFrameGoodDefect H C fin τX τZ decS decS₁ Γ a' b' p e0 := by
@@ -520,36 +560,31 @@ theorem TeleFrameGoodDefect.of_shift {H : Matrix κ ι F2} {C : TeleChain B T Nt
     convert h2 m hm hT using 1
     exact f2_shift₂ _ _ _ _ _ _
 
-/-- **The decoded records move by the carried initial errors.** Inject the initial pairs `s0 j`
-(both halves of zero syndrome) on the blocks `i₁ j`, `i₂ j` at the start of round `0`, the blocks
-being distinct from the ancilla blocks of the first step. Then the decoded Bell record of step
-`k` moves by the initial errors carried to its data block, and every final read-out after the
-last step by the initial errors carried to its block. -/
-theorem sympMeasDec_add_initInj (H : Matrix κ ι F2) (C : TeleChain B T Nt) (hNt : 0 < Nt)
+/-- **The decoded records move by the carried initial errors.** Inject the initial pair `s0 j`
+(both halves of zero syndrome) on the blocks `i₁ j`, `i₂ j` at the start of round `period * j`,
+before the first gate. Then the decoded Bell record of step `k` moves by the initial errors
+carried to its data block, and every final read-out after the last step by the initial errors
+carried to its block. -/
+theorem sympMeasDec_add_initInj (H : Matrix κ ι F2) (C : TeleChain B T Nt) (hNi : Ni ≤ C.off)
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
     (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)) (i₁ i₂ : Fin Ni → Fin B)
-    (hI : ∀ j, i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₁ ∧ i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₂ ∧
-      i₂ j ≠ (C.gate ⟨0, hNt⟩).anc₁ ∧ i₂ j ≠ (C.gate ⟨0, hNt⟩).anc₂)
     (s0 : Fin Ni → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)
     (hs0 : ∀ j, hgpSympCheck H *ᵥ fstBlock (s0 j) = 0 ∧ hgpSympCheck H *ᵥ sndBlock (s0 j) = 0)
     (a : SectorErr (Fin B) (Qb κ ι) (κ × ι) S T) (b : SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) :
     (∀ k, sympMeasDec H C τX τZ decS decS₁
-        (a.1 + ∑ j, pairInjX (initPl (C.pos_rounds hNt) i₁ i₂ j) (s0 j), a.2)
-        (b.1 + ∑ j, pairInjZ (initPl (C.pos_rounds hNt) i₁ i₂ j) (s0 j), b.2)
+        (a.1 + ∑ j, pairInjX (initPl (C.initRound hNi) i₁ i₂ j) (s0 j), a.2)
+        (b.1 + ∑ j, pairInjZ (initPl (C.initRound hNi) i₁ i₂ j) (s0 j), b.2)
         (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data) =
       sympMeasDec H C τX τZ decS decS₁ a b (C.measTime k, (C.gate k).anc₁)
         (C.measTime k, (C.gate k).data) +
         C.blockRun TeleChain.linkSymp (initErr i₁ i₂ s0) (fun _ _ => 0) k (C.gate k).data) ∧
-    ∀ m : Fin (T + 1) × Fin B, C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁
-        (a.1 + ∑ j, pairInjX (initPl (C.pos_rounds hNt) i₁ i₂ j) (s0 j), a.2)
-        (b.1 + ∑ j, pairInjZ (initPl (C.pos_rounds hNt) i₁ i₂ j) (s0 j), b.2) m m =
+    ∀ m : Fin (T + 1) × Fin B, C.start + C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁
+        (a.1 + ∑ j, pairInjX (initPl (C.initRound hNi) i₁ i₂ j) (s0 j), a.2)
+        (b.1 + ∑ j, pairInjZ (initPl (C.initRound hNi) i₁ i₂ j) (s0 j), b.2) m m =
       sympMeasDec H C τX τZ decS decS₁ a b m m +
         C.blockRun TeleChain.linkSymp (initErr i₁ i₂ s0) (fun _ _ => 0) Nt m.2 := by
-  have hI' : ∀ (h : 0 < Nt) j, i₁ j ≠ (C.gate ⟨0, h⟩).anc₁ ∧ i₁ j ≠ (C.gate ⟨0, h⟩).anc₂ ∧
-      i₂ j ≠ (C.gate ⟨0, h⟩).anc₁ ∧ i₂ j ≠ (C.gate ⟨0, h⟩).anc₂ := fun _ => hI
-  have hT := C.pos_rounds hNt
   have eX : initBlock i₁ i₂ (fun j q => s0 j (xCoord (Sum.inl q)))
       (fun j q => s0 j (xCoord (Sum.inr q))) = fun i q => initErr i₁ i₂ s0 i (Sum.inl q) := by
     funext i q
@@ -560,27 +595,27 @@ theorem sympMeasDec_add_initInj (H : Matrix κ ι F2) (C : TeleChain B T Nt) (hN
     funext i q
     rw [initErr, initBlock_apply, initBlock_apply]
     rfl
-  have hX : ∀ m : Fin (T + 1) × Fin B, 0 < m.1.val →
+  have hX : ∀ m : Fin (T + 1) × Fin B, C.start ≤ m.1.val →
       measDec (hgpHX H H) τX (fun s => blin (C.mat false s)) decS decS₁ m
-        (a.1 + ∑ j, pairInjX (initPl hT i₁ i₂ j) (s0 j)) a.2 =
+        (a.1 + ∑ j, pairInjX (initPl (C.initRound hNi) i₁ i₂ j) (s0 j)) a.2 =
       measDec (hgpHX H H) τX (fun s => blin (C.mat false s)) decS decS₁ m a.1 a.2 +
         fun q => C.injRun false (fun i q => initErr i₁ i₂ s0 i (Sum.inl q)) 0 0 m.1 (m.2, q) :=
     fun m hm => by
       rw [← eX]
-      exact C.measDec_add_initInj hT i₁ i₂ (hgpHX H H) τX false decS decS₁ hI'
+      exact C.measDec_add_initInj hNi i₁ i₂ (hgpHX H H) τX false decS decS₁
         (fun j o => s0 j (xCoord o)) (fun j => hgpHX_mulVec_x_of_hgpSympCheck (hs0 j).1)
         (fun j => hgpHX_mulVec_x_of_hgpSympCheck (hs0 j).2) m hm a.1 a.2
   have hLZ : (fun s => blin (C.mat false s)ᵀ : ℕ → (Fin B × Qb κ ι → F2) → Fin B × Qb κ ι → F2) =
       fun s => blin (C.mat true s) := funext fun s => by rw [C.mat_transpose]
-  have hZ : ∀ m : Fin (T + 1) × Fin B, 0 < m.1.val →
+  have hZ : ∀ m : Fin (T + 1) × Fin B, C.start ≤ m.1.val →
       measDec (hgpHZ H H) τZ (fun s => blin (C.mat true s)) (zDecS decS) (zDecS₁ decS₁) m
-        (b.1 + ∑ j, pairInjZ (initPl hT i₁ i₂ j) (s0 j)) b.2 =
+        (b.1 + ∑ j, pairInjZ (initPl (C.initRound hNi) i₁ i₂ j) (s0 j)) b.2 =
       measDec (hgpHZ H H) τZ (fun s => blin (C.mat true s)) (zDecS decS) (zDecS₁ decS₁) m
         b.1 b.2 +
         fun q => C.injRun true (fun i q => initErr i₁ i₂ s0 i (Sum.inr q)) 0 0 m.1 (m.2, q) :=
     fun m hm => by
       rw [← eZ]
-      exact C.measDec_add_initInj hT i₁ i₂ (hgpHZ H H) τZ true (zDecS decS) (zDecS₁ decS₁) hI'
+      exact C.measDec_add_initInj hNi i₁ i₂ (hgpHZ H H) τZ true (zDecS decS) (zDecS₁ decS₁)
         (fun j o => s0 j (zCoord o)) (fun j => hgpHZ_mulVec_z_of_hgpSympCheck (hs0 j).1)
         (fun j => hgpHZ_mulVec_z_of_hgpSympCheck (hs0 j).2) m hm b.1 b.2
   have cX : ∀ n i q, C.blockRun (TeleChain.linkAdd false)
@@ -595,8 +630,9 @@ theorem sympMeasDec_add_initInj (H : Matrix κ ι F2) (C : TeleChain B T Nt) (hN
     fun n i q => (congrFun (C.blockRun_map (fun v : Symp (Qb κ ι) F2 => fun q => v (Sum.inr q))
       rfl TeleChain.linkSymp (TeleChain.linkAdd true) (fun _ _ _ => rfl)
       (initErr i₁ i₂ s0) (fun _ => 0) n i) q).symm
-  have hmeas : ∀ k : Fin Nt, 0 < (C.measTime k).val := fun k => by
-    simp [TeleChain.measTime]
+  have hmeas : ∀ k : Fin Nt, C.start ≤ (C.measTime k).val := fun k => by
+    simp only [TeleChain.measTime]
+    omega
   refine ⟨fun k => ?_, fun m hT' => ?_⟩
   · funext c
     rcases c with q | q
@@ -606,7 +642,7 @@ theorem sympMeasDec_add_initInj (H : Matrix κ ι F2) (C : TeleChain B T Nt) (hN
     · rw [Pi.add_apply, sympMeasDec, sympMeasDec, Sum.elim_inr, Sum.elim_inr, hZ _ (hmeas k),
         Pi.add_apply, ← cZ]
       exact congrArg _ ((C.injRun_measTime_tgt true _ 0 0 k q).trans (add_zero _))
-  · have hm : 0 < m.1.val := lt_of_lt_of_le (Nat.mul_pos C.period_pos hNt) hT'
+  · have hm : C.start ≤ m.1.val := by omega
     funext c
     rcases c with q | q
     · rw [Pi.add_apply, sympMeasDec, sympMeasDec, Sum.elim_inl, Sum.elim_inl, hX _ hm,
@@ -619,13 +655,13 @@ theorem sympMeasDec_add_initInj (H : Matrix κ ι F2) (C : TeleChain B T Nt) (hN
 /-- **Frame-level correctness of one run of a chain with prepared initial blocks, up to carried
 defects** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 5). As in
 `teleChain_frame_defect_of_not_fail`, and moreover initial pairs `A0 j` are injected at the
-start of round `0` on the blocks `i₁ j`, `i₂ j`, distinct from the ancilla blocks of the first
-step; they differ from their representatives `R0 j` by elements of subspaces `Sp0 j` both halves
-of whose elements have zero syndrome. If the block circuit with all representatives injected
+start of round `period * j`, before the first gate, on the blocks `i₁ j`, `i₂ j`; they differ
+from their representatives `R0 j` by elements of subspaces `Sp0 j` both halves of whose elements
+have zero syndrome. If the block circuit with all representatives injected
 does not fail, the run with the pair errors injected is correct up to carried defects with
 initial errors `initErr i₁ i₂ (A0 + R0)`. -/
 theorem teleChain_frame_init_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B T Nt)
-    (hNt : 0 < Nt) (fin : Finset (Fin (T + 1) × Fin B))
+    (hNi : Ni ≤ C.off) (fin : Finset (Fin (T + 1) × Fin B))
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
     (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -636,8 +672,6 @@ theorem teleChain_frame_init_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B 
     (hSp : ∀ k, ∀ v ∈ Sp k,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
     (i₁ i₂ : Fin Ni → Fin B)
-    (hI : ∀ j, i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₁ ∧ i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₂ ∧
-      i₂ j ≠ (C.gate ⟨0, hNt⟩).anc₁ ∧ i₂ j ≠ (C.gate ⟨0, hNt⟩).anc₂)
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp0 : ∀ j, ∀ v ∈ Sp0 j,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
@@ -649,36 +683,36 @@ theorem teleChain_frame_init_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B 
     (A0 R0 : Fin Ni → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)
     (hAR0 : ∀ j, A0 j + R0 j ∈ Sp0 j)
     (hfail : ¬ BlockCircFail H τX τZ (C.mat false) (C.meas ∪ fin) decS decS₁
-      (xX + ∑ j, pairInjX (initPl (C.pos_rounds hNt) i₁ i₂ j) (R0 j) +
+      (xX + ∑ j, pairInjX (initPl (C.initRound hNi) i₁ i₂ j) (R0 j) +
         ∑ j, pairInjX (C.pl j) (R j), rX)
-      (xZ + ∑ j, pairInjZ (initPl (C.pos_rounds hNt) i₁ i₂ j) (R0 j) +
+      (xZ + ∑ j, pairInjZ (initPl (C.initRound hNi) i₁ i₂ j) (R0 j) +
         ∑ j, pairInjZ (C.pl j) (R j), rZ)) :
     TeleFrameGoodDefect H C fin τX τZ decS decS₁ Γ
-      (xX + ∑ j, pairInjX (initPl (C.pos_rounds hNt) i₁ i₂ j) (A0 j) +
+      (xX + ∑ j, pairInjX (initPl (C.initRound hNi) i₁ i₂ j) (A0 j) +
         ∑ j, pairInjX (C.pl j) (A j), rX)
-      (xZ + ∑ j, pairInjZ (initPl (C.pos_rounds hNt) i₁ i₂ j) (A0 j) +
+      (xZ + ∑ j, pairInjZ (initPl (C.initRound hNi) i₁ i₂ j) (A0 j) +
         ∑ j, pairInjZ (C.pl j) (A j), rZ)
       (fun j => A j + R j) (initErr i₁ i₂ fun j => A0 j + R0 j) := by
   have h0 := teleChain_frame_defect_of_not_fail H C fin τX τZ decS decS₁ Γ hΓS Sp hSp _ rX _ rZ
     A R hAR hfail
-  obtain ⟨hrec, hfin⟩ := sympMeasDec_add_initInj H C hNt τX τZ decS decS₁ i₁ i₂ hI
+  obtain ⟨hrec, hfin⟩ := sympMeasDec_add_initInj H C hNi τX τZ decS decS₁ i₁ i₂
     (fun j => A0 j + R0 j) (fun j => hSp0 j _ (hAR0 j))
-    (xX + ∑ j, pairInjX (initPl (C.pos_rounds hNt) i₁ i₂ j) (R0 j) +
+    (xX + ∑ j, pairInjX (initPl (C.initRound hNi) i₁ i₂ j) (R0 j) +
         ∑ j, pairInjX (C.pl j) (A j), rX)
-    (xZ + ∑ j, pairInjZ (initPl (C.pos_rounds hNt) i₁ i₂ j) (R0 j) +
+    (xZ + ∑ j, pairInjZ (initPl (C.initRound hNi) i₁ i₂ j) (R0 j) +
         ∑ j, pairInjZ (C.pl j) (A j), rZ)
-  have eX : xX + ∑ j, pairInjX (initPl (C.pos_rounds hNt) i₁ i₂ j) (A0 j) +
+  have eX : xX + ∑ j, pairInjX (initPl (C.initRound hNi) i₁ i₂ j) (A0 j) +
       ∑ j, pairInjX (C.pl j) (A j) =
-      xX + ∑ j, pairInjX (initPl (C.pos_rounds hNt) i₁ i₂ j) (R0 j) +
+      xX + ∑ j, pairInjX (initPl (C.initRound hNi) i₁ i₂ j) (R0 j) +
         ∑ j, pairInjX (C.pl j) (A j) +
-      ∑ j, pairInjX (initPl (C.pos_rounds hNt) i₁ i₂ j) (A0 j + R0 j) := by
+      ∑ j, pairInjX (initPl (C.initRound hNi) i₁ i₂ j) (A0 j + R0 j) := by
     rw [sum_pairInjX_eq_add _ A0 R0]
     abel
-  have eZ : xZ + ∑ j, pairInjZ (initPl (C.pos_rounds hNt) i₁ i₂ j) (A0 j) +
+  have eZ : xZ + ∑ j, pairInjZ (initPl (C.initRound hNi) i₁ i₂ j) (A0 j) +
       ∑ j, pairInjZ (C.pl j) (A j) =
-      xZ + ∑ j, pairInjZ (initPl (C.pos_rounds hNt) i₁ i₂ j) (R0 j) +
+      xZ + ∑ j, pairInjZ (initPl (C.initRound hNi) i₁ i₂ j) (R0 j) +
         ∑ j, pairInjZ (C.pl j) (A j) +
-      ∑ j, pairInjZ (initPl (C.pos_rounds hNt) i₁ i₂ j) (A0 j + R0 j) := by
+      ∑ j, pairInjZ (initPl (C.initRound hNi) i₁ i₂ j) (A0 j + R0 j) := by
     rw [sum_pairInjZ_eq_add _ A0 R0]
     abel
   rw [eX, eZ]
@@ -690,13 +724,14 @@ open Classical in
 /-- **The probability that a run with prepared initial blocks is not correct up to carried
 defects** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 5). From the tower bound with
 `Nt + Ni` towers, the first `Nt` preparing the ancilla pairs of the steps and the last `Ni`
-preparing the initial pairs injected at round `0` on the blocks `i₁ j`, `i₂ j`: the weight of the
+preparing the initial pairs injected at the rounds `period * j` before the first gate on the
+blocks `i₁ j`, `i₂ j`: the weight of the
 samples in which some tower leaves an error outside its pair subspace, or the run is not correct
 up to carried defects with initial errors `initErr i₁ i₂` of the errors of the initial pairs, is
 at most `ε`. -/
 theorem TeleTowerBound.teleChain_init {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (h : TeleTowerBound H S T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (C : TeleChain B T Nt)
-    (hNt : 0 < Nt) (fin : Finset (Fin (T + 1) × Fin B))
+    (hNi : Ni ≤ C.off) (fin : Finset (Fin (T + 1) × Fin B))
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
     (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -721,9 +756,7 @@ theorem TeleTowerBound.teleChain_init {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ} 
       pairSymp (Symp.comap (cssState (V k)).out ((cssState (V k)).circ.frag.outFrame v 0)) ∈
         Sp k)
     (i₁ i₂ : Fin Ni → Fin B)
-    (hI : ∀ j, i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₁ ∧ i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₂ ∧
-      i₂ j ≠ (C.gate ⟨0, hNt⟩).anc₁ ∧ i₂ j ≠ (C.gate ⟨0, hNt⟩).anc₂)
-    (hinj : Function.Injective (Sum.elim i₁ i₂))
+    (hne : ∀ j, i₁ j ≠ i₂ j)
     (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι))
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp0 : ∀ j, ∀ v ∈ Sp0 j,
@@ -748,14 +781,14 @@ theorem TeleTowerBound.teleChain_init {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ} 
               Fin.append Sp Sp0 k) ∧
           TeleFrameGoodDefect H C fin τX τZ decS decS₁ Γ
             (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
-                ∑ j, pairInjX (initPl (C.pos_rounds hNt) i₁ i₂ j)
+                ∑ j, pairInjX (initPl (C.initRound hNi) i₁ i₂ j)
                   (towerAnc (fun k => cssState (Fin.append V V0 k)) (fun _ => ℓ) ω
                     (Fin.natAdd Nt j)) +
                 ∑ k, pairInjX (C.pl k) (towerAnc (fun k => cssState (Fin.append V V0 k))
                   (fun _ => ℓ) ω (Fin.castAdd Ni k)),
               readFlip ω.1.1.toLeft ω.1.2.1.1.2)
             (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
-                ∑ j, pairInjZ (initPl (C.pos_rounds hNt) i₁ i₂ j)
+                ∑ j, pairInjZ (initPl (C.initRound hNi) i₁ i₂ j)
                   (towerAnc (fun k => cssState (Fin.append V V0 k)) (fun _ => ℓ) ω
                     (Fin.natAdd Nt j)) +
                 ∑ k, pairInjZ (C.pl k) (towerAnc (fun k => cssState (Fin.append V V0 k))
@@ -785,15 +818,15 @@ theorem TeleTowerBound.teleChain_init {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ} 
       exact h00 j
   have hcX : ∀ e : ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T,
       #(univ.filter fun ko : Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι =>
-        Fin.append (fun k => C.pl k) (fun j => initPl (C.pos_rounds hNt) i₁ i₂ j) ko.1 ko.2 = e) ≤
+        Fin.append (fun k => C.pl k) (fun j => initPl (C.initRound hNi) i₁ i₂ j) ko.1 ko.2 = e) ≤
         Vd := fun e =>
-    (card_le_one.2 fun a ha b hb => C.append_pl_initPl_injective hNt i₁ i₂ hI hinj
+    (card_le_one.2 fun a ha b hb => C.append_pl_initPl_injective hNi i₁ i₂ hne
       ((mem_filter.1 ha).2.trans (mem_filter.1 hb).2.symm)).trans hVd
   have hcZ : ∀ e : ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T,
       #(univ.filter fun ko : Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι =>
-        Fin.append (fun k => C.pl k) (fun j => initPl (C.pos_rounds hNt) i₁ i₂ j) ko.1 ko.2 = e) ≤
+        Fin.append (fun k => C.pl k) (fun j => initPl (C.initRound hNi) i₁ i₂ j) ko.1 ko.2 = e) ≤
         Vd := fun e =>
-    (card_le_one.2 fun a ha b hb => C.append_pl_initPl_injective hNt i₁ i₂ hI hinj
+    (card_le_one.2 fun a ha b hb => C.append_pl_initPl_injective hNi i₁ i₂ hne
       ((mem_filter.1 ha).2.trans (mem_filter.1 hb).2.symm)).trans hVd
   refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun ω _ _ => jointWeight_nonneg hw hκ0 ω)
     (h (C.mat false) (C.teleStep_mat false) (C.meas ∪ fin) τX τZ decS hdecS decS₁ hdecS₁ Λ effX
@@ -809,7 +842,7 @@ theorem TeleTowerBound.teleChain_init {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ} 
   rw [Fin.sum_univ_add, Fin.sum_univ_add] at hf
   simp only [Fin.append_left, Fin.append_right] at hf
   rw [add_comm (∑ k : Fin Nt, _), add_comm (∑ k : Fin Nt, _), ← add_assoc, ← add_assoc] at hf
-  exact teleChain_frame_init_of_not_fail H C hNt fin τX τZ decS decS₁ Γ hΓS Sp hSp i₁ i₂ hI Sp0
+  exact teleChain_frame_init_of_not_fail H C hNi fin τX τZ decS decS₁ Γ hΓS Sp hSp i₁ i₂ Sp0
     hSp0 _ _ _ _ _ _ (fun k => by simpa using hmem (Fin.castAdd Ni k)) _ _
     (fun j => by simpa using hmem (Fin.natAdd Nt j)) hf
 
@@ -875,7 +908,7 @@ theorem teleOut_eq_logicalRun_of_good {H : Matrix κ ι F2} {C : TeleChain B T N
     (π0 : Fin B → Symp (Qb κ ι) F2) (hπ0 : ∀ i, hgpSympCheck H *ᵥ π0 i = 0)
     (u₁ u₂ : Fin Nt → Symp (Qb κ ι) F2)
     (hpair : ∀ j, (G j).frame (u₁ j) + u₂ j ∈ hgpSympStab H)
-    {m : Fin (T + 1) × Fin B} (hm : m ∈ fin) (hlate : C.period * Nt ≤ m.1) :
+    {m : Fin (T + 1) × Fin B} (hm : m ∈ fin) (hlate : C.start + C.period * Nt ≤ m.1) :
     teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd 0
         (C.idealRec TeleChain.linkSymp π0 u₁ u₂)
         (fun m => C.idealRun TeleChain.linkSymp π0 u₂ Nt m.2) a b m =
@@ -935,11 +968,11 @@ theorem pushforward_prod_eq_mixture {Ω R β : Type*} [Fintype Ω] [Fintype R] [
 
 /-- **The `X`-sector errors of a sample of the joint noise with prepared initial blocks**: the
 extraction errors at the faulty locations of the effects `effX`, the `X` parts of the initial
-pairs prepared by the towers `Fin.natAdd Nt j` and injected at the start of round `0` on the
-blocks `i₁ j`, `i₂ j`, the `X` parts of the ancilla pairs prepared by the towers
+pairs prepared by the towers `Fin.natAdd Nt j` and injected at the start of round `period * j`
+on the blocks `i₁ j`, `i₂ j`, the `X` parts of the ancilla pairs prepared by the towers
 `Fin.castAdd Ni k` and injected along the chain, and the flips of the faulty read-out
 locations. -/
-noncomputable def initTeleErrX {H : Matrix κ ι F2} (C : TeleChain B T Nt) (hNt : 0 < Nt)
+noncomputable def initTeleErrX {H : Matrix κ ι F2} (C : TeleChain B T Nt) (hNi : Ni ≤ C.off)
     (G : Fin Nt → HGPCSSGate H) (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι)) (ℓ : ℕ)
     (i₁ i₂ : Fin Ni → Fin B) {Λ : Type} [Fintype Λ] [DecidableEq Λ]
     (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T))
@@ -948,7 +981,7 @@ noncomputable def initTeleErrX {H : Matrix κ ι F2} (C : TeleChain B T Nt) (hNt
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T)) :
     SectorErr (Fin B) (Qb κ ι) (κ × ι) S T :=
   (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
-      ∑ j, pairInjX (initPl (C.pos_rounds hNt) i₁ i₂ j)
+      ∑ j, pairInjX (initPl (C.initRound hNi) i₁ i₂ j)
         (towerAnc (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) (fun _ => ℓ) ω
           (Fin.natAdd Nt j)) +
       ∑ k, pairInjX (C.pl k) (towerAnc (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k))
@@ -957,7 +990,7 @@ noncomputable def initTeleErrX {H : Matrix κ ι F2} (C : TeleChain B T Nt) (hNt
 
 /-- **The `Z`-sector errors of a sample of the joint noise with prepared initial blocks**, as in
 `initTeleErrX`. -/
-noncomputable def initTeleErrZ {H : Matrix κ ι F2} (C : TeleChain B T Nt) (hNt : 0 < Nt)
+noncomputable def initTeleErrZ {H : Matrix κ ι F2} (C : TeleChain B T Nt) (hNi : Ni ≤ C.off)
     (G : Fin Nt → HGPCSSGate H) (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι)) (ℓ : ℕ)
     (i₁ i₂ : Fin Ni → Fin B) {Λ : Type} [Fintype Λ] [DecidableEq Λ]
     (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T))
@@ -966,7 +999,7 @@ noncomputable def initTeleErrZ {H : Matrix κ ι F2} (C : TeleChain B T Nt) (hNt
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T)) :
     SectorErr (Fin B) (Qb κ ι) (ι × κ) S T :=
   (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
-      ∑ j, pairInjZ (initPl (C.pos_rounds hNt) i₁ i₂ j)
+      ∑ j, pairInjZ (initPl (C.initRound hNi) i₁ i₂ j)
         (towerAnc (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k)) (fun _ => ℓ) ω
           (Fin.natAdd Nt j)) +
       ∑ k, pairInjZ (C.pl k) (towerAnc (fun k => cssState (Fin.append (fun k => (G k).anc) V0 k))
@@ -992,7 +1025,7 @@ operator fixing its state. -/
 theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ}
     {p ε : ℝ}
     (h : TeleTowerBound H S T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (C : TeleChain B T Nt)
-    (hNt : 0 < Nt) (fin : Finset (Fin (T + 1) × Fin B))
+    (hNi : Ni ≤ C.off) (fin : Finset (Fin (T + 1) × Fin B))
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
     (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -1013,9 +1046,7 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
     (hrdX : ∀ v, Symp.x v = 0 → rd v = 0) (Me : Fin Nt → O ≃ₗ[F2] O)
     (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → rd ((G j).frame v) = Me j (rd v))
     (W : Submodule F2 (Fin B → O)) (i₁ i₂ : Fin Ni → Fin B)
-    (hI : ∀ j, i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₁ ∧ i₁ j ≠ (C.gate ⟨0, hNt⟩).anc₂ ∧
-      i₂ j ≠ (C.gate ⟨0, hNt⟩).anc₁ ∧ i₂ j ≠ (C.gate ⟨0, hNt⟩).anc₂)
-    (hinj : Function.Injective (Sum.elim i₁ i₂))
+    (hne : ∀ j, i₁ j ≠ i₂ j)
     (V0 : Fin Ni → LinearCode F2 (Qb κ ι ⊕ Qb κ ι))
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp0 : ∀ j, ∀ v ∈ Sp0 j,
@@ -1040,7 +1071,7 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
     (u₁ u₂ : R → Fin Nt → Symp (Qb κ ι) F2)
     (hpair : ∀ r j, (G j).frame (u₁ r j) + u₂ r j ∈ hgpSympStab H)
     (hπ : pushforward (fun r i => rd (π0 r i)) ν = LogicalCSS.unifOn W)
-    (hfin : ∀ m ∈ fin, C.period * Nt ≤ m.1) (hlive : ∀ m ∈ fin, C.liveRun Nt m.2 = 1) :
+    (hfin : ∀ m ∈ fin, C.start + C.period * Nt ≤ m.1) (hlive : ∀ m ∈ fin, C.liveRun Nt m.2 = 1) :
     tvDist
       (pushforward
         (fun ωr : JointSampleOf (steaneTowers
@@ -1051,8 +1082,8 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
           fun m : fin => teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd 0
             (C.idealRec TeleChain.linkSymp (π0 ωr.2) (u₁ ωr.2) (u₂ ωr.2))
             (fun m => C.idealRun TeleChain.linkSymp (π0 ωr.2) (u₂ ωr.2) Nt m.2)
-            (initTeleErrX C hNt G V0 ℓ i₁ i₂ effX ωr.1)
-            (initTeleErrZ C hNt G V0 ℓ i₁ i₂ effZ ωr.1) m.1)
+            (initTeleErrX C hNi G V0 ℓ i₁ i₂ effX ωr.1)
+            (initTeleErrZ C hNi G V0 ℓ i₁ i₂ effZ ωr.1) m.1)
         fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
       (pushforward (fun y : Fin B → O => fun m : fin => y m.1.2)
         fun y => ‖LogicalCSS.permVec (C.logicalCirc Me Nt) (LogicalCSS.cssVec W) y‖ ^ 2) ≤ ε := by
@@ -1065,9 +1096,9 @@ theorem TeleTowerBound.tvDist_born_init_le {H : Matrix κ ι F2} {s K' Vd ℓ : 
         (G k).frame (fstBlock v) := by rw [add_assoc, hself, add_zero]
     rw [e, mulVec_add, hgpSympCheck_mulVec_of_mem H hv.2,
       (G k).hgpSympCheck_frame _ hv.1, add_zero]
-  have bound := h.teleChain_init hVd C hNt fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ
+  have bound := h.teleChain_init hVd C hNi fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ
     hKX hKZ (fun k => (G k).frame) (fun k => (G k).frame_mem_hgpSympStab) (fun k => (G k).anc)
-    (fun k => (G k).pairStab) hSpG (fun k => (G k).h0) i₁ i₂ hI hinj V0 Sp0
+    (fun k => (G k).pairStab) hSpG (fun k => (G k).h0) i₁ i₂ hne V0 Sp0
     (fun j v hv => ⟨(hSp0 j v hv).1, (hSp0 j v hv).2.1⟩) h00 w hw κ' hκ0 hκ1
   rw [← C.logicalLaw_eq_born Me W fin hlive, pushforward_prod_eq_mixture
     (Ω := JointSampleOf (steaneTowers

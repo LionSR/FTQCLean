@@ -120,15 +120,15 @@ theorem rawR_record_zero_last (ω : (E.circ rdo).L → Bool) (i : Fin B) :
 blocks vanish and the Bell read-outs have zero syndrome, when the pairs injected in one round act
 on disjoint blocks, `HX HZᵀ = 0`, the codes of the pairs have no syndrome on either block, and
 the data block of every gate is live when the gate starts. -/
-theorem idealRec_record_zero (hd : E.DataLive) (hD : E.InjDisj)
-    (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (hc : E.PairSynFree)
+theorem idealRec_record_zero (hd : E.DataLive) (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
+    (hc : E.PairSynFree)
     (ω : (E.circ rdo).L → Bool) : E.IdealRec (CSSLine.ext ((E.circ rdo).record 0 ω)) where
   syn t i a hl := by
     by_cases h : E.cellA t i a (lastStep E.xFirst.two_le) ∈ E.labs
     · have e1 : CSSLine.ext ((E.circ rdo).record 0 ω) (E.cellA t i a (lastStep E.xFirst.two_le)) =
           (E.circ rdo).record 0 ω ⟨_, h⟩ := by
         simp [CSSLine.ext, h]
-      exact e1.trans (E.record_circ_syn hD hcomm hc rdo ω t hl a ⟨_, h⟩ rfl)
+      exact e1.trans (E.record_circ_syn hcomm hc rdo ω t hl a ⟨_, h⟩ rfl)
     · simp [CSSLine.ext, h]
   bellX k := by
     have hck := E.cnotAt_of_dataLive hd k
@@ -138,10 +138,11 @@ theorem idealRec_record_zero (hd : E.DataLive) (hD : E.InjDisj)
       rw [← E.bellRecP_record_zero rdo ω]
       rfl
     rw [hr, eq_add_add_F2 (Symp.x (E.physBellRec (CSSLine.ext ω) k))
-      (Symp.x (E.idealPt (CSSLine.ext ω) (E.chain.period * k + 1) (E.chain.gate k).anc₁)),
+      (Symp.x (E.idealPt (CSSLine.ext ω) (E.chain.start + E.chain.period * k + 1)
+        (E.chain.gate k).anc₁)),
       Matrix.mulVec_add, (E.mem_synFree.1 (E.idealPt_mem hc _ _ _)).1, zero_add]
     refine E.mulVec_HX_eq_zero hcomm (LinearCode.mem_ofGenerator.1 ?_)
-    exact E.bellRec_anc_add_mem hD (CSSLine.ext ω) hck
+    exact E.bellRec_anc_add_mem (CSSLine.ext ω) hck
   bellZ k := by
     have hck := E.cnotAt_of_dataLive hd k
     have hr : E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω))
@@ -150,14 +151,15 @@ theorem idealRec_record_zero (hd : E.DataLive) (hD : E.InjDisj)
       rw [← E.bellRecP_record_zero rdo ω]
       rfl
     rw [hr, eq_add_add_F2 (Symp.z (E.physBellRec (CSSLine.ext ω) k))
-      (Symp.z (E.idealPt (CSSLine.ext ω) (E.chain.period * k + 1) (E.chain.gate k).data)),
+      (Symp.z (E.idealPt (CSSLine.ext ω) (E.chain.start + E.chain.period * k + 1)
+        (E.chain.gate k).data)),
       Matrix.mulVec_add, (E.mem_synFree.1 (E.idealPt_mem hc _ _ _)).2, zero_add]
     refine E.mulVec_HZ_eq_zero hcomm (LinearCode.mem_ofGenerator.1 ?_)
-    exact E.bellRec_data_add_mem hD hcomm (CSSLine.ext ω) hck
+    exact E.bellRec_data_add_mem hcomm (CSSLine.ext ω) hck
 
 /-- **The final read-out without faults of a block live at the end has zero syndrome.** -/
-theorem mulVec_rawR_record_zero_last (hD : E.InjDisj)
-    (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (hc : E.PairSynFree)
+theorem mulVec_rawR_record_zero_last (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
+    (hc : E.PairSynFree)
     (ω : (E.circ rdo).L → Bool) {i : Fin B} (hi : E.EndLive i) :
     E.HX *ᵥ E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i) = 0 := by
   have hr : E.rawR (CSSLine.ext ((E.circ rdo).record 0 ω)) (Fin.last T, i) =
@@ -167,13 +169,13 @@ theorem mulVec_rawR_record_zero_last (hD : E.InjDisj)
   rw [hr, eq_add_add_F2 (Symp.x (E.physFinalRec (CSSLine.ext ω) i))
     (Symp.x (E.idealPt (CSSLine.ext ω) (T - 1) i)),
     Matrix.mulVec_add, (E.mem_synFree.1 (E.idealPt_mem hc _ _ _)).1, zero_add]
-  exact E.mulVec_HX_eq_zero hcomm (LinearCode.mem_ofGenerator.1 (E.finalRec_add_mem hD _ hi))
+  exact E.mulVec_HX_eq_zero hcomm (LinearCode.mem_ofGenerator.1 (E.finalRec_add_mem _ hi))
 
 /-! ### The labels of the encoding networks -/
 
 /-- **The preparations of the encoding networks occur in the program** when there is a round. -/
-theorem lEP_mem_labs (hT : 0 < T) (c : Fin (Nt + Ni)) (o : Q ⊕ Q) : E.lEP c o ∈ E.labs := by
-  have hr := E.pairRound_lt hT c
+theorem lEP_mem_labs (c : Fin (Nt + Ni)) (o : Q ⊕ Q) : E.lEP c o ∈ E.labs := by
+  have hr := E.pairRound_lt c
   have hm : E.lEP c o ∈
       (encProg (E.enc c) (E.pairEmb c) (E.lEP c) (fun pr => E.lEC c pr.1)).map Prod.fst := by
     rw [map_fst_encProg]
@@ -293,7 +295,7 @@ read-out of a block live at the end is `SingleShotCSS.teleOut` of the error vect
 the tape quantities `tapeInit`, `tapeAncL`, `tapeAncR` of the extended tape, for frame maps
 preserving the stabilizers and a `Z`-basis read-out vanishing on them. -/
 theorem physOut_record_eq_teleOut (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
-    (hd : E.DataLive) (hD : E.InjDisj) (hL : E.LinkLive) (hc : E.PairSynFree) {Out : Type}
+    (hd : E.DataLive) (hL : E.LinkLive) (hc : E.PairSynFree) {Out : Type}
     (rdo : (E.Lab → Bool) → Out) (F : (E.circ rdo).L → Fault)
     (hF : E.EncFree (CSSLine.ext F)) (ω : (E.circ rdo).L → Bool)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -312,9 +314,9 @@ theorem physOut_record_eq_teleOut (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H
         (E.errX (CSSLine.ext F)) (E.errZ (CSSLine.ext F)) (Fin.last T, i) := by
   have hcomm := E.hcomm_of_hgp hHX hHZ
   have hS := E.stab_eq_hgpSympStab hHX hHZ
-  rw [E.physOut_record hHX hHZ hd hD hL rdo F hF ω decS decS₁ Γ rd hrdx
-    (E.idealRec_record_zero rdo hd hD hcomm hc ω) hi
-    (E.mulVec_rawR_record_zero_last rdo hD hcomm hc ω hi)]
+  rw [E.physOut_record hHX hHZ hd hL rdo F hF ω decS decS₁ Γ rd hrdx
+    (E.idealRec_record_zero rdo hd hcomm hc ω) hi
+    (E.mulVec_rawR_record_zero_last rdo hcomm hc ω hi)]
   refine teleOut_congr H E.chain _ _ decS decS₁ Γ rd 0 E.stab
     ((LinearCode.ofGenerator E.HZ).comap Symp.x) (fun k s hs => by rw [hS] at hs ⊢; exact hΓ k s hs)
     (fun e F hF i => TeleChain.linkSymp_mem_sumStab _ _ e F hF i)
@@ -324,25 +326,25 @@ theorem physOut_record_eq_teleOut (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H
     rw [← hS]
     exact E.mem_stab.2 ⟨hs, by rw [Symp.z_mk]; exact Submodule.zero_mem _⟩
   · rw [E.bellRecP_record_zero rdo ω]
-    exact E.physBellRec_add_idealRec_mem hD hL hcomm _ (E.cnotAt_of_dataLive hd k)
+    exact E.physBellRec_add_idealRec_mem hL hcomm _ (E.cnotAt_of_dataLive hd k)
   · rw [E.rawR_record_zero_last rdo ω i, Submodule.mem_comap, map_add]
-    exact E.physFinalRec_add_idealRun_mem hD hL _ hi
+    exact E.physFinalRec_add_idealRun_mem hL _ hi
 
 /-! ### The tape quantities under the uniform tape -/
 
 /-- The tape quantities read only the labels of the circuit: the points of the pairs on the
 tape extended from the labels of the circuit are those on the tape. -/
-theorem pairPt_ext (hT : 0 < T) (ω : E.Lab → Bool) (c : Fin (Nt + Ni)) :
+theorem pairPt_ext (ω : E.Lab → Bool) (c : Fin (Nt + Ni)) :
     E.pairPt (CSSLine.ext fun l : E.labs => ω l) c = E.pairPt ω c := by
   unfold pairPt
   congr 1
   funext o
-  simp [CSSLine.ext, E.lEP_mem_labs hT c o]
+  simp [CSSLine.ext, E.lEP_mem_labs c o]
 
 /-- **The joint read-outs of the initial points of the tape of the circuit are uniform on the
 logical subspace of the initial state** (`hπ` of the protocol bound, `Spec.pushforward_tapeInit`,
 on the tape of the labels of the circuit). -/
-theorem pushforward_tapeInit_labs (hT : 0 < T) {O : Type} [AddCommGroup O] [Module F2 O]
+theorem pushforward_tapeInit_labs {O : Type} [AddCommGroup O] [Module F2 O]
     [Finite O] [DecidableEq O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) :
     pushforward (fun r : E.labs → Bool => fun i => rd (E.tapeInit (CSSLine.ext r) i))
         (unifLabTape E.labs) =
@@ -350,7 +352,7 @@ theorem pushforward_tapeInit_labs (hT : 0 < T) {O : Type} [AddCommGroup O] [Modu
   rw [← pushforward_restrict_unifLabTape E.labs, ← E.pushforward_tapeInit rd]
   congr 1
   funext ω i
-  simp only [tapeInit, E.pairPt_ext hT]
+  simp only [tapeInit, E.pairPt_ext]
 
 end SingleShotBlocks.Phys.Spec
 
@@ -559,7 +561,7 @@ is the law, under the joint noise and an independent uniform tape on the labels 
 of the corrected output `teleOut` of the noiseless Bell records and final points of the tape
 quantities and of the error vectors `errX`, `errZ` of the fault pattern of the sample. -/
 theorem physLaw_eq_frame (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
-    (hd : E.DataLive) (hD : E.InjDisj) (hL : E.LinkLive) (hc : E.PairSynFree)
+    (hd : E.DataLive) (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
@@ -592,7 +594,7 @@ theorem physLaw_eq_frame (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
   funext r m
   obtain ⟨⟨t, i⟩, hm⟩ := m
   obtain ⟨rfl, hi⟩ := hfinL _ hm
-  exact E.physOut_record_eq_teleOut hHX hHZ hd hD hL hc _ _ (E.encFree_physFault X n ω) r decS
+  exact E.physOut_record_eq_teleOut hHX hHZ hd hL hc _ _ (E.encFree_physFault X n ω) r decS
     decS₁ Γ hΓ rd hrd hrdx hi
 
 end SingleShotBlocks.Phys.Spec

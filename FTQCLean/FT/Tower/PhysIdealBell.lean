@@ -20,19 +20,18 @@ ideal point `Spec.idealPt` up to a stabilizer.
 * `Spec.run_prog_r_read`, `Spec.run_prog_r_final`: a transversal measurement in the picture in
   which it records records the bits of the measured block before it.
 * `Spec.bellRec_anc_add_mem`, `Spec.bellRec_data_add_mem`: **the Bell records of gate `k`**: the
-  `Z` measurement of the first ancilla block records the `X` part of
-  `idealPt (period k + 1) anc₁`, and the `X` measurement of the data block records the `Z` part
-  of `idealPt (period k + 1) data`, each up to a stabilizer of its type. By
+  `Z` measurement of the first ancilla block records the `X` part of `idealPt (t₀ + 1) anc₁`,
+  and the `X` measurement of the data block records the `Z` part of `idealPt (t₀ + 1) data`, at
+  the start `t₀ = start + period k` of gate `k`, each up to a stabilizer of its type. By
   `Spec.idealPt_cnot_anc₁` and `Spec.idealPt_cnot_data` these are the `X` part of
-  `idealPt (period k) anc₁ + idealPt (period k) data` and the `Z` part of
-  `idealPt (period k) data + idealPt (period k) anc₁`.
+  `idealPt t₀ anc₁ + idealPt t₀ data` and the `Z` part of `idealPt t₀ data + idealPt t₀ anc₁`.
 * `Spec.finalRec_add_mem`: **the final records** of a block live at the end are the `X` part of
   its ideal point after the last round, up to a stabilizer.
 * `Spec.record_circ_noFault`: the records of the circuit `Spec.circ` without faults are the records
   of these runs, with the tape extended by `0`.
 
 The hypotheses are those of the state invariant of `FTQCLean.FT.Tower.PhysIdealRec`
-(`Spec.InjDisj`, and `HX HZᵀ = 0` in the `Z` picture), together with the transversal `CNOT` of
+(`HX HZᵀ = 0` in the `Z` picture), together with the transversal `CNOT` of
 gate `k` acting (`Spec.CnotAt`), which is what makes its blocks measured. This file adds
 no restriction beyond the scope restriction of `FTQCLean.FT.Tower.PhysCircuit`.
 
@@ -133,16 +132,16 @@ theorem run_prog_r_final (γ ω : E.Lab → Bool) {i : Fin B} (hr : E.EndLive i)
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- The Bell measurement of gate `k` happens in a round of the run. -/
-theorem bellRound_lt (k : Fin Nt) : E.chain.period * k + 2 < T := by
+theorem bellRound_lt (k : Fin Nt) : E.chain.start + E.chain.period * k + 2 < T := by
   have h1 := E.chain.three_le_period
-  have h2 := E.chain.period_mul_le
+  have h2 := E.chain.start_add_le
   have h3 := Nat.mul_le_mul_left E.chain.period (show (k : ℕ) + 1 ≤ Nt from k.isLt)
   rw [mul_add, mul_one] at h3
   omega
 
 /-- The round of the Bell measurement of gate `k`. -/
 def bellRound (k : Fin Nt) : Fin T :=
-  ⟨E.chain.period * k + 2, E.bellRound_lt k⟩
+  ⟨E.chain.start + E.chain.period * k + 2, E.bellRound_lt k⟩
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- The first ancilla block of gate `k` is read out in the `Z` basis. -/
@@ -152,7 +151,8 @@ theorem basis_lR_anc₁ (k : Fin Nt) (q : Q) :
     not_and]
   intro k' hk' hd
   have h3 := E.chain.three_le_period
-  have := E.eq_of_period_mul_add (a := k') (b := k) (r := 2) (r' := 2) (by omega) (by omega) hk'
+  have := E.eq_of_period_mul_add (a := k') (b := k) (r := 2) (r' := 2) (by omega) (by omega)
+    (by omega)
   rw [Fin.ext this.2] at hd
   exact (E.chain.gate k).data_ne_anc₁ hd
 
@@ -166,33 +166,35 @@ theorem basis_lR_data (k : Fin Nt) (q : Q) :
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- The transversal `CNOT` of gate `k` on the ideal point of its first ancilla block. -/
 theorem idealPt_cnot_anc₁ (ω : E.Lab → Bool) {k : Fin Nt}
-    (hc : E.CnotAt (E.chain.period * k + 1) k) :
-    E.idealPt ω (E.chain.period * k + 1) (E.chain.gate k).anc₁ =
-      E.idealPt ω (E.chain.period * k) (E.chain.gate k).anc₁ +
-        Symp.mk (Symp.x (E.idealPt ω (E.chain.period * k) (E.chain.gate k).data)) 0 := by
+    (hc : E.CnotAt (E.chain.start + E.chain.period * k + 1) k) :
+    E.idealPt ω (E.chain.start + E.chain.period * k + 1) (E.chain.gate k).anc₁ =
+      E.idealPt ω (E.chain.start + E.chain.period * k) (E.chain.gate k).anc₁ +
+        Symp.mk (Symp.x (E.idealPt ω (E.chain.start + E.chain.period * k) (E.chain.gate k).data))
+          0 := by
   rw [E.idealPt_succ_of_not_bornAt ω (E.not_bornAt_of_cnotAt hc _), E.cnotAdd_of_cnotAt hc]
   simp [(E.chain.gate k).data_ne_anc₁]
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- The transversal `CNOT` of gate `k` on the ideal point of its data block. -/
 theorem idealPt_cnot_data (ω : E.Lab → Bool) {k : Fin Nt}
-    (hc : E.CnotAt (E.chain.period * k + 1) k) :
-    E.idealPt ω (E.chain.period * k + 1) (E.chain.gate k).data =
-      E.idealPt ω (E.chain.period * k) (E.chain.gate k).data +
-        Symp.mk 0 (Symp.z (E.idealPt ω (E.chain.period * k) (E.chain.gate k).anc₁)) := by
+    (hc : E.CnotAt (E.chain.start + E.chain.period * k + 1) k) :
+    E.idealPt ω (E.chain.start + E.chain.period * k + 1) (E.chain.gate k).data =
+      E.idealPt ω (E.chain.start + E.chain.period * k) (E.chain.gate k).data +
+        Symp.mk 0
+          (Symp.z (E.idealPt ω (E.chain.start + E.chain.period * k) (E.chain.gate k).anc₁)) := by
   rw [E.idealPt_succ_of_not_bornAt ω (E.not_bornAt_of_cnotAt hc _), E.cnotAdd_of_cnotAt hc]
   simp [Ne.symm (E.chain.gate k).data_ne_anc₁]
 
 /-- **The `Z` measurement of the first ancilla block of gate `k`** (Gottesman
 `arXiv:1310.2984v3`, Section 6) records, without faults, the `X` part of the ideal point of that
 block after the transversal `CNOT`, up to a stabilizer. -/
-theorem bellRec_anc_add_mem (hd : E.InjDisj) (ω : E.Lab → Bool) {k : Fin Nt}
-    (hc : E.CnotAt (E.chain.period * k + 1) k) :
+theorem bellRec_anc_add_mem (ω : E.Lab → Bool) {k : Fin Nt}
+    (hc : E.CnotAt (E.chain.start + E.chain.period * k + 1) k) :
     (fun q => bf ((run E.basis E.prog 0 ω 0).r
       (E.lR (E.bellRound k).castSucc (E.chain.gate k).anc₁ q))) +
-      Symp.x (E.idealPt ω (E.chain.period * k + 1) (E.chain.gate k).anc₁) ∈
+      Symp.x (E.idealPt ω (E.chain.start + E.chain.period * k + 1) (E.chain.gate k).anc₁) ∈
         LinearCode.ofGenerator E.HZ := by
-  have h := E.blockBits_xSt_add_mem hd ω (E.chain.period * k + 1)
+  have h := E.blockBits_xSt_add_mem ω (E.chain.start + E.chain.period * k + 1)
     (by have := E.bellRound_lt k; omega) _ hc.2.2
   convert h using 2
   funext q
@@ -202,13 +204,13 @@ theorem bellRec_anc_add_mem (hd : E.InjDisj) (ω : E.Lab → Bool) {k : Fin Nt}
 /-- **The `X` measurement of the data block of gate `k`** (Gottesman `arXiv:1310.2984v3`,
 Section 6) records, without faults, the `Z` part of the ideal point of that block after the
 transversal `CNOT`, up to a stabilizer. -/
-theorem bellRec_data_add_mem (hd : E.InjDisj) (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
-    (ω : E.Lab → Bool) {k : Fin Nt} (hc : E.CnotAt (E.chain.period * k + 1) k) :
+theorem bellRec_data_add_mem (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
+    (ω : E.Lab → Bool) {k : Fin Nt} (hc : E.CnotAt (E.chain.start + E.chain.period * k + 1) k) :
     (fun q => bf ((run (fun l => !E.basis l) E.prog 0 ω 0).r
       (E.lR (E.bellRound k).castSucc (E.chain.gate k).data q))) +
-      Symp.z (E.idealPt ω (E.chain.period * k + 1) (E.chain.gate k).data) ∈
+      Symp.z (E.idealPt ω (E.chain.start + E.chain.period * k + 1) (E.chain.gate k).data) ∈
         LinearCode.ofGenerator E.HX := by
-  have h := E.blockBits_zSt_add_mem hd hcomm ω (E.chain.period * k + 1)
+  have h := E.blockBits_zSt_add_mem hcomm ω (E.chain.start + E.chain.period * k + 1)
     (by have := E.bellRound_lt k; omega) _ hc.2.1
   convert h using 2
   funext q
@@ -219,10 +221,10 @@ theorem bellRec_data_add_mem (hd : E.InjDisj) (hcomm : ∀ c c', ∑ q, E.HX c q
 /-- **The final `Z` measurement of a block live at the end** (Gottesman `arXiv:1310.2984v3`,
 Section 6) records, without faults, the `X` part of its ideal point after the last round, up to
 a stabilizer. -/
-theorem finalRec_add_mem (hd : E.InjDisj) (ω : E.Lab → Bool) {i : Fin B} (hr : E.EndLive i) :
+theorem finalRec_add_mem (ω : E.Lab → Bool) {i : Fin B} (hr : E.EndLive i) :
     (fun q => bf ((run E.basis E.prog 0 ω 0).r (E.lR (Fin.last T) i q))) +
       Symp.x (E.idealPt ω (T - 1) i) ∈ LinearCode.ofGenerator E.HZ := by
-  have h := E.blockBits_xSt_add_mem hd ω (T - 1) (by have := hr.1; omega) i hr.2
+  have h := E.blockBits_xSt_add_mem ω (T - 1) (by have := hr.1; omega) i hr.2
   rw [Nat.sub_add_cancel hr.1] at h
   convert h using 2
   funext q

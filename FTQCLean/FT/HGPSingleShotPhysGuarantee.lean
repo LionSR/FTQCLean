@@ -86,7 +86,8 @@ statements here differ as follows.
   (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`).
 * The final read-out is `logRead`, in the `Z` basis, at points at the end on occupied blocks.
 * The codes of the initial pairs have no syndrome (`InitSynFree`).
-* The output pairs of the initial towers wait for round `0` without locations and without noise.
+* Initial pair `j` enters the engine at round `period · j`, before the first gate, and waits there
+  as live blocks with noise and an extraction every round.
 * Classical computation (decoding, frame updates) takes no time step and no location.
 * The initial preparations of the data qubits carry no counted location.
 * The bound `Nt + Ni ≤ W ^ βt` on the number of towers leaves room for a gate and an initial pair
@@ -101,9 +102,10 @@ open Finset Matrix
 
 namespace SingleShotBlocks
 
-/-- **The occupied blocks of a schedule**: block `i` is occupied at the start when it holds a
-half of an initial pair `(i₁ j, i₂ j)`; step `k` occupies its output block `anc₂` and frees its
-data block and its first ancilla block. A block is occupied when `schedOcc` is `1`. -/
+/-- **The occupied blocks of a schedule**: when the first gate starts, block `i` is occupied when
+it holds a half of an initial pair `(i₁ j, i₂ j)` (all initial pairs are injected before); step
+`k` occupies its output block `anc₂` and frees its data block and its first ancilla block. A
+block is occupied when `schedOcc` is `1`. -/
 def schedOcc {B Nt Ni : ℕ} (tele : Fin Nt → TeleGate B) (i₁ i₂ : Fin Ni → Fin B) :
     ℕ → Fin B → F2
   | 0 => fun i => if ∃ j, i₁ j = i ∨ i₂ j = i then 1 else 0
@@ -133,19 +135,6 @@ instance instDecidableIsWellScheduled {B Nt Ni : ℕ} (tele : Fin Nt → TeleGat
     Decidable (IsWellScheduled tele link i₁ i₂) := by
   unfold IsWellScheduled
   infer_instance
-
-/-- In a well-formed schedule the initial blocks avoid the ancilla blocks of the first gate. -/
-theorem IsWellScheduled.init_ne {B Nt Ni : ℕ} {tele : Fin Nt → TeleGate B}
-    {link : Fin Nt → Option (Fin B × Fin B)} {i₁ i₂ : Fin Ni → Fin B}
-    (h : IsWellScheduled tele link i₁ i₂) (hNt : 0 < Nt) (j : Fin Ni) :
-    i₁ j ≠ (tele ⟨0, hNt⟩).anc₁ ∧ i₁ j ≠ (tele ⟨0, hNt⟩).anc₂ ∧
-      i₂ j ≠ (tele ⟨0, hNt⟩).anc₁ ∧ i₂ j ≠ (tele ⟨0, hNt⟩).anc₂ := by
-  obtain ⟨-, h₁, h₂⟩ := h.2.1 ⟨0, hNt⟩
-  have h10 : (1 : F2) ≠ 0 := by decide
-  have key : ∀ i, schedOcc tele i₁ i₂ 0 i = 0 → i₁ j ≠ i ∧ i₂ j ≠ i := fun i hi =>
-    ⟨fun e => h10 (by rw [← hi]; exact (ite_eq_left ⟨j, Or.inl e⟩).symm),
-      fun e => h10 (by rw [← hi]; exact (ite_eq_left ⟨j, Or.inr e⟩).symm)⟩
-  exact ⟨(key _ h₁).1, (key _ h₂).1, (key _ h₁).2, (key _ h₂).2⟩
 
 /-- One step of `schedOcc`. -/
 theorem schedOcc_succ {B Nt Ni : ℕ} (tele : Fin Nt → TeleGate B) (i₁ i₂ : Fin Ni → Fin B) {k : ℕ}
@@ -177,11 +166,11 @@ theorem liveN_succ_iff (t : ℕ) (i : Fin B) :
       E.BornAt (t + 1) i ∨ (E.liveN t i = true ∧ ¬ E.KillAt (t + 1) i) := by
   simp [liveN]
 
-/-- The pairs are injected on the initial blocks at round `0` and on the ancilla blocks of gate
-`k` at round `period · k`. -/
+/-- The pairs are injected on the blocks of initial pair `j` at round `period · j` and on the
+ancilla blocks of gate `k` at round `start + period · k`. -/
 theorem bornAt_iff (t : ℕ) (i : Fin B) :
-    E.BornAt t i ↔ (t = 0 ∧ ∃ j, E.init₁ j = i ∨ E.init₂ j = i) ∨
-      ∃ k : Fin Nt, E.chain.period * k = t ∧
+    E.BornAt t i ↔ (∃ j : Fin Ni, E.chain.period * j = t ∧ (E.init₁ j = i ∨ E.init₂ j = i)) ∨
+      ∃ k : Fin Nt, E.chain.start + E.chain.period * k = t ∧
         ((E.chain.gate k).anc₁ = i ∨ (E.chain.gate k).anc₂ = i) := by
   constructor
   · rintro ⟨c, hc, h⟩
@@ -189,46 +178,112 @@ theorem bornAt_iff (t : ℕ) (i : Fin B) :
     | left k =>
       exact Or.inr ⟨k, by simpa [pairRound] using hc, by simpa [pairFst, pairSnd] using h⟩
     | right j =>
-      exact Or.inl ⟨by simpa [pairRound] using hc.symm, j, by simpa [pairFst, pairSnd] using h⟩
-  · rintro (⟨rfl, j, h⟩ | ⟨k, hk, h⟩)
-    · exact ⟨Fin.natAdd Nt j, by simp [pairRound], by simpa [pairFst, pairSnd] using h⟩
+      exact Or.inl ⟨j, by simpa [pairRound] using hc, by simpa [pairFst, pairSnd] using h⟩
+  · rintro (⟨j, hj, h⟩ | ⟨k, hk, h⟩)
+    · exact ⟨Fin.natAdd Nt j, by simpa [pairRound] using hj, by simpa [pairFst, pairSnd] using h⟩
     · exact ⟨Fin.castAdd Ni k, by simpa [pairRound] using hk, by simpa [pairFst, pairSnd] using h⟩
+
+/-- Before the first gate, the pairs injected are the initial pairs. -/
+theorem bornAt_iff_of_lt_start {t : ℕ} (ht : t < E.chain.start) (i : Fin B) :
+    E.BornAt t i ↔ ∃ j : Fin Ni, E.chain.period * j = t ∧ (E.init₁ j = i ∨ E.init₂ j = i) := by
+  rw [bornAt_iff]
+  refine or_iff_left_of_imp fun ⟨k, hk, _⟩ => ?_
+  omega
+
+/-- No block is measured before the first gate. -/
+theorem not_killAt_of_lt_start {t : ℕ} (ht : t < E.chain.start) (i : Fin B) :
+    ¬ E.KillAt t i := fun ⟨k, hk, _⟩ => by omega
+
+/-- **The live blocks before the first gate** are the blocks of the initial pairs already
+injected: those of initial pair `j` from round `period · j` on. -/
+theorem liveN_lt_start_iff {m : ℕ} (hm : m < E.chain.start) (i : Fin B) :
+    E.liveN m i = true ↔
+      ∃ j : Fin Ni, (E.init₁ j = i ∨ E.init₂ j = i) ∧ E.chain.period * j ≤ m := by
+  induction m with
+  | zero =>
+    simp only [liveN, decide_eq_true_eq, E.bornAt_iff_of_lt_start hm, Nat.le_zero]
+    exact exists_congr fun j => and_comm
+  | succ m ih =>
+    rw [liveN_succ_iff, E.bornAt_iff_of_lt_start hm, ih (by omega)]
+    simp only [E.not_killAt_of_lt_start hm, not_false_eq_true, and_true]
+    constructor
+    · rintro (⟨j, hj, h⟩ | ⟨j, h, hj⟩)
+      · exact ⟨j, h, hj.le⟩
+      · exact ⟨j, h, by omega⟩
+    · rintro ⟨j, h, hj⟩
+      rcases Nat.lt_or_ge (E.chain.period * j) (m + 1) with hj' | hj'
+      · exact Or.inr ⟨j, h, by omega⟩
+      · exact Or.inl ⟨j, by omega, h⟩
+
+/-- **The live blocks when the first gate starts**: the blocks of the initial pairs and the
+ancilla blocks of the first gate. -/
+theorem liveN_start_iff (hNt : 0 < Nt) (i : Fin B) :
+    E.liveN E.chain.start i = true ↔ (∃ j : Fin Ni, E.init₁ j = i ∨ E.init₂ j = i) ∨
+      ((E.chain.gate ⟨0, hNt⟩).anc₁ = i ∨ (E.chain.gate ⟨0, hNt⟩).anc₂ = i) := by
+  have hp := E.chain.period_pos
+  have hb : E.BornAt E.chain.start i ↔
+      ((E.chain.gate ⟨0, hNt⟩).anc₁ = i ∨ (E.chain.gate ⟨0, hNt⟩).anc₂ = i) := by
+    rw [bornAt_iff]
+    constructor
+    · rintro (⟨j, hj, -⟩ | ⟨k, hk, h⟩)
+      · exact absurd hj (E.period_mul_lt_start j).ne
+      · have hk0 : k = ⟨0, hNt⟩ := Fin.ext (Nat.eq_zero_of_le_zero
+          (Nat.le_of_mul_le_mul_left (by omega) hp))
+        exact hk0 ▸ h
+    · exact fun h => Or.inr ⟨⟨0, hNt⟩, by simp, h⟩
+  rcases hs : E.chain.start with _ | m
+  · have hj : ∀ j : Fin Ni, False := fun j => by have := E.period_mul_lt_start j; omega
+    rw [hs] at hb
+    simp only [liveN, decide_eq_true_eq, hb]
+    exact ⟨Or.inr, fun h => h.resolve_left fun ⟨j, _⟩ => hj j⟩
+  · rw [hs] at hb
+    rw [liveN_succ_iff, hb, E.liveN_lt_start_iff (by omega)]
+    have hK : ¬ E.KillAt (m + 1) i := fun ⟨k, hk, _⟩ => by omega
+    simp only [hK, not_false_eq_true, and_true]
+    constructor
+    · rintro (h | ⟨j, h, -⟩)
+      · exact Or.inr h
+      · exact Or.inl ⟨j, h⟩
+    · rintro (⟨j, h⟩ | h)
+      · exact Or.inr ⟨j, h, by have := E.period_mul_lt_start j; omega⟩
+      · exact Or.inl h
 
 /-- No pair is injected strictly inside a step. -/
 theorem not_bornAt_mul_add {k r : ℕ} (hr0 : 0 < r) (hr : r < E.chain.period) (i : Fin B) :
-    ¬ E.BornAt (E.chain.period * k + r) i := by
+    ¬ E.BornAt (E.chain.start + E.chain.period * k + r) i := by
   rw [bornAt_iff]
-  rintro (⟨h, -⟩ | ⟨k', hk', -⟩)
-  · omega
-  · have := (mul_add_inj (p := E.chain.period) (r := 0) E.chain.period_pos hr
-      (by rw [add_zero]; exact hk')).2
+  rintro (⟨j, hj, -⟩ | ⟨k', hk', -⟩)
+  · have := E.period_mul_lt_start j
+    omega
+  · have := (mul_add_inj (p := E.chain.period) (a := k') (b := k) (r := 0) (s := r)
+      E.chain.period_pos hr (by omega)).2
     omega
 
 /-- The pairs injected at the start of step `k`. -/
 theorem bornAt_mul_iff {k : ℕ} (hk : k < Nt) (i : Fin B) :
-    E.BornAt (E.chain.period * k) i ↔ (k = 0 ∧ ∃ j, E.init₁ j = i ∨ E.init₂ j = i) ∨
+    E.BornAt (E.chain.start + E.chain.period * k) i ↔
       ((E.chain.gate ⟨k, hk⟩).anc₁ = i ∨ (E.chain.gate ⟨k, hk⟩).anc₂ = i) := by
   have hp := E.chain.period_pos
   rw [bornAt_iff]
   constructor
-  · rintro (⟨h, hj⟩ | ⟨k', hk', h⟩)
-    · exact Or.inl ⟨by simpa [hp.ne'] using h, hj⟩
+  · rintro (⟨j, hj, -⟩ | ⟨k', hk', h⟩)
+    · have := E.period_mul_lt_start j
+      omega
     · have := (mul_add_inj (p := E.chain.period) (a := k') (b := k) (r := 0) (s := 0) hp hp
-        (by rw [add_zero, add_zero]; exact hk')).1
+        (by omega)).1
       have e : k' = ⟨k, hk⟩ := Fin.ext this
-      exact Or.inr (e ▸ h)
-  · rintro (⟨rfl, hj⟩ | h)
-    · exact Or.inl ⟨by simp, hj⟩
-    · exact Or.inr ⟨⟨k, hk⟩, rfl, h⟩
+      exact e ▸ h
+  · exact fun h => Or.inr ⟨⟨k, hk⟩, rfl, h⟩
 
 /-- The transversal measurements inside step `k` happen at its third round. -/
 theorem killAt_mul_add_iff {k r : ℕ} (hk : k < Nt) (hr : r < E.chain.period) (i : Fin B) :
-    E.KillAt (E.chain.period * k + r) i ↔
+    E.KillAt (E.chain.start + E.chain.period * k + r) i ↔
       r = 2 ∧ ((E.chain.gate ⟨k, hk⟩).data = i ∨ (E.chain.gate ⟨k, hk⟩).anc₁ = i) := by
   have h3 := E.chain.three_le_period
   constructor
   · rintro ⟨k', hk', h⟩
-    obtain ⟨e1, e2⟩ := mul_add_inj (by omega) hr hk'
+    obtain ⟨e1, e2⟩ := mul_add_inj (p := E.chain.period) (a := k') (b := k) (r := 2) (s := r)
+      (by omega) hr (by omega)
     have e : k' = ⟨k, hk⟩ := Fin.ext e1
     exact ⟨e2.symm, e ▸ h⟩
   · rintro ⟨rfl, h⟩
@@ -244,8 +299,10 @@ def LiveIn (k : ℕ) (hk : k < Nt) (r : ℕ) (i : Fin B) : Prop :=
 
 /-- One round inside a step for `liveN_mul_add_iff`. -/
 theorem liveN_mul_add_succ_iff {k : ℕ} (hk : k < Nt) {r : ℕ} (hr : r + 1 < E.chain.period)
-    (i : Fin B) (ih : E.liveN (E.chain.period * k + r) i = true ↔ E.LiveIn k hk r i) :
-    E.liveN (E.chain.period * k + (r + 1)) i = true ↔ E.LiveIn k hk (r + 1) i := by
+    (i : Fin B)
+    (ih : E.liveN (E.chain.start + E.chain.period * k + r) i = true ↔ E.LiveIn k hk r i) :
+    E.liveN (E.chain.start + E.chain.period * k + (r + 1)) i = true ↔
+      E.LiveIn k hk (r + 1) i := by
   have hK := E.killAt_mul_add_iff hk hr i
   have hb := E.not_bornAt_mul_add (k := k) (by omega) hr i
   rw [← add_assoc] at hK hb ⊢
@@ -264,9 +321,9 @@ theorem liveN_mul_add_succ_iff {k : ℕ} (hk : k < Nt) {r : ℕ} (hr : r + 1 < E
 
 /-- `liveN_mul_add_iff` inside step `k` from its first round. -/
 theorem liveN_mul_add_iff_of_zero {k : ℕ} (hk : k < Nt)
-    (h0 : ∀ i, E.liveN (E.chain.period * k + 0) i = true ↔ E.LiveIn k hk 0 i) :
+    (h0 : ∀ i, E.liveN (E.chain.start + E.chain.period * k + 0) i = true ↔ E.LiveIn k hk 0 i) :
     ∀ r, r < E.chain.period → ∀ i,
-      (E.liveN (E.chain.period * k + r) i = true ↔ E.LiveIn k hk r i) := by
+      (E.liveN (E.chain.start + E.chain.period * k + r) i = true ↔ E.LiveIn k hk r i) := by
   intro r
   induction r with
   | zero => exact fun _ => h0
@@ -274,9 +331,10 @@ theorem liveN_mul_add_iff_of_zero {k : ℕ} (hk : k < Nt)
 
 /-- **The live blocks inside a step**: in round `r` of step `k`, a block is live when it is
 occupied at the start of the step or receives the ancilla pair of the step, and it has not been
-measured at the third round of the step. -/
+measured at the third round of the step. The initial pairs, injected at the rounds
+`period · j` before the first gate, are the blocks occupied at the start of the first step. -/
 theorem liveN_mul_add_iff : ∀ (k : ℕ) (hk : k < Nt) (r : ℕ), r < E.chain.period → ∀ i : Fin B,
-    (E.liveN (E.chain.period * k + r) i = true ↔ E.LiveIn k hk r i) := by
+    (E.liveN (E.chain.start + E.chain.period * k + r) i = true ↔ E.LiveIn k hk r i) := by
   have h3 := E.chain.three_le_period
   have h10 : (1 : F2) ≠ 0 := by decide
   intro k
@@ -284,15 +342,14 @@ theorem liveN_mul_add_iff : ∀ (k : ℕ) (hk : k < Nt) (r : ℕ), r < E.chain.p
   | zero =>
     intro hk
     refine E.liveN_mul_add_iff_of_zero hk fun i => ?_
-    have := E.bornAt_mul_iff hk i
-    simp only [mul_zero, add_zero] at this ⊢
-    simp only [liveN, decide_eq_true_eq, this, LiveIn, schedOcc]
+    rw [mul_zero, add_zero, add_zero, E.liveN_start_iff hk]
+    simp only [LiveIn, schedOcc]
     constructor
-    · rintro (⟨-, hj⟩ | h)
+    · rintro (hj | h)
       · exact ⟨Or.inl (by simp [hj]), by omega⟩
       · exact ⟨Or.inr (h.imp Eq.symm Eq.symm), by omega⟩
     · rintro ⟨h | h, -⟩
-      · refine Or.inl ⟨trivial, ?_⟩
+      · refine Or.inl ?_
         by_contra hn
         exact h10 (by rw [← h]; simp [hn])
       · exact Or.inr (h.imp Eq.symm Eq.symm)
@@ -301,14 +358,15 @@ theorem liveN_mul_add_iff : ∀ (k : ℕ) (hk : k < Nt) (r : ℕ), r < E.chain.p
     refine E.liveN_mul_add_iff_of_zero hk fun i => ?_
     have hk' : k < Nt := by omega
     have hprev := ihk hk' (E.chain.period - 1) (by omega) i
-    have e : E.chain.period * (k + 1) + 0 = E.chain.period * k + (E.chain.period - 1) + 1 := by
+    have e : E.chain.start + E.chain.period * (k + 1) + 0 =
+        E.chain.start + E.chain.period * k + (E.chain.period - 1) + 1 := by
       rw [add_zero, Nat.mul_succ]
       omega
     have hb := E.bornAt_mul_iff hk i
-    have hK : ¬ E.KillAt (E.chain.period * (k + 1)) i := by
+    have hK : ¬ E.KillAt (E.chain.start + E.chain.period * (k + 1)) i := by
       rintro ⟨k', hk'', -⟩
       have := (mul_add_inj (p := E.chain.period) (a := k') (b := k + 1) (r := 2) (s := 0)
-        (by omega) E.chain.period_pos (by rw [add_zero]; exact hk'')).2
+        (by omega) E.chain.period_pos (by omega)).2
       omega
     rw [add_zero] at e
     rw [add_zero, e, liveN_succ_iff, ← e, hb, hprev]
@@ -325,8 +383,8 @@ theorem liveN_mul_add_iff : ∀ (k : ℕ) (hk : k < Nt) (r : ℕ), r < E.chain.p
         simp [h2le, eq_comm, h10.symm]
       · have hn1 : ¬ i = (E.chain.gate ⟨k, hk'⟩).anc₁ := fun h => h1 (Or.inr h)
         simp only [h2, h1, ite_false]
-        simp only [hn1, eq_comm (a := i), or_false, false_or, not_and, and_false, not_false_eq_true,
-          and_true, false_and, add_eq_zero, one_ne_zero]
+        simp only [hn1, eq_comm (a := i), or_false, not_and, and_false, not_false_eq_true,
+          and_true]
         tauto
 
 /-- **The data block of every gate is live when the gate starts** as soon as it is occupied in the
@@ -345,7 +403,7 @@ theorem linkLive_of_schedOcc (h : ∀ (k : Fin Nt) (e : Fin B × Fin B), E.chain
       schedOcc E.chain.gate E.init₁ E.init₂ (k + 1) e.2 = 1) : E.LinkLive := by
   have h4 := E.chain.four_le_period
   have key : ∀ (k : Fin Nt) (i : Fin B), schedOcc E.chain.gate E.init₁ E.init₂ (k + 1) i = 1 →
-      E.liveN (E.chain.period * k + 3) i = true := by
+      E.liveN (E.chain.start + E.chain.period * k + 3) i = true := by
     intro k i hi
     rw [E.liveN_mul_add_iff k k.isLt 3 (by omega)]
     rw [schedOcc_succ _ _ _ k.isLt] at hi
@@ -364,14 +422,14 @@ theorem linkLive_of_schedOcc (h : ∀ (k : Fin Nt) (e : Fin B × Fin B), E.chain
         exact ⟨Or.inl hi, fun ⟨_, h5⟩ => h1 h5⟩
   exact fun k e he => ⟨key k _ (h k e he).1, key k _ (h k e he).2⟩
 
-/-- **A block occupied after the last step is live at the end of the run**, when the run has the
-`period · Nt` rounds of the chain and at least one step. -/
-theorem endLive_of_schedOcc (hT : T = E.chain.period * Nt) (hNt : 0 < Nt) {i : Fin B}
-    (h : schedOcc E.chain.gate E.init₁ E.init₂ Nt i = 1) : E.EndLive i := by
+/-- **A block occupied after the last step is live at the end of the run**, when the run ends
+with the last step of the chain and there is at least one step. -/
+theorem endLive_of_schedOcc (hT : T = E.chain.start + E.chain.period * Nt) (hNt : 0 < Nt)
+    {i : Fin B} (h : schedOcc E.chain.gate E.init₁ E.init₂ Nt i = 1) : E.EndLive i := by
   have h3 := E.chain.three_le_period
   have hk : Nt - 1 < Nt := by omega
   have hP : 0 < E.chain.period * Nt := Nat.mul_pos E.chain.period_pos hNt
-  have e : T - 1 = E.chain.period * (Nt - 1) + (E.chain.period - 1) := by
+  have e : T - 1 = E.chain.start + E.chain.period * (Nt - 1) + (E.chain.period - 1) := by
     have : E.chain.period * Nt = E.chain.period * (Nt - 1) + E.chain.period := by
       rw [← Nat.mul_succ]
       congr 1
@@ -851,8 +909,8 @@ def PhysBound (p ε : ℝ) : Prop :=
 set_option synthInstance.maxSize 4096 in
 /-- **The tower bound of the protocol gives the bound of its physical circuit**
 (`Phys.Spec.tvDist_towerLaw_le`), when every bit and every check of `H` has degree at most
-`D ≥ 1`. The hypotheses of `tvDist_towerLaw_le` are discharged by: `IsWellScheduled.init_ne`
-(the initial blocks avoid the first ancilla pair), `dataLive_of_schedOcc`, `linkLive_of_schedOcc`,
+`D ≥ 1`. The hypotheses of `tvDist_towerLaw_le` are discharged by: `dataLive_of_schedOcc`,
+`linkLive_of_schedOcc`,
 `pairSynFree_physSpec`,
 `card_effXE_le` and `mult_effXE_le` (spreads at most `2 D`, multiplicities at most `S₀`),
 `ssfDecS_spec`, `ssfDecS₁_spec`, `logRead_stab`, `logRead_x`, `logRead_frame`,
@@ -865,8 +923,8 @@ theorem physBound_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j)
     (Pr.physSpec hs.1 d).dataLive_of_schedOcc fun k => (hs.2.1 k).1
   have hL : (Pr.physSpec hs.1 d).LinkLive :=
     (Pr.physSpec hs.1 d).linkLive_of_schedOcc hs.2.2
-  exact (Pr.physSpec hs.1 d).tvDist_towerLaw_le h (by norm_num) hNt rfl rfl hd hL
-    (Pr.pairSynFree_physSpec hs.1 d hsyn) (hs.init_ne hNt) hs.1 (ssfDecS H B) (ssfDecS_spec B)
+  exact (Pr.physSpec hs.1 d).tvDist_towerLaw_le h (by norm_num) rfl rfl hd hL
+    (Pr.pairSynFree_physSpec hs.1 d hsyn) (ssfDecS H B) (ssfDecS_spec B)
     (ssfDecS₁ H) ssfDecS₁_spec
     (Pr.card_effXE_le hD hcn hrn hs.1 d) (Pr.card_effZE_le hD hcn hrn hs.1 d)
     (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effXE_le hs.1 d e))
@@ -874,7 +932,8 @@ theorem physBound_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j)
     (Pr.physSpec_code_castAdd hs.1 d) (logRead H) logRead_stab logRead_x
     (fun j => logMe (Pr.gate j)) (fun j v hv => logRead_frame _ v hv) Pr.initCode
     (Pr.physSpec_code_natAdd hs.1 d) fin
-    (fun m hm => ⟨(hfin m hm).1, (Pr.physSpec hs.1 d).endLive_of_schedOcc rfl hNt (hfin m hm).2⟩)
+    (fun m hm => ⟨(hfin m hm).1, (Pr.physSpec hs.1 d).endLive_of_schedOcc (Nat.mul_add _ _ _) hNt
+      (hfin m hm).2⟩)
     (fun m hm => Pr.chain.liveRun_of_schedOcc Pr.init₁ Pr.init₂ (fun k => (hs.2.1 k).1)
       (fun k e he => (hs.2.2 k e he).1) Nt m.2 (hfin m hm).2)
     _ (Pr.isLocalStochastic_protocolLoc hw) _ (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _)

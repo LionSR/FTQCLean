@@ -207,8 +207,8 @@ theorem eq_of_period_mul_add {a b r r' : ℕ} (hr : r < E.chain.period)
 
 theorem exists_pairRound (c : Fin (Nt + Ni)) : ∃ m, E.pairRound c = E.chain.period * m := by
   induction c using Fin.addCases with
-  | left k => exact ⟨k, by simp [pairRound]⟩
-  | right j => exact ⟨0, by simp [pairRound]⟩
+  | left k => exact ⟨E.chain.off + k, by simp [pairRound, E.chain.start_add_mul]⟩
+  | right j => exact ⟨j, by simp [pairRound]⟩
 
 theorem exists_of_bornAt {t : ℕ} {i : Fin B} (h : E.BornAt t i) :
     ∃ m, t = E.chain.period * m := by
@@ -227,15 +227,17 @@ theorem liveN_pred_of_not_bornAt {t : ℕ} {i : Fin B} (h : E.liveN t i = true)
 
 theorem cnotAt_eq_of_cnotAt {t : ℕ} {k k' : Fin Nt} (h : E.CnotAt t k) (h' : E.CnotAt t k') :
     k = k' :=
-  Fin.ext (E.eq_of_period_mul_add (by have := E.chain.three_le_period; omega)
-    (by have := E.chain.three_le_period; omega) (h.1.trans h'.1.symm)).2
+  Fin.ext (E.eq_of_period_mul_add (a := k) (b := k') (r := 1) (r' := 1)
+    (by have := E.chain.three_le_period; omega) (by have := E.chain.three_le_period; omega)
+    (by have := h.1.trans h'.1.symm; omega)).2
 
 theorem not_bornAt_of_cnotAt {t : ℕ} {k : Fin Nt} (h : E.CnotAt t k) (i : Fin B) :
     ¬ E.BornAt t i := by
   intro hb
   obtain ⟨m, hm⟩ := E.exists_of_bornAt hb
-  have := E.eq_of_period_mul_add (a := k) (b := m) (r := 1) (r' := 0)
-    (by have := E.chain.three_le_period; omega) E.chain.period_pos (by rw [h.1, hm]; rfl)
+  have := E.eq_of_period_mul_add (a := E.chain.off + k) (b := m) (r := 1) (r' := 0)
+    (by have := E.chain.three_le_period; omega) E.chain.period_pos
+    (by rw [← E.chain.start_add_mul, h.1, hm]; rfl)
   omega
 
 theorem not_readAt_of_cnotAt {t : ℕ} {k : Fin Nt} (h : E.CnotAt t k) (i : Fin B) :
@@ -243,7 +245,7 @@ theorem not_readAt_of_cnotAt {t : ℕ} {k : Fin Nt} (h : E.CnotAt t k) (i : Fin 
   rintro ⟨k', -, hk', -⟩
   have := E.eq_of_period_mul_add (a := k) (b := k') (r := 1) (r' := 2)
     (by have := E.chain.three_le_period; omega) (by have := E.chain.three_le_period; omega)
-    (by rw [h.1, hk'])
+    (by have := h.1; omega)
   omega
 
 theorem not_cnotAt_of_bornAt {t : ℕ} {i : Fin B} (h : E.BornAt t i) (k : Fin Nt) :
@@ -254,8 +256,9 @@ theorem not_bornAt_of_linkAt {t : ℕ} {k : Fin Nt} {e : Fin B × Fin B} (h : E.
     (i : Fin B) : ¬ E.BornAt t i := by
   intro hb
   obtain ⟨m, hm⟩ := E.exists_of_bornAt hb
-  have := E.eq_of_period_mul_add (a := k) (b := m) (r := 3) (r' := 0)
-    (by have := E.chain.four_le_period; omega) E.chain.period_pos (by rw [h.1, hm]; rfl)
+  have := E.eq_of_period_mul_add (a := E.chain.off + k) (b := m) (r := 3) (r' := 0)
+    (by have := E.chain.four_le_period; omega) E.chain.period_pos
+    (by rw [← E.chain.start_add_mul, h.1, hm]; rfl)
   omega
 
 theorem not_readAt_of_linkAt {t : ℕ} {k : Fin Nt} {e : Fin B × Fin B} (h : E.LinkAt t k e)
@@ -263,7 +266,7 @@ theorem not_readAt_of_linkAt {t : ℕ} {k : Fin Nt} {e : Fin B × Fin B} (h : E.
   rintro ⟨k', -, hk', -⟩
   have := E.eq_of_period_mul_add (a := k) (b := k') (r := 3) (r' := 2)
     (by have := E.chain.four_le_period; omega) (by have := E.chain.three_le_period; omega)
-    (by rw [h.1, hk'])
+    (by have := h.1; omega)
   omega
 
 theorem not_linkAt_of_bornAt {t : ℕ} {i : Fin B} (h : E.BornAt t i) (k : Fin Nt)
@@ -380,7 +383,7 @@ theorem cnotAdd_of_linkAt {t : ℕ} {k : Fin Nt} {e : Fin B × Fin B} (hk : E.Li
       (by simp), ite_eq_left hk]
 
 /-- The point a block receives is the half of the point of its pair. -/
-theorem bornPt_eq (hd : E.InjDisj) (ω : E.Lab → Bool) {c : Fin (Nt + Ni)} {i : Fin B}
+theorem bornPt_eq (ω : E.Lab → Bool) {c : Fin (Nt + Ni)} {i : Fin B}
     (hi : E.pairFst c = i ∨ E.pairSnd c = i) :
     E.bornPt ω (E.pairRound c) i =
       if E.pairFst c = i then halfL (E.pairPt ω c) else halfR (E.pairPt ω c) := by
@@ -391,9 +394,7 @@ theorem bornPt_eq (hd : E.InjDisj) (ω : E.Lab → Bool) {c : Fin (Nt + Ni)} {i 
     · simp [hne]
   · intro c' _ hc'
     by_cases hr : E.pairRound c' = E.pairRound c
-    · have h1 : ¬ E.pairFst c' = i := fun h => hc' (hd c' c i hr (Or.inl h) hi)
-      have h2 : ¬ E.pairSnd c' = i := fun h => hc' (hd c' c i hr (Or.inr h) hi)
-      simp [hr, h1, h2]
+    · exact absurd (E.pairRound_injective hr) hc'
     · simp [hr]
   · simp
 
@@ -507,7 +508,7 @@ theorem wait_of_mem_gwaitSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)}
 omit [Fintype CX] [Fintype CZ] in
 /-- **The injections act pair by pair**: the bits of a qubit of a pair injected in round `t`
 are those its own encoding network writes. -/
-theorem run_injSeg_v (hd : E.InjDisj) (γ ω : E.Lab → Bool) (t : Fin T)
+theorem run_injSeg_v (γ ω : E.Lab → Bool) (t : Fin T)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) {c : Fin (Nt + Ni)} (hc : E.pairRound c = t)
     (o : Q ⊕ Q) : (run γ (E.injSeg t) 0 ω s).v (E.pairEmb c o) =
       (run γ (encProg (E.enc c) (E.pairEmb c) (E.lEP c) (fun pr => E.lEC c pr.1)) 0 ω s).v
@@ -524,14 +525,8 @@ theorem run_injSeg_v (hd : E.InjDisj) (γ ω : E.Lab → Bool) (t : Fin T)
   have hdisj : ∀ a ∈ List.finRange (Nt + Ni), ∀ b ∈ List.finRange (Nt + Ni), a ≠ b →
       ∀ r, (E.pairRound a = t ∧ ∃ o, r = E.pairEmb a o) →
         ¬ (E.pairRound b = t ∧ ∃ o, r = E.pairEmb b o) := by
-    rintro a - b - hab r ⟨ha, oa, rfl⟩ ⟨hb, ob, hrb⟩
-    refine hab ?_
-    rcases oa with q | q <;> rcases ob with q' | q' <;>
-      simp only [pairEmb_inl, pairEmb_inr, Sum.inl.injEq, Prod.mk.injEq] at hrb
-    · exact hd a b _ (ha.trans hb.symm) (Or.inl rfl) (Or.inl hrb.1.symm)
-    · exact hd a b _ (ha.trans hb.symm) (Or.inl rfl) (Or.inr hrb.1.symm)
-    · exact hd a b _ (ha.trans hb.symm) (Or.inr rfl) (Or.inl hrb.1.symm)
-    · exact hd a b _ (ha.trans hb.symm) (Or.inr rfl) (Or.inr hrb.1.symm)
+    rintro a - b - hab r ⟨ha, -⟩ ⟨hb, -⟩
+    exact hab (E.pairRound_injective (ha.trans hb.symm))
   have h := run_flatMap_local γ (List.nodup_finRange (Nt + Ni)) _ _ hsup hdisj
     (E.nodup_injSeg t) 0 ω s (List.mem_finRange c)
   rw [injSeg, h.1 _ ⟨hc, o, rfl⟩, ite_eq_left hc, run_append,
@@ -627,20 +622,20 @@ theorem blockBits_gateBody (γ ω : E.Lab → Bool) (b : Bool)
 omit [Fintype CX] [Fintype CZ] in
 /-- **The gate step in the `X` picture on a qubit of a pair injected in round `t`**: the bit its
 encoding network writes. -/
-theorem bf_run_gateBody_pair_x (hd : E.InjDisj) (ω : E.Lab → Bool) (t : Fin T)
+theorem bf_run_gateBody_pair_x (ω : E.Lab → Bool) (t : Fin T)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) {c : Fin (Nt + Ni)} (hc : E.pairRound c = t)
     (o : Q ⊕ Q) :
     bf ((run E.basis (E.gateBody t) 0 ω s).v (E.pairEmb c o)) = Symp.x (E.pairPt ω c) o := by
   rw [gateBody, run_append, run_zero_of_waits _ (fun x hx => E.wait_of_mem_gwaitSeg hx),
     run_append, E.linkSeg_eq_nil (E.not_linkAt_of_bornAt ⟨c, hc, Or.inl rfl⟩), run_nil,
     run_append, E.cnotSeg_eq_nil (E.not_cnotAt_of_bornAt ⟨c, hc, Or.inl rfl⟩), run_nil,
-    run_append, E.run_injSeg_v hd _ ω t _ hc o, ← toF_apply,
+    run_append, E.run_injSeg_v _ ω t _ hc o, ← toF_apply,
     toF_run_encProg_x _ _ _ (E.encBasis c)]
   rfl
 
 omit [Fintype CX] [Fintype CZ] in
 /-- **The gate step in the `Z` picture on a qubit of a pair injected in round `t`**. -/
-theorem bf_run_gateBody_pair_z (hd : E.InjDisj) (ω : E.Lab → Bool) (t : Fin T)
+theorem bf_run_gateBody_pair_z (ω : E.Lab → Bool) (t : Fin T)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) {c : Fin (Nt + Ni)} (hc : E.pairRound c = t)
     (o : Q ⊕ Q) :
     bf ((run (fun l => !E.basis l) (E.gateBody t) 0 ω s).v (E.pairEmb c o)) =
@@ -648,36 +643,36 @@ theorem bf_run_gateBody_pair_z (hd : E.InjDisj) (ω : E.Lab → Bool) (t : Fin T
   rw [gateBody, run_append, run_zero_of_waits _ (fun x hx => E.wait_of_mem_gwaitSeg hx),
     run_append, E.linkSeg_eq_nil (E.not_linkAt_of_bornAt ⟨c, hc, Or.inl rfl⟩), run_nil,
     run_append, E.cnotSeg_eq_nil (E.not_cnotAt_of_bornAt ⟨c, hc, Or.inl rfl⟩), run_nil,
-    run_append, E.run_injSeg_v hd _ ω t _ hc o, ← toF_apply,
+    run_append, E.run_injSeg_v _ ω t _ hc o, ← toF_apply,
     toF_run_encProg_z _ _ _ (E.encBasis c)]
   rfl
 
 omit [Fintype CX] [Fintype CZ] in
-theorem blockBits_gateBody_bornAt_x (hd : E.InjDisj) (ω : E.Lab → Bool) (t : Fin T)
+theorem blockBits_gateBody_bornAt_x (ω : E.Lab → Bool) (t : Fin T)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) {i : Fin B} (hb : E.BornAt t i) :
     blockBits (run E.basis (E.gateBody t) 0 ω s) i = Symp.x (E.bornPt ω t i) := by
   obtain ⟨c, hc, hi⟩ := hb
-  rw [← hc, E.bornPt_eq hd ω hi]
+  rw [← hc, E.bornPt_eq ω hi]
   funext q
   rcases hi with rfl | rfl
   · rw [ite_eq_left rfl, x_halfL]
-    exact E.bf_run_gateBody_pair_x hd ω t s hc (.inl q)
+    exact E.bf_run_gateBody_pair_x ω t s hc (.inl q)
   · rw [ite_eq_right (E.pairFst_ne_pairSnd c), x_halfR]
-    exact E.bf_run_gateBody_pair_x hd ω t s hc (.inr q)
+    exact E.bf_run_gateBody_pair_x ω t s hc (.inr q)
 
 omit [Fintype CX] [Fintype CZ] in
-theorem blockBits_gateBody_bornAt_z (hd : E.InjDisj) (ω : E.Lab → Bool) (t : Fin T)
+theorem blockBits_gateBody_bornAt_z (ω : E.Lab → Bool) (t : Fin T)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) {i : Fin B} (hb : E.BornAt t i) :
     blockBits (run (fun l => !E.basis l) (E.gateBody t) 0 ω s) i =
       Symp.z (E.bornPt ω t i) := by
   obtain ⟨c, hc, hi⟩ := hb
-  rw [← hc, E.bornPt_eq hd ω hi]
+  rw [← hc, E.bornPt_eq ω hi]
   funext q
   rcases hi with rfl | rfl
   · rw [ite_eq_left rfl, z_halfL]
-    exact E.bf_run_gateBody_pair_z hd ω t s hc (.inl q)
+    exact E.bf_run_gateBody_pair_z ω t s hc (.inl q)
   · rw [ite_eq_right (E.pairFst_ne_pairSnd c), z_halfR]
-    exact E.bf_run_gateBody_pair_z hd ω t s hc (.inr q)
+    exact E.bf_run_gateBody_pair_z ω t s hc (.inr q)
 
 omit [DecidableEq CX] [DecidableEq CZ] in
 /-- The qubits of the extraction of a block: its data qubits and its ancillas of the round. -/

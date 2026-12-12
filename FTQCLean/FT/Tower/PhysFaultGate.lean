@@ -23,10 +23,10 @@ incoming errors, plus the flip of the gate step and the injected error at the en
   disjoint sets of qubits, read on one of them.
 * `SingleShotBlocks.Phys.Spec.gate_step`: **the gate step of a round on a live block.**
 
-The hypotheses `Spec.EncFree` (no faults on the noiseless encoding networks), `Spec.InjDisj`
-(the pairs injected in one round act on disjoint blocks, as the engine assumes for its placements,
-`TeleChain.append_pl_initPl_injective`) and `Spec.LinkLive` (the two blocks of every link are live
-in its round, as the engine assumes when it applies the link) are used.
+The hypotheses `Spec.EncFree` (no faults on the noiseless encoding networks) and
+`Spec.LinkLive` (the two blocks of every link are live in its round, as the engine assumes when it
+applies the link) are used; at most one pair is injected in a round
+(`Spec.pairRound_injective`).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, §5 (error correction) and §6
@@ -47,16 +47,17 @@ variable {B T Nt : ℕ} (C : TeleChain B T Nt) {Q : Type*}
 /-- The transversal `CNOT` of step `k` keeps the error of every block but its target. -/
 theorem blin_mat_cnot_ne (rev : Bool) (k : Fin Nt) {i : Fin B} (hi : i ≠ (C.gate k).tgt rev)
     (u : Fin B × Q → F2) (q : Q) :
-    blin (C.mat rev (C.period * k + 1)) u (i, q) = u (i, q) := by
+    blin (C.mat rev (C.start + C.period * k + 1)) u (i, q) = u (i, q) := by
   have hp := C.three_le_period
   refine C.blin_mat_of_forall rev
-    (fun k' hk' => absurd hk'.symm (C.period_mul_add_ne one_pos (by omega)))
+    (fun k' hk' => absurd (show C.period * k + 1 = C.period * k' by omega)
+      (C.period_mul_add_ne one_pos (by omega)))
     (fun k' hk' => ?_)
-    (fun k' hk' => absurd hk' (C.period_mul_add_ne_add (r := 2) (r' := 1) (by omega) (by omega)
-      (by omega)))
-    (fun k' hk' => absurd hk' (C.period_mul_add_ne_add (r := 3) (r' := 1)
-      (by have := C.four_le_period; omega) (by omega) (by omega))) u q
-  obtain rfl : k' = k := Fin.ext (C.eq_of_period_mul_add_eq hk')
+    (fun k' hk' => absurd (show C.period * k' + 2 = C.period * k + 1 by omega)
+      (C.period_mul_add_ne_add (by omega) (by omega) (by omega)))
+    (fun k' hk' => absurd (show C.period * k' + 3 = C.period * k + 1 by omega)
+      (C.period_mul_add_ne_add (by have := C.four_le_period; omega) (by omega) (by omega))) u q
+  obtain rfl : k' = k := Fin.ext (C.eq_of_period_mul_add_eq (r := 1) (by omega))
   exact hi
 
 end TeleChain
@@ -377,7 +378,7 @@ theorem bf_run_gwaitSeg {t : Fin T} (i : Fin B) (q : Q) (s : PSt (Qubit B T Q CX
 /-- **The injections of round `t`**: a block on which no pair is injected is left, and a block on
 which the pair `c` is injected carries the faults of the injection waits (the encoding network,
 fault-free and at zero tape, prepares the zero error). -/
-theorem bf_run_injSeg (hF : E.EncFree F) (hD : E.InjDisj) {t : Fin T} (i : Fin B) (q : Q)
+theorem bf_run_injSeg (hF : E.EncFree F) {t : Fin T} (i : Fin B) (q : Q)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) :
     bf ((run (E.pbas sec) (E.injSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
       if E.BornAt t i then E.injFlip sec F t i q else bf (s.v (.inl (i, q))) := by
@@ -409,9 +410,7 @@ theorem bf_run_injSeg (hF : E.EncFree F) (hD : E.InjDisj) {t : Fin T} (i : Fin B
     have hA : E.pairFst a = Sum.elim (fun _ => E.pairFst a) (fun _ => E.pairSnd a) o ∨
         E.pairSnd a = Sum.elim (fun _ => E.pairFst a) (fun _ => E.pairSnd a) o := by
       cases o <;> simp
-    refine hab (hD a b _ (ha.trans hb.symm) hA ?_)
-    rw [h1]
-    cases o' <;> simp
+    exact hab (E.pairRound_injective (ha.trans hb.symm))
   unfold injSeg
   by_cases hb : E.BornAt t i
   · rw [ite_eq_left hb]
@@ -427,11 +426,7 @@ theorem bf_run_injSeg (hF : E.EncFree F) (hD : E.InjDisj) {t : Fin T} (i : Fin B
         · intro c' _ hc'
           by_cases h' : E.pairRound c' = t
           · rw [ite_eq_left h']
-            have h1 : E.pairFst c' ≠ i := fun h1 =>
-              hc' (hD c' c i (h'.trans hc.symm) (Or.inl h1) hci)
-            have h2 : E.pairSnd c' ≠ i := fun h2 =>
-              hc' (hD c' c i (h'.trans hc.symm) (Or.inr h2) hci)
-            simp [h1, h2]
+            exact absurd (E.pairRound_injective (h'.trans hc.symm)) hc'
           · rw [ite_eq_right h']
         · simp
       rcases hci with h | h
@@ -488,10 +483,11 @@ omit [Fintype CX] [Fintype CZ] in
 `u`, plus the flip of the gate step and the injected flip, when the two blocks of every link are
 live in its round. The incoming errors are those of the blocks live in the round before, and
 vanish on the blocks that are not live in the `X` picture and before the first round. -/
-theorem gate_step (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) (t : Fin T)
+theorem gate_step (hF : E.EncFree F) (hL : E.LinkLive) (t : Fin T)
     (u : Fin B × Q → F2) (s : PSt (Qubit B T Q CX CZ) E.Lab) (h0 : (t : ℕ) = 0 → ∀ p, u p = 0)
     (hIn : ∀ m i q, (t : ℕ) = m + 1 → E.liveN m i = true → bf (s.v (.inl (i, q))) = u (i, q))
-    (hDead : ∀ m i q, (t : ℕ) = m + 1 → E.liveN m i = false → sec = false → u (i, q) = 0)
+    (hDead : ∀ m i q, (t : ℕ) = m + 1 → E.liveN m i = false → (sec = false ∨ ∀ k : Fin Nt,
+      ¬ (E.chain.start + E.chain.period * k + 1 = m ∧ (E.chain.gate k).data = i)) → u (i, q) = 0)
     {i : Fin B} (hi : E.live t i = true) (q : Q) :
     bf ((run (E.pbas sec) (E.gateSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
       blin (E.chain.mat sec t) u (i, q) + E.gateFlip sec F t i q + E.injFlip sec F t i q := by
@@ -504,7 +500,7 @@ theorem gate_step (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) (t : Fin
       exact E.not_bornAt_period_mul_add one_pos (by omega) i hb
     have hl : ¬ E.InLink t i := fun ⟨k, e, he, _⟩ => (E.not_killAt_of_linkAt he i).2 hb
     rw [E.run_linkSeg_v sec F hl, E.run_cnotSeg_v sec F hc, run_append,
-      E.bf_run_injSeg sec F hF hD, ite_eq_left hb, ite_eq_left ⟨hi, hc, hl⟩,
+      E.bf_run_injSeg sec F hF, ite_eq_left hb, ite_eq_left ⟨hi, hc, hl⟩,
       E.gateFlip_of_not_inCnot sec F hc hl]
     have hz : blin (E.chain.mat sec t) u (i, q) = 0 := by
       obtain ⟨c, hct, hci⟩ := hb
@@ -514,9 +510,15 @@ theorem gate_step (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) (t : Fin
         rcases hci with h | h
         · exact Or.inl (h.symm.trans h1)
         · exact Or.inr (h.symm.trans h2)
-      · have hu : u = 0 := funext (h0 (hct.symm.trans hr))
-        rw [hu, blin_zero]
-        rfl
+      · -- an initial pair, injected before the first gate, on blocks not live before
+        have hlt := E.period_mul_lt_start j
+        rw [← hr, hct] at hlt
+        rw [E.chain.mat_of_lt_start sec hlt, TeleChain.blin_resetSetMat_empty]
+        rcases ht : (t : ℕ) with _ | m
+        · exact h0 ht _
+        · refine hDead m i q ht (E.liveN_init_eq_false (j := j) ?_ (by omega))
+            (Or.inr fun k hk => by omega)
+          simpa [pairFst, pairSnd] using hci
     rw [hz]
     ring
   · obtain ⟨m, hm, hlm, hK⟩ := E.liveN_pred hi hb
@@ -526,7 +528,7 @@ theorem gate_step (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) (t : Fin
           (run (E.pbas sec) (E.readSeg t) (E.pfl sec F) 0 s)).v (.inl (i', q'))) =
           bf (s.v (.inl (i', q'))) := by
       intro i' hk' hb' q'
-      rw [E.bf_run_injSeg sec F hF hD, ite_eq_right hb',
+      rw [E.bf_run_injSeg sec F hF, ite_eq_right hb',
         E.run_readSeg_v sec F fun h' => hk' (E.killAt_of_readAt h')]
     rw [E.injFlip_eq_zero hb, add_zero]
     by_cases hc : E.InCnot t i
@@ -534,7 +536,7 @@ theorem gate_step (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) (t : Fin
       have hl := E.not_inLink_of_cnotAt hk i
       rw [ite_eq_right fun h => h.2.1 ⟨k, hk, hik⟩, add_zero, E.run_linkSeg_v sec F hl]
       rw [E.gateFlip_of_cnotAt sec F hk hik]
-      have ht : (t : ℕ) = E.chain.period * k + 1 := hk.1.symm
+      have ht : (t : ℕ) = E.chain.start + E.chain.period * k + 1 := hk.1.symm
       have hv : ∀ i', (i' = (E.chain.gate k).data ∨ i' = (E.chain.gate k).anc₁) → ∀ q',
           bf ((run (E.pbas sec) (E.injSeg t) (E.pfl sec F) 0
             (run (E.pbas sec) (E.readSeg t) (E.pfl sec F) 0 s)).v (.inl (i', q'))) =
@@ -570,7 +572,7 @@ theorem gate_step (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) (t : Fin
       rw [ite_eq_right fun h => h.2.2 ⟨k, e, hk, hie⟩, add_zero]
       have hne := E.chain.link_ne k e hk.2.1
       rw [E.gateFlip_of_linkAt sec F hk hie]
-      have ht : (t : ℕ) = E.chain.period * k + 3 := hk.1.symm
+      have ht : (t : ℕ) = E.chain.start + E.chain.period * k + 3 := hk.1.symm
       have hv : ∀ i', (i' = e.1 ∨ i' = e.2) → ∀ q',
           bf ((run (E.pbas sec) (E.cnotSeg t) (E.pfl sec F) 0 (run (E.pbas sec) (E.injSeg t)
             (E.pfl sec F) 0 (run (E.pbas sec) (E.readSeg t) (E.pfl sec F) 0 s))).v
@@ -598,7 +600,8 @@ theorem gate_step (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) (t : Fin
         hpre i hK hb, hIn m i q hm hlm, E.gateFlip_of_not_inCnot sec F hc hl]
       congr 1
       symm
-      by_cases h1 : ∃ k : Fin Nt, E.chain.period * k + 1 = t ∧ i = (E.chain.gate k).tgt sec
+      by_cases h1 : ∃ k : Fin Nt, E.chain.start + E.chain.period * k + 1 = t ∧
+          i = (E.chain.gate k).tgt sec
       · obtain ⟨k, hk, hik⟩ := h1
         cases sec
         · simp only [TeleGate.tgt, Bool.false_eq_true, ↓reduceIte] at hik
@@ -614,7 +617,7 @@ theorem gate_step (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) (t : Fin
             exact hc ⟨k, ⟨hk, hdt, hi⟩, Or.inr rfl⟩
           have := E.chain.blin_mat_tgt false k u q
           simp only [TeleGate.tgt, TeleGate.ctl, Bool.false_eq_true, ↓reduceIte] at this
-          rw [← hk, this, hDead m _ q hm hd rfl, add_zero]
+          rw [← hk, this, hDead m _ q hm hd (Or.inl rfl), add_zero]
         · simp only [TeleGate.tgt, ↓reduceIte] at hik
           subst hik
           exact (hc ⟨k, ⟨hk, hi, by rw [← hk]; exact E.liveN_anc₁ k⟩, Or.inl rfl⟩).elim

@@ -236,7 +236,7 @@ theorem chainInj_inl (g : Fin Nt → Q ⊕ Q → F2) (i : Fin B) (q : Q) (k : Fi
   · subst hk
     refine sum_congr rfl fun j _ => ?_
     rw [sum_filter, Fintype.sum_sum_type]
-    by_cases hr : C.period * j = t.val
+    by_cases hr : C.start + C.period * j = t.val
     · have hr' : C.round j = t := Fin.ext hr
       simp only [pl, hr', Sum.inl.injEq, Prod.mk.injEq, Sum.elim_inl, Sum.elim_inr, id, and_true,
         hr, ↓reduceIte]
@@ -588,7 +588,7 @@ theorem teleChain_records_of_syndrome (H : Matrix κ ι F2) (C : TeleChain B T N
         (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data) +
         C.pairRun (fun j => A j + R j) k (C.gate k).data + fstBlock (A k + R k) ∈
           hgpSympStab H) ∧
-    ∀ m ∈ fin, C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁
+    ∀ m ∈ fin, C.start + C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁
         (xX + ∑ j, pairInjX (C.pl j) (A j), rX) (xZ + ∑ j, pairInjZ (C.pl j) (A j), rZ) m m +
         C.pairRun (fun j => A j + R j) Nt m.2 ∈ hgpSympStab H := by
   have hdX : (∑ j, pairInjX (C.pl j) (A j) : ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T → F2) =
@@ -710,7 +710,7 @@ def TeleFrameGood (H : Matrix κ ι F2) (C : TeleChain B T Nt) (fin : Finset (Fi
         (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
         (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data)) n i +
       C.frameRun TeleChain.linkSymp Γ F0 c n i + C.pairRun p n i ∈ hgpSympStab H) ∧
-    ∀ m ∈ fin, C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁ a b m m +
+    ∀ m ∈ fin, C.start + C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁ a b m m +
       C.frameRun TeleChain.linkSymp Γ F0
         (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
         (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data)) Nt m.2 +
@@ -747,7 +747,7 @@ def TeleFrameGoodDefect (H : Matrix κ ι F2) (C : TeleChain B T Nt)
       C.blockRun TeleChain.linkSymp e0 (fun k _ => sndBlock (p k)) n i +
       C.blockRun TeleChain.linkSymp e0 (fun k F => Γ k (fstBlock (p k)) + sndBlock (p k) +
         Γ k (F (C.gate k).data)) n i ∈ hgpSympStab H) ∧
-    ∀ m ∈ fin, C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁ a b m m +
+    ∀ m ∈ fin, C.start + C.period * Nt ≤ m.1 → sympMeasDec H C τX τZ decS decS₁ a b m m +
       C.frameRun TeleChain.linkSymp Γ F0
         (c + fun k => sympMeasDec H C τX τZ decS decS₁ a b
         (C.measTime k, (C.gate k).anc₁) (C.measTime k, (C.gate k).data)) Nt m.2 +

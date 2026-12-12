@@ -350,11 +350,11 @@ theorem supp_pairProg {x : E.Lab × Op E.Name} (hx : x ∈ E.pairProg) {n : E.Na
 omit [Fintype CX] [Fintype CZ] in
 /-- **The pairs run alone on the fresh names of pair `c`**: there they act as the encoding
 network and the injection waits of `c`. -/
-theorem run_pairProg_v (hT : 0 < T) (β : E.Lab → Bool) (F : E.Lab → PF) (ω : E.Lab → Bool)
+theorem run_pairProg_v (β : E.Lab → Bool) (F : E.Lab → PF) (ω : E.Lab → Bool)
     (s : PSt E.Name E.Lab) (c : Fin (Nt + Ni)) (o : Q ⊕ Q) :
     (run β E.pairProg F ω s).v (E.pairName c o) = (run β (E.pairSegJ c) F ω s).v
       (E.pairName c o) := by
-  have ht := E.pairRound_lt hT c
+  have ht := E.pairRound_lt c
   rw [pairProg, run_flatMap_v_local (U := fun t => {n | ∃ c o, E.pairRound c = t ∧
       n = E.pairName c o}) ?_ ?_ List.nodup_range s (List.mem_range.2 ht) _ ⟨c, o, rfl, rfl⟩,
     dite_eq_left ht, injSegJ, run_flatMap_v_local (U := fun c => Set.range (E.pairName c)) ?_ ?_
@@ -401,10 +401,10 @@ omit [Fintype CX] [Fintype CZ] in
 /-- **The X picture of the point of pair `c`**: the `X` part of the point of its encoding network
 plus the `X` faults of its injection waits (Gottesman `arXiv:1310.2984v3`, §7: the pairs come
 with the residual errors of their towers). -/
-theorem bf_pairX (hT : 0 < T) {F : E.Lab → Fault} (hF : E.EncFree F) (ω : E.Lab → Bool)
+theorem bf_pairX {F : E.Lab → Fault} (hF : E.EncFree F) (ω : E.Lab → Bool)
     (c : Fin (Nt + Ni)) (o : Q ⊕ Q) :
     bf (E.pairX F ω (E.pairName c o)) = Symp.x (E.pairPt ω c) o + bf (F (E.lI c o)).1.1.1 := by
-  rw [pairX, E.run_pairProg_v hT, pairSegJ, run_append,
+  rw [pairX, E.run_pairProg_v, pairSegJ, run_append,
     bf_run_waitProg (E.pairName c).injective (nodup_toList _) _ (mem_toList.2 (mem_univ o)),
     run_congr (F' := 0) (ω' := ω) (fun x hx => ⟨rfl, ?_, rfl⟩)]
   · have h := toF_run_encProg_x (E.enc c) E.basis ω (e := E.pairName c) (E.encBasis c) 0 o
@@ -418,10 +418,10 @@ theorem bf_pairX (hT : 0 < T) {F : E.Lab → Fault} (hF : E.EncFree F) (ω : E.L
 omit [Fintype CX] [Fintype CZ] in
 /-- **The Z picture of the point of pair `c`**: the `Z` part of the point of its encoding network
 plus the `Z` faults of its injection waits. -/
-theorem bf_pairZ (hT : 0 < T) {F : E.Lab → Fault} (hF : E.EncFree F) (ω : E.Lab → Bool)
+theorem bf_pairZ {F : E.Lab → Fault} (hF : E.EncFree F) (ω : E.Lab → Bool)
     (c : Fin (Nt + Ni)) (o : Q ⊕ Q) :
     bf (E.pairZ F ω (E.pairName c o)) = Symp.z (E.pairPt ω c) o + bf (F (E.lI c o)).2.1.1 := by
-  rw [pairZ, E.run_pairProg_v hT, pairSegJ, run_append,
+  rw [pairZ, E.run_pairProg_v, pairSegJ, run_append,
     bf_run_waitProg (E.pairName c).injective (nodup_toList _) _ (mem_toList.2 (mem_univ o)),
     run_congr (F' := 0) (ω' := ω) (fun x hx => ⟨rfl, ?_, rfl⟩)]
   · have h := toF_run_encProg_z (E.enc c) E.basis ω (e := E.pairName c) (E.encBasis c) 0 o

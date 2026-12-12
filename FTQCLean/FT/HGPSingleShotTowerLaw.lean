@@ -69,9 +69,9 @@ composite differs as follows.
   the outcomes of the towers or of the engine.
 * The Pauli frames of the towers are applied classically: they enter as a shift of the record
   read by the controller (`Spec.frameRec`).
-* The outputs of the towers are the qubits of the blocks, with no transfer location, and the
-  initial pairs wait without noise from the end of their towers to round `0`
-  (`docs/paper-gaps/gottesman_unencoding.tex`).
+* The outputs of the towers are the qubits of the blocks, with no transfer location
+  (`docs/paper-gaps/gottesman_unencoding.tex`). Initial pair `j` enters the engine at round
+  `period j` and waits there as live blocks, with noise and an extraction every round.
 * The gates are logical CSS gates (`HGPCSSGate`), each acting on its block by its map `Me`, and
   the links transversal `CNOT`s between two blocks; there is no supply of magic states.
 * The gates are sequential, one per period.
@@ -287,7 +287,7 @@ Theorem 1 and Sections 6–7): when every tower prepares, with its tracking rule
 the pair code of its pair, the law of the engine fed by the faulted towers, with the controller
 reading the record shifted by the frames of the towers, is the physical law of the composite
 circuit, sample by sample of the joint noise. -/
-theorem towerLaw_eq_physLaw [DecidableEq Out] (hT : 0 < T)
+theorem towerLaw_eq_physLaw [DecidableEq Out]
     (hprep : ∀ c, (steaneUnenc.lev (X c) (n c)).Prepares
       (steaneUnenc.frLev (X c) decTrX decTrZ (n c)) (cssRho (E.code c)))
     (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
@@ -298,7 +298,7 @@ theorem towerLaw_eq_physLaw [DecidableEq Out] (hT : 0 < T)
   refine ((E.recFlip X n).sum_comp _).symm.trans (Finset.sum_congr rfl fun ω _ => ?_)
   refine (congrArg (w ω.1.1 * κP ω.1.1 ω.1.2 * ·) (E.bornLawI_towerIn X n rdo hprep ω.1.1
     ω.1.2.2 (E.cellFault X n ω.1.1 ω.1.2.1) ω.2 o)).trans ?_
-  refine Eq.trans ?_ (congrArg (jointWeight w κP ω * ·) (E.bornLaw_circ_faultOf rdo hT
+  refine Eq.trans ?_ (congrArg (jointWeight w κP ω * ·) (E.bornLaw_circ_faultOf rdo
     (E.cellFault X n ω.1.1 ω.1.2.1) (towerAnc X n ω) o)).symm
   simp only [jointWeight, mul_assoc]
   rfl
@@ -338,12 +338,8 @@ The proof identifies the law with the intermediate model `Spec.physLaw`
 `Steane.steane_cssState_prepares_lev`) and bounds that law. -/
 theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd)
-    (hNt : 0 < Nt) (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
+    (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) (hc : E.PairSynFree)
-    (hI : ∀ j, E.init₁ j ≠ (E.chain.gate ⟨0, hNt⟩).anc₁ ∧
-      E.init₁ j ≠ (E.chain.gate ⟨0, hNt⟩).anc₂ ∧ E.init₂ j ≠ (E.chain.gate ⟨0, hNt⟩).anc₁ ∧
-        E.init₂ j ≠ (E.chain.gate ⟨0, hNt⟩).anc₂)
-    (hinj : Function.Injective (Sum.elim E.init₁ E.init₂))
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
     (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
       Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
@@ -375,7 +371,6 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
       (pushforward (fun y : Fin B → O => fun m : fin => y m.1.2)
         fun y => ‖LogicalCSS.permVec (E.chain.logicalCirc Me Nt)
           (LogicalCSS.cssVec (initReadSpace rd E.init₁ E.init₂ V0)) y‖ ^ 2) ≤ ε := by
-  have hT := E.chain.pos_rounds hNt
   have hprep : ∀ c, (steaneUnenc.lev (cssState (Fin.append (fun k => (G k).anc) V0 c)) ℓ).Prepares
       (steaneUnenc.frLev (cssState (Fin.append (fun k => (G k).anc) V0 c)) decTrX decTrZ ℓ)
       (CSSInput.cssRho (E.code c)) := by
@@ -386,7 +381,7 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
       | right j => rw [hV0 j, Fin.append_right]
     rw [hcode]
     exact Steane.steane_cssState_prepares_lev _ ℓ
-  rw [E.towerLaw_eq_physLaw _ _ _ hT hprep]
+  rw [E.towerLaw_eq_physLaw _ _ _ hprep]
   have hSp0 : ∀ j, ∀ v ∈ (BlockCSS.cssPhase (V0 j)).map pairSymp.toLinearMap,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 ∧
         (fun i => rd (initBlock E.init₁ E.init₂ (Pi.single j (fstBlock v))
@@ -401,14 +396,14 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     exact ⟨h1, h2, initRead_single_mem rd _ _ V0 hq⟩
   have hπ : pushforward (fun r : E.labs → Bool => fun i => rd (E.tapeInit (CSSLine.ext r) i))
       (unifLabTape E.labs) = LogicalCSS.unifOn (initReadSpace rd E.init₁ E.init₂ V0) := by
-    rw [E.pushforward_tapeInit_labs hT rd, funext hV0]
-  have hD := E.injDisj_of hNt hI hinj
-  have hfin : ∀ m ∈ fin, E.chain.period * Nt ≤ m.1 := fun m hm => by
+    rw [E.pushforward_tapeInit_labs rd, funext hV0]
+  have hfin : ∀ m ∈ fin, E.chain.start + E.chain.period * Nt ≤ m.1 := fun m hm => by
     rw [(hfinL m hm).1, Fin.val_last]
-    exact E.chain.period_mul_le
-  refine le_of_eq_of_le ?_ (h.tvDist_born_init_le hVd E.chain hNt fin (stagger E.slot E.τX)
+    exact E.chain.start_add_le
+  refine le_of_eq_of_le ?_ (h.tvDist_born_init_le hVd E.chain E.init_le fin (stagger E.slot E.τX)
     (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ G rd hrd
-    (fun v hv => by rw [hrdx, hv, Symp.mk_zero, map_zero]) Me hM _ E.init₁ E.init₂ hI hinj V0 _ hSp0
+    (fun v hv => by rw [hrdx, hv, Symp.mk_zero, map_zero]) Me hM _ E.init₁ E.init₂ E.init_ne V0 _
+    hSp0
     (fun j v hv => Submodule.mem_map.2 ⟨_, cssState_mem _ v hv, rfl⟩) w hw (E.engKernel _ _ κP)
     (E.engKernel_nonneg _ _ hκ0) (E.sum_engKernel _ _ hκ0 hκ1) (unifLabTape E.labs)
     (isProbDist_unifLabTape _) (fun r => E.tapeInit (CSSLine.ext r))
@@ -418,9 +413,9 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (fun r j => E.frame_tapeAncL_add_tapeAncR_mem G hA _ j)
     hπ hfin hlive)
   congr 1
-  rw [E.physLaw_eq_frame hHX hHZ hd hD hL hc decS decS₁ _ (fun k => (G k).frame_mem_hgpSympStab) rd
+  rw [E.physLaw_eq_frame hHX hHZ hd hL hc decS decS₁ _ (fun k => (G k).frame_mem_hgpSympStab) rd
     hrd hrdx fin hfinL]
-  simp only [← E.initTeleErrX_engSample hNt G V0 ℓ, ← E.initTeleErrZ_engSample hNt G V0 ℓ]
+  simp only [← E.initTeleErrX_engSample G V0 ℓ, ← E.initTeleErrZ_engSample G V0 ℓ]
   rw [← E.pushforward_engSample]
 
 end SingleShotBlocks.Phys.Spec
