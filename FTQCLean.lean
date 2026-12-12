@@ -1017,6 +1017,7 @@ import FTQCLean.ForMathlib.Matrix.CoherenceRIP
 import FTQCLean.ForMathlib.Matrix.OMPSelection
 import FTQCLean.ForMathlib.Matrix.SparkUniqueness
 import FTQCLean.ForMathlib.FiniteField.GF4
+import FTQCLean.ForMathlib.FiniteField.MillerRabin
 import FTQCLean.ForMathlib.LinearAlgebra.FourierMotzkin
 import FTQCLean.ForMathlib.LinearAlgebra.LPDuality
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
