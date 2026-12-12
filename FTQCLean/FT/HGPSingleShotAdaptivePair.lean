@@ -1,0 +1,301 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.HGPSingleShotAdaptiveRead
+import FTQCLean.FT.Tower.PhysTimeRank
+import FTQCLean.FT.Tower.CSSInputAdaptiveInput
+
+/-!
+# Pair states and frame maps chosen from the frames of earlier gates
+
+In the teleported gates of Gottesman `arXiv:1310.2984v3`, §6, l.441–449, the correction of a
+teleported gate is chosen from the outcome of its logical Bell measurement: for the `π/8` gate the
+next gate is teleported through a Clifford ancilla chosen from that outcome. For the engine of
+`FTQCLean.FT.HGPSingleShotAdaptiveRead` this is the instance of the law with adaptively chosen
+branches whose branch is the whole history of the controller's frames after the gates: a branch
+`h` fixes the frame maps `Γb h k` of the gates and the states `ρb h c` of the pairs, the final
+bases are those of the engine, and the rule reads off the frames.
+
+The choice is causal (`SingleShotBlocks.Phys.CausalSteps`): the frame map of gate `k` and the
+state of the ancilla pair of gate `k` depend only on the frames after the gates `i < k`, and the
+states of the initial pairs not at all. On every record the history is then the unique fixed
+point of the controller (`Spec.adaptFrames`, by recursion along the gates), and the frame after
+gate `i` chosen on a record reads only the records of rounds up to the measurement time of gate
+`i` (`Spec.adaptFrames_congr`). That time is before the round in which the ancilla pair of every
+later gate is injected, since a step lasts at least four rounds; so the state of every pair is
+chosen on records written before any location acts on it, and the law with these branches is
+normalized (`Spec.sum_adaptLawG_adaptFrames`, from `CSSInput.sum_recDistI_outExt_adaptive`).
+
+## Main statements
+
+* `SingleShotBlocks.Phys.Spec.isRuleFix_adaptFrames`: reading off the frames fixes the history
+  chosen on every record.
+* `SingleShotBlocks.Phys.Spec.sum_adaptLawG_adaptFrames`: the law with causally chosen frame
+  maps and pair states is normalized.
+* `SingleShotBlocks.Phys.Spec.tvDist_physAdaptFrames_le`: the bound of the engine with causally
+  chosen frame maps and pair states.
+
+**Scope restriction:** the restrictions of `FTQCLean.FT.HGPSingleShotAdaptiveRead` apply; the
+final bases are fixed. Choosing a branch takes no time step and no location
+(`docs/paper-gaps/gottesman_unencoding.tex`).
+
+Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
+Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and Sections 5–7.
+-/
+
+open Finset Matrix CSSTower SingleShotBlocks.Phys CSSInput ConstantOverheadJointNoise
+  SingleShotCirc FTQCLean.Tower FTQCLean.Tower.Steane CircuitMemory
+
+namespace SingleShotBlocks.Phys
+
+/-- **A family chosen causally from the frames after the gates** (Gottesman `arXiv:1310.2984v3`,
+§6, l.441: the correction depends on the result of an earlier measurement): the value `D h k`
+for gate `k` depends on the history `h` of the frames only through the frames `h i` after the
+gates `i < k`. -/
+def CausalSteps {Nt : ℕ} {O α : Type*} (D : (Fin Nt → O) → Fin Nt → α) : Prop :=
+  ∀ h h' k, (∀ i < k, h i = h' i) → D h k = D h' k
+
+namespace Spec
+
+open SingleShotCSS HGPSSF ComposableFT
+
+variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι] {H : Matrix κ ι F2}
+  {B T Nt Ni : ℕ} (E : Spec B T Nt Ni (Qb κ ι) (κ × ι) (ι × κ))
+  (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+  (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)) {O : Type} [AddCommGroup O]
+  [Module F2 O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
+  (Γb : (Fin Nt → O) → Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
+
+/-! ### The history of frames chosen on a record -/
+
+open Classical in
+/-- **The history of frames chosen on a record**: a history `h` of the frames after the gates
+that the controller with the frame maps `Γb h` reproduces on the record. For a causal family of
+frame maps there is exactly one (`Spec.existsUnique_adaptFrames`): the frame after gate `k` is
+computed with the frame maps chosen from the frames after the earlier gates. -/
+noncomputable def adaptFrames (rec : E.Lab → Bool) : Fin Nt → O :=
+  if h : ∃ f, (fun k => E.physFrame decS decS₁ (zDecS decS) (zDecS₁ decS₁) (Γb f) rd rec k) = f
+  then h.choose else 0
+
+variable {Γb}
+
+theorem existsUnique_adaptFrames (hΓ : CausalSteps Γb) (rec : E.Lab → Bool) :
+    ∃! f, (fun k => E.physFrame decS decS₁ (zDecS decS) (zDecS₁ decS₁) (Γb f) rd rec k) = f :=
+  ATower.existsUnique_fix_of_rank (fun k : Fin Nt => (k : ℕ)) _ fun y y' i h =>
+    E.physFrame_congr _ _ _ _ rd i (fun j hj => hΓ y y' j fun m hm => h m (lt_of_lt_of_le hm hj))
+      fun _ _ => rfl
+
+theorem adaptFrames_spec (hΓ : CausalSteps Γb) (rec : E.Lab → Bool) :
+    (fun k => E.physFrame decS decS₁ (zDecS decS) (zDecS₁ decS₁)
+      (Γb (E.adaptFrames decS decS₁ rd Γb rec)) rd rec k) = E.adaptFrames decS decS₁ rd Γb rec := by
+  have h := (E.existsUnique_adaptFrames decS decS₁ rd hΓ rec).exists
+  rw [adaptFrames, dite_eq_left h]
+  exact h.choose_spec
+
+/-- **Reading off the frames fixes the history chosen on every record**: with the controllers of
+the branches `h` with the final bases of `E` and the frame maps `Γb h`, the rule reading off the
+frames fixes the history `Spec.adaptFrames` chosen on a record. -/
+theorem isRuleFix_adaptFrames {fin : Finset (Fin (T + 1) × Fin B)} (hΓ : CausalSteps Γb) :
+    IsRuleFix (E.branchCtrl decS decS₁ rd fin (fun _ => E.finalBasis) Γb) Prod.fst
+      (E.adaptFrames decS decS₁ rd Γb) := fun rec b => by
+  change (fun k => E.physFrame decS decS₁ (zDecS decS) (zDecS₁ decS₁) (Γb b) rd rec k) = b ↔ _
+  refine ⟨fun h => (E.existsUnique_adaptFrames decS decS₁ rd hΓ rec).unique h
+    (E.adaptFrames_spec decS decS₁ rd hΓ rec), fun h => ?_⟩
+  subst h
+  exact E.adaptFrames_spec decS decS₁ rd hΓ rec
+
+/-- **The frame after gate `i` chosen on a record is known at the measurement time of gate `i`**:
+it depends only on the records of rounds up to that time. -/
+theorem adaptFrames_congr (hΓ : CausalSteps Γb) {rec rec' : E.Lab → Bool} (i : Fin Nt)
+    (h : ∀ l, E.timeRank l ≤ E.chain.measTime i → rec l = rec' l) :
+    E.adaptFrames decS decS₁ rd Γb rec i = E.adaptFrames decS decS₁ rd Γb rec' i := by
+  have key : ∀ n, ∀ i : Fin Nt, (i : ℕ) = n →
+      (∀ l, E.timeRank l ≤ E.chain.measTime i → rec l = rec' l) →
+      E.adaptFrames decS decS₁ rd Γb rec i = E.adaptFrames decS decS₁ rd Γb rec' i := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      intro i hi hag
+      rw [← E.adaptFrames_spec decS decS₁ rd hΓ rec, ← E.adaptFrames_spec decS decS₁ rd hΓ rec']
+      refine E.physFrame_congr _ _ _ _ rd i (fun j hj => hΓ _ _ j fun m hm => ?_) hag
+      have hmi : (m : ℕ) < i := lt_of_lt_of_le hm hj
+      refine ih m (hi ▸ hmi) m rfl fun l hl => hag l (hl.trans ?_)
+      have e1 : (E.chain.measTime m : ℕ) = E.chain.start + E.chain.period * m + 2 := rfl
+      have e2 : (E.chain.measTime i : ℕ) = E.chain.start + E.chain.period * i + 2 := rfl
+      have := Nat.mul_le_mul_left E.chain.period hmi.le
+      omega
+  exact key _ i rfl h
+
+/-! ### The law with causally chosen branches is normalized -/
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The law with causally chosen frame maps and pair states is normalized** (Gottesman
+`arXiv:1310.2984v3`, §6, l.441). Let the frame maps `Γb h k` and the states `ρb h` of the
+ancilla pairs of the gates `k` depend only on the frames after the gates before `k`, and let the
+states of the initial pairs not depend on the history. Then on the density matrices `ρb h c`,
+each conjugated by a Pauli operator `v c`, the law of the engine whose branch is the history
+chosen on the record (`Spec.adaptFrames`), with the final bases of `E`, has total mass `1`, for
+every Pauli fault pattern. -/
+theorem sum_adaptLawG_adaptFrames [Fintype O] [DecidableEq O] (fin : Finset (Fin (T + 1) × Fin B))
+    (hΓ : CausalSteps Γb)
+    {ρb : (Fin Nt → O) → Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ}
+    (hρ : ∀ h c, MTower.IsDensity (ρb h c))
+    (hρc : CausalSteps fun h k => ρb h (Fin.castAdd Ni k))
+    (hρ0 : ∀ h h' j, ρb h (Fin.natAdd Nt j) = ρb h' (Fin.natAdd Nt j))
+    (v : Fin (Nt + Ni) → Symp (Qb κ ι ⊕ Qb κ ι) F2) (F : E.labsJ → Fault) :
+    ∑ o, E.adaptLawG (E.branchCtrl decS decS₁ rd fin (fun _ => E.finalBasis) Γb)
+      (fun _ => E.finalBasis) (E.adaptFrames decS decS₁ rd Γb)
+      (fun h => outExt E.pairIn (conjSigma v (ρb h))) F o = 1 := by
+  rw [sum_adaptLawG]
+  let sel := E.adaptFrames decS decS₁ rd Γb
+  have key := sum_recDistI_outExt_adaptive
+    (rebase (E.circJ fun _ => ()) fun l => (E.withFinal E.finalBasis).basis l.1)
+    (fun l => E.timeRank l.1) E.pairwise_circProgJ E.pairIn E.prepFirst_circProgJ
+    (fun r c => pmat (Symp.x (v c)) (Symp.z (v c)) * ρb (sel (CSSLine.ext r)) c *
+      (pmat (Symp.x (v c)) (Symp.z (v c)))ᴴ) (fun _ => 1)
+    (fun r c => (isDensity_pmat_conj (hρ _ c) _ _).trace_eq) E.pairRound ?_
+    (fun _ _ _ hx h => E.pairRound_le_timeRank_of_mem_supp hx h) F
+  · rw [Finset.prod_const_one, Complex.one_re] at key
+    exact key
+  · intro r r' c hr
+    refine congrArg (fun M => pmat (Symp.x (v c)) (Symp.z (v c)) * M *
+      (pmat (Symp.x (v c)) (Symp.z (v c)))ᴴ) ?_
+    induction c using Fin.addCases with
+    | left k =>
+      refine hρc (sel (CSSLine.ext r)) (sel (CSSLine.ext r')) k fun i hi =>
+        E.adaptFrames_congr decS decS₁ rd hΓ i fun l hl => ?_
+      unfold CSSLine.ext
+      split_ifs with hlJ
+      · refine hr ⟨l, hlJ⟩ (lt_of_le_of_lt hl ?_)
+        rw [E.pairRound_castAdd]
+        have h4 := E.chain.four_le_period
+        have := Nat.mul_le_mul_left E.chain.period (Nat.succ_le_of_lt hi)
+        have e1 : (E.chain.measTime i : ℕ) = E.chain.start + E.chain.period * i + 2 := rfl
+        rw [Nat.mul_succ] at this
+        omega
+      · rfl
+    | right j => exact hρ0 (sel (CSSLine.ext r)) (sel (CSSLine.ext r')) j
+
+end Spec
+
+namespace Spec
+
+open CSSTower.BlockProg CSSTower.ExtProg ExtractionSchedule SingleShotSpace ConstantOverheadCircuit
+  SingleShotBlocks SingleShotCSS HGPSSF ComposableFT
+
+variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι] {H : Matrix κ ι F2}
+  {B T Nt Ni : ℕ} (E : Spec B T Nt Ni (Qb κ ι) (κ × ι) (ι × κ))
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+open Classical Relation SingleShot CircuitMemory FTQCLean.Tower in
+/-- **The bound of the engine with frame maps and pair states chosen from the frames of earlier
+gates** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7, and §6, l.441–449). The branch is a
+history `h` of the controller's frames after the gates; it fixes the frame maps `Γb h`,
+preserving the stabilizer, with gate actions `M h` of the read-out, and the pair states `ρb h c`,
+density matrices whose phase-point coefficients live on points with halves of zero syndrome. The
+choice is causal: the frame map of gate `k` and the state of its ancilla pair depend only on the
+frames after the gates before `k` (`Phys.CausalSteps`), and the states of the initial pairs not
+at all. On every record the history is the one the controller reproduces
+(`Spec.adaptFrames`), the final bases are those of `E`, and the remaining hypotheses are those of
+`Spec.tvDist_physAdaptLawG_le`. Then the intermediate law `Spec.physAdaptLawG` is within `ε` in
+total variation of the law whose probability of the read-outs `o` is the signed pushforward of
+the coefficients of the tensor product of the pair states of the history `o.1` along its carried
+frames `Spec.pairFrameOut` and its shifted logical run `Spec.pairLogicalOut`, each final read-out
+reduced to the component of the final basis of its block; this law is a probability law. The
+normalization of the law with these branches is `Spec.sum_adaptLawG_adaptFrames`: the state of
+the ancilla pair of gate `k` is chosen at the measurement time `start + period i + 2` of an
+earlier gate `i`, before the injection round `start + period k` of the pair. -/
+theorem tvDist_physAdaptFrames_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
+    (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
+    (hL : E.LinkLive) (hc : E.PairSynFree)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
+    (hsX : ∀ l, #(E.effXE l) ≤ s) (hsZ : ∀ l, #(E.effZE l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXE l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZE l) ≤ K')
+    {X0 Y0 : Type} [AddCommGroup X0] [Module F2 X0] [Fintype X0] [DecidableEq X0]
+    [AddCommGroup Y0] [Module F2 Y0] [Fintype Y0] [DecidableEq Y0]
+    (Γb : (Fin Nt → X0 × Y0) → Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
+    (hΓc : CausalSteps Γb)
+    (hΓS : ∀ b k, ∀ v ∈ hgpSympStab H, Γb b k v ∈ hgpSympStab H)
+    (hΓ0 : ∀ b k v, hgpSympCheck H *ᵥ v = 0 → hgpSympCheck H *ᵥ Γb b k v = 0)
+    (rdx : Symp (Qb κ ι) F2 →ₗ[F2] X0) (rdz : Symp (Qb κ ι) F2 →ₗ[F2] Y0)
+    (hrd : ∀ s ∈ hgpSympStab H, (rdx.prod rdz) s = 0)
+    (hrdX : ∀ v, Symp.x v = 0 → rdx v = 0) (hrdZ : ∀ v, Symp.z v = 0 → rdz v = 0)
+    (lk : Fin B × Fin B → (Fin B → X0 × Y0) → Fin B → X0 × Y0)
+    (hlk : ∀ e F i, (rdx.prod rdz) (TeleChain.linkSymp e F i) =
+      lk e (fun j => (rdx.prod rdz) (F j)) i)
+    (M : (Fin Nt → X0 × Y0) → Fin Nt → (X0 × Y0) →ₗ[F2] X0 × Y0)
+    (hM : ∀ b j v, hgpSympCheck H *ᵥ v = 0 →
+      (rdx.prod rdz) (Γb b j v) = M b j ((rdx.prod rdz) v))
+    (fin : Finset (Fin (T + 1) × Fin B)) (hfinL : ∀ m ∈ fin, m.1 = Fin.last T ∧ E.EndLive m.2)
+    (X : Fin (Nt + Ni) → OutCirc Unit (Qb κ ι ⊕ Qb κ ι)) (hX : ∀ c, (X c).IsTowerPrep)
+    (ρb : (Fin Nt → X0 × Y0) → Fin (Nt + Ni) →
+      Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
+    (hρ : ∀ b c, MTower.IsDensity (ρb b c))
+    (hρc : CausalSteps fun b k => ρb b (Fin.castAdd Ni k))
+    (hρ0 : ∀ b b' j, ρb b (Fin.natAdd Nt j) = ρb b' (Fin.natAdd Nt j))
+    (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
+    (hSp : ∀ k, ∀ v ∈ Sp k,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
+    (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
+    (hSp0 : ∀ j, ∀ v ∈ Sp0 j,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
+    (hsupp : ∀ b c x z, ppCoef (ρb b c) x z ≠ 0 →
+      hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
+        hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0)
+    (w : Finset (JointLoc (steaneTowers X fun _ => ℓ) E.Cells) → ℝ)
+    (hw : IsLocalStochastic w fun _ => p)
+    (κP : Finset (JointLoc (steaneTowers X fun _ => ℓ) E.Cells) →
+      (E.Cells → Fault) × TowerChoice (steaneTowers X fun _ => ℓ) → ℝ)
+    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1)
+    (h0 : ∀ k, (∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
+        pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
+          ((X (Fin.castAdd Ni k)).circ.frag.outFrame v 0)) ∈ Sp k) ∨
+      ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
+        jointWeight w κP ω ≠ 0 →
+          SmallSetFlip.IsSupportedMod (Sp k) (towerAnc X (fun _ => ℓ) ω (Fin.castAdd Ni k))
+            (pairRegion (towerReg X (fun _ => ℓ) ω (Fin.castAdd Ni k))))
+    (h00 : ∀ j, (∀ v : Symp (X (Fin.natAdd Nt j)).circ.Q F2, Symp.x v = 0 →
+        pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
+          ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j) ∨
+      ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
+        jointWeight w κP ω ≠ 0 →
+          SmallSetFlip.IsSupportedMod (Sp0 j) (towerAnc X (fun _ => ℓ) ω (Fin.natAdd Nt j))
+            (pairRegion (towerReg X (fun _ => ℓ) ω (Fin.natAdd Nt j))))
+    (hfix : ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
+      jointWeight w κP ω ≠ 0 → TeleInitGoodAll H E.chain E.init_le fin (stagger E.slot E.τX)
+        (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE X (fun _ => ℓ) Sp Sp0 E.init₁ E.init₂
+        (E.engSample X _ ω) → ∀ b c, pairSymp.symm (towerAnc X (fun _ => ℓ) ω c +
+          supportedRep (Fin.append Sp Sp0 c) (towerAnc X (fun _ => ℓ) ω c)
+            (pairRegion (towerReg X (fun _ => ℓ) ω c))) ∈ stateStab (ρb b c)) :
+    IsProbDist (fun o => ppPush (sigmaTensor (ρb o.1)) (fun x z =>
+        (fun k => E.pairFrameOut (Γb o.1) (rdx.prod rdz) (bitPairVec x z) k,
+          fun m : fin => LogicalCSS.selPair (E.finalBasis m.1.2)
+            (E.pairLogicalOut (Γb o.1) (rdx.prod rdz) lk (M o.1) (bitPairVec x z) m.1.2)))
+        o) ∧
+      tvDist (E.physAdaptLawG decS decS₁ (rdx.prod rdz) fin (fun _ => E.finalBasis) Γb
+          (E.adaptFrames decS decS₁ (rdx.prod rdz) Γb) X (fun _ => ℓ) ρb w κP)
+        (fun o => ppPush (sigmaTensor (ρb o.1)) (fun x z =>
+          (fun k => E.pairFrameOut (Γb o.1) (rdx.prod rdz) (bitPairVec x z) k,
+            fun m : fin => LogicalCSS.selPair (E.finalBasis m.1.2)
+              (E.pairLogicalOut (Γb o.1) (rdx.prod rdz) lk (M o.1) (bitPairVec x z) m.1.2)))
+          o) ≤ ε :=
+  E.tvDist_physAdaptLawG_le h hVd hε hHX hHZ hd hL hc decS hdecS decS₁ hdecS₁ hsX hsZ hKX hKZ
+    (fun _ => E.finalBasis) Γb hΓS hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL
+    (E.isRuleFix_adaptFrames decS decS₁ (rdx.prod rdz) hΓc) X hX ρb hρ Sp hSp Sp0 hSp0 hsupp w hw
+    κP hκ0 hκ1 h0 h00 hfix fun _ => E.sum_adaptLawG_adaptFrames decS decS₁ (rdx.prod rdz) fin
+      hΓc hρ hρc hρ0 _ _
+
+end Spec
+
+end SingleShotBlocks.Phys

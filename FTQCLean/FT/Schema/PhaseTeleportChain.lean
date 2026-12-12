@@ -16,10 +16,10 @@ of `B` blocks of `K` qubits each, the qubits `Fin B × K`, whose phase points ar
 block (`PhaseTeleport.blkOf`):
 
 * the gate `U` on block `d` (`PhaseTeleport.blockGate`) teleports, with the other blocks as
-  spectators: the weighted coefficients of the conjugated state are those of the state and of the
-  vectorization state `Φ_U`, the point of block `d` replaced by `Γ u₁ + u₂ + Γ d`
-  (`PhaseTeleport.sum_ppCoef_blockGate_conj_mul`); for any gate, keeping the Bell outcome `m`,
-  the block is conjugated by `X^{Γ m} U X^m` (`PhaseTeleport.sum_ppCoef_blockGate_bell_mul`);
+  spectators: keeping the Bell outcome `m`, the weighted coefficients of the state and of the
+  vectorization state `Φ_U`, the point of block `d` replaced by `Γ u₁ + u₂ + Γ d`, are those of
+  the state with block `d` conjugated by `X^{Γ m} U X^m`, for any gate `U`
+  (`PhaseTeleport.sum_ppCoef_blockGate_bell_mul`);
 * moving block `d` onto block `a₂` and clearing the blocks `d` and `a₁`
   (`PhaseTeleport.moveState`) moves the points (`PhaseTeleport.sum_ppCoef_moveState_mul`). It is
   the linear map that sends the phase-point operator `A(P)` to `A(P')`, `P'` the moved point: it
@@ -39,8 +39,8 @@ block (`PhaseTeleport.blkOf`):
 
 * `PhaseTeleport.ppCoef_submatrix`: the coefficients are covariant under relabelling the qubits.
 * `PhaseTeleport.sum_ppCoef_blockGate_conj_mul_eq`: the expansion of a gate on one block.
-* `PhaseTeleport.sum_ppCoef_blockGate_conj_mul`, `PhaseTeleport.sum_ppCoef_blockGate_bell_mul`,
-  `PhaseTeleport.sum_ppCoef_moveState_mul`, `PhaseTeleport.ppPush_readOut`.
+* `PhaseTeleport.sum_ppCoef_blockGate_bell_mul`, `PhaseTeleport.sum_ppCoef_moveState_mul`,
+  `PhaseTeleport.ppPush_readOut`.
 
 The transversal CNOT of a link and its action on the blocks are in
 `FTQCLean.FT.HGPSingleShotCliffordLaw` (`SingleShotBlocks.TeleChain.linkEquiv`).
@@ -191,31 +191,6 @@ theorem sum_ppCoef_blockGate_conj_mul_eq (d : Fin B) (V : Matrix (K → F2) (K �
   rw [hc, hb, hb]
   refine congrArg _ (Finset.sum_congr rfl fun x' _ => Finset.sum_congr rfl fun z' _ => ?_)
   rw [← assemble_update]
-
-variable {U : Matrix (K → F2) (K → F2) ℂ} {Γ : Symp K F2 → Symp K F2}
-
-/-- **Gate teleportation on one block of a register** (Gottesman arXiv:1310.2984, Section 6,
-l.441). Let `U` normalize the Pauli operators with the frame map `Γ`. Then the coefficients of the
-state `σ` conjugated by the gate `U` on block `d`, weighted by `G` at the points of the blocks,
-are the products of the coefficients of `σ` at its point `P` and of the vectorization state
-`Φ_U` at the pair point `a`, weighted by `G` at `P` with the point of block `d` replaced by
-`Γ u₁ + u₂ + Γ P_d`; the other blocks are spectators. -/
-theorem sum_ppCoef_blockGate_conj_mul
-    (hU : ∀ p, ∃ c : ℂ, ‖c‖ = 1 ∧ U * pmat (Symp.x p) (Symp.z p) =
-      c • (pmat (Symp.x (Γ p)) (Symp.z (Γ p)) * U))
-    (d : Fin B) (σ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ)
-    (G : (Fin B → Symp K F2) → ℂ) :
-    ∑ x, ∑ z, ppCoef (blockGate d U * σ * (blockGate d U)ᴴ) x z * G (blkOf (bpt x z)) =
-      ∑ x, ∑ z, ppCoef σ x z * ∑ a : (K ⊕ K → Bool) × (K ⊕ K → Bool),
-        ppCoef (teleState U) a.1 a.2 *
-          G (Function.update (blkOf (bpt x z)) d (pairPt Γ a + Γ (blkOf (bpt x z) d))) := by
-  rw [sum_ppCoef_blockGate_conj_mul_eq]
-  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun z _ => congrArg _ ?_
-  rw [sum_ppCoef_conj_ppoB_mul hU _ _ fun p => G (Function.update (blkOf (bpt x z)) d p),
-    Fintype.sum_prod_type, sum_sumArrow]
-  simp only [sum_sumArrow, pairPt, Sum.elim_comp_inl, Sum.elim_comp_inr, blkOf_bpt_apply]
-  refine Finset.sum_congr rfl fun x₁ _ => ?_
-  rw [Finset.sum_comm]
 
 /-- **Gate teleportation on one block with its Bell outcome**, for any gate `U` and any additive
 frame map `Γ` (Gottesman arXiv:1310.2984, Section 6, l.441). The products of the coefficients of

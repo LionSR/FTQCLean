@@ -13,15 +13,15 @@ Gottesman (arXiv:1310.2984, Section 6, l.441) performs a gate `U` by teleporting
 through the state `(I ⊗ U)|Φ⟩` and correcting by a Pauli operator. This file proves the
 state-level form of one such step in the phase-point calculus of `CSSInput.ppCoef`.
 
-Let `U` act on a register `ι` of `n` qubits and normalize the Pauli operators with the frame map
-`Γ`: `U X^a Z^b = c X^{a'} Z^{b'} U` with `(a' | b') = Γ (a | b)` and `|c| = 1`. Let
-`Φ_U = 2^{-n} ∑_{a, b} |a⟩⟨b| ⊗ U|a⟩⟨b|U†` be the vectorization state of `U` on `ι ⊕ ι`
-(`PhaseTeleport.teleState`). Then the phase-point coefficients of `U ρ U†` are the signed
-pushforward of the product of the coefficients of `ρ` and of `Φ_U` under the map
-`(d, u₁, u₂) ↦ Γ u₁ + u₂ + Γ d` (`PhaseTeleport.sum_ppCoef_conj_mul`), the map that the Pauli
-frame of a teleported gate applies to the data point `d` and the pair point `(u₁, u₂)`. The data
-register may carry spectators `κ` on which `U` does not act; they keep their point
-(`PhaseTeleport.sum_ppCoef_conj_spectator_mul`).
+Let `U` act on a register `ι` of `n` qubits and let `Φ_U = 2^{-n} ∑_{a, b} |a⟩⟨b| ⊗ U|a⟩⟨b|U†` be
+the vectorization state of `U` on `ι ⊕ ι` (`PhaseTeleport.teleState`). Teleporting the data
+through `Φ_U` with the Bell outcome `m` and the Pauli correction `Γ m` conjugates the data by
+`X^{Γ m} U X^m` (`PhaseTeleport.bellGate`): the phase-point coefficients of the teleported state,
+weighted by the Bell outcome and by the corrected output point `Γ u₁ + u₂ + Γ d` of the data point
+`d` and the pair point `(u₁, u₂)`, are the coefficients of the states conjugated by these gates
+(`PhaseTeleport.sum_ppCoef_teleState_bell`), for every gate `U` and every additive frame map `Γ`.
+The data register may carry spectators `κ` on which the gate does not act; they keep their point
+(`PhaseTeleport.sum_ppCoef_conj_spectator_mul_eq`).
 
 ## Signs
 
@@ -37,24 +37,19 @@ coefficients `(1 ± i)/2` at `(0, 0)` and `(0, 1)`. What holds for every Pauli n
 * the coefficients of `Φ_U` are `4^{-n}` times the coefficients of `U A(u₁) U†` at `u₂`
   (`PhaseTeleport.ppCoef_teleState`).
 
-These two facts give the teleportation identity, in which the phases appear nowhere. Without a
-normaliser hypothesis, keeping the Bell outcome `m` of the step, the data is conjugated by
-`X^{Γ m} U X^m` (`PhaseTeleport.bellGate`) for every additive frame map `Γ`
-(`PhaseTeleport.sum_ppCoef_teleState_bell`); for a Pauli normaliser this gate is `U` up to a phase
-(`PhaseTeleport.bellGate_eq_smul_of_normalizer`). For a
-logical CNOT circuit `|x⟩ ↦ |M x⟩` (`LogicalTeleport.permMat`, the phases are trivial and
-`U = 1` is the case `M = 1`) the calculus is covariant: the coefficients are pushed forward
-along the frame map (`PhaseTeleport.sum_ppCoef_permMat_conj_mul`), and those of `Φ_U` are
-uniform, `4^{-n}`, on the graph of the frame map (`PhaseTeleport.ppCoef_teleState_permMat`).
+For a Pauli normaliser `U` with frame map `Γ` the gate `X^{Γ m} U X^m` of a Bell outcome `m` is
+`U` up to a phase (`PhaseTeleport.bellGate_eq_smul_of_normalizer`). For a logical CNOT circuit
+`|x⟩ ↦ |M x⟩` (`LogicalTeleport.permMat`, the phases are trivial and `U = 1` is the case `M = 1`)
+the calculus is covariant: the coefficients are pushed forward along the frame map
+(`PhaseTeleport.sum_ppCoef_permMat_conj_mul`), and those of `Φ_U` are uniform, `4^{-n}`, on the
+graph of the frame map (`PhaseTeleport.ppCoef_teleState_permMat`).
 
 ## Main statements
 
 * `PhaseTeleport.ppCoef_teleState`: the coefficients of the vectorization state.
 * `PhaseTeleport.ppCoef_conj_pmat_conj`: Pauli covariance through a Pauli normalizer.
-* `PhaseTeleport.sum_ppCoef_conj_mul`: the one-step teleportation identity.
 * `PhaseTeleport.sum_ppCoef_conj_spectator_mul_eq`: the expansion of a gate with spectators, for
-  any gate; `PhaseTeleport.sum_ppCoef_conj_spectator_mul`: the teleportation identity with
-  spectators.
+  any gate.
 * `PhaseTeleport.bellGate`, `PhaseTeleport.sum_ppCoef_teleState_bell`: one step with its Bell
   outcome, for any gate.
 * `PhaseTeleport.ppCoef_teleState_permMat`, `PhaseTeleport.sum_ppCoef_permMat_conj_mul`: logical
@@ -279,65 +274,11 @@ theorem ppCoef_teleState (U : Matrix (ι → F2) (ι → F2) ℂ) (x₁ z₁ x�
 
 end TeleState
 
-/-! ### One step of gate teleportation -/
+/-! ### A gate with spectators -/
 
-section Teleport
+section Spectator
 
-variable {ι : Type} [Fintype ι] [DecidableEq ι] {U : Matrix (ι → F2) (ι → F2) ℂ}
-  {Γ : Symp ι F2 → Symp ι F2}
-
-/-- **Teleporting a phase-point operator**: the coefficients of `U A(d) U†`, weighted by `G`, are
-the coefficients of the vectorization state `Φ_U` at the pair points `(u₁, u₂)`, weighted by `G`
-at `Γ u₁ + u₂ + Γ d`. -/
-theorem sum_ppCoef_conj_ppoB_mul
-    (hU : ∀ p, ∃ c : ℂ, ‖c‖ = 1 ∧ U * pmat (Symp.x p) (Symp.z p) =
-      c • (pmat (Symp.x (Γ p)) (Symp.z (Γ p)) * U))
-    (x z : ι → Bool) (G : Symp ι F2 → ℂ) :
-    ∑ x', ∑ z', ppCoef (U * ppoB x z * Uᴴ) x' z' * G (bpt x' z') =
-      ∑ x₁, ∑ z₁, ∑ x₂, ∑ z₂, ppCoef (teleState U) (Sum.elim x₁ x₂) (Sum.elim z₁ z₂) *
-        G (Γ (bpt x₁ z₁) + bpt x₂ z₂ + Γ (bpt x z)) := by
-  set c : ℂ := ((2 : ℂ) ^ Fintype.card ι)⁻¹
-  have key : ∀ x₁ z₁ : ι → Bool, ∑ x₂, ∑ z₂, ppCoef (teleState U) (Sum.elim x₁ x₂)
-      (Sum.elim z₁ z₂) * G (Γ (bpt x₁ z₁) + bpt x₂ z₂ + Γ (bpt x z)) = c ^ 2 *
-        ∑ x₂, ∑ z₂, ppCoef (U * ppoB 0 0 * Uᴴ) x₂ z₂ * G (bpt x₂ z₂ + Γ (bpt x z)) := by
-    intro x₁ z₁
-    conv_rhs => rw [← sum_add_right _ (ofF (Symp.x (Γ (bpt x₁ z₁))))
-      (ofF (Symp.z (Γ (bpt x₁ z₁))))]
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun x₂ _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun z₂ _ => ?_
-    rw [ppCoef_teleState, ppCoef_conj_ppoB hU, bpt_add, bpt_ofF,
-      add_comm (Γ (bpt x₁ z₁)) (bpt x₂ z₂)]
-    ring
-  have hS : ∑ x₂, ∑ z₂, ppCoef (U * ppoB 0 0 * Uᴴ) x₂ z₂ * G (bpt x₂ z₂ + Γ (bpt x z)) =
-      ∑ x', ∑ z', ppCoef (U * ppoB x z * Uᴴ) x' z' * G (bpt x' z') := by
-    rw [← sum_add_right _ (ofF (Symp.x (Γ (bpt x z)))) (ofF (Symp.z (Γ (bpt x z))))]
-    refine Finset.sum_congr rfl fun x' _ => Finset.sum_congr rfl fun z' _ => ?_
-    rw [ppCoef_conj_ppoB hU x z, bpt_add, bpt_ofF, add_assoc, F2.vec_add_self, add_zero]
-  simp only [key, Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_bool,
-    nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat, ← hS]
-  simp only [c]
-  field_simp
-
-/-- **One step of gate teleportation in the phase-point calculus** (Gottesman
-arXiv:1310.2984, Section 6, l.441). Let `U` normalize the Pauli operators with the frame map `Γ`,
-`U X^a Z^b = c X^{a'} Z^{b'} U`, `(a' | b') = Γ (a | b)`, `|c| = 1`. Then the coefficients of
-`U ρ U†`, weighted by any `G`, are the products of the coefficients of `ρ` at the data point `d`
-and of the vectorization state `Φ_U` at the pair point `(u₁, u₂)`, weighted by `G` at
-`Γ u₁ + u₂ + Γ d`: the phase-point coefficients of the teleported state are the signed
-pushforward of those of `ρ ⊗ Φ_U` under the map of the Pauli frame of the teleported gate. -/
-theorem sum_ppCoef_conj_mul
-    (hU : ∀ p, ∃ c : ℂ, ‖c‖ = 1 ∧ U * pmat (Symp.x p) (Symp.z p) =
-      c • (pmat (Symp.x (Γ p)) (Symp.z (Γ p)) * U))
-    (ρ : Matrix (ι → F2) (ι → F2) ℂ) (G : Symp ι F2 → ℂ) :
-    ∑ x, ∑ z, ppCoef (U * ρ * Uᴴ) x z * G (bpt x z) =
-      ∑ x, ∑ z, ∑ x₁, ∑ z₁, ∑ x₂, ∑ z₂, ppCoef ρ x z *
-        ppCoef (teleState U) (Sum.elim x₁ x₂) (Sum.elim z₁ z₂) *
-          G (Γ (bpt x₁ z₁) + bpt x₂ z₂ + Γ (bpt x z)) := by
-  rw [sum_ppCoef_conj_mul_eq U ρ fun x z => G (bpt x z)]
-  simp only [sum_ppCoef_conj_ppoB_mul hU]
-  simp only [Finset.mul_sum, mul_assoc]
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
 /-- **Expansion of a gate with spectators in the phase-point operators**: for any matrix `V` on
 `ι`, the coefficients of `(V ⊗ 1) ρ (V ⊗ 1)†`, weighted by `G` at the restrictions of the point
@@ -363,28 +304,7 @@ theorem sum_ppCoef_conj_spectator_mul_eq {κ : Type} [Fintype κ] [DecidableEq �
     ite_and, mul_ite, ite_mul, mul_zero, zero_mul, mul_one, Finset.sum_ite_irrel,
     Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
-/-- **One step of gate teleportation with spectators** (Gottesman arXiv:1310.2984, Section 6,
-l.441). The data register `ι` is part of the register `ι ⊕ κ`, the gate `U ⊗ 1` acts on `ι`
-only, and `U` normalizes the Pauli operators with the frame map `Γ`. Then the coefficients of
-`(U ⊗ 1) ρ (U ⊗ 1)†`, weighted by `G` at the restrictions of the point to `ι` and to `κ`, are the
-products of the coefficients of `ρ` at `d` and of `Φ_U` at `(u₁, u₂)`, weighted by `G` at
-`Γ u₁ + u₂ + Γ d_ι` on `ι` and at the unchanged `d_κ` on `κ`. -/
-theorem sum_ppCoef_conj_spectator_mul {κ : Type} [Fintype κ] [DecidableEq κ]
-    (hU : ∀ p, ∃ c : ℂ, ‖c‖ = 1 ∧ U * pmat (Symp.x p) (Symp.z p) =
-      c • (pmat (Symp.x (Γ p)) (Symp.z (Γ p)) * U))
-    (ρ : Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ) (G : Symp ι F2 → Symp κ F2 → ℂ) :
-    ∑ x, ∑ z, ppCoef (sumTensor U 1 * ρ * (sumTensor U 1)ᴴ) x z *
-        G (bpt (x ∘ Sum.inl) (z ∘ Sum.inl)) (bpt (x ∘ Sum.inr) (z ∘ Sum.inr)) =
-      ∑ x, ∑ z, ∑ x₁, ∑ z₁, ∑ x₂, ∑ z₂, ppCoef ρ x z *
-        ppCoef (teleState U) (Sum.elim x₁ x₂) (Sum.elim z₁ z₂) *
-          G (Γ (bpt x₁ z₁) + bpt x₂ z₂ + Γ (bpt (x ∘ Sum.inl) (z ∘ Sum.inl)))
-            (bpt (x ∘ Sum.inr) (z ∘ Sum.inr)) := by
-  rw [sum_ppCoef_conj_spectator_mul_eq U ρ G]
-  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun z _ => ?_
-  rw [sum_ppCoef_conj_ppoB_mul hU _ _ fun p => G p _]
-  simp only [Finset.mul_sum, mul_assoc]
-
-end Teleport
+end Spectator
 
 /-! ### Gate teleportation with a recorded Bell outcome -/
 
