@@ -1267,6 +1267,7 @@ import FTQCLean.ForMathlib.Combinatorics.Upcrossing
 import FTQCLean.ForMathlib.Order.SamuelsonInequality
 import FTQCLean.ForMathlib.FiniteField.GaussWilson
 import FTQCLean.ForMathlib.Combinatorics.MarcinkiewiczZygmund
+import FTQCLean.ForMathlib.FiniteField.MenonIdentity
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
