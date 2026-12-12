@@ -1057,6 +1057,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.PathCycleSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.CirculantSpectrum
 import FTQCLean.ForMathlib.LinearAlgebra.CauchyDeterminant
 import FTQCLean.ForMathlib.LinearAlgebra.CayleyTransform
+import FTQCLean.ForMathlib.LinearAlgebra.TransferMatrixIsing
 import FTQCLean.ForMathlib.LinearAlgebra.HankelMoment
 import FTQCLean.ForMathlib.LinearAlgebra.KacMurdockSzego
 import FTQCLean.ForMathlib.LinearAlgebra.Aczel
