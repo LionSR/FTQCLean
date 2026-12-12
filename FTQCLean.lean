@@ -1277,6 +1277,7 @@ import FTQCLean.ForMathlib.Learning.Freedman
 import FTQCLean.ForMathlib.Learning.VilleInequality
 import FTQCLean.ForMathlib.Learning.SequentialTest
 import FTQCLean.ForMathlib.Probability.MedianOfMeans
+import FTQCLean.ForMathlib.Probability.BallsIntoBins
 import FTQCLean.ForMathlib.Probability.Maurey
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
