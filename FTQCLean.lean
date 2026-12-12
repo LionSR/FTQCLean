@@ -1308,6 +1308,7 @@ import FTQCLean.ForMathlib.FiniteField.MertensInterval
 import FTQCLean.ForMathlib.FiniteField.MertensConstant
 import FTQCLean.ForMathlib.FiniteField.OmegaMean
 import FTQCLean.ForMathlib.FiniteField.OmegaBigMean
+import FTQCLean.ForMathlib.FiniteField.NormalOrder
 import FTQCLean.ForMathlib.FiniteField.HardyRamanujan
 import FTQCLean.ForMathlib.FiniteField.ElementaryEstimates
 import FTQCLean.ForMathlib.FiniteField.TotientAverage
