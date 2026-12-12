@@ -947,6 +947,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.ResidualEigenvalueBound
 import FTQCLean.ForMathlib.LinearAlgebra.KatoTemple
 import FTQCLean.ForMathlib.LinearAlgebra.VonNeumannTrace
 import FTQCLean.ForMathlib.LinearAlgebra.DavisKahan
+import FTQCLean.ForMathlib.LinearAlgebra.InertiaBound
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
