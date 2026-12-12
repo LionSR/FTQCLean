@@ -21,20 +21,28 @@ initial pairs of blocks supply.
 * With `2 Np` data blocks grouped in pairs, the first half of pair `j` on block `2 j` and the
   second on block `2 j + 1`, the coefficients of the input state are the products of the
   coefficients of the CSS states of the pairs (`CliffordWord.prod_ppCoef_pairInCode`).
+* The tensor product `CliffordWord.pairTensor σin` of arbitrary matrices `σin j` of the pairs
+  has coefficients the products of the coefficients of the pairs
+  (`CliffordWord.ppCoef_pairTensor`); for the CSS states of the input codes it is the input
+  state (`CliffordWord.pairTensor_cssRho_pairInCode`).
 * The spare blocks start at the phase point `A(0, 0)`, which has trace one; then the logical
   compile theorem `CliffordWord.re_sum_readOut_compile` is a sum over the points of the initial
   pairs, the initial blocks being those of `SingleShotBlocks.initBlock`
-  (`CliffordWord.re_sum_readOut_compile_pairs`).
-* The law `CliffordWord.cliffLaw` of a logical Clifford circuit is a probability distribution
-  (`CliffordWord.isProbDist_cliffLaw`).
+  (`CliffordWord.re_sum_readOut_compile_pairTensor` for any matrices of the pairs, with the law
+  `CliffordWord.cliffLawOn (pairTensor σin)`; `CliffordWord.re_sum_readOut_compile_pairs` for the
+  input state).
+* The law `CliffordWord.cliffLawOn σ` of a logical Clifford circuit on a density matrix `σ`, in
+  particular the law `CliffordWord.cliffLaw`, is a probability distribution
+  (`CliffordWord.isProbDist_cliffLawOn`, `CliffordWord.isProbDist_cliffLaw`).
 
 ## Main definitions
 
 * `CliffordWord.inCode`, `CliffordWord.pairInCode`: the code of the input state, on all the data
   blocks and on the two blocks of one pair.
 * `CliffordWord.pairBlockL`, `CliffordWord.pairBlockR`, `CliffordWord.pairSplit`,
-  `CliffordWord.pairData`: the blocks `2 j`, `2 j + 1` of pair `j`, and the relabelling of the
-  qubits and the points of the data blocks by the pairs.
+  `CliffordWord.pairData`, `CliffordWord.pairSigma`: the blocks `2 j`, `2 j + 1` of pair `j`,
+  and the relabelling of the qubits and the points of the data blocks by the pairs.
+* `CliffordWord.pairTensor`: the tensor product of matrices of the pairs on the data blocks.
 * `CliffordWord.pairInit`: the initial blocks of the register from points of the pairs.
 -/
 
@@ -358,11 +366,13 @@ theorem blkOf_bpt_pairInit (a : Fin Np → (K ⊕ K → Bool) × (K ⊕ K → Bo
       refine ⟨fun h => ?_, fun h => ?_⟩ <;> have := congrArg Fin.val h <;>
         simp [pairBlockL, pairBlockR] at this <;> omega
 
+omit [DecidableEq K] in
 /-- **The input state is the tensor product of the CSS states of the input codes of the
 pairs** (Gottesman arXiv:1310.2984, Section 6, l.441–447). -/
 theorem pairTensor_cssRho_pairInCode (inp : Fin (2 * Np) → K → Bool) :
     pairTensor (fun j => cssRho (pairInCode inp j)) =
       vecMulVec (inputVec inp) (star (inputVec inp)) := by
+  classical
   have h : ∀ x z, ppCoef (pairTensor fun j => cssRho (pairInCode inp j)) x z =
       ppCoef (cssRho (inCode inp)) x z := by
     intro x z
@@ -407,13 +417,51 @@ variable {Np : ℕ} {K : Type} [Fintype K] [DecidableEq K]
 Theorem 1 and Section 6, l.441–447). Let `C` be a chain on the register of `2 Np` data blocks and
 two spare blocks whose teleported gates and links are those of the compiled pairs of a logical
 Clifford circuit `Cl`. Start the spare blocks at the phase point `A(0, 0)` and the data blocks in
-the input state `inputVec inp`, prepared as `Np` initial pairs: pair `j` in the CSS state of its
-input code, its halves on the blocks `2 j` and `2 j + 1`. Then the signed pushforward, over the
-points `a j` of the pairs and the points `u k` of the vectorization states of the gates, of the
-products of their phase-point coefficients, along the linked logical run of the chain from the
-initial blocks `pairInit a` with every block read in its basis `bas`, gives probability `0` to
-every outcome not reading `0` on the spare blocks, and on the others it is the law
-`cliffLaw inp bas Cl` of the circuit on the data blocks. -/
+the tensor product `pairTensor σin` of matrices `σin j` of the `Np` initial pairs, pair `j` on the
+blocks `2 j` and `2 j + 1`. Then the signed pushforward, over the points `a j` of the pairs and
+the points `u k` of the vectorization states of the gates, of the products of their phase-point
+coefficients, along the linked logical run of the chain from the initial blocks `pairInit a` with
+every block read in its basis `bas`, gives probability `0` to every outcome not reading `0` on the
+spare blocks, and on the others it is the law `cliffLawOn (pairTensor σin) bas Cl` of the circuit
+on the data blocks. No condition on the matrices `σin j` is needed: both sides are linear in each
+of them. -/
+theorem re_sum_readOut_compile_pairTensor {T : ℕ} (hBd : 0 < 2 * Np)
+    (Cl : List (CliffStep (2 * Np) K))
+    (C : TeleChain (2 * Np + 2) T (2 * (compileCliff hBd Cl).length))
+    (hg : C.gate = outPairTele (compileCliff hBd Cl))
+    (hl : C.link = outPairLink (compileCliff hBd Cl))
+    (σin : Fin Np → Matrix (K ⊕ K → F2) (K ⊕ K → F2) ℂ)
+    (bas : Fin (2 * Np + 2) → Bool) (y : Fin (2 * Np + 2) → (K → F2) × (K → F2)) :
+    (∑ a : Fin Np → (K ⊕ K → Bool) × (K ⊕ K → Bool),
+      (∏ j, ppCoef (σin j) (a j).1 (a j).2) *
+      ∑ u : Fin (2 * (compileCliff hBd Cl).length) → (K ⊕ K → Bool) × (K ⊕ K → Bool),
+        (∏ k, ppCoef (teleState (CliffordCircuit.toMatrix (outPairGate (compileCliff hBd Cl) k)))
+          (u k).1 (u k).2) *
+        if readOut bas (C.blockRun linkSymp (pairInit a) (fun k F =>
+          pairPt (CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k)) (u k) +
+            CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k) (F (C.gate k).data))
+          (2 * (compileCliff hBd Cl).length)) = y then 1 else 0).re =
+      if ∀ j : Fin 2, y (Fin.natAdd (2 * Np) j) = 0 then
+        cliffLawOn (pairTensor σin) (fun i => bas (Fin.castAdd 2 i)) Cl
+          (fun i => y (Fin.castAdd 2 i))
+      else 0 := by
+  refine Eq.trans ?_
+    (re_sum_readOut_compile hBd Cl C hg hl (pairTensor σin) (trace_ppoB 0 0) bas y)
+  congr 1
+  exact (sum_ppCoef_pairTensor_mul σin fun F =>
+    ∑ u : Fin (2 * (compileCliff hBd Cl).length) → (K ⊕ K → Bool) × (K ⊕ K → Bool),
+      (∏ k, ppCoef (teleState (CliffordCircuit.toMatrix (outPairGate (compileCliff hBd Cl) k)))
+        (u k).1 (u k).2) *
+      if readOut bas (C.blockRun linkSymp F (fun k F =>
+        pairPt (CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k)) (u k) +
+          CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k) (F (C.gate k).data))
+        (2 * (compileCliff hBd Cl).length)) = y then 1 else 0).symm
+
+/-- **The logical compile theorem over the initial pairs of the input state** (Gottesman
+arXiv:1310.2984, Theorem 1 and Section 6, l.441–447): `re_sum_readOut_compile_pairTensor` with
+pair `j` in the CSS state of its input code, whose tensor product is the input state
+`inputVec inp`; on the outcomes reading `0` on the spare blocks the law is
+`cliffLaw inp bas Cl`. -/
 theorem re_sum_readOut_compile_pairs {T : ℕ} (hBd : 0 < 2 * Np)
     (Cl : List (CliffStep (2 * Np) K))
     (C : TeleChain (2 * Np + 2) T (2 * (compileCliff hBd Cl).length))
@@ -432,16 +480,8 @@ theorem re_sum_readOut_compile_pairs {T : ℕ} (hBd : 0 < 2 * Np)
       if ∀ j : Fin 2, y (Fin.natAdd (2 * Np) j) = 0 then
         cliffLaw inp (fun i => bas (Fin.castAdd 2 i)) Cl (fun i => y (Fin.castAdd 2 i))
       else 0 := by
-  refine Eq.trans ?_ (re_sum_readOut_compile hBd Cl C hg hl inp (trace_ppoB 0 0) bas y)
-  congr 1
-  exact (sum_ppCoef_input_mul inp fun F =>
-    ∑ u : Fin (2 * (compileCliff hBd Cl).length) → (K ⊕ K → Bool) × (K ⊕ K → Bool),
-      (∏ k, ppCoef (teleState (CliffordCircuit.toMatrix (outPairGate (compileCliff hBd Cl) k)))
-        (u k).1 (u k).2) *
-      if readOut bas (C.blockRun linkSymp F (fun k F =>
-        pairPt (CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k)) (u k) +
-          CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k) (F (C.gate k).data))
-        (2 * (compileCliff hBd Cl).length)) = y then 1 else 0).symm
+  rw [cliffLaw_eq_cliffLawOn, ← pairTensor_cssRho_pairInCode]
+  exact re_sum_readOut_compile_pairTensor hBd Cl C hg hl _ bas y
 
 end Law
 
@@ -451,21 +491,35 @@ section Prob
 
 variable {B : ℕ} {K : Type} [Fintype K] [DecidableEq K]
 
-/-- **The law of a logical Clifford circuit is a probability distribution** (Gottesman
-arXiv:1310.2984, Theorem 1): the probabilities are squared norms, and they sum to the trace of
-`U |in⟩⟨in| U†`, which is one since `U` is unitary and the input state is a CSS state. -/
-theorem isProbDist_cliffLaw (inp : Fin B → K → Bool) (bas : Fin B → Bool)
-    (C : List (CliffStep B K)) : IsProbDist (cliffLaw inp bas C) where
+open scoped ComplexOrder
+
+/-- **The law of a logical Clifford circuit on a density matrix is a probability
+distribution** (Gottesman arXiv:1310.2984, Theorem 1): `U σ U†` is positive semidefinite, so the
+probabilities are nonnegative, and they sum to the trace of `U σ U†`, which is the trace one of
+`σ` since `U` is unitary. -/
+theorem isProbDist_cliffLawOn {σ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ}
+    (hσ : MTower.IsDensity σ) (bas : Fin B → Bool) (C : List (CliffStep B K)) :
+    IsProbDist (cliffLawOn σ bas C) where
   nonneg y := by
-    rw [cliffLaw_eq]
-    split_ifs <;> positivity
+    unfold cliffLawOn mixedBorn
+    split_ifs
+    · exact (Complex.nonneg_iff.mp
+        ((hσ.psd.mul_mul_conjTranspose_same (cliffWord C)).dotProduct_mulVec_nonneg _)).1
+    · exact le_rfl
   sum_eq_one := by
-    unfold cliffLaw
-    rw [← ppPush_readOut, ppPush_sum, star_mulVec, ← vecMulVec_mul, ← mul_vecMulVec,
-      trace_mul_cycle, ← star_eq_conjTranspose,
+    unfold cliffLawOn
+    rw [← ppPush_readOut, ppPush_sum, trace_mul_cycle, ← star_eq_conjTranspose,
       mem_unitaryGroup_iff'.1 (show cliffWord C ∈ unitaryGroup _ ℂ from
-        CliffordCircuit.toMatrix_mem_unitaryGroup _), Matrix.one_mul,
-      vecMulVec_inputVec, FTQCLean.Tower.EncGateState.trace_cssRho, Complex.one_re]
+        CliffordCircuit.toMatrix_mem_unitaryGroup _), Matrix.one_mul, hσ.trace_eq,
+      Complex.one_re]
+
+/-- **The law of a logical Clifford circuit is a probability distribution** (Gottesman
+arXiv:1310.2984, Theorem 1): the input state `|in⟩⟨in|` is a density matrix, a CSS state. -/
+theorem isProbDist_cliffLaw (inp : Fin B → K → Bool) (bas : Fin B → Bool)
+    (C : List (CliffStep B K)) : IsProbDist (cliffLaw inp bas C) := by
+  rw [cliffLaw_eq_cliffLawOn]
+  refine isProbDist_cliffLawOn ⟨posSemidef_vecMulVec_self_star _, ?_⟩ bas C
+  rw [vecMulVec_inputVec, FTQCLean.Tower.EncGateState.trace_cssRho]
 
 end Prob
 

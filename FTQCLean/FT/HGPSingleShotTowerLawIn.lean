@@ -215,7 +215,7 @@ theorem tvDist_physLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
   rw [← E.sum_jointWeight_filter_engSample X _ w κP] at bound
   have hz : ∀ {α : Type} [Fintype α] (f : α → ℝ) (g : α → Prop)
       [DecidablePred fun a => ¬(f a ≠ 0 ∧ g a)] [DecidablePred fun a => ¬g a],
-      ∑ a with ¬(f a ≠ 0 ∧ g a), f a = ∑ a with ¬g a, f a := fun f g => by
+      ∑ a with ¬(f a ≠ 0 ∧ g a), f a = ∑ a with ¬g a, f a := fun f g _ _ => by
     rw [Finset.sum_filter, Finset.sum_filter]
     exact Finset.sum_congr rfl fun a _ => by by_cases h : f a = 0 <;> simp [h]
   exact tvDist_mixture_le_of_exists_good ⟨jointWeight_nonneg hw hκ0, sum_jointWeight hw hκ1⟩
