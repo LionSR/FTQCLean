@@ -459,6 +459,33 @@ theorem cssCliffFrame_mem (gs : List (EncGate (cssLogPiv C))) (v : Symp Q F2) :
     Symp.x (cssCliffFrame C gs v) ∈ C.C_Z.dual ∧ Symp.z (cssCliffFrame C gs v) ∈ C.C_X.dual :=
   cssLogSection_mem C _
 
+variable (C) in
+/-- **The logical coordinates of the first block of a pair** (Gottesman `arXiv:1310.2984v3`,
+Section 6, lines 441–449): the coordinates of a point `w` of two blocks read through the networks
+of the pair (the logical point by which `X^x Z^z` acts on the encoding of the pair,
+`NetSplit.pmat_conj_netRho_logical`), restricted to the logical qubits of the first block, are
+the logical coordinates `cssLogCoord` of the first half of `w`. -/
+theorem comap_logFst_pairCoord (w : Symp (Q ⊕ Q) F2) :
+    Symp.comap logFst (Symp.mk (fun p => (cssStabBasis C).pair.encX (Symp.x w) p)
+      (fun p => Symp.z w ⬝ᵥ (cssPrepBasis C).pair.vec p)) =
+      cssLogCoord C (Symp.mk (fstBlock (Symp.x w)) (fstBlock (Symp.z w))) := by
+  refine Symp.ext_xz (funext fun p => ?_) (funext fun p => ?_)
+  · simp [cssLogCoord_apply, logFst, PivotBasis.pair_encX]
+  · simp [cssLogCoord_apply, logFst, PivotBasis.pair, dotProduct_eq_blocks, fstBlock_sumElim,
+      sndBlock_sumElim]
+
+variable (C) in
+/-- **The logical coordinates of the second block of a pair**: the twin of
+`comap_logFst_pairCoord` for the logical qubits of the second block. -/
+theorem comap_logSnd_pairCoord (w : Symp (Q ⊕ Q) F2) :
+    Symp.comap logSnd (Symp.mk (fun p => (cssStabBasis C).pair.encX (Symp.x w) p)
+      (fun p => Symp.z w ⬝ᵥ (cssPrepBasis C).pair.vec p)) =
+      cssLogCoord C (Symp.mk (sndBlock (Symp.x w)) (sndBlock (Symp.z w))) := by
+  refine Symp.ext_xz (funext fun p => ?_) (funext fun p => ?_)
+  · simp [cssLogCoord_apply, logSnd, PivotBasis.pair_encX]
+  · simp [cssLogCoord_apply, logSnd, PivotBasis.pair, dotProduct_eq_blocks, fstBlock_sumElim,
+      sndBlock_sumElim]
+
 /-- **The frame map sends the stabilizers to `0`**, in particular into the stabilizers. -/
 theorem cssCliffFrame_mem_sympStab (gs : List (EncGate (cssLogPiv C))) {s : Symp Q F2}
     (hs : s ∈ C.sympStab) : cssCliffFrame C gs s ∈ C.sympStab := by
@@ -493,21 +520,7 @@ theorem cssLogCoord_snd_of_mem_stateStab (gs : List (EncGate (cssLogPiv C)))
     (r := Symp.mk (fun p => (cssStabBasis C).pair.encX (Symp.x w) p)
       (fun p => Symp.z w ⬝ᵥ (cssPrepBasis C).pair.vec p))
     (by rw [Symp.x_mk, Symp.z_mk]; exact (netSplit_cssPair C).netRho_injective hw)
-  have h1 : Symp.comap logFst (Symp.mk (fun p => (cssStabBasis C).pair.encX (Symp.x w) p)
-      (fun p => Symp.z w ⬝ᵥ (cssPrepBasis C).pair.vec p)) =
-      cssLogCoord C (Symp.mk (fstBlock (Symp.x w)) (fstBlock (Symp.z w))) := by
-    refine Symp.ext_xz (funext fun p => ?_) (funext fun p => ?_)
-    · simp [cssLogCoord_apply, logFst, PivotBasis.pair_encX]
-    · simp [cssLogCoord_apply, logFst, PivotBasis.pair, dotProduct_eq_blocks, fstBlock_sumElim,
-        sndBlock_sumElim]
-  have h2 : Symp.comap logSnd (Symp.mk (fun p => (cssStabBasis C).pair.encX (Symp.x w) p)
-      (fun p => Symp.z w ⬝ᵥ (cssPrepBasis C).pair.vec p)) =
-      cssLogCoord C (Symp.mk (sndBlock (Symp.x w)) (sndBlock (Symp.z w))) := by
-    refine Symp.ext_xz (funext fun p => ?_) (funext fun p => ?_)
-    · simp [cssLogCoord_apply, logSnd, PivotBasis.pair_encX]
-    · simp [cssLogCoord_apply, logSnd, PivotBasis.pair, dotProduct_eq_blocks, fstBlock_sumElim,
-        sndBlock_sumElim]
-  rw [← h1, ← h2]
+  rw [← comap_logFst_pairCoord, ← comap_logSnd_pairCoord]
   exact key
 
 end CSSNet
