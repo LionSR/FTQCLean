@@ -495,6 +495,7 @@ import FTQCLean.ForMathlib.Coding.ShannonFanoElias
 import FTQCLean.ForMathlib.Coding.GolombRice
 import FTQCLean.ForMathlib.Coding.WaterFilling
 import FTQCLean.ForMathlib.Coding.MaxEntropy
+import FTQCLean.ForMathlib.Coding.MasseyLFSR
 import FTQCLean.ForMathlib.Coding.GallagerExponent
 import FTQCLean.ForMathlib.Coding.SlepianWolf
 import FTQCLean.ForMathlib.Coding.SlepianWolfConverse
