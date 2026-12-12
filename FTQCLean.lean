@@ -1141,6 +1141,7 @@ import FTQCLean.ForMathlib.Probability.GriffithsInequality
 import FTQCLean.ForMathlib.Probability.GaussianTail
 import FTQCLean.ForMathlib.Probability.ScheffeYatracos
 import FTQCLean.ForMathlib.Probability.GoodTuring
+import FTQCLean.ForMathlib.Probability.HutchinsonTrace
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
