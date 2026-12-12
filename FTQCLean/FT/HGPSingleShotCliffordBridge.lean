@@ -17,22 +17,33 @@ from initial pairs that encode the logical input `inp` (Gottesman `arXiv:1310.29
 and Section 6, lines 441–449). The bound `constant_overhead_cliffProtocol_physIn` compares the
 physical circuit with a signed law of the logical read-outs at the points of the pair states.
 This file shows that the readout of the data blocks at the end turns that signed law into the
-mixed-basis Born law of the circuit.
+mixed-basis Born law of the circuit. The statement is proved for pair states that are the encoded
+ancillas of the gates followed by the encodings `FTQCLean.Tower.cssPairInRho (σin j)` of
+arbitrary matrices `σin j` of the logical qubits of the initial pairs; the Born law is then that
+of the circuit on the tensor product `CliffordWord.pairTensor σin`.
 
-The route: on the support of the pair states the pair errors have halves without syndrome, so
-the shifted logical run of the joint read-outs is the image of a run of logical coordinates
-(`SingleShotCSS.pairLogicalRun_cliff`); the pair states are encodings by two networks
-(`SingleShotCSS.rho_cliffPrep_initCode`), so the signed law is a sum over logical points
+The route: every such pair state is an encoding by the two networks of the pair
+(`SingleShotCSS.eq_netRho_append_cssPairInRho`), so on the support of the pair states the pair
+errors have halves without syndrome (`SingleShotCSS.halves_bitPairVec_of_ppCoef_ne_zero`) and the
+shifted logical run of the joint read-outs is the image of a run of logical coordinates
+(`SingleShotCSS.pairLogicalRun_cliff`); the signed law is a sum over logical points
 (`NetSplit.ppPush_sigmaTensor_netRho`); on the embedded register the run of logical coordinates
 is the run of the chain of the pairs (`CliffCompile.cliffRun_regEmb`); and the law of that run is
-the Born law (`CliffordWord.re_sum_readOut_compile_pairs`), once the two spare blocks are summed
-out.
+the Born law (`CliffordWord.re_sum_readOut_compile_pairTensor`), once the two spare blocks are
+summed out.
+
+## Main definitions
+
+* `FTQCLean.Tower.cssPairInRho`: the encoding of a logical state of a pair of blocks.
 
 ## Main statements
 
-* `SingleShotCSS.CliffCompile.pushforward_readFin_cliffProtocol`: the readout `readFin` of the
-  data blocks pushes the signed logical law of a protocol with the data of a compiled circuit
-  forward to the Born law `cliffLaw` of the circuit.
+* `SingleShotCSS.CliffCompile.pushforward_readFin_cliffProtocolOn`: the readout `readFin` of
+  the data blocks pushes the signed logical law of the encoded ancillas and of encoded arbitrary
+  logical states `σin j` of the initial pairs forward to the Born law
+  `cliffLawOn (pairTensor σin)` of the circuit.
+* `SingleShotCSS.CliffCompile.pushforward_readFin_cliffProtocol`: the same statement for a
+  protocol with the data of a compiled circuit on the input `inp`, with the Born law `cliffLaw`.
 * `SingleShotCSSFamily.pushforward_readFin_cliffCircuitProtocol`: the same statement for the
   protocol `cliffCircuitProtocol`.
 -/
@@ -99,6 +110,34 @@ theorem ppCoef_cssRho_logInPair (q₁ q₂ : L → Bool) (x z : pairReg L → Bo
   refine if_congr ?_ rfl rfl
   rw [(pairRegEquiv L).symm.forall_congr_left, (pairRegEquiv L).symm.forall_congr_left]
   simp only [Function.comp_apply, Equiv.symm_symm, Equiv.symm_apply_apply]
+
+omit [DecidableEq Q] in
+/-- **The logical product state of a pair is the relabelled CSS state** of the words of `L ⊕ L`
+vanishing on the qubits prepared in `|0⟩`: the two matrices have the same phase-point
+coefficients (`ppCoef_cssRho_logInPair`). -/
+theorem cssRho_logInPair (q₁ q₂ : L → Bool) :
+    cssRho (logInPair q₁ q₂) =
+      (cssRho (LogicalCSS.xBlocks (Y := F2) (Sum.elim q₁ q₂))).submatrix
+        ((pairRegEquiv L).symm.arrowCongr (Equiv.refl F2))
+        ((pairRegEquiv L).symm.arrowCongr (Equiv.refl F2)) := by
+  classical
+  rw [← sum_ppCoef_smul (cssRho (logInPair q₁ q₂)), ← sum_ppCoef_smul (Matrix.submatrix _ _ _)]
+  simp only [ppCoef_cssRho_logInPair, ppCoef_submatrix, Equiv.symm_symm]
+
+variable [Fintype Q]
+
+/-- **The encoding of a logical state of a pair of blocks** (Gottesman `arXiv:1310.2984v3`,
+Section 6, lines 441–449): a matrix `σ` on the logical qubits `L ⊕ L` of the two blocks, `L` the
+logical pivots of a CSS code `C`, relabelled to the pair register and encoded by the two networks
+of the pair, as the initial pairs and the encoded ancillas are (`cssRho_pairCode_cssInCode`,
+`cssPairRho_eq`). -/
+noncomputable def cssPairInRho (C : CSSCode Q)
+    (σ : Matrix (cssLogPiv C ⊕ cssLogPiv C → F2) (cssLogPiv C ⊕ cssLogPiv C → F2) ℂ) :
+    Matrix (Q ⊕ Q → F2) (Q ⊕ Q → F2) ℂ :=
+  netRho (cssStabBasis C).pair ((cssPrepCode C).comap fstBlock ⊓ (cssPrepCode C).comap sndBlock)
+    (pairReg (cssLogPiv C))
+    (σ.submatrix ((pairRegEquiv (cssLogPiv C)).symm.arrowCongr (Equiv.refl F2))
+      ((pairRegEquiv (cssLogPiv C)).symm.arrowCongr (Equiv.refl F2)))
 
 end FTQCLean.Tower
 
@@ -186,26 +225,70 @@ theorem cssLogCoord_sndBlock_bitPairVec {Q : Type} [Fintype Q] [DecidableEq Q] (
   rw [bitPairVec, sndBlock_pairSymp]
   exact (comap_logSnd_pairCoord C _).symm
 
-/-- **On the support of the coefficients of pairs without syndrome, the errors of the pairs have
-halves of zero syndrome.** -/
-theorem halves_bitPairVec_of_ppCoef_ne_zero {N : ℕ} {P : Fin N → PairPrep H}
-    (hP : ∀ c, (P c).SynFree) {x z : (Σ _ : Fin N, Qb κ ι ⊕ Qb κ ι) → Bool}
-    (h : ppCoef (sigmaTensor fun c => (P c).ρ) x z ≠ 0) (c : Fin N) :
+/-- **On the support of a state of a pair encoded by the two networks of the pair, both halves
+have zero syndrome** (Gottesman `arXiv:1310.2984v3`, Section 6, lines 441–449): whatever the
+logical state `σ`, a point with a nonzero coefficient has both halves of its `X` part in `C_Z^⊥`
+and both halves of its `Z` part in `C_X^⊥` (`NetSplit.ppCoef_ne_zero`). -/
+theorem halves_of_ppCoef_netRho_ne_zero
+    (σ : Matrix (pairReg (cssLogPiv (hgpEngineCode H)) → F2)
+      (pairReg (cssLogPiv (hgpEngineCode H)) → F2) ℂ) {x z : Qb κ ι ⊕ Qb κ ι → Bool}
+    (hc : ppCoef (netRho (cssStabBasis (hgpEngineCode H)).pair
+      ((cssPrepCode (hgpEngineCode H)).comap fstBlock ⊓
+        (cssPrepCode (hgpEngineCode H)).comap sndBlock)
+      (pairReg (cssLogPiv (hgpEngineCode H))) σ) x z ≠ 0) :
+    hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
+      hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 := by
+  obtain ⟨hx, hz⟩ := (netSplit_cssPair (hgpEngineCode H)).ppCoef_ne_zero _ hc
+  rw [PivotBasis.pair_encX] at hx
+  simp only [Submodule.mem_inf, Submodule.mem_comap, fstBlock_sumElim, sndBlock_sumElim,
+    encX_mem_cssPrepCode_iff] at hx
+  have hz1 : fstBlock (toF z) ∈ (hgpEngineCode H).C_X.dual := LinearCode.mem_dual.2 fun s hs => by
+    have h := LinearCode.mem_dual.1 hz (Sum.elim s 0) (Submodule.mem_inf.2
+      ⟨by rw [Submodule.mem_comap, fstBlock_sumElim]; exact hs,
+        by rw [Submodule.mem_comap, sndBlock_sumElim]; exact (hgpEngineCode H).C_X.zero_mem⟩)
+    rwa [dotProduct_eq_blocks, fstBlock_sumElim, sndBlock_sumElim, zero_dotProduct,
+      add_zero] at h
+  have hz2 : sndBlock (toF z) ∈ (hgpEngineCode H).C_X.dual := LinearCode.mem_dual.2 fun s hs => by
+    have h := LinearCode.mem_dual.1 hz (Sum.elim 0 s) (Submodule.mem_inf.2
+      ⟨by rw [Submodule.mem_comap, fstBlock_sumElim]; exact (hgpEngineCode H).C_X.zero_mem,
+        by rw [Submodule.mem_comap, sndBlock_sumElim]; exact hs⟩)
+    rwa [dotProduct_eq_blocks, fstBlock_sumElim, sndBlock_sumElim, zero_dotProduct,
+      zero_add] at h
+  rw [fstBlock_pairSymp, sndBlock_pairSymp, Symp.x_mk, Symp.z_mk]
+  exact ⟨hgpSympCheck_mulVec_mk ((hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 hx.1)
+      ((hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 hz1),
+    hgpSympCheck_mulVec_mk ((hgpHX_mulVec_eq_zero_iff_mem_dual H _).2 hx.2)
+      ((hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 hz2)⟩
+
+/-- **On the support of the coefficients of pairs encoded by the two networks of the pair, the
+errors of the pairs have halves of zero syndrome** (`halves_of_ppCoef_netRho_ne_zero`). -/
+theorem halves_bitPairVec_of_ppCoef_ne_zero {N : ℕ}
+    {σ : Fin N → Matrix (pairReg (cssLogPiv (hgpEngineCode H)) → F2)
+      (pairReg (cssLogPiv (hgpEngineCode H)) → F2) ℂ}
+    {x z : (Σ _ : Fin N, Qb κ ι ⊕ Qb κ ι) → Bool}
+    (h : ppCoef (sigmaTensor fun c => netRho (cssStabBasis (hgpEngineCode H)).pair
+      ((cssPrepCode (hgpEngineCode H)).comap fstBlock ⊓
+        (cssPrepCode (hgpEngineCode H)).comap sndBlock)
+      (pairReg (cssLogPiv (hgpEngineCode H))) (σ c)) x z ≠ 0) (c : Fin N) :
     hgpSympCheck H *ᵥ fstBlock (bitPairVec x z c) = 0 ∧
       hgpSympCheck H *ᵥ sndBlock (bitPairVec x z c) = 0 := by
   rw [ppCoef_sigmaTensor] at h
-  exact (hP c).2 _ _ (Finset.prod_ne_zero_iff.1 h c (mem_univ c))
+  exact halves_of_ppCoef_netRho_ne_zero _ (Finset.prod_ne_zero_iff.1 h c (mem_univ c))
 
-/-- **The pair states of teleported Clifford gates on encoded product states, encoded by the two
-networks**: the encoded ancilla of gate `k` is the encoding of `Ũ_k |Φ⟩⟨Φ| Ũ_k†`
-(`cssPairRho_eq`), and initial pair `j` is the encoding of the logical product state
-`logInPair` of its two data blocks (`cssRho_pairCode_cssInCode`). -/
-theorem rho_cliffPrep_initCode {Nt Np : ℕ}
+/-- **The pair states of teleported Clifford gates and of encoded logical input states, encoded
+by the two networks** (Gottesman `arXiv:1310.2984v3`, Section 6, lines 441–449): when the state
+of gate `k` is the encoded ancilla `cssPairRho` of its logical gates `gs k`, the encoding of
+`Ũ_k |Φ⟩⟨Φ| Ũ_k†` (`cssPairRho_eq`), and the state of initial pair `j` is the encoding
+`cssPairInRho` of a logical state `σin j` of the pair, the family is the encoding of the
+appended family of logical states. -/
+theorem eq_netRho_append_cssPairInRho {Nt Np : ℕ}
     (gs : Fin Nt → List (EncGate (cssLogPiv (hgpEngineCode H))))
-    (hgs : ∀ k, 2 * #(cssLogPiv (hgpEngineCode H)) + (gs k).length ≤ 2 * Fintype.card (Qb κ ι))
-    (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode H) → Bool) (c : Fin (Nt + Np)) :
-    (CSSProtocol.cliffPrep gs hgs (CliffCompile.initCode inp) c).ρ =
-      netRho (cssStabBasis (hgpEngineCode H)).pair
+    (σin : Fin Np → Matrix (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2)
+      (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2) ℂ)
+    (ρ : Fin (Nt + Np) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
+    (hρg : ∀ k, ρ (Fin.castAdd Np k) = cssPairRho (hgpEngineCode H) (gs k))
+    (hρin : ∀ j, ρ (Fin.natAdd Nt j) = cssPairInRho (hgpEngineCode H) (σin j)) :
+    ρ = fun c => netRho (cssStabBasis (hgpEngineCode H)).pair
         ((cssPrepCode (hgpEngineCode H)).comap fstBlock ⊓
           (cssPrepCode (hgpEngineCode H)).comap sndBlock)
         (pairReg (cssLogPiv (hgpEngineCode H)))
@@ -213,14 +296,13 @@ theorem rho_cliffPrep_initCode {Nt Np : ℕ}
             CliffordCircuit.toMatrix (((gs k).map EncGate.toSnd).map EncGate.toCliff) *
             cssRho (bellLogCode (cssLogPiv (hgpEngineCode H))) *
             (CliffordCircuit.toMatrix (((gs k).map EncGate.toSnd).map EncGate.toCliff))ᴴ)
-          (fun j => cssRho (logInPair (inp (CnotCompile.pairFst j))
-            (inp (CnotCompile.pairSnd j)))) c) := by
+          (fun j => (σin j).submatrix
+            ((pairRegEquiv (cssLogPiv (hgpEngineCode H))).symm.arrowCongr (Equiv.refl F2))
+            ((pairRegEquiv (cssLogPiv (hgpEngineCode H))).symm.arrowCongr (Equiv.refl F2))) c) := by
+  funext c
   refine Fin.addCases (fun k => ?_) (fun j => ?_) c
-  · rw [CSSProtocol.cliffPrep, Fin.append_left, Fin.append_left,
-      show (PairPrep.ofGates (gs k) (hgs k)).ρ = cssPairRho (hgpEngineCode H) (gs k) from rfl,
-      cssPairRho_eq]
-  · rw [CSSProtocol.cliffPrep, Fin.append_right, Fin.append_right]
-    exact cssRho_pairCode_cssInCode _ _ _
+  · rw [hρg, Fin.append_left, cssPairRho_eq]
+  · rw [hρin, Fin.append_right, cssPairInRho]
 
 end Run
 
@@ -384,29 +466,35 @@ theorem cliffRun_regEmb {Q : Type} [Fintype Q] [DecidableEq Q] {L : Finset Q}
 
 set_option synthInstance.maxSize 4096 in
 /-- **The final logical readout of the logical coordinates is the Born law of the logical
-circuit** (Gottesman `arXiv:1310.2984v3`, Section 6, lines 441–449): pushing the state of the
-encoded ancillas and initial pairs forward along the readout, in the bases `fb`, of the logical
-coordinates on the data blocks of the run `cliffRun` gives the mixed-basis Born law of the logical
-Clifford circuit `Cl` on the input `inp`. -/
+circuit** (Gottesman `arXiv:1310.2984v3`, Section 6, lines 441–449). Let the state of gate `k`
+be the encoded ancilla `cssPairRho` of its logical gates and the state of initial pair `j` the
+encoding `cssPairInRho` of any matrix `σin j` of the logical qubits of the pair. Pushing the
+tensor product of these states forward along the readout, in the bases `fb`, of the logical
+coordinates on the data blocks of the run `cliffRun` gives the mixed-basis Born law
+`cliffLawOn (pairTensor σin)` of the logical Clifford circuit `Cl` on the tensor product of the
+matrices of the pairs. No condition on the matrices `σin j` is needed: both sides are linear in
+each of them. -/
 theorem ppPush_readOut_cliffRun (hBd : 0 < 2 * Np)
     (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode H))))
-    (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode H) → Bool)
-    (hgs : ∀ k, 2 * #(cssLogPiv (hgpEngineCode H)) +
-      (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)).length ≤
-        2 * Fintype.card (Qb κ ι))
+    (σin : Fin Np → Matrix (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2)
+      (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2) ℂ)
+    (ρ : Fin (2 * (compileCliff hBd Cl).length + Np) →
+      Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
+    (hρg : ∀ k, ρ (Fin.castAdd Np k) = cssPairRho (hgpEngineCode H)
+      (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)))
+    (hρin : ∀ j, ρ (Fin.natAdd _ j) = cssPairInRho (hgpEngineCode H) (σin j))
     {T : ℕ} (Ch : TeleChain B T (2 * (compileCliff hBd Cl).length))
     (hg : Ch.gate = tele hB (compileCliff hBd Cl)) (hl : Ch.link = link hB (compileCliff hBd Cl))
     (fb : Fin B → Bool) :
-    ppPush (sigmaTensor fun c => (CSSProtocol.cliffPrep
-        (fun k => EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)) hgs
-          (initCode inp) c).ρ)
+    ppPush (sigmaTensor ρ)
       (fun x z => fun i => readOut fb (cliffRun hB (compileCliff hBd Cl) Ch fun c =>
         netCoord (cssPrepBasis (hgpEngineCode H)).pair (cssStabBasis (hgpEngineCode H)).pair
           (pairReg (cssLogPiv (hgpEngineCode H))) (fun q => x ⟨c, q⟩) fun q => z ⟨c, q⟩)
         (dataBlock hB i)) =
-      cliffLaw inp (fun i => fb (dataBlock hB i)) Cl := by
+      cliffLawOn (pairTensor σin) (fun i => fb (dataBlock hB i)) Cl := by
   have hd : ∀ i : Fin (2 * Np), dataBlock hB i = regEmb hB (Fin.castAdd 2 i) := fun _ => rfl
-  simp only [rho_cliffPrep_initCode]
+  have hρ := eq_netRho_append_cssPairInRho _ σin ρ hρg hρin
+  subst hρ
   funext y
   refine ((netSplit_cssPair (hgpEngineCode H)).ppPush_sigmaTensor_netRho _
     (fun Pt i => readOut fb (cliffRun hB _ Ch Pt) (dataBlock hB i)) y).trans ?_
@@ -438,7 +526,9 @@ theorem ppPush_readOut_cliffRun (hBd : 0 < 2 * Np)
           cssRho (bellLogCode (cssLogPiv (hgpEngineCode H))) *
           (CliffordCircuit.toMatrix (((EncGate.encOfCirc
             (outPairGate (compileCliff hBd Cl) k)).map EncGate.toSnd).map EncGate.toCliff))ᴴ)
-        (fun j => cssRho (logInPair (inp (CnotCompile.pairFst j)) (inp (CnotCompile.pairSnd j))))
+        (fun j => (σin j).submatrix
+          ((pairRegEquiv (cssLogPiv (hgpEngineCode H))).symm.arrowCongr (Equiv.refl F2))
+          ((pairRegEquiv (cssLogPiv (hgpEngineCode H))).symm.arrowCongr (Equiv.refl F2)))
         (Fin.castAdd Np k)) x₁ x₂ =
       ppCoef (teleState (CliffordCircuit.toMatrix (outPairGate (compileCliff hBd Cl) k)))
         (x₁ ∘ pairRegEquiv _) (x₂ ∘ pairRegEquiv _) := by
@@ -451,24 +541,73 @@ theorem ppPush_readOut_cliffRun (hBd : 0 < 2 * Np)
           cssRho (bellLogCode (cssLogPiv (hgpEngineCode H))) *
           (CliffordCircuit.toMatrix (((EncGate.encOfCirc
             (outPairGate (compileCliff hBd Cl) k)).map EncGate.toSnd).map EncGate.toCliff))ᴴ)
-        (fun j => cssRho (logInPair (inp (CnotCompile.pairFst j)) (inp (CnotCompile.pairSnd j))))
+        (fun j => (σin j).submatrix
+          ((pairRegEquiv (cssLogPiv (hgpEngineCode H))).symm.arrowCongr (Equiv.refl F2))
+          ((pairRegEquiv (cssLogPiv (hgpEngineCode H))).symm.arrowCongr (Equiv.refl F2)))
         (Fin.natAdd _ j)) x₁ x₂ =
-      ppCoef (cssRho (pairInCode inp j)) (x₁ ∘ pairRegEquiv _) (x₂ ∘ pairRegEquiv _) := by
+      ppCoef (σin j) (x₁ ∘ pairRegEquiv _) (x₂ ∘ pairRegEquiv _) := by
     intro j x₁ x₂
-    rw [Fin.append_right, ppCoef_cssRho_logInPair]
-    rfl
+    rw [Fin.append_right, ppCoef_submatrix, Equiv.symm_symm]
   refine (congrArg Complex.re (sum_sum_prod_append
     ((pairRegEquiv (cssLogPiv (hgpEngineCode H))).symm.arrowCongr (Equiv.refl Bool)) _
     (fun k => ppCoef (teleState (CliffordCircuit.toMatrix (outPairGate (compileCliff hBd Cl) k))))
-    (fun j => ppCoef (cssRho (pairInCode inp j))) hγ hδ
+    (fun j => ppCoef (σin j)) hγ hδ
     (fun a' u => if readOut (fun i => fb (regEmb hB i))
       ((logChain (compileCliff hBd Cl) Ch).blockRun linkSymp (pairInit a')
         (fun k F => pairPt (CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k)) (u k) +
           CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k)
             (F ((logChain (compileCliff hBd Cl) Ch).gate k).data))
         (2 * (compileCliff hBd Cl).length)) = Fin.append y s then (1 : ℂ) else 0))).trans ?_
-  exact re_sum_readOut_compile_pairs hBd Cl (logChain (compileCliff hBd Cl) Ch) rfl rfl inp
+  exact re_sum_readOut_compile_pairTensor hBd Cl (logChain (compileCliff hBd Cl) Ch) rfl rfl σin
     (fun i => fb (regEmb hB i)) (Fin.append y s)
+
+set_option synthInstance.maxSize 4096 in
+/-- **The final logical readout of a protocol with the data of a compiled Clifford circuit, on
+any logical states of the initial pairs** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and
+Section 6, lines 441–449). Let the protocol `Pr` teleport the gates of the compiled pairs
+`compileCliff Cl`: its corrections are the frame maps of the encoded gates of the pairs, its
+schedule and links those of the pairs on the embedded register, and its initial pairs sit on the
+blocks `initL`, `initR`. Let the pair states `ρ` be the encoded ancillas `cssPairRho` of those
+gates followed by the encodings `cssPairInRho (σin j)` of arbitrary matrices `σin j` of the
+logical qubits of the initial pairs. Then pushing the signed logical law of the pair states
+`ρ` forward along the readout `readFin` of the data blocks gives the mixed-basis Born law
+`cliffLawOn (pairTensor σin)` of `Cl` on the tensor product of the matrices of the pairs, in
+the final bases of the data blocks. The states `ρ` need not be prepared by `Pr.prep`. -/
+theorem pushforward_readFin_cliffProtocolOn (hBd : 0 < 2 * Np)
+    (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode H))))
+    (σin : Fin Np → Matrix (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2)
+      (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2) ℂ)
+    (Pr : CSSProtocol H B (2 * (compileCliff hBd Cl).length) Np)
+    (ρ : Fin (2 * (compileCliff hBd Cl).length + Np) →
+      Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
+    (hρg : ∀ k, ρ (Fin.castAdd Np k) = cssPairRho (hgpEngineCode H)
+      (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)))
+    (hρin : ∀ j, ρ (Fin.natAdd _ j) = cssPairInRho (hgpEngineCode H) (σin j))
+    (hframe : Pr.frame = fun k => cssCliffFrame (hgpEngineCode H)
+      (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)))
+    (htele : Pr.tele = tele hB (compileCliff hBd Cl))
+    (hlink : Pr.link = link hB (compileCliff hBd Cl))
+    (hi₁ : Pr.init₁ = initL hB) (hi₂ : Pr.init₂ = initR hB)
+    (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (d : Pr.PhysData) :
+    pushforward (readFin hB Pr.rounds) (ppPush (sigmaTensor ρ) fun x z =>
+      fun m : finData hB Pr.rounds => LogicalCSS.selPair ((Pr.physSpec hinj d).finalBasis m.1.2)
+        ((Pr.physSpec hinj d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
+          TeleChain.linkXZ
+          (fun k => cliffLogAct H (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)))
+          (bitPairVec x z) m.1.2)) =
+      cliffLawOn (pairTensor σin) (fun i => d.finalBasis (dataBlock hB i)) Cl := by
+  rw [pushforward_ppPush, hframe]
+  have hρ := eq_netRho_append_cssPairInRho _ σin ρ hρg hρin
+  refine (ppPush_congr_support fun x z hx => ?_).trans
+    (ppPush_readOut_cliffRun hB hBd Cl σin ρ hρg hρin Pr.chain htele hlink d.finalBasis)
+  rw [hρ] at hx
+  have hv := halves_bitPairVec_of_ppCoef_ne_zero hx
+  rw [← readFin_selPair hB Pr.rounds]
+  refine congrArg (readFin hB Pr.rounds) (funext fun m => congrArg (LogicalCSS.selPair _) ?_)
+  refine (pairLogicalRun_cliff Pr.chain _ Pr.init₁ Pr.init₂ (bitPairVec x z) hv _ _).trans ?_
+  simp only [cssLogCoord_fstBlock_bitPairVec, cssLogCoord_sndBlock_bitPairVec,
+    map_toCliff_encOfCirc_outPairGate, hi₁, hi₂]
+  rfl
 
 set_option synthInstance.maxSize 4096 in
 /-- **The final logical readout of a protocol with the data of a compiled Clifford circuit has
@@ -480,7 +619,8 @@ links those of the pairs on the embedded register, and its initial pairs sit on 
 `initL`, `initR`. Then pushing the signed logical law of its pair states (the comparison law of
 `constant_overhead_cliffProtocol_physIn`) forward along the readout `readFin` of the data blocks
 gives the mixed-basis Born law `cliffLaw` of `Cl` on `inp`, in the final bases of the data
-blocks. -/
+blocks: `pushforward_readFin_cliffProtocolOn` with the CSS states of the input codes of the
+pairs, whose tensor product is the input state. -/
 theorem pushforward_readFin_cliffProtocol (hBd : 0 < 2 * Np)
     (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode H))))
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode H) → Bool)
@@ -503,17 +643,13 @@ theorem pushforward_readFin_cliffProtocol (hBd : 0 < 2 * Np)
           (fun k => cliffLogAct H (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)))
           (bitPairVec x z) m.1.2)) =
       cliffLaw inp (fun i => d.finalBasis (dataBlock hB i)) Cl := by
-  rw [pushforward_ppPush, hprep, hframe]
-  have hP := CSSProtocol.synFree_cliffPrep _ hgs _ (pairCodeSynFree_initCode inp)
-  refine (ppPush_congr_support fun x z hx => ?_).trans
-    (ppPush_readOut_cliffRun hB hBd Cl inp hgs Pr.chain htele hlink d.finalBasis)
-  have hv := halves_bitPairVec_of_ppCoef_ne_zero hP hx
-  rw [← readFin_selPair hB Pr.rounds]
-  refine congrArg (readFin hB Pr.rounds) (funext fun m => congrArg (LogicalCSS.selPair _) ?_)
-  refine (pairLogicalRun_cliff Pr.chain _ Pr.init₁ Pr.init₂ (bitPairVec x z) hv _ _).trans ?_
-  simp only [cssLogCoord_fstBlock_bitPairVec, cssLogCoord_sndBlock_bitPairVec,
-    map_toCliff_encOfCirc_outPairGate, hi₁, hi₂]
-  rfl
+  rw [cliffLaw_eq_cliffLawOn, ← pairTensor_cssRho_pairInCode]
+  refine pushforward_readFin_cliffProtocolOn hB hBd Cl _ Pr _ (fun k => ?_) (fun j => ?_) hframe
+    htele hlink hi₁ hi₂ hinj d
+  · rw [hprep, CSSProtocol.cliffPrep, Fin.append_left]
+    rfl
+  · rw [hprep, CSSProtocol.cliffPrep, Fin.append_right]
+    exact (cssRho_pairCode_cssInCode _ _ _).trans (congrArg _ (cssRho_logInPair _ _))
 
 end CliffCompile
 

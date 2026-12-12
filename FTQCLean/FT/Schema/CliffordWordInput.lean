@@ -29,8 +29,7 @@ initial pairs of blocks supply.
   compile theorem `CliffordWord.re_sum_readOut_compile` is a sum over the points of the initial
   pairs, the initial blocks being those of `SingleShotBlocks.initBlock`
   (`CliffordWord.re_sum_readOut_compile_pairTensor` for any matrices of the pairs, with the law
-  `CliffordWord.cliffLawOn (pairTensor σin)`; `CliffordWord.re_sum_readOut_compile_pairs` for the
-  input state).
+  `CliffordWord.cliffLawOn (pairTensor σin)`).
 * The law `CliffordWord.cliffLawOn σ` of a logical Clifford circuit on a density matrix `σ`, in
   particular the law `CliffordWord.cliffLaw`, is a probability distribution
   (`CliffordWord.isProbDist_cliffLawOn`, `CliffordWord.isProbDist_cliffLaw`).
@@ -456,32 +455,6 @@ theorem re_sum_readOut_compile_pairTensor {T : ℕ} (hBd : 0 < 2 * Np)
         pairPt (CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k)) (u k) +
           CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k) (F (C.gate k).data))
         (2 * (compileCliff hBd Cl).length)) = y then 1 else 0).symm
-
-/-- **The logical compile theorem over the initial pairs of the input state** (Gottesman
-arXiv:1310.2984, Theorem 1 and Section 6, l.441–447): `re_sum_readOut_compile_pairTensor` with
-pair `j` in the CSS state of its input code, whose tensor product is the input state
-`inputVec inp`; on the outcomes reading `0` on the spare blocks the law is
-`cliffLaw inp bas Cl`. -/
-theorem re_sum_readOut_compile_pairs {T : ℕ} (hBd : 0 < 2 * Np)
-    (Cl : List (CliffStep (2 * Np) K))
-    (C : TeleChain (2 * Np + 2) T (2 * (compileCliff hBd Cl).length))
-    (hg : C.gate = outPairTele (compileCliff hBd Cl))
-    (hl : C.link = outPairLink (compileCliff hBd Cl)) (inp : Fin (2 * Np) → K → Bool)
-    (bas : Fin (2 * Np + 2) → Bool) (y : Fin (2 * Np + 2) → (K → F2) × (K → F2)) :
-    (∑ a : Fin Np → (K ⊕ K → Bool) × (K ⊕ K → Bool),
-      (∏ j, ppCoef (cssRho (pairInCode inp j)) (a j).1 (a j).2) *
-      ∑ u : Fin (2 * (compileCliff hBd Cl).length) → (K ⊕ K → Bool) × (K ⊕ K → Bool),
-        (∏ k, ppCoef (teleState (CliffordCircuit.toMatrix (outPairGate (compileCliff hBd Cl) k)))
-          (u k).1 (u k).2) *
-        if readOut bas (C.blockRun linkSymp (pairInit a) (fun k F =>
-          pairPt (CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k)) (u k) +
-            CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k) (F (C.gate k).data))
-          (2 * (compileCliff hBd Cl).length)) = y then 1 else 0).re =
-      if ∀ j : Fin 2, y (Fin.natAdd (2 * Np) j) = 0 then
-        cliffLaw inp (fun i => bas (Fin.castAdd 2 i)) Cl (fun i => y (Fin.castAdd 2 i))
-      else 0 := by
-  rw [cliffLaw_eq_cliffLawOn, ← pairTensor_cssRho_pairInCode]
-  exact re_sum_readOut_compile_pairTensor hBd Cl C hg hl _ bas y
 
 end Law
 
