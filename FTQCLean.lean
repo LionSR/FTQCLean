@@ -806,6 +806,8 @@ import FTQCLean.FT.HGPSingleShotCSSCircuitNoisyMeas
 import FTQCLean.FT.HGPSingleShotCircuit
 import FTQCLean.FT.HGPSingleShotCliffordAncilla
 import FTQCLean.FT.HGPSingleShotCliffordLaw
+import FTQCLean.FT.HGPSingleShotCliffordRead
+import FTQCLean.FT.HGPSingleShotCliffordSchedule
 import FTQCLean.FT.HGPSingleShotCompile
 import FTQCLean.FT.HGPSingleShotCount
 import FTQCLean.FT.HGPSingleShotFamily
@@ -965,6 +967,7 @@ import FTQCLean.FT.RobustSuppression
 import FTQCLean.FT.RotationTransitions
 import FTQCLean.FT.SafeSwapFigure
 import FTQCLean.FT.Schema.CliffordWordCompile
+import FTQCLean.FT.Schema.CliffordWordInput
 import FTQCLean.FT.Schema.CliffordWordLaw
 import FTQCLean.FT.Schema.Law
 import FTQCLean.FT.Schema.LogicalCSSLaw
@@ -1233,6 +1236,7 @@ import FTQCLean.FT.Tower.CSSInputEncoded
 import FTQCLean.FT.Tower.CSSInputPauli
 import FTQCLean.FT.Tower.CSSLine
 import FTQCLean.FT.Tower.CSSPairGateState
+import FTQCLean.FT.Tower.CSSPairTeleState
 import FTQCLean.FT.Tower.CSSPhase
 import FTQCLean.FT.Tower.CSSStateVector
 import FTQCLean.FT.Tower.CSSUnfold
@@ -1398,6 +1402,7 @@ import FTQCLean.FT.Tower.MagicLocal
 import FTQCLean.FT.Tower.MagicRealize
 import FTQCLean.FT.Tower.MagicTower
 import FTQCLean.FT.Tower.Measurement
+import FTQCLean.FT.Tower.NetRhoPoints
 import FTQCLean.FT.Tower.Noiseless.Construct
 import FTQCLean.FT.Tower.Noiseless.Decode
 import FTQCLean.FT.Tower.Noiseless.EncNorm
