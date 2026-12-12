@@ -1218,6 +1218,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.HadamardPSD
 import FTQCLean.ForMathlib.LinearAlgebra.DetMonotone
 import FTQCLean.ForMathlib.FiniteField.SubspaceMobius
 import FTQCLean.ForMathlib.LinearAlgebra.DetSuperadditive
+import FTQCLean.ForMathlib.LinearAlgebra.Oppenheim
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
 import FTQCLean.ForMathlib.Probability.Records
