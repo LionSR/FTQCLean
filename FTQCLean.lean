@@ -991,6 +991,7 @@ import FTQCLean.ForMathlib.Matrix.HadamardInequality
 import FTQCLean.ForMathlib.Matrix.JacobiIteration
 import FTQCLean.ForMathlib.Matrix.NullSpaceProperty
 import FTQCLean.ForMathlib.Matrix.CoherenceNSP
+import FTQCLean.ForMathlib.Matrix.MMatrix
 import FTQCLean.ForMathlib.Matrix.WelchBound
 import FTQCLean.ForMathlib.Matrix.CoherenceRIP
 import FTQCLean.ForMathlib.Matrix.OMPSelection
