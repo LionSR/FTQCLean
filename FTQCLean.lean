@@ -823,6 +823,7 @@ import FTQCLean.FT.HGPSingleShotPhysController
 import FTQCLean.FT.HGPSingleShotPhysControllerOut
 import FTQCLean.FT.HGPSingleShotPhysGuarantee
 import FTQCLean.FT.HGPSingleShotPhysLaw
+import FTQCLean.FT.HGPSingleShotPhysPoint
 import FTQCLean.FT.HGPSingleShotPhysProtocol
 import FTQCLean.FT.HGPSingleShotPolylogBlocks
 import FTQCLean.FT.HGPSingleShotProtocol

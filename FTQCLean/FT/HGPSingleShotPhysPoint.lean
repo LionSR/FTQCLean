@@ -188,7 +188,7 @@ end CSSInput
 
 namespace SingleShotBlocks.Phys.Spec
 
-open SingleShotCSS HGPSSF ComposableFT ExtractionSchedule
+open SingleShotCSS HGPSSF ComposableFT ExtractionSchedule ConstantOverheadCircuit
 
 variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι] {H : Matrix κ ι F2}
   {B T Nt Ni : ℕ} (E : Spec B T Nt Ni (Qb κ ι) (κ × ι) (ι × κ))
@@ -257,9 +257,9 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c)
             (pairRegion (towerReg X n ω c))) m.1.2) := by
   set a : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2 :=
-    fun c => towerAnc X n ω c + y c with ha
-  set Fe := E.cellFault X n ω.1.1 ω.1.2.1 with hFe
-  set ωL : E.Lab → Bool := CSSLine.ext ωJ with hωL
+    fun c => towerAnc X n ω c + y c
+  set Fe := E.cellFault X n ω.1.1 ω.1.2.1
+  set ωL : E.Lab → Bool := CSSLine.ext ωJ
   have hpt : ∀ c, E.pairPt ωL c = 0 := fun c => by
     have e : (fun o => bf (ωL (E.lEP c o))) = 0 := funext fun o => by
       simp only [ωL, CSSLine.ext]
@@ -291,9 +291,190 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
   funext m
   obtain ⟨⟨t, i⟩, hm⟩ := m
   obtain ⟨rfl, hi⟩ := hfinL _ hm
+  let ωc : (E.circ (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin)).L → Bool := fun l => ωL l.1
   refine (E.physOut_record_eq_teleOut hHX hHZ hd hL hc _ (E.circFault (E.faultOf Fe a))
-    (E.encFree_ext_circFault (E.encFree_faultOf Fe a)) (fun l => ωL l.1) decS decS₁ Γ hΓS
+    (E.encFree_ext_circFault (E.encFree_faultOf Fe a)) ωc decS decS₁ Γ hΓS
     (rdx.prod rdz) hrd hi).trans ?_
-  skip
+  have hp0 : ∀ c, E.pairPt (CSSLine.ext ωc) c = 0 := fun c =>
+    (E.pairPt_ext ωL c).trans (hpt c)
+  have hI : E.tapeInit (CSSLine.ext ωc) = 0 := by
+    funext i
+    simp [tapeInit, hp0, initBlock]
+  have hAL : E.tapeAncL (CSSLine.ext ωc) = 0 := by
+    funext k
+    simp [tapeAncL, hp0]
+  have hAR : E.tapeAncR (CSSLine.ext ωc) = 0 := by
+    funext k
+    simp [tapeAncR, hp0]
+  have hA : ∀ l, CSSLine.ext (E.circFault (E.faultOf Fe a)) (.inl l) ≠ 0 →
+      l ∈ ω.1.1.toLeft := by
+    intro l h
+    by_contra hl
+    refine h ?_
+    rw [ext_circFault]
+    split_ifs
+    · exact ite_eq_right_iff.2 fun h => absurd h hl
+    · rfl
+  have hE := E.engErr_congr (F := CSSLine.ext (E.circFault (E.faultOf Fe a)))
+    (G := CSSLine.ext (E.physFault X n ω)) fun l => by
+      rw [physFault, ext_circFault, ext_circFault]
+      rfl
+  simp only [engErr, Prod.mk.injEq] at hE
+  obtain ⟨⟨h1, h2⟩, h3, h4⟩ := hE
+  have hX : E.errX (CSSLine.ext (E.circFault (E.faultOf Fe a))) =
+      (restrictTo (ω.1.1.toLeft.toLeft.biUnion E.effXE) (E.engSample X n ω).1.2.1.1.1 +
+          ∑ j, pairInjX (initPl (E.chain.initRound E.init_le) E.init₁ E.init₂ j)
+            (towerAnc X n ω (Fin.natAdd Nt j) + y (Fin.natAdd Nt j)) +
+          ∑ k, pairInjX (E.chain.pl k) (towerAnc X n ω (Fin.castAdd Ni k) + y (Fin.castAdd Ni k)),
+        readFlip ω.1.1.toLeft (E.engSample X n ω).1.2.1.1.2) := by
+    rw [E.errX_eq_event _ _ hA]
+    simp only [E.injVec_ext_circFault, E.injVec_faultOf, Fin.sum_univ_add, Fin.append_left,
+      Fin.append_right, h1, h2]
+    rw [add_comm (∑ k : Fin Nt, _), add_assoc]
+    rfl
+  have hZ : E.errZ (CSSLine.ext (E.circFault (E.faultOf Fe a))) =
+      (restrictTo (ω.1.1.toLeft.toLeft.biUnion E.effZE) (E.engSample X n ω).1.2.1.2.1 +
+          ∑ j, pairInjZ (initPl (E.chain.initRound E.init_le) E.init₁ E.init₂ j)
+            (towerAnc X n ω (Fin.natAdd Nt j) + y (Fin.natAdd Nt j)) +
+          ∑ k, pairInjZ (E.chain.pl k) (towerAnc X n ω (Fin.castAdd Ni k) + y (Fin.castAdd Ni k)),
+        readFlip ω.1.1.toLeft (E.engSample X n ω).1.2.1.2.2) := by
+    rw [E.errZ_eq_event _ _ hA]
+    simp only [E.injVec_ext_circFault, E.injVec_faultOf, Fin.sum_univ_add, Fin.append_left,
+      Fin.append_right, h3, h4]
+    rw [add_comm (∑ k : Fin Nt, _), add_assoc]
+    rfl
+  have hsf : ∀ c, hgpSympCheck H *ᵥ fstBlock (towerAnc X n ω c + y c +
+      supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) = 0 ∧
+      hgpSympCheck H *ᵥ sndBlock (towerAnc X n ω c + y c +
+      supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) =
+        0 := fun c => by
+    have hmem : towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c)
+        (pairRegion (towerReg X n ω c)) ∈ Fin.append Sp Sp0 c := hgood.1 c
+    obtain ⟨e1, e2⟩ := hSp c _ hmem
+    obtain ⟨e3, e4⟩ := hy c
+    rw [add_right_comm]
+    exact ⟨by rw [map_add fstBlock _ (y c), mulVec_add, e1, e3, add_zero],
+      by rw [map_add sndBlock _ (y c), mulVec_add, e2, e4, add_zero]⟩
+  have he0 := (prep_defect_mem E.init₁ E.init₂ (rdx.prod rdz) ⊤ _ fun j =>
+    ⟨(hsf (Fin.natAdd Nt j)).1, (hsf (Fin.natAdd Nt j)).2, Submodule.mem_top⟩).1
+  simp only [Fin.append_right] at he0
+  rw [hI, hAL, hAR, teleOut_prod_basisPart hrdX hrdZ, hX, hZ]
+  refine congrArg _ ((teleOut_eq_pairLogicalRun_of_good (hgood.2 y hy) hΓ0
+    (fun k => by simpa only [Fin.append_left, towerAnc_engSample,
+      towerReg_engSample] using hsf (Fin.castAdd Ni k)) he0 (rdx.prod rdz)
+    hrd lk hlk M hM 0 (fun _ => by simp) 0 0 (fun _ => by simp) hm
+    (by rw [Fin.val_last]; exact E.chain.start_add_le)).trans ?_)
+  simp only [pairLogicalOut, Fin.append_left, Fin.append_right, Pi.zero_apply, map_zero, zero_add,
+    add_zero, towerAnc_engSample, towerReg_engSample]
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The Born law of the engine on the pair states, on a good sample, is a signed pushforward**
+(Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 5–7). Let the run of the sample be good
+(`SingleShotCSS.TeleInitGood`), let the residual subspaces `Sp`, `Sp0` fix the states `ρ c` of the
+pairs, and let the coefficients of every `ρ c` live on points with halves of zero syndrome. Then
+the Born law of the engine on the pair states conjugated by the residual errors of the towers,
+with the faults of the cells of the sample, is the signed pushforward of the coefficients of the
+tensor product of the `ρ c` along the shifted logical run `Spec.pairLogicalOut` of the point,
+each final read-out reduced to the component of the final basis of its block. -/
+theorem bornLawI_circJ_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
+    (hd : E.DataLive) (hL : E.LinkLive) (hc : E.PairSynFree)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
+    (hΓS : ∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H)
+    (hΓ0 : ∀ k v, hgpSympCheck H *ᵥ v = 0 → hgpSympCheck H *ᵥ Γ k v = 0)
+    {X0 Y0 : Type} [AddCommGroup X0] [Module F2 X0] [DecidableEq X0] [AddCommGroup Y0]
+    [Module F2 Y0] [DecidableEq Y0]
+    (rdx : Symp (Qb κ ι) F2 →ₗ[F2] X0) (rdz : Symp (Qb κ ι) F2 →ₗ[F2] Y0)
+    (hrd : ∀ s ∈ hgpSympStab H, (rdx.prod rdz) s = 0)
+    (hrdX : ∀ v, Symp.x v = 0 → rdx v = 0) (hrdZ : ∀ v, Symp.z v = 0 → rdz v = 0)
+    (lk : Fin B × Fin B → (Fin B → X0 × Y0) → Fin B → X0 × Y0)
+    (hlk : ∀ e F i, (rdx.prod rdz) (TeleChain.linkSymp e F i) =
+      lk e (fun j => (rdx.prod rdz) (F j)) i)
+    (M : Fin Nt → (X0 × Y0) →ₗ[F2] X0 × Y0)
+    (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → (rdx.prod rdz) (Γ j v) = M j ((rdx.prod rdz) v))
+    (fin : Finset (Fin (T + 1) × Fin B)) (hfinL : ∀ m ∈ fin, m.1 = Fin.last T ∧ E.EndLive m.2)
+    {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Qb κ ι ⊕ Qb κ ι)) (n : Fin (Nt + Ni) → ℕ)
+    (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
+    (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
+    (hSp : ∀ c, ∀ v ∈ Fin.append Sp Sp0 c,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
+    (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
+    (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
+      decS decS₁ Γ E.effXE E.effZE X n Sp Sp0 E.init₁ E.init₂ (E.engSample X n ω))
+    (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
+    (hfix : ∀ c, ∀ v ∈ Fin.append Sp Sp0 c, pairSymp.symm v ∈ stateStab (ρ c))
+    (hsupp : ∀ c x z, ppCoef (ρ c) x z ≠ 0 →
+      hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
+        hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
+    bornLawI (E.circJ (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin))
+        (outExt E.pairIn (conjSigma (E.towerRes X n ω.1.1 ω.1.2.2 ω.2) ρ))
+        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.1) =
+      ppPush (sigmaTensor ρ) fun x z => fun m : fin => LogicalCSS.selPair (E.finalBasis m.1.2)
+        (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.1.2) := by
+  set r := E.towerRes X n ω.1.1 ω.1.2.2 ω.2
+  set rep : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2 := fun c =>
+    supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c) (pairRegion (towerReg X n ω c))
+  set rX : (Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι) → Bool := fun p => ofF (Symp.x (r p.1)) p.2
+    with hrX
+  set rZ : (Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι) → Bool := fun p => ofF (Symp.z (r p.1)) p.2
+    with hrZ
+  have hanc : ∀ c, towerAnc X n ω c = bitPairVec rX rZ c :=
+    fun c => (bitPairVec_ofF r c).symm
+  have hbool : ∀ u w : (Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι) → Bool, u + (w + u) = w :=
+    fun u w => funext fun p => by
+      simp only [Pi.add_apply]
+      cases u p <;> cases w p <;> rfl
+  have hh : ∀ a b, ppCoef (conjSigma r ρ) a b ≠ 0 → ∀ ωJ,
+      (E.circJ (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin)).readout
+        (grecord (E.circJ (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin)) (Function.extend E.pairIn a 0)
+          (Function.extend E.pairIn b 0) (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.1)
+          ωJ) =
+        fun m : fin => LogicalCSS.selPair (E.finalBasis m.1.2)
+          (E.pairLogicalOut Γ (rdx.prod rdz) lk M (fun c => towerAnc X n ω c +
+            bitPairVec (a + rX)
+              (b + rZ) c + rep c) m.1.2) := by
+    intro a b hab ωJ
+    rw [ppCoef_conjSigma, ppCoef_sigmaTensor] at hab
+    have hy : ∀ c, hgpSympCheck H *ᵥ fstBlock (bitPairVec (a + rX)
+        (b + rZ) c) = 0 ∧
+        hgpSympCheck H *ᵥ sndBlock (bitPairVec (a + rX)
+          (b + rZ) c) = 0 :=
+      fun c => hsupp c _ _ (Finset.prod_ne_zero_iff.1 hab c (mem_univ c))
+    have hab' : ∀ c, towerAnc X n ω c + bitPairVec (a + rX)
+        (b + rZ) c = bitPairVec a b c := fun c => by
+      rw [hanc c, ← bitPairVec_add, hbool, hbool]
+    have key := E.readout_grecord_circJ_of_good hHX hHZ hd hL hc decS decS₁ Γ hΓS hΓ0 rdx rdz hrd
+      hrdX hrdZ lk hlk M hM fin hfinL X n Sp Sp0 hSp ω hgood _ hy ωJ
+    have hx : (fun p : Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι => ofF (fun o =>
+        (towerAnc X n ω p.1 + bitPairVec (a + rX) (b + rZ) p.1) (xCoord o)) p.2) = a := by
+      simp only [hab']
+      exact ofF_bitPairVec_xCoord a b
+    have hz : (fun p : Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι => ofF (fun o =>
+        (towerAnc X n ω p.1 + bitPairVec (a + rX) (b + rZ) p.1) (zCoord o)) p.2) = b := by
+      simp only [hab']
+      exact ofF_bitPairVec_zCoord a b
+    rw [hx, hz] at key
+    exact key
+  rw [bornLawI_outExt_eq_ppPush (E.circJ (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin)) E.pairIn
+    E.prepFirst_circProgJ _ _ _ hh]
+  have hc := ppPush_conjSigma r ρ fun x z => fun m : fin => LogicalCSS.selPair (E.finalBasis m.1.2)
+    (E.pairLogicalOut Γ (rdx.prod rdz) lk M (fun c => towerAnc X n ω c + bitPairVec x z c +
+      rep c) m.1.2)
+  rw [← hrX, ← hrZ] at hc
+  rw [hc]
+  have hv : ∀ c, pairSymp.symm (towerAnc X n ω c + rep c) ∈ stateStab (ρ c) :=
+    fun c => hfix c _ (hgood.1 c)
+  have e : ∀ x z, (fun c => towerAnc X n ω c + bitPairVec x z c + rep c) =
+      bitPairVec (x + fun p => ofF (Symp.x (pairSymp.symm (towerAnc X n ω p.1 + rep p.1))) p.2)
+        (z + fun p => ofF (Symp.z (pairSymp.symm (towerAnc X n ω p.1 + rep p.1))) p.2) :=
+    fun x z => funext fun c => by
+      rw [bitPairVec_add, bitPairVec_ofF (fun c => pairSymp.symm (towerAnc X n ω c + rep c)) c,
+        LinearEquiv.apply_symm_apply, add_left_comm, add_assoc]
+  simp only [e]
+  exact ppPush_sigmaTensor_shift (fun c => pairSymp.symm (towerAnc X n ω c + rep c)) hv
+    fun x z => fun m : fin => LogicalCSS.selPair (E.finalBasis m.1.2)
+      (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.1.2)
 
 end SingleShotBlocks.Phys.Spec
