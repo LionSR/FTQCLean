@@ -1126,6 +1126,7 @@ import FTQCLean.ForMathlib.Probability.CountSketch
 import FTQCLean.ForMathlib.Probability.Karger
 import FTQCLean.ForMathlib.Probability.VonNeumannExtractor
 import FTQCLean.ForMathlib.Probability.WaldIdentity
+import FTQCLean.ForMathlib.Probability.RademacherMGF
 import FTQCLean.ForMathlib.Probability.GriffithsInequality
 import FTQCLean.ForMathlib.Probability.IsingHighTemperature
 import FTQCLean.ForMathlib.Probability.RandomPermutation
