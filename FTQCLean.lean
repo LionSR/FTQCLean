@@ -952,6 +952,7 @@ import FTQCLean.ForMathlib.LinearAlgebra.PCAOptimality
 import FTQCLean.ForMathlib.LinearAlgebra.SylvesterInertia
 import FTQCLean.ForMathlib.LinearAlgebra.KyFanSubadditive
 import FTQCLean.ForMathlib.LinearAlgebra.PerronFrobeniusSymm
+import FTQCLean.ForMathlib.LinearAlgebra.GraphSpectrumBounds
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank
 import FTQCLean.ForMathlib.Matrix.StarDotProduct
