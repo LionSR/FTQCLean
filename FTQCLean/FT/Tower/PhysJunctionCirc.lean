@@ -151,16 +151,20 @@ theorem isPair_of_mem_injSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)}
 omit [DecidableEq CX] [DecidableEq CZ] in
 /-- The labels of a round outside its injections are not labels of the pairs. -/
 theorem isPair_of_mem_roundProg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)}
-    (hx : x ∈ E.readSeg t ∨ x ∈ E.cnotSeg t ∨ x ∈ E.gwaitSeg t ∨ x ∈ E.extSeg t) :
+    (hx : x ∈ E.readSeg t ∨ x ∈ E.cnotSeg t ∨ x ∈ E.linkSeg t ∨ x ∈ E.gwaitSeg t ∨
+      x ∈ E.extSeg t) :
     E.isPair x.1 = false := by
-  rcases hx with hx | hx | hx | hx
+  rcases hx with hx | hx | hx | hx | hx
   · obtain ⟨i, q, -, hq⟩ := fst_readSeg hx
     rw [hq]
     rfl
   · obtain ⟨k, q, -, hq⟩ := fst_cnotSeg hx
     rw [hq]
     rfl
-  · obtain ⟨i, q, -, -, hq⟩ := fst_gwaitSeg hx
+  · obtain ⟨k, e, q, -, hq⟩ := fst_linkSeg hx
+    rw [hq]
+    rfl
+  · obtain ⟨i, q, -, -, -, hq⟩ := fst_gwaitSeg hx
     rw [hq]
     rfl
   · obtain ⟨i, -, ⟨q, J, -, hq⟩ | ⟨a, j, hq⟩⟩ := fst_extSeg hx <;> rw [hq] <;> rfl
@@ -187,7 +191,10 @@ theorem filter_unfoldFrom_roundProg (t : Fin T) (cur : Qubit B T Q CX CZ → Opt
   rw [filter_unfoldFrom_eq_nil _ fun x hx => isPair_of_mem_roundProg (Or.inl hx),
     filter_unfoldFrom_eq_nil _ fun x hx => isPair_of_mem_roundProg (Or.inr (Or.inl hx)),
     filter_unfoldFrom_eq_nil _ fun x hx => isPair_of_mem_roundProg (Or.inr (Or.inr (Or.inl hx))),
-    filter_unfoldFrom_eq_nil _ fun x hx => isPair_of_mem_roundProg (Or.inr (Or.inr (Or.inr hx)))]
+    filter_unfoldFrom_eq_nil _ fun x hx =>
+      isPair_of_mem_roundProg (Or.inr (Or.inr (Or.inr (Or.inl hx)))),
+    filter_unfoldFrom_eq_nil _ fun x hx =>
+      isPair_of_mem_roundProg (Or.inr (Or.inr (Or.inr (Or.inr hx))))]
   simp
 
 /-- **The pairs of the unfolded program**: its encoding networks and injection waits are those
@@ -241,12 +248,14 @@ theorem freshOK_prog (fr : Qubit B T Q CX CZ → Bool) : FreshOK E.isPair fr E.p
     rfl
   · split_ifs
     · refine freshOK_append_of_forall _ (freshOK_append_of_forall _ (freshOK_append_of_forall _
-        (freshOK_append_of_forall _ (hnp _ fun x hx => ?_) (hinj _)) (hnp _ fun x hx => ?_))
-        (hnp _ fun x hx => ?_)) (hnp _ fun x hx => ?_) fr
+        (freshOK_append_of_forall _ (freshOK_append_of_forall _ (hnp _ fun x hx => ?_)
+        (hinj _)) (hnp _ fun x hx => ?_)) (hnp _ fun x hx => ?_)) (hnp _ fun x hx => ?_))
+        (hnp _ fun x hx => ?_) fr
       · exact isPair_of_mem_roundProg (Or.inl hx)
       · exact isPair_of_mem_roundProg (Or.inr (Or.inl hx))
       · exact isPair_of_mem_roundProg (Or.inr (Or.inr (Or.inl hx)))
-      · exact isPair_of_mem_roundProg (Or.inr (Or.inr (Or.inr hx)))
+      · exact isPair_of_mem_roundProg (Or.inr (Or.inr (Or.inr (Or.inl hx))))
+      · exact isPair_of_mem_roundProg (Or.inr (Or.inr (Or.inr (Or.inr hx))))
     · trivial
   · obtain ⟨i, -, hq⟩ := List.mem_flatMap.1 hx
     split_ifs at hq

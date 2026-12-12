@@ -185,7 +185,7 @@ theorem lEP_mem_labs (hT : 0 < T) (c : Fin (Nt + Ni)) (o : Q ⊕ Q) : E.lEP c o 
   refine Or.inl (Or.inr ⟨E.pairRound c, hr, ?_⟩)
   rw [dite_eq_left hr]
   simp only [roundProg, injSeg, List.mem_append, List.mem_flatMap, List.mem_finRange, true_and]
-  refine Or.inl (Or.inl (Or.inl (Or.inr ⟨c, ?_⟩)))
+  refine Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨c, ?_⟩))))
   rw [ite_eq_left rfl]
   exact List.mem_append_left _ hy
 
@@ -293,7 +293,7 @@ read-out of a block live at the end is `SingleShotCSS.teleOut` of the error vect
 the tape quantities `tapeInit`, `tapeAncL`, `tapeAncR` of the extended tape, for frame maps
 preserving the stabilizers and a `Z`-basis read-out vanishing on them. -/
 theorem physOut_record_eq_teleOut (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
-    (hd : E.DataLive) (hD : E.InjDisj) (hc : E.PairSynFree) {Out : Type}
+    (hd : E.DataLive) (hD : E.InjDisj) (hL : E.LinkLive) (hc : E.PairSynFree) {Out : Type}
     (rdo : (E.Lab → Bool) → Out) (F : (E.circ rdo).L → Fault)
     (hF : E.EncFree (CSSLine.ext F)) (ω : (E.circ rdo).L → Bool)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -312,7 +312,7 @@ theorem physOut_record_eq_teleOut (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H
         (E.errX (CSSLine.ext F)) (E.errZ (CSSLine.ext F)) (Fin.last T, i) := by
   have hcomm := E.hcomm_of_hgp hHX hHZ
   have hS := E.stab_eq_hgpSympStab hHX hHZ
-  rw [E.physOut_record hHX hHZ hd hD rdo F hF ω decS decS₁ Γ rd hrdx
+  rw [E.physOut_record hHX hHZ hd hD hL rdo F hF ω decS decS₁ Γ rd hrdx
     (E.idealRec_record_zero rdo hd hD hcomm hc ω) hi
     (E.mulVec_rawR_record_zero_last rdo hD hcomm hc ω hi)]
   refine teleOut_congr H E.chain _ _ decS decS₁ Γ rd 0 E.stab
@@ -324,9 +324,9 @@ theorem physOut_record_eq_teleOut (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H
     rw [← hS]
     exact E.mem_stab.2 ⟨hs, by rw [Symp.z_mk]; exact Submodule.zero_mem _⟩
   · rw [E.bellRecP_record_zero rdo ω]
-    exact E.physBellRec_add_idealRec_mem hD hcomm _ (E.cnotAt_of_dataLive hd k)
+    exact E.physBellRec_add_idealRec_mem hD hL hcomm _ (E.cnotAt_of_dataLive hd k)
   · rw [E.rawR_record_zero_last rdo ω i, Submodule.mem_comap, map_add]
-    exact E.physFinalRec_add_idealRun_mem hD _ hi
+    exact E.physFinalRec_add_idealRun_mem hD hL _ hi
 
 /-! ### The tape quantities under the uniform tape -/
 
@@ -559,7 +559,7 @@ is the law, under the joint noise and an independent uniform tape on the labels 
 of the corrected output `teleOut` of the noiseless Bell records and final points of the tape
 quantities and of the error vectors `errX`, `errZ` of the fault pattern of the sample. -/
 theorem physLaw_eq_frame (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
-    (hd : E.DataLive) (hD : E.InjDisj) (hc : E.PairSynFree)
+    (hd : E.DataLive) (hD : E.InjDisj) (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
@@ -592,7 +592,7 @@ theorem physLaw_eq_frame (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
   funext r m
   obtain ⟨⟨t, i⟩, hm⟩ := m
   obtain ⟨rfl, hi⟩ := hfinL _ hm
-  exact E.physOut_record_eq_teleOut hHX hHZ hd hD hc _ _ (E.encFree_physFault X n ω) r decS
+  exact E.physOut_record_eq_teleOut hHX hHZ hd hD hL hc _ _ (E.encFree_physFault X n ω) r decS
     decS₁ Γ hΓ rd hrd hrdx hi
 
 end SingleShotBlocks.Phys.Spec

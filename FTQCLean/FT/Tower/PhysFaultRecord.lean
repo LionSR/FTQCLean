@@ -9,9 +9,10 @@ import FTQCLean.FT.Tower.PhysFaultRound
 # The records of the physical circuit and the engine
 
 For the physical circuit of one run of the single-shot engine (`SingleShotBlocks.Phys.Spec`), at
-zero tape, with fault-free encoding networks and pairwise disjoint injections, this file
-identifies the records of the circuit with the quantities of the engine (Gottesman
-`arXiv:1310.2984v3`, §5 for the syndromes, §6 for the read-outs of the teleported gates).
+zero tape, with fault-free encoding networks, pairwise disjoint injections and links between live
+blocks (`Spec.LinkLive`), this file identifies the records of the circuit with the quantities of
+the engine (Gottesman `arXiv:1310.2984v3`, §5 for the syndromes, §6 for the read-outs of the
+teleported gates).
 
 ## Main statements
 
@@ -135,23 +136,23 @@ theorem bf_run_measBlocks (P : Fin B → Prop) [DecidablePred P] (b : Fin (T + 1
 
 /-- **The `X` data of the circuit after every round** is the engine's `dataG` of `errX F` on the
 blocks live in that round (Gottesman `arXiv:1310.2984v3`, §5 and §6). -/
-theorem phys_dataX (hF : E.EncFree F) (hD : E.InjDisj) (m : ℕ) (hm : m < T) {i : Fin B}
-    (hi : E.liveN m i = true) (q : Q) :
+theorem phys_dataX (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) (m : ℕ) (hm : m < T)
+    {i : Fin B} (hi : E.liveN m i = true) (q : Q) :
     bf ((run E.basis (E.initSeg ++ E.roundsUpTo (m + 1)) (fun l => (F l).1) 0 0).v
       (.inl (i, q))) =
       dataG (fun t => blin (E.chain.mat false t)) (E.errX F).1 (m + 1) (i, q) :=
-  E.bf_pst_dat false F hF hD _ (m + 1) m i q rfl hm hi
+  E.bf_pst_dat false F hF hD hL _ (m + 1) m i q rfl hm hi
 
 /-- **The `Z` data of the circuit after every round** is the engine's `dataG` of `errZ F` with
 the transposed gate steps, on the blocks live in that round (Gottesman `arXiv:1310.2984v3`, §5
 and §6). -/
-theorem phys_dataZ (hF : E.EncFree F) (hD : E.InjDisj) (m : ℕ) (hm : m < T) {i : Fin B}
-    (hi : E.liveN m i = true) (q : Q) :
+theorem phys_dataZ (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) (m : ℕ) (hm : m < T)
+    {i : Fin B} (hi : E.liveN m i = true) (q : Q) :
     bf ((run (fun l => !E.basis l) (E.initSeg ++ E.roundsUpTo (m + 1)) (fun l => (F l).2) 0
       0).v (.inl (i, q))) =
       dataG (fun t => blin (E.chain.mat false t).transpose) (E.errZ F).1 (m + 1) (i, q) := by
   simp only [TeleChain.mat_transpose]
-  exact E.bf_pst_dat true F hF hD _ (m + 1) m i q rfl hm hi
+  exact E.bf_pst_dat true F hF hD hL _ (m + 1) m i q rfl hm hi
 
 /-! ### The syndromes -/
 
@@ -209,27 +210,27 @@ theorem sum_errE_le {C : Type} (out : Fin B × C → Fin T → F2) (t : Fin T) {
   ring
 
 /-- The data entering the extraction of round `t` on a live block. -/
-theorem bf_gate_pst (hF : E.EncFree F) (hD : E.InjDisj) {C : Type}
+theorem bf_gate_pst (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) {C : Type}
     (out : Fin B × C → Fin T → F2) (t : Fin T) {i : Fin B} (hi : E.live t i = true) (q : Q) :
     bf ((run (E.pbas sec) (E.gateSeg t) (E.pfl sec F) 0 (E.pst sec F t)).v (.inl (i, q))) =
       blin (E.chain.mat sec t) (dataG (fun t => blin (E.chain.mat sec t)) (E.errE sec F out) t)
         (i, q) + E.gateFlip sec F t i q + E.injFlip sec F t i q := by
-  refine E.gate_step sec F hF hD t _ _ ?_ ?_ ?_ hi q
+  refine E.gate_step sec F hF hD hL t _ _ ?_ ?_ ?_ hi q
   · intro h0 p
     rw [h0]
     rfl
   · intro m' i' q' hm' hl'
     rw [hm']
-    exact E.bf_pst_dat sec F hF hD out _ m' i' q' rfl (by omega) hl'
+    exact E.bf_pst_dat sec F hF hD hL out _ m' i' q' rfl (by omega) hl'
   · intro m' i' q' hm' hl' hsec
     rw [hm']
-    exact E.dataG_dead sec _ (fun i q k t h => E.errE_eq_zero sec F out i q k t h) m'
+    exact E.dataG_dead hL sec _ (fun i q k t h => E.errE_eq_zero sec F out i q k t h) m'
       (by omega) i' q' hl' (Or.inl hsec)
 
 /-- **The record of a reader of a live block** in the picture `sec` is the engine's measured
 outcome (Gottesman `arXiv:1310.2984v3`, §5): the parity of the engine data after the gate step
 with the engine flips up to its staggered step, plus its outcome flip. -/
-theorem bf_prog_cellA (hF : E.EncFree F) (hD : E.InjDisj) {C : Type}
+theorem bf_prog_cellA (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) {C : Type}
     (out : Fin B × C → Fin T → F2) (t : Fin T) {i : Fin B} (hi : E.live t i = true)
     {a : CX ⊕ CZ} (ha : rdS sec a = true) :
     bf ((run (E.pbas sec) E.prog (E.pfl sec F) 0 0).r
@@ -241,7 +242,7 @@ theorem bf_prog_cellA (hF : E.EncFree F) (hD : E.InjDisj) {C : Type}
           E.errE sec F out (.inl ((i, q), k, t)))) + E.outFlip sec F t i a := by
   rw [E.run_prog_r sec F t rfl rfl, pst_succ, roundProg_eq, run_append,
     E.bf_run_extSeg_rec sec F t hi ha]
-  simp only [E.bf_gate_pst sec F hF hD out t hi, outFlip, hi, ite_true,
+  simp only [E.bf_gate_pst sec F hF hD hL out t hi, outFlip, hi, ite_true,
     E.sum_errE_le sec F out t hi _ (cssτ E.τX E.τZ a _).isLt]
   rw [add_assoc]
   congr 1
@@ -251,13 +252,14 @@ theorem bf_prog_cellA (hF : E.EncFree F) (hD : E.InjDisj) {C : Type}
 /-- **The syndrome records of the `X` picture** (Gottesman `arXiv:1310.2984v3`, §5): the record
 of the check `c` of `HX` of a live block `i` in round `t` is the engine's `measuredG` of
 `errX F`, with the block-diagonal check matrix and the staggered schedule `stagger slot τX`. -/
-theorem phys_measuredX (hF : E.EncFree F) (hD : E.InjDisj) (t : Fin T) {i : Fin B}
-    (hi : E.live t i = true) (c : CX) :
+theorem phys_measuredX (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) (t : Fin T)
+    {i : Fin B} (hi : E.live t i = true) (c : CX) :
     bf ((run E.basis E.prog (fun l => (F l).1) 0 0).r
       (E.cellA t i (.inl c) (lastStep E.xFirst.two_le))) =
       measuredG (bdiag E.HX) (stagger E.slot E.τX) (fun t => blin (E.chain.mat false t))
         (E.errX F).1 t (i, c) := by
-  have h := E.bf_prog_cellA false F hF hD (fun ic t => E.outFlip false F t ic.1 (.inl ic.2)) t hi
+  have h := E.bf_prog_cellA false F hF hD hL
+    (fun ic t => E.outFlip false F t ic.1 (.inl ic.2)) t hi
     (a := .inl c) rfl
   refine h.trans ?_
   unfold measuredG
@@ -272,13 +274,14 @@ theorem phys_measuredX (hF : E.EncFree F) (hD : E.InjDisj) (t : Fin T) {i : Fin 
 /-- **The syndrome records of the `Z` picture** (Gottesman `arXiv:1310.2984v3`, §5): the record
 of the check `c` of `HZ` of a live block `i` in round `t` is the engine's `measuredG` of
 `errZ F`, with the transposed gate steps and the staggered schedule `stagger slot τZ`. -/
-theorem phys_measuredZ (hF : E.EncFree F) (hD : E.InjDisj) (t : Fin T) {i : Fin B}
-    (hi : E.live t i = true) (c : CZ) :
+theorem phys_measuredZ (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) (t : Fin T)
+    {i : Fin B} (hi : E.live t i = true) (c : CZ) :
     bf ((run (fun l => !E.basis l) E.prog (fun l => (F l).2) 0 0).r
       (E.cellA t i (.inr c) (lastStep E.xFirst.two_le))) =
       measuredG (bdiag E.HZ) (stagger E.slot E.τZ) (fun t => blin (E.chain.mat false t).transpose)
         (E.errZ F).1 t (i, c) := by
-  have h := E.bf_prog_cellA true F hF hD (fun ic t => E.outFlip true F t ic.1 (.inr ic.2)) t hi
+  have h := E.bf_prog_cellA true F hF hD hL
+    (fun ic t => E.outFlip true F t ic.1 (.inr ic.2)) t hi
     (a := .inr c) rfl
   refine h.trans ?_
   simp only [TeleChain.mat_transpose]
@@ -296,7 +299,7 @@ theorem phys_measuredZ (hF : E.EncFree F) (hD : E.InjDisj) (t : Fin T) {i : Fin 
 /-- **The Bell read-outs** (Gottesman `arXiv:1310.2984v3`, §6): the record of the transversal
 measurement of qubit `q` of block `i` at the round boundary `t`, in the picture `sec` in which it
 is a `Z` measurement, is the engine data entering round `t` plus the read-out flip. -/
-theorem phys_readout (hF : E.EncFree F) (hD : E.InjDisj) {C : Type}
+theorem phys_readout (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) {C : Type}
     (out : Fin B × C → Fin T → F2) (t : Fin T) {i : Fin B} (hr : E.ReadAt t i) (q : Q)
     (hb : E.pbas sec (E.lR t.castSucc i q) = false) :
     bf ((run (E.pbas sec) E.prog (E.pfl sec F) 0 0).r (E.lR t.castSucc i q)) =
@@ -311,14 +314,14 @@ theorem phys_readout (hF : E.EncFree F) (hD : E.InjDisj) {C : Type}
     fun P hP s => run_r_of_notMem _ _ _ _ _ fun hx => by
       obtain ⟨x, hx, hxl⟩ := List.mem_map.1 hx
       exact hP x hx (by rw [hxl]; rfl)
-  rw [run_append, hne, run_append, hne, run_append, hne, run_append, hne]
+  rw [run_append, hne, run_append, hne, run_append, hne, run_append, hne, run_append, hne]
   · obtain ⟨k, hk, hkt, hki⟩ := hr
     have hm : E.liveN (E.chain.period * k + 1) i = true := by
       rcases hki with rfl | rfl
       exacts [hk.2.1, hk.2.2]
     refine (E.bf_run_measBlocks sec F (fun i => E.ReadAt t i) t.castSucc ⟨k, hk, hkt, hki⟩ q _
       hb).trans ?_
-    rw [E.bf_pst_dat sec F hF hD out t _ i q (by omega) (by omega) hm]
+    rw [E.bf_pst_dat sec F hF hD hL out t _ i q (by omega) (by omega) hm]
   · intro x hx
     obtain ⟨c, -, hq⟩ := fst_injSeg hx
     rcases hq with ⟨o, ho⟩ | ⟨pr, ho⟩ | ⟨o, ho⟩ <;> rw [ho] <;> simp [labKind, lEP, lEC, lI]
@@ -328,7 +331,12 @@ theorem phys_readout (hF : E.EncFree F) (hD : E.InjDisj) {C : Type}
     simp only [labKind, cellD]
     split_ifs <;> decide
   · intro x hx
-    obtain ⟨i', q', -, -, hq⟩ := fst_gwaitSeg hx
+    obtain ⟨k', e', q', -, hq⟩ := fst_linkSeg hx
+    rw [hq]
+    simp only [labKind, cellD]
+    split_ifs <;> decide
+  · intro x hx
+    obtain ⟨i', q', -, -, -, hq⟩ := fst_gwaitSeg hx
     rw [hq]
     simp only [labKind, cellD]
     split_ifs <;> decide
@@ -339,7 +347,7 @@ theorem phys_readout (hF : E.EncFree F) (hD : E.InjDisj) {C : Type}
 /-- **The final read-outs**: the record of the final measurement of qubit `q` of a block live at
 the end, in the picture `sec` in which it is a `Z` measurement, is the engine data after the last
 round plus the read-out flip. -/
-theorem phys_final (hF : E.EncFree F) (hD : E.InjDisj) {C : Type}
+theorem phys_final (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) {C : Type}
     (out : Fin B × C → Fin T → F2) {i : Fin B} (hi : E.EndLive i) (q : Q)
     (hb : E.pbas sec (E.lR (Fin.last T) i q) = false) :
     bf ((run (E.pbas sec) E.prog (E.pfl sec F) 0 0).r (E.lR (Fin.last T) i q)) =
@@ -348,8 +356,8 @@ theorem phys_final (hF : E.EncFree F) (hD : E.InjDisj) {C : Type}
   rw [prog, run_append]
   refine (E.bf_run_measBlocks sec F (fun i => E.EndLive i) (Fin.last T) hi q _ hb).trans ?_
   exact congrArg (· + _)
-    (E.bf_pst_dat sec F hF hD out T (T - 1) i q (by have := hi.1; omega) (by have := hi.1; omega)
-      hi.2)
+    (E.bf_pst_dat sec F hF hD hL out T (T - 1) i q (by have := hi.1; omega)
+      (by have := hi.1; omega) hi.2)
 
 /-! ### The circuit -/
 

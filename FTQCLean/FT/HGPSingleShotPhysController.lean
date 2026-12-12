@@ -32,7 +32,8 @@ and the flips of the faulty read-outs.
 ## Main statements
 
 * `Spec.measuredG_dead`, `Spec.measuredG_errX_dead`, `Spec.measuredG_errZ_dead`: the engine's
-  syndromes vanish on blocks that are not live; in the `Z` sector this needs `Spec.DataLive`.
+  syndromes vanish on blocks that are not live when the two blocks of every link are live in its
+  round (`Spec.LinkLive`); in the `Z` sector this needs `Spec.DataLive`.
 * `Spec.partner_injective`, `Spec.partner_live`: the conditions on the transversal `CNOT`s used
   by `PhysEff.mult_effX_le` and `PhysEff.effX_live`.
 * `Spec.errX_eq_event`, `Spec.errZ_eq_event`: the error vectors in the shape of the event.
@@ -85,9 +86,9 @@ theorem cnotAt_of_dataLive (hd : E.DataLive) (k : Fin Nt) :
 
 /-- **The engine's syndromes vanish on a block that is not live** (Gottesman
 `arXiv:1310.2984v3`, §6: a block is reset when it is measured and when a pair is injected on it),
-when the flips of the data and of the outcomes vanish on blocks that are not live; in the `Z`
-sector (`sec = true`) under `DataLive`. -/
-theorem measuredG_dead (sec : Bool) {C : Type} (Hm : Matrix C Q F2)
+when the flips of the data and of the outcomes vanish on blocks that are not live and the two
+blocks of every link are live in its round; in the `Z` sector (`sec = true`) under `DataLive`. -/
+theorem measuredG_dead (hL : E.LinkLive) (sec : Bool) {C : Type} (Hm : Matrix C Q F2)
     (τ : Fin B × C → Fin B × Q → Fin (E.s * E.S₀))
     (x : ExtLoc (Fin B × Q) (Fin B × C) (E.s * E.S₀) T → F2)
     (hx : ∀ i q k (t : Fin T), E.live t i = false → x (.inl ((i, q), k, t)) = 0)
@@ -97,7 +98,7 @@ theorem measuredG_dead (sec : Bool) {C : Type} (Hm : Matrix C Q F2)
     measuredG (bdiag Hm) τ (fun t => blin (E.chain.mat sec t)) x t (i, c) = 0 := by
   have hd : ∀ q, dataG (fun t => blin (E.chain.mat sec t)) x (t + 1) (i, q) = 0 := by
     intro q
-    refine E.dataG_dead sec x hx t t.isLt i q hl (hex.imp id fun h k hk => ?_)
+    refine E.dataG_dead hL sec x hx t t.isLt i q hl (hex.imp id fun h k hk => ?_)
     have h1 := E.liveN_data_cnot h k
     rw [hk.1, hk.2] at h1
     exact absurd h1 (by simpa [live] using hl)
@@ -195,51 +196,65 @@ theorem injVec_faultOf (Fe : E.Cells → Fault) (a : Fin (Nt + Ni) → (Q ⊕ Q)
 
 /-! ### The transversal `CNOT`s -/
 
-theorem exists_of_partner_ne_none {t : Fin T} {i : Fin B} (h : E.partner t i ≠ none) :
-    ∃ k, E.CnotAt t k ∧ (E.chain.gate k).data = i := by
-  by_contra hc
-  exact h (dite_eq_right hc)
+/-- A block with a partner is the data block of a gate or the control block of a link acting in
+that round, and the partner is the target of that transversal `CNOT`. -/
+theorem exists_of_partner_eq_some {t : Fin T} {i i' : Fin B} (h : E.partner t i = some i') :
+    (∃ k, E.CnotAt t k ∧ (E.chain.gate k).data = i ∧ (E.chain.gate k).anc₁ = i') ∨
+      ∃ k e, E.LinkAt t k e ∧ e.1 = i ∧ e.2 = i' := by
+  by_cases hc : ∃ k, E.CnotAt t k ∧ (E.chain.gate k).data = i
+  · obtain ⟨k, hk, rfl⟩ := hc
+    rw [E.partner_eq hk, Option.some.injEq] at h
+    exact Or.inl ⟨k, hk, rfl, h⟩
+  by_cases hl : ∃ k e, E.LinkAt t k e ∧ e.1 = i
+  · obtain ⟨k, e, hk, rfl⟩ := hl
+    rw [E.partner_eq_link hk, Option.some.injEq] at h
+    exact Or.inr ⟨k, e, hk, rfl, h⟩
+  rw [partner, dite_eq_right hc, dite_eq_right hl] at h
+  exact absurd h (by simp)
 
 /-- **A block is the partner of at most one block** (the hypothesis `hp` of
 `PhysEff.mult_effX_le`). -/
 theorem partner_injective :
     ∀ t i₁ i₂ i', E.partner t i₁ = some i' → E.partner t i₂ = some i' → i₁ = i₂ := by
   intro t i₁ i₂ i' h₁ h₂
-  obtain ⟨k₁, hk₁, rfl⟩ := E.exists_of_partner_ne_none (by rw [h₁]; simp)
-  obtain ⟨k₂, hk₂, rfl⟩ := E.exists_of_partner_ne_none (by rw [h₂]; simp)
-  rw [E.cnotAt_unique hk₁ hk₂]
+  rcases E.exists_of_partner_eq_some h₁ with ⟨k₁, hk₁, rfl, -⟩ | ⟨k₁, e₁, hk₁, rfl, h₁'⟩ <;>
+    rcases E.exists_of_partner_eq_some h₂ with ⟨k₂, hk₂, rfl, -⟩ | ⟨k₂, e₂, hk₂, rfl, h₂'⟩
+  · rw [E.cnotAt_unique hk₁ hk₂]
+  · exact absurd hk₂ (E.not_linkAt_of_cnotAt hk₁)
+  · exact absurd hk₁ (E.not_linkAt_of_cnotAt hk₂)
+  · rw [(E.linkAt_unique hk₁ hk₂).2]
 
 /-- **The partner of a block is live** (the hypothesis `hpl` of `PhysEff.effX_live`). -/
 theorem partner_live : ∀ t i i', E.partner t i = some i' → E.live t i' = true := by
   intro t i i' h
-  obtain ⟨k, hk, rfl⟩ := E.exists_of_partner_ne_none (by rw [h]; simp)
-  rw [E.partner_eq hk, Option.some.injEq] at h
-  rw [← h]
-  exact hk.2.2
+  rcases E.exists_of_partner_eq_some h with ⟨k, hk, -, rfl⟩ | ⟨k, e, hk, -, rfl⟩
+  · exact hk.2.2
+  · exact hk.2.2.2
 
 variable [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ]
 
 /-! ### Dead blocks in the error vectors -/
 
 omit [DecidableEq CX] [DecidableEq CZ] in
-/-- **The engine's syndromes of the `X` sector vanish on dead blocks**. -/
-theorem measuredG_errX_dead (F : E.Lab → Fault) {t : Fin T} {i : Fin B}
+/-- **The engine's syndromes of the `X` sector vanish on dead blocks**, when the two blocks of
+every link are live in its round. -/
+theorem measuredG_errX_dead (hL : E.LinkLive) (F : E.Lab → Fault) {t : Fin T} {i : Fin B}
     (hl : E.live t i = false) (c : CX) :
     measuredG (bdiag E.HX) (stagger E.slot E.τX) (fun t => blin (E.chain.mat false t))
       (E.errX F).1 t (i, c) = 0 :=
-  E.measuredG_dead false E.HX _ _
+  E.measuredG_dead hL false E.HX _ _
     (fun i q k t h => E.errE_eq_zero false F (fun ic t => E.outFlip false F t ic.1 (.inl ic.2))
       i q k t h)
     (fun ic t h => by simp [errE, cellE, injE, outFlip, h]) (Or.inl rfl) hl c
 
 omit [DecidableEq CX] [DecidableEq CZ] in
-/-- **The engine's syndromes of the `Z` sector vanish on dead blocks**, when the data block of
-every gate is live when the gate starts. -/
-theorem measuredG_errZ_dead (hd : E.DataLive) (F : E.Lab → Fault) {t : Fin T} {i : Fin B}
-    (hl : E.live t i = false) (c : CZ) :
+/-- **The engine's syndromes of the `Z` sector vanish on dead blocks**, when the two blocks of
+every link are live in its round and the data block of every gate is live when the gate starts. -/
+theorem measuredG_errZ_dead (hL : E.LinkLive) (hd : E.DataLive) (F : E.Lab → Fault) {t : Fin T}
+    {i : Fin B} (hl : E.live t i = false) (c : CZ) :
     measuredG (bdiag E.HZ) (stagger E.slot E.τZ) (fun t => blin (E.chain.mat true t))
       (E.errZ F).1 t (i, c) = 0 :=
-  E.measuredG_dead true E.HZ _ _
+  E.measuredG_dead hL true E.HZ _ _
     (fun i q k t h => E.errE_eq_zero true F (fun ic t => E.outFlip true F t ic.1 (.inr ic.2))
       i q k t h)
     (fun ic t h => by simp [errE, cellE, injE, outFlip, h]) (Or.inr hd) hl c
@@ -296,7 +311,7 @@ theorem lI_mem_labs (hT : 0 < T) (c : Fin (Nt + Ni)) (o : Q ⊕ Q) : E.lI c o �
   refine Or.inl (Or.inr ⟨E.pairRound c, hr, ?_⟩)
   rw [dite_eq_left hr]
   simp only [roundProg, injSeg, List.mem_append, List.mem_flatMap, List.mem_finRange, true_and]
-  refine Or.inl (Or.inl (Or.inl (Or.inr ⟨c, ?_⟩)))
+  refine Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨c, ?_⟩))))
   rw [ite_eq_left rfl]
   simp [waitProg]
 

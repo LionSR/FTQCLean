@@ -60,9 +60,9 @@ initial blocks come in pairs `(i₁ j, i₂ j)`, pairwise distinct and distinct 
 blocks of the first step. Every other block starts with zero error, and a block that has been
 measured or reset is treated as a code block with meaningful syndrome records; the physical
 circuit gives such blocks no code state. The hypotheses on the ideal tape (`hπ0`, `hπ`, `hpair`)
-are assumed here; `SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le`
-(`FTQCLean/FT/HGPSingleShotTeleportCircuitLaw.lean`) discharges them for the tape of the noiseless
-block circuit. A single read-out map is used for every final block, only blocks alive at the end
+are assumed here; `SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le`
+(`FTQCLean/FT/HGPSingleShotTowerLaw.lean`) discharges them for the tape of the physical
+circuit. A single read-out map is used for every final block, only blocks alive at the end
 are read, and the steps act one after another. See `docs/paper-gaps/gottesman_unencoding.tex`.
 -/
 

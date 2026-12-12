@@ -142,13 +142,24 @@ theorem fst_cnotSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x �
   · simp at hx
 
 omit [Fintype CX] [Fintype CZ] [DecidableEq CX] [DecidableEq CZ] in
+theorem fst_linkSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.linkSeg t) :
+    ∃ k e q, E.LinkAt t k e ∧ x.1 = E.cellD t e.1 q E.gateJ := by
+  simp only [linkSeg, List.mem_flatMap, List.mem_finRange, true_and] at hx
+  obtain ⟨k, e, -, hx⟩ := hx
+  split_ifs at hx with h
+  · obtain ⟨q, -, hq⟩ := fst_mem_of_mem_map hx
+    exact ⟨k, e, q, h, hq⟩
+  · simp at hx
+
+omit [Fintype CX] [Fintype CZ] [DecidableEq CX] [DecidableEq CZ] in
 theorem fst_gwaitSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.gwaitSeg t) :
-    ∃ i q, E.live t i = true ∧ ¬ E.InCnot t i ∧ x.1 = E.cellD t i q E.gateJ := by
+    ∃ i q, E.live t i = true ∧ ¬ E.InCnot t i ∧ ¬ E.InLink t i ∧
+      x.1 = E.cellD t i q E.gateJ := by
   simp only [gwaitSeg, List.mem_flatMap, List.mem_finRange, true_and] at hx
   obtain ⟨i, hx⟩ := hx
   split_ifs at hx with h
   · obtain ⟨q, -, hq⟩ := fst_mem_of_mem_map hx
-    exact ⟨i, q, h.1, h.2, hq⟩
+    exact ⟨i, q, h.1, h.2.1, h.2.2, hq⟩
   · simp at hx
 
 omit [Fintype CX] [Fintype CZ] [DecidableEq CX] [DecidableEq CZ] in
@@ -195,7 +206,7 @@ omit [DecidableEq CX] [DecidableEq CZ] in
 theorem mem_roundProg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)}
     (hx : x ∈ E.roundProg t) : E.labRound x.1 = t ∧ E.labPart x.1 = 1 := by
   simp only [roundProg, List.mem_append] at hx
-  rcases hx with (((hx | hx) | hx) | hx) | hx
+  rcases hx with ((((hx | hx) | hx) | hx) | hx) | hx
   · obtain ⟨i, q, -, hq⟩ := fst_readSeg hx
     rw [hq]
     simp [labRound, labPart, lR, t.isLt.ne]
@@ -204,7 +215,10 @@ theorem mem_roundProg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)}
   · obtain ⟨k, q, -, hq⟩ := fst_cnotSeg hx
     rw [hq]
     exact ⟨rfl, rfl⟩
-  · obtain ⟨i, q, -, -, hq⟩ := fst_gwaitSeg hx
+  · obtain ⟨k, e, q, -, hq⟩ := fst_linkSeg hx
+    rw [hq]
+    exact ⟨rfl, rfl⟩
+  · obtain ⟨i, q, -, -, -, hq⟩ := fst_gwaitSeg hx
     rw [hq]
     exact ⟨rfl, rfl⟩
   · obtain ⟨i, -, ⟨q, J, -, hq⟩ | ⟨a, j, hq⟩⟩ := fst_extSeg hx <;> rw [hq] <;> exact ⟨rfl, rfl⟩
@@ -272,6 +286,16 @@ theorem nodup_cnotSeg (t : Fin T) : ((E.cnotSeg t).map Prod.fst).Nodup := by
   · refine nodup_fst_ite fun _ => ?_
     rw [map_fst_cnotProg]
     exact nodup_map_toList fun a b h => by simpa [cellD] using h
+
+omit [Fintype CX] [Fintype CZ] [DecidableEq CX] [DecidableEq CZ] in
+theorem nodup_linkSeg (t : Fin T) : ((E.linkSeg t).map Prod.fst).Nodup := by
+  by_cases h : ∃ k e, E.LinkAt t k e
+  · obtain ⟨k, e, h⟩ := h
+    rw [E.linkSeg_eq h, map_fst_cnotProg]
+    exact nodup_map_toList fun a b h => by simpa [cellD] using h
+  · push Not at h
+    rw [E.linkSeg_eq_nil h]
+    exact List.nodup_nil
 
 omit [Fintype CX] [Fintype CZ] [DecidableEq CX] [DecidableEq CZ] in
 theorem nodup_gwaitSeg (t : Fin T) : ((E.gwaitSeg t).map Prod.fst).Nodup := by
@@ -374,12 +398,19 @@ theorem nodup_roundProg (t : Fin T) : ((E.roundProg t).map Prod.fst).Nodup := by
     obtain ⟨i, -, ⟨q, J, hJ, hq⟩ | ⟨a, j, hq⟩⟩ := fst_extSeg hx <;> rw [hq]
     · simp [labKind, cellD, hJ.ne]
     · rfl
-  have hk2 : ∀ x ∈ E.cnotSeg t, E.labKind x.1 = 2 ∧
+  have hk2 : ∀ x ∈ E.cnotSeg t, E.labKind x.1 = 2 ∧ (∃ k, E.CnotAt t k) ∧
       ∃ i : Fin B, E.labIdx x.1 = i ∧ E.InCnot t i := by
     intro x hx
     obtain ⟨k, q, hk, hq⟩ := fst_cnotSeg hx
     rw [hq]
-    exact ⟨by simp [labKind, cellD, gateJ], _, rfl, k, hk, Or.inl rfl⟩
+    exact ⟨by simp [labKind, cellD, gateJ], ⟨k, hk⟩, _, rfl, k, hk, Or.inl rfl⟩
+  have hkl : ∀ x ∈ E.linkSeg t, E.labKind x.1 = 2 ∧ (∀ k, ¬ E.CnotAt t k) ∧
+      ∃ i : Fin B, E.labIdx x.1 = i ∧ E.InLink t i := by
+    intro x hx
+    obtain ⟨k, e, q, hk, hq⟩ := fst_linkSeg hx
+    rw [hq]
+    exact ⟨by simp [labKind, cellD, gateJ], fun k' hk' => E.not_linkAt_of_cnotAt hk' hk,
+      _, rfl, k, e, hk, Or.inl rfl⟩
   have hk0 : ∀ x ∈ E.readSeg t, E.labKind x.1 = 0 := by
     intro x hx
     obtain ⟨i, q, -, hq⟩ := fst_readSeg hx
@@ -388,44 +419,57 @@ theorem nodup_roundProg (t : Fin T) : ((E.roundProg t).map Prod.fst).Nodup := by
   have hk1 : ∀ x ∈ E.injSeg t, E.labKind x.1 = 1 := by
     intro x hx
     obtain ⟨c, -, ⟨o, ho⟩ | ⟨pr, ho⟩ | ⟨o, ho⟩⟩ := fst_injSeg hx <;> rw [ho] <;> rfl
+  have hk01 : ∀ x ∈ E.readSeg t ++ E.injSeg t, E.labKind x.1 ≤ 1 := by
+    intro x hx
+    rcases List.mem_append.1 hx with hx | hx
+    · rw [hk0 x hx]
+      omega
+    · rw [hk1 x hx]
   refine nodup_fst_append (nodup_fst_append (nodup_fst_append (nodup_fst_append
-    (E.nodup_readSeg t) (E.nodup_injSeg t) (fun l => E.labKind l = 0) hk0 ?_)
-    (E.nodup_cnotSeg t) (fun l => E.labKind l ≤ 1) ?_ ?_)
-    (E.nodup_gwaitSeg t) (fun l => E.labKind l ≤ 1 ∨ ∃ i : Fin B, E.labIdx l = i ∧ E.InCnot t i)
+    (nodup_fst_append (E.nodup_readSeg t) (E.nodup_injSeg t) (fun l => E.labKind l = 0) hk0 ?_)
+    (E.nodup_cnotSeg t) (fun l => E.labKind l ≤ 1) hk01 ?_)
+    (E.nodup_linkSeg t) (fun l => E.labKind l ≤ 1 ∨ ∃ k, E.CnotAt t k) ?_ ?_)
+    (E.nodup_gwaitSeg t)
+    (fun l => E.labKind l ≤ 1 ∨ ∃ i : Fin B, E.labIdx l = i ∧ (E.InCnot t i ∨ E.InLink t i))
     ?_ ?_) (E.nodup_extSeg t) (fun l => E.labKind l ≤ 2) ?_ ?_
   · intro x hx
     rw [hk1 x hx]
     omega
   · intro x hx
-    rcases List.mem_append.1 hx with hx | hx
-    · rw [hk0 x hx]
-      omega
-    · rw [hk1 x hx]
-  · intro x hx
     rw [(hk2 x hx).1]
     omega
   · intro x hx
     rcases List.mem_append.1 hx with hx | hx
-    · rcases List.mem_append.1 hx with hx | hx
-      · exact Or.inl (by rw [hk0 x hx]; omega)
-      · exact Or.inl (by rw [hk1 x hx])
-    · exact Or.inr (hk2 x hx).2
+    · exact Or.inl (hk01 x hx)
+    · exact Or.inr (hk2 x hx).2.1
   · intro x hx
-    obtain ⟨i, q, -, hi, hq⟩ := fst_gwaitSeg hx
+    rintro (h | ⟨k, hk⟩)
+    · rw [(hkl x hx).1] at h
+      omega
+    · exact (hkl x hx).2.1 k hk
+  · intro x hx
+    rcases List.mem_append.1 hx with hx | hx
+    · rcases List.mem_append.1 hx with hx | hx
+      · exact Or.inl (hk01 x hx)
+      · obtain ⟨i, hi, h⟩ := (hk2 x hx).2.2
+        exact Or.inr ⟨i, hi, Or.inl h⟩
+    · obtain ⟨i, hi, h⟩ := (hkl x hx).2.2
+      exact Or.inr ⟨i, hi, Or.inr h⟩
+  · intro x hx
+    obtain ⟨i, q, -, hi, hi', hq⟩ := fst_gwaitSeg hx
     rw [hq]
-    rintro (h | ⟨i', hi', h'⟩)
+    rintro (h | ⟨i', hi'', h' | h'⟩)
     · simp [labKind, cellD, gateJ] at h
-    · exact hi (Fin.ext hi' ▸ h')
+    · exact hi (Fin.ext hi'' ▸ h')
+    · exact hi' (Fin.ext hi'' ▸ h')
   · intro x hx
     rcases List.mem_append.1 hx with hx | hx
     · rcases List.mem_append.1 hx with hx | hx
       · rcases List.mem_append.1 hx with hx | hx
-        · rw [hk0 x hx]
-          omega
-        · rw [hk1 x hx]
-          omega
-      · rw [(hk2 x hx).1]
-    · obtain ⟨i, q, -, -, hq⟩ := fst_gwaitSeg hx
+        · exact (hk01 x hx).trans (by omega)
+        · rw [(hk2 x hx).1]
+      · rw [(hkl x hx).1]
+    · obtain ⟨i, q, -, -, -, hq⟩ := fst_gwaitSeg hx
       rw [hq]
       simp [labKind, cellD, gateJ]
   · intro x hx
@@ -504,14 +548,18 @@ theorem prepFirst_roundProg {S : Set (Qubit B T Q CX CZ)} (hS : ∀ iq, Sum.inl 
     · exact prepFirst_waitProg _ _ _ _
     · trivial
   unfold roundProg
-  refine prepFirst_append' (prepFirst_append' (prepFirst_append' (prepFirst_append' ?_ ?_) ?_)
-    ?_) ?_
+  refine prepFirst_append' (prepFirst_append' (prepFirst_append' (prepFirst_append'
+    (prepFirst_append' ?_ ?_) ?_) ?_) ?_) ?_
   · exact prepFirst_flatMap fun i _ => prepFirst_ite fun _ =>
       prepFirst_measProg _ _ fun q _ => hS _
   · exact prepFirst_flatMap fun c _ => prepFirst_ite fun _ =>
       prepFirst_append' (prepFirst_encProg _ _ _ _ _) (prepFirst_waitProg _ _ _ _)
   · exact prepFirst_flatMap fun k _ => prepFirst_ite fun _ =>
       prepFirst_cnotProg _ _ _ _ fun q _ => ⟨hS _, hS _⟩
+  · refine prepFirst_flatMap fun k _ => prepFirst_flatMap fun e _ => ?_
+    split_ifs
+    · exact prepFirst_cnotProg _ _ _ _ fun q _ => ⟨hS _, hS _⟩
+    · trivial
   · exact prepFirst_flatMap fun i _ => prepFirst_ite fun _ => prepFirst_waitProg _ _ _ _
   · exact prepFirst_flatMap fun i _ => prepFirst_ite fun _ => prepFirst_append'
       (prepFirst_append' (prepFirst_flatMap fun J _ => hI i J)

@@ -148,7 +148,8 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
 of the physical Bell records (`Spec.physBellRec`) and final records (`Spec.physFinalRec`) of a
 block live at the end is `idealOut` of the noiseless Bell records and final points of the tape
 quantities. -/
-theorem idealOut_phys_eq (hd : E.InjDisj) (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
+theorem idealOut_phys_eq (hd : E.InjDisj) (hL : E.LinkLive)
+    (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (ω : E.Lab → Bool) (hcnot : ∀ k : Fin Nt, E.CnotAt (E.chain.period * k + 1) k)
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
     (hΓ : ∀ k, ∀ s ∈ E.stab, Γ k s ∈ E.stab) (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
@@ -161,11 +162,11 @@ theorem idealOut_phys_eq (hd : E.InjDisj) (hcomm : ∀ c c', ∑ q, E.HX c q * E
   refine idealOut_congr E.chain Γ rd F0 E.stab
     ((LinearCode.ofGenerator E.HZ).comap Symp.x) hΓ
     (fun e F hF i => TeleChain.linkSymp_mem_sumStab _ _ e F hF i) (fun s hs => (E.mem_stab.1 hs).1)
-    (fun s hs => ?_) (fun k => E.physBellRec_add_idealRec_mem hd hcomm ω (hcnot k)) ?_
+    (fun s hs => ?_) (fun k => E.physBellRec_add_idealRec_mem hd hL hcomm ω (hcnot k)) ?_
   · rw [hrdx]
     exact hrd _ (E.mem_stab.2 ⟨hs, by rw [Symp.z_mk]; exact Submodule.zero_mem _⟩)
   · rw [Submodule.mem_comap, map_add]
-    exact E.physFinalRec_add_idealRun_mem hd ω hr
+    exact E.physFinalRec_add_idealRun_mem hd hL ω hr
 
 end Spec
 

@@ -16,49 +16,64 @@ that protocol (`SingleShotCSS.CSSProtocol.PhysBound`). This file turns a logical
 fixed class into a protocol of the family and proves that this Born law, read out, is the output
 law of the logical circuit.
 
-The class: sequential circuits of logical controlled-NOT gates, each between two logical qubits
-of one block (`SingleShotCSS.InBlockCnot`), on `2 Np` data blocks of `hgp(H, H)` with the logical
-qubits of a logical basis (`CSSCode.LogicalBasis`; every CSS code has one, by
-`CSSCode.exists_logicalVectors` and `CSSCode.LogicalBasis.ofPairing`), started from a product of
-logical `|0⟩` and `|+⟩` states (`inp i k = true` for `|+⟩`) and measured at the end in the logical
-`Z` basis. Its output law `SingleShotCSS.cnotLaw inp C` is the Born law of the permutation
-`SingleShotCSS.cnotCirc C` of the logical bits applied to the logical CSS state
-`SingleShotCSS.inputSpace inp`.
+The class: sequential circuits of logical controlled-NOT gates, each between two distinct logical
+qubits of the data blocks, in one block or in two (`SingleShotCSS.LogicalCnot`), on `2 Np` data
+blocks of `hgp(H, H)` with the logical qubits of a logical basis (`CSSCode.LogicalBasis`; every
+CSS code has one, by `CSSCode.exists_logicalVectors` and `CSSCode.LogicalBasis.ofPairing`),
+started from a product of logical `|0⟩` and `|+⟩` states (`inp i k = true` for `|+⟩`) and
+measured at the end in the logical `Z` basis. Its output law `SingleShotCSS.cnotLaw inp C` is the
+Born law of the permutation `SingleShotCSS.cnotCirc C` of the logical bits applied to the logical
+CSS state `SingleShotCSS.inputSpace inp`.
+
+Every logical CNOT is first written as a list of steps (`SingleShotCSS.LogicalCnot.steps`), each
+a logical CNOT within one block or the transversal CNOT between two blocks
+(`SingleShotCSS.CnotStep`; Gottesman §6, line 439: a transversal CNOT between two blocks of a CSS
+code is a logical CNOT between corresponding logical qubits). Between two blocks `a ≠ b` the CNOT
+from qubit `i` of `a` to qubit `j ≠ i` of `b` is the transversal CNOT, the in-block CNOT from `i`
+to `j` on `a`, the transversal CNOT and the in-block CNOT again (`SingleShotCSS.crossSteps`);
+from qubit `i` to qubit `i` it is the same through another qubit `k` of `a`
+(`SingleShotCSS.sameSteps`), or the transversal CNOT alone when `i` is the only logical qubit.
+A logical CNOT takes at most ten steps.
 
 The compiled protocol (`SingleShotCSSFamily.cnotProtocol`) holds data block `i` on block `i`,
 initialised in the pairs `(2 j, 2 j + 1)` by the pair code of the two input states, and keeps the
-blocks `2 Np` and `2 Np + 1` free. Gate `n` of the circuit takes two steps: its data block is
-teleported through the ancilla of the logical CNOT onto block `2 Np + 1` (Gottesman §6,
-lines 441–443), then teleported back through an encoded Bell pair. A final identity gate on
-block `0` makes the number `2 (|C| + 1)` of steps positive.
+blocks `2 Np` and `2 Np + 1` free. Step `n` takes two protocol steps: its block is teleported
+through the ancilla of its in-block CNOT, or of the identity for a transversal CNOT, onto block
+`2 Np + 1` (Gottesman §6, lines 441–443), then teleported back through an encoded Bell pair,
+followed by the link of the transversal CNOT between the two data blocks, if any. A final
+identity step on block `0` makes the number of protocol steps positive.
 
 ## Main definitions
 
-* `SingleShotCSS.InBlockCnot`, `SingleShotCSS.cnotCirc`, `SingleShotCSS.inputSpace`,
-  `SingleShotCSS.cnotLaw`: in-block logical CNOT circuits and their output laws.
+* `SingleShotCSS.LogicalCnot`, `SingleShotCSS.cnotCirc`, `SingleShotCSS.inputSpace`,
+  `SingleShotCSS.cnotLaw`: logical CNOT circuits and their output laws.
+* `SingleShotCSS.InBlockCnot`, `SingleShotCSS.CnotStep`, `SingleShotCSS.stepCirc`,
+  `SingleShotCSS.LogicalCnot.steps`: the steps of the compiled circuits.
 * `SingleShotCSS.logZRead`: the logical `Z` read-out of a logical basis on `C_Z^⊥ / C_X`.
-* `SingleShotCSS.CnotCompile.tele`, `SingleShotCSS.CnotCompile.gate`,
-  `SingleShotCSS.CnotCompile.initCode`: the schedule, gates and initial pairs of the compiled
-  protocol; `SingleShotCSSFamily.cnotProtocol`: the compiled protocol.
+* `SingleShotCSS.CnotCompile.tele`, `SingleShotCSS.CnotCompile.link`,
+  `SingleShotCSS.CnotCompile.gate`, `SingleShotCSS.CnotCompile.initCode`: the schedule, links,
+  gates and initial pairs of the compiled protocol; `SingleShotCSSFamily.cnotProtocol`: the
+  compiled protocol.
 
 ## Main statements
 
+* `SingleShotCSS.stepCirc_flatMap_steps`: the steps of a circuit act as the circuit.
 * `SingleShotCSS.CnotCompile.isWellScheduled_tele`: the compiled schedule is well formed.
 * `SingleShotCSS.CnotCompile.pushforward_readData_born`: the Born law of the logical circuit of
-  the compiled protocol, read by `logZRead` on the data blocks, is `cnotLaw inp C`.
+  the compiled protocol, read by `logZRead` on the data blocks, is the Born law of the steps.
 * `SingleShotCSSFamily.exists_protocol_of_cnotCircuit`: for every circuit of the class within the
   budget, the compiled protocol is well scheduled, has syndrome-free initial pairs, satisfies
   `PhysGuarantee`, and the ideal law of `PhysBound`, read by `logZRead` on the data blocks, is
   `cnotLaw inp C`.
 
-**Scope restriction (in-block CNOT circuits, `|0⟩`/`|+⟩` product inputs, `Z` read-out, tower
-budget):** the logical circuits are those above, a strict subclass of the sequential circuits of
-Gottesman's Theorem 1 (only logical CNOT gates, each within one block). The
-circuit acts on the `2 Np k` logical qubits of `2 Np ≤ B - 2` data blocks, which can be chosen to
-be at least `W - 3 k` of the `W ≤ B k` logical qubits; the `2 (|C| + 1)` gate towers and the `Np`
-initial towers must satisfy `2 (|C| + 1) + Np ≤ W ^ βt`. The restrictions of
-`constant_overhead_protocol_phys` stated in `FTQCLean/FT/HGPSingleShotPhysGuarantee.lean` apply.
-Documented in `docs/paper-gaps/gottesman_unencoding.tex`.
+**Scope restriction (CNOT circuits, `|0⟩`/`|+⟩` product inputs, `Z` read-out, tower budget):**
+the logical circuits are those above, a strict subclass of the sequential circuits of Gottesman's
+Theorem 1 (only logical CNOT gates). The circuit acts on the `2 Np k` logical qubits of
+`2 Np ≤ B - 2` data blocks, which can be chosen to be at least `W - 3 k` of the `W ≤ B k` logical
+qubits; the at most `20 |C| + 2` gate towers and the `Np` initial towers must satisfy
+`20 |C| + 2 + Np ≤ W ^ βt`. The restrictions of `constant_overhead_protocol_phys` stated in
+`FTQCLean/FT/HGPSingleShotPhysGuarantee.lean` apply. Documented in
+`docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Theorem 1 and §§5–7.
@@ -102,27 +117,263 @@ theorem bits_apply (g : InBlockCnot Bd K) (x : Fin Bd → K → F2) (i : Fin Bd)
     simp [cnotLin_apply]
   · simp [h]
 
+/-- The action of an in-block CNOT on one logical bit. -/
+theorem bits_apply_apply (g : InBlockCnot Bd K) (x : Fin Bd → K → F2) (i : Fin Bd) (k : K) :
+    g.bits x i k = if i = g.blk ∧ k = g.tgt then x i k + x g.blk g.ctrl else x i k := by
+  rw [bits_apply]
+  by_cases hi : i = g.blk
+  · subst hi
+    by_cases hk : k = g.tgt
+    · subst hk
+      simp [cnotLin_apply]
+    · simp [cnotLin_apply, hk]
+  · simp [hi]
+
 end InBlockCnot
+
+/-- **A step of a compiled CNOT circuit**: a logical controlled-NOT within one block, or the
+transversal CNOT from block `a` to block `b`, which applies the logical controlled-NOT from every
+logical qubit of `a` to the same logical qubit of `b` (Gottesman `arXiv:1310.2984v3`, §6,
+line 439). -/
+inductive CnotStep (Bd : ℕ) (K : Type) where
+  /-- A logical controlled-NOT within one block. -/
+  | inBlock (g : InBlockCnot Bd K)
+  /-- The transversal CNOT from block `a` to block `b`. -/
+  | trans (a b : Fin Bd) (hab : a ≠ b)
+
+namespace CnotStep
+
+variable {Bd : ℕ} {K : Type}
+
+/-- The block teleported by a step: the block of an in-block CNOT, the control block of a
+transversal CNOT. -/
+def blk : CnotStep Bd K → Fin Bd
+  | inBlock g => g.blk
+  | trans a _ _ => a
+
+/-- The control and target blocks of the transversal CNOT of a step, if any. -/
+def link : CnotStep Bd K → Option (Fin Bd × Fin Bd)
+  | inBlock _ => none
+  | trans a b _ => some (a, b)
+
+/-- The two blocks of a transversal CNOT are distinct. -/
+theorem link_ne : ∀ (s : CnotStep Bd K) (e : Fin Bd × Fin Bd), s.link = some e → e.1 ≠ e.2
+  | inBlock _, _, h => nomatch h
+  | trans _ _ hab, _, h => by
+    cases h
+    exact hab
+
+variable [DecidableEq K]
+
+/-- **The action of a step on the logical bits.** -/
+def bits : CnotStep Bd K → (Fin Bd → K → F2) ≃ₗ[F2] (Fin Bd → K → F2)
+  | inBlock g => g.bits
+  | trans a b hab => LinearEquiv.ofInvolutive (TeleChain.linkLin (a, b))
+      (TeleChain.linkLin_involutive (e := (a, b)) hab)
+
+/-- The action of a transversal CNOT on one logical bit. -/
+theorem bits_trans_apply (a b : Fin Bd) (hab : a ≠ b) (x : Fin Bd → K → F2) (i : Fin Bd)
+    (k : K) : (trans a b hab).bits x i k = if i = b then x i k + x a k else x i k := by
+  have e : (trans a b hab).bits x = TeleChain.linkAdd false (a, b) x := rfl
+  rw [e]
+  simp only [TeleChain.linkAdd, TeleChain.linkPair, Bool.false_eq_true, ↓reduceIte]
+  split_ifs <;> rfl
+
+/-- The action of an in-block step on one logical bit. -/
+theorem bits_inBlock_apply (g : InBlockCnot Bd K) (x : Fin Bd → K → F2) (i : Fin Bd) (k : K) :
+    (inBlock g).bits x i k = if i = g.blk ∧ k = g.tgt then x i k + x g.blk g.ctrl else x i k :=
+  g.bits_apply_apply x i k
+
+end CnotStep
+
+/-- **A logical controlled-NOT** between two distinct logical qubits of the data blocks
+(Gottesman `arXiv:1310.2984v3`, Theorem 1 and §6, lines 439–443): from the logical qubit `ctrl`
+of block `cblk` to the logical qubit `tgt` of block `tblk`. -/
+structure LogicalCnot (Bd : ℕ) (K : Type) where
+  /-- The block of the control. -/
+  cblk : Fin Bd
+  /-- The control qubit. -/
+  ctrl : K
+  /-- The block of the target. -/
+  tblk : Fin Bd
+  /-- The target qubit. -/
+  tgt : K
+  /-- The control and the target are distinct. -/
+  ne : (cblk, ctrl) ≠ (tblk, tgt)
+
+namespace LogicalCnot
+
+variable {Bd : ℕ} {K : Type} [DecidableEq K]
+
+/-- **The action of a logical CNOT on the logical bits**:
+`x ↦ x + x_{cblk, ctrl} e_{tblk, tgt}`. -/
+def bits (g : LogicalCnot Bd K) : (Fin Bd → K → F2) ≃ₗ[F2] (Fin Bd → K → F2) :=
+  cnotEquiv (f := LinearMap.proj g.ctrl ∘ₗ LinearMap.proj g.cblk)
+    (t := Pi.single g.tblk (Pi.single g.tgt 1)) (by
+      simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.coe_proj, Function.eval]
+      by_cases h : g.cblk = g.tblk
+      · have hk : g.ctrl ≠ g.tgt := fun hk => g.ne (Prod.ext h hk)
+        rw [h, Pi.single_eq_same, Pi.single_eq_of_ne hk]
+      · rw [Pi.single_eq_of_ne h, Pi.zero_apply])
+
+/-- The action of a logical CNOT on one logical bit. -/
+theorem bits_apply (g : LogicalCnot Bd K) (x : Fin Bd → K → F2) (i : Fin Bd) (k : K) :
+    g.bits x i k = if i = g.tblk ∧ k = g.tgt then x i k + x g.cblk g.ctrl else x i k := by
+  rw [bits, ← LinearEquiv.coe_toLinearMap, cnotEquiv_toLinearMap, cnotLin_apply]
+  by_cases hi : i = g.tblk
+  · subst hi
+    by_cases hk : k = g.tgt
+    · subst hk
+      simp
+    · simp [hk]
+  · simp [hi]
+
+end LogicalCnot
 
 section Circuit
 
 variable {Bd : ℕ} {K : Type} [DecidableEq K]
 
-/-- The action on the logical bits of an optional gate; `none` acts as the identity. -/
-def optBits : Option (InBlockCnot Bd K) → (Fin Bd → K → F2) ≃ₗ[F2] (Fin Bd → K → F2)
+/-- **The action of a list of steps on the logical bits**, applied in order. -/
+def stepCirc : List (CnotStep Bd K) → (Fin Bd → K → F2) ≃ₗ[F2] (Fin Bd → K → F2)
+  | [] => LinearEquiv.refl F2 _
+  | s :: l => s.bits.trans (stepCirc l)
+
+/-- The action of a concatenation of lists of steps. -/
+theorem stepCirc_append (l₁ l₂ : List (CnotStep Bd K)) (x : Fin Bd → K → F2) :
+    stepCirc (l₁ ++ l₂) x = stepCirc l₂ (stepCirc l₁ x) := by
+  induction l₁ generalizing x with
+  | nil => rfl
+  | cons s l ih => exact ih (s.bits x)
+
+/-- The action on the logical bits of an optional step; `none` acts as the identity. -/
+def optBits : Option (CnotStep Bd K) → (Fin Bd → K → F2) ≃ₗ[F2] (Fin Bd → K → F2)
   | none => LinearEquiv.refl F2 _
-  | some g => g.bits
+  | some s => s.bits
 
-/-- **The logical CNOT circuit** of a list of gates: their actions on the logical bits, applied in
-order. -/
-def cnotCirc (C : List (InBlockCnot Bd K)) : (Fin Bd → K → F2) ≃ₗ[F2] (Fin Bd → K → F2) :=
-  C.foldl (fun e g => e.trans g.bits) (LinearEquiv.refl F2 _)
-
-/-- The circuit of the first `n + 1` gates is gate `n` after the circuit of the first `n`. -/
-theorem cnotCirc_take_succ (C : List (InBlockCnot Bd K)) (n : ℕ) (x : Fin Bd → K → F2) :
-    cnotCirc (C.take (n + 1)) x = optBits C[n]? (cnotCirc (C.take n) x) := by
-  rw [List.take_add_one, cnotCirc, cnotCirc, List.foldl_append]
+/-- The first `n + 1` steps are step `n` after the first `n`. -/
+theorem stepCirc_take_succ (C : List (CnotStep Bd K)) (n : ℕ) (x : Fin Bd → K → F2) :
+    stepCirc (C.take (n + 1)) x = optBits C[n]? (stepCirc (C.take n) x) := by
+  rw [List.take_add_one, stepCirc_append]
   cases C[n]? <;> rfl
+
+/-- **The logical CNOT circuit** of a list of logical CNOTs: their actions on the logical bits,
+applied in order. -/
+def cnotCirc : List (LogicalCnot Bd K) → (Fin Bd → K → F2) ≃ₗ[F2] (Fin Bd → K → F2)
+  | [] => LinearEquiv.refl F2 _
+  | g :: C => g.bits.trans (cnotCirc C)
+
+/-- Close an identity of sums of bits in `F2` in which every summand occurs once on one side
+and the others cancel in pairs. -/
+local macro "f2_cancel" : tactic =>
+  `(tactic| (ring_nf; simp only [show (2 : F2) = 0 from rfl, show (3 : F2) = 1 from rfl,
+    show (4 : F2) = 0 from rfl, mul_zero, mul_one, add_zero, zero_add]))
+
+/-- **The steps of a logical CNOT between two blocks**, from qubit `i` of block `a` to qubit
+`j ≠ i` of block `b ≠ a`: the transversal CNOT from `a` to `b`, the in-block CNOT from `i` to `j`
+on `a`, the transversal CNOT again and the in-block CNOT again. The two transversal CNOTs add
+block `a` before and after the change of its qubit `j` to block `b`, so that only qubit `i` of
+`a` is added, to qubit `j` of `b`. -/
+def crossSteps (a b : Fin Bd) (hab : a ≠ b) (i j : K) (hij : i ≠ j) : List (CnotStep Bd K) :=
+  [.trans a b hab, .inBlock ⟨a, i, j, hij⟩, .trans a b hab, .inBlock ⟨a, i, j, hij⟩]
+
+/-- In `F2` adding a bit twice is adding nothing. -/
+private theorem f2_add_add_self (u v : F2) : u + v + v = u := by
+  rw [add_assoc, CharTwo.add_self_eq_zero, add_zero]
+
+/-- The steps `crossSteps` act as the logical CNOT from qubit `i` of `a` to qubit `j` of `b`. -/
+theorem stepCirc_crossSteps (a b : Fin Bd) (hab : a ≠ b) (i j : K) (hij : i ≠ j)
+    (x : Fin Bd → K → F2) (c : Fin Bd) (k : K) :
+    stepCirc (crossSteps a b hab i j hij) x c k =
+      if c = b ∧ k = j then x c k + x a i else x c k := by
+  simp only [crossSteps, stepCirc, LinearEquiv.trans_apply, LinearEquiv.refl_apply,
+    CnotStep.bits_trans_apply, CnotStep.bits_inBlock_apply]
+  split_ifs <;> subst_vars <;>
+  simp_all only [and_false, and_self, and_true, false_and, implies_true, ne_eq, not_and,
+    not_false_eq_true, not_true_eq_false, true_and] <;>
+  f2_cancel
+
+/-- **The steps of a logical CNOT between two blocks and one qubit** `i`, from block `a` to block
+`b ≠ a`, through another qubit `k ≠ i`: the in-block CNOT from `i` to `k` on `a`, the steps
+`crossSteps` from qubit `k` of `a` to qubit `i` of `b`, the in-block CNOT again and `crossSteps`
+again. The first pass adds the old and the new value of qubit `k` of `a` to qubit `i` of `b`, the
+second the old value only. -/
+def sameSteps (a b : Fin Bd) (hab : a ≠ b) (i k : K) (hk : k ≠ i) : List (CnotStep Bd K) :=
+  [.inBlock ⟨a, i, k, hk.symm⟩] ++ crossSteps a b hab k i hk ++
+    ([.inBlock ⟨a, i, k, hk.symm⟩] ++ crossSteps a b hab k i hk)
+
+/-- The steps `sameSteps` act as the logical CNOT from qubit `i` of `a` to qubit `i` of `b`. -/
+theorem stepCirc_sameSteps (a b : Fin Bd) (hab : a ≠ b) (i k' : K) (hk : k' ≠ i)
+    (x : Fin Bd → K → F2) (c : Fin Bd) (k : K) :
+    stepCirc (sameSteps a b hab i k' hk) x c k =
+      if c = b ∧ k = i then x c k + x a i else x c k := by
+  simp only [sameSteps, stepCirc_append, stepCirc_crossSteps, stepCirc, LinearEquiv.trans_apply,
+    LinearEquiv.refl_apply, CnotStep.bits_inBlock_apply]
+  split_ifs <;>
+  simp_all only [and_self, and_true, implies_true, ne_eq, not_and, not_false_eq_true,
+    not_true_eq_false, true_and] <;>
+  f2_cancel
+
+variable [Fintype K]
+
+/-- **The steps of a logical CNOT**: one in-block CNOT within one block; `crossSteps` between
+two blocks and two qubits `i ≠ j`; `sameSteps` through another qubit between two blocks and one
+qubit, or the transversal CNOT when that qubit is the only logical qubit. -/
+noncomputable def LogicalCnot.steps (g : LogicalCnot Bd K) : List (CnotStep Bd K) :=
+  if h : g.cblk = g.tblk then [.inBlock ⟨g.cblk, g.ctrl, g.tgt, fun e => g.ne (Prod.ext h e)⟩]
+  else if hk : g.ctrl = g.tgt then
+    if hK : ∃ k, k ≠ g.tgt then sameSteps g.cblk g.tblk h g.tgt hK.choose hK.choose_spec
+    else [.trans g.cblk g.tblk h]
+  else crossSteps g.cblk g.tblk h g.ctrl g.tgt hk
+
+/-- A logical CNOT takes at most ten steps. -/
+theorem LogicalCnot.length_steps_le (g : LogicalCnot Bd K) : g.steps.length ≤ 10 := by
+  unfold LogicalCnot.steps
+  split_ifs <;> simp [crossSteps, sameSteps]
+
+/-- **The steps of a logical CNOT act as the logical CNOT.** -/
+theorem LogicalCnot.stepCirc_steps (g : LogicalCnot Bd K) (x : Fin Bd → K → F2) :
+    stepCirc g.steps x = g.bits x := by
+  funext c k
+  rw [LogicalCnot.bits_apply]
+  obtain ⟨cb, i, tb, j, hne⟩ := g
+  by_cases h : cb = tb
+  · subst h
+    simp only [LogicalCnot.steps, ↓reduceDIte, stepCirc, LinearEquiv.trans_apply,
+      LinearEquiv.refl_apply, CnotStep.bits_inBlock_apply]
+  · by_cases hij : i = j
+    · subst hij
+      by_cases hK : ∃ k', k' ≠ i
+      · simp only [LogicalCnot.steps, h, hK, ↓reduceDIte]
+        rw [stepCirc_sameSteps]
+      · have hall : ∀ k', k' = i := fun k' => by_contra fun hki => hK ⟨k', hki⟩
+        simp only [LogicalCnot.steps, h, hK, ↓reduceDIte, stepCirc, LinearEquiv.trans_apply,
+          LinearEquiv.refl_apply, CnotStep.bits_trans_apply]
+        by_cases hc : c = tb
+        · simp [hc, hall k]
+        · simp [hc]
+    · simp only [LogicalCnot.steps, h, hij, ↓reduceDIte]
+      rw [stepCirc_crossSteps]
+
+/-- **The compiled steps of a logical CNOT circuit act as the circuit.** -/
+theorem stepCirc_flatMap_steps (C : List (LogicalCnot Bd K)) :
+    stepCirc (C.flatMap LogicalCnot.steps) = cnotCirc C := by
+  refine LinearEquiv.ext fun x => ?_
+  induction C generalizing x with
+  | nil => rfl
+  | cons g C ih =>
+    rw [List.flatMap_cons, stepCirc_append, g.stepCirc_steps]
+    exact ih (g.bits x)
+
+/-- A logical CNOT circuit compiles to at most ten steps per gate. -/
+theorem length_flatMap_steps_le (C : List (LogicalCnot Bd K)) :
+    (C.flatMap LogicalCnot.steps).length ≤ 10 * C.length := by
+  induction C with
+  | nil => simp
+  | cons g C ih =>
+    rw [List.flatMap_cons, List.length_append, List.length_cons]
+    have := g.length_steps_le
+    omega
 
 /-- **The logical input state** as a subspace of logical bit strings: the strings vanishing on the
 logical qubits prepared in `|0⟩` (`inp i k = false`). Its logical CSS state is the product of the
@@ -130,7 +381,7 @@ logical qubits prepared in `|0⟩` (`inp i k = false`). Its logical CSS state is
 def inputSpace (inp : Fin Bd → K → Bool) : Submodule F2 (Fin Bd → K → F2) :=
   Submodule.pi Set.univ fun i => Submodule.pi {k | inp i k = false} fun _ => ⊥
 
-omit [DecidableEq K] in
+omit [DecidableEq K] [Fintype K] in
 /-- Membership in the input subspace, coordinatewise. -/
 theorem mem_inputSpace {inp : Fin Bd → K → Bool} {x : Fin Bd → K → F2} :
     x ∈ inputSpace inp ↔ ∀ i k, inp i k = false → x i k = 0 := by
@@ -138,12 +389,12 @@ theorem mem_inputSpace {inp : Fin Bd → K → Bool} {x : Fin Bd → K → F2} :
 
 /-- **The output law of a logical CNOT circuit**: the Born law, in the logical computational
 basis, of the circuit `cnotCirc C` applied to the logical CSS state of `inputSpace inp`. -/
-noncomputable def cnotLaw [Fintype K] (inp : Fin Bd → K → Bool) (C : List (InBlockCnot Bd K)) :
+noncomputable def cnotLaw (inp : Fin Bd → K → Bool) (C : List (LogicalCnot Bd K)) :
     (Fin Bd → K → F2) → ℝ :=
   fun x => ‖LogicalCSS.permVec (cnotCirc C) (LogicalCSS.cssVec (inputSpace inp)) x‖ ^ 2
 
 variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
-  {H : Matrix κ ι F2} [Fintype K]
+  {H : Matrix κ ι F2}
 
 /-- **The logical `Z` read-out of a logical basis** on the logical `X` space `C_Z^⊥ / C_X`: the
 class of `c` gives the bits `lz k ⬝ c`. -/
@@ -161,13 +412,14 @@ theorem logZRead_mk (LB : (hgpEngineCode H).LogicalBasis K) (c : ↥(hgpEngineCo
     logZRead LB (Submodule.Quotient.mk c) = fun k => LB.lz k ⬝ᵥ (c : Qb κ ι → F2) :=
   rfl
 
-/-- **The logical CSS gate of an optional in-block CNOT** (Gottesman `arXiv:1310.2984v3`, §6,
-line 443): `HGPCSSGate.logicalCnot` with the logical `X` operator of the target and the logical
-`Z` operator of the control; the identity for `none`. -/
-def cnotGate (LB : (hgpEngineCode H).LogicalBasis K) : Option (InBlockCnot Bd K) → HGPCSSGate H
-  | none => HGPCSSGate.identity H
-  | some g => HGPCSSGate.logicalCnot (LB.lx_mem g.tgt) (LB.lz_mem g.ctrl)
+/-- **The logical CSS gate of an optional step** (Gottesman `arXiv:1310.2984v3`, §6, line 443):
+for an in-block CNOT, `HGPCSSGate.logicalCnot` with the logical `X` operator of the target and
+the logical `Z` operator of the control; the identity for a transversal CNOT, which is applied by
+a link, and for `none`. -/
+def cnotGate (LB : (hgpEngineCode H).LogicalBasis K) : Option (CnotStep Bd K) → HGPCSSGate H
+  | some (.inBlock g) => HGPCSSGate.logicalCnot (LB.lx_mem g.tgt) (LB.lz_mem g.ctrl)
       (LB.dotProduct_of_ne g.tgt g.ctrl g.ctrl_ne_tgt.symm)
+  | _ => HGPCSSGate.identity H
 
 /-- The identity gate acts trivially on the logical `X` space. -/
 theorem logMe_identity (x : LogX H) : logMe (HGPCSSGate.identity H) x = x := by
@@ -178,7 +430,7 @@ theorem logMe_identity (x : LogX H) : logMe (HGPCSSGate.identity H) x = x := by
 target. -/
 theorem logZRead_logMe_cnotGate (LB : (hgpEngineCode H).LogicalBasis K) (g : InBlockCnot Bd K)
     (x : LogX H) :
-    logZRead LB (logMe (cnotGate LB (some g)) x) =
+    logZRead LB (logMe (cnotGate LB (some (.inBlock g))) x) =
       cnotLin (LinearMap.proj g.ctrl) (Pi.single g.tgt 1) (logZRead LB x) := by
   induction x using Submodule.Quotient.induction_on with
   | _ c =>
@@ -207,9 +459,10 @@ theorem exists_pair (i : Fin (2 * Np)) : ∃ j, i = pairFst j ∨ i = pairSnd j 
     · exact Or.inl (Fin.ext (by simp [pairFst]; omega))
     · exact Or.inr (Fin.ext (by simp [pairSnd]; omega))⟩
 
-/-- The data block of gate `n` of the circuit; block `0` after the last gate. -/
-def blkAt (hNp : 0 < Np) (C : List (InBlockCnot (2 * Np) K)) (n : ℕ) : Fin (2 * Np) :=
-  (C[n]?).elim ⟨0, by omega⟩ InBlockCnot.blk
+/-- The data block teleported by step `n` of the compiled circuit; block `0` after the last
+step. -/
+def blkAt (hNp : 0 < Np) (C : List (CnotStep (2 * Np) K)) (n : ℕ) : Fin (2 * Np) :=
+  (C[n]?).elim ⟨0, by omega⟩ CnotStep.blk
 
 variable (hB : 2 * Np + 2 ≤ B)
 
@@ -272,16 +525,16 @@ variable (hNp : 0 < Np)
 
 /-- **The schedule of the compiled protocol**: step `2 n` teleports the data block of gate `n`
 onto the second free block, step `2 n + 1` teleports it back. -/
-def tele (C : List (InBlockCnot (2 * Np) K)) (k : Fin (2 * (C.length + 1))) : TeleGate B :=
+def tele (C : List (CnotStep (2 * Np) K)) (k : Fin (2 * (C.length + 1))) : TeleGate B :=
   if (k : ℕ) % 2 = 0 then outGate hB (blkAt hNp C (k / 2)) else backGate hB (blkAt hNp C (k / 2))
 
 /-- The even steps teleport out. -/
-theorem tele_even (C : List (InBlockCnot (2 * Np) K)) {m : ℕ} (h : 2 * m < 2 * (C.length + 1)) :
+theorem tele_even (C : List (CnotStep (2 * Np) K)) {m : ℕ} (h : 2 * m < 2 * (C.length + 1)) :
     tele hB hNp C ⟨2 * m, h⟩ = outGate hB (blkAt hNp C m) := by
   simp [tele]
 
 /-- The odd steps teleport back. -/
-theorem tele_odd (C : List (InBlockCnot (2 * Np) K)) {m : ℕ}
+theorem tele_odd (C : List (CnotStep (2 * Np) K)) {m : ℕ}
     (h : 2 * m + 1 < 2 * (C.length + 1)) :
     tele hB hNp C ⟨2 * m + 1, h⟩ = backGate hB (blkAt hNp C m) := by
   have h1 : (2 * m + 1) % 2 = 1 := by omega
@@ -289,8 +542,44 @@ theorem tele_odd (C : List (InBlockCnot (2 * Np) K)) {m : ℕ}
   simp only [tele, h1, h2]
   rfl
 
+/-- **The links of the compiled protocol**: after step `2 n + 1`, which returns the block of step
+`n` of the compiled circuit, the transversal CNOT of that step between the blocks holding its two
+data blocks, if it is a transversal CNOT; no link after the even steps. -/
+def link (C : List (CnotStep (2 * Np) K)) (k : Fin (2 * (C.length + 1))) :
+    Option (Fin B × Fin B) :=
+  if (k : ℕ) % 2 = 0 then none
+  else ((C[(k : ℕ) / 2]?).bind CnotStep.link).map fun e => (dataBlock hB e.1, dataBlock hB e.2)
+
+/-- The two blocks of every link are distinct. -/
+theorem link_ne (C : List (CnotStep (2 * Np) K)) (k : Fin (2 * (C.length + 1)))
+    (e : Fin B × Fin B) (h : link hB C k = some e) : e.1 ≠ e.2 := by
+  unfold link at h
+  split_ifs at h
+  rcases hc : C[(k : ℕ) / 2]? with _ | s
+  · simp [hc] at h
+  · rcases hs : s.link with _ | e'
+    · simp [hc, hs] at h
+    · simp only [hc, hs, Option.bind_some, Option.map_some, Option.some.injEq] at h
+      subst h
+      exact fun h' => s.link_ne e' hs (dataBlock_injective hB h')
+
+/-- No link after the even steps. -/
+theorem link_even (C : List (CnotStep (2 * Np) K)) {m : ℕ} (h : 2 * m < 2 * (C.length + 1)) :
+    link hB C ⟨2 * m, h⟩ = none := by
+  simp [link]
+
+/-- The link after step `2 m + 1`: the transversal CNOT of step `m` of the compiled circuit. -/
+theorem link_odd (C : List (CnotStep (2 * Np) K)) {m : ℕ}
+    (h : 2 * m + 1 < 2 * (C.length + 1)) :
+    link hB C ⟨2 * m + 1, h⟩ =
+      ((C[m]?).bind CnotStep.link).map fun e => (dataBlock hB e.1, dataBlock hB e.2) := by
+  have h1 : (2 * m + 1) % 2 = 1 := by omega
+  have h2 : (2 * m + 1) / 2 = m := by omega
+  simp only [link, h1, h2]
+  rfl
+
 /-- The occupied blocks at the start: the data blocks. -/
-theorem schedOcc_zero (C : List (InBlockCnot (2 * Np) K)) (i : Fin B) :
+theorem schedOcc_zero (C : List (CnotStep (2 * Np) K)) (i : Fin B) :
     schedOcc (tele hB hNp C) (initL hB) (initR hB) 0 i = if (i : ℕ) < 2 * Np then 1 else 0 := by
   simp only [schedOcc]
   congr 1
@@ -305,7 +594,7 @@ theorem schedOcc_zero (C : List (InBlockCnot (2 * Np) K)) (i : Fin B) :
 
 /-- The occupied blocks after step `2 m`: the data blocks other than that of gate `m`, and the
 second free block. -/
-theorem schedOcc_odd (C : List (InBlockCnot (2 * Np) K)) {m : ℕ} (hm : m ≤ C.length)
+theorem schedOcc_odd (C : List (CnotStep (2 * Np) K)) {m : ℕ} (hm : m ≤ C.length)
     (heven : ∀ i : Fin B, schedOcc (tele hB hNp C) (initL hB) (initR hB) (2 * m) i =
       if (i : ℕ) < 2 * Np then 1 else 0) (i : Fin B) :
     schedOcc (tele hB hNp C) (initL hB) (initR hB) (2 * m + 1) i =
@@ -316,7 +605,7 @@ theorem schedOcc_odd (C : List (InBlockCnot (2 * Np) K)) {m : ℕ} (hm : m ≤ C
   simp only [outGate, spare₁, spare₂, dataBlock, Fin.ext_iff]
 
 /-- **After every even number of steps the occupied blocks are the data blocks.** -/
-theorem schedOcc_even (C : List (InBlockCnot (2 * Np) K)) :
+theorem schedOcc_even (C : List (CnotStep (2 * Np) K)) :
     ∀ m, m ≤ C.length + 1 → ∀ i : Fin B,
       schedOcc (tele hB hNp C) (initL hB) (initR hB) (2 * m) i =
         if (i : ℕ) < 2 * Np then 1 else 0
@@ -329,22 +618,35 @@ theorem schedOcc_even (C : List (InBlockCnot (2 * Np) K)) :
     have := (blkAt hNp C m).isLt
     split_ifs <;> first | rfl | (exfalso; omega)
 
-/-- **The compiled schedule is well formed**: distinct initial blocks, and every step teleports
-an occupied block through two free blocks. -/
-theorem isWellScheduled_tele (C : List (InBlockCnot (2 * Np) K)) :
-    IsWellScheduled (tele hB hNp C) (initL hB) (initR hB) := by
-  refine ⟨injective_init hB, fun k => ?_⟩
-  obtain ⟨k, hk⟩ := k
-  obtain ⟨m, rfl | rfl⟩ : ∃ m, k = 2 * m ∨ k = 2 * m + 1 := ⟨k / 2, by omega⟩
-  · have := (blkAt hNp C m).isLt
-    simp only [tele_even, outGate, schedOcc_even hB hNp C m (by omega), spare₁, spare₂,
-      dataBlock]
-    simp
-  · have := (blkAt hNp C m).isLt
-    simp only [tele_odd, backGate, schedOcc_odd hB hNp C (by omega)
-      (schedOcc_even hB hNp C m (by omega)), spare₁, spare₂, dataBlock]
-    simp
-    omega
+/-- **The compiled schedule is well formed**: distinct initial blocks, every step teleports an
+occupied block through two free blocks, and the two blocks of every link are data blocks, occupied
+after the step of the link. -/
+theorem isWellScheduled_tele (C : List (CnotStep (2 * Np) K)) :
+    IsWellScheduled (tele hB hNp C) (link hB C) (initL hB) (initR hB) := by
+  refine ⟨injective_init hB, fun k => ?_, fun k e he => ?_⟩
+  · obtain ⟨k, hk⟩ := k
+    obtain ⟨m, rfl | rfl⟩ : ∃ m, k = 2 * m ∨ k = 2 * m + 1 := ⟨k / 2, by omega⟩
+    · have := (blkAt hNp C m).isLt
+      simp only [tele_even, outGate, schedOcc_even hB hNp C m (by omega), spare₁, spare₂,
+        dataBlock]
+      simp
+    · have := (blkAt hNp C m).isLt
+      simp only [tele_odd, backGate, schedOcc_odd hB hNp C (by omega)
+        (schedOcc_even hB hNp C m (by omega)), spare₁, spare₂, dataBlock]
+      simp
+      omega
+  · obtain ⟨k, hk⟩ := k
+    obtain ⟨m, rfl | rfl⟩ : ∃ m, k = 2 * m ∨ k = 2 * m + 1 := ⟨k / 2, by omega⟩
+    · rw [link_even] at he
+      exact nomatch he
+    · rw [link_odd] at he
+      rcases hs : (C[m]?).bind CnotStep.link with _ | e'
+      · simp [hs] at he
+      · simp only [hs, Option.map_some, Option.some.injEq] at he
+        subst he
+        have e2 : 2 * m + 1 + 1 = 2 * (m + 1) := by ring
+        simp only [e2, schedOcc_even hB hNp C (m + 1) (by omega), dataBlock]
+        simp
 
 section Logical
 
@@ -353,18 +655,18 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
 
 /-- **The gates of the compiled protocol**: step `2 n` applies the logical CNOT of gate `n`
 (`cnotGate`), step `2 n + 1` the identity. -/
-def gate (C : List (InBlockCnot (2 * Np) K)) (k : Fin (2 * (C.length + 1))) : HGPCSSGate H :=
+def gate (C : List (CnotStep (2 * Np) K)) (k : Fin (2 * (C.length + 1))) : HGPCSSGate H :=
   if (k : ℕ) % 2 = 0 then cnotGate LB C[(k : ℕ) / 2]? else HGPCSSGate.identity H
 
 omit [DecidableEq K] in
 /-- The gates of the even steps. -/
-theorem gate_even (C : List (InBlockCnot (2 * Np) K)) {m : ℕ} (h : 2 * m < 2 * (C.length + 1)) :
+theorem gate_even (C : List (CnotStep (2 * Np) K)) {m : ℕ} (h : 2 * m < 2 * (C.length + 1)) :
     gate LB C ⟨2 * m, h⟩ = cnotGate LB C[m]? := by
   simp [gate]
 
 omit [DecidableEq K] in
 /-- The gates of the odd steps. -/
-theorem gate_odd (C : List (InBlockCnot (2 * Np) K)) {m : ℕ}
+theorem gate_odd (C : List (CnotStep (2 * Np) K)) {m : ℕ}
     (h : 2 * m + 1 < 2 * (C.length + 1)) :
     gate LB C ⟨2 * m + 1, h⟩ = HGPCSSGate.identity H := by
   have h1 : (2 * m + 1) % 2 = 1 := by omega
@@ -418,74 +720,102 @@ theorem readData_apply (y : Fin B → LogX H) (i : Fin (2 * Np)) :
     readData hB LB y i = logZRead LB (y (dataBlock hB i)) :=
   rfl
 
-/-- Applying the logical action of a gate to its data block applies the gate to the logical
-bits. -/
-theorem readData_update (o : Option (InBlockCnot (2 * Np) K)) (z : Fin B → LogX H) :
-    readData hB LB (Function.update z (dataBlock hB (o.elim ⟨0, by omega⟩ InBlockCnot.blk))
-        (logMe (cnotGate LB o) (z (dataBlock hB (o.elim ⟨0, by omega⟩ InBlockCnot.blk))))) =
-      optBits o (readData hB LB z) := by
-  cases o with
-  | none =>
-    simp only [cnotGate, logMe_identity, Function.update_eq_self]
-    rfl
-  | some g =>
+include hNp in
+/-- **The logical effect of the two protocol steps of an optional step of the compiled
+circuit**: the logical action of its gate on its block, then its transversal CNOT, if any. -/
+noncomputable def twoSteps (o : Option (CnotStep (2 * Np) K)) (z : Fin B → LogX H) :
+    Fin B → LogX H :=
+  ((o.bind CnotStep.link).elim id fun e =>
+      TeleChain.linkAdd false (dataBlock hB e.1, dataBlock hB e.2))
+    (Function.update z (dataBlock hB (o.elim ⟨0, by omega⟩ CnotStep.blk))
+      (logMe (cnotGate LB o) (z (dataBlock hB (o.elim ⟨0, by omega⟩ CnotStep.blk)))))
+
+/-- **The two protocol steps of a step act on the logical bits as the step**, and keep `0` on the
+free blocks. -/
+theorem twoSteps_spec (o : Option (CnotStep (2 * Np) K)) (z : Fin B → LogX H)
+    (h1 : z (spare₁ hB) = 0) (h2 : z (spare₂ hB) = 0) :
+    twoSteps hB hNp LB o z (spare₁ hB) = 0 ∧ twoSteps hB hNp LB o z (spare₂ hB) = 0 ∧
+      readData hB LB (twoSteps hB hNp LB o z) = optBits o (readData hB LB z) := by
+  rcases o with _ | (g | ⟨a, b, hab⟩)
+  · simp only [twoSteps, Option.bind_none, Option.elim_none, id, cnotGate, logMe_identity,
+      Function.update_eq_self]
+    exact ⟨h1, h2, rfl⟩
+  · have hd := dataBlock_ne_spare hB g.blk
+    simp only [twoSteps, Option.bind_some, CnotStep.link, Option.elim_none, Option.elim_some,
+      CnotStep.blk, id]
+    refine ⟨by rw [Function.update_of_ne (Ne.symm hd.1), h1],
+      by rw [Function.update_of_ne (Ne.symm hd.2), h2], ?_⟩
     funext i
-    simp only [readData_apply, Option.elim_some, optBits, InBlockCnot.bits_apply]
+    simp only [readData_apply, optBits, CnotStep.bits, InBlockCnot.bits_apply]
     by_cases hi : i = g.blk
     · subst hi
       rw [Function.update_self, logZRead_logMe_cnotGate, ite_eq_left rfl]
     · rw [Function.update_of_ne (fun h => hi (dataBlock_injective hB h)), ite_eq_right hi]
+  · have hd := dataBlock_ne_spare hB b
+    simp only [twoSteps, Option.bind_some, CnotStep.link, Option.elim_some, CnotStep.blk,
+      cnotGate, logMe_identity, Function.update_eq_self, TeleChain.linkAdd, TeleChain.linkPair,
+      Bool.false_eq_true, ↓reduceIte]
+    refine ⟨by rw [ite_eq_right (Ne.symm hd.1), h1], by rw [ite_eq_right (Ne.symm hd.2), h2], ?_⟩
+    funext i k
+    simp only [readData_apply, optBits, CnotStep.bits_trans_apply, TeleChain.linkAdd,
+      TeleChain.linkPair, Bool.false_eq_true, ↓reduceIte, (dataBlock_injective hB).eq_iff]
+    by_cases hi : i = b
+    · rw [ite_eq_left hi, ite_eq_left hi, map_add, Pi.add_apply]
+    · rw [ite_eq_right hi, ite_eq_right hi]
 
-variable {T : ℕ} (C : List (InBlockCnot (2 * Np) K)) (Ch : TeleChain B T (2 * (C.length + 1)))
+variable {T : ℕ} (C : List (CnotStep (2 * Np) K)) (Ch : TeleChain B T (2 * (C.length + 1)))
 
 omit [DecidableEq K] in
-/-- **Two steps of the logical circuit of the compiled protocol** apply the logical action of gate
-`m` to its data block, when the second free block carries `0` and the chain has no link. -/
-theorem circStep_two (hCh : Ch.gate = tele hB hNp C) (hl : ∀ k, Ch.link k = none) {m : ℕ}
-    (hm : m < C.length + 1)
-    (z : Fin B → LogX H) (h2 : z (spare₂ hB) = 0) :
+/-- **Two protocol steps of the logical circuit of the compiled protocol** are `twoSteps` of
+step `m` of the compiled circuit, when the second free block carries `0`. -/
+theorem circStep_two (hCh : Ch.gate = tele hB hNp C) (hl : Ch.link = link hB C) {m : ℕ}
+    (hm : m < C.length + 1) (z : Fin B → LogX H) (h2 : z (spare₂ hB) = 0) :
     Ch.circStep (fun k => logMe (gate LB C k)) (2 * m + 1)
         (Ch.circStep (fun k => logMe (gate LB C k)) (2 * m) z) =
+      twoSteps hB hNp LB C[m]? z := by
+  have hm0 : 2 * m < 2 * (C.length + 1) := by omega
+  have hm1 : 2 * m + 1 < 2 * (C.length + 1) := by omega
+  have hsw : TeleChain.swapStep (logMe (gate LB C ⟨2 * m + 1, hm1⟩)) (Ch.gate ⟨2 * m + 1, hm1⟩)
+      (TeleChain.swapStep (logMe (gate LB C ⟨2 * m, hm0⟩)) (Ch.gate ⟨2 * m, hm0⟩) z) =
       Function.update z (dataBlock hB (blkAt hNp C m))
         (logMe (cnotGate LB C[m]?) (z (dataBlock hB (blkAt hNp C m)))) := by
-  have hd := dataBlock_ne_spare hB (blkAt hNp C m)
-  funext i
-  simp only [TeleChain.circStep, (by omega : 2 * m < 2 * (C.length + 1)),
-    (by omega : 2 * m + 1 < 2 * (C.length + 1)), dite_true, TeleChain.swapStep_apply, hCh,
-    tele_even, tele_odd, gate_even, gate_odd, outGate, backGate, logMe_identity, h2, map_zero,
-    Function.update_apply, LinearEquiv.trans_apply, TeleChain.linkStep_apply, TeleChain.linkApply,
-    hl, Option.elim_none]
-  by_cases hi : i = dataBlock hB (blkAt hNp C m)
-  · simp [hi]
-  · by_cases hi2 : i = spare₂ hB
-    · subst hi2
-      simp only [hi, ↓reduceIte, h2, EmbeddingLike.map_eq_zero_iff, ite_eq_right_iff]
-      exact fun h => absurd h hd.2
-    · simp [hi, hi2]
+    have hd := dataBlock_ne_spare hB (blkAt hNp C m)
+    funext i
+    simp only [TeleChain.swapStep_apply, hCh, tele_even, tele_odd, gate_even, gate_odd, outGate,
+      backGate, logMe_identity, h2, map_zero, Function.update_apply]
+    by_cases hi : i = dataBlock hB (blkAt hNp C m)
+    · simp [hi]
+    · by_cases hi2 : i = spare₂ hB
+      · subst hi2
+        simp only [hi, ↓reduceIte, h2, EmbeddingLike.map_eq_zero_iff, ite_eq_right_iff]
+        exact fun h => absurd h hd.2
+      · simp [hi, hi2]
+  simp only [TeleChain.circStep, hm0, hm1, dite_true, LinearEquiv.trans_apply,
+    TeleChain.linkStep_apply, TeleChain.linkApply, hl, link_even, link_odd, Option.elim_none]
+  rw [hsw, twoSteps, blkAt]
+  generalize (C[m]?).bind CnotStep.link = o
+  cases o <;> rfl
 
-/-- **The logical circuit of the compiled protocol simulates the logical CNOT circuit**: after
-`2 m` steps the free blocks carry `0` and the logical bits of the data blocks are those of the
-first `m` gates, from logical values vanishing on the free blocks. -/
-theorem logicalCirc_two_mul (hCh : Ch.gate = tele hB hNp C) (hl : ∀ k, Ch.link k = none)
-    (y : Fin B → LogX H)
-    (h1 : y (spare₁ hB) = 0) (h2 : y (spare₂ hB) = 0) :
+/-- **The logical circuit of the compiled protocol simulates the compiled circuit**: after
+`2 m` protocol steps the free blocks carry `0` and the logical bits of the data blocks are those
+of the first `m` steps of the compiled circuit, from logical values vanishing on the free
+blocks. -/
+theorem logicalCirc_two_mul (hCh : Ch.gate = tele hB hNp C) (hl : Ch.link = link hB C)
+    (y : Fin B → LogX H) (h1 : y (spare₁ hB) = 0) (h2 : y (spare₂ hB) = 0) :
     ∀ m, m ≤ C.length + 1 →
       Ch.logicalCirc (fun k => logMe (gate LB C k)) (2 * m) y (spare₁ hB) = 0 ∧
       Ch.logicalCirc (fun k => logMe (gate LB C k)) (2 * m) y (spare₂ hB) = 0 ∧
       readData hB LB (Ch.logicalCirc (fun k => logMe (gate LB C k)) (2 * m) y) =
-        cnotCirc (C.take m) (readData hB LB y)
+        stepCirc (C.take m) (readData hB LB y)
   | 0, _ => ⟨h1, h2, rfl⟩
   | m + 1, hm => by
     obtain ⟨ih1, ih2, ih3⟩ := logicalCirc_two_mul hCh hl y h1 h2 m (by omega)
-    have hd := dataBlock_ne_spare hB (blkAt hNp C m)
     have e : Ch.logicalCirc (fun k => logMe (gate LB C k)) (2 * (m + 1)) y =
         Ch.circStep (fun k => logMe (gate LB C k)) (2 * m + 1)
           (Ch.circStep (fun k => logMe (gate LB C k)) (2 * m)
             (Ch.logicalCirc (fun k => logMe (gate LB C k)) (2 * m) y)) := rfl
-    rw [e, circStep_two hB hNp LB C Ch hCh hl (by omega) _ ih2, cnotCirc_take_succ, ← ih3]
-    refine ⟨?_, ?_, readData_update hB hNp LB C[m]? _⟩
-    · rw [Function.update_of_ne (Ne.symm hd.1), ih1]
-    · rw [Function.update_of_ne (Ne.symm hd.2), ih2]
+    rw [e, circStep_two hB hNp LB C Ch hCh hl (by omega) _ ih2, stepCirc_take_succ, ← ih3]
+    exact twoSteps_spec hB hNp LB C[m]? _ ih1 ih2
 
 omit [DecidableEq K] in
 /-- The initial logical values vanish on the free blocks. -/
@@ -557,20 +887,19 @@ theorem exists_readData_eq {inp : Fin (2 * Np) → K → Bool} {w : Fin (2 * Np)
     rw [dotProduct_comm]
     exact LB.sum_smul_dotProduct (w i) k
 
-/-- **The ideal law of the compiled protocol is the output law of the logical CNOT circuit**: for
-every chain without links whose gates are the compiled schedule, the Born law of its logical
-circuit, with the logical actions of the compiled gates, on the logical CSS state of the initial
-pairs, read by `logZRead` on the data blocks, is `cnotLaw inp C`. -/
-theorem pushforward_readData_born (hCh : Ch.gate = tele hB hNp C)
-    (hl : ∀ k, Ch.link k = none)
+/-- **The ideal law of the compiled protocol is the output law of the compiled circuit**: for
+every chain whose gates and links are the compiled schedule, the Born law of its logical circuit,
+with the logical actions of the compiled gates, on the logical CSS state of the initial pairs,
+read by `logZRead` on the data blocks, is the Born law of `stepCirc C` on the logical CSS state
+of `inputSpace inp`. -/
+theorem pushforward_readData_born (hCh : Ch.gate = tele hB hNp C) (hl : Ch.link = link hB C)
     (inp : Fin (2 * Np) → K → Bool) :
     pushforward (readData hB LB)
         (fun y => ‖LogicalCSS.permVec (Ch.logicalCirc (fun k => logMe (gate LB C k))
           (2 * (C.length + 1)))
           (LogicalCSS.cssVec (initReadSpace (logRead H) (initL hB) (initR hB)
             (initCode LB inp))) y‖ ^ 2) =
-      cnotLaw inp C := by
-  unfold cnotLaw
+      fun x => ‖LogicalCSS.permVec (stepCirc C) (LogicalCSS.cssVec (inputSpace inp)) x‖ ^ 2 := by
   rw [LogicalCSS.born_permVec_cssVec, LogicalCSS.pushforward_unifOn,
     LogicalCSS.born_permVec_cssVec]
   congr 1
@@ -617,7 +946,7 @@ theorem pushforward_readFin (LB : (hgpEngineCode H).LogicalBasis K) (T : ℕ)
 
 omit [Fintype K] in
 /-- The read-out points lie at the last round on blocks occupied at the end of the schedule. -/
-theorem finData_occ (hNp : 0 < Np) (C : List (InBlockCnot (2 * Np) K)) (T : ℕ) :
+theorem finData_occ (hNp : 0 < Np) (C : List (CnotStep (2 * Np) K)) (T : ℕ) :
     ∀ x ∈ finData hB T, x.1 = Fin.last T ∧
       schedOcc (tele hB hNp C) (initL hB) (initR hB) (2 * (C.length + 1)) x.2 = 1 := by
   intro x hx
@@ -639,25 +968,31 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
 
 /-- **The protocol of a logical CNOT circuit**: the protocol `F.protocol` of the family with the
-compiled schedule, gates and initial pairs. -/
-def cnotProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s) (S₀ βt W m B : ℕ)
-    {K : Type} [Fintype K] (LB : (hgpEngineCode (F.H m)).LogicalBasis K) {Np : ℕ}
-    (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B) (inp : Fin (2 * Np) → K → Bool)
-    (C : List (InBlockCnot (2 * Np) K)) : CSSProtocol (F.H m) B (2 * (C.length + 1)) Np :=
-  F.protocol s hs S₀ βt W m B _ Np (CnotCompile.tele hB hNp C) (CnotCompile.gate LB C)
+schedule, links, gates and initial pairs compiled from the steps `LogicalCnot.steps` of the
+circuit. -/
+noncomputable def cnotProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
+    (S₀ βt W m B : ℕ) {K : Type} [Fintype K] [DecidableEq K]
+    (LB : (hgpEngineCode (F.H m)).LogicalBasis K) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
+    (inp : Fin (2 * Np) → K → Bool) (C : List (LogicalCnot (2 * Np) K)) :
+    CSSProtocol (F.H m) B (2 * ((C.flatMap LogicalCnot.steps).length + 1)) Np :=
+  F.protocol s hs S₀ βt W m B _ Np (CnotCompile.tele hB hNp (C.flatMap LogicalCnot.steps))
+    (CnotCompile.link hB (C.flatMap LogicalCnot.steps))
+    (CnotCompile.link_ne hB (C.flatMap LogicalCnot.steps))
+    (CnotCompile.gate LB (C.flatMap LogicalCnot.steps))
     (CnotCompile.initL hB) (CnotCompile.initR hB) (CnotCompile.initCode LB inp)
 
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
-/-- **Simulation of in-block logical CNOT circuits with constant space overhead** (Gottesman
+/-- **Simulation of logical CNOT circuits with constant space overhead** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1, for the circuits of this file): with the constants of
 `constant_overhead_protocol_phys`, for every `W` from some point on there are a member `m` and a
 number `B ≥ 4` of blocks with `W ≤ B k_m` logical qubits on at most `η W / R` physical qubits, such
 that for every logical basis, every `Np` with `2 Np + 2 ≤ B`, every input pattern and every
-in-block CNOT circuit `C` with `2 (|C| + 1) + Np ≤ W ^ βt`, the compiled protocol is well
-scheduled, has syndrome-free initial pairs, admits physical data, has its read-out points at the
-end on occupied blocks, satisfies `PhysGuarantee` with the bounds of
-`constant_overhead_protocol_phys`, and the ideal law of `PhysBound` on the data blocks, read by
+circuit `C` of logical CNOTs between arbitrary logical qubits of the data blocks with
+`20 |C| + 2 + Np ≤ W ^ βt`, the compiled protocol, with the steps `S` of `C`
+(`LogicalCnot.steps`), is well scheduled, has syndrome-free initial pairs, admits physical data,
+has its read-out points at the end on occupied blocks, satisfies `PhysGuarantee` with the bounds
+of `constant_overhead_protocol_phys`, and the ideal law of `PhysBound` on the data blocks, read by
 `logZRead`, is the output law `cnotLaw inp C` of the circuit. -/
 theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
     (βt : ℕ) :
@@ -667,16 +1002,18 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧ 4 ≤ B ∧
         ∀ (K : Type) [Fintype K] [DecidableEq K] (LB : (hgpEngineCode (F.H m)).LogicalBasis K)
           (Np : ℕ) (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B) (inp : Fin (2 * Np) → K → Bool)
-          (Cc : List (InBlockCnot (2 * Np) K)), 2 * (Cc.length + 1) + Np ≤ W ^ βt →
-          IsWellScheduled (CnotCompile.tele hB hNp Cc) (CnotCompile.initL hB)
+          (Cc : List (LogicalCnot (2 * Np) K)), 20 * Cc.length + 2 + Np ≤ W ^ βt →
+          IsWellScheduled (CnotCompile.tele hB hNp (Cc.flatMap LogicalCnot.steps))
+            (CnotCompile.link hB (Cc.flatMap LogicalCnot.steps)) (CnotCompile.initL hB)
             (CnotCompile.initR hB) ∧
           (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).InitSynFree ∧
           Nonempty (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp
             Cc).PhysData ∧
           (∀ x ∈ CnotCompile.finData hB (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B
               LB hNp hB inp Cc).rounds,
-            x.1 = Fin.last _ ∧ schedOcc (CnotCompile.tele hB hNp Cc) (CnotCompile.initL hB)
-              (CnotCompile.initR hB) (2 * (Cc.length + 1)) x.2 = 1) ∧
+            x.1 = Fin.last _ ∧ schedOcc (CnotCompile.tele hB hNp (Cc.flatMap LogicalCnot.steps))
+              (CnotCompile.initL hB) (CnotCompile.initR hB)
+              (2 * ((Cc.flatMap LogicalCnot.steps).length + 1)) x.2 = 1) ∧
           (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).PhysGuarantee
             (η / R * W) (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13)
             (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
@@ -689,7 +1026,7 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
                 ((F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp
                   Cc).chain.logicalCirc
                   (fun j => logMe ((F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp
-                    hB inp Cc).gate j)) (2 * (Cc.length + 1)))
+                    hB inp Cc).gate j)) (2 * ((Cc.flatMap LogicalCnot.steps).length + 1)))
                 (LogicalCSS.cssVec (initReadSpace (logRead (F.H m))
                   (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).init₁
                   (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).init₂
@@ -718,14 +1055,22 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
     push_cast at h1' h4
     linarith
   refine ⟨m, B, hk, hBN, hB4, fun K _ _ LB Np hNp hB inp Cc hbud => ?_⟩
-  obtain ⟨hd, g⟩ := h3 _ _ hbud (CnotCompile.tele hB hNp Cc) (CnotCompile.gate LB Cc)
+  have hlen := length_flatMap_steps_le Cc
+  obtain ⟨hd, g⟩ := h3 _ _ (by omega) (CnotCompile.tele hB hNp (Cc.flatMap LogicalCnot.steps))
+    (CnotCompile.link hB (Cc.flatMap LogicalCnot.steps))
+    (CnotCompile.link_ne hB (Cc.flatMap LogicalCnot.steps))
+    (CnotCompile.gate LB (Cc.flatMap LogicalCnot.steps))
     (CnotCompile.initL hB) (CnotCompile.initR hB) (CnotCompile.initCode LB inp)
-  refine ⟨CnotCompile.isWellScheduled_tele hB hNp Cc,
+  refine ⟨CnotCompile.isWellScheduled_tele hB hNp _,
     CSSProtocol.initSynFree_of_pairCode _ _ _ (fun _ => rfl)
       (fun _ => CnotCompile.isLogicalCSS_inputCode LB inp _)
       (fun _ => CnotCompile.isLogicalCSS_inputCode LB inp _),
-    hd, CnotCompile.finData_occ hB hNp Cc _, g, ?_⟩
+    hd, CnotCompile.finData_occ hB hNp _ _, g, ?_⟩
   rw [CnotCompile.pushforward_readFin]
-  exact CnotCompile.pushforward_readData_born hB hNp LB Cc _ rfl (fun _ => rfl) inp
+  refine (CnotCompile.pushforward_readData_born hB hNp LB _
+    (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).chain rfl rfl
+    inp).trans ?_
+  rw [stepCirc_flatMap_steps]
+  rfl
 
 end SingleShotCSSFamily

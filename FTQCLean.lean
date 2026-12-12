@@ -831,7 +831,6 @@ import FTQCLean.FT.HGPSingleShotSpace
 import FTQCLean.FT.HGPSingleShotStagger
 import FTQCLean.FT.HGPSingleShotTeleport
 import FTQCLean.FT.HGPSingleShotTeleportCSS
-import FTQCLean.FT.HGPSingleShotTeleportCircuitLaw
 import FTQCLean.FT.HGPSingleShotTeleportFrame
 import FTQCLean.FT.HGPSingleShotTeleportIdeal
 import FTQCLean.FT.HGPSingleShotTeleportLaw

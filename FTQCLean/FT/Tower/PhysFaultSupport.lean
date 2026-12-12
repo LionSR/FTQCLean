@@ -40,16 +40,20 @@ variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q]
 /-! ### The transversal `CNOT`s of the run -/
 
 open Classical in
-/-- **The partner of a block** in round `t`: the first ancilla block of the transversal `CNOT`
-acting in round `t` on the data block `i`. -/
+/-- **The partner of a block** in round `t`: the target block of the transversal `CNOT` whose
+control is block `i` in round `t`, the first ancilla block of a gate on its data block or the
+target of a link on its control (Gottesman `arXiv:1310.2984v3`, §6). -/
 noncomputable def partner (t : Fin T) (i : Fin B) : Option (Fin B) :=
   if h : ∃ k, E.CnotAt t k ∧ (E.chain.gate k).data = i then
     some (E.chain.gate (Classical.choose h)).anc₁
+  else if h' : ∃ k e, E.LinkAt t k e ∧ e.1 = i then
+    some (Classical.choose (Classical.choose_spec h')).2
   else none
 
-/-- **A target block** in round `t`: the first ancilla block of a transversal `CNOT`. -/
+/-- **A target block** in round `t`: the target of a transversal `CNOT`, the first ancilla block of
+a gate or the target block of a link. -/
 def isTgt (t : Fin T) (i : Fin B) : Bool :=
-  decide (∃ k, E.CnotAt t k ∧ (E.chain.gate k).anc₁ = i)
+  decide ((∃ k, E.CnotAt t k ∧ (E.chain.gate k).anc₁ = i) ∨ ∃ k e, E.LinkAt t k e ∧ e.2 = i)
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 theorem partner_eq {t : Fin T} {k : Fin Nt} (hk : E.CnotAt t k) :
@@ -58,12 +62,57 @@ theorem partner_eq {t : Fin T} {k : Fin Nt} (hk : E.CnotAt t k) :
   rw [partner, dite_eq_left h, E.cnotAt_unique (Classical.choose_spec h).1 hk]
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
-theorem partner_eq_none {t : Fin T} {i : Fin B} (hc : ¬ E.InCnot t i) : E.partner t i = none :=
-  dite_eq_right fun ⟨k, hk, hi⟩ => hc ⟨k, hk, Or.inl hi⟩
+theorem partner_eq_link {t : Fin T} {k : Fin Nt} {e : Fin B × Fin B} (hk : E.LinkAt t k e) :
+    E.partner t e.1 = some e.2 := by
+  have h' : ∃ k' e', E.LinkAt t k' e' ∧ e'.1 = e.1 := ⟨k, e, hk, rfl⟩
+  rw [partner, dite_eq_right fun ⟨k', hk', _⟩ => E.not_linkAt_of_cnotAt hk' hk,
+    dite_eq_left h', (E.linkAt_unique (Classical.choose_spec (Classical.choose_spec h')).1 hk).2]
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
-theorem isTgt_eq_false {t : Fin T} {i : Fin B} (hc : ¬ E.InCnot t i) : E.isTgt t i = false :=
-  decide_eq_false fun ⟨k, hk, hi⟩ => hc ⟨k, hk, Or.inr hi⟩
+theorem partner_eq_none {t : Fin T} {i : Fin B} (hc : ¬ E.InCnot t i) (hl : ¬ E.InLink t i) :
+    E.partner t i = none := by
+  rw [partner, dite_eq_right fun ⟨k, hk, hi⟩ => hc ⟨k, hk, Or.inl hi⟩,
+    dite_eq_right fun ⟨k, e, he, hi⟩ => hl ⟨k, e, he, Or.inl hi⟩]
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+theorem isTgt_eq_false {t : Fin T} {i : Fin B} (hc : ¬ E.InCnot t i) (hl : ¬ E.InLink t i) :
+    E.isTgt t i = false :=
+  decide_eq_false fun h => h.elim (fun ⟨k, hk, hi⟩ => hc ⟨k, hk, Or.inr hi⟩)
+    fun ⟨k, e, he, hi⟩ => hl ⟨k, e, he, Or.inr hi⟩
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- **The flip of the gate step on a live block vanishes** when the gate-step locations of the
+live blocks whose effect (`PhysEff.gateEff`) contains its qubit are fault-free. -/
+theorem gateFlip_eq_zero (sec : Bool) {C : Type} [DecidableEq C] {t : Fin T} {i : Fin B} {q : Q}
+    (hl : E.live t i = true)
+    (hz : ∀ i', E.live t i' = true →
+      (.inl ((i, q), 0, t) : ExtLoc (Fin B × Q) (Fin B × C) (E.s * E.S₀) T) ∈
+        PhysEff.gateEff (S₀ := E.S₀) (s := E.s) E.partner E.isTgt t i' q →
+      E.pfl sec F (E.cellD t i' q E.gateJ) = 0) :
+    E.gateFlip sec F t i q = 0 := by
+  by_cases hc : E.InCnot t i
+  · obtain ⟨k, hk, hik⟩ := hc
+    have hda := (E.chain.gate k).data_ne_anc₁
+    have h0 := hz _ hk.2.1
+    rw [E.gateFlip_of_cnotAt sec F hk hik]
+    rcases hik with rfl | rfl
+    · rw [h0 (by simp [PhysEff.gateEff, E.partner_eq hk])]
+      simp [hda.symm]
+    · rw [h0 (by simp [PhysEff.gateEff, E.partner_eq hk])]
+      simp [hda]
+  by_cases hl' : E.InLink t i
+  · obtain ⟨k, e, hk, hie⟩ := hl'
+    have hne := E.chain.link_ne k e hk.2.1
+    have h0 := hz _ hk.2.2.1
+    rw [E.gateFlip_of_linkAt sec F hk hie]
+    rcases hie with rfl | rfl
+    · rw [h0 (by simp [PhysEff.gateEff, E.partner_eq_link hk])]
+      simp [hne.symm]
+    · rw [h0 (by simp [PhysEff.gateEff, E.partner_eq_link hk])]
+      simp [hne]
+  rw [E.gateFlip_of_not_inCnot sec F hc hl', hz i hl (by
+    simp [PhysEff.gateEff, E.partner_eq_none hc hl', E.isTgt_eq_false hc hl'])]
+  rfl
 
 /-- The `X` effects of the engine cells of the run. -/
 noncomputable abbrev effXE :
@@ -127,33 +176,8 @@ theorem cellE_X_eq_zero (A : Finset (EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ 
           E.effXE (t, i', .inl (q, E.gateJ)) = PhysEff.gateEff E.partner E.isTgt t i' q := by
         intro i' hl'
         simp [PhysEff.eff, hl', gateJ]
-      unfold gateFlip
-      by_cases hc : E.InCnot t i
-      · obtain ⟨k', hk', hik⟩ := hc
-        rw [ite_eq_left ⟨k', hk', hik⟩, zero_add, sum_eq_single k', ite_eq_left hk']
-        · have hda := (E.chain.gate k').data_ne_anc₁
-          rcases hik with rfl | rfl
-          · rw [ite_eq_left rfl, ite_eq_right fun h => hda h.symm, add_zero,
-              hzD t (E.chain.gate k').data q E.gateJ]
-            · rfl
-            rw [hgate _ hk'.2.1]
-            simp [PhysEff.gateEff, E.partner_eq hk']
-          · rw [ite_eq_right hda, zero_add, ite_eq_left rfl,
-              hzD t (E.chain.gate k').data q E.gateJ]
-            · rfl
-            rw [hgate _ hk'.2.1]
-            simp [PhysEff.gateEff, E.partner_eq hk']
-        · intro k'' _ hk''
-          exact ite_eq_right fun h => hk'' (E.cnotAt_unique h hk')
-        · simp
-      · rw [ite_eq_right hc, hzD t i q E.gateJ, sum_eq_zero]
-        · rfl
-        · intro k' _
-          refine ite_eq_right_iff.2 fun hk' => ?_
-          rw [ite_eq_right fun h => hc ⟨k', hk', Or.inl h⟩,
-            ite_eq_right fun h => hc ⟨k', hk', Or.inr h⟩, add_zero]
-        · rw [hgate _ hl]
-          simp [PhysEff.gateEff, E.partner_eq_none hc, E.isTgt_eq_false hc]
+      exact E.gateFlip_eq_zero F _ hl fun i' hl' h =>
+        hzD t i' q E.gateJ (by rw [hgate _ hl']; exact h)
     · obtain ⟨J, hJ⟩ : ∃ J, (k : ℕ) = J + 1 := ⟨k - 1, by omega⟩
       have hJs : J < E.s * E.S₀ := by have := k.isLt; omega
       rw [show (k : ℕ) - 1 = J by omega]
@@ -267,33 +291,8 @@ theorem cellE_Z_eq_zero (A : Finset (EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ 
           E.effZE (t, i', .inl (q, E.gateJ)) = PhysEff.gateEff E.partner E.isTgt t i' q := by
         intro i' hl'
         simp [PhysEff.eff, hl', gateJ]
-      unfold gateFlip
-      by_cases hc : E.InCnot t i
-      · obtain ⟨k', hk', hik⟩ := hc
-        rw [ite_eq_left ⟨k', hk', hik⟩, zero_add, sum_eq_single k', ite_eq_left hk']
-        · have hda := (E.chain.gate k').data_ne_anc₁
-          rcases hik with rfl | rfl
-          · rw [ite_eq_left rfl, ite_eq_right fun h => hda h.symm, add_zero,
-              hzD t (E.chain.gate k').data q E.gateJ]
-            · rfl
-            rw [hgate _ hk'.2.1]
-            simp [PhysEff.gateEff, E.partner_eq hk']
-          · rw [ite_eq_right hda, zero_add, ite_eq_left rfl,
-              hzD t (E.chain.gate k').data q E.gateJ]
-            · rfl
-            rw [hgate _ hk'.2.1]
-            simp [PhysEff.gateEff, E.partner_eq hk']
-        · intro k'' _ hk''
-          exact ite_eq_right fun h => hk'' (E.cnotAt_unique h hk')
-        · simp
-      · rw [ite_eq_right hc, hzD t i q E.gateJ, sum_eq_zero]
-        · rfl
-        · intro k' _
-          refine ite_eq_right_iff.2 fun hk' => ?_
-          rw [ite_eq_right fun h => hc ⟨k', hk', Or.inl h⟩,
-            ite_eq_right fun h => hc ⟨k', hk', Or.inr h⟩, add_zero]
-        · rw [hgate _ hl]
-          simp [PhysEff.gateEff, E.partner_eq_none hc, E.isTgt_eq_false hc]
+      exact E.gateFlip_eq_zero F _ hl fun i' hl' h =>
+        hzD t i' q E.gateJ (by rw [hgate _ hl']; exact h)
     · obtain ⟨J, hJ⟩ : ∃ J, (k : ℕ) = J + 1 := ⟨k - 1, by omega⟩
       have hJs : J < E.s * E.S₀ := by have := k.isLt; omega
       rw [show (k : ℕ) - 1 = J by omega]

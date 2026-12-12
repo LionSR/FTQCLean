@@ -24,13 +24,14 @@ to the protocols compiled from logical CNOT circuits.
 ## The bound
 
 `CSSProtocol.PhysBound p ε` quantifies over: a well-formed schedule
-(`SingleShotBlocks.IsWellScheduled`, decidable: distinct initial blocks, and every gate starting
+(`SingleShotBlocks.IsWellScheduled`, decidable: distinct initial blocks, every gate starting
 on a data block occupied in the schedule `SingleShotBlocks.schedOcc` and on two free ancilla
-blocks), at least one gate, initial codes without syndrome (`CSSProtocol.InitSynFree`), the data
-of the physical circuit (`CSSProtocol.PhysData`), a set of read-out points at the end on blocks
-occupied at the end, a local stochastic fault-set law of rate `p` on the counted locations, and an
-adversary's kernel. Its conclusion compares the law of the controller's read-outs with the Born
-law of the logical circuit on the logical CSS state of the read-outs of the initial pairs
+blocks, and the two blocks of every link occupied after its gate), at least one gate, initial
+codes without syndrome (`CSSProtocol.InitSynFree`), the data of the physical circuit
+(`CSSProtocol.PhysData`), a set of read-out points at the end on blocks occupied at the end, a
+local stochastic fault-set law of rate `p` on the counted locations, and an adversary's kernel.
+Its conclusion compares the law of the controller's read-outs with the Born law of the logical
+circuit on the logical CSS state of the read-outs of the initial pairs
 (`SingleShotBlocks.Phys.initReadSpace`). That state need not be a product over the blocks: an
 initial encoded Bell pair (`CSSProtocol.initSynFree_of_eq_anc`) gives the diagonal on its two
 blocks.
@@ -45,7 +46,8 @@ The remaining data are fixed:
   frame pair, so no logical basis is needed.
 * Liveness: `SingleShotBlocks.Phys.Spec.liveN_mul_add_iff` computes the live blocks of the physical
   circuit from `schedOcc`, giving the liveness hypotheses of `Phys.Spec.tvDist_towerLaw_le`
-  (`dataLive_of_schedOcc`, `endLive_of_schedOcc`, `liveRun_of_schedOcc`).
+  (`dataLive_of_schedOcc`, `linkLive_of_schedOcc`, `endLive_of_schedOcc`,
+  `liveRun_of_schedOcc`).
 
 ## Main definitions
 
@@ -75,8 +77,8 @@ statements here differ as follows.
   controller (`SingleShotBlocks.Phys.Spec.frameRec`).
 * The outputs of the towers are the qubits of the blocks, with no transfer location
   (`docs/paper-gaps/gottesman_unencoding.tex`).
-* Only logical CSS gates (`HGPCSSGate`) are covered, and the logical circuit acts block by block
-  through `logMe`.
+* Only logical CSS gates (`HGPCSSGate`), acting block by block through `logMe`, and transversal
+  `CNOT`s between two blocks (the links of the protocol) are covered.
 * The gates and the towers run one after the other, on a well-formed schedule with at least one
   gate.
 * The syndromes are extracted with bare ancillas, the `X` checks first
@@ -110,26 +112,33 @@ def schedOcc {B Nt Ni : ℕ} (tele : Fin Nt → TeleGate B) (i₁ i₂ : Fin Ni 
       else schedOcc tele i₁ i₂ k i
     else schedOcc tele i₁ i₂ k
 
-/-- **A well-formed schedule** of teleported gates on initial pairs: the initial blocks are
-distinct, and every gate starts on an occupied data block and on two free ancilla blocks
-(`schedOcc`). -/
-def IsWellScheduled {B Nt Ni : ℕ} (tele : Fin Nt → TeleGate B) (i₁ i₂ : Fin Ni → Fin B) : Prop :=
+/-- **A well-formed schedule** of teleported gates with links on initial pairs: the initial
+blocks are distinct, every gate starts on an occupied data block and on two free ancilla blocks,
+and the control and target blocks of the link of every step are occupied after the gate of the
+step (`schedOcc`), so that the transversal `CNOT` of the link acts between two code blocks
+(Gottesman `arXiv:1310.2984v3`, §6). -/
+def IsWellScheduled {B Nt Ni : ℕ} (tele : Fin Nt → TeleGate B)
+    (link : Fin Nt → Option (Fin B × Fin B)) (i₁ i₂ : Fin Ni → Fin B) : Prop :=
   Function.Injective (Sum.elim i₁ i₂) ∧
-    ∀ k : Fin Nt, schedOcc tele i₁ i₂ k (tele k).data = 1 ∧
-      schedOcc tele i₁ i₂ k (tele k).anc₁ = 0 ∧ schedOcc tele i₁ i₂ k (tele k).anc₂ = 0
+    (∀ k : Fin Nt, schedOcc tele i₁ i₂ k (tele k).data = 1 ∧
+      schedOcc tele i₁ i₂ k (tele k).anc₁ = 0 ∧ schedOcc tele i₁ i₂ k (tele k).anc₂ = 0) ∧
+    ∀ (k : Fin Nt) (e : Fin B × Fin B), link k = some e →
+      schedOcc tele i₁ i₂ (k + 1) e.1 = 1 ∧ schedOcc tele i₁ i₂ (k + 1) e.2 = 1
 
 /-- Well-formedness of a schedule is decidable. -/
 instance instDecidableIsWellScheduled {B Nt Ni : ℕ} (tele : Fin Nt → TeleGate B)
-    (i₁ i₂ : Fin Ni → Fin B) : Decidable (IsWellScheduled tele i₁ i₂) := by
+    (link : Fin Nt → Option (Fin B × Fin B)) (i₁ i₂ : Fin Ni → Fin B) :
+    Decidable (IsWellScheduled tele link i₁ i₂) := by
   unfold IsWellScheduled
   infer_instance
 
 /-- In a well-formed schedule the initial blocks avoid the ancilla blocks of the first gate. -/
 theorem IsWellScheduled.init_ne {B Nt Ni : ℕ} {tele : Fin Nt → TeleGate B}
-    {i₁ i₂ : Fin Ni → Fin B} (h : IsWellScheduled tele i₁ i₂) (hNt : 0 < Nt) (j : Fin Ni) :
+    {link : Fin Nt → Option (Fin B × Fin B)} {i₁ i₂ : Fin Ni → Fin B}
+    (h : IsWellScheduled tele link i₁ i₂) (hNt : 0 < Nt) (j : Fin Ni) :
     i₁ j ≠ (tele ⟨0, hNt⟩).anc₁ ∧ i₁ j ≠ (tele ⟨0, hNt⟩).anc₂ ∧
       i₂ j ≠ (tele ⟨0, hNt⟩).anc₁ ∧ i₂ j ≠ (tele ⟨0, hNt⟩).anc₂ := by
-  obtain ⟨-, h₁, h₂⟩ := h.2 ⟨0, hNt⟩
+  obtain ⟨-, h₁, h₂⟩ := h.2.1 ⟨0, hNt⟩
   have h10 : (1 : F2) ≠ 0 := by decide
   have key : ∀ i, schedOcc tele i₁ i₂ 0 i = 0 → i₁ j ≠ i ∧ i₂ j ≠ i := fun i hi =>
     ⟨fun e => h10 (by rw [← hi]; exact (ite_eq_left ⟨j, Or.inl e⟩).symm),
@@ -327,6 +336,32 @@ theorem dataLive_of_schedOcc (h : ∀ k : Fin Nt, schedOcc E.chain.gate E.init�
     ⟨Or.inl (h k), by omega⟩
   rwa [add_zero] at this
 
+/-- **The two blocks of every link are live in its round** as soon as they are occupied after the
+gate of its step in the schedule (`schedOcc`). -/
+theorem linkLive_of_schedOcc (h : ∀ (k : Fin Nt) (e : Fin B × Fin B), E.chain.link k = some e →
+    schedOcc E.chain.gate E.init₁ E.init₂ (k + 1) e.1 = 1 ∧
+      schedOcc E.chain.gate E.init₁ E.init₂ (k + 1) e.2 = 1) : E.LinkLive := by
+  have h4 := E.chain.four_le_period
+  have key : ∀ (k : Fin Nt) (i : Fin B), schedOcc E.chain.gate E.init₁ E.init₂ (k + 1) i = 1 →
+      E.liveN (E.chain.period * k + 3) i = true := by
+    intro k i hi
+    rw [E.liveN_mul_add_iff k k.isLt 3 (by omega)]
+    rw [schedOcc_succ _ _ _ k.isLt] at hi
+    have hda₂ := (E.chain.gate k).data_ne_anc₂
+    have ha₁₂ := (E.chain.gate k).anc₁_ne_anc₂
+    by_cases h2 : i = (E.chain.gate ⟨k, k.isLt⟩).anc₂
+    · refine ⟨Or.inr (Or.inr h2), fun ⟨_, h1⟩ => ?_⟩
+      rcases h1 with h1 | h1
+      · exact hda₂ (h1.symm.trans h2)
+      · exact ha₁₂ (h1.symm.trans h2)
+    · rw [ite_eq_right h2] at hi
+      by_cases h1 : i = (E.chain.gate ⟨k, k.isLt⟩).data ∨ i = (E.chain.gate ⟨k, k.isLt⟩).anc₁
+      · rw [ite_eq_left h1] at hi
+        exact absurd hi (by decide)
+      · rw [ite_eq_right h1] at hi
+        exact ⟨Or.inl hi, fun ⟨_, h5⟩ => h1 h5⟩
+  exact fun k e he => ⟨key k _ (h k e he).1, key k _ (h k e he).2⟩
+
 /-- **A block occupied after the last step is live at the end of the run**, when the run has the
 `period · Nt` rounds of the chain and at least one step. -/
 theorem endLive_of_schedOcc (hT : T = E.chain.period * Nt) (hNt : 0 < Nt) {i : Fin B}
@@ -365,10 +400,13 @@ namespace TeleChain
 
 variable {B T : ℕ}
 
-/-- **The occupied blocks are alive in the logical run** of a chain without links when the
-data block of every gate is occupied when the gate starts. -/
-theorem liveRun_of_schedOcc {Nt Ni : ℕ} (C : TeleChain B T Nt) (hl : ∀ k, C.link k = none)
-    (i₁ i₂ : Fin Ni → Fin B) (hd : ∀ k : Fin Nt, schedOcc C.gate i₁ i₂ k (C.gate k).data = 1) :
+/-- **The occupied blocks are alive in the logical run** of a chain when the data block of every
+gate is occupied when the gate starts and the control block of every link is occupied after the
+gate of its step. -/
+theorem liveRun_of_schedOcc {Nt Ni : ℕ} (C : TeleChain B T Nt) (i₁ i₂ : Fin Ni → Fin B)
+    (hd : ∀ k : Fin Nt, schedOcc C.gate i₁ i₂ k (C.gate k).data = 1)
+    (hl : ∀ (k : Fin Nt) (e : Fin B × Fin B), C.link k = some e →
+      schedOcc C.gate i₁ i₂ (k + 1) e.1 = 1) :
     ∀ n i, schedOcc C.gate i₁ i₂ n i = 1 → C.liveRun n i = 1 := by
   intro n
   induction n with
@@ -376,18 +414,36 @@ theorem liveRun_of_schedOcc {Nt Ni : ℕ} (C : TeleChain B T Nt) (hl : ∀ k, C.
   | succ n ih =>
     intro i hi
     by_cases hn : n < Nt
-    · rw [schedOcc_succ _ _ _ hn] at hi
-      simp only [liveRun] at ih ⊢
-      rw [blockRun_succ_of_none _ _ _ _ hn (hl _)]
-      by_cases h2 : i = (C.gate ⟨n, hn⟩).anc₂
-      · rw [ite_eq_left h2]
-        exact ih _ (hd ⟨n, hn⟩)
-      · rw [ite_eq_right h2] at hi ⊢
-        by_cases h1 : i = (C.gate ⟨n, hn⟩).data ∨ i = (C.gate ⟨n, hn⟩).anc₁
-        · rw [ite_eq_left h1] at hi
-          exact absurd hi (by decide)
-        · rw [ite_eq_right h1] at hi ⊢
-          exact ih i hi
+    · have hG : ∀ j, schedOcc C.gate i₁ i₂ (n + 1) j = 1 →
+          (if j = (C.gate ⟨n, hn⟩).anc₂ then C.liveRun n (C.gate ⟨n, hn⟩).data
+          else if j = (C.gate ⟨n, hn⟩).data ∨ j = (C.gate ⟨n, hn⟩).anc₁ then 0
+          else C.liveRun n j) = 1 := by
+        intro j hj
+        rw [schedOcc_succ _ _ _ hn] at hj
+        by_cases h2 : j = (C.gate ⟨n, hn⟩).anc₂
+        · rw [ite_eq_left h2]
+          exact ih _ (hd ⟨n, hn⟩)
+        · rw [ite_eq_right h2] at hj ⊢
+          by_cases h1 : j = (C.gate ⟨n, hn⟩).data ∨ j = (C.gate ⟨n, hn⟩).anc₁
+          · rw [ite_eq_left h1] at hj
+            exact absurd hj (by decide)
+          · rw [ite_eq_right h1] at hj ⊢
+            exact ih j hj
+      have e : C.liveRun (n + 1) = C.linkApply linkLive ⟨n, hn⟩ fun j =>
+          if j = (C.gate ⟨n, hn⟩).anc₂ then C.liveRun n (C.gate ⟨n, hn⟩).data
+          else if j = (C.gate ⟨n, hn⟩).data ∨ j = (C.gate ⟨n, hn⟩).anc₁ then 0
+          else C.liveRun n j :=
+        C.blockRun_succ _ _ _ hn
+      rw [e]
+      rcases hlk : C.link ⟨n, hn⟩ with _ | e'
+      · rw [C.linkApply_of_none _ hlk]
+        exact hG i hi
+      · rw [C.linkApply_of_some _ hlk]
+        simp only [linkLive]
+        by_cases he : i = e'.2
+        · rw [ite_eq_left he, hG i hi, hG e'.1 (hl ⟨n, hn⟩ e' hlk), mul_one]
+        · rw [ite_eq_right he]
+          exact hG i hi
     · simp only [schedOcc, hn, dite_false] at hi
       simp only [liveRun, blockRun, hn, dite_false] at ih ⊢
       exact ih i hi
@@ -772,7 +828,7 @@ along `protocolLocEquiv`, is within `ε` in total variation of the Born law, on 
 logical circuit with the logical actions `logMe` of the gates on the logical CSS state of the
 read-outs of the initial pairs (`initReadSpace`). -/
 def PhysBound (p ε : ℝ) : Prop :=
-  ∀ (hs : IsWellScheduled Pr.tele Pr.init₁ Pr.init₂), 0 < Nt → Pr.InitSynFree →
+  ∀ (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂), 0 < Nt → Pr.InitSynFree →
   ∀ (d : Pr.PhysData) (fin : Finset (Fin (Pr.rounds + 1) × Fin B)),
     (∀ m ∈ fin, m.1 = Fin.last Pr.rounds ∧ schedOcc Pr.tele Pr.init₁ Pr.init₂ Nt m.2 = 1) →
   ∀ (w : Finset Pr.Loc → ℝ), IsLocalStochastic w (fun _ => p) →
@@ -794,7 +850,8 @@ set_option synthInstance.maxSize 4096 in
 /-- **The tower bound of the protocol gives the bound of its physical circuit**
 (`Phys.Spec.tvDist_towerLaw_le`), when every bit and every check of `H` has degree at most
 `D ≥ 1`. The hypotheses of `tvDist_towerLaw_le` are discharged by: `IsWellScheduled.init_ne`
-(the initial blocks avoid the first ancilla pair), `dataLive_of_schedOcc`, `pairSynFree_physSpec`,
+(the initial blocks avoid the first ancilla pair), `dataLive_of_schedOcc`, `linkLive_of_schedOcc`,
+`pairSynFree_physSpec`,
 `card_effXE_le` and `mult_effXE_le` (spreads at most `2 D`, multiplicities at most `S₀`),
 `ssfDecS_spec`, `ssfDecS₁_spec`, `logRead_stab`, `logRead_x`, `logRead_frame`,
 `endLive_of_schedOcc`, `liveRun_of_schedOcc` and `isLocalStochastic_protocolLoc`. -/
@@ -803,8 +860,10 @@ theorem physBound_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j)
     Pr.PhysBound p ε := by
   intro hs hNt hsyn d fin hfin w hw κP hκ0 hκ1
   have hd : (Pr.physSpec hs.1 d).DataLive :=
-    (Pr.physSpec hs.1 d).dataLive_of_schedOcc fun k => (hs.2 k).1
-  exact (Pr.physSpec hs.1 d).tvDist_towerLaw_le h (by norm_num) hNt rfl rfl hd
+    (Pr.physSpec hs.1 d).dataLive_of_schedOcc fun k => (hs.2.1 k).1
+  have hL : (Pr.physSpec hs.1 d).LinkLive :=
+    (Pr.physSpec hs.1 d).linkLive_of_schedOcc hs.2.2
+  exact (Pr.physSpec hs.1 d).tvDist_towerLaw_le h (by norm_num) hNt rfl rfl hd hL
     (Pr.pairSynFree_physSpec hs.1 d hsyn) (hs.init_ne hNt) hs.1 (ssfDecS H B) (ssfDecS_spec B)
     (ssfDecS₁ H) ssfDecS₁_spec
     (Pr.card_effXE_le hD hcn hrn hs.1 d) (Pr.card_effZE_le hD hcn hrn hs.1 d)
@@ -814,8 +873,8 @@ theorem physBound_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j)
     (fun j => logMe (Pr.gate j)) (fun j v hv => logRead_frame _ v hv) Pr.initCode
     (Pr.physSpec_code_natAdd hs.1 d) fin
     (fun m hm => ⟨(hfin m hm).1, (Pr.physSpec hs.1 d).endLive_of_schedOcc rfl hNt (hfin m hm).2⟩)
-    (fun m hm => Pr.chain.liveRun_of_schedOcc (fun _ => rfl) Pr.init₁ Pr.init₂
-      (fun k => (hs.2 k).1) Nt m.2 (hfin m hm).2)
+    (fun m hm => Pr.chain.liveRun_of_schedOcc Pr.init₁ Pr.init₂ (fun k => (hs.2.1 k).1)
+      (fun k e he => (hs.2.2 k e he).1) Nt m.2 (hfin m hm).2)
     _ (Pr.isLocalStochastic_protocolLoc hw) _ (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _)
 
 /-- **The guarantees of a protocol with the bound of its physical circuit**: `Guarantee` and
@@ -849,8 +908,10 @@ threshold `pT > 0` such that for every target `ε > 0` there are constants `C`, 
 `W₀` such that for every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m` of the
 family with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number `B` of blocks with
 `W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence of `Nt` logical CSS gates `G k` on
-blocks `tele k` and every family of `Ni` initial pairs `V0 j` on blocks `i₁ j`, `i₂ j` with
-`Nt + Ni ≤ W ^ βt`, the protocol `F.protocol s hs S₀ βt W m B Nt Ni tele G i₁ i₂ V0` has data for
+blocks `tele k`, each followed by a transversal `CNOT` `link k` between two distinct blocks or by
+none, and every family of `Ni` initial pairs `V0 j` on blocks `i₁ j`, `i₂ j` with
+`Nt + Ni ≤ W ^ βt`, the protocol `F.protocol s hs S₀ βt W m B Nt Ni tele link hlink G i₁ i₂ V0`
+has data for
 its physical circuit (pivot bases of the pair codes and an `X`-first slot) and satisfies:
 
 * the guarantees `CSSProtocol.Guarantee` of `constant_overhead_protocol` with spreads `2 D` and
@@ -877,11 +938,13 @@ theorem constant_overhead_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η 
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
         ∀ Nt Ni : ℕ, Nt + Ni ≤ W ^ βt →
-        ∀ (tele : Fin Nt → TeleGate B) (G : Fin Nt → HGPCSSGate (F.H m)) (i₁ i₂ : Fin Ni → Fin B)
-          (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
-          Nonempty (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele G i₁ i₂
+        ∀ (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
+          (hlink : ∀ k e, link k = some e → e.1 ≠ e.2) (G : Fin Nt → HGPCSSGate (F.H m))
+          (i₁ i₂ : Fin Ni → Fin B) (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
+          Nonempty (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele link hlink G i₁ i₂
             V0).PhysData ∧
-          (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele G i₁ i₂ V0).PhysGuarantee
+          (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele link hlink G i₁ i₂
+            V0).PhysGuarantee
             (η / R * W) (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13)
             (2 * D) (2 * (D + D + D - 1) + 2) pT ε := by
   have hD := F.one_le_deg
@@ -892,13 +955,13 @@ theorem constant_overhead_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η 
   obtain ⟨C, C', K₀, W₀, h3⟩ := h2 ε hε
   refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
   obtain ⟨m, B, h4, hN, h5, h6⟩ := h3 W hW
-  refine ⟨m, B, h4, hN, h5, fun Nt Ni hNi tele G i₁ i₂ V0 => ⟨?_, ?_⟩⟩
+  refine ⟨m, B, h4, hN, h5, fun Nt Ni hNi tele link hlink G i₁ i₂ V0 => ⟨?_, ?_⟩⟩
   · obtain ⟨τX, τZ, -, -, hx⟩ := exists_xfirst_hgp hD (F.card_cn_le m) (F.card_rn_le m)
     exact ⟨{ enc := fun _ => Classical.choice (PivotBasis.nonempty _)
              τX := slotFst τX
              τZ := slotSnd τZ
              xFirst := hx }⟩
-  · have g := h6 Nt Ni hNi tele G i₁ i₂ V0
+  · have g := h6 Nt Ni hNi tele link hlink G i₁ i₂ V0
     exact { g with
       physBound := fun p hp => CSSProtocol.physBound_of_towerBound _ hD (F.card_cn_le m)
         (F.card_rn_le m) (g.towerBound p hp) }

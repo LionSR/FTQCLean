@@ -348,12 +348,11 @@ its blocks are (\leanid{SingleShotCSS.idealLaw_eq_logical},
 \leanid{SingleShotCSS.TeleCSSBound.tvDist_born_le},
 \leanid{SingleShotCSS.TeleTowerBound.tvDist_born_init_le}).
 
-\textbf{Scope restriction (chains without links).} The noiseless block circuit of the next
-paragraph, the physical circuit and the protocol have no location for the \textsc{cnot} of a link,
-so their statements assume a chain without links, and their logical circuits act block by
-block. Elimination: a transversal \textsc{cnot} segment in the step of the block circuit and of
-the physical circuit, the controller frame pushed through it, and a link field of the protocol
-with both blocks of a link occupied.
+\textbf{Scope restriction (noiseless block circuit without links).} The noiseless block
+circuit of the next paragraph has no location for the \textsc{cnot} of a link, so its statements
+assume a chain without links, and their logical circuits act block by block. The physical circuit
+and the protocol below carry the links. Elimination: a transversal \textsc{cnot} segment in the
+step of the block circuit.
 
 \paragraph{The output law.} For a noiseless block circuit preparing the initial blocks in CSS
 states $|V_i\rangle$ with $C_X\le V_i\le C_Z^\perp$ and the ancilla pairs in the CSS states of
@@ -366,11 +365,7 @@ chain whose initial blocks are prepared in pairs by towers as well, the same bou
 tower bound with one tower per gate and one per initial pair
 (\leanid{SingleShotCSS.TeleTowerBound.tvDist_frameReadOut_init_le}): the error a good tower
 leaves on an initial block is a state stabilizer, whose logical read-out lies in the logical
-subspace of the block, and the uniform law on that subspace is invariant under the shift. The
-constant-overhead protocol carries this bound
-(\leanid{SingleShotCSSFamily.constant_overhead_protocol_born}): its towers of the initial pairs
-run one per protocol step before the first gate step, and are counted in its width, its horizon
-and its locations, with at most $W^{\beta_t}$ towers in all.
+subspace of the block, and the uniform law on that subspace is invariant under the shift.
 
 \textbf{Scope restriction (frame reading; ready and live blocks; $Z$ read-out; stored initial
 pairs).} In the statements of the preceding paragraph the record of a noisy run is taken to be
@@ -389,8 +384,13 @@ width from the first time step on. Blocks outside the initial pairs start withou
 the data qubits and a fresh bare ancilla for every check, block and round
 (\leanid{SingleShotBlocks.Phys.Spec}): in every round the transversal measurements of the
 boundary, the gate step (the encoding networks of the pairs injected in that round followed by
-one wait per qubit, and the transversal $\textsc{cnot}$s of the gates), and the staggered
-extraction slots of the live blocks. A classical controller
+one wait per qubit, and the transversal $\textsc{cnot}$s of the gates), in the fourth round of a
+step with a link the transversal \textsc{cnot} from the control block to the target block of the
+link when both are alive (\leanid{SingleShotBlocks.Phys.Spec.LinkAt}), and the staggered
+extraction slots of the live blocks. The comparison with the engine assumes that both blocks of
+every link are alive in its round (\leanid{SingleShotBlocks.Phys.Spec.LinkLive}); on the engine
+the target of a link stays alive exactly when its control is, so without this assumption the
+engine and the circuit may differ at a link with a block that is not alive. A classical controller
 (\leanid{SingleShotBlocks.Phys.Spec.physOut}) decodes the measured syndromes, keeps the Pauli frame through the gate steps, decodes every
 read-out block and corrects the final read-outs by the frame of the teleported gates. On every
 record of the circuit with a fault pattern its output is the corrected output of the engine for
@@ -424,15 +424,23 @@ least one gate, every choice of pivot bases of the pair codes and extraction slo
 read-out
 points at the end on occupied blocks, every local stochastic fault-set law of rate $p$ and every
 adversary's kernel; the constant-overhead family satisfies it at every rate below its threshold
-(\leanid{SingleShotCSSFamily.constant_overhead_protocol_phys}). For every sequential circuit of
-logical controlled-\textsc{not} gates, each between two logical qubits of one block, on data
-blocks started in a product of logical $|0\rangle$ and $|+\rangle$ states and read out in the
-logical $Z$ basis, with at most $W^{\beta_t}$ towers in all, the protocol of the family compiled
-from it (every gate teleported onto a free block through its ancilla and back through an encoded
-Bell pair) meets every premise of the bound, and the Born law of its logical circuit, read on the
+(\leanid{SingleShotCSSFamily.constant_overhead_protocol_phys}); a step of the protocol may carry a
+link, a transversal \textsc{cnot} between two different blocks, which performs the logical
+\textsc{cnot} between corresponding logical qubits (\S6 of~\cite{G14}). For every sequential
+circuit $C$ of logical controlled-\textsc{not} gates, each between two different logical qubits of
+any data blocks, on data blocks started in a product of logical $|0\rangle$ and $|+\rangle$
+states and read out in the logical $Z$ basis, with $20|C|+2+N_p\le W^{\beta_t}$, the protocol of
+the family compiled from it meets every premise of the bound, and the Born law of its logical circuit, read on the
 data blocks, is the output law of the logical circuit
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cnotCircuit}); the circuit acts on at least
-$W-3k$ of the $W\le Bk$ logical qubits.
+$W-3k$ of the $W\le Bk$ logical qubits. A gate within one block is one step of the compiled
+protocol, teleported onto a free block through its ancilla and back through an encoded Bell
+pair. A gate from qubit $i$ of block $a$ to qubit $j$ of a block $b\ne a$ is four steps: the
+transversal \textsc{cnot} from $a$ to $b$, the in-block gate from $i$ to $j$ on $a$, the
+transversal \textsc{cnot} again and the in-block gate again; a gate between the same qubit of
+two blocks is the transversal \textsc{cnot} conjugated by in-block gates through another
+logical qubit, or the transversal \textsc{cnot} alone when the block has one logical qubit.
+Every gate takes at most ten steps.
 The liveness conditions of the preceding scope restriction are derived from the schedule
 (\leanid{SingleShotBlocks.IsWellScheduled}, \leanid{SingleShotBlocks.schedOcc}).
 
@@ -441,8 +449,7 @@ of~\cite{G14}: the faults are Pauli faults and the adversary's kernel depends on
 faulty locations only, not on the outcomes of the towers or of the engine; the Pauli frames of
 the towers are applied classically, as a shift of the record read by the controller; the outputs
 of the towers are the qubits of the blocks, with no transfer location; only logical CSS gates are
-covered, with no supply of magic states; the chain has no link, so the logical circuit acts block
-by block, with no gate between two data blocks; the
+covered, with no supply of magic states; the
 gates and the towers run one after the other; the syndromes are extracted with bare ancillas,
 the $Z$-type checks of a slot first
 (\texttt{docs/paper-gaps/gottesman\_bare\_ancilla\_extraction.tex});
@@ -452,7 +459,7 @@ time step and no location; the initial preparations of the data qubits carry no 
 location; and the bound $N_t+N_i\le W^{\beta_t}$ on the number of
 towers leaves room for a gate and an initial pair only when $\beta_t\ge1$. The logical circuits
 compiled into protocols are the sequential circuits of logical controlled-\textsc{not} gates
-within one block, on product inputs of logical $|0\rangle$ and $|+\rangle$ states, with $2N_p$
+between any two logical qubits of the data blocks, on product inputs of logical $|0\rangle$ and $|+\rangle$ states, with $2N_p$
 data blocks and two free blocks.
 
 \section{Elimination}

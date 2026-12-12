@@ -28,8 +28,9 @@ chain (`TeleChain.mat`, the transversal `CNOT` reversed in the `Z` picture).
 Round `t`, block `i`, qubit `q`; the engine index `k : Fin (s S₀ + 1)` of a data flip:
 
 * `k = 0` (`Spec.gateFlip`): the fault of the gate-step location of `q`: the wait of a block
-  outside the transversal `CNOT`, the control part (first qubit) of the transversal `CNOT` on its
-  data block, the target part (second qubit) of that `CNOT` on its first ancilla block; plus the
+  outside the transversal `CNOT`s, the control part (first qubit) of the transversal `CNOT` of a
+  gate on its data block and of a link on its control block, the target part (second qubit) of
+  that `CNOT` on its first ancilla block, respectively on the target block of the link; plus the
   injected error (`Spec.injFlip`): the fault of the injection wait on `q` of a pair injected in
   round `t` on block `i`;
 * `k = J + 1` (`Spec.stepFlip`): the wait of the idle data qubit at step `J` outside the slot of
@@ -46,8 +47,9 @@ flip of a transversal measurement is the flip of its record.
 * `Spec.errX`, `Spec.errZ`: the error vectors of the two sectors.
 * `SingleShotBlocks.TeleChain.blin_mat_of_forall`, `blin_mat_reset0`, `blin_mat_reset2`,
   `blin_mat_tgt`: the gate step of the chain on one block.
-* `Spec.dataG_dead`: the engine carries no error on a block that is not live, except on the data
-  block of a gate without transversal `CNOT` in the `Z` sector, in the round of that `CNOT`.
+* `Spec.dataG_dead`: when the two blocks of every link are live in its round (`Spec.LinkLive`),
+  the engine carries no error on a block that is not live, except on the data block of a gate
+  without transversal `CNOT` in the `Z` sector, in the round of that `CNOT`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, §5 (error correction) and §6
@@ -187,6 +189,21 @@ theorem not_killAt_of_bornAt {t : ℕ} {i : Fin B} (h : E.BornAt t i) : ¬ E.Kil
   rintro ⟨k, rfl, -⟩
   exact E.not_bornAt_period_mul_add (by omega) (by have := E.chain.three_le_period; omega) i h
 
+/-- No block is measured and no pair is injected in the round of a link. -/
+theorem not_killAt_of_linkAt {t : ℕ} {k : Fin Nt} {e : Fin B × Fin B} (h : E.LinkAt t k e)
+    (i : Fin B) : ¬ E.KillAt t i ∧ ¬ E.BornAt t i := by
+  have h4 := E.chain.four_le_period
+  rw [← h.1]
+  refine ⟨fun ⟨k', hk', _⟩ => E.chain.period_mul_add_ne_add (k := k') (k' := k) (r := 2) (r' := 3)
+    (by omega) (by omega) (by omega) hk', E.not_bornAt_period_mul_add (by omega) (by omega) i⟩
+
+/-- No block is in a transversal `CNOT` of a gate in the round of a link, and conversely. -/
+theorem not_inCnot_of_linkAt {t : ℕ} {k : Fin Nt} {e : Fin B × Fin B} (h : E.LinkAt t k e)
+    (i : Fin B) : ¬ E.InCnot t i := fun ⟨_, hk, _⟩ => E.not_linkAt_of_cnotAt hk h
+
+theorem not_inLink_of_cnotAt {t : ℕ} {k : Fin Nt} (h : E.CnotAt t k) (i : Fin B) :
+    ¬ E.InLink t i := fun ⟨_, _, he, _⟩ => E.not_linkAt_of_cnotAt h he
+
 /-- **A live block that is not injected was live in the round before** and is not measured. -/
 theorem liveN_pred {t : ℕ} {i : Fin B} (h : E.liveN t i = true) (hb : ¬ E.BornAt t i) :
     ∃ m, t = m + 1 ∧ E.liveN m i = true ∧ ¬ E.KillAt t i := by
@@ -286,15 +303,20 @@ variable [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ]
 /-! ### The flips of a fault pattern -/
 
 /-- **The flip of the gate step** on qubit `q` of block `i` in round `t` (engine index `0`): the
-wait of a block outside the transversal `CNOT`, the first-qubit part of the fault of the `CNOT`
-on its data block, the second-qubit part on its first ancilla block. -/
+wait of a block outside the transversal `CNOT`s, the first-qubit part of the fault of the `CNOT`
+of a gate on its data block and of a link on its control block, the second-qubit part on the first
+ancilla block of the gate, respectively on the target block of the link. -/
 noncomputable def gateFlip (sec : Bool) (F : E.Lab → Fault) (t : Fin T) (i : Fin B) (q : Q) :
     F2 :=
-  (if E.InCnot t i then 0 else bf (E.pfl sec F (E.cellD t i q E.gateJ)).1.1) +
-    ∑ k : Fin Nt, if E.CnotAt t k then
+  (if E.InCnot t i ∨ E.InLink t i then 0 else bf (E.pfl sec F (E.cellD t i q E.gateJ)).1.1) +
+    (∑ k : Fin Nt, if E.CnotAt t k then
       (if (E.chain.gate k).data = i then bf (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 else 0) +
       (if (E.chain.gate k).anc₁ = i then
         bf (E.pfl sec F (E.cellD t (E.chain.gate k).data q E.gateJ)).1.2 else 0)
+    else 0) +
+    ∑ k : Fin Nt, ∑ e : Fin B × Fin B, if E.LinkAt t k e then
+      (if e.1 = i then bf (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 else 0) +
+      (if e.2 = i then bf (E.pfl sec F (E.cellD t e.1 q E.gateJ)).1.2 else 0)
     else 0
 
 /-- **The injected flip** on qubit `q` of block `i` in round `t`: the fault of the injection
@@ -366,6 +388,58 @@ noncomputable def errZ (F : E.Lab → Fault) : SectorErr (Fin B) Q CZ (E.s * E.S
   (E.cellE true F (fun ic t => E.outFlip true F t ic.1 (.inr ic.2)) + E.injE true F,
     E.readE true F)
 
+/-! ### The flip of the gate step -/
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- The flip of the gate step outside the transversal `CNOT`s is the fault of the wait. -/
+theorem gateFlip_of_not_inCnot (sec : Bool) (F : E.Lab → Fault) {t : Fin T} {i : Fin B}
+    (hc : ¬ E.InCnot t i) (hl : ¬ E.InLink t i) (q : Q) :
+    E.gateFlip sec F t i q = bf (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 := by
+  unfold gateFlip
+  rw [ite_eq_right (not_or.2 ⟨hc, hl⟩), sum_eq_zero, sum_eq_zero, add_zero, add_zero]
+  · intro k _
+    refine sum_eq_zero fun e _ => ite_eq_right_iff.2 fun he => ?_
+    rw [ite_eq_right fun h => hl ⟨k, e, he, Or.inl h⟩,
+      ite_eq_right fun h => hl ⟨k, e, he, Or.inr h⟩, add_zero]
+  · intro k _
+    refine ite_eq_right_iff.2 fun hk => ?_
+    rw [ite_eq_right fun h => hc ⟨k, hk, Or.inl h⟩, ite_eq_right fun h => hc ⟨k, hk, Or.inr h⟩,
+      add_zero]
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- The flip of the gate step on a block of the transversal `CNOT` of a gate. -/
+theorem gateFlip_of_cnotAt (sec : Bool) (F : E.Lab → Fault) {t : Fin T} {k : Fin Nt}
+    (hk : E.CnotAt t k) {i : Fin B} (hik : (E.chain.gate k).data = i ∨ (E.chain.gate k).anc₁ = i)
+    (q : Q) : E.gateFlip sec F t i q =
+      (if (E.chain.gate k).data = i then bf (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 else 0) +
+      (if (E.chain.gate k).anc₁ = i then
+        bf (E.pfl sec F (E.cellD t (E.chain.gate k).data q E.gateJ)).1.2 else 0) := by
+  unfold gateFlip
+  rw [ite_eq_left (Or.inl ⟨k, hk, hik⟩), zero_add, sum_eq_single k, ite_eq_left hk,
+    sum_eq_zero, add_zero]
+  · exact fun k' _ => sum_eq_zero fun e _ =>
+      ite_eq_right_iff.2 fun he => absurd he (E.not_linkAt_of_cnotAt hk)
+  · exact fun k' _ hk' => ite_eq_right fun h => hk' (E.cnotAt_unique h hk)
+  · simp
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- The flip of the gate step on a block of the transversal `CNOT` of a link: the first-qubit part
+of its fault on the control, the second-qubit part on the target. -/
+theorem gateFlip_of_linkAt (sec : Bool) (F : E.Lab → Fault) {t : Fin T} {k : Fin Nt}
+    {e : Fin B × Fin B} (hk : E.LinkAt t k e) {i : Fin B} (hie : e.1 = i ∨ e.2 = i) (q : Q) :
+    E.gateFlip sec F t i q =
+      (if e.1 = i then bf (E.pfl sec F (E.cellD t i q E.gateJ)).1.1 else 0) +
+      (if e.2 = i then bf (E.pfl sec F (E.cellD t e.1 q E.gateJ)).1.2 else 0) := by
+  unfold gateFlip
+  rw [ite_eq_left (Or.inr ⟨k, e, hk, hie⟩), zero_add, sum_eq_zero, zero_add, sum_eq_single k,
+    sum_eq_single e, ite_eq_left hk]
+  · exact fun e' _ he' => ite_eq_right fun h => he' (E.linkAt_unique h hk).2
+  · simp
+  · exact fun k' _ hk' => sum_eq_zero fun e' _ =>
+      ite_eq_right fun h => hk' (E.linkAt_unique h hk).1
+  · simp
+  · exact fun k' _ => ite_eq_right_iff.2 fun h => absurd hk (E.not_linkAt_of_cnotAt h)
+
 /-! ### Injections act on injected blocks only -/
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
@@ -390,11 +464,13 @@ theorem live_of_bornAt {t : Fin T} {i : Fin B} (h : E.BornAt t i) : E.live t i =
 /-! ### The engine on blocks that are not live -/
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
-/-- The gate step of round `t` on block `i`: a reset, the target of the transversal `CNOT`, or
-the identity on a block that is not measured in round `t`. -/
+/-- The gate step of round `t` on block `i`: a reset, the target of the transversal `CNOT` of a
+gate or of a link, or the identity on a block that is not measured in round `t`. -/
 theorem blin_mat_cases (sec : Bool) (t : ℕ) (i : Fin B) (u : Fin B × Q → F2) (q : Q) :
     blin (E.chain.mat sec t) u (i, q) = 0 ∨
       (∃ k : Fin Nt, E.chain.period * k + 1 = t ∧ i = (E.chain.gate k).tgt sec) ∨
+      (∃ (k : Fin Nt) (e : Fin B × Fin B), E.chain.period * k + 3 = t ∧
+        E.chain.link k = some e ∧ i = (TeleChain.linkPair sec e).2) ∨
       (blin (E.chain.mat sec t) u (i, q) = u (i, q) ∧ ¬ E.KillAt t i) := by
   by_cases h0 : ∃ k : Fin Nt, E.chain.period * k = t ∧
       (i = (E.chain.gate k).anc₁ ∨ i = (E.chain.gate k).anc₂)
@@ -406,11 +482,14 @@ theorem blin_mat_cases (sec : Bool) (t : ℕ) (i : Fin B) (u : Fin B × Q → F2
     exact Or.inl (E.chain.blin_mat_reset2 sec k hi u q)
   by_cases h1 : ∃ k : Fin Nt, E.chain.period * k + 1 = t ∧ i = (E.chain.gate k).tgt sec
   · exact Or.inr (Or.inl h1)
-  push Not at h0 h1 h2
-  refine Or.inr (Or.inr ⟨E.chain.blin_mat_of_forall sec
+  by_cases h3 : ∃ (k : Fin Nt) (e : Fin B × Fin B), E.chain.period * k + 3 = t ∧
+      E.chain.link k = some e ∧ i = (TeleChain.linkPair sec e).2
+  · exact Or.inr (Or.inr (Or.inl h3))
+  push Not at h0 h1 h2 h3
+  refine Or.inr (Or.inr (Or.inr ⟨E.chain.blin_mat_of_forall sec
     (fun k hk => ⟨fun h => (h0 k hk).1 h, fun h => (h0 k hk).2 h⟩)
     (fun k hk h => h1 k hk h) (fun k hk => ⟨fun h => (h2 k hk).1 h, fun h => (h2 k hk).2 h⟩)
-    (fun k _ e he => absurd (he.symm.trans (E.link_none k)) (by simp)) u q, ?_⟩)
+    (fun k hk e he h => h3 k e hk he h) u q, ?_⟩))
   rintro ⟨k, hk, hi | hi⟩
   · exact (h2 k hk).1 hi.symm
   · exact (h2 k hk).2 hi.symm
@@ -418,10 +497,12 @@ theorem blin_mat_cases (sec : Bool) (t : ℕ) (i : Fin B) (u : Fin B × Q → F2
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- **The engine carries no error on a block that is not live** (Gottesman `arXiv:1310.2984v3`,
 §6: a block is reset when it is measured and when a pair is injected on it), when the flips vanish
-on blocks that are not live. The exception is the `Z` sector on the data block of a gate whose
-transversal `CNOT` did not act because that block was not live: the engine still adds the error
-of the first ancilla block onto it in that round (it is reset in the next one). -/
-theorem dataG_dead (sec : Bool) {κ : Type*} (x : ExtLoc (Fin B × Q) κ (E.s * E.S₀) T → F2)
+on blocks that are not live and the two blocks of every link are live in its round. The exception
+is the `Z` sector on the data block of a gate whose transversal `CNOT` did not act because that
+block was not live: the engine still adds the error of the first ancilla block onto it in that
+round (it is reset in the next one). -/
+theorem dataG_dead (hL : E.LinkLive) (sec : Bool) {κ : Type*}
+    (x : ExtLoc (Fin B × Q) κ (E.s * E.S₀) T → F2)
     (hx : ∀ i q k (t : Fin T), E.live t i = false → x (.inl ((i, q), k, t)) = 0) :
     ∀ (t : ℕ), t < T → ∀ (i : Fin B) (q : Q), E.liveN t i = false →
       (sec = false ∨ ∀ k : Fin Nt, ¬ (E.chain.period * k + 1 = t ∧ (E.chain.gate k).data = i)) →
@@ -439,7 +520,7 @@ theorem dataG_dead (sec : Bool) {κ : Type*} (x : ExtLoc (Fin B × Q) κ (E.s * 
       sum_eq_zero fun k _ => hx i q k ⟨_, ht⟩ hl
     rw [hr, add_zero]
     rcases E.blin_mat_cases sec _ i (dataG (fun t => blin (E.chain.mat sec t)) x _) q with
-      h | ⟨k, hk, hi⟩ | ⟨h, hK⟩
+      h | ⟨k, hk, hi⟩ | ⟨k, e, hk, he, hi⟩ | ⟨h, hK⟩
     · exact h
     · exfalso
       cases sec
@@ -450,6 +531,16 @@ theorem dataG_dead (sec : Bool) {κ : Type*} (x : ExtLoc (Fin B × Q) κ (E.s * 
       · rcases hex with h | h
         · exact absurd h (by decide)
         · exact h k ⟨hk, hi.symm⟩
+    · exfalso
+      obtain ⟨h1, h2⟩ := hL k e he
+      rw [hk] at h1 h2
+      cases sec
+      · simp only [TeleChain.linkPair, Bool.false_eq_true, ↓reduceIte] at hi
+        rw [hi, h2] at hl
+        exact absurd hl (by decide)
+      · simp only [TeleChain.linkPair, ↓reduceIte, Prod.snd_swap] at hi
+        rw [hi, h1] at hl
+        exact absurd hl (by decide)
     rw [h]
   · rfl
   · obtain ⟨-, hm | hk⟩ := E.liveN_succ_eq_false hl

@@ -55,23 +55,40 @@ theorem eq_add_add_F2 {ι : Type} (a b : ι → F2) : a = b + (a + b) := by
   rw [add_comm a b, ← add_assoc, self_add_self_F2, zero_add]
 
 /-- The bookkeeping of one round of the state invariant in one picture: the old difference
-`a + b`, the transversal `CNOT` contributions `f k + g k` and the extraction `e` lie in `S`. -/
-theorem add_sum_ite_mem {ι κ : Type} [Fintype κ] {S : Submodule F2 (ι → F2)} (p : κ → Prop)
-    [DecidablePred p] {a b e : ι → F2} {f g : κ → ι → F2} (hab : a + b ∈ S)
-    (hfg : ∀ k, p k → f k + g k ∈ S) (he : e ∈ S) :
-    a + (∑ k, if p k then f k else 0) + e + (b + ∑ k, if p k then g k else 0) ∈ S := by
-  have h : a + (∑ k, if p k then f k else 0) + e + (b + ∑ k, if p k then g k else 0) =
-      (a + b) + (∑ k, if p k then f k + g k else 0) + e := by
-    rw [show (∑ k, if p k then f k + g k else 0) =
-        (∑ k, if p k then f k else 0) + ∑ k, if p k then g k else 0 from by
-      rw [← sum_add_distrib]
-      exact sum_congr rfl fun k _ => by split_ifs <;> simp]
+`a + b`, the contributions `f k + g k` of the transversal `CNOT`s of the gates, `f' k e + g' k e`
+of those of the links, and the extraction `e` lie in `S`. -/
+theorem add_sum_ite_mem {ι κ κ' τ : Type} [Fintype κ] [Fintype κ'] [Fintype τ]
+    {S : Submodule F2 (ι → F2)} (p : κ → Prop) [DecidablePred p] (p' : κ' → τ → Prop)
+    [∀ k, DecidablePred (p' k)] {a b e : ι → F2} {f g : κ → ι → F2} {f' g' : κ' → τ → ι → F2}
+    (hab : a + b ∈ S) (hfg : ∀ k, p k → f k + g k ∈ S)
+    (hfg' : ∀ k c, p' k c → f' k c + g' k c ∈ S) (he : e ∈ S) :
+    a + (∑ k, if p k then f k else 0) + (∑ k, ∑ c, if p' k c then f' k c else 0) + e +
+      (b + ((∑ k, if p k then g k else 0) + ∑ k, ∑ c, if p' k c then g' k c else 0)) ∈ S := by
+  have h1 : (∑ k, if p k then f k + g k else 0) =
+      (∑ k, if p k then f k else 0) + ∑ k, if p k then g k else 0 := by
+    rw [← sum_add_distrib]
+    exact sum_congr rfl fun k _ => by split_ifs <;> simp
+  have h2 : (∑ k, ∑ c, if p' k c then f' k c + g' k c else 0) =
+      (∑ k, ∑ c, if p' k c then f' k c else 0) + ∑ k, ∑ c, if p' k c then g' k c else 0 := by
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun k _ => ?_
+    rw [← sum_add_distrib]
+    exact sum_congr rfl fun c _ => by split_ifs <;> simp
+  have h : a + (∑ k, if p k then f k else 0) + (∑ k, ∑ c, if p' k c then f' k c else 0) + e +
+      (b + ((∑ k, if p k then g k else 0) + ∑ k, ∑ c, if p' k c then g' k c else 0)) =
+      (a + b) + (∑ k, if p k then f k + g k else 0) +
+        (∑ k, ∑ c, if p' k c then f' k c + g' k c else 0) + e := by
+    rw [h1, h2]
     abel
   rw [h]
-  refine add_mem (add_mem hab (sum_mem fun k _ => ?_)) he
-  split_ifs with hk
-  · exact hfg k hk
-  · exact zero_mem _
+  refine add_mem (add_mem (add_mem hab (sum_mem fun k _ => ?_))
+    (sum_mem fun k _ => sum_mem fun c _ => ?_)) he
+  · split_ifs with hk
+    · exact hfg k hk
+    · exact zero_mem _
+  · split_ifs with hk
+    · exact hfg' k c hk
+    · exact zero_mem _
 
 theorem add_add_mem_of_eq {ι : Type} {S : Submodule F2 (ι → F2)} {a b e : ι → F2} (hab : a = b)
     (he : e ∈ S) : a + e + b ∈ S := by
@@ -118,16 +135,18 @@ omit [Fintype CX] [Fintype CZ] in
 theorem blockBits_gateBody_x (ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B T Q CX CZ) E.Lab)
     {i : Fin B} (hl : E.liveN t i = true) (hb : ¬ E.BornAt t i) :
     blockBits (run E.basis (E.gateBody t) 0 ω s) i = blockBits s i +
-      ∑ k, if E.CnotAt t k ∧ (E.chain.gate k).anc₁ = i then
-        blockBits s (E.chain.gate k).data else 0 :=
+      (∑ k, if E.CnotAt t k ∧ (E.chain.gate k).anc₁ = i then
+        blockBits s (E.chain.gate k).data else 0) +
+      ∑ k, ∑ e : Fin B × Fin B, if E.LinkAt t k e ∧ e.2 = i then blockBits s e.1 else 0 :=
   E.blockBits_gateBody E.basis ω false (fun _ _ _ => rfl) t s hl hb
 
 omit [Fintype CX] [Fintype CZ] in
 theorem blockBits_gateBody_z (ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B T Q CX CZ) E.Lab)
     {i : Fin B} (hl : E.liveN t i = true) (hb : ¬ E.BornAt t i) :
     blockBits (run (fun l => !E.basis l) (E.gateBody t) 0 ω s) i = blockBits s i +
-      ∑ k, if E.CnotAt t k ∧ (E.chain.gate k).data = i then
-        blockBits s (E.chain.gate k).anc₁ else 0 :=
+      (∑ k, if E.CnotAt t k ∧ (E.chain.gate k).data = i then
+        blockBits s (E.chain.gate k).anc₁ else 0) +
+      ∑ k, ∑ e : Fin B × Fin B, if E.LinkAt t k e ∧ e.1 = i then blockBits s e.2 else 0 :=
   E.blockBits_gateBody (fun l => !E.basis l) ω true (fun _ _ _ => rfl) t s hl hb
 
 theorem blockBits_xSt_succ (ω : E.Lab → Bool) {t : ℕ} (ht : t < T) {i : Fin B}
@@ -168,11 +187,16 @@ theorem blockBits_xSt_add_mem (hd : E.InjDisj) (ω : E.Lab → Bool) :
     obtain rfl : t = t' := by omega
     rw [E.blockBits_xSt_succ ω ht hl, E.blockBits_gateBody_x ω ⟨t + 1, ht⟩ _ hl hb,
       E.idealPt_succ_of_not_bornAt ω hb, map_add, x_cnotAdd]
-    refine add_sum_ite_mem _ (ih (by omega) i hlt) (fun k hk => ?_) (E.extX_mem ω _ i)
-    have hl' := hk.1.2.1
-    obtain ⟨t'', he', hlt', -⟩ := E.liveN_pred_of_not_bornAt hl' (E.not_bornAt_of_cnotAt hk.1 _)
-    obtain rfl : t = t'' := by simp only at he'; omega
-    exact ih (by omega) _ hlt'
+    refine add_sum_ite_mem _ _ (ih (by omega) i hlt) (fun k hk => ?_) (fun k e hk => ?_)
+      (E.extX_mem ω _ i)
+    · obtain ⟨t'', he', hlt', -⟩ :=
+        E.liveN_pred_of_not_bornAt hk.1.2.1 (E.not_bornAt_of_cnotAt hk.1 _)
+      obtain rfl : t = t'' := by simp only at he'; omega
+      exact ih (by omega) _ hlt'
+    · obtain ⟨t'', he', hlt', -⟩ :=
+        E.liveN_pred_of_not_bornAt hk.1.2.2.1 (E.not_bornAt_of_linkAt hk.1 _)
+      obtain rfl : t = t'' := by simp only at he'; omega
+      exact ih (by omega) _ hlt'
 
 /-- **The state invariant in the `Z` picture**: after round `t`, the `Z` bits of a live block
 differ from the `Z` part of its ideal point by a combination of the `Z`-type checks. -/
@@ -197,11 +221,16 @@ theorem blockBits_zSt_add_mem (hd : E.InjDisj) (hcomm : ∀ c c', ∑ q, E.HX c 
     obtain rfl : t = t' := by omega
     rw [E.blockBits_zSt_succ hcomm ω ht hl, E.blockBits_gateBody_z ω ⟨t + 1, ht⟩ _ hl hb,
       E.idealPt_succ_of_not_bornAt ω hb, map_add, z_cnotAdd]
-    refine add_sum_ite_mem _ (ih (by omega) i hlt) (fun k hk => ?_) (E.extZ_mem ω _ i)
-    have hl' := hk.1.2.2
-    obtain ⟨t'', he', hlt', -⟩ := E.liveN_pred_of_not_bornAt hl' (E.not_bornAt_of_cnotAt hk.1 _)
-    obtain rfl : t = t'' := by simp only at he'; omega
-    exact ih (by omega) _ hlt'
+    refine add_sum_ite_mem _ _ (ih (by omega) i hlt) (fun k hk => ?_) (fun k e hk => ?_)
+      (E.extZ_mem ω _ i)
+    · obtain ⟨t'', he', hlt', -⟩ :=
+        E.liveN_pred_of_not_bornAt hk.1.2.2 (E.not_bornAt_of_cnotAt hk.1 _)
+      obtain rfl : t = t'' := by simp only at he'; omega
+      exact ih (by omega) _ hlt'
+    · obtain ⟨t'', he', hlt', -⟩ :=
+        E.liveN_pred_of_not_bornAt hk.1.2.2.2 (E.not_bornAt_of_linkAt hk.1 _)
+      obtain rfl : t = t'' := by simp only at he'; omega
+      exact ih (by omega) _ hlt'
 
 /-- **The state invariant** (Gottesman `arXiv:1310.2984v3`, Sections 5–6): in a run without
 faults, the point of a live block after round `t` is its ideal point plus a stabilizer of the code
@@ -255,10 +284,13 @@ theorem gateStep_mem (hc : E.PairSynFree) (ω : E.Lab → Bool) (t : ℕ) {p : F
   · exact sum_mem fun c _ => ite_mem_of fun _ => add_mem
       (ite_mem_of fun _ => E.halfL_pairPt_mem hc ω c)
       (ite_mem_of fun _ => E.halfR_pairPt_mem hc ω c)
-  · refine add_mem (hp i) (sum_mem fun k _ => ite_mem_of fun _ => add_mem
-      (ite_mem_of fun _ => ?_) (ite_mem_of fun _ => ?_))
-    · exact E.mem_synFree.2 ⟨(E.mem_synFree.1 (hp _)).1, by simp⟩
-    · exact E.mem_synFree.2 ⟨by simp, (E.mem_synFree.1 (hp _)).2⟩
+  · have hx : ∀ j, Symp.mk (Symp.x (p j)) 0 ∈ E.synFree := fun j =>
+      E.mem_synFree.2 ⟨(E.mem_synFree.1 (hp _)).1, by simp⟩
+    have hz : ∀ j, Symp.mk 0 (Symp.z (p j)) ∈ E.synFree := fun j =>
+      E.mem_synFree.2 ⟨by simp, (E.mem_synFree.1 (hp _)).2⟩
+    exact add_mem (hp i) (add_mem (sum_mem fun k _ => ite_mem_of fun _ => add_mem
+      (ite_mem_of fun _ => hx _) (ite_mem_of fun _ => hz _)) (sum_mem fun k _ => sum_mem
+      fun e _ => ite_mem_of fun _ => add_mem (ite_mem_of fun _ => hx _) (ite_mem_of fun _ => hz _)))
 
 omit [DecidableEq CX] [DecidableEq CZ] [Fintype CX] [Fintype CZ] in
 /-- **The ideal points have no syndrome.** -/

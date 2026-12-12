@@ -76,7 +76,7 @@ theorem run_prog_r_read (γ ω : E.Lab → Bool) (t : Fin T) {i : Fin B} (hr : E
   rw [E.run_prog_r_of_mem _ ω t.isLt hm', E.run_initSeg_roundsUpTo_succ _ _ t.isLt]
   have hnd := E.nodup_roundProg t
   have he : E.roundProg t = E.readSeg t ++
-      (E.injSeg t ++ E.cnotSeg t ++ E.gwaitSeg t ++ E.extSeg t) := by
+      (E.injSeg t ++ E.cnotSeg t ++ E.linkSeg t ++ E.gwaitSeg t ++ E.extSeg t) := by
     simp only [roundProg, List.append_assoc]
   rw [he] at hnd ⊢
   rw [run_append, run_r_of_notMem _ _ _ _ _ fun h => by
@@ -170,11 +170,8 @@ theorem idealPt_cnot_anc₁ (ω : E.Lab → Bool) {k : Fin Nt}
     E.idealPt ω (E.chain.period * k + 1) (E.chain.gate k).anc₁ =
       E.idealPt ω (E.chain.period * k) (E.chain.gate k).anc₁ +
         Symp.mk (Symp.x (E.idealPt ω (E.chain.period * k) (E.chain.gate k).data)) 0 := by
-  rw [E.idealPt_succ_of_not_bornAt ω (E.not_bornAt_of_cnotAt hc _), cnotAdd,
-    Finset.sum_eq_single k (fun k' _ hk' => by
-      rw [ite_eq_right_iff]
-      exact fun h => absurd (E.cnotAt_eq_of_cnotAt h hc) hk') (by simp)]
-  simp [hc, (E.chain.gate k).data_ne_anc₁]
+  rw [E.idealPt_succ_of_not_bornAt ω (E.not_bornAt_of_cnotAt hc _), E.cnotAdd_of_cnotAt hc]
+  simp [(E.chain.gate k).data_ne_anc₁]
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- The transversal `CNOT` of gate `k` on the ideal point of its data block. -/
@@ -183,11 +180,8 @@ theorem idealPt_cnot_data (ω : E.Lab → Bool) {k : Fin Nt}
     E.idealPt ω (E.chain.period * k + 1) (E.chain.gate k).data =
       E.idealPt ω (E.chain.period * k) (E.chain.gate k).data +
         Symp.mk 0 (Symp.z (E.idealPt ω (E.chain.period * k) (E.chain.gate k).anc₁)) := by
-  rw [E.idealPt_succ_of_not_bornAt ω (E.not_bornAt_of_cnotAt hc _), cnotAdd,
-    Finset.sum_eq_single k (fun k' _ hk' => by
-      rw [ite_eq_right_iff]
-      exact fun h => absurd (E.cnotAt_eq_of_cnotAt h hc) hk') (by simp)]
-  simp [hc, Ne.symm (E.chain.gate k).data_ne_anc₁]
+  rw [E.idealPt_succ_of_not_bornAt ω (E.not_bornAt_of_cnotAt hc _), E.cnotAdd_of_cnotAt hc]
+  simp [Ne.symm (E.chain.gate k).data_ne_anc₁]
 
 /-- **The `Z` measurement of the first ancilla block of gate `k`** (Gottesman
 `arXiv:1310.2984v3`, Section 6) records, without faults, the `X` part of the ideal point of that

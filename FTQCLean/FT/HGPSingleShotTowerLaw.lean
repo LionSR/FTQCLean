@@ -329,7 +329,9 @@ with the Pauli frames of the towers read from their records (`Spec.towerLaw`), i
 total variation of the Born law of the logical circuit on the logical CSS state of the logical
 subspace of the initial state, the joint read-outs of the points of the CSS states of the
 initial pair codes `V0 j` placed on their blocks (`initReadSpace`), given the
-tower-and-extraction bound `TeleTowerBound` over the `Nt + Ni` towers.
+tower-and-extraction bound `TeleTowerBound` over the `Nt + Ni` towers, when the data block of
+every gate is live when the gate starts (`Spec.DataLive`) and both blocks of every link are live
+in the round of the link (`Spec.LinkLive`).
 
 The proof identifies the law with the intermediate model `Spec.physLaw`
 (`Spec.towerLaw_eq_physLaw`; every tower prepares the CSS state of its pair code,
@@ -337,7 +339,7 @@ The proof identifies the law with the intermediate model `Spec.physLaw`
 theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd)
     (hNt : 0 < Nt) (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
-    (hc : E.PairSynFree)
+    (hL : E.LinkLive) (hc : E.PairSynFree)
     (hI : ∀ j, E.init₁ j ≠ (E.chain.gate ⟨0, hNt⟩).anc₁ ∧
       E.init₁ j ≠ (E.chain.gate ⟨0, hNt⟩).anc₂ ∧ E.init₂ j ≠ (E.chain.gate ⟨0, hNt⟩).anc₁ ∧
         E.init₂ j ≠ (E.chain.gate ⟨0, hNt⟩).anc₂)
@@ -416,7 +418,7 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (fun r j => E.frame_tapeAncL_add_tapeAncR_mem G hA _ j)
     hπ hfin hlive)
   congr 1
-  rw [E.physLaw_eq_frame hHX hHZ hd hD hc decS decS₁ _ (fun k => (G k).frame_mem_hgpSympStab) rd
+  rw [E.physLaw_eq_frame hHX hHZ hd hD hL hc decS decS₁ _ (fun k => (G k).frame_mem_hgpSympStab) rd
     hrd hrdx fin hfinL]
   simp only [← E.initTeleErrX_engSample hNt G V0 ℓ, ← E.initTeleErrZ_engSample hNt G V0 ℓ]
   rw [← E.pushforward_engSample]

@@ -468,7 +468,9 @@ Theorem 1 and Sections 5–8): the data of one run of the constant-overhead sche
 prepared in `Ni` pairs. Initial pair `j` is the CSS state of `initCode j` on the blocks
 `init₁ j` and `init₂ j`, prepared in a Steane tower of level `level`. Gate `k` acts on the blocks
 `tele k` (data block, and the two blocks receiving its ancilla pair) and is teleported through
-the ancilla pair of `gate k`, prepared in a Steane tower of level `level`; the blocks are
+the ancilla pair of `gate k`, prepared in a Steane tower of level `level`; step `k` then applies
+the transversal CNOT `link k` between two blocks, if any (§6: a CNOT between two code blocks is
+transversal); the blocks are
 extracted in `s` slots of `S₀` time steps; a protocol step is `period` rounds; a tower has at
 most `towerLen` locations. The derived objects are the chain of teleported gates
 (`CSSProtocol.chain`), the towers in the order of the clock (`CSSProtocol.tower`), the clock
@@ -478,6 +480,10 @@ most `towerLen` locations. The derived objects are the chain of teleported gates
 structure CSSProtocol (H : Matrix κ ι F2) (B Nt Ni : ℕ) where
   /-- The blocks of the teleported gates. -/
   tele : Fin Nt → TeleGate B
+  /-- The link of each step: a transversal CNOT `(control, target)` between two blocks, or
+  none. -/
+  link : Fin Nt → Option (Fin B × Fin B)
+  link_ne : ∀ k e, link k = some e → e.1 ≠ e.2
   /-- The logical CSS gates. -/
   gate : Fin Nt → HGPCSSGate H
   /-- The first blocks of the initial pairs. -/
@@ -507,11 +513,11 @@ variable {H : Matrix κ ι F2} {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni)
 abbrev rounds : ℕ := Pr.period * Nt
 
 /-- **The chain of teleported gates of the protocol**: gate `k` in the rounds
-`period k, …, period k + period - 1` of the engine, with no link between blocks. -/
+`period k, …, period k + period - 1` of the engine, followed by the link `link k`. -/
 def chain : TeleChain B Pr.rounds Nt where
   gate := Pr.tele
-  link _ := none
-  link_ne _ _ h := nomatch h
+  link := Pr.link
+  link_ne := Pr.link_ne
   period := Pr.period
   four_le_period := Pr.four_le_period
   period_mul_le := le_rfl
@@ -667,10 +673,13 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
 qubits each, towers of level `towerLevel βt W` with at most `L = towerTime N βt W` locations, and
 protocol steps of `telePeriod L (s S₀ + 2)` rounds, long enough for a tower to run in one step. -/
 def protocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s) (S₀ βt W m B Nt Ni : ℕ)
-    (tele : Fin Nt → TeleGate B) (G : Fin Nt → HGPCSSGate (F.H m)) (i₁ i₂ : Fin Ni → Fin B)
-    (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))) :
+    (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
+    (hlink : ∀ k e, link k = some e → e.1 ≠ e.2) (G : Fin Nt → HGPCSSGate (F.H m))
+    (i₁ i₂ : Fin Ni → Fin B) (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))) :
     CSSProtocol (F.H m) B Nt Ni where
   tele := tele
+  link := link
+  link_ne := hlink
   gate := G
   init₁ := i₁
   init₂ := i₂
@@ -697,9 +706,10 @@ extraction depth `S₀ ≥ 1`, fault spread `sc ≥ 1` and multiplicity `K'` the
 `K₀` and `W₀` such that for every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m`
 of the family with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number `B` of blocks with
 `W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence
-of `Nt` logical CSS gates `G k` on blocks `tele k` and every family of `Ni` initial pairs `V0 j`
-on the blocks `i₁ j`, `i₂ j`, with `Nt + Ni ≤ W ^ βt` towers in all, the protocol
-`F.protocol s hs S₀ βt W m B Nt Ni tele G i₁ i₂ V0` satisfies:
+of `Nt` logical CSS gates `G k` on blocks `tele k`, each followed by a transversal CNOT `link k`
+between two distinct blocks or by none, and every family of `Ni` initial pairs `V0 j` on the
+blocks `i₁ j`, `i₂ j`, with `Nt + Ni ≤ W ^ βt` towers in all, the protocol
+`F.protocol s hs S₀ βt W m B Nt Ni tele link hlink G i₁ i₂ V0` satisfies:
 
 * at every time step at most `η / R · W` qubits are alive, the towers of the initial pairs and
   the stored initial pairs included;
@@ -724,9 +734,10 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
         ∀ Nt Ni : ℕ, Nt + Ni ≤ W ^ βt →
-        ∀ (tele : Fin Nt → TeleGate B) (G : Fin Nt → HGPCSSGate (F.H m)) (i₁ i₂ : Fin Ni → Fin B)
-          (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
-          (F.protocol s hs S₀ βt W m B Nt Ni tele G i₁ i₂ V0).Guarantee (η / R * W)
+        ∀ (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
+          (hlink : ∀ k e, link k = some e → e.1 ≠ e.2) (G : Fin Nt → HGPCSSGate (F.H m))
+          (i₁ i₂ : Fin Ni → Fin B) (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
+          (F.protocol s hs S₀ βt W m B Nt Ni tele link hlink G i₁ i₂ V0).Guarantee (η / R * W)
             (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) sc K' pT
             ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tele_css_count hη βt 2 le_rfl
@@ -737,10 +748,10 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
     ((4 * towerConst K₀ βt + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) + towerConst K₀ βt, K₀, W₀,
     fun W hW' => ?_⟩
   obtain ⟨m, B, hk, hN, hBN, hPW, -, hrun, hbound⟩ := hW W hW'
-  refine ⟨m, B, hk, hN, hBN, fun Nt Ni hNi tele G i₁ i₂ V0 => ?_⟩
+  refine ⟨m, B, hk, hN, hBN, fun Nt Ni hNi tele link hlink G i₁ i₂ V0 => ?_⟩
   set N := Fintype.card (Qb (κ m) (ι m)) with hNdef
   set L := towerTime N βt W with hLdef
-  set Pr := F.protocol s hs S₀ βt W m B Nt Ni tele G i₁ i₂ V0 with hPr
+  set Pr := F.protocol s hs S₀ βt W m B Nt Ni tele link hlink G i₁ i₂ V0 with hPr
   have hM2 : 0 < s * S₀ + 2 := by omega
   have hM : 0 < s * S₀ := Nat.mul_pos hs hS₀
   have hLP : L ≤ telePeriod L (s * S₀ + 2) * (s * S₀ + 2) := le_telePeriod_mul hM2

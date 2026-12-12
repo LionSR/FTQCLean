@@ -34,8 +34,9 @@ identifies the two and expresses the read-outs of a run without faults through t
 * `Spec.physFinalRec_add_idealRun_mem`: **the final records** of a block live at the end are the
   `X` part of its noiseless point after `Nt` steps, up to a stabilizer.
 
-The hypotheses are `Spec.InjDisj`, `HX HZᵀ = 0` for the `Z` picture, and, for the Bell records of
-gate `k`, that its transversal `CNOT` acts (`Spec.CnotAt`). This file adds no restriction beyond
+The hypotheses are `Spec.InjDisj`, `Spec.LinkLive` (the two blocks of every link are live in its
+round), `HX HZᵀ = 0` for the `Z` picture, and, for the Bell records of gate `k`, that its
+transversal `CNOT` acts (`Spec.CnotAt`). This file adds no restriction beyond
 the scope restriction of `FTQCLean.FT.Tower.PhysCircuit`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
@@ -127,16 +128,34 @@ theorem not_cnotAt_between {k s : ℕ} (h1 : E.chain.period * k + 1 < s)
   rw [← hc.1] at h1 h2
   exact E.not_between_period_mul (k := k) (m := k') (by omega) (by omega)
 
-/-- A block involved in no transversal `CNOT` of round `t` receives nothing from it. -/
+/-- No link acts in a round `period k + r` with `r ≠ 3`, `r < period`. -/
+theorem not_linkAt_of_ne_three {k r : ℕ} (hr : r < E.chain.period) (h3 : r ≠ 3) (k' : Fin Nt)
+    (e : Fin B × Fin B) : ¬ E.LinkAt (E.chain.period * k + r) k' e := fun hl =>
+  h3 (E.eq_of_period_mul_add hr (by have := E.chain.four_le_period; omega) hl.1.symm).1
+
+/-- No link acts after the fourth round of gate `k` and up to the start of gate `k + 1`. -/
+theorem not_linkAt_between {k s : ℕ} (h1 : E.chain.period * k + 3 < s)
+    (h2 : s ≤ E.chain.period * (k + 1)) (k' : Fin Nt) (e : Fin B × Fin B) :
+    ¬ E.LinkAt s k' e := by
+  intro hc
+  rw [← hc.1] at h1 h2
+  exact E.not_between_period_mul (k := k) (m := k') (by omega) (by omega)
+
+/-- A block involved in no transversal `CNOT` of round `t` receives nothing from them. -/
 theorem cnotAdd_eq_zero {t : ℕ} (p : Fin B → Symp Q F2) {i : Fin B}
-    (h : ∀ k, E.CnotAt t k → (E.chain.gate k).anc₁ ≠ i ∧ (E.chain.gate k).data ≠ i) :
+    (h : ∀ k, E.CnotAt t k → (E.chain.gate k).anc₁ ≠ i ∧ (E.chain.gate k).data ≠ i)
+    (h' : ∀ k e, E.LinkAt t k e → e.1 ≠ i ∧ e.2 ≠ i) :
     E.cnotAdd t p i = 0 := by
-  rw [cnotAdd]
-  refine sum_eq_zero fun k _ => ?_
-  by_cases hk : E.CnotAt t k
-  · obtain ⟨h1, h2⟩ := h k hk
-    simp [hk, h1, h2]
-  · simp [hk]
+  refine (congrArg₂ (· + ·) (sum_eq_zero fun k _ => ?_)
+    (sum_eq_zero fun k _ => sum_eq_zero fun e _ => ?_)).trans (add_zero 0)
+  · by_cases hk : E.CnotAt t k
+    · obtain ⟨h1, h2⟩ := h k hk
+      simp [hk, h1, h2]
+    · simp [hk]
+  · by_cases hk : E.LinkAt t k e
+    · obtain ⟨h1, h2⟩ := h' k e hk
+      simp [hk, h1, h2]
+    · simp [hk]
 
 /-- **The ideal point is constant on an interval without births and transversal `CNOT`s** of the
 block; the block is then live at the start of the interval and not measured inside it. -/
@@ -144,21 +163,23 @@ theorem idealPt_descent (ω : E.Lab → Bool) {i : Fin B} (a : ℕ) :
     ∀ b, a ≤ b → E.liveN b i = true → (∀ s, a < s → s ≤ b → ¬ E.BornAt s i) →
       (∀ s k, a < s → s ≤ b → E.CnotAt s k →
         (E.chain.gate k).anc₁ ≠ i ∧ (E.chain.gate k).data ≠ i) →
+      (∀ s k e, a < s → s ≤ b → E.LinkAt s k e → e.1 ≠ i ∧ e.2 ≠ i) →
       E.liveN a i = true ∧ E.idealPt ω b i = E.idealPt ω a i ∧
         ∀ s, a < s → s ≤ b → ¬ E.KillAt s i := by
   intro b hab
   induction b, hab using Nat.le_induction with
-  | base => exact fun hl _ _ => ⟨hl, rfl, fun s h1 h2 => absurd h2 (by omega)⟩
+  | base => exact fun hl _ _ _ => ⟨hl, rfl, fun s h1 h2 => absurd h2 (by omega)⟩
   | succ b hab ih =>
-    intro hl hb hc
+    intro hl hb hc hc'
     have hnb := hb (b + 1) (by omega) le_rfl
     obtain ⟨t', ht', hl', hk⟩ := E.liveN_pred_of_not_bornAt hl hnb
     obtain rfl : b = t' := by omega
     obtain ⟨h1, h2, h3⟩ := ih hl' (fun s h1 h2 => hb s h1 (by omega))
-      (fun s k h1 h2 => hc s k h1 (by omega))
+      (fun s k h1 h2 => hc s k h1 (by omega)) (fun s k e h1 h2 => hc' s k e h1 (by omega))
     refine ⟨h1, ?_, fun s hs1 hs2 => ?_⟩
     · rw [E.idealPt_succ_of_not_bornAt ω hnb,
-        E.cnotAdd_eq_zero _ fun k hk => hc (b + 1) k (by omega) le_rfl hk, add_zero, h2]
+        E.cnotAdd_eq_zero _ (fun k hk => hc (b + 1) k (by omega) le_rfl hk)
+          (fun k e hk => hc' (b + 1) k e (by omega) le_rfl hk), add_zero, h2]
     · rcases Nat.lt_or_ge s (b + 1) with h | h
       · exact h3 s hs1 (by omega)
       · obtain rfl : s = b + 1 := by omega
@@ -173,12 +194,12 @@ theorem idealRun_zero {V : Type*} [AddCommGroup V] [Module F2 V]
 
 theorem idealRun_succ {V : Type*} [AddCommGroup V] [Module F2 V]
     (lk : Fin B × Fin B → (Fin B → V) → Fin B → V) (π0 : Fin B → V)
-    (u₂ : Fin Nt → V) {k : ℕ} (hk : k < Nt) (i : Fin B) :
-    E.chain.idealRun lk π0 u₂ (k + 1) i =
+    (u₂ : Fin Nt → V) {k : ℕ} (hk : k < Nt) :
+    E.chain.idealRun lk π0 u₂ (k + 1) = E.chain.linkApply lk ⟨k, hk⟩ fun i =>
       if i = (E.chain.gate ⟨k, hk⟩).anc₂ then u₂ ⟨k, hk⟩
       else if i = (E.chain.gate ⟨k, hk⟩).data ∨ i = (E.chain.gate ⟨k, hk⟩).anc₁ then 0
       else E.chain.idealRun lk π0 u₂ k i :=
-  E.chain.blockRun_succ_of_none _ _ _ hk (E.link_none _) i
+  E.chain.blockRun_succ _ _ _ hk
 
 /-- The second ancilla block of gate `k` holds the second half of its pair after the transversal
 `CNOT`. -/
@@ -202,35 +223,44 @@ theorem idealPt_anc₁ (hd : E.InjDisj) (ω : E.Lab → Bool) (k : Fin Nt) :
   rw [E.idealPt_of_bornAt ω ⟨Fin.castAdd Ni k, E.pairRound_castAdd k, hi⟩, h]
   rfl
 
-/-- **One gate of the noiseless run**: if the live blocks at the start of gate `k`, other than
-its ancilla blocks, hold their noiseless points after `k` steps, then from the third round of gate
-`k` up to the start of gate `k + 1` every live block not born in between holds its noiseless
-point after `k + 1` steps. -/
-theorem idealPt_eq_idealRun_succ (hd : E.InjDisj) (ω : E.Lab → Bool) {k : ℕ} (hk : k < Nt)
+/-- **The teleported gate of step `k`**: if the live blocks at the start of gate `k`, other than
+its ancilla blocks, hold their noiseless points after `k` steps, then in the third round of gate
+`k`, before its link, every live block holds its point in the noiseless run after the gate of step
+`k` and before its link. -/
+theorem idealPt_eq_beforeLink (hd : E.InjDisj) (ω : E.Lab → Bool) {k : ℕ} (hk : k < Nt)
     (hR : ∀ i, E.liveN (E.chain.period * k) i = true → i ≠ (E.chain.gate ⟨k, hk⟩).anc₁ →
       i ≠ (E.chain.gate ⟨k, hk⟩).anc₂ →
       E.idealPt ω (E.chain.period * k) i =
         E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) k i)
-    {t : ℕ} (ht1 : E.chain.period * k + 2 ≤ t) (ht2 : t ≤ E.chain.period * (k + 1)) {i : Fin B}
-    (hl : E.liveN t i = true) (hb : ∀ s, E.chain.period * k < s → s ≤ t → ¬ E.BornAt s i) :
-    E.idealPt ω t i =
-      E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) (k + 1) i := by
-  obtain ⟨hl1, he1, hk1⟩ := E.idealPt_descent ω (i := i) (E.chain.period * k + 1) t (by omega)
-    hl (fun s h1 h2 => hb s (by omega) h2)
-    (fun s k' h1 h2 hc => absurd hc (E.not_cnotAt_between h1 (by omega) k'))
-  have hnb : ¬ E.BornAt (E.chain.period * k + 1) i := hb _ (by omega) (by omega)
-  obtain ⟨t', ht', hl0, -⟩ := E.liveN_pred_of_not_bornAt hl1 hnb
-  obtain rfl : E.chain.period * k = t' := by omega
-  have hkill : ¬ E.KillAt (E.chain.period * k + 2) i := hk1 _ (by omega) ht1
+    {i : Fin B} (hl : E.liveN (E.chain.period * k + 2) i = true) :
+    E.idealPt ω (E.chain.period * k + 2) i =
+      if i = (E.chain.gate ⟨k, hk⟩).anc₂ then E.tapeAncR ω ⟨k, hk⟩
+      else if i = (E.chain.gate ⟨k, hk⟩).data ∨ i = (E.chain.gate ⟨k, hk⟩).anc₁ then 0
+      else E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) k i := by
+  have hp := E.chain.four_le_period
+  have hnb : ∀ r, 0 < r → r < E.chain.period → ¬ E.BornAt (E.chain.period * k + r) i :=
+    fun r h0 hr => E.not_bornAt_between (k := k) (by omega) (by rw [mul_add]; omega) i
+  obtain ⟨t', ht', hl1, hkill⟩ := E.liveN_pred_of_not_bornAt hl (hnb 2 (by omega) (by omega))
+  obtain rfl : E.chain.period * k + 1 = t' := by omega
+  obtain ⟨t'', ht'', hl0, -⟩ := E.liveN_pred_of_not_bornAt hl1 (hnb 1 (by omega) (by omega))
+  obtain rfl : E.chain.period * k = t'' := by omega
   have hd' : (E.chain.gate ⟨k, hk⟩).data ≠ i := fun h => hkill ⟨⟨k, hk⟩, rfl, Or.inl h⟩
   have ha' : (E.chain.gate ⟨k, hk⟩).anc₁ ≠ i := fun h => hkill ⟨⟨k, hk⟩, rfl, Or.inr h⟩
-  have hcz : E.cnotAdd (E.chain.period * k + 1) (E.idealPt ω (E.chain.period * k)) i = 0 :=
-    E.cnotAdd_eq_zero _ fun k' hc => by
+  have hz2 : E.cnotAdd (E.chain.period * k + 1 + 1) (E.idealPt ω (E.chain.period * k + 1)) i =
+      0 := E.cnotAdd_eq_zero _ (fun k' hc => absurd hc (E.not_cnotAt_between (k := k) (by omega)
+        (by rw [mul_add]; omega) k'))
+      (fun k' e hc => absurd hc (E.not_linkAt_of_ne_three (k := k) (r := 2) (by omega) (by omega)
+        k' e))
+  have hz1 : E.cnotAdd (E.chain.period * k + 1) (E.idealPt ω (E.chain.period * k)) i = 0 :=
+    E.cnotAdd_eq_zero _ (fun k' hc => by
       obtain rfl : k' = ⟨k, hk⟩ :=
         Fin.ext (Nat.eq_of_mul_eq_mul_left E.chain.period_pos (by have := hc.1; omega) :
           (k' : ℕ) = k)
-      exact ⟨ha', hd'⟩
-  rw [he1, E.idealPt_succ_of_not_bornAt ω hnb, hcz, add_zero, E.idealRun_succ _ _ _ hk]
+      exact ⟨ha', hd'⟩)
+      (fun k' e hc => absurd hc (E.not_linkAt_of_ne_three (k := k) (r := 1) (by omega) (by omega)
+        k' e))
+  rw [E.idealPt_succ_of_not_bornAt ω (hnb 2 (by omega) (by omega)), hz2, add_zero,
+    E.idealPt_succ_of_not_bornAt ω (hnb 1 (by omega) (by omega)), hz1, add_zero]
   by_cases h2 : i = (E.chain.gate ⟨k, hk⟩).anc₂
   · rw [ite_eq_left_iff.2 fun h => absurd h2 h, h2]
     exact E.idealPt_anc₂ hd ω ⟨k, hk⟩
@@ -238,6 +268,61 @@ theorem idealPt_eq_idealRun_succ (hd : E.InjDisj) (ω : E.Lab → Bool) {k : ℕ
       fun h => h.elim (fun h => hd' h.symm) fun h => ha' h.symm
     rw [ite_eq_right_iff.2 fun h => absurd h h2, ite_eq_right_iff.2 fun h => absurd h h01]
     exact hR i hl0 (fun h => ha' h.symm) h2
+
+/-- **One step of the noiseless run**: if the live blocks at the start of gate `k`, other than
+its ancilla blocks, hold their noiseless points after `k` steps, and the two blocks of every link
+are live in its round, then from the fourth round of gate `k` (after its link) up to the start of
+gate `k + 1` every live block not born in between holds its noiseless point after `k + 1` steps.
+-/
+theorem idealPt_eq_idealRun_succ (hd : E.InjDisj) (hL : E.LinkLive) (ω : E.Lab → Bool) {k : ℕ}
+    (hk : k < Nt)
+    (hR : ∀ i, E.liveN (E.chain.period * k) i = true → i ≠ (E.chain.gate ⟨k, hk⟩).anc₁ →
+      i ≠ (E.chain.gate ⟨k, hk⟩).anc₂ →
+      E.idealPt ω (E.chain.period * k) i =
+        E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) k i)
+    {t : ℕ} (ht1 : E.chain.period * k + 3 ≤ t) (ht2 : t ≤ E.chain.period * (k + 1)) {i : Fin B}
+    (hl : E.liveN t i = true) (hb : ∀ s, E.chain.period * k < s → s ≤ t → ¬ E.BornAt s i) :
+    E.idealPt ω t i =
+      E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) (k + 1) i := by
+  obtain ⟨hl3, he3, -⟩ := E.idealPt_descent ω (i := i) (E.chain.period * k + 3) t ht1
+    hl (fun s h1 h2 => hb s (by omega) h2)
+    (fun s k' h1 h2 hc => absurd hc (E.not_cnotAt_between (k := k) (by omega) (by omega) k'))
+    (fun s k' e h1 h2 hc => absurd hc (E.not_linkAt_between h1 (by omega) k' e))
+  have hnb : ∀ j, ¬ E.BornAt (E.chain.period * k + 3) j := fun j =>
+    E.not_bornAt_between (k := k) (by omega)
+      (by have := E.chain.four_le_period; rw [mul_add]; omega) j
+  have hpre : ∀ j, E.liveN (E.chain.period * k + 3) j = true →
+      E.liveN (E.chain.period * k + 2) j = true := fun j hj => by
+    obtain ⟨t', ht', hj', -⟩ := E.liveN_pred_of_not_bornAt hj (hnb j)
+    obtain rfl : E.chain.period * k + 2 = t' := by omega
+    exact hj'
+  have hA := fun j (hj : E.liveN (E.chain.period * k + 3) j = true) =>
+    E.idealPt_eq_beforeLink hd ω hk hR (hpre j hj)
+  rw [he3, E.idealPt_succ_of_not_bornAt ω (hnb i), E.idealRun_succ _ _ _ hk]
+  rcases hlk : E.chain.link ⟨k, hk⟩ with _ | e
+  · rw [E.chain.linkApply_of_none _ hlk, E.cnotAdd_eq_zero _ (fun k' hc => absurd hc
+      (E.not_cnotAt_between (k := k) (by omega) (by omega) k')) (fun k' e hc => by
+        obtain rfl : k' = ⟨k, hk⟩ :=
+          Fin.ext (E.eq_of_period_mul_add (r := 3) (r' := 3)
+            (by have := E.chain.four_le_period; omega) (by have := E.chain.four_le_period; omega)
+            hc.1).2
+        exact absurd (hlk.symm.trans hc.2.1) (by simp)), add_zero]
+    exact hA i hl3
+  · have hke := E.linkAt_of_linkLive hL hlk
+    rw [E.chain.linkApply_of_some _ hlk, E.cnotAdd_of_linkAt hke, hA i hl3, hA e.1 hke.2.2.1,
+      hA e.2 hke.2.2.2]
+    have hne := E.chain.link_ne ⟨k, hk⟩ e hlk
+    by_cases h1 : e.1 = i <;> by_cases h2 : e.2 = i
+    · exact absurd (h1.trans h2.symm) hne
+    · subst h1
+      refine Symp.ext_xz (funext fun q => ?_) (funext fun q => ?_) <;>
+        simp [TeleChain.linkSymp, TeleChain.linkAdd, TeleChain.linkPair, hne, hne.symm]
+    · subst h2
+      refine Symp.ext_xz (funext fun q => ?_) (funext fun q => ?_) <;>
+        simp [TeleChain.linkSymp, TeleChain.linkAdd, TeleChain.linkPair, hne, hne.symm]
+    · refine Symp.ext_xz (funext fun q => ?_) (funext fun q => ?_) <;>
+        simp [TeleChain.linkSymp, TeleChain.linkAdd, TeleChain.linkPair, h1, h2, Ne.symm h1,
+          Ne.symm h2]
 
 /-- A block born in round `0` holds the point of its initial pair, which is its noiseless point
 before the first step, unless it is an ancilla block of the first gate. -/
@@ -283,7 +368,7 @@ theorem idealPt_zero_eq_tapeInit (hd : E.InjDisj) (ω : E.Lab → Bool) {i : Fin
 /-- **The checkpoints of the noiseless run** (Gottesman `arXiv:1310.2984v3`, Sections 5–6): at
 the start `period k` of gate `k`, every live block other than the ancilla blocks of gate `k`
 holds its point in the noiseless run of the chain after `k` steps. -/
-theorem idealPt_eq_idealRun_checkpoint (hd : E.InjDisj) (ω : E.Lab → Bool) :
+theorem idealPt_eq_idealRun_checkpoint (hd : E.InjDisj) (hL : E.LinkLive) (ω : E.Lab → Bool) :
     ∀ k ≤ Nt, ∀ i, E.liveN (E.chain.period * k) i = true →
       (∀ h : k < Nt, i ≠ (E.chain.gate ⟨k, h⟩).anc₁ ∧ i ≠ (E.chain.gate ⟨k, h⟩).anc₂) →
       E.idealPt ω (E.chain.period * k) i =
@@ -298,9 +383,9 @@ theorem idealPt_eq_idealRun_checkpoint (hd : E.InjDisj) (ω : E.Lab → Bool) :
     exact E.idealPt_zero_eq_tapeInit hd ω hb hex
   | succ k ih =>
     intro hk i hl hex
-    have hp := E.chain.three_le_period
+    have hp := E.chain.four_le_period
     have hm : E.chain.period * (k + 1) = E.chain.period * k + E.chain.period := by ring
-    refine E.idealPt_eq_idealRun_succ hd ω (by omega)
+    refine E.idealPt_eq_idealRun_succ hd hL ω (by omega)
       (fun i hl ha1 ha2 => ih (by omega) i hl fun _ => ⟨ha1, ha2⟩) (by omega) le_rfl hl
       fun s h1 h2 hb => ?_
     rcases Nat.lt_or_ge s (E.chain.period * (k + 1)) with h | h
@@ -316,11 +401,12 @@ theorem idealPt_eq_idealRun_checkpoint (hd : E.InjDisj) (ω : E.Lab → Bool) :
 
 /-- **The last round** (Gottesman `arXiv:1310.2984v3`, Section 6): a block live in the last
 round holds its point in the noiseless run of the chain after all `Nt` steps. -/
-theorem idealPt_last_eq_idealRun (hd : E.InjDisj) (ω : E.Lab → Bool) (hT : 0 < T) {i : Fin B}
+theorem idealPt_last_eq_idealRun (hd : E.InjDisj) (hL : E.LinkLive) (ω : E.Lab → Bool)
+    (hT : 0 < T) {i : Fin B}
     (hl : E.liveN (T - 1) i = true) :
     E.idealPt ω (T - 1) i =
       E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) Nt i := by
-  have hp := E.chain.three_le_period
+  have hp := E.chain.four_le_period
   have hle := E.chain.period_mul_le
   rcases Nat.lt_or_ge (T - 1) (E.chain.period * Nt) with h | h
   · have hN : 0 < Nt := Nat.pos_of_ne_zero fun h0 => by
@@ -330,8 +416,8 @@ theorem idealPt_last_eq_idealRun (hd : E.InjDisj) (ω : E.Lab → Bool) (hT : 0 
       ring
     have e : Nt - 1 + 1 = Nt := Nat.sub_add_cancel hN
     rw [e] at hm
-    have hR := E.idealPt_eq_idealRun_succ hd ω (k := Nt - 1) (by omega)
-      (fun i hl ha1 ha2 => E.idealPt_eq_idealRun_checkpoint hd ω (Nt - 1) (by omega) i hl
+    have hR := E.idealPt_eq_idealRun_succ hd hL ω (k := Nt - 1) (by omega)
+      (fun i hl ha1 ha2 => E.idealPt_eq_idealRun_checkpoint hd hL ω (Nt - 1) (by omega) i hl
         fun _ => ⟨ha1, ha2⟩) (t := T - 1) (by omega) (by rw [e]; omega) hl
       (fun s h1 h2 => E.not_bornAt_between h1 (by rw [e]; omega) i)
     rwa [e] at hR
@@ -346,8 +432,13 @@ theorem idealPt_last_eq_idealRun (hd : E.InjDisj) (ω : E.Lab → Bool) (hT : 0 
         rw [mul_add, mul_one] at this
         have := hc.1
         omega)
+      (fun s k e h1 _ hc => by
+        have := Nat.mul_le_mul_left E.chain.period (show (k : ℕ) + 1 ≤ Nt from k.isLt)
+        rw [mul_add, mul_one] at this
+        have := hc.1
+        omega)
     rw [he1]
-    exact E.idealPt_eq_idealRun_checkpoint hd ω Nt le_rfl i hl1 fun h => absurd h (lt_irrefl _)
+    exact E.idealPt_eq_idealRun_checkpoint hd hL ω Nt le_rfl i hl1 fun h => absurd h (lt_irrefl _)
 
 /-! ### The read-outs through the noiseless run -/
 
@@ -370,7 +461,7 @@ noncomputable def physFinalRec (ω : E.Lab → Bool) (i : Fin B) : Symp Q F2 :=
 /-- **The Bell records without faults are the noiseless Bell records** (Gottesman
 `arXiv:1310.2984v3`, Section 6), up to an element of the stabilizer group: the record of gate `k`
 plus `idealRec` of the tape quantities lies in `Spec.stab`. -/
-theorem physBellRec_add_idealRec_mem (hd : E.InjDisj)
+theorem physBellRec_add_idealRec_mem (hd : E.InjDisj) (hL : E.LinkLive)
     (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (ω : E.Lab → Bool) {k : Fin Nt}
     (hc : E.CnotAt (E.chain.period * k + 1) k) :
     E.physBellRec ω k +
@@ -382,7 +473,7 @@ theorem physBellRec_add_idealRec_mem (hd : E.InjDisj)
     obtain ⟨t', ht', hl0, -⟩ :=
       E.liveN_pred_of_not_bornAt hc.2.1 (E.not_bornAt_of_cnotAt hc _)
     obtain rfl : E.chain.period * k = t' := by omega
-    exact E.idealPt_eq_idealRun_checkpoint hd ω k k.isLt.le _ hl0
+    exact E.idealPt_eq_idealRun_checkpoint hd hL ω k k.isLt.le _ hl0
       fun _ => ⟨(E.chain.gate k).data_ne_anc₁, (E.chain.gate k).data_ne_anc₂⟩
   have hx := E.bellRec_anc_add_mem hd ω hc
   have hz := E.bellRec_data_add_mem hd hcomm ω hc
@@ -398,13 +489,14 @@ theorem physBellRec_add_idealRec_mem (hd : E.InjDisj)
 /-- **The final records without faults are the noiseless final points** (Gottesman
 `arXiv:1310.2984v3`, Section 6): for a block live at the end, the `X` part of its final record
 plus the `X` part of its noiseless point after all `Nt` steps lies in the span of `HZ`. -/
-theorem physFinalRec_add_idealRun_mem (hd : E.InjDisj) (ω : E.Lab → Bool) {i : Fin B}
+theorem physFinalRec_add_idealRun_mem (hd : E.InjDisj) (hL : E.LinkLive) (ω : E.Lab → Bool)
+    {i : Fin B}
     (hr : E.EndLive i) :
     Symp.x (E.physFinalRec ω i) +
       Symp.x (E.chain.idealRun TeleChain.linkSymp (E.tapeInit ω) (E.tapeAncR ω) Nt i) ∈
         LinearCode.ofGenerator E.HZ := by
   have h := E.finalRec_add_mem hd ω hr
-  rw [E.idealPt_last_eq_idealRun hd ω hr.1 hr.2] at h
+  rw [E.idealPt_last_eq_idealRun hd hL ω hr.1 hr.2] at h
   exact h
 
 end Spec

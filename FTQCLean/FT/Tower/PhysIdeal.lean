@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.PhysCircuitLaw
-import FTQCLean.FT.HGPSingleShotTeleportCircuitLaw
+import FTQCLean.FT.HGPSingleShotProtocol
+import FTQCLean.FT.HGPSingleShotTeleportPrep
+import FTQCLean.FT.Tower.BlockCSSLaw
 
 /-!
 # The physical circuit of the single-shot engine without faults: definitions
@@ -28,7 +30,8 @@ themselves are in `FTQCLean.FT.Tower.PhysIdealRec`.
   block receiving a pair in round `t` holds the half of the point `Spec.pairPt ω c` prepared by
   the encoding network of its pair from the tape `ω`, and the transversal `CNOT` of a gate adds the
   `X` part of the data block to the first ancilla block and the `Z` part of the first ancilla block
-  to the data block.
+  to the data block, and the transversal `CNOT` of a link the `X` part of its control to its target
+  and the `Z` part of its target to its control.
 * `Spec.blockBits_gateBody`, `Spec.blockBits_extSeg_x`, `Spec.blockBits_extSeg_z`: the effect of
   the gate segment and of the extraction segment of one round on the bits of a live block; the
   extraction adds `Spec.extX` (in the span of `HZ`) and `Spec.extZ` (in the span of `HX`).
@@ -247,6 +250,26 @@ theorem not_cnotAt_of_bornAt {t : ℕ} {i : Fin B} (h : E.BornAt t i) (k : Fin N
     ¬ E.CnotAt t k :=
   fun hk => E.not_bornAt_of_cnotAt hk i h
 
+theorem not_bornAt_of_linkAt {t : ℕ} {k : Fin Nt} {e : Fin B × Fin B} (h : E.LinkAt t k e)
+    (i : Fin B) : ¬ E.BornAt t i := by
+  intro hb
+  obtain ⟨m, hm⟩ := E.exists_of_bornAt hb
+  have := E.eq_of_period_mul_add (a := k) (b := m) (r := 3) (r' := 0)
+    (by have := E.chain.four_le_period; omega) E.chain.period_pos (by rw [h.1, hm]; rfl)
+  omega
+
+theorem not_readAt_of_linkAt {t : ℕ} {k : Fin Nt} {e : Fin B × Fin B} (h : E.LinkAt t k e)
+    (i : Fin B) : ¬ E.ReadAt t i := by
+  rintro ⟨k', -, hk', -⟩
+  have := E.eq_of_period_mul_add (a := k) (b := k') (r := 3) (r' := 2)
+    (by have := E.chain.four_le_period; omega) (by have := E.chain.three_le_period; omega)
+    (by rw [h.1, hk'])
+  omega
+
+theorem not_linkAt_of_bornAt {t : ℕ} {i : Fin B} (h : E.BornAt t i) (k : Fin Nt)
+    (e : Fin B × Fin B) : ¬ E.LinkAt t k e :=
+  fun hk => E.not_bornAt_of_linkAt hk i h
+
 theorem not_readAt_of_live {t : ℕ} {i : Fin B} (h : E.liveN t i = true)
     (hb : ¬ E.BornAt t i) : ¬ E.ReadAt t i := by
   obtain ⟨t', rfl, -, hk⟩ := E.liveN_pred_of_not_bornAt h hb
@@ -277,12 +300,18 @@ noncomputable def bornPt (ω : E.Lab → Bool) (t : ℕ) (i : Fin B) : Symp Q F2
     (if E.pairFst c = i then halfL (E.pairPt ω c) else 0) +
       (if E.pairSnd c = i then halfR (E.pairPt ω c) else 0) else 0
 
-/-- **The transversal `CNOT` of round `t` on points**: the first ancilla block receives the `X`
-part of the data block, the data block the `Z` part of the first ancilla block. -/
+/-- **The transversal `CNOT`s of round `t` on points**: for the transversal `CNOT` of a gate, the
+first ancilla block receives the `X` part of the data block, the data block the `Z` part of the
+first ancilla block; for the transversal `CNOT` `e` of a link, the target `e.2` receives the `X`
+part of the control `e.1`, the control the `Z` part of the target. -/
 noncomputable def cnotAdd (t : ℕ) (p : Fin B → Symp Q F2) (i : Fin B) : Symp Q F2 :=
-  ∑ k, if E.CnotAt t k then
+  (∑ k, if E.CnotAt t k then
     (if (E.chain.gate k).anc₁ = i then Symp.mk (Symp.x (p (E.chain.gate k).data)) 0 else 0) +
       (if (E.chain.gate k).data = i then Symp.mk 0 (Symp.z (p (E.chain.gate k).anc₁)) else 0)
+    else 0) +
+  ∑ k, ∑ e : Fin B × Fin B, if E.LinkAt t k e then
+    (if e.2 = i then Symp.mk (Symp.x (p e.1)) 0 else 0) +
+      (if e.1 = i then Symp.mk 0 (Symp.z (p e.2)) else 0)
     else 0
 
 /-- **The gate step of round `t` on points**: a block receiving a pair holds its half, every other
@@ -298,20 +327,57 @@ noncomputable def idealPt (ω : E.Lab → Bool) : ℕ → Fin B → Symp Q F2
   | t + 1 => E.gateStep ω (t + 1) (idealPt ω t)
 
 theorem x_cnotAdd (t : ℕ) (p : Fin B → Symp Q F2) (i : Fin B) :
-    Symp.x (E.cnotAdd t p i) = ∑ k, if E.CnotAt t k ∧ (E.chain.gate k).anc₁ = i then
-      Symp.x (p (E.chain.gate k).data) else 0 := by
-  rw [cnotAdd, map_sum]
-  refine sum_congr rfl fun k _ => ?_
-  by_cases h1 : E.CnotAt t k <;> by_cases h2 : (E.chain.gate k).anc₁ = i <;>
-    by_cases h3 : (E.chain.gate k).data = i <;> simp [h1, h2, h3]
+    Symp.x (E.cnotAdd t p i) = (∑ k, if E.CnotAt t k ∧ (E.chain.gate k).anc₁ = i then
+      Symp.x (p (E.chain.gate k).data) else 0) +
+      ∑ k, ∑ e : Fin B × Fin B, if E.LinkAt t k e ∧ e.2 = i then Symp.x (p e.1) else 0 := by
+  rw [cnotAdd, map_add, map_sum, map_sum]
+  congr 1
+  · refine sum_congr rfl fun k _ => ?_
+    by_cases h1 : E.CnotAt t k <;> by_cases h2 : (E.chain.gate k).anc₁ = i <;>
+      by_cases h3 : (E.chain.gate k).data = i <;> simp [h1, h2, h3]
+  · refine sum_congr rfl fun k _ => ?_
+    rw [map_sum]
+    refine sum_congr rfl fun e _ => ?_
+    by_cases h1 : E.LinkAt t k e <;> by_cases h2 : e.2 = i <;> by_cases h3 : e.1 = i <;>
+      simp [h1, h2, h3]
 
 theorem z_cnotAdd (t : ℕ) (p : Fin B → Symp Q F2) (i : Fin B) :
-    Symp.z (E.cnotAdd t p i) = ∑ k, if E.CnotAt t k ∧ (E.chain.gate k).data = i then
-      Symp.z (p (E.chain.gate k).anc₁) else 0 := by
-  rw [cnotAdd, map_sum]
-  refine sum_congr rfl fun k _ => ?_
-  by_cases h1 : E.CnotAt t k <;> by_cases h2 : (E.chain.gate k).anc₁ = i <;>
-    by_cases h3 : (E.chain.gate k).data = i <;> simp [h1, h2, h3]
+    Symp.z (E.cnotAdd t p i) = (∑ k, if E.CnotAt t k ∧ (E.chain.gate k).data = i then
+      Symp.z (p (E.chain.gate k).anc₁) else 0) +
+      ∑ k, ∑ e : Fin B × Fin B, if E.LinkAt t k e ∧ e.1 = i then Symp.z (p e.2) else 0 := by
+  rw [cnotAdd, map_add, map_sum, map_sum]
+  congr 1
+  · refine sum_congr rfl fun k _ => ?_
+    by_cases h1 : E.CnotAt t k <;> by_cases h2 : (E.chain.gate k).anc₁ = i <;>
+      by_cases h3 : (E.chain.gate k).data = i <;> simp [h1, h2, h3]
+  · refine sum_congr rfl fun k _ => ?_
+    rw [map_sum]
+    refine sum_congr rfl fun e _ => ?_
+    by_cases h1 : E.LinkAt t k e <;> by_cases h2 : e.2 = i <;> by_cases h3 : e.1 = i <;>
+      simp [h1, h2, h3]
+
+/-- The transversal `CNOT`s of the round of the transversal `CNOT` of gate `k` on points. -/
+theorem cnotAdd_of_cnotAt {t : ℕ} {k : Fin Nt} (hc : E.CnotAt t k) (p : Fin B → Symp Q F2)
+    (i : Fin B) : E.cnotAdd t p i =
+      (if (E.chain.gate k).anc₁ = i then Symp.mk (Symp.x (p (E.chain.gate k).data)) 0
+        else 0) +
+      (if (E.chain.gate k).data = i then Symp.mk 0 (Symp.z (p (E.chain.gate k).anc₁))
+        else 0) := by
+  rw [cnotAdd, sum_eq_zero fun k' _ => sum_eq_zero fun e _ =>
+      ite_eq_right fun h => absurd h (E.not_linkAt_of_cnotAt hc), add_zero,
+    sum_eq_single k (fun k' _ hk' => ite_eq_right fun h => hk' (E.cnotAt_eq_of_cnotAt h hc))
+      (by simp), ite_eq_left hc]
+
+/-- The transversal `CNOT`s of the round of the link `e` of step `k` on points. -/
+theorem cnotAdd_of_linkAt {t : ℕ} {k : Fin Nt} {e : Fin B × Fin B} (hk : E.LinkAt t k e)
+    (p : Fin B → Symp Q F2) (i : Fin B) : E.cnotAdd t p i =
+      (if e.2 = i then Symp.mk (Symp.x (p e.1)) 0 else 0) +
+        (if e.1 = i then Symp.mk 0 (Symp.z (p e.2)) else 0) := by
+  rw [cnotAdd, sum_eq_zero fun k' _ => ite_eq_right fun h => absurd hk (E.not_linkAt_of_cnotAt h),
+    zero_add, sum_eq_single k (fun k' _ hk' => sum_eq_zero fun e' _ =>
+      ite_eq_right fun h => hk' (E.linkAt_unique h hk).1) (by simp),
+    sum_eq_single e (fun e' _ he' => ite_eq_right fun h => he' (E.linkAt_unique h hk).2)
+      (by simp), ite_eq_left hk]
 
 /-- The point a block receives is the half of the point of its pair. -/
 theorem bornPt_eq (hd : E.InjDisj) (ω : E.Lab → Bool) {c : Fin (Nt + Ni)} {i : Fin B}
@@ -351,9 +417,10 @@ theorem run_initSeg_roundsUpTo_succ (γ : E.Lab → Bool) (ω : E.Lab → Bool) 
   simp only [h, ↓reduceDIte]
   rw [← List.append_assoc, run_append]
 
-/-- The gate step of a round: read-outs, injections, transversal `CNOT`, waits. -/
+/-- The gate step of a round: read-outs, injections, transversal `CNOT`s of the gate and of the
+link, waits. -/
 noncomputable def gateBody (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :=
-  E.readSeg t ++ E.injSeg t ++ E.cnotSeg t ++ E.gwaitSeg t
+  E.readSeg t ++ E.injSeg t ++ E.cnotSeg t ++ E.linkSeg t ++ E.gwaitSeg t
 
 theorem run_roundProg (γ ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B T Q CX CZ) E.Lab) :
     run γ (E.roundProg t) 0 ω s = run γ (E.extSeg t) 0 ω (run γ (E.gateBody t) 0 ω s) := by
@@ -491,40 +558,71 @@ theorem run_readInj_v (γ ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B T Q
     · exact Or.inr he.1.symm
 
 omit [Fintype CX] [Fintype CZ] in
+/-- **A transversal `CNOT`** from block `a` to block `c` without faults, in the picture `γ` in
+which it has basis `b`, on the bit of qubit `q` of block `i`: the target gains the control for
+`b = false`, the control gains the target for `b = true`. -/
+theorem bf_run_cnotProg_block (γ ω : E.Lab → Bool) (b : Bool)
+    (hγ : ∀ t i q, γ (E.cellD t i q E.gateJ) = b) (t : Fin T) {a c : Fin B} (hac : a ≠ c)
+    (s : PSt (Qubit B T Q CX CZ) E.Lab) (i : Fin B) (q : Q) :
+    bf ((run γ (cnotProg (fun q => E.cellD t a q E.gateJ) (fun q => .inl (a, q))
+      (fun q => .inl (c, q)) (fun _ h => hac (Prod.mk.inj (Sum.inl.inj h)).1)
+      (univ : Finset Q).toList) 0 ω s).v (.inl (i, q))) = bf (s.v (.inl (i, q))) +
+      if (if b then a else c) = i then bf (s.v (.inl (if b then c else a, q))) else 0 := by
+  rw [← toF_apply, toF_run_cnotProg γ ω _ _ _ _ b (fun q _ => hγ _ _ _) (fun q _ q' _ he => by
+      cases b <;> simp_all [cnotSrc, cnotDst]), sum_map_toList,
+    sum_eq_single q (fun q' _ hq' => by cases b <;> simp [cnotDst, hq']) (by simp), toF_apply]
+  cases b <;> simp only [cnotDst, cnotSrc, Bool.false_eq_true, ↓reduceIte, Sum.inl.injEq,
+    Prod.mk.injEq, and_true, toF_apply]
+
+omit [Fintype CX] [Fintype CZ] in
 /-- **The gate step on a live block receiving no pair**, in the picture `γ` in which the
-transversal `CNOT` has basis `b`: the block moves by the transversal `CNOT` (the target gains the
-control for `b = false`, the control gains the target for `b = true`). -/
+transversal `CNOT`s have basis `b`: the block moves by the transversal `CNOT` of the gate and by
+that of the link (the target gains the control for `b = false`, the control gains the target for
+`b = true`). -/
 theorem blockBits_gateBody (γ ω : E.Lab → Bool) (b : Bool)
     (hγ : ∀ t i q, γ (E.cellD t i q E.gateJ) = b) (t : Fin T)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) {i : Fin B} (hl : E.liveN t i = true)
     (hb : ¬ E.BornAt t i) :
     blockBits (run γ (E.gateBody t) 0 ω s) i = blockBits s i +
-      ∑ k, if E.CnotAt t k ∧
+      (∑ k, if E.CnotAt t k ∧
           (if b then (E.chain.gate k).data else (E.chain.gate k).anc₁) = i then
-        blockBits s (if b then (E.chain.gate k).anc₁ else (E.chain.gate k).data) else 0 := by
+        blockBits s (if b then (E.chain.gate k).anc₁ else (E.chain.gate k).data) else 0) +
+      ∑ k, ∑ e : Fin B × Fin B, if E.LinkAt t k e ∧ (if b then e.1 else e.2) = i then
+        blockBits s (if b then e.2 else e.1) else 0 := by
   funext q
   simp only [Pi.add_apply, Finset.sum_apply, ite_apply, Pi.zero_apply, blockBits]
   rw [gateBody, run_append, run_zero_of_waits _ (fun x hx => E.wait_of_mem_gwaitSeg hx),
-    run_append]
+    run_append, run_append]
   have hi := E.run_readInj_v γ ω t s (E.not_readAt_of_live hl hb) hb q
   by_cases hk : ∃ k, E.CnotAt t k
   · obtain ⟨k, hk⟩ := hk
-    have hd := (E.chain.gate k).data_ne_anc₁
-    rw [sum_eq_single k (fun k' _ hk' => ite_eq_right fun h => hk' (E.cnotAt_eq_of_cnotAt h.1 hk))
-      (by simp), E.cnotSeg_eq_cnotProg hk, ← toF_apply,
-      toF_run_cnotProg γ ω _ _ _ _ b (fun q _ => hγ _ _ _) (fun q _ q' _ he => by
-        cases b <;> simp_all [cnotSrc, cnotDst]), sum_map_toList,
-      sum_eq_single q (fun q' _ hq' => by cases b <;> simp [cnotDst, hq']) (by simp),
-      toF_apply, hi]
+    have hnl : ∀ k' e, ¬ E.LinkAt t k' e := fun k' e => E.not_linkAt_of_cnotAt hk
+    rw [E.linkSeg_eq_nil hnl, run_nil,
+      sum_eq_zero fun k' _ => sum_eq_zero fun e _ => ite_eq_right fun h => hnl k' e h.1,
+      add_zero, sum_eq_single k (fun k' _ hk' => ite_eq_right fun h =>
+        hk' (E.cnotAt_eq_of_cnotAt h.1 hk)) (by simp), E.cnotSeg_eq_cnotProg hk,
+      E.bf_run_cnotProg_block γ ω b hγ t, hi]
     congr 1
     have hs := fun j => E.run_readInj_v γ ω t s (E.not_readAt_of_cnotAt hk j)
       (E.not_bornAt_of_cnotAt hk j) q
-    cases b <;>
-      simp only [cnotDst, cnotSrc, Bool.false_eq_true, ↓reduceIte, Sum.inl.injEq,
-        Prod.mk.injEq, and_true, hk, true_and, toF_apply, hs]
+    simp only [hk, true_and, hs]
   · simp only [not_exists] at hk
     rw [E.cnotSeg_eq_nil hk, run_nil, sum_eq_zero fun k _ => ite_eq_right fun h => hk k h.1,
-      add_zero, hi]
+      add_zero]
+    by_cases hl' : ∃ k e, E.LinkAt t k e
+    · obtain ⟨k, e, hke⟩ := hl'
+      rw [sum_eq_single k (fun k' _ hk' => sum_eq_zero fun e' _ => ite_eq_right fun h =>
+          hk' (E.linkAt_unique h.1 hke).1) (by simp),
+        sum_eq_single e (fun e' _ he' => ite_eq_right fun h => he' (E.linkAt_unique h.1 hke).2)
+          (by simp), E.linkSeg_eq hke, E.bf_run_cnotProg_block γ ω b hγ t, hi]
+      congr 1
+      have hs := fun j => E.run_readInj_v γ ω t s (E.not_readAt_of_linkAt hke j)
+        (E.not_bornAt_of_linkAt hke j) q
+      simp only [hke, true_and, hs]
+    · simp only [not_exists] at hl'
+      rw [E.linkSeg_eq_nil hl', run_nil,
+        sum_eq_zero fun k _ => sum_eq_zero fun e _ => ite_eq_right fun h => hl' k e h.1,
+        add_zero, hi]
 
 omit [Fintype CX] [Fintype CZ] in
 /-- **The gate step in the `X` picture on a qubit of a pair injected in round `t`**: the bit its
@@ -534,6 +632,7 @@ theorem bf_run_gateBody_pair_x (hd : E.InjDisj) (ω : E.Lab → Bool) (t : Fin T
     (o : Q ⊕ Q) :
     bf ((run E.basis (E.gateBody t) 0 ω s).v (E.pairEmb c o)) = Symp.x (E.pairPt ω c) o := by
   rw [gateBody, run_append, run_zero_of_waits _ (fun x hx => E.wait_of_mem_gwaitSeg hx),
+    run_append, E.linkSeg_eq_nil (E.not_linkAt_of_bornAt ⟨c, hc, Or.inl rfl⟩), run_nil,
     run_append, E.cnotSeg_eq_nil (E.not_cnotAt_of_bornAt ⟨c, hc, Or.inl rfl⟩), run_nil,
     run_append, E.run_injSeg_v hd _ ω t _ hc o, ← toF_apply,
     toF_run_encProg_x _ _ _ (E.encBasis c)]
@@ -547,6 +646,7 @@ theorem bf_run_gateBody_pair_z (hd : E.InjDisj) (ω : E.Lab → Bool) (t : Fin T
     bf ((run (fun l => !E.basis l) (E.gateBody t) 0 ω s).v (E.pairEmb c o)) =
       Symp.z (E.pairPt ω c) o := by
   rw [gateBody, run_append, run_zero_of_waits _ (fun x hx => E.wait_of_mem_gwaitSeg hx),
+    run_append, E.linkSeg_eq_nil (E.not_linkAt_of_bornAt ⟨c, hc, Or.inl rfl⟩), run_nil,
     run_append, E.cnotSeg_eq_nil (E.not_cnotAt_of_bornAt ⟨c, hc, Or.inl rfl⟩), run_nil,
     run_append, E.run_injSeg_v hd _ ω t _ hc o, ← toF_apply,
     toF_run_encProg_z _ _ _ (E.encBasis c)]

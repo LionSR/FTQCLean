@@ -31,8 +31,11 @@ is, in the order of the clock of `SingleShotSpace.clockLayout`:
   read-out locations `RLoc`;
 * offset `1`, the gate step: the encoding networks of the pairs injected in round `t` followed by
   one wait per qubit of the pair (the injection, fault-free labels), the transversal `CNOT` of a
-  gate in its second round (labelled by the gate-step cells of the data block), and a wait on
-  every other qubit of a live block (labelled by its gate-step cell);
+  gate in its second round (labelled by the gate-step cells of the data block), the transversal
+  `CNOT` of the link of a step in its fourth round, from the control block to the target block of
+  the link when both are live (`Spec.LinkAt`, labelled by the gate-step cells of the control
+  block; Gottesman `arXiv:1310.2984v3`, Section 6, lines 439–443), and a wait on every other
+  qubit of a live block (labelled by its gate-step cell);
 * offsets `2, …, s S₀ + 1`: for every live block `i`, waits on its data qubits outside its slot
   and the extraction slot `CSSTower.ExtProg.slotProg` in its slot `slot i`, the step `j` of the
   slot being the engine cell `slot i · S₀ + j` (`Spec.slotLab`).
@@ -52,9 +55,10 @@ the injections and the initial preparation (`Spec.Lab`). The cell `(t, i, inl (q
 `J < s S₀` is the wait or slot step of data qubit `q` at step `J` of round `t`, whose flip is the
 engine index `J + 1`; `J = s S₀` is the gate step, whose flip is the engine index `0`. The cell
 `(t, i, inr (a, j))` is step `j` of the ancilla of check `a`. Cells that host no location (a data
-qubit in a `CNOT` at its step, the target of a transversal `CNOT`, the cells of blocks that are
-not live) are not labels of the circuit: the labels of `Spec.circ` are the labels occurring in
-the program (`Spec.labs`), so that the circuit class's condition that every label occurs holds.
+qubit in a `CNOT` at its step, the target of a transversal `CNOT` of a gate or of a link, the
+cells of blocks that are not live) are not labels of the circuit: the labels of `Spec.circ` are
+the labels occurring in the program (`Spec.labs`), so that the circuit class's condition that
+every label occurs holds.
 A fault pattern on all of `Spec.Lab` is restricted to them.
 
 ## Main definitions
@@ -66,18 +70,16 @@ A fault pattern on all of `Spec.Lab` is restricted to them.
 The circuit itself, the distinctness of its labels, the preparation of every qubit before use and
 the Born law are in `FTQCLean.FT.Tower.PhysCircuitLaw`.
 
-**Scope restriction (bare ancillas, `X` sector first; sequential gates; chains without links):** in
-this circuit the pairs of blocks are prepared by noiseless encoding networks followed by fault-free
-waits, which carry the residual errors of the towers as Pauli faults. This is the intermediate model
+**Scope restriction (bare ancillas, `X` sector first; sequential gates):** in this circuit the
+pairs of blocks are prepared by noiseless encoding networks followed by fault-free waits, which
+carry the residual errors of the towers as Pauli faults. This is the intermediate model
 of the proof, not the circuit of the bound: the composite circuit, in which the outputs of the
 faulted towers are the pairs, has the same law (`SingleShotBlocks.Phys.Spec.towerLaw_eq_physLaw`,
 `FTQCLean.FT.HGPSingleShotTowerLaw`). The syndrome is extracted with one bare ancilla per check,
 every `CNOT` of the `Z`-type checks preceding every `CNOT` of the `X`-type checks of a slot, not
 with the cat-state ancillas of Gottesman (`arXiv:1310.2984v3`, Section 5); see
 `docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`. The gates are teleported one after another
-(no simultaneous gates, Section 8). The circuit has no location for the transversal `CNOT` of a link
-between two blocks (`TeleChain.link`, Section 6, lines 439–443), so the chain of a run has no link
-(`Spec.link_none`); see `docs/paper-gaps/gottesman_unencoding.tex`.
+(no simultaneous gates, Section 8).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Sections 5–7.
@@ -215,6 +217,22 @@ theorem nodup_map_toList {β : Type} [Fintype β] {lab : β → L}
     (hlab : Function.Injective lab) : ((univ : Finset β).toList.map lab).Nodup :=
   (nodup_toList _).map hlab
 
+/-- A flattened family of programs all but one of which are empty. -/
+theorem flatMap_eq_of_unique {l : List α} (hl : l.Nodup) {g : α → List (L × Op R)} {a : α}
+    (ha : a ∈ l) (h : ∀ b ∈ l, b ≠ a → g b = []) : l.flatMap g = g a := by
+  induction l with
+  | nil => simp at ha
+  | cons b l ih =>
+    rw [List.nodup_cons] at hl
+    rw [List.flatMap_cons]
+    by_cases hab : a = b
+    · subst hab
+      rw [List.flatMap_eq_nil_iff.2 fun c hc => h c (List.mem_cons_of_mem _ hc)
+        fun e => hl.1 (e ▸ hc), List.append_nil]
+    · rw [h b List.mem_cons_self (Ne.symm hab), List.nil_append,
+        ih hl.2 ((List.mem_cons.1 ha).resolve_left hab)
+          fun c hc => h c (List.mem_cons_of_mem _ hc)]
+
 /-- The labels of a fragment `l.map fun a => (lab a, op a)`. -/
 theorem fst_mem_of_mem_map {β : Type} {lab : β → L} {op : β → Op R} {l : List β}
     {x : L × Op R} (hx : x ∈ l.map fun a => (lab a, op a)) : ∃ a ∈ l, x.1 = lab a := by
@@ -234,7 +252,8 @@ end Frag
 /-! ### The data of a run -/
 
 /-- **The data of one run of the single-shot engine** (Gottesman `arXiv:1310.2984v3`,
-Sections 5–7): the chain of teleported gates on `B` blocks of `Q` qubits over `T` rounds, the
+Sections 5–7): the chain of teleported gates and links on `B` blocks of `Q` qubits over `T`
+rounds, the
 `Ni` initial pairs of blocks `(init₁ j, init₂ j)`, the CSS codes of the `Nt + Ni` pairs (the
 ancilla pair of gate `k` at `Fin.castAdd Ni k`, the initial pair `j` at `Fin.natAdd Nt j`) with
 pivot bases whose encoding networks prepare them, the checks `HX` (`Z`-type, reading `X` errors)
@@ -243,8 +262,6 @@ of `S₀` steps given by `τX`, `τZ`, and the slot of each block among `s` slot
 structure Spec (B T Nt Ni : ℕ) (Q CX CZ : Type) [Fintype Q] [DecidableEq Q] where
   /-- The chain of teleported gates. -/
   chain : TeleChain B T Nt
-  /-- The chain has no link between blocks (scope restriction of the module docstring). -/
-  link_none : ∀ k, chain.link k = none
   /-- The first blocks of the initial pairs. -/
   init₁ : Fin Ni → Fin B
   /-- The second blocks of the initial pairs. -/
@@ -458,6 +475,62 @@ instance instDecidableInCnot (t : ℕ) (i : Fin B) : Decidable (E.InCnot t i) :=
   unfold InCnot
   infer_instance
 
+/-- **The transversal `CNOT` of the link of step `k` acts at the gate step of round `t`**: `t` is
+the fourth round of step `k`, the link of step `k` is `e` (from the control block `e.1` to the
+target block `e.2`), and both blocks of the link are live. -/
+def LinkAt (t : ℕ) (k : Fin Nt) (e : Fin B × Fin B) : Prop :=
+  E.chain.period * k + 3 = t ∧ E.chain.link k = some e ∧ E.liveN t e.1 = true ∧
+    E.liveN t e.2 = true
+
+instance instDecidableLinkAt (t : ℕ) (k : Fin Nt) (e : Fin B × Fin B) :
+    Decidable (E.LinkAt t k e) := by
+  unfold LinkAt
+  infer_instance
+
+/-- Block `i` is in the transversal `CNOT` of a link in round `t`. -/
+def InLink (t : ℕ) (i : Fin B) : Prop :=
+  ∃ k e, E.LinkAt t k e ∧ (e.1 = i ∨ e.2 = i)
+
+instance instDecidableInLink (t : ℕ) (i : Fin B) : Decidable (E.InLink t i) := by
+  unfold InLink
+  infer_instance
+
+/-- **The two blocks of every link are live in its round** (Gottesman `arXiv:1310.2984v3`,
+Section 6: a transversal `CNOT` acts between two code blocks). The engine (`TeleChain.mat`)
+applies a link whether or not its blocks hold code blocks, while the circuit acts only on live
+blocks (`LinkAt`); the two agree under this condition. -/
+def LinkLive : Prop :=
+  ∀ k e, E.chain.link k = some e → E.liveN (E.chain.period * k + 3) e.1 = true ∧
+    E.liveN (E.chain.period * k + 3) e.2 = true
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- At most one link acts in a round. -/
+theorem linkAt_unique {t : ℕ} {k k' : Fin Nt} {e e' : Fin B × Fin B} (h : E.LinkAt t k e)
+    (h' : E.LinkAt t k' e') : k = k' ∧ e = e' := by
+  have hk : k = k' :=
+    Fin.ext (Nat.eq_of_mul_eq_mul_left E.chain.period_pos (by have := h.1; have := h'.1; omega))
+  subst hk
+  exact ⟨rfl, Option.some.inj (h.2.1.symm.trans h'.2.1)⟩
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- **The transversal `CNOT`s of a gate and of a link never act in the same round**: they act in
+the second and in the fourth round of a step. -/
+theorem not_linkAt_of_cnotAt {t : ℕ} {k k' : Fin Nt} {e : Fin B × Fin B} (h : E.CnotAt t k) :
+    ¬ E.LinkAt t k' e := fun h' => by
+  have hp := E.chain.four_le_period
+  have h1 : (E.chain.period * k + 1) % E.chain.period = 1 := by
+    rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
+  have h3 : (E.chain.period * k' + 3) % E.chain.period = 3 := by
+    rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
+  rw [h.1, ← h'.1] at h1
+  omega
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- Under `LinkLive` the link of every step acts in the fourth round of the step. -/
+theorem linkAt_of_linkLive (hL : E.LinkLive) {k : Fin Nt} {e : Fin B × Fin B}
+    (h : E.chain.link k = some e) : E.LinkAt (E.chain.period * k + 3) k e :=
+  ⟨rfl, h, (hL k e h).1, (hL k e h).2⟩
+
 /-- Block `i` is measured transversally at the round boundary `t`: it is the data block or the
 first ancilla block of a gate whose transversal `CNOT` acted, and `t` is its third round. -/
 def ReadAt (t : ℕ) (i : Fin B) : Prop :=
@@ -477,7 +550,8 @@ instance instDecidableEndLive (i : Fin B) : Decidable (E.EndLive i) := by
   infer_instance
 
 /-- **The bases of the locations**: the data cells (waits and the transversal `CNOT`s, from the
-data block to the first ancilla block) have basis `false`; the ancilla cells follow
+data block to the first ancilla block of a gate and from the control block to the target block of
+a link) have basis `false`; the ancilla cells follow
 `CSSTower.ExtProg.SlotBasis`; a read-out is an `X` measurement on the data block of a gate at its
 measurement time and a `Z` measurement otherwise; the encoding networks prepare `|+⟩` on the
 pivots and `|0⟩` elsewhere; the injections and initial preparations have basis `false`. -/
@@ -554,11 +628,39 @@ noncomputable def cnotSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :
         (univ : Finset Q).toList
     else []
 
+/-- **The transversal `CNOT` of the link of round `t`**, from the control block to the target
+block of the link acting in round `t`, labelled by the gate-step cells of the control block. -/
+noncomputable def linkSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :=
+  (List.finRange Nt).flatMap fun k => (univ : Finset (Fin B × Fin B)).toList.flatMap fun e =>
+    if h : E.LinkAt t k e then
+      cnotProg (fun q => E.cellD t e.1 q E.gateJ) (fun q => .inl (e.1, q))
+        (fun q => .inl (e.2, q))
+        (fun _ h' => E.chain.link_ne k e h.2.1 (Prod.mk.inj (Sum.inl.inj h')).1)
+        (univ : Finset Q).toList
+    else []
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- The transversal `CNOT` of round `t` is that of the unique link acting in it. -/
+theorem linkSeg_eq {t : Fin T} {k : Fin Nt} {e : Fin B × Fin B} (h : E.LinkAt t k e) :
+    E.linkSeg t = cnotProg (fun q => E.cellD t e.1 q E.gateJ) (fun q => .inl (e.1, q))
+      (fun q => .inl (e.2, q))
+      (fun _ h' => E.chain.link_ne k e h.2.1 (Prod.mk.inj (Sum.inl.inj h')).1)
+      (univ : Finset Q).toList := by
+  unfold linkSeg
+  rw [flatMap_eq_of_unique (List.nodup_finRange Nt) (List.mem_finRange k) fun k' _ hk' =>
+      List.flatMap_eq_nil_iff.2 fun e' _ => dite_eq_right fun h' => hk' (E.linkAt_unique h' h).1,
+    flatMap_eq_of_unique (nodup_toList _) (mem_toList.2 (mem_univ e)) fun e' _ he' =>
+      dite_eq_right fun h' => he' (E.linkAt_unique h' h).2, dite_eq_left h]
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+theorem linkSeg_eq_nil {t : Fin T} (h : ∀ k e, ¬ E.LinkAt t k e) : E.linkSeg t = [] :=
+  List.flatMap_eq_nil_iff.2 fun k _ => List.flatMap_eq_nil_iff.2 fun e _ => dite_eq_right (h k e)
+
 /-- **The waits of the gate step of round `t`** on the live blocks outside the transversal
-`CNOT`. -/
+`CNOT`s. -/
 noncomputable def gwaitSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :=
   (List.finRange B).flatMap fun i =>
-    if E.live t i = true ∧ ¬ E.InCnot t i then
+    if E.live t i = true ∧ ¬ E.InCnot t i ∧ ¬ E.InLink t i then
       waitProg (fun q => E.cellD t i q E.gateJ) (fun q => .inl (i, q)) (univ : Finset Q).toList
     else []
 
@@ -582,10 +684,10 @@ noncomputable def extBlk (t : Fin T) (i : Fin B) : List (E.Lab × Op (Qubit B T 
 noncomputable def extSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :=
   (List.finRange B).flatMap fun i => if E.live t i = true then E.extBlk t i else []
 
-/-- **Round `t` of the engine**: the read-outs, the gate step (injections, transversal `CNOT`,
-waits), and the staggered extraction. -/
+/-- **Round `t` of the engine**: the read-outs, the gate step (injections, transversal `CNOT`s
+of a gate and of a link, waits), and the staggered extraction. -/
 noncomputable def roundProg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :=
-  E.readSeg t ++ E.injSeg t ++ E.cnotSeg t ++ E.gwaitSeg t ++ E.extSeg t
+  E.readSeg t ++ E.injSeg t ++ E.cnotSeg t ++ E.linkSeg t ++ E.gwaitSeg t ++ E.extSeg t
 
 /-- The initial preparation of every data qubit in `|0⟩`. -/
 noncomputable def initSeg : List (E.Lab × Op (Qubit B T Q CX CZ)) :=

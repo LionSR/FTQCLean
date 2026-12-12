@@ -9,10 +9,10 @@ import FTQCLean.FT.Tower.PhysFaultGate
 # The rounds of the physical circuit and the engine
 
 For the physical circuit of one run of the single-shot engine (`SingleShotBlocks.Phys.Spec`), at
-zero tape, with fault-free encoding networks and pairwise disjoint injections, this file computes
-one picture of every round on the live blocks (Gottesman `arXiv:1310.2984v3`, §5 for the staggered
-extraction, §6 for the teleported gates) and identifies it with the engine
-(`SingleShotCirc.dataG`, `SingleShotCirc.measuredG`).
+zero tape, with fault-free encoding networks, pairwise disjoint injections and links between live
+blocks (`Spec.LinkLive`), this file computes one picture of every round on the live blocks
+(Gottesman `arXiv:1310.2984v3`, §5 for the staggered extraction, §6 for the teleported gates) and
+identifies it with the engine (`SingleShotCirc.dataG`, `SingleShotCirc.measuredG`).
 
 ## Main statements
 
@@ -254,9 +254,9 @@ noncomputable def pst (n : ℕ) : PSt (Qubit B T Q CX CZ) E.Lab :=
 
 /-- **The data of the physical circuit after every round is the engine's** on the blocks live in
 that round (Gottesman `arXiv:1310.2984v3`, §5 and §6): the picture `sec` of the circuit at zero
-tape, with fault-free encoding networks and disjoint injections, is `SingleShotCirc.dataG` of the
-engine gate steps `TeleChain.mat sec` and the errors `errE`. -/
-theorem bf_pst_dat (hF : E.EncFree F) (hD : E.InjDisj) {C : Type}
+tape, with fault-free encoding networks, disjoint injections and links between live blocks, is
+`SingleShotCirc.dataG` of the engine gate steps `TeleChain.mat sec` and the errors `errE`. -/
+theorem bf_pst_dat (hF : E.EncFree F) (hD : E.InjDisj) (hL : E.LinkLive) {C : Type}
     (out : Fin B × C → Fin T → F2) :
     ∀ n m (i : Fin B) (q : Q), n = m + 1 → m < T → E.liveN m i = true →
       bf ((E.pst sec F n).v (.inl (i, q))) =
@@ -273,7 +273,7 @@ theorem bf_pst_dat (hF : E.EncFree F) (hD : E.InjDisj) {C : Type}
     have hds := dataG_succ (fun t => blin (E.chain.mat sec t)) (E.errE sec F out) ⟨n, hmT⟩
     simp only at hds
     rw [hpst, roundProg_eq, run_append, E.bf_run_extSeg_dat sec F ⟨n, hmT⟩ hl,
-      E.gate_step sec F hF hD ⟨n, hmT⟩ _ _ ?_ ?_ ?_ hl, hds, Pi.add_apply,
+      E.gate_step sec F hF hD hL ⟨n, hmT⟩ _ _ ?_ ?_ ?_ hl, hds, Pi.add_apply,
       E.roundFlip_errE sec F out i q ⟨n, hmT⟩]
     · change _ = _ + ((if E.liveN n i then _ else _) + _)
       rw [hl, ite_eq_left rfl]
@@ -286,7 +286,7 @@ theorem bf_pst_dat (hF : E.EncFree F) (hD : E.InjDisj) {C : Type}
     · intro m' i' q' hm' hl' hsec
       simp only at hm'
       subst hm'
-      exact E.dataG_dead sec _ (fun i q k t h => E.errE_eq_zero sec F out i q k t h) m'
+      exact E.dataG_dead hL sec _ (fun i q k t h => E.errE_eq_zero sec F out i q k t h) m'
         (by omega) i' q' hl' (Or.inl hsec)
 
 end SingleShotBlocks.Phys.Spec
