@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.CleanKetRecovery
+import FTQCLean.FT.AharonovBenOr.CleanRecoveryIsometry
 
 /-! Regressions for two physical recovery bases with marked extraction and report faults. -/
 
@@ -231,5 +231,45 @@ example :
       ¬ (((HX.coordinates ∪ TX.coordinates) ∪ HZ.coordinates) ∪ TZ.coordinates).card ≤ 1 := by
   rw [hx, tx, hz, tz]
   decide
+
+/- Arbitrary finite joint input, including unsupported or rejecting
+inputs and different cross-reference indices. No code hypotheses. -/
+example (v w : Bool × W → ℂ) :
+    slicePair (runInput (reedSolomon nodes 3) 2 plan.visits plan.order 0 v)
+      (runInput (reedSolomon nodes 3) 2 plan.visits plan.order 0 w) true false =
+      slicePair v w true false :=
+  runInput_preservesSlicePair (reedSolomon nodes 3) 2 plan.visits plan.order 0 v w true false
+
+noncomputable local instance regressionEnvFintype : Fintype (OtherPorts I 11) := inferInstance
+
+/- The amplified clean terminal circuit cannot renormalize a
+subnormalized earlier physical history. -/
+example (w v : (Bool × OtherPorts I 11) × Output I 11 → ℂ) :
+    let c := polynomialFourierWeights 11 nodes nodes_injective nodes_nonzero
+    let F := cleanWeylKet (reedSolomon nodes 3) (reedSolomon nodes 5) 2 1 plan plan c 0 0
+    jointPair (F (keepBothEarlier w)) (F (keepBothEarlier v)) = jointPair w v :=
+  cleanWeylKet_stitched_jointPair _ _ _ _ _ _ _ _ _ w v
+
+/- The input target normalization is independent of both logical
+state and number of marked fault paths. -/
+noncomputable local instance regressionCodeFintype (C : LinearCode (ZMod 11) I) : Fintype C :=
+  Fintype.ofFinite C
+
+example :
+    (∑ _t : I → reedSolomon nodes 5,
+      star (targetAmplitude (reedSolomon nodes 5)) * targetAmplitude (reedSolomon nodes 5)) = 1 :=
+  targetTuple_normalized (reedSolomon nodes 5)
+
+/- Under the factored-output certificate, the scalar is the old
+history norm, not a newly normalized branch probability. -/
+example (ψ : Bool × W → ℂ) (hψ : jointPair ψ ψ = 1)
+    (w : (Bool × OtherPorts I 11) × Output I 11 → ℂ)
+    (η : (OtherPorts I 11 × OtherPorts I 11) × (OtherPorts I 11 × OtherPorts I 11) → ℂ)
+    (h : cleanWeylKet (reedSolomon nodes 3) (reedSolomon nodes 5) 2 1 plan plan
+      (polynomialFourierWeights 11 nodes nodes_injective nodes_nonzero) 0 0
+      (keepBothEarlier w) = terminalSpectatorLinear ψ η) :
+    (∑ u : OtherPorts I 11 × OtherPorts I 11, ∑ t : OtherPorts I 11, ∑ v : OtherPorts I 11,
+      star (η (u, t, v)) * η (u, t, v)) = jointPair w w :=
+  goodHistory_environmentMass _ _ _ _ _ _ _ _ _ ψ hψ w η h
 
 end AharonovBenOrDualExtractionFaultSetsTests
