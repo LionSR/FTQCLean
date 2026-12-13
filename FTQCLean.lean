@@ -254,6 +254,7 @@ import FTQCLean.FT.AharonovBenOr.PhysicalPatternMass
 import FTQCLean.FT.AharonovBenOr.PhysicalGoodRecovery
 import FTQCLean.FT.AharonovBenOr.OccurrenceMaskRecovery
 import FTQCLean.FT.AharonovBenOr.NativeRecoveryLedger
+import FTQCLean.FT.AharonovBenOr.RecoveryOutputError
 import FTQCLean.FT.AharonovBenOr.DitOccurrenceBudget
 import FTQCLean.FT.AharonovBenOr.DualExtractionFaultSets
 import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
