@@ -1,4 +1,4 @@
-import FTQCLean.FT.AharonovBenOr.CoherentTwoHalfRecords
+import FTQCLean.FT.AharonovBenOr.CleanKetRecovery
 
 /-! Regressions for two physical recovery bases with marked extraction and report faults. -/
 
@@ -8,7 +8,8 @@ open FTQCLean.AharonovBenOr.JointPhaseExtractionFault
 open FTQCLean.AharonovBenOr.RecoveryFaultLocations
 open FTQCLean.AharonovBenOr.RecoveryFaultSets
 open FTQCLean.AddressedFaultSupport
-open Matrix
+open Matrix QuantumCircuit
+open scoped BigOperators
 
 namespace AharonovBenOrDualExtractionFaultSetsTests
 
@@ -157,5 +158,78 @@ example (rZ rZ' : Raw I 11) (w v : (Bool × OtherPorts I 11) × Output I 11 → 
         selectBothFinal rX rZ w ((true, u), x) *
         star (selectBothFinal rX rZ' v ((false, u), y)) :=
   traceEarlier_selectRaw_cross rZ rZ' w v true false x y
+
+private theorem cleanDitDist : (5 : ℕ∞) ≤
+    ClassicalCode.minDist (reedSolomon nodes 3 : Set W) := by
+  have hm := minDist_reedSolomon (k := 3) nodes_injective (by decide) (by decide)
+  apply (ENat.add_le_add_iff_right (ENat.natCast_ne_top 3)).mp
+  rw [hm]
+  decide
+
+private theorem cleanPhaseDist : (3 : ℕ∞) ≤
+    ClassicalCode.minDist (reedSolomon nodes 5 : Set W) := by
+  have hm := minDist_reedSolomon (k := 5) nodes_injective (by decide) (by decide)
+  apply (ENat.add_le_add_iff_right (ENat.natCast_ne_top 5)).mp
+  rw [hm]
+  decide
+
+/- A coherent combination of one-coordinate faults enters the native
+terminal pair; the theorem does not require an isolated Weyl branch. -/
+example (ψ : Bool × ZMod 11 → ℂ) :
+    let c := polynomialFourierWeights 11 nodes nodes_injective nodes_nonzero
+    let v := polynomialJointKet nodes nodes_nonzero 2 ψ
+    ∀ w ∈ stitchedWeylSpan ({2} : Finset I) v,
+      cleanWeylKet (reedSolomon nodes 3) (reedSolomon nodes 5) 2 1 plan plan c 0 0
+        (keepBothEarlier w) ∈ (terminalSpectatorLinear (S := OtherPorts I 11 × OtherPorts I 11)
+          v).range := by
+  intro c v w hw
+  apply cleanWeylKet_stitchedGoodSpan _ _ _ _ _ _ _ _ _ _ (by decide) (by decide)
+    cleanDitDist cleanPhaseDist _ (polynomialJointKet_support nodes nodes_nonzero _ _) _ w hw
+  simpa only [show Fintype.card I - 2 = 5 by decide] using
+    polynomial_rotated_support nodes nodes_injective nodes_nonzero (d := 2) (by decide) ψ
+
+/- Different earlier environments survive in the partial trace
+as a single overlap multiplying an off-diagonal reference entry. -/
+example (ψ φ : Bool × W → ℂ) (η ξ : Unit × (OtherPorts I 11 × OtherPorts I 11) → ℂ) (x y : W) :
+    (∑ u : Unit, ∑ t : OtherPorts I 11, ∑ v : OtherPorts I 11,
+      terminalSpectatorLinear ψ η (((true, u), t), outputSplit.symm (x, v)) *
+        star (terminalSpectatorLinear φ ξ (((false, u), t), outputSplit.symm (y, v)))) =
+      (∑ u : Unit, ∑ t : OtherPorts I 11, ∑ v : OtherPorts I 11,
+        η (u, t, v) * star (ξ (u, t, v))) * (ψ (true, x) * star (φ (false, y))) :=
+  terminalSpectator_trace_cross ψ φ η ξ true false x y
+
+private noncomputable def TZsame :=
+  tail (reedSolomon nodes 5) 1 (PrivateReports.rawSite 0 3)
+
+private theorem tz_same : TZsame.coordinates = {0} := tail_coords _ _ _ _
+
+/- The full physical composition: both noisy halves and then both
+clean terminal halves; all four environmental banks remain live. -/
+example (ψ : Bool × ZMod 11 → ℂ) (rX rZ : Raw I 11) :
+    let c := polynomialFourierWeights 11 nodes nodes_injective nodes_nonzero
+    let v := polynomialJointKet nodes nodes_nonzero 2 ψ
+    let ψ' : Bool × reedSolomon nodes 3 → ℂ := fun y => dataWeyl 0 z v (y.1, y.2.val)
+    let w := runHalf (reedSolomon nodes 3) e 0 ψ'
+      (evalHistory HX.steps) (evalHistory TX.steps)
+    let w' := selectBothFinal rX rZ (dualHalfRun HZ TZsame c 0 (keepEarlierPorts w))
+    cleanWeylKet (reedSolomon nodes 3) (reedSolomon nodes 5) 2 1 plan plan c 0 0
+      (keepBothEarlier w') ∈ (terminalSpectatorLinear (S := OtherPorts I 11 × OtherPorts I 11)
+        v).range := by
+  intro c v ψ' w w'
+  exact cleanWeylKet_after_noisy_halves HX TX HZ TZsame c e z 0 0 0 0
+    (by rw [hx]; decide) (by rw [hx, tx, hz]; decide) cleanDitDist cleanPhaseDist
+    (by rw [hx, tx, hz, tz_same]; decide) (by rw [hx, tx, hz, tz_same]; decide)
+    v (polynomialJointKet_support nodes nodes_nonzero 2 ψ)
+    (by simpa only [show Fintype.card I - 2 = 5 by decide] using
+      polynomial_rotated_support nodes nodes_injective nodes_nonzero (d := 2) (by decide) ψ)
+    rX rZ
+
+/- A late fault on another coordinate doesn't change the incoming
+phase radius test, but it fails the clean terminal span bound. -/
+example :
+    phaseBudget ((HX.coordinates ∪ TX.coordinates) ∪ HZ.coordinates) z ≤ 1 ∧
+      ¬ (((HX.coordinates ∪ TX.coordinates) ∪ HZ.coordinates) ∪ TZ.coordinates).card ≤ 1 := by
+  rw [hx, tx, hz, tz]
+  decide
 
 end AharonovBenOrDualExtractionFaultSetsTests
