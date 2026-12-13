@@ -1,4 +1,6 @@
-import FTQCLean.FT.AharonovBenOr.DualExtractionFaultSets
+import FTQCLean.FT.AharonovBenOr.CoherentTwoHalfRecords
+
+/-! Regressions for two physical recovery bases with marked extraction and report faults. -/
 
 open FTQCLean.AharonovBenOr
 open FTQCLean.AharonovBenOr.JointExtractionFault
@@ -111,5 +113,49 @@ example : weightedFourierPhaseShift 11 (fun _ : I => Units.mk0 3 (by decide)) z 
   change (-(1 : ZMod 11) / 3) = 7
   apply (div_eq_iff (show (3 : ZMod 11) ≠ 0 by decide)).mpr
   decide
+
+/- Moving the first final selector to the end is exact, with both
+native extraction schedules and both faulty report tails present. -/
+example (ψ : Bool × ZMod 11 → ℂ) (rX rZ : Raw I 11) :
+    let c := polynomialFourierWeights 11 nodes nodes_injective nodes_nonzero
+    let v := polynomialJointKet nodes nodes_nonzero 2 ψ
+    let w := runHalf (reedSolomon nodes 3) e 0
+      (fun y => dataWeyl 0 z v (y.1, y.2.val)) (evalHistory HX.steps) (evalHistory TX.steps)
+    selectBothFinal rX rZ (dualHalfRun HZ TZ c 0 (keepEarlierPorts w)) =
+      selectRaw rZ (dualHalfRun HZ TZ c 0 (keepEarlierPorts (selectRaw rX w))) := by
+  intro c v w
+  exact selectBothFinal_dualHalfRun HZ TZ c 0 rX rZ w
+
+open Classical in
+/- Test the actual second fiber on arbitrary quantum amplitudes that
+need not be vectors of the rotated code or have a product reference. -/
+example (w : (Bool × OtherPorts I 11) × W → ℂ) (rZ : Raw I 11) :
+    let c := polynomialFourierWeights 11 nodes nodes_injective nodes_nonzero
+    ∃ E : Matrix (Output I 11) (Output I 11) ℂ,
+      selectRaw rZ (dualHalfRun HZ TZ c 0 w) =
+        ∑ v : TZ.coordinates → W, phaseFiberTerm c E rZ (plugRecord TZ.coordinates rZ v)
+          (dualPrefix (reedSolomon nodes 5) 1 HZ c 0 w) := by
+  intro c
+  obtain ⟨E, _, h⟩ := dualHalfRun_recordFiber HZ TZ c 0
+  exact ⟨E, h w rZ⟩
+
+/- The two histories in a retained cross operator can have unrelated
+quantum data and reference labels. Discarding the old workspace can
+remove distinct final-readout labels without dephasing predecessors. -/
+example (rX rZ rZ' : Raw I 11)
+    (w v : (Bool × OtherPorts I 11) × Output I 11 → ℂ)
+    (u : OtherPorts I 11) (x y : Output I 11) (h : rX ≠ 0) :
+    selectBothFinal rX rZ w ((true, u), x) * star (selectBothFinal 0 rZ' v ((false, u), y)) = 0 :=
+  selectBothFinal_cross_eq_zero rX 0 rZ rZ' h w v true false u x y
+
+open Classical in
+example (rZ rZ' : Raw I 11) (w v : (Bool × OtherPorts I 11) × Output I 11 → ℂ)
+    (x y : Output I 11) :
+    (∑ u : OtherPorts I 11, selectRaw rZ w ((true, u), x) *
+      star (selectRaw rZ' v ((false, u), y))) =
+      ∑ rX : Raw I 11, ∑ u : OtherPorts I 11,
+        selectBothFinal rX rZ w ((true, u), x) *
+        star (selectBothFinal rX rZ' v ((false, u), y)) :=
+  traceEarlier_selectRaw_cross rZ rZ' w v true false x y
 
 end AharonovBenOrDualExtractionFaultSetsTests
