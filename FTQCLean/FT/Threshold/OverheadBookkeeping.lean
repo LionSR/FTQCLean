@@ -473,7 +473,7 @@ theorem prob_noPhaseError_le {p : ℝ} (hp1 : p ≤ 1) (m : ℕ) :
   have h := Real.add_one_le_exp (-p)
   calc (1 - p) ^ m ≤ Real.exp (-p) ^ m :=
         pow_le_pow_left₀ (by linarith) (by linarith) m
-    _ = Real.exp (-(m * p)) := by rw [← Real.exp_nat_mul]; ring_nf
+    _ = Real.exp (-(m * p)) := by rw [← Real.exp_natCast_mul]; ring_nf
 
 theorem prob_noPhaseError_le_exp_neg_one {p : ℝ} (hp1 : p ≤ 1) {m : ℕ} (hmp : 1 ≤ m * p) :
     (1 - p) ^ m ≤ Real.exp (-1) :=

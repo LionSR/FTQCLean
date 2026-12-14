@@ -753,25 +753,25 @@ theorem exists_hadamardOn_x_injective (S : StabCode ι) :
   classical
   let ex : ι → (S.hat →ₗ[F2] F2) := fun j =>
     (LinearMap.proj j).comp (Symp.x.comp S.hat.subtype)
-  let valid : Finset ι → Prop := fun I => LinearIndependent F2 (fun j : I => ex j.1)
+  let valid : Finset ι → Prop := fun I => LinearIndependent F2 (fun j : I => ex j.val)
   have hne : (Finset.univ.filter valid).Nonempty := by
     refine ⟨∅, Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩⟩
     exact linearIndependent_empty_type
   obtain ⟨I, hI_mem, hI_max⟩ := Finset.exists_max_image _ Finset.card hne
-  have hI_li : LinearIndependent F2 (fun j : I => ex j.1) := (Finset.mem_filter.1 hI_mem).2
-  have hI_span : ∀ k : ι, ex k ∈ Submodule.span F2 (Set.range fun j : I => ex j.1) := by
+  have hI_li : LinearIndependent F2 (fun j : I => ex j.val) := (Finset.mem_filter.1 hI_mem).2
+  have hI_span : ∀ k : ι, ex k ∈ Submodule.span F2 (Set.range fun j : I => ex j.val) := by
     intro k
     by_contra hk_not
     have hk_notI : k ∉ I := fun hkI => hk_not (Submodule.subset_span ⟨⟨k, hkI⟩, rfl⟩)
-    have hIns_li : LinearIndependent F2 (fun j : (insert k I : Finset ι) => ex j.1) := by
+    have hIns_li : LinearIndependent F2 (fun j : (insert k I : Finset ι) => ex j.val) := by
       refine Fintype.linearIndependent_iff.2 fun c hc j => ?_
       have hsum : c ⟨k, Finset.mem_insert_self k I⟩ • ex k +
-          ∑ i : I, c ⟨i.1, Finset.mem_insert_of_mem i.2⟩ • ex i.1 = 0 := by
-        have h1 : ∑ i : (insert k I : Finset ι), c i • ex i.1 =
-            ∑ i ∈ (insert k I).attach, c i • ex i.1 := rfl
+          ∑ i : I, c ⟨i.val, Finset.mem_insert_of_mem i.property⟩ • ex i.val = 0 := by
+        have h1 : ∑ i : (insert k I : Finset ι), c i • ex i.val =
+            ∑ i ∈ (insert k I).attach, c i • ex i.val := rfl
         rw [← hc, h1]
         let emb : {x // x ∈ I} ↪ {x // x ∈ insert k I} :=
-          ⟨fun i => ⟨i.1, Finset.mem_insert_of_mem i.2⟩,
+          ⟨fun i => ⟨i.val, Finset.mem_insert_of_mem i.property⟩,
             fun a b h => Subtype.ext (by simpa using congrArg Subtype.val h)⟩
         have hattach : (insert k I).attach =
             insert ⟨k, Finset.mem_insert_self k I⟩ (I.attach.map emb) := by
@@ -797,11 +797,11 @@ theorem exists_hadamardOn_x_injective (S : StabCode ι) :
         exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
       rw [hck, zero_smul, zero_add] at hsum
       have hrest := Fintype.linearIndependent_iff.1 hI_li
-        (fun i : I => c ⟨i.1, Finset.mem_insert_of_mem i.2⟩) hsum
-      rcases Finset.mem_insert.1 j.2 with hjk | hjI
+        (fun i : I => c ⟨i.val, Finset.mem_insert_of_mem i.property⟩) hsum
+      rcases Finset.mem_insert.1 j.property with hjk | hjI
       · have : j = ⟨k, Finset.mem_insert_self k I⟩ := Subtype.ext hjk
         rwa [this]
-      · exact hrest ⟨j.1, hjI⟩
+      · exact hrest ⟨j.val, hjI⟩
     have hcard_le : (insert k I).card ≤ I.card :=
       hI_max (insert k I) (Finset.mem_filter.2 ⟨Finset.mem_univ _, hIns_li⟩)
     rw [Finset.card_insert_of_notMem hk_notI] at hcard_le
@@ -820,15 +820,15 @@ theorem exists_hadamardOn_x_injective (S : StabCode ι) :
     rw [(PauliAut.hadamardOn_x_z (Finset.univ \ I) P j).1,
       ite_eq_right_iff.2 fun h => False.elim (hjT h)] at h1
     exact h1
-  have hv_z_compl : ∀ j, j ∉ I → Symp.z v.1 j = 0 := by
+  have hv_z_compl : ∀ j, j ∉ I → Symp.z v.val j = 0 := by
     intro j hj
     have hjT : j ∈ Finset.univ \ I := Finset.mem_sdiff.2 ⟨Finset.mem_univ j, hj⟩
     have h1 := congrFun hwx j
     rw [(PauliAut.hadamardOn_x_z (Finset.univ \ I) P j).1,
       ite_eq_left_iff.2 fun h => False.elim (h hjT)] at h1
     exact h1
-  have hv_x_all : Symp.x v.1 = 0 := by
-    have hspan_zero : ∀ f ∈ Submodule.span F2 (Set.range fun j : I => ex j.1), f v = 0 := by
+  have hv_x_all : Symp.x v.val = 0 := by
+    have hspan_zero : ∀ f ∈ Submodule.span F2 (Set.range fun j : I => ex j.val), f v = 0 := by
       intro f hf
       induction hf using Submodule.span_induction with
       | mem f hf =>
@@ -839,24 +839,25 @@ theorem exists_hadamardOn_x_injective (S : StabCode ι) :
       | smul a f _ hf => simp [hf]
     funext k
     exact hspan_zero (ex k) (hI_span k)
-  have hL_zero : ∑ j : I, (Symp.z v.1 j.1) • ex j.1 = 0 := by
+  have hL_zero : ∑ j : I, (Symp.z v.val j.val) • ex j.val = 0 := by
     refine LinearMap.ext fun u => ?_
     simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, LinearMap.zero_apply]
-    have hsum_eq : ∑ j : I, Symp.z v.1 j.1 * ex j.1 u =
-        ∑ j : ι, Symp.z v.1 j * Symp.x u.1 j := by
-      calc ∑ j : I, Symp.z v.1 j.1 * ex j.1 u
-          = ∑ j ∈ I, Symp.z v.1 j * Symp.x u.1 j :=
-            Finset.sum_coe_sort I fun j => Symp.z v.1 j * Symp.x u.1 j
-        _ = ∑ j : ι, Symp.z v.1 j * Symp.x u.1 j := by
+    have hsum_eq : ∑ j : I, Symp.z v.val j.val * ex j.val u =
+        ∑ j : ι, Symp.z v.val j * Symp.x u.val j := by
+      calc ∑ j : I, Symp.z v.val j.val * ex j.val u
+          = ∑ j ∈ I, Symp.z v.val j * Symp.x u.val j :=
+            Finset.sum_coe_sort I fun j => Symp.z v.val j * Symp.x u.val j
+        _ = ∑ j : ι, Symp.z v.val j * Symp.x u.val j := by
             refine Finset.sum_subset (Finset.subset_univ I) fun j _ hj => ?_
             rw [hv_z_compl j hj, zero_mul]
     rw [hsum_eq]
-    have hiso : Symp.form v.1 u.1 = 0 := Symp.isIsotropic_iff.1 S.isIsotropic_hat v.1 v.2 u.1 u.2
+    have hiso : Symp.form v.val u.val = 0 :=
+      Symp.isIsotropic_iff.1 S.isIsotropic_hat v.val v.property u.val u.property
     rw [Symp.form_apply, hv_x_all, zero_dotProduct, sub_zero] at hiso
     exact hiso
-  have hv_z_I : ∀ j : I, Symp.z v.1 j.1 = 0 :=
-    Fintype.linearIndependent_iff.1 hI_li (fun j : I => Symp.z v.1 j.1) hL_zero
-  have hv_z_all : Symp.z v.1 = 0 := by
+  have hv_z_I : ∀ j : I, Symp.z v.val j.val = 0 :=
+    Fintype.linearIndependent_iff.1 hI_li (fun j : I => Symp.z v.val j.val) hL_zero
+  have hv_z_all : Symp.z v.val = 0 := by
     funext j
     by_cases hj : j ∈ I
     · exact hv_z_I ⟨j, hj⟩
@@ -892,12 +893,12 @@ theorem exists_localClifford_eq_ofGraph (S : StabCode ι) (hS : S.numLogical = 0
     ⟨hT_inj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hfin_eq).1 hT_inj⟩
   let e : S₁.hat ≃ₗ[F2] (ι → F2) := LinearEquiv.ofBijective xProj hxProj_bij
   let w : ι → S₁.hat := fun u => e.symm (Pi.single u 1)
-  have hw_x : ∀ u : ι, Symp.x (w u).1 = Pi.single u 1 := fun u => e.apply_symm_apply _
-  let A : Matrix ι ι F2 := fun u v => Symp.z (w u).1 v
+  have hw_x : ∀ u : ι, Symp.x (w u).val = Pi.single u 1 := fun u => e.apply_symm_apply _
+  let A : Matrix ι ι F2 := fun u v => Symp.z (w u).val v
   have hAsym : ∀ u v : ι, A u v = A v u := by
     intro u v
-    have hiso : Symp.form (w u).1 (w v).1 = 0 :=
-      Symp.isIsotropic_iff.1 S₁.isIsotropic_hat (w u).1 (w u).2 (w v).1 (w v).2
+    have hiso : Symp.form (w u).val (w v).val = 0 :=
+      Symp.isIsotropic_iff.1 S₁.isIsotropic_hat (w u).val (w u).property (w v).val (w v).property
     rw [Symp.form_apply, hw_x u, hw_x v, dotProduct_single, single_dotProduct, mul_one, one_mul,
       sub_eq_zero] at hiso
     exact hiso
@@ -912,12 +913,12 @@ theorem exists_localClifford_eq_ofGraph (S : StabCode ι) (hS : S.numLogical = 0
   have hS₂_hat_ge : (ofGraph G).hat ≤ S₂.hat := by
     rw [(isBasis_graphGen_ofGraph G).isGeneratedBy.hat_eq, Submodule.span_le]
     rintro _ ⟨u, rfl⟩
-    obtain ⟨P, hP, hPw⟩ := (w u).2
+    obtain ⟨P, hP, hPw⟩ := (w u).property
     have hPx_eq : P.x = Pi.single u 1 := by
-      have h1 : Symp.x P.toSymp = Symp.x (w u).1 := congrArg Symp.x hPw
+      have h1 : Symp.x P.toSymp = Symp.x (w u).val := congrArg Symp.x hPw
       exact h1.trans (hw_x u)
     have hPz_eq : P.z = A u := by
-      have h1 : Symp.z P.toSymp = Symp.z (w u).1 := congrArg Symp.z hPw
+      have h1 : Symp.z P.toSymp = Symp.z (w u).val := congrArg Symp.z hPw
       exact h1
     refine ⟨φ₂ P, map_mem_map hP, Symp.ext_xz ?_ ?_⟩
     · funext j

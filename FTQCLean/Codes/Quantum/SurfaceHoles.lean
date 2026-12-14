@@ -184,8 +184,8 @@ theorem xDistance_holeCode_le (F : Finset (Fin a × Fin b)) {f : Fin a × Fin b}
   refine iInf_le_of_le ⟨x, ?_, ?_⟩ le_rfl
   · rw [holeCode, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
     funext g
-    change (smoothHZ a b *ᵥ x) g.1 = 0
-    have hg : g.1 ≠ f := fun h => g.2 (h ▸ hf)
+    change (smoothHZ a b *ᵥ x) g.val = 0
+    have hg : g.val ≠ f := fun h => g.property (h ▸ hf)
     rw [hx, Pi.single_eq_of_ne hg]
   · intro hmem
     obtain ⟨hloop, -, -⟩ := hole_loop_logical a b F hf
@@ -336,7 +336,7 @@ abbrev Ed := {e : GEdge // (gends e).1 ∉ centers ∧ (gends e).2 ∉ centers}
 instance : Fintype Ed := Subtype.fintype _
 
 /-- The ends of an edge. -/
-def ends (e : Ed) : Vx × Vx := (⟨(gends e.1).1, e.2.1⟩, ⟨(gends e.1).2, e.2.2⟩)
+def ends (e : Ed) : Vx × Vx := (⟨(gends e.val).1, e.property.1⟩, ⟨(gends e.val).2, e.property.2⟩)
 
 /-- A grid cell: row `0 … 5`, column `0 … 9`. -/
 abbrev Cell := Fin 6 × Fin 10
@@ -378,10 +378,10 @@ def gsides : GEdge → Fc × Fc
 
 /-- **The surface of Fig. 17.12**: a `10 × 6` patch whose outer boundary is smooth, with two
 `2 × 2` holes, closed up into a sphere by the outer face and the two hole faces. -/
-theorem closed : incid ends * (incid (fun e : Ed => gsides e.1))ᵀ = 0 :=
+theorem closed : incid ends * (incid (fun e : Ed => gsides e.val))ᵀ = 0 :=
   incid_mul_transpose_eq_zero_of_local _ _ (by decide +kernel)
 
-def cell : Cellulation Vx Ed Fc := ⟨ends, fun e => gsides e.1, closed⟩
+def cell : Cellulation Vx Ed Fc := ⟨ends, fun e => gsides e.val, closed⟩
 
 /-- The three smooth boundaries: the outer boundary and the two holes. -/
 def smooth : Finset Fc := {outer, holeA, holeB}
@@ -395,12 +395,12 @@ theorem card_Fc : Fintype.card Fc = 55 := by decide +kernel
 /-- The graph is connected: a spanning tree reaching every vertex from the corner. -/
 theorem stars_rel : ∀ a : Vx → F2, a ᵥ* incid cell.ends = 0 ↔ a = 0 ∨ a = 1 :=
   vecMul_incid_eq_zero_iff_of_tree cell.ends ⟨(0, 0), by decide⟩
-    (fun v => v.1.1.val * 11 + v.1.2.val) (by decide +kernel)
+    (fun v => v.val.1.val * 11 + v.val.2.val) (by decide +kernel)
 
 /-- The dual graph is connected: a spanning tree reaching every face from the outer face. -/
 theorem faces_rel : ∀ a : Fc → F2, a ᵥ* incid cell.sides = 0 ↔ a = 0 ∨ a = 1 :=
   vecMul_incid_eq_zero_iff_of_tree cell.sides outer
-    (fun f => match f.1 with | none => 0 | some p => p.1.val + 1) (by decide +kernel)
+    (fun f => match f.val with | none => 0 | some p => p.1.val + 1) (by decide +kernel)
 
 /-- The closed-up surface is a sphere: it encodes nothing. -/
 theorem numLogical_closed : (cell.code ∅ ∅).toStabCode.numLogical = 0 := by
@@ -419,11 +419,11 @@ theorem numLogical : (cell.code ∅ smooth).toStabCode.numLogical = 2 := by
   omega
 
 /-- The indicator of a list of grid edges. -/
-def indE (l : List GEdge) : Ed → F2 := fun e => if e.1 ∈ l then 1 else 0
+def indE (l : List GEdge) : Ed → F2 := fun e => if e.val ∈ l then 1 else 0
 
 /-- The indicator of a rectangle of faces (by their representative cells). -/
 def faceBox (r₀ r₁ c₀ c₁ : ℕ) : Fc → F2 := fun f =>
-  match f.1 with
+  match f.val with
   | none => 0
   | some p => if r₀ ≤ p.1.val ∧ p.1.val ≤ r₁ ∧ c₀ ≤ p.2.val ∧ p.2.val ≤ c₁ then 1 else 0
 

@@ -111,6 +111,85 @@ noncomputable def occurrence (α : W) (ha : Function.Injective α)
   (allocationSlice p (nativeSegments p α ha h₀ e) t).at p
     ⟨index p t, index_lt p α ha h₀ e t⟩
 
+/-- Changing only the subsequent final arithmetic does not move any
+private allocation tick. The result uses the new total circuit length. -/
+noncomputable def occurrenceWithFinalArithmetic (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (newArithmetic : List (Step I p))
+    (t : Tick p I) : Occurrence p
+      (({ nativeSegments p α ha h₀ e with finalArithmetic := newArithmetic } :
+        NativeSegments p I).steps p) := by
+  let s := { nativeSegments p α ha h₀ e with finalArithmetic := newArithmetic }
+  have hb : allocationBody p s t = allocationBody p (nativeSegments p α ha h₀ e) t := by
+    rcases t with (j | j) | (j | j) <;> rfl
+  exact (allocationSlice p s t).at p ⟨index p t, by rw [hb]; exact index_lt p α ha h₀ e t⟩
+
+section
+
+attribute [local irreducible] Schedule.nativeSegments
+
+/-- The two final private allocation intervals of an arbitrary native schedule. -/
+def IsFinalAllocation (s : NativeSegments p I) (j : Occurrence p (s.steps p)) : Prop :=
+  (finalCopySlice p s).Contains p j ∨ (finalWorkSlice p s).Contains p j
+
+/-- An arbitrary position in either of the unchanged paired
+allocation intervals is an original copy/workspace tick. -/
+theorem occurrenceWithFinalArithmetic_final_exists (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (newArithmetic : List (Step I p))
+    (j : Occurrence p
+      (({ nativeSegments p α ha h₀ e with finalArithmetic := newArithmetic } :
+        NativeSegments p I).steps p))
+    (h : IsFinalAllocation p
+      { nativeSegments p α ha h₀ e with finalArithmetic := newArithmetic } j) :
+    ∃ t : FactoryTailChronology.AllocationTick p I,
+      occurrenceWithFinalArithmetic p α ha h₀ e newArithmetic (.inr t) = j := by
+  let s := { nativeSegments p α ha h₀ e with finalArithmetic := newArithmetic }
+  change (finalCopySlice p s).Contains p j ∨ (finalWorkSlice p s).Contains p j at h
+  rcases h with h | h
+  · obtain ⟨n, hn⟩ := (finalCopySlice p s).at_exists p j h
+    have hn' : n.val < (FactoryCopyAllocationClock.targets (PairedReplacement.visits I)).length :=
+      by simpa only [s, nativeSegments, List.length_map, FactoryCopyAllocationClock.targets]
+        using n.isLt
+    refine ⟨.copy ⟨n.val, hn'⟩, ?_⟩
+    rw [← hn]
+    exact Fin.ext rfl
+  · obtain ⟨n, hn⟩ := (finalWorkSlice p s).at_exists p j h
+    have hlen : s.finalWorkAlloc = (nativeSegments p α ha h₀ e).finalWorkAlloc := rfl
+    have hn' : n.val <
+        (FactoryWorkspaceClock.allocationOrder (J := I) (A := Bool × I) p).length :=
+      by simpa only [hlen, finalWork_steps p α ha h₀ e, List.length_map] using n.isLt
+    refine ⟨.workspace ⟨n.val, hn'⟩, ?_⟩
+    rw [← hn]
+    exact Fin.ext rfl
+
+/-- Recompiling the later arithmetic keeps the actual allocator operation. -/
+theorem occurrenceWithFinalArithmetic_operation (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (newArithmetic : List (Step I p))
+    (t : Tick p I) :
+    operation p (occurrenceWithFinalArithmetic p α ha h₀ e newArithmetic t) =
+      operation p (occurrence p α ha h₀ e t) := by
+  unfold nativeSchedule
+  rcases t with (j | j) | (j | j) <;>
+    rw [occurrenceWithFinalArithmetic, occurrence, Slice.operation_at, Slice.operation_at]
+  all_goals rfl
+
+/-- Both the immediately preceding initializer and the live inventory
+are identical at the original tick, regardless of the new suffix. -/
+theorem occurrenceWithFinalArithmetic_wait_iff (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (newArithmetic : List (Step I p))
+    (t : Tick p I) (w : Wire p I) :
+    IsWait p (occurrenceWithFinalArithmetic p α ha h₀ e newArithmetic t) w ↔
+      IsWait p (occurrence p α ha h₀ e t) w := by
+  have hthrough : through p (occurrenceWithFinalArithmetic p α ha h₀ e newArithmetic t) =
+      through p (occurrence p α ha h₀ e t) := by
+    unfold nativeSchedule
+    rcases t with (j | j) | (j | j) <;>
+      rw [occurrenceWithFinalArithmetic, occurrence, Slice.through_at, Slice.through_at]
+    all_goals rfl
+  unfold IsWait
+  rw [occurrenceWithFinalArithmetic_operation, hthrough]
+
+end
+
 /-- The lifted position has the exact initializer on that lane/site. -/
 theorem operation_occurrence (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (t : Tick p I) :

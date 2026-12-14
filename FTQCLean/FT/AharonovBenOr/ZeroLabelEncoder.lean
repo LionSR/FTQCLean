@@ -89,7 +89,7 @@ theorem encode_readSeeds (α : I → ZMod p) (ha : Function.Injective α)
 omit [DecidableEq I] in
 theorem encode_mem (α : I → ZMod p) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (v : Seed d p) :
-    encode α ha h₀ e v ∈ zeroLabelCode α h₀ d := (encodeEquiv α ha h₀ e v).2
+    encode α ha h₀ e v ∈ zeroLabelCode α h₀ d := (encodeEquiv α ha h₀ e v).property
 
 /-- The physical coefficient of seed j at target i. -/
 noncomputable def coeff (L : Seed d p →ₗ[ZMod p] Word I p) (j : Fin d) (i : I) : ZMod p :=
@@ -110,7 +110,7 @@ theorem apply_eq_sum (L : Seed d p →ₗ[ZMod p] Word I p) (v : Seed d p) (i : 
     _ = ∑ j, coeff L j i * v j := by simp [coeff, Finset.sum_apply, mul_comm]
 
 private def siteSUM (e : Fin d ↪ I) (a : Fin d × Outside e) : FeedbackGate I p :=
-  .sum (e a.1) a.2.val (fun h => a.2.2 ⟨a.1, h⟩)
+  .sum (e a.1) a.2.val (fun h => a.2.property ⟨a.1, h⟩)
 
 /-- Compile each coefficient using its canonical number of native SUMs.
 All targets are outside the information set. No coefficient scratch
@@ -125,7 +125,7 @@ theorem fillSchedule_cons (e : Fin d ↪ I) (L : Seed d p →ₗ[ZMod p] Word I 
     (a : Fin d × Outside e) (rest : List (Fin d × Outside e)) :
     fillSchedule e L (a :: rest) =
       List.replicate (coeff L a.1 a.2.val).val
-        (.sum (e a.1) a.2.val (fun h => a.2.2 ⟨a.1, h⟩)) ++ fillSchedule e L rest := rfl
+        (.sum (e a.1) a.2.val (fun h => a.2.property ⟨a.1, h⟩)) ++ fillSchedule e L rest := rfl
 
 omit [Fintype I] [DecidableEq I] in
 theorem fillSchedule_append (e : Fin d ↪ I) (L : Seed d p →ₗ[ZMod p] Word I p)
@@ -147,7 +147,7 @@ theorem fillSchedule_apply (e : Fin d ↪ I) (L : Seed d p →ₗ[ZMod p] Word I
       (Function.update x a.2.val (x a.2.val + (↑(coeff L a.1 a.2.val).val : ZMod p) * x (e a.1)))
       i = _
     rw [ZMod.natCast_zmod_val, ih, List.map_cons, List.sum_cons]
-    have hn (j : Fin d) : e j ≠ a.2.val := fun h => a.2.2 ⟨j, h⟩
+    have hn (j : Fin d) : e j ≠ a.2.val := fun h => a.2.property ⟨j, h⟩
     simp only [Function.update_of_ne (hn _)]
     by_cases hi : i = a.2.val
     · subst i
@@ -166,7 +166,7 @@ theorem schedule_mem_sum (e : Fin d ↪ I) (L : Seed d p →ₗ[ZMod p] Word I p
   classical
   rw [schedule, fillSchedule] at hg
   obtain ⟨a, _, ha⟩ := List.mem_flatMap.mp hg
-  exact ⟨e a.1, a.2.val, fun h => a.2.2 ⟨a.1, h⟩, List.eq_of_mem_replicate ha⟩
+  exact ⟨e a.1, a.2.val, fun h => a.2.property ⟨a.1, h⟩, List.eq_of_mem_replicate ha⟩
 
 open scoped Classical in
 theorem schedule_apply (e : Fin d ↪ I) (L : Seed d p →ₗ[ZMod p] Word I p)
@@ -178,7 +178,7 @@ theorem schedule_apply (e : Fin d ↪ I) (L : Seed d p →ₗ[ZMod p] Word I p)
     Finset.toList_toFinset, Fintype.sum_prod_type]
   by_cases hi : i ∈ Set.range e
   · rw [ite_eq_left hi]
-    have hnot (a : Outside e) : i ≠ a.val := fun h => a.2 (h ▸ hi)
+    have hnot (a : Outside e) : i ≠ a.val := fun h => a.property (h ▸ hi)
     simp [hnot]
   · rw [ite_eq_right hi, apply_eq_sum]
     congr 1

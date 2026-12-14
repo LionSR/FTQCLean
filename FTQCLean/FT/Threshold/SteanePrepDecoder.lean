@@ -103,7 +103,7 @@ theorem accepted_small (a : Axis) (v : Seed) (budget : v.path.card ≤ 1)
     · rw [eq_zero_of_empty empty,clean_frames.1]
       decide +kernel
     · exact (accepted_representative (by omega) ok).trans
-        (card_pos.mpr (nonempty_iff_ne_empty.mpr empty))
+        (card_pos.mpr (ne_empty_iff_nonempty.mp empty))
   exact (GenPauli.weight_mul_le _ _).trans (by rw [turned_weight]; have := whole_le v.finish; omega)
 
 theorem small_normal {P : Pauli Wire} (small : P.weight ≤ 1) :

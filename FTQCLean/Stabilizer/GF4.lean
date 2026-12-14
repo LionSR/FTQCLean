@@ -224,8 +224,8 @@ theorem finrank_restrictScalars_eq_two_mul [Finite ι] (C : LinearCode GF4 ι) :
   cases nonempty_fintype ι
   have hcard : Nat.card (C.restrictScalars F2) = Nat.card C :=
     Nat.card_congr
-      { toFun := fun x => ⟨x.1, x.2⟩
-        invFun := fun x => ⟨x.1, x.2⟩
+      { toFun := fun x => ⟨x.val, x.property⟩
+        invFun := fun x => ⟨x.val, x.property⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
   rw [Module.natCard_eq_pow_finrank (K := F2) (V := C.restrictScalars F2),
@@ -326,13 +326,13 @@ noncomputable def ofAdditiveGF4 (C : Submodule F2 (ι → GF4))
     (h : C ≤ LinearCode.traceHermDual C) : StabCode ι :=
   let V := C.comap (Symp.gf4Equiv ι).toLinearMap
   let b := Module.finBasis F2 V
-  let M : Fin (finrank F2 V) → Pauli ι := fun i => Pauli.herm (b i).1
+  let M : Fin (finrank F2 V) → Pauli ι := fun i => Pauli.herm (b i).val
   ofGenerators M
     (fun _ => Pauli.isHermitian_herm _)
     (fun i j => by
       rw [Pauli.commute_iff, Pauli.toSymp_herm, Pauli.toSymp_herm]
       exact Symp.isIsotropic_iff.1 (Symp.isIsotropic_comap_gf4Equiv_iff.2 h)
-        _ (b i).2 _ (b j).2)
+        _ (b i).property _ (b j).property)
     (by
       rw [GenPauli.isIndependent_iff]
       have hfun : (fun i => (M i).toSymp) = V.subtype ∘ b :=
@@ -345,7 +345,7 @@ theorem hat_ofAdditiveGF4 (C : Submodule F2 (ι → GF4)) (h : C ≤ LinearCode.
     (ofAdditiveGF4 C h).hat = C.comap (Symp.gf4Equiv ι).toLinearMap := by
   let V := C.comap (Symp.gf4Equiv ι).toLinearMap
   let b := Module.finBasis F2 V
-  have hfun : (fun i => (Pauli.herm (b i).1).toSymp) = V.subtype ∘ b :=
+  have hfun : (fun i => (Pauli.herm (b i).val).toSymp) = V.subtype ∘ b :=
     funext fun _ => Pauli.toSymp_herm _
   rw [ofAdditiveGF4, (ofGenerators_isBasis _ _ _ _).isGeneratedBy.hat_eq, hfun, Set.range_comp,
     Submodule.span_image, b.span_eq, Submodule.map_top, Submodule.range_subtype]
@@ -364,8 +364,8 @@ theorem rank_ofAdditiveGF4 (C : Submodule F2 (ι → GF4)) (h : C ≤ LinearCode
     (ofAdditiveGF4 C h).rank = finrank F2 C := by
   rw [rank, hat_ofAdditiveGF4]
   let e : C.comap (Symp.gf4Equiv ι).toLinearMap ≃ₗ[F2] C :=
-    { toFun := fun v => ⟨Symp.gf4Equiv ι v.1, v.2⟩
-      invFun := fun u => ⟨(Symp.gf4Equiv ι).symm u.1, by simp [u.2]⟩
+    { toFun := fun v => ⟨Symp.gf4Equiv ι v.val, v.property⟩
+      invFun := fun u => ⟨(Symp.gf4Equiv ι).symm u.val, by simp [u.property]⟩
       map_add' := fun _ _ => Subtype.ext (map_add (Symp.gf4Equiv ι) _ _)
       map_smul' := fun _ _ => Subtype.ext (map_smul (Symp.gf4Equiv ι) _ _)
       left_inv := fun _ => Subtype.ext ((Symp.gf4Equiv ι).symm_apply_apply _)
@@ -444,7 +444,7 @@ theorem minDist_traceHermDual_eq_distance_of_not_isDegenerate (C : Submodule F2 
       simpa using huC
     have hle := iInf_le (fun v : {v : Symp ι F2 //
       v ∈ Symp.dual (ofAdditiveGF4 C h).hat ∧ v ∉ (ofAdditiveGF4 C h).hat} =>
-        (Symp.weight v.1 : ℕ∞)) ⟨(Symp.gf4Equiv ι).symm u, hdual, hnot⟩
+        (Symp.weight v.val : ℕ∞)) ⟨(Symp.gf4Equiv ι).symm u, hdual, hnot⟩
     simpa [distance] using hle
 
 /-- **Gottesman Theorem 5.2** (p. 83): a stabilizer code constructed from a Hermitian

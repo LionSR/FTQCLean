@@ -128,7 +128,7 @@ theorem exists_reconstruct [Nonempty L] {r : ℕ} (hr : r ≤ t) :
         funext k
         simp [Matrix.mul_smul] }
   have hcY : ∀ Y : M, ∀ k, D.dec.op k * (Y : Matrix (∀ i, X i) L ℂ) =
-      c Y k • (1 : Matrix L L ℂ) := fun Y k => hM Y Y.2 k
+      c Y k • (1 : Matrix L L ℂ) := fun Y k => hM Y Y.property k
   have hTP : ∑ k, (D.dec.op k)ᴴ * D.dec.op k = 1 := D.isTP
   have hinj : LinearMap.ker c = ⊥ := by
     refine LinearMap.ker_eq_bot'.mpr fun Y hY => ?_
@@ -144,7 +144,7 @@ theorem exists_reconstruct [Nonempty L] {r : ℕ} (hr : r ≤ t) :
   obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective c hinj
   have hgc : ∀ Y : M, g (c Y) = Y := fun Y => LinearMap.congr_fun hg Y
   refine ⟨fun k => (g (Pi.single k 1) : Matrix (∀ i, X i) L ℂ), fun k => ?_, fun w hw => ?_⟩
-  · obtain ⟨E, hE, hEg⟩ := (g (Pi.single k 1)).2
+  · obtain ⟨E, hE, hEg⟩ := (g (Pi.single k 1)).property
     exact ⟨E, hE, hEg.symm⟩
   · have hY : ∀ Y : M, (Y : Matrix (∀ i, X i) L ℂ) =
         ∑ k, c Y k • (g (Pi.single k 1) : Matrix (∀ i, X i) L ℂ) := by
@@ -694,20 +694,20 @@ theorem piKron_conj_mem_siteErrors {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W 
     rintro _ ⟨B, hB, rfl⟩
     rw [show B = fun i => if i ∈ S.1 then B i else 1 from
       funext fun i => (ite_eq_left_iff.2 fun hi => (hB i hi).symm).symm]
-    change Matrix.piKronecker W * Matrix.piKronecker (fun i => if i ∈ S.1 then B i else 1) *
+    change Matrix.piKronecker W * Matrix.piKronecker (fun i => if i ∈ S.val then B i else 1) *
       Matrix.piKronecker W ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) r
     rw [Matrix.piKronecker_mul, Matrix.piKronecker_mul]
-    have he : (fun i => W i * (if i ∈ S.1 then B i else 1) * W i) =
-        fun i => if i ∈ S.1 then W i * B i * W i else 1 := by
+    have he : (fun i => W i * (if i ∈ S.val then B i else 1) * W i) =
+        fun i => if i ∈ S.val then W i * B i * W i else 1 := by
       funext i
       split_ifs
       · rfl
       · rw [Matrix.mul_one, hW]
     rw [he]
-    exact ((show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ S.1 then _ else 1) S.1 from
+    exact ((show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ S.val then _ else 1) S.val from
         ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right
             hi)).mem_weightAtMostOperators
-            S.2
+            S.property
   exact h hE
 
 /-- **A transversal involution implementing a logical operator is a logical involution** for the
@@ -959,9 +959,9 @@ theorem round_isCliffRound {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i 
     rintro _ ⟨B, hB, rfl⟩
     rw [show B = fun i => if i ∈ S.1 then B i else 1 from
       funext fun i => (ite_eq_left_iff.2 fun hi => (hB i hi).symm).symm]
-    have h1 := (round_piKron_catVec hW m (S := S.1) (fun i => if i ∈ S.1 then B i else 1)
+    have h1 := (round_piKron_catVec hW m (S := S.val) (fun i => if i ∈ S.val then B i else 1)
       (fun i hi => by simp [hi]) hG hM).mono (s' := s + T.card + T'.card)
-      (by have := S.2; omega)
+      (by have := S.property; omega)
     exact h1
   have hle : filterSpace (X := fun _ : ι => F2) (catCode ι) s ≤ P := by
     refine Submodule.span_le.mpr ?_

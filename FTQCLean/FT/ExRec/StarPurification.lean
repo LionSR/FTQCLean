@@ -108,12 +108,12 @@ theorem exists_unitary_of_partialTraceRight_eq (ψ₁ ψ₂ : Sys × Env → ℂ
     simp only [Matrix.mul_apply, conjTranspose_apply, M₁, M₂, Matrix.of_apply]
     simpa only [mul_comm] using this
   obtain ⟨U, hU⟩ := Matrix.exists_unitary_mul_eq_of_conjTranspose_mul_eq M₁ M₂ hGram
-  refine ⟨U, U.2, funext fun p => ?_⟩
+  refine ⟨U, U.property, funext fun p => ?_⟩
   have := congrFun (congrFun hU p.2) p.1
   simp only [M₁, M₂, Matrix.mul_apply, Matrix.of_apply] at this
   rw [this, Matrix.mulVec, dotProduct, Fintype.sum_prod_type,
-    Finset.sum_eq_single p.1 (fun s _ hs => by simp [one_apply, Ne.symm hs]) (by simp)]
-  simp [one_apply]
+    Finset.sum_eq_single p.1 (fun s _ hs => by simp [Ne.symm hs]) (by simp)]
+  simp
 
 end Purification
 
@@ -197,8 +197,8 @@ theorem kronecker_one_mul_apply {Z : Type*} [Fintype L] [Fintype R] [DecidableEq
     ((G ⊗ₖ (1 : Matrix R R ℂ)) * J) (l', r) x = ∑ l, G l' l * J (l, r) x := by
   rw [Matrix.mul_apply, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun l _ => ?_
-  rw [Finset.sum_eq_single r (fun r' _ hr' => by simp [one_apply, Ne.symm hr']) (by simp)]
-  simp [one_apply]
+  rw [Finset.sum_eq_single r (fun r' _ hr' => by simp [Ne.symm hr']) (by simp)]
+  simp
 
 /-- The block `W b c` of a matrix on (syndrome × adversary register): from the input syndrome and
 the input adversary register `c` to the output syndrome and the output register `b`. -/
@@ -257,11 +257,11 @@ theorem isometry_iff_blocks {Z : Type*} [Fintype Z] [Fintype R'] [Fintype B] [De
   · intro h c c'
     ext r r'
     rw [← key, h]
-    by_cases hc : c = c' <;> simp [one_apply, hc]
+    by_cases hc : c = c' <;> simp [Matrix.one_apply, hc]
   · intro h
     ext ⟨r, c⟩ ⟨r', c'⟩
     rw [key, h]
-    by_cases hc : c = c' <;> simp [one_apply, hc]
+    by_cases hc : c = c' <;> simp [Matrix.one_apply, hc]
 
 /-- **Proposition 14.3: a correct rectangle is correct for \*-decoding** (Gottesman,
 Proposition 14.3, eqs. (14.24)–(14.25)). Let `K b` be the Kraus operators of the \*-decoded

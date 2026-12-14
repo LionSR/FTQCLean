@@ -114,7 +114,7 @@ theorem qubitPauli_eq (i : Fin 4) :
     (![1, pauliX, pauliY, pauliZ] : Fin 4 → Matrix (ZMod 2) (ZMod 2) ℂ) i =
       (![1, 1, Complex.I, 1] : Fin 4 → ℂ) i • qubitKraus (pauliIndex.symm i) := by
   fin_cases i <;> refine qubit_ext ?_ ?_ ?_ ?_ <;>
-    simp [qubitKraus_apply, pauliIndex, pauliX, pauliY, pauliZ, mul_apply, F2.sum_univ_two,
+    simp [qubitKraus_apply, pauliIndex, pauliX, pauliY, pauliZ, Matrix.mul_apply, F2.sum_univ_two,
       zmod_two_val_one, zmod_two_one_add_one']
 
 /-- The Pauli channel as the mixture of the matrices `qubitKraus a` with the probabilities

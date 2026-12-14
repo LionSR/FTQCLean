@@ -547,21 +547,21 @@ noncomputable def jReduction (lv : JLevel A R) (hg : JGood A lv)
         (∀ l, l ∉ badX (fixT lv.B lv.regT).nodup (phiS (fixT lv.B lv.regT) lv.wl Φ) →
           G' l = 0) ∧
         bornLawI ((lv.toI σ).slice κ) (lv.toI σ).inp G' =
-          bornLawI ((lv.next.toI σ).slice κ) (lv.next.toI σ).inp (G.1 κ) := fun κ => by
+          bornLawI ((lv.next.toI σ).slice κ) (lv.next.toI σ).inp (G.val κ) := fun κ => by
       have hP : PrepFirstS (Set.range lv.ι) lv.fP := by
         rw [← lv.coe_regT]
         exact prepFirstS_fixP lv.range_subset_regT (hg.pf κ).prepFirst
       obtain ⟨G', h1, h2⟩ := bornLawI_inj (C := fixT ((lv.toI σ).slice κ) lv.regT) hg.inj hP
         (wl := lv.wl) (fun r => firstOn_fixP (lv.mem_regT r) (hg.first r))
-        (fun r => (hg.wlf κ r).1) (fun r => (hg.wlf κ r).2) hσ (G.2.1 κ)
+        (fun r => (hg.wlf κ r).1) (fun r => (hg.wlf κ r).2) hσ (G.property.1 κ)
       refine ⟨G', h1, ?_⟩
       rw [← bornLawI_fixT ((lv.toI σ).slice κ) lv.range_subset_regT (hg.pf κ)]
       exact h2
     choose G' hG' hlaw using hS
-    have he : (lv.toI σ).lawG G' = (lv.next.toI σ).lawG G.1 := by
+    have he : (lv.toI σ).lawG G' = (lv.next.toI σ).lawG G.val := by
       funext x
       simp only [ILevel.lawG, hlaw]
-    exact ⟨⟨G', fun κ => hG' κ, he ▸ G.2.2⟩, he⟩
+    exact ⟨⟨G', fun κ => hG' κ, he ▸ G.property.2⟩, he⟩
   exists_disjoint_witness Φ := by
     obtain ⟨g0, hg0, hd0⟩ := (CSSTower.levelReduction false
       (fixT lv.B lv.regT).toHCircuit.toCircuit).exists_disjoint_witness
@@ -834,7 +834,7 @@ elsewhere), its controller decoding in time order, is within
 `|L| p_th (p / p_th) ^ (2 ^ n) + 37 |R| p` of the adaptive Born law of `A` on `σ`. -/
 theorem inj_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2) (n : ℕ)
     (ν : AdvNoise (snoisy (jlevel M n).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    totalVariationDistance (fun x => ∑ i, ν.w i * ((jlevel M n).toI σ).physLaw (ν.real i).1 x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * ((jlevel M n).toI σ).physLaw (ν.real i).val x)
         (A.adaptLaw (embed M.ι σ)) ≤
       Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
         Fintype.card R * (37 * p) := by
@@ -844,8 +844,8 @@ theorem inj_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2
       w_nonneg := ν.w_nonneg
       w_sum := ν.w_sum
       path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).1, fun _ => (ν.real i).2, by
-        convert ILevel.isProbDist_physLaw hg (ν.real i).1 using 1
+      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
+        convert ILevel.isProbDist_physLaw hg (ν.real i).val using 1
         exact ILevel.lawG_const hg _⟩
       rate := ν.rate
       sum_superset_le := ν.sum_superset_le }
@@ -853,7 +853,7 @@ theorem inj_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2
   convert h using 2
   funext x
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [anoisyI_out_const ((jlevel M n).toI σ) hg (ν'.real i) (ν.real i).1 rfl]
+  rw [anoisyI_out_const ((jlevel M n).toI σ) hg (ν'.real i) (ν.real i).val rfl]
 
 end Main
 
@@ -1040,8 +1040,8 @@ every local stochastic Pauli noise of rate at most `p` on all the locations of t
 theorem tInj_inj_statDist_le {I : Type} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold / 2) (n : ℕ) (ν : AdvNoise (snoisy (jlevel tMagic n).B) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    totalVariationDistance (fun x => ∑ i, ν.w i * ((jlevel tMagic n).toI rhoA).physLaw (ν.real i).1
-        x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * ((jlevel tMagic n).toI rhoA).physLaw
+        (ν.real i).val x)
         (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
       8 * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) + 2 * (37 * p) := by
   have h := inj_statDist_le tMagic isDensity_rhoA hp0 hp n ν hν

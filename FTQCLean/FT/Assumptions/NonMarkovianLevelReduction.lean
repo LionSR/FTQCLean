@@ -183,7 +183,7 @@ theorem HasRep.sub (h₁ : HasRep q C G κ) (h₂ : HasRep q D H κ') (hq : 0 �
 omit [Fintype Loc] in
 theorem union_sdiff_of_subset' (Υ C : Finset Loc) : Υ ∩ C ∪ Υ \ C = Υ := by
   ext x
-  by_cases hx : x ∈ C <;> simp [hx]
+  by_cases hx : x ∈ C <;> simp []
 
 omit [Fintype Loc] in
 /-- The subsets of `S` split along `C`: `Υ ↦ (Υ ∩ C, Υ \ C)`. -/
@@ -384,16 +384,16 @@ theorem sum_pow_le_prod_blocks {ι : Type*} (T : Finset ι) (R : ι → Finset L
     exact congrFun (congrFun h i) hi
   calc ∑ Υ ∈ (T.biUnion R).powerset with ∀ i ∈ T, θ i ≤ #(Υ ∩ R i), x ^ #Υ
       = ∑ Υ ∈ (T.biUnion R).powerset with ∀ i ∈ T, θ i ≤ #(Υ ∩ R i),
-          ∏ i ∈ T.attach, x ^ #(φ Υ i.1 i.2) := by
+          ∏ i ∈ T.attach, x ^ #(φ Υ i.val i.property) := by
         refine sum_congr rfl fun Υ hΥ => ?_
         rw [hcard Υ (mem_filter.mp hΥ).1, ← prod_pow_eq_pow_sum]
         exact (prod_attach T fun i => x ^ #(Υ ∩ R i)).symm
     _ = ∑ g ∈ ((T.biUnion R).powerset.filter fun Υ => ∀ i ∈ T, θ i ≤ #(Υ ∩ R i)).image φ,
-          ∏ i ∈ T.attach, x ^ #(g i.1 i.2) :=
-        (sum_image (f := fun g : ∀ i ∈ T, Finset Loc => ∏ i ∈ T.attach, x ^ #(g i.1 i.2))
+          ∏ i ∈ T.attach, x ^ #(g i.val i.property) :=
+        (sum_image (f := fun g : ∀ i ∈ T, Finset Loc => ∏ i ∈ T.attach, x ^ #(g i.val i.property))
           hinj).symm
     _ ≤ ∑ g ∈ T.pi fun i => (R i).powerset.filter fun Y => θ i ≤ #Y,
-          ∏ i ∈ T.attach, x ^ #(g i.1 i.2) := by
+          ∏ i ∈ T.attach, x ^ #(g i.val i.property) := by
         refine sum_le_sum_of_subset_of_nonneg ?_ fun g _ _ => prod_nonneg fun i _ =>
           pow_nonneg hx _
         intro g hg

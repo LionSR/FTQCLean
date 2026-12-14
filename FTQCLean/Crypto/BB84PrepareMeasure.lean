@@ -199,11 +199,11 @@ theorem isTP_aliceMeasure (β : ι → Bool) (Q : Type) [Fintype Q] [DecidableEq
     (vecMulVec (Pi.single a 1) (bbState β a) ⊗ₖ (1 : Matrix Q Q ℂ)) = 1
   ext ⟨v, q⟩ ⟨v', q'⟩
   simp only [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, mul_one,
-    Matrix.sum_apply, kroneckerMap_apply, one_apply, Prod.mk.injEq]
+    Matrix.sum_apply, kroneckerMap_apply, Matrix.one_apply, Prod.mk.injEq]
   have h : ∀ a : ι → F2, ((vecMulVec (Pi.single a (1 : ℂ)) (bbState β a))ᴴ *
       vecMulVec (Pi.single a 1) (bbState β a)) v v' = bbState β a v * bbState β a v' := by
     intro a
-    simp only [mul_apply, conjTranspose_apply, vecMulVec_apply, star_mul', Pi.single_apply,
+    simp only [Matrix.mul_apply, conjTranspose_apply, vecMulVec_apply, star_mul', Pi.single_apply,
       apply_ite star, star_one, star_zero]
     rw [Finset.sum_eq_single a (fun b _ hb => by simp [hb]) (by simp)]
     have hs := congrFun (star_bbState β a) v
@@ -222,13 +222,14 @@ theorem aliceMeasure_op_mulVec_onSecond {C : Type} [Fintype C] [DecidableEq C]
   have h1 : ((1 : Matrix (ι → F2) (ι → F2) ℂ) ⊗ₖ K) *ᵥ phiPlus (ι → F2) =
       fun p => amp (ι → F2) * K p.2 p.1 := by
     funext ⟨u, c⟩
-    simp only [mulVec, dotProduct, kroneckerMap_apply, one_apply, phiPlus, Fintype.sum_prod_type,
+    simp only [mulVec, dotProduct, kroneckerMap_apply, Matrix.one_apply, phiPlus,
+      Fintype.sum_prod_type,
       ite_mul, one_mul, zero_mul, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
       ↓reduceIte]
     ring
   rw [h1]
   funext ⟨x, c⟩
-  simp only [mulVec, dotProduct, kroneckerMap_apply, vecMulVec_apply, one_apply,
+  simp only [mulVec, dotProduct, kroneckerMap_apply, vecMulVec_apply, Matrix.one_apply,
     Fintype.sum_prod_type, prodVec, Pi.smul_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
     ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Finset.mul_sum]
   refine Finset.sum_congr rfl fun u _ => ?_
@@ -434,8 +435,8 @@ theorem conjTranspose_corr_mul_diagonal_mul_corr (q : Symp ι F2)
       rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
     linear_combination ((-1 : ℂ) ^ ((Pauli.herm q).z ⬝ᵥ s).val) ^ 2 * h + h2
   ext ⟨a, b⟩ ⟨a', b'⟩
-  rw [mul_apply]
-  simp only [mul_diagonal, conjTranspose_apply, kroneckerMap_apply, one_apply,
+  rw [Matrix.mul_apply]
+  simp only [mul_diagonal, conjTranspose_apply, kroneckerMap_apply, Matrix.one_apply,
     Fintype.sum_prod_type, diagonal_apply, Pauli.toMatrix_apply, Pauli.herm_x, Prod.mk.injEq]
   change ∑ t₁, ∑ t₂, star ((if t₁ = a then (1 : ℂ) else 0) *
       (if t₂ = b + Symp.x q then c b else 0)) * f (t₁, t₂) *
@@ -603,7 +604,7 @@ theorem mulVec_x_checks_apply (M : (Matrix G G F2)ˣ) (RX RZ : Finset G) (j)
   rcases k with r | b
   · rw [CSSCode.checkGenerators_inl, GenPauli.toSymp_ofX, Symp.x_mk]
     change ((M : Matrix G G F2) * ((M⁻¹ : (Matrix G G F2)ˣ) : Matrix G G F2)) g r = 0
-    rw [Units.mul_inv, one_apply_ne fun h => hg (by rw [h]; exact r.2)]
+    rw [Units.mul_inv, one_apply_ne fun h => hg (by rw [h]; exact r.property)]
   · rw [CSSCode.checkGenerators_inr, GenPauli.toSymp_ofZ, Symp.x_mk, mulVec_zero, Pi.zero_apply]
 
 /-- **The Shor-Preskill commutation for BB84** (Shor-Preskill 2000, Section 5). For every
@@ -632,14 +633,14 @@ theorem sum_hashingOutput_apply_self_eq (M : (Matrix G G F2)ˣ) {RX RZ : Finset 
     intro j a
     funext g
     simp only [keyBits, mulVec_add, Pi.add_apply]
-    rw [mulVec_x_checks_apply M RX RZ j fun hg => g.2 (Finset.mem_union_left _ hg), add_zero]
+    rw [mulVec_x_checks_apply M RX RZ j fun hg => g.property (Finset.mem_union_left _ hg), add_zero]
   have hsyn : ∀ j (a : G → F2),
       zChecks M RZ *ᵥ (a + Symp.x (checks M RX RZ j).toSymp) = zChecks M RZ *ᵥ a := by
     intro j a
     funext b
     rw [mulVec_add, Pi.add_apply]
     change _ + ((M : Matrix G G F2) *ᵥ Symp.x (checks M RX RZ j).toSymp) b = _
-    rw [mulVec_x_checks_apply M RX RZ j (Finset.disjoint_right.1 h b.2), add_zero]
+    rw [mulVec_x_checks_apply M RX RZ j (Finset.disjoint_right.1 h b.property), add_zero]
   have hf : ∀ j, ∀ p : (G → F2) × (G → F2), f (p.1 + Symp.x (checks M RX RZ j).toSymp,
       p.2 + Symp.x (checks M RX RZ j).toSymp) = f p := by
     intro j p

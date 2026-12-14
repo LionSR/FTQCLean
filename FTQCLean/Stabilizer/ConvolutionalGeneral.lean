@@ -455,8 +455,8 @@ theorem inner_state : ∀ (j : ℕ) (x y : Qb k × LIn s j),
     star (E.state j x) ⬝ᵥ E.state j y = if x = y then 1 else 0
   | 0, x, y => by
     have h := congrFun (congrFun E.W_unitary (x.1, 0)) (y.1, 0)
-    rw [mul_apply, Fintype.sum_prod_type] at h
-    simp only [conjTranspose_apply, one_apply, Prod.mk.injEq, and_true] at h
+    rw [Matrix.mul_apply, Fintype.sum_prod_type] at h
+    simp only [conjTranspose_apply, Matrix.one_apply, Prod.mk.injEq, and_true] at h
     have hxy : x = y ↔ x.1 = y.1 := ⟨fun h => h ▸ rfl, fun h => Prod.ext h (Subsingleton.elim
       (α := LIn s 0) _ _)⟩
     simp only [dotProduct, Pi.star_apply, state]
@@ -845,7 +845,7 @@ theorem OneErrorPerWindow.blk_eq_zero_or {E : Symp (Fin 3) F2[ℤ]} (h : OneErro
   push Not at hc
   obtain ⟨h1, h2⟩ := hc
   have ne : ∀ {e : Symp (Fin 3) F2}, e ≠ 0 → (Symp.support e).Nonempty := fun he => by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro h0
     exact he (Symp.weight_eq_zero.1 (by rw [Symp.weight, h0, card_empty]))
   obtain ⟨i, hi⟩ := ne h1

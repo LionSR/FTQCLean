@@ -150,7 +150,8 @@ theorem isDegenerate_iff_rank_lt {κ : Type*} [Fintype κ] {Q : QCode n}
         fun χ hχ ↦ sum_smul_mulVec_eq_zero hC hx hχ⟩
   have h := C.mulVecLin.finrank_range_add_finrank_ker
   rw [Module.finrank_fintype_fun_eq_card] at h
-  rw [hdeg, Matrix.rank, ← h, lt_add_iff_pos_right, Module.finrank_pos_iff_exists_ne_zero]
+  rw [hdeg, ← Matrix.finrank_range_mulVecLin, ← h, lt_add_iff_pos_right,
+    Module.finrank_pos_iff_exists_ne_zero]
   simp [and_comm]
 
 /-- **Hamming bound for an arbitrary error set** (Gottesman, proof of Theorem 7.2, p. 111):
@@ -183,7 +184,7 @@ theorem Corrects.finrank_mul_finrank_span_le {Q : QCode n} {𝓔 : Set (Matrix m
     intro g hg
     have hψ : ∀ a, ∑ j, g (a, j) • (b j : n → ℂ) = 0 := by
       refine eq_zero_of_sum_mulVec_eq_zero hE hC hnd' (fun a ↦ ?_) ?_
-      · exact Q.sum_mem fun j _ ↦ Q.smul_mem _ (b j).2
+      · exact Q.sum_mem fun j _ ↦ Q.smul_mem _ (b j).property
       · rw [← hg, Fintype.sum_prod_type]
         simp [mulVec_sum, mulVec_smul]
     rintro ⟨a, j⟩
@@ -353,7 +354,7 @@ theorem siteErrors_eq_span_piKronecker_basisWithOne [DecidableEq ι] [Fintype α
     (a₀ : α) (t : ℕ) :
     ManyBody.weightAtMostOperators (fun _ : ι ↦ α) t = Submodule.span ℂ (Set.range
       fun s : {s : ι → α × α // (Finset.univ.filter fun i ↦ s i ≠ (a₀, a₀)).card ≤ t} ↦
-        piKronecker fun i ↦ Matrix.basisWithOne a₀ (s.1 i)) := by
+        piKronecker fun i ↦ Matrix.basisWithOne a₀ (s.val i)) := by
   set e := Matrix.basisWithOne a₀
   apply le_antisymm
   · refine iSup_le fun S A hA ↦ ?_
@@ -369,9 +370,9 @@ theorem siteErrors_eq_span_piKronecker_basisWithOne [DecidableEq ι] [Fintype α
       refine Submodule.sum_mem _ fun s _ ↦ ?_
       by_cases hs : (Finset.univ.filter fun i ↦ s i ≠ (a₀, a₀)).card ≤ t
       · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨s, hs⟩, rfl⟩)
-      · obtain ⟨i, hiS, hi⟩ : ∃ i ∉ S.1, s i ≠ (a₀, a₀) := by
+      · obtain ⟨i, hiS, hi⟩ : ∃ i ∉ S.val, s i ≠ (a₀, a₀) := by
           by_contra! h
-          refine hs ((Finset.card_le_card fun i hi ↦ ?_).trans S.2)
+          refine hs ((Finset.card_le_card fun i hi ↦ ?_).trans S.property)
           by_contra hiS
           exact (Finset.mem_filter.mp hi).2 (h i hiS)
         rw [Finset.prod_eq_zero (Finset.mem_univ i) (by
@@ -415,7 +416,7 @@ theorem finrank_siteErrors [Nonempty α] (t : ℕ) :
   obtain ⟨a₀⟩ := ‹Nonempty α›
   rw [siteErrors_eq_span_piKronecker_basisWithOne a₀, finrank_span_eq_card
     (b := fun s : {s : ι → α × α // (Finset.univ.filter fun i ↦ s i ≠ (a₀, a₀)).card ≤ t} ↦
-      piKronecker fun i ↦ Matrix.basisWithOne a₀ (s.1 i))
+      piKronecker fun i ↦ Matrix.basisWithOne a₀ (s.val i))
     ((Matrix.linearIndependent_piKronecker_basis _).comp _ Subtype.val_injective),
     card_filter_card_ne_le, Fintype.card_prod, sq]
 

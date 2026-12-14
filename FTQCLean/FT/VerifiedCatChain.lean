@@ -89,7 +89,7 @@ theorem mem_catCode_of_mem_codeSpace {ψ : (Fin (n + 1) → F2) → ℂ}
   set V := (Gadget.catStab (n + 1)).codeSpace
   have hv : (⟨catVec (Fin (n + 1)), catVec_mem_codeSpace⟩ : V) ≠ 0 := fun h =>
     catVec_ne_zero (congrArg Subtype.val h)
-  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_nonzero' _ hv).mp
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' _ hv).mp
     (Gadget.finrank_codeSpace_catStab (n + 1)) ⟨ψ, hψ⟩
   have hc' : c • catVec (Fin (n + 1)) = ψ := congrArg Subtype.val hc
   rw [← hc']
@@ -178,7 +178,7 @@ noncomputable def initVec : (Fin (n + 1) → F2) → ℂ :=
 /-- The `CNOT` chain with its fault operators, as a multilinear map of the fault operators:
 `N ↦ N_{n-1} CNOT_{n-1} ⋯ N_0 CNOT_0`. -/
 noncomputable def gatesML :
-    MultilinearMap ℂ (fun _ : Fin n => Matrix (Fin (n + 1) → F2) (Fin (n + 1) → F2) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun _ : Fin n => Matrix (Fin (n + 1) → F2) (Fin (n + 1) → F2) ℂ)
       (Matrix (Fin (n + 1) → F2) (Fin (n + 1) → F2) ℂ) :=
   ((MultilinearMap.mkPiAlgebraFin ℂ n _).compLinearMap
     fun j => LinearMap.mulRight ℂ (gateM n (Fin.rev j).val)).domDomCongr Fin.revPerm
@@ -625,7 +625,7 @@ theorem reindexVec_mem_filterSpace (e : κ ≃ ι) {s : ℕ} {γ : (κ → F2) �
           Matrix (κ → F2) (κ → F2) ℂ →ₗ[ℂ] Matrix (ι → F2) (ι → F2) ℂ) := by
       refine iSup_le fun S A hA => ?_
       exact (ManyBody.IsSupportedOn.submatrix_equiv hA e).mem_weightAtMostOperators
-        (by rw [Finset.card_map]; exact S.2)
+        (by rw [Finset.card_map]; exact S.property)
     exact hle hE
   · obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hψ
     change reindexLin e (c • catVec κ) ∈ catCode ι

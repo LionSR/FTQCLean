@@ -73,7 +73,7 @@ theorem globalWeight_isLocalStochastic_iff (hN : 0 < N) {δ p : ℝ} (hδ0 : 0 �
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     IsLocalStochastic (globalWeight (N := N) δ) (fun _ => p) ↔ δ ≤ p ^ N := by
   have hne : (univ : Finset (Fin N)) ≠ ∅ := by
-    rw [← nonempty_iff_ne_empty]
+    rw [ne_empty_iff_nonempty]
     exact univ_nonempty_iff.mpr ⟨⟨0, hN⟩⟩
   have hsum : ∀ S : Finset (Fin N), S.Nonempty →
       ∑ Φ with S ⊆ Φ, globalWeight δ Φ = δ := by
@@ -303,7 +303,7 @@ theorem mem_dual_V {v : Symp (Fin 7) F2} :
   change v ∈ Symp.dual Steane713.css.toStabCode.hat ↔ _
   rw [CSSCode.mem_dual_hat_toStabCode]
   change Symp.x v ∈ code.dual.dual ∧ Symp.z v ∈ code.dual.dual ↔ _
-  rw [LinearCode.dual_dual, code, LinearCode.mem_ofCheck, LinearCode.mem_ofCheck]
+  rw [LinearCode.dual_dual, Hamming743.code, LinearCode.mem_ofCheck, LinearCode.mem_ofCheck]
 
 theorem iso : V ≤ Symp.dual V :=
   Steane713.code.hat_le_dual

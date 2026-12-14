@@ -78,7 +78,7 @@ instance normal_subgroupOf (S : StabCode ι) : (S.toSubgroup.subgroupOf S.normal
   conj_mem n hn g := by
     rw [Subgroup.mem_subgroupOf] at hn
     have h : (g : Pauli ι) * n * (g : Pauli ι)⁻¹ = n := by
-      rw [← g.2 n hn, mul_inv_cancel_right]
+      rw [← g.property n hn, mul_inv_cancel_right]
     rw [Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, h]
     exact hn
 
@@ -90,7 +90,7 @@ theorem exists_logicalFrame (S : StabCode ι) : Nonempty (S.LogicalFrame (Fin S.
   have hu : LinearIndependent F2 u :=
     b.linearIndependent.map' S.hat.subtype (Submodule.ker_subtype S.hat)
   have huu : ∀ i j, Symp.form (u i) (u j) = 0 :=
-    fun i j => S.isIsotropic_hat.apply_eq_zero (b i).2 (b j).2
+    fun i j => S.isIsotropic_hat.apply_eq_zero (b i).property (b j).property
   have h₀ : (Symp.form (ι := ι) (K := F2)).IsSymplecticFamily
       (Empty.elim : Empty → Symp ι F2) Empty.elim :=
     ⟨fun i => i.elim, fun i => i.elim, fun i => i.elim, fun i => i.elim⟩
@@ -248,7 +248,8 @@ stabilizer, in exactly one way (Gottesman, Theorem 3.11, p. 53). -/
 theorem existsUnique_toHom_inv_mul_mem {N : Pauli ι} (hN : N ∈ S.normalizer) :
     ∃! P : Pauli lam, (L.toHom P)⁻¹ * N ∈ S := by
   let φ : Pauli lam × S → S.normalizer := fun x =>
-    ⟨L.toHom x.1 * x.2.1, mul_mem (L.toHom_mem_normalizer x.1) (S.mem_normalizer_of_mem x.2.2)⟩
+    ⟨L.toHom x.1 * x.2.val,
+      mul_mem (L.toHom_mem_normalizer x.1) (S.mem_normalizer_of_mem x.2.property)⟩
   have hinj : Function.Injective φ := by
     rintro ⟨P₁, Q₁, hQ₁⟩ ⟨P₂, Q₂, hQ₂⟩ h
     have hmul : L.toHom P₁ * Q₁ = L.toHom P₂ * Q₂ := congrArg Subtype.val h
@@ -312,7 +313,7 @@ theorem toQuotient_bijective : Function.Bijective L.toQuotient := by
   · intro q
     induction q using QuotientGroup.induction_on with
     | H N =>
-      obtain ⟨P, hP⟩ := (L.existsUnique_toHom_inv_mul_mem N.2).exists
+      obtain ⟨P, hP⟩ := (L.existsUnique_toHom_inv_mul_mem N.property).exists
       refine ⟨P, ?_⟩
       rw [toQuotient, MonoidHom.comp_apply, MonoidHom.codRestrict_apply,
         QuotientGroup.mk'_apply, QuotientGroup.eq, Subgroup.mem_subgroupOf]

@@ -126,7 +126,7 @@ noncomputable def envExt (e₀ : E) : BlockCode (Y × E) Lb (Rb × E) where
     rw [mulVec, dotProduct, Finset.sum_eq_single (Q.zero, e₀)
       (fun b _ hb => by rw [Pi.single_eq_of_ne hb, mul_zero]) (by simp)]
     rw [Pi.single_eq_same, mul_one] at h ⊢
-    rw [kroneckerMap_apply, h, one_apply]
+    rw [kroneckerMap_apply, h, Matrix.one_apply]
     by_cases ha : a = Q.zero <;> by_cases he : e = e₀ <;> simp [ha, he]
 
 variable {E} {e₀ : E}

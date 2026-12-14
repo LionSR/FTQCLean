@@ -97,7 +97,7 @@ private theorem nonflag_op (j : I) (s : Nonflag) (K : DitOp) (x y : Bank) :
   have hf : (∀ k : Site, k ≠ s.val → x i k = y i k) ↔ H ∧ F := by
     constructor
     · intro h
-      exact ⟨fun k hk => h k.val (fun eq => hk (Subtype.ext eq)), h _ (Ne.symm s.2)⟩
+      exact ⟨fun k hk => h k.val (fun eq => hk (Subtype.ext eq)), h _ (Ne.symm s.property)⟩
     · rintro ⟨h, hf⟩ k hk
       by_cases hs : k = flagSite p
       · simpa only [F, flags, hs] using hf

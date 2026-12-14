@@ -1,0 +1,34 @@
+% Source: Aharonov--Ben-Or, SIAM J. Comput., DOI 10.1137/S0097539799359385.
+\subsection{Section 7: sum the native Kraus outcomes at the two-block SUM}
+\label{gap:abo-paired-sum-instrument}
+
+\texttt{nativeSUMHistory} runs the full chronological addressed list for
+every Kraus choice. Its marked footprint is the projection onto physical
+columns, independent of the chosen operators, including zero-probability
+outcomes. \texttt{nativeSUMColumns\_of\_draw} expresses this footprint
+using the restriction of one original clock draw. The same draw may
+govern the two input recoveries. A replacement at a SUM location can act
+jointly on both of its wires. The projected column is exactly the visited
+coordinate, including when a coordinate is visited more than once.
+
+\texttt{nativeSUM\_jointPair} sums the complete conditional family and
+preserves the input cross pairing. \texttt{nativeSUM\_event} is then an
+outer sum over classical draws, with no independent resampling of the
+SUM. \texttt{sum\_localPair\_jointPair} composes two complete
+rectangular input instruments on an entangled state, and
+\texttt{nativeSUM\_after\_complete\_input} sums their outputs and
+the later, potentially label-dependent SUM family. The local
+\texttt{selectedFamily\_complete} certificate is for the actual
+rectangular recovery with all four native Kraus stages and both
+final report selectors. At a good incoming coherent slice, \texttt{nativeSUM\_goodTerminalMass}
+factors every corrected output on the same ideal encoded SUM and
+identifies the sum of all joint terminal environment weights with the
+incoming slice weight. No selected Kraus label has been normalized or
+discarded. The two terminal circuits remain fault-free.
+
+\paragraph{Remaining obligations.}
+Tie all three complete physical families to the same owned global draw,
+use the joint footprint predicate for both input and terminal budgets,
+and bound the total bad mass. The good-state result assumes a
+certified incoming span and a normalized ideal ket. No noisy terminal circuit, native resource factory
+validation, or recursive threshold is asserted.

@@ -102,7 +102,7 @@ theorem permM_apply (f : α → α) (x y : α) : permM f x y = if x = f y then 1
 
 theorem permM_id : permM (id : α → α) = 1 := by
   ext x y
-  simp [permM, one_apply]
+  simp [permM, Matrix.one_apply]
 
 theorem submatrix_permM {β : Type} [DecidableEq β] (e : β ≃ α) (f : α → α) :
     (permM f).submatrix e e = permM (e.symm ∘ f ∘ e) := by
@@ -128,7 +128,7 @@ theorem placeOn_permM {ι : Type} [Fintype ι] [DecidableEq ι] {X : ι → Type
     · intro h
       refine ⟨fun v hv => by rw [h]; simp [hv], funext fun c => ?_⟩
       rw [h]
-      simp [c.2]
+      simp [c.property]
   rw [ManyBody.place_apply, permM_apply, permM_apply]
   by_cases hk : σ = fun v => if h : v ∈ S then g (fun c => τ c) ⟨v, h⟩ else τ v
   · have h12 := key.2 hk
@@ -324,7 +324,7 @@ theorem transversalOp_update_apply {S : Finset B} (m : Fin 7)
       ({c // c ∈ S} → F2) ℂ)) m K i) (fun a => σ a i) (fun a => τ a i) =
       if (fun a => σ a i) = (fun a => τ a i) then 1 else 0 := by
     intro i hi
-    rw [Function.update_of_ne (Finset.ne_of_mem_erase hi), one_apply]
+    rw [Function.update_of_ne (Finset.ne_of_mem_erase hi), Matrix.one_apply]
   rw [Finset.prod_congr rfl h, Finset.prod_ite_zero, Finset.prod_const_one]
   by_cases hc : ∀ i ≠ m, (fun a => σ a i) = (fun a => τ a i)
   · rw [ite_eq_left (fun i hi => hc i (Finset.ne_of_mem_erase hi)), ite_eq_left hc, mul_one]
@@ -348,7 +348,8 @@ theorem exists_column_of_isSupportedOn {S : Finset B} {m : Fin 7}
   have hmem : ∀ b i, (b, i) ∈ S ×ˢ {m} ↔ b ∈ S ∧ i = m := fun b i => by
     simp only [mem_product, mem_singleton]
   by_cases hag : ∀ b i, ¬ (b ∈ S ∧ i = m) → w b i = w' b i
-  · have h1 : ∀ v : {c // c ∉ S}, w v = w' v := fun v => funext fun i => hag v i fun h => v.2 h.1
+  · have h1 : ∀ v : {c // c ∉ S}, w v = w' v :=
+      fun v => funext fun i => hag v i fun h => v.property h.1
     have h2 : ∀ i ≠ m, (fun a : {c // c ∈ S} => w a i) = (fun a : {c // c ∈ S} => w' a i) :=
       fun i hi => funext fun a => hag a i fun h => hi h.2
     rw [ite_eq_left (fun v hv => h1 ⟨v, hv⟩), ite_eq_left h2, of_apply]
@@ -429,7 +430,7 @@ theorem tsl_mul [Fintype B] [DecidableEq B] [Fintype Eb] (e e' : (B × Fin 7) �
 theorem tsl_one [Fintype B] [DecidableEq Eb] (e e' : (B × Fin 7) → Eb) :
     tsl e e' (1 : Matrix (NReg B Eb) (NReg B Eb) ℂ) = (if e = e' then (1 : ℂ) else 0) • 1 := by
   ext w w'
-  simp only [tsl, esl, submatrix_apply, one_apply, Prod.mk.injEq, Matrix.smul_apply,
+  simp only [tsl, esl, submatrix_apply, Matrix.one_apply, Prod.mk.injEq, Matrix.smul_apply,
     (qE B).symm.injective.eq_iff]
   by_cases h : e = e' <;> by_cases h' : w = w' <;> simp [h, h']
 
@@ -602,7 +603,7 @@ theorem isTP_kReindex [DecidableEq X] [DecidableEq X'] (e : X' ≃ X) {K : KFam 
   have h' := congrArg (fun M => M (e x) (e y)) h
   simp only [Matrix.sum_apply] at h'
   simp only [conjTranspose_submatrix, submatrix_mul_equiv, Matrix.sum_apply, submatrix_apply, h',
-    one_apply, e.injective.eq_iff]
+    Matrix.one_apply, e.injective.eq_iff]
 
 theorem app_kReindex (e : X' ≃ X) (K : KFam X) (ρ : Matrix X X ℂ) :
     (kReindex e K).app (ρ.submatrix e e) = (K.app ρ).submatrix e e := by
@@ -1004,7 +1005,7 @@ theorem ftState_simReal (e₀ : Fin 7 → Eb) :
     have hlt : v < n + 2 := by omega
     rw [MBSim.Realization.ftState, dite_eq_left hlt]
     have hout : MBSim.outL (Layout.ofUses D.blk) ⟨v, hlt⟩ = ∅ := Finset.eq_empty_of_isEmpty _
-    rw [hout, MBSim.Realization.ecP_empty, Module.End.one_apply, KFam.chan_apply,
+    rw [hout, MBSim.Realization.ecP_empty, one_apply_eq_self, KFam.chan_apply,
       ftState_simReal e₀ v (by omega)]
     change (gadK D R ⟨v, hlt⟩).app _ = _
     rw [gadK, app_kReindex, StripCircuit.Realization.state, StripCircuit.Realization.state,

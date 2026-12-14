@@ -72,7 +72,7 @@ theorem sum_not_noFrac_mk_le [DecidableRel (clusterGraph HX G).Adj] {M t ΔG : �
         simpa [fin, mk] using this
       · rw [← hA]
         exact pow_le_pow_left₀ hρ0 hρM _
-    · obtain ⟨k, hk⟩ := nonempty_iff_ne_empty.2 hR
+    · obtain ⟨k, hk⟩ := ne_empty_iff_nonempty.1 hR
       have : (univ.filter fun Φ => A ⊆ fin Φ) = ∅ := by
         refine filter_eq_empty_iff.2 fun Φ _ hA => ?_
         have := hA (mem_toRight.1 hk)
@@ -292,6 +292,11 @@ theorem blocks_memory_gates_meas [Finite ι] [DecidableRel (clusterGraph HX G).A
 end SingleShotBlocks
 
 namespace HGPSSF
+
+/- Mathlib's `Real.lt` is an unfoldable pattern-matching definition and real powers unfold
+through `npowRec`, so checking a strict inequality involving `q ^ 202` can make Lean unfold the
+power `202` times. Keep `<` on `ℝ` opaque in this namespace. -/
+attribute [local irreducible] Real.instLT
 
 open SingleShotBlocks
 

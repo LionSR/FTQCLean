@@ -102,7 +102,7 @@ noncomputable def record (js : List I) (s : Site I) (z : ZMod p)
 private def onsiteBranch {X Y : Site I → Type} [∀ i, Fintype (Y i)]
     (g : ∀ i, KrausFamily (X i) (Y i)) (outcome : ∀ i, (g i).Index) :
     (Layer.ofOnsite (Γ := geometry I) (G := KrausGate) g).Index :=
-  ⟨fun c => (Finset.notMem_empty _ c.2).elim, fun j => outcome j.val⟩
+  ⟨fun c => (Finset.notMem_empty _ c.property).elim, fun j => outcome j.val⟩
 
 /-- Choose the unique preparation indices and a specified physical raw word. -/
 noncomputable def diagnosticIndex (js : List I) (s : Site I) (z : ZMod p) (r : Word I p) :

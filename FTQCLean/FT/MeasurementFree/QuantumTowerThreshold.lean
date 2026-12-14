@@ -93,7 +93,7 @@ variable [Fintype L]
 abbrev badM (hP : (P.map Prod.fst).Nodup) (Φ : Finset (MSite P)) : Finset L :=
   (wir (nodup_sk hP)).bad (Le := ELm) (Lg := fun _ => CGL) 1 Φ
 
-theorem inM_trail {l : L} {k : MLnk P} (hk : k.1.1 = l) (hc : k.cons ∉ badM hP Φ) (e : ELm) :
+theorem inM_trail {l : L} {k : MLnk P} (hk : k.val.1 = l) (hc : k.cons ∉ badM hP Φ) (e : ELm) :
     InM hP Φ l (esm P k e) := by
   refine ((wir (nodup_sk hP)).inExRec_ec (Lg := fun _ => CGL) l _ k e).mpr
     (Or.inr ⟨by simpa using hk, ?_⟩)
@@ -139,11 +139,11 @@ def ECleanM (k : MLnk P) : Prop :=
 variable (F) in
 /-- The leading EC gadgets of `j` on the qubit `q` are fault-free. -/
 def LeadCleanM (j : L) (q : Q) : Prop :=
-  ∀ k : MLnk P, k.cons = j → k.1.2 = q → ECleanM F k
+  ∀ k : MLnk P, k.cons = j → k.val.2 = q → ECleanM F k
 
 omit [Fintype L] in
 theorem leadCleanM_iff (hP : (P.map Prod.fst).Nodup) {k : MLnk P} :
-    LeadCleanM F k.cons k.1.2 ↔ ECleanM F k :=
+    LeadCleanM F k.cons k.val.2 ↔ ECleanM F k :=
   ⟨fun h => h k rfl rfl, fun h k' hc hq => by
     rw [BitTower.link_eq_of_cons_eq (nodup_skel' (nodup_sk hP)) hq hc]
     exact h⟩
@@ -151,7 +151,7 @@ theorem leadCleanM_iff (hP : (P.map Prod.fst).Nodup) {k : MLnk P} :
 /-- **The trailing EC gadget of a good location**: if it has a fault, the rest of the exRec has
 none. -/
 theorem trail_faultyM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM hP Φ) {k : MLnk P}
-    (hk : k.1.1 = l) (hc : k.cons ∉ badM hP Φ) (hec : ¬ECleanM F k) :
+    (hk : k.val.1 = l) (hc : k.cons ∉ badM hP Φ) (hec : ¬ECleanM F k) :
     (∀ g, F (gsm P l g) = 0) ∧ ∀ q, LeadCleanM F l q := by
   have hex : ∃ e, F (esm P k e) ≠ 0 := by
     by_contra h
@@ -166,7 +166,7 @@ theorem trail_faultyM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ bad
   exact prod_ne_cons (nodup_sk hP) k (hk.trans hk'.symm)
 
 theorem trail_singleM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM hP Φ) {k : MLnk P}
-    (hk : k.1.1 = l) (hc : k.cons ∉ badM hP Φ) : SingleOn F (esm P k) :=
+    (hk : k.val.1 = l) (hc : k.cons ∉ badM hP Φ) : SingleOn F (esm P k) :=
   part_singleM hF hl (esm P k) (inM_trail hk hc) (esm_injective P k)
 
 /-- The gadget of a good location has at most one fault. -/
@@ -189,7 +189,7 @@ theorem lead_of_gadM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM
 gadgets have none. -/
 theorem of_leadM (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badM hP Φ) {q : Q}
     (hq : ¬LeadCleanM F l q) : (∀ g, F (gsm P l g) = 0) ∧ ∀ q', q' ≠ q → LeadCleanM F l q' := by
-  have hex : ∃ (k : MLnk P) (e : ELm), k.cons = l ∧ k.1.2 = q ∧ F (esm P k e) ≠ 0 := by
+  have hex : ∃ (k : MLnk P) (e : ELm), k.cons = l ∧ k.val.2 = q ∧ F (esm P k e) ≠ 0 := by
     by_contra h
     simp only [not_exists, not_and, not_not] at h
     exact hq fun k hk hkq e => h k e hk hkq
@@ -216,7 +216,7 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × MOp Q)}
 the measurement-free EC gadget are physical). -/
 def cwm (o : Bool) (s : St (MQ P) (MSite P)) (q : Q) : W3 := lp o (bwm s q)
 
-theorem ec_ne_of_snd_neM {k k' : MLnk P} (h : k.1.2 ≠ k'.1.2) (e e' : ELm) :
+theorem ec_ne_of_snd_neM {k k' : MLnk P} (h : k.val.2 ≠ k'.val.2) (e e' : ELm) :
     esm P k e ≠ esm P k' e' := fun he => h (by rw [(DagExRec.Site.ec_injective2 he).1])
 
 /-- **The EC gadgets of the outgoing links of `l`**, on its qubits `qs`: each acts as `ecPm_x` on
@@ -226,7 +226,7 @@ theorem ecs_xM (hβ : ∀ k e, βf (esm P k e) = ecB o e) (l : L) : ∀ (qs : Li
     (∀ q, (q ∉ qs ∨ ¬BitTower.IsLink (skel (sk P)) (l, q)) →
       bwm (run βf (ecsOfM P l qs) F ω s) q = bwm s q) ∧
     (run βf (ecsOfM P l qs) F ω s).r = s.r ∧
-    (∀ l', (∀ (k : MLnk P) e, k.1.1 = l → k.1.2 ∈ qs → l' ≠ esm P k e) →
+    (∀ l', (∀ (k : MLnk P) e, k.val.1 = l → k.val.2 ∈ qs → l' ≠ esm P k e) →
       (run βf (ecsOfM P l qs) F ω s).c l' = s.c l') ∧
     ∀ q ∈ qs, ∀ hk : BitTower.IsLink (skel (sk P)) (l, q),
       (ECleanM F ⟨(l, q), hk⟩ →
@@ -248,7 +248,7 @@ theorem ecs_xM (hβ : ∀ k e, βf (esm P k e) = ecB o e) (l : L) : ∀ (qs : Li
       else []) F ω s
     obtain ⟨i1, i2, i3, i4⟩ := ecs_xM hβ l qs hnd.2 s1
     have hfirst : (∀ q, q ≠ q₀ → bwm s1 q = bwm s q) ∧ s1.r = s.r ∧
-        (∀ l', (∀ (k : MLnk P) e, k.1.1 = l → k.1.2 = q₀ → l' ≠ esm P k e) →
+        (∀ l', (∀ (k : MLnk P) e, k.val.1 = l → k.val.2 = q₀ → l' ≠ esm P k e) →
           s1.c l' = s.c l') := by
       by_cases hl : BitTower.IsLink (skel (sk P)) (l, q₀)
       · have e1 : s1 = run βf (ecPm P ⟨(l, q₀), hl⟩) F ω s := by simp only [s1, dite_eq_left hl]
@@ -288,7 +288,7 @@ theorem ecs_xM (hβ : ∀ k e, βf (esm P k e) = ecB o e) (l : L) : ∀ (qs : Li
         have hcr : ∀ e, (run βf (ecsOfM P l qs) F ω s1).c (esm P ⟨(l, q), hk⟩ e) =
             s1.c (esm P ⟨(l, q), hk⟩ e) := fun e =>
           i3 _ fun k e' _ hq' => ec_ne_of_snd_neM (k := ⟨(l, q), hk⟩) (k' := k)
-            (fun he => hnd.1 (by rw [show q = k.1.2 from he]; exact hq')) e e'
+            (fun he => hnd.1 (by rw [show q = k.val.2 from he]; exact hq')) e e'
         rw [hcw]
         refine ⟨fun hc => ⟨?_, fun hx h0 e => ?_⟩, fun hs x hx => ?_⟩
         · rw [e1]
@@ -404,7 +404,7 @@ theorem finish_goodM (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × M
       exact hinv.2.1 q j (firstUse_of_notMem hq hj) hjg
   · obtain ⟨hc, hv⟩ := hideal hΦ
     refine ⟨funext fun s' => ?_, by rw [E2]; exact hv⟩
-    by_cases hs : ∃ (k : MLnk P) (e : ELm), k.1.1 = l ∧ k.1.2 ∈ op.supp ∧ s' = esm P k e
+    by_cases hs : ∃ (k : MLnk P) (e : ELm), k.val.1 = l ∧ k.val.2 ∈ op.supp ∧ s' = esm P k e
     · obtain ⟨⟨⟨l', q⟩, hk⟩, e, hk1, hq, rfl⟩ := hs
       simp only at hk1 hq
       subst hk1
@@ -1289,10 +1289,10 @@ noncomputable def levelReductionM (o : Bool) (C : Circuit Out) (hD : C.DetIn) :
     ((wir (nodup_sk C.nodup)).exRec (Le := ELm) (Lg := fun _ => CGL) j fun _ => false).powersetCard
       2
   sim {Φ} F := by
-    obtain ⟨G, hG, h, hout⟩ := exists_simM o C hD (Φ := Φ) F.2
+    obtain ⟨G, hG, h, hout⟩ := exists_simM o C hD (Φ := Φ) F.property
     refine ⟨⟨G, hG⟩, ?_⟩
-    change lawOf (C.outcome G) = lawOf ((ftM o C).outcome F.1)
-    have e : (ftM o C).outcome F.1 = fun ω : MSite C.prog × Bool → Bool =>
+    change lawOf (C.outcome G) = lawOf ((ftM o C).outcome F.val)
+    have e : (ftM o C).outcome F.val = fun ω : MSite C.prog × Bool → Bool =>
         C.outcome G (piHomM C.prog ω + h) := funext hout
     rw [e]
     exact (lawOf_comp_add (piHomM C.prog) (piHomM_surjective C.prog) h (C.outcome G)).symm

@@ -193,26 +193,26 @@ theorem sum_le_prod_of_disjoint_witness {ι : Type*} (h : IsLocalStochastic w p)
   let good : Finset ((a : ι) → a ∈ T → Finset Loc) := (T.pi Mal).filter fun f =>
     ∀ L (hL : L ∈ T) L' (hL' : L' ∈ T), L ≠ L' → Disjoint (f L hL) (f L' hL')
   have key := h.sum_le_sum_of_exists_subset E
-    (good.image fun f => T.attach.biUnion fun L => f L.1 L.2) (by
+    (good.image fun f => T.attach.biUnion fun L => f L.val L.property) (by
       intro Φ hΦ
       obtain ⟨g, hg, hd⟩ := hE Φ hΦ
-      refine ⟨T.attach.biUnion fun L => g L.1, ?_, ?_⟩
+      refine ⟨T.attach.biUnion fun L => g L.val, ?_, ?_⟩
       · refine mem_image.mpr ⟨fun L _ => g L, ?_, rfl⟩
         exact mem_filter.mpr ⟨mem_pi.mpr fun L hL => (hg L hL).1,
           fun L hL L' hL' hne => hd L hL L' hL' hne⟩
       · intro l hl
         obtain ⟨L, _, hlL⟩ := mem_biUnion.mp hl
-        exact (hg L.1 L.2).2 hlL)
+        exact (hg L.val L.property).2 hlL)
   refine key.trans ?_
   refine (sum_image_le_sum_of_nonneg _ _ (fun S => ∏ l ∈ S, p l)
     (fun S => prod_nonneg fun l _ => h.rate_nonneg l)).trans ?_
-  calc ∑ f ∈ good, ∏ l ∈ T.attach.biUnion (fun L => f L.1 L.2), p l
-      = ∑ f ∈ good, ∏ L ∈ T.attach, ∏ l ∈ f L.1 L.2, p l := by
+  calc ∑ f ∈ good, ∏ l ∈ T.attach.biUnion (fun L => f L.val L.property), p l
+      = ∑ f ∈ good, ∏ L ∈ T.attach, ∏ l ∈ f L.val L.property, p l := by
         refine sum_congr rfl fun f hf => ?_
         rw [prod_biUnion]
         intro L _ L' _ hne
-        exact (mem_filter.mp hf).2 L.1 L.2 L'.1 L'.2 fun h => hne (Subtype.ext h)
-    _ ≤ ∑ f ∈ T.pi Mal, ∏ L ∈ T.attach, ∏ l ∈ f L.1 L.2, p l :=
+        exact (mem_filter.mp hf).2 L.val L.property L'.val L'.property fun h => hne (Subtype.ext h)
+    _ ≤ ∑ f ∈ T.pi Mal, ∏ L ∈ T.attach, ∏ l ∈ f L.val L.property, p l :=
         sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun f _ _ =>
           prod_nonneg fun L _ => prod_nonneg fun l _ => h.rate_nonneg l
 

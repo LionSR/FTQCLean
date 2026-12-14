@@ -177,7 +177,7 @@ theorem isProj_basisFam [Fintype X] [DecidableEq X] (g : X → X) : (basisFam g)
     change ∑ x, (basisOp g x)ᴴ * basisOp g x = 1
     simp only [basisOp_conj_mul]
     ext y z
-    simp only [Matrix.sum_apply, of_apply, one_apply]
+    simp only [Matrix.sum_apply, of_apply, Matrix.one_apply]
     by_cases hyz : y = z
     · subst hyz
       simp

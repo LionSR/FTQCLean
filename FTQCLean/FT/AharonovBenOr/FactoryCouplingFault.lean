@@ -258,8 +258,8 @@ noncomputable def couplingCellBeforeTail (α : CodeWord) (ha : Function.Injectiv
 /-- Every first-block slice immediately before the paired compiler is
 the clean zero-label state with an operator at the charged site.
 Nonzero slices keep all other actual flags zero and pass the paired test. -/
-theorem couplingCell_beforeTail (α : CodeWord) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+theorem couplingCell_beforeTail_of_lt (α : CodeWord) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (hd : d < Fintype.card I)
     (j : I) (A : FlaggedCoupling.CellMatrix p j) (ψ : R → ℂ) (s : Spectators R I p)
     (y w : CodeWord) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
@@ -267,16 +267,16 @@ theorem couplingCell_beforeTail (α : CodeWord) (ha : Function.Injective α)
       firstSlice p (couplingCellBeforeTail p α ha h₀ e j A *ᵥ ψ) s y w bank =
         T *ᵥ syndromeTarget C ∧
       (T ≠ 0 → (∀ i ≠ j, flags p bank i = 0) ∧
-        PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
+        PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (Fintype.card I - d))
           (PairedReplacement.packProbe p s.1.2 y) = 0) := by
   classical
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
   let weights := polynomialFourierWeights p α ha h₀
   let U := weightedFourierCircuit p weights
   have hU : U.op *ᵥ syndromeTarget C = syndromeTarget D := by
     simpa only [labelZero_eq p] using
-      polynomialFourier_zeroLabel_eq_twiceDegree_target α ha h₀ hm
+      polynomialFourier_zeroLabel_eq_target α ha h₀ hd
   obtain ⟨E, hE, heq⟩ := nativeControlWithCell_residual (R := R) p 1 j A
   let H : Matrix (Head R I p) R ℂ := nativeHead p R α ha h₀ e 0
   let P : Matrix (WithPreBank R I p) (Head R I p) ℂ :=
@@ -293,7 +293,7 @@ theorem couplingCell_beforeTail (α : CodeWord) (ha : Function.Injective α)
     change V * ((M * N) * (P * H)) = V * (M * ((N * P) * H))
     simp only [Matrix.mul_assoc]
   have hH : H *ᵥ ψ = headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
-      (shifted p C 0) (syndromeTarget C) := nativeHead_mulVec p α ha h₀ e hm 0 ψ
+      (shifted p C 0) (syndromeTarget C) := nativeHead_mulVec_of_lt p α ha h₀ e hd 0 ψ
   have hQ : (Q * H) *ᵥ ψ = liveTensor p ψ (syndromeTarget D) (syndromeTarget C)
       (syndromeTarget D) (probeProfile p C 0) (syndromeTarget C) := by
     rw [← Matrix.mulVec_mulVec, hH]
@@ -317,12 +317,12 @@ theorem couplingCell_beforeTail (α : CodeWord) (ha : Function.Injective α)
       exact hT (by rw [hk, Matrix.mul_zero, Matrix.zero_mul])
     obtain ⟨f, v, hw, hports⟩ := cellSlice_nonzero p j E hE _ _ _ hK
     have hb : s.1.2 ∈ C := by
-      by_contra hm'
-      have hz : syndromeTarget C s.1.2 = 0 := ite_eq_right hm'
+      by_contra hd'
+      have hz : syndromeTarget C s.1.2 = 0 := ite_eq_right hd'
       exact hw (by simp [weight, hz])
     have hv : v ∈ D := by
-      by_contra hm'
-      have hz : syndromeTarget D v = 0 := ite_eq_right hm'
+      by_contra hd'
+      have hz : syndromeTarget D v = 0 := ite_eq_right hd'
       exact hw (by simp [weight, hz])
     have hprofile : probeProfile p C 0 w ((splitFlags p).symm ((splitFlags p bank).1, f)) ≠ 0 :=
       fun hz => hw (by simp [weight, hz])
@@ -341,6 +341,20 @@ theorem couplingCell_beforeTail (α : CodeWord) (ha : Function.Injective α)
         (S := ({j} : Finset I)) (fun i hi => by
           have he := (hports i (by simpa using hi)).2
           simp [PairedProbe.zip, he])
+
+theorem couplingCell_beforeTail (α : CodeWord) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (j : I) (A : FlaggedCoupling.CellMatrix p j) (ψ : R → ℂ) (s : Spectators R I p)
+    (y w : CodeWord) (bank : PreBank I p) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    ∃ T : Matrix CodeWord CodeWord ℂ, ManyBody.IsSupportedOn T {j} ∧
+      firstSlice p (couplingCellBeforeTail p α ha h₀ e j A *ᵥ ψ) s y w bank =
+        T *ᵥ syndromeTarget C ∧
+      (T ≠ 0 → (∀ i ≠ j, flags p bank i = 0) ∧
+        PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
+          (PairedReplacement.packProbe p s.1.2 y) = 0) := by
+  have h := couplingCell_beforeTail_of_lt p α ha h₀ e (by omega) j A ψ s y w bank
+  simpa only [show Fintype.card I - d = 2 * d + 1 by omega] using h
 
 
 /-- Fixed final report of the physical factory, after replacing one

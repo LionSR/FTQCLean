@@ -116,7 +116,7 @@ theorem chi_add (a v w : Fin 4 → ZMod 2) : chi a (v + w) = chi a v * chi a w :
 theorem chi_zero_right (a : Fin 4 → ZMod 2) : chi a 0 = 1 := by simp [chi]
 
 theorem chi_sum (a : Fin 4 → ZMod 2) (Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}) :
-    chi a (∑ q ∈ Φ, q.1) = ∏ q ∈ Φ, chi a q.1 := by
+    chi a (∑ q ∈ Φ, q.val) = ∏ q ∈ Φ, chi a q.val := by
   classical
   induction Φ using Finset.induction_on with
   | empty => simp [chi_zero_right]
@@ -140,25 +140,25 @@ theorem sum_chi (v : Fin 4 → ZMod 2) : ∑ a, chi a v = if v = 0 then 16 else 
 
 private theorem card_q_dot_ne_zero :
     ∀ a : Fin 4 → ZMod 2,
-      #{q : {x : Fin 4 → ZMod 2 // x ≠ 0} | ¬ a ⬝ᵥ q.1 = 0} = if a = 0 then 0 else 8 := by
+      #{q : {x : Fin 4 → ZMod 2 // x ≠ 0} | ¬ a ⬝ᵥ q.val = 0} = if a = 0 then 0 else 8 := by
   decide
 
 /-- The product `∏_q (y + (-1)^(a · q) x)` over the fifteen nonzero `q ∈ 𝔽₂⁴`: the simplex code
 `C_X` has one word of weight `0` and fifteen of weight `8`. -/
 theorem prod_chi (x y : ℝ) (a : Fin 4 → ZMod 2) :
-    ∏ q : {x : Fin 4 → ZMod 2 // x ≠ 0}, (chi a q.1 * x + y) =
+    ∏ q : {x : Fin 4 → ZMod 2 // x ≠ 0}, (chi a q.val * x + y) =
       if a = 0 then (x + y) ^ 15 else (x + y) ^ 7 * (y - x) ^ 8 := by
   have h : ∀ q : {x : Fin 4 → ZMod 2 // x ≠ 0},
-      chi a q.1 * x + y = if ¬ a ⬝ᵥ q.1 = 0 then y - x else x + y := by
+      chi a q.val * x + y = if ¬ a ⬝ᵥ q.val = 0 then y - x else x + y := by
     intro q
     unfold chi
     split_ifs <;> ring
   rw [Finset.prod_congr rfl fun q _ => h q, Finset.prod_ite, Finset.prod_const,
     Finset.prod_const, card_q_dot_ne_zero a]
-  have hc : #{q : {x : Fin 4 → ZMod 2 // x ≠ 0} | ¬¬ a ⬝ᵥ q.1 = 0} =
-      15 - #{q : {x : Fin 4 → ZMod 2 // x ≠ 0} | ¬ a ⬝ᵥ q.1 = 0} := by
+  have hc : #{q : {x : Fin 4 → ZMod 2 // x ≠ 0} | ¬¬ a ⬝ᵥ q.val = 0} =
+      15 - #{q : {x : Fin 4 → ZMod 2 // x ≠ 0} | ¬ a ⬝ᵥ q.val = 0} := by
     have := Finset.card_filter_add_card_filter_not (s := Finset.univ)
-      (fun q : {x : Fin 4 → ZMod 2 // x ≠ 0} => ¬ a ⬝ᵥ q.1 = 0)
+      (fun q : {x : Fin 4 → ZMod 2 // x ≠ 0} => ¬ a ⬝ᵥ q.val = 0)
     rw [Finset.card_univ, card] at this
     omega
   rw [hc, card_q_dot_ne_zero a]
@@ -174,28 +174,27 @@ theorem sum_accepted_pow (x y : ℝ) :
   classical
   have hind : ∀ Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0},
       (if faultVec Φ ∈ QRM15.C_X.dual then (1 : ℝ) else 0) =
-        16⁻¹ * ∑ a, ∏ q ∈ Φ, chi a q.1 := by
+        16⁻¹ * ∑ a, ∏ q ∈ Φ, chi a q.val := by
     intro Φ
     simp_rw [← chi_sum]
     rw [sum_chi, faultVec_mem_dual_C_X_iff]
     split_ifs <;> norm_num
   have hterm : ∀ Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0}, ∀ a : Fin 4 → ZMod 2,
-      (∏ q ∈ Φ, chi a q.1) * (x ^ #Φ * y ^ (15 - #Φ)) =
-        (∏ q ∈ Φ, chi a q.1 * x) * ∏ q ∈ Φᶜ, y := by
+      (∏ q ∈ Φ, chi a q.val) * (x ^ #Φ * y ^ (15 - #Φ)) =
+        (∏ q ∈ Φ, chi a q.val * x) * ∏ q ∈ Φᶜ, y := by
     intro Φ a
     rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.prod_const, Finset.card_compl, card]
     ring
   rw [Finset.sum_filter]
   calc ∑ Φ, (if faultVec Φ ∈ QRM15.C_X.dual then x ^ #Φ * y ^ (15 - #Φ) else 0)
       = ∑ Φ : Finset {x : Fin 4 → ZMod 2 // x ≠ 0},
-          16⁻¹ * ∑ a, (∏ q ∈ Φ, chi a q.1) * (x ^ #Φ * y ^ (15 - #Φ)) := by
+          16⁻¹ * ∑ a, (∏ q ∈ Φ, chi a q.val) * (x ^ #Φ * y ^ (15 - #Φ)) := by
         refine Finset.sum_congr rfl fun Φ _ => ?_
         rw [← Finset.sum_mul, ← mul_assoc, ← hind Φ]
         split_ifs <;> ring
-    _ = 16⁻¹ * ∑ a, ∏ q : {x : Fin 4 → ZMod 2 // x ≠ 0}, (chi a q.1 * x + y) := by
+    _ = 16⁻¹ * ∑ a, ∏ q : {x : Fin 4 → ZMod 2 // x ≠ 0}, (chi a q.val * x + y) := by
         rw [← Finset.mul_sum, Finset.sum_comm]
-        congr 1
-        refine Finset.sum_congr rfl fun a _ => ?_
+        refine congrArg (16⁻¹ * ·) (Finset.sum_congr rfl fun a _ => ?_)
         rw [Finset.prod_add, Finset.powerset_univ]
         refine Finset.sum_congr rfl fun Φ _ => ?_
         rw [hterm, Finset.compl_eq_univ_sdiff]
@@ -312,8 +311,12 @@ theorem tendsto_distill15Step_div_cube :
     810240 * ε ^ 4 - 300160 * ε ^ 3 + 79296 * ε ^ 2 - 13440 * ε + 1120) /
       (2 * (1 + 15 * (1 - 2 * ε) ^ 8)) with hq
   have hcont : ContinuousAt q 0 := by
-    rw [hq]
-    exact ContinuousAt.div (by fun_prop) (by fun_prop) (by norm_num)
+    have hn : Continuous fun ε : ℝ => 32768 * ε ^ 12 - 245760 * ε ^ 11 + 860160 * ε ^ 10 -
+        1863680 * ε ^ 9 + 2795520 * ε ^ 8 - 3075072 * ε ^ 7 + 2562560 * ε ^ 6 -
+        1643520 * ε ^ 5 + 810240 * ε ^ 4 - 300160 * ε ^ 3 + 79296 * ε ^ 2 - 13440 * ε + 1120 := by
+      fun_prop
+    have hd : Continuous fun ε : ℝ => 2 * (1 + 15 * (1 - 2 * ε) ^ 8) := by fun_prop
+    exact hn.continuousAt.div hd.continuousAt (by norm_num)
   have hq0 : q 0 = 35 := by rw [hq]; norm_num
   have hlim : Filter.Tendsto q (nhdsWithin 0 {0}ᶜ) (nhds 35) :=
     hq0 ▸ tendsto_nhdsWithin_of_tendsto_nhds hcont.tendsto
@@ -860,7 +863,7 @@ theorem corrYH_conj_sigmaSum : corrYH * sigmaSum * corrYHᴴ = -sigmaSum := by
     smul_eq_mul, Matrix.neg_apply]
   rcases F2_cases a with rfl | rfl <;> rcases F2_cases b with rfl | rfl <;>
     simp [star_invSqrt2] <;> ring_nf <;> simp [invSqrt2_sq, Complex.I_sq]
-  all_goals ring
+  ring
 
 theorem corrYH_conj (a b : ℂ) :
     corrYH * (a • (1 : Matrix F2 F2 ℂ) + b • sigmaSum) * corrYHᴴ =
@@ -1063,7 +1066,7 @@ theorem tendsto_err5_div_sq :
     (3 + 5 * (1 - 2 * ε) ^ 4) with hq
   have hcont : ContinuousAt q 0 := by
     rw [hq]
-    exact ContinuousAt.div (by fun_prop) (by fun_prop) (by norm_num)
+    fun_prop (disch := norm_num)
   have hq0 : q 0 = 5 := by rw [hq]; norm_num
   have hlim : Filter.Tendsto q (nhdsWithin 0 {0}ᶜ) (nhds 5) :=
     hq0 ▸ tendsto_nhdsWithin_of_tendsto_nhds hcont.tendsto

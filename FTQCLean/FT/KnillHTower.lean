@@ -136,7 +136,7 @@ theorem outcome_succ {n : ℕ} (R : Rules Lev d (n + 1)) (Φ : Finset (Path Lev 
 /-- Glue witness sets chosen below the locations of `S` into a set of physical locations. -/
 def glue {n : ℕ} (S : Finset (Lev n)) (f : (x : Lev n) → x ∈ S → Finset (Path Lev n)) :
     Finset (Path Lev (n + 1)) :=
-  S.attach.biUnion fun x => (f x.1 x.2).map (consEmb x.1)
+  S.attach.biUnion fun x => (f x.val x.property).map (consEmb x.val)
 
 /-- **The witness sets of level `n + 1` from those of level `n`**: choose `k` locations of the top
 gadget and a member of `F` below each of them. -/
@@ -166,7 +166,7 @@ theorem sum_step_le {n k : ℕ} {F : Finset (Finset (Path Lev n))} (p : Path Lev
     ∑ W ∈ step n k F, ∏ π ∈ W, p π ≤ (Fintype.card (Lev n)).choose k * b ^ k := by
   have hdisj : ∀ (S : Finset (Lev n)) (f : (x : Lev n) → x ∈ S → Finset (Path Lev n)),
       (S.attach : Set {x // x ∈ S}).PairwiseDisjoint
-        fun x => (f x.1 x.2).map (consEmb x.1) := by
+        fun x => (f x.val x.property).map (consEmb x.val) := by
     intro S f x _ y _ hxy
     refine disjoint_left.2 fun π hπx hπy => hxy ?_
     obtain ⟨π₁, -, rfl⟩ := mem_map.1 hπx

@@ -385,7 +385,7 @@ theorem traceDistance_evolve_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {n : �
   have hX : 0 ≤ (n : ℝ) * log d := mul_nonneg (Nat.cast_nonneg n)
     (log_nonneg (by exact_mod_cast Nat.one_le_iff_ne_zero.mpr (NeZero.ne d)))
   have hexp : (1 - q) ^ t ≤ exp (-(q * t)) := by
-    rw [show -(q * t) = (t : ℝ) * (-q) by ring, exp_nat_mul]
+    rw [show -(q * t) = (t : ℝ) * (-q) by ring, exp_natCast_mul]
     exact pow_le_pow_left₀ (by linarith) (one_sub_le_exp_neg q) t
   have hsq' : traceDistance (evolve d q n U ρ₀ t) (maxMixed _) ^ 2 ≤ ε ^ 2 := by
     refine hsq.trans ?_

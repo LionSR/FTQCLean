@@ -295,7 +295,7 @@ theorem decodeCorrectWith_of_forall [DecidableEq n] [DecidableEq L] [Nonempty L]
         funext j
         simp [Matrix.mul_smul] }
   have hcX : ∀ X : M, ∀ j, Din.op j * (X : Matrix n L ℂ) = c X j • (1 : Matrix L L ℂ) :=
-    fun X j => hM X X.2 j
+    fun X j => hM X X.property j
   -- the amplitudes determine the corrupted encoder (trace preservation)
   have hinj : LinearMap.ker c = ⊥ := by
     refine LinearMap.ker_eq_bot'.mpr fun X hX => ?_
@@ -313,7 +313,7 @@ theorem decodeCorrectWith_of_forall [DecidableEq n] [DecidableEq L] [Nonempty L]
   -- the transition amplitudes
   have hA : ∀ k m, ∃ a : ℂ, Dout.op k * op * ((g (Pi.single m 1) : M) : Matrix n L ℂ) = a • U := by
     intro k m
-    obtain ⟨E, hE, hEg⟩ := (g (Pi.single m 1)).2
+    obtain ⟨E, hE, hEg⟩ := (g (Pi.single m 1)).property
     obtain ⟨a, ha⟩ := h E hE k
     refine ⟨a, ?_⟩
     rw [← hEg]

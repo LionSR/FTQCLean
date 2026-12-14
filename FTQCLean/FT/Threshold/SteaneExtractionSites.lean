@@ -64,7 +64,7 @@ theorem joint_layer (j : Wire) (d c : F2 × F2) (k : ZMod 4) (b : Bool) :
   by_cases eq : i = j
   · subst i
     simp [joint, localPauli, jointMatrix]
-  · have iden : localMatrix 0 0 = 1 := by ext x y; simp [localMatrix, one_apply]
+  · have iden : localMatrix 0 0 = 1 := by ext x y; simp [localMatrix, Matrix.one_apply]
     simp [joint, localPauli, eq, Function.update_of_ne, Pi.single_eq_of_ne, iden]
 
 theorem joint_cells (j : Wire) (d c : F2 × F2) (k : ZMod 4) (a : Axis) (b : Bool) (u : State) :

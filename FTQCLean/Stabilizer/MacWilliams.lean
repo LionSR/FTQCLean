@@ -79,8 +79,9 @@ theorem weightCount_eq_card_filter_pauli (S : StabCode ι) (j : ℕ) :
     S.weightCount j = {P : Pauli ι | P ∈ S ∧ P.weight = j}.ncard := by
   let e : {P : Pauli ι // P ∈ S ∧ P.weight = j} ≃
       {v : Symp ι F2 // v ∈ S.hat ∧ Symp.weight v = j} :=
-    Equiv.ofBijective (fun P => ⟨P.1.toSymp, toSymp_mem_hat P.2.1, P.2.2⟩)
-      ⟨fun P Q h => Subtype.ext (S.eq_of_toSymp_eq P.2.1 Q.2.1 (congrArg Subtype.val h)),
+    Equiv.ofBijective (fun P => ⟨P.val.toSymp, toSymp_mem_hat P.property.1, P.property.2⟩)
+      ⟨fun P Q h =>
+          Subtype.ext (S.eq_of_toSymp_eq P.property.1 Q.property.1 (congrArg Subtype.val h)),
         fun ⟨_, hv, hw⟩ =>
           let ⟨P, hP, hPv⟩ := mem_hat.1 hv
           ⟨⟨P, hP, by rwa [GenPauli.weight_def, hPv]⟩, Subtype.ext hPv⟩⟩
@@ -93,11 +94,12 @@ theorem card_filter_normalizer_eq_four_mul_dualWeightCount (S : StabCode ι) (j 
     {P : Pauli ι | P ∈ S.normalizer ∧ P.weight = j}.ncard = 4 * S.dualWeightCount j := by
   let e : {P : Pauli ι // P ∈ S.normalizer ∧ P.weight = j} ≃
       {v : Symp ι F2 // v ∈ Symp.dual S.hat ∧ Symp.weight v = j} × ZMod 4 :=
-    { toFun := fun P => (⟨P.1.toSymp, mem_normalizer_iff_toSymp.1 P.2.1, P.2.2⟩, P.1.phase)
-      invFun := fun p => ⟨GenPauli.scalar p.2 * GenPauli.ofSymp p.1.1,
-        mem_normalizer_iff_toSymp.2 (by simp [p.1.2.1]),
-        by simpa [GenPauli.weight_def] using p.1.2.2⟩
-      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.1).symm
+    { toFun := fun P =>
+        (⟨P.val.toSymp, mem_normalizer_iff_toSymp.1 P.property.1, P.property.2⟩, P.val.phase)
+      invFun := fun p => ⟨GenPauli.scalar p.2 * GenPauli.ofSymp p.1.val,
+        mem_normalizer_iff_toSymp.2 (by simp [p.1.property.1]),
+        by simpa [GenPauli.weight_def] using p.1.property.2⟩
+      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.val).symm
       right_inv := fun p => Prod.ext (Subtype.ext (by simp)) (by simp [GenPauli.scalar_mul_eq]) }
   rw [Set.ncard_def, dualWeightCount, Set.ncard_def]
   change Nat.card {P : Pauli ι // P ∈ S.normalizer ∧ P.weight = j} =

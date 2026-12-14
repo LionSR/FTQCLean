@@ -140,7 +140,7 @@ theorem sum_pairingChar [AddCommGroup A] [CommRing R] [IsDomain R]
   split_ifs with hy
   · refine AddChar.sum_eq_card_of_eq_one ?_
     ext x
-    simpa [pairingChar] using hy x x.2
+    simpa [pairingChar] using hy x x.property
   · refine AddChar.sum_eq_zero_of_ne_one fun h => hy fun x hx => ?_
     exact congrArg (fun ψ : AddChar C R => ψ ⟨x, hx⟩) h
 
@@ -201,7 +201,7 @@ theorem pairingDual_eq_dual {ψ : AddChar K ℂ} (hψ : ψ.IsPrimitive) (C : Lin
   refine ⟨fun h x hx => ?_, fun h x hx => by rw [h x hx, AddChar.map_zero_eq_one]⟩
   by_contra ht
   refine hψ ht (AddChar.ext _ _ fun c => ?_)
-  rw [AddChar.mulShift_apply, AddChar.one_apply, mul_comm, ← smul_eq_mul, ← smul_dotProduct]
+  rw [AddChar.mulShift_apply, one_apply, mul_comm, ← smul_eq_mul, ← smul_dotProduct]
   exact h _ (C.smul_mem c hx)
 
 /-- The MacWilliams identity for a linear code `C` of length `n` over a field with `q`

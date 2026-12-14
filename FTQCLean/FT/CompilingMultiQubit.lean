@@ -187,7 +187,7 @@ theorem isCompact_cnotSingleGates : IsCompact (cnotSingleGates ι) := by
   have h1 : {U : Matrix.unitaryGroup (ι → F2) ℂ | ∃ (j : ι) (u : Matrix.unitaryGroup F2 ℂ),
       (U : Matrix (ι → F2) (ι → F2) ℂ) = Qubit.onSite j (u : Matrix F2 F2 ℂ)} =
       ⋃ j : ι, Set.range fun u : Matrix.unitaryGroup F2 ℂ =>
-        (⟨Qubit.onSite j (u : Matrix F2 F2 ℂ), onSite_mem_unitaryGroup j u.2⟩ :
+        (⟨Qubit.onSite j (u : Matrix F2 F2 ℂ), onSite_mem_unitaryGroup j u.property⟩ :
           Matrix.unitaryGroup (ι → F2) ℂ) := by
     ext U
     simp only [Set.mem_iUnion, Set.mem_range]
@@ -197,14 +197,14 @@ theorem isCompact_cnotSingleGates : IsCompact (cnotSingleGates ι) := by
   have h2 : {U : Matrix.unitaryGroup (ι → F2) ℂ | ∃ c t : ι, c ≠ t ∧
       (U : Matrix (ι → F2) (ι → F2) ℂ) = Clifford.cnot c t} ⊆
       Set.range fun p : {p : ι × ι // p.1 ≠ p.2} =>
-        (⟨Clifford.cnot p.1.1 p.1.2, Clifford.cnot_mem_unitaryGroup p.2⟩ :
+        (⟨Clifford.cnot p.val.1 p.val.2, Clifford.cnot_mem_unitaryGroup p.property⟩ :
           Matrix.unitaryGroup (ι → F2) ℂ) := by
     rintro U ⟨c, t, hct, hU⟩
     exact ⟨⟨(c, t), hct⟩, Subtype.ext hU.symm⟩
   refine IsCompact.union ?_ ((Set.finite_range _).subset h2).isCompact
   rw [h1]
   exact isCompact_iUnion fun j => isCompact_range
-    (Continuous.subtype_mk ((continuous_onSite j).comp continuous_subtype_val) _)
+    (Continuous.subtype_mk ((continuous_onSite j).comp continuous_subtypeVal) _)
 
 /-- Single-qubit gates and CNOTs generate `U(2^n)` (`n ≥ 1`): the global phases needed in
 `Universality.cnotSinglePhaseSubgroup` are single-qubit gates. -/
@@ -240,7 +240,7 @@ theorem exists_cnotSingle_word (ι : Type) [Fintype ι] [DecidableEq ι] [Nonemp
   refine ⟨m, fun U => ?_⟩
   have hU : U ∈ cnotSingleGates ι ^ m := hm ▸ Set.mem_univ U
   obtain ⟨f, hf⟩ := Set.mem_pow.mp hU
-  exact ⟨fun i => f i, fun i => (f i).2, hf⟩
+  exact ⟨fun i => f i, fun i => (f i).property, hf⟩
 
 /-- **Two-qubit gates** are products of a fixed number `m` of CNOT and single-qubit gates. -/
 theorem exists_twoQubit_word :
@@ -424,7 +424,7 @@ theorem exists_register_compile (ι : Type) [Fintype ι] [DecidableEq ι] [Nonem
           (List.ofFn fun i => (g i : Matrix (ι → F2) (ι → F2) ℂ)).prod‖
         ≤ ∑ i, ‖μs i • (ws i).prod - (g i : Matrix (ι → F2) (ι → F2) ℂ)‖ :=
           norm_prod_ofFn_sub_le (fun i => (g i : Matrix (ι → F2) (ι → F2) ℂ))
-            (fun i => μs i • (ws i).prod) (fun i => (g i).2) hunit
+            (fun i => μs i • (ws i).prod) (fun i => (g i).property) hunit
       _ ≤ ∑ _i : Fin m, δ' := Finset.sum_le_sum fun i _ => (hdist i).le
       _ = m * δ' := by rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
       _ < δ := by

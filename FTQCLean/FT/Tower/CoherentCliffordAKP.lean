@@ -232,7 +232,8 @@ theorem fault_stepP {Φ : Finset L} {Pd : Finset Q} {P : List (L × Op Q)} (x : 
   · rw [qrec_snoc, regRec_snoc, Function.update_self, Function.update_self, Function.update_self,
       qrec_update _ _ hx, qrec_updateF _ _ hx, regRec_update hx, hrec]
     exact qupd_congr x.1 x.2 hfb _
-  · change vec _ ((A * _) *ᵥ _) _ = _
+  · rw [LinearMap.comp_apply, LinearMap.mulLeft_apply]
+    change vec _ ((A * _) *ᵥ _) _ = _
     rw [← Matrix.mulVec_mulVec, kcol_snoc β had ph dg F x hx m f b']
 
 omit [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q] in
@@ -355,7 +356,7 @@ def schedEquiv (σ : List ((L × Op Q) ⊕ J)) (hnd : (σ.map lab).Nodup)
 /-- The evolution of a schedule as a multilinear function of the operators of all its steps. -/
 noncomputable def schedMulti (σ : List ((L × Op Q) ⊕ J)) (hnd : (σ.map lab).Nodup)
     (hc : ∀ i, i ∈ σ.map lab) (A : Type*) [Ring A] [Algebra ℂ A] :
-    MultilinearMap ℂ (fun _ : L ⊕ J => A) A :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : L ⊕ J => A) A :=
   (MultilinearMap.mkPiAlgebraFin ℂ _ A).domDomCongr (schedEquiv σ hnd hc)
 
 theorem schedMulti_apply (σ : List ((L × Op Q) ⊕ J)) (hnd : (σ.map lab).Nodup)
@@ -384,7 +385,7 @@ theorem norm_schedMulti_le [Fintype L] [Fintype J] (σ : List ((L × Op Q) ⊕ J
 locations being fixed to `G`. -/
 noncomputable def schedEvol (σ : List ((L × Op Q) ⊕ J)) (hnd : (σ.map lab).Nodup)
     (hc : ∀ i, i ∈ σ.map lab) {A : Type*} [Ring A] [Algebra ℂ A] (G : L → A) :
-    MultilinearMap ℂ (fun _ : J => A) A :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A :=
   (schedMulti σ hnd hc A).currySum G
 
 theorem schedEvol_apply (σ : List ((L × Op Q) ⊕ J)) (hnd : (σ.map lab).Nodup)
@@ -454,7 +455,7 @@ theorem mem_lab (P : QSchedule D H J) (i : D.L ⊕ J) : i ∈ P.sched.map lab :=
 /-- The evolution of register, qubits and bath as a multilinear function of the event
 operators. -/
 noncomputable def evolM [DecidableEq J] (P : QSchedule D H J) :
-    MultilinearMap ℂ (fun _ : J => CoherentTower.Op (Cfg D.L D.Q) H)
+    MultilinearMap (RingHom.id ℂ) (fun _ : J => CoherentTower.Op (Cfg D.L D.Q) H)
       (CoherentTower.Op (Cfg D.L D.Q) H) :=
   schedEvol P.sched P.nodup P.mem_lab P.G
 
@@ -694,11 +695,13 @@ circuit. -/
 theorem isLocallyBounded_W [Nontrivial H] [CompleteSpace H]
     (Nz : QAKPNoise D H N δ η lam₀ cD α dim) (hδ : 0 ≤ δ) (hD : dim < α) (hcD : 0 ≤ cD)
     (hlam₀ : 0 ≤ lam₀) (h1 : akpRate N δ η (powerLawSum lam₀ cD α dim) ≤ 1) :
-    IsLocallyBounded Nz.W fun _ => √(akpRate N δ η (powerLawSum lam₀ cD α dim)) :=
-  akp_powerLaw_isLocallyBounded Nz.sch.evolM Nz.sch.norm_evolM_le Nz.loc Nz.time Nz.qx Nz.qy
+    IsLocallyBounded Nz.W fun _ => √(akpRate N δ η (powerLawSum lam₀ cD α dim)) := by
+  have := akp_powerLaw_isLocallyBounded Nz.sch.evolM Nz.sch.norm_evolM_le Nz.loc Nz.time Nz.qx
+    Nz.qy
     Nz.inj Nz.time_lt Nz.card_loc_le Nz.Ham hδ Nz.norm_step_le Nz.dist Nz.dist_symm
     Nz.one_le_dist hD hcD hlam₀ Nz.card_sphere_le Nz.str Nz.str_nonneg Nz.str_le Nz.str_self
     Nz.norm_Ham_le Nz.str_le_eta h1
+  exact this
 
 end QAKPNoise
 

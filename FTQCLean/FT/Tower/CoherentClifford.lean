@@ -182,7 +182,7 @@ def labelEquivS (D : STower.Circuit Out) : Fin (D.prog.map Prod.fst).length ≃ 
 /-- **The evolution of a circuit** as a multilinear function of its location operators: the
 time-ordered product, later locations to the left (eq. (15.34)). -/
 noncomputable def evolS (D : STower.Circuit Out) (A : Type*) [Ring A] [Algebra ℂ A] :
-    MultilinearMap ℂ (fun _ : D.L => A) A :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : D.L => A) A :=
   (MultilinearMap.mkPiAlgebraFin ℂ _ A).domDomCongr (labelEquivS D)
 
 theorem evolS_apply (D : STower.Circuit Out) {A : Type*} [Ring A] [Algebra ℂ A] (y : D.L → A) :
@@ -323,7 +323,7 @@ theorem kcol_snoc (F : L → Fault) {P : List (L × Op Q)} (x : L × Op Q)
       skraus (β x.1) (had x.1) (ph x.1) (dg x.1) x.2 f b *ᵥ kcol β had ph dg F P m := by
   funext u
   simp only [kcol, skprod_snoc, Function.update_self, skprod_update _ _ _ _ _ hx,
-    skprod_updateF _ _ _ _ _ hx, mul_apply, mulVec, dotProduct]
+    skprod_updateF _ _ _ _ _ hx, Matrix.mul_apply, mulVec, dotProduct]
 
 /-- **The vectors of the Pauli-fault circuits after the prefix `P`**: `|s⟩ ⊗ K_{F, m} |0…0⟩ ⊗ h`
 with Pauli faults `F` confined to `Φ`, a register `s` whose cells outside `P` are clear and whose

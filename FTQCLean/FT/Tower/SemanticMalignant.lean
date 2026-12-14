@@ -594,10 +594,10 @@ noncomputable def levelReductionSem (o : Bool) (C : Circuit Out) :
   bad Φ := semBad C.nodup C.basis o Φ
   malignant := semPairs o C
   sim {Φ} F := by
-    obtain ⟨G, hG, h, hout⟩ := exists_sim_sem o C (Φ := Φ) F.2
+    obtain ⟨G, hG, h, hout⟩ := exists_sim_sem o C (Φ := Φ) F.property
     refine ⟨⟨G, hG⟩, ?_⟩
-    change lawOf (C.outcome G) = lawOf ((ft o C).outcome F.1)
-    have e : (ft o C).outcome F.1 = fun ω : Site C.prog → Bool =>
+    change lawOf (C.outcome G) = lawOf ((ft o C).outcome F.val)
+    have e : (ft o C).outcome F.val = fun ω : Site C.prog → Bool =>
         C.outcome G (piHom C.prog ω + h) := funext hout
     rw [e]
     exact (lawOf_comp_add (piHom C.prog) piHom_surjective h (C.outcome G)).symm
@@ -613,7 +613,7 @@ noncomputable def levelReductionSemQ (D : Circuit Out) (hD : PrepFirst ∅ D.pro
     obtain ⟨r', h⟩ := (levelReductionSem false (fixC D)).sim r
     refine ⟨r', ?_⟩
     rw [← h]
-    change lawOf (D.outcome r'.1) = lawOf ((fixC D).outcome r'.1)
+    change lawOf (D.outcome r'.val) = lawOf ((fixC D).outcome r'.val)
     rw [outcome_fixC D hD]
     rfl
   exists_disjoint_witness := (levelReductionSem false (fixC D)).exists_disjoint_witness

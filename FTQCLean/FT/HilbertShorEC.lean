@@ -158,7 +158,7 @@ data block to itself, applied one after the other: `N ↦ G_{n-1} ⋯ G_0`. -/
 noncomputable def seqGadget (G : ℕ → LocGadget Q L (Matrix (ι → F2) (ι → F2) ℂ)) :
     (n : ℕ) → LocGadget Q (SeqLoc L n) (Matrix (ι → F2) (ι → F2) ℂ)
   | 0 => { supp := fun l => (show PEmpty from l).elim
-           eval := MultilinearMap.constOfIsEmpty ℂ _ 1 }
+           eval := MultilinearMap.constOfIsEmpty (RingHom.id ℂ) _ 1 }
   | n + 1 => { supp := Sum.elim (seqGadget G n).supp (G n).supp
                eval := mlSumElim mulFlip (seqGadget G n).eval (G n).eval }
 
@@ -234,7 +234,7 @@ theorem seqGadget_realizes {Q L : Type*} [Fintype Q] [DecidableEq Q] [Nonempty �
   | 0, Φ, Pf, _, e => by
     refine ⟨fun _ => Classical.arbitrary β, by simp, 1, fun _ j hj => absurd hj (by omega),
       fun χ _ => ?_⟩
-    change (MultilinearMap.constOfIsEmpty ℂ _ 1 : MultilinearMap ℂ
+    change (MultilinearMap.constOfIsEmpty (RingHom.id ℂ) _ 1 : MultilinearMap (RingHom.id ℂ)
       (fun _ : SeqLoc L 0 => Matrix (Q → F2) (Q → F2) ℂ) (Matrix (ι → F2) (ι → F2) ℂ))
         (fun l => Pauli.toMatrix (Pf l)) *ᵥ frameState e χ = _
     rw [MultilinearMap.constOfIsEmpty_apply, Function.const_apply, Matrix.one_mulVec, one_smul]
@@ -431,14 +431,12 @@ noncomputable def lin : ((ι ⊕ κ → F2) → ℂ) →ₗ[ℂ] ((ι ⊕ κ →
     fun d => f (Sum.elim d fun k => t (Sum.inr k))) fun i => t (Sum.inl i)
   map_add' f g := by
     funext t
-    change (_ *ᵥ ((fun d => f _) + fun d => g _)) _ = _
-    rw [Matrix.mulVec_add]
-    rfl
+    simp only [Pi.add_apply]
+    exact congrFun (Matrix.mulVec_add _ (fun d => f _) (fun d => g _)) _
   map_smul' c f := by
     funext t
-    change (_ *ᵥ (c • fun d => f _)) _ = _
-    rw [Matrix.mulVec_smul]
-    rfl
+    simp only [Pi.smul_apply, RingHom.id_apply]
+    exact congrFun (Matrix.mulVec_smul _ c (fun d => f _)) _
 
 /-- The matrix of the layer. -/
 noncomputable def mat : Matrix (ι ⊕ κ → F2) (ι ⊕ κ → F2) ℂ :=
@@ -766,7 +764,8 @@ def stepSupp (Pc : LocGadget κ Lc ((κ → F2) → ℂ)) (pos : κ → ι) :
 /-- A layer of fault locations on the register `Q` after the matrix `F`. -/
 noncomputable def layerQ {Q L : Type*} [Fintype Q] [DecidableEq Q] [Fintype L]
     (F : Matrix (Q → F2) (Q → F2) ℂ) :
-    MultilinearMap ℂ (fun _ : L => Matrix (Q → F2) (Q → F2) ℂ) (Matrix (Q → F2) (Q → F2) ℂ) :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : L => Matrix (Q → F2) (Q → F2) ℂ)
+      (Matrix (Q → F2) (Q → F2) ℂ) :=
   (LinearMap.mulRight ℂ F).compMultilinearMap (prodML L _)
 
 theorem layerQ_pauli {Q L : Type*} [Fintype Q] [DecidableEq Q] [Fintype L]
@@ -1279,7 +1278,7 @@ theorem rounds_realizes (S : StabCode ι) (L : ℕ → CtrlLayer ι κ) (C : ℕ
     obtain ⟨ψ, hψ, c, hok, hχ⟩ := h' e
     refine ⟨ψ, hψ, c, fun hc => ?_, fun χ hχS => ?_⟩
     · funext j
-      have := hok hc j j.2
+      have := hok hc j j.isLt
       rw [genTraj_eq_roundTraj] at this
       exact this
     · have := hχ χ hχS
@@ -1525,7 +1524,7 @@ theorem exists_fullCat_generators (S : StabCode ι) :
   rw [← hM]
   congr 2
   funext j
-  exact hgM j j.2
+  exact hgM j j.isLt
 
 /-- **Theorem 12.3 in Hilbert space, unconditionally.** Every stabilizer code `S` of distance at
 least `2 t + 1` has generators `g j ∈ S` (`j < m`) spanning its stabilizer such that the Shor EC
@@ -1862,8 +1861,8 @@ output frame and a number of faults, and the frame is in the stabilizer `V` of t
 there is no fault. -/
 def encFrame (V : Submodule F2 (Symp ι F2)) :
     PrepGadget ι {p : Symp ι F2 × ℕ // p.2 = 0 → p.1 ∈ V} where
-  out p := p.1.1
-  faults p := p.1.2
+  out p := p.val.1
+  faults p := p.val.2
 
 /-- **Section 13.1.1, error detection, as a circuit**: a non-fault-tolerant encoder `Pe` of the
 data block followed by `t` rounds of cat-state syndrome extraction of the generators of the full
@@ -1905,7 +1904,7 @@ theorem detectCircuit_hilbert_isPrep [Finite κs] [Finite Lc] [Fintype Le] {S T 
   have hG : ∀ j, ((C j).gadget Gc).IsMeasStep (C j).pauli t :=
     fun j => (C j).gadget_isMeasStep hGc
   obtain ⟨hP, hC⟩ := detectPrep_isPPP_isPCP (hat_le_dual_of_le hST hT) hT hM hG
-    (E := encFrame T.hat) fun φ h => φ.2 h
+    (E := encFrame T.hat) fun φ h => φ.property h
   refine Gadget.mem_prepSpace.1 (LocGadget.krausOp_mem_of_forall_pauli _
     (fun Pf hPf => Gadget.mem_prepSpace.2 ?_) hK a)
   obtain ⟨hF, h2, hval⟩ := applyGadget_pauli Pe Sum.inl_injective _ hPf

@@ -100,8 +100,8 @@ theorem corrects_iff {m : Type*} [Fintype m] (U : Encoder Q k) {𝓔 : Set (Matr
 /-- The orthogonal projector onto the code fixes the encoder: `Π U = U`. -/
 theorem projMatrix_mul [DecidableEq n] (U : Encoder Q k) :
     Q.projMatrix * U.toMatrix = U.toMatrix := by
-  refine Matrix.toLin'.injective (LinearMap.ext fun ψ ↦ ?_)
-  rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← mulVec_mulVec,
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun ψ ↦ ?_)
+  rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← mulVec_mulVec,
     Q.projMatrix_mulVec_of_mem (U.mulVec_mem ψ)]
 
 /-- Two encoders of the same code differ by a unitary on the logical space

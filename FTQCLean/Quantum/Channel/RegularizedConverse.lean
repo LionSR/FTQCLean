@@ -340,7 +340,7 @@ theorem blockExt_map_apply {k l R : Type} [Fintype k] (K : KrausFamily k l)
       ∑ i, ∑ a, ∑ a', K.op i b a * X (a, r) (a', r') * star (K.op i b' a') := by
   rw [IndependentNoise.blockExt_apply, KrausFamily.map_apply, Matrix.sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [mul_apply, conjTranspose_apply, blk, of_apply, Finset.sum_mul]
+  simp only [Matrix.mul_apply, conjTranspose_apply, blk, of_apply, Finset.sum_mul]
   exact Finset.sum_comm
 
 omit [DecidableEq α] [Fintype β] [DecidableEq β] in
@@ -695,12 +695,12 @@ theorem unflagChannel_op_none_mul_someIncl :
     unflagChannel.op none * someIncl (ZMod 2) = 1 := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [unflagChannel, someIncl, mul_apply, one_apply]
+    simp [unflagChannel, someIncl, Matrix.mul_apply]
 
 theorem unflagChannel_op_some_mul_someIncl (b : ZMod 2) :
     unflagChannel.op (some b) * someIncl (ZMod 2) = 0 := by
   ext a c
-  simp [unflagChannel, someIncl, mul_apply, Matrix.single_apply]
+  simp [unflagChannel, someIncl, Matrix.mul_apply, Matrix.single_apply]
 
 theorem isTP_unflagChannel : unflagChannel.IsTP := by
   rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect]
@@ -713,15 +713,15 @@ theorem isTP_unflagChannel : unflagChannel.IsTP := by
   rw [Fintype.sum_option, Matrix.add_apply, Matrix.sum_apply]
   simp only [unflagChannel, Option.elim_none, Option.elim_some]
   rcases o with _ | a <;> rcases o' with _ | a'
-  · simp only [mul_apply, conjTranspose_apply, Matrix.smul_apply, of_apply, Matrix.single_apply,
-      smul_eq_mul, one_apply_eq]
+  · simp only [Matrix.mul_apply, conjTranspose_apply, Matrix.smul_apply, of_apply,
+      Matrix.single_apply, smul_eq_mul, one_apply_eq]
     simp [Complex.conj_ofReal]
     linear_combination h2
-  · simp [mul_apply, conjTranspose_apply, Matrix.single_apply]
-  · simp [mul_apply, conjTranspose_apply, Matrix.single_apply]
-  · simp only [mul_apply, conjTranspose_apply, Matrix.smul_apply, of_apply, Matrix.single_apply,
-      smul_eq_mul]
-    simp [one_apply]
+  · simp [Matrix.mul_apply, conjTranspose_apply, Matrix.single_apply]
+  · simp [Matrix.mul_apply, conjTranspose_apply, Matrix.single_apply]
+  · simp only [Matrix.mul_apply, conjTranspose_apply, Matrix.smul_apply, of_apply,
+      Matrix.single_apply, smul_eq_mul]
+    simp [Matrix.one_apply]
 
 /-- **The depolarizing channel is a degraded erasure channel**: erasing with probability
 `4p/3` and then replacing the flag by the maximally mixed state is `D_p`. -/
@@ -750,9 +750,9 @@ theorem map_unflagChannel_comp_erasureChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p 
     unflagChannel_op_none_mul_someIncl, unflagChannel_op_some_mul_someIncl, Matrix.zero_mul,
     conjTranspose_one, Matrix.one_mul, Matrix.mul_one, smul_zero, zero_add]
   refine qubit_ext ?_ ?_ ?_ ?_ <;>
-    simp [unflagChannel, mul_apply, Matrix.single_apply, Fintype.sum_option, F2.sum_univ_two,
+    simp [unflagChannel, Matrix.mul_apply, Matrix.single_apply, Fintype.sum_option, F2.sum_univ_two,
       trace, Complex.conj_ofReal] <;>
-    ring_nf <;> (try rw [hsq]) <;> ring
+    ring_nf <;> rw [hsq] <;> ring
 
 /-- **An upper bound on the quantum capacity of the depolarizing channel**:
 `Q(D_p) ≤ max(0, 1 - 8p/3)` for `0 ≤ p ≤ 3/4`, since `D_p` is a degraded erasure channel
@@ -1317,7 +1317,7 @@ theorem ptrL_eaInput (M K : ℕ) [NeZero M] [NeZero K] :
       reindex_apply_apply, kroneckerMap_apply]
   simp only [hz, maxEntState_apply, Fintype.card_fin, ← Finset.sum_mul_sum]
   simp only [ite_and, Finset.mem_univ, ite_true, Finset.sum_ite_eq']
-  simp only [Matrix.smul_apply, one_apply, Prod.mk.injEq]
+  simp only [Matrix.smul_apply, Matrix.one_apply, Prod.mk.injEq]
   by_cases h1 : r = r' <;> by_cases h2 : t = t' <;> simp [h1, h2, mul_comm]
 
 /-- The entropy of the maximally mixed state of dimension `d` is `log d`. -/
@@ -1379,7 +1379,7 @@ theorem two_mul_log_le_refMutualInfo [Nonempty α] (C : EACode N n M K) (hN : N.
     have : ∀ r : Fin M, ∑ b, C.output (b, (t, r)) (b, (t', r)) =
         (((K * M : ℕ) : ℝ)⁻¹ • (1 : Matrix (Fin K × Fin M) (Fin K × Fin M) ℂ)) (t, r) (t', r) :=
       fun r ↦ by rw [← C.ptrL_output hN]; rfl
-    simp only [this, Matrix.smul_apply, one_apply, Prod.mk.injEq, and_true,
+    simp only [this, Matrix.smul_apply, Matrix.one_apply, Prod.mk.injEq, and_true,
       Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Complex.real_smul]
     have hM : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne M)
     have hK : (K : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne K)

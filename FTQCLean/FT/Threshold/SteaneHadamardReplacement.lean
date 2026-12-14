@@ -117,6 +117,7 @@ private theorem coordinate_act (e k : Shift) {ψ : Ket} (hψ : ψ ∈ code.codeS
       rw [← decode_shift e, ← decode_shift k, he]
     · rintro rfl
       rfl
+  rw [coordinate, LinearMap.smul_apply, LinearMap.comp_apply]
   change (amplitude (sample e))⁻¹ • frame _ (perfect _ (act (xz _ _) ψ)) = _
   rw [perfect_pauli _ _ _ hψ]
   change _ • frame _ ((if (sample e).reports = (sample k).reports then _ else _) • _) = _
@@ -128,8 +129,9 @@ private theorem coordinate_act (e k : Shift) {ψ : Ket} (hψ : ψ ∈ code.codeS
   · simp [hk]
 
 private theorem coordinate_mem (e : Shift) {ψ d : Ket} (hψ : ψ ∈ code.codeSpace)
-    (hd : d ∈ errorSpan ψ) : coordinate e d ∈ ℂ ∙ ψ :=
-  (ℂ ∙ ψ).smul_mem _ (corrected_perfect (sample e) hψ hd)
+    (hd : d ∈ errorSpan ψ) : coordinate e d ∈ ℂ ∙ ψ := by
+  rw [coordinate, LinearMap.smul_apply, LinearMap.comp_apply]
+  exact (ℂ ∙ ψ).smul_mem _ (corrected_perfect (sample e) hψ hd)
 
 private noncomputable def reassemble : Ket →ₗ[ℂ] Ket :=
   ∑ e : Shift, (Pauli.toMatrix e.pauli).mulVecLin.comp (coordinate e)

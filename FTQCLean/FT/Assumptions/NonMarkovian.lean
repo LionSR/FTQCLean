@@ -268,7 +268,8 @@ variable {R : Type*} [CommSemiring R] {J : Type*} [Fintype J] [DecidableEq J] {A
 
 /-- Summing a multilinear map over the fault paths `F` that contain `P` and avoid `Q`, with `D`
 on `F` and `G` off `F`, gives its value at `D` on `P`, `G` on `Q` and `D + G` elsewhere. -/
-theorem sum_piecewise_subset_disjoint (M : MultilinearMap R (fun _ : J => A) B) (D G : J → A)
+theorem sum_piecewise_subset_disjoint (M : MultilinearMap (RingHom.id R) (fun _ : J => A) B)
+    (D G : J → A)
     {P Q : Finset J} (hPQ : Disjoint P Q) :
     ∑ F with P ⊆ F ∧ Disjoint F Q, M (F.piecewise D G) =
       M (fun j => if j ∈ P then D j else if j ∈ Q then G j else D j + G j) := by
@@ -318,12 +319,13 @@ theorem mem_block {loc : J → Loc} {l : Loc} {j : J} : j ∈ block loc l ↔ lo
 fine-grained locations of `F`, and the identity at all other fine-grained locations
 (Gottesman, eqs. (15.46)-(15.49), pp. 310-311). Outside `Ω` it performs the fault-free
 evolution. -/
-def fineWeight (M : MultilinearMap ℂ (fun _ : J => A) A) (loc : J → Loc) (X : J → A)
+def fineWeight (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A) (loc : J → Loc) (X : J → A)
     (Ω : Finset Loc) : A :=
   ∑ F : Finset J with F.image loc = Ω, M (F.piecewise (fun j => X j - 1) 1)
 
 /-- The `W_Ω` sum to the actual evolution: `U = ∑ Ω, W_Ω` (Gottesman, eq. (15.39)). -/
-theorem sum_fineWeight [Fintype Loc] (M : MultilinearMap ℂ (fun _ : J => A) A) (loc : J → Loc)
+theorem sum_fineWeight [Fintype Loc] (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
+    (loc : J → Loc)
     (X : J → A) :
     ∑ Ω, fineWeight M loc X Ω = M X := by
   unfold fineWeight
@@ -341,7 +343,7 @@ theorem piecewise_eq_one_of_loc_notMem {loc : J → Loc} {X : J → A} {F : Fins
   simp [Finset.piecewise, hjF]
 
 /-- The sum of the `W_Ξ` over the fault paths containing `S`. -/
-theorem sum_superset_fineWeight [Fintype Loc] (M : MultilinearMap ℂ (fun _ : J => A) A)
+theorem sum_superset_fineWeight [Fintype Loc] (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (loc : J → Loc) (X : J → A) (S : Finset Loc) :
     ∑ Ω with S ⊆ Ω, fineWeight M loc X Ω =
       ∑ F : Finset J with S ⊆ F.image loc, M (F.piecewise (fun j => X j - 1) 1) := by
@@ -361,7 +363,7 @@ theorem sum_superset_fineWeight [Fintype Loc] (M : MultilinearMap ℂ (fun _ : J
 
 /-- The first fine-grained fault chosen in each location of `S`. -/
 def firstSet (S : Finset Loc) (f : ∀ l ∈ S, J) : Finset J :=
-  S.attach.image fun l => f l.1 l.2
+  S.attach.image fun l => f l.val l.property
 
 /-- The fine-grained locations of `S` before the chosen first fault of their location. -/
 def beforeSet (loc : J → Loc) (S : Finset Loc) (f : ∀ l ∈ S, J) : Finset J :=
@@ -383,7 +385,8 @@ pp. 310-311). The sum over the detailed fault paths `F` with faults in every loc
 splits according to the first fault `f l` in each location `l ∈ S`: before it the interaction
 is absent, at it the insertion `D` occurs, and after it, as in the locations outside `S`, the
 full interaction `D + 1` acts. -/
-theorem sum_superset_eq_sum_pi (M : MultilinearMap ℂ (fun _ : J => A) A) (loc : J → Loc)
+theorem sum_superset_eq_sum_pi (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
+    (loc : J → Loc)
     (D : J → A) (S : Finset Loc) :
     ∑ F : Finset J with S ⊆ F.image loc, M (F.piecewise D 1) =
       ∑ f ∈ S.pi (block loc), M (fun j => if j ∈ firstSet S f then D j
@@ -466,7 +469,7 @@ If the evolution `M` is contractive in each fine-grained factor, for instance a 
 unitaries, and every interaction factor `X j` is a contraction, then the sum over the detailed
 fault paths with faults in every location of `S` has norm at most
 `∏ l ∈ S, ∑ j ∈ block l, ‖X j - 1‖`. -/
-theorem norm_sum_superset_le [NormOneClass A] (M : MultilinearMap ℂ (fun _ : J => A) A)
+theorem norm_sum_superset_le [NormOneClass A] (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) (loc : J → Loc) (X : J → A) (hX : ∀ j, ‖X j‖ ≤ 1)
     (S : Finset Loc) :
     ‖∑ F : Finset J with S ⊆ F.image loc, M (F.piecewise (fun j => X j - 1) 1)‖ ≤
@@ -475,10 +478,10 @@ theorem norm_sum_superset_le [NormOneClass A] (M : MultilinearMap ℂ (fun _ : J
   refine (norm_sum_le _ _).trans (sum_le_sum fun f hf => (hM _).trans ?_)
   set y : J → A := fun j => if j ∈ firstSet S f then X j - 1
     else if j ∈ beforeSet loc S f then 1 else X j - 1 + 1
-  have hinj : ∀ a ∈ S.attach, ∀ b ∈ S.attach, f a.1 a.2 = f b.1 b.2 → a = b := by
+  have hinj : ∀ a ∈ S.attach, ∀ b ∈ S.attach, f a.val a.property = f b.val b.property → a = b := by
     intro a _ b _ hab
-    have ha := loc_of_mem_pi hf a.1 a.2
-    have hb := loc_of_mem_pi hf b.1 b.2
+    have ha := loc_of_mem_pi hf a.val a.property
+    have hb := loc_of_mem_pi hf b.val b.property
     exact Subtype.ext (by rw [← ha, ← hb, hab])
   calc ∏ j, ‖y j‖ ≤ ∏ j, (if j ∈ firstSet S f then ‖X j - 1‖ else 1) := by
         refine prod_le_prod₀ (fun j _ => norm_nonneg _) fun j _ => ?_
@@ -489,11 +492,12 @@ theorem norm_sum_superset_le [NormOneClass A] (M : MultilinearMap ℂ (fun _ : J
         · rw [sub_add_cancel]
           exact hX j
     _ = ∏ j ∈ firstSet S f, ‖X j - 1‖ := by rw [prod_ite_mem, univ_inter]
-    _ = ∏ l ∈ S.attach, ‖X (f l.1 l.2) - 1‖ := prod_image hinj
+    _ = ∏ l ∈ S.attach, ‖X (f l.val l.property) - 1‖ := prod_image hinj
 
 /-- `W_Ω` is the superset sum over `Ω` of the evolution with the interaction switched off
 outside `Ω`. -/
-theorem fineWeight_eq (M : MultilinearMap ℂ (fun _ : J => A) A) (loc : J → Loc) (X : J → A)
+theorem fineWeight_eq (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A) (loc : J → Loc)
+    (X : J → A)
     (Ω : Finset Loc) :
     fineWeight M loc X Ω = ∑ F : Finset J with Ω ⊆ F.image loc,
       M (F.piecewise (fun j => (if loc j ∈ Ω then X j else 1) - 1) 1) := by
@@ -522,7 +526,7 @@ theorem fineWeight_eq (M : MultilinearMap ℂ (fun _ : J => A) A) (loc : J → L
 
 /-- **The fault-path operators are small** (Gottesman, Lemma 15.6, eq. (15.40), with the
 bound (15.54) before the limit `δ → 0`). -/
-theorem norm_fineWeight_le [NormOneClass A] (M : MultilinearMap ℂ (fun _ : J => A) A)
+theorem norm_fineWeight_le [NormOneClass A] (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A)
     (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) (loc : J → Loc) (X : J → A) (hX : ∀ j, ‖X j‖ ≤ 1)
     (Ω : Finset Loc) :
     ‖fineWeight M loc X Ω‖ ≤ ∏ l ∈ Ω, ∑ j ∈ block loc l, ‖X j - 1‖ := by
@@ -540,7 +544,8 @@ paths containing a given one are bounded: the weight is locally bounded with the
 `∑ j ∈ block l, ‖X j - 1‖` at the location `l`. The bath may have memory: nothing is assumed of
 it beyond the contractivity of the evolution. -/
 theorem isLocallyBounded_fineWeight [Fintype Loc] [NormOneClass A]
-    (M : MultilinearMap ℂ (fun _ : J => A) A) (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) (loc : J → Loc)
+    (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A) (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖)
+    (loc : J → Loc)
     (X : J → A) (hX : ∀ j, ‖X j‖ ≤ 1) :
     IsLocallyBounded (fineWeight M loc X) fun l => ∑ j ∈ block loc l, ‖X j - 1‖ := by
   intro S
@@ -560,7 +565,7 @@ ideal evolution of system and bath during the step `k` (for instance
 `exp (-i H_S δ) exp (-i H_B δ)`), and `y k` the interaction of the system with the bath
 (Gottesman, eqs. (15.43)-(15.47), p. 310). -/
 noncomputable def interleavedProduct (K : ℕ) (G : Fin K → A) :
-    MultilinearMap ℂ (fun _ : Fin K => A) A :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : Fin K => A) A :=
   (MultilinearMap.mkPiAlgebraFin ℂ K A).compLinearMap fun k => LinearMap.mulLeft ℂ (G k)
 
 theorem interleavedProduct_apply (K : ℕ) (G : Fin K → A) (y : Fin K → A) :
@@ -606,7 +611,8 @@ on `m` qubits lasting one time unit), then the fault-path weights are locally bo
 rate `N δ η exp (δ η)`, which tends to `m η` as `δ → 0` (Gottesman, eqs. (15.40) and (15.54)). -/
 theorem isLocallyBounded_fineWeight_exp {J Loc : Type*} [Fintype J] [LinearOrder J]
     [Fintype Loc] [DecidableEq Loc] [NormOneClass A] [CompleteSpace A]
-    (M : MultilinearMap ℂ (fun _ : J => A) A) (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) (loc : J → Loc)
+    (M : MultilinearMap (RingHom.id ℂ) (fun _ : J => A) A) (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖)
+    (loc : J → Loc)
     (H : J → A) {δ η : ℝ} (hδ : 0 ≤ δ) (hη0 : 0 ≤ η) (hH : ∀ j, ‖H j‖ ≤ η)
     (hX : ∀ j, ‖NormedSpace.exp ((-(δ : ℂ) * Complex.I) • H j)‖ ≤ 1) {N : ℕ}
     (hN : ∀ l, #(block loc l) ≤ N) :
@@ -715,16 +721,16 @@ theorem sum_pow_le_prod {ι : Type*} (T : Finset ι) (R : ι → Finset Loc)
     exact congrFun (congrFun h i) hi
   calc ∑ Υ ∈ (T.biUnion R).powerset with ∀ i ∈ T, t + 1 ≤ #(Υ ∩ R i), x ^ #Υ
       = ∑ Υ ∈ (T.biUnion R).powerset with ∀ i ∈ T, t + 1 ≤ #(Υ ∩ R i),
-          ∏ i ∈ T.attach, x ^ #(φ Υ i.1 i.2) := by
+          ∏ i ∈ T.attach, x ^ #(φ Υ i.val i.property) := by
         refine sum_congr rfl fun Υ hΥ => ?_
         rw [hcard Υ (mem_filter.mp hΥ).1, ← prod_pow_eq_pow_sum]
         exact (prod_attach T fun i => x ^ #(Υ ∩ R i)).symm
     _ = ∑ g ∈ ((T.biUnion R).powerset.filter fun Υ => ∀ i ∈ T, t + 1 ≤ #(Υ ∩ R i)).image φ,
-          ∏ i ∈ T.attach, x ^ #(g i.1 i.2) :=
-        (sum_image (f := fun g : ∀ i ∈ T, Finset Loc => ∏ i ∈ T.attach, x ^ #(g i.1 i.2))
+          ∏ i ∈ T.attach, x ^ #(g i.val i.property) :=
+        (sum_image (f := fun g : ∀ i ∈ T, Finset Loc => ∏ i ∈ T.attach, x ^ #(g i.val i.property))
           hinj).symm
     _ ≤ ∑ g ∈ T.pi fun i => (R i).powerset.filter fun Y => t + 1 ≤ #Y,
-          ∏ i ∈ T.attach, x ^ #(g i.1 i.2) := by
+          ∏ i ∈ T.attach, x ^ #(g i.val i.property) := by
         refine sum_le_sum_of_subset_of_nonneg ?_ fun g _ _ => prod_nonneg fun i _ =>
           pow_nonneg hx _
         intro g hg

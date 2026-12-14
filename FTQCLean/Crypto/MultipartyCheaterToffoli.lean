@@ -109,7 +109,7 @@ theorem fSite_neg_mul_fSite {χ : AddChar F ℂ} (hχ : χ ≠ 1) {c : F} (hc : 
     simp
   have hperm : Qudit.permMatrix (toffoliPerm ((0 : F) / c)) = 1 := by
     ext y x
-    rw [Qudit.permMatrix_apply, one_apply]
+    rw [Qudit.permMatrix_apply, Matrix.one_apply]
     have hiff : y = toffoliPerm ((0 : F) / c) x ↔ y = x := by
       rw [eq_toffoliPerm_iff, zero_div, zero_mul, zero_mul, add_zero]
       constructor
@@ -147,8 +147,8 @@ def jSite (w : Fin 3 → F) : Matrix (SiteReg F) (SiteReg F) ℂ :=
 theorem sum_conjTranspose_jSite_mul :
     ∑ w : Fin 3 → F, (jSite w)ᴴ * jSite w = (1 : Matrix (SiteReg F) (SiteReg F) ℂ) := by
   ext ⟨d', z'⟩ ⟨d, z⟩
-  rw [Matrix.sum_apply, one_apply]
-  simp only [mul_apply, conjTranspose_apply, jSite, of_apply, apply_ite star, star_one,
+  rw [Matrix.sum_apply, Matrix.one_apply]
+  simp only [Matrix.mul_apply, conjTranspose_apply, jSite, of_apply, apply_ite star, star_one,
     star_zero, ite_mul, one_mul, zero_mul]
   have hterm : ∀ w : Fin 3 → F, (∑ p : SiteReg F,
       if p.1 = d' ∧ p.2 = 0 ∧ z' = w + d' then
@@ -386,7 +386,7 @@ theorem piKron_qSite (χ : AddChar F ℂ) (A : Fin 3 → Fin 3 → F) (β : Fin 
       transversalQuad χ r r A β ⊗ₖ (1 : Matrix (Fin 3 → ι → F) (Fin 3 → ι → F) ℂ) := by
   ext p' p
   rw [submatrix_apply, piKronecker_apply, kroneckerMap_apply, transversalQuad, diagonal_apply,
-    one_apply]
+    Matrix.one_apply]
   simp only [qSite, diagonal_apply, toPlayers_apply]
   rw [Finset.prod_ite_zero]
   have hiff : (∀ i ∈ (univ : Finset ι), (fun b => p'.1 b i, fun b => p'.2 b i) =
@@ -411,9 +411,9 @@ theorem piKron_fSite (χ : AddChar F ℂ) (c : ι → F) :
       blockOp 2 (transversalFourier χ c) ⊗ₖ
         (1 : Matrix (Fin 3 → ι → F) (Fin 3 → ι → F) ℂ) := by
   ext p' p
-  rw [submatrix_apply, piKronecker_apply, kroneckerMap_apply, one_apply]
+  rw [submatrix_apply, piKronecker_apply, kroneckerMap_apply, Matrix.one_apply]
   simp only [toPlayers_apply, onData, kroneckerMap_apply, fSite, blockOp, of_apply,
-    logicalFourier, one_apply, transversalFourier_apply]
+    logicalFourier, Matrix.one_apply, transversalFourier_apply]
   have hloc : ∀ i, ((if ∀ b, b ≠ 2 → p'.1 b i = p.1 b i then
         χ (c i * p.1 2 i * p'.1 2 i) else 0) *
       if (fun b => p'.2 b i) = (fun b => p.2 b i) then (1 : ℂ) else 0) =
@@ -941,7 +941,7 @@ theorem catProj_submatrix_eq [Nonempty ι] {ψ : AddChar F ℂ} (hψ : ψ ≠ 1)
   rw [hP, ← hW.mul_conjTranspose_eq hψ le_rfl hlab hiso]
   ext x x'
   rw [submatrix_apply, catProj, Matrix.smul_apply, vecMulVec_apply, Pi.star_apply,
-    star_catState, catState_curry, catState_curry, mul_apply, Fintype.sum_unique]
+    star_catState, catState_curry, catState_curry, Matrix.mul_apply, Fintype.sum_unique]
   simp only [conjTranspose_apply, labelMat, of_apply, and_true, apply_ite star, star_zero,
     smul_eq_mul]
   have hc := eq_inv_of_mul_eq_one_left hnorm

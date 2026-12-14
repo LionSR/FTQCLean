@@ -240,9 +240,9 @@ noncomputable def advP (lv : ILevel A) (hg : IGood A lv) (hH : ∀ κ s, lv.hadK
   w_nonneg := ν.w_nonneg
   w_sum := ν.w_sum
   path := ν.path
-  real i := ⟨fun _ => (ν.real i).1, fun _ => (ν.real i).2, by
-    exact (congrArg IsProbDist (plaw_const lv hg (ν.real i).1)).mpr
-      (PBot.isProbDist_physLaw A.C.readout (bA_good hg) (ν.real i).1)⟩
+  real i := ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
+    exact (congrArg IsProbDist (plaw_const lv hg (ν.real i).val)).mpr
+      (PBot.isProbDist_physLaw A.C.readout (bA_good hg) (ν.real i).val)⟩
   rate := ν.rate
   sum_superset_le := ν.sum_superset_le
 
@@ -251,7 +251,7 @@ theorem advP_out (lv : ILevel A) (hg : IGood A lv) (hH : ∀ κ s, lv.hadK κ s 
     (advP lv hg hH ν).out = ν.out := by
   funext x
   refine Finset.sum_congr rfl fun i _ => ?_
-  exact congrArg (ν.w i * ·) (congrFun (plaw_const lv hg (ν.real i).1) x)
+  exact congrArg (ν.w i * ·) (congrFun (plaw_const lv hg (ν.real i).val) x)
 
 end Bottom
 
@@ -280,7 +280,7 @@ theorem adaptive_phys_statDist_le (hA : HFree A) {ρ : Matrix (A.C.Q → F2) (A.
     (ν : AdvNoise ((bA (ilevel A ρ l)).pnoisy A.C.readout (bA_good (igood_level hρ l))) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
     totalVariationDistance (fun x => ∑ i, ν.w i * (bA (ilevel A ρ l)).physLaw A.C.readout (ν.real
-        i).1 x)
+        i).val x)
       (A.adaptLaw ρ) ≤ Fintype.card A.C.L *
         (towerThreshold * (3 * failBound 51 1 pZ pX / towerThreshold) ^ (2 ^ l)) := by
   have h := adaptive_statDist_le hA hρ hZ hX hreg l

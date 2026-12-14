@@ -540,7 +540,7 @@ noncomputable def readRef (S : Finset (Fin n)) :
     ManyBody.RegionConfig (codeSite enc) (dataSites Sᶜ ∪ refSite) →
       ({i // i ∉ S} → α) × Fin M :=
   fun c ↦ (fun i ↦ (Fintype.equivFin α).symm
-      (c ⟨Sum.inl i.1, by simp [dataSites, refSite, i.2]⟩),
+      (c ⟨Sum.inl i.val, by simp [dataSites, refSite, i.property]⟩),
     c ⟨Sum.inr false, by simp [refSite]⟩)
 
 /-- Reading the erased inputs and the environment off a configuration of the complement of
@@ -549,7 +549,7 @@ noncomputable def readEnv (S : Finset (Fin n)) :
     ManyBody.ComplConfig (codeSite enc) (dataSites Sᶜ ∪ refSite) →
       ({i // i ∈ S} → α) × enc.Index :=
   fun y ↦ (fun i ↦ (Fintype.equivFin α).symm
-      (y ⟨Sum.inl i.1, by simp [dataSites, refSite, i.2]⟩),
+      (y ⟨Sum.inl i.val, by simp [dataSites, refSite, i.property]⟩),
     (Fintype.equivFin enc.Index).symm (y ⟨Sum.inr true, by simp [dataSites, refSite]⟩))
 
 omit [DecidableEq α] in
@@ -707,7 +707,7 @@ theorem disjoint_dataSites_refSite (T : Finset (Fin n)) : Disjoint (dataSites T)
 /-- Reading the unerased inputs off a configuration of the region `B`. -/
 noncomputable def readData (S : Finset (Fin n)) :
     ManyBody.RegionConfig (codeSite enc) (dataSites Sᶜ) → ({i // i ∉ S} → α) :=
-  fun b i ↦ (Fintype.equivFin α).symm (b ⟨Sum.inl i.1, by simp [dataSites, i.2]⟩)
+  fun b i ↦ (Fintype.equivFin α).symm (b ⟨Sum.inl i.val, by simp [dataSites, i.property]⟩)
 
 /-- Reading the reference off a configuration of its site. -/
 def readR : ManyBody.RegionConfig (codeSite enc) (refSite (n := n)) → Fin M :=
@@ -741,7 +741,7 @@ theorem readRef_regionUnionEquiv_symm (S : Finset (Fin n))
     readRef enc S ((ManyBody.regionUnionEquiv (disjoint_dataSites_refSite Sᶜ)).symm (b, c)) =
       (readData enc S b, readR enc c) := by
   refine Prod.ext (funext fun i ↦ ?_) ?_
-  · have h1 : (Sum.inl i.1 : Fin n ⊕ Bool) ∈ dataSites Sᶜ := by simp [dataSites, i.2]
+  · have h1 : (Sum.inl i.val : Fin n ⊕ Bool) ∈ dataSites Sᶜ := by simp [dataSites, i.property]
     simp only [readRef, readData, ManyBody.regionUnionEquiv, Equiv.coe_fn_symm_mk]
     rw [dite_eq_left h1]
   · have h1 : (Sum.inr false : Fin n ⊕ Bool) ∉ dataSites Sᶜ := by simp [dataSites]

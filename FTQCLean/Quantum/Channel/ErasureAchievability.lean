@@ -138,7 +138,7 @@ def flagSet (y : ι → Option α) : Finset ι :=
 
 /-- The unflagged values of an output configuration. -/
 def flagValues (y : ι → Option α) : {i // i ∉ flagSet y} → α :=
-  fun i ↦ (y i).get (Option.isSome_iff_ne_none.2 (by simpa [flagSet] using i.2))
+  fun i ↦ (y i).get (Option.isSome_iff_ne_none.2 (by simpa [flagSet] using i.property))
 
 /-- Every output configuration is flagged, on its set of flags. -/
 theorem flagConfig_flagValues (y : ι → Option α) :
@@ -165,7 +165,7 @@ variable [Fintype α]
 theorem conjTranspose_flagEmbed_mul_self (S : Finset ι) :
     (flagEmbed (α := α) S)ᴴ * flagEmbed (α := α) S = 1 := by
   ext z w
-  simp only [mul_apply, conjTranspose_apply, flagEmbed_apply, one_apply]
+  simp only [Matrix.mul_apply, conjTranspose_apply, flagEmbed_apply, Matrix.one_apply]
   simp only [KrausFamily.star_ite_one_zero, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true]
   by_cases h : z = w
@@ -175,7 +175,7 @@ theorem conjTranspose_flagEmbed_mul_self (S : Finset ι) :
 theorem conjTranspose_flagEmbed_mul_of_ne {S T : Finset ι} (h : S ≠ T) :
     (flagEmbed (α := α) S)ᴴ * flagEmbed (α := α) T = 0 := by
   ext z w
-  simp only [mul_apply, conjTranspose_apply, flagEmbed_apply, Matrix.zero_apply]
+  simp only [Matrix.mul_apply, conjTranspose_apply, flagEmbed_apply, Matrix.zero_apply]
   simp only [KrausFamily.star_ite_one_zero, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true]
   exact ite_eq_right_iff.2 fun h' ↦ absurd (eq_of_flagConfig_eq h') h
@@ -184,8 +184,8 @@ theorem conjTranspose_flagEmbed_mul_of_ne {S T : Finset ι} (h : S ≠ T) :
 theorem sum_flagEmbed_mul_conjTranspose :
     ∑ S : Finset ι, flagEmbed (α := α) S * (flagEmbed S)ᴴ = 1 := by
   ext y y'
-  simp only [Matrix.sum_apply, mul_apply, conjTranspose_apply, flagEmbed_apply, one_apply,
-    KrausFamily.star_ite_one_zero, mul_ite, mul_one, mul_zero]
+  simp only [Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, flagEmbed_apply,
+    Matrix.one_apply, KrausFamily.star_ite_one_zero, mul_ite, mul_one, mul_zero]
   have key : ∀ S : Finset ι, ∀ z : {i // i ∉ S} → α,
       (if y' = flagConfig S z then (if y = flagConfig S z then (1 : ℂ) else 0) else 0) =
         if y = y' then (if y = flagConfig S z then 1 else 0) else 0 := by
@@ -234,7 +234,7 @@ theorem erasureChannel_map_single_apply {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1)
         Matrix.single (some a) (some a') 1 := by
       ext c c'
       rcases c with _ | c <;> rcases c' with _ | c' <;>
-        simp [someIncl, mul_apply, Matrix.single_apply, conjTranspose_apply, ite_and,
+        simp [someIncl, Matrix.mul_apply, Matrix.single_apply, conjTranspose_apply, ite_and,
           Finset.sum_ite_eq, eq_comm]
       split_ifs <;> rfl
     rw [this, Matrix.single_apply]
@@ -271,7 +271,7 @@ theorem flagEmbed_mul_single_mul (S : Finset ι) (z z' : {i // i ∉ S} → α) 
     flagEmbed (α := α) S * Matrix.single z z' (1 : ℂ) * (flagEmbed (α := α) S)ᴴ =
       Matrix.single (flagConfig S z) (flagConfig S z') 1 := by
   ext y y'
-  simp only [mul_apply, flagEmbed_apply, Matrix.single_apply, conjTranspose_apply,
+  simp only [Matrix.mul_apply, flagEmbed_apply, Matrix.single_apply, conjTranspose_apply,
     KrausFamily.star_ite_one_zero, ite_and, mul_ite, mul_one, mul_zero]
   simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   rw [Finset.sum_eq_single z' (fun w _ hw ↦ by simp [Ne.symm hw]) (by simp)]

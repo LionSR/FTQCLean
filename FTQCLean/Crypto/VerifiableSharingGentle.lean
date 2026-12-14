@@ -107,7 +107,7 @@ theorem exists_sum_eq_of_mulVec_mem {V : Matrix n K ℂ} {𝓔 : Set (Matrix n n
   have h := fun x : n => Submodule.mem_span_set'.1 (hP (Pi.single x 1))
   choose c f g hfg using h
   have hg : ∀ x (i : Fin (c x)), ∃ E ∈ 𝓔, ∃ ψ : K → ℂ, (g x i : n → ℂ) = E *ᵥ (V *ᵥ ψ) :=
-    fun x i => (g x i).2
+    fun x i => (g x i).property
   choose E hE ψ hψ using hg
   refine ⟨c, fun j => E j.1 j.2, fun j => f j.1 j.2 • vecMulVec (ψ j.1 j.2) (Pi.single j.1 1),
     fun j => hE _ _, ?_⟩
@@ -295,7 +295,7 @@ theorem partialTraceRight_projVec (P : Matrix n n ℂ) (ψ : n × n → ℂ) :
       P * partialTraceRight (vecMulVec ψ (star ψ)) * Pᴴ := by
   ext a a'
   simp only [partialTraceRight_apply, vecMulVec_apply, projVec, Pi.star_apply, star_sum,
-    star_mul', mul_apply, conjTranspose_apply, Finset.sum_mul, Finset.mul_sum]
+    star_mul', Matrix.mul_apply, conjTranspose_apply, Finset.sum_mul, Finset.mul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun x _ => ?_
   rw [Finset.sum_comm]
@@ -306,7 +306,7 @@ theorem partialTraceRight_projVec (P : Matrix n n ℂ) (ψ : n × n → ℂ) :
 omit [DecidableEq n] in
 theorem star_dotProduct_projVec (P : Matrix n n ℂ) (ψ : n × n → ℂ) :
     star ψ ⬝ᵥ projVec P ψ = (P * partialTraceRight (vecMulVec ψ (star ψ))).trace := by
-  simp only [dotProduct, projVec, Pi.star_apply, Matrix.trace, Matrix.diag, mul_apply,
+  simp only [dotProduct, projVec, Pi.star_apply, Matrix.trace, Matrix.diag, Matrix.mul_apply,
     partialTraceRight_apply, vecMulVec_apply, Fintype.sum_prod_type, Finset.mul_sum]
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [Finset.sum_comm]

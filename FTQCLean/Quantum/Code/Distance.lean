@@ -91,7 +91,7 @@ distance at least `d + 1` exactly when it detects every `d`-site error. -/
 theorem distGE_succ_iff_siteErrors_le {Q : QCode (∀ i, X i)} {d : ℕ} :
     DistGE Q (d + 1) ↔ ManyBody.weightAtMostOperators X d ≤ detectable Q := by
   constructor
-  · exact fun h ↦ iSup_le fun S ↦ h S (Nat.lt_succ_of_le S.2)
+  · exact fun h ↦ iSup_le fun S ↦ h S (Nat.lt_succ_of_le S.property)
   · exact fun h S hS E hE ↦ h (ManyBody.IsSupportedOn.mem_weightAtMostOperators hE
       (Nat.lt_succ_iff.mp hS))
 
@@ -149,7 +149,7 @@ not detectable (Gottesman, Definition 2.3, p. 37). It is `⊤` when every operat
 detectable, which is the case exactly for codes of dimension at most one; the book leaves the
 distance of such codes undefined, and no statement of the book about general codes uses it. -/
 noncomputable def distance (Q : QCode (∀ i, X i)) : ℕ∞ :=
-  ⨅ E : {E : Matrix (∀ i, X i) (∀ i, X i) ℂ // E ∉ detectable Q}, (E.1.opWeight : ℕ∞)
+  ⨅ E : {E : Matrix (∀ i, X i) (∀ i, X i) ℂ // E ∉ detectable Q}, (E.val.opWeight : ℕ∞)
 
 /-- `d ≤ distance Q` exactly when `Q` has distance at least `d`. -/
 theorem le_distance_iff {Q : QCode (∀ i, X i)} {d : ℕ} :
@@ -159,7 +159,7 @@ theorem le_distance_iff {Q : QCode (∀ i, X i)} {d : ℕ} :
   · intro h E hE
     by_contra hmem
     exact absurd (Nat.cast_le.mp (h ⟨E, hmem⟩)) (not_le.mpr hE)
-  · exact fun h E ↦ Nat.cast_le.mpr (not_lt.mp fun hlt ↦ E.2 (h E.1 hlt))
+  · exact fun h E ↦ Nat.cast_le.mpr (not_lt.mp fun hlt ↦ E.property (h E.val hlt))
 
 omit [∀ i, DecidableEq (X i)] in
 /-- On a code of dimension at most one every operator is detectable: every sesquilinear form
@@ -169,12 +169,12 @@ theorem mem_detectable_of_finrank_le_one {Q : QCode (∀ i, X i)}
     E ∈ detectable Q := by
   obtain ⟨v, hv⟩ := finrank_le_one_iff.mp hQ
   refine mem_detectable_iff_diag.mpr
-    ⟨(star v.1 ⬝ᵥ (E *ᵥ v.1)) / (star v.1 ⬝ᵥ v.1), fun ψ hψ ↦ ?_⟩
+    ⟨(star v.val ⬝ᵥ (E *ᵥ v.val)) / (star v.val ⬝ᵥ v.val), fun ψ hψ ↦ ?_⟩
   obtain ⟨a, ha⟩ := hv ⟨ψ, hψ⟩
-  obtain rfl : a • v.1 = ψ := congrArg Subtype.val ha
-  by_cases h0 : v.1 = 0
+  obtain rfl : a • v.val = ψ := congrArg Subtype.val ha
+  by_cases h0 : v.val = 0
   · simp [h0]
-  have hne : star v.1 ⬝ᵥ v.1 ≠ 0 := fun h ↦ h0 (star_dotProduct_self_eq_zero.mp h)
+  have hne : star v.val ⬝ᵥ v.val ≠ 0 := fun h ↦ h0 (star_dotProduct_self_eq_zero.mp h)
   simp only [star_smul, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul]
   field_simp
 
@@ -182,7 +182,7 @@ omit [∀ i, DecidableEq (X i)] in
 /-- A code of dimension at most one has distance `⊤`: every operator is detectable. -/
 theorem distance_eq_top_of_finrank_le_one {Q : QCode (∀ i, X i)}
     (hQ : Module.finrank ℂ Q ≤ 1) : distance Q = ⊤ :=
-  iInf_eq_top.mpr fun E ↦ (E.2 (mem_detectable_of_finrank_le_one hQ E.1)).elim
+  iInf_eq_top.mpr fun E ↦ (E.property (mem_detectable_of_finrank_le_one hQ E.val)).elim
 
 omit [∀ i, DecidableEq (X i)] in
 /-- A code of dimension at least two has an operator that is not detectable: for orthonormal

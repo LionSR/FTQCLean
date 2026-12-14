@@ -1106,8 +1106,7 @@ theorem steane_distillOp_mulVec (S : Q15 → SlotBranch) {ΨP : (Q15 → Fin 7 �
     (fun j => (S j).toSlot (z := z) (hMin := hMin) hZ hX) hP hD hWM hbud
   refine ⟨G, hG, ?_⟩
   rw [Matrix.mulVec_mulVec, ← Matrix.mul_assoc, hGe, ← Matrix.mulVec_mulVec]
-  congr 1
-  exact distillLogical_mulVec _ y
+  exact congrArg _ (distillLogical_mulVec _ y)
 
 /-- **Protocol 13.4 for the Steane code is a fault-tolerant preparation of the magic state**
 (Gottesman, p. 239). Steps 2–7 with: Knill EC on each of the 15 magic blocks, which are in an
@@ -1161,7 +1160,7 @@ theorem steane_distillOp_ofZ (S : Q15 → SlotBranch) {ΨP : (Q15 → Fin 7 → 
   refine ⟨G, hG, kappa (fun j => (S j).meas.outcome) *
     ((-1 : ℂ) ^ (e ⬝ᵥ fun j => (S j).meas.outcome).val * telNorm Q15), ?_⟩
   rw [hGe, protocol132Kraus_mulVec_ofZ]
-  congr 1
+  refine congrArg _ ?_
   split_ifs
   · funext x
     simp only [Pi.smul_apply, Function.comp_apply, smul_eq_mul, mul_assoc]

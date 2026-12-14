@@ -404,7 +404,7 @@ theorem transversalCCZ_mem_hierarchy_three :
           transversalCCZ_mul_self, Matrix.mul_one]
       change G * Pauli.toUnitary (X (0, j)) * G⁻¹ ∈ Clifford (Fin 3 × ι)
       rw [hconj]
-      exact mul_mem (ofPauli (X (0, j))).2 (cz_mem_clifford (block_pair_ne (by decide) j))
+      exact mul_mem (ofPauli (X (0, j))).property (cz_mem_clifford (block_pair_ne (by decide) j))
     · let CZ : Matrix.unitaryGroup (Fin 3 × ι → F2) ℂ :=
         ⟨cz (0, j) (2, j), cz_mem_unitaryGroup (0, j) (2, j)⟩
       have hconj : G * Pauli.toUnitary (X (1, j)) * G⁻¹ = Pauli.toUnitary (X (1, j)) * CZ := by
@@ -415,7 +415,7 @@ theorem transversalCCZ_mem_hierarchy_three :
           transversalCCZ_mul_self, Matrix.mul_one]
       change G * Pauli.toUnitary (X (1, j)) * G⁻¹ ∈ Clifford (Fin 3 × ι)
       rw [hconj]
-      exact mul_mem (ofPauli (X (1, j))).2 (cz_mem_clifford (block_pair_ne (by decide) j))
+      exact mul_mem (ofPauli (X (1, j))).property (cz_mem_clifford (block_pair_ne (by decide) j))
     · let CZ : Matrix.unitaryGroup (Fin 3 × ι → F2) ℂ :=
         ⟨cz (0, j) (1, j), cz_mem_unitaryGroup (0, j) (1, j)⟩
       have hconj : G * Pauli.toUnitary (X (2, j)) * G⁻¹ = Pauli.toUnitary (X (2, j)) * CZ := by
@@ -426,7 +426,7 @@ theorem transversalCCZ_mem_hierarchy_three :
           transversalCCZ_mul_self, Matrix.mul_one]
       change G * Pauli.toUnitary (X (2, j)) * G⁻¹ ∈ Clifford (Fin 3 × ι)
       rw [hconj]
-      exact mul_mem (ofPauli (X (2, j))).2 (cz_mem_clifford (block_pair_ne (by decide) j))
+      exact mul_mem (ofPauli (X (2, j))).property (cz_mem_clifford (block_pair_ne (by decide) j))
   · have hconj : G * Pauli.toUnitary (Z p) * G⁻¹ = Pauli.toUnitary (Z p) := by
       apply Subtype.ext
       change transversalCCZ ι * toMatrix (Z p) * (transversalCCZ ι)ᴴ = toMatrix (Z p)
@@ -434,7 +434,7 @@ theorem transversalCCZ_mem_hierarchy_three :
         transversalCCZ_mul_self, Matrix.mul_one]
     change G * Pauli.toUnitary (Z p) * G⁻¹ ∈ Clifford (Fin 3 × ι)
     rw [hconj]
-    exact (ofPauli (Z p)).2
+    exact (ofPauli (Z p)).property
 
 end Clifford
 
@@ -1213,7 +1213,7 @@ theorem transversalAltT_mem_hierarchy_three :
         exact Clifford.phaseGate_mem_clifford j
       · simp only [hj, ↓reduceIte, show (2 : ℝ) * (-(Real.pi / 8)) = -(Real.pi / 4) by ring]
         exact rot_neg_pi_div_four_mem_clifford j
-    exact mul_mem hR (Clifford.ofPauli (Pauli.X j)).2
+    exact mul_mem hR (Clifford.ofPauli (Pauli.X j)).property
   · have hZ : transversalAltT * Pauli.toMatrix (Pauli.Z j) =
         Pauli.toMatrix (Pauli.Z j) * transversalAltT :=
       piKron_rot_mul_toMatrix_Z θ j
@@ -1224,7 +1224,7 @@ theorem transversalAltT_mem_hierarchy_three :
       rw [hZ, Matrix.mul_assoc, Clifford.mul_conjTranspose_self U, Matrix.mul_one]
     change U * Pauli.toUnitary (Pauli.Z j) * U⁻¹ ∈ Clifford (Fin 3 → ZMod 2)
     rw [hconj]
-    exact (Clifford.ofPauli (Pauli.Z j)).2
+    exact (Clifford.ofPauli (Pauli.Z j)).property
 
 /-- The linear Boolean function `x ↦ a₀ x₀ + a₁ x₁ + a₂ x₂` on the 3-cube, serving as the
 coset representative of the logical basis state `|a₀, a₁, a₂⟩` of `[[8, 3, 2]]`. -/

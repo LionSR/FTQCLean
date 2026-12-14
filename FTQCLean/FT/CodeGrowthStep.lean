@@ -105,7 +105,7 @@ theorem vadd_eq_iff {α : Type*} (u v w : α → F2) : u + v = w ↔ u = w + v :
 omit [DecidableEq P] in
 theorem sum_zMeas (H : Matrix κ P F2) : ∑ r, zMeas H r = 1 := by
   ext x y
-  simp only [zMeas, Matrix.sum_apply, diagonal_apply, one_apply]
+  simp only [zMeas, Matrix.sum_apply, diagonal_apply, Matrix.one_apply]
   split_ifs with h
   · simp
   · simp
@@ -128,7 +128,7 @@ omit [DecidableEq κ] in
 theorem zMeas_mul_shift (H : Matrix κ P F2) (r : κ → F2) (u : P → F2) :
     zMeas H r * shift u = shift u * zMeas H (r + H *ᵥ u) := by
   ext x y
-  simp only [zMeas, mul_apply, diagonal_apply, shift_apply', mul_ite, mul_one, mul_zero]
+  simp only [zMeas, Matrix.mul_apply, diagonal_apply, shift_apply', mul_ite, mul_one, mul_zero]
   simp only [Finset.sum_ite_eq', mem_univ, ↓reduceIte]
   by_cases hxy : x = y + u
   · subst hxy
@@ -225,7 +225,7 @@ theorem zph_mul_shift (b a : P → F2) : zph b * shift a = bitSign (b ⬝ᵥ a) 
 theorem W_mul_W (a b a' b' : P → F2) :
     W a b * W a' b' = bitSign (b ⬝ᵥ a') • W (a + a') (b + b') := by
   rw [W, W, W, mul_assoc, ← mul_assoc (zph b), zph_mul_shift, smul_mul_assoc, Matrix.mul_smul]
-  congr 1
+  refine congrArg _ ?_
   rw [← mul_assoc, ← mul_assoc, shift_mul_shift, mul_assoc, ← ZFrame.zph_add]
 
 @[simp] theorem W_zero : W (0 : P → F2) 0 = 1 := by

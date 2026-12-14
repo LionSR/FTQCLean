@@ -870,14 +870,14 @@ theorem rot_pi_div_four_apply (a b : F2) :
   rw [Qubit.rot, Matrix.diagonal_apply]
   split_ifs with h1 h2
   · subst h2
-    rw [tPhase, ← Complex.exp_neg, ← Complex.exp_nat_mul]
+    rw [tPhase, ← Complex.exp_neg, ← Complex.exp_natCast_mul]
     congr 1
     push_cast
     simp
     ring
   · rcases F2_cases a with rfl | rfl
     · exact absurd rfl h2
-    · rw [tPhase, ← Complex.exp_nat_mul]
+    · rw [tPhase, ← Complex.exp_natCast_mul]
       congr 1
       push_cast
       simp [show (1 : F2).val = 1 from rfl]

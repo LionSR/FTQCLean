@@ -301,16 +301,67 @@ theorem pairedCompilerColumns_transport (C D : Set W) (t : FactoryCompilerClock.
   rw [pairedCompilerColumns, compilerWaitColumns_transport, t.ideal]
   simp only [PairedReplacement.prepare, Matrix.mul_assoc]
 
+/-- Execute a partial paired allocation with an arbitrary operation on
+the held early record before the rest of the physical tail. -/
+noncomputable def finalRecordAllocation (C D : Set W)
+    (t : FactoryTailChronology.AllocationTick p I) (E : Matrix TR TR ℂ)
+    (f : W) : Matrix (TailOutput R I p) (TailInput R I p) ℂ :=
+  t.branch p C D (tailLiveOp p E) f
+
+theorem finalRecordAllocation_terminal (C D : Set W)
+    (t : FactoryTailChronology.AllocationTick p I) (E : Matrix TR TR ℂ) (f : W) :
+    finalRecordAllocation (R := R) p C D t E f =
+      ElementaryReplacement.refOutOp (I := I) p E *
+        ElementaryReplacement.replacementBranch p TR C D f :=
+  allocationBranch_transport p C D t E f
+
+/-- A wait on an original probe after its copying: insert the fault on
+that probe, not on a bank copy or a classical report. The later
+predicate and swap still read the unmodified bank copies. -/
+noncomputable def allocatedProbeBranch (C D : Set W)
+    (t : Fin (FactoryWorkspaceClock.allocationOrder (J := I) (A := Bool × I) p).length)
+    (i : Bool × I) (K : DitOp) (f : W) :
+    Matrix (TailOutput R I p) (TailInput R I p) ℂ :=
+  (FinalFactoryFault.projectReport p f * ElementaryReplacement.swapColumns p TR) *
+    FactoryWorkspaceClock.heldPaired p C D t (originalProbeOp (R := R) p i K)
+
+theorem allocatedProbeBranch_terminal (C D : Set W)
+    (t : Fin (FactoryWorkspaceClock.allocationOrder (J := I) (A := Bool × I) p).length)
+    (i : Bool × I) (K : DitOp) (f : W) :
+    allocatedProbeBranch (R := R) p C D t i K f =
+      FactoryClockedIdle.heldOutputOp p ((FactorySelectionLifetime.Wire.probe i).op p K) *
+        ElementaryReplacement.replacementBranch p TR C D f := by
+  rw [allocatedProbeBranch, FactoryWorkspaceClock.heldPaired_push, originalProbeOp_reindex,
+    ← Matrix.mul_assoc, FactorySelectionLifetime.reportSwap_transport]
+  simp only [ElementaryReplacement.replacementBranch, ElementaryReplacement.prepareAndReplace,
+    FinalFactoryFault.projectReport, Matrix.mul_assoc]
+
+/-- Wait on the same probe while the *recompiled* paired arithmetic
+uses the copied bank. This takes a tick in the actual supplied schedule. -/
+noncomputable def compilerProbeBranch (C D : Set W) (t : FactoryCompilerClock.Tick p C D)
+    (i : Bool × I) (K : DitOp) (f : W) :
+    Matrix (TailOutput R I p) (TailInput R I p) ℂ :=
+  (FinalFactoryFault.projectReport p f * ElementaryReplacement.swapColumns p TR) *
+    pairedCompilerColumns p C D t (originalProbeOp (R := R) p i K)
+
+theorem compilerProbeBranch_terminal (C D : Set W) (t : FactoryCompilerClock.Tick p C D)
+    (i : Bool × I) (K : DitOp) (f : W) :
+    compilerProbeBranch (R := R) p C D t i K f =
+      FactoryClockedIdle.heldOutputOp p ((FactorySelectionLifetime.Wire.probe i).op p K) *
+        ElementaryReplacement.replacementBranch p TR C D f := by
+  rw [compilerProbeBranch, pairedCompilerColumns_transport, originalProbeOp_reindex,
+    ← Matrix.mul_assoc, FactorySelectionLifetime.reportSwap_transport]
+  simp only [ElementaryReplacement.replacementBranch, ElementaryReplacement.prepareAndReplace,
+    FinalFactoryFault.projectReport, Matrix.mul_assoc]
+
 /-- The original probe survives workspace allocation as an
 independent dit, after the copies used by the predicate already exist. -/
 noncomputable def pairedProbeAllocationBranch (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (t : Fin (FactoryWorkspaceClock.allocationOrder (J := I) (A := Bool × I) p).length)
     (i : Bool × I) (K : DitOp) (f : W) : Matrix (TailOutput R I p) R ℂ :=
-  (FinalFactoryFault.projectReport p f * ElementaryReplacement.swapColumns p TR) *
-    (FactoryWorkspaceClock.heldPaired p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
-      t (originalProbeOp p i K) *
-      (nativeBeforeTail p R α ha h₀ e 0).submatrix (tailLayout p).symm id)
+  allocatedProbeBranch p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1)) t i K f *
+    (nativeBeforeTail p R α ha h₀ e 0).submatrix (tailLayout p).symm id
 
 theorem pairedProbeAllocationBranch_terminal (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
@@ -319,11 +370,8 @@ theorem pairedProbeAllocationBranch_terminal (α : W) (ha : Function.Injective �
     pairedProbeAllocationBranch (R := R) p α ha h₀ e t i K f =
       FactoryClockedIdle.heldOutputOp p ((FactorySelectionLifetime.Wire.probe i).op p K) *
         nativeFactoryBranch p R α ha h₀ e 0 f := by
-  rw [pairedProbeAllocationBranch, FactoryWorkspaceClock.heldPaired_push, originalProbeOp_reindex,
-    ← Matrix.mul_assoc, ← Matrix.mul_assoc, FactorySelectionLifetime.reportSwap_transport]
-  simp only [nativeFactoryBranch, afterTail, ElementaryReplacement.publishedBranch,
-    ElementaryReplacement.replacementBranch, ElementaryReplacement.prepareAndReplace,
-    FinalFactoryFault.projectReport, Matrix.mul_assoc]
+  rw [pairedProbeAllocationBranch, allocatedProbeBranch_terminal, Matrix.mul_assoc]
+  rfl
 
 /-- The original probe dit waits after the chosen paired arithmetic
 gate. Selection still uses the actual computed paired flags. -/
@@ -332,9 +380,8 @@ noncomputable def pairedProbeBranch (α : W) (ha : Function.Injective α)
     (t : FactoryCompilerClock.Tick p (zeroLabelCode α h₀ d : Set W)
       (reedSolomon α (2 * d + 1) : Set W)) (i : Bool × I) (K : DitOp) (f : W) :
     Matrix (TailOutput R I p) R ℂ :=
-  (FinalFactoryFault.projectReport p f * ElementaryReplacement.swapColumns p TR) *
-    (pairedCompilerColumns p _ _ t (originalProbeOp p i K) *
-      (nativeBeforeTail p R α ha h₀ e 0).submatrix (tailLayout p).symm id)
+  compilerProbeBranch p _ _ t i K f *
+    (nativeBeforeTail p R α ha h₀ e 0).submatrix (tailLayout p).symm id
 
 theorem pairedProbeBranch_terminal (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
@@ -343,10 +390,7 @@ theorem pairedProbeBranch_terminal (α : W) (ha : Function.Injective α)
     pairedProbeBranch (R := R) p α ha h₀ e t i K f =
       FactoryClockedIdle.heldOutputOp p ((FactorySelectionLifetime.Wire.probe i).op p K) *
         nativeFactoryBranch p R α ha h₀ e 0 f := by
-  rw [pairedProbeBranch, pairedCompilerColumns_transport, originalProbeOp_reindex,
-    ← Matrix.mul_assoc, ← Matrix.mul_assoc, FactorySelectionLifetime.reportSwap_transport]
-  simp only [nativeFactoryBranch, afterTail, ElementaryReplacement.publishedBranch,
-    ElementaryReplacement.replacementBranch, ElementaryReplacement.prepareAndReplace,
-    FinalFactoryFault.projectReport, Matrix.mul_assoc]
+  rw [pairedProbeBranch, compilerProbeBranch_terminal, Matrix.mul_assoc]
+  rfl
 
 end FTQCLean.AharonovBenOr.FactoryHeldRecordClock

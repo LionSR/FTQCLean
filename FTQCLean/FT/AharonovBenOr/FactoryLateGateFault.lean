@@ -130,8 +130,8 @@ noncomputable def lateGateBeforeTail (α : W) (ha : Function.Injective α)
 /-- In a fixed probe/work record an inverse replacement acts at its
 charged site, and a nonzero slice has the clean preliminary flags
 and the original passing pair of probe words. -/
-theorem inverseGate_beforeTail (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+theorem inverseGate_beforeTail_of_lt (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
     (j : I) (F : Matrix Dit Dit ℂ) (ψ : R → ℂ) (s : Spectators R I p)
     (y w : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
@@ -139,10 +139,10 @@ theorem inverseGate_beforeTail (α : W) (ha : Function.Injective α)
       firstSlice p (inverseGateBeforeTail p α ha h₀ e j F *ᵥ ψ) s y w bank =
         E *ᵥ syndromeTarget C ∧
       (E ≠ 0 → PrivateRejectionFlags.flags p bank = 0 ∧
-        PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
+        PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (Fintype.card I - d))
           (PairedReplacement.packProbe p s.1.2 y) = 0) := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
   let S := syndromeTarget C
   let T := syndromeTarget D
   let E := ManyBody.placeAt (X := fun _ : I => Dit) j
@@ -152,10 +152,10 @@ theorem inverseGate_beforeTail (α : W) (ha : Function.Injective α)
     exact (ManyBody.mem_supportedOperators_iff (X := fun _ : I => Dit)).mp
       (ManyBody.placeAt_mem_supportedOperators (X := fun _ : I => Dit) j _)
   have hclean : firstSlice p (nativeBeforeTail p R α ha h₀ e 0 *ᵥ ψ) s y w bank = g • S := by
-    rw [nativeBeforeTail_mulVec p α ha h₀ e hm]
+    rw [nativeBeforeTail_mulVec_of_lt p α ha h₀ e hd]
     funext x
-    change tailKet p α h₀ d 0 ψ (tailLayout p ((((s, x), y), w), bank)) = _
-    rw [tailKet, Function.comp_apply, Equiv.symm_apply_apply]
+    change complementaryTailKet p α h₀ d 0 ψ (tailLayout p ((((s, x), y), w), bank)) = _
+    rw [complementaryTailKet, Function.comp_apply, Equiv.symm_apply_apply]
     change ψ s.1.1 * S x * S s.1.2 * T y * probeProfile p C 0 w bank * S s.2 = g * S x
     dsimp only [g]
     ac_rfl
@@ -177,8 +177,45 @@ theorem inverseGate_beforeTail (α : W) (ha : Function.Injective α)
     rw [FactoryProbes.profile_flags p C 0 w bank hp, hz]
     rfl
 
+theorem inverseGate_beforeTail (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (j : I) (F : Matrix Dit Dit ℂ) (ψ : R → ℂ) (s : Spectators R I p)
+    (y w : W) (bank : PreBank I p) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    ∃ E : Matrix W W ℂ, ManyBody.IsSupportedOn E {j} ∧
+      firstSlice p (inverseGateBeforeTail p α ha h₀ e j F *ᵥ ψ) s y w bank =
+        E *ᵥ syndromeTarget C ∧
+      (E ≠ 0 → PrivateRejectionFlags.flags p bank = 0 ∧
+        PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
+          (PairedReplacement.packProbe p s.1.2 y) = 0) := by
+  have h := inverseGate_beforeTail_of_lt p α ha h₀ e (by omega) j F ψ s y w bank
+  simpa only [show Fintype.card I - d = 2 * d + 1 by omega] using h
+
 /-- The common pre-tail contract holds for the actual elementary
 replacement and, separately, for the actual inverse-gate replacement. -/
+theorem lateGate_beforeTail_of_lt (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
+    (fault : LateGateFault I p) (ψ : R → ℂ) (s : Spectators R I p)
+    (y w : W) (bank : PreBank I p) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    ∃ E : Matrix W W ℂ, ManyBody.IsSupportedOn E {fault.coordinate p} ∧
+      firstSlice p (lateGateBeforeTail p α ha h₀ e fault *ᵥ ψ) s y w bank =
+        E *ᵥ syndromeTarget C ∧
+      (E ≠ 0 → (∀ i ≠ fault.coordinate p, PrivateRejectionFlags.flags p bank i = 0) ∧
+        PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (Fintype.card I - d))
+          (PairedReplacement.packProbe p s.1.2 y) = 0) := by
+  cases fault with
+  | inverseRotation j F =>
+    obtain ⟨E, hE, hslice, hrecord⟩ := inverseGate_beforeTail_of_lt p α ha h₀ e hd j F ψ s y w bank
+    refine ⟨E, hE, hslice, fun hn => ?_⟩
+    obtain ⟨hflags, hpair⟩ := hrecord hn
+    exact ⟨fun i _ => congrFun hflags i, hpair⟩
+  | couplingGate j fault =>
+    change ∃ E : Matrix W W ℂ, ManyBody.IsSupportedOn E {j} ∧
+      firstSlice p (elementaryGateBeforeTail p α ha h₀ e j fault *ᵥ ψ) s y w bank = _ ∧ _
+    rw [elementaryGateBeforeTail_eq]
+    exact couplingCell_beforeTail_of_lt p α ha h₀ e hd j (fault.cellMatrix p j) ψ s y w bank
+
 theorem lateGate_beforeTail (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
     (fault : LateGateFault I p) (ψ : R → ℂ) (s : Spectators R I p)
@@ -190,17 +227,8 @@ theorem lateGate_beforeTail (α : W) (ha : Function.Injective α)
       (E ≠ 0 → (∀ i ≠ fault.coordinate p, PrivateRejectionFlags.flags p bank i = 0) ∧
         PairedReplacement.reject p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
           (PairedReplacement.packProbe p s.1.2 y) = 0) := by
-  cases fault with
-  | inverseRotation j F =>
-    obtain ⟨E, hE, hslice, hrecord⟩ := inverseGate_beforeTail p α ha h₀ e hm j F ψ s y w bank
-    refine ⟨E, hE, hslice, fun hn => ?_⟩
-    obtain ⟨hflags, hpair⟩ := hrecord hn
-    exact ⟨fun i _ => congrFun hflags i, hpair⟩
-  | couplingGate j fault =>
-    change ∃ E : Matrix W W ℂ, ManyBody.IsSupportedOn E {j} ∧
-      firstSlice p (elementaryGateBeforeTail p α ha h₀ e j fault *ᵥ ψ) s y w bank = _ ∧ _
-    rw [elementaryGateBeforeTail_eq]
-    exact couplingCell_beforeTail p α ha h₀ e hm j (fault.cellMatrix p j) ψ s y w bank
+  have h := lateGate_beforeTail_of_lt p α ha h₀ e (by omega) fault ψ s y w bank
+  simpa only [show Fintype.card I - d = 2 * d + 1 by omega] using h
 
 /-- Actual final flag projection and elementary replacement after one
 located late gate fault. -/

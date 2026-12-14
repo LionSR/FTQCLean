@@ -301,7 +301,7 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] (P : List (L × Op Q))
 every EC gadget of the block uses the ancilla site. -/
 def σB : BQ P → Q × Fin 26
   | .inl (q, p) => (q, (idx p).succ)
-  | .inr (k, _) => (k.1.2, 0)
+  | .inr (k, _) => (k.val.2, 0)
 
 variable {P}
 
@@ -344,18 +344,18 @@ theorem goodOps_map_gadOp (op : Op Q) : ∀ ps : List Pos, GoodOps (ps.map (gadO
 theorem goodOps_chk (k : Lnk P) (q : Q) (c : Chk) :
     GoodOps ((chkProg c).map fun x => x.2.map (ιE P q k) (ιE_injective P q k)) := by
   intro o ho
-  have hd : ∀ (q' : Q) (p : Pos), Function.update o (k.1.2, 0) (some (.inr (k, c)))
+  have hd : ∀ (q' : Q) (p : Pos), Function.update o (k.val.2, 0) (some (.inr (k, c)))
       (q', (idx p).succ) = some (.inl (q', p)) := fun q' p => by
     rw [Function.update_of_ne fun h => Fin.succ_ne_zero _ (congrArg Prod.snd h)]
     exact ho q' p
-  have ha : Function.update o (k.1.2, 0) (some (.inr (k, c))) (k.1.2, 0) = some (.inr (k, c)) :=
+  have ha : Function.update o (k.val.2, 0) (some (.inr (k, c))) (k.val.2, 0) = some (.inr (k, c)) :=
     Function.update_self _ _ _
   exact ⟨⟨trivial, ⟨hd _ _, ha⟩, ⟨hd _ _, ha⟩, ha, trivial⟩, hd⟩
 
 theorem goodOps_ecProg (k : Lnk P) : GoodOps ((ecProg P k).map Prod.snd) := by
   rw [ecProg, List.map_map]
   refine ecOpsL_ind (fun A => GoodOps (A.map _)) goodOps_nil (fun A B hA hB => ?_)
-    (goodOps_chk k k.1.2)
+    (goodOps_chk k k.val.2)
   rw [List.map_append]
   exact goodOps_append hA hB
 
@@ -428,10 +428,10 @@ noncomputable def levelReduction' (o : Bool) (C : Circuit Out) :
   malignant j :=
     ((wir C.nodup).exRec (Le := ELab) (Lg := fun _ => Pos) j fun _ => false).powersetCard 3
   sim {Φ} F := by
-    obtain ⟨G, hG, h, hout⟩ := exists_sim o C (Φ := Φ) F.2
+    obtain ⟨G, hG, h, hout⟩ := exists_sim o C (Φ := Φ) F.property
     refine ⟨⟨G, hG⟩, ?_⟩
-    change lawOf (C.outcome G) = lawOf ((ftC o C).outcome F.1)
-    have e : (ftC o C).outcome F.1 = fun ω : Site C.prog → Bool =>
+    change lawOf (C.outcome G) = lawOf ((ftC o C).outcome F.val)
+    have e : (ftC o C).outcome F.val = fun ω : Site C.prog → Bool =>
         C.outcome G (piHom C.prog C.basis o ω + h) := funext fun ω =>
       (ftC_outcome o C _ ω).trans (hout ω)
     rw [e]
@@ -496,7 +496,7 @@ theorem mem_ecUpTo_of_mem_roundOps : ∀ (n : ℕ) {r : Fin 9} {y : ELab × Op E
 
 theorem mem_ecOpsL_of_mem_roundOps {r : Fin 9} {y : ELab × Op EQ} (hy : y ∈ roundOps r) :
     y ∈ ecOpsL :=
-  mem_ecUpTo_of_mem_roundOps 9 r.2 le_rfl hy
+  mem_ecUpTo_of_mem_roundOps 9 r.isLt le_rfl hy
 
 /-- **Every round of the EC gadget acts on every data qubit.** -/
 theorem touch_roundOps (r : Fin 9) (p : Pos) : ∃ y ∈ roundOps r, Sum.inl p ∈ y.2.supp := by
@@ -532,8 +532,8 @@ theorem ecsOf_ind (Pr : List (Site P × Op (BQ P)) → Prop) (h0 : Pr [])
 or of the EC gadget of an outgoing link of `x₀`. -/
 theorem mem_ftProgC {x : Site P × Op (Q × Fin 26)} (hx : x ∈ (ftProg P).map (gC P)) :
     ∃ x₀ ∈ P, (∃ p, x = gC P (gs P x₀.1 p, gadOp P x₀.2 p)) ∨
-      ∃ k : Lnk P, k.1.1 = x₀.1 ∧ k.1.2 ∈ x₀.2.supp ∧ ∃ y ∈ ecOpsL,
-        x = gC P (es P k y.1, y.2.map (ιE P k.1.2 k) (ιE_injective P k.1.2 k)) := by
+      ∃ k : Lnk P, k.val.1 = x₀.1 ∧ k.val.2 ∈ x₀.2.supp ∧ ∃ y ∈ ecOpsL,
+        x = gC P (es P k y.1, y.2.map (ιE P k.val.2 k) (ιE_injective P k.val.2 k)) := by
   obtain ⟨x', hx', rfl⟩ := List.mem_map.mp hx
   obtain ⟨x₀, hx₀, hb⟩ := List.mem_flatMap.mp hx'
   refine ⟨x₀, hx₀, ?_⟩
@@ -554,7 +554,7 @@ theorem notMem_supp_gad {l : L} {op : Op Q} {z : Site P × Op (Q × Fin 26)}
   obtain ⟨u, hu, hue⟩ := supp_cmap_subset (σB P) h
   have : ∃ q' p', u = .inl (q', p') := by
     cases op <;> simp only [gadOp, Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hu <;>
-      (try rcases hu with rfl | rfl) <;>
+      rcases hu with rfl | rfl <;>
       exact ⟨_, _, rfl⟩
   obtain ⟨q', p', rfl⟩ := this
   exact Fin.succ_ne_zero _ (congrArg Prod.snd hue)
@@ -565,12 +565,12 @@ theorem kills_ecProg (k : Lnk P) (q : Q) :
   rw [ecProg, List.map_map]
   refine ecOpsL_ind (fun A => Kills ((q, 0) : Q × Fin 26) (A.map _)) trivial
     (fun A B hA hB => by rw [List.map_append]; exact kills_append hA hB) (fun c => ?_)
-  have hs : ∀ (p : Pos), ((k.1.2, (idx p).succ) : Q × Fin 26) ≠ (k.1.2, 0) :=
+  have hs : ∀ (p : Pos), ((k.val.2, (idx p).succ) : Q × Fin 26) ≠ (k.val.2, 0) :=
     fun p h => Fin.succ_ne_zero _ (congrArg Prod.snd h)
-  by_cases hq : q = k.1.2
+  by_cases hq : q = k.val.2
   · subst hq
     simp [Kills, chkProg_eq, chkOp, Op.map, ιE, cmap, σB, Op.supp]
-  · have hq' : ∀ i : Fin 26, ((q, 0) : Q × Fin 26) ≠ (k.1.2, i) :=
+  · have hq' : ∀ i : Fin 26, ((q, 0) : Q × Fin 26) ≠ (k.val.2, i) :=
       fun i h => hq (congrArg Prod.fst h)
     refine kills_of_notMem fun z hz => ?_
     simp only [chkProg_eq, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
@@ -602,13 +602,13 @@ theorem seg_gad {x₀ : L × Op Q} (hx₀ : x₀ ∈ P) : ∃ A B, (ftProg P).ma
   simp
 
 /-- **The EC gadget of a link as a segment** of the compact `FT(C)`. -/
-theorem seg_ec {x₀ : L × Op Q} (hx₀ : x₀ ∈ P) (k : Lnk P) (hk : k.1.1 = x₀.1)
-    (hq : k.1.2 ∈ x₀.2.supp) :
+theorem seg_ec {x₀ : L × Op Q} (hx₀ : x₀ ∈ P) (k : Lnk P) (hk : k.val.1 = x₀.1)
+    (hq : k.val.2 ∈ x₀.2.supp) :
     ∃ A B, (ftProg P).map (gC P) = A ++ (ecProg P k).map (gC P) ++ B := by
   obtain ⟨Pre, Post, hP⟩ := List.append_of_mem hx₀
   obtain ⟨Q₁, Q₂, hQ⟩ := List.append_of_mem hq
-  have hk' : BitTower.IsLink (skel P) (x₀.1, k.1.2) := hk ▸ k.2
-  have hkk : (⟨(x₀.1, k.1.2), hk'⟩ : Lnk P) = k := Subtype.ext (Prod.ext hk.symm rfl)
+  have hk' : BitTower.IsLink (skel P) (x₀.1, k.val.2) := hk ▸ k.property
+  have hkk : (⟨(x₀.1, k.val.2), hk'⟩ : Lnk P) = k := Subtype.ext (Prod.ext hk.symm rfl)
   refine ⟨(Pre.flatMap (blockProg P)).map (gC P) ++ (gadProg P x₀.1 x₀.2).map (gC P) ++
     (ecsOf P x₀.1 Q₁).map (gC P), (ecsOf P x₀.1 Q₂).map (gC P) ++
     (Post.flatMap (blockProg P)).map (gC P), ?_⟩
@@ -636,9 +636,9 @@ theorem cnot_cases {x : Site P × Op (Q × Fin 26)} (hx : x ∈ (ftProg P).map (
     (∃ x₀ ∈ P, ∃ (a₀ b₀ : Q) (hab : a₀ ≠ b₀) (p : Pos), x₀.2 = .cnot a₀ b₀ hab ∧
       x = gC P (gs P x₀.1 p, gadOp P x₀.2 p) ∧ a = (a₀, (idx p).succ) ∧
         b = (b₀, (idx p).succ)) ∨
-    (∃ x₀ ∈ P, ∃ k : Lnk P, k.1.1 = x₀.1 ∧ k.1.2 ∈ x₀.2.supp ∧ ∃ y ∈ ecOpsL, ∃ pp : Pos,
-      x = gC P (es P k y.1, y.2.map (ιE P k.1.2 k) (ιE_injective P k.1.2 k)) ∧
-        a = (k.1.2, (idx pp).succ) ∧ b = (k.1.2, 0)) := by
+    (∃ x₀ ∈ P, ∃ k : Lnk P, k.val.1 = x₀.1 ∧ k.val.2 ∈ x₀.2.supp ∧ ∃ y ∈ ecOpsL, ∃ pp : Pos,
+      x = gC P (es P k y.1, y.2.map (ιE P k.val.2 k) (ιE_injective P k.val.2 k)) ∧
+        a = (k.val.2, (idx pp).succ) ∧ b = (k.val.2, 0)) := by
   obtain ⟨x₀, hx₀, ⟨p, rfl⟩ | ⟨k, hk1, hk2, y, hy, rfl⟩⟩ := mem_ftProgC hx
   · left
     obtain ⟨l₀, op⟩ := x₀
@@ -657,7 +657,7 @@ theorem cnot_cases {x : Site P × Op (Q × Fin 26)} (hx : x ∈ (ftProg P).map (
     obtain ⟨⟨c, i⟩, op⟩ := y
     simp only at hy2
     subst hy2
-    have hs : ∀ (p : Pos), ((k.1.2, (idx p).succ) : Q × Fin 26) ≠ (k.1.2, 0) :=
+    have hs : ∀ (p : Pos), ((k.val.2, (idx p).succ) : Q × Fin 26) ≠ (k.val.2, 0) :=
       fun p h => Fin.succ_ne_zero _ (congrArg Prod.snd h)
     fin_cases i
     · simp [chkOp, Op.map, cmap] at hc
@@ -689,7 +689,7 @@ theorem length_linePath_le (e : Q ≃ Fin N) (hNN : LineNN e P)
     unfold Geometry.LineAdj at hadj
     simp only
     omega
-  · have := (idx pp).2
+  · have := (idx pp).isLt
     simp only [Fin.val_succ, Fin.val_zero]
     omega
 
@@ -712,7 +712,7 @@ theorem fst_eq_of_between (e : Q ≃ Fin N) {q : Q} {i j : ℕ} {w : Q × Fin 26
     (h1 : min (i + 26 * (e q : ℕ)) (j + 26 * e q) < w.2 + 26 * e w.1)
     (h2 : w.2 + 26 * (e w.1 : ℕ) < max (i + 26 * (e q : ℕ)) (j + 26 * e q)) (hi : i < 26)
     (hj : j < 26) : w.1 = q := by
-  have := w.2.2
+  have := w.2.isLt
   exact e.injective (Fin.ext (by omega))
 
 /-- **Every walk of the line conversion of the compact `FT(C)` can be charged within its cell**:
@@ -724,14 +724,14 @@ theorem attOK (e : Q ≃ Fin N) (hNN : LineNN e P) :
   intro x hx a b h hc w hw
   have hm := LineBitTower.mem_linePath (e := e26 e) h hw
   rw [val_e26, val_e26, val_e26] at hm
-  have hw26 := w.2.2
+  have hw26 := w.2.isLt
   rcases cnot_cases hx hc with ⟨x₀, hx₀, a₀, b₀, hab, p, hop, rfl, rfl, rfl⟩ |
     ⟨x₀, hx₀, k, hk1, hk2, y, hy, pp, rfl, rfl, rfl⟩
   · -- a transversal `CNOT`
     have hadj := hNN x₀ hx₀ a₀ b₀ hab hop
     unfold Geometry.LineAdj at hadj
     simp only [Fin.val_succ] at hm
-    have hp := (idx p).2
+    have hp := (idx p).isLt
     obtain ⟨A, B, hD, hB⟩ := seg_gad hx₀
     have hxS : gC P (gs P x₀.1 p, gadOp P x₀.2 p) ∈ (gadProg P x₀.1 x₀.2).map (gC P) :=
       List.mem_map_of_mem (List.mem_map.mpr ⟨p, mem_posList p, rfl⟩)
@@ -776,16 +776,16 @@ theorem attOK (e : Q ≃ Fin N) (hNN : LineNN e P) :
       exact (rfl : x₀.1 = x₀.1)
   · -- a `CNOT` of a check
     obtain ⟨A, B, hD⟩ := seg_ec hx₀ k hk1 hk2
-    have hpp := (idx pp).2
+    have hpp := (idx pp).isLt
     simp only [Fin.val_succ, Fin.val_zero] at hm
-    have hw1 : w.1 = k.1.2 := fst_eq_of_between e (i := (idx pp) + 1) (j := 0)
+    have hw1 : w.1 = k.val.2 := fst_eq_of_between e (i := (idx pp) + 1) (j := 0)
       (by simpa using hm.1) (by simpa using hm.2) (by omega) (by omega)
     have hw0 : w.2 ≠ 0 := by
       intro h0
       rw [h0, hw1] at hm
       simp at hm
     obtain ⟨j, hj⟩ := Fin.exists_succ_eq.mpr hw0
-    have hxS : gC P (es P k y.1, y.2.map (ιE P k.1.2 k) (ιE_injective P k.1.2 k)) ∈
+    have hxS : gC P (es P k y.1, y.2.map (ιE P k.val.2 k) (ιE_injective P k.val.2 k)) ∈
         (ecProg P k).map (gC P) := List.mem_map_of_mem (List.mem_map_of_mem hy)
     let r' : Fin 9 := if y.1.1.1 = 0 then 8 else 0
     have hr' : r' ≠ y.1.1.1 := by
@@ -795,18 +795,19 @@ theorem attOK (e : Q ≃ Fin N) (hNN : LineNN e P) :
       · exact Ne.symm h0
     obtain ⟨z, hz, hzw⟩ := touch_roundOps r' (idx.symm j)
     have hzE := mem_ecOpsL_of_mem_roundOps hz
-    have hyS : gC P (es P k z.1, z.2.map (ιE P k.1.2 k) (ιE_injective P k.1.2 k)) ∈
+    have hyS : gC P (es P k z.1, z.2.map (ιE P k.val.2 k) (ιE_injective P k.val.2 k)) ∈
         (ecProg P k).map (gC P) := List.mem_map_of_mem (List.mem_map_of_mem hzE)
-    have hwy : w ∈ (gC P (es P k z.1, z.2.map (ιE P k.1.2 k) (ιE_injective P k.1.2 k))).2.supp := by
-      have := mem_supp_cmap (σB P) (mem_supp_map (ι := ιE P k.1.2 k)
-        (hι := ιE_injective P k.1.2 k) hzw)
-      have hw' : σB P (ιE P k.1.2 k (.inl (idx.symm j))) = w := by
+    have hwy :
+        w ∈ (gC P (es P k z.1, z.2.map (ιE P k.val.2 k) (ιE_injective P k.val.2 k))).2.supp := by
+      have := mem_supp_cmap (σB P) (mem_supp_map (ι := ιE P k.val.2 k)
+        (hι := ιE_injective P k.val.2 k) hzw)
+      have hw' : σB P (ιE P k.val.2 k (.inl (idx.symm j))) = w := by
         simp only [ιE, σB, Equiv.apply_symm_apply]
         exact Prod.ext hw1.symm hj
       rw [hw'] at this
       exact this
-    have hne : gC P (es P k z.1, z.2.map (ιE P k.1.2 k) (ιE_injective P k.1.2 k)) ≠
-        gC P (es P k y.1, y.2.map (ιE P k.1.2 k) (ιE_injective P k.1.2 k)) := by
+    have hne : gC P (es P k z.1, z.2.map (ιE P k.val.2 k) (ιE_injective P k.val.2 k)) ≠
+        gC P (es P k y.1, y.2.map (ιE P k.val.2 k) (ιE_injective P k.val.2 k)) := by
       intro he
       have h1 := es_injective P k (congrArg Prod.fst he)
       exact hr' (by rw [← mem_roundOps hz, h1])
@@ -878,7 +879,7 @@ theorem inExRec_parents (C : Circuit Out) (e : C.Q ≃ Fin N) (hNN : LineNN e C.
         (wir C.nodup).inExRec j cut l' := by
   have key : ∀ m ∈ (lineRefinement C e hNN).parents x, ∀ j cut,
       (wir C.nodup).inExRec (Le := ELab) (Lg := fun _ => Pos) j cut m =
-        (wir C.nodup).inExRec j cut x.1.1 := by
+        (wir C.nodup).inExRec j cut x.val.1 := by
     intro m hm j cut
     rcases mem_parents hm with h | ⟨h, -⟩
     · rw [h]
@@ -891,13 +892,13 @@ circuit**: those of the blocks (at most `151` locations each) of the locations o
 theorem card_fiber_le (C : Circuit Out) (e : C.Q ≃ Fin N) (hNN : LineNN e C.prog)
     (l : Site C.prog) : #((lineRefinement C e hNN).fiber l) ≤ 1440 * 151 := by
   have hsub : (lineRefinement C e hNN).fiber l ⊆ (cellOf l).biUnion fun s : (ftC false C).L =>
-      univ.filter fun y : (lineConv (ftC false C) (e26 e)).L => y.1.1 = s := by
+      univ.filter fun y : (lineConv (ftC false C) (e26 e)).L => y.val.1 = s := by
     intro y hy
     have hp := (LineBitTower.SpreadRefinement.mem_fiber _).mp hy
     rcases mem_parents hp with h | ⟨h, -⟩
-    · exact mem_biUnion.mpr ⟨y.1.1, by rw [← h]; exact self_mem_cellOf _,
+    · exact mem_biUnion.mpr ⟨y.val.1, by rw [← h]; exact self_mem_cellOf _,
         mem_filter.mpr ⟨mem_univ _, rfl⟩⟩
-    · exact mem_biUnion.mpr ⟨y.1.1, mem_cellOf h, mem_filter.mpr ⟨mem_univ _, rfl⟩⟩
+    · exact mem_biUnion.mpr ⟨y.val.1, mem_cellOf h, mem_filter.mpr ⟨mem_univ _, rfl⟩⟩
   refine (card_le_card hsub).trans (card_biUnion_le.trans ?_)
   refine (sum_le_card_nsmul (cellOf l) _ 151 fun s _ =>
     card_filter_lab_le (ftC false C) (LineBitTower.linePath (e26 e))

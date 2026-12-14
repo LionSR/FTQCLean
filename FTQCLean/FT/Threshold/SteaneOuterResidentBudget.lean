@@ -24,7 +24,7 @@ theorem affected_one {n} {h : History n} {Φ : Finset (Site n)} (ins : Confined 
   have low := Outer.affected_one h.factory ins.factory (card_toLeft_le.trans one) ok
   by_cases empty : Φ = ∅
   · simp [affected,empty]
-  obtain ⟨s,hs⟩ := nonempty_iff_ne_empty.mpr empty
+  obtain ⟨s,hs⟩ := ne_empty_iff_nonempty.mp empty
   have eq : Φ = {s} := eq_singleton_iff_unique_mem.mpr
     ⟨hs,fun t ht => card_le_one_iff.mp one ht hs⟩
   rw [affected,eq,singleton_biUnion]

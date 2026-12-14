@@ -798,7 +798,7 @@ theorem semED_eq_outcome : ∀ (n : ℕ) (u : Symp (Pos n) F2),
     · subst hu
       simp
     · have hne : (Symp.support u).Nonempty :=
-        nonempty_iff_ne_empty.2 (by rwa [Ne, Symp.support_eq_empty])
+        ne_empty_iff_nonempty.1 (by rwa [Ne, Symp.support_eq_empty])
       simp [hu, hne]
   | n + 1, u => by
     rw [outcome_succ]
@@ -874,7 +874,7 @@ theorem dec_knill_wit : ∀ (n : ℕ) (u : Symp (Pos n) F2),
       W ⊆ Symp.support u)
   | 0, u => by
     have key : dec knillCorr 0 u ≠ some 0 → (Symp.support u).Nonempty := fun h =>
-      nonempty_iff_ne_empty.2 (by rw [Ne, Symp.support_eq_empty]; exact fun hu => h (by
+      ne_empty_iff_nonempty.1 (by rw [Ne, Symp.support_eq_empty]; exact fun hu => h (by
         rw [hu]; rfl))
     exact ⟨fun h => exists_univ_of_nonempty (key h), fun _ h => exists_univ_of_nonempty (key h)⟩
   | 1, u => by

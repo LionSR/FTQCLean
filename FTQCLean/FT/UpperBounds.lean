@@ -119,7 +119,7 @@ theorem trace_mul_twirl_eq_sum (i : ι) (A B : Op ι) :
       ∑ x, ∑ y, if x i = y i then avg i A x y * avg i B y x else 0 := by
   have h1 : (A * twirl i B).trace =
       ∑ x, ∑ y, if x i = y i then A x y * avg i B y x else 0 := by
-    simp only [trace, diag_apply, mul_apply, twirl_apply]
+    simp only [trace, diag_apply, Matrix.mul_apply, twirl_apply]
     refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
     by_cases h : x i = y i
     · simp [h]
@@ -285,7 +285,7 @@ theorem twirl_mul_of_eq {i : ι} {A B : Op ι} (hA : twirl i A = A) (hB : twirl 
       A (Function.update x i 0) (Function.update z i 0) *
         B (Function.update z i 0) (Function.update y i 0) else 0) else 0 := by
     intro x y
-    rw [mul_apply]
+    rw [Matrix.mul_apply]
     refine sum_congr rfl fun z _ => ?_
     rw [hA x z, hB z y]
     split_ifs <;> simp
@@ -399,7 +399,7 @@ theorem IsLocal.mul_apply_of_disjoint {S T : Finset ι} {A B : Op ι} (hA : IsLo
       A (keepOn S x) (keepOn S y) * B (keepOn T x) (keepOn T y) else 0 := by
   set m : ι → ZMod 2 := fun i => if i ∈ S then y i else x i with hm
   have hnT : ∀ i ∈ S, i ∉ T := fun i hi hT => disjoint_left.1 hST hi hT
-  rw [mul_apply, sum_eq_single m]
+  rw [Matrix.mul_apply, sum_eq_single m]
   · have hxm : ∀ i, i ∉ S → x i = m i := fun i hi => by simp [hm, hi]
     have hkm : keepOn S m = keepOn S y := by
       funext j
@@ -794,7 +794,7 @@ theorem abs_sub_le_card_mul_pow {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) {k : �
           hσ1, sub_self, smul_zero]
         simp
       · have h1 : (1 : ℝ) ≤ S.card := by
-          exact_mod_cast Finset.card_pos.2 (Finset.nonempty_iff_ne_empty.2 hS)
+          exact_mod_cast Finset.card_pos.2 (Finset.ne_empty_iff_nonempty.1 hS)
         rw [Matrix.mul_sub, trace_sub, Complex.sub_re]
         exact (hE.abs_sub_le_one hρ hσ hρ1 hσ1).trans h1
     | succ t ih =>
@@ -932,7 +932,7 @@ theorem hsNormSq_le_one {α : Type} [Fintype α] {ρ : Matrix α α ℂ}
   set c : α → ℝ := fun x => ∑ z, ‖B z x‖ ^ 2
   have hc : ∑ x, c x = 1 := by
     have h := congrArg Complex.re htr
-    simp only [trace, diag_apply, mul_apply, conjTranspose_apply, Complex.re_sum,
+    simp only [trace, diag_apply, Matrix.mul_apply, conjTranspose_apply, Complex.re_sum,
       Complex.one_re] at h
     rw [← h]
     refine sum_congr rfl fun x _ => sum_congr rfl fun z _ => ?_
@@ -940,7 +940,7 @@ theorem hsNormSq_le_one {α : Type} [Fintype α] {ρ : Matrix α α ℂ}
     norm_cast
   have hentry : ∀ x y, Complex.normSq ((Bᴴ * B) x y) ≤ c x * c y := by
     intro x y
-    rw [Complex.normSq_eq_norm_sq, mul_apply]
+    rw [Complex.normSq_eq_norm_sq, Matrix.mul_apply]
     have h1 : ‖∑ z, Bᴴ x z * B z y‖ ≤ ∑ z, ‖B z x‖ * ‖B z y‖ := by
       refine (norm_sum_le _ _).trans (le_of_eq (sum_congr rfl fun z _ => ?_))
       rw [norm_mul, conjTranspose_apply, norm_star]
@@ -1022,7 +1022,7 @@ theorem sum_norm_diag_evolve_sub_le_of_le {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤
     calc (1 - q) ^ t ≤ Real.exp (-q) ^ t := by
           have h1 : 1 - q ≤ Real.exp (-q) := by linarith [Real.add_one_le_exp (-q)]
           exact pow_le_pow_left₀ (by linarith) h1 t
-      _ = Real.exp (-(q * t)) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (-(q * t)) := by rw [← Real.exp_natCast_mul]; ring_nf
   rw [hN]
   calc Real.exp (Fintype.card ι * Real.log 2 / 2) * (1 - q) ^ t
       ≤ Real.exp (Fintype.card ι * Real.log 2 / 2) * Real.exp (-(q * t)) := by gcongr
@@ -1128,7 +1128,7 @@ theorem sum_pauli2_mul_pauli2 (u v x y : Fin 2 × Fin 2) :
 theorem pauli_expansion (ρ : M4) : ρ = (1 / 4 : ℂ) • ∑ p, coeff p ρ • pauli2 p := by
   ext x y
   simp only [Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul, coeff, trace, diag_apply,
-    mul_apply]
+    Matrix.mul_apply]
   have h : ∀ p : Fin 4 × Fin 4, (∑ u, ∑ v, pauli2 p u v * ρ v u) * pauli2 p x y =
       ∑ u, ∑ v, ρ v u * (pauli2 p u v * pauli2 p x y) := by
     intro p

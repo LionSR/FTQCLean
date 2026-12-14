@@ -423,8 +423,8 @@ theorem extendZero_of_mem [DecidableEq ι] {T : Finset ι} (c : {i // i ∉ T} �
     (hi : i ∈ T) : extendZero T c i = 0 := dite_eq_left_iff.2 fun h => absurd hi h
 
 theorem extendZero_val [DecidableEq ι] {T : Finset ι} (c : {i // i ∉ T} → F2)
-    (i : {i // i ∉ T}) : extendZero T c i.1 = c i := by
-  simp [extendZero, i.2]
+    (i : {i // i ∉ T}) : extendZero T c i.val = c i := by
+  simp [extendZero, i.property]
 
 /-- Combining the rows of `M` outside `T` is combining all rows with coefficients vanishing
 on `T`. -/
@@ -434,8 +434,8 @@ theorem vecMul_submatrix_val [Fintype ι] [DecidableEq ι] (T : Finset ι) (M : 
   funext k
   simp only [vecMul, dotProduct, submatrix_apply, id]
   rw [← Fintype.sum_subtype_add_sum_subtype (fun i => i ∉ T)]
-  have h0 : ∑ i : {i // ¬i ∉ T}, extendZero T c i.1 * M i.1 k = 0 :=
-    Finset.sum_eq_zero fun i _ => by rw [extendZero_of_mem c (not_not.1 i.2), zero_mul]
+  have h0 : ∑ i : {i // ¬i ∉ T}, extendZero T c i.val * M i.val k = 0 :=
+    Finset.sum_eq_zero fun i _ => by rw [extendZero_of_mem c (not_not.1 i.property), zero_mul]
   rw [h0, add_zero]
   exact Finset.sum_congr rfl fun i _ => by rw [extendZero_val]
 
@@ -451,13 +451,13 @@ theorem mem_ofGenerator_submatrix_iff [Fintype ι] (T : Finset ι) (M : Matrix �
   · rintro ⟨c, rfl⟩
     exact ⟨extendZero T c, fun i hi => extendZero_of_mem c hi, (vecMul_submatrix_val T M c).symm⟩
   · rintro ⟨a, ha, rfl⟩
-    refine ⟨fun i => a i.1, ?_⟩
+    refine ⟨fun i => a i.val, ?_⟩
     rw [vecMul_submatrix_val]
     congr 1
     funext i
     by_cases hi : i ∈ T
     · rw [extendZero_of_mem _ hi, ha i hi]
-    · exact extendZero_val (T := T) (fun i => a i.1) ⟨i, hi⟩
+    · exact extendZero_val (T := T) (fun i => a i.val) ⟨i, hi⟩
 
 /-- Deleting no row does not change the row space. -/
 theorem ofGenerator_submatrix_empty [Finite ι] (M : Matrix ι κ F2) :
@@ -471,11 +471,12 @@ theorem ofGenerator_submatrix_empty [Finite ι] (M : Matrix ι κ F2) :
 /-- **Rank after deleting rows.** If the only vanishing combinations of the rows of `M` are the
 empty and the total one, deleting the rows in `T` leaves rank `|ι| - |T|` when `T` is nonempty
 and `|ι| - 1` when it is empty. -/
-theorem rank_submatrix_compl [Fintype ι] [Fintype κ] [Nonempty ι] (M : Matrix ι κ F2)
+theorem rank_submatrix_compl [Fintype ι] [Finite κ] [Nonempty ι] (M : Matrix ι κ F2)
     (h : ∀ a : ι → F2, a ᵥ* M = 0 ↔ a = 0 ∨ a = 1) (T : Finset ι) :
     (M.submatrix (Subtype.val : {i // i ∉ T} → ι) id).rank + (T.card - 1) + 1 =
       Fintype.card ι := by
   classical
+  have := Fintype.ofFinite κ
   set M' := M.submatrix (Subtype.val : {i // i ∉ T} → ι) id
   have hcardT : Fintype.card {i // i ∉ T} = Fintype.card ι - T.card := by
     rw [Fintype.card_subtype_compl, Fintype.card_coe]
@@ -522,7 +523,7 @@ theorem mem_C_Z_of_numLogical_eq_zero {ι : Type*} [Fintype ι] (C : CSSCode ι)
   by_contra hn
   have htop := CSSCode.zDistance_eq_top_iff.2 h0
   have hle : C.zDistance ≤ hammingNorm z :=
-    iInf_le (fun z : {z // z ∈ C.C_X.dual ∧ z ∉ C.C_Z} => (hammingNorm z.1 : ℕ∞)) ⟨z, hz, hn⟩
+    iInf_le (fun z : {z // z ∈ C.C_X.dual ∧ z ∉ C.C_Z} => (hammingNorm z.val : ℕ∞)) ⟨z, hz, hn⟩
   rw [htop, top_le_iff] at hle
   exact ENat.natCast_ne_top _ hle
 
@@ -582,7 +583,7 @@ def zChecks : Matrix {f // f ∉ S} E F2 := (incid K.sides).submatrix Subtype.va
 omit [Fintype V] [Fintype F] in
 theorem xChecks_mul_zChecks_transpose : K.xChecks R * (K.zChecks S)ᵀ = 0 := by
   ext v f
-  have := congrFun (congrFun K.closed v.1) f.1
+  have := congrFun (congrFun K.closed v.val) f.val
   simpa [xChecks, zChecks, Matrix.mul_apply] using this
 
 /-- **The surface code with boundaries** (§17.1.4): qubits on the edges, `X_v` on the stars of
@@ -608,7 +609,7 @@ theorem dual_zChecks : K.dual.zChecks R = K.xChecks R := rfl
 
 omit [Fintype V] [Fintype F] in
 theorem xChecks_mulVec (z : E → F2) (v : {v // v ∉ R}) :
-    (K.xChecks R *ᵥ z) v = bd K.ends z v.1 := rfl
+    (K.xChecks R *ᵥ z) v = bd K.ends z v.val := rfl
 
 /-- A `Z` operator commutes with the stabilizer exactly when its boundary lies on the rough
 boundaries: it is a cycle relative to `R`. -/
@@ -620,7 +621,7 @@ theorem mem_C_X_dual_iff (z : E → F2) :
     exact congrFun h ⟨v, hv⟩
   · intro h
     funext v
-    exact h v.1 v.2
+    exact h v.val v.property
 
 /-- A `Z` operator is a stabilizer exactly when it is the boundary of a set of faces avoiding
 the missing faces `S`. -/
@@ -722,9 +723,9 @@ boundaries, whichever is smaller. -/
 theorem zDistance_eq [DecidableEq E] :
     (K.code R S).zDistance =
       min (⨅ C : {C : Finset E // IsLoop K.ends C ∧ indicator C ∉ (K.code R S).C_Z},
-          (C.1.card : ℕ∞))
+          (C.val.card : ℕ∞))
         (⨅ C : {C : Finset E // ∃ r₁ ∈ R, ∃ r₂ ∈ R, r₁ ≠ r₂ ∧ IsPath K.ends C r₁ r₂},
-          (C.1.card : ℕ∞)) := by
+          (C.val.card : ℕ∞)) := by
   apply le_antisymm
   · refine le_min (le_iInf fun ⟨C, hC, hnt⟩ => ?_)
       (le_iInf fun ⟨C, r₁, h₁, r₂, h₂, hne, hC⟩ => ?_)
@@ -747,9 +748,9 @@ distinct smooth boundaries, whichever is smaller. -/
 theorem xDistance_eq [DecidableEq E] :
     (K.code R S).xDistance =
       min (⨅ C : {C : Finset E // IsLoop K.sides C ∧ indicator C ∉ (K.code R S).C_X},
-          (C.1.card : ℕ∞))
+          (C.val.card : ℕ∞))
         (⨅ C : {C : Finset E // ∃ s₁ ∈ S, ∃ s₂ ∈ S, s₁ ≠ s₂ ∧ IsPath K.sides C s₁ s₂},
-          (C.1.card : ℕ∞)) :=
+          (C.val.card : ℕ∞)) :=
   K.dual.zDistance_eq S R
 
 /-- **The distance of a surface code with boundaries** (§17.1.4, p. 334): the minimum over
@@ -758,13 +759,13 @@ dual paths between distinct smooth boundaries. -/
 theorem distance_eq [DecidableEq E] :
     (K.code R S).toStabCode.distance =
       min (min (⨅ C : {C : Finset E // IsLoop K.sides C ∧ indicator C ∉ (K.code R S).C_X},
-          (C.1.card : ℕ∞))
+          (C.val.card : ℕ∞))
         (⨅ C : {C : Finset E // ∃ s₁ ∈ S, ∃ s₂ ∈ S, s₁ ≠ s₂ ∧ IsPath K.sides C s₁ s₂},
-          (C.1.card : ℕ∞)))
+          (C.val.card : ℕ∞)))
       (min (⨅ C : {C : Finset E // IsLoop K.ends C ∧ indicator C ∉ (K.code R S).C_Z},
-          (C.1.card : ℕ∞))
+          (C.val.card : ℕ∞))
         (⨅ C : {C : Finset E // ∃ r₁ ∈ R, ∃ r₂ ∈ R, r₁ ≠ r₂ ∧ IsPath K.ends C r₁ r₂},
-          (C.1.card : ℕ∞))) := by
+          (C.val.card : ℕ∞))) := by
   rw [CSSCode.distance_toStabCode, xDistance_eq, zDistance_eq]
 
 /-- The `Z` distance is at most the length of any path between two distinct rough
@@ -998,9 +999,9 @@ theorem zDistance_eq_of_acyclic [DecidableEq E]
     (hacyc : ∀ z : E → F2, bd K.ends z = 0 → ∃ a : F → F2, a ᵥ* incid K.sides = z) :
     (K.code R S).zDistance =
       min (⨅ a : {a : F → F2 // (∃ s ∈ S, a s = 1) ∧ ∃ s ∈ S, a s = 0},
-          (hammingNorm (a.1 ᵥ* incid K.sides) : ℕ∞))
+          (hammingNorm (a.val ᵥ* incid K.sides) : ℕ∞))
         (⨅ C : {C : Finset E // ∃ r₁ ∈ R, ∃ r₂ ∈ R, r₁ ≠ r₂ ∧ IsPath K.ends C r₁ r₂},
-          (C.1.card : ℕ∞)) := by
+          (C.val.card : ℕ∞)) := by
   apply le_antisymm
   · refine le_min (le_iInf fun ⟨a, ⟨s₁, hs₁, h₁⟩, ⟨s₀, hs₀, h₀⟩⟩ => ?_)
       (le_iInf fun ⟨C, r₁, h₁, r₂, h₂, hne, hC⟩ => ?_)
@@ -1038,9 +1039,9 @@ theorem xDistance_eq_of_acyclic [DecidableEq E]
     (hcoacyc : ∀ x : E → F2, bd K.sides x = 0 → ∃ b : V → F2, b ᵥ* incid K.ends = x) :
     (K.code R S).xDistance =
       min (⨅ b : {b : V → F2 // (∃ r ∈ R, b r = 1) ∧ ∃ r ∈ R, b r = 0},
-          (hammingNorm (b.1 ᵥ* incid K.ends) : ℕ∞))
+          (hammingNorm (b.val ᵥ* incid K.ends) : ℕ∞))
         (⨅ C : {C : Finset E // ∃ s₁ ∈ S, ∃ s₂ ∈ S, s₁ ≠ s₂ ∧ IsPath K.sides C s₁ s₂},
-          (C.1.card : ℕ∞)) :=
+          (C.val.card : ℕ∞)) :=
   K.dual.zDistance_eq_of_acyclic S R hV hcoacyc
 
 /-! #### Certificates for concrete surfaces -/
@@ -1235,9 +1236,9 @@ def zChecks (S : Finset F) : Matrix {f // f ∉ S} E F2 := (incid O.sides).subma
 omit [Fintype V] [Fintype F] [Fintype B] in
 theorem xChecks_mul_zChecks_transpose (S : Finset F) : O.xChecks * (O.zChecks S)ᵀ = 0 := by
   ext v f
-  have h := congrFun (congrFun O.collapse.closed (Sum.inl v.1)) f.1
+  have h := congrFun (congrFun O.collapse.closed (Sum.inl v.val)) f.val
   simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.zero_apply,
-    O.incid_collapse_inl v.2] at h
+    O.incid_collapse_inl v.property] at h
   simpa [xChecks, zChecks, Matrix.mul_apply, collapse] using h
 
 /-- **The surface code of Fig. 17.11**: `X_v` on the stars of the non-dangling vertices, `Z_f` on
@@ -1364,14 +1365,14 @@ theorem distance_ofMap_genus_zero [Nonempty D] (hc : M.Connected) (hg : M.genus 
     (R : Finset M.Vertex) (S : Finset M.Face) :
     ((ofMap M).code R S).zDistance =
       min (⨅ a : {a : M.Face → F2 // (∃ s ∈ S, a s = 1) ∧ ∃ s ∈ S, a s = 0},
-          (hammingNorm (a.1 ᵥ* incid (ofMap M).sides) : ℕ∞))
+          (hammingNorm (a.val ᵥ* incid (ofMap M).sides) : ℕ∞))
         (⨅ C : {C : Finset M.Edge // ∃ r₁ ∈ R, ∃ r₂ ∈ R, r₁ ≠ r₂ ∧
-          IsPath (ofMap M).ends C r₁ r₂}, (C.1.card : ℕ∞)) ∧
+          IsPath (ofMap M).ends C r₁ r₂}, (C.val.card : ℕ∞)) ∧
     ((ofMap M).code R S).xDistance =
       min (⨅ b : {b : M.Vertex → F2 // (∃ r ∈ R, b r = 1) ∧ ∃ r ∈ R, b r = 0},
-          (hammingNorm (b.1 ᵥ* incid (ofMap M).ends) : ℕ∞))
+          (hammingNorm (b.val ᵥ* incid (ofMap M).ends) : ℕ∞))
         (⨅ C : {C : Finset M.Edge // ∃ s₁ ∈ S, ∃ s₂ ∈ S, s₁ ≠ s₂ ∧
-          IsPath (ofMap M).sides C s₁ s₂}, (C.1.card : ℕ∞)) := by
+          IsPath (ofMap M).sides C s₁ s₂}, (C.val.card : ℕ∞)) := by
   have hV : ∀ a : M.Vertex → F2, a ᵥ* incid (ofMap M).ends = 0 ↔ a = 0 ∨ a = 1 := by
     rw [incid_ofMap_ends]; exact M.vecMul_starCheck_eq_zero_iff hc
   have hF : ∀ a : M.Face → F2, a ᵥ* incid (ofMap M).sides = 0 ↔ a = 0 ∨ a = 1 := by

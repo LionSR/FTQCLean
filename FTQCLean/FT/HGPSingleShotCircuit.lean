@@ -40,6 +40,11 @@ open Finset Matrix Relation SingleShot SingleShotPerc ConstantOverheadCircuit Si
 
 namespace HGPSSF
 
+/- Mathlib's `Real.lt` is an unfoldable pattern-matching definition and real powers unfold
+through `npowRec`, so checking a strict inequality involving `q ^ 202` can make Lean unfold the
+power `202` times. Keep `<` on `ℝ` opaque in this file. -/
+attribute [local irreducible] Real.instLT
+
 /-- **The circuit-level threshold** `p_circ(r, S) = p_th(r) ^ (r + 1) / extK (2r) S`. -/
 noncomputable def pcirc (r S : ℕ) : ℝ := pth r ^ (r + 1) / extK (r + r) S
 

@@ -625,6 +625,10 @@ theorem physSuccProb_eq {Syn : Type} (p : ℝ) (S : StabCode ι) (σ : Symp ι F
 theorem condEntropy_repJoint (p : ℝ) : condEntropy (repJoint p) = repCondEntropy p :=
   rfl
 
+-- Elaborating arithmetic on `repCondEntropy p` (e.g. in `linarith`) otherwise unfolds the finite
+-- sums defining the entropy and exceeds the recursion limit.
+attribute [local irreducible] repCondEntropy
+
 /-- **Achievability for the DSS concatenation** (DiVincenzo–Shor–Smolin 1998): if `0 ≤ R` and
 `R log 2 + H(L | S) < log 2`, then for every `ε > 0` and all large `n` there are an outer
 `[[n, k]]` stabilizer code with `k ≥ R n` and a decoder using the inner syndromes that recovers

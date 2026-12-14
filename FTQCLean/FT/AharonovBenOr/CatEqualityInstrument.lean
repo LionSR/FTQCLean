@@ -116,9 +116,9 @@ noncomputable def outcome (edges : Addresses I K) (ks : List K)
 noncomputable def selected (edges : Addresses I K) (ks : List K) (r : Record K p) :
     (schedule p edges ks).Index := by
   let b : (freshLayer p edges).Index :=
-    ⟨fun c => (Finset.notMem_empty _ c.2).elim, fun ⟨s, _⟩ => by cases s <;> exact ()⟩
+    ⟨fun c => (Finset.notMem_empty _ c.property).elim, fun ⟨s, _⟩ => by cases s <;> exact ()⟩
   let o : (readLayer p edges).Index :=
-    ⟨fun c => (Finset.notMem_empty _ c.2).elim, fun ⟨s, _⟩ => by
+    ⟨fun c => (Finset.notMem_empty _ c.property).elim, fun ⟨s, _⟩ => by
       cases s with
       | inl _ => exact ()
       | inr k => exact r k⟩
@@ -132,7 +132,7 @@ private theorem freshIndex_eq {edges : Addresses I K} (q q' : (freshLayer p edge
     q = q' := by
   apply Prod.ext
   · funext c
-    exact (Finset.notMem_empty _ c.2).elim
+    exact (Finset.notMem_empty _ c.property).elim
   · funext ⟨s, _⟩
     cases s <;> exact Subsingleton.elim (α := Unit) _ _
 
@@ -141,7 +141,7 @@ private theorem readValue_inj {edges : Addresses I K} (q q' : (readLayer p edges
     (h : readValue p q = readValue p q') : q = q' := by
   apply Prod.ext
   · funext c
-    exact (Finset.notMem_empty _ c.2).elim
+    exact (Finset.notMem_empty _ c.property).elim
   · funext ⟨s, _⟩
     cases s with
     | inl i => exact Subsingleton.elim (α := Unit) _ _

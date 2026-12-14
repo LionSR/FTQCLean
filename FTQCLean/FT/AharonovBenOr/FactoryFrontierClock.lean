@@ -620,13 +620,15 @@ theorem Idle.branch_one (α : W) (ha : Function.Injective α)
   | bank cut => exact cut.factoryBranch_one p α ha h₀ e f
   | held cut j s =>
     simp only [Idle.branch, cut.branch_eq_entry, CouplingCut.branch, CouplingCut.operator_one]
-    rw [nativeFactoryBranch, nativeBeforeTail, beforeTail, PrivateRejectionFlags.prepareAndControl,
-      Matrix.mul_assoc]
+    rw [nativeFactoryBranch, nativeBeforeTail, beforeTail, PrivateRejectionFlags.prepareAndControl]
+    dsimp only
+    rw [Matrix.mul_assoc]
     rfl
   | coupling cut =>
     simp only [Idle.branch, CouplingCut.branch, CouplingCut.operator_one]
-    rw [nativeFactoryBranch, nativeBeforeTail, beforeTail, PrivateRejectionFlags.prepareAndControl,
-      Matrix.mul_assoc]
+    rw [nativeFactoryBranch, nativeBeforeTail, beforeTail, PrivateRejectionFlags.prepareAndControl]
+    dsimp only
+    rw [Matrix.mul_assoc]
     rfl
 
 /-- For one declared idle and ideal supplied correction, the selected

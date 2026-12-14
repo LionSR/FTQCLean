@@ -229,11 +229,12 @@ theorem internal_one_fault (a : Axis) {r : Word} (hr : accepts r = true) (m : Wo
     faulty a r m ψ l F ∈ errorSpan ψ := by
   cases l with
   | factory l => exact ancilla_fault _ _ hψ (basis_fault _ (accepted_one_fault hr l F))
-  | dataWait _ _ => exact (errorSpan ψ).smul_mem _ (ideal_preserves _ _ hψ (local_act_mem F.2 _))
+  | dataWait _ _ =>
+    exact (errorSpan ψ).smul_mem _ (ideal_preserves _ _ hψ (local_act_mem F.property _))
   | conversion b i =>
     cases b
-    · exact (errorSpan ψ).smul_mem _ (ideal_preserves _ _ hψ (local_act_mem F.2 _))
-    · exact (errorSpan ψ).smul_mem _ (ancilla_fault _ _ hψ (local_act_mem F.2 _))
+    · exact (errorSpan ψ).smul_mem _ (ideal_preserves _ _ hψ (local_act_mem F.property _))
+    · exact (errorSpan ψ).smul_mem _ (ancilla_fault _ _ hψ (local_act_mem F.property _))
   | coupling i => exact (errorSpan ψ).smul_mem _ (pair_fault _ _ i _ hψ)
   | readout b i =>
     cases b <;> exact (errorSpan ψ).smul_mem _ (pair_fault _ _ i _ hψ)

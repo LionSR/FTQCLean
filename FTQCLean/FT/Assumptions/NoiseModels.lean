@@ -435,29 +435,29 @@ local notation "ιl" => (leakIncl : Matrix (α ⊕ L) L ℂ)
 theorem conjTranspose_compIncl_mul_compIncl :
     ιcᴴ * ιc = 1 := by
   ext a b
-  simp [mul_apply, Fintype.sum_sum_type, one_apply, eq_comm]
+  simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, eq_comm]
 
 theorem conjTranspose_leakIncl_mul_leakIncl :
     ιlᴴ * ιl = 1 := by
   ext a b
-  simp [mul_apply, Fintype.sum_sum_type, one_apply, eq_comm]
+  simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, eq_comm]
 
 theorem conjTranspose_compIncl_mul_leakIncl :
     ιcᴴ * ιl = 0 := by
   ext a b
-  simp [mul_apply, Fintype.sum_sum_type]
+  simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
 theorem conjTranspose_leakIncl_mul_compIncl :
     ιlᴴ * ιc = 0 := by
   ext a b
-  simp [mul_apply, Fintype.sum_sum_type]
+  simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
 /-- The computational and the leaked subspaces together span the leaky system. -/
 theorem compIncl_mul_add_leakIncl_mul :
     ιc * ιcᴴ + ιl * ιlᴴ = 1 := by
   ext x y
   rcases x with a | i <;> rcases y with b | j <;>
-    simp [mul_apply, one_apply]
+    simp [Matrix.mul_apply, Matrix.one_apply]
 
 /-- The decomposition of a state of the leaky system into its four blocks. -/
 theorem eq_blocks (ρ : Matrix (α ⊕ L) (α ⊕ L) ℂ) :
@@ -479,7 +479,7 @@ theorem leakProj_mul_mul_leakProj (ρ : Matrix (α ⊕ L) (α ⊕ L) ℂ) :
 @[simp] theorem conjTranspose_compIncl_mul_mul_compIncl_apply
     (ρ : Matrix (α ⊕ L) (α ⊕ L) ℂ) (a b : α) :
     (ιcᴴ * ρ * ιc) a b = ρ (Sum.inl a) (Sum.inl b) := by
-  simp [mul_apply, Fintype.sum_sum_type]
+  simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
 /-- The probability of leakage is the trace of the leaked block. -/
 theorem trace_leakProj_mul_mul_leakProj (ρ : Matrix (α ⊕ L) (α ⊕ L) ℂ) :
@@ -487,7 +487,7 @@ theorem trace_leakProj_mul_mul_leakProj (ρ : Matrix (α ⊕ L) (α ⊕ L) ℂ) 
   rw [leakProj_mul_mul_leakProj, trace_mul_cycle, ← Matrix.mul_assoc,
     conjTranspose_leakIncl_mul_leakIncl, Matrix.one_mul, leakProb, trace]
   refine sum_congr rfl fun j _ => ?_
-  simp [mul_apply, Fintype.sum_sum_type]
+  simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
 /-! ### Leakage reduction units -/
 
@@ -500,7 +500,7 @@ theorem exists_eq_smul_one_of_sum_conj_eq {ι : Type} [Fintype ι] (A : ι → M
     intro a a' b b'
     rw [Matrix.sum_apply]
     refine sum_congr rfl fun i _ => ?_
-    simp [mul_apply, single_apply, ite_and, ite_mul]
+    simp [Matrix.mul_apply, single_apply, ite_and, ite_mul]
   have hre : ∀ z : ℂ, (z * star z).re = Complex.normSq z := fun z => by
     rw [Complex.star_def, Complex.mul_conj, Complex.ofReal_re]
   have hsumre : ∀ f : ι → ℂ, ∑ i, Complex.normSq (f i) = (∑ i, f i * star (f i)).re := by
@@ -542,7 +542,7 @@ theorem exists_eq_smul_one_of_sum_conj_eq {ι : Type} [Fintype ι] (A : ι → M
     by_cases hab : a = b
     · subst hab
       simp [hdiag i a a₀]
-    · simp [hoff i b a hab, one_apply, hab]
+    · simp [hoff i b a hab, hab]
 
 /-- A **leakage-reduction unit** (LRU): a quantum channel from the leaky system `ℂ^(α ⊕ L)` to
 the computational system `ℂ^α` that acts as the identity on the computational subspace
@@ -670,7 +670,7 @@ theorem resetLRU_map {κ : Type} [Fintype κ] (v : κ → α → ℂ) (ρ : Matr
   congr 1
   · simp [resetLRU]
   · ext a b
-    simp only [resetLRU, Option.elim_some, Matrix.sum_apply, mul_apply, of_apply, ite_mul,
+    simp only [resetLRU, Option.elim_some, Matrix.sum_apply, Matrix.mul_apply, of_apply, ite_mul,
       zero_mul, sum_ite_eq', mem_univ, ↓reduceIte, conjTranspose_apply, RCLike.star_def,
       Fintype.sum_sum_type, reduceCtorEq, map_zero, mul_zero, sum_const_zero, Sum.inr.injEq,
       zero_add, leakProb, Matrix.smul_apply, vecMulVec_apply, Pi.star_apply, smul_eq_mul,
@@ -688,7 +688,7 @@ theorem isTP_resetLRU {κ : Type} [Fintype κ] {v : κ → α → ℂ}
   rw [Fintype.sum_option, Fintype.sum_prod_type]
   ext x y
   rcases x with a | i <;> rcases y with b | j <;>
-    simp [resetLRU, mul_apply, Matrix.sum_apply, one_apply, conjTranspose_apply]
+    simp [resetLRU, Matrix.mul_apply, Matrix.sum_apply, Matrix.one_apply, conjTranspose_apply]
   by_cases hij : i = j
   · subst hij
     simpa using hv
@@ -701,7 +701,7 @@ theorem isLRU_resetLRU {κ : Type} [Fintype κ] {v : κ → α → ℂ}
   map_comp ρ := by
     rw [resetLRU_map]
     have h0 : leakProb (ιc * ρ * ιcᴴ) = 0 := by
-      simp [leakProb, mul_apply]
+      simp [leakProb, Matrix.mul_apply]
     rw [h0, zero_smul, add_zero, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
       conjTranspose_compIncl_mul_compIncl, Matrix.one_mul, Matrix.mul_assoc,
       conjTranspose_compIncl_mul_compIncl, Matrix.mul_one]
@@ -746,7 +746,7 @@ theorem teleportLRU_map [Nonempty α] (ρ : Matrix (α ⊕ L) (α ⊕ L) ℂ) :
     rw [sum_eq_single a (fun k _ hk => by simp [Ne.symm hk]) (by simp)]
     simp only [ite_true, RCLike.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul]
     rw [← mul_inv, Real.mul_self_sqrt hn]
-  · simp [vecMulVec_apply, Matrix.sum_apply, Pi.single_apply, hab, one_apply]
+  · simp [vecMulVec_apply, Matrix.sum_apply, Pi.single_apply, hab]
 
 theorem isLRU_teleportLRU [Nonempty α] : IsLRU (teleportLRU (α := α) (L := L)) := by
   refine isLRU_resetLRU ?_
@@ -783,8 +783,9 @@ theorem isTP_qubitLeakChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [Fin.sum_univ_two, qubitLeakChannel, mul_apply, Fintype.sum_sum_type, F2.sum_univ_two,
-      one_apply, ← Complex.ofReal_mul, Real.mul_self_sqrt hp,
+    simp [Fin.sum_univ_two, qubitLeakChannel, Matrix.mul_apply, Fintype.sum_sum_type,
+        F2.sum_univ_two,
+      ← Complex.ofReal_mul, Real.mul_self_sqrt hp,
       Real.mul_self_sqrt (sub_nonneg.mpr hp1)]
 
 /-- **A leaked level that decays to the ground state acts as amplitude damping** (Gottesman,
@@ -800,7 +801,7 @@ theorem swapLRU_comp_qubitLeakChannel_map (p : ℝ) (ρ : Matrix (ZMod 2) (ZMod 
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [KrausFamily.map_apply, Fin.sum_univ_two, qubitLeakChannel, amplitudeDampingChannel,
-      mul_apply, Fintype.sum_sum_type, F2.sum_univ_two, single_apply, leakProb]
+      Matrix.mul_apply, Fintype.sum_sum_type, F2.sum_univ_two, single_apply, leakProb]
 
 /-! ### Leaked qubits spoil the locations until the next LRU -/
 
@@ -894,11 +895,11 @@ def cnot : Matrix (ZMod 2 × ZMod 2) (ZMod 2 × ZMod 2) ℂ :=
 
 theorem cnot_mul_apply (M : Matrix (ZMod 2 × ZMod 2) (ZMod 2 × ZMod 2) ℂ) (x y) :
     (cnot * M) x y = M (cnotPerm x) y := by
-  simp [cnot, mul_apply]
+  simp [cnot, Matrix.mul_apply]
 
 theorem mul_cnot_apply (M : Matrix (ZMod 2 × ZMod 2) (ZMod 2 × ZMod 2) ℂ) (x y) :
     (M * cnot) x y = M x (cnotPerm y) := by
-  rw [mul_apply, sum_eq_single (cnotPerm y)]
+  rw [Matrix.mul_apply, sum_eq_single (cnotPerm y)]
   · simp [cnot, cnotPerm_cnotPerm]
   · intro u _ hu
     have : y ≠ cnotPerm u := fun h => hu (by rw [h, cnotPerm_cnotPerm])
@@ -913,7 +914,7 @@ theorem cnot_mul_mul_cnot_apply (M : Matrix (ZMod 2 × ZMod 2) (ZMod 2 × ZMod 2
 theorem cnot_mul_cnot : cnot * cnot = 1 := by
   ext x y
   rw [cnot_mul_apply]
-  simp [cnot, one_apply, cnotPerm_cnotPerm, eq_comm]
+  simp [cnot, Matrix.one_apply, cnotPerm_cnotPerm, eq_comm]
 
 theorem conjTranspose_cnot : cnotᴴ = cnot := by
   ext x y
@@ -945,7 +946,7 @@ theorem cnot_mul_one_kronecker_pauliZ_mul_cnot :
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
-    simp [pauliZ, one_apply, zmod_two_one_add_one']
+    simp [pauliZ, zmod_two_one_add_one']
 
 /-- A `Z` error on the control commutes with the CNOT. -/
 theorem cnot_mul_pauliZ_kronecker_one_mul_cnot :
@@ -956,7 +957,7 @@ theorem cnot_mul_pauliZ_kronecker_one_mul_cnot :
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
-    simp [pauliZ, one_apply, zmod_two_one_add_one']
+    simp [pauliZ, Matrix.one_apply, zmod_two_one_add_one']
 
 /-- **CNOT propagation of a control bit flip** (Gottesman, Section 15.7.1, p. 300): an `X`
 error on the control before a CNOT becomes `X ⊗ X` after it. -/
@@ -968,7 +969,7 @@ theorem cnot_mul_pauliX_kronecker_one_mul_cnot :
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
-    simp [pauliX, one_apply, zmod_two_one_add_one']
+    simp [pauliX, Matrix.one_apply, zmod_two_one_add_one']
 
 /-- An `X` error on the target commutes with the CNOT. -/
 theorem cnot_mul_one_kronecker_pauliX_mul_cnot :
@@ -979,7 +980,7 @@ theorem cnot_mul_one_kronecker_pauliX_mul_cnot :
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
-    simp [pauliX, one_apply, zmod_two_one_add_one']
+    simp [pauliX, zmod_two_one_add_one']
 
 /-- The Hadamard gate. -/
 noncomputable def hadamard : Matrix (ZMod 2) (ZMod 2) ℂ :=
@@ -997,14 +998,14 @@ theorem hadamard_mul_pauliZ_mul_hadamard : hadamard * pauliZ * hadamard = pauliX
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [pauliZ, pauliX, mul_apply, F2.sum_univ_two, zmod_two_one_add_one'] <;> norm_num
+    simp [pauliZ, pauliX, Matrix.mul_apply, F2.sum_univ_two, zmod_two_one_add_one'] <;> norm_num
 
 theorem hadamard_mul_pauliX_mul_hadamard : hadamard * pauliX * hadamard = pauliZ := by
   simp only [hadamard, Matrix.smul_mul, Matrix.mul_smul, smul_smul, sqrt_two_inv_mul_self]
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    norm_num [pauliZ, pauliX, mul_apply, F2.sum_univ_two]
+    norm_num [pauliZ, pauliX, Matrix.mul_apply, F2.sum_univ_two]
 
 /-! ### Implementing the CNOT by a Hamiltonian -/
 
@@ -1018,7 +1019,7 @@ theorem cnot_eq_hamiltonian :
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
-    simp [cnot, cnotPerm, pauliZ, pauliX, one_apply, zmod_two_one_add_one'] <;> norm_num
+    simp [cnot, cnotPerm, pauliZ, pauliX, zmod_two_one_add_one'] <;> norm_num
 
 /-- The evolution `exp (-i t CNOT) = cos t - i sin t CNOT` under the CNOT Hamiltonian. -/
 noncomputable def cnotEvolution (t : ℝ) : Matrix (ZMod 2 × ZMod 2) (ZMod 2 × ZMod 2) ℂ :=
@@ -1082,7 +1083,7 @@ theorem smul_commutator_cnot :
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one d with rfl | rfl <;>
-    simp [cnotPerm, pauliZ, pauliY, pauliX, one_apply, mul_apply, F2.sum_univ_two,
+    simp [cnotPerm, pauliZ, pauliY, pauliX, Matrix.mul_apply, F2.sum_univ_two,
       zmod_two_one_add_one'] <;> ring
 
 private theorem cos_pi_div_four_sq : ((Real.cos (π / 4) : ℝ) : ℂ) ^ 2 = 2⁻¹ := by
@@ -1123,7 +1124,8 @@ theorem not_isDiag_midCnotError :
         - (1 - pauliZ) ⊗ₖ pauliY + pauliZ ⊗ₖ pauliZ)) := by
   intro h
   have h1 := @h ((1 : ZMod 2), (0 : ZMod 2)) ((1 : ZMod 2), (1 : ZMod 2)) (by decide)
-  simp [pauliZ, pauliY, pauliX, one_apply, mul_apply, F2.sum_univ_two, zmod_two_one_add_one']
+  simp [pauliZ, pauliY, pauliX, Matrix.mul_apply, F2.sum_univ_two,
+    zmod_two_one_add_one']
     at h1
 
 /-! ### No bias-preserving CNOT for qubits -/
@@ -1142,7 +1144,7 @@ def midGateError (U : ℝ → Matrix n n ℂ) (P : Matrix n n ℂ) (t : ℝ) : M
 /-- Products of diagonal matrices are diagonal. -/
 theorem isDiag_mul {A B : Matrix n n ℂ} (hA : A.IsDiag) (hB : B.IsDiag) : (A * B).IsDiag := by
   intro i j hij
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   refine sum_eq_zero fun k _ => ?_
   by_cases hk : i = k
   · subst hk
@@ -1227,13 +1229,13 @@ theorem exists_not_isDiag_midGateError_cnot
   have hent : ∀ i j, ContinuousOn (fun t => U t i j) S := fun i j =>
     continuousOn_pi.mp (continuousOn_pi.mp hU i) j
   have hcont : ContinuousOn (fun t => f t x₀ x₀) S := by
-    simp only [f, mul_apply, conjTranspose_apply]
+    simp only [f, Matrix.mul_apply, conjTranspose_apply]
     exact continuousOn_finsetSum _ fun u _ => (continuousOn_finsetSum _ fun v _ =>
       ((hent v x₀).star.mul continuousOn_const)).mul (hent u x₀)
   have hsq' : Set.EqOn ((fun t => f t x₀ x₀) ^ 2) ((fun _ => (1 : ℂ)) ^ 2) S := by
     intro t ht
     have h := congrFun (congrFun (hsq t ht) x₀) x₀
-    rw [mul_apply, sum_eq_single x₀ (fun u _ hu => by rw [hdiag t ht (Ne.symm hu), zero_mul])
+    rw [Matrix.mul_apply, sum_eq_single x₀ (fun u _ hu => by rw [hdiag t ht (Ne.symm hu), zero_mul])
       (by simp)] at h
     simp only [Pi.pow_apply, sq]
     rw [h, one_apply_eq, mul_one]
@@ -1284,7 +1286,7 @@ theorem pauliX_mul_pauliX : pauliX * pauliX = (1 : Matrix (ZMod 2) (ZMod 2) ℂ)
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [pauliX, mul_apply, zmod_two_one_add_one']
+    simp [pauliX, Matrix.mul_apply, zmod_two_one_add_one']
 
 /-- **Only phase errors change the outcome of an `X` measurement** (Gottesman, Section 15.7.2,
 p. 301): a bit flip before an `X` measurement leaves the outcome probabilities unchanged. -/

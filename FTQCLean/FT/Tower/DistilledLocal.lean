@@ -339,8 +339,8 @@ theorem rangeOK_nextF {pos : lv.B.Q → Fin N} {r : ℕ} (hr : RangeOK pos lv.B.
     obtain ⟨bv, iv⟩ := v
     simp only at e1 e2
     subst e1 e2
-    have h1 := iu.2
-    have h2 := iv.2
+    have h1 := iu.isLt
+    have h2 := iv.isLt
     simp only [MLocal.slotM, regionF, offF]
     omega
   · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
@@ -383,8 +383,8 @@ theorem sum_lifts_le (F : LocationRefinement M N) {p : LocM → ℝ} (hp : ∀ x
   refine (sum_image_le_nonneg _ _ _ fun T => Finset.prod_nonneg fun x _ => hp x).trans
     (le_of_eq (Finset.sum_congr rfl fun f hf => ?_))
   refine Finset.prod_image fun l _ l' _ he => Subtype.ext ?_
-  have h1 := LocationRefinement.mem_fiber.mp (Finset.mem_pi.mp hf l.1 l.2)
-  have h2 := LocationRefinement.mem_fiber.mp (Finset.mem_pi.mp hf l'.1 l'.2)
+  have h1 := LocationRefinement.mem_fiber.mp (Finset.mem_pi.mp hf l.val l.property)
+  have h2 := LocationRefinement.mem_fiber.mp (Finset.mem_pi.mp hf l'.val l'.property)
   rw [← h1, ← h2]
   exact congrArg F.parent he
 
@@ -410,8 +410,8 @@ variable {P : Type} [Fintype P] [DecidableEq P] {Out : Type} (D : STower.Circuit
 /-- **A location other than a `CNOT` is its own block**: the only converted location with
 parent `l` is its flagged location. -/
 theorem eq_mainLab {l : D.L} (hl : ∀ a b hab, (entry D l).2 ≠ .cnot a b hab)
-    (y : (conv D σ path).L) (hy : y.1.1 = l) : y = mainLab D σ path l := by
-  obtain ⟨z, hz, hze⟩ := List.mem_map.mp (List.mem_toFinset.mp y.2)
+    (y : (conv D σ path).L) (hy : y.val.1 = l) : y = mainLab D σ path l := by
+  obtain ⟨z, hz, hze⟩ := List.mem_map.mp (List.mem_toFinset.mp y.property)
   obtain ⟨x, hx, hzx⟩ := List.mem_flatMap.mp hz
   obtain ⟨w, hw, hwz⟩ := List.mem_map.mp hzx
   have hxl : x.1 = l := by rw [← hy, ← hze, ← hwz]
@@ -488,24 +488,24 @@ level of the tower with injection; faults in a block act as explicit, causal fau
 location. -/
 noncomputable def stepRef (X : JPlaced A R) (hσ : IsDensity σ) :
     LocationRefinement (cnoisy X.step.lv X.step.good hσ) (cnoisy X.lv.next X.good.next hσ) where
-  parent y := y.1.1
+  parent y := y.val.1
   sim {Φ} G := by
     obtain ⟨G1, hG1⟩ := (convStep X hσ).sim G
-    have hlaw : (X.lv.next.toI σ).lawG G1.1 = ((nextF X.lv).toI σ).lawG G1.1 := by
+    have hlaw : (X.lv.next.toI σ).lawG G1.val = ((nextF X.lv).toI σ).lawG G1.val := by
       funext x
       unfold ILevel.lawG
       refine Finset.sum_congr rfl fun κ _ => ?_
-      rw [bornLawI_nextF X.good σ κ (G1.1 κ)]
-    have hc : ∀ κ l, l ∉ Φ.image (fun y : X.step.lv.B.L => y.1.1) → G1.1 κ l = 0 :=
-      fun κ l hl => G1.2.1 κ l fun h => hl (by
+      rw [bornLawI_nextF X.good σ κ (G1.val κ)]
+    have hc : ∀ κ l, l ∉ Φ.image (fun y : X.step.lv.B.L => y.val.1) → G1.val κ l = 0 :=
+      fun κ l hl => G1.property.1 κ l fun h => hl (by
         obtain ⟨y, hy, e⟩ := Finset.mem_image.mp h
         exact Finset.mem_image.mpr ⟨y, hy, e⟩)
-    have hca : CausalG X.lv.next G1.1 := G1.2.2.1
-    have hp : IsProbDist ((X.lv.next.toI σ).lawG G1.1) := by
+    have hca : CausalG X.lv.next G1.val := G1.property.2.1
+    have hp : IsProbDist ((X.lv.next.toI σ).lawG G1.val) := by
       rw [hlaw]
-      exact G1.2.2.2
-    refine ⟨⟨G1.1, hc, hca, hp⟩, ?_⟩
-    change (X.lv.next.toI σ).lawG G1.1 = _
+      exact G1.property.2.2
+    refine ⟨⟨G1.val, hc, hca, hp⟩, ?_⟩
+    change (X.lv.next.toI σ).lawG G1.val = _
     rw [hlaw]
     exact hG1
 
@@ -526,7 +526,7 @@ noncomputable def lred (X : JPlaced A R) (hσ : IsDensity σ) :
 theorem fiber_wl_subset (X : JPlaced A R) (hσ : IsDensity σ) (r : R) :
     (stepRef X hσ).fiber (X.lv.next.wl r) ⊆ {X.step.lv.wl r} := by
   intro x hx
-  have hpar : x.1.1 = (nextF X.lv).wl r := LocationRefinement.mem_fiber.mp hx
+  have hpar : x.val.1 = (nextF X.lv).wl r := LocationRefinement.mem_fiber.mp hx
   obtain ⟨P1, P2, he, -⟩ := (jgood_nextF X.good).first r
   have hmem : ((nextF X.lv).wl r, Op.wait ((nextF X.lv).ι r)) ∈ (nextF X.lv).B.prog := by
     rw [he]
@@ -693,7 +693,7 @@ theorem fiber_ref0_wl (M : MagicIn A R) (pos : A.C.Q → Fin N) (hpos : Function
     (hσ : IsDensity σ) (r : R) :
     (ref0 M pos hpos hσ).fiber ((jlevel0 M).wl r) ⊆ {(jlocalized M pos hpos).lv.wl r} := by
   intro x hx
-  have hpar : x.1.1 = (jlevel0 M).wl r := LocationRefinement.mem_fiber.mp hx
+  have hpar : x.val.1 = (jlevel0 M).wl r := LocationRefinement.mem_fiber.mp hx
   obtain ⟨P1, P2, he, -⟩ := M.first r
   have hmem : (M.wl r, Op.wait (M.ι r)) ∈ (jlevel0 M).B.prog := by
     change (M.wl r, Op.wait (M.ι r)) ∈ A.C.prog
@@ -813,7 +813,7 @@ theorem local_distill_statDist_le (n : ℕ)
     (ν : AdvNoise (snoisy (dlev A M F pos hpos n).lv.B) I) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : 708971684445 * p ≤ 1 / 2) (hν : ∀ L, ν.rate L ≤ p) :
     totalVariationDistance (fun x => ∑ i, ν.w i *
-        ((dlev A M F pos hpos n).lv.toI sigmaT).physLaw (ν.real i).1 x)
+        ((dlev A M F pos hpos n).lv.toI sigmaT).physLaw (ν.real i).val x)
         (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤
       Fintype.card (dX A M F pos hpos).lv.B.L * lc n p +
         Fintype.card Rm * (105 ^ (2 ^ F.dep - 1) * (50017 * p) ^ (2 ^ F.dep)) := by
@@ -824,8 +824,9 @@ theorem local_distill_statDist_le (n : ℕ)
       w_nonneg := ν.w_nonneg
       w_sum := ν.w_sum
       path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).1, fun _ => (ν.real i).2, fun _ _ _ _ => rfl, by
-        convert ILevel.isProbDist_physLaw hg (ν.real i).1 using 1
+      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property,
+        fun _ _ _ _ => rfl, by
+        convert ILevel.isProbDist_physLaw hg (ν.real i).val using 1
         exact ILevel.lawG_const hg _⟩
       rate := ν.rate
       sum_superset_le := ν.sum_superset_le }
@@ -833,7 +834,7 @@ theorem local_distill_statDist_le (n : ℕ)
   convert h using 2
   funext x
   refine Finset.sum_congr rfl fun i _ => ?_
-  exact congrArg (fun z => ν.w i * z) (congrFun (ILevel.lawG_const hg (ν.real i).1) x).symm
+  exact congrArg (fun z => ν.w i * z) (congrFun (ILevel.lawG_const hg (ν.real i).val) x).symm
 
 /-- `lc n p = p_loc (p / p_loc) ^ (2 ^ n)` with `p_loc = 1 / 708971684445`. -/
 theorem lc_eq_ploc (n : ℕ) (p : ℝ) :
@@ -875,7 +876,7 @@ theorem local_distill_lt {p ε : ℝ} (hp0 : 0 ≤ p) (hp : 708971684445 * p < 1
     ∃ r n : ℕ, ∀ {I : Type} [Fintype I] (ν : AdvNoise (snoisy (clev A M r n).lv.B) I),
       (∀ L, ν.rate L ≤ p) →
       totalVariationDistance (fun x => ∑ i, ν.w i * ((clev A M r n).lv.toI sigmaT).physLaw (ν.real
-          i).1 x)
+          i).val x)
         (A.adaptLaw (MInj.embed M.ι sigmaT)) < ε := by
   have hq : 105 * (50017 * p) < 1 := by linarith
   obtain ⟨r, hr⟩ := exists_mul_pow_two_pow_lt (Nat.cast_nonneg (Fintype.card Rm))
@@ -916,7 +917,7 @@ theorem tInj_local_distilled_lt {ε : ℝ} (hε : 0 < ε) :
       (∀ L, ν.rate L ≤ 1 / 10 ^ 13) →
       totalVariationDistance (fun x => ∑ i, ν.w i * ((clev (MInj.withWaits MTower.tInj tMag) tMagicD
           r n).lv.toI
-          sigmaT).physLaw (ν.real i).1 x)
+          sigmaT).physLaw (ν.real i).val x)
         (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) < ε := by
   have e : (MInj.withWaits MTower.tInj tMag).adaptLaw (MInj.embed tMagicD.ι sigmaT) =
       fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4 :=
@@ -963,7 +964,7 @@ theorem compiled_local_distilled_of_compiler {f : ℝ → ℝ}
             (ν : AdvNoise (snoisy (clev (ccirc gl.get) (cmag gl.get) r n).lv.B) I),
             (∀ L, ν.rate L ≤ p) →
             totalVariationDistance (fun x => ∑ i, ν.w i *
-                ((clev (ccirc gl.get) (cmag gl.get) r n).lv.toI sigmaT).physLaw (ν.real i).1 x)
+                ((clev (ccirc gl.get) (cmag gl.get) r n).lv.toI sigmaT).physLaw (ν.real i).val x)
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                   Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) < ε := by
@@ -1013,7 +1014,7 @@ theorem compiled_local_distilled_level :
               (∀ L, ν.rate L ≤ p) →
               totalVariationDistance (fun x => ∑ i, ν.w i *
                   ((clev (ccirc gl.get) (cmag gl.get) r n).lv.toI sigmaT).physLaw
-                    (ν.real i).1 x)
+                    (ν.real i).val x)
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                     Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) < ε := by

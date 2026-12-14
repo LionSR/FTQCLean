@@ -87,9 +87,9 @@ variable {R L₁ L₂ N N₁ N₂ M : Type*} [CommSemiring R] [AddCommMonoid N] 
   [Module R M]
 
 /-- Two multilinear maps of disjoint families of variables combined by a bilinear map. -/
-def mlSumElim (B : N₁ →ₗ[R] N₂ →ₗ[R] M) (a : MultilinearMap R (fun _ : L₁ => N) N₁)
-    (b : MultilinearMap R (fun _ : L₂ => N) N₂) :
-    MultilinearMap R (fun _ : L₁ ⊕ L₂ => N) M where
+def mlSumElim (B : N₁ →ₗ[R] N₂ →ₗ[R] M) (a : MultilinearMap (RingHom.id R) (fun _ : L₁ => N) N₁)
+    (b : MultilinearMap (RingHom.id R) (fun _ : L₂ => N) N₂) :
+    MultilinearMap (RingHom.id R) (fun _ : L₁ ⊕ L₂ => N) M where
   toFun v := B (a fun i => v (Sum.inl i)) (b fun i => v (Sum.inr i))
   map_update_add' := by
     rintro _ v (i | i) x y
@@ -104,8 +104,9 @@ def mlSumElim (B : N₁ →ₗ[R] N₂ →ₗ[R] M) (a : MultilinearMap R (fun _
     · let := Classical.decEq L₂
       simp
 
-theorem mlSumElim_apply (B : N₁ →ₗ[R] N₂ →ₗ[R] M) (a : MultilinearMap R (fun _ : L₁ => N) N₁)
-    (b : MultilinearMap R (fun _ : L₂ => N) N₂) (v : L₁ ⊕ L₂ → N) :
+theorem mlSumElim_apply (B : N₁ →ₗ[R] N₂ →ₗ[R] M)
+    (a : MultilinearMap (RingHom.id R) (fun _ : L₁ => N) N₁)
+    (b : MultilinearMap (RingHom.id R) (fun _ : L₂ => N) N₂) (v : L₁ ⊕ L₂ → N) :
     mlSumElim B a b v = B (a fun i => v (Sum.inl i)) (b fun i => v (Sum.inr i)) :=
   rfl
 
@@ -622,9 +623,9 @@ locations `La` are those of the ancilla preparation, whose output `anc N` (a sta
 the rest of the circuit, whose operator `body N` on the three blocks is a multilinear function
 of their fault operators; `K` is the Kraus operator of the final transversal measurements. -/
 noncomputable def ecCircuit {La Lb : Type*} (supp : La ⊕ Lb → Finset (Fin 3 × ι))
-    (anc : MultilinearMap ℂ (fun _ : La => Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)
+    (anc : MultilinearMap (RingHom.id ℂ) (fun _ : La => Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)
       ((Fin 2 × ι → F2) → ℂ))
-    (body : MultilinearMap ℂ (fun _ : Lb => Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)
+    (body : MultilinearMap (RingHom.id ℂ) (fun _ : Lb => Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)
       (Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ))
     (K : Matrix (ι → F2) (Fin 3 × ι → F2) ℂ) :
     LocGadget (Fin 3 × ι) (La ⊕ Lb) (Matrix (ι → F2) (ι → F2) ℂ) where
@@ -632,9 +633,9 @@ noncomputable def ecCircuit {La Lb : Type*} (supp : La ⊕ Lb → Finset (Fin 3 
   eval := mlSumElim (circBil K) anc body
 
 theorem ecCircuit_pauliBranch {La Lb : Type*} (supp : La ⊕ Lb → Finset (Fin 3 × ι))
-    (anc : MultilinearMap ℂ (fun _ : La => Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)
+    (anc : MultilinearMap (RingHom.id ℂ) (fun _ : La => Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)
       ((Fin 2 × ι → F2) → ℂ))
-    (body : MultilinearMap ℂ (fun _ : Lb => Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)
+    (body : MultilinearMap (RingHom.id ℂ) (fun _ : Lb => Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)
       (Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ))
     (K : Matrix (ι → F2) (Fin 3 × ι → F2) ℂ) (Pf : La ⊕ Lb → Pauli (Fin 3 × ι)) :
     (ecCircuit supp anc body K).pauliBranch Pf =
@@ -645,7 +646,7 @@ theorem ecCircuit_pauliBranch {La Lb : Type*} (supp : La ⊕ Lb → Finset (Fin 
 /-- A layer of fault locations, one on each site, followed (on the right) by the matrix `F`:
 `N ↦ (∏ᵢ N i) F`. -/
 noncomputable def layer (F : Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ) :
-    MultilinearMap ℂ (fun _ : ι => Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun _ : ι => Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)
       (Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ) :=
   (LinearMap.mulRight ℂ F).compMultilinearMap (prodML ι _)
 
@@ -937,7 +938,7 @@ blocks `1` and `2`, as a multilinear function of the fault operators at their lo
 restricted to the block it acts on). -/
 noncomputable def steaneAnc (P0 : LocGadget ι L0 ((ι → F2) → ℂ))
     (Pp : LocGadget ι Lp ((ι → F2) → ℂ)) :
-    MultilinearMap ℂ (fun _ : L0 ⊕ Lp => Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun _ : L0 ⊕ Lp => Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ)
       ((Fin 2 × ι → F2) → ℂ) :=
   mlSumElim (tensorBil (pairEquiv ι))
     (P0.eval.compLinearMap fun _ => restrictLin fun i : ι => ((1 : Fin 3), i))
@@ -949,7 +950,7 @@ the faults of the `X` measurement of block `1`, transversal `CNOT` from the data
 its faults, the faults of the `Z` measurement of block `2`, the correction `R` and its faults:
 `N ↦ Cf R M₂ G₂ U₂ M₁ G₁ U₁`. -/
 noncomputable def steaneBody (R : Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ) :
-    MultilinearMap ℂ (fun _ : ι ⊕ (ι ⊕ (ι ⊕ (ι ⊕ ι))) =>
+    MultilinearMap (RingHom.id ℂ) (fun _ : ι ⊕ (ι ⊕ (ι ⊕ (ι ⊕ ι))) =>
       Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ) (Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ) :=
   mlSumElim seqBil (layer (cnotMat 1 0)) (mlSumElim seqBil (layer 1)
     (mlSumElim seqBil (layer (cnotMat 0 2)) (mlSumElim seqBil (layer 1) (layer R))))

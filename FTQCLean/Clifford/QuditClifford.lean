@@ -1098,12 +1098,12 @@ variable {p : ℕ} [Fact p.Prime] {ι : Type*} [Fintype ι] [DecidableEq ι]
 theorem mul_conjTranspose_self (U : Matrix.unitaryGroup (ι → ZMod p) ℂ) :
     (U : Matrix (ι → ZMod p) (ι → ZMod p) ℂ) *
       (U : Matrix (ι → ZMod p) (ι → ZMod p) ℂ)ᴴ = 1 :=
-  Unitary.mul_star_self_of_mem U.2
+  Unitary.mul_star_self_of_mem U.property
 
 theorem conjTranspose_mul_self (U : Matrix.unitaryGroup (ι → ZMod p) ℂ) :
     (U : Matrix (ι → ZMod p) (ι → ZMod p) ℂ)ᴴ *
       (U : Matrix (ι → ZMod p) (ι → ZMod p) ℂ) = 1 :=
-  Unitary.star_mul_self_of_mem U.2
+  Unitary.star_mul_self_of_mem U.property
 
 /-- Two unitaries with the same conjugation action on `QuditPauli p ι` differ by a global phase. -/
 theorem exists_smul_eq_of_forall_conj_eq {U V : Matrix (ι → ZMod p) (ι → ZMod p) ℂ}
@@ -1204,7 +1204,7 @@ theorem mem_ker_conjAut {U : QuditClifford p ι} :
   rw [MonoidHom.mem_ker]
   constructor
   · intro hU
-    obtain ⟨c, -, hc⟩ := exists_smul_eq_of_forall_conj_eq (U : Matrix.unitaryGroup _ ℂ).2
+    obtain ⟨c, -, hc⟩ := exists_smul_eq_of_forall_conj_eq (U : Matrix.unitaryGroup _ ℂ).property
       (Matrix.unitaryGroup (ι → ZMod p) ℂ).one_mem fun P => by
         rw [← toMatrix_conjAut, hU, QuditPauliAut.one_apply, Matrix.conjTranspose_one,
           Matrix.one_mul, Matrix.mul_one]
@@ -1505,7 +1505,7 @@ theorem phaseMatrix_mul_toMatrix (hp : Odd p) (j : ι) (P : QuditPauli p ι) :
     · subst hij
       rw [QuditPauliAut.phaseGate_Z, phaseMatrix, toMatrix_Z_eq_onSite,
         Qudit.onSite_mul, Qudit.onSite_mul]
-      congr 1
+      refine congrArg _ ?_
       rw [Qudit.phase, Qudit.matZ, Matrix.diagonal_mul_diagonal, Matrix.diagonal_mul_diagonal]
       congr 1
       funext a
@@ -1679,7 +1679,7 @@ theorem map_fixedSpace (U : QuditClifford p ι) (S : Set (QuditPauli p ι)) :
         ((U : Matrix.unitaryGroup (ι → ZMod p) ℂ) :
           Matrix (ι → ZMod p) (ι → ZMod p) ℂ).mulVecLin =
       fixedSpace (conjAut U '' S) :=
-  QuditPauli.map_fixedSpace_of_forall_mul_eq (U : Matrix.unitaryGroup (ι → ZMod p) ℂ).2
+  QuditPauli.map_fixedSpace_of_forall_mul_eq (U : Matrix.unitaryGroup (ι → ZMod p) ℂ).property
     (conjAut U)
     (fun P => by rw [toMatrix_conjAut, Matrix.mul_assoc, conjTranspose_mul_self, Matrix.mul_one]) S
 
@@ -1832,10 +1832,10 @@ theorem p_mul_card_commute (S : Subgroup (QuditPauli p ι)) (P : QuditPauli p ι
     p * Nat.card (commuteSubgroup S P) = Nat.card S := by
   obtain ⟨M, hM, hMP⟩ := h
   let φ : S →* Multiplicative (ZMod p) :=
-    { toFun := fun N => Multiplicative.ofAdd (Symp.form N.1.toSymp P.toSymp)
+    { toFun := fun N => Multiplicative.ofAdd (Symp.form N.val.toSymp P.toSymp)
       map_one' := by simp
       map_mul' := fun A B => by
-        change Multiplicative.ofAdd (Symp.form (A.1 * B.1).toSymp P.toSymp) = _
+        change Multiplicative.ofAdd (Symp.form (A.val * B.val).toSymp P.toSymp) = _
         rw [GenPauli.toSymp_mul, map_add, LinearMap.add_apply, ofAdd_add] }
   have hsurj : Function.Surjective φ := by
     intro y
@@ -1850,10 +1850,11 @@ theorem p_mul_card_commute (S : Subgroup (QuditPauli p ι)) (P : QuditPauli p ι
     rw [show a * r = y.toAdd from by simp [a, inv_mul_cancel_right₀ hr], ofAdd_toAdd]
   have hker : Nat.card φ.ker = Nat.card (commuteSubgroup S P) := by
     refine Nat.card_congr
-      { toFun := fun N => ⟨N.1.1, N.1.2, commute_iff.2 (Multiplicative.ofAdd.injective N.2)⟩
-        invFun := fun N => ⟨⟨N.1, N.2.1⟩, by
-          change Multiplicative.ofAdd (Symp.form N.1.toSymp P.toSymp) = 1
-          rw [commute_iff.1 N.2.2]; rfl⟩
+      { toFun := fun N => ⟨N.val.val, N.val.property,
+          commute_iff.2 (Multiplicative.ofAdd.injective N.property)⟩
+        invFun := fun N => ⟨⟨N.val, N.property.1⟩, by
+          change Multiplicative.ofAdd (Symp.form N.val.toSymp P.toSymp) = 1
+          rw [commute_iff.1 N.property.2]; rfl⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
   have hq : Nat.card (S ⧸ φ.ker) = p := by
@@ -1876,28 +1877,28 @@ theorem card_measureSubgroup {S : Subgroup (QuditPauli p ι)}
   have hP' : P' ^ p = 1 := scalar_mul_pow_eq_one hP k
   have hMP' : Symp.form M.toSymp P.toSymp ≠ 0 := mt commute_iff.2 hMP
   let f : ZMod p × S₀ → measureSubgroup S P k := fun q =>
-    ⟨P' ^ q.1.val * q.2.1,
+    ⟨P' ^ q.1.val * q.2.val,
       (measureSubgroup S P k).mul_mem
         ((measureSubgroup S P k).pow_mem (Subgroup.subset_closure (Or.inl rfl)) _)
-        (Subgroup.subset_closure (Or.inr q.2.2))⟩
+        (Subgroup.subset_closure (Or.inr q.2.property))⟩
   have hf_bij : Function.Bijective f := by
     constructor
     · rintro ⟨a, N₁⟩ ⟨b, N₂⟩ hab
-      have hval : P' ^ a.val * N₁.1 = P' ^ b.val * N₂.1 := congrArg Subtype.val hab
+      have hval : P' ^ a.val * N₁.val = P' ^ b.val * N₂.val := congrArg Subtype.val hab
       have hmem : P' ^ (a - b).val ∈ S := by
-        have heq : P' ^ (a - b).val = N₂.1 * N₁.1⁻¹ := by
+        have heq : P' ^ (a - b).val = N₂.val * N₁.val⁻¹ := by
           rw [sub_eq_add_neg, pow_val_add hP' a (-b), ← pow_val_inv hP' b]
           calc P' ^ a.val * (P' ^ b.val)⁻¹
-              = (P' ^ a.val * N₁.1) * N₁.1⁻¹ * (P' ^ b.val)⁻¹ := by rw [mul_inv_cancel_right]
-            _ = (P' ^ b.val * N₂.1) * N₁.1⁻¹ * (P' ^ b.val)⁻¹ := by rw [hval]
-            _ = P' ^ b.val * (N₂.1 * N₁.1⁻¹) * (P' ^ b.val)⁻¹ := by simp only [mul_assoc]
-            _ = (N₂.1 * N₁.1⁻¹) * P' ^ b.val * (P' ^ b.val)⁻¹ := by
-                have hc : Commute (P' ^ b.val) (N₂.1 * N₁.1⁻¹) :=
+              = (P' ^ a.val * N₁.val) * N₁.val⁻¹ * (P' ^ b.val)⁻¹ := by rw [mul_inv_cancel_right]
+            _ = (P' ^ b.val * N₂.val) * N₁.val⁻¹ * (P' ^ b.val)⁻¹ := by rw [hval]
+            _ = P' ^ b.val * (N₂.val * N₁.val⁻¹) * (P' ^ b.val)⁻¹ := by simp only [mul_assoc]
+            _ = (N₂.val * N₁.val⁻¹) * P' ^ b.val * (P' ^ b.val)⁻¹ := by
+                have hc : Commute (P' ^ b.val) (N₂.val * N₁.val⁻¹) :=
                   ((GenPauli.commute_congr rfl (by simp [P'] : P'.toSymp = P.toSymp).symm).1
-                    (N₂.2.2.mul_left N₁.2.2.inv_left)).symm.pow_left b.val
+                    (N₂.property.2.mul_left N₁.property.2.inv_left)).symm.pow_left b.val
                 rw [hc.eq]
-            _ = N₂.1 * N₁.1⁻¹ := mul_inv_cancel_right _ _
-        exact heq ▸ S.mul_mem N₂.2.1 (S.inv_mem N₁.2.1)
+            _ = N₂.val * N₁.val⁻¹ := mul_inv_cancel_right _ _
+        exact heq ▸ S.mul_mem N₂.property.1 (S.inv_mem N₁.property.1)
       have hform : Symp.form M.toSymp (P' ^ (a - b).val).toSymp = 0 :=
         commute_iff.1 (commute_of_trivial_scalar hS hM hmem)
       rw [GenPauli.toSymp_pow, ← Nat.cast_smul_eq_nsmul (ZMod p), ZMod.natCast_zmod_val,
@@ -1959,7 +1960,7 @@ theorem measProj_isHermitian {P : QuditPauli p ι} (hP : P ^ p = 1) (k : ZMod p)
   rw [measProj, Matrix.IsHermitian, Matrix.conjTranspose_smul, Matrix.conjTranspose_sum]
   have hstar : star ((p : ℂ)⁻¹) = (p : ℂ)⁻¹ := by simp
   rw [hstar]
-  congr 1
+  refine congrArg _ ?_
   refine Finset.sum_bij (fun a _ => -a) (fun _ _ => Finset.mem_univ _)
     (fun _ _ _ _ h => neg_injective h) (fun b _ => ⟨-b, Finset.mem_univ _, neg_neg b⟩)
     fun a _ => ?_
@@ -2007,7 +2008,7 @@ theorem measProj_mul_measProj {P : QuditPauli p ι} (hP : P ^ p = 1) (j k : ZMod
           refine Finset.sum_congr rfl fun a _ => Matrix.smul_mul _ _ _
     _ = (p : ℂ)⁻¹ • ∑ a : ZMod p,
           phaseChar p ((k - j) * a) • measProj P k := by
-          congr 1
+          refine congrArg _ ?_
           refine Finset.sum_congr rfl fun a _ => ?_
           rw [toMatrix_pow_mul_measProj hP a k, smul_smul, ← AddChar.map_add_eq_mul]
           congr 2
@@ -2049,7 +2050,7 @@ private theorem commute_toMatrix_measProj {N P : QuditPauli p ι} (h : Commute N
     Commute (toMatrix N) (measProj P k) := by
   unfold Commute SemiconjBy
   rw [measProj, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sum, Matrix.sum_mul]
-  congr 1
+  refine congrArg _ ?_
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [Matrix.mul_smul, Matrix.smul_mul,
     (GenPauli.toMatrix_commute (phaseChar p) (h.pow_right _)).eq]
@@ -2058,7 +2059,7 @@ private theorem measProj_mul_toMatrix_pow {M P : QuditPauli p ι} (a : ZMod p) (
     measProj P k * toMatrix (M ^ a.val) =
       toMatrix (M ^ a.val) * measProj P (k - a * Symp.form P.toSymp M.toSymp) := by
   rw [measProj, measProj, Matrix.smul_mul, Matrix.mul_smul, Matrix.sum_mul, Matrix.mul_sum]
-  congr 1
+  refine congrArg _ ?_
   refine Finset.sum_congr rfl fun b _ => ?_
   rw [Matrix.smul_mul, Matrix.mul_smul, GenPauli.toMatrix_mul_comm]
   have hform :
@@ -2105,7 +2106,7 @@ theorem measProj_mulVec_of_scalar_mul_mem {S : Set (QuditPauli p ι)} {P : Qudit
           congr 1
           refine Finset.sum_congr rfl fun a _ => Matrix.smul_mulVec _ _ _
     _ = (p : ℂ)⁻¹ • ∑ a : ZMod p, phaseChar p ((k - j) * a) • ψ := by
-          congr 1
+          refine congrArg _ ?_
           refine Finset.sum_congr rfl fun a _ => ?_
           rw [toMatrix_pow_mulVec_of_scalar_mul_mem h hψ a.val, ZMod.natCast_zmod_val,
             smul_smul, ← AddChar.map_add_eq_mul]

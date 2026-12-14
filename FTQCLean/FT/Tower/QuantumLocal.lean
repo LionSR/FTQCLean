@@ -956,12 +956,12 @@ def progOf : (R : List (D.L × Op D.Q)) → (∀ x ∈ R, x ∈ D.prog) → List
       progOf R fun y hy => h y (List.mem_cons_of_mem _ hy)
 
 theorem map_blockD (x : D.L × Op D.Q) (hx : x ∈ D.prog) :
-    (blockD D σ path x hx).map (fun y => (y.1.1, y.2)) = rawBlock σ path x := by
+    (blockD D σ path x hx).map (fun y => (y.1.val, y.2)) = rawBlock σ path x := by
   rw [blockD, List.map_pmap]
   exact List.pmap_eq_self.mpr fun _ _ => rfl
 
 theorem map_progOf (R : List (D.L × Op D.Q)) (h : ∀ x ∈ R, x ∈ D.prog) :
-    (progOf D σ path R h).map (fun y => (y.1.1, y.2)) = R.flatMap (rawBlock σ path) := by
+    (progOf D σ path R h).map (fun y => (y.1.val, y.2)) = R.flatMap (rawBlock σ path) := by
   induction R with
   | nil => rfl
   | cons x R ih => rw [progOf, List.map_append, ih, map_blockD, List.flatMap_cons]
@@ -977,7 +977,7 @@ def mainLab (l : D.L) : Lab D σ path :=
   ⟨(l, true, 0), main_mem D σ path l⟩
 
 theorem mainLab_injective : Function.Injective (mainLab D σ path) := fun l l' h => by
-  have := congrArg (fun y : Lab D σ path => y.1.1) h
+  have := congrArg (fun y : Lab D σ path => y.val.1) h
   exact this
 
 /-- **The circuit `D` converted to the sites `P`** (Gottesman, Section 15.2.1): every location of
@@ -992,22 +992,22 @@ abbrev conv [Fintype P] : STower.Circuit Out where
     refine List.Nodup.of_map Subtype.val ?_
     rw [List.map_map]
     have e : (progOf D σ path D.prog fun _ h => h).map (Subtype.val ∘ Prod.fst) =
-        ((progOf D σ path D.prog fun _ h => h).map (fun y => (y.1.1, y.2))).map Prod.fst := by
+        ((progOf D σ path D.prog fun _ h => h).map (fun y => (y.1.val, y.2))).map Prod.fst := by
       rw [List.map_map]; rfl
     rw [e, map_progOf]
     exact nodup_flatMap_rawBlock σ path D.nodup
   complete l := by
-    have h1 : l.1 ∈ ((progOf D σ path D.prog fun _ h => h).map
-        (fun y => (y.1.1, y.2))).map Prod.fst := by
-      rw [map_progOf]; exact List.mem_toFinset.mp l.2
+    have h1 : l.val ∈ ((progOf D σ path D.prog fun _ h => h).map
+        (fun y => (y.1.val, y.2))).map Prod.fst := by
+      rw [map_progOf]; exact List.mem_toFinset.mp l.property
     obtain ⟨y, hy, hyl⟩ := List.mem_map.mp h1
     obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hy
     exact List.mem_map.mpr ⟨z, hz, Subtype.ext hyl⟩
-  basis y := if y.1.2.1 then D.basis y.1.1 else false
+  basis y := if y.val.2.1 then D.basis y.val.1 else false
   readout r := D.readout fun l => r (mainLab D σ path l)
-  had y := if y.1.2.1 then D.had y.1.1 else false
-  ph y := if y.1.2.1 then D.ph y.1.1 else false
-  dg y := if y.1.2.1 then D.dg y.1.1 else false
+  had y := if y.val.2.1 then D.had y.val.1 else false
+  ph y := if y.val.2.1 then D.ph y.val.1 else false
+  dg y := if y.val.2.1 then D.dg y.val.1 else false
 
 end Conv
 
@@ -1339,21 +1339,21 @@ theorem map_labB_flag (B : List (Bool × Op P)) (n : ℕ) :
 variable {Out : Type} (D : STower.Circuit Out) (σ : D.Q → P) (path : D.Q → D.Q → List P)
 
 theorem label_of_mem_blockD {x : D.L × Op D.Q} {hx : x ∈ D.prog} {z : Lab D σ path × Op P}
-    (hz : z ∈ blockD D σ path x hx) : z.1.1.1 = x.1 := by
-  have h : (z.1.1, z.2) ∈ rawBlock σ path x := by
+    (hz : z ∈ blockD D σ path x hx) : z.1.val.1 = x.1 := by
+  have h : (z.1.val, z.2) ∈ rawBlock σ path x := by
     rw [← map_blockD D σ path x hx]
     exact List.mem_map_of_mem hz
   obtain ⟨w, -, hw⟩ := List.mem_map.mp h
   exact (congrArg (fun y => y.1.1) hw).symm
 
 theorem map_flag_blockD (x : D.L × Op D.Q) (hx : x ∈ D.prog) :
-    (blockD D σ path x hx).map (fun z => (z.1.1.2.1, z.2)) = blockOps σ path x.2 := by
-  have e : (fun z : Lab D σ path × Op P => (z.1.1.2.1, z.2)) =
-      (fun w : (D.L × Bool × ℕ) × Op P => (w.1.2.1, w.2)) ∘ fun y => (y.1.1, y.2) := rfl
+    (blockD D σ path x hx).map (fun z => (z.1.val.2.1, z.2)) = blockOps σ path x.2 := by
+  have e : (fun z : Lab D σ path × Op P => (z.1.val.2.1, z.2)) =
+      (fun w : (D.L × Bool × ℕ) × Op P => (w.1.2.1, w.2)) ∘ fun y => (y.1.val, y.2) := rfl
   rw [e, ← List.map_map, map_blockD, rawBlock, List.map_map]
   exact map_labB_flag _ 0
 
-theorem flag_lab (y : Lab D σ path) (h : y.1.2.1 = true) : y = mainLab D σ path y.1.1 := by
+theorem flag_lab (y : Lab D σ path) (h : y.val.2.1 = true) : y = mainLab D σ path y.val.1 := by
   obtain ⟨⟨l, b, n⟩, hy⟩ := y
   simp only at h
   subst h
@@ -1372,16 +1372,16 @@ theorem flag_lab (y : Lab D σ path) (h : y.1.2.1 = true) : y = mainLab D σ pat
 
 /-- The character of the converted circuit reading the flagged locations with `a`. -/
 def extA (a : D.L → Bool) (y : Lab D σ path) : Bool :=
-  if y.1.2.1 then a y.1.1 else false
+  if y.val.2.1 then a y.val.1 else false
 
 variable [Fintype P]
 
 theorem flags_blockD (a : D.L → Bool) {x : D.L × Op D.Q} {hx : x ∈ D.prog} :
     ∀ z ∈ blockD D σ path x hx,
-      (z.1.1.2.1 = true → (conv D σ path).basis z.1 = D.basis x.1 ∧
+      (z.1.val.2.1 = true → (conv D σ path).basis z.1 = D.basis x.1 ∧
         (conv D σ path).had z.1 = D.had x.1 ∧ (conv D σ path).ph z.1 = D.ph x.1 ∧
         (conv D σ path).dg z.1 = D.dg x.1 ∧ extA D σ path a z.1 = a x.1) ∧
-      (z.1.1.2.1 = false → (conv D σ path).basis z.1 = false ∧
+      (z.1.val.2.1 = false → (conv D σ path).basis z.1 = false ∧
         (conv D σ path).had z.1 = false ∧ (conv D σ path).ph z.1 = false ∧
         extA D σ path a z.1 = false) := by
   intro z hz
@@ -1399,8 +1399,8 @@ theorem sback_blockD (a : D.L → Bool) (hs : SafeWalks σ path) {x : D.L × Op 
       (sstep (D.basis x.1) (D.had x.1) (D.ph x.1) (D.dg x.1) (a x.1) x.2 0 v).map (pushW o) ∧
       ∀ w, sstep (D.basis x.1) (D.had x.1) (D.ph x.1) (D.dg x.1) (a x.1) x.2 0 v = some w →
         Supp σ o w.2.1 w.2.2 := by
-  erw [sback_flags _ _ _ _ _ (fun y : Lab D σ path => y.1.2.1) (D.basis x.1) (D.had x.1) (D.ph x.1)
-    (D.dg x.1) (a x.1) _ (flags_blockD D σ path a), map_flag_blockD]
+  erw [sback_flags _ _ _ _ _ (fun y : Lab D σ path => y.val.2.1) (D.basis x.1) (D.had x.1)
+    (D.ph x.1) (D.dg x.1) (a x.1) _ (flags_blockD D σ path a), map_flag_blockD]
   obtain ⟨l, op⟩ := x
   simp only
   cases op with
@@ -1655,9 +1655,9 @@ theorem frame_blockD (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path
     have hσ : σ a ≠ σ b := fun h => hab (Option.some_injective _ (ha.symm.trans (h ▸ hb)))
     obtain ⟨-, -, -, hav, -⟩ := safe_facts hs hσ
     set Z := blockD D σ path (l, .cnot a b hab) hx
-    have hmZ : ∀ y ∈ Z, (y.1.1.2.1, y.2) ∈ blockOps σ path (.cnot a b hab) := fun y hy => by
+    have hmZ : ∀ y ∈ Z, (y.1.val.2.1, y.2) ∈ blockOps σ path (.cnot a b hab) := fun y hy => by
       rw [← map_flag_blockD D σ path (l, .cnot a b hab) hx]
-      exact List.mem_map_of_mem (f := fun z : Lab D σ path × Op P => (z.1.1.2.1, z.2)) hy
+      exact List.mem_map_of_mem (f := fun z : Lab D σ path × Op P => (z.1.val.2.1, z.2)) hy
     set t' := STower.frun (conv D σ path).basis (conv D σ path).had (conv D σ path).ph F' Z s'
     have hrec := frun_r_noMeas (conv D σ path).basis (conv D σ path).had (conv D σ path).ph F'
       Z s' fun y hy => noMeas_cnotBlock (hmZ y hy)
@@ -1683,16 +1683,16 @@ theorem frame_blockD (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path
     · refine ⟨0, fun h => absurd rfl h, ?_⟩
       have hfl := frun_flags (Λ := Lab D σ path) (conv D σ path).basis (conv D σ path).had
         (conv D σ path).ph
-        (fun y : Lab D σ path => y.1.2.1) (D.basis l) F' Z (fun y hy => by
+        (fun y : Lab D σ path => y.val.2.1) (D.basis l) F' Z (fun y hy => by
           have hl := label_of_mem_blockD D σ path hy
           refine ⟨hF y hy, noMeas_cnotBlock (hmZ y hy), fun h => ⟨?_, ?_⟩, fun h => ?_⟩
           · simp [h, hl]
           · have hy' := hmZ y hy
-            rw [show y.1.1.2.1 = true from h] at hy'
+            rw [show y.1.val.2.1 = true from h] at hy'
             refine ⟨_, _, (safe_facts hs hσ).2.2.1, (flagged_cnotBlock hy').trans ?_⟩
             simp [cnotTo, (safe_facts hs hσ).2.2.1]
-          · simp [show y.1.1.2.1 = false from h]) s'
-      have hZm : Z.map (fun z => (z.1.1.2.1, z.2)) = blockOps σ path (.cnot a b hab) :=
+          · simp [show y.1.val.2.1 = false from h]) s'
+      have hZm : Z.map (fun z => (z.1.val.2.1, z.2)) = blockOps σ path (.cnot a b hab) :=
         map_flag_blockD D σ path (l, .cnot a b hab) hx
       rw [hZm] at hfl
       have hv1 : t'.1.v = fFl (D.basis l) false (blockOps σ path (.cnot a b hab)) s'.1.v :=
@@ -1754,7 +1754,7 @@ theorem frame_progOf (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path
       ∀ (s' : PSt P (conv D σ path).L × PSt P (conv D σ path).L)
         (s : PSt D.Q D.L × PSt D.Q D.L), RelV σ o s'.1.v s.1.v → RelV σ o s'.2.v s.2.v →
       RecRel D s' (mainLab D σ path) s →
-      ∃ G : D.L → Fault, (∀ l, G l ≠ 0 → ∃ y : (conv D σ path).L, y.1.1 = l ∧ F' y ≠ 0) ∧
+      ∃ G : D.L → Fault, (∀ l, G l ≠ 0 → ∃ y : (conv D σ path).L, y.val.1 = l ∧ F' y ≠ 0) ∧
         RelV σ (finalOcc σ o R) (STower.frun (conv D σ path).basis (conv D σ path).had
           (conv D σ path).ph F' (progOf D σ path R hR) s').1.v
           (STower.frun D.basis D.had D.ph G R s).1.v ∧
@@ -1794,7 +1794,7 @@ theorem frame_progOf (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path
 the locations whose blocks have faults. -/
 theorem exists_frec_conv (F' : (conv D σ path).L → Fault) (hs : SafeWalks σ path)
     (o₀ : P → Option D.Q) (hocc : OccOK σ o₀ D.prog) :
-    ∃ G : D.L → Fault, (∀ l, G l ≠ 0 → ∃ y : (conv D σ path).L, y.1.1 = l ∧ F' y ≠ 0) ∧
+    ∃ G : D.L → Fault, (∀ l, G l ≠ 0 → ∃ y : (conv D σ path).L, y.val.1 = l ∧ F' y ≠ 0) ∧
       ∀ l, STower.Circuit.frec (conv D σ path) F' (mainLab D σ path l) =
         STower.Circuit.frec D G l := by
   obtain ⟨G, hG, -, -, h3⟩ := frame_progOf D σ path F' hs D.prog (fun _ h => h) o₀ D.nodup hocc
@@ -1825,7 +1825,7 @@ theorem chiR_extA (a : D.L → Bool) (r : Lab D σ path → Bool) :
   symm
   refine Fintype.prod_of_injective (mainLab D σ path) (mainLab_injective D σ path) _ _
     (fun y hy => ?_) (fun l => ?_)
-  · have : y.1.2.1 = false := by
+  · have : y.val.2.1 = false := by
       by_contra h
       exact hy ⟨_, (flag_lab D σ path y (by simpa using h)).symm⟩
     simp [extA, this]
@@ -1869,7 +1869,7 @@ theorem fhat_recDist_conv (hs : SafeWalks σ path) (o₀ : P → Option D.Q) (hW
 with faults `G` confined to the locations whose blocks have faults. -/
 theorem bornLaw_conv [DecidableEq Out] (hs : SafeWalks σ path) (o₀ : P → Option D.Q)
     (hWF : WF σ o₀) (hocc : OccOK σ o₀ D.prog) (F' : (conv D σ path).L → Fault) :
-    ∃ G : D.L → Fault, (∀ l, G l ≠ 0 → ∃ y : (conv D σ path).L, y.1.1 = l ∧ F' y ≠ 0) ∧
+    ∃ G : D.L → Fault, (∀ l, G l ≠ 0 → ∃ y : (conv D σ path).L, y.val.1 = l ∧ F' y ≠ 0) ∧
       STower.Circuit.bornLaw (conv D σ path) F' = STower.Circuit.bornLaw D G := by
   classical
   obtain ⟨G, hG, hfr⟩ := exists_frec_conv D σ path F' hs o₀ hocc
@@ -1924,15 +1924,15 @@ in a block acts as a fault of its location. Hypotheses: the walks are safe and e
 `o₀`). -/
 noncomputable def refinement (hs : SafeWalks σ path) (o₀ : P → Option D.Q) (hWF : WF σ o₀)
     (hocc : OccOK σ o₀ D.prog) : LocationRefinement (snoisy (conv D σ path)) (snoisy D) where
-  parent y := y.1.1
+  parent y := y.val.1
   sim {Φ} F := by
-    obtain ⟨G, hG, h⟩ := bornLaw_conv D σ path hs o₀ hWF hocc F.1
+    obtain ⟨G, hG, h⟩ := bornLaw_conv D σ path hs o₀ hWF hocc F.val
     refine ⟨⟨G, fun l hl => ?_⟩, h.symm⟩
     by_contra hne
     obtain ⟨y, hy, hFy⟩ := hG l hne
     by_cases hΦ : y ∈ Φ
     · exact hl (Finset.mem_image.mpr ⟨y, hΦ, hy⟩)
-    · exact hFy (F.2 y hΦ)
+    · exact hFy (F.property y hΦ)
 
 /-- **The conversion keeps the ideal outcome distribution.** -/
 theorem snoisy_conv_ideal (hs : SafeWalks σ path) (o₀ : P → Option D.Q) (hWF : WF σ o₀)
@@ -1951,10 +1951,10 @@ theorem card_fiber_refinement_le (hs : SafeWalks σ path) (o₀ : P → Option D
   simp only at hl'
   subst hl'
   let T := ((labB (blockOps σ path op) 0).map Prod.fst).toFinset
-  refine (Finset.card_le_card_of_injOn (fun y : (conv D σ path).L => y.1.2) (t := T)
+  refine (Finset.card_le_card_of_injOn (fun y : (conv D σ path).L => y.val.2) (t := T)
     (fun y hy => ?_) (fun y hy y' hy' he => ?_)).trans ?_
-  · have hpar : y.1.1 = l' := LocationRefinement.mem_fiber.mp (Finset.mem_coe.mp hy)
-    obtain ⟨z, hz, hze⟩ := List.mem_map.mp (List.mem_toFinset.mp y.2)
+  · have hpar : y.val.1 = l' := LocationRefinement.mem_fiber.mp (Finset.mem_coe.mp hy)
+    obtain ⟨z, hz, hze⟩ := List.mem_map.mp (List.mem_toFinset.mp y.property)
     obtain ⟨x, hx, hzx⟩ := List.mem_flatMap.mp hz
     obtain ⟨w, hw, hwz⟩ := List.mem_map.mp hzx
     have hxl : x.1 = l' := by rw [← hpar, ← hze, ← hwz]
@@ -1962,10 +1962,10 @@ theorem card_fiber_refinement_le (hs : SafeWalks σ path) (o₀ : P → Option D
     subst hxi
     rw [Finset.mem_coe, List.mem_toFinset]
     refine List.mem_map.mpr ⟨w, hw, ?_⟩
-    change w.1 = y.1.2
+    change w.1 = y.val.2
     rw [← hze, ← hwz]
-  · have hpar : y.1.1 = l' := LocationRefinement.mem_fiber.mp (Finset.mem_coe.mp hy)
-    have hpar' : y'.1.1 = l' := LocationRefinement.mem_fiber.mp (Finset.mem_coe.mp hy')
+  · have hpar : y.val.1 = l' := LocationRefinement.mem_fiber.mp (Finset.mem_coe.mp hy)
+    have hpar' : y'.val.1 = l' := LocationRefinement.mem_fiber.mp (Finset.mem_coe.mp hy')
     exact Subtype.ext (Prod.ext (hpar.trans hpar'.symm) he)
   · refine (List.toFinset_card_le _).trans ?_
     rw [List.length_map, ← List.length_map (f := Prod.snd), map_snd_labB, List.length_map]
@@ -2056,9 +2056,9 @@ variable {P : Type} [Fintype P] [DecidableEq P] {Out : Type} (D : STower.Circuit
   (σ : D.Q → P) (path : D.Q → D.Q → List P)
 
 theorem gates_conv (y : (conv D σ path).L) :
-    (conv D σ path).gates y = (y.1.2.1 && D.gates y.1.1) := by
+    (conv D σ path).gates y = (y.val.2.1 && D.gates y.val.1) := by
   simp only [STower.Circuit.gates]
-  cases y.1.2.1 <;> simp
+  cases y.val.2.1 <;> simp
 
 /-- **The converted circuit acts on prepared sites**, Hadamard and phase gates included, if `D`
 acts on prepared qubits. -/
@@ -2072,7 +2072,7 @@ theorem prepFirstH_progOf (hs : SafeWalks σ path) :
     have hx := hR _ List.mem_cons_self
     refine prepFirstH_append ?_ ?_
     · refine prepFirstH_map (Λ' := Bool) (had' := fun b => b && D.gates l)
-        (fun y : Lab D σ path => y.1.2.1) (fun z hz => ?_) ?_
+        (fun y : Lab D σ path => y.val.2.1) (fun z hz => ?_) ?_
       · rw [gates_conv, label_of_mem_blockD D σ path hz]
       · rw [map_flag_blockD]
         cases op with

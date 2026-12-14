@@ -172,7 +172,7 @@ theorem logicalAction_toSymp_eq_zero (h : F.IsMinWeight) {t : ℕ} (hd : S.DistG
     have h2 := h E
     omega
   have hNhat : (F.transition E 0 : Pauli ι).toSymp ∈ S.hat :=
-    hd _ (F.transition E 0).2 hw
+    hd _ (F.transition E 0).property hw
   have hS := toSymp_mem_hat (F.toHom_logicalHom_inv_mul_mem (F.transition E 0))
   rw [GenPauli.toSymp_mul, GenPauli.toSymp_inv] at hS
   have hmem : (F.toHom (F.logicalAction E 0)).toSymp ∈ S.hat := by
@@ -199,7 +199,7 @@ theorem exists_frame {S : StabCode ι} {M : κ → Pauli ι} (hM : S.IsBasis M)
       let ⟨E, hE⟩ := hM.exists_syndrome_eq s
       ⟨⟨E, hE⟩⟩
     obtain ⟨⟨E, hE⟩, hle⟩ :=
-      Finite.exists_min (fun P : {E : Pauli ι // Pauli.syndrome M E = s} => P.1.weight)
+      Finite.exists_min (fun P : {E : Pauli ι // Pauli.syndrome M E = s} => P.val.weight)
     exact ⟨E, hE, fun E' hE' => hle ⟨E', hE'⟩⟩
   choose dec0 hsyn hle using hmin
   let dec : (κ → F2) → Pauli ι := fun s => if s = 0 then 1 else dec0 s

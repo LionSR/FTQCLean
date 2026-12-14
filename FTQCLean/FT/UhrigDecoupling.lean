@@ -120,13 +120,13 @@ theorem sum_neg_one_pow_mul_two_cos_pow {N r : ℕ} (hN : N ≠ 0) (hr : r < N) 
     have h1 : (-1 : ℂ) ^ j = (ζ ^ j) ^ N := by
       have hN' : (N : ℂ) ≠ 0 := by exact_mod_cast hN
       have : ζ ^ N = -1 := by
-        rw [hζdef, ← Complex.exp_nat_mul]
+        rw [hζdef, ← Complex.exp_natCast_mul]
         have : (N : ℂ) * (π * I / N) = π * I := by field_simp
         rw [this, Complex.exp_pi_mul_I]
       rw [← pow_mul, mul_comm, pow_mul, this]
     have h2 : 2 * Complex.cos (j * π / N) = ζ ^ j + (ζ ^ j)⁻¹ := by
-      rw [Complex.two_cos, hζdef, ← Complex.exp_nat_mul, ← Complex.exp_neg]
-      congr 1 <;> congr 1 <;> ring
+      rw [Complex.two_cos, hζdef, ← Complex.exp_natCast_mul, ← Complex.exp_neg]
+      exact congrArg₂ (· + ·) (congrArg Complex.exp (by ring)) (congrArg Complex.exp (by ring))
     rw [h1, h2, add_pow, mul_sum]
     refine sum_congr rfl fun s hs => ?_
     have hs' : s ≤ r := Nat.lt_succ_iff.1 (mem_range.1 hs)

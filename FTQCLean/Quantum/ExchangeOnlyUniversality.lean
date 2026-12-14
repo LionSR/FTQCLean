@@ -58,17 +58,17 @@ section Ctrl
 theorem ctrlGate_mul (k k' : ZMod 2 → Matrix (ZMod 2) (ZMod 2) ℂ) :
     ctrlGate k * ctrlGate k' = ctrlGate fun a ↦ k a * k' a := by
   ext ⟨a, b⟩ ⟨c, d⟩
-  rw [mul_apply, Fintype.sum_prod_type, F2.sum_univ_two, F2.sum_univ_two, F2.sum_univ_two]
+  rw [Matrix.mul_apply, Fintype.sum_prod_type, F2.sum_univ_two, F2.sum_univ_two, F2.sum_univ_two]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one c with rfl | rfl <;>
-    simp [ctrlGate, mul_apply, F2.sum_univ_two]
+    simp [ctrlGate, Matrix.mul_apply, F2.sum_univ_two]
 
 theorem ctrlGate_one : ctrlGate (fun _ ↦ 1) = 1 := by
   ext ⟨a, b⟩ ⟨c, d⟩
   by_cases h : a = c
   · subst h
-    simp [ctrlGate, one_apply]
-  · simp [ctrlGate, one_apply, h]
+    simp [ctrlGate, Matrix.one_apply]
+  · simp [ctrlGate, Matrix.one_apply, h]
 
 theorem blockGate_true_eq_ctrlGate (u : Matrix (ZMod 2) (ZMod 2) ℂ) :
     blockGate true u = ctrlGate fun _ ↦ u := by
@@ -83,7 +83,7 @@ theorem blockGate_false_diagonal (e : ZMod 2 → ℂ) :
   ext ⟨a, b⟩ ⟨c, d⟩
   by_cases h : a = c
   · subst h
-    simp [blockGate, ctrlGate, one_apply]
+    simp [blockGate, ctrlGate, Matrix.one_apply]
   · simp [blockGate, ctrlGate, h]
 
 theorem pulseL_ctrlGate (k : ZMod 2 → Matrix (ZMod 2) (ZMod 2) ℂ) (θ : ℝ) :
@@ -91,8 +91,8 @@ theorem pulseL_ctrlGate (k : ZMod 2 → Matrix (ZMod 2) (ZMod 2) ℂ) (θ : ℝ)
   ext ⟨a, b⟩ ⟨c, d⟩
   by_cases h : a = c
   · subst h
-    simp [pulseL, ctrlGate, one_apply]
-  · simp [pulseL, ctrlGate, one_apply, h]
+    simp [pulseL, ctrlGate, Matrix.one_apply]
+  · simp [pulseL, ctrlGate, Matrix.one_apply, h]
 
 theorem toPair_cz_eq_ctrlGate :
     toPair (Clifford.cz (0 : Fin 2) 1) = ctrlGate fun a ↦ if a = 0 then 1 else logicalZ := by
@@ -358,9 +358,9 @@ theorem sixRealizes_ctrlMinusIZ : SixRealizes ctrlMinusIZ := by
   rw [hWz] at hconj
   rw [ez, z0, z1, z2] at hconj
   have hWW : (W : Matrix (ZMod 2) (ZMod 2) ℂ) * (W : Matrix (ZMod 2) (ZMod 2) ℂ)ᴴ = 1 :=
-    Unitary.mul_star_self_of_mem W.2.1
+    Unitary.mul_star_self_of_mem W.property.1
   have hWW' : (W : Matrix (ZMod 2) (ZMod 2) ℂ)ᴴ * (W : Matrix (ZMod 2) (ZMod 2) ℂ) = 1 :=
-    Unitary.star_mul_self_of_mem W.2.1
+    Unitary.star_mul_self_of_mem W.property.1
   have key : ctrlMinusIZ = blockGate true (W : Matrix (ZMod 2) (ZMod 2) ℂ)ᴴ *
       (blockGate true (rotAxis ez thetaStar) * pulseL entL thetaStar) * blockGate true W := by
     rw [rotAxis_mul_pulseL_entL, blockGate_true_eq_ctrlGate, blockGate_true_eq_ctrlGate,
@@ -461,15 +461,15 @@ theorem sixPhaseRealizes_toPair (U : Matrix.unitaryGroup (Fin 2 → ZMod 2) ℂ)
       SixPhaseRealizes (toPair (x : Matrix (Fin 2 → ZMod 2) (Fin 2 → ZMod 2) ℂ)))
       ?_ ?_ ?_ ?_ hU
   · rintro x (⟨j, u, rfl⟩ | hx)
-    · exact sixPhaseRealizes_onSite j u.2
+    · exact sixPhaseRealizes_onSite j u.property
     · rcases hx with rfl | rfl
       · exact sixPhaseRealizes_cnot (by decide)
       · exact sixPhaseRealizes_cnot (by decide)
   · rintro x (⟨j, u, rfl⟩ | hx)
     · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
-      change SixPhaseRealizes (toPair (Qubit.onSite j u.1)ᴴ)
+      change SixPhaseRealizes (toPair (Qubit.onSite j u.val)ᴴ)
       rw [Qubit.onSite_conjTranspose]
-      exact sixPhaseRealizes_onSite j (u⁻¹).2
+      exact sixPhaseRealizes_onSite j (u⁻¹).property
     · rcases hx with rfl | rfl
       · rw [Matrix.UnitaryGroup.inv_val, Matrix.star_eq_conjTranspose]
         change SixPhaseRealizes (toPair (Clifford.cnot (0 : Fin 2) 1)ᴴ)
@@ -493,7 +493,7 @@ theorem sixPhaseRealizes_unitary (U : Matrix.unitaryGroup Pair ℂ) :
   have hU' : U' ∈ Matrix.unitaryGroup (Fin 2 → ZMod 2) ℂ := by
     rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, Matrix.conjTranspose_submatrix,
       Matrix.submatrix_mul_equiv, ← Matrix.star_eq_conjTranspose,
-      Matrix.mem_unitaryGroup_iff'.mp U.2, Matrix.submatrix_one_equiv]
+      Matrix.mem_unitaryGroup_iff'.mp U.property, Matrix.submatrix_one_equiv]
   have h := sixPhaseRealizes_toPair ⟨U', hU'⟩
   have he : toPair U' = U := by
     simp [toPair, U', Matrix.submatrix_submatrix]
@@ -576,8 +576,8 @@ theorem ctrlGate_smul_one (c : ℂ) : ctrlGate (fun _ ↦ c • 1) = c • 1 := 
   ext ⟨a, b⟩ ⟨d, e⟩
   by_cases h : a = d
   · subst h
-    simp [ctrlGate, one_apply]
-  · simp [ctrlGate, one_apply, h]
+    simp [ctrlGate, Matrix.one_apply]
+  · simp [ctrlGate, Matrix.one_apply, h]
 
 theorem ctrlMinusIZ_mul_self :
     ctrlMinusIZ * ctrlMinusIZ = ctrlGate fun a ↦ (if a = 0 then 1 else -1 : ℂ) • 1 := by
@@ -645,9 +645,9 @@ theorem sixRealizes_root {c : ℂ} (h : c ^ 4 = 1) : SixRealizes (c • 1) := by
 /-- **Every encoded gate of `SU(4)` is realized exactly**: no phase is left over. -/
 theorem sixRealizes_specialUnitary (U : Matrix.specialUnitaryGroup Pair ℂ) :
     SixRealizes (U : Matrix Pair Pair ℂ) := by
-  obtain ⟨c, hc, h⟩ := sixPhaseRealizes_unitary ⟨U, U.2.1⟩
+  obtain ⟨c, hc, h⟩ := sixPhaseRealizes_unitary ⟨U, U.property.1⟩
   have hdet := h.det_eq_one
-  have hU : (U : Matrix Pair Pair ℂ).det = 1 := U.2.2
+  have hU : (U : Matrix Pair Pair ℂ).det = 1 := U.property.2
   have hcard : Fintype.card Pair = 4 := by simp [ZMod.card]
   rw [det_smul, hU, mul_one, hcard] at hdet
   have hc0 : c ≠ 0 := fun h0 ↦ by simp [h0] at hc

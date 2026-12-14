@@ -76,8 +76,8 @@ theorem conjTranspose_erasureFactor_mul_erasureFactor (S T : Finset ι) (x y : �
       if i ∈ S then (if i ∈ T then Matrix.single (x i) (y i) 1 else 0)
       else (if i ∈ T then 0 else 1) := by
   split_ifs <;> ext a b <;>
-    simp [mul_apply, single_apply, one_apply, conjTranspose_apply, eq_comm, ite_and]
-  all_goals split_ifs <;> rfl
+    simp [Matrix.mul_apply, single_apply, Matrix.one_apply, conjTranspose_apply, eq_comm, ite_and]
+  split_ifs <;> rfl
 
 /-- The product `Eᴴ F` of two erasure errors (Gottesman, proof of Theorem 2.10, p. 39): when the
 sets of erased sites agree it is the matrix unit `|x_S⟩⟨y_S|` on the erased sites placed on the
@@ -92,12 +92,12 @@ theorem conjTranspose_erasureOp_mul_erasureOp (S T : Finset ι) (x y : ∀ i, X 
     ext σ τ
     simp only [piKronecker_apply, ManyBody.place_apply, single_apply]
     by_cases h : ∀ i, (i ∈ S → x i = σ i ∧ y i = τ i) ∧ (i ∉ S → σ i = τ i)
-    · rw [ite_eq_left fun v hv ↦ (h v).2 hv, ite_eq_left ⟨funext fun v ↦ ((h v).1 v.2).1,
-        funext fun v ↦ ((h v).1 v.2).2⟩]
+    · rw [ite_eq_left fun v hv ↦ (h v).2 hv, ite_eq_left ⟨funext fun v ↦ ((h v).1 v.property).1,
+        funext fun v ↦ ((h v).1 v.property).2⟩]
       refine Finset.prod_eq_one fun i _ ↦ ?_
       by_cases hi : i ∈ S
       · simp [hi, (h i).1 hi]
-      · simp [hi, (h i).2 hi, one_apply]
+      · simp [hi, (h i).2 hi, Matrix.one_apply]
     · obtain ⟨i, hi⟩ := not_forall.mp h
       rw [Finset.prod_eq_zero (Finset.mem_univ i)]
       · symm
@@ -109,7 +109,7 @@ theorem conjTranspose_erasureOp_mul_erasureOp (S T : Finset ι) (x y : ∀ i, X 
       · by_cases hiS : i ∈ S
         · simp only [hiS, ite_true, single_apply, ite_eq_right_iff, one_ne_zero, imp_false]
           exact fun hxy ↦ hi ⟨fun _ ↦ hxy, fun h ↦ (h hiS).elim⟩
-        · simp only [hiS, ite_false, one_apply, ite_eq_right_iff, one_ne_zero, imp_false]
+        · simp only [hiS, ite_false, Matrix.one_apply, ite_eq_right_iff, one_ne_zero, imp_false]
           exact fun hστ ↦ hi ⟨fun h ↦ (hiS h).elim, fun _ ↦ hστ⟩
   · obtain ⟨i, hi⟩ : ∃ i, ¬(i ∈ S ↔ i ∈ T) := by
       by_contra! h
@@ -127,7 +127,7 @@ theorem place_single_eq_conjTranspose_erasureOp_mul (S : Finset ι)
       (erasureOp S ((ManyBody.cutEquiv X S).symm (a, (ManyBody.cutEquiv X S σ₀).2)))ᴴ *
         erasureOp S ((ManyBody.cutEquiv X S).symm (b, (ManyBody.cutEquiv X S σ₀).2)) := by
   rw [conjTranspose_erasureOp_mul_erasureOp, ite_eq_left rfl]
-  congr 2 <;> funext v <;> exact (ManyBody.cutEquiv_symm_apply_mem _ _ v.2).symm
+  congr 2 <;> funext v <;> exact (ManyBody.cutEquiv_symm_apply_mem _ _ v.property).symm
 
 end ConjTransposeMul
 

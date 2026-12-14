@@ -298,22 +298,22 @@ abbrev TIdx := {i : Fin k // (g i).isT = true}
 abbrev CIdx := {i : Fin k // ¬ (g i).isT = true}
 
 /-- **The magic qubits**: the ancillas of the injections. -/
-def tQ (i : TIdx g) : ι ⊕ Fin k := .inr i.1
+def tQ (i : TIdx g) : ι ⊕ Fin k := .inr i.val
 
 omit [Fintype ι] [DecidableEq ι] in
 theorem tQ_injective : Function.Injective (tQ g) := fun _ _ h =>
   Subtype.ext (Sum.inr_injective h)
 
 /-- **The prepared qubits**: the register and the ancillas of the other gates. -/
-def pQ : ι ⊕ CIdx g → ι ⊕ Fin k := Sum.elim Sum.inl fun i => .inr i.1
+def pQ : ι ⊕ CIdx g → ι ⊕ Fin k := Sum.elim Sum.inl fun i => .inr i.val
 
 omit [Fintype ι] [DecidableEq ι] in
 theorem pQ_notMem (x : ι ⊕ CIdx g) (r : TIdx g) : tQ g r ≠ pQ g x := by
   rcases x with j | ⟨i, hi⟩
   · exact Sum.inr_ne_inl
   · intro h
-    have e : r.1 = i := Sum.inr_injective h
-    exact hi (e ▸ r.2)
+    have e : r.val = i := Sum.inr_injective h
+    exact hi (e ▸ r.property)
 
 /-- **The circuit of the word with its qubits prepared**: `|0⟩` prepared on the register and on
 the ancillas of the Hadamard gates and `CNOT`s, then `MagicRealize.circ g`. -/
@@ -383,13 +383,13 @@ theorem phiT_tQ (u : ι ⊕ Fin k → F2) :
   unfold phiT psi0 MagicRealize.pst
   split_ifs with hc
   · have h1 : (fun q => u (Sum.inl q)) = 0 := funext fun j => hc _ fun r => Sum.inr_ne_inl
-    have h2 : ∀ i : CIdx g, nu0 g i.1 (u (Sum.inr i.1)) = 1 := fun ⟨i, hi⟩ => by
-      have : u (Sum.inr i) = 0 := hc _ fun r e => hi (Sum.inr_injective e ▸ r.2)
+    have h2 : ∀ i : CIdx g, nu0 g i.val (u (Sum.inr i.val)) = 1 := fun ⟨i, hi⟩ => by
+      have : u (Sum.inr i) = 0 := hc _ fun r e => hi (Sum.inr_injective e ▸ r.property)
       simp [nu0, hi, this]
     rw [ket0, ite_eq_left h1, one_mul,
       ← Fintype.prod_subtype_mul_prod_subtype (fun i => (g i).isT = true),
       Finset.prod_congr rfl fun i _ => h2 i, Finset.prod_const_one, mul_one]
-    have h3 : ∀ i : TIdx g, nu0 g i.1 (u (Sum.inr i.1)) = magA (u (Sum.inr i.1)) :=
+    have h3 : ∀ i : TIdx g, nu0 g i.val (u (Sum.inr i.val)) = magA (u (Sum.inr i.val)) :=
       fun ⟨i, hi⟩ => by simp [nu0, hi]
     rw [Finset.prod_congr rfl fun i _ => h3 i, Finset.prod_congr rfl fun i _ =>
       magicStateT_eq (u (tQ g i)), Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
@@ -577,7 +577,8 @@ the physical outcome distribution is within
 theorem word_distilled_statDist_le (gl : List (RGate ι)) (r n : ℕ) {I : Type} [Fintype I]
     (ν : AdvNoise (snoisy (dlev gl r n).B) I) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold / 2) (hν : ∀ L, ν.rate L ≤ p) :
-    totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real i).1 x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw
+        (ν.real i).val x)
         (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1))) ≤
       locB r gl.length (Fintype.card ι) * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) +
         gl.length * (105 ^ (2 ^ r - 1) * (37 * p) ^ (2 ^ r)) := by
@@ -631,7 +632,7 @@ theorem compiled_distilled_of_compiler {f : ℝ → ℝ}
         ∀ (r n : ℕ) {I : Type} [Fintype I] {p : ℝ}, 0 ≤ p → p ≤ towerThreshold / 2 →
           ∀ ν : AdvNoise (snoisy (dlev gl r n).B) I, (∀ L, ν.rate L ≤ p) →
           totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real
-              i).1 x)
+              i).val x)
             (born (circuitOut (List.ofFn fun i =>
               ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                 Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) <
@@ -686,7 +687,7 @@ theorem compiled_distilled_level_of_compiler {f : ℝ → ℝ}
           ∀ {I : Type} [Fintype I] (ν : AdvNoise (snoisy (dlev gl r n).B) I),
             (∀ L, ν.rate L ≤ p) →
             totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real
-                i).1 x)
+                i).val x)
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                   Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) < ε := by
@@ -718,7 +719,7 @@ theorem compiled_distilled :
           ∀ (r n : ℕ) {I : Type} [Fintype I] {p : ℝ}, 0 ≤ p → p ≤ towerThreshold / 2 →
             ∀ ν : AdvNoise (snoisy (dlev gl r n).B) I, (∀ L, ν.rate L ≤ p) →
             totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real
-                i).1 x)
+                i).val x)
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                   Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) <
@@ -754,7 +755,7 @@ theorem compiled_distilled_level :
             ∀ {I : Type} [Fintype I] (ν : AdvNoise (snoisy (dlev gl r n).B) I),
               (∀ L, ν.rate L ≤ p) →
               totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw
-                  (ν.real i).1 x)
+                  (ν.real i).val x)
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                     Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) < ε := by
@@ -780,7 +781,7 @@ theorem compiled_distilled_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormEquatio
           ∀ (r n : ℕ) {I : Type} [Fintype I] {p : ℝ}, 0 ≤ p → p ≤ towerThreshold / 2 →
             ∀ ν : AdvNoise (snoisy (dlev gl r n).B) I, (∀ L, ν.rate L ≤ p) →
             totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real
-                i).1 x)
+                i).val x)
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                   Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) <
@@ -811,7 +812,7 @@ theorem compiled_distilled_level_log {A₀ B₀ : ℝ} (h : CliffordTExact.NormE
             ∀ {I : Type} [Fintype I] (ν : AdvNoise (snoisy (dlev gl r n).B) I),
               (∀ L, ν.rate L ≤ p) →
               totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw
-                  (ν.real i).1 x)
+                  (ν.real i).val x)
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                     Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) < ε := by
@@ -829,6 +830,9 @@ end Compiled
 
 section Example
 
+-- Mathlib's `Real.lt`/`Real.le` unfold to Cauchy sequences; keep them opaque so that comparing
+-- the two real-valued bounds does not evaluate them.
+attribute [local irreducible] Real.instLT Real.instLE in
 /-- **Non-vacuity: `H T H` on `|0⟩` with its magic state distilled inside the tower**: for
 `0 ≤ p < p_th / 2` and `ε > 0` there are `r` and `n` such that, under every local stochastic
 Pauli noise of rate at most `p` on the level `n`, the physical outcome distribution is within `ε`
@@ -839,16 +843,21 @@ theorem hth_distilled_lt {p ε : ℝ} (hp0 : 0 ≤ p) (hp : p < towerThreshold /
       (2 + Real.sqrt 2) / 4 ∧
     ∃ r n : ℕ, ∀ {I : Type} [Fintype I] (ν : AdvNoise (snoisy (dlev hth r n).B) I),
       (∀ L, ν.rate L ≤ p) →
-      totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev hth r n).toI sigmaT).physLaw (ν.real i).1
-          x)
+      totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev hth r n).toI sigmaT).physLaw
+          (ν.real i).val x)
         ((circ hth.get).adaptLaw (inp hth.get MagicRealize.e0)) < ε := by
   refine ⟨hth_adaptLaw, ?_⟩
   obtain ⟨r, n, h⟩ := exists_depth_level (Rm := Fin hth.length)
     (fun r => locB r hth.length (Fintype.card (Fin 1))) hp0 hp hε
-  rw [Fintype.card_fin] at h
+  simp only [Fintype.card_fin] at h
   refine ⟨r, n, fun {I} _ ν hν => ?_⟩
   have h1 := word_distilled_statDist_le hth r n ν hp0 hp.le hν
   rw [← adaptLaw_ccirc_word, adaptLaw_ccirc] at h1
+  simp only [Fintype.card_fin] at h1
+  have he : (ket0 : (Fin 1 → F2) → ℂ) = MagicRealize.e0 := by
+    funext u
+    simp only [ket0, MagicRealize.e0]
+  rw [he] at h1
   exact h1.trans_lt h
 
 end Example

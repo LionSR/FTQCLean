@@ -107,7 +107,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {c : ι → Type} [∀ J, Fin
 theorem blockDiagonal'_mul_apply (M : ∀ J, Matrix (c J) (c J) ℂ)
     (X : Matrix (Σ J, c J) (Σ J, c J) ℂ) (J : ι) (p : c J) (J' : ι) (q : c J') :
     (blockDiagonal' M * X) ⟨J, p⟩ ⟨J', q⟩ = ∑ r, M J p r * X ⟨J, r⟩ ⟨J', q⟩ := by
-  rw [mul_apply, Fintype.sum_sigma, Finset.sum_eq_single J]
+  rw [Matrix.mul_apply, Fintype.sum_sigma, Finset.sum_eq_single J]
   · simp only [blockDiagonal'_apply_eq]
   · intro J'' _ h
     exact Finset.sum_eq_zero fun r _ ↦ by rw [blockDiagonal'_apply_ne _ _ _ (Ne.symm h), zero_mul]
@@ -116,7 +116,7 @@ theorem blockDiagonal'_mul_apply (M : ∀ J, Matrix (c J) (c J) ℂ)
 theorem mul_blockDiagonal'_apply (M : ∀ J, Matrix (c J) (c J) ℂ)
     (X : Matrix (Σ J, c J) (Σ J, c J) ℂ) (J : ι) (p : c J) (J' : ι) (q : c J') :
     (X * blockDiagonal' M) ⟨J, p⟩ ⟨J', q⟩ = ∑ r, X ⟨J, p⟩ ⟨J', r⟩ * M J' r q := by
-  rw [mul_apply, Fintype.sum_sigma, Finset.sum_eq_single J']
+  rw [Matrix.mul_apply, Fintype.sum_sigma, Finset.sum_eq_single J']
   · simp only [blockDiagonal'_apply_eq]
   · intro J'' _ h
     exact Finset.sum_eq_zero fun r _ ↦ by rw [blockDiagonal'_apply_ne _ _ _ h, mul_zero]
@@ -153,16 +153,16 @@ theorem commute_one_kronecker_iff {α β : Type} [Fintype α] [Fintype β] [Deci
     · exact ⟨0, by ext ⟨_, k⟩; exact isEmptyElim k⟩
     refine ⟨Matrix.of fun i j ↦ X (i, k₀) (j, k₀), ?_⟩
     ext ⟨p, k⟩ ⟨q, l⟩
-    rw [kronecker_apply, Matrix.of_apply, one_apply]
+    rw [kronecker_apply, Matrix.of_apply, Matrix.one_apply]
     by_cases hkl : k = l
     · subst hkl
       have := congr_fun (congr_fun (h (Matrix.single k₀ k 1)).eq (p, k₀)) (q, k)
-      simp only [mul_apply, Fintype.sum_prod_type, kronecker_apply, one_apply, single_apply,
-        ite_and] at this
+      simp only [Matrix.mul_apply, Fintype.sum_prod_type, kronecker_apply, Matrix.one_apply,
+        single_apply, ite_and] at this
       simpa [Finset.sum_ite_eq, Finset.sum_ite_eq'] using this
     · have := congr_fun (congr_fun (h (Matrix.single k k 1)).eq (p, k)) (q, l)
-      simp only [mul_apply, Fintype.sum_prod_type, kronecker_apply, one_apply, single_apply,
-        ite_and] at this
+      simp only [Matrix.mul_apply, Fintype.sum_prod_type, kronecker_apply, Matrix.one_apply,
+        single_apply, ite_and] at this
       simpa [Finset.sum_ite_eq, Finset.sum_ite_eq', hkl, Ne.symm hkl] using this
   · rintro ⟨A, rfl⟩ B
     change (1 ⊗ₖ B) * (A ⊗ₖ 1) = (A ⊗ₖ 1) * (1 ⊗ₖ B)
@@ -187,7 +187,7 @@ theorem eq_blockDiagonal'_of_commute (X : Matrix (Σ J, a J × b J) (Σ J, a J �
     have := congr_fun (congr_fun (h J).eq ⟨J, p⟩) ⟨J', q⟩
     rw [errorOp, blockDiagonal'_mul_apply, mul_blockDiagonal'_apply, Pi.single_eq_same,
       Pi.single_eq_of_ne (Ne.symm hJ), one_kronecker_one, zero_kronecker] at this
-    simpa [one_apply] using this
+    simpa [Matrix.one_apply] using this
 
 omit [∀ J, DecidableEq (a J)] in
 /-- The diagonal blocks of an operator commuting with `⊕_J (A_J ⊗ 1)` commute with every
@@ -198,7 +198,7 @@ theorem diagBlock_commute (X : Matrix (Σ J, a J × b J) (Σ J, a J × b J) ℂ)
   ext p q
   have := congr_fun (congr_fun (h (Pi.single J A)).eq ⟨J, p⟩) ⟨J, q⟩
   rw [errorOp, blockDiagonal'_mul_apply, mul_blockDiagonal'_apply, Pi.single_eq_same] at this
-  simpa [mul_apply, diagBlock] using this
+  simpa [Matrix.mul_apply, diagBlock] using this
 
 /-- **The commutant of the error algebra** (Knill–Laflamme–Viola; Gottesman, Section 18.1): in
 the block decomposition `⊕_J ℂ^{n_J} ⊗ ℂ^{m_J}` in which the error algebra is
@@ -251,7 +251,7 @@ theorem commute_noiselessOp_iff (X : Matrix (Σ J, a J × b J) (Σ J, a J × b J
       have := congr_fun (congr_fun (h (Pi.single J B)).eq ⟨J, p⟩) ⟨J, q⟩
       rw [noiselessOp, blockDiagonal'_mul_apply, mul_blockDiagonal'_apply,
         Pi.single_eq_same] at this
-      simpa [mul_apply, diagBlock] using this
+      simpa [Matrix.mul_apply, diagBlock] using this
     choose A hA using fun J ↦ (commute_one_kronecker_iff (diagBlock X J)).mp (hdiag J)
     refine ⟨A, ?_⟩
     rw [hX, errorOp]
@@ -357,12 +357,12 @@ theorem blockKraus_isTP {κ : Type} [Fintype κ] {A : κ → ∀ J, Matrix (a J)
   simp only [KrausFamily.effect, Matrix.sum_apply, blockNoise, errorOp,
     blockDiagonal'_conjTranspose, ← blockDiagonal'_mul, blockDiagonal'_apply_eq,
     conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul,
-    kronecker_apply, mul_one, Pi.one_apply, one_apply, Prod.mk.injEq, and_true,
+    kronecker_apply, mul_one, Pi.one_apply, Matrix.one_apply, Prod.mk.injEq, and_true,
     ↓reduceIte] at this
   have h2 : (blockKraus A J).effect i i' = ∑ k, ((A k J)ᴴ * A k J) i i' := by
     simp only [KrausFamily.effect, Matrix.sum_apply, blockKraus]
     rfl
-  rw [h2, one_apply]
+  rw [h2, Matrix.one_apply]
   exact this
 
 /-- **Noiseless subsystems of a block decomposition** (Knill–Laflamme–Viola; Gottesman,
@@ -418,7 +418,7 @@ theorem jointEigenspace_orthogonal {𝓔 : Set (Matrix n n ℂ)} (hstar : ∀ E 
     by_contra h
     push Not at h
     exact hne (funext h)
-  set E' : 𝓔 := ⟨(E : Matrix n n ℂ)ᴴ, hstar _ E.2⟩
+  set E' : 𝓔 := ⟨(E : Matrix n n ℂ)ᴴ, hstar _ E.property⟩
   have hnorm : star ψ ⬝ᵥ ψ ≠ 0 := mt star_dotProduct_self_eq_zero.mp hψ0
   -- the eigenvalue of `Eᴴ` is the conjugate of that of `E`
   have hconj : χ E' = star (χ E) := by
@@ -498,8 +498,10 @@ theorem iSup_jointEigenspace_eq_top {𝓔 : Set (Matrix n n ℂ)}
     obtain ⟨γ, δ, hq'⟩ := hermitianPart_eq (q'.1 : Matrix n n ℂ) q'.2
     change Commute (hermitianPart _ q.2) (hermitianPart _ q'.2)
     rw [hq, hq']
-    exact commute_smul_add (hcomm _ q.1.2 _ q'.1.2) (hcomm _ q.1.2 _ (hstar _ q'.1.2))
-      (hcomm _ (hstar _ q.1.2) _ q'.1.2) (hcomm _ (hstar _ q.1.2) _ (hstar _ q'.1.2)) α β γ δ
+    exact commute_smul_add (hcomm _ q.1.property _ q'.1.property)
+      (hcomm _ q.1.property _ (hstar _ q'.1.property))
+      (hcomm _ (hstar _ q.1.property) _ q'.1.property)
+      (hcomm _ (hstar _ q.1.property) _ (hstar _ q'.1.property)) α β γ δ
   let T : 𝓔 × Bool → Module.End ℂ (EuclideanSpace ℂ n) := fun q ↦ Matrix.toEuclideanLin (H q)
   have hTs : ∀ q, (T q).IsSymmetric := fun q ↦
     Matrix.isSymmetric_toEuclideanLin_iff.mpr (hermitianPart_isHermitian _ _)
@@ -555,8 +557,8 @@ theorem normalizedFrame_isometry {M : Matrix m k ℤ} {g : k → ℤ} (hM : Mᵀ
     rw [hT]
     ext i j
     have h := congr_fun (congr_fun hM i) j
-    simp only [mul_apply, transpose_apply, diagonal_apply] at h
-    simp only [mul_apply, map_apply, transpose_apply, diagonal_apply]
+    simp only [Matrix.mul_apply, transpose_apply, diagonal_apply] at h
+    simp only [Matrix.mul_apply, map_apply, transpose_apply, diagonal_apply]
     exact_mod_cast h
   rw [normalizedFrame, conjTranspose_mul, diagonal_conjTranspose, Matrix.mul_assoc,
     ← Matrix.mul_assoc _ (M.map _), hMM, diagonal_mul_diagonal, diagonal_mul_diagonal,
@@ -646,12 +648,12 @@ noncomputable def symmetricEncoder3 : Matrix (Fin 3 → ZMod 2) (Fin 4) ℂ :=
 theorem noiselessEncoder3_isometry : noiselessEncoder3ᴴ * noiselessEncoder3 = 1 := by
   ext p q
   have := congr_fun (congr_fun frame3_isometry (Sum.inr p)) (Sum.inr q)
-  simpa [mul_apply, noiselessEncoder3, one_apply] using this
+  simpa [Matrix.mul_apply, noiselessEncoder3, Matrix.one_apply] using this
 
 theorem symmetricEncoder3_orthogonal : symmetricEncoder3ᴴ * noiselessEncoder3 = 0 := by
   ext w q
   have := congr_fun (congr_fun frame3_isometry (Sum.inl w)) (Sum.inr q)
-  simpa [mul_apply, noiselessEncoder3, symmetricEncoder3, one_apply] using this
+  simpa [Matrix.mul_apply, noiselessEncoder3, symmetricEncoder3, Matrix.one_apply] using this
 
 /-- The spin-`1/2` vectors `spinHalfZ` as complex vectors. -/
 def spinHalf (p : ZMod 2 × Fin 2) : (Fin 3 → ZMod 2) → ℂ :=
@@ -735,10 +737,11 @@ theorem piKronecker_mul_noiselessEncoder3 (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
   ext x ⟨j, l⟩
   have hL : (Matrix.piKronecker (fun _ : Fin 3 ↦ U) * noiselessEncoder3) x (j, l) =
       (Matrix.piKronecker (fun _ : Fin 3 ↦ U) *ᵥ spinHalf (j, l)) x * spinHalfNorm l := by
-    simp only [mul_apply, noiselessEncoder3_apply, mulVec, dotProduct, Finset.sum_mul, mul_assoc]
-  rw [hL, piKron_mulVec_spinHalf, mul_apply, Fintype.sum_prod_type]
-  simp only [noiselessEncoder3_apply, kronecker_apply, one_apply, Matrix.smul_apply, smul_eq_mul,
-    mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+    simp only [Matrix.mul_apply, noiselessEncoder3_apply, mulVec, dotProduct, Finset.sum_mul,
+      mul_assoc]
+  rw [hL, piKron_mulVec_spinHalf, Matrix.mul_apply, Fintype.sum_prod_type]
+  simp only [noiselessEncoder3_apply, kronecker_apply, Matrix.one_apply, Matrix.smul_apply,
+    smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
   rw [Finset.mul_sum, Finset.sum_mul]
   exact Finset.sum_congr rfl fun j' _ ↦ by ring
 
@@ -800,7 +803,7 @@ theorem spinKraus3_isTP {κ : Type} [Fintype κ] {U : κ → Matrix (ZMod 2) (ZM
   rw [hN, Matrix.mul_one, noiselessEncoder3_isometry] at key
   ext i i'
   have := congr_fun (congr_fun key (i, 0)) (i', 0)
-  simpa [one_apply] using this.symm
+  simpa [Matrix.one_apply] using this.symm
 
 /-- **The noiseless qubit of three spin-`1/2` particles under collective noise**
 (Knill–Laflamme–Viola 2000; Gottesman, Section 18.1). For every quantum channel whose Kraus
@@ -829,7 +832,7 @@ theorem frame3_conj_piKronecker (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
       (frame3ᴴ * P * frame3) (f i) (g j) =
         ((frame3.submatrix id f)ᴴ * P * frame3.submatrix id g) i j := by
     intros
-    simp [mul_apply]
+    simp [Matrix.mul_apply]
   have hS : symmetricEncoder3ᴴ * noiselessEncoder3 = 0 := symmetricEncoder3_orthogonal
   have hS' : noiselessEncoder3ᴴ * symmetricEncoder3 = 0 := by
     rw [← conjTranspose_conjTranspose symmetricEncoder3, ← conjTranspose_mul, hS,
@@ -878,7 +881,7 @@ theorem permOp_mulVec (σ : Equiv.Perm ι) (ψ : (ι → ZMod 2) → ℂ) :
 
 theorem permOp_mul_apply {κ : Type} (σ : Equiv.Perm ι) (M : Matrix (ι → ZMod 2) κ ℂ)
     (x : ι → ZMod 2) (i : κ) : (permOp σ * M) x i = M (x ∘ σ) i := by
-  simp [permOp, mul_apply]
+  simp [permOp, Matrix.mul_apply]
 
 /-- `P_σ P_τ = P_{σ τ}`. -/
 theorem permOp_mul (σ τ : Equiv.Perm ι) : permOp σ * permOp τ = permOp (σ * τ) := by
@@ -892,7 +895,7 @@ theorem permOp_mul (σ τ : Equiv.Perm ι) : permOp σ * permOp τ = permOp (σ 
 theorem permOp_swap_mul_self (i j : ι) : permOp (Equiv.swap i j) * permOp (Equiv.swap i j) = 1 := by
   rw [permOp_mul, Equiv.swap_mul_self]
   ext x y
-  simp [permOp, one_apply, eq_comm]
+  simp [permOp, Matrix.one_apply, eq_comm]
 
 /-- **Exchange interactions commute with collective noise**: `U^{⊗ n} P_σ = P_σ U^{⊗ n}`. -/
 theorem piKron_mul_permOp (U : Matrix (ZMod 2) (ZMod 2) ℂ) (σ : Equiv.Perm ι) :
@@ -989,7 +992,7 @@ theorem permOp_swap12_mul_dfs4Encoder :
     permOp (Equiv.swap (1 : Fin 4) 2) * dfs4Encoder =
       dfs4Encoder * ((1 / 2 : ℂ) • logicalZ + (sqrt3 / 2) • logicalX) := by
   ext x i
-  rw [permOp_mul_apply, mul_apply, sum_zmod_two]
+  rw [permOp_mul_apply, Matrix.mul_apply, sum_zmod_two]
   obtain ⟨h0, h1⟩ := dfs4Z_swap12 x
   have h0' : (dfs4Z (x ∘ Equiv.swap 1 2) 0 : ℂ) = ((dfs4Z x 0 : ℂ) + dfs4Z x 1) / 2 := by
     rw [eq_div_iff two_ne_zero, mul_comm]
@@ -1067,7 +1070,7 @@ theorem piKronecker_mul_dfs4Encoder (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
   have hcol := dfs4Encoder_col i
   have h : (Matrix.piKronecker (fun _ : Fin 4 ↦ U) * dfs4Encoder) x i =
       (Matrix.piKronecker (fun _ : Fin 4 ↦ U) *ᵥ fun y ↦ dfs4Encoder y i) x := by
-    simp [mul_apply, mulVec, dotProduct]
+    simp [Matrix.mul_apply, mulVec, dotProduct]
   rw [h, Matrix.smul_apply, show dfs4Encoder x i = (fun y ↦ dfs4Encoder y i) x from rfl, hcol]
   split_ifs
   · rw [mulVec_smul, piKronecker_mulVec_singletPairs, smul_comm]
@@ -1121,7 +1124,7 @@ theorem permOp_swap_eq_heisenberg :
   have hfun : ∀ u v : Fin 2 → ZMod 2, u = v ↔ u 0 = v 0 ∧ u 1 = v 1 := fun u v ↦
     ⟨fun h ↦ h ▸ ⟨rfl, rfl⟩, fun ⟨h₀, h₁⟩ ↦ funext fun i ↦ by fin_cases i <;> assumption⟩
   ext x y
-  simp only [permOp, Matrix.of_apply, Matrix.smul_apply, Matrix.add_apply, one_apply,
+  simp only [permOp, Matrix.of_apply, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply,
     Matrix.piKronecker_apply, Fin.prod_univ_two, hfun, Function.comp_apply, Equiv.swap_apply_left,
     Equiv.swap_apply_right, logicalX, pauliY, logicalZ, diagonal_apply, smul_eq_mul]
   rcases F2.eq_zero_or_eq_one (x 0) with h₁ | h₁ <;>

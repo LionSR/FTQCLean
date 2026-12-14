@@ -541,9 +541,10 @@ theorem measBlocksQ_mul_enc [Nonempty L] {A B : ℕ → ℕ → Matrix (∀ i, X
 theorem eigProj_comm {P Q : Matrix L L ℂ} (h : P * Q = Q * P) (b c : ZMod r) :
     eigProj P b * eigProj Q c = eigProj Q c * eigProj P b := by
   have hc : Commute P Q := h
-  refine (Commute.smul_left (Commute.smul_right (Commute.sum_left _ _ _ fun x _ =>
-    Commute.sum_right _ _ _ fun y _ => ((hc.pow_pow x.val y.val).smul_left _).smul_right _) _)
-    _).eq
+  rw [eigProj, eigProj]
+  have hpq : ∀ x y : ZMod r, Commute (zpowMod P x) (zpowMod Q y) := fun x y => hc.pow_pow _ _
+  exact (Commute.smul_left (Commute.smul_right (Commute.sum_left _ _ _ fun x _ =>
+    Commute.sum_right _ _ _ fun y _ => ((hpq x y).smul_left _).smul_right _) _) _).eq
 
 /-- **The MCP for the measurements of several commuting logical operators of order `r` in
 sequence**, with the total number of faults. -/
@@ -809,9 +810,9 @@ theorem round_isQuditRound {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i ^ r = 
     rintro _ ⟨B, hB, rfl⟩
     rw [show B = fun i => if i ∈ S.1 then B i else 1 from
       funext fun i => (ite_eq_left_iff.2 fun hi => (hB i hi).symm).symm]
-    exact (round_piKron_catVec hW m (S := S.1) (fun i => if i ∈ S.1 then B i else 1)
+    exact (round_piKron_catVec hW m (S := S.val) (fun i => if i ∈ S.val then B i else 1)
       (fun i hi => by simp [hi]) hG hM).mono (s' := s + T.card + T'.card)
-      (by have := S.2; omega)
+      (by have := S.property; omega)
   have hle : filterSpace (X := fun _ : ι => ZMod r) (catCode r ι) s ≤ P := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨E, hE, ψ, hψ, rfl⟩
@@ -856,20 +857,20 @@ theorem piKron_mul_mul_piKron_mem_siteErrors {P Q : ι → Matrix F2 F2 ℂ}
     rintro _ ⟨B, hB, rfl⟩
     rw [show B = fun i => if i ∈ S.1 then B i else 1 from
       funext fun i => (ite_eq_left_iff.2 fun hi => (hB i hi).symm).symm]
-    change Matrix.piKronecker P * Matrix.piKronecker (fun i => if i ∈ S.1 then B i else 1) *
+    change Matrix.piKronecker P * Matrix.piKronecker (fun i => if i ∈ S.val then B i else 1) *
       Matrix.piKronecker Q ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) w
     rw [Matrix.piKronecker_mul, Matrix.piKronecker_mul]
-    have he : (fun i => P i * (if i ∈ S.1 then B i else 1) * Q i) =
-        fun i => if i ∈ S.1 then P i * B i * Q i else 1 := by
+    have he : (fun i => P i * (if i ∈ S.val then B i else 1) * Q i) =
+        fun i => if i ∈ S.val then P i * B i * Q i else 1 := by
       funext i
       split_ifs
       · rfl
       · rw [Matrix.mul_one, hPQ]
     rw [he]
-    exact ((show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ S.1 then _ else 1) S.1 from
+    exact ((show ManyBody.IsSupportedOn (piKronecker fun i ↦ if i ∈ S.val then _ else 1) S.val from
         ManyBody.piKronecker_mem_supportedOperators fun _ hi ↦ ite_eq_right
             hi)).mem_weightAtMostOperators
-            S.2
+            S.property
   exact h hE
 
 variable {r : ℕ} [NeZero r] {C : QCode (ι → F2)} {t : ℕ} {L : Type} [Fintype L] [DecidableEq L]

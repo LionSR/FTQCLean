@@ -163,7 +163,7 @@ theorem weak_monotonicity [Nonempty Y₁] [Nonempty Y₂] [Nonempty X]
     exact ConditionalMovement.QuantumSSA.ptrL_posSemidef
       (ConditionalMovement.QuantumSSA.reindexHom_posSemidef _ hω)
   have hCe : ∀ u v, ∑ t, C u t * star (C v t) = ω u v := fun u v ↦ by
-    rw [← hC, mul_apply]
+    rw [← hC, Matrix.mul_apply]
     rfl
   -- the state of `P`, `Y₁`, `X`
   set D : Matrix ((((Y₁ × Y₂) × X) × Y₁) × X) Y₂ ℂ := Matrix.of fun a y ↦ C ((a.1.2, y), a.2) a.1.1
@@ -174,7 +174,7 @@ theorem weak_monotonicity [Nonempty Y₁] [Nonempty Y₂] [Nonempty X]
   have h1 : traceEntropy A = traceEntropy (ptrR (margSecond ω)) := by
     have hm : Dᴴ * D = (ptrR (margSecond ω)).transpose := by
       ext y y'
-      simp only [D, mul_apply, conjTranspose_apply, of_apply, transpose_apply, ptrR,
+      simp only [D, Matrix.mul_apply, conjTranspose_apply, of_apply, transpose_apply, ptrR,
         margSecond, ← hCe]
       conv_lhs => rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
       conv_lhs => rw [Finset.sum_comm]; arg 2; ext y₁; rw [Finset.sum_comm]
@@ -189,11 +189,13 @@ theorem weak_monotonicity [Nonempty Y₁] [Nonempty Y₂] [Nonempty X]
       Matrix.of fun a b ↦ C ((a.2, b.1), b.2) a.1
     have hE : ptrR A = E * Eᴴ := by
       ext a b
-      simp only [A, D, E, ptrR, mul_apply, conjTranspose_apply, of_apply, Fintype.sum_prod_type]
+      simp only [A, D, E, ptrR, Matrix.mul_apply, conjTranspose_apply, of_apply,
+        Fintype.sum_prod_type]
       exact Finset.sum_comm
     have hm : Eᴴ * E = (margSecond ω).transpose := by
       ext a b
-      simp only [E, mul_apply, conjTranspose_apply, of_apply, transpose_apply, margSecond, ← hCe]
+      simp only [E, Matrix.mul_apply, conjTranspose_apply, of_apply, transpose_apply, margSecond,
+        ← hCe]
       rw [Fintype.sum_prod_type, Finset.sum_comm]
       simp only [mul_comm (star _)]
     rw [hE, ConditionalMovement.QuantumSSA.traceEntropy_gram, hm,
@@ -202,7 +204,7 @@ theorem weak_monotonicity [Nonempty Y₁] [Nonempty Y₂] [Nonempty X]
   have h3 : ptrL (ConditionalMovement.QuantumSSA.assocMatrix A) = margFirst ω := by
     ext ⟨y₁, x⟩ ⟨y₁', x'⟩
     change ∑ t, A ((t, y₁), x) ((t, y₁'), x') = _
-    simp only [A, D, margFirst, mul_apply, conjTranspose_apply, of_apply, ← hCe]
+    simp only [A, D, margFirst, Matrix.mul_apply, conjTranspose_apply, of_apply, ← hCe]
     exact Finset.sum_comm
   rw [h1, h2, h3] at hssa
   linarith
@@ -265,9 +267,9 @@ theorem piKron_submatrix_split (A : ∀ i, Matrix (X i) (Y i) ℂ) :
   rw [← Fintype.prod_subtype_mul_prod_subtype p]
   congr 1
   · refine Finset.prod_congr rfl fun i _ ↦ ?_
-    simp [Equiv.piEquivPiSubtypeProd, i.2]
+    simp [Equiv.piEquivPiSubtypeProd, i.property]
   · refine Finset.prod_congr rfl fun i _ ↦ ?_
-    simp [Equiv.piEquivPiSubtypeProd, i.2]
+    simp [Equiv.piEquivPiSubtypeProd, i.property]
 
 variable [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i)] [∀ i, Fintype (Y i)]
   [∀ i, DecidableEq (Y i)]
@@ -290,8 +292,8 @@ theorem map_pi_split (K : ∀ i, KrausFamily (X i) (Y i)) (ρ : Matrix (∀ i, X
       ((ManyBody.prodFamily fun i : {i // p i} ↦ K i).prod
           (ManyBody.prodFamily fun i : {i // ¬p i} ↦ K i)).map ∘ₗ
       (reindexLinearEquiv ℂ ℂ eX eX).toLinearMap) fun x x' ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_reindexLinearEquiv, reindex_apply,
-      Equiv.symm_symm]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_reindexLinearEquiv,
+      reindex_apply, Equiv.symm_symm]
     rw [single_eq_piKron, ManyBody.map_prodFamily_piKronecker, piKron_submatrix_split,
         KrausFamily.map_prod,
       ManyBody.map_prodFamily_piKronecker, ManyBody.map_prodFamily_piKronecker,
@@ -320,7 +322,7 @@ theorem map_symmExtPi (Γ : ι → KrausFamily α (β × β)) (ρ : Matrix (ι �
       (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm
       (Equiv.arrowProdEquivProdArrow ι (fun _ ↦ β) (fun _ ↦ β)).symm := by
   ext y y'
-  simp only [KrausFamily.map_apply, Matrix.sum_apply, submatrix_apply, mul_apply,
+  simp only [KrausFamily.map_apply, Matrix.sum_apply, submatrix_apply, Matrix.mul_apply,
     conjTranspose_apply, symmExtPi, id]
 
 omit [Fintype α] [DecidableEq β] in
@@ -390,8 +392,8 @@ theorem map_idFamily_prod_apply (N : KrausFamily c d) (Z : Matrix (b × c) (b ×
     ((1 : Matrix b b ℂ) ⊗ₖ N.op i.2)ᴴ) (b₁, y) (b₁', y') = _
   rw [Fintype.sum_prod_type, Fintype.sum_unique]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [ mul_apply,
-    kroneckerMap_apply, conjTranspose_apply, one_apply, Fintype.sum_prod_type, ite_mul,
+  simp only [ Matrix.mul_apply,
+    kroneckerMap_apply, conjTranspose_apply, Matrix.one_apply, Fintype.sum_prod_type, ite_mul,
     one_mul, zero_mul, apply_ite star, star_zero, mul_ite, mul_zero,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true, Finset.sum_mul, Finset.sum_ite_irrel,
     Finset.sum_const_zero]
@@ -407,7 +409,7 @@ theorem reindex_blockExt_idFamily_prod (N : KrausFamily c d)
     blockExt N.map (b × R) (τ.submatrix (prodRefEquiv b c R).symm (prodRefEquiv b c R).symm)
       (y, b₁, r) (y', b₁', r')
   simp only [IndependentNoise.blockExt_apply, map_idFamily_prod_apply, KrausFamily.map_apply,
-    Matrix.sum_apply, mul_apply, conjTranspose_apply, blk, of_apply, submatrix_apply,
+    Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, blk, of_apply, submatrix_apply,
     Finset.sum_mul]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [Finset.sum_comm]
@@ -526,16 +528,16 @@ theorem neg_refCondEntropy_blockExt_pi_ite_le (p : ι → Prop) [DecidablePred p
         rw [single_eq_piKron, ManyBody.map_prodFamily_piKronecker, LinearMap.id_apply]
         congr 1
         funext i
-        simp only [F, ite_eq_left i.2, map_idFamily]
+        simp only [F, ite_eq_left i.property, map_idFamily]
     exact fun σ ↦ by rw [this, LinearMap.id_apply]
   have hN : (ManyBody.prodFamily fun i : {i // ¬p i} ↦ F i).IsTP := KrausFamily.IsTP.prodFamily
       fun i ↦ by
-    simp only [F, ite_eq_right i.2]
+    simp only [F, ite_eq_right i.property]
     exact hA
   have hNΓ : IsSymmExt (symmExtPi fun _ : {i // ¬p i} ↦ Γ)
       (ManyBody.prodFamily fun i : {i // ¬p i} ↦ F i) :=
     IsSymmExt.pi fun i ↦ by
-      simp only [F, ite_eq_right i.2]
+      simp only [F, ite_eq_right i.property]
       exact hΓ
   let τ := ρ.submatrix (e.symm.prodCongr (Equiv.refl R)) (e.symm.prodCongr (Equiv.refl R))
   have hτ : τ.PosSemidef := hρ.submatrix _

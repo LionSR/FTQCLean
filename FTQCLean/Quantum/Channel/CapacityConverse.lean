@@ -109,8 +109,8 @@ theorem kron_one_conj_apply {m : Type} (A : Matrix m β ℂ) (X : Matrix (β × 
     (u u' : m) (r r' : R) :
     ((A ⊗ₖ (1 : Matrix R R ℂ)) * X * (A ⊗ₖ (1 : Matrix R R ℂ))ᴴ) (u, r) (u', r') =
       ∑ b, ∑ b', A u b * X (b, r) (b', r') * star (A u' b') := by
-  simp only [mul_apply, Fintype.sum_prod_type, kroneckerMap_apply, conjTranspose_apply,
-    one_apply, apply_ite star, star_zero, mul_ite, mul_one, mul_zero,
+  simp only [Matrix.mul_apply, Fintype.sum_prod_type, kroneckerMap_apply, conjTranspose_apply,
+    Matrix.one_apply, apply_ite star, star_zero, mul_ite, mul_one, mul_zero,
     ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, Finset.sum_mul]
   exact Finset.sum_comm
 
@@ -121,7 +121,7 @@ theorem ptrR_kron_one_conj {m : Type} (A : Matrix m β ℂ) (X : Matrix (β × R
   ext u u'
   change ∑ z, ((A ⊗ₖ (1 : Matrix R R ℂ)) * X * (A ⊗ₖ (1 : Matrix R R ℂ))ᴴ) (u, z) (u', z) = _
   simp only [kron_one_conj_apply]
-  simp only [ptrR, mul_apply, conjTranspose_apply, Finset.sum_mul, Finset.mul_sum]
+  simp only [ptrR, Matrix.mul_apply, conjTranspose_apply, Finset.sum_mul, Finset.mul_sum]
   conv_rhs => rw [Finset.sum_comm]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
@@ -138,7 +138,7 @@ theorem stinespringEnvFirst_isometry {D : KrausFamily β γ} (hD : D.IsTP) :
   have h : ∑ j, (D.op j)ᴴ * D.op j = 1 := hD
   rw [← h]
   ext b b'
-  simp [stinespringEnvFirst, mul_apply, conjTranspose_apply, Matrix.sum_apply,
+  simp [stinespringEnvFirst, Matrix.mul_apply, conjTranspose_apply, Matrix.sum_apply,
     Fintype.sum_prod_type]
 
 /-- **Data processing for the conditional entropy.** A channel `D` applied to the system cannot
@@ -167,7 +167,8 @@ theorem refCondEntropy_le_blockExt [Nonempty β] [Nonempty R] {D : KrausFamily �
     change ∑ j, Y ((j, c), r) ((j, c'), r') = _
     simp only [Y, W', kron_one_conj_apply]
     simp only [IndependentNoise.blockExt_apply, KrausFamily.map_apply,
-      Matrix.sum_apply, mul_apply, conjTranspose_apply, W, stinespringEnvFirst, of_apply, blk]
+      Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, W, stinespringEnvFirst, of_apply,
+      blk]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [Finset.sum_mul]
     rw [Finset.sum_comm]
@@ -202,7 +203,7 @@ theorem ptrR_maxEntState [Nonempty k] :
     ptrR (maxEntState k) = ((Fintype.card k : ℝ))⁻¹ • (1 : Matrix k k ℂ) := by
   ext x y
   simp only [ConditionalMovement.QuantumSSA.ptrR, maxEntState_apply, Matrix.smul_apply,
-    one_apply]
+    Matrix.one_apply]
   by_cases h : x = y
   · subst h
     simp

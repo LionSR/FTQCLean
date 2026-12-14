@@ -171,10 +171,11 @@ theorem rot_mem_unitary {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n 
       Matrix.unitaryGroup n ℂ := by
   have hstar : star ((Real.cos θ : ℂ) • (1 : Matrix n n ℂ) + (Complex.I * Real.sin θ) • A) =
       (Real.cos θ : ℂ) • 1 + (-(Complex.I * Real.sin θ)) • A := by
-    rw [star_add, star_smul, star_smul, star_one, star_eq_conjTranspose A, hAh]
-    congr 2
-    · simp only [Complex.star_def, Complex.conj_ofReal]
-    · simp only [star_mul', Complex.star_def, Complex.conj_I, Complex.conj_ofReal, neg_mul]
+    have h1 : star (Real.cos θ : ℂ) = Real.cos θ := by
+      simp only [Complex.star_def, Complex.conj_ofReal]
+    have h2 : star (Complex.I * Real.sin θ) = -(Complex.I * Real.sin θ) := by
+      simp only [star_mul', Complex.star_def, Complex.conj_I, Complex.conj_ofReal, neg_mul]
+    rw [star_add, star_smul, star_smul, star_one, star_eq_conjTranspose A, hAh, h1, h2]
   have hcs : ((Real.cos θ : ℂ) * Real.cos θ + Complex.I * Real.sin θ *
       -(Complex.I * Real.sin θ)) = 1 := by
     have := Real.cos_sq_add_sin_sq θ
@@ -303,7 +304,7 @@ theorem onSite_rotZ_notMem_clifford (j : ι) {θ : ℝ} (hθ : ∀ k : ℤ, θ �
         rw [hentry, mul_pow, ← pow_mul, ← pow_mul, mul_comm Q.phase.val 4, pow_mul,
           Complex.I_pow_four, one_pow, one_mul, mul_comm _ 4, pow_mul]
         norm_num
-      rw [show (8 : ℂ) = ((8 : ℕ) : ℂ) by norm_num, Complex.exp_nat_mul, ← hw,
+      rw [show (8 : ℂ) = ((8 : ℕ) : ℂ) by norm_num, Complex.exp_natCast_mul, ← hw,
         show w ^ 8 = (w ^ 2) ^ 4 by ring, hpow]
     obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp h8
     have him := congrArg Complex.im hk
@@ -340,7 +341,7 @@ theorem pauliRot_notMem_clifford {P : Pauli ι} (hP : P.IsHermitian) (hP0 : P.to
     · intro k hk
       exact hθ (-k) (by push_cast; linarith)
   apply onSite_rotZ_notMem_clifford j hθ''
-  have hmem := mul_mem (mul_mem (inv_mem C.2) hR) C.2
+  have hmem := mul_mem (mul_mem (inv_mem C.property) hR) C.property
   convert hmem using 1
   apply Subtype.ext
   exact hconj.symm
@@ -365,7 +366,7 @@ theorem dense_of_clifford_le_of_pauliRot {G : Subgroup (Matrix.unitaryGroup (ι 
       exact hθ (-k) (by push_cast; linarith)
   have hmem : (⟨Qubit.onSite j (rotZ θ'), onSite_mem_unitaryGroup j (rotZ_mem_unitaryGroup θ')⟩ :
       Matrix.unitaryGroup (ι → F2) ℂ) ∈ G := by
-    have h := mul_mem (mul_mem (inv_mem (hCG C.2)) hR) (hCG C.2)
+    have h := mul_mem (mul_mem (inv_mem (hCG C.property)) hR) (hCG C.property)
     convert h using 1
     apply Subtype.ext
     exact hconj.symm

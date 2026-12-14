@@ -190,11 +190,11 @@ theorem closure_eq_errorGroup :
 
 /-- The index of an element `c E g` of the error group: `g`. -/
 def errorIndex (U : B.errorGroup) : G :=
-  Classical.choose U.2
+  Classical.choose U.property
 
 theorem exists_eq_smul_errorIndex (U : B.errorGroup) :
     ∃ c : ℂ, ((U : (Matrix D D ℂ)ˣ) : Matrix D D ℂ) = c • B.E (B.errorIndex U) :=
-  Classical.choose_spec U.2
+  Classical.choose_spec U.property
 
 /-- The phase of an element of the error group is nonzero. -/
 theorem ne_zero_of_val_eq_smul {U : (Matrix D D ℂ)ˣ} {c : ℂ} {g : G}
@@ -354,10 +354,10 @@ Proposition 3.9, p. 51; the phases `ω^a` contribute the factor `p`). -/
 theorem card_normalizer (S : FieldStabCode p F ι) :
     Nat.card S.normalizer = p * p ^ (2 * finrank (ZMod p) F * Fintype.card ι - S.rank) := by
   let e : S.normalizer ≃ Symp.traceDual p S.hat × ZMod p :=
-    { toFun := fun P => (⟨P.1.toSymp, mem_normalizer_iff_toSymp.1 P.2⟩, P.1.phase)
-      invFun := fun q => ⟨GenPauli.scalar q.2 * GenPauli.ofSymp q.1.1,
-        mem_normalizer_iff_toSymp.2 (by simp [q.1.2])⟩
-      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.1).symm
+    { toFun := fun P => (⟨P.val.toSymp, mem_normalizer_iff_toSymp.1 P.property⟩, P.val.phase)
+      invFun := fun q => ⟨GenPauli.scalar q.2 * GenPauli.ofSymp q.1.val,
+        mem_normalizer_iff_toSymp.2 (by simp [q.1.property])⟩
+      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.val).symm
       right_inv := fun q => Prod.ext (Subtype.ext (by simp)) (by simp [GenPauli.scalar_mul_eq]) }
   rw [Nat.card_congr e, Nat.card_prod, Module.natCard_eq_pow_finrank (K := ZMod p),
     finrank_traceDual_hat, Nat.card_zmod, mul_comm]
@@ -396,10 +396,10 @@ p. 51; the phases `i^a` contribute the factor `4`). -/
 theorem card_normalizer (S : EvenFieldStabCode F ι) :
     Nat.card S.normalizer = 4 * 2 ^ (2 * finrank (ZMod 2) F * Fintype.card ι - S.rank) := by
   let e : S.normalizer ≃ Symp.traceDual 2 S.hat × ZMod 4 :=
-    { toFun := fun P => (⟨P.1.toSymp, mem_normalizer_iff_toSymp.1 P.2⟩, P.1.phase)
-      invFun := fun q => ⟨GenPauli.scalar q.2 * GenPauli.ofSymp q.1.1,
-        mem_normalizer_iff_toSymp.2 (by simp [q.1.2])⟩
-      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.1).symm
+    { toFun := fun P => (⟨P.val.toSymp, mem_normalizer_iff_toSymp.1 P.property⟩, P.val.phase)
+      invFun := fun q => ⟨GenPauli.scalar q.2 * GenPauli.ofSymp q.1.val,
+        mem_normalizer_iff_toSymp.2 (by simp [q.1.property])⟩
+      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.val).symm
       right_inv := fun q => Prod.ext (Subtype.ext (by simp)) (by simp [GenPauli.scalar_mul_eq]) }
   rw [Nat.card_congr e, Nat.card_prod, Module.natCard_eq_pow_finrank (K := ZMod 2),
     finrank_traceDual_hat, Nat.card_zmod, Nat.card_zmod, mul_comm]
@@ -806,7 +806,7 @@ theorem fixed_css_iff_mem_span_cosetState (χ : AddChar A ℂ)
       have h2 : χ (φ ((c • z) ⬝ᵥ t)) = 1 := by
         have := mul_right_cancel₀ ht (h1.trans (one_mul (ψ t)).symm)
         exact this
-      rw [AddChar.mulShift_apply, AddChar.compAddMonoidHom_apply, AddChar.one_apply,
+      rw [AddChar.mulShift_apply, AddChar.compAddMonoidHom_apply, one_apply,
         mul_comm, ← smul_eq_mul, ← smul_dotProduct]
       exact h2
     · have h1 := congrFun (hfix (ofX x) hx (by simp) rfl) t
@@ -899,7 +899,7 @@ theorem coeff_coeffPoly {k : ℕ} (c : Fin k → F) (m : ℕ) :
       exact ite_eq_right fun e => hb (Fin.ext e.symm)
     · intro hm
       exact absurd (Finset.mem_univ _) hm
-  · exact Finset.sum_eq_zero fun j _ => ite_eq_right fun e => h (by rw [e]; exact j.2)
+  · exact Finset.sum_eq_zero fun j _ => ite_eq_right fun e => h (by rw [e]; exact j.isLt)
 
 /-- The word of evaluations `(f(α_1), …, f(α_n))` of the polynomial `f = ∑_{j < k} c_j x^j`
 (Gottesman, eq. (8.67), p. 136). -/
@@ -949,8 +949,8 @@ theorem evalWord_injective [Fintype ι] {α : ι → F} (hα : Function.Injectiv
     have := congrFun (evalWord_eq_eval α (c - c')) i
     rw [← this, evalWord_sub, h, sub_self, Pi.zero_apply]
   funext j
-  have := congrArg (fun g => Polynomial.coeff g j) hg
-  simp only [coeff_coeffPoly, dite_eq_left j.2, coeff_zero] at this
+  have := congrArg (fun g : F[X] => g.coeff j) hg
+  simp only [coeff_coeffPoly, dite_eq_left j.isLt, coeff_zero] at this
   simpa [sub_eq_zero] using this
 
 /-- The extension of the low coefficients `β_0, …, β_{k₂ - 1}` by zeros. -/
@@ -1031,7 +1031,7 @@ theorem range_polyCodeword {α : ι → F} (hα : Function.Injective α) (h0 : �
     have hcγ : evalWord α c = γ := by
       rw [evalWord_coeff α hf]
       exact funext hfγ
-    set β : Fin k₂ → F := fun j => c ⟨j, lt_of_lt_of_le j.2 hk⟩
+    set β : Fin k₂ → F := fun j => c ⟨j, lt_of_lt_of_le j.isLt hk⟩
     have hmem := evalWord_sub_lowExt_mem (α := α) h0 hk (β := β) (c := c) fun j h => rfl
     refine ⟨β, ?_⟩
     rw [polyCodeword_eq_cosetState hα h0 hk hn, ← hcγ, ← cosetState_add_right _ _ hmem,

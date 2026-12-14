@@ -81,7 +81,7 @@ theorem place1_apply (b : B) (N : Matrix W W ℂ) (σ τ : B → W) :
   have h : ∀ c ∈ univ.erase b, (Function.update (fun _ => (1 : Matrix W W ℂ)) b N c) (σ c)
       (τ c) = if σ c = τ c then 1 else 0 := by
     intro c hc
-    rw [Function.update_of_ne (Finset.ne_of_mem_erase hc), one_apply]
+    rw [Function.update_of_ne (Finset.ne_of_mem_erase hc), Matrix.one_apply]
   rw [Finset.prod_congr rfl h, Finset.prod_ite_zero, Finset.prod_const_one]
   by_cases hc : ∀ c, c ≠ b → σ c = τ c
   · rw [ite_eq_left (fun c hc' => hc c (Finset.ne_of_mem_erase hc')), ite_eq_left hc, mul_one]
@@ -377,7 +377,7 @@ omit [DecidableEq B] [Fintype Eb] in
 theorem dslice_one (u u' : B → EnvE2 Eb) :
     dslice u u' (1 : Matrix (L1 B Eb) (L1 B Eb) ℂ) = (if u = u' then (1 : ℂ) else 0) • 1 := by
   ext y y'
-  simp only [dslice, of_apply, one_apply, (datEq B Eb).injective.eq_iff, Prod.mk.injEq,
+  simp only [dslice, of_apply, Matrix.one_apply, (datEq B Eb).injective.eq_iff, Prod.mk.injEq,
     Matrix.smul_apply, smul_eq_mul]
   by_cases h : u = u' <;> by_cases h' : y = y' <;> simp [h, h']
 
@@ -512,7 +512,7 @@ theorem dslice_eq_column {M : Matrix (L1 B Eb) (L1 B Eb) ℂ} {S : Finset B} {i 
     split_ifs <;> simp [colK, h0]
 
 /-- The qubits `(c, dq i)`, `c ∈ S`: the column `i` of the data qubits of the blocks of `S`. -/
-def colι (S : Finset B) (i : Fin 7) : {c // c ∈ S} → B × ECQ2 := fun c => (c.1, dq i)
+def colι (S : Finset B) (i : Fin 7) : {c // c ∈ S} → B × ECQ2 := fun c => (c.val, dq i)
 
 omit [Fintype B] [DecidableEq B] [Fintype Eb] [DecidableEq Eb] in
 theorem colι_injective (S : Finset B) (i : Fin 7) : Function.Injective (colι S i) :=
@@ -534,7 +534,7 @@ theorem colK_ideal (u u' : B → EnvE2 Eb) (S : Finset B) (i : Fin 7)
       (datEq B Eb (extC S i z, w)).1 ∘ colι S i = z := by
     intro z w
     funext a
-    simp [colι, datEq_dq, extC, a.2]
+    simp [colι, datEq_dq, extC, a.property]
   have hoff : ∀ x x' : {c // c ∈ S} → F2, OffImg (colι S i) (datEq B Eb (extC S i x, u)).1
       (datEq B Eb (extC S i x', u')).1 ↔ ∀ c, (u c).1 = (u' c).1 := by
     intro x x'
@@ -784,7 +784,7 @@ theorem start_succ (v : ℕ) : D.start (v + 1) = D.start v + D.lenN v :=
 
 theorem locEq_symm_val (v : Fin (n + 2)) (s : D.Slot v) :
     (D.locEq.symm ⟨v, s⟩ : ℕ) = D.start v + D.slotE v s := by
-  have h : ∑ i : Fin v, D.len (Fin.castLE v.2.le i) = D.start v := by
+  have h : ∑ i : Fin v, D.len (Fin.castLE v.isLt.le i) = D.start v := by
     rw [start, ← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun i _ => ?_
     simp [lenN, show (i : ℕ) < n + 2 by omega]

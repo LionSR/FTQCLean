@@ -160,7 +160,7 @@ noncomputable def betti (C : BasedComplex) : ℕ → ℕ
 
 theorem finrank_boundaries (C : BasedComplex) (k : ℕ) :
     Module.finrank F2 (C.boundaries k) = (C.d k).rank :=
-  rfl
+  Matrix.finrank_range_mulVecLin _
 
 theorem finrank_cycles_zero (C : BasedComplex) :
     Module.finrank F2 (C.cycles 0) = Fintype.card (C.Cell 0) := by
@@ -290,8 +290,8 @@ abbrev Antidiag (k : ℕ) : Type :=
 def Antidiag.mk {k : ℕ} (a b : ℕ) (h : a + b = k) : Antidiag k :=
   ⟨(a, b), Finset.mem_antidiagonal.2 h⟩
 
-theorem Antidiag.add_eq {k : ℕ} (p : Antidiag k) : p.1.1 + p.1.2 = k :=
-  Finset.mem_antidiagonal.1 p.2
+theorem Antidiag.add_eq {k : ℕ} (p : Antidiag k) : p.val.1 + p.val.2 = k :=
+  Finset.mem_antidiagonal.1 p.property
 
 namespace BasedComplex
 
@@ -330,23 +330,24 @@ theorem tensorBlock_eq_zero (C₁ C₂ : BasedComplex) {a b a' b' : ℕ}
 Its `k`-cells are pairs `(c₁, c₂) : C₁.Cell a × C₂.Cell b` with `a + b = k`, and its boundary
 operator satisfies the sign-free Leibniz rule `∂(x ⊗ y) = ∂x ⊗ y + x ⊗ ∂y` over `F2`. -/
 def tensor (C₁ C₂ : BasedComplex) : BasedComplex where
-  Cell k := Σ p : Antidiag k, C₁.Cell p.1.1 × C₂.Cell p.1.2
+  Cell k := Σ p : Antidiag k, C₁.Cell p.val.1 × C₂.Cell p.val.2
   d k := Matrix.of fun row col =>
-    tensorBlock C₁ C₂ row.1.1.1 row.1.1.2 col.1.1.1 col.1.1.2 row.2 col.2
+    tensorBlock C₁ C₂ row.1.val.1 row.1.val.2 col.1.val.1 col.1.val.2 row.2 col.2
   sq k := by
     ext ⟨⟨⟨a, b⟩, hab⟩, p⟩ ⟨⟨⟨a₂, b₂⟩, hab₂⟩, q⟩
     have hab' : a + b = k := Finset.mem_antidiagonal.1 hab
     have hab₂' : a₂ + b₂ = k + 2 := Finset.mem_antidiagonal.1 hab₂
     have hmul :
-        ((Matrix.of fun (r : Σ u : Antidiag k, C₁.Cell u.1.1 × C₂.Cell u.1.2)
-            (c : Σ v : Antidiag (k + 1), C₁.Cell v.1.1 × C₂.Cell v.1.2) =>
-            tensorBlock C₁ C₂ r.1.1.1 r.1.1.2 c.1.1.1 c.1.1.2 r.2 c.2) *
-         (Matrix.of fun (r : Σ v : Antidiag (k + 1), C₁.Cell v.1.1 × C₂.Cell v.1.2)
-            (c : Σ w : Antidiag (k + 2), C₁.Cell w.1.1 × C₂.Cell w.1.2) =>
-            tensorBlock C₁ C₂ r.1.1.1 r.1.1.2 c.1.1.1 c.1.1.2 r.2 c.2))
+        ((Matrix.of fun (r : Σ u : Antidiag k, C₁.Cell u.val.1 × C₂.Cell u.val.2)
+            (c : Σ v : Antidiag (k + 1), C₁.Cell v.val.1 × C₂.Cell v.val.2) =>
+            tensorBlock C₁ C₂ r.1.val.1 r.1.val.2 c.1.val.1 c.1.val.2 r.2 c.2) *
+         (Matrix.of fun (r : Σ v : Antidiag (k + 1), C₁.Cell v.val.1 × C₂.Cell v.val.2)
+            (c : Σ w : Antidiag (k + 2), C₁.Cell w.val.1 × C₂.Cell w.val.2) =>
+            tensorBlock C₁ C₂ r.1.val.1 r.1.val.2 c.1.val.1 c.1.val.2 r.2 c.2))
           ⟨⟨(a, b), hab⟩, p⟩ ⟨⟨(a₂, b₂), hab₂⟩, q⟩ =
         ∑ m : Antidiag (k + 1),
-          (tensorBlock C₁ C₂ a b m.1.1 m.1.2 * tensorBlock C₁ C₂ m.1.1 m.1.2 a₂ b₂) p q := by
+          (tensorBlock C₁ C₂ a b m.val.1 m.val.2 *
+            tensorBlock C₁ C₂ m.val.1 m.val.2 a₂ b₂) p q := by
       simp only [Matrix.mul_apply, Matrix.of_apply, Fintype.sum_sigma]
     rw [hmul, Matrix.zero_apply]
     by_cases hLL : a₂ = a + 2 ∧ b₂ = b
@@ -359,12 +360,12 @@ def tensor (C₁ C₂ : BasedComplex) : BasedComplex where
         rw [tensorBlock_succ_left, tensorBlock_succ_left, ← Matrix.mul_kronecker_mul, C₁.sq a,
           Matrix.zero_kronecker, Matrix.zero_apply]
       · intro m _ hm
-        have hneq : m.1 ≠ (a + 1, b) := fun heq => hm (Subtype.ext heq)
-        have hzero : tensorBlock C₁ C₂ a b m.1.1 m.1.2 = 0 ∨
-            tensorBlock C₁ C₂ m.1.1 m.1.2 (a + 2) b = 0 := by
-          by_cases h1 : m.1.1 = a + 1 ∧ m.1.2 = b
+        have hneq : m.val ≠ (a + 1, b) := fun heq => hm (Subtype.ext heq)
+        have hzero : tensorBlock C₁ C₂ a b m.val.1 m.val.2 = 0 ∨
+            tensorBlock C₁ C₂ m.val.1 m.val.2 (a + 2) b = 0 := by
+          by_cases h1 : m.val.1 = a + 1 ∧ m.val.2 = b
           · exact absurd (Prod.ext h1.1 h1.2) hneq
-          · by_cases h2 : m.1.1 = a ∧ m.1.2 = b + 1
+          · by_cases h2 : m.val.1 = a ∧ m.val.2 = b + 1
             · right
               exact tensorBlock_eq_zero C₁ C₂ (by omega) (by omega)
             · left
@@ -381,12 +382,12 @@ def tensor (C₁ C₂ : BasedComplex) : BasedComplex where
           rw [tensorBlock_succ_right, tensorBlock_succ_right, ← Matrix.mul_kronecker_mul, C₂.sq b,
             Matrix.kronecker_zero, Matrix.zero_apply]
         · intro m _ hm
-          have hneq : m.1 ≠ (a, b + 1) := fun heq => hm (Subtype.ext heq)
-          have hzero : tensorBlock C₁ C₂ a b m.1.1 m.1.2 = 0 ∨
-              tensorBlock C₁ C₂ m.1.1 m.1.2 a (b + 2) = 0 := by
-            by_cases h2 : m.1.1 = a ∧ m.1.2 = b + 1
+          have hneq : m.val ≠ (a, b + 1) := fun heq => hm (Subtype.ext heq)
+          have hzero : tensorBlock C₁ C₂ a b m.val.1 m.val.2 = 0 ∨
+              tensorBlock C₁ C₂ m.val.1 m.val.2 a (b + 2) = 0 := by
+            by_cases h2 : m.val.1 = a ∧ m.val.2 = b + 1
             · exact absurd (Prod.ext h2.1 h2.2) hneq
-            · by_cases h1 : m.1.1 = a + 1 ∧ m.1.2 = b
+            · by_cases h1 : m.val.1 = a + 1 ∧ m.val.2 = b
               · right
                 exact tensorBlock_eq_zero C₁ C₂ (by omega) (by omega)
               · left
@@ -398,7 +399,7 @@ def tensor (C₁ C₂ : BasedComplex) : BasedComplex where
           let m₁ : Antidiag (k + 1) := Antidiag.mk (a + 1) b (by omega)
           let m₂ : Antidiag (k + 1) := Antidiag.mk a (b + 1) (by omega)
           have hne : m₁ ≠ m₂ := fun h => by
-            have := congrArg (fun x : Antidiag (k + 1) => x.1.1) h
+            have := congrArg (fun x : Antidiag (k + 1) => x.val.1) h
             dsimp [m₁, m₂, Antidiag.mk] at this
             omega
           rw [← Finset.sum_subset (Finset.subset_univ ({m₁, m₂} : Finset (Antidiag (k + 1))))]
@@ -412,19 +413,19 @@ def tensor (C₁ C₂ : BasedComplex) : BasedComplex where
             simp only [Matrix.mul_one, Matrix.one_mul, F2.add_self]
           · intro m _ hm
             simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hm
-            have h1 : ¬(m.1.1 = a + 1 ∧ m.1.2 = b) := fun h =>
+            have h1 : ¬(m.val.1 = a + 1 ∧ m.val.2 = b) := fun h =>
               hm.1 (Subtype.ext (Prod.ext h.1 h.2))
-            have h2 : ¬(m.1.1 = a ∧ m.1.2 = b + 1) := fun h =>
+            have h2 : ¬(m.val.1 = a ∧ m.val.2 = b + 1) := fun h =>
               hm.2 (Subtype.ext (Prod.ext h.1 h.2))
             rw [tensorBlock_eq_zero C₁ C₂ h1 h2, Matrix.zero_mul, Matrix.zero_apply]
         · refine Finset.sum_eq_zero fun m _ => ?_
-          have hzero : tensorBlock C₁ C₂ a b m.1.1 m.1.2 = 0 ∨
-              tensorBlock C₁ C₂ m.1.1 m.1.2 a₂ b₂ = 0 := by
-            by_cases h1 : m.1.1 = a + 1 ∧ m.1.2 = b
+          have hzero : tensorBlock C₁ C₂ a b m.val.1 m.val.2 = 0 ∨
+              tensorBlock C₁ C₂ m.val.1 m.val.2 a₂ b₂ = 0 := by
+            by_cases h1 : m.val.1 = a + 1 ∧ m.val.2 = b
             · right
               exact tensorBlock_eq_zero C₁ C₂ (fun h => hLL ⟨by omega, by omega⟩)
                 (fun h => hLR ⟨by omega, by omega⟩)
-            · by_cases h2 : m.1.1 = a ∧ m.1.2 = b + 1
+            · by_cases h2 : m.val.1 = a ∧ m.val.2 = b + 1
               · right
                 exact tensorBlock_eq_zero C₁ C₂ (fun h => hLR ⟨by omega, by omega⟩)
                   (fun h => hRR ⟨by omega, by omega⟩)
@@ -436,7 +437,7 @@ def tensor (C₁ C₂ : BasedComplex) : BasedComplex where
 theorem card_cell_tensor (C₁ C₂ : BasedComplex) (k : ℕ) :
     Fintype.card ((C₁.tensor C₂).Cell k) =
       ∑ p ∈ Finset.antidiagonal k, Fintype.card (C₁.Cell p.1) * Fintype.card (C₂.Cell p.2) := by
-  change Fintype.card (Σ p : Antidiag k, C₁.Cell p.1.1 × C₂.Cell p.1.2) = _
+  change Fintype.card (Σ p : Antidiag k, C₁.Cell p.val.1 × C₂.Cell p.val.2) = _
   rw [Fintype.card_sigma]
   simp only [Fintype.card_prod]
   exact Finset.sum_coe_sort (Finset.antidiagonal k)
@@ -471,19 +472,19 @@ cell is the sum of the coboundary weights of its factors. -/
 theorem hammingNorm_row_tensor (C₁ C₂ : BasedComplex) (k : ℕ)
     (r : (C₁.tensor C₂).Cell k) :
     hammingNorm (((C₁.tensor C₂).d k).row r) =
-      hammingNorm ((C₁.d r.1.1.1).row r.2.1) + hammingNorm ((C₂.d r.1.1.2).row r.2.2) := by
+      hammingNorm ((C₁.d r.1.val.1).row r.2.1) + hammingNorm ((C₂.d r.1.val.2).row r.2.2) := by
   rcases r with ⟨⟨⟨a, b⟩, hab⟩, ⟨x, y⟩⟩
   have hab' : a + b = k := Finset.mem_antidiagonal.1 hab
-  change hammingNorm (fun q : (Σ m : Antidiag (k + 1), C₁.Cell m.1.1 × C₂.Cell m.1.2) =>
-    tensorBlock C₁ C₂ a b q.1.1.1 q.1.1.2 (x, y) q.2) =
+  change hammingNorm (fun q : (Σ m : Antidiag (k + 1), C₁.Cell m.val.1 × C₂.Cell m.val.2) =>
+    tensorBlock C₁ C₂ a b q.1.val.1 q.1.val.2 (x, y) q.2) =
     hammingNorm ((C₁.d a).row x) + hammingNorm ((C₂.d b).row y)
   rw [hammingNorm_sigma]
   change ∑ m : Antidiag (k + 1),
-    hammingNorm (fun q => tensorBlock C₁ C₂ a b m.1.1 m.1.2 (x, y) q) = _
+    hammingNorm (fun q => tensorBlock C₁ C₂ a b m.val.1 m.val.2 (x, y) q) = _
   let m₁ : Antidiag (k + 1) := Antidiag.mk (a + 1) b (by omega)
   let m₂ : Antidiag (k + 1) := Antidiag.mk a (b + 1) (by omega)
   have hne : m₁ ≠ m₂ := fun h => by
-    have := congrArg (fun u : Antidiag (k + 1) => u.1.1) h
+    have := congrArg (fun u : Antidiag (k + 1) => u.val.1) h
     dsimp [m₁, m₂, Antidiag.mk] at this
     omega
   rw [← Finset.sum_subset (Finset.subset_univ ({m₁, m₂} : Finset (Antidiag (k + 1))))]
@@ -504,9 +505,9 @@ theorem hammingNorm_row_tensor (C₁ C₂ : BasedComplex) (k : ℕ)
     rw [hL, hR, hammingNorm_prod_ite_right', hammingNorm_prod_ite_left']
   · intro m _ hm
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hm
-    have h1 : ¬(m.1.1 = a + 1 ∧ m.1.2 = b) := fun h =>
+    have h1 : ¬(m.val.1 = a + 1 ∧ m.val.2 = b) := fun h =>
       hm.1 (Subtype.ext (Prod.ext h.1 h.2))
-    have h2 : ¬(m.1.1 = a ∧ m.1.2 = b + 1) := fun h =>
+    have h2 : ¬(m.val.1 = a ∧ m.val.2 = b + 1) := fun h =>
       hm.2 (Subtype.ext (Prod.ext h.1 h.2))
     rw [tensorBlock_eq_zero C₁ C₂ h1 h2]
     exact hammingNorm_zero
@@ -522,15 +523,15 @@ cell is the sum of the boundary weights of its factors. -/
 theorem hammingNorm_col_tensor (C₁ C₂ : BasedComplex) (k : ℕ)
     (c : (C₁.tensor C₂).Cell (k + 1)) :
     hammingNorm (((C₁.tensor C₂).d k).col c) =
-      C₁.boundaryWeight c.1.1.1 c.2.1 + C₂.boundaryWeight c.1.1.2 c.2.2 := by
+      C₁.boundaryWeight c.1.val.1 c.2.1 + C₂.boundaryWeight c.1.val.2 c.2.2 := by
   rcases c with ⟨⟨⟨a', b'⟩, hab'⟩, ⟨x', y'⟩⟩
   have hsum : a' + b' = k + 1 := Finset.mem_antidiagonal.1 hab'
-  change hammingNorm (fun p : (Σ m : Antidiag k, C₁.Cell m.1.1 × C₂.Cell m.1.2) =>
-    tensorBlock C₁ C₂ p.1.1.1 p.1.1.2 a' b' p.2 (x', y')) =
+  change hammingNorm (fun p : (Σ m : Antidiag k, C₁.Cell m.val.1 × C₂.Cell m.val.2) =>
+    tensorBlock C₁ C₂ p.1.val.1 p.1.val.2 a' b' p.2 (x', y')) =
     C₁.boundaryWeight a' x' + C₂.boundaryWeight b' y'
   rw [hammingNorm_sigma]
   change ∑ m : Antidiag k,
-    hammingNorm (fun p => tensorBlock C₁ C₂ m.1.1 m.1.2 a' b' p (x', y')) = _
+    hammingNorm (fun p => tensorBlock C₁ C₂ m.val.1 m.val.2 a' b' p (x', y')) = _
   cases a' with
   | zero =>
     cases b' with
@@ -548,9 +549,9 @@ theorem hammingNorm_col_tensor (C₁ C₂ : BasedComplex) (k : ℕ)
           simp [Matrix.kroneckerMap_apply, Matrix.one_apply, Matrix.col, eq_comm]
         rw [heq, hammingNorm_prod_ite_left']
       · intro m _ hm
-        have h1 : ¬(0 = m.1.1 + 1 ∧ b + 1 = m.1.2) := by omega
-        have h2 : ¬(0 = m.1.1 ∧ b + 1 = m.1.2 + 1) := fun h =>
-          hm (Subtype.ext (Prod.ext h.1.symm (show m.1.2 = b by omega)))
+        have h1 : ¬(0 = m.val.1 + 1 ∧ b + 1 = m.val.2) := by omega
+        have h2 : ¬(0 = m.val.1 ∧ b + 1 = m.val.2 + 1) := fun h =>
+          hm (Subtype.ext (Prod.ext h.1.symm (show m.val.2 = b by omega)))
         rw [tensorBlock_eq_zero C₁ C₂ h1 h2]
         exact hammingNorm_zero
       · intro h; exact absurd (Finset.mem_univ m₀) h
@@ -569,9 +570,9 @@ theorem hammingNorm_col_tensor (C₁ C₂ : BasedComplex) (k : ℕ)
           simp [Matrix.kroneckerMap_apply, Matrix.one_apply, Matrix.col, eq_comm]
         rw [heq, hammingNorm_prod_ite_right']
       · intro m _ hm
-        have h1 : ¬(a + 1 = m.1.1 + 1 ∧ 0 = m.1.2) := fun h =>
-          hm (Subtype.ext (Prod.ext (show m.1.1 = a by omega) h.2.symm))
-        have h2 : ¬(a + 1 = m.1.1 ∧ 0 = m.1.2 + 1) := by omega
+        have h1 : ¬(a + 1 = m.val.1 + 1 ∧ 0 = m.val.2) := fun h =>
+          hm (Subtype.ext (Prod.ext (show m.val.1 = a by omega) h.2.symm))
+        have h2 : ¬(a + 1 = m.val.1 ∧ 0 = m.val.2 + 1) := by omega
         rw [tensorBlock_eq_zero C₁ C₂ h1 h2]
         exact hammingNorm_zero
       · intro h; exact absurd (Finset.mem_univ m₀) h
@@ -579,7 +580,7 @@ theorem hammingNorm_col_tensor (C₁ C₂ : BasedComplex) (k : ℕ)
       let m₁ : Antidiag k := Antidiag.mk a (b + 1) (by omega)
       let m₂ : Antidiag k := Antidiag.mk (a + 1) b (by omega)
       have hne : m₁ ≠ m₂ := fun h => by
-        have := congrArg (fun u : Antidiag k => u.1.1) h
+        have := congrArg (fun u : Antidiag k => u.val.1) h
         dsimp [m₁, m₂, Antidiag.mk] at this
         omega
       rw [← Finset.sum_subset (Finset.subset_univ ({m₁, m₂} : Finset (Antidiag k)))]
@@ -601,10 +602,10 @@ theorem hammingNorm_col_tensor (C₁ C₂ : BasedComplex) (k : ℕ)
         rw [hL, hR, hammingNorm_prod_ite_right', hammingNorm_prod_ite_left']
       · intro m _ hm
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hm
-        have h1 : ¬(a + 1 = m.1.1 + 1 ∧ b + 1 = m.1.2) := fun h =>
-          hm.1 (Subtype.ext (Prod.ext (show m.1.1 = a by omega) h.2.symm))
-        have h2 : ¬(a + 1 = m.1.1 ∧ b + 1 = m.1.2 + 1) := fun h =>
-          hm.2 (Subtype.ext (Prod.ext h.1.symm (show m.1.2 = b by omega)))
+        have h1 : ¬(a + 1 = m.val.1 + 1 ∧ b + 1 = m.val.2) := fun h =>
+          hm.1 (Subtype.ext (Prod.ext (show m.val.1 = a by omega) h.2.symm))
+        have h2 : ¬(a + 1 = m.val.1 ∧ b + 1 = m.val.2 + 1) := fun h =>
+          hm.2 (Subtype.ext (Prod.ext h.1.symm (show m.val.2 = b by omega)))
         rw [tensorBlock_eq_zero C₁ C₂ h1 h2]
         exact hammingNorm_zero
 
@@ -658,10 +659,10 @@ private theorem finrank_restrict_equiv {n₁ n₂ : Type*}
     (e : n₁ ≃ n₂) (C : LinearCode F2 n₂) :
     Module.finrank F2 (LinearCode.restrict e C) = Module.finrank F2 C := by
   let φ : C ≃ₗ[F2] LinearCode.restrict e C :=
-    { toFun := fun x => ⟨x.1 ∘ e, x.1, x.2, rfl⟩
-      invFun := fun y => ⟨y.1 ∘ e.symm, by
-        obtain ⟨x, hx, hxy⟩ := y.2
-        have : y.1 ∘ e.symm = x := by
+    { toFun := fun x => ⟨x.val ∘ e, x.val, x.property, rfl⟩
+      invFun := fun y => ⟨y.val ∘ e.symm, by
+        obtain ⟨x, hx, hxy⟩ := y.property
+        have : y.val ∘ e.symm = x := by
           funext j
           rw [← hxy]
           simp
@@ -1050,21 +1051,21 @@ def tensorMat {C₁ C₁' C₂ C₂' : BasedComplex}
     Matrix ((C₁'.tensor C₂').Cell k) ((C₁.tensor C₂).Cell k) F2 :=
   Matrix.of fun row col =>
     if h : col.1 = row.1 then
-      (P₁ row.1.1.1 ⊗ₖ P₂ row.1.1.2) row.2 (h ▸ col.2)
+      (P₁ row.1.val.1 ⊗ₖ P₂ row.1.val.2) row.2 (h ▸ col.2)
     else
       0
 
 private theorem tensorMat_apply_same {C₁ C₁' C₂ C₂' : BasedComplex}
     (P₁ : (n : ℕ) → Matrix (C₁'.Cell n) (C₁.Cell n) F2)
     (P₂ : (n : ℕ) → Matrix (C₂'.Cell n) (C₂.Cell n) F2) {k : ℕ} (u : Antidiag k)
-    (p : C₁'.Cell u.1.1 × C₂'.Cell u.1.2) (q : C₁.Cell u.1.1 × C₂.Cell u.1.2) :
-    tensorMat P₁ P₂ k ⟨u, p⟩ ⟨u, q⟩ = (P₁ u.1.1 ⊗ₖ P₂ u.1.2) p q :=
+    (p : C₁'.Cell u.val.1 × C₂'.Cell u.val.2) (q : C₁.Cell u.val.1 × C₂.Cell u.val.2) :
+    tensorMat P₁ P₂ k ⟨u, p⟩ ⟨u, q⟩ = (P₁ u.val.1 ⊗ₖ P₂ u.val.2) p q :=
   dite_eq_left rfl
 
 private theorem tensorMat_apply_ne {C₁ C₁' C₂ C₂' : BasedComplex}
     (P₁ : (n : ℕ) → Matrix (C₁'.Cell n) (C₁.Cell n) F2)
     (P₂ : (n : ℕ) → Matrix (C₂'.Cell n) (C₂.Cell n) F2) {k : ℕ} {u w : Antidiag k} (h : w ≠ u)
-    (p : C₁'.Cell u.1.1 × C₂'.Cell u.1.2) (q : C₁.Cell w.1.1 × C₂.Cell w.1.2) :
+    (p : C₁'.Cell u.val.1 × C₂'.Cell u.val.2) (q : C₁.Cell w.val.1 × C₂.Cell w.val.2) :
     tensorMat P₁ P₂ k ⟨u, p⟩ ⟨w, q⟩ = 0 :=
   dite_eq_right h
 
@@ -1076,7 +1077,7 @@ private theorem tensorMat_mul {C₁ C₁' C₁'' C₂ C₂' C₂'' : BasedComple
     tensorMat P₁ P₂ k * tensorMat Q₁ Q₂ k =
       tensorMat (fun n => P₁ n * Q₁ n) (fun n => P₂ n * Q₂ n) k := by
   ext ⟨u, p⟩ ⟨w, q⟩
-  change ∑ x : (Σ v : Antidiag k, C₁'.Cell v.1.1 × C₂'.Cell v.1.2),
+  change ∑ x : (Σ v : Antidiag k, C₁'.Cell v.val.1 × C₂'.Cell v.val.2),
       tensorMat P₁ P₂ k ⟨u, p⟩ x * tensorMat Q₁ Q₂ k x ⟨w, q⟩ =
     tensorMat (fun n => P₁ n * Q₁ n) (fun n => P₂ n * Q₂ n) k ⟨u, p⟩ ⟨w, q⟩
   rw [Fintype.sum_sigma, Finset.sum_eq_single u]
@@ -1127,9 +1128,9 @@ def tensor {C₁ C₁' C₂ C₂' : BasedComplex}
     have hL : (tensorMat e₁.toMat e₂.toMat k * (C₁.tensor C₂).d k)
         ⟨⟨(a, b), hab⟩, p⟩ ⟨⟨(a', b'), hab'⟩, q⟩ =
         ((e₁.toMat a ⊗ₖ e₂.toMat b) * tensorBlock C₁ C₂ a b a' b') p q := by
-      change ∑ x : (Σ v : Antidiag k, C₁.Cell v.1.1 × C₂.Cell v.1.2),
+      change ∑ x : (Σ v : Antidiag k, C₁.Cell v.val.1 × C₂.Cell v.val.2),
           tensorMat e₁.toMat e₂.toMat k ⟨⟨(a, b), hab⟩, p⟩ x *
-            tensorBlock C₁ C₂ x.1.1.1 x.1.1.2 a' b' x.2 q = _
+            tensorBlock C₁ C₂ x.1.val.1 x.1.val.2 a' b' x.2 q = _
       rw [Fintype.sum_sigma, Finset.sum_eq_single ⟨(a, b), hab⟩, Matrix.mul_apply]
       · exact Finset.sum_congr rfl fun y _ => by rw [tensorMat_apply_same]
       · intro v _ hv
@@ -1138,8 +1139,8 @@ def tensor {C₁ C₁' C₂ C₂' : BasedComplex}
     have hR : ((C₁'.tensor C₂').d k * tensorMat e₁.toMat e₂.toMat (k + 1))
         ⟨⟨(a, b), hab⟩, p⟩ ⟨⟨(a', b'), hab'⟩, q⟩ =
         (tensorBlock C₁' C₂' a b a' b' * (e₁.toMat a' ⊗ₖ e₂.toMat b')) p q := by
-      change ∑ x : (Σ v : Antidiag (k + 1), C₁'.Cell v.1.1 × C₂'.Cell v.1.2),
-          tensorBlock C₁' C₂' a b x.1.1.1 x.1.1.2 p x.2 *
+      change ∑ x : (Σ v : Antidiag (k + 1), C₁'.Cell v.val.1 × C₂'.Cell v.val.2),
+          tensorBlock C₁' C₂' a b x.1.val.1 x.1.val.2 p x.2 *
             tensorMat e₁.toMat e₂.toMat (k + 1) x ⟨⟨(a', b'), hab'⟩, q⟩ = _
       rw [Fintype.sum_sigma, Finset.sum_eq_single ⟨(a', b'), hab'⟩, Matrix.mul_apply]
       · exact Finset.sum_congr rfl fun y _ => by rw [tensorMat_apply_same]
@@ -1216,6 +1217,7 @@ private theorem normalFormD_mulVec_E (b r : ℕ → ℕ) (n : ℕ)
     (normalFormD b r n *ᵥ v) (Sum.inr (Sum.inr i)) = 0 := by
   simp [Matrix.mulVec, dotProduct, normalFormD]
 
+set_option linter.longDeclaration false in
 /-- Every finite based chain complex `C` over `F2` is chain-equivalent to the canonical normal-form
 complex `normalForm C.betti (fun n => (C.d n).rank)`. -/
 theorem exists_chainEquiv_normalForm (C : BasedComplex) :
@@ -1262,7 +1264,7 @@ theorem exists_chainEquiv_normalForm (C : BasedComplex) :
   let hBasis : ∀ n, Module.Basis (Fin (b n)) F2 (H n) :=
     fun n => (Module.finBasis F2 (H n)).reindex (finCongr (hfinH n))
   let bBasis : ∀ n, Module.Basis (Fin (r n)) F2 (C.boundaries n) :=
-    fun n => (Module.finBasis F2 (C.boundaries n)).reindex (finCongr rfl)
+    fun n => (Module.finBasis F2 (C.boundaries n)).reindex (finCongr (C.finrank_boundaries n))
   -- Linear isomorphism `E (i + 1) ≃ₗ[F2] boundaries i` induced by `C.d i`.
   let dLin : ∀ i, E (i + 1) →ₗ[F2] C.boundaries i := fun i =>
     { toFun := fun x => ⟨C.d i *ᵥ (x : C.Cell (i + 1) → F2), (x : C.Cell (i + 1) → F2), rfl⟩
@@ -1272,12 +1274,12 @@ theorem exists_chainEquiv_normalForm (C : BasedComplex) :
     LinearEquiv.ofBijective (dLin i)
       ⟨fun x y hxy => by
         apply Subtype.ext
-        have hker : x.1 - y.1 ∈ C.cycles (i + 1) := by
-          change (C.d i) *ᵥ (x.1 - y.1) = 0
+        have hker : x.val - y.val ∈ C.cycles (i + 1) := by
+          change (C.d i) *ᵥ (x.val - y.val) = 0
           rw [Matrix.mulVec_sub, sub_eq_zero]
           exact congrArg Subtype.val hxy
-        have hmem : x.1 - y.1 ∈ C.cycles (i + 1) ⊓ E (i + 1) :=
-          ⟨hker, (E (i + 1)).sub_mem x.2 y.2⟩
+        have hmem : x.val - y.val ∈ C.cycles (i + 1) ⊓ E (i + 1) :=
+          ⟨hker, (E (i + 1)).sub_mem x.property y.property⟩
         rw [(hZE (i + 1)).inf_eq_bot, Submodule.mem_bot] at hmem
         exact sub_eq_zero.1 hmem,
        fun ⟨y, x, hxy⟩ => by
@@ -1299,7 +1301,7 @@ theorem exists_chainEquiv_normalForm (C : BasedComplex) :
     intro n
     cases n with
     | zero => intro j; exact Fin.elim0 j
-    | succ i => intro j; exact ((dIso i).symm (bBasis i j)).2
+    | succ i => intro j; exact ((dIso i).symm (bBasis i j)).property
   have hd_eVec : ∀ i (j : Fin (r i)),
       C.d i *ᵥ eVec (i + 1) j = (bBasis i j : C.Cell i → F2) := by
     intro i j
@@ -1325,9 +1327,10 @@ theorem exists_chainEquiv_normalForm (C : BasedComplex) :
     set uH := ∑ j : Fin (b n), v (Sum.inl j) • (hBasis n j : C.Cell n → F2)
     set uB := ∑ j : Fin (r n), v (Sum.inr (Sum.inl j)) • (bBasis n j : C.Cell n → F2)
     set uE := ∑ j : Fin (shiftZero r n), v (Sum.inr (Sum.inr j)) • eVec n j
-    have huH : uH ∈ H n := Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (hBasis n j).2
+    have huH : uH ∈ H n :=
+      Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (hBasis n j).property
     have huB : uB ∈ C.boundaries n :=
-      Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (bBasis n j).2
+      Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (bBasis n j).property
     have huE : uE ∈ E n := Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (heVec_mem n j)
     have hsum0 : uH + uB + uE = 0 := hv
     have huHB_Z : uH + uB ∈ C.cycles n :=
@@ -1404,14 +1407,14 @@ theorem exists_chainEquiv_normalForm (C : BasedComplex) :
       rw [Matrix.mulVec_sum]
       refine Finset.sum_eq_zero fun j _ => ?_
       have hz : C.d n *ᵥ (hBasis (n + 1) j : C.Cell (n + 1) → F2) = 0 :=
-        hHle (n + 1) (hBasis (n + 1) j).2
+        hHle (n + 1) (hBasis (n + 1) j).property
       rw [Matrix.mulVec_smul, hz, smul_zero]
     have h2 : C.d n *ᵥ (∑ j : Fin (r (n + 1)),
         v (Sum.inr (Sum.inl j)) • (bBasis (n + 1) j : C.Cell (n + 1) → F2)) = 0 := by
       rw [Matrix.mulVec_sum]
       refine Finset.sum_eq_zero fun j _ => ?_
       have hz : C.d n *ᵥ (bBasis (n + 1) j : C.Cell (n + 1) → F2) = 0 :=
-        C.boundaries_le_cycles (n + 1) (bBasis (n + 1) j).2
+        C.boundaries_le_cycles (n + 1) (bBasis (n + 1) j).property
       rw [Matrix.mulVec_smul, hz, smul_zero]
     have h3 : C.d n *ᵥ (∑ j : Fin (r n), v (Sum.inr (Sum.inr j)) • eVec (n + 1) j) =
         ∑ j : Fin (r n), v (Sum.inr (Sum.inr j)) • (bBasis n j : C.Cell n → F2) := by
@@ -1444,10 +1447,10 @@ theorem exists_chainEquiv_normalForm (C : BasedComplex) :
         exact (LinearMap.toMatrix'_comp _ _).symm.trans
           ((congrArg LinearMap.toMatrix' h).trans LinearMap.toMatrix'_id)
       comm := fun n => by
-        apply Matrix.toLin'.injective
+        apply Matrix.mulVecLin_injective
         refine LinearMap.ext fun v => ?_
-        rw [Matrix.toLin'_mul_apply, Matrix.toLin'_mul_apply]
-        erw [Matrix.toLin'_toMatrix', Matrix.toLin'_toMatrix']
+        rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec,
+          ← Matrix.mulVec_mulVec, LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec]
         exact (hψ_comm n v).symm }
   exact ⟨eNC.symm⟩
 
@@ -1564,7 +1567,7 @@ private theorem nfT_d_closed (b₁ r₁ b₂ r₂ : ℕ → ℕ) {k a b : ℕ}
 `E i ⊗ y`) and pairs `(H i, B j)` (pivot column `H i ⊗ E j`). -/
 private abbrev PivotIdx (b₁ r₁ b₂ r₂ : ℕ → ℕ) (k : ℕ) : Type :=
   Σ p : Antidiag k,
-    (Fin (r₁ p.1.1) × (normalForm b₂ r₂).Cell p.1.2) ⊕ (Fin (b₁ p.1.1) × Fin (r₂ p.1.2))
+    (Fin (r₁ p.val.1) × (normalForm b₂ r₂).Cell p.val.2) ⊕ (Fin (b₁ p.val.1) × Fin (r₂ p.val.2))
 
 private def pivotRow (b₁ r₁ b₂ r₂ : ℕ → ℕ) (k : ℕ) :
     PivotIdx b₁ r₁ b₂ r₂ k → (nfT b₁ r₁ b₂ r₂).Cell k
@@ -1583,10 +1586,8 @@ private theorem pivotRow_injective (b₁ r₁ b₂ r₂ : ℕ → ℕ) (k : ℕ)
   intro s t h
   rcases s with ⟨p, ⟨i, y⟩ | ⟨i, j⟩⟩ <;> rcases t with ⟨q, ⟨i', y'⟩ | ⟨i', j'⟩⟩ <;>
   · obtain ⟨rfl, h'⟩ := Sigma.mk.inj h
-    simp only [heq_eq_eq, Prod.mk.injEq, Sum.inr.injEq, Sum.inl.injEq, reduceCtorEq,
-      false_and] at h'
-    all_goals obtain ⟨rfl, rfl⟩ := h'
-    all_goals rfl
+    simp_all only [heq_eq_eq, Prod.mk.injEq, Sum.inr.injEq, Sum.inl.injEq, reduceCtorEq,
+      false_and]
 
 private theorem pivotRow_closed (b₁ r₁ b₂ r₂ : ℕ → ℕ) (k : ℕ) (s : PivotIdx b₁ r₁ b₂ r₂ k) :
     NFClosed (pivotRow b₁ r₁ b₂ r₂ k s).2.1 := by
@@ -1667,6 +1668,7 @@ private theorem rank_d_nfT (b₁ r₁ b₂ r₂ : ℕ → ℕ) (k : ℕ) :
       rcases col_nfT_zero_or_pivot b₁ r₁ b₂ r₂ k c with h0 | ⟨s, hs⟩
       · rw [h0]; exact Submodule.zero_mem _
       · rw [hs]; exact Submodule.subset_span ⟨s, rfl⟩
+    rw [← Matrix.finrank_range_mulVecLin]
     exact (Submodule.finrank_mono hle).trans (finrank_range_le_card _)
   · have hsub : D.submatrix (pivotRow b₁ r₁ b₂ r₂ k) (pivotCol b₁ r₁ b₂ r₂ k) = 1 := by
       ext s t

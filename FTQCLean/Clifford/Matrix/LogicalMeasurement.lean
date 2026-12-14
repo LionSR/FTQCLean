@@ -415,12 +415,12 @@ theorem IsValid.exists_frame_measure_logical {F : StabFrame ι ρ κ} (hF : F.Is
   obtain ⟨χ, hχ⟩ := PauliAut.exists_apply_Z_eq g' hg'H hg'c hg'li e'
   -- the standard frame
   let std : StabFrame ι (ρ ⊕ Unit) {j : κ // j ≠ j₀} :=
-    ⟨fun k => Z (e' k), fun j => X (e (Sum.inr j.1)), fun j => Z (e (Sum.inr j.1))⟩
-  have hne : ∀ (k : ρ ⊕ Unit) (j : {j : κ // j ≠ j₀}), e' k ≠ e (Sum.inr j.1) := by
+    ⟨fun k => Z (e' k), fun j => X (e (Sum.inr j.val)), fun j => Z (e (Sum.inr j.val))⟩
+  have hne : ∀ (k : ρ ⊕ Unit) (j : {j : κ // j ≠ j₀}), e' k ≠ e (Sum.inr j.val) := by
     rintro (i | ⟨⟨⟩⟩) j h
     · exact Sum.inl_ne_inr (e.injective h)
-    · exact j.2 (Sum.inr_injective (e.injective h)).symm
-  have hjinj : Function.Injective fun j : {j : κ // j ≠ j₀} => e (Sum.inr j.1) :=
+    · exact j.property (Sum.inr_injective (e.injective h)).symm
+  have hjinj : Function.Injective fun j : {j : κ // j ≠ j₀} => e (Sum.inr j.val) :=
     fun j j' h => Subtype.ext (Sum.inr_injective (e.injective h))
   have hstd : std.IsValid :=
     { isHermitian_gen := fun k => isHermitian_Z _

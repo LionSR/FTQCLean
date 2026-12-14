@@ -359,7 +359,7 @@ theorem enumerator_prod [DecidableEq Ω₁] [DecidableEq Ω₂] (F : BadFamily �
 family `F : BadFamily Ω₁` (He–Nguyen–Pattison, Definition 2.7). -/
 def comp [DecidableEq Ω₁] [DecidableEq Ω₂] (F : BadFamily Ω₁)
     (G : Ω₁ → BadFamily Ω₂) : BadFamily Ω₂ :=
-  F.biUnion fun f => (f.pi G).image fun c => f.attach.biUnion fun i => c i.1 i.2
+  F.biUnion fun f => (f.pi G).image fun c => f.attach.biUnion fun i => c i.val i.property
 
 theorem mem_comp [DecidableEq Ω₁] [DecidableEq Ω₂] {F : BadFamily Ω₁}
     {G : Ω₁ → BadFamily Ω₂} {h : Finset Ω₂} :
@@ -453,19 +453,20 @@ theorem enumerator_comp_le [DecidableEq Ω₁] [DecidableEq Ω₂] (F : BadFamil
   have hprod_nonneg : ∀ h : Finset Ω₂, 0 ≤ ∏ j ∈ h, p j :=
     fun _ => prod_nonneg fun j _ => hp j
   unfold enumerator comp
-  calc ∑ h ∈ F.biUnion (fun f => (f.pi G).image fun c => f.attach.biUnion fun i => c i.1 i.2),
+  calc ∑ h ∈ F.biUnion
+          (fun f => (f.pi G).image fun c => f.attach.biUnion fun i => c i.val i.property),
         ∏ j ∈ h, p j
-      ≤ ∑ f ∈ F, ∑ h ∈ (f.pi G).image (fun c => f.attach.biUnion fun i => c i.1 i.2),
+      ≤ ∑ f ∈ F, ∑ h ∈ (f.pi G).image (fun c => f.attach.biUnion fun i => c i.val i.property),
           ∏ j ∈ h, p j :=
         sum_biUnion_le_sum_of_nonneg F _ _ hprod_nonneg
-    _ ≤ ∑ f ∈ F, ∑ c ∈ f.pi G, ∏ j ∈ f.attach.biUnion (fun i => c i.1 i.2), p j :=
+    _ ≤ ∑ f ∈ F, ∑ c ∈ f.pi G, ∏ j ∈ f.attach.biUnion (fun i => c i.val i.property), p j :=
         sum_le_sum fun f _ => sum_image_le_sum_of_nonneg (f.pi G) _ _ hprod_nonneg
-    _ = ∑ f ∈ F, ∑ c ∈ f.pi G, ∏ i ∈ f.attach, ∏ j ∈ c i.1 i.2, p j := by
+    _ = ∑ f ∈ F, ∑ c ∈ f.pi G, ∏ i ∈ f.attach, ∏ j ∈ c i.val i.property, p j := by
         refine sum_congr rfl fun f _ => sum_congr rfl fun c hc => ?_
         rw [prod_biUnion]
         intro i₁ _ i₂ _ hne
-        exact hdisj i₁.1 i₂.1 (fun h => hne (Subtype.ext h))
-          _ (mem_pi.mp hc i₁.1 i₁.2) _ (mem_pi.mp hc i₂.1 i₂.2)
+        exact hdisj i₁.val i₂.val (fun h => hne (Subtype.ext h))
+          _ (mem_pi.mp hc i₁.val i₁.property) _ (mem_pi.mp hc i₂.val i₂.property)
     _ = ∑ f ∈ F, ∏ i ∈ f, ∑ g ∈ G i, ∏ j ∈ g, p j := by
         refine sum_congr rfl fun f _ => (prod_sum f G fun _ g => ∏ j ∈ g, p j).symm
 

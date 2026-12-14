@@ -875,9 +875,9 @@ noncomputable def truncFamily (B : ∀ i, KrausFamily (X i) (X i))
     (M' : Finset ι → Matrix (∀ i, X i) (∀ i, X i) ℂ) (t : ℕ) :
     KrausFamily (∀ i, X i) (∀ i, X i) :=
   ⟨Σ S : {S : Finset ι // S.card ≤ t},
-      (ManyBody.prodFamily (S.1.piecewise B fun _ => KrausFamily.single 1)).Index,
-    fun p => (ManyBody.prodFamily (p.1.1.piecewise B fun _ => KrausFamily.single 1)).op p.2 *
-      M' p.1.1⟩
+      (ManyBody.prodFamily (S.val.piecewise B fun _ => KrausFamily.single 1)).Index,
+    fun p => (ManyBody.prodFamily (p.1.val.piecewise B fun _ => KrausFamily.single 1)).op p.2 *
+      M' p.1.val⟩
 
 theorem map_truncFamily (B : ∀ i, KrausFamily (X i) (X i))
     (M' : Finset ι → Matrix (∀ i, X i) (∀ i, X i) ℂ) (t : ℕ) :
@@ -887,14 +887,14 @@ theorem map_truncFamily (B : ∀ i, KrausFamily (X i) (X i))
   refine LinearMap.ext fun ρ => ?_
   rw [KrausFamily.map_apply]
   change ∑ p : (Σ S : {S : Finset ι // S.card ≤ t},
-      (ManyBody.prodFamily (S.1.piecewise B fun _ => KrausFamily.single 1)).Index), _ = _
+      (ManyBody.prodFamily (S.val.piecewise B fun _ => KrausFamily.single 1)).Index), _ = _
   rw [Fintype.sum_sigma, LinearMap.sum_apply,
     Finset.sum_subtype (Finset.univ.filter (fun S : Finset ι => S.card ≤ t))
       (p := fun S : Finset ι => S.card ≤ t) (fun S => by simp)]
   refine Finset.sum_congr rfl fun S _ => ?_
   rw [LinearMap.comp_apply, ← map_pi_piecewise, KrausFamily.map_apply, sandwich_apply]
   refine Finset.sum_congr rfl fun J _ => ?_
-  change (_ * M' S.1) * ρ * (_ * M' S.1)ᴴ = _
+  change (_ * M' S.val) * ρ * (_ * M' S.val)ᴴ = _
   simp only [conjTranspose_mul, Matrix.mul_assoc]
 
 theorem isSiteErrors_truncFamily (B : ∀ i, KrausFamily (X i) (X i))

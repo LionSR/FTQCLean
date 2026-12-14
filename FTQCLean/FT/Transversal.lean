@@ -1434,13 +1434,13 @@ theorem transversalT_mem_hierarchy_three :
       change transversalT ι * toMatrix (X j) * (transversalT ι)ᴴ = phaseGate j * toMatrix (X j)
       rw [transversalT_mul_toMatrix_X, Matrix.mul_assoc, mul_conjTranspose_self T, Matrix.mul_one]
     rw [hconj]
-    exact mul_mem (phaseGate_mem_clifford j) (ofPauli (X j)).2
+    exact mul_mem (phaseGate_mem_clifford j) (ofPauli (X j)).property
   · have hconj : T * Pauli.toUnitary (Z j) * T⁻¹ = Pauli.toUnitary (Z j) := by
       apply Subtype.ext
       change transversalT ι * toMatrix (Z j) * (transversalT ι)ᴴ = toMatrix (Z j)
       rw [transversalT_mul_toMatrix_Z, Matrix.mul_assoc, mul_conjTranspose_self T, Matrix.mul_one]
     rw [hconj]
-    exact (ofPauli (Z j)).2
+    exact (ofPauli (Z j)).property
 
 end Clifford
 
@@ -1459,7 +1459,7 @@ private theorem exp_nat_mul_pi_div_four_I (k : ℕ) :
       exact_mod_cast (Nat.div_add_mod k 8).symm
     rw [hnat]
     ring
-  rw [hsplit, Complex.exp_add, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow, one_mul]
+  rw [hsplit, Complex.exp_add, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow, one_mul]
 
 /-- **Transversal `T` gate action on CSS coset states** (Gottesman, Section 11.5.1; Bravyi–Haah):
 whenever all strings in the coset `u + C_X` have the same Hamming weight modulo `8`, `T^⊗n` acts on

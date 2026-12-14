@@ -231,12 +231,12 @@ theorem polynomialCSS_distance (α : I → ZMod p) (h0 : ∀ i, α i ≠ 0)
       exact (min_le_left _ _).trans
         (iInf_le (fun x : {x : I → ZMod p //
           x ∈ (reedSolomon α (d + 1)).dual.dual ∧ x ∉ zeroLabelCode α h0 d} =>
-          (hammingNorm x.1 : ℕ∞)) ⟨x, hx, hxne⟩)
+          (hammingNorm x.val : ℕ∞)) ⟨x, hx, hxne⟩)
     · rw [min_eq_right (le_of_not_ge h)]
       refine (min_le_right _ _).trans (le_trans ?_ (Nat.cast_le.mpr hzw.le))
       exact iInf_le (fun z : {z : I → ZMod p //
         z ∈ (zeroLabelCode α h0 d).dual ∧ z ∉ (reedSolomon α (d + 1)).dual} =>
-        (hammingNorm z.1 : ℕ∞)) ⟨z, hz, hzne⟩
+        (hammingNorm z.val : ℕ∞)) ⟨z, hz, hzne⟩
   · exact QuditStabCode.le_distance_iff.mpr (polynomialCSS_distGE α h0 hinj d)
 
 /-- As a Hilbert-space code this corrects every error on at most `t` sites in the stated radius. -/

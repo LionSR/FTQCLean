@@ -222,7 +222,7 @@ instance : ContinuousInv (specialUnitaryGroup n ℂ) where
       funext A
       exact coe_inv A
     rw [h]
-    exact continuous_subtype_val.star
+    exact continuous_subtypeVal.star
 
 instance : IsTopologicalGroup (specialUnitaryGroup n ℂ) where
 
@@ -264,7 +264,7 @@ instance : IsProbabilityMeasure (haar : Measure (specialUnitaryGroup n ℂ)) :=
 /-- The entries of an element of `SU(n)` are continuous functions on `SU(n)`. -/
 theorem continuous_entry (a c : n) :
     Continuous fun U : specialUnitaryGroup n ℂ => (U : Matrix n n ℂ) a c :=
-  continuous_subtype_val.matrix_elem a c
+  continuous_subtypeVal.matrix_elem a c
 
 end Matrix.specialUnitaryGroup
 
@@ -279,7 +279,7 @@ noncomputable def suIZ : specialUnitaryGroup (ZMod 2) ℂ :=
   ⟨Complex.I • pauliZ, by
     refine mem_specialUnitaryGroup_iff.2 ⟨mem_unitaryGroup_iff.2 ?_, ?_⟩
     · rw [star_eq_conjTranspose]
-      refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [mul_apply, F2.sum_univ_two]
+      refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [Matrix.mul_apply, F2.sum_univ_two]
     · refine (det_fin_two _).trans ?_
       change (Complex.I • pauliZ : Matrix (ZMod 2) (ZMod 2) ℂ) 0 0 *
           (Complex.I • pauliZ : Matrix (ZMod 2) (ZMod 2) ℂ) 1 1 -
@@ -292,7 +292,7 @@ noncomputable def suIX : specialUnitaryGroup (ZMod 2) ℂ :=
   ⟨Complex.I • pauliX, by
     refine mem_specialUnitaryGroup_iff.2 ⟨mem_unitaryGroup_iff.2 ?_, ?_⟩
     · rw [star_eq_conjTranspose]
-      refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [mul_apply, F2.sum_univ_two]
+      refine qubit_ext ?_ ?_ ?_ ?_ <;> simp [Matrix.mul_apply, F2.sum_univ_two]
     · refine (det_fin_two _).trans ?_
       change (Complex.I • pauliX : Matrix (ZMod 2) (ZMod 2) ℂ) 0 0 *
           (Complex.I • pauliX : Matrix (ZMod 2) (ZMod 2) ℂ) 1 1 -
@@ -305,14 +305,14 @@ private theorem suIZ_mul_apply (U : specialUnitaryGroup (ZMod 2) ℂ) (c : ZMod 
       Complex.I * (U : Matrix (ZMod 2) (ZMod 2) ℂ) 0 c ∧
     ((suIZ * U : specialUnitaryGroup (ZMod 2) ℂ) : Matrix (ZMod 2) (ZMod 2) ℂ) 1 c =
       -Complex.I * (U : Matrix (ZMod 2) (ZMod 2) ℂ) 1 c := by
-  simp [suIZ, mul_apply, F2.sum_univ_two]
+  simp [suIZ, Matrix.mul_apply, F2.sum_univ_two]
 
 private theorem suIX_mul_apply (U : specialUnitaryGroup (ZMod 2) ℂ) (c : ZMod 2) :
     ((suIX * U : specialUnitaryGroup (ZMod 2) ℂ) : Matrix (ZMod 2) (ZMod 2) ℂ) 0 c =
       Complex.I * (U : Matrix (ZMod 2) (ZMod 2) ℂ) 1 c ∧
     ((suIX * U : specialUnitaryGroup (ZMod 2) ℂ) : Matrix (ZMod 2) (ZMod 2) ℂ) 1 c =
       Complex.I * (U : Matrix (ZMod 2) (ZMod 2) ℂ) 0 c := by
-  simp [suIX, mul_apply, F2.sum_univ_two]
+  simp [suIX, Matrix.mul_apply, F2.sum_univ_two]
 
 variable (μ : Measure (specialUnitaryGroup (ZMod 2) ℂ)) [IsFiniteMeasure μ]
   [μ.IsMulLeftInvariant]
@@ -378,9 +378,9 @@ private theorem integral_moment_add (c d : ZMod 2) :
       fun _ => if c = d then (1 : ℂ) else 0 := by
     funext U
     have hU : star (U : Matrix (ZMod 2) (ZMod 2) ℂ) * (U : Matrix (ZMod 2) (ZMod 2) ℂ) = 1 :=
-      mem_unitaryGroup_iff'.1 (mem_specialUnitaryGroup_iff.1 U.2).1
+      mem_unitaryGroup_iff'.1 (mem_specialUnitaryGroup_iff.1 U.property).1
     have h := congrFun (congrFun hU d) c
-    rw [mul_apply, F2.sum_univ_two, one_apply] at h
+    rw [Matrix.mul_apply, F2.sum_univ_two, Matrix.one_apply] at h
     simp only [star_apply] at h
     simp only [moment]
     rw [show (U : Matrix (ZMod 2) (ZMod 2) ℂ) 0 c * star ((U : Matrix (ZMod 2) (ZMod 2) ℂ) 0 d) +
@@ -432,7 +432,7 @@ theorem unitaryAverage_eq (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
       ((U : Matrix (ZMod 2) (ZMod 2) ℂ) * ρ * (U : Matrix (ZMod 2) (ZMod 2) ℂ)ᴴ) a b =
         ∑ c, ∑ d, ρ c d * moment a b c d U := by
     intro a b U
-    simp only [mul_apply, conjTranspose_apply, Finset.sum_mul, moment]
+    simp only [Matrix.mul_apply, conjTranspose_apply, Finset.sum_mul, moment]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun d _ => ?_
     ring
@@ -451,7 +451,7 @@ theorem unitaryAverage_eq (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
   change ∑ c, ∑ d, ρ c d * ∫ U, (U : Matrix (ZMod 2) (ZMod 2) ℂ) a c *
     star ((U : Matrix (ZMod 2) (ZMod 2) ℂ) b d) ∂μ = _
   simp_rw [integral_entry_mul_star_entry]
-  rw [Matrix.smul_apply, smul_eq_mul, one_apply, trace, F2.sum_univ_two, F2.sum_univ_two,
+  rw [Matrix.smul_apply, smul_eq_mul, Matrix.one_apply, trace, F2.sum_univ_two, F2.sum_univ_two,
       F2.sum_univ_two]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [F2.sum_univ_two] <;> ring

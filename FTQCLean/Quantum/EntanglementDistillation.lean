@@ -144,13 +144,13 @@ noncomputable def bellOf (K : Matrix n n ℂ) : n × n → ℂ :=
 
 theorem bellOf_apply (K : Matrix n n ℂ) (x : n × n) : bellOf K x = K x.2 x.1 * amp n := by
   obtain ⟨a, b⟩ := x
-  simp [bellOf, mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply, one_apply,
+  simp [bellOf, mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply, Matrix.one_apply,
     phiPlus]
 
 theorem bellOf_one : bellOf (1 : Matrix n n ℂ) = phiPlus n := by
   funext x
   obtain ⟨a, b⟩ := x
-  rw [bellOf_apply, one_apply, phiPlus]
+  rw [bellOf_apply, Matrix.one_apply, phiPlus]
   by_cases h : a = b
   · simp [h]
   · simp [h, Ne.symm h]
@@ -167,7 +167,7 @@ theorem kronecker_mulVec_phiPlus (M N : Matrix n n ℂ) :
   obtain ⟨a, b⟩ := x
   rw [bellOf_apply]
   simp only [mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply, phiPlus, mul_ite,
-    mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, mul_apply, transpose_apply,
+    mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Matrix.mul_apply, transpose_apply,
     Finset.sum_mul]
   exact Finset.sum_congr rfl fun c _ => by ring
 
@@ -182,7 +182,7 @@ theorem star_bellOf_dotProduct (A B : Matrix n n ℂ) :
     star (bellOf A) ⬝ᵥ bellOf B = (Fintype.card n : ℂ)⁻¹ * (Aᴴ * B).trace := by
   rw [← amp_mul_amp]
   simp only [dotProduct, Pi.star_apply, bellOf_apply, Fintype.sum_prod_type, star_mul', star_amp,
-    trace, diag_apply, mul_apply, conjTranspose_apply, Finset.mul_sum]
+    trace, diag_apply, Matrix.mul_apply, conjTranspose_apply, Finset.mul_sum]
   exact Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
 
 /-- Conjugating a rank-one operator: `A |x⟩⟨y| Aᴴ = |A x⟩⟨A y|`. -/
@@ -279,7 +279,7 @@ theorem sum_vecMulVec_bellVec [Nonempty n] :
       (Fintype.card n : ℂ)⁻¹ * F.op v a' b' := fun v => by
     rw [HermitianErrorBasis.coeff]
     congr 1
-    simp only [trace, diag_apply, mul_apply, Matrix.single_apply]
+    simp only [trace, diag_apply, Matrix.mul_apply, Matrix.single_apply]
     rw [Finset.sum_eq_single a']
     · rw [Finset.sum_eq_single b']
       · simp
@@ -294,7 +294,7 @@ theorem sum_vecMulVec_bellVec [Nonempty n] :
     star_amp]
   have hstar : ∀ v, star (F.op v b' a') = F.op v a' b' := fun v => by
     rw [← conjTranspose_apply, F.conjTranspose_op]
-  simp only [hstar, one_apply, Prod.mk.injEq]
+  simp only [hstar, Matrix.one_apply, Prod.mk.injEq]
   calc ∑ v, F.op v b a * amp n * (F.op v a' b' * amp n)
       = ∑ v, (Fintype.card n : ℂ)⁻¹ * F.op v a' b' * F.op v b a := by
         refine Finset.sum_congr rfl fun v _ => ?_
@@ -641,7 +641,7 @@ theorem StabCode.exists_isGeneratedBy_fin {ι : Type} [Fintype ι] (S : StabCode
     ext P
     constructor
     · rintro ⟨j, rfl⟩
-      exact (e.symm j).2
+      exact (e.symm j).property
     · intro hP
       exact ⟨e ⟨P, hP⟩, by simp⟩
   rw [StabCode.IsGeneratedBy, hrange, Subgroup.closure_eq]
@@ -969,8 +969,13 @@ theorem tendsto_iterate_bbpsswMap {F₀ : ℝ} (h0 : 1 / 2 < F₀) (h1 : F₀ �
   have hL0 : 1 / 2 < L := lt_of_lt_of_le (hbound 0).1 (le_ciSup hbdd 0)
   have hcont : ContinuousAt bbpsswMap L := by
     have hD := bbpssw_den_pos (F := L) (by linarith) hL1
-    unfold bbpsswMap
-    exact ContinuousAt.div (by fun_prop) (by fun_prop) hD.ne'
+    have hN : ContinuousAt (fun F : ℝ => F ^ 2 + ((1 - F) / 3) ^ 2) L := by fun_prop
+    have hD' : ContinuousAt (fun F : ℝ => F ^ 2 + 2 * F * (1 - F) / 3 + 5 * ((1 - F) / 3) ^ 2)
+        L := by fun_prop
+    rw [show bbpsswMap = fun F : ℝ =>
+        (F ^ 2 + ((1 - F) / 3) ^ 2) / (F ^ 2 + 2 * F * (1 - F) / 3 + 5 * ((1 - F) / 3) ^ 2) from
+      funext fun F => rfl]
+    exact hN.div hD' hD.ne'
   have h2 : Filter.Tendsto (fun k => a (k + 1)) Filter.atTop (nhds (bbpsswMap L)) := by
     have : (fun k => a (k + 1)) = bbpsswMap ∘ a := by
       funext k
@@ -1081,7 +1086,7 @@ theorem swapContract_bellOf (W U V : Matrix n n ℂ) :
       (Fintype.card n : ℂ)⁻¹ • bellOf (V * W.map star * U) := by
   funext x
   obtain ⟨a, d⟩ := x
-  simp only [swapContract, bellOf_apply, Pi.smul_apply, smul_eq_mul, mul_apply, map_apply,
+  simp only [swapContract, bellOf_apply, Pi.smul_apply, smul_eq_mul, Matrix.mul_apply, map_apply,
     star_mul', star_amp, Finset.sum_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun c _ => ?_
   rw [← amp_mul_amp (n := n)]

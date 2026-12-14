@@ -546,7 +546,7 @@ def Branches.st (br : P.Branches op) : ℕ → Fin m → E
 /-- The frame entering the EC gadget of a link. -/
 def Branches.inFrame (br : P.Branches op) : Link op → E
   | Sum.inl b => P.prepOut (pk b) (br.prep b)
-  | Sum.inr p => P.opOut (op p.1.1) (br.gate p.1.1) (br.st pk p.1.1.val) p.1.2
+  | Sum.inr p => P.opOut (op p.val.1) (br.gate p.val.1) (br.st pk p.val.1.val) p.val.2
 
 /-- The frame leaving the EC gadget of a link. -/
 def Branches.outFrame (br : P.Branches op) (k : Link op) : E :=
@@ -682,7 +682,7 @@ noncomputable def logicalFaults (Φ : Finset (Sites op Le Lp L₁ L₂ Lm)) (br 
   frame
     | Sum.inl b => P.logical pk Φ br (Sum.inl b)
     | Sum.inr p => P.logical pk Φ br (Sum.inr p) -
-        P.opAct (op p.1.1) (P.logL pk Φ br p.1.1.val) p.1.2
+        P.opAct (op p.val.1) (P.logL pk Φ br p.val.1.val) p.val.2
   frame_mem
     | Sum.inl _ => C.dec_mem _
     | Sum.inr _ => C.N.sub_mem (C.dec_mem _) (P.opAct_memN _ (fun _ => C.dec_mem _) _)
@@ -950,13 +950,13 @@ variable [Fintype M] [DecidableEq M]
 noncomputable def ftCircuit (hdet : P.IsDeterministic pk op mk) :
     NoisyCircuit (Sites op Le Lp L₁ L₂ Lm) (Fin m → M) where
   Real Φ := {br : P.Branches op // br.Confined Φ}
-  out br := pointDistOn (br.1.flip pk mk)
+  out br := pointDistOn (br.val.flip pk mk)
   ideal := pointDistOn 0
   isProbDist_out _ := isProbDist_pointDistOn _
   isProbDist_ideal := isProbDist_pointDistOn _
   out_empty br := by
-    change pointDistOn (br.1.flip pk mk) = pointDistOn 0
-    rw [flip_eq_zero_of_good hdet br.2 fun j => by simp [Wiring.faultsIn]]
+    change pointDistOn (br.val.flip pk mk) = pointDistOn 0
+    rw [flip_eq_zero_of_good hdet br.property fun j => by simp [Wiring.faultsIn]]
 
 /-- **The noisy logical circuit `C`**: a realization confined to `B` is a choice of logical
 faults at the locations of `B`. -/
@@ -979,7 +979,7 @@ noncomputable def levelReduction (hdet : P.IsDeterministic pk op mk) :
   bad := (wiring op).bad P.F
   malignant j := ((wiring op).exRec j fun _ => false).powersetCard (P.F + 1)
   sim r := by
-    obtain ⟨o, ho⟩ := exists_logFlip_eq hdet r.2
+    obtain ⟨o, ho⟩ := exists_logFlip_eq hdet r.property
     exact ⟨o, by change pointDistOn _ = pointDistOn _; rw [ho]⟩
   exists_disjoint_witness Φ := (wiring op).exists_disjoint_witness_full Φ
 

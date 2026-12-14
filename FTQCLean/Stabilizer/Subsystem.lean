@@ -208,8 +208,8 @@ theorem mem_stabSubGauge {C : SubsystemCode ι} {v : C.gaugeHat} :
 
 /-- `C.stabSubGauge` is linearly isomorphic to `C.stab.hat`. -/
 def stabSubGaugeEquiv (C : SubsystemCode ι) : C.stabSubGauge ≃ₗ[F2] C.stab.hat where
-  toFun v := ⟨v.1.1, v.2⟩
-  invFun v := ⟨⟨v.1, C.hat_le_gaugeHat v.2⟩, v.2⟩
+  toFun v := ⟨v.val.val, v.property⟩
+  invFun v := ⟨⟨v.val, C.hat_le_gaugeHat v.property⟩, v.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -229,27 +229,27 @@ theorem finrank_quotient_stabSubGauge (C : SubsystemCode ι) :
 and nondegenerate by Poulin's center condition. -/
 def gaugeForm (C : SubsystemCode ι) : BilinForm F2 (C.gaugeHat ⧸ C.stabSubGauge) :=
   let liftRow (v : C.gaugeHat) : (C.gaugeHat ⧸ C.stabSubGauge) →ₗ[F2] F2 :=
-    C.stabSubGauge.liftQ ((Symp.form v.1).comp C.gaugeHat.subtype) fun w hw => by
+    C.stabSubGauge.liftQ ((Symp.form v.val).comp C.gaugeHat.subtype) fun w hw => by
       rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype]
-      exact Symp.form_eq_zero_comm.1 (C.gaugeHat_le_dual_hat v.2 w.1 hw)
+      exact Symp.form_eq_zero_comm.1 (C.gaugeHat_le_dual_hat v.property w.val hw)
   let leftMap : C.gaugeHat →ₗ[F2] ((C.gaugeHat ⧸ C.stabSubGauge) →ₗ[F2] F2) :=
     { toFun := liftRow
       map_add' := fun v₁ v₂ => LinearMap.ext fun q =>
         Submodule.Quotient.induction_on C.stabSubGauge q fun w => by
-          change Symp.form (v₁.1 + v₂.1) w.1 = Symp.form v₁.1 w.1 + Symp.form v₂.1 w.1
+          change Symp.form (v₁.val + v₂.val) w.val = Symp.form v₁.val w.val + Symp.form v₂.val w.val
           simp
       map_smul' := fun a v => LinearMap.ext fun q =>
         Submodule.Quotient.induction_on C.stabSubGauge q fun w => by
-          change Symp.form (a • v.1) w.1 = a * Symp.form v.1 w.1
+          change Symp.form (a • v.val) w.val = a * Symp.form v.val w.val
           simp }
   C.stabSubGauge.liftQ leftMap fun v hv => by
     rw [LinearMap.mem_ker]
     refine LinearMap.ext fun q => Submodule.Quotient.induction_on C.stabSubGauge q fun w => ?_
-    change Symp.form v.1 w.1 = 0
-    exact C.gaugeHat_le_dual_hat w.2 v.1 hv
+    change Symp.form v.val w.val = 0
+    exact C.gaugeHat_le_dual_hat w.property v.val hv
 
 @[simp] theorem gaugeForm_mk (C : SubsystemCode ι) (v w : C.gaugeHat) :
-    C.gaugeForm (Submodule.Quotient.mk v) (Submodule.Quotient.mk w) = Symp.form v.1 w.1 :=
+    C.gaugeForm (Submodule.Quotient.mk v) (Submodule.Quotient.mk w) = Symp.form v.val w.val :=
   rfl
 
 /-- The induced form on `C.gaugeHat ⧸ C.stabSubGauge` is alternating. -/
@@ -262,7 +262,7 @@ theorem gaugeForm_nondegenerate (C : SubsystemCode ι) : C.gaugeForm.Nondegenera
   have hsep : C.gaugeForm.SeparatingLeft := fun q hq =>
     Submodule.Quotient.induction_on C.stabSubGauge q (fun v hv => by
       rw [Submodule.Quotient.mk_eq_zero, mem_stabSubGauge, ← C.gaugeHat_inf_dual_eq_hat]
-      refine ⟨v.2, Symp.mem_dual'.2 fun w hw => ?_⟩
+      refine ⟨v.property, Symp.mem_dual'.2 fun w hw => ?_⟩
       simpa [gaugeForm_mk] using hv (Submodule.Quotient.mk ⟨w, hw⟩)) hq
   exact (C.gaugeForm_isAlt.isRefl.nondegenerate_iff_separatingLeft).2 hsep
 
@@ -326,10 +326,10 @@ theorem finrank_dual_gaugeHat (C : SubsystemCode ι) :
 theorem card_gauge (C : SubsystemCode ι) :
     Nat.card C.gauge = 4 * 2 ^ (C.stab.rank + 2 * C.numGauge) := by
   let e : C.gauge ≃ C.gaugeHat × ZMod 4 :=
-    { toFun := fun P => (⟨P.1.toSymp, toSymp_mem_gaugeHat P.2⟩, P.1.phase)
-      invFun := fun p => ⟨GenPauli.scalar p.2 * GenPauli.ofSymp p.1.1,
-        C.mem_gauge_iff_toSymp.2 (by simp [p.1.2])⟩
-      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.1).symm
+    { toFun := fun P => (⟨P.val.toSymp, toSymp_mem_gaugeHat P.property⟩, P.val.phase)
+      invFun := fun p => ⟨GenPauli.scalar p.2 * GenPauli.ofSymp p.1.val,
+        C.mem_gauge_iff_toSymp.2 (by simp [p.1.property])⟩
+      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.val).symm
       right_inv := fun p => Prod.ext (Subtype.ext (by simp)) (by simp [GenPauli.scalar_mul_eq]) }
   rw [Nat.card_congr e, Nat.card_prod, Module.natCard_eq_pow_finrank (K := F2),
     C.finrank_gaugeHat, Nat.card_zmod, Nat.card_zmod, mul_comm]
@@ -349,10 +349,10 @@ theorem exists_gaugeSymplecticFamily (C : SubsystemCode ι) :
     omega
   choose vx hvx using fun i => Submodule.Quotient.mk_surjective C.stabSubGauge (qx i)
   choose vz hvz using fun i => Submodule.Quotient.mk_surjective C.stabSubGauge (qz i)
-  refine ⟨fun i => Pauli.herm (vx i).1, fun i => Pauli.herm (vz i).1,
+  refine ⟨fun i => Pauli.herm (vx i).val, fun i => Pauli.herm (vz i).val,
     fun i => Pauli.isHermitian_herm _, fun i => Pauli.isHermitian_herm _,
-    fun i => C.mem_gauge_iff_toSymp.2 (by rw [Pauli.toSymp_herm]; exact (vx i).2),
-    fun i => C.mem_gauge_iff_toSymp.2 (by rw [Pauli.toSymp_herm]; exact (vz i).2),
+    fun i => C.mem_gauge_iff_toSymp.2 (by rw [Pauli.toSymp_herm]; exact (vx i).property),
+    fun i => C.mem_gauge_iff_toSymp.2 (by rw [Pauli.toSymp_herm]; exact (vz i).property),
     ⟨fun i j => ?_, fun i j => ?_, fun i => ?_, fun i j hij => ?_⟩⟩
   · simp only [Pauli.toSymp_herm]
     rw [← C.gaugeForm_mk, hvx, hvx]
@@ -464,10 +464,10 @@ theorem bareNormalizer_sup_gauge (C : SubsystemCode ι) :
 theorem card_bareNormalizer (C : SubsystemCode ι) :
     Nat.card C.bareNormalizer = 4 * 2 ^ (C.stab.rank + 2 * C.numLogical) := by
   let e : C.bareNormalizer ≃ Symp.dual C.gaugeHat × ZMod 4 :=
-    { toFun := fun P => (⟨P.1.toSymp, mem_bareNormalizer_iff_toSymp.1 P.2⟩, P.1.phase)
-      invFun := fun p => ⟨GenPauli.scalar p.2 * GenPauli.ofSymp p.1.1,
-        mem_bareNormalizer_iff_toSymp.2 (by simp [p.1.2])⟩
-      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.1).symm
+    { toFun := fun P => (⟨P.val.toSymp, mem_bareNormalizer_iff_toSymp.1 P.property⟩, P.val.phase)
+      invFun := fun p => ⟨GenPauli.scalar p.2 * GenPauli.ofSymp p.1.val,
+        mem_bareNormalizer_iff_toSymp.2 (by simp [p.1.property])⟩
+      left_inv := fun P => Subtype.ext (GenPauli.eq_scalar_mul_ofSymp P.val).symm
       right_inv := fun p => Prod.ext (Subtype.ext (by simp)) (by simp [GenPauli.scalar_mul_eq]) }
   rw [Nat.card_congr e, Nat.card_prod, Module.natCard_eq_pow_finrank (K := F2),
     C.finrank_dual_gaugeHat, Nat.card_zmod, Nat.card_zmod, mul_comm]
@@ -501,7 +501,7 @@ def DressedDistGE (C : SubsystemCode ι) (d : ℕ) : Prop :=
 /-- The dressed distance of a subsystem code: the least weight of a nontrivial dressed logical
 operator in `N(S) \ G` (Gottesman, Section 18.3). It is `⊤` when `k = 0`. -/
 noncomputable def dressedDistance (C : SubsystemCode ι) : ℕ∞ :=
-  ⨅ v : {v : Symp ι F2 // v ∈ Symp.dual C.stab.hat ∧ v ∉ C.gaugeHat}, (Symp.weight v.1 : ℕ∞)
+  ⨅ v : {v : Symp ι F2 // v ∈ Symp.dual C.stab.hat ∧ v ∉ C.gaugeHat}, (Symp.weight v.val : ℕ∞)
 
 theorem dressedDistGE_iff_gauge {C : SubsystemCode ι} {d : ℕ} :
     C.DressedDistGE d ↔ ∀ P ∈ C.dressedNormalizer, P.weight < d → P ∈ C.gauge :=
@@ -579,7 +579,7 @@ theorem dressedDistance_eq_top_iff {C : SubsystemCode ι} :
   · intro hk
     have heq : C.gaugeHat = Symp.dual C.stab.hat :=
       Submodule.eq_of_le_of_finrank_eq C.gaugeHat_le_dual_hat (by omega)
-    exact ⟨fun v => v.2.2 (heq.symm.le v.2.1)⟩
+    exact ⟨fun v => v.property.2 (heq.symm.le v.property.1)⟩
 
 theorem nonempty_dressed_of_numLogical_ne_zero {C : SubsystemCode ι} (h : C.numLogical ≠ 0) :
     Nonempty {v : Symp ι F2 // v ∈ Symp.dual C.stab.hat ∧ v ∉ C.gaugeHat} := by
@@ -599,12 +599,12 @@ theorem exists_weight_eq_dressedDistance {C : SubsystemCode ι} (h : C.numLogica
   have := nonempty_dressed_of_numLogical_ne_zero h
   obtain ⟨v, hv⟩ := ciInf_mem
     fun v : {v : Symp ι F2 // v ∈ Symp.dual C.stab.hat ∧ v ∉ C.gaugeHat} =>
-      (Symp.weight v.1 : ℕ∞)
-  refine ⟨Pauli.ofSymp v.1, ?_, ?_, ?_⟩
+      (Symp.weight v.val : ℕ∞)
+  refine ⟨Pauli.ofSymp v.val, ?_, ?_, ?_⟩
   · rw [dressedNormalizer, StabCode.mem_normalizer_iff_toSymp, GenPauli.toSymp_ofSymp]
-    exact v.2.1
+    exact v.property.1
   · rw [GenPauli.toSymp_ofSymp]
-    exact v.2.2
+    exact v.property.2
   · rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp, dressedDistance, ← hv]
 
 /-- The subsystem code `C` has bare distance at least `d`: every element of the bare normalizer
@@ -615,7 +615,7 @@ def BareDistGE (C : SubsystemCode ι) (d : ℕ) : Prop :=
 /-- The bare distance of a subsystem code: the least weight of a nontrivial bare logical operator
 in `N(G) \ S` (up to phase). It is `⊤` when `k = 0`. -/
 noncomputable def bareDistance (C : SubsystemCode ι) : ℕ∞ :=
-  ⨅ v : {v : Symp ι F2 // v ∈ Symp.dual C.gaugeHat ∧ v ∉ C.stab.hat}, (Symp.weight v.1 : ℕ∞)
+  ⨅ v : {v : Symp ι F2 // v ∈ Symp.dual C.gaugeHat ∧ v ∉ C.stab.hat}, (Symp.weight v.val : ℕ∞)
 
 /-- The bare distance condition in the symplectic space. -/
 theorem bareDistGE_iff_symp {C : SubsystemCode ι} {d : ℕ} :
@@ -655,7 +655,7 @@ theorem bareDistance_eq_top_iff {C : SubsystemCode ι} :
   · intro hk
     have heq : C.stab.hat = Symp.dual C.gaugeHat :=
       Submodule.eq_of_le_of_finrank_eq C.hat_le_dual_gaugeHat (by rw [← StabCode.rank]; omega)
-    exact ⟨fun v => v.2.2 (heq.symm.le v.2.1)⟩
+    exact ⟨fun v => v.property.2 (heq.symm.le v.property.1)⟩
 
 /-- Any lower bound on `C.stab.distance` is a lower bound on `C.dressedDistance`. -/
 theorem stab_distGE_imp_dressedDistGE {C : SubsystemCode ι} {d : ℕ} (h : C.stab.DistGE d) :
@@ -678,7 +678,7 @@ theorem stab_distance_le_dressedDistance (C : SubsystemCode ι) :
   rw [StabCode.distance, dressedDistance, le_iInf_iff]
   rintro ⟨v, hvD, hvG⟩
   exact iInf_le (fun w : {w : Symp ι F2 // w ∈ Symp.dual C.stab.hat ∧ w ∉ C.stab.hat} =>
-    (Symp.weight w.1 : ℕ∞)) ⟨v, hvD, fun hS => hvG (C.hat_le_gaugeHat hS)⟩
+    (Symp.weight w.val : ℕ∞)) ⟨v, hvD, fun hS => hvG (C.hat_le_gaugeHat hS)⟩
 
 /-- The dressed distance bounds the bare distance from below:
 `C.dressedDistance ≤ C.bareDistance`. -/
@@ -687,7 +687,7 @@ theorem dressedDistance_le_bareDistance (C : SubsystemCode ι) :
   rw [dressedDistance, bareDistance, le_iInf_iff]
   rintro ⟨v, hvD, hvS⟩
   refine iInf_le (fun w : {w : Symp ι F2 // w ∈ Symp.dual C.stab.hat ∧ w ∉ C.gaugeHat} =>
-    (Symp.weight w.1 : ℕ∞)) ⟨v, Symp.dual_le_dual C.hat_le_gaugeHat hvD, fun hG => ?_⟩
+    (Symp.weight w.val : ℕ∞)) ⟨v, Symp.dual_le_dual C.hat_le_gaugeHat hvD, fun hG => ?_⟩
   exact hvS (C.gaugeHat_inf_dual_eq_hat ▸ ⟨hG, hvD⟩)
 
 /-- A nontrivial dressed logical operator bounds `C.dressedDistance` from above. -/
@@ -696,7 +696,7 @@ theorem dressedDistance_le_weight {C : SubsystemCode ι} {P : Pauli ι}
     C.dressedDistance ≤ P.weight := by
   rw [dressedDistance, GenPauli.weight_def]
   exact iInf_le (fun v : {v : Symp ι F2 // v ∈ Symp.dual C.stab.hat ∧ v ∉ C.gaugeHat} =>
-    (Symp.weight v.1 : ℕ∞)) ⟨P.toSymp, StabCode.mem_normalizer_iff_toSymp.1 hN, hG⟩
+    (Symp.weight v.val : ℕ∞)) ⟨P.toSymp, StabCode.mem_normalizer_iff_toSymp.1 hN, hG⟩
 
 /-- A nontrivial bare logical operator bounds `C.bareDistance` from above. -/
 theorem bareDistance_le_weight {C : SubsystemCode ι} {P : Pauli ι}
@@ -704,7 +704,7 @@ theorem bareDistance_le_weight {C : SubsystemCode ι} {P : Pauli ι}
     C.bareDistance ≤ P.weight := by
   rw [bareDistance, GenPauli.weight_def]
   exact iInf_le (fun v : {v : Symp ι F2 // v ∈ Symp.dual C.gaugeHat ∧ v ∉ C.stab.hat} =>
-    (Symp.weight v.1 : ℕ∞)) ⟨P.toSymp, mem_bareNormalizer_iff_toSymp.1 hN, hS⟩
+    (Symp.weight v.val : ℕ∞)) ⟨P.toSymp, mem_bareNormalizer_iff_toSymp.1 hN, hS⟩
 
 /-! ### Promoting a stabilizer code to a trivial subsystem code -/
 
@@ -822,11 +822,11 @@ theorem ofCSS_mem_gaugeHat {G_X G_Z : LinearCode F2 ι} {v : Symp ι F2} :
 /-- `cssSympSubmodule G_X G_Z` is linearly isomorphic to `G_X × G_Z`. -/
 def cssSympEquivProd (G_X G_Z : LinearCode F2 ι) :
     cssSympSubmodule G_X G_Z ≃ₗ[F2] G_X × G_Z where
-  toFun v := (⟨Symp.x v.1, v.2.1⟩, ⟨Symp.z v.1, v.2.2⟩)
-  invFun p := ⟨Symp.mk p.1.1 p.2.1, ⟨p.1.2, p.2.2⟩⟩
+  toFun v := (⟨Symp.x v.val, v.property.1⟩, ⟨Symp.z v.val, v.property.2⟩)
+  invFun p := ⟨Symp.mk p.1.val p.2.val, ⟨p.1.property, p.2.property⟩⟩
   map_add' _ _ := Prod.ext (Subtype.ext (map_add Symp.x _ _)) (Subtype.ext (map_add Symp.z _ _))
   map_smul' _ _ := Prod.ext (Subtype.ext (map_smul Symp.x _ _)) (Subtype.ext (map_smul Symp.z _ _))
-  left_inv v := Subtype.ext (Symp.mk_x_z v.1)
+  left_inv v := Subtype.ext (Symp.mk_x_z v.val)
   right_inv _ := Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
 
 theorem ofCSS_finrank_gaugeHat (G_X G_Z : LinearCode F2 ι) :
@@ -1136,22 +1136,22 @@ theorem baconShorSZ_eq_inf (m n : ℕ) (hn : 1 ≤ n) :
 /-- Linear isomorphism `evenWeightCode n ≃ₗ[F2] baconShorSX m n hm`. -/
 def evenWeightEquivBaconShorSX (m n : ℕ) (hm : 1 ≤ m) :
     evenWeightCode n ≃ₗ[F2] baconShorSX m n hm where
-  toFun c := ⟨fun p => c.1 p.2, ⟨fun _ _ => rfl, c.2⟩⟩
-  invFun x := ⟨fun j => x.1 (⟨0, hm⟩, j), x.2.2⟩
+  toFun c := ⟨fun p => c.val p.2, ⟨fun _ _ => rfl, c.property⟩⟩
+  invFun x := ⟨fun j => x.val (⟨0, hm⟩, j), x.property.2⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
-  right_inv x := Subtype.ext (funext fun p => (x.2.1 p.1 p.2).symm)
+  right_inv x := Subtype.ext (funext fun p => (x.property.1 p.1 p.2).symm)
 
 /-- Linear isomorphism `evenWeightCode m ≃ₗ[F2] baconShorSZ m n hn`. -/
 def evenWeightEquivBaconShorSZ (m n : ℕ) (hn : 1 ≤ n) :
     evenWeightCode m ≃ₗ[F2] baconShorSZ m n hn where
-  toFun r := ⟨fun p => r.1 p.1, ⟨fun _ _ => rfl, r.2⟩⟩
-  invFun z := ⟨fun i => z.1 (i, ⟨0, hn⟩), z.2.2⟩
+  toFun r := ⟨fun p => r.val p.1, ⟨fun _ _ => rfl, r.property⟩⟩
+  invFun z := ⟨fun i => z.val (i, ⟨0, hn⟩), z.property.2⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
-  right_inv z := Subtype.ext (funext fun p => (z.2.1 p.1 p.2).symm)
+  right_inv z := Subtype.ext (funext fun p => (z.property.1 p.1 p.2).symm)
 
 theorem finrank_baconShorSX {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) :
     finrank F2 (baconShorSX m n hm) = n - 1 := by
@@ -2124,7 +2124,7 @@ theorem baconShor_stab_distance {m n : ℕ} (hm : 2 ≤ m) (hn : 2 ≤ n) :
     calc C.stab.distance ≤ (P.weight : ℕ∞) := by
           rw [StabCode.distance, GenPauli.weight_def]
           exact iInf_le (fun v : {v : Symp (Fin m × Fin n) F2 //
-              v ∈ Symp.dual C.stab.hat ∧ v ∉ C.stab.hat} => (Symp.weight v.1 : ℕ∞))
+              v ∈ Symp.dual C.stab.hat ∧ v ∉ C.stab.hat} => (Symp.weight v.val : ℕ∞))
             ⟨P.toSymp, StabCode.mem_normalizer_iff_toSymp.1 hN, hnotS⟩
       _ = 2 := by rw [hwt]; rfl
   · change ((2 : ℕ) : ℕ∞) ≤ C.stab.distance

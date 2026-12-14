@@ -531,7 +531,8 @@ noncomputable def Slot.branch (α : W) (ha : Function.Injective α) (h₀ : ∀ 
       attachTwo p clean block active ((tick.cut p).earlierColumns p i K)
   afterTail p α h₀ d f (beforeTail p α ha h₀ d A)
 
-private def atBlock (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+/-- Place the resolved preparation cut on its original resource block. -/
+def atBlock (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     (e : Fin d ↪ I) (block : Fin 5) (loc : NativePreparationLocation p α ha h₀ e)
     (F : Matrix (loc.Local p) (loc.Local p) ℂ) : LocatedFault p α ha h₀ e :=
   ![.sourcePreparation .first loc F, .sourcePreparation .second loc F,
@@ -571,22 +572,23 @@ private theorem attachOne_branch [Nonempty I] (α : W) (ha : Function.Injective 
 /-- Every such declaration resolves to a genuine one-location fault
 in the originally affected resource, simultaneously for every
 paired report and arbitrary reference. -/
-theorem Slot.resolve [Nonempty I] (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    (e : Fin d ↪ I) (hd : 1 ≤ d)
+theorem Slot.resolveWithResource [Nonempty I] (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : 1 ≤ d)
     (z : Slot p e (schedule e (encode α ha h₀ e))) (K : DitOp) :
-    ∃ r : LocatedFault p α ha h₀ e, ∀ f : W,
-      z.branch (R := R) p α ha h₀ e K f = r.branch p f := by
+    ∃ (block : Fin 5) (loc : NativePreparationLocation p α ha h₀ e)
+      (F : Matrix (loc.Local p) (loc.Local p) ℂ), ∀ f : W,
+      z.branch (R := R) p α ha h₀ e K f = (atBlock p α ha h₀ e block loc F).branch p f := by
   cases z with
   | onBlock block tick i present idle =>
     obtain ⟨loc, F, h⟩ := (tick.cut p).resolve p α ha h₀ e hd i present K
-    exact ⟨atBlock p α ha h₀ e block loc F, fun f => by
+    exact ⟨block, loc, F, fun f => by
       simp only [Slot.branch, h]
       exact attachOne_branch p α ha h₀ e block loc F f⟩
   | earlier block active order tick i =>
     let gs := schedule e (encode α ha h₀ e)
     let c : Cut p e gs := .fill ⟨gs.length, Nat.lt_succ_self _⟩
     obtain ⟨loc, F, h⟩ := c.resolve p α ha h₀ e hd i trivial K
-    refine ⟨atBlock p α ha h₀ e block loc F, fun f => ?_⟩
+    refine ⟨block, loc, F, fun f => ?_⟩
     have h' : (fun y => completedWait p e gs i K y ()) =
         locatedPreparation p α ha h₀ e loc F := by
       funext y
@@ -598,5 +600,13 @@ theorem Slot.resolve [Nonempty I] (α : W) (ha : Function.Injective α) (h₀ : 
         ((tick.cut p).earlierColumns p i K))) = _
     rw [attachTwo_eq p e gs (tick.cut p) block active hba, h']
     exact attachOne_branch p α ha h₀ e block loc F f
+
+theorem Slot.resolve [Nonempty I] (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (e : Fin d ↪ I) (hd : 1 ≤ d)
+    (z : Slot p e (schedule e (encode α ha h₀ e))) (K : DitOp) :
+    ∃ r : LocatedFault p α ha h₀ e, ∀ f : W,
+      z.branch (R := R) p α ha h₀ e K f = r.branch p f := by
+  obtain ⟨block, loc, F, h⟩ := z.resolveWithResource (R := R) p α ha h₀ e hd K
+  exact ⟨atBlock p α ha h₀ e block loc F, h⟩
 
 end FTQCLean.AharonovBenOr.FactoryResourceClock

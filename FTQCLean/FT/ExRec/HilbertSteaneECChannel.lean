@@ -162,7 +162,7 @@ omit [DecidableEq ι] in
 theorem restrictLin_one_gen (b : Fin 3) :
     restrictLin (fun i : ι => (b, i)) (1 : Matrix (Fin 3 × ι → F2) (Fin 3 × ι → F2) ℂ) = 1 := by
   ext u v
-  simp only [restrictLin, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply, one_apply]
+  simp only [restrictLin, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply, Matrix.one_apply]
   have hinj : Function.Injective fun i : ι => (b, i) := fun i j h => (Prod.ext_iff.1 h).2
   have e : extendZero (fun i : ι => (b, i)) u = extendZero (fun i : ι => (b, i)) v ↔ u = v := by
     constructor
@@ -329,7 +329,7 @@ omit [Fintype L] [Fintype R] in
 theorem esl_one (e e' : R) :
     esl e e' (1 : Matrix (L × R) (L × R) ℂ) = (if e = e' then (1 : ℂ) else 0) • 1 := by
   ext x y
-  simp only [esl, one_apply, Prod.mk.injEq, Matrix.smul_apply]
+  simp only [esl, Matrix.one_apply, Prod.mk.injEq, Matrix.smul_apply]
   by_cases h : e = e' <;> by_cases h' : x = y <;> simp [h, h']
 
 /-- The products, in time order, of one operator of `S l` for each of the first `m` steps. -/
@@ -516,12 +516,12 @@ theorem piKron_disjSum_empty (S : Finset (Fin 3 × Fin 7)) (B : ECQ → Matrix F
     (piKronecker fun q => if q ∈ S.disjSum (∅ : Finset RIdx) then B q else 1) =
       kr (piKronecker fun q => if q ∈ S then B (Sum.inl q) else 1) 1 := by
   rw [piKron_ECQ]
-  congr 1
-  · congr 1
+  refine congrArg₂ kr ?_ ?_
+  · refine congrArg piKronecker ?_
     funext q
     simp only [Function.comp_apply, Finset.inl_mem_disjSum]
   · rw [← piKronecker_one]
-    congr 1
+    refine congrArg piKronecker ?_
     funext q
     simp only [Function.comp_apply, Finset.inr_mem_disjSum, Finset.notMem_empty, ite_false]
 
@@ -565,7 +565,7 @@ theorem cx_chunk_fault {c g : Fin 3} (h : c ≠ g) (Z : ℕ → Matrix Reg Reg �
     cx_chunk_ideal h _ (fun _ _ => rfl), kr_mul, Matrix.mul_one]
   by_cases ht : t < 7
   · simp only [U, ite_eq_left ht, cxOp, kr_mul, Matrix.mul_one]
-    congr 1
+    refine congrArg (kr · 1) ?_
     refine hW.commute_of_disjoint (isSupportedOn_cx1 (fin7 t)) ?_
     have hne := fin7_ne ht0 ht (Ne.symm htt)
     simp [Finset.disjoint_left, hne]
@@ -592,7 +592,7 @@ theorem meas_chunk (Z : ℕ → Matrix Reg Reg ℂ) (FV : ℕ → Matrix F2 F2 �
     prodUpTo Z 14 = kr (piKronecker fun q => if idxV q < 14 then FV (idxV q) else 1)
       (piKronecker fun q => FR (idxR q) q) := by
   rw [prodUpTo_congr hZ, prodUpTo_kr, prodUpTo_piKron, prodUpTo_piKron]
-  congr 2
+  refine congrArg₂ kr (congrArg piKronecker ?_) (congrArg piKronecker ?_)
   · funext q
     rw [← prodUpTo_ite_one]
     refine prodUpTo_congr fun t ht => ?_
@@ -616,7 +616,7 @@ theorem corr_chunk_ideal (Z : ℕ → Matrix Reg Reg ℂ) (hZ : ∀ t < 7, Z t =
   rw [prodUpTo_congr hZ]
   simp only [corrOp]
   rw [prodUpTo_ctrl]
-  congr 1
+  refine congrArg ctrl ?_
   funext ρ
   rw [← prodUpTo_corr ρ 0 7 le_rfl]
   simp
@@ -779,7 +779,7 @@ theorem lift0_cpS_eq (r : Rg) (m m' : Fin 7 → F2) (h0 : ∀ j k, r (0, j, k) =
       Pauli.toMatrix (steaneCorr checkMatrix checkMatrix (LinearCode.minWeightDecoder checkMatrix)
         (LinearCode.minWeightDecoder checkMatrix) m m') := by
   rw [steaneCorr, toMatrix_blockPauli_zero]
-  congr 2
+  refine congrArg lift0 (congrArg Pauli.toMatrix ?_)
   refine GenPauli.ext (funext fun k => ?_) (funext fun k => ?_) rfl
   · have e : (fun j => r (1, j, k)) = m' := funext fun j => h1 j k
     simp [cpS, corrX, e]
@@ -1527,7 +1527,7 @@ theorem restSl_corr {F : Finset ℕ} (h0 : 0 ∉ F) (h1 : 1 ∉ F) (Y : ℕ → 
     have h := (Finset.prod_ne_zero_iff.1 hz1) q (mem_univ q)
     rw [ite_eq_right hq] at h
     by_contra hne
-    exact h (by simp [one_apply, hne])
+    exact h (by simp [hne])
   have hcons := wr_consistent' hz2
   have hpc := lift0_cpS_eq r'' m m' (fun j k => by rw [hcons]; simp [idxR, m])
     (fun j k => by rw [hcons]; simp [idxR, m'])

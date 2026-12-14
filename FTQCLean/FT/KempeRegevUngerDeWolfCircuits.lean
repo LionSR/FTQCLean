@@ -992,7 +992,7 @@ theorem cnotOp_apply (a b : ι) (x y : ι → ZMod 2) :
 
 theorem mul_cnotOp_conjTranspose_apply {a b : ι} (hab : a ≠ b) (M : Op ι) (x y : ι → ZMod 2) :
     (M * (cnotOp a b)ᴴ) x y = M x (cnotPerm a b y) := by
-  rw [mul_apply, Fintype.sum_eq_single (cnotPerm a b y)]
+  rw [Matrix.mul_apply, Fintype.sum_eq_single (cnotPerm a b y)]
   · rw [conjTranspose_apply, cnotOp_apply]
     simp [cnotPerm_cnotPerm hab]
   · intro w hw
@@ -1002,7 +1002,7 @@ theorem mul_cnotOp_conjTranspose_apply {a b : ι} (hab : a ≠ b) (M : Op ι) (x
 
 theorem cnotOp_mul_apply {a b : ι} (hab : a ≠ b) (M : Op ι) (x y : ι → ZMod 2) :
     (cnotOp a b * M) x y = M (cnotPerm a b x) y := by
-  rw [mul_apply, Fintype.sum_eq_single (cnotPerm a b x)]
+  rw [Matrix.mul_apply, Fintype.sum_eq_single (cnotPerm a b x)]
   · rw [cnotOp_apply]
     simp [cnotPerm_cnotPerm hab]
   · intro w hw
@@ -1017,8 +1017,8 @@ theorem cnotOp_conj_apply {a b : ι} (hab : a ≠ b) (Y : Op ι) (x y : ι → Z
 
 theorem cnotOp_unitary {a b : ι} (hab : a ≠ b) : (cnotOp a b)ᴴ * cnotOp a b = 1 := by
   ext x y
-  rw [mul_apply, Fintype.sum_eq_single (cnotPerm a b x)]
-  · rw [conjTranspose_apply, cnotOp_apply, cnotOp_apply, one_apply]
+  rw [Matrix.mul_apply, Fintype.sum_eq_single (cnotPerm a b x)]
+  · rw [conjTranspose_apply, cnotOp_apply, cnotOp_apply, Matrix.one_apply]
     by_cases h : x = y
     · subst h; simp
     · have h' : ¬cnotPerm a b x = cnotPerm a b y := fun e => h (by

@@ -356,7 +356,7 @@ theorem synProb_mul_card_le_of_isMaxLikelihood (hσ : ∀ u v, σ u = σ v ↔ u
       rw [sum_comm]
       have hshift : ∀ m : S, ∑ n : N, p (v + n + m) = ∑ n : N, p (v + n) := by
         intro m
-        let mN : N := ⟨m, hSN m.2⟩
+        let mN : N := ⟨m, hSN m.property⟩
         refine Fintype.sum_equiv (Equiv.addRight mN) _ _ fun n => ?_
         simp [mN, add_assoc]
       simp only [hshift, sum_const, card_univ, nsmul_eq_mul]

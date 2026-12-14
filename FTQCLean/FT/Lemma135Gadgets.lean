@@ -312,8 +312,8 @@ theorem round_isQuditRound {U : Matrix (∀ i, X i) (∀ i, X i) ℂ}
     rintro _ ⟨B, hB, rfl⟩
     rw [show B = fun i => if i ∈ S.1 then B i else 1 from
       funext fun i => (ite_eq_left_iff.2 fun hi => (hB i hi).symm).symm]
-    exact (round_piKron_catVec hI m (S := S.1) (fun p => if p ∈ S.1 then B p else 1)
-      (fun p hp => by simp [hp]) hΛ hΛT).mono (by have := S.2; omega)
+    exact (round_piKron_catVec hI m (S := S.val) (fun p => if p ∈ S.val then B p else 1)
+      (fun p hp => by simp [hp]) hΛ hΛT).mono (by have := S.property; omega)
   have hle : filterSpace (X := fun _ : Fin n => ZMod r) (QuditCat.catCode r (Fin n)) s ≤ P := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨E, hE, ψ, hψ, rfl⟩
@@ -639,7 +639,7 @@ theorem correction_mulVec {V : Matrix (lam → F2) (lam → F2) ℂ}
     (fun a ha b hb => S.commute (hMS a ha) (hMS b hb)) oA y
   have hmeas : IdealDecoder.blockProjQ oA (conjOps V M) t k *ᵥ y ∈
       eigSpace (conjOps V fun i : Fin k => M i) fun i : Fin k => qmaj t (oA i) :=
-    fun i => heig i i.2
+    fun i => heig i i.isLt
   have hcorr := conj_mulVec_mem_eigSpace_conjOps hV hmeas Q
   have hzero : ((fun i : Fin k => qmaj t (oA i)) + pauliSyn (fun i : Fin k => M i) Q) = 0 := by
     have : pauliSyn (fun i : Fin k => M i) Q = fun i : Fin k => qmaj t (oA i) := hQ
@@ -705,7 +705,7 @@ theorem lemma135_deterministic {V : Matrix.unitaryGroup (lam → F2) ℂ}
   refine ⟨Q, hQ, hcl, ?_⟩
   have hC := hgad _ hcl
   rw [coe_teleportCorr] at hC
-  exact measBlocksQ_derived_isFTPrep V.2 hM.isGeneratedBy hS hξ hξ0 hU hA hB hQ hC hB₀ ψ
+  exact measBlocksQ_derived_isFTPrep V.property hM.isGeneratedBy hS hξ hξ0 hU hA hB hQ hC hB₀ ψ
 
 end Lemma135Derived
 

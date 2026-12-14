@@ -210,7 +210,7 @@ theorem IsLabelEncoder.normSq_mul_card {C D : Submodule F (ι → F)} {lab : (ι
     {W : Matrix (ι → F) K ℂ} (hWa : IsLabelEncoder C lab a W) (hW : Wᴴ * W = 1) :
     star a * a * ((univ.filter (· ∈ D)).card : ℂ) = 1 := by
   have h := congrFun (congrFun hW (lab 0)) (lab 0)
-  rw [mul_apply, one_apply_eq] at h
+  rw [Matrix.mul_apply, one_apply_eq] at h
   have hWa' : ∀ x s, W x s = if x ∈ C ∧ lab x = s then a else 0 := hWa
   have hiff : ∀ x, (x ∈ C ∧ lab x = lab 0) ↔ x ∈ D := fun x => by
     constructor
@@ -351,7 +351,7 @@ theorem labelMat_isometry {C D : Submodule F (ι → F)} {lab : (ι → F) → K
       ← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt hNpos.le, inv_mul_cancel₀ hNpos.ne',
       Complex.ofReal_one]
   ext s s'
-  rw [mul_apply, one_apply]
+  rw [Matrix.mul_apply, Matrix.one_apply]
   simp only [conjTranspose_apply, labelMat, of_apply, apply_ite star, star_zero, ite_mul,
     zero_mul, mul_ite, mul_zero]
   by_cases hss : s = s'
@@ -414,7 +414,7 @@ theorem IsLabelEncoder.doubled {C : Submodule F (ι → F)} {lam : (ι → F) �
       (sigmaKron (fun _ : ι => W) * W) := by
   have hW' : ∀ x s, W x s = if x ∈ C ∧ lam x = s then a else 0 := hW
   intro z s
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   simp only [sigmaKron, submatrix_apply, piKronecker_apply, id]
   set σ : ι → F := fun i => lam fun j => z ⟨i, j⟩ with hσ
   have hrow : ∀ i, (Equiv.piCurry fun _ _ => F) z i = fun j => z ⟨i, j⟩ := fun _ => rfl

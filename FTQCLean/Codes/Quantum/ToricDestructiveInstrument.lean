@@ -37,7 +37,7 @@ def terminalWord (s : Sector) (p : (terminalLayer s L).Index) (e : Edge L) : F2 
 
 private noncomputable def terminalIndex (s : Sector) (v : Edge L → F2) :
     (terminalLayer s L).Index :=
-  ⟨fun b => False.elim (Finset.notMem_empty _ b.2), fun ⟨w,_⟩ => by
+  ⟨fun b => False.elim (Finset.notMem_empty _ b.property), fun ⟨w,_⟩ => by
     cases w with
     | inl _ => exact ()
     | inr e => exact v e⟩
@@ -49,7 +49,7 @@ noncomputable def terminalWordEquiv (s : Sector) (L : ℕ) :
   invFun := terminalIndex s
   left_inv p := by
     apply Prod.ext
-    · exact funext fun b => False.elim (Finset.notMem_empty _ b.2)
+    · exact funext fun b => False.elim (Finset.notMem_empty _ b.property)
     · funext ⟨w,hw⟩
       cases w <;> rfl
   right_inv _ := rfl

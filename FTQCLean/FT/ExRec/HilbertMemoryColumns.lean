@@ -121,7 +121,7 @@ theorem dsl_one (u u' : Q → EM Eb) :
     dsl u u' (1 : Matrix ((Q × MQ → F2) × (Q × MQ → Eb)) ((Q × MQ → F2) × (Q × MQ → Eb)) ℂ) =
       (if u = u' then (1 : ℂ) else 0) • 1 := by
   ext y y'
-  simp only [dsl, of_apply, one_apply, (datM Q Eb).injective.eq_iff, Prod.mk.injEq,
+  simp only [dsl, of_apply, Matrix.one_apply, (datM Q Eb).injective.eq_iff, Prod.mk.injEq,
     Matrix.smul_apply, smul_eq_mul]
   by_cases h : u = u' <;> by_cases h' : y = y' <;> simp [h, h']
 
@@ -252,7 +252,7 @@ theorem dsl_eq_column [DecidableEq Q] {M : Matrix ((Q × MQ → F2) × (Q × MQ 
     split_ifs <;> simp [colKM, h0]
 
 /-- The qubits `(c, dq i)`, `c ∈ S`: the column `i` of the data qubits of the blocks of `S`. -/
-def colιM (S : Finset Q) (i : Fin 7) : {c // c ∈ S} → Q × MQ := fun c => (c.1, dq i)
+def colιM (S : Finset Q) (i : Fin 7) : {c // c ∈ S} → Q × MQ := fun c => (c.val, dq i)
 
 omit [Fintype Q] [DecidableEq Q] in
 theorem colιM_injective (S : Finset Q) (i : Fin 7) : Function.Injective (colιM S i) :=
@@ -274,7 +274,7 @@ theorem colKM_ideal [DecidableEq Q] (u u' : Q → EM Eb) (S : Finset Q)
       (datM Q Eb (CompiledEC.extC S i z, w)).1 ∘ colιM S i = z := by
     intro z w
     funext a
-    simp [colιM, datM_fst_dq, CompiledEC.extC, a.2]
+    simp [colιM, datM_fst_dq, CompiledEC.extC, a.property]
   have hoff : ∀ x x' : {c // c ∈ S} → F2, OffImg (colιM S i)
       (datM Q Eb (CompiledEC.extC S i x, u)).1 (datM Q Eb (CompiledEC.extC S i x', u')).1 ↔
       ∀ c, (u c).1 = (u' c).1 := by
@@ -439,7 +439,7 @@ theorem sCodeF_filt_conj (S : Finset Q) (r : Q → ℕ) :
         (Equiv.prodCongr (eFQ Q) (Equiv.refl _)) (Equiv.prodCongr (eFQ Q) (Equiv.refl _)) := by
   ext ⟨x, s⟩ ⟨x', s'⟩
   simp only [kroneckerMap_apply, submatrix_apply, Equiv.prodCongr_apply, Equiv.coe_refl,
-    Prod.map_apply, id_eq, one_apply, (eFQ Q).injective.eq_iff]
+    Prod.map_apply, id_eq, Matrix.one_apply, (eFQ Q).injective.eq_iff]
   rfl
 
 omit [Fintype Q] [DecidableEq Q] in
@@ -512,7 +512,7 @@ theorem place1_single {q : Q} (v : Matrix F2 F2 ℂ) :
   rw [place1]
   congr 1
   funext c
-  have hc : c = ⟨q, Finset.mem_singleton_self q⟩ := Subtype.ext (Finset.mem_singleton.1 c.2)
+  have hc : c = ⟨q, Finset.mem_singleton_self q⟩ := Subtype.ext (Finset.mem_singleton.1 c.property)
   rw [hc, Function.update_self]
 
 theorem place1_single' {q : Q} {Y : Type} [DecidableEq Y] (v : Matrix Y Y ℂ) :
@@ -521,7 +521,7 @@ theorem place1_single' {q : Q} {Y : Type} [DecidableEq Y] (v : Matrix Y Y ℂ) :
   rw [place1]
   congr 1
   funext c
-  have hc : c = ⟨q, Finset.mem_singleton_self q⟩ := Subtype.ext (Finset.mem_singleton.1 c.2)
+  have hc : c = ⟨q, Finset.mem_singleton_self q⟩ := Subtype.ext (Finset.mem_singleton.1 c.property)
   rw [hc, Function.update_self]
 
 omit [DecidableEq Q] in
@@ -545,7 +545,7 @@ theorem hU_single (q : Q) (v : Matrix F2 F2 ℂ) (u : Matrix (Fin 1 → F2) (Fin
         DepthOne.sFrame.encoderMatrix DepthOne.sZero) *
         place1 (⟨q, Finset.mem_singleton_self q⟩ : {c // c ∈ ({q} : Finset Q)}) u := by
   rw [place1_single, place1_single', transversalOp_const, piKronecker_mul, piKronecker_mul]
-  congr 1
+  refine congrArg piKronecker ?_
   funext _
   exact h
 
@@ -556,7 +556,7 @@ theorem placeOn_single [Fintype Q] (q : Q) (u : Matrix (Fin 1 → F2) (Fin 1 →
   ext σ τ
   rw [ManyBody.place_apply, place1_apply', place1_apply' q]
   have hu : ∀ c : {c // c ∈ ({q} : Finset Q)}, c = ⟨q, Finset.mem_singleton_self q⟩ :=
-    fun c => Subtype.ext (Finset.mem_singleton.1 c.2)
+    fun c => Subtype.ext (Finset.mem_singleton.1 c.property)
   rw [ite_eq_left fun c hc => absurd (hu c) hc, mul_one]
   by_cases h : ∀ c, c ≠ q → σ c = τ c
   · rw [ite_eq_left fun v hv => h v fun e => hv (e ▸ Finset.mem_singleton_self q),
@@ -936,7 +936,7 @@ theorem segOp_cx_col (q q' : Q) (i : Fin 7) :
   rw [segOp_cx, segCx, ite_eq_left_iff.2 fun h' => absurd i.isLt h', h]
 
 omit [Fintype Q] [DecidableEq Q] in
-theorem colιM_apply (S : Finset Q) (i : Fin 7) (c : {c // c ∈ S}) : colιM S i c = (c.1, dq i) :=
+theorem colιM_apply (S : Finset Q) (i : Fin 7) (c : {c // c ∈ S}) : colιM S i c = (c.val, dq i) :=
   rfl
 
 set_option synthInstance.maxSize 256 in
