@@ -37,7 +37,7 @@ private noncomputable def readSteps : List (Step I p) :=
   (coordinates I).map Step.flagReadout
 
 /-- The native terminal suffix and the absence of measurements before it. -/
-private structure TerminalPrefix (xs : List (Step I p)) where
+structure TerminalPrefix (xs : List (Step I p)) where
   prior : List (Step I p)
   split : xs = prior ++ selectedSteps p ++ readSteps p
   noRead : retired p prior = ∅
@@ -67,12 +67,12 @@ private theorem map_length {A : Type} (f : I → A) (j : Fin (coordinates I).len
     j.val < ((coordinates I).map f).length := by simpa only [List.length_map] using j.isLt
 
 /-- Position of a delay or individual readout in the actual native list. -/
-private noncomputable def TerminalPrefix.at {xs : List (Step I p)} (h : TerminalPrefix p xs) :
+noncomputable def TerminalPrefix.at {xs : List (Step I p)} (h : TerminalPrefix p xs) :
     FactoryTerminalClock.Tick I → Occurrence p xs
   | .selectedIdle j => (h.delaySlice p).at p ⟨j.val, map_length Step.selectedIdle j⟩
   | .flagReadout j => (h.readSlice p).at p ⟨j.val, map_length Step.flagReadout j⟩
 
-private theorem TerminalPrefix.operation_at {xs : List (Step I p)} (h : TerminalPrefix p xs)
+theorem TerminalPrefix.operation_at {xs : List (Step I p)} (h : TerminalPrefix p xs)
     (t : FactoryTerminalClock.Tick I) :
     operation p (h.at p t) = t.step p := by
   cases t with
@@ -84,7 +84,7 @@ private theorem TerminalPrefix.operation_at {xs : List (Step I p)} (h : Terminal
     simp [operation, readSteps, FactoryTerminalClock.Tick.step]
 
 /-- The terminal lift tracks every actual post-selection position. -/
-private theorem TerminalPrefix.at_surjective {xs : List (Step I p)} (h : TerminalPrefix p xs)
+theorem TerminalPrefix.at_surjective {xs : List (Step I p)} (h : TerminalPrefix p xs)
     (j : Occurrence p xs) (hj : h.prior.length ≤ j.val) :
     ∃ t, h.at p t = j := by
   have hl := congrArg List.length h.split
@@ -207,15 +207,12 @@ noncomputable def TerminalWait.occurrence (α : W) (ha : Function.Injective α)
     Occurrence p (nativeSchedule p α ha h₀ e) :=
   (terminalPrefix p α ha h₀ e).at p (s.tick p)
 
-/-- Every actual post-selection wait has an exact local clock descriptor
-at the same global index and wire. The global domain is formed only
-from allocation, measurement and native ports. -/
-theorem terminal_wait_complete (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
-    (t : Occurrence p (nativeSchedule p α ha h₀ e)) (w : Wire p I)
-    (ht : terminalStart p α ha h₀ e ≤ t.val) (hw : IsWait p t w) :
-    ∃ s : TerminalWait p I, s.occurrence p α ha h₀ e = t ∧ s.wire p = w := by
-  let z := terminalPrefix p α ha h₀ e
+/-- Every actual post-selection wait on a schedule with the native
+terminal suffix has a descriptor at its own occurrence and wire. -/
+theorem TerminalPrefix.wait_complete {xs : List (Step I p)} (z : TerminalPrefix p xs)
+    (t : Occurrence p xs) (w : Wire p I) (ht : z.prior.length ≤ t.val)
+    (hw : IsWait p t w) :
+    ∃ s : TerminalWait p I, z.at p (s.tick p) = t ∧ s.wire p = w := by
   obtain ⟨u, rfl⟩ := z.at_surjective p t ht
   have hwire := terminalWire_address p w
   cases h : terminalAddress p w with
@@ -235,6 +232,16 @@ theorem terminal_wait_complete (α : W) (ha : Function.Injective α)
       have hl := (Finset.mem_sdiff.mp hw.1).2
       exact hl (hwire ▸ hn)
     exact ⟨.unreadFlag ⟨u, i, hu⟩, rfl, hwire⟩
+
+/-- Every actual post-selection wait has an exact local clock descriptor
+at the same global index and wire. The global domain is formed only
+from allocation, measurement and native ports. -/
+theorem terminal_wait_complete (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
+    (t : Occurrence p (nativeSchedule p α ha h₀ e)) (w : Wire p I)
+    (ht : terminalStart p α ha h₀ e ≤ t.val) (hw : IsWait p t w) :
+    ∃ s : TerminalWait p I, s.occurrence p α ha h₀ e = t ∧ s.wire p = w :=
+  (terminalPrefix p α ha h₀ e).wait_complete p t w ht hw
 
 noncomputable def TerminalWait.branch (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (s : TerminalWait p I)

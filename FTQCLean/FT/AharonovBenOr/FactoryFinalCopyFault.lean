@@ -226,6 +226,29 @@ theorem copyBranch_mulVec (C D : Set CodeWord) (loc : CopyCut (I := I) p) (f : C
     · have he' : (0 : CodeWord) ≠ f := Ne.symm he
       simp [he, he']
 
+/-- For an admissible raw pair, the faulted copy and compiler program
+acts on the probe and bank factors alone. The actual physical
+projection and swap leave the other factors intact. -/
+theorem copyBranch_separated (C D : Set CodeWord) (loc : CopyCut (I := I) p)
+    (u : Probe I p → ℂ) (v : Live R I p → ℂ)
+    (hu : ∀ raw, u raw ≠ 0 → validPair p C D raw) (f : CodeWord) (y : Output R I p)
+    (w : CodeWord) :
+    (copyBranch p C D loc f *ᵥ fun x => u x.2 * v x.1) (y, w) =
+      if f = 0 ∧ w = 0 then
+        (copyProbeOp p C D loc *ᵥ u) (y.1.2, y.2) * v y.1.1
+      else 0 := by
+  rw [copyBranch_mulVec p C D loc _ _ (fun x hx => hu x.2 (fun hz => hx (by simp [hz])))]
+  by_cases hf : f = 0
+  · rw [ite_eq_left hf, appendScratch_mulVec_apply, prepareWithCopyFault_lift]
+    simp only [hf, true_and]
+    have he := congrFun (lift_mulVec (copyProbeOp p C D loc)
+      (Equiv.prodComm _ _) (outputBasis p) u v) y
+    change (lift (copyProbeOp p C D loc) (Equiv.prodComm _ _) (outputBasis p) *ᵥ
+      fun x => u x.2 * v x.1) y = _ at he
+    rw [he]
+    rfl
+  · simp [hf]
+
 local instance : Fintype (TailReference R I p) := inferInstance
 local instance : Fintype (Live (TailReference R I p) I p) := inferInstance
 local instance : Fintype (Output (TailReference R I p) I p) := inferInstance

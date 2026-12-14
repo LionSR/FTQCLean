@@ -259,33 +259,8 @@ theorem loadedHalf_native_local {R : Type} (s : Schedule I)
     loadedHalf s (reedSolomon α k) q b 1 1 (nativeFaultBank α hα h₀ seeds j f) ψ =
       loadedHalf s (reedSolomon α k) q b (LoadFault.target j i K).inputOp 1
         (nativeTargetBank α hα h₀ seeds) ψ := by
-  classical
-  let C := reedSolomon α k
-  let S := syndromeTarget C.toAddSubgroup
   rw [nativeTargetBank_eq, nativeFaultBank_eq]
-  apply loadedHalf_move_target
-  intro r
-  funext w
-  obtain ⟨⟨x, t⟩, rfl⟩ :=
-    (RepeatedExtraction.wordBasis (I := I) (J := I) (p := p)).symm.surjective w
-  rw [targetLoad_apply, loadTargets, Equiv.apply_symm_apply]
-  let rest := ∏ l ∈ Finset.univ.erase j, S (t l)
-  have hleft : oneTargetBank C j f.ket t = f.ket (t j) * rest := by
-    rw [oneTargetBank, ← Finset.mul_prod_erase _ _ (Finset.mem_univ j), ite_eq_left rfl]
-    congr 1
-    exact Finset.prod_congr rfl fun l hl => ite_eq_right (Finset.mem_erase.mp hl).1
-  have hright (v : ZMod p) :
-      uniformBank C (Function.update t j (Function.update (t j) i v)) =
-        S (Function.update (t j) i v) * rest := by
-    rw [uniformBank, ← Finset.mul_prod_erase _ _ (Finset.mem_univ j), Function.update_self]
-    congr 1
-    exact Finset.prod_congr rfl fun l hl =>
-      congrArg S (Function.update_of_ne (Finset.mem_erase.mp hl).1 _ _)
-  change ψ (r, x) * oneTargetBank C j f.ket t =
-    ψ (r, x) * ∑ v, K (t j i) v * uniformBank C (Function.update t j (Function.update (t j) i v))
-  rw [hleft, hK, ManyBody.placeAt_mulVec_apply, Finset.sum_mul]
-  apply congrArg (ψ (r, x) * ·)
-  exact Finset.sum_congr rfl fun v _ => by rw [hright, mul_assoc]
+  exact loadedHalf_oneTarget_local s _ j i f.ket K hK q b ψ
 
 private theorem perm_mulVec (e : Equiv.Perm W) (β : W → ℂ) (x : W) :
     (Qudit.permMatrix e *ᵥ β) x = β (e.symm x) := by

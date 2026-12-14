@@ -132,6 +132,18 @@ private theorem basisInclusion_eval {A B : Type} [Fintype A] [DecidableEq B]
   simp only [J.injective.eq_iff, ite_mul, one_mul, zero_mul,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
+/-- A complete native compiler row, paired with its own report, retains
+the exact input amplitude in the physical input layout. -/
+theorem elementaryTail_at_image (C D : Set W)
+    (M : Matrix (WithPreBank R I p) R ℂ) (ψ : R → ℂ) (f : W) (x : TailInput R I p) :
+    (elementaryTail p C D f M *ᵥ ψ) (coherentImage p C D x) =
+      if (fun _ : I => PairedReplacement.reject p C D x.2) = f then
+        (M *ᵥ ψ) ((tailLayout p).symm x) else 0 := by
+  let φ := (M *ᵥ ψ) ∘ (tailLayout p).symm
+  have hφ : M *ᵥ ψ = φ ∘ tailLayout p := by simp [φ, Function.comp_assoc]
+  rw [elementaryTail_mulVec p C D M ψ φ hφ, basisInclusion_eval]
+  rfl
+
 noncomputable def selectedInput (C D : Set W) (s : TailReference R I p) (q y other x : W) :
     TailInput R I p :=
   let raw := PairedReplacement.packProbe p q y
@@ -151,6 +163,18 @@ private theorem selectedInput_probe (C D : Set W) (s : TailReference R I p) (q y
   dsimp only [selectedInput]
   split_ifs <;> rfl
 
+theorem elementaryTail_record (C D : Set W)
+    (M : Matrix (WithPreBank R I p) R ℂ) (ψ : R → ℂ) (f : W)
+    (s : TailReference R I p) (q y other x : W) :
+    (elementaryTail p C D f M *ᵥ ψ) (selectedSourceRecord p C D s q y other x) =
+      if (fun _ : I => PairedReplacement.reject p C D (PairedReplacement.packProbe p q y)) = f
+      then (M *ᵥ ψ) ((tailLayout p).symm (selectedInput p C D s q y other x)) else 0 := by
+  let φ := (M *ᵥ ψ) ∘ (tailLayout p).symm
+  have hφ : M *ᵥ ψ = φ ∘ tailLayout p := by simp [φ, Function.comp_assoc]
+  rw [elementaryTail_mulVec p C D M ψ φ hφ, ← selectedInput_image p C D,
+    basisInclusion_eval, selectedInput_probe p C D]
+  rfl
+
 theorem afterTail_record (α : W) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
     (M : Matrix (WithPreBank R I p) R ℂ) (ψ : R → ℂ) (f : W)
     (s : TailReference R I p) (q y other x : W) :
@@ -158,15 +182,8 @@ theorem afterTail_record (α : W) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
     let D : Set W := reedSolomon α (2 * d + 1)
     (afterTail p α h₀ d f M *ᵥ ψ) (selectedSourceRecord p C D s q y other x) =
       if (fun _ : I => PairedReplacement.reject p C D (PairedReplacement.packProbe p q y)) = f
-      then (M *ᵥ ψ) ((tailLayout p).symm (selectedInput p C D s q y other x)) else 0 := by
-  let C : Set W := zeroLabelCode α h₀ d
-  let D : Set W := reedSolomon α (2 * d + 1)
-  let φ := (M *ᵥ ψ) ∘ (tailLayout p).symm
-  have hφ : M *ᵥ ψ = φ ∘ tailLayout p := by simp [φ, Function.comp_assoc]
-  dsimp only
-  rw [afterTail_mulVec p α h₀ d M ψ φ hφ, ← selectedInput_image p C D,
-    basisInclusion_eval, selectedInput_probe p C D]
-  rfl
+      then (M *ᵥ ψ) ((tailLayout p).symm (selectedInput p C D s q y other x)) else 0 :=
+  elementaryTail_record p _ _ M ψ f s q y other x
 
 private theorem acceptOnly_selectedSupport [Nonempty I]
     (α : W) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
@@ -250,39 +267,95 @@ theorem acceptOnly_gate_selectedSupport [Nonempty I]
         exact SelectedSupport.of_site p hs he
 
 
+/-- The actual probe circuit with one supplied third or fourth resource.
+The other four blocks are prepared by the same native program. -/
+noncomputable def beforeTailWithProbe (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (probe : ProbeResource) (β : W → ℂ) :
+    Matrix (WithPreBank R I p) R ℂ :=
+  beforeTail p α ha h₀ d (match probe with
+    | .third => attachHeadWithThird p R α ha h₀ e β
+    | .fourth => attachHeadWithFourth p R α ha h₀ e β)
+
+/-- The physical replacement of a seed or fill gate in one probe,
+with an explicit code for the final Fourier-side membership test. -/
+noncomputable def probePreparationWithPredicate (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (D : Set W) (probe : ProbeResource)
+    (loc : NativePreparationLocation p α ha h₀ e) (K : Matrix (loc.Local p) (loc.Local p) ℂ)
+    (f : W) : Matrix (TailOutput R I p) R ℂ :=
+  elementaryTail p (zeroLabelCode α h₀ d) D f
+    (beforeTailWithProbe p α ha h₀ e probe (locatedPreparation p α ha h₀ e loc K))
+
+/-- Exact raw-record amplitude after the addressed preliminary control,
+inverse Fourier, paired arithmetic, and physical fallback swap. -/
+theorem probeTail_record (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
+    (D : Set W) (probe : ProbeResource) (β : W → ℂ) (ψ : R → ℂ) (f : W)
+    (s : TailReference R I p) (q y other x : W) :
+    let C : Set W := zeroLabelCode α h₀ d
+    let raw := PairedReplacement.packProbe p q y
+    let v := selectedInput p C D s q y other x
+    (elementaryTail p C D f (beforeTailWithProbe p α ha h₀ e probe β) *ᵥ ψ)
+      (selectedSourceRecord p C D s q y other x) =
+      if (fun _ : I => PairedReplacement.reject p C D raw) = f then
+        match probe with
+        | .third => thirdTailKet p α ha h₀ d β ψ v
+        | .fourth => coherentTailKet p α ha h₀ d β ψ v
+      else 0 := by
+  dsimp only
+  rw [elementaryTail_record]
+  cases probe
+  · rw [beforeTailWithProbe, beforeTail_third_mulVec_of_lt p α ha h₀ e hd]
+    simp only [Function.comp_apply, Equiv.apply_symm_apply]
+  · rw [beforeTailWithProbe, beforeTail_coherentFourth_mulVec_of_lt p α ha h₀ e hd]
+    simp only [Function.comp_apply, Equiv.apply_symm_apply]
+
+/-- A bad fourth resource changes only the coefficient after either
+setting of the final paired selector. -/
+theorem fourthProbe_selectedScalar (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
+    (D : Set W) (β : W → ℂ) (ψ : R → ℂ) (f : W)
+    (s : TailReference R I p) (q y other : W) :
+    let C := zeroLabelCode α h₀ d
+    let S := syndromeTarget C.toAddSubgroup
+    let raw := PairedReplacement.packProbe p q y
+    let z := PairedReplacement.reject p C D raw
+    let a := if (fun _ : I => z) = f then
+      ψ s.1.1 * coherentProbeAmplitude p α ha h₀ d β raw s.1.2 s.2 * S other
+      else 0
+    (fun x => (elementaryTail p (C : Set W) D f
+      (beforeTailWithProbe p α ha h₀ e .fourth β) *ᵥ ψ)
+      (selectedSourceRecord p (C : Set W) D s q y other x)) = a • S := by
+  intro C S raw z a
+  funext x
+  rw [probeTail_record p α ha h₀ e hd D .fourth β ψ f s q y other x]
+  change (if (fun _ : I => z) = f then coherentTailKet p α ha h₀ d β ψ
+    (selectedInput p C D s q y other x) else 0) = a * S x
+  by_cases hf : (fun _ : I => z) = f
+  · simp only [a, hf, ite_true, selectedInput]
+    split_ifs <;> dsimp [coherentTailKet, S, C, raw] <;> ring
+  · simp [a, hf]
+
 /-- Probe preparation with either selected resource. A third preparation
 replacement can cause a radius-one shift in a kept branch. On rejection
 the fifth resource is clean. A fourth replacement leaves both factors clean. -/
-theorem probePreparation_selectedSupport (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
-    (probe : ProbeResource) (loc : NativePreparationLocation p α ha h₀ e)
-    (K : Matrix (loc.Local p) (loc.Local p) ℂ) (ψ : R → ℂ) (f : W)
+theorem probeTail_selectedSupport (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I) (D : Set W)
+    (probe : ProbeResource) (β : W → ℂ) (ψ : R → ℂ) (f : W)
     (s : TailReference R I p) (q y other : W) :
     SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup)
-      (fun x => (preparationFaultBranch p R α ha h₀ e loc probe f K *ᵥ ψ)
-        (selectedSourceRecord p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
-          s q y other x)) := by
+      (fun x => (elementaryTail p (zeroLabelCode α h₀ d) D f
+        (beforeTailWithProbe p α ha h₀ e probe β) *ᵥ ψ)
+        (selectedSourceRecord p (zeroLabelCode α h₀ d) D s q y other x)) := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
   let z := PairedReplacement.reject p (C : Set W) (D : Set W) (PairedReplacement.packProbe p q y)
-  let β := locatedPreparation p α ha h₀ e loc K
   let S := syndromeTarget C
   let t : W → TailInput R I p := selectedInput p (C : Set W) (D : Set W) s q y other
-  have himage (x : W) := selectedInput_image p (C : Set W) (D : Set W) s q y other x
-  have hraw (x : W) := selectedInput_probe p (C : Set W) (D : Set W) s q y other x
-  have reach (φ : TailInput R I p → ℂ) :
-      (fun x => (Matrix.basisInclusion (coherentImage p (C : Set W) (D : Set W)) *ᵥ
-        (fun v => if (fun _ : I => PairedReplacement.reject p (C : Set W) (D : Set W) v.2) = f
-          then φ v else 0))
-        (selectedSourceRecord p (C : Set W) (D : Set W) s q y other x)) =
-        (fun x => if (fun _ : I => z) = f then φ (t x) else 0) := by
-    funext x
-    rw [← himage, basisInclusion_eval, hraw]
-  simp only [C, D, Submodule.coe_toAddSubgroup] at reach
+  have heq := funext (probeTail_record p α ha h₀ e hd D probe β ψ f s q y other)
+  rw [heq]
   cases probe with
   | third =>
-    change SelectedSupport p S (fun x => (factoryWithThird p R α ha h₀ e β f *ᵥ ψ) _)
-    rw [factoryWithThird_mulVec p α ha h₀ e hm, reach]
+    change SelectedSupport p S
+      (fun x => if (fun _ : I => z) = f then thirdTailKet p α ha h₀ d β ψ (t x) else 0)
     by_cases hf : (fun _ : I => z) = f
     · simp only [hf, ite_true]
       let c := ψ s.1.1 * S q * thirdFaultSlice p α ha h₀ d β s.1.2 y *
@@ -317,8 +390,8 @@ theorem probePreparation_selectedSupport (α : W) (ha : Function.Injective α)
     · simp only [hf, ite_false]
       exact SelectedSupport.zero p _
   | fourth =>
-    change SelectedSupport p S (fun x => (factoryWithFourth p R α ha h₀ e β f *ᵥ ψ) _)
-    rw [factoryWithFourth_mulVec p α ha h₀ e hm, reach]
+    change SelectedSupport p S
+      (fun x => if (fun _ : I => z) = f then coherentTailKet p α ha h₀ d β ψ (t x) else 0)
     by_cases hf : (fun _ : I => z) = f
     · simp only [hf, ite_true]
       let c := ψ s.1.1 * coherentProbeAmplitude p α ha h₀ d β
@@ -331,6 +404,22 @@ theorem probePreparation_selectedSupport (α : W) (ha : Function.Injective α)
       exact SelectedSupport.clean p S c
     · simp only [hf, ite_false]
       exact SelectedSupport.zero p _
+
+/-- Probe preparation with either selected resource. A third preparation
+replacement can cause a radius-one shift in a kept branch. On rejection
+the fifth resource is clean. A fourth replacement leaves both factors clean. -/
+theorem probePreparation_selectedSupport (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (probe : ProbeResource) (loc : NativePreparationLocation p α ha h₀ e)
+    (K : Matrix (loc.Local p) (loc.Local p) ℂ) (ψ : R → ℂ) (f : W)
+    (s : TailReference R I p) (q y other : W) :
+    SelectedSupport p (syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup)
+      (fun x => (preparationFaultBranch p R α ha h₀ e loc probe f K *ᵥ ψ)
+        (selectedSourceRecord p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
+          s q y other x)) := by
+  have hs := probeTail_selectedSupport p α ha h₀ e (by omega)
+    (reedSolomon α (2 * d + 1)) probe (locatedPreparation p α ha h₀ e loc K) ψ f s q y other
+  cases probe <;> exact hs
 
 /-- The preliminary predicate's corrupted lane can change only one
 coordinate of the rotated third word. It still passes the paired test. -/
@@ -430,18 +519,23 @@ private theorem selectedSourceRecord_eq_row (C D : Set W) (s : TailReference R I
   · simpa only [ht, ite_true] using h other x
   · simpa only [ht, ite_false] using h x other
 
+theorem elementaryTail_off_image (C D : Set W)
+    (M : Matrix (WithPreBank R I p) R ℂ) (ψ : R → ℂ) (f : W) (o : TailOutput R I p)
+    (h : o ∉ Set.range (coherentImage p C D)) :
+    (elementaryTail p C D f M *ᵥ ψ) o = 0 := by
+  let φ := (M *ᵥ ψ) ∘ (tailLayout p).symm
+  have hφ : M *ᵥ ψ = φ ∘ tailLayout p := by simp [φ, Function.comp_assoc]
+  rw [elementaryTail_mulVec p C D M ψ φ hφ, Matrix.mulVec, dotProduct]
+  exact Finset.sum_eq_zero fun x _ => by
+    change (if o = coherentImage p C D x then (1 : ℂ) else 0) * _ = _
+    rw [ite_eq_right (fun e => h ⟨x, e.symm⟩), zero_mul]
+
 theorem afterTail_off_image (α : W) (h₀ : ∀ i, α i ≠ 0) (d : ℕ)
     (M : Matrix (WithPreBank R I p) R ℂ) (ψ : R → ℂ) (f : W) (o : TailOutput R I p)
     (h : o ∉ Set.range (coherentImage p (zeroLabelCode α h₀ d : Set W)
       (reedSolomon α (2 * d + 1) : Set W))) :
-    (afterTail p α h₀ d f M *ᵥ ψ) o = 0 := by
-  let φ := (M *ᵥ ψ) ∘ (tailLayout p).symm
-  have hφ : M *ᵥ ψ = φ ∘ tailLayout p := by simp [φ, Function.comp_assoc]
-  rw [afterTail_mulVec p α h₀ d M ψ φ hφ, Matrix.mulVec, dotProduct]
-  exact Finset.sum_eq_zero fun x _ => by
-    change (if o = coherentImage p (zeroLabelCode α h₀ d : Set W)
-      (reedSolomon α (2 * d + 1) : Set W) x then (1 : ℂ) else 0) * _ = _
-    rw [ite_eq_right (fun e => h ⟨x, e.symm⟩), zero_mul]
+    (afterTail p α h₀ d f M *ᵥ ψ) o = 0 :=
+  elementaryTail_off_image p _ _ M ψ f o h
 
 omit [Fintype R] [DecidableEq R] in
 theorem selectedProperty_of_ideal_image (C D : Set W) (P : (W → ℂ) → Prop)
@@ -477,6 +571,18 @@ theorem selectedProperty_of_ideal_image (C D : Set W) (P : (W → ℂ) → Prop)
       exact ⟨hb.symm, (congrArg Prod.snd ht).symm⟩
     rw [he]
     exact h0
+
+/-- An ideal compiler leaves zero amplitude outside its actual
+raw-bank image, including after either native probe replacement. -/
+theorem probePreparation_zero_off_image (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (D : Set W) (b : ProbeResource)
+    (l : NativePreparationLocation p α ha h₀ e) (K : Matrix (l.Local p) (l.Local p) ℂ)
+    (ψ : R → ℂ) (f : W) (o : TailOutput R I p)
+    (ho : o ∉ Set.range (coherentImage p (zeroLabelCode α h₀ d : Set W) D)) :
+    (probePreparationWithPredicate p α ha h₀ e D b l K f *ᵥ ψ) o = 0 := by
+  rw [probePreparationWithPredicate]
+  exact elementaryTail_off_image p _ D
+    (beforeTailWithProbe p α ha h₀ e b (locatedPreparation p α ha h₀ e l K)) ψ f o ho
 
 /-- A faulty final copy may leave a dirty bank. Its actual recorded
 branch still has a clean selected block, including rows outside the

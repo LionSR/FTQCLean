@@ -37,45 +37,63 @@ noncomputable def seedInitializationLocation (α : W) (ha : Function.Injective �
 
 /-- With all earlier locations ideal, every physical selected slice
 is a scalar multiple of the clean zero-label state. -/
+theorem ideal_complement_selectedScalar (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hk : d < Fintype.card I)
+    (ψ : R → ℂ) (t : FactoryOutputRecord R I p) :
+    ∃ c : ℂ, (fun x => (elementaryTail p (zeroLabelCode α h₀ d)
+      (reedSolomon α (Fintype.card I - d)) t.report (nativeBeforeTail p R α ha h₀ e 0) *ᵥ ψ)
+        (selectedOutputRow p t.reference t.other t.probes t.bank t.scratch x)) =
+      c • syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup := by
+  let C : Set W := zeroLabelCode α h₀ d
+  let D : Set W := reedSolomon α (Fintype.card I - d)
+  let S := syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup
+  apply selectedProperty_of_ideal_image p C D (fun a => ∃ c : ℂ, a = c • S)
+  · exact ⟨0, (zero_smul ℂ S).symm⟩
+  · exact elementaryTail_off_image p C D _ ψ t.report
+  · intro s q y other
+    let z := PairedReplacement.reject p C D (PairedReplacement.packProbe p q y)
+    let v := fun x : W => selectedInput p C D s q y other x
+    let A := nativeBeforeTail p R α ha h₀ e 0
+    by_cases hf : (fun _ : I => z) = t.report
+    · let T := syndromeTarget (reedSolomon α (Fintype.card I - d)).toAddSubgroup
+      let c := ψ s.1.1 * S q * T y *
+        FactoryProbes.probeProfile p (zeroLabelCode α h₀ d).toAddSubgroup 0 s.1.2 s.2 * S other
+      refine ⟨c, ?_⟩
+      funext x
+      change (elementaryTail p C D t.report A *ᵥ ψ)
+        (selectedSourceRecord p C D s q y other x) = _
+      rw [elementaryTail_record, ite_eq_left hf, nativeBeforeTail_mulVec_of_lt p α ha h₀ e hk,
+        Function.comp_apply, Equiv.apply_symm_apply]
+      change complementaryTailKet p α h₀ d 0 ψ (v x) = _
+      dsimp [v, selectedInput]
+      have hk (a b : W) :
+          complementaryTailKet p α h₀ d 0 ψ ((((s, a), b), PairedReplacement.packProbe p q y)) =
+            ψ s.1.1 * S a * S q * T y *
+              FactoryProbes.probeProfile p (zeroLabelCode α h₀ d).toAddSubgroup 0 s.1.2 s.2 *
+                S b := by
+        rcases s with ⟨⟨r, w⟩, bank⟩
+        rfl
+      split_ifs <;> rw [hk] <;> dsimp only [c, T, Pi.smul_apply, smul_eq_mul] <;> ring
+    · refine ⟨0, ?_⟩
+      funext x
+      change (elementaryTail p C D t.report A *ᵥ ψ)
+        (selectedSourceRecord p C D s q y other x) = _
+      rw [elementaryTail_record, ite_eq_right hf, zero_smul]
+      rfl
+
+/-- With all earlier locations ideal, every physical selected slice
+is a scalar multiple of the clean zero-label state. -/
 theorem ideal_selectedScalar (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
     (ψ : R → ℂ) (t : FactoryOutputRecord R I p) :
     let S := syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup
     ∃ c : ℂ, (fun x => (nativeFactoryBranch p R α ha h₀ e 0 t.report *ᵥ ψ)
       (selectedOutputRow p t.reference t.other t.probes t.bank t.scratch x)) = c • S := by
-  let C : Set W := zeroLabelCode α h₀ d
-  let D : Set W := reedSolomon α (2 * d + 1)
-  let S := syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup
-  apply selectedProperty_of_ideal_image p C D (fun a => ∃ c : ℂ, a = c • S)
-  · exact ⟨0, (zero_smul ℂ S).symm⟩
-  · exact afterTail_off_image p α h₀ d _ ψ t.report
-  · intro s q y other
-    let z := PairedReplacement.reject p C D (PairedReplacement.packProbe p q y)
-    let v := fun x : W => selectedInput p C D s q y other x
-    let A := nativeBeforeTail p R α ha h₀ e 0
-    by_cases hf : (fun _ : I => z) = t.report
-    · let c := ψ s.1.1 * S q * syndromeTarget (reedSolomon α (2 * d + 1)).toAddSubgroup y *
-        FactoryProbes.probeProfile p (zeroLabelCode α h₀ d).toAddSubgroup 0 s.1.2 s.2 * S other
-      refine ⟨c, ?_⟩
-      funext x
-      change (afterTail p α h₀ d t.report A *ᵥ ψ) (selectedSourceRecord p C D s q y other x) = _
-      rw [afterTail_record, ite_eq_left hf, nativeBeforeTail_mulVec p α ha h₀ e hm,
-        Function.comp_apply, Equiv.apply_symm_apply]
-      change tailKet p α h₀ d 0 ψ (v x) = _
-      dsimp [v, selectedInput]
-      have hk (a b : W) :
-          tailKet p α h₀ d 0 ψ ((((s, a), b), PairedReplacement.packProbe p q y)) =
-            ψ s.1.1 * S a * S q * syndromeTarget (reedSolomon α (2 * d + 1)).toAddSubgroup y *
-              FactoryProbes.probeProfile p (zeroLabelCode α h₀ d).toAddSubgroup 0 s.1.2 s.2 *
-                S b := by
-        rcases s with ⟨⟨r, w⟩, bank⟩
-        rfl
-      split_ifs <;> rw [hk] <;> dsimp only [c, Pi.smul_apply, smul_eq_mul] <;> ring
-    · refine ⟨0, ?_⟩
-      funext x
-      change (afterTail p α h₀ d t.report A *ᵥ ψ) (selectedSourceRecord p C D s q y other x) = _
-      rw [afterTail_record, ite_eq_right hf, zero_smul]
-      rfl
+  obtain ⟨a, h⟩ := ideal_complement_selectedScalar p α ha h₀ e (by omega) ψ t
+  have hdim : Fintype.card I - d = 2 * d + 1 := by omega
+  refine ⟨a, ?_⟩
+  simpa only [hdim, nativeFactoryBranch, afterTail, ElementaryReplacement.publishedBranch,
+    elementaryTail] using h
 
 /-- A single explicit identity slot on the selected output, with ideal
 earlier locations and the ordinary flag readout. -/
