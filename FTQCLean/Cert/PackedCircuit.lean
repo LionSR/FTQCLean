@@ -20,6 +20,12 @@ this computation, are the Detector Error Model of the circuit (`bridge`), and
 `faultMinWt_eq_of_certs` reduces the exact fault distance of a concrete circuit to the kernel
 checkers `checkDistLower` and `checkUpperBound` of `FTQCLean.Cert.Checker`.
 
+For larger circuits the full matrices are too costly for the kernel. A minimum-weight logical
+fault set never contains two mechanisms with the same column, so the lower bound can be checked on
+the distinct columns alone (`le_faultMinWt_of_merge`), the map from mechanisms to distinct columns
+being checked in blocks (`colMapOK`, `all_of_blocks`); the upper bound needs only the columns of one
+logical fault set (`faultMinWt_le_of_witness`).
+
 ## Main definitions
 
 * `Instr`, `circuit`: packed instructions and the flat circuit they denote.
@@ -33,6 +39,8 @@ checkers `checkDistLower` and `checkUpperBound` of `FTQCLean.Cert.Checker`.
 * `bridge`: the packed matrices are the Detector Error Model, as a `DistBridge`.
 * `faultMinWt_eq_of_certs`, `le_faultMinWt_of_checkDistLower`, `faultMinWt_le_of_checkUpperBound`:
   fault distances of packed circuits from the kernel checkers.
+* `distGE_of_map`, `le_faultMinWt_of_merge`: lower bounds by merging identical columns.
+* `exists_isLogical_of_list`, `faultMinWt_le_of_witness`: upper bounds from a logical fault set.
 -/
 
 open Matrix
@@ -51,7 +59,7 @@ theorem cliffordPrefix_cons_succ (i : CircuitInstr ι) (c : FlatCircuit ι) (k :
 
 theorem cliffordBetween_cons_succ (i : CircuitInstr ι) (c : FlatCircuit ι) (t k : ℕ) :
     FlatCircuit.cliffordBetween (i :: c) (t + 1) (k + 1) = c.cliffordBetween t k := by
-  simp only [FlatCircuit.cliffordBetween, cliffordPrefix_cons_succ, mul_inv_rev]
+  simp only [FlatCircuit.cliffordBetween, cliffordPrefix_cons_succ, _root_.mul_inv_rev]
   group
 
 theorem cliffordBetween_cons_zero (i : CircuitInstr ι) (c : FlatCircuit ι) (k : ℕ) :
@@ -65,17 +73,17 @@ theorem pauliFlipVec_gate_succ (g : CliffordGate ι) (c : FlatCircuit ι) (t : �
   simp only [FlatCircuit.pauliFlipVec, FlatCircuit.measStep_cons_gate, Fin.val_succ,
     FlatCircuit.measPauli_cons_gate, Nat.add_le_add_iff_right, cliffordBetween_cons_succ]
 
-theorem pauliFlipVec_gate_zero (g : CliffordGate ι) (c : FlatCircuit ι)
+theorem pauliFlipVec_gate_zero (g : CliffordGate ι) (c : FlatCircuit ι) (ht : 0 < c.length + 2)
     (E : Pauli ι) (m : Fin c.numMeas) :
-    FlatCircuit.pauliFlipVec (.gate g :: c) 0 E m =
-      c.pauliFlipVec 0 (g.toPauliAut E) m := by
+    FlatCircuit.pauliFlipVec (.gate g :: c) ⟨0, ht⟩ E m =
+      c.pauliFlipVec ⟨0, by omega⟩ (g.toPauliAut E) m := by
   simp only [FlatCircuit.pauliFlipVec, FlatCircuit.measStep_cons_gate, Fin.val_succ,
-    FlatCircuit.measPauli_cons_gate, Fin.val_zero, zero_le, if_true, cliffordBetween_cons_zero,
+    FlatCircuit.measPauli_cons_gate, zero_le, ↓reduceIte, cliffordBetween_cons_zero,
     PauliAut.mul_apply, CircuitInstr.toPauliAut_gate]
 
 theorem pauliFlipVec_mpp_succ_zero (P : Pauli ι) (c : FlatCircuit ι) (t : ℕ)
     (ht : t + 1 < c.length + 2) (E : Pauli ι) :
-    FlatCircuit.pauliFlipVec (.mpp P :: c) ⟨t + 1, ht⟩ E 0 = 0 := by
+    FlatCircuit.pauliFlipVec (.mpp P :: c) ⟨t + 1, ht⟩ E (0 : Fin (c.numMeas + 1)) = 0 := by
   simp [FlatCircuit.pauliFlipVec]
 
 theorem pauliFlipVec_mpp_succ_succ (P : Pauli ι) (c : FlatCircuit ι) (t : ℕ)
@@ -85,15 +93,17 @@ theorem pauliFlipVec_mpp_succ_succ (P : Pauli ι) (c : FlatCircuit ι) (t : ℕ)
   simp only [FlatCircuit.pauliFlipVec, FlatCircuit.measStep_cons_mpp_succ, Fin.val_succ,
     FlatCircuit.measPauli_cons_mpp_succ, Nat.add_le_add_iff_right, cliffordBetween_cons_succ]
 
-theorem pauliFlipVec_mpp_zero_zero (P : Pauli ι) (c : FlatCircuit ι) (E : Pauli ι) :
-    FlatCircuit.pauliFlipVec (.mpp P :: c) 0 E 0 = Symp.form E.toSymp P.toSymp := by
+theorem pauliFlipVec_mpp_zero_zero (P : Pauli ι) (c : FlatCircuit ι) (ht : 0 < c.length + 2)
+    (E : Pauli ι) :
+    FlatCircuit.pauliFlipVec (.mpp P :: c) ⟨0, ht⟩ E (0 : Fin (c.numMeas + 1)) =
+      Symp.form E.toSymp P.toSymp := by
   simp [FlatCircuit.pauliFlipVec]
 
-theorem pauliFlipVec_mpp_zero_succ (P : Pauli ι) (c : FlatCircuit ι) (E : Pauli ι)
-    (m : Fin c.numMeas) :
-    FlatCircuit.pauliFlipVec (.mpp P :: c) 0 E m.succ = c.pauliFlipVec 0 E m := by
+theorem pauliFlipVec_mpp_zero_succ (P : Pauli ι) (c : FlatCircuit ι) (ht : 0 < c.length + 2)
+    (E : Pauli ι) (m : Fin c.numMeas) :
+    FlatCircuit.pauliFlipVec (.mpp P :: c) ⟨0, ht⟩ E m.succ = c.pauliFlipVec ⟨0, by omega⟩ E m := by
   simp only [FlatCircuit.pauliFlipVec, FlatCircuit.measStep_cons_mpp_succ, Fin.val_succ,
-    FlatCircuit.measPauli_cons_mpp_succ, Fin.val_zero, zero_le, if_true,
+    FlatCircuit.measPauli_cons_mpp_succ, zero_le, ↓reduceIte,
     cliffordBetween_cons_zero, PauliAut.mul_apply, CircuitInstr.toPauliAut_mpp,
     PauliAut.one_apply]
 
@@ -150,6 +160,10 @@ def flipBit (x j : ℕ) : ℕ :=
 theorem bitAt_flipBit (x j k : ℕ) : bitAt (flipBit x j) k = bitAt x k + if j = k then 1 else 0 :=
   by rw [flipBit, bitAt_xor, bitAt_shiftLeft_one]
 
+theorem testBit_flipBit (x j k : ℕ) :
+    (flipBit x j).testBit k = (x.testBit k ^^ decide (j = k)) := by
+  rw [flipBit, Nat.testBit_xor, Nat.one_shiftLeft, Nat.testBit_two_pow]
+
 /-- The action of a packed instruction on a packed Pauli operator `(x, z)`. -/
 def Instr.step (n : ℕ) : Instr → ℕ × ℕ → ℕ × ℕ
   | .h j, s =>
@@ -172,7 +186,12 @@ private theorem bitAt_eq_of_testBit_eq {x y j : ℕ} (h : x.testBit j = y.testBi
 
 private theorem bitAt_eq_add_one_of_testBit_ne {x y j : ℕ} (h : x.testBit j ≠ y.testBit j) :
     bitAt y j = bitAt x j + 1 := by
-  cases hx : x.testBit j <;> cases hy : y.testBit j <;> simp_all [bitAt] <;> decide
+  unfold bitAt
+  cases hx : x.testBit j <;> cases hy : y.testBit j
+  · exact absurd (hx.trans hy.symm) h
+  · decide
+  · decide
+  · exact absurd (hx.trans hy.symm) h
 
 theorem rep_step {n : ℕ} (i : Instr) {s : ℕ × ℕ} {P : Pauli (Fin n)} (h : Rep n s P) :
     Rep n (i.step n s) ((i.toCircuitInstr n).toPauliAut P) := by
@@ -183,9 +202,9 @@ theorem rep_step {n : ℕ} (i : Instr) {s : ℕ × ℕ} {P : Pauli (Fin n)} (h :
     · simp only [Instr.toCircuitInstr, hGate, hj, dite_true, CircuitInstr.toPauliAut_gate,
         CliffordGate.toPauliAut_apply, CliffordGate.apply, Instr.step, true_and]
       by_cases hne : s.1.testBit j ≠ s.2.testBit j
-      · rw [if_pos hne]
+      · simp only [ne_eq, hne, not_false_eq_true, ↓reduceIte]
         refine ⟨funext fun k => ?_, funext fun k => ?_⟩ <;>
-          simp only [hadamardFun, hx, hz, vecOfMask, Function.update_apply, bitAt_flipBit] <;>
+          simp only [Pauli.hadamardFun, hx, hz, vecOfMask, Function.update_apply, bitAt_flipBit] <;>
           by_cases hk : k = ⟨j, hj⟩
         · subst hk
           simp [bitAt_eq_add_one_of_testBit_ne hne]
@@ -196,10 +215,10 @@ theorem rep_step {n : ℕ} (i : Instr) {s : ℕ × ℕ} {P : Pauli (Fin n)} (h :
           simp [add_assoc, CharTwo.add_self_eq_zero]
         · have : j ≠ k.val := fun e => hk (Fin.ext e.symm)
           simp [hk, this]
-      · rw [if_neg hne]
+      · simp only [hne, ↓reduceIte]
         have he := bitAt_eq_of_testBit_eq (not_not.1 hne)
         refine ⟨funext fun k => ?_, funext fun k => ?_⟩ <;>
-          simp only [hadamardFun, hx, hz, vecOfMask, Function.update_apply] <;>
+          simp only [Pauli.hadamardFun, hx, hz, vecOfMask, Function.update_apply] <;>
           by_cases hk : k = ⟨j, hj⟩
         · subst hk; simp [he]
         · simp [hk]
@@ -212,26 +231,28 @@ theorem rep_step {n : ℕ} (i : Instr) {s : ℕ × ℕ} {P : Pauli (Fin n)} (h :
     · obtain ⟨hc, ht, hct⟩ := hv
       simp only [Instr.toCircuitInstr, cxGate, hc, ht, ne_eq, hct, not_false_eq_true, and_self,
         dite_true, CircuitInstr.toPauliAut_gate, CliffordGate.toPauliAut_apply,
-        CliffordGate.apply, Instr.step, if_true]
+        CliffordGate.apply, Instr.step, ite_true]
       refine ⟨funext fun k => ?_, funext fun k => ?_⟩
-      · simp only [cnotFun, hx, vecOfMask, Function.update_apply]
+      · simp only [Pauli.cnotFun, hx, vecOfMask, Function.update_apply]
         by_cases hk : k = ⟨t, ht⟩
         · subst hk
           by_cases hb : s.1.testBit c
-          · simp [hb, bitAt_flipBit, bitAt]
+          · simp only [hb, ↓reduceIte, bitAt, testBit_flipBit, decide_true]
+            cases s.1.testBit t <;> decide
           · simp [hb, bitAt]
         · have : t ≠ k.val := fun e => hk (Fin.ext e.symm)
           by_cases hb : s.1.testBit c <;> simp [hk, hb, bitAt_flipBit, this]
-      · simp only [cnotFun, hz, vecOfMask, Function.update_apply]
+      · simp only [Pauli.cnotFun, hz, vecOfMask, Function.update_apply]
         by_cases hk : k = ⟨c, hc⟩
         · subst hk
           by_cases hb : s.2.testBit t
-          · simp [hb, bitAt_flipBit, bitAt]
+          · simp only [hb, ↓reduceIte, bitAt, testBit_flipBit, decide_true]
+            cases s.2.testBit c <;> decide
           · simp [hb, bitAt]
         · have : c ≠ k.val := fun e => hk (Fin.ext e.symm)
           by_cases hb : s.2.testBit t <;> simp [hk, hb, bitAt_flipBit, this]
     · simp only [Instr.toCircuitInstr, cxGate, hv, dite_false, CircuitInstr.toPauliAut_gate,
-        CliffordGate.toPauliAut_apply, CliffordGate.apply, Instr.step, if_false]
+        CliffordGate.toPauliAut_apply, CliffordGate.apply, Instr.step, ite_false]
       simp [Rep, hx, hz]
   | meas x z =>
     exact ⟨hx, hz⟩
@@ -250,7 +271,9 @@ theorem form_eq_formNat {n : ℕ} {s s' : ℕ × ℕ} {P Q : Pauli (Fin n)} (hP 
   have h2 : vecOfMask n s.1 ⬝ᵥ vecOfMask n s'.2 = if dotNat n s.1 s'.2 then 1 else 0 :=
     (dotNat_eq_dotProduct n s.1 s'.2).symm
   simp only [GenPauli.toSymp, Symp.form_mk, hPx, hPz, hQx, hQz, formNat, h1, h2]
-  cases dotNat n s.2 s'.1 <;> cases dotNat n s.1 s'.2 <;> decide
+  rcases Bool.eq_false_or_eq_true (dotNat n s.2 s'.1) with h3 | h3 <;>
+    rcases Bool.eq_false_or_eq_true (dotNat n s.1 s'.2) with h4 | h4 <;>
+    simp only [h3, h4] <;> decide
 
 /-- The measurement-flip mask of the packed Pauli fault `s` injected before step `t` of `l`: bit
 `m` is set when the `m`-th measurement is flipped. -/
@@ -269,7 +292,8 @@ private theorem bitAt_two_mul_add (b : Bool) (y : ℕ) :
 
 private theorem bitAt_two_mul_add_succ (b : Bool) (y k : ℕ) :
     bitAt ((if b then 1 else 0) + 2 * y) (k + 1) = bitAt y k := by
-  have : ((if b then 1 else 0) + 2 * y) / 2 = y := by cases b <;> omega
+  have : ((if b then 1 else 0) + 2 * y) / 2 = y := by
+    cases b <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> omega
   rw [← bitAt_div_two, this]
 
 private theorem bitAt_two_mul (y : ℕ) : bitAt (2 * y) 0 = 0 := by
@@ -293,37 +317,35 @@ theorem pauliFlipVec_circuit (n : ℕ) (l : List Instr) (t : ℕ)
     | zero =>
       cases i with
       | h j =>
-        change FlatCircuit.pauliFlipVec (.gate (hGate n j) :: circuit n l) 0 P m = _
-        rw [pauliFlipVec_gate_zero]
-        exact congrFun (ih 0 (by simp) _ _ (rep_step (.h j) hP)) m
+        exact (pauliFlipVec_gate_zero (hGate n j) (circuit n l) (by simp) P m).trans
+          (congrFun (ih 0 (by simp) _ _ (rep_step (.h j) hP)) m)
       | cx c t' =>
-        change FlatCircuit.pauliFlipVec (.gate (cxGate n c t') :: circuit n l) 0 P m = _
-        rw [pauliFlipVec_gate_zero]
-        exact congrFun (ih 0 (by simp) _ _ (rep_step (.cx c t') hP)) m
+        exact (pauliFlipVec_gate_zero (cxGate n c t') (circuit n l) (by simp) P m).trans
+          (congrFun (ih 0 (by simp) _ _ (rep_step (.cx c t') hP)) m)
       | meas x z =>
-        change FlatCircuit.pauliFlipVec (.mpp (pauliOf n x z) :: circuit n l) 0 P m = _
         refine Fin.cases ?_ (fun m' => ?_) m
-        · rw [pauliFlipVec_mpp_zero_zero, form_eq_formNat hP (rep_pauliOf n x z)]
+        · refine (pauliFlipVec_mpp_zero_zero (pauliOf n x z) (circuit n l) (by simp) P).trans ?_
+          rw [form_eq_formNat hP (rep_pauliOf n x z)]
           exact (bitAt_two_mul_add _ _).symm
-        · rw [pauliFlipVec_mpp_zero_succ, congrFun (ih 0 (by simp) s P hP) m']
+        · refine (pauliFlipVec_mpp_zero_succ (pauliOf n x z) (circuit n l) (by simp) P m').trans
+            ?_
+          rw [congrFun (ih 0 (by simp) s P hP) m']
           exact (bitAt_two_mul_add_succ _ _ _).symm
     | succ t =>
       have ht' : t < (circuit n l).length + 1 := by simpa using ht
       cases i with
       | h j =>
-        change FlatCircuit.pauliFlipVec (.gate (hGate n j) :: circuit n l) ⟨t + 1, ht⟩ P m = _
-        rw [pauliFlipVec_gate_succ]
-        exact congrFun (ih t ht' s P hP) m
+        exact (pauliFlipVec_gate_succ (hGate n j) (circuit n l) t ht P m).trans
+          (congrFun (ih t ht' s P hP) m)
       | cx c t' =>
-        change FlatCircuit.pauliFlipVec (.gate (cxGate n c t') :: circuit n l) ⟨t + 1, ht⟩ P m = _
-        rw [pauliFlipVec_gate_succ]
-        exact congrFun (ih t ht' s P hP) m
+        exact (pauliFlipVec_gate_succ (cxGate n c t') (circuit n l) t ht P m).trans
+          (congrFun (ih t ht' s P hP) m)
       | meas x z =>
-        change FlatCircuit.pauliFlipVec (.mpp (pauliOf n x z) :: circuit n l) ⟨t + 1, ht⟩ P m = _
         refine Fin.cases ?_ (fun m' => ?_) m
-        · rw [pauliFlipVec_mpp_succ_zero]
+        · refine (pauliFlipVec_mpp_succ_zero (pauliOf n x z) (circuit n l) t ht P).trans ?_
           exact (bitAt_two_mul _).symm
-        · rw [pauliFlipVec_mpp_succ_succ, congrFun (ih t ht' s P hP) m']
+        · refine (pauliFlipVec_mpp_succ_succ (pauliOf n x z) (circuit n l) t ht P m').trans ?_
+          rw [congrFun (ih t ht' s P hP) m']
           exact (bitAt_two_mul_succ _ _).symm
 
 /-! ### Packed fault models, detectors and Detector Error Models -/
@@ -337,7 +359,7 @@ def Mech.step (len : ℕ) (μ : Mech) : ℕ := min μ.1 len
 /-- The fault model of a list of packed mechanisms. -/
 def faultModel (n : ℕ) (l : List Instr) (ms : List Mech) : FaultModel (circuit n l) where
   Mech := Fin ms.length
-  step μ := ⟨Mech.step l.length ms[μ], by simp [Mech.step]; omega⟩
+  step μ := ⟨Mech.step l.length ms[μ], by simp [Mech.step]⟩
   pauli μ := pauliOf n ms[μ].2.1 ms[μ].2.2.1
   roFlip μ := vecOfMask _ ms[μ].2.2.2
 
@@ -347,9 +369,12 @@ def mechFlips (n : ℕ) (l : List Instr) (μ : Mech) : ℕ :=
 
 theorem flipVec_faultModel (n : ℕ) (l : List Instr) (ms : List Mech) (μ : Fin ms.length) :
     (faultModel n l ms).flipVec μ = vecOfMask _ (mechFlips n l ms[μ]) := by
-  rw [FaultModel.flipVec]
-  change (circuit n l).pauliFlipVec ⟨Mech.step l.length ms[μ], _⟩ _ + vecOfMask _ _ = _
-  rw [pauliFlipVec_circuit n l _ _ _ _ (rep_pauliOf _ _ _)]
+  unfold FaultModel.flipVec
+  have h := pauliFlipVec_circuit n l (Mech.step l.length ms[μ])
+    (by simp [Mech.step]) _ _ (rep_pauliOf n ms[μ].2.1 ms[μ].2.2.1)
+  change (circuit n l).pauliFlipVec ⟨Mech.step l.length ms[μ], _⟩
+    (pauliOf n ms[μ].2.1 ms[μ].2.2.1) + vecOfMask _ _ = _
+  rw [h]
   funext m
   simp [mechFlips, vecOfMask, bitAt_xor]
 
@@ -360,19 +385,18 @@ def detectorData (n : ℕ) (l : List Instr) (dets obs : List ℕ) :
   obs := Matrix.of fun o m => bitAt obs[o] m.val
 
 /-- The bitmask with bit `i` equal to `f` of the `i`-th entry of `l`. -/
-def packList (f : ℕ → Bool) : List ℕ → ℕ
+def packList {α : Type*} (f : α → Bool) : List α → ℕ
   | [] => 0
   | a :: l => (if f a then 1 else 0) + 2 * packList f l
 
-theorem bitAt_packList (f : ℕ → Bool) (l : List ℕ) (i : Fin l.length) :
+theorem bitAt_packList {α : Type*} (f : α → Bool) (l : List α) (i : Fin l.length) :
     bitAt (packList f l) i.val = if f l[i] then 1 else 0 := by
   induction l with
   | nil => exact Fin.elim0 i
   | cons a l ih =>
     refine Fin.cases ?_ (fun i' => ?_) i
     · exact bitAt_two_mul_add _ _
-    · rw [packList, Fin.val_succ, bitAt_two_mul_add_succ, ih i']
-      rfl
+    · exact (bitAt_two_mul_add_succ _ _ _).trans (ih i')
 
 /-- The packed row of the Detector Error Model for the parity mask `w`. -/
 def demRow (n : ℕ) (l : List Instr) (fl : List ℕ) (w : ℕ) : ℕ :=
@@ -396,15 +420,16 @@ theorem dem_entry (n : ℕ) (l : List Instr) (ms : List Mech) (ws : List ℕ) (w
     (μ : Fin ms.length) :
     ((Matrix.of fun d (m : Fin (circuit n l).numMeas) => bitAt ws[d] m.val) *ᵥ
         (faultModel n l ms).flipVec μ) w =
-      bitAt (PMat.row ⟨ws.map (demRow n l (flipList n l ms)), List.length_map _⟩ w) μ.val := by
+      bitAt ((⟨ws.map (demRow n l (flipList n l ms)), List.length_map _⟩ :
+        PMat ws.length ms.length).row w) μ.val := by
   rw [flipVec_faultModel]
-  have hrow : PMat.row (n := ms.length)
-      ⟨ws.map (demRow n l (flipList n l ms)), List.length_map _⟩ w =
+  have hrow : (⟨ws.map (demRow n l (flipList n l ms)), List.length_map _⟩ :
+      PMat ws.length ms.length).row w =
       demRow n l (flipList n l ms) ws[w] := by
     simp [PMat.row]
   rw [hrow, demRow]
   have hμ : μ.val < (flipList n l ms).length := by simp [flipList]
-  rw [bitAt_packList _ _ ⟨μ.val, hμ⟩, ← dotNat_eq_dotProduct]
+  rw [bitAt_packList _ _ ⟨μ.val, hμ⟩, dotNat_eq_dotProduct]
   simp [flipList, Matrix.mulVec, dotProduct, vecOfMask]
 
 /-- **The packed matrices are the Detector Error Model** of the packed circuit, fault model and
@@ -444,5 +469,218 @@ theorem faultMinWt_le_of_checkUpperBound (n : ℕ) (l : List Instr) (ms : List M
     (h : checkUpperBound (demH n l ms dets) (demL n l ms obs) v d = true) :
     faultMinWt (circuit n l) (detectorData n l dets obs) (faultModel n l ms) ≤ d :=
   (bridge n l ms dets obs).faultMinWt_le_of_checkUpperBound h
+
+/-! ### Merging identical columns
+
+A minimum-weight logical fault set never contains two mechanisms with the same column. So the
+fault distance can be computed on the list `R` of distinct columns, given a map `pi` sending each
+mechanism to the index of its column in `R` (`le_faultMinWt_of_merge`). An upper bound only needs
+the columns of the mechanisms of one logical fault set (`faultMinWt_le_of_witness`). -/
+
+/-- The column of a packed mechanism in the Detector Error Model: its detector mask and its
+observable mask. -/
+def mechCol (n : ℕ) (l : List Instr) (dets obs : List ℕ) (μ : Mech) : ℕ × ℕ :=
+  (packList (fun w => dotNat (circuit n l).numMeas w (mechFlips n l μ)) dets,
+    packList (fun w => dotNat (circuit n l).numMeas w (mechFlips n l μ)) obs)
+
+theorem mulVec_flipVec (n : ℕ) (l : List Instr) (ms : List Mech) (ws : List ℕ)
+    (w : Fin ws.length) (μ : Fin ms.length) :
+    ((Matrix.of fun d (m : Fin (circuit n l).numMeas) => bitAt ws[d] m.val) *ᵥ
+        (faultModel n l ms).flipVec μ) w =
+      bitAt (packList (fun w => dotNat (circuit n l).numMeas w (mechFlips n l ms[μ])) ws)
+        w.val := by
+  rw [flipVec_faultModel, bitAt_packList, dotNat_eq_dotProduct]
+  simp [Matrix.mulVec, dotProduct, vecOfMask]
+
+theorem dem_H_eq_mechCol (n : ℕ) (l : List Instr) (ms : List Mech) (dets obs : List ℕ)
+    (d : Fin dets.length) (μ : Fin ms.length) :
+    (dem (circuit n l) (detectorData n l dets obs) (faultModel n l ms)).H d μ =
+      bitAt (mechCol n l dets obs ms[μ]).1 d.val :=
+  mulVec_flipVec n l ms dets d μ
+
+theorem dem_L_eq_mechCol (n : ℕ) (l : List Instr) (ms : List Mech) (dets obs : List ℕ)
+    (o : Fin obs.length) (μ : Fin ms.length) :
+    (dem (circuit n l) (detectorData n l dets obs) (faultModel n l ms)).L o μ =
+      bitAt (mechCol n l dets obs ms[μ]).2 o.val :=
+  mulVec_flipVec n l ms obs o μ
+
+/-- The packed matrix with `m` rows whose columns are the first components of `R`. -/
+def colsH (R : List (ℕ × ℕ)) (m : ℕ) : PMat m R.length :=
+  ⟨(List.range m).map fun d => packList (fun c => c.1.testBit d) R, by simp⟩
+
+/-- The packed matrix with `m` rows whose columns are the second components of `R`. -/
+def colsL (R : List (ℕ × ℕ)) (m : ℕ) : PMat m R.length :=
+  ⟨(List.range m).map fun d => packList (fun c => c.2.testBit d) R, by simp⟩
+
+theorem colsH_apply (R : List (ℕ × ℕ)) (m : ℕ) (d : Fin m) (i : Fin R.length) :
+    (colsH R m).toMatrix d i = bitAt R[i].1 d.val := by
+  have h : (colsH R m).row d = packList (fun c => c.1.testBit d) R := by
+    simp [colsH, PMat.row]
+  rw [PMat.toMatrix_apply, h, bitAt_packList]
+  rfl
+
+theorem colsL_apply (R : List (ℕ × ℕ)) (m : ℕ) (d : Fin m) (i : Fin R.length) :
+    (colsL R m).toMatrix d i = bitAt R[i].2 d.val := by
+  have h : (colsL R m).row d = packList (fun c => c.2.testBit d) R := by
+    simp [colsL, PMat.row]
+  rw [PMat.toMatrix_apply, h, bitAt_packList]
+  rfl
+
+/-- Mechanism `μ`, if there is one, has the column number `pi[μ]` of `R`. -/
+def colMapOK (n : ℕ) (l : List Instr) (dets obs : List ℕ) (ms : List Mech)
+    (R : List (ℕ × ℕ)) (pi : List ℕ) (μ : ℕ) : Bool :=
+  decide (ms.length ≤ μ) || (decide (pi.getD μ 0 < R.length) &&
+    mechCol n l dets obs (ms.getD μ (0, 0, 0, 0)) == R.getD (pi.getD μ 0) (0, 0))
+
+/-- A property of all `μ < N` from its checks on consecutive blocks of `c` indices. -/
+theorem all_of_blocks (p : ℕ → Bool) {c K N : ℕ} (hN : N ≤ c * K)
+    (h : ∀ k < K, (List.range' (c * k) c).all p = true) : ∀ μ < N, p μ = true := by
+  intro μ hμ
+  have hc : 0 < c := Nat.pos_of_ne_zero fun hc => by simp [hc] at hN; omega
+  have hk : μ / c < K := (Nat.div_lt_iff_lt_mul hc).2 (by rw [mul_comm]; omega)
+  have := h _ hk
+  rw [List.all_eq_true] at this
+  exact this μ (List.mem_range'_1.2 ⟨Nat.mul_div_le μ c, by
+    have := Nat.lt_div_mul_add (a := μ) hc; rw [mul_comm]; omega⟩)
+
+/-- A distance problem whose columns are columns of another one has at least its distance. -/
+theorem distGE_of_map {C O ι κ : Type*} [Fintype C] [Fintype O] [Fintype ι] [Fintype κ]
+    (P : DistProblem C O ι) (Q : DistProblem C O κ) (π : ι → κ)
+    (hH : ∀ c i, P.H c i = Q.H c (π i)) (hL : ∀ o i, P.L o i = Q.L o (π i)) {d : ℕ}
+    (hQ : Q.DistGE d) : P.DistGE d := by
+  classical
+  intro f hf
+  let g : κ → F2 := fun k => ∑ i ∈ Finset.univ.filter (fun i => π i = k), f i
+  have hsum : ∀ (F : κ → ι → F2),
+      ∑ k, ∑ i ∈ Finset.univ.filter (fun i => π i = k), F k i = ∑ i, F (π i) i := by
+    intro F
+    rw [← Finset.sum_fiberwise Finset.univ π (fun i => F (π i) i)]
+    refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun i hi => ?_
+    rw [(Finset.mem_filter.1 hi).2]
+  have hg : Q.IsLogical g := by
+    obtain ⟨hH0, hL0⟩ := hf
+    refine ⟨funext fun c => ?_, fun h0 => hL0 (funext fun o => ?_)⟩
+    · have := congrFun hH0 c
+      simp only [Matrix.mulVec, dotProduct, Pi.zero_apply, g, Finset.mul_sum] at this ⊢
+      rw [hsum (fun k i => Q.H c k * f i)]
+      simpa only [hH] using this
+    · have := congrFun h0 o
+      simp only [Matrix.mulVec, dotProduct, Pi.zero_apply, g, Finset.mul_sum] at this ⊢
+      rw [hsum (fun k i => Q.L o k * f i)] at this
+      simpa only [hL] using this
+  refine (hQ g hg).trans ?_
+  unfold hammingNorm
+  calc (Finset.univ.filter fun k => g k ≠ 0).card
+      ≤ ((Finset.univ.filter fun i => f i ≠ 0).image π).card := by
+        refine Finset.card_le_card fun k hk => ?_
+        rw [Finset.mem_filter] at hk
+        obtain ⟨i, hi, hf0⟩ := Finset.exists_ne_zero_of_sum_ne_zero hk.2
+        exact Finset.mem_image.2 ⟨i, Finset.mem_filter.2 ⟨Finset.mem_univ _, hf0⟩,
+          (Finset.mem_filter.1 hi).2⟩
+    _ ≤ (Finset.univ.filter fun i => f i ≠ 0).card := Finset.card_image_le
+
+/-- A duplicate-free list of coordinates whose columns sum to a nonzero observable and no check
+is a logical operator of weight its length. -/
+theorem exists_isLogical_of_list {C O ι : Type*} [Fintype C] [Fintype O] [Fintype ι]
+    (P : DistProblem C O ι) (W : List ι) (hW : W.Nodup)
+    (hH : ∀ c, (W.map (P.H c)).sum = 0) (o : O) (hL : (W.map (P.L o)).sum ≠ 0) :
+    ∃ f, P.IsLogical f ∧ hammingNorm f = W.length := by
+  classical
+  let f : ι → F2 := fun i => if i ∈ W then 1 else 0
+  have hsum : ∀ (F : ι → F2), ∑ i, F i * f i = (W.map F).sum := by
+    intro F
+    simp only [f, mul_ite, mul_one, mul_zero]
+    rw [← Finset.sum_filter, ← List.sum_toFinset F hW]
+    congr 1
+    ext i
+    simp
+  refine ⟨f, ⟨funext fun c => ?_, fun h0 => hL ?_⟩, ?_⟩
+  · simp only [Matrix.mulVec, dotProduct, Pi.zero_apply]
+    rw [hsum]
+    exact hH c
+  · have := congrFun h0 o
+    simp only [Matrix.mulVec, dotProduct, Pi.zero_apply] at this
+    rwa [hsum] at this
+  · unfold hammingNorm
+    rw [← List.toFinset_card_of_nodup hW]
+    congr 1
+    ext i
+    simp [f]
+
+/-- **Fault distance lower bound by merging identical columns.** -/
+theorem le_faultMinWt_of_merge (n : ℕ) (l : List Instr) (ms : List Mech) (dets obs : List ℕ)
+    (R : List (ℕ × ℕ)) (pi : List ℕ)
+    (hmap : ∀ μ < ms.length, colMapOK n l dets obs ms R pi μ = true) {d : ℕ}
+    (hlo : checkDistLower (colsH R dets.length) (colsL R obs.length) d = true) :
+    (d : ℕ∞) ≤ faultMinWt (circuit n l) (detectorData n l dets obs) (faultModel n l ms) := by
+  have hm : ∀ μ : Fin ms.length, pi.getD μ 0 < R.length ∧
+      mechCol n l dets obs ms[μ] = R.getD (pi.getD μ 0) (0, 0) := by
+    intro μ
+    have h := hmap μ μ.isLt
+    simp only [colMapOK, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
+      beq_iff_eq] at h
+    replace h := h.resolve_left (by have := μ.isLt; omega)
+    refine ⟨h.1, ?_⟩
+    rw [← h.2, List.getD_eq_getElem _ _ μ.isLt]
+    rfl
+  let π : Fin ms.length → Fin R.length := fun μ => ⟨pi.getD μ 0, (hm μ).1⟩
+  have hcol : ∀ μ : Fin ms.length, mechCol n l dets obs ms[μ] = R[π μ] := by
+    intro μ
+    rw [(hm μ).2, List.getD_eq_getElem _ _ (hm μ).1]
+    rfl
+  rw [le_faultMinWt_iff]
+  refine distGE_of_map _ (PMat.toDistProblem (colsH R dets.length) (colsL R obs.length)) π
+    (fun c μ => ?_) (fun o μ => ?_) (checkDistLower_sound hlo)
+  · exact (dem_H_eq_mechCol n l ms dets obs c μ).trans (by
+      rw [hcol]; exact (colsH_apply R _ c (π μ)).symm)
+  · exact (dem_L_eq_mechCol n l ms dets obs o μ).trans (by
+      rw [hcol]; exact (colsL_apply R _ o (π μ)).symm)
+
+/-- The XOR of the columns of the mechanisms `W`. -/
+def colsXor (n : ℕ) (l : List Instr) (dets obs : List ℕ) (ms : List Mech) (W : List ℕ) :
+    ℕ × ℕ :=
+  W.foldr (fun μ acc => ((mechCol n l dets obs (ms.getD μ (0, 0, 0, 0))).1 ^^^ acc.1,
+    (mechCol n l dets obs (ms.getD μ (0, 0, 0, 0))).2 ^^^ acc.2)) (0, 0)
+
+theorem bitAt_colsXor (n : ℕ) (l : List Instr) (dets obs : List ℕ) (ms : List Mech)
+    (W : List (Fin ms.length)) (j : ℕ) :
+    bitAt (colsXor n l dets obs ms (W.map Fin.val)).1 j =
+        (W.map fun μ => bitAt (mechCol n l dets obs ms[μ]).1 j).sum ∧
+      bitAt (colsXor n l dets obs ms (W.map Fin.val)).2 j =
+        (W.map fun μ => bitAt (mechCol n l dets obs ms[μ]).2 j).sum := by
+  induction W with
+  | nil => simp [colsXor]
+  | cons μ W ih =>
+    simp only [List.map_cons, List.sum_cons, colsXor, List.foldr_cons] at ih ⊢
+    rw [bitAt_xor, bitAt_xor, ih.1, ih.2, List.getD_eq_getElem _ _ μ.isLt]
+    exact ⟨rfl, rfl⟩
+
+/-- **Fault distance upper bound from a logical fault set** `W`: the XOR of its columns has no
+detector and flips the observable `o`. -/
+theorem faultMinWt_le_of_witness (n : ℕ) (l : List Instr) (ms : List Mech) (dets obs : List ℕ)
+    (W : List (Fin ms.length)) (hW : W.Nodup) (o : Fin obs.length)
+    (hH : (colsXor n l dets obs ms (W.map Fin.val)).1 = 0)
+    (hL : (colsXor n l dets obs ms (W.map Fin.val)).2.testBit o = true) :
+    faultMinWt (circuit n l) (detectorData n l dets obs) (faultModel n l ms) ≤ W.length := by
+  have hH' : ∀ c, (W.map ((dem (circuit n l) (detectorData n l dets obs)
+      (faultModel n l ms)).H c)).sum = 0 := by
+    intro c
+    have h := (bitAt_colsXor n l dets obs ms W c.val).1
+    rw [hH, bitAt_zero] at h
+    rw [h]
+    exact congrArg List.sum (List.map_congr_left fun μ _ => dem_H_eq_mechCol n l ms dets obs c μ)
+  have hL' : (W.map ((dem (circuit n l) (detectorData n l dets obs)
+      (faultModel n l ms)).L o)).sum ≠ 0 := by
+    have h := (bitAt_colsXor n l dets obs ms W o.val).2
+    simp only [bitAt, hL, ↓reduceIte] at h
+    rw [show (W.map ((dem (circuit n l) (detectorData n l dets obs)
+        (faultModel n l ms)).L o)).sum = 1 from h ▸
+      congrArg List.sum (List.map_congr_left fun μ _ => dem_L_eq_mechCol n l ms dets obs o μ)]
+    exact one_ne_zero
+  obtain ⟨f, hf, hwt⟩ := exists_isLogical_of_list
+    (dem (circuit n l) (detectorData n l dets obs) (faultModel n l ms)) W hW hH' o hL'
+  calc faultMinWt (circuit n l) (detectorData n l dets obs) (faultModel n l ms)
+      ≤ hammingNorm f := faultMinWt_le_of_isLogical hf
+    _ = W.length := by exact_mod_cast hwt
 
 end FTQCLean.Cert.Packed
