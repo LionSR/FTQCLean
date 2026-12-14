@@ -816,6 +816,7 @@ import FTQCLean.FT.HGPSingleShotCliffordLaw
 import FTQCLean.FT.HGPSingleShotCliffordRead
 import FTQCLean.FT.HGPSingleShotCliffordSchedule
 import FTQCLean.FT.HGPSingleShotCliffordTBridge
+import FTQCLean.FT.HGPSingleShotCliffordTCard
 import FTQCLean.FT.HGPSingleShotCliffordTCompile
 import FTQCLean.FT.HGPSingleShotCliffordTTeleport
 import FTQCLean.FT.HGPSingleShotCompile
