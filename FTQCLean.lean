@@ -261,6 +261,7 @@ import FTQCLean.FT.AharonovBenOr.PairedTerminalRecovery
 import FTQCLean.FT.AharonovBenOr.PairedSUMInstrument
 import FTQCLean.FT.AharonovBenOr.PairedOwnedClock
 import FTQCLean.FT.AharonovBenOr.PairedOutput
+import FTQCLean.FT.AharonovBenOr.PairedNoisyHandoff
 import FTQCLean.FT.AharonovBenOr.OwnedRecoveryReduction
 import FTQCLean.FT.AharonovBenOr.RecoveryOutputError
 import FTQCLean.FT.AharonovBenOr.DitOccurrenceBudget
