@@ -346,14 +346,14 @@ abbrev VerCatLoc (n t : ℕ) : Type := Fin (n + 1) ⊕ Fin n ⊕ (Fin t × Fin n
 /-- **The locations of the verified cat preparation** (Section 12.1.3): on every accepted branch
 the faulty locations are exactly as many as its faults. -/
 def verifiedCatLocated (n t : ℕ) : Located (verifiedCat n t).faults (VerCatLoc n t) where
-  supp φ := (univ.filter fun k => φ.1.enc.prep k ≠ 0).disjSum
-    ((univ.filter fun k => φ.1.enc.gate k ≠ 0).disjSum
-      (univ.filter fun p : Fin t × Fin n × Fin 4 => (φ.1.rounds p.1 p.2.1).flags p.2.2 = true))
+  supp φ := (univ.filter fun k => φ.val.enc.prep k ≠ 0).disjSum
+    ((univ.filter fun k => φ.val.enc.gate k ≠ 0).disjSum
+      (univ.filter fun p : Fin t × Fin n × Fin 4 => (φ.val.rounds p.1 p.2.1).flags p.2.2 = true))
   faults_le φ := by
     rw [card_disjSum, card_disjSum, ← add_assoc]
     refine le_of_eq ?_
-    change (chainEnc n).faults φ.1.enc +
-        ∑ i ∈ range t, roundFaults (chainChecks n) n (φ.1.rounds i) = _
+    change (chainEnc n).faults φ.val.enc +
+        ∑ i ∈ range t, roundFaults (chainChecks n) n (φ.val.rounds i) = _
     congr 1
     rw [Finset.card_filter, Fintype.sum_prod_type, ← Fin.sum_univ_eq_sum_range]
     refine Finset.sum_congr rfl fun i _ => ?_

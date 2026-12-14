@@ -178,13 +178,13 @@ theorem isUniversal_hadamard_tGate_cnot :
       intro i j hij
       fin_cases i <;> fin_cases j <;> simp_all [eq_comm]⟩
     exact Submonoid.subset_closure (Or.inr ⟨(), f, (applyOnBlocks_cnot f).symm⟩)
-  have hinv : ∀ {x : Matrix.unitaryGroup (Fin N → F2) ℂ} {n : ℕ}, x.1 ∈ Submonoid.closure S →
-      x ^ (n + 1) = 1 → (x⁻¹).1 ∈ Submonoid.closure S := by
+  have hinv : ∀ {x : Matrix.unitaryGroup (Fin N → F2) ℂ} {n : ℕ}, x.val ∈ Submonoid.closure S →
+      x ^ (n + 1) = 1 → (x⁻¹).val ∈ Submonoid.closure S := by
     intro x n hx hn
     rw [inv_eq_of_mul_eq_one_right (b := x ^ n) (by rw [← pow_succ']; exact hn),
       SubmonoidClass.coe_pow]
     exact Submonoid.pow_mem _ hx n
-  have hmem : ∀ x ∈ Universality.cliffordTSubgroup (Fin N), x.1 ∈ Submonoid.closure S := by
+  have hmem : ∀ x ∈ Universality.cliffordTSubgroup (Fin N), x.val ∈ Submonoid.closure S := by
     intro x hx
     induction hx using Subgroup.closure_induction'' with
     | mem x hx =>
@@ -202,7 +202,7 @@ theorem isUniversal_hadamard_tGate_cnot :
           rw [SubmonoidClass.coe_pow, pow_two]; exact cnot_mul_self' h))
     | one => exact Submonoid.one_mem _
     | mul x y _ _ hx hy => exact Submonoid.mul_mem _ hx hy
-  exact ⟨V.1, hmem V hV, hnorm⟩
+  exact ⟨V.val, hmem V hV, hnorm⟩
 
 end Qubit
 
@@ -218,6 +218,7 @@ def reindexStarAlgEquiv (e : L ≃ L') : Matrix L L ℂ ≃⋆ₐ[ℂ] Matrix L'
     map_smul' := fun c A => by ext; simp
     map_star' := fun A => by simp [Matrix.star_eq_conjTranspose] }
 
+omit [DecidableEq L] [DecidableEq L'] in
 @[simp]
 theorem reindexStarAlgEquiv_apply (e : L ≃ L') (A : Matrix L L ℂ) :
     reindexStarAlgEquiv e A = Matrix.reindex e e A :=
@@ -258,13 +259,13 @@ theorem IsUniversal.reindex {G₁ G : Type*} {U₁ : G₁ → Matrix L L ℂ} {a
   intro N W ε hε
   set eN := Equiv.piCongrRight fun _ : Fin N => e
   set Φ := reindexStarAlgEquiv (L := Fin N → L) (L' := Fin N → L') eN
-  have hW' : Φ.symm W.1 ∈ Matrix.specialUnitaryGroup (Fin N → L) ℂ := by
+  have hW' : Φ.symm W.val ∈ Matrix.specialUnitaryGroup (Fin N → L) ℂ := by
     rw [Matrix.mem_specialUnitaryGroup_iff, Matrix.mem_unitaryGroup_iff]
-    have hu := Matrix.mem_unitaryGroup_iff.mp W.2.1
-    have hdet : W.1.det = 1 := W.2.2
+    have hu := Matrix.mem_unitaryGroup_iff.mp W.property.1
+    have hdet : W.val.det = 1 := W.property.2
     refine ⟨?_, ?_⟩
     · rw [← map_star, ← map_mul, hu, map_one]
-    · change (Matrix.reindex eN.symm eN.symm W.1).det = 1
+    · change (Matrix.reindex eN.symm eN.symm W.val).det = 1
       rw [Matrix.det_reindex_self, hdet]
   obtain ⟨V, hV, hnorm⟩ := h N ⟨_, hW'⟩ ε hε
   refine ⟨Φ V, ?_, ?_⟩
@@ -279,7 +280,7 @@ theorem IsUniversal.reindex {G₁ G : Type*} {U₁ : G₁ → Matrix L L ℂ} {a
     · exact Or.inr ⟨g, f, by
         change Matrix.reindex eN eN _ = _
         rw [applyOnBlocks_reindex]⟩
-  · have hΦ : W.1 = Φ (Φ.symm W.1) := (Φ.apply_symm_apply W.1).symm
+  · have hΦ : W.val = Φ (Φ.symm W.val) := (Φ.apply_symm_apply W.val).symm
     rw [hΦ, ← map_sub]
     change ‖Matrix.reindex eN eN _‖ < ε
     rw [norm_reindex]

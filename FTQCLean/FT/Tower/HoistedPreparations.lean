@@ -1043,7 +1043,7 @@ and faults `G j` of the stored wires drawn with the weights `μ j`. -/
 noncomputable def hoistDephOut (B : STower.Circuit Out) (pz : ℝ) (ν : AdvNoise (snoisy B) I)
     {J : Type} [Fintype J] (μ : J → ℝ) (G : J → B.L → Fault) (o : Out) : ℝ :=
   ∑ i, ∑ c : B.L → Bool × Bool, ∑ j, ν.w i * (∏ x, WaitReset.zCoin pz (c x)) * μ j *
-    (hoist B).bornLaw (Sum.elim ((ν.real i).1 + fun x => WaitReset.zFault (c x)) (G j)) o
+    (hoist B).bornLaw (Sum.elim ((ν.real i).val + fun x => WaitReset.zFault (c x)) (G j)) o
 
 theorem hoistDephOut_eq (B : STower.Circuit Out) (pz : ℝ) (ν : AdvNoise (snoisy B) I)
     {J : Type} [Fintype J] (μ : J → ℝ) (hμ : ∑ j, μ j = 1) (G : J → B.L → Fault)
@@ -1153,7 +1153,7 @@ at the start, under adversarial Pauli noise `ν`, dephasing `p_z` of every locat
 noncomputable def hDephPhysLaw (lv : Level A) (pz : ℝ) (ν : AdvNoise (snoisy lv.B) I) {J : Type}
     [Fintype J] (μ : J → ℝ) (G : J → lv.B.L → Fault) (o : Out) : ℝ :=
   ∑ i, ∑ c : lv.B.L → Bool × Bool, ∑ j, ν.w i * (∏ x, WaitReset.zCoin pz (c x)) * μ j *
-    hPhysLaw lv ((ν.real i).1 + fun x => WaitReset.zFault (c x)) (G j) o
+    hPhysLaw lv ((ν.real i).val + fun x => WaitReset.zFault (c x)) (G j) o
 
 /-- **The dephasing threshold without fresh ancillas, for Clifford circuits with feed-forward**:
 with all preparations at the start, dephasing `p_z` of every location, any adversarial local
@@ -1313,7 +1313,7 @@ and faults `G j` (weights `μ j`) of the stored wires. -/
 noncomputable def hDephPhysLawI (lv : ILevel A) (pz : ℝ) (ν : AdvNoise (snoisy lv.B) I)
     {J : Type} [Fintype J] (μ : J → ℝ) (G : J → lv.B.L → Fault) (o : Out) : ℝ :=
   ∑ i, ∑ c : lv.B.L → Bool × Bool, ∑ j, ν.w i * (∏ x, WaitReset.zCoin pz (c x)) * μ j *
-    hPhysLawI lv ((ν.real i).1 + fun x => WaitReset.zFault (c x)) (G j) o
+    hPhysLawI lv ((ν.real i).val + fun x => WaitReset.zFault (c x)) (G j) o
 
 /-- **The dephasing threshold without fresh ancillas for Clifford + `T` circuits** (with encoded
 magic states): with all preparations at the start, dephasing `p_z` of every location, any

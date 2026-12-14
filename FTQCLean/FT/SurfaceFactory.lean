@@ -485,7 +485,7 @@ theorem exists_pow_le_of_log {q x : ℝ} (hq0 : 0 < q) (hq1 : q < 1) (hx : 0 < x
       have := mul_le_mul_of_nonpos_right hyc hlq.le
       linarith
     calc q ^ ⌈y⌉₊ = Real.exp (⌈y⌉₊ * Real.log q) := by
-          rw [Real.exp_nat_mul, Real.exp_log hq0]
+          rw [Real.exp_natCast_mul, Real.exp_log hq0]
       _ ≤ Real.exp (Real.log x) := Real.exp_le_exp.mpr hle
       _ = x := Real.exp_log hx
   · rcases le_or_gt y 0 with h0 | h0

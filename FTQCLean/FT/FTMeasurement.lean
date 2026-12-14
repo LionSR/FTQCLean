@@ -199,7 +199,7 @@ theorem transversalZ_isMCP {H : Matrix ρ ι F2} {t : ℕ} {δ : (ρ → F2) →
     rw [hc, map_add, map_add]
     f2_abel
   have hcL : c ∈ C.C_Z.dual :=
-    C.C_Z.dual.add_mem (C.C_Z.dual.add_mem x₀.2 hlx) (C.orth hmx)
+    C.C_Z.dual.add_mem (C.C_Z.dual.add_mem x₀.property hlx) (C.orth hmx)
   have hw : hammingNorm (Symp.x f + μ) ≤ t := by
     have := hammingNorm_add_le' (Symp.x f) μ
     have := hammingNorm_x_le_weight f
@@ -207,8 +207,8 @@ theorem transversalZ_isMCP {H : Matrix ρ ι F2} {t : ℕ} {δ : (ρ → F2) →
     omega
   change (zb : ι → F2) ⬝ᵥ correct H δ ((x₀ : ι → F2) + Symp.x e + μ) =
     (zb : ι → F2) ⬝ᵥ ((x₀ : ι → F2) + Symp.x l)
-  rw [hrec, dotProduct_correct_eq hH hdist hδ hcL hw zb.2, hc, dotProduct_add _ _ (Symp.x _),
-    dotProduct_comm (zb : ι → F2) (Symp.x (e + f + l)), LinearCode.mem_dual.1 zb.2 _ hmx,
+  rw [hrec, dotProduct_correct_eq hH hdist hδ hcL hw zb.property, hc, dotProduct_add _ _ (Symp.x _),
+    dotProduct_comm (zb : ι → F2) (Symp.x (e + f + l)), LinearCode.mem_dual.1 zb.property _ hmx,
     add_zero]
 
 /-- **Theorem 11.6, `X` basis.** Transversal `X` measurement followed by classical decoding with
@@ -229,7 +229,7 @@ theorem transversalX_isMCP {H : Matrix ρ ι F2} {t : ℕ} {δ : (ρ → F2) →
     rw [hc, map_add, map_add]
     f2_abel
   have hcL : c ∈ C.C_X.dual :=
-    C.C_X.dual.add_mem (C.C_X.dual.add_mem z₀.2 hlz) (C.C_Z_le_C_X_dual hmz)
+    C.C_X.dual.add_mem (C.C_X.dual.add_mem z₀.property hlz) (C.C_Z_le_C_X_dual hmz)
   have hw : hammingNorm (Symp.z f + μ) ≤ t := by
     have := hammingNorm_add_le' (Symp.z f) μ
     have := hammingNorm_z_le_weight f
@@ -237,8 +237,8 @@ theorem transversalX_isMCP {H : Matrix ρ ι F2} {t : ℕ} {δ : (ρ → F2) →
     omega
   change (xb : ι → F2) ⬝ᵥ correct H δ ((z₀ : ι → F2) + Symp.z e + μ) =
     (xb : ι → F2) ⬝ᵥ ((z₀ : ι → F2) + Symp.z l)
-  rw [hrec, dotProduct_correct_eq hH hdist hδ hcL hw xb.2, hc, dotProduct_add _ _ (Symp.z _),
-    dotProduct_comm (xb : ι → F2) (Symp.z (e + f + l)), LinearCode.mem_dual.1 xb.2 _ hmz,
+  rw [hrec, dotProduct_correct_eq hH hdist hδ hcL hw xb.property, hc, dotProduct_add _ _ (Symp.z _),
+    dotProduct_comm (xb : ι → F2) (Symp.z (e + f + l)), LinearCode.mem_dual.1 xb.property _ hmz,
     add_zero]
 
 end Transversal
@@ -794,7 +794,7 @@ theorem steaneMeas_isNDMCP {H : Matrix ρ ι F2} {t : ℕ} {δ : (ρ → F2) →
       rw [hc, hw, map_add, map_add, map_add]
       f2_abel
     have hcL : c ∈ C.C_Z.dual :=
-      C.C_Z.dual.add_mem (C.C_Z.dual.add_mem (C.C_Z.dual.add_mem x₀.2 hlx) (C.orth hmx))
+      C.C_Z.dual.add_mem (C.C_Z.dual.add_mem (C.C_Z.dual.add_mem x₀.property hlx) (C.orth hmx))
         (C.orth hax)
     have hwt : hammingNorm w ≤ t := by
       rw [hw]
@@ -808,10 +808,11 @@ theorem steaneMeas_isNDMCP {H : Matrix ρ ι F2} {t : ℕ} {δ : (ρ → F2) →
     change (zb : ι → F2) ⬝ᵥ correct H δ
       ((x₀ : ι → F2) + (Symp.x a + Symp.x e + Symp.x φ.gateAnc) + φ.flip) =
       (zb : ι → F2) ⬝ᵥ ((x₀ : ι → F2) + Symp.x l)
-    rw [hrec, dotProduct_correct_eq hH hdist hδ hcL hwt zb.2, hc, dotProduct_add _ _ (Symp.x _),
+    rw [hrec, dotProduct_correct_eq hH hdist hδ hcL hwt zb.property, hc,
+      dotProduct_add _ _ (Symp.x _),
       dotProduct_add _ _ (Symp.x (e + f + l)), dotProduct_comm (zb : ι → F2) (Symp.x (a + a')),
-      dotProduct_comm (zb : ι → F2) (Symp.x (e + f + l)), LinearCode.mem_dual.1 zb.2 _ hmx,
-      LinearCode.mem_dual.1 zb.2 _ hax, add_zero, add_zero]
+      dotProduct_comm (zb : ι → F2) (Symp.x (e + f + l)), LinearCode.mem_dual.1 zb.property _ hmx,
+      LinearCode.mem_dual.1 zb.property _ hax, add_zero, add_zero]
   · refine ⟨l + Symp.mk 0 (Symp.z (a + a')), ?_, f + Symp.mk 0 (Symp.z a') + φ.gateData, ?_, ?_⟩
     · rw [f2_add_self_left]
       exact ⟨by simp, (mem_zeroHat.1 hma).2⟩
@@ -962,7 +963,7 @@ theorem knillMeas_isMCP {M : κ → Symp ι F2} {t : ℕ} {δ : (κ → F2) → 
     rw [bellRecord, hn, hw, hgb]
     f2_abel
   have hnN : n ∈ Symp.dual V :=
-    (Symp.dual V).add_mem ((Symp.dual V).add_mem ((Symp.dual V).add_mem ρ₀.2 hl) (hV hm))
+    (Symp.dual V).add_mem ((Symp.dual V).add_mem ((Symp.dual V).add_mem ρ₀.property hl) (hV hm))
       (hT hma)
   have hsyn : syn M (n + w) = syn M w := by
     rw [syn_add, syn_eq_zero_of_mem_dual (generators_mem hM) hnN, zero_add]
@@ -1019,7 +1020,7 @@ theorem transversalZ_readout_of_amplitude_ne_zero (C : CSSCode ι) {H : Matrix �
     (zb : ι → F2) ⬝ᵥ (y + Symp.x l) at h1
   rw [GenPauli.x_toSymp, ← hxy] at h1
   rw [h1]
-  have h2 : (y - u) ⬝ᵥ (zb : ι → F2) = 0 := LinearCode.mem_dual.1 zb.2 _ hyu
+  have h2 : (y - u) ⬝ᵥ (zb : ι → F2) = 0 := LinearCode.mem_dual.1 zb.property _ hyu
   have : y + Symp.x l = (u + Symp.x l) + (y - u) := by abel
   rw [this, dotProduct_add, dotProduct_comm (zb : ι → F2) (y - u), h2, add_zero]
 

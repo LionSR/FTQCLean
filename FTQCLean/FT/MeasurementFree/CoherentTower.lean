@@ -601,16 +601,16 @@ variable {P : List (L × MInstr Q K)}
 
 /-- The location consuming a link: the next use of its bit. -/
 def Link.cons (k : Link P) : L :=
-  (nextUse P k.1.1 k.1.2).get k.2.2
+  (nextUse P k.val.1 k.val.2).get k.property.2
 
-theorem Link.nextUse_eq (k : Link P) : nextUse P k.1.1 k.1.2 = some k.cons :=
+theorem Link.nextUse_eq (k : Link P) : nextUse P k.val.1 k.val.2 = some k.cons :=
   (Option.some_get _).symm
 
 /-- **The wiring of a circuit** (`DagExRec.Wiring`): a link leaves the location `l` and enters
 the next use of its bit; the time step of a location is its position. -/
 def wiring (P : List (L × MInstr Q K)) (hP : (P.map Prod.fst).Nodup) :
     DagExRec.Wiring L (Link P) where
-  prod k := k.1.1
+  prod k := k.val.1
   cons k := k.cons
   rk := lpos P
   rk_lt k := lpos_lt_of_nextUse hP k.nextUse_eq
@@ -618,7 +618,7 @@ def wiring (P : List (L × MInstr Q K)) (hP : (P.map Prod.fst).Nodup) :
   rk_lt_depth j := Nat.lt_succ_of_le (lpos_le_length P j)
 
 @[simp]
-theorem wiring_prod (hP : (P.map Prod.fst).Nodup) (k : Link P) : (wiring P hP).prod k = k.1.1 :=
+theorem wiring_prod (hP : (P.map Prod.fst).Nodup) (k : Link P) : (wiring P hP).prod k = k.val.1 :=
   rfl
 
 @[simp]
@@ -628,7 +628,7 @@ theorem wiring_cons (hP : (P.map Prod.fst).Nodup) (k : Link P) : (wiring P hP).c
 /-- **A location has at most one incoming link per bit**: two links on the same bit entering the
 same location are equal. -/
 theorem link_eq_of_cons_eq (hP : (P.map Prod.fst).Nodup) {k k' : Link P}
-    (hq : k.1.2 = k'.1.2) (hc : k.cons = k'.cons) : k = k' := by
+    (hq : k.val.2 = k'.val.2) (hc : k.cons = k'.cons) : k = k' := by
   obtain ⟨⟨l, q⟩, hk⟩ := k
   obtain ⟨⟨l', q'⟩, hk'⟩ := k'
   simp only at hq
@@ -660,7 +660,7 @@ theorem deg_wiring_le (hP : (P.map Prod.fst).Nodup) (j : L) : (wiring P hP).deg 
   rw [filter_or]
   refine (card_union_le _ _).trans ?_
   have hc : (univ.filter fun k : Link P => (wiring P hP).cons k = j).card ≤ 3 := by
-    refine (card_le_card_of_injOn (fun k : Link P => k.1.2) (t := (outs P j).toFinset)
+    refine (card_le_card_of_injOn (fun k : Link P => k.val.2) (t := (outs P j).toFinset)
       (fun k hk => ?_) (fun k hk k' hk' h => ?_)).trans
         ((List.toFinset_card_le _).trans (length_outs_le P j))
     · have hk := (mem_filter.mp hk).2
@@ -672,13 +672,13 @@ theorem deg_wiring_le (hP : (P.map Prod.fst).Nodup) (j : L) : (wiring P hP).deg 
       rw [wiring_cons] at hk hk'
       exact link_eq_of_cons_eq hP h (hk.trans hk'.symm)
   have hp : (univ.filter fun k : Link P => (wiring P hP).prod k = j).card ≤ 3 := by
-    refine (card_le_card_of_injOn (fun k : Link P => k.1.2) (t := (outs P j).toFinset)
+    refine (card_le_card_of_injOn (fun k : Link P => k.val.2) (t := (outs P j).toFinset)
       (fun k hk => ?_) (fun k hk k' hk' h => ?_)).trans
         ((List.toFinset_card_le _).trans (length_outs_le P j))
     · have hk := (mem_filter.mp hk).2
       rw [wiring_prod] at hk
       rw [List.coe_toFinset]
-      exact hk ▸ k.2.1
+      exact hk ▸ k.property.1
     · have hk := (mem_filter.mp hk).2
       have hk' := (mem_filter.mp hk').2
       rw [wiring_prod] at hk hk'
@@ -936,13 +936,13 @@ open PauliFrame in
 arbitrary choice of faulty outputs at the locations of `Φ`, the other locations being ideal. -/
 def noisy (C : MCircuit Out) : NoisyCircuit C.L Out where
   Real Φ := {F : C.L → Option MFault // C.Confined Φ F}
-  out F := pointDistOn (C.outcome F.1)
+  out F := pointDistOn (C.outcome F.val)
   ideal := pointDistOn (C.outcome fun _ => none)
   isProbDist_out _ := isProbDist_pointDistOn _
   isProbDist_ideal := isProbDist_pointDistOn _
   out_empty F := by
-    have : F.1 = fun _ => none := funext fun l => F.2 l (notMem_empty l)
-    change pointDistOn (C.outcome F.1) = _
+    have : F.val = fun _ => none := funext fun l => F.property l (notMem_empty l)
+    change pointDistOn (C.outcome F.val) = _
     rw [this]
 
 theorem noisy_ideal (C : MCircuit Out) :
@@ -1036,7 +1036,7 @@ def gadList (l : L) (ins : MInstr Q K) : List (Site P × MInstr (FQ Q) (FK K)) :
 
 /-- The majority vote into the position `i` of the EC gadget of the link `k`. -/
 def posList (k : Link P) (i : Fin 3) : List (Site P × MInstr (FQ Q) (FK K)) :=
-  moveList (eP k.1.2 i) ekE (fun s => DagExRec.Site.ec k (i, s)) (posProg i)
+  moveList (eP k.val.2 i) ekE (fun s => DagExRec.Site.ec k (i, s)) (posProg i)
 
 /-- **The coherent EC gadget of the link `k`**: the majority votes into the positions `0`, `1`,
 `2` of the block, each from three fresh ancillas (thirty locations, no measurement). -/
@@ -1094,7 +1094,7 @@ theorem ecsOf_cons (l : L) (q₀ : Q) (qs : List Q) :
 omit [DecidableEq K] in
 theorem mem_ecsOf {l : L} {qs : List Q} {s : Site P}
     (h : s ∈ (ecsOf P l qs).map Prod.fst) :
-    ∃ (k : Link P) (a : ECLoc), k.1.1 = l ∧ k.1.2 ∈ qs ∧ s = DagExRec.Site.ec k a := by
+    ∃ (k : Link P) (a : ECLoc), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k a := by
   obtain ⟨y, hy, rfl⟩ := List.mem_map.mp h
   obtain ⟨q, hq, hy⟩ := List.mem_flatMap.mp hy
   by_cases hl : IsLink P (l, q)
@@ -1107,7 +1107,7 @@ theorem mem_ecsOf {l : L} {qs : List Q} {s : Site P}
 omit [DecidableEq K] in
 theorem mem_dite_ecList {l : L} {q : Q} {s : Site P}
     (h : s ∈ (if h : IsLink P (l, q) then ecList P ⟨(l, q), h⟩ else []).map Prod.fst) :
-    ∃ (k : Link P) (a : ECLoc), k.1 = (l, q) ∧ s = DagExRec.Site.ec k a := by
+    ∃ (k : Link P) (a : ECLoc), k.val = (l, q) ∧ s = DagExRec.Site.ec k a := by
   by_cases hl : IsLink P (l, q)
   · rw [dite_eq_left hl] at h
     obtain ⟨a, ha⟩ := mem_ecList h
@@ -1148,7 +1148,7 @@ theorem nodup_block (x : L × MInstr Q K) :
 variable (P) in
 /-- The location of `C` whose part of `FT(C)` a site belongs to. -/
 def owner : Site P → L
-  | Sum.inl (k, _) => k.1.1
+  | Sum.inl (k, _) => k.val.1
   | Sum.inr ⟨j, _⟩ => j
 
 omit [DecidableEq K] in
@@ -1179,13 +1179,13 @@ theorem mem_ftProg (hc : ∀ l : L, l ∈ P.map Prod.fst) (s : Site P) :
     s ∈ (ftProg P).map Prod.fst := by
   rw [ftProg, List.map_flatMap, List.mem_flatMap]
   rcases s with ⟨k, a⟩ | ⟨j, i⟩
-  · obtain ⟨ins, hmem, hq⟩ := exists_of_mem_outs k.2.1
-    refine ⟨(k.1.1, ins), hmem, ?_⟩
+  · obtain ⟨ins, hmem, hq⟩ := exists_of_mem_outs k.property.1
+    refine ⟨(k.val.1, ins), hmem, ?_⟩
     rw [List.map_append, List.mem_append]
     refine Or.inr ?_
-    have hk : IsLink P (k.1.1, k.1.2) := k.2
+    have hk : IsLink P (k.val.1, k.val.2) := k.property
     obtain ⟨y, hy, hy'⟩ := List.mem_map.mp (ec_mem_ecList k a)
-    refine List.mem_map.mpr ⟨y, List.mem_flatMap.mpr ⟨k.1.2, hq, ?_⟩, hy'⟩
+    refine List.mem_map.mpr ⟨y, List.mem_flatMap.mpr ⟨k.val.2, hq, ?_⟩, hy'⟩
     rw [dite_eq_left hk]
     exact hy
   · obtain ⟨⟨j', ins⟩, hmem, hj⟩ := List.mem_map.mp (hc j)
@@ -1277,16 +1277,16 @@ variable [DecidableEq L] {P : List (L × MInstr Q K)}
 
 theorem blk_run_posList (k : Link P) (i : Fin 3) (F : Site P → Option MFault)
     (s : St (FQ Q) (FK K)) :
-    blk (mrun (posList P k i) F s) k.1.2 =
-      posOut i (fun s' => F (DagExRec.Site.ec k (i, s'))) (blk s k.1.2) (anc s k.1.2 i) := by
+    blk (mrun (posList P k i) F s) k.val.2 =
+      posOut i (fun s' => F (DagExRec.Site.ec k (i, s'))) (blk s k.val.2) (anc s k.val.2 i) := by
   funext j
-  have h := congrArg (fun st => st.x (Sum.inl j)) (pull_mrun_moveList (eP k.1.2 i) ekE
+  have h := congrArg (fun st => st.x (Sum.inl j)) (pull_mrun_moveList (eP k.val.2 i) ekE
     (fun s' => (DagExRec.Site.ec k (i, s') : Site P)) (posProg i) F s)
   simp only [pull_eP] at h
   exact h
 
 theorem run_posList_x (k : Link P) (i : Fin 3) (F : Site P → Option MFault)
-    (s : St (FQ Q) (FK K)) {b : FQ Q} (hb : ∀ p, eP k.1.2 i p ≠ b) :
+    (s : St (FQ Q) (FK K)) {b : FQ Q} (hb : ∀ p, eP k.val.2 i p ≠ b) :
     (mrun (posList P k i) F s).x b = s.x b :=
   mrun_moveList_x_of_notMem _ _ _ _ _ _ hb
 
@@ -1297,26 +1297,26 @@ theorem run_posList_r (k : Link P) (i : Fin 3) (F : Site P → Option MFault)
 /-- **The run of a coherent EC gadget**: it replaces its block by `ecOut` of the block and its
 ancillas, and leaves the other data blocks and the register alone. -/
 theorem run_ecList (k : Link P) (F : Site P → Option MFault) (s : St (FQ Q) (FK K)) :
-    blk (mrun (ecList P k) F s) k.1.2 =
-      ecOut (fun a => F (DagExRec.Site.ec k a)) (blk s k.1.2) (anc s k.1.2) ∧
-    (∀ q', q' ≠ k.1.2 → blk (mrun (ecList P k) F s) q' = blk s q') ∧
+    blk (mrun (ecList P k) F s) k.val.2 =
+      ecOut (fun a => F (DagExRec.Site.ec k a)) (blk s k.val.2) (anc s k.val.2) ∧
+    (∀ q', q' ≠ k.val.2 → blk (mrun (ecList P k) F s) q' = blk s q') ∧
     (mrun (ecList P k) F s).r = s.r := by
-  have hnot : ∀ i i' : Fin 3, i ≠ i' → ∀ j p, eP k.1.2 i p ≠ .inr (k.1.2, i', j) := by
+  have hnot : ∀ i i' : Fin 3, i ≠ i' → ∀ j p, eP k.val.2 i p ≠ .inr (k.val.2, i', j) := by
     intro i i' h j p
     rcases p with p | p <;> simp [h]
-  have hnotd : ∀ q', q' ≠ k.1.2 → ∀ i j p, eP k.1.2 i p ≠ .inl (q', j) := by
+  have hnotd : ∀ q', q' ≠ k.val.2 → ∀ i j p, eP k.val.2 i p ≠ .inl (q', j) := by
     intro q' h i j p
     rcases p with p | p <;> simp [Ne.symm h]
   simp only [ecList, mrun_append]
   refine ⟨?_, fun q' hq' => funext fun j => ?_, by rw [run_posList_r, run_posList_r,
     run_posList_r]⟩
   · rw [blk_run_posList, blk_run_posList, blk_run_posList]
-    have h1 : anc (mrun (posList P k 1) F (mrun (posList P k 0) F s)) k.1.2 2 =
-        anc s k.1.2 2 := funext fun j => by
+    have h1 : anc (mrun (posList P k 1) F (mrun (posList P k 0) F s)) k.val.2 2 =
+        anc s k.val.2 2 := funext fun j => by
       simp only [anc]
       rw [run_posList_x _ _ _ _ (hnot 1 2 (by decide) j),
         run_posList_x _ _ _ _ (hnot 0 2 (by decide) j)]
-    have h2 : anc (mrun (posList P k 0) F s) k.1.2 1 = anc s k.1.2 1 :=
+    have h2 : anc (mrun (posList P k 0) F s) k.val.2 1 = anc s k.val.2 1 :=
       funext fun j => run_posList_x _ _ _ _ (hnot 0 1 (by decide) j)
     rw [h1, h2]
     rfl
@@ -1398,7 +1398,7 @@ variable {Q K L : Type} [DecidableEq Q] [DecidableEq K] [Fintype L] [DecidableEq
 variable (P) in
 /-- The site is a location of the leading EC gadget of the location `j` on the bit `q`. -/
 def leadB (j : L) (q : Q) : Site P → Bool
-  | Sum.inl (k, _) => decide (k.cons = j ∧ k.1.2 = q)
+  | Sum.inl (k, _) => decide (k.cons = j ∧ k.val.2 = q)
   | Sum.inr _ => false
 
 /-- **The bad locations** of Procedure 14.1 with the criterion of Definition 14.4 for `t = 1`
@@ -1414,7 +1414,7 @@ variable (P) in
 /-- The kind of a site seen from the location `l`: a gadget location (`none`), a location of an
 EC gadget on a link of the bit `q` entering `l` (`some (true, q)`) or not (`some (false, q)`). -/
 def kind (l : L) : Site P → Option (Bool × Q)
-  | Sum.inl (k, _) => some (decide (k.cons = l), k.1.2)
+  | Sum.inl (k, _) => some (decide (k.cons = l), k.val.2)
   | Sum.inr _ => none
 
 variable {hP : (P.map Prod.fst).Nodup}
@@ -1446,10 +1446,10 @@ theorem card_gad_le (Φ : Finset (Site P)) (l : L) :
 omit [DecidableEq K] in
 /-- The leading EC gadget of a good location is a trailing EC gadget of the exRec of the location
 producing its link. -/
-theorem leadCnt_cons_le (Φ : Finset (Site P)) {l : L} (k : Link P) (hk : k.1.1 = l)
+theorem leadCnt_cons_le (Φ : Finset (Site P)) {l : L} (k : Link P) (hk : k.val.1 = l)
     (hc : k.cons ∉ badSet hP Φ) :
-    leadCnt Φ k.cons k.1.2 ≤ #(((wiring P hP).faultsIn Φ l ((wiring P hP).cutOf 1 Φ l)).filter
-      fun s => kind P l s = some (false, k.1.2)) := by
+    leadCnt Φ k.cons k.val.2 ≤ #(((wiring P hP).faultsIn Φ l ((wiring P hP).cutOf 1 Φ l)).filter
+      fun s => kind P l s = some (false, k.val.2)) := by
   refine card_le_card fun s hs => ?_
   obtain ⟨hsΦ, hs⟩ := mem_filter.mp hs
   rcases s with ⟨k', a⟩ | ⟨j', i'⟩
@@ -1469,7 +1469,7 @@ theorem leadCnt_cons_le (Φ : Finset (Site P)) {l : L} (k : Link P) (hk : k.1.1 
 omit [Fintype L] [DecidableEq K] in
 theorem nfault_le_leadCnt {Φ : Finset (Site P)} {F' : Site P → Option MFault}
     (hconf : ∀ s, F' s ≠ none → s ∈ Φ) (k : Link P) :
-    nfault (fun a => F' (DagExRec.Site.ec k a)) ≤ leadCnt Φ k.cons k.1.2 := by
+    nfault (fun a => F' (DagExRec.Site.ec k a)) ≤ leadCnt Φ k.cons k.val.2 := by
   refine card_le_card_of_injOn (fun a => (DagExRec.Site.ec k a : Site P)) (fun a ha => ?_)
     (fun a _ a' _ h => (DagExRec.Site.ec_injective2 h).2)
   have ha := (mem_filter.mp ha).2
@@ -1770,10 +1770,10 @@ def levelReduction (C : MCircuit Out) : LevelReduction (noisy (ft C)) (noisy C) 
   malignant j :=
     (C.wiring.exRec (Le := ECLoc) (Lg := fun _ => Fin 3) j fun _ => false).powersetCard (1 + 1)
   sim {Φ} F := by
-    obtain ⟨F₀, hF₀, h⟩ := exists_sim C.nodup (Φ := Φ) (F' := F.1) F.2
+    obtain ⟨F₀, hF₀, h⟩ := exists_sim C.nodup (Φ := Φ) (F' := F.val) F.property
     refine ⟨⟨F₀, hF₀⟩, ?_⟩
     change PauliFrame.pointDistOn (C.readout (mrun C.prog F₀ BitTower.St.init).r) =
-      PauliFrame.pointDistOn (C.readout (dec (mrun (ftProg C.prog) F.1 BitTower.St.init).r))
+      PauliFrame.pointDistOn (C.readout (dec (mrun (ftProg C.prog) F.val BitTower.St.init).r))
     rw [h]
   exists_disjoint_witness Φ := C.wiring.exists_disjoint_witness_full Φ
 
@@ -1811,17 +1811,17 @@ theorem card_link_le (C : MCircuit Out) :
     Fintype.card (Link C.prog) ≤ 3 * Fintype.card C.L := by
   classical
   calc Fintype.card (Link C.prog)
-      = ∑ l : C.L, (univ.filter fun k : Link C.prog => k.1.1 = l).card := by
+      = ∑ l : C.L, (univ.filter fun k : Link C.prog => k.val.1 = l).card := by
         rw [← card_univ]
         exact card_eq_sum_card_fiberwise fun _ _ => mem_univ _
     _ ≤ ∑ _l : C.L, 3 := sum_le_sum fun l _ => ?_
     _ = 3 * Fintype.card C.L := by rw [sum_const, card_univ, smul_eq_mul, mul_comm]
-  refine (card_le_card_of_injOn (fun k : Link C.prog => k.1.2) (t := (outs C.prog l).toFinset)
+  refine (card_le_card_of_injOn (fun k : Link C.prog => k.val.2) (t := (outs C.prog l).toFinset)
     (fun k hk => ?_) (fun k hk k' hk' h => ?_)).trans
       ((List.toFinset_card_le _).trans (length_outs_le C.prog l))
   · have hk := (mem_filter.mp hk).2
     rw [List.coe_toFinset]
-    exact hk ▸ k.2.1
+    exact hk ▸ k.property.1
   · have hk := (mem_filter.mp hk).2
     have hk' := (mem_filter.mp hk').2
     exact Subtype.ext (Prod.ext (hk.trans hk'.symm) h)

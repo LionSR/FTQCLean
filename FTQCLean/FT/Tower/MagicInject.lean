@@ -898,7 +898,7 @@ omit [DecidableEq B] in
 theorem supp_mapOp7 (b : B) (op : Op (Fin 7)) {z : B × Fin 7} (hz : z ∈ (mapOp7 b op).supp) :
     z.1 = b := by
   cases op <;> simp only [mapOp7, Op.supp, List.mem_cons, List.not_mem_nil, or_false] at hz <;>
-    (try rcases hz with rfl | rfl) <;> rfl
+    rcases hz with rfl | rfl <;> rfl
 
 /-- The word `u` with its block `b` replaced by `u7`. -/
 def patch (b : B) (u : B × Fin 7 → Bool) (u7 : Fin 7 → Bool) : B × Fin 7 → Bool :=

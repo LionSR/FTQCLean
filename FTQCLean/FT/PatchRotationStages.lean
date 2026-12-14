@@ -140,7 +140,7 @@ def cs (R : Region) (t : Bool) : Finset Site :=
 
 /-- The check matrix of type `t` of a region: each check acts on its neighbours in the region. -/
 def hm (R : Region) (t : Bool) : Matrix (cs Wb Hb R t) (qs Wb Hb R) F2 :=
-  fun c q => ind (adj q.1 c.1)
+  fun c q => ind (adj q.val c.val)
 
 /-- **The patch of a region encodes one qubit with distance at least `d`**: its `X` and `Z`
 checks commute, it has exactly one logical qubit, and both distances are at least `d`. -/
@@ -155,7 +155,7 @@ def EncodesNoneIn (R : Region) : Prop :=
     (CSSCode.ofCheck _ _ hc).toStabCode.numLogical = 0
 
 /-- The vector of a string `P` on the qubits of `R`. -/
-def sv (R P : Region) : qs Wb Hb R → F2 := fun q => ind (P q.1.1 q.1.2)
+def sv (R P : Region) : qs Wb Hb R → F2 := fun q => ind (P q.val.1 q.val.2)
 
 /-- A region inside the box and away from the two axes. -/
 def Inside (R : Region) : Prop := ∀ x y, R x y = true → 1 ≤ x ∧ 1 ≤ y ∧ x < Wb ∧ y < Hb
@@ -279,9 +279,9 @@ theorem sv_dot_sv_eq_one {R P Q : Region} (hR : Inside Wb Hb R) {x y : ℕ} (h :
 theorem sv_disj {R P Q : Region} (h : ∀ u v, P u v = true → Q u v = true → False)
     (q : qs Wb Hb R) : sv Wb Hb R P q = 0 ∨ sv Wb Hb R Q q = 0 := by
   simp only [sv, ind]
-  cases hP : P q.1.1 q.1.2
+  cases hP : P q.val.1 q.val.2
   · simp
-  · cases hQ : Q q.1.1 q.1.2
+  · cases hQ : Q q.val.1 q.val.2
     · simp
     · exact (h _ _ hP hQ).elim
 
@@ -294,7 +294,7 @@ theorem hm_mul_transpose {R : Region} (hR : Inside Wb Hb R) (hd : DiagClosed R) 
   obtain ⟨-, -, hRv, hvt⟩ := mem_cs.1 hv
   obtain ⟨-, -, hRf, hff⟩ := mem_cs.1 hf
   simp only [isCheck, ↓reduceIte, Bool.false_eq_true, Bool.and_eq_true, beq_iff_eq] at hvt hff
-  simp only [mul_apply, transpose_apply, hm, Matrix.zero_apply]
+  simp only [Matrix.mul_apply, transpose_apply, hm, Matrix.zero_apply]
   rw [Finset.sum_coe_sort (qs Wb Hb R)
     (fun p => ind (adj p (x, y)) * ind (adj p (u, w)))]
   have hadj : ∀ p : Site, adj p (x, y) = true → adj p (u, w) = true →
@@ -353,7 +353,7 @@ theorem linearIndependent_hm {R : Region} {t : Bool} (hR : Inside Wb Hb R) (sx s
   intro g hg c0
   by_contra hc0
   let φ : cs Wb Hb R t → ℕ := fun c =>
-    (if sx then c.1.1 else Wb - c.1.1) + (if sy then c.1.2 else Hb - c.1.2)
+    (if sx then c.val.1 else Wb - c.val.1) + (if sy then c.val.2 else Hb - c.val.2)
   obtain ⟨c, hcS, hmax⟩ := (Finset.univ.filter fun c => g c ≠ 0).exists_max_image φ
     ⟨c0, Finset.mem_filter.2 ⟨Finset.mem_univ _, hc0⟩⟩
   obtain ⟨⟨x, y⟩, hc⟩ := c
@@ -363,7 +363,7 @@ theorem linearIndependent_hm {R : Region} {t : Bool} (hR : Inside Wb Hb R) (sx s
   -- the neighbour qubit `n` and its other neighbour of type `t`
   have hfar : ∀ n : Site, adj n (x, y) = true →
       (n = (mv sx x, y) ∨ n = (x, mv sy y)) →
-      ∀ c' : cs Wb Hb R t, c' ≠ ⟨(x, y), hc⟩ → adj n c'.1 = true →
+      ∀ c' : cs Wb Hb R t, c' ≠ ⟨(x, y), hc⟩ → adj n c'.val = true →
         φ ⟨(x, y), hc⟩ < φ c' := by
     rintro ⟨n1, n2⟩ - hn ⟨⟨u, v⟩, hc'⟩ hne hadj
     obtain ⟨huW, hvH, -, hct'⟩ := mem_cs.1 hc'
@@ -395,7 +395,7 @@ theorem linearIndependent_hm {R : Region} {t : Bool} (hR : Inside Wb Hb R) (sx s
       by_cases hg0 : g c' = 0
       · rw [hg0, zero_mul]
       · have hle := hmax c' (Finset.mem_filter.2 ⟨Finset.mem_univ _, hg0⟩)
-        cases hadj' : adj n c'.1
+        cases hadj' : adj n c'.val
         · simp [ind]
         · exact absurd (hfar n hadj hn c' hne hadj') (not_lt.2 hle)
     · exact fun h => absurd (Finset.mem_univ _) h
@@ -543,18 +543,18 @@ theorem encodesOneIn_of {R : Region} {d : ℕ} (hR : Inside Wb Hb R) (hd : DiagC
     (linearIndependent_hm hR sxZ syZ hqZ) hchi
   refine ⟨hc, hk, ?_, ?_⟩
   · refine CSSCode.xDistGE_of_crossing hc hk (xb := sv Wb Hb R (Xf 0))
-      (zs := fun i => sv Wb Hb R (Zf i.1)) (mulVec_sv_eq_zero hR (hXc' 0 hd0))
-      (fun i => mulVec_sv_eq_zero hR (hZc' i.1 i.2)) (fun i => ?_)
-      (fun i j hij => sv_disj (hZd i.1 i.2 j.1 j.2 (Fin.val_ne_of_ne hij)))
-    obtain ⟨x, y, h2, h3, h4, h5⟩ := hXZ i.1 i.2
+      (zs := fun i => sv Wb Hb R (Zf i.val)) (mulVec_sv_eq_zero hR (hXc' 0 hd0))
+      (fun i => mulVec_sv_eq_zero hR (hZc' i.val i.isLt)) (fun i => ?_)
+      (fun i j hij => sv_disj (hZd i.val i.isLt j.val j.isLt (Fin.val_ne_of_ne hij)))
+    obtain ⟨x, y, h2, h3, h4, h5⟩ := hXZ i.val i.isLt
     exact sv_dot_sv_eq_one hR (hXR 0 hd0 x y h3) h2 h3 h4 fun u v _ _ hp hq => h5 u v hp hq
   · refine CSSCode.zDistGE_of_crossing hc hk (zb := sv Wb Hb R (Zf 0))
-      (xs := fun i => sv Wb Hb R (Xf i.1)) (mulVec_sv_eq_zero hR (hZc' 0 hd0))
-      (fun i => mulVec_sv_eq_zero hR (hXc' i.1 i.2)) (fun i => ?_)
-      (fun i j hij => sv_disj (hXd i.1 i.2 j.1 j.2 (Fin.val_ne_of_ne hij)))
-    obtain ⟨x, y, h2, h3, h4, h5⟩ := hZX i.1 i.2
+      (xs := fun i => sv Wb Hb R (Xf i.val)) (mulVec_sv_eq_zero hR (hZc' 0 hd0))
+      (fun i => mulVec_sv_eq_zero hR (hXc' i.val i.isLt)) (fun i => ?_)
+      (fun i j hij => sv_disj (hXd i.val i.isLt j.val j.isLt (Fin.val_ne_of_ne hij)))
+    obtain ⟨x, y, h2, h3, h4, h5⟩ := hZX i.val i.isLt
     rw [dotProduct_comm]
-    exact sv_dot_sv_eq_one hR (hXR i.1 i.2 x y h3) h2 h3 h4 fun u v _ _ hp hq => h5 u v hp hq
+    exact sv_dot_sv_eq_one hR (hXR i.val i.isLt x y h3) h2 h3 h4 fun u v _ _ hp hq => h5 u v hp hq
 
 /-- **Certificate of a patch encoding no qubit**: Euler characteristic `0` and sweep
 directions for both types of checks. -/

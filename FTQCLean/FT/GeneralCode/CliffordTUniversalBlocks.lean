@@ -161,7 +161,7 @@ noncomputable def blockGate₁ : lam ⊕ lam ⊕ {p : lam × lam // p.1 ≠ p.2}
     Matrix (lam → F2) (lam → F2) ℂ
   | Sum.inl q => Clifford.hadamard q
   | Sum.inr (Sum.inl q) => Clifford.tGate q
-  | Sum.inr (Sum.inr p) => Clifford.cnot p.1.1 p.1.2
+  | Sum.inr (Sum.inr p) => Clifford.cnot p.val.1 p.val.2
 
 /-- **`H`, `T`, `CNOT` inside a block and `CNOT` between two blocks are universal for blocks of
 any number of logical qubits** (Definition 10.5, Section 13.2.3, Theorem 13.3): every unitary of
@@ -174,13 +174,13 @@ theorem isUniversal_blocks :
   intro N W ε hε
   set e := qubitBlocks (Fin N) lam
   set Φ := reindexStarAlgEquiv (L := Fin N × lam → F2) (L' := Fin N → lam → F2) e
-  have hW' : Φ.symm W.1 ∈ Matrix.specialUnitaryGroup (Fin N × lam → F2) ℂ := by
+  have hW' : Φ.symm W.val ∈ Matrix.specialUnitaryGroup (Fin N × lam → F2) ℂ := by
     rw [Matrix.mem_specialUnitaryGroup_iff, Matrix.mem_unitaryGroup_iff]
-    have hu := Matrix.mem_unitaryGroup_iff.mp W.2.1
-    have hdet : W.1.det = 1 := W.2.2
+    have hu := Matrix.mem_unitaryGroup_iff.mp W.property.1
+    have hdet : W.val.det = 1 := W.property.2
     refine ⟨?_, ?_⟩
     · rw [← map_star, ← map_mul, hu, map_one]
-    · change (Matrix.reindex e.symm e.symm W.1).det = 1
+    · change (Matrix.reindex e.symm e.symm W.val).det = 1
       rw [Matrix.det_reindex_self, hdet]
   obtain ⟨V, hV, -, hnorm⟩ :=
     Universality.exists_cliffordT_approx_specialUnitary (ι := Fin N × lam) ⟨_, hW'⟩ hε
@@ -215,13 +215,13 @@ theorem isUniversal_blocks :
     · exact Submonoid.subset_closure (Or.inr ⟨(q, q'), pairEmb hc, by
         change Matrix.reindex e e (Clifford.cnot (c, q) (c', q')) = _
         rw [reindex_cnot_two_blocks hc]⟩)
-  have hinv : ∀ {x : Matrix.unitaryGroup (Fin N × lam → F2) ℂ} {n : ℕ}, x.1 ∈ P →
-      x ^ (n + 1) = 1 → (x⁻¹).1 ∈ P := by
+  have hinv : ∀ {x : Matrix.unitaryGroup (Fin N × lam → F2) ℂ} {n : ℕ}, x.val ∈ P →
+      x ^ (n + 1) = 1 → (x⁻¹).val ∈ P := by
     intro x n hx hn
     rw [inv_eq_of_mul_eq_one_right (b := x ^ n) (by rw [← pow_succ']; exact hn),
       SubmonoidClass.coe_pow]
     exact Submonoid.pow_mem _ hx n
-  have hmem : ∀ x ∈ Universality.cliffordTSubgroup (Fin N × lam), x.1 ∈ P := by
+  have hmem : ∀ x ∈ Universality.cliffordTSubgroup (Fin N × lam), x.val ∈ P := by
     intro x hx
     induction hx using Subgroup.closure_induction'' with
     | mem x hx =>
@@ -239,8 +239,8 @@ theorem isUniversal_blocks :
           rw [SubmonoidClass.coe_pow, pow_two]; exact cnot_mul_self' h))
     | one => exact Submonoid.one_mem _
     | mul x y _ _ hx hy => exact Submonoid.mul_mem _ hx hy
-  refine ⟨Φ V.1, hmem V hV, ?_⟩
-  have hΦ : W.1 = Φ (Φ.symm W.1) := (Φ.apply_symm_apply W.1).symm
+  refine ⟨Φ V.val, hmem V hV, ?_⟩
+  have hΦ : W.val = Φ (Φ.symm W.val) := (Φ.apply_symm_apply W.val).symm
   rw [hΦ, ← map_sub]
   change ‖Matrix.reindex e e _‖ < ε
   rw [norm_reindex]

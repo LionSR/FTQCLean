@@ -264,7 +264,7 @@ theorem su2HSU_mul_self : ((su2HSU * su2HSU : SU[F2]) : Matrix F2 F2 ℂ) = -1 :
 theorem exists_su2Word_of_hasDenom {U : SU[F2]} {k : ℕ}
     (hk : HasDenom (ofF2 (U : Matrix F2 F2 ℂ)) k) :
     ∃ l : List SU[F2], IsWord cliffordTGateSet l ∧ l.length ≤ 216 * k + 353 ∧ l.prod = U := by
-  obtain ⟨w, hw, -, hlen⟩ := exists_word_of_hasDenom (ofF2_mem_unitaryGroup U.2.1) hk
+  obtain ⟨w, hw, -, hlen⟩ := exists_word_of_hasDenom (ofF2_mem_unitaryGroup U.property.1) hk
   have heq := wordMat_eq_phase_smul w
   rw [hw] at heq
   change (U : Matrix F2 F2 ℂ) = _ at heq
@@ -273,8 +273,8 @@ theorem exists_su2Word_of_hasDenom {U : SU[F2]} {k : ℕ}
   -- the phase squares to one
   have hc : c ^ 2 = 1 := by
     have h1 := congrArg Matrix.det heq
-    rw [Matrix.det_smul, (Matrix.mem_specialUnitaryGroup_iff.1 U.2).2,
-      (Matrix.mem_specialUnitaryGroup_iff.1 P.2).2, ZMod.card, mul_one] at h1
+    rw [Matrix.det_smul, (Matrix.mem_specialUnitaryGroup_iff.1 U.property).2,
+      (Matrix.mem_specialUnitaryGroup_iff.1 P.property).2, ZMod.card, mul_one] at h1
     exact h1.symm
   have hlen' := length_su2Word_le w
   rcases sq_eq_one_iff.1 hc with h | h

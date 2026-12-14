@@ -89,16 +89,16 @@ theorem recentered_eq {C : LinearCode (ZMod p) I} (s : Schedule I) (c : C) (e : 
     change ((t j).val - c.val) + (c.val + e) = (t j).val + e
     abel
 
-theorem recoveredColumns_basis (C : LinearCode (ZMod p) I) (q : ℕ) (s : Schedule I)
-    (D : Finset I) (P : Pauli) (hp : P.support ⊆ columns D)
-    (e b : W) (he : phaseBudget D e ≤ q)
+/-- Accept each report by its own radius. A union bound across
+copies is sufficient but not necessary for this basis routing. -/
+theorem recoveredColumns_basis_of_reportBudget
+    (C : LinearCode (ZMod p) I) (q : ℕ) (s : Schedule I)
+    (P : Pauli) (e b : W) (hr : ∀ j, hammingNorm (reportWord P.x j + e) ≤ q)
     (hd : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
     (c : C) (t : I → C) :
     terminal C q s.order b (recentered c e t + P.x) =
       PrivateReports.reported C q ((c.val + columnResidue P, b), columnRaw P e t) := by
   let v := recentered c e t + P.x
-  have hr (j : I) : hammingNorm (reportWord P.x j + e) ≤ q :=
-    (hammingNorm_add_le_phaseBudget D e _ (reportShift_support hp j)).trans he
   have hl (j : I) : correctionLeader C (reportWord v j) = reportWord P.x j + e := by
     have hdist : ((2 * hammingNorm (reportWord P.x j + e) + 1 : ℕ) : ℕ∞) ≤
         ((2 * q + 1 : ℕ) : ℕ∞) := by
@@ -123,6 +123,17 @@ theorem recoveredColumns_basis (C : LinearCode (ZMod p) I) (q : ℕ) (s : Schedu
       c.val i + (dataWord P.x i - reportWord P.x i i)
     ring
   · rfl
+
+theorem recoveredColumns_basis (C : LinearCode (ZMod p) I) (q : ℕ) (s : Schedule I)
+    (D : Finset I) (P : Pauli) (hp : P.support ⊆ columns D)
+    (e b : W) (he : phaseBudget D e ≤ q)
+    (hd : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
+    (c : C) (t : I → C) :
+    terminal C q s.order b (recentered c e t + P.x) =
+      PrivateReports.reported C q ((c.val + columnResidue P, b), columnRaw P e t) :=
+  recoveredColumns_basis_of_reportBudget C q s P e b
+    (fun j => (hammingNorm_add_le_phaseBudget D e _ (reportShift_support hp j)).trans he)
+    hd c t
 
 private def dataOnly (x : W) : Input I p := wordBasis.symm (x, 0)
 
@@ -182,9 +193,9 @@ private theorem extractionWeyl_entry (C : LinearCode (ZMod p) I) (q : ℕ) (s : 
 /-- The exact extraction Weyl contribution through the complete
 compiled ideal tail. A recentered target tuple determines the raw
 record and the entire spectator phase. -/
-theorem runHalf_extractionWeyl {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ) (s : Schedule I)
-    (D : Finset I) (P : Pauli) (hp : P.support ⊆ columns D)
-    (e b : W) (he : phaseBudget D e ≤ q)
+theorem runHalf_extractionWeyl_of_reportBudget {R : Type}
+    (C : LinearCode (ZMod p) I) (q : ℕ) (s : Schedule I)
+    (P : Pauli) (e b : W) (hr : ∀ j, hammingNorm (reportWord P.x j + e) ≤ q)
     (hd : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
     (ψ : R × C → ℂ) :
     runHalf C e b ψ (QuditPauli.toMatrix P * eval (addressedExtraction s.visits))
@@ -218,9 +229,25 @@ theorem runHalf_extractionWeyl {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ) 
   intro c _
   rw [show M y.2 (inputBasis e c (t - fun _ => c)) = _ from
     extractionWeyl_entry C q s P b _ _]
-  rw [recentered_eq s c e t, recoveredColumns_basis C q s D P hp e b he hd c t,
+  rw [recentered_eq s c e t, recoveredColumns_basis_of_reportBudget C q s P e b hr hd c t,
     column_phase_factor P c e t]
   split_ifs <;> ring
+
+/-- The shared coordinate budget implies the exact per-copy
+formula without requiring callers to provide individual radii. -/
+theorem runHalf_extractionWeyl {R : Type} (C : LinearCode (ZMod p) I) (q : ℕ) (s : Schedule I)
+    (D : Finset I) (P : Pauli) (hp : P.support ⊆ columns D)
+    (e b : W) (he : phaseBudget D e ≤ q)
+    (hd : ((2 * q + 1 : ℕ) : ℕ∞) ≤ ClassicalCode.minDist (C : Set W))
+    (ψ : R × C → ℂ) :
+    runHalf C e b ψ (QuditPauli.toMatrix P * eval (addressedExtraction s.visits))
+      (eval (tailGates C q s.order)) =
+    ∑ t : I → C, (targetAmplitude C * columnSpectatorPhase P e t) •
+      atRaw C q b (columnRaw P e t)
+        (dataWeyl (columnResidue P) (dataWord P.z) (extendCode C ψ)) :=
+  runHalf_extractionWeyl_of_reportBudget C q s P e b
+    (fun j => (hammingNorm_add_le_phaseBudget D e _ (reportShift_support hp j)).trans he)
+    hd ψ
 
 private theorem runHalf_columnWeyl_mem {R : Type} (C : LinearCode (ZMod p) I)
     (q : ℕ) (s : Schedule I) (D : Finset I) (P : Pauli) (hp : P.support ⊆ columns D)

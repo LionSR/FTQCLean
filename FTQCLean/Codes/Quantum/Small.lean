@@ -247,7 +247,7 @@ theorem logicalVec1_notMem : logicalVec1 ∉ classicalCode := by
 theorem xDistance_eq : css.xDistance = 2 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le (fun x : {x : Fin 4 → F2 // x ∈ css.C_Z.dual ∧ x ∉ css.C_X} =>
-      (hammingNorm x.1 : ℕ∞)) ⟨logicalVec0, logicalVec0_mem_dual, logicalVec0_notMem⟩
+      (hammingNorm x.val : ℕ∞)) ⟨logicalVec0, logicalVec0_mem_dual, logicalVec0_notMem⟩
     have h2 : hammingNorm logicalVec0 = 2 := by decide
     simpa [CSSCode.xDistance, h2] using hle
   · exact (CSSCode.le_xDistance_iff (d := 2)).2 fun x hx hw => by
@@ -393,7 +393,7 @@ theorem xDistance_eq : css.xDistance = 3 := by
       rw [css, CSSCode.ofWeaklySelfDual_C_Z, LinearCode.dual_dual]
       exact Hamming743.lightWord_mem
     have hle := iInf_le (fun x : {x : Fin 7 → F2 // x ∈ css.C_Z.dual ∧ x ∉ css.C_X} =>
-      (hammingNorm x.1 : ℕ∞)) ⟨Hamming743.lightWord, hmem, lightWord_notMem_dual⟩
+      (hammingNorm x.val : ℕ∞)) ⟨Hamming743.lightWord, hmem, lightWord_notMem_dual⟩
     have h3 : hammingNorm Hamming743.lightWord = 3 := by decide
     simpa [CSSCode.xDistance, h3] using hle
   · have h := css.minDist_dual_le_xDistance
@@ -704,7 +704,7 @@ theorem xDistance_eq : css.xDistance = 3 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le
       (fun x : {x : Fin 3 × Fin 3 → F2 // x ∈ css.C_Z.dual ∧ x ∉ css.C_X} =>
-        (hammingNorm x.1 : ℕ∞))
+        (hammingNorm x.val : ℕ∞))
       ⟨logicalXVec, logicalXVec_mem_C_Z_dual, logicalXVec_notMem_C_X⟩
     have h3 : hammingNorm logicalXVec = 3 := by decide
     simpa [CSSCode.xDistance, h3] using hle
@@ -755,7 +755,7 @@ theorem zDistance_eq : css.zDistance = 3 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le
       (fun z : {z : Fin 3 × Fin 3 → F2 // z ∈ css.C_X.dual ∧ z ∉ css.C_Z} =>
-        (hammingNorm z.1 : ℕ∞))
+        (hammingNorm z.val : ℕ∞))
       ⟨logicalZVec, logicalZVec_mem_C_X_dual, logicalZVec_notMem_C_Z⟩
     have h3 : hammingNorm logicalZVec = 3 := by decide
     simpa [CSSCode.zDistance, h3] using hle
@@ -970,7 +970,7 @@ theorem distance_ofGF4 : ofGF4.distance = 3 := by
       exact lightWord_notMem_hermitianDual
     have hle := iInf_le
       (fun w : {w : Symp (Fin 5) F2 // w ∈ Symp.dual ofGF4.hat ∧ w ∉ ofGF4.hat} =>
-        (Symp.weight w.1 : ℕ∞))
+        (Symp.weight w.val : ℕ∞))
       ⟨v, hv_dual, hv_not⟩
     have hw : Symp.weight v = 3 := by
       rw [Symp.weight_gf4Equiv_symm]

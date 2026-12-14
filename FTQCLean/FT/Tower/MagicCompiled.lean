@@ -76,7 +76,7 @@ any `D`. -/
 theorem magic_statDist_le_of_realizes {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ}
     (hρ : IsDensity ρ) (D : Out → ℝ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (snoisy (ilevel A ρ l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel A ρ l).physLaw (ν.real i).1 x) D ≤
+    totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel A ρ l).physLaw (ν.real i).val x) D ≤
       totalVariationDistance (A.adaptLaw ρ) D +
         Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
   refine (totalVariationDistance_triangle _ (A.adaptLaw ρ) D).trans ?_
@@ -86,7 +86,7 @@ theorem magic_statDist_le_of_realizes {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2)
 /-- **Non-vacuity**: the `T` injection on its magic state against its ideal distribution. -/
 theorem tInj_statDist_le_target {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (snoisy (ilevel tInj rhoA l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel tInj rhoA l).physLaw (ν.real i).1 x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel tInj rhoA l).physLaw (ν.real i).val x)
       (fun x : Bool => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
         0 + 6 * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
   have h := magic_statDist_le_of_realizes (A := tInj) isDensity_rhoA
@@ -136,7 +136,7 @@ theorem compiled_magic_statDist_lt_of_compiler {f : ℝ → ℝ}
             (ν : AdvNoise (snoisy (ilevel A ρ l).B) I), (∀ L, ν.rate L ≤ p) →
             c * (T * f (ε / (2 * T))) * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) <
               ε / 2 →
-            totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel A ρ l).physLaw (ν.real i).1 x)
+            totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel A ρ l).physLaw (ν.real i).val x)
               (born (circuitOut (List.ofFn fun i =>
                 ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                   Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by
@@ -175,7 +175,7 @@ theorem compiled_magic_statDist_lt :
               (ν : AdvNoise (snoisy (ilevel A ρ l).B) I), (∀ L, ν.rate L ≤ p) →
               c * (T * (K * Real.log (2 * T / ε) ^ skExponent)) *
                 (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) < ε / 2 →
-              totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel A ρ l).physLaw (ν.real i).1 x)
+              totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel A ρ l).physLaw (ν.real i).val x)
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                     Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by
@@ -205,7 +205,7 @@ theorem compiled_magic_statDist_lt_log {A₀ B₀ : ℝ} (h : CliffordTExact.Nor
               (ν : AdvNoise (snoisy (ilevel A ρ l).B) I), (∀ L, ν.rate L ≤ p) →
               c * (T * (K * Real.log (2 * T / ε))) *
                 (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) < ε / 2 →
-              totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel A ρ l).physLaw (ν.real i).1 x)
+              totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel A ρ l).physLaw (ν.real i).val x)
                 (born (circuitOut (List.ofFn fun i =>
                   ((embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                     Matrix (ι → F2) (ι → F2) ℂ)).prod ψ)) < ε := by

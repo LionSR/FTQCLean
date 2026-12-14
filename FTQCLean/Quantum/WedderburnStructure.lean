@@ -106,7 +106,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι] {c : ι → Type} [∀ J, Fin
 theorem mul_blockDiagonal'_apply_sigma (X : Matrix m (Σ J, c J) ℂ)
     (M : ∀ J, Matrix (c J) (c J) ℂ) (r : m) (J : ι) (q : c J) :
     (X * blockDiagonal' M) r ⟨J, q⟩ = ∑ p, X r ⟨J, p⟩ * M J p q := by
-  rw [mul_apply, Fintype.sum_sigma, Finset.sum_eq_single J]
+  rw [Matrix.mul_apply, Fintype.sum_sigma, Finset.sum_eq_single J]
   · simp only [blockDiagonal'_apply_eq]
   · intro J' _ h
     exact Finset.sum_eq_zero fun p _ ↦ by rw [blockDiagonal'_apply_ne _ _ _ h, mul_zero]
@@ -372,7 +372,7 @@ theorem nonempty_blockDecomposition (A : StarSubalgebra ℂ (Matrix n n ℂ)) :
     ext x y
     have := (orthonormal_iff_ite.mp bb.orthonormal) (σ x) (σ y)
     simp only [EuclideanSpace.inner_eq_star_dotProduct, σ.injective.eq_iff] at this
-    rw [one_apply, ← this, mul_apply, dotProduct]
+    rw [Matrix.one_apply, ← this, Matrix.mul_apply, dotProduct]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [conjTranspose_apply]
     exact mul_comm _ _
@@ -389,7 +389,7 @@ theorem nonempty_blockDecomposition (A : StarSubalgebra ℂ (Matrix n n ℂ)) :
     have := congrArg (fun v ↦ v.ofLp r) (hB k l p)
     simp only [Matrix.toLpLin_apply, WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply,
       Pi.smul_apply, smul_eq_mul, mulVec, dotProduct] at this
-    rw [mul_apply]
+    rw [Matrix.mul_apply]
     exact this.trans (Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _)
   have ht : ∀ t : Matrix n n ℂ, t ∈ commutant A → ∃ C : ∀ k, Matrix (Fin (m k)) (Fin (m k)) ℂ,
       t * W = W * noiselessOp (fun k ↦ Fin (d k)) C := by
@@ -401,7 +401,7 @@ theorem nonempty_blockDecomposition (A : StarSubalgebra ℂ (Matrix n n ℂ)) :
     have := congrArg (fun v ↦ v.ofLp r) (hC k l p)
     simp only [Matrix.toLpLin_apply, WithLp.ofLp_sum, WithLp.ofLp_smul, Finset.sum_apply,
       Pi.smul_apply, smul_eq_mul, mulVec, dotProduct] at this
-    rw [mul_apply]
+    rw [Matrix.mul_apply]
     exact this.trans (Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _)
   have hmem : ∀ x : Matrix n n ℂ, (∃ M : ∀ k, Matrix (Fin (d k)) (Fin (d k)) ℂ,
       x * W = W * errorOp (fun k ↦ Fin (m k)) M) → x ∈ A := by
@@ -523,14 +523,14 @@ theorem noiselessRep_injective : Function.Injective D.noiselessRep := by
 noncomputable def errorEquiv : (∀ J, Matrix (D.a J) (D.a J) ℂ) ≃⋆ₐ[ℂ] A :=
   StarAlgEquiv.ofBijective (D.errorRep.codRestrict A D.errorRep_mem)
     ⟨fun M N h ↦ D.errorRep_injective (congrArg Subtype.val h), fun x ↦ by
-      obtain ⟨M, hM⟩ := D.mem_iff_eq.mp x.2
+      obtain ⟨M, hM⟩ := D.mem_iff_eq.mp x.property
       exact ⟨M, Subtype.ext hM.symm⟩⟩
 
 /-- The commutant is `𝒜' ≅ ⊕_J M_{m_J}(ℂ)` as star algebras. -/
 noncomputable def noiselessEquiv : (∀ J, Matrix (D.b J) (D.b J) ℂ) ≃⋆ₐ[ℂ] commutant A :=
   StarAlgEquiv.ofBijective (D.noiselessRep.codRestrict (commutant A) D.noiselessRep_mem)
     ⟨fun B C h ↦ D.noiselessRep_injective (congrArg Subtype.val h), fun t ↦ by
-      obtain ⟨B, hB⟩ := D.mem_commutant_iff_eq.mp t.2
+      obtain ⟨B, hB⟩ := D.mem_commutant_iff_eq.mp t.property
       exact ⟨B, Subtype.ext hB.symm⟩⟩
 
 theorem errorEquiv_apply (M : ∀ J, Matrix (D.a J) (D.a J) ℂ) :
@@ -546,9 +546,9 @@ theorem noiselessEquiv_apply (B : ∀ J, Matrix (D.b J) (D.b J) ℂ) :
 /-- `d = ∑_J n_J m_J`. -/
 theorem card_eq_sum : Fintype.card n = ∑ J, Fintype.card (D.a J) * Fintype.card (D.b J) := by
   let e : (n → ℂ) ≃ₗ[ℂ] ((Σ J, D.a J × D.b J) → ℂ) :=
-    LinearEquiv.ofLinearMap (Matrix.toLin' D.Wᴴ) (Matrix.toLin' D.W)
-      (by rw [← Matrix.toLin'_mul, D.conjTranspose_mul_self, Matrix.toLin'_one])
-      (by rw [← Matrix.toLin'_mul, D.mul_conjTranspose_self, Matrix.toLin'_one])
+    LinearEquiv.ofLinearMap D.Wᴴ.mulVecLin D.W.mulVecLin
+      (by rw [← Matrix.mulVecLin_mul, D.conjTranspose_mul_self, Matrix.mulVecLin_one])
+      (by rw [← Matrix.mulVecLin_mul, D.mul_conjTranspose_self, Matrix.mulVecLin_one])
   have := e.finrank_eq
   simpa only [Module.finrank_fintype_fun_eq_card, Fintype.card_sigma, Fintype.card_prod]
     using this
@@ -859,7 +859,7 @@ theorem forall_mul_comm_pi_matrix_iff (hc : ∀ J, Nonempty (c J)) :
     funext J
     obtain ⟨x, hx⟩ := Fintype.card_eq_one_iff.mp (h J)
     ext i j
-    rw [hx i, hx j, Pi.mul_apply, Pi.mul_apply, mul_apply, mul_apply,
+    rw [hx i, hx j, Pi.mul_apply, Pi.mul_apply, Matrix.mul_apply, Matrix.mul_apply,
       Fintype.sum_eq_single x fun y hy ↦ absurd (hx y) hy,
       Fintype.sum_eq_single x fun y hy ↦ absurd (hx y) hy, mul_comm]
 
@@ -922,7 +922,7 @@ theorem blockCode_isDecoherenceFree {J : D.ι} (hJ : Fintype.card (D.a J) = 1) :
     have := congr_fun (congr_fun hM i) ⟨J, (p, l)⟩
     rw [mul_errorOp_apply, Fintype.sum_eq_single p₀ fun p' hp' ↦ absurd (hp₀ p') hp',
       hp₀ p] at this
-    rw [hp₀ p, Pi.smul_apply, smul_eq_mul, mul_comm, ← this, mul_apply]
+    rw [hp₀ p, Pi.smul_apply, smul_eq_mul, mul_comm, ← this, Matrix.mul_apply]
     rfl
   | zero => rw [mulVec_zero, smul_zero]
   | add x y _ _ hx hy => rw [mulVec_add, hx, hy, smul_add]
@@ -1086,7 +1086,7 @@ theorem mul_noiselessEncoder {x : Matrix n n ℂ} (hx : x ∈ A) (J : D.ι) :
   have := congr_fun (congr_fun hM i) ⟨J, (p, l)⟩
   rw [mul_errorOp_apply] at this
   have h1 : (x * D.noiselessEncoder J) i (l, p) = (x * D.W) i ⟨J, (p, l)⟩ := rfl
-  rw [h1, this, mul_apply, Fintype.sum_prod_type, Finset.sum_eq_single l]
+  rw [h1, this, Matrix.mul_apply, Fintype.sum_prod_type, Finset.sum_eq_single l]
   · simp only [kronecker_apply, one_apply_eq, one_mul]
     rfl
   · intro l' _ h
@@ -1098,7 +1098,7 @@ whole error algebra: `U_Jᴴ Eᴴ F U_J = 1 ⊗ g_{EF}` for all `E, F ∈ 𝒜`.
 theorem oqecCondition_noiselessEncoder (J : D.ι) :
     OperatorQEC.OQECCondition (D.noiselessEncoder J) (A : Set (Matrix n n ℂ)) := by
   classical
-  choose M hM using fun (x : A) ↦ D.mul_noiselessEncoder x.2 J
+  choose M hM using fun (x : A) ↦ D.mul_noiselessEncoder x.property J
   refine OperatorQEC.oqecCondition_of_mul_eq (D.noiselessEncoder_isometry J)
     (fun E ↦ if h : E ∈ A then M ⟨E, h⟩ else 0) fun E hE ↦ ?_
   have hE' : E ∈ A := hE

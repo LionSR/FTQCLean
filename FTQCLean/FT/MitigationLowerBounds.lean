@@ -422,7 +422,7 @@ theorem depolLayers_map_zString {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (L : �
   induction L with
   | zero => simp
   | succ L ih =>
-    rw [pow_succ, Module.End.mul_apply, depolLayer_map_zString hp hp1, map_smul, ih, smul_smul,
+    rw [pow_succ, mul_apply_eq_comp, depolLayer_map_zString hp hp1, map_smul, ih, smul_smul,
       ← pow_add]
     congr 2
     ring
@@ -434,7 +434,7 @@ theorem depolLayers_posSemidef (p : ℝ) (L : ℕ)
   induction L with
   | zero => simpa using hρ
   | succ L ih =>
-    rw [pow_succ', Module.End.mul_apply, KrausFamily.map_apply]
+    rw [pow_succ', mul_apply_eq_comp, KrausFamily.map_apply]
     exact posSemidef_sum _ fun i _ => ih.mul_mul_conjTranspose_same _
 
 theorem trace_depolLayers {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (L : ℕ)
@@ -443,7 +443,7 @@ theorem trace_depolLayers {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (L : ℕ)
   induction L with
   | zero => simp
   | succ L ih =>
-    rw [pow_succ', Module.End.mul_apply, KrausFamily.trace_map (isTP_depolLayer hp hp1), ih]
+    rw [pow_succ', mul_apply_eq_comp, KrausFamily.trace_map (isTP_depolLayer hp hp1), ih]
 
 /-- **The diamond norm of the inverse of `L` layers of `n`-qubit depolarizing noise is at least
 `λ^{-nL}`**: every left inverse `Ψ` maps `Z^{⊗n}` to `λ^{-nL} Z^{⊗n}`. -/

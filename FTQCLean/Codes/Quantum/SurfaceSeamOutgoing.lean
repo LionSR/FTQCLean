@@ -169,7 +169,7 @@ theorem ideal_decoded (h : History m T) (o : Tape m T) (t : Fin m → F2) (w : E
       synProj_shift hφ]
     by_cases hw : w = Early.oldWord (outgoing h)
     · rw [ite_eq_left hw.symm, ite_eq_left ⟨fit, hw⟩, tag, ← hφdef]
-      congr 1
+      refine congrArg _ ?_
       have small : 2 * hammingNorm (outgoing h) < m + 1 := by
         have := norm_outgoing h
         have := (lt_min_iff.mp radius).1

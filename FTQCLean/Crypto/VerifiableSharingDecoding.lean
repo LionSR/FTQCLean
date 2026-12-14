@@ -91,12 +91,12 @@ theorem shiftOp_mul_apply (a : ι → F) (M : Matrix (ι → F) (ι → F) ℂ) 
       exact add_sub_cancel_right z a
     · rintro rfl
       exact (sub_add_cancel y a).symm
-  simp only [shiftOp, mul_apply, of_apply, ite_mul, one_mul, zero_mul, h]
+  simp only [shiftOp, Matrix.mul_apply, of_apply, ite_mul, one_mul, zero_mul, h]
   rw [Finset.sum_ite_eq, ite_eq_left (mem_univ _)]
 
 theorem mul_shiftOp_apply (a : ι → F) (M : Matrix (ι → F) (ι → F) ℂ) (y x : ι → F) :
     (M * shiftOp a) y x = M y (x + a) := by
-  simp only [shiftOp, mul_apply, of_apply, mul_ite, mul_one, mul_zero]
+  simp only [shiftOp, Matrix.mul_apply, of_apply, mul_ite, mul_one, mul_zero]
   rw [Finset.sum_ite_eq', ite_eq_left (mem_univ _)]
 
 omit [Fintype F] [DecidableEq ι] in
@@ -109,7 +109,7 @@ theorem conjTranspose_shiftOp (a : ι → F) : (shiftOp a)ᴴ = shiftOp (-a) := 
 
 theorem shiftOp_mul_conjTranspose (a : ι → F) : shiftOp a * (shiftOp a)ᴴ = 1 := by
   ext y x
-  rw [shiftOp_mul_apply, conjTranspose_shiftOp, shiftOp, of_apply, one_apply, sub_eq_add_neg]
+  rw [shiftOp_mul_apply, conjTranspose_shiftOp, shiftOp, of_apply, Matrix.one_apply, sub_eq_add_neg]
   exact if_congr (add_left_inj _) rfl rfl
 
 theorem conjTranspose_shiftOp_mul (a : ι → F) : (shiftOp a)ᴴ * shiftOp a = 1 := by
@@ -350,7 +350,7 @@ open Classical in
 is not orthogonal to `C`. -/
 theorem fourierDiag_apply_eq_zero (hψ : ψ ≠ 1) (C : Submodule F (ι → F)) {x x' : ι → F}
     (h : ∃ y ∈ C, y ⬝ᵥ (x' - x) ≠ 0) : fourierDiag ψ (fun y => y ∈ C) x x' = 0 := by
-  rw [fourierDiag, mul_apply]
+  rw [fourierDiag, Matrix.mul_apply]
   simp only [diagProj, mul_diagonal, conjTranspose_apply, fourierMat, star_mul',
     BellPair.star_amp, star_addChar]
   have hterm : ∀ y : ι → F, BellPair.amp (ι → F) * ψ (-(y ⬝ᵥ x)) * (if y ∈ C then 1 else 0) *
@@ -415,13 +415,13 @@ theorem mul_conjTranspose_eq_of_range {n K : Type} [Fintype n] [Fintype K]
   have hP : ∀ φ, (U * Uᴴ) *ᵥ (U *ᵥ φ) = U *ᵥ φ := fun φ => by
     rw [mulVec_mulVec, Matrix.mul_assoc, hU, Matrix.mul_one]
   have h1 : PX * PZ * (U * Uᴴ) = U * Uᴴ := by
-    refine Matrix.toLin'.injective (LinearMap.ext fun w => ?_)
-    rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← mulVec_mulVec]
+    refine Matrix.mulVecLin_injective (LinearMap.ext fun w => ?_)
+    rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← mulVec_mulVec]
     obtain ⟨h1, h2⟩ := (hrange _).2 ⟨Uᴴ *ᵥ w, by rw [mulVec_mulVec]⟩
     exact hfix _ h1 h2
   have h2 : U * Uᴴ * (PX * PZ) = PX * PZ := by
-    refine Matrix.toLin'.injective (LinearMap.ext fun w => ?_)
-    rw [Matrix.toLin'_apply, Matrix.toLin'_apply, ← mulVec_mulVec]
+    refine Matrix.mulVecLin_injective (LinearMap.ext fun w => ?_)
+    rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, ← mulVec_mulVec]
     obtain ⟨φ, hφ⟩ := (hrange ((PX * PZ) *ᵥ w)).1 ⟨by
       rw [mulVec_mulVec, ← Matrix.mul_assoc, hX], by
       rw [mulVec_mulVec, hcomm, ← Matrix.mul_assoc, hZ]⟩

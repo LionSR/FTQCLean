@@ -196,7 +196,6 @@ theorem star_measVec (θ : ℝ) (s : Bool) (a : Fin 2) : star (measVec θ s a) =
   · simp only [measVec, measCovec, Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_zero,
       star_mul', star_s2, hc]
     congr 2
-    simp [sgn, Complex.conj_ofReal]
 
 /-- One step of measurement-based computation: entangle the qubit in state `ψ` with a fresh
 `|+⟩` by a controlled-`Z` gate, then measure it in the basis `measVec θ`, with outcome `s`. -/

@@ -112,6 +112,7 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
 set_option synthInstance.maxSize 4096 in
 set_option maxHeartbeats 400000 in
 -- The proof carries the large failure statement of the blocks through a long arithmetic argument.
+set_option linter.longDeclaration false in
 /-- **Gottesman's block architecture with single-shot decoding, for any family.** Let `F` be a
 `SingleShotCSSFamily` with degree bound `D`, rate `R` and overhead constant `Ω`. Fix gate degrees
 `a, d ≥ 1`, a schedule depth `S`, a composite-fault structure `(s, K')`, a rate

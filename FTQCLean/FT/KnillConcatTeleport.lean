@@ -101,7 +101,7 @@ theorem edRecord_eq {n : ℕ} (l : Symp (Pos n) F2) (b : Branch n) :
 theorem ideal_mem {n : ℕ} {l : Symp (Pos n) F2} (hl : l ∈ N n) (b : Branch n) :
     (b.2.ρ₀ : Symp (Pos n) F2) + l ∈ N n := by
   have h : ∀ v ∈ Symp.dual (concatV n), v ∈ N n := fun v hv => by rwa [dual_concatV] at hv
-  exact (N n).add_mem (h _ b.2.ρ₀.2) hl
+  exact (N n).add_mem (h _ b.2.ρ₀.property) hl
 
 /-- **The teleportation is accepted exactly when the record fault is in the normalizer**: the
 syndrome check of the concatenated code is the hierarchical error detection of the record

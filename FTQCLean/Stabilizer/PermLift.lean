@@ -123,7 +123,7 @@ private theorem f2_natCast_eq_zero_iff (n : ℕ) : (n : F2) = 0 ↔ Even n := by
 private theorem f2_add_eq_zero_iff (a b : F2) : a + b = 0 ↔ a = b := by
   revert a b; decide
 
-private theorem rank_submatrix_equiv {K m n m' n' : Type*} [Field K] [Fintype n] [Fintype n']
+private theorem rank_submatrix_equiv {K m n m' n' : Type*} [Field K] [Finite n] [Finite n']
     (H : Matrix m n K) (e₁ : m' ≃ m) (e₂ : n' ≃ n) :
     (H.submatrix e₁ e₂).rank = H.rank := by
   refine le_antisymm (Matrix.rank_submatrix_le H e₁ e₂) ?_
@@ -150,7 +150,7 @@ theorem CSSCode.zDistance_le_of_anticomm {ρX ρZ ι : Type*} [Fintype ρX] [Fin
     rw [dotProduct_comm, hdot] at h0
     exact one_ne_zero h0
   exact iInf_le (fun y : {y : ι → F2 // y ∈ (CSSCode.ofCheck HX HZ h).C_X.dual ∧
-      y ∉ (CSSCode.ofCheck HX HZ h).C_Z} => (hammingNorm y.1 : ℕ∞)) ⟨z, hzmem, hznot⟩
+      y ∉ (CSSCode.ofCheck HX HZ h).C_Z} => (hammingNorm y.val : ℕ∞)) ⟨z, hzmem, hznot⟩
 
 /-! ### Panteleev–Kalachev lifted product CSS codes (`2012.04068v2`) -/
 
@@ -903,7 +903,7 @@ theorem blockMatrix_mul_transpose_eq_zero_iff {ρX ρZ κ ι : Type*} [Fintype �
     exact congrFun (congrFun h (i, x)) (k, z)
   · intro h
     ext ⟨i, x⟩ ⟨k, z⟩
-    simp [h i k]
+    simp [-Matrix.sum_apply, h i k]
 
 /-- Exact Hamming weight of row `(i, x)` of `blockMatrix M`. -/
 theorem hammingNorm_row_blockMatrix {ρ κ ι : Type*} [Fintype κ] [Fintype ι]
@@ -1456,8 +1456,9 @@ theorem sum_blockRow_allApm (A : Fin J → κ → AffinePerm P) (i : Fin J) (q :
 /-- **All-APM rank redundancy:** any `Fin J × κ` all-APM block matrix over `ZMod P` has at least
 `J - 1` linearly independent row dependencies (the sums of pairs of block-rows vanish), so
 `rank H + (J - 1) ≤ J * P`. -/
-theorem rank_allApm_add_le [Fintype κ] (A : Fin J → κ → AffinePerm P) :
+theorem rank_allApm_add_le [Finite κ] (A : Fin J → κ → AffinePerm P) :
     (blockMatrix fun i j => (A i j).toMatrix).rank + (J - 1) ≤ J * P := by
+  have := Fintype.ofFinite κ
   cases J with
   | zero =>
     have h1 := LinearCode.finrank_ofCheck_add_rank
@@ -1673,7 +1674,7 @@ private theorem boolToF2_testBit_listXor (l : List ℕ) (k : ℕ) :
 selecting `r` rows `sel : Fin r → Fin J × ZMod P` and assigning a bitmask `rMask q` to each
 qubit `q`, if for every selected row `t` the XOR of `rMask (j, (A i j).eval x)` over all block
 columns `j ∈ cols` equals `2 ^ t.val`, then `r ≤ H.rank`. -/
-theorem rank_allApm_ge_of_bitmask_rightInv {J P r : ℕ} [NeZero P] {κ : Type*} [Fintype κ]
+theorem rank_allApm_ge_of_bitmask_rightInv {J P r : ℕ} [NeZero P] {κ : Type*} [Finite κ]
     (A : Fin J → κ → AffinePerm P) (cols : List κ) (hnd : cols.Nodup)
     (hmem : ∀ j : κ, j ∈ cols) (sel : Fin r → Fin J × ZMod P)
     (rMask : κ × ZMod P → ℕ)
@@ -1681,6 +1682,7 @@ theorem rank_allApm_ge_of_bitmask_rightInv {J P r : ℕ} [NeZero P] {κ : Type*}
       listXor (cols.map fun j => rMask (j, (A (sel t).1 j).eval (sel t).2)) = 2 ^ t.val) :
     r ≤ (blockMatrix fun i j => (A i j).toMatrix).rank := by
   classical
+  have := Fintype.ofFinite κ
   set H := blockMatrix fun i j => (A i j).toMatrix
   let Hsub : Matrix (Fin r) (κ × ZMod P) F2 := H.submatrix sel id
   let R : Matrix (κ × ZMod P) (Fin r) F2 :=

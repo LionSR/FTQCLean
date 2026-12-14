@@ -723,7 +723,7 @@ theorem map_codeSpace_colKron_iff (hW : ∀ j, W j ∈ Matrix.unitaryGroup (β �
         rw [← map_mul, inv_mul_cancel, map_one]
       rw [hc2 j, PauliAut.mul_apply, PauliAut.inner_apply, map_mul, map_mul, Matrix.smul_mul,
         Matrix.mul_smul, Matrix.mul_assoc, h0]
-      congr 1
+      refine congrArg _ ?_
       simp only [Matrix.mul_assoc]
       rw [← Matrix.mul_assoc (toMatrix (q j)⁻¹), hqq, Matrix.one_mul]
     obtain ⟨hC', hconj⟩ := Clifford.exists_conjAut_eq_of_forall_mul_eq

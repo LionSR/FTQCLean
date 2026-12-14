@@ -628,7 +628,7 @@ theorem teleCircuit_blocks_isFTBlockGate (S : StabCode ι) {t : ℕ} (hd : S.Dis
     F.toLogicalFrame (fun p => by rw [hF]; rfl) (fun p => by rw [hF]; rfl) z
   exact (F₀.toIdealDecoder z₀ hMin₀ hd).isFTBlockGate_of_isFTGate
     (F.toIdealDecoder z hMin (distGE_blockPower hd m)) hc henc
-    (C : Matrix.unitaryGroup (Fin m × lam → F2) ℂ).2
+    (C : Matrix.unitaryGroup (Fin m × lam → F2) ℂ).property
     (teleCircuit_blocks_isFTGate S hd m F z hMin C mx mz hK a)
 
 /-- The logical `CNOT` from the logical qubit `j` of block `0` to the logical qubit `j'` of

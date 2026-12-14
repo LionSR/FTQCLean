@@ -100,7 +100,7 @@ theorem mem_detectable_iff_forall_projMatrix_mulVec {Q : QCode n} {E : Matrix n 
       rw [Matrix.mulVecLin_apply, ← mulVec_mulVec]
       exact Q.projMatrix_mulVec_mem _
     obtain ⟨c, hc⟩ := LinearMap.exists_eq_smul_id_of_forall_exists_smul f fun ψ ↦ by
-      obtain ⟨c, hc⟩ := h ψ ψ.2
+      obtain ⟨c, hc⟩ := h ψ ψ.property
       exact ⟨c, Subtype.ext hc⟩
     refine ⟨c, fun ψ hψ φ hφ ↦ ?_⟩
     have h := congrArg Subtype.val (LinearMap.congr_fun hc ⟨φ, hφ⟩)

@@ -1323,7 +1323,7 @@ theorem bornLaw_aux (ψ : (ι → F2) → ℂ) (y : ι → F2) :
       rw [hs, sum_norm_proj_pst, Finset.prod_eq_one fun p _ => hu p, mul_one, hC, hF, norm_fr,
         wv_k, hy]
       congr 1
-      exact Finset.prod_congr rfl fun p _ => ite_eq_left p.1.2
+      exact Finset.prod_congr rfl fun p _ => ite_eq_left p.1.isLt
     · rw [zero_mul]
   rw [Finset.sum_congr rfl fun m _ => key m, ← Finset.sum_mul, sum_weights, one_mul]
 

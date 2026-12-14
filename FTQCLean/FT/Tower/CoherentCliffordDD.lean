@@ -209,7 +209,7 @@ include hX hZ hZX
 omit [NormedAlgebra ℂ 𝔸] [CompleteSpace 𝔸] [NormOneClass 𝔸] [CStarRing 𝔸] hZ hZX in
 theorem star_eq_of_mul_self : star (X : 𝔸) = X :=
   calc star (X : 𝔸) = star (X : 𝔸) * ((X : 𝔸) * X) := by rw [hX, mul_one]
-    _ = X := by rw [← mul_assoc, Unitary.star_mul_self_of_mem X.2, one_mul]
+    _ = X := by rw [← mul_assoc, Unitary.star_mul_self_of_mem X.property, one_mul]
 
 omit [NormedAlgebra ℂ 𝔸] [CompleteSpace 𝔸] [NormOneClass 𝔸] [CStarRing 𝔸] hZX in
 /-- **The twirl over the frames**: `Π(x) = (x + X x X) + Z (x + X x X) Z`. -/
@@ -279,7 +279,7 @@ theorem norm_pulsed_le_dd [Nontrivial 𝔸] [StarModule ℂ 𝔸] {F : Bool → 
         (NormedSpace.exp_mem_unitary_of_mem_skewAdjoint hx)]
     rw [pulsedEvolution]
     have hp : ‖(ddPulse X Z a : 𝔸)‖ ≤ 1 :=
-      (CStarRing.norm_of_mem_unitary (ddPulse X Z a).2).le
+      (CStarRing.norm_of_mem_unitary (ddPulse X Z a).property).le
     calc _ ≤ ‖pulsedEvolution (ddPulse X Z) F Hf τ w l‖ *
           (‖(ddPulse X Z a : 𝔸)‖ * ‖freeEvolution (F a) w‖ * ‖freeEvolution Hf τ‖) := by
           refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
@@ -663,7 +663,7 @@ theorem qX_coupling [Nontrivial H] (q : Q) :
       ‖(qX L H q : CoherentTower.Op (Cfg L Q) H)‖ ≤ 1 :=
   ⟨star_eq_of_mul_self (qX_mul_self q), qX_mem_qloc q,
     star_eq_of_mul_self (X := qZ L H q) (qZ_mul_self q), qZ_mem_qloc q,
-    (CStarRing.norm_of_mem_unitary (qX L H q).2).le⟩
+    (CStarRing.norm_of_mem_unitary (qX L H q).property).le⟩
 
 /-- `Z_a Z_b = Z_b Z_a`. -/
 theorem qZ_mul_qZ_comm (a b : Q) :
@@ -687,7 +687,7 @@ theorem zz_coupling [Nontrivial H] (a b : Q) :
   refine ⟨?_, Subalgebra.mul_mem _ (qloc_mono (by simp) (qZ_mem_qloc a))
     (qloc_mono (by simp) (qZ_mem_qloc b)), ?_⟩
   · rw [IsSelfAdjoint, star_mul, sa, sb, qZ_mul_qZ_comm]
-  · exact (CStarRing.norm_of_mem_unitary ((qZ L H a) * (qZ L H b)).2).le
+  · exact (CStarRing.norm_of_mem_unitary ((qZ L H a) * (qZ L H b)).property).le
 
 end Instances
 

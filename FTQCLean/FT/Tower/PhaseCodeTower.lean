@@ -64,7 +64,7 @@ only, write their own records only, and keep the parity of a block when fault-fr
 theorem ecs_x (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ s : PSt (PQ P) (PSite P),
     (∀ q, (q ∉ qs ∨ ¬BitTower.IsLink (skel P) (l, q)) →
       bw (run (ftBasis P β) (ecsOf P l qs) F ω s) q = bw s q) ∧
-    (∀ l', (∀ (k : Lnk P) e, k.1.1 = l → k.1.2 ∈ qs → l' ≠ pe P k e) →
+    (∀ l', (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ qs → l' ≠ pe P k e) →
       (run (ftBasis P β) (ecsOf P l qs) F ω s).r l' = s.r l') ∧
     ∀ q ∈ qs, ∀ hk : BitTower.IsLink (skel P) (l, q), (∀ e, F (pe P ⟨(l, q), hk⟩ e) = 0) →
       par3 (bw (run (ftBasis P β) (ecsOf P l qs) F ω s) q) = par3 (bw s q)
@@ -81,7 +81,8 @@ theorem ecs_x (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ s : PSt (PQ P) (PSit
       ecProg P ⟨(l, q₀), h⟩ else []) F ω s
     obtain ⟨i1, i2, i3⟩ := ecs_x l qs hnd.2 s1
     have hfirst : (∀ q, q ≠ q₀ → bw s1 q = bw s q) ∧
-        (∀ l', (∀ (k : Lnk P) e, k.1.1 = l → k.1.2 = q₀ → l' ≠ pe P k e) → s1.r l' = s.r l') := by
+        (∀ l', (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 = q₀ → l' ≠ pe P k e) →
+          s1.r l' = s.r l') := by
       by_cases hl : BitTower.IsLink (skel P) (l, q₀)
       · have e1 : s1 = run (ftBasis P β) (ecProg P ⟨(l, q₀), hl⟩) F ω s := by
           simp only [s1, dite_eq_left hl]
@@ -434,7 +435,7 @@ noncomputable def badB (C : Circuit Out) (Φ : Finset (PSite C.prog ⊕ PSite C.
 omit [Fintype Out] [DecidableEq Out] in
 theorem cutBy_eq (C : Circuit Out) (Φ : Finset (PSite C.prog ⊕ PSite C.prog)) (j : C.L) :
     (wir C.nodup).cutBy (Le := Fin 11) (Lg := fun _ => Fin 7) (fun _ _ U => critB Φ U)
-      (flat C Φ) j = fun k => decide (k.1.1 = j ∧ k.cons ∈ badB C Φ) := by
+      (flat C Φ) j = fun k => decide (k.val.1 = j ∧ k.cons ∈ badB C Φ) := by
   funext k
   rw [Bool.eq_iff_iff, DagExRec.Wiring.cutBy_eq_true_iff, decide_eq_true_iff]
   rfl
@@ -443,40 +444,40 @@ omit [Fintype Out] [DecidableEq Out] in
 /-- A good location: its truncated exRec does not meet the criterion. -/
 theorem not_crit (C : Circuit Out) {Φ : Finset (PSite C.prog ⊕ PSite C.prog)} {j : C.L}
     (hj : j ∉ badB C Φ) : ¬critB Φ ((wir C.nodup).faultsIn (flat C Φ) j
-      fun k => decide (k.1.1 = j ∧ k.cons ∈ badB C Φ)) := by
+      fun k => decide (k.val.1 = j ∧ k.cons ∈ badB C Φ)) := by
   rw [← cutBy_eq]
   exact fun h => hj ((wir C.nodup).mem_badBy_iff.mpr h)
 
 theorem mem_faultsIn (C : Circuit Out) {Φ : Finset (PSite C.prog ⊕ PSite C.prog)}
     (F : (CSSTower.biased (pft C)).Real Φ) {j : C.L} {s : PSite C.prog}
-    (hs : InB C.nodup (badB C Φ) j s) (hF : F.1 s ≠ 0) :
+    (hs : InB C.nodup (badB C Φ) j s) (hF : F.val s ≠ 0) :
     s ∈ (wir C.nodup).faultsIn (flat C Φ) j
-      fun k => decide (k.1.1 = j ∧ k.cons ∈ badB C Φ) := by
+      fun k => decide (k.val.1 = j ∧ k.cons ∈ badB C Φ) := by
   refine mem_filter.mpr ⟨?_, hs⟩
   by_contra hn
-  exact hF ((F.2 s).2 (fun h => hn (mem_image.2 ⟨_, h, rfl⟩))
+  exact hF ((F.property s).2 (fun h => hn (mem_image.2 ⟨_, h, rfl⟩))
     (fun h => hn (mem_image.2 ⟨_, h, rfl⟩)))
 
 /-- **Good exRecs carry at most one phase fault** in the Z picture. -/
 theorem goodZ_of (C : Circuit Out) {Φ : Finset (PSite C.prog ⊕ PSite C.prog)}
     (F : (CSSTower.biased (pft C)).Real Φ) :
-    GoodZ C.nodup (badB C Φ) fun s => (F.1 s).2 := by
+    GoodZ C.nodup (badB C Φ) fun s => (F.val s).2 := by
   intro j hj s₁ s₂ h₁ h₂ f₁ f₂
   have hc := not_crit C hj
   simp only [critB, not_or, not_le] at hc
-  have m : ∀ {s}, InB C.nodup (badB C Φ) j s → (F.1 s).2 ≠ 0 → s ∈ _ := fun hs fs =>
+  have m : ∀ {s}, InB C.nodup (badB C Φ) j s → (F.val s).2 ≠ 0 → s ∈ _ := fun hs fs =>
     mem_faultsIn C F hs fun h => fs (by simp [h])
   exact Finset.card_le_one.mp (Nat.lt_succ_iff.mp hc.1) _ (m h₁ f₁) _ (m h₂ f₂)
 
 /-- **Good exRecs carry no non-phase fault**: the X picture is fault-free there. -/
 theorem goodX_of (C : Circuit Out) {Φ : Finset (PSite C.prog ⊕ PSite C.prog)}
     (F : (CSSTower.biased (pft C)).Real Φ) :
-    GoodX C.nodup (badB C Φ) fun s => (F.1 s).1 := by
+    GoodX C.nodup (badB C Φ) fun s => (F.val s).1 := by
   intro j hj s hs
   by_contra hf
   have hr : Sum.inr s ∈ Φ := by
     by_contra hn
-    exact hf ((F.2 s).1 hn)
+    exact hf ((F.property s).1 hn)
   have hc := not_crit C hj
   simp only [critB, not_or] at hc
   exact hc.2 ⟨s, mem_faultsIn C F hs fun h => hf (by simp [h]), hr⟩
@@ -557,8 +558,8 @@ noncomputable def phaseReduction (C : Circuit Out) :
   sim {Φ} F := by
     obtain ⟨G, hG, h, hout⟩ := exists_sim C (goodZ_of C F) (goodX_of C F)
     refine ⟨⟨G, hG⟩, ?_⟩
-    change lawOf (C.outcome G) = lawOf ((pft C).outcome F.1)
-    have e : (pft C).outcome F.1 = fun ω : PSite C.prog → Bool =>
+    change lawOf (C.outcome G) = lawOf ((pft C).outcome F.val)
+    have e : (pft C).outcome F.val = fun ω : PSite C.prog → Bool =>
         C.outcome G (phHom C.prog C.basis ω + h) := funext hout
     rw [e]
     exact (lawOf_comp_add (phHom C.prog C.basis) (phHom_surjective _) h (C.outcome G)).symm

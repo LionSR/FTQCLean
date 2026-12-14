@@ -857,7 +857,7 @@ Hamming weight of a mechanism vector `f : Λ.Mech → F2` satisfying `(dem c δ 
 (and `⊤` when no logical fault exists). -/
 noncomputable def faultMinWt {ι D O : Type*} [Fintype ι] [DecidableEq ι] [Fintype D] [Fintype O]
     (c : FlatCircuit ι) (δ : DetectorData c D O) (Λ : FaultModel c) : ℕ∞ :=
-  ⨅ f : {f : Λ.Mech → F2 // (dem c δ Λ).IsLogical f}, (hammingNorm f.1 : ℕ∞)
+  ⨅ f : {f : Λ.Mech → F2 // (dem c δ Λ).IsLogical f}, (hammingNorm f.val : ℕ∞)
 
 /-- `d ≤ faultMinWt c δ Λ` if and only if the DEM has distance at least `d` as a `DistProblem`. -/
 theorem le_faultMinWt_iff {ι D O : Type*} [Fintype ι] [DecidableEq ι] [Fintype D] [Fintype O]
@@ -874,7 +874,7 @@ theorem faultMinWt_le_of_isLogical {ι D O : Type*} [Fintype ι] [DecidableEq ι
     [Fintype D] [Fintype O] {c : FlatCircuit ι} {δ : DetectorData c D O} {Λ : FaultModel c}
     {f : Λ.Mech → F2} (hf : (dem c δ Λ).IsLogical f) :
     faultMinWt c δ Λ ≤ hammingNorm f :=
-  iInf_le (fun g : {g : Λ.Mech → F2 // (dem c δ Λ).IsLogical g} => (hammingNorm g.1 : ℕ∞)) ⟨f, hf⟩
+  iInf_le (fun g : {g : Λ.Mech → F2 // (dem c δ Λ).IsLogical g} => (hammingNorm g.val : ℕ∞)) ⟨f, hf⟩
 
 /-! ### Correctness of syndrome decoding and Peierls thresholds via the DEM -/
 

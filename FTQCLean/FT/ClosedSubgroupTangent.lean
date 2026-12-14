@@ -137,7 +137,7 @@ private theorem norm_pow_sub_pow_le' {R : Type*} [NormedRing R] {X Y : R}
 private theorem tendsto_exp_smul_sub_one_div' (B : Matrix n n ℂ) {ε : ℕ → ℝ}
     (hε : ∀ k, 0 < ε k) (hε0 : Tendsto ε atTop (𝓝 0)) :
     Tendsto (fun k ↦ (ε k)⁻¹ • (NormedSpace.exp (ε k • B) - 1)) atTop (𝓝 B) := by
-  have _ : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.complete ℂ (Matrix n n ℂ)
+  have _ : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℂ (Matrix n n ℂ)
   have hderiv : HasDerivAt (fun s : ℝ ↦ NormedSpace.exp (s • B)) B 0 := by
     simpa [NormedSpace.exp_zero] using hasDerivAt_exp_smul_const (𝕂 := ℝ) B 0
   have hslope : Tendsto (fun s : ℝ ↦ s⁻¹ • (NormedSpace.exp (s • B) - 1)) (𝓝[≠] 0) (𝓝 B) := by
@@ -152,7 +152,7 @@ private theorem tendsto_exp_smul_sub_one_div' (B : Matrix n n ℂ) {ε : ℕ →
 private theorem tendsto_exp_smul_one (B : Matrix n n ℂ) {ε : ℕ → ℝ}
     (hε0 : Tendsto ε atTop (𝓝 0)) :
     Tendsto (fun k ↦ NormedSpace.exp (ε k • B)) atTop (𝓝 1) := by
-  have _ : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.complete ℂ (Matrix n n ℂ)
+  have _ : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℂ (Matrix n n ℂ)
   simpa [zero_smul, NormedSpace.exp_zero] using (hε0.smul_const B).exp
 
 /-- The Lie–Trotter difference quotient: `(exp(εX) exp(εY) - 1) / ε → X + Y`. -/
@@ -178,7 +178,7 @@ private theorem tendsto_pow_floor_exp' {u Bseq : ℕ → Matrix n n ℂ} {B : Ma
     (hu_eq : ∀ k, u k = 1 + ε k • Bseq k)
     (hB : Tendsto Bseq atTop (𝓝 B)) (hBs : Bᴴ = -B) (ht : 0 ≤ t) :
     Tendsto (fun k ↦ (u k) ^ ⌊t / ε k⌋₊) atTop (𝓝 (NormedSpace.exp (t • B))) := by
-  have _ : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.complete ℂ (Matrix n n ℂ)
+  have _ : CompleteSpace (Matrix n n ℂ) := FiniteDimensional.completeSpace ℂ (Matrix n n ℂ)
   let m : ℕ → ℕ := fun k ↦ ⌊t / ε k⌋₊
   let Y : ℕ → Matrix n n ℂ := fun k ↦ NormedSpace.exp (ε k • B)
   have hY_pow : ∀ k, Y k ^ m k = NormedSpace.exp (((m k : ℝ) * ε k) • B) := fun k ↦ by
@@ -252,7 +252,7 @@ theorem exists_mem_exp_of_tangent {K : Subgroup (Matrix.unitaryGroup n ℂ)}
         (u k : Matrix n n ℂ) ^ ⌊s / ε k⌋₊ := fun k ↦ by simp
     simp_rw [hpow]
     refine tendsto_pow_floor_exp' (Bseq := fun k ↦ (ε k)⁻¹ • ((u k : Matrix n n ℂ) - 1))
-      (fun k ↦ (u k).2) hε hε0 (fun k ↦ ?_) hB hBs hs
+      (fun k ↦ (u k).property) hε hε0 (fun k ↦ ?_) hB hBs hs
     rw [smul_inv_smul₀ (hε k).ne', add_sub_cancel]
   rcases le_total 0 t with ht | ht
   · exact hpos t ht
@@ -299,14 +299,15 @@ theorem mem_lieAlgebra_iff {K : Subgroup (Matrix.unitaryGroup n ℂ)} {X : Matri
 
 /-- A unitary matrix is a unit of the matrix ring. -/
 theorem isUnit_coe (g : Matrix.unitaryGroup n ℂ) : IsUnit (g : Matrix n n ℂ) :=
-  ⟨⟨g, (g : Matrix n n ℂ)ᴴ, mul_conjTranspose_self' g.2, conjTranspose_mul_self' g.2⟩, rfl⟩
+  ⟨⟨g, (g : Matrix n n ℂ)ᴴ, mul_conjTranspose_self' g.property,
+    conjTranspose_mul_self' g.property⟩, rfl⟩
 
 /-- `exp(g X g†) = g exp(X) g†` for a unitary `g`. -/
 theorem exp_conj_unitary (g : Matrix.unitaryGroup n ℂ) (X : Matrix n n ℂ) :
     NormedSpace.exp ((g : Matrix n n ℂ) * X * (g : Matrix n n ℂ)ᴴ) =
       (g : Matrix n n ℂ) * NormedSpace.exp X * (g : Matrix n n ℂ)ᴴ := by
   have hinv : (g : Matrix n n ℂ)⁻¹ = (g : Matrix n n ℂ)ᴴ :=
-    Matrix.inv_eq_left_inv (conjTranspose_mul_self' g.2)
+    Matrix.inv_eq_left_inv (conjTranspose_mul_self' g.property)
   rw [← hinv]
   exact Matrix.exp_conj _ X (isUnit_coe g)
 
@@ -351,7 +352,7 @@ theorem isClosed_phaseClass [Nonempty n] (h : Matrix.unitaryGroup n ℂ) :
     constructor
     · rintro ⟨c, hc⟩ i j
       change _ = _
-      rw [hc, Matrix.smul_mul, mul_conjTranspose_self' h.2]
+      rw [hc, Matrix.smul_mul, mul_conjTranspose_self' h.property]
       by_cases hij : i = j
       · subst hij; simp
       · simp [hij]
@@ -365,19 +366,19 @@ theorem isClosed_phaseClass [Nonempty n] (h : Matrix.unitaryGroup n ℂ) :
         rw [hW' i j, Matrix.smul_apply, Matrix.one_apply]
         split_ifs <;> simp
       calc (W : Matrix n n ℂ) = (W : Matrix n n ℂ) * ((h : Matrix n n ℂ)ᴴ * h) := by
-            rw [conjTranspose_mul_self' h.2, Matrix.mul_one]
+            rw [conjTranspose_mul_self' h.property, Matrix.mul_one]
         _ = ((W : Matrix n n ℂ) * (h : Matrix n n ℂ)ᴴ) * h := (Matrix.mul_assoc _ _ _).symm
         _ = _ := by rw [hsc, Matrix.smul_mul, Matrix.one_mul]
   rw [hset]
   refine isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_eq ?_ ?_
   · have hc : Continuous fun W : Matrix.unitaryGroup n ℂ ↦
         (W : Matrix n n ℂ) * (h : Matrix n n ℂ)ᴴ :=
-      continuous_subtype_val.matrix_mul continuous_const
+      continuous_subtypeVal.matrix_mul continuous_const
     exact (continuous_apply j).comp ((continuous_apply i).comp hc)
   · split_ifs
     · have hc : Continuous fun W : Matrix.unitaryGroup n ℂ ↦
           (W : Matrix n n ℂ) * (h : Matrix n n ℂ)ᴴ :=
-        continuous_subtype_val.matrix_mul continuous_const
+        continuous_subtypeVal.matrix_mul continuous_const
       exact (continuous_apply a).comp ((continuous_apply a).comp hc)
     · exact continuous_const
 
@@ -412,7 +413,7 @@ theorem not_finiteModPhases_of_pow [Nonempty n] {S : Set (Matrix.unitaryGroup n 
   have hc0 : ∀ k, c k ≠ 0 := fun k h0 ↦ by
     have h1 := hc k
     rw [h0, zero_smul] at h1
-    have h2 := conjTranspose_mul_self' (U ^ k).2
+    have h2 := conjTranspose_mul_self' (U ^ k).property
     rw [h1, Matrix.conjTranspose_zero, Matrix.zero_mul] at h2
     exact zero_ne_one h2
   -- Both are phase multiples of the same unitary.
@@ -428,7 +429,7 @@ theorem not_finiteModPhases_of_pow [Nonempty n] {S : Set (Matrix.unitaryGroup n 
       ((U ^ (b - a) : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) *
         ((U ^ a : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) := by
     rw [hsplit, Submonoid.coe_mul]
-  have hUa := mul_conjTranspose_self' (U ^ a).2
+  have hUa := mul_conjTranspose_self' (U ^ a).property
   calc ((U ^ (b - a) : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ)
       = ((U ^ (b - a) : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) *
           (((U ^ a : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) *
@@ -536,7 +537,7 @@ theorem exists_mem_lieAlgebra_of_not_finiteModPhases [Nonempty n]
     (fun x y ↦ ¬ ∃ c : ℂ, (y : Matrix n n ℂ) = c • (x : Matrix n n ℂ)) hseq
   -- Step 2: a convergent subsequence, and quotients of consecutive terms.
   obtain ⟨M₀, hM₀, φ, hφ, hφt⟩ := (EastinKnill.isCompact_unitaryGroup n).tendsto_subseq
-    (x := fun k ↦ (g k : Matrix n n ℂ)) (fun k ↦ (g k).2)
+    (x := fun k ↦ (g k : Matrix n n ℂ)) (fun k ↦ (g k).property)
   let v : ℕ → Matrix.unitaryGroup n ℂ := fun k ↦ g (φ (k + 1)) * (g (φ k))⁻¹
   have hvK : ∀ k, v k ∈ K := fun k ↦ mul_mem (hgK _) (inv_mem (hgK _))
   have hvcoe : ∀ k, (v k : Matrix n n ℂ) = (g (φ (k + 1)) : Matrix n n ℂ) *
@@ -556,7 +557,7 @@ theorem exists_mem_lieAlgebra_of_not_finiteModPhases [Nonempty n]
     refine ⟨c, ?_⟩
     calc (g (φ (k + 1)) : Matrix n n ℂ)
         = (g (φ (k + 1)) : Matrix n n ℂ) * ((g (φ k) : Matrix n n ℂ)ᴴ * g (φ k)) := by
-          rw [conjTranspose_mul_self' (g (φ k)).2, Matrix.mul_one]
+          rw [conjTranspose_mul_self' (g (φ k)).property, Matrix.mul_one]
       _ = (v k : Matrix n n ℂ) * g (φ k) := by rw [hvcoe, Matrix.mul_assoc]
       _ = c • (g (φ k) : Matrix n n ℂ) := by rw [hc, Matrix.smul_mul, Matrix.one_mul]
   -- Step 3: normalise the phase so that the trace is real.
@@ -648,7 +649,7 @@ theorem exists_mem_lieAlgebra_of_not_finiteModPhases [Nonempty n]
       (continuous_id.matrix_conjTranspose.tendsto _).comp hψt
     have hzero : ∀ k, (A k)ᴴ + A k + ε k • ((A k)ᴴ * A k) = 0 := fun k ↦ by
       have hu1 : (w k : Matrix n n ℂ)ᴴ * (w k : Matrix n n ℂ) = 1 :=
-        conjTranspose_mul_self' (w k).2
+        conjTranspose_mul_self' (w k).property
       rw [hw_eq k, Matrix.conjTranspose_add, Matrix.conjTranspose_one,
         Matrix.conjTranspose_smul, star_trivial, Matrix.add_mul, Matrix.mul_add, Matrix.mul_add,
         Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,

@@ -136,18 +136,18 @@ variable {Loc Out : Type*} [Fintype Out]
 /-- **The circuit restricted to an error class**: its realizations are those of the class. -/
 def restrict (N : NoisyCircuit Loc Out) (𝓔 : ErrorClass N) : NoisyCircuit Loc Out where
   Real Φ := {r : N.Real Φ // 𝓔.mem r}
-  out r := N.out r.1
+  out r := N.out r.val
   ideal := N.ideal
-  isProbDist_out r := N.isProbDist_out r.1
+  isProbDist_out r := N.isProbDist_out r.val
   isProbDist_ideal := N.isProbDist_ideal
-  out_empty r := N.out_empty r.1
+  out_empty r := N.out_empty r.val
 
 @[simp]
 theorem restrict_ideal (N : NoisyCircuit Loc Out) (𝓔 : ErrorClass N) :
     (N.restrict 𝓔).ideal = N.ideal := rfl
 
 theorem restrict_out (N : NoisyCircuit Loc Out) (𝓔 : ErrorClass N) {Φ : Finset Loc}
-    (r : (N.restrict 𝓔).Real Φ) : (N.restrict 𝓔).out r = N.out r.1 := rfl
+    (r : (N.restrict 𝓔).Real Φ) : (N.restrict 𝓔).out r = N.out r.val := rfl
 
 end NoisyCircuit
 
@@ -162,7 +162,7 @@ def lift {𝓔 : ErrorClass N} (ν : AdvNoise (N.restrict 𝓔) I) : AdvNoise N 
   w_nonneg := ν.w_nonneg
   w_sum := ν.w_sum
   path := ν.path
-  real i := (ν.real i).1
+  real i := (ν.real i).val
   rate := ν.rate
   sum_superset_le := ν.sum_superset_le
 
@@ -195,7 +195,7 @@ theorem toRestrict_rate (ν : AdvNoise N I) (𝓔 : ErrorClass N) (h : ∀ i, �
 /-- A noise of a class is a noise of every larger class. -/
 def widen {𝓔 𝓔' : ErrorClass N} (h : 𝓔 ≤ 𝓔') (ν : AdvNoise (N.restrict 𝓔) I) :
     AdvNoise (N.restrict 𝓔') I :=
-  ν.lift.toRestrict 𝓔' fun i => h _ (ν.real i).2
+  ν.lift.toRestrict 𝓔' fun i => h _ (ν.real i).property
 
 @[simp]
 theorem widen_out {𝓔 𝓔' : ErrorClass N} (h : 𝓔 ≤ 𝓔') (ν : AdvNoise (N.restrict 𝓔) I) :
@@ -219,7 +219,7 @@ def restrict (R : LevelReduction N₁ N₀) (𝓔 : ErrorClass N₁) :
     LevelReduction (N₁.restrict 𝓔) N₀ where
   bad := R.bad
   malignant := R.malignant
-  sim r := R.sim r.1
+  sim r := R.sim r.val
   exists_disjoint_witness := R.exists_disjoint_witness
 
 /-- A level reduction from a class to a class is one from the class to all faults. -/
@@ -228,7 +228,7 @@ def unrestrict {𝓔₁ : ErrorClass N₁} {𝓔₀ : ErrorClass N₀}
     LevelReduction (N₁.restrict 𝓔₁) N₀ where
   bad := R.bad
   malignant := R.malignant
-  sim r := let h := R.sim r; ⟨h.choose.1, h.choose_spec⟩
+  sim r := let h := R.sim r; ⟨h.choose.val, h.choose_spec⟩
   exists_disjoint_witness := R.exists_disjoint_witness
 
 /-- A level reduction for a class is one for every smaller class. -/
@@ -236,7 +236,7 @@ def anti {𝓔 𝓔' : ErrorClass N₁} (h : 𝓔 ≤ 𝓔') (R : LevelReduction
     LevelReduction (N₁.restrict 𝓔) N₀ where
   bad := R.bad
   malignant := R.malignant
-  sim r := R.sim ⟨r.1, h _ r.2⟩
+  sim r := R.sim ⟨r.val, h _ r.property⟩
   exists_disjoint_witness := R.exists_disjoint_witness
 
 end LevelReduction
@@ -263,7 +263,7 @@ theorem faultTolerantIn_univ (N₁ : NoisyCircuit Loc₁ Out) (N₀ : NoisyCircu
     FaultTolerantIn N₁ N₀ (ErrorClass.univ N₁) (ErrorClass.univ N₀) t A :=
   ⟨{ bad := R.bad
      malignant := R.malignant
-     sim := fun r => let h := R.sim r.1; ⟨⟨h.choose, trivial⟩, h.choose_spec⟩
+     sim := fun r => let h := R.sim r.val; ⟨⟨h.choose, trivial⟩, h.choose_spec⟩
      exists_disjoint_witness := R.exists_disjoint_witness }, E, hE, hA⟩
 
 /-- Fault tolerance relative to a class is inherited by smaller classes at the top. -/
@@ -273,7 +273,7 @@ theorem FaultTolerantIn.anti {N₁ : NoisyCircuit Loc₁ Out} {N₀ : NoisyCircu
   obtain ⟨R, E, hE, hA⟩ := hFT
   exact ⟨{ bad := R.bad
            malignant := R.malignant
-           sim := fun r => R.sim ⟨r.1, h _ r.2⟩
+           sim := fun r => R.sim ⟨r.val, h _ r.property⟩
            exists_disjoint_witness := R.exists_disjoint_witness }, E, hE, hA⟩
 
 end FaultTolerantIn
@@ -362,14 +362,14 @@ section Classes
 
 /-- **Phase-only faults**: the fault of every location has no `X` part (no `X` or `Y` error and no
 flip of a `Z` measurement), only `Z` errors and flips of `X` measurements. -/
-def phaseOnly (C : Circuit Out) : ErrorClass (noisy C) := ⟨fun F => ∀ l, (F.1 l).1 = 0⟩
+def phaseOnly (C : Circuit Out) : ErrorClass (noisy C) := ⟨fun F => ∀ l, (F.val l).1 = 0⟩
 
 /-- **Bit-flip-only faults**: the fault of every location has no `Z` part. -/
-def bitOnly (C : Circuit Out) : ErrorClass (noisy C) := ⟨fun F => ∀ l, (F.1 l).2 = 0⟩
+def bitOnly (C : Circuit Out) : ErrorClass (noisy C) := ⟨fun F => ∀ l, (F.val l).2 = 0⟩
 
 /-- Only the fault-free realizations are both phase-only and bit-flip-only. -/
 theorem eq_zero_of_mem_phaseOnly_of_mem_bitOnly (C : Circuit Out) {Φ : Finset C.L}
-    (F : (noisy C).Real Φ) (h₁ : (phaseOnly C).mem F) (h₂ : (bitOnly C).mem F) : F.1 = 0 :=
+    (F : (noisy C).Real Φ) (h₁ : (phaseOnly C).mem F) (h₂ : (bitOnly C).mem F) : F.val = 0 :=
   funext fun l => Prod.ext (h₁ l) (h₂ l)
 
 /-- **The unconditional threshold for phase-only noise on CSS circuits** (the Steane tower, for
@@ -404,17 +404,17 @@ part only if `inr l` is in `Φ`. -/
 noncomputable def biased (C : Circuit Out) : NoisyCircuit (C.L ⊕ C.L) Out where
   Real Φ := {F : C.L → Fault //
     ∀ l, (Sum.inr l ∉ Φ → (F l).1 = 0) ∧ (Sum.inl l ∉ Φ → Sum.inr l ∉ Φ → F l = 0)}
-  out F := lawOf (C.outcome F.1)
+  out F := lawOf (C.outcome F.val)
   ideal := lawOf (C.outcome 0)
   isProbDist_out _ := isProbDist_lawOf _
   isProbDist_ideal := isProbDist_lawOf _
   out_empty F := by
-    have : F.1 = 0 := funext fun l => (F.2 l).2 (notMem_empty _) (notMem_empty _)
-    change lawOf (C.outcome F.1) = _
+    have : F.val = 0 := funext fun l => (F.property l).2 (notMem_empty _) (notMem_empty _)
+    change lawOf (C.outcome F.val) = _
     rw [this]
 
 theorem biased_out (C : Circuit Out) {Φ : Finset (C.L ⊕ C.L)} (F : (biased C).Real Φ) :
-    (biased C).out F = lawOf (C.outcome F.1) := rfl
+    (biased C).out F = lawOf (C.outcome F.val) := rfl
 
 /-- **Biased noise reduces to Pauli noise**: a location of `C` is faulty when it has a fault of
 either kind, and its malignant sets are its phase fault and its other fault. -/
@@ -422,7 +422,7 @@ noncomputable def biasedReduction (C : Circuit Out) : LevelReduction (biased C) 
   bad Φ := Φ.image (Sum.elim id id)
   malignant L := {{Sum.inl L}, {Sum.inr L}}
   sim {Φ} F := by
-    refine ⟨⟨F.1, fun l hl => (F.2 l).2 (fun h => hl (mem_image.2 ⟨_, h, rfl⟩))
+    refine ⟨⟨F.val, fun l hl => (F.property l).2 (fun h => hl (mem_image.2 ⟨_, h, rfl⟩))
       fun h => hl (mem_image.2 ⟨_, h, rfl⟩)⟩, rfl⟩
   exists_disjoint_witness Φ := by
     refine ⟨fun L => if Sum.inl L ∈ Φ then {Sum.inl L} else {Sum.inr L}, fun L hL => ?_,

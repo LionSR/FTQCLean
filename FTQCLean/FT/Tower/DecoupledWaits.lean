@@ -201,7 +201,7 @@ theorem star_bitX (q : Q) : star (bitX K H q : Op (St Q K) H) = bitX K H q :=
           ((bitX K H q : Op (St Q K) H) * (bitX K H q : Op (St Q K) H)) := by
         rw [bitX_mul_self, mul_one]
     _ = bitX K H q := by
-        rw [← mul_assoc, Unitary.star_mul_self_of_mem (bitX K H q).2, one_mul]
+        rw [← mul_assoc, Unitary.star_mul_self_of_mem (bitX K H q).property, one_mul]
 
 theorem star_bitZ (q : Q) : star (bitZ K H q : Op (St Q K) H) = bitZ K H q :=
   calc star (bitZ K H q : Op (St Q K) H)
@@ -209,7 +209,7 @@ theorem star_bitZ (q : Q) : star (bitZ K H q : Op (St Q K) H) = bitZ K H q :=
           ((bitZ K H q : Op (St Q K) H) * (bitZ K H q : Op (St Q K) H)) := by
         rw [bitZ_mul_self, mul_one]
     _ = bitZ K H q := by
-        rw [← mul_assoc, Unitary.star_mul_self_of_mem (bitZ K H q).2, one_mul]
+        rw [← mul_assoc, Unitary.star_mul_self_of_mem (bitZ K H q).property, one_mul]
 
 /-- `X_q` changes only the bit `q`. -/
 theorem suppBy_bitX (q : Q) : SuppBy (AgreeOff {q}) (bitX K H q : Op (St Q K) H) :=
@@ -460,7 +460,7 @@ theorem norm_pulsed_le [Nontrivial H] (q : Q) {F : Bool → Op (St Q K) H} {Hf :
   | a :: l => by
     rw [pulsedEvolution]
     have hp : ‖(bitPulse K H q a : Op (St Q K) H)‖ ≤ 1 :=
-      (CStarRing.norm_of_mem_unitary (bitPulse K H q a).2).le
+      (CStarRing.norm_of_mem_unitary (bitPulse K H q a).property).le
     calc _ ≤ ‖pulsedEvolution (bitPulse K H q) F Hf τ w l‖ *
           (‖(bitPulse K H q a : Op (St Q K) H)‖ * ‖freeEvolution (F a) w‖ *
             ‖freeEvolution Hf τ‖) := by
@@ -673,8 +673,8 @@ theorem bitX_bitZ_couplings [Nontrivial H] (q q' : Q) :
       ‖(bitX K H q : Op (St Q K) H)‖ ≤ 1 ∧ ‖(bitZ K H q : Op (St Q K) H)‖ ≤ 1 :=
   ⟨suppBy_bitX q, suppBy_agree_of_eq (suppBy_bitZ q),
     (suppBy_bitX q).mono fun _ _ h => h.mono (by simp),
-    (CStarRing.norm_of_mem_unitary (bitX K H q).2).le,
-    (CStarRing.norm_of_mem_unitary (bitZ K H q).2).le⟩
+    (CStarRing.norm_of_mem_unitary (bitX K H q).property).le,
+    (CStarRing.norm_of_mem_unitary (bitZ K H q).property).le⟩
 
 end Instances
 

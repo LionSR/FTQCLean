@@ -149,7 +149,7 @@ no such element, that is, when the stabilizer encodes no qubit.
 phases times elements of `S` only, and the book does not say what the distance is. Here it is
 `⊤`, in agreement with `QCode.distance` for codes of dimension one. -/
 noncomputable def distance (S : StabCode ι) : ℕ∞ :=
-  ⨅ v : {v : Symp ι F2 // v ∈ Symp.dual S.hat ∧ v ∉ S.hat}, (Symp.weight v.1 : ℕ∞)
+  ⨅ v : {v : Symp ι F2 // v ∈ Symp.dual S.hat ∧ v ∉ S.hat}, (Symp.weight v.val : ℕ∞)
 
 /-- The distance condition in the symplectic space. -/
 theorem distGE_iff_symp {S : StabCode ι} {d : ℕ} :
@@ -222,7 +222,7 @@ theorem distance_eq_top_iff {S : StabCode ι} : S.distance = ⊤ ↔ S.numLogica
   · intro h
     exact le_antisymm (fun v hv => by_contra fun hn => h.false ⟨v, hv, hn⟩) S.hat_le_dual
   · intro h
-    exact ⟨fun v => v.2.2 (h.le v.2.1)⟩
+    exact ⟨fun v => v.property.2 (h.le v.property.1)⟩
 
 /-- A stabilizer that encodes at least one qubit has an element of the dual of its classes that
 is not one of its classes. -/
@@ -245,12 +245,12 @@ theorem exists_weight_eq_distance {S : StabCode ι} (h : S.numLogical ≠ 0) :
     ∃ P ∈ S.normalizer, P.toSymp ∉ S.hat ∧ (P.weight : ℕ∞) = S.distance := by
   have := nonempty_of_numLogical_ne_zero h
   obtain ⟨v, hv⟩ := ciInf_mem fun v : {v : Symp ι F2 // v ∈ Symp.dual S.hat ∧ v ∉ S.hat} =>
-    (Symp.weight v.1 : ℕ∞)
-  refine ⟨GenPauli.ofSymp v.1, ?_, ?_, ?_⟩
+    (Symp.weight v.val : ℕ∞)
+  refine ⟨GenPauli.ofSymp v.val, ?_, ?_, ?_⟩
   · rw [mem_normalizer_iff_toSymp, GenPauli.toSymp_ofSymp]
-    exact v.2.1
+    exact v.property.1
   · rw [GenPauli.toSymp_ofSymp]
-    exact v.2.2
+    exact v.property.2
   · rw [GenPauli.weight_def, GenPauli.toSymp_ofSymp, distance, ← hv]
 
 /-- Conjugation by a Pauli operator does not change the distance. -/

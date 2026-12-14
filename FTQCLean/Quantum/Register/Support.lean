@@ -53,6 +53,6 @@ theorem isSupportedOn_one [Fintype ι] [∀ i, DecidableEq (X i)] (S : Finset ι
     · by_cases hv : v ∈ S
       · rw [h1 v hv, h2 v hv, h]
       · exact h3 v hv
-  simp only [one_apply, h]
+  simp only [Matrix.one_apply, h]
 
 end ManyBody

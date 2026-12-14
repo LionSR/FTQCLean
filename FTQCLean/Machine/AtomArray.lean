@@ -570,25 +570,25 @@ theorem isMonotoneProductMoveOn_iff {r c : ℕ} {α β : Type*} [Preorder α] [P
       exact hg h2
   · rintro ⟨hrow, hcol, hrmono, hcmono⟩
     let rowWit : ∀ i : {i : Fin r // i ∈ S.image Prod.fst},
-        {p : Fin r × Fin c // p ∈ S ∧ p.1 = i.1} := fun i =>
-      have h : ∃ p, p ∈ S ∧ p.1 = i.1 := Finset.mem_image.mp i.2
+        {p : Fin r × Fin c // p ∈ S ∧ p.1 = i.val} := fun i =>
+      have h : ∃ p, p ∈ S ∧ p.1 = i.val := Finset.mem_image.mp i.property
       ⟨Classical.choose h, Classical.choose_spec h⟩
     let colWit : ∀ j : {j : Fin c // j ∈ S.image Prod.snd},
-        {p : Fin r × Fin c // p ∈ S ∧ p.2 = j.1} := fun j =>
-      have h : ∃ p, p ∈ S ∧ p.2 = j.1 := Finset.mem_image.mp j.2
+        {p : Fin r × Fin c // p ∈ S ∧ p.2 = j.val} := fun j =>
+      have h : ∃ p, p ∈ S ∧ p.2 = j.val := Finset.mem_image.mp j.property
       ⟨Classical.choose h, Classical.choose_spec h⟩
-    refine ⟨fun i => (φ (rowWit i).1).1, fun j => (φ (colWit j).1).2, ?_, ?_, fun p hp => ?_⟩
+    refine ⟨fun i => (φ (rowWit i).val).1, fun j => (φ (colWit j).val).2, ?_, ?_, fun p hp => ?_⟩
     · intro i₁ i₂ hij
-      exact hrmono _ (rowWit i₁).2.1 _ (rowWit i₂).2.1
-        (by rw [(rowWit i₁).2.2, (rowWit i₂).2.2]; exact hij)
+      exact hrmono _ (rowWit i₁).property.1 _ (rowWit i₂).property.1
+        (by rw [(rowWit i₁).property.2, (rowWit i₂).property.2]; exact hij)
     · intro j₁ j₂ hij
-      exact hcmono _ (colWit j₁).2.1 _ (colWit j₂).2.1
-        (by rw [(colWit j₁).2.2, (colWit j₂).2.2]; exact hij)
+      exact hcmono _ (colWit j₁).property.1 _ (colWit j₂).property.1
+        (by rw [(colWit j₁).property.2, (colWit j₂).property.2]; exact hij)
     · exact Prod.ext
-        (hrow p hp _ (rowWit ⟨p.1, Finset.mem_image_of_mem _ hp⟩).2.1
-          (rowWit ⟨p.1, Finset.mem_image_of_mem _ hp⟩).2.2.symm)
-        (hcol p hp _ (colWit ⟨p.2, Finset.mem_image_of_mem _ hp⟩).2.1
-          (colWit ⟨p.2, Finset.mem_image_of_mem _ hp⟩).2.2.symm)
+        (hrow p hp _ (rowWit ⟨p.1, Finset.mem_image_of_mem _ hp⟩).property.1
+          (rowWit ⟨p.1, Finset.mem_image_of_mem _ hp⟩).property.2.symm)
+        (hcol p hp _ (colWit ⟨p.2, Finset.mem_image_of_mem _ hp⟩).property.1
+          (colWit ⟨p.2, Finset.mem_image_of_mem _ hp⟩).property.2.symm)
 
 /-- On a same-size grid `Fin r × Fin c → Fin r × Fin c`, the only total 2D monotone product move is
 the identity. -/

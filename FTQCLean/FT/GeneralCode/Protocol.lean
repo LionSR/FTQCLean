@@ -193,7 +193,7 @@ def IsUniversal {G₁ G : Type*} (U₁ : G₁ → Matrix L L ℂ) (arity : G →
     ∃ V ∈ Submonoid.closure
         ({M | ∃ (c : Fin N) (g : G₁), M = applyOnBlock c (U₁ g)} ∪
           {M | ∃ (g : G) (f : Fin (arity g) ↪ Fin N), M = applyOnBlocks f (U g)}),
-      ‖V - W.1‖ < ε
+      ‖V - W.val‖ < ε
 
 end Universality
 
@@ -329,8 +329,8 @@ noncomputable def FTProtocol.ideal (D : IdealDecoder C t L) (sw : Option (CodeSw
   gate g := ⟨Unit, fun _ => blockEnc D.enc (Fin g.1) * g.2 * (blockEnc D.enc (Fin g.1))ᴴ,
     fun _ => 0⟩
   gate_ft g _ := D.isFTBlockGate_encode g.2
-  universal N W ε hε := ⟨W.1, Submonoid.subset_closure
-    (Or.inr ⟨⟨N, W.1⟩, Function.Embedding.refl _, (applyOnBlocks_refl _).symm⟩),
+  universal N W ε hε := ⟨W.val, Submonoid.subset_closure
+    (Or.inr ⟨⟨N, W.val⟩, Function.Embedding.refl _, (applyOnBlocks_refl _).symm⟩),
     by rw [sub_self, norm_zero]; exact hε⟩
   storage := ⟨Unit, fun _ => 1, fun _ => 0⟩
   storage_ft _ := D.isFTGate_one

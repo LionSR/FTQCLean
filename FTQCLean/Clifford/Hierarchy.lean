@@ -160,7 +160,7 @@ theorem mem_hierarchy_one_iff_conj_eq_or_neg {U : Matrix.unitaryGroup (ι → F2
     · right
       rw [hanti, neg_mul, mul_inv_cancel_right, toMatrix_neg]
   · intro h
-    exact exists_smul_toMatrix_of_conj_eq_or_neg U.2 h
+    exact exists_smul_toMatrix_of_conj_eq_or_neg U.property h
 
 /-- Level `2` of the Clifford hierarchy is the Clifford group `Clifford ι`. -/
 theorem mem_hierarchy_two_iff {U : Matrix.unitaryGroup (ι → F2) ℂ} :
@@ -559,7 +559,7 @@ theorem mem_hierarchy_three_iff_generators {U : Matrix.unitaryGroup (ι → F2) 
       · have hS : Pauli.toUnitary (Pauli.scalar 1 : Pauli ι) ∈ hierarchy ι 0 :=
           ⟨Complex.I ^ (1 : ZMod 4).val, by rw [Pauli.coe_toUnitary, toMatrix_scalar]⟩
         rw [← commute_of_mem_hierarchy_zero hS U, mul_inv_cancel_right]
-        exact (ofPauli (Pauli.scalar 1)).2
+        exact (ofPauli (Pauli.scalar 1)).property
       · exact hX i
       · exact hZ i
     | one =>
@@ -778,7 +778,7 @@ theorem tGate_mem_hierarchy_three (j : ι) :
           phaseGate i * Pauli.toMatrix (Pauli.X i)
         rw [tGate_mul_toMatrix_X, Matrix.mul_assoc, mul_conjTranspose_self T, Matrix.mul_one]
       rw [hconj]
-      exact mul_mem (phaseGate_mem_clifford i) (ofPauli (Pauli.X i)).2
+      exact mul_mem (phaseGate_mem_clifford i) (ofPauli (Pauli.X i)).property
     · have hconj : T * Pauli.toUnitary (Pauli.X i) * T⁻¹ = Pauli.toUnitary (Pauli.X i) := by
         apply Subtype.ext
         rw [coe_conj_toUnitary]
@@ -786,7 +786,7 @@ theorem tGate_mem_hierarchy_three (j : ι) :
         rw [tGate_mul_toMatrix_X_of_ne hij, Matrix.mul_assoc, mul_conjTranspose_self T,
           Matrix.mul_one]
       rw [hconj]
-      exact (ofPauli (Pauli.X i)).2
+      exact (ofPauli (Pauli.X i)).property
   · have hconj : T * Pauli.toUnitary (Pauli.Z i) * T⁻¹ = Pauli.toUnitary (Pauli.Z i) := by
       apply Subtype.ext
       rw [coe_conj_toUnitary]
@@ -794,7 +794,7 @@ theorem tGate_mem_hierarchy_three (j : ι) :
       rw [tGate_mul_toMatrix_Z_of_any j i, Matrix.mul_assoc, mul_conjTranspose_self T,
         Matrix.mul_one]
     rw [hconj]
-    exact (ofPauli (Pauli.Z i)).2
+    exact (ofPauli (Pauli.Z i)).property
 
 /-- The `T` gate is not in the Clifford group (`T ∈ C_3 \ C_2`). -/
 theorem tGate_notMem_clifford (j : ι) :
@@ -915,7 +915,7 @@ theorem ccz_mem_hierarchy_three {a b c : ι} (hab : a ≠ b) (hac : a ≠ c) (hb
       rw [heq, ccz_mul_toMatrix_X hxy hxz, Matrix.mul_assoc, ccz_conjTranspose, ccz_mul_self,
         Matrix.mul_one]
     rw [hconj]
-    exact mul_mem (ofPauli (Pauli.X x)).2 (cz_mem_clifford hyz)
+    exact mul_mem (ofPauli (Pauli.X x)).property (cz_mem_clifford hyz)
   refine ⟨fun i => ?_, fun i => ?_⟩
   · by_cases hia : i = a
     · subst hia
@@ -935,7 +935,7 @@ theorem ccz_mem_hierarchy_three {a b c : ι} (hab : a ≠ b) (hac : a ≠ c) (hb
             rw [ccz_mul_toMatrix_X_of_ne hia hib hic, Matrix.mul_assoc, ccz_conjTranspose,
               ccz_mul_self, Matrix.mul_one]
           rw [hconj]
-          exact (ofPauli (Pauli.X i)).2
+          exact (ofPauli (Pauli.X i)).property
   · have hconj : G * Pauli.toUnitary (Pauli.Z i) * G⁻¹ = Pauli.toUnitary (Pauli.Z i) := by
       apply Subtype.ext
       rw [coe_conj_toUnitary]
@@ -943,7 +943,7 @@ theorem ccz_mem_hierarchy_three {a b c : ι} (hab : a ≠ b) (hac : a ≠ c) (hb
       rw [ccz_mul_toMatrix_Z a b c i, Matrix.mul_assoc, ccz_conjTranspose, ccz_mul_self,
         Matrix.mul_one]
     rw [hconj]
-    exact (ofPauli (Pauli.Z i)).2
+    exact (ofPauli (Pauli.Z i)).property
 
 /-- The controlled-controlled-`Z` gate on three pairwise distinct qubits is not in the Clifford
 group (`CCZ ∈ C_3 \ C_2`). -/

@@ -208,7 +208,7 @@ theorem sum_conj_tKraus_pmat (hWF : WF σ o) {a b : Q → F2} (ha : ∀ q, ¬ Oc
   rw [sum_conj_tKraus_apply, pmat_apply, pmat_apply, dot_pushF hWF hb]
   by_cases h : u = u' + a
   · have h1 : ∀ q : {q // ¬ Occ σ o q}, u q = u' q := fun q => by
-      rw [h, Pi.add_apply, ha q q.2, add_zero]
+      rw [h, Pi.add_apply, ha q q.property, add_zero]
     have h2 : pushF o u = pushF o u' + pushF o a := by rw [h, pushF_add]
     rw [ite_eq_left h1, ite_eq_left h2, ite_eq_left h]
   · rw [ite_eq_right h]
@@ -292,7 +292,7 @@ have faults. -/
 theorem bornLawI_conv [DecidableEq Out] (hs : SafeWalks σ path) (o₀ : P → Option D.Q)
     (hWF : WF σ o₀) (hocc : OccOK σ o₀ D.prog) (ρ : Matrix (D.Q → F2) (D.Q → F2) ℂ)
     (F' : (conv D σ path).L → Fault) :
-    ∃ G : D.L → Fault, (∀ l, G l ≠ 0 → ∃ y : (conv D σ path).L, y.1.1 = l ∧ F' y ≠ 0) ∧
+    ∃ G : D.L → Fault, (∀ l, G l ≠ 0 → ∃ y : (conv D σ path).L, y.val.1 = l ∧ F' y ≠ 0) ∧
       bornLawI (conv D σ path) (transport σ o₀ ρ) F' = bornLawI D ρ G := by
   classical
   obtain ⟨G, hG, hfr⟩ := exists_frec_conv D σ path F' hs o₀ hocc
@@ -414,7 +414,7 @@ variable {Out : Type} {N : ℕ}
 noncomputable def slotM (C : STower.Circuit Out) (pos : C.Q → Fin N) (z : FQ C.prog) :
     Fin (70 * N) :=
   ⟨70 * pos (regionF C.prog (host C) z) + offF C.prog z, by
-    have h1 := (pos (regionF C.prog (host C) z)).2
+    have h1 := (pos (regionF C.prog (host C) z)).isLt
     have h2 := offF_lt C.prog z
     omega⟩
 
@@ -513,10 +513,10 @@ the sites from the occupancy `o` (`transport`). -/
 noncomputable def convI (lv : ILevel A) (σ : lv.B.Q → P) (path : lv.B.Q → lv.B.Q → List P)
     (o : P → Option lv.B.Q) : ILevel A where
   B := conv lv.B σ path
-  hadK κ y := if y.1.2.1 then lv.hadK κ y.1.1 else false
-  phK κ y := if y.1.2.1 then lv.phK κ y.1.1 else false
+  hadK κ y := if y.val.2.1 then lv.hadK κ y.val.1 else false
+  phK κ y := if y.val.2.1 then lv.phK κ y.val.1 else false
   roK κ r := lv.roK κ fun l => r (mainLab lv.B σ path l)
-  own y := lv.own y.1.1
+  own y := lv.own y.val.1
   inp := transport σ o lv.inp
 
 /-- **The slices of a converted level are the conversions of the slices.** -/
@@ -540,7 +540,7 @@ theorem bornLawI_of_eq {Out' : Type} [DecidableEq Out'] {C C' : STower.Circuit O
 theorem pairwise_conv {Out' : Type} (D : STower.Circuit Out') (σ : D.Q → P)
     (path : D.Q → D.Q → List P) (rk : D.L → ℕ)
     (hs : D.prog.Pairwise fun x y => rk x.1 ≤ rk y.1) :
-    (conv D σ path).prog.Pairwise fun x y => rk x.1.1.1 ≤ rk y.1.1.1 := by
+    (conv D σ path).prog.Pairwise fun x y => rk x.1.val.1 ≤ rk y.1.val.1 := by
   have h : (D.prog.flatMap (rawBlock σ path)).Pairwise fun x y => rk x.1.1 ≤ rk y.1.1 := by
     refine List.pairwise_flatMap.mpr ⟨fun x _ => ?_, ?_⟩
     · refine List.Pairwise.imp_of_mem (R := fun _ _ => True) (fun hy hy' _ => ?_)
@@ -559,13 +559,13 @@ theorem igood_convI {lv : ILevel A} (hg : IGood A lv) (σ : lv.B.Q → P)
     (path : lv.B.Q → lv.B.Q → List P) {o : P → Option lv.B.Q} (hWF : WF σ o) :
     IGood A (convI lv σ path o) where
   flags κ κ' s h := by
-    obtain ⟨h1, h2⟩ := hg.flags κ κ' s.1.1 h
+    obtain ⟨h1, h2⟩ := hg.flags κ κ' s.val.1 h
     refine ⟨?_, ?_⟩
-    · change (if s.1.2.1 then lv.hadK κ s.1.1 else false) =
-        (if s.1.2.1 then lv.hadK κ' s.1.1 else false)
+    · change (if s.val.2.1 then lv.hadK κ s.val.1 else false) =
+        (if s.val.2.1 then lv.hadK κ' s.val.1 else false)
       rw [h1]
-    · change (if s.1.2.1 then lv.phK κ s.1.1 else false) =
-        (if s.1.2.1 then lv.phK κ' s.1.1 else false)
+    · change (if s.val.2.1 then lv.phK κ s.val.1 else false) =
+        (if s.val.2.1 then lv.phK κ' s.val.1 else false)
       rw [h2]
   sorted := pairwise_conv lv.B σ path (fun l => A.rk (lv.own l)) hg.sorted
   ro κ κ' ρ ρ' i hκ hρ := hg.ro κ κ' _ _ i hκ fun t ht => hρ (mainLab lv.B σ path t) ht
@@ -580,21 +580,21 @@ theorem exists_convI_law (lv : ILevel A) (hg : IGood A lv) {σ : lv.B.Q → P}
     (hWF : WF σ o₀) (hocc : OccOK σ o₀ lv.B.prog) {Φ : Finset (convI lv σ path o₀).B.L}
     (G : (anoisyI (convI lv σ path o₀) (igood_convI hg σ path hWF)).Real Φ) :
     ∃ G' : (A.C.L → Bool) → lv.B.L → Fault,
-      (∀ κ l, l ∉ Φ.image (fun y => y.1.1) → G' κ l = 0) ∧
+      (∀ κ l, l ∉ Φ.image (fun y => y.val.1) → G' κ l = 0) ∧
       ∀ κ, bornLawI (lv.slice κ) lv.inp (G' κ) =
-        bornLawI ((convI lv σ path o₀).slice κ) (convI lv σ path o₀).inp (G.1 κ) := by
-  have hS : ∀ κ, ∃ G' : lv.B.L → Fault, (∀ l, l ∉ Φ.image (fun y => y.1.1) → G' l = 0) ∧
+        bornLawI ((convI lv σ path o₀).slice κ) (convI lv σ path o₀).inp (G.val κ) := by
+  have hS : ∀ κ, ∃ G' : lv.B.L → Fault, (∀ l, l ∉ Φ.image (fun y => y.val.1) → G' l = 0) ∧
       bornLawI (lv.slice κ) lv.inp G' =
-        bornLawI ((convI lv σ path o₀).slice κ) (convI lv σ path o₀).inp (G.1 κ) := by
+        bornLawI ((convI lv σ path o₀).slice κ) (convI lv σ path o₀).inp (G.val κ) := by
     intro κ
-    obtain ⟨G', hG', h⟩ := bornLawI_conv (lv.slice κ) σ path hs o₀ hWF hocc lv.inp (G.1 κ)
+    obtain ⟨G', hG', h⟩ := bornLawI_conv (lv.slice κ) σ path hs o₀ hWF hocc lv.inp (G.val κ)
     refine ⟨G', fun l hl => ?_, h.symm.trans (bornLawI_of_eq (slice_convI lv σ path o₀ κ)
-      _ _ HEq.rfl (G.1 κ) (G.1 κ) HEq.rfl)⟩
+      _ _ HEq.rfl (G.val κ) (G.val κ) HEq.rfl)⟩
     by_contra hne
     obtain ⟨y, hy, hFy⟩ := hG' l hne
     by_cases hΦ : y ∈ Φ
     · exact hl (Finset.mem_image.mpr ⟨y, hΦ, hy⟩)
-    · exact hFy (G.2.1 κ y hΦ)
+    · exact hFy (G.property.1 κ y hΦ)
   choose G' hG' hlaw using hS
   exact ⟨G', hG', hlaw⟩
 
@@ -604,13 +604,13 @@ noncomputable def convRefI (lv : ILevel A) (hg : IGood A lv) {σ : lv.B.Q → P}
     (hWF : WF σ o₀) (hocc : OccOK σ o₀ lv.B.prog) :
     LocationRefinement (anoisyI (convI lv σ path o₀) (igood_convI hg σ path hWF))
       (anoisyI lv hg) where
-  parent y := y.1.1
+  parent y := y.val.1
   sim {Φ} G := by
     obtain ⟨G', hG', hlaw⟩ := exists_convI_law lv hg hs o₀ hWF hocc G
-    have he : lv.lawG G' = (convI lv σ path o₀).lawG G.1 := by
+    have he : lv.lawG G' = (convI lv σ path o₀).lawG G.val := by
       funext x
       simp only [ILevel.lawG, hlaw]
-    exact ⟨⟨G', hG', he ▸ G.2.2⟩, he⟩
+    exact ⟨⟨G', hG', he ▸ G.property.2⟩, he⟩
 
 /-- **The conversion keeps the ideal outcome distribution.** -/
 theorem anoisyI_convI_ideal (lv : ILevel A) (hg : IGood A lv) {σ : lv.B.Q → P}
@@ -682,17 +682,17 @@ noncomputable def stepRefM (lv : ILevel A) (hg : IGood A lv) (pos : lv.B.Q → F
     (hpos : Function.Injective pos) :
     LocationRefinement (anoisyI (stepConv lv pos) (igood_stepConv hg pos))
       (anoisyI lv.next hg.next) where
-  parent y := y.1.1
+  parent y := y.val.1
   sim {Φ} G := by
     obtain ⟨G', hG', hlaw⟩ := exists_convI_law (stepM lv) (igood_stepM hg) (safeWalks_strip _)
       _ (wf_occOn _ _) (occOK_ftZ lv.B pos hpos) G
     have hlaw' : ∀ κ, bornLawI (lv.next.slice κ) lv.next.inp (G' κ) =
-        bornLawI ((stepConv lv pos).slice κ) (stepConv lv pos).inp (G.1 κ) :=
+        bornLawI ((stepConv lv pos).slice κ) (stepConv lv pos).inp (G.val κ) :=
       fun κ => (bornLawI_stepM lv κ (G' κ)).symm.trans (hlaw κ)
-    have he : lv.next.lawG G' = (stepConv lv pos).lawG G.1 := by
+    have he : lv.next.lawG G' = (stepConv lv pos).lawG G.val := by
       funext x
       simp only [ILevel.lawG, hlaw']
-    exact ⟨⟨G', hG', he ▸ G.2.2⟩, he⟩
+    exact ⟨⟨G', hG', he ▸ G.property.2⟩, he⟩
 
 /-- **The blocks of a local step have at most `7 (70 r + 70) + 1` locations** if the level has
 range `r`. -/
@@ -803,7 +803,7 @@ decoding the logical record in time order and applying the gates chosen on it. -
 theorem mtower_physLaw_statDist_le (X : MPlaced A) {r₀ : ℕ} (h0 : RangeOK X.pos X.lv.B.prog r₀)
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ thresholdRate (localConst r₀) 1) (l : ℕ)
     (ν : AdvNoise (snoisy (mtower X l).lv.B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    totalVariationDistance (fun x => ∑ i, ν.w i * (mtower X l).lv.physLaw (ν.real i).1 x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (mtower X l).lv.physLaw (ν.real i).val x)
         (anoisyI X.lv X.good).ideal ≤ Fintype.card X.lv.B.L *
       (thresholdRate (localConst r₀) 1 * (p / thresholdRate (localConst r₀) 1) ^ (2 ^ l)) := by
   have hg := (mtower X l).good
@@ -812,7 +812,7 @@ theorem mtower_physLaw_statDist_le (X : MPlaced A) {r₀ : ℕ} (h0 : RangeOK X.
       w_nonneg := ν.w_nonneg
       w_sum := ν.w_sum
       path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).1, fun _ => (ν.real i).2, by
+      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
         rw [ILevel.lawG_const hg]; exact ILevel.isProbDist_physLaw hg _⟩
       rate := ν.rate
       sum_superset_le := ν.sum_superset_le }
@@ -820,7 +820,7 @@ theorem mtower_physLaw_statDist_le (X : MPlaced A) {r₀ : ℕ} (h0 : RangeOK X.
   convert h using 2
   funext x
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [anoisyI_out_const (mtower X l).lv hg (ν'.real i) (ν.real i).1 rfl]
+  rw [anoisyI_out_const (mtower X l).lv hg (ν'.real i) (ν.real i).val rfl]
 
 end Tower
 
@@ -882,7 +882,7 @@ theorem localize_magic_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) �
     (hp : p ≤ 1 / 708971684445) (l : ℕ)
     (ν : AdvNoise (snoisy (mtower (mlocalized A hρ pos) l).lv.B) I) (hν : ∀ L, ν.rate L ≤ p) :
     totalVariationDistance (fun x => ∑ i, ν.w i * (mtower (mlocalized A hρ pos) l).lv.physLaw
-        (ν.real i).1 x)
+        (ν.real i).val x)
         (A.adaptLaw ρ) ≤ Fintype.card (mlocalized A hρ pos).lv.B.L *
       (1 / 708971684445 * (p / (1 / 708971684445)) ^ (2 ^ l)) := by
   have h := mtower_physLaw_statDist_le (mlocalized A hρ pos) (rangeOK_mlocalized hρ pos) hp0

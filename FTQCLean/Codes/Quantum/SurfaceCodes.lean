@@ -100,7 +100,7 @@ private theorem enat_eq_of_forall_natCast_le_iff {a b : ℕ∞}
   le_antisymm (enat_le_of_forall_natCast_le fun d hd => (h d).1 hd)
     (enat_le_of_forall_natCast_le fun d hd => (h d).2 hd)
 
-private theorem rank_submatrix_equiv {K m n m' n' : Type*} [Field K] [Fintype n] [Fintype n']
+private theorem rank_submatrix_equiv {K m n m' n' : Type*} [Field K] [Finite n] [Finite n']
     (H : Matrix m n K) (e₁ : m' ≃ m) (e₂ : n' ≃ n) :
     (H.submatrix e₁ e₂).rank = H.rank := by
   refine le_antisymm (Matrix.rank_submatrix_le H e₁ e₂) ?_
@@ -380,7 +380,7 @@ theorem ofCheck_rotHX_transpose_eq_bot (m : ℕ) :
   have hzero : ∀ (j : ℕ) (hj : j < m) (a : Fin (2 * m + 2)), u (a, ⟨j, hj⟩) = 0 := by
     intro j
     induction j using Nat.strong_induction_on with
-    | h j ih =>
+    | ind j ih =>
       intro hj
       have hodd : ∀ a : Fin (2 * m + 2), a.val % 2 = 1 → u (a, ⟨j, hj⟩) = 0 := by
         intro a ha
@@ -635,20 +635,20 @@ theorem dotProduct_rotZLog_eq_one_of_notMem_C_X (m : ℕ)
     (hx : x ∈ (rotatedSurfaceCode m).C_Z.dual) (hnot : x ∉ (rotatedSurfaceCode m).C_X) :
     x ⬝ᵥ rotZLog m = 1 := by
   let φ : (rotatedSurfaceCode m).C_Z.dual →ₗ[F2] F2 :=
-    { toFun := fun v => v.1 ⬝ᵥ rotZLog m
-      map_add' := fun v w => add_dotProduct v.1 w.1 (rotZLog m)
-      map_smul' := fun c v => smul_dotProduct c v.1 (rotZLog m) }
+    { toFun := fun v => v.val ⬝ᵥ rotZLog m
+      map_add' := fun v w => add_dotProduct v.val w.val (rotZLog m)
+      map_smul' := fun c v => smul_dotProduct c v.val (rotZLog m) }
   let K : Submodule F2 (rotatedSurfaceCode m).C_Z.dual :=
     (rotatedSurfaceCode m).C_X.comap (rotatedSurfaceCode m).C_Z.dual.subtype
   have hKle : K ≤ LinearMap.ker φ := by
     intro v hv
     rw [LinearMap.mem_ker]
-    change v.1 ⬝ᵥ rotZLog m = 0
+    change v.val ⬝ᵥ rotZLog m = 0
     have hz : rotZLog m ∈ (rotatedSurfaceCode m).C_X.dual := by
       rw [rotatedSurfaceCode, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator,
         LinearCode.mem_ofCheck]
       exact rotHX_mulVec_rotZLog m
-    exact LinearCode.mem_dual.1 hz v.1 hv
+    exact LinearCode.mem_dual.1 hz v.val hv
   have hXmem : rotXLog m ∈ (rotatedSurfaceCode m).C_Z.dual := by
     rw [rotatedSurfaceCode, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
       LinearCode.mem_ofCheck]
@@ -741,7 +741,7 @@ theorem rotatedSurfaceCode_xDistance (m : ℕ) :
   calc (rotatedSurfaceCode m).xDistance
       ≤ (hammingNorm (rotXLog m) : ℕ∞) :=
         iInf_le (fun x : {x // x ∈ (rotatedSurfaceCode m).C_Z.dual ∧
-          x ∉ (rotatedSurfaceCode m).C_X} => (hammingNorm x.1 : ℕ∞)) ⟨rotXLog m, hXmem, hXnot⟩
+          x ∉ (rotatedSurfaceCode m).C_X} => (hammingNorm x.val : ℕ∞)) ⟨rotXLog m, hXmem, hXnot⟩
     _ = 2 * m + 1 := by rw [hammingNorm_rotXLog]; norm_cast
 
 /-- `90°` rotation symmetry between `ZDistGE` and `XDistGE` of `rotatedSurfaceCode m`. -/
@@ -1974,7 +1974,7 @@ private theorem finrank_symp_supported {ι : Type*} (C : Finset ι) :
   classical
   let e : (Symp.supported (C : Set ι) : Submodule F2 (Symp ι F2)) ≃ₗ[F2]
       ({i // i ∈ C} → F2) × ({i // i ∈ C} → F2) :=
-    { toFun := fun v => (fun i => Symp.x v.1 i.1, fun i => Symp.z v.1 i.1)
+    { toFun := fun v => (fun i => Symp.x v.val i.val, fun i => Symp.z v.val i.val)
       map_add' := fun _ _ => Prod.ext rfl rfl
       map_smul' := fun _ _ => Prod.ext rfl rfl
       invFun := fun p =>
@@ -1985,9 +1985,9 @@ private theorem finrank_symp_supported {ι : Type*} (C : Finset ι) :
         apply Subtype.ext
         apply Symp.ext_xz <;> funext i <;> by_cases hi : i ∈ C
         · simp [hi]
-        · simp [hi, (v.2 i hi).1]
+        · simp [hi, (v.property i hi).1]
         · simp [hi]
-        · simp [hi, (v.2 i hi).2]
+        · simp [hi, (v.property i hi).2]
       right_inv := fun p => Prod.ext (funext fun ⟨i, hi⟩ => by simp [hi])
         (funext fun ⟨i, hi⟩ => by simp [hi]) }
   rw [e.finrank_eq, Module.finrank_prod, Module.finrank_fintype_fun_eq_card,
@@ -2023,7 +2023,7 @@ theorem numLogical_le_card_of_correctsErasure {ι : Type*} [Fintype ι]
     rw [StabCode.rank] at hr
     omega
   let resC : U →ₗ[F2] (Symp.supported (C : Set ι) : Submodule F2 (Symp ι F2)) :=
-    { toFun := fun u => ⟨Symp.restrict (C : Set ι) u.1, Symp.restrict_mem_supported _ _⟩
+    { toFun := fun u => ⟨Symp.restrict (C : Set ι) u.val, Symp.restrict_mem_supported _ _⟩
       map_add' := fun u v => Subtype.ext (map_add _ _ _)
       map_smul' := fun c u => Subtype.ext (map_smul _ _ _) }
   have hker_le : (LinearMap.ker resC).map U.subtype ≤ S.hat ⊓ U := by

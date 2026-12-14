@@ -164,11 +164,11 @@ def ValidEC (k : Lnk P) (r : Site P → Bool) : Prop :=
   eSyn P o k 0 r = 0 ∧ eSyn P o k 1 r = 0
 
 theorem trEC_est_self (k : Lnk P) (r : Site P → Bool) (tr : TrZ Q L) :
-    (trEC P o k r tr).est k.1.2 = ecEst (eSyn P o k 0 r) (eSyn P o k 1 r) (tr.est k.1.2) := by
+    (trEC P o k r tr).est k.val.2 = ecEst (eSyn P o k 0 r) (eSyn P o k 1 r) (tr.est k.val.2) := by
   unfold trEC ecEst
   split_ifs <;> simp
 
-theorem trEC_est_ne (k : Lnk P) (r : Site P → Bool) (tr : TrZ Q L) {q : Q} (hq : q ≠ k.1.2) :
+theorem trEC_est_ne (k : Lnk P) (r : Site P → Bool) (tr : TrZ Q L) {q : Q} (hq : q ≠ k.val.2) :
     (trEC P o k r tr).est q = tr.est q := by
   unfold trEC
   split_ifs <;> simp [Function.update_of_ne hq]
@@ -191,17 +191,17 @@ the frame is kept and the records are valid; with at most one fault a codeword i
 within one error. It acts on its data block, its ancillas and its records only. -/
 theorem ec_x (k : Lnk P) (s : PSt (BQ P) (Site P)) (tr : TrZ Q L) (r' : Site P → Bool)
     (hr : ∀ e, r' (es P k e) = (run (ftBasis P β o) (ecProg P k) F ω s).r (es P k e)) :
-    (∀ q', q' ≠ k.1.2 → bw (run (ftBasis P β o) (ecProg P k) F ω s) q' = bw s q') ∧
-    (∀ q', q' ≠ k.1.2 → (trEC P o k r' tr).est q' = tr.est q') ∧
+    (∀ q', q' ≠ k.val.2 → bw (run (ftBasis P β o) (ecProg P k) F ω s) q' = bw s q') ∧
+    (∀ q', q' ≠ k.val.2 → (trEC P o k r' tr).est q' = tr.est q') ∧
     (trEC P o k r' tr).reg = tr.reg ∧
     (∀ l', (∀ e, l' ≠ es P k e) → (run (ftBasis P β o) (ecProg P k) F ω s).r l' = s.r l') ∧
     (EClean F k →
-      Exact3 (cw o (run (ftBasis P β o) (ecProg P k) F ω s) (trEC P o k r' tr) k.1.2)
-        (maj3 (cw o s tr k.1.2)) ∧
-      (tr.est k.1.2 = 0 → synW (lp o (bw s k.1.2)) = 0 →
-        (trEC P o k r' tr).est k.1.2 = 0 ∧ ValidEC o k r')) ∧
-    (SingleOn F (es P k) → ∀ x, Exact3 (cw o s tr k.1.2) x →
-      Near3 (cw o (run (ftBasis P β o) (ecProg P k) F ω s) (trEC P o k r' tr) k.1.2) x) := by
+      Exact3 (cw o (run (ftBasis P β o) (ecProg P k) F ω s) (trEC P o k r' tr) k.val.2)
+        (maj3 (cw o s tr k.val.2)) ∧
+      (tr.est k.val.2 = 0 → synW (lp o (bw s k.val.2)) = 0 →
+        (trEC P o k r' tr).est k.val.2 = 0 ∧ ValidEC o k r')) ∧
+    (SingleOn F (es P k) → ∀ x, Exact3 (cw o s tr k.val.2) x →
+      Near3 (cw o (run (ftBasis P β o) (ecProg P k) F ω s) (trEC P o k r' tr) k.val.2) x) := by
   have hβ : ∀ e, ftBasis P β o (es P k e) = ecBasisL o e := fun _ => rfl
   set s1 := run (ftBasis P β o) (rProg P k 0) F ω s
   have hs : run (ftBasis P β o) (ecProg P k) F ω s = run (ftBasis P β o) (rProg P k 1) F ω s1 := by
@@ -220,8 +220,8 @@ theorem ec_x (k : Lnk P) (s : PSt (BQ P) (Site P)) (tr : TrZ Q L) (r' : Site P �
     exact absurd he' (by decide)
   have hr1 : eSyn P o k 1 r' = rSyn o 1 (fun e => s2.r (es P k e)) :=
     eSyn_congr k 1 fun e _ => hr e
-  set u := lp o (bw s k.1.2)
-  have hfin : lp o (bw s2 k.1.2) = u + eRd o 0 (F ∘ es P k) + eRd o 1 (F ∘ es P k) := by
+  set u := lp o (bw s k.val.2)
+  have hfin : lp o (bw s2 k.val.2) = u + eRd o 0 (F ∘ es P k) + eRd o 1 (F ∘ es P k) := by
     rw [b1, a1]
   have hest := trEC_est_self (o := o) k r' tr
   refine ⟨fun q' hq' => by rw [b3 q' hq', a3 q' hq'], fun q' hq' => trEC_est_ne k r' tr hq',
@@ -234,7 +234,7 @@ theorem ec_x (k : Lnk P) (s : PSt (BQ P) (Site P)) (tr : TrZ Q L) (r' : Site P �
       hr1.trans ((b2 fun e _ => hc e).trans (by rw [a1, z0, add_zero]))
     unfold cw
     rw [hfin, z0, z1, add_zero, add_zero, hest, σ0, σ1]
-    refine ⟨ec_clean u (tr.est k.1.2), fun ht hu => ⟨?_, σ0.trans hu, σ1.trans hu⟩⟩
+    refine ⟨ec_clean u (tr.est k.val.2), fun ht hu => ⟨?_, σ0.trans hu, σ1.trans hu⟩⟩
     rw [ht, hu, ecEst_zero]
   · unfold cw at hx ⊢
     rw [hfin, hest]
@@ -248,7 +248,7 @@ theorem ec_x (k : Lnk P) (s : PSt (BQ P) (Site P)) (tr : TrZ Q L) (r' : Site P �
       have σ1 : eSyn P o k 1 r' = synW (u + eRd o 0 (F ∘ es P k)) :=
         hr1.trans ((b2 c1).trans (by rw [a1]))
       rw [z1, add_zero, σ1]
-      exact ec_single0 u (tr.est k.1.2) _ _ x hx sg
+      exact ec_single0 u (tr.est k.val.2) _ _ x hx sg
     · have c0 : ∀ e : ELab, e.1.1 = 0 → F (es P k e) = 0 := fun e he => he₀ e fun h' => by
         rw [h', h] at he
         exact absurd he (by decide)
@@ -257,21 +257,21 @@ theorem ec_x (k : Lnk P) (s : PSt (BQ P) (Site P)) (tr : TrZ Q L) (r' : Site P �
         he₀ e hne
       have σ0 : eSyn P o k 0 r' = synW u := hr0.trans (a2 c0)
       rw [z0, add_zero, σ0]
-      exact ec_single1 u (tr.est k.1.2) _ _ x hx sg
+      exact ec_single1 u (tr.est k.val.2) _ _ x hx sg
 
-theorem ec_ne_of_snd_ne {k k' : Lnk P} (h : k.1.2 ≠ k'.1.2) (e e' : ELab) :
+theorem ec_ne_of_snd_ne {k k' : Lnk P} (h : k.val.2 ≠ k'.val.2) (e e' : ELab) :
     es P k e ≠ es P k' e' := fun he => h (by rw [(DagExRec.Site.ec_injective2 he).1])
 
 /-- **The EC gadgets of the outgoing links of `l`**, on its qubits `qs`: each acts as `ec_x` on
 its block, and nothing else changes. -/
 theorem ecs_x (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ (s : PSt (BQ P) (Site P)) (tr : TrZ Q L)
-    (r' : Site P → Bool), (∀ (k : Lnk P) e, k.1.1 = l → k.1.2 ∈ qs →
+    (r' : Site P → Bool), (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ qs →
       r' (es P k e) = (run (ftBasis P β o) (ecsOf P l qs) F ω s).r (es P k e)) →
     (∀ q, (q ∉ qs ∨ ¬BitTower.IsLink (skel P) (l, q)) →
       bw (run (ftBasis P β o) (ecsOf P l qs) F ω s) q = bw s q ∧
         (trEcs P o l r' tr qs).est q = tr.est q) ∧
     (trEcs P o l r' tr qs).reg = tr.reg ∧
-    (∀ l', (∀ (k : Lnk P) e, k.1.1 = l → k.1.2 ∈ qs → l' ≠ es P k e) →
+    (∀ l', (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ qs → l' ≠ es P k e) →
       (run (ftBasis P β o) (ecsOf P l qs) F ω s).r l' = s.r l') ∧
     ∀ q ∈ qs, ∀ hk : BitTower.IsLink (skel P) (l, q),
       (EClean F ⟨(l, q), hk⟩ →
@@ -299,7 +299,7 @@ theorem ecs_x (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ (s : PSt (BQ P) (Sit
     obtain ⟨i1, i2, i3, i4⟩ := ecs_x l qs hnd.2 s1 tr1 r' fun k e hk hq => by
       rw [hr k e hk (List.mem_cons_of_mem _ hq), hrun]
     have hfirst : (∀ q, q ≠ q₀ → bw s1 q = bw s q ∧ tr1.est q = tr.est q) ∧ tr1.reg = tr.reg ∧
-        (∀ l', (∀ (k : Lnk P) e, k.1.1 = l → k.1.2 = q₀ → l' ≠ es P k e) →
+        (∀ l', (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 = q₀ → l' ≠ es P k e) →
           s1.r l' = s.r l') := by
       by_cases hl : BitTower.IsLink (skel P) (l, q₀)
       · have e1 : s1 = run (ftBasis P β o) (ecProg P ⟨(l, q₀), hl⟩) F ω s := by
@@ -309,7 +309,7 @@ theorem ecs_x (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ (s : PSt (BQ P) (Sit
           s tr r' fun e => by
             rw [hr _ e rfl List.mem_cons_self, hrun, ← e1]
             exact (i3 _ fun k e' hk hq => ec_ne_of_snd_ne (k := ⟨(l, q₀), hl⟩) (k' := k)
-              (fun he => hnd.1 (by rw [show q₀ = k.1.2 from he]; exact hq)) e e').trans rfl
+              (fun he => hnd.1 (by rw [show q₀ = k.val.2 from he]; exact hq)) e e').trans rfl
         rw [e1, e2]
         exact ⟨fun q hq => ⟨c1 q hq, c2 q hq⟩, c3, fun l' hl' => c4 l' fun e => hl' _ e rfl rfl⟩
       · have e1 : s1 = s := by simp only [s1, dite_eq_right hl]; rfl
@@ -349,7 +349,7 @@ theorem ecs_x (l : L) : ∀ (qs : List Q), qs.Nodup → ∀ (s : PSt (BQ P) (Sit
           s tr r' fun e => by
             rw [hr _ e rfl List.mem_cons_self, hrun, ← e1]
             exact (i3 _ fun k e' hk' hq' => ec_ne_of_snd_ne (k := ⟨(l, q), hk⟩) (k' := k)
-              (fun he => hnd.1 (by rw [show q = k.1.2 from he]; exact hq')) e e').trans rfl
+              (fun he => hnd.1 (by rw [show q = k.val.2 from he]; exact hq')) e e').trans rfl
         rw [hj2]
         rw [e1, e2]
         exact ⟨c5, c6⟩
@@ -389,7 +389,7 @@ variable [Fintype L]
 abbrev badS (hP : (P.map Prod.fst).Nodup) (Φ : Finset (Site P)) : Finset L :=
   (wir hP).bad (Le := ELab) (Lg := fun _ => GLab) 1 Φ
 
-theorem inS_trail {l : L} {k : Lnk P} (hk : k.1.1 = l) (hc : k.cons ∉ badS hP Φ) (e : ELab) :
+theorem inS_trail {l : L} {k : Lnk P} (hk : k.val.1 = l) (hc : k.cons ∉ badS hP Φ) (e : ELab) :
     InS hP Φ l (es P k e) := by
   refine ((wir hP).inExRec_ec (Lg := fun _ => GLab) l _ k e).mpr (Or.inr ⟨by simpa using hk, ?_⟩)
   cases h : (wir hP).cutOf 1 Φ l k with
@@ -428,11 +428,11 @@ theorem part_excl (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS hP
 variable (F) in
 /-- The leading EC gadgets of `j` on the qubit `q` are fault-free. -/
 def LeadClean (j : L) (q : Q) : Prop :=
-  ∀ k : Lnk P, k.cons = j → k.1.2 = q → EClean F k
+  ∀ k : Lnk P, k.cons = j → k.val.2 = q → EClean F k
 
 omit [Fintype L] in
 theorem leadClean_iff (hP : (P.map Prod.fst).Nodup) {k : Lnk P} :
-    LeadClean F k.cons k.1.2 ↔ EClean F k :=
+    LeadClean F k.cons k.val.2 ↔ EClean F k :=
   ⟨fun h => h k rfl rfl, fun h k' hc hq => by
     rw [BitTower.link_eq_of_cons_eq (nodup_skel' hP) hq hc]
     exact h⟩
@@ -440,7 +440,7 @@ theorem leadClean_iff (hP : (P.map Prod.fst).Nodup) {k : Lnk P} :
 /-- **The trailing EC gadget of a good location**: if it has a fault, the rest of the exRec has
 none. -/
 theorem trail_faulty (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS hP Φ) {k : Lnk P}
-    (hk : k.1.1 = l) (hc : k.cons ∉ badS hP Φ) (hec : ¬EClean F k) :
+    (hk : k.val.1 = l) (hc : k.cons ∉ badS hP Φ) (hec : ¬EClean F k) :
     (∀ g, F (gs P l g) = 0) ∧ ∀ q, LeadClean F l q := by
   have hex : ∃ e, F (es P k e) ≠ 0 := by
     by_contra h
@@ -455,7 +455,7 @@ theorem trail_faulty (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS
   exact prod_ne_cons hP k (hk.trans hk'.symm)
 
 theorem trail_single (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS hP Φ) {k : Lnk P}
-    (hk : k.1.1 = l) (hc : k.cons ∉ badS hP Φ) : SingleOn F (es P k) :=
+    (hk : k.val.1 = l) (hc : k.cons ∉ badS hP Φ) : SingleOn F (es P k) :=
   part_single hF hl (es P k) (inS_trail hk hc) (es_injective P k)
 
 /-- The gadget of a good location has at most one fault. -/
@@ -478,7 +478,7 @@ theorem lead_of_gad (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS 
 gadgets have none. -/
 theorem of_lead (hF : ∀ s, s ∉ Φ → F s = 0) {l : L} (hl : l ∉ badS hP Φ) {q : Q}
     (hq : ¬LeadClean F l q) : (∀ g, F (gs P l g) = 0) ∧ ∀ q', q' ≠ q → LeadClean F l q' := by
-  have hex : ∃ (k : Lnk P) (e : ELab), k.cons = l ∧ k.1.2 = q ∧ F (es P k e) ≠ 0 := by
+  have hex : ∃ (k : Lnk P) (e : ELab), k.cons = l ∧ k.val.2 = q ∧ F (es P k e) ≠ 0 := by
     by_contra h
     simp only [not_exists, not_and, not_not] at h
     exact hq fun k hk hkq e => h k e hk hkq
@@ -527,7 +527,7 @@ theorem finish_good (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × Op
     (hword : ∀ q ∈ op.supp, Near3 (cw o sG trG q) (sC'.v q) ∧
       ((∀ g, F (gs P l g) = 0) → (∀ q', LeadClean F l q') → Exact3 (cw o sG trG q) (sC'.v q)))
     (hideal : Φ = ∅ → ∀ q ∈ op.supp, trG.est q = 0)
-    (hr : ∀ (k : Lnk P) e, k.1.1 = l → k.1.2 ∈ op.supp → r' (es P k e) =
+    (hr : ∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ op.supp → r' (es P k e) =
       (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (es P k e)) :
     Inv hP β o Φ F rest sC' (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
         (trEcs P o l r' trG op.supp) ∧
@@ -584,7 +584,7 @@ theorem finish_bad {pre rest : List (L × Op Q)} {l : L} {op : Op Q}
     (hval : ∀ q ∈ op.supp, BitTower.IsLink (skel P) (l, q) →
       sC'.v q = maj3 (cw o (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
         (trEcs P o l r' trG op.supp) q))
-    (hr : ∀ (k : Lnk P) e, k.1.1 = l → k.1.2 ∈ op.supp → r' (es P k e) =
+    (hr : ∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ op.supp → r' (es P k e) =
       (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (es P k e)) :
     Inv hP β o Φ F rest sC' (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
       (trEcs P o l r' trG op.supp) := by
@@ -967,7 +967,7 @@ theorem inv_step (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × Op Q)
   have htr : trStep P β o r' tr (l, op) = trEcs P o l r' trG op.supp := rfl
   rw [hblk, htr]
   rw [hblk] at hrB
-  have hr : ∀ (k : Lnk P) e, k.1.1 = l → k.1.2 ∈ op.supp → r' (es P k e) =
+  have hr : ∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ op.supp → r' (es P k e) =
       (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (es P k e) := by
     intro k e hk hq
     refine hrB _ ?_
@@ -1340,10 +1340,10 @@ noncomputable def levelReduction (o : Bool) (C : Circuit Out) :
   malignant j :=
     ((wir C.nodup).exRec (Le := ELab) (Lg := fun _ => GLab) j fun _ => false).powersetCard 2
   sim {Φ} F := by
-    obtain ⟨G, hG, h, hout⟩ := exists_sim o C (Φ := Φ) F.2
+    obtain ⟨G, hG, h, hout⟩ := exists_sim o C (Φ := Φ) F.property
     refine ⟨⟨G, hG⟩, ?_⟩
-    change lawOf (C.outcome G) = lawOf ((ft o C).outcome F.1)
-    have e : (ft o C).outcome F.1 = fun ω : Site C.prog → Bool =>
+    change lawOf (C.outcome G) = lawOf ((ft o C).outcome F.val)
+    have e : (ft o C).outcome F.val = fun ω : Site C.prog → Bool =>
         C.outcome G (piHom C.prog ω + h) := funext hout
     rw [e]
     exact (lawOf_comp_add (piHom C.prog) piHom_surjective h (C.outcome G)).symm

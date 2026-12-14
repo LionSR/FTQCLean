@@ -102,7 +102,7 @@ noncomputable def dBound (n : ℕ) (p : ℝ) : ℝ :=
 /-- `CTower.distill_statDist_le` with the bound `dBound`. -/
 theorem distill_le (n : ℕ) {I : Type} [Fintype I] (ν : AdvNoise (snoisy (dlv A M F n).B) I)
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold / 2) (hν : ∀ L, ν.rate L ≤ p) :
-    totalVariationDistance (fun x => ∑ i, ν.w i * (dlv A M F n).physLaw (ν.real i).1 x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (dlv A M F n).physLaw (ν.real i).val x)
       (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤ dBound A M F n p :=
   CTower.distill_statDist_le A M F n ν hp0 hp hν
 
@@ -190,7 +190,8 @@ theorem distill_cool_statDist_le (n : ℕ) {p q : ℝ} (hp0 : 0 ≤ p) (hq0 : 0 
     (hth : p + q ≤ towerThreshold / 2) (e : (dlv A M F n).B.L → ℝ) (he0 : ∀ x, 0 ≤ e x)
     (he : ∀ x, e x ≤ q) (he1 : ∀ x, e x ≤ 1) (ν : AdvNoise (snoisy (dlv A M F n).B) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    totalVariationDistance (fun o => ∑ i, ν.w i * HCool.coolPhysLaw (dlv A M F n) e (ν.real i).1 o)
+    totalVariationDistance (fun o => ∑ i, ν.w i * HCool.coolPhysLaw (dlv A M F n) e
+        (ν.real i).val o)
       (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤ dBound A M F n (p + q) := by
   obtain ⟨ν', hrate, hw, hr⟩ := exists_advNoise_coins (dlv A M F n).B ν
     (fun x => HCool.coolCoin (e x)) (fun x c => by cases c <;> simp [HCool.coolCoin, he0 x, he1 x])
@@ -219,7 +220,7 @@ theorem distill_gad_cool_statDist_le (n : ℕ) {p γ η : ℝ} (hp0 : 0 ≤ p) (
     (h0 : ∀ x, 0 ≤ η₀ x) (h1 : ∀ x, η₀ x ≤ 1) (ν : AdvNoise (snoisy (dlv A M F n).B) I)
     (hν : ∀ L, ν.rate L ≤ p) :
     totalVariationDistance (fun o => ∑ i, ν.w i *
-        HCool.coolPhysLaw (dlv A M F n) (fun x => HCool.coolPop γ η k (η₀ x)) (ν.real i).1 o)
+        HCool.coolPhysLaw (dlv A M F n) (fun x => HCool.coolPop γ η k (η₀ x)) (ν.real i).val o)
       (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤ dBound A M F n (p + ((1 - η) + (1 - γ) ^ k)) :=
   distill_cool_statDist_le A M F n hp0
     (by have := pow_nonneg (by linarith : 0 ≤ 1 - γ) k; linarith) hth _
@@ -238,7 +239,7 @@ theorem distill_ad_cool_lt {p γ ε : ℝ} (hp0 : 0 ≤ p) (hp : p < towerThresh
       (∀ x, η₀ x ≤ 1) → ∀ {I : Type} [Fintype I]
       (ν : AdvNoise (snoisy (dlv A M (Fac.depth r) n).B) I), (∀ L, ν.rate L ≤ p) →
         totalVariationDistance (fun o => ∑ i, ν.w i * HCool.coolPhysLaw (dlv A M (Fac.depth r) n)
-            (fun x => HCool.coolPop γ 1 k (η₀ x)) (ν.real i).1 o)
+            (fun x => HCool.coolPop γ 1 k (η₀ x)) (ν.real i).val o)
           (A.adaptLaw (MInj.embed M.ι sigmaT)) < ε := by
   obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (sub_pos.mpr hp) (by linarith : 1 - γ < 1)
   have hs0 : 0 ≤ (1 - γ) ^ k := pow_nonneg (by linarith) k
@@ -463,7 +464,7 @@ theorem distill_latent_statDist_le {D : ℕ} (hA : FLatent A D) (hF : FacLatent 
         r t = r' t) →
       (dlv A M F n).hadK ((dlv A M F n).dec r) s = (dlv A M F n).hadK ((dlv A M F n).dec r') s ∧
         (dlv A M F n).phK ((dlv A M F n).dec r) s = (dlv A M F n).phK ((dlv A M F n).dec r') s) ∧
-    totalVariationDistance (fun x => ∑ i, ν.w i * (dlv A M F n).physLaw (ν.real i).1 x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (dlv A M F n).physLaw (ν.real i).val x)
       (A.adaptLaw (MInj.embed M.ι sigmaT)) ≤ dBound A M F n p :=
   ⟨dlv_latent A M F hA hF n, distill_le A M F n ν hp0 hp hν⟩
 
@@ -477,7 +478,7 @@ theorem distill_latent_lt {c : ℕ} (hc : 0 < c) {p ε : ℝ} (hp0 : 0 ≤ p)
     ∃ r n : ℕ, ∀ {I : Type} [Fintype I]
       (ν : AdvNoise (snoisy (dlv A M ((Fac.depth r).scale c hc) n).B) I), (∀ L, ν.rate L ≤ p) →
         totalVariationDistance (fun x => ∑ i, ν.w i * (dlv A M ((Fac.depth r).scale c hc) n).physLaw
-          (ν.real i).1 x) (A.adaptLaw (MInj.embed M.ι sigmaT)) < ε := by
+          (ν.real i).val x) (A.adaptLaw (MInj.embed M.ι sigmaT)) < ε := by
   obtain ⟨r, n, h⟩ := exists_depth_level (Rm := Rm)
     (fun r => Fintype.card (compW A M ((Fac.depth r).scale c hc)).C.L) hp0 hp hε
   refine ⟨r, n, fun ν hν => (distill_le A M _ n ν hp0 hp.le hν).trans_lt ?_⟩
@@ -560,7 +561,7 @@ theorem tInjD_inj_posLatent (n : ℕ) {I : Type} [Fintype I]
         (fun r => ((jlevel tMagicDD n).toI sigmaT).phK (((jlevel tMagicDD n).toI sigmaT).dec r))
         2 ∧
       totalVariationDistance (fun x => ∑ i, ν.w i * ((jlevel tMagicDD n).toI sigmaT).physLaw (ν.real
-          i).1 x)
+          i).val x)
         (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
         8 * (towerThreshold * (p / towerThreshold) ^ (2 ^ n)) + 37 * p := by
   refine ⟨posLatent_jlevel tMagicDD isDensity_sigmaT fStamped_tInjD_waits (by norm_num)
@@ -582,7 +583,7 @@ theorem tInjD_distilled_latent (r n : ℕ) {I : Type} [Fintype I]
       ((Fac.depth r).scale 2 two_pos) n).B) I) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold / 2) (hν : ∀ L, ν.rate L ≤ p) :
     totalVariationDistance (fun x => ∑ i, ν.w i * (dlv (MInj.withWaits tInjD tMag) tMagicDD
-        ((Fac.depth r).scale 2 two_pos) n).physLaw (ν.real i).1 x)
+        ((Fac.depth r).scale 2 two_pos) n).physLaw (ν.real i).val x)
         (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
       Fintype.card (compW (MInj.withWaits tInjD tMag) tMagicDD
           ((Fac.depth r).scale 2 two_pos)).C.L *
@@ -636,7 +637,7 @@ theorem tInj_distilled_ad_cool (r n : ℕ) {I : Type} [Fintype I] {p γ : ℝ} (
     (hν : ∀ L, ν.rate L ≤ p) :
     totalVariationDistance (fun o => ∑ i, ν.w i * HCool.coolPhysLaw
         (dlv (MInj.withWaits MTower.tInj tMag) tMagicD (Fac.depth r) n)
-        (fun x => HCool.coolPop γ 1 k (η₀ x)) (ν.real i).1 o)
+        (fun x => HCool.coolPop γ 1 k (η₀ x)) (ν.real i).val o)
       (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
       Fintype.card (compW (MInj.withWaits MTower.tInj tMag) tMagicD (Fac.depth r)).C.L *
           (towerThreshold * ((p + (1 - γ) ^ k) / towerThreshold) ^ (2 ^ n)) +
@@ -795,7 +796,7 @@ theorem word_distilled_card_polylog (gl : List (RGate ι)) {p ε : ℝ} (hp0 : 0
     ∃ r n : ℕ, (∀ {I : Type} [Fintype I] (ν : AdvNoise (snoisy (dlev gl r n).B) I),
         (∀ L, ν.rate L ≤ p) →
         totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real
-            i).1 x)
+            i).val x)
           (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1))) ≤ ε) ∧
       (Fintype.card (dlev gl r n).B.L : ℝ) ≤
         450 * xD p ε (lbD p ε gl.length (Fintype.card ι)) ^ 9 *
@@ -829,7 +830,7 @@ theorem compiled_distilled_polylog :
           ∀ {I : Type} [Fintype I] (ν : AdvNoise (snoisy (dlev gl r n).B) I),
             (∀ L, ν.rate L ≤ p) →
             totalVariationDistance (fun x => ∑ i, ν.w i * ((dlev gl r n).toI sigmaT).physLaw (ν.real
-                i).1 x)
+                i).val x)
               (born (circuitOut (List.ofFn fun i =>
                 ((CompilingEmbedded.embU (he i) (V i) : Matrix.unitaryGroup (ι → F2) ℂ) :
                   Matrix (ι → F2) (ι → F2) ℂ)).prod (EuclideanSpace.single 0 1))) < ε := by

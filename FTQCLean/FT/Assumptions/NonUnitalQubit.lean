@@ -226,7 +226,7 @@ theorem mul_self_eq {X : M2} (hX : Xᴴ = X) (htr : X.trace = 0) :
   simp only [RCLike.star_def] at hn1 h10
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp only [mul_apply, sum_zmod2, h10, e11, Matrix.smul_apply, one_apply_eq,
+    simp only [Matrix.mul_apply, sum_zmod2, h10, e11, Matrix.smul_apply, one_apply_eq,
       one_apply_ne h01, one_apply_ne h01.symm, smul_eq_mul, mul_one, mul_zero] <;>
     push_cast
   · linear_combination (-1 : ℂ) * hn0 - hn1
@@ -417,7 +417,7 @@ theorem IsPosTP.posSemidef_of_fixed (h : IsPosTP Φ) (hμ : factor Φ < 1) {ρ :
     (hρ : ρ.trace = 1) (hρf : Φ ρ = ρ) : ρ.PosSemidef := by
   have hT := tendsto_of_hsNormSq (h.isContraction.tendsto_hsNormSq_iterate_sub h.factor_nonneg
     hμ hρ hρf trace_half)
-  exact Matrix.posSemidef_is_closed.mem_of_tendsto hT
+  exact isClosed_setOfPred_posSemidef.mem_of_tendsto hT
     (Filter.Eventually.of_forall h.posSemidef_iterate_half)
 
 /-- **Every non-unital qubit channel relaxes to a unique non-maximally-mixed state** (Gottesman,
@@ -880,8 +880,8 @@ def circU (L : ℕ) (e : Coins L) : Matrix (Bits L) (Bits L) ℂ :=
 /-- The circuit is unitary. -/
 theorem circU_conjTranspose_mul (L : ℕ) (e : Coins L) : (circU L e)ᴴ * circU L e = 1 := by
   ext x x'
-  simp only [circU, mul_apply, conjTranspose_apply, of_apply, star_ite_one_zero, ite_mul,
-    one_mul, zero_mul, one_apply]
+  simp only [circU, Matrix.mul_apply, conjTranspose_apply, of_apply, star_ite_one_zero, ite_mul,
+    one_mul, zero_mul, Matrix.one_apply]
   rw [Finset.sum_ite_eq]
   simp only [mem_univ, ite_true]
   by_cases h : x = x'
@@ -893,7 +893,7 @@ theorem circU_conjTranspose_mul (L : ℕ) (e : Coins L) : (circU L e)ᴴ * circU
 theorem circU_conj_diagonal_apply (L : ℕ) (e : Coins L) (d : Bits L → ℂ) (z z' : Bits L) :
     (circU L e * diagonal d * (circU L e)ᴴ) z z' =
       ∑ x, if runC (gates L) e x = z ∧ runC (gates L) e x = z' then d x else 0 := by
-  simp only [circU, mul_apply, diagonal_apply, conjTranspose_apply, of_apply,
+  simp only [circU, Matrix.mul_apply, diagonal_apply, conjTranspose_apply, of_apply,
     star_ite_one_zero, mul_ite, ite_mul, mul_one, mul_zero, zero_mul, Finset.sum_ite_eq',
     mem_univ, ite_true]
   refine sum_congr rfl fun x _ => ?_

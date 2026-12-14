@@ -69,7 +69,7 @@ section HilbertSchmidt
 /-- `‖A‖₂² = Re tr (Aᴴ A)`. -/
 theorem hsNormSq_eq_re_trace {m n : Type} [Fintype m] [Fintype n] (A : Matrix m n ℂ) :
     hsNormSq A = ((Aᴴ * A).trace).re := by
-  simp only [hsNormSq, Matrix.trace, Matrix.diag_apply, mul_apply, conjTranspose_apply,
+  simp only [hsNormSq, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, conjTranspose_apply,
     Complex.re_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_
@@ -266,7 +266,7 @@ theorem hsNormSq_sum_conjTranspose_mul_le {n ρι : Type} [Fintype n] [Fintype �
     have h := normSq_sum_mul_le (fun p : ρι × n ↦ star (B p.1 p.2 y)) (fun p ↦ A p.1 p.2 x)
     simp only [Complex.star_def, Complex.normSq_conj] at h
     convert h using 2
-    simp only [Matrix.sum_apply, mul_apply, conjTranspose_apply, Fintype.sum_prod_type,
+    simp only [Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, Fintype.sum_prod_type,
       Complex.star_def]
   have eB : ∑ y, ∑ p : ρι × n, Complex.normSq (B p.1 p.2 y) = ∑ r, hsNormSq (B r) := by
     rw [Finset.sum_comm, Fintype.sum_prod_type]

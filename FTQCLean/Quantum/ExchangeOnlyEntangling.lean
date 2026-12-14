@@ -172,8 +172,8 @@ theorem permOp_mul_frameC {σ : Equiv.Perm (Fin 6)} {K : Matrix Pair Pair ℤ} {
   rw [permOp_mul_apply, Matrix.mul_smul, Matrix.smul_apply, smul_eq_mul]
   have hx := congrArg (Int.cast : ℤ → ℂ) (h x ab)
   have hn' : (n : ℂ) ≠ 0 := by exact_mod_cast hn
-  simp only [Int.cast_mul, mul_apply, Int.cast_sum] at hx
-  simp only [frameC, map_apply, mul_apply, map_apply]
+  simp only [Int.cast_mul, Matrix.mul_apply, Int.cast_sum] at hx
+  simp only [frameC, map_apply, Matrix.mul_apply, map_apply]
   rw [← hx]
   field_simp
 
@@ -406,7 +406,7 @@ def frameK : Matrix Pair Pair ℂ := Matrix.of fun i j ↦
 
 theorem toC_rhsG : toC rhsG = frameC * frameK := by
   ext x ⟨a, b⟩
-  rw [mul_apply, Fintype.sum_prod_type, F2.sum_univ_two, F2.sum_univ_two, F2.sum_univ_two]
+  rw [Matrix.mul_apply, Fintype.sum_prod_type, F2.sum_univ_two, F2.sum_univ_two, F2.sum_univ_two]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [toC, rhsG, frameK, kB1, logicalZ, frameC, codeG, toComplex_iG, map_ofNat] <;> ring
@@ -629,7 +629,7 @@ theorem piKron_mul_sixEncoder (U : Matrix (ZMod 2) (ZMod 2) ℂ) :
   have hF : Matrix.piKronecker (fun _ : Fin 6 ↦ U) * frameC = (U.det ^ 3) • frameC := by
     ext x ab
     have h := congrFun (piKron_mulVec_of_mem_tripleSpan U (frameC_col_mem ab)) x
-    simpa [mul_apply, mulVec, dotProduct] using h
+    simpa [Matrix.mul_apply, mulVec, dotProduct] using h
   rw [sixEncoder_eq, ← Matrix.mul_assoc, hF, Matrix.smul_mul]
 
 end Collective

@@ -97,7 +97,7 @@ noncomputable def levelReductionB (D : Circuit Out) (hD : PrepFirst ∅ D.prog) 
   sim {Φ} r := by
     obtain ⟨r', h⟩ := (levelReductionQ D hD).sim (Φ := Φ) r
     refine ⟨r', ?_⟩
-    change D.bornLaw r'.1 = (ft false (fixC D)).bornLaw r.1
+    change D.bornLaw r'.val = (ft false (fixC D)).bornLaw r.val
     rw [D.bornLaw_eq_lawOf hD,
       (ft false (fixC D)).bornLaw_eq_lawOf (prepFirst_ftProg (prepFirstS_fixC D hD))]
     exact h
@@ -718,7 +718,7 @@ theorem exists_disjoint_witness_refined (D : Circuit Out) (Φ : Finset (Site D.p
 /-- At most two links enter a location. -/
 theorem card_in_le (D : Circuit Out) (j : D.L) :
     #(univ.filter fun k : Lnk D.prog => (wir D.nodup).cons k = j) ≤ 2 := by
-  refine (card_le_card_of_injOn (fun k : Lnk D.prog => k.1.2)
+  refine (card_le_card_of_injOn (fun k : Lnk D.prog => k.val.2)
     (t := (BitTower.outs (skel D.prog) j).toFinset) (fun k hk => ?_)
     (fun k hk k' hk' h => ?_)).trans
       ((List.toFinset_card_le _).trans (BitTower.length_outs_le _ j))
@@ -734,14 +734,14 @@ theorem card_in_le (D : Circuit Out) (j : D.L) :
 /-- At most two links leave a location. -/
 theorem card_out_le (D : Circuit Out) (j : D.L) :
     #(univ.filter fun k : Lnk D.prog => (wir D.nodup).prod k = j) ≤ 2 := by
-  refine (card_le_card_of_injOn (fun k : Lnk D.prog => k.1.2)
+  refine (card_le_card_of_injOn (fun k : Lnk D.prog => k.val.2)
     (t := (BitTower.outs (skel D.prog) j).toFinset) (fun k hk => ?_)
     (fun k hk k' hk' h => ?_)).trans
       ((List.toFinset_card_le _).trans (BitTower.length_outs_le _ j))
   · have hk := (mem_filter.mp hk).2
     rw [BitTower.wiring_prod] at hk
     rw [List.coe_toFinset]
-    exact hk ▸ k.2.1
+    exact hk ▸ k.property.1
   · have hk := (mem_filter.mp hk).2
     have hk' := (mem_filter.mp hk').2
     rw [BitTower.wiring_prod] at hk hk'
@@ -878,7 +878,7 @@ dephasing as Pauli faults. -/
 noncomputable def dephOutQ (C : Circuit Out) (pz : ℝ) (ν : AdvNoise (qnoisy C) I) (o : Out) :
     ℝ :=
   ∑ i, ∑ c : C.L → Bool × Bool, ν.w i * (∏ l, zCoin pz (c l)) *
-    C.bornLaw ((ν.real i).1 + fun l => zFault (c l)) o
+    C.bornLaw ((ν.real i).val + fun l => zFault (c l)) o
 
 theorem dephOutQ_eq (C : Circuit Out) (hC : PrepFirst ∅ C.prog) (pz : ℝ)
     (ν : AdvNoise (qnoisy C) I) : dephOutQ C pz ν = dephOut C pz (advNoiseOfQ ν) := by

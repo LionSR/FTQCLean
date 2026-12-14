@@ -142,14 +142,15 @@ theorem weightMod2_add (v w : Symp ι F2) :
 
 /-- On any isotropic subspace `V` of `Symp ι F2`, `Symp.weightMod2` is an `F2`-linear functional. -/
 def weightMod2Linear {V : Submodule F2 (Symp ι F2)} (hV : IsIsotropic V) : V →ₗ[F2] F2 where
-  toFun v := weightMod2 v.1
+  toFun v := weightMod2 v.val
   map_add' v w := by
-    rw [Submodule.coe_add, weightMod2_add, isIsotropic_iff.1 hV v.1 v.2 w.1 w.2, add_zero]
+    rw [Submodule.coe_add, weightMod2_add, isIsotropic_iff.1 hV v.val v.property w.val w.property,
+      add_zero]
   map_smul' c v := by
     simp [weightMod2_smul]
 
 @[simp] theorem weightMod2Linear_apply {V : Submodule F2 (Symp ι F2)} (hV : IsIsotropic V)
-    (v : V) : weightMod2Linear hV v = weightMod2 v.1 := rfl
+    (v : V) : weightMod2Linear hV v = weightMod2 v.val := rfl
 
 end Symp
 
@@ -273,8 +274,7 @@ theorem disjoint_shadow_dual_iff (S : StabCode ι) :
   · intro hdisj
     by_contra hall
     push Not at hall
-    have heven : ∀ w ∈ S.hat, Even (Symp.weight w) := fun w hw =>
-      Nat.not_odd_iff_even.1 (hall w hw)
+    have heven : ∀ w ∈ S.hat, Even (Symp.weight w) := hall
     exact Set.disjoint_left.1 hdisj ((zero_mem_shadow_iff S).2 heven) (zero_mem _)
   · rintro ⟨w, hw, hodd⟩
     refine Set.disjoint_left.2 fun v hvS hvD => ?_
@@ -372,7 +372,7 @@ theorem shadowCount_zero_eq_zero_iff (S : StabCode ι) :
       exact h0 (Symp.weight_eq_zero.1 hw ▸ hv)
   rw [h1, zero_mem_shadow_iff]
   push Not
-  simp only [Nat.not_even_iff_odd]
+  rfl
 
 /-- For every stabilizer code, `S_0 ≤ 1`. -/
 theorem shadowCount_zero_le_one (S : StabCode ι) : S.shadowCount 0 ≤ 1 := by
@@ -381,7 +381,7 @@ theorem shadowCount_zero_le_one (S : StabCode ι) : S.shadowCount 0 ≤ 1 := by
   · push Not at h
     have hodd : ∃ w ∈ S.hat, Odd (Symp.weight w) := by
       obtain ⟨w, hw, hne⟩ := h
-      exact ⟨w, hw, Nat.not_even_iff_odd.1 hne⟩
+      exact ⟨w, hw, hne⟩
     rw [(shadowCount_zero_eq_zero_iff S).2 hodd]
     exact Nat.zero_le 1
 
@@ -543,13 +543,15 @@ private theorem sum_shadowKernel_ite {R : Type*} [CommRing R] (x y : R) (a : F2 
 
 /-- The additive character `w ↦ (-1) ^ (form(v, w) + wt(w))` on the isotropic subspace `S.hat`. -/
 private def shadowChar (S : StabCode ι) (v : Symp ι F2) : AddChar S.hat ℤ where
-  toFun w := shadowSignChar (Symp.form v w.1 + Symp.weightMod2 w.1)
+  toFun w := shadowSignChar (Symp.form v w.val + Symp.weightMod2 w.val)
   map_zero_eq_one' := by simp
   map_add_eq_mul' w₁ w₂ := by
     simp only [Submodule.coe_add, map_add, Symp.weightMod2_add,
-      Symp.isIsotropic_iff.1 S.isIsotropic_hat w₁.1 w₁.2 w₂.1 w₂.2, add_zero]
-    rw [show Symp.form v w₁.1 + Symp.form v w₂.1 + (Symp.weightMod2 w₁.1 + Symp.weightMod2 w₂.1) =
-      (Symp.form v w₁.1 + Symp.weightMod2 w₁.1) + (Symp.form v w₂.1 + Symp.weightMod2 w₂.1) by ring,
+      Symp.isIsotropic_iff.1 S.isIsotropic_hat w₁.val w₁.property w₂.val w₂.property, add_zero]
+    rw [show Symp.form v w₁.val + Symp.form v w₂.val +
+        (Symp.weightMod2 w₁.val + Symp.weightMod2 w₂.val) =
+      (Symp.form v w₁.val + Symp.weightMod2 w₁.val) +
+        (Symp.form v w₂.val + Symp.weightMod2 w₂.val) by ring,
       AddChar.map_add_eq_mul]
 
 /-- Summing `shadowChar S v` over `S.hat` detects membership in `S.shadow`. -/
@@ -563,8 +565,8 @@ private theorem sum_shadowChar (S : StabCode ι) (v : Symp ι F2) [Fintype S.hat
   · rw [← hcard]
     refine AddChar.sum_eq_card_of_eq_one ?_
     ext w
-    change shadowSignChar (Symp.form v w.1 + Symp.weightMod2 w.1) = 1
-    rw [shadowSignChar_eq_one_iff, (mem_shadow_iff_weightMod2.1 hv) w.1 w.2,
+    change shadowSignChar (Symp.form v w.val + Symp.weightMod2 w.val) = 1
+    rw [shadowSignChar_eq_one_iff, (mem_shadow_iff_weightMod2.1 hv) w.val w.property,
       CharTwo.add_self_eq_zero]
   · refine AddChar.sum_eq_zero_of_ne_one fun h => hv ?_
     rw [mem_shadow_iff_weightMod2]
@@ -599,22 +601,22 @@ private theorem shadow_macWilliams_int (S : StabCode ι) (j : ℕ) :
     exact_mod_cast hcnt
   have hinner : ∀ w : S.hat,
       ∑ v : Symp ι F2 with Symp.weight v = j, shadowChar S v w =
-        (-1 : ℤ) ^ Symp.weight w.1 * krawtchouk 3 (Fintype.card ι) j (Symp.weight w.1) := by
+        (-1 : ℤ) ^ Symp.weight w.val * krawtchouk 3 (Fintype.card ι) j (Symp.weight w.val) := by
     intro w
     have hterm : ∀ v : Symp ι F2,
         shadowChar S v w =
-          (-1 : ℤ) ^ Symp.weight w.1 *
-            ∏ k : ι, shadowSympPairing (shadowSympToWord ι w.1 k) (shadowSympToWord ι v k) := by
+          (-1 : ℤ) ^ Symp.weight w.val *
+            ∏ k : ι, shadowSympPairing (shadowSympToWord ι w.val k) (shadowSympToWord ι v k) := by
       intro v
-      change shadowSignChar (Symp.form v w.1 + Symp.weightMod2 w.1) = _
+      change shadowSignChar (Symp.form v w.val + Symp.weightMod2 w.val) = _
       rw [AddChar.map_add_eq_mul, mul_comm, Symp.weightMod2_eq_natCast_weight,
-        shadowSignChar_natCast, Symp.form_comm v w.1, prod_shadowSympPairing]
+        shadowSignChar_natCast, Symp.form_comm v w.val, prod_shadowSympPairing]
     simp_rw [hterm, ← mul_sum]
     congr 1
     have hbij : ∑ v : Symp ι F2 with Symp.weight v = j,
-          ∏ k : ι, shadowSympPairing (shadowSympToWord ι w.1 k) (shadowSympToWord ι v k) =
+          ∏ k : ι, shadowSympPairing (shadowSympToWord ι w.val k) (shadowSympToWord ι v k) =
         ∑ y : ι → F2 × F2 with hammingNorm y = j,
-          ∏ k : ι, shadowSympPairing (shadowSympToWord ι w.1 k) (y k) := by
+          ∏ k : ι, shadowSympPairing (shadowSympToWord ι w.val k) (y k) := by
       refine sum_nbij (shadowSympToWord ι) ?_ ?_ ?_ fun _ _ => rfl
       · intro v hv
         simp only [mem_filter, mem_univ, true_and] at hv ⊢
@@ -725,24 +727,24 @@ theorem shadow_macWilliams_enumerator {R : Type*} [CommRing R] (S : StabCode ι)
   have hrhs : ∀ w : S.hat,
       ∑ v : Symp ι F2,
         (shadowChar S v w : R) * (x ^ (Fintype.card ι - Symp.weight v) * y ^ Symp.weight v) =
-      (x + 3 * y) ^ (Fintype.card ι - Symp.weight w.1) * (y - x) ^ Symp.weight w.1 := by
+      (x + 3 * y) ^ (Fintype.card ι - Symp.weight w.val) * (y - x) ^ Symp.weight w.val := by
     intro w
     have hprod : ∀ v : Symp ι F2,
         (shadowChar S v w : R) * (x ^ (Fintype.card ι - Symp.weight v) * y ^ Symp.weight v) =
-          ∏ k : ι, (shadowKernel (shadowSympToWord ι w.1 k) (shadowSympToWord ι v k) : R) *
+          ∏ k : ι, (shadowKernel (shadowSympToWord ι w.val k) (shadowSympToWord ι v k) : R) *
             (if shadowSympToWord ι v k = 0 then x else y) := by
       intro v
       rw [pow_weight_eq_prod, prod_mul_distrib, ← Int.cast_prod, prod_shadowKernel]
       rfl
     simp_rw [hprod]
     rw [Fintype.sum_equiv (shadowSympToWord ι).toEquiv
-      (fun v => ∏ k : ι, (shadowKernel (shadowSympToWord ι w.1 k) (shadowSympToWord ι v k) : R) *
+      (fun v => ∏ k : ι, (shadowKernel (shadowSympToWord ι w.val k) (shadowSympToWord ι v k) : R) *
         (if shadowSympToWord ι v k = 0 then x else y))
-      (fun f => ∏ k : ι, (shadowKernel (shadowSympToWord ι w.1 k) (f k) : R) *
+      (fun f => ∏ k : ι, (shadowKernel (shadowSympToWord ι w.val k) (f k) : R) *
         (if f k = 0 then x else y))
       (fun _ => rfl),
       ← Fintype.prod_sum fun k b =>
-        (shadowKernel (shadowSympToWord ι w.1 k) b : R) * (if b = 0 then x else y)]
+        (shadowKernel (shadowSympToWord ι w.val k) b : R) * (if b = 0 then x else y)]
     simp_rw [sum_shadowKernel_ite]
     rw [← pow_weight_eq_prod]
   rw [hlhs] at hcomm

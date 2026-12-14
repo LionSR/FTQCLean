@@ -552,11 +552,15 @@ theorem halves_mem_dual {z : Early.Word m} (hX : mergePatchHX m *ᵥ z = 0) :
   constructor
   · funext r
     have h := congrFun hX (.inl r)
-    rw [Matrix.mulVec, ← Matrix.row_apply' (mergePatchHX m), mergePatchHX_row_inl] at h
+    rw [Matrix.mulVec] at h
+    dsimp only at h
+    rw [← Matrix.row_apply' (mergePatchHX m), mergePatchHX_row_inl] at h
     simpa [dotProduct, Fintype.sum_sum_type, Matrix.mulVec] using h
   · funext r
     have h := congrFun hX (.inr r)
-    rw [Matrix.mulVec, ← Matrix.row_apply' (mergePatchHX m), mergePatchHX_row_inr] at h
+    rw [Matrix.mulVec] at h
+    dsimp only at h
+    rw [← Matrix.row_apply' (mergePatchHX m), mergePatchHX_row_inr] at h
     simpa [dotProduct, Fintype.sum_sum_type, Matrix.mulVec] using h
 
 /-- **A `Z` residual that commutes with every patch `X` check and with `X̄_L X̄_R` acts as a
@@ -603,7 +607,7 @@ theorem zph_parityProj {z : Early.Word m} (hX : mergePatchHX m *ᵥ z = 0)
     exact StabCode.mem_codeSpace.mp hφ _ (by simpa [ha] using hstab)
   · rw [ha, one_smul, Matrix.mulVec_mulVec (M := zph (mask m)), zph_mask_mul_parityProj,
       Matrix.smul_mulVec, Matrix.mulVec_smul, ite_eq_right one_ne_zero]
-    congr 1
+    refine congrArg _ ?_
     exact StabCode.mem_codeSpace.mp hφ _ (by simpa [ha] using hstab)
 
 end LatticeSurgery.Seam.Time

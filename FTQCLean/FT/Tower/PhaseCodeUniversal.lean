@@ -125,7 +125,7 @@ theorem bornLawI_pft (D : Circuit (A.C.L → Bool)) {ρ : Matrix (D.Q → F2) (D
     (hρ : MTower.IsDensity ρ) {Φ : Finset (PSite D.prog ⊕ PSite D.prog)}
     (F : (biased (pft D)).Real Φ) :
     ∃ G : D.L → Fault, (∀ l, l ∉ PhaseTower.badB D Φ → G l = 0) ∧
-      CSSInput.bornLawI D ρ G = CSSInput.bornLawI (pft D) (PhaseInput.encode D.prog ρ) F.1 := by
+      CSSInput.bornLawI D ρ G = CSSInput.bornLawI (pft D) (PhaseInput.encode D.prog ρ) F.val := by
   let S : STower.Circuit (A.C.L → Bool) :=
     { toHCircuit := { toCircuit := D, had := fun _ => false }, ph := fun _ => false,
       dg := fun _ => false }
@@ -135,7 +135,7 @@ theorem bornLawI_pft (D : Circuit (A.C.L → Bool)) {ρ : Matrix (D.Q → F2) (D
   refine ⟨G, hG, ?_⟩
   rw [bornLawI_css S hS] at h
   exact h.trans (bornLawI_css (PhaseInput.spft S) (PhaseInput.isCSS_spft S)
-    (PhaseInput.encIn S ρ) F.1)
+    (PhaseInput.encIn S ρ) F.val)
 
 variable [Fintype Out] [DecidableEq Out]
 
@@ -152,13 +152,13 @@ noncomputable def reduction (lv : ULevel A) (hg : UGood A lv) :
     have hS : ∀ κ, ∃ G' : lv.B.L → Fault,
         (∀ l, l ∉ (PhaseTower.phaseReduction (lv.slice 0)).bad Φ → G' l = 0) ∧
         CSSInput.bornLawI (lv.slice κ) lv.inp G' =
-          CSSInput.bornLawI ((bot lv).slice κ) (bot lv).inp (G.1 κ) :=
-      fun κ => bornLawI_pft (lv.slice κ) hg.inp ⟨G.1 κ, G.2.1 κ⟩
+          CSSInput.bornLawI ((bot lv).slice κ) (bot lv).inp (G.val κ) :=
+      fun κ => bornLawI_pft (lv.slice κ) hg.inp ⟨G.val κ, G.property.1 κ⟩
     choose G' hG' hlaw using hS
-    have he : lv.lawG G' = (bot lv).lawG A.C.readout G.1 := by
+    have he : lv.lawG G' = (bot lv).lawG A.C.readout G.val := by
       funext x
       simp only [ULevel.lawG, PBot.lawG, hlaw]
-    exact ⟨⟨G', fun κ => hG' κ, he ▸ G.2.2⟩, he⟩
+    exact ⟨⟨G', fun κ => hG' κ, he ▸ G.property.2⟩, he⟩
   exists_disjoint_witness :=
     (PhaseTower.phaseReduction (lv.slice 0)).exists_disjoint_witness
 
@@ -215,7 +215,7 @@ theorem statDist_le {pZ pX : ℝ} (hZ : 0 ≤ pZ) (hX : 0 ≤ pX)
     (ν : AdvNoise ((bot (ulevel A l)).pnoisy A.C.readout (bgood l)) I)
     (hν : ∀ x, ν.rate x ≤ biasedRate pZ pX x) :
     totalVariationDistance (fun x => ∑ i, ν.w i * (bot (ulevel A l)).physLaw A.C.readout (ν.real
-        i).1 x)
+        i).val x)
       A.bornLaw ≤ Fintype.card A.C.L * (BS5Tower.towerThreshold *
         (failBound 51 1 pZ pX / BS5Tower.towerThreshold) ^ (3 ^ l)) := by
   have h := statDist_le_of_advNoise hZ hX hreg l (PBot.advOf _ (bgood l) ν) hν

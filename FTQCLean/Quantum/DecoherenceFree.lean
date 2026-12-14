@@ -320,7 +320,7 @@ theorem isDecoherenceFree_of_map_eq_self {Q : QCode n} {K : KrausFamily n n}
     exact Q.smul_mem c hψ
   let f : Q →ₗ[ℂ] Q := (K.op i).mulVecLin.restrict hmaps
   obtain ⟨c, hc⟩ := LinearMap.exists_eq_smul_id_of_forall_exists_smul f fun ψ ↦ by
-    obtain ⟨c, hc⟩ := hray ψ ψ.2
+    obtain ⟨c, hc⟩ := hray ψ ψ.property
     exact ⟨c, Subtype.ext hc⟩
   refine ⟨c, fun ψ hψ ↦ ?_⟩
   exact congrArg Subtype.val (LinearMap.congr_fun hc ⟨ψ, hψ⟩)
@@ -460,18 +460,18 @@ theorem collectiveZ_eq :
 /-- The states of weight `w` are in bijection with the `w`-element subsets of the qubits. -/
 def bitWeightEquiv (w : ℕ) :
     {x : ι → ZMod 2 // bitWeight x = w} ≃ {S : Finset ι // S.card = w} where
-  toFun x := ⟨Finset.univ.filter fun i ↦ x.1 i = 1, x.2⟩
-  invFun S := ⟨fun i ↦ if i ∈ S.1 then 1 else 0, by
-    have : (Finset.univ.filter fun i ↦ (if i ∈ S.1 then (1 : ZMod 2) else 0) = 1) = S.1 := by
+  toFun x := ⟨Finset.univ.filter fun i ↦ x.val i = 1, x.property⟩
+  invFun S := ⟨fun i ↦ if i ∈ S.val then 1 else 0, by
+    have : (Finset.univ.filter fun i ↦ (if i ∈ S.val then (1 : ZMod 2) else 0) = 1) = S.val := by
       ext i
-      by_cases hi : i ∈ S.1 <;> simp [hi]
-    rw [bitWeight, this, S.2]⟩
+      by_cases hi : i ∈ S.val <;> simp [hi]
+    rw [bitWeight, this, S.property]⟩
   left_inv x := by
     refine Subtype.ext (funext fun i ↦ ?_)
-    rcases F2.eq_zero_or_eq_one (x.1 i) with h | h <;> simp [h]
+    rcases F2.eq_zero_or_eq_one (x.val i) with h | h <;> simp [h]
   right_inv S := by
     refine Subtype.ext (Finset.ext fun i ↦ ?_)
-    by_cases hi : i ∈ S.1 <;> simp [hi]
+    by_cases hi : i ∈ S.val <;> simp [hi]
 
 /-- The number of computational basis states of weight `w` is `C(n, w)`. -/
 theorem card_bitWeight_eq (w : ℕ) :
@@ -481,7 +481,7 @@ theorem card_bitWeight_eq (w : ℕ) :
 /-- The fixed-weight subspace is the space of functions on the states of weight `w`. -/
 noncomputable def weightSpaceEquiv (w : ℕ) :
     weightSpace ι w ≃ₗ[ℂ] ({x : ι → ZMod 2 // bitWeight x = w} → ℂ) where
-  toFun ψ x := ψ.1 x.1
+  toFun ψ x := ψ.val x.val
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun g := ⟨fun x ↦ if h : bitWeight x = w then g ⟨x, h⟩ else 0, fun x hx ↦ by simp [hx]⟩
@@ -489,10 +489,10 @@ noncomputable def weightSpaceEquiv (w : ℕ) :
     refine Subtype.ext (funext fun x ↦ ?_)
     by_cases hx : bitWeight x = w
     · simp [hx]
-    · simp [hx, ψ.2 x hx]
+    · simp [hx, ψ.property x hx]
   right_inv g := by
     funext x
-    simp [x.2]
+    simp [x.property]
 
 omit [DecidableEq ι] in
 /-- **The dimension of the weight-`w` DFS is `C(n, w)`.** For `n` qubits under collective
@@ -678,8 +678,8 @@ def traceSys (ρ : Matrix (a × b) (a × b) ℂ) : Matrix b b ℂ :=
 /-- The partial trace is dual to `M ↦ 1 ⊗ M`: `tr(M tr_A ρ) = tr((1 ⊗ M) ρ)`. -/
 theorem trace_mul_traceSys [DecidableEq a] (ρ : Matrix (a × b) (a × b) ℂ) (M : Matrix b b ℂ) :
     (M * traceSys ρ).trace = (((1 : Matrix a a ℂ) ⊗ₖ M) * ρ).trace := by
-  simp only [Matrix.trace, Matrix.diag, mul_apply, traceSys, Matrix.of_apply,
-    Fintype.sum_prod_type, kronecker_apply, one_apply, ite_mul, one_mul, zero_mul,
+  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, traceSys, Matrix.of_apply,
+    Fintype.sum_prod_type, kronecker_apply, Matrix.one_apply, ite_mul, one_mul, zero_mul,
     Finset.mul_sum]
   have h : ∀ (x : a) (x₁ : b), (∑ x₂ : a, ∑ x₃ : b,
       if x = x₂ then M x₁ x₃ * ρ (x₂, x₃) (x, x₁) else 0) =
@@ -741,13 +741,13 @@ theorem single_kronecker_one_mul_apply [DecidableEq a] [DecidableEq b] (i j : a)
     (X : Matrix (a × b) (a × b) ℂ) (p q : a) (k l : b) :
     ((Matrix.single i j (1 : ℂ) ⊗ₖ (1 : Matrix b b ℂ)) * X) (p, k) (q, l) =
       if i = p then X (j, k) (q, l) else 0 := by
-  simp [mul_apply, Fintype.sum_prod_type, Matrix.single_apply, one_apply, ite_and]
+  simp [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.single_apply, Matrix.one_apply, ite_and]
 
 theorem mul_single_kronecker_one_apply [DecidableEq a] [DecidableEq b] (i j : a)
     (X : Matrix (a × b) (a × b) ℂ) (p q : a) (k l : b) :
     (X * (Matrix.single i j (1 : ℂ) ⊗ₖ (1 : Matrix b b ℂ))) (p, k) (q, l) =
       if j = q then X (p, k) (i, l) else 0 := by
-  simp [mul_apply, Fintype.sum_prod_type, Matrix.single_apply, one_apply, ite_and]
+  simp [Matrix.mul_apply, Fintype.sum_prod_type, Matrix.single_apply, Matrix.one_apply, ite_and]
 
 /-- **The operators on a noiseless subsystem are the commutant of the error algebra**
 (Knill–Laflamme–Viola): an operator commutes with every `A ⊗ 1` exactly when it is `1 ⊗ B`. -/
@@ -761,7 +761,7 @@ theorem commute_kronecker_one_iff [DecidableEq a] [DecidableEq b]
     · exact ⟨0, by ext ⟨i, _⟩; exact isEmptyElim i⟩
     refine ⟨Matrix.of fun k l ↦ X (i₀, k) (i₀, l), ?_⟩
     ext ⟨p, k⟩ ⟨q, l⟩
-    rw [kronecker_apply, Matrix.of_apply, one_apply]
+    rw [kronecker_apply, Matrix.of_apply, Matrix.one_apply]
     by_cases hpq : p = q
     · subst hpq
       have := congr_fun (congr_fun (h (Matrix.single i₀ p 1)).eq (i₀, k)) (p, l)

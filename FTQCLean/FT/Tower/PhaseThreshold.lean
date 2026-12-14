@@ -537,9 +537,9 @@ noncomputable def levelReductionS (D : Circuit Out) (hD : PrepFirstH D.gates ∅
   malignant := (CSSTower.levelReduction false D.fixC.toHCircuit.toCircuit).malignant
   sim {Φ} F := by
     obtain ⟨G, hG, h⟩ := bornLaw_sft D.fixC
-      (CSSTower.prepFirstS_fixC D.toHCircuit.toCircuit hD.prepFirst) (Φ := Φ) F.2
+      (CSSTower.prepFirstS_fixC D.toHCircuit.toCircuit hD.prepFirst) (Φ := Φ) F.property
     refine ⟨⟨G, hG⟩, ?_⟩
-    change D.bornLaw G = (sft D.fixC).bornLaw F.1
+    change D.bornLaw G = (sft D.fixC).bornLaw F.val
     rw [← h]
     exact (D.bornLaw_fixC hD G).symm
   exists_disjoint_witness :=

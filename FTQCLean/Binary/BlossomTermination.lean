@@ -345,6 +345,7 @@ structure APath (σ : State V) (k : ℕ) where
   tight : ∀ t < k, Tight w σ s(src t, tgt t)
   alt : ∀ t < k, (s(src t, tgt t) ∈ σ.M ↔ Odd t)
 
+set_option linter.longDeclaration false in
 /-- **Augmenting along a path of the collapsed graph.** Reverse the path (Subroutine 17.1) and
 rebuild the matching inside each node on it around the vertex left to the path. The path ends
 either at a node not matched to the outside (odd length) or at a vertex `y` of weight `0` (even
@@ -785,6 +786,7 @@ theorem step_of_ev4 (hE : Loopless E) (hinv : Inv E w σ) (hv : Valid σ) (h : E
   · obtain ⟨i, hi, he⟩ := hedge t ht; rw [he]; exact hinv.wf.edge_T B hB i hi
   · rw [hend, ext_eq_base hinv.matching hcov he hue huB hout]; exact hβC
 
+set_option linter.longDeclaration false in
 /-- **Blossom detection** (Subroutine 17.5, case 3). Event `Δ₃`, a tight edge between two outer
 nodes, closes with the walks from the root an odd cycle of tree nodes, which can be collapsed. -/
 theorem step_of_ev3 (hinv : Inv E w σ) (hv : Valid σ) (h : Ev3 E w σ) (hE : Loopless E) :
@@ -1114,7 +1116,7 @@ theorem inv_init (hE : Loopless E) (r : V) : Inv E w (init E w r) where
   z_nonneg := by simp [init]
   feasible e he := by
     induction e using Sym2.ind with
-    | h a b =>
+    | mk a b =>
       have hab : a ≠ b := fun h => hE _ he (Sym2.mk_isDiag_iff.mpr h)
       have h1 := Bipartite.le_fold_incident (w := w) he (Sym2.mem_mk_left a b)
       have h2 := Bipartite.le_fold_incident (w := w) he (Sym2.mem_mk_right a b)
@@ -1211,10 +1213,10 @@ theorem exists_laminar_certificate [Finite V] (hE : Loopless E) :
       fun e he => ?_⟩, ⟨by simp, fun v => isEmptyElim v, by simp⟩, by simp, by simp⟩
     · have : M' = ∅ := eq_empty_of_forall_notMem fun e _ => by
         induction e using Sym2.ind with
-        | h a b => exact isEmptyElim a
+        | mk a b => exact isEmptyElim a
       simp [this, weight]
     · induction e using Sym2.ind with
-      | h a b => exact isEmptyElim a
+      | mk a b => exact isEmptyElim a
   | inr hV =>
     have := Fintype.ofFinite V
     obtain ⟨r⟩ := hV

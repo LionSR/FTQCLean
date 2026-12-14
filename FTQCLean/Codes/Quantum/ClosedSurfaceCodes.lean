@@ -77,10 +77,12 @@ section Rank
 
 variable {V E : Type*} [Fintype V] [Fintype E]
 
+omit [Fintype E] in
 /-- If the only vanishing combinations of the rows of `d` are the empty and the total one,
 then `rank d = |V| - 1`. -/
-theorem rank_eq_card_sub_one [Nonempty V] (d : Matrix V E F2)
+theorem rank_eq_card_sub_one [Finite E] [Nonempty V] (d : Matrix V E F2)
     (h : ∀ a : V → F2, a ᵥ* d = 0 ↔ a = 0 ∨ a = 1) : d.rank = Fintype.card V - 1 := by
+  have := Fintype.ofFinite E
   have hker : LinearMap.ker dᵀ.mulVecLin = Submodule.span F2 {(1 : V → F2)} := by
     ext a
     rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.mulVec_transpose, h,
@@ -768,7 +770,7 @@ of a simple loop of `G` that is not the boundary of a set of faces. -/
 theorem zDistance_eq_iInf_simpleLoop :
     M.code.zDistance =
       ⨅ C : {C : Finset M.Edge // M.IsSimpleLoop C ∧ ¬M.IsBoundary (indicator C)},
-        (C.1.card : ℕ∞) := by
+        (C.val.card : ℕ∞) := by
   apply le_antisymm
   · refine le_iInf fun ⟨C, hC, hnt⟩ => ?_
     rw [← hammingNorm_indicator C]
@@ -787,7 +789,7 @@ not a coboundary, a product of stars of `G`. -/
 theorem xDistance_eq_iInf_dualSimpleLoop :
     M.code.xDistance =
       ⨅ C : {C : Finset M.Edge // M.dual.IsSimpleLoop C ∧ ¬M.dual.IsBoundary (indicator C)},
-        (C.1.card : ℕ∞) := by
+        (C.val.card : ℕ∞) := by
   rw [← CSSCode.zDistance_dual, ← code_dual]
   exact M.dual.zDistance_eq_iInf_simpleLoop
 
@@ -796,9 +798,9 @@ of the graph or of its dual graph (§17.1.2 and §17.1.4). -/
 theorem distance_eq_min_systole :
     M.code.toStabCode.distance =
       min (⨅ C : {C : Finset M.Edge // M.IsSimpleLoop C ∧ ¬M.IsBoundary (indicator C)},
-          (C.1.card : ℕ∞))
+          (C.val.card : ℕ∞))
         (⨅ C : {C : Finset M.Edge // M.dual.IsSimpleLoop C ∧ ¬M.dual.IsBoundary (indicator C)},
-          (C.1.card : ℕ∞)) := by
+          (C.val.card : ℕ∞)) := by
   rw [CSSCode.distance_toStabCode, min_comm, zDistance_eq_iInf_simpleLoop,
     xDistance_eq_iInf_dualSimpleLoop]
 

@@ -106,8 +106,8 @@ encoder has. -/
 theorem twoLevelPrep_faults_le_card {E : PrepGadget ι Φe} {suppE : Φe → Finset LocE}
     (hE : ∀ φ, E.faults φ ≤ #(suppE φ)) {A B : Submodule F2 (ι → F2)} {t : ℕ}
     (φ : {φ : TwoLevelFaults ι Φe // φ.Accepted E A B t}) :
-    (twoLevelPrep E A B t).faults φ ≤ #(φ.1.locSupp suppE t) := by
-  change ∑ g ∈ range (t + 1), φ.1.groupFaults E t g + ∑ g ∈ range t, (φ.1.bit g).count ≤ _
+    (twoLevelPrep E A B t).faults φ ≤ #(φ.val.locSupp suppE t) := by
+  change ∑ g ∈ range (t + 1), φ.val.groupFaults E t g + ∑ g ∈ range t, (φ.val.bit g).count ≤ _
   rw [TwoLevelFaults.locSupp, card_disjSum, card_disjSum, card_sigma, card_sigma, card_sigma]
   simp only [CompareFaults.card_locSupp, TwoLevelFaults.groupFaults, Fintype.sum_prod_type,
     Finset.sum_range, sum_add_distrib, ← add_assoc]
@@ -132,7 +132,7 @@ instance [Fintype LocE₁] [Fintype LocE₂] (t : ℕ) : Fintype (VerifiedBellLo
 def verifiedBellSupp {P₁ : TwoLevelFaults ι Φe₁ → Prop} {P₂ : TwoLevelFaults ι Φe₂ → Prop}
     (suppE₁ : Φe₁ → Finset LocE₁) (suppE₂ : Φe₂ → Finset LocE₂) (t : ℕ)
     (φ : CSSBellFaults ι {φ // P₁ φ} {φ // P₂ φ}) : Finset (VerifiedBellLoc ι LocE₁ LocE₂ t) :=
-  (φ.plus.1.locSupp suppE₁ t).disjSum ((φ.zero.1.locSupp suppE₂ t).disjSum
+  (φ.plus.val.locSupp suppE₁ t).disjSum ((φ.zero.val.locSupp suppE₂ t).disjSum
     (Symp.support φ.gate₁ ∪ Symp.support φ.gate₂))
 
 /-- **The hypothesis `hB` for Knill's verified Bell pair**: every branch has at most as many
@@ -392,7 +392,7 @@ theorem c4_edCircuit_realizesEC (mx mz : Fin 4 → F2)
     RealizesEC Code422.code (edTeleport Code422.code.hat (TwoPrepGadget.idealWithError (Fin 4)))
       Φ.card ((knillCircuit (Subtype.val : Code422.code.hat → Symp (Fin 4) F2) (fun _ => 0)
         (idealPrep (bellState Code422.code)) mx mz).pauliBranch Pf) :=
-  edCircuit_realizesEC Code422.code _ (fun j => j.2)
+  edCircuit_realizesEC Code422.code _ (fun j => j.property)
     (fun _ _ hPf' => idealPrep_realizesTwoPrep _ hPf') mx mz hPf
 
 end Hilbert

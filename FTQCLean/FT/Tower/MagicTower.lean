@@ -323,22 +323,22 @@ to `Φ` that may depend on the logical record, with a normalized outcome distrib
 noncomputable def anoisyI (lv : ILevel A) (hg : IGood A lv) : NoisyCircuit lv.B.L Out where
   Real Φ := {G : (A.C.L → Bool) → lv.B.L → Fault //
     (∀ κ l, l ∉ Φ → G κ l = 0) ∧ IsProbDist (lv.lawG G)}
-  out G := lv.lawG G.1
+  out G := lv.lawG G.val
   ideal := lv.lawG fun _ => 0
-  isProbDist_out G := G.2.2
+  isProbDist_out G := G.property.2
   isProbDist_ideal := by
     rw [ILevel.lawG_const hg]
     exact ILevel.isProbDist_physLaw hg 0
   out_empty G := by
-    have : G.1 = fun _ => 0 :=
-      funext fun κ => funext fun l => G.2.1 κ l (Finset.notMem_empty l)
-    change lv.lawG G.1 = _
+    have : G.val = fun _ => 0 :=
+      funext fun κ => funext fun l => G.property.1 κ l (Finset.notMem_empty l)
+    change lv.lawG G.val = _
     rw [this]
 
 theorem anoisyI_out_const (lv : ILevel A) (hg : IGood A lv) {Φ : Finset lv.B.L}
-    (G : (anoisyI lv hg).Real Φ) (F : lv.B.L → Fault) (hG : G.1 = fun _ => F) :
+    (G : (anoisyI lv hg).Real Φ) (F : lv.B.L → Fault) (hG : G.val = fun _ => F) :
     (anoisyI lv hg).out G = lv.physLaw F := by
-  change lv.lawG G.1 = _
+  change lv.lawG G.val = _
   rw [hG, ILevel.lawG_const hg]
 
 /-- **Level reduction with feed-forward on encoded inputs** (Lemma 14.5 and Theorem 14.6): the
@@ -351,13 +351,13 @@ noncomputable def ilevelReduction (lv : ILevel A) (hg : IGood A lv) :
   malignant := (CSSTower.levelReduction false lv.B.toHCircuit.toCircuit).malignant
   sim {Φ} G := by
     have hS : ∀ κ, ∃ G' : lv.B.L → Fault, (∀ l, l ∉ badX lv.B.nodup Φ → G' l = 0) ∧
-        bornLawI (lv.slice κ) lv.inp G' = bornLawI (lv.next.slice κ) lv.next.inp (G.1 κ) :=
-      fun κ => bornLawI_sft (lv.slice κ) hg.inp (Φ := Φ) (G.2.1 κ)
+        bornLawI (lv.slice κ) lv.inp G' = bornLawI (lv.next.slice κ) lv.next.inp (G.val κ) :=
+      fun κ => bornLawI_sft (lv.slice κ) hg.inp (Φ := Φ) (G.property.1 κ)
     choose G' hG' hlaw using hS
-    have he : lv.lawG G' = lv.next.lawG G.1 := by
+    have he : lv.lawG G' = lv.next.lawG G.val := by
       funext x
       simp only [ILevel.lawG, hlaw]
-    exact ⟨⟨G', fun κ => hG' κ, he ▸ G.2.2⟩, he⟩
+    exact ⟨⟨G', fun κ => hG' κ, he ▸ G.property.2⟩, he⟩
   exists_disjoint_witness :=
     (CSSTower.levelReduction false lv.B.toHCircuit.toCircuit).exists_disjoint_witness
 
@@ -410,7 +410,8 @@ hypothesis on the levels. -/
 theorem magic_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ} (hρ : IsDensity ρ) {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (snoisy (ilevel A ρ l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel A ρ l).physLaw (ν.real i).1 x) (A.adaptLaw
+    totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel A ρ l).physLaw (ν.real i).val x)
+        (A.adaptLaw
         ρ) ≤
       Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
   have hg := igood_level hρ l
@@ -419,7 +420,7 @@ theorem magic_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ} (hρ :
       w_nonneg := ν.w_nonneg
       w_sum := ν.w_sum
       path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).1, fun _ => (ν.real i).2, by
+      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
         rw [ILevel.lawG_const hg]; exact ILevel.isProbDist_physLaw hg _⟩
       rate := ν.rate
       sum_superset_le := ν.sum_superset_le }
@@ -427,7 +428,7 @@ theorem magic_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ} (hρ :
   convert h using 2
   funext x
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [anoisyI_out_const (ilevel A ρ l) hg (ν'.real i) (ν.real i).1 rfl]
+  rw [anoisyI_out_const (ilevel A ρ l) hg (ν'.real i) (ν.real i).val rfl]
 
 /-- **Theorem 10.4 for Clifford + `T` circuits with encoded magic states**: every rate below
 `p_th = 1 / 327645` is tolerated by the tower. -/
@@ -661,7 +662,7 @@ physical outcome distribution is within `6 p_th (p / p_th) ^ (2 ^ l)` of the dis
 theorem tInj_statDist_le {I : Type} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ towerThreshold) (l : ℕ) (ν : AdvNoise (snoisy (ilevel tInj rhoA l).B) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel tInj rhoA l).physLaw (ν.real i).1 x)
+    totalVariationDistance (fun x => ∑ i, ν.w i * (ilevel tInj rhoA l).physLaw (ν.real i).val x)
       (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
         6 * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
   have h := magic_statDist_le (A := tInj) isDensity_rhoA hp0 hp l ν hν

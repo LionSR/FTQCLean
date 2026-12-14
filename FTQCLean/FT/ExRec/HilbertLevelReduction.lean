@@ -1391,7 +1391,7 @@ Definition 14.4 with `t = 0`: an exRec without faults is correct. -/
 theorem bareSim_correct (e₀ : R) : (bareSim C e₀).Correct (StripExRec.countBad 0) := by
   intro Φ r j cut hgood
   have hF : StripExRec.faultsIn Φ j cut = ∅ := by
-    simpa [Finset.card_pos, Finset.nonempty_iff_ne_empty] using hgood
+    simpa [Finset.card_pos, ← Finset.ne_empty_iff_nonempty] using hgood
   have hmem : ∀ x ∈ Φ, StripExRec.inExRec j cut x = true → False := fun x hx hin => by
     have : x ∈ StripExRec.faultsIn Φ j cut := Finset.mem_filter.mpr ⟨hx, hin⟩
     rw [hF] at this

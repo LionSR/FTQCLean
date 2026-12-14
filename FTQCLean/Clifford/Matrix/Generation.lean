@@ -177,7 +177,7 @@ theorem smul_phaseGate_mul_hadamard_pow_three (j : ι) :
       Complex.exp (Real.pi / 4 * Complex.I) • (1 : Matrix (ι → F2) (ι → F2) ℂ) := by
   rw [Matrix.smul_mul, smul_pow, phaseGate_mul_hadamard_pow_three, smul_smul]
   congr 1
-  rw [← exp_neg_pi_div_two_mul_I, ← Complex.exp_nat_mul, ← Complex.exp_add]
+  rw [← exp_neg_pi_div_two_mul_I, ← Complex.exp_natCast_mul, ← Complex.exp_add]
   congr 1
   push_cast
   ring
@@ -201,11 +201,11 @@ variable {ι}
 theorem closure_gateSet_le : Subgroup.closure (gateSet ι) ≤ Clifford ι := by
   rw [Subgroup.closure_le]
   rintro V (⟨j, hV⟩ | ⟨j, hV⟩ | ⟨c, t, hct, hV⟩)
-  · exact (exists_conjAut_eq_of_forall_mul_eq V.2 (PauliAut.hadamard j)
+  · exact (exists_conjAut_eq_of_forall_mul_eq V.property (PauliAut.hadamard j)
       (by simpa [hV] using hadamard_mul_toMatrix j)).1
-  · exact (exists_conjAut_eq_of_forall_mul_eq V.2 (PauliAut.phaseGate j)
+  · exact (exists_conjAut_eq_of_forall_mul_eq V.property (PauliAut.phaseGate j)
       (by simpa [hV] using phaseGate_mul_toMatrix j)).1
-  · exact (exists_conjAut_eq_of_forall_mul_eq V.2 (PauliAut.cnot c t hct)
+  · exact (exists_conjAut_eq_of_forall_mul_eq V.property (PauliAut.cnot c t hct)
       (by simpa [hV] using cnot_mul_toMatrix c t hct)).1
 
 /-- Every Clifford unitary is a product of Hadamard gates, phase gates `R_{π/4}`, controlled-NOT

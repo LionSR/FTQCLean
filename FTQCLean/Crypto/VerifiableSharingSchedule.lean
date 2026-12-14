@@ -107,7 +107,7 @@ theorem diagProj_data_eq_kronecker (Q : (ι → F) → Prop) [DecidablePred Q]
       (diagProj Q ⊗ₖ (1 : Matrix (Fin k × ι → F) (Fin k × ι → F) ℂ)) ⊗ₖ
         (1 : Matrix ((Fin m → ι → F) × E) ((Fin m → ι → F) × E) ℂ) := by
   ext ⟨⟨x, b⟩, q⟩ ⟨⟨x', b'⟩, q'⟩
-  simp only [diagProj, diagonal_apply, kroneckerMap_apply, one_apply, Prod.mk.injEq]
+  simp only [diagProj, diagonal_apply, kroneckerMap_apply, Matrix.one_apply, Prod.mk.injEq]
   by_cases hx : x = x' <;> by_cases hb : b = b' <;> by_cases hq : q = q' <;> simp [hx, hb, hq]
 
 open Classical in

@@ -559,7 +559,7 @@ theorem exists_numLogical_eq_succProb_iidPauli [DecidableEq ι] {k : ℕ} (hk : 
 
 /-- `2 ^ k = e^{k log 2}`. -/
 theorem two_pow_eq_exp (k : ℕ) : (2 : ℝ) ^ k = Real.exp (k * Real.log 2) := by
-  rw [Real.exp_nat_mul, Real.exp_log two_pos]
+  rw [Real.exp_natCast_mul, Real.exp_log two_pos]
 
 /-- **The hashing bound** (Bennett-DiVincenzo-Smolin-Wootters 1996; DiVincenzo-Shor-Smolin 1998;
 Wilde, *Quantum Information Theory*, chapter on quantum communication): on the

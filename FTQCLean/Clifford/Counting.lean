@@ -156,13 +156,13 @@ length `k` together with a vector orthogonal to them and outside their span. -/
 def isotropicFamilySuccEquiv (hA : B.IsAlt) (k : ℕ) :
     {s : Fin (k + 1) → V // LinearIndependent K s ∧ ∀ i j, B (s i) (s j) = 0} ≃
       Σ t : {t : Fin k → V // LinearIndependent K t ∧ ∀ i j, B (t i) (t j) = 0},
-        {w : V // (∀ i, B (t.1 i) w = 0) ∧ w ∉ Submodule.span K (Set.range t.1)} where
+        {w : V // (∀ i, B (t.val i) w = 0) ∧ w ∉ Submodule.span K (Set.range t.val)} where
   toFun s :=
-    have h := (cons_isotropic_iff hA (s.1 0) (Fin.tail s.1)).1
-      (by rw [Fin.cons_self_tail]; exact s.2)
-    ⟨⟨Fin.tail s.1, h.1⟩, ⟨s.1 0, h.2⟩⟩
-  invFun p := ⟨Fin.cons p.2.1 p.1.1, (cons_isotropic_iff hA _ _).2 ⟨p.1.2, p.2.2⟩⟩
-  left_inv s := Subtype.ext (Fin.cons_self_tail s.1)
+    have h := (cons_isotropic_iff hA (s.val 0) (Fin.tail s.val)).1
+      (by rw [Fin.cons_self_tail]; exact s.property)
+    ⟨⟨Fin.tail s.val, h.1⟩, ⟨s.val 0, h.2⟩⟩
+  invFun p := ⟨Fin.cons p.2.val p.1.val, (cons_isotropic_iff hA _ _).2 ⟨p.1.property, p.2.property⟩⟩
+  left_inv s := Subtype.ext (Fin.cons_self_tail s.val)
   right_inv _ := rfl
 
 /-- The vectors that extend an independent isotropic family of length `k` are
@@ -206,7 +206,7 @@ theorem card_isotropicFamily (hB : B.Nondegenerate) (hA : B.IsAlt) (k : ℕ) :
     let _ : Fintype {t : Fin k → V // LinearIndependent K t ∧ ∀ i j, B (t i) (t j) = 0} :=
       Fintype.ofFinite _
     rw [Nat.card_congr (isotropicFamilySuccEquiv hA k), Nat.card_sigma,
-      sum_congr rfl fun t _ => card_isotropic_extension hB t.1 t.2, sum_const, card_univ,
+      sum_congr rfl fun t _ => card_isotropic_extension hB t.val t.property, sum_const, card_univ,
       ← Nat.card_eq_fintype_card, ih, prod_range_succ, smul_eq_mul]
 
 /-! ### Isotropic subspaces -/
@@ -216,28 +216,28 @@ dimension `k`. -/
 def isotropicSpan {k : ℕ}
     (s : {s : Fin k → V // LinearIndependent K s ∧ ∀ i j, B (s i) (s j) = 0}) :
     {W : Submodule K V // B.IsTotallyIsotropic W ∧ finrank K W = k} :=
-  ⟨Submodule.span K (Set.range s.1),
-    isTotallyIsotropic_span_iff.2 (by rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩; exact s.2.2 i j),
-    by rw [finrank_span_eq_card s.2.1, Fintype.card_fin]⟩
+  ⟨Submodule.span K (Set.range s.val),
+    isTotallyIsotropic_span_iff.2 (by rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩; exact s.property.2 i j),
+    by rw [finrank_span_eq_card s.property.1, Fintype.card_fin]⟩
 
 /-- The independent isotropic families spanning a given isotropic subspace `W` of dimension `k`
 are the ordered bases of `W`. -/
 def isotropicSpanFiberEquiv {k : ℕ}
     (W : {W : Submodule K V // B.IsTotallyIsotropic W ∧ finrank K W = k}) :
     {s : {s : Fin k → V // LinearIndependent K s ∧ ∀ i j, B (s i) (s j) = 0} //
-        isotropicSpan s = W} ≃ {t : Fin k → W.1 // LinearIndependent K t} where
+        isotropicSpan s = W} ≃ {t : Fin k → W.val // LinearIndependent K t} where
   toFun s :=
-    have hmem : ∀ i, s.1.1 i ∈ W.1 := fun i => by
-      rw [← congrArg Subtype.val s.2]
+    have hmem : ∀ i, s.val.val i ∈ W.val := fun i => by
+      rw [← congrArg Subtype.val s.property]
       exact Submodule.subset_span ⟨i, rfl⟩
-    ⟨fun i => ⟨s.1.1 i, hmem i⟩, LinearIndependent.of_comp W.1.subtype s.1.2.1⟩
-  invFun t := ⟨⟨fun i => (t.1 i : V), t.2.map' _ W.1.ker_subtype,
-      fun i j => W.2.1.apply_eq_zero (t.1 i).2 (t.1 j).2⟩, Subtype.ext (by
-        have hr : Set.range (fun i => (t.1 i : V)) = W.1.subtype '' Set.range t.1 := by
+    ⟨fun i => ⟨s.val.val i, hmem i⟩, LinearIndependent.of_comp W.val.subtype s.val.property.1⟩
+  invFun t := ⟨⟨fun i => (t.val i : V), t.property.map' _ W.val.ker_subtype,
+      fun i j => W.property.1.apply_eq_zero (t.val i).property (t.val j).property⟩, Subtype.ext (by
+        have hr : Set.range (fun i => (t.val i : V)) = W.val.subtype '' Set.range t.val := by
           rw [← Set.range_comp]; rfl
-        have htop : Submodule.span K (Set.range t.1) = ⊤ :=
-          t.2.span_eq_top_of_card_eq_finrank' (by rw [Fintype.card_fin, W.2.2])
-        change Submodule.span K (Set.range fun i => (t.1 i : V)) = W.1
+        have htop : Submodule.span K (Set.range t.val) = ⊤ :=
+          t.property.span_eq_top_of_card_eq_finrank' (by rw [Fintype.card_fin, W.property.2])
+        change Submodule.span K (Set.range fun i => (t.val i : V)) = W.val
         rw [hr, Submodule.span_image, htop, Submodule.map_top, Submodule.range_subtype])⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -260,8 +260,8 @@ theorem card_isotropic_mul_prod (hB : B.Nondegenerate) (hA : B.IsAlt) (k : ℕ) 
       Nat.card {s // isotropicSpan s = W} =
         ∏ i ∈ Finset.range k, (Nat.card K ^ k - Nat.card K ^ i) := by
     intro W
-    rw [Nat.card_congr (isotropicSpanFiberEquiv W), card_linearIndependent (by rw [W.2.2]),
-      W.2.2, Fin.prod_univ_eq_prod_range (fun i => Fintype.card K ^ k - Fintype.card K ^ i),
+    rw [Nat.card_congr (isotropicSpanFiberEquiv W), card_linearIndependent (by rw [W.property.2]),
+      W.property.2, Fin.prod_univ_eq_prod_range (fun i => Fintype.card K ^ k - Fintype.card K ^ i),
       Nat.card_eq_fintype_card (α := K)]
   rw [← card_isotropicFamily hB hA k, card_eq_sum_card_fiber isotropicSpan,
     sum_congr rfl fun W _ => hfib W, sum_const, card_univ, smul_eq_mul,
@@ -407,7 +407,7 @@ theorem isTotallyIsotropic_map_iff {f : V ≃ₗ[K] V} (hf : ∀ a b, B (f a) (f
     rw [← hf]
     exact h _ (Submodule.mem_map_of_mem ha) _ (Submodule.mem_map_of_mem hb)
   · rintro h _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩
-    simp only [LinearEquiv.coe_coe]
+    simp only [LinearEquiv.coe_toLinearMap]
     rw [hf]
     exact h a ha b hb
 
@@ -422,7 +422,7 @@ theorem mem_orthogonal_map_iff {f : V ≃ₗ[K] V} (hf : ∀ a b, B (f a) (f b) 
     rw [← hf]
     exact h _ (Submodule.mem_map_of_mem ha)
   · rintro h _ ⟨a, ha, rfl⟩
-    simp only [LinearEquiv.coe_coe]
+    simp only [LinearEquiv.coe_toLinearMap]
     rw [hf]
     exact h a ha
 
@@ -579,14 +579,14 @@ new pair orthogonal to them. -/
 def symplecticFamilySuccEquiv (hA : B.IsAlt) (k : ℕ) :
     {p : (Fin (k + 1) → V) × (Fin (k + 1) → V) // B.IsSymplecticFamily p.1 p.2} ≃
       Σ t : {p : (Fin k → V) × (Fin k → V) // B.IsSymplecticFamily p.1 p.2},
-        {e : V × V // (∀ a, B (Sum.elim t.1.1 t.1.2 a) e.1 = 0) ∧
-          (∀ a, B (Sum.elim t.1.1 t.1.2 a) e.2 = 0) ∧ B e.2 e.1 = 1} where
+        {e : V × V // (∀ a, B (Sum.elim t.val.1 t.val.2 a) e.1 = 0) ∧
+          (∀ a, B (Sum.elim t.val.1 t.val.2 a) e.2 = 0) ∧ B e.2 e.1 = 1} where
   toFun p :=
-    have h := (isSymplecticFamily_cons_iff hA (p.1.1 0) (p.1.2 0) (Fin.tail p.1.1)
-      (Fin.tail p.1.2)).1 (by rw [Fin.cons_self_tail, Fin.cons_self_tail]; exact p.2)
-    ⟨⟨(Fin.tail p.1.1, Fin.tail p.1.2), h.1⟩, ⟨(p.1.1 0, p.1.2 0), h.2⟩⟩
-  invFun t := ⟨(Fin.cons t.2.1.1 t.1.1.1, Fin.cons t.2.1.2 t.1.1.2),
-    (isSymplecticFamily_cons_iff hA _ _ _ _).2 ⟨t.1.2, t.2.2⟩⟩
+    have h := (isSymplecticFamily_cons_iff hA (p.val.1 0) (p.val.2 0) (Fin.tail p.val.1)
+      (Fin.tail p.val.2)).1 (by rw [Fin.cons_self_tail, Fin.cons_self_tail]; exact p.property)
+    ⟨⟨(Fin.tail p.val.1, Fin.tail p.val.2), h.1⟩, ⟨(p.val.1 0, p.val.2 0), h.2⟩⟩
+  invFun t := ⟨(Fin.cons t.2.val.1 t.1.val.1, Fin.cons t.2.val.2 t.1.val.2),
+    (isSymplecticFamily_cons_iff hA _ _ _ _).2 ⟨t.1.property, t.2.property⟩⟩
   left_inv p := Subtype.ext (Prod.ext (Fin.cons_self_tail _) (Fin.cons_self_tail _))
   right_inv _ := rfl
 
@@ -604,37 +604,37 @@ theorem card_symplectic_extension (hB : B.Nondegenerate) (hA : B.IsAlt) {k : ℕ
   let e1 : {e : V × V // (∀ a, B (Sum.elim x z a) e.1 = 0) ∧
         (∀ a, B (Sum.elim x z a) e.2 = 0) ∧ B e.2 e.1 = 1} ≃
       Σ z' : {z' : V // ∀ a, B (Sum.elim x z a) z' = 0},
-        {x' : V // (∀ a, B (Sum.elim x z a) x' = 0) ∧ B z'.1 x' = 1} :=
-    { toFun := fun e => ⟨⟨e.1.2, e.2.2.1⟩, ⟨e.1.1, e.2.1, e.2.2.2⟩⟩
-      invFun := fun p => ⟨(p.2.1, p.1.1), p.2.2.1, p.1.2, p.2.2.2⟩
+        {x' : V // (∀ a, B (Sum.elim x z a) x' = 0) ∧ B z'.val x' = 1} :=
+    { toFun := fun e => ⟨⟨e.val.2, e.property.2.1⟩, ⟨e.val.1, e.property.1, e.property.2.2⟩⟩
+      invFun := fun p => ⟨(p.2.val, p.1.val), p.2.property.1, p.1.property, p.2.property.2⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   have hW : Nat.card {z' : V // ∀ a, B (Sum.elim x z a) z' = 0} =
       Nat.card K ^ (finrank K V - 2 * k) := by
     have := card_forall_apply_eq_pow hB (Sum.elim x z) hG 0
     simpa [Fintype.card_sum, two_mul] using this
-  have hfib : ∀ z' : {z' : V // ∀ a, B (Sum.elim x z a) z' = 0}, z'.1 ≠ 0 →
-      Nat.card {x' : V // (∀ a, B (Sum.elim x z a) x' = 0) ∧ B z'.1 x' = 1} =
+  have hfib : ∀ z' : {z' : V // ∀ a, B (Sum.elim x z a) z' = 0}, z'.val ≠ 0 →
+      Nat.card {x' : V // (∀ a, B (Sum.elim x z a) x' = 0) ∧ B z'.val x' = 1} =
         Nat.card K ^ (finrank K V - 2 * k - 1) := by
     intro z' hz'
-    let H : Option (Fin k ⊕ Fin k) → V := fun o => o.elim z'.1 (Sum.elim x z)
+    let H : Option (Fin k ⊕ Fin k) → V := fun o => o.elim z'.val (Sum.elim x z)
     have hH : LinearIndependent K H := by
       rw [linearIndependent_option]
       refine ⟨hG, fun hmem => hz' ?_⟩
       refine eq_zero_of_mem_span_of_biorthogonal _ (h.dualFamily_apply hA) hmem fun a => ?_
       rcases a with i | i
-      · simpa [IsSymplecticFamily.dualFamily] using z'.2 (Sum.inr i)
-      · simpa [IsSymplecticFamily.dualFamily] using z'.2 (Sum.inl i)
+      · simpa [IsSymplecticFamily.dualFamily] using z'.property (Sum.inr i)
+      · simpa [IsSymplecticFamily.dualFamily] using z'.property (Sum.inl i)
     have := card_forall_apply_eq_pow hB H hH (fun o => o.elim 1 0)
     rw [Fintype.card_option, Fintype.card_sum, Fintype.card_fin] at this
     rw [show finrank K V - 2 * k - 1 = finrank K V - (k + k + 1) by omega, ← this]
     exact Nat.card_congr (Equiv.subtypeEquivRight fun x' => by
       simp [H, Option.forall, and_comm])
-  have hfib0 : ∀ z' : {z' : V // ∀ a, B (Sum.elim x z a) z' = 0}, z'.1 = 0 →
-      Nat.card {x' : V // (∀ a, B (Sum.elim x z a) x' = 0) ∧ B z'.1 x' = 1} = 0 := by
+  have hfib0 : ∀ z' : {z' : V // ∀ a, B (Sum.elim x z a) z' = 0}, z'.val = 0 →
+      Nat.card {x' : V // (∀ a, B (Sum.elim x z a) x' = 0) ∧ B z'.val x' = 1} = 0 := by
     intro z' hz'
     rw [Nat.card_eq_zero]
-    exact Or.inl ⟨fun x' => by simpa [hz'] using x'.2.2⟩
+    exact Or.inl ⟨fun x' => by simpa [hz'] using x'.property.2⟩
   let _ : Fintype {z' : V // ∀ a, B (Sum.elim x z a) z' = 0} := Fintype.ofFinite _
   have h0 : (⟨0, fun a => by simp⟩ : {z' : V // ∀ a, B (Sum.elim x z a) z' = 0}) ∈ univ :=
     mem_univ _
@@ -662,15 +662,15 @@ theorem card_isSymplecticFamily (hB : B.Nondegenerate) (hA : B.IsAlt) (k : ℕ)
     let _ : Fintype {p : (Fin k → V) × (Fin k → V) // B.IsSymplecticFamily p.1 p.2} :=
       Fintype.ofFinite _
     rw [Nat.card_congr (symplecticFamilySuccEquiv hA k), Nat.card_sigma,
-      sum_congr rfl fun t _ => card_symplectic_extension hB hA t.1.1 t.1.2 t.2 hk, sum_const,
-      card_univ, ← Nat.card_eq_fintype_card, ih (by omega), prod_range_succ, smul_eq_mul]
+      sum_congr rfl fun t _ => card_symplectic_extension hB hA t.val.1 t.val.2 t.property hk,
+      sum_const, card_univ, ← Nat.card_eq_fintype_card, ih (by omega), prod_range_succ, smul_eq_mul]
 
 /-- A symplectic family can be reindexed along a bijection. -/
 def isSymplecticFamilyEquivOfEquiv {κ μ : Type*} (e : κ ≃ μ) :
     {p : (κ → V) × (κ → V) // B.IsSymplecticFamily p.1 p.2} ≃
       {p : (μ → V) × (μ → V) // B.IsSymplecticFamily p.1 p.2} where
-  toFun p := ⟨(p.1.1 ∘ e.symm, p.1.2 ∘ e.symm), p.2.comp e.symm.injective⟩
-  invFun p := ⟨(p.1.1 ∘ e, p.1.2 ∘ e), p.2.comp e.injective⟩
+  toFun p := ⟨(p.val.1 ∘ e.symm, p.val.2 ∘ e.symm), p.property.comp e.symm.injective⟩
+  invFun p := ⟨(p.val.1 ∘ e, p.val.2 ∘ e), p.property.comp e.injective⟩
   left_inv p := Subtype.ext (Prod.ext (funext fun i => by simp) (funext fun i => by simp))
   right_inv p := Subtype.ext (Prod.ext (funext fun i => by simp) (funext fun i => by simp))
 
@@ -726,10 +726,10 @@ theorem mem_symplecticGroup_iff_isSymplecticFamily (A : Matrix (ι ⊕ ι) (ι �
 def symplecticGroupEquiv :
     symplecticGroup ι K ≃
       {p : (ι → Symp ι K) × (ι → Symp ι K) // Symp.form.IsSymplecticFamily p.1 p.2} where
-  toFun A := ⟨(fun j r => A.1 r (Sum.inl j), fun j r => A.1 r (Sum.inr j)),
-    (mem_symplecticGroup_iff_isSymplecticFamily A.1).1 A.2⟩
-  invFun p := ⟨Matrix.of fun r c => Sum.elim p.1.1 p.1.2 c r,
-    (mem_symplecticGroup_iff_isSymplecticFamily _).2 p.2⟩
+  toFun A := ⟨(fun j r => A.val r (Sum.inl j), fun j r => A.val r (Sum.inr j)),
+    (mem_symplecticGroup_iff_isSymplecticFamily A.val).1 A.property⟩
+  invFun p := ⟨Matrix.of fun r c => Sum.elim p.val.1 p.val.2 c r,
+    (mem_symplecticGroup_iff_isSymplecticFamily _).2 p.property⟩
   left_inv A := Subtype.ext (Matrix.ext fun r c => by rcases c with j | j <;> rfl)
   right_inv _ := rfl
 

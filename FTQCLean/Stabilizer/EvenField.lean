@@ -380,8 +380,8 @@ theorem mem_normalizer {S : EvenFieldStabCode F ι} {P : EvenFieldPauli F ι} :
 elements. -/
 theorem card_eq [Finite F] (S : EvenFieldStabCode F ι) : Nat.card S = 2 ^ S.rank := by
   classical
-  have e : S ≃ S.hat := Equiv.ofBijective (fun P => ⟨P.1.toSymp, toSymp_mem_hat P.2⟩)
-    ⟨fun P Q h => Subtype.ext (S.eq_of_toSymp_eq P.2 Q.2 (congrArg Subtype.val h)),
+  have e : S ≃ S.hat := Equiv.ofBijective (fun P => ⟨P.val.toSymp, toSymp_mem_hat P.property⟩)
+    ⟨fun P Q h => Subtype.ext (S.eq_of_toSymp_eq P.property Q.property (congrArg Subtype.val h)),
       fun ⟨_, P, hP, h⟩ => ⟨⟨P, hP⟩, Subtype.ext h⟩⟩
   rw [Nat.card_congr e, Module.natCard_eq_pow_finrank (K := ZMod 2), Nat.card_zmod, rank]
 
@@ -420,7 +420,7 @@ def DistGE (S : EvenFieldStabCode F ι) (d : ℕ) : Prop :=
 /-- The combinatorial distance: the least weight of an element of `N(S)` outside `S` up to
 phase, or `⊤` if there is none. -/
 def distance (S : EvenFieldStabCode F ι) : ℕ∞ :=
-  ⨅ v : {v : Symp ι F // v ∈ Symp.traceDual 2 S.hat ∧ v ∉ S.hat}, (Symp.weight v.1 : ℕ∞)
+  ⨅ v : {v : Symp ι F // v ∈ Symp.traceDual 2 S.hat ∧ v ∉ S.hat}, (Symp.weight v.val : ℕ∞)
 
 theorem distGE_iff_symp {S : EvenFieldStabCode F ι} {d : ℕ} :
     S.DistGE d ↔ ∀ v ∈ Symp.traceDual 2 S.hat, Symp.weight v < d → v ∈ S.hat := by
@@ -447,7 +447,7 @@ theorem le_distance_iff {S : EvenFieldStabCode F ι} {d : ℕ} :
 theorem distance_le_weight {S : EvenFieldStabCode F ι} {v : Symp ι F}
     (hv : v ∈ Symp.traceDual 2 S.hat) (hn : v ∉ S.hat) : S.distance ≤ Symp.weight v :=
   iInf_le (fun v : {v : Symp ι F // v ∈ Symp.traceDual 2 S.hat ∧ v ∉ S.hat} =>
-    (Symp.weight v.1 : ℕ∞)) ⟨v, hv, hn⟩
+    (Symp.weight v.val : ℕ∞)) ⟨v, hv, hn⟩
 
 /-- A `GF(2 ^ m)` stabilizer is degenerate when it contains a nonidentity element of weight
 below its distance. -/
@@ -485,9 +485,9 @@ private theorem eq_projMatrix_of_isHermitian {n : Type*} [Fintype n] [DecidableE
     {Q : Submodule ℂ (n → ℂ)} {P : Matrix n n ℂ} (hH : P.IsHermitian)
     (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
     P = Q.projMatrix := by
-  apply Matrix.toLin'.injective
+  apply Matrix.mulVecLin_injective
   refine LinearMap.ext fun φ => ?_
-  simp only [Matrix.toLin'_apply]
+  simp only [Matrix.mulVecLin_apply]
   refine Matrix.eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ)
     fun ψ hψ => ?_
   rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
@@ -503,8 +503,7 @@ theorem projector_eq_projMatrix (S : EvenFieldStabCode F ι) :
   · rw [projector, Matrix.IsHermitian, Matrix.conjTranspose_smul, Matrix.conjTranspose_sum]
     have hstar : star ((Nat.card S : ℂ)⁻¹) = (Nat.card S : ℂ)⁻¹ := by simp
     rw [hstar]
-    congr 1
-    refine Finset.sum_bij (fun P _ => P⁻¹) ?_ ?_ ?_ ?_
+    refine congrArg _ (Finset.sum_bij (fun P _ => P⁻¹) ?_ ?_ ?_ ?_)
     · intro P hP
       exact Finset.mem_filter.2 ⟨Finset.mem_univ _, inv_mem (Finset.mem_filter.1 hP).2⟩
     · intro _ _ _ _ h
@@ -645,9 +644,9 @@ theorem toMatrix_mem_detectable_iff {S : EvenFieldStabCode F ι} {P : EvenFieldP
           _ = 0 := by rw [h0, Matrix.mulVec_zero]
       exact hψ₀_ne h1
     have hmul : EvenFieldPauli.toMatrix P * S.projector = c • S.projector := by
-      apply Matrix.toLin'.injective
+      apply Matrix.mulVecLin_injective
       refine LinearMap.ext fun ψ => ?_
-      simp only [Matrix.toLin'_apply, ← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
+      simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
       exact hact _ (S.projector_eq_projMatrix ▸ S.codeSpace.projMatrix_mulVec_mem ψ)
     by_contra hnot
     have htr := congrArg Matrix.trace hmul
@@ -912,11 +911,11 @@ theorem exists_hat_eq (W : Submodule (ZMod 2) (Symp ι F)) (hW : W ≤ Symp.trac
   set H := involutions W hW
   let : CommGroup H :=
     { (inferInstance : Group H) with
-      mul_comm := fun a b => Subtype.ext (commute_of_mem_involutions a.2 b.2).eq }
+      mul_comm := fun a b => Subtype.ext (commute_of_mem_involutions a.property b.property).eq }
   let : Module (ZMod 2) (Additive H) := AddCommGroup.zmodModule fun x => by
     rw [two_nsmul]
     change Additive.ofMul (x.toMul * x.toMul) = Additive.ofMul 1
-    exact congrArg Additive.ofMul (Subtype.ext x.toMul.2.2)
+    exact congrArg Additive.ofMul (Subtype.ext x.toMul.property.2)
   let f0 : Additive H →+ Symp ι F :=
     { toFun := fun a => (a.toMul : EvenFieldPauli F ι).toSymp
       map_zero' := GenPauli.toSymp_one
@@ -944,7 +943,7 @@ theorem exists_hat_eq (W : Submodule (ZMod 2) (Symp ι F)) (hW : W ≤ Symp.trac
     constructor
     · rintro ⟨P, hP, rfl⟩
       obtain ⟨x, -, rfl⟩ := (hmemT P).1 hP
-      exact x.2.1
+      exact x.property.1
     · intro hv
       let h : H := ⟨hermLift v, by rw [mem_involutions, toSymp_hermLift]; exact
         ⟨hv, hermLift_mul_self v⟩⟩

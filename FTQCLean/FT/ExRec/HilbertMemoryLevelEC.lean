@@ -162,7 +162,7 @@ theorem sCodeF_conj_filt (s : ℕ) :
         (Equiv.prodCongr eF (Equiv.refl _)) (Equiv.prodCongr eF (Equiv.refl _)) := by
     ext ⟨a, b⟩ ⟨a', b'⟩
     simp only [kroneckerMap_apply, submatrix_apply, Equiv.prodCongr_apply, Equiv.coe_refl,
-      Prod.map_apply, id_eq, one_apply, eF.injective.eq_iff]
+      Prod.map_apply, id_eq, Matrix.one_apply, eF.injective.eq_iff]
     rfl
   change (DepthOne.sCode.D.submatrix (Equiv.prodCongr eF (Equiv.refl _)) id)ᴴ * _ *
     DepthOne.sCode.D.submatrix (Equiv.prodCongr eF (Equiv.refl _)) id = _
@@ -286,7 +286,7 @@ theorem place1_submatrix_blkM [Fintype Q] [DecidableEq Q]
       rawOp Φ b := by
   classical
   ext ⟨σ, e⟩ ⟨σ', e'⟩
-  rw [submatrix_apply, place1_apply', kroneckerMap_apply, one_apply]
+  rw [submatrix_apply, place1_apply', kroneckerMap_apply, Matrix.one_apply]
   have key : (((blkM Q Eb).symm (σ, e) b).2 = ((blkM Q Eb).symm (σ', e') b).2 ∧
       ∀ c, c ≠ b → (blkM Q Eb).symm (σ, e) c = (blkM Q Eb).symm (σ', e') c) ↔
       RestEq b (σ, e) (σ', e') := by
@@ -351,7 +351,7 @@ theorem psiB_symm_snd_eq_iff [Fintype Q] [DecidableEq Q] (b : Q) (p p' :
   · rintro ⟨h1, h2, h3⟩
     simp only at h1 h2 h3
     rw [h1, h3, show (fun g : Compl (ιB b) => σ g.val) = fun g => σ' g.val from
-      funext fun g => h2 g.val fun hb => g.2 g.val.2 (Prod.ext hb.symm rfl)]
+      funext fun g => h2 g.val fun hb => g.property g.val.2 (Prod.ext hb.symm rfl)]
 
 /-- **An operator on the data qubits in the coordinates of `ec_isECb`, in raw coordinates.** -/
 theorem kron_submatrix_psiB [Fintype Q] [DecidableEq Q] (b : Q)
@@ -361,7 +361,7 @@ theorem kron_submatrix_psiB [Fintype Q] [DecidableEq Q] (b : Q)
         (psiB Eb b).symm = rawOp Φ b := by
   classical
   ext p p'
-  rw [submatrix_apply, kroneckerMap_apply, one_apply]
+  rw [submatrix_apply, kroneckerMap_apply, Matrix.one_apply]
   unfold rawOp
   have hd : ∀ q : (Q × MQ → F2) × (Q × MQ → Eb), ((psiB Eb b).symm q).1 =
       fun i => q.1 (b, dq i) := fun _ => rfl
@@ -566,8 +566,8 @@ theorem eq_one_kronecker_of_commute {L S : Type} [Fintype L] [DecidableEq L] [Fi
   ext ⟨a, s⟩ ⟨a', s'⟩
   have h1 := congrFun (congrFun (h a' x0) (a, s)) (x0, s')
   simp [Matrix.mul_apply, Fintype.sum_prod_type, kroneckerMap_apply, Matrix.single_apply,
-    one_apply] at h1
-  rw [kroneckerMap_apply, one_apply, of_apply]
+    Matrix.one_apply] at h1
+  rw [kroneckerMap_apply, Matrix.one_apply, of_apply]
   by_cases ha : a = a'
   · subst ha
     simpa using h1

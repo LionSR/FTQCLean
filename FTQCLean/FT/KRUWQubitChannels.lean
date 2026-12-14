@@ -271,7 +271,7 @@ theorem posSemidef_pauliCoords {c : Fin 4 → ℝ} (h0 : 0 ≤ c 0)
   have hsplit : pauliCoords c = ((c 0 - r : ℝ) : ℂ) • (1 : M2) + A := by
     apply qubit_ext
     all_goals simp [A]
-    all_goals ring
+    ring
   have hA : A.PosSemidef := by
     rcases hr0.lt_or_eq with hpos | hzero
     · have hAA : Aᴴ * A = ((2 * r : ℝ) : ℂ) • A := by

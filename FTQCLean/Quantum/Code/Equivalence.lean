@@ -74,21 +74,21 @@ theorem conjTranspose_mul_mul_mul_conjTranspose_mul {W : Matrix n n ℂ} (hW : W
 theorem conjTranspose_submatrix_one_mul (e : n ≃ n) :
     ((1 : Matrix n n ℂ).submatrix e id)ᴴ * (1 : Matrix n n ℂ).submatrix e id = 1 := by
   ext x y
-  simp [mul_apply, one_apply, ← Equiv.eq_symm_apply]
+  simp [Matrix.mul_apply, Matrix.one_apply, ← Equiv.eq_symm_apply]
 
 /-- The matrix `P` with `P v = v ∘ e` for a bijection `e` of the basis is unitary:
 `P Pᴴ = 1`. -/
 theorem submatrix_one_mul_conjTranspose (e : n ≃ n) :
     (1 : Matrix n n ℂ).submatrix e id * ((1 : Matrix n n ℂ).submatrix e id)ᴴ = 1 := by
   ext x y
-  simp [mul_apply, one_apply]
+  simp [Matrix.mul_apply, Matrix.one_apply]
 
 /-- Conjugating by the matrix `P` with `P v = v ∘ e` relabels the entries along `e⁻¹`. -/
 theorem conjTranspose_submatrix_one_mul_mul (e : n ≃ n) (E : Matrix n n ℂ) :
     ((1 : Matrix n n ℂ).submatrix e id)ᴴ * E * (1 : Matrix n n ℂ).submatrix e id =
       E.submatrix e.symm e.symm := by
   ext x y
-  simp [mul_apply, one_apply, ← Equiv.symm_apply_eq]
+  simp [Matrix.mul_apply, Matrix.one_apply, ← Equiv.symm_apply_eq]
   simp [← Equiv.eq_symm_apply]
 
 /-- Conjugating by the adjoint of the matrix `P` with `P v = v ∘ e` relabels the entries
@@ -97,7 +97,7 @@ theorem submatrix_one_mul_mul_conjTranspose (e : n ≃ n) (E : Matrix n n ℂ) :
     (1 : Matrix n n ℂ).submatrix e id * E * ((1 : Matrix n n ℂ).submatrix e id)ᴴ =
       E.submatrix e e := by
   ext x y
-  simp [mul_apply, one_apply]
+  simp [Matrix.mul_apply, Matrix.one_apply]
 
 end Transport
 
@@ -207,7 +207,7 @@ theorem permuteSites_eq_map (σ : Equiv.Perm ι) (Q : QCode (ι → α)) :
   rw [permuteSites]
   congr 1
   refine LinearMap.ext fun v ↦ funext fun x ↦ ?_
-  simp [-sitePermEquiv_apply, mulVec, dotProduct, one_apply, ite_mul]
+  simp [-sitePermEquiv_apply, mulVec, dotProduct, Matrix.one_apply, ite_mul]
   rfl
 
 /-- The local unitaries by `U = 1` act trivially. -/

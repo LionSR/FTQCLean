@@ -269,7 +269,7 @@ def ofSymplectic (A : Matrix.symplecticGroup ι F2) : Tableau ι where
   isHermitian_xImg _ := isHermitian_herm _
   isHermitian_zImg _ := isHermitian_herm _
   isSymplecticFamily := by
-    have hA := (Symp.mem_symplecticGroup_iff (A : Matrix (ι ⊕ ι) (ι ⊕ ι) F2)).1 A.2
+    have hA := (Symp.mem_symplecticGroup_iff (A : Matrix (ι ⊕ ι) (ι ⊕ ι) F2)).1 A.property
     have hs := Symp.isSymplecticFamily_single (ι := ι) (K := F2)
     constructor
     · intro i j

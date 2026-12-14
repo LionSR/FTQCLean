@@ -343,7 +343,7 @@ theorem exists_rep (n : ℕ) : ∃ rep : Symp (KA n) F2 →ₗ[F2] Symp (Pos n) 
     obtain ⟨u, hu, hL⟩ := exists_mem_N_L_eq n ℓ
     exact ⟨⟨u, hu⟩, hL⟩
   obtain ⟨g, hg⟩ := LinearMap.exists_rightInverse_of_surjective _ hsurj
-  refine ⟨(N n).subtype ∘ₗ g, fun ℓ => ⟨(g ℓ).2, ?_⟩⟩
+  refine ⟨(N n).subtype ∘ₗ g, fun ℓ => ⟨(g ℓ).property, ?_⟩⟩
   have := LinearMap.congr_fun hg ℓ
   simpa using this
 
@@ -386,7 +386,7 @@ theorem knillOut_eq_edTeleport (hrep : IsRep rep) {e : Symp (Pos n) F2}
         + s := by
   have hρ : (φ.ρ₀ : Symp (Pos n) F2) ∈ N n := by
     have h : ∀ v ∈ Symp.dual (concatV n), v ∈ N n := fun v hv => by rwa [dual_concatV] at hv
-    exact h _ φ.ρ₀.2
+    exact h _ φ.ρ₀.property
   refine ⟨rep (L n φ.ρ₀) + φ.ρ₀, ⟨(N n).add_mem (hrep _).1 hρ, by rw [map_add, (hrep _).2,
     f2_add_self]⟩, ?_⟩
   simp only [knillOut, LinearMap.id_apply, edTeleport]
@@ -791,7 +791,7 @@ theorem support_recFaultAt {φ : Faults k n} (t : Fin T) (b : Fin k) {x : Pos n}
   · rcases mem_union.1 (Symp.support_add_subset _ _ h) with h | h
     · rcases mem_union.1 (Symp.support_add_subset _ _ h) with h | h
       · obtain ⟨b', hb', h'⟩ := support_layer_subset _ _ _ h
-        obtain ⟨l, hl, hl'⟩ := support_errAt (T := T) t.2.le h'
+        obtain ⟨l, hl, hl'⟩ := support_errAt (T := T) t.isLt.le h'
         exact ⟨l, hl, mem_union_left _ (mem_biUnion.2 ⟨b', hb', hl'⟩)⟩
       · exact hwin1 (.inr (t, x)) (mem_supp.2 (support_inj_subset _ _ _ h)) (by simp)
     · exact hwin1 (.inl (b, x, .inr (.inl (t, .bell1)))) (mem_supp.2 h) (by simp)

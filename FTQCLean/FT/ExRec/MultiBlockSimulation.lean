@@ -181,12 +181,12 @@ variable {op}
 /-- The block carried by a link. -/
 def Link.blk : Link op → Fin m
   | Sum.inl b => b
-  | Sum.inr p => p.1.2
+  | Sum.inr p => p.val.2
 
 /-- The location producing a link. -/
 def Link.prod : Link op → MBLoc m n
   | Sum.inl b => MBLoc.prep b
-  | Sum.inr p => MBLoc.gate p.1.1
+  | Sum.inr p => MBLoc.gate p.val.1
 
 variable (op)
 
@@ -256,7 +256,7 @@ variable {op}
 /-- The location consuming a link: the next location acting on its block. -/
 def Link.cons : Link op → MBLoc m n
   | Sum.inl b => nextLoc op b 0
-  | Sum.inr p => nextLoc op p.1.2 (p.1.1.val + 1)
+  | Sum.inr p => nextLoc op p.val.2 (p.val.1.val + 1)
 
 theorem Link.cons_eq (k : Link op) : k.cons = nextLoc op k.blk (MBLoc.rk k.prod) := by
   rcases k with b | p <;> rfl
@@ -264,7 +264,7 @@ theorem Link.cons_eq (k : Link op) : k.cons = nextLoc op k.blk (MBLoc.rk k.prod)
 theorem Link.rk_prod_le (k : Link op) : MBLoc.rk k.prod ≤ n := by
   rcases k with b | p
   · exact Nat.zero_le _
-  · exact p.1.1.isLt
+  · exact p.val.1.isLt
 
 variable (op) in
 /-- **The wiring of a multi-block circuit**: links go from their producer to the next location
@@ -287,10 +287,10 @@ theorem Link.eq_of_cons_eq {k k' : Link op} (hb : k.blk = k'.blk) (hc : k.cons =
     intro k k' hb hlt
     rcases k' with b' | p'
     · simp [Link.prod] at hlt
-    · have hlt' : MBLoc.rk k.prod < p'.1.1.val + 1 := hlt
-      have hk : MBLoc.rk k.cons ≤ p'.1.1.val + 1 := by
+    · have hlt' : MBLoc.rk k.prod < p'.val.1.val + 1 := hlt
+      have hk : MBLoc.rk k.cons ≤ p'.val.1.val + 1 := by
         rw [Link.cons_eq, hb]
-        exact rk_nextLoc_le op _ p'.2 _ (by omega)
+        exact rk_nextLoc_le op _ p'.property _ (by omega)
       have := (wiring op).rk_lt (Sum.inr p')
       simp only [wiring, Link.prod, MBLoc.rk_gate] at this
       exact lt_of_le_of_lt hk this
@@ -676,7 +676,7 @@ def Branches.st (br : P.Branches op) : ℕ → Fin m → Symp ι F2
 /-- The frame entering the EC gadget of a link: the output of its producer. -/
 def Branches.inFrame (br : P.Branches op) : Link op → Symp ι F2
   | Sum.inl b => P.prep.out (br.prep b)
-  | Sum.inr p => P.opOut (op p.1.1) (br.gate p.1.1) (br.st p.1.1.val) p.1.2
+  | Sum.inr p => P.opOut (op p.val.1) (br.gate p.val.1) (br.st p.val.1.val) p.val.2
 
 /-- The frame leaving the EC gadget of a link. -/
 def Branches.outFrame (br : P.Branches op) (k : Link op) : Symp ι F2 :=
@@ -864,7 +864,7 @@ noncomputable def logicalFaultsBy (Φ : Finset (Sites op Le Lp Lm Lg₁ Lg₂)) 
   frame
     | Sum.inl b => logical Bad Φ br (Sum.inl b)
     | Sum.inr p => logical Bad Φ br (Sum.inr p) +
-        P.opAct (op p.1.1) (logL Bad Φ br p.1.1.val) p.1.2
+        P.opAct (op p.val.1) (logL Bad Φ br p.val.1.val) p.val.2
   frame_mem
     | Sum.inl _ => logical_mem_dual Bad Φ br _
     | Sum.inr _ => (Symp.dual V).add_mem (logical_mem_dual Bad Φ br _)
@@ -1172,13 +1172,13 @@ blocks. A realization without faults has the ideal outcome by Theorem 14.2. -/
 noncomputable def ftCircuit (hdet : P.IsDeterministic op) :
     NoisyCircuit (Sites op Le Lp Lm Lg₁ Lg₂) (Fin m → F2) where
   Real Φ := {br : P.Branches op // br.Confined Φ}
-  out br := pointDistOn br.1.flip
+  out br := pointDistOn br.val.flip
   ideal := pointDistOn 0
   isProbDist_out _ := isProbDist_pointDistOn _
   isProbDist_ideal := isProbDist_pointDistOn _
   out_empty br := by
-    change pointDistOn br.1.flip = pointDistOn 0
-    rw [flip_eq_zero_of_good hdet br.2 fun j => by simp [Wiring.faultsIn]]
+    change pointDistOn br.val.flip = pointDistOn 0
+    rw [flip_eq_zero_of_good hdet br.property fun j => by simp [Wiring.faultsIn]]
 
 /-- **The noisy logical circuit `C`** on `m` blocks in the Pauli-frame model: a realization
 confined to `B` is a choice of logical faults at the locations of `B`, and its outcome is the
@@ -1204,7 +1204,7 @@ noncomputable def levelReduction (hdet : P.IsDeterministic op) :
   bad := (wiring op).bad t
   malignant j := ((wiring op).exRec j fun _ => false).powersetCard (t + 1)
   sim r := by
-    obtain ⟨o, ho⟩ := exists_logFlip_eq hdet r.2
+    obtain ⟨o, ho⟩ := exists_logFlip_eq hdet r.property
     exact ⟨o, by change pointDistOn _ = pointDistOn _; rw [ho]⟩
   exists_disjoint_witness Φ := (wiring op).exists_disjoint_witness_full Φ
 
@@ -1225,7 +1225,7 @@ theorem Link.eq_of_prod_eq {k k' : Link op} (hp : k.prod = k'.prod) (hb : k.blk 
   · exact congrArg Sum.inl hb
   · exact absurd hp (by simp [Link.prod, MBLoc.prep, MBLoc.gate])
   · exact absurd hp (by simp [Link.prod, MBLoc.prep, MBLoc.gate])
-  · have h1 : p.1.1 = p'.1.1 := by simpa [Link.prod, MBLoc.gate] using hp
+  · have h1 : p.val.1 = p'.val.1 := by simpa [Link.prod, MBLoc.gate] using hp
     exact congrArg Sum.inr (Subtype.ext (Prod.ext h1 hb))
 
 theorem Link.blk_mem_blocks_of_cons {k : Link op} {i : Fin n} (h : k.cons = MBLoc.gate i) :
@@ -1303,8 +1303,8 @@ theorem deg_gate (i : Fin n) : (wiring op).deg (MBLoc.gate i) ≤ 2 * (op i).blo
   · exact Link.blk_mem_blocks_of_cons hc
   · rcases k with b' | p
     · exact absurd hp (by simp [wiring, Link.prod, MBLoc.prep, MBLoc.gate])
-    · have : p.1.1 = i := by simpa [wiring, Link.prod, MBLoc.gate] using hp
-      exact this ▸ p.2
+    · have : p.val.1 = i := by simpa [wiring, Link.prod, MBLoc.gate] using hp
+      exact this ▸ p.property
 
 end MBCircuit
 

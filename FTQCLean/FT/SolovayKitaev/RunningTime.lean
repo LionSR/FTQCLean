@@ -98,9 +98,7 @@ theorem skRun_word_mat {m : ℕ} (base : SU[n] → List SU[n])
       · funext i; exact (hW i).1
     · change _ * _ = _
       rw [skApproxM_succ, prod_skCombineM, ← hU.2]
-      congr 2
-      congr 1
-      funext i
+      refine congrArg (· * _) (congrArg List.prod (congrArg List.ofFn (funext fun i => ?_)))
       simp only [(hV i).2, (hW i).2]
 
 theorem skRun_word {m : ℕ} (base : SU[n] → List SU[n])

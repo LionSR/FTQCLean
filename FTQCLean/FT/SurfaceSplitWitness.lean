@@ -315,9 +315,9 @@ theorem adj_comm (p q : Site) : adj p q = adj q p := by
 
 /-- A site has at most four neighbours in any set of sites. -/
 theorem card_adj_le (S : Finset Site) (p : Site) :
-    #(univ.filter fun q : S => adj q.1 p = true) ≤ 4 := by
-  calc #(univ.filter fun q : S => adj q.1 p = true)
-      = #((univ.filter fun q : S => adj q.1 p = true).map (Function.Embedding.subtype _)) :=
+    #(univ.filter fun q : S => adj q.val p = true) ≤ 4 := by
+  calc #(univ.filter fun q : S => adj q.val p = true)
+      = #((univ.filter fun q : S => adj q.val p = true).map (Function.Embedding.subtype _)) :=
         (card_map _).symm
     _ ≤ #(nbrFinset p) := by
         apply card_le_card
@@ -333,13 +333,13 @@ theorem ind_ne_zero_iff (b : Bool) : ind b ≠ 0 ↔ b = true := by
 theorem hm_rowWeightLe (R : Region) (t : Bool) : (hm Wb Hb R t).RowWeightLe 4 := by
   intro c
   unfold hammingNorm
-  simpa [hm, Matrix.row, ind_ne_zero_iff] using card_adj_le (qs Wb Hb R) c.1
+  simpa [hm, Matrix.row, ind_ne_zero_iff] using card_adj_le (qs Wb Hb R) c.val
 
 /-- Every qubit of a region lies in at most four checks of a type. -/
 theorem hm_colWeightLe (R : Region) (t : Bool) : (hm Wb Hb R t).ColWeightLe 4 := by
   intro q
   unfold hammingNorm
-  simpa [hm, Matrix.col, ind_ne_zero_iff, adj_comm q.1] using card_adj_le (cs Wb Hb R t) q.1
+  simpa [hm, Matrix.col, ind_ne_zero_iff, adj_comm q.val] using card_adj_le (cs Wb Hb R t) q.val
 
 /-- **The `X` frame of a stage**: the `Z` checks of the region measured in `T + 1` noisy rounds
 and then perfectly, with the `X`-type logical class of the region code as observable. -/

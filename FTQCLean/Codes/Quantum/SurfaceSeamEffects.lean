@@ -208,18 +208,18 @@ def gaugeEquiv (m : ℕ) (b : F2) : (Fin m → F2) ≃ {s : Row m → F2 // ∑ 
   toFun g := ⟨Fin.lastCases (b - ∑ i, g i) g, by
     rw [Fin.sum_univ_castSucc]
     simp⟩
-  invFun s := s.1 ∘ Fin.castSucc
+  invFun s := s.val ∘ Fin.castSucc
   left_inv g := by
     funext i
     exact Fin.lastCases_castSucc (motive := fun _ => F2) (i := i)
   right_inv s := by
     apply Subtype.ext
     funext r
-    change Fin.lastCases (motive := fun _ => F2) (b - ∑ i : Fin m, s.1 i.castSucc)
-      (fun i => s.1 i.castSucc) r = s.1 r
+    change Fin.lastCases (motive := fun _ => F2) (b - ∑ i : Fin m, s.val i.castSucc)
+      (fun i => s.val i.castSucc) r = s.val r
     refine Fin.lastCases ?_ (fun i => ?_) r
     · rw [Fin.lastCases_last]
-      have h := s.2
+      have h := s.property
       rw [Fin.sum_univ_castSucc] at h
       exact sub_eq_of_eq_add (h.symm.trans (add_comm ..))
     · simp

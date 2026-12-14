@@ -376,7 +376,7 @@ theorem prob_not_succeeds_le_of_le (hp : ∀ i, IsFactory (p i) a ε) (ha1 : a �
   refine (prob_not_succeeds_le hp).trans ?_
   calc (1 - a) ^ r ≤ Real.exp (-a) ^ r :=
         pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-a)]) r
-    _ = Real.exp (-(a * r)) := by rw [← Real.exp_nat_mul]; ring_nf
+    _ = Real.exp (-(a * r)) := by rw [← Real.exp_natCast_mul]; ring_nf
     _ ≤ Real.exp (-Real.log (1 / δ)) := Real.exp_le_exp.2 (by linarith)
     _ = δ := by rw [Real.exp_neg, Real.exp_log (by positivity), one_div, inv_inv]
 
@@ -473,7 +473,7 @@ theorem prob_exists_starves_le_of_le {a : Fin T × Fin m → ℝ} {a₀ : ℝ} (
   have hpow : (1 - a₀) ^ m ≤ Real.exp (-(a₀ * m)) := by
     calc (1 - a₀) ^ m ≤ Real.exp (-a₀) ^ m :=
           pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-a₀)]) m
-      _ = Real.exp (-(a₀ * m)) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (-(a₀ * m)) := by rw [← Real.exp_natCast_mul]; ring_nf
   calc (T : ℝ) * (1 - a₀) ^ m ≤ T * Real.exp (-(a₀ * m)) := by gcongr
     _ ≤ T * Real.exp (-Real.log (T / δ)) := by gcongr
     _ = δ := by
@@ -530,12 +530,12 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] {Loc : Type*} [Fintype
 /-- The fault-path expansion of local Markovian noise: each location `l` performs the noisy
 operation `U l + D l`, where `U l` is the ideal operation and `D l` the deviation; the fault path
 `Φ` contributes the evolution `M` with `D` on the locations of `Φ` and `U` elsewhere. -/
-def markovWeight (M : MultilinearMap ℂ (fun _ : Loc => A) A) (U D : Loc → A)
+def markovWeight (M : MultilinearMap (RingHom.id ℂ) (fun _ : Loc => A) A) (U D : Loc → A)
     (Φ : Finset Loc) : A :=
   M (Φ.piecewise D U)
 
 /-- The fault paths sum to the noisy evolution. -/
-theorem sum_markovWeight (M : MultilinearMap ℂ (fun _ : Loc => A) A) (U D : Loc → A) :
+theorem sum_markovWeight (M : MultilinearMap (RingHom.id ℂ) (fun _ : Loc => A) A) (U D : Loc → A) :
     ∑ Φ, markovWeight M U D Φ = M (D + U) := by
   have h := sum_piecewise_subset_disjoint M D U (P := ∅) (Q := ∅) (disjoint_empty_left _)
   simp only [empty_subset, disjoint_empty_right, and_self, filter_true, notMem_empty,
@@ -545,7 +545,8 @@ theorem sum_markovWeight (M : MultilinearMap ℂ (fun _ : Loc => A) A) (U D : Lo
 
 /-- The superset sums of the Markovian fault-path expansion: `D` on `S`, the noisy operation
 `U + D` elsewhere. -/
-theorem sum_superset_markovWeight (M : MultilinearMap ℂ (fun _ : Loc => A) A) (U D : Loc → A)
+theorem sum_superset_markovWeight (M : MultilinearMap (RingHom.id ℂ) (fun _ : Loc => A) A)
+    (U D : Loc → A)
     (S : Finset Loc) :
     ∑ Φ with S ⊆ Φ, markovWeight M U D Φ = M fun j => if j ∈ S then D j else D j + U j := by
   have h := sum_piecewise_subset_disjoint M D U (P := S) (Q := ∅) (disjoint_empty_right _)
@@ -558,7 +559,7 @@ product of the location operations in a normed algebra, `norm_mkPiAlgebraFin_le`
 location operation `U l + D l` is a contraction, the fault-path weights are locally bounded, in
 the sense of `IsLocallyBounded`, with rate `‖D l‖` at the location `l`: the threshold theorem for
 locally bounded weights applies to arbitrary local Markovian noise, coherent or stochastic. -/
-theorem isLocallyBounded_markovWeight (M : MultilinearMap ℂ (fun _ : Loc => A) A)
+theorem isLocallyBounded_markovWeight (M : MultilinearMap (RingHom.id ℂ) (fun _ : Loc => A) A)
     (hM : ∀ y, ‖M y‖ ≤ ∏ j, ‖y j‖) (U D : Loc → A) (hN : ∀ l, ‖D l + U l‖ ≤ 1) :
     IsLocallyBounded (markovWeight M U D) fun l => ‖D l‖ := by
   intro S

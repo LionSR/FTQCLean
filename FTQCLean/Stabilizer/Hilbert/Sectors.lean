@@ -77,7 +77,7 @@ theorem toMatrix_mulVec_mem_syndromeSpace {M : κ → Pauli ι} {s : κ → F2} 
   intro i
   rw [Matrix.mulVec_mulVec, GenPauli.toMatrix_mul_comm, ← syndrome_apply, phaseChar_toPhase,
     Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, hψ i, Matrix.mulVec_smul, smul_smul, Pi.add_apply]
-  congr 1
+  refine congrArg (· • _) ?_
   rw [← phaseChar_toPhase, ← phaseChar_toPhase, ← phaseChar_toPhase, map_add,
     AddChar.map_add_eq_mul, mul_comm]
 
@@ -85,9 +85,10 @@ theorem toMatrix_mulVec_mem_syndromeSpace {M : κ → Pauli ι} {s : κ → F2} 
 (Gottesman, eqs. (3.15)-(3.16), p. 49). -/
 theorem map_syndromeSpace (M : κ → Pauli ι) (s : κ → F2) (E : Pauli ι) :
     (syndromeSpace M s).map (toMatrix E).mulVecLin = syndromeSpace M (s + syndrome M E) := by
-  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun ψ hψ =>
-    toMatrix_mulVec_mem_syndromeSpace E hψ) fun ψ hψ => ?_
-  refine ⟨toMatrix E⁻¹ *ᵥ ψ, ?_, ?_⟩
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun ψ hψ => by
+    rw [Submodule.mem_comap, Matrix.mulVecLin_apply]
+    exact toMatrix_mulVec_mem_syndromeSpace E hψ) fun ψ hψ => ?_
+  refine Submodule.mem_map.2 ⟨toMatrix E⁻¹ *ᵥ ψ, ?_, ?_⟩
   · have hmem := toMatrix_mulVec_mem_syndromeSpace E⁻¹ hψ
     rwa [syndrome_inv, add_assoc, F2.vec_add_self, add_zero] at hmem
   · rw [Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, ← map_mul, mul_inv_cancel, map_one,

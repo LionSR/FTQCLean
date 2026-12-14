@@ -53,7 +53,7 @@ variable {V : Type*} {Γ : SimpleGraph V}
 theorem reachable_induce_mono {s t : Set V} (h : s ⊆ t) {a b : V} {ha : a ∈ s} {hb : b ∈ s}
     (hr : (Γ.induce s).Reachable ⟨a, ha⟩ ⟨b, hb⟩) :
     (Γ.induce t).Reachable ⟨a, h ha⟩ ⟨b, h hb⟩ :=
-  hr.map (⟨fun x => ⟨x.1, h x.2⟩, fun hadj => hadj⟩ : Γ.induce s →g Γ.induce t)
+  hr.map (⟨fun x => ⟨x.val, h x.property⟩, fun hadj => hadj⟩ : Γ.induce s →g Γ.induce t)
 
 /-- The union of a cover of `R₁` and a cover of `R₂` is a cover of `R₁ ∪ R₂`. -/
 theorem isClusterCover_union [DecidableEq V] {R₁ R₂ S₁ S₂ : Finset V}

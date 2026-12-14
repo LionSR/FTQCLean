@@ -204,15 +204,15 @@ theorem comp_trq_mem_C_X_iff (y : SurfaceQubit m → F2) :
 
 /-- The transpose identifies `C_X` with `C_Z`. -/
 noncomputable def trEquiv (m : ℕ) : (surfaceCode m).C_X ≃ₗ[F2] (surfaceCode m).C_Z where
-  toFun v := ⟨v.1 ∘ trq, trq_mem_C_X (openRepCheck m) v.2⟩
-  invFun v := ⟨v.1 ∘ trq, trq_mem_C_Z (openRepCheck m) v.2⟩
+  toFun v := ⟨v.val ∘ trq, trq_mem_C_X (openRepCheck m) v.property⟩
+  invFun v := ⟨v.val ∘ trq, trq_mem_C_Z (openRepCheck m) v.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv v := Subtype.ext (by
-    change v.1 ∘ trq ∘ trq = v.1
+    change v.val ∘ trq ∘ trq = v.val
     rw [trq_involutive.comp_self, Function.comp_id])
   right_inv v := Subtype.ext (by
-    change v.1 ∘ trq ∘ trq = v.1
+    change v.val ∘ trq ∘ trq = v.val
     rw [trq_involutive.comp_self, Function.comp_id])
 
 open scoped Classical in
@@ -441,7 +441,7 @@ theorem teleOp_S (φ : (SurfaceQubit m → F2) → ℂ) (α β : ℂ) (b a : F2)
       show (1 : F2).val = 1 from rfl, pow_zero, pow_one, tensorSum_add_right,
       tensorSum_smul_right, smul_add, smul_smul]
   all_goals
-    congr 1 <;> congr 1
+    refine congrArg₂ (· + ·) (congrArg (· • _) ?_) (congrArg (· • _) ?_)
   all_goals
     first
     | ring1
@@ -508,7 +508,7 @@ theorem teleOp_T_corrected (φ' : (SurfaceQubit m → F2) → ℂ) (α β : ℂ)
       show (1 : F2).val = 1 from rfl, pow_zero, pow_one, tensorSum_add_right,
       tensorSum_smul_right, smul_add, smul_smul]
   all_goals
-    congr 1 <;> congr 1
+    refine congrArg₂ (· + ·) (congrArg (· • _) ?_) (congrArg (· • _) ?_)
   all_goals
     first
     | ring1

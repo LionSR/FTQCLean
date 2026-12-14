@@ -500,12 +500,13 @@ noncomputable def branchForm :
     rintro F G ⟨A, hA, m, hm⟩ ⟨B, hB, n, hn⟩
     refine ⟨A + B, Submodule.add_mem _ hA hB, m + n, fun v₀ v₁ => ?_⟩
     rw [add_mulVec, hm, hn, branch_add]
-    congr 1 <;> simp only [add_mulVec, Matrix.add_apply, add_smul] <;> abel
+    refine congrArg₂ branch ?_ ?_ <;> simp only [add_mulVec, Matrix.add_apply, add_smul] <;> abel
   smul_mem' := by
     rintro c F ⟨A, hA, m, hm⟩
     refine ⟨c • A, Submodule.smul_mem _ c hA, c • m, fun v₀ v₁ => ?_⟩
     rw [smul_mulVec, hm, branch_smul]
-    congr 1 <;> simp only [smul_mulVec, Matrix.smul_apply, smul_add, smul_smul, smul_eq_mul]
+    refine congrArg₂ branch ?_ ?_ <;>
+      simp only [smul_mulVec, Matrix.smul_apply, smul_add, smul_smul, smul_eq_mul]
 
 theorem toMatrix_mem_branchForm {E : Pauli (Fin 7 ⊕ Unit)} (hE : E.weight ≤ 1) :
     toMatrix E ∈ branchForm := by
@@ -529,7 +530,7 @@ theorem toMatrix_mem_branchForm {E : Pauli (Fin 7 ⊕ Unit)} (hE : E.weight ≤ 
       of fun b b' => Complex.I ^ a.val * toMatrix Q (fun _ => b) (fun _ => b'), fun v₀ v₁ => ?_⟩
     rw [toMatrix_tensor_mulVec_branch, toMatrix_scalar]
     simp only [smul_mulVec, one_mulVec, zero_mulVec, zero_add, of_apply, smul_smul]
-    congr 1 <;> rw [mul_comm (toMatrix Q _ _), mul_comm (toMatrix Q _ _)]
+    refine congrArg₂ branch ?_ ?_ <;> rw [mul_comm (toMatrix Q _ _), mul_comm (toMatrix Q _ _)]
 
 theorem mem_branchForm_of_mem_siteErrors {F : Matrix (Fin 7 ⊕ Unit → F2) (Fin 7 ⊕ Unit → F2) ℂ}
     (hF : F ∈ ManyBody.weightAtMostOperators (fun _ : Fin 7 ⊕ Unit => F2) 1) : F ∈ branchForm := by
@@ -669,7 +670,7 @@ def antisym : Matrix (α × α) (α × α) ℂ :=
 
 theorem swapMatrix_mul_self [Fintype α] : swapMatrix α * swapMatrix α = 1 := by
   ext p q
-  simp only [swapMatrix, mul_apply, of_apply, one_apply]
+  simp only [swapMatrix, Matrix.mul_apply, of_apply, Matrix.one_apply]
   rw [Finset.sum_eq_single p.swap]
   · simp [Prod.swap_eq_iff_eq_swap]
   · intro r _ hr
@@ -696,7 +697,7 @@ theorem antisym_mul_self [Fintype α] : antisym α * antisym α = (2 : ℂ) • 
 theorem antisym_apply (a b a' b' : α) :
     antisym α (a, b) (a', b') =
       (if a = a' ∧ b = b' then 1 else 0) - (if a = b' ∧ b = a' then 1 else 0) := by
-  simp [antisym, swapMatrix, one_apply, Prod.ext_iff]
+  simp [antisym, swapMatrix, Matrix.one_apply, Prod.ext_iff]
 
 end Site
 
@@ -770,11 +771,11 @@ theorem trace_mul_reduction_eq (A B : Matrix (ι → α) (ι → α) ℂ) :
     (A * reduction B).trace = (kernel ι α * (B ⊗ₖ A)).trace := by
   have hL : (A * reduction B).trace = ∑ t : ((ι → α) × (ι → α)) × ((ι → α) × (ι → α)),
       A t.1.1 t.1.2 * (kernel ι α (t.2.1, t.1.2) (t.2.2, t.1.1) * B t.2.2 t.2.1) := by
-    simp only [trace, Matrix.diag, mul_apply, reduction, of_apply, Finset.mul_sum,
+    simp only [trace, Matrix.diag, Matrix.mul_apply, reduction, of_apply, Finset.mul_sum,
       Fintype.sum_prod_type]
   have hR : (kernel ι α * (B ⊗ₖ A)).trace = ∑ t : ((ι → α) × (ι → α)) × ((ι → α) × (ι → α)),
       kernel ι α t.1 t.2 * (B t.2.1 t.1.1 * A t.2.2 t.1.2) := by
-    simp only [trace, Matrix.diag, mul_apply, kroneckerMap_apply, Fintype.sum_prod_type]
+    simp only [trace, Matrix.diag, Matrix.mul_apply, kroneckerMap_apply, Fintype.sum_prod_type]
   rw [hL, hR]
   let e : ((ι → α) × (ι → α)) × ((ι → α) × (ι → α)) ≃
       ((ι → α) × (ι → α)) × ((ι → α) × (ι → α)) :=
@@ -798,11 +799,11 @@ theorem trace_mul_reduction_comm (M N : Matrix (ι → α) (ι → α) ℂ) :
     (M * reduction N).trace = (reduction M * N).trace := by
   have hL : (M * reduction N).trace = ∑ t : ((ι → α) × (ι → α)) × ((ι → α) × (ι → α)),
       M t.1.1 t.1.2 * (kernel ι α (t.2.1, t.1.2) (t.2.2, t.1.1) * N t.2.2 t.2.1) := by
-    simp only [trace, Matrix.diag, mul_apply, reduction, of_apply, Finset.mul_sum,
+    simp only [trace, Matrix.diag, Matrix.mul_apply, reduction, of_apply, Finset.mul_sum,
       Fintype.sum_prod_type]
   have hR : (reduction M * N).trace = ∑ t : ((ι → α) × (ι → α)) × ((ι → α) × (ι → α)),
       kernel ι α (t.2.1, t.1.1) (t.2.2, t.1.2) * M t.2.2 t.2.1 * N t.1.2 t.1.1 := by
-    simp only [trace, Matrix.diag, mul_apply, reduction, of_apply, Finset.sum_mul,
+    simp only [trace, Matrix.diag, Matrix.mul_apply, reduction, of_apply, Finset.sum_mul,
       Fintype.sum_prod_type]
   rw [hL, hR]
   let e : ((ι → α) × (ι → α)) × ((ι → α) × (ι → α)) ≃

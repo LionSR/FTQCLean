@@ -137,7 +137,9 @@ noncomputable def scratchWaitColumns (n : ℕ) (E : Matrix Held Held ℂ) : Matr
 acts on the same physical dits after the final blank allocation. -/
 theorem scratchWaitColumns_terminal (n : ℕ) (E : Matrix Held Held ℂ) :
     scratchWaitColumns p n E = heldOutputOp p E * Matrix.basisInclusion (appendScratch p) := by
-  rw [scratchWaitColumns, HeldRegister.idle_at_cut, BlankAllocation.zeroColumn,
+  rw [scratchWaitColumns]
+  dsimp only
+  rw [HeldRegister.idle_at_cut, BlankAllocation.zeroColumn,
     Matrix.basisInclusion_mul_basisInclusion, heldOutputOp_eq_kronecker]
   ext ⟨y, v⟩ x
   rw [Matrix.mul_basisInclusion_apply, Matrix.submatrix_apply, Matrix.kronecker_apply,

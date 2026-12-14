@@ -316,7 +316,7 @@ noncomputable def catReadout (W : ∀ a, Matrix (Q a) (Q a) ℂ) (ψ : (∀ a, Q
 theorem kronecker_one_mulVec_apply' {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
     (A : Matrix α α ℂ) (v : α × β → ℂ) (q : α × β) :
     ((A ⊗ₖ (1 : Matrix β β ℂ)) *ᵥ v) q = ∑ c, A q.1 c * v (c, q.2) := by
-  simp only [mulVec, dotProduct, kroneckerMap_apply, one_apply, Fintype.sum_prod_type]
+  simp only [mulVec, dotProduct, kroneckerMap_apply, Matrix.one_apply, Fintype.sum_prod_type]
   refine Finset.sum_congr rfl fun c _ => ?_
   rw [Finset.sum_eq_single q.2]
   · simp
@@ -577,7 +577,7 @@ theorem exists_pow_eq_smul_one_of_mem_clifford {U : Matrix.unitaryGroup (ι → 
   have hci : ∀ i, c i ≠ 0 := fun i h0 => by
     have h := hc i
     rw [h0, zero_smul] at h
-    have hu := Unitary.star_mul_self_of_mem (U ^ i).2
+    have hu := Unitary.star_mul_self_of_mem (U ^ i).property
     rw [h, Matrix.mul_zero] at hu
     exact one_ne_zero hu.symm
   wlog hlt : i < j generalizing i j
@@ -592,7 +592,7 @@ theorem exists_pow_eq_smul_one_of_mem_clifford {U : Matrix.unitaryGroup (ι → 
   have hinv : star ((U : Matrix (ι → F2) (ι → F2) ℂ) ^ i) *
       (U : Matrix (ι → F2) (ι → F2) ℂ) ^ i = 1 := by
     rw [← hunit]
-    exact Unitary.star_mul_self_of_mem (U ^ i).2
+    exact Unitary.star_mul_self_of_mem (U ^ i).property
   calc (U : Matrix (ι → F2) (ι → F2) ℂ) ^ (j - i)
       = star ((U : Matrix (ι → F2) (ι → F2) ℂ) ^ i) * (U : Matrix (ι → F2) (ι → F2) ℂ) ^ j := by
         rw [hsplit, ← Matrix.mul_assoc, hinv, Matrix.one_mul]
@@ -613,7 +613,7 @@ theorem exists_rephase_pow_eq_one {U : Matrix.unitaryGroup (ι → F2) ℂ} (hU 
   obtain ⟨k, hk, c, hc⟩ := exists_pow_eq_smul_one_of_mem_clifford hU
   have hc0 : c ≠ 0 := by
     rintro rfl
-    have hu := Unitary.star_mul_self_of_mem (U ^ k).2
+    have hu := Unitary.star_mul_self_of_mem (U ^ k).property
     rw [coe_pow_unitaryGroup, hc, zero_smul, Matrix.mul_zero] at hu
     exact one_ne_zero hu.symm
   obtain ⟨d, hd⟩ := IsAlgClosed.exists_pow_nat_eq c⁻¹ hk
@@ -647,7 +647,7 @@ theorem phaseUnitary_pow_ne_one {k : ℕ} (hk : 0 < k) :
     rw [coe_pow_unitaryGroup] at this
     simpa [phaseUnitary, smul_pow] using this
   have h00 := congrFun (congrFun hm 0) 0
-  rw [Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one, ← Complex.exp_nat_mul,
+  rw [Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one, ← Complex.exp_natCast_mul,
     Complex.exp_eq_one_iff] at h00
   obtain ⟨n, hn⟩ := h00
   have him : (k : ℝ) = n * (2 * Real.pi) := by simpa using congrArg Complex.im hn

@@ -166,14 +166,15 @@ theorem mem_hat_sumBlock {S₁ : StabCode ι₁} {S₂ : StabCode ι₂} {v : Sy
 /-- The symplectic subspace `(sumBlock S₁ S₂).hat` is linearly isomorphic to `S₁.hat × S₂.hat`. -/
 def hatSumBlockEquiv (S₁ : StabCode ι₁) (S₂ : StabCode ι₂) :
     (sumBlock S₁ S₂).hat ≃ₗ[F2] S₁.hat × S₂.hat where
-  toFun v := (⟨Symp.fst v.1, (mem_hat_sumBlock.1 v.2).1⟩,
-    ⟨Symp.snd v.1, (mem_hat_sumBlock.1 v.2).2⟩)
-  invFun p := ⟨Symp.sumElim p.1.1 p.2.1, mem_hat_sumBlock.2 (by simp [p.1.2, p.2.2])⟩
+  toFun v := (⟨Symp.fst v.val, (mem_hat_sumBlock.1 v.property).1⟩,
+    ⟨Symp.snd v.val, (mem_hat_sumBlock.1 v.property).2⟩)
+  invFun p :=
+    ⟨Symp.sumElim p.1.val p.2.val, mem_hat_sumBlock.2 (by simp [p.1.property, p.2.property])⟩
   map_add' _ _ := Prod.ext (Subtype.ext (map_add Symp.fst _ _))
     (Subtype.ext (map_add Symp.snd _ _))
   map_smul' _ _ := Prod.ext (Subtype.ext (map_smul Symp.fst _ _))
     (Subtype.ext (map_smul Symp.snd _ _))
-  left_inv v := Subtype.ext (Symp.sumElim_fst_snd v.1)
+  left_inv v := Subtype.ext (Symp.sumElim_fst_snd v.val)
   right_inv _ := Prod.ext (Subtype.ext (Symp.fst_sumElim _ _))
     (Subtype.ext (Symp.snd_sumElim _ _))
 
@@ -2773,7 +2774,7 @@ theorem surfaceMerge_boundaryX_sum_mem (m : ℕ) (i : Fin m) :
     (LinearCode.row_mem_ofGenerator (surfaceMergeHX m) (Sum.inl (i, Fin.last m)))
     (LinearCode.row_mem_ofGenerator (surfaceMergeHX m) (Sum.inr (i, 0)))
 
-private theorem rank_submatrix_equiv' {m' n' m n : Type*} [Fintype n'] [Fintype n]
+private theorem rank_submatrix_equiv' {m' n' m n : Type*} [Finite n'] [Finite n]
     (H : Matrix m n F2) (e₁ : m' ≃ m) (e₂ : n' ≃ n) :
     (H.submatrix e₁ e₂).rank = H.rank := by
   refine le_antisymm (Matrix.rank_submatrix_le H e₁ e₂) ?_

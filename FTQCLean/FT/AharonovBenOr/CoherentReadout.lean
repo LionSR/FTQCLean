@@ -30,7 +30,7 @@ histories, not on their signed linear combinations. -/
 theorem statDist_decodedDiagonal_le_bad_traceNorm
     {Loc : Type} [Fintype Loc] [DecidableEq Loc]
     {Slot : Loc → Type} [∀ l, AddCommGroup (Slot l)] [∀ l, Module ℝ (Slot l)]
-    (eval : MultilinearMap ℝ Slot (Matrix (Fin n) (Fin n) ℂ))
+    (eval : MultilinearMap (RingHom.id ℝ) Slot (Matrix (Fin n) (Fin n) ℂ))
     (decode : Fin n → Out) (scale : Loc → ℝ) (ideal actual : ∀ l, Slot l)
     (good : Finset (Finset Loc)) (p : Out → ℝ)
     (hp : IsProbDist p) (htrace : (eval actual).trace.re = 1)

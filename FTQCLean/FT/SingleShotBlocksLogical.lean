@@ -65,13 +65,13 @@ theorem blin_apply [Fintype β] (M : Matrix β β F2) (u : β × Q → F2) (i : 
 /-- The identity matrix acts as the identity. -/
 theorem blin_one [Fintype β] [DecidableEq β] (u : β × Q → F2) : blin 1 u = u := by
   funext a
-  simp [blin, one_apply]
+  simp [blin, Matrix.one_apply]
 
 /-- `blin` is multiplicative: the circuit `M * N` acts by first `N`, then `M`. -/
 theorem blin_mul [Fintype β] (M N : Matrix β β F2) (u : β × Q → F2) :
     blin (M * N) u = blin M (blin N u) := by
   funext a
-  simp only [blin, mul_apply, sum_mul, mul_sum, mul_assoc]
+  simp only [blin, Matrix.mul_apply, sum_mul, mul_sum, mul_assoc]
   exact sum_comm
 
 /-- `blin M` commutes with scalars. -/
@@ -158,9 +158,9 @@ theorem cnotMat_eq [DecidableEq β] {c t : β} (hct : c ≠ t) (i j : β) :
 theorem cnotMat_mul_self [Fintype β] [DecidableEq β] {c t : β} (hct : c ≠ t) :
     cnotMat c t * cnotMat c t = 1 := by
   ext i j
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   simp only [cnotMat_eq hct, add_mul, mul_add, ite_mul, one_mul, zero_mul, sum_add_distrib,
-    sum_ite_eq, mem_univ, ↓reduceIte, ite_and, one_apply]
+    sum_ite_eq, mem_univ, ↓reduceIte, ite_and, Matrix.one_apply]
   by_cases h1 : i = j <;> by_cases h2 : i = t <;> by_cases h3 : j = c <;>
     simp_all [Ne.symm hct, eq_comm (a := c), show (1 : F2) + 1 = 0 from rfl]
 

@@ -183,7 +183,7 @@ theorem card_le_exp (f : G → Fin 3 → ℝ) (hf0 : ∀ g k, 0 ≤ f g k) (hf1 
       ∏ _g : G, 6 * Real.exp (l ^ 2 / 2) :=
     Finset.prod_le_prod₀ (fun g _ => sum_nonneg fun _ _ => (Real.exp_pos _).le)
       fun g _ => sum_exp_perm_le (f g) (hf0 g) (hf1 g) i j l
-  rw [prod_const, card_univ, mul_pow, ← Real.exp_nat_mul] at h3
+  rw [prod_const, card_univ, mul_pow, ← Real.exp_natCast_mul] at h3
   calc (#{ω : Roles G | a ≤ D ω} : ℝ) ≤ ∑ ω : Roles G, Real.exp (l * D ω - l * a) := h1
     _ = Real.exp (-(l * a)) * ∑ ω : Roles G, Real.exp (l * D ω) := by
         rw [mul_sum]
@@ -406,7 +406,7 @@ theorem exists_unit_mulVec_eq {u w : G → F2} (hu : u ≠ 0) (hw : w ≠ 0) :
   · rw [← LinearMap.toMatrix'_comp, g.comp_symm, LinearMap.toMatrix'_id]
   · rw [← LinearMap.toMatrix'_comp, g.symm_comp, LinearMap.toMatrix'_id]
   · change LinearMap.toMatrix' g.toLinearMap *ᵥ u = w
-    rw [LinearMap.toMatrix'_mulVec, LinearEquiv.coe_coe, hgu]
+    rw [LinearMap.toMatrix'_mulVec, LinearEquiv.coe_toLinearMap, hgu]
 
 /-- An invertible matrix maps a nonzero vector to a nonzero vector. -/
 theorem mulVec_ne_zero (M : (Matrix G G F2)ˣ) {u : G → F2} (hu : u ≠ 0) :
@@ -554,7 +554,7 @@ def xChecks (M : (Matrix G G F2)ˣ) (R : Finset G) : Matrix R G F2 :=
 theorem xChecks_mul_transpose_zChecks (M : (Matrix G G F2)ˣ) {RX RZ : Finset G}
     (h : Disjoint RX RZ) : xChecks M RX * (zChecks M RZ)ᵀ = 0 := by
   ext a b
-  have hab : (b : G) ≠ a := fun hba => Finset.disjoint_left.1 h a.2 (hba ▸ b.2)
+  have hab : (b : G) ≠ a := fun hba => Finset.disjoint_left.1 h a.property (hba ▸ b.property)
   have hM := congrFun (congrFun M.mul_inv b) a
   rw [Matrix.mul_apply, Matrix.one_apply_ne hab] at hM
   simp only [Matrix.mul_apply, Matrix.transpose_apply, xChecks, zChecks, Matrix.zero_apply]
@@ -565,13 +565,13 @@ theorem xChecks_mul_transpose_zChecks (M : (Matrix G G F2)ˣ) {RX RZ : Finset G}
 theorem zChecks_mulVec_eq_zero_iff (M : (Matrix G G F2)ˣ) (R : Finset G) (u : G → F2) :
     zChecks M R *ᵥ u = 0 ↔ ∀ b ∈ R, ((M : Matrix G G F2) *ᵥ u) b = 0 := by
   rw [funext_iff]
-  exact ⟨fun h b hb => h ⟨b, hb⟩, fun h b => h b b.2⟩
+  exact ⟨fun h b hb => h ⟨b, hb⟩, fun h b => h b b.property⟩
 
 /-- The `X` syndrome of `u` vanishes exactly when `(M⁻¹)ᵀ u` vanishes on `R`. -/
 theorem xChecks_mulVec_eq_zero_iff (M : (Matrix G G F2)ˣ) (R : Finset G) (u : G → F2) :
     xChecks M R *ᵥ u = 0 ↔ ∀ a ∈ R, ((invTranspose M : Matrix G G F2) *ᵥ u) a = 0 := by
   rw [funext_iff]
-  exact ⟨fun h a ha => h ⟨a, ha⟩, fun h a => h a a.2⟩
+  exact ⟨fun h a ha => h ⟨a, ha⟩, fun h a => h a a.property⟩
 
 /-- For `u ≠ 0`, at most the fraction `2^{-|R|}` of the codes have `u` with trivial `Z`
 syndrome. -/

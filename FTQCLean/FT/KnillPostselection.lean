@@ -288,7 +288,7 @@ theorem edTeleport_decodes (hV : V ≤ Symp.dual V) {t : ℕ} (hd : DistGE V (t 
   set a₂ := (Gb.out φ.bell).2
   set g := bellFlip φ.meas
   set ρ := (φ.ρ₀ : Symp ι F2)
-  have hρ : ρ ∈ Symp.dual V := φ.ρ₀.2
+  have hρ : ρ ∈ Symp.dual V := φ.ρ₀.property
   change ρ + (e + a₁ + g) ∈ Symp.dual V at hacc
   have hw : f + f₁ + g ∈ V := by
     refine hd _ ?_ ?_
@@ -317,7 +317,7 @@ theorem edTeleport_accepts {t : ℕ} {Gb : TwoPrepGadget ι Φb} (hGb : Gb.IsBel
     exact Symp.weight_eq_zero.1 (by omega)
   change (φ.ρ₀ : Symp ι F2) + (e + (Gb.out φ.bell).1 + bellFlip φ.meas) ∈ Symp.dual V
   rw [hg, add_zero]
-  exact (Symp.dual V).add_mem φ.ρ₀.2 ((Symp.dual V).add_mem he hb.1)
+  exact (Symp.dual V).add_mem φ.ρ₀.property ((Symp.dual V).add_mem he hb.1)
 
 omit [DecidableEq ι] in
 /-- **Error detection.** Suppose every nonzero normalizer element has weight at least `d` (the
@@ -338,7 +338,8 @@ theorem edTeleport_rejects {d : ℕ} (hnd : ∀ v ∈ Symp.dual V, Symp.weight v
   have : f + f₁ + bellFlip φ.meas =
       ((φ.ρ₀ : Symp ι F2) + (l + f + (b + f₁) + bellFlip φ.meas)) + φ.ρ₀ + l + b := by f2_abel
   rw [this]
-  exact (Symp.dual V).add_mem ((Symp.dual V).add_mem ((Symp.dual V).add_mem hacc φ.ρ₀.2) hl) hb
+  exact (Symp.dual V).add_mem
+    ((Symp.dual V).add_mem ((Symp.dual V).add_mem hacc φ.ρ₀.property) hl) hb
 
 /-- **Two consecutive error-detecting teleportations** (an extended rectangle): if the input is
 `r` errors away from `l`, both runs are accepted, the first gadget has `s₁` faults with

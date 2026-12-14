@@ -110,21 +110,23 @@ theorem card_comp_le_two {V S : Type} [Fintype V] (G : SimpleGraph V) (good : V 
   have hvs : ∀ s ∈ Pos, ∃ v, good v ∧ G.connectedComponentMk v = c ∧ s ∈ con v := fun s hs => by
     obtain ⟨v, hv, hs⟩ := mem_biUnion.mp hs
     exact ⟨v, (mem_filter.mp hv).2.1, (mem_filter.mp hv).2.2, hs⟩
-  let vs : Pos → V := fun s => (hvs s.1 s.2).choose
-  have hadj : ∀ d : T.Dart, G.Adj d.fst.1 d.snd.1 := fun d => d.adj
+  let vs : Pos → V := fun s => (hvs s.val s.property).choose
+  have hadj : ∀ d : T.Dart, G.Adj d.fst.val d.snd.val := fun d => d.adj
   let ws : T.Dart → S := fun d => (hw1 _ _ (hadj d)).choose
-  have hws : ∀ d, wit (ws d) d.fst.1 d.snd.1 := fun d => (hw1 _ _ (hadj d)).choose_spec
+  have hws : ∀ d, wit (ws d) d.fst.val d.snd.val := fun d => (hw1 _ _ (hadj d)).choose_spec
   let f : Pos ⊕ T.Dart → (Σ _v : V, S) := fun x => match x with
-    | Sum.inl s => ⟨vs s, s.1⟩
-    | Sum.inr d => ⟨d.fst.1, ws d⟩
+    | Sum.inl s => ⟨vs s, s.val⟩
+    | Sum.inr d => ⟨d.fst.val, ws d⟩
   have hf : Function.Injective f := by
     rintro (s | d) (s' | d') h
     · simp only [f, Sigma.mk.injEq] at h
       exact congrArg Sum.inl (Subtype.ext (eq_of_heq h.2))
     · simp only [f, Sigma.mk.injEq] at h
-      exact absurd (eq_of_heq h.2 ▸ (hvs s.1 s.2).choose_spec.2.2) (hw4 _ _ _ (vs s) (hws d'))
+      exact absurd (eq_of_heq h.2 ▸ (hvs s.val s.property).choose_spec.2.2)
+        (hw4 _ _ _ (vs s) (hws d'))
     · simp only [f, Sigma.mk.injEq] at h
-      exact absurd (eq_of_heq h.2 ▸ (hvs s'.1 s'.2).choose_spec.2.2) (hw4 _ _ _ (vs s') (hws d))
+      exact absurd (eq_of_heq h.2 ▸ (hvs s'.val s'.property).choose_spec.2.2)
+        (hw4 _ _ _ (vs s') (hws d))
     · simp only [f, Sigma.mk.injEq] at h
       have e := eq_of_heq h.2
       rcases hw2 _ _ _ _ _ (hws d) (e ▸ hws d') with ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -133,10 +135,10 @@ theorem card_comp_le_two {V S : Type} [Fintype V] (G : SimpleGraph V) (good : V 
       · exact absurd (h.1.trans h2.symm) (G.ne_of_adj (hadj d))
   have hfr : ∀ x, f x ∈ K.sigma X := fun x => by
     rcases x with s | d
-    · obtain ⟨hg, hc, hs⟩ := (hvs s.1 s.2).choose_spec
+    · obtain ⟨hg, hc, hs⟩ := (hvs s.val s.property).choose_spec
       exact mem_sigma.mpr ⟨mem_filter.mpr ⟨mem_univ _, hc⟩, hcon _ hg hs⟩
     · refine mem_sigma.mpr ⟨mem_filter.mpr ⟨mem_univ _, ?_⟩, (hw3 _ _ _ (hws d)).1⟩
-      exact (ConnectedComponent.mem_supp_iff c _).mp d.fst.2
+      exact (ConnectedComponent.mem_supp_iff c _).mp d.fst.property
   have hinj : Fintype.card (Pos ⊕ T.Dart) ≤ (K.sigma X).card := by
     rw [← Fintype.card_coe]
     exact Fintype.card_le_of_injective (fun x => ⟨f x, hfr x⟩) fun x y h =>
@@ -179,13 +181,13 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L] [Fintype L] {P : List (L �
 gadgets, and its trailing EC gadgets whose consumer is outside `Ψ`. -/
 def InY (Ψ : Finset L) (l : L) : Site P → Prop
   | Sum.inr ⟨l', _⟩ => l' = l
-  | Sum.inl (k, _) => k.cons = l ∨ (k.1.1 = l ∧ k.cons ∉ Ψ)
+  | Sum.inl (k, _) => k.cons = l ∨ (k.val.1 = l ∧ k.cons ∉ Ψ)
 
 /-- The constraint sites of `l`: the sites of its gadget with a position, and the transversal
 sites of the EC gadgets of its links whose other end is outside `Ψ`. -/
 def IsCon (Ψ : Finset L) (l : L) : Site P → Prop
   | Sum.inr ⟨l', g⟩ => l' = l ∧ (hpos g).isSome
-  | Sum.inl (k, (_, Sum.inr _)) => (k.1.1 = l ∧ k.cons ∉ Ψ) ∨ (k.cons = l ∧ k.1.1 ∉ Ψ)
+  | Sum.inl (k, (_, Sum.inr _)) => (k.val.1 = l ∧ k.cons ∉ Ψ) ∨ (k.cons = l ∧ k.val.1 ∉ Ψ)
   | Sum.inl (_, (_, Sum.inl _)) => False
 
 /-- The position of a site of a gadget or EC gadget (`0` if it has none). -/
@@ -195,7 +197,7 @@ def spos : Site P → Fin 7
   | Sum.inl (_, (_, Sum.inl _)) => 0
 
 omit [Fintype L] in
-theorem ne_cons (hP : (P.map Prod.fst).Nodup) (k : Lnk P) : k.1.1 ≠ k.cons := fun e => by
+theorem ne_cons (hP : (P.map Prod.fst).Nodup) (k : Lnk P) : k.val.1 ≠ k.cons := fun e => by
   have := BitTower.lpos_lt_of_nextUse (P := skel P) (by rwa [map_fst_skel]) k.nextUse_eq
   rw [e] at this
   exact lt_irrefl _ this
@@ -246,7 +248,7 @@ theorem exists_lineOK (hP : (P.map Prod.fst).Nodup) (Ψ : Finset L) (Φ Φ' : Fi
   let X : L → Finset (Site P) := fun l => A.filter (InY Ψ l)
   let con : L → Finset (Site P) := fun l => A.filter (IsCon Ψ l)
   let wit : Site P → L → L → Prop := fun s u v => ∃ (k : Lnk P) (b : Bool) (q : PLoc),
-    s = es P k b (Sum.inl q) ∧ s ∈ A ∧ ((k.1.1 = u ∧ k.cons = v) ∨ (k.1.1 = v ∧ k.cons = u)) ∧
+    s = es P k b (Sum.inl q) ∧ s ∈ A ∧ ((k.val.1 = u ∧ k.cons = v) ∨ (k.val.1 = v ∧ k.cons = u)) ∧
       u ∉ Ψ ∧ v ∉ Ψ
   let G : SimpleGraph L := {
     Adj := fun u v => u ≠ v ∧ ∃ s, wit s u v
@@ -307,7 +309,7 @@ theorem exists_lineOK (hP : (P.map Prod.fst).Nodup) (Ψ : Finset L) (Φ Φ' : Fi
     have := (card_le_card hsub).trans (hX l hl)
     rw [card_image_of_injective _ hf, card_univ, Fintype.card_fin] at this
     omega
-  · have e1 := hln k.1.1 h1 (es P k b (Sum.inr (b', i)))
+  · have e1 := hln k.val.1 h1 (es P k b (Sum.inr (b', i)))
       (mem_filter.mpr ⟨hA, Or.inl ⟨rfl, h2⟩⟩)
     have e2 := hln k.cons h2 (es P k b (Sum.inr (b', i)))
       (mem_filter.mpr ⟨hA, Or.inr ⟨rfl, h1⟩⟩)

@@ -1143,16 +1143,16 @@ theorem ecBlock_run (b : B) {L : List (FStep (Reg B n))} (hL : L.map Prod.fst = 
       simp only [move, compute, mem_union, mem_singleton, Reg.data.injEq, true_and,
         reduceCtorEq, false_or] at hj hj'
       rw [hj, hj'])
-  refine ⟨univ.filter (fun j : Fin n => j.1 ∈ S₁) ∪ S₂, ?_, fun j hj => ?_, fun b' hb' j => ?_⟩
+  refine ⟨univ.filter (fun j : Fin n => j.val ∈ S₁) ∪ S₂, ?_, fun j hj => ?_, fun b' hb' j => ?_⟩
   · rw [nfaults_append]
     refine (card_union_le _ _).trans (add_le_add ?_ hS₂)
     refine (card_le_card_of_injOn Fin.val (fun j hj => (mem_filter.mp hj).2)
       Fin.val_injective.injOn).trans hS₁
   · rw [run_append, run_moves b (List.nodup_finRange n) h₂ _ (List.mem_finRange j)
       fun s hs hsome hmem => hS₂' j (fun h => hj (mem_union_right _ h)) s hs hsome hmem]
-    have hlt : j.1 < ((List.finRange n).map (recomp (n := n) b)).length := by simp
-    have hget : ((List.finRange n).map (recomp (n := n) b))[j.1] = recomp b j := by simp
-    have := hS₁' j.1 hlt (fun h => hj (mem_union_left _ (mem_filter.mpr ⟨mem_univ _, h⟩)))
+    have hlt : j.val < ((List.finRange n).map (recomp (n := n) b)).length := by simp
+    have hget : ((List.finRange n).map (recomp (n := n) b))[j.val] = recomp b j := by simp
+    have := hS₁' j.val hlt (fun h => hj (mem_union_left _ (mem_filter.mpr ⟨mem_univ _, h⟩)))
       (.out b j) (by rw [hget]; exact mem_singleton_self _)
     rw [this, hget]
     exact hmaj
@@ -1415,12 +1415,12 @@ theorem consensus_run (f : (Fin m → ZMod 2) → Fin r → ZMod 2) {L : List (F
       rw [hcard] at hy
       rw [hrob _ hy])
     z (by rw [hcard]; exact hD)
-  refine ⟨univ.filter (fun j : Fin s => j.1 ∈ S), (card_le_card_of_injOn Fin.val
+  refine ⟨univ.filter (fun j : Fin s => j.val ∈ S), (card_le_card_of_injOn Fin.val
     (fun j hj => (mem_filter.mp hj).2) Fin.val_injective.injOn).trans hS, fun j hj q => ?_⟩
-  have hlt : j.1 < ((List.finRange s).map (synRecomp (r := r) fun _ => f)).length := by simp
-  have hget : ((List.finRange s).map (synRecomp (r := r) fun _ => f))[j.1] =
+  have hlt : j.val < ((List.finRange s).map (synRecomp (r := r) fun _ => f)).length := by simp
+  have hget : ((List.finRange s).map (synRecomp (r := r) fun _ => f))[j.val] =
       synRecomp (fun _ => f) j := by simp
-  have := hS' j.1 hlt (fun h => hj (mem_filter.mpr ⟨mem_univ _, h⟩)) (.syn j q)
+  have := hS' j.val hlt (fun h => hj (mem_filter.mpr ⟨mem_univ _, h⟩)) (.syn j q)
     (by rw [hget]; exact mem_image_of_mem _ (mem_univ q))
   rw [this, hget]
   rfl

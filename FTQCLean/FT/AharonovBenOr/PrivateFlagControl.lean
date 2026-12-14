@@ -40,7 +40,7 @@ def splitFlags : Bank I p ≃ SpareBank I p × Word I p where
   right_inv a := by
     apply Prod.ext
     · funext j s
-      exact dite_eq_right s.2
+      exact dite_eq_right s.property
     · funext j
       simp [flags]
 

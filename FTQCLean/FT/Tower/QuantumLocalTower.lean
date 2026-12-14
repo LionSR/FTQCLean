@@ -141,10 +141,10 @@ theorem isNN_conv : ∀ z ∈ (conv D (stripσ f) (stripW f)).prog, ∀ u v h,
     z.2 = .cnot u v h → StripNN u v := by
   intro z hz u v huv hzu
   obtain ⟨x, hx, -, hzb⟩ := mem_progOf D hz
-  have hm : (z.1.1.2.1, z.2) ∈ blockOps (stripσ f) (stripW f) x.2 := by
+  have hm : (z.1.val.2.1, z.2) ∈ blockOps (stripσ f) (stripW f) x.2 := by
     rw [← map_flag_blockD D _ _ x hx]
     exact List.mem_map_of_mem (f := fun y : Lab D (stripσ f) (stripW f) × Op (Fin N × Bool) =>
-      (y.1.1.2.1, y.2)) hzb
+      (y.1.val.2.1, y.2)) hzb
   obtain ⟨l, op⟩ := x
   cases op with
   | prep q => simp [blockOps, hzu] at hm
@@ -255,11 +255,11 @@ gadget, the link for the ancillas of its EC gadget. -/
 def ownF : FQ R → Option (L ⊕ (L × Q))
   | (Sum.inl _, _) => none
   | (Sum.inr (Sum.inl (l, _)), _) => some (Sum.inl l)
-  | (Sum.inr (Sum.inr (k, _, _)), _) => some (Sum.inr k.1)
+  | (Sum.inr (Sum.inr (k, _, _)), _) => some (Sum.inr k.val)
 
 /-- The tag of a location of `FT(C)`: its location for a gadget, its link for an EC gadget. -/
 def tagS : Site R → L ⊕ (L × Q)
-  | Sum.inl (k, _) => Sum.inr k.1
+  | Sum.inl (k, _) => Sum.inr k.val
   | Sum.inr ⟨j, _⟩ => Sum.inl j
 
 /-- The program of `FT(C)` (labels and qubits) as segments: the gadget of every location, then
@@ -322,7 +322,7 @@ gadget for its ancillas, the qubit of a link for the ancillas of its EC gadget).
 def regionF (host : L → Q) : FQ R → Q
   | (Sum.inl q, _) => q
   | (Sum.inr (Sum.inl (l, _)), _) => host l
-  | (Sum.inr (Sum.inr (k, _, _)), _) => k.1.2
+  | (Sum.inr (Sum.inr (k, _, _)), _) => k.val.2
 
 /-- The offset of a qubit of `FT(C)` in the 70 sites of its region: 7 data sites, 21 sites for
 the three ancilla copies of a gadget, 42 for the six ancilla copies of an EC gadget. -/
@@ -333,11 +333,11 @@ def offF : FQ R → ℕ
 
 theorem offF_lt (z : FQ R) : offF R z < 70 := by
   obtain ⟨b, i⟩ := z
-  have hi := i.2
+  have hi := i.isLt
   rcases b with q | ⟨l, c⟩ | ⟨k, h, c⟩
   · simp only [offF]; omega
-  · have := c.2; simp only [offF]; omega
-  · have := c.2; cases h <;> simp [offF] <;> omega
+  · have := c.isLt; simp only [offF]; omega
+  · have := c.isLt; cases h <;> simp [offF] <;> omega
 
 /-- The qubits of a location of `FT(C)` lie in the regions of the qubits of one location of `C`,
 if the host of every location is one of its qubits. -/
@@ -367,15 +367,15 @@ theorem slot_ownOK {host : L → Q} {pos : Q → ℕ} (hpos : Function.Injective
     ∃ ω ω', ownF R z = some ω ∧ ownF R z' = some ω' ∧ ω ≠ ω' := by
   obtain ⟨b, i⟩ := z
   obtain ⟨b', i'⟩ := z'
-  have hi := i.2
-  have hi' := i'.2
+  have hi := i.isLt
+  have hi' := i'.isLt
   rcases b with q | ⟨l, c⟩ | ⟨k, hh, c⟩ <;> rcases b' with q' | ⟨l', c'⟩ | ⟨k', hh', c'⟩
   all_goals simp only [regionF, offF] at h
   · have h1 : pos q = pos q' := by omega
     have h2 : (i : ℕ) = i' := by omega
     exact absurd (by rw [hpos h1, Fin.ext h2]) hne
-  all_goals try (have := c.2)
-  all_goals try (have := c'.2)
+  all_goals try (have := c.isLt)
+  all_goals try (have := c'.isLt)
   all_goals try (cases hh)
   all_goals try (cases hh')
   all_goals try (simp only [Bool.false_eq_true, ↓reduceIte] at h)
@@ -442,7 +442,7 @@ noncomputable abbrev ftY (C : STower.Circuit Out) : STower.Circuit Out :=
 noncomputable def slot (C : STower.Circuit Out) (pos : C.Q → Fin N) (z : (ftY C).Q) :
     Fin (70 * N) :=
   ⟨70 * pos (regionF C.fixC.prog (host C.fixC) z) + offF C.fixC.prog z, by
-    have h1 := (pos (regionF C.fixC.prog (host C.fixC) z)).2
+    have h1 := (pos (regionF C.fixC.prog (host C.fixC) z)).isLt
     have h2 := offF_lt C.fixC.prog z
     omega⟩
 
@@ -527,9 +527,9 @@ noncomputable def refineFix {LocM : Type} [Fintype LocM] [DecidableEq LocM]
   parent := F.parent
   sim {Φ} r := by
     obtain ⟨r', hr'⟩ := F.sim r
-    refine ⟨⟨r'.1, r'.2⟩, ?_⟩
-    change D.bornLaw r'.1 = M.out r
-    rw [← Circuit.bornLaw_fixC D hD r'.1]
+    refine ⟨⟨r'.val, r'.property⟩, ?_⟩
+    change D.bornLaw r'.val = M.out r
+    rw [← Circuit.bornLaw_fixC D hD r'.val]
     exact hr'
 
 /-- **The location refinement of the next level** by `FT(C')`: the conversion refinement

@@ -340,7 +340,7 @@ theorem exists_le_numLogical_eq_zero (S : StabCode ι) :
   classical
   obtain ⟨s, -, hs⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset ι))
     (n := S.rank) (by rw [Finset.card_univ]; exact S.rank_le_card)
-  let M : s → Pauli ι := fun v => graphGen (⊥ : SimpleGraph ι) v.1
+  let M : s → Pauli ι := fun v => graphGen (⊥ : SimpleGraph ι) v.val
   let T₀ : StabCode ι := ofGenerators M (fun v => isHermitian_graphGen _ _)
     (fun u v => commute_graphGen _ _ _)
     ((linearIndependent_toSymp_graphGen ⊥).comp Subtype.val Subtype.val_injective)
@@ -352,7 +352,7 @@ theorem exists_le_numLogical_eq_zero (S : StabCode ι) :
     rw [← mem_toSubgroup, ← hT₀.isGeneratedBy] at hP
     refine (Subgroup.closure_le _).2 ?_ hP
     rintro _ ⟨v, rfl⟩
-    exact (isBasis_graphGen_ofGraph ⊥).isGeneratedBy.mem v.1
+    exact (isBasis_graphGen_ofGraph ⊥).isGeneratedBy.mem v.val
   refine ⟨(ofGraph ⊥).mapAut θ, ?_, by rw [numLogical_mapAut, numLogical_ofGraph]⟩
   rw [← hθ]
   intro P hP
@@ -425,7 +425,7 @@ theorem exists_localClifford_cwsCode (S : StabCode ι) :
   -- dimension of `W`: the `X` projection is injective on the classes of `T`
   have hinj : Function.Injective (Symp.x.comp T.hat.subtype) := by
     refine (injective_iff_map_eq_zero _).2 fun v hv => Subtype.ext ?_
-    exact eq_zero_of_mem_hat_ofGraph G (hat_mono hle v.2) hv
+    exact eq_zero_of_mem_hat_ofGraph G (hat_mono hle v.property) hv
   have hfinW : Module.finrank F2 W = S.rank := by
     have hW : W = LinearMap.range (Symp.x.comp T.hat.subtype) := by
       rw [LinearMap.range_comp, Submodule.range_subtype]

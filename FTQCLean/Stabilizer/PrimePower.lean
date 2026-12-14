@@ -379,8 +379,8 @@ variable [Finite F]
 /-- A `GF(q)` stabilizer with `r` independent generators over `GF(p)` has `p ^ r` elements. -/
 theorem card_eq (S : FieldStabCode p F ι) : Nat.card S = p ^ S.rank := by
   classical
-  have e : S ≃ S.hat := Equiv.ofBijective (fun P => ⟨P.1.toSymp, toSymp_mem_hat P.2⟩)
-    ⟨fun P Q h => Subtype.ext (S.eq_of_toSymp_eq P.2 Q.2 (congrArg Subtype.val h)),
+  have e : S ≃ S.hat := Equiv.ofBijective (fun P => ⟨P.val.toSymp, toSymp_mem_hat P.property⟩)
+    ⟨fun P Q h => Subtype.ext (S.eq_of_toSymp_eq P.property Q.property (congrArg Subtype.val h)),
       fun ⟨_, P, hP, h⟩ => ⟨⟨P, hP⟩, Subtype.ext h⟩⟩
   rw [Nat.card_congr e, Module.natCard_eq_pow_finrank (K := ZMod p), Nat.card_zmod, rank]
 
@@ -478,7 +478,7 @@ def DistGE (S : FieldStabCode p F ι) (d : ℕ) : Prop :=
 /-- The combinatorial distance: the least weight of an element of `N(S)` outside `S` up to
 phase, or `⊤` if there is none. -/
 def distance (S : FieldStabCode p F ι) : ℕ∞ :=
-  ⨅ v : {v : Symp ι F // v ∈ Symp.traceDual p S.hat ∧ v ∉ S.hat}, (Symp.weight v.1 : ℕ∞)
+  ⨅ v : {v : Symp ι F // v ∈ Symp.traceDual p S.hat ∧ v ∉ S.hat}, (Symp.weight v.val : ℕ∞)
 
 theorem distGE_iff_symp {S : FieldStabCode p F ι} {d : ℕ} :
     S.DistGE d ↔ ∀ v ∈ Symp.traceDual p S.hat, Symp.weight v < d → v ∈ S.hat := by
@@ -505,7 +505,7 @@ theorem le_distance_iff {S : FieldStabCode p F ι} {d : ℕ} :
 theorem distance_le_weight {S : FieldStabCode p F ι} {v : Symp ι F}
     (hv : v ∈ Symp.traceDual p S.hat) (hn : v ∉ S.hat) : S.distance ≤ Symp.weight v :=
   iInf_le (fun v : {v : Symp ι F // v ∈ Symp.traceDual p S.hat ∧ v ∉ S.hat} =>
-    (Symp.weight v.1 : ℕ∞)) ⟨v, hv, hn⟩
+    (Symp.weight v.val : ℕ∞)) ⟨v, hv, hn⟩
 
 /-- A `GF(q)` stabilizer is degenerate when it contains a nonidentity element of weight below
 its distance. -/
@@ -541,9 +541,9 @@ private theorem eq_projMatrix_of_isHermitian {n : Type*} [Fintype n] [DecidableE
     {Q : Submodule ℂ (n → ℂ)} {P : Matrix n n ℂ} (hH : P.IsHermitian)
     (hmem : ∀ ψ, P *ᵥ ψ ∈ Q) (hfix : ∀ ψ ∈ Q, P *ᵥ ψ = ψ) :
     P = Q.projMatrix := by
-  apply Matrix.toLin'.injective
+  apply Matrix.mulVecLin_injective
   refine LinearMap.ext fun φ => ?_
-  simp only [Matrix.toLin'_apply]
+  simp only [Matrix.mulVecLin_apply]
   refine Matrix.eq_of_forall_star_dotProduct_eq (hmem φ) (Q.projMatrix_mulVec_mem φ) fun ψ hψ => ?_
   rw [Matrix.star_dotProduct_mulVec, hH.eq, hfix ψ hψ, Q.star_dotProduct_projMatrix_mulVec hψ]
 
@@ -558,8 +558,7 @@ theorem projector_eq_projMatrix (S : FieldStabCode p F ι) :
   · rw [projector, Matrix.IsHermitian, Matrix.conjTranspose_smul, Matrix.conjTranspose_sum]
     have hstar : star ((Nat.card S : ℂ)⁻¹) = (Nat.card S : ℂ)⁻¹ := by simp
     rw [hstar]
-    congr 1
-    refine Finset.sum_bij (fun P _ => P⁻¹) ?_ ?_ ?_ ?_
+    refine congrArg _ (Finset.sum_bij (fun P _ => P⁻¹) ?_ ?_ ?_ ?_)
     · intro P hP
       exact Finset.mem_filter.2 ⟨Finset.mem_univ _, inv_mem (Finset.mem_filter.1 hP).2⟩
     · intro _ _ _ _ h
@@ -703,9 +702,9 @@ theorem toMatrix_mem_detectable_iff {S : FieldStabCode p F ι} {P : FieldPauli p
           _ = 0 := by rw [h0, Matrix.mulVec_zero]
       exact hψ₀_ne h1
     have hmul : FieldPauli.toMatrix P * S.projector = c • S.projector := by
-      apply Matrix.toLin'.injective
+      apply Matrix.mulVecLin_injective
       refine LinearMap.ext fun ψ => ?_
-      simp only [Matrix.toLin'_apply, ← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
+      simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
       exact hact _ (S.projector_eq_projMatrix ▸ S.codeSpace.projMatrix_mulVec_mem ψ)
     by_contra hnot
     have htr := congrArg Matrix.trace hmul
@@ -1046,11 +1045,11 @@ theorem isIsotropic_cssSubspace {C₁ C₂ : LinearCode F ι} (h : C₁.dual ≤
 /-- The CSS subspace is the product `C₂^⊥ × C₁^⊥`. -/
 def cssSubspaceEquiv (C₁ C₂ : LinearCode F ι) :
     cssSubspace C₁ C₂ ≃ₗ[F] C₂.dual × C₁.dual where
-  toFun v := (⟨x v.1, v.2.1⟩, ⟨z v.1, v.2.2⟩)
-  invFun w := ⟨mk w.1.1 w.2.1, by simp [mem_cssSubspace, w.1.2, w.2.2]⟩
+  toFun v := (⟨x v.val, v.property.1⟩, ⟨z v.val, v.property.2⟩)
+  invFun w := ⟨mk w.1.val w.2.val, by simp [mem_cssSubspace, w.1.property, w.2.property]⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  left_inv v := Subtype.ext (mk_x_z v.1)
+  left_inv v := Subtype.ext (mk_x_z v.val)
   right_inv _ := rfl
 
 theorem finrank_cssSubspace (C₁ C₂ : LinearCode F ι) :
@@ -1876,7 +1875,7 @@ theorem distance_code : (code hH hr).distance = 3 := by
       exact hnot
     have hle := iInf_le
       (fun w : {w : Symp ι F2 // w ∈ Symp.dual (code hH hr).hat ∧ w ∉ (code hH hr).hat} =>
-        (Symp.weight w.1 : ℕ∞)) ⟨v, hv_dual, hv_not⟩
+        (Symp.weight w.val : ℕ∞)) ⟨v, hv_dual, hv_not⟩
     have hw : Symp.weight v = 3 := by rw [Symp.weight_gf4Equiv_symm, hu3]
     simpa [StabCode.distance, hw] using hle
   · have h := StabCode.minDist_hermitianDual_le_distance (dualCode H)

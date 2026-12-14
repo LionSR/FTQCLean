@@ -345,9 +345,9 @@ one-dimensional cluster state (`MBQC.teleStep_eq`, `MBQC.measChain_cluster`); an
 distinct qubits, the controlled-NOT performed by the four-qubit pattern
 (`MBQC.cnotPattern_eq`). -/
 def mbqcGates (ι : Type*) [Fintype ι] [DecidableEq ι] : Set (Matrix.unitaryGroup (ι → F2) ℂ) :=
-  {U | ∃ μ : ℂ, ‖μ‖ = 1 ∧ U.1 = μ • 1} ∪
-    {U | ∃ (j : ι) (θ : ℝ), U.1 = Qubit.onSite j (toF2 (hadamard * rz θ))} ∪
-    {U | ∃ c t : ι, c ≠ t ∧ U.1 = Clifford.cnot c t}
+  {U | ∃ μ : ℂ, ‖μ‖ = 1 ∧ U.val = μ • 1} ∪
+    {U | ∃ (j : ι) (θ : ℝ), U.val = Qubit.onSite j (toF2 (hadamard * rz θ))} ∪
+    {U | ∃ c t : ι, c ≠ t ∧ U.val = Clifford.cnot c t}
 
 private theorem smul_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n] {μ : ℂ}
     (hμ : ‖μ‖ = 1) {A : Matrix n n ℂ} (hA : A ∈ Matrix.unitaryGroup n ℂ) :
@@ -432,27 +432,27 @@ theorem unitary_mem_closure_mbqcGates {ι : Type} [Fintype ι] [DecidableEq ι]
       (hrot j γ))
   have hU2 : ∀ j (u : Matrix.unitaryGroup F2 ℂ), P j u := by
     intro j u
-    have hdet_norm : ‖u.1.det‖ = 1 := by
-      have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp u.2)
+    have hdet_norm : ‖u.val.det‖ = 1 := by
+      have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp u.property)
       rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose,
         Matrix.det_conjTranspose, Complex.star_def, Complex.conj_mul'] at h
       exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp
         (by exact_mod_cast h)
-    obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq u.1.det (n := Fintype.card F2)
+    obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq u.val.det (n := Fintype.card F2)
       Fintype.card_pos
     have hμn : ‖μ‖ = 1 := by
       have h : ‖μ‖ ^ Fintype.card F2 = 1 := by rw [← norm_pow, hμ, hdet_norm]
       exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) Fintype.card_pos.ne').mp h
     have hμ0 : μ ≠ 0 := fun h => by simp [h] at hμn
-    have hsu : μ⁻¹ • u.1 ∈ Matrix.specialUnitaryGroup F2 ℂ := by
+    have hsu : μ⁻¹ • u.val ∈ Matrix.specialUnitaryGroup F2 ℂ := by
       rw [Matrix.mem_specialUnitaryGroup_iff]
-      refine ⟨smul_mem_unitaryGroup (by rw [norm_inv, hμn, inv_one]) u.2, ?_⟩
+      refine ⟨smul_mem_unitaryGroup (by rw [norm_inv, hμn, inv_one]) u.property, ?_⟩
       rw [Matrix.det_smul, inv_pow, hμ, inv_mul_cancel₀]
       intro h
       rw [h] at hdet_norm
       simp at hdet_norm
-    refine hcongr ?_ (hmul (hphase j hμn) (hSU j ⟨μ⁻¹ • u.1, hsu⟩))
-    change μ • 1 * (μ⁻¹ • u.1) = u.1
+    refine hcongr ?_ (hmul (hphase j hμn) (hSU j ⟨μ⁻¹ • u.val, hsu⟩))
+    change μ • 1 * (μ⁻¹ • u.val) = u.val
     rw [Matrix.smul_mul, Matrix.one_mul, smul_smul, mul_inv_cancel₀ hμ0, one_smul]
   have hle : Universality.cnotSinglePhaseSubgroup ι ≤ K := by
     rw [Universality.cnotSinglePhaseSubgroup, Subgroup.closure_le]

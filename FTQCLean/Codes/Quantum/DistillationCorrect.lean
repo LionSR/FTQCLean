@@ -90,7 +90,7 @@ theorem syn_eq_zero_iff {e : Q15 → F2} : syn e = 0 ↔ e ∈ QRM15.C_X.dual :=
   rfl
 
 /-- The syndrome of a phase error on the qubit `p` is the point `p` itself. -/
-theorem syn_single (p : Q15) : syn (Pi.single p 1) = p.1 := by
+theorem syn_single (p : Q15) : syn (Pi.single p 1) = p.val := by
   funext i
   simp [syn, Matrix.mulVec, dotProduct, Pi.single_apply]
 
@@ -137,7 +137,7 @@ theorem eq_corr_syn {f : Q15 → F2} {E : Finset Q15} (hE : E.card ≤ 1)
       · rw [hf' i hi, Pi.single_eq_of_ne hi]
     subst hfs
     rw [syn_single]
-    simp [corr, j.2]
+    simp [corr, j.property]
 
 /-- Over `𝔽₂`, `u + v = 0` exactly when `u = v`. -/
 theorem vadd_eq_zero_iff {ι : Type*} (u v : ι → F2) : u + v = 0 ↔ u = v := by
@@ -520,7 +520,7 @@ theorem krausFlip_mulVec_of_local (b : Q15 → F2) (j : Q15) (s : Fin 4 → F2)
   have hcorr : diagCorr (Matrix.diagonal u) (b + Pi.single j 1) =
       Matrix.diagonal r * diagCorr (Matrix.diagonal u) b := by
     rw [diagCorr_eq_diagonal, diagCorr_eq_diagonal, Matrix.diagonal_mul_diagonal]
-    congr 1
+    refine congrArg _ ?_
     funext x
     have := hu (x + b)
     simp only [r]
@@ -533,7 +533,7 @@ theorem krausFlip_mulVec_of_local (b : Q15 → F2) (j : Q15) (s : Fin 4 → F2)
         (Matrix.diagonal (fun x => ξ (x + b)) *ᵥ (encoder *ᵥ ketPlus))) := by
     rw [hTu, hcorr, onData_mul, ← Matrix.mulVec_mulVec, teleport_diagonal_mulVec hu,
       onData_diagonal_mulVec_tensorBlock, extractData_tensorBlock]
-    congr 2
+    refine congrArg _ (congrArg _ ?_)
     funext x
     rw [Matrix.mulVec_diagonal]
   have hmid : transversalSdg Q15 *ᵥ (Matrix.diagonal r *ᵥ (Clifford.transversalT Q15 *ᵥ
@@ -638,8 +638,7 @@ theorem sum_star_kraus_mulVec (φ : (Q15 → F2) → ℂ) :
       (star (ξ (x + b)) * ξ (x + b)) = star (w x) * w x * (star ξ ⬝ᵥ ξ) := by
     intro x
     rw [← Finset.mul_sum, dotProduct]
-    congr 1
-    exact Fintype.sum_equiv (Equiv.addLeft x) _ _ fun b => rfl
+    exact congrArg _ (Fintype.sum_equiv (Equiv.addLeft x) _ _ fun b => rfl)
   simp_rw [hinner]
   have hξφ : star φ ⬝ᵥ φ = star ξ ⬝ᵥ ξ := by
     conv_lhs => rw [hφ]
@@ -729,8 +728,9 @@ theorem output {ρ : Matrix F2 F2 ℂ} (hρ : ρ.trace = 1) {ε : ℝ}
   rw [Finset.sum_add_distrib, ← Finset.sum_smul, ← Finset.sum_smul, failProb]
   push_cast
   rw [Finset.sum_sub_distrib]
-  congr 3
-  exact_mod_cast sum_faultWeight (fun _ : Q15 => ε)
+  have h1 : ∑ Φ, ((faultWeight (fun _ : Q15 => ε) Φ : ℝ) : ℂ) = 1 := by
+    exact_mod_cast sum_faultWeight (fun _ : Q15 => ε)
+  rw [h1]
 
 /-- **One error is always corrected**: a pattern of at most one phase error never fails. -/
 theorem good_of_card_le_one {Φ : Finset Q15} (hΦ : Φ.card ≤ 1) :
@@ -819,7 +819,7 @@ theorem hammingNorm_eq_card (v : Q15 → F2) :
   exact ⟨k, by simpa using hp, rfl⟩
 
 /-- The pattern `X_p X_q` of the two qubits `p = (0, 0, 0, 1)`, `q = (0, 0, 1, 0)`. -/
-def y0 : Q15 → F2 := fun p => if p.1 = ![0, 0, 0, 1] ∨ p.1 = ![0, 0, 1, 0] then 1 else 0
+def y0 : Q15 → F2 := fun p => if p.val = ![0, 0, 0, 1] ∨ p.val = ![0, 0, 1, 0] then 1 else 0
 
 /-- The third qubit `p + q = (0, 0, 1, 1)` of the line through `p` and `q`. -/
 def j0 : Q15 := ⟨![0, 0, 1, 1], by decide⟩
@@ -865,7 +865,7 @@ noncomputable def zSynProj (y : Q15 → F2) : Matrix (Q15 → F2) (Q15 → F2) �
 noncomputable def ω : ℂ := Complex.exp (Real.pi / 4 * Complex.I)
 
 theorem ω_pow_four : ω ^ 4 = -1 := by
-  rw [ω, ← Complex.exp_nat_mul]
+  rw [ω, ← Complex.exp_natCast_mul]
   push_cast
   rw [show 4 * (Real.pi / 4 * Complex.I) = Real.pi * Complex.I by ring, Complex.exp_pi_mul_I]
 
@@ -883,7 +883,7 @@ theorem c0_ne_zero : c0 ≠ 0 := by
 theorem magicState_apply (x : Q15 → F2) :
     magicState (Clifford.transversalT Q15) x = c0 * ω ^ hammingNorm x := by
   rw [magicState, Clifford.transversalT_eq_diagonal, Matrix.mulVec_diagonal, plusState_apply,
-    QRM15.card, c0, ω, ← Complex.exp_nat_mul]
+    QRM15.card, c0, ω, ← Complex.exp_natCast_mul]
   push_cast
   ring_nf
 

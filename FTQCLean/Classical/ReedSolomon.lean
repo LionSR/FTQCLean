@@ -71,7 +71,7 @@ theorem reedSolomon_eq_ofGenerator (α : ι → K) (k : ℕ) :
   · rintro ⟨_, ⟨i, hi, rfl⟩, rfl⟩
     exact ⟨⟨i, hi⟩, by ext j; simp⟩
   · rintro ⟨i, rfl⟩
-    exact ⟨_, ⟨i, i.2, rfl⟩, by ext j; simp⟩
+    exact ⟨_, ⟨i, i.isLt, rfl⟩, by ext j; simp⟩
 
 variable [Fintype ι]
 

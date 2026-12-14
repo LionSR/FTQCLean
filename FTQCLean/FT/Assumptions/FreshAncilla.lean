@@ -116,7 +116,7 @@ theorem extract_mul_attachAncilla (syn : α → σ) (a : σ) :
     extract syn * attachAncilla (α := α) a =
       Matrix.of fun (p : α × σ) (x : α) => if p.1 = x ∧ p.2 = a + syn x then 1 else 0 := by
   ext p x
-  rw [mul_apply, Fintype.sum_eq_single (x, a)]
+  rw [Matrix.mul_apply, Fintype.sum_eq_single (x, a)]
   · simp [extract, attachAncilla]
   · intro q hq
     have : ¬(q.1 = x ∧ q.2 = a) := fun h => hq (Prod.ext h.1 h.2)
@@ -126,7 +126,7 @@ theorem controlled_mul_extract_mul_attachAncilla (syn : α → σ) (V : σ → M
     controlled V * extract syn * attachAncilla (α := α) a =
       Matrix.of fun (p : α × σ) (x : α) => if p.2 = a + syn x then V p.2 p.1 x else 0 := by
   ext p x
-  rw [Matrix.mul_assoc, extract_mul_attachAncilla, mul_apply,
+  rw [Matrix.mul_assoc, extract_mul_attachAncilla, Matrix.mul_apply,
     Fintype.sum_eq_single (x, a + syn x)]
   · simp only [controlled, of_apply, and_self, ↓reduceIte, mul_one]
     split_ifs with h
@@ -142,7 +142,7 @@ theorem coherentEC_op (syn : α → σ) (V : σ → Matrix α α ℂ) (a : σ) (
     V b * synProj syn (b - a)
   rw [controlled_mul_extract_mul_attachAncilla]
   ext x' x
-  rw [synProj, mul_diagonal, mul_apply, Fintype.sum_eq_single (x', b)]
+  rw [synProj, mul_diagonal, Matrix.mul_apply, Fintype.sum_eq_single (x', b)]
   · simp only [traceOutAncilla, of_apply, and_self, ↓reduceIte, one_mul, eq_sub_iff_add_eq]
     by_cases h : b = a + syn x
     · simp [h, add_comm]
@@ -197,7 +197,7 @@ theorem isTP_measuredEC (syn : α → σ) {V : σ → Matrix α α ℂ} (hV : �
   simp_rw [conjTranspose_mul, synProj_conjTranspose, Matrix.mul_assoc,
     ← Matrix.mul_assoc (V _)ᴴ, hV, Matrix.one_mul, synProj_mul_self]
   ext x y
-  simp only [synProj, Matrix.sum_apply, diagonal_apply, one_apply]
+  simp only [synProj, Matrix.sum_apply, diagonal_apply, Matrix.one_apply]
   split_ifs with h
   · subst h
     rw [Fintype.sum_eq_single (syn x)]
@@ -230,14 +230,14 @@ theorem flipMat_eq_iff (e x' x : ι → ZMod 2) : x' = x + e ↔ x = x' + e := b
 
 theorem flipMat_mul_apply (e : ι → ZMod 2) (M : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)
     (x' x : ι → ZMod 2) : (flipMat e * M) x' x = M (x' + e) x := by
-  rw [mul_apply, Fintype.sum_eq_single (x' + e)]
+  rw [Matrix.mul_apply, Fintype.sum_eq_single (x' + e)]
   · simp [flipMat, flipMat_eq_iff]
   · intro u hu
     simp [flipMat, flipMat_eq_iff, hu]
 
 theorem mul_flipMat_apply (e : ι → ZMod 2) (M : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)
     (x' x : ι → ZMod 2) : (M * flipMat e) x' x = M x' (x + e) := by
-  rw [mul_apply, Fintype.sum_eq_single (x + e)]
+  rw [Matrix.mul_apply, Fintype.sum_eq_single (x + e)]
   · simp [flipMat]
   · intro u hu
     simp [flipMat, hu]
@@ -254,7 +254,7 @@ theorem flipMat_mul_flipMat (e f : ι → ZMod 2) : flipMat e * flipMat f = flip
 omit [DecidableEq ι] in
 theorem flipMat_zero : flipMat (0 : ι → ZMod 2) = 1 := by
   ext x' x
-  simp [flipMat, one_apply]
+  simp [flipMat, Matrix.one_apply]
 
 theorem flipMat_mul_self (e : ι → ZMod 2) : flipMat e * flipMat e = 1 := by
   rw [flipMat_mul_flipMat, vec_add_self, flipMat_zero]
@@ -575,7 +575,7 @@ theorem entry_normSq_le_hsNormSq (A : Matrix α α ℂ) (x y : α) :
 /-- The squared Hilbert-Schmidt norm is the trace of `Aᴴ A`. -/
 theorem ofReal_hsNormSq (A : Matrix α α ℂ) : (hsNormSq A : ℂ) = (Aᴴ * A).trace := by
   simp only [hsNormSq, Complex.ofReal_sum, Complex.normSq_eq_conj_mul_self, trace, diag_apply,
-    mul_apply, conjTranspose_apply, RCLike.star_def]
+    Matrix.mul_apply, conjTranspose_apply, RCLike.star_def]
   exact sum_comm
 
 /-- Conjugation by a unitary preserves the Hilbert-Schmidt norm. -/
@@ -749,7 +749,7 @@ theorem twirl_one (i : ι) : twirl i (1 : Matrix (ι → ZMod 2) (ι → ZMod 2)
         · subst hk; exact h
         · simpa [Function.update_of_ne hk] using congrFun e k
       · rintro rfl; rfl
-    simp only [h, ↓reduceIte, avg, one_apply, hupd]
+    simp only [h, ↓reduceIte, avg, Matrix.one_apply, hupd]
     split_ifs
     · rw [sum_const, card_univ, ZMod.card, nsmul_eq_mul]; push_cast; ring
     · simp
@@ -1049,8 +1049,8 @@ theorem hsNormSq_sub_maxMixed {ρ : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ} 
       x y) = Complex.normSq (ρ x y) +
       if x = y then N⁻¹ ^ 2 - 2 * N⁻¹ * (ρ x x).re else 0 := by
     intro x y
-    simp only [maxMixed, Matrix.sub_apply, Matrix.smul_apply, one_apply, smul_eq_mul, mul_ite,
-      mul_one, mul_zero]
+    simp only [maxMixed, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
+      mul_ite, mul_one, mul_zero]
     split_ifs with h
     · subst h
       have : ((Fintype.card (ι → ZMod 2) : ℂ))⁻¹ = ((N⁻¹ : ℝ) : ℂ) := by simp [N]
@@ -1211,11 +1211,11 @@ theorem siteOp_mul_mul_conjTranspose_apply (i : ι) (K L : Matrix (ZMod 2) (ZMod
         ρ (Function.update x i a) (Function.update y i b) := by
   have h1 : ∀ v, (siteOp i K * ρ) x v = ∑ a, K (x i) a * ρ (Function.update x i a) v := by
     intro v
-    rw [mul_apply]
+    rw [Matrix.mul_apply]
     simp only [siteOp, of_apply, ite_mul, zero_mul]
     rw [sum_agree i x fun u => K (x i) (u i) * ρ u v]
     simp
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   simp_rw [h1]
   simp only [conjTranspose_apply, siteOp, of_apply]
   have h2 : ∀ v, (∑ a, K (x i) a * ρ (Function.update x i a) v) *
@@ -1262,7 +1262,7 @@ theorem depolarizing_op_mul_star_sum {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (u
     rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one v with rfl | rfl <;>
       rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [pauliX, pauliY, pauliZ, mul_apply, F2.sum_univ_two, one_apply, h11] <;> ring_nf
+    simp [pauliX, pauliY, pauliZ, Matrix.mul_apply, F2.sum_univ_two, h11] <;> ring_nf
 
 /-- **The depolarizing channel (eq. (1.20)) on the qubit `i` of a register** is
 `ρ ↦ (1 - 4p/3) ρ + (4p/3) (I / 2 ⊗ Tr_i ρ)`, the map `depolSite (4 p / 3) i` of the proof of
@@ -1375,12 +1375,12 @@ theorem map_dephasingChannel_of_diagonal {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [pauliZ, mul_apply, h01, h10, Matrix.diagonal_apply] <;> ring
+    simp [pauliZ, Matrix.mul_apply, h01, h10, Matrix.diagonal_apply] <;> ring
 
 /-- The dephasing channel is unital. -/
 theorem map_dephasingChannel_one {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) :
     (dephasingChannel p).map 1 = 1 :=
-  map_dephasingChannel_of_diagonal hp hp1 fun a b h => by simp [one_apply, h]
+  map_dephasingChannel_of_diagonal hp hp1 fun a b h => by simp [h]
 
 /-- The amplitude damping channel as a sum of two conjugations. -/
 theorem map_amplitudeDampingChannel {p : ℝ} (ρ : Matrix (ZMod 2) (ZMod 2) ℂ) :
@@ -1407,13 +1407,13 @@ theorem map_amplitudeDampingChannel_apply {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 
     rw [← Complex.ofReal_pow, Real.sq_sqrt hp]
   rw [map_amplitudeDampingChannel]
   refine ⟨?_, ?_, ?_, ?_⟩
-  · simp [mul_apply, Matrix.diagonal_apply, Complex.conj_ofReal]
+  · simp [Matrix.mul_apply, Matrix.diagonal_apply, Complex.conj_ofReal]
     linear_combination ρ 1 1 * hs'
-  · simp [mul_apply, Matrix.diagonal_apply, Complex.conj_ofReal]
+  · simp [Matrix.mul_apply, Matrix.diagonal_apply, Complex.conj_ofReal]
     linear_combination ρ 1 1 * hs
-  · simp [mul_apply, Matrix.diagonal_apply, Complex.conj_ofReal]
+  · simp [Matrix.mul_apply, Matrix.diagonal_apply, Complex.conj_ofReal]
     ring
-  · simp [mul_apply, Matrix.diagonal_apply, Complex.conj_ofReal]
+  · simp [Matrix.mul_apply, Matrix.diagonal_apply, Complex.conj_ofReal]
 
 /-- The amplitude damping channel is not unital: it maps the maximally mixed state to a state
 that is not maximally mixed (Gottesman, Section 15.4.3). -/

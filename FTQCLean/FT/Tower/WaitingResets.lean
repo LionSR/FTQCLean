@@ -253,7 +253,7 @@ otherwise the state-dependent behaviour `β l γ` given by the coin `γ` of the 
 def behav (C : BitCircuit Out) {Φ : Finset C.L} (F : (noisy C).Real Φ)
     (β : C.L → Γ → Option (St C.Q C.K → Fault)) (c : C.L → Γ) :
     C.L → Option (St C.Q C.K → Fault) :=
-  fun l => match F.1 l with
+  fun l => match F.val l with
     | some v => some fun _ => v
     | none => β l (c l)
 
@@ -282,7 +282,7 @@ theorem exists_advNoise (C : BitCircuit Out) (ν : AdvNoise (noisy C) I) (μ : C
     intro x l hl
     rw [mem_union, not_or] at hl
     refine hF x l ?_
-    have h1 : (ν.real x.1).1 l = none := (ν.real x.1).2 l hl.1
+    have h1 : (ν.real x.1).val l = none := (ν.real x.1).property l hl.1
     have h2 : β l (x.2 l) = none := by
       have := hl.2
       simp only [B, mem_filter, mem_univ, true_and, Option.isSome_iff_ne_none, not_not] at this
@@ -676,7 +676,7 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type} [Fintype I]
 in addition dephasing of strength `p_z` on every qubit of every location. -/
 noncomputable def dephOut (C : Circuit Out) (pz : ℝ) (ν : AdvNoise (noisy C) I) (o : Out) : ℝ :=
   ∑ i, ∑ c : C.L → Bool × Bool, ν.w i * (∏ l, zCoin pz (c l)) *
-    lawOf (C.outcome ((ν.real i).1 + fun l => zFault (c l))) o
+    lawOf (C.outcome ((ν.real i).val + fun l => zFault (c l))) o
 
 /-- Dephasing adds `2 p_z` to the rates: it is an adversarial local stochastic Pauli noise. -/
 theorem exists_advNoise_deph (C : Circuit Out) {pz : ℝ} (h0 : 0 ≤ pz) (h1 : pz ≤ 1)
@@ -685,10 +685,10 @@ theorem exists_advNoise_deph (C : Circuit Out) {pz : ℝ} (h0 : 0 ≤ pz) (h1 : 
       (∀ l, ν'.rate l = ν.rate l + 2 * pz) ∧ ν'.out = dephOut C pz ν := by
   set B : (C.L → Bool × Bool) → Finset C.L := fun c => univ.filter fun l => c l ≠ (false, false)
   have hconf : ∀ x : I × (C.L → Bool × Bool), ∀ l, l ∉ ν.path x.1 ∪ B x.2 →
-      ((ν.real x.1).1 + fun l => zFault (x.2 l)) l = 0 := by
+      ((ν.real x.1).val + fun l => zFault (x.2 l)) l = 0 := by
     intro x l hl
     rw [mem_union, not_or] at hl
-    have h1 : (ν.real x.1).1 l = 0 := (ν.real x.1).2 l hl.1
+    have h1 : (ν.real x.1).val l = 0 := (ν.real x.1).property l hl.1
     have h2 : x.2 l = (false, false) := by
       have := hl.2
       simpa [B] using this

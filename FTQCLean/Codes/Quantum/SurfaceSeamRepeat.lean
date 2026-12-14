@@ -29,7 +29,7 @@ private def freshSite : (w : Wire m) → KrausFamily (OutSystem m w) F2
 def fresh (m : ℕ) : Layer (geometry m) KrausGate (OutSystem m) (System m) := .ofOnsite freshSite
 
 private def freshIndex (m : ℕ) : (fresh m).Index :=
-  ⟨fun c => False.elim (notMem_empty _ c.2),fun w => by rcases w with ⟨r|q,h⟩ <;> exact ()⟩
+  ⟨fun c => False.elim (notMem_empty _ c.property),fun w => by rcases w with ⟨r|q,h⟩ <;> exact ()⟩
 
 noncomputable abbrev freshK (m : ℕ) : Matrix (Bits m) (DataBits m) ℂ :=
   ((fresh m).kraus KrausGate.ev (freshIndex m)).submatrix id output

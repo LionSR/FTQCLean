@@ -191,7 +191,7 @@ theorem cov_support : ∀ (n : ℕ) (u : Symp (Pos n) F2),
     by_cases hu : u = 0
     · exact Or.inl hu
     · refine Or.inr (mem_image.2 ?_)
-      obtain ⟨π, hπ⟩ := (nonempty_iff_ne_empty (s := Symp.support u)).2
+      obtain ⟨π, hπ⟩ := (ne_empty_iff_nonempty (s := Symp.support u)).1
         (by rwa [Ne, Symp.support_eq_empty])
       exact ⟨π, hπ, rfl⟩
   | n + 1, u => Or.inr fun j => by
@@ -273,7 +273,7 @@ variable {M α β : Type*} [Fintype M] [DecidableEq β]
 
 /-- Glue witness sets chosen below the blocks of `S`. -/
 def glueG (emb : M → α ↪ β) (S : Finset M) (f : (j : M) → j ∈ S → Finset α) : Finset β :=
-  S.attach.biUnion fun j => (f j.1 j.2).map (emb j.1)
+  S.attach.biUnion fun j => (f j.val j.property).map (emb j.val)
 
 variable [DecidableEq M]
 
@@ -301,7 +301,8 @@ theorem sum_stepG_le (emb : M → α ↪ β) (hdisj : ∀ i j a a', emb i a = em
     (hb : ∀ j, ∑ W ∈ F, ∏ a ∈ W, f (emb j a) ≤ b₀) :
     ∑ W ∈ stepG emb k F, ∏ b ∈ W, f b ≤ (Fintype.card M).choose k * b₀ ^ k := by
   have hpd : ∀ (S : Finset M) (g : (j : M) → j ∈ S → Finset α),
-      (S.attach : Set {j // j ∈ S}).PairwiseDisjoint fun j => (g j.1 j.2).map (emb j.1) := by
+      (S.attach : Set {j // j ∈ S}).PairwiseDisjoint
+        fun j => (g j.val j.property).map (emb j.val) := by
     intro S g i _ j _ hij
     refine disjoint_left.2 fun b hbi hbj => hij ?_
     obtain ⟨a, -, rfl⟩ := mem_map.1 hbi

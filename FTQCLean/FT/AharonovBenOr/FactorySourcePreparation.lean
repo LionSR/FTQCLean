@@ -82,24 +82,21 @@ noncomputable def sourceFirst (weights : I → (ZMod p)ˣ) (D : AddSubgroup W)
 
 /-- The earlier physical operations evaluate to complementary-basis
 masks, at every second and third word and with the live reference fixed. -/
-theorem beforeTail_sources_firstSlice (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+theorem beforeTail_sources_firstSlice_of_fourier (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (D : AddSubgroup W)
+    (hU : (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op *ᵥ
+      syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup = syndromeTarget D)
     (a b spare : W → ℂ) (ψ : R → ℂ) (s : Spectators R I p) (y w : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
     let weights := polynomialFourierWeights p α ha h₀
     firstSlice p (beforeTail p α ha h₀ d (attachSources p R α ha h₀ e a b spare) *ᵥ ψ)
       s y w bank = (ψ s.1.1 * probeProfile p C 0 w bank * spare s.2) •
         sourceFirst p weights D a b s.1.2 y := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
   let S := syndromeTarget C
   let T := syndromeTarget D
   let weights := polynomialFourierWeights p α ha h₀
   let U := weightedFourierCircuit p weights
-  have hU : U.op *ᵥ S = T := by
-    simpa only [labelZero_eq p] using
-      polynomialFourier_zeroLabel_eq_twiceDegree_target α ha h₀ hm
   have hC (x : W) (hx : x ∉ C) : S x = 0 := ite_eq_right hx
   dsimp only
   rw [beforeTail]
@@ -137,6 +134,21 @@ theorem beforeTail_sources_firstSlice (α : W) (ha : Function.Injective α)
   · intro j _ hj
     rw [hs j, Pi.single_eq_of_ne hj.symm, mul_zero, zero_mul, zero_mul, zero_mul]
   · exact fun h => (h (Finset.mem_univ _)).elim
+
+/-- The source-degree specialization used by the original factory. -/
+theorem beforeTail_sources_firstSlice (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (a b spare : W → ℂ) (ψ : R → ℂ) (s : Spectators R I p) (y w : W) (bank : PreBank I p) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+    let weights := polynomialFourierWeights p α ha h₀
+    firstSlice p (beforeTail p α ha h₀ d (attachSources p R α ha h₀ e a b spare) *ᵥ ψ)
+      s y w bank = (ψ s.1.1 * probeProfile p C 0 w bank * spare s.2) •
+        sourceFirst p weights D a b s.1.2 y :=
+  beforeTail_sources_firstSlice_of_fourier p α ha h₀ e _
+    (by simpa only [labelZero_eq p] using
+      polynomialFourier_zeroLabel_eq_twiceDegree_target α ha h₀ hm)
+    a b spare ψ s y w bank
 
 /-- Pull the Fourier displacement back to a phase and then apply the
 computational displacement in the circuit's positive-phase convention. -/
@@ -195,17 +207,17 @@ theorem sourceError_supported (weights : I → (ZMod p)ˣ) (u v : W) (J : Finset
 
 /-- The restricted first ket on a known computational coset projects
 onto one displaced code ket when the paired Fourier record is fixed. -/
-theorem sourceFirst_factor (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    (hm : Fintype.card I = 3 * d + 1) (a b : W → ℂ) (q y u v : W)
+theorem sourceFirst_factor_of_lt (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (hd : d < Fintype.card I) (a b : W → ℂ) (q y u v : W)
     (hcoset : ∀ x, a x * b (q - x) ≠ 0 → x - u ∈ zeroLabelCode α h₀ d)
-    (hy : y - v ∈ reedSolomon α (2 * d + 1)) :
+    (hy : y - v ∈ reedSolomon α (Fintype.card I - d)) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+    let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
     let weights := polynomialFourierWeights p α ha h₀
     ∃ γ : ℂ, sourceFirst p weights D a b q y =
       γ • (sourceError p weights u v *ᵥ syndromeTarget C) := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
   let weights := polynomialFourierWeights p α ha h₀
   let U := weightedFourierCircuit p weights
   let k : W → ℂ := fun x => a (x + u) * b (q - (x + u))
@@ -216,7 +228,7 @@ theorem sourceFirst_factor (α : W) (ha : Function.Injective α) (h₀ : ∀ i, 
     simp only [k, sub_add_cancel]
   have hU : U.op *ᵥ syndromeTarget C = syndromeTarget D := by
     simpa only [labelZero_eq p] using
-      polynomialFourier_zeroLabel_eq_twiceDegree_target α ha h₀ hm
+      polynomialFourier_zeroLabel_eq_target α ha h₀ hd
   have hv : weightedFourierPhaseShift p weights (fun i => -(weights i : ZMod p) * v i) = v := by
     funext i
     change -(-(weights i : ZMod p) * v i) / (weights i : ZMod p) = v i
@@ -256,7 +268,7 @@ theorem sourceFirst_factor (α : W) (ha : Function.Injective α) (h₀ : ∀ i, 
     rw [hin, Fourier_shift_apply, herror]
     funext z
     by_cases hz : y - z ∈ D
-    · have hconst := zeroLabelFourier_invariant p α ha h₀ hm k hk y (y - z) hz
+    · have hconst := zeroLabelFourier_invariant_of_lt p α ha h₀ hd k hk y (y - z) hz
       rw [sub_sub_cancel] at hconst
       change (U.op *ᵥ k) z = (U.op *ᵥ k) y at hconst
       change factoryClock p weights u z * (U.op *ᵥ k) z * syndromeTarget D (y - z) =
@@ -269,19 +281,37 @@ theorem sourceFirst_factor (α : W) (ha : Function.Injective α) (h₀ : ∀ i, 
     rw [QuantumCircuit.UnitaryCircuit.op_adjoint]
     exact Matrix.mem_unitaryGroup_iff'.mp U.op_mem_unitaryGroup
   refine ⟨(U.op *ᵥ k) y, ?_⟩
-  rw [sourceFirst, hmasked, Matrix.mulVec_smul, Matrix.mulVec_mulVec, hInv, Matrix.one_mulVec]
+  rw [sourceFirst]
+  dsimp only
+  rw [hmasked, Matrix.mulVec_smul, Matrix.mulVec_mulVec, hInv, Matrix.one_mulVec]
+
+/-- The restricted first ket on a known computational coset projects
+onto one displaced code ket when the paired Fourier record is fixed. -/
+theorem sourceFirst_factor (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (hm : Fintype.card I = 3 * d + 1) (a b : W → ℂ) (q y u v : W)
+    (hcoset : ∀ x, a x * b (q - x) ≠ 0 → x - u ∈ zeroLabelCode α h₀ d)
+    (hy : y - v ∈ reedSolomon α (2 * d + 1)) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+    let weights := polynomialFourierWeights p α ha h₀
+    ∃ γ : ℂ, sourceFirst p weights D a b q y =
+      γ • (sourceError p weights u v *ᵥ syndromeTarget C) := by
+  have hdim : Fintype.card I - d = 2 * d + 1 := by omega
+  have hy' : y - v ∈ reedSolomon α (Fintype.card I - d) := by rwa [hdim]
+  simpa only [hdim] using
+    sourceFirst_factor_of_lt p α ha h₀ (by omega) a b q y u v hcoset hy'
 
 /-- With both initial blocks clean the actual recorded words lie in
 their respective codes, with no conditional error on the first block. -/
-theorem sourceFirst_clean (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    (hm : Fintype.card I = 3 * d + 1) (q y : W) :
+theorem sourceFirst_clean_of_lt (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (hd : d < Fintype.card I) (q y : W) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+    let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
     let S := syndromeTarget C
     sourceFirst p (polynomialFourierWeights p α ha h₀) D S S q y =
       (S q * syndromeTarget D y) • S := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
   let S := syndromeTarget C
   let T := syndromeTarget D
   let U := weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)
@@ -297,7 +327,7 @@ theorem sourceFirst_clean (α : W) (ha : Function.Injective α) (h₀ : ∀ i, �
       simp [hz]
   have hU : U.op *ᵥ S = T := by
     simpa only [labelZero_eq p] using
-      polynomialFourier_zeroLabel_eq_twiceDegree_target α ha h₀ hm
+      polynomialFourier_zeroLabel_eq_target α ha h₀ hd
   have hInv : U.adjoint.op * U.op = 1 := by
     rw [QuantumCircuit.UnitaryCircuit.op_adjoint]
     exact Matrix.mem_unitaryGroup_iff'.mp U.op_mem_unitaryGroup
@@ -312,19 +342,31 @@ theorem sourceFirst_clean (α : W) (ha : Function.Injective α) (h₀ : ∀ i, �
     rw [← hU, Matrix.mulVec_mulVec, hInv, Matrix.one_mulVec]
   rw [h, smul_smul, Matrix.mulVec_smul, hI]
 
+/-- With both initial blocks clean the actual recorded words lie in
+their respective codes, with no conditional error on the first block. -/
+theorem sourceFirst_clean (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (hm : Fintype.card I = 3 * d + 1) (q y : W) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+    let S := syndromeTarget C
+    sourceFirst p (polynomialFourierWeights p α ha h₀) D S S q y =
+      (S q * syndromeTarget D y) • S := by
+  simpa only [show Fintype.card I - d = 2 * d + 1 by omega] using
+    sourceFirst_clean_of_lt (d := d) p α ha h₀ (by omega) q y
+
 /-- Run the physical paired predicate bank and elementary swap on the
 factory supplied with these first, second and spare kets. -/
-noncomputable def sourceBranch (R : Type) [Fintype R] [DecidableEq R]
+noncomputable def sourceBranchWithPredicate (R : Type) [Fintype R] [DecidableEq R]
     (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
-    (a b spare : W → ℂ) (f : W) : Matrix (TailOutput R I p) R ℂ :=
-  afterTail p α h₀ d f (beforeTail p α ha h₀ d (attachSources p R α ha h₀ e a b spare))
+    (probeCode : Set W) (a b spare : W → ℂ) (f : W) : Matrix (TailOutput R I p) R ℂ :=
+  elementaryTail p (zeroLabelCode α h₀ d) probeCode f
+    (beforeTail p α ha h₀ d (attachSources p R α ha h₀ e a b spare))
 
-private theorem sourceBranch_mulVec (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (a b spare : W → ℂ) (ψ : R → ℂ) (f : W) :
+private theorem sourceBranchWithPredicate_mulVec (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (D : Set W) (a b spare : W → ℂ) (ψ : R → ℂ) (f : W) :
     let C : Set W := zeroLabelCode α h₀ d
-    let D : Set W := reedSolomon α (2 * d + 1)
     let M := beforeTail p α ha h₀ d (attachSources p R α ha h₀ e a b spare)
-    sourceBranch p R α ha h₀ e a b spare f *ᵥ ψ =
+    sourceBranchWithPredicate p R α ha h₀ e D a b spare f *ᵥ ψ =
       Matrix.basisInclusion (coherentImage p C D) *ᵥ fun x =>
         if (fun _ : I => PairedReplacement.reject p C D x.2) = f then
           (M *ᵥ ψ) ((tailLayout p).symm x) else 0 := by
@@ -332,7 +374,45 @@ private theorem sourceBranch_mulVec (α : W) (ha : Function.Injective α)
   let M := beforeTail p α ha h₀ d (attachSources p R α ha h₀ e a b spare)
   let φ := (M *ᵥ ψ) ∘ (tailLayout p).symm
   have hφ : M *ᵥ ψ = φ ∘ tailLayout p := by simp [φ, Function.comp_assoc]
-  exact afterTail_mulVec p α h₀ d M ψ φ hφ f
+  exact elementaryTail_mulVec p _ D M ψ φ hφ f
+
+/-- Run the physical paired predicate bank and elementary swap on the
+factory supplied with these first, second and spare kets. -/
+noncomputable def sourceBranch (R : Type) [Fintype R] [DecidableEq R]
+    (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
+    (a b spare : W → ℂ) (f : W) : Matrix (TailOutput R I p) R ℂ :=
+  sourceBranchWithPredicate p R α ha h₀ e (reedSolomon α (2 * d + 1)) a b spare f
+
+/-- Exact unnormalized branch at each actual output record. The
+physical image includes the computed swap whether flags accept or reject. -/
+theorem sourceBranchWithPredicate_on_image (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (e : Fin d ↪ I) (actualDual : AddSubgroup W) (testCode : Set W)
+    (hU : (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op *ᵥ
+      syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup = syndromeTarget actualDual)
+    (a b spare : W → ℂ) (ψ : R → ℂ) (f : W) (r : R) (q y w x t : W) (bank : PreBank I p) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    let raw := PairedReplacement.packProbe p q y
+    let J := coherentImage (R := R) p (C : Set W) testCode
+    (sourceBranchWithPredicate p R α ha h₀ e testCode a b spare f *ᵥ ψ)
+      (J (((((r, w), bank), x), t), raw)) =
+      if (fun _ : I => PairedReplacement.reject p (C : Set W) testCode raw) = f then
+        (ψ r * probeProfile p C 0 w bank * spare t) *
+          sourceFirst p (polynomialFourierWeights p α ha h₀) actualDual a b q y x else 0 := by
+  dsimp only
+  rw [sourceBranchWithPredicate_mulVec]
+  let C := (zeroLabelCode α h₀ d).toAddSubgroup
+  let J := coherentImage (R := R) p (C : Set W) testCode
+  let z : TailInput R I p := (((((r, w), bank), x), t), PairedReplacement.packProbe p q y)
+  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single z]
+  · change (if J z = J z then (1 : ℂ) else 0) * _ = _
+    rw [ite_eq_left rfl, one_mul]
+    congr 1
+    exact congrFun (beforeTail_sources_firstSlice_of_fourier p α ha h₀ e actualDual hU a b spare ψ
+      ((r, q), t) y w bank) x
+  · intro u _ hu
+    change (if J z = J u then (1 : ℂ) else 0) * _ = 0
+    rw [ite_eq_right (fun h => hu (J.injective h).symm), zero_mul]
+  · exact fun h => (h (Finset.mem_univ _)).elim
 
 /-- Exact unnormalized branch at each actual output record. The
 physical image includes the computed swap whether flags accept or reject. -/
@@ -346,23 +426,21 @@ theorem sourceBranch_on_image (α : W) (ha : Function.Injective α) (h₀ : ∀ 
     (sourceBranch p R α ha h₀ e a b spare f *ᵥ ψ) (J (((((r, w), bank), x), t), raw)) =
       if (fun _ : I => PairedReplacement.reject p (C : Set W) (D : Set W) raw) = f then
         (ψ r * probeProfile p C 0 w bank * spare t) *
-          sourceFirst p (polynomialFourierWeights p α ha h₀) D a b q y x else 0 := by
-  dsimp only
-  rw [sourceBranch_mulVec]
-  let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
-  let J := coherentImage (R := R) p (C : Set W) (D : Set W)
-  let z : TailInput R I p := (((((r, w), bank), x), t), PairedReplacement.packProbe p q y)
-  rw [Matrix.mulVec, dotProduct, Finset.sum_eq_single z]
-  · change (if J z = J z then (1 : ℂ) else 0) * _ = _
-    rw [ite_eq_left rfl, one_mul]
-    congr 1
-    exact congrFun (beforeTail_sources_firstSlice p α ha h₀ e hm a b spare ψ
-      ((r, q), t) y w bank) x
-  · intro u _ hu
-    change (if J z = J u then (1 : ℂ) else 0) * _ = 0
-    rw [ite_eq_right (fun h => hu (J.injective h).symm), zero_mul]
-  · exact fun h => (h (Finset.mem_univ _)).elim
+          sourceFirst p (polynomialFourierWeights p α ha h₀) D a b q y x else 0 :=
+  sourceBranchWithPredicate_on_image p α ha h₀ e _ (reedSolomon α (2 * d + 1))
+    (by simpa only [labelZero_eq p] using
+      polynomialFourier_zeroLabel_eq_twiceDegree_target α ha h₀ hm)
+    a b spare ψ f r q y w x t bank
+
+/-- One real seed Fourier or fill SUM is replaced in the declared
+block. The other resources and all later operations run ideally. -/
+noncomputable def nativeSourceBranchWithPredicate (R : Type) [Fintype R] [DecidableEq R]
+    (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
+    (D : Set W) (source : SourceResource) (loc : NativePreparationLocation p α ha h₀ e)
+    (K : Matrix (loc.Local p) (loc.Local p) ℂ) (f : W) : Matrix (TailOutput R I p) R ℂ :=
+  let clean : W → ℂ := fun x => FifthPreparation.preparationOp p α ha h₀ e x 0
+  let ks := source.kets p clean (locatedPreparation p α ha h₀ e loc K)
+  sourceBranchWithPredicate p R α ha h₀ e D ks.1 ks.2.1 ks.2.2 f
 
 /-- One real seed Fourier or fill SUM is replaced in the declared
 block. The other resources and all later operations run ideally. -/
@@ -370,9 +448,26 @@ noncomputable def nativeSourceBranch (R : Type) [Fintype R] [DecidableEq R]
     (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
     (source : SourceResource) (loc : NativePreparationLocation p α ha h₀ e)
     (K : Matrix (loc.Local p) (loc.Local p) ℂ) (f : W) : Matrix (TailOutput R I p) R ℂ :=
-  let clean : W → ℂ := fun x => FifthPreparation.preparationOp p α ha h₀ e x 0
-  let ks := source.kets p clean (locatedPreparation p α ha h₀ e loc K)
-  sourceBranch p R α ha h₀ e ks.1 ks.2.1 ks.2.2 f
+  nativeSourceBranchWithPredicate p R α ha h₀ e (reedSolomon α (2 * d + 1)) source loc K f
+
+/-- Every supported output basis row comes from the actual paired
+compiler and elementary replacement. -/
+theorem nativeSourceWithPredicate_zero_off_image (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I)
+    (D : Set W) (source : SourceResource) (loc : NativePreparationLocation p α ha h₀ e)
+    (K : Matrix (loc.Local p) (loc.Local p) ℂ) (ψ : R → ℂ) (f : W)
+    (o : TailOutput R I p) (ho : o ∉ Set.range
+      (coherentImage p (zeroLabelCode α h₀ d) D)) :
+    (nativeSourceBranchWithPredicate p R α ha h₀ e D source loc K f *ᵥ ψ) o = 0 := by
+  rw [nativeSourceBranchWithPredicate, sourceBranchWithPredicate_mulVec,
+    Matrix.mulVec, dotProduct]
+  apply Finset.sum_eq_zero
+  intro x _
+  have hne : o ≠ coherentImage p (zeroLabelCode α h₀ d) D x :=
+    fun h => ho ⟨x, h.symm⟩
+  change (if o = coherentImage p (zeroLabelCode α h₀ d) D x
+    then (1 : ℂ) else 0) * _ = _
+  rw [ite_eq_right hne, zero_mul]
 
 /-- Every supported output basis row comes from the actual paired
 compiler and elementary replacement. -/
@@ -382,15 +477,8 @@ theorem nativeSource_zero_off_image (α : W) (ha : Function.Injective α)
     (K : Matrix (loc.Local p) (loc.Local p) ℂ) (ψ : R → ℂ) (f : W)
     (o : TailOutput R I p) (ho : o ∉ Set.range
       (coherentImage p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1)))) :
-    (nativeSourceBranch p R α ha h₀ e source loc K f *ᵥ ψ) o = 0 := by
-  rw [nativeSourceBranch, sourceBranch_mulVec, Matrix.mulVec, dotProduct]
-  apply Finset.sum_eq_zero
-  intro x _
-  have hne : o ≠ coherentImage p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1)) x :=
-    fun h => ho ⟨x, h.symm⟩
-  change (if o = coherentImage p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1)) x
-    then (1 : ℂ) else 0) * _ = _
-  rw [ite_eq_right hne, zero_mul]
+    (nativeSourceBranch p R α ha h₀ e source loc K f *ᵥ ψ) o = 0 :=
+  nativeSourceWithPredicate_zero_off_image p α ha h₀ e _ source loc K ψ f o ho
 
 /-- An image record with the selected data word last in its arguments.
 The other word and all probe, bank and reference coordinates are fixed. -/
@@ -439,6 +527,44 @@ theorem coherentImage_has_selectedSourceRecord (C D : Set W) (z : TailInput R I 
 /-- The exact fixed-record amplitudes with one located preparation
 replacement. The branches differ in which input block supplies the
 selected output and keep the complete live reference. -/
+theorem nativeSource_complement_on_selected (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (e : Fin d ↪ I) (hd : d < Fintype.card I)
+    (source : SourceResource) (loc : NativePreparationLocation p α ha h₀ e)
+    (K : Matrix (loc.Local p) (loc.Local p) ℂ) (ψ : R → ℂ)
+    (f : W) (r : R) (q y w other x : W) (bank : PreBank I p) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
+    let S := syndromeTarget C
+    let ks := source.kets p S (locatedPreparation p α ha h₀ e loc K)
+    let z := PairedReplacement.reject p (C : Set W) (D : Set W) (PairedReplacement.packProbe p q y)
+    let first := sourceFirst p (polynomialFourierWeights p α ha h₀) D ks.1 ks.2.1 q y
+    (nativeSourceBranchWithPredicate p R α ha h₀ e (D : Set W) source loc K f *ᵥ ψ)
+        (selectedSourceRecord p (C : Set W) (D : Set W) ((r, w), bank) q y other x) =
+      if (fun _ : I => z) = f then
+        if z = 1 then (ψ r * probeProfile p C 0 w bank * ks.2.2 x) * first other
+        else (ψ r * probeProfile p C 0 w bank * ks.2.2 other) * first x
+      else 0 := by
+  have hclean : (fun x => FifthPreparation.preparationOp p α ha h₀ e x 0) =
+      syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup := by
+    funext x
+    rw [FifthPreparation.preparationOp_zero]
+    exact congrFun (labelZero_eq p α h₀ d) x
+  dsimp only
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
+  have hU : (weightedFourierCircuit p (polynomialFourierWeights p α ha h₀)).op *ᵥ
+      syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup = syndromeTarget D := by
+    simpa only [labelZero_eq p] using polynomialFourier_zeroLabel_eq_target α ha h₀ hd
+  rw [nativeSourceBranchWithPredicate, hclean, selectedSourceRecord]
+  dsimp only
+  split_ifs with h
+  · rw [sourceBranchWithPredicate_on_image p α ha h₀ e D (D : Set W) hU, ite_eq_left ‹_›]
+  · rw [sourceBranchWithPredicate_on_image p α ha h₀ e D (D : Set W) hU, ite_eq_right ‹_›]
+  · rw [sourceBranchWithPredicate_on_image p α ha h₀ e D (D : Set W) hU, ite_eq_left ‹_›]
+  · rw [sourceBranchWithPredicate_on_image p α ha h₀ e D (D : Set W) hU, ite_eq_right ‹_›]
+
+/-- The exact fixed-record amplitudes with one located preparation
+replacement. The branches differ in which input block supplies the
+selected output and keep the complete live reference. -/
 theorem nativeSource_on_selected (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
     (source : SourceResource) (loc : NativePreparationLocation p α ha h₀ e)
@@ -456,34 +582,26 @@ theorem nativeSource_on_selected (α : W) (ha : Function.Injective α) (h₀ : �
         if z = 1 then (ψ r * probeProfile p C 0 w bank * ks.2.2 x) * first other
         else (ψ r * probeProfile p C 0 w bank * ks.2.2 other) * first x
       else 0 := by
-  have hclean : (fun x => FifthPreparation.preparationOp p α ha h₀ e x 0) =
-      syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup := by
-    funext x
-    rw [FifthPreparation.preparationOp_zero]
-    exact congrFun (labelZero_eq p α h₀ d) x
-  dsimp only
-  rw [nativeSourceBranch, hclean, selectedSourceRecord]
-  split_ifs with h
-  · rw [sourceBranch_on_image p α ha h₀ e hm, ite_eq_left ‹_›]
-  · rw [sourceBranch_on_image p α ha h₀ e hm, ite_eq_right ‹_›]
-  · rw [sourceBranch_on_image p α ha h₀ e hm, ite_eq_left ‹_›]
-  · rw [sourceBranch_on_image p α ha h₀ e hm, ite_eq_right ‹_›]
+  have hdim : Fintype.card I - d = 2 * d + 1 := by omega
+  simpa only [hdim, nativeSourceBranch, Submodule.coe_toAddSubgroup] using
+    nativeSource_complement_on_selected p α ha h₀ e (by omega) source loc K ψ f
+      r q y w other x bank
 
 /-- At an accepting paired record, the physical first ket is a scalar
 multiple of an operator on the common edit set. The clean partner of
 block one determines the known computational coset. -/
-theorem source_accept_supported (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
-    (hm : Fintype.card I = 3 * d + 1) (source : SourceResource) (β : W → ℂ) (q y : W)
+theorem source_accept_supported_of_lt (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (hd : d < Fintype.card I) (source : SourceResource) (β : W → ℂ) (q y : W)
     (haccept : PairedReplacement.reject p (zeroLabelCode α h₀ d)
-      (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p q y) = 0) :
+      (reedSolomon α (Fintype.card I - d)) (PairedReplacement.packProbe p q y) = 0) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+    let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
     let ks := source.kets p (syndromeTarget C) β
     ∃ (J : Finset I) (E : Matrix W W ℂ), J.card ≤ 1 ∧ ManyBody.IsSupportedOn E J ∧
       sourceFirst p (polynomialFourierWeights p α ha h₀) D ks.1 ks.2.1 q y =
         E *ᵥ syndromeTarget C := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
   let S := syndromeTarget C
   let ks := source.kets p S β
   let weights := polynomialFourierWeights p α ha h₀
@@ -514,33 +632,55 @@ theorem source_accept_supported (α : W) (ha : Function.Injective α) (h₀ : �
   let v := y - b
   have hv : ∀ i ∉ J, v i = 0 := fun i hi => sub_eq_zero.mpr (hworks i hi).2.symm
   have hy : y - v ∈ D := by rwa [sub_sub_cancel]
-  obtain ⟨γ, hγ⟩ := sourceFirst_factor p α ha h₀ hm ks.1 ks.2.1 q y u v hcoset hy
+  obtain ⟨γ, hγ⟩ := sourceFirst_factor_of_lt p α ha h₀ hd ks.1 ks.2.1 q y u v hcoset hy
   have hE := (sourceError_supported p weights u v J hu hv).smul γ
   refine ⟨J, γ • sourceError p weights u v, hJ, hE, ?_⟩
   rw [Matrix.smul_mulVec]
   exact hγ
 
+/-- At an accepting paired record, the physical first ket is a scalar
+multiple of an operator on the common edit set. The clean partner of
+block one determines the known computational coset. -/
+theorem source_accept_supported (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    (hm : Fintype.card I = 3 * d + 1) (source : SourceResource) (β : W → ℂ) (q y : W)
+    (haccept : PairedReplacement.reject p (zeroLabelCode α h₀ d)
+      (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p q y) = 0) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+    let ks := source.kets p (syndromeTarget C) β
+    ∃ (J : Finset I) (E : Matrix W W ℂ), J.card ≤ 1 ∧ ManyBody.IsSupportedOn E J ∧
+      sourceFirst p (polynomialFourierWeights p α ha h₀) D ks.1 ks.2.1 q y =
+        E *ᵥ syndromeTarget C := by
+  have hdim : Fintype.card I - d = 2 * d + 1 := by omega
+  simpa only [hdim] using source_accept_supported_of_lt (d := d) p α ha h₀ (by omega)
+    source β q y (by simpa only [hdim] using haccept)
+
 /-- A faulty spare cannot be selected when the first and second
 sources and subsequent verification are clean. -/
-theorem nativeSource_spare_reject_zero (α : W) (ha : Function.Injective α)
+theorem nativeSource_complement_spare_reject_zero (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0)
-    (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (e : Fin d ↪ I) (hd : d < Fintype.card I)
     (loc : NativePreparationLocation p α ha h₀ e) (K : Matrix (loc.Local p) (loc.Local p) ℂ)
     (ψ : R → ℂ) (f : W) (r : R) (q y w other x : W) (bank : PreBank I p)
     (hreject : PairedReplacement.reject p (zeroLabelCode α h₀ d)
-      (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p q y) = 1) :
-    (nativeSourceBranch p R α ha h₀ e .spare loc K f *ᵥ ψ)
-      (selectedSourceRecord p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
+      (reedSolomon α (Fintype.card I - d)) (PairedReplacement.packProbe p q y) = 1) :
+    (nativeSourceBranchWithPredicate p R α ha h₀ e (reedSolomon α (Fintype.card I - d))
+      .spare loc K f *ᵥ ψ)
+      (selectedSourceRecord p (zeroLabelCode α h₀ d) (reedSolomon α (Fintype.card I - d))
         ((r, w), bank) q y other x) = 0 := by
   classical
-  change (nativeSourceBranch p R α ha h₀ e .spare loc K f *ᵥ ψ)
+  change (nativeSourceBranchWithPredicate p R α ha h₀ e (reedSolomon α (Fintype.card I - d))
+      .spare loc K f *ᵥ ψ)
     (selectedSourceRecord p ((zeroLabelCode α h₀ d).toAddSubgroup : Set W)
-      ((reedSolomon α (2 * d + 1)).toAddSubgroup : Set W) ((r, w), bank) q y other x) = 0
-  rw [nativeSource_on_selected p α ha h₀ e hm]
+      ((reedSolomon α (Fintype.card I - d)).toAddSubgroup : Set W) ((r, w), bank) q y other x) = 0
+  have h := nativeSource_complement_on_selected p α ha h₀ e hd
+    .spare loc K ψ f r q y w other x bank
+  simp only [Submodule.coe_toAddSubgroup] at h ⊢
+  rw [h]
   dsimp [SourceResource.kets]
-  rw [sourceFirst_clean p α ha h₀ hm]
+  rw [sourceFirst_clean_of_lt p α ha h₀ hd]
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
   have hz : syndromeTarget C q * syndromeTarget D y = 0 := by
     by_contra hn
     have hq : q ∈ C := by
@@ -560,23 +700,41 @@ theorem nativeSource_spare_reject_zero (α : W) (ha : Function.Injective α)
   rw [hz]
   simp
 
+/-- A faulty spare cannot be selected when the first and second
+sources and subsequent verification are clean. -/
+theorem nativeSource_spare_reject_zero (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0)
+    (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (loc : NativePreparationLocation p α ha h₀ e) (K : Matrix (loc.Local p) (loc.Local p) ℂ)
+    (ψ : R → ℂ) (f : W) (r : R) (q y w other x : W) (bank : PreBank I p)
+    (hreject : PairedReplacement.reject p (zeroLabelCode α h₀ d)
+      (reedSolomon α (2 * d + 1)) (PairedReplacement.packProbe p q y) = 1) :
+    (nativeSourceBranch p R α ha h₀ e .spare loc K f *ᵥ ψ)
+      (selectedSourceRecord p (zeroLabelCode α h₀ d) (reedSolomon α (2 * d + 1))
+        ((r, w), bank) q y other x) = 0 := by
+  have hdim : Fintype.card I - d = 2 * d + 1 := by omega
+  simpa only [hdim, nativeSourceBranch, Submodule.coe_toAddSubgroup] using
+    nativeSource_complement_spare_reject_zero p α ha h₀ e (by omega) loc K ψ f
+      r q y w other x bank (by simpa only [hdim] using hreject)
+
 /-- For any actual final record, a single native replacement in block
 one, two or five leaves the selected block in the one-site error space.
 The matrix and its scalar are allowed to depend on the fixed record. -/
-theorem nativeSource_selected_supported (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+theorem nativeSource_complement_selected_supported (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
     (source : SourceResource) (loc : NativePreparationLocation p α ha h₀ e)
     (K : Matrix (loc.Local p) (loc.Local p) ℂ)
     (f : W) (r : R) (q y w other : W) (bank : PreBank I p) :
     let C := (zeroLabelCode α h₀ d).toAddSubgroup
-    let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+    let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
     ∃ (J : Finset I) (E : Matrix W W ℂ), J.card ≤ 1 ∧ ManyBody.IsSupportedOn E J ∧
-      ∀ ψ : R → ℂ, (fun x => (nativeSourceBranch p R α ha h₀ e source loc K f *ᵥ ψ)
+      ∀ ψ : R → ℂ, (fun x =>
+        (nativeSourceBranchWithPredicate p R α ha h₀ e (D : Set W) source loc K f *ᵥ ψ)
         (selectedSourceRecord p (C : Set W) (D : Set W) ((r, w), bank) q y other x)) =
           ψ r • (E *ᵥ syndromeTarget C) := by
   classical
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
   let S := syndromeTarget C
   let β := locatedPreparation p α ha h₀ e loc K
   let ks := source.kets p S β
@@ -584,19 +742,19 @@ theorem nativeSource_selected_supported (α : W) (ha : Function.Injective α)
   let first := sourceFirst p (polynomialFourierWeights p α ha h₀) D ks.1 ks.2.1 q y
   let A := probeProfile p C 0 w bank
   have hrecord (ψ : R → ℂ) (x : W) :
-      (nativeSourceBranch p R α ha h₀ e source loc K f *ᵥ ψ)
+      (nativeSourceBranchWithPredicate p R α ha h₀ e (D : Set W) source loc K f *ᵥ ψ)
         (selectedSourceRecord p (C : Set W) (D : Set W) ((r, w), bank) q y other x) =
       if (fun _ : I => z) = f then
         if z = 1 then (ψ r * A * ks.2.2 x) * first other
         else (ψ r * A * ks.2.2 other) * first x else 0 :=
-    nativeSource_on_selected p α ha h₀ e hm source loc K ψ f r q y w other x bank
+    nativeSource_complement_on_selected p α ha h₀ e hd source loc K ψ f r q y w other x bank
   by_cases hf : (fun _ : I => z) = f
   · have hz : z = 0 ∨ z = 1 := by
       unfold z PairedReplacement.reject
       split_ifs <;> simp
     rcases hz with ha0 | hr
     · obtain ⟨J, E, hJ, hE, hfirst⟩ :=
-        source_accept_supported p α ha h₀ hm source β q y ha0
+        source_accept_supported_of_lt p α ha h₀ hd source β q y ha0
       change first = E *ᵥ S at hfirst
       refine ⟨J, (A * ks.2.2 other) • E, hJ, hE.smul _, ?_⟩
       intro ψ
@@ -619,11 +777,31 @@ theorem nativeSource_selected_supported (α : W) (ha : Function.Injective α)
         intro ψ
         funext x
         rw [Matrix.zero_mulVec, smul_zero]
-        exact nativeSource_spare_reject_zero p α ha h₀ e hm loc K ψ f r q y w other x bank hr
+        exact nativeSource_complement_spare_reject_zero p α ha h₀ e hd loc K ψ f
+          r q y w other x bank hr
   · refine ⟨∅, 0, by simp, ManyBody.IsSupportedOn.zero _, ?_⟩
     intro ψ
     funext x
     rw [hrecord, ite_eq_right hf, Matrix.zero_mulVec, smul_zero]
     rfl
+
+/-- For any actual final record, a single native replacement in block
+one, two or five leaves the selected block in the one-site error space.
+The matrix and its scalar are allowed to depend on the fixed record. -/
+theorem nativeSource_selected_supported (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (source : SourceResource) (loc : NativePreparationLocation p α ha h₀ e)
+    (K : Matrix (loc.Local p) (loc.Local p) ℂ)
+    (f : W) (r : R) (q y w other : W) (bank : PreBank I p) :
+    let C := (zeroLabelCode α h₀ d).toAddSubgroup
+    let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+    ∃ (J : Finset I) (E : Matrix W W ℂ), J.card ≤ 1 ∧ ManyBody.IsSupportedOn E J ∧
+      ∀ ψ : R → ℂ, (fun x => (nativeSourceBranch p R α ha h₀ e source loc K f *ᵥ ψ)
+        (selectedSourceRecord p (C : Set W) (D : Set W) ((r, w), bank) q y other x)) =
+          ψ r • (E *ᵥ syndromeTarget C) := by
+  have hdim : Fintype.card I - d = 2 * d + 1 := by omega
+  simpa only [hdim, nativeSourceBranch, Submodule.coe_toAddSubgroup] using
+    nativeSource_complement_selected_supported p α ha h₀ e (by omega) source loc K
+      f r q y w other bank
 
 end FTQCLean.AharonovBenOr.PreparedFactory

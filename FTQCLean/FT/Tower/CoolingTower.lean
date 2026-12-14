@@ -514,7 +514,7 @@ stored qubit `l`, the diagonal state of excited population `e l`, under an adver
 stochastic Pauli noise `ν` of the locations. -/
 noncomputable def coolOut (B : STower.Circuit Out) (e : B.L → ℝ) (ν : AdvNoise (snoisy B) I)
     (o : Out) : ℝ :=
-  ∑ i, ν.w i * MTower.bornLawI (bodyC B) (coolIn (L := B.L) (MTower.vac B.Q) e) (ν.real i).1 o
+  ∑ i, ν.w i * MTower.bornLawI (bodyC B) (coolIn (L := B.L) (MTower.vac B.Q) e) (ν.real i).val o
 
 theorem exists_advNoise_cool (B : STower.Circuit Out) (e : B.L → ℝ) (he0 : ∀ x, 0 ≤ e x)
     (he1 : ∀ x, e x ≤ 1) (ν : AdvNoise (snoisy B) I) :
@@ -656,7 +656,7 @@ theorem magic_cool_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ} (
     {p q : ℝ} (hp0 : 0 ≤ p) (hq0 : 0 ≤ q) (hth : p + q ≤ towerThreshold) (l : ℕ)
     (e : (ilevel A ρ l).B.L → ℝ) (he0 : ∀ x, 0 ≤ e x) (he : ∀ x, e x ≤ q) (he1 : ∀ x, e x ≤ 1)
     (ν : AdvNoise (snoisy (ilevel A ρ l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    totalVariationDistance (fun o => ∑ i, ν.w i * coolPhysLaw (ilevel A ρ l) e (ν.real i).1 o)
+    totalVariationDistance (fun o => ∑ i, ν.w i * coolPhysLaw (ilevel A ρ l) e (ν.real i).val o)
       (A.adaptLaw ρ) ≤
       Fintype.card A.C.L * (towerThreshold * ((p + q) / towerThreshold) ^ (2 ^ l)) := by
   obtain ⟨ν', hrate, hw, hr⟩ := exists_advNoise_coins (ilevel A ρ l).B ν
@@ -686,7 +686,7 @@ theorem magic_gad_cool_statDist_le {ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) �
     (η₀ : (ilevel A ρ l).B.L → ℝ) (h0 : ∀ x, 0 ≤ η₀ x) (h1 : ∀ x, η₀ x ≤ 1)
     (ν : AdvNoise (snoisy (ilevel A ρ l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
     totalVariationDistance (fun o => ∑ i, ν.w i *
-        coolPhysLaw (ilevel A ρ l) (fun x => coolPop γ η k (η₀ x)) (ν.real i).1 o)
+        coolPhysLaw (ilevel A ρ l) (fun x => coolPop γ η k (η₀ x)) (ν.real i).val o)
       (A.adaptLaw ρ) ≤ Fintype.card A.C.L *
         (towerThreshold * ((p + ((1 - η) + (1 - γ) ^ k)) / towerThreshold) ^ (2 ^ l)) :=
   magic_cool_statDist_le hρ hp0 (by have := pow_nonneg (by linarith : 0 ≤ 1 - γ) k; linarith)
@@ -702,7 +702,7 @@ theorem tInj_ad_cool_statDist_le {p γ : ℝ} (hp0 : 0 ≤ p) (hγ : 0 ≤ γ) (
     (h0 : ∀ x, 0 ≤ η₀ x) (h1 : ∀ x, η₀ x ≤ 1) (ν : AdvNoise (snoisy (ilevel tInj rhoA l).B) I)
     (hν : ∀ L, ν.rate L ≤ p) :
     totalVariationDistance (fun o => ∑ i, ν.w i *
-        coolPhysLaw (ilevel tInj rhoA l) (fun x => coolPop γ 1 k (η₀ x)) (ν.real i).1 o)
+        coolPhysLaw (ilevel tInj rhoA l) (fun x => coolPop γ 1 k (η₀ x)) (ν.real i).val o)
       (fun x => if x then (2 - Real.sqrt 2) / 4 else (2 + Real.sqrt 2) / 4) ≤
         6 * (towerThreshold * ((p + (1 - γ) ^ k) / towerThreshold) ^ (2 ^ l)) := by
   have h := magic_gad_cool_statDist_le isDensity_rhoA hp0 hγ hγ1 zero_le_one le_rfl k

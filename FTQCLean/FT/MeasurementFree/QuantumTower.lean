@@ -336,7 +336,7 @@ theorem decLine_c (o t : Bool) (c : Fin 3) (ω : ELm × Bool → Bool) (s : St E
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val, gAnd,
         Function.update_self, CSSTower.step, St.toP, Function.update_idem, Function.update_apply,
         run_nil] at c0 c1 c2 ⊢ <;>
-      split_ifs <;> (try simp_all) <;> rfl
+      split_ifs <;> simp_all <;> rfl
   · refine run_c_eq (fun x hx a c' h' g hg => ?_) s
     obtain ⟨i, -, rfl⟩ := List.mem_map.mp hx
     simp only [ecB]
@@ -422,7 +422,7 @@ theorem esm_injective (k : MLnk P) : Function.Injective (esm P k) := fun _ _ h =
 
 /-- The placement of the EC gadget of the link `k` on its block. -/
 def ιEm (k : MLnk P) : EQm → MQ P
-  | .inl p => .inl (k.1.2, p)
+  | .inl p => .inl (k.val.2, p)
   | .inr x => .inr (.inr (k, x))
 
 theorem ιEm_injective (k : MLnk P) : Function.Injective (ιEm P k) := by
@@ -613,7 +613,7 @@ theorem mem_ecPm {k : MLnk P} {s : MSite P} (h : s ∈ (ecPm P k).map Prod.fst) 
 theorem mem_dite_ecPm {l : L} {q : Q} {s : MSite P}
     (h : s ∈ (if h : BitTower.IsLink (skel (sk P)) (l, q) then ecPm P ⟨(l, q), h⟩ else []).map
       Prod.fst) :
-    ∃ (k : MLnk P) (e : ELm), k.1 = (l, q) ∧ s = DagExRec.Site.ec k e := by
+    ∃ (k : MLnk P) (e : ELm), k.val = (l, q) ∧ s = DagExRec.Site.ec k e := by
   by_cases hl : BitTower.IsLink (skel (sk P)) (l, q)
   · rw [dite_eq_left hl] at h
     obtain ⟨e, he⟩ := mem_ecPm h
@@ -622,7 +622,7 @@ theorem mem_dite_ecPm {l : L} {q : Q} {s : MSite P}
     simp at h
 
 theorem mem_ecsOfM {l : L} {qs : List Q} {s : MSite P} (h : s ∈ (ecsOfM P l qs).map Prod.fst) :
-    ∃ (k : MLnk P) (e : ELm), k.1.1 = l ∧ k.1.2 ∈ qs ∧ s = DagExRec.Site.ec k e := by
+    ∃ (k : MLnk P) (e : ELm), k.val.1 = l ∧ k.val.2 ∈ qs ∧ s = DagExRec.Site.ec k e := by
   obtain ⟨y, hy, rfl⟩ := List.mem_map.mp h
   obtain ⟨q, hq, hy⟩ := List.mem_flatMap.mp hy
   obtain ⟨k, e, hk, he⟩ := mem_dite_ecPm (List.mem_map.mpr ⟨y, hy, rfl⟩)
@@ -659,7 +659,7 @@ theorem nodup_blockM (δ : L → Bool) (x : L × MOp Q) : ((blockM P δ x).map P
 variable (P) in
 /-- The location of `C` whose block a site belongs to. -/
 def ownerM : MSite P → L
-  | Sum.inl (k, _) => k.1.1
+  | Sum.inl (k, _) => k.val.1
   | Sum.inr ⟨j, _⟩ => j
 
 theorem ownerM_of_mem_block {δ : L → Bool} {x : L × MOp Q} {s : MSite P}
@@ -680,7 +680,7 @@ theorem nodup_ftProgM (δ : L → Bool) (hP : (P.map Prod.fst).Nodup) :
   refine hpw.imp fun {x y} hne s hs hs' => hne ?_
   rw [← ownerM_of_mem_block hs, ← ownerM_of_mem_block hs']
 
-theorem mem_ecsOfM_of {l : L} {qs : List Q} {k : MLnk P} (hk : k.1.1 = l) (hq : k.1.2 ∈ qs)
+theorem mem_ecsOfM_of {l : L} {qs : List Q} {k : MLnk P} (hk : k.val.1 = l) (hq : k.val.2 ∈ qs)
     (e : ELm) : (DagExRec.Site.ec k e : MSite P) ∈ (ecsOfM P l qs).map Prod.fst := by
   obtain ⟨⟨l', q⟩, hkl⟩ := k
   simp only at hk hq
@@ -699,7 +699,7 @@ theorem mem_ftProgM (δ : L → Bool) (hc : ∀ l : L, l ∈ P.map Prod.fst) (s 
     s ∈ (ftProgM P δ).map Prod.fst := by
   rw [ftProgM, List.map_flatMap, List.mem_flatMap]
   rcases s with ⟨k, e⟩ | ⟨j, g⟩
-  · obtain ⟨ins, hmem, hq⟩ := BitTower.exists_of_mem_outs k.2.1
+  · obtain ⟨ins, hmem, hq⟩ := BitTower.exists_of_mem_outs k.property.1
     obtain ⟨⟨l', op⟩, hmem', he⟩ := List.mem_map.mp hmem
     simp only [Prod.mk.injEq] at he
     obtain ⟨rfl, rfl⟩ := he
@@ -707,7 +707,7 @@ theorem mem_ftProgM (δ : L → Bool) (hc : ∀ l : L, l ∈ P.map Prod.fst) (s 
     simp only [Prod.mk.injEq] at he'
     obtain ⟨rfl, rfl⟩ := he'
     rw [Op.supp_toBit, MOp.supp_skelOp] at hq
-    refine ⟨(k.1.1, op'), hmem'', ?_⟩
+    refine ⟨(k.val.1, op'), hmem'', ?_⟩
     rw [blockM_fst, List.mem_append]
     exact Or.inr (mem_ecsOfM_of rfl hq e)
   · obtain ⟨⟨j', op⟩, hmem, hj⟩ := List.mem_map.mp (hc j)
@@ -905,7 +905,7 @@ theorem gadM_rc_of_ne (l : L) (d : Bool) (op : MOp Q) {l' : MSite P}
   exact ⟨run_r_of_notMem h s, run_c_of_notMem h s⟩
 
 theorem supp_ecPm {k : MLnk P} {x : MSite P × MOp (MQ P)} (hx : x ∈ ecPm P k) {u : MQ P}
-    (hu : u ∈ x.2.supp) : (∃ p, u = .inl (k.1.2, p)) ∨ ∃ y, u = .inr (.inr (k, y)) := by
+    (hu : u ∈ x.2.supp) : (∃ p, u = .inl (k.val.2, p)) ∨ ∃ y, u = .inr (.inr (k, y)) := by
   obtain ⟨z, -, rfl⟩ := List.mem_map.mp hx
   rw [MOp.supp_map] at hu
   obtain ⟨y | y, -, rfl⟩ := List.mem_map.mp hu
@@ -1240,7 +1240,7 @@ theorem ecPm_loc {o : Bool} (k : MLnk P) (hβ : ∀ e, βf (esm P k e) = ecB o e
   exact e
 
 theorem dwm_loc (k : MLnk P) (s : St (MQ P) (MSite P)) :
-    dwm (s.loc (ιEm P k) (esm P k)).v = bwm s k.1.2 := rfl
+    dwm (s.loc (ιEm P k) (esm P k)).v = bwm s k.val.2 := rfl
 
 set_option maxRecDepth 100000 in
 theorem isMeas_ecM : ∀ x ∈ ecM, x.2.isMeas = false := by
@@ -1249,8 +1249,8 @@ theorem isMeas_ecM : ∀ x ∈ ecM, x.2.isMeas = false := by
 /-- **The EC gadget writes no record**, and acts on its block, its ancillas and its log only. -/
 theorem ecPm_local (k : MLnk P) (s : St (MQ P) (MSite P)) :
     (run βf (ecPm P k) F ω s).r = s.r ∧
-    (∀ q, q ≠ k.1.2 → bwm (run βf (ecPm P k) F ω s) q = bwm s q) ∧
-    (∀ u, (∀ p, u ≠ .inl (k.1.2, p)) → (∀ y, u ≠ .inr (.inr (k, y))) →
+    (∀ q, q ≠ k.val.2 → bwm (run βf (ecPm P k) F ω s) q = bwm s q) ∧
+    (∀ u, (∀ p, u ≠ .inl (k.val.2, p)) → (∀ y, u ≠ .inr (.inr (k, y))) →
       (run βf (ecPm P k) F ω s).v u = s.v u) ∧
     (∀ l', (∀ e, l' ≠ esm P k e) → (run βf (ecPm P k) F ω s).c l' = s.c l') := by
   refine ⟨run_r_eq (fun x hx q hq => ?_) s, fun q hq => funext fun p => ?_,
@@ -1283,13 +1283,13 @@ it (ECCP). -/
 theorem ecPm_x {o : Bool} (k : MLnk P) (hβ : ∀ e, βf (esm P k e) = ecB o e)
     (s : St (MQ P) (MSite P)) :
     ((∀ e, F (esm P k e) = 0) →
-      lp o (bwm (run βf (ecPm P k) F ω s) k.1.2) = cst3 (maj3 (lp o (bwm s k.1.2)))) ∧
-    (∀ x, lp o (bwm s k.1.2) = cst3 x → SingleOn F (esm P k) →
-      maj3 (lp o (bwm (run βf (ecPm P k) F ω s) k.1.2)) = x) ∧
-    ((∀ e, F (esm P k e) = 0) → (∃ x, lp o (bwm s k.1.2) = cst3 x) →
+      lp o (bwm (run βf (ecPm P k) F ω s) k.val.2) = cst3 (maj3 (lp o (bwm s k.val.2)))) ∧
+    (∀ x, lp o (bwm s k.val.2) = cst3 x → SingleOn F (esm P k) →
+      maj3 (lp o (bwm (run βf (ecPm P k) F ω s) k.val.2)) = x) ∧
+    ((∀ e, F (esm P k e) = 0) → (∃ x, lp o (bwm s k.val.2) = cst3 x) →
       (∀ e, s.c (esm P k e) = 0) → ∀ e, (run βf (ecPm P k) F ω s).c (esm P k e) = 0) := by
   have h := ecPm_loc (F := F) (ω := ω) k hβ s
-  have hw : bwm (run βf (ecPm P k) F ω s) k.1.2 = dwm (run (ecB o) ecM (fun e => F (esm P k e))
+  have hw : bwm (run βf (ecPm P k) F ω s) k.val.2 = dwm (run (ecB o) ecM (fun e => F (esm P k e))
       (fun x => ω (esm P k x.1, x.2)) (s.loc (ιEm P k) (esm P k))).v := by
     rw [← h]
     rfl
@@ -1299,7 +1299,7 @@ theorem ecPm_x {o : Bool} (k : MLnk P) (hβ : ∀ e, βf (esm P k e) = ecB o e)
   · have := E2 x hx e₀ he₀
     rw [maj3_add_cst3, ← hw] at this
     revert this
-    cases maj3 (lp o (bwm (run βf (ecPm P k) F ω s) k.1.2)) <;> cases x <;> simp
+    cases maj3 (lp o (bwm (run βf (ecPm P k) F ω s) k.val.2)) <;> cases x <;> simp
   · have hF : (fun e => F (esm P k e)) = 0 := funext hc
     have h' : (run βf (ecPm P k) F ω s).c (esm P k e) = (run (ecB o) ecM (fun e => F (esm P k e))
         (fun x => ω (esm P k x.1, x.2)) (s.loc (ιEm P k) (esm P k))).c e :=

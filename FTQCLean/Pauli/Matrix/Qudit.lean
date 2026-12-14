@@ -65,7 +65,7 @@ theorem phaseChar_apply (k : ZMod d) :
 /-- The phase character at `k` is the `k`-th power of `ω = exp (2 π i / d)`. -/
 theorem phaseChar_apply_eq_pow (k : ZMod d) :
     phaseChar d k = Complex.exp (2 * Real.pi * Complex.I / d) ^ k.val := by
-  rw [phaseChar_apply, ← Complex.exp_nat_mul]
+  rw [phaseChar_apply, ← Complex.exp_natCast_mul]
   ring_nf
 
 /-- Distinct phases go to distinct complex numbers. -/
@@ -203,7 +203,7 @@ theorem isPrimitive_phaseChar_trace :
       exact hf b)
   apply hb
   have := DFunLike.congr_fun h b
-  rw [AddChar.mulShift_apply, AddChar.compAddMonoidHom_apply, AddChar.one_apply,
+  rw [AddChar.mulShift_apply, AddChar.compAddMonoidHom_apply, one_apply,
     ← AddChar.map_zero_eq_one (QuditPauli.phaseChar p)] at this
   exact QuditPauli.phaseChar_injective p this
 
@@ -290,7 +290,7 @@ theorem isPrimitive_phaseChar_trace :
     · rfl
   have := DFunLike.congr_fun h b
   rw [AddChar.mulShift_apply, AddChar.compAddMonoidHom_apply, AddMonoidHom.comp_apply,
-    LinearMap.toAddMonoidHom_coe, hb1, AddChar.one_apply] at this
+    LinearMap.toAddMonoidHom_coe, hb1, one_apply] at this
   apply hc
   rw [AddChar.mulShift_apply, AddChar.compAddMonoidHom_apply, one_mul]
   clear hc

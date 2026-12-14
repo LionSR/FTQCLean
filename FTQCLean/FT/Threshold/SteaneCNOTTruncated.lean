@@ -15,7 +15,7 @@ and the reference, including the EC delegated from either output.
 
 open Finset Matrix Steane713.Ancilla
 open Steane713.Syndrome.HadamardRect (Shift)
-open Steane713.Syndrome.Layout.ThreeRound (Circuit)
+open Steane713.Syndrome.Layout.ThreeRound (Address Circuit)
 
 universe u v
 
@@ -28,8 +28,9 @@ theorem propagated (s : Suffix) (target : Bool) (e : Shift) :
   have term := s.correct_product (errorOp P Q) (Pauli.toMatrix P).mulVecLin
     (Pauli.toMatrix Q).mulVecLin (error_product P Q)
     (fun _ _ => act_mem hp _) (fun _ _ => act_mem hq _)
-  exact replaces_of_agree (replaces_after_CNOT term) fun d _ =>
-    congrArg (s.run .ideal .ideal) (he d)
+  refine replaces_of_agree (replaces_after_CNOT term) fun d _ => ?_
+  simp only [LinearMap.comp_apply, Matrix.mulVecLin_apply]
+  exact congrArg (s.run .ideal .ideal) (he d)
 
 theorem leading (s : Suffix) (r : Boundary) (b : Bool) (c : Circuit) :
     (s.run .ideal .ideal).comp (U.mulVecLin.comp (r.onSide b c)) ∈ replacements U.mulVecLin := by
@@ -42,9 +43,10 @@ theorem leading (s : Suffix) (r : Boundary) (b : Bool) (c : Circuit) :
   simp [term, ha d hd]
 
 theorem gate_fault (s : Suffix) (i : Wire) (F : Matrix Cell Cell ℂ) :
-    (s.run .ideal .ideal).comp (Gate.fault i F).matrix.mulVecLin ∈ replacements U.mulVecLin :=
-  replaces_of_agree (replaces_after_CNOT (s.correct_column i F)) fun d _ =>
-    congrArg (s.run .ideal .ideal) (Gate.fault_apply i F d)
+    (s.run .ideal .ideal).comp (Gate.fault i F).matrix.mulVecLin ∈ replacements U.mulVecLin := by
+  refine replaces_of_agree (replaces_after_CNOT (s.correct_column i F)) fun d _ => ?_
+  simp only [LinearMap.comp_apply, Matrix.mulVecLin_apply]
+  exact congrArg (s.run .ideal .ideal) (Gate.fault_apply i F d)
 
 private theorem prepend_clean (r : Boundary) {L : EndPair} (h : L ∈ replacements U.mulVecLin) :
     L.comp r.ideal ∈ replacements U.mulVecLin := by
@@ -53,30 +55,60 @@ private theorem prepend_clean (r : Boundary) {L : EndPair} (h : L ∈ replacemen
   intro d hd
   simp [hk d hd]
 
+/-! Equations for the components of each kind of path, stated separately so that `simp` does
+not have to discharge the side conditions of the overlapping-pattern equation lemmas. -/
+
+private theorem ideal_leading (r : Boundary) : Path.ideal.leading r = r.ideal := rfl
+private theorem ideal_gate : Path.ideal.gate = .ideal := rfl
+private theorem ideal_output (t : Bool) : Path.ideal.output t = .ideal := rfl
+
+private theorem inl_leading (b : Bool) (a : Address) (F : Site.Error (.inl (b, a)))
+    (r : Boundary) :
+    (Path.fault (.inl (b, a)) F).leading r = r.onSide b (.fault a.1 a.2.1 a.2.2 F) := rfl
+private theorem inl_gate (b : Bool) (a : Address) (F : Site.Error (.inl (b, a))) :
+    (Path.fault (.inl (b, a)) F).gate = .ideal := rfl
+private theorem inl_output (b : Bool) (a : Address) (F : Site.Error (.inl (b, a))) (t : Bool) :
+    (Path.fault (.inl (b, a)) F).output t = .ideal := rfl
+
+private theorem mid_leading (i : Wire) (F : Site.Error (.inr (.inl i))) (r : Boundary) :
+    (Path.fault (.inr (.inl i)) F).leading r = r.ideal := rfl
+private theorem mid_gate (i : Wire) (F : Site.Error (.inr (.inl i))) :
+    (Path.fault (.inr (.inl i)) F).gate = .fault i F := rfl
+private theorem mid_output (i : Wire) (F : Site.Error (.inr (.inl i))) (t : Bool) :
+    (Path.fault (.inr (.inl i)) F).output t = .ideal := rfl
+
+private theorem inr_leading (b : Bool) (a : Address) (F : Site.Error (.inr (.inr (b, a))))
+    (r : Boundary) : (Path.fault (.inr (.inr (b, a))) F).leading r = r.ideal := rfl
+private theorem inr_gate (b : Bool) (a : Address) (F : Site.Error (.inr (.inr (b, a)))) :
+    (Path.fault (.inr (.inr (b, a))) F).gate = .ideal := rfl
+
 theorem replacement (s : Suffix) (r : Boundary) (p : s.AllowedPath) :
     s.branch r p ∈ replacements U.mulVecLin := by
   obtain ⟨p, good⟩ := p
   cases p with
   | ideal =>
-    simp only [branch, Path.output, Path.gate, Path.leading, Gate.matrix_ideal]
+    simp only [branch, ideal_output, ideal_gate, ideal_leading, Gate.matrix_ideal]
+    rw [← LinearMap.comp_assoc]
     exact prepend_clean r (replaces_after_CNOT (s.run_clean .ideal .ideal))
   | fault l F =>
     rcases l with ⟨b, a⟩ | i | ⟨b, a⟩
-    · simp only [branch, Path.output, Path.gate, Path.leading, Gate.matrix_ideal]
+    · simp only [branch, inl_output, inl_gate, inl_leading, Gate.matrix_ideal]
       exact s.leading r b (.fault a.1 a.2.1 a.2.2 F)
-    · simp only [branch, Path.output, Path.leading, Path.gate, ← LinearMap.comp_assoc]
+    · simp only [branch, mid_output, mid_leading, mid_gate, ← LinearMap.comp_assoc]
       exact prepend_clean r (s.gate_fault i F)
-    · simp only [branch, Path.gate, Path.leading, Gate.matrix_ideal]
+    · simp only [branch, inr_gate, inr_leading, Gate.matrix_ideal]
       rw [← LinearMap.comp_assoc]
       exact prepend_clean r (replaces_after_CNOT (s.run_clean _ _))
 
 /-- A coherent incoming one-error span on each bank is corrected on ideal hardware. -/
 theorem ideal_corrects (s : Suffix) (r : Boundary) {d v : State} (hd : d ∈ Encoded)
     (hv : v ∈ near d) : s.branch r ⟨.ideal, trivial⟩ v ∈ ℂ ∙ (U *ᵥ d) := by
-  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (r.corrects hd hv)
+  have hr := r.corrects hd hv
+  rw [Submodule.mem_span_singleton] at hr
+  obtain ⟨a, ha⟩ := hr
   obtain ⟨k, hk⟩ := s.clean_scalar
-  simp only [branch, Path.gate, Path.output, Path.leading, Gate.matrix_ideal, LinearMap.comp_apply,
-    Matrix.mulVecLin_apply]
+  simp only [branch, ideal_gate, ideal_output, ideal_leading, Gate.matrix_ideal,
+    LinearMap.comp_apply, Matrix.mulVecLin_apply]
   rw [← ha, mulVec_smul, map_smul, hk _ (logical_encoded hd), smul_smul]
   exact (ℂ ∙ (U *ᵥ d)).smul_mem _ (Submodule.mem_span_singleton_self _)
 
@@ -105,8 +137,8 @@ theorem ideal_reference {I : Type*} (s : Suffix) (r : Boundary) {d v : I → Sta
   apply Submodule.mem_span_singleton.mpr
   refine ⟨a * b, funext fun j => ?_⟩
   change (a * b) • (U *ᵥ d j) = s.branch r ⟨.ideal, trivial⟩ (errorOp P Q (d j))
-  simp only [branch, Path.gate, Path.output, Path.leading, Gate.matrix_ideal, LinearMap.comp_apply,
-    Matrix.mulVecLin_apply]
+  simp only [branch, ideal_gate, ideal_output, ideal_leading, Gate.matrix_ideal,
+    LinearMap.comp_apply, Matrix.mulVecLin_apply]
   change _ = s.run .ideal .ideal (U *ᵥ r.ideal (errorOp P Q (d j)))
   rw [ha _ (hd j), mulVec_smul, map_smul, hb _ (logical_encoded (hd j)), smul_smul]
 

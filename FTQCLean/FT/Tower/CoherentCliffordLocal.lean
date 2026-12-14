@@ -103,12 +103,12 @@ theorem IsLocalMat.mul [Fintype Q] [DecidableEq Q] {S : Finset Q}
     {M N : Matrix (Q → F2) (Q → F2) ℂ} (hM : IsLocalMat S M)
     (hN : IsLocalMat S N) : IsLocalMat S (M * N) := by
   refine ⟨fun x y ⟨q, hq, hxy⟩ => ?_, fun x y z hz => ?_⟩
-  · rw [mul_apply]
+  · rw [Matrix.mul_apply]
     refine sum_eq_zero fun w _ => ?_
     by_cases hw : x q = w q
     · rw [hN.1 w y ⟨q, hq, fun h => hxy (hw.trans h)⟩, mul_zero]
     · rw [hM.1 x w ⟨q, hq, hw⟩, zero_mul]
-  · rw [mul_apply, mul_apply]
+  · rw [Matrix.mul_apply, Matrix.mul_apply]
     refine (Fintype.sum_equiv (Equiv.addRight z) _ _ fun w => ?_).symm
     simp only [Equiv.coe_addRight]
     rw [hM.2 x w z hz, hN.2 w y z hz]

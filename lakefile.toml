@@ -17,14 +17,14 @@ maxSynthPendingDepth = 3
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
-rev = "v4.36.0-rc1"
+rev = "v4.37.0-rc2"
 
 # The finite-dimensional quantum information theory (channels, Kraus families, norms, fidelity,
 # entropies, gates) is developed in QICLean and is not duplicated here.
 [[require]]
 name = "QICLean"
-git = "https://github.com/LionSR/QICLean"
-rev = "ece1340b5ce7bf89da8f471d0768e22ea20646c4"
+git = "https://github.com/LionSR/QICLean.git"
+rev = "476c99ebf3866f2ef16565926945b9892886720e"
 
 [[lean_lib]]
 name = "FTQCLean"

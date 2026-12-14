@@ -200,7 +200,7 @@ theorem ctrl_one : ctrl (fun _ => 1) = 1 := by
   split_ifs with h
   · subst h
     simp
-  · simp [one_apply, h]
+  · simp [h]
 
 /-! ### Reading the ancilla blocks -/
 
@@ -494,7 +494,7 @@ theorem sel_mul_piKron (a b : Fin 7 → F2) (K : Fin 3 × Fin 7 → Matrix F2 F2
   rw [Matrix.mul_apply, Finset.sum_eq_single (gl d a b)]
   · rw [sel_apply, ite_eq_left rfl, one_mul, piKronecker_apply, Fintype.prod_prod_type,
       Fin.prod_univ_three]
-    simp only [hK, one_apply, gl_zero, gl_one, gl_two]
+    simp only [hK, Matrix.one_apply, gl_zero, gl_one, gl_two]
     rw [Finset.prod_ite_zero]
     simp only [Finset.prod_const_one, Finset.mem_univ, forall_const]
     have e : (∀ i, d i = v (0, i)) ↔ b0 v = d := by
@@ -677,7 +677,7 @@ theorem eq_piKron_update_of_isSupportedOn {ι : Type} [Fintype ι] [DecidableEq 
       (Matrix.of fun x y => F (Function.update 0 s0 x) (Function.update 0 s0 y))) := by
   ext w v
   rw [piKronecker_update_apply]
-  simp only [Matrix.of_apply, one_apply]
+  simp only [Matrix.of_apply, Matrix.one_apply]
   by_cases h : ∀ q, q ≠ s0 → w q = v q
   · rw [Finset.prod_eq_one (fun q hq => ite_eq_left (h q (by simpa using hq))), mul_one]
     refine hF.apply_eq (by simp) (by simp) (fun q hq => ?_)
@@ -801,7 +801,7 @@ theorem prodUpTo_lift0 (g : ℕ → Matrix (Fin 7 → F2) (Fin 7 → F2) ℂ) :
   | 0 => by
     rw [prodUpTo_zero, prodUpTo_zero]
     ext w v
-    simp only [lift0, Matrix.of_apply, one_apply]
+    simp only [lift0, Matrix.of_apply, Matrix.one_apply]
     by_cases h1 : b1 w = b1 v ∧ b2 w = b2 v
     · rw [ite_eq_left h1]
       by_cases h0 : b0 w = b0 v
@@ -1084,7 +1084,7 @@ theorem prodUpTo_corr (ρ : Rg) (a : ℕ) : ∀ n, a + n ≤ 7 →
       map_one, lift0_one]
   | n + 1, h => by
     rw [prodUpTo_succ, prodUpTo_corr ρ a n (by omega), lift0_mul, ← map_mul, cpS_mul]
-    · congr 2
+    · refine congrArg _ (congrArg _ ?_)
       refine cpS_congr ρ fun k => ?_
       have hf : (fin7 (a + n)).val = a + n := fin7_val_of_lt (by omega)
       constructor
@@ -1111,7 +1111,7 @@ theorem piKron_block0 (F : Fin 7 → Matrix F2 F2 ℂ) :
         by
   ext w v
   simp only [piKronecker_apply, lift0, Matrix.of_apply, Fintype.prod_prod_type, Fin.prod_univ_three]
-  simp only [Fin.isValue, ite_true, Fin.reduceEq, ite_false, one_apply]
+  simp only [Fin.isValue, ite_true, Fin.reduceEq, ite_false, Matrix.one_apply]
   rw [Finset.prod_ite_zero, Finset.prod_ite_zero]
   simp only [Finset.prod_const_one, Finset.mem_univ, forall_const]
   have e1 : (∀ i, w (1, i) = v (1, i)) ↔ b1 w = b1 v := by simp [funext_iff, b1]

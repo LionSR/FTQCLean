@@ -1343,6 +1343,7 @@ private theorem isgCheckMap_ker_at_vert (m n : ℕ) [NeZero m] [NeZero n] (r : F
   rcases fin3_cases c₀ with hc | hc | hc <;>
     rw [hc] at eqX eqZ <;> revert a0 a1 a2 eqX eqZ <;> decide
 
+set_option linter.longDeclaration false in
 /-- **Exact Kernel Theorem for `ISG r`**: every linear dependency among the `18 * m * n` check
 generators of `ISG r` is a linear combination of the two global relation vectors `isgRelColor r`
 and `isgRelAllPlaq`. -/
@@ -2111,6 +2112,7 @@ theorem IsCompatibleOutcome.sum_eq {m n : ℕ} [NeZero m] [NeZero n] {r : Fin 3}
           (faceFalseVerts m n), s e := (Finset.sum_biUnion hdisj).symm
     _ = ∑ e : HexFace m n, s e := by rw [hpart]
 
+set_option linter.longDeclaration false in
 /-- **Exact One-Round Measurement Transition (`ISG r → ISG (r + 1)`)**: starting from
 `isgWithOutcome m n r s hs` and measuring all `9 * m * n` round-`(r + 1)` edge checks in **any**
 order `L` with plaquette-compatible outcomes `s'`, every plaquette survives unchanged and the
@@ -2637,7 +2639,7 @@ noncomputable def floquetDetectors (m n : ℕ) [NeZero m] [NeZero n] (T : ℕ) :
     DetectorData (floquetCircuit m n T)
       {d : Fin (T - 4) × HexFace m n // hexColor m n d.2 = roundColor (d.1.val + 2)} Empty where
   det := Matrix.of fun d k =>
-    spacetimeDetectorMask m n T d.1.1.val d.1.2 k
+    spacetimeDetectorMask m n T d.val.1.val d.val.2 k
   obs := Matrix.of fun o _ => o.elim
 
 /-- All spacetime detectors in `floquetDetectors m n T` are universally deterministic for every
@@ -2645,8 +2647,8 @@ initial stabilizer code `S`. -/
 theorem floquetDetectors_isDeterministic (m n : ℕ) [NeZero m] [NeZero n] (T : ℕ)
     (S : StabCode (HexVert m n)) :
     (floquetDetectors m n T).IsDeterministic S := fun d =>
-  deterministicCheck_spacetimeDetectorMask m n T d.1.1.val (by have := d.1.1.isLt; omega)
-    d.1.2 d.2 S
+  deterministicCheck_spacetimeDetectorMask m n T d.val.1.val (by have := d.val.1.isLt; omega)
+    d.val.2 d.property S
 
 end Dynamics
 

@@ -890,7 +890,7 @@ of every location**, after the location (the twirled noise is part of the quantu
 Kraus operators are unrecorded outcomes, `STower.Circuit.nBornLaw`). -/
 noncomputable def twOut (C : Circuit Out) (c : J → Bool × Bool → ℂ) (ν : AdvNoise (snoisy C) I)
     (o : Out) : ℝ :=
-  ∑ i, ν.w i * C.nBornLaw (ν.real i).1 (fun x => tnoise c x.2) o
+  ∑ i, ν.w i * C.nBornLaw (ν.real i).val (fun x => tnoise c x.2) o
 
 omit [Fintype Out] [DecidableEq Out] [Nonempty J] in
 theorem isPauliNoise_tnoise (C : Circuit Out) (c : J → Bool × Bool → ℂ)
@@ -1033,7 +1033,7 @@ operators unrecorded); the controller decodes the logical record in time order. 
 noncomputable def twPhysLaw (lv : Level A) (c : J → Bool × Bool → ℂ) (ν : AdvNoise (snoisy lv.B) I)
     (o : Out) : ℝ :=
   ∑ i, ν.w i * ∑ ρ, if A.C.readout (lv.dec ρ) = o then
-    (lv.slice (lv.dec ρ)).nRecDist (ν.real i).1 (fun x => tnoise c x.2) ρ else 0
+    (lv.slice (lv.dec ρ)).nRecDist (ν.real i).val (fun x => tnoise c x.2) ρ else 0
 
 /-- **The threshold for Clifford circuits with classical feed-forward under twirled noise**: the
 Pauli twirl of any single-qubit channel which is the identity with probability at least `1 - κ`,
@@ -1063,7 +1063,7 @@ theorem adaptive_twirl_statDist_le (c : J → Bool × Bool → ℂ) (ht1 : ∑ �
     fun _ g hg => by
       by_contra h
       exact hg (by simp [flaw, h])
-  simp_rw [fun κ' => (Level.slice (level A l) κ').nRecDist_eq (ν.real i).1 _ _
+  simp_rw [fun κ' => (Level.slice (level A l) κ').nRecDist_eq (ν.real i).val _ _
     (fun _ => sum_flaw _ ht1) hff (isPauliNoise_tnoise _ c ht1 _)]
   simp_rw [Finset.mul_sum, mul_ite, mul_zero, Finset.mul_sum]
   rw [Finset.sum_comm]

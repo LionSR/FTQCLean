@@ -33,7 +33,7 @@ theorem report_eigen (a : Axis) (t m : Word) (P : Pauli Wire) {ψ : Ket}
     idealCheck a t m (act P ψ) =
       (if report m = report (component a P.x P.z) then zeroKet t * (1/4) else 0) • act P ψ := by
   rw [act_normal, map_smul, smul_comm]
-  congr 1
+  refine congrArg (Complex.I ^ P.phase.val • ·) ?_
   change zeroKet t • branch a m (act (xz P.x P.z) ψ) (ancilla a) = _
   rw [ideal_record _ _ _ _ hψ]
   split_ifs <;> simp [smul_smul]
@@ -102,11 +102,11 @@ private theorem faulty_shifted (a : Axis) {t : Word} (ht : accepts t = true)
     apply QIC.accepted_fault
     rwa [QIC.record_path]
   | dataWait _ i =>
-    exact idealCheck_shifted a t m _ hψ (local_act_mem F.2 _)
+    exact idealCheck_shifted a t m _ hψ (local_act_mem F.property _)
   | conversion b i =>
     cases b
-    · exact idealCheck_shifted a t m _ hψ (local_act_mem F.2 _)
-    · exact (errorSpan _).smul_mem _ (ancilla_shifted _ _ _ _ hψ (local_act_mem F.2 _))
+    · exact idealCheck_shifted a t m _ hψ (local_act_mem F.property _)
+    · exact (errorSpan _).smul_mem _ (ancilla_shifted _ _ _ _ hψ (local_act_mem F.property _))
   | coupling i => exact (errorSpan _).smul_mem _ (pair_shifted _ _ _ _ _ _ hψ)
   | readout b i => cases b <;> exact (errorSpan _).smul_mem _ (pair_shifted _ _ _ _ _ _ hψ)
 
@@ -117,6 +117,7 @@ theorem round_shifted (q : Round) {r : RoundRecord} (hr : r.Accepted) (x z : Wor
     q.run r (act (xz x z) ψ) ∈ errorSpan (act (xz x z) ψ) := by
   cases q with
   | ideal =>
+    rw [Round.run, perfect, LinearMap.comp_apply]
     exact idealCheck_shifted .phase r.phaseFactory r.phaseRaw (xz x z) hψ
       (idealCheck_shifted .bit r.bitFactory r.bitRaw (xz x z) hψ (self_mem _))
   | bitFault l F =>

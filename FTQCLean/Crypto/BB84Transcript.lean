@@ -95,8 +95,8 @@ theorem condRight_eq_conj [Fintype P] [DecidableEq P] [Fintype R] (v : R → ℂ
   have h1 : ∀ y : P × R, ((condOp v : Matrix P (P × R) ℂ) * Z) p y =
       ∑ r, star (v r) * Z (p, r) y := by
     intro y
-    simp [mul_apply, condOp, Fintype.sum_prod_type]
-  rw [mul_apply, condRight_apply, Fintype.sum_prod_type]
+    simp [Matrix.mul_apply, condOp, Fintype.sum_prod_type]
+  rw [Matrix.mul_apply, condRight_apply, Fintype.sum_prod_type]
   simp only [h1, conjTranspose_apply, condOp, apply_ite star, star_star, star_zero, mul_ite,
     mul_zero, Finset.sum_mul]
   simp only [RCLike.star_def, sum_ite_irrel, sum_const_zero, sum_ite_eq, mem_univ, ↓reduceIte]
@@ -342,7 +342,7 @@ abbrev CheckSite (RX RZ : Finset G) : Type := {g : G // ¬ g ∉ RX ∪ RZ}
 /-- **Alice's syndrome on her decoded check positions**: the bits at `R_Z` of her decoded
 string `M a`, that is `H_Z a`. -/
 def aliceSyn (RX RZ : Finset G) (c : CheckSite RX RZ → F2) : RZ → F2 :=
-  fun b => c ⟨b.1, not_not.2 (Finset.mem_union_right _ b.2)⟩
+  fun b => c ⟨b.val, not_not.2 (Finset.mem_union_right _ b.property)⟩
 
 /-- The pairs after the decoding circuit, split into the key pairs and the check pairs. -/
 noncomputable def decodedPairs (M : (Matrix G G F2)ˣ) (RX RZ : Finset G)
@@ -390,10 +390,10 @@ theorem zChecks_mulVec_decode (M : (Matrix G G F2)ˣ) (RX RZ : Finset G) (u : Ke
       (splitFun (keySplit RX RZ)).symm (u, c)) = aliceSyn RX RZ c := by
   funext b
   change ((M : Matrix G G F2) *ᵥ (((M⁻¹ : (Matrix G G F2)ˣ) : Matrix G G F2) *ᵥ
-    (splitFun (keySplit RX RZ)).symm (u, c))) b.1 = _
+    (splitFun (keySplit RX RZ)).symm (u, c))) b.val = _
   rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
   exact splitFun_symm_apply_inr (keySplit RX RZ) (u, c)
-    ⟨b.1, not_not.2 (Finset.mem_union_right _ b.2)⟩
+    ⟨b.val, not_not.2 (Finset.mem_union_right _ b.property)⟩
 
 /-- **The diagonal of the key pairs with Alice's syndrome**: the weight of the key pair `k` and
 the syndrome `σ` is the weight of the raw strings whose key bits are `k` and whose `H_Z`
@@ -546,10 +546,10 @@ theorem blockEmbed_mul_mul_conjTranspose_apply [Fintype Q] [DecidableEq Q] [Fint
   have h1 : ∀ a, ((blockEmbed T₀ * X : Matrix (Q × (E × T)) (Q × E) ℂ)) x a =
       if x.2.2 = T₀ then X (x.1, x.2.1) a else 0 := by
     intro a
-    rw [mul_apply]
+    rw [Matrix.mul_apply]
     simp only [blockEmbed, of_apply, ite_mul, one_mul, zero_mul]
     split_ifs <;> simp
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   simp only [h1]
   simp only [conjTranspose_apply, blockEmbed, of_apply, apply_ite star, star_one,
     star_zero, mul_ite, mul_one, mul_zero]
@@ -717,8 +717,7 @@ theorem bb84_prepareMeasure_security_transcript [Fintype E] [Nonempty E]
     rw [← keyMeasurement_transcriptExt_sourceState s t ω M h Att,
       KrausFamily.trace_map isTP_keyMeasurement, ← trace_partialTraceRight, hmarg,
       finalKeyState, trace_keyPairs, trace_hashingOutput]
-  congr 1
-  refine Finset.sum_congr rfl fun ω _ => Finset.sum_congr rfl fun M _ => ?_
+  refine congrArg _ (Finset.sum_congr rfl fun ω _ => Finset.sum_congr rfl fun M _ => ?_)
   rw [hp, ← keyMeasurement_transcriptExt_sourceState s t ω M h Att, ← map_smul]
 
 end PrepareMeasureTranscript

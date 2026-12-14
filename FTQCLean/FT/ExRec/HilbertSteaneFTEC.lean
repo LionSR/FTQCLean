@@ -163,7 +163,7 @@ theorem liftI_mul [DecidableEq α] {ι : α → β} (hι : Function.Injective ι
 theorem liftI_one (ι : α → β) :
     liftI ι (1 : Matrix (α → F2) (α → F2) ℂ) = 1 := by
   ext σ τ
-  simp only [liftI, Matrix.of_apply, one_apply]
+  simp only [liftI, Matrix.of_apply, Matrix.one_apply]
   by_cases h : σ = τ
   · subst h
     have h1 : OffImg ι σ σ := fun _ _ => rfl
@@ -227,7 +227,7 @@ theorem liftI_piKron {ι : α → β} (hι : Function.Injective ι)
       have hb' : ¬∃ a, ι a = b := fun ⟨a, ha⟩ => by
         simp only [Finset.mem_compl, Finset.mem_image, Finset.mem_univ, true_and] at hb
         exact hb ⟨a, ha⟩
-      rw [dite_eq_right hb', one_apply]), Finset.prod_boole]
+      rw [dite_eq_right hb', Matrix.one_apply]), Finset.prod_boole]
     congr 1
     apply propext
     constructor
@@ -638,7 +638,7 @@ theorem hb_comm (m a : F2) : hb m a = hb a m := by
 
 theorem hadM_mul_self : hadM * hadM = 1 := by
   ext y y'
-  rw [Matrix.mul_apply, one_apply]
+  rw [Matrix.mul_apply, Matrix.one_apply]
   simp only [hadM, Matrix.of_apply]
   rw [← sum_hb_mul_hb y y']
   exact Finset.sum_congr rfl fun v _ => by rw [hb_comm y v]
@@ -669,7 +669,7 @@ theorem isSupportedOn_hOp (i : Fin 7) :
 theorem prodUpTo_hOp : prodUpTo (fun t => hOp (fin7 t)) 7 = kr hadB2 1 := by
   simp only [hOp]
   rw [prodUpTo_kr, prodUpTo_one']
-  congr 1
+  refine congrArg (kr · 1) ?_
   simp only [onQ]
   rw [prodUpTo_piKron, hadB2]
   congr 1
@@ -705,7 +705,7 @@ theorem hadB2_apply_gl (w : V) (d a b : Fin 7 → F2) :
     hadB2 w (gl d a b) = (if b0 w = d ∧ b1 w = a then 1 else 0) * hadRow (b2 w) b := by
   rw [hadB2, piKronecker_apply, Fintype.prod_prod_type, Fin.prod_univ_three, hadRow_eq_prod]
   simp only [Fin.isValue, show (0 : Fin 3) ≠ 2 by decide, show (1 : Fin 3) ≠ 2 by decide,
-    ite_false, ite_true, one_apply, gl_zero, gl_one, gl_two, hadM, Matrix.of_apply]
+    ite_false, ite_true, Matrix.one_apply, gl_zero, gl_one, gl_two, hadM, Matrix.of_apply]
   rw [Finset.prod_boole, Finset.prod_boole]
   have e1 : (∀ i ∈ univ, w (0, i) = d i) ↔ b0 w = d := by simp [funext_iff, b0]
   have e2 : (∀ i ∈ univ, w (1, i) = a i) ↔ b1 w = a := by simp [funext_iff, b1]
@@ -757,6 +757,9 @@ theorem ampX_zeroState (m : Fin 7 → F2) :
 /-- `|+̄⟩` of the Steane code, normalized: the state of the second ancilla of the EC gadget. -/
 noncomputable def zetaP : (Fin 7 → F2) → ℂ := nrmz (plusState css)
 
+-- Mathlib's `Real.lt`/`Real.le` unfold to Cauchy sequences; keep them opaque so that checking
+-- the positivity of a finite sum does not evaluate it.
+attribute [local irreducible] Real.instLT Real.instLE in
 theorem zetaP_eq : ∃ κ : ℂ, κ ≠ 0 ∧ zetaP = κ • plusState css := by
   refine ⟨_, ?_, rfl⟩
   refine inv_ne_zero (Complex.ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 ?_))

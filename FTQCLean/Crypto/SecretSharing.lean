@@ -447,7 +447,7 @@ theorem conjTranspose_mul_mul_apply (M : Matrix (Fin 3 → ZMod 3) (Fin 3 → ZM
     (s t : ZMod 3) :
     (encoderMatrixᴴ * M * encoderMatrix) s t =
       (1 / 3 : ℂ) * ∑ a : ZMod 3, ∑ b : ZMod 3, M (line a s) (line b t) := by
-  simp only [mul_apply, conjTranspose_apply, star_encoderMatrix]
+  simp only [Matrix.mul_apply, conjTranspose_apply, star_encoderMatrix]
   calc ∑ τ, (∑ σ, encoderMatrix σ s * M σ τ) * encoderMatrix τ t
       = ∑ τ, encoderMatrix τ t * (∑ σ, encoderMatrix σ s * M σ τ) :=
         Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
@@ -463,7 +463,7 @@ theorem isometry : encoderMatrixᴴ * encoderMatrix = 1 := by
   have h := conjTranspose_mul_mul_apply 1 s t
   rw [Matrix.mul_one] at h
   rw [h]
-  simp only [one_apply, line_eq_line_iff]
+  simp only [Matrix.one_apply, line_eq_line_iff]
   by_cases hst : s = t
   · subst hst
     simp only [and_true, Finset.sum_ite_eq, Finset.mem_univ, ite_true, Finset.sum_const,
@@ -513,7 +513,7 @@ theorem conjTranspose_mul_mul_eq {j : Fin 3} {E : Matrix (Fin 3 → ZMod 3) (Fin
     encoderMatrixᴴ * E * encoderMatrix =
       ((1 / 3 : ℂ) * ∑ x : ZMod 3, E (line x 0) (line x 0)) • 1 := by
   ext s t
-  rw [conjTranspose_mul_mul_apply, Matrix.smul_apply, one_apply, smul_eq_mul]
+  rw [conjTranspose_mul_mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
   by_cases hst : s = t
   · subst hst
     simp only [↓reduceIte, mul_one]
@@ -577,7 +577,7 @@ theorem regionMatrix_eq (j : Fin 3) {ψ : (Fin 3 → ZMod 3) → ℂ} (hψ : ψ 
   have h := expectation_place j (Matrix.single b a 1) hψ
   rw [QCode.star_dotProduct_mulVec_eq_trace, ManyBody.trace_place_mul, trace_single_mul,
     one_smul] at h
-  rw [h, Matrix.smul_apply, one_apply, smul_eq_mul]
+  rw [h, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
   by_cases hab : a = b
   · subst hab
     simp only [trace_single_eq_same, ↓reduceIte]

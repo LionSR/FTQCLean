@@ -381,7 +381,7 @@ theorem map_symmExtPow (Γ : KrausFamily α (β × β)) (n : ℕ) (ρ : Matrix (
     (symmExtPow Γ n).map ρ =
       ((Γ.tensorPow n).map ρ).submatrix (pairsEquiv β n).symm (pairsEquiv β n).symm := by
   ext y y'
-  simp only [KrausFamily.map_apply, Matrix.sum_apply, submatrix_apply, mul_apply,
+  simp only [KrausFamily.map_apply, Matrix.sum_apply, submatrix_apply, Matrix.mul_apply,
     conjTranspose_apply, symmExtPow, id]
 
 omit [Fintype α] [DecidableEq β] in
@@ -616,35 +616,35 @@ theorem map_erasureChannel {p : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (ρ : Matrix
 
 theorem conjTranspose_toFirst_mul : (toFirst α)ᴴ * toFirst α = 1 := by
   ext x x'
-  simp [toFirst, mul_apply, one_apply, eq_comm]
+  simp [toFirst, Matrix.mul_apply, Matrix.one_apply, eq_comm]
 
 theorem conjTranspose_toSecond_mul : (toSecond α)ᴴ * toSecond α = 1 := by
   ext x x'
-  simp [toSecond, mul_apply, one_apply, eq_comm]
+  simp [toSecond, Matrix.mul_apply, Matrix.one_apply, eq_comm]
 
 theorem partialTraceRight_toFirst (ρ : Matrix α α ℂ) :
     partialTraceRight (toFirst α * ρ * (toFirst α)ᴴ) = someIncl α * ρ * (someIncl α)ᴴ := by
   ext a b
   cases a <;> cases b <;>
-    simp [toFirst, someIncl, mul_apply, Fintype.sum_option]
+    simp [toFirst, someIncl, Matrix.mul_apply, Fintype.sum_option]
 
 theorem partialTraceLeft_toFirst (ρ : Matrix α α ℂ) :
     partialTraceLeft (toFirst α * ρ * (toFirst α)ᴴ) = ρ.trace • Matrix.single none none 1 := by
   ext a b
   cases a <;> cases b <;>
-    simp [toFirst, mul_apply, Fintype.sum_option, Matrix.trace]
+    simp [toFirst, Matrix.mul_apply, Fintype.sum_option, Matrix.trace]
 
 theorem partialTraceRight_toSecond (ρ : Matrix α α ℂ) :
     partialTraceRight (toSecond α * ρ * (toSecond α)ᴴ) = ρ.trace • Matrix.single none none 1 := by
   ext a b
   cases a <;> cases b <;>
-    simp [toSecond, mul_apply, Fintype.sum_option, Matrix.trace]
+    simp [toSecond, Matrix.mul_apply, Fintype.sum_option, Matrix.trace]
 
 theorem partialTraceLeft_toSecond (ρ : Matrix α α ℂ) :
     partialTraceLeft (toSecond α * ρ * (toSecond α)ᴴ) = someIncl α * ρ * (someIncl α)ᴴ := by
   ext a b
   cases a <;> cases b <;>
-    simp [toSecond, someIncl, mul_apply, Fintype.sum_option]
+    simp [toSecond, someIncl, Matrix.mul_apply, Fintype.sum_option]
 
 /-- The operator `|flag, flag⟩⟨a|`, erasing both outputs. -/
 def flagOp (a : α) : Matrix (Option α × Option α) α ℂ :=
@@ -768,7 +768,7 @@ theorem map_flagChannel_comp_erasureChannel {p r : ℝ} (hp : 0 ≤ p) (hp1 : p 
     map_erasureChannel hq hq1]
   have htr : (someIncl α * ρ * (someIncl α)ᴴ).trace = ρ.trace := by
     rw [Matrix.trace_mul_cycle, show (someIncl α)ᴴ * someIncl α = 1 by
-      ext x y; simp [someIncl, mul_apply, one_apply, eq_comm], Matrix.one_mul]
+      ext x y; simp [someIncl, Matrix.mul_apply, Matrix.one_apply, eq_comm], Matrix.one_mul]
   simp only [trace_add, trace_smul, htr, trace_single_eq_same, smul_add, smul_smul, smul_eq_mul]
   rw [add_assoc, ← add_smul]
   congr 2 <;> push_cast <;> ring
@@ -822,7 +822,8 @@ theorem isSymmExt_clonerExt : IsSymmExt clonerExt (depolarizingChannel (1 / 4)) 
   have hw : ∀ _ : ZMod 2, (0 : ℝ) ≤ 1 / 6 := fun _ ↦ by norm_num
   refine ⟨isTP_mixture_of_sum hw ?_, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
   · refine qubit_ext ?_ ?_ ?_ ?_ <;>
-      simp [clonerOp, mul_apply, F2.sum_univ_two, Fintype.sum_prod_type, Matrix.sum_apply] <;>
+      simp [clonerOp, Matrix.mul_apply, F2.sum_univ_two, Fintype.sum_prod_type,
+          Matrix.sum_apply] <;>
       norm_num
   all_goals
     rw [clonerExt]
@@ -833,16 +834,16 @@ theorem isSymmExt_clonerExt : IsSymmExt clonerExt (depolarizingChannel (1 / 4)) 
       (by norm_num) ρ
     refine qubit_ext ?_ ?_ ?_ ?_
     · rw [h00]
-      simp [clonerOp, mul_apply, F2.sum_univ_two, Matrix.sum_apply]
+      simp [clonerOp, Matrix.mul_apply, F2.sum_univ_two, Matrix.sum_apply]
       ring
     · rw [h01]
-      simp [clonerOp, mul_apply, F2.sum_univ_two, Matrix.sum_apply]
+      simp [clonerOp, Matrix.mul_apply, F2.sum_univ_two, Matrix.sum_apply]
       ring
     · rw [h10]
-      simp [clonerOp, mul_apply, F2.sum_univ_two, Matrix.sum_apply]
+      simp [clonerOp, Matrix.mul_apply, F2.sum_univ_two, Matrix.sum_apply]
       ring
     · rw [h11]
-      simp [clonerOp, mul_apply, F2.sum_univ_two, Matrix.sum_apply]
+      simp [clonerOp, Matrix.mul_apply, F2.sum_univ_two, Matrix.sum_apply]
       ring
 
 /-- The qubit vector with components `a`, `b`. -/
@@ -881,7 +882,7 @@ theorem isSymmExt_pauliFlipExt : IsSymmExt pauliFlipExt (depolarizingChannel 1) 
   have hw : ∀ j, 0 ≤ pauliWeight j := fun j ↦ by fin_cases j <;> simp [pauliWeight]
   refine ⟨isTP_mixture_of_sum hw ?_, fun ρ ↦ ?_, fun ρ ↦ ?_⟩
   · refine qubit_ext ?_ ?_ ?_ ?_ <;>
-      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, mul_apply, F2.sum_univ_two,
+      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, Matrix.mul_apply, F2.sum_univ_two,
         Fintype.sum_prod_type, Matrix.sum_apply, Fin.sum_univ_succ, Complex.ext_iff] <;>
       norm_num
   all_goals
@@ -893,25 +894,25 @@ theorem isSymmExt_pauliFlipExt : IsSymmExt pauliFlipExt (depolarizingChannel 1) 
       (by norm_num) ρ
     refine qubit_ext ?_ ?_ ?_ ?_
     · rw [h00]
-      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, mul_apply, F2.sum_univ_two,
+      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, Matrix.mul_apply, F2.sum_univ_two,
         Matrix.sum_apply, Fin.sum_univ_succ]
       ring_nf
       simp only [Complex.I_sq]
       ring
     · rw [h01]
-      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, mul_apply, F2.sum_univ_two,
+      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, Matrix.mul_apply, F2.sum_univ_two,
         Matrix.sum_apply, Fin.sum_univ_succ]
       ring_nf
       simp only [Complex.I_sq]
       ring
     · rw [h10]
-      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, mul_apply, F2.sum_univ_two,
+      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, Matrix.mul_apply, F2.sum_univ_two,
         Matrix.sum_apply, Fin.sum_univ_succ]
       ring_nf
       simp only [Complex.I_sq]
       ring
     · rw [h11]
-      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, mul_apply, F2.sum_univ_two,
+      simp [pauliFlipOp, pauliEig, pauliOpp, pauliWeight, Matrix.mul_apply, F2.sum_univ_two,
         Matrix.sum_apply, Fin.sum_univ_succ]
       ring_nf
       simp only [Complex.I_sq]

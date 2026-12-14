@@ -268,7 +268,7 @@ theorem finrank_catHat_le (S : StabCode B) :
   have hrange : Module.finrank F2 (LinearMap.range φ) ≤ S.rank := by
     refine Submodule.finrank_mono ?_
     rintro _ ⟨u, rfl⟩
-    exact u.2.2.2
+    exact u.property.2.2
   set ψ := (catRest (B := B) (P := P)).comp ((catHat S).subtype.comp (LinearMap.ker φ).subtype)
   have hψ : Function.Injective ψ := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
@@ -441,7 +441,7 @@ theorem isIsotropic_map_reindex {W : Submodule F2 (Symp ι F2)} (hW : Symp.IsIso
     (e : ι ≃ κ) : Symp.IsIsotropic (W.map (Symp.reindex (K := F2) e).toLinearMap) := by
   rw [Symp.isIsotropic_iff]
   rintro _ ⟨u, hu, rfl⟩ _ ⟨w, hw, rfl⟩
-  rw [LinearEquiv.coe_coe, Symp.form_reindex]
+  rw [LinearEquiv.coe_toLinearMap, Symp.form_reindex]
   exact Symp.isIsotropic_iff.1 hW u hu w hw
 
 omit [DecidableEq ι] [DecidableEq κ] in
@@ -452,9 +452,9 @@ theorem reindex_mem_dual_map_iff {W : Submodule F2 (Symp ι F2)} (e : ι ≃ κ)
   constructor
   · intro h v hv
     have := h _ ⟨v, hv, rfl⟩
-    rwa [LinearEquiv.coe_coe, Symp.form_reindex] at this
+    rwa [LinearEquiv.coe_toLinearMap, Symp.form_reindex] at this
   · rintro h _ ⟨v, hv, rfl⟩
-    rw [LinearEquiv.coe_coe, Symp.form_reindex]
+    rw [LinearEquiv.coe_toLinearMap, Symp.form_reindex]
     exact h v hv
 
 omit [DecidableEq ι] [DecidableEq κ] in
@@ -522,6 +522,10 @@ theorem numLogical_le_numLogical_catCode (eqv : Fin n × Fin 3 ⊕ Fin j ≃ Fin
   have hc := Fintype.card_congr eqv
   simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin] at hc h1 h2 hb
   omega
+
+-- Elaborating arithmetic on `repCondEntropy p` (e.g. in `linarith`) otherwise unfolds the finite
+-- sums defining the entropy and exceeds the recursion limit.
+attribute [local irreducible] repCondEntropy
 
 /-- **The DSS rate is achievable in the Hilbert-space model**: on the depolarizing channel, every
 rate `0 ≤ R < dssRate p = (1 - H₂(L | S))/3` is achievable, by the concatenation of the

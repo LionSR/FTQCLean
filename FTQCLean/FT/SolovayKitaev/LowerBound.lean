@@ -208,7 +208,7 @@ theorem sum_torusPhases (i₀ : n) (K : ℕ) (k : {j // j ≠ i₀} → Fin K) :
   have h0 : torusPhases i₀ K k i₀ = -∑ j' : {j // j ≠ i₀}, Real.pi / K * (k j' : ℕ) := by
     simp [torusPhases]
   have h1 : ∀ j : {j // j ≠ i₀}, torusPhases i₀ K k j = Real.pi / K * (k j : ℕ) := fun j => by
-    simp [torusPhases, j.2]
+    simp [torusPhases, j.property]
   rw [h0, Finset.sum_congr rfl fun j _ => h1 j]
   ring
 
@@ -227,7 +227,7 @@ theorem two_div_le_norm_torusPoint_sub (i₀ : n) (K : ℕ) {k k' : {j // j ≠ 
   have hpi := Real.pi_pos
   have hθ : ∀ k : {j // j ≠ i₀} → Fin K,
       torusPhases i₀ K k j = Real.pi / K * (k j : ℕ) := fun k => by
-    simp [torusPhases, j.2]
+    simp [torusPhases, j.property]
   have hdiff : torusPhases i₀ K k j - torusPhases i₀ K k' j =
       Real.pi / K * (((k j : ℕ) : ℝ) - ((k' j : ℕ) : ℝ)) := by
     rw [hθ, hθ]; ring

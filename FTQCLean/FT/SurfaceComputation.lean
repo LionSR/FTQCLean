@@ -678,7 +678,7 @@ theorem exists_distance_le_log {c ρ η : ℝ} (hc : 0 ≤ c) (hρ0 : 0 < ρ) (h
       nlinarith [h]
     have hρd : ρ ^ d = Real.exp (-(s * d)) := by
       have hsl : s = -Real.log ρ := by rw [hs, Real.log_inv]
-      rw [hsl, show -(-Real.log ρ * d) = d * Real.log ρ by ring, Real.exp_nat_mul,
+      rw [hsl, show -(-Real.log ρ * d) = d * Real.log ρ by ring, Real.exp_natCast_mul,
         Real.exp_log hρ0]
     have hexp : Real.exp (s * d / 2) * Real.exp (-(s * d)) = Real.exp (-(s * d / 2)) := by
       rw [← Real.exp_add]; ring_nf

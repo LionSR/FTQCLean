@@ -242,7 +242,7 @@ theorem ofGenerators_isBasis (M : κ → Pauli ι) (hH : ∀ i, (M i).IsHermitia
 /-- Every stabilizer has a basis, with `r` members (Gottesman, Section 3.3, p. 47). -/
 theorem exists_isBasis (S : StabCode ι) : ∃ M : Fin S.rank → Pauli ι, S.IsBasis M := by
   have b : Basis (Fin S.rank) F2 S.hat := Module.finBasis F2 S.hat
-  choose M hMS hMb using fun i => mem_hat.1 (b i).2
+  choose M hMS hMb using fun i => mem_hat.1 (b i).property
   have hv : (fun i => (M i).toSymp) = S.hat.subtype ∘ b := funext hMb
   have hle : Subgroup.closure (Set.range M) ≤ S.toSubgroup := by
     rw [Subgroup.closure_le]

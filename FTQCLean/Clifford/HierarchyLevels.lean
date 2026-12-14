@@ -174,7 +174,7 @@ private theorem tofMap_involutive (hat : a ≠ t) (hbt : b ≠ t) :
   intro s
   funext i
   simp only [Function.update_apply, hat, hbt, ite_true, ite_false]
-  split_ifs <;> subst_vars <;> (try ring_nf); simp_all [show (2 : F2) = 0 from rfl]
+  split_ifs <;> subst_vars <;> ring_nf; simp_all [show (2 : F2) = 0 from rfl]
 
 /-- The Toffoli gate is a self-inverse unitary. -/
 theorem tof_mem_unitaryGroup (hat : a ≠ t) (hbt : b ≠ t) :
@@ -197,7 +197,7 @@ theorem tof_mul_X_left_mul_tof (hab : a ≠ b) (hat : a ≠ t) (hbt : b ≠ t) :
   funext s i
   simp only [Function.comp_apply, Pi.add_apply, Function.update_apply, Pi.single_apply, hat, hbt,
     Ne.symm hat, Ne.symm hab, ite_true, ite_false]
-  split_ifs <;> subst_vars <;> (try ring_nf) <;> simp_all [show (2 : F2) = 0 from rfl]
+  split_ifs <;> subst_vars <;> ring_nf <;> simp_all [show (2 : F2) = 0 from rfl]
 
 /-- **Eq. (13.5)**: `Tof X_b Tof = CNOT_{a,t} X_b`. -/
 theorem tof_mul_X_right_mul_tof (hab : a ≠ b) (hat : a ≠ t) (hbt : b ≠ t) :
@@ -209,7 +209,7 @@ theorem tof_mul_X_right_mul_tof (hab : a ≠ b) (hat : a ≠ t) (hbt : b ≠ t) 
   funext s i
   simp only [Function.comp_apply, Pi.add_apply, Function.update_apply, Pi.single_apply, hat, hbt,
     hab, Ne.symm hbt, ite_true, ite_false]
-  split_ifs <;> subst_vars <;> (try ring_nf); simp_all [show (2 : F2) = 0 from rfl]
+  split_ifs <;> subst_vars <;> ring_nf; simp_all [show (2 : F2) = 0 from rfl]
 
 /-- **Eq. (13.6)**: `Tof X_t Tof = X_t`. -/
 theorem tof_mul_X_target_mul_tof (hat : a ≠ t) (hbt : b ≠ t) :
@@ -219,7 +219,7 @@ theorem tof_mul_X_target_mul_tof (hat : a ≠ t) (hbt : b ≠ t) :
   funext s i
   simp only [Function.comp_apply, Pi.add_apply, Function.update_apply, Pi.single_apply, hat, hbt,
     ite_true, ite_false]
-  split_ifs <;> subst_vars <;> (try ring_nf); simp_all [show (2 : F2) = 0 from rfl]
+  split_ifs <;> subst_vars <;> ring_nf; simp_all [show (2 : F2) = 0 from rfl]
 
 /-- A diagonal matrix whose entries do not depend on the target bit commutes with `Tof`. -/
 private theorem tof_mul_diagonal_mul_tof_of_indep (hat : a ≠ t) (hbt : b ≠ t)
@@ -268,7 +268,7 @@ theorem tof_mul_X_of_ne (hat : a ≠ t) (hbt : b ≠ t) {i : ι} (hia : i ≠ a)
   funext s j
   simp only [Function.comp_apply, Pi.add_apply, Function.update_apply, Pi.single_apply, hat, hbt,
     Ne.symm hia, Ne.symm hib, Ne.symm hit, ite_true, ite_false]
-  split_ifs <;> subst_vars <;> (try ring_nf) <;> simp_all [show (2 : F2) = 0 from rfl]
+  split_ifs <;> subst_vars <;> ring_nf <;> simp_all [show (2 : F2) = 0 from rfl]
 
 private theorem cnot_mem_clifford' {c t : ι} (h : c ≠ t) :
     (⟨cnot c t, cnot_mem_unitaryGroup h⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford ι :=
@@ -296,7 +296,7 @@ theorem tof_mem_hierarchy_three (hab : a ≠ b) (hat : a ≠ t) (hbt : b ≠ t) 
     have : tofU hat hbt * Pauli.toUnitary P * (tofU hat hbt)⁻¹ = Pauli.toUnitary P :=
       Subtype.ext ((coe_tofU_conj hat hbt P).trans hP)
     rw [this]
-    exact (ofPauli P).2
+    exact (ofPauli P).property
   refine ⟨fun i => ?_, fun i => ?_⟩
   · by_cases hia : i = a
     · subst hia
@@ -304,14 +304,14 @@ theorem tof_mem_hierarchy_three (hab : a ≠ b) (hat : a ≠ t) (hbt : b ≠ t) 
           Pauli.toUnitary (Pauli.X i) * ⟨cnot b t, cnot_mem_unitaryGroup hbt⟩ :=
         Subtype.ext ((coe_tofU_conj hat hbt _).trans (tof_mul_X_left_mul_tof hab hat hbt))
       rw [this]
-      exact mul_mem (ofPauli _).2 (cnot_mem_clifford' hbt)
+      exact mul_mem (ofPauli _).property (cnot_mem_clifford' hbt)
     by_cases hib : i = b
     · subst hib
       have : tofU hat hbt * Pauli.toUnitary (Pauli.X i) * (tofU hat hbt)⁻¹ =
           ⟨cnot a t, cnot_mem_unitaryGroup hat⟩ * Pauli.toUnitary (Pauli.X i) :=
         Subtype.ext ((coe_tofU_conj hat hbt _).trans (tof_mul_X_right_mul_tof hab hat hbt))
       rw [this]
-      exact mul_mem (cnot_mem_clifford' hat) (ofPauli _).2
+      exact mul_mem (cnot_mem_clifford' hat) (ofPauli _).property
     by_cases hit : i = t
     · subst hit
       exact hcomm _ (tof_mul_X_target_mul_tof hat hbt)
@@ -322,7 +322,7 @@ theorem tof_mem_hierarchy_three (hab : a ≠ b) (hat : a ≠ t) (hbt : b ≠ t) 
           ⟨cz a b, cz_mem_unitaryGroup a b⟩ * Pauli.toUnitary (Pauli.Z i) :=
         Subtype.ext ((coe_tofU_conj hat hbt _).trans (tof_mul_Z_target_mul_tof hat hbt))
       rw [this]
-      exact mul_mem (cz_mem_clifford hab) (ofPauli _).2
+      exact mul_mem (cz_mem_clifford hab) (ofPauli _).property
     · refine hcomm _ ?_
       rw [toMatrix_Z_eq_diagonal]
       exact tof_mul_diagonal_mul_tof_of_indep hat hbt _ fun s x => by
@@ -780,7 +780,7 @@ private theorem finite_mod_phase_succ (k : ℕ) {F' : Set (Matrix.unitaryGroup (
   have hch : choose φ = hφ.choose := dite_eq_left hφ
   obtain ⟨-, hspec⟩ := hφ.choose_spec
   refine ⟨choose φ, ⟨φ, rfl⟩, ?_⟩
-  obtain ⟨c, -, hc⟩ := exists_smul_eq_of_forall_conj_eq U.2 (choose φ).2 (fun P => by
+  obtain ⟨c, -, hc⟩ := exists_smul_eq_of_forall_conj_eq U.property (choose φ).property (fun P => by
     rw [hch, hspec P])
   exact ⟨c, hc⟩
 
@@ -860,7 +860,7 @@ theorem hierarchy_not_dense [Nonempty ι] (k : ℕ) : ¬ Dense (hierarchy ι k) 
     intro V
     have hcont : ∀ s t, Continuous fun U : Matrix.unitaryGroup (ι → F2) ℂ =>
         ((U : Matrix (ι → F2) (ι → F2) ℂ) * (V : Matrix (ι → F2) (ι → F2) ℂ)ᴴ) s t :=
-      fun s t => (continuous_subtype_val.matrix_mul continuous_const).matrix_elem s t
+      fun s t => (continuous_subtypeVal.matrix_mul continuous_const).matrix_elem s t
     simp only [S, Set.ofPred_forall]
     refine isClosed_iInter fun s => isClosed_iInter fun t => isClosed_eq (hcont s t) ?_
     by_cases h : s = t
