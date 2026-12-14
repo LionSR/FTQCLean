@@ -259,6 +259,7 @@ import FTQCLean.FT.AharonovBenOr.TwoBlockSumBoundary
 import FTQCLean.FT.AharonovBenOr.PairedRecoveryBoundary
 import FTQCLean.FT.AharonovBenOr.PairedTerminalRecovery
 import FTQCLean.FT.AharonovBenOr.PairedSUMInstrument
+import FTQCLean.FT.AharonovBenOr.PairedOwnedClock
 import FTQCLean.FT.AharonovBenOr.OwnedRecoveryReduction
 import FTQCLean.FT.AharonovBenOr.RecoveryOutputError
 import FTQCLean.FT.AharonovBenOr.DitOccurrenceBudget
