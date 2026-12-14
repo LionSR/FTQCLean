@@ -265,6 +265,7 @@ import FTQCLean.FT.AharonovBenOr.PairedNoisyHandoff
 import FTQCLean.FT.AharonovBenOr.PairedDrawBudget
 import FTQCLean.FT.AharonovBenOr.PairedOccurrenceBound
 import FTQCLean.FT.AharonovBenOr.SharedPairedHandoff
+import FTQCLean.FT.AharonovBenOr.PairedDecoderMovement
 import FTQCLean.FT.AharonovBenOr.OwnedRecoveryReduction
 import FTQCLean.FT.AharonovBenOr.RecoveryOutputError
 import FTQCLean.FT.AharonovBenOr.DitOccurrenceBudget
