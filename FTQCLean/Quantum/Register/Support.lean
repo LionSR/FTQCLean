@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import QICLean.Algebra.Kronecker.PiKronecker
 import QICLean.ManyBody.Sites.LeastSupport
-import QICLean.ManyBody.Sites.Placement.RegionMatrixPlace
+import QICLean.ManyBody.Sites.Placement.Basic
 import QICLean.ManyBody.Sites.RegionMatrix
 
 /-!

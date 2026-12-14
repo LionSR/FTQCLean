@@ -24,7 +24,7 @@ rev = "v4.37.0-rc2"
 [[require]]
 name = "QICLean"
 git = "https://github.com/LionSR/QICLean.git"
-rev = "476c99ebf3866f2ef16565926945b9892886720e"
+rev = "f80443ac99f76823982b2c0ff1270f95d6736e43"
 
 [[lean_lib]]
 name = "FTQCLean"

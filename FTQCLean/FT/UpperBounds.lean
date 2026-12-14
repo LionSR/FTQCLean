@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Assumptions.FreshAncilla
-import QICLean.Analysis.TraceNorm.TraceNormContractivity
+import QICLean.Channel.TraceNormContractivity
 import Mathlib.Algebra.Order.Chebyshev
 import QICLean.Analysis.TraceNorm.TraceDistance
 import QICLean.Algebra.PartialTrace
