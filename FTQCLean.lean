@@ -257,6 +257,7 @@ import FTQCLean.FT.AharonovBenOr.NativeRecoveryLedger
 import FTQCLean.FT.AharonovBenOr.OwnedRecoveryOutput
 import FTQCLean.FT.AharonovBenOr.TwoBlockSumBoundary
 import FTQCLean.FT.AharonovBenOr.PairedRecoveryBoundary
+import FTQCLean.FT.AharonovBenOr.PairedTerminalRecovery
 import FTQCLean.FT.AharonovBenOr.OwnedRecoveryReduction
 import FTQCLean.FT.AharonovBenOr.RecoveryOutputError
 import FTQCLean.FT.AharonovBenOr.DitOccurrenceBudget
