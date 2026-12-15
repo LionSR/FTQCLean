@@ -1772,6 +1772,7 @@ import FTQCLean.FT.Tower.Steane.UnencodeDecodeState
 import FTQCLean.FT.Tower.Steane.UnencodeDecoding
 import FTQCLean.FT.Tower.Steane.UnencodePrepares
 import FTQCLean.FT.Tower.Steane.UnencodeTower
+import FTQCLean.FT.Tower.Steane.WaitTower
 import FTQCLean.FT.Tower.Steane.WellFormed
 import FTQCLean.FT.Tower.SteaneGadgets
 import FTQCLean.FT.Tower.SympGateState
