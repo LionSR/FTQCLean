@@ -9,11 +9,11 @@ import FTQCLean.FT.Tower.Noiseless.OutBlock
 /-!
 # The records of the copies of the decoding gadget
 
-Soundness of unencoding at level `n` (`Gadgets.Unenc.isUnencodingSound_lev`) asks, at every level
-below `n`, that the record of every copy of the decoding gadget in a run of nonzero probability,
-corrected by the flip of the tracked frame of its input block, lie in the additivity set `RU` of
-the certificate `Gadgets.Unenc.IsDecoding` (Gottesman, `arXiv:1310.2984v3`, Section 6,
-lines 449–502). This file derives that hypothesis from two certificates on single fragments, as
+Soundness of one step of unencoding (`Gadgets.Unenc.IsUnencodingSound.step`) asks that the record
+of every copy of the decoding gadget in a run of nonzero probability, corrected by the flip of the
+tracked frame of its input block, lie in the additivity set `RU` of the certificate
+`Gadgets.Unenc.IsDecoding` (Gottesman, `arXiv:1310.2984v3`, Section 6, lines 449–502). This
+file derives that hypothesis from two certificates on single fragments, as
 `Gadgets.IsLogical.SupportedIn.recordsIdeal` derives the analogous hypothesis of the threshold
 theorem:
 
@@ -38,9 +38,8 @@ block is nonzero, and that branch vanishes unless the branch on the encoded inpu
 
 ## Main statements
 
-* `FTQCLean.Tower.Gadgets.Unenc.SupportedIn.mem_step`: the records of the copies of one step.
-* `FTQCLean.Tower.Gadgets.Unenc.SupportedIn.mem_lev`: the record hypothesis of
-  `Gadgets.Unenc.isUnencodingSound_lev` at every level.
+* `FTQCLean.Tower.Gadgets.Unenc.SupportedIn.mem_step`: the record hypothesis of
+  `Gadgets.Unenc.IsUnencodingSound.step` for the copies of one step.
 -/
 
 open Finset Matrix
@@ -282,26 +281,6 @@ theorem SupportedIn.mem_step {H : G.IsLogical} {RU : Set (U.frag.Loc → F2)}
   refine hUS.mem _ _ fun hM => hs ?_
   rw [Frag.recLaw_eq_nsq, locOp_step_mulVec_eq_zero H hY o (hact o) (hnm o) s hM]
   simp [nsq]
-
-variable (U) (X : OutCirc Out O)
-
-/-- **The record hypothesis of unencoding at every level** (Gottesman `1310.2984v3`, Section 6,
-lines 449–502): the hypothesis `hRU` of `Gadgets.Unenc.isUnencodingSound_lev`, at every level,
-from logical gadgets `H`, the certificate `SupportedIn` of the decoding gadget, and
-well-formedness of the gadgets, the decoding gadget and the logical circuit, whose output qubits
-are acted on and never measured. -/
-theorem SupportedIn.mem_lev {H : G.IsLogical} {RU : Set (U.frag.Loc → F2)}
-    (hUS : U.SupportedIn H RU) (hG : G.IsWellFormed) (hUW : U.IsWellFormed)
-    (hX : X.circ.frag.WellFormed) (hXout : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support)
-    (hmeas : ∀ o L, X.out o ∈ (X.circ.frag.op L).support → ¬ (X.circ.frag.op L).kind.IsMeas)
-    (k : ℕ) (s : (U.lev X (k + 1)).circ.frag.Loc → F2)
-    (hs : (U.lev X (k + 1)).circ.frag.recLaw s ≠ 0) (o : O) :
-    (fun y => s (U.locCopy (U.lev X k) o y)) + U.frag.flipIn (extendInl
-      ((decState (G := G) (fun l => s (Sum.inl l)) (U.lev X k).circ.frag.order).1
-        ((U.lev X k).out o))) 0 ∈ RU :=
-  hUS.mem_step (U.wellFormed_lev X hG hUW hX hXout hmeas k)
-    (U.exists_out_mem_support X hUW hXout k) (U.not_isMeas_of_out_mem X hmeas hUW.out_not_meas k)
-    s hs o
 
 end Gadgets.Unenc
 

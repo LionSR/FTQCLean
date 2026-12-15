@@ -216,8 +216,8 @@ variable {Out : Type} (X : OutCirc Out O)
 in a circuit without measurements, `Frag.flipIn_eq_zero_of_not_isMeas`), its final error on the
 outputs is the symplectic vector of a Pauli operator fixing the output corrected by any tracking
 rule `fr`, traced onto the outputs, at every record. With `fr = 0` this is the hypothesis at
-level `0` of `Gadgets.Unenc.isUnencodingSound_lev_of_base` for the sector of the stabilizer of the
-output state of a measurement-free logical circuit. -/
+level `0` of `Gadgets.Unenc.isSound_levW` for the sector of the stabilizer of the output state of
+a measurement-free logical circuit. -/
 theorem comap_outFrame_mem_stateStab (fr : (X.circ.Loc → F2) → Symp O F2)
     {v : Symp X.circ.Q F2} (hv : Symp.x v = 0) (hflip : X.circ.frag.flipIn v 0 = 0)
     (r : X.circ.Loc → F2) :

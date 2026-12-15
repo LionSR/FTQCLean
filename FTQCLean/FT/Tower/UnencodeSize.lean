@@ -7,35 +7,29 @@ import FTQCLean.FT.Tower.Steane.UnencodeTower
 import FTQCLean.FT.Tower.CSSGateState
 
 /-!
-# The size of the unencoding tower
+# The size of one step of unencoding
 
 Gottesman's constant-overhead scheme prepares the ancillas of its teleported gates by a
 fault-tolerant simulation in a concatenated code, decoded at the end (`arXiv:1310.2984v3`,
 Section 6, lines 441–502 and Figure `fig:FTprep`); the space it occupies must be `o(k)` for the
-overhead to stay constant (Section 7). This file counts the qubits and locations of the
-unencoding tower `Gadgets.Unenc.lev` of `FTQCLean.FT.Tower.Unencode`.
+overhead to stay constant (Section 7). This file counts the qubits and locations of one step of
+unencoding (`Gadgets.Unenc.step` of `FTQCLean.FT.Tower.Unencode`); the tower of preparation and
+unencoding with storage steps iterates it and is counted in `FT/Tower/WaitTowerLev.lean`.
 
 One step of unencoding replaces every qubit by a block of `|B|` qubits, every location by its
 rectangle (at most `rectBound` locations and `|GAnc| + 2 |EAnc|` ancillas), and adds one decoding
 gadget per output qubit. With `K = Gadgets.Unenc.sizeConst`, the maximum of
 `2 |B| + |UAnc| + |U.Loc|` and `|GAnc| + 2 |EAnc| + rectBound`, the number of qubits plus the
-number of locations is multiplied by at most `K` per level (`Gadgets.Unenc.card_step_le`), so at
-level `n` both are at most `(|Q₀| + |Loc₀|) K ^ n` (`Gadgets.Unenc.card_lev_le`). The shape
-`|Loc_n| ≤ |Loc₀| K ^ n` without the qubits of the logical circuit is false in general: the
-decoding gadgets add locations even to a circuit without locations.
+number of locations is multiplied by at most `K` per step (`Gadgets.Unenc.card_step_le`). The
+shape `|Loc'| ≤ K |Loc|` without the qubits is false in general: the decoding gadgets add
+locations even to a circuit without locations.
 
 For the Steane gadgets `K = 391` (`Steane.steaneUnenc_sizeConst`: the rectangle of `cnot` has
 `307` locations, the gate ancillas are `14` and the error-correction ancillas `35`). The
-preparation of a CSS state on `m` qubits (`cssState`) has at most `m + m²` locations
-(`card_cssState_loc_le`). At the level `ℓ = ⌈log₂ ((β + 1) ⌈log₂ N⌉ + 1)⌉` (`towerLevel β N`),
-which is what the constant-overhead chain needs (`N ^ β (1/2) ^ (2 ^ ℓ - 1) ≤ 1 / N`,
-`pow_mul_half_pow_towerLevel_le`), the unencoding tower of the preparation of a CSS state on
-`m` qubits has at most `(2 m + m²) (2 ((β + 1) ⌈log₂ N⌉ + 1)) ^ 9` qubits
-(`Steane.card_lev_cssState_q_le`): quadratic in the number of qubits of the ancilla and
-polylogarithmic, with exponent `9 ≥ log₂ 391`, in `N`.
-
-**Scope.** Every qubit and location ever used is counted; the tower has no time structure, so
-qubit reuse inside the tower is not expressed (Gottesman's width-`2n` encoder is not modelled).
+preparation of a CSS state on `m` qubits (`cssState`) has `m` qubits and at most `m + m²`
+locations (`card_cssState_q`, `card_cssState_loc_le`). The level of the tower is
+`ℓ = ⌈log₂ ((β + 1) ⌈log₂ N⌉ + 1)⌉` (`towerLevel β N`), which is what the constant-overhead chain
+needs (`N ^ β (1/2) ^ (2 ^ ℓ - 1) ≤ 1 / N`, `pow_mul_half_pow_towerLevel_le`).
 
 ## Main definitions
 
@@ -46,18 +40,13 @@ qubit reuse inside the tower is not expressed (Gottesman's width-`2n` encoder is
 
 ## Main statements
 
-* `FTQCLean.Tower.Gadgets.card_compile_q`, `FTQCLean.Tower.Gadgets.Unenc.card_step_le`,
-  `FTQCLean.Tower.Gadgets.Unenc.card_lev_le`, `FTQCLean.Tower.Gadgets.Unenc.card_lev_q_le`,
-  `FTQCLean.Tower.Gadgets.Unenc.card_lev_loc_le`.
-* `FTQCLean.Tower.card_cssState_loc_le`.
+* `FTQCLean.Tower.Gadgets.card_compile_q`, `FTQCLean.Tower.Gadgets.Unenc.card_step_le`.
+* `FTQCLean.Tower.card_cssState_q`, `FTQCLean.Tower.card_cssState_loc_le`.
 * `FTQCLean.Tower.cssState_isTowerPrep`: the preparation of a CSS state is fit for a tower
   (`FTQCLean.Tower.OutCirc.IsTowerPrep`).
-* `FTQCLean.Tower.Steane.steaneUnenc_sizeConst`: `K = 391`.
+* `FTQCLean.Tower.Steane.steane_rectBound`, `FTQCLean.Tower.Steane.steaneUnenc_sizeConst`:
+  `rectBound = 307` and `K = 391`.
 * `FTQCLean.Tower.pow_mul_half_pow_towerLevel_le`: the level condition.
-* `FTQCLean.Tower.Steane.card_lev_le_of_isTowerPrep`: the bound for every preparation fit for a
-  tower.
-* `FTQCLean.Tower.Steane.card_lev_cssState_q_le`,
-  `FTQCLean.Tower.Steane.card_lev_cssState_pair_q_le`: the explicit polylogarithmic bound.
 -/
 
 open Finset
@@ -128,33 +117,6 @@ theorem card_step_le (X : OutCirc Out O) :
   have f₃ := Nat.mul_le_mul_left (Fintype.card X.circ.Loc) hK₂
   nlinarith [f₁, f₂, f₃, hL]
 
-/-- **The size of the unencoding tower**: at level `n` the qubits plus the locations are at most
-`(|Q₀| + |Loc₀|) sizeConst ^ n`. -/
-theorem card_lev_le (X : OutCirc Out O) (n : ℕ) :
-    Fintype.card (U.lev X n).circ.Q + Fintype.card (U.lev X n).circ.Loc ≤
-      (Fintype.card X.circ.Q + Fintype.card X.circ.Loc) * U.sizeConst ^ n := by
-  induction n with
-  | zero => rw [pow_zero, mul_one]; exact le_rfl
-  | succ n ih =>
-    rw [lev_succ]
-    calc _ ≤ U.sizeConst * (Fintype.card (U.lev X n).circ.Q +
-          Fintype.card (U.lev X n).circ.Loc) := U.card_step_le _
-      _ ≤ U.sizeConst * ((Fintype.card X.circ.Q + Fintype.card X.circ.Loc) *
-          U.sizeConst ^ n) := Nat.mul_le_mul_left _ ih
-      _ = _ := by ring
-
-/-- The qubits of the unencoding tower at level `n`. -/
-theorem card_lev_q_le (X : OutCirc Out O) (n : ℕ) :
-    Fintype.card (U.lev X n).circ.Q ≤
-      (Fintype.card X.circ.Q + Fintype.card X.circ.Loc) * U.sizeConst ^ n :=
-  (Nat.le_add_right _ _).trans (U.card_lev_le X n)
-
-/-- The locations of the unencoding tower at level `n`. -/
-theorem card_lev_loc_le (X : OutCirc Out O) (n : ℕ) :
-    Fintype.card (U.lev X n).circ.Loc ≤
-      (Fintype.card X.circ.Q + Fintype.card X.circ.Loc) * U.sizeConst ^ n :=
-  (Nat.le_add_left _ _).trans (U.card_lev_le X n)
-
 end Unenc
 
 end Gadgets
@@ -206,15 +168,6 @@ structure OutCirc.IsTowerPrep {Out O : Type} [Fintype O] (X : OutCirc Out O) : P
   by wait locations (Gottesman `arXiv:1310.2984v3`, line 95) has at most
   `m + (m + 1) (m + m²) ≤ (m + 1)³` qubits plus locations. -/
   card_loc_le : Fintype.card X.circ.Loc ≤ Fintype.card O + Fintype.card O ^ 2
-
-/-- A preparation fit for a tower on `m` output qubits has at most `2 m + m²` qubits plus
-locations. -/
-theorem OutCirc.IsTowerPrep.card_le {Out O : Type} [Fintype O] {X : OutCirc Out O}
-    (hX : X.IsTowerPrep) : Fintype.card X.circ.Q + Fintype.card X.circ.Loc ≤
-      2 * Fintype.card O + Fintype.card O ^ 2 := by
-  have := hX.card_q_le
-  have := hX.card_loc_le
-  omega
 
 /-- **The preparation of a CSS state is fit for a tower** (`cssState_wellFormed`,
 `cssState_out_mem`, `cssState_not_isMeas`, `card_cssState_q`, `card_cssState_loc_le`). -/
@@ -274,7 +227,7 @@ theorem pow_mul_half_pow_towerLevel_le (β : ℕ) {N : ℕ} (hN : 1 ≤ N) :
   calc (N : ℝ) ^ β * N = (N : ℝ) ^ (β + 1) := (pow_succ _ _).symm
     _ ≤ _ := hpow'
 
-/-! ### The Steane unencoding tower -/
+/-! ### The Steane gadgets -/
 
 namespace Steane
 
@@ -300,51 +253,6 @@ theorem steaneUnenc_sizeConst : steaneUnenc.sizeConst = 391 := by
   have hU : Fintype.card steaneUnenc.UAnc = 1 := Fintype.card_unit
   rw [Gadgets.Unenc.sizeConst, hB, hG, hE, hU, card_steaneUnenc_loc, steane_rectBound]
   norm_num
-
-/-- The Steane unencoding tower at level `n`: qubits plus locations at most
-`(|Q₀| + |Loc₀|) 391 ^ n`. -/
-theorem card_lev_le {Out O : Type} [Fintype O] [DecidableEq O] (X : OutCirc Out O) (n : ℕ) :
-    Fintype.card (steaneUnenc.lev X n).circ.Q + Fintype.card (steaneUnenc.lev X n).circ.Loc ≤
-      (Fintype.card X.circ.Q + Fintype.card X.circ.Loc) * 391 ^ n := by
-  rw [← steaneUnenc_sizeConst]
-  exact steaneUnenc.card_lev_le X n
-
-/-- **The size of the Steane unencoding tower of a preparation fit for a tower** at the level
-`towerLevel β N`: for a preparation on `m` output qubits, at most
-`(2 m + m²) (2 ((β + 1) ⌈log₂ N⌉ + 1)) ^ 9` qubits plus locations, quadratic in `m` and
-polylogarithmic in `N` (Gottesman `arXiv:1310.2984v3`, Sections 6–7: the ancilla factory is
-`o(k)`). -/
-theorem card_lev_le_of_isTowerPrep {Out O : Type} [Fintype O] [DecidableEq O]
-    {X : OutCirc Out O} (hX : X.IsTowerPrep) (β N : ℕ) :
-    Fintype.card (steaneUnenc.lev X (towerLevel β N)).circ.Q +
-        Fintype.card (steaneUnenc.lev X (towerLevel β N)).circ.Loc ≤
-      (2 * Fintype.card O + Fintype.card O ^ 2) * (2 * ((β + 1) * Nat.clog 2 N + 1)) ^ 9 := by
-  refine (card_lev_le X (towerLevel β N)).trans (Nat.mul_le_mul hX.card_le ?_)
-  calc 391 ^ towerLevel β N ≤ (2 ^ 9) ^ towerLevel β N :=
-        Nat.pow_le_pow_left (by norm_num) _
-    _ = (2 ^ towerLevel β N) ^ 9 := by rw [← pow_mul, ← pow_mul, mul_comm]
-    _ ≤ (2 * ((β + 1) * Nat.clog 2 N + 1)) ^ 9 :=
-        Nat.pow_le_pow_left (two_pow_towerLevel_le β N) _
-
-/-- The qubits of the Steane unencoding tower of a CSS-state preparation on `m` qubits at the
-level `towerLevel β N`: at most `(2 m + m²) (2 ((β + 1) ⌈log₂ N⌉ + 1)) ^ 9`. -/
-theorem card_lev_cssState_q_le {R : Type} [Fintype R] [DecidableEq R] (V : LinearCode F2 R)
-    (β N : ℕ) :
-    Fintype.card (steaneUnenc.lev (cssState V) (towerLevel β N)).circ.Q ≤
-      (2 * Fintype.card R + Fintype.card R ^ 2) * (2 * ((β + 1) * Nat.clog 2 N + 1)) ^ 9 :=
-  (Nat.le_add_right _ _).trans (card_lev_le_of_isTowerPrep (cssState_isTowerPrep V) β N)
-
-/-- **The ancilla pair of a teleported gate on a code of `N` qubits** (a CSS state on two blocks,
-such as `cssGate`): its Steane unencoding tower at the level `towerLevel β N` has at most
-`(4 N + 4 N²) (2 ((β + 1) ⌈log₂ N⌉ + 1)) ^ 9` qubits, `O(N² (log N) ^ 9)`. -/
-theorem card_lev_cssState_pair_q_le {Q : Type} [Fintype Q] [DecidableEq Q]
-    (V : LinearCode F2 (Q ⊕ Q)) (β : ℕ) :
-    Fintype.card (steaneUnenc.lev (cssState V) (towerLevel β (Fintype.card Q))).circ.Q ≤
-      (4 * Fintype.card Q + 4 * Fintype.card Q ^ 2) *
-        (2 * ((β + 1) * Nat.clog 2 (Fintype.card Q) + 1)) ^ 9 := by
-  refine (card_lev_cssState_q_le V β _).trans (le_of_eq ?_)
-  rw [Fintype.card_sum]
-  ring
 
 end Steane
 

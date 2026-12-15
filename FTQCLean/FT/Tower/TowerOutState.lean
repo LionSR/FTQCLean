@@ -9,7 +9,7 @@ import FTQCLean.FT.Tower.UnencodeMarginal
 # The output state of a faulted circuit with designated output qubits
 
 For a circuit with designated output qubits (such as a tower of preparation and unencoding,
-`Gadgets.Unenc.lev`) and Pauli faults `F` at its locations, this file defines the unnormalized
+`Gadgets.Unenc.levW`) and Pauli faults `F` at its locations, this file defines the unnormalized
 state of the output qubits left by the branches of the noisy circuit whose measurement record is
 `s'` (`OutCirc.towerOut`): the sum over these branches of the noisy branch states, traced onto the
 output qubits. Its trace is the probability of the noisy record `s'`.

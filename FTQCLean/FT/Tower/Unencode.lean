@@ -22,7 +22,9 @@ the bottom level: one step of unencoding (`Gadgets.Unenc.step`) encodes a circui
 output qubits once and decodes the block of every output qubit to one physical qubit, and the
 circuit of level `n` is `n` such steps from the logical circuit (`Gadgets.Unenc.lev`). It is the
 level-`n` compilation of the logical circuit followed by the decodings of the levels
-`n - 1, …, 0`, with every step a circuit to which one level reduction applies.
+`n - 1, …, 0`, with every step a circuit to which one level reduction applies. The tower of the
+protocols completes every level with wait locations, the storage steps of Gottesman's model
+(line 95), before the next step (`Gadgets.Unenc.levW`, `FT/Tower/WaitTowerLev.lean`).
 
 ## Main definitions
 
@@ -261,10 +263,6 @@ noncomputable def step (X : OutCirc Out O) : OutCirc Out O where
     have h' := Prod.mk.inj ((Frag.glueMap (stepInp X) U.copyInp).injective h)
     exact h'.1⟩
 
-theorem step_frag (X : OutCirc Out O) :
-    (U.step X).circ.frag =
-      Frag.glue (G.compile X.circ).frag (Frag.par O U.frag) (stepInp X) U.copyInp := rfl
-
 theorem step_out (X : OutCirc Out O) (o : O) :
     (U.step X).out o = .inr (o, .inr U.out) := by
   change Frag.glueFun (stepInp X) U.copyInp (o, .inr U.out) = _
@@ -280,8 +278,6 @@ qubits, and `n` steps of unencoding. The step of level `n + 1` encodes the whole
 noncomputable def lev (X : OutCirc Out O) : ℕ → OutCirc Out O
   | 0 => X
   | n + 1 => U.step (lev X n)
-
-theorem lev_succ (X : OutCirc Out O) (n : ℕ) : U.lev X (n + 1) = U.step (U.lev X n) := rfl
 
 end Unenc
 

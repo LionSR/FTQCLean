@@ -22,9 +22,9 @@ use (`Gadgets.Unenc.WaitTower`): the tracking rule, the bad region and the failu
 fault paths, the bad families of the locations of the base circuit and of the output qubits, the
 locations of the output qubits, and the qubits that belong to each output qubit. The three
 operations are the base circuit (`WaitTower.base`), one step of unencoding (`WaitTower.step`,
-with the data of the level built as for `Gadgets.Unenc.lev` in `FT/Tower/UnencodeBad.lean` and
-`FT/Tower/UnencodeSoundLevel.lean`), and padding with waits (`WaitTower.pad`, with the data read
-through the map `Sum.elim id own` that sends a wait to its owner).
+with the data of the step from `FT/Tower/UnencodeBad.lean` and `FT/Tower/UnencodeSoundLevel.lean`),
+and padding with waits (`WaitTower.pad`, with the data read through the map `Sum.elim id own` that
+sends a wait to its owner).
 
 The invariants (`WaitTower.IsSound`) are those of one level of unencoding: well-formedness, the
 hypotheses on the output qubits, soundness of unencoding, the residuals of `Z`-type input errors,
@@ -56,8 +56,8 @@ step of unencoding and by padding. The pad data is abstract here: no schedule is
 
 **Scope restriction (unencoding semantics):** the hypotheses of soundness of unencoding are
 those recorded in `docs/paper-gaps/gottesman_unencoding.tex`, as for
-`Gadgets.Unenc.isUnencodingSound_lev_of_base`; padding further asks that every wait act on a
-qubit of its owner, that no owner be a measurement and that the padded fragment be well formed.
+`Gadgets.Unenc.IsUnencodingSound.step`; padding further asks that every wait act on a qubit of
+its owner, that no owner be a measurement and that the padded fragment be well formed.
 -/
 
 open Finset PauliFrame CircuitMemory

@@ -10,7 +10,7 @@ import FTQCLean.FT.Tower.Tableau.Gadgets
 /-!
 # Finite criteria for the certificates of a decoding gadget
 
-The unencoding tower (`Gadgets.Unenc.ancillaQuality_lev_of_base`) takes three certificates on a
+The unencoding tower (`Gadgets.Unenc.isSound_levW`) takes three certificates on a
 decoding gadget `U` and one hypothesis `h0` on the logical circuit (Gottesman `arXiv:1310.2984v3`,
 Section 6, lines 441–502). This file reduces each of them to checks on finitely many vectors, in
 the form that a tableau or bit-mask simulation of a concrete gadget can decide.
@@ -224,8 +224,8 @@ variable {Out O : Type} (X : OutCirc Out O)
 
 /-- **The hypothesis at level `0` from single-qubit `Z` errors** (Gottesman `1310.2984v3`,
 Section 6, lines 441–502): the final error of a `Z`-type input error is the sum of those of its
-single-qubit components, so the hypothesis `h0` of `Gadgets.Unenc.ancillaQuality_lev_of_base`
-holds for a subspace `Sp` of Pauli errors once it holds for every input error `zAt q`. -/
+single-qubit components, so the hypothesis `h0` of `Gadgets.Unenc.isSound_levW` holds for a
+subspace `Sp` of Pauli errors once it holds for every input error `zAt q`. -/
 theorem comap_outFrame_mem_of_zAt {Sp : Submodule F2 (Symp O F2)}
     (h : ∀ q, Symp.comap X.out (X.circ.frag.outFrame (zAt q) 0) ∈ Sp) :
     ∀ v : Symp X.circ.Q F2, Symp.x v = 0 →

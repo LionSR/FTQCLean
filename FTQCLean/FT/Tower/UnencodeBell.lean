@@ -8,10 +8,10 @@ import FTQCLean.FT.Tower.UnencodeCriteria
 /-!
 # The hypothesis at level `0` for an encoded Bell pair
 
-The unencoding tower (`Gadgets.Unenc.ancillaQuality_lev_graphStab`) yields ancilla pairs of
-`CircuitMemory.AncillaQuality` modulo a subspace of Pauli errors on two blocks, once the logical
-circuit `X` satisfies the hypothesis `h0`: the final error on the outputs of every `Z`-type input
-error lies in that subspace (Gottesman, `arXiv:1310.2984v3`, Section 6, lines 441–502). This file
+The unencoding tower (`Gadgets.Unenc.isSound_levW`) is sound modulo a subspace of Pauli errors
+on two blocks once the logical circuit `X` satisfies the hypothesis `h0`: the final error on the
+outputs of every `Z`-type input error lies in that subspace (Gottesman, `arXiv:1310.2984v3`,
+Section 6, lines 441–502). This file
 gives a sufficient criterion for `h0` that an instance can check, and the linear algebra of the
 encoded Bell pair of a CSS code. A `Z`-type input error propagates through a Clifford circuit to
 a Pauli operator with both `X` and `Z` parts; both parts are kept. The reduction of `h0` for a
