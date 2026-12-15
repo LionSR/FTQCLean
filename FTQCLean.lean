@@ -1577,6 +1577,7 @@ import FTQCLean.FT.Tower.MagicCompiled
 import FTQCLean.FT.Tower.MagicCompiledRealized
 import FTQCLean.FT.Tower.MagicInject
 import FTQCLean.FT.Tower.MagicInjectTower
+import FTQCLean.FT.Tower.MagicJunction
 import FTQCLean.FT.Tower.MagicLocal
 import FTQCLean.FT.Tower.MagicRealize
 import FTQCLean.FT.Tower.MagicTower

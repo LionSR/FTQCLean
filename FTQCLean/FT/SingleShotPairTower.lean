@@ -25,10 +25,12 @@ quality statement, so that the single-shot engine can take ancilla pairs from an
   in the bad region of the gadget modulo `Sp`; below the threshold `θ` the bad family of every
   output qubit has enumerator at most `c p` at rate `p`, and under local stochastic fault paths of
   rate `p` the failure event has probability at most `φ p`.
+* `FTQCLean.Tower.Steane.pairThreshold`: the threshold `1 / (2 C(A, 2))` of the Steane towers.
 * `FTQCLean.Tower.Steane.steanePT`: the Steane tower of level `n` over a preparation `X`.
 
 ## Main statements
 
+* `FTQCLean.Tower.PairTower.Quality.mono`: the quality is monotone in its parameters.
 * `FTQCLean.Tower.Steane.steanePT_quality`: the Steane tower has this quality with threshold
   `1 / (2 C(A, 2))`, constant `40` and failure probability `|X| p (C(A, 2) p) ^ (2 ^ n - 1)`,
   modulo every subspace `Sp` that contains the images of the `Z`-type input errors of `X`.
@@ -78,7 +80,37 @@ structure PairTower.Quality (Z : PairTower Out P)
     {p : ℝ}, (∀ ω, 0 ≤ μ ω) → 0 ≤ p → p ≤ θ → IsLocalStochasticSet μ Φ p →
       ∑ ω with fail (Φ ω), μ ω ≤ φ p
 
+omit [DecidableEq P] in
+/-- **The quality is monotone**: it holds for a larger subspace, a smaller threshold, a larger
+constant and a larger failure bound on the rates `0 ≤ p ≤ θ'`. -/
+theorem PairTower.Quality.mono {Z : PairTower Out P}
+    {Sp Sp' : Submodule F2 ((P ⊕ P) ⊕ (P ⊕ P) → F2)} {fail : Finset Z.out.circ.Loc → Prop}
+    [DecidablePred fail] {θ θ' c c' : ℝ} {φ φ' : ℝ → ℝ} (h : Z.Quality Sp fail θ c φ)
+    (hSp : Sp ≤ Sp') (hθ : θ' ≤ θ) (hc : c ≤ c') (hφ : ∀ p, 0 ≤ p → p ≤ θ' → φ p ≤ φ' p) :
+    Z.Quality Sp' fail θ' c' φ' where
+  sound Φ F hF hf s hs := by
+    obtain ⟨x, hx, hP⟩ := h.sound Φ F hF hf s hs
+    exact ⟨x, Submodule.comap_mono hSp hx, hP⟩
+  enumerator_bad_le o p hp hpθ :=
+    (h.enumerator_bad_le o hp (hpθ.trans hθ)).trans (mul_le_mul_of_nonneg_right hc hp)
+  fail_le hμ hp hpθ hΦ := (h.fail_le hμ hp (hpθ.trans hθ) hΦ).trans (hφ _ hp hpθ)
+
 namespace Steane
+
+/-- **The threshold of the Steane towers**, `1 / (2 C(A, 2))` with `A` the size of an extended
+rectangle of the Steane gadgets: below it `C(A, 2) p ≤ 1/2`. -/
+noncomputable def pairThreshold : ℝ :=
+  1 / (2 * (steane.exRecBound.choose 2 : ℝ))
+
+/-- Below the threshold the Steane tower contracts: `levelRatio 1 p ≤ 1/2`. -/
+theorem levelRatio_le_of_le_pairThreshold {p : ℝ} (hp : p ≤ pairThreshold) :
+    steane.levelRatio 1 p ≤ 1 / 2 := by
+  rw [pairThreshold, cast_choose_exRecBound] at hp
+  have e : steane.levelRatio 1 p = (steane.exRecBound.choose 2 : ℝ) * p := by
+    simp only [Gadgets.levelRatio, pow_one]
+  rw [e, cast_choose_exRecBound]
+  rw [le_div_iff₀ (by norm_num)] at hp
+  linarith
 
 /-- **The Steane tower of level `n`** over the preparation `X` of a pair: the circuit
 `steaneUnenc.lev X n`, its tracking rule `steaneUnenc.frLev` with the majority rules of the
@@ -102,20 +134,12 @@ theorem steanePT_quality {X : OutCirc Out (P ⊕ P)} (hX : X.circ.frag.WellForme
     (n : ℕ) {Sp : Submodule F2 ((P ⊕ P) ⊕ (P ⊕ P) → F2)}
     (h0 : ∀ v : Symp X.circ.Q F2, Symp.x v = 0 →
       pairSymp (Symp.comap X.out (X.circ.frag.outFrame v 0)) ∈ Sp) :
-    (steanePT X n).Quality Sp (steaneUnenc.fail 1 X n)
-      (1 / (2 * (steane.exRecBound.choose 2 : ℝ))) 40
+    (steanePT X n).Quality Sp (steaneUnenc.fail 1 X n) pairThreshold 40
       (fun p => Fintype.card X.circ.Loc * (p * steane.levelRatio 1 p ^ (2 ^ n - 1))) := by
-  have hc : ∀ {p : ℝ}, p ≤ 1 / (2 * (steane.exRecBound.choose 2 : ℝ)) →
-      steane.levelRatio 1 p ≤ 1 / 2 := fun {p} hp => by
-    rw [cast_choose_exRecBound] at hp
-    have e : steane.levelRatio 1 p = (steane.exRecBound.choose 2 : ℝ) * p := by
-      simp only [Gadgets.levelRatio, pow_one]
-    rw [e, cast_choose_exRecBound]
-    rw [le_div_iff₀ (by norm_num)] at hp
-    linarith
-  refine ⟨?_, fun o p hp hθ => enumerator_unencodeGadget_bad_le X n o hp (hc hθ),
+  refine ⟨?_, fun o p hp hθ =>
+      enumerator_unencodeGadget_bad_le X n o hp (levelRatio_le_of_le_pairThreshold hθ),
     fun hμ0 hp hθ hΦ => steaneUnenc.prob_fail_le 1 X hμ0 n hp hΦ le_rfl
-      ((hc hθ).trans (by norm_num))⟩
+      ((levelRatio_le_of_le_pairThreshold hθ).trans (by norm_num))⟩
   exact (steaneUnenc.isUnencodingSound_lev_of_base 1 X steaneCertificate.isFT
     steaneCertificate.dist steaneCertificate.frameLogical steaneCertificate.tracked
     steaneUnenc_isDecoding steaneCertificate.wellFormed steaneUnenc_isWellFormed hX hXout

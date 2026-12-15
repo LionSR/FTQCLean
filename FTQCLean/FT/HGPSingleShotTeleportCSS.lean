@@ -16,15 +16,15 @@ operators) this action is `cssFrame Lx Lz`, the ancilla pair is the CSS state `c
 blocks, and the subspace of its residual errors is the graph subspace of the correction.
 
 `SingleShotCSSFamily.staggered_overhead_tele_frame` of
-`FTQCLean/FT/HGPSingleShotTeleportFrame.lean` holds for arbitrary corrections `Γ k`, ancilla
-preparations `X k` and pair subspaces `Sp k`, under five hypotheses on them (`Γ k` preserves the
-stabilizers and the vectors of zero syndrome, `X k` is fit for a tower, `Sp k` lies in the graph
-subspace of `Γ k`, and the `Z`-type input errors of `X k` propagate into `Sp k`). This file fixes
-these data to those of a logical CSS gate (`SingleShotCSS.HGPCSSGate`), with `X k` the
-preparation `cssState` of its ancilla code, and discharges the five hypotheses
-(`SingleShotCSS.TeleFrameBound.teleCSSBound`), so that the capstone is stated for chains of
-logical CSS gates with no hypothesis on the corrections
-(`SingleShotCSSFamily.staggered_overhead_tele_css`).
+`FTQCLean/FT/HGPSingleShotTeleportFrame.lean` holds for arbitrary corrections `Γ k`, towers of
+the quality of the Steane towers and pair subspaces `Sp k`, under hypotheses on them (`Γ k`
+preserves the stabilizers and the vectors of zero syndrome, `Sp k` lies in the graph subspace of
+`Γ k`, and tower `k` has its quality modulo `Sp k`). This file fixes these data to those of a
+logical CSS gate (`SingleShotCSS.HGPCSSGate`), with the Steane tower over the preparation
+`cssState` of its ancilla code, and discharges the hypotheses
+(`SingleShotCSS.TeleFrameBound.teleCSSBound`; the quality by `SingleShotCSS.quality_steanePT`),
+so that the capstone is stated for chains of logical CSS gates with no hypothesis on the
+corrections (`SingleShotCSSFamily.staggered_overhead_tele_css`).
 
 The identity (a memory step, or a move of the data to a fresh block) and the logical
 controlled-NOT between two logical qubits of one block are logical CSS gates
@@ -177,7 +177,8 @@ open Classical in
 of `Nt` teleported gates on `B` blocks of `hgp H H` with `T` rounds, every set `fin` of final
 read-outs, all schedules and stopped decoders, every physical circuit `Λ` with spreads of sizes
 at most `s` and multiplicities at most `K'`, every sequence `G` of logical CSS gates, every law
-`w` local stochastic of rate `p` and every adversary `κ'`: when step `k` teleports through the
+`w` local stochastic of rate `p` and every adversary `κ'` given the fault path and the ideal
+records of the towers: when step `k` teleports through the
 ancilla pair of `G k` (the CSS state `(G k).anc` prepared in a Steane tower of level `ℓ`),
 placed by the chain, the probability that the run is not correct at the level of Pauli frames
 for the corrections `(G k).frame` (`TeleFrameGood`) is at most `ε`. -/
@@ -202,9 +203,10 @@ def TeleCSSBound (H : Matrix κ ι F2) (S T B s K' ℓ Nt : ℕ) (p ε : ℝ) : 
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ), IsLocalStochastic w (fun _ => p) →
   ∀ (κ' : Finset (JointLoc (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
+      TowerRec (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ) →
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
         TowerChoice (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ) → ℝ),
-    (∀ Ψ x, 0 ≤ κ' Ψ x) → (∀ Ψ, ∑ x, κ' Ψ x = 1) →
+    (∀ Ψ r x, 0 ≤ κ' Ψ r x) → (∀ Ψ r, ∑ x, κ' Ψ r x = 1) →
     (∑ ω : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
           (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
@@ -219,21 +221,25 @@ def TeleCSSBound (H : Matrix κ ι F2) (S T B s K' ℓ Nt : ℕ) (p ε : ℝ) : 
             supportedRep (G k).pairStab
               (towerAnc (fun k => cssState (G k).anc) (fun _ => ℓ) ω k)
               (pairRegion (towerReg (fun k => cssState (G k).anc) (fun _ => ℓ) ω k))),
-        jointWeight w κ' ω) ≤ ε
+        jointWeightRec w κ' ω) ≤ ε
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The frame-level bound for logical CSS gates**: `TeleFrameBound` with `Γ k = (G k).frame`,
-`X k = cssState (G k).anc` and `Sp k = (G k).pairStab`, whose five hypotheses hold for logical
-CSS gates (`HGPCSSGate.frame_mem_hgpSympStab`, `HGPCSSGate.hgpSympCheck_frame`,
-`cssState_isTowerPrep`, `le_rfl`, `HGPCSSGate.h0`). -/
+/-- **The frame-level bound for logical CSS gates**: `TeleFrameBound` for the Steane towers of
+quality `steaneTowerFail` at level `ℓ`, with `Γ k = (G k).frame`, the towers over
+`cssState (G k).anc` and `Sp k = (G k).pairStab`, whose hypotheses hold for logical CSS gates
+(`HGPCSSGate.frame_mem_hgpSympStab`, `HGPCSSGate.hgpSympCheck_frame`, `le_rfl`, and
+`quality_steanePT` with `cssState_isTowerPrep` and `HGPCSSGate.h0`). -/
 theorem TeleFrameBound.teleCSSBound {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : ℝ}
-    (h : TeleFrameBound H S T B s K' ℓ Nt p ε) : TeleCSSBound H S T B s K' ℓ Nt p ε := by
+    (h : TeleFrameBound H S T B s K' Nt Steane.pairThreshold 40
+      (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) :
+    TeleCSSBound H S T B s K' ℓ Nt p ε := by
   intro C fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ G w hw κ' hκ0 hκ1
   exact h C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ (fun k => (G k).frame)
     (fun k => (G k).frame_mem_hgpSympStab) (fun k => (G k).hgpSympCheck_frame)
-    (fun k => cssState (G k).anc) (fun k => cssState_isTowerPrep _) (fun k => (G k).pairStab)
-    (fun _ => le_rfl) (fun k => (G k).h0) w hw κ' hκ0 hκ1
+    (fun k => Steane.steanePT (cssState (G k).anc) ℓ) (fun k => (G k).pairStab) (fun _ => le_rfl)
+    (fun k => Steane.steaneUnenc.fail 1 (cssState (G k).anc) ℓ)
+    (fun k => quality_steanePT (cssState_isTowerPrep _) ℓ (G k).h0) w hw κ' hκ0 hκ1
 
 end SingleShotCSS
 
@@ -270,7 +276,8 @@ a number `B` of blocks with
   `T ≤ A W ^ β` single-shot rounds, whose step `k` teleports through the ancilla pair of `G k`
   prepared in its Steane tower, fails to be correct at the level of Pauli frames
   (`TeleFrameGood`) with probability at most `ε` under every adversarial local stochastic law of
-  rate `p` on the locations of the engine, the read-out and the towers (`TeleCSSBound`).
+  rate `p` on the locations of the engine, the read-out and the towers, with an adversary that
+  sees the fault path and the ideal records of the towers (`TeleCSSBound`).
 
 No hypothesis on the corrections, the ancilla codes or the pair subspaces remains: they are those
 of the gates `G k` (`TeleFrameBound.teleCSSBound`).

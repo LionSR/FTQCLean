@@ -28,8 +28,8 @@ ancilla error and the bad region of a tower used are those of the full sample at
 * `ConstantOverheadJointNoise.toLeft_pull`: the faulty circuit locations are unchanged.
 * `ConstantOverheadJointNoise.towerPath_pull`, `ConstantOverheadJointNoise.towerFault_pull`:
   the fault path and the faults of tower `c` of the subfamily are those of tower `π c`.
-* `SingleShotCirc.towerAnc_pull`, `SingleShotCirc.towerReg_pull`: the same for the unencoded
-  ancilla error and the bad region of a Steane tower.
+* `SingleShotCirc.pairTowerAnc_pull`, `SingleShotCirc.pairTowerReg_pull`: the same for the
+  unencoded ancilla error and the bad region of a tower.
 -/
 
 open Finset
@@ -84,22 +84,20 @@ namespace SingleShotCirc
 
 open ConstantOverheadJointNoise FTQCLean.Tower
 
-variable {Out P : Type} [Fintype P] [DecidableEq P] {N M : ℕ} {α C : Type*}
-  (X : Fin N → OutCirc Out (P ⊕ P)) (n : Fin N → ℕ) (π : Fin M ↪ Fin N)
-  (ω : JointSampleOf (steaneTowers X n) α C)
+variable {Out P : Type} {N M : ℕ} {α C : Type*}
+  (Z : Fin N → PairTower Out P) (π : Fin M ↪ Fin N) (ω : JointSampleOf (towerCircs Z) α C)
 
-/-- The unencoded ancilla error of tower `c` of a subfamily of Steane towers is that of tower
-`π c`. -/
-@[simp] theorem towerAnc_pull (c : Fin M) :
-    towerAnc (fun c => X (π c)) (fun c => n (π c)) (ω.pull π) c = towerAnc X n ω (π c) := by
-  simp only [towerAnc]
+/-- The unencoded ancilla error of tower `c` of a subfamily of towers is that of tower `π c`. -/
+@[simp] theorem pairTowerAnc_pull (c : Fin M) :
+    pairTowerAnc (fun c => Z (π c)) (ω.pull π) c = pairTowerAnc Z ω (π c) := by
+  simp only [pairTowerAnc]
   rw [towerFault_pull π ω c]
   rfl
 
-/-- The bad region of tower `c` of a subfamily of Steane towers is that of tower `π c`. -/
-@[simp] theorem towerReg_pull (c : Fin M) :
-    towerReg (fun c => X (π c)) (fun c => n (π c)) (ω.pull π) c = towerReg X n ω (π c) := by
-  simp only [towerReg]
+/-- The bad region of tower `c` of a subfamily of towers is that of tower `π c`. -/
+@[simp] theorem pairTowerReg_pull [Fintype P] (c : Fin M) :
+    pairTowerReg (fun c => Z (π c)) (ω.pull π) c = pairTowerReg Z ω (π c) := by
+  simp only [pairTowerReg]
   rw [towerPath_pull π ω c]
 
 end SingleShotCirc

@@ -19,16 +19,10 @@ they bound the worst case:
   holds for fault values that are arbitrary functions of a sample of any probability space whose
   faulty set is local stochastic, such as functions of the records of the engine
   (`SingleShotCirc.CompositeFailBound.sum_fail_le_of_isLocalStochasticSet`);
-* for the teleportation circuits with tower-prepared pairs, the fault values of the engine and of
-  the towers may be arbitrary functions of a sample of any probability space with a local
-  stochastic fault path, the ideal records of the towers being independent of that sample
-  (`SingleShotCSS.TeleTowerBound.sum_fail_le_of_isLocalStochasticSet`).
-
-The second statement does not let the fault values depend on the ideal records of the towers: the
-failure event of `SingleShotCSS.TeleTowerBound` involves the ideal records through the residual
-errors of the towers, and its adversary sees only the fault path. For the engine with ancillas from
-towers, `SingleShotCirc.CompositeFailBound.sum_exists_engine_fail_le` bounds the samples on which
-some engine values fail, under a kernel that sees the ideal records.
+* for the teleportation circuits with ancilla pairs from towers, the fault values of the engine
+  and of the towers may be arbitrary functions of a sample of any probability space with a local
+  stochastic fault path and of the ideal records of the towers, drawn independently of that
+  sample (`SingleShotCSS.TeleTowerBound.sum_fail_le_of_isLocalStochasticSet`).
 
 ## Main statements
 
@@ -42,7 +36,7 @@ open Finset Matrix Relation SingleShot SingleShotPerc ConstantOverheadCircuit Si
   SingleShotBlocks HGPSSF FTQCLean ExtractionSchedule SingleShotSpace CircuitMemory
   ConstantOverheadJointNoise SmallSetFlip
 
-open FTQCLean.Tower (OutCirc)
+open FTQCLean.Tower (PairTower)
 
 namespace SingleShotCirc
 
@@ -136,41 +130,46 @@ namespace SingleShotCSS
 
 variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
 
-/-- **A bound for every kernel of choices given the fault path is a bound for choices that are
-functions of a sample** (Gottesman `arXiv:1310.2984v3`, Section 2, lines 95–125). Let an event
-`Ev` of a fault path, a choice and an independent record have probability at most `ε` under the
-law `w Ψ · κ Ψ y · rec r` for every kernel `κ`. On a finite space with weights `μ ≥ 0` whose
-pushforward along the fault path `Φ` is `w`, let the choice `x a` be any function of the sample
-`a`, and the record be independent of `a` with law `rec`. Then `Ev` has probability at most
-`ε`: each fault path is charged at the worst choice. -/
+/-- **A bound for every kernel of choices given the fault path and the record is a bound for
+choices that are functions of a sample and the record** (Gottesman `arXiv:1310.2984v3`,
+Section 2, lines 95–125). Let an event `Ev` of a fault path, a choice and an independent record
+have probability at most `ε` under the law `w Ψ · κ Ψ r y · rec r` for every kernel `κ`. On a
+finite space with weights `μ ≥ 0` whose pushforward along the fault path `Φ` is `w`, let the
+choice `x a r` be any function of the sample `a` and of the record `r`, the record being
+independent of `a` with law `rec`. Then `Ev` has probability at most `ε`: each fault path and
+record are charged at the worst choice. -/
 theorem sum_fun_le_of_forall_kernel {L Y R Ω : Type*} [Fintype L] [DecidableEq L] [Fintype Y]
     [Nonempty Y] [Fintype R] [Fintype Ω] {w : Finset L → ℝ} {rec : R → ℝ}
     (Ev : (Finset L × Y) × R → Prop) [DecidablePred Ev] {ε : ℝ}
-    (hb : ∀ κ' : Finset L → Y → ℝ, (∀ Ψ y, 0 ≤ κ' Ψ y) → (∀ Ψ, ∑ y, κ' Ψ y = 1) →
-      ∑ ω with Ev ω, w ω.1.1 * κ' ω.1.1 ω.1.2 * rec ω.2 ≤ ε)
+    (hb : ∀ κ' : Finset L → R → Y → ℝ, (∀ Ψ r y, 0 ≤ κ' Ψ r y) → (∀ Ψ r, ∑ y, κ' Ψ r y = 1) →
+      ∑ ω with Ev ω, w ω.1.1 * κ' ω.1.1 ω.2 ω.1.2 * rec ω.2 ≤ ε)
     {μ : Ω → ℝ} (hμ0 : ∀ a, 0 ≤ μ a) (Φ : Ω → Finset L)
-    (hw : ∀ Ψ, w Ψ = ∑ a with Φ a = Ψ, μ a) (x : Ω → Y) :
-    ∑ a, ∑ r with Ev ((Φ a, x a), r), μ a * rec r ≤ ε := by
+    (hw : ∀ Ψ, w Ψ = ∑ a with Φ a = Ψ, μ a) (x : Ω → R → Y) :
+    ∑ a, ∑ r with Ev ((Φ a, x a r), r), μ a * rec r ≤ ε := by
   classical
-  set g : Finset L → Y → ℝ := fun Ψ y => ∑ r with Ev ((Ψ, y), r), rec r with hg
-  have hf : ∀ Ψ, ∃ y, ∀ y', g Ψ y' ≤ g Ψ y := fun Ψ => by
-    obtain ⟨y, -, hy⟩ := exists_max_image univ (g Ψ) univ_nonempty
+  set g : Finset L → R → Y → ℝ := fun Ψ r y => if Ev ((Ψ, y), r) then rec r else 0 with hg
+  have hf : ∀ Ψ r, ∃ y, ∀ y', g Ψ r y' ≤ g Ψ r y := fun Ψ r => by
+    obtain ⟨y, -, hy⟩ := exists_max_image univ (g Ψ r) univ_nonempty
     exact ⟨y, fun y' => hy y' (mem_univ _)⟩
   choose f hf using hf
-  have h1 := hb (fun Ψ y => if y = f Ψ then 1 else 0) (fun _ _ => by positivity)
-    (fun Ψ => by simp)
-  have hL : ∑ ω with Ev ω, w ω.1.1 * (if ω.1.2 = f ω.1.1 then (1 : ℝ) else 0) * rec ω.2 =
-      ∑ Ψ, w Ψ * g Ψ (f Ψ) := by
+  have h1 := hb (fun Ψ r y => if y = f Ψ r then 1 else 0) (fun _ _ _ => by positivity)
+    (fun Ψ r => by simp)
+  have hL : ∑ ω with Ev ω, w ω.1.1 * (if ω.1.2 = f ω.1.1 ω.2 then (1 : ℝ) else 0) * rec ω.2 =
+      ∑ Ψ, w Ψ * ∑ r, g Ψ r (f Ψ r) := by
     rw [sum_filter, Fintype.sum_prod_type, Fintype.sum_prod_type]
     refine sum_congr rfl fun Ψ _ => ?_
-    rw [Fintype.sum_eq_single (f Ψ) fun y hy => sum_eq_zero fun r _ => by simp [hy]]
-    simp only [hg, sum_filter, mul_sum]
-    exact sum_congr rfl fun r _ => by split_ifs <;> simp
-  calc ∑ a, ∑ r with Ev ((Φ a, x a), r), μ a * rec r = ∑ a, μ a * g (Φ a) (x a) := by
-        simp only [hg, mul_sum]
-    _ ≤ ∑ a, μ a * g (Φ a) (f (Φ a)) :=
-        sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (hf _ _) (hμ0 a)
-    _ = ∑ Ψ, w Ψ * g Ψ (f Ψ) := by
+    rw [Finset.sum_comm, mul_sum]
+    refine sum_congr rfl fun r _ => ?_
+    rw [Fintype.sum_eq_single (f Ψ r) fun y hy => by simp [hy]]
+    simp only [hg, ↓reduceIte]
+    split_ifs <;> simp
+  calc ∑ a, ∑ r with Ev ((Φ a, x a r), r), μ a * rec r = ∑ a, μ a * ∑ r, g (Φ a) r (x a r) := by
+        refine sum_congr rfl fun a _ => ?_
+        rw [sum_filter, mul_sum]
+        exact sum_congr rfl fun r _ => by simp only [hg]; split_ifs <;> simp
+    _ ≤ ∑ a, μ a * ∑ r, g (Φ a) r (f (Φ a) r) :=
+        sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (sum_le_sum fun r _ => hf _ _ _) (hμ0 a)
+    _ = ∑ Ψ, w Ψ * ∑ r, g Ψ r (f Ψ r) := by
         rw [← Finset.sum_fiberwise univ Φ]
         refine sum_congr rfl fun Ψ _ => ?_
         rw [hw, sum_mul]
@@ -180,21 +179,18 @@ theorem sum_fun_le_of_forall_kernel {L Y R Ω : Type*} [Fintype L] [DecidableEq 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 open Classical in
-/-- **The tower-and-extraction bound holds for fault values that are functions of a sample
-independent of the ideal tower records** (Gottesman `arXiv:1310.2984v3`, Section 2, lines 95–125,
-and Theorem `thm:main`). Under `TeleTowerBound H S T B s K' Vd ℓ Nt p ε`, fix the data of the bound
-as in its statement. On a finite probability space `(Ω, μ)` let `Φ a` be the fault path of all
-locations (engine, read-out and towers), local stochastic of rate `p`, and let `x a` be the error
-vectors of the engine and the Pauli faults of the towers, any function of the sample `a`; the
-ideal records `r` of the towers are drawn independently of `a` with their law `recWeight`. Then
-the probability that some tower fails or the block circuit fails on the run with some injected
-errors supported in the placed bad regions of the towers is at most `ε`.
-
-The choices `x a` may not depend on the ideal records `r`: the failure event involves `r`
-through the residual errors of the towers, and the adversary of `TeleTowerBound` sees only the
-fault path. -/
+/-- **The tower-and-extraction bound holds for fault values that are functions of a sample and of
+the ideal tower records** (Gottesman `arXiv:1310.2984v3`, Section 2, lines 95–125, and Theorem
+`thm:main`). Under `TeleTowerBound H S T B s K' Vd Nt θ c φ p ε`, fix the data of the bound as in
+its statement. On a finite probability space `(Ω, μ)` let `Φ a` be the fault path of all locations
+(engine, read-out and towers), local stochastic of rate `p`; let the ideal records `r` of the
+towers be drawn independently of `a` with their law `recWeight`, and let `x a r` be the error
+vectors of the engine and the Pauli faults of the towers, any function of the sample `a` and of
+the records `r`. Then the probability that some tower fails or the block circuit fails on the run
+with some injected errors supported in the placed bad regions of the towers is at most `ε`. -/
 theorem TeleTowerBound.sum_fail_le_of_isLocalStochasticSet {H : Matrix κ ι F2}
-    {S T B s K' Vd ℓ Nt : ℕ} {p ε : ℝ} (h : TeleTowerBound H S T B s K' Vd ℓ Nt p ε)
+    {S T B s K' Vd Nt : ℕ} {θ c p ε : ℝ} {φ : ℝ → ℝ}
+    (h : TeleTowerBound H S T B s K' Vd Nt θ c φ p ε)
     (Ms : ℕ → Matrix (Fin B) (Fin B) F2) (hMs : ∀ s, TeleStep (Ms s))
     (Meas : Finset (Fin (T + 1) × Fin B))
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
@@ -211,44 +207,44 @@ theorem TeleTowerBound.sum_fail_le_of_isLocalStochasticSet {H : Matrix κ ι F2}
     (hsX : ∀ l, #(effX l) ≤ s) (hsZ : ∀ l, #(effZ l) ≤ s)
     (hKX : ∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K')
     (hKZ : ∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K')
-    (X : Fin Nt → OutCirc Unit (Qb κ ι ⊕ Qb κ ι)) (hX : ∀ k, (X k).IsTowerPrep)
+    (Z : Fin Nt → PairTower Unit (Qb κ ι))
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
-    (h0 : ∀ k, ∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈ Sp k)
+    (fail : ∀ k, Finset (Z k).out.circ.Loc → Prop) [∀ k, DecidablePred (fail k)]
+    (hQ : ∀ k, (Z k).Quality (Sp k) (fail k) θ c φ)
     (plX : Fin Nt → Qb κ ι ⊕ Qb κ ι → ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T)
     (plZ : Fin Nt → Qb κ ι ⊕ Qb κ ι → ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T)
     (hVX : ∀ e, #(univ.filter fun ko : Σ _ : Fin Nt, Qb κ ι ⊕ Qb κ ι => plX ko.1 ko.2 = e) ≤ Vd)
     (hVZ : ∀ e, #(univ.filter fun ko : Σ _ : Fin Nt, Qb κ ι ⊕ Qb κ ι => plZ ko.1 ko.2 = e) ≤ Vd)
     {Ω : Type*} [Fintype Ω] {μ : Ω → ℝ} (hμ0 : ∀ a, 0 ≤ μ a) (hμ1 : ∑ a, μ a = 1)
-    (Φ : Ω → Finset (JointLoc (steaneTowers X fun _ => ℓ) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)))
+    (Φ : Ω → Finset (JointLoc (towerCircs Z) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)))
     (hΦ : IsLocalStochasticSet μ Φ p)
-    (x : Ω → (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
-      TowerChoice (steaneTowers X fun _ => ℓ)) :
-    ∑ a, ∑ r : TowerRec (steaneTowers X fun _ => ℓ) with
-        (let ω : JointSampleOf (steaneTowers X fun _ => ℓ) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+    (x : Ω → TowerRec (towerCircs Z) →
+      (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
+        TowerChoice (towerCircs Z)) :
+    ∑ a, ∑ r : TowerRec (towerCircs Z) with
+        (let ω : JointSampleOf (towerCircs Z) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
             (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) :=
-          ((Φ a, x a), r)
-        (∃ k, ¬ IsSupportedMod (Sp k) (towerAnc X (fun _ => ℓ) ω k)
-            (pairRegion (towerReg X (fun _ => ℓ) ω k))) ∨
-          ∃ uX uZ, (∀ e, uX e ≠ 0 → e ∈ towerInjReg plX (towerReg X (fun _ => ℓ) ω)) ∧
-            (∀ e, uZ e ≠ 0 → e ∈ towerInjReg plZ (towerReg X (fun _ => ℓ) ω)) ∧
+          ((Φ a, x a r), r)
+        (∃ k, ¬ IsSupportedMod (Sp k) (pairTowerAnc Z ω k) (pairRegion (pairTowerReg Z ω k))) ∨
+          ∃ uX uZ, (∀ e, uX e ≠ 0 → e ∈ towerInjReg plX (pairTowerReg Z ω)) ∧
+            (∀ e, uZ e ≠ 0 → e ∈ towerInjReg plZ (pairTowerReg Z ω)) ∧
             BlockCircFail H τX τZ Ms Meas decS decS₁
               (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 + uX,
                 readFlip ω.1.1.toLeft ω.1.2.1.1.2)
               (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 + uZ,
                 readFlip ω.1.1.toLeft ω.1.2.1.2.2)),
       μ a * recWeight r ≤ ε := by
-  set w : Finset (JointLoc (steaneTowers X fun _ => ℓ) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ :=
+  set w : Finset (JointLoc (towerCircs Z) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ :=
     fun Ψ => ∑ a with Φ a = Ψ, μ a with hw_def
   have hw : IsLocalStochastic w fun _ => p := by
     refine isLocalStochastic_const_iff.2 ⟨fun Ψ => sum_nonneg fun a _ => hμ0 a, ?_, ?_⟩
     · rw [hw_def, Finset.sum_fiberwise univ Φ μ, hμ1]
     · exact (IsLocalStochasticSet.pushforward_iff μ Φ id p).2 hΦ
   have : Nonempty ((SectorErr (Fin B) (Qb κ ι) (κ × ι) S T ×
-      SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) × TowerChoice (steaneTowers X fun _ => ℓ)) :=
+      SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) × TowerChoice (towerCircs Z)) :=
     ⟨(0, fun _ _ => ⟨0, by simp [Symp.support]⟩)⟩
   exact sum_fun_le_of_forall_kernel _
     (fun κ' hκ0 hκ1 => h Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ
-      X hX Sp w hw κ' hκ0 hκ1 h0 plX plZ hVX hVZ) hμ0 Φ (fun _ => rfl) x
+      Z Sp fail hQ w hw κ' hκ0 hκ1 plX plZ hVX hVZ) hμ0 Φ (fun _ => rfl) x
 
 end SingleShotCSS

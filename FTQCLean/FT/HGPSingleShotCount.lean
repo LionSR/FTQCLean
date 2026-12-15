@@ -324,7 +324,7 @@ namespace SingleShotCSSFamily
 
 open SingleShotCSS SingleShotCirc HGPSSF FTQCLean ExtractionSchedule SingleShotSpace
 open FTQCLean.Tower (OutCirc towerLevel Circ)
-open FTQCLean.Tower.Steane (steaneUnenc)
+open FTQCLean.Tower.Steane (steaneUnenc pairThreshold)
 
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
@@ -364,11 +364,11 @@ In words: the statement of `staggered_overhead_tower_noise`, in which for every 
   hypotheses of `staggered_overhead_tower_noise` are discharged); every qubit dies by the time
   step `(Nt + 1) P s S₀`; and the number of physical locations (`ProtocolLoc`) is at most
   `(Nt + 1) ((4 c + 16 s S₀ + 1) η / R + c) W (⌊log₂ W⌋ + 1) ^ 13`, `c = towerConst K₀ βt`;
-* the failure bound `TeleTowerBound` of the teleportation circuits with tower-prepared pairs, as
-  in `staggered_overhead_tower_noise`, for every number `Nt ≤ 2 W ^ βt` of towers. The bound
-  `TeleCSSBound` of chains of teleported logical CSS gates with perfect initial blocks follows
-  (`TeleTowerBound.teleFrameDefectBound`, `TeleFrameDefectBound.teleFrameBound`,
-  `TeleFrameBound.teleCSSBound`), and so does the bound with initial blocks prepared by towers
+* the failure bound `TeleTowerBound` of the teleportation circuits with pairs from towers of the
+  quality of the Steane towers at level `towerLevel βt W`, as in `staggered_overhead_tower_noise`,
+  for every number `Nt ≤ 2 W ^ βt` of towers. The bound `TeleCSSBound` of chains of teleported
+  logical CSS gates with perfect initial blocks follows (`TeleTowerBound.teleFrameDefectBound`,
+  `TeleFrameDefectBound.teleFrameBound`, `TeleFrameBound.teleCSSBound`), and so does the bound with initial blocks prepared by towers
   (`TeleTowerBound.teleChain_init`), the towers of the initial pairs counted among the `Nt`.
 
 **Scope restriction (sequential towers and gates; prelude; locations as counted; representative
@@ -416,7 +416,8 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
             (Nt + 1) * (((4 * towerConst K₀ βt + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) +
               towerConst K₀ βt) * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) ∧
         ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ 2 * W ^ βt →
-          TeleTowerBound (F.H m) (s * S₀) T B sc K' Vd (towerLevel βt W) Nt p ε := by
+          TeleTowerBound (F.H m) (s * S₀) T B sc K' Vd Nt pairThreshold 40
+            (steaneTowerFail (Fintype.card (Qb (κ m) (ι m))) (towerLevel βt W)) p ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tower_noise hη Vd hVd
   refine ⟨s, hs, hpos, fun βt S₀ sc K' p A β ε hS₀ hsc hp0 hp hA hε => ?_⟩
   obtain ⟨K₀, W₀, hW⟩ := hmain βt S₀ sc K' hS₀ hsc hp0 hp hA hε

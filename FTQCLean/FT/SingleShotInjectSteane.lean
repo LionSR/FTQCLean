@@ -40,7 +40,7 @@ serves the representatives of every family of subspaces and every choice of the 
 * `SingleShotCirc.pairTowerAnc`, `SingleShotCirc.pairTowerReg`: the unencoded ancilla error of a
   tower and its bad region on a sample of the joint noise.
 * `SingleShotCirc.steaneTowers`, `SingleShotCirc.towerAnc`, `SingleShotCirc.towerReg`: the same
-  for the Steane towers `steaneUnenc.lev (X k) (n k)`.
+  for the family of Steane towers `k ↦ steanePT (X k) (n k)` (abbreviations).
 * `SingleShotCirc.injSteaneThreshold`: the threshold, `min (1 / (2 C(A, 2))) (r ^ V / 40)` with
   `r = min 1 (p_e / 2 ^ V)`, for an engine bound at rate `p_e` and placements of degree `V`.
 
@@ -81,25 +81,14 @@ namespace SingleShotCirc
 which the regions of the unencoding gadgets (enumerators at most `40 p`) spread to rate
 `2 ^ V r ≤ pe`. -/
 noncomputable def injSteaneThreshold (pe : ℝ) (V : ℕ) : ℝ :=
-  min (1 / (2 * (steane.exRecBound.choose 2 : ℝ))) (min 1 (pe / 2 ^ V) ^ V / 40)
+  min pairThreshold (min 1 (pe / 2 ^ V) ^ V / 40)
 
 /-- The threshold is positive. -/
 theorem injSteaneThreshold_pos {pe : ℝ} (hpe : 0 < pe) (V : ℕ) : 0 < injSteaneThreshold pe V := by
-  unfold injSteaneThreshold
+  unfold injSteaneThreshold pairThreshold
   rw [cast_choose_exRecBound]
   have : 0 < min 1 (pe / 2 ^ V) := lt_min one_pos (by positivity)
   exact lt_min (by norm_num) (by positivity)
-
-/-- Below the threshold the Steane tower contracts: `levelRatio 1 p ≤ 1/2`. -/
-theorem levelRatio_le_of_le_injSteaneThreshold {pe p : ℝ} {V : ℕ}
-    (hp : p ≤ injSteaneThreshold pe V) : steane.levelRatio 1 p ≤ 1 / 2 := by
-  have h := hp.trans (min_le_left _ _)
-  rw [cast_choose_exRecBound] at h
-  have e : steane.levelRatio 1 p = (steane.exRecBound.choose 2 : ℝ) * p := by
-    simp only [Gadgets.levelRatio, pow_one]
-  rw [e, cast_choose_exRecBound]
-  rw [le_div_iff₀ (by norm_num)] at h
-  linarith
 
 /-- Below the threshold the regions of the unencoding gadgets are within `r ^ V`. -/
 theorem forty_mul_le_of_le_injSteaneThreshold {pe p : ℝ} {V : ℕ}
@@ -125,10 +114,11 @@ variable {Out P : Type} [Fintype P] [DecidableEq P] {N : ℕ}
 abbrev towerCircs (Z : Fin N → PairTower Out P) : Fin N → Circ Out :=
   fun k => (Z k).out.circ
 
-/-- **The Steane towers** preparing the ancilla pairs `X k` at the levels `n k`. -/
+/-- **The circuits of the Steane towers** preparing the ancilla pairs `X k` at the levels
+`n k`: the circuits of the family `k ↦ steanePT (X k) (n k)`. -/
 noncomputable abbrev steaneTowers (X : Fin N → OutCirc Out (P ⊕ P)) (n : Fin N → ℕ) :
     Fin N → Circ Out :=
-  fun k => (steaneUnenc.lev (X k) (n k)).circ
+  towerCircs fun k => steanePT (X k) (n k)
 
 variable {α C : Type*} [DecidableEq α]
 
@@ -145,19 +135,17 @@ noncomputable def pairTowerReg (Z : Fin N → PairTower Out P)
     (ω : JointSampleOf (towerCircs Z) α C) (k : Fin N) : Finset (P ⊕ P) :=
   (Z k).gadget.region (towerPath ω.1.1 k)
 
-/-- **The unencoded ancilla error of the Steane tower `k`** on a sample of the joint noise: the
-residual of the tower for its fault path, the adversary's Pauli faults on it and its ideal
-records, read as a pair of Pauli errors. -/
-noncomputable def towerAnc (X : Fin N → OutCirc Out (P ⊕ P)) (n : Fin N → ℕ)
+/-- **The unencoded ancilla error of the Steane tower `k`** on a sample of the joint noise:
+`pairTowerAnc` of the family `k ↦ steanePT (X k) (n k)`. -/
+noncomputable abbrev towerAnc (X : Fin N → OutCirc Out (P ⊕ P)) (n : Fin N → ℕ)
     (ω : JointSampleOf (steaneTowers X n) α C) (k : Fin N) : (P ⊕ P) ⊕ (P ⊕ P) → F2 :=
-  pairSymp ((steaneUnenc.lev (X k) (n k)).residual (steaneUnenc.frLev (X k) decTrX decTrZ (n k))
-    (towerFault ω.1.1 ω.1.2.2 k) (ω.2 k))
+  pairTowerAnc (fun k => steanePT (X k) (n k)) ω k
 
-/-- **The bad region of the Steane tower `k`** on a sample of the joint noise: the output qubits
-of the unencoding gadget that meet a faulty bad set of its fault path. -/
-noncomputable def towerReg (X : Fin N → OutCirc Out (P ⊕ P)) (n : Fin N → ℕ)
+/-- **The bad region of the Steane tower `k`** on a sample of the joint noise: `pairTowerReg` of
+the family `k ↦ steanePT (X k) (n k)`. -/
+noncomputable abbrev towerReg (X : Fin N → OutCirc Out (P ⊕ P)) (n : Fin N → ℕ)
     (ω : JointSampleOf (steaneTowers X n) α C) (k : Fin N) : Finset (P ⊕ P) :=
-  (steaneUnenc.unencodeGadget 1 (X k) (n k)).region (towerPath ω.1.1 k)
+  pairTowerReg (fun k => steanePT (X k) (n k)) ω k
 
 end Towers
 
@@ -416,9 +404,9 @@ towers of levels `n k`, and placed on the elementary locations of the two sector
 `plZ`, at most `V ≥ 2` tower qubits on any elementary location. Let the fault path of **all**
 locations (engine, read-out and towers) have a law `w` local stochastic of rate `p` with
 `0 ≤ p ≤ injSteaneThreshold pe V`, and let the adversary choose the error vectors of the engine
-and the Pauli faults of the towers with any kernel `κ` given the fault path. The injected region
-of each sector is the image of the bad regions of the towers under the placement
-(`towerInjReg`). Then
+and the Pauli faults of the towers with any kernel `κ` given the fault path and the ideal records
+of the towers. The injected region of each sector is the image of the bad regions of the towers
+under the placement (`towerInjReg`). Then
 
 * the probability that some tower fails (its ancilla error is not supported in its bad region
   modulo `Sp k`) or the engine fails on the run with some injected errors `uX`, `uZ` supported
@@ -449,9 +437,9 @@ theorem CompositeFailBound.inject_steane
     (n : Fin N → ℕ) {Sp : Fin N → Submodule F2 ((P ⊕ P) ⊕ (P ⊕ P) → F2)}
     {w : Finset (JointLoc (steaneTowers X n) (Λ ⊕ RLoc β Q T)) → ℝ} {p : ℝ}
     (hw : IsLocalStochastic w fun _ => p) (hp : 0 ≤ p)
-    {κ : Finset (JointLoc (steaneTowers X n) (Λ ⊕ RLoc β Q T)) →
+    {κ : Finset (JointLoc (steaneTowers X n) (Λ ⊕ RLoc β Q T)) → TowerRec (steaneTowers X n) →
       (SectorErr β Q C S T × SectorErr β Q C' S T) × TowerChoice (steaneTowers X n) → ℝ}
-    (hκ0 : ∀ Ψ x, 0 ≤ κ Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ Ψ x = 1)
+    (hκ0 : ∀ Ψ r x, 0 ≤ κ Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κ Ψ r x = 1)
     (h0 : ∀ k, ∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
       pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈ Sp k)
     (plX : Fin N → P ⊕ P → ExtLoc (β × Q) (β × C) S T)
@@ -468,7 +456,7 @@ theorem CompositeFailBound.inject_steane
                 readFlip ω.1.1.toLeft ω.1.2.1.1.2)
               (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 + uZ,
                 readFlip ω.1.1.toLeft ω.1.2.1.2.2)),
-        jointWeight w κ ω) ≤
+        jointWeightRec w κ ω) ≤
       ε + ∑ k, Fintype.card (X k).circ.Loc * (p * steane.levelRatio 1 p ^ (2 ^ n k - 1)) ∧
     ∀ ω : JointSampleOf (steaneTowers X n) (Λ ⊕ RLoc β Q T)
         (SectorErr β Q C S T × SectorErr β Q C' S T),
@@ -479,8 +467,8 @@ theorem CompositeFailBound.inject_steane
     (fail := fun k => steaneUnenc.fail 1 (X k) (n k))
     (φ := fun k p => Fintype.card (X k).circ.Loc * (p * steane.levelRatio 1 p ^ (2 ^ n k - 1)))
     (fun k => steanePT_quality (hX k) (hXout k) (hmeas k) (n k) (h0 k)) hw hp
-    (hthr.trans (min_le_left _ _)) (κ := fun Ψ _ => κ Ψ) (fun Ψ _ => hκ0 Ψ) (fun Ψ _ => hκ1 Ψ)
-    plX plZ hV hVX hVZ hpe (by norm_num) (forty_mul_le_of_le_injSteaneThreshold hthr)
+    (hthr.trans (min_le_left _ _)) hκ0 hκ1 plX plZ hV hVX hVZ hpe (by norm_num)
+    (forty_mul_le_of_le_injSteaneThreshold hthr)
 
 end Inject
 

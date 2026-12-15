@@ -928,15 +928,16 @@ open Classical in
 Theorem `thm:main` and Sections 6–7, eqs. (28)–(29)). Let `TeleTowerBound` hold with placement
 degree `Vd ≥ 1`. For every chain `C` of `Nt` teleported gates on `B` blocks of `hgp H H` with
 `T` rounds, every set `fin` of further transversal measurements (such as the final read-out),
-and all schedules, stopped decoders, physical circuits, ancilla pairs prepared by circuits `X k`
-fit for a tower and unencoded in Steane towers, stabilizer subspaces `Sp k`, laws and
-adversaries as in `TeleTowerBound`: the probability that some tower fails or the chain fails on
+and all schedules, stopped decoders, physical circuits, towers `Z k` of quality `Sp k`, `fail k`,
+`θ`, `c`, `φ`, laws and adversaries (which see the fault path and the ideal records of the towers)
+as in `TeleTowerBound`: the probability that some tower fails or the chain fails on
 the run with some injected errors supported in the placed bad regions of the towers is at most
 `ε`. The gate steps are those of the chain,
 the measurements those of the chain and `fin`, and the ancilla pair of step `k` is placed on the
 two ancilla blocks of step `k` right after their reset (`TeleChain.pl`). -/
-theorem TeleTowerBound.teleChain {H : Matrix κ ι F2} {S T B s K' Vd ℓ Nt : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H S T B s K' Vd ℓ Nt p ε) (hVd : 1 ≤ Vd) (C : TeleChain B T Nt)
+theorem TeleTowerBound.teleChain {H : Matrix κ ι F2} {S T B s K' Vd Nt : ℕ} {θ c p ε : ℝ}
+    {φ : ℝ → ℝ}
+    (h : TeleTowerBound H S T B s K' Vd Nt θ c φ p ε) (hVd : 1 ≤ Vd) (C : TeleChain B T Nt)
     (fin : Finset (Fin (T + 1) × Fin B))
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
     (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
@@ -952,32 +953,33 @@ theorem TeleTowerBound.teleChain {H : Matrix κ ι F2} {S T B s K' Vd ℓ Nt : �
     (hsX : ∀ l, #(effX l) ≤ s) (hsZ : ∀ l, #(effZ l) ≤ s)
     (hKX : ∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K')
     (hKZ : ∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K')
-    (X : Fin Nt → OutCirc Unit (Qb κ ι ⊕ Qb κ ι)) (hX : ∀ k, (X k).IsTowerPrep)
+    (Z : Fin Nt → PairTower Unit (Qb κ ι))
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
-    (h0 : ∀ k, ∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈ Sp k)
-    (w : Finset (JointLoc (steaneTowers X fun _ => ℓ)
+    (fail : ∀ k, Finset (Z k).out.circ.Loc → Prop) [∀ k, DecidablePred (fail k)]
+    (hQ : ∀ k, (Z k).Quality (Sp k) (fail k) θ c φ)
+    (w : Finset (JointLoc (towerCircs Z)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ) (hw : IsLocalStochastic w (fun _ => p))
-    (κ' : Finset (JointLoc (steaneTowers X fun _ => ℓ)
+    (κ' : Finset (JointLoc (towerCircs Z)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
+      TowerRec (towerCircs Z) →
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
-        TowerChoice (steaneTowers X fun _ => ℓ) → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1) :
-    (∑ ω : JointSampleOf (steaneTowers X fun _ => ℓ)
+        TowerChoice (towerCircs Z) → ℝ)
+    (hκ0 : ∀ Ψ r x, 0 ≤ κ' Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κ' Ψ r x = 1) :
+    (∑ ω : JointSampleOf (towerCircs Z)
           (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
-        ((∃ k, ¬ IsSupportedMod (Sp k) (towerAnc X (fun _ => ℓ) ω k)
-            (pairRegion (towerReg X (fun _ => ℓ) ω k))) ∨
-          ∃ uX uZ, (∀ e, uX e ≠ 0 → e ∈ towerInjReg C.pl (towerReg X (fun _ => ℓ) ω)) ∧
-            (∀ e, uZ e ≠ 0 → e ∈ towerInjReg C.pl (towerReg X (fun _ => ℓ) ω)) ∧
+        ((∃ k, ¬ IsSupportedMod (Sp k) (pairTowerAnc Z ω k)
+            (pairRegion (pairTowerReg Z ω k))) ∨
+          ∃ uX uZ, (∀ e, uX e ≠ 0 → e ∈ towerInjReg C.pl (pairTowerReg Z ω)) ∧
+            (∀ e, uZ e ≠ 0 → e ∈ towerInjReg C.pl (pairTowerReg Z ω)) ∧
             BlockCircFail H τX τZ (C.mat false) (C.meas ∪ fin) decS decS₁
               (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 + uX,
                 readFlip ω.1.1.toLeft ω.1.2.1.1.2)
               (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 + uZ,
                 readFlip ω.1.1.toLeft ω.1.2.1.2.2)),
-        jointWeight w κ' ω) ≤ ε :=
+        jointWeightRec w κ' ω) ≤ ε :=
   h (C.mat false) (C.teleStep_mat false) (C.meas ∪ fin) τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ
-    hsX hsZ hKX hKZ X hX Sp w hw κ' hκ0 hκ1 h0 C.pl C.pl
+    hsX hsZ hKX hKZ Z Sp fail hQ w hw κ' hκ0 hκ1 C.pl C.pl
     (fun e => (C.card_filter_pl_le e).trans hVd) (fun e => (C.card_filter_pl_le e).trans hVd)
 
 end SingleShotCSS

@@ -796,9 +796,10 @@ theorem TeleCSSBound.tvDist_born_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ) (hw : IsLocalStochastic w (fun _ => p))
     (κ' : Finset (JointLoc (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
+      TowerRec (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ) →
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
         TowerChoice (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ) → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1)
+    (hκ0 : ∀ Ψ r x, 0 ≤ κ' Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κ' Ψ r x = 1)
     {R : Type*} [Fintype R] (ν : R → ℝ) (hν : IsProbDist ν)
     {X0 Y0 : Type*} [AddCommGroup X0] [Module F2 X0] [Fintype X0] [DecidableEq X0]
     [AddCommGroup Y0] [Module F2 Y0] [Fintype Y0] [DecidableEq Y0]
@@ -829,7 +830,7 @@ theorem TeleCSSBound.tvDist_born_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε
               (C.idealRec TeleChain.linkSymp (π0 ωr.2) (u₁ ωr.2) (u₂ ωr.2))
               (fun m => C.idealRun TeleChain.linkSymp (π0 ωr.2) (u₂ ωr.2) Nt m.2)
               (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.val))
-        fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
+        fun ωr => jointWeightRec w κ' ωr.1 * ν ωr.2)
       (pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.val.2)
         fun y => ‖LogicalCSS.mixedAmp β bas
           (LogicalCSS.permVec (C.logicalCirc false Mx Nt) (LogicalCSS.cssVec W)) y‖ ^ 2) ≤

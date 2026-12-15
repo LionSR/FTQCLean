@@ -51,8 +51,8 @@ errors of the initial pairs are at the start of the first gate the initial error
   supported in its bad region modulo its subspace, and the block circuit with the injected
   representatives does not fail, is in the good event `TeleInitGoodAll`.
 * `SingleShotCSS.TeleTowerBound.teleChain_initAll`: the probability of leaving the good event
-  `TeleInitGoodAll` is at most `ε`, for towers of any preparations fit for a tower
-  (`FTQCLean.Tower.OutCirc.IsTowerPrep`); `SingleShotCSS.TeleTowerBound.teleChain_init` is the
+  `TeleInitGoodAll` is at most `ε`, for any towers of the quality of the tower bound
+  (`FTQCLean.Tower.PairTower.Quality`); `SingleShotCSS.TeleTowerBound.teleChain_init` is the
   same bound for one family of frame maps.
 * `SingleShotBlocks.initBlock_single`, `SingleShotBlocks.initBlock_eq_sum_single`: the initial
   errors are the sum of the initial errors of the single pairs.
@@ -753,9 +753,9 @@ theorem teleChain_frame_init_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **The good event of a run with prepared initial blocks** (Gottesman `arXiv:1310.2984v3`,
-Theorem 1 and Section 5), on a sample `ω` of the joint noise of the towers `X` at levels `n` and
-the engine: every tower leaves an error in its pair subspace modulo its region (`Sp k` for the
-ancilla pairs, `Sp0 j` for the initial pairs), and for every extra point `y` of the pairs whose
+Theorem 1 and Section 5), on a sample `ω` of the joint noise of the towers `Z` and the engine:
+every tower leaves an error in its pair subspace modulo its region (`Sp k` for the ancilla pairs,
+`Sp0 j` for the initial pairs), and for every extra point `y` of the pairs whose
 halves have zero syndrome, the run with the tower errors plus `y` injected on the pairs is correct
 up to carried defects, with pair errors and initial errors the tower errors plus `y` plus their
 representatives. With `y = 0` this is the run of the sample. -/
@@ -767,34 +767,34 @@ def TeleInitGood (H : Matrix κ ι F2) (C : TeleChain B T Nt) (hNi : Ni ≤ C.of
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2) {Λ : Type} [DecidableEq Λ]
     (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T))
     (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T)) {Out : Type}
-    (X : Fin (Nt + Ni) → OutCirc Out (Qb κ ι ⊕ Qb κ ι)) (n : Fin (Nt + Ni) → ℕ)
+    (Z : Fin (Nt + Ni) → PairTower Out (Qb κ ι))
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (i₁ i₂ : Fin Ni → Fin B)
-    (ω : JointSampleOf (steaneTowers X n) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+    (ω : JointSampleOf (towerCircs Z) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T)) :
     Prop :=
-  (∀ k, towerAnc X n ω k + supportedRep (Fin.append Sp Sp0 k) (towerAnc X n ω k)
-      (pairRegion (towerReg X n ω k)) ∈ Fin.append Sp Sp0 k) ∧
+  (∀ k, pairTowerAnc Z ω k + supportedRep (Fin.append Sp Sp0 k) (pairTowerAnc Z ω k)
+      (pairRegion (pairTowerReg Z ω k)) ∈ Fin.append Sp Sp0 k) ∧
     ∀ y : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2,
       (∀ c, hgpSympCheck H *ᵥ fstBlock (y c) = 0 ∧ hgpSympCheck H *ᵥ sndBlock (y c) = 0) →
       TeleFrameGoodDefect H C fin τX τZ decS decS₁ Γ
         (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
             ∑ j, pairInjX (initPl (C.initRound hNi) i₁ i₂ j)
-              (towerAnc X n ω (Fin.natAdd Nt j) + y (Fin.natAdd Nt j)) +
-            ∑ k, pairInjX (C.pl k) (towerAnc X n ω (Fin.castAdd Ni k) + y (Fin.castAdd Ni k)),
+              (pairTowerAnc Z ω (Fin.natAdd Nt j) + y (Fin.natAdd Nt j)) +
+            ∑ k, pairInjX (C.pl k) (pairTowerAnc Z ω (Fin.castAdd Ni k) + y (Fin.castAdd Ni k)),
           readFlip ω.1.1.toLeft ω.1.2.1.1.2)
         (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
             ∑ j, pairInjZ (initPl (C.initRound hNi) i₁ i₂ j)
-              (towerAnc X n ω (Fin.natAdd Nt j) + y (Fin.natAdd Nt j)) +
-            ∑ k, pairInjZ (C.pl k) (towerAnc X n ω (Fin.castAdd Ni k) + y (Fin.castAdd Ni k)),
+              (pairTowerAnc Z ω (Fin.natAdd Nt j) + y (Fin.natAdd Nt j)) +
+            ∑ k, pairInjZ (C.pl k) (pairTowerAnc Z ω (Fin.castAdd Ni k) + y (Fin.castAdd Ni k)),
           readFlip ω.1.1.toLeft ω.1.2.1.2.2)
-        (fun k => towerAnc X n ω (Fin.castAdd Ni k) + y (Fin.castAdd Ni k) +
-          supportedRep (Sp k) (towerAnc X n ω (Fin.castAdd Ni k))
-            (pairRegion (towerReg X n ω (Fin.castAdd Ni k))))
-        (initErr i₁ i₂ fun j => towerAnc X n ω (Fin.natAdd Nt j) + y (Fin.natAdd Nt j) +
-          supportedRep (Sp0 j) (towerAnc X n ω (Fin.natAdd Nt j))
-            (pairRegion (towerReg X n ω (Fin.natAdd Nt j))))
+        (fun k => pairTowerAnc Z ω (Fin.castAdd Ni k) + y (Fin.castAdd Ni k) +
+          supportedRep (Sp k) (pairTowerAnc Z ω (Fin.castAdd Ni k))
+            (pairRegion (pairTowerReg Z ω (Fin.castAdd Ni k))))
+        (initErr i₁ i₂ fun j => pairTowerAnc Z ω (Fin.natAdd Nt j) + y (Fin.natAdd Nt j) +
+          supportedRep (Sp0 j) (pairTowerAnc Z ω (Fin.natAdd Nt j))
+            (pairRegion (pairTowerReg Z ω (Fin.natAdd Nt j))))
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -809,22 +809,22 @@ def TeleInitGoodAll (H : Matrix κ ι F2) (C : TeleChain B T Nt) (hNi : Ni ≤ C
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)) {Λ : Type} [DecidableEq Λ]
     (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T))
     (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T)) {Out : Type}
-    (X : Fin (Nt + Ni) → OutCirc Out (Qb κ ι ⊕ Qb κ ι)) (n : Fin (Nt + Ni) → ℕ)
+    (Z : Fin (Nt + Ni) → PairTower Out (Qb κ ι))
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (i₁ i₂ : Fin Ni → Fin B)
-    (ω : JointSampleOf (steaneTowers X n) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+    (ω : JointSampleOf (towerCircs Z) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T)) :
     Prop :=
   ∀ Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2,
     (∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H) →
-      TeleInitGood H C hNi fin τX τZ decS decS₁ Γ effX effZ X n Sp Sp0 i₁ i₂ ω
+      TeleInitGood H C hNi fin τX τZ decS decS₁ Γ effX effZ Z Sp Sp0 i₁ i₂ ω
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **A sample outside the failure event of the towers is in the good event of a run with
 prepared initial blocks** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 5). On a sample
-`ω` of the joint noise of the towers `X`, the first `Nt` preparing the ancilla pairs of the steps
+`ω` of the joint noise of the towers `Z`, the first `Nt` preparing the ancilla pairs of the steps
 and the last `Ni` the initial pairs on the blocks `i₁ j`, `i₂ j`: if every tower leaves an error
 supported in its bad region modulo its pair subspace, and the block circuit with the
 representatives of the tower errors injected along the placements of the pairs does not fail,
@@ -838,7 +838,7 @@ theorem teleInitGoodAll_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B T Nt)
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)) {Λ : Type} [DecidableEq Λ]
     (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T))
     (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T)) {Out : Type}
-    (X : Fin (Nt + Ni) → OutCirc Out (Qb κ ι ⊕ Qb κ ι)) (n : Fin (Nt + Ni) → ℕ)
+    (Z : Fin (Nt + Ni) → PairTower Out (Qb κ ι))
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp : ∀ k, ∀ v ∈ Sp k,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
@@ -846,20 +846,20 @@ theorem teleInitGoodAll_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B T Nt)
     (hSp0 : ∀ j, ∀ v ∈ Sp0 j,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
     (i₁ i₂ : Fin Ni → Fin B)
-    (ω : JointSampleOf (steaneTowers X n) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+    (ω : JointSampleOf (towerCircs Z) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T))
-    (ht : ∀ k, IsSupportedMod (Fin.append Sp Sp0 k) (towerAnc X n ω k)
-      (pairRegion (towerReg X n ω k)))
+    (ht : ∀ k, IsSupportedMod (Fin.append Sp Sp0 k) (pairTowerAnc Z ω k)
+      (pairRegion (pairTowerReg Z ω k)))
     (hf : ¬ BlockCircFail H τX τZ (C.mat false) (C.meas ∪ fin) decS decS₁
       (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
           towerInjX (Fin.append (fun k => C.pl k) fun j => initPl (C.initRound hNi) i₁ i₂ j)
-            (Fin.append Sp Sp0) (towerAnc X n ω) (towerReg X n ω),
+            (Fin.append Sp Sp0) (pairTowerAnc Z ω) (pairTowerReg Z ω),
         readFlip ω.1.1.toLeft ω.1.2.1.1.2)
       (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
           towerInjZ (Fin.append (fun k => C.pl k) fun j => initPl (C.initRound hNi) i₁ i₂ j)
-            (Fin.append Sp Sp0) (towerAnc X n ω) (towerReg X n ω),
+            (Fin.append Sp Sp0) (pairTowerAnc Z ω) (pairTowerReg Z ω),
         readFlip ω.1.1.toLeft ω.1.2.1.2.2)) :
-    TeleInitGoodAll H C hNi fin τX τZ decS decS₁ effX effZ X n Sp Sp0 i₁ i₂ ω := by
+    TeleInitGoodAll H C hNi fin τX τZ decS decS₁ effX effZ Z Sp Sp0 i₁ i₂ ω := by
   have hmem := fun k => add_supportedRep_mem (ht k)
   refine fun Γ hΓS => ⟨hmem, fun y hy => ?_⟩
   -- the injected errors are the representatives of the ancilla errors
@@ -871,9 +871,9 @@ theorem teleInitGoodAll_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B T Nt)
   let SF : Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) :=
     (LinearMap.ker (hgpSympCheck H).mulVecLin).comap fstBlock ⊓
       (LinearMap.ker (hgpSympCheck H).mulVecLin).comap sndBlock
-  have hSF : ∀ c, towerAnc X n ω c + y c +
-      supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c)
-        (pairRegion (towerReg X n ω c)) ∈ SF := by
+  have hSF : ∀ c, pairTowerAnc Z ω c + y c +
+      supportedRep (Fin.append Sp Sp0 c) (pairTowerAnc Z ω c)
+        (pairRegion (pairTowerReg Z ω c)) ∈ SF := by
     intro c
     have hs : ∀ v ∈ Fin.append Sp Sp0 c, v ∈ SF := by
       induction c using Fin.addCases with
@@ -883,9 +883,9 @@ theorem teleInitGoodAll_of_not_fail (H : Matrix κ ι F2) (C : TeleChain B T Nt)
     exact SF.add_mem (hs _ (hmem c)) (hy c)
   exact teleChain_frame_init_of_not_fail H C hNi fin τX τZ decS decS₁ Γ hΓS (fun _ => SF)
     (fun _ v hv => hv) i₁ i₂ (fun _ => SF) (fun _ v hv => hv) _ _ _ _
-    (fun k => towerAnc X n ω (Fin.castAdd Ni k) + y (Fin.castAdd Ni k)) _
+    (fun k => pairTowerAnc Z ω (Fin.castAdd Ni k) + y (Fin.castAdd Ni k)) _
     (fun k => by simpa using hSF (Fin.castAdd Ni k))
-    (fun j => towerAnc X n ω (Fin.natAdd Nt j) + y (Fin.natAdd Nt j)) _
+    (fun j => pairTowerAnc Z ω (Fin.natAdd Nt j) + y (Fin.natAdd Nt j)) _
     (fun j => by simpa using hSF (Fin.natAdd Nt j)) hf
 
 -- The location spaces are nested sums of products of `Fin` types.
@@ -893,19 +893,20 @@ set_option synthInstance.maxSize 4096 in
 open Classical in
 /-- **The probability that a run with prepared initial blocks is not correct up to carried
 defects** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 5). From the tower bound with
-`Nt + Ni` towers of preparations `X` fit for a tower, the first `Nt` preparing the ancilla pairs
-of the steps and the last `Ni` preparing the initial pairs injected at the rounds `period * j`
+`Nt + Ni` towers `Z`, the first `Nt` delivering the ancilla pairs
+of the steps and the last `Ni` the initial pairs injected at the rounds `period * j`
 before the first gate on the blocks `i₁ j`, `i₂ j`: the weight of the samples outside the good
 event `TeleInitGoodAll` is at most `ε`. Outside it some tower leaves an error outside its pair
 subspace, or for some family `Γ` of linear frame maps preserving the stabilizer and some extra
 point `y` of the pairs with halves of zero syndrome, the run with `y` added to the tower errors
 is not correct up to carried defects, with initial errors
 `initErr i₁ i₂` of the errors of the initial pairs. The run of the sample is the case `y = 0`.
-For each tower, the hypothesis on its subspace (`Sp k` for a step, `Sp0 j` for an initial pair)
-is that of `TeleTowerBound`: the `Z`-type input errors of its preparation propagate into the
-subspace. -/
-theorem TeleTowerBound.teleChain_initAll {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H S T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (C : TeleChain B T Nt)
+Each tower has the quality of `TeleTowerBound` modulo its subspace (`Sp k` for a step, `Sp0 j`
+for an initial pair), and the adversary sees the fault path and the ideal records of the
+towers. -/
+theorem TeleTowerBound.teleChain_initAll {H : Matrix κ ι F2} {s K' Vd : ℕ} {θ c p ε : ℝ}
+    {φ : ℝ → ℝ} (h : TeleTowerBound H S T B s K' Vd (Nt + Ni) θ c φ p ε) (hVd : 1 ≤ Vd)
+    (C : TeleChain B T Nt)
     (hNi : Ni ≤ C.off) (fin : Finset (Fin (T + 1) × Fin B))
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
     (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
@@ -921,7 +922,7 @@ theorem TeleTowerBound.teleChain_initAll {H : Matrix κ ι F2} {s K' Vd ℓ : �
     (hsX : ∀ l, #(effX l) ≤ s) (hsZ : ∀ l, #(effZ l) ≤ s)
     (hKX : ∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K')
     (hKZ : ∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K')
-    (X : Fin (Nt + Ni) → OutCirc Unit (Qb κ ι ⊕ Qb κ ι)) (hX : ∀ k, (X k).IsTowerPrep)
+    (Z : Fin (Nt + Ni) → PairTower Unit (Qb κ ι))
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp : ∀ k, ∀ v ∈ Sp k,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
@@ -930,34 +931,21 @@ theorem TeleTowerBound.teleChain_initAll {H : Matrix κ ι F2} {s K' Vd ℓ : �
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp0 : ∀ j, ∀ v ∈ Sp0 j,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
-    (w : Finset (JointLoc (steaneTowers X fun _ => ℓ)
+    (w : Finset (JointLoc (towerCircs Z)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ) (hw : IsLocalStochastic w (fun _ => p))
-    (κ' : Finset (JointLoc (steaneTowers X fun _ => ℓ)
+    (κ' : Finset (JointLoc (towerCircs Z)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
+      TowerRec (towerCircs Z) →
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
-        TowerChoice (steaneTowers X fun _ => ℓ) → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1)
-    (h0 : ∀ k, ∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
-        ((X (Fin.castAdd Ni k)).circ.frag.outFrame v 0)) ∈ Sp k)
-    (h00 : ∀ j, ∀ v : Symp (X (Fin.natAdd Nt j)).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
-        ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j) :
-    (∑ ω : JointSampleOf (steaneTowers X fun _ => ℓ)
+        TowerChoice (towerCircs Z) → ℝ)
+    (hκ0 : ∀ Ψ r x, 0 ≤ κ' Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κ' Ψ r x = 1)
+    (fail : ∀ k, Finset (Z k).out.circ.Loc → Prop) [∀ k, DecidablePred (fail k)]
+    (hQ : ∀ k, (Z k).Quality (Fin.append Sp Sp0 k) (fail k) θ c φ) :
+    (∑ ω : JointSampleOf (towerCircs Z)
           (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
-        ¬ TeleInitGoodAll H C hNi fin τX τZ decS decS₁ effX effZ X (fun _ => ℓ) Sp Sp0 i₁ i₂ ω,
-        jointWeight w κ' ω) ≤ ε := by
-  have h0' : ∀ k, ∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈ Fin.append Sp Sp0 k := by
-    intro k
-    induction k using Fin.addCases with
-    | left i =>
-      rw [Fin.append_left]
-      exact h0 i
-    | right j =>
-      rw [Fin.append_right]
-      exact h00 j
+        ¬ TeleInitGoodAll H C hNi fin τX τZ decS decS₁ effX effZ Z Sp Sp0 i₁ i₂ ω,
+        jointWeightRec w κ' ω) ≤ ε := by
   have hcX : ∀ e : ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T,
       #(univ.filter fun ko : Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι =>
         Fin.append (fun k => C.pl k) (fun j => initPl (C.initRound hNi) i₁ i₂ j) ko.1 ko.2 = e) ≤
@@ -970,15 +958,15 @@ theorem TeleTowerBound.teleChain_initAll {H : Matrix κ ι F2} {s K' Vd ℓ : �
         Vd := fun e =>
     (card_le_one.2 fun a ha b hb => C.append_pl_initPl_injective hNi i₁ i₂ hne
       ((mem_filter.1 ha).2.trans (mem_filter.1 hb).2.symm)).trans hVd
-  refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun ω _ _ => jointWeight_nonneg hw hκ0 ω)
+  refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun ω _ _ => jointWeightRec_nonneg hw hκ0 ω)
     (h (C.mat false) (C.teleStep_mat false) (C.meas ∪ fin) τX τZ decS hdecS decS₁ hdecS₁ Λ effX
-      effZ hsX hsZ hKX hKZ X hX (Fin.append Sp Sp0) w hw κ' hκ0 hκ1 h0' _ _ hcX hcZ)
+      effZ hsX hsZ hKX hKZ Z (Fin.append Sp Sp0) fail hQ w hw κ' hκ0 hκ1 _ _ hcX hcZ)
   intro ω hω
   rw [mem_filter] at hω ⊢
   refine ⟨mem_univ _, ?_⟩
   by_contra hc
   obtain ⟨ht, hf0⟩ := not_or.1 hc
-  exact hω.2 (teleInitGoodAll_of_not_fail H C hNi fin τX τZ decS decS₁ effX effZ X _ Sp hSp Sp0
+  exact hω.2 (teleInitGoodAll_of_not_fail H C hNi fin τX τZ decS decS₁ effX effZ Z Sp hSp Sp0
     hSp0 i₁ i₂ ω (not_exists_not.1 ht) fun hb => hf0 ⟨_, _, fun _ he => towerInjX_ne_zero he,
       fun _ he => towerInjZ_ne_zero he, hb⟩)
 
@@ -990,8 +978,9 @@ defects, for given frame maps** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Se
 weight of the samples outside the good event `TeleInitGood` of one family `Γ` of linear frame
 maps preserving the stabilizer is at most `ε`. This is `TeleTowerBound.teleChain_initAll`, since
 the good event `TeleInitGoodAll` for every frame map is contained in it. -/
-theorem TeleTowerBound.teleChain_init {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H S T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (C : TeleChain B T Nt)
+theorem TeleTowerBound.teleChain_init {H : Matrix κ ι F2} {s K' Vd : ℕ} {θ c p ε : ℝ}
+    {φ : ℝ → ℝ} (h : TeleTowerBound H S T B s K' Vd (Nt + Ni) θ c φ p ε) (hVd : 1 ≤ Vd)
+    (C : TeleChain B T Nt)
     (hNi : Ni ≤ C.off) (fin : Finset (Fin (T + 1) × Fin B))
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
     (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
@@ -1009,7 +998,7 @@ theorem TeleTowerBound.teleChain_init {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ} 
     (hKZ : ∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K')
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
     (hΓS : ∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H)
-    (X : Fin (Nt + Ni) → OutCirc Unit (Qb κ ι ⊕ Qb κ ι)) (hX : ∀ k, (X k).IsTowerPrep)
+    (Z : Fin (Nt + Ni) → PairTower Unit (Qb κ ι))
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp : ∀ k, ∀ v ∈ Sp k,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
@@ -1018,27 +1007,24 @@ theorem TeleTowerBound.teleChain_init {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ} 
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp0 : ∀ j, ∀ v ∈ Sp0 j,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
-    (w : Finset (JointLoc (steaneTowers X fun _ => ℓ)
+    (w : Finset (JointLoc (towerCircs Z)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ) (hw : IsLocalStochastic w (fun _ => p))
-    (κ' : Finset (JointLoc (steaneTowers X fun _ => ℓ)
+    (κ' : Finset (JointLoc (towerCircs Z)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
+      TowerRec (towerCircs Z) →
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
-        TowerChoice (steaneTowers X fun _ => ℓ) → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1)
-    (h0 : ∀ k, ∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
-        ((X (Fin.castAdd Ni k)).circ.frag.outFrame v 0)) ∈ Sp k)
-    (h00 : ∀ j, ∀ v : Symp (X (Fin.natAdd Nt j)).circ.Q F2, Symp.x v = 0 →
-      pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
-        ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j) :
-    (∑ ω : JointSampleOf (steaneTowers X fun _ => ℓ)
+        TowerChoice (towerCircs Z) → ℝ)
+    (hκ0 : ∀ Ψ r x, 0 ≤ κ' Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κ' Ψ r x = 1)
+    (fail : ∀ k, Finset (Z k).out.circ.Loc → Prop) [∀ k, DecidablePred (fail k)]
+    (hQ : ∀ k, (Z k).Quality (Fin.append Sp Sp0 k) (fail k) θ c φ) :
+    (∑ ω : JointSampleOf (towerCircs Z)
           (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
-        ¬ TeleInitGood H C hNi fin τX τZ decS decS₁ Γ effX effZ X (fun _ => ℓ) Sp Sp0 i₁ i₂ ω,
-        jointWeight w κ' ω) ≤ ε := by
+        ¬ TeleInitGood H C hNi fin τX τZ decS decS₁ Γ effX effZ Z Sp Sp0 i₁ i₂ ω,
+        jointWeightRec w κ' ω) ≤ ε := by
   refine le_trans ?_ (h.teleChain_initAll hVd C hNi fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ
-    hsX hsZ hKX hKZ X hX Sp hSp i₁ i₂ hne Sp0 hSp0 w hw κ' hκ0 hκ1 h0 h00)
-  refine sum_le_sum_of_subset_of_nonneg ?_ fun ω _ _ => jointWeight_nonneg hw hκ0 ω
+    hsX hsZ hKX hKZ Z Sp hSp i₁ i₂ hne Sp0 hSp0 w hw κ' hκ0 hκ1 fail hQ)
+  refine sum_le_sum_of_subset_of_nonneg ?_ fun ω _ _ => jointWeightRec_nonneg hw hκ0 ω
   intro ω hω
   rw [mem_filter] at hω ⊢
   exact ⟨hω.1, fun hall => hω.2 (hall Γ hΓS)⟩

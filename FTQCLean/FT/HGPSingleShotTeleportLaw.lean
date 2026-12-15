@@ -198,9 +198,10 @@ theorem tvDist_le_of_failure_le {H : Matrix κ ι F2} {ℓ : ℕ} {p ε : ℝ} (
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ) (hw : IsLocalStochastic w (fun _ => p))
     (κ' : Finset (JointLoc (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
+      TowerRec (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ) →
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
         TowerChoice (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ) → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1)
+    (hκ0 : ∀ Ψ r x, 0 ≤ κ' Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κ' Ψ r x = 1)
     (hbound : ∑ ω : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
           (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
@@ -210,7 +211,7 @@ theorem tvDist_le_of_failure_le {H : Matrix κ ι F2} {ℓ : ℕ} {p ε : ℝ} (
             supportedRep (G k).pairStab
               (towerAnc (fun k => cssState (G k).anc) (fun _ => ℓ) ω k)
               (pairRegion (towerReg (fun k => cssState (G k).anc) (fun _ => ℓ) ω k))),
-        jointWeight w κ' ω ≤ ε)
+        jointWeightRec w κ' ω ≤ ε)
     {R : Type*} [Fintype R] (ν : R → ℝ) (hν : IsProbDist ν)
     {O : Type*} [AddCommGroup O] [Module F2 O] [Fintype O] [DecidableEq O]
     (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
@@ -225,7 +226,7 @@ theorem tvDist_le_of_failure_le {H : Matrix κ ι F2} {ℓ : ℕ} {p ε : ℝ} (
               R =>
           fun m : fin => teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd (F0 ωr.2)
             (c ωr.2) (fid ωr.2) (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.val)
-        fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
+        fun ωr => jointWeightRec w κ' ωr.1 * ν ωr.2)
       (pushforward
         (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.val)
         ν) ≤ ε := by
@@ -240,12 +241,12 @@ theorem tvDist_le_of_failure_le {H : Matrix κ ι F2} {ℓ : ℕ} {p ε : ℝ} (
           (pairRegion (towerReg (fun k => cssState (G k).anc) (fun _ => ℓ) ω k))) with hP
   rw [pushforward_snd
     (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.val)
-    (jointWeight w κ') (sum_jointWeight hw hκ1) ν]
+    (jointWeightRec w κ') (sum_jointWeightRec hw hκ1) ν]
   have hw0 : ∀ ωr : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) × R,
-        0 ≤ jointWeight w κ' ωr.1 * ν ωr.2 := fun ωr =>
-    mul_nonneg (jointWeight_nonneg hw hκ0 _) (hν.nonneg _)
+        0 ≤ jointWeightRec w κ' ωr.1 * ν ωr.2 := fun ωr =>
+    mul_nonneg (jointWeightRec_nonneg hw hκ0 _) (hν.nonneg _)
   refine (tvDist_pushforward_le_of_agree (α := fin → O) hw0 _ _).trans ?_
   refine le_trans ?_ ((sum_filter_not_mul P _ hν).trans_le hbound)
   refine sum_le_sum_of_subset_of_nonneg (fun ωr hωr => ?_) fun ωr _ _ => hw0 ωr
@@ -288,9 +289,10 @@ theorem TeleCSSBound.tvDist_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : �
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ) (hw : IsLocalStochastic w (fun _ => p))
     (κ' : Finset (JointLoc (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
+      TowerRec (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ) →
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
         TowerChoice (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ) → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1)
+    (hκ0 : ∀ Ψ r x, 0 ≤ κ' Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κ' Ψ r x = 1)
     {R : Type*} [Fintype R] (ν : R → ℝ) (hν : IsProbDist ν)
     {O : Type*} [AddCommGroup O] [Module F2 O] [Fintype O] [DecidableEq O]
     (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
@@ -305,7 +307,7 @@ theorem TeleCSSBound.tvDist_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : �
               R =>
           fun m : fin => teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd (F0 ωr.2)
             (c ωr.2) (fid ωr.2) (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.val)
-        fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
+        fun ωr => jointWeightRec w κ' ωr.1 * ν ωr.2)
       (pushforward
         (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.val)
         ν) ≤ ε := by
