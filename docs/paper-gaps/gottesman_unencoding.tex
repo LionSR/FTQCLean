@@ -1033,7 +1033,7 @@ with the pairs as inputs that acts on a qubit of the block register is an initia
 (\leanid{SingleShotBlocks.Phys.Spec.eq_l0_of_mem_supp_progJ}), and the law with any faults at the
 initial preparations is the law without them
 (\leanid{SingleShotBlocks.Phys.Spec.towerLawPF_eq_towerLawP}). Both candidate towers of a gate
-slot run. The measurement
+slot run, a design choice (paragraph on both candidate towers). The measurement
 of the slots of a slot tower is a formula on the output of its head, not an operation of its
 circuit, and the identity for the raw slot output concerns the head only. The faults are fixed
 Pauli operators on the qubits of their own locations, the faults of the towers not chosen from
@@ -1052,10 +1052,13 @@ of the classical computation is not formalized. Documented in
 \texttt{FTQCLean/FT/HGPSingleShotTowerLawLayered.lean} and
 \texttt{FTQCLean/FT/HGPSingleShotCliffordTLayeredEngine.lean}.
 
-\textbf{Scope restriction (sequential rectangles).} Inside each rectangle of the concatenated code
+\textbf{Design choice (sequential rectangles).} Inside each rectangle of the concatenated code
 and inside each copy of the decoding gadget the schedule is sequential, every location with a time
 step of its own, and the circuit of level $0$ is scheduled one location per time step. This is a
-choice, not a statement of the source. It makes the window of one level the size of the largest
+choice of the simulation, not a restriction: Theorem~1 of~\cite{G14} asserts that a simulation
+exists (line~150), the source fixes no schedule for the concatenated code, and the idle time
+steps this adds carry wait locations, all counted, so the choice enters only the constants.
+It makes the window of one level the size of the largest
 rectangle, $307$ for the Steane gadgets, rather than its depth, so a qubit may be idle for most of
 the window of its rectangle; the factor $\mathrm{padConst}=4\cdot307$ of the waits, the threshold
 divided by $\mathrm{padConst}^2$ and the constant $40\cdot\mathrm{padConst}$ are far from optimal.
@@ -1131,12 +1134,14 @@ itself, so no transfer is needed. The clock also counts at $t_0$ a read-out loca
 qubit of the receiving block that is not a location of the program
 (\leanid{SingleShotBlocks.Phys.Spec.lR_pairRound_notMem}); this only over-counts.
 
-\textbf{Scope restriction (both candidate towers).} Both candidate towers of a gate slot run, in
+\textbf{Design choice (both candidate towers).} Both candidate towers of a gate slot run, in
 parallel in the same window of $L$ time steps, the last $L-1$ time steps of the protocol step
 before the gate and the first time step of the protocol step in which the pair is injected
 (\leanid{SingleShotCSS.CSSProtocol.menuTowerWindow}), whichever of them the branch uses: the
 source prepares up to two ancillas per logical location (line~655), two for a $\pi/8$ gate
-(line~597), and may prepare the ancillas for upcoming gates in parallel (line~511). A protocol
+(line~597), and may prepare the ancillas for upcoming gates in parallel (line~511). Since
+Theorem~1 asserts that a simulation exists (line~150), this is a choice of the simulation, not a
+restriction: the noise acts on both towers and the space bound counts both. A protocol
 step has $\mathrm{telePeriod}(2L)$ rounds, at least $2L$ time steps
 (\leanid{SingleShotSpace.telePeriod}, \leanid{SingleShotSpace.le_telePeriod_mul},
 \leanid{SingleShotCSSFamily.protocolIn}). The towers of a menu fit the tower budget of an
@@ -1530,7 +1535,7 @@ the law of the composite circuit with the physical outputs of the slot towers is
 law whose law of the logical outcomes is within $\varepsilon$ in total variation of the output law
 of the circuit, with no bound on the number of $T$ gates beyond the budget.
 
-Two cases of the scale are stated. At $V=W$
+Three cases of the scale are stated. At $V=W$
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure}, through
 \leanid{SingleShotCSS.exists_threshold_of_scale}) the statement holds, for every
 $\varepsilon>0$, for every $W$ above a threshold size $W_0(\varepsilon)$ that is not explicit,
@@ -1557,10 +1562,24 @@ independent of $\varepsilon$: the shape of the last paragraph of Theorem~1 of~\c
 route of the source, which chooses the block size so that the failure per logical location is at
 most $\varepsilon/(3f(k))$ and notes that ``it suffices to choose $n_i > k^{\alpha}$ for
 sufficiently large $k$'' (lines 597--602, eq.~(choosei)), $\varepsilon$ entering through the
-ancilla preparations and the threshold size. The remaining difference: in the Lean statement the
-block index is chosen from the scale $V=W\lceil1/\varepsilon\rceil$, so the block size depends
-on $\varepsilon$ through the scale and is polylogarithmic in $W/\varepsilon$, where the source
-chooses it from the number of logical qubits alone. Not formalised: the classical depth
+ancilla preparations and the threshold size. In this case the block index is chosen from the
+scale $V=W\lceil1/\varepsilon\rceil$, so the block size is polylogarithmic in $W/\varepsilon$,
+where the source chooses it from the number of logical qubits alone, the smallest $i$ with
+$n_i>k^\alpha$ (line~645).
+
+A third case keeps both: at $V=W$ with the explicit threshold
+$c_0(\lfloor\log_2W\rfloor+1)^{e_0}\le W$ and $c_0(\lfloor\log_2W\rfloor+1)^{e_0}\le\varepsilon W$
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_explicit},
+through \leanid{SingleShotCSS.Scale.self_of_le}) the block index is chosen from $W$ alone and the
+threshold is explicit, but polynomial in $1/\varepsilon$, of order
+$\mathrm{polylog}(1/\varepsilon)/\varepsilon$. The three cases differ for one reason: the failure
+bound $(M+1)/V$ of the slots, with $M$ polylogarithmic in the scale $V$, must be at most
+$\varepsilon/4$ (\leanid{FTQCLean.Tower.slotFailBound_le_of_scale}), so the scale must be large
+against $1/\varepsilon$; with the scale equal to $W$ the threshold is then polynomial in
+$1/\varepsilon$, and a threshold polylogarithmic in $1/\varepsilon$ needs a scale beyond $W$. The
+source has the same feature: its threshold size $k_0(\eta,f,\varepsilon)$ is fixed by
+$D/g(n_i)\le\varepsilon/(3f(k))$ (eq.~(zerothk0), lines 597--602) with $n_i$ chosen from $k$.
+Not formalised: the classical depth
 $O(h(2k^{\alpha'})+\log\log(k/\varepsilon))$ per logical time step (classical computation takes
 no time step).
 
@@ -1641,8 +1660,9 @@ measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasureRaw.lean}, are the followi
   on the clock of the menu every output qubit of a tower has a location at every time step from
   one of its locations up to $t_0$, the first location of the engine on the pair is at $t_0+1$,
   and every data qubit has a location at every time step while the engine runs. The scope
-  restrictions above on schedules as data, sequential rectangles, discarded qubits and the
-  transfer of the outputs apply: the engine acts on the output qubits in place, under a premise
+  restrictions above on schedules as data, discarded qubits and the transfer of the outputs
+  apply, and the rectangles are scheduled sequentially, a design choice (paragraph on sequential
+  rectangles): the engine acts on the output qubits in place, under a premise
   on the locations of the tower and without a re-proved space bound; the receiving blocks are
   counted also before the injection of their pairs. At the read-out time step of a round
   boundary a block live across it and not measured has a counted wait location on each data
@@ -1650,7 +1670,8 @@ measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasureRaw.lean}, are the followi
 \item Both candidate towers of every gate slot run, in parallel in the same window, which ends at
   the first time step of the protocol step in which the pair is injected, whichever of them the
   branch uses; a protocol step has
-  $\mathrm{telePeriod}(2L)$ rounds.
+  $\mathrm{telePeriod}(2L)$ rounds. This is a design choice permitted by the existential
+  statement of Theorem~1, not a restriction (paragraph on both candidate towers).
 \item The faults are Pauli faults. The adversary's kernel is of the class of the composite
   statement: it sees the fault set and the noisy records of the towers, the raw slot outcomes
   included, never the quantum state; it is a probability law for every noisy record; its law of
@@ -1683,15 +1704,20 @@ measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasureRaw.lean}, are the followi
   fault-tolerant simulation uses $O( f(k) T(2k^{\alpha'}) k^{\alpha'}/(\eta - 1) + f(k)
   k^{\alpha'} \mathrm{polylog} (k/\epsilon))$ total physical locations and classical computation
   with depth $O(h(2k^{\alpha'}) + \log \log(k/\epsilon))$ per logical time step'', with factors
-  polylogarithmic in $W/\varepsilon$. Two differences remain: the block index is chosen from the
-  scale, so the block size depends on $\varepsilon$ through $V=W\lceil1/\varepsilon\rceil$,
-  where the source chooses it from the number of logical qubits alone (lines 597--602,
-  eq.~(choosei)); and the classical depth is not formalised. In the case $V=W$ and in the forms
-  indexed by $k$ the threshold size, $W_0(\varepsilon)$ or $k_0(\varepsilon)$, is not explicit.
+  polylogarithmic in $W/\varepsilon$; there the block index is chosen from
+  $W\lceil1/\varepsilon\rceil$. At $V=W$ the block index is chosen from $W$ alone, as in the
+  source (line~645), with a threshold $W_0(\varepsilon)$ that is not explicit
+  (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure}) or with the
+  explicit threshold $c_0(\lfloor\log_2W\rfloor+1)^{e_0}\le W$,
+  $c_0(\lfloor\log_2W\rfloor+1)^{e_0}\le\varepsilon W$, polynomial in $1/\varepsilon$
+  (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_explicit}); the
+  reason is in the paragraph on the three cases of the scale. The classical depth is not formalised.
+  In the forms
+  indexed by $k$ the threshold size $k_0(\varepsilon)$ is not explicit.
 \item The restrictions of the statement for the law of the composite circuit that do not concern
   the towers of the junction apply: the Pauli frames of the towers applied as a shift of the
   record read by the controller, the outputs of the towers taken as the qubits of the blocks,
-  sequential gates, bare syndrome ancillas, classical computation in zero time, and hypergraph
+  bare syndrome ancillas, classical computation in zero time, and hypergraph
   product codes with the single-shot small-set-flip decoder.
 \end{enumerate}
 The failure of a slot tower is counted twice inside the proof (the bound
@@ -1864,7 +1890,7 @@ restrictions of the run and of the physical circuit (an adversary choosing as a 
 fault path only, or, in the intermediate laws with adaptively chosen bases, of the outcomes of
 strictly earlier rounds, Pauli faults, the Pauli frames of the towers applied as a shift of the
 controller's input, the tower outputs used in place under a premise on the locations of the
-towers, sequential gates, bare ancillas
+towers, bare ancillas
 with the
 $Z$-type checks of a slot first, uncounted classical
 computation, and $\beta_t\ge1$ for the existence of a protocol); and, for the $\pi/8$ gate, the
@@ -1882,7 +1908,7 @@ $T$ gate; what remains there is listed in its scope restriction: the slot measur
 as wait locations with Pauli faults before them and bases chosen in zero time; the class bit at
 a placeholder location, computed from the raw outcomes in zero time; an adversary whose law of
 the tower faults does not read the records of the towers, which excludes only adversaries beyond
-one joint law of Pauli faults; both candidate towers running, in parallel; the schedules of the
+one joint law of Pauli faults; the schedules of the
 towers given as data on the sequential semantics of a circuit: the law of the composite circuit
 is proved to be the law of the towers read in nondecreasing time step of their schedules, for
 fixed Pauli faults on the qubits of their own locations, and the clock of the engine is proved to
@@ -1892,22 +1918,23 @@ time step, not a circuit of explicit parallel layers, no statement combines the 
 towers and the clock of the engine into one layered circuit of the whole protocol with its output
 law, the interleaving of the towers with the engine remains data, the initial preparations of the
 data qubits stand uncounted at the time step $0$, and the slot measurements are a formula on the
-output of the head Steane tower; one gate per time
-step inside a rectangle at level $0$, which makes the padding constant far from optimal; the
+output of the head Steane tower; the
 qubits other than the outputs discarded at their last location; the output qubits of a tower
 used in place, under a premise on the locations of the tower and without a re-proved space
 bound, and the receiving blocks counted before the injection of their pairs; and the sequential
 schedule of the
-towers of the junction;
+towers of the junction (both candidate towers running and one gate per time step inside a
+rectangle are design choices, paragraphs on both candidate towers and on sequential rectangles);
 tracked in LionSR/FTQCLean\#169. What remains for the time and location
 count: the constants $C$, $C'$, $K_0$ do not depend on $\varepsilon$, and the statement with
 measured slots at the scale $V=W\lceil1/\varepsilon\rceil$ has an explicit threshold size and
 bounds polylogarithmic in $W/\varepsilon$
-(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_polylog}); what
-remains is a block size chosen from the number of logical qubits alone, as in the source, rather
-than from the scale, the explicit threshold for the forms indexed by $k$ and for the other
-statements, which are stated for every $W\ge W_0(\varepsilon)$, and a count of the classical
-depth.
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_polylog}), and
+at the scale $V=W$ it has blocks chosen from the number of logical qubits alone, as in the
+source, and an explicit threshold size polynomial in $1/\varepsilon$
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_explicit}); what
+remains is the explicit threshold for the forms indexed by $k$ and for the other statements,
+which are stated for every $W\ge W_0(\varepsilon)$, and a count of the classical depth.
 
 \paragraph{Open: families of codes other than hypergraph products.} The first step is done: every
 threshold statement of the single-shot chain (the memory, CNOT circuits on blocks, transversal

@@ -62,12 +62,7 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
   (`FTQCLean.Tower.slotMeasuredRaw_of_slotErr_eq_add`);
 * the decoded class bit sits at a placeholder location; it is a function of the raw record,
   computed in zero time (line 125);
-* inside a rectangle of a Steane tower the schedule is sequential, and the circuit at level `0`
-  has one gate per time step;
 * a qubit of a tower that is not an output qubit is discarded at its last location;
-* the two candidate towers of a gate slot both run, in parallel, in the same window of the clock,
-  and the last time step of every tower is the first time step `t₀` of the step of the protocol
-  that injects its pair;
 * the engine uses the output qubits of a tower in place, as the source uses prepared qubits where
   they are (lines 113, 124, 441, 445 and 449): placed on the output qubits of the towers of a
   branch, it acts on no qubit of the receiving blocks, operations at one time step act on
@@ -145,18 +140,43 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
   not read the record (`FTQCLean/FT/HGPSingleShotCliffordTVanishingJoint.lean`), and this
   hypothesis restricts only the adaptive adversaries beyond that model: their tower faults are
   non-adaptive, their engine faults causal;
-* the constants `C, C', K₀, c₀, e₀` of the size, time and location bounds do not depend on `ε`;
-  at the scale `V = W ⌈1 / ε⌉` the threshold size is explicit,
-  `c₀ (⌊log₂ (W ⌈1 / ε⌉)⌋ + 1) ^ e₀ ≤ W`, the block size, the time and the locations per protocol
-  step are polylogarithmic in `W / ε`, and the level `towerLevel βt (W ⌈1 / ε⌉)` of the towers
-  grows like `log log (W / ε)` (`exists_protocol_of_cliffordTCircuit_of_slotMeasure_polylog`),
-  the form `polylog(k / ε)` of the last paragraph of Theorem 1 (lines 150–153); there the block
-  size still depends on `ε` through the scale, where the source chooses it from the number of
-  logical qubits alone (lines 597–602, eq. (choosei)), and the classical depth
-  `O(h(2 k ^ α') + log log (k / ε))` per logical time step is not formalized (classical
+* the constants `C, C', K₀, c₀, e₀` of the size, time and location bounds do not depend on `ε`,
+  and the forms at the two scales differ in the threshold size and in the number from which the
+  block index is chosen. At `V = W` the blocks are chosen from the number `W` of logical qubits
+  alone, as in the source (line 645), and the threshold `W₀(ε)` is not explicit
+  (`exists_protocol_of_cliffordTCircuit_of_slotMeasure`). At `V = W` with the explicit threshold
+  `c₀ (⌊log₂ W⌋ + 1) ^ e₀ ≤ W` and `c₀ (⌊log₂ W⌋ + 1) ^ e₀ ≤ ε W` the blocks are chosen from `W`
+  alone and the threshold is polynomial in `1 / ε`
+  (`exists_protocol_of_cliffordTCircuit_of_slotMeasure_explicit`, in
+  `FTQCLean/FT/HGPSingleShotCliffordTVanishingExplicit.lean`). At `V = W ⌈1 / ε⌉` the threshold
+  `c₀ (⌊log₂ (W ⌈1 / ε⌉)⌋ + 1) ^ e₀ ≤ W` is polylogarithmic in `1 / ε`, the blocks are chosen
+  from `W ⌈1 / ε⌉`, and the level `towerLevel βt (W ⌈1 / ε⌉)` of the towers grows like
+  `log log (W / ε)` (`exists_protocol_of_cliffordTCircuit_of_slotMeasure_polylog`). The reason:
+  the failure bound `(M + 1) / V` of the slots, with `M` polylogarithmic in the scale `V`, must be
+  at most `ε / 4`, so the scale must be large against `1 / ε`; with the scale equal to `W` this
+  makes the threshold polynomial in `1 / ε`, and a threshold polylogarithmic in `1 / ε` needs a
+  scale beyond `W`. The source has the same feature: its threshold size `k₀(η, f, ε)` is fixed by
+  `D / g(n_i) ≤ ε / (3 f(k))` (eq. (zerothk0), lines 597–602) with `n_i` chosen from `k`. In each
+  form the time and the block size are polylogarithmic in the scale, within the form
+  `polylog(k / ε)` of the last paragraph of Theorem 1 (lines 150–153) for `ε ≤ 1`. The classical
+  depth `O(h(2 k ^ α') + log log (k / ε))` per logical time step is not formalized (classical
   computation takes no time step);
 * the restrictions of `exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo` and of the
   composite theorems it rests on remain.
+
+Design choices of the simulation, not restrictions: Theorem 1 asserts that a simulation exists
+(line 150), and the simulation here meets its space and `ε` bounds with the following choices,
+each paid for in the bounds proved.
+
+* Inside a rectangle of a Steane tower the schedule is sequential, and the circuit at level `0`
+  has one gate per time step. The source fixes no schedule for the concatenated code; the idle
+  time steps this adds carry wait locations, all counted, and enter only the constants of the
+  time and location bounds.
+* The two candidate towers of a gate slot both run, in parallel, in the same window of the clock,
+  and the last time step of every tower is the first time step `t₀` of the step of the protocol
+  that injects its pair. The source uses up to two ancilla preparations per logical location
+  (lines 597 and 655) and may prepare the ancillas of upcoming gates in parallel (line 511); here
+  the noise acts on both towers and the space bound counts both.
 
 The proof counts the failure of a tower twice (the factor `2` in the bound `ε / 2 + 2 |Ct| φ p`);
 this is a matter of constants in the proof and is not visible in the statement.
