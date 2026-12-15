@@ -1578,6 +1578,7 @@ import FTQCLean.FT.Tower.MagicCompiledRealized
 import FTQCLean.FT.Tower.MagicInject
 import FTQCLean.FT.Tower.MagicInjectTower
 import FTQCLean.FT.Tower.MagicJunction
+import FTQCLean.FT.Tower.MagicJunctionDelivers
 import FTQCLean.FT.Tower.MagicJunctionLaw
 import FTQCLean.FT.Tower.MagicJunctionState
 import FTQCLean.FT.Tower.MagicLocal
@@ -1757,6 +1758,7 @@ import FTQCLean.FT.Tower.Tableau.Threshold
 import FTQCLean.FT.Tower.Tableau.Unique
 import FTQCLean.FT.Tower.Threshold
 import FTQCLean.FT.Tower.Tower
+import FTQCLean.FT.Tower.TowerDelivers
 import FTQCLean.FT.Tower.TowerOutCoef
 import FTQCLean.FT.Tower.TowerOutState
 import FTQCLean.FT.Tower.Tracking
