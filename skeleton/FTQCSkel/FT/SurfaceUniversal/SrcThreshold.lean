@@ -30,7 +30,9 @@ group of the stage on the whole register, and the gadget reads out only the rota
 corrections and Pauli frames, applied as Pauli operators on the patches), a perfect last round
 in every merge, reset, growth stage and readout, independent `X` and `Z` decoding by minimum
 weight decoders, operations applied one at a time with idle patches noiseless, fresh patches in
-code states, and `T = m = d - 1` rounds per merge.
+code states, `T = m = d - 1` rounds per merge; the raw states of the factories are prepared
+exactly on the distance-`2` patch (their faults are those of the growth, `SrcLeaf`), and the
+grown state is normalized for each fault set.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World*, 2026 draft,
 Section 17.3.5 (eq. (17.13), Protocol 17.7) and Theorem 10.4.
@@ -123,7 +125,8 @@ applied to `|0…0⟩`.
 noiseless Hadamard (no fault slots) meets it, and the statement is then the threshold with a
 noiseless logical Hadamard.
 **Restrictions:** phenomenological noise, perfect last rounds, sequential operations with
-noiseless idle patches, noiseless Pauli corrections, fresh patches in code states. -/
+noiseless idle patches, noiseless Pauli corrections, fresh patches in code states, raw states
+prepared exactly before their growth (see the module docstring). -/
 theorem Src.surface_threshold_words_realized (alg : Selection) {cH : ℝ} (hcH : 0 ≤ cH)
     {p : ℝ} (hp : 0 < p) (hpth : p < pthSrc)
     (H : ∀ K : ℕ, PatchHad (K + 1) p (cH * uniformBound 36 40 p (K + 2))) :
