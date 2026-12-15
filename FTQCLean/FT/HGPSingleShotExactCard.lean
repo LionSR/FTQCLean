@@ -455,6 +455,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
           let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
             (fun _ _ => false) Cc
           let alt := F.ttAlt m (by omega) Cc
+          let Zt := Pr.tSlotPT (ttTQubit (by omega) Cc Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
@@ -472,12 +473,13 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
               ε) ∧
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
-          ∀ w : Finset (Pr.MenuLoc alt) → ℝ, IsLocalStochastic w (fun _ => p) →
-          ∀ (κP : Finset (Pr.MenuLoc alt) → TowerRec (Pr.menuTowers alt) →
+          ∀ w : Finset (Pr.MenuLoc alt Zt) → ℝ, IsLocalStochastic w (fun _ => p) →
+          ∀ (κP : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
             (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
-              TowerChoice (Pr.menuTowers alt) → ℝ),
+              TowerChoice (Pr.menuTowers alt Zt) → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
-            Pr.MenuSupply alt (ttMagic (by omega) Cc Np) w κP δ →
+            Pr.MenuSupply alt Zt (CSSProtocol.tSlotSp (ttTQubit (by omega) Cc Np))
+              (ttMagic (by omega) Cc Np) w κP δ →
             tvDist
               (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
@@ -489,7 +491,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m)))
                     (ttGamma (F.H m) (by omega) Cc))
-                  (fun t => Steane.steanePT (Pr.menuPrep alt t).X Pr.level)
+                  (Pr.menuPT alt Zt)
                   (fun f => menuPick Np fun j =>
                     ttUse (ttRule (by omega) Cc (ttHist f))
                       Cc j)

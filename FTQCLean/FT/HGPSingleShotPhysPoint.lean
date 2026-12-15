@@ -411,15 +411,15 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
     (M : Fin Nt → (X0 × Y0) →ₗ[F2] X0 × Y0)
     (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → (rdx.prod rdz) (Γ j v) = M j ((rdx.prod rdz) v))
     (fin : Finset (Fin (T + 1) × Fin B)) (hfinL : ∀ m ∈ fin, m.1 = Fin.last T ∧ E.EndLive m.2)
-    {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Qb κ ι ⊕ Qb κ ι)) (n : Fin (Nt + Ni) → ℕ)
+    {Ot : Type} (Z : Fin (Nt + Ni) → PairTower Ot (Qb κ ι))
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp : ∀ c, ∀ v ∈ Fin.append Sp Sp0 c,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
-    (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
+    (ω : JointSampleOf (towerCircs Z) E.Cells (E.Cells → Fault))
     (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
       decS decS₁ Γ E.effXE E.effZE
-      (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
+      Z Sp Sp0 E.init₁ E.init₂
       (E.engSample ω))
     (y : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)
     (hy : ∀ c, hgpSympCheck H *ᵥ fstBlock (y c) = 0 ∧ hgpSympCheck H *ᵥ sndBlock (y c) = 0)
@@ -427,17 +427,17 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
     (E.circJ (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin)).readout
       (grecord (E.circJ (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin))
         (Function.extend E.pairIn
-          (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (xCoord o)) p.2) 0)
+          (fun p => ofF (fun o => (pairTowerAnc Z ω p.1 + y p.1) (xCoord o)) p.2) 0)
         (Function.extend E.pairIn
-          (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (zCoord o)) p.2) 0)
+          (fun p => ofF (fun o => (pairTowerAnc Z ω p.1 + y p.1) (zCoord o)) p.2) 0)
         (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) ωJ) =
       fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
-        (E.pairLogicalOut Γ (rdx.prod rdz) lk M (fun c => towerAnc X n ω c + y c +
-          supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c)
-            (pairRegion (towerReg X n ω c))) m.val.2) := by
+        (E.pairLogicalOut Γ (rdx.prod rdz) lk M (fun c => pairTowerAnc Z ω c + y c +
+          supportedRep (Fin.append Sp Sp0 c) (pairTowerAnc Z ω c)
+            (pairRegion (pairTowerReg Z ω c))) m.val.2) := by
   refine (congrArg (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin)
     (E.ext_grecord_circJ_faultOf _ (E.cellFault ω.1.1 ω.1.2.1)
-      (fun c => towerAnc X n ω c + y c) ωJ)).trans ?_
+      (fun c => pairTowerAnc Z ω c + y c) ωJ)).trans ?_
   funext m
   obtain ⟨⟨t, i⟩, hm⟩ := m
   obtain ⟨rfl, hi⟩ := hfinL _ hm
@@ -445,14 +445,15 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
     (E.encFree_ext_circFault (E.encFree_faultOf _ _)) _ decS decS₁ Γ hΓS
     (rdx.prod rdz) hrd hi).trans ?_
   obtain ⟨hI, hAL, hAR⟩ := E.tapes_ext_labsJ (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin) ωJ
-  obtain ⟨hX, hZ⟩ := E.errXZ_faultOf_cellFault ω fun c => towerAnc X n ω c + y c
-  have hsf : ∀ c, hgpSympCheck H *ᵥ fstBlock (towerAnc X n ω c + y c +
-      supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) = 0 ∧
-      hgpSympCheck H *ᵥ sndBlock (towerAnc X n ω c + y c +
-      supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) =
-        0 := fun c => by
-    have hmem : towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c)
-        (pairRegion (towerReg X n ω c)) ∈ Fin.append Sp Sp0 c := hgood.1 c
+  obtain ⟨hX, hZ⟩ := E.errXZ_faultOf_cellFault ω fun c => pairTowerAnc Z ω c + y c
+  have hsf : ∀ c, hgpSympCheck H *ᵥ fstBlock (pairTowerAnc Z ω c + y c +
+      supportedRep (Fin.append Sp Sp0 c) (pairTowerAnc Z ω c)
+        (pairRegion (pairTowerReg Z ω c))) = 0 ∧
+      hgpSympCheck H *ᵥ sndBlock (pairTowerAnc Z ω c + y c +
+      supportedRep (Fin.append Sp Sp0 c) (pairTowerAnc Z ω c)
+        (pairRegion (pairTowerReg Z ω c))) = 0 := fun c => by
+    have hmem : pairTowerAnc Z ω c + supportedRep (Fin.append Sp Sp0 c) (pairTowerAnc Z ω c)
+        (pairRegion (pairTowerReg Z ω c)) ∈ Fin.append Sp Sp0 c := hgood.1 c
     obtain ⟨e1, e2⟩ := hSp c _ hmem
     obtain ⟨e3, e4⟩ := hy c
     rw [add_right_comm]
@@ -489,13 +490,13 @@ theorem frameOut_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hg
     (hΓS : ∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H) {O : Type*} [AddCommGroup O]
     [Module F2 O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (hrd : ∀ s ∈ hgpSympStab H, rd s = 0)
     (fin : Finset (Fin (T + 1) × Fin B))
-    {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Qb κ ι ⊕ Qb κ ι)) (n : Fin (Nt + Ni) → ℕ)
+    {Ot : Type} (Z : Fin (Nt + Ni) → PairTower Ot (Qb κ ι))
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
-    (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
+    (ω : JointSampleOf (towerCircs Z) E.Cells (E.Cells → Fault))
     (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
       decS decS₁ Γ E.effXE E.effZE
-      (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
+      Z Sp Sp0 E.init₁ E.init₂
       (E.engSample ω))
     (y : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)
     (hy : ∀ c, hgpSympCheck H *ᵥ fstBlock (y c) = 0 ∧ hgpSympCheck H *ᵥ sndBlock (y c) = 0)
@@ -503,19 +504,19 @@ theorem frameOut_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hg
     E.physFrame decS decS₁ (zDecS decS) (zDecS₁ decS₁) Γ rd
         (CSSLine.ext (grecord (E.circJ rdo)
           (Function.extend E.pairIn
-            (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (xCoord o)) p.2) 0)
+            (fun p => ofF (fun o => (pairTowerAnc Z ω p.1 + y p.1) (xCoord o)) p.2) 0)
           (Function.extend E.pairIn
-            (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (zCoord o)) p.2) 0)
+            (fun p => ofF (fun o => (pairTowerAnc Z ω p.1 + y p.1) (zCoord o)) p.2) 0)
           (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) ωJ)) k =
-      E.pairFrameOut Γ rd (fun c => towerAnc X n ω c + y c +
-        supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c)
-          (pairRegion (towerReg X n ω c))) k := by
+      E.pairFrameOut Γ rd (fun c => pairTowerAnc Z ω c + y c +
+        supportedRep (Fin.append Sp Sp0 c) (pairTowerAnc Z ω c)
+          (pairRegion (pairTowerReg Z ω c))) k := by
   rw [E.ext_grecord_circJ_faultOf rdo (E.cellFault ω.1.1 ω.1.2.1)
-      (fun c => towerAnc X n ω c + y c) ωJ,
+      (fun c => pairTowerAnc Z ω c + y c) ωJ,
     E.physFrame_record hHX hHZ hd hL hc rdo _ (E.encFree_ext_circFault (E.encFree_faultOf _ _)) _
       decS decS₁ Γ hΓS rd hrd k]
   obtain ⟨hI, hAL, hAR⟩ := E.tapes_ext_labsJ rdo ωJ
-  obtain ⟨hX, hZ⟩ := E.errXZ_faultOf_cellFault ω fun c => towerAnc X n ω c + y c
+  obtain ⟨hX, hZ⟩ := E.errXZ_faultOf_cellFault ω fun c => pairTowerAnc Z ω c + y c
   have hlk0 : ∀ (e : Fin B × Fin B) (F : Fin B → Symp (Qb κ ι) F2), (∀ i, F i = 0) →
       ∀ i, TeleChain.linkSymp e F i = 0 := fun e F hF i => by
     rw [show F = 0 from funext hF]
@@ -618,7 +619,7 @@ set_option synthInstance.maxSize 4096 in
 /-- **The Born law of the engine on the pair states under a causal strategy, with a read-out of
 the shifted points, is a signed pushforward** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and
 Sections 5–7; §2, l.95–125). Let the error of every tower `c` plus its representative on the
-region of the tower (`towerAnc`, `supportedRep`) stabilize the state `ρ c` of the pair, let the
+region of the tower (`pairTowerAnc`, `supportedRep`) stabilize the state `ρ c` of the pair, let the
 coefficients of every `ρ c` live on points with halves of zero syndrome, let the cell faults be
 chosen by a causal strategy `S` (`Spec.CausalStrat`), and let the read-out of the engine run from
 the point `r + y` of the pairs (`r` the residual errors of the towers) with the cell faults `S rec`
@@ -629,40 +630,40 @@ faults chosen by `S` (`Spec.stratLawI`), is the signed pushforward of the coeffi
 tensor product of the `ρ c` along `Φ`. -/
 theorem stratLawI_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
     (rdo : (E.Lab → Bool) → Out)
-    {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Qb κ ι ⊕ Qb κ ι)) (n : Fin (Nt + Ni) → ℕ)
+    {Ot : Type} (Z : Fin (Nt + Ni) → PairTower Ot (Qb κ ι))
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)) {Ch : Type}
-    (ω : JointSampleOf (steaneTowers X n) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
+    (ω : JointSampleOf (towerCircs Z) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
     (hS : E.CausalStrat S)
     (Φ : (Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) → Out)
     (hΦ : ∀ (rec : E.Lab → Bool) (y : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2),
       (∀ c, hgpSympCheck H *ᵥ fstBlock (y c) = 0 ∧ hgpSympCheck H *ᵥ sndBlock (y c) = 0) →
       ∀ ωJ, (E.circJ rdo).readout (grecord (E.circJ rdo)
           (Function.extend E.pairIn
-            (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (xCoord o)) p.2) 0)
+            (fun p => ofF (fun o => (pairTowerAnc Z ω p.1 + y p.1) (xCoord o)) p.2) 0)
           (Function.extend E.pairIn
-            (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (zCoord o)) p.2) 0)
+            (fun p => ofF (fun o => (pairTowerAnc Z ω p.1 + y p.1) (zCoord o)) p.2) 0)
           (fun l => E.faultOf (E.cellFault ω.1.1 (S rec)) 0 l.val) ωJ) =
-        Φ fun c => towerAnc X n ω c + y c +
-          supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c) (pairRegion (towerReg X n ω c)))
+        Φ fun c => pairTowerAnc Z ω c + y c +
+          supportedRep (Fin.append Sp Sp0 c) (pairTowerAnc Z ω c) (pairRegion (pairTowerReg Z ω c)))
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
-    (hfix : ∀ c, pairSymp.symm (towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c)
-      (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) ∈ stateStab (ρ c))
+    (hfix : ∀ c, pairSymp.symm (pairTowerAnc Z ω c + supportedRep (Fin.append Sp Sp0 c)
+      (pairTowerAnc Z ω c) (pairRegion (pairTowerReg Z ω c))) ∈ stateStab (ρ c))
     (hsupp : ∀ c x z, ppCoef (ρ c) x z ≠ 0 →
       hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
     E.stratLawI rdo (outExt E.pairIn (conjSigma
-        (E.towerRes (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2) ρ))
+        (E.towerRes Z ω.1.1 ω.1.2.2 ω.2) ρ))
         ω.1.1 S =
       ppPush (sigmaTensor ρ) fun x z => Φ (bitPairVec x z) := by
-  set r := E.towerRes (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2
+  set r := E.towerRes Z ω.1.1 ω.1.2.2 ω.2
   set rep : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2 := fun c =>
-    supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c) (pairRegion (towerReg X n ω c))
+    supportedRep (Fin.append Sp Sp0 c) (pairTowerAnc Z ω c) (pairRegion (pairTowerReg Z ω c))
   set rX : (Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι) → Bool := fun p => ofF (Symp.x (r p.1)) p.2
     with hrX
   set rZ : (Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι) → Bool := fun p => ofF (Symp.z (r p.1)) p.2
     with hrZ
-  have hanc : ∀ c, towerAnc X n ω c = bitPairVec rX rZ c :=
+  have hanc : ∀ c, pairTowerAnc Z ω c = bitPairVec rX rZ c :=
     fun c => (bitPairVec_ofF r c).symm
   have hbool : ∀ u w : (Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι) → Bool, u + (w + u) = w :=
     fun u w => funext fun p => by
@@ -674,7 +675,7 @@ theorem stratLawI_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
           (Function.extend E.pairIn b 0)
           (fun l => E.faultOf (E.cellFault ω.1.1 (S rec)) 0 l.val)
           ωJ) =
-        Φ fun c => towerAnc X n ω c + bitPairVec (a + rX) (b + rZ) c + rep c := by
+        Φ fun c => pairTowerAnc Z ω c + bitPairVec (a + rX) (b + rZ) c + rep c := by
     intro a b hab rec ωJ
     rw [ppCoef_conjSigma, ppCoef_sigmaTensor] at hab
     have hy : ∀ c, hgpSympCheck H *ᵥ fstBlock (bitPairVec (a + rX)
@@ -682,40 +683,40 @@ theorem stratLawI_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
         hgpSympCheck H *ᵥ sndBlock (bitPairVec (a + rX)
           (b + rZ) c) = 0 :=
       fun c => hsupp c _ _ (Finset.prod_ne_zero_iff.1 hab c (mem_univ c))
-    have hab' : ∀ c, towerAnc X n ω c + bitPairVec (a + rX)
+    have hab' : ∀ c, pairTowerAnc Z ω c + bitPairVec (a + rX)
         (b + rZ) c = bitPairVec a b c := fun c => by
       rw [hanc c, ← bitPairVec_add, hbool, hbool]
     have key := hΦ rec _ hy ωJ
     have hx : (fun p : Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι => ofF (fun o =>
-        (towerAnc X n ω p.1 + bitPairVec (a + rX) (b + rZ) p.1) (xCoord o)) p.2) = a := by
+        (pairTowerAnc Z ω p.1 + bitPairVec (a + rX) (b + rZ) p.1) (xCoord o)) p.2) = a := by
       simp only [hab']
       exact ofF_bitPairVec_xCoord a b
     have hz : (fun p : Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι => ofF (fun o =>
-        (towerAnc X n ω p.1 + bitPairVec (a + rX) (b + rZ) p.1) (zCoord o)) p.2) = b := by
+        (pairTowerAnc Z ω p.1 + bitPairVec (a + rX) (b + rZ) p.1) (zCoord o)) p.2) = b := by
       simp only [hab']
       exact ofF_bitPairVec_zCoord a b
     rw [hx, hz] at key
     exact key
   have hmain : E.stratLawI rdo (outExt E.pairIn (conjSigma r ρ)) ω.1.1 S =
       ppPush (conjSigma r ρ) fun a b =>
-        Φ fun c => towerAnc X n ω c + bitPairVec (a + rX) (b + rZ) c + rep c :=
+        Φ fun c => pairTowerAnc Z ω c + bitPairVec (a + rX) (b + rZ) c + rep c :=
     funext fun o => sum_causalFault_outExt_eq_ppPush (E.causalF_circJ_cellFault rdo ω.1.1 hS)
       E.pairIn E.prepFirst_circProgJ _ _ (fun a b hab rr ωJ hrr => by
         rw [← hrr]
         exact hh a b hab (CSSLine.ext rr) ωJ) o
   rw [hmain]
   have hc := ppPush_conjSigma r ρ fun x z =>
-    Φ fun c => towerAnc X n ω c + bitPairVec x z c + rep c
+    Φ fun c => pairTowerAnc Z ω c + bitPairVec x z c + rep c
   rw [← hrX, ← hrZ] at hc
   rw [hc]
-  have e : ∀ x z, (fun c => towerAnc X n ω c + bitPairVec x z c + rep c) =
-      bitPairVec (x + fun p => ofF (Symp.x (pairSymp.symm (towerAnc X n ω p.1 + rep p.1))) p.2)
-        (z + fun p => ofF (Symp.z (pairSymp.symm (towerAnc X n ω p.1 + rep p.1))) p.2) :=
+  have e : ∀ x z, (fun c => pairTowerAnc Z ω c + bitPairVec x z c + rep c) =
+      bitPairVec (x + fun p => ofF (Symp.x (pairSymp.symm (pairTowerAnc Z ω p.1 + rep p.1))) p.2)
+        (z + fun p => ofF (Symp.z (pairSymp.symm (pairTowerAnc Z ω p.1 + rep p.1))) p.2) :=
     fun x z => funext fun c => by
-      rw [bitPairVec_add, bitPairVec_ofF (fun c => pairSymp.symm (towerAnc X n ω c + rep c)) c,
+      rw [bitPairVec_add, bitPairVec_ofF (fun c => pairSymp.symm (pairTowerAnc Z ω c + rep c)) c,
         LinearEquiv.apply_symm_apply, add_left_comm, add_assoc]
   simp only [e]
-  exact ppPush_sigmaTensor_shift (fun c => pairSymp.symm (towerAnc X n ω c + rep c)) hfix
+  exact ppPush_sigmaTensor_shift (fun c => pairSymp.symm (pairTowerAnc Z ω c + rep c)) hfix
     fun x z => Φ (bitPairVec x z)
 
 -- The location spaces are nested sums of products of `Fin` types.
@@ -724,7 +725,7 @@ set_option synthInstance.maxSize 4096 in
 a signed pushforward** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 5–7; §2,
 l.95–125). Let the cell faults be chosen by a causal strategy `S`, let the run of the sample be
 good (`SingleShotCSS.TeleInitGood`) for the cell faults `S rec` chosen on every record `rec`, let
-the error of every tower `c` plus its representative on the region of the tower (`towerAnc`,
+the error of every tower `c` plus its representative on the region of the tower (`pairTowerAnc`,
 `supportedRep`) stabilize the state `ρ c` of the pair, and let the coefficients of every `ρ c`
 live on points with halves of zero syndrome. Then the Born law of the engine on the pair states
 conjugated by the residual errors of the towers, with the cell faults chosen by `S`
@@ -749,34 +750,34 @@ theorem stratLawI_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ
     (M : Fin Nt → (X0 × Y0) →ₗ[F2] X0 × Y0)
     (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → (rdx.prod rdz) (Γ j v) = M j ((rdx.prod rdz) v))
     (fin : Finset (Fin (T + 1) × Fin B)) (hfinL : ∀ m ∈ fin, m.1 = Fin.last T ∧ E.EndLive m.2)
-    {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Qb κ ι ⊕ Qb κ ι)) (n : Fin (Nt + Ni) → ℕ)
+    {Ot : Type} (Z : Fin (Nt + Ni) → PairTower Ot (Qb κ ι))
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp : ∀ c, ∀ v ∈ Fin.append Sp Sp0 c,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0) {Ch : Type}
-    (ω : JointSampleOf (steaneTowers X n) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
+    (ω : JointSampleOf (towerCircs Z) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
     (hS : E.CausalStrat S)
     (hgood : ∀ rec, TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
       (stagger E.slot E.τZ) decS decS₁ Γ E.effXE E.effZE
-      (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
+      Z Sp Sp0 E.init₁ E.init₂
       (E.engSample (ω.withChoice (S rec))))
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
-    (hfix : ∀ c, pairSymp.symm (towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c)
-      (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) ∈ stateStab (ρ c))
+    (hfix : ∀ c, pairSymp.symm (pairTowerAnc Z ω c + supportedRep (Fin.append Sp Sp0 c)
+      (pairTowerAnc Z ω c) (pairRegion (pairTowerReg Z ω c))) ∈ stateStab (ρ c))
     (hsupp : ∀ c x z, ppCoef (ρ c) x z ≠ 0 →
       hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
     E.stratLawI (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin)
         (outExt E.pairIn (conjSigma
-          (E.towerRes (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2) ρ))
+          (E.towerRes Z ω.1.1 ω.1.2.2 ω.2) ρ))
         ω.1.1 S =
       ppPush (sigmaTensor ρ) fun x z => fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
         (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.val.2) :=
-  E.stratLawI_eq_ppPush_of_readout (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin) X n Sp Sp0 ω hS
+  E.stratLawI_eq_ppPush_of_readout (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin) Z Sp Sp0 ω hS
     (fun v m => LogicalCSS.selPair (E.finalBasis m.val.2)
       (E.pairLogicalOut Γ (rdx.prod rdz) lk M v m.val.2))
     (fun rec y hy ωJ => E.readout_grecord_circJ_of_good hHX hHZ hd hL hc decS decS₁ Γ hΓS hΓ0
-      rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL X n Sp Sp0 hSp (ω.withChoice (S rec))
+      rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL Z Sp Sp0 hSp (ω.withChoice (S rec))
       (hgood rec) y hy ωJ) ρ hfix hsupp
 
 -- The location spaces are nested sums of products of `Fin` types.
@@ -807,41 +808,41 @@ theorem stratLawI_ctrlF_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ =
     (M : Fin Nt → (X0 × Y0) →ₗ[F2] X0 × Y0)
     (hM : ∀ j v, hgpSympCheck H *ᵥ v = 0 → (rdx.prod rdz) (Γ j v) = M j ((rdx.prod rdz) v))
     (fin : Finset (Fin (T + 1) × Fin B)) (hfinL : ∀ m ∈ fin, m.1 = Fin.last T ∧ E.EndLive m.2)
-    {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Qb κ ι ⊕ Qb κ ι)) (n : Fin (Nt + Ni) → ℕ)
+    {Ot : Type} (Z : Fin (Nt + Ni) → PairTower Ot (Qb κ ι))
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp : ∀ c, ∀ v ∈ Fin.append Sp Sp0 c,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0) {Ch : Type}
-    (ω : JointSampleOf (steaneTowers X n) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
+    (ω : JointSampleOf (towerCircs Z) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
     (hS : E.CausalStrat S)
     (hgood : ∀ rec, TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
       (stagger E.slot E.τZ) decS decS₁ Γ E.effXE E.effZE
-      (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
+      Z Sp Sp0 E.init₁ E.init₂
       (E.engSample (ω.withChoice (S rec))))
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
-    (hfix : ∀ c, pairSymp.symm (towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c)
-      (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) ∈ stateStab (ρ c))
+    (hfix : ∀ c, pairSymp.symm (pairTowerAnc Z ω c + supportedRep (Fin.append Sp Sp0 c)
+      (pairTowerAnc Z ω c) (pairRegion (pairTowerReg Z ω c))) ∈ stateStab (ρ c))
     (hsupp : ∀ c x z, ppCoef (ρ c) x z ≠ 0 →
       hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
     E.stratLawI (E.ctrlF decS decS₁ Γ (rdx.prod rdz) fin)
         (outExt E.pairIn (conjSigma
-          (E.towerRes (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2) ρ))
+          (E.towerRes Z ω.1.1 ω.1.2.2 ω.2) ρ))
         ω.1.1 S =
       ppPush (sigmaTensor ρ) fun x z =>
         (fun k => E.pairFrameOut Γ (rdx.prod rdz) (bitPairVec x z) k,
           fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
             (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.val.2)) :=
-  E.stratLawI_eq_ppPush_of_readout (E.ctrlF decS decS₁ Γ (rdx.prod rdz) fin) X n Sp Sp0 ω hS
+  E.stratLawI_eq_ppPush_of_readout (E.ctrlF decS decS₁ Γ (rdx.prod rdz) fin) Z Sp Sp0 ω hS
     (fun v => (fun k => E.pairFrameOut Γ (rdx.prod rdz) v k,
       fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
         (E.pairLogicalOut Γ (rdx.prod rdz) lk M v m.val.2)))
     (fun rec y hy ωJ => Prod.ext
       (funext fun k => E.frameOut_grecord_circJ_of_good hHX hHZ hd hL hc decS decS₁ Γ hΓS
-        (rdx.prod rdz) hrd fin X n Sp Sp0 (ω.withChoice (S rec)) (hgood rec) y hy
+        (rdx.prod rdz) hrd fin Z Sp Sp0 (ω.withChoice (S rec)) (hgood rec) y hy
         (E.ctrlF decS decS₁ Γ (rdx.prod rdz) fin) ωJ k)
       (E.readout_grecord_circJ_of_good hHX hHZ hd hL hc decS decS₁ Γ hΓS hΓ0 rdx rdz
-        hrd hrdX hrdZ lk hlk M hM fin hfinL X n Sp Sp0 hSp (ω.withChoice (S rec)) (hgood rec) y
+        hrd hrdX hrdZ lk hlk M hM fin hfinL Z Sp Sp0 hSp (ω.withChoice (S rec)) (hgood rec) y
         hy ωJ)) ρ hfix hsupp
 
 end SingleShotBlocks.Phys.Spec

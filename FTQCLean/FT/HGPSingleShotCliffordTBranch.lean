@@ -32,6 +32,8 @@ chosen preparation is the state `suppliedRho` of the supply of `T` and correctio
 
 * `CliffordWord.ttUse`: the gate slots that use the alternate preparation on the branch `c`.
 * `CliffordWord.ttMagic`: the gate slots of the `T` pairs.
+* `CliffordWord.TTSlot.tQubit`, `CliffordWord.ttTQubit`: the qubit of the `T` gate at the slot of
+  a `T` pair.
 * `SingleShotCSSFamily.ttAlt`: the alternate preparation of every gate slot.
 * `SingleShotCSSFamily.ctBranchProtocol`: the protocol of the branch `c`.
 
@@ -44,6 +46,9 @@ chosen preparation is the state `suppliedRho` of the supply of `T` and correctio
   the chosen ones.
 * `SingleShotCSSFamily.rho_ite_ttUse_eq_suppliedRho`: outside the `T` pairs the state of the
   chosen preparation is the supplied state.
+* `CliffordWord.mem_ttMagic_iff_isSome`, `CliffordWord.ttPairState_of_ttTQubit_eq_some`: the
+  slots of the `T` pairs are those with a `T` qubit `q`, and their supplied state is the
+  vectorization state of `T_q`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Theorem 1 and §6.
@@ -129,6 +134,61 @@ theorem ttMagic_subset_ttSupplied (hBd : 0 < Bd) (Ct : List (CTStep Bd K)) (Ni :
   refine (castAdd_mem_ttSupplied_iff hBd Ct Ni k).2 ⟨hk, ?_⟩
   rcases hs : ttSlot Ct 0 ((k : ℕ) / 2) with g | ⟨i, q⟩ | ⟨i, q⟩ <;>
     rw [hs] at ht <;> first | rfl | exact absurd ht (by simp [TTSlot.isTOut])
+
+/-- **The qubit of the `T` pair of a slot**: `q` at the `T` pair of a `T` gate on the qubit `q`,
+none at the other slots. -/
+def TTSlot.tQubit : TTSlot K → Option K
+  | .tOut _ q => some q
+  | _ => none
+
+/-- **The qubit of the `T` pair at every slot of the protocol**: at the gate slot of an even step
+whose slot is the `T` pair of a `T` gate on the qubit `q`, the qubit `q`; none at the other gate
+slots and at the initial slots. -/
+noncomputable def ttTQubit (hBd : 0 < Bd) (Ct : List (CTStep Bd K)) (Ni : ℕ) :
+    Fin (2 * (ttPairs hBd Ct).length + Ni) → Option K :=
+  Fin.append (fun k => if (k : ℕ) % 2 = 0 then (ttSlot Ct 0 ((k : ℕ) / 2)).tQubit else none)
+    fun _ => none
+
+/-- **The slots of the `T` pairs are the slots with a `T` qubit.** -/
+theorem mem_ttMagic_iff_isSome (hBd : 0 < Bd) (Ct : List (CTStep Bd K)) (Ni : ℕ)
+    (x : Fin (2 * (ttPairs hBd Ct).length + Ni)) :
+    x ∈ ttMagic hBd Ct Ni ↔ (ttTQubit hBd Ct Ni x).isSome := by
+  induction x using Fin.addCases with
+  | left k =>
+    rw [castAdd_mem_ttMagic_iff, ttTQubit, Fin.append_left]
+    split_ifs with hk
+    · rcases ttSlot Ct 0 ((k : ℕ) / 2) with g | ⟨i, q⟩ | ⟨i, q⟩ <;>
+        simp [TTSlot.isTOut, TTSlot.tQubit, hk]
+    · simp [hk]
+  | right j =>
+    rw [ttTQubit, Fin.append_right, ttMagic, Finset.mem_map]
+    simp only [Option.isSome_none, Bool.false_eq_true, iff_false, not_exists, not_and]
+    intro k _ h
+    have := congrArg Fin.val h
+    simp at this
+    omega
+
+/-- **The supplied state at a `T` pair is the vectorization state of `T_q`**, on every choice of
+the correction bits. -/
+theorem ttPairState_of_ttTQubit_eq_some (hBd : 0 < Bd) (c : ℕ → Bool) (Ct : List (CTStep Bd K))
+    (Ni : ℕ) {x : Fin (2 * (ttPairs hBd Ct).length + Ni)} {q : K}
+    (hq : ttTQubit hBd Ct Ni x = some q) :
+    ttPairState hBd c Ct Ni x = PhaseTeleport.teleState (Clifford.tGate q) := by
+  induction x using Fin.addCases with
+  | left k =>
+    rw [ttTQubit, Fin.append_left] at hq
+    rw [ttPairState, Fin.append_left, ttMat]
+    by_cases hk : (k : ℕ) % 2 = 0
+    · rw [ite_eq_left hk] at hq ⊢
+      rcases hs : ttSlot Ct 0 ((k : ℕ) / 2) with g | ⟨i, q'⟩ | ⟨i, q'⟩ <;>
+        rw [hs] at hq <;> simp only [TTSlot.tQubit, reduceCtorEq, Option.some.injEq] at hq
+      rw [← hq]
+      rfl
+    · rw [ite_eq_right hk] at hq
+      exact absurd hq (by simp)
+  | right j =>
+    rw [ttTQubit, Fin.append_right] at hq
+    exact absurd hq (by simp)
 
 /-- **No slot of a `T` pair uses the alternate preparation.** -/
 theorem ttUse_eq_false_of_mem_ttMagic (hBd : 0 < Bd) (c : ℕ → Bool) (Ct : List (CTStep Bd K))

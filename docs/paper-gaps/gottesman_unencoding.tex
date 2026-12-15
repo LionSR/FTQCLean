@@ -573,11 +573,13 @@ tower (\leanid{CliffordWord.ttUse}, \leanid{SingleShotCSS.menuPick}); the tower 
 depends only on the frames of the earlier steps (\leanid{CliffordWord.ttUse_ttRule_congr}). The
 stabilizer pairs $(I\otimes S^b)|\Phi\rangle$ are thus the states of the towers that run on the
 branch, treated as every pair that is not supplied, and need no supply hypothesis. The magic
-pairs are assumed delivered at the output of the scaffold tower of their slot, the tower of the
-identity ancilla, with a residual error supported, up to the stabilizers of the code on both
-blocks, in the bad region of that tower outside an event of weight at most $\delta$
-(\leanid{SingleShotCSS.CSSProtocol.MenuSupply}), which adds $\delta$ to the bound; no production
-of magic states is formalised. The noise
+pair of a $T$ gate on the logical qubit $q$ is delivered at the output of the tower of an encoded
+$T$ pair of its slot (\leanid{FTQCLean.Tower.magicPT}, \leanid{SingleShotCSS.CSSProtocol.tSlotPT},
+\leanid{CliffordWord.ttTQubit}), with a residual error supported, up to a subspace of Pauli
+operators that fix the encoded pair and have zero syndrome on both blocks
+(\leanid{FTQCLean.Tower.magicSp}), in the bad region of that tower outside an event of weight at
+most $\delta$ (\leanid{SingleShotCSS.CSSProtocol.MenuSupply}), which adds $\delta$ to the bound.
+This supply is proved in the next paragraph. The noise
 law and the adversary's kernel live on the locations of both candidate towers of every gate slot
 and do not depend on the branch; the tower not run on a branch has no effect on its law. The
 compared law is again an intermediate law (\leanid{SingleShotBlocks.Phys.Spec.physAdaptLawM}),
@@ -602,6 +604,43 @@ constructed code families
 \leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard},
 \leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard}).
 
+\paragraph{Magic pairs from a junction.} The tower of an encoded $T$ pair
+(\leanid{FTQCLean.Tower.magicPT}) is a Steane tower of the level of the protocol that prepares a
+CSS state, the Choi state of the logical $Z$ of the second block on the encoded Bell pairs, on the
+two blocks and one extra qubit; a junction of four physical locations then joins the extra qubit
+to one raw qubit carrying the one-qubit magic state $T|{+}\rangle$ and measures both, and the
+frame of the tower shifts the logical Pauli operators of the two outcomes. Its quality
+(\leanid{FTQCLean.Tower.magicPT_quality}) has the enumerator bound $40p$ of the Steane towers and
+the failure bound $|X|\,p\,r(p)^{2^\ell-1} + 44p$ below the threshold of the Steane towers, with
+$|X|$ the number of locations of the preparation of the Choi state, at most $m+m^2$ for
+$m = 2N+1$ and $N$ qubits per block (\leanid{FTQCLean.Tower.card_choiPrep_loc_le}): the first
+term is the failure of the Steane tower, $4p$ bounds a fault at a junction location and $40p$ a
+bad unencoding of the extra qubit. From this quality the supply hypothesis of the menu is proved
+(\leanid{SingleShotCSS.TowerSupply.of_quality}, \leanid{SingleShotCSS.CSSProtocol.menuSupply_tSlotPT}),
+and the end theorem for Clifford+T circuits holds without it, with the bound $\varepsilon$ plus
+the sum of these failure bounds over the $T$ gates, at every rate $0\le p\le p_T$ below the
+threshold of the Steane towers
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicTower}). The junction
+adds $2$ qubits and $4$ locations to the Steane tower of the Choi state
+(\leanid{FTQCLean.Tower.card_magicPT_q}, \leanid{FTQCLean.Tower.card_magicPT_loc},
+\leanid{FTQCLean.Tower.card_magicPT_le}).
+
+\textbf{Scope restriction (magic pairs from a junction).} This construction differs from the
+source in two load-bearing ways. First, the raw one-qubit magic state $T|{+}\rangle$ consumed by
+the junction is supplied exactly: its preparation is a placeholder location whose faults are
+Pauli faults, and no physical circuit produces it. Second, the delivered pair fails with
+probability of order $p$ per $T$ gate: a fault at one of the four junction locations, or a bad
+unencoding of the extra qubit, puts a logical Pauli operator on the pair, and the term $44p$ of
+the failure bound does not decrease with the level of the towers. The error of the simulation
+therefore grows by a term of order $p$ for every $T$ gate, whereas in the source the preparation
+of every ancilla is made to fail with probability below a target $\varepsilon_0$ that decreases
+with the size of the circuit (line 597), so that the total error stays below $\varepsilon$ for
+circuits of every size. The pair qubits have no wait locations during the two junction steps.
+The space, time and location bounds of the end theorem are those of the protocol whose tower at
+a $T$ pair is the Steane tower of the identity ancilla; the size of the tower of an encoded $T$
+pair is bounded separately and not combined into them. The other restrictions of the statement
+with a menu of towers apply.
+
 \textbf{Scope restriction (supplied magic states).} The statement for Clifford+T circuits is
 conditional on the supply hypothesis; it is not the universality at constant overhead of
 Theorem~1 of~\cite{G14}.
@@ -613,7 +652,9 @@ Theorem~1 of~\cite{G14}.
   This is a condition on the fault-set law and the adversary's kernel
   jointly. The fault-free delivery, no fault set of positive weight meeting the towers of the
   supplied pairs, is the special case \leanid{SingleShotCSS.CSSProtocol.MagicSupply.of_quiet},
-  with $\delta = 0$; no other instance is exhibited. In the source the non-Clifford ancilla is
+  with $\delta = 0$. For the statement with a menu of towers the supply is proved for the towers
+  of encoded $T$ pairs, under the restrictions of the paragraph on magic pairs from a junction;
+  for the other statements no other instance is exhibited. In the source the non-Clifford ancilla is
   made by a noisy concatenated-code preparation decoded level
   by level (lines 447--449), which fails with a small probability and otherwise leaves local
   stochastic noise of rate $Bp$ per qubit (line 573). That production is not formalised. The

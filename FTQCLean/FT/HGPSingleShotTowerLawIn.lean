@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.HGPSingleShotAdaptiveTower
+import FTQCLean.FT.HGPSingleShotTowerLawMenu
 
 /-!
 # The bound of the engine fed by towers preparing arbitrary pair states
@@ -41,7 +41,7 @@ law is `Spec.physLawIn` (`Spec.physAdaptLawIn_const`).
   `finalBasis`. On the CSS states the signed pushforward is the law of the logical run from a
   uniform logical point of the initial state (`CSSInput.ppPush_sigmaTensor_cssRho`).
 
-**Scope restriction:** the composite is that of `FTQCLean.FT.HGPSingleShotTowerLaw`, with the
+**Scope restriction:** the composite is that of `FTQCLean.FT.HGPSingleShotTowerLawMenu`, with the
 deviations from Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7, listed there
 (`docs/paper-gaps/gottesman_unencoding.tex`,
 `docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`). In addition:

@@ -9,42 +9,26 @@ import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
 import FTQCLean.FT.SingleShotJointPull
 
 /-!
-# The law of the engine fed by the outputs of the unencoding towers
+# The residual errors of the towers and the intermediate law on arbitrary pair states
 
 In Gottesman's protocol (`arXiv:1310.2984v3`, Sections 6–7 and Theorem 1) the ancilla pairs of
 the teleported gates and the initial pairs are the outputs of preparation and unencoding towers,
-which run under the same noise as the engine. This file defines the law of the composite
-(`Spec.towerLaw`) and proves that it is the intermediate law `Spec.physLawIn` of the engine on the
-prepared pair states conjugated by the residual errors of the towers, whenever every tower
-prepares its pair state (`Spec.towerLaw_eq_physLawIn`). It also reads a read-out after the part
-read in a basis as the selection of that basis (`Spec.teleOut_prod_basisPart`).
+which run under the same noise as the engine. This file holds the pieces of the law of that
+composite that do not depend on how the towers are chosen: the cell faults of a sample of the
+joint noise (`Spec.cellFault`), the noisy records of the towers and the reindexing of the samples
+by them (`Spec.noisyRec`, `Spec.recFlip`), the residual error of a tower at its ideal record
+(`Spec.towerRes`), and the intermediate law `Spec.physLawIn` of the engine on arbitrary pair
+states, each conjugated by the residual error of its Steane tower. It also reads a read-out after
+the part read in a basis as the selection of that basis (`Spec.teleOut_prod_basisPart`).
 
-The composite is the following. Under the joint noise of the towers and the engine (a fault set,
-the adversary's faults at the faulty engine locations and Pauli faults at the faulty tower
-locations), tower `c` runs with its faults and leaves, at its noisy record `s' c`, the
-unnormalized state `OutCirc.towerOut` of its output qubits, whose trace is the probability of
-that record. These output qubits are the pair inputs `Spec.pairIn` of the engine with the pairs
-as inputs (`Spec.circJ`), which runs on the tensor product of the outputs (`Spec.towerIn`) with
-the faults of the engine cells. The Pauli frame `fr (s' c)` of each tower, read from its noisy
-record, is applied classically: a Pauli operator on the input of a CSS circuit is a shift of its
-record (`CSSInput.recDistI_pmat_conj`), and the controller reads the record shifted by the record
-of the frame (`Spec.frameRec`). The law of the composite sums, over the samples of the noise and
-the noisy records of the towers, the Born law of the engine on these inputs.
-
-The proof reads the output of tower `c` at the noisy record `s'` as the probability of the ideal
-record `s = s' + flip F` times its pair state with the frame and the residual error at `s`
-(`OutCirc.ppCoef_towerOut`). The residual depends on the ideal record, so the equality is a
-mixture over the ideal records: the noisy records are reindexed by the ideal ones
-(`Spec.recFlip`), which is possible because the adversary's kernel sees the fault set only and
-not the records. The frame cancels against the record shift (`CSSInput.recDistI_outExt_shift`),
-which leaves the pair states conjugated by the residuals (`Spec.physLawIn`).
+A Pauli operator on the input of a CSS circuit is a shift of its record
+(`CSSInput.recDistI_outExt_shift`): this is how the Pauli frames of the towers, applied
+classically, cancel against the record read by the controller. The law of the composite and its
+identity with the intermediate law are in `FTQCLean/FT/HGPSingleShotTowerLawMenu.lean`
+(`Spec.towerLawM`, `Spec.towerLaw`, `Spec.towerLaw_eq_physLawIn`).
 
 ## Main definitions
 
-* `SingleShotBlocks.Phys.Spec.towerIn`: the tensor product of the faulted outputs of the towers
-  at their noisy records, on the pair inputs of `Spec.circJ`.
-* `SingleShotBlocks.Phys.Spec.frameRec`: the record shift of the Pauli frames of the towers.
-* `SingleShotBlocks.Phys.Spec.towerLaw`: the law of the composite.
 * `SingleShotBlocks.Phys.Spec.recFlip`: the reindexing of the samples by the noisy records,
   for any family of towers.
 * `CSSInput.conjSigma`: a tensor product of states, each conjugated by a Pauli operator.
@@ -54,12 +38,9 @@ which leaves the pair states conjugated by the residuals (`Spec.physLawIn`).
 
 ## Main statements
 
-* `SingleShotBlocks.Phys.Spec.bornLawI_towerIn_gen`: on one sample, the Born law of the engine
-  on the outputs of towers preparing any pair states `ρ c`, at the noisy records `recFlip`, with
-  the frame shift, is the weight of the ideal records times the Born law of the engine on the
-  states `ρ c` conjugated by the residuals.
-* `SingleShotBlocks.Phys.Spec.towerLaw_eq_physLawIn`: the law of the composite is the
-  intermediate law `physLawIn`, when every tower prepares its pair state.
+* `CSSInput.recDistI_outExt_shift`: the record distribution on a state whose coefficients are
+  shifted by a Pauli point is the record distribution at the record shifted by the ideal record
+  of that point.
 * `SingleShotBlocks.Phys.Spec.cellFault_pull`, `SingleShotBlocks.Phys.Spec.towerRes_pull`: the
   cell faults and the residual errors of a sample read on a subfamily of the towers
   (`ConstantOverheadJointNoise.JointSampleOf.pull`) are those of the sample.
@@ -69,10 +50,9 @@ which leaves the pair states conjugated by the residuals (`Spec.physLawIn`).
 **Scope restriction:** compared with Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7, the
 composite differs as follows.
 
-* The faults are Pauli faults, and the adversary's kernel depends on the fault set only, not on
-  the outcomes of the towers or of the engine.
+* The faults are Pauli faults.
 * The Pauli frames of the towers are applied classically: they enter as a shift of the record
-  read by the controller (`Spec.frameRec`).
+  read by the controller.
 * The outputs of the towers are the qubits of the blocks, with no transfer location
   (`docs/paper-gaps/gottesman_unencoding.tex`). Initial pair `j` enters the engine at round
   `period j` and waits there as live blocks, with noise and an extraction every round.
@@ -198,9 +178,9 @@ theorem noisyRec_add_flip (Ψ : Finset (JointLoc Y E.Cells)) (tc : TowerChoice Y
 
 variable (Y) in
 /-- **The reindexing of the samples by the noisy records**: the sample with the ideal records
-replaced by the noisy records of its faults, an involution. -/
-noncomputable def recFlip : JointSampleOf Y E.Cells (E.Cells → Fault) ≃
-    JointSampleOf Y E.Cells (E.Cells → Fault) where
+replaced by the noisy records of its faults, an involution, for any type `C` of the adversary's
+choices at the counted locations. -/
+noncomputable def recFlip (C : Type*) : JointSampleOf Y E.Cells C ≃ JointSampleOf Y E.Cells C where
   toFun ω := (ω.1, E.noisyRec ω.1.1 ω.1.2.2 ω.2)
   invFun ω := (ω.1, E.noisyRec ω.1.1 ω.1.2.2 ω.2)
   left_inv ω := Prod.ext rfl (funext fun c => E.noisyRec_add_flip ω.1.1 ω.1.2.2 ω.2 c)

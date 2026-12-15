@@ -49,6 +49,10 @@ have zero syndrome on both blocks (`halves_of_mem_magicSp`).
 * `FTQCLean.Tower.magicPT_quality`: the quality of the tower.
 * `FTQCLean.Tower.mem_stateStab_of_mem_magicSp`: the residual subspace fixes the encoded `T` pair.
 * `FTQCLean.Tower.halves_of_mem_magicSp`: zero syndrome on both blocks for `hgp H H`.
+* `FTQCLean.Tower.card_magicPT_q`, `FTQCLean.Tower.card_magicPT_loc`: the junction adds `2`
+  qubits and `4` locations to the Steane tower of the Choi state.
+* `FTQCLean.Tower.card_choiPrep_loc_le`, `FTQCLean.Tower.card_magicPT_le`: the size of the
+  preparation of the Choi state and of the tower.
 -/
 
 open Finset Matrix SmallSetFlip CircuitMemory CSSTower CSSInput PhaseTeleport
@@ -423,5 +427,53 @@ theorem magicPT_quality (n : ℕ) :
       _ = _ := by ring
 
 end Tower
+
+/-! ### The size of the tower of an encoded `T` pair -/
+
+section MagicSize
+
+variable {Q : Type} [Fintype Q] [DecidableEq Q] (C : CSSCode Q) (q : cssLogPiv C) (n : ℕ)
+
+/-- **The qubits of the tower of an encoded `T` pair**: those of the Steane tower of the Choi
+state plus `2`, the raw magic qubit and the qubit that the junction measures. -/
+theorem card_magicPT_q :
+    Fintype.card (magicPT C q n).out.circ.Q =
+      Fintype.card (Steane.steaneUnenc.lev (choiPrep C q) n).circ.Q + 2 :=
+  (Fintype.card_congr' (β := (Steane.steaneUnenc.lev (choiPrep C q) n).circ.Q ⊕ Fin 2)
+    rfl).trans (by rw [Fintype.card_sum, Fintype.card_fin])
+
+/-- **The locations of the tower of an encoded `T` pair**: those of the Steane tower of the Choi
+state plus the `4` locations of the junction (`magicOut`). -/
+theorem card_magicPT_loc :
+    Fintype.card (magicPT C q n).out.circ.Loc =
+      Fintype.card (Steane.steaneUnenc.lev (choiPrep C q) n).circ.Loc + 4 :=
+  (Fintype.card_congr' (β := (Steane.steaneUnenc.lev (choiPrep C q) n).circ.Loc ⊕ Fin 4)
+    rfl).trans (by rw [Fintype.card_sum, Fintype.card_fin])
+
+/-- **The preparation of the Choi state has at most `m + m²` locations**, with
+`m = 2 |Q| + 1` its number of qubits, the two blocks and the extra qubit
+(`card_cssState_loc_le`). -/
+theorem card_choiPrep_loc_le :
+    Fintype.card (choiPrep C q).circ.Loc ≤
+      (2 * Fintype.card Q + 1) + (2 * Fintype.card Q + 1) ^ 2 := by
+  have h := card_cssState_loc_le (choiCode (bellXCode C) (pairLogZ C q))
+  rwa [Fintype.card_sum, Fintype.card_sum, Fintype.card_unit, ← two_mul] at h
+
+/-- **The size of the tower of an encoded `T` pair** at the level `towerLevel β N`: at most
+`(2 m + m²) (2 ((β + 1) ⌈log₂ N⌉ + 1)) ^ 9 + 6` qubits plus locations, with `m = 2 |Q| + 1` the
+number of qubits of the Choi state: the bound of a Steane tower of a preparation on `m` qubits
+(`Steane.card_lev_le_of_isTowerPrep`), plus `2` qubits and `4` locations of the junction. -/
+theorem card_magicPT_le (β N : ℕ) :
+    Fintype.card (magicPT C q (towerLevel β N)).out.circ.Q +
+        Fintype.card (magicPT C q (towerLevel β N)).out.circ.Loc ≤
+      (2 * (2 * Fintype.card Q + 1) + (2 * Fintype.card Q + 1) ^ 2) *
+        (2 * ((β + 1) * Nat.clog 2 N + 1)) ^ 9 + 6 := by
+  have h := Steane.card_lev_le_of_isTowerPrep (X := choiPrep C q)
+    (cssState_isTowerPrep (choiCode (bellXCode C) (pairLogZ C q))) β N
+  rw [Fintype.card_sum, Fintype.card_sum, Fintype.card_unit, ← two_mul] at h
+  rw [card_magicPT_q, card_magicPT_loc]
+  omega
+
+end MagicSize
 
 end FTQCLean.Tower

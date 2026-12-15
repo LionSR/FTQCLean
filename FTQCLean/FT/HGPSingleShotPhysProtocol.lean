@@ -55,8 +55,9 @@ no operation of the circuit are counted but their faults do not act.
   protocol, with spreads at most `2 D` and multiplicities at most `S₀`.
 * `SingleShotCSS.CSSProtocol.card_jointLoc_eq_card_loc`.
 
-**Scope restriction:** the circuit is the composite of `SingleShotBlocks.Phys.Spec.towerLaw`, with
-the restrictions of `FTQCLean/FT/HGPSingleShotTowerLaw.lean`: Pauli faults with an adversary's
+**Scope restriction:** the circuit is the composite of `SingleShotBlocks.Phys.Spec.towerLaw`
+(`FTQCLean/FT/HGPSingleShotTowerLawMenu.lean`), with the restrictions of
+`FTQCLean/FT/HGPSingleShotTowerLaw.lean`: Pauli faults with an adversary's
 kernel that depends on the fault set only, the Pauli frames of the towers applied as a shift of the
 controller's record, syndromes extracted with bare ancillas, the `X` checks first
 (`docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`), the gates run one after the other, the

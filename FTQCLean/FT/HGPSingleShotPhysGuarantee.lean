@@ -88,7 +88,7 @@ statements here differ as follows.
 * The faults are Pauli faults, and the adversary's kernel depends only on the set of faulty
   locations, not on the outcomes of the towers or of the engine.
 * The Pauli frames of the towers are applied classically, as a shift of the record read by the
-  controller (`SingleShotBlocks.Phys.Spec.frameRec`).
+  controller (`SingleShotBlocks.Phys.Spec.frameRecM`).
 * The outputs of the towers are the qubits of the blocks, with no transfer location
   (`docs/paper-gaps/gottesman_unencoding.tex`).
 * In `PhysBound`, only logical CSS gates (`HGPCSSGate`), each acting on the logical read-out of

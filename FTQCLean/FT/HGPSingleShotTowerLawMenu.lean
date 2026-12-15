@@ -21,20 +21,30 @@ set and leaves, at its noisy record `s' t`, an unnormalized output state `outs t
 trace is the probability of that record. In branch `b` the pair of slot `c` of the engine is the
 output of tower `pick b c`; the outputs of the other towers are traced out. The engine with the
 pairs as inputs runs on the tensor product of the outputs of the branch (`Spec.towerInM`), with
-the cell faults of the sample and the final bases of the branch, and the controller of the branch
-reads the record shifted by the Pauli frames of the towers of the branch, read from their noisy
-records (`Spec.frameRecM`). The branch must be consistent: it is the branch `sel` chooses on the
-shifted record that it reads. The law of the composite (`Spec.towerLawM`) sums, over the samples of
-the noise, the noisy records and the consistent pairs of a record and a branch, the Born
+the final bases of the branch, and the controller of the branch reads the record shifted by the
+Pauli frames of the towers of the branch, read from their noisy records (`Spec.frameRecM`). The
+branch must be consistent: it is the branch `sel` chooses on the shifted record that it reads.
+
+The adversary sees the fault set and the noisy records of the towers, and chooses the Pauli faults
+of the towers and a causal strategy of the cell faults (`Spec.Strategy`). On a record of the
+engine, the cell faults are those the strategy chooses on the record as the controller of the
+branch reads it, shifted by the frames of the towers; the shift is a constant of the branch and
+of the noisy records, so the fault at a counted location depends on the outcomes of the engine in
+strictly earlier rounds only. The law of the composite (`Spec.towerLawM`) sums, over the samples
+of the noise, the noisy records and the consistent pairs of a record and a branch, the Born
 probabilities of the engine.
 
 The towers enter only through the form of their outputs: tower `t` delivers the state `ρY t` with
 its tracking rule (`FTQCLean.Tower.OutCirc.Delivers`). The proof reindexes the noisy records by the
 ideal ones (`Spec.recFlip`), reads every used output as the probability of its ideal record times
 its state with the frame and the residual error, cancels the frame against the record shift
-(`CSSInput.recDistI_outExt_shift`), and reads every unused output as the probability of its ideal
-record. At the read-outs `o` only the branch `χ o` contributes, on both sides
-(`Spec.adaptLawG_const_eq`).
+record by record (`CSSInput.recDistI_outExt_shift`), and reads every unused output as the
+probability of its ideal record. At the read-outs `o` only the branch `χ o` contributes, on both
+sides (`Spec.adaptLawG_eq`).
+
+The Steane towers of the protocol, one per pair, form the menu of one branch; with fixed cell
+faults (`Spec.constKernel`) the composite is `Spec.towerLaw`, and its identity with the
+intermediate law `Spec.physLawIn` is the case of one branch (`Spec.towerLaw_eq_physLawIn`).
 
 ## Main definitions
 
@@ -43,6 +53,8 @@ record. At the read-outs `o` only the branch `χ o` contributes, on both sides
 * `SingleShotBlocks.Phys.Spec.frameRecM`: the record shift of the Pauli frames of the towers of
   a branch.
 * `SingleShotBlocks.Phys.Spec.towerLawM`: the law of the composite.
+* `SingleShotBlocks.Phys.Spec.towerLaw`: the law of the composite fed by the Steane towers of the
+  pairs, with fixed cell faults.
 
 ## Main statements
 
@@ -57,22 +69,25 @@ record. At the read-outs `o` only the branch `χ o` contributes, on both sides
 * `SingleShotBlocks.Phys.Spec.existsUnique_branch_shift`: when the branch is the history of
   frames chosen by causal frame maps and the towers are chosen causally, exactly one branch is
   consistent with each record, so the composite runs one branch on each record.
+* `SingleShotBlocks.Phys.Spec.towerLaw_eq_physLawIn`: the law of the composite fed by the Steane
+  towers is the intermediate law `Spec.physLawIn`, when every tower prepares its pair state.
 
-The adversary's weight `κN` of the composite may read the noisy records; the intermediate law
-then has the weight `κN` read at the noisy records of the ideal records and of the adversary's
-own tower faults. A weight that does not read the records gives the same weight on both sides.
+The adversary's kernel `κN` of the composite reads the noisy records; the intermediate law then
+has the kernel `κN` read at the noisy records of the ideal records and of the adversary's own
+tower faults. A kernel that does not read the records gives the same kernel on both sides.
 
 **Scope restriction:** as in `FTQCLean/FT/HGPSingleShotTowerLaw.lean` and
 `FTQCLean/FT/HGPSingleShotAdaptiveTower.lean` (`docs/paper-gaps/gottesman_unencoding.tex`,
 `docs/paper-gaps/gottesman_bare_ancilla_extraction.tex`). In addition, every tower of the menu
-runs in every branch, the unused outputs being discarded, and the delivered states have trace `1`.
+runs in every branch, the unused outputs being discarded, and the states delivered by the towers
+unused in some branch have trace `1`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and Sections 5–7.
 -/
 
 open Finset Matrix CSSTower SingleShotBlocks.Phys CSSInput ConstantOverheadJointNoise
-  SingleShotCirc FTQCLean.Tower CircuitMemory
+  SingleShotCirc FTQCLean.Tower FTQCLean.Tower.Steane CircuitMemory
 
 namespace SingleShotBlocks.Phys.Spec
 
@@ -116,21 +131,23 @@ noncomputable def frameRecM (bas : Fin B → Bool) (π : Fin (Nt + Ni) ↪ Fin N
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **The law of the engine fed by a menu of towers with adaptively chosen branches** (Gottesman
-`arXiv:1310.2984v3`, Theorem 1 and §§6–7, l.441): the sum, over the fault sets `Ψ` of law `w`,
-the adversary's choices of weight `κN Ψ s'` (faults `Fe` at the counted locations, Pauli faults
-`tc` at the tower locations) and the noisy records `s'` of the towers (the last coordinate of the
-sample), of the following. For every branch `b`, the outputs of the towers not used by `b` are
-traced out, and for every record `r` of the engine with the pairs as inputs on the outputs of the
-towers `pick b c` (`Spec.towerInM`) with the final bases `basb b` and the cell faults of the
-sample, read by the controller `ctl b` with the shift of the frames of these towers
-(`Spec.frameRecM`), the Born probability of `r` counts when `b` is the branch `sel` chooses on the
-shifted record and the controller reads `o`. -/
+`arXiv:1310.2984v3`, Theorem 1 and §§6–7, l.441; §2, l.95–125): the sum, over the fault sets `Ψ`
+of law `w`, the adversary's choices of weight `κN Ψ s'` (a causal strategy `S` of the cell faults
+and Pauli faults `tc` at the tower locations) and the noisy records `s'` of the towers (the last
+coordinate of the sample), of the following. For every branch `b`, the outputs of the towers not
+used by `b` are traced out, and for every record `r` of the engine with the pairs as inputs on the
+outputs of the towers `pick b c` (`Spec.towerInM`) with the final bases `basb b`, read by the
+controller `ctl b` with the shift of the frames of these towers (`Spec.frameRecM`), the Born
+probability of `r` counts when `b` is the branch `sel` chooses on the shifted record and the
+controller reads `o`. The cell faults on the record `r` are those the strategy `S` chooses on the
+shifted record. The adversary thus sees the fault set, the noisy records of the towers and the
+outcomes of the engine in strictly earlier rounds, and never the quantum state. -/
 noncomputable def towerLawM {β Out : Type} [Fintype β] [DecidableEq β] [DecidableEq Out]
     (ctl : β → (E.Lab → Bool) → Out) (basb : β → Fin B → Bool) (sel : (E.Lab → Bool) → β)
     (pick : β → Fin (Nt + Ni) ↪ Fin N) (w : Finset (JointLoc (towerCircs Z) E.Cells) → ℝ)
     (κN : Finset (JointLoc (towerCircs Z) E.Cells) → TowerRec (towerCircs Z) →
-      (E.Cells → Fault) × TowerChoice (towerCircs Z) → ℝ) (o : Out) : ℝ :=
-  ∑ ω : JointSampleOf (towerCircs Z) E.Cells (E.Cells → Fault),
+      E.Strategy × TowerChoice (towerCircs Z) → ℝ) (o : Out) : ℝ :=
+  ∑ ω : JointSampleOf (towerCircs Z) E.Cells E.Strategy,
     w ω.1.1 * κN ω.1.1 ω.2 ω.1.2 * ∑ b : β,
       (∏ t ∈ (univ.map (pick b))ᶜ, (outs t (towerFault ω.1.1 ω.1.2.2 t) (ω.2 t)).trace).re *
         ∑ r : E.labsJ → Bool,
@@ -138,7 +155,8 @@ noncomputable def towerLawM {β Out : Type} [Fintype β] [DecidableEq β] [Decid
               ctl b (CSSLine.ext r + E.frameRecM Z (basb b) (pick b) ω.2) = o then
             recDistI (rebase (E.circJ (ctl b)) fun l => (E.withFinal (basb b)).basis l.val)
               (E.towerInM Z outs (pick b) ω.1.1 ω.1.2.2 ω.2)
-              (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) r
+              (fun l => E.faultOf (E.cellFault ω.1.1
+                (ω.1.2.1.val (CSSLine.ext r + E.frameRecM Z (basb b) (pick b) ω.2))) 0 l.val) r
           else 0
 
 /-! ### One branch -/
@@ -151,23 +169,28 @@ set_option synthInstance.maxSize 4096 in
 (Gottesman `arXiv:1310.2984v3`, Sections 6–7): when every tower `t` of the menu delivers the
 state `ρY t`, the Born law of the engine with the final bases `bas` on the outputs of the towers
 `π c` with faults on `Ψ` at the noisy records of the ideal records `s`, read by `rdo` with the
-shift of the frames of these towers, is the probability of their ideal records times the Born
-law of the engine on the states `ρY (π c)` conjugated by the residual errors of the towers at
-`s`. -/
+shift of the frames of these towers and with the faults `F` chosen on the shifted record, is the
+probability of their ideal records times the Born law of the engine on the states `ρY (π c)`
+conjugated by the residual errors of the towers at `s`, with the faults `F` chosen on the
+record. -/
 theorem sum_recDistI_towerInM {Out : Type} [DecidableEq Out] (rdo : (E.Lab → Bool) → Out)
     (bas : Fin B → Bool) (π : Fin (Nt + Ni) ↪ Fin N)
     (hdel : ∀ t, (Z t).out.Delivers (outs t) (Z t).fr (ρY t))
     (Ψ : Finset (JointLoc (towerCircs Z) E.Cells)) (tc : TowerChoice (towerCircs Z))
-    (s : TowerRec (towerCircs Z)) (F : E.labsJ → Fault) (o : Out) :
+    (s : TowerRec (towerCircs Z)) (F : (E.Lab → Bool) → E.labsJ → Fault) (o : Out) :
     ∑ r : E.labsJ → Bool,
         (if rdo (CSSLine.ext r + E.frameRecM Z bas π (E.noisyRec Ψ tc s)) = o then
           recDistI (rebase (E.circJ rdo) fun l => (E.withFinal bas).basis l.val)
-            (E.towerInM Z outs π Ψ tc (E.noisyRec Ψ tc s)) F r
+            (E.towerInM Z outs π Ψ tc (E.noisyRec Ψ tc s))
+            (F (CSSLine.ext r + E.frameRecM Z bas π (E.noisyRec Ψ tc s))) r
         else 0) =
       (∏ c, (Z (π c)).out.circ.frag.recLaw (s (π c))) *
-        bornLawI (rebase (E.circJ rdo) fun l => (E.withFinal bas).basis l.val)
-          (outExt E.pairIn (conjSigma (fun c => E.towerRes Z Ψ tc s (π c)) fun c => ρY (π c)))
-          F o := by
+        ∑ r : E.labsJ → Bool,
+          if (rebase (E.circJ rdo) fun l => (E.withFinal bas).basis l.val).readout r = o then
+            recDistI (rebase (E.circJ rdo) fun l => (E.withFinal bas).basis l.val)
+              (outExt E.pairIn (conjSigma (fun c => E.towerRes Z Ψ tc s (π c)) fun c => ρY (π c)))
+              (F (CSSLine.ext r)) r
+          else 0 := by
   set bs : E.labsJ → Bool := fun l => (E.withFinal bas).basis l.val with hbs
   set s' := E.noisyRec Ψ tc s with hs'
   set wfX : (Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι) → Bool := fun p =>
@@ -195,20 +218,21 @@ theorem sum_recDistI_towerInM {Out : Type} [DecidableEq Out] (rdo : (E.Lab → B
     · funext q
       simp only [Pi.add_apply, map_add, ofF_add, hwfZ, towerRes]
       exact (add_assoc _ _ _).symm
-  -- the record distribution at one record
-  have hrec : ∀ r : E.labsJ → Bool,
-      recDistI (rebase (E.circJ rdo) bs) (E.towerInM Z outs π Ψ tc s') F (r + gJ) =
-        P * recDistI (rebase (E.circJ rdo) bs) (outExt E.pairIn σR) F r := by
-    intro r
+  -- the record distribution at one record, for any faults
+  have hrec : ∀ (G : E.labsJ → Fault) (r : E.labsJ → Bool),
+      recDistI (rebase (E.circJ rdo) bs) (E.towerInM Z outs π Ψ tc s') G (r + gJ) =
+        P * recDistI (rebase (E.circJ rdo) bs) (outExt E.pairIn σR) G r := by
+    intro G r
     refine (recDistI_outExt_shift (rebase (E.circJ rdo) bs) E.pairIn E.prepFirst_circProgJ _ σR
-      _ wfX wfZ hcoef F (r + gJ)).trans ?_
-    exact congrArg (fun r' => P * recDistI (rebase (E.circJ rdo) bs) (outExt E.pairIn σR) F r')
+      _ wfX wfZ hcoef G (r + gJ)).trans ?_
+    exact congrArg (fun r' => P * recDistI (rebase (E.circJ rdo) bs) (outExt E.pairIn σR) G r')
       (add_add_cancel_bool r gJ)
   have hr : ∀ r : E.labsJ → Bool,
       (if rdo (CSSLine.ext (r + gJ) + E.frameRecM Z bas π s') = o then
-        recDistI (rebase (E.circJ rdo) bs) (E.towerInM Z outs π Ψ tc s') F (r + gJ) else 0) =
+        recDistI (rebase (E.circJ rdo) bs) (E.towerInM Z outs π Ψ tc s')
+          (F (CSSLine.ext (r + gJ) + E.frameRecM Z bas π s')) (r + gJ) else 0) =
       P * if (rebase (E.circJ rdo) bs).readout r = o then
-        recDistI (rebase (E.circJ rdo) bs) (outExt E.pairIn σR) F r else 0 := by
+        recDistI (rebase (E.circJ rdo) bs) (outExt E.pairIn σR) (F (CSSLine.ext r)) r else 0 := by
     intro r
     have h1 : CSSLine.ext (r + gJ) + E.frameRecM Z bas π s' = CSSLine.ext r :=
       (congrArg (· + CSSLine.ext gJ) (CSSLine.ext_add_bool r gJ)).trans (add_add_cancel_bool _ _)
@@ -225,45 +249,48 @@ theorem sum_recDistI_towerInM {Out : Type} [DecidableEq Out] (rdo : (E.Lab → B
 set_option synthInstance.maxSize 4096 in
 /-- **The towers of a menu feeding the engine with adaptively chosen branches give the mixture
 of the law with adaptively chosen branches** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and
-§§6–7, l.441). Let every tower `t` of the menu deliver the state `ρY t` of trace `1` with its
-tracking rule, and let the rule `χ` fix the branch `sel` chooses on every record. Then the law of
-the composite, with any controllers `ctl` of the branches and any weight `κN` of the adversary's
-choices given the fault set and the noisy records, is the mixture, over the samples `ω` of the
-joint noise with the ideal records as last coordinate and the weight `κN` read at the noisy
-records of `ω`, of the law with adaptively chosen branches (`Spec.adaptLawG`) whose branch `b`
-has as input the states `ρY (pick b c)`, each conjugated by the residual error of its tower at
-the ideal records, with the cell faults of `ω`. -/
+§§6–7, l.441). Let every tower `t` of the menu deliver the state `ρY t` with its tracking rule,
+let the towers unused in some branch deliver states of trace `1`, and let the rule `χ` fix the
+branch `sel` chooses on every record. Then the law of the composite, with any controllers `ctl` of
+the branches and any kernel `κN` of the adversary's choices given the fault set and the noisy
+records, is the mixture, over the samples `ω` of the joint noise with the ideal records as last
+coordinate and the kernel `κN` read at the noisy records of `ω`, of the law with adaptively
+chosen branches (`Spec.adaptLawG`) whose branch `b` has as input the states `ρY (pick b c)`, each
+conjugated by the residual error of its tower at the ideal records, and whose cell faults on a
+record are those the strategy of `ω` chooses on it. -/
 theorem towerLawM_eq_mixture {β Out : Type} [Fintype β] [DecidableEq β] [DecidableEq Out]
     {ctl : β → (E.Lab → Bool) → Out} {χ : Out → β} {sel : (E.Lab → Bool) → β}
     (hχ : IsRuleFix ctl χ sel) (basb : β → Fin B → Bool) (pick : β → Fin (Nt + Ni) ↪ Fin N)
-    (hdel : ∀ t, (Z t).out.Delivers (outs t) (Z t).fr (ρY t)) (htr : ∀ t, (ρY t).trace = 1)
+    (hdel : ∀ t, (Z t).out.Delivers (outs t) (Z t).fr (ρY t))
+    (htr : ∀ b, ∀ t ∉ univ.map (pick b), (ρY t).trace = 1)
     (w : Finset (JointLoc (towerCircs Z) E.Cells) → ℝ)
     (κN : Finset (JointLoc (towerCircs Z) E.Cells) → TowerRec (towerCircs Z) →
-      (E.Cells → Fault) × TowerChoice (towerCircs Z) → ℝ) :
+      E.Strategy × TowerChoice (towerCircs Z) → ℝ) :
     E.towerLawM Z outs ctl basb sel pick w κN = fun o =>
-      ∑ ω : JointSampleOf (towerCircs Z) E.Cells (E.Cells → Fault),
+      ∑ ω : JointSampleOf (towerCircs Z) E.Cells E.Strategy,
         jointWeightRec w (fun Ψ s x => κN Ψ (E.noisyRec Ψ x.2 s) x) ω *
           E.adaptLawG ctl basb sel (fun b => outExt E.pairIn
             (conjSigma (fun c => E.towerRes Z ω.1.1 ω.1.2.2 ω.2 (pick b c))
               fun c => ρY (pick b c)))
-            (fun _ l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o := by
+            (fun r l => E.faultOf (E.cellFault ω.1.1 (ω.1.2.1.val r)) 0 l.val) o := by
   funext o
   unfold towerLawM
-  refine ((E.recFlip (towerCircs Z)).sum_comp _).symm.trans
+  refine ((E.recFlip (towerCircs Z) E.Strategy).sum_comp _).symm.trans
     (Finset.sum_congr rfl fun ω _ => ?_)
-  obtain ⟨⟨Ψ, Fe, tc⟩, s⟩ := ω
-  have hf : E.recFlip (towerCircs Z) ((Ψ, Fe, tc), s) = ((Ψ, Fe, tc), E.noisyRec Ψ tc s) := rfl
-  rw [hf]
-  rw [E.adaptLawG_const_eq hχ]
+  obtain ⟨⟨Ψ, S, tc⟩, s⟩ := ω
+  have hf : E.recFlip (towerCircs Z) E.Strategy ((Ψ, S, tc), s) =
+      ((Ψ, S, tc), E.noisyRec Ψ tc s) := rfl
+  rw [hf, E.adaptLawG_eq hχ]
   -- the unused towers weigh the probability of their ideal records
-  have hU : ∀ π : Fin (Nt + Ni) ↪ Fin N,
-      (∏ t ∈ (univ.map π)ᶜ, (outs t (towerFault Ψ tc t) (E.noisyRec Ψ tc s t)).trace).re =
-        ∏ t ∈ (univ.map π)ᶜ, (Z t).out.circ.frag.recLaw (s t) := by
-    intro π
-    rw [← Complex.ofReal_re (∏ t ∈ (univ.map π)ᶜ, (Z t).out.circ.frag.recLaw (s t)),
+  have hU : ∀ b, (∏ t ∈ (univ.map (pick b))ᶜ,
+      (outs t (towerFault Ψ tc t) (E.noisyRec Ψ tc s t)).trace).re =
+        ∏ t ∈ (univ.map (pick b))ᶜ, (Z t).out.circ.frag.recLaw (s t) := by
+    intro b
+    rw [← Complex.ofReal_re (∏ t ∈ (univ.map (pick b))ᶜ, (Z t).out.circ.frag.recLaw (s t)),
       Complex.ofReal_prod]
-    refine congrArg Complex.re (Finset.prod_congr rfl fun t _ => ?_)
-    rw [(hdel t).trace (adm_towerFault Ψ tc t).2, E.noisyRec_add_flip Ψ tc s t, htr t, mul_one]
+    refine congrArg Complex.re (Finset.prod_congr rfl fun t ht => ?_)
+    rw [(hdel t).trace (adm_towerFault Ψ tc t).2, E.noisyRec_add_flip Ψ tc s t,
+      htr b t (Finset.mem_compl.1 ht), mul_one]
   have hW : ∀ π : Fin (Nt + Ni) ↪ Fin N, recWeight s =
       (∏ c, (Z (π c)).out.circ.frag.recLaw (s (π c))) *
         ∏ t ∈ (univ.map π)ᶜ, (Z t).out.circ.frag.recLaw (s t) := by
@@ -278,7 +305,8 @@ theorem towerLawM_eq_mixture {β Out : Type} [Fintype β] [DecidableEq β] [Deci
               ctl b (CSSLine.ext r + E.frameRecM Z (basb b) (pick b) (E.noisyRec Ψ tc s)) = o then
             recDistI (rebase (E.circJ (ctl b)) fun l => (E.withFinal (basb b)).basis l.val)
               (E.towerInM Z outs (pick b) Ψ tc (E.noisyRec Ψ tc s))
-              (fun l => E.faultOf (E.cellFault Ψ Fe) 0 l.val) r
+              (fun l => E.faultOf (E.cellFault Ψ (S.val (CSSLine.ext r +
+                E.frameRecM Z (basb b) (pick b) (E.noisyRec Ψ tc s)))) 0 l.val) r
           else 0) = 0 := by
     intro b _ hb
     rw [Finset.sum_eq_zero, mul_zero]
@@ -295,34 +323,41 @@ theorem towerLawM_eq_mixture {β Out : Type} [Fintype β] [DecidableEq β] [Deci
             (E.noisyRec Ψ tc s)) = o then
         recDistI (rebase (E.circJ (ctl (χ o))) fun l => (E.withFinal (basb (χ o))).basis l.val)
           (E.towerInM Z outs (pick (χ o)) Ψ tc (E.noisyRec Ψ tc s))
-          (fun l => E.faultOf (E.cellFault Ψ Fe) 0 l.val) r
+          (fun l => E.faultOf (E.cellFault Ψ (S.val (CSSLine.ext r +
+            E.frameRecM Z (basb (χ o)) (pick (χ o)) (E.noisyRec Ψ tc s)))) 0 l.val) r
         else 0) =
       if ctl (χ o) (CSSLine.ext r + E.frameRecM Z (basb (χ o)) (pick (χ o))
           (E.noisyRec Ψ tc s)) = o then
         recDistI (rebase (E.circJ (ctl (χ o))) fun l => (E.withFinal (basb (χ o))).basis l.val)
           (E.towerInM Z outs (pick (χ o)) Ψ tc (E.noisyRec Ψ tc s))
-          (fun l => E.faultOf (E.cellFault Ψ Fe) 0 l.val) r
+          (fun l => E.faultOf (E.cellFault Ψ (S.val (CSSLine.ext r +
+            E.frameRecM Z (basb (χ o)) (pick (χ o)) (E.noisyRec Ψ tc s)))) 0 l.val) r
         else 0 :=
     fun r => if_congr ⟨And.right, fun h => ⟨((hχ _ (χ o)).1 (by rw [h])).symm, h⟩⟩ rfl rfl
   rw [Finset.sum_congr rfl fun r _ => hcond r]
   erw [E.sum_recDistI_towerInM Z outs ρY (ctl (χ o)) (basb (χ o)) (pick (χ o)) hdel Ψ tc s
-    (fun l => E.faultOf (E.cellFault Ψ Fe) 0 l.val) o]
+    (fun R l => E.faultOf (E.cellFault Ψ (S.val R)) 0 l.val) o]
   rw [hU, jointWeightRec, hW (pick (χ o))]
-  ring_nf
-  congr 1
+  refine (congrArg (HMul.hMul (w Ψ * κN Ψ (E.noisyRec Ψ tc s) (S, tc))) ?_).trans
+    (mul_assoc _ _ _).symm
+  rw [← mul_assoc, mul_comm (∏ t ∈ (univ.map (pick (χ o)))ᶜ, (Z t).out.circ.frag.recLaw (s t))]
+  -- the two record sums differ by the projections `((Ψ, S, tc), s).1.1` of the sample
+  rfl
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **The law of the engine fed by a menu of towers with adaptively chosen branches is the
 intermediate law** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§6–7, l.441). Let every tower
-`t` of the menu deliver the state `ρY t` of trace `1` with its tracking rule (`hdel`, `htr`), let
-the pair state `ρb b c` of slot `c` in branch `b` be the state delivered by the tower `pick b c`
-(`hρ`), and let the rule `χ` fix the branch `sel` chooses on every record for the controllers of
-the branches `Spec.branchCtrl` (`hχ`). Then the law of the composite, with the weight `κN` of the
-adversary's choices given the fault set and the noisy records, is the intermediate law
-`Spec.physAdaptLawM` on the states `ρb`, whose kernel is `κN` read at the noisy records of the
-ideal records and of the adversary's tower faults. For a weight that does not read the records,
-`fun Ψ _ x => κ Ψ x`, this kernel is the same weight. -/
+`t` of the menu deliver the state `ρY t` with its tracking rule (`hdel`), the towers unused in
+some branch states of trace `1` (`htr`), let the pair state `ρb b c` of slot `c` in branch `b` be
+the state delivered by the tower `pick b c` (`hρ`), and let the rule `χ` fix the branch `sel`
+chooses on every record for the controllers of the branches `Spec.branchCtrl` (`hχ`). Then the
+law of the composite, with the kernel `κN` of the adversary's choices (a causal strategy of the
+cell faults and the faults of the towers) given the fault set and the noisy records, is the
+intermediate law `Spec.physAdaptLawM` on the states `ρb`, whose kernel is `κN` read at the noisy
+records of the ideal records and of the adversary's tower faults. For a kernel that does not read
+the records, `fun Ψ _ x => κ Ψ x`, this kernel is the same; for fixed cell faults
+(`Spec.constKernel`) the intermediate law is `Spec.physAdaptLawM_constKernel`. -/
 theorem towerLawM_eq_physAdaptLawM
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)) {O : Type} [AddCommGroup O]
@@ -333,11 +368,12 @@ theorem towerLawM_eq_physAdaptLawM
     (hχ : IsRuleFix (E.branchCtrl decS decS₁ rd fin basb Γb) χ sel)
     (pick : β → Fin (Nt + Ni) ↪ Fin N)
     (ρb : β → Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
-    (hdel : ∀ t, (Z t).out.Delivers (outs t) (Z t).fr (ρY t)) (htr : ∀ t, (ρY t).trace = 1)
+    (hdel : ∀ t, (Z t).out.Delivers (outs t) (Z t).fr (ρY t))
+    (htr : ∀ b, ∀ t ∉ univ.map (pick b), (ρY t).trace = 1)
     (hρ : ∀ b c, ρb b c = ρY (pick b c))
     (w : Finset (JointLoc (towerCircs Z) E.Cells) → ℝ)
     (κN : Finset (JointLoc (towerCircs Z) E.Cells) → TowerRec (towerCircs Z) →
-      (E.Cells → Fault) × TowerChoice (towerCircs Z) → ℝ) :
+      E.Strategy × TowerChoice (towerCircs Z) → ℝ) :
     E.towerLawM Z outs (E.branchCtrl decS decS₁ rd fin basb Γb) basb sel pick w κN =
       E.physAdaptLawM decS decS₁ rd fin basb Γb sel Z pick ρb w
         fun Ψ s x => κN Ψ (E.noisyRec Ψ x.2 s) x := by
@@ -407,5 +443,66 @@ theorem existsUnique_branch_shift
     · rw [hpk p.1 hp]
     · rw [hpk p.1 hp]
   · rfl
+
+/-! ### The Steane towers of the pairs -/
+
+section Steane
+
+variable {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Qb κ ι ⊕ Qb κ ι)) (n : Fin (Nt + Ni) → ℕ)
+  {Out : Type} (rdo : (E.Lab → Bool) → Out)
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The law of the engine fed by the Steane towers of the pairs** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1 and Sections 6–7): the law of the composite (`Spec.towerLawM`)
+with one branch, in which pair `c` is the output of the faulted Steane tower of level `n c` on the
+preparation `X c` (`steanePT`), the controller `rdo` reads the record shifted by the frames of
+the towers, and the final bases are those of `E`. The adversary chooses, from the fault set, the
+cell faults `Fe` and the Pauli faults `tc` of the towers with law `κP Ψ`, and the cell faults do
+not depend on any outcome (`Spec.constKernel`). -/
+noncomputable def towerLaw [DecidableEq Out]
+    (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
+    (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
+      (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ) : Out → ℝ :=
+  E.towerLawM (fun c => steanePT (X c) (n c)) (fun c => (steaneUnenc.lev (X c) (n c)).towerOut)
+    (fun _ : Unit => rdo) (fun _ => E.finalBasis) (fun _ => ()) (fun _ => Function.Embedding.refl _)
+    w (E.constKernel fun Ψ _ => κP Ψ)
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The Steane towers feeding the engine give the intermediate law, for any pair states**
+(Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 6–7): when every tower `c` prepares, with
+its tracking rule, the state `ρ c`, the law of the engine fed by the faulted towers, with the
+controller reading the record shifted by the frames of the towers, is the intermediate law
+`Spec.physLawIn` on the states `ρ`. This is `Spec.towerLawM_eq_mixture` for one branch, read for
+fixed cell faults. -/
+theorem towerLaw_eq_physLawIn [DecidableEq Out]
+    (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
+    (hprep : ∀ c, (steaneUnenc.lev (X c) (n c)).Prepares
+      (steaneUnenc.frLev (X c) decTrX decTrZ (n c)) (ρ c))
+    (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
+    (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
+      (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ) :
+    E.towerLaw X n rdo w κP = E.physLawIn X n rdo ρ w κP := by
+  let _ : DecidableEq (E.Strategy × TowerChoice (steaneTowers X n)) := Classical.decEq _
+  rw [towerLaw, E.towerLawM_eq_mixture (fun c => steanePT (X c) (n c))
+    (fun c => (steaneUnenc.lev (X c) (n c)).towerOut) ρ (χ := fun _ => ())
+    (fun _ _ => ⟨fun _ => Subsingleton.elim _ _, fun _ => Subsingleton.elim _ _⟩)
+    (fun _ => E.finalBasis) (fun _ => Function.Embedding.refl _) (fun c => (hprep c).delivers)
+    (fun _ t ht => absurd (mem_map_of_mem _ (mem_univ t)) ht)]
+  funext o
+  unfold constKernel
+  refine (sum_kernel_map w (fun Ψ _ => κP Ψ) recWeight (fun _ _ x => (E.constStrat x.1, x.2))
+    fun ω => E.adaptLawG (fun _ : Unit => rdo) (fun _ => E.finalBasis) (fun _ => ())
+      (fun _ => outExt E.pairIn (conjSigma
+        (fun c => E.towerRes (fun c => steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2 c) ρ))
+      (fun r l => E.faultOf (E.cellFault ω.1.1 (ω.1.2.1.val r)) 0 l.val) o).symm.trans
+    (Finset.sum_congr rfl fun ω _ => ?_)
+  refine congrArg (jointWeightRec w (fun Ψ _ => κP Ψ) ω * ·) ?_
+  exact E.adaptLawG_const_eq (ctl := fun _ : Unit => rdo) (χ := fun _ => ()) (sel := fun _ => ())
+    (fun _ _ => ⟨fun _ => Subsingleton.elim _ _, fun _ => Subsingleton.elim _ _⟩)
+    (fun _ => E.finalBasis) _ (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o
+
+end Steane
 
 end SingleShotBlocks.Phys.Spec

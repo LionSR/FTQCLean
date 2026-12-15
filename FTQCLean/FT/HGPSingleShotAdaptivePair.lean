@@ -371,8 +371,10 @@ theorem tvDist_physAdaptFramesM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
   have key := E.tvDist_physAdaptLawM_le (δ := 0) h (by rwa [add_zero]) hHX hHZ hd hL hc decS
     hdecS decS₁ hdecS₁ hsX hsZ hKX hKZ
     (fun _ => E.finalBasis) Γb hΓS hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL
-    (E.isRuleFix_adaptFrames decS decS₁ (rdx.prod rdz) hΓc) Y hY SpY hSpY slot hslot pick hpick
-    ρb hρ hsupp w hw κP hκ0 hκ1 ∅ (fun t _ => h0 t)
+    (E.isRuleFix_adaptFrames decS decS₁ (rdx.prod rdz) hΓc) (fun t => Steane.steanePT (Y t) ℓ)
+    SpY hSpY slot hslot pick hpick ρb hρ hsupp w hw κP hκ0 hκ1 ∅
+    (fun t => Steane.steaneUnenc.fail 1 (Y t) ℓ)
+    (fun t => quality_steanePT (hY t) ℓ (by rw [ite_eq_right (Finset.notMem_empty t)]; exact h0 t))
     (Finset.sum_eq_zero fun _ hω => by simp at hω).le hfix fun ω _ =>
       E.sum_adaptLawG_adaptFrames_conj decS decS₁ (rdx.prod rdz) fin hΓc hρ hρc hρ0
         (R := fun b c => E.towerRes (fun c => Steane.steanePT (Y c) ℓ) ω.1.1 ω.1.2.2 ω.2 (pick b c))

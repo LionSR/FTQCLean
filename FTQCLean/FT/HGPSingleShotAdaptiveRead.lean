@@ -585,26 +585,24 @@ theorem adaptLawG_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ
     (fin : Finset (Fin (T + 1) × Fin B)) (hfinL : ∀ m ∈ fin, m.1 = Fin.last T ∧ E.EndLive m.2)
     {χ : (Fin Nt → X0 × Y0) × (fin → X0 × Y0) → β} {sel : (E.Lab → Bool) → β}
     (hχ : IsRuleFix (E.branchCtrl decS decS₁ (rdx.prod rdz) fin basb Γb) χ sel)
-    {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Qb κ ι ⊕ Qb κ ι)) (n : Fin (Nt + Ni) → ℕ)
+    {Ot : Type} (Z : Fin (Nt + Ni) → PairTower Ot (Qb κ ι))
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp : ∀ c, ∀ v ∈ Fin.append Sp Sp0 c,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0) {Ch : Type}
-    (ω : JointSampleOf (steaneTowers X n) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
+    (ω : JointSampleOf (towerCircs Z) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
     (hS : E.CausalStrat S)
     (hgood : ∀ b rec, TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
-      (stagger E.slot E.τZ) decS decS₁ (Γb b) E.effXE E.effZE
-      (fun c => steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
+      (stagger E.slot E.τZ) decS decS₁ (Γb b) E.effXE E.effZE Z Sp Sp0 E.init₁ E.init₂
       (E.engSample (ω.withChoice (S rec))))
     (ρb : β → Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
-    (hfix : ∀ b c, pairSymp.symm (towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c)
-      (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) ∈ stateStab (ρb b c))
+    (hfix : ∀ b c, pairSymp.symm (pairTowerAnc Z ω c + supportedRep (Fin.append Sp Sp0 c)
+      (pairTowerAnc Z ω c) (pairRegion (pairTowerReg Z ω c))) ∈ stateStab (ρb b c))
     (hsupp : ∀ b c x z, ppCoef (ρb b c) x z ≠ 0 →
       hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
     E.adaptLawG (E.branchCtrl decS decS₁ (rdx.prod rdz) fin basb Γb) basb sel
-        (fun b => outExt E.pairIn
-          (conjSigma (E.towerRes (fun c => steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2) (ρb b)))
+        (fun b => outExt E.pairIn (conjSigma (E.towerRes Z ω.1.1 ω.1.2.2 ω.2) (ρb b)))
         (fun r l => E.faultOf (E.cellFault ω.1.1 (S r)) 0 l.val) =
       fun o => ppPush (sigmaTensor (ρb (χ o))) (fun x z =>
         (fun k => E.pairFrameOut (Γb (χ o)) (rdx.prod rdz) (bitPairVec x z) k,
@@ -620,12 +618,11 @@ theorem adaptLawG_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ
   have hS' : (E.withFinal (basb (χ o))).CausalStrat S := hS
   have hgood' : ∀ rec, TeleInitGood H (E.withFinal (basb (χ o))).chain
       (E.withFinal (basb (χ o))).init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ) decS
-      decS₁ (Γb (χ o)) E.effXE E.effZE
-      (fun c => steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
+      decS₁ (Γb (χ o)) E.effXE E.effZE Z Sp Sp0 E.init₁ E.init₂
       ((E.withFinal (basb (χ o))).engSample (ω.withChoice (S rec))) := hgood (χ o)
   exact congrFun ((E.withFinal (basb (χ o))).stratLawI_ctrlF_eq_ppPush_of_good hHX
     hHZ hd' hL' hc' decS decS₁ (Γb (χ o)) (hΓS _) (hΓ0 _) rdx rdz hrd hrdX hrdZ lk hlk (M (χ o))
-    (hM _) fin hfinL' X n Sp Sp0 hSp ω hS' hgood' (ρb (χ o)) (hfix _) (hsupp _)) o
+    (hM _) fin hfinL' Z Sp Sp0 hSp ω hS' hgood' (ρb (χ o)) (hfix _) (hsupp _)) o
 
 end Spec
 
