@@ -678,6 +678,7 @@ import FTQCLean.FT.BlockPair
 import FTQCLean.FT.BravyiKitaevAngles
 import FTQCLean.FT.BravyiKitaevRandomWalk
 import FTQCLean.FT.BravyiKitaevThresholds
+import FTQCLean.FT.CSSCircuitNoisyMeas
 import FTQCLean.FT.CSSCodewordProjectors
 import FTQCLean.FT.CatPreparation
 import FTQCLean.FT.CatState
