@@ -965,6 +965,7 @@ import FTQCLean.FT.HGPSingleShotCliffordTBridge
 import FTQCLean.FT.HGPSingleShotCliffordTCard
 import FTQCLean.FT.HGPSingleShotCliffordTCompile
 import FTQCLean.FT.HGPSingleShotCliffordTComposite
+import FTQCLean.FT.HGPSingleShotCliffordTCompositeCard
 import FTQCLean.FT.HGPSingleShotCliffordTTeleport
 import FTQCLean.FT.HGPSingleShotCliffordTTower
 import FTQCLean.FT.HGPSingleShotCompile

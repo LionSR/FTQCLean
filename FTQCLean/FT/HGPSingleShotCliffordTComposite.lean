@@ -47,6 +47,9 @@ of the ideal records, such a kernel is a kernel of probability laws of the inter
 * `SingleShotCSS.CSSProtocol.delivers_menuOuts`: every tower of the menu delivers its state.
 * `SingleShotCSS.CSSProtocol.menuRho_eq_menuStates`: the pair state of every slot of a branch is
   the state delivered by the tower the branch picks for it.
+* `SingleShotCSSFamily.isProbDist_towerLawM_and_eq_physAdaptLawM`: the composite law of a
+  Clifford+T protocol is a probability law and is the intermediate law for a kernel on the ideal
+  records.
 * `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_compositeLaw`: the end theorem for
   the composite law.
 
@@ -246,6 +249,139 @@ open SingleShotBlocks.Phys ConstantOverheadJointNoise CSSTower ExtractionSchedul
   SingleShotCirc ConstantOverheadCircuit CSSInput PhaseTeleport FTQCLean in
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
+/-- **The composite law of a Clifford+T protocol is a probability law and an intermediate law**
+(Gottesman `arXiv:1310.2984v3`, Theorem 1 and §6, lines 441–449). Let `Pr` be the protocol
+`ctTeleProtocol` of a Clifford+T circuit `Ct`, `alt = ttAlt` its alternate preparations and `Zt`
+the towers `magicPT` at its `T` pairs. For every choice `d` of the data of the physical circuit,
+every local stochastic fault-set law `w` on the locations of the menu, and every adversary's kernel
+`κN` given the fault set and the noisy records of the towers that is nonnegative, a probability law
+for every noisy record, and whose law of the tower faults does not depend on the noisy records, the
+composite law `towerLawM` on the outputs `menuOuts` of the towers is a probability law and equals
+the intermediate law `physAdaptLawM` of the same branches on the pair states `menuRho` for a kernel
+`κP` given the fault set and the ideal records of the towers that is nonnegative and a probability
+law for every ideal record (`κN` read at the noisy records, `towerLawM_eq_physAdaptLawM`). -/
+theorem isProbDist_towerLawM_and_eq_physAdaptLawM (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
+    (hs : 0 < s) (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
+    (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
+    (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))) :
+    let Pr := F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct
+    let alt := F.ttAlt m (by omega) Ct
+    let Zt := Pr.tSlotPT (ttTQubit (by omega) Ct Np)
+    ∀ (d : Pr.PhysData) {p : ℝ} (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
+      IsLocalStochastic w (fun _ => p) →
+    ∀ (κN : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
+      (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
+        TowerChoice (Pr.menuTowers alt Zt) → ℝ),
+      (∀ Ψ s' x, 0 ≤ κN Ψ s' x) → (∀ Ψ s', ∑ x, κN Ψ s' x = 1) →
+      (∀ Ψ s' s'' tc, ∑ S, κN Ψ s' (S, tc) = ∑ S, κN Ψ s'' (S, tc)) →
+      IsProbDist
+        ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
+          (Pr.menuOuts alt (ttTQubit (by omega) Ct Np))
+          ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
+            (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
+            ((logRead (F.H m)).prod (logReadZ (F.H m)))
+            (CnotCompile.finData hB Pr.rounds) (fun _ => d.finalBasis)
+            (ttGamma (F.H m) (by omega) Ct))
+          (fun _ => d.finalBasis)
+          ((Pr.physSpec (CnotCompile.injective_init hB) d).adaptFrames
+            (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
+            ((logRead (F.H m)).prod (logReadZ (F.H m))) (ttGamma (F.H m) (by omega) Ct))
+          (fun f => menuPick Np fun k => ttUse (ttRule (by omega) Ct (ttHist f)) Ct k)
+          w κN) ∧
+      ∃ κP : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
+          (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
+            TowerChoice (Pr.menuTowers alt Zt) → ℝ,
+        (∀ Ψ r x, 0 ≤ κP Ψ r x) ∧ (∀ Ψ r, ∑ x, κP Ψ r x = 1) ∧
+        (Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
+            (Pr.menuOuts alt (ttTQubit (by omega) Ct Np))
+            ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
+              (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
+              ((logRead (F.H m)).prod (logReadZ (F.H m)))
+              (CnotCompile.finData hB Pr.rounds) (fun _ => d.finalBasis)
+              (ttGamma (F.H m) (by omega) Ct))
+            (fun _ => d.finalBasis)
+            ((Pr.physSpec (CnotCompile.injective_init hB) d).adaptFrames
+              (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
+              ((logRead (F.H m)).prod (logReadZ (F.H m))) (ttGamma (F.H m) (by omega) Ct))
+            (fun f => menuPick Np fun k => ttUse (ttRule (by omega) Ct (ttHist f)) Ct k)
+            w κN =
+          (Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
+            (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
+            ((logRead (F.H m)).prod (logReadZ (F.H m)))
+            (CnotCompile.finData hB Pr.rounds) (fun _ => d.finalBasis)
+            (ttGamma (F.H m) (by omega) Ct)
+            ((Pr.physSpec (CnotCompile.injective_init hB) d).adaptFrames
+              (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
+              ((logRead (F.H m)).prod (logReadZ (F.H m))) (ttGamma (F.H m) (by omega) Ct))
+            (Pr.menuPT alt Zt)
+            (fun f => menuPick Np fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
+            (fun f => Pr.menuRho alt (ttMagic (by omega) Ct Np)
+              (ttPairState (by omega) (ttRule (by omega) Ct (ttHist f)) Ct Np)
+              fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
+            w κP := by
+  intro Pr alt Zt d p w hw κN hκ0 hκ1 hκT
+  have hBd : 0 < 2 * Np := by omega
+  have hκ1' : ∀ Ψ (s : TowerRec (Pr.menuTowers alt Zt)),
+      ∑ x, κN Ψ ((Pr.physSpec (CnotCompile.injective_init hB) d).noisyRec Ψ x.2 s) x = 1 := by
+    intro Ψ s
+    rw [Fintype.sum_prod_type_right, ← hκ1 Ψ s, Fintype.sum_prod_type_right]
+    exact sum_congr rfl fun tc _ =>
+      hκT Ψ ((Pr.physSpec (CnotCompile.injective_init hB) d).noisyRec Ψ tc s) s tc
+  have heq := (Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM_eq_physAdaptLawM
+    (Pr.menuPT alt Zt)
+    (Pr.menuOuts alt (ttTQubit hBd Ct Np)) (Pr.menuStates alt (ttTQubit hBd Ct Np))
+    (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m)) ((logRead (F.H m)).prod (logReadZ (F.H m)))
+    (CnotCompile.finData hB Pr.rounds) (fun _ => d.finalBasis) (ttGamma (F.H m) hBd Ct)
+    ((Pr.physSpec (CnotCompile.injective_init hB) d).isRuleFix_adaptFrames
+      (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
+      ((logRead (F.H m)).prod (logReadZ (F.H m))) (causalSteps_ttGamma (F.H m) hBd Ct))
+    (fun f => menuPick Np fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k)
+    (fun f => Pr.menuRho alt (ttMagic hBd Ct Np)
+      (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np)
+      fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k)
+    (Pr.delivers_menuOuts alt (ttTQubit hBd Ct Np))
+    (fun _ t _ => Pr.trace_menuStates alt (ttTQubit hBd Ct Np) t)
+    (fun f c => Pr.menuRho_eq_menuStates alt (ttTQubit hBd Ct Np)
+      (mem_ttMagic_iff_isSome hBd Ct Np)
+      (fun _ _ hq => ttPairState_of_ttTQubit_eq_some hBd _ Ct Np hq)
+      (fun _ hk => ttUse_eq_false_of_mem_ttMagic hBd _ Ct Np hk) c) w κN
+  have hρ : ∀ f : Fin (2 * (ttPairs hBd Ct).length) → LogX (F.H m) × LogZ (F.H m),
+      Pr.menuRho alt (ttMagic hBd Ct Np) (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np)
+        (fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k) =
+      Pr.suppliedRho (ttSupplied hBd Ct Np) (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np) :=
+    fun f => F.menuRho_ttAlt_eq_suppliedRho s hs S₀ βt W m B hNp hB inp Ct
+      (ttRule hBd Ct (ttHist f))
+  have hσ := fun f => isDensity_ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np
+  -- The tower of gate slot `k` is chosen from the frames of the steps before `k`.
+  have hpc : CausalSteps fun (f : Fin (2 * (ttPairs hBd Ct).length) →
+      LogX (F.H m) × LogZ (F.H m)) k =>
+      menuPick Np (fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k) (Fin.castAdd Np k) :=
+    fun f f' k hff => by
+      beta_reduce
+      rw [menuPick_apply, menuPick_apply, Fin.append_left, Fin.append_left,
+        ttUse_ttRule_congr hBd Ct (hist := ttHist f) (hist' := ttHist f') k fun k' hk' =>
+          congrArg _ (hff k' hk')]
+  refine ⟨heq ▸ (Pr.physSpec (CnotCompile.injective_init hB) d).isProbDist_physAdaptLawM _ _ _
+    _ _ _ _ _ _ (fun f c => (hρ f).symm ▸ Pr.isDensity_suppliedRho (hσ f) c) hw
+    (fun Ψ s x => hκ0 Ψ _ x) hκ1' fun ω => ?_, _, fun Ψ s x => hκ0 Ψ _ x, hκ1', heq⟩
+  simp only [hρ]
+  exact (Pr.physSpec (CnotCompile.injective_init hB) d).sum_adaptLawG_adaptFrames_conj
+    (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m)) ((logRead (F.H m)).prod (logReadZ (F.H m)))
+    (CnotCompile.finData hB Pr.rounds) (causalSteps_ttGamma (F.H m) hBd Ct)
+    (fun f c => Pr.isDensity_suppliedRho (hσ f) c)
+    (causalSteps_suppliedRho_ttPairState hBd Ct Pr)
+    (fun f f' j => suppliedRho_ttPairState_natAdd hBd Ct Pr _ _ j)
+    (fun f f' k hk => congrArg ((Pr.physSpec (CnotCompile.injective_init hB) d).towerRes
+      (Pr.menuPT alt Zt) ω.1.1 ω.1.2.2 ω.2)
+      (hpc f f' k hk))
+    (fun f f' j => by rw [menuPick_apply, menuPick_apply, Fin.append_right, Fin.append_right])
+    fun _ _ l h => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf_cellFault_congr
+      ω.1.1 ω.1.2.1.property l.val h
+
+open SingleShotBlocks.Phys ConstantOverheadJointNoise CSSTower ExtractionSchedule SingleShotSpace
+  SingleShotCirc ConstantOverheadCircuit CSSInput PhaseTeleport FTQCLean in
+-- The location spaces are nested sums of products.
+set_option synthInstance.maxSize 4096 in
 /-- **Simulation of logical Clifford+T circuits by gate teleportation, compared through the law
 of the composite circuit with its towers, with constant space overhead** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1, lines 139–154, for logical Clifford+T circuits, with the `π/8`
@@ -282,7 +418,7 @@ The scope restriction of the module docstring applies: all menu towers run, the 
 is supplied exactly (`magicDelivered`, the faulty junction on the supplied state by
 `magicDelivered_eq`), and each `T` gate adds a failure of order `p`. This is not Theorem 1 of the
 source. The proof is `exists_protocol_of_cliffordTCircuit_of_magicTower` with
-`Phys.Spec.towerLawM_eq_physAdaptLawM`. -/
+`isProbDist_towerLawM_and_eq_physAdaptLawM`. -/
 theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw (F : SingleShotCSSFamily κ ι D R)
     {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
@@ -358,66 +494,10 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw (F : SingleShotCSSFa
   refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
   obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W hW
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩
-  intro Pr alt Zt
-  have hBd : 0 < 2 * Np := by omega
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h9, h8⟩ := h3 Np hNp hB inp Ct hbud
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h9, fun p hp d w hw κN hκ0 hκ1 hκT => ?_⟩
-  have hκ1' : ∀ Ψ (s : TowerRec (Pr.menuTowers alt Zt)),
-      ∑ x, κN Ψ ((Pr.physSpec (CnotCompile.injective_init hB) d).noisyRec Ψ x.2 s) x = 1 := by
-    intro Ψ s
-    rw [Fintype.sum_prod_type_right, ← hκ1 Ψ s, Fintype.sum_prod_type_right]
-    exact sum_congr rfl fun tc _ =>
-      hκT Ψ ((Pr.physSpec (CnotCompile.injective_init hB) d).noisyRec Ψ tc s) s tc
-  have heq := (Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM_eq_physAdaptLawM
-    (Pr.menuPT alt Zt)
-    (Pr.menuOuts alt (ttTQubit hBd Ct Np)) (Pr.menuStates alt (ttTQubit hBd Ct Np))
-    (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m)) ((logRead (F.H m)).prod (logReadZ (F.H m)))
-    (CnotCompile.finData hB Pr.rounds) (fun _ => d.finalBasis) (ttGamma (F.H m) hBd Ct)
-    ((Pr.physSpec (CnotCompile.injective_init hB) d).isRuleFix_adaptFrames
-      (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
-      ((logRead (F.H m)).prod (logReadZ (F.H m))) (causalSteps_ttGamma (F.H m) hBd Ct))
-    (fun f => menuPick Np fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k)
-    (fun f => Pr.menuRho alt (ttMagic hBd Ct Np)
-      (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np)
-      fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k)
-    (Pr.delivers_menuOuts alt (ttTQubit hBd Ct Np))
-    (fun _ t _ => Pr.trace_menuStates alt (ttTQubit hBd Ct Np) t)
-    (fun f c => Pr.menuRho_eq_menuStates alt (ttTQubit hBd Ct Np)
-      (mem_ttMagic_iff_isSome hBd Ct Np)
-      (fun _ _ hq => ttPairState_of_ttTQubit_eq_some hBd _ Ct Np hq)
-      (fun _ hk => ttUse_eq_false_of_mem_ttMagic hBd _ Ct Np hk) c) w κN
-  have hρ : ∀ f : Fin (2 * (ttPairs hBd Ct).length) → LogX (F.H m) × LogZ (F.H m),
-      Pr.menuRho alt (ttMagic hBd Ct Np) (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np)
-        (fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k) =
-      Pr.suppliedRho (ttSupplied hBd Ct Np) (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np) :=
-    fun f => F.menuRho_ttAlt_eq_suppliedRho s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-      Ct (ttRule hBd Ct (ttHist f))
-  have hσ := fun f => isDensity_ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np
-  -- The tower of gate slot `k` is chosen from the frames of the steps before `k`.
-  have hpc : CausalSteps fun (f : Fin (2 * (ttPairs hBd Ct).length) →
-      LogX (F.H m) × LogZ (F.H m)) k =>
-      menuPick Np (fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k) (Fin.castAdd Np k) :=
-    fun f f' k hff => by
-      beta_reduce
-      rw [menuPick_apply, menuPick_apply, Fin.append_left, Fin.append_left,
-        ttUse_ttRule_congr hBd Ct (hist := ttHist f) (hist' := ttHist f') k fun k' hk' =>
-          congrArg _ (hff k' hk')]
-  refine ⟨heq ▸ (Pr.physSpec (CnotCompile.injective_init hB) d).isProbDist_physAdaptLawM _ _ _
-    _ _ _ _ _ _ (fun f c => (hρ f).symm ▸ Pr.isDensity_suppliedRho (hσ f) c) hw
-    (fun Ψ s x => hκ0 Ψ _ x) hκ1' fun ω => ?_, heq ▸ h8 p hp d w hw _
-    (fun Ψ s x => hκ0 Ψ _ x) hκ1'⟩
-  simp only [hρ]
-  exact (Pr.physSpec (CnotCompile.injective_init hB) d).sum_adaptLawG_adaptFrames_conj
-    (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m)) ((logRead (F.H m)).prod (logReadZ (F.H m)))
-    (CnotCompile.finData hB Pr.rounds) (causalSteps_ttGamma (F.H m) hBd Ct)
-    (fun f c => Pr.isDensity_suppliedRho (hσ f) c)
-    (causalSteps_suppliedRho_ttPairState hBd Ct Pr)
-    (fun f f' j => suppliedRho_ttPairState_natAdd hBd Ct Pr _ _ j)
-    (fun f f' k hk => congrArg ((Pr.physSpec (CnotCompile.injective_init hB) d).towerRes
-      (Pr.menuPT alt Zt) ω.1.1 ω.1.2.2 ω.2)
-      (hpc f f' k hk))
-    (fun f f' j => by rw [menuPick_apply, menuPick_apply, Fin.append_right, Fin.append_right])
-    fun _ _ l h => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf_cellFault_congr
-      ω.1.1 ω.1.2.1.property l.val h
+  obtain ⟨hP, κP, hκP0, hκP1, heq⟩ := F.isProbDist_towerLawM_and_eq_physAdaptLawM s hs _ βt W m
+    B hNp hB inp Ct d w hw κN hκ0 hκ1 hκT
+  exact ⟨hP, heq ▸ h8 p hp d w hw κP hκP0 hκP1⟩
 
 end SingleShotCSSFamily
