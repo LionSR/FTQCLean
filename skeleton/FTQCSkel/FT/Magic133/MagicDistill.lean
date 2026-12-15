@@ -254,14 +254,73 @@ theorem KTree.outFaults_le (T : KTree K) : T.toTree.outFaults ≤ T.faults := by
     unfold Round.outFaults Round.totalFaults
     omega
 
--- SKEL unit=g13.mag_distill size=M route=InBudget from faults ≤ t; badLeaves ≤ faults; iterate
+/-- The distillation tree of a branch with `n` rounds on every path has `n` rounds on every
+path. -/
+theorem KTree.uniform_toTree (T : KTree K) : ∀ {n : ℕ}, T.Uniform n → T.toTree.Uniform n := by
+  induction T with
+  | leaf ψ => rintro (_ | n) h; exacts [trivial, h.elim]
+  | node b child ih => rintro (_ | n) h; exacts [h.elim, fun j => ih j (h j)]
+
+/-- **A bad magic block costs a fault**: the number of bad leaves of the distillation tree of a
+branch is at most its faults, since the fault-free leaf outputs the encoded `|T⟩`. -/
+theorem KTree.badLeaves_le (T : KTree K) : T.toTree.badLeaves ≤ T.faults := by
+  classical
+  induction T with
+  | leaf ψ =>
+    cases ψ with
+    | none =>
+      simp only [KTree.toTree, Option.getD_none, Tree.badLeaves, KTree.faults,
+        D.isFTPrep_encode magicL, ↓reduceIte, le_refl]
+    | some ψ =>
+      simp only [KTree.toTree, Tree.badLeaves, KTree.faults]
+      split_ifs <;> omega
+  | node b child ih =>
+    simp only [KTree.toTree, Tree.badLeaves, KTree.faults]
+    exact (Finset.sum_le_sum fun j _ => ih j).trans (Nat.le_add_left _ _)
+
+/-- **An accepted branch with at most `t` faults keeps every round within its budgets**: the
+faults reaching a block, the faults of steps 6–7 and the claimed weight of an input plus the
+faults of its error correction are each at most the faults of the branch. -/
+theorem KTree.inBudget (T : KTree K) (hacc : T.Accepted) (hf : T.faults ≤ t) :
+    T.toTree.InBudget := by
+  induction T with
+  | leaf ψ => trivial
+  | node b child ih =>
+    obtain ⟨hR, hch⟩ := hacc
+    set R := b.toRound
+    change R.Accepted ∧ (∀ j, R.blockFaults j ≤ t) ∧ R.outFaults ≤ t ∧
+      (∀ j, (child j).toTree.outFaults + R.sEC j ≤ t) ∧ ∀ j, (child j).toTree.InBudget
+    have hf' : R.totalFaults + ∑ j, (child j).faults ≤ t := hf
+    unfold Round.totalFaults at hf'
+    have hs : ∀ j, R.sEC j + (R.slot j).faults + R.dec.sEC j ≤
+        ∑ i, (R.sEC i + (R.slot i).faults + R.dec.sEC i) := fun j =>
+      Finset.single_le_sum (f := fun i => R.sEC i + (R.slot i).faults + R.dec.sEC i)
+        (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
+    have hc : ∀ j, (child j).faults ≤ ∑ i, (child i).faults := fun j =>
+      Finset.single_le_sum (f := fun i => (child i).faults) (fun _ _ => Nat.zero_le _)
+        (Finset.mem_univ j)
+    have hd : ∑ j, R.dec.sEC j ≤ ∑ j, (R.sEC j + (R.slot j).faults + R.dec.sEC j) :=
+      Finset.sum_le_sum fun j _ => Nat.le_add_left _ _
+    refine ⟨hR, fun j => ?_, ?_, fun j => ?_, fun j => ih j (hch j) ((hc j).trans ?_)⟩
+    · have := hs j
+      unfold Round.blockFaults
+      omega
+    · unfold Round.outFaults
+      omega
+    · have := (child j).outFaults_le
+      have := hs j
+      have := hc j
+      omega
+    · omega
+
 /-- **Protocol 13.4 with `n` rounds and arbitrary faults** (Section 13.5): an accepted branch of
 the distillation gadget with `n` rounds on every path and at most `t < 3 ^ n` faults outputs a
 state satisfying PPP and PCP for `|T⟩` with the claimed weight of its last round. A bad leaf
 costs a fault, so fewer than `3 ^ n` leaves are bad, and every round is within its budgets. -/
 theorem KTree.isFTPrep (T : KTree K) {n : ℕ} (hn : T.Uniform n) (hacc : T.Accepted)
-    (hf : T.faults ≤ t) (h3 : t < 3 ^ n) : D.IsFTPrep magicL T.toTree.state T.toTree.outFaults := by
-  sorry
+    (hf : T.faults ≤ t) (h3 : t < 3 ^ n) : D.IsFTPrep magicL T.toTree.state T.toTree.outFaults :=
+  T.toTree.isFTPrep_of_badLeaves_lt (T.uniform_toTree hn) (T.inBudget hacc hf)
+    (T.badLeaves_le.trans_lt (hf.trans_lt h3))
 
 end Kit
 
