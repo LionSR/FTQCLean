@@ -229,7 +229,6 @@ theorem busy_pfill_iff_not_done {L Q : Type} [DecidableEq Q] [Fintype L] [Fintyp
   simp [hj]
 
 open scoped Classical in
--- SKEL unit=g15.ap_model size=S route=exists_hamModel_sched (N = wsteps σ), busy_pfill_iff_not_done
 /-- **The Hamiltonian model of Definition 15.2 with every qubit coupled before its first
 location.** For a circuit `D` with a schedule `σ` in which a location acts on every alive qubit
 at every step, any continuous self-adjoint Hamiltonian `HB` of the bath and any continuous
@@ -255,6 +254,12 @@ theorem exists_hamModel_pfill (D : STower.Circuit Out) (σ : D.L → ℕ) (hσ :
       (∀ l, locCount M.cloc M.steps (some l) ≤ 2) ∧
       ∀ j < M.steps, ∀ s ∈ Set.Ico (0 : ℝ) 1, ∑ a, M.hSB a (j + s) =
         ∑ q with ¬ Done D.prog σ j q, g q (j + s) := by
-  sorry
+  obtain ⟨M, hsteps, htime, hHB, hη', hloc, hsum⟩ := exists_hamModel_sched (pfill D σ ∅)
+    (ptime D.prog σ ∅) (wsteps σ) (isSched_pprog hσ ∅) (sorted_pprog D.prog σ ∅)
+    (ptime_lt D.prog σ ∅) (Nat.succ_pos _) HB hB hBm hBc g hg hgm hgc hη hgη
+  refine ⟨M, hsteps, htime, hHB, hη', hloc, fun j hj s hs => ?_⟩
+  rw [hsum j hj s hs, sum_filter, sum_filter]
+  exact Finset.sum_congr rfl fun q _ =>
+    if_congr (busy_pfill_iff_not_done hfull (hsteps ▸ hj) q) rfl rfl
 
 end QHam
