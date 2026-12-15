@@ -236,10 +236,6 @@ noncomputable def ftNoisyA (σ : Fin k → ℕ) (r l : ℕ) :
 
 variable [Fintype R]
 
--- SKEL unit=g10.cr_book size=M route=port of LinBook.statDist_ftNoisyL_le, LinBook.wn_wordTime_le
---   and LinBook.wlen_wordTime_le: QSpec.exists_advNoise_joint, exists_advNoise_wtower,
---   QSpec.profileReduces_wfill, Bridge.statDist_prog_comp_le with plain_awCirc, then
---   adaptLaw_accirc (this needs SlotsInj) in place of adaptLaw_ccirc_word
 /-- **The error at `r` rounds and the level `l`**: below the threshold rate, adversarial noise of
 rate at most `p` on the fault-tolerant circuit of an adaptive word in time steps, wait locations
 included, gives an outcome distribution within `errL` of the outcome law of the word. -/
@@ -247,7 +243,46 @@ theorem statDist_ftNoisyA_le [Nonempty ι] (hg : SlotsInj g) {σ : Fin k → ℕ
     (hσ : AWSched g σ) (r l : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < wThreshold) {I : Type}
     [Fintype I] (ν : AdvNoise (ftNoisyA g rd σ r l) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out (awLaw g rd) ≤ errL p r l k (linN r (awsize g σ)) := by
-  sorry
+  obtain ⟨ν', ho, hr⟩ := QSpec.exists_advNoise_joint (resetFirst_ftA g rd σ r l) ν
+  obtain ⟨ν₀, ho₀, hr₀⟩ := exists_advNoise_wtower (alinSched g rd σ r)
+    (isSched_alinSched g rd hσ r) (isFull_alinSched g rd hσ r) hp0 (wC_mul_le_half hp) l ν'
+    fun L => by rw [hr]; exact hν L
+  set N := linN r (awsize g σ) with hN
+  set q : ℝ := (wInj : ℝ) * p with hq
+  set δ : ℝ := 1 / (wC : ℝ) * ((wC : ℝ) * p) ^ 2 ^ l with hδ
+  have hq0 : 0 ≤ q := by positivity
+  have hδ0 : 0 ≤ δ := by positivity
+  have hrr : (0 : Bool → ℝ) ≤ fun b => if b then q else δ := fun b => by
+    cases b <;> simp [hq0, hδ0]
+  obtain ⟨ν₁, ho₁, hr₁⟩ := QSpec.profileReduces_wfill (auProg g rd r) (awordTime g rd σ r)
+    (wlen_awordTime_le g rd σ r) I hrr ν₀ hr₀
+  have h := statDist_prog_comp_le (accirc g rd) (amag g rd) (Fac.depth r)
+    (plain_awCirc g rd r) hq0 (by positivity : (0 : ℝ) ≤ N * δ) ν₁ fun L => by
+      refine (hr₁ L).trans (le_of_eq ?_)
+      change (fun b => if b then q else (N : ℝ) * δ) ((auProg g rd r).injKind L) =
+        if (auProg g rd r).injKind L = true then q else N * δ
+      cases (auProg g rd r).injKind L <;> simp
+  have hw : awLaw g rd = (accirc g rd).adaptLaw (embed (amag g rd).ι sigmaT) :=
+    (adaptLaw_accirc g hg rd).symm
+  rw [Fac.dep_depth, ← hw] at h
+  refine le_of_eq_of_le (congrArg (fun d => statDist d (awLaw g rd))
+    (ho₁.trans (ho₀.trans ho)).symm) ?_
+  have hk : (Fintype.card (TIdx (sh g)) : ℝ) ≤ k := by
+    exact_mod_cast card_TIdx_le (sh g)
+  have hc : (0 : ℝ) ≤ 105 ^ (2 ^ r - 1) * q ^ 2 ^ r := by positivity
+  have hN₀ : (((progKs (awCirc g rd r)
+      (leafSet (accirc g rd) (amag g rd) (Fac.depth r))).length + 2 : ℕ) : ℝ) ≤ N := by
+    exact_mod_cast (length_auProg_le g rd r).trans ((Nat.le_add_right _ _).trans
+      (locA_add_span_le g rd σ r))
+  have hN' : (((progKs (awCirc g rd r)
+      (leafSet (accirc g rd) (amag g rd) (Fac.depth r))).length + 2 : ℕ) : ℝ) * (N * δ) ≤
+      (N : ℝ) ^ 2 * δ := by
+    rw [sq, mul_assoc]
+    exact mul_le_mul_of_nonneg_right hN₀ (by positivity)
+  unfold errL
+  refine le_trans h (add_le_add hN'
+    (add_le_add (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk hc)) ?_))
+  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk hc) zero_le_two
 
 -- SKEL unit=g10.cr_book size=S route=as LinBook.threshold_cliffordT_lin with exists_rl_linBound,
 --   statDist_ftNoisyA_le and ftSizeA_le; for ε ≥ 1, statDist_le_one with isProbDist_brLaw
