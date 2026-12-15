@@ -8,6 +8,7 @@ import FTQCLean.FT.Tower.CSSSlotFrame
 import FTQCLean.FT.SingleShotPairDelivers
 import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
 import FTQCLean.FT.Tower.CSSInputDensity
+import FTQCLean.FT.HGPSingleShotTowerLawUpTo
 
 /-!
 # The measured slots of the slot tower
@@ -51,6 +52,8 @@ circuit `X'` after the Pauli faults at the slot measurements (`slotErr`).
   `FTQCLean.Tower.slotMagicPT_isOutput`: the physical outputs form a family of outputs.
 * `FTQCLean.Tower.slotMeasured_eq_ideal`: outside the failure event the physical output of the
   slot tower is its ideal output for the encoded `T` pair.
+* `FTQCLean.Tower.slotMagicPT_agreeUpTo`: the two families agree up to the failure bound of the
+  slot tower.
 -/
 
 open Matrix Finset CSSTower CSSInput PhaseTeleport CircuitMemory SingleShotBlocks.BlockCSS
@@ -345,6 +348,22 @@ theorem slotMeasured_eq_ideal {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
   rw [hres', hfr, map_add, map_add, map_add, he0, add_zero, mul_comm, Complex.ofReal_mul]
   push_cast
   congr 3 <;> abel_nf
+
+/-- **The physical outputs of the slot tower agree with its ideal outputs up to the failure
+bound** (Gottesman `arXiv:1310.2984v3`, Section 7, l.573: "a small probability of complete
+failure of the ancilla, plus local stochastic noise"). Let `b` bound the enumerator of the bad
+sets of the slot code at every rate `x ≥ 0`. Below `pairThreshold`, the fault paths on which the
+two families differ have probability at most the failure bound of `slotMagicPT_quality`. -/
+theorem slotMagicPT_agreeUpTo {b : ℝ → ℝ}
+    (hb : ∀ x, 0 ≤ x → A.mal.enumerator (fun _ => x) ≤ b x) :
+    (slotMagicPT C q A n).AgreeUpTo
+      (slotMeasured _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A)
+      ((slotMagicPT C q A n).ideal (cssPairInRho C (teleState (Clifford.tGate q))))
+      pairThreshold (fun p => Fintype.card (slotPrep C q A).circ.Loc *
+        (p * steane.levelRatio 1 p ^ (2 ^ n - 1)) + b (41 * p)) :=
+  PairTower.AgreeUpTo.of_fail (fail := slotFail C q A n)
+    (fun _ _ hF hf s' => slotMeasured_eq_ideal C q A n hF hf s')
+    (slotMagicPT_quality C q A n hb).fail_le
 
 end Tower
 
