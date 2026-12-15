@@ -44,6 +44,8 @@ with `‖M - c K‖ ≤ q` for some phase `c`, written in the Loewner form
 * `QCohU.UNoise.toQNoise_isIsometric`, `QCohU.UNoise.toQNoise_bathIndep`: the hypotheses of the
   coherent threshold theorems hold for the model.
 * `QCohU.posSemidef_of_l2_opNorm_le`: eq. (15.33) in operator norm implies its Loewner form.
+* `QCohU.isLocalMat_exp`: the exponential of an operator on the qubits `S` acts on `S` only.
+* `QCohU.exp_rot_close`: `exp (-i δ h)` is unitary and within `|δ| ‖h‖ e^{|δ| ‖h‖}` of `1`.
 
 ## Restrictions
 
