@@ -228,7 +228,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu (F : SingleShotCSSFamil
             (menuPick Np (fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k) c))
           (Pr.menuRho alt (ttMagic hBd Ct Np) (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np)
             fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k)))
-        (fun l => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf
+        (fun _ l => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf
           ((Pr.physSpec (CnotCompile.injective_init hB) d).cellFault ω.1.1 ω.1.2.1) 0 l.val) o =
         1 := fun ω => by
     simp only [hρ]
@@ -242,7 +242,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu (F : SingleShotCSSFamil
         (fun t => Steane.steanePT (Pr.menuPrep alt t).X Pr.level) ω.1.1 ω.1.2.2 ω.2)
         (hpc f f' k hk))
       (fun f f' j => by rw [menuPick_apply, menuPick_apply, Fin.append_right, Fin.append_right])
-      _
+      fun _ _ _ _ => rfl
   refine F.tvDist_readFin_le_of_ttFrames s hs _ βt W m B hNp hB inp Ct d ?_ fun hε1 => ?_
   · exact (Pr.physSpec (CnotCompile.injective_init hB) d).isProbDist_physAdaptLawM _ _ _ _ _ _ _
       _ _ (fun f c => (hρ f).symm ▸ Pr.isDensity_suppliedRho (hσ f) c) hw hκ0 hκ1 hnorm

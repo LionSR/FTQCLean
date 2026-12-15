@@ -26,7 +26,9 @@ gate `i` chosen on a record reads only the records of rounds up to the measureme
 `i` (`Spec.adaptFrames_congr`). That time is before the round in which the ancilla pair of every
 later gate is injected, since a step lasts at least four rounds; so the state of every pair is
 chosen on records written before any location acts on it, and the law with these branches is
-normalized (`Spec.sum_adaptLawG_adaptFrames`, from `CSSInput.sum_recDistI_outExt_adaptive`).
+normalized (`Spec.sum_adaptLawG_adaptFrames`, from
+`CSSInput.sum_recDistI_outExt_adaptive_causalFault`), also when the Pauli faults are chosen on
+the records of earlier rounds.
 The same holds when the tower preparing a pair is also chosen from the history, as its state is
 (`Spec.sum_adaptLawG_adaptFrames_conj`): the residual error of that tower then conjugates the
 state chosen with it (`CSSInput.conjSigma_eq_conjSigma_zero`).
@@ -36,7 +38,7 @@ state chosen with it (`CSSInput.conjSigma_eq_conjSigma_zero`).
 * `SingleShotBlocks.Phys.Spec.isRuleFix_adaptFrames`: reading off the frames fixes the history
   chosen on every record.
 * `SingleShotBlocks.Phys.Spec.sum_adaptLawG_adaptFrames`: the law with causally chosen frame
-  maps and pair states is normalized.
+  maps, pair states and Pauli faults is normalized.
 * `SingleShotBlocks.Phys.Spec.sum_adaptLawG_adaptFrames_conj`: the same with residual errors
   chosen causally with the pair states.
 * `SingleShotBlocks.Phys.Spec.tvDist_physAdaptFramesM_le`: the bound of the engine with causally
@@ -153,32 +155,46 @@ theorem adaptFrames_congr (hΓ : CausalSteps Γb) {rec rec' : E.Lab → Bool} (i
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The law with causally chosen frame maps and pair states is normalized** (Gottesman
-`arXiv:1310.2984v3`, §6, l.441). Let the frame maps `Γb h k` and the states `ρb h` of the
-ancilla pairs of the gates `k` depend only on the frames after the gates before `k`, and let the
-states of the initial pairs not depend on the history. Then on the density matrices `ρb h c`,
-each conjugated by a Pauli operator `v c`, the law of the engine whose branch is the history
-chosen on the record (`Spec.adaptFrames`), with the final bases of `E`, has total mass `1`, for
-every Pauli fault pattern. -/
+/-- **The law with causally chosen frame maps, pair states and Pauli faults is normalized**
+(Gottesman `arXiv:1310.2984v3`, §6, l.441, and §2, l.95–125). Let the frame maps `Γb h k` and
+the states `ρb h` of the ancilla pairs of the gates `k` depend only on the frames after the gates
+before `k`, and let the states of the initial pairs not depend on the history. Let the Pauli
+fault `F r l` at every location `l` depend on the record `r` only through the labels of earlier
+rounds (`hF`), as for an adversary choosing the faults from the outcomes already measured. Then on
+the density matrices `ρb h c`, each conjugated by a Pauli operator `v c`, the law of the engine
+whose branch is the history chosen on the record (`Spec.adaptFrames`), with the final bases of
+`E` and the faults chosen on the record, has total mass `1`. Faults that do not depend on the
+record are the case `F = fun _ => F₀`. -/
 theorem sum_adaptLawG_adaptFrames [Fintype O] [DecidableEq O] (fin : Finset (Fin (T + 1) × Fin B))
     (hΓ : CausalSteps Γb)
     {ρb : (Fin Nt → O) → Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ}
     (hρ : ∀ h c, MTower.IsDensity (ρb h c))
     (hρc : CausalSteps fun h k => ρb h (Fin.castAdd Ni k))
     (hρ0 : ∀ h h' j, ρb h (Fin.natAdd Nt j) = ρb h' (Fin.natAdd Nt j))
-    (v : Fin (Nt + Ni) → Symp (Qb κ ι ⊕ Qb κ ι) F2) (F : E.labsJ → Fault) :
+    (v : Fin (Nt + Ni) → Symp (Qb κ ι ⊕ Qb κ ι) F2) {F : (E.Lab → Bool) → E.labsJ → Fault}
+    (hF : ∀ r r' l, (∀ j, E.timeRank j < E.timeRank l.val → r j = r' j) → F r l = F r' l) :
     ∑ o, E.adaptLawG (E.branchCtrl decS decS₁ rd fin (fun _ => E.finalBasis) Γb)
       (fun _ => E.finalBasis) (E.adaptFrames decS decS₁ rd Γb)
       (fun h => outExt E.pairIn (conjSigma v (ρb h))) F o = 1 := by
   rw [sum_adaptLawG]
   let sel := E.adaptFrames decS decS₁ rd Γb
-  have key := sum_recDistI_outExt_adaptive
-    (rebase (E.circJ fun _ => ()) fun l => (E.withFinal E.finalBasis).basis l.val)
-    (fun l => E.timeRank l.val) E.pairwise_circProgJ E.pairIn E.prepFirst_circProgJ
+  let C := rebase (E.circJ fun _ => ()) fun l => (E.withFinal E.finalBasis).basis l.val
+  have hext : ∀ (r r' : E.labsJ → Bool) (n : ℕ),
+      (∀ j : E.labsJ, E.timeRank j.val < n → r j = r' j) →
+      ∀ j : E.Lab, E.timeRank j < n → (CSSLine.ext r : E.Lab → Bool) j = CSSLine.ext r' j := by
+    intro r r' n hr j hj
+    unfold CSSLine.ext
+    split_ifs with hlJ
+    · exact hr ⟨j, hlJ⟩ hj
+    · rfl
+  have key := sum_recDistI_outExt_adaptive_causalFault (C := C) (bas := fun _ => C.basis)
+    (F := fun r => F (CSSLine.ext r)) (rk := fun l => E.timeRank l.val)
+    ⟨⟨E.pairwise_circProgJ, fun _ _ _ _ => rfl⟩, fun r r' l hr =>
+      hF _ _ l (hext r r' _ hr)⟩ E.pairIn E.prepFirst_circProgJ
     (fun r c => pmat (Symp.x (v c)) (Symp.z (v c)) * ρb (sel (CSSLine.ext r)) c *
       (pmat (Symp.x (v c)) (Symp.z (v c)))ᴴ) (fun _ => 1)
     (fun r c => (isDensity_pmat_conj (hρ _ c) _ _).trace_eq) E.pairRound ?_
-    (fun _ _ _ hx h => E.pairRound_le_timeRank_of_mem_supp hx h) F
+    (fun _ _ _ hx h => E.pairRound_le_timeRank_of_mem_supp hx h)
   · rw [Finset.prod_const_one, Complex.one_re] at key
     exact key
   · intro r r' c hr
@@ -202,11 +218,11 @@ theorem sum_adaptLawG_adaptFrames [Fintype O] [DecidableEq O] (fin : Finset (Fin
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The law with causally chosen frame maps, pair states and residual errors is normalized**
-(Gottesman `arXiv:1310.2984v3`, §6, l.441). As `Spec.sum_adaptLawG_adaptFrames`, with the
-Pauli operator `R h c` conjugating the state of pair `c` chosen from the history `h` as the
-state is: for the ancilla pair of gate `k` it depends only on the frames after the gates before
-`k`, for the initial pairs not at all. -/
+/-- **The law with causally chosen frame maps, pair states, residual errors and Pauli faults is
+normalized** (Gottesman `arXiv:1310.2984v3`, §6, l.441, and §2, l.95–125). As
+`Spec.sum_adaptLawG_adaptFrames`, with the Pauli operator `R h c` conjugating the state of pair
+`c` chosen from the history `h` as the state is: for the ancilla pair of gate `k` it depends only
+on the frames after the gates before `k`, for the initial pairs not at all. -/
 theorem sum_adaptLawG_adaptFrames_conj [Fintype O] [DecidableEq O]
     (fin : Finset (Fin (T + 1) × Fin B)) (hΓ : CausalSteps Γb)
     {ρb : (Fin Nt → O) → Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ}
@@ -215,7 +231,9 @@ theorem sum_adaptLawG_adaptFrames_conj [Fintype O] [DecidableEq O]
     (hρ0 : ∀ h h' j, ρb h (Fin.natAdd Nt j) = ρb h' (Fin.natAdd Nt j))
     {R : (Fin Nt → O) → Fin (Nt + Ni) → Symp (Qb κ ι ⊕ Qb κ ι) F2}
     (hRc : CausalSteps fun h k => R h (Fin.castAdd Ni k))
-    (hR0 : ∀ h h' j, R h (Fin.natAdd Nt j) = R h' (Fin.natAdd Nt j)) (F : E.labsJ → Fault) :
+    (hR0 : ∀ h h' j, R h (Fin.natAdd Nt j) = R h' (Fin.natAdd Nt j))
+    {F : (E.Lab → Bool) → E.labsJ → Fault}
+    (hF : ∀ r r' l, (∀ j, E.timeRank j < E.timeRank l.val → r j = r' j) → F r l = F r' l) :
     ∑ o, E.adaptLawG (E.branchCtrl decS decS₁ rd fin (fun _ => E.finalBasis) Γb)
       (fun _ => E.finalBasis) (E.adaptFrames decS decS₁ rd Γb)
       (fun h => outExt E.pairIn (conjSigma (R h) (ρb h))) F o = 1 := by
@@ -225,7 +243,7 @@ theorem sum_adaptLawG_adaptFrames_conj [Fintype O] [DecidableEq O]
     funext fun h => by rw [conjSigma_eq_conjSigma_zero]
   rw [e]
   refine E.sum_adaptLawG_adaptFrames decS decS₁ rd fin hΓ
-    (fun h c => isDensity_pmat_conj (hρ h c) _ _) (fun h h' k hk => ?_) (fun h h' j => ?_) 0 F
+    (fun h c => isDensity_pmat_conj (hρ h c) _ _) (fun h h' k hk => ?_) (fun h h' j => ?_) 0 hF
   · have h1 : R h (Fin.castAdd Ni k) = R h' (Fin.castAdd Ni k) := hRc h h' k hk
     have h2 : ρb h (Fin.castAdd Ni k) = ρb h' (Fin.castAdd Ni k) := hρc h h' k hk
     beta_reduce
@@ -356,7 +374,7 @@ theorem tvDist_physAdaptFramesM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
         (fun b b' k hk => congrArg (E.towerRes (fun c => Steane.steanePT (Y c) ℓ) ω.1.1 ω.1.2.2 ω.2)
           (hpc b b' k hk))
         (fun b b' j => congrArg (E.towerRes (fun c => Steane.steanePT (Y c) ℓ) ω.1.1 ω.1.2.2 ω.2)
-          (hp0 b b' j)) _
+          (hp0 b b' j)) fun _ _ _ _ => rfl
   exact ⟨key.1, key.2.trans_eq (add_zero ε)⟩
 
 -- The location spaces are nested sums of products of `Fin` types.

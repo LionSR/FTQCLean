@@ -695,8 +695,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
       (fun f f' j => suppliedRho_ttPairState_natAdd hBd Ct Pr _ _ j)
       ((Pr.physSpec (CnotCompile.injective_init hB) d).towerRes
         (fun k => Steane.steanePT (Pr.prep k).X Pr.level) ω.1.1 ω.1.2.2 ω.2)
-      (fun l => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf
+      (F := fun _ l => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf
         ((Pr.physSpec (CnotCompile.injective_init hB) d).cellFault ω.1.1 ω.1.2.1) 0 l.val)
+      fun _ _ _ _ => rfl
   refine F.tvDist_readFin_le_of_ttFrames s hs _ βt W m B hNp hB inp Ct d ?_ fun hε1 => ?_
   · exact (Pr.physSpec (CnotCompile.injective_init hB) d).isProbDist_physAdaptLawM _ _ _ _ _ _ _
       _ _ (fun f => Pr.isDensity_suppliedRho (hσ f)) (Pr.isLocalStochastic_protocolLoc hw)

@@ -134,7 +134,7 @@ noncomputable def physAdaptLawM
     jointWeightRec w κP ω * E.adaptLawG (E.branchCtrl decS decS₁ rd fin basb Γb) basb sel
       (fun b => outExt E.pairIn
         (conjSigma (fun c => E.towerRes Z ω.1.1 ω.1.2.2 ω.2 (pick b c)) (ρb b)))
-      (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o
+      (fun _ l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -158,7 +158,7 @@ theorem isProbDist_physAdaptLawM
       ∑ o, E.adaptLawG (E.branchCtrl decS decS₁ rd fin basb Γb) basb sel
         (fun b => outExt E.pairIn
           (conjSigma (fun c => E.towerRes Z ω.1.1 ω.1.2.2 ω.2 (pick b c)) (ρb b)))
-        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
+        (fun _ l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
     IsProbDist (E.physAdaptLawM decS decS₁ rd fin basb Γb sel Z pick ρb w κP) :=
   isProbDist_mixture ⟨jointWeightRec_nonneg hw hκ0, sum_jointWeightRec hw hκ1⟩ fun ω =>
     ⟨E.adaptLawG_nonneg _ basb sel
@@ -223,7 +223,7 @@ theorem adaptLawG_menu_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
         (fun b => outExt E.pairIn
           (conjSigma (fun c => E.towerRes (fun c => steanePT (Y c) (n c)) ω.1.1 ω.1.2.2 ω.2
             (pick b c)) (ρb b)))
-        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) =
+        (fun _ l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) =
       fun o => ppPush (sigmaTensor (ρb (χ o))) (fun x z =>
         (fun k => E.pairFrameOut (Γb (χ o)) (rdx.prod rdz) (bitPairVec x z) k,
           fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
@@ -254,7 +254,7 @@ theorem adaptLawG_menu_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
       exact hfix (χ o) c)
     fun _ => hsupp (χ o)) o
   refine Eq.trans ?_ key
-  rw [E.adaptLawG_eq hχ, E.adaptLawG_eq hχ, hres, E.cellFault_pull (pick (χ o)) ω]
+  rw [E.adaptLawG_const_eq hχ, E.adaptLawG_const_eq hχ, hres, E.cellFault_pull (pick (χ o)) ω]
   rfl
 
 -- The location spaces are nested sums of products of `Fin` types.
@@ -353,7 +353,7 @@ theorem tvDist_physAdaptLawM_le {s K' Vd ℓ N : ℕ} {p ε δ : ℝ}
       ∑ o, E.adaptLawG (E.branchCtrl decS decS₁ (rdx.prod rdz) fin basb Γb) basb sel
         (fun b => outExt E.pairIn (conjSigma
           (fun c => E.towerRes (fun c => steanePT (Y c) ℓ) ω.1.1 ω.1.2.2 ω.2 (pick b c)) (ρb b)))
-        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
+        (fun _ l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
     IsProbDist (fun o => ppPush (sigmaTensor (ρb (χ o))) (fun x z =>
         (fun k => E.pairFrameOut (Γb (χ o)) (rdx.prod rdz) (bitPairVec x z) k,
           fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
@@ -544,7 +544,7 @@ theorem tvDist_physAdaptLawG_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
       ∑ o, E.adaptLawG (E.branchCtrl decS decS₁ (rdx.prod rdz) fin basb Γb) basb sel
         (fun b => outExt E.pairIn
           (conjSigma (E.towerRes (fun c => steanePT (X c) ℓ) ω.1.1 ω.1.2.2 ω.2) (ρb b)))
-        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
+        (fun _ l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
     IsProbDist (fun o => ppPush (sigmaTensor (ρb (χ o))) (fun x z =>
         (fun k => E.pairFrameOut (Γb (χ o)) (rdx.prod rdz) (bitPairVec x z) k,
           fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)

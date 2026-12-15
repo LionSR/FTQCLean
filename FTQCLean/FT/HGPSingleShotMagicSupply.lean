@@ -350,7 +350,7 @@ theorem tvDist_physAdaptLawM_supplied_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, 
         (fun b => outExt (Pr.physSpec hs.1 d).pairIn (conjSigma
           (fun c => (Pr.physSpec hs.1 d).towerRes (fun t => Steane.steanePT (Y t).X Pr.level)
             ω.1.1 ω.1.2.2 ω.2 (pick b c)) (ρb b)))
-        (fun l => (Pr.physSpec hs.1 d).faultOf ((Pr.physSpec hs.1 d).cellFault
+        (fun _ l => (Pr.physSpec hs.1 d).faultOf ((Pr.physSpec hs.1 d).cellFault
           ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
     IsProbDist (fun o => ppPush (sigmaTensor (ρb (χ o))) (fun x z =>
       (fun k => (Pr.physSpec hs.1 d).pairFrameOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
@@ -487,7 +487,7 @@ theorem tvDist_physAdaptLawG_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
         (fun b => outExt (Pr.physSpec hs.1 d).pairIn (conjSigma
           ((Pr.physSpec hs.1 d).towerRes (fun k => Steane.steanePT (Pr.prep k).X Pr.level)
             ω.1.1 ω.1.2.2 ω.2) (Pr.suppliedRho Mg (σ b))))
-        (fun l => (Pr.physSpec hs.1 d).faultOf ((Pr.physSpec hs.1 d).cellFault
+        (fun _ l => (Pr.physSpec hs.1 d).faultOf ((Pr.physSpec hs.1 d).cellFault
           ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
     IsProbDist (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg (σ (χ o)))) (fun x z =>
       (fun k => (Pr.physSpec hs.1 d).pairFrameOut (Γb (χ o)) ((logRead H).prod (logReadZ H))

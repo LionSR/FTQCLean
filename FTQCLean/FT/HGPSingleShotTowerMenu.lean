@@ -271,7 +271,7 @@ theorem tvDist_physAdaptLawM_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
             (fun t => Steane.steanePT (Pr.menuPrep alt t).X Pr.level) ω.1.1 ω.1.2.2 ω.2
             (menuPick Ni (use b) c))
           (Pr.menuRho alt Mg (σ b) (use b))))
-        (fun l => (Pr.physSpec hs.1 d).faultOf ((Pr.physSpec hs.1 d).cellFault
+        (fun _ l => (Pr.physSpec hs.1 d).faultOf ((Pr.physSpec hs.1 d).cellFault
           ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
     IsProbDist (fun o => ppPush (sigmaTensor (Pr.menuRho alt Mg (σ (χ o)) (use (χ o))))
       (fun x z =>
