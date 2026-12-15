@@ -25,7 +25,10 @@ towers and the same parameters, together with the fact that the composite law of
 a probability law and is the intermediate law for a kernel on the ideal records
 (`SingleShotCSSFamily.isProbDist_towerLawM_and_eq_physAdaptLawM`). The time and location bounds of
 `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard_overhead`
-concern the protocol and its menu, which are the same here, and are not restated.
+concern the protocol and its menu, which are the same here, and are not restated. Every form
+also states that at most `η k / R` qubits are alive at every time step of the clock of the menu,
+its towers included (`SingleShotCSS.CSSProtocol.menu_width_le_tSlotPT`; Theorem 1, line 150, and
+eq. (totalqubits), line 627).
 
 ## Main statements
 
@@ -82,16 +85,18 @@ of the composite circuit with its towers, with at most `η k / R` physical qubit
 teleported through `(I ⊗ T)|Φ⟩` and its correction through `(I ⊗ S^b)|Φ⟩`, §6, lines 441–449,
 line 573 and line 580).
 
-In words: with the parameters, the protocol `Pr`, the alternates `alt` and the slot towers `Zt`
-of `exists_protocol_of_cliffordTCircuit_of_magicTower_of_card`, and the same structural properties
-and guarantees in `k`, at every rate `p ≤ pT`, for every choice `d` of the data of the physical
-circuit, every fault-set law `w` on the locations of the menu, local stochastic of rate `p`, and
-every adversary's kernel `κN` given the fault set and the noisy records of the towers, nonnegative,
-a probability law for every noisy record, and with a law of the tower faults that does not depend
-on the noisy records, the composite law `towerLawM` is a probability law, and pushed to the final
-read-outs of the data blocks it is within `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + 44 p)` in total
-variation of the output law `ctLaw` of `Ct`, `n_T` the number of `T` gates, `m = 2 N + 1` for
-blocks of `N` qubits, `r = levelRatio 1` and `ℓ = towerLevel βt W`.
+In words: with the parameters, the protocol `Pr`, the alternates `alt` and the slot towers `Zt` of
+`exists_protocol_of_cliffordTCircuit_of_magicTower_of_card`, and the same structural properties and
+guarantees in `k`, at most `η k / R` qubits are alive at every time step of the clock of the menu
+(line 150, eq. (totalqubits), line 627), and at every rate `p ≤ pT`, for every choice `d` of the
+data of the physical circuit, every fault-set law `w` on the locations of the menu, local stochastic
+of rate `p`, and every adversary's kernel `κN` given the fault set and the noisy records of the
+towers, nonnegative, a probability law for every noisy record, and with a law of the tower faults
+that does not depend on the noisy records, the composite law `towerLawM` is a probability law, and
+pushed to the final read-outs of the data blocks it is within
+`ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + 44 p)` in total variation of the output law `ctLaw` of
+`Ct`, `n_T` the number of `T` gates, `m = 2 N + 1` for blocks of `N` qubits, `r = levelRatio 1` and
+`ℓ = towerLevel βt W`.
 
 The scope restriction of the module docstring applies. This is not Theorem 1 of the source. -/
 theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
@@ -123,6 +128,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
               ε) ∧
           Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ 13)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) ∧
+          (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * k) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κN : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
@@ -177,7 +183,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
   refine ⟨W, m, B, Np, hNp, hB, hkW, hreg, hBN, fun inp Ct hbud => ?_⟩
   intro Pr alt Zt
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, hb⟩ := h3 inp Ct hbud
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, fun p hp d w hw κN hκ0 hκ1 hκT => ?_⟩
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, Pr.menu_width_le_tSlotPT h6 alt Pr.magicTowers _ rfl rfl
+    le_rfl (le_telePeriod_mul (Nat.succ_pos _)) (Nat.succ_pos _)
+    (fun q => card_magicPT_le_towerBudget _ q βt W le_rfl), fun p hp d w hw κN hκ0 hκ1 hκT => ?_⟩
   obtain ⟨hP, κP, hκP0, hκP1, heq⟩ := F.isProbDist_towerLawM_and_eq_physAdaptLawM s hs _ βt 13 W m
     B hNp hB inp Ct _ _ Pr.delivers_magicOuts d w hw κN hκ0 hκ1 hκT
   exact ⟨hP, heq ▸ hb p hp d w hw κP hκP0 hκP1⟩
@@ -190,16 +198,17 @@ composite circuit with its towers, with at most `η k / R` physical qubits** (Go
 `|0⟩` or `|+⟩` and read in the `Z` or the `X` basis; the `π/8` gate teleported through
 `(I ⊗ T)|Φ⟩` and its correction through `(I ⊗ S^b)|Φ⟩`, §6, lines 441–449, line 573 and line 580).
 
-In words: with the parameters, the injection `e`, the compiled circuit `Cc`, the protocol `Pr`,
-the alternates `alt` and the slot towers `Zt` of
-`exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard`, and the same structural
-properties and guarantees, at every rate `p ≤ pT`, for every choice `d` of the data of the physical
-circuit that reads every data block in the `Z` basis, every fault-set law `w` on the locations of
-the menu, local stochastic of rate `p`, and every adversary's kernel `κN` given the fault set and
-the noisy records of the towers, nonnegative, a probability law for every noisy record, and with a
-law of the tower faults that does not depend on the noisy records, the composite law `towerLawM` is
-a probability law, and pushed to the read-outs of the `k` qubits (`zRestrict e`) it is within
-`ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + 44 p)` in total variation of the Born law
+In words: with the parameters, the injection `e`, the compiled circuit `Cc`, the protocol `Pr`, the
+alternates `alt` and the slot towers `Zt` of
+`exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard`, and the same structural properties
+and guarantees, at most `η k / R` qubits are alive at every time step of the clock of the menu (line
+150, eq. (totalqubits), line 627), and at every rate `p ≤ pT`, for every choice `d` of the data of
+the physical circuit that reads every data block in the `Z` basis, every fault-set law `w` on the
+locations of the menu, local stochastic of rate `p`, and every adversary's kernel `κN` given the
+fault set and the noisy records of the towers, nonnegative, a probability law for every noisy
+record, and with a law of the tower faults that does not depend on the noisy records, the composite
+law `towerLawM` is a probability law, and pushed to the read-outs of the `k` qubits (`zRestrict e`)
+it is within `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + 44 p)` in total variation of the Born law
 `qubitLaw inp bas` of `Ct` on `k` qubits, `n_T` the number of `T` gates of `Ct`.
 
 The scope restriction of the module docstring applies. This is not Theorem 1 of the source. -/
@@ -235,6 +244,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
               ε) ∧
           Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ 13)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) ∧
+          (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * k) ∧
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset (Pr.MenuLoc alt Zt) → ℝ, IsLocalStochastic w (fun _ => p) →
@@ -286,7 +296,10 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
     (F.exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard hη) ?_
   intro s hs pT βt ε C C' k W m B Np hNp hB h3 e inp bas Ct hbud Cc Pr alt Zt
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, hb⟩ := h3 e inp bas Ct hbud
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, fun p hp d hZ w hw κN hκ0 hκ1 hκT => ?_⟩
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, Pr.menu_width_le_tSlotPT h6 alt Pr.magicTowers _ rfl rfl
+    le_rfl (le_telePeriod_mul (Nat.succ_pos _)) (Nat.succ_pos _)
+    (fun q => card_magicPT_le_towerBudget _ q βt W le_rfl),
+    fun p hp d hZ w hw κN hκ0 hκ1 hκT => ?_⟩
   obtain ⟨hP, κP, hκP0, hκP1, heq⟩ := F.isProbDist_towerLawM_and_eq_physAdaptLawM s hs _ βt 13 W m
     B hNp hB _ Cc _ _ Pr.delivers_magicOuts d w hw κN hκ0 hκ1 hκT
   exact ⟨hP, heq ▸ hb p hp d hZ w hw κP hκP0 hκP1⟩
@@ -352,6 +365,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
               (2 * r) (2 * (r + r + r - 1) + 2) pT ε) ∧
           Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ 13)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) ∧
+          (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤
+            η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κN : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
@@ -457,6 +472,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
               (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε) ∧
           Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ 13)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) ∧
+          (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / (1 / 5) * k) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κN : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
@@ -567,6 +583,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCar
               (2 * r) (2 * (r + r + r - 1) + 2) pT ε) ∧
           Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ 13)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) ∧
+          (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤
+            η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k) ∧
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset (Pr.MenuLoc alt Zt) → ℝ, IsLocalStochastic w (fun _ => p) →
@@ -677,6 +695,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
               (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε) ∧
           Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ 13)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) ∧
+          (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / (1 / 5) * k) ∧
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset (Pr.MenuLoc alt Zt) → ℝ, IsLocalStochastic w (fun _ => p) →
