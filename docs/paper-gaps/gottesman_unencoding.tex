@@ -619,13 +619,21 @@ threshold $p_T$ of the theorem being at most the threshold of the Steane towers
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicTower}). The junction
 adds $2$ qubits and $4$ locations to the Steane tower of the Choi state
 (\leanid{FTQCLean.Tower.card_magicPT_q}, \leanid{FTQCLean.Tower.card_magicPT_loc},
-\leanid{FTQCLean.Tower.card_magicPT_le}), so that at the level of the protocol the tower has at
-most $C(\lfloor\log_2 W\rfloor+1)^{13}$ qubits plus locations
-(\leanid{FTQCLean.Tower.card_magicPT_le_towerConst}). The theorem states these counts for every
-tower of the menu, and bounds the locations of the menu, both candidate towers of every gate
-slot included, by $(N_p+N_t+1)\,C'W(\lfloor\log_2 W\rfloor+1)^{13}$
+\leanid{FTQCLean.Tower.card_magicPT_le}), so that at the level of the protocol the tower fits the
+tower budget of every exponent $e\ge 13$, at most $C(\lfloor\log_2 W\rfloor+1)^{e}$ qubits plus
+locations (\leanid{FTQCLean.Tower.card_magicPT_le_towerBudget},
+\leanid{SingleShotSpace.towerBudget_le}). A protocol step is long enough for two towers of the
+budget (\leanid{SingleShotCSSFamily.protocolIn}). The theorem states these counts for every
+tower of the menu, bounds the locations of the menu, both candidate towers of every gate
+slot included, by $(N_p+N_t+1)\,C'W(\lfloor\log_2 W\rfloor+1)^{13}$, and places the menu on the
+clock of the protocol: the two candidate towers of a slot run one after the other in its
+protocol step, the clock serves the counted locations, every tower is dead before its pair is
+injected, and at most the data qubits, the syndrome ancillas of the largest slot of blocks and
+the qubits of one tower are alive at a time step
 (\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee},
-\leanid{SingleShotCSS.CSSProtocol.menuGuarantee_tSlotPT}). Its form indexed by $k$, on a register
+\leanid{SingleShotCSS.CSSProtocol.menuGuarantee_tSlotPT}). The statement for a family of towers
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotTowers}) gives the same
+bounds for every family whose towers fit the budget. Its form indexed by $k$, on a register
 of at least $k$ logical qubits
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicTower_of_card}), and its
 form on exactly $k$ qubits, every qubit prepared in $|0\rangle$ or $|+\rangle$ and read in the
@@ -650,11 +658,22 @@ therefore grows by a term of order $p$ for every $T$ gate, whereas in the source
 of every ancilla is made to fail with probability below a target $\varepsilon_0$ that decreases
 with the size of the circuit (line 597), so that the total error stays below $\varepsilon$ for
 circuits of every size. The pair qubits have no wait locations during the two junction steps.
-The space, time and location bounds of the end theorem are those of the protocol whose tower at
-a $T$ pair is the Steane tower of the identity ancilla; the towers of the menu are counted only
-in qubits and locations, not placed in the clock of the protocol, so neither the number of qubits
-alive at a time step while they run nor their fit in the time window of a protocol step is
-stated. The other restrictions of the statement with a menu of towers apply.
+The space, time and location bounds of \leanid{SingleShotCSS.CSSProtocol.Guarantee} are those of
+the protocol whose tower at a $T$ pair is the Steane tower of the identity ancilla; the towers of
+the menu are placed on the same clock by \leanid{SingleShotCSS.CSSProtocol.MenuGuarantee}, whose
+width bound is the number of data qubits plus the syndrome ancillas of the largest slot plus the
+largest tower, not the bound $\eta W/R$. The other restrictions of the statement with a menu of
+towers apply.
+
+\textbf{Scope restriction (no wait locations inside towers; sequential candidate towers).} The
+locations of a tower are its gates, preparations and measurements, run one per time step in the
+order of its circuit; a qubit of a tower that no location acts on at a time step has no location
+there. The circuits of the towers thus contain no wait locations, and the threshold of the towers
+is proved for a model without storage faults inside towers, whereas in the basic model of the
+source every time step of every qubit is a location, waits included, and carries noise (line~95).
+Both candidate towers of a gate slot run one after the other in the protocol step before the
+gate, whichever of them the branch uses: the source prepares up to two ancillas per logical
+location (line~655), two for a $\pi/8$ gate (line~597), and does not fix their schedule.
 
 Against Theorem~1 of~\cite{G14} (lines 139--154), these statements give the order of its
 quantifiers (a threshold depending on $\eta$ and the code family only, the constants and the size
