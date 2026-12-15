@@ -222,11 +222,238 @@ theorem KA_mulVec_psi0 (g : Fin k → ALetter ι R) (r m : Fin k × Fin 3 ⊕ ι
   rw [one_mul, Fintype.prod_prod_type, Fin.prod_univ_def]
   rfl
 
--- SKEL unit=g10.cr_born size=M route=induction along the word (List.finRange k = prefixes,
---   brRun_append_singleton) with the invariant: after the letters before i, the branch ρ is the
---   sum over the outcomes u of the earlier measurement letters (u j = false elsewhere) with
---   recU g i u = ρ of the partial register vector; a measurement into s splits the branch
---   ρ with ρ s = 0 (s unwritten by SlotsInj) between the outcomes of u i
+omit [Fintype ι] [DecidableEq ι] [DecidableEq R] in
+/-- **A sum over the outcomes of a word, split at the letter `i`**: the outcomes with `u i = 0`,
+each paired with the outcome that differs from it at `i` only. -/
+theorem sum_split_update {M : Type} [AddCommMonoid M] (i : Fin k) (F : (Fin k → Bool) → M) :
+    ∑ u, F u = ∑ u, if u i = false then F u + F (Function.update u i true) else 0 := by
+  have e : ∀ u : Fin k → Bool,
+      F u = (if u i = false then F u else 0) + (if u i = true then F u else 0) := by
+    intro u
+    cases u i <;> simp
+  have inv : Function.Involutive fun u : Fin k → Bool => Function.update u i (!u i) := by
+    intro u
+    funext j
+    by_cases hj : j = i
+    · subst hj
+      simp
+    · simp [Function.update_of_ne hj]
+  rw [Finset.sum_congr rfl fun u _ => e u, Finset.sum_add_distrib,
+    ← Equiv.sum_comp (Function.Involutive.toPerm _ inv)
+      (fun u => if u i = true then F u else 0), ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun u _ => ?_
+  simp only [Function.Involutive.coe_toPerm, Function.update_self]
+  cases hu : u i <;> simp
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- **A measurement letter writes its slot**: when every slot is written once, changing the
+outcome of the letter writing `s` changes the final records at `s` only. -/
+theorem recAllU_update (g : Fin k → ALetter ι R) (hg : SlotsInj g) {i : Fin k} {s : R}
+    (hs : (g i).slot = some s) (u : Fin k → Bool) (b : Bool) :
+    recAllU g (Function.update u i b) = Function.update (recAllU g u) s (bf b) := by
+  funext s'
+  by_cases hs' : s' = s
+  · subst hs'
+    rw [Function.update_self]
+    simp only [recAllU]
+    congr 1
+    have h : (∃ j, (g j).slot = some s' ∧ Function.update u i b j = true) ↔ b = true := by
+      constructor
+      · rintro ⟨j, hj, hb⟩
+        obtain rfl := hg j i s' hj hs
+        simpa using hb
+      · intro hb
+        exact ⟨i, hs, by simp [hb]⟩
+    simp [h]
+  · rw [Function.update_of_ne hs']
+    simp only [recAllU]
+    congr 1
+    refine decide_eq_decide.mpr (exists_congr fun j => and_congr_right fun hj => ?_)
+    have hji : j ≠ i := by
+      rintro rfl
+      rw [hs] at hj
+      exact hs' (Option.some_injective _ hj).symm
+    rw [Function.update_of_ne hji]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- **The records before a letter are the final records** when no later letter has the outcome
+`1`. -/
+theorem recU_eq_recAllU (g : Fin k → ALetter ι R) (i : Fin k) {u : Fin k → Bool}
+    (h : ∀ j, i ≤ j → u j = false) : recU g i u = recAllU g u := by
+  funext s
+  simp only [recU, recAllU]
+  congr 1
+  refine decide_eq_decide.mpr ⟨fun ⟨j, _, hj⟩ => ⟨j, hj⟩, fun ⟨j, hs, hj⟩ => ⟨j, ?_, hs, hj⟩⟩
+  by_contra hji
+  rw [h j (not_lt.mp hji)] at hj
+  exact Bool.false_ne_true hj
+
+omit [DecidableEq R] in
+/-- **The register vector of a prefix of a word depends only on the outcomes of its letters.** -/
+theorem foldl_take_act_congr [DecidableEq R] (g : Fin k → ALetter ι R) (n : ℕ)
+    {u u' : Fin k → Bool} (h : ∀ j : Fin k, j.val < n → u j = u' j) (ψ : (ι → F2) → ℂ) :
+    ((List.finRange k).take n).foldl (fun φ i => (g i).act (recU g i u) (u i) φ) ψ =
+      ((List.finRange k).take n).foldl (fun φ i => (g i).act (recU g i u') (u' i) φ) ψ := by
+  refine List.foldl_ext _ _ _ fun φ j hj => ?_
+  have hjn : j.val < n := by
+    obtain ⟨m, hm, rfl⟩ := List.mem_take_iff_getElem.mp hj
+    simp only [List.getElem_finRange, Fin.val_cast]
+    exact lt_of_lt_of_le hm (min_le_left _ _)
+  have hrec : recU g j u = recU g j u' := by
+    funext s
+    simp only [recU]
+    congr 1
+    refine decide_eq_decide.mpr (exists_congr fun j' => and_congr_right fun hj' => ?_)
+    rw [h j' (lt_trans (Fin.lt_def.mp hj') hjn)]
+  rw [hrec, h j hjn]
+
+variable [Fintype R] in
+/-- **The branches after the first `n` letters of an adaptive word**: on the branch of the
+records `ρ`, the sum of the register vectors of the prefix over the outcomes `u` of its
+measurement letters whose records are `ρ`, every slot being written once. -/
+theorem brRun_take (g : Fin k → ALetter ι R) (hg : SlotsInj g) :
+    ∀ n, n ≤ k → brRun (((List.finRange k).take n).map fun i => (g i).toB) = fun ρ =>
+      ∑ u : Fin k → Bool, if (∀ j : Fin k, (n ≤ j.val ∨ (g j).isMeas = false) → u j = false) ∧
+        recAllU g u = ρ then
+        ((List.finRange k).take n).foldl (fun φ i => (g i).act (recU g i u) (u i) φ) ket0
+      else 0
+  | 0, _ => by
+    funext ρ
+    rw [Finset.sum_eq_single (fun _ => false)]
+    · have h0 : recAllU g (fun _ => false) = 0 := by
+        funext s
+        simp [recAllU, bf]
+      funext x
+      simp only [List.take_zero, List.map_nil, List.foldl_nil, h0]
+      by_cases hρ : ρ = 0
+      · subst hρ
+        simp [brRun, ket0]
+      · simp [brRun, hρ, Ne.symm hρ]
+    · intro u _ hu
+      refine ite_eq_right ?_
+      rintro ⟨h, -⟩
+      exact hu (funext fun j => h j (Or.inl (Nat.zero_le _)))
+    · simp
+  | n + 1, hn => by
+    have hnk : n < k := hn
+    have htake : (List.finRange k).take (n + 1) = (List.finRange k).take n ++ [⟨n, hnk⟩] := by
+      rw [List.take_add_one, List.getElem?_eq_getElem (by simpa using hnk)]
+      simp
+    rw [htake, List.map_append, List.map_singleton, brRun_append_singleton,
+      brRun_take g hg n hnk.le]
+    simp only [List.foldl_append, List.foldl_cons, List.foldl_nil]
+    have hCnm : (g ⟨n, hnk⟩).isMeas = false → ∀ u : Fin k → Bool,
+        ((∀ j : Fin k, (n + 1 ≤ j.val ∨ (g j).isMeas = false) → u j = false) ↔
+          (∀ j : Fin k, (n ≤ j.val ∨ (g j).isMeas = false) → u j = false)) := by
+      intro hm u
+      refine ⟨fun h j hj => ?_, fun h j hj => h j (hj.imp_left fun hj => by omega)⟩
+      by_cases hjn : j = ⟨n, hnk⟩
+      · subst hjn
+        exact h _ (Or.inr hm)
+      · refine h j (hj.imp_left fun hj => ?_)
+        have : j.val ≠ n := fun e => hjn (Fin.ext e)
+        omega
+    cases hgi : g ⟨n, hnk⟩ with
+    | gate G =>
+      have hm : (g ⟨n, hnk⟩).isMeas = false := by rw [hgi]; rfl
+      funext ρ
+      simp only [bStep, ALetter.toB, ALetter.act.eq_1]
+      rw [Matrix.mulVec_sum]
+      refine Finset.sum_congr rfl fun u _ => ?_
+      simp only [hCnm hm u]
+      split_ifs <;> simp
+    | sc q f =>
+      have hm : (g ⟨n, hnk⟩).isMeas = false := by rw [hgi]; rfl
+      funext ρ
+      simp only [bStep, ALetter.toB, ALetter.act.eq_3]
+      rw [Matrix.mulVec_sum]
+      refine Finset.sum_congr rfl fun u _ => ?_
+      simp only [hCnm hm u]
+      by_cases h : (∀ j : Fin k, (n ≤ j.val ∨ (g j).isMeas = false) → u j = false) ∧
+          recAllU g u = ρ
+      · rw [ite_eq_left h, ite_eq_left h, recU_eq_recAllU g _ (fun j hj => h.1 j (Or.inl hj)), h.2]
+      · rw [ite_eq_right h, ite_eq_right h, Matrix.mulVec_zero]
+    | meas q s =>
+      have hs : (g ⟨n, hnk⟩).slot = some s := by rw [hgi]; rfl
+      funext ρ x
+      simp only [bStep, ALetter.toB, ALetter.act.eq_2, Finset.sum_apply]
+      conv_rhs => rw [sum_split_update ⟨n, hnk⟩]
+      rw [Finset.ite_sum_zero]
+      refine Finset.sum_congr rfl fun u _ => ?_
+      by_cases hui : u ⟨n, hnk⟩ = false
+      swap
+      · have h : ¬ (∀ j : Fin k, (n ≤ j.val ∨ (g j).isMeas = false) → u j = false) :=
+          fun h => hui (h _ (Or.inl le_rfl))
+        simp [hui, h]
+      have hC0 : (∀ j : Fin k, (n + 1 ≤ j.val ∨ (g j).isMeas = false) → u j = false) ↔
+          (∀ j : Fin k, (n ≤ j.val ∨ (g j).isMeas = false) → u j = false) := by
+        refine ⟨fun h j hj => ?_, fun h j hj => h j (hj.imp_left fun hj => by omega)⟩
+        by_cases hjn : j = ⟨n, hnk⟩
+        · rw [hjn]
+          exact hui
+        · refine h j (hj.imp_left fun hj => ?_)
+          have : j.val ≠ n := fun e => hjn (Fin.ext e)
+          omega
+      have hC1 : (∀ j : Fin k, (n + 1 ≤ j.val ∨ (g j).isMeas = false) →
+          Function.update u ⟨n, hnk⟩ true j = false) ↔
+          (∀ j : Fin k, (n ≤ j.val ∨ (g j).isMeas = false) → u j = false) := by
+        refine ⟨fun h j hj => ?_, fun h j hj => ?_⟩
+        · by_cases hjn : j = ⟨n, hnk⟩
+          · rw [hjn]
+            exact hui
+          · have := h j (hj.imp_left fun hj => by
+              have : j.val ≠ n := fun e => hjn (Fin.ext e)
+              omega)
+            rwa [Function.update_of_ne hjn] at this
+        · by_cases hjn : j = ⟨n, hnk⟩
+          · subst hjn
+            rw [hgi] at hj
+            simp [ALetter.isMeas] at hj
+          · rw [Function.update_of_ne hjn]
+            exact h j (hj.imp_left fun hj => by omega)
+      have hW : ((List.finRange k).take n).foldl (fun φ i => (g i).act
+            (recU g i (Function.update u ⟨n, hnk⟩ true))
+            (Function.update u ⟨n, hnk⟩ true i) φ) ket0 =
+          ((List.finRange k).take n).foldl (fun φ i => (g i).act (recU g i u) (u i) φ) ket0 :=
+        foldl_take_act_congr g n (fun j hj => Function.update_of_ne
+          (fun e => by rw [e] at hj; exact lt_irrefl _ hj) _ _) ket0
+      have hrec1 := recAllU_update g hg hs u true
+      have hrec0 : recAllU g u s = 0 := by
+        have h := recAllU_update g hg hs u false
+        rw [← hui, Function.update_eq_self] at h
+        rw [h, Function.update_self, hui]
+        rfl
+      simp only [hui, hC0, hC1, hW, hrec1, Function.update_self, ↓reduceIte]
+      by_cases hCn : ∀ j : Fin k, (n ≤ j.val ∨ (g j).isMeas = false) → u j = false
+      swap
+      · simp [hCn]
+      simp only [eq_true hCn, true_and]
+      generalize ((List.finRange k).take n).foldl
+        (fun φ i => (g i).act (recU g i u) (u i) φ) ket0 = w
+      simp only [show bf true = 1 from rfl, show bf false = 0 from rfl]
+      rcases F2.eq_zero_or_eq_one (ρ s) with hρs | hρs
+      · have e1 : Function.update ρ s 0 = ρ := by
+          rw [← hρs]
+          exact Function.update_eq_self s ρ
+        have e2 : Function.update (recAllU g u) s 1 ≠ ρ := fun h => by
+          have := congrFun h s
+          rw [Function.update_self, hρs] at this
+          exact absurd this (by decide)
+        rw [e1]
+        by_cases hr : recAllU g u = ρ <;> simp [hr, e2, hρs]
+      · have e1 : recAllU g u ≠ ρ := fun h => by
+          have := congrFun h s
+          rw [hrec0, hρs] at this
+          exact absurd this (by decide)
+        have e2 : recAllU g u = Function.update ρ s 0 ↔
+            Function.update (recAllU g u) s 1 = ρ := by
+          constructor
+          · intro h
+            rw [h, Function.update_idem, ← hρs, Function.update_eq_self]
+          · intro h
+            rw [← h, Function.update_idem, ← hrec0, Function.update_eq_self]
+        by_cases hr : Function.update (recAllU g u) s 1 = ρ <;> simp [hr, e1, e2, hρs]
+
 variable [Fintype R] in
 /-- **The branches of an adaptive word**: on the branch of the records `ρ` the register vector
 is the register vector of the word on the outcomes `u` of its measurements whose records are
@@ -236,7 +463,15 @@ theorem brRun_wordB (g : Fin k → ALetter ι R) (hg : SlotsInj g) (ρ : R → F
     brRun (wordB g) ρ x = ∑ u : Fin k → Bool,
       if (∀ j, (g j).isMeas = false → u j = false) ∧ recAllU g u = ρ then wvec g u ket0 x
       else 0 := by
-  sorry
+  have h := congrFun (congrFun (brRun_take g hg k le_rfl) ρ) x
+  rw [List.take_of_length_le (by simp)] at h
+  rw [wordB, h, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun u _ => ?_
+  have hc : (∀ j : Fin k, (k ≤ j.val ∨ (g j).isMeas = false) → u j = false) ↔
+      (∀ j, (g j).isMeas = false → u j = false) :=
+    forall_congr' fun j => by simp only [not_le.mpr j.isLt, false_or]
+  simp only [hc]
+  split_ifs <;> rfl
 
 variable [Fintype R] {Out : Type} [DecidableEq Out]
 
