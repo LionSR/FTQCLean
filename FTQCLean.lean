@@ -680,6 +680,8 @@ import FTQCLean.FT.BravyiKitaevRandomWalk
 import FTQCLean.FT.BravyiKitaevThresholds
 import FTQCLean.FT.CSSCircuitNoisyMeas
 import FTQCLean.FT.CSSCodewordProjectors
+import FTQCLean.FT.CSSGates
+import FTQCLean.FT.CSSMemory
 import FTQCLean.FT.CatPreparation
 import FTQCLean.FT.CatState
 import FTQCLean.FT.CircuitDepolarizingNoise
