@@ -52,6 +52,49 @@ noncomputable def vecPrep (γ : (κ → F2) → ℂ) : LocGadget κ PEmpty ((κ 
 
 end VecPrep
 
+section SeqLinear
+
+variable {Q' L ι : Type*} [Fintype Q'] [DecidableEq Q'] [Fintype ι] [DecidableEq ι]
+
+/-- Circuits in a row: if the circuits below `n` have the same evaluations, so have `n` of them
+in a row. -/
+theorem seqGadget_eval_congr {G G' : ℕ → LocGadget Q' L (Matrix (ι → F2) (ι → F2) ℂ)} :
+    ∀ {n : ℕ}, (∀ k < n, (G k).eval = (G' k).eval) →
+      (seqGadget G n).eval = (seqGadget G' n).eval
+  | 0, _ => rfl
+  | n + 1, h => by
+    change mlSumElim mulFlip (seqGadget G n).eval (G n).eval =
+      mlSumElim mulFlip (seqGadget G' n).eval (G' n).eval
+    rw [seqGadget_eval_congr fun k hk => h k (Nat.lt_succ_of_lt hk), h n (Nat.lt_succ_self n)]
+
+/-- **Circuits in a row, linear in one of them.** If the circuits `G c k` depend on a vector `c`,
+the circuit `k₀` linearly and the others not at all, then `n > k₀` of them in a row depend
+linearly on `c`. -/
+theorem seqGadget_eval_linear {V : Type*} [AddCommMonoid V] [Module ℂ V]
+    (G : V → ℕ → LocGadget Q' L (Matrix (ι → F2) (ι → F2) ℂ)) {k₀ : ℕ}
+    (hconst : ∀ k ≠ k₀, ∀ c c', (G c k).eval = (G c' k).eval)
+    (hlin : ∀ N, ∃ Λ : V →ₗ[ℂ] Matrix (ι → F2) (ι → F2) ℂ, ∀ c, (G c k₀).eval N = Λ c) :
+    ∀ {n : ℕ}, k₀ < n → ∀ N, ∃ Λ : V →ₗ[ℂ] Matrix (ι → F2) (ι → F2) ℂ,
+      ∀ c, (seqGadget (G c) n).eval N = Λ c
+  | 0, h, _ => absurd h (Nat.not_lt_zero _)
+  | n + 1, h, N => by
+    rcases Nat.lt_succ_iff_lt_or_eq.1 h with h' | rfl
+    · obtain ⟨Λ, hΛ⟩ := seqGadget_eval_linear G hconst hlin h' fun l => N (Sum.inl l)
+      refine ⟨LinearMap.mulLeft ℂ ((G 0 n).eval fun l => N (Sum.inr l)) ∘ₗ Λ, fun c => ?_⟩
+      change (G c n).eval (fun l => N (Sum.inr l)) *
+        (seqGadget (G c) n).eval (fun l => N (Sum.inl l)) = _
+      rw [hconst n (Nat.ne_of_gt h') c 0, hΛ]
+      rfl
+    · obtain ⟨Λ, hΛ⟩ := hlin fun l => N (Sum.inr l)
+      refine ⟨LinearMap.mulRight ℂ ((seqGadget (G 0) k₀).eval fun l => N (Sum.inl l)) ∘ₗ Λ,
+        fun c => ?_⟩
+      change (G c k₀).eval (fun l => N (Sum.inr l)) *
+        (seqGadget (G c) k₀).eval (fun l => N (Sum.inl l)) = _
+      rw [seqGadget_eval_congr (G' := G 0) fun k hk => hconst k (Nat.ne_of_lt hk) c 0, hΛ]
+      rfl
+
+end SeqLinear
+
 section Shor
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
@@ -148,6 +191,162 @@ theorem verShorStatePrep_pauliBranch_mem_of_span {ζ : (Q → F2) → ℂ} {t : 
     (verShorStatePrep ζ t ρ γ ψ₀).pauliBranch Pf ∈ V := by
   sorry
 
+/-- Round `i` of `verShorCore`: the steps of the generators `0, …, shorGenCount T - 1` with the
+cat states `g j` and the cat records `r j`. -/
+noncomputable abbrev verShorRound (T : StabCode Q) (r : ℕ → Q → F2) (g : ℕ → (Q → F2) → ℂ) :
+    LocGadget (Q ⊕ Q) (SeqLoc (StepLoc PEmpty Q) (shorGenCount T))
+      (Matrix (Q → F2) (Q → F2) ℂ) :=
+  seqGadget (fun j => stepGadget (fullLayer (shorGen T j).toSymp (shorCtrl T j))
+    (CatCircuit.full (shorGen T j).toSymp).pos (vecPrep (g j)) (r j)) (shorGenCount T)
+
+/-- The supports of the locations of the Shor preparation with given cat states do not depend on
+the cat states. -/
+theorem verShorStatePrep_supp (ζ : (Q → F2) → ℂ) (t : ℕ) (ρ : ℕ → ℕ → Q → F2)
+    (γ : ℕ → ℕ → (Q → F2) → ℂ) (ψ₀ : (Q → F2) → ℂ) :
+    (verShorStatePrep ζ t ρ γ ψ₀).supp = (verShorCore (stateStab ζ) t ρ fun _ _ => 0).supp :=
+  rfl
+
+/-- The Pauli branches of the Shor preparation with given cat states do not depend on the cat
+states. -/
+theorem verShorStatePrep_isPauliFault_iff {ζ : (Q → F2) → ℂ} {t : ℕ} {ρ : ℕ → ℕ → Q → F2}
+    {ψ₀ : (Q → F2) → ℂ} {Ψ : Finset (VecShorLoc (stateStab ζ) t)}
+    {Pf : VecShorLoc (stateStab ζ) t → Pauli (Q ⊕ Q)} {γ γ' : ℕ → ℕ → (Q → F2) → ℂ} :
+    (verShorStatePrep ζ t ρ γ ψ₀).IsPauliFault Ψ Pf ↔
+      (verShorStatePrep ζ t ρ γ' ψ₀).IsPauliFault Ψ Pf := by
+  simp only [LocGadget.IsPauliFault, verShorStatePrep_supp]
+
+/-- A Pauli branch of the Shor preparation with given cat states: the rounds, then the
+correction, applied to the initial state. -/
+theorem verShorStatePrep_pauliBranch_eq (ζ : (Q → F2) → ℂ) (t : ℕ) (ρ : ℕ → ℕ → Q → F2)
+    (γ : ℕ → ℕ → (Q → F2) → ℂ) (ψ₀ : (Q → F2) → ℂ)
+    (Pf : VecShorLoc (stateStab ζ) t → Pauli (Q ⊕ Q)) :
+    (verShorStatePrep ζ t ρ γ ψ₀).pauliBranch Pf =
+      ((corrGadget (κ := Q) ((minWeightSympDecoder fun j : Fin (shorGenCount (stateStab ζ)) =>
+          (shorGen (stateStab ζ) j).toSymp) (agreed ((t + 1) * (t + 1)) t
+            (recSynd (shorGenCount (stateStab ζ)) ρ)))).pauliBranch (fun l => Pf (Sum.inr l)) *
+        (seqGadget (fun i => verShorRound (stateStab ζ) (ρ i) (γ i)) ((t + 1) * (t + 1))).eval
+          (fun l => Pauli.toMatrix (Pf (Sum.inl l)))) *ᵥ ψ₀ :=
+  rfl
+
+/-- A Pauli branch of the Shor preparation with given cat states only depends on the cat states
+of its steps. -/
+theorem verShorStatePrep_pauliBranch_congr {ζ : (Q → F2) → ℂ} {t : ℕ} (ρ : ℕ → ℕ → Q → F2)
+    (ψ₀ : (Q → F2) → ℂ) (Pf : VecShorLoc (stateStab ζ) t → Pauli (Q ⊕ Q))
+    {γ γ' : ℕ → ℕ → (Q → F2) → ℂ}
+    (h : ∀ i < (t + 1) * (t + 1), ∀ j < shorGenCount (stateStab ζ), γ i j = γ' i j) :
+    (verShorStatePrep ζ t ρ γ ψ₀).pauliBranch Pf =
+      (verShorStatePrep ζ t ρ γ' ψ₀).pauliBranch Pf := by
+  have hs : (seqGadget (fun i => verShorRound (stateStab ζ) (ρ i) (γ i))
+      ((t + 1) * (t + 1))).eval =
+      (seqGadget (fun i => verShorRound (stateStab ζ) (ρ i) (γ' i)) ((t + 1) * (t + 1))).eval :=
+    seqGadget_eval_congr fun i hi => seqGadget_eval_congr fun j hj => by rw [h i hi j hj]
+  rw [verShorStatePrep_pauliBranch_eq, verShorStatePrep_pauliBranch_eq, hs]
+
+/-- **Linearity in one cat state.** A Pauli branch of the Shor preparation with given cat states
+is linear in the cat state of the step `(i₀, j₀)`. -/
+theorem verShorStatePrep_pauliBranch_update {ζ : (Q → F2) → ℂ} {t : ℕ} (ρ : ℕ → ℕ → Q → F2)
+    (ψ₀ : (Q → F2) → ℂ) (Pf : VecShorLoc (stateStab ζ) t → Pauli (Q ⊕ Q))
+    (γ : ℕ → ℕ → (Q → F2) → ℂ) {i₀ j₀ : ℕ} (hi : i₀ < (t + 1) * (t + 1))
+    (hj : j₀ < shorGenCount (stateStab ζ)) :
+    ∃ Λ : ((Q → F2) → ℂ) →ₗ[ℂ] ((Q → F2) → ℂ), ∀ c,
+      (verShorStatePrep ζ t ρ (Function.update γ i₀ (Function.update (γ i₀) j₀ c))
+        ψ₀).pauliBranch Pf = Λ c := by
+  have hround : ∀ N, ∃ Λ : ((Q → F2) → ℂ) →ₗ[ℂ] Matrix (Q → F2) (Q → F2) ℂ, ∀ c,
+      (verShorRound (stateStab ζ) (ρ i₀)
+        (Function.update γ i₀ (Function.update (γ i₀) j₀ c) i₀)).eval N = Λ c := by
+    intro N
+    simp only [Function.update_self]
+    exact seqGadget_eval_linear (fun c j => stepGadget
+      (fullLayer (shorGen (stateStab ζ) j).toSymp (shorCtrl (stateStab ζ) j))
+      (CatCircuit.full (shorGen (stateStab ζ) j).toSymp).pos
+      (vecPrep (Function.update (γ i₀) j₀ c j)) (ρ i₀ j))
+      (fun j hj c c' => by simp only [Function.update_of_ne hj])
+      (fun N' => ⟨(stepBil (ρ i₀ j₀)).flip ((mlSumElim seqBilQ
+        (layerQ (fullLayer (shorGen (stateStab ζ) j₀).toSymp (shorCtrl (stateStab ζ) j₀)).mat)
+        (layerQ 1)) fun l => N' (Sum.inr l)), fun c => by simp only [Function.update_self]; rfl⟩)
+      hj N
+  obtain ⟨Λ, hΛ⟩ := seqGadget_eval_linear (fun c i => verShorRound (stateStab ζ) (ρ i)
+      (Function.update γ i₀ (Function.update (γ i₀) j₀ c) i))
+    (fun i hi c c' => by simp only [Function.update_of_ne hi]) hround hi
+    (fun l => Pauli.toMatrix (Pf (Sum.inl l)))
+  refine ⟨applyLin ψ₀ ∘ₗ LinearMap.mulLeft ℂ ((corrGadget (κ := Q)
+    ((minWeightSympDecoder fun j : Fin (shorGenCount (stateStab ζ)) =>
+      (shorGen (stateStab ζ) j).toSymp) (agreed ((t + 1) * (t + 1)) t
+        (recSynd (shorGenCount (stateStab ζ)) ρ)))).pauliBranch fun l => Pf (Sum.inr l)) ∘ₗ Λ,
+    fun c => ?_⟩
+  rw [verShorStatePrep_pauliBranch_eq, hΛ]
+  rfl
+
+/-- **Linearity of a Pauli branch in the cat states, for nonempty sets of cat states.** If a
+subspace `V` contains the Pauli branch on `Pf` for every family of cat states with
+`γ i j ∈ G i j`, and every `G i j` is nonempty, it contains it for every family with `γ i j` in
+the span of `G i j`. -/
+theorem verShorStatePrep_pauliBranch_mem_of_span_of_nonempty {ζ : (Q → F2) → ℂ} {t : ℕ}
+    {ρ : ℕ → ℕ → Q → F2} {ψ₀ : (Q → F2) → ℂ} {Pf : VecShorLoc (stateStab ζ) t → Pauli (Q ⊕ Q)}
+    {V : Submodule ℂ ((Q → F2) → ℂ)} {G : ℕ → ℕ → Set ((Q → F2) → ℂ)}
+    (hG : ∀ i j, (G i j).Nonempty)
+    (h : ∀ γ : ℕ → ℕ → (Q → F2) → ℂ, (∀ i j, γ i j ∈ G i j) →
+      (verShorStatePrep ζ t ρ γ ψ₀).pauliBranch Pf ∈ V)
+    {γ : ℕ → ℕ → (Q → F2) → ℂ} (hγ : ∀ i j, γ i j ∈ Submodule.span ℂ (G i j)) :
+    (verShorStatePrep ζ t ρ γ ψ₀).pauliBranch Pf ∈ V := by
+  classical
+  set N := (t + 1) * (t + 1)
+  set m := shorGenCount (stateStab ζ)
+  have key : ∀ S : Finset (ℕ × ℕ), S ⊆ range N ×ˢ range m → ∀ δ : ℕ → ℕ → (Q → F2) → ℂ,
+      (∀ i j, δ i j ∈ Submodule.span ℂ (G i j)) → (∀ i j, (i, j) ∉ S → δ i j ∈ G i j) →
+      (verShorStatePrep ζ t ρ δ ψ₀).pauliBranch Pf ∈ V := by
+    intro S
+    induction S using Finset.induction_on with
+    | empty => exact fun _ δ _ hδ => h δ fun i j => hδ i j (Finset.notMem_empty _)
+    | insert p S hp ih =>
+      intro hS δ hδs hδ
+      obtain ⟨i₀, j₀⟩ := p
+      have hp' := hS (Finset.mem_insert_self _ _)
+      rw [Finset.mem_product, Finset.mem_range, Finset.mem_range] at hp'
+      obtain ⟨Λ, hΛ⟩ := verShorStatePrep_pauliBranch_update ρ ψ₀ Pf δ hp'.1 hp'.2
+      have hupd : ∀ c i j, Function.update δ i₀ (Function.update (δ i₀) j₀ c) i j =
+          if i = i₀ ∧ j = j₀ then c else δ i j := by
+        intro c i j
+        by_cases hi : i = i₀
+        · subst hi
+          by_cases hj : j = j₀
+          · subst hj
+            simp
+          · simp [hj]
+        · simp [hi]
+      have hsub : Submodule.span ℂ (G i₀ j₀) ≤ V.comap Λ := by
+        refine Submodule.span_le.2 fun c hc => ?_
+        rw [SetLike.mem_coe, Submodule.mem_comap, ← hΛ]
+        refine ih ((Finset.subset_insert _ _).trans hS) _ (fun i j => ?_) (fun i j hij => ?_)
+        · rw [hupd]
+          split_ifs with h'
+          · obtain ⟨rfl, rfl⟩ := h'
+            exact Submodule.subset_span hc
+          · exact hδs i j
+        · rw [hupd]
+          split_ifs with h'
+          · obtain ⟨rfl, rfl⟩ := h'
+            exact hc
+          · refine hδ i j fun hm => ?_
+            rcases Finset.mem_insert.1 hm with he | he
+            · exact h' (Prod.mk.inj he)
+            · exact hij he
+      have hmem := hsub (hδs i₀ j₀)
+      rwa [Submodule.mem_comap, ← hΛ, Function.update_eq_self, Function.update_eq_self] at hmem
+  choose g hg using hG
+  have hcongr := verShorStatePrep_pauliBranch_congr ρ ψ₀ Pf
+    (γ' := fun i j => if i < N ∧ j < m then γ i j else g i j)
+    (γ := γ) fun i hi j hj => by
+      simp only [show i < N ∧ j < m from ⟨hi, hj⟩, and_self, ↓reduceIte]
+  rw [hcongr]
+  refine key _ subset_rfl _ (fun i j => ?_) (fun i j hij => ?_)
+  · split_ifs
+    · exact hγ i j
+    · exact Submodule.subset_span (hg i j)
+  · have hij' : ¬ (i < N ∧ j < m) := fun h' => hij (by simpa using h')
+    simp only [hij', ↓reduceIte]
+    exact hg i j
+
 variable {lam κ : Type*} [Fintype lam] [DecidableEq lam]
 
 -- SKEL unit=g13.mag_shorcat size=L route=Pauli cat E = idealPrep branch with E's 1-qubit factors
@@ -170,7 +369,6 @@ theorem verShorStatePrep_pauliBranch_isPrep_of_pauli [Nonempty Q] [Finite κ] {S
       ψ₀).pauliBranch Pf) (Ψ.card + catBudget (stateStab ζ) t s) := by
   sorry
 
--- SKEL unit=g13.mag_shorcat size=S route=verShorStatePrep_pauliBranch_mem_of_span on prepSpace
 /-- **Theorem 13.1 with given cat states, for Pauli branches.** With the cat state of step
 `(i, j)` within `s i j` Pauli errors of the cat state, every Pauli branch on a fault path `Ψ`
 satisfies PPP and PCP for `v` with `#Ψ + ∑ s i j` faults. -/
@@ -184,7 +382,16 @@ theorem verShorStatePrep_pauliBranch_isPrep [Nonempty Q] [Finite κ] {S : StabCo
     (hPf : (verShorStatePrep ζ t ρ γ ψ₀).IsPauliFault Ψ Pf) :
     Gadget.IsPrep F z t v ((verShorStatePrep ζ t ρ γ ψ₀).pauliBranch Pf)
       (Ψ.card + catBudget (stateStab ζ) t s) := by
-  sorry
+  rw [← Gadget.mem_prepSpace]
+  refine verShorStatePrep_pauliBranch_mem_of_span_of_nonempty
+    (G := fun i j => {φ | ∃ E : Pauli Q, E.weight ≤ s i j ∧ φ = Pauli.toMatrix E *ᵥ catVec Q})
+    (fun i j => ⟨_, 1, by simp, rfl⟩) (fun γ' hγ' => ?_) hγ
+  choose E hE hγE using hγ'
+  obtain rfl : γ' = fun i j => Pauli.toMatrix (E i j) *ᵥ catVec Q :=
+    funext fun i => funext fun j => hγE i j
+  exact Gadget.mem_prepSpace.2
+    (verShorStatePrep_pauliBranch_isPrep_of_pauli F z hMin hd hvζ hv hT ρ ψ₀ hE
+      (verShorStatePrep_isPauliFault_iff.1 hPf))
 
 /-- **Theorem 13.1 with given cat states** (Corollary 10.2): with the cat state of step `(i, j)`
 within `s i j` Pauli errors of the cat state, every Kraus operator of the Shor preparation of
