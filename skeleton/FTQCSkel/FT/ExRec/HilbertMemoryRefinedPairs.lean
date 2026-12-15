@@ -32,6 +32,8 @@ of `HilbertMB.MemTower.QSpec.cmLevelF` the count drops from `C(1363, 2) = 928203
 * `HilbertMB.CMLevelF.exists_disjoint_witness_ref`: Procedure 14.1 with the refined sets.
 * `HilbertMB.CMLevelF.profileReduces_ref`: one level maps the two rates by `fragStep c N t`,
   `c` the number of refined sets.
+* `HilbertMB.CMLevelF.card_refPairs_le_choose`: the refined sets are at most the sets of
+  `t + 1` locations of an exRec less those inside one trailing EC gadget.
 * `HilbertMB.MemTower.QSpec.card_refPairs_le`, `HilbertMB.MemTower.QSpec.profileReduces_ref`:
   for the Steane levels, `c = 877353`.
 
@@ -272,9 +274,80 @@ theorem profileReduces_ref (H : CMLevelF C' blk' C Λ t Le Lg) {c N : ℕ}
     simp only [fragStep]
     linarith
 
+omit [Fintype Out] in
+/-- **The number of refined sets** (Theorem 14.7, Section 14.4.1): at most the number of sets of
+`t + 1` locations of the untruncated exRec of `j`, less those inside the EC gadget of one output
+link of `j`. -/
+theorem card_refPairs_le_choose (H : CMLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
+    #(H.refPairs j) ≤
+      (#(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false)).choose (t + 1) -
+        #(univ.filter fun k => Λ.W.prod k = j) * (Fintype.card Le).choose (t + 1) := by
+  classical
+  set E := Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false
+  set Kout := univ.filter fun k => Λ.W.prod k = j
+  let ecS : Lk → Finset (Site n Lk Le Lg) := fun k => (univ : Finset Le).map
+    ⟨fun a => DagExRec.Site.ec k a, fun _ _ h => (DagExRec.Site.ec_injective2 h).2⟩
+  set R := Kout.biUnion fun k => (ecS k).powersetCard (t + 1)
+  have hR : R ⊆ E.powersetCard (t + 1) := by
+    intro S hS
+    obtain ⟨k, hk, hS⟩ := mem_biUnion.1 hS
+    obtain ⟨hSk, hc⟩ := mem_powersetCard.1 hS
+    refine mem_powersetCard.2 ⟨fun x hx => ?_, hc⟩
+    obtain ⟨a, -, rfl⟩ := mem_map.1 (hSk hx)
+    exact Λ.W.mem_exRec.2 ((Λ.W.inExRec_ec _ _ k a).2 (Or.inr ⟨(mem_filter.1 hk).2, rfl⟩))
+  have hRcard : #R = #Kout * (Fintype.card Le).choose (t + 1) := by
+    rw [card_biUnion]
+    · rw [sum_congr rfl fun k _ => by rw [card_powersetCard, card_map, card_univ], sum_const,
+        smul_eq_mul]
+    · intro k _ k' _ hne
+      refine disjoint_left.2 fun S hS hS' => ?_
+      obtain ⟨hS1, hc⟩ := mem_powersetCard.1 hS
+      obtain ⟨x, hx⟩ : S.Nonempty := card_pos.1 (by omega)
+      obtain ⟨a, -, ha⟩ := mem_map.1 (hS1 hx)
+      obtain ⟨b, -, hb⟩ := mem_map.1 ((mem_powersetCard.1 hS').1 hx)
+      exact hne (DagExRec.Site.ec_injective2 (ha.trans hb.symm)).1
+  have hmaps : ∀ S ∈ H.refPairs j, S.map H.e ∈ E.powersetCard (t + 1) \ R := by
+    intro S hS
+    obtain ⟨hS1, hS2⟩ := H.mem_refPairs.1 hS
+    obtain ⟨hsub, hc⟩ := mem_powersetCard.1 hS1
+    refine mem_sdiff.2 ⟨mem_powersetCard.2 ⟨fun y hy => ?_, by rw [card_map, hc]⟩, fun hR' => ?_⟩
+    · obtain ⟨x, hx, rfl⟩ := mem_map.1 hy
+      exact (mem_filter.1 (mem_sdiff.1 (hsub hx)).1).2
+    · obtain ⟨k, hk, hk'⟩ := mem_biUnion.1 hR'
+      refine hS2 k (mem_filter.1 hk).2 fun x hx => ?_
+      obtain ⟨a, -, ha⟩ := mem_map.1 ((mem_powersetCard.1 hk').1 (mem_map_of_mem H.e hx))
+      exact mem_filter.2 ⟨mem_univ _, a, ha.symm⟩
+  calc #(H.refPairs j) ≤ #(E.powersetCard (t + 1) \ R) :=
+        card_le_card_of_injOn _ hmaps fun S _ S' _ h => map_injective H.e h
+    _ = _ := by rw [card_sdiff_of_subset hR, card_powersetCard, hRcard]
+
 end CMLevelF
 
 end Level
+
+namespace Layout
+
+variable {n : ℕ} {B Lk : Type} [Fintype Lk] (Λ : Layout n B Lk)
+
+/-- **At most one link enters a location per block it acts on.** -/
+theorem card_cons_le_blk (j : Fin (n + 2)) :
+    #(univ.filter fun k => Λ.W.cons k = j) ≤ #(Λ.blk j) :=
+  card_le_card_of_injOn Λ.lblk (fun k hk => by
+    have := Λ.lblk_cons k
+    rwa [(mem_filter.1 hk).2] at this) fun k hk k' hk' h => by
+    by_contra hne
+    exact Λ.lblk_ne_of_live (Λ.live_of_cons_eq (mem_filter.1 hk).2)
+      (Λ.live_of_cons_eq (mem_filter.1 hk').2) hne h
+
+/-- **At most one link leaves a location per block it acts on.** -/
+theorem card_prod_le_blk (j : Fin (n + 2)) :
+    #(univ.filter fun k => Λ.W.prod k = j) ≤ #(Λ.blk j) :=
+  card_le_card_of_injOn Λ.lblk (fun k hk => by
+    have := Λ.lblk_prod k
+    rwa [(mem_filter.1 hk).2] at this) fun k hk k' hk' h =>
+    Λ.lblk_inj k k' ((mem_filter.1 hk).2.trans (mem_filter.1 hk').2.symm) h
+
+end Layout
 
 namespace MemTower
 
@@ -283,13 +356,29 @@ namespace QSpec
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type} (A : QSpec Q n Out)
   [Nonempty Q] [Fintype Out] [DecidableEq Out]
 
--- SKEL unit=g14.u147_refined size=M route=inject by siteE; C(G+e₁+e₂,2)-C(e₁,2)-C(e₂,2)
 /-- **The refined count of the Steane levels**: at most
 `C(1363, 2) - 2 C(226, 2) = 877353` refined pairs per location; a location has at most two
 input and two output links (`Layout.deg_le_blk`), the EC gadget of a link has `226` locations
 and the gadget of a location `459`. -/
 theorem card_refPairs_le (j : Fin (n + 2)) : #(A.cmLevelF.refPairs j) ≤ 877353 := by
-  sorry
+  have h := A.cmLevelF.card_refPairs_le_choose j
+  set E := A.layout.W.exRec (Le := Fin 226) (Lg := fun _ => Fin 459) j fun _ => false
+  set Kin := univ.filter fun k => A.layout.W.cons k = j
+  set Kout := univ.filter fun k => A.layout.W.prod k = j
+  have ha : #Kin ≤ 2 := (A.layout.card_cons_le_blk j).trans (QK.card_supp_le_two (A.kind j))
+  have hb : #Kout ≤ 2 := (A.layout.card_prod_le_blk j).trans (QK.card_supp_le_two (A.kind j))
+  have hE : #E ≤ 459 + 226 * (#Kin + #Kout) := by
+    refine (A.layout.W.card_exRec_le j _).trans ?_
+    have hdeg : A.layout.W.deg j ≤ #Kin + #Kout := by
+      unfold DagExRec.Wiring.deg
+      rw [filter_or]
+      exact card_union_le _ _
+    simp only [Fintype.card_fin]
+    nlinarith
+  have hC := Nat.choose_le_choose 2 hE
+  simp only [Fintype.card_fin] at h
+  interval_cases hKin : #Kin <;> interval_cases hKout : #Kout <;>
+    norm_num [Nat.choose_two_right] at hC h ⊢ <;> omega
 
 /-- **One Steane level maps the two rates by `fragStep 877353 20 1`** (Theorem 14.6 with
 injections, Theorem 14.7 with the refined malignant pairs). -/
