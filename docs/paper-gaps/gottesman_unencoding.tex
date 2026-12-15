@@ -664,8 +664,10 @@ The space, time and location bounds of \leanid{SingleShotCSS.CSSProtocol.Guarant
 the protocol whose tower at a $T$ pair is the Steane tower of the identity ancilla; the towers of
 the menu are placed on the same clock by \leanid{SingleShotCSS.CSSProtocol.MenuGuarantee}, whose
 width bound is the number of data qubits plus the syndrome ancillas of the largest slot plus the
-largest tower, not the bound $\eta W/R$. The other restrictions of the statement with a menu of
-towers apply.
+largest tower. The bound $\eta W/R$ on the qubits alive while the towers of the menu run is stated
+for the law of the composite circuit (paragraph on the qubit bound below), not in the statement
+with a menu of towers for the intermediate law. The other restrictions of the statement with a
+menu of towers apply.
 
 \textbf{Scope restriction (no wait locations inside towers; sequential candidate towers).} The
 locations of a tower are its gates, preparations and measurements, run one per time step in the
@@ -676,6 +678,45 @@ source every time step of every qubit is a location, waits included, and carries
 Both candidate towers of a gate slot run one after the other in the protocol step before the
 gate, whichever of them the branch uses: the source prepares up to two ancillas per logical
 location (line~655), two for a $\pi/8$ gate (line~597), and does not fix their schedule.
+
+\paragraph{Padding towers with waits.} A generic layer inserts wait locations into the circuit
+of a tower (\texttt{FT/Tower/PadWaits.lean}, \texttt{FT/Tower/PadWaitsNoise.lean},
+\texttt{FT/SingleShotPairPad.lean}). Every wait has an owner, a location of the circuit, acts on
+a qubit of its owner and is placed directly after it (\leanid{FTQCLean.Tower.Frag.padAfter},
+\leanid{FTQCLean.Tower.Frag.waitsOf}). A wait is the identity, so a Pauli fault at a wait is the
+same operator injected right after its owner, and the faults of the padded circuit are absorbed
+into faults of the original one (\leanid{FTQCLean.Tower.Frag.absorb}): admissibility, the final
+error and, for owners that are not measurements, the flips of the record are those of the
+absorbed faults, and the record law is that of the original circuit with every wait recording
+$0$ (\leanid{FTQCLean.Tower.Frag.adm_absorb}, \leanid{FTQCLean.Tower.Frag.outFrame_padAfter},
+\leanid{FTQCLean.Tower.Frag.flip_padAfter}, \leanid{FTQCLean.Tower.Frag.recLaw_padAfter}). The
+fault paths are read through the map sending a wait to its owner. If every location owns fewer
+than $k$ waits, the fibres of this map have at most $k$ points
+(\leanid{FTQCLean.Tower.Frag.card_fibre_absorb}), the image of a local stochastic fault set of
+rate $p$ is local stochastic of rate $kp$ (\leanid{SmallSetFlip.IsLocalStochasticSet.image}), and
+a bad family pulled back along the map has at rate $p$ at most the enumerator of the original
+family at rate $kp$ (\leanid{BadFamily.pull}, \leanid{BadFamily.enumerator_pull_le}). For a tower
+of pairs padded in this way (\leanid{FTQCLean.Tower.PairTower.pad}, with the unencoding gadget
+pulled back, \leanid{CircuitMemory.UnencodeGadget.pull}), a quality with threshold $\theta$,
+constant $c$ and failure bound $\varphi$ gives a quality with threshold $\theta/k$, constant $ck$
+and failure bound $p\mapsto\varphi(kp)$ (\leanid{FTQCLean.Tower.PairTower.Quality.pad}), and
+delivered outputs, families of outputs, agreement up to a probability (at threshold $\theta/k$,
+with bound $p\mapsto\psi(kp)$) and refinements carry over
+(\leanid{FTQCLean.Tower.PairTower.padOut}, \leanid{FTQCLean.Tower.PairTower.Delivers.pad},
+\leanid{FTQCLean.Tower.PairTower.IsOutput.pad}, \leanid{FTQCLean.Tower.PairTower.AgreeUpTo.pad},
+\leanid{FTQCLean.Tower.PairTower.Refines.pad}).
+
+This layer does not remove the preceding restriction for the present towers. To give a wait to
+every idle qubit at every time step, a location must own the waits of the longest stretch during
+which a physical qubit of the tower is idle after it, so $k$ must bound that stretch, and the
+stretch grows with the level of concatenation: the factor $k$ is not bounded uniformly in the
+level, and the threshold $\theta/k$ is not bounded below. A wait placed directly after its owner
+stands for a wait at a later time step only when no location acts on its qubit in between;
+placing waits at time steps belongs to a schedule of the circuit, which the layer does not
+consider. Finally, the end theorem for a family of towers fixes the constant $40$ of the quality
+and of the enumerator bound of the bad families, and the threshold $p_{\mathrm{pair}}$ of the
+Steane towers below which that enumerator bound is asked, so padded towers, whose constant is
+$40k$ and whose threshold is divided by $k$, cannot be fed to it yet.
 
 Against Theorem~1 of~\cite{G14} (lines 139--154), these statements give the order of its
 quantifiers (a threshold depending on $\eta$ and the code family only, the constants and the size
@@ -718,8 +759,31 @@ their threshold, and its outputs deliver the encoded pair (\leanid{FTQCLean.Towe
 every tower with a tracking rule has such outputs, the ideal delivered outputs
 (\leanid{FTQCLean.Tower.OutCirc.idealDelivered},
 \leanid{FTQCLean.Tower.OutCirc.delivers_idealDelivered}). The bound is
-$\varepsilon + n_T\,\varphi(p)$ at every rate $p\le\min(p_T,\theta)$. The counts of the towers
-of the family are not stated; its instances state them.
+$\varepsilon + n_T\,\varphi(p)$ at every rate $p\le\min(p_T,\theta)$. For every family whose
+towers fit the tower budget it also bounds by $\eta W/R$ the number of qubits alive at every time
+step of the clock of the menu, the towers included (next paragraph). The counts of the towers of
+the family are not stated; its instances state them.
+
+\paragraph{The qubit bound.} Theorem~1 of~\cite{G14} asserts a simulation that ``uses at most
+$\eta k/R$ physical qubits'' (line 150); eq.~(totalqubits) (lines 626--629) counts the data
+blocks, the syndrome measurements of one set of blocks at a time and the ancilla preparations.
+The guarantees of a protocol carry the corresponding bound as a field
+(\leanid{SingleShotCSS.CSSProtocol.Guarantee.space_le}): the data qubits, the syndrome ancillas of
+the largest slot of blocks and one tower window of the tower budget number at most the space
+bound $\eta W/R$. The statements on the memory and on the Steane towers carry the same sum as a
+conclusion: \leanid{SingleShotCSSFamily.staggered_overhead} without towers,
+\leanid{SingleShotCSSFamily.staggered_overhead_tower_noise} with any further
+$L\le(\eta-1)W/(2R)$ qubits, and \leanid{SingleShotCSSFamily.staggered_overhead_tele_css_count}
+with the qubits of one tower window of the budget. On the clock of a menu the two candidate towers
+of a gate slot run one after the other in its protocol step, so at every time step at most the
+data qubits, the syndrome ancillas of the largest slot of blocks and the qubits of one tower are
+alive; the clock of the menu therefore has at most $\eta W/R$ qubits alive at every time step
+whenever every tower of the menu fits the window
+(\leanid{SingleShotCSS.CSSProtocol.menu_width_le}), in particular for towers of encoded $T$ pairs
+that fit the tower budget (\leanid{SingleShotCSS.CSSProtocol.menu_width_le_tSlotPT}). The
+statement for a family of towers, the statement up to failure, the statements for the law of the
+composite circuit with the towers of the junction and the statement with measured slots state
+this bound for the clock of their menu, $\eta k/R$ in their forms indexed by $k$.
 
 \textbf{Scope restriction (conditional on the ancilla factory).} In this statement the towers of
 the encoded $T$ pairs, their quality and their delivered outputs are hypotheses. They are the black
@@ -759,17 +823,43 @@ agree tower by tower up to $\psi_t$ give laws of the composite within $\sum_t\ps
 variation (\leanid{SingleShotBlocks.Phys.Spec.tvDist_towerLawM_le_of_agreeUpTo}); this
 hypothesis on the kernel is essential to the comparison. The end theorem up to failure
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo}) takes, for
-every logical qubit, a tower of its encoded $T$ pair with the quality of the preceding paragraph
-(failure bound $\varphi$ below a threshold $\theta$) and a family of outputs that agrees up to
-$\psi$ with the ideal family of the tower (next paragraph). It applies the statement for a family
-of towers to the ideal families and compares the two composite laws, with one $\psi(p)$ for each
-of the $n_T$ slots of the $T$ pairs (\leanid{SingleShotCSS.CSSProtocol.agreeUpTo_menuOuts}). The
-bound is $\varepsilon+n_T\big(\varphi(p)+\psi(p)\big)$ at every rate $p\le\min(p_T,\theta)$, with
+every logical qubit, a tower of its encoded $T$ pair with the quality of the paragraph on a
+family of ancilla factories (failure bound $\varphi$ below a threshold $\theta$), a family of
+outputs, and an intermediate family that refines the ideal family of the tower (the next
+paragraph, and the paragraph on the residual of a tower) and with which the outputs agree up to
+$\psi$; the ideal family itself is such an intermediate family
+(\leanid{FTQCLean.Tower.PairTower.Refines.refl}). It applies the statement for a family of
+towers to the ideal families, passes to the intermediate families by the refinement, and compares
+the composite laws of the intermediate families and of the outputs, with one $\psi(p)$ for each
+of the $n_T$ slots of the $T$ pairs (\leanid{SingleShotCSS.CSSProtocol.agreeUpTo_menuOuts},
+\leanid{SingleShotCSS.CSSProtocol.menuOutsRefines}). The bound is $\varepsilon+n_T\big(\varphi(p)+\psi(p)\big)$ at every rate $p\le\min(p_T,\theta)$, with
 no assumption on the outputs where they disagree with the ideal ones. The failure of a tower is
 thus counted twice: once in $\varphi$, for the model in which the outputs are the ideal ones,
 and once in $\psi$, for the comparison of the actual outputs with the ideal ones. The resource
-bounds of the menu are stated for every family whose towers fit the tower budget of an exponent
-$e\ge13$.
+bounds of the menu, the bound $\eta W/R$ on its clock included, are stated for every family whose
+towers fit the tower budget of an exponent $e\ge13$.
+
+\paragraph{Refinement of the records.} A tower may record more outcomes than the ideal model of
+its output keeps, such as the raw outcomes of the slot measurements of the next paragraphs. A
+family of outputs refines another (\leanid{FTQCLean.Tower.PairTower.Refines}) when there are an
+idempotent map on the records to coarse records and nonnegative weights such that every output
+at a record is its weight times the coarse output at its coarse record, the weights summing to
+$1$ over every fibre of the coarse map for all faults, the coarse family vanishing off the coarse
+records, and the Pauli frame of the tower reading the coarse record only. A refinement of a family
+of outputs is a family of outputs (\leanid{FTQCLean.Tower.PairTower.Refines.isOutput}). The law
+of the composite circuit with the finer families and a kernel of the adversary is the law with
+the coarse families and a pushed kernel
+(\leanid{SingleShotBlocks.Phys.Spec.towerLawM_refine}), which reads a coarse record by averaging
+the kernel over the fine records of its fibre, each with its weight given the faults of the
+towers (\leanid{SingleShotBlocks.Phys.Spec.refineKernel}). When the kernel is nonnegative, a
+probability law for every record, and its law of the tower faults does not read the records, the
+pushed kernel has the same three properties
+(\leanid{SingleShotBlocks.Phys.Spec.refineKernel_nonneg},
+\leanid{SingleShotBlocks.Phys.Spec.sum_refineKernel},
+\leanid{SingleShotBlocks.Phys.Spec.refineKernel_towerMarginal}). So every bound proved for the
+coarse families and kernels of this class holds for the finer families, with an adversary that
+reads the finer records. The independence of the law of the tower faults from the records is
+still asked of the adversary; the refinement transports it and does not remove it.
 
 \paragraph{The residual of a tower.} A tower of pairs (\leanid{FTQCLean.Tower.PairTower})
 carries the residual error of its output as a datum, a function of the faults and of the ideal

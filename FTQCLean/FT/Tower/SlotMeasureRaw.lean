@@ -60,9 +60,8 @@ spread family refines the ideal family (`slotIdealRaw_refines`).
 * `FTQCLean.Tower.slotMagicPT_isOutput_raw`: the raw outputs form a family of outputs.
 * `FTQCLean.Tower.slotMeasuredRaw_eq_smul`: outside the failure event every raw outcome leaves a
   nonnegative multiple of the Pauli conjugate of the encoded `T` pair in the ideal output.
-* `FTQCLean.Tower.slotMeasuredRaw_eq_idealRaw`, `FTQCLean.Tower.slotMagicPT_agreeUpTo_raw`: outside
-  the failure event the raw output is the spread ideal output, and the two families agree up to
-  the failure bound of the slot tower.
+* `FTQCLean.Tower.slotMeasuredRaw_eq_idealRaw`: outside the failure event the raw output is the
+  spread ideal output.
 -/
 
 open Matrix Finset CSSTower CSSInput PhaseTeleport CircuitMemory SingleShotBlocks.BlockCSS
@@ -578,23 +577,6 @@ theorem slotMeasuredRaw_eq_idealRaw {Φ : Finset (slotMagicPT C q A n).out.circ.
     congr 1
     push_cast
     field_simp
-
-/-- **The raw physical outputs of the slot tower agree with the spread ideal outputs up to the
-failure bound** (Gottesman `arXiv:1310.2984v3`, Section 7, l.573: "a small probability of
-complete failure of the ancilla, plus local stochastic noise"). Let `b` bound the enumerator of
-the bad sets of the slot code at every rate `x ≥ 0`. Below `pairThreshold`, the fault paths on
-which the two families differ have probability at most the failure bound of
-`slotMagicPT_quality`, the bound of `slotMagicPT_agreeUpTo`. -/
-theorem slotMagicPT_agreeUpTo_raw {b : ℝ → ℝ}
-    (hb : ∀ x, 0 ≤ x → A.mal.enumerator (fun _ => x) ≤ b x) :
-    (slotMagicPT C q A n).AgreeUpTo
-      (slotMeasuredRaw _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A)
-      (slotIdealRaw C q A n)
-      pairThreshold (fun p => Fintype.card (slotPrep C q A).circ.Loc *
-        (p * steane.levelRatio 1 p ^ (2 ^ n - 1)) + b (41 * p)) :=
-  PairTower.AgreeUpTo.of_fail (fail := slotFail C q A n)
-    (fun _ _ hF hf s' => slotMeasuredRaw_eq_idealRaw C q A n hF hf s')
-    (slotMagicPT_quality C q A n hb).fail_le
 
 /-- **The spread ideal family refines the ideal family of the slot tower** (Gottesman
 `arXiv:1310.2984v3`, l.95, l.125 and l.573): the coarse record sets the slot coordinates to `0`,

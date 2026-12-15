@@ -5,10 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotSlotMagicTower
 import FTQCLean.FT.Tower.CSSSlotFrame
-import FTQCLean.FT.SingleShotPairDelivers
 import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
 import FTQCLean.FT.Tower.CSSInputDensity
-import FTQCLean.FT.HGPSingleShotTowerLawUpTo
 
 /-!
 # The measured slots of the slot tower
@@ -21,7 +19,9 @@ stochastic noise" (Section 7, l.573). In this library's construction a circuit `
 state on the pair and the slots, every slot is measured once by a one-qubit non-Clifford
 measurement, and only the decoded class of the outcomes is kept (`FTQCLean.Tower.slotTail`). In
 the circuit type of the tower the slot measurements are placeholders. This file gives the
-physical output of that construction and compares it with the ideal output of the tower.
+physical output of that construction with the decoded class only and compares it with the ideal
+output of the tower; `FTQCLean/FT/Tower/SlotMeasureRaw.lean` records the raw outcomes as well and
+gives the family of outputs used for the slot tower.
 
 The physical output `slotMeasured X' fr A F s'` at faults `F` and noisy record `s'` is `0` unless
 the waits of the slots and the preparation of the placeholder record `0`; otherwise it is the sum,
@@ -35,8 +35,8 @@ circuit `X'` after the Pauli faults at the slot measurements (`slotErr`).
 * The basis of every slot measurement is chosen from the record of `X'` (the tracked `X` frame on
   that slot).
 * A fault at the measurement of a slot is a Pauli fault on that slot before the measurement.
-* The record keeps the decoded class of the slot outcomes and not the raw outcomes; the two
-  locations of the placeholder of the decoded class carry no physical fault.
+* The output `slotMeasured` reads the decoded class of the slot outcomes and not the raw
+  outcomes; the two locations of the placeholder of the decoded class carry no physical fault.
 * The qubits of the pair have no wait location during the slot measurements.
 
 ## Main definitions
@@ -48,12 +48,10 @@ circuit `X'` after the Pauli faults at the slot measurements (`slotErr`).
 
 * `FTQCLean.Tower.conj_slotErr_towerOut`: if `X'` prepares `ρ`, the faulted output of `X'` after the
   faults at the slots is the probability of the ideal record times a Pauli conjugate of `ρ`.
-* `FTQCLean.Tower.posSemidef_slotMeasured`, `FTQCLean.Tower.sum_trace_slotMeasured`,
-  `FTQCLean.Tower.slotMagicPT_isOutput`: the physical outputs form a family of outputs.
+* `FTQCLean.Tower.posSemidef_slotMeasured`, `FTQCLean.Tower.sum_trace_slotMeasured`: the
+  physical outputs are positive semidefinite and their traces sum to `1`.
 * `FTQCLean.Tower.slotMeasured_eq_ideal`: outside the failure event the physical output of the
   slot tower is its ideal output for the encoded `T` pair.
-* `FTQCLean.Tower.slotMagicPT_agreeUpTo`: the two families agree up to the failure bound of the
-  slot tower.
 -/
 
 open Matrix Finset CSSTower CSSInput PhaseTeleport CircuitMemory SingleShotBlocks.BlockCSS
@@ -233,18 +231,6 @@ open Steane
 variable {Q S : Type} [Fintype Q] [DecidableEq Q] [Fintype S] [DecidableEq S]
   (C : CSSCode Q) (q : cssLogPiv C) (A : SlotCode S) (n : ℕ)
 
-/-- **The physical outputs of the slot tower form a family of outputs**: they are positive
-semidefinite and their traces over the noisy records sum to `1`. -/
-theorem slotMagicPT_isOutput :
-    (slotMagicPT C q A n).IsOutput
-      (slotMeasured _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A) where
-  psd F s' := posSemidef_slotMeasured
-    (Steane.steane_cssState_prepares_lev (slotChoiCode (bellXCode C) (pairLogZ C q) A) n)
-    (isDensity_cssRho _) A F s'
-  sum_trace F _ := sum_trace_slotMeasured
-    (Steane.steane_cssState_prepares_lev (slotChoiCode (bellXCode C) (pairLogZ C q) A) n)
-    (isDensity_cssRho _) A F
-
 /-- **The physical output of the slot tower is its ideal output outside the failure event**
 (Gottesman `arXiv:1310.2984v3`, Section 6, l.441–449, and Section 7, l.573). For faults `F` on a
 fault path `Φ` outside `slotFail C q A n`, at every noisy record `s'`, the physical output is the
@@ -331,22 +317,6 @@ theorem slotMeasured_eq_ideal {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
   rw [hres', hfr, map_add, map_add, map_add, he0, add_zero, mul_comm, Complex.ofReal_mul]
   push_cast
   congr 3 <;> abel_nf
-
-/-- **The physical outputs of the slot tower agree with its ideal outputs up to the failure
-bound** (Gottesman `arXiv:1310.2984v3`, Section 7, l.573: "a small probability of complete
-failure of the ancilla, plus local stochastic noise"). Let `b` bound the enumerator of the bad
-sets of the slot code at every rate `x ≥ 0`. Below `pairThreshold`, the fault paths on which the
-two families differ have probability at most the failure bound of `slotMagicPT_quality`. -/
-theorem slotMagicPT_agreeUpTo {b : ℝ → ℝ}
-    (hb : ∀ x, 0 ≤ x → A.mal.enumerator (fun _ => x) ≤ b x) :
-    (slotMagicPT C q A n).AgreeUpTo
-      (slotMeasured _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A)
-      ((slotMagicPT C q A n).ideal (cssPairInRho C (teleState (Clifford.tGate q))))
-      pairThreshold (fun p => Fintype.card (slotPrep C q A).circ.Loc *
-        (p * steane.levelRatio 1 p ^ (2 ^ n - 1)) + b (41 * p)) :=
-  PairTower.AgreeUpTo.of_fail (fail := slotFail C q A n)
-    (fun _ _ hF hf s' => slotMeasured_eq_ideal C q A n hF hf s')
-    (slotMagicPT_quality C q A n hb).fail_le
 
 end Tower
 
