@@ -48,9 +48,6 @@ open MagicRealize
 
 /-! ### Composition of the size bounds -/
 
--- SKEL unit=g10.lin_meas size=S route=the proof of polyBound_comp (Polylog) with the exponents
---   24 and 4 (the constant c = 5 + 2 log (32 (K₂ + 1)), log (2 + T' / (ε / 2)) ≤ c Λ for
---   Λ = log (2 + T / ε), using 1 ≤ T)
 /-- **The size bound of a compiled circuit in time steps**: if a circuit of `T ≥ 1` locations is
 replaced by a word in time steps of size `T' ≤ K₂ T log (2 + T / (ε / 2)) ^ 4`, a bound
 `K₁ T' log (2 + T' / (ε / 2)) ^ 24` is a bound `K T log (2 + T / ε) ^ 28`. -/
@@ -58,7 +55,60 @@ theorem polyBound_comp_lin {K₁ K₂ : ℝ} (h₁ : 0 ≤ K₁) (h₂ : 0 ≤ K
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (T T' : ℕ) {ε : ℝ}, 0 < T → 0 < ε →
       (T' : ℝ) ≤ polyBound K₂ 4 T (ε / 2) →
       polyBound K₁ 24 T' (ε / 2) ≤ polyBound K 28 T ε := by
-  sorry
+  set c : ℝ := 5 + 2 * Real.log (32 * (K₂ + 1)) with hc
+  have hlc : 0 ≤ Real.log (32 * (K₂ + 1)) := Real.log_nonneg (by linarith)
+  have hc0 : 0 ≤ c := by positivity
+  refine ⟨K₁ * (16 * (K₂ + 1)) * c ^ 24, by positivity, ?_⟩
+  intro T T' ε hT hε hN
+  unfold polyBound at hN ⊢
+  have hn : (0 : ℝ) ≤ T := Nat.cast_nonneg T
+  set Λ := Real.log (2 + T / ε) with hΛ
+  have hTε : 0 ≤ (T : ℝ) / ε := by positivity
+  have hΛ2 : Real.log 2 ≤ Λ := Real.log_le_log (by norm_num) (by linarith)
+  have hl2 := Real.log_two_gt_d9
+  have hΛh : 1 / 2 ≤ Λ := by linarith
+  have hΛ0 : 0 < Λ := by linarith
+  have hΛ4 : 1 ≤ 16 * Λ ^ 4 := by
+    have := pow_le_pow_left₀ (by norm_num) hΛh 4
+    norm_num at this
+    linarith
+  have h1 : Real.log (2 + T / (ε / 2)) ≤ 2 * Λ := by
+    have hle : 2 + T / (ε / 2) ≤ 2 * (2 + T / ε) := by
+      have : (T : ℝ) / (ε / 2) = 2 * (T / ε) := by field_simp
+      linarith
+    calc _ ≤ Real.log (2 * (2 + T / ε)) := Real.log_le_log (by positivity) hle
+      _ = Real.log 2 + Λ := Real.log_mul (by norm_num) (by positivity)
+      _ ≤ 2 * Λ := by linarith
+  have h1' : Real.log (2 + T / (ε / 2)) ^ 4 ≤ (2 * Λ) ^ 4 :=
+    pow_le_pow_left₀ (Real.log_nonneg (by linarith [show 0 ≤ (T : ℝ) / (ε / 2) by positivity]))
+      h1 4
+  have hN' : (T' : ℝ) ≤ 16 * (K₂ + 1) * T * Λ ^ 4 := by
+    have := mul_le_mul_of_nonneg_left h1' (show 0 ≤ K₂ * T by positivity)
+    nlinarith [mul_nonneg hn (pow_pos hΛ0 4).le]
+  have hB : 1 ≤ 16 * (K₂ + 1) * Λ ^ 4 := by nlinarith
+  have h2 : 2 + T' / (ε / 2) ≤ 32 * (K₂ + 1) * Λ ^ 4 * (2 + T / ε) := by
+    have e1 : (T' : ℝ) / (ε / 2) = 2 * (T' / ε) := by field_simp
+    have e2 : (T' : ℝ) / ε ≤ 16 * (K₂ + 1) * Λ ^ 4 * (T / ε) := by
+      rw [mul_div_assoc']
+      exact div_le_div_of_nonneg_right (by linarith) hε.le
+    nlinarith
+  have hpos : 0 < 2 + (T' : ℝ) / (ε / 2) := by positivity
+  have h3 : Real.log (2 + T' / (ε / 2)) ≤ c * Λ := by
+    have hlΛ := Real.log_le_sub_one_of_pos hΛ0
+    calc _ ≤ Real.log (32 * (K₂ + 1) * Λ ^ 4 * (2 + T / ε)) := Real.log_le_log hpos h2
+      _ = Real.log (32 * (K₂ + 1)) + 4 * Real.log Λ + Λ := by
+        rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity)
+          (by positivity), Real.log_pow]
+        push_cast
+        ring
+      _ ≤ c * Λ := by nlinarith
+  have hL0 : 0 ≤ Real.log (2 + T' / (ε / 2)) :=
+    Real.log_nonneg (by linarith [show 0 ≤ (T' : ℝ) / (ε / 2) by positivity])
+  have h4 : Real.log (2 + T' / (ε / 2)) ^ 24 ≤ (c * Λ) ^ 24 := pow_le_pow_left₀ hL0 h3 24
+  calc K₁ * T' * Real.log (2 + T' / (ε / 2)) ^ 24
+      ≤ K₁ * (16 * (K₂ + 1) * T * Λ ^ 4) * (c * Λ) ^ 24 :=
+        mul_le_mul (mul_le_mul_of_nonneg_left hN' h₁) h4 (pow_nonneg hL0 24) (by positivity)
+    _ = _ := by ring
 
 /-! ### Circuits in time steps over a gate set -/
 
@@ -133,26 +183,31 @@ every qubit and record slot between two steps using it. -/
 def LCircuit.size [Fintype ι] [Fintype R] (c : LCircuit κ lam ι R) : ℕ :=
   sizeT MInstr.foot c.layers
 
--- SKEL unit=g10.lin_meas size=S route=cases a; gate: univ over κ g ⊕ lam g mapped by
---   e.sumMap s is the disjSum of the images (Finset.ext, mem_disjSum, Sum.forall); meas: univ
---   over Unit ⊕ Unit gives {inl q, inr s}
 /-- **The deferred instruction acts on the footprint of the instruction.** -/
 theorem gFoot_defer (a : MInstr κ lam ι R) : gFoot (defer a) = a.foot := by
-  sorry
+  cases a with
+  | gate g e s =>
+    change (univ : Finset (κ g ⊕ lam g)).map (e.sumMap s) = _
+    ext (i | r) <;> simp [MInstr.foot]
+  | meas q s =>
+    change (univ : Finset (Unit ⊕ Unit)).map ((unitEmb q).sumMap (unitEmb s)) = _
+    ext (i | r) <;> simp [MInstr.foot, eq_comm]
 
--- SKEL unit=g10.lin_meas size=S route=length of map, List.flatten_map / List.map_flatten;
---   stepsOn: getD of map (List.getD_map with the default [] = map f []), List.exists_mem_map;
---   waitsOn and the sum follow by congr
 /-- **Relabelling the instructions keeps the number of locations.** -/
 theorem sizeT_map {α β V : Type} [Fintype V] [DecidableEq V] (f : α → β) (foot : β → Finset V)
     (c : List (List α)) : sizeT foot (c.map (List.map f)) = sizeT (foot ∘ f) c := by
-  sorry
+  have hs : ∀ q, stepsOn foot (c.map (List.map f)) q = stepsOn (foot ∘ f) c q := fun q => by
+    ext t
+    have hg : (c.map (List.map f)).getD t [] = (c.getD t []).map f := by
+      rw [← List.getD_map c [] (List.map f), List.map_nil]
+    simp only [stepsOn, Finset.mem_filter, Finset.mem_range, List.length_map, hg]
+    simp
+  simp only [sizeT, waitsOn, hs, List.length_map, ← List.map_flatten]
 
--- SKEL unit=g10.lin_meas size=S route=List.forall_mem_map, List.pairwise_map
 /-- **Relabelling the instructions keeps the steps disjoint.** -/
 theorem layersDisj_map {α β V : Type} (f : α → β) (foot : β → Finset V) (c : List (List α)) :
     LayersDisj foot (c.map (List.map f)) ↔ LayersDisj (foot ∘ f) c := by
-  sorry
+  simp [LayersDisj, List.pairwise_map]
 
 end Meas
 
