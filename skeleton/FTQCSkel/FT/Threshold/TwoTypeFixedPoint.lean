@@ -63,7 +63,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 31 March 2026), Theorem 14.7 and eq. (14.61) (pp. 272–273), Section 13.5, Section 14.7.6.
 -/
 
-open Finset
+open Finset Filter Topology
 
 namespace MalignantEnumerator
 
@@ -264,19 +264,75 @@ theorem le_twoThreshold_of_mem {p : ℝ} (hp : p ∈ twoSolSet M t A N Md td Ad)
     p ≤ twoThreshold M t A N Md td Ad :=
   le_csSup ⟨fixedThreshold M t A, fun _ hq => hq.2.1.le⟩ hp
 
--- SKEL unit=g14.u147_twotype size=S route=small p: θ ≤ 1/2
 /-- **The two-type threshold is positive** for codes correcting at least one error. -/
 theorem twoThreshold_pos (hM : ∀ r, 0 ≤ M r) (ht : 1 ≤ t) (hN : 0 ≤ N)
     (hMd : ∀ r, 0 ≤ Md r) (htd : 1 ≤ td) : 0 < twoThreshold M t A N Md td Ad := by
-  sorry
+  set a := fixedThreshold M t A
+  set b := fixedThreshold Md td Ad
+  set S := ∑ r ∈ Icc (t + 1) A, M r
+  have ha : 0 < a := fixedThreshold_pos hM ht
+  have hb : 0 < b := fixedThreshold_pos hMd htd
+  have hS : 0 ≤ S := sum_nonneg fun r _ => hM r
+  set p := min (a / 2) (min (1 / (2 * (S + 1))) (b / (2 * (2 * N + 3))))
+  have hp0 : 0 < p := lt_min (by positivity) (lt_min (by positivity) (by positivity))
+  have hpa : p < a := (min_le_left _ _).trans_lt (by linarith)
+  have hp1 : p ≤ 1 := hpa.le.trans (fixedThreshold_le_one hM ht)
+  have hpS : S * p ≤ 1 / 2 := by
+    calc S * p ≤ S * (1 / (2 * (S + 1))) :=
+          mul_le_mul_of_nonneg_left ((min_le_right _ _).trans (min_le_left _ _)) hS
+      _ ≤ 1 / 2 := by rw [mul_one_div, div_le_iff₀ (by positivity)]; linarith
+  have hpb : p * (2 * (2 * N + 3)) ≤ b :=
+    (le_div_iff₀ (by positivity)).mp ((min_le_right _ _).trans (min_le_right _ _))
+  have hθ : ratio M t A p ≤ 1 / 2 := by
+    rw [ratio, div_le_iff₀ hp0]
+    calc poly M t A p ≤ S * p ^ (t + 1) := poly_le_sum_mul_pow hM hp0.le hp1
+      _ ≤ S * p ^ 2 := mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hp0.le hp1 (by omega)) hS
+      _ = (S * p) * p := by ring
+      _ ≤ 1 / 2 * p := mul_le_mul_of_nonneg_right hpS hp0.le
+  have hinj : injLimit M t A N p < b := by
+    have hdiv : (N + 1) / (1 - ratio M t A p) ≤ 2 * (N + 1) := by
+      rw [div_le_iff₀ (by linarith)]
+      nlinarith
+    calc injLimit M t A N p ≤ p * (1 + 2 * (N + 1)) := by unfold injLimit; gcongr
+      _ < b := by nlinarith
+  exact hp0.trans_le (le_twoThreshold_of_mem ⟨hp0, hpa, hinj⟩)
 
--- SKEL unit=g14.u147_twotype size=M route=monotone + continuous injLimit
+/-- The bound on the injection rate is nondecreasing below the threshold of (14.61). -/
+theorem injLimit_le_injLimit (hM : ∀ r, 0 ≤ M r) (ht : 1 ≤ t) (hN : 0 ≤ N) {p q : ℝ}
+    (hp : 0 < p) (hpq : p ≤ q) (hq : q < fixedThreshold M t A) :
+    injLimit M t A N p ≤ injLimit M t A N q := by
+  have hθ := ratio_le_ratio (t := t) (A := A) hM hp hpq
+  have hθq := ratio_lt_one hM ht (hp.le.trans hpq) hq
+  unfold injLimit
+  gcongr
+  · exact add_nonneg zero_le_one (div_nonneg (by linarith) (by linarith))
+  · linarith
+
 /-- **The rates below the two-type threshold** are exactly the solutions of both conditions:
 for `0 < p`, `p` lies below the two-type threshold if and only if it lies below the threshold of
 (14.61) for `M` and the injection bound `injLimit p` lies below the threshold of (14.61) for the
 distillation counts `Md`. -/
 theorem lt_twoThreshold_iff (hM : ∀ r, 0 ≤ M r) (ht : 1 ≤ t) (hN : 0 ≤ N) {p : ℝ} (hp : 0 < p) :
     p < twoThreshold M t A N Md td Ad ↔ p ∈ twoSolSet M t A N Md td Ad := by
-  sorry
+  constructor
+  · intro hpT
+    rcases (twoSolSet M t A N Md td Ad).eq_empty_or_nonempty with h | hne
+    · rw [twoThreshold, h, Real.sSup_empty] at hpT
+      exact absurd hpT hp.not_gt
+    obtain ⟨q, ⟨-, hqa, hqb⟩, hpq⟩ := exists_lt_of_lt_csSup hne hpT
+    exact ⟨hp, hpq.trans hqa, (injLimit_le_injLimit hM ht hN hp hpq.le hqa).trans_lt hqb⟩
+  · rintro ⟨-, hpa, hpb⟩
+    have hθ1 : 1 - ratio M t A p ≠ 0 := (sub_pos.2 (ratio_lt_one hM ht hp.le hpa)).ne'
+    have hcont : ContinuousAt (injLimit M t A N) p := by
+      unfold injLimit ratio
+      exact continuousAt_id.mul (continuousAt_const.add (continuousAt_const.div₀
+        (continuousAt_const.sub ((continuous_poly M t A).continuousAt.div₀ continuousAt_id
+          hp.ne')) hθ1))
+    have hev : ∀ᶠ q in 𝓝 p, q < fixedThreshold M t A ∧
+        injLimit M t A N q < fixedThreshold Md td Ad :=
+      (eventually_lt_nhds hpa).and (hcont.eventually_lt continuousAt_const hpb)
+    obtain ⟨q, ⟨hqa, hqb⟩, hpq⟩ :=
+      ((hev.filter_mono (nhdsWithin_le_nhds (s := Set.Ioi p))).and self_mem_nhdsWithin).exists
+    exact hpq.trans_le (le_twoThreshold_of_mem ⟨hp.trans hpq, hqa, hqb⟩)
 
 end MalignantEnumerator
