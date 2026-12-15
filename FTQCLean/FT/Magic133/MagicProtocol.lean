@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Magic133.MagicDistill
+import FTQCLean.FT.Magic133.MagicDistill
 
 /-!
 # Theorem 13.3 with every ancilla prepared by a gadget

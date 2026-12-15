@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Ancilla.ShorState
+import FTQCLean.FT.Ancilla.VectorAncilla
 import FTQCLean.FT.VerifiedCatChain
 
 /-!
@@ -223,14 +224,6 @@ theorem toSymp_list_prod_eq_sum (l : List (Pauli Q)) :
   induction l with
   | nil => simp
   | cons P l ih => rw [List.prod_cons, GenPauli.toSymp_mul, ih, List.map_cons, List.sum_cons]
-
-omit [DecidableEq Q] in
-/-- The symplectic vector of the product of a layer of Pauli operators is the sum of their
-vectors. -/
-theorem toSymp_lprod_eq_sum {L : Type*} [Fintype L] (P : L → Pauli Q) :
-    (lprod P).toSymp = ∑ l, (P l).toSymp := by
-  rw [lprod, toSymp_list_prod_eq_sum, List.map_ofFn, List.sum_ofFn]
-  exact (Fintype.equivFin L).symm.sum_comp (fun l => (P l).toSymp)
 
 /-- A Pauli operator is a phase times the product of its factors on the qubits. -/
 theorem exists_toMatrix_eq_smul_lprod_siteP (E : Pauli Q) :

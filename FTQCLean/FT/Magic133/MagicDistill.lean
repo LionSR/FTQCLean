@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Magic133.VerGadgets
-import FTQCSkel.FT.Magic133.MagicFrame
+import FTQCLean.FT.Magic133.VerGadgets
+import FTQCLean.FT.Magic133.MagicFrame
 import FTQCLean.FT.Distill134.Stabilizer
 import FTQCLean.FT.Distill134.Iterate
 
@@ -13,7 +13,7 @@ import FTQCLean.FT.Distill134.Iterate
 
 Protocol 13.4 (`FTQCLean.FT.Distill134`) for a code with one logical qubit, run with an arbitrary
 kit of fault-tolerant Clifford gadgets (`Kit`), and instantiated with the gadgets of
-`FTQCSkel.FT.Magic133.VerGadgets`, whose ancillas are prepared from verified cat states
+`FTQCLean.FT.Magic133.VerGadgets`, whose ancillas are prepared from verified cat states
 (`verKit`). A branch of the distillation gadget is a tree of rounds (`KTree`) whose leaves are
 branches of the encoding of `|T⟩` of step 1: the fault-free branch outputs the encoded `|T⟩`, a
 branch with a fault outputs an arbitrary state and is charged one fault. Run in the code of the

@@ -1177,3 +1177,8 @@ import FTQCLean.FT.SurfaceUniversal.HadAncillaGadgets
 import FTQCLean.FT.SurfaceUniversal.HadGadget
 import FTQCLean.FT.SurfaceUniversal.HadLogic
 import FTQCLean.FT.SurfaceUniversal.HadThreshold
+import FTQCLean.FT.Magic133.MagicDistill
+import FTQCLean.FT.Magic133.MagicFrame
+import FTQCLean.FT.Magic133.MagicProtocol
+import FTQCLean.FT.Magic133.VerGadgets
+import FTQCLean.FT.Magic133.VerShorState
