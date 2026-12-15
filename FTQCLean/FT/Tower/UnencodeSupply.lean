@@ -30,7 +30,7 @@ turns the first into the second:
 The joint law of the injected regions with the faults of the circuit is the subject of
 `FTQCLean/FT/Noise/JointLaw.lean`; for it the enumerator bound of the bad families of the
 unencoding gadget of the Steane tower is `Steane.enumerator_towerGadget_bad_le`
-(`FTQCLean/FT/SingleShotPairTower.lean`).
+(`FTQCLean/FT/Tower/Steane/WaitTower.lean`).
 
 **Scope restriction (frame level; representative modulo `Sp`):** the injected error is the
 representative, not the residual itself: the two differ by an element of the stabilizer
