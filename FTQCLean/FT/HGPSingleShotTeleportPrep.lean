@@ -47,6 +47,9 @@ errors of the initial pairs are at the start of the first gate the initial error
 
 * `SingleShotCSS.teleChain_frame_init_of_not_fail`: a run whose representatives do not fail is
   correct up to carried defects, with the initial errors of the prepared pairs.
+* `SingleShotCSS.teleInitGoodAll_of_not_fail`: a sample on which every tower leaves an error
+  supported in its bad region modulo its subspace, and the block circuit with the injected
+  representatives does not fail, is in the good event `TeleInitGoodAll`.
 * `SingleShotCSS.TeleTowerBound.teleChain_initAll`: the probability of leaving the good event
   `TeleInitGoodAll` is at most `ε`, for towers of any preparations fit for a tower
   (`FTQCLean.Tower.OutCirc.IsTowerPrep`); `SingleShotCSS.TeleTowerBound.teleChain_init` is the
