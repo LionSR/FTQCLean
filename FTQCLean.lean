@@ -1182,3 +1182,13 @@ import FTQCLean.FT.Magic133.MagicFrame
 import FTQCLean.FT.Magic133.MagicProtocol
 import FTQCLean.FT.Magic133.VerGadgets
 import FTQCLean.FT.Magic133.VerShorState
+import FTQCLean.FT.Universal.CrBook
+import FTQCLean.FT.Universal.CrBorn
+import FTQCLean.FT.Universal.CrBranch
+import FTQCLean.FT.Universal.CrCirc
+import FTQCLean.FT.Universal.CrCompLaw
+import FTQCLean.FT.Universal.CrCompSched
+import FTQCLean.FT.Universal.CrFinal
+import FTQCLean.FT.Universal.CrModel
+import FTQCLean.FT.Universal.CrSched
+import FTQCLean.FT.Universal.CrWord

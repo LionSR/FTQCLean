@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Universal.CrBook
-import FTQCSkel.FT.Universal.CrCompSched
-import FTQCSkel.FT.Universal.CrCompLaw
+import FTQCLean.FT.Universal.CrBook
+import FTQCLean.FT.Universal.CrCompSched
+import FTQCLean.FT.Universal.CrCompLaw
 import FTQCLean.FT.Universal.LinMeas
 
 /-!

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Universal.CrModel
+import FTQCLean.FT.Universal.CrModel
 import FTQCLean.Clifford.Matrix.Generation
 
 /-!
@@ -70,19 +70,6 @@ noncomputable def cIdealB (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) 
 /-! ### Global phases on the branches -/
 
 section Phase
-
-omit [Fintype R] in
-/-- **A step commutes with a global phase** of the branches. -/
-theorem bStep_smul (a : BStep ι R) (z : ℂ) (Ψ : (R → F2) → (ι → F2) → ℂ) :
-    bStep a (z • Ψ) = z • bStep a Ψ := by
-  cases a with
-  | unit U =>
-    funext ρ
-    simp only [bStep, Pi.smul_apply, Matrix.mulVec_smul]
-  | meas q s =>
-    funext ρ x
-    simp only [bStep, Pi.smul_apply, smul_eq_mul]
-    split_ifs <;> simp
 
 omit [Fintype R] in
 /-- **A list of steps commutes with a global phase** of the branches. -/
