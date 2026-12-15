@@ -829,14 +829,41 @@ tower prepares and delivers and keeps its quality
 \leanid{FTQCLean.Tower.PairTower.Delivers.withOrder},
 \leanid{FTQCLean.Tower.PairTower.Quality.withOrder}), with a schedule of the same depth that is
 wait complete when that of the tower is (\leanid{FTQCLean.Tower.PairTower.depth_withOrder},
-\leanid{FTQCLean.Tower.PairTower.isWaitComplete_withOrder}). This reduces the restriction without
-removing it: the circuit read in the order of its schedule is still read one location after the
-other, and there is no semantics of a layer of parallel locations to compare with; the faults are
-fixed Pauli operators, not chosen from earlier outcomes; the statements concern the towers only,
-not the engine that consumes their outputs; and the statements on the protocol use the towers in
-the order of their circuits, not the towers read in the order of their schedules. Documented in
-\texttt{FTQCLean/FT/Tower/Sched.lean}, \texttt{FTQCLean/FT/Tower/SchedOrder.lean} and
-\texttt{FTQCLean/FT/Tower/SchedOrderLaw.lean}.
+\leanid{FTQCLean.Tower.PairTower.isWaitComplete_withOrder}); along the order of the circuit of
+the layered tower the time steps of its schedule do not decrease
+(\leanid{FTQCLean.Tower.PairTower.pairwise_time_layered}).
+
+The law of the composite circuit does not depend on the order in which a tower reads locations on
+disjoint qubits: the law of the engine fed by a menu of towers reads a tower only through its
+locations, qubits, supports, tracking rule and family of outputs
+(\leanid{SingleShotBlocks.Phys.Spec.towerLawM_withOrder}), and it reads the family of outputs only
+at faults acting on the qubits of their own locations
+(\leanid{SingleShotBlocks.Phys.Spec.towerLawM_congr_outs}); with the faulted output states as
+outputs, the law of a menu is the law of its layered menu
+(\leanid{SingleShotBlocks.Phys.Spec.towerLawM_layered_towerOut}). For the law of the statement with
+measured slots, the law with the outputs of the menu equals the law of the composite in which
+every tower of the menu is read in nondecreasing time step of its own schedule, with the same time
+steps, every Steane tower outputting the faulted output state of its layered circuit
+(\leanid{SingleShotCSS.CSSProtocol.menuOuts_castAdd_eq_towerOut_layered},
+\leanid{SingleShotCSS.CSSProtocol.menuOuts_natAdd_eq_towerOut_layered},
+\leanid{SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_layered}). At a slot tower the output
+stays the raw slot output, a formula in the faulted output state of the head Steane tower; this
+formula is the same with the head read in any order that exchanges only locations on disjoint
+qubits (\leanid{FTQCLean.Tower.slotMeasuredRaw_withOrder},
+\leanid{FTQCLean.Tower.slotOutRaw_withOrder}).
+
+This reduces the restriction without removing it. A layered circuit is still read one location
+after the other; the locations of one time step act on disjoint qubits, but there is no semantics
+of a layer of parallel locations to compare with. The measurement of the slots of a slot tower is
+a formula on the output of its head, not an operation of its circuit, and the identity for the raw
+slot output concerns the head only. The time steps of the engine, against its sequential
+semantics, remain data, and so does the interleaving of the towers with the engine, which meets a
+tower only through its output at the injection. The faults are fixed Pauli operators on the qubits
+of their own locations, not chosen from earlier outcomes; the identities of the output states are
+false for arbitrary faults. Documented in \texttt{FTQCLean/FT/Tower/Sched.lean},
+\texttt{FTQCLean/FT/Tower/SchedOrder.lean}, \texttt{FTQCLean/FT/Tower/SchedOrderLaw.lean},
+\texttt{FTQCLean/FT/HGPSingleShotTowerLawOrder.lean} and
+\texttt{FTQCLean/FT/HGPSingleShotCliffordTLayered.lean}.
 
 \textbf{Scope restriction (sequential rectangles).} Inside each rectangle of the concatenated code
 and inside each copy of the decoding gadget the schedule is sequential, every location with a time
@@ -921,8 +948,9 @@ $\mathrm{badConst}=5\cdot\mathrm{steaneBadConst}$, which the Steane towers meet 
 the end theorem for a family of towers takes them.
 
 Against Theorem~1 of~\cite{G14} (lines 139--154), these statements give the order of its
-quantifiers (a threshold depending on $\eta$ and the code family only, the constants and the size
-$k_0$ chosen after $\varepsilon$ and the polynomial budget of the circuit), at most $\eta k/R$
+quantifiers (a threshold depending on $\eta$ and the code family only; the constants of the size,
+time and location bounds chosen after the polynomial budget of the circuit but before
+$\varepsilon$; the size $k_0$ chosen after $\varepsilon$), at most $\eta k/R$
 physical qubits in the blocks, every Clifford+$T$ circuit on a register of at least $k$ logical
 qubits or on exactly $k$ qubits with $|0\rangle$ or $|+\rangle$ inputs and $Z$ or $X$ read-outs,
 and a location count of $k$ times a polylogarithm per gate. They do not give the distance
@@ -1236,7 +1264,8 @@ $N\le K_0(\lfloor\log_2W\rfloor+1)^2$ and $15^\ell\le(2^\ell)^4$ is polylogarith
 threshold $p_T=\min(p_{T,0},\mathrm{pairThreshold},\mathrm{slotThreshold})>0$, with $p_{T,0}$
 the threshold of the
 end theorem up to failure, depending on $\eta$ and the code family only, and for every $\beta_t$
-and every $\varepsilon>0$ constants $C$, $C'$, $K_0$, $W_0$ such that for every $W\ge W_0$ the
+constants $C$, $C'$, $K_0$ and then, for every $\varepsilon>0$, a threshold size $W_0$ such that
+for every $W\ge W_0$ the
 protocol of every Clifford+$T$ circuit within the budget $16|C_t|+2+N_p\le W^{\beta_t}$ meets the
 structural properties and guarantees of the protocol and of its branches at $\varepsilon$, the
 resource bounds of the menu, a schedule of every tower of the menu that is wait complete for its
@@ -1272,7 +1301,8 @@ $(N+1)^3$ separately, bounding $(m+1)^3$ by $8(N+1)^3X^{12}$, and dominates the 
 uniformly in $N$ only from $e-6=31$, so that the six powers of $\log W$ that $(N+1)^3$ contributes
 are counted on top of the $31$. Its form indexed by the number $k$ of logical qubits, on a
 register of at least $k$ logical qubits, with the horizon and location constants
-$C(\lfloor\log_2k\rfloor+1)^{38}$ and $C'k(\lfloor\log_2k\rfloor+1)^{38}$
+$C(\lfloor\log_2k\rfloor+1)^{38}$ and $C'k(\lfloor\log_2k\rfloor+1)^{38}$, the constants $C$,
+$C'$ chosen before $\varepsilon$ and a threshold size $k_0$ after it
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card}), its
 form on exactly $k$ qubits, every qubit prepared in $|0\rangle$ or $|+\rangle$ and read in the $Z$
 or the $X$ basis
@@ -1296,7 +1326,10 @@ location count below).
 
 \textbf{Scope restriction (magic pairs from measured slots).} The statement with measured slots
 gives the distance $\varepsilon$ for Clifford+$T$ circuits, with the order of quantifiers of
-Theorem~1 of~\cite{G14} (lines 139--154). This is not Theorem~1 of the source. Its restrictions, recorded
+Theorem~1 of~\cite{G14} (lines 139--154) for the threshold and the threshold size, and with the
+constants $C$, $C'$, $K_0$ of the size, time and location bounds chosen before $\varepsilon$, so
+that these bounds hold with the same constants for every $\varepsilon$ and every $W\ge
+W_0(\varepsilon)$. This is not Theorem~1 of the source. Its restrictions, recorded
 on the module docstrings of \texttt{FTQCLean/FT/HGPSingleShotCliffordTVanishing.lean}, of
 \texttt{FTQCLean/FT/HGPSingleShotCliffordTVanishingCard.lean} for its forms and, for the slot
 measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasureRaw.lean}, are the following conventions.
@@ -1348,15 +1381,26 @@ measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasureRaw.lean}, are the followi
   composite law that is a probability law and whose logical outcomes are within $\varepsilon$ of
   the ideal law; it is the statement above at the conditional law of the joint law given the
   fault set (\leanid{condKernel_nonneg}, \leanid{sum_condKernel}).
-\item The failure of a slot tower is counted twice, the towers meet the tower budget at the
-  exponent $37$ where the size of a slot tower is of order $(\log W)^{31}$, and the protocol runs
-  at the exponent $38$. Neither restricts the hypotheses; both weaken the constants.
+\item The towers meet the tower budget at the exponent $37$ where the size of a slot tower is of
+  order $(\log W)^{31}$, and the protocol runs at the exponent $38$. This does not restrict the
+  hypotheses; it weakens the exponent of the time and location bounds.
+\item The constants $C$, $C'$, $K_0$ do not depend on $\varepsilon$, but the bounds are not of
+  the form of the last paragraph of Theorem~1 (lines 152--153): ``the fault-tolerant simulation
+  uses $O( f(k) T(2k^{\alpha'}) k^{\alpha'}/(\eta - 1) + f(k) k^{\alpha'} \mathrm{polylog}
+  (k/\epsilon))$ total physical locations and classical computation with depth $O(h(2k^{\alpha'})
+  + \log \log(k/\epsilon))$ per logical time step''. The dependence on $\varepsilon$ sits in the
+  threshold size $W_0(\varepsilon)$ (or $k_0(\varepsilon)$ in the forms indexed by $k$), which
+  is not explicit; the level of the towers, $\mathrm{towerLevel}(\beta_t,W)$, is not adapted to
+  $\varepsilon$; and the classical depth is not formalised.
 \item The restrictions of the statement for the law of the composite circuit that do not concern
   the towers of the junction apply: the Pauli frames of the towers applied as a shift of the
   record read by the controller, the outputs of the towers taken as the qubits of the blocks,
   sequential gates, bare syndrome ancillas, classical computation in zero time, and hypergraph
   product codes with the single-shot small-set-flip decoder.
 \end{enumerate}
+The failure of a slot tower is counted twice inside the proof (the bound
+$\varepsilon/2+2n_T\varphi(p)$ above); this concerns the constants of the proof only, is not
+visible in the statement, and is not a restriction of it.
 
 \textbf{Scope restriction (supplied magic states).} The statement for Clifford+T circuits is
 conditional on the supply hypothesis; it is not the universality at constant overhead of
@@ -1490,10 +1534,12 @@ gates, which the protocol performs as well (lines 434 and 680--682); it gives ab
 $k^{\alpha'}(T(2k^{\alpha'})+\mathrm{polylog}(kf(k)/\varepsilon))$ locations per gate, smaller
 than the Lean bound by a factor $k^{1-\alpha'}$ up to polylogarithms, but not a count of every
 location of the protocol. The Lean count includes every block and every data qubit at every time
-step. In its dependence on $\varepsilon$ the Lean bound is weaker: the constants $C$, $C'$ are
-chosen after $\varepsilon$, so the factor $\mathrm{polylog}(k/\varepsilon)$ has no explicit
-counterpart. Classical computation takes no time step, and the classical depth
-$O(h(2k^{\alpha'})+\log\log(k/\varepsilon))$ is not formalised.
+step. In its dependence on $\varepsilon$ the Lean bound has a different form: the constants $C$,
+$C'$ are chosen before $\varepsilon$, and the bounds hold with them for every $\varepsilon$ and
+every $k\ge k_0(\varepsilon)$; the factor $\mathrm{polylog}(k/\varepsilon)$ of lines 152--153 has
+no counterpart, since the threshold size $k_0(\varepsilon)$ is not explicit and the level of the
+towers is not adapted to $\varepsilon$. Classical computation takes no time step, and the
+classical depth $O(h(2k^{\alpha'})+\log\log(k/\varepsilon))$ is not formalised.
 
 \section{Elimination}
 
@@ -1532,20 +1578,36 @@ $T$ gate; what remains there is listed in its scope restriction: the slot measur
 as wait locations with Pauli faults before them and bases chosen in zero time; the class bit at
 a placeholder location, computed from the raw outcomes in zero time; an adversary whose law of
 the tower faults does not read the records of the towers, which excludes only adversaries beyond
-one joint law of Pauli faults; both candidate towers running, in parallel; the
-failure of a tower counted twice; the schedules of the towers given as data on the sequential
-semantics of a circuit: the reading in the order of a schedule is proved to give the same laws
-for fixed Pauli faults on the qubits of their locations, but there is no semantics of parallel
-layers and the protocol does not use the towers read in that order; one gate per time
+one joint law of Pauli faults; both candidate towers running, in parallel; the schedules of the
+towers given as data on the sequential semantics of a circuit: the law of the composite circuit
+is proved to be the law of the towers read in nondecreasing time step of their schedules, for
+fixed Pauli faults on the qubits of their own locations, but there is no semantics of parallel
+layers, the slot measurements are a formula on the output of the head Steane tower, and the time
+steps of the engine and the interleaving of the towers with the engine remain data; one gate per time
 step inside a rectangle at level $0$, which makes the padding constant far from optimal; the
 qubits other than the outputs discarded at their last location; the output qubits of a tower
 identified with the qubits of its receiving blocks, with no transfer location, and the receiving
 blocks counted before the injection of their pairs; and the sequential schedule of the
 towers of the junction;
 tracked in LionSR/FTQCLean\#169. What remains for the time and location
-count: an explicit dependence of $C$ and $C'$ on $\varepsilon$, by carrying $\varepsilon$
-through the tower level and the constants instead of choosing them after it, and a count of the
+count: the constants $C$, $C'$, $K_0$ no longer depend on $\varepsilon$, but the form
+$\mathrm{polylog}(k/\varepsilon)$ of lines 152--153 needs an explicit threshold size
+$W_0(\varepsilon)$, by carrying $\varepsilon$ through the tower level; and a count of the
 classical depth.
+
+\paragraph{Open: families of codes other than hypergraph products.} A read-only reading of the
+code, not checked by compilation and not verified otherwise, suggests the following. The product
+structure of $\mathrm{hgp}(H,H)$ is used in three ways: the $Z$ sector is obtained from the $X$
+sector by the symmetry exchanging the two factors; the number of checks is bounded by the number
+of qubits; and the degrees of the checks and qubits are bounded through the factors. Replacing
+these by hypotheses would give the statements for LDPC CSS families with the single-shot
+good-flip property on both sectors, at an estimated cost of eleven to fourteen units of work. Such
+statements would still not have the hypotheses of item~4 of Theorem~1 (line~147): the source
+assumes ``error correction is done by measuring the error syndrome a polynomial number of times
+$T(n_i)$, followed by classical syndrome decoding which has depth $h(n_i)$'', while the library
+decodes after every round of syndrome measurement. Every family for which the library proves the
+single-shot good-flip property is a hypergraph product, so the known instances would remain
+hypergraph products.
 
 \begin{thebibliography}{3}
 \bibitem{G14}
