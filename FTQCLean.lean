@@ -274,6 +274,7 @@ import FTQCLean.FT.AharonovBenOr.PairedReadoutInstrument
 import FTQCLean.FT.AharonovBenOr.CoherentReadoutSupport
 import FTQCLean.FT.AharonovBenOr.NativeTerminalReadout
 import FTQCLean.FT.AharonovBenOr.NativePipelineReadout
+import FTQCLean.FT.AharonovBenOr.OwnedRecoveryChainReadout
 import FTQCLean.FT.AharonovBenOr.RecursivePolynomialReadout
 import FTQCLean.FT.Threshold.LogicalChoiCertificate
 import FTQCLean.FT.AharonovBenOr.OwnedRecoveryReduction
