@@ -183,11 +183,40 @@ def WeakCand (θ : Finset (NodeSlot R ch) × NodeRec R ch) (c : Fin 3) : Prop :=
 def NodeFails (θ : Finset (NodeSlot R ch) × NodeRec R ch) : Prop :=
   (∃ c, BadCand R ch θ c) ∨ ∀ c, WeakCand R ch θ c
 
--- SKEL unit=g17.src_node size=M route=sum the discarded words, R.complete, children complete
+/-- **A candidate is complete**: for every fault set the outputs of candidate `c` over the
+records of its round and of its children have total squared norm one. -/
+theorem cand_complete (F : Finset (NodeSlot R ch)) (c : Fin 3) :
+    ∑ x : R.Rec × ((j : J) → (ch c j).Rec), vecNormSq (R.out (roundSlots R ch F c) x.1
+      fun j => (ch c j).out (childSlots R ch F c j) (x.2 j)) = 1 := by
+  rw [Fintype.sum_prod_type, Finset.sum_comm]
+  refine (sum_congr rfl fun y _ => R.complete _ _ fun j => (ch c j).mem _ _).trans ?_
+  rw [← Fintype.prod_sum fun j z => vecNormSq ((ch c j).out (childSlots R ch F c j) z)]
+  exact prod_eq_one fun j _ => (ch c j).complete _
+
 /-- **A node is complete**: for every fault set its outputs have total squared norm one. -/
 theorem nodeOut_complete (F : Finset (NodeSlot R ch)) :
     ∑ r, vecNormSq (nodeOut R ch F r) = 1 := by
-  sorry
+  have hN : (0 : ℝ) < Fintype.card (SurfaceQubit m → F2) := Nat.cast_pos.2 Fintype.card_pos
+  have hsq : Complex.normSq (((Real.sqrt (Fintype.card (SurfaceQubit m → F2)) : ℝ) : ℂ)⁻¹) =
+      (Fintype.card (SurfaceQubit m → F2) : ℝ)⁻¹ := by
+    rw [Complex.normSq_inv, Complex.normSq_ofReal, Real.mul_self_sqrt hN.le]
+  let V (c : Fin 3) (x : R.Rec × ((j : J) → (ch c j).Rec)) : (SurfaceQubit m → F2) → ℂ :=
+    R.out (roundSlots R ch F c) x.1 fun j => (ch c j).out (childSlots R ch F c j) (x.2 j)
+  let s (a : (c : Fin 3) → R.Rec × ((j : J) → (ch c j).Rec)) : Fin 3 :=
+    selCand fun c => R.accept (a c).1
+  have hnode (a w) : vecNormSq (nodeOut R ch F (a, w)) =
+      (∏ c ∈ univ.erase (s a), Complex.normSq (V c (a c) (w c))) *
+        (Fintype.card (SurfaceQubit m → F2) : ℝ)⁻¹ * vecNormSq (V (s a) (a (s a))) := by
+    rw [nodeOut, vecNormSq_smul, Complex.normSq_mul, map_prod, hsq]
+    rfl
+  have ha (a) : ∑ w, vecNormSq (nodeOut R ch F (a, w)) = ∏ c, vecNormSq (V c (a c)) := by
+    simp_rw [hnode, ← Finset.sum_mul, sum_prod_erase_normSq (fun c => V c (a c)) (s a)]
+    rw [← Finset.prod_erase_mul _ _ (mem_univ (s a))]
+    field_simp
+  rw [Fintype.sum_prod_type]
+  simp_rw [ha]
+  rw [← Fintype.prod_sum fun c x => vecNormSq (V c x)]
+  exact prod_eq_one fun c _ => cand_complete R ch F c
 
 /-- **The law of a node**: unless the node fails, it delivers a multiple of the target. -/
 theorem nodeOut_law (F : Finset (NodeSlot R ch)) (r : NodeRec R ch)
