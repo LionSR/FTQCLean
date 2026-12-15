@@ -42,7 +42,6 @@ open QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonM
 
 universe u
 
--- SKEL unit=g15.dist_glue size=M route=as exists_wrongProbFF_distillW_le; igood_withCtrl
 /-- **The bad part of the model and of its read models** (Lemma 15.6 with the distillation
 bound). There are constants `a, b ≥ 1` with the following property. Take a model with
 feed-forward of the level `n` of the scheduled tower of the composite circuit. Assume:
@@ -75,7 +74,48 @@ theorem exists_bad_le : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
               (1 + malCost r (b * (4 * η +
                 (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ) *
                   (a * (2 * η)) ^ 2 ^ n))) ^ Fintype.card Rm - 1 := by
-  sorry
+  obtain ⟨a, b, ha, hb, hab⟩ := exists_rates_jpushW.{u}
+  refine ⟨a, b, ha, hb, ?_⟩
+  intro Out H _ _ _ Rm _ _ A M r n k Mh η hη hm h2η ha2 hN
+  set N₀ : ℝ := (Fintype.card (jlevelW (compMagic A M (Fac.depth r)) 0).B.L : ℝ)
+  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, Nat.cast_nonneg _⟩)
+  have h2η0 : 0 ≤ 2 * η := by positivity
+  have hg : IGood (compW A M (Fac.depth r)) (lvn A M (Fac.depth r) n) :=
+    (jgood_levelW _ n).igood isDensity_sigmaT
+  have key : ∀ Wt : Finset (lvn A M (Fac.depth r) n).B.L →
+      CoherentTower.Op (Cfg (lvn A M (Fac.depth r) n).B.L (lvn A M (Fac.depth r) n).B.Q) H,
+      IsLocallyBounded Wt (fun l => locCount Mh.cloc Mh.steps (some l) * η) →
+      ‖∑ Ω with ¬ goodW A M (Fac.depth r) n Ω, Wt Ω‖ ≤
+        (1 + N₀ * (a * (2 * η)) ^ 2 ^ n) ^ Fintype.card (comp A M (Fac.depth r)).C.L *
+          (1 + malCost r (b * (4 * η + N₀ * (a * (2 * η)) ^ 2 ^ n))) ^ Fintype.card Rm -
+            1 := by
+    intro Wt hWt
+    have hW : IsLocallyBounded Wt
+        (rate2 (jlevelW (compMagic A M (Fac.depth r)) n) (2 * η) (2 * η)) := by
+      refine isLocallyBounded_of_le hWt (fun l => by positivity) fun l => ?_
+      have e : rate2 (jlevelW (compMagic A M (Fac.depth r)) n) (2 * η) (2 * η) l = 2 * η := by
+        unfold rate2; split_ifs <;> rfl
+      rw [e]
+      exact mul_le_mul_of_nonneg_right (by exact_mod_cast hm l) hη0
+    have hP := hab (compMagic A M (Fac.depth r)) n Wt h2η0 h2η0 h2η ha2 hN hW
+    have hc : 0 ≤ N₀ * (a * (2 * η)) ^ 2 ^ n := by positivity
+    have hω : 0 ≤ b * (2 * η + 2 * η + N₀ * (a * (2 * η)) ^ 2 ^ n) := by positivity
+    have hB := norm_sum_malSet_le A M r hc hω hP
+    have e : 2 * η + 2 * η + N₀ * (a * (2 * η)) ^ 2 ^ n =
+        4 * η + N₀ * (a * (2 * η)) ^ 2 ^ n := by ring
+    rw [e] at hB
+    refine (congrArg norm ?_).trans_le hB
+    let dec : DecidablePred fun Φ : Finset (compW A M (Fac.depth r)).C.L =>
+        ∃ S ∈ malSet A M (Fac.depth r), S ⊆ Φ := fun Φ => inferInstance
+    refine Eq.trans ?_ (@sum_jpushW _ _ _ _ _ _ _ (compMagic A M (Fac.depth r)) n Wt
+      (fun Φ : Finset (compW A M (Fac.depth r)).C.L => ∃ S ∈ malSet A M (Fac.depth r), S ⊆ Φ)
+      dec).symm
+    exact sum_congr (@filter_congr _ (fun Ω => ¬ goodW A M (Fac.depth r) n Ω)
+      (fun Φ => ∃ S ∈ malSet A M (Fac.depth r), S ⊆ jbadToW (compMagic A M (Fac.depth r)) n Φ) _
+      (fun Φ => dec (jbadToW (compMagic A M (Fac.depth r)) n Φ)) _ fun Ω _ => not_not)
+      fun _ _ => rfl
+  exact ⟨key Mh.W (Mh.isLocallyBounded_W hg hη), fun g hc =>
+    key _ ((Mh.withCtrl g hc).isLocallyBounded_W (igood_withCtrl hg hc) hη)⟩
 
 /-- **The Hamiltonian model on the scheduled tower with distillation factories, with the
 statistical distance, at every number of rounds and every level.** There are constants
