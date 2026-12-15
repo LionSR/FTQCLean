@@ -66,7 +66,7 @@ def restrict (U : UnencodeGadget Λ O) (e : Λ ↪ Λ') (f : O' ↪ O) : Unencod
   bad_subset o g hg := by
     obtain ⟨S, hS, rfl⟩ := Finset.mem_map.1 hg
     exact Finset.map_subset_map.2 (U.bad_subset (f o) S hS)
-  disjoint o o' h := Finset.disjoint_map.2 (U.disjoint (f o) (f o') (f.injective.ne h))
+  disjoint o o' h := (Finset.disjoint_map e).2 (U.disjoint (f o) (f o') (f.injective.ne h))
 
 /-- The bad family of a carried gadget has the enumerator of the original one. -/
 theorem enumerator_bad_restrict (U : UnencodeGadget Λ O) (e : Λ ↪ Λ') (f : O' ↪ O) (o : O')
@@ -76,8 +76,8 @@ theorem enumerator_bad_restrict (U : UnencodeGadget Λ O) (e : Λ ↪ Λ') (f : 
 
 /-- **The bad region of a carried gadget**: `o` is in it exactly when `f o` is in the bad region
 of the original gadget for the locations that `e` sends into the fault path. -/
-theorem mem_region_restrict [DecidableEq Λ] [DecidableEq Λ'] [Fintype O] [DecidableEq O]
-    [Fintype O'] [DecidableEq O'] (U : UnencodeGadget Λ O) (e : Λ ↪ Λ') (f : O' ↪ O)
+theorem mem_region_restrict [DecidableEq Λ] [DecidableEq Λ'] [Fintype O] [Fintype O']
+    (U : UnencodeGadget Λ O) (e : Λ ↪ Λ') (f : O' ↪ O)
     (Φ : Finset Λ') (o : O') :
     o ∈ (U.restrict e f).region Φ ↔ f o ∈ U.region (Φ.preimage e e.injective.injOn) := by
   simp only [region, mem_filter, mem_univ, true_and, BadFamily.not_avoiding_iff]
@@ -176,11 +176,13 @@ theorem halves_of_mem_magicPairStab {v : Symp (Q ⊕ Q) F2} (hv : v ∈ magicPai
   obtain ⟨hx, -, hz⟩ := hv
   obtain ⟨h1, h2⟩ := Submodule.mem_inf.1 hx
   rw [Submodule.mem_comap] at h1 h2
-  have hsnd : sndBlock (Symp.x v) = (sndBlock + fstBlock) (Symp.x v) - fstBlock (Symp.x v) := by
-    rw [LinearMap.add_apply, add_sub_cancel_right]
+  rw [LinearMap.add_apply] at h2
+  have hsnd : sndBlock (Symp.x v) =
+      (sndBlock (Symp.x v) + fstBlock (Symp.x v)) - fstBlock (Symp.x v) :=
+    (add_sub_cancel_right _ _).symm
   refine ⟨⟨h1, hsnd ▸ C.C_Z.dual.sub_mem (C.orth h2) h1⟩, LinearCode.mem_dual.2 fun s hs => ?_,
     LinearCode.mem_dual.2 fun s hs => ?_⟩
-  · have hm : Sum.elim s 0 ∈ bellXCode C := Submodule.mem_inf.2
+  · have hm : Sum.elim s (0 : Q → F2) ∈ bellXCode C := Submodule.mem_inf.2
       ⟨by rw [Submodule.mem_comap, fstBlock_sumElim]; exact C.orth hs, by
         rw [Submodule.mem_comap, LinearMap.add_apply, sndBlock_sumElim, fstBlock_sumElim,
           zero_add]
@@ -188,7 +190,7 @@ theorem halves_of_mem_magicPairStab {v : Symp (Q ⊕ Q) F2} (hv : v ∈ magicPai
     have h := LinearCode.mem_dual.1 hz _ hm
     rwa [CSSCode.dotProduct_blocks, fstBlock_sumElim, sndBlock_sumElim, zero_dotProduct,
       add_zero] at h
-  · have hm : Sum.elim 0 s ∈ bellXCode C := Submodule.mem_inf.2
+  · have hm : Sum.elim (0 : Q → F2) s ∈ bellXCode C := Submodule.mem_inf.2
       ⟨by rw [Submodule.mem_comap, fstBlock_sumElim]; exact zero_mem _, by
         rw [Submodule.mem_comap, LinearMap.add_apply, sndBlock_sumElim, fstBlock_sumElim,
           add_zero]
@@ -257,8 +259,8 @@ def magicFail (n : ℕ) (Φ : Finset (magicPT C q n).out.circ.Loc) : Prop :=
       (Φ.preimage Sum.inl Sum.inl_injective.injOn)
 
 /-- The failure event is decidable. -/
-instance instDecidablePredMagicFail (n : ℕ) : DecidablePred (magicFail C q n) := fun Φ =>
-  inferInstanceAs (Decidable (_ ∨ _ ∨ _))
+noncomputable instance instDecidablePredMagicFail (n : ℕ) : DecidablePred (magicFail C q n) :=
+  Classical.decPred _
 
 /-- The logical Pauli operators of the junction add. -/
 theorem junctionPauli_add {O : Type} (ℓ w : O → F2) (a b a' b' : F2) :
@@ -367,10 +369,11 @@ theorem magicPT_quality (n : ℕ) :
           (mem_sympRegion_iff.1 (hP (.inl (.inl o)) hi))
       · exact (UnencodeGadget.mem_region_restrict _ _ _ _ _).2
           (mem_sympRegion_iff.1 (hP (.inr (.inl o)) hi))
-  · rw [magicPT, UnencodeGadget.enumerator_bad_restrict]
-    exact enumerator_unencodeGadget_bad_le (choiPrep C q) n (Sum.inl o) hp
-      (levelRatio_le_of_le_pairThreshold hθ)
-  · have hc := levelRatio_le_of_le_pairThreshold hθ
+  · exact le_of_eq_of_le (UnencodeGadget.enumerator_bad_restrict G Function.Embedding.inl
+      Function.Embedding.inl o _) (enumerator_unencodeGadget_bad_le (choiPrep C q) n (Sum.inl o)
+        hp (levelRatio_le_of_le_pairThreshold hθ))
+  · classical
+    have hc := levelRatio_le_of_le_pairThreshold hθ
     set Φ₁ : Ω → Finset X'.circ.Loc :=
       fun ω => (Φ ω).preimage Sum.inl Sum.inl_injective.injOn with hΦ₁
     have hΦ₁s : IsLocalStochasticSet μ Φ₁ p := by
@@ -378,8 +381,8 @@ theorem magicPT_quality (n : ℕ) :
       refine le_of_eq_of_le (Finset.sum_congr ?_ fun _ _ => rfl)
         (hΦ.comap hμ (Function.Embedding.inl (β := Fin 4)) A)
       ext ω
-      simp only [mem_filter, mem_univ, true_and, hΦ₁, Finset.subset_iff, mem_preimage]
-      rfl
+      simp only [mem_filter, mem_univ, true_and, hΦ₁, Finset.subset_iff, Finset.mem_preimage,
+        Function.Embedding.inl_apply]
     have hor : ∀ (P R : Ω → Prop) [DecidablePred P] [DecidablePred R],
         ∑ ω with P ω ∨ R ω, μ ω ≤ ∑ ω with P ω, μ ω + ∑ ω with R ω, μ ω := by
       intro P R _ _
@@ -416,7 +419,7 @@ theorem magicPT_quality (n : ℕ) :
               ¬ (G.bad (Sum.inr ())).Avoiding (Φ₁ ω)), μ ω :=
           sum_le_sum_of_subset_of_nonneg
             (fun ω hω => mem_filter.2 ⟨mem_univ _, (mem_filter.1 hω).2⟩) fun ω _ _ => hμ ω
-      _ ≤ _ := (hor _ _).trans (add_le_add_left ((hor _ _).trans (add_le_add h2 h3)) _)
+      _ ≤ _ := (hor _ _).trans (add_le_add h1 ((hor _ _).trans (add_le_add h2 h3)))
       _ = _ := by ring
 
 end Tower
