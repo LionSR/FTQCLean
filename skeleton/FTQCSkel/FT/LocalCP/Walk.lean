@@ -147,6 +147,196 @@ the lane qubits in `|0⟩`. -/
 noncomputable def lInput [Fintype Q] (ψ : (Q → F2) → ℂ) : (LQ Q R → F2) → ℂ :=
   fun x => if ∀ q (l : Lane R), x (q, some l) = 0 then ψ (lres x) else 0
 
+/-! ### The locations of a block -/
+
+/-- Consecutive entries of a list without repetition are distinct. -/
+theorem ne_of_mem_zip_tail {α : Type*} {l : List α} (hl : l.Nodup) {x : α × α}
+    (hx : x ∈ l.zip l.tail) : x.1 ≠ x.2 := by
+  induction l with
+  | nil => simp at hx
+  | cons a l ih =>
+    cases l with
+    | nil => simp at hx
+    | cons b l =>
+      simp only [List.tail_cons, List.zip_cons_cons, List.mem_cons] at hx
+      rcases hx with rfl | hx
+      · rintro (h : a = b)
+        exact (List.nodup_cons.1 hl).1 (h ▸ List.mem_cons_self)
+      · exact ih hl.of_cons hx
+
+/-- The qubits of the path of a walk belong to its data qubit `b`. -/
+theorem fst_of_mem_walkPath {d : Bool} {k : ℕ} {b : Q} {x : LQ Q R}
+    (hx : x ∈ walkPath R d k b) : x.1 = b := by
+  simp only [walkPath, List.mem_cons, List.mem_map] at hx
+  rcases hx with rfl | ⟨i, -, rfl⟩ <;> rfl
+
+/-- The path of a walk passes through no qubit twice. -/
+theorem nodup_walkPath (d : Bool) (k : ℕ) (b : Q) : (walkPath R d k b).Nodup := by
+  refine List.nodup_cons.2 ⟨by simp, List.Nodup.map (fun i j h => ?_)
+    ((List.nodup_finRange R).filter _)⟩
+  simpa using h
+
+/-- **The locations of a walk** from `a` to `b`: preparations of qubits of `b`, `CNOT`s between
+two distinct qubits of `b`, and the `CNOT` from `(a, none)` to a qubit of `b`. -/
+theorem walkKs_cases {col : Q → ℕ} {a b : Q} {x : QK (LQ Q R)} (hx : x ∈ walkKs col R a b) :
+    (∃ y : LQ Q R, y.1 = b ∧ x = .prep y) ∨
+      (∃ y y' : LQ Q R, y.1 = b ∧ y'.1 = b ∧ y ≠ y' ∧ x = .cx y y') ∨
+      ∃ y : LQ Q R, y.1 = b ∧ x = .cx (a, none) y := by
+  unfold walkKs at hx
+  generalize hp : walkPath R (decide (col b < col a)) (walkDist col a b + 1) b = p at hx
+  have hb : ∀ y ∈ p, y.1 = b := fun y hy => fst_of_mem_walkPath (hp ▸ hy)
+  have hswap : ∀ e ∈ p.zip p.tail, x ∈ swapKs e.1 e.2 →
+      ∃ y y' : LQ Q R, y.1 = b ∧ y'.1 = b ∧ y ≠ y' ∧ x = .cx y y' := by
+    rintro ⟨e₁, e₂⟩ he hxe
+    have h1 := hb _ (List.of_mem_zip he).1
+    have h2 := hb _ (List.mem_of_mem_tail (List.of_mem_zip he).2)
+    have hne := ne_of_mem_zip_tail (hp ▸ nodup_walkPath _ _ _) he
+    simp only [swapKs, List.mem_cons, List.not_mem_nil, or_false] at hxe
+    rcases hxe with rfl | rfl | rfl
+    · exact ⟨_, _, h1, h2, hne, rfl⟩
+    · exact ⟨_, _, h2, h1, Ne.symm hne, rfl⟩
+    · exact ⟨_, _, h1, h2, hne, rfl⟩
+  simp only [List.mem_append, List.mem_map, List.mem_flatMap, List.mem_reverse,
+    List.mem_singleton] at hx
+  rcases hx with ((⟨y, hy, rfl⟩ | ⟨e, he, hxe⟩) | rfl) | ⟨e, he, hxe⟩
+  · exact Or.inl ⟨y, hb y (List.mem_of_mem_tail hy), rfl⟩
+  · exact Or.inr (Or.inl (hswap e he hxe))
+  · refine Or.inr (Or.inr ⟨_, ?_, rfl⟩)
+    cases h : p.getLast? with
+    | none => rfl
+    | some y => exact hb y (List.mem_of_getLast? h)
+  · exact Or.inr (Or.inl (hswap e he hxe))
+
+/-- **A walk has `7 min (walkDist col a b + 1) R + 1 ≤ 7 R + 1` locations.** -/
+theorem length_walkKs_le (col : Q → ℕ) (R : ℕ) (a b : Q) :
+    (walkKs col R a b).length ≤ 7 * R + 1 := by
+  have h : (walkLanes R (walkDist col a b + 1)).length ≤ R :=
+    (List.length_filter_le _ _).trans (List.length_finRange).le
+  simp only [walkKs, walkPath, swapKs, List.length_append, List.length_map, List.tail_cons,
+    List.length_flatMap, List.length_zip, List.length_cons, List.length_reverse,
+    List.length_nil, List.map_const', List.sum_replicate, smul_eq_mul]
+  omega
+
+/-- **The locations of a block are valid** if the location is. -/
+theorem valid_of_mem_lblock {col : Q → ℕ} {a : QK Q} (ha : a.Valid) {x : QK (LQ Q R)}
+    (hx : x ∈ lblock col R a) : x.Valid := by
+  cases a with
+  | cx a b =>
+    rcases walkKs_cases hx with ⟨y, -, rfl⟩ | ⟨y, y', -, -, hne, rfl⟩ | ⟨y, hy, rfl⟩
+    · exact QK.valid_prep _
+    · exact QK.valid_cx hne
+    · refine QK.valid_cx fun h => ha.ne ?_
+      subst hy
+      exact congrArg Prod.fst h
+  | _ =>
+    obtain rfl := List.mem_singleton.1 hx
+    intro _ _ e
+    cases e
+
+/-- **A location of a block is an injection exactly when the location is one.** -/
+theorem isInj_iff_of_mem_lblock {col : Q → ℕ} {a : QK Q} {x : QK (LQ Q R)}
+    (hx : x ∈ lblock col R a) : x.IsInj ↔ a.IsInj := by
+  cases a with
+  | cx a b =>
+    refine iff_of_false ?_ id
+    rcases walkKs_cases hx with ⟨y, -, rfl⟩ | ⟨y, y', -, -, -, rfl⟩ | ⟨y, -, rfl⟩ <;> exact id
+  | _ =>
+    obtain rfl := List.mem_singleton.1 hx
+    exact Iff.rfl
+
+/-- The block of an injection is the lifted injection alone. -/
+theorem length_lblock_of_isInj (col : Q → ℕ) {a : QK Q} (ha : a.IsInj) :
+    (lblock col R a).length = 1 := by
+  cases a <;> first | rfl | exact ha.elim
+
+/-- **A block has at most `7 R + 1` locations.** -/
+theorem length_lblock_le (col : Q → ℕ) (R : ℕ) (a : QK Q) :
+    (lblock col R a).length ≤ 7 * R + 1 := by
+  cases a with
+  | cx a b => exact length_walkKs_le col R a b
+  | _ => exact Nat.le_add_left 1 (7 * R)
+
+/-- The qubits of a lifted location, in order: the data qubits of the location. -/
+theorem qs_lift (a : QK Q) : (QK.lift R a).qs = a.qs.map fun q => (q, none) := by
+  cases a <;> rfl
+
+/-- The locations of the prefix are preparations of lane qubits. -/
+theorem exists_of_mem_lanePrefix [Fintype Q] {x : QK (LQ Q R)} (hx : x ∈ lanePrefix Q R) :
+    ∃ q l, x = .prep (q, some l) := by
+  obtain ⟨z, -, rfl⟩ := List.mem_map.1 hx
+  exact ⟨z.1, z.2, rfl⟩
+
+/-- Every lane qubit is prepared in the prefix. -/
+theorem prep_mem_lanePrefix [Fintype Q] (q : Q) (l : Lane R) :
+    QK.prep (q, some l) ∈ lanePrefix Q R :=
+  List.mem_map.2 ⟨(q, l), Finset.mem_toList.2 (Finset.mem_univ _), rfl⟩
+
+/-- The prefix prepares every lane qubit once. -/
+theorem nodup_lanePrefix [Fintype Q] : (lanePrefix Q R).Nodup :=
+  (Finset.nodup_toList _).map fun z z' h => by
+    simp only [QK.prep.injEq, Prod.mk.injEq, Option.some.injEq] at h
+    exact Prod.ext h.1 h.2
+
+section Supp
+
+variable [DecidableEq Q]
+
+/-- **A walk from `a` to `b` acts on `(b, none)`**: in its first `SWAP`, or in its `CNOT` when the
+lane is empty. -/
+theorem exists_mem_walkKs_right (col : Q → ℕ) (R : ℕ) (a b : Q) :
+    ∃ x ∈ walkKs col R a b, (b, none) ∈ x.supp := by
+  unfold walkKs walkPath
+  generalize (walkLanes R (walkDist col a b + 1)).map _ = L
+  cases L with
+  | nil => exact ⟨.cx (a, none) (b, none), by simp, by simp [QK.supp, QK.op, MemEC.QOp.supp]⟩
+  | cons y L =>
+    exact ⟨.cx (b, none) y, by simp [swapKs], by simp [QK.supp, QK.op, MemEC.QOp.supp]⟩
+
+/-- **A walk from `a` to `b` acts on `(a, none)`**, in its `CNOT`. -/
+theorem exists_mem_walkKs_left (col : Q → ℕ) (R : ℕ) (a b : Q) :
+    ∃ x ∈ walkKs col R a b, (a, none) ∈ x.supp :=
+  ⟨.cx (a, none) ((walkPath R (decide (col b < col a)) (walkDist col a b + 1) b).getLast?.getD
+    (b, none)), by simp [walkKs], by simp [QK.supp, QK.op, MemEC.QOp.supp]⟩
+
+/-- **The qubits of a block** belong to the data qubits of its location. -/
+theorem fst_mem_supp_of_mem_lblock {col : Q → ℕ} {a : QK Q} {x : QK (LQ Q R)}
+    (hx : x ∈ lblock col R a) {z : LQ Q R} (hz : z ∈ x.supp) : z.1 ∈ a.supp := by
+  rw [← QK.mem_qs] at hz ⊢
+  cases a with
+  | cx a b =>
+    simp only [QK.qs, List.mem_cons, List.not_mem_nil, or_false]
+    rcases walkKs_cases hx with ⟨y, hy, rfl⟩ | ⟨y, y', hy, hy', -, rfl⟩ | ⟨y, hy, rfl⟩ <;>
+      simp only [QK.qs, List.mem_cons, List.not_mem_nil, or_false] at hz
+    · exact Or.inr (hz ▸ hy)
+    · rcases hz with rfl | rfl
+      · exact Or.inr hy
+      · exact Or.inr hy'
+    · rcases hz with rfl | rfl
+      · exact Or.inl rfl
+      · exact Or.inr hy
+  | _ =>
+    obtain rfl := List.mem_singleton.1 hx
+    rw [qs_lift] at hz
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.1 hz
+    exact hq
+
+/-- **Every qubit of a location is acted on by its block**, as a data qubit. -/
+theorem exists_mem_lblock_supp (col : Q → ℕ) (R : ℕ) {a : QK Q} {q : Q} (hq : q ∈ a.supp) :
+    ∃ x ∈ lblock col R a, (q, none) ∈ x.supp := by
+  cases a with
+  | cx a b =>
+    rw [← QK.mem_qs] at hq
+    simp only [QK.qs, List.mem_cons, List.not_mem_nil, or_false] at hq
+    rcases hq with rfl | rfl
+    · exact exists_mem_walkKs_left col R q b
+    · exact exists_mem_walkKs_right col R a q
+  | _ =>
+    refine ⟨_, List.mem_singleton_self _, ?_⟩
+    rw [← QK.mem_qs, qs_lift]
+    exact List.mem_map_of_mem (QK.mem_qs.2 hq)
+
+end Supp
+
 /-! ### Sites on two lines -/
 
 /-- **Neighbours on two lines**: the two qubits of a column (bottom `false`, top `true`), or
@@ -240,17 +430,33 @@ noncomputable def lEq (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) :
     (Σ i : Fin (n + 3), Fin (A.lblockI col R i).length) ≃ Fin (A.ln col R + 2) :=
   finSigmaFinEquiv.trans (finCongr (by have := A.two_le_ltot col R; unfold ln ltot at *; omega))
 
--- SKEL unit=g15.lcp_walk size=S route=cases; lift keeps cx on distinct qubits; walk path Nodup
 /-- **The locations of the blocks are valid**: their `CNOT`s act on distinct qubits. -/
 theorem valid_lblockI (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) (i : Fin (n + 3)) :
     ∀ a ∈ A.lblockI col R i, a.Valid := by
-  sorry
+  intro a ha
+  cases i using Fin.cases with
+  | zero =>
+    obtain ⟨q, l, rfl⟩ := exists_of_mem_lanePrefix ha
+    exact QK.valid_prep _
+  | succ j => exact valid_of_mem_lblock (A.valid j) ha
 
--- SKEL unit=g15.lcp_walk size=S route=sum over x with zero lanes, bijection with Q → F2
 /-- The input of the converted circuit is a unit vector. -/
 theorem lInput_norm {ψ : (Q → F2) → ℂ} (h : star ψ ⬝ᵥ ψ = 1) :
     star (lInput (R := R) ψ) ⬝ᵥ lInput (R := R) ψ = 1 := by
-  sorry
+  have hx : ∀ x : LQ Q R → F2, star (lInput (R := R) ψ x) * lInput ψ x =
+      if ∀ q (l : Lane R), x (q, some l) = 0 then star (ψ (lres x)) * ψ (lres x) else 0 := by
+    intro x
+    unfold lInput
+    split_ifs <;> simp
+  rw [← h]
+  simp only [dotProduct, Pi.star_apply, hx]
+  rw [← Finset.sum_filter]
+  refine Finset.sum_nbij' lres (fun m x => x.2.elim (m x.1) fun _ => 0) (by simp)
+    (fun m _ => by simp) (fun x hx => ?_) (fun m _ => rfl) (fun _ _ => rfl)
+  funext ⟨q, o⟩
+  cases o with
+  | none => rfl
+  | some l => exact ((Finset.mem_filter.1 hx).2 q l).symm
 
 /-- **The circuit on two lines** (Section 15.2.2): the preparation of every lane qubit, then for
 every location of `A` in order its block (`lblock`). The input of `A` on the data qubits, the
