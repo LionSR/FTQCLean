@@ -27,7 +27,7 @@ Pauli operator remains on `O`, and no condition on the faults is needed: the fau
 two junction qubits, which are measured and discarded.
 
 A Pauli operator on the raw state shifts the outcomes in the same way
-(`FTQCLean.Tower.junctionState_pauli_conj_raw`), so the delivered output `magicDelivered` of
+(`FTQCLean.Tower.ppCoef_junctionState_pauli_conj`), so the delivered output `magicDelivered` of
 `MagicJunctionDelivers`, which conjugates the raw magic state by `junctionRawPauli`, is exactly
 the faulty junction acting on the raw magic state (`FTQCLean.Tower.magicDelivered_eq`).
 
@@ -46,9 +46,8 @@ composite at the junction locations (`FTQCLean.Tower.towerOut_magicOut`); withou
 
 * `FTQCLean.Tower.junctionFaulty_eq`: the faulty junction is the junction state at the outcomes
   shifted by the flips of the junction faults.
-* `FTQCLean.Tower.junctionState_pauli_conj_raw`,
-  `FTQCLean.Tower.junctionState_pauli_conj_input`: Pauli operators on the raw state and on the
-  input move through the junction.
+* `FTQCLean.Tower.junctionState_pauli_conj_input`: a Pauli operator on the input moves through
+  the junction.
 * `FTQCLean.Tower.magicDelivered_eq`: the delivered output of the junction composite is the
   faulty junction acting on the raw magic state.
 * `FTQCLean.Tower.outTrace_recState_magicOut`, `FTQCLean.Tower.towerOut_magicOut`: the output of
@@ -625,7 +624,7 @@ section Circuit
 
 open Noiseless
 
-variable {Out O : Type} [Fintype O] [DecidableEq O] (X' : OutCirc Out (O ⊕ Unit))
+variable {Out O : Type} [Fintype O] (X' : OutCirc Out (O ⊕ Unit))
 
 private theorem mul_mul_conjTranspose_mul {n : Type} [Fintype n] (A B M : Matrix n n ℂ) :
     A * B * M * (A * B)ᴴ = A * (B * M * Bᴴ) * Aᴴ := by
@@ -640,6 +639,7 @@ theorem outTrace_recState_glue_junction
         junctionState (outTrace X'.out (X'.circ.frag.recState fun l => s (Sum.inl l)))
           (cssRho ⊤) (s (Sum.inr 3)) (s (Sum.inr 2))
       else 0 := by
+  classical
   have hglue : Frag.glueMap (choiIn X') junctionIn =
       Function.Embedding.inr.trans (junctionEmb X'.out) := by
     ext j
@@ -678,18 +678,6 @@ section Covariance
 
 variable {O : Type} [Fintype O] [DecidableEq O]
 
-/-- **A Pauli operator on the raw state shifts the junction outcomes**: conjugating the raw state
-`τ` by the Pauli operator of `f` gives the junction state of `τ` at the outcome `t` of `Z` on
-`a'` plus the `X` bit of `f` and the outcome `s` of `X` on the raw qubit plus its `Z` bit. -/
-theorem junctionState_pauli_conj_raw (σ : Matrix (O ⊕ Unit → F2) (O ⊕ Unit → F2) ℂ)
-    (τ : Matrix (Unit → F2) (Unit → F2) ℂ) (f : Symp Unit F2) (t s : F2) :
-    junctionState σ (Pauli.toMatrix (GenPauli.ofSymp f : Pauli Unit) * τ *
-        (Pauli.toMatrix (GenPauli.ofSymp f : Pauli Unit))ᴴ) t s =
-      junctionState σ τ (t + Symp.x f ()) (s + Symp.z f ()) := by
-  rw [← sum_ppCoef_smul (junctionState σ _ t s),
-    ← sum_ppCoef_smul (junctionState σ τ (t + Symp.x f ()) (s + Symp.z f ()))]
-  simp only [ppCoef_junctionState_pauli_conj]
-
 /-- **A Pauli operator on the input moves through the junction**: conjugating the state `σ` of
 `O ⊕ {a'}` by the Pauli operator of `e` gives the junction state of `σ`, conjugated by the part
 of `e` on `O`, at the outcome `t` of `Z` on `a'` plus the `X` bit of `e` at `a'` and the outcome
@@ -721,7 +709,8 @@ variable {Out O : Type} [Fintype O] [DecidableEq O] (X' : OutCirc Out (O ⊕ Uni
 at the noisy record `s'`, `magicDelivered` is `0` if a gate location of the junction records
 `1`, and otherwise the faulty junction with the junction faults acting on `out` at the faults
 and record of `X'` and on the raw magic state, at the outcome `s' 3` of `Z` on `a'` and `s' 2`
-of `X` on the raw qubit. -/
+of `X` on the raw qubit. The Pauli operator `junctionRawPauli` on the raw state shifts the two
+outcomes by the flips of the junction faults, as the faults themselves do. -/
 theorem magicDelivered_eq
     (out : (X'.circ.Loc → Symp X'.circ.Q F2) → (X'.circ.Loc → F2) →
       Matrix (O ⊕ Unit → F2) (O ⊕ Unit → F2) ℂ)
@@ -732,8 +721,16 @@ theorem magicDelivered_eq
         junctionFaulty (out (choiFaults X' F) fun l => s' (Sum.inl l)) magicRho
           (junctionFaults X' F) (s' (Sum.inr 3)) (s' (Sum.inr 2))
       else 0 := by
-  rw [magicDelivered, junctionState_pauli_conj_raw, junctionFaulty_eq]
-  rfl
+  rw [magicDelivered]
+  split_ifs
+  · rw [junctionFaulty_eq,
+      ← sum_ppCoef_smul (junctionState (out (choiFaults X' F) fun l => s' (Sum.inl l))
+        (Pauli.toMatrix (GenPauli.ofSymp (junctionRawPauli X' F) : Pauli Unit) * magicRho *
+          (Pauli.toMatrix (GenPauli.ofSymp (junctionRawPauli X' F) : Pauli Unit))ᴴ)
+        (s' (Sum.inr 3)) (s' (Sum.inr 2)))]
+    simp only [ppCoef_junctionState_pauli_conj]
+    exact sum_ppCoef_smul _
+  · rfl
 
 /-- **The output of the junction composite is the faulty junction** (this library's
 construction; Gottesman, `arXiv:1310.2984v3`, Section 6, lines 441–449, prepares the magic
