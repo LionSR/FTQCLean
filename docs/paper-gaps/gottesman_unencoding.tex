@@ -1042,8 +1042,21 @@ time step (\leanid{SingleShotBlocks.Phys.Spec.jointOp_eq_prod_engineLayer}), and
 towers, a tower factor that is the placed final errors of the towers times the product, in time
 order, of their placed time steps (\leanid{SingleShotBlocks.Phys.Spec.jointOp_ofCirc_eq_prod});
 the measurement of the slots is one operator at the end of its tower
-(\leanid{FTQCLean.Tower.op_slotBranches_ofCirc_eq_prod_layerOp}). The two products are not
-interleaved into one product over the time steps of the clock. The law itself is the Born rule, from
+(\leanid{FTQCLean.Tower.op_slotBranches_ofCirc_eq_prod_layerOp}). For an arbitrary choice of
+towers the two products are not interleaved. On a branch of the menu, under its guarantees, they
+are: the engine acts on a qubit of a tower only after the last time step $t_0$ of that tower, so
+each of its time steps commutes with the later time steps of the towers, and the joint branch
+operator is one product, in time order, over the time steps of the clock, of the Kraus operator
+of the time step of the engine after the placed tensor product of the step operators of all the
+towers at that time step (\leanid{SingleShotBlocks.Phys.Spec.jointOp_eq_prod_interleave},
+\leanid{SingleShotCSS.CSSProtocol.jointOp_menu_eq_prod}). For the towers of the menu with slot
+towers, the step operator of a Steane tower is the operator of its locations at that time step,
+with its final error at $t_0$; that of a slot tower is the operator of the locations of its
+Steane head, with the slot measurement times the final error of the head at the time step
+$t_0-1$ of the slot measurements of its schedule
+(\leanid{SingleShotCSS.CSSProtocol.op_menuBranches_eq_prod}), and the law of the composite is
+the Born rule of these products
+(\leanid{SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_bornInterleaved}). The law itself is the Born rule, from
 $|0\cdots0\rangle$ on the qubits of the clock (the block register, the syndrome ancillas and
 the qubits of all the towers), of joint branch operators: the engine, folded onto the clock with
 the pair names on the output qubits of the towers of a branch and every other name on the qubit

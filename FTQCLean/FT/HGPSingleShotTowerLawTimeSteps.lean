@@ -37,17 +37,15 @@ writes the two factors of the joint operator as products over time steps.
 
 ## Not covered
 
-* The two factors are two products over time steps, the engine to the left of the towers; they
-  are not interleaved into one product `∏_u (engine step u) (tower step u)`. The interleaving
-  needs every Kraus operator of an engine step `u'` to commute with every tower step `u > u'`,
-  that is, that the engine acts on the output qubits of a tower only after the last time step
-  of that tower. On a branch of the menu of the protocol this holds on the clock of the menu
-  (`SingleShotCSS.CSSProtocol.menuLayout_inPlace`, clauses (a) and (b)), but the joint operator
-  is stated for any choice `π` of towers, without that layout, and the final Pauli errors of the
-  towers sit between the two products, not at the end time steps of their towers.
+* For an arbitrary choice `π` of towers, the two factors are two products over time steps, the
+  engine to the left of the towers, and the final Pauli errors of the towers sit between them.
+  On a branch of the menu of the end theorem they are interleaved into one product over the time
+  steps of the clock, with the final errors at the last time steps of their towers, in
+  `FTQCLean/FT/HGPSingleShotTowerLawInterleave.lean`
+  (`SingleShotCSS.CSSProtocol.jointOp_menuBranches_eq_prod`).
 * The faults of a tower enter through the flip of its record and its final error, not as
-  operators of its time steps; the slot measurement enters as one operator at the end of the
-  slot tower.
+  operators of its time steps; the slot measurement enters as one operator at the time step of
+  the slot measurements of the slot tower.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, l.95 (every location takes one

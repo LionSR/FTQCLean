@@ -150,14 +150,24 @@ timeline with the engine used in place on every branch.
   tower factor is the placed final errors times one product over time steps on the clock
   (`SingleShotBlocks.Phys.Spec.jointOp_ofCirc_eq_prod`); the measurement of the slots enters as
   one operator at the end of its tower
-  (`FTQCLean.Tower.op_slotBranches_ofCirc_eq_prod_layerOp`). The engine product and the tower
-  product are not interleaved into one product over the time steps of the clock, and the final
-  errors of the towers sit between them. The law itself is the Born rule, from `|0…0⟩` on
-  the qubits of the clock (the block register, the syndrome ancillas and the qubits of all the
-  towers, the register of `SingleShotCSS.CSSProtocol.inPlaceTimeline_serves`), of joint branch
-  operators: the engine folded onto the clock, the pair qubits on the output qubits of the towers
-  of the branch, after one branch operator per tower, the measurement of the slots a projector on
-  the slot qubits of its tower (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`,
+  (`FTQCLean.Tower.op_slotBranches_ofCirc_eq_prod_layerOp`). For the slot towers of a slot code
+  with their raw outputs, under the guarantees of the menu
+  (`SingleShotCSS.CSSProtocol.MenuGuarantee`) and with every branch using the towers of a
+  branch of alternates, the two products are interleaved into one product, in time order, over
+  the time steps of the clock of the menu, of the Kraus operator of the time step of the engine
+  after the step operators of all the towers: the ideal operators of the locations of the tower
+  at that time step, the final error of a Steane tower at its last time step, and the slot
+  measurement times the final error of the head at the time step of the slot measurements of a
+  slot tower (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_bornInterleaved`,
+  `SingleShotCSS.CSSProtocol.jointOp_menuBranches_eq_prod`); the engine commutes with the later
+  time steps of the towers because it acts on the qubits of a tower only after the last time
+  step of that tower (`SingleShotCSS.CSSProtocol.menu_time_pairName`). The law itself is the
+  Born rule, from `|0…0⟩` on the qubits of the clock (the block register, the syndrome ancillas
+  and the qubits of all the towers, the register of
+  `SingleShotCSS.CSSProtocol.inPlaceTimeline_serves`), of joint branch operators: the engine
+  folded onto the clock, the pair qubits on the output qubits of the towers of the branch, after
+  one branch operator per tower, the measurement of the slots a projector on the slot qubits of
+  its tower (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`,
   `FTQCLean.Tower.realizes_slotRawBranches`, `SingleShotBlocks.Phys.Spec.supp_mapOp_placeQ`).
   What remains of the composite: there is one family of operators per branch of the engine, the
   output qubits on which the engine acts depending on the branch, summed with the
