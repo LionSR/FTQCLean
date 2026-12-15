@@ -64,19 +64,91 @@ def pctime (A : QSpec Q n Out) (τ : Fin (n + 2) → ℕ) (ph : Fin (n + 2) → 
     (y : Fin (A.nc + 2)) : ℕ :=
   1377 * τ (A.locEq.symm y).1 + 459 * (ph (A.locEq.symm y).1).val + (A.locEq.symm y).2.val
 
--- SKEL unit=g15.lcp_sched size=S route=as isSched_compile: 459 ph + t < 1377 forces τ j₂ ≤ τ j₁
+/-- The step of the location `t` of the segment of `j`. -/
+theorem pctime_locEq (A : QSpec Q n Out) (τ : Fin (n + 2) → ℕ) (ph : Fin (n + 2) → Fin 3)
+    (j : Fin (n + 2)) (t : Fin (A.kind j).len) :
+    A.pctime τ ph (A.locEq ⟨j, t⟩) = 1377 * τ j + 459 * (ph j).val + t.val := by
+  unfold pctime
+  rw [Equiv.symm_apply_apply]
+
 /-- **The phased schedule is valid** for every choice of the phases. -/
 theorem isSched_pctime {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (h : A.IsSched τ)
     (ph : Fin (n + 2) → Fin 3) : A.compile.IsSched (A.pctime τ ph) := by
-  sorry
+  intro y₁ y₂ hlt hle
+  obtain ⟨⟨j₁, t₁⟩, rfl⟩ := A.locEq.surjective y₁
+  obtain ⟨⟨j₂, t₂⟩, rfl⟩ := A.locEq.surjective y₂
+  obtain ⟨hj, ht⟩ := A.locEq_lt hlt
+  rw [pctime_locEq, pctime_locEq] at hle
+  have hj' : j₁ < j₂ := lt_of_le_of_ne hj fun e => by
+    subst e
+    have := ht rfl
+    simp only at this
+    omega
+  have hτ : τ j₂ ≤ τ j₁ := by
+    have := t₁.isLt
+    have := QK.len_le (A.kind j₁)
+    have := (ph j₁).isLt
+    omega
+  obtain ⟨hd, h₁, h₂⟩ := h j₁ j₂ hj' hτ
+  simp only [QSpec.blk, compile_kind]
+  refine ⟨disjoint_left.2 fun x hx₁ hx₂ => disjoint_left.1 hd (segOp_supp _ _ x hx₁)
+    (segOp_supp _ _ x hx₂), segOp_readsOn_compl hd h₁ _ _,
+    segOp_readsOn_compl hd.symm h₂ _ _⟩
 
--- SKEL unit=g15.lcp_sched size=M route=as gap_compile_le: 1377 + 2·459 + 458 - 1 = 2752
 /-- **A qubit of the phased compiled circuit is idle at most `2754` steps** between two of its
 locations, if the circuit is a valid schedule without idle steps. -/
 theorem gap_pctime_le {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (hS : A.IsSched τ)
     (hF : A.IsFull τ) (ph : Fin (n + 2) → Fin 3) (y : Fin (A.nc + 2)) {x : Q × MQ}
     (hx : x ∈ A.compile.blk y) : A.compile.gap (A.pctime τ ph) y x ≤ 2754 := by
-  sorry
+  obtain ⟨⟨j, t⟩, rfl⟩ := A.locEq.surjective y
+  obtain ⟨q, μ⟩ := x
+  unfold gap
+  split_ifs with hres
+  · omega
+  rcases hp : A.compile.prev (A.locEq ⟨j, t⟩) (q, μ) with _ | y'
+  · simp
+  obtain ⟨⟨j', t'⟩, rfl⟩ := A.locEq.surjective y'
+  simp only [Option.elim, pctime_locEq]
+  obtain ⟨⟨hlt, hx'⟩, hmax⟩ := A.compile.prev_eq_some_iff_forall_not.1 hp
+  obtain ⟨hjj, -⟩ := A.locEq_lt hlt
+  have htl : t.val < 459 := t.isLt.trans_le (QK.len_le _)
+  have hph := (ph j).isLt
+  have hph' := (ph j').isLt
+  rcases lt_or_eq_of_le hjj with hj | rfl
+  swap
+  · simp only at htl ⊢
+    omega
+  simp only [QSpec.blk, compile_kind] at hx hx' hres
+  have hbet : ∀ k (s : Fin (A.kind k).len), j' < k → A.locEq ⟨k, s⟩ < A.locEq ⟨j, t⟩ →
+      (q, μ) ∉ (segOp (A.kind k) s).supp := fun k s hk hks hm =>
+    hmax _ (A.locEq_lt_of_lt t' s hk) ⟨hks, by simpa [QSpec.blk, compile_kind] using hm⟩
+  have hearly : ∀ s < t.val, (q, μ) ∉ (segOp (A.kind j) s).supp := fun s hs =>
+    hbet j ⟨s, hs.trans t.isLt⟩ hj (A.locEq_lt_same (t' := ⟨s, hs.trans t.isLt⟩) hs)
+  obtain ⟨i, rfl⟩ : ∃ i, μ = dq i := by
+    rcases eq_dq_or_eq_jV μ with h | ⟨κ, p, rfl⟩
+    · exact h
+    rcases segOp_ws_prep_or_earlier t.isLt hx with h | ⟨s, hs, hm⟩
+    · exact absurd (by rw [h]; trivial) hres
+    · exact absurd hm (hearly s hs)
+  have hq : q ∈ A.blk j := segOp_supp _ _ _ hx
+  have hprev : A.prev j q = some j' := by
+    refine A.prev_eq_some_iff_forall_not.2 ⟨⟨hj, segOp_supp _ _ _ hx'⟩, fun k hk ⟨hkj, hqk⟩ => ?_⟩
+    obtain ⟨s, hs, hm⟩ := segOp_touch_data hqk i
+    exact hbet k ⟨s, hs⟩ hk (A.locEq_lt_of_lt _ _ hkj) hm
+  have hnr : ¬ (A.kind j).IsReset := by
+    intro hr
+    obtain ⟨t₀, -, hk₀, hs₀⟩ := segOp_first_reset (QK.eq_reset_of_mem_supp hr hq) (dq i)
+    have hm₀ : (q, dq i) ∈ (segOp (A.kind j) t₀).supp := by
+      rcases hk₀ with h | h <;> rw [h] <;> simp [QK.supp, QK.op, QOp.supp]
+    rcases lt_trichotomy t.val t₀ with h | h | h
+    · exact hs₀ _ h hx
+    · subst h
+      rcases hk₀ with h | h <;> rw [h] at hres <;> exact hres trivial
+    · exact hearly _ h hm₀
+  have hτ : τ j' < τ j := lt_of_not_ge fun hle =>
+    disjoint_left.1 (hS j' j hj hle).1 (segOp_supp _ _ _ hx') hq
+  have := hF j q hq hnr j' hprev
+  omega
 
 /-! ### The schedule of the converted circuit -/
 
@@ -105,11 +177,28 @@ theorem wlen_ltime_le {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (hS : A.IsS
     (A.lconv col R).wlen (A.ltime col R τ) y ≤ 2 * (7 * R + 1) * (G + 2) + 1 := by
   sorry
 
--- SKEL unit=g15.lcp_sched size=S route=prefix: card (Q × Lane R) = 2 R card Q; blocks ≤ 7R+1
+omit [DecidableEq Q] in
+/-- **The prefix has `2 R` preparations per qubit**, one for each lane qubit. -/
+theorem length_lanePrefix (R : ℕ) : (lanePrefix Q R).length = 2 * R * Fintype.card Q := by
+  simp only [lanePrefix, List.length_map, Finset.length_toList, Finset.card_univ,
+    Fintype.card_prod, Fintype.card_bool, Fintype.card_fin]
+  ring
+
 /-- **The size of the converted circuit.** -/
 theorem ln_add_two_le (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) :
     A.ln col R + 2 ≤ 2 * R * Fintype.card Q + (7 * R + 1) * (n + 2) := by
-  sorry
+  have h2 := A.two_le_ltot col R
+  have hs : A.ltot col R =
+      (lanePrefix Q R).length + ∑ j : Fin (n + 2), (lblock col R (A.kind j)).length := by
+    unfold ltot
+    rw [Fin.sum_univ_succ]
+    rfl
+  have hb : ∑ j : Fin (n + 2), (lblock col R (A.kind j)).length ≤ (7 * R + 1) * (n + 2) := by
+    have := Finset.sum_le_card_nsmul univ _ (7 * R + 1) fun j _ => length_lblock_le col R (A.kind j)
+    simpa [mul_comm] using this
+  rw [length_lanePrefix] at hs
+  unfold ln
+  omega
 
 end QSpec
 
@@ -241,13 +330,29 @@ theorem LSpec.wlen_next_le {T : LSpec Q Out} (hS : T.spec.IsSched T.time)
     (fun y _ hx => QSpec.gap_pctime_le hS hF (fun j => lphase T.site (T.spec.kind j)) y hx)
     (ncol T.site) 147 y
 
--- SKEL unit=g15.lcp_sched size=S route=wn_add_two, wlen_next_le, ln_add_two_le, nc_add_two_le
 /-- **One level multiplies the number of locations plus the number of qubits by at most
 `lF`.** -/
 theorem LSpec.next_card_le {T : LSpec Q Out} (hS : T.spec.IsSched T.time)
     (hF : T.spec.IsFull T.time) :
     T.next.n + 2 + Fintype.card (LQ (Q × MQ) 147) ≤ lF * (T.n + 2 + Fintype.card Q) := by
-  sorry
+  change (T.spec.compile.lconv (ncol T.site) 147).wn
+    (T.spec.compile.ltime (ncol T.site) 147 T.ptime) + 2 + _ ≤ _
+  rw [QSpec.wn_add_two]
+  have h1 := Finset.sum_le_card_nsmul Finset.univ _ lD fun y _ => LSpec.wlen_next_le hS hF y
+  have h2 := T.spec.compile.ln_add_two_le (ncol T.site) 147
+  have h3 := T.spec.nc_add_two_le
+  have hc : Fintype.card (LQ (Q × MQ) 147) = 14455 * Fintype.card Q := by
+    simp only [LQ, Lane, Fintype.card_prod, Fintype.card_option, Fintype.card_bool,
+      Fintype.card_fin, Fintype.card_sum, MQ]
+    ring
+  have hc' : Fintype.card (Q × MQ) = 49 * Fintype.card Q := by
+    simp only [Fintype.card_prod, Fintype.card_sum, Fintype.card_fin, MQ]
+    ring
+  simp only [Finset.card_univ, Fintype.card_fin, smul_eq_mul] at h1
+  rw [hc', ← mul_assoc] at h2
+  rw [hc]
+  unfold lF lD at *
+  nlinarith
 
 /-- **The size of the level `l` of the tower on two lines.** -/
 theorem ltower_card_le {T : LSpec Q Out} (hS : T.spec.IsSched T.time)
