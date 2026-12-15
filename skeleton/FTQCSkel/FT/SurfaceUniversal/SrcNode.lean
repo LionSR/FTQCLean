@@ -86,6 +86,52 @@ attribute [instance] RoundMap.fintypeSlot RoundMap.decEqSlot RoundMap.fintypeRec
 /-- The candidate delivered by a node: the first accepted one, the last one if none is. -/
 def selCand (acc : Fin 3 → Bool) : Fin 3 := if acc 0 then 0 else if acc 1 then 1 else 2
 
+/-- If the delivered candidate is not accepted, no candidate is. -/
+theorem apply_eq_false_of_selCand {acc : Fin 3 → Bool} (h : acc (selCand acc) = false)
+    (c : Fin 3) : acc c = false := by
+  by_cases h0 : acc 0 <;> by_cases h1 : acc 1 <;> simp only [selCand, h0, h1] at h <;>
+    fin_cases c <;> simp_all
+
+/-- **Pulling a witnessed event back along an embedding of slots.** If an event of the fault
+sets of `S` and of the records `Q` is witnessed with weight `b` under the uniform rate `p`, the
+same event read off a run through an embedding `e` of `S` into the locations, and a map `g` to the
+records, is witnessed with weight `b` in every region containing the image of `e`. -/
+theorem Witnessed.comap {S Q Loc Ω : Type*} [Fintype S] [DecidableEq Loc] {p b : ℝ}
+    {E : Finset S × Q → Prop}
+    (h : Witnessed (fun θ : Finset S × Q => θ.1) (fun _ => p) univ E b) (e : S ↪ Loc)
+    (path : Ω → Finset Loc) (g : Ω → Q) {R : Finset Loc} (hR : ∀ s, e s ∈ R) :
+    Witnessed path (fun _ => p) R (fun ω => E (univ.filter fun s => e s ∈ path ω, g ω)) b := by
+  obtain ⟨Fam, -, hw, he⟩ := h
+  refine ⟨Fam.map (Finset.mapEmbedding e).toEmbedding, fun f hf => ?_, fun ω hω => ?_, ?_⟩
+  · obtain ⟨f, -, rfl⟩ := Finset.mem_map.mp hf
+    intro l hl
+    obtain ⟨s, -, rfl⟩ := Finset.mem_map.mp hl
+    exact hR s
+  · obtain ⟨f, hf, hfs⟩ := hw _ hω
+    refine ⟨f.map e, Finset.mem_map_of_mem _ hf, fun l hl => ?_⟩
+    obtain ⟨s, hs, rfl⟩ := Finset.mem_map.mp hl
+    exact (Finset.mem_filter.mp (hfs hs)).2
+  · simpa [BadFamily.enumerator, Finset.sum_map] using he
+
+/-- **Summing over the words of all coordinates but one.** Summed over the words `w c` of all
+coordinates, the product over `c ≠ s` of the squared amplitudes of `v c` at `w c` is the number
+of words times the product of the squared norms of the `v c`, `c ≠ s`. -/
+theorem sum_prod_erase_normSq {ι W : Type*} [Fintype ι] [DecidableEq ι] [Fintype W]
+    (v : ι → W → ℂ) (s : ι) :
+    ∑ w : ι → W, ∏ c ∈ univ.erase s, Complex.normSq (v c (w c)) =
+      Fintype.card W * ∏ c ∈ univ.erase s, vecNormSq (v c) := by
+  set g : ι → W → ℝ := fun c x => if c = s then 1 else Complex.normSq (v c x)
+  have hg (f : ι → W → ℝ) (hf : ∀ c, c ≠ s → ∀ x, f c x = g c x) (w : ι → W) :
+      ∏ c ∈ univ.erase s, f c (w c) = ∏ c, g c (w c) := by
+    rw [← Finset.mul_prod_erase univ _ (mem_univ s)]
+    simp only [g, ↓reduceIte, one_mul]
+    exact prod_congr rfl fun c hc => hf c (ne_of_mem_erase hc) (w c)
+  simp_rw [hg (fun c x => Complex.normSq (v c x)) fun c hc x => by simp [g, hc],
+    ← Fintype.prod_sum]
+  rw [← Finset.mul_prod_erase univ _ (mem_univ s)]
+  simp only [g, ↓reduceIte, sum_const, card_univ, nsmul_eq_mul, mul_one]
+  exact congrArg _ (prod_congr rfl fun c hc => by simp [ne_of_mem_erase hc, vecNormSq])
+
 namespace RoundMap
 
 variable {m : ℕ} {J : Type} [Fintype J] [DecidableEq J] {vin : J → F2 → ℂ} {vout : F2 → ℂ}
@@ -143,11 +189,27 @@ theorem nodeOut_complete (F : Finset (NodeSlot R ch)) :
     ∑ r, vecNormSq (nodeOut R ch F r) = 1 := by
   sorry
 
--- SKEL unit=g17.src_node size=M route=accepted sel: R.good; none accepted: R.reject kills a factor
 /-- **The law of a node**: unless the node fails, it delivers a multiple of the target. -/
 theorem nodeOut_law (F : Finset (NodeSlot R ch)) (r : NodeRec R ch)
     (h : ¬ NodeFails R ch (F, r)) : ∃ c : ℂ, nodeOut R ch F r = c • patchState m vout := by
-  sorry
+  simp only [NodeFails, BadCand, WeakCand, not_or, not_exists, not_forall, not_le] at h
+  obtain ⟨hbad, c₀, hround₀, hchild₀⟩ := h
+  by_cases hacc : R.accept (r.1 (sel R ch r)).1 = true
+  · obtain ⟨hround, hthree⟩ := hbad (sel R ch r)
+    obtain ⟨k, hk⟩ : ∃ k : ℂ, cand R ch F r (sel R ch r) = k • patchState m vout := by
+      refine R.good _ _ _ hround hacc (fun j => (ch _ j).mem _ _) ?_
+      refine le_trans (card_le_card fun j hj => ?_) (Nat.le_of_lt_succ hthree)
+      simp only [mem_filter, mem_univ, true_and] at hj ⊢
+      exact of_not_not fun hf => hj ((ch _ j).law _ _ hf)
+    exact ⟨_, by rw [nodeOut, hk, smul_smul]⟩
+  · have hz : cand R ch F r c₀ = 0 :=
+      R.reject _ _ _ hround₀ (apply_eq_false_of_selCand (acc := fun c => R.accept (r.1 c).1)
+        (Bool.eq_false_iff.2 hacc) c₀) fun j => (ch c₀ j).law _ _ (hchild₀ j)
+    refine ⟨0, ?_⟩
+    rw [zero_smul, nodeOut]
+    by_cases hc : c₀ = sel R ch r
+    · rw [← hc, hz, smul_zero]
+    · rw [prod_eq_zero (mem_erase.2 ⟨hc, mem_univ _⟩) (by rw [hz]; rfl), zero_mul, zero_smul]
 
 -- SKEL unit=g17.src_node size=M route=Witnessed.atLeast, biUnion over c, biInter (round_witnessed)
 /-- **The failure of a node is witnessed** with the weight of one step of the factory
