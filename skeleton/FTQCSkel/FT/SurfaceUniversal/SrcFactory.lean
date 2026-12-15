@@ -126,17 +126,25 @@ theorem gadget_maps (C : CliffLib d c Δ p) (I : LInstr κ) (hI : I.IsCliff)
     (C.gadget I hI).op F r *ᵥ Ψ ∈ surfRegCode (nPatch κ) (d - 1) := by
   sorry
 
--- SKEL unit=g17.src_factory size=S route=clusterBound monotone: |SurfaceQubit| ≤ c d³, 6 ≤ Δ
 /-- The readout bound of a patch is at most the uniform bound. -/
 theorem readout_le (C : CliffLib d c Δ p) :
     clusterBound (Fintype.card (SurfaceQubit (d - 1))) 6 (d - 1 + 1) p ≤
       uniformBound c Δ p d := by
-  sorry
+  have hS : (Fintype.card (SurfaceQubit (d - 1)) : ℝ) ≤ c * (d : ℝ) ^ 3 := by
+    obtain ⟨k, rfl⟩ : ∃ k, d = k + 1 := ⟨d - 1, by have := C.hd; omega⟩
+    rw [card_surfaceQubit, Nat.add_sub_cancel]
+    push_cast
+    have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+    have h2 : (k + 1 : ℝ) ^ 2 + (k : ℝ) ^ 2 ≤ 36 * ((k : ℝ) + 1) ^ 3 := by
+      nlinarith [sq_nonneg (k : ℝ), mul_nonneg hk (sq_nonneg (k : ℝ))]
+    exact h2.trans (mul_le_mul_of_nonneg_right C.hc (by positivity))
+  exact clusterBound_mono (Nat.cast_nonneg _) hS (by norm_num) (by linarith [C.hΔ]) C.hd
+    (by omega) C.hr
 
--- SKEL unit=g17.src_factory size=S route=6 ≤ Δ and C.hr
 /-- The noise is below the threshold of the readout. -/
 theorem hr6 (C : CliffLib d c Δ p) : 2 * Real.exp 1 * 6 * Real.sqrt p < 1 := by
-  sorry
+  have hΔ : (6 : ℝ) ≤ Δ := by exact_mod_cast (show 6 ≤ Δ by linarith [C.hΔ])
+  exact lt_of_le_of_lt (by gcongr) C.hr
 
 end CliffLib
 
@@ -154,13 +162,18 @@ def RoundMap.weaken {m : ℕ} {J : Type} [Fintype J] {vin : J → F2 → ℂ} {v
   good := R.good
   reject := R.reject
 
--- SKEL unit=g17.src_factory size=S route=Nat.choose_le_choose, n ≤ 30, monotone in n
 /-- **One step of the factory recursion with at most thirty inputs** is bounded by the next
 level of `factoryBound 30 3 3`. -/
 theorem node_step_le {n : ℕ} (hn : n ≤ 30) {ε₀ δ : ℝ} (hε : 0 ≤ ε₀) (hδ : 0 ≤ δ) (k : ℕ) :
     3 * (δ + (n.choose 3 : ℕ) * factoryBound 30 3 3 ε₀ δ k ^ 3) +
         (δ + n * factoryBound 30 3 3 ε₀ δ k) ^ 3 ≤ factoryBound 30 3 3 ε₀ δ (k + 1) := by
-  sorry
+  have hu := factoryBound_nonneg (n := 30) (t := 3) (K := 3) hε hδ k
+  have h1 : ((n.choose 3 : ℕ) : ℝ) ≤ ((Nat.choose 30 3 : ℕ) : ℝ) := by
+    exact_mod_cast Nat.choose_le_choose 3 hn
+  have h2 : (n : ℝ) ≤ ((30 : ℕ) : ℝ) := by exact_mod_cast hn
+  rw [factoryBound]
+  push_cast at h1 h2 ⊢
+  gcongr
 
 /-- The leaf weight is nonnegative. -/
 theorem injWeight_zero_nonneg {p : ℝ} (hp : 0 ≤ p) : 0 ≤ SurfaceDelivery.injWeight 0 p := by

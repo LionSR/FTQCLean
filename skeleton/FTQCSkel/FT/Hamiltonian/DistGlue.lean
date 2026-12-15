@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.Hamiltonian.DistReflag
 import FTQCLean.FT.Hamiltonian.MagicCausal
+import FTQCLean.FT.Tower.CoherentFeedForwardTower
 
 /-!
 # Gluing the slices of a model with feed-forward
@@ -146,7 +147,6 @@ omit [Fintype Out] [DecidableEq Out] in
 theorem readout_compW (κ : (compW A M F).C.L → Bool) :
     (compW A M F).C.readout κ = A.C.readout (cons A M F κ) := rfl
 
--- SKEL unit=g15.dist_glue size=M route=sum over recSplit; hfac at freeze f κ; fac_freeze; sum_pA
 omit [Fintype Out] [DecidableEq Out] in
 /-- **The mass of a frozen model**: under the factorization of the slices, the squared norm of
 the good part of the model frozen at the consumer's branch `f` is the total weight of `f`, the
@@ -161,9 +161,20 @@ theorem norm_sq_good_freeze (hg : IGood (compW A M F) lv) (Mh : FFHamModel lv H 
     ‖(∑ Ω with good Ω,
         (Mh.withCtrl (freeze A M F f) (isCausalMap_freeze A M F f)).W Ω) Ψ‖ ^ 2 =
       ∑ x, a ((recSplit A M F).symm (x, f)) := by
-  sorry
+  rw [norm_sq_good_eq_sum_qlaw (igood_withCtrl hg (isCausalMap_freeze A M F f))]
+  have e : ∀ κ, qlaw (Mh.withCtrl (freeze A M F f) (isCausalMap_freeze A M F f)) good Ψ κ κ =
+      pA A M f (cons A M F κ) * a (freeze A M F f κ) := fun κ =>
+    hfac (freeze A M F f κ) κ (fac_freeze A M F f κ).symm
+  have hfr : ∀ x f', freeze A M F f ((recSplit A M F).symm (x, f')) =
+      (recSplit A M F).symm (x, f) := fun x f' => by
+    funext l
+    rcases l with l | l | l <;> rfl
+  rw [sum_congr rfl fun κ _ => e κ, ← (recSplit A M F).symm.sum_comp, Fintype.sum_prod_type]
+  refine sum_congr rfl fun x _ => ?_
+  simp only [hfr]
+  rw [← sum_mul]
+  exact (congrArg (· * _) (sum_pA A M f)).trans (one_mul _)
 
--- SKEL unit=g15.dist_glue size=M route=outDistQ fibres over κ; outDistQ_dec_good; regroup by f
 /-- **The good part is the ideal law reweighted by branch**: under the factorization of the
 slices and the bad bounds of the frozen models, the outcome law of the good part is within
 `2 e + e ^ 2` (in total variation, unnormalized) of the ideal law of the consumer. -/
@@ -177,7 +188,50 @@ theorem sum_abs_good_sub_adaptLaw_le (hg : IGood (compW A M F) lv) (Mh : FFHamMo
     ∑ x, |outDistQ (fun p => (compW A M F).C.readout (lv.dec (regRec lv.B.prog p.1)))
         ((∑ Ω with good Ω, Mh.W Ω) Ψ) x - A.adaptLaw (embed M.ι sigmaT) x| ≤
       2 * e + e ^ 2 := by
-  sorry
+  choose a ha using hfac
+  have hpA : ∑ f, pA A M f f = 1 := by
+    have h := sum_adaptLaw A (isDensity_embed M.inj isDensity_sigmaT)
+    simp only [adaptLaw_eq_sum_pA] at h
+    rw [sum_comm] at h
+    simpa only [sum_ite_eq, mem_univ, ite_true] using h
+  have hmass : ∀ f, |∑ y, a ((recSplit A M F).symm (y, f)) - 1| ≤ 2 * e + e ^ 2 := fun f => by
+    rw [← norm_sq_good_freeze hg Mh good Ψ a ha f]
+    exact abs_norm_sq_good_sub_one_le (igood_withCtrl hg (isCausalMap_freeze A M F f)) _ good hΨ
+      (hbadF f)
+  have hout : ∀ x, outDistQ (fun p => (compW A M F).C.readout (lv.dec (regRec lv.B.prog p.1)))
+      ((∑ Ω with good Ω, Mh.W Ω) Ψ) x = ∑ f, if A.C.readout f = x then
+        pA A M f f * ∑ y, a ((recSplit A M F).symm (y, f)) else 0 := fun x => by
+    have h1 := outDistQ_comp (fun p : Cfg lv.B.L lv.B.Q => lv.dec (regRec lv.B.prog p.1))
+      (compW A M F).C.readout ((∑ Ω with good Ω, Mh.W Ω) Ψ) x
+    rw [h1]
+    rw [sum_congr rfl fun κ _ => by rw [outDistQ_dec_good hg, ha κ κ rfl],
+      ← (recSplit A M F).symm.sum_comp, Fintype.sum_prod_type, sum_comm]
+    refine sum_congr rfl fun f _ => ?_
+    change ∑ y, (if A.C.readout f = x then pA A M f f * a ((recSplit A M F).symm (y, f))
+      else 0) = _
+    split_ifs
+    · exact (mul_sum _ _ _).symm
+    · exact sum_const_zero
+  calc ∑ x, |outDistQ (fun p => (compW A M F).C.readout (lv.dec (regRec lv.B.prog p.1)))
+        ((∑ Ω with good Ω, Mh.W Ω) Ψ) x - A.adaptLaw (embed M.ι sigmaT) x|
+      = ∑ x, |∑ f, if A.C.readout f = x then
+          pA A M f f * (∑ y, a ((recSplit A M F).symm (y, f)) - 1) else 0| := by
+        refine sum_congr rfl fun x _ => congrArg abs ?_
+        rw [hout, adaptLaw_eq_sum_pA, ← sum_sub_distrib]
+        refine sum_congr rfl fun f _ => ?_
+        split_ifs
+        · ring
+        · exact sub_zero 0
+    _ ≤ ∑ x, ∑ f, if A.C.readout f = x then pA A M f f * (2 * e + e ^ 2) else 0 := by
+        refine sum_le_sum fun x _ => (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun f _ => ?_)
+        split_ifs
+        · rw [abs_mul, abs_of_nonneg (pA_nonneg A M f f)]
+          exact mul_le_mul_of_nonneg_left (hmass f) (pA_nonneg A M f f)
+        · exact abs_zero.le
+    _ = 2 * e + e ^ 2 := by
+        rw [sum_comm]
+        simp only [sum_ite_eq, mem_univ, ite_true]
+        rw [← sum_mul, hpA, one_mul]
 
 /-- **Theorem 15.5 as a statistical distance, from the slices** (gluing under feed-forward).
 Let a model with feed-forward of a level of the composite circuit start in a normalized state,
