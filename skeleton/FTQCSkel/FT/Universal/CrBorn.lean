@@ -127,10 +127,79 @@ noncomputable def KA (g : Fin k → ALetter ι R) (r m : Fin k × Fin 3 ⊕ ι �
     Matrix (ι ⊕ Fin k → F2) (ι ⊕ Fin k → F2) ℂ :=
   skprod (fun _ => false) (hadA g) (phA g r) (dgA g) 0 (progA g ++ progM) m
 
--- SKEL unit=g10.cr_born size=M route=as MagicRealize.KL_mulVec_psi0: skprod_mulVec, foldl over
---   the gadgets (the analog of foldl_progG and foldl_gadgets with ALetter.gadget; the records
---   recA g i r equal recU g i of the outcomes since r = m at the measurement letters), then
---   foldl_progM for the final measurements
+omit [Fintype ι] [DecidableEq ι] in
+/-- **The records depend only on the outcomes of the measurement letters.** -/
+theorem recU_congr (g : Fin k → ALetter ι R) (i : Fin k) {u u' : Fin k → Bool}
+    (h : ∀ j, (g j).isMeas = true → u j = u' j) : recU g i u = recU g i u' := by
+  funext s
+  simp only [recU]
+  congr 1
+  refine decide_eq_decide.mpr (exists_congr fun j => and_congr_right fun _ =>
+    and_congr_right fun hs => ?_)
+  rw [h j (by cases hg : g j <;> simp_all [ALetter.slot, ALetter.isMeas])]
+
+/-- The gadgets of an adaptive word along its locations, letter by letter. -/
+theorem foldl_progA (g : Fin k → ALetter ι R) (r m : Fin k × Fin 3 ⊕ ι → Bool)
+    (v : (ι ⊕ Fin k → F2) → ℂ) :
+    (progA g).foldl (fun v x => skraus ((fun _ => false) x.1) (hadA g x.1) (phA g r x.1)
+      (dgA g x.1) x.2 ((0 : Fin k × Fin 3 ⊕ ι → Fault) x.1) (m x.1) *ᵥ v) v =
+      (List.finRange k).foldl (fun v i =>
+        (g i).gk i (r (.inl (i, 1))) (recA g i r) 2 (m (.inl (i, 2))) *ᵥ
+          ((g i).gk i (r (.inl (i, 1))) (recA g i r) 1 (m (.inl (i, 1))) *ᵥ
+            ((g i).gk i (r (.inl (i, 1))) (recA g i r) 0 (m (.inl (i, 0))) *ᵥ v))) v := by
+  rw [progA, show (List.finRange k ×ˢ List.finRange 3) = (List.finRange k).flatMap
+    (fun a => (List.finRange 3).map (Prod.mk a)) from rfl, List.map_flatMap, List.foldl_flatMap]
+  congr 1
+
+/-- The final `Z` measurements of the register in the circuit of an adaptive word. -/
+theorem foldl_progMA (g : Fin k → ALetter ι R) (r m : Fin k × Fin 3 ⊕ ι → Bool)
+    (v : (ι ⊕ Fin k → F2) → ℂ) :
+    (progM (k := k)).foldl (fun v x => skraus ((fun _ => false) x.1) (hadA g x.1)
+      (phA g r x.1) (dgA g x.1) x.2 ((0 : Fin k × Fin 3 ⊕ ι → Fault) x.1) (m x.1) *ᵥ v) v =
+      fun s => if ∀ q, s (.inl q) = bf (m (.inr q)) then v s else 0 := by
+  have h := foldl_progM (sh g) r m (Finset.univ : Finset ι).toList v
+  simp only [Finset.mem_toList, Finset.mem_univ, forall_const] at h
+  rw [← h]
+  refine List.foldl_ext _ _ _ fun v x hx => ?_
+  obtain ⟨q, -, rfl⟩ := List.mem_map.mp hx
+  rfl
+
+/-- **The gadgets of an adaptive word on a product state, in order**: along a list `l` of
+distinct letters whose injection ancillas are in the magic state, the gadgets with the outcome
+bits `m`, the flags chosen on a record `r` agreeing with `m` on the measurements, map `c • φ ⊗ ν`
+to the product of the amplitude factors times the letters applied to `φ`, tensored with `ν'`. -/
+theorem foldl_gadgetsA (g : Fin k → ALetter ι R) (r m : Fin k × Fin 3 ⊕ ι → Bool)
+    (hr : ∀ i, ((sh g i).isT = true → r (.inl (i, 1)) = m (.inl (i, 1))) ∧
+      ((g i).isMeas = true → r (.inl (i, 0)) = m (.inl (i, 0)))) :
+    ∀ (l : List (Fin k)) (c : ℂ) (φ : (ι → F2) → ℂ) (ν : Fin k → F2 → ℂ), l.Nodup →
+      (∀ i ∈ l, (sh g i).isT → ν i = magA) →
+      l.foldl (fun v i => (g i).gk i (r (.inl (i, 1))) (recA g i r) 2 (m (.inl (i, 2))) *ᵥ
+        ((g i).gk i (r (.inl (i, 1))) (recA g i r) 1 (m (.inl (i, 1))) *ᵥ
+          ((g i).gk i (r (.inl (i, 1))) (recA g i r) 0 (m (.inl (i, 0))) *ᵥ v)))
+          (c • pst φ ν) =
+      (c * (l.map fun i => ∏ j, (g i).cf j (m (.inl (i, j)))).prod) •
+        pst (l.foldl (fun φ i => (g i).act (recU g i fun j => m (.inl (j, 0)))
+          (m (.inl (i, 0))) φ) φ)
+          (l.foldl (fun ν i => (sh g i).upd i (m (.inl (i, 1))) ν) ν)
+  | [], c, φ, ν, _, _ => by simp
+  | i :: l, c, φ, ν, hn, hν => by
+    rw [List.nodup_cons] at hn
+    have hrec : recA g i r = recU g i fun j => m (.inl (j, 0)) :=
+      recU_congr g i fun j hj => (hr j).2 hj
+    rw [List.foldl_cons, Matrix.mulVec_smul, Matrix.mulVec_smul, Matrix.mulVec_smul,
+      ALetter.gadget (g i) i (r (.inl (i, 1))) (recA g i r) (fun j => m (.inl (i, j)))
+        (hr i).1 φ ν (hν i List.mem_cons_self), smul_smul, hrec,
+      foldl_gadgetsA g r m hr l _ _ _ hn.2]
+    · rw [List.map_cons, List.prod_cons, mul_assoc]
+      rfl
+    · intro i' hi' hT
+      have hne : i' ≠ i := fun e => hn.1 (e ▸ hi')
+      simp only [RGate.upd]
+      split_ifs
+      · rw [Function.update_of_ne hne]
+        exact hν i' (List.mem_cons_of_mem _ hi') hT
+      · exact hν i' (List.mem_cons_of_mem _ hi') hT
+
 /-- **The final state of a branch**: the branch `m` of the circuit of an adaptive word, its flags
 chosen on a record `r` agreeing with `m` on the measurements of the injections and of the
 measurement letters, maps the input `|0…0⟩ ⊗ |A⟩…` to the projection on the register record
@@ -145,7 +214,13 @@ theorem KA_mulVec_psi0 (g : Fin k → ALetter ι R) (r m : Fin k × Fin 3 ⊕ ι
           ((List.finRange k).foldl (fun ν i => (sh g i).upd i (m (.inl (i, 1))) ν)
             (nu0 (sh g)))) s
       else 0 := by
-  sorry
+  rw [KA, skprod_mulVec, List.foldl_append, foldl_progA, psi0,
+    ← one_smul ℂ (pst ket0 (nu0 (sh g))),
+    foldl_gadgetsA g r m hr (List.finRange k) 1 ket0 (nu0 (sh g)) (List.nodup_finRange k)
+      (fun i _ hT => by simp [nu0, hT]), foldl_progMA]
+  funext s
+  rw [one_mul, Fintype.prod_prod_type, Fin.prod_univ_def]
+  rfl
 
 -- SKEL unit=g10.cr_born size=M route=induction along the word (List.finRange k = prefixes,
 --   brRun_append_singleton) with the invariant: after the letters before i, the branch ρ is the
