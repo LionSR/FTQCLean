@@ -30,8 +30,9 @@ over the rounds, the measurements and the final read-out gives `blocks_memory_ga
   block-linear gate with one nonzero entry per row and column.
 * `SingleShotBlocks.blocks_memory_gates_meas`: a wrong measured outcome or a logical error at the
   end has probability at most `(T + 1) ε_B + |Meas| ε₁`.
-* `HGPSSF.hgp_blocks_gates_meas_threshold`: the same on blocks of `hgp H H` below
-  `p_th(r, a, d)`, for one code `H` with the expansion key at width `W`;
+* `HGPSSF.blocks_gates_meas_threshold`: the same below `p_th(r, a, d)`, for any checks with
+  the single-shot key at width `W` and bounded degrees;
+  `HGPSSF.hgp_blocks_gates_meas_threshold` is its instance on blocks of `hgp H H`;
   `HGPSSF.exists_hgp_blocks_gates_meas_threshold` instantiates it on Gallager codes.
 -/
 
@@ -284,46 +285,44 @@ attribute [local irreducible] Real.instLT
 
 open SingleShotBlocks
 
--- The noise space is a nested sum of products.
-set_option synthInstance.maxSize 2048 in
-/-- **Transversal gates and transversal measurements on blocks of the hypergraph product of one
-code, with single-shot decoding** (Fawzi–Grospellier–Leverrier, Theorem 1 and Section 1, per
-code). Let `H` have column and row weights at most `r`, let the small-set-flip decoder of
-`hgp H H` satisfy the expansion key at width `W`, and let `hgp H H` have `Z`-distance at least
-`W`. Take blocks `β`, block-linear gates `blin (Ms s)` with at most `a ≥ 1` nonzero entries per
-row and `d ≥ 1` per column, transversal measurements of block `m.2` after `m.1 ≤ T` rounds for
-`m ∈ Meas`, every `t ≥ 1` with `(11 + 10 r) t ≤ W`, and stopped decoder states `decS` of the
-blocks and `decS₁` of one block. If the spacetime faults are local stochastic with rates at most
-`p_th(r, a, d)`, a wrong measured outcome or a logical error at the end has probability at most
+/-- **Transversal gates and transversal measurements on blocks of a code with the single-shot
+key, with single-shot decoding** (Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1 and
+Section 1, per code). Let the checks `HX : Matrix κ Q F2` and the generator supports `G` have
+degrees at most `r ≥ 1`: every qubit in at most `r` checks and `r` generators, every check and
+every generator on at most `2 r` qubits. Let the stabilizers `S` have zero syndrome, let every
+vector of zero syndrome and weight below `W` lie in `S`, and let `HX` satisfy the good-flip
+hypothesis `SingleShot.Key` with `K = 5` below `W`. Take blocks `β`, block-linear gates
+`blin (Ms s)` with at most `a ≥ 1` nonzero entries per row and `d ≥ 1` per column, transversal
+measurements of block `m.2` after `m.1 ≤ T` rounds for `m ∈ Meas`, every `t ≥ 1` with
+`(11 + 10 r) t ≤ W`, and stopped decoder states `decS` of the blocks and `decS₁` of one block. If
+the spacetime faults are local stochastic with rates at most `p_th(r, a, d)`, a wrong measured
+outcome or a logical error at the end has probability at most
 `(T + 1) · 2 |V_B| / (e Δ_G) · (1/2)^t + |Meas| · 2 |V| / (e Δ_G) · (1/2)^t`. -/
-theorem hgp_blocks_gates_meas_threshold {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ]
-    [DecidableEq ι] {H : Matrix κ ι F2} {r W : ℕ} (hr : 1 ≤ r)
-    (hkey : Key (hgpHX H H) (gen H) (stab H) 5 W) (hdist : (CSSCode.hgp H H).ZDistGE W)
-    (hcn : ∀ j, #(cn H j) ≤ r) (hrn : ∀ i, #(rn H i) ≤ r) {t T : ℕ} (ht1 : 1 ≤ t)
-    (ht : (11 + 10 * r) * t ≤ W) (β : Type*) [Fintype β] [DecidableEq β]
+theorem blocks_gates_meas_threshold {κ Q ι : Type*} [Fintype κ] [Fintype Q] [Fintype ι]
+    [DecidableEq κ] [DecidableEq Q] {HX : Matrix κ Q F2} {G : ι → Finset Q}
+    {S : Submodule F2 (Q → F2)} {r W : ℕ} (hr : 1 ≤ r) (hS0 : ∀ z ∈ S, HX *ᵥ z = 0)
+    (hdist : ∀ x, HX *ᵥ x = 0 → hammingNorm x < W → x ∈ S) (hkey : Key HX G S 5 W)
+    (hcol : ∀ q, #(FlipDecoder.nbr HX q) ≤ r) (hrow : ∀ k, #(univ.filter (HX k · ≠ 0)) ≤ r + r)
+    (hgen : ∀ q, #(univ.filter (q ∈ G ·)) ≤ r) (hsize : ∀ i, #(G i) ≤ r + r) {t T : ℕ}
+    (ht1 : 1 ≤ t) (ht : (11 + 10 * r) * t ≤ W) (β : Type*) [Fintype β] [DecidableEq β]
     (Ms : ℕ → Matrix β β F2) {a d : ℕ} (ha1 : 1 ≤ a) (hd1 : 1 ≤ d)
     (ha : ∀ s i, #(univ.filter fun j => Ms s i j ≠ 0) ≤ a)
     (hd : ∀ s j, #(univ.filter fun i => Ms s i j ≠ 0) ≤ d)
     (Meas : Finset (ℕ × β)) (hMeas : ∀ m ∈ Meas, m.1 ≤ T)
-    (decS : (β × (κ × ι) → F2) → (β × (κ × ι) → F2) × (β × Qb κ ι → F2))
-    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
-      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
-    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
-    (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
-      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
-    {w : Finset (Fin T × ((β × Qb κ ι) ⊕ (β × (κ × ι)))) → ℝ}
-    {p : Fin T × ((β × Qb κ ι) ⊕ (β × (κ × ι))) → ℝ}
+    (decS : (β × κ → F2) → (β × κ → F2) × (β × Q → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag HX) (bgen G) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag HX) (bgen G) 5 (decS σ))
+    (decS₁ : (κ → F2) → (κ → F2) × (Q → F2))
+    (hdecS₁ : ∀ σ, ReflTransGen (Step HX G 5) (σ, 0) (decS₁ σ) ∧ Terminal HX G 5 (decS₁ σ))
+    {w : Finset (Fin T × ((β × Q) ⊕ (β × κ))) → ℝ} {p : Fin T × ((β × Q) ⊕ (β × κ)) → ℝ}
     (h : IsLocalStochastic w p) (hp : ∀ l, p l ≤ pthGate r a d) :
-    ∑ Φ with (LogicalErrorG (bdiag (hgpHX H H)) (bstab (stab H)) decS
-        (fun s => blin (Ms s)) Φ ∨
-      ∃ m ∈ Meas, MeasError (hgpHX H H) (stab H) decS (fun s => blin (Ms s)) decS₁ m Φ), w Φ ≤
-      ((T : ℝ) + 1) * (2 * (Fintype.card ((β × Qb κ ι) ⊕ (β × (κ × ι))) : ℝ) /
+    ∑ Φ with (LogicalErrorG (bdiag HX) (bstab S) decS (fun s => blin (Ms s)) Φ ∨
+      ∃ m ∈ Meas, MeasError HX S decS (fun s => blin (Ms s)) decS₁ m Φ), w Φ ≤
+      ((T : ℝ) + 1) * (2 * (Fintype.card ((β × Q) ⊕ (β × κ)) : ℝ) /
           (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) +
-      #Meas * (2 * (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+      #Meas * (2 * (Fintype.card (Q ⊕ κ) : ℝ) /
           (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
   classical
-  have hdist' := hdist
-  simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist'
   set q₀ := thrQ₀ r
   set σ := gateSigma r a
   set q := gateQ r a d
@@ -377,14 +376,57 @@ theorem hgp_blocks_gates_meas_threshold {κ ι : Type*} [Fintype κ] [Fintype ι
   have hG1 : 1 ≤ r * (r + r) + r * (r + r) + r + (r + r) := by
     have := degG_pos hr
     rwa [eD] at this
-  have hbound := blocks_memory_gates_meas (K := 5) (Δ := r)
-    (fun z hz => hgpHX_mulVec_of_mem_stab hz) hdist' hkey
-    (card_nbr_hgpHX_le hcn hrn) ht' ht1 (card_neighborFinset_hgp_le hcn hrn) hG1 decS hdecS
-    decS₁ hdecS₁ Ms ha1 hd1 ha hd Meas hMeas h hpth0.le hpth0.le hpQ hpD hq₀0.le hq₀1
+  have hbound := blocks_memory_gates_meas (K := 5) (Δ := r) hS0 hdist hkey hcol ht' ht1
+    (card_neighborFinset_le hcol hrow hgen hsize) hG1 decS hdecS decS₁ hdecS₁ Ms ha1 hd1 ha hd
+    Meas hMeas h hpth0.le hpth0.le hpQ hpD hq₀0.le hq₀1
     (by linarith) hq0.le hq1 (by linarith) hσ0.le hσ1 hρσ (by linarith) (by linarith) hpthD
   refine hbound.trans_eq ?_
   rw [eD, hx₀]
   ring
+
+-- The noise space is a nested sum of products.
+set_option synthInstance.maxSize 2048 in
+/-- **Transversal gates and transversal measurements on blocks of the hypergraph product of one
+code, with single-shot decoding** (Fawzi–Grospellier–Leverrier, Theorem 1 and Section 1, per
+code). Let `H` have column and row weights at most `r`, let the small-set-flip decoder of
+`hgp H H` satisfy the expansion key at width `W`, and let `hgp H H` have `Z`-distance at least
+`W`. Take blocks `β`, block-linear gates `blin (Ms s)` with at most `a ≥ 1` nonzero entries per
+row and `d ≥ 1` per column, transversal measurements of block `m.2` after `m.1 ≤ T` rounds for
+`m ∈ Meas`, every `t ≥ 1` with `(11 + 10 r) t ≤ W`, and stopped decoder states `decS` of the
+blocks and `decS₁` of one block. If the spacetime faults are local stochastic with rates at most
+`p_th(r, a, d)`, a wrong measured outcome or a logical error at the end has probability at most
+`(T + 1) · 2 |V_B| / (e Δ_G) · (1/2)^t + |Meas| · 2 |V| / (e Δ_G) · (1/2)^t`. This is
+`blocks_gates_meas_threshold` for `hgp H H`. -/
+theorem hgp_blocks_gates_meas_threshold {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ]
+    [DecidableEq ι] {H : Matrix κ ι F2} {r W : ℕ} (hr : 1 ≤ r)
+    (hkey : Key (hgpHX H H) (gen H) (stab H) 5 W) (hdist : (CSSCode.hgp H H).ZDistGE W)
+    (hcn : ∀ j, #(cn H j) ≤ r) (hrn : ∀ i, #(rn H i) ≤ r) {t T : ℕ} (ht1 : 1 ≤ t)
+    (ht : (11 + 10 * r) * t ≤ W) (β : Type*) [Fintype β] [DecidableEq β]
+    (Ms : ℕ → Matrix β β F2) {a d : ℕ} (ha1 : 1 ≤ a) (hd1 : 1 ≤ d)
+    (ha : ∀ s i, #(univ.filter fun j => Ms s i j ≠ 0) ≤ a)
+    (hd : ∀ s j, #(univ.filter fun i => Ms s i j ≠ 0) ≤ d)
+    (Meas : Finset (ℕ × β)) (hMeas : ∀ m ∈ Meas, m.1 ≤ T)
+    (decS : (β × (κ × ι) → F2) → (β × (κ × ι) → F2) × (β × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
+    {w : Finset (Fin T × ((β × Qb κ ι) ⊕ (β × (κ × ι)))) → ℝ}
+    {p : Fin T × ((β × Qb κ ι) ⊕ (β × (κ × ι))) → ℝ}
+    (h : IsLocalStochastic w p) (hp : ∀ l, p l ≤ pthGate r a d) :
+    ∑ Φ with (LogicalErrorG (bdiag (hgpHX H H)) (bstab (stab H)) decS
+        (fun s => blin (Ms s)) Φ ∨
+      ∃ m ∈ Meas, MeasError (hgpHX H H) (stab H) decS (fun s => blin (Ms s)) decS₁ m Φ), w Φ ≤
+      ((T : ℝ) + 1) * (2 * (Fintype.card ((β × Qb κ ι) ⊕ (β × (κ × ι))) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) +
+      #Meas * (2 * (Fintype.card (Qb κ ι ⊕ (κ × ι)) : ℝ) /
+          (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t) := by
+  have hdist' := hdist
+  simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist'
+  exact blocks_gates_meas_threshold hr (fun z hz => hgpHX_mulVec_of_mem_stab hz) hdist' hkey
+    (card_nbr_hgpHX_le hcn hrn) (card_row_hgpHX_le hcn hrn) (card_gensOf_le hcn hrn)
+    (card_gen_le hcn hrn) ht1 ht β Ms ha1 hd1 ha hd Meas hMeas decS hdecS decS₁ hdecS₁ h hp
 
 -- The noise space is a nested sum of products of `Fin` types.
 set_option synthInstance.maxSize 2048 in

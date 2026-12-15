@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SingleShotCircuitNoisyMeas
+import FTQCLean.FT.HGPSingleShotSwapTransport
 
 /-!
 # Noisy read-out under composite circuit noise for a pair of CSS check matrices
@@ -19,14 +20,12 @@ transversal measurements with noisy read-out, under composite circuit noise in b
 a joint adversary, for any pair of check matrices whose two sectors have the single-shot key,
 the distance and the degree bounds. The hypergraph product `hgp H H` is an instance
 (`SingleShotCSS.hgp_css_circuit_blocks_gates_noisy_meas_threshold`), its phase-flip sector
-being its bit-flip sector relabelled; the relabelling lemmas here transport the key, the distance
-and the stopped decoders along it.
+being its bit-flip sector relabelled; the relabelling lemmas of
+`FTQCLean.FT.HGPSingleShotSwapTransport` transport the key, the distance and the stopped decoders
+along it.
 
 ## Main statements
 
-* `SingleShotCSS.key_submatrix`, `SingleShotCSS.mem_stabR_of_dist`,
-  `SingleShotCSS.stopped_decR`: the single-shot key, the distance and stopped decoder runs are
-  invariant under relabelling the checks, the qubits and the generators.
 * `SingleShotCSS.css_circuit_blocks_gates_noisy_meas_threshold`: the threshold theorem for both
   sectors of a pair of CSS check matrices.
 
@@ -39,107 +38,6 @@ open Finset Matrix Relation SingleShot SingleShotPerc ConstantOverheadCircuit Si
   SingleShotBlocks HGPSSF
 
 namespace SingleShotCSS
-
-/-! ### Relabelling the single-shot decoder -/
-
-section Reindex
-
-variable {κ Q ι κ' Q' ι' : Type*} [Fintype κ] [Fintype Q] [Fintype κ'] [Fintype Q']
-  {HX : Matrix κ Q F2} {G : ι → Finset Q} {G' : ι' → Finset Q'} (eC : κ' ≃ κ) (eQ : Q' ≃ Q)
-  (eI : ι' ≃ ι) (hG : ∀ i q, q ∈ G' i ↔ eQ q ∈ G (eI i))
-
-omit [Fintype Q] [Fintype Q'] in
-include hG in
-/-- A flip is small for the relabelled generators exactly when the flip is small. -/
-theorem small_comp_iff (F : Q → F2) :
-    SmallSetFlip.Small G' (F ∘ eQ) ↔ SmallSetFlip.Small G F := by
-  unfold SmallSetFlip.Small
-  refine and_congr ?_ ⟨fun ⟨i, hi⟩ => ⟨eI i, fun q hq => ?_⟩,
-    fun ⟨i, hi⟩ => ⟨eI.symm i, fun q hq => ?_⟩⟩
-  · rw [Ne, Ne, not_iff_not]
-    constructor
-    · intro h
-      funext q
-      simpa using congrFun h (eQ.symm q)
-    · rintro rfl
-      rfl
-  · simpa using (hG i (eQ.symm q)).1 (hi _ (by simpa using hq))
-  · rw [hG, Equiv.apply_symm_apply]
-    exact hi _ hq
-
-include hG in
-/-- A flip is admissible for the relabelled checks and generators exactly when the flip is
-admissible. -/
-theorem adm_comp_iff {K : ℕ} (s : κ → F2) (F : Q → F2) :
-    Adm (HX.submatrix eC eQ) G' K (s ∘ eC) (F ∘ eQ) ↔ Adm HX G K s F := by
-  unfold Adm
-  rw [small_comp_iff eQ eI hG, submatrix_mulVec_comp, ← Pi.add_comp]
-  simp only [hammingNorm_comp_equiv]
-
-include hG in
-/-- **The single-shot key is invariant under relabelling** the checks, the qubits and the
-generators. -/
-theorem key_submatrix {S : Submodule F2 (Q → F2)} {K W : ℕ} (h : Key HX G S K W) :
-    Key (HX.submatrix eC eQ) G' (stabR eQ S) K W := by
-  intro x' hred hW hx0
-  obtain ⟨x, rfl⟩ : ∃ x, x' = x ∘ eQ := ⟨x' ∘ eQ.symm, by funext q; simp⟩
-  rw [hammingNorm_comp_equiv] at hW
-  rw [submatrix_mulVec_comp] at hx0
-  have hred' : Red S x := fun z hz => by
-    have hz' : z ∘ eQ ∈ stabR eQ S := by
-      rw [mem_stabR]
-      convert hz using 1
-      funext q
-      simp
-    have := hred _ hz'
-    rwa [← Pi.add_comp, hammingNorm_comp_equiv, hammingNorm_comp_equiv] at this
-  obtain ⟨F, hF, hsub, hK, hdrop⟩ := h x hred' hW fun h0 => hx0 (by rw [h0]; rfl)
-  refine ⟨F ∘ eQ, (small_comp_iff eQ eI hG F).2 hF, fun q hq => hsub _ hq, ?_, ?_⟩
-  · simpa only [submatrix_mulVec_comp, hammingNorm_comp_equiv] using hK
-  · simpa only [← Pi.add_comp, submatrix_mulVec_comp, hammingNorm_comp_equiv] using hdrop
-
-include hG in
-/-- **Stopped runs are invariant under relabelling**: the relabelled decoder `decR` of a decoder
-of stopped runs gives stopped runs of the relabelled checks and generators. -/
-theorem stopped_decR {K : ℕ} {decS : (κ → F2) → (κ → F2) × (Q → F2)}
-    (h : ∀ σ, ReflTransGen (Step HX G K) (σ, 0) (decS σ) ∧ Terminal HX G K (decS σ))
-    (σ : κ' → F2) :
-    ReflTransGen (Step (HX.submatrix eC eQ) G' K) (σ, 0) (decR eC eQ decS σ) ∧
-      Terminal (HX.submatrix eC eQ) G' K (decR eC eQ decS σ) := by
-  have hstep : ∀ x y, Step HX G K x y → Step (HX.submatrix eC eQ) G' K
-      (x.1 ∘ eC, x.2 ∘ eQ) (y.1 ∘ eC, y.2 ∘ eQ) := by
-    rintro _ _ ⟨s, C, F, hF⟩
-    have := Step.flip (s ∘ eC) (C ∘ eQ) (F ∘ eQ) ((adm_comp_iff eC eQ eI hG s F).2 hF)
-    rw [submatrix_mulVec_comp, ← Pi.add_comp, ← Pi.add_comp] at this
-    exact this
-  obtain ⟨hrun, hterm⟩ := h (σ ∘ eC.symm)
-  have h0 : ((σ ∘ eC.symm) ∘ eC, (0 : Q → F2) ∘ eQ) = (σ, 0) := by
-    ext k <;> simp
-  refine ⟨?_, fun F' hF' => ?_⟩
-  · rw [← h0]
-    exact hrun.lift (fun x => (x.1 ∘ eC, x.2 ∘ eQ)) hstep
-  · obtain ⟨F, rfl⟩ : ∃ F, F' = F ∘ eQ := ⟨F' ∘ eQ.symm, by funext q; simp⟩
-    exact hterm F ((adm_comp_iff eC eQ eI hG (decS (σ ∘ eC.symm)).1 F).1 hF')
-
-omit [Fintype κ] [Fintype κ'] in
-/-- **The distance is invariant under relabelling**: if every vector of zero syndrome and weight
-below `W` is a stabilizer, the same holds for the relabelled checks and stabilizers. -/
-theorem mem_stabR_of_dist {S : Submodule F2 (Q → F2)} {W : ℕ}
-    (h : ∀ x, HX *ᵥ x = 0 → hammingNorm x < W → x ∈ S) (x' : Q' → F2)
-    (hx : HX.submatrix eC eQ *ᵥ x' = 0) (hW : hammingNorm x' < W) : x' ∈ stabR eQ S := by
-  obtain ⟨x, rfl⟩ : ∃ x, x' = x ∘ eQ := ⟨x' ∘ eQ.symm, by funext q; simp⟩
-  rw [submatrix_mulVec_comp] at hx
-  rw [hammingNorm_comp_equiv] at hW
-  have hx' : HX *ᵥ x = 0 := by
-    funext k
-    simpa using congrFun hx (eC.symm k)
-  have hc : (x ∘ eQ) ∘ eQ.symm = x := by
-    funext q
-    simp
-  rw [mem_stabR, hc]
-  exact h x hx' hW
-
-end Reindex
 
 /-! ### Both sectors of a pair of CSS check matrices -/
 
