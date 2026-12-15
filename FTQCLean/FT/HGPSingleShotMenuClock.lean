@@ -18,12 +18,14 @@ logical location (line 655; line 597 for the `π/8` gate), and ancillas for upco
 prepared in parallel (lines 511 and 515).
 
 The towers are indexed by a finite type `ι` with a slot map `slot : ι → Fin M` sending each tower
-to the protocol step that prepares its pair. Every tower of step `c` ends at the step end
+to the protocol step that prepares its pair. The schedule of every tower of step `c` ends at the
+step end
 
-`stepEnd Pt slot t = (slot t + 1) · Pt`,
+`stepEnd Pt slot t = (slot t + 1) · Pt + 1`,
 
-the first time step of the protocol step in which its pair is injected; all towers of one step
-run in parallel, in the same window of the last `L` time steps of the step. The windows of
+so that its last time step is the first time step `(slot t + 1) · Pt` of the protocol step in
+which its pair is injected; all towers of one step run in parallel, in the same window of `L` time
+steps ending at that time step. The windows of
 distinct steps are disjoint (`SingleShotSpace.pairwise_stepWindow`), so at every time step only
 the towers of one step are alive, and the width of the towers is at most the largest number of
 qubits of the towers of one step (`FTQCLean.Timeline.width_sigma_le_sup_fibre`, in
@@ -43,14 +45,15 @@ namespace SingleShotSpace
 
 variable {ι : Type*} {M : ℕ}
 
-/-- **The end of the protocol step of a tower**: tower `t` belongs to the protocol step `slot t`
-of length `Pt` and ends at the first time step `(slot t + 1) Pt` of the next protocol step, in
-which its pair is injected. -/
-def stepEnd (Pt : ℕ) (slot : ι → Fin M) (t : ι) : ℕ := ((slot t : ℕ) + 1) * Pt
+/-- **The end of the schedule of a tower**: tower `t` belongs to the protocol step `slot t` of
+length `Pt`, and its schedule ends at `(slot t + 1) Pt + 1`: its last time step is the first time
+step `(slot t + 1) Pt` of the next protocol step, in which its pair is injected, and the first
+location of the engine on the pair is at the time step after. -/
+def stepEnd (Pt : ℕ) (slot : ι → Fin M) (t : ι) : ℕ := ((slot t : ℕ) + 1) * Pt + 1
 
 /-- A window of length at most a protocol step fits before the step end. -/
 theorem le_stepEnd {Pt L : ℕ} (hL : L ≤ Pt) (slot : ι → Fin M) (t : ι) :
     L ≤ stepEnd Pt slot t :=
-  hL.trans (Nat.le_mul_of_pos_left _ (Nat.succ_pos _))
+  (hL.trans (Nat.le_mul_of_pos_left _ (Nat.succ_pos _))).trans (Nat.le_succ _)
 
 end SingleShotSpace

@@ -26,10 +26,10 @@ start time (`SingleShotSpace.windowLayout`), all its qubits alive during a windo
 `[b, b + L - 1]` (`SingleShotSpace.windowTimeline`). Window timelines serve towers on their
 schedules whenever every tower runs, from its start, inside its own window
 (`SingleShotSpace.windowLayout_serves`); the windows of distinct towers need not be disjoint for
-this, distinct towers acting on distinct qubits. The windows formed by the last `L` time steps of
-the protocol steps are pairwise disjoint once `L` is at most the length of a protocol step
-(`SingleShotSpace.pairwise_stepWindow`); the clock of `FTQCLean/FT/HGPSingleShotProtocol.lean`
-places the tower of each protocol step there.
+this, distinct towers acting on distinct qubits. The windows of `L` time steps ending at the
+first time step of the next protocol step are pairwise disjoint once `L` is at most the length of
+a protocol step (`SingleShotSpace.pairwise_stepWindow`); the clock of
+`FTQCLean/FT/HGPSingleShotProtocol.lean` places the tower of each protocol step there.
 
 The period `P = telePeriod L' (s S₀) = ⌊L' / (s S₀)⌋ + 4` (`SingleShotSpace.telePeriod`) is long
 enough for `L'` time steps (`SingleShotSpace.le_telePeriod_mul`); the protocol takes `L' = 2 L`,
@@ -159,14 +159,15 @@ def windowTimeline (b L : ℕ) (Pq : Type*) : Timeline Pq where
   birth _ := b
   death _ := b + (L - 1)
 
-/-- **The windows `[(c + 1) Pt - L, (c + 1) Pt - 1]` are pairwise disjoint** when a window fits in
-a protocol step of `Pt > 0` time steps: the window of step `c` is the last `L` time steps of that
-step. -/
+/-- **The windows `[(c + 1) Pt + 1 - L, (c + 1) Pt]` are pairwise disjoint** when a window fits
+in a protocol step of `Pt > 0` time steps: the window of step `c` consists of the last `L - 1`
+time steps of that step and the first time step `(c + 1) Pt` of the next one. -/
 theorem pairwise_stepWindow {Pt L M : ℕ} (hPt : 0 < Pt) (hL : L ≤ Pt) :
     Pairwise fun c c' : Fin M =>
-      ((c : ℕ) + 1) * Pt - L + (L - 1) < ((c' : ℕ) + 1) * Pt - L ∨
-        ((c' : ℕ) + 1) * Pt - L + (L - 1) < ((c : ℕ) + 1) * Pt - L := by
-  have key : ∀ k l : ℕ, k < l → (k + 1) * Pt - L + (L - 1) < (l + 1) * Pt - L := fun k l h => by
+      ((c : ℕ) + 1) * Pt + 1 - L + (L - 1) < ((c' : ℕ) + 1) * Pt + 1 - L ∨
+        ((c' : ℕ) + 1) * Pt + 1 - L + (L - 1) < ((c : ℕ) + 1) * Pt + 1 - L := by
+  have key : ∀ k l : ℕ, k < l → (k + 1) * Pt + 1 - L + (L - 1) < (l + 1) * Pt + 1 - L :=
+      fun k l h => by
     have h1 := Nat.mul_le_mul_right Pt (show k + 2 ≤ l + 1 by omega)
     have h2 : (k + 2) * Pt = (k + 1) * Pt + Pt := by ring
     have h3 : L ≤ (k + 1) * Pt := hL.trans (Nat.le_mul_of_pos_left _ (Nat.succ_pos k))

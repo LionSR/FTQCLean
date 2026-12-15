@@ -66,11 +66,16 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
   has one gate per time step;
 * a qubit of a tower that is not an output qubit is discarded at its last location;
 * the two candidate towers of a gate slot both run, in parallel, in the same window of the clock,
-  and every tower ends at the first time step of the step of the protocol that injects its pair;
+  and the last time step of every tower is the first time step `t₀` of the step of the protocol
+  that injects its pair;
 * an output qubit of a tower and the qubit of its receiving block are identified by a convention
-  of the clock, with no location for the transfer; the faults of the pair act at the data
-  location of index `0` at offset `2` of the injection round, and the faults of the read-out
-  (offset `0`) and of the gate step (offset `1`) of that round act on the receiving block;
+  of the clock, with no location for the transfer; the faults of the pair are placed at the
+  engine index `0` of the injection round, which is the gate step at offset `1`, the time step
+  `t₀ + 1` and the first location of the engine on the pair
+  (`SingleShotBlocks.Phys.Spec.effXE_pairCell`, `SingleShotCSS.CSSProtocol.layout_time_gateStep`,
+  `SingleShotCSS.CSSProtocol.time_pairName`; offset `2` holds the extraction step `0`); the clock
+  also counts a read-out location on the receiving block at offset `0`, the time step `t₀`, which
+  the engine does not perform at an injection round;
 * the receiving blocks are counted in the space bound also while they are free;
 * the time step of the protocol is the teleportation period of a tower of length `2 L`, and the
   towers fit the budget of the exponent `e` while the protocol runs at the exponent `e + 1`;
@@ -217,7 +222,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_scale
           (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
             (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
             ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
-            u < ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
+            u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
             ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
               (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * W) ∧
@@ -390,15 +395,16 @@ fit the budget of the exponent `slotBudgetExp`, satisfies
 * the resource bounds `MenuGuarantee` of the towers of the menu, whose slots with a `T` qubit
   carry the slot towers `slotMagicPT` at the level `r = towerLevel βt W` with the concatenated
   15-bit code at the same level; the two candidate towers of a gate slot run in parallel, in the
-  same window of the clock, and every tower ends at the first time step of the step that injects
-  its pair (`MenuGuarantee.tower_end`);
+  same window of the clock, and the last time step of every tower is the first time step of the
+  step that injects its pair (`MenuGuarantee.tower_end`);
 * every tower of the menu has a schedule that is wait complete for its output qubits: every qubit
   of the tower has a location at every time step between two of its locations, and every output
   qubit at every time step after its first location until the end of the schedule (line 95);
 * in the clock of the menu, every output qubit of a tower has a location at every time step after
-  one of its locations until the first time step of the step that injects its pair
-  (`MenuGuarantee.out_located`); from then on the pair belongs to the receiving block, by the
-  convention of the clock above;
+  one of its locations up to the first time step `t₀` of the step that injects its pair
+  (`MenuGuarantee.out_located`); from `t₀ + 1` on the pair belongs to the receiving block, by the
+  convention of the clock above, and the engine acts on it at `t₀ + 1`
+  (`SingleShotCSS.CSSProtocol.menu_located_pairName`);
 * at every time step of the clock of the menu, the slot towers included, at most `η W / R`
   qubits are alive (Theorem 1, line 150; eq. (totalqubits), line 627);
 * at every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit, every local
@@ -453,7 +459,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure (F : SingleShotCSSFam
           (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
             (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
             ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
-            u < ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
+            u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
             ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
               (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * W) ∧
@@ -576,7 +582,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_polylog
           (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
             (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
             ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
-            u < ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
+            u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
             ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
               (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * W) ∧

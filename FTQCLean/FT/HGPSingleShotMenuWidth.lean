@@ -12,7 +12,8 @@ Gottesman (`arXiv:1310.2984v3`, Theorem 1, line 150 of the source) asserts that 
 simulation "uses at most `η k / R` physical qubits", the ancilla factories included; the count is
 eq. (totalqubits), line 627 of the source. On the clock of a menu
 (`SingleShotCSS.CSSProtocol.menuTimeline`) both candidate towers of a gate slot run in parallel,
-in the same window of the last `towerLen` time steps of the protocol step of the slot, and the
+in the same window of `towerLen` time steps ending at the first time step of the protocol step
+after that of the slot, and the
 windows of distinct protocol steps are disjoint, so at every time step at most the data qubits,
 the syndrome ancillas of the largest slot of blocks and the qubits of the towers of one protocol
 step are alive. The field `CSSProtocol.Guarantee.space_le` bounds the data qubits, the ancillas and

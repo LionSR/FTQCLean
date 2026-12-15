@@ -150,7 +150,7 @@ theorem MenuGuarantee.mono_log {alt : Fin Nt → PairPrep H}
       _ = C * 2 ^ e * (Nat.log 2 k + 1) ^ e := by rw [mul_pow]; ring
   refine ⟨fun t => (h.card_tower_le t).trans hCk, h.card_loc_le.trans ?_,
     fun D' => (h.width_le D').trans (Nat.add_le_add_left hCk _), h.serves, h.death_le,
-    h.death_tower_lt, h.tower_end, h.data_located⟩
+    h.death_tower_le, h.tower_end, h.data_located⟩
   · have hpos : (0 : ℝ) < W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ e := by
       have : (0 : ℝ) < W := by exact_mod_cast hW0
       positivity

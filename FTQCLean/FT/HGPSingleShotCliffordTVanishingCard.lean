@@ -58,9 +58,11 @@ the decoded class bit, at a placeholder location, is a function of the raw recor
 zero time; inside a rectangle of a Steane tower the schedule is sequential, and the circuit at
 level `0` has one gate per time step; a qubit of a tower that is not an output qubit is discarded
 at its last location; the two candidate towers of a gate slot both run, in parallel, in the
-same window of the clock, and every tower ends at the first time step of the step that injects
-its pair; an output qubit of a tower and the qubit of its receiving block are identified by a
-convention of the clock, with no location for the transfer; the receiving blocks are counted
+same window of the clock, and the last time step of every tower is the first time step `t₀` of
+the step that injects its pair; an output qubit of a tower and the qubit of its receiving block
+are identified by a convention of the clock, with no location for the transfer, and the faults of
+the pair are placed at the gate step of the injection round, at `t₀ + 1`
+(`SingleShotCSS.CSSProtocol.time_pairName`); the receiving blocks are counted
 while free; the protocol runs at the exponent `slotBudgetExp + 1` with towers within the budget
 of `slotBudgetExp`; faults are Pauli faults; the adversary's law of the faults of the towers does
 not read their records. Every tower of the menu has a wait location at every idle time step of
@@ -126,7 +128,7 @@ on those blocks with `16 |Ct| + 2 + Np ≤ k ^ βt`, the protocol `Pr` and the s
 `slotMagicPT` at the level `towerLevel βt W` have the structural properties, the guarantees at `ε`
 and the resource bounds `MenuGuarantee` of the parent theorem with width `η k / R`, every tower of
 the menu carries a wait-complete schedule, every output qubit of a tower has a location at every
-time step after one of its locations until the first time step of the step that injects its pair,
+time step after one of its locations up to the first time step of the step that injects its pair,
 horizon constant `C (⌊log₂ k⌋ + 1) ^ (slotBudgetExp + 1)` and location constant
 `C' k (⌊log₂ k⌋ + 1) ^ (slotBudgetExp + 1)`, at most `η k / R` qubits are alive at every time step
 of the clock of the menu, and at every rate `p ≤ pT` the composite law `towerLawM` with the physical
@@ -175,7 +177,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
           (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
             (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
             ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
-            u < ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
+            u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
             ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
               (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * k) ∧
@@ -293,7 +295,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
           (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
             (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
             ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
-            u < ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
+            u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
             ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
               (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * k) ∧
@@ -407,7 +409,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard_overhead
           (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
             (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
             ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
-            u < ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
+            u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
             ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
               (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * k) ∧
@@ -499,7 +501,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
           (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
             (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
             ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
-            u < ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
+            u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
             ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
               (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤
@@ -611,7 +613,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
           (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
             (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
             ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
-            u < ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
+            u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
             ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
               (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / (1 / 5) * k) ∧
@@ -722,7 +724,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
           (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
             (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
             ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
-            u < ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
+            u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
             ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
               (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤
@@ -837,7 +839,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
           (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
             (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
             ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
-            u < ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
+            u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
             ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
               (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / (1 / 5) * k) ∧

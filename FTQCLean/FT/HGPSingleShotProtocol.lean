@@ -32,10 +32,11 @@ The protocol runs its `Ni + Nt` towers one per protocol step, each on its schedu
 at every idle time step of every live qubit; `SingleShotSpace.windowLayout`): the tower of
 initial pair `j` in protocol step `j`, the tower of the ancilla pair of gate `k` in protocol step
 `Ni + k` (`SingleShotCSS.CSSProtocol.tower`). The tower of protocol step `c` is aligned with the
-end of its step: its window is the last `L` time steps `[(c + 1) Pt - L, (c + 1) Pt - 1]` of the
-step (`SingleShotCSS.CSSProtocol.towerWindow`) and it starts at `(c + 1) Pt - d`, `d` the depth
-of its schedule (`SingleShotCSS.CSSProtocol.towerStart`), so its last location is at the time
-step `(c + 1) Pt - 1` (`SingleShotCSS.CSSProtocol.Guarantee.tower_end`).
+end of its step: its window is `[(c + 1) Pt + 1 - L, (c + 1) Pt]`, the last `L - 1` time steps of
+the step and the first time step of the next one (`SingleShotCSS.CSSProtocol.towerWindow`), and
+it starts at `(c + 1) Pt + 1 - d`, `d` the depth of its schedule
+(`SingleShotCSS.CSSProtocol.towerStart`), so its last time step is `(c + 1) Pt`
+(`SingleShotCSS.CSSProtocol.Guarantee.tower_end`).
 
 The engine starts at the time step `Pt`, the start of protocol step `1`, and runs `P (Ni + Nt)`
 rounds, round `t` starting at the time step `(P + t)(s S₀ + 2)`: the read-out of the round
@@ -48,18 +49,25 @@ is injected in round `P j` of the engine (`SingleShotBlocks.TeleChain.initRound`
 `k` then occupies the rounds `P (Ni + k), …, P (Ni + k) + P - 1` of the engine, that is protocol
 step `Ni + k + 1`, and its ancilla pair is injected in round `P (Ni + k)`
 (`SingleShotBlocks.TeleChain.round`), which starts at the time step `(Ni + k + 1) Pt`. So the
-tower of every protocol step `c` ends at the first time step `(c + 1) Pt` of the round in which its
-pair is injected. Within that round the read-out at `(c + 1) Pt` and the gate step at
-`(c + 1) Pt + 1` act on the qubits of the receiving blocks. In the location model of the engine
-the errors of the injected pair are placed on the data locations of index `0` of that round
-(`SingleShotBlocks.TeleChain.pl`, `SingleShotBlocks.initPl`), and the clock places the data
-location of index `0` of a round at offset `2` (`SingleShotSpace.dataOffset`), the time step
-`(c + 1) Pt + 2`. The output qubits of a
-tower are identified with the qubits of its receiving blocks, with no location for the transfer;
-this is a convention of the clock, not a statement about the noise of the transfer. The qubits of
-a receiving block are counted from the time step `0` on and have locations from `Pt` on, also
-before the injection of its pair, which over-counts them. Every round of the engine is a round of
-the chain, so the failure bounds cover every time step at which the engine acts on a data qubit.
+last time step of the tower of every protocol step `c` is the first time step `t₀ = (c + 1) Pt` of
+the round in which its pair is injected; with its wait-complete schedule (`Steane.towerSched`)
+every output qubit of the tower has a location of the tower at `t₀`. The first location of the
+engine on the qubits of the pair is the gate step of that round, at offset `1`, the time step
+`t₀ + 1` (`SingleShotSpace.dataOffset`; offset `0` holds the read-out cells of the clock, and no
+block is measured at the boundary of an injection round; offset `2` holds the extraction step
+`0`). So the output qubits of a tower, then the qubits of its pair in the engine, have a location
+at every time step (`SingleShotCSS.CSSProtocol.located_pairName`). In the location
+model of the engine the errors of the injected pair are placed at the engine index `0` of that
+round (`SingleShotBlocks.TeleChain.pl`, `SingleShotBlocks.initPl`), which is this gate step
+(`SingleShotBlocks.Phys.Spec.effXE_pairCell`, `SingleShotCSS.CSSProtocol.layout_time_gateStep`,
+`SingleShotCSS.CSSProtocol.time_pairName` in `FTQCLean/FT/Tower/PhysClockOrder.lean`). The output
+qubits of a tower are identified with the qubits of its receiving blocks, with no location for
+the transfer; this is a convention of the clock, not a statement about the noise of the transfer.
+The qubits of a receiving block are counted from the time step `0` on and have locations from
+`Pt` on, also before the injection of its pair, which over-counts them; at `t₀` the clock also
+counts a read-out location on them that the engine does not perform. Every round of the engine is
+a round of the chain, so the failure bounds cover every time step at which the engine acts on a
+data qubit.
 
 An initial pair waits from its injection to the end of the engine as data blocks of the engine:
 in every round it is extracted and decoded like every other block, and its errors in these
@@ -158,8 +166,9 @@ def clockAncTimeline {β : Type*} (Tr P S₀ s : ℕ) (slot : β → Fin s) (A :
 `s S₀ + 2` time steps; tower `k` of the family `X` is alive in the window `[b k, b k + L - 1]`
 (`windowTimeline`), the data qubits are counted alive from the time step `0` on, and the
 `P (Ni + Nt)` rounds of the engine fill protocol steps `1, …, Ni + Nt`. The protocol runs tower
-`k` of `Ni + Nt` towers in the window `b k = (k + 1) P (s S₀ + 2) - L`, the last `L` time steps
-of protocol step `k` (`SingleShotCSS.CSSProtocol.towerWindow`). -/
+`k` of `Ni + Nt` towers in the window `b k = (k + 1) P (s S₀ + 2) + 1 - L`, the last `L - 1` time
+steps of protocol step `k` and the first time step of the next one
+(`SingleShotCSS.CSSProtocol.towerWindow`). -/
 abbrev clockTimeline (Qd A : Type*) {β : Type*} (Ni Nt P S₀ s L : ℕ) (slot : β → Fin s)
     {ιT : Type} (b : ιT → ℕ) (X : ιT → Circ Out) :
     Timeline (Qd ⊕ (Fin (P * (Ni + Nt)) × β × A) ⊕ Σ k, (X k).Q) :=
@@ -172,7 +181,7 @@ its one qubit, the data locations of round `t` at `(P + t) K + dataOffset`, the 
 locations of round `t` and block `i` during the slot `slot i`, the read-out of boundary `b` at
 `(P + b) K`, and the locations of tower `k` on its schedule `σ k` from `st k` on
 (`windowLayout`), with `K = s S₀ + 2`. The starts are data: the protocol starts every tower so that
-its schedule ends at the first time step of the protocol step after its own
+the last time step of its schedule is the first time step of the protocol step after its own
 (`SingleShotCSS.CSSProtocol.towerStart`). -/
 def clockLayout (Q A : Type*) (B Ni Nt P S₀ s : ℕ) (slot : Fin B → Fin s) {ιT : Type}
     (st : ιT → ℕ) (X : ιT → Circ Out) (σ : ∀ k, (X k).frag.Sched) :
@@ -321,11 +330,12 @@ theorem death_clockTimeline_le (slot : Fin B → Fin s) (b : ιT → ℕ) (X : �
   · exact hb k
 
 /-- **The towers of the protocol end within the horizon**: the window
-`[(k + 1) Pt - L, (k + 1) Pt - 1]` of tower `k < Ni + Nt` ends by `(Ni + Nt + 1) Pt` once
-`L ≤ Pt`. -/
-theorem towerWindow_le_horizon {Pt : ℕ} (hLP : L ≤ Pt) (k : Fin (Ni + Nt)) :
-    ((k : ℕ) + 1) * Pt - L + (L - 1) ≤ (Ni + Nt + 1) * Pt := by
-  have hk := Nat.mul_le_mul_right Pt (show (k : ℕ) + 1 ≤ Ni + Nt + 1 by omega)
+`[(k + 1) Pt + 1 - L, (k + 1) Pt]` of tower `k < Ni + Nt` ends by `(Ni + Nt + 1) Pt` once
+`0 < Pt` and `L ≤ Pt`. -/
+theorem towerWindow_le_horizon {Pt : ℕ} (hPt : 0 < Pt) (hLP : L ≤ Pt) (k : Fin (Ni + Nt)) :
+    ((k : ℕ) + 1) * Pt + 1 - L + (L - 1) ≤ (Ni + Nt + 1) * Pt := by
+  have hk := Nat.mul_le_mul_right Pt (show (k : ℕ) + 2 ≤ Ni + Nt + 1 by omega)
+  have h2 : ((k : ℕ) + 2) * Pt = ((k : ℕ) + 1) * Pt + Pt := by ring
   have h1 : L ≤ ((k : ℕ) + 1) * Pt := hLP.trans (Nat.le_mul_of_pos_left _ (Nat.succ_pos _))
   omega
 
@@ -574,18 +584,18 @@ abbrev Qubit : Type :=
   (Fin B × Qb κ ι) ⊕ (Fin Pr.rounds × Fin B × ((κ × ι) ⊕ (ι × κ))) ⊕ Σ k, (Pr.tower k).Q
 
 /-- **The window of the tower of protocol step `c`**: it starts at the time step
-`(c + 1) period (s S₀ + 2) - towerLen`, so that it consists of the last `towerLen` time steps of
-protocol step `c` and ends right before the first time step `(c + 1) period (s S₀ + 2)` of the
+`(c + 1) period (s S₀ + 2) + 1 - towerLen`, so that it consists of the last `towerLen - 1` time
+steps of protocol step `c` and ends at the first time step `(c + 1) period (s S₀ + 2)` of the
 protocol step in which the pair of the tower is injected. -/
 abbrev towerWindow (c : Fin (Ni + Nt)) : ℕ :=
-  ((c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) - Pr.towerLen
+  ((c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) + 1 - Pr.towerLen
 
 /-- **The start of the tower of protocol step `c`**: the time step
-`(c + 1) period (s S₀ + 2) - d`, `d` the depth of the schedule `Steane.towerSched` of the tower,
-so that the last location of the tower is at the time step right before
-`(c + 1) period (s S₀ + 2)` (`Guarantee.tower_end`). -/
+`(c + 1) period (s S₀ + 2) + 1 - d`, `d` the depth of the schedule `Steane.towerSched` of the
+tower, so that the last time step of the tower is `(c + 1) period (s S₀ + 2)`, the first time step
+of the protocol step in which its pair is injected (`Guarantee.tower_end`). -/
 noncomputable abbrev towerStart (c : Fin (Ni + Nt)) : ℕ :=
-  ((c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) -
+  ((c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) + 1 -
     (Steane.towerSched (Pr.prep (finAddFlip c)).X Pr.level).depth
 
 /-- **The clock of the protocol** (`SingleShotSpace.clockTimeline`), tower `c` alive in the window
@@ -713,8 +723,9 @@ the counted locations, every qubit is dead by the horizon, the horizon is at mos
 `(Ni + Nt + 1) C`, there are at most `(Ni + Nt + 1) C'` counted locations, the failure bound
 with perfect initial blocks and the tower bound hold at every rate at most `pT`, the data
 qubits, the syndrome ancillas of the largest slot of blocks and one tower window of `towerLen`
-qubits fit in `space`, and the schedule of the tower of every protocol step `c` ends at the first
-time step `(c + 1) period (s S₀ + 2)` of the protocol step in which its pair is injected. -/
+qubits fit in `space`, and the last time step of the schedule of the tower of every protocol step
+`c` is the first time step `(c + 1) period (s S₀ + 2)` of the protocol step in which its pair is
+injected. -/
 structure Guarantee (space : ℝ) (C : ℕ) (C' : ℝ) (sc K' : ℕ) (pT ε : ℝ) : Prop where
   width_le : ∀ D', (Pr.timeline.width D' : ℝ) ≤ space
   serves : Pr.timeline.Serves Pr.layout
@@ -729,13 +740,14 @@ structure Guarantee (space : ℝ) (C : ℕ) (C' : ℝ) (sc K' : ℕ) (pT ε : �
   space_le : ((B * Fintype.card (Qb κ ι) +
       (univ.sup fun σ => #(univ.filter fun i => modSlot Pr.s_pos B i = σ)) *
         Fintype.card ((κ × ι) ⊕ (ι × κ)) + Pr.towerLen : ℕ) : ℝ) ≤ space
-  /-- The schedule of the tower of protocol step `c` ends at the first time step
-  `(c + 1) period (s S₀ + 2)` of protocol step `c + 1`: its last location is at the time step
-  before. The pair of the tower is injected in the round that starts there (round
-  `period (c + 1)` of the clock, `TeleChain.initRound` and `TeleChain.round`). -/
+  /-- The last time step of the schedule of the tower of protocol step `c` is the first time
+  step `(c + 1) period (s S₀ + 2)` of protocol step `c + 1`, in which the pair of the tower is
+  injected (round `period (c + 1)` of the clock, `TeleChain.initRound` and `TeleChain.round`);
+  the first location of the engine on the pair is at the time step after
+  (`CSSProtocol.time_pairName`). -/
   tower_end : ∀ c, Pr.towerStart c +
       (Steane.towerSched (Pr.prep (finAddFlip c)).X Pr.level).depth =
-    ((c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2))
+    ((c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) + 1
 
 end CSSProtocol
 
@@ -825,9 +837,9 @@ ancilla pair of every gate lies in the graph subspace of its correction, the pro
   `η / R · W` (`Guarantee.space_le`);
 * its clock serves its counted locations (each acts on a qubit alive at its time step, two at
   one time step act on different qubits), and every qubit is dead by the horizon;
-* the tower of every protocol step `c` ends at the first time step `(c + 1) P (s S₀ + 2)` of the
-  round in which its pair is injected (`Guarantee.tower_end`): its last location is at the time
-  step before, and its window is the last `towerLen` time steps of protocol step `c`;
+* the last time step of the tower of every protocol step `c` is the first time step
+  `(c + 1) P (s S₀ + 2)` of the round in which its pair is injected (`Guarantee.tower_end`), and
+  its window is the last `towerLen - 1` time steps of protocol step `c` and that time step;
 * the horizon is at most `(Ni + Nt + 1) C (⌊log₂ V⌋ + 1) ^ eT` time steps;
 * there are at most `(Ni + Nt + 1) C' W (⌊log₂ V⌋ + 1) ^ eT` counted locations, those of the
   `Ni + Nt` towers included;
@@ -890,18 +902,18 @@ theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : �
     have e : ((βt : ℝ) + 1) = ((βt + 1 : ℕ) : ℝ) := by push_cast; ring
     rw [one_mul, e, Real.rpow_natCast]
     exact_mod_cast hT
-  -- every tower ends at the first time step of the step after its own
+  -- the last time step of every tower is the first time step of the step after its own
   have hdep : ∀ c : Fin (Ni + Nt),
       (FTQCLean.Tower.Steane.towerSched (prep (finAddFlip c)).X (towerLevel βt V)).depth ≤ L :=
     fun c => depth_towerSched_le_towerBudget (prep _).isTowerPrep βt V heT
   have hLc : ∀ c : Fin (Ni + Nt),
-      L ≤ ((c : ℕ) + 1) * (telePeriod (2 * L) (s * S₀ + 2) * (s * S₀ + 2)) :=
-    fun c => hLP.trans (Nat.le_mul_of_pos_left _ (Nat.succ_pos _))
+      L ≤ ((c : ℕ) + 1) * (telePeriod (2 * L) (s * S₀ + 2) * (s * S₀ + 2)) + 1 :=
+    fun c => (hLP.trans (Nat.le_mul_of_pos_left _ (Nat.succ_pos _))).trans (Nat.le_succ _)
   refine ⟨fun D' => ?_, clockLayout_serves (modSlot hs B) Pr.towerWindow Pr.towerStart Pr.tower _
     (fun c => Nat.sub_le_sub_left (hdep c) _) (fun c => le_of_eq
       ((Nat.sub_add_cancel ((hdep c).trans (hLc c))).trans (Nat.sub_add_cancel (hLc c)).symm)),
     fun x => death_clockTimeline_le (modSlot hs B) Pr.towerWindow Pr.tower
-      (towerWindow_le_horizon hLP) x, ?_, ?_, fun p hp => ?_, fun p hp => ?_, hspace,
+      (towerWindow_le_horizon hPt hLP) x, ?_, ?_, fun p hp => ?_, fun p hp => ?_, hspace,
     fun c => Nat.sub_add_cancel ((hdep c).trans (hLc c))⟩
   · -- the width: the data qubits, the ancillas of one slot and one tower, in disjoint windows
     have hT := Timeline.width_sigma_le_sup_card
@@ -955,8 +967,8 @@ for every `ε > 0` and every scale `V` of a number `W` of logical qubits with
 `F.protocol s hs S₀ βt pairBudgetExp V m B Nt Ni tele link hlink G i₁ i₂ V0` has width at most
 `η / R · W`, its clock serves its counted locations, its horizon is at most
 `(Ni + Nt + 1) C (⌊log₂ V⌋ + 1) ^ pairBudgetExp` time steps, it has at most
-`(Ni + Nt + 1) C' W (⌊log₂ V⌋ + 1) ^ pairBudgetExp` counted locations, every tower ends at the
-first time step of the round in which its pair is injected, and at every rate
+`(Ni + Nt + 1) C' W (⌊log₂ V⌋ + 1) ^ pairBudgetExp` counted locations, the last time step of every
+tower is the first time step of the round in which its pair is injected, and at every rate
 `p ≤ pT` the failure bound with perfect initial blocks and the tower bound hold. The scope
 restriction of the module docstring applies. -/
 theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :

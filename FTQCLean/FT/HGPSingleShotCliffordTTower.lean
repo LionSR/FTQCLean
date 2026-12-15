@@ -47,7 +47,8 @@ the towers of the menu are counted in `CSSProtocol.MenuGuarantee`.
 * `CSSProtocol.MenuGuarantee`, `CSSProtocol.menuGuarantee_tSlotPT`: the counts of qubits and
   locations of the menu with slot towers `ZT q` at the `T` pairs.
 * `CSSProtocol.MenuGuarantee.out_located`: an output qubit of a menu tower with a wait-complete
-  schedule has a location at every time step from its first location to the injection of its pair.
+  schedule has a location at every time step from its first location to the first time step of
+  the round in which its pair is injected.
 * `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu`: the end theorem for
   every family of towers of the `T` pairs, with their supply as a hypothesis.
 * `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicTower`: the end theorem with
@@ -78,15 +79,18 @@ initial pairs and `N_t` gate slots, with `e = pairBudgetExp + 1` for the towers 
 the tower budget of exponent `pairBudgetExp`: one more power of the logarithm pays for the two
 candidate towers alive together. The menu runs on the clock of the protocol
 (`CSSProtocol.menuTimeline`): both candidate towers of a gate slot run in parallel, in the same
-window of the last `towerLen` time steps of the protocol step of the slot, and the schedule of
-every tower ends exactly at the first time step of the protocol step in which its pair is injected
-(`CSSProtocol.MenuGuarantee.tower_end`); at most the data qubits, the syndrome ancillas of the
+window of `towerLen` time steps ending at the first time step of the protocol step in which the
+pair of the slot is injected, and the last time step of the schedule of every tower is exactly
+that time step (`CSSProtocol.MenuGuarantee.tower_end`); the first location of the engine on the
+pair is at the time step after. At most the data qubits, the syndrome ancillas of the
 largest slot of blocks and the qubits of the towers of one step are alive at a time step, a bound
 that is not `η W / R`. Every tower runs on its schedule (`PairTower.sched`), for the towers
 `magicPT` the sequential one; a tower qubit on which no location of a sequential schedule acts at a
 time step has no location there. For towers with wait-complete schedules every output qubit has a
-location at every time step from its first location to the injection
-(`CSSProtocol.MenuGuarantee.out_located`). The output qubits of a tower are identified with the
+location at every time step from its first location to the first time step of the injection round
+(`CSSProtocol.MenuGuarantee.out_located`), and the engine acts on the pair from the next time step
+on (`SingleShotCSS.CSSProtocol.menu_located_pairName`). The output qubits of a tower are
+identified with the
 qubits of its receiving blocks, with no location for the transfer, a convention of the clock and
 not a statement about the noise of the transfer. The
 compared law `physAdaptLawM` is an intermediate law in which the towers enter only through their
@@ -186,16 +190,17 @@ namespace CSSProtocol
 
 variable {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni)
 
-/-- **The window of menu tower `t` on the clock**: the last `towerLen` time steps of its protocol
-step `menuStep Nt Ni t`, of `period (s S₀ + 2)` time steps, ending right before the step end
-`SingleShotSpace.stepEnd`, the first time step of the protocol step in which its pair is injected.
-Both candidate towers of a slot have the same window. -/
+/-- **The window of menu tower `t` on the clock**: the `towerLen` time steps ending right before
+the step end `SingleShotSpace.stepEnd`, that is the last `towerLen - 1` time steps of its protocol
+step `menuStep Nt Ni t`, of `period (s S₀ + 2)` time steps, and the first time step of the
+protocol step in which its pair is injected. Both candidate towers of a slot have the same
+window. -/
 abbrev menuTowerWindow (t : Fin (Nt + Ni + Nt)) : ℕ :=
   stepEnd (Pr.period * (Pr.s * Pr.S₀ + 2)) (menuStep Nt Ni) t - Pr.towerLen
 
 /-- **The start of menu tower `t` on the clock**: the step end of its protocol step minus the depth
-of its schedule, so that its last location is at the time step right before the step end
-(`MenuGuarantee.tower_end`). -/
+of its schedule, so that its last time step is the one right before the step end, the first time
+step of the protocol step in which its pair is injected (`MenuGuarantee.tower_end`). -/
 noncomputable abbrev menuTowerStart (alt : Fin Nt → PairPrep H)
     (Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι)) (t : Fin (Nt + Ni + Nt)) : ℕ :=
   stepEnd (Pr.period * (Pr.s * Pr.S₀ + 2)) (menuStep Nt Ni) t - (Pr.menuPT alt Zs t).sched.depth
@@ -224,8 +229,8 @@ noncomputable abbrev menuTimeline (alt : Fin Nt → PairPrep H)
 
 /-- **The time steps of the counted locations of a menu** (`SingleShotSpace.clockLayout`): those
 of the protocol, with the locations of every tower of the menu on its schedule
-(`PairTower.sched`) from its start `menuTowerStart alt Zs t`, so that it ends right before the
-step end of its protocol step, when its pair is injected. -/
+(`PairTower.sched`) from its start `menuTowerStart alt Zs t`, so that its last time step is the
+first time step of the protocol step in which its pair is injected. -/
 noncomputable abbrev menuLayout (alt : Fin Nt → PairPrep H)
     (Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι)) :=
   clockLayout (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Ni Nt Pr.period Pr.S₀ Pr.s (modSlot Pr.s_pos B)
@@ -239,11 +244,11 @@ both candidate towers of every gate slot) number at most `(Ni + Nt + 1) C'`; and
 the menu (`menuTimeline`), with both candidate towers of a slot running in parallel in the same
 window of their protocol step, at most the data qubits, the syndrome ancillas of the largest slot
 of blocks and `C` tower qubits are alive at every time step, the clock serves the counted
-locations (`menuLayout`), every qubit is dead by the horizon, every tower is dead before the step
-end `(menuStep t + 1) period (s S₀ + 2)` of its protocol step, the first time step of the protocol
-step in which its pair is injected, the schedule of every tower ends exactly there, and every data
-qubit has a counted location at every time step from the start `period (s S₀ + 2)` of the engine
-to the horizon. -/
+locations (`menuLayout`), every qubit is dead by the horizon, every tower is alive at most until
+the time step `(menuStep t + 1) period (s S₀ + 2)`, the first time step of the protocol step in
+which its pair is injected, the last time step of the schedule of every tower is exactly that time
+step, and every data qubit has a counted location at every time step from the start
+`period (s S₀ + 2)` of the engine to the horizon. -/
 structure MenuGuarantee (alt : Fin Nt → PairPrep H) (Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι))
     (C : ℕ) (C' : ℝ) : Prop where
   card_tower_le : ∀ t, Fintype.card (Pr.menuTowers alt Zs t).Q +
@@ -254,13 +259,14 @@ structure MenuGuarantee (alt : Fin Nt → PairPrep H) (Zs : Fin (Nt + Ni) → Pa
       Fintype.card ((κ × ι) ⊕ (ι × κ)) + C
   serves : (Pr.menuTimeline alt Zs).Serves (Pr.menuLayout alt Zs)
   death_le : ∀ x, (Pr.menuTimeline alt Zs).death x ≤ Pr.horizon
-  death_tower_lt : ∀ t q, (Pr.menuTimeline alt Zs).death (Sum.inr (Sum.inr ⟨t, q⟩)) <
+  death_tower_le : ∀ t q, (Pr.menuTimeline alt Zs).death (Sum.inr (Sum.inr ⟨t, q⟩)) ≤
     ((menuStep Nt Ni t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2))
-  /-- The schedule of every tower of the menu ends at the step end of its protocol step: its last
-  location is at the time step before, and its pair is injected in the round that starts there
-  (`SingleShotBlocks.TeleChain.initRound`, `SingleShotBlocks.TeleChain.round`). -/
+  /-- The last time step of the schedule of every tower of the menu is the first time step of the
+  protocol step after its own, in which its pair is injected
+  (`SingleShotBlocks.TeleChain.initRound`, `SingleShotBlocks.TeleChain.round`); the first
+  location of the engine on the pair is at the time step after. -/
   tower_end : ∀ t, Pr.menuTowerStart alt Zs t + (Pr.menuPT alt Zs t).sched.depth =
-    ((menuStep Nt Ni t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2))
+    ((menuStep Nt Ni t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) + 1
   /-- Every data qubit has a counted location at every time step from the start of the engine to
   the horizon (`SingleShotSpace.exists_clockLayout_data_time_eq`). -/
   data_located : ∀ (i : Fin B) (q : Qb κ ι) (u : ℕ), Pr.period * (Pr.s * Pr.S₀ + 2) ≤ u →
@@ -331,7 +337,8 @@ lines 511 and 515 of the source: ancillas for upcoming gates prepared in paralle
 of the menu of every protocol step have at most `towerLen > 0` qubits together and a protocol step
 holds a window of length `towerLen`, then at every time step at most the data qubits, the syndrome
 ancillas of the largest slot of blocks and `towerLen` tower qubits are alive. The towers of one
-step share the window of the last `towerLen` time steps of the step, and the windows of distinct
+step share the window of `towerLen` time steps ending at the first time step of the next step,
+and the windows of distinct
 steps are disjoint (`SingleShotSpace.pairwise_stepWindow`,
 `FTQCLean.Timeline.width_sigma_le_sup_fibre`). -/
 theorem width_menuTimeline_le (alt : Fin Nt → PairPrep H)
@@ -345,8 +352,8 @@ theorem width_menuTimeline_le (alt : Fin Nt → PairPrep H)
         Fintype.card ((κ × ι) ⊕ (ι × κ)) + Pr.towerLen := by
   have hT := Timeline.width_sigma_le_sup_fibre (menuStep Nt Ni)
     (fun t => windowTimeline (Pr.menuTowerWindow t) Pr.towerLen (Pr.menuTowers alt Zs t).Q)
-    (a := fun c => ((c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) - Pr.towerLen)
-    (b := fun c => ((c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) - Pr.towerLen +
+    (a := fun c => ((c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) + 1 - Pr.towerLen)
+    (b := fun c => ((c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) + 1 - Pr.towerLen +
       (Pr.towerLen - 1))
     (fun _ _ => ⟨le_rfl, le_rfl⟩) (pairwise_stepWindow (hL0.trans_le hLP) hLP) D'
   refine (width_clockTimeline_le _ hS₀ _ _ D'
@@ -395,7 +402,8 @@ the locations of the menu noise number at most
 counted cells are among the locations of `Pr`, and there are `2 Nt + Ni` towers; and the clock of
 the menu has the width, serves the layout, has the deaths, the ends of the towers and the located
 data qubits of `MenuGuarantee`. The two candidate towers of a slot run in parallel in the same
-window, the last `towerLen` time steps of their protocol step; at most two towers share a step
+window, `towerLen` time steps ending at the first time step of the next protocol step; at most
+two towers share a step
 (`SingleShotCSS.card_filter_menuStep_le`), so the towers alive at a time step have at most
 `2 towerBudget eT ≤ towerBudget (eT + 1)` qubits (`SingleShotSpace.two_mul_towerBudget_le`), and the
 windows of distinct steps are disjoint (`SingleShotSpace.pairwise_stepWindow`,
@@ -437,7 +445,7 @@ theorem menuGuarantee_tSlotPT (alt : Fin Nt → PairPrep H)
     positivity
   have hEnd : ∀ t, Pr.towerLen ≤ stepEnd (Pr.period * (Pr.s * Pr.S₀ + 2)) (menuStep Nt Ni) t :=
     fun t => le_stepEnd hLP _ t
-  have hwin : ∀ t, Pr.menuTowerWindow t + (Pr.towerLen - 1) <
+  have hwin : ∀ t, Pr.menuTowerWindow t + (Pr.towerLen - 1) ≤
       ((menuStep Nt Ni t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) := fun t => by
     have := hEnd t
     simp only [menuTowerWindow, stepEnd] at this ⊢
@@ -446,7 +454,8 @@ theorem menuGuarantee_tSlotPT (alt : Fin Nt → PairPrep H)
     clockLayout_serves _ _ _ _ _ (fun t => Nat.sub_le_sub_left (hdep t) _)
       (fun t => le_of_eq ((Nat.sub_add_cancel ((hdep t).trans (hEnd t))).trans
         (Nat.sub_add_cancel (hEnd t)).symm)),
-    fun x => death_clockTimeline_le _ _ _ (fun t => towerWindow_le_horizon hLP (menuStep Nt Ni t))
+    fun x => death_clockTimeline_le _ _ _
+      (fun t => towerWindow_le_horizon (hL0.trans_le hLP) hLP (menuStep Nt Ni t))
       x, fun t _ => hwin t, fun t => Nat.sub_add_cancel ((hdep t).trans (hEnd t)),
     fun i q u h₁ h₂ => exists_clockLayout_data_time_eq _ _ _ _ i q h₁
       (h₂.trans_eq (by rw [horizon]; ring))⟩
@@ -499,13 +508,15 @@ theorem menuGuarantee_tSlotPT (alt : Fin Nt → PairPrep H)
 `arXiv:1310.2984v3`, l.95: a time step in which a qubit experiences nothing is a wait location).
 Under the guarantees of a menu whose towers have wait-complete schedules for their output qubits,
 let `q` be the output qubit `o` of menu tower `t` and `l₀` a location of the tower acting on `q`.
-Then at every time step `u` strictly between the time step of `l₀` on the clock and the step end
-`(menuStep t + 1) period (s S₀ + 2)` of its protocol step, some counted location of the menu acts
-on `q` at `u`: the schedule of the tower ends at the step end (`MenuGuarantee.tower_end`), and its
-wait completeness gives the location (`FTQCLean.Tower.Frag.Sched.IsWaitComplete`). From the step
-end on, the pair is used by the engine, whose data qubits have a location at every time step
-(`MenuGuarantee.data_located`); the output qubits of the tower and the qubits of its receiving
-blocks are identified by a convention of the clock, with no location for the transfer. -/
+Then at every time step `u` after the time step of `l₀` on the clock and up to the first time
+step `t₀ = (menuStep t + 1) period (s S₀ + 2)` of the protocol step in which its pair is injected,
+some counted location of the menu acts on `q` at `u`: the last time step of the schedule of the
+tower is `t₀` (`MenuGuarantee.tower_end`), and its wait completeness gives the location
+(`FTQCLean.Tower.Frag.Sched.IsWaitComplete`). From `t₀ + 1` on, the pair is used by the engine,
+whose first location on it is the gate step of the injection round, at `t₀ + 1`
+(`SingleShotCSS.CSSProtocol.menu_located_pairName`); the output qubits of the tower and the
+qubits of its receiving blocks are identified by a convention of the clock, with no location for
+the transfer. -/
 theorem MenuGuarantee.out_located {alt : Fin Nt → PairPrep H}
     {Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι)} {C : ℕ} {C' : ℝ}
     (h : Pr.MenuGuarantee alt Zs C C')
@@ -513,7 +524,7 @@ theorem MenuGuarantee.out_located {alt : Fin Nt → PairPrep H}
     (t : Fin (Nt + Ni + Nt)) (o : Qb κ ι ⊕ Qb κ ι) (l₀ : (Pr.menuTowers alt Zs t).Loc)
     (hl₀ : (Pr.menuPT alt Zs t).out.out o ∈ ((Pr.menuTowers alt Zs t).frag.op l₀).support)
     {u : ℕ} (h₁ : (Pr.menuLayout alt Zs).time (.inr (.inr ⟨t, l₀⟩)) < u)
-    (h₂ : u < ((menuStep Nt Ni t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2))) :
+    (h₂ : u ≤ ((menuStep Nt Ni t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2))) :
     ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zs t).out.out o⟩) ∈ (Pr.menuLayout alt Zs).qubits l ∧
       (Pr.menuLayout alt Zs).time l = u := by
   have hend := h.tower_end t

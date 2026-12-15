@@ -112,8 +112,8 @@ unconditional statements are its instances, such as
 menu towers run, both candidate towers of every gate slot are on the noise, the choices take no
 time, and the adversary never sees the quantum state. For every family whose towers fit the tower
 budget `towerBudget eT`, with schedules of depth within it, the menu satisfies `MenuGuarantee`:
-both candidate towers of a gate slot run in parallel in the last `towerLen` time steps of its
-protocol step and end at the first time step of the protocol step in which their pair is injected,
+both candidate towers of a gate slot run in parallel in a window of `towerLen` time steps whose
+last time step is the first time step of the protocol step in which their pair is injected,
 and at every time step of its clock `menuTimeline` at most `η W / R` qubits are alive, the towers
 included (`CSSProtocol.menu_width_le_tSlotPT`; line 150 and eq. (totalqubits), line 627; the two
 towers of a step fit the budget `towerBudget (eT + 1)` of `Pr`, lines 511 and 515). Documented
