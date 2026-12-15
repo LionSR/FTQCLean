@@ -321,11 +321,13 @@ noncomputable def engSample (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Ce
 
 /-- The towers see the same sample. -/
 theorem towerAnc_engSample (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) :
-    towerAnc X n (E.engSample X n ω) = towerAnc X n ω :=
+    pairTowerAnc (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) (E.engSample X n ω) =
+      towerAnc X n ω :=
   rfl
 
 theorem towerReg_engSample (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) :
-    towerReg X n (E.engSample X n ω) = towerReg X n ω :=
+    pairTowerReg (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) (E.engSample X n ω) =
+      towerReg X n ω :=
   rfl
 
 end Sample

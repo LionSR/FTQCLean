@@ -592,10 +592,10 @@ open Classical in
 their injection, for every set `fin` of final read-outs, all schedules and stopped decoders, every
 physical circuit `Λ` with spreads of sizes at most `sc` and multiplicities at most `K'`, every law
 `w` local stochastic of rate `p` on the locations of the engine, the read-out and the towers of
-the protocol, and every adversary `κ'`, the probability that the chain of the protocol is not
-correct at the level of Pauli frames for the corrections of its gates (`TeleFrameGood`) is at
-most `ε`. This is `TeleFrameBound` for the chain, corrections and ancilla preparations of the
-protocol. -/
+the protocol, and every adversary `κ'` that sees the records of the towers, the probability
+that the chain of the protocol is not correct at the level of Pauli frames for the corrections
+of its gates (`TeleFrameGood`) is at most `ε`. This is `TeleFrameBound` for the chain,
+corrections and ancilla preparations of the protocol. -/
 def FailBound (sc K' : ℕ) (p ε : ℝ) : Prop :=
   ∀ (fin : Finset (Fin (Pr.rounds + 1) × Fin B))
     (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin (Pr.s * Pr.S₀))
@@ -616,10 +616,11 @@ def FailBound (sc K' : ℕ) (p ε : ℝ) : Prop :=
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) Pr.rounds)) → ℝ), IsLocalStochastic w (fun _ => p) →
   ∀ (κ' : Finset (JointLoc (steaneTowers Pr.ancPrep fun _ => Pr.level)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) Pr.rounds)) →
+      TowerRec (steaneTowers Pr.ancPrep fun _ => Pr.level) →
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) (Pr.s * Pr.S₀) Pr.rounds ×
         SectorErr (Fin B) (Qb κ ι) (ι × κ) (Pr.s * Pr.S₀) Pr.rounds) ×
         TowerChoice (steaneTowers Pr.ancPrep fun _ => Pr.level) → ℝ),
-    (∀ Ψ x, 0 ≤ κ' Ψ x) → (∀ Ψ, ∑ x, κ' Ψ x = 1) →
+    (∀ Ψ r x, 0 ≤ κ' Ψ r x) → (∀ Ψ r, ∑ x, κ' Ψ r x = 1) →
     (∑ ω : JointSampleOf (steaneTowers Pr.ancPrep fun _ => Pr.level)
           (Λ ⊕ RLoc (Fin B) (Qb κ ι) Pr.rounds)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) (Pr.s * Pr.S₀) Pr.rounds ×
@@ -638,7 +639,7 @@ def FailBound (sc K' : ℕ) (p ε : ℝ) : Prop :=
               (towerAnc Pr.ancPrep (fun _ => Pr.level) ω k)
               (pairRegion (towerReg Pr.ancPrep (fun _ => Pr.level)
                 ω k))),
-        jointWeight w κ' ω) ≤ ε
+        jointWeightRec w κ' ω) ≤ ε
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -646,15 +647,18 @@ set_option synthInstance.maxSize 4096 in
 most the rate `q` of the bound, when the residual subspace of the ancilla pair of every gate lies
 in the graph subspace of its correction. -/
 theorem failBound_of_teleFrameBound {sc K' : ℕ} {p q ε : ℝ}
-    (h : TeleFrameBound H (Pr.s * Pr.S₀) Pr.rounds B sc K' Pr.level Nt q ε) (hpq : p ≤ q)
+    (h : TeleFrameBound H (Pr.s * Pr.S₀) Pr.rounds B sc K' Nt Steane.pairThreshold 40
+      (steaneTowerFail (Fintype.card (Qb κ ι)) Pr.level) q ε) (hpq : p ≤ q)
     (hSp : ∀ k, (Pr.prep (Fin.castAdd Ni k)).Sp ≤
       graphStab (hgpSympCheck H) (hgpSympStab H) (Pr.frame k)) :
     Pr.FailBound sc K' p ε := by
   intro fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ w hw κ' hκ0 hκ1
   exact h Pr.chain fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ Pr.frame
-    Pr.frame_mem Pr.frame_check Pr.ancPrep (fun k => (Pr.prep (Fin.castAdd Ni k)).isTowerPrep)
-    (fun k => (Pr.prep (Fin.castAdd Ni k)).Sp) hSp (fun k => (Pr.prep (Fin.castAdd Ni k)).h0) w
-    (hw.mono fun _ => hpq) κ' hκ0 hκ1
+    Pr.frame_mem Pr.frame_check (fun k => Steane.steanePT (Pr.ancPrep k) Pr.level)
+    (fun k => (Pr.prep (Fin.castAdd Ni k)).Sp) hSp
+    (fun k => steaneUnenc.fail 1 (Pr.ancPrep k) Pr.level)
+    (fun k => quality_steanePT (Pr.prep (Fin.castAdd Ni k)).isTowerPrep Pr.level
+      (Pr.prep (Fin.castAdd Ni k)).h0) w (hw.mono fun _ => hpq) κ' hκ0 hκ1
 
 /-- **The tower bound of the protocol** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and
 Sections 5–7): the failure bound `TeleTowerBound` of the teleportation circuits of the engine of
@@ -666,7 +670,8 @@ protocol is not correct up to the errors left by the towers on the initial block
 (`TeleTowerBound.teleChain_init`); up to `2 (Nt + Ni)` towers allow a second candidate tower for
 every slot. -/
 def TowerBound (sc K' : ℕ) (p ε : ℝ) : Prop :=
-  ∀ N ≤ 2 * (Nt + Ni), TeleTowerBound H (Pr.s * Pr.S₀) Pr.rounds B sc K' 2 Pr.level N p ε
+  ∀ N ≤ 2 * (Nt + Ni), TeleTowerBound H (Pr.s * Pr.S₀) Pr.rounds B sc K' 2 N
+    Steane.pairThreshold 40 (steaneTowerFail (Fintype.card (Qb κ ι)) Pr.level) p ε
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -674,10 +679,10 @@ open Classical in
 /-- The tower bound at a rate `q` holds at every rate `p ≤ q`. -/
 theorem towerBound_of_le {sc K' : ℕ} {p q ε : ℝ} (h : Pr.TowerBound sc K' q ε) (hpq : p ≤ q) :
     Pr.TowerBound sc K' p ε := by
-  intro N hN Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ X hX Sp w
-    hw κ' hκ0 hκ1 hres plX plZ hVX hVZ
-  exact h N hN Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ X hX Sp w
-    (hw.mono fun _ => hpq) κ' hκ0 hκ1 hres plX plZ hVX hVZ
+  intro N hN Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ Z Sp fail _
+    hQ w hw κ' hκ0 hκ1 plX plZ hVX hVZ
+  exact h N hN Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ Z Sp fail hQ
+    w (hw.mono fun _ => hpq) κ' hκ0 hκ1 plX plZ hVX hVZ
 
 /-- **The guarantees of a protocol**: width at most `space` at every time step, the clock serves
 the counted locations, every qubit is dead by the horizon, the horizon is at most

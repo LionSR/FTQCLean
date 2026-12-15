@@ -429,7 +429,8 @@ theorem tvDist_physAdaptFrames_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
         ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j)
     (hfix : ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
       jointWeight w κP ω ≠ 0 → TeleInitGoodAll H E.chain E.init_le fin (stagger E.slot E.τX)
-        (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE X (fun _ => ℓ) Sp Sp0 E.init₁ E.init₂
+        (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
+          (fun c => Steane.steanePT (X c) ℓ) Sp Sp0 E.init₁ E.init₂
         (E.engSample X _ ω) → ∀ b c, pairSymp.symm (towerAnc X (fun _ => ℓ) ω c +
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X (fun _ => ℓ) ω c)
             (pairRegion (towerReg X (fun _ => ℓ) ω c))) ∈ stateStab (ρb b c)) :

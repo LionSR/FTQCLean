@@ -380,7 +380,9 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
     (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
     (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
-      decS decS₁ Γ E.effXE E.effZE X n Sp Sp0 E.init₁ E.init₂ (E.engSample X n ω))
+      decS decS₁ Γ E.effXE E.effZE
+      (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
+      (E.engSample X n ω))
     (y : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)
     (hy : ∀ c, hgpSympCheck H *ᵥ fstBlock (y c) = 0 ∧ hgpSympCheck H *ᵥ sndBlock (y c) = 0)
     (ωJ : E.labsJ → Bool) :
@@ -454,7 +456,9 @@ theorem frameOut_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hg
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
     (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
-      decS decS₁ Γ E.effXE E.effZE X n Sp Sp0 E.init₁ E.init₂ (E.engSample X n ω))
+      decS decS₁ Γ E.effXE E.effZE
+      (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
+      (E.engSample X n ω))
     (y : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)
     (hy : ∀ c, hgpSympCheck H *ᵥ fstBlock (y c) = 0 ∧ hgpSympCheck H *ᵥ sndBlock (y c) = 0)
     {Out : Type} (rdo : (E.Lab → Bool) → Out) (ωJ : E.labsJ → Bool) (k : Fin Nt) :
@@ -635,7 +639,9 @@ theorem bornLawI_circJ_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
     (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
     (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
-      decS decS₁ Γ E.effXE E.effZE X n Sp Sp0 E.init₁ E.init₂ (E.engSample X n ω))
+      decS decS₁ Γ E.effXE E.effZE
+      (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
+      (E.engSample X n ω))
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
     (hfix : ∀ c, pairSymp.symm (towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c)
       (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) ∈ stateStab (ρ c))
@@ -687,7 +693,9 @@ theorem bornLawI_circJ_ctrlF_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
     (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
     (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
-      decS decS₁ Γ E.effXE E.effZE X n Sp Sp0 E.init₁ E.init₂ (E.engSample X n ω))
+      decS decS₁ Γ E.effXE E.effZE
+      (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
+      (E.engSample X n ω))
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
     (hfix : ∀ c, pairSymp.symm (towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c)
       (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) ∈ stateStab (ρ c))

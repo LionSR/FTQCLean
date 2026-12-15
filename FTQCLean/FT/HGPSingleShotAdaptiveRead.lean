@@ -606,7 +606,8 @@ theorem adaptLawG_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
     (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
     (hgood : ∀ b, TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
-      (stagger E.slot E.τZ) decS decS₁ (Γb b) E.effXE E.effZE X n Sp Sp0 E.init₁ E.init₂
+      (stagger E.slot E.τZ) decS decS₁ (Γb b) E.effXE E.effZE
+      (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
       (E.engSample X n ω))
     (ρb : β → Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
     (hfix : ∀ b c, pairSymp.symm (towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c)
@@ -630,7 +631,8 @@ theorem adaptLawG_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ
   have hfinL' : ∀ m ∈ fin, m.1 = Fin.last T ∧ (E.withFinal (basb (χ o))).EndLive m.2 := hfinL
   have hgood' : TeleInitGood H (E.withFinal (basb (χ o))).chain
       (E.withFinal (basb (χ o))).init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ) decS
-      decS₁ (Γb (χ o)) E.effXE E.effZE X n Sp Sp0 E.init₁ E.init₂
+      decS₁ (Γb (χ o)) E.effXE E.effZE
+      (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
       ((E.withFinal (basb (χ o))).engSample X n ω) := hgood (χ o)
   have key := congrFun ((E.withFinal (basb (χ o))).bornLawI_circJ_ctrlF_eq_ppPush_of_good hHX
     hHZ hd' hL' hc' decS decS₁ (Γb (χ o)) (hΓS _) (hΓ0 _) rdx rdz hrd hrdX hrdZ lk hlk (M (χ o))
