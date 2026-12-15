@@ -641,6 +641,21 @@ a $T$ pair is the Steane tower of the identity ancilla; the size of the tower of
 pair is bounded separately and not combined into them. The other restrictions of the statement
 with a menu of towers apply.
 
+The same bound holds for the law of the composite circuit
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_compositeLaw}): the engine
+runs on the actual outputs of the towers at their noisy records
+(\leanid{SingleShotCSS.CSSProtocol.menuOuts}), the output state of the circuit of every Steane
+tower and, at a $T$ slot, the junction of the output of the Steane tower of the Choi state with
+the raw magic state, and its controller reads the record shifted by the frames of the towers of
+the chosen branch. Every tower of the menu runs, both candidate towers of every gate slot included,
+and the outputs that the chosen branch does not use are traced out. The raw magic state is still
+supplied exactly: the output of the junction is modelled by
+\leanid{FTQCLean.Tower.magicDelivered}, which \leanid{FTQCLean.Tower.magicDelivered_eq} identifies
+with the faulty junction acting on the supplied state, so the failure of order $p$ per $T$ gate
+remains. The adversary chooses the faults of the towers from the fault set before the towers run,
+and the causal strategy of the cell faults from the fault set, these faults and the noisy records
+of the towers; it never sees the quantum state.
+
 \textbf{Scope restriction (supplied magic states).} The statement for Clifford+T circuits is
 conditional on the supply hypothesis; it is not the universality at constant overhead of
 Theorem~1 of~\cite{G14}.

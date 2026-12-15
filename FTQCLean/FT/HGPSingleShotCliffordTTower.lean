@@ -75,6 +75,191 @@ Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead
 
 open Finset
 
+namespace CliffordWord
+
+variable {Bd : ℕ} {K : Type} [Fintype K] [DecidableEq K]
+
+/-- **The `T` pairs among the slots are as many as the `T` gates**: among the first `M` slots of
+the compiled chain of `Ct`, at least the pairs of its steps, exactly `tCount Ct` are the `T` pair
+of a `T` gate. -/
+theorem sum_range_isTOut_ttSlot (Ct : List (CTStep Bd K)) :
+    ∀ (n M : ℕ), (Ct.flatMap ttStepPairs).length ≤ M →
+      ∑ j ∈ range M, (if (ttSlot Ct n j).isTOut then 1 else 0) = tCount Ct := by
+  induction Ct with
+  | nil => intro n M _; simp [ttSlot, TTSlot.isTOut, tCount]
+  | cons s Ct ih =>
+    intro n M hM
+    cases s with
+    | cliff s =>
+      rw [List.flatMap_cons, List.length_append, ttStepPairs] at hM
+      obtain ⟨M', rfl⟩ : ∃ M', M = (compileStep s).length + M' :=
+        ⟨M - (compileStep s).length, by omega⟩
+      rw [sum_range_add, sum_eq_zero fun j hj => ?_, zero_add, tCount, ← ih n M' (by omega)]
+      · refine sum_congr rfl fun j _ => ?_
+        rw [ttSlot.eq_2, dite_eq_right (by omega), Nat.add_sub_cancel_left]
+      · rw [ttSlot.eq_2, dite_eq_left (mem_range.1 hj)]
+        rfl
+    | t q =>
+      rw [List.flatMap_cons, List.length_append, ttStepPairs, List.length_cons, List.length_cons,
+        List.length_nil] at hM
+      obtain ⟨M', rfl⟩ : ∃ M', M = 2 + M' := ⟨M - 2, by omega⟩
+      rw [sum_range_add, tCount, ← ih (n + 1) M' (by omega), add_comm]
+      congr 1
+      refine sum_congr rfl fun j _ => ?_
+      rw [ttSlot.eq_3, Nat.add_sub_cancel_left]
+      simp only [show 2 + j ≠ 0 by omega, show 2 + j ≠ 1 by omega, ↓reduceIte]
+
+/-- **The slots of the `T` pairs are as many as the `T` gates.** -/
+theorem card_ttMagic (hBd : 0 < Bd) (Ct : List (CTStep Bd K)) (Ni : ℕ) :
+    #(ttMagic hBd Ct Ni) = tCount Ct := by
+  rw [ttMagic, card_map, ← sum_range_isTOut_ttSlot Ct 0 (ttPairs hBd Ct).length
+    (by simp [ttPairs]), ← card_filter]
+  refine card_bij' (fun k _ => (k : ℕ) / 2) (fun j hj => ⟨2 * j, by
+      have := (mem_range.1 (mem_filter.1 hj).1); omega⟩) (fun k hk => ?_) (fun j hj => ?_)
+    (fun k hk => ?_) (fun j _ => by simp)
+  · obtain ⟨-, h0, h1⟩ := mem_filter.1 hk
+    exact mem_filter.2 ⟨mem_range.2 (by omega), h1⟩
+  · obtain ⟨-, h1⟩ := mem_filter.1 hj
+    exact mem_filter.2 ⟨mem_univ _, by simp, by simpa using h1⟩
+  · obtain ⟨-, h0, -⟩ := mem_filter.1 hk
+    ext
+    simp only
+    omega
+
+end CliffordWord
+
+namespace SingleShotCSS
+
+open SingleShotBlocks SingleShotBlocks.Phys HGPSSF CircuitMemory FTQCLean FTQCLean.Tower
+  ComposableFT ConstantOverheadJointNoise CSSTower ExtractionSchedule SingleShotSpace
+  SingleShotCirc CSSInput
+
+variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
+  {H : Matrix κ ι F2}
+
+namespace CSSProtocol
+
+variable {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni)
+
+/-- The guarantees at a threshold hold at every smaller threshold. -/
+theorem Guarantee.of_le {Pr : CSSProtocol H B Nt Ni} {space : ℝ} {C : ℕ} {C' : ℝ} {sc K' : ℕ} {pT pT' ε : ℝ}
+    (h : Pr.Guarantee space C C' sc K' pT ε) (hp : pT' ≤ pT) :
+    Pr.Guarantee space C C' sc K' pT' ε where
+  width_le := h.width_le
+  serves := h.serves
+  death_le := h.death_le
+  horizon_le := h.horizon_le
+  card_loc_le := h.card_loc_le
+  failBound p hp' := h.failBound p (hp'.trans hp)
+  towerBound p hp' := h.towerBound p (hp'.trans hp)
+
+/-- **The failure bound of the towers of encoded `T` pairs, in closed form**: at a rate `p ≥ 0`
+the sum over the slots `c ∈ Mg` of the failure bounds `tPairFail` of their towers is at most
+`|Mg| ((m + m²) p r(p)^(2^ℓ - 1) + 44 p)`, with `m = 2 |Qb| + 1` the number of qubits of the Choi
+state, `r = levelRatio 1` and `ℓ = Pr.level` (`card_choiPrep_loc_le`). -/
+theorem sum_tPairFail_le (tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H)))
+    (Mg : Finset (Fin (Nt + Ni))) {p : ℝ} (hp : 0 ≤ p) :
+    ∑ c ∈ Mg, (tq c).elim 0 (fun q => Pr.tPairFail q p) ≤
+      #Mg * (((2 * Fintype.card (Qb κ ι) + 1 + (2 * Fintype.card (Qb κ ι) + 1) ^ 2 : ℕ) : ℝ) *
+        (p * Steane.steane.levelRatio 1 p ^ (2 ^ Pr.level - 1)) + 44 * p) := by
+  have hr : 0 ≤ p * Steane.steane.levelRatio 1 p ^ (2 ^ Pr.level - 1) :=
+    mul_nonneg hp (pow_nonneg (Steane.steane.levelRatio_nonneg 1 hp) _)
+  rw [← nsmul_eq_mul]
+  refine sum_le_card_nsmul _ _ _ fun c _ => ?_
+  cases tq c with
+  | none => exact add_nonneg (mul_nonneg (Nat.cast_nonneg _) hr) (by linarith)
+  | some q =>
+    refine add_le_add_left (mul_le_mul_of_nonneg_right ?_ hr) _
+    exact_mod_cast card_choiPrep_loc_le (hgpEngineCode H) q
+
+/-- **The resource bounds of the towers of a menu** with alternates `alt` and slot towers `Zs`:
+every tower of the menu has at most `C` qubits plus locations, and the locations of the menu
+noise (the counted cells of the physical circuit and the locations of all towers of the menu,
+both candidate towers of every gate slot) number at most `(Ni + Nt + 1) C'`. -/
+structure MenuGuarantee (alt : Fin Nt → PairPrep H) (Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι))
+    (C : ℕ) (C' : ℝ) : Prop where
+  card_tower_le : ∀ t, Fintype.card (Pr.menuTowers alt Zs t).Q +
+    Fintype.card (Pr.menuTowers alt Zs t).Loc ≤ C
+  card_loc_le : (Fintype.card (Pr.MenuLoc alt Zs) : ℝ) ≤ (Ni + Nt + 1) * C'
+
+/-- **The resource bounds of the menu with towers of encoded `T` pairs** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1, lines 150–152). Let the level of `Pr` be `towerLevel βt W`, the
+blocks have `|Qb| ≤ K₀ (⌊log₂ W⌋ + 1)²` qubits, `W ≥ 1`, and `Pr` have at most
+`(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ 13` counted locations. Then every tower of the menu with the
+slot towers `tSlotPT tq`, a Steane tower of a pair ancilla or the tower `magicPT` of an encoded
+`T` pair, has at most `(towerConst K₀ βt + 6) (⌊log₂ W⌋ + 1) ^ 13` qubits plus locations
+(`SingleShotSpace.towerTime_le`, `card_magicPT_le_towerConst`), and the locations of the menu
+noise number at most `(Ni + Nt + 1) (C' + 2 (towerConst K₀ βt + 6)) W (⌊log₂ W⌋ + 1) ^ 13`: the
+counted cells are among the locations of `Pr`, and there are `2 Nt + Ni` towers. -/
+theorem menuGuarantee_tSlotPT (alt : Fin Nt → PairPrep H)
+    (tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))) {βt W K₀ : ℕ}
+    (hlev : Pr.level = towerLevel βt W) (hN : Fintype.card (Qb κ ι) ≤ K₀ * (Nat.log 2 W + 1) ^ 2)
+    (hW : 1 ≤ W) {C₁ : ℕ} (hC₁ : towerConst K₀ βt + 6 ≤ C₁) {C' C₁' : ℝ}
+    (hloc : (Fintype.card Pr.Loc : ℝ) ≤ (Ni + Nt + 1) * (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13))
+    (hC₁' : C' + 2 * (towerConst K₀ βt + 6 : ℕ) ≤ C₁') :
+    Pr.MenuGuarantee alt (Pr.tSlotPT tq) (C₁ * (Nat.log 2 W + 1) ^ 13)
+      (C₁' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) := by
+  set c₀ := towerConst K₀ βt + 6
+  set X := (Nat.log 2 W + 1) ^ 13
+  have hst : ∀ {Y : OutCirc Unit (Qb κ ι ⊕ Qb κ ι)}, Y.IsTowerPrep →
+      Fintype.card (Steane.steaneUnenc.lev Y (towerLevel βt W)).circ.Q +
+        Fintype.card (Steane.steaneUnenc.lev Y (towerLevel βt W)).circ.Loc ≤ c₀ * X :=
+    fun hY => (card_lev_le_towerTime hY βt W).trans ((towerTime_le hN).trans
+      (Nat.mul_le_mul_right _ (Nat.le_add_right _ _)))
+  have htw : ∀ t, Fintype.card (Pr.menuTowers alt (Pr.tSlotPT tq) t).Q +
+      Fintype.card (Pr.menuTowers alt (Pr.tSlotPT tq) t).Loc ≤ c₀ * X := by
+    intro t
+    induction t using Fin.addCases with
+    | left c =>
+      simp only [menuTowers, towerCircs, menuPT_castAdd, tSlotPT, hlev]
+      cases tq c with
+      | none =>
+        rw [Option.elim_none, slotPT, hlev]
+        exact hst (Pr.prep c).isTowerPrep
+      | some q => exact card_magicPT_le_towerConst _ q hN
+    | right k =>
+      simp only [menuTowers, towerCircs, menuPT_natAdd, hlev]
+      exact hst (alt k).isTowerPrep
+  refine ⟨fun t => (htw t).trans (Nat.mul_le_mul_right _ hC₁), ?_⟩
+  have hcells : Fintype.card Pr.Cells ≤ Fintype.card Pr.Loc := by
+    rw [← Pr.card_jointLoc_eq_card_loc]
+    exact (Nat.le_add_right _ _).trans_eq (Fintype.card_sum (α := Pr.Cells)).symm
+  have hsum : Fintype.card (Pr.MenuLoc alt (Pr.tSlotPT tq)) ≤
+      Fintype.card Pr.Loc + (Nt + Ni + Nt) * (c₀ * X) := by
+    rw [Fintype.card_sum, Fintype.card_sigma]
+    refine Nat.add_le_add hcells ((Finset.sum_le_sum fun t _ => (Nat.le_add_left _ _).trans
+      (htw t)).trans_eq ?_)
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+  have hX : (0 : ℝ) ≤ ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13 := by positivity
+  have hWr : (1 : ℝ) ≤ W := by exact_mod_cast hW
+  have hXc : ((X : ℕ) : ℝ) = ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13 := by simp only [X, Nat.cast_pow]
+  have hc0 : (0 : ℝ) ≤ c₀ := Nat.cast_nonneg _
+  have hsumR : (Fintype.card (Pr.MenuLoc alt (Pr.tSlotPT tq)) : ℝ) ≤
+      Fintype.card Pr.Loc + (Nt + Ni + Nt) * (c₀ * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) := by
+    rw [← hXc]
+    exact_mod_cast hsum
+  refine hsumR.trans ?_
+  set Y : ℝ := ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13
+  have hn : (0 : ℝ) ≤ Ni + Nt + 1 := by positivity
+  have hcY : 0 ≤ (c₀ : ℝ) * Y := mul_nonneg hc0 hX
+  have h2 : ((Nt + Ni + Nt : ℕ) : ℝ) * (c₀ * Y) ≤ (Ni + Nt + 1) * (2 * c₀ * W * Y) := by
+    calc ((Nt + Ni + Nt : ℕ) : ℝ) * (c₀ * Y) ≤ (2 * (Ni + Nt + 1)) * (c₀ * Y) := by
+          push_cast
+          exact mul_le_mul_of_nonneg_right (by linarith) hcY
+      _ ≤ (2 * (Ni + Nt + 1)) * (c₀ * Y) * W := le_mul_of_one_le_right (by positivity) hWr
+      _ = (Ni + Nt + 1) * (2 * c₀ * W * Y) := by ring
+  have hWY : (0 : ℝ) ≤ W * Y := by positivity
+  calc (Fintype.card Pr.Loc : ℝ) + (Nt + Ni + Nt) * (c₀ * Y)
+      ≤ (Ni + Nt + 1) * (C' * W * Y) + (Ni + Nt + 1) * (2 * c₀ * W * Y) := add_le_add hloc (by exact_mod_cast h2)
+    _ = (Ni + Nt + 1) * ((C' + 2 * c₀) * (W * Y)) := by ring
+    _ ≤ (Ni + Nt + 1) * (C₁' * (W * Y)) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hC₁' hWY) hn
+    _ = (Ni + Nt + 1) * (C₁' * W * Y) := by ring
+
+end CSSProtocol
+
+end SingleShotCSS
+
 namespace SingleShotCSSFamily
 
 open SingleShotCSS SingleShotCSS.CliffCompile SingleShotBlocks SingleShotBlocks.TeleChain HGPSSF
