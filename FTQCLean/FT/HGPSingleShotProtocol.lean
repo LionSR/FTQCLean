@@ -843,11 +843,12 @@ scope restriction of the module docstring applies. -/
 theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s), ∀ S₀ sc K' : ℕ, 0 < S₀ → 1 ≤ sc →
       ∃ pT : ℝ, 0 < pT ∧ ∀ βt eT : ℕ, pairBudgetExp ≤ eT →
-      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ c₀ e₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∀ V W : ℕ, Scale c₀ e₀ ε V W →
+      ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
-        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 V + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
-        ∀ Nt Ni : ℕ, Nt + Ni ≤ W ^ βt →
+        ∀ Nt Ni : ℕ, Nt + Ni ≤ V ^ βt →
         ∀ (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
           (hlink : ∀ k e, link k = some e → e.1 ≠ e.2)
           (Γ : Fin Nt → Symp (Qb (κ m) (ι m)) F2 →ₗ[F2] Symp (Qb (κ m) (ι m)) F2)
@@ -856,9 +857,9 @@ theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : �
           (prep : Fin (Nt + Ni) → PairPrep (F.H m)) (i₁ i₂ : Fin Ni → Fin B),
           (∀ k, (prep (Fin.castAdd Ni k)).Sp ≤
             graphStab (hgpSympCheck (F.H m)) (hgpSympStab (F.H m)) (Γ k)) →
-          (F.protocolIn s hs S₀ βt eT W m B Nt Ni tele link hlink Γ hΓS hΓ0 prep i₁ i₂).Guarantee
+          (F.protocolIn s hs S₀ βt eT V m B Nt Ni tele link hlink Γ hΓS hΓ0 prep i₁ i₂).Guarantee
             (η / R * W)
-            (C * (Nat.log 2 W + 1) ^ eT) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT) sc K' pT
+            (C * (Nat.log 2 V + 1) ^ eT) (C' * W * ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ eT) sc K' pT
             ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tele_css_count hη 2 le_rfl
   refine ⟨s, hs, fun S₀ sc K' hS₀ hsc => ⟨_, hpos S₀ sc K', fun βt eT heT => ?_⟩⟩
@@ -866,14 +867,12 @@ theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : �
     (hpos S₀ sc K').le le_rfl zero_le_one
   refine ⟨2 * budgetConst eT K₀ βt + 4 * (s * S₀ + 2),
     ((8 * budgetConst eT K₀ βt + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) + budgetConst eT K₀ βt, K₀,
-    fun ε hε => ?_⟩
-  obtain ⟨W₀, hW⟩ := SingleShotCSS.exists_threshold_of_scale hK₀ ε hε
-  refine ⟨W₀, fun W hW' => ?_⟩
-  obtain ⟨m, B, hk, hN, hBN, hspace, hPW, hrun, hbound⟩ := hW W hW'
+    c₀, e₀, fun ε hε V W hVW => ?_⟩
+  obtain ⟨m, B, hk, hN, hBN, hspace, hPW, hrun, hbound⟩ := hK₀ ε hε V W hVW
   refine ⟨m, B, hk, hN, hBN, fun Nt Ni hNi tele link hlink Γ hΓS hΓ0 prep i₁ i₂ hSp => ?_⟩
   set N := Fintype.card (Qb (κ m) (ι m)) with hNdef
-  set L := towerBudget eT N βt W with hLdef
-  set Pr := F.protocolIn s hs S₀ βt eT W m B Nt Ni tele link hlink Γ hΓS hΓ0 prep i₁ i₂ with hPr
+  set L := towerBudget eT N βt V with hLdef
+  set Pr := F.protocolIn s hs S₀ βt eT V m B Nt Ni tele link hlink Γ hΓS hΓ0 prep i₁ i₂ with hPr
   have hM2 : 0 < s * S₀ + 2 := by omega
   have hM : 0 < s * S₀ := Nat.mul_pos hs hS₀
   have h2LP : 2 * L ≤ telePeriod (2 * L) (s * S₀ + 2) * (s * S₀ + 2) := le_telePeriod_mul hM2
@@ -883,17 +882,17 @@ theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : �
   have hP3 := four_le_telePeriod (2 * L) (s * S₀ + 2)
   have hPt : 0 < telePeriod (2 * L) (s * S₀ + 2) * (s * S₀ + 2) := Nat.mul_pos (by omega) hM2
   -- the rounds of the chain and the failure bounds
-  have hT : Pr.rounds ≤ W ^ (βt + 1) := by
-    rw [pow_succ, mul_comm (W ^ βt)]
-    exact Nat.mul_le_mul (hP'P.trans hPW) ((Nat.add_comm _ _).le.trans hNi)
-  have hT' : (Pr.rounds : ℝ) ≤ 1 * (W : ℝ) ^ ((βt : ℝ) + 1) := by
+  have hT : Pr.rounds ≤ V ^ (βt + 1) := by
+    rw [pow_succ, mul_comm (V ^ βt)]
+    exact Nat.mul_le_mul ((hP'P.trans hPW).trans hVW.le) ((Nat.add_comm _ _).le.trans hNi)
+  have hT' : (Pr.rounds : ℝ) ≤ 1 * (V : ℝ) ^ ((βt : ℝ) + 1) := by
     have e : ((βt : ℝ) + 1) = ((βt + 1 : ℕ) : ℝ) := by push_cast; ring
     rw [one_mul, e, Real.rpow_natCast]
     exact_mod_cast hT
   -- every tower ends at the first time step of the step after its own
   have hdep : ∀ c : Fin (Ni + Nt),
-      (FTQCLean.Tower.Steane.towerSched (prep (finAddFlip c)).X (towerLevel βt W)).depth ≤ L :=
-    fun c => depth_towerSched_le_towerBudget (prep _).isTowerPrep βt W heT
+      (FTQCLean.Tower.Steane.towerSched (prep (finAddFlip c)).X (towerLevel βt V)).depth ≤ L :=
+    fun c => depth_towerSched_le_towerBudget (prep _).isTowerPrep βt V heT
   have hLc : ∀ c : Fin (Ni + Nt),
       L ≤ ((c : ℕ) + 1) * (telePeriod (2 * L) (s * S₀ + 2) * (s * S₀ + 2)) :=
     fun c => hLP.trans (Nat.le_mul_of_pos_left _ (Nat.succ_pos _))
@@ -910,18 +909,18 @@ theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : �
       (fun _ _ => ⟨le_rfl, le_rfl⟩) (pairwise_stepWindow hPt hLP) D'
     have hQ : (univ.sup fun c => Fintype.card (Pr.tower c).Q) ≤ L :=
       Finset.sup_le fun c _ => (Nat.le_add_right _ _).trans
-        (card_tower_le_towerBudget (prep _).isTowerPrep βt W heT)
+        (card_tower_le_towerBudget (prep _).isTowerPrep βt V heT)
     refine le_trans (Nat.cast_le.2 ((width_clockTimeline_le _ hS₀ _ _ D' (hT.trans hQ)).trans ?_))
       hspace
     rw [Fintype.card_prod, Fintype.card_fin]
     exact le_rfl
   · -- the horizon
     have h1 := telePeriod_mul_le (2 * L) (s * S₀ + 2)
-    have h2 : L ≤ budgetConst eT K₀ βt * (Nat.log 2 W + 1) ^ eT := towerBudget_le
+    have h2 : L ≤ budgetConst eT K₀ βt * (Nat.log 2 V + 1) ^ eT := towerBudget_le
       (by have := towerGrowthLog_add_six_le_pairBudgetExp; omega) hN
-    have hX1 : 1 ≤ (Nat.log 2 W + 1) ^ eT := Nat.one_le_pow _ _ (Nat.succ_pos _)
+    have hX1 : 1 ≤ (Nat.log 2 V + 1) ^ eT := Nat.one_le_pow _ _ (Nat.succ_pos _)
     have h3 : telePeriod (2 * L) (s * S₀ + 2) * (s * S₀ + 2) ≤
-        (2 * budgetConst eT K₀ βt + 4 * (s * S₀ + 2)) * (Nat.log 2 W + 1) ^ eT := by
+        (2 * budgetConst eT K₀ βt + 4 * (s * S₀ + 2)) * (Nat.log 2 V + 1) ^ eT := by
       rw [add_mul, mul_assoc]
       exact h1.trans (Nat.add_le_add (Nat.mul_le_mul_left 2 h2) (Nat.le_mul_of_pos_right _ hX1))
     exact Nat.mul_le_mul_left _ h3
@@ -961,26 +960,25 @@ restriction of the module docstring applies. -/
 theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s), ∀ S₀ sc K' : ℕ, 0 < S₀ → 1 ≤ sc →
       ∃ pT : ℝ, 0 < pT ∧ ∀ βt : ℕ,
-      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ c₀ e₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∀ V W : ℕ, Scale c₀ e₀ ε V W →
+      ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
-        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 V + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
-        ∀ Nt Ni : ℕ, Nt + Ni ≤ W ^ βt →
+        ∀ Nt Ni : ℕ, Nt + Ni ≤ V ^ βt →
         ∀ (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
           (hlink : ∀ k e, link k = some e → e.1 ≠ e.2) (G : Fin Nt → HGPCSSGate (F.H m))
           (i₁ i₂ : Fin Ni → Fin B) (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
-          (F.protocol s hs S₀ βt pairBudgetExp W m B Nt Ni tele link hlink G i₁ i₂ V0).Guarantee
-            (η / R * W) (C * (Nat.log 2 W + 1) ^ pairBudgetExp)
-            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ pairBudgetExp) sc K' pT ε := by
+          (F.protocol s hs S₀ βt pairBudgetExp V m B Nt Ni tele link hlink G i₁ i₂ V0).Guarantee
+            (η / R * W) (C * (Nat.log 2 V + 1) ^ pairBudgetExp)
+            (C' * W * ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ pairBudgetExp) sc K' pT ε := by
   obtain ⟨s, hs, h⟩ := F.constant_overhead_protocolIn hη
   refine ⟨s, hs, fun S₀ sc K' hS₀ hsc => ?_⟩
   obtain ⟨pT, hpT, h⟩ := h S₀ sc K' hS₀ hsc
   refine ⟨pT, hpT, fun βt => ?_⟩
-  obtain ⟨C, C', K₀, h⟩ := h βt pairBudgetExp le_rfl
-  refine ⟨C, C', K₀, fun ε hε => ?_⟩
-  obtain ⟨W₀, h⟩ := h ε hε
-  refine ⟨W₀, fun W hW => ?_⟩
-  obtain ⟨m, B, hk, hN, hBN, h⟩ := h W hW
+  obtain ⟨C, C', K₀, c₀, e₀, h⟩ := h βt pairBudgetExp le_rfl
+  refine ⟨C, C', K₀, c₀, e₀, fun ε hε V W hVW => ?_⟩
+  obtain ⟨m, B, hk, hN, hBN, h⟩ := h ε hε V W hVW
   exact ⟨m, B, hk, hN, hBN, fun Nt Ni hNi tele link hlink G i₁ i₂ V0 =>
     h Nt Ni hNi tele link hlink _ _ _ (CSSProtocol.cssPrep G V0) i₁ i₂
       (CSSProtocol.cssPrep_sp_le G V0)⟩

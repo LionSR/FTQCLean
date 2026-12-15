@@ -1658,6 +1658,7 @@ import FTQCLean.FT.Tower.PhaseStep
 import FTQCLean.FT.Tower.PhaseThreshold
 import FTQCLean.FT.Tower.PhysCircuit
 import FTQCLean.FT.Tower.PhysCircuitLaw
+import FTQCLean.FT.Tower.PhysClockOrder
 import FTQCLean.FT.Tower.PhysFault
 import FTQCLean.FT.Tower.PhysFaultGate
 import FTQCLean.FT.Tower.PhysFaultInject
