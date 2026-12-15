@@ -111,13 +111,11 @@ theorem applyReadoutResponse_eq_mulVec {R S : Type}
 /-- Exact decoded classical/quantum instrument. Individual raw
 reports and recovery histories are not declared independent. The
 absolute coefficients follow from completeness, not postselection. -/
-theorem decodedReferenceBlock_eq_ideal {R S : Type} [Fintype S]
-    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
-    {d : ℕ} (hd : d < Fintype.card I) {D E : Finset I}
-    (hcard : 2 * (D ∪ E).card ≤ Fintype.card I - (d + 1))
+theorem decodedReferenceBlock_eq_ideal_of_support {R S : Type} [Fintype S]
+    (α : U) (d : ℕ) {E : Finset I}
     (k : PairReportKernel (p := p) E) (a : S → W → Q → ℂ)
-    (ha : RecordedPairSpan D (encodedPair α hα d (identityProbe p))
-      (applyReadoutResponse a (identityProbe p)))
+    (ha : ∀ s raw report, k.weight raw report ≠ 0 →
+      ∀ v, v ≠ reportedPairLabel α d report → a s raw v = 0)
     (hn : ReadoutBasisComplete a) (ψ : R × Q → ℂ) (q : Q) :
     decodedReferenceBlock α d k (applyReadoutResponse a ψ) q =
       idealOutput (fun r => ψ (r, q)) := by
@@ -125,9 +123,17 @@ theorem decodedReferenceBlock_eq_ideal {R S : Type} [Fintype S]
   have hm : decodedReferenceBlock α d k (applyReadoutResponse a (identityProbe p)) q q q = 1 := by
     have hj (v : Q) (hv : v ≠ q) :
         decodedReferenceBlock α d k (applyReadoutResponse a (identityProbe p)) v q q = 0 := by
-      obtain ⟨c, hc⟩ := decodedReferenceBlock_factor α hi hα hd (identityProbe p) hcard k ha v
-      rw [hc]
-      simp [identityProbe, Ne.symm hv, idealOutput, vecMulVec]
+      unfold decodedReferenceBlock
+      apply sum_eq_zero
+      intro raw _
+      apply sum_eq_zero
+      intro report hr
+      by_cases hk : k.weight raw report = 0
+      · simp [hk]
+      have hv' : q ≠ reportedPairLabel α d report := by
+        rwa [(mem_filter.mp hr).2, ne_comm]
+      simp only [applyReadoutResponse_probe, ha _ _ _ hk _ hv', zero_mul, sum_const_zero,
+        mul_zero]
     have hs := sum_decodedReferenceBlock α d k (applyReadoutResponse a (identityProbe p)) q q
     rw [sum_eq_single q] at hs
     · simpa only [applyReadoutResponse_probe, hn q] using hs
@@ -145,7 +151,7 @@ theorem decodedReferenceBlock_eq_ideal {R S : Type} [Fintype S]
   · simp [hk]
   have hq := (mem_filter.mp hr).2
   have hc (s : S) (v : Q) (hv : v ≠ q) : a s raw v = 0 :=
-    readoutResponse_support α hi hα hd hcard k a ha s hk v (by rwa [hq])
+    ha s raw report hk v (by rwa [hq])
   rw [mul_assoc, sum_mul]
   congr 1
   apply sum_congr rfl
@@ -154,6 +160,23 @@ theorem decodedReferenceBlock_eq_ideal {R S : Type} [Fintype S]
     applyReadoutResponse_of_support a ψ r' s raw q (hc s), applyReadoutResponse_probe,
     star_mul]
   ring
+
+/-- Exact decoded classical/quantum instrument. Individual raw
+reports and recovery histories are not declared independent. The
+absolute coefficients follow from completeness, not postselection. -/
+theorem decodedReferenceBlock_eq_ideal {R S : Type} [Fintype S]
+    (α : U) (hi : Function.Injective α) (hα : ∀ i, α i ≠ 0)
+    {d : ℕ} (hd : d < Fintype.card I) {D E : Finset I}
+    (hcard : 2 * (D ∪ E).card ≤ Fintype.card I - (d + 1))
+    (k : PairReportKernel (p := p) E) (a : S → W → Q → ℂ)
+    (ha : RecordedPairSpan D (encodedPair α hα d (identityProbe p))
+      (applyReadoutResponse a (identityProbe p)))
+    (hn : ReadoutBasisComplete a) (ψ : R × Q → ℂ) (q : Q) :
+    decodedReferenceBlock α d k (applyReadoutResponse a ψ) q =
+      idealOutput (fun r => ψ (r, q)) :=
+  decodedReferenceBlock_eq_ideal_of_support α d k a
+    (fun s _ _ hk v hv => readoutResponse_support α hi hα hd hcard k a ha s hk v hv)
+    hn ψ q
 
 /-- The probability of a reported logical label is the ordinary
 Born probability on the input logical/reference ket. -/
