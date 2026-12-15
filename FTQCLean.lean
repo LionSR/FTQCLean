@@ -975,6 +975,7 @@ import FTQCLean.FT.HGPSingleShotGates
 import FTQCLean.FT.HGPSingleShotGatesCSS
 import FTQCLean.FT.HGPSingleShotLiftOverhead
 import FTQCLean.FT.HGPSingleShotMagicSupply
+import FTQCLean.FT.HGPSingleShotMagicTower
 import FTQCLean.FT.HGPSingleShotMeasCSS
 import FTQCLean.FT.HGPSingleShotNoisyMeasCSS
 import FTQCLean.FT.HGPSingleShotOfLTZ
