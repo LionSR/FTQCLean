@@ -54,7 +54,7 @@ theorem factoryBound30_le {ε₀ δ : ℝ} (hε : 0 ≤ ε₀) (hδ : 0 ≤ δ)
       ε₀ * (4 * 120180 * ε₀ ^ 2) ^ ((3 ^ k - 1) / 2) + 2 * (3 * δ + 4 * δ ^ 3) := by
   sorry
 
--- SKEL unit=g17.src_threshold size=M route=surface_threshold_numbers with factoryBound30_le, d ≥ 2
+-- SKEL unit=g17.src_threshold size=M route=as surface_threshold_numbers; exists_distance_le_log_two
 /-- **The choice of distance and level with thirty inputs per round** (as
 `surface_threshold_numbers`), with distance at least two. -/
 theorem surface_threshold_numbers30 {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (hc : 0 ≤ c)
