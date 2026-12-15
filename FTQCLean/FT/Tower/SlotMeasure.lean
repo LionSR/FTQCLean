@@ -238,24 +238,25 @@ open Noiseless in
 every wait and the preparation of the placeholder record `0`; otherwise it has probability `1/2`
 times that of its part in the first fragment, whatever the outcome of the placeholder. -/
 theorem Frag.recLaw_glue_tailFrag {Q₁ : Type} [Fintype Q₁] [DecidableEq Q₁] (P₁ : Frag Q₁)
-    (ι₁ : S ↪ Q₁) (s₁ : P₁.Loc → F2) (s₂ : S ⊕ Fin 2 → F2) :
-    (P₁.glue (tailFrag S) ι₁ Function.Embedding.inl).recLaw (Sum.elim s₁ s₂) =
-      (if (∀ j, s₂ (Sum.inl j) = 0) ∧ s₂ (Sum.inr 0) = 0 then 2⁻¹ else 0) * P₁.recLaw s₁ := by
+    (ι₁ : S ↪ Q₁) (s : (P₁.glue (tailFrag S) ι₁ Function.Embedding.inl).Loc → F2) :
+    (P₁.glue (tailFrag S) ι₁ Function.Embedding.inl).recLaw s =
+      (if (∀ j, s (Sum.inr (Sum.inl j)) = 0) ∧ s (Sum.inr (Sum.inr 0)) = 0 then 2⁻¹ else 0) *
+        P₁.recLaw fun l => s (Sum.inl l) := by
   have hm : Frag.glueMap ι₁ (Function.Embedding.inl : S ↪ S ⊕ Unit) (Sum.inr ()) =
       Sum.inr (Sum.inr ()) :=
     Frag.glueFun_of_notMem _ _ fun _ => Sum.inl_ne_inr
   have hP : ManyBody.placeAlong (X := fun _ : Q₁ ⊕ (S ⊕ Unit) => F2)
-      (Frag.glueMap ι₁ Function.Embedding.inl) ((tailFrag S).locOp s₂) =
-        if (∀ j, s₂ (Sum.inl j) = 0) ∧ s₂ (Sum.inr 0) = 0 then
-          Pauli.measProj (Pauli.Z (Sum.inr (Sum.inr ()) : Q₁ ⊕ (S ⊕ Unit))) (s₂ (Sum.inr 1)) *
+      (Frag.glueMap ι₁ Function.Embedding.inl) ((tailFrag S).locOp fun l => s (Sum.inr l)) =
+        if (∀ j, s (Sum.inr (Sum.inl j)) = 0) ∧ s (Sum.inr (Sum.inr 0)) = 0 then
+          Pauli.measProj (Pauli.Z (Sum.inr (Sum.inr ()) : Q₁ ⊕ (S ⊕ Unit)))
+              (s (Sum.inr (Sum.inr 1))) *
             Clifford.hadamard (Sum.inr (Sum.inr ()) : Q₁ ⊕ (S ⊕ Unit))
         else 0 := by
     rw [locOp_tailFrag, apply_ite (ManyBody.placeAlong _), ManyBody.placeAlong_zero,
       ManyBody.placeAlong_mul, Op.placeAlong_measProj _ _ _ (Op.placeAlong_toMatrix_Z _ _)]
     simp only [Clifford.hadamard, Qubit.onSite, Op.placeAlong_placeAt, hm]
-  rw [Frag.recLaw_eq_nsq, Frag.locOp_glue, ← mulVec_mulVec, placeAlong_inl_mulVec_vac]
-  simp only [Sum.elim_inl, Sum.elim_inr]
-  rw [hP, Frag.recLaw_eq_nsq]
+  rw [Frag.recLaw_eq_nsq, Frag.locOp_glue, ← mulVec_mulVec, placeAlong_inl_mulVec_vac, hP,
+    Frag.recLaw_eq_nsq]
   split_ifs
   · rw [← mulVec_mulVec, nsq_measProj_hadamard_zeroExt]
   · rw [zero_mulVec, nsq_zero, zero_mul]
@@ -351,7 +352,7 @@ theorem recLaw_slotTail (s₁ : X'.circ.Loc → F2) (s₂ : S ⊕ Fin 2 → F2) 
     (slotTail X').circ.frag.recLaw (Sum.elim s₁ s₂) =
       (if (∀ j, s₂ (Sum.inl j) = 0) ∧ s₂ (Sum.inr 0) = 0 then 2⁻¹ else 0) *
         X'.circ.frag.recLaw s₁ :=
-  Frag.recLaw_glue_tailFrag X'.circ.frag (slotIn X') s₁ s₂
+  Frag.recLaw_glue_tailFrag X'.circ.frag (slotIn X') (Sum.elim s₁ s₂)
 
 /-! ### The gadget of the slots and the failure event -/
 
@@ -360,9 +361,10 @@ the unencoding of `j` in `X'` and the wait of `j`; its bad sets are the bad sets
 of `j` and the wait of `j` alone. -/
 noncomputable def slotGadget (G : UnencodeGadget X'.circ.Loc (O ⊕ S)) :
     UnencodeGadget (slotTail X').circ.Loc S where
-  loc j := (G.loc (Sum.inr j)).map Function.Embedding.inl ∪ {Sum.inr (Sum.inl j)}
+  loc j := (G.loc (Sum.inr j)).map Function.Embedding.inl ∪
+    {(Sum.inr (Sum.inl j) : (slotTail X').circ.Loc)}
   bad j := (G.bad (Sum.inr j)).image (fun f => f.map Function.Embedding.inl) ∪
-    {{Sum.inr (Sum.inl j)}}
+    {{(Sum.inr (Sum.inl j) : (slotTail X').circ.Loc)}}
   bad_subset j f hf := by
     rcases mem_union.1 hf with hf | hf
     · obtain ⟨g, hg, rfl⟩ := mem_image.1 hf
@@ -394,7 +396,8 @@ theorem enumerator_slotGadget_bad_le (G : UnencodeGadget X'.circ.Loc (O ⊕ S)) 
       (G.bad (Sum.inr j)).enumerator (fun _ => p) + p := by
   refine (BadFamily.enumerator_sum_le _ _ fun _ => hp).trans (add_le_add
     (BadFamily.enumerator_image_map_le _ _ hp) (le_of_eq ?_))
-  rw [BadFamily.enumerator_singleton, prod_const, card_singleton, pow_one]
+  rw [BadFamily.enumerator_singleton]
+  exact prod_singleton (fun _ => p) _
 
 /-- **The failure event of the composite**, for a bad family `𝒮` of `X'` and a slot code `A`:
 the part of the fault path in `X'` contains a member of `𝒮`, or the bad region of the slots
@@ -433,8 +436,8 @@ theorem sum_slotTailFail_le (G : UnencodeGadget X'.circ.Loc (O ⊕ S))
     intro B
     refine le_of_eq_of_le (Finset.sum_congr (Finset.filter_congr fun ω _ => ?_)
       fun _ _ => rfl) (hΦ.comap hμ Function.Embedding.inl B)
-    simp only [Finset.subset_iff, mem_filter, mem_univ, true_and, hΦ₁, Finset.mem_preimage,
-      Function.Embedding.inl_apply]
+    simp only [Finset.subset_iff, mem_filter, mem_univ, true_and, hΦ₁]
+    exact forall_congr' fun x => imp_congr_right fun _ => mem_preimage
   have hR : IsLocalStochasticSet μ (fun ω => (slotGadget X' G).region (Φ ω)) ((c + 1) * p) :=
     (slotGadget X' G).isLocalStochasticSet_region hμ hp hΦ fun j =>
       (enumerator_slotGadget_bad_le X' G j hp).trans (by linarith [hG (Sum.inr j)])
