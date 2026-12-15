@@ -1044,6 +1044,7 @@ import FTQCLean.FT.HGPSingleShotTowerLawLayered
 import FTQCLean.FT.HGPSingleShotTowerLawMenu
 import FTQCLean.FT.HGPSingleShotTowerLawOrder
 import FTQCLean.FT.HGPSingleShotTowerLawRefine
+import FTQCLean.FT.HGPSingleShotTowerLawTimeSteps
 import FTQCLean.FT.HGPSingleShotTowerLawUpTo
 import FTQCLean.FT.HGPSingleShotTowerMenu
 import FTQCLean.FT.HGPSurgery
@@ -1430,6 +1431,7 @@ import FTQCLean.FT.Tower.BitThreshold
 import FTQCLean.FT.Tower.BlockCSSProgram
 import FTQCLean.FT.Tower.BlockFrames
 import FTQCLean.FT.Tower.BornBridge
+import FTQCLean.FT.Tower.BranchOpLayers
 import FTQCLean.FT.Tower.CSS.Action
 import FTQCLean.FT.Tower.CSS.Certificate
 import FTQCLean.FT.Tower.CSS.CertificateT
@@ -1607,6 +1609,7 @@ import FTQCLean.FT.Tower.Hamming.Tower
 import FTQCLean.FT.Tower.HoistedPreparations
 import FTQCLean.FT.Tower.InputBorn
 import FTQCLean.FT.Tower.InputSteane
+import FTQCLean.FT.Tower.KrausLayers
 import FTQCLean.FT.Tower.Layers
 import FTQCLean.FT.Tower.LevelTower
 import FTQCLean.FT.Tower.LevelTower.Q15Register
@@ -1679,6 +1682,7 @@ import FTQCLean.FT.Tower.PhysClockComplete
 import FTQCLean.FT.Tower.PhysClockFold
 import FTQCLean.FT.Tower.PhysClockInPlace
 import FTQCLean.FT.Tower.PhysClockInPlaceWidth
+import FTQCLean.FT.Tower.PhysClockKrausLayers
 import FTQCLean.FT.Tower.PhysClockLayered
 import FTQCLean.FT.Tower.PhysClockLayeredBases
 import FTQCLean.FT.Tower.PhysClockLayers
