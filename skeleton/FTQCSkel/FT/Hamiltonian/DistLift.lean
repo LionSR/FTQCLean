@@ -118,7 +118,6 @@ theorem liftW (κ' : (compW A M F).C.L → Bool) (Ψ₀ : Finset (compW A M F).C
           (regRec (lv0 A M F).B.prog Fl : (compW A M F).C.L → Bool) := by
   sorry
 
--- SKEL unit=g15.dist_lift size=M route=as QIn.exists_frame_of_path from liftW
 /-- **A logical Pauli frame through the level `n`.** For a leaf-avoiding path of the slice `κ'`
 of the level `0` from the raw frame `u`, and two fault paths whose level-`0` bad sets lie in the
 avoided set, one monomial symmetry of the configurations of the level `n` does both of:
@@ -143,9 +142,34 @@ theorem exists_frame_jlevelW (κ' : (compW A M F).C.L → Bool) {Ψ₀ : Finset 
           (regRec (lv0 A M F).B.prog Fl : (compW A M F).C.L → Bool)) ∧
       (∀ ψ, runW A M F n N (pmat u.1 u.2 *ᵥ ψ) = V.act (runW A M F n N ψ)) ∧
       ∀ ψ, runW A M F n N' (pmat u.1 u.2 *ᵥ ψ) = V.act (runW A M F n N' ψ) := by
-  sorry
+  obtain ⟨W₀, W', F', hlog, hs, hdec⟩ := liftW A M F κ' Ψ₀ u wf Fl hpath n Φ Φ' hΦ
+  set D := (lvn A M F n).slice κ'
+  let U : PFrame D.L D.Q := ⟨0, fun _ _ => 1, ⟨W₀.1, W₀.2, 0⟩⟩
+  obtain ⟨V, hV, -, -, hfl⟩ := exists_achain_of_spath D D.prog U W' F' D.nodup
+    (fun _ _ => ⟨rfl, rfl⟩) hs
+  have hsub : ∀ x ∈ D.prog, x ∈ D.prog := fun _ h => h
+  have hcph : ∀ l b, star (V.cph l b) * V.cph l b = 1 :=
+    chain_cph_unit (chain_of_achain _ (idealM_mem_frames _ ∅) (empty_subset _) hV hsub)
+      fun _ _ => by simp [U]
+  have hrun : ∀ {Ψ : Finset D.L} {N : D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ},
+      N ∈ Frames D Ψ → Ψ ⊆ Φ ∪ Φ' →
+        ∀ ψ, runW A M F n N (pmat u.1 u.2 *ᵥ ψ) = V.act (runW A M F n N ψ) := by
+    intro Ψ N hN hΨ ψ
+    have h := foldl_slotC_act N _ U V (QRead.cfgOf (isoM (jlevelW (compMagic A M F) n).ι *ᵥ ψ))
+      (chain_of_achain D hN hΨ hV hsub)
+    rw [act_cfgOf' U rfl fun _ _ => rfl] at h
+    unfold runW QRead.runF
+    rw [← hlog ψ]
+    exact h
+  refine ⟨V, hcph, fun p => ?_, hrun hN subset_union_left, hrun hN' subset_union_right⟩
+  have key : ∀ s : D.L → Bool, (lvn A M F n).roK κ' (regRec D.prog (s + V.flip)) =
+      (lvn A M F n).roK κ' (regRec D.prog s) +
+        (regRec (lv0 A M F).B.prog Fl : (compW A M F).C.L → Bool) := fun s => by
+    have e : regRec D.prog V.flip = regRec D.prog F' := regRec_congr _ fun y hy => hfl y hy
+    rw [regRec_add, e]
+    exact hdec _
+  exact key p.1
 
--- SKEL unit=g15.dist_lift size=M route=exists_frame_jlevelW; PFrame.act_eq_mono; gramQ_symm
 /-- **Logical Pauli covariance of the decoded Gram form at the level `n`.** For a leaf-avoiding
 path from the raw frame `u` with record flip `t`, the decoded Gram form at `κ` of the runs from
 `X^{u.1} Z^{u.2} ψ` and `X^{u.1} Z^{u.2} φ` equals the decoded Gram form at `κ + t` of the runs
@@ -167,6 +191,8 @@ theorem gramW_pmat (κ' : (compW A M F).C.L → Bool) {Ψ₀ : Finset (compW A M
         (runW A M F n N' (pmat u.1 u.2 *ᵥ φ)) κ =
       gramQ (readQ ((lvn A M F n).slice κ')) (runW A M F n N ψ) (runW A M F n N' φ)
         (κ + (regRec (lv0 A M F).B.prog Fl : (compW A M F).C.L → Bool)) := by
-  sorry
+  obtain ⟨V, hc, hsh, h1, h2⟩ := exists_frame_jlevelW A M F κ' hpath n hΦ hN hN'
+  rw [h1, h2, PFrame.act_eq_mono, PFrame.act_eq_mono]
+  exact gramQ_symm _ V.shiftE V.mono (PFrame.star_mul_self_mono hc) _ hsh _ _ κ
 
 end QHam
