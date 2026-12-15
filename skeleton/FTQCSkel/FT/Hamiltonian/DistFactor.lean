@@ -284,7 +284,6 @@ theorem noMal_leafBad {n : ℕ} {Ω : Finset (lvn A M F n).B.L}
 noncomputable def consKf (f mc : A.C.L → Bool) : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ :=
   skprod A.C.basis (A.had f) (A.ph f) A.C.dg 0 A.C.prog mc
 
--- SKEL unit=g15.dist_factor size=M route=as comp_branch, factory flags from κ = record of m (hκ)
 /-- **A branch of a slice of the composite**: with the flags of a record `κ` whose factory part
 is the record of the branch `m`, the factories act on their own records, then the consumer acts
 with the flags of the consumer's part of `κ`. -/
@@ -295,7 +294,34 @@ theorem comp_branch_slice (κ m : (Rm × F.L) ⊕ A.C.L → Bool)
         (compProg A M F) m *ᵥ ψ =
       liftM Sum.inl (consKf A (κ ∘ Sum.inr) (m ∘ Sum.inr)) *ᵥ
         facState A M F (fun rl => m (.inl rl)) ψ := by
-  sorry
+  have hblk : ∀ k, skprod (compC A M F).basis (compHad A F κ) (compPh A F κ) (compC A M F).dg 0
+      (facBlk A M F k) m = liftM (gr A M F ((eR (Rm := Rm)).symm k))
+        (F.kraus fun l => m (.inl ((eR (Rm := Rm)).symm k, l))) := by
+    intro k
+    have e : facBlk A M F k = (F.prog.map fun x => (x.1, x.2.map (gr A M F
+        ((eR (Rm := Rm)).symm k)) (gr_injective A M F _))).map
+          fun x => ((Sum.inl ((eR (Rm := Rm)).symm k, x.1) : (Rm × F.L) ⊕ A.C.L), x.2) := by
+      simp [facBlk, List.map_map, Function.comp_def]
+    have e1 : (compPh A F κ ∘ fun l => (Sum.inl ((eR (Rm := Rm)).symm k, l) :
+        (Rm × F.L) ⊕ A.C.L)) = F.ph (qrec (fun _ => false) 0 F.prog
+          fun l => m (.inl ((eR (Rm := Rm)).symm k, l))) := by
+      funext l
+      simp only [Function.comp_apply, compPh, Sum.elim_inl]
+      refine congrArg (F.ph · l) ?_
+      funext l'
+      rw [hκ, compRec_inl]
+    rw [e, skprod_mapL (fun l => (Sum.inl ((eR (Rm := Rm)).symm k, l) : (Rm × F.L) ⊕ A.C.L)),
+      e1, Fac.kraus, liftM_skprod (gr_injective A M F _)]
+    rfl
+  have hcons : skprod (compC A M F).basis (compHad A F κ) (compPh A F κ) (compC A M F).dg 0
+      (consBlk (Rm := Rm) A F) m = liftM Sum.inl (consKf A (κ ∘ Sum.inr) (m ∘ Sum.inr)) := by
+    have e : consBlk (Rm := Rm) A F = (A.C.prog.map fun x => (x.1, x.2.map Sum.inl
+        Sum.inl_injective)).map fun x => ((Sum.inr x.1 : (Rm × F.L) ⊕ A.C.L), x.2) := by
+      simp [consBlk, List.map_map, Function.comp_def]
+    rw [e, skprod_mapL Sum.inr, consKf, liftM_skprod Sum.inl_injective]
+    rfl
+  rw [compProg, DistillCircuit.skprod_append_mulVec, skprod_flatMap_mulVec, hcons, facState]
+  simp only [hblk]
 
 -- SKEL unit=g15.dist_factor size=L route=branches of gE; comp_branch_slice; Fac.output per branch
 /-- **Leaf faults do not change the consumer's law in a slice.** Let `X` and `Y` act on sets of
