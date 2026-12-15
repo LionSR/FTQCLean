@@ -6,35 +6,32 @@ Authors: FTQCLean contributors
 import FTQCSkel.FT.Hamiltonian.DistCoarse
 
 /-!
-# The decoded Gram form of leaf-faulty runs: one bad leaf set per side
+# One-sided frames for leaf-faulty runs
 
-This file proves Lemma 15.7 (p. 312) in Gram form with the operators of each run on its own bad
-leaves. For two fault paths whose level-`0` bad sets are leaves, the decoded Gram form of their
-runs is `∑_i ⟨X_i ψ, gR κ' κ (Y_i φ)⟩`, where:
+This file prepares Lemma 15.7 (p. 312) in Gram form with the operators of each run on its own bad
+leaves. For two fault paths whose level-`0` bad sets are leaves, the target form of the decoded
+Gram form of their runs is `∑_i ⟨X_i ψ, gR κ' κ (Y_i φ)⟩`, where:
 * `X_i` acts on the bad leaves of the first path and `Y_i` on those of the second;
 * `gR κ' κ` is the ideal level-`0` effect of `κ` on the raw register.
 
 This finer form is needed for the factories. The bad leaves of each path contain no malignant set
 of a factory, but their union may contain one; at one round, any two distinct leaves of a factory
-form a malignant set. So the form with operators on the union (`QHam.gram_coarse_jlevelW`) does
-not determine the outputs of the factories.
+form a malignant set.
 
-The route is through one-sided frames. A path of the level `0` that avoids only the bad leaves of
-the first path lifts to a frame of the level `n` along the first run. Along the second run, the
+The frames here are one-sided. A path of the level `0` that avoids only the bad leaves of the
+first path lifts to a frame of the level `n` along the first run. Along the second run, the
 same frame conjugates the location operators of the second path into other location operators on
-the same path. Decomposing the coarse operator `∑ X_iᴴ ⊗ Y_i` under the frames trivial on each
-side's bad leaves splits it as stated.
-
-A fallback route exists if the conjugated operators at re-preparations are monomial rather than
-diagonal. It uses an operator form of the decoder for the leaf rectangles: the decoded run is
-`∑_P K₀(P ψ) ⊗ ζ_P`, with junk vectors `ζ_P` independent of `ψ` and of the logical record. That
-operator form implies the statement directly.
+the same path (`QHam.exists_frames_of_achain`). For Pauli instruments the conjugated operators
+are the same up to a unit scalar (`QHam.exists_smul_of_achain_pinst`), which gives twisted
+covariance off the common bad leaves.
 
 ## Main statements
 
 * `QHam.exists_frame_jlevelW_left`: the one-sided logical frame.
 * `QHam.gramW_pmat_left`: the one-sided covariance of the Gram form.
-* `QHam.gram_leaf_jlevelW`: the Gram form with one bad leaf set per side.
+
+The Gram form with one bad leaf set per side, `QHam.gram_leaf_jlevelW`, is proved in
+`FTQCSkel.FT.Hamiltonian.DistLeaf` from twisted support and covariance of Pauli-instrument runs.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Lemma 15.7 (p. 312); Section 13.4 (malignant sets of a distillation round).
@@ -328,28 +325,5 @@ theorem gramW_pmat_left (κ' : (compW A M F).C.L → Bool)
   refine ⟨N'', hN'', fun ψ φ κ => ?_⟩
   rw [h1, ← h3, PFrame.act_eq_mono, PFrame.act_eq_mono]
   exact gramQ_symm _ V.shiftE V.mono (PFrame.star_mul_self_mono hc) _ hsh _ _ κ
-
--- SKEL unit=g15.dist_fine size=L route=gram_coarse_jlevelW split by gramW_pmat_left on each side
-/-- **Lemma 15.7 in Gram form for leaf-faulty runs, one bad leaf set per side.** For two fault
-paths of the level `n` whose level-`0` bad sets are leaves, there are operators `X_i` on the raw
-qubits of the bad leaves of the first and `Y_i` on those of the second such that, for all raw
-inputs and logical records, the decoded Gram form of the runs is
-`∑_i ⟨X_i ψ, gR κ' κ (Y_i φ)⟩`. -/
-theorem gram_leaf_jlevelW (κ' : (compW A M F).C.L → Bool) (n : ℕ)
-    {Φ Φ' : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ : jbadToW (compMagic A M F) n Φ ⊆ leafW A M F)
-    (hΦ' : jbadToW (compMagic A M F) n Φ' ⊆ leafW A M F)
-    {N N' : (jlevelW (compMagic A M F) n).B.L → Bool →
-      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
-        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ}
-    (hN : N ∈ Frames ((lvn A M F n).slice κ') Φ)
-    (hN' : N' ∈ Frames ((lvn A M F n).slice κ') Φ') :
-    ∃ (m : ℕ) (X Y : Fin m → Matrix (Rm × F.Lv → F2) (Rm × F.Lv → F2) ℂ),
-      (∀ i, IsLocalMat (leafBad A M F n Φ) (X i)) ∧
-      (∀ i, IsLocalMat (leafBad A M F n Φ') (Y i)) ∧
-      ∀ (ψ φ : (Rm × F.Lv → F2) → ℂ) (κ : (compW A M F).C.L → Bool),
-        gramQ (readQ ((lvn A M F n).slice κ')) (runW A M F n N ψ) (runW A M F n N' φ) κ =
-          ∑ i, star (X i *ᵥ ψ) ⬝ᵥ (gR A M F κ' κ *ᵥ (Y i *ᵥ φ)) := by
-  sorry
 
 end QHam

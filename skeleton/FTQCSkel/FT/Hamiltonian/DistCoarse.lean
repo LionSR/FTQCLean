@@ -6,21 +6,19 @@ Authors: FTQCLean contributors
 import FTQCSkel.FT.Hamiltonian.DistLift
 
 /-!
-# The decoded Gram form of leaf-faulty runs: local on the union of the bad leaves
+# The decoded Gram form of leaf-faulty runs: the matrix, its total and its dead characters
 
-This file proves Lemma 15.7 (p. 312) in Gram form for two fault paths of the scheduled tower with
-injection whose level-`0` bad sets consist of leaves (input waits of raw magic states).
+This file prepares Lemma 15.7 (p. 312) in Gram form for two fault paths of the scheduled tower
+with injection whose level-`0` bad sets consist of leaves (input waits of raw magic states).
 
-The decoded Gram form of their fault runs at the logical record `κ` is
-`∑_i ⟨X_i ψ, gR κ' κ (Y_i φ)⟩`. Here `gR κ' κ` is the ideal level-`0` effect of `κ` on the raw
-register. The operators `X_i` and `Y_i` act on the raw qubits of the union of the two bad leaf
-sets and do not depend on `κ`, `ψ` or `φ`.
+The decoded Gram form of their fault runs at the logical record `κ` is sesquilinear in the raw
+inputs, with the matrix `gBW` in the basis of the raw register. Two facts follow from the frames
+that avoid the bad leaves (`QHam.gramW_pmat`):
+* the total Gram matrix over the records acts only on the union of the bad leaves;
+* the dead characters vanish, by a path from the trivial frame, which avoids the leaves.
 
-The argument is the Fourier argument of `QIn.gram_runsI`, with three changes:
-* the total Gram matrix over the records is local on the bad leaves instead of scalar;
-* the dead characters vanish by a path from the trivial frame, which avoids the leaves;
-* the live characters are compared with the ideal level-`0` Heisenberg operators through frames
-  trivial on the bad leaves (`QHam.gramW_pmat`).
+These facts alone do not determine the Gram form: the live characters on the bad leaves need
+the twisted support and covariance of `FTQCSkel.FT.Hamiltonian.DistTwist`.
 
 ## Main definitions
 
@@ -28,7 +26,11 @@ The argument is the Fourier argument of `QIn.gram_runsI`, with three changes:
 
 ## Main statements
 
-* `QHam.gram_coarse_jlevelW`: the Gram form with operators local on the union of the bad leaves.
+* `QHam.isLocalMat_sum_gBW`, `QHam.sum_chiR_gBW_dead`: the total Gram matrix and the dead
+  characters.
+
+The Gram form with operators on the union of the bad leaves, `QHam.gram_coarse_jlevelW`, is a
+corollary of the form with one bad leaf set per side, in `FTQCSkel.FT.Hamiltonian.DistLeaf`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Lemma 15.7 (p. 312).
@@ -332,27 +334,5 @@ theorem sum_chiR_gBW_dead (κ' : (compW A M F).C.L → Bool) (n : ℕ)
       _ = -X := by rw [sum_chiR_shift, ht]; simp [X]
   have : (2 : ℂ) • X = 0 := by rw [two_smul]; nth_rewrite 1 [e]; exact neg_add_cancel X
   exact (smul_eq_zero.mp this).resolve_left two_ne_zero
-
--- SKEL unit=g15.dist_coarse size=L route=eq_of_chiR_smul; dead terms vanish; live = Λ_S of ideal
-/-- **Lemma 15.7 in Gram form for leaf-faulty runs** (operators on the union of the bad leaves).
-For two fault paths of the level `n` whose level-`0` bad sets are leaves, there are operators
-`X_i`, `Y_i` on the raw qubits of the union of their bad leaves such that, for all raw inputs and
-logical records, the decoded Gram form of the runs is `∑_i ⟨X_i ψ, gR κ' κ (Y_i φ)⟩`. -/
-theorem gram_coarse_jlevelW (κ' : (compW A M F).C.L → Bool) (n : ℕ)
-    {Φ Φ' : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ : jbadToW (compMagic A M F) n Φ ⊆ leafW A M F)
-    (hΦ' : jbadToW (compMagic A M F) n Φ' ⊆ leafW A M F)
-    {N N' : (jlevelW (compMagic A M F) n).B.L → Bool →
-      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
-        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ}
-    (hN : N ∈ Frames ((lvn A M F n).slice κ') Φ)
-    (hN' : N' ∈ Frames ((lvn A M F n).slice κ') Φ') :
-    ∃ (m : ℕ) (X Y : Fin m → Matrix (Rm × F.Lv → F2) (Rm × F.Lv → F2) ℂ),
-      (∀ i, IsLocalMat (leafBad A M F n Φ ∪ leafBad A M F n Φ') (X i)) ∧
-      (∀ i, IsLocalMat (leafBad A M F n Φ ∪ leafBad A M F n Φ') (Y i)) ∧
-      ∀ (ψ φ : (Rm × F.Lv → F2) → ℂ) (κ : (compW A M F).C.L → Bool),
-        gramQ (readQ ((lvn A M F n).slice κ')) (runW A M F n N ψ) (runW A M F n N' φ) κ =
-          ∑ i, star (X i *ᵥ ψ) ⬝ᵥ (gR A M F κ' κ *ᵥ (Y i *ᵥ φ)) := by
-  sorry
 
 end QHam
