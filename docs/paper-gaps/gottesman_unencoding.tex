@@ -689,7 +689,8 @@ the intermediate law of the engine, the faults are Pauli faults, the codes are h
 products with the single-shot small-set-flip decoder, and the classical depth is not formalised.
 The statement with measured slots below gives the distance $\varepsilon$, for the law of the
 composite circuit and without a supplied magic state, under the restrictions of its paragraph;
-it has no form indexed by $k$ and no location count in $k$.
+its forms indexed by $k$, on exactly $k$ qubits and at the two constructed code families are
+stated in the paragraph on magic pairs from measured slots.
 
 The same bound holds for the law of the composite circuit
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_compositeLaw}), as the
@@ -912,15 +913,29 @@ $(\log W)^8$, and the factor of degree $9$ of the Steane tower); the exponent $2
 shape of the budget, $16(N+1)^2X^{e-4}$ with $X=2((\beta_t+1)\lceil\log_2W\rceil+1)$, which charges
 the factor $(N+1)^2$ separately and dominates the size bound uniformly in $N$ only from
 $e-4=17$, so that the four powers of $\log W$ that $(N+1)^2$ contributes are counted on top of
-the $17$. The statement has no form indexed by a number $k$ of logical qubits, no form on exactly
-$k$ qubits, no instance at the two constructed code families and no location count in $k$; these
-exist for the statements with the towers of the junction only.
+the $17$. Its form indexed by the number $k$ of logical qubits, on a register of at least $k$
+logical qubits, with the horizon and location constants $C(\lfloor\log_2k\rfloor+1)^{21}$ and
+$C'k(\lfloor\log_2k\rfloor+1)^{21}$
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card}), its
+form on exactly $k$ qubits, every qubit prepared in $|0\rangle$ or $|+\rangle$ and read in the $Z$
+or the $X$ basis
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard}),
+and their instances at the two constructed code families
+(\leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card},
+\leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card},
+\leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard},
+\leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard};
+\texttt{FTQCLean/FT/HGPSingleShotCliffordTVanishingCard.lean}) follow through the same choice of
+the register as for the towers of the junction. The total time and location count of a compiled
+circuit, as in the scope restriction on the time and location count below, is not stated for
+the slot towers.
 
 \textbf{Scope restriction (magic pairs from measured slots).} The statement with measured slots
 gives the distance $\varepsilon$ for Clifford+$T$ circuits, with the order of quantifiers of
 Theorem~1 of~\cite{G14} (lines 139--154), but it is not that theorem. Its restrictions, recorded
-on the module docstring of \texttt{FTQCLean/FT/HGPSingleShotCliffordTVanishing.lean} and, for the
-slot measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasurePhysical.lean}:
+on the module docstrings of \texttt{FTQCLean/FT/HGPSingleShotCliffordTVanishing.lean}, of
+\texttt{FTQCLean/FT/HGPSingleShotCliffordTVanishingCard.lean} for its forms and, for the slot
+measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasurePhysical.lean}:
 \begin{enumerate}
 \item The magic ancilla is made by the library's construction: a CSS state on the pair and the
   slots, and one non-Clifford one-qubit measurement on each slot of the concatenated 15-bit code
@@ -1106,9 +1121,9 @@ the law of the composite circuit, the supplied raw magic state and the failure o
 $T$ gate; what remains there is listed in its scope restriction: the slot measurements with
 their bases chosen in zero time, the decoded class recorded at a placeholder location in place
 of the raw outcomes, the Pauli faults before the slot measurements and the missing wait
-locations of the pair, and, for the statement itself, the forms indexed by $k$, on exactly $k$
-qubits and at the two constructed code families, a location count in $k$, a failure counted
-once and a tower budget whose exponent matches the size of the towers; tracked in
+locations of the pair, and, for the statement itself, the total time and location count of a
+compiled circuit, a failure counted once and a tower budget whose exponent matches the size of
+the towers; tracked in
 LionSR/FTQCLean\#169. What remains for the time and location
 count: an explicit dependence of $C$ and $C'$ on $\varepsilon$, by carrying $\varepsilon$
 through the tower level and the constants instead of choosing them after it, and a count of the

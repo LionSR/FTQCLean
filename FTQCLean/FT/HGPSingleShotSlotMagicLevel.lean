@@ -90,13 +90,6 @@ theorem slotFailBound_le {βt W : ℕ} (hW : 1 ≤ W) {p : ℝ} (hp0 : 0 ≤ p)
     _ ≤ (M + 1) * (1 / W) := by gcongr
     _ = (M + 1) / W := by ring
 
-/-- `2 ((βt + 1) ⌈log₂ W⌉ + 1) ≤ 4 (βt + 1) (⌊log₂ W⌋ + 1)`. -/
-theorem two_mul_clog_add_one_le (βt W : ℕ) :
-    2 * ((βt + 1) * Nat.clog 2 W + 1) ≤ 4 * (βt + 1) * (Nat.log 2 W + 1) := by
-  have hc : Nat.clog 2 W ≤ Nat.log 2 W + 1 :=
-    Nat.clog_le_of_le_pow (Nat.lt_pow_succ_log_self one_lt_two W).le
-  nlinarith
-
 /-- **The slot level is eventually admissible** (Gottesman `arXiv:1310.2984v3`, Section 7,
 eqs. (34) and (39): polylogarithmic quantities are `o(W)`). For constants `K₀ βt` and `δ > 0`,
 eventually in `W`, every `N ≤ K₀ (⌊log₂ W⌋ + 1)²` has `(m + m² + 1) / W ≤ δ` with

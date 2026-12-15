@@ -323,16 +323,21 @@ theorem card_lev_le_towerBudget {Out Qp : Type} [Fintype Qp] [DecidableEq Qp]
   have h : 2 * (N + N) + (N + N) ^ 2 ≤ 16 * (N + 1) ^ 2 := by nlinarith
   exact Nat.mul_le_mul_right _ h
 
+/-- `2 ((βt + 1) ⌈log₂ W⌉ + 1) ≤ 4 (βt + 1) (⌊log₂ W⌋ + 1)`. -/
+theorem two_mul_clog_add_one_le (βt W : ℕ) :
+    2 * ((βt + 1) * Nat.clog 2 W + 1) ≤ 4 * (βt + 1) * (Nat.log 2 W + 1) := by
+  have hc : Nat.clog 2 W ≤ Nat.log 2 W + 1 :=
+    Nat.clog_le_of_le_pow (Nat.lt_pow_succ_log_self one_lt_two W).le
+  nlinarith
+
 /-- **The tower budget is polylogarithmic**: for `N ≤ K₀ (⌊log₂ W⌋ + 1)²` and `e ≥ 4`,
 `towerBudget e N βt W ≤ budgetConst e K₀ βt (⌊log₂ W⌋ + 1) ^ e`. -/
 theorem towerBudget_le {e K₀ βt W N : ℕ} (he : 4 ≤ e) (hN : N ≤ K₀ * (Nat.log 2 W + 1) ^ 2) :
     towerBudget e N βt W ≤ budgetConst e K₀ βt * (Nat.log 2 W + 1) ^ e := by
+  have h2 := two_mul_clog_add_one_le βt W
   set L := Nat.log 2 W
-  have hc : Nat.clog 2 W ≤ L + 1 :=
-    Nat.clog_le_of_le_pow (Nat.lt_pow_succ_log_self one_lt_two W).le
   have hX : 1 ≤ (L + 1) ^ 2 := Nat.one_le_pow _ _ (Nat.succ_pos _)
   have hN1 : N + 1 ≤ (K₀ + 1) * (L + 1) ^ 2 := by nlinarith
-  have h2 : 2 * ((βt + 1) * Nat.clog 2 W + 1) ≤ 4 * (βt + 1) * (L + 1) := by nlinarith
   calc towerBudget e N βt W ≤
         16 * ((K₀ + 1) * (L + 1) ^ 2) ^ 2 * (4 * (βt + 1) * (L + 1)) ^ (e - 4) := by
         rw [towerBudget]
