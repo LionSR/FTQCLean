@@ -421,7 +421,8 @@ theorem MagicSupply.of_quiet {C : Type} [Fintype C] {M : Finset (Fin (Nt + Ni))}
     rw [OutCirc.residual, Frag.outFrame_zero_zero, Frag.flip_zero, add_zero, map_zero, zero_add,
       ZModModule.add_self] :
       (Steane.steaneUnenc.lev (Pr.prep c).X Pr.level).residual
-        (Steane.steaneUnenc.frLev (Pr.prep c).X decTrX decTrZ Pr.level) 0 s = 0)) _ h⟩
+        (Steane.steaneUnenc.frLev (Pr.prep c).X Steane.decTrX Steane.decTrZ Pr.level) 0 s = 0))
+    _ h⟩
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in

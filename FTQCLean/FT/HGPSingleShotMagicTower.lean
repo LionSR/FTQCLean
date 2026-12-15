@@ -358,7 +358,7 @@ theorem magicPT_quality (n : ℕ) :
     · rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, magicSp, Submodule.mem_comap,
         LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
       exact mem_magicPairStab_of_mem_cssPhase C q hy
-    · have key : (magicPT C q n).out.residual (magicPT C q n).fr F s +
+    · have key : (magicPT C q n).res F s +
           (Symp.comap Sum.inl y + junctionPauli (pairLogX C q) (pairLogZ C q)
             (y (.inl (.inr ()))) (y (.inr (.inr ())))) = Symp.comap Sum.inl (r + y) := by
         have h := residual_magicOut_of_notMem
