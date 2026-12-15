@@ -1442,6 +1442,7 @@ import FTQCLean.FT.Tower.CSSLine
 import FTQCLean.FT.Tower.CSSPairGateState
 import FTQCLean.FT.Tower.CSSPairTeleState
 import FTQCLean.FT.Tower.CSSPhase
+import FTQCLean.FT.Tower.CSSReorder
 import FTQCLean.FT.Tower.CSSSlotFrame
 import FTQCLean.FT.Tower.CSSSlotPair
 import FTQCLean.FT.Tower.CSSStateVector
@@ -1659,6 +1660,7 @@ import FTQCLean.FT.Tower.PhaseThreshold
 import FTQCLean.FT.Tower.PhysCircuit
 import FTQCLean.FT.Tower.PhysCircuitLaw
 import FTQCLean.FT.Tower.PhysClockOrder
+import FTQCLean.FT.Tower.PhysClockSched
 import FTQCLean.FT.Tower.PhysFault
 import FTQCLean.FT.Tower.PhysFaultGate
 import FTQCLean.FT.Tower.PhysFaultInject
