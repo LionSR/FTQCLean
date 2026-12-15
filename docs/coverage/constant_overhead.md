@@ -283,7 +283,7 @@ YK's code changes with the level, and its exRec bound grows as `A(l) ≤ 2^{αl}
 
 **Do not fit:**
 
-1. **Preparation with verification and one rerun** (initial, Clifford and magic states). It is adaptive: which register carries the output depends on the verification outcome. `Frag` is a fixed list of locations with no branching. A redesign to decode-and-track (as `CSS.Checks.ruleZero` does for Steane) is not YK's gadget, and for growing `r` its fault tolerance is unproved: an error on the verifier copy would be misattributed to the data.
+1. **Preparation with verification and one rerun** (initial, Clifford and magic states). It is adaptive: which register carries the output depends on the verification outcome. `Frag` is a fixed list of locations with no branching. A redesign to decode-and-track (as `CSS.RChecks.ruleZero` does for Steane) is not YK's gadget, and for growing `r` its fault tolerance is unproved: an error on the verifier copy would be misattributed to the data.
 2. **Two-register Clifford abbreviation with on-demand `U_C`.** The Clifford is chosen at run time and is not uniform across lanes.
 3. **`R_y(±π/4)` abbreviation and magic-state preparation.** These are non-Clifford. The correction `HZ` is a Clifford, not a Pauli, so it is not frame-trackable. The tableau layer (`Tableau/*`) is stabilizer only.
 4. **Multiple logical qubits.** The tower has `lx lz : Symp B →ₗ F2`, one logical qubit. `Q_r` has `K_r = 2^r − 1 − 2r` logical qubits, and YK's level-`l` register has `K^{(l)} = ∏ K_{r_j}` lanes interleaved over `N_{r_l}` lower registers.

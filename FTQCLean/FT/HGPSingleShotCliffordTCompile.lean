@@ -272,6 +272,7 @@ namespace SingleShotCSSFamily
 open SingleShotCSS SingleShotBlocks SingleShotBlocks.Phys HGPSSF FTQCLean FTQCLean.Tower
   CliffordWord ComposableFT ConstantOverheadJointNoise CSSTower ExtractionSchedule
   SingleShotSpace SingleShotCirc ConstantOverheadCircuit CSSInput PhaseTeleport
+open FTQCLean.Tower.Steane (pairBudgetExp)
 
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
@@ -311,16 +312,17 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply
           (Ct : List (CTStep (2 * Npd) (cssLogPiv (hgpEngineCode (F.H m)))))
           (hNp : 0 < Npd + tCount Ct) (hB : 2 * (Npd + tCount Ct) + 2 ≤ B),
           16 * (ctCliff q₀ Ct).length + 2 + (Npd + tCount Ct) ≤ W ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
-            (ctInp inp) (ctCliffPairs q₀ Ct)
+          let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp
+            hB (ctInp inp) (ctCliffPairs q₀ Ct)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
             x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB (compileCliff (by omega)
               (ctCliffPairs q₀ Ct))) (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (compileCliff (by omega) (ctCliffPairs q₀ Ct)).length) x.2 = 1) ∧
-          Pr.Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ 13)
-            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
+          Pr.Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ pairBudgetExp)
+            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ pairBudgetExp) (2 * D)
+            (2 * (D + D + D - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),

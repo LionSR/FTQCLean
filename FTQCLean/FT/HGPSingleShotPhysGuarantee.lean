@@ -1222,6 +1222,7 @@ namespace SingleShotCSSFamily
 
 open SingleShotCSS SingleShotBlocks HGPSSF FTQCLean FTQCLean.Tower ExtractionSchedule
   SingleShotSpace
+open FTQCLean.Tower.Steane (pairBudgetExp)
 
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
@@ -1241,14 +1242,14 @@ every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m` of th
 `B N ≤ η / R · W`, and for every sequence of `Nt` logical CSS gates `G k` on blocks `tele k`, each
 followed by a transversal `CNOT` `link k` between two distinct blocks or by none, and every family
 of `Ni` initial pairs `V0 j` on blocks `i₁ j`, `i₂ j` with `Nt + Ni ≤ W ^ βt`, the protocol
-`F.protocol s hs S₀ βt 13 W m B Nt Ni tele link hlink G i₁ i₂ V0` has data for its physical circuit
-(pivot bases of the pair codes, an `X`-first slot and final bases) and satisfies:
+`F.protocol s hs S₀ βt pairBudgetExp W m B Nt Ni tele link hlink G i₁ i₂ V0` has data for its
+physical circuit (pivot bases of the pair codes, an `X`-first slot and final bases) and satisfies:
 
 * the guarantees `CSSProtocol.Guarantee` of `constant_overhead_protocol` with spreads `2 D` and
   multiplicities `S₀`: at most `η / R · W` qubits alive at every time step, the clock serving the
-  counted locations, horizon at most `(Ni + Nt + 1) C (⌊log₂ W⌋ + 1) ^ 13`, at most
-  `(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ 13` counted locations (as many as the locations of the
-  noise model of the physical circuit, `CSSProtocol.card_jointLoc_eq_card_loc`), and the failure
+  counted locations, horizon at most `(Ni + Nt + 1) C (⌊log₂ W⌋ + 1) ^ pairBudgetExp`, at most
+  `(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ pairBudgetExp` counted locations (as many as the locations of
+  the noise model of the physical circuit, `CSSProtocol.card_jointLoc_eq_card_loc`), and the failure
   and tower bounds at every rate `p ≤ pT`;
 * the bound of the physical circuit `CSSProtocol.PhysBound` at every rate `p ≤ pT`: if the
   schedule is well formed with at least one gate and the initial codes have no syndrome, then for
@@ -1272,11 +1273,12 @@ theorem constant_overhead_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η 
         ∀ (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
           (hlink : ∀ k e, link k = some e → e.1 ≠ e.2) (G : Fin Nt → HGPCSSGate (F.H m))
           (i₁ i₂ : Fin Ni → Fin B) (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
-          Nonempty (F.protocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B Nt Ni tele link hlink G
-            i₁ i₂ V0).PhysData ∧
-          (F.protocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B Nt Ni tele link hlink G i₁ i₂
-            V0).PhysGuarantee
-            (η / R * W) (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13)
+          Nonempty (F.protocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B Nt Ni tele link
+            hlink G i₁ i₂ V0).PhysData ∧
+          (F.protocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B Nt Ni tele link hlink G
+            i₁ i₂ V0).PhysGuarantee
+            (η / R * W) (C * (Nat.log 2 W + 1) ^ pairBudgetExp)
+            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * D) (2 * (D + D + D - 1) + 2) pT ε := by
   have hD := F.one_le_deg
   obtain ⟨s, hs, h⟩ := F.constant_overhead_protocol hη

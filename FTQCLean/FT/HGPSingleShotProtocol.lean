@@ -884,7 +884,7 @@ theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : �
   have hP3 := four_le_telePeriod (2 * L) (s * S₀ + 2)
   have hPt : 0 < telePeriod (2 * L) (s * S₀ + 2) * (s * S₀ + 2) := Nat.mul_pos (by omega) hM2
   have hLoc : ∀ c, Fintype.card (Pr.tower c).Loc ≤ L := fun c =>
-    (Nat.le_add_left _ _).trans (card_lev_le_towerBudget (prep _).isTowerPrep βt W heT)
+    (Nat.le_add_left _ _).trans (card_tower_le_towerBudget (prep _).isTowerPrep βt W heT)
   -- the rounds of the chain and the failure bounds
   have hT : Pr.rounds ≤ W ^ (βt + 1) := by
     rw [pow_succ, mul_comm (W ^ βt)]

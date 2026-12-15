@@ -237,7 +237,7 @@ structure MenuGuarantee (alt : Fin Nt → PairPrep H) (Zs : Fin (Nt + Ni) → Pa
 the level `towerLevel βt W` and the tower budget `towerBudget eT |Qb| βt W` of `Pr`,
 `eT ≥ pairBudgetExp`, and every tower `ZT q` within the budget, every tower of the menu with the
 slot towers `tSlotPT ZT tq` has at most `towerLen` qubits plus locations: it is a Steane tower of a
-pair ancilla (`SingleShotSpace.card_lev_le_towerBudget`) or a tower `ZT q`. -/
+pair ancilla (`SingleShotSpace.card_tower_le_towerBudget`) or a tower `ZT q`. -/
 theorem card_menuTowers_tSlotPT_le (alt : Fin Nt → PairPrep H)
     (ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι))
     (tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))) {βt eT W : ℕ}
@@ -251,7 +251,7 @@ theorem card_menuTowers_tSlotPT_le (alt : Fin Nt → PairPrep H)
   have hst : ∀ {Y : OutCirc Unit (Qb κ ι ⊕ Qb κ ι)}, Y.IsTowerPrep →
       Fintype.card (Steane.tower Y (towerLevel βt W)).circ.Q +
         Fintype.card (Steane.tower Y (towerLevel βt W)).circ.Loc ≤ Pr.towerLen :=
-    fun hY => hlen ▸ card_lev_le_towerBudget hY βt W heT
+    fun hY => hlen ▸ card_tower_le_towerBudget hY βt W heT
   induction t using Fin.addCases with
   | left c =>
     simp only [menuTowers, towerCircs, menuPT_castAdd, tSlotPT]
@@ -271,7 +271,7 @@ with `eT ≥ pairBudgetExp`, let a protocol step hold two windows of the budget
 (`2 L ≤ period (s S₀ + 2)`), `S₀ > 0`, the blocks have `|Qb| ≤ K₀ (⌊log₂ W⌋ + 1)²` qubits, `W ≥ 1`,
 and `Pr` have at most `(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ eT` counted locations, and let every
 tower `ZT q` fit the tower budget. Then every tower of the menu with the slot towers
-`tSlotPT ZT tq`, a Steane tower of a pair ancilla (`SingleShotSpace.card_lev_le_towerBudget`) or a
+`tSlotPT ZT tq`, a Steane tower of a pair ancilla (`SingleShotSpace.card_tower_le_towerBudget`) or a
 tower `ZT q`, fits the budget, at most `budgetConst eT K₀ βt (⌊log₂ W⌋ + 1) ^ eT`
 (`SingleShotSpace.towerBudget_le`); the locations of the menu noise number at most
 `(Ni + Nt + 1) (C' + 2 c) W (⌊log₂ W⌋ + 1) ^ eT` with `c = budgetConst eT K₀ βt`: the counted cells

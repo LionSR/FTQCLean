@@ -58,7 +58,7 @@ At the parameters of the capstone, with `N ≤ K₀ (⌊log₂ W⌋ + 1)²` and 
 `e ≥ pairBudgetExp`,
 `L = towerBudget e N βt W = 16 (N + 1)² (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ (e - 4)`, which bounds the
 qubits and locations of a Steane tower once `e ≥ pairBudgetExp`
-(`SingleShotSpace.card_lev_le_towerBudget`)
+(`SingleShotSpace.card_tower_le_towerBudget`)
 and is at most `c (⌊log₂ W⌋ + 1) ^ e` with `c = budgetConst e K₀ βt = 16 (K₀ + 1)² (4 (βt + 1))
 ^ (e - 4)` (`SingleShotSpace.towerBudget_le`). A larger exponent leaves room for larger towers.
 With `P = telePeriod (2 L) (s S₀)` (`SingleShotCSSFamily.staggered_overhead_tele_css_count`):
@@ -93,7 +93,7 @@ explicit bounds of the shape of the source's claim, not the source's `O(·)` exp
 * `SingleShotSpace.card_protocolLoc`, `SingleShotSpace.card_protocolLoc_le`.
 * `SingleShotSpace.pairwise_towerWindow`, `SingleShotSpace.windowLayout_serves`,
   `SingleShotSpace.death_teleTimeline_le`, `SingleShotSpace.card_le_width_protocolTimeline`.
-* `SingleShotSpace.towerBudget_mono`, `SingleShotSpace.card_lev_le_towerBudget`,
+* `SingleShotSpace.towerBudget_mono`, `SingleShotSpace.card_tower_le_towerBudget`,
   `SingleShotSpace.towerBudget_le`.
 * `SingleShotCSSFamily.staggered_overhead_tele_css_count`.
 -/
@@ -298,7 +298,7 @@ theorem telePeriod_le (L m : ℕ) : telePeriod L m ≤ L + 4 :=
 `16 (N + 1)² (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ (e - 4)`. On blocks of `N ≤ K₀ (⌊log₂ W⌋ + 1)²`
 qubits it is at most `budgetConst e K₀ βt (⌊log₂ W⌋ + 1) ^ e` (`towerBudget_le`); with
 `e ≥ pairBudgetExp` it bounds the qubits plus the locations of the Steane tower of a pair ancilla
-(`card_lev_le_towerBudget`). -/
+(`card_tower_le_towerBudget`). -/
 def towerBudget (e N βt W : ℕ) : ℕ :=
   16 * (N + 1) ^ 2 * (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ (e - 4)
 
@@ -313,7 +313,7 @@ theorem towerBudget_mono {e e' : ℕ} (h : e ≤ e') (N βt W : ℕ) :
 /-- **The qubits plus the locations of the Steane tower of a pair ancilla** prepared by a circuit
 fit for a tower, at level `towerLevel βt W`, are at most the tower budget of every exponent
 `e ≥ pairBudgetExp` (`Steane.card_tower_le`). -/
-theorem card_lev_le_towerBudget {Out Qp : Type} [Fintype Qp] [DecidableEq Qp]
+theorem card_tower_le_towerBudget {Out Qp : Type} [Fintype Qp] [DecidableEq Qp]
     {X : OutCirc Out (Qp ⊕ Qp)} (hX : X.IsTowerPrep) (βt W : ℕ) {e : ℕ}
     (he : Steane.pairBudgetExp ≤ e) :
     Fintype.card (Steane.tower X (towerLevel βt W)).circ.Q +
@@ -510,7 +510,7 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
   -- the tower sizes
   have hLoc : ∀ {Y : OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))}, Y.IsTowerPrep →
       Fintype.card (tower Y (towerLevel βt W)).circ.Loc ≤ L := fun hY =>
-    (Nat.le_add_left _ _).trans (card_lev_le_towerBudget hY βt W he)
+    (Nat.le_add_left _ _).trans (card_tower_le_towerBudget hY βt W he)
   -- the data qubits, the ancillas of the largest slot and one tower budget fit in the space bound
   have hL : (L : ℝ) ≤ (η - 1) / (2 * R) * W := by
     have h1 : ((c * X : ℕ) : ℝ) = (c : ℝ) * ((Nat.log 2 W : ℝ) + 1) ^ e := by
