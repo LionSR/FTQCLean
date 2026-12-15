@@ -1740,6 +1740,7 @@ import FTQCLean.FT.Tower.Register.Tower
 import FTQCLean.FT.Tower.Register.YKExRec
 import FTQCLean.FT.Tower.Repetition
 import FTQCLean.FT.Tower.Sched
+import FTQCLean.FT.Tower.SchedCompile
 import FTQCLean.FT.Tower.SemanticMalignant
 import FTQCLean.FT.Tower.SemanticMalignantCount
 import FTQCLean.FT.Tower.SigCheck
@@ -1818,6 +1819,7 @@ import FTQCLean.FT.Tower.UnencodeStab
 import FTQCLean.FT.Tower.UnencodeSupply
 import FTQCLean.FT.Tower.UnencodeWellFormed
 import FTQCLean.FT.Tower.WaitTower
+import FTQCLean.FT.Tower.WaitTowerLev
 import FTQCLean.FT.Tower.WaitingResets
 import FTQCLean.FT.Tower.WellFormedTransversal
 import FTQCLean.FT.Tower.ZInput
