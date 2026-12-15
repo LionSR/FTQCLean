@@ -444,14 +444,14 @@ theorem mapAut_homCNOT {C' C : BasedComplex} (f : ChainMap C' C) (i : ℕ) :
 private theorem tensorMat_same {C₁ C₁' C₂ C₂' : BasedComplex}
     (P₁ : (n : ℕ) → Matrix (C₁'.Cell n) (C₁.Cell n) F2)
     (P₂ : (n : ℕ) → Matrix (C₂'.Cell n) (C₂.Cell n) F2) {k : ℕ} (u : Antidiag k)
-    (p : C₁'.Cell u.1.1 × C₂'.Cell u.1.2) (q : C₁.Cell u.1.1 × C₂.Cell u.1.2) :
-    ChainEquiv.tensorMat P₁ P₂ k ⟨u, p⟩ ⟨u, q⟩ = (P₁ u.1.1 ⊗ₖ P₂ u.1.2) p q :=
+    (p : C₁'.Cell u.val.1 × C₂'.Cell u.val.2) (q : C₁.Cell u.val.1 × C₂.Cell u.val.2) :
+    ChainEquiv.tensorMat P₁ P₂ k ⟨u, p⟩ ⟨u, q⟩ = (P₁ u.val.1 ⊗ₖ P₂ u.val.2) p q :=
   dite_eq_left rfl
 
 private theorem tensorMat_ne {C₁ C₁' C₂ C₂' : BasedComplex}
     (P₁ : (n : ℕ) → Matrix (C₁'.Cell n) (C₁.Cell n) F2)
     (P₂ : (n : ℕ) → Matrix (C₂'.Cell n) (C₂.Cell n) F2) {k : ℕ} {u w : Antidiag k} (h : w ≠ u)
-    (p : C₁'.Cell u.1.1 × C₂'.Cell u.1.2) (q : C₁.Cell w.1.1 × C₂.Cell w.1.2) :
+    (p : C₁'.Cell u.val.1 × C₂'.Cell u.val.2) (q : C₁.Cell w.val.1 × C₂.Cell w.val.2) :
     ChainEquiv.tensorMat P₁ P₂ k ⟨u, p⟩ ⟨w, q⟩ = 0 :=
   dite_eq_right h
 
@@ -467,9 +467,9 @@ def tensor {C₁ C₁' C₂ C₂' : BasedComplex} (f₁ : ChainMap C₁ C₁') (
     have hL : (ChainEquiv.tensorMat f₁.toMat f₂.toMat k * (C₁.tensor C₂).d k)
         ⟨⟨(a, b), hab⟩, p⟩ ⟨⟨(a', b'), hab'⟩, q⟩ =
         ((f₁.toMat a ⊗ₖ f₂.toMat b) * tensorBlock C₁ C₂ a b a' b') p q := by
-      change ∑ x : (Σ v : Antidiag k, C₁.Cell v.1.1 × C₂.Cell v.1.2),
+      change ∑ x : (Σ v : Antidiag k, C₁.Cell v.val.1 × C₂.Cell v.val.2),
           ChainEquiv.tensorMat f₁.toMat f₂.toMat k ⟨⟨(a, b), hab⟩, p⟩ x *
-            tensorBlock C₁ C₂ x.1.1.1 x.1.1.2 a' b' x.2 q = _
+            tensorBlock C₁ C₂ x.1.val.1 x.1.val.2 a' b' x.2 q = _
       rw [Fintype.sum_sigma, Finset.sum_eq_single ⟨(a, b), hab⟩, Matrix.mul_apply]
       · exact Finset.sum_congr rfl fun y _ => by rw [tensorMat_same]
       · intro v _ hv
@@ -478,8 +478,8 @@ def tensor {C₁ C₁' C₂ C₂' : BasedComplex} (f₁ : ChainMap C₁ C₁') (
     have hR : ((C₁'.tensor C₂').d k * ChainEquiv.tensorMat f₁.toMat f₂.toMat (k + 1))
         ⟨⟨(a, b), hab⟩, p⟩ ⟨⟨(a', b'), hab'⟩, q⟩ =
         (tensorBlock C₁' C₂' a b a' b' * (f₁.toMat a' ⊗ₖ f₂.toMat b')) p q := by
-      change ∑ x : (Σ v : Antidiag (k + 1), C₁'.Cell v.1.1 × C₂'.Cell v.1.2),
-          tensorBlock C₁' C₂' a b x.1.1.1 x.1.1.2 p x.2 *
+      change ∑ x : (Σ v : Antidiag (k + 1), C₁'.Cell v.val.1 × C₂'.Cell v.val.2),
+          tensorBlock C₁' C₂' a b x.1.val.1 x.1.val.2 p x.2 *
             ChainEquiv.tensorMat f₁.toMat f₂.toMat (k + 1) x ⟨⟨(a', b'), hab'⟩, q⟩ = _
       rw [Fintype.sum_sigma, Finset.sum_eq_single ⟨(a', b'), hab'⟩, Matrix.mul_apply]
       · exact Finset.sum_congr rfl fun y _ => by rw [tensorMat_same]
@@ -597,12 +597,12 @@ def punctureProj : Matrix r (r ⊕ m) F2 :=
 
 omit [Fintype n] in
 @[simp] theorem punctureIncl_apply (S : Finset n) (i : n) (j : {j // j ∉ S}) :
-    punctureIncl S i j = if i = j.1 then 1 else 0 := by
+    punctureIncl S i j = if i = j.val then 1 else 0 := by
   simp [punctureIncl, Matrix.one_apply]
 
 /-- `x ᵥ* γ₁` restricts `x` to the remaining bits. -/
 @[simp] theorem vecMul_punctureIncl (S : Finset n) (x : n → F2) (j : {j // j ∉ S}) :
-    (x ᵥ* punctureIncl S) j = x j.1 := by
+    (x ᵥ* punctureIncl S) j = x j.val := by
   simp [Matrix.vecMul, dotProduct]
 
 /-- `γ₁ *ᵥ v` extends `v` by zero on the punctured bits. -/
@@ -613,7 +613,7 @@ theorem punctureIncl_mulVec (S : Finset n) (v : {j // j ∉ S} → F2) (i : n) :
   · refine Finset.sum_eq_zero fun j _ => ?_
     simp only [ite_eq_right_iff]
     intro hij
-    exact absurd (hij ▸ h) j.2
+    exact absurd (hij ▸ h) j.property
   · rw [Finset.sum_eq_single ⟨i, h⟩]
     · simp
     · intro j _ hj

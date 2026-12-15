@@ -164,7 +164,7 @@ def rootBit (t : τ) : {j // j ∉ 𝓔.punct} :=
   ⟨𝓔.root t, 𝓔.notMem_punct_of_mem (𝓔.root_mem t)⟩
 
 omit [Fintype nA] [DecidableEq τ] in
-@[simp] theorem rootBit_val (t : τ) : (𝓔.rootBit t).1 = 𝓔.root t := rfl
+@[simp] theorem rootBit_val (t : τ) : (𝓔.rootBit t).val = 𝓔.root t := rfl
 
 omit [Fintype nA] [DecidableEq τ] in
 theorem rootBit_injective : Function.Injective 𝓔.rootBit := by
@@ -213,7 +213,7 @@ theorem apply_eq_rootBit {c : {j // j ∉ 𝓔.punct} → F2}
     simp only [ancillaCheck, punctureAugment, Matrix.mulVec, Matrix.fromRows_apply_inr,
       Pi.zero_apply, repCheck, dotProduct, ite_mul, one_mul, zero_mul] at h
     rw [← Finset.sum_filter] at h
-    have hfilt : (Finset.univ.filter fun j : {j // j ∉ 𝓔.punct} => j.1 = a ∨ j.1 = 𝓔.root t) =
+    have hfilt : (Finset.univ.filter fun j : {j // j ∉ 𝓔.punct} => j.val = a ∨ j.val = 𝓔.root t) =
         {⟨a, 𝓔.notMem_punct_of_mem ha⟩, 𝓔.rootBit t} := by
       ext j; simp [Subtype.ext_iff, rootBit]
     rw [hfilt, Finset.sum_pair (fun h => hr (congrArg Subtype.val h))] at h
@@ -246,11 +246,11 @@ theorem isInfoSet_rootSet : (LinearCode.ofCheck (𝓔.ancillaCheck A)).IsInfoSet
         rw [𝓔.apply_eq_rootBit hc ht]
         exact hroot _ (𝓔.rootBit_mem_rootSet t)
     funext j
-    have := congrFun h0 j.1
+    have := congrFun h0 j.val
     rw [punctureIncl_mulVec] at this
-    simpa [j.2] using this
+    simpa [j.property] using this
   · intro v
-    refine ⟨∑ t, v (𝓔.rootIdx t) • (fun j : {j // j ∉ 𝓔.punct} => 𝓔.merged hA t j.1),
+    refine ⟨∑ t, v (𝓔.rootIdx t) • (fun j : {j // j ∉ 𝓔.punct} => 𝓔.merged hA t j.val),
       Submodule.sum_mem _ fun t _ => Submodule.smul_mem _ _ (𝓔.restrictedMerged_mem hA t), ?_⟩
     rintro ⟨j, hj⟩
     obtain ⟨t', -, rfl⟩ := Finset.mem_image.1 hj
@@ -277,7 +277,7 @@ omit [Fintype rA] [DecidableEq rA] [DecidableEq τ] in
 codeword `(∑_{a ∈ E t} b^A_a)|_{nA ∖ S}`. -/
 theorem infoVec_rootIdx (t : τ) :
     LinearCode.infoVec (𝓔.isInfoSet_rootSet hA) (𝓔.rootIdx t) =
-      fun j : {j // j ∉ 𝓔.punct} => 𝓔.merged hA t j.1 := by
+      fun j : {j // j ∉ 𝓔.punct} => 𝓔.merged hA t j.val := by
   have hI := 𝓔.isInfoSet_rootSet hA
   refine sub_eq_zero.1 (hI.1 _ (Submodule.sub_mem _ (LinearCode.infoVec_mem hI _)
     (𝓔.restrictedMerged_mem hA t)) fun j hj => ?_)
@@ -352,7 +352,7 @@ theorem homCNOT_canonicalZ (q : IA × IB) :
 
 /-- The row product `∏_{a ∈ E t} Z̄_{a,b}` measured by the horizontal gadget. -/
 noncomputable def rowProductZ (t : τ) (b : IB) : (nA × nB) ⊕ (rA × rB) → F2 :=
-  ∑ a : IA, if a.1 ∈ 𝓔.E t then hgpCanonicalZ hA hB (a, b) else 0
+  ∑ a : IA, if a.val ∈ 𝓔.E t then hgpCanonicalZ hA hB (a, b) else 0
 
 omit [DecidableEq τ] in
 theorem ppmMap_mulVec_ancillaZ_eq (t : τ) (b : IB) :
@@ -384,13 +384,13 @@ variable {σ : Type*} (F : σ → Finset nB)
 the column hyperedges `E t` and the row hyperedges `F s`, intersected with the information set
 `IB`). -/
 noncomputable def gridZ (t : τ) (s : σ) : (nA × nB) ⊕ (rA × rB) → F2 :=
-  ∑ b : IB, if b.1 ∈ F s then 𝓔.rowProductZ hA B hB t b else 0
+  ∑ b : IB, if b.val ∈ F s then 𝓔.rowProductZ hA B hB t b else 0
 
 /-- The ancilla operator `∑_{b ∈ F s} Z̄'_{t,b}`, measured in the last step of Alg.
 `alg:HGP_grid_PPMs`. -/
 noncomputable def gridAncillaZ (IB : Finset nB) (t : τ) (s : σ) :
     ({j // j ∉ 𝓔.punct} × nB) ⊕ ((rA ⊕ 𝓔.RepIndex) × rB) → F2 :=
-  ∑ b : IB, if b.1 ∈ F s then 𝓔.ancillaZ hA t b else 0
+  ∑ b : IB, if b.val ∈ F s then 𝓔.ancillaZ hA t b else 0
 
 omit [DecidableEq τ] in
 /-- The homomorphic CNOT carries the ancilla operator `∑_{b ∈ F s} Z̄'_{t,b}` to the grid
@@ -408,12 +408,12 @@ omit [DecidableEq rA] [DecidableEq rB] [Fintype τ] [DecidableEq τ] in
 canonical `X̄_{a,b}` by the indicator of the grid. -/
 theorem canonicalX_dotProduct_gridZ (t : τ) (s : σ) (q : IA × IB) :
     hgpCanonicalX hA hB q ⬝ᵥ 𝓔.gridZ hA B hB F t s =
-      if q.1.1 ∈ 𝓔.E t ∧ q.2.1 ∈ F s then 1 else 0 := by
+      if q.1.val ∈ 𝓔.E t ∧ q.2.val ∈ F s then 1 else 0 := by
   simp only [gridZ, rowProductZ, dotProduct_sum, apply_ite (dotProduct _), dotProduct_zero,
     hgp_canonical_dotProduct]
   obtain ⟨a, b⟩ := q
   rw [Fintype.sum_eq_single b fun b' hb' => ?_, Fintype.sum_eq_single a fun a' ha' => ?_]
-  · by_cases ha : a.1 ∈ 𝓔.E t <;> by_cases hb : b.1 ∈ F s <;> simp [ha, hb]
+  · by_cases ha : a.val ∈ 𝓔.E t <;> by_cases hb : b.val ∈ F s <;> simp [ha, hb]
   · simp [Prod.ext_iff, Ne.symm ha']
   · split_ifs
     · exact Finset.sum_eq_zero fun a' _ => by simp [Prod.ext_iff, Ne.symm hb']

@@ -78,7 +78,7 @@ variable [Fintype κ]
 /-- Left multiplication by the transpose matrix permutes the rows. -/
 theorem transposeMatrix_mul_apply (M : Matrix (κ × κ) (κ × κ) F2) (p q : κ × κ) :
     (transposeMatrix κ * M) p q = M p.swap q := by
-  rw [mul_apply, Finset.sum_eq_single p.swap]
+  rw [Matrix.mul_apply, Finset.sum_eq_single p.swap]
   · simp [transposeMatrix_apply]
   · intro r _ hr
     have : p ≠ r.swap := fun h => hr (by rw [h, Prod.swap_swap])
@@ -88,7 +88,7 @@ theorem transposeMatrix_mul_apply (M : Matrix (κ × κ) (κ × κ) F2) (p q : �
 /-- Right multiplication by the transpose matrix permutes the columns. -/
 theorem mul_transposeMatrix_apply (M : Matrix (κ × κ) (κ × κ) F2) (p q : κ × κ) :
     (M * transposeMatrix κ) p q = M p q.swap := by
-  rw [mul_apply, Finset.sum_eq_single q.swap]
+  rw [Matrix.mul_apply, Finset.sum_eq_single q.swap]
   · simp [transposeMatrix_apply]
   · intro r _ hr
     simp [transposeMatrix_apply, hr]
@@ -97,7 +97,7 @@ theorem mul_transposeMatrix_apply (M : Matrix (κ × κ) (κ × κ) F2) (p q : �
 /-- The transpose is an involution. -/
 theorem transposeMatrix_mul_self : transposeMatrix κ * transposeMatrix κ = 1 := by
   ext p q
-  rw [transposeMatrix_mul_apply, transposeMatrix_apply, one_apply]
+  rw [transposeMatrix_mul_apply, transposeMatrix_apply, Matrix.one_apply]
   simp only [Prod.swap_inj]
 
 /-- The transpose matrix acts on vectors by precomposition with the swap. -/
@@ -436,6 +436,7 @@ theorem inv_mem_gadgetSet {g : symplecticGroup (κ × κ) F2} (hg : g ∈ gadget
     · exact Subtype.ext (cnotMatrix_mul_self h)
   rwa [inv_eq_of_mul_eq_one_right key]
 
+open scoped Pointwise in
 /-- **Every logical Clifford operation, up to a logical Pauli operator, is a finite sequence of
 gadgets** (arXiv:2407.18490, Thm. `theorem:parallel_Clifford_gates`, first claim, symmetric
 codes): every binary symplectic matrix on the logical qubits `κ × κ` is the product of a list of

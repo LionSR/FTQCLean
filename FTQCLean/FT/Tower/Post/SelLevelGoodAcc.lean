@@ -57,7 +57,7 @@ section Copies
 variable {k : ℕ} {X : Circ Out}
 
 theorem ofSelE_fst (z : G.SelLocE (G.compile^[k] X) m R.sel) :
-    (ofSelE (R := R) z).1.1 = G.selProjE (G.compile^[k] X) m R.sel z := by
+    (ofSelE (R := R) z).val.1 = G.selProjE (G.compile^[k] X) m R.sel z := by
   rcases z with x | ⟨x, i⟩ <;> rfl
 
 /-- The copy of the level `k + 1` model of a location of `selModelE` over `X` encoded `k`
@@ -68,12 +68,12 @@ noncomputable abbrev cpyK (F : G.SLoc R m (k + 1) X → Symp (G.compile^[k + 1] 
 
 theorem cpyK_fst (F : G.SLoc R m (k + 1) X → Symp (G.compile^[k + 1] X).Q F2)
     (z : G.SelLocE (G.compile^[k] X) m R.sel) :
-    (cpyK F z).1.1 = G.outerEnc k X (G.selProjE (G.compile^[k] X) m R.sel z) := by
+    (cpyK F z).val.1 = G.outerEnc k X (G.selProjE (G.compile^[k] X) m R.sel z) := by
   rcases z with x | ⟨x, i⟩ <;> rfl
 
 theorem cpyK_snd (F : G.SLoc R m (k + 1) X → Symp (G.compile^[k + 1] X).Q F2)
     (z : G.SelLocE (G.compile^[k] X) m R.sel) :
-    (cpyK F z).1.2 = Fin.snoc (usedIdxK k X F (G.selProjE (G.compile^[k] X) m R.sel z).1)
+    (cpyK F z).val.2 = Fin.snoc (usedIdxK k X F (G.selProjE (G.compile^[k] X) m R.sel z).1)
       (G.attIdx (G.compile^[k] X) m R.sel z) := by
   rcases z with x | ⟨x, i⟩ <;> rfl
 
@@ -83,9 +83,9 @@ outer used attempts. -/
 theorem mem_selCopyExRec_cpyK_iff (F : G.SLoc R m (k + 1) X → Symp (G.compile^[k + 1] X).Q F2)
     (z : G.SelLocE (G.compile^[k] X) m R.sel) (y : G.SLoc R m k X) :
     cpyK F z ∈ G.selCopyExRec m R k X y ↔
-      G.selProjE (G.compile^[k] X) m R.sel z ∈ G.exRec (G.compile^[k] X) y.1.1 ∧
-        SelCompat G m R k X (G.selProjE (G.compile^[k] X) m R.sel z).1 y.1.1
-          (usedIdxK k X F (G.selProjE (G.compile^[k] X) m R.sel z).1) y.1.2 := by
+      G.selProjE (G.compile^[k] X) m R.sel z ∈ G.exRec (G.compile^[k] X) y.val.1 ∧
+        SelCompat G m R k X (G.selProjE (G.compile^[k] X) m R.sel z).1 y.val.1
+          (usedIdxK k X F (G.selProjE (G.compile^[k] X) m R.sel z).1) y.val.2 := by
   classical
   rw [selCopyExRec, mem_filter, cpyK_fst, cpyK_snd, Fin.init_snoc, innerEnc_outerEnc]
   exact ⟨fun h => h.2, fun h => ⟨mem_univ _, h⟩⟩
@@ -97,7 +97,7 @@ end Copies
 variable (G R m) in
 /-- **The copies come in the order of their locations.** -/
 theorem copyOrder_pairwise (k : ℕ) (X : Circ Out) :
-    (G.copyOrder m R k X).Pairwise fun a b => b.1.1 ∉ (G.compile^[k] X).frag.pre a.1.1 := by
+    (G.copyOrder m R k X).Pairwise fun a b => b.val.1 ∉ (G.compile^[k] X).frag.pre a.val.1 := by
   classical
   refine List.pairwise_flatMap.2 ⟨fun L _ => ?_, ?_⟩
   · refine (nodup_toList _).imp_of_mem fun ha hb _ => ?_
@@ -147,7 +147,7 @@ theorem mem_usedBad_of_siteEx (hG : G.IsWellFormed)
     List.mem_flatMap.2 ⟨L', (G.compile^[k] X).frag.mem_order L',
       mem_toList.2 (mem_filter.2 ⟨mem_univ _, rfl⟩)⟩
   have hinj : Function.Injective fun i => cpyK F (f i) := fun i i' hii' => by
-    have h1 := congrArg (fun w : G.SLoc R m (k + 1) X => w.1.2 (Fin.last k)) hii'
+    have h1 := congrArg (fun w : G.SLoc R m (k + 1) X => w.val.2 (Fin.last k)) hii'
     simp only [cpyK_snd, Fin.snoc_last, hfi] at h1
     exact h1
   refine mem_filter.2 ⟨mem_univ _, _root_.FT.mem_truncBad_of_later _ t
@@ -164,19 +164,19 @@ theorem mem_usedBad_of_siteEx (hG : G.IsWellFormed)
     refine disjoint_left.2 fun w hw hw'' => ?_
     obtain ⟨i, -, rfl⟩ := mem_image.1 hw
     obtain ⟨hE, hc⟩ := (mem_selCopyExRec_cpyK_iff F (f i) y'').1 hw''
-    have hR : y''.1.1 ∉ (G.compile^[k] X).frag.pre L' := by
+    have hR : y''.val.1 ∉ (G.compile^[k] X).frag.pre L' := by
       obtain ⟨a, b, hab, hb⟩ := hafter
       have hp := G.copyOrder_pairwise R m k X
       rw [hab] at hp
       exact (List.pairwise_cons.1 (List.pairwise_append.1 hp).2.1).1 y'' hb
     have hown := hfo i L' hL'
-    have hL'' : y''.1.1 = L' := (eq_or_mem_pre_of_owns hE hown).resolve_right hR
-    have heq := eq_usedIdxK G m R k X F _ y''.1.1 y''.1.2 y''.2
+    have hL'' : y''.val.1 = L' := (eq_or_mem_pre_of_owns hE hown).resolve_right hR
+    have heq := eq_usedIdxK G m R k X F _ y''.val.1 y''.val.2 y''.property
       (hL'' ▸ selBelow_of_owns hG hanc hfirst hX hown) hc
     have hy'' : y'' = usedCopyK F L' := by
       refine Subtype.ext (Prod.ext hL'' ?_)
       rw [heq]
-      change usedIdxK k X F y''.1.1 = usedIdxK k X F L'
+      change usedIdxK k X F y''.val.1 = usedIdxK k X F L'
       rw [hL'']
     obtain ⟨a, b, hab, hb⟩ := hafter
     have hnd := hab ▸ G.copyOrder_nodup m R k X
@@ -229,10 +229,10 @@ theorem ecSlotAcc_used_of_nextGood (hG : G.IsWellFormed)
     {L : (G.compile^[k] X).Loc} {j : Fin ((G.compile^[k] X).frag.op L).kind.outArity}
     (hj : NextGood (G.usedBad m R t k X Φ F) L j) :
     ECSlotAcc R.ecAcc L j fun a => placeK G R m k X F (ofSelE
-      (attE G (G.compile^[k] X) m R.sel ⟨L, .inr (j, a.1)⟩ a.2
+      (attE G (G.compile^[k] X) m R.sel ⟨L, .inr (j, a.val)⟩ a.property
         (PrepGadget.select (ECSlotAcc R.ecAcc L j) fun i a =>
           placeK G R m k X F (ofSelE
-            (attE G (G.compile^[k] X) m R.sel ⟨L, .inr (j, a.1)⟩ a.2 i))))) := by
+            (attE G (G.compile^[k] X) m R.sel ⟨L, .inr (j, a.val)⟩ a.property i))))) := by
   classical
   by_contra hna
   have hex := siteEx_of_not_ecSlotAcc R.ecAcc hacc0
@@ -243,7 +243,7 @@ theorem ecSlotAcc_used_of_nextGood (hG : G.IsWellFormed)
       exact hz (mem_filter.2 ⟨mem_univ _, h⟩)) hna
   obtain ⟨a, -⟩ := hex 0
   obtain ⟨L', hL', hq, hprev⟩ := hj
-  exact hL' (mem_usedBad_of_siteEx hG hanc hfirst hX htm hF (x := ⟨L, .inr (j, a.1)⟩)
+  exact hL' (mem_usedBad_of_siteEx hG hanc hfirst hX htm hF (x := ⟨L, .inr (j, a.val)⟩)
     ⟨hex, L', hq, hprev⟩ ⟨hq, hprev⟩)
 
 end Gadgets

@@ -649,7 +649,7 @@ theorem mem_hierarchy_of_mem_phaseClass {D : ℕ} {U V : Matrix.unitaryGroup (κ
   have hS : U * V⁻¹ ∈ hierarchy κ 0 := by
     refine ⟨c, ?_⟩
     change (U : Matrix (κ → F2) (κ → F2) ℂ) * star (V : Matrix (κ → F2) (κ → F2) ℂ) = _
-    rw [hc, Matrix.smul_mul, Unitary.mul_star_self_of_mem V.2]
+    rw [hc, Matrix.smul_mul, Unitary.mul_star_self_of_mem V.property]
   simpa using mul_mem_hierarchy_of_mem_zero_left hS hV
 
 /-- The phase classes of the products of between `1` and `n` elements of `𝒢`.
@@ -722,7 +722,7 @@ theorem list_prod_mem_hierarchy_of_bounded {D : ℕ} (𝒢 : Set (Matrix.unitary
       | succ n ih =>
         rcases Nat.eq_zero_or_pos n with rfl | hn
         · rw [Nat.one_le_iff_ne_zero, ne_eq, Set.ncard_eq_zero ((hfin.subset (hsub 1 (by omega))))]
-          exact Set.nonempty_iff_ne_empty.1 ⟨_, [g], by simpa using hg, by simp, by simp, rfl⟩
+          exact Set.ne_empty_iff_nonempty.2 ⟨_, [g], by simpa using hg, by simp, by simp, rfl⟩
         · have hss : prodClasses 𝒢 n ⊂ prodClasses 𝒢 (n + 1) :=
             ⟨prodClasses_mono 𝒢 (by omega), hcon n hn (by omega)⟩
           have := Set.ncard_lt_ncard hss (hfin.subset (hsub (n + 1) h2))

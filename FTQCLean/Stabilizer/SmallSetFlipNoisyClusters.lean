@@ -80,6 +80,7 @@ theorem card_exists_ne_zero_le (H : Matrix ρ ι F2) {Δ : ℕ}
   have := Finset.sum_le_card_nsmul A (fun q ↦ #{i | H i q ≠ 0}) Δ fun q _ ↦ hcol q
   simpa [mul_comm] using this
 
+set_option linter.longDeclaration false in
 /-- **The small-set-flip decoder on a sparse error with a noisy syndrome** (Fawzi–Grospellier–
 Leverrier, arXiv:1808.03821, §4, Theorem 2 with syndrome errors, deterministic part;
 Breuckmann–Eberhardt, arXiv:2103.06309v2, §5, L724). Under the hypotheses of

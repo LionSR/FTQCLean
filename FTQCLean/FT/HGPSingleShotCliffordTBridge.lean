@@ -148,14 +148,14 @@ theorem pushforward_frames_readFin_ctTeleProtocol (F : SingleShotCSSFamily κ ι
             ((logRead (F.H m)).prod (logReadZ (F.H m))) (bitPairVec x z) k),
           fun m' : CnotCompile.finData hB
               (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).rounds =>
-            LogicalCSS.selPair (fb m'.1.2)
+            LogicalCSS.selPair (fb m'.val.2)
               (((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).physSpec
                 (CnotCompile.injective_init hB) d).pairLogicalOut
                 (fun k => cssCliffFrame (hgpEngineCode (F.H m))
                   (EncGate.encOfCirc (ttCirc c Ct k)))
                 ((logRead (F.H m)).prod (logReadZ (F.H m))) TeleChain.linkXZ
                 (fun k => cliffLogAct (F.H m) (EncGate.encOfCirc (ttCirc c Ct k)))
-                (bitPairVec x z) m'.1.2))) (f, y) =
+                (bitPairVec x z) m'.val.2))) (f, y) =
       (∑ x, ∑ z, ppCoef (regTensor (vecMulVec (inputVec inp) (star (inputVec inp))) (ppoB 0 0))
           x z *
         ∑ u : Fin (2 * (ttPairs (by omega) Ct).length) →

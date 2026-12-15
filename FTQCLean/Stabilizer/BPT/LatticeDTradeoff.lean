@@ -264,6 +264,7 @@ theorem pow_mul_sq_le_of {k d D w ℓ L : ℕ} (hk : k * ℓ ^ 2 ≤ 81 * D ^ 2 
         refine Nat.mul_le_mul_left _ (Nat.pow_le_pow_left ?_ _)
         nlinarith
 
+set_option linter.longDeclaration false in
 /-- **Bravyi–Poulin–Terhal tradeoff in `D` dimensions** (BPT, Eq. (3) and the remark after it;
 Breuckmann–Eberhardt, arXiv:2103.06309v2, §3.4, L452). A stabilizer code on the lattice
 `[L]^D`, `D ≥ 2` (`n = L^D` qubits, open boundary conditions), with generators of range `w ≥ 1`

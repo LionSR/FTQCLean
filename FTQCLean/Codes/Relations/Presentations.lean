@@ -233,7 +233,7 @@ def allOnes (n m : ℕ) : Matrix (Fin n) (Fin m) F2 := Matrix.of fun _ _ => 1
 /-- The qubits of the Bravyi–Bacon–Shor code of `allOnes n m` are all positions of the `n × m`
 grid; transposing them gives the `m × n` grid of the Bacon–Shor code. -/
 def allOnesQubitEquiv (m n : ℕ) : BravyiBaconShor.Qubit (allOnes n m) ≃ Fin m × Fin n where
-  toFun q := (q.1.2, q.1.1)
+  toFun q := (q.val.2, q.val.1)
   invFun p := ⟨(p.2, p.1), rfl⟩
   left_inv _ := rfl
   right_inv _ := rfl

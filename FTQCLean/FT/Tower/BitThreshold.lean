@@ -98,7 +98,7 @@ def idx : Site t P → Fin (2 * t + 1)
 variable (t P) in
 /-- The site is a location of the leading EC gadget of the location `j` on the bit `q`. -/
 def leadB (j : L) (q : Q) : Site t P → Bool
-  | Sum.inl (k, _) => decide (k.cons = j ∧ k.1.2 = q)
+  | Sum.inl (k, _) => decide (k.cons = j ∧ k.val.2 = q)
   | Sum.inr _ => false
 
 variable (hP : (P.map Prod.fst).Nodup)
@@ -148,7 +148,7 @@ theorem gad_mem_badIdx {Φ : Finset (Site t P)} {j : L} {i : Fin (2 * t + 1)}
 
 /-- A location of the trailing EC gadget of `l` on a link whose consumer is good lies in the exRec
 of `l`, truncated as Procedure 14.1 decides. -/
-theorem trail_mem_badIdx {Φ : Finset (Site t P)} {l : L} {k : Link P} (hk : k.1.1 = l)
+theorem trail_mem_badIdx {Φ : Finset (Site t P)} {l : L} {k : Link P} (hk : k.val.1 = l)
     (hc : k.cons ∉ badSet hP Φ) {a : ECLoc t} (h : (DagExRec.Site.ec k a : Site t P) ∈ Φ) :
     idx t P (DagExRec.Site.ec k a) ∈ badIdx hP Φ l := by
   refine mem_image.mpr ⟨_, mem_filter.mpr ⟨h, ((wiring P hP).inExRec_ec l _ k a).mpr
@@ -161,7 +161,7 @@ theorem trail_mem_badIdx {Φ : Finset (Site t P)} {l : L} {k : Link P} (hk : k.1
 omit [Fintype L] in
 theorem ec_mem_leadSet {Φ : Finset (Site t P)} {k : Link P} {a : ECLoc t}
     (h : (DagExRec.Site.ec k a : Site t P) ∈ Φ) :
-    idx t P (DagExRec.Site.ec k a) ∈ leadSet Φ k.cons k.1.2 :=
+    idx t P (DagExRec.Site.ec k a) ∈ leadSet Φ k.cons k.val.2 :=
   mem_image.mpr ⟨_, mem_filter.mpr ⟨h, by simp [leadB, DagExRec.Site.ec]⟩, rfl⟩
 
 end Positions
@@ -432,10 +432,10 @@ def levelReduction (C : BitCircuit Out) : LevelReduction (noisy (ft t C)) (noisy
     (C.wiring.exRec (Le := ECLoc t) (Lg := fun _ => Fin (2 * t + 1)) j
       fun _ => false).powersetCard (t + 1)
   sim {Φ} F := by
-    obtain ⟨F₀, hF₀, h⟩ := exists_sim C.nodup (Φ := Φ) (F' := F.1) F.2
+    obtain ⟨F₀, hF₀, h⟩ := exists_sim C.nodup (Φ := Φ) (F' := F.val) F.property
     refine ⟨⟨F₀, hF₀⟩, ?_⟩
     change PauliFrame.pointDistOn (C.readout (run C.prog F₀ St.init).r) =
-      PauliFrame.pointDistOn (C.readout (dec t (run (ftProg t C.prog) F.1 St.init).r))
+      PauliFrame.pointDistOn (C.readout (dec t (run (ftProg t C.prog) F.val St.init).r))
     rw [h]
   exists_disjoint_witness Φ := C.wiring.exists_disjoint_witness_full Φ
 
@@ -478,17 +478,17 @@ theorem card_link_le (C : BitCircuit Out) :
     Fintype.card (Link C.prog) ≤ 2 * Fintype.card C.L := by
   classical
   calc Fintype.card (Link C.prog)
-      = ∑ l : C.L, (univ.filter fun k : Link C.prog => k.1.1 = l).card := by
+      = ∑ l : C.L, (univ.filter fun k : Link C.prog => k.val.1 = l).card := by
         rw [← card_univ]
         exact card_eq_sum_card_fiberwise fun _ _ => mem_univ _
     _ ≤ ∑ _l : C.L, 2 := sum_le_sum fun l _ => ?_
     _ = 2 * Fintype.card C.L := by rw [sum_const, card_univ, smul_eq_mul, mul_comm]
-  refine (card_le_card_of_injOn (fun k : Link C.prog => k.1.2) (t := (outs C.prog l).toFinset)
+  refine (card_le_card_of_injOn (fun k : Link C.prog => k.val.2) (t := (outs C.prog l).toFinset)
     (fun k hk => ?_) (fun k hk k' hk' h => ?_)).trans
       ((List.toFinset_card_le _).trans (length_outs_le C.prog l))
   · have hk := (mem_filter.mp hk).2
     rw [List.coe_toFinset]
-    exact hk ▸ k.2.1
+    exact hk ▸ k.property.1
   · have hk := (mem_filter.mp hk).2
     have hk' := (mem_filter.mp hk').2
     exact Subtype.ext (Prod.ext (hk.trans hk'.symm) h)

@@ -55,7 +55,7 @@ namespace FTQCLean.Tower
 theorem mul_ofSymp_apply {Q Y : Type} [Fintype Q] [DecidableEq Q] (v : Symp Q F2)
     (A : Matrix Y (Q → F2) ℂ) (y : Y) (x : Q → F2) :
     (A * Pauli.toMatrix (GenPauli.ofSymp v)) y x = A y (x + Symp.x v) * sgnC (Symp.z v ⬝ᵥ x) := by
-  rw [mul_apply, Finset.sum_eq_single (x + Symp.x v)]
+  rw [Matrix.mul_apply, Finset.sum_eq_single (x + Symp.x v)]
   · rw [Pauli.toMatrix_apply]
     simp [neg_one_pow_val]
   · intro s _ hs
@@ -100,7 +100,7 @@ theorem ofSymp_mul_junkMat_outEnc (v : Symp (G.B ⊕ U.UAnc) F2) (χ : (U.JunkQ 
   set e : Symp Unit F2 := Symp.comap (fun _ : Unit => o) v
   have hmem : ∀ q : G.B ⊕ U.UAnc, q ∈ univ.map U.junkEmb ↔ q ≠ o := fun q => by
     simp only [mem_map, mem_univ, true_and]
-    exact ⟨fun ⟨j, hj⟩ => hj ▸ j.2, fun hq => ⟨⟨q, hq⟩, rfl⟩⟩
+    exact ⟨fun ⟨j, hj⟩ => hj ▸ j.property, fun hq => ⟨⟨q, hq⟩, rfl⟩⟩
   have hzo : ∀ u : G.B ⊕ U.UAnc → F2, zeroOn (univ.map U.junkEmb) u o = u o := fun u => by
     simp [zeroOn, hmem]
   have hzj : ∀ (u : G.B ⊕ U.UAnc → F2) q, q ≠ o → zeroOn (univ.map U.junkEmb) u q = 0 :=

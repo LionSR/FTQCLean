@@ -140,14 +140,14 @@ theorem netCoord_eq_of_ppCoef_ppoB_ne_zero {a b : I → Bool} {x z : R → Bool}
   obtain ⟨-, hxa, hzb⟩ := (ite_ne_right_iff.1 hc).1
   refine Symp.ext_xz hxa (funext fun p => ?_)
   have hfix : D₀.encX (D.vec p) = D.vec p := encX_eq_self D₀ fun q hq => by
-    rw [D.vec_piv p (h.sub p.2) q (h.piv0 hq),
-      ite_eq_right fun e : q = (p : R) => h.disj p p.2 (e ▸ hq)]
+    rw [D.vec_piv p (h.sub p.property) q (h.piv0 hq),
+      ite_eq_right fun e : q = (p : R) => h.disj p p.property (e ▸ hq)]
   have hz : toF z ⬝ᵥ D.vec p = D₀.encZ (toF z) ⬝ᵥ D.vec p := by
     rw [dotProduct_comm (D₀.encZ _), PivotBasis.dotProduct_encZ, hfix, dotProduct_comm]
-  have h0 := LinearCode.mem_dual.1 hzb _ (D.vec_mem p (h.sub p.2))
+  have h0 := LinearCode.mem_dual.1 hzb _ (D.vec_mem p (h.sub p.property))
   have hres : (fun q : I => D.vec p q) = Pi.single p 1 := by
     funext q
-    rw [D.vec_piv p (h.sub p.2) q (h.sub q.2), Pi.single_apply]
+    rw [D.vec_piv p (h.sub p.property) q (h.sub q.property), Pi.single_apply]
     exact if_congr Subtype.ext_iff.symm rfl rfl
   rw [dotProduct_comm, add_dotProduct, extIn_dotProduct, hres, dotProduct_single, mul_one] at h0
   simp only [netCoord, bpt, Symp.z_mk]

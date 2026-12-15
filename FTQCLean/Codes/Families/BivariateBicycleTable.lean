@@ -40,7 +40,9 @@ arXiv:2308.07915, Table 3 and Lemma 1. Error Correction Zoo:
 * `BivariateBicycleTable.distance_le_of_masks`: an upper bound on the distance of a weight-6
   bivariate bicycle code from bit masks of a logical operator and of an anticommuting partner.
 * `BB72.numLogical`, `BB72.distance_le`, `BB90.numLogical`, `BB90.distance_le`,
-  `BB108.numLogical`, `BB108.distance_le`, `BB288.numLogical`, `BB288.distance_le`.
+  `BB108.numLogical`, `BB108.distance_le`, `BB288.numLogical`, `BB288.distance_le`, all in the
+  namespace `BivariateBicycleTable` (the namespaces `BB72`, `BB90` and `BB108` at the root hold
+  the exact-distance developments of `FTQCLean.Stabilizer.BivariateBicycle72` and its siblings).
 -/
 
 open Finset Matrix Module FTQCLean.Cert
@@ -121,7 +123,7 @@ theorem distance_le_of_masks {ℓ m : ℕ} [NeZero ℓ] [NeZero m]
 
 end BivariateBicycleTable
 
-namespace BB72
+namespace BivariateBicycleTable.BB72
 
 /-- Support of `A = x³ + y + y²` in `ZMod 6 × ZMod 6`. -/
 def A : Finset (ZMod 6 × ZMod 6) :=
@@ -202,9 +204,9 @@ theorem distance_le : css.toStabCode.distance ≤ 6 :=
     0x440027 0x0 6
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-end BB72
+end BivariateBicycleTable.BB72
 
-namespace BB90
+namespace BivariateBicycleTable.BB90
 
 /-- Support of `A = x⁹ + y + y²` in `ZMod 15 × ZMod 3`. -/
 def A : Finset (ZMod 15 × ZMod 3) :=
@@ -289,9 +291,9 @@ theorem distance_le : css.toStabCode.distance ≤ 10 :=
     0x28140a05028 0x0 10
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-end BB90
+end BivariateBicycleTable.BB90
 
-namespace BB108
+namespace BivariateBicycleTable.BB108
 
 /-- Support of `A = x³ + y + y²` in `ZMod 9 × ZMod 6`. -/
 def A : Finset (ZMod 9 × ZMod 6) :=
@@ -380,9 +382,9 @@ theorem distance_le : css.toStabCode.distance ≤ 10 :=
     0x6c001b0006c0 0x0 10
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-end BB108
+end BivariateBicycleTable.BB108
 
-namespace BB288
+namespace BivariateBicycleTable.BB288
 
 /-- Support of `A = x³ + y² + y⁷` in `ZMod 12 × ZMod 12`. -/
 def A : Finset (ZMod 12 × ZMod 12) :=
@@ -543,5 +545,5 @@ theorem distance_le : css.toStabCode.distance ≤ 18 :=
     0xb0010005ac08400009c014000c61a7a 0x1503f097 18
     (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
-end BB288
+end BivariateBicycleTable.BB288
 

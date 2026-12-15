@@ -477,12 +477,12 @@ theorem frameLogical_single (c : {b : β // S.frameBlk b = true}) (q : ι) (o : 
       split_ifs <;> simp_all
       omega) (S.T + 1)
     have hd : ∀ b q', S.dataErr (S.frameEmbed (Pi.single (c, q) 1)) 0 b q' =
-        if b = c.1 ∧ q' = q then 1 else 0 := by
+        if b = c.val ∧ q' = q then 1 else 0 := by
       intro b q'
       simp only [dataErr, frameEmbed, LinearMap.coe_mk, AddHom.coe_mk, Sum.elim_inl]
-      by_cases hbc : b = c.1
+      by_cases hbc : b = c.val
       · subst hbc
-        simp [c.2, Pi.single_apply]
+        simp [c.property, Pi.single_apply]
       · have : ∀ h : S.frameBlk b = true, ((⟨b, h⟩ : {b // S.frameBlk b = true}), q') ≠ (c, q) :=
           fun h hh => hbc (congrArg Subtype.val (Prod.mk.inj hh).1)
         by_cases hfb : S.frameBlk b = true
@@ -491,7 +491,7 @@ theorem frameLogical_single (c : {b : β // S.frameBlk b = true}) (q : ι) (o : 
     simp only [faultFun, Sum.elim_inr, hx, Matrix.mul_apply, hd]
     simp only [mul_ite, mul_one, mul_zero]
     rw [Finset.sum_eq_single q]
-    · rw [Finset.sum_eq_single c.1]
+    · rw [Finset.sum_eq_single c.val]
       · simp
       · intro b _ hb; simp [hb]
       · simp
@@ -527,10 +527,10 @@ theorem dist_le_card_of_dataQubits {d : ℕ}
     exact hL (funext h)
   rw [RecordModel.problem_L_mulVec, fault_mulVec] at hc
   set X := S.xErr f (S.T + 1)
-  set a : Lg → β → F2 := fun ℓ b => if S.measBlk b then c.1 (b, ℓ) else 0
+  set a : Lg → β → F2 := fun ℓ b => if S.measBlk b then c.val (b, ℓ) else 0
   set v : Lg → ι → F2 := fun ℓ q => ∑ b, a ℓ b * X b q
   -- the reliable parity, evaluated on the faults
-  have hval : c.1 ⬝ᵥ (S.recordModel.out *ᵥ S.faultFun f) = ∑ ℓ, S.logical ℓ ⬝ᵥ v ℓ := by
+  have hval : c.val ⬝ᵥ (S.recordModel.out *ᵥ S.faultFun f) = ∑ ℓ, S.logical ℓ ⬝ᵥ v ℓ := by
     simp only [dotProduct, out_mulVec, Fintype.sum_prod_type]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun ℓ _ => ?_
@@ -547,8 +547,8 @@ theorem dist_le_card_of_dataQubits {d : ℕ}
     intro cf
     have hzero : ∑ ℓ, (∑ b, a ℓ b * S.prop (S.T + 1) b cf) • S.logical ℓ = 0 := by
       funext q
-      have h1 : c.1 ⬝ᵥ (S.recordModel.frameLogical *ᵥ Pi.single (cf, q) 1) = 0 := by
-        rw [dotProduct_mulVec, c.2, zero_dotProduct]
+      have h1 : c.val ⬝ᵥ (S.recordModel.frameLogical *ᵥ Pi.single (cf, q) 1) = 0 := by
+        rw [dotProduct_mulVec, c.property, zero_dotProduct]
       rw [Pi.zero_apply, ← h1, dotProduct, Fintype.sum_prod_type, Finset.sum_apply, Finset.sum_comm]
       refine Finset.sum_congr rfl fun ℓ _ => ?_
       simp only [Pi.smul_apply, smul_eq_mul, Finset.sum_mul, frameLogical_single, a]

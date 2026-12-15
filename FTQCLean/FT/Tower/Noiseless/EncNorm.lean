@@ -59,7 +59,7 @@ theorem sum_anc_zero (g : (Q → B → F2) → ℂ) :
 theorem conjTranspose_enc_mul_enc (ω : Q → Matrix (B → F2) F2 ℂ) :
     (enc (Anc := Anc) ω)ᴴ * enc ω = piKronecker fun q => (ω q)ᴴ * ω q := by
   ext x x'
-  simp only [mul_apply, conjTranspose_apply, piKronecker_apply]
+  simp only [Matrix.mul_apply, conjTranspose_apply, piKronecker_apply]
   rw [Fintype.prod_sum]
   rw [← sum_anc_zero (Anc := Anc) fun Z => ∏ q, star (ω q (Z q) (x q)) * ω q (Z q) (x' q)]
   refine sum_congr rfl fun y _ => ?_

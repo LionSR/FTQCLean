@@ -138,7 +138,7 @@ theorem vBarGate_eq : vBarGate = omega • (sGateᴴ * Matrix.pauliX) := by
   ext a b
   rw [vBarGate, offDiag_apply]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [sGate, Matrix.pauliX, mul_apply, show (1 + 1 : F2) = 0 from rfl,
+    simp [sGate, Matrix.pauliX, Matrix.mul_apply, show (1 + 1 : F2) = 0 from rfl,
       show (1 : F2).val = 1 from rfl, show (0 : F2) ≠ 1 by decide]
 
 /-! ### Transversal off-diagonal gates on coset states -/

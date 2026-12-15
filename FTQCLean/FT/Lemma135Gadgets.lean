@@ -310,7 +310,7 @@ theorem round_isQuditRound {U : Matrix (∀ i, X i) (∀ i, X i) ℂ}
     refine iSup_le fun S => ?_
     rw [ManyBody.supportedOperators_toSubmodule_eq_span, Submodule.span_le]
     rintro _ ⟨B, hB, rfl⟩
-    rw [show B = fun i => if i ∈ S.1 then B i else 1 from
+    rw [show B = fun i => if i ∈ S.val then B i else 1 from
       funext fun i => (ite_eq_left_iff.2 fun hi => (hB i hi).symm).symm]
     exact (round_piKron_catVec hI m (S := S.val) (fun p => if p ∈ S.val then B p else 1)
       (fun p hp => by simp [hp]) hΛ hΛT).mono (by have := S.property; omega)

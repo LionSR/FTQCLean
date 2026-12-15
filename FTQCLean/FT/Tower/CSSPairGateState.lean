@@ -86,26 +86,26 @@ def logX (D : PivotBasis V) (I : Finset R) (a : I → F2) : R → F2 :=
 
 theorem logX_mem (D : PivotBasis V) {I : Finset R} (hI : I ⊆ D.piv) (a : I → F2) :
     logX D I a ∈ V :=
-  V.sum_mem fun p _ => V.smul_mem _ (D.vec_mem p (hI p.2))
+  V.sum_mem fun p _ => V.smul_mem _ (D.vec_mem p (hI p.property))
 
 /-- On the pivots, `X̄^a` is `a` on `I` and `0` elsewhere. -/
 theorem logX_apply_of_mem (D : PivotBasis V) {I : Finset R} (hI : I ⊆ D.piv) (a : I → F2)
     {q : R} (hq : q ∈ D.piv) : logX D I a q = CSSInput.extIn I a q := by
   simp only [logX, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, CSSInput.extIn]
-  rw [sum_congr rfl fun p _ => by rw [D.vec_piv p (hI p.2) q hq]]
+  rw [sum_congr rfl fun p _ => by rw [D.vec_piv p (hI p.property) q hq]]
   split_ifs with h
   · rw [sum_eq_single ⟨q, h⟩ (fun p _ hp => by
       rw [ite_eq_right_iff.2 fun e => absurd (Subtype.ext e).symm hp, mul_zero])
       (by simp)]
     simp
   · exact sum_eq_zero fun p _ => by
-      rw [ite_eq_right_iff.2 fun e : q = (p : R) => absurd (e ▸ p.2) h, mul_zero]
+      rw [ite_eq_right_iff.2 fun e : q = (p : R) => absurd (e ▸ p.property) h, mul_zero]
 
 theorem logX_restrict (D : PivotBasis V) {I : Finset R} (hI : I ⊆ D.piv) (a : I → F2) :
     (fun p : I => logX D I a p) = a := by
   funext p
-  rw [logX_apply_of_mem D hI a (hI p.2)]
-  simp [CSSInput.extIn, p.2]
+  rw [logX_apply_of_mem D hI a (hI p.property)]
+  simp [CSSInput.extIn, p.property]
 
 /-- The network of a pivot basis fixes the words vanishing on its pivots. -/
 theorem encX_eq_self (D₀ : PivotBasis W) {x : R → F2} (hx : ∀ q ∈ D₀.piv, x q = 0) :
@@ -181,7 +181,8 @@ theorem encX_mem_iff (u : R → F2) (a : I → F2) :
       rw [add_assoc, F2.vec_add_self, add_zero]
     rw [hu, SingleShotBlocks.BlockCSS.encX_add, h.encX_logX]
     refine ⟨V.add_mem (h.encX_mem_of_mem hs) (logX_mem D h.sub a), funext fun p => ?_⟩
-    rw [Pi.add_apply, h.encX_apply_of_mem hs p.2, zero_add, ← congrFun (logX_restrict D h.sub a) p]
+    rw [Pi.add_apply, h.encX_apply_of_mem hs p.property, zero_add,
+      ← congrFun (logX_restrict D h.sub a) p]
 
 open scoped Classical in
 /-- **The encoding isometry of the two networks is the CSS encoding** (Gottesman,
@@ -226,7 +227,7 @@ theorem netRho_add_left (σ : Matrix (I → F2) (I → F2) ℂ) {s : R → F2} (
     ⟨fun h' => by simpa [add_assoc, F2.vec_add_self] using V.add_mem h' (h.encX_mem_of_mem hs),
       fun h' => V.add_mem h' (h.encX_mem_of_mem hs)⟩
   have hr : (fun p : I => (D₀.encX u + D₀.encX s) p) = fun p : I => D₀.encX u p :=
-    funext fun p => by rw [Pi.add_apply, h.encX_apply_of_mem hs p.2, add_zero]
+    funext fun p => by rw [Pi.add_apply, h.encX_apply_of_mem hs p.property, add_zero]
   rw [netRho_apply, netRho_apply, SingleShotBlocks.BlockCSS.encX_add, CSSInput.encRho_apply,
     CSSInput.encRho_apply]
   simp only [hm, hr]
@@ -239,7 +240,7 @@ theorem netRho_add_right (σ : Matrix (I → F2) (I → F2) ℂ) {s : R → F2} 
     ⟨fun h' => by simpa [add_assoc, F2.vec_add_self] using V.add_mem h' (h.encX_mem_of_mem hs),
       fun h' => V.add_mem h' (h.encX_mem_of_mem hs)⟩
   have hr : (fun p : I => (D₀.encX v + D₀.encX s) p) = fun p : I => D₀.encX v p :=
-    funext fun p => by rw [Pi.add_apply, h.encX_apply_of_mem hs p.2, add_zero]
+    funext fun p => by rw [Pi.add_apply, h.encX_apply_of_mem hs p.property, add_zero]
   rw [netRho_apply, netRho_apply, SingleShotBlocks.BlockCSS.encX_add, CSSInput.encRho_apply,
     CSSInput.encRho_apply]
   simp only [hm, hr]
@@ -448,10 +449,10 @@ variable {Q : Type}
 abbrev pairReg (L : Finset Q) : Finset (Q ⊕ Q) := L.disjSum L
 
 /-- The logical qubit `p` of the first block. -/
-def logFst {L : Finset Q} (p : L) : pairReg L := ⟨Sum.inl p, Finset.inl_mem_disjSum.2 p.2⟩
+def logFst {L : Finset Q} (p : L) : pairReg L := ⟨Sum.inl p, Finset.inl_mem_disjSum.2 p.property⟩
 
 /-- The logical qubit `p` of the second block. -/
-def logSnd {L : Finset Q} (p : L) : pairReg L := ⟨Sum.inr p, Finset.inr_mem_disjSum.2 p.2⟩
+def logSnd {L : Finset Q} (p : L) : pairReg L := ⟨Sum.inr p, Finset.inr_mem_disjSum.2 p.property⟩
 
 theorem logSnd_injective (L : Finset Q) : Function.Injective (logSnd (L := L)) :=
   fun _ _ h => Subtype.ext (Sum.inr_injective (congrArg Subtype.val h))
@@ -710,7 +711,7 @@ theorem logX_mem_dual (a : cssLogPiv C → F2) :
     logX (cssPrepBasis C) (cssLogPiv C) a ∈ C.C_Z.dual := by
   unfold logX
   refine Submodule.sum_mem _ fun p _ => Submodule.smul_mem _ _ ?_
-  have hp := mem_sdiff.1 p.2
+  have hp := mem_sdiff.1 p.property
   simp only [cssPrepBasis, PivotBasis.ofVecs, cssPrepVec, hp.2, ↓reduceIte]
   exact (cssDualBasis C).vec_mem _ hp.1
 
@@ -848,7 +849,7 @@ theorem cssPairRho_nil : cssPairRho C [] = CSSInput.cssRho (bellXCode C) := by
     have h2' : sndBlock u ∈ C.C_Z.dual := by
       have := add_mem (C.orth h2) h1
       rwa [add_add_cancel_F2] at this
-    refine ⟨⟨h1, h2'⟩, fun p => (encX_eq_on_cssLogPiv_iff C h1 h2').2 ?_ p p.2⟩
+    refine ⟨⟨h1, h2'⟩, fun p => (encX_eq_on_cssLogPiv_iff C h1 h2').2 ?_ p p.property⟩
     rw [add_comm]
     exact h2
   · rintro ⟨⟨h1, h2⟩, h3⟩

@@ -112,8 +112,8 @@ def IsCopyAssign.copy (hα : IsCopyAssign G R m k X α) (L : (G.compile^[k] X).L
 noncomputable def IsCopyAssign.lift (hα : IsCopyAssign G R m k X α)
     (w : G.SLoc R m 1 (G.compile^[k] X)) :
     G.SLoc R m (k + 1) X :=
-  ⟨(G.outerEnc k X w.1.1, Fin.snoc (α w.1.1.1) (w.1.2 0)),
-    attOK_snoc G R m k X w.1.1 _ _ (hα.attOK w.1.1.1) w.2.1⟩
+  ⟨(G.outerEnc k X w.val.1, Fin.snoc (α w.val.1.1) (w.val.2 0)),
+    attOK_snoc G R m k X w.val.1 _ _ (hα.attOK w.val.1.1) w.property.1⟩
 
 /-- The copy of a location of `selModelE` over `X` encoded `k` times in the placement `α`. -/
 noncomputable abbrev IsCopyAssign.cpy (hα : IsCopyAssign G R m k X α)
@@ -123,12 +123,12 @@ noncomputable abbrev IsCopyAssign.cpy (hα : IsCopyAssign G R m k X α)
 
 theorem IsCopyAssign.cpy_fst (hα : IsCopyAssign G R m k X α)
     (z : G.SelLocE (G.compile^[k] X) m R.sel) :
-    (hα.cpy z).1.1 = G.outerEnc k X (G.selProjE (G.compile^[k] X) m R.sel z) := by
+    (hα.cpy z).val.1 = G.outerEnc k X (G.selProjE (G.compile^[k] X) m R.sel z) := by
   rcases z with x | ⟨x, i⟩ <;> rfl
 
 theorem IsCopyAssign.cpy_snd (hα : IsCopyAssign G R m k X α)
     (z : G.SelLocE (G.compile^[k] X) m R.sel) :
-    (hα.cpy z).1.2 = Fin.snoc (α (G.selProjE (G.compile^[k] X) m R.sel z).1)
+    (hα.cpy z).val.2 = Fin.snoc (α (G.selProjE (G.compile^[k] X) m R.sel z).1)
       (G.attIdx (G.compile^[k] X) m R.sel z) := by
   rcases z with x | ⟨x, i⟩ <;> rfl
 
@@ -159,7 +159,7 @@ theorem mem_selCopyBad_of_siteEx (hG : G.IsWellFormed)
     List.mem_flatMap.2 ⟨L', (G.compile^[k] X).frag.mem_order L',
       mem_toList.2 (mem_filter.2 ⟨mem_univ _, rfl⟩)⟩
   have hinj : Function.Injective fun i => hα.cpy (f i) := fun i i' hii' => by
-    have h1 := congrArg (fun w : G.SLoc R m (k + 1) X => w.1.2 (Fin.last k)) hii'
+    have h1 := congrArg (fun w : G.SLoc R m (k + 1) X => w.val.2 (Fin.last k)) hii'
     simp only [IsCopyAssign.cpy_snd, Fin.snoc_last, hfi] at h1
     exact h1
   refine _root_.FT.mem_truncBad_of_later _ t (G.copyOrder_nodup m R k X) hy
@@ -177,18 +177,18 @@ theorem mem_selCopyBad_of_siteEx (hG : G.IsWellFormed)
     obtain ⟨-, hE, hc⟩ := mem_filter.1 hw''
     rw [IsCopyAssign.cpy_fst, innerEnc_outerEnc] at hE
     rw [IsCopyAssign.cpy_fst, IsCopyAssign.cpy_snd, Fin.init_snoc, innerEnc_outerEnc] at hc
-    have hR : y''.1.1 ∉ (G.compile^[k] X).frag.pre L' := by
+    have hR : y''.val.1 ∉ (G.compile^[k] X).frag.pre L' := by
       obtain ⟨a, b, hab, hb⟩ := hafter
       have hp := G.copyOrder_pairwise R m k X
       rw [hab] at hp
       exact (List.pairwise_cons.1 (List.pairwise_append.1 hp).2.1).1 y'' hb
     have hown := hfo i L' hL'
-    have hL'' : y''.1.1 = L' := (eq_or_mem_pre_of_owns hE hown).resolve_right hR
+    have hL'' : y''.val.1 = L' := (eq_or_mem_pre_of_owns hE hown).resolve_right hR
     have hbelow := selBelow_of_owns hG hanc hfirst hX hown
-    have heq : y''.1.2 = α L' := by
+    have heq : y''.val.2 = α L' := by
       have h2 := hα.compat (G.selProjE (G.compile^[k] X) m R.sel (f i)).1 L'
       rw [← hL''] at h2 hbelow ⊢
-      exact eq_of_selCompat G R m k X _ _ _ _ _ y''.2 (hα.attOK _) hbelow hc h2
+      exact eq_of_selCompat G R m k X _ _ _ _ _ y''.property (hα.attOK _) hbelow hc h2
     have hy'' : y'' = hα.copy L' := Subtype.ext (Prod.ext hL'' heq)
     obtain ⟨a, b, hab, hb⟩ := hafter
     have hnd := hab ▸ G.copyOrder_nodup m R k X

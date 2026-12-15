@@ -91,7 +91,7 @@ theorem isIndependent_iff_forall_toSymp_subsetProd :
   · intro hi s hs
     rw [toSymp_subsetProd] at hs
     by_contra hne
-    obtain ⟨i, hi'⟩ := Finset.nonempty_iff_ne_empty.2 hne
+    obtain ⟨i, hi'⟩ := Finset.ne_empty_iff_nonempty.1 hne
     exact one_ne_zero (linearIndependent_iff'.1 hi s (fun _ ↦ 1) (by simpa using hs) i hi')
   · intro h
     rw [GenPauli.IsIndependent, linearIndependent_iff']

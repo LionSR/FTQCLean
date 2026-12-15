@@ -89,7 +89,7 @@ private theorem link_weight {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (x : F2) :
   have hq : 0 < 1 - r := by linarith
   have hs : Real.sqrt (r * (1 - r)) ^ 2 = r * (1 - r) := Real.sq_sqrt (by positivity)
   have he : Real.exp (Toric.nishimoriBeta r) ^ 2 = (1 - r) / r := by
-    rw [← Real.exp_nat_mul, show ((2 : ℕ) : ℝ) * Toric.nishimoriBeta r =
+    rw [← Real.exp_natCast_mul, show ((2 : ℕ) : ℝ) * Toric.nishimoriBeta r =
       Real.log ((1 - r) / r) by rw [Toric.nishimoriBeta]; push_cast; ring,
       Real.exp_log (div_pos hq hr0)]
   have hpos : 0 < Real.exp (Toric.nishimoriBeta r) := Real.exp_pos _

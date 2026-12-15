@@ -343,6 +343,8 @@ theorem frameOp_conjTranspose (R : Matrix (Fin 3) (Fin 3) ℝ) :
     Matrix.conjTranspose_mul, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose,
     Matrix.conjTranspose_sub, Matrix.conjTranspose_one, Matrix.mul_assoc]
   congr 3
+  ext i j
+  simp [Matrix.conjTranspose_apply, Matrix.transpose_apply]
 
 theorem frameOp_mem_unitaryGroup (hb : (frameMat b)ᴴ * frameMat b = 1)
     {R : Matrix (Fin 3) (Fin 3) ℝ} (hR : Rᵀ * R = 1) :

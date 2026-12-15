@@ -333,7 +333,7 @@ theorem cssState_prepares (V : LinearCode F2 R) : (cssState V).Prepares 0 (CSSIn
         ((0 : ((cssState V).circ.Loc → F2) → Symp R F2) s)) : Pauli (cssState V).circ.Q) = 1 := by
       ext1 <;> simp [GenPauli.ofSymp, OutCirc.extendOut, LinearMap.map_zero]
     rw [h, map_one]
-  have : IsEmpty (OutRest (cssState V).out) := ⟨fun r => r.2 r.1 rfl⟩
+  have : IsEmpty (OutRest (cssState V).out) := ⟨fun r => r.property r.val rfl⟩
   have htr : ∀ M : Matrix ((cssState V).circ.Q → F2) ((cssState V).circ.Q → F2) ℂ,
       outTrace (cssState V).out M = M := by
     intro M

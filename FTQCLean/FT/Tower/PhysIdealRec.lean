@@ -455,7 +455,7 @@ theorem record_circ_syn (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0)
     (hc : E.PairSynFree) {Out : Type} (rdo : (E.Lab → Bool) → Out)
     (ω : (E.circ rdo).L → Bool) (t : Fin T) {i : Fin B} (hl : E.live t i = true)
     (a : CX ⊕ CZ) (l : (E.circ rdo).L)
-    (hla : l.1 = E.cellA t i a (lastStep E.xFirst.two_le)) :
+    (hla : l.val = E.cellA t i a (lastStep E.xFirst.two_le)) :
     (E.circ rdo).record 0 ω l = false := by
   rw [E.record_circ, hla]
   rcases a with c | c

@@ -68,28 +68,28 @@ variable (G : Gadgets)
 at the end plus the tracked frame computed from the flip of the record (Gottesman,
 Definition 10.16). -/
 def ecGadget : ECGadget G.B G.ec.Branch where
-  out e φ := restrictInl (G.ec.outFrame (extendInl e) φ.1) +
-    G.ecTrack 0 (G.ec.flipIn (extendInl e) φ.1)
-  faults φ := G.ec.nFaults φ.1
+  out e φ := restrictInl (G.ec.outFrame (extendInl e) φ.val) +
+    G.ecTrack 0 (G.ec.flipIn (extendInl e) φ.val)
+  faults φ := G.ec.nFaults φ.val
 
 /-- The frame gadget of the gate fragment of the kind `k` (Gottesman, Definition 10.9). -/
 def gateGadget (k : Kind) : GateGadget (Fin k.arity × G.B) (G.gate k).Branch where
-  out e φ := restrictInl ((G.gate k).outFrame (extendInl e) φ.1) +
-    G.track k 0 ((G.gate k).flipIn (extendInl e) φ.1)
-  faults φ := (G.gate k).nFaults φ.1
+  out e φ := restrictInl ((G.gate k).outFrame (extendInl e) φ.val) +
+    G.track k 0 ((G.gate k).flipIn (extendInl e) φ.val)
+  faults φ := (G.gate k).nFaults φ.val
 
 /-- The frame gadget of the gate fragment of a preparation (Gottesman, Definition 10.12): the
 gate gadget on the error-free input. -/
 def prepGadget (k : Kind) : PrepGadget (Fin k.arity × G.B) (G.gate k).Branch where
   out φ := (G.gateGadget k).out 0 φ
-  faults φ := (G.gate k).nFaults φ.1
+  faults φ := (G.gate k).nFaults φ.val
 
 /-- The frame gadget of the gate fragment of a measurement (Gottesman, Definition 10.12): the
 outcome is the readout rule applied to the ideal record `ρ` of the fragment plus the flip. -/
 def measGadget (k : Kind) :
     MeasGadget (Fin k.arity × G.B) ((G.gate k).Loc → F2) (G.gate k).Branch F2 where
-  outcome ρ e φ := G.readout k 0 (ρ + (G.gate k).flipIn (extendInl e) φ.1)
-  faults φ := (G.gate k).nFaults φ.1
+  outcome ρ e φ := G.readout k 0 (ρ + (G.gate k).flipIn (extendInl e) φ.val)
+  faults φ := (G.gate k).nFaults φ.val
 
 end Gadgets
 

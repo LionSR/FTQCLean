@@ -82,9 +82,9 @@ private theorem hammingNorm_extend {x : ι → F2} (v : {j // x j ≠ 0} → F2)
     simpa [key i hi'] using hi'
   · intro i _ j _ h; exact congrArg Subtype.val h
   · intro j hj
-    refine ⟨j.1, ?_, rfl⟩
+    refine ⟨j.val, ?_, rfl⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    simpa [j.2] using (Finset.mem_filter.1 hj).2
+    simpa [j.property] using (Finset.mem_filter.1 hj).2
 
 omit [Fintype ρZ] in
 private theorem hammingNorm_lt_card {κ : Type*} [Fintype κ] {v : κ → F2} {j : κ} (hj : v j = 0) :
@@ -126,13 +126,13 @@ theorem mem_ker_restrictToSupport_iff (HX : Matrix ρX ι F2) (HZ : Matrix ρZ �
   -- the restricted product is the full product against the extension by zero
   have hext : ∀ (w : {j // x j ≠ 0} → F2) (i : ρZ),
       (HZ *ᵥ fun j => if hj : x j ≠ 0 then w ⟨j, hj⟩ else 0) i =
-        ∑ j : {j // x j ≠ 0}, HZ i j.1 * w j := by
+        ∑ j : {j // x j ≠ 0}, HZ i j.val * w j := by
     intro w i
     simp only [Matrix.mulVec, dotProduct, mul_dite, mul_zero]
     rw [← Fintype.sum_subtype_add_sum_subtype (fun j => x j ≠ 0)]
     rw [Finset.sum_eq_zero (s := Finset.univ)
-      (fun (j : {j // ¬ x j ≠ 0}) _ => by simp [show ¬ x j.1 ≠ 0 from j.2]), add_zero]
-    exact Finset.sum_congr rfl fun j _ => by simp [j.2]
+      (fun (j : {j // ¬ x j ≠ 0}) _ => by simp [show ¬ x j.val ≠ 0 from j.property]), add_zero]
+    exact Finset.sum_congr rfl fun j _ => by simp [j.property]
   constructor
   · intro hv
     set y : ι → F2 := fun j => if hj : x j ≠ 0 then v ⟨j, hj⟩ else 0 with hy_def
@@ -143,7 +143,7 @@ theorem mem_ker_restrictToSupport_iff (HX : Matrix ρX ι F2) (HZ : Matrix ρZ �
       · obtain ⟨k, rfl⟩ := hf i hi
         exact congrFun hv k
       · simp only [not_exists, not_and, not_not] at hi
-        exact Finset.sum_eq_zero fun j _ => by rw [hi j.1 j.2, zero_mul]
+        exact Finset.sum_eq_zero fun j _ => by rw [hi j.val j.property, zero_mul]
     by_contra hne
     obtain ⟨hv0, hv1⟩ := not_or.1 hne
     obtain ⟨j₁, hj₁⟩ : ∃ j, v j ≠ 0 := Function.ne_iff.1 hv0
@@ -548,7 +548,7 @@ def mergedHZ (HZ : Matrix ρZ ι F2) (HA : Matrix rA mA F2) (HB : Matrix rB mB F
     | .inr (.inl _), .inl _ => 0
     | .inr (.inl p), .inr (.inl q) => hgpHZ HB HA p q
     | .inr (.inl p), .inr (.inr t) => if p.1 = ℓ ∧ p.2 = t then 1 else 0
-    | .inr (.inr k), .inl q => HZ k.1 q
+    | .inr (.inr k), .inl q => HZ k.val q
     | .inr (.inr _), .inr _ => 0
 
 omit [Fintype ρX] [Fintype ρZ] in
@@ -567,20 +567,22 @@ theorem mergedHX_mul_mergedHZ_transpose (HX : Matrix ρX ι F2) (HZ : Matrix ρZ
   · have := congrFun (congrFun h a) (f j)
     simpa [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ] using this
   · simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ]
-  · have := congrFun (congrFun h a) k.1
+  · have := congrFun (congrFun h a) k.val
     simpa [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ] using this
   · simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ]
   · have := congrFun (congrFun hAB p) p'
     simpa [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ] using this
   · simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ]
-  · simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ, hres,
-      CharTwo.add_self_eq_zero]
+  · simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ, Function.swap,
+      hres, CharTwo.add_self_eq_zero]
   · obtain ⟨b, t'⟩ := p'
     by_cases hb : b = ℓ
     · subst hb
-      simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ, CharTwo.add_self_eq_zero]
-    · simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ, hb]
-  · simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ, hout k.1 i k.2]
+      simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ, Function.swap,
+        CharTwo.add_self_eq_zero]
+    · simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ, Function.swap, hb]
+  · simp [Matrix.mul_apply, Fintype.sum_sum_type, mergedHX, mergedHZ, Function.swap,
+      hout k.val i k.property]
 
 /-- The merged patch as a CSS code. -/
 def mergedCode [DecidableEq ρZ] (HX : Matrix ρX ι F2) (HZ : Matrix ρZ ι F2)
@@ -620,24 +622,24 @@ omit [Fintype ι] [Fintype ρZ] [DecidableEq ι] in
 not meet `supp x`, as required by `mergedHX_mul_mergedHZ_transpose`. -/
 theorem restrictToSupport_hout {HZ : Matrix ρZ ι F2} {x : ι → F2} {r : Type*} {f : r → ρZ}
     (hf : ∀ i, (∃ j, x j ≠ 0 ∧ HZ i j ≠ 0) → ∃ k, f k = i) (k : ρZ) (i : {j // x j ≠ 0})
-    (hk : ∀ j, f j ≠ k) : HZ k i.1 = 0 := by
+    (hk : ∀ j, f j ≠ k) : HZ k i.val = 0 := by
   by_contra hne
-  obtain ⟨j, hj⟩ := hf k ⟨i.1, i.2, hne⟩
+  obtain ⟨j, hj⟩ := hf k ⟨i.val, i.property, hne⟩
   exact hk j hj
 
 /-- A binary vector is the sum of the unit vectors of its support. -/
 theorem eq_sum_ite_val (x : ι → F2) (q : ι) :
-    x q = ∑ i : {j // x j ≠ 0}, if q = i.1 then 1 else 0 := by
+    x q = ∑ i : {j // x j ≠ 0}, if q = i.val then 1 else 0 := by
   classical
   by_cases hq : x q = 0
   · rw [hq]
     refine (Finset.sum_eq_zero fun i _ => ?_).symm
-    have : q ≠ i.1 := fun h => i.2 (h ▸ hq)
+    have : q ≠ i.val := fun h => i.property (h ▸ hq)
     simp [this]
   · rw [Finset.sum_eq_single ⟨q, hq⟩]
     · simp [f2_ne_zero hq]
     · intro i _ hi
-      have : q ≠ i.1 := fun h => hi (Subtype.ext h.symm)
+      have : q ≠ i.val := fun h => hi (Subtype.ext h.symm)
       simp [this]
     · simp
 

@@ -233,6 +233,8 @@ theorem sympM_zero (pos : List ℕ) (P : ℕ × ℕ) : sympM pos P (0, 0) = fals
 def Proper (pos : List ℕ) (o : RawOp) : Prop :=
   o.q0 ∈ pos ∧ o.q1 ∈ pos ∧ (o.kind = .cnot → o.q0 ≠ o.q1)
 
+-- `simp` closes some of the goals of the final `all_goals` block before the case split
+set_option linter.unusedTactic false in
 /-- **The symplectic invariance of the Clifford action** (Gottesman, Section 6.4): the action of an
 instruction is its own symplectic adjoint, `⟨o P, s⟩ = ⟨P, o s⟩`. -/
 theorem sympM_natAct {pos : List ℕ} (hnd : pos.Nodup) {o : RawOp} (ho : Proper pos o)

@@ -419,7 +419,7 @@ theorem lflip_zRound (e : C.PMech → F2) (n : ℕ) (X Z : Matrix (Fin B) ι F2)
       · intro a _ h'; cases h'
   · funext ℓ
     rcases ℓ with ⟨m, b, j⟩ | ℓ
-    · have : m.val ≠ n := fun hm => h (hm ▸ m.2)
+    · have : m.val ≠ n := fun hm => h (hm ▸ m.isLt)
       simp [LOp.lflip, zRoundFlip, this]
     · rfl
 
@@ -460,7 +460,7 @@ theorem lflip_xRound (e : C.PMech → F2) (n : ℕ) (X Z : Matrix (Fin B) ι F2)
   · funext ℓ
     rcases ℓ with ℓ | ⟨m, b, k⟩ | ℓ
     · rfl
-    · have : m.val ≠ n := fun hm => h (hm ▸ m.2)
+    · have : m.val ≠ n := fun hm => h (hm ▸ m.isLt)
       simp [LOp.lflip, xRoundFlip, this]
     · rfl
 
@@ -722,14 +722,14 @@ theorem lflip_ops (e : C.PMech → F2) : LOp.lflip e (C.ops π) 0 = C.physFlip e
     · simp only [ite_true]
       rfl
     · intro n _ hn; simp [Ne.symm hn]
-    · intro hm; exact absurd (Finset.mem_range.2 m.2) hm
+    · intro hm; exact absurd (Finset.mem_range.2 m.isLt) hm
   · simp only [Pi.add_apply, Finset.sum_apply, zRoundFlip, xRoundFlip, finalFlip, Sum.elim_inr,
       Sum.elim_inl, Pi.zero_apply, zero_add, add_zero]
     rw [Finset.sum_eq_single m.val]
     · simp only [ite_true]
       rfl
     · intro n _ hn; simp [Ne.symm hn]
-    · intro hm; exact absurd (Finset.mem_range.2 m.2) hm
+    · intro hm; exact absurd (Finset.mem_range.2 m.isLt) hm
   · simp only [Pi.add_apply, Finset.sum_apply, zRoundFlip, xRoundFlip, finalFlip, Sum.elim_inr,
       Pi.zero_apply, Finset.sum_const_zero, zero_add, add_zero]
     simp only [physFlip, Sum.elim_inr, SectorCircuit.faultFun, Sum.elim_inr]

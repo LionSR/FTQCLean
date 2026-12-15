@@ -75,7 +75,7 @@ theorem exists_logical_complement :
   obtain ⟨q, hq⟩ := Submodule.exists_isCompl p
   refine ⟨q.map C.C_X.dual.subtype, ?_, ?_, ?_⟩
   · rintro _ ⟨z, -, rfl⟩
-    exact z.2
+    exact z.property
   · refine eq_bot_iff.2 fun t ht => ?_
     obtain ⟨⟨z, hz, rfl⟩, h2⟩ := ht
     have h3 : z ∈ p := h2
@@ -234,7 +234,7 @@ theorem exists_biorthogonal_kernel :
     simp only [G, Matrix.mulVec, Matrix.of_apply] at this
     rw [this, Pi.single_apply]
     simp [eq_comm]
-  refine ⟨g, e, fun i => LinearCode.mem_ofCheck.1 (b i).2, hej, fun v => ?_⟩
+  refine ⟨g, e, fun i => LinearCode.mem_ofCheck.1 (b i).property, hej, fun v => ?_⟩
   set u := v - ∑ i, (v ⬝ᵥ g i) • e i
   have hu : u ∈ LinearCode.ofGenerator H := by
     rw [← LinearCode.dual_ofCheck, LinearCode.mem_dual]
@@ -526,7 +526,7 @@ theorem numLogical_mul_finrank_le_balanced (hH : H.rank = Fintype.card R)
     funext j
     have h1 := slice_mem_sup (hg j) hκ
     rw [hslice] at h1
-    have h2 : ((κs j : L) : C.Cell 1 → F2) ∈ L ⊓ ((C.css 0).C_Z ⊔ S.VZ) := ⟨(κs j).2, h1⟩
+    have h2 : ((κs j : L) : C.Cell 1 → F2) ∈ L ⊓ ((C.css 0).C_Z ⊔ S.VZ) := ⟨(κs j).property, h1⟩
     rw [hLd, Submodule.mem_bot] at h2
     exact Subtype.ext h2
   have hinj : Function.Injective Φ := by
@@ -542,7 +542,7 @@ theorem numLogical_mul_finrank_le_balanced (hH : H.rank = Fintype.card R)
   · rintro _ ⟨κs, rfl⟩
     rw [hΦ]
     refine Submodule.sum_mem _ fun i _ => ?_
-    exact mem_C_X_dual_code.2 (checkX_mulVec_tensorVec _ (mem_C_X_dual_css.1 (hL (κs i).2)))
+    exact mem_C_X_dual_code.2 (checkX_mulVec_tensorVec _ (mem_C_X_dual_css.1 (hL (κs i).property)))
   · refine eq_bot_iff.2 fun t ht => ?_
     obtain ⟨⟨κs, rfl⟩, h2⟩ := ht
     rw [hkey κs h2, map_zero]

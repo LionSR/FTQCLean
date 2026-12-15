@@ -50,12 +50,12 @@ variable {C C' Q : Type*} {S₁ : ℕ}
 /-- **The first half of a slot** of `2 S₁ + 2` time steps: the step `τ c q + 1` (step `0` is the
 preparation of the ancillas). -/
 def slotFst (τ : C → Q → Fin S₁) : C → Q → Fin (2 * S₁ + 2) :=
-  fun c q => ⟨τ c q + 1, by have := (τ c q).2; omega⟩
+  fun c q => ⟨τ c q + 1, by have := (τ c q).isLt; omega⟩
 
 /-- **The second half of a slot** of `2 S₁ + 2` time steps: the step `S₁ + τ c q + 1` (step
 `2 S₁ + 1` is the measurement of the ancillas). -/
 def slotSnd (τ : C' → Q → Fin S₁) : C' → Q → Fin (2 * S₁ + 2) :=
-  fun c q => ⟨S₁ + τ c q + 1, by have := (τ c q).2; omega⟩
+  fun c q => ⟨S₁ + τ c q + 1, by have := (τ c q).isLt; omega⟩
 
 @[simp] theorem slotFst_val (τ : C → Q → Fin S₁) (c : C) (q : Q) :
     (slotFst τ c q : ℕ) = τ c q + 1 := rfl
@@ -71,19 +71,19 @@ theorem slotSnd_pos (τ : C' → Q → Fin S₁) (c : C') (q : Q) : 0 < (slotSnd
 
 theorem slotFst_lt_slotSnd (τ : C → Q → Fin S₁) (τ' : C' → Q → Fin S₁) (c : C) (c' : C')
     (q q' : Q) : (slotFst τ c q : ℕ) < slotSnd τ' c' q' := by
-  have := (τ c q).2
+  have := (τ c q).isLt
   simp only [slotFst_val, slotSnd_val]
   omega
 
 theorem slotFst_add_one_lt (τ : C → Q → Fin S₁) (c : C) (q : Q) :
     (slotFst τ c q : ℕ) + 1 < 2 * S₁ + 2 := by
-  have := (τ c q).2
+  have := (τ c q).isLt
   simp only [slotFst_val]
   omega
 
 theorem slotSnd_add_one_lt (τ : C' → Q → Fin S₁) (c : C') (q : Q) :
     (slotSnd τ c q : ℕ) + 1 < 2 * S₁ + 2 := by
-  have := (τ c q).2
+  have := (τ c q).isLt
   simp only [slotSnd_val]
   omega
 

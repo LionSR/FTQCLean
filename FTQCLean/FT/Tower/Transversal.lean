@@ -254,12 +254,12 @@ theorem isBlockGPP_GCP_of_transversal (k : Kind) (V : Submodule F2 (Symp G.B F2)
     (hwV : ∀ e, (∀ j, blockFrame e j ∈ V) → ∀ j, blockFrame (w e) j ∈ V)
     (hwD : ∀ e, (∀ j, blockFrame e j ∈ Symp.dual V) → ∀ j, blockFrame (w e) j ∈ Symp.dual V) :
     IsBlockGPP (G.gateGadget k) V t ∧ IsBlockGCP (G.gateGadget k) V t w := by
-  refine isBlockGPP_GCP_of_out _ V t w hwV hwD (fun f j => ?_) (fun φ => G.faultOut k φ.1)
+  refine isBlockGPP_GCP_of_out _ V t w hwV hwD (fun f j => ?_) (fun φ => G.faultOut k φ.val)
     (G.gateGadget_out k w hw fun e ρ => by rw [htr, htr]) fun φ _ j => ?_
   · rw [← hw]; exact hT.weight_blockFrame_outFrame_le f j
-  · change Symp.weight (blockFrame (G.faultOut k φ.1) j) ≤ (G.gate k).nFaults φ.1
+  · change Symp.weight (blockFrame (G.faultOut k φ.val) j) ≤ (G.gate k).nFaults φ.val
     rw [faultOut, htr, add_zero]
-    exact hT.weight_blockFrame_le_nFaults φ.2 j
+    exact hT.weight_blockFrame_le_nFaults φ.property j
 
 end Gadgets
 

@@ -475,7 +475,7 @@ theorem obs_symmDiff (A B : Finset (Lab P S O T)) : obs M (A ∆ B) = obs M A + 
 set_option linter.unusedFintypeInType false in
 theorem obs_union (A B : Finset (Lab P S O T)) (h : Disjoint A B) :
     obs M (A ∪ B) = obs M A + obs M B := by
-  rw [← obs_symmDiff, h.symmDiff_eq_sup, sup_eq_union]
+  rw [← obs_symmDiff, h.symmDiff_eq_sup]
 
 theorem obs_links (h : History P S O T) :
     obs M (links h) = M.mask (h.data 0) + ∑ r, h.flipSeam 0 r := by

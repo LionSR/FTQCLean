@@ -286,7 +286,7 @@ theorem aMat_mul_self {ω : ℂ} (hω : ω ^ 8 = 1) : aMat ω * aMat ω = 1 := b
   have h2 : (1 : F2) + 1 = 0 := rfl
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [aMat, xMat, Matrix.mul_apply, sum_F2, h2, one_apply, ← pow_succ, ← pow_succ', hω]
+    simp [aMat, xMat, Matrix.mul_apply, sum_F2, h2, ← pow_succ, ← pow_succ', hω]
 
 /-- `A σ^z = -σ^z A` (Bravyi–Kitaev, quant-ph/0403025, §6, "one can easily check that ... `A σ^z =
 -σ^z A`"). -/
@@ -311,7 +311,7 @@ noncomputable def omega8 : ℂ := Complex.exp (Real.pi / 4 * Complex.I)
 
 /-- `(e^{iπ/4})^8 = 1` (Bravyi–Kitaev, quant-ph/0403025, §6, definition of `A`). -/
 theorem omega8_pow_eight : omega8 ^ 8 = 1 := by
-  rw [omega8, ← Complex.exp_nat_mul, show ((8 : ℕ) : ℂ) * (Real.pi / 4 * Complex.I) =
+  rw [omega8, ← Complex.exp_natCast_mul, show ((8 : ℕ) : ℂ) * (Real.pi / 4 * Complex.I) =
     2 * Real.pi * Complex.I by push_cast; ring, Complex.exp_two_pi_mul_I]
 
 /-- `(e^{iπ/4})^7 = e^{-iπ/4}`, so `aMat omega8` is the matrix `A` of Bravyi–Kitaev,

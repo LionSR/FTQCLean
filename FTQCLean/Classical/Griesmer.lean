@@ -199,7 +199,7 @@ theorem griesmer_aux (k : ℕ) :
       obtain ⟨y, hy, rfl⟩ := mem_restrict.1 hz
       have hnot : ∀ a : K, y ≠ a • x := by
         rintro a rfl
-        exact hz0 (funext fun i => by simp [i.2])
+        exact hz0 (funext fun i => by simp [i.property])
       rw [ceilDiv_le_iff_le_mul hq]
       have := le_mul_card_residual hmin hx rfl hy hnot
       rwa [← hammingNorm_comp_val] at this

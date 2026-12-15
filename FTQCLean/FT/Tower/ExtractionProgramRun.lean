@@ -261,7 +261,7 @@ theorem toF_run_slotProg_dat (hs : Sched H τ) (hlab : Function.Injective lab) {
       toF s.v (W.dq q) + ∑ j, dataFlip H τ lab rd F ω j q := by
   rw [slotProg, (run_progUpTo hs hlab hγ S₀ le_rfl).1 q, dv]
   congr 1
-  exact sum_congr (filter_true_of_mem fun j _ => j.2) fun _ _ => rfl
+  exact sum_congr (filter_true_of_mem fun j _ => j.isLt) fun _ _ => rfl
 
 omit [DecidableEq R] [DecidableEq L] in
 theorem slotProg_eq_append (hs : Sched H τ) :

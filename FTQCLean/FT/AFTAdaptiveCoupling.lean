@@ -94,7 +94,7 @@ theorem mono {k' : ℕ} (hk : k ≤ k') (H : PrefixEq k' h h') : PrefixEq k h h'
   fun i hi => H i (lt_of_lt_of_le hi hk)
 
 /-- Agreement below `N` is equality. (2406.17653 SI, decoding strategy) -/
-theorem eq (H : PrefixEq N h h') : h = h' := funext fun i => H i i.2
+theorem eq (H : PrefixEq N h h') : h = h' := funext fun i => H i i.isLt
 
 end PrefixEq
 
@@ -155,7 +155,7 @@ theorem pre_apply_of_lt (hF : IsCausal F) {n : ℕ} {j : Fin N} (hj : j.val < n)
 /-- **The realized sequence is a fixed point**: each stage outcome is the outcome of that stage on
 the realized branch (Zhou et al., arXiv:2406.17653v2, SI Theorem 10 with feed-forward). -/
 theorem realize_apply (hF : IsCausal F) (i : Fin N) : realize F i = F (realize F) i :=
-  pre_apply_of_lt hF i.2
+  pre_apply_of_lt hF i.isLt
 
 /-- A sequence that agrees with its own branch below `k` agrees with the realized sequence below
 `k`. (2406.17653 SI Thm 10, feed-forward) -/

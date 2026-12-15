@@ -54,7 +54,7 @@ variable (G : Gadgets)
 records: those whose record flip is accepted (Gottesman, Section 13.1). -/
 def BranchAcc (acc : (k : Kind) → ((G.gate k).Loc → F2) → Bool) (k : Kind)
     (φ : (G.gate k).Branch) : Prop :=
-  acc k ((G.gate k).flipIn 0 φ.1) = true
+  acc k ((G.gate k).flipIn 0 φ.val) = true
 
 instance (acc : (k : Kind) → ((G.gate k).Loc → F2) → Bool) (k : Kind) :
     DecidablePred (G.BranchAcc acc k) :=
@@ -157,13 +157,13 @@ theorem one_le_nFaults_of_not_acc {k : Kind} (hk : k.IsPrep) (φ : (G.gate k).Br
     (h : ¬ G.BranchAcc Γ.acc k φ) : 1 ≤ (G.prepGadget k).faults φ := by
   by_contra h0
   apply h
-  have hz : φ.1 = 0 := by
-    have hc : (G.gate k).nFaults φ.1 = 0 := by
-      change ¬ 1 ≤ (G.gate k).nFaults φ.1 at h0
+  have hz : φ.val = 0 := by
+    have hc : (G.gate k).nFaults φ.val = 0 := by
+      change ¬ 1 ≤ (G.gate k).nFaults φ.val at h0
       omega
     funext l
     by_contra hl
-    have : l ∈ ({l | φ.1 l ≠ 0} : Finset _) := by simpa using hl
+    have : l ∈ ({l | φ.val l ≠ 0} : Finset _) := by simpa using hl
     rw [Frag.nFaults, card_eq_zero.1 hc] at *
     simp at this
   rw [BranchAcc, hz, Frag.flipIn_zero_zero]
@@ -186,7 +186,7 @@ theorem isPCP_attempts {k : Kind} (hk : k.IsPrep) {m : ℕ} (htm : t ≤ m) :
 preparation fragment with at most `t` faults is accepted, the postselected certificate is a
 certificate for `t` errors (Gottesman, Theorem 10.4 with Definitions 10.13–10.14). -/
 def toCertificateT
-    (hacc : ∀ k, k.IsPrep → ∀ φ, (G.gate k).nFaults φ.1 ≤ t → G.BranchAcc Γ.acc k φ) :
+    (hacc : ∀ k, k.IsPrep → ∀ φ, (G.gate k).nFaults φ.val ≤ t → G.BranchAcc Γ.acc k φ) :
     G.CertificateT t where
   V := Γ.V
   w := Γ.w
@@ -227,7 +227,7 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out] {I : Type*} [Fintype I]
 Theorem 1): the tower `k ↦ pauliModel (G.compile^[k] C₀)` tolerates every rate `0 ≤ p` with
 `C(A, t + 1) p ^ t < 1`. This is `CertificateT.toleratesRate` through `toCertificateT`. -/
 theorem toleratesRate_of_forall_acc
-    (hacc : ∀ k, k.IsPrep → ∀ φ, (G.gate k).nFaults φ.1 ≤ t → G.BranchAcc Γ.acc k φ)
+    (hacc : ∀ k, k.IsPrep → ∀ φ, (G.gate k).nFaults φ.val ≤ t → G.BranchAcc Γ.acc k φ)
     (C₀ : Circ Out) (hC₀ : C₀.frag.WellFormed) {p : ℝ} (hp : 0 ≤ p)
     (hθ : (G.exRecBound.choose (t + 1) : ℝ) * p ^ t < 1) :
     ToleratesRate I (fun k => pauliModel (G.compile^[k] C₀)) p :=

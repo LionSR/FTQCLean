@@ -135,7 +135,7 @@ theorem phasedMap_zero_mul_eq {M : (ι → F2) → (ι → F2)} (hM : Function.B
     phasedMap M 0 * E = E * phasedMap M' 0 := by
   ext f a
   obtain ⟨g, rfl⟩ := hM.2 f
-  rw [mul_apply, mul_apply, Finset.sum_eq_single g, Finset.sum_eq_single (M' a)]
+  rw [Matrix.mul_apply, Matrix.mul_apply, Finset.sum_eq_single g, Finset.sum_eq_single (M' a)]
   · simp [phasedMap, h g a]
   · intro b _ hb
     simp [phasedMap, hb]
@@ -151,7 +151,7 @@ theorem diagonal_mul_eq {d : (ι → F2) → ℂ} {ψ : (κ → F2) → F2}
     (E : Matrix (ι → F2) (κ → F2) ℂ) (h : ∀ g a, E g a ≠ 0 → d g = csgn (ψ a)) :
     diagonal d * E = E * phasedMap id ψ := by
   ext g a
-  rw [diagonal_mul, mul_apply, Finset.sum_eq_single a]
+  rw [diagonal_mul, Matrix.mul_apply, Finset.sum_eq_single a]
   · simp only [phasedMap, of_apply, id, ite_true]
     by_cases hE : E g a = 0
     · simp [hE]

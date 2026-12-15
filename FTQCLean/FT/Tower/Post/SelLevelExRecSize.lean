@@ -398,16 +398,17 @@ theorem card_selCopyExRec_le_sq (hG : G.IsWellFormed)
     (hX : X.frag.WellFormed) (y : G.SLoc R m k X) :
     #(G.selCopyExRec m R k X y) ≤ (m + 1) ^ 2 * G.exRecBound := by
   classical
-  have hF : ∀ x ∈ G.exRec (G.compile^[k] X) y.1.1, ∃ f : (Fin k → Fin (m + 1)) → Fin (m + 1),
-      Set.InjOn f {a | AttOK G R m k X x.1 a ∧ SelCompat G m R k X x.1 y.1.1 a y.1.2} :=
-    fun x hx => (G.exists_injOn_selCompat R m hG hcov hanc k X hX x.1 y.1.1
-      (G.nearLoc_of_mem_exRec hx) y.1.2).imp fun _ h => h.1
+  have hF : ∀ x ∈ G.exRec (G.compile^[k] X) y.val.1, ∃ f : (Fin k → Fin (m + 1)) → Fin (m + 1),
+      Set.InjOn f {a | AttOK G R m k X x.1 a ∧ SelCompat G m R k X x.1 y.val.1 a y.val.2} :=
+    fun x hx => (G.exists_injOn_selCompat R m hG hcov hanc k X hX x.1 y.val.1
+      (G.nearLoc_of_mem_exRec hx) y.val.2).imp fun _ h => h.1
   let F : G.EncLoc (G.compile^[k] X) → (Fin k → Fin (m + 1)) → Fin (m + 1) := fun x =>
-    if hx : x ∈ G.exRec (G.compile^[k] X) y.1.1 then Classical.choose (hF x hx) else fun _ => 0
+    if hx : x ∈ G.exRec (G.compile^[k] X) y.val.1 then Classical.choose (hF x hx) else fun _ => 0
   let φ : G.SLoc R m (k + 1) X → G.EncLoc (G.compile^[k] X) × (Fin (m + 1) × Fin (m + 1)) :=
-    fun w => (G.innerEnc k X w.1.1, (w.1.2 (Fin.last k), F (G.innerEnc k X w.1.1) (Fin.init w.1.2)))
+    fun w => (G.innerEnc k X w.val.1,
+      (w.val.2 (Fin.last k), F (G.innerEnc k X w.val.1) (Fin.init w.val.2)))
   have hmaps : Set.MapsTo φ (G.selCopyExRec m R k X y)
-      ((G.exRec (G.compile^[k] X) y.1.1 ×ˢ (univ ×ˢ univ) :
+      ((G.exRec (G.compile^[k] X) y.val.1 ×ˢ (univ ×ˢ univ) :
         Finset (G.EncLoc (G.compile^[k] X) × (Fin (m + 1) × Fin (m + 1)))) : Set _) := by
     intro w hw
     rw [mem_coe, selCopyExRec, mem_filter] at hw
@@ -417,20 +418,21 @@ theorem card_selCopyExRec_le_sq (hG : G.IsWellFormed)
     rw [mem_coe, selCopyExRec, mem_filter] at hw hw'
     simp only [φ, Prod.mk.injEq] at h
     obtain ⟨h1, h2, h3⟩ := h
-    have hw1 : w.1.1 = w'.1.1 := G.innerEnc_injective k X h1
+    have hw1 : w.val.1 = w'.val.1 := G.innerEnc_injective k X h1
     have hx := hw.2.1
-    have hFx : F (G.innerEnc k X w.1.1) = Classical.choose (hF _ hx) := by
+    have hFx : F (G.innerEnc k X w.val.1) = Classical.choose (hF _ hx) := by
       simp only [F, hx, ↓reduceDIte]
     rw [← h1, hFx] at h3
-    have hS : Fin.init w.1.2 = Fin.init w'.1.2 := by
-      refine Classical.choose_spec (hF _ hx) ⟨G.attOK_init R m k X w.1.1 w.1.2 w.2, hw.2.2⟩
+    have hS : Fin.init w.val.2 = Fin.init w'.val.2 := by
+      refine Classical.choose_spec (hF _ hx)
+        ⟨G.attOK_init R m k X w.val.1 w.val.2 w.property, hw.2.2⟩
         ⟨?_, ?_⟩ h3
-      · have := G.attOK_init R m k X w'.1.1 w'.1.2 w'.2
+      · have := G.attOK_init R m k X w'.val.1 w'.val.2 w'.property
         rwa [← h1] at this
       · have := hw'.2.2
         rwa [← h1] at this
     refine Subtype.ext (Prod.ext hw1 ?_)
-    rw [← Fin.snoc_init_self w.1.2, ← Fin.snoc_init_self w'.1.2, hS, h2]
+    rw [← Fin.snoc_init_self w.val.2, ← Fin.snoc_init_self w'.val.2, hS, h2]
   refine (card_le_card_of_injOn φ hmaps hinj).trans ?_
   rw [card_product, card_product, card_univ, Fintype.card_fin, mul_comm, sq]
   exact Nat.mul_le_mul_left _ (G.card_exRec_le _ _)

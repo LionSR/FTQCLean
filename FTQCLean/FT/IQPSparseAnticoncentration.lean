@@ -108,8 +108,8 @@ private theorem pqw_eq_zero_of_mem_flatSet {c : Fin 4} {S : Fin n → Fin 4}
   have h := Fintype.mem_piFinset.1 (mem_erase.1 hS).2
   rw [pqw, card_eq_zero, filter_eq_empty_iff]
   rintro p - ⟨h1, h2, h3⟩
-  have a := h p.1.1
-  have b := h p.1.2
+  have a := h p.val.1
+  have b := h p.val.2
   simp only [mem_insert, mem_singleton] at a b
   rcases a with a | a <;> rcases b with b | b
   · exact h1 a
@@ -290,7 +290,7 @@ theorem two_pow_mul_avgCollisionSparse_le_three_add {ℓ : ℕ} {ε : ℝ} (hε 
     calc (1 - 1 / (n.choose 2 : ℝ)) ^ ℓ ≤ Real.exp (-(1 / (n.choose 2 : ℝ))) ^ ℓ :=
           pow_le_pow_left₀ hq0 (Real.one_sub_le_exp_neg _) ℓ
       _ = Real.exp (-(ℓ / (n.choose 2 : ℝ))) := by
-          rw [← Real.exp_nat_mul]; congr 1; ring
+          rw [← Real.exp_natCast_mul]; congr 1; ring
   -- `2^n exp (-ℓ / C) ≤ ε`
   have hlog : (n : ℝ) * Real.log 2 - ℓ / (n.choose 2 : ℝ) ≤ Real.log ε := by
     have h := (le_div_iff₀' hC).2 hℓ

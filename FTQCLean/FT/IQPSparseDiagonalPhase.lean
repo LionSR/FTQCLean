@@ -121,8 +121,7 @@ theorem probWith_sq (f : (Fin n → F2) → F2) (θ : (Fin n → F2) → ℂ) (x
   push_cast
   rw [hp, sq, hprod, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
     Fintype.card_fin, Fintype.prod_sum]
-  congr 1
-  refine Finset.sum_congr rfl fun Z _ => ?_
+  refine congrArg₂ (· * ·) rfl (Finset.sum_congr rfl fun Z _ => ?_)
   rw [Fin.prod_univ_four]
   simp only [h, h0, h1, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
     Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons, quadPhase]

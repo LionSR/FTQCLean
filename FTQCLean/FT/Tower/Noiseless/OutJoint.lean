@@ -81,7 +81,7 @@ variable {T O : Type} [Fintype T] [DecidableEq T] [Fintype O] (out : O ↪ T)
 the other qubits (`outJoin`). -/
 noncomputable def outJoinEquiv : (O → F2) × (OutRest out → F2) ≃ (T → F2) where
   toFun x := outJoin out x.1 x.2
-  invFun t := (fun o => t (out o), fun r => t r.1)
+  invFun t := (fun o => t (out o), fun r => t r.val)
   left_inv x := by
     refine Prod.ext (funext fun o => ?_) (funext fun r => ?_)
     · exact outJoin_out x.1 x.2 o
@@ -96,12 +96,12 @@ theorem outTrace_vecMulVec_apply (Φ : (T → F2) → ℂ) (a b : O → F2) :
   classical
   have hinner : ∀ σ : T → F2,
       (ManyBody.placeAlong (X := fun _ : T => F2) out (Matrix.single b a 1) *ᵥ Φ) σ =
-        if (fun o => σ (out o)) = b then Φ (outJoin out a fun r => σ r.1) else 0 := by
+        if (fun o => σ (out o)) = b then Φ (outJoin out a fun r => σ r.val) else 0 := by
     intro σ
-    rw [mulVec, dotProduct, Finset.sum_eq_single (outJoin out a fun r => σ r.1)]
-    · have hag : ∀ v, (∀ u, out u ≠ v) → σ v = outJoin out a (fun r => σ r.1) v :=
-        fun v hv => (outJoin_rest a (fun r => σ r.1) ⟨v, hv⟩).symm
-      have ha : (fun u => outJoin out a (fun r => σ r.1) (out u)) = a :=
+    rw [mulVec, dotProduct, Finset.sum_eq_single (outJoin out a fun r => σ r.val)]
+    · have hag : ∀ v, (∀ u, out u ≠ v) → σ v = outJoin out a (fun r => σ r.val) v :=
+        fun v hv => (outJoin_rest a (fun r => σ r.val) ⟨v, hv⟩).symm
+      have ha : (fun u => outJoin out a (fun r => σ r.val) (out u)) = a :=
         funext fun u => outJoin_out _ _ u
       rw [ManyBody.placeAlong_apply, ite_eq_left hag, Matrix.single_apply]
       simp only [ha, and_true]
@@ -119,7 +119,7 @@ theorem outTrace_vecMulVec_apply (Φ : (T → F2) → ℂ) (a b : O → F2) :
           rw [← hτa]
           congr 1
           funext r
-          exact (hag r.1 r.2).symm
+          exact (hag r.val r.property).symm
         rw [Matrix.single_apply, ite_eq_right hne, zero_mul]
       · rw [zero_mul]
     · exact fun h => absurd (mem_univ _) h
@@ -239,7 +239,7 @@ noncomputable def outMat (out : O ↪ Q) (v : (Q → F2) → ℂ) :
 theorem outTrace_vecMulVec_eq (out : O ↪ Q) (v : (Q → F2) → ℂ) :
     outTrace out (vecMulVec v (star v)) = outMat out v * (outMat out v)ᴴ := by
   ext a b
-  simp [outTrace, outMat, mul_apply, vecMulVec_apply]
+  simp [outTrace, outMat, Matrix.mul_apply, vecMulVec_apply]
 
 /-- The reshaping of `M v`, for an operator `M` whose entries factor along `e` and `out`. -/
 theorem outMat_mulVec (e : O' ↪ T) (out : O ↪ Q) {M : Matrix (T → F2) (Q → F2) ℂ}
@@ -247,7 +247,7 @@ theorem outMat_mulVec (e : O' ↪ T) (out : O ↪ Q) {M : Matrix (T → F2) (Q �
     (hM : ∀ a c x y, M (outJoin e a c) (outJoin out x y) = A a x * R c y)
     (v : (Q → F2) → ℂ) : outMat e (M *ᵥ v) = A * outMat out v * Rᵀ := by
   ext a c
-  simp only [outMat, of_apply, mulVec, dotProduct, mul_apply, transpose_apply]
+  simp only [outMat, of_apply, mulVec, dotProduct, Matrix.mul_apply, transpose_apply]
   rw [← (outJoinEquiv out).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
   refine sum_congr rfl fun y _ => ?_
   rw [Finset.sum_mul]
@@ -261,7 +261,7 @@ theorem conjTranspose_mul_apply_outJoin (e : O' ↪ T) (out : O ↪ Q)
     {R : Matrix (OutRest e → F2) (OutRest out → F2) ℂ}
     (hM : ∀ a c x y, M (outJoin e a c) (outJoin out x y) = A a x * R c y) (x y x' y') :
     (Mᴴ * M) (outJoin out x y) (outJoin out x' y') = (Aᴴ * A) x x' * (Rᴴ * R) y y' := by
-  simp only [mul_apply, conjTranspose_apply]
+  simp only [Matrix.mul_apply, conjTranspose_apply]
   rw [← (outJoinEquiv e).sum_comp, Fintype.sum_prod_type, Finset.sum_mul_sum]
   refine sum_congr rfl fun a _ => sum_congr rfl fun c _ => ?_
   simp only [outJoinEquiv, Equiv.coe_fn_mk, hM, star_mul']
@@ -295,7 +295,7 @@ theorem placeAlong_outJoin (e : O' ↪ T) (K : Matrix (O' → F2) (O' → F2) �
     (c : OutRest e → F2) (x : O' → F2) (y : OutRest e → F2) :
     ManyBody.placeAlong (X := fun _ : T => F2) e K (outJoin e a c) (outJoin e x y) =
       K a x * (1 : Matrix (OutRest e → F2) (OutRest e → F2) ℂ) c y := by
-  rw [ManyBody.placeAlong_apply, one_apply]
+  rw [ManyBody.placeAlong_apply, Matrix.one_apply]
   simp only [outJoin_out]
   by_cases hcy : c = y
   · subst hcy
@@ -304,7 +304,7 @@ theorem placeAlong_outJoin (e : O' ↪ T) (K : Matrix (O' → F2) (O' → F2) �
     exact (outJoin_rest a c ⟨v, hv⟩).trans (outJoin_rest x c ⟨v, hv⟩).symm
   · rw [ite_eq_right hcy, mul_zero, ite_eq_right_iff.2 fun h => absurd ?_ hcy]
     exact funext fun r => (outJoin_rest a c r).symm.trans
-      ((h r.1 r.2).trans (outJoin_rest x y r))
+      ((h r.val r.property).trans (outJoin_rest x y r))
 
 /-- **The reduced state after an operator placed on the kept qubits** is the conjugate of the
 reduced state by the operator. -/
@@ -323,19 +323,20 @@ theorem trace_placeAlong_mul (e : O' ↪ T) (K : Matrix (O' → F2) (O' → F2) 
     (M : Matrix (T → F2) (T → F2) ℂ) :
     (ManyBody.placeAlong (X := fun _ : T => F2) e K * M).trace = (K * outTrace e M).trace := by
   have h : ∀ σ : T → F2, (ManyBody.placeAlong (X := fun _ : T => F2) e K * M) σ σ =
-      ∑ x, K (fun o => σ (e o)) x * M (outJoin e x fun r => σ r.1) σ := fun σ => by
-    rw [mul_apply, ← (outJoinEquiv e).sum_comp, Fintype.sum_prod_type]
+      ∑ x, K (fun o => σ (e o)) x * M (outJoin e x fun r => σ r.val) σ := fun σ => by
+    rw [Matrix.mul_apply, ← (outJoinEquiv e).sum_comp, Fintype.sum_prod_type]
     refine sum_congr rfl fun x _ => ?_
-    rw [Finset.sum_eq_single (fun r => σ r.1)]
+    rw [Finset.sum_eq_single (fun r => σ r.val)]
     · conv_lhs => rw [eq_outJoin (out := e) σ]
       simp only [outJoinEquiv, Equiv.coe_fn_mk, placeAlong_outJoin]
-      rw [← eq_outJoin (out := e) σ, one_apply_eq, mul_one]
+      rw [← eq_outJoin (out := e) σ, Matrix.one_apply_eq, mul_one]
     · intro y _ hy
       conv_lhs => rw [eq_outJoin (out := e) σ]
-      simp only [outJoinEquiv, Equiv.coe_fn_mk, placeAlong_outJoin, one_apply_ne (Ne.symm hy),
+      simp only [outJoinEquiv, Equiv.coe_fn_mk, placeAlong_outJoin,
+        Matrix.one_apply_ne (Ne.symm hy),
         mul_zero, zero_mul]
     · exact fun h => absurd (mem_univ _) h
-  simp only [trace, Matrix.diag, h, mul_apply, outTrace, Finset.mul_sum]
+  simp only [trace, Matrix.diag, h, Matrix.mul_apply, outTrace, Finset.mul_sum]
   rw [← (outJoinEquiv e).sum_comp, Fintype.sum_prod_type]
   simp only [outJoinEquiv, Equiv.coe_fn_mk, outJoin_out, outJoin_rest]
   refine sum_congr rfl fun a _ => ?_
@@ -344,7 +345,7 @@ theorem trace_placeAlong_mul (e : O' ↪ T) (K : Matrix (O' → F2) (O' → F2) 
 /-- An entry of a matrix as the trace against a matrix unit. -/
 theorem trace_single_mul {n : Type} [Fintype n] [DecidableEq n] (N : Matrix n n ℂ) (a b : n) :
     (Matrix.single b a 1 * N).trace = N a b := by
-  simp [trace, mul_apply, Matrix.single_apply, ite_and]
+  simp [trace, Matrix.mul_apply, Matrix.single_apply, ite_and]
 
 /-- **Partial traces compose**: tracing out the qubits outside `e` and then those outside `g`
 is tracing out the qubits outside `g` followed by `e`. -/
@@ -368,7 +369,7 @@ variable {Q B Anc O : Type} [Fintype Q] [DecidableEq Q] [Fintype B] [DecidableEq
 /-- A product over all qubits as the product over the image of `out` times the product over the
 other qubits. -/
 theorem prod_eq_prod_out_mul_prod_rest (out : O ↪ Q) (g : Q → ℂ) :
-    ∏ q, g q = (∏ o, g (out o)) * ∏ r : OutRest out, g r.1 := by
+    ∏ q, g q = (∏ o, g (out o)) * ∏ r : OutRest out, g r.val := by
   rw [← Finset.prod_mul_prod_compl (univ.map out) g, prod_map,
     Finset.prod_subtype ((univ.map out)ᶜ) (p := fun q => ∀ o, out o ≠ q) (by simp) g]
 
@@ -386,7 +387,8 @@ noncomputable def blocksEnc (ε : O → Matrix (B → F2) F2 ℂ) : Matrix (O ×
 theorem conjTranspose_blocksEnc_mul {ε : O → Matrix (B → F2) F2 ℂ}
     (hε : ∀ o, (ε o)ᴴ * ε o = 1) : (blocksEnc ε)ᴴ * blocksEnc ε = 1 := by
   ext x x'
-  simp only [blocksEnc, mul_apply, conjTranspose_apply, of_apply, star_prod, ← prod_mul_distrib]
+  simp only [blocksEnc, Matrix.mul_apply, conjTranspose_apply, of_apply, star_prod,
+    ← prod_mul_distrib]
   have h : ∑ a : O × B → F2, ∏ o, star (ε o (fun b => a (o, b)) (x o)) *
       ε o (fun b => a (o, b)) (x' o) =
       ∏ o, ∑ z : B → F2, star (ε o z (x o)) * ε o z (x' o) := by
@@ -396,15 +398,15 @@ theorem conjTranspose_blocksEnc_mul {ε : O → Matrix (B → F2) F2 ℂ}
   have h1 : ∀ o, ∑ z : B → F2, star (ε o z (x o)) * ε o z (x' o) =
       if x o = x' o then 1 else 0 := fun o => by
     have := congrFun (congrFun (hε o) (x o)) (x' o)
-    simpa [mul_apply, one_apply] using this
-  simp only [h1, prod_boole, one_apply, mem_univ, true_implies, funext_iff]
+    simpa [Matrix.mul_apply, Matrix.one_apply] using this
+  simp only [h1, prod_boole, Matrix.one_apply, mem_univ, true_implies, funext_iff]
 
 /-- The encoder of the qubits outside `out` and of the ancillas, on the qubits outside the
 blocks of `out`. -/
 noncomputable def restEnc (out : O ↪ Q) (ω : Q → Matrix (B → F2) F2 ℂ) :
     Matrix (OutRest (outBlocks (B := B) (Anc := Anc) out) → F2) (OutRest out → F2) ℂ :=
   Matrix.of fun c y => (if ∀ a, c ⟨.inr a, fun _ h => Sum.inl_ne_inr h⟩ = 0 then 1 else 0) *
-    ∏ r : OutRest out, ω r.1 (fun b => c ⟨.inl (r.1, b), fun x h => r.2 x.1
+    ∏ r : OutRest out, ω r.val (fun b => c ⟨.inl (r.val, b), fun x h => r.property x.1
       (Prod.mk.inj (Sum.inl.inj h)).1⟩) (y r)
 
 /-- The encoder of a register factors along the blocks of `out` and the other qubits. -/
@@ -417,8 +419,8 @@ theorem enc_outJoin (out : O ↪ Q) (ω : Q → Matrix (B → F2) F2 ℂ)
   rw [prod_eq_prod_out_mul_prod_rest out]
   have h1 : ∀ o, blk (outJoin (outBlocks (B := B) (Anc := Anc) out) a c) (out o) =
       fun b => a (o, b) := fun o => funext fun b => outJoin_out (out := outBlocks out) a c (o, b)
-  have h2 : ∀ r : OutRest out, blk (outJoin (outBlocks (B := B) (Anc := Anc) out) a c) r.1 =
-      fun b => c ⟨.inl (r.1, b), fun x h => r.2 x.1 (Prod.mk.inj (Sum.inl.inj h)).1⟩ :=
+  have h2 : ∀ r : OutRest out, blk (outJoin (outBlocks (B := B) (Anc := Anc) out) a c) r.val =
+      fun b => c ⟨.inl (r.val, b), fun x h => r.property x.1 (Prod.mk.inj (Sum.inl.inj h)).1⟩ :=
     fun r => funext fun b => outJoin_rest (out := outBlocks out) a c ⟨_, _⟩
   have h3 : ∀ an : Anc, outJoin (outBlocks (B := B) (Anc := Anc) out) a c (.inr an) =
       c ⟨.inr an, fun _ h => Sum.inl_ne_inr h⟩ := fun an =>

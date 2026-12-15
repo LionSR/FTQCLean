@@ -64,18 +64,19 @@ stochastic noise on the two-qubit gates): one for every CNOT pair of every layer
 nontrivial two-qubit Pauli operator. -/
 abbrev GateMech := {g : C.GateData // C.IsGateFault g}
 
-instance : DecidableEq C.GateMech := fun a b => decidable_of_iff (a.1 = b.1) Subtype.ext_iff.symm
+instance : DecidableEq C.GateMech := fun a b =>
+  decidable_of_iff (a.val = b.val) Subtype.ext_iff.symm
 
 /-- **The gate faults as transversal correlated faults**: the fault `((n, t, q), ((x_c, x_t),
 (z_c, z_t)))` applies `X^{x_c} Z^{z_c}` to the control `(partner t, q)` and `X^{x_t} Z^{z_t}` to
 the target `(t, q)` right after layer `n`, that is at the start of fault slot `n + 1`. -/
 def gateFaults : C.CorrFaults C.GateMech where
-  slot g := ⟨(g.1.1 : ℕ) + 1, by have := g.1.1.2; omega⟩
-  qubit g := g.1.2.2.1
-  xPat g b := if b = g.1.2.1 then g.1.2.2.2.1.2
-    else if b = (C.layers g.1.1).partner g.1.2.1 then g.1.2.2.2.1.1 else 0
-  zPat g b := if b = g.1.2.1 then g.1.2.2.2.2.2
-    else if b = (C.layers g.1.1).partner g.1.2.1 then g.1.2.2.2.2.1 else 0
+  slot g := ⟨(g.val.1 : ℕ) + 1, by have := g.val.1.isLt; omega⟩
+  qubit g := g.val.2.2.1
+  xPat g b := if b = g.val.2.1 then g.val.2.2.2.1.2
+    else if b = (C.layers g.val.1).partner g.val.2.1 then g.val.2.2.2.1.1 else 0
+  zPat g b := if b = g.val.2.1 then g.val.2.2.2.2.2
+    else if b = (C.layers g.val.1).partner g.val.2.1 then g.val.2.2.2.2.1 else 0
 
 /-- A pattern supported on the target and its partner touches at most two blocks. -/
 theorem card_pat_le (L : TransversalCSSLayer B) (t : Fin B) (a a' : F2) :
@@ -118,11 +119,12 @@ part). The target block is determined by the block and the layer (`eq_of_mem_pai
 pattern by the three bits other than the bit of the block, which is `1`. -/
 theorem card_gate_le (sel oth : (F2 × F2) × (F2 × F2) → F2 × F2)
     (hinj : ∀ x y, sel x = sel y → oth x = oth y → x = y) (u : ℕ) (b : Fin B) (q : ι) :
-    #(univ.filter fun g : C.GateMech => (g.1.1 : ℕ) + 1 = u ∧ g.1.2.2.1 = q ∧
-      (if b = g.1.2.1 then (sel g.1.2.2.2).2
-        else if b = (C.layers g.1.1).partner g.1.2.1 then (sel g.1.2.2.2).1 else 0) ≠ 0) ≤ 8 := by
+    #(univ.filter fun g : C.GateMech => (g.val.1 : ℕ) + 1 = u ∧ g.val.2.2.1 = q ∧
+      (if b = g.val.2.1 then (sel g.val.2.2.2).2
+        else if b = (C.layers g.val.1).partner g.val.2.1 then (sel g.val.2.2.2).1 else 0) ≠ 0)
+      ≤ 8 := by
   set φ : C.GateMech → F2 × F2 × F2 := fun g =>
-    (if b = g.1.2.1 then (sel g.1.2.2.2).1 else (sel g.1.2.2.2).2, oth g.1.2.2.2)
+    (if b = g.val.2.1 then (sel g.val.2.2.2).1 else (sel g.val.2.2.2).2, oth g.val.2.2.2)
   have hcard : Fintype.card (F2 × F2 × F2) = 8 := by simp [ZMod.card]
   refine (card_le_card_of_injOn φ (t := univ) (fun _ _ => mem_univ _) ?_).trans
     (by rw [card_univ, hcard])

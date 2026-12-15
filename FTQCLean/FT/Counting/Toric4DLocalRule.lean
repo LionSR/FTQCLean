@@ -47,7 +47,7 @@ theorem card_symmDiff_add (A B : Finset E) :
   have h1 := card_sdiff_add_card_inter A B
   have h2 := card_sdiff_add_card_inter B A
   have hd : Disjoint (A \ B) (B \ A) := disjoint_sdiff_sdiff
-  rw [symmDiff_def, sup_eq_union, card_union_of_disjoint hd, inter_comm B A] at *
+  rw [symmDiff_def, card_union_of_disjoint hd, inter_comm B A] at *
   omega
 
 /-- **The generic count.** Toggling pairwise disjoint sets `b q`, `q ∈ F`, in `s` gives

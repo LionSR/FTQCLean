@@ -152,16 +152,16 @@ acting on the qubits of their locations. The faults of one location may be corre
 arbitrarily across the lanes. -/
 noncomputable def regModel [Fintype Out] (C : RCirc κ Out) : NoisyCircuit C.Loc Out where
   Real Φ := {F : κ → C.Loc → Symp C.Q F2 // ∀ i, C.frag.Adm Φ (F i)}
-  out r := C.out r.1
+  out r := C.out r.val
   ideal := C.out 0
-  isProbDist_out r := C.isProbDist_out r.1
+  isProbDist_out r := C.isProbDist_out r.val
   isProbDist_ideal := C.isProbDist_out 0
   out_empty r := by
-    have h : r.1 = 0 := funext fun i => (r.2 i).eq_zero
+    have h : r.val = 0 := funext fun i => (r.property i).eq_zero
     rw [h]
 
 @[simp] theorem regModel_out [Fintype Out] (C : RCirc κ Out) {Φ : Finset C.Loc}
-    (r : (regModel C).Real Φ) : (regModel C).out r = C.out r.1 := rfl
+    (r : (regModel C).Real Φ) : (regModel C).out r = C.out r.val := rfl
 
 /-- An input error of `Z` type on every lane does not change the outcome distribution. -/
 theorem sum_lawProd_flipIn (C : RCirc κ Out) {v : κ → Symp C.Q F2} (hv : ∀ i, Symp.x (v i) = 0)
@@ -236,7 +236,7 @@ theorem levelReduces_of_frame [Fintype Out] {κ₁ κ₀ : Type} [Fintype κ₁]
     {A : ℕ} (hA : ∀ L, #(E L) ≤ A) {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I (regModel C₁) (regModel C₀) q (A.choose (t + 1) * q ^ (t + 1)) := by
   refine FT.levelReduces_ofExRec E t C₀.frag.order C₀.frag.nodup (fun {Φ} r => ?_) hA hq
-  obtain ⟨F₀, v, hF₀, hv, hcov⟩ := hframe Φ r.1 r.2
+  obtain ⟨F₀, v, hF₀, hv, hcov⟩ := hframe Φ r.val r.property
   exact ⟨⟨F₀, hF₀⟩, (out_eq_of_frame dec hpost hlaw hv hcov).symm⟩
 
 /-! ### One lane -/
@@ -273,11 +273,11 @@ theorem levelReduces_regModel_ofCirc {κ : Type} [Unique κ] [Fintype κ] [Decid
      w_nonneg := ν.w_nonneg
      w_sum := ν.w_sum
      path := ν.path
-     real := fun i => ⟨(ν.real i).1 default, (ν.real i).2 default⟩
+     real := fun i => ⟨(ν.real i).val default, (ν.real i).property default⟩
      rate := ν.rate
      sum_superset_le := ν.sum_superset_le },
     funext fun x => sum_congr rfl fun i _ => by
-      exact congrArg (ν.w i * ·) (congrFun (out_ofCirc (κ := κ) C (ν.real i).1) x).symm, hν⟩
+      exact congrArg (ν.w i * ·) (congrFun (out_ofCirc (κ := κ) C (ν.real i).val) x).symm, hν⟩
 
 /-- **A circuit reduces to itself as a register circuit with one lane** with the same rates. -/
 theorem levelReduces_pauliModel_ofCirc {κ : Type} [Unique κ] [Fintype κ] [DecidableEq κ]
@@ -287,11 +287,11 @@ theorem levelReduces_pauliModel_ofCirc {κ : Type} [Unique κ] [Fintype κ] [Dec
      w_nonneg := ν.w_nonneg
      w_sum := ν.w_sum
      path := ν.path
-     real := fun i => ⟨fun _ => (ν.real i).1, fun _ => (ν.real i).2⟩
+     real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property⟩
      rate := ν.rate
      sum_superset_le := ν.sum_superset_le },
     funext fun x => sum_congr rfl fun i _ => by
-      exact congrArg (ν.w i * ·) (congrFun (out_ofCirc (κ := κ) C fun _ => (ν.real i).1) x), hν⟩
+      exact congrArg (ν.w i * ·) (congrFun (out_ofCirc (κ := κ) C fun _ => (ν.real i).val) x), hν⟩
 
 end RCirc
 

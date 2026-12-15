@@ -254,7 +254,7 @@ theorem half_weight_of_minCost [Finite ι] (ends : ι → V × V) (bd : V → Pr
   have disj : Disjoint (C \ S) (S \ C) := disjoint_left.mpr fun _ a b =>
     (mem_sdiff.mp a).2 (mem_sdiff.mp b).1
   have toggle : labelCost c (C ∆ S) = labelCost c (C \ S) + labelCost c (S \ C) := by
-    rw [symmDiff_def, sup_eq_union]
+    rw [symmDiff_def]
     exact sum_union disj
   have inside := split_cost c C S
   have whole := split_cost c S C

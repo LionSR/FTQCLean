@@ -120,9 +120,9 @@ theorem selBelow_of_prev (hG : G.IsWellFormed)
         (Block.exists_iter_loc_iff G k (Y := (G.selAnc R.sel hanc).circ)
           (G.ecBlock R.sel hanc hfirst M j) L₀).1
           (H.exists_loc_of_prev hin hq hp)
-      change (⟨M, .inr (j, e₀.1)⟩ : G.EncLoc X) = slotAt G k X L₀ at he₀
+      change (⟨M, .inr (j, e₀.val)⟩ : G.EncLoc X) = slotAt G k X L₀ at he₀
       rw [← he₀]
-      exact ⟨e₀.2, rfl⟩
+      exact ⟨e₀.property, rfl⟩
 
 /-- **The count of a good exRec for the used attempts, unconditionally** (Aliferis–Gottesman–
 Preskill, quant-ph/0504218v3, §7 and §9; Gottesman, Procedure 14.1 with Section 14.5.2):

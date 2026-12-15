@@ -130,7 +130,7 @@ theorem dotProduct_eq {y w : ι → F2} (hy : y ∈ C.C_Z.dual) (hw : w ∈ C.C_
 theorem permXMatrix_one : permXMatrix B.lx B.lz 1 = 1 := by
   ext i j
   change B.lz j ⬝ᵥ B.lx i = _
-  rw [B.lz_dotProduct_lx, one_apply]
+  rw [B.lz_dotProduct_lx, Matrix.one_apply]
   simp only [eq_comm]
 
 omit [DecidableEq lam] in
@@ -141,7 +141,7 @@ theorem permXMatrix_mul {σ τ : Equiv.Perm ι} (hσ : C.IsPermAut σ) (hτ : C.
     permXMatrix B.lx B.lz (σ * τ) = permXMatrix B.lx B.lz σ * permXMatrix B.lx B.lz τ := by
   ext i k
   change B.lz k ⬝ᵥ ((B.lx i ∘ σ) ∘ τ) = _
-  rw [B.dotProduct_comp_eq hτ (comp_mem_dual hσ.2 (B.lx_mem i)) (B.lz_mem k), mul_apply]
+  rw [B.dotProduct_comp_eq hτ (comp_mem_dual hσ.2 (B.lx_mem i)) (B.lz_mem k), Matrix.mul_apply]
   rfl
 
 /-- The logical `X` matrix of a permutation automorphism is invertible. -/
@@ -169,12 +169,12 @@ theorem permZMatrix_eq_transvection {σ : Equiv.Perm ι} (hσ : C.IsPermAut σ) 
 /-- A product of transvections is realized by a permutation automorphism in a phantom basis. -/
 theorem PhantomIn.exists_prod (h : B.PhantomIn) (L : List (CNOTIndex lam)) :
     ∃ σ : Equiv.Perm ι, C.IsPermAut σ ∧
-      permXMatrix B.lx B.lz σ = (L.map fun p => transvection p.1.1 p.1.2 (1 : F2)).prod := by
+      permXMatrix B.lx B.lz σ = (L.map fun p => transvection p.val.1 p.val.2 (1 : F2)).prod := by
   induction L with
   | nil => exact ⟨1, isPermAut_one C, by simpa using B.permXMatrix_one⟩
   | cons p L ih =>
     obtain ⟨τ, hτ, hτL⟩ := ih
-    obtain ⟨σ, hσ, hσp⟩ := h p.1.1 p.1.2 p.2
+    obtain ⟨σ, hσ, hσp⟩ := h p.val.1 p.val.2 p.property
     exact ⟨σ * τ, hσ.mul hτ, by
       rw [B.permXMatrix_mul hσ hτ, hσp, hτL, List.map_cons, List.prod_cons]⟩
 
@@ -200,7 +200,7 @@ def changeMatrix (B' : LogicalBasis C lam) : Matrix lam lam F2 :=
 theorem changeMatrix_mul (B' : LogicalBasis C lam) : B.changeMatrix B' * B'.changeMatrix B = 1 := by
   ext i l
   change ∑ j, (B.lz j ⬝ᵥ B'.lx i) * (B'.lz l ⬝ᵥ B.lx j) = _
-  rw [← B.dotProduct_eq (B'.lx_mem i) (B'.lz_mem l), B'.lz_dotProduct_lx, one_apply]
+  rw [← B.dotProduct_eq (B'.lx_mem i) (B'.lz_mem l), B'.lz_dotProduct_lx, Matrix.one_apply]
   simp only [eq_comm]
 
 omit [DecidableEq lam] in
@@ -213,9 +213,9 @@ theorem permXMatrix_basis_change (B' : LogicalBasis C lam) {σ : Equiv.Perm ι}
       B.changeMatrix B' * permXMatrix B.lx B.lz σ * B'.changeMatrix B := by
   ext i l
   change B'.lz l ⬝ᵥ (B'.lx i ∘ σ) = _
-  rw [B.dotProduct_comp_eq hσ (B'.lx_mem i) (B'.lz_mem l), Matrix.mul_assoc, mul_apply]
+  rw [B.dotProduct_comp_eq hσ (B'.lx_mem i) (B'.lz_mem l), Matrix.mul_assoc, Matrix.mul_apply]
   refine Finset.sum_congr rfl fun k _ => ?_
-  rw [B.dotProduct_eq (comp_mem_dual hσ.2 (B.lx_mem k)) (B'.lz_mem l), mul_apply]
+  rw [B.dotProduct_eq (comp_mem_dual hσ.2 (B.lx_mem k)) (B'.lz_mem l), Matrix.mul_apply]
   rfl
 
 /-- **Phantomness does not depend on the CSS logical basis** (arXiv:2601.20927,
@@ -260,7 +260,7 @@ theorem PhantomIn.relabel {B : LogicalBasis C lam} (h : B.PhantomIn) {lam' : Typ
   have := congrFun (congrFun hA (e.symm i)) (e.symm j)
   change permXMatrix B.lx B.lz σ (e.symm i) (e.symm j) = _
   rw [this]
-  simp [transvection, one_apply, single_apply, e.symm.injective.eq_iff]
+  simp [transvection, Matrix.one_apply, single_apply, e.symm.injective.eq_iff]
 
 /-! ### Global Hadamard and qubit relabelling -/
 

@@ -90,7 +90,7 @@ theorem exists_isInfoSet [Finite ι] (C : LinearCode K ι) : ∃ I, IsInfoSet C 
       have hc₁i₀ : c₁ i₀ = v ⟨i₀, Finset.mem_insert_self _ _⟩ := by
         simp [hc₁, div_mul_cancel₀ _ hi₀]
       obtain ⟨c₂, hc₂, hc₂v⟩ := hsurj' fun i =>
-        v ⟨i.1, Finset.mem_insert_of_mem i.2⟩ - c₁ i.1
+        v ⟨i.val, Finset.mem_insert_of_mem i.property⟩ - c₁ i.val
       refine ⟨c₁ + c₂, C.add_mem hc₁C hc₂.1, ?_⟩
       rintro ⟨i, hi⟩
       rcases Finset.mem_insert.1 hi with rfl | hi'
@@ -111,7 +111,7 @@ noncomputable def IsInfoSet.equiv {C : LinearCode K ι} {I : Finset ι} (hI : Is
     C ≃ₗ[K] (I → K) :=
   LinearEquiv.ofBijective (restrictMap C I)
     ⟨fun c c' hcc' => by
-      have h := hI.1 ((c : ι → K) - c') (C.sub_mem c.2 c'.2) fun i hi => by
+      have h := hI.1 ((c : ι → K) - c') (C.sub_mem c.property c'.property) fun i hi => by
         have := congrFun hcc' ⟨i, hi⟩
         simp only [restrictMap, LinearMap.coe_mk, AddHom.coe_mk] at this
         simp [this]
@@ -175,16 +175,16 @@ private theorem hammingNorm_punctureIncl_mulVec [DecidableEq n] (S : Finset n)
     · simp [hi] at h
     · exact ⟨⟨i, hi⟩, by simpa [hi] using h, rfl⟩
   · rintro ⟨j, hj, rfl⟩
-    simpa [j.2] using hj
+    simpa [j.property] using hj
 
 omit [Fintype r] [DecidableEq r] in
 /-- `γ₁` is injective: extension by zero. -/
 private theorem punctureIncl_mulVec_eq_zero {S : Finset n} {x : {j // j ∉ S} → F2}
     (h : punctureIncl S *ᵥ x = 0) : x = 0 := by
   funext j
-  have := congrFun h j.1
+  have := congrFun h j.val
   rw [punctureIncl_mulVec] at this
-  simpa [j.2] using this
+  simpa [j.property] using this
 
 omit [Fintype r] [Fintype m] [DecidableEq r] in
 /-- **Puncturing and augmenting never decrease the distance** (arXiv:2407.18490, §II.E): every
@@ -225,7 +225,8 @@ theorem LinearCode.IsInfoSet.puncture {H : Matrix r n F2} {I S : Finset n}
       · exact hxI ⟨i, hiS⟩ (Finset.mem_subtype.2 hi)
     exact punctureIncl_mulVec_eq_zero hy
   · intro v
-    let w : I → F2 := fun i => if h : i.1 ∈ S then 0 else v ⟨⟨i.1, h⟩, Finset.mem_subtype.2 i.2⟩
+    let w : I → F2 := fun i => if h : i.val ∈ S then 0 else v
+        ⟨⟨i.val, h⟩, Finset.mem_subtype.2 i.property⟩
     obtain ⟨c, hc, hcw⟩ := hI.2 w
     have hcS : ∀ j ∈ S, c j = 0 := fun j hj => by
       have := hcw ⟨j, hSI hj⟩
@@ -243,9 +244,9 @@ theorem LinearCode.IsInfoSet.puncture {H : Matrix r n F2} {I S : Finset n}
       rw [← hext, Matrix.mulVec_mulVec, mul_punctureIncl] at this
       exact this
     · rintro ⟨j, hj⟩
-      have hjI : j.1 ∈ I := Finset.mem_subtype.1 hj
-      have := hcw ⟨j.1, hjI⟩
-      simpa [w, j.2] using this
+      have hjI : j.val ∈ I := Finset.mem_subtype.1 hj
+      have := hcw ⟨j.val, hjI⟩
+      simpa [w, j.property] using this
 
 omit [Fintype r] [DecidableEq r] in
 /-- **Dimension of a code punctured on information bits** (arXiv:2407.18490, §II.E: "puncturing
@@ -358,13 +359,13 @@ variable {A : Matrix rA nA F2} {B : Matrix rB nB F2} {IA : Finset nA} {IB : Fins
 eq. (HGP_canonical_logicals)). -/
 noncomputable def hgpCanonicalX (_hA : (LinearCode.ofCheck A).IsInfoSet IA)
     (hB : (LinearCode.ofCheck B).IsInfoSet IB) (q : IA × IB) : (nA × nB) ⊕ (rA × rB) → F2 :=
-  hgpLogicalX rA rB q.1.1 (LinearCode.infoVec hB q.2)
+  hgpLogicalX rA rB q.1.val (LinearCode.infoVec hB q.2)
 
 /-- The canonical `Z`-logical `Z̄_{a,b} = b^A_a ⊗ e_b` (arXiv:2407.18490,
 eq. (HGP_canonical_logicals)). -/
 noncomputable def hgpCanonicalZ (hA : (LinearCode.ofCheck A).IsInfoSet IA)
     (_hB : (LinearCode.ofCheck B).IsInfoSet IB) (q : IA × IB) : (nA × nB) ⊕ (rA × rB) → F2 :=
-  hgpLogicalZ rA rB (LinearCode.infoVec hA q.1) q.2.1
+  hgpLogicalZ rA rB (LinearCode.infoVec hA q.1) q.2.val
 
 theorem hgpCanonicalX_mem (hA : (LinearCode.ofCheck A).IsInfoSet IA)
     (hB : (LinearCode.ofCheck B).IsInfoSet IB) (q : IA × IB) :

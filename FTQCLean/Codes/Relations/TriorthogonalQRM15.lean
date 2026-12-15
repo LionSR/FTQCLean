@@ -36,15 +36,16 @@ abbrev QRM15Point : Type := {x : Fin 4 → ZMod 2 // x ≠ 0}
 def qrm15G₁ : Matrix (Fin 1) QRM15Point F2 := Matrix.of fun _ _ => 1
 
 /-- The stabilizer rows of the triorthogonal matrix of `QRM15`: the four coordinate functions. -/
-def qrm15G₀ : Matrix (Fin 4) QRM15Point F2 := Matrix.of fun i x => x.1 i
+def qrm15G₀ : Matrix (Fin 4) QRM15Point F2 := Matrix.of fun i x => x.val i
 
 /-- A right inverse of the stacked matrix: the all-ones row is detected by the points `e₀`, `e₁`,
 `e₀ + e₁`, and the coordinate row `i` by the points `e_{i+1}` and `e_i + e_{i+1}`. -/
 def qrm15Inv : Matrix QRM15Point (Fin 1 ⊕ Fin 4) F2 := Matrix.of fun x s =>
   match s with
-  | Sum.inl _ => if x.1 = ![1, 0, 0, 0] ∨ x.1 = ![0, 1, 0, 0] ∨ x.1 = ![1, 1, 0, 0] then 1 else 0
-  | Sum.inr i => if x.1 = (fun j => if j = i + 1 then 1 else 0) ∨
-      x.1 = (fun j => if j = i ∨ j = i + 1 then 1 else 0) then 1 else 0
+  | Sum.inl _ =>
+      if x.val = ![1, 0, 0, 0] ∨ x.val = ![0, 1, 0, 0] ∨ x.val = ![1, 1, 0, 0] then 1 else 0
+  | Sum.inr i => if x.val = (fun j => if j = i + 1 then 1 else 0) ∨
+      x.val = (fun j => if j = i ∨ j = i + 1 then 1 else 0) then 1 else 0
 
 /-- The stabilizer row `i` is the punctured monomial of `{i}`. -/
 theorem qrm15G₀_row (i : Fin 4) : qrm15G₀.row i = puncturedMonomial {i} := by

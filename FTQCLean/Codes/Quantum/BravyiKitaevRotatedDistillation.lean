@@ -55,7 +55,7 @@ local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
 
 /-- `e^{iπ/8}` squared is `e^{iπ/4}` (Bravyi–Kitaev, quant-ph/0403025, §6, the entries of `A`). -/
 theorem tPhase_sq : tPhase ^ 2 = omega8 := by
-  rw [tPhase, omega8, ← Complex.exp_nat_mul]
+  rw [tPhase, omega8, ← Complex.exp_natCast_mul]
   congr 1
   push_cast
   ring

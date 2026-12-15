@@ -60,7 +60,7 @@ theorem onSite_logSnd_submatrix {L : Finset Q} (p : L) (M : Matrix F2 F2 ℂ) :
     (Qubit.onSite (logSnd p) M).submatrix (pairBits L) (pairBits L) =
       sumTensor 1 (Qubit.onSite p M) := by
   ext u v
-  simp only [submatrix_apply, Qubit.onSite_apply, sumTensor, of_apply, one_apply]
+  simp only [submatrix_apply, Qubit.onSite_apply, sumTensor, of_apply, Matrix.one_apply]
   have hiff : (∀ i ≠ logSnd p, (pairBits L) u i = (pairBits L) v i) ↔
       (fun q => u (Sum.inl q)) = (fun q => v (Sum.inl q)) ∧
         ∀ i ≠ p, u (Sum.inr i) = v (Sum.inr i) := by
@@ -82,7 +82,7 @@ theorem cnot_logSnd_submatrix {L : Finset Q} (c t : L) :
     (Clifford.cnot (logSnd c) (logSnd t)).submatrix (pairBits L) (pairBits L) =
       sumTensor 1 (Clifford.cnot c t) := by
   ext u v
-  simp only [submatrix_apply, Clifford.cnot, sumTensor, of_apply, one_apply]
+  simp only [submatrix_apply, Clifford.cnot, sumTensor, of_apply, Matrix.one_apply]
   have hiff : (pairBits L) u = Function.update ((pairBits L) v) (logSnd t)
       ((pairBits L) v (logSnd t) + (pairBits L) v (logSnd c)) ↔
       (fun q => u (Sum.inl q)) = (fun q => v (Sum.inl q)) ∧
@@ -122,7 +122,7 @@ theorem toMatrix_map_toSnd_submatrix {L : Finset Q} (gs : List (EncGate L)) :
   | nil =>
     ext u v
     simp only [List.map_nil, CliffordCircuit.toMatrix, submatrix_one_equiv, sumTensor, of_apply,
-      one_apply]
+      Matrix.one_apply]
     split_ifs <;> simp_all [funext_iff]
   | cons g gs ih =>
     simp only [List.map_cons, CliffordCircuit.toMatrix]
@@ -140,7 +140,7 @@ theorem toMatrix_map_toSnd_apply {L : Finset Q} (gs : List (EncGate L))
           (fun p => v (logSnd p)) else 0 := by
   have h := congrFun (congrFun (toMatrix_map_toSnd_submatrix gs)
     ((pairBits L).symm u)) ((pairBits L).symm v)
-  simp only [submatrix_apply, Equiv.apply_symm_apply, sumTensor, of_apply, one_apply] at h
+  simp only [submatrix_apply, Equiv.apply_symm_apply, sumTensor, of_apply, Matrix.one_apply] at h
   rw [h, ite_mul, one_mul, zero_mul]
   rfl
 
@@ -157,7 +157,7 @@ theorem natCard_bellLogCode (L : Finset Q) :
         obtain ⟨s, rfl⟩ := (pairRegEquiv L).surjective q
         rcases s with p | p
         · rfl
-        · exact a.2 p
+        · exact a.property p
       right_inv f := rfl }
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_fun, ZMod.card]
 
@@ -183,7 +183,7 @@ theorem cssPairLogical_submatrix_eq_teleState {L : Finset Q} (gs : List (EncGate
     split_ifs <;> simp_all
   have hφ : sumTensor 1 U *ᵥ φ = fun u => U (fun q => u (Sum.inr q)) (fun q => u (Sum.inl q)) := by
     funext u
-    simp only [mulVec, dotProduct, sumTensor, of_apply, one_apply, φ]
+    simp only [mulVec, dotProduct, sumTensor, of_apply, Matrix.one_apply, φ]
     rw [sum_sumArrow]
     simp [eq_comm]
   rw [← submatrix_mul_equiv _ _ _ (pairBits L), ← submatrix_mul_equiv _ _ _ (pairBits L),

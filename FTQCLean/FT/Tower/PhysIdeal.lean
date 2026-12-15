@@ -452,7 +452,7 @@ theorem supp_readSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x �
 omit [DecidableEq CX] [DecidableEq CZ] [Fintype CX] [Fintype CZ] in
 /-- The qubits of the injection program of a pair are the qubits of its two blocks. -/
 theorem supp_inj {c : Fin (Nt + Ni)} {x : E.Lab × Op (Qubit B T Q CX CZ)}
-    (hx : x ∈ encProg (E.enc c) (E.pairEmb c) (E.lEP c) (fun pr => E.lEC c pr.1) ++
+    (hx : x ∈ encProg (E.enc c) (E.pairEmb c) (E.lEP c) (fun pr => E.lEC c pr.val) ++
       waitProg (E.lI c) (E.pairEmb c) (univ : Finset (Q ⊕ Q)).toList)
     {r : Qubit B T Q CX CZ} (hr : r ∈ x.2.supp) : ∃ o, r = E.pairEmb c o := by
   rcases List.mem_append.1 hx with hx | hx
@@ -511,11 +511,11 @@ are those its own encoding network writes. -/
 theorem run_injSeg_v (γ ω : E.Lab → Bool) (t : Fin T)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) {c : Fin (Nt + Ni)} (hc : E.pairRound c = t)
     (o : Q ⊕ Q) : (run γ (E.injSeg t) 0 ω s).v (E.pairEmb c o) =
-      (run γ (encProg (E.enc c) (E.pairEmb c) (E.lEP c) (fun pr => E.lEC c pr.1)) 0 ω s).v
+      (run γ (encProg (E.enc c) (E.pairEmb c) (E.lEP c) (fun pr => E.lEC c pr.val)) 0 ω s).v
         (E.pairEmb c o) := by
   have hsup : ∀ a ∈ List.finRange (Nt + Ni),
       ∀ x ∈ (if E.pairRound a = t then
-        encProg (E.enc a) (E.pairEmb a) (E.lEP a) (fun pr => E.lEC a pr.1) ++
+        encProg (E.enc a) (E.pairEmb a) (E.lEP a) (fun pr => E.lEC a pr.val) ++
           waitProg (E.lI a) (E.pairEmb a) (univ : Finset (Q ⊕ Q)).toList else []),
       ∀ r ∈ x.2.supp, E.pairRound a = t ∧ ∃ o, r = E.pairEmb a o := by
     intro a _ x hx r hr

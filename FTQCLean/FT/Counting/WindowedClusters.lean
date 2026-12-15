@@ -304,7 +304,7 @@ private theorem cost_inter_le_of_toggle {c : ι → ℝ} {D Z : Finset ι}
     (h : ∑ i ∈ D, c i ≤ ∑ i ∈ D ∆ Z, c i) :
     ∑ i ∈ Z ∩ D, c i ≤ ∑ i ∈ Z \ D, c i := by
   have h1 : ∑ i ∈ D ∆ Z, c i = ∑ i ∈ D \ Z, c i + ∑ i ∈ Z \ D, c i := by
-    rw [symmDiff_def, sup_eq_union, sum_union disjoint_sdiff_sdiff]
+    rw [symmDiff_def, sum_union disjoint_sdiff_sdiff]
   have h2 := sum_inter_add_sum_sdiff D Z c
   rw [inter_comm] at h2
   linarith
@@ -704,7 +704,7 @@ def comBelow (W : WindowSchedule ι V n) (m : ℕ) : Finset ι :=
 omit [DecidableEq V] in
 private theorem inter_union_aux {G A B S E P E' : Finset ι} (hAB : Disjoint A B)
     (hA : G ∩ A = S ∆ E) (hB : G ∩ B = P ∆ E' ∆ E) : G ∩ (A ∪ B) = (S ∆ P) ∆ E' := by
-  rw [inter_union_distrib_left, ← sup_eq_union,
+  rw [inter_union_distrib_left,
     ← (hAB.mono inter_subset_right inter_subset_right).symmDiff_eq_sup, hA, hB]
   ext i
   simp only [mem_symmDiff]
@@ -830,8 +830,7 @@ theorem observable_saturated_eq_zero {M : Type*} [AddCommGroup M] (G : SimpleGra
     set C := G.compIn S u
     have hCT : C ⊆ T := hsat u hu
     have hsplit : T = C ∆ (T \ C) := by
-      rw [(disjoint_sdiff : Disjoint C (T \ C)).symmDiff_eq_sup, sup_eq_union,
-        union_sdiff_of_subset hCT]
+      rw [(disjoint_sdiff : Disjoint C (T \ C)).symmDiff_eq_sup, union_sdiff_of_subset hCT]
     have hrest : φ (T \ C) = 0 := by
       refine ih (T \ C).card ?_ (T \ C) rfl ?_ (sdiff_subset.trans hTS)
         fun x hx => hzero x (mem_sdiff.mp hx).1

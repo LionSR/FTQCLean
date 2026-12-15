@@ -321,8 +321,9 @@ is the choice of bases `encBasis`), then the `CNOT`s from each pivot `p` to each
 with `(g_p)_j = 1` act (with the labels `lc`). -/
 noncomputable def encProg (e : Q ↪ R) (lp : Q → L) (lc : D.pairs → L) : List (L × Op R) :=
   prepProg lp e (univ : Finset Q).toList ++
-    cnotProg lc (fun pr => e pr.1.1) (fun pr => e pr.1.2)
-      (fun pr => e.injective.ne (PivotBasis.fst_ne_snd D pr.2)) (univ : Finset D.pairs).toList
+    cnotProg lc (fun pr => e pr.val.1) (fun pr => e pr.val.2)
+      (fun pr => e.injective.ne (PivotBasis.fst_ne_snd D pr.property))
+      (univ : Finset D.pairs).toList
 
 omit [DecidableEq R] [DecidableEq L] in
 theorem map_fst_encProg (e : Q ↪ R) (lp : Q → L) (lc : D.pairs → L) :
@@ -339,7 +340,7 @@ variable (β ω : L → Bool)
 
 theorem sum_pairs_snd (e : Q ↪ R) (f : R → F2) (j : Q) :
     ((univ : Finset D.pairs).toList.map fun pr : D.pairs =>
-        if e pr.1.2 = e j then f (e pr.1.1) else 0).sum =
+        if e pr.val.2 = e j then f (e pr.val.1) else 0).sum =
       ∑ p, if p ∈ D.piv ∧ j ∉ D.piv ∧ D.vec p j = 1 then f (e p) else 0 := by
   rw [sum_map_toList, ← CSSBell.sum_blockPairs_snd D e f j, CSSBell.blockPairs, sum_map,
     ← sum_coe_sort D.pairs]
@@ -347,7 +348,7 @@ theorem sum_pairs_snd (e : Q ↪ R) (f : R → F2) (j : Q) :
 
 theorem sum_pairs_fst (e : Q ↪ R) (f : R → F2) (p : Q) :
     ((univ : Finset D.pairs).toList.map fun pr : D.pairs =>
-        if e pr.1.1 = e p then f (e pr.1.2) else 0).sum =
+        if e pr.val.1 = e p then f (e pr.val.2) else 0).sum =
       ∑ j, if p ∈ D.piv ∧ j ∉ D.piv ∧ D.vec p j = 1 then f (e j) else 0 := by
   rw [sum_map_toList, ← CSSBell.sum_blockPairs_fst D e f p, CSSBell.blockPairs, sum_map,
     ← sum_coe_sort D.pairs]
@@ -365,11 +366,11 @@ theorem toF_run_encProg_x {e : Q ↪ R} {lp : Q → L} {lc : D.pairs → L}
     rw [toF_apply, hs₁, run_prepProg_v _ _ _ e.injective (nodup_toList _) _
       (mem_toList.2 (mem_univ q)), hb.1 q, PivotBasis.pivIn]
     by_cases hq : q ∈ D.piv <;> simp [hq]
-  rw [encProg, run_append, ← hs₁, toF_run_cnotProg β ω lc (fun pr : D.pairs => e pr.1.1)
-    (fun pr => e pr.1.2) _ false
-    (fun pr _ => hb.2 pr) (fun pr _ pr' _ he => PivotBasis.snd_notMem_piv D pr'.2
-      ((e.injective (by simpa [cnotSrc, cnotDst] using he) : pr.1.1 = pr'.1.2) ▸
-        PivotBasis.fst_mem_piv D pr.2))]
+  rw [encProg, run_append, ← hs₁, toF_run_cnotProg β ω lc (fun pr : D.pairs => e pr.val.1)
+    (fun pr => e pr.val.2) _ false
+    (fun pr _ => hb.2 pr) (fun pr _ pr' _ he => PivotBasis.snd_notMem_piv D pr'.property
+      ((e.injective (by simpa [cnotSrc, cnotDst] using he) : pr.val.1 = pr'.val.2) ▸
+        PivotBasis.fst_mem_piv D pr.property))]
   simp only [cnotDst, cnotSrc, Bool.false_eq_true, ↓reduceIte]
   rw [sum_pairs_snd D e (toF s₁.v) j, hs, PivotBasis.encX]
   simp only [hs]
@@ -387,10 +388,10 @@ theorem toF_run_encProg_z {e : Q ↪ R} {lp : Q → L} {lc : D.pairs → L}
       (mem_toList.2 (mem_univ q)), hb.1 q, PivotBasis.offIn]
     by_cases hq : q ∈ D.piv <;> simp [hq]
   rw [encProg, run_append, ← hs₁, toF_run_cnotProg (fun l => !β l) ω lc
-    (fun pr : D.pairs => e pr.1.1) (fun pr => e pr.1.2) _ true
-    (fun pr _ => by rw [hb.2 pr]; rfl) (fun pr _ pr' _ he => PivotBasis.snd_notMem_piv D pr.2
-      ((e.injective (by simpa [cnotSrc, cnotDst] using he) : pr.1.2 = pr'.1.1) ▸
-        PivotBasis.fst_mem_piv D pr'.2))]
+    (fun pr : D.pairs => e pr.val.1) (fun pr => e pr.val.2) _ true
+    (fun pr _ => by rw [hb.2 pr]; rfl) (fun pr _ pr' _ he => PivotBasis.snd_notMem_piv D pr.property
+      ((e.injective (by simpa [cnotSrc, cnotDst] using he) : pr.val.2 = pr'.val.1) ▸
+        PivotBasis.fst_mem_piv D pr'.property))]
   simp only [cnotDst, cnotSrc, ↓reduceIte]
   rw [sum_pairs_fst D e (toF s₁.v) p, hs, PivotBasis.encZ]
   simp only [hs]

@@ -251,9 +251,9 @@ theorem finalRecZ_add_mem (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ c' q = 0) (�
 the picture in which each read-out is a `Z` measurement. -/
 theorem record_circ_noFault {Out : Type} (rdo : (E.Lab → Bool) → Out)
     (ω : (E.circ rdo).L → Bool) (l : (E.circ rdo).L) :
-    (E.circ rdo).record 0 ω l = if E.basis l.1 then
-      (run (fun l => !E.basis l) E.prog 0 (CSSLine.ext ω) 0).r l.1
-    else (run E.basis E.prog 0 (CSSLine.ext ω) 0).r l.1 := by
+    (E.circ rdo).record 0 ω l = if E.basis l.val then
+      (run (fun l => !E.basis l) E.prog 0 (CSSLine.ext ω) 0).r l.val
+    else (run E.basis E.prog 0 (CSSLine.ext ω) 0).r l.val := by
   rw [E.record_circ, E.ext_zero_fst rdo, E.ext_zero_snd rdo]
 
 end Spec

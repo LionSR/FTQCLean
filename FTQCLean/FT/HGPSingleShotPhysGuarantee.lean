@@ -596,7 +596,7 @@ noncomputable def logAct (G : HGPCSSGate H) : LogX H →ₗ[F2] LogX H :=
 /-- The logical action on a class. -/
 theorem logAct_mk (G : HGPCSSGate H) (c : ↥(hgpEngineCode H).C_Z.dual) :
     logAct G (Submodule.Quotient.mk c) =
-      Submodule.Quotient.mk ⟨G.Lx c, G.isFramePair.x_log _ c.2⟩ :=
+      Submodule.Quotient.mk ⟨G.Lx c, G.isFramePair.x_log _ c.property⟩ :=
   rfl
 
 /-- The logical action of a logical CSS gate is injective: if `Lx c ∈ C_X` then `c` pairs to `0`
@@ -610,7 +610,7 @@ theorem logAct_injective (G : HGPCSSGate H) : Function.Injective (logAct G) := b
   rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply,
     ← LinearCode.dual_dual (hgpEngineCode H).C_X]
   refine LinearCode.mem_dual.2 fun a haa => ?_
-  have hf := G.isFramePair.form c c.2 a haa
+  have hf := G.isFramePair.form c c.property a haa
   have h0 : G.Lx c ⬝ᵥ G.Lz a = 0 := LinearCode.mem_dual.1 (G.lz_dual a haa) _ ha
   rw [dotProduct_comm, ← hf, h0]
 
@@ -636,7 +636,7 @@ theorem logRead_frame (G : HGPCSSGate H) (v : Symp (Qb κ ι) F2)
 /-- The logical action of a logical CSS gate on a class. -/
 theorem logMe_mk (G : HGPCSSGate H) (c : ↥(hgpEngineCode H).C_Z.dual) :
     logMe G (Submodule.Quotient.mk c) =
-      Submodule.Quotient.mk ⟨G.Lx c, G.isFramePair.x_log _ c.2⟩ :=
+      Submodule.Quotient.mk ⟨G.Lx c, G.isFramePair.x_log _ c.property⟩ :=
   rfl
 
 /-! ### The logical read-out in the `X` basis -/
@@ -702,7 +702,7 @@ noncomputable def logPairAux (H : Matrix κ ι F2) :
       rw [LinearMap.mem_ker]
       ext c
       rw [LinearMap.mk₂_apply, LinearMap.zero_apply, dotProduct_comm]
-      exact LinearCode.mem_dual.1 c.2 _ ha
+      exact LinearCode.mem_dual.1 c.property _ ha
 
 /-- **The pairing of the two logical read-outs**: the dot product of an `X`-type and a `Z`-type
 logical operator, on the logical `X` space `C_Z^⊥ / C_X` and the logical `Z` space
@@ -715,7 +715,7 @@ noncomputable def logPair (H : Matrix κ ι F2) : LogX H →ₗ[F2] LogZ H →�
     | _ a =>
     rw [LinearMap.flip_apply, LinearMap.zero_apply, logPairAux, Submodule.liftQ_apply,
       LinearMap.mk₂_apply]
-    exact LinearCode.mem_dual.1 a.2 _ hc
+    exact LinearCode.mem_dual.1 a.property _ hc
 
 /-- The pairing on two classes is the dot product of their representatives. -/
 theorem logPair_mk (c : ↥(hgpEngineCode H).C_Z.dual) (a : ↥(hgpEngineCode H).C_X.dual) :
@@ -759,8 +759,8 @@ theorem exists_logReadZ_eq (y : LogZ H) :
   | _ a =>
   refine ⟨Symp.mk 0 a, ?_, Symp.x_mk _ _, ?_⟩
   · rw [Symp.mk, sumCheck_mulVec_sumElim, mulVec_zero,
-      (hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 a.2, Sum.elim_zero_zero]
-  · exact logReadZ_of_mem (v := Symp.mk 0 (a : Qb κ ι → F2)) a.2
+      (hgpHZ_mulVec_eq_zero_iff_mem_dual H _).2 a.property, Sum.elim_zero_zero]
+  · exact logReadZ_of_mem (v := Symp.mk 0 (a : Qb κ ι → F2)) a.property
 
 /-- **The logical action of a logical CSS gate in the `X` basis**: `Lz` on `C_X^⊥ / C_Z`. -/
 noncomputable def logActZ (G : HGPCSSGate H) : LogZ H →ₗ[F2] LogZ H :=
@@ -771,7 +771,7 @@ noncomputable def logActZ (G : HGPCSSGate H) : LogZ H →ₗ[F2] LogZ H :=
 /-- The logical action in the `X` basis on a class. -/
 theorem logActZ_mk (G : HGPCSSGate H) (a : ↥(hgpEngineCode H).C_X.dual) :
     logActZ G (Submodule.Quotient.mk a) =
-      Submodule.Quotient.mk ⟨G.Lz a, G.lz_dual _ a.2⟩ :=
+      Submodule.Quotient.mk ⟨G.Lz a, G.lz_dual _ a.property⟩ :=
   rfl
 
 /-- The logical action in the `X` basis is injective: if `Lz a ∈ C_Z` then `a` pairs to `0` with
@@ -785,7 +785,7 @@ theorem logActZ_injective (G : HGPCSSGate H) : Function.Injective (logActZ G) :=
   rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply,
     ← LinearCode.dual_dual (hgpEngineCode H).C_Z]
   refine LinearCode.mem_dual.2 fun c hc => ?_
-  rw [← G.isFramePair.form c hc a a.2, dotProduct_comm]
+  rw [← G.isFramePair.form c hc a a.property, dotProduct_comm]
   exact LinearCode.mem_dual.1 (G.isFramePair.x_log c hc) _ hy
 
 /-- **The logical action of a logical CSS gate in the `X` basis**, as an invertible linear map. -/
@@ -794,7 +794,7 @@ noncomputable def logMeZ (G : HGPCSSGate H) : LogZ H ≃ₗ[F2] LogZ H :=
 
 /-- The logical action in the `X` basis of a logical CSS gate on a class. -/
 theorem logMeZ_mk (G : HGPCSSGate H) (a : ↥(hgpEngineCode H).C_X.dual) :
-    logMeZ G (Submodule.Quotient.mk a) = Submodule.Quotient.mk ⟨G.Lz a, G.lz_dual _ a.2⟩ :=
+    logMeZ G (Submodule.Quotient.mk a) = Submodule.Quotient.mk ⟨G.Lz a, G.lz_dual _ a.property⟩ :=
   rfl
 
 /-- **The two logical actions of a logical CSS gate preserve the pairing** (the commutation form
@@ -806,7 +806,7 @@ theorem logPair_logMe (G : HGPCSSGate H) (x : LogX H) (y : LogZ H) :
   induction y using Submodule.Quotient.induction_on with
   | _ a =>
   rw [logMe_mk, logMeZ_mk, logPair_mk, logPair_mk]
-  exact G.isFramePair.form c c.2 a a.2
+  exact G.isFramePair.form c c.property a a.property
 
 /-- **Every logical CSS gate acts on the read-out in the `X` basis by `logMeZ`** on points of
 zero syndrome. -/
@@ -891,22 +891,22 @@ theorem map_cssPhase_anc (G : HGPCSSGate H) :
         (G.isFramePair.x_log _ hc)
       rwa [add_assoc, hself, add_zero] at this
     rw [← hpuv.1, ← hpuv.2, logRead_of_mem (v := halfL p) hc, logRead_of_mem (v := halfR p) hd',
-      LinearEquiv.coe_coe, logMe_mk, Submodule.Quotient.eq]
+      LinearEquiv.coe_toLinearMap, logMe_mk, Submodule.Quotient.eq]
     simp only [Submodule.mem_comap, Submodule.subtype_apply, AddSubgroupClass.coe_sub]
     rwa [show ∀ a b : Qb κ ι → F2, a - b = a + b from fun a b => funext fun q =>
       CharTwo.sub_eq_add _ _]
   · intro huv
     induction u using Submodule.Quotient.induction_on with
     | _ c =>
-    refine ⟨Symp.mk (Sum.elim c.1 (G.Lx c.1)) 0, ⟨?_, ?_⟩, ?_⟩
-    · change Sum.elim c.1 (G.Lx c.1) ∈ G.anc
+    refine ⟨Symp.mk (Sum.elim c.val (G.Lx c.val)) 0, ⟨?_, ?_⟩, ?_⟩
+    · change Sum.elim c.val (G.Lx c.val) ∈ G.anc
       rw [G.mem_anc, hself]
-      exact ⟨c.2, (hgpEngineCode H).C_X.zero_mem⟩
+      exact ⟨c.property, (hgpEngineCode H).C_X.zero_mem⟩
     · change (0 : Qb κ ι ⊕ Qb κ ι → F2) ∈ G.anc.dual
       exact Submodule.zero_mem _
     · obtain rfl : v = logMe G (Submodule.Quotient.mk c) := huv
-      rw [pairRead_apply, logRead_of_mem (v := halfL _) c.2,
-        logRead_of_mem (v := halfR _) (G.isFramePair.x_log _ c.2), logMe_mk]
+      rw [pairRead_apply, logRead_of_mem (v := halfL _) c.property,
+        logRead_of_mem (v := halfR _) (G.isFramePair.x_log _ c.property), logMe_mk]
       rfl
 
 /-- **Initial pairs that are ancilla pairs of logical CSS gates** (Gottesman `arXiv:1310.2984v3`,
@@ -923,7 +923,7 @@ theorem mem_initReadSpace_anc {B Ni : ℕ} {i₁ i₂ : Fin Ni → Fin B}
     y ∈ initReadSpace (logRead H) i₁ i₂ V ↔
       (∀ j, y (i₂ j) = logMe (G j) (y (i₁ j))) ∧ ∀ i, (∀ j, i₁ j ≠ i ∧ i₂ j ≠ i) → y i = 0 := by
   simp only [mem_initReadSpace_iff_pairRead hinj, hV, map_cssPhase_anc, LinearMap.mem_graph_iff,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-! ### Stopped decoders -/
 
@@ -1056,9 +1056,9 @@ def PhysBoundIn (p ε : ℝ) : Prop :=
   ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
     (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
     IsProbDist (CSSInput.ppPush (CSSInput.sigmaTensor fun c => (Pr.prep c).ρ) fun x z =>
-      fun m : fin => LogicalCSS.selPair ((Pr.physSpec hs.1 d).finalBasis m.1.2)
+      fun m : fin => LogicalCSS.selPair ((Pr.physSpec hs.1 d).finalBasis m.val.2)
         ((Pr.physSpec hs.1 d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
-          TeleChain.linkXZ M (CSSInput.bitPairVec x z) m.1.2)) ∧
+          TeleChain.linkXZ M (CSSInput.bitPairVec x z) m.val.2)) ∧
     tvDist
       ((Pr.physSpec hs.1 d).towerLaw (fun k => (Pr.prep k).X) (fun _ => Pr.level)
         ((Pr.physSpec hs.1 d).ctrl (ssfDecS H B) (ssfDecS₁ H) Pr.frame
@@ -1066,9 +1066,9 @@ def PhysBoundIn (p ε : ℝ) : Prop :=
         (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
         (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)))
       (CSSInput.ppPush (CSSInput.sigmaTensor fun c => (Pr.prep c).ρ) fun x z =>
-        fun m : fin => LogicalCSS.selPair ((Pr.physSpec hs.1 d).finalBasis m.1.2)
+        fun m : fin => LogicalCSS.selPair ((Pr.physSpec hs.1 d).finalBasis m.val.2)
           ((Pr.physSpec hs.1 d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
-            TeleChain.linkXZ M (CSSInput.bitPairVec x z) m.1.2)) ≤ ε
+            TeleChain.linkXZ M (CSSInput.bitPairVec x z) m.val.2)) ≤ ε
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -1106,7 +1106,7 @@ def PhysBound (p ε : ℝ) : Prop :=
           ((logRead H).prod (logReadZ H)) fin)
         (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
         (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)))
-      (pushforward (fun y : Fin B → LogX H × LogZ H => fun m : fin => y m.1.2)
+      (pushforward (fun y : Fin B → LogX H × LogZ H => fun m : fin => y m.val.2)
         fun y => ‖LogicalCSS.mixedAmp (logPair H) d.finalBasis
           (LogicalCSS.permVec (Pr.chain.logicalCirc false (fun j => logMe (G j)) Nt)
             (LogicalCSS.cssVec (initReadSpace (logRead H) Pr.init₁ Pr.init₂ V0))) y‖ ^ 2)

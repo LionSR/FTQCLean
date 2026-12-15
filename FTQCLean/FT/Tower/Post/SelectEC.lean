@@ -220,7 +220,7 @@ instance : DecidableEq (G.SelLocE C m sel) := fun a b => by
 /-- The location of `G.compile C` a location of the model stands for. -/
 def selProjE : G.SelLocE C m sel → G.EncLoc C
   | .inl x => x
-  | .inr s => s.1.1
+  | .inr s => s.1.val
 
 /-- The attempt of a location of the model. -/
 def attIdx : G.SelLocE C m sel → Fin (m + 1)
@@ -277,7 +277,7 @@ def useIdx (F : G.SelLocE C m sel → Symp (G.EncQ C) F2) :
   | ⟨L, .inl _⟩, h => PrepGadget.select (SlotAcc acc ⟨L, h⟩)
       fun i g => F (attE G C m sel ⟨L, .inl g⟩ h i)
   | ⟨L, .inr (j, _)⟩, _ => PrepGadget.select (ECSlotAcc ecAcc L j)
-      fun i a => F (attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2 i)
+      fun i a => F (attE G C m sel ⟨L, .inr (j, a.val)⟩ a.property i)
 
 /-- **The effective fault** on `G.compile C`: at a selected slot, the fault of the used attempt;
 elsewhere, the given fault. -/
@@ -307,13 +307,13 @@ outcome distribution is the one of `G.compile C` with the effective fault.
 noncomputable def selModelE : NoisyCircuit (G.SelLocE C m sel) Out where
   Real Φ := {F : G.SelLocE C m sel → Symp (G.EncQ C) F2 //
     (∀ x ∉ Φ, F x = 0) ∧ ∀ x, Symp.support (F x) ⊆ (G.selOpE C m sel x).support}
-  out r := (G.compile C).out (effFaultE acc ecAcc r.1)
+  out r := (G.compile C).out (effFaultE acc ecAcc r.val)
   ideal := (G.compile C).out 0
   isProbDist_out r := (G.compile C).isProbDist_out _
   isProbDist_ideal := (G.compile C).isProbDist_out 0
   out_empty r := by
-    have h0 : r.1 = 0 := funext fun x => r.2.1 x (notMem_empty x)
-    change (G.compile C).out (effFaultE acc ecAcc r.1) = (G.compile C).out 0
+    have h0 : r.val = 0 := funext fun x => r.property.1 x (notMem_empty x)
+    change (G.compile C).out (effFaultE acc ecAcc r.val) = (G.compile C).out 0
     rw [h0, effFaultE_zero]
     rfl
 
@@ -330,7 +330,8 @@ def IsNext (L : C.Loc) (j : Fin (C.frag.op L).kind.outArity) (L' : C.Loc) : Prop
 `Φ`, and, for an error correction, a next location exists on its block. -/
 def SiteEx (Φ : Finset (G.SelLocE C m sel)) : G.EncLoc C → Prop
   | ⟨L, .inl _⟩ => ∃ h : (C.frag.op L).kind.IsPrep, ∀ i, ∃ g, attE G C m sel ⟨L, .inl g⟩ h i ∈ Φ
-  | ⟨L, .inr (j, _)⟩ => (∀ i, ∃ a : {e // sel e}, attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2 i ∈ Φ) ∧
+  | ⟨L, .inr (j, _)⟩ =>
+      (∀ i, ∃ a : {e // sel e}, attE G C m sel ⟨L, .inr (j, a.val)⟩ a.property i ∈ Φ) ∧
       ∃ L', IsNext L j L'
 
 /-- **The owner of the site of a location**: the preparation itself, or the next location on the
@@ -343,7 +344,7 @@ def Owns (L₁ : C.Loc) : G.EncLoc C → Prop
 def siteSlots : G.EncLoc C → Finset (G.EncLoc C)
   | ⟨L, .inl _⟩ => univ.image fun g => ⟨L, .inl g⟩
   | ⟨L, .inr (j, _)⟩ =>
-    (univ : Finset {e // sel e}).image fun a => (⟨L, .inr (j, a.1)⟩ : G.EncLoc C)
+    (univ : Finset {e // sel e}).image fun a => (⟨L, .inr (j, a.val)⟩ : G.EncLoc C)
 
 /-- Some attempt of the selected slot is faulty, or, at another location, the location is. -/
 def Hit (Φ : Finset (G.SelLocE C m sel)) (x : G.EncLoc C) : Prop :=
@@ -448,9 +449,10 @@ theorem exists_attempts_of_siteEx {Φ : Finset (G.SelLocE C m sel)} {x : G.EncLo
     exact hL'
   · obtain ⟨hex, -⟩ := h
     choose a ha using hex
-    refine ⟨fun i => attE G C m sel ⟨L, .inr (j, (a i).1)⟩ (a i).2 i, ha,
+    refine ⟨fun i => attE G C m sel ⟨L, .inr (j, (a i).val)⟩ (a i).property i, ha,
       fun i => attIdx_attE _ _ _, fun i L' hL' => ?_⟩
-    have := selProjE_attE (G := G) (C := C) (m := m) (sel := sel) ⟨L, .inr (j, (a i).1)⟩ (a i).2 i
+    have := selProjE_attE (G := G) (C := C) (m := m) (sel := sel)
+      ⟨L, .inr (j, (a i).val)⟩ (a i).property i
     rw [this]
     exact hL'
 
@@ -464,7 +466,7 @@ theorem siteSlots_spec {Φ : Finset (G.SelLocE C m sel)} {x : G.EncLoc C}
   · obtain ⟨g', -, rfl⟩ := mem_image.1 hz
     exact ⟨hs, h, fun L' hL' => hL'⟩
   · obtain ⟨a, -, rfl⟩ := mem_image.1 hz
-    exact ⟨a.2, h, fun L' hL' => hL'⟩
+    exact ⟨a.property, h, fun L' hL' => hL'⟩
 
 theorem card_siteSlots {x : G.EncLoc C} : #(siteSlots (sel := sel) x) =
     match x with
@@ -530,19 +532,19 @@ Section 13.1 and Section 14.5.2). -/
 theorem siteEx_of_not_ecSlotAcc (hacc0 : ecAcc 0 = true)
     {Φ : Finset (G.SelLocE C m sel)} {F : G.SelLocE C m sel → Symp (G.EncQ C) F2}
     (hF : ∀ x ∉ Φ, F x = 0) {L : C.Loc} {j : Fin (C.frag.op L).kind.outArity}
-    (h : ¬ ECSlotAcc ecAcc L j fun a => F (attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2
+    (h : ¬ ECSlotAcc ecAcc L j fun a => F (attE G C m sel ⟨L, .inr (j, a.val)⟩ a.property
       (PrepGadget.select (ECSlotAcc ecAcc L j)
-        fun i a => F (attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2 i)))) :
-    ∀ i, ∃ a : {e // sel e}, attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2 i ∈ Φ := by
+        fun i a => F (attE G C m sel ⟨L, .inr (j, a.val)⟩ a.property i)))) :
+    ∀ i, ∃ a : {e // sel e}, attE G C m sel ⟨L, .inr (j, a.val)⟩ a.property i ∈ Φ := by
   intro i
   rcases PrepGadget.acc_select_or (ECSlotAcc ecAcc L j)
-    (fun i a => F (attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2 i)) with ha | ha
+    (fun i a => F (attE G C m sel ⟨L, .inr (j, a.val)⟩ a.property i)) with ha | ha
   · exact absurd ha h
   · by_contra hj
     simp only [not_exists] at hj
     apply ha i
     have hz : (fun a : {e // sel e} =>
-        Symp.comap (G.embEC C L j) (F (attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2 i))) = 0 := by
+        Symp.comap (G.embEC C L j) (F (attE G C m sel ⟨L, .inr (j, a.val)⟩ a.property i))) = 0 := by
       funext a
       rw [hF _ (hj a), map_zero]
       rfl
@@ -553,7 +555,7 @@ theorem siteEx_of_not_ecSlotAcc (hacc0 : ecAcc 0 = true)
 used attempt. -/
 theorem branchAcc_effFaultE {F : G.SelLocE C m sel → Symp (G.EncQ C) F2} {L : C.Loc}
     (hp : (C.frag.op L).kind.IsPrep) (φ : (G.gate (C.frag.op L).kind).Branch)
-    (hφ : φ.1 = gateFaults (effFaultE acc ecAcc F) L) :
+    (hφ : φ.val = gateFaults (effFaultE acc ecAcc F) L) :
     G.BranchAcc acc _ φ ↔ SlotAcc acc ⟨L, hp⟩ fun g => F (attE G C m sel ⟨L, .inl g⟩ hp
       (PrepGadget.select (SlotAcc acc ⟨L, hp⟩)
         fun i g => F (attE G C m sel ⟨L, .inl g⟩ hp i))) := by
@@ -569,12 +571,12 @@ theorem branchAcc_effFaultE {F : G.SelLocE C m sel → Symp (G.EncQ C) F2} {L : 
 those of the used attempt. -/
 theorem ecFaults_effFaultE (F : G.SelLocE C m sel → Symp (G.EncQ C) F2) (L : C.Loc)
     (j : Fin (C.frag.op L).kind.outArity) :
-    (fun a : {e // sel e} => ecFaults (effFaultE acc ecAcc F) L j a.1) = fun a =>
-      Symp.comap (G.embEC C L j) (F (attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2
+    (fun a : {e // sel e} => ecFaults (effFaultE acc ecAcc F) L j a.val) = fun a =>
+      Symp.comap (G.embEC C L j) (F (attE G C m sel ⟨L, .inr (j, a.val)⟩ a.property
         (PrepGadget.select (ECSlotAcc ecAcc L j)
-          fun i a => F (attE G C m sel ⟨L, .inr (j, a.1)⟩ a.2 i)))) := by
+          fun i a => F (attE G C m sel ⟨L, .inr (j, a.val)⟩ a.property i)))) := by
   funext a
-  simp only [ecFaults, effFaultE, show IsSelSlot G C sel ⟨L, .inr (j, a.1)⟩ from a.2,
+  simp only [ecFaults, effFaultE, show IsSelSlot G C sel ⟨L, .inr (j, a.val)⟩ from a.property,
     ↓reduceDIte]
   rfl
 
@@ -716,25 +718,25 @@ theorem sim_selModelE (hsizeG : ∀ k, k.IsPrep → t + 1 ≤ Fintype.card (G.ga
     ∃ r' : (pauliModel C).Real (_root_.FT.truncBad (G.exRec C) t C.frag.order (selPathE Φ)),
       (pauliModel C).out r' = (G.selModelE C m Γ.ecSel Γ.acc Γ.ecAcc).out r := by
   have hS := Γ.cert.supportedIn_of Γ.tracked Γ.R Γ.Rec Γ.cert_R Γ.cert_Rec
-  have hadm : (G.compile C).frag.Adm (selPathE Φ) (effFaultE Γ.acc Γ.ecAcc r.1) :=
-    ⟨fun x hx => effFaultE_eq_zero_of_notMem Γ.acc Γ.ecAcc r.2.1 hx,
-      support_effFaultE Γ.acc Γ.ecAcc r.2.2⟩
+  have hadm : (G.compile C).frag.Adm (selPathE Φ) (effFaultE Γ.acc Γ.ecAcc r.val) :=
+    ⟨fun x hx => effFaultE_eq_zero_of_notMem Γ.acc Γ.ecAcc r.property.1 hx,
+      support_effFaultE Γ.acc Γ.ecAcc r.property.2⟩
   obtain ⟨F₀, v, hF₀, hv, hcov⟩ := hframe_of_isFTPostE Γ.isFTPostE Γ.dist Γ.frameLogical
     Γ.tracked hC (fun s hs => hS.recordsIdeal _ hC s hs) (selPathE Φ)
-    (effFaultE Γ.acc Γ.ecAcc r.1) hadm
+    (effFaultE Γ.acc Γ.ecAcc r.val) hadm
     (fun L hL hp => by
       rw [branchAcc_effFaultE Γ.acc Γ.ecAcc hp _ rfl]
       by_contra hna
-      have hex := siteEx_of_not_slotAcc Γ.acc Γ.acc_zero r.2.1 hp hna
+      have hex := siteEx_of_not_slotAcc Γ.acc Γ.acc_zero r.property.1 hp hna
       obtain ⟨g, -⟩ := hex 0
       exact hL (mem_truncBad_of_siteEx hsizeG hsizeE (x := ⟨L, .inl g⟩) hp ⟨hp, hex⟩ rfl))
     (fun L j ⟨L', hL', hq, hprev⟩ => by
-      change Γ.ecAcc (fun a => ecFaults (effFaultE Γ.acc Γ.ecAcc r.1) L j a.1) = true
+      change Γ.ecAcc (fun a => ecFaults (effFaultE Γ.acc Γ.ecAcc r.val) L j a.val) = true
       rw [ecFaults_effFaultE]
       by_contra hna
-      have hex := siteEx_of_not_ecSlotAcc Γ.ecAcc Γ.ecAcc_zero r.2.1 hna
+      have hex := siteEx_of_not_ecSlotAcc Γ.ecAcc Γ.ecAcc_zero r.property.1 hna
       obtain ⟨a, -⟩ := hex 0
-      exact hL' (mem_truncBad_of_siteEx hsizeG hsizeE (x := ⟨L, .inr (j, a.1)⟩) a.2
+      exact hL' (mem_truncBad_of_siteEx hsizeG hsizeE (x := ⟨L, .inr (j, a.val)⟩) a.property
         ⟨hex, L', hq, hprev⟩ ⟨hq, hprev⟩))
   exact ⟨⟨F₀, hF₀⟩, (Circ.out_eq_of_frame (G.decode C) (fun _ => rfl)
     ((Γ.cert.isLogical Γ.tracked).simRel hC).sum_decode_recLaw hv hcov).symm⟩

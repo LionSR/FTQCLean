@@ -59,7 +59,7 @@ theorem card_pair (n : ℕ) : Fintype.card (Pair n) = n.choose 2 := by
 
 /-- The phase polynomial `a z_i + b z_j + c z_i z_j` of one layer. -/
 def layerPhase (L : Layer n) (z : Fin n → F2) : F2 :=
-  L.2 ⬝ᵥ ![z L.1.1.1, z L.1.1.2, z L.1.1.1 * z L.1.1.2]
+  L.2 ⬝ᵥ ![z L.1.val.1, z L.1.val.2, z L.1.val.1 * z L.1.val.2]
 
 /-- The phase polynomial of `ℓ` layers. -/
 def sparsePhase {ℓ : ℕ} (Ls : Fin ℓ → Layer n) (z : Fin n → F2) : F2 :=
@@ -73,7 +73,7 @@ noncomputable def avgCollisionSparse (n ℓ : ℕ) : ℝ :=
 
 /-- The bit columns of the pair `p` in the quadruple `Z` are orthogonal. -/
 def ColOrth (Z : Fin 4 → Fin n → F2) (p : Pair n) : Prop :=
-  ∑ i, Z i p.1.1 * Z i p.1.2 = 0
+  ∑ i, Z i p.val.1 * Z i p.val.2 = 0
 
 instance (Z : Fin 4 → Fin n → F2) : DecidablePred (ColOrth Z) := fun p => by
   unfold ColOrth; infer_instance
@@ -133,8 +133,8 @@ theorem sum_sgn_layerPhase {Z : Fin 4 → Fin n → F2} (hZ : ∑ i, Z i = 0) :
     ∑ L : Layer n, sgn (∑ i, layerPhase L (Z i)) = 8 * good Z := by
   have hcol : ∀ k, ∑ i, Z i k = 0 := fun k => by
     simpa [Finset.sum_apply] using congrFun hZ k
-  have hvec : ∀ p : Pair n, ∑ i, ![Z i p.1.1, Z i p.1.2, Z i p.1.1 * Z i p.1.2] =
-      ![∑ i, Z i p.1.1, ∑ i, Z i p.1.2, ∑ i, Z i p.1.1 * Z i p.1.2] := by
+  have hvec : ∀ p : Pair n, ∑ i, ![Z i p.val.1, Z i p.val.2, Z i p.val.1 * Z i p.val.2] =
+      ![∑ i, Z i p.val.1, ∑ i, Z i p.val.2, ∑ i, Z i p.val.1 * Z i p.val.2] := by
     intro p
     ext j; fin_cases j <;> simp [Finset.sum_apply]
   rw [Fintype.sum_prod_type]
@@ -178,7 +178,8 @@ def cls (u : Fin 4 → F2) : Fin 4 :=
 
 /-- The `PQ`-weight of a string `S`: the number of pairs `i < j` with `S_i ≠ S_j` both
 non-identity (arXiv:2404.19005, proof of `lem:ac`, `pqw`). -/
-def pqw (S : Fin n → Fin 4) : ℕ := #{p : Pair n | S p.1.1 ≠ 0 ∧ S p.1.2 ≠ 0 ∧ S p.1.1 ≠ S p.1.2}
+def pqw (S : Fin n → Fin 4) : ℕ :=
+  #{p : Pair n | S p.val.1 ≠ 0 ∧ S p.val.2 ≠ 0 ∧ S p.val.1 ≠ S p.val.2}
 
 private theorem orth_iff_cls : ∀ u v : Fin 4 → F2, Ev u → Ev v →
     (Orth u v ↔ ¬ (cls u ≠ 0 ∧ cls v ≠ 0 ∧ cls u ≠ cls v)) := by decide
@@ -192,7 +193,7 @@ theorem good_add_pqw {Z : Fin 4 → Fin n → F2} (hZ : ∀ k, Ev fun i => Z i k
     (s := univ) (fun p : Pair n => ColOrth Z p)]
   congr 1
   refine congrArg Finset.card (Finset.filter_congr fun p _ => ?_)
-  have := orth_iff_cls _ _ (hZ p.1.1) (hZ p.1.2)
+  have := orth_iff_cls _ _ (hZ p.val.1) (hZ p.val.2)
   simp only [Orth] at this
   simp only [ColOrth, this, not_not]
 
@@ -288,7 +289,7 @@ theorem three_sub_le_two_pow_mul_avgCollisionSparse (ℓ : ℕ) (hn : 2 ≤ n) :
         rw [good, ← Finset.card_univ]
         congr 1
         refine Finset.filter_true_of_mem fun p _ => ?_
-        have := congrFun hG.2 (p.1.1, p.1.2)
+        have := congrFun hG.2 (p.val.1, p.val.2)
         simpa [ColOrth, Finset.sum_apply, quad] using this
       simp [hG, hG.1, hgood, hP.ne']
     · simp only [hG, ↓reduceIte]

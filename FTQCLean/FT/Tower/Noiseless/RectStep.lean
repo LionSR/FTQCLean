@@ -304,7 +304,7 @@ theorem rect_step (L : C.Loc) (f : C.Q → Symp G.B F2) (x : G.RectLoc (C.frag.o
   set mid := G.track _ (gatherFrame fun j => f ((C.frag.op L).qubit j)) (fun y => x (.inl y))
   have hEmpty : (C.frag.op L).kind.IsMeas → ∀ j : Fin (C.frag.op L).kind.outArity, False :=
     fun hm j => by
-      have := j.2
+      have := j.isLt
       have h0 := Kind.outArity_of_isMeas hm
       omega
   obtain ⟨D2, ω2, h2, hsub2, hnew2, hval2, hoff2⟩ := H.ec_steps L x mid
@@ -334,7 +334,7 @@ theorem rect_step (L : C.Loc) (f : C.Q → Symp G.B F2) (x : G.RectLoc (C.frag.o
     · rw [hoff2 _ fun j _ => (hEmpty hm j).elim, hon1, ite_eq_left hm, ite_eq_left hm]
     · have hi : i.val < (C.frag.op L).kind.outArity := by
         rw [Kind.outArity_of_not_isMeas hm]
-        exact i.2
+        exact i.isLt
       have hq : ecQubit C L ⟨i.val, hi⟩ = (C.frag.op L).qubit i := rfl
       rw [← hq, hval2 _ (List.mem_finRange _), ite_eq_right hm, hq, frameStep_fst_qubit,
         dite_eq_left hi]

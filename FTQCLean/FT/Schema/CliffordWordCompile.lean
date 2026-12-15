@@ -240,7 +240,7 @@ tensored with the identity on the spare blocks. -/
 theorem blockGate_castAdd (d : Fin Bd) (U : Matrix (K → F2) (K → F2) ℂ) :
     blockGate (Fin.castAdd 2 d) U = regTensor (blockGate d U) 1 := by
   ext u v
-  rw [blockGate_apply, regTensor_apply, blockGate_apply, one_apply]
+  rw [blockGate_apply, regTensor_apply, blockGate_apply, Matrix.one_apply]
   have key : (∀ p : Fin (Bd + 2) × K, p.1 ≠ Fin.castAdd 2 d → u p = v p) ↔
       (∀ p : Fin Bd × K, p.1 ≠ d → u (Fin.castAdd 2 p.1, p.2) = v (Fin.castAdd 2 p.1, p.2)) ∧
         ((fun p : Fin 2 × K => u (Fin.natAdd Bd p.1, p.2)) =
@@ -279,7 +279,7 @@ theorem permMat_linkEquiv_castAdd (a b : Fin Bd) :
         (SingleShotBlocks.TeleChain.linkEquiv (K := K) (Fin.castAdd 2 a, Fin.castAdd 2 b)) =
       regTensor (LogicalTeleport.permMat (SingleShotBlocks.TeleChain.linkEquiv (a, b))) 1 := by
   ext u v
-  simp only [regTensor_apply, LogicalTeleport.permMat, of_apply, one_apply]
+  simp only [regTensor_apply, LogicalTeleport.permMat, of_apply, Matrix.one_apply]
   have hd : ∀ i q, SingleShotBlocks.TeleChain.linkEquiv (K := K)
       (Fin.castAdd 2 a, Fin.castAdd 2 b) v (Fin.castAdd 2 i, q) =
       SingleShotBlocks.TeleChain.linkEquiv (a, b) (fun p => v (Fin.castAdd 2 p.1, p.2)) (i, q) := by
@@ -322,7 +322,7 @@ the spare blocks. -/
 theorem regTensor_one_one : regTensor (1 : Matrix (Fin Bd × K → F2) (Fin Bd × K → F2) ℂ)
     (1 : Matrix (Fin 2 × K → F2) (Fin 2 × K → F2) ℂ) = 1 := by
   ext u v
-  rw [regTensor_apply, one_apply, one_apply, one_apply]
+  rw [regTensor_apply, Matrix.one_apply, Matrix.one_apply, Matrix.one_apply]
   by_cases h : u = v
   · subst h
     simp

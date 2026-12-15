@@ -116,7 +116,7 @@ theorem IsSelfDual.exists_logicalVec {C : CSSCode ι} (hSD : C.IsSelfDual)
     have := hSD.finrank_dual
     rw [← h, hk] at this
     omega
-  obtain ⟨e, he, he'⟩ := IsConcreteLE.exists_of_lt hlt
+  obtain ⟨e, he, he'⟩ := exists_mem_notMem_of_lt hlt
   exact ⟨e, he, he', hSD.dotProduct_self_eq_one hk he he'⟩
 
 /-- The logical frame `X̄ = X^e`, `Z̄ = Z^e` of a self-dual CSS code with one logical qubit, for

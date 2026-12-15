@@ -287,7 +287,7 @@ theorem sum_wt (L : C.Loc) (f : C.Q → Symp G.toGadgets.B F2) (b : μ → F2)
     rw [Sum.elim_comp_inl_inr]
   by_cases hm : (C.frag.op L).kind.IsMeas
   · have hE : ∀ j : Fin (C.frag.op L).kind.outArity, False := fun j => by
-      have := j.2
+      have := j.isLt
       have h0 := Kind.outArity_of_isMeas hm
       omega
     have : IsEmpty (Fin (C.frag.op L).kind.outArity × G.toGadgets.ec.Loc) := ⟨fun p => hE p.1⟩

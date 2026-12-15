@@ -102,8 +102,8 @@ theorem meas_of_decoder (V : Submodule F2 (Symp G.B F2)) (t : ℕ) (k : Kind)
     (hrs : r + (G.measGadget k).faults φ ≤ t) :
     (G.measGadget k).outcome 0 e φ = G.readout k l 0 := by
   set j : Fin k.arity := ⟨0, k.arity_pos⟩
-  change r + (G.gate k).nFaults φ.1 ≤ t at hrs
-  change G.readout k 0 (0 + (G.gate k).flipIn (extendInl e) φ.1) = G.readout k l 0
+  change r + (G.gate k).nFaults φ.val ≤ t at hrs
+  change G.readout k 0 (0 + (G.gate k).flipIn (extendInl e) φ.val) = G.readout k l 0
   obtain ⟨f, hf, hm⟩ := hd
   rw [zero_add, Frag.flipIn_split, hread, hread, map_add, hflip, blockFrame_zero,
     map_zero, add_zero, map_zero, zero_add]
@@ -111,10 +111,11 @@ theorem meas_of_decoder (V : Submodule F2 (Symp G.B F2)) (t : ℕ) (k : Kind)
   have he : blockFrame e j =
       blockFrame (e + f + l) j + blockFrame l j + blockFrame f j := by
     simp only [blockFrame_add]; f2_abel
-  have hs : hammingNorm (str ((G.gate k).flipIn 0 φ.1)) ≤ (G.gate k).nFaults φ.1 :=
+  have hs : hammingNorm (str ((G.gate k).flipIn 0 φ.val)) ≤ (G.gate k).nFaults φ.val :=
     (G.gate k).additive_of_single (str.comp (G.gate k).faultFlipHom) (fun r a => hammingNorm a ≤ r)
-      (by simp) (fun r s a b ha hb => (hammingNorm_add_le a b).trans (add_le_add ha hb)) h1 φ.1 φ.2
-  have hsmall : hammingNorm (part (blockFrame f j) + str ((G.gate k).flipIn 0 φ.1)) ≤ t :=
+      (by simp) (fun r s a b ha hb => (hammingNorm_add_le a b).trans (add_le_add ha hb))
+      h1 φ.val φ.property
+  have hsmall : hammingNorm (part (blockFrame f j) + str ((G.gate k).flipIn 0 φ.val)) ≤ t :=
     (hammingNorm_add_le _ _).trans (by
       have := (hpart _).trans ((weight_blockFrame_le f j).trans hf)
       omega)

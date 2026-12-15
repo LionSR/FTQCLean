@@ -107,10 +107,10 @@ private theorem exists_pair_of_two_le (hs : B.IsSymm) (hn : B.Nondegenerate)
     exact h ⟨w, hw⟩
   have hvu : B v₀ u = 0 := hu v₀ (mem_span_singleton_self v₀)
   have huv : B u v₀ = 0 := by rw [← hs.eq]; exact hvu
-  have hvw : B v₀ w = 0 := w.2 v₀ (mem_span_singleton_self v₀)
+  have hvw : B v₀ w = 0 := w.property v₀ (mem_span_singleton_self v₀)
   have hwv : B w v₀ = 0 := by rw [← hs.eq]; exact hvw
   have huu : B u u = 0 := hW' u hu
-  have hww : B w w = 0 := hW' w w.2
+  have hww : B w w = 0 := hW' w w.property
   have huw : B u w = 1 := F2.eq_one_of_ne_zero hw
   refine ⟨v₀ + u, ?_, v₀ + w, ?_, ?_⟩
   · simp only [map_add, LinearMap.add_apply, hv₀1, hvu, huv, huu, add_zero]
@@ -161,9 +161,9 @@ theorem exists_orthonormal_of_not_isAlt (hs : B.IsSymm) (hn : B.Nondegenerate)
       refine ⟨Fin.cons v fun i => (e' i : V), fun i j => ?_⟩
       refine Fin.cases ?_ (fun i => ?_) i <;> refine Fin.cases ?_ (fun j => ?_) j
       · simp [hv]
-      · simp [horth _ (e' j).2, (Fin.succ_ne_zero j).symm]
+      · simp [horth _ (e' j).property, (Fin.succ_ne_zero j).symm]
       · rw [Fin.cons_succ, Fin.cons_zero, ← hs.eq]
-        simp [horth _ (e' i).2, Fin.succ_ne_zero i]
+        simp [horth _ (e' i).property, Fin.succ_ne_zero i]
       · simpa [Fin.succ_inj] using he' i j
 
 end LinearMap.BilinForm
@@ -225,8 +225,8 @@ theorem exists_orthonormal_of_isWeaklySelfDual (S : LinearCode F2 ι) (h : S.IsW
       rw [← hsup] at hv
       obtain ⟨s, hs, w, hw, rfl⟩ := Submodule.mem_sup.1 hv
       rw [add_dotProduct, hx ⟨w, hw⟩, add_zero]
-      exact LinearCode.mem_dual.1 x.2.2 s hs
-    have hx' : (x : ι → F2) ∈ S ⊓ W := ⟨hxS, x.2⟩
+      exact LinearCode.mem_dual.1 x.property.2 s hs
+    have hx' : (x : ι → F2) ∈ S ⊓ W := ⟨hxS, x.property⟩
     rw [hinf] at hx'
     exact Subtype.ext ((Submodule.mem_bot F2).1 hx')
   have hs : B.IsSymm := ⟨fun x y => by rw [hB, hB, dotProduct_comm]⟩
@@ -246,7 +246,7 @@ theorem exists_orthonormal_of_isWeaklySelfDual (S : LinearCode F2 ι) (h : S.IsW
     simp
   obtain ⟨e, he⟩ := LinearMap.BilinForm.exists_orthonormal_of_not_isAlt hs hn ha
   let σ : κ ≃ Fin (finrank F2 W) := Fintype.equivFinOfCardEq (hκ.trans hdim.symm)
-  refine ⟨fun k => (e (σ k) : ι → F2), fun k => (e (σ k)).2.2, fun k k' => ?_⟩
+  refine ⟨fun k => (e (σ k) : ι → F2), fun k => (e (σ k)).property.2, fun k k' => ?_⟩
   rw [← hB, he]
   simp only [σ.injective.eq_iff]
 

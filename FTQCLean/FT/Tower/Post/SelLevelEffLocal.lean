@@ -55,7 +55,7 @@ theorem fst_eq_of_siteOf_eq {C : Circ Out} {w w' : G.EncLoc C}
 /-- **The effective fault acts on the qubits of its locations**, when every fault of the model
 does. -/
 theorem support_effT {k : ℕ} {C : Circ Out} (F : G.SLoc R m k C → Symp (G.compile^[k] C).Q F2)
-    (hF : ∀ y, Symp.support (F y) ⊆ ((G.compile^[k] C).frag.op y.1.1).support)
+    (hF : ∀ y, Symp.support (F y) ⊆ ((G.compile^[k] C).frag.op y.val.1).support)
     (z : (G.compile^[k] C).Loc) :
     Symp.support (effT G R m k C F z) ⊆ ((G.compile^[k] C).frag.op z).support := by
   obtain ⟨y, hy, he⟩ := exists_effT_eq k C F z
@@ -65,9 +65,9 @@ theorem support_effT {k : ℕ} {C : Circ Out} (F : G.SLoc R m k C → Symp (G.co
 /-- The placed attempt acts on the qubits of its locations. -/
 theorem support_placeAt {k : ℕ} {C : Circ Out}
     (F : G.SLoc R m (k + 1) C → Symp (G.compile^[k + 1] C).Q F2)
-    (hF : ∀ y, Symp.support (F y) ⊆ ((G.compile^[k + 1] C).frag.op y.1.1).support)
+    (hF : ∀ y, Symp.support (F y) ⊆ ((G.compile^[k + 1] C).frag.op y.val.1).support)
     (s : Site C) (b : Fin (m + 1)) (y : G.SLoc R m k (G.compile C)) :
-    Symp.support (placeAt F s b y) ⊆ ((G.compile^[k] (G.compile C)).frag.op y.1.1).support :=
+    Symp.support (placeAt F s b y) ⊆ ((G.compile^[k] (G.compile C)).frag.op y.val.1).support :=
   hF _
 
 /-- The used attempts placed at every site act on the qubits of their locations. -/
@@ -75,9 +75,9 @@ theorem support_placeUsed {k : ℕ} {C : Circ Out}
     (T : (G.SLoc R m k (G.compile C) → Symp (G.compile^[k] (G.compile C)).Q F2) →
       (G.compile^[k] (G.compile C)).Loc → Symp (G.compile^[k] (G.compile C)).Q F2)
     (F : G.SLoc R m (k + 1) C → Symp (G.compile^[k + 1] C).Q F2)
-    (hF : ∀ y, Symp.support (F y) ⊆ ((G.compile^[k + 1] C).frag.op y.1.1).support)
+    (hF : ∀ y, Symp.support (F y) ⊆ ((G.compile^[k + 1] C).frag.op y.val.1).support)
     (y : G.SLoc R m k (G.compile C)) :
-    Symp.support (placeUsed T F y) ⊆ ((G.compile^[k] (G.compile C)).frag.op y.1.1).support :=
+    Symp.support (placeUsed T F y) ⊆ ((G.compile^[k] (G.compile C)).frag.op y.val.1).support :=
   hF _
 
 variable (G R m) in
@@ -93,9 +93,9 @@ theorem effT_congr (hG : G.IsWellFormed)
     (hfirst : G.ec.order.Pairwise fun e e' => R.sel e' → R.sel e) :
     ∀ (d : ℕ) (C : Circ Out), C.frag.WellFormed → ∀ (U : Set C.Loc)
       (F F' : G.SLoc R m d C → Symp (G.compile^[d] C).Q F2),
-      (∀ y, Symp.support (F y) ⊆ ((G.compile^[d] C).frag.op y.1.1).support) →
-      (∀ y, Symp.support (F' y) ⊆ ((G.compile^[d] C).frag.op y.1.1).support) →
-      (∀ y, topLoc G d C y.1.1 ∈ U → F y = F' y) →
+      (∀ y, Symp.support (F y) ⊆ ((G.compile^[d] C).frag.op y.val.1).support) →
+      (∀ y, Symp.support (F' y) ⊆ ((G.compile^[d] C).frag.op y.val.1).support) →
+      (∀ y, topLoc G d C y.val.1 ∈ U → F y = F' y) →
       ∀ z, topLoc G d C z ∈ U → effT G R m d C F z = effT G R m d C F' z
   | 0, _, _, _, _, _, _, _, h, z, hz => h ⟨(z, Fin.elim0), trivial⟩ hz
   | d + 1, C, hC, U, F, F', hF, hF', h, z, hz => by
@@ -113,7 +113,7 @@ theorem effT_congr (hG : G.IsWellFormed)
       refine effT_congr hG hanc hfirst d (G.compile C) hC' {w' | siteOf G C w' = siteOf G C w}
         _ _ (support_placeAt F hF _ b) (support_placeAt F' hF' _ b) (fun y hy => ?_) z' hz'
       refine h _ ?_
-      change (topLoc G d (G.compile C) y.1.1).1 ∈ U
+      change (topLoc G d (G.compile C) y.val.1).1 ∈ U
       rw [fst_eq_of_siteOf_eq G hy]
       exact hw
     refine effT_congr hG hanc hfirst d (G.compile C) hC' {w | w.1 ∈ U} _ _

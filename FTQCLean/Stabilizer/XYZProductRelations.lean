@@ -55,7 +55,7 @@ variable (H₁ : Matrix m₁ n₁ F2) (H₂ : Matrix m₂ n₂ F2) (H₃ : Matri
 generators it selects. Its kernel is the space of relations among the generators. -/
 noncomputable def genMap :
     (Check m₁ n₁ m₂ n₂ m₃ n₃ → F2) →ₗ[F2] Symp (Qubit m₁ n₁ m₂ n₂ m₃ n₃) F2 :=
-  Fintype.linearCombination F2 fun c : Check m₁ n₁ m₂ n₂ m₃ n₃ => gen H₁ H₂ H₃ c.1
+  Fintype.linearCombination F2 fun c : Check m₁ n₁ m₂ n₂ m₃ n₃ => gen H₁ H₂ H₃ c.val
 
 /-- The range of the generator map is the span of the generators (review §4.6, L617–620). -/
 theorem range_genMap :

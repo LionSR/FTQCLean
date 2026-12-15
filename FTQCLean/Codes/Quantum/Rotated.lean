@@ -110,13 +110,13 @@ variable (L) in
 /-- The check matrix of a family of faces: the face `f` checks the qubits at its corners
 (Trivedi, NAT3045 (2026), Part 2, §5.6). -/
 def faceCheck (p : Face L → Prop) : Matrix {f // p f} (Fin L × Fin L) F2 :=
-  Matrix.of fun f v ↦ openRepCheck L v.1 f.1.1 * openRepCheck L v.2 f.1.2
+  Matrix.of fun f v ↦ openRepCheck L v.1 f.val.1 * openRepCheck L v.2 f.val.2
 
 /-- The syndrome of a product word `u(x) w(y)` at a face is the product of the two
 one-dimensional syndromes. Used for Trivedi, NAT3045 (2026), Part 2, §5.6. -/
 theorem faceCheck_mulVec_mul (p : Face L → Prop) (u w : Fin L → F2) (f : {f // p f}) :
     (faceCheck L p *ᵥ fun v ↦ u v.1 * w v.2) f =
-      (∑ x, openRepCheck L x f.1.1 * u x) * ∑ y, openRepCheck L y f.1.2 * w y := by
+      (∑ x, openRepCheck L x f.val.1 * u x) * ∑ y, openRepCheck L y f.val.2 * w y := by
   simp only [faceCheck, Matrix.mulVec, dotProduct, Matrix.of_apply, Fintype.sum_prod_type,
     Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_
@@ -197,7 +197,7 @@ private theorem openRepCheck_eq_one {x : Fin L} {a : Fin (L + 1)}
   rw [openRepCheck_apply, ite_eq_left h]
 
 private theorem val_ne_of_ne {p : Face L → Prop} {f g : {f // p f}} (h : g ≠ f) :
-    g.1.1.val ≠ f.1.1.val ∨ g.1.2.val ≠ f.1.2.val := by
+    g.val.1.val ≠ f.val.1.val ∨ g.val.2.val ≠ f.val.2.val := by
   by_contra h'
   push Not at h'
   exact h (Subtype.ext (Prod.ext (Fin.ext h'.1) (Fin.ext h'.2)))
@@ -209,23 +209,23 @@ theorem linearIndependent_faceCheck_even (p : Face L → Prop)
     LinearIndependent F2 (faceCheck L p).row := by
   have := Fintype.ofFinite {f // p f}
   refine linearIndependent_row_of_triangular _
-    (fun f ↦ (⟨f.1.1.val - 1, by have := hp _ f.2; omega⟩,
-      ⟨f.1.2.val - 1, by have := hp _ f.2; have := f.1.2.isLt; omega⟩))
-    (fun f ↦ 2 * (2 * L + 2 - f.1.1.val - f.1.2.val) + min f.1.2.val 1) ?_ ?_
+    (fun f ↦ (⟨f.val.1.val - 1, by have := hp _ f.property; omega⟩,
+      ⟨f.val.2.val - 1, by have := hp _ f.property; have := f.val.2.isLt; omega⟩))
+    (fun f ↦ 2 * (2 * L + 2 - f.val.1.val - f.val.2.val) + min f.val.2.val 1) ?_ ?_
   · intro f
-    have := hp _ f.2
+    have := hp _ f.property
     simp only [faceCheck, Matrix.of_apply]
     rw [openRepCheck_eq_one (by simp only; omega), openRepCheck_eq_one (by simp only; omega),
       mul_one]
   · intro f g hgf hne
-    have hf := hp _ f.2
-    have hg := hp _ g.2
+    have hf := hp _ f.property
+    have hg := hp _ g.property
     have hne' := val_ne_of_ne hgf
     simp only [faceCheck, Matrix.of_apply] at hne
     have h1 := openRepCheck_ne_zero (left_ne_zero_of_mul hne)
     have h2 := openRepCheck_ne_zero (right_ne_zero_of_mul hne)
-    have := f.1.2.isLt
-    have := g.1.2.isLt
+    have := f.val.2.isLt
+    have := g.val.2.isLt
     simp only at h1 h2
     omega
 
@@ -236,23 +236,23 @@ theorem linearIndependent_faceCheck_odd (p : Face L → Prop)
     LinearIndependent F2 (faceCheck L p).row := by
   have := Fintype.ofFinite {f // p f}
   refine linearIndependent_row_of_triangular _
-    (fun f ↦ (⟨f.1.1.val - 1, by have := hp _ f.2; have := f.1.1.isLt; omega⟩,
-      ⟨f.1.2.val - 1, by have := hp _ f.2; omega⟩))
-    (fun f ↦ 2 * (2 * L + 2 - f.1.1.val - f.1.2.val) + min f.1.1.val 1) ?_ ?_
+    (fun f ↦ (⟨f.val.1.val - 1, by have := hp _ f.property; have := f.val.1.isLt; omega⟩,
+      ⟨f.val.2.val - 1, by have := hp _ f.property; omega⟩))
+    (fun f ↦ 2 * (2 * L + 2 - f.val.1.val - f.val.2.val) + min f.val.1.val 1) ?_ ?_
   · intro f
-    have := hp _ f.2
+    have := hp _ f.property
     simp only [faceCheck, Matrix.of_apply]
     rw [openRepCheck_eq_one (by simp only; omega), openRepCheck_eq_one (by simp only; omega),
       mul_one]
   · intro f g hgf hne
-    have hf := hp _ f.2
-    have hg := hp _ g.2
+    have hf := hp _ f.property
+    have hg := hp _ g.property
     have hne' := val_ne_of_ne hgf
     simp only [faceCheck, Matrix.of_apply] at hne
     have h1 := openRepCheck_ne_zero (left_ne_zero_of_mul hne)
     have h2 := openRepCheck_ne_zero (right_ne_zero_of_mul hne)
-    have := f.1.1.isLt
-    have := g.1.1.isLt
+    have := f.val.1.isLt
+    have := g.val.1.isLt
     simp only at h1 h2
     omega
 
@@ -417,7 +417,7 @@ by its weight. Used for Trivedi, NAT3045 (2026), Part 2, §5.6. -/
 private theorem xDistance_le_of_dotProduct_ne_zero {ι : Type*} [Fintype ι] (C : CSSCode ι)
     {x z : ι → F2} (hx : x ∈ C.C_Z.dual) (hz : z ∈ C.C_X.dual) (hxz : x ⬝ᵥ z ≠ 0) :
     C.xDistance ≤ hammingNorm x :=
-  iInf_le (fun y : {y : ι → F2 // y ∈ C.C_Z.dual ∧ y ∉ C.C_X} ↦ (hammingNorm y.1 : ℕ∞))
+  iInf_le (fun y : {y : ι → F2 // y ∈ C.C_Z.dual ∧ y ∉ C.C_X} ↦ (hammingNorm y.val : ℕ∞))
     ⟨x, hx, fun hX ↦ hxz (LinearCode.mem_dual.1 hz x hX)⟩
 
 private theorem one_le_xDistance {ι : Type*} [Fintype ι] (C : CSSCode ι) : 1 ≤ C.xDistance := by
@@ -458,7 +458,7 @@ private theorem faceCheck_mulVec_const_right (p : Face L → Prop)
   beta_reduce at h
   rw [h]
   simp only [mul_one]
-  rw [sum_openRepCheck_eq_zero _ (hp _ g.2).1 (hp _ g.2).2, mul_zero, Pi.zero_apply]
+  rw [sum_openRepCheck_eq_zero _ (hp _ g.property).1 (hp _ g.property).2, mul_zero, Pi.zero_apply]
 
 private theorem faceCheck_mulVec_const_left (p : Face L → Prop)
     (hp : ∀ f, p f → 0 < f.1.val ∧ f.1.val < L) (w : Fin L → F2) :
@@ -468,7 +468,7 @@ private theorem faceCheck_mulVec_const_left (p : Face L → Prop)
   beta_reduce at h
   rw [h]
   simp only [mul_one]
-  rw [sum_openRepCheck_eq_zero _ (hp _ f.2).1 (hp _ f.2).2, zero_mul, Pi.zero_apply]
+  rw [sum_openRepCheck_eq_zero _ (hp _ f.property).1 (hp _ f.property).2, zero_mul, Pi.zero_apply]
 
 private theorem dotProduct_lineInd (hL : 1 ≤ L) (u w : Fin L → F2) (hu : u ⟨0, hL⟩ = 1)
     (hw : w ⟨0, hL⟩ = 1) :
@@ -571,9 +571,9 @@ theorem distance_rotatedBulkCode (hL : 1 ≤ L) : (rotatedBulkCode L).toStabCode
     funext g
     rw [faceCheck_mulVec_mul, sum_openRepCheck_mul_lineInd hL,
       sum_openRepCheck_mul_lineInd hL, Pi.zero_apply]
-    obtain ⟨⟨hb0, hbL, hpar⟩, ha0, haL⟩ := g.2
-    by_cases ha : g.1.1.val ≤ 1
-    · rw [ite_eq_right (by omega : ¬ g.1.2.val ≤ 1), mul_zero]
+    obtain ⟨⟨hb0, hbL, hpar⟩, ha0, haL⟩ := g.property
+    by_cases ha : g.val.1.val ≤ 1
+    · rw [ite_eq_right (by omega : ¬ g.val.2.val ≤ 1), mul_zero]
     · rw [ite_eq_right ha, zero_mul]
   have hxz := dotProduct_lineInd hL (fun _ ↦ 1) (lineInd L) rfl (by simp [lineInd])
   beta_reduce at hxz

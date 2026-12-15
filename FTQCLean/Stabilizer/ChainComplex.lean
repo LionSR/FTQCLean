@@ -136,7 +136,7 @@ noncomputable def cokerEquivOfCheckTranspose {κ ι : Type*} [Fintype κ] [Finty
     have h2 := LinearCode.finrank_ofCheck_add_rank Hᵀ
     rw [Matrix.rank_transpose] at h2
     rw [Module.finrank_fintype_fun_eq_card] at h1
-    change _ + H.rank = _ at h1
+    rw [Matrix.finrank_range_mulVecLin] at h1
     omega)
 
 namespace F2Complex
@@ -238,7 +238,7 @@ def ofCSS {ι : Type*} [Fintype ι] (D : CSSCode ι) : F2Complex D.C_Z ι D.C_X 
     (by
       ext x z
       simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, Matrix.zero_apply]
-      exact D.dotProduct_eq_zero x.2 z.2)
+      exact D.dotProduct_eq_zero x.property z.property)
 
 /-- Every CSS code is the CSS code of a complex (Trivedi, NAT3045 (2026), Part 2, remark after
 Definition 6.1). -/
@@ -413,7 +413,7 @@ private theorem finrank_compl_range {κ ι : Type*} [Fintype κ] [Fintype ι] (H
   have h2 := LinearCode.finrank_ofCheck_add_rank Hᵀ
   rw [Matrix.rank_transpose] at h2
   rw [Module.finrank_fintype_fun_eq_card] at h1
-  change _ + H.rank = _ at h1
+  rw [Matrix.finrank_range_mulVecLin] at h1
   omega
 
 /-- The map `(ker ∂_A ⊗ H₀^B) × (H₀^A ⊗ ker ∂_B) → C₁` of Theorem 6.6. -/

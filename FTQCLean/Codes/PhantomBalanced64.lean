@@ -99,7 +99,7 @@ theorem dual_C_Z_balancedQRM64 :
 
 theorem finrank_balancedCX : finrank F2 balancedCX = 32 := by
   have hli : LinearIndependent (ZMod 2)
-      (fun S : (balancedSets : Set (Finset (Fin (2 + 4)))) => reedMullerMonomial S.1) :=
+      (fun S : (balancedSets : Set (Finset (Fin (2 + 4)))) => reedMullerMonomial S.val) :=
     (linearIndependent_reedMullerMonomial (2 + 4)).comp _ Subtype.val_injective
   have h := finrank_span_eq_card hli
   rw [Set.range_comp' (fun S => reedMullerMonomial S) Subtype.val, Subtype.range_coe] at h
@@ -163,7 +163,7 @@ theorem xDistance_balancedQRM64 : balancedQRM64.xDistance = 8 := by
         exact ⟨by omega, zero_mem_qrmRetained 0⟩)
     have := iInf_le (fun x : {x : (Fin (2 + 4) → ZMod 2) → F2 //
       x ∈ balancedQRM64.C_Z.dual ∧ x ∉ balancedQRM64.C_X} =>
-        (hammingNorm x.1 : ℕ∞)) ⟨_, hmem, hnot⟩
+        (hammingNorm x.val : ℕ∞)) ⟨_, hmem, hnot⟩
     rwa [hammingNorm_qrmRetained (a := 2) 3 0] at this
   · have h8 : ((8 : ℕ) : ℕ∞) = 8 := rfl
     rw [← h8, le_xDistance_iff]
@@ -218,7 +218,7 @@ theorem zDistance_balancedQRM64 : balancedQRM64.zDistance = 8 := by
       exact one_ne_zero h0
     have := iInf_le (fun z : {z : (Fin (2 + 4) → ZMod 2) → F2 //
       z ∈ balancedQRM64.C_X.dual ∧ z ∉ balancedQRM64.C_Z} =>
-        (hammingNorm z.1 : ℕ∞)) ⟨_, hmem, hnot⟩
+        (hammingNorm z.val : ℕ∞)) ⟨_, hmem, hnot⟩
     have hw : hammingNorm z = 8 := by
       have h := hammingNorm_reedMullerMonomial (qrmComplement 2 4 0)
       rw [card_qrmComplement] at h

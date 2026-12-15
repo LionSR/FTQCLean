@@ -89,8 +89,8 @@ theorem finrank_code (hm : 1 ≤ m) : finrank (ZMod 2) (code m) = 2 := by
     Matrix.of fun p i ↦ if p = (i, ⟨0, hm⟩) then 1 else 0
   have h : generatorMatrix m * R = 1 := by
     ext i j
-    rw [mul_apply, Fintype.sum_eq_single (j, ⟨0, hm⟩) fun p hp ↦ by simp [R, hp]]
-    simp [generatorMatrix, R, one_apply, eq_comm]
+    rw [Matrix.mul_apply, Fintype.sum_eq_single (j, ⟨0, hm⟩) fun p hp ↦ by simp [R, hp]]
+    simp [generatorMatrix, R, Matrix.one_apply, eq_comm]
   rw [code, LinearCode.finrank_ofGenerator_of_mul_eq_one h, Fintype.card_fin]
 
 /-- **The doubled repetition code is a `[2m, 2, m]` code** for `m ≥ 1` (Trivedi, NAT3045 (2026),

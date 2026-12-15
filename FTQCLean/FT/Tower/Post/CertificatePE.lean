@@ -81,7 +81,7 @@ structure CertificatePE (t : ℕ) where
   ecAcc_zero : ecAcc 0 = true
   /-- **Postselected ECRP and ECCP** of error correction for `t` errors: on the branches whose
   verified ancillas are accepted (Gottesman, Definitions 10.16–10.18 with Section 13.1). -/
-  ec : (G.ecGadget.restrict fun φ => ecAcc fun a => φ.1 a.1).IsFTEC V t
+  ec : (G.ecGadget.restrict fun φ => ecAcc fun a => φ.val a.val).IsFTEC V t
   /-- The gate fragments are transversal. -/
   gate_transversal : ∀ k, ¬k.IsMeas → ¬k.IsPrep → (G.gate k).IsTransversal
   /-- The rules of the gates track no frame from a record. -/
@@ -138,7 +138,7 @@ namespace CertificatePE
 variable {G} {t : ℕ} (Γ : G.CertificatePE t)
 
 /-- The accepted branches of error correction: those whose verified ancillas are accepted. -/
-def AccE (φ : G.ec.Branch) : Prop := Γ.ecAcc (fun a => φ.1 a.1) = true
+def AccE (φ : G.ec.Branch) : Prop := Γ.ecAcc (fun a => φ.val a.val) = true
 
 /-- The gadgets of a postselected certificate are fault tolerant with postselected preparations
 and postselected error correction (Gottesman, Definitions 10.10–10.18 with Section 13.1). -/
@@ -178,7 +178,7 @@ structure ChecksPWE (D : Data) (C : CSSCode D.B) (t : ℕ) extends ChecksCoreW D
   /-- The fault-free ancillas are accepted. -/
   ecAcc_zero : ecAcc 0 = true
   /-- ECRP and ECCP of error correction for `t` errors on the accepted branches. -/
-  ec : ((gadgets D).ecGadget.restrict fun φ => ecAcc fun a => φ.1 a.1).IsFTEC
+  ec : ((gadgets D).ecGadget.restrict fun φ => ecAcc fun a => φ.val a.val).IsFTEC
     C.toStabCode.hat t
   /-- The acceptance rule of a preparation, on the flip of its record (Gottesman, Section 13.1). -/
   acc : (k : Kind) → (((gadgets D).gate k).Loc → F2) → Bool

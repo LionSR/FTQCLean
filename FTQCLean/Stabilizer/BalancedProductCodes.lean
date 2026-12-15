@@ -79,7 +79,7 @@ noncomputable def cosetCoord : (G ⧸ H) × H ≃ G where
   left_inv := by
     rintro ⟨v, g⟩
     have hv : (QuotientGroup.mk (v.out * g) : G ⧸ H) = v := by
-      rw [QuotientGroup.mk_mul_of_mem _ g.2, QuotientGroup.out_eq']
+      rw [QuotientGroup.mk_mul_of_mem _ g.property, QuotientGroup.out_eq']
     ext
     · exact hv
     · simp only
@@ -101,7 +101,7 @@ theorem mul_eq_out_mul_iff (u : G) (g η : H) (w : G ⧸ H) :
   constructor
   · intro h
     have hw : (QuotientGroup.mk u : G ⧸ H) = w := by
-      rw [← QuotientGroup.mk_mul_of_mem u g.2, h, QuotientGroup.mk_mul_of_mem _ η.2,
+      rw [← QuotientGroup.mk_mul_of_mem u g.property, h, QuotientGroup.mk_mul_of_mem _ η.property,
         QuotientGroup.out_eq']
     refine ⟨hw, ?_⟩
     rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, ← h, mul_inv_cancel_right]

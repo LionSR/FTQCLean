@@ -274,13 +274,13 @@ theorem tvDist_physAdaptLawG_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
           ((Pr.physSpec hs.1 d).towerRes (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω.1.1
             ω.1.2.2 ω.2) (Pr.suppliedRho Mg (σ b))))
         (fun l => (Pr.physSpec hs.1 d).faultOf ((Pr.physSpec hs.1 d).cellFault
-          (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω.1.1 ω.1.2.1) 0 l.1) o = 1) :
+          (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
     IsProbDist (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg (σ (χ o)))) (fun x z =>
       (fun k => (Pr.physSpec hs.1 d).pairFrameOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
           (bitPairVec x z) k,
-        fun m : fin => LogicalCSS.selPair (basb (χ o) m.1.2)
+        fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
           ((Pr.physSpec hs.1 d).pairLogicalOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
-            TeleChain.linkXZ (M (χ o)) (bitPairVec x z) m.1.2))) o) ∧
+            TeleChain.linkXZ (M (χ o)) (bitPairVec x z) m.val.2))) o) ∧
     tvDist
       ((Pr.physSpec hs.1 d).physAdaptLawG (ssfDecS H B) (ssfDecS₁ H)
         ((logRead H).prod (logReadZ H)) fin basb Γb sel (fun k => (Pr.prep k).X)
@@ -290,9 +290,9 @@ theorem tvDist_physAdaptLawG_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
       (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg (σ (χ o)))) (fun x z =>
         (fun k => (Pr.physSpec hs.1 d).pairFrameOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
             (bitPairVec x z) k,
-          fun m : fin => LogicalCSS.selPair (basb (χ o) m.1.2)
+          fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
             ((Pr.physSpec hs.1 d).pairLogicalOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
-              TeleChain.linkXZ (M (χ o)) (bitPairVec x z) m.1.2))) o) ≤ ε := by
+              TeleChain.linkXZ (M (χ o)) (bitPairVec x z) m.val.2))) o) ≤ ε := by
   have hd : (Pr.physSpec hs.1 d).DataLive :=
     (Pr.physSpec hs.1 d).dataLive_of_schedOcc fun k => (hs.2.1 k).1
   have hL : (Pr.physSpec hs.1 d).LinkLive :=
@@ -401,9 +401,9 @@ theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀
     (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ)
     (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (hq : Pr.MagicSupply Mg w κP) :
     IsProbDist (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg σ)) (fun x z =>
-      fun m : fin => LogicalCSS.selPair (χ o m.1.2)
+      fun m : fin => LogicalCSS.selPair (χ o m.val.2)
         ((Pr.physSpec hs.1 d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
-          TeleChain.linkXZ M (bitPairVec x z) m.1.2)) o) ∧
+          TeleChain.linkXZ M (bitPairVec x z) m.val.2)) o) ∧
     tvDist
       ((Pr.physSpec hs.1 d).physAdaptLawIn (ssfDecS H B) (ssfDecS₁ H) Pr.frame
         ((logRead H).prod (logReadZ H)) fin χ (fun k => (Pr.prep k).X) (fun _ => Pr.level)
@@ -411,9 +411,9 @@ theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀
         (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
         (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)))
       (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg σ)) (fun x z =>
-        fun m : fin => LogicalCSS.selPair (χ o m.1.2)
+        fun m : fin => LogicalCSS.selPair (χ o m.val.2)
           ((Pr.physSpec hs.1 d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
-            TeleChain.linkXZ M (bitPairVec x z) m.1.2)) o) ≤ ε :=
+            TeleChain.linkXZ M (bitPairVec x z) m.val.2)) o) ≤ ε :=
   (Pr.physSpec hs.1 d).tvDist_physAdaptLawIn_le_of_physAdaptLawG (ssfDecS H B) (ssfDecS₁ H)
     Pr.frame ((logRead H).prod (logReadZ H)) TeleChain.linkXZ M fin χ (fun k => (Pr.prep k).X)
     (fun _ => Pr.level) (Pr.suppliedRho Mg σ) _ _

@@ -57,7 +57,7 @@ open Classical in
 time order of their locations. -/
 def copyOrder (k : ℕ) (X : Circ Out) : List (G.SLoc R m k X) :=
   (G.compile^[k] X).frag.order.flatMap fun L =>
-    (univ.filter fun y : G.SLoc R m k X => y.1.1 = L).toList
+    (univ.filter fun y : G.SLoc R m k X => y.val.1 = L).toList
 
 theorem copyOrder_nodup (k : ℕ) (X : Circ Out) : (G.copyOrder m R k X).Nodup := by
   classical

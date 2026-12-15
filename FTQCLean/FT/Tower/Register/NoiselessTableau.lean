@@ -190,7 +190,7 @@ def colCurry (A : Matrix (T → F2) (P → μ → F2) ℂ) : Matrix (T → F2) (
 theorem mul_colCurry (M : Matrix (T → F2) (T → F2) ℂ) (A : Matrix (T → F2) (P → μ → F2) ℂ) :
     M * colCurry A = colCurry (M * A) := by
   ext z x
-  simp only [mul_apply, colCurry]
+  simp only [Matrix.mul_apply, colCurry]
 
 theorem colCurry_ne_zero {A : Matrix (T → F2) (P → μ → F2) ℂ} (h : A ≠ 0) : colCurry A ≠ 0 := by
   intro h0

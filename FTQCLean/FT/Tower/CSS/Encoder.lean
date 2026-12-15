@@ -135,13 +135,13 @@ theorem encV_isometry (hL : L ∉ C.C_X) : (encV C L)ᴴ * encV C L = 1 := by
       · have hw : w ≠ w' := fun e => h2 (e ▸ h1)
         simp [h1, h2, hw]
     · simp [h1]
-  simp only [mul_apply, conjTranspose_apply, key]
+  simp only [Matrix.mul_apply, conjTranspose_apply, key]
   rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
   by_cases hw : w = w'
   · subst hw
-    simp only [and_true, card_coset, star_encNorm_mul, one_apply_eq]
+    simp only [and_true, card_coset, star_encNorm_mul, Matrix.one_apply_eq]
     exact mul_inv_cancel₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne')
-  · simp [hw, one_apply_ne hw]
+  · simp [hw, Matrix.one_apply_ne hw]
 
 /-- **The encoders are isometries**: `(P_f V)ᴴ (P_f V) = 1`. -/
 theorem enc_isometry (hL : L ∉ C.C_X) (f : Symp B F2) : (enc C L f)ᴴ * enc C L f = 1 :=

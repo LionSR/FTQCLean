@@ -455,7 +455,7 @@ noncomputable def readFin (T : ℕ) :
 each in the basis of its block, by `readFin` is reading the points themselves (`readOut`). -/
 theorem readFin_selPair (T : ℕ) (fb : Fin B → Bool)
     (R : Fin B → Symp (cssLogPiv (hgpEngineCode H)) F2) :
-    readFin hB T (fun m => LogicalCSS.selPair (fb m.1.2) (logReadEquiv H (R m.1.2))) =
+    readFin hB T (fun m => LogicalCSS.selPair (fb m.val.2) (logReadEquiv H (R m.val.2))) =
       fun i => readOut fb R (dataBlock hB i) := by
   funext i
   simp only [readFin, selPair_logReadEquiv, LinearEquiv.symm_apply_apply, readOut]
@@ -918,10 +918,10 @@ theorem pushforward_frames_readFin_pairsProtocolOn
       ((fun k => (Pr.physSpec hinj d).pairFrameOut
           (fun k => cssCliffFrame (hgpEngineCode H) (gs k)) ((logRead H).prod (logReadZ H))
           (bitPairVec x z) k),
-        fun m : finData hB Pr.rounds => LogicalCSS.selPair (fb m.1.2)
+        fun m : finData hB Pr.rounds => LogicalCSS.selPair (fb m.val.2)
           ((Pr.physSpec hinj d).pairLogicalOut (fun k => cssCliffFrame (hgpEngineCode H) (gs k))
             ((logRead H).prod (logReadZ H)) TeleChain.linkXZ (fun k => cliffLogAct H (gs k))
-            (bitPairVec x z) m.1.2))) (f, y) =
+            (bitPairVec x z) m.val.2))) (f, y) =
       (∑ a : Fin Np → (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → Bool) ×
           (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → Bool),
         (∏ j, ppCoef (σin j) (a j).1 (a j).2) *
@@ -991,11 +991,11 @@ theorem pushforward_readFin_cliffProtocolOn (hBd : 0 < 2 * Np)
     (hi₁ : Pr.init₁ = initL hB) (hi₂ : Pr.init₂ = initR hB)
     (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (d : Pr.PhysData) :
     pushforward (readFin hB Pr.rounds) (ppPush (sigmaTensor ρ) fun x z =>
-      fun m : finData hB Pr.rounds => LogicalCSS.selPair ((Pr.physSpec hinj d).finalBasis m.1.2)
+      fun m : finData hB Pr.rounds => LogicalCSS.selPair ((Pr.physSpec hinj d).finalBasis m.val.2)
         ((Pr.physSpec hinj d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
           TeleChain.linkXZ
           (fun k => cliffLogAct H (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)))
-          (bitPairVec x z) m.1.2)) =
+          (bitPairVec x z) m.val.2)) =
       cliffLawOn (pairTensor σin) (fun i => d.finalBasis (dataBlock hB i)) Cl := by
   funext y
   rw [hframe, pushforward_ppPush_eq_sum _ fun x z k => (Pr.physSpec hinj d).pairFrameOut
@@ -1037,11 +1037,11 @@ theorem pushforward_readFin_cliffProtocol (hBd : 0 < 2 * Np)
     (hi₁ : Pr.init₁ = initL hB) (hi₂ : Pr.init₂ = initR hB)
     (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (d : Pr.PhysData) :
     pushforward (readFin hB Pr.rounds) (ppPush (sigmaTensor fun c => (Pr.prep c).ρ) fun x z =>
-      fun m : finData hB Pr.rounds => LogicalCSS.selPair ((Pr.physSpec hinj d).finalBasis m.1.2)
+      fun m : finData hB Pr.rounds => LogicalCSS.selPair ((Pr.physSpec hinj d).finalBasis m.val.2)
         ((Pr.physSpec hinj d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
           TeleChain.linkXZ
           (fun k => cliffLogAct H (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)))
-          (bitPairVec x z) m.1.2)) =
+          (bitPairVec x z) m.val.2)) =
       cliffLaw inp (fun i => d.finalBasis (dataBlock hB i)) Cl := by
   rw [cliffLaw_eq_cliffLawOn, ← pairTensor_cssRho_pairInCode]
   refine pushforward_readFin_cliffProtocolOn hB hBd Cl _ Pr _ (fun k => ?_) (fun j => ?_) hframe
@@ -1082,14 +1082,14 @@ theorem pushforward_readFin_cliffCircuitProtocol (F : SingleShotCSSFamily κ ι 
         fun m' : CnotCompile.finData hB
           (F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).rounds =>
           LogicalCSS.selPair (((F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).physSpec
-            (CnotCompile.injective_init hB) d).finalBasis m'.1.2)
+            (CnotCompile.injective_init hB) d).finalBasis m'.val.2)
           (((F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).physSpec
             (CnotCompile.injective_init hB) d).pairLogicalOut
             (F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).frame
             ((logRead (F.H m)).prod (logReadZ (F.H m))) TeleChain.linkXZ
             (fun k => cliffLogAct (F.H m)
               (EncGate.encOfCirc (outPairGate (compileCliff (by omega) Cl) k)))
-            (bitPairVec x z) m'.1.2)) =
+            (bitPairVec x z) m'.val.2)) =
       cliffLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Cl :=
   CliffCompile.pushforward_readFin_cliffProtocol hB (by omega) Cl inp _
     (hgs_compileCliff F m _ Cl) rfl rfl rfl rfl rfl rfl (CnotCompile.injective_init hB) d

@@ -128,11 +128,11 @@ theorem sum_mul_inv_eq_augmentation' (a : G → F2) (h : G) :
   Equiv.sum_comp ((Equiv.inv G).trans (Equiv.mulLeft h)) a
 
 /-- Rank and left kernel: `rank M + dim {u | uᵀ M = 0} = |rows|`. -/
-theorem rank_add_finrank_ker_transpose {ρ ι : Type*} [Fintype ρ] [Fintype ι]
+theorem rank_add_finrank_ker_transpose {ρ ι : Type*} [Fintype ρ] [Finite ι]
     (M : Matrix ρ ι F2) :
     M.rank + finrank F2 (LinearMap.ker Mᵀ.mulVecLin) = Fintype.card ρ := by
-  rw [← Matrix.rank_transpose, Matrix.rank, LinearMap.finrank_range_add_finrank_ker,
-    Module.finrank_fintype_fun_eq_card]
+  rw [← Matrix.rank_transpose, ← Matrix.finrank_range_mulVecLin,
+    LinearMap.finrank_range_add_finrank_ker, Module.finrank_fintype_fun_eq_card]
 
 /-- Extension of a vector on `m` to a vector on `m × Unit × G`, constant along `Unit × G`. -/
 def constExt (m : Type*) (G : Type*) : (m → F2) →ₗ[F2] (m × Unit × G → F2) where

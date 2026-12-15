@@ -53,7 +53,7 @@ omit [Fintype V] [DecidableRel G.Adj] in
 theorem card_filter_mem_edge [Fintype V] (e : G.edgeSet) : #{v | v ∈ (e : Sym2 V)} = 2 := by
   obtain ⟨z, hz⟩ := e
   induction z using Sym2.ind with
-  | h a b =>
+  | mk a b =>
     have hab : a ≠ b := G.ne_of_adj (G.mem_edgeSet.1 hz)
     rw [show ({v | v ∈ s(a, b)} : Finset V) = {a, b} by ext v; simp [Sym2.mem_iff]]
     exact card_pair hab
@@ -93,7 +93,7 @@ theorem two_mul_card_le_card_adj_within [Finite V] {T : Finset G.edgeSet} {U : F
   simp only [coe_filter, Set.mem_ofPred_eq] at he
   obtain ⟨heT, hve⟩ := he
   have hspec := Sym2.other_spec hve
-  have hadj : G.Adj v (Sym2.Mem.other hve) := G.mem_edgeSet.1 (by rw [hspec]; exact e.2)
+  have hadj : G.Adj v (Sym2.Mem.other hve) := G.mem_edgeSet.1 (by rw [hspec]; exact e.property)
   refine ⟨Sym2.Mem.other hve, ?_, ?_⟩
   · simp only [coe_filter, Set.mem_ofPred_eq]
     exact ⟨hU e heT _ (Sym2.other_mem hve), hadj⟩
@@ -109,15 +109,15 @@ theorem hammingDist_localView {K : Type*} [Field K] [DecidableEq K] (x c : G.edg
       #((univ.filter fun e : G.edgeSet ↦ x e ≠ c e).filter
         fun e : G.edgeSet ↦ v ∈ (e : Sym2 V)) := by
   rw [hammingDist]
-  refine card_bij (fun f _ ↦ (⟨f.1, G.incidenceSet_subset v f.2⟩ : G.edgeSet)) ?_ ?_ ?_
+  refine card_bij (fun f _ ↦ (⟨f.val, G.incidenceSet_subset v f.property⟩ : G.edgeSet)) ?_ ?_ ?_
   · intro f hf
     simp only [mem_filter, mem_univ, true_and] at hf ⊢
-    exact ⟨hf, f.2.2⟩
+    exact ⟨hf, f.property.2⟩
   · intro f _ g _ h
     exact Subtype.ext (by simpa using h)
   · intro e he
     simp only [mem_filter, mem_univ, true_and] at he
-    refine ⟨⟨e.1, e.2, he.2⟩, ?_, rfl⟩
+    refine ⟨⟨e.val, e.property, he.2⟩, ?_, rfl⟩
     exact mem_filter.2 ⟨mem_univ _, he.1⟩
 
 end Counting
@@ -134,7 +134,7 @@ variable [Fintype V] [DecidableRel G.Adj]
 def Recommends (B : ∀ v, LinearCode F2 (G.incidenceSet v)) (θ : ℝ) (dB : ℕ)
     (x : G.edgeSet → F2) (v : V) (e : G.edgeSet) : Prop :=
   ∃ h : v ∈ (e : Sym2 V), ∃ b ∈ B v,
-    (hammingDist (localView G v x) b : ℝ) ≤ θ * dB ∧ b ⟨e.1, e.2, h⟩ ≠ x e
+    (hammingDist (localView G v x) b : ℝ) ≤ θ * dB ∧ b ⟨e.val, e.property, h⟩ ≠ x e
 
 open Classical in
 /-- One round of the parallel bit-flip decoder: flip every edge that at least one of its
@@ -209,13 +209,13 @@ theorem hammingDist_bitFlipStep_le {Δ dB : ℕ} {lam θ : ℝ} (hG : G.IsRegula
     refine le_trans ?_ hd₀
     rw [hammingDist]
     exact_mod_cast card_le_card_of_surjOn
-      (fun f : G.incidenceSet v ↦ (⟨f.1, G.incidenceSet_subset v f.2⟩ : G.edgeSet))
+      (fun f : G.incidenceSet v ↦ (⟨f.val, G.incidenceSet_subset v f.property⟩ : G.edgeSet))
       fun e he ↦ by
         rw [hR] at he
         simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at he
         obtain ⟨h, b, hb, hd, hne⟩ := he
         have hbb : b = b₀ := eq_of_hammingDist_le (hB v) hdB hθ hb hb₀ hd hd₀
-        refine ⟨⟨e.1, e.2, h⟩, ?_, rfl⟩
+        refine ⟨⟨e.val, e.property, h⟩, ?_, rfl⟩
         exact Finset.mem_coe.2 (mem_filter.2 ⟨mem_univ _, by rw [← hbb]; exact hne.symm⟩)
   -- (5.5), (5.6): the wrongly flipped edges
   obtain ⟨W, hW⟩ : ∃ W : Finset V, W = univ.filter fun v ↦ ∃ e ∉ S, Recommends B θ dB x v e :=
@@ -497,7 +497,7 @@ theorem bitFlipStep_iterate_eq {Δ dB : ℕ} {lam θ α : ℝ}
   have hpow : (1 - α) ^ t ≤ Real.exp (-(α * t)) := by
     have h1 : 1 - α ≤ Real.exp (-α) := by linarith [Real.add_one_le_exp (-α)]
     calc (1 - α) ^ t ≤ Real.exp (-α) ^ t := pow_le_pow_left₀ hη0 h1 t
-      _ = Real.exp (-(α * t)) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (-(α * t)) := by rw [← Real.exp_natCast_mul]; ring_nf
   have hlt : (#G.edgeFinset : ℝ) * Real.exp (-(α * t)) < 1 := by
     rw [Real.exp_neg, mul_inv_lt_iff₀ (Real.exp_pos _), one_mul]
     calc (#G.edgeFinset : ℝ) = Real.exp (Real.log #G.edgeFinset) := (Real.exp_log hEr).symm

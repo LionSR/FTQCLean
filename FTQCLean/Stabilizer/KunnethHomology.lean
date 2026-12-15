@@ -113,7 +113,8 @@ variable {C D : BasedComplex}
 def crossCycles {n : ℕ} (p q : ℕ) (h : p + q = n) :
     C.cycles p →ₗ[F2] D.cycles q →ₗ[F2] (C.tensor D).Homology n :=
   LinearMap.mk₂ F2
-    (fun z w => (C.tensor D).homologyMk n ⟨cross p q h z w, cross_mem_cycles h z.2 w.2⟩)
+    (fun z w => (C.tensor D).homologyMk n
+      ⟨cross p q h z w, cross_mem_cycles h z.property w.property⟩)
     (fun z z' w => by
       rw [← map_add]; congr 1; exact Subtype.ext (cross_add_left h _ _ _))
     (fun c z w => by
@@ -127,7 +128,7 @@ def crossCycles {n : ℕ} (p q : ℕ) (h : p + q = n) :
 App. A.3, L1002–1004). -/
 theorem crossCycles_apply {n p q : ℕ} (h : p + q = n) (z : C.cycles p) (w : D.cycles q) :
     crossCycles p q h z w =
-      (C.tensor D).homologyMk n ⟨cross p q h z w, cross_mem_cycles h z.2 w.2⟩ :=
+      (C.tensor D).homologyMk n ⟨cross p q h z w, cross_mem_cycles h z.property w.property⟩ :=
   rfl
 
 /-- A boundary times a cycle has zero class (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3,
@@ -139,7 +140,7 @@ theorem crossCycles_eq_zero_left {n p q : ℕ} (h : p + q = n) (z : C.cycles p)
   refine ⟨cross (p + 1) q (by omega) y w, ?_⟩
   change _ = cross p q h (z : C.Cell p → F2) (w : D.Cell q → F2)
   rw [← show C.d p *ᵥ y = (z : C.Cell p → F2) from hy]
-  exact (cross_d_left h y w.2).symm
+  exact (cross_d_left h y w.property).symm
 
 /-- A cycle times a boundary has zero class (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3,
 L1002–1004). -/
@@ -150,7 +151,7 @@ theorem crossCycles_eq_zero_right {n p q : ℕ} (h : p + q = n) (z : C.cycles p)
   refine ⟨cross p (q + 1) (by omega) z y, ?_⟩
   change _ = cross p q h (z : C.Cell p → F2) (w : D.Cell q → F2)
   rw [← show D.d q *ᵥ y = (w : D.Cell q → F2) from hy]
-  exact (cross_d_right h z.2 y).symm
+  exact (cross_d_right h z.property y).symm
 
 /-- The cross product of a cycle with homology classes of `D`. -/
 def crossCyclesHom {n : ℕ} (p q : ℕ) (h : p + q = n) :
@@ -172,7 +173,7 @@ def crossBilin {n : ℕ} (p q : ℕ) (h : p + q = n) :
 /-- `[z] × [w] = [z × w]` (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3, L1002–1004). -/
 theorem crossBilin_mk {n p q : ℕ} (h : p + q = n) (z : C.cycles p) (w : D.cycles q) :
     crossBilin p q h (C.homologyMk p z) (D.homologyMk q w) =
-      (C.tensor D).homologyMk n ⟨cross p q h z w, cross_mem_cycles h z.2 w.2⟩ :=
+      (C.tensor D).homologyMk n ⟨cross p q h z w, cross_mem_cycles h z.property w.property⟩ :=
   rfl
 
 /-- **The cross product on the tensor product of homologies**
@@ -191,15 +192,15 @@ theorem crossHom_tmul {n p q : ℕ} (h : p + q = n) (x : C.Homology p) (y : D.Ho
 /-- **The Künneth map** `⊕_{p+q=n} H_p(C) ⊗ H_q(D) → H_n(C ⊗ D)`, the sum of the cross
 products (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3, L1002–1004). -/
 def kunnethMap (C D : BasedComplex) (n : ℕ) :
-    (Π m : Antidiag n, C.Homology m.1.1 ⊗[F2] D.Homology m.1.2) →ₗ[F2]
+    (Π m : Antidiag n, C.Homology m.val.1 ⊗[F2] D.Homology m.val.2) →ₗ[F2]
       (C.tensor D).Homology n :=
-  ∑ m : Antidiag n, crossHom m.1.1 m.1.2 m.add_eq ∘ₗ LinearMap.proj m
+  ∑ m : Antidiag n, crossHom m.val.1 m.val.2 m.add_eq ∘ₗ LinearMap.proj m
 
 /-- The Künneth map is the sum of the cross products of the components (Breuckmann–Eberhardt,
 arXiv:2103.06309v2, App. A.3, L1002–1004). -/
 theorem kunnethMap_apply {n : ℕ}
-    (t : Π m : Antidiag n, C.Homology m.1.1 ⊗[F2] D.Homology m.1.2) :
-    kunnethMap C D n t = ∑ m : Antidiag n, crossHom m.1.1 m.1.2 m.add_eq (t m) := by
+    (t : Π m : Antidiag n, C.Homology m.val.1 ⊗[F2] D.Homology m.val.2) :
+    kunnethMap C D n t = ∑ m : Antidiag n, crossHom m.val.1 m.val.2 m.add_eq (t m) := by
   simp only [kunnethMap, LinearMap.sum_apply, LinearMap.comp_apply,
     LinearMap.proj_apply]
 
@@ -260,11 +261,11 @@ theorem pairing_cross_crossHom {n p q p' q' : ℕ} (h : p + q = n) (h' : p' + q'
 /-- The pairing of the cross product of two cocycles with the image of the Künneth map picks
 out the component in its own block (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3,
 L1002–1004). -/
-theorem pairing_cross_kunnethMap {n : ℕ} (m₀ : Antidiag n) {ζ : C.Cell m₀.1.1 → F2}
-    {ω : D.Cell m₀.1.2 → F2} (hζ : ∀ y, ζ ⬝ᵥ (C.d m₀.1.1 *ᵥ y) = 0)
-    (hω : ∀ y, ω ⬝ᵥ (D.d m₀.1.2 *ᵥ y) = 0)
-    (t : Π m : Antidiag n, C.Homology m.1.1 ⊗[F2] D.Homology m.1.2) :
-    (C.tensor D).pairing (cross m₀.1.1 m₀.1.2 m₀.add_eq ζ ω)
+theorem pairing_cross_kunnethMap {n : ℕ} (m₀ : Antidiag n) {ζ : C.Cell m₀.val.1 → F2}
+    {ω : D.Cell m₀.val.2 → F2} (hζ : ∀ y, ζ ⬝ᵥ (C.d m₀.val.1 *ᵥ y) = 0)
+    (hω : ∀ y, ω ⬝ᵥ (D.d m₀.val.2 *ᵥ y) = 0)
+    (t : Π m : Antidiag n, C.Homology m.val.1 ⊗[F2] D.Homology m.val.2) :
+    (C.tensor D).pairing (cross m₀.val.1 m₀.val.2 m₀.add_eq ζ ω)
         (cross_dotProduct_d m₀.add_eq hζ hω) (kunnethMap C D n t) =
       tensorFunctional (C.pairing ζ hζ) (D.pairing ω hω) (t m₀) := by
   rw [kunnethMap_apply, map_sum, Finset.sum_eq_single m₀]
@@ -297,10 +298,10 @@ theorem kunnethMap_injective (C D : BasedComplex) (n : ℕ) :
 /-- The dimension of `⊕_{p+q=n} H_p(C) ⊗ H_q(D)` is `Σ_{p+q=n} b_p(C) b_q(D) = b_n(C ⊗ D)`
 (`BasedComplex.betti_tensor_eq`). -/
 theorem finrank_kunnethDomain (C D : BasedComplex) (n : ℕ) :
-    finrank F2 (Π m : Antidiag n, C.Homology m.1.1 ⊗[F2] D.Homology m.1.2) =
+    finrank F2 (Π m : Antidiag n, C.Homology m.val.1 ⊗[F2] D.Homology m.val.2) =
       finrank F2 ((C.tensor D).Homology n) := by
   have hpi := Module.finrank_pi_fintype (R := F2)
-    (M := fun m : Antidiag n => C.Homology m.1.1 ⊗[F2] D.Homology m.1.2)
+    (M := fun m : Antidiag n => C.Homology m.val.1 ⊗[F2] D.Homology m.val.2)
   rw [hpi, finrank_homology, betti_tensor_eq,
     ← Finset.sum_coe_sort (antidiagonal n)]
   refine Finset.sum_congr rfl fun m _ => ?_
@@ -318,14 +319,14 @@ theorem kunnethMap_bijective (C D : BasedComplex) (n : ℕ) :
 the cross product `[z] ⊗ [w] ↦ [z × w]` (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3,
 L1002–1004). -/
 noncomputable def kunnethEquiv (C D : BasedComplex) (n : ℕ) :
-    (Π m : Antidiag n, C.Homology m.1.1 ⊗[F2] D.Homology m.1.2) ≃ₗ[F2]
+    (Π m : Antidiag n, C.Homology m.val.1 ⊗[F2] D.Homology m.val.2) ≃ₗ[F2]
       (C.tensor D).Homology n :=
   LinearEquiv.ofBijective (kunnethMap C D n) (kunnethMap_bijective C D n)
 
 /-- The Künneth isomorphism is the Künneth map (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3,
 L1002–1004). -/
 @[simp] theorem kunnethEquiv_apply (C D : BasedComplex) (n : ℕ)
-    (t : Π m : Antidiag n, C.Homology m.1.1 ⊗[F2] D.Homology m.1.2) :
+    (t : Π m : Antidiag n, C.Homology m.val.1 ⊗[F2] D.Homology m.val.2) :
     kunnethEquiv C D n t = kunnethMap C D n t :=
   rfl
 

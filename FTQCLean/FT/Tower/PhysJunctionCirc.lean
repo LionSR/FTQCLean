@@ -72,8 +72,8 @@ theorem unfoldFrom_encProg_waitProg {V : LinearCode F2 Q'} (D : FTQCLean.Tower.P
   have hcur : ∀ a, curAfter cur ((univ : Finset Q').toList.map fun a => (lp a, Op.prep (e a)))
       (e a) = some (lp a) :=
     fun a => curAfter_map_prep lp e.injective (nodup_toList _) cur (mem_toList.2 (mem_univ a))
-  have hnp : ∀ x ∈ cnotProg lc (fun pr => e pr.1.1) (fun pr => e pr.1.2)
-      (fun pr => e.injective.ne (FTQCLean.Tower.PivotBasis.fst_ne_snd D pr.2))
+  have hnp : ∀ x ∈ cnotProg lc (fun pr => e pr.val.1) (fun pr => e pr.val.2)
+      (fun pr => e.injective.ne (FTQCLean.Tower.PivotBasis.fst_ne_snd D pr.property))
       (univ : Finset D.pairs).toList ++ waitProg lw e (univ : Finset Q').toList,
       ∀ q, x.2 ≠ .prep q := by
     intro x hx q
@@ -121,7 +121,7 @@ def pairName (c : Fin (Nt + Ni)) : Q ⊕ Q ↪ E.Name :=
 
 /-- The encoding network of pair `c` and its injection waits, on the fresh names of `c`. -/
 noncomputable def pairSegJ (c : Fin (Nt + Ni)) : List (E.Lab × Op E.Name) :=
-  encProg (E.enc c) (E.pairName c) (E.lEP c) (fun pr => E.lEC c pr.1) ++
+  encProg (E.enc c) (E.pairName c) (E.lEP c) (fun pr => E.lEC c pr.val) ++
     waitProg (E.lI c) (E.pairName c) (univ : Finset (Q ⊕ Q)).toList
 
 /-- The encoding networks and injection waits of the pairs injected in round `t`, on their fresh
@@ -469,37 +469,37 @@ noncomputable def circJ (rdo : (E.Lab → Bool) → Out) : Circuit Out where
     convert E.nodup_progJ using 1
     simp [circProgJ, List.map_pmap]
   complete l := by
-    obtain ⟨y, hy, hyl⟩ := List.mem_map.mp (List.mem_toFinset.mp l.2)
+    obtain ⟨y, hy, hyl⟩ := List.mem_map.mp (List.mem_toFinset.mp l.property)
     refine List.mem_map.mpr ⟨(l, y.2), List.mem_pmap.mpr ⟨y, hy, ?_⟩, rfl⟩
     congr 1
     exact Subtype.ext hyl
-  basis l := E.basis l.1
+  basis l := E.basis l.val
   readout r := rdo (CSSLine.ext r)
 
 /-- **The run of `Spec.circJ` is the run of `Spec.progJ`**, read on the labels of the circuit,
 from an initial point with an empty record. -/
 theorem run_circProgJ_r (β : E.Lab → Bool) (F : E.Lab → PF) (ω : E.Lab → Bool)
     (x₀ : E.Name → Bool) (l : E.labsJ) :
-    (run (fun l : E.labsJ => β l.1) E.circProgJ (fun l => F l.1) (fun l => ω l.1)
+    (run (fun l : E.labsJ => β l.val) E.circProgJ (fun l => F l.val) (fun l => ω l.val)
       ⟨x₀, 0⟩).r l =
-      (run β E.progJ F ω ⟨x₀, 0⟩).r l.1 := by
-  have h := CSSLine.relS_run_pmap (fun l : E.labsJ => β l.1) (fun l => F l.1) (fun l => ω l.1)
+      (run β E.progJ F ω ⟨x₀, 0⟩).r l.val := by
+  have h := CSSLine.relS_run_pmap (fun l : E.labsJ => β l.val) (fun l => F l.val) (fun l => ω l.val)
     E.progJ (fun _ => E.mem_labsJ) (s := ⟨x₀, 0⟩) (s₀ := ⟨x₀, 0⟩)
     ⟨rfl, fun _ => rfl⟩
   refine (h.2 l).trans ?_
-  exact congrArg (fun s : PSt E.Name E.Lab => s.r l.1) (run_congr (fun x hx =>
+  exact congrArg (fun s : PSt E.Name E.Lab => s.r l.val) (run_congr (fun x hx =>
     ⟨by simp [CSSLine.ext, E.mem_labsJ hx], by simp [CSSLine.ext, E.mem_labsJ hx],
       by simp [CSSLine.ext, E.mem_labsJ hx]⟩) _)
 
 /-- The run of the physical program read through the circuit `Spec.circ`, with faults and tape on
 all labels. -/
 theorem record_circ_eq (rdo : (E.Lab → Bool) → Out) (F : E.Lab → Fault) (ω : E.Lab → Bool)
-    (l : (E.circ rdo).L) : (E.circ rdo).record (fun l => F l.1) (fun l => ω l.1) l =
-      if E.basis l.1 then (run (fun l => !E.basis l) E.prog (fun l => (F l).2) ω 0).r l.1
-      else (run E.basis E.prog (fun l => (F l).1) ω 0).r l.1 := by
+    (l : (E.circ rdo).L) : (E.circ rdo).record (fun l => F l.val) (fun l => ω l.val) l =
+      if E.basis l.val then (run (fun l => !E.basis l) E.prog (fun l => (F l).2) ω 0).r l.val
+      else (run E.basis E.prog (fun l => (F l).1) ω 0).r l.val := by
   rw [record_circ]
   refine if_congr Iff.rfl ?_ ?_ <;>
-    exact congrArg (fun s : PSt (Qubit B T Q CX CZ) E.Lab => s.r l.1)
+    exact congrArg (fun s : PSt (Qubit B T Q CX CZ) E.Lab => s.r l.val)
       (run_congr (fun x hx => ⟨rfl, by simp [CSSLine.ext, E.mem_labs hx],
         by simp [CSSLine.ext, E.mem_labs hx]⟩) _)
 
@@ -509,9 +509,9 @@ pattern `F` and tape `ω` on all labels; the cells of the labels of the pairs re
 both sides. -/
 theorem ext_record_circ (rdo : (E.Lab → Bool) → Out) (F : E.Lab → Fault)
     (ω : E.Lab → Bool) :
-    CSSLine.ext ((E.circ rdo).record (fun l => F l.1) (fun l => ω l.1)) =
+    CSSLine.ext ((E.circ rdo).record (fun l => F l.val) (fun l => ω l.val)) =
       CSSLine.ext (CSSInput.grecord (E.circJ rdo) (E.pairX F ω) (E.pairZ F ω)
-        (fun l => F l.1) (fun l => ω l.1)) := by
+        (fun l => F l.val) (fun l => ω l.val)) := by
   have hpt : ∀ (b : E.Lab → Bool) (G : E.Lab → PF),
       run b E.pairProg G ω 0 = ⟨(run b E.pairProg G ω 0).v, 0⟩ :=
     fun b G => PSt.ext rfl (E.run_pairProg_r b G ω 0)
@@ -520,8 +520,8 @@ theorem ext_record_circ (rdo : (E.Lab → Bool) → Out) (F : E.Lab → Fault)
     fun b G l => by rw [E.run_prog_r_eq_progJ b G ω, ← hpt]
   funext l
   by_cases hl : l ∈ E.labs
-  · have hL : CSSLine.ext ((E.circ rdo).record (fun l => F l.1) (fun l => ω l.1)) l =
-        (E.circ rdo).record (fun l => F l.1) (fun l => ω l.1) ⟨l, hl⟩ := by
+  · have hL : CSSLine.ext ((E.circ rdo).record (fun l => F l.val) (fun l => ω l.val)) l =
+        (E.circ rdo).record (fun l => F l.val) (fun l => ω l.val) ⟨l, hl⟩ := by
       simp [CSSLine.ext, hl]
     refine hL.trans ((E.record_circ_eq rdo F ω ⟨l, hl⟩).trans ?_)
     simp only [hJ]
@@ -540,9 +540,9 @@ theorem ext_record_circ (rdo : (E.Lab → Bool) → Out) (F : E.Lab → Fault)
 inputs**, run from the point of the pairs. -/
 theorem outcome_circ_eq (rdo : (E.Lab → Bool) → Out) (F : E.Lab → Fault)
     (ω : E.Lab → Bool) :
-    (E.circ rdo).outcome (fun l => F l.1) (fun l => ω l.1) =
+    (E.circ rdo).outcome (fun l => F l.val) (fun l => ω l.val) =
       (E.circJ rdo).readout (CSSInput.grecord (E.circJ rdo) (E.pairX F ω) (E.pairZ F ω)
-        (fun l => F l.1) (fun l => ω l.1)) := by
+        (fun l => F l.val) (fun l => ω l.val)) := by
   change rdo _ = rdo _
   rw [ext_record_circ]
 

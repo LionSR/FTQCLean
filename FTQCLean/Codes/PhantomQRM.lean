@@ -461,7 +461,7 @@ theorem xDistance_phantomQRMCode (s : ℕ) :
       reedMullerMonomial_notMem_reedMuller (by rw [card_qrmRetained]; omega)
     have := iInf_le (fun x : {x : (Fin (a + (s + 1)) → ZMod 2) → F2 //
       x ∈ (phantomQRMCode a (s + 1)).C_Z.dual ∧ x ∉ (phantomQRMCode a (s + 1)).C_X} =>
-        (hammingNorm x.1 : ℕ∞)) ⟨_, hmem, hnot⟩
+        (hammingNorm x.val : ℕ∞)) ⟨_, hmem, hnot⟩
     rwa [hammingNorm_qrmRetained] at this
   · rw [le_xDistance_iff]
     intro x hx hlt
@@ -497,7 +497,7 @@ theorem zDistance_phantomQRMCode (s : ℕ) :
       exact one_ne_zero this
     have := iInf_le (fun z : {z : (Fin (a + (s + 1)) → ZMod 2) → F2 //
       z ∈ (phantomQRMCode a (s + 1)).C_X.dual ∧ z ∉ (phantomQRMCode a (s + 1)).C_Z} =>
-        (hammingNorm z.1 : ℕ∞)) ⟨_, hmem, hnot⟩
+        (hammingNorm z.val : ℕ∞)) ⟨_, hmem, hnot⟩
     have hw : hammingNorm (negMonomial (qrmComplement a (s + 1) 0)) = 2 ^ (a + 1) := by
       have h := hammingNorm_reedMullerMonomial (qrmComplement a (s + 1) 0)
       have e : 2 ^ (a + (s + 1)) = 2 ^ (a + 1) * 2 ^ s := by ring

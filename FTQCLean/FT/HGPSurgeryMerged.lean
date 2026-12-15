@@ -189,7 +189,7 @@ omit [DecidableEq ι] [DecidableEq ρZ] [DecidableEq mA] [DecidableEq rB] [Finty
 theorem mergedHZ_row_inr_inr (HZ : Matrix ρZ ι F2) (HA : Matrix rA mA F2)
     (HB : Matrix rB mB F2) (f : rA → ρZ) (ℓ : mB) (k : {k : ρZ // ∀ j, f j ≠ k}) :
     (mergedHZ HZ HA HB f ℓ).row (.inr (.inr k)) =
-      embA (κ := (mB × mA) ⊕ (rB × rA)) (τ := rA) (HZ.row k.1) := by
+      embA (κ := (mB × mA) ⊕ (rB × rA)) (τ := rA) (HZ.row k.val) := by
   funext q
   rcases q with q | k | t
   · simp [mergedHZ, Matrix.row]

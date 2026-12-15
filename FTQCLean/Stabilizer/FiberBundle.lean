@@ -125,8 +125,9 @@ L1023–1029; corrected boundary maps, E10): it holds because every twist is a c
 fibre. -/
 theorem d0_mul_d1 : d0 HB HF τ * d1 HB HF τ = 0 := by
   classical
-  refine Matrix.toLin'.injective (LinearMap.ext fun x => ?_)
-  rw [Matrix.toLin'_apply, ← Matrix.mulVec_mulVec, map_zero, LinearMap.zero_apply]
+  refine Matrix.mulVecLin_injective (LinearMap.ext fun x => ?_)
+  rw [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec, Matrix.mulVecLin_zero,
+    LinearMap.zero_apply]
   funext ⟨b0, f0⟩
   rw [d0_mulVec_apply, Pi.zero_apply]
   simp only [d1_mulVec_apply_inl, d1_mulVec_apply_inr]
@@ -366,7 +367,8 @@ theorem card_fibre_eq (u : F1 → F2) (hu : ∀ x, HF *ᵥ x = 0 ↔ ∃ a : F2,
       mul_one]
   have h2 := LinearMap.finrank_range_add_finrank_ker f
   rw [hf, finrank_top, finrank_self, Module.finrank_fintype_fun_eq_card, ← hrange] at h2
-  have h3 : HF.rank = finrank F2 (LinearMap.range HF.mulVecLin) := rfl
+  have h3 : HF.rank = finrank F2 (LinearMap.range HF.mulVecLin) :=
+    HF.finrank_range_mulVecLin.symm
   omega
 
 /-- **The homology of a fibre bundle** (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.4,
@@ -462,7 +464,8 @@ theorem exists_mulVec_eq_iff (u : F1 → F2) (hu : ∀ x, HF *ᵥ x = 0 ↔ ∃ 
       mul_one]
   have h2 := LinearMap.finrank_range_add_finrank_ker f
   rw [hf, finrank_top, finrank_self, Module.finrank_fintype_fun_eq_card] at h2
-  have h3 : HF.rank = finrank F2 (LinearMap.range HF.mulVecLin) := rfl
+  have h3 : HF.rank = finrank F2 (LinearMap.range HF.mulVecLin) :=
+    HF.finrank_range_mulVecLin.symm
   have hle' : LinearMap.range HF.mulVecLin ≤ LinearMap.ker f := by
     rintro _ ⟨x, rfl⟩
     exact hle x

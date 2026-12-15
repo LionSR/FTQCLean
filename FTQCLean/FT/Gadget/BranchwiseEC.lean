@@ -47,8 +47,8 @@ theorem mul_vecMulVec_mul_conjTranspose {X Y : Type*} [Fintype X] (A : Matrix Y 
     (u v : X → ℂ) :
     A * vecMulVec u (star v) * Aᴴ = vecMulVec (A *ᵥ u) (star (A *ᵥ v)) := by
   ext a b
-  simp only [mul_apply, vecMulVec_apply, conjTranspose_apply, mulVec, dotProduct, Pi.star_apply,
-    star_sum, star_mul', Finset.sum_mul, Finset.mul_sum]
+  simp only [Matrix.mul_apply, vecMulVec_apply, conjTranspose_apply, mulVec, dotProduct,
+    Pi.star_apply, star_sum, star_mul', Finset.sum_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
   ring
 

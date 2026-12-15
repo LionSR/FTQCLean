@@ -380,7 +380,7 @@ theorem lflip_zRound (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) �
       · intro a _ h'; cases h'
   · funext ℓ
     rcases ℓ with ⟨m, ⟨b, t⟩, j⟩ | ℓ
-    · have : m.val ≠ n := fun hm => h (hm ▸ m.2)
+    · have : m.val ≠ n := fun hm => h (hm ▸ m.isLt)
       simp [LOp.lflip, zRoundFlip, this]
     · rfl
 
@@ -420,7 +420,7 @@ theorem lflip_xRound (e : C.Mech → F2) (n : ℕ) (V : Matrix (Fin B × Bool) �
       · intro a _ h'; cases h'
   · funext ℓ
     rcases ℓ with ⟨m, ⟨b, t⟩, j⟩ | ℓ
-    · have : m.val ≠ n := fun hm => h (hm ▸ m.2)
+    · have : m.val ≠ n := fun hm => h (hm ▸ m.isLt)
       simp [LOp.lflip, xRoundFlip, this]
     · rfl
 
@@ -536,7 +536,7 @@ theorem lflip_ops (e : C.Mech → F2) : LOp.lflip e C.ops 0 = C.physFlip e := by
     · simp only [ite_true]
       rfl
     · intro n _ hn; simp [Ne.symm hn]
-    · intro hm; exact absurd (Finset.mem_range.2 m.2) hm
+    · intro hm; exact absurd (Finset.mem_range.2 m.isLt) hm
   · simp only [Pi.add_apply, Finset.sum_apply, roundFlip, finalFlip, Sum.elim_inr,
       Pi.zero_apply, Finset.sum_const_zero, zero_add]
     simp only [physFlip, Sum.elim_inr, SectorCircuit.faultFun]

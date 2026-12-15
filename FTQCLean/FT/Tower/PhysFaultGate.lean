@@ -385,7 +385,7 @@ theorem bf_run_injSeg (hF : E.EncFree F) {t : Fin T} (i : Fin B) (q : Q)
   set U : Fin (Nt + Ni) → Set (Qubit B T Q CX CZ) := fun c =>
     {r | E.pairRound c = t ∧ ∃ o, r = E.pairEmb c o} with hUdef
   have hU : ∀ c, ∀ x ∈ (if E.pairRound c = t then
-      encProg (E.enc c) (E.pairEmb c) (E.lEP c) (fun pr => E.lEC c pr.1) ++
+      encProg (E.enc c) (E.pairEmb c) (E.lEP c) (fun pr => E.lEC c pr.val) ++
         waitProg (E.lI c) (E.pairEmb c) (univ : Finset (Q ⊕ Q)).toList else []),
       ∀ r ∈ x.2.supp, r ∈ U c := by
     intro c x hx r hr
@@ -439,15 +439,15 @@ theorem bf_run_injSeg (hF : E.EncFree F) {t : Fin T} (i : Fin B) (q : Q)
       ⟨hc, o, rfl⟩, ite_eq_left hc, run_append, ← hv,
       bf_run_waitProg (E.pairEmb c).injective (nodup_toList _) _ (mem_toList.2 (mem_univ o))]
     have he : run (E.pbas sec) (encProg (E.enc c) (E.pairEmb c) (E.lEP c)
-        (fun pr => E.lEC c pr.1)) (E.pfl sec F) 0 s =
+        (fun pr => E.lEC c pr.val)) (E.pfl sec F) 0 s =
         run (E.pbas sec) (encProg (E.enc c) (E.pairEmb c) (E.lEP c)
-        (fun pr => E.lEC c pr.1)) 0 0 s := by
+        (fun pr => E.lEC c pr.val)) 0 0 s := by
       refine run_congr (fun x hx => ⟨rfl, ?_, rfl⟩) s
       simp only [encProg, prepProg, cnotProg, List.mem_append, List.mem_map] at hx
       rcases hx with ⟨o, -, rfl⟩ | ⟨pr, -, rfl⟩
       · simp only [pfl, hF.1 c o]
         cases sec <;> rfl
-      · simp only [pfl, hF.2 c pr.1]
+      · simp only [pfl, hF.2 c pr.val]
         cases sec <;> rfl
     rw [he, run_encProg_zero (E.enc c) ?_ (E.pairEmb c) s o, zero_add]
     cases sec

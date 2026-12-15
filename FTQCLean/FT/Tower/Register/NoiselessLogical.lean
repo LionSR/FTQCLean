@@ -67,7 +67,7 @@ variable {B Λ}
 theorem conjTranspose_regFreshEnc_mul :
     (regFreshEnc B Λ)ᴴ * regFreshEnc B Λ = regFreshProj Λ := by
   ext w w'
-  simp only [mul_apply, conjTranspose_apply, regFreshEnc, regFreshProj]
+  simp only [Matrix.mul_apply, conjTranspose_apply, regFreshEnc, regFreshProj]
   rw [Finset.sum_eq_single 0 (fun z _ hz => by simp [hz]) (by simp)]
   by_cases hw : w = 0 <;> by_cases hw' : w' = 0 <;> simp [hw, hw']
 
@@ -516,7 +516,7 @@ theorem rect_step (L : C.Loc) (f : C.Q → Symp G.toGadgets.B F2)
     (fun y => x (.inl y))
   have hEmpty : (C.frag.op L).kind.IsMeas → ∀ j : Fin (C.frag.op L).kind.outArity, False :=
     fun hm j => by
-      have := j.2
+      have := j.isLt
       have h0 := Kind.outArity_of_isMeas hm
       omega
   obtain ⟨D2, ω2, h2, hsub2, hnew2, hval2, hoff2⟩ := H.ec_steps L x mid
@@ -546,7 +546,7 @@ theorem rect_step (L : C.Loc) (f : C.Q → Symp G.toGadgets.B F2)
     · rw [hoff2 _ fun j _ => (hEmpty hm j).elim, hon1, ite_eq_left hm, ite_eq_left hm]
     · have hi : i.val < (C.frag.op L).kind.outArity := by
         rw [Kind.outArity_of_not_isMeas hm]
-        exact i.2
+        exact i.isLt
       have hq : Gadgets.ecQubit C L ⟨i.val, hi⟩ = (C.frag.op L).qubit i := rfl
       rw [← hq, hval2 _ (List.mem_finRange _), ite_eq_right hm, hq]
       change _ = H.enc ((G.toGadgets.frameStep C L f x).1 ((C.frag.op L).qubit i))

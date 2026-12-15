@@ -87,7 +87,7 @@ theorem IsLogicalPerm.comp_mul {P : Matrix β β (Matrix lam lam F2)} {σ : Equi
     comp β β lam lam F2 (P * X) = (comp β β lam lam F2 X).submatrix σ id := by
   rw [← compRingEquiv_apply, map_mul, compRingEquiv_apply, compRingEquiv_apply, hσ]
   ext x y
-  simp [mul_apply, one_apply]
+  simp [Matrix.mul_apply, Matrix.one_apply]
 
 omit [Fintype lam] [Fintype β] in
 /-- The identity is a permutation of the logical qubits. -/
@@ -115,11 +115,11 @@ theorem IsLogicalPerm.exists_inv {P : Matrix β β (Matrix lam lam F2)} (hP : Is
   · apply (comp β β lam lam F2).injective
     rw [IsLogicalPerm.comp_mul hσ, hQ, comp_one]
     ext x y
-    simp [one_apply]
+    simp [Matrix.one_apply]
   · apply (comp β β lam lam F2).injective
     rw [IsLogicalPerm.comp_mul hQ, hσ, comp_one]
     ext x y
-    simp [one_apply]
+    simp [Matrix.one_apply]
 
 omit [Fintype lam] [DecidableEq lam] [Fintype β] [DecidableEq β] in
 /-- `comp` of a relabelled block matrix. -/
@@ -141,7 +141,7 @@ theorem IsLogicalPerm.reindex {β' : Type*} [DecidableEq β']
   refine ⟨(f.symm.trans σ).trans f, ?_⟩
   rw [comp_reindex, hσ]
   ext x y
-  simp only [reindex_apply, submatrix_apply, id, one_apply, Equiv.trans_apply]
+  simp only [reindex_apply, submatrix_apply, id, Matrix.one_apply, Equiv.trans_apply]
   change (if σ (f.symm x) = f.symm y then (1 : F2) else 0) =
     if f (σ (f.symm x)) = y then 1 else 0
   congr 1
@@ -161,22 +161,22 @@ theorem IsLogicalPerm.fromBlocks {β₂ : Type*} [DecidableEq β₂]
   refine ⟨(e.trans (Equiv.sumCongr σ₁ σ₂)).trans e.symm, ?_⟩
   rw [comp_eq_iff]
   rintro (i | i) (j | j) k l
-  · simp only [fromBlocks_apply₁₁, hσ₁, submatrix_apply, id, one_apply, Equiv.trans_apply,
+  · simp only [fromBlocks_apply₁₁, hσ₁, submatrix_apply, id, Matrix.one_apply, Equiv.trans_apply,
       e, Equiv.sumProdDistrib_apply_left, Equiv.sumCongr_apply, Sum.map_inl]
     congr 1
     apply propext
     obtain ⟨b, m⟩ := σ₁ (i, k)
     simp
-  · simp only [fromBlocks_apply₁₂, Matrix.zero_apply, submatrix_apply, id, one_apply,
+  · simp only [fromBlocks_apply₁₂, Matrix.zero_apply, submatrix_apply, id, Matrix.one_apply,
       Equiv.trans_apply, e, Equiv.sumProdDistrib_apply_left, Equiv.sumCongr_apply, Sum.map_inl]
     obtain ⟨b, m⟩ := σ₁ (i, k)
     simp
-  · simp only [fromBlocks_apply₂₁, Matrix.zero_apply, submatrix_apply, id, one_apply,
+  · simp only [fromBlocks_apply₂₁, Matrix.zero_apply, submatrix_apply, id, Matrix.one_apply,
       Equiv.trans_apply, e, Equiv.sumProdDistrib_apply_right, Equiv.sumCongr_apply,
       Sum.map_inr]
     obtain ⟨b, m⟩ := σ₂ (i, k)
     simp
-  · simp only [fromBlocks_apply₂₂, hσ₂, submatrix_apply, id, one_apply, Equiv.trans_apply,
+  · simp only [fromBlocks_apply₂₂, hσ₂, submatrix_apply, id, Matrix.one_apply, Equiv.trans_apply,
       e, Equiv.sumProdDistrib_apply_right, Equiv.sumCongr_apply, Sum.map_inr]
     congr 1
     apply propext
@@ -277,7 +277,7 @@ theorem exists_isLogicalPerm_mul_achievable_sum {d : ℕ}
       simp only [Matrix.mul_assoc, IsUnit.mul_val_inv, Matrix.mul_one]
       rw [← Matrix.mul_assoc, IsUnit.val_inv_mul, Matrix.one_mul]
     have h1 : (1 : Matrix (β ⊕ β) (β ⊕ β) (Matrix lam lam F2)).toBlocks₂₂ = 1 := by
-      ext i j : 1; simp [toBlocks₂₂, one_apply]
+      ext i j : 1; simp [toBlocks₂₂, Matrix.one_apply]
     obtain ⟨⟨M, N, hMN, hNM⟩, hMe⟩ := hM
     simp only at hMe
     subst hMe
@@ -319,7 +319,7 @@ theorem exists_isLogicalPerm_mul_achievable :
       ∃ P Y, IsLogicalPerm P ∧ Achievable (4 * (2 ^ a - 1)) Y ∧ X = P * Y
   | 0, X, hX => by
     have h0 : ∀ b : Fin (2 ^ 0), b = 0 := fun b =>
-      Fin.ext (by have := b.2; simp only [pow_zero] at this; simp)
+      Fin.ext (by have := b.isLt; simp only [pow_zero] at this; simp)
     have hXd : X = diagonal fun b => X b b := by
       ext b c : 1
       rw [h0 b, h0 c]; simp
@@ -328,8 +328,8 @@ theorem exists_isLogicalPerm_mul_achievable :
       rw [← hu]; exact u.mul_inv
     have hdet : (X 0 0).det ≠ 0 := by
       have := congrFun (congrFun hXN 0) 0
-      rw [mul_apply, Finset.sum_eq_single 0 (fun b _ hb => absurd (h0 b) hb) (by simp),
-        one_apply_eq] at this
+      rw [Matrix.mul_apply, Finset.sum_eq_single 0 (fun b _ hb => absurd (h0 b) hb) (by simp),
+        Matrix.one_apply_eq] at this
       have hd := congrArg Matrix.det this
       rw [det_mul, det_one] at hd
       exact left_ne_zero_of_mul_eq_one hd

@@ -64,7 +64,7 @@ theorem invariantsToCoinvariants_bijective (hG : Odd (Fintype.card G)) :
   refine ⟨(injective_iff_map_eq_zero _).2 fun v hv => ?_, fun c => ?_⟩
   · have h0 : ρ.groupSum v = 0 :=
       ρ.coinvariantsKer_le_ker_groupSum ((Coinvariants.mk_eq_zero ρ).1 hv)
-    rw [ρ.groupSum_of_mem_invariants hG v.2] at h0
+    rw [ρ.groupSum_of_mem_invariants hG v.property] at h0
     exact Subtype.ext h0
   · induction c using Coinvariants.induction_on with | h x => ?_
     refine ⟨⟨ρ.groupSum x, ρ.groupSum_mem_invariants x⟩, ?_⟩
@@ -102,7 +102,7 @@ noncomputable def Representation.invariantsPiEquiv {G ι W : Type*} [Group G] {V
     rw [← hΦ]
     congr 1
     funext i
-    exact (t i).2 g⟩
+    exact (t i).property g⟩
   map_add' s t := Subtype.ext <| by
     change Φ (fun i => (s i : V i) + (t i : V i)) = Φ (fun i => (s i : V i)) + Φ fun i => t i
     rw [← map_add]
@@ -112,7 +112,7 @@ noncomputable def Representation.invariantsPiEquiv {G ι W : Type*} [Group G] {V
     rw [← map_smul]
     rfl
   invFun w := fun i => ⟨Φ.symm w i, fun g => by
-    have h := (hΦ g (Φ.symm w)).trans (by rw [LinearEquiv.apply_symm_apply, w.2 g])
+    have h := (hΦ g (Φ.symm w)).trans (by rw [LinearEquiv.apply_symm_apply, w.property g])
     exact congrFun (Φ.injective (h.trans (Φ.apply_symm_apply w).symm)) i⟩
   left_inv t := funext fun i => Subtype.ext <| by
     change Φ.symm (Φ fun i => (t i : V i)) i = t i
@@ -139,17 +139,17 @@ variable {G : Type*} [Group G] {C D : BasedComplex} (A : ComplexAction G C)
 (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3, L1002–1004 and App. A.6, L1081–1082): the
 restriction of the equivariant isomorphism `BasedComplex.kunnethEquiv`. -/
 noncomputable def invariantsKunnethEquiv (n : ℕ) :
-    (Π m : Antidiag n, ((A.homologyRep m.1.1).tprod (B.homologyRep m.1.2)).invariants) ≃ₗ[F2]
+    (Π m : Antidiag n, ((A.homologyRep m.val.1).tprod (B.homologyRep m.val.2)).invariants) ≃ₗ[F2]
       ((A.tensor B).homologyRep n).invariants :=
   Representation.invariantsPiEquiv
-    (fun m : Antidiag n => (A.homologyRep m.1.1).tprod (B.homologyRep m.1.2))
+    (fun m : Antidiag n => (A.homologyRep m.val.1).tprod (B.homologyRep m.val.2))
     ((A.tensor B).homologyRep n) (BasedComplex.kunnethEquiv C D n) (A.kunnethMap_tprod B n)
 
 /-- The Künneth isomorphism on invariants is the Künneth map. -/
 @[simp] theorem coe_invariantsKunnethEquiv_apply (n : ℕ)
-    (t : Π m : Antidiag n, ((A.homologyRep m.1.1).tprod (B.homologyRep m.1.2)).invariants) :
+    (t : Π m : Antidiag n, ((A.homologyRep m.val.1).tprod (B.homologyRep m.val.2)).invariants) :
     (A.invariantsKunnethEquiv B n t : (C.tensor D).Homology n) =
-      BasedComplex.kunnethMap C D n fun m => (t m : C.Homology m.1.1 ⊗[F2] D.Homology m.1.2) :=
+      BasedComplex.kunnethMap C D n fun m => (t m : C.Homology m.val.1 ⊗[F2] D.Homology m.val.2) :=
   rfl
 
 variable [Fintype G]
@@ -161,7 +161,7 @@ invariants, then in each block the bijection `(H_p(C) ⊗ H_q(D))^G ≃ (H_p(C) 
 source has dimension `b_n(C ⊗_G D)` (`ComplexAction.finrank_balancedProduct_homology_eq`). -/
 noncomputable def balancedKunnethEquiv (hG : Odd (Fintype.card G)) (n : ℕ) :
     ((A.tensor B).homologyRep n).invariants ≃ₗ[F2]
-      Π m : Antidiag n, ((A.homologyRep m.1.1).tprod (B.homologyRep m.1.2)).Coinvariants :=
+      Π m : Antidiag n, ((A.homologyRep m.val.1).tprod (B.homologyRep m.val.2)).Coinvariants :=
   (A.invariantsKunnethEquiv B n).symm ≪≫ₗ
     LinearEquiv.piCongrRight fun _ => Representation.invariantsEquivCoinvariants _ hG
 
@@ -169,10 +169,10 @@ noncomputable def balancedKunnethEquiv (hG : Odd (Fintype.card G)) (n : ℕ) :
 App. A.6, L1081–1082): the class `Σ_{p+q=n} [t_{p,q}]` given by invariant Künneth data `t` is sent
 to the coinvariant classes of the components `t_{p,q}`. -/
 @[simp] theorem balancedKunnethEquiv_invariantsKunnethEquiv (hG : Odd (Fintype.card G)) (n : ℕ)
-    (t : Π m : Antidiag n, ((A.homologyRep m.1.1).tprod (B.homologyRep m.1.2)).invariants) :
+    (t : Π m : Antidiag n, ((A.homologyRep m.val.1).tprod (B.homologyRep m.val.2)).invariants) :
     A.balancedKunnethEquiv B hG n (A.invariantsKunnethEquiv B n t) =
       fun m => Representation.Coinvariants.mk _
-        (t m : C.Homology m.1.1 ⊗[F2] D.Homology m.1.2) := by
+        (t m : C.Homology m.val.1 ⊗[F2] D.Homology m.val.2) := by
   simp only [balancedKunnethEquiv, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
   rfl
 

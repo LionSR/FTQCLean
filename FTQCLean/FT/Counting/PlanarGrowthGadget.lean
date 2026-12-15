@@ -73,12 +73,12 @@ present in their layer. -/
 abbrev Loc (L W T : ℕ) (Lt Wt : ℕ → ℕ) := {l : RectSpacetime.Loc L W T // Active Lt Wt l}
 
 instance (Lt Wt : ℕ → ℕ) : DecidableEq (Loc L W T Lt Wt) := fun a b =>
-  decidable_of_iff (a.1 = b.1) Subtype.ext_iff.symm
+  decidable_of_iff (a.val = b.val) Subtype.ext_iff.symm
 
 /-- The two vertices joined by a fault location (DKLP §5.3), as in the largest rectangle. -/
 def ends (Lt Wt : ℕ → ℕ) (l : Loc L W T Lt Wt) :
     RectSpacetime.Vtx L W T × RectSpacetime.Vtx L W T :=
-  RectSpacetime.ends l.1
+  RectSpacetime.ends l.val
 
 /-- **The moving rough boundary** (DKLP §3.2, §8.3): in layer `t`, the column `0` and every
 column `≥ Lt t`. -/
@@ -89,14 +89,14 @@ variable {Lt Wt : ℕ → ℕ}
 
 /-- Every link joins two distinct vertices (DKLP §5.3). -/
 theorem ends_ne (l : Loc L W T Lt Wt) : (ends Lt Wt l).1 ≠ (ends Lt Wt l).2 :=
-  RectSpacetime.ends_ne l.1
+  RectSpacetime.ends_ne l.val
 
 /-- Every vertex meets at most six links (DKLP §5.3), by restriction from the rectangle. -/
 theorem degreeIn_le_six (x : RectSpacetime.Vtx L W T) :
     degreeIn (ends Lt Wt) (univ : Finset (Loc L W T Lt Wt)) x ≤ 6 :=
-  degreeIn_le_of_type (ends Lt Wt) univ (fun l => RectSpacetime.linkType l.1)
-    (fun a b h e => Subtype.ext (RectSpacetime.fst_inj a.1 b.1 h e))
-    (fun a b h e => Subtype.ext (RectSpacetime.snd_inj a.1 b.1 h e)) x
+  degreeIn_le_of_type (ends Lt Wt) univ (fun l => RectSpacetime.linkType l.val)
+    (fun a b h e => Subtype.ext (RectSpacetime.fst_inj a.val b.val h e))
+    (fun a b h e => Subtype.ext (RectSpacetime.snd_inj a.val b.val h e)) x
 
 /-- At most `3 T L W` links (DKLP §5.3), by restriction from the rectangle. -/
 theorem card_loc_le : Fintype.card (Loc L W T Lt Wt) ≤ 3 * T * L * W :=
@@ -110,7 +110,7 @@ theorem card_le_of_crossing {Lmin : ℕ} (hmin : ∀ t, t ≤ T → Lmin ≤ Lt 
     {S : Finset (Loc L W T Lt Wt)} (closed : IsRelClosed (ends Lt Wt) (bd Lt) S)
     (odd : crossing (ends Lt Wt) RectSpacetime.col 0 S ≠ 0) : Lmin ≤ S.card :=
   card_le_of_cut_parity (ends Lt Wt) (bd Lt) RectSpacetime.col
-    (fun l => RectSpacetime.col_adj l.1) (fun x h0 hL hb => by
+    (fun l => RectSpacetime.col_adj l.val) (fun x h0 hL hb => by
       have hx := hmin x.1.val (Nat.lt_succ_iff.mp x.1.isLt)
       simp only [RectSpacetime.col] at h0 hL
       rcases hb with hb | hb <;> omega) closed odd

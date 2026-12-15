@@ -116,12 +116,12 @@ theorem lcEquiv_shiftCode_three_gottesman833 :
       rw [Submodule.span_le]
       rintro _ ⟨a, rfl⟩
       rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.comp_apply, Matrix.mulVecLin_apply,
-        LinearEquiv.coe_coe, ← gottesman833Symp_eq_mulVec]
+        LinearEquiv.coe_toLinearMap, ← gottesman833Symp_eq_mulVec]
       exact gottesman833Symp_mem_hat a
     have h := hspan hR
-    rw [Submodule.mem_comap, LinearMap.comp_apply, Matrix.mulVecLin_apply, LinearEquiv.coe_coe,
-      ← GenPauli.toSymp_reindex, MulEquiv.apply_symm_apply, ← PauliAut.toSymp_apply,
-      PauliAut.apply_inv_apply] at h
+    rw [Submodule.mem_comap, LinearMap.comp_apply, Matrix.mulVecLin_apply,
+      LinearEquiv.coe_toLinearMap, ← GenPauli.toSymp_reindex, MulEquiv.apply_symm_apply,
+      ← PauliAut.toSymp_apply, PauliAut.apply_inv_apply] at h
     exact h
   refine Submodule.eq_of_le_of_finrank_eq hle ?_
   change (((Gottesman.shiftCode 3 le_rfl).reindex gottesman833Equiv).mapAut

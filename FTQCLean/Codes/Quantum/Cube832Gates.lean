@@ -86,7 +86,7 @@ theorem exp_mul_pi_div_four_of_modEq {n : ℤ} {e : F2} (h : n ≡ 4 * e.val [ZM
   have harg : (n : ℂ) * (Real.pi / 4) * Complex.I =
       (e.val : ℤ) * (Real.pi * Complex.I) + q * (2 * Real.pi * Complex.I) := by
     rw [hn]; push_cast; ring
-  rw [harg, Complex.exp_add, Complex.exp_int_mul, Complex.exp_int_mul, Complex.exp_pi_mul_I,
+  rw [harg, Complex.exp_add, Complex.exp_intCast_mul, Complex.exp_intCast_mul, Complex.exp_pi_mul_I,
     Complex.exp_two_pi_mul_I, _root_.one_zpow, mul_one, zpow_natCast]
 
 /-- The only words of the coset `linWord a + C_X` of the `[[8, 3, 2]]` code are `linWord a` and
@@ -146,7 +146,7 @@ theorem mul_encoder_eq_of_mulVec {U : Matrix ((Fin 3 → ZMod 2) → F2) ((Fin 3
   rw [mul_diagonal]
   have := congrFun (h a) f
   simp only [mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at this
-  simp only [mul_apply, encoder, of_apply]
+  simp only [Matrix.mul_apply, encoder, of_apply]
   rw [this, mul_comm]
 
 /-- A logical diagonal gate given by the parity `g` is `diag((-1)^{g s})`. -/
@@ -364,7 +364,7 @@ theorem qubitPerm_mul_encoder (k t : Fin 3) (h : k ≠ t) :
   ext f a
   have := congrFun (qubitPerm_mulVec_logicalBasis k t h a) f
   simp only [mulVec, dotProduct] at this
-  simp only [mul_apply, encoder, of_apply, this, Clifford.cnot, mul_ite, mul_one, mul_zero,
+  simp only [Matrix.mul_apply, encoder, of_apply, this, Clifford.cnot, mul_ite, mul_one, mul_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
 end Cube832

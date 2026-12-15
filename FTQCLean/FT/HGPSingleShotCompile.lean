@@ -468,7 +468,7 @@ theorem logPair_eq_dotProduct (LB : (hgpEngineCode H).LogicalBasis K) (x : LogX 
   induction y using Submodule.Quotient.induction_on with
   | _ a =>
   rw [logPair_mk, logZRead_mk, logXRead_mk]
-  have h := LinearCode.mem_dual.1 a.2 _ (LB.sub_sum_mem c.2)
+  have h := LinearCode.mem_dual.1 a.property _ (LB.sub_sum_mem c.property)
   rw [sub_dotProduct, sub_eq_zero, sum_dotProduct] at h
   refine h.trans (Finset.sum_congr rfl fun k _ => ?_)
   simp only [smul_dotProduct, smul_eq_mul, dotProduct_comm (c : Qb κ ι → F2)]
@@ -970,7 +970,7 @@ theorem map_readData_logicalCirc (hCh : Ch.gate = tele hB hNp C) (hl : Ch.link =
         (Ch.logicalCirc false (fun k => logMe (gate LB C k)) (2 * (C.length + 1))).toLinearMap).map
       (readData hB LB) = (inputSpace inp).map (stepCirc C).toLinearMap := by
   ext x
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe]
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩
     obtain ⟨h1, h2⟩ := spare_eq_zero_of_mem hB LB hy
@@ -1066,7 +1066,7 @@ theorem pushforward_readPairData_born (hCh : Ch.gate = tele hB hNp C)
       ∀ b, (∀ i, dataBlock hB i ≠ b) → x b = 0 := by
     rintro _ ⟨y, hy, rfl⟩ b hb
     obtain ⟨h1, h2⟩ := spare_eq_zero_of_mem hB LB hy
-    rw [LinearEquiv.coe_coe, logicalCirc_offData hB hNp LB C Ch hCh hl y h1 h2 hb _ le_rfl]
+    rw [LinearEquiv.coe_toLinearMap, logicalCirc_offData hB hNp LB C Ch hCh hl y h1 h2 hb _ le_rfl]
     exact offData_of_mem hB LB hy hb
   have hsum : ∀ x ∈ (initReadSpace (logRead H) (initL hB) (initR hB) (initCode LB inp)).map
       (Ch.logicalCirc false (fun k => logMe (gate LB C k)) (2 * (C.length + 1))).toLinearMap,
@@ -1120,7 +1120,7 @@ def readPairFin (LB : (hgpEngineCode H).LogicalBasis K) (T : ℕ) :
 theorem pushforward_readPairFin (LB : (hgpEngineCode H).LogicalBasis K) (T : ℕ)
     (μ : (Fin B → LogX H × LogZ H) → ℝ) :
     pushforward (readPairFin hB LB T)
-      (pushforward (fun y : Fin B → LogX H × LogZ H => fun x : finData hB T => y x.1.2) μ) =
+      (pushforward (fun y : Fin B → LogX H × LogZ H => fun x : finData hB T => y x.val.2) μ) =
         pushforward (readPairData hB LB) μ := by
   rw [← pushforward_comp]
   rfl
@@ -1204,7 +1204,7 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
               (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).rounds)
             (pushforward (fun y : Fin B → LogX (F.H m) × LogZ (F.H m) =>
                 fun x : CnotCompile.finData hB (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt
-                  W m B LB hNp hB inp Cc).rounds => y x.1.2)
+                  W m B LB hNp hB inp Cc).rounds => y x.val.2)
               fun y => ‖LogicalCSS.mixedAmp (logPair (F.H m)) fb (LogicalCSS.permVec
                 ((F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp
                   Cc).chain.logicalCirc false

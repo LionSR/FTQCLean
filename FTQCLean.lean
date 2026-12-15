@@ -1108,6 +1108,8 @@ import FTQCLean.FT.Overhead.ConcatenatedOverhead
 import FTQCLean.FT.PatchRotation
 import FTQCLean.FT.PatchRotationAllL
 import FTQCLean.FT.PatchRotationGeneral
+import FTQCLean.FT.PatchRotationMergeStages
+import FTQCLean.FT.PatchRotationRegionCode
 import FTQCLean.FT.PatchRotationStages
 import FTQCLean.FT.PauliFrameTracking
 import FTQCLean.FT.PauliMeasurement
@@ -1858,6 +1860,7 @@ import FTQCLean.Quantum.Channel.NoCloningCapacity
 import FTQCLean.Quantum.Channel.Noise
 import FTQCLean.Quantum.Channel.PauliEACapacity
 import FTQCLean.Quantum.Channel.PhysicalNoise
+import FTQCLean.Quantum.Channel.QuantumSSA
 import FTQCLean.Quantum.Channel.Recovery
 import FTQCLean.Quantum.Channel.RegularizedConverse
 import FTQCLean.Quantum.Channel.StabilizerCapacity

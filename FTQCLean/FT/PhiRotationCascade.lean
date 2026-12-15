@@ -94,7 +94,7 @@ theorem phi_injection (φ : ℝ) (P : Matrix n n ℂ) (hP : P * P = 1) (ψ : n �
   have hneg : Complex.exp (((-φ : ℝ) : ℂ) * Complex.I) = ζ⁻¹ := by
     rw [hζ, ← Complex.exp_neg]; congr 1; push_cast; ring
   have h2 : Complex.exp (((2 * φ : ℝ) : ℂ) * Complex.I) = ζ ^ 2 := by
-    rw [hζ, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [hζ, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   rw [hneg, inv_inv] at hcosn hsinn
   rw [← hζ] at hcos hsin
   rw [eigProj_kronecker_mulVec P σZ a, kronecker_mulVec_tensorVec,

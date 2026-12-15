@@ -492,7 +492,7 @@ theorem hgpHZ_mulVec_of_mem_stabZ (H : Matrix κ ι F2) {z : Qb κ ι → F2} (h
     rw [SetLike.mem_coe, LinearMap.mem_ker, mulVecLin_apply]
     funext c
     have := congrFun (congrFun (hgpHX_mul_hgpHZ_transpose H H) g) c
-    simpa [mul_apply, mulVec, dotProduct, mul_comm] using this
+    simpa [Matrix.mul_apply, mulVec, dotProduct, mul_comm] using this
   exact hle hz
 
 /-- **The checks of both sectors of `hgp H H` on Pauli errors**: `hgpHX` on the `X` part and

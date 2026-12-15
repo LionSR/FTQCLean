@@ -182,14 +182,16 @@ theorem edgesB_adj_of_inv_mem (hB : ∀ b ∈ B, b⁻¹ ∈ B) (u v : G × Bool 
 (2026), *Quantum Tanner codes*, Section 1, diagram (1.2)). -/
 theorem edgesA_adj_corner (f : G × A × B) (i : Bool) :
     (edgesA A).Adj (corner f i false, i, false) (corner f i true, i, true) := by
-  refine (SimpleGraph.fromRel_adj _ _ _).2 ⟨by simp, Or.inl ⟨rfl, rfl, rfl, f.2.1, f.2.1.2, ?_⟩⟩
+  refine (SimpleGraph.fromRel_adj _ _ _).2
+    ⟨by simp, Or.inl ⟨rfl, rfl, rfl, f.2.1, f.2.1.property, ?_⟩⟩
   simp [corner, mul_assoc]
 
 /-- The two sides of a face that change the first label are `B`-edges (Trivedi, NAT7038
 (2026), *Quantum Tanner codes*, Section 1, diagram (1.2)). -/
 theorem edgesB_adj_corner (f : G × A × B) (j : Bool) :
     (edgesB B).Adj (corner f false j, false, j) (corner f true j, true, j) := by
-  refine (SimpleGraph.fromRel_adj _ _ _).2 ⟨by simp, Or.inl ⟨rfl, rfl, rfl, f.2.2, f.2.2.2, ?_⟩⟩
+  refine (SimpleGraph.fromRel_adj _ _ _).2
+    ⟨by simp, Or.inl ⟨rfl, rfl, rfl, f.2.2, f.2.2.property, ?_⟩⟩
   simp [corner]
 
 /-! ### The faces at a vertex -/
@@ -248,9 +250,9 @@ theorem mem_facesAt {v : G × Bool × Bool} {f : G × A × B} :
 (2026), *Quantum Tanner codes*, Section 1). -/
 def localFaceEquiv (v : G × Bool × Bool) : A × B ≃ facesAt A B v where
   toFun p := ⟨localFace v p, mem_facesAt.2 (mem_face_localFace v p)⟩
-  invFun f := (f.1.2.1, f.1.2.2)
+  invFun f := (f.val.2.1, f.val.2.2)
   left_inv _ := rfl
-  right_inv f := Subtype.ext (corner_eq_iff.1 (mem_facesAt.1 f.2)).symm
+  right_inv f := Subtype.ext (corner_eq_iff.1 (mem_facesAt.1 f.property)).symm
 
 /-- Every vertex lies in `|A| |B|` faces: `|Q(v)| = |A| |B|`, which is `Δ²` when
 `|A| = |B| = Δ` (Trivedi, NAT7038 (2026), *Quantum Tanner codes*, Section 1). -/

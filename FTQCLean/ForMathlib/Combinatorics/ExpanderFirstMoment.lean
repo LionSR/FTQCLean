@@ -93,7 +93,7 @@ theorem firstMomentTerm_le {p q d b s : ℕ} (hd : 2 ≤ d) (hdq : d < q) (hs : 
   have h3 : r ^ (d * s) ≤ x ^ (d * s) := pow_le_pow_left₀ hr0 hrx _
   set e' : ℝ := Real.exp ((q - d : ℕ) : ℝ) with he'
   have hek : Real.exp k = e' ^ s := by
-    rw [he', ← Real.exp_nat_mul, hk]
+    rw [he', ← Real.exp_natCast_mul, hk]
     push_cast
     ring_nf
   have hbase : Real.exp 1 * ((p * b : ℕ) : ℝ) / s * e' * x ^ d ≤ (p : ℝ) * 3 ^ q * s / b := by
@@ -107,7 +107,7 @@ theorem firstMomentTerm_le {p q d b s : ℕ} (hd : 2 ≤ d) (hdq : d < q) (hs : 
             have : ((q - d : ℕ) : ℝ) + 1 ≤ q := by
               exact_mod_cast (show q - d + 1 ≤ q by omega)
             linarith
-        _ = Real.exp 1 ^ q := by rw [← Real.exp_nat_mul, mul_one]
+        _ = Real.exp 1 ^ q := by rw [← Real.exp_natCast_mul, mul_one]
         _ ≤ 3 ^ q := pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_three.le _
     have heq : Real.exp 1 * ((p * b : ℕ) : ℝ) / s * e' * x ^ d =
         (Real.exp 1 * e') * p * x ^ (d - 1) := by

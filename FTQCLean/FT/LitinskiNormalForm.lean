@@ -290,7 +290,7 @@ particular `Z_{π/8}` is the `T` gate (`Clifford.rot (π/8) q`). -/
 theorem rot_toMatrix_Z (θ : ℝ) (q : ι) : rot θ (toMatrix (Z q)) = Clifford.rot θ q := by
   ext t s
   rw [Clifford.rot, Qubit.onSite_apply, rot, Matrix.sub_apply, Matrix.smul_apply,
-    Matrix.smul_apply, one_apply,
+    Matrix.smul_apply, Matrix.one_apply,
     toMatrix_Z_apply, Qubit.rot, diagonal_apply]
   by_cases hts : t = s
   · subst hts
@@ -344,7 +344,7 @@ theorem litinski_normal_form (c : List (Gate Mat))
   classical
   have hcu : ∀ U, Gate.clifford U ∈ c → U ∈ unitary Mat := fun U hU ↦ by
     obtain ⟨V, -, rfl⟩ := mem_cliffordSubmonoid.mp (hcl U hU)
-    exact V.2
+    exact V.property
   -- the Clifford part
   obtain ⟨C, hC, hCeq⟩ := mem_cliffordSubmonoid.mp
     (show cliffordPart c ∈ cliffordSubmonoid ι by
@@ -365,14 +365,14 @@ theorem litinski_normal_form (c : List (Gate Mat))
     obtain ⟨Q, hQ, hQe⟩ := exists_isHermitian_conj hD hQ₀
     exact ⟨Q, hQ, h.trans hQe⟩
   choose! f hf hfe using hax
-  set R : List (ℝ × Pauli ι) := (axesFrom (1 : Mat) c).attach.map fun p ↦ (p.1.1, f p.1)
+  set R : List (ℝ × Pauli ι) := (axesFrom (1 : Mat) c).attach.map fun p ↦ (p.val.1, f p.val)
     with hR
   have hRmap : R.map (fun p ↦ (p.1, toMatrix p.2)) = axesFrom (1 : Mat) c := by
     rw [hR, List.map_map]
     conv_rhs => rw [← List.attach_map_subtype_val (axesFrom (1 : Mat) c)]
     refine List.map_congr_left fun p _ ↦ ?_
     simp only [Function.comp_apply]
-    rw [← hfe p.1 p.2]
+    rw [← hfe p.val p.property]
   -- the measured operators
   have hQ' : ∀ i, ∃ Q : Pauli ι, Q.IsHermitian ∧
       star (C : Mat) * toMatrix (Z i) * (C : Mat) = toMatrix Q := fun i ↦
@@ -389,7 +389,7 @@ theorem litinski_normal_form (c : List (Gate Mat))
     rw [hfst, hRmap, map_fst_axesFrom]
   · rw [hR, List.mem_map] at hp
     obtain ⟨q, -, rfl⟩ := hp
-    exact hf q.1 q.2
+    exact hf q.val q.property
   · have hZ : toMatrix (Z i : Pauli ι) * toMatrix (Z j) = toMatrix (Z j) * toMatrix (Z i) := by
       rw [← map_mul, ← map_mul, GenPauli.Z_def, GenPauli.Z_def, ← GenPauli.ofZ_add,
         ← GenPauli.ofZ_add, add_comm]

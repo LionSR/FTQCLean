@@ -69,8 +69,8 @@ def ecOut (e : Symp κ F2) (F : P.Loc → Symp (κ ⊕ X) F2) : Symp κ F2 :=
 /-- The frame gadget of an error-correction fragment with the rule `T` (Gottesman,
 Definition 10.16). -/
 def ecGadget : ECGadget κ P.Branch where
-  out e φ := P.ecOut T e φ.1
-  faults φ := P.nFaults φ.1
+  out e φ := P.ecOut T e φ.val
+  faults φ := P.nFaults φ.val
 
 variable {P T} {V : Submodule F2 (Symp κ F2)}
 
@@ -98,11 +98,11 @@ theorem isECRP_of_faultSets (hin : ∀ e, restrictInl (P.outFrame (extendInl e) 
   intro e φ hφ
   obtain ⟨s, hs⟩ := hrep e
   have he : e = (e + rep s) + rep s := by rw [add_assoc, symp_add_self, add_zero]
-  change PassesFilter V (P.nFaults φ.1) (P.ecOut T e φ.1)
+  change PassesFilter V (P.nFaults φ.val) (P.ecOut T e φ.val)
   rw [he, ecOut_add_of_mem_dual hin hsh hs, add_comm]
   refine PassesFilter.add_mem_dual ?_ hs
   exact P.forall_nFaults_le_iff (t := t)
-    (Pr := fun n F => PassesFilter V n (P.ecOut T (rep s) F)) |>.2 (h s) φ.1 φ.2 hφ
+    (Pr := fun n F => PassesFilter V n (P.ecOut T (rep s) F)) |>.2 (h s) φ.val φ.property hφ
 
 /-- **ECRP from single faults** (`t = 1`). The inputs are represented modulo the normalizer by
 a family `rep` (one representative per syndrome); for each representative, the output without
@@ -129,23 +129,23 @@ theorem isECCP_of_faultSets (hiso : V ≤ Symp.dual V)
       ∃ g, Symp.weight g ≤ t ∧ P.ecOut T f (P.faultSet L p) + g ∈ V) :
     (P.ecGadget T).IsECCP V t := by
   intro r e l φ hl ⟨f, hf, hn⟩ hr
-  change r + P.nFaults φ.1 ≤ t at hr
-  change Decodes V t (P.ecOut T e φ.1) l
+  change r + P.nFaults φ.val ≤ t at hr
+  change Decodes V t (P.ecOut T e φ.val) l
   have hnl : e + f + l + l ∈ Symp.dual V := add_mem (hiso hn) hl
   have he : e = (e + f + l + l) + f := by
     rw [show e + f + l + l + f = e + (f + f) + (l + l) by abel, symp_add_self, symp_add_self,
       add_zero, add_zero]
-  have key : ∃ g, Symp.weight g ≤ t ∧ P.ecOut T f φ.1 + g ∈ V := by
+  have key : ∃ g, Symp.weight g ≤ t ∧ P.ecOut T f φ.val + g ∈ V := by
     have := P.forall_nFaults_le_iff (t := t - Symp.weight f)
       (Pr := fun _ F => ∃ g, Symp.weight g ≤ t ∧ P.ecOut T f F + g ∈ V) |>.2
       (fun L hL p hp => h f L (by omega) p hp)
-    exact this φ.1 φ.2 (by omega)
+    exact this φ.val φ.property (by omega)
   obtain ⟨g, hg, hgV⟩ := key
   refine ⟨g, hg, ?_⟩
   rw [he, ecOut_add_of_mem_dual hin hsh hnl]
-  have : e + f + l + l + P.ecOut T f φ.1 + g + l = (e + f + l) + (P.ecOut T f φ.1 + g) := by
-    rw [show e + f + l + l + P.ecOut T f φ.1 + g + l =
-      e + f + l + (P.ecOut T f φ.1 + g) + (l + l) by abel, symp_add_self, add_zero]
+  have : e + f + l + l + P.ecOut T f φ.val + g + l = (e + f + l) + (P.ecOut T f φ.val + g) := by
+    rw [show e + f + l + l + P.ecOut T f φ.val + g + l =
+      e + f + l + (P.ecOut T f φ.val + g) + (l + l) by abel, symp_add_self, add_zero]
   rw [this]
   exact V.add_mem hn hgV
 

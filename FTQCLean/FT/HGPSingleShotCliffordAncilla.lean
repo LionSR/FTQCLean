@@ -153,8 +153,8 @@ theorem pmat_conj_netRho_logical {x z : R → F2} (hx : D₀.encX x ∈ V) (hz :
   have hlog : (fun p : I => D₀.encZ z ⬝ᵥ D.vec p) = fun p : I => z ⬝ᵥ D.vec p := by
     funext p
     have hfix : D₀.encX (D.vec p) = D.vec p := encX_eq_self D₀ fun q hq => by
-      rw [D.vec_piv p (h.sub p.2) q (h.piv0 hq),
-        ite_eq_right fun e : q = (p : R) => h.disj p p.2 (e ▸ hq)]
+      rw [D.vec_piv p (h.sub p.property) q (h.piv0 hq),
+        ite_eq_right fun e : q = (p : R) => h.disj p p.property (e ▸ hq)]
     rw [dotProduct_comm, PivotBasis.dotProduct_encZ, hfix, dotProduct_comm]
   have hdot : ∀ u, D₀.encZ z ⬝ᵥ D₀.encX u = z ⬝ᵥ u := fun u => by
     rw [dotProduct_comm, PivotBasis.dotProduct_encZ, CSSStateVec.encX_encX, dotProduct_comm]
@@ -309,7 +309,7 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q] (C : CSSCode Q)
 
 /-- The basis vectors of the first network at the logical pivots are logical `X` operators. -/
 theorem cssPrepBasis_vec_mem_dual (p : cssLogPiv C) : (cssPrepBasis C).vec p ∈ C.C_Z.dual := by
-  have hp := mem_sdiff.1 p.2
+  have hp := mem_sdiff.1 p.property
   simp only [cssPrepBasis, PivotBasis.ofVecs, cssPrepVec, hp.2, ↓reduceIte]
   exact (cssDualBasis C).vec_mem _ hp.1
 
@@ -343,7 +343,7 @@ theorem cssLogCoord_eq_zero_of_mem {s : Symp Q F2} (hs : s ∈ C.sympStab) :
     cssLogCoord C s = 0 := by
   obtain ⟨hx, hz⟩ := CSSCode.mem_sympStab.1 hs
   rw [cssLogCoord_apply, Symp.mk_eq_zero]
-  refine ⟨funext fun p => (netSplit_css C).encX_apply_of_mem hx p.2, funext fun p => ?_⟩
+  refine ⟨funext fun p => (netSplit_css C).encX_apply_of_mem hx p.property, funext fun p => ?_⟩
   exact LinearCode.mem_dual.1 (cssPrepBasis_vec_mem_dual C p) _ hz
 
 /-- **A point of zero syndrome with vanishing logical coordinates is a stabilizer**: its `X` part
@@ -417,7 +417,7 @@ theorem cssLogCoord_cssLogSection (a : Symp (cssLogPiv C) F2) :
 
 theorem cssLogSection_mem (a : Symp (cssLogPiv C) F2) :
     Symp.x (cssLogSection C a) ∈ C.C_Z.dual ∧ Symp.z (cssLogSection C a) ∈ C.C_X.dual :=
-  ((LinearMap.exists_rightInverse_of_surjective _ (cssLogCoord_range C)).choose a).2
+  ((LinearMap.exists_rightInverse_of_surjective _ (cssLogCoord_range C)).choose a).property
 
 /-- **A point of zero syndrome is its section up to a stabilizer.** -/
 theorem add_cssLogSection_mem_sympStab {v : Symp Q F2} (hx : Symp.x v ∈ C.C_Z.dual)
@@ -643,12 +643,12 @@ noncomputable def logReadEquiv (H : Matrix κ ι F2) :
       induction y₂ using Submodule.Quotient.induction_on with
       | _ a =>
       have hv : hgpSympCheck H *ᵥ Symp.mk (c : Qb κ ι → F2) a = 0 :=
-        hgpSympCheck_of_mem_dual c.2 a.2
+        hgpSympCheck_of_mem_dual c.property a.property
       refine ⟨cssLogCoord (hgpEngineCode H) (Symp.mk (c : Qb κ ι → F2) a), ?_⟩
       rw [LinearMap.comp_apply, logRead_prod_cssLogSection hv, LinearMap.prod_apply,
         Function.prod_apply,
-        logRead_of_mem (v := Symp.mk (c : Qb κ ι → F2) a) c.2,
-        logReadZ_of_mem (v := Symp.mk (c : Qb κ ι → F2) a) a.2]
+        logRead_of_mem (v := Symp.mk (c : Qb κ ι → F2) a) c.property,
+        logReadZ_of_mem (v := Symp.mk (c : Qb κ ι → F2) a) a.property]
       rfl⟩
 
 /-- **Every point of zero syndrome is read as its logical coordinates.** -/

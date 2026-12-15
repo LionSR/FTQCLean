@@ -58,22 +58,22 @@ theorem inv_transpose_transvection_one {i j : n} (h : i ≠ j) :
 /-- The inverse transpose of a product of binary transvections `1 + E_{ij}` is the product, in the
 same order, of the transvections `1 + E_{ji}`: the `Z` action of a CNOT circuit. -/
 theorem inv_transpose_prod_transvection (L : List (CNOTIndex n)) :
-    ((L.map fun p => transvection p.1.1 p.1.2 (1 : F2)).prod)⁻¹ᵀ =
-      (L.map fun p => transvection p.1.2 p.1.1 (1 : F2)).prod := by
+    ((L.map fun p => transvection p.val.1 p.val.2 (1 : F2)).prod)⁻¹ᵀ =
+      (L.map fun p => transvection p.val.2 p.val.1 (1 : F2)).prod := by
   induction L with
   | nil => simp
   | cons p L ih =>
     simp only [List.map_cons, List.prod_cons]
-    rw [Matrix.mul_inv_rev, Matrix.transpose_mul, ih, inv_transpose_transvection_one p.2]
+    rw [Matrix.mul_inv_rev, Matrix.transpose_mul, ih, inv_transpose_transvection_one p.property]
 
 /-- **Every invertible binary matrix is a product of transvections** `1 + E_{ij}` with `i ≠ j`.
 Over `F₂` the diagonal factor of Mathlib's decomposition
 (`Matrix.diagonal_transvection_induction_of_det_ne_zero`) is the identity, and a transvection
 `1 + c E_{ij}` is either the identity or `1 + E_{ij}`. -/
 theorem exists_eq_prod_transvection_of_det_ne_zero (M : Matrix n n F2) (hM : M.det ≠ 0) :
-    ∃ L : List (CNOTIndex n), M = (L.map fun p => transvection p.1.1 p.1.2 (1 : F2)).prod := by
+    ∃ L : List (CNOTIndex n), M = (L.map fun p => transvection p.val.1 p.val.2 (1 : F2)).prod := by
   refine diagonal_transvection_induction_of_det_ne_zero
-    (fun N => ∃ L : List (CNOTIndex n), N = (L.map fun p => transvection p.1.1 p.1.2 1).prod)
+    (fun N => ∃ L : List (CNOTIndex n), N = (L.map fun p => transvection p.val.1 p.val.2 1).prod)
     M hM ?_ ?_ ?_
   · intro D hD
     refine ⟨[], ?_⟩
@@ -132,10 +132,10 @@ logical qubits such that the logical symplectic matrix of `σ` is the product of
 matrices of the CNOT gates `PauliAut.cnot c t`, in that order. -/
 theorem exists_permLogicalMatrix_eq_prod_cnot :
     ∃ L : List (CNOTIndex lam), permLogicalMatrix x z σ =
-      (L.map fun p => (PauliAut.cnot p.1.1 p.1.2 p.2).symplecticMatrix).prod := by
+      (L.map fun p => (PauliAut.cnot p.val.1 p.val.2 p.property).symplecticMatrix).prod := by
   obtain ⟨L, hL⟩ := exists_eq_prod_transvection_of_det_ne_zero (permXMatrix x z σ)ᵀ
     (by rw [det_transpose]; exact det_permXMatrix_ne_zero C hσ x z hx hz hpair hcard)
-  refine ⟨L.map fun p => ⟨(p.1.2, p.1.1), p.2.symm⟩, ?_⟩
+  refine ⟨L.map fun p => ⟨(p.val.2, p.val.1), p.property.symm⟩, ?_⟩
   have hB : (permZMatrix x z σ)ᵀ = ((permXMatrix x z σ)ᵀ)⁻¹ᵀ := by
     rw [permZMatrix_eq C hσ x z hx hz hpair hcard, transpose_transpose, ← transpose_nonsing_inv,
       transpose_transpose]

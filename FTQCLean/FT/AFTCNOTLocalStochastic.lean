@@ -365,7 +365,7 @@ theorem sum_Ico_clusterCover_le (w N : ℕ) {z r : ℝ} (hz : 0 ≤ z) (hr0 : 0 
     rw [pow_zero, div_le_iff₀ (by linarith)]
     linarith
   have hexp : Real.exp ((w : ℝ) - 1) = E ^ w / E := by
-    rw [Real.exp_sub, hE, ← Real.exp_nat_mul, mul_one]
+    rw [Real.exp_sub, hE, ← Real.exp_natCast_mul, mul_one]
   have hkey : E ^ w * r ^ w * x ^ (2 * w) = (E ^ 3 * z ^ 2 * r ^ 3) ^ w := by
     rw [pow_mul, ← mul_pow, ← mul_pow, hx]
     ring

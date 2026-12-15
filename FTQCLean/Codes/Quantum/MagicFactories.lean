@@ -1232,6 +1232,8 @@ theorem transversalTDag_logical (T : TriorthogonalMatrix κ σ ι)
       ring
     rw [hpair0, sub_zero, hsum7, ← Int.cast_neg, phase8_intCast]
     congr 2
+    push_cast
+    ring
   · rw [toCSSCode_C_X] at ht
     simp [ht]
 

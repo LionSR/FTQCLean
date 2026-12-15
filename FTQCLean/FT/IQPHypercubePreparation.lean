@@ -68,11 +68,11 @@ theorem amplitude_eq_xAmp (U : Matrix (κ → F2) (κ → F2) ℂ) (x : κ → F
     (hadamardLayer κ * U * hadamardLayer κ) x 0 =
       ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card κ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card κ *
         xAmp (U *ᵥ fun _ => 1) x := by
-  rw [Matrix.mul_assoc, mul_apply]
+  rw [Matrix.mul_assoc, Matrix.mul_apply]
   have h : ∀ f, (U * hadamardLayer κ) f 0 =
       ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card κ * (U *ᵥ fun _ => 1) f := by
     intro f
-    simp only [mul_apply, hadamardLayer_apply, mulVec, dotProduct, Pi.zero_apply, mul_zero,
+    simp only [Matrix.mul_apply, hadamardLayer_apply, mulVec, dotProduct, Pi.zero_apply, mul_zero,
       Finset.sum_const_zero, csgn_zero, mul_one, Finset.mul_sum]
     exact Finset.sum_congr rfl fun _ _ => mul_comm _ _
   simp only [h, hadamardLayer_apply, xAmp, Finset.mul_sum]

@@ -108,7 +108,7 @@ theorem flipIn_mz (φ : {e // ecSel e} → Symp EQ F2) (y : zeroFrag.Loc) :
 
 set_option maxRecDepth 2000 in
 theorem flipIn_mp (φ : {e // ecSel e} → Symp EQ F2)
-    (hφ : ∀ a, Symp.support (φ a) ⊆ (ecFrag.op a.1).support) (y : plusFrag.Loc) :
+    (hφ : ∀ a, Symp.support (φ a) ⊆ (ecFrag.op a.val).support) (y : plusFrag.Loc) :
     (ecFrag.restrict ecSel).flipIn 0 φ (mp y) = plusFrag.flipIn 0 (selP φ) y := by
   obtain ⟨B, hB⟩ := List.eq_takeWhile_append_cons (plusFrag.mem_order y)
   have hnot : y ∉ plusFrag.order.takeWhile fun x => decide (x ≠ y) := fun h => by
@@ -139,7 +139,7 @@ theorem flipIn_mp (φ : {e // ecSel e} → Symp EQ F2)
 /-- **The acceptance of the verified ancillas of error correction is a rule on their record
 flip** (Gottesman, Section 13.1), for faults on the qubits of their locations. -/
 theorem ecAcc_eq_ecAccFlip (φ : {e // ecSel e} → Symp EQ F2)
-    (hφ : ∀ a, Symp.support (φ a) ⊆ (ecFrag.op a.1).support) :
+    (hφ : ∀ a, Symp.support (φ a) ⊆ (ecFrag.op a.val).support) :
     ecAcc φ = ecAccFlip ((ecFrag.restrict ecSel).flipIn 0 φ) := by
   have hz : (fun y : zeroFrag.Loc => (ecFrag.restrict ecSel).flipIn 0 φ (mz y)) =
       zeroFrag.flipIn 0 (selZ φ) := funext (flipIn_mz φ)

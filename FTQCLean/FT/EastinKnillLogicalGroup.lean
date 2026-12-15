@@ -86,14 +86,14 @@ def logicalUnitaryGroup (Q : QCode α) : Subgroup (unitaryGroup α ℂ) where
   one_mem' := (isLogicalUnitary_iff_preservesCode (one_mem _)).2 (preservesCode_one Q)
   mul_mem' {U V} hU hV := by
     simp only [Set.mem_ofPred_eq] at hU hV ⊢
-    rw [isLogicalUnitary_iff_preservesCode U.2] at hU
-    rw [isLogicalUnitary_iff_preservesCode V.2] at hV
-    rw [isLogicalUnitary_iff_preservesCode (U * V).2]
+    rw [isLogicalUnitary_iff_preservesCode U.property] at hU
+    rw [isLogicalUnitary_iff_preservesCode V.property] at hV
+    rw [isLogicalUnitary_iff_preservesCode (U * V).property]
     exact hU.mul hV
   inv_mem' {U} hU := by
     simp only [Set.mem_ofPred_eq] at hU ⊢
-    rw [isLogicalUnitary_iff_preservesCode U.2] at hU
-    rw [isLogicalUnitary_iff_preservesCode U⁻¹.2]
+    rw [isLogicalUnitary_iff_preservesCode U.property] at hU
+    rw [isLogicalUnitary_iff_preservesCode U⁻¹.property]
     exact hU.conjTranspose
 
 theorem mem_logicalUnitaryGroup_iff {Q : QCode α} {U : unitaryGroup α ℂ} :
@@ -111,12 +111,12 @@ theorem mulVec_mem_of_isLogicalUnitary {Q : QCode α} {U : Matrix α α ℂ}
 
 /-- The restriction of a logical unitary to the code space. -/
 def restrictLogicalEnd (Q : QCode α) : logicalUnitaryGroup Q →* Module.End ℂ Q where
-  toFun U := (U.1 : Matrix α α ℂ).mulVecLin.restrict fun _ hψ =>
-    mulVec_mem_of_isLogicalUnitary U.2 hψ
+  toFun U := (U.val : Matrix α α ℂ).mulVecLin.restrict fun _ hψ =>
+    mulVec_mem_of_isLogicalUnitary U.property hψ
   map_one' := LinearMap.ext fun ψ => Subtype.ext (by simp)
   map_mul' U V := LinearMap.ext fun ψ => Subtype.ext (by
-    change ((U.1 * V.1 : unitaryGroup α ℂ) : Matrix α α ℂ) *ᵥ (ψ : α → ℂ) =
-      (U.1 : Matrix α α ℂ) *ᵥ ((V.1 : Matrix α α ℂ) *ᵥ ψ)
+    change ((U.val * V.val : unitaryGroup α ℂ) : Matrix α α ℂ) *ᵥ (ψ : α → ℂ) =
+      (U.val : Matrix α α ℂ) *ᵥ ((V.val : Matrix α α ℂ) *ᵥ ψ)
     rw [Matrix.mulVec_mulVec]
     rfl)
 
@@ -127,7 +127,7 @@ def restrictLogical (Q : QCode α) : logicalUnitaryGroup Q →* (Module.End ℂ 
   (restrictLogicalEnd Q).toHomUnits
 
 theorem coe_restrictLogical_apply (Q : QCode α) (U : logicalUnitaryGroup Q) (ψ : Q) :
-    ((restrictLogical Q U : Module.End ℂ Q) ψ : α → ℂ) = (U.1 : Matrix α α ℂ) *ᵥ ψ :=
+    ((restrictLogical Q U : Module.End ℂ Q) ψ : α → ℂ) = (U.val : Matrix α α ℂ) *ᵥ ψ :=
   rfl
 
 end EastinKnill

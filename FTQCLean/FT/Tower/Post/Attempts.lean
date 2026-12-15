@@ -74,7 +74,7 @@ variable [DecidableEq κ]
 
 /-- The sets made of one element of `A k` for every `k ∈ s`. -/
 def choiceSets (s : Finset κ) (A : κ → Finset α) : Finset (Finset α) :=
-  (s.pi A).image fun f => s.attach.image fun k => f k.1 k.2
+  (s.pi A).image fun f => s.attach.image fun k => f k.val k.property
 
 /-- A choice set lies in the union of the sets it chooses from. -/
 theorem subset_biUnion_of_mem_choiceSets {s : Finset κ} {A : κ → Finset α} {S : Finset α}
@@ -82,18 +82,18 @@ theorem subset_biUnion_of_mem_choiceSets {s : Finset κ} {A : κ → Finset α} 
   obtain ⟨f, hf, rfl⟩ := mem_image.1 hS
   intro x hx
   obtain ⟨k, -, rfl⟩ := mem_image.1 hx
-  exact mem_biUnion.2 ⟨k.1, k.2, mem_pi.1 hf k.1 k.2⟩
+  exact mem_biUnion.2 ⟨k.val, k.property, mem_pi.1 hf k.val k.property⟩
 
 /-- If every `A k`, `k ∈ s`, meets `Φ`, some choice set lies in `Φ`. -/
 theorem exists_choiceSets_subset {s : Finset κ} {A : κ → Finset α} {Φ : Finset α}
     (h : ∀ k ∈ s, (A k ∩ Φ).Nonempty) : ∃ S ∈ choiceSets s A, S ⊆ Φ := by
   let f : ∀ k ∈ s, α := fun k hk => (h k hk).choose
   have hf : ∀ k hk, f k hk ∈ A k ∩ Φ := fun k hk => (h k hk).choose_spec
-  refine ⟨s.attach.image fun k => f k.1 k.2,
+  refine ⟨s.attach.image fun k => f k.val k.property,
     mem_image.2 ⟨f, mem_pi.2 fun k hk => (mem_inter.1 (hf k hk)).1, rfl⟩, ?_⟩
   intro x hx
   obtain ⟨k, -, rfl⟩ := mem_image.1 hx
-  exact (mem_inter.1 (hf k.1 k.2)).2
+  exact (mem_inter.1 (hf k.val k.property)).2
 
 /-- **The enumerator of the choice sets**: for pairwise disjoint sets `A k` and nonnegative rates
 `p`, the sum over the choice sets of the products of the rates is at most the product over `k` of
@@ -106,8 +106,8 @@ theorem sum_prod_choiceSets_le (s : Finset κ) (A : κ → Finset α)
   refine sum_congr rfl fun f hf => ?_
   refine prod_image fun k _ k' _ hkk' => Subtype.ext ?_
   by_contra hne
-  exact disjoint_left.1 (hA k.2 k'.2 hne) (mem_pi.1 hf k.1 k.2)
-    (hkk' ▸ mem_pi.1 hf k'.1 k'.2)
+  exact disjoint_left.1 (hA k.property k'.property hne) (mem_pi.1 hf k.val k.property)
+    (hkk' ▸ mem_pi.1 hf k'.val k'.property)
 
 /-! ### The family of a postselected extended rectangle -/
 

@@ -160,10 +160,10 @@ theorem isECRP (t : ℕ)
       PassesFilter V (P.nFaults F) (ρ F + corr (σ F))) :
     (P.ecGadget T).IsECRP V t := by
   intro e φ hφ
-  change PassesFilter V (P.nFaults φ.1) (P.ecOut T e φ.1)
-  obtain ⟨n, hn, he⟩ := h.ecOut_eq_add e φ.1
+  change PassesFilter V (P.nFaults φ.val) (P.ecOut T e φ.val)
+  obtain ⟨n, hn, he⟩ := h.ecOut_eq_add e φ.val
   rw [he, add_comm]
-  exact (hrp φ.1 φ.2 hφ).add_mem_dual hn
+  exact (hrp φ.val φ.property hφ).add_mem_dual hn
 
 omit [Module F2 U] in
 /-- **ECCP of syndrome-linear error correction** (Gottesman, Definition 10.18, any `t`): for every
@@ -174,16 +174,16 @@ theorem isECCP (hiso : V ≤ Symp.dual V) (t : ℕ)
       Decodes V t (f + ρ F + corr (syn f + σ F)) 0) :
     (P.ecGadget T).IsECCP V t := by
   intro r e l φ hl ⟨f, hf, hn⟩ hr
-  change r + P.nFaults φ.1 ≤ t at hr
-  change Decodes V t (P.ecOut T e φ.1) l
+  change r + P.nFaults φ.val ≤ t at hr
+  change Decodes V t (P.ecOut T e φ.val) l
   have hse : syn e = syn f := by
     have : e = (e + f + l) + f + l := by f2_abel
     rw [this, map_add, map_add, h.syn_dual _ (hiso hn), h.syn_dual _ hl, zero_add, add_zero]
-  obtain ⟨g, hg, hgV⟩ := hcp f φ.1 φ.2 (by omega)
+  obtain ⟨g, hg, hgV⟩ := hcp f φ.val φ.property (by omega)
   refine ⟨g, hg, ?_⟩
   rw [h.out_eq, hse]
-  have : e + ρ φ.1 + corr (syn f + σ φ.1) + g + l =
-      (e + f + l) + (f + ρ φ.1 + corr (syn f + σ φ.1) + g + 0) := by f2_abel
+  have : e + ρ φ.val + corr (syn f + σ φ.val) + g + l =
+      (e + f + l) + (f + ρ φ.val + corr (syn f + σ φ.val) + g + 0) := by f2_abel
   rw [this]
   exact V.add_mem hn hgV
 

@@ -130,17 +130,17 @@ theorem card_piv : #D.piv = Module.finrank F2 V := by
   have hbij : Function.Bijective f := by
     refine ⟨fun v w h => Subtype.ext ?_, fun t => ?_⟩
     · have h' : ∀ p ∈ D.piv, (v : Q → F2) p = (w : Q → F2) p := fun p hp => congrFun h ⟨p, hp⟩
-      rw [D.eq_sum v v.2, D.eq_sum w w.2]
+      rw [D.eq_sum v v.property, D.eq_sum w w.property]
       exact sum_congr rfl fun p hp => by rw [h' p hp]
     · refine ⟨⟨∑ p ∈ D.piv.attach, t p • D.vec p,
-        Submodule.sum_mem _ fun p _ => Submodule.smul_mem _ _ (D.vec_mem p p.2)⟩, ?_⟩
+        Submodule.sum_mem _ fun p _ => Submodule.smul_mem _ _ (D.vec_mem p p.property)⟩, ?_⟩
       funext p
       simp only [f, LinearMap.coe_mk, AddHom.coe_mk, Finset.sum_apply, Pi.smul_apply,
         smul_eq_mul]
       rw [sum_eq_single p (fun b _ hb => by
-          rw [D.vec_piv b b.2 p p.2]
+          rw [D.vec_piv b b.property p p.property]
           simp [hb.symm])
-        (fun h => absurd (mem_attach _ p) h), D.vec_piv p p.2 p p.2]
+        (fun h => absurd (mem_attach _ p) h), D.vec_piv p p.property p p.property]
       simp
   rw [(LinearEquiv.ofBijective f hbij).finrank_eq, Module.finrank_fintype_fun_eq_card,
     Fintype.card_coe]

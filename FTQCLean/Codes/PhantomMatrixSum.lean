@@ -188,7 +188,7 @@ theorem not_sumTwoUnits_one_fin_one : ¬ SumTwoUnits (1 : Matrix (Fin 1) (Fin 1)
     rw [det_unique] at h₂
     exact (ZMod.two_ne_zero_iff_eq_one _).1 h₂
   have := congrFun (congrFun h 0) 0
-  rw [Matrix.add_apply, e₁, e₂, one_apply_eq] at this
+  rw [Matrix.add_apply, e₁, e₂, Matrix.one_apply_eq] at this
   exact absurd this (by decide)
 
 variable {lam : Type*} [Fintype lam] [DecidableEq lam]
@@ -266,8 +266,8 @@ theorem exists_perm_det_toBlocks₁₁_ne_zero {X : Matrix (lam ⊕ lam) (lam �
       Module.finrank_fintype_fun_eq_card] at h1
     exact h1.symm
   let e : lam ≃ b := Fintype.equivOfCardEq hcard.symm
-  let g : b → lam ⊕ lam := fun x => (hbs x.2).choose
-  have hg : ∀ x, rows (g x) = x := fun x => (hbs x.2).choose_spec
+  let g : b → lam ⊕ lam := fun x => (hbs x.property).choose
+  have hg : ∀ x, rows (g x) = x := fun x => (hbs x.property).choose_spec
   let f : lam → lam ⊕ lam := g ∘ e
   have hf : Function.Injective f := by
     intro i i' h

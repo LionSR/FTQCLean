@@ -165,7 +165,7 @@ theorem permQubits_mul_encoder {σ : Equiv.Perm ι} (hσ : C.IsPermAut σ) :
   ext f a
   have := congrFun (B.permQubits_mulVec_encoder_col hσ a) f
   simp only [mulVec, dotProduct] at this
-  simp only [mul_apply, this, logicalPerm, of_apply, mul_ite, mul_one, mul_zero,
+  simp only [Matrix.mul_apply, this, logicalPerm, of_apply, mul_ite, mul_one, mul_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
 /-- The logical permutation of the transvection `1 + E_ab` (`a ≠ b`) is the logical `CNOT` with

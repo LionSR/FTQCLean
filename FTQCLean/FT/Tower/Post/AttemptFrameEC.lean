@@ -62,14 +62,14 @@ variable {Q : Type} [DecidableEq Q]
 /-- **The locations of `P` satisfying `S`**, in time order, as a fragment. -/
 abbrev restrict (P : Frag Q) (S : P.Loc → Prop) [DecidablePred S] : Frag Q where
   Loc := {l // S l}
-  op l := P.op l.1
+  op l := P.op l.val
   order := P.order.filterMap fun l => if h : S l then some ⟨l, h⟩ else none
   nodup := P.nodup.filterMap fun a a' b ha ha' => by
     split_ifs at ha ha' with h1 h2
     · exact congrArg Subtype.val ((Option.some.inj (Option.mem_def.1 ha)).trans
         (Option.some.inj (Option.mem_def.1 ha')).symm)
     all_goals simp at ha ha'
-  mem_order l := List.mem_filterMap.2 ⟨l.1, P.mem_order _, by simp [l.2]⟩
+  mem_order l := List.mem_filterMap.2 ⟨l.val, P.mem_order _, by simp [l.property]⟩
 
 theorem map_val_filterMap {α : Type*} (S : α → Prop) [DecidablePred S] (l : List α) :
     (l.filterMap fun a => if h : S a then some (⟨a, h⟩ : {a // S a}) else none).map
@@ -127,7 +127,7 @@ theorem restrict_wellFormed (P : Frag Q) (S : P.Loc → Prop) [DecidablePred S]
       rw [← map_val_touching, List.map_map]
       rfl
     refine ⟨fun l hl => ?_, ?_⟩
-    · have hl' : l.1 ∈ ((P.touching q).filter fun a => decide (S a)).head? := by
+    · have hl' : l.val ∈ ((P.touching q).filter fun a => decide (S a)).head? := by
         rw [← map_val_touching, List.head?_map]
         simp only [Option.map_subtype, Option.map_id_fun', id_eq, Option.mem_def] at hl ⊢
         rw [hl]
@@ -137,7 +137,7 @@ theorem restrict_wellFormed (P : Frag Q) (S : P.Loc → Prop) [DecidablePred S]
       exact hP.2.sublist (List.filter_sublist.map _)
   · simp only [not_exists, not_and] at hT
     have h0 : (P.restrict S).touching q = [] := by
-      refine List.filter_eq_nil_iff.2 fun l _ hl => hT l.1 l.2 ?_
+      refine List.filter_eq_nil_iff.2 fun l _ hl => hT l.val l.property ?_
       exact of_decide_eq_true hl
     rw [qubitWF_iff_touching, h0]
     simp
@@ -159,7 +159,7 @@ structure ECSelRec (G : Gadgets) (sel : G.ec.Loc → Prop) [DecidablePred sel]
   accFlip : ({e // sel e} → F2) → Bool
   /-- The acceptance rule on faults is the rule on their record flip. -/
   ecAcc_eq : ∀ φ : {e // sel e} → Symp (G.B ⊕ G.EAnc) F2,
-    (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.1).support) →
+    (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.val).support) →
       ecAcc φ = accFlip ((G.ec.restrict sel).flipIn 0 φ)
 
 namespace CertificatePE

@@ -175,11 +175,12 @@ theorem exists_localEdge (s : Sector) (hL : 2 ≤ L) (A B : FaultAssignment L T)
 /-- The link of a visible discrepancy slot. -/
 noncomputable def visLab (s : Sector) (hL : 2 ≤ L) (A B : FaultAssignment L T)
     (i : {i : ChargedLocation L T // discrepancy s hL A B i ≠ 0}) : Lab hL T :=
-  ⟨sectorLocation s i.1, ⟨discrepancy s hL A B i.1, i.2, exists_localEdge s hL A B i.1 i.2⟩⟩
+  ⟨sectorLocation s i.val,
+    ⟨discrepancy s hL A B i.val, i.property, exists_localEdge s hL A B i.val i.property⟩⟩
 
 theorem labSource_visLab (s : Sector) (hL : 2 ≤ L) (A B : FaultAssignment L T)
     (i : {i : ChargedLocation L T // discrepancy s hL A B i ≠ 0}) :
-    labSource s (visLab s hL A B i) = i.1 := by
+    labSource s (visLab s hL A B i) = i.val := by
   simp [labSource, visLab]
 
 theorem visLab_injective (s : Sector) (hL : 2 ≤ L) (A B : FaultAssignment L T) :
@@ -209,7 +210,7 @@ theorem exists_walkSet_of_sectorFailure (s : Sector) (hL : 2 ≤ L) (A B : Fault
   let P := fun i => discrepancy s hL A B i ≠ 0
   let vis : {i // P i} ↪ Lab hL T := ⟨visLab s hL A B, visLab_injective s hL A B⟩
   let C' := (C.subtype P).map vis
-  have mem' (a) (ha : a ∈ C') : ∃ i : {i // P i}, i.1 ∈ C ∧ visLab s hL A B i = a := by
+  have mem' (a) (ha : a ∈ C') : ∃ i : {i // P i}, i.val ∈ C ∧ visLab s hL A B i = a := by
     obtain ⟨i, hi, rfl⟩ := mem_map.mp ha
     exact ⟨i, mem_subtype.mp hi, rfl⟩
   have srcC (a) (ha : a ∈ C') : labSource s a ∈ C := by

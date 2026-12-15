@@ -81,14 +81,14 @@ theorem mem_clifford_of_isLocalityPreserving_rotatedSurfaceCode (m : ℕ)
           (by rw [← L₁.projector_eq z₁, ← L₂.projector_eq z₂]; exact hmor)⟩ :
       Matrix.unitaryGroup (κ → F2) ℂ) ∈ Clifford κ := by
   obtain ⟨G, hG, hbox⟩ := rotatedSurfaceCode_isLocal2D m
-  have hGs : (rotatedSurfaceCode m).toStabCode.IsGeneratedBy (fun g : G => g.1) := by
+  have hGs : (rotatedSurfaceCode m).toStabCode.IsGeneratedBy (fun g : G => g.val) := by
     unfold IsGeneratedBy
     rw [Subtype.range_coe]
     exact hG
-  have hlocG : IsCycLocal gridPos (fun g : G => g.1) 2 := by
+  have hlocG : IsCycLocal gridPos (fun g : G => g.val) 2 := by
     intro a u hu v hv i
-    have h₁ := hbox a.1 a.2 u hu v hv
-    have h₂ := hbox a.1 a.2 v hv u hu
+    have h₁ := hbox a.val a.property u hu v hv
+    have h₂ := hbox a.val a.property v hv u hu
     fin_cases i
     · exact cycLt_of_lt (by simpa [gridPos] using h₁.1) (by simpa [gridPos] using h₂.1)
     · exact cycLt_of_lt (by simpa [gridPos] using h₁.2) (by simpa [gridPos] using h₂.2)

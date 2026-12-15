@@ -574,14 +574,15 @@ theorem jointSpace_map (β : X →ₗ[F2] Y →ₗ[F2] F2) (Lx : (ι → X) ≃�
       rwa [← Lz.apply_symm_apply (zPart p), hadj] at h
     · funext i
       rw [pairMap_apply, hx, hz]
-      simp only [LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, xPart_apply, zPart_apply]
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, xPart_apply,
+        zPart_apply]
   · rintro ⟨q, hq, rfl⟩
     have e1 : xPart (pairMap Lx.toLinearMap Lz.toLinearMap q) = Lx (xPart q) := rfl
     have e2 : zPart (pairMap Lx.toLinearMap Lz.toLinearMap q) = Lz (zPart q) := rfl
     rw [mem_jointSpace, e1, e2]
     refine ⟨Submodule.mem_map_of_mem hq.1, mem_annih.2 fun w hw => ?_⟩
     obtain ⟨v, hv, rfl⟩ := Submodule.mem_map.1 hw
-    rw [LinearEquiv.coe_coe, hadj]
+    rw [LinearEquiv.coe_toLinearMap, hadj]
     exact mem_annih.1 hq.2 v hv
 
 variable [DecidableEq ι]

@@ -368,7 +368,8 @@ of its operation: the `Z` picture for `X` measurements, the `X` picture otherwis
 extended by `0` to the labels outside the program. -/
 theorem record_circ_zero (F : (E.circ rdo).L → Fault) (l : (E.circ rdo).L) :
     (E.circ rdo).record F 0 l =
-      (run (E.pbas (E.basis l.1)) E.prog (E.pfl (E.basis l.1) (CSSLine.ext F)) 0 0).r l.1 := by
+      (run (E.pbas (E.basis l.val)) E.prog
+        (E.pfl (E.basis l.val) (CSSLine.ext F)) 0 0).r l.val := by
   rw [E.record_circ rdo F 0 l]
   have h0 : (CSSLine.ext (0 : (E.circ rdo).L → Bool) : E.Lab → Bool) = 0 := by
     funext y
@@ -383,6 +384,6 @@ theorem record_circ_zero (F : (E.circ rdo).L → Fault) (l : (E.circ rdo).L) :
     simp only [CSSLine.ext, pfl, Bool.cond_true]
     split_ifs <;> rfl
   rw [h0, h1, h2]
-  cases E.basis l.1 <;> rfl
+  cases E.basis l.val <;> rfl
 
 end SingleShotBlocks.Phys.Spec

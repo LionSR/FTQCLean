@@ -179,14 +179,15 @@ def planarRectHolesCode (H : RectHoles m n ι) : CSSCode {q // ¬ IsHoleQubit H 
     ((faceCheck m n).submatrix (Subtype.val : {f // ¬ IsHoleFace H f} → _) Subtype.val)
     (by
       ext v f
-      simp only [mul_apply, transpose_apply, submatrix_apply, Matrix.zero_apply]
+      simp only [Matrix.mul_apply, transpose_apply, submatrix_apply, Matrix.zero_apply]
       have hs := Fintype.sum_subtype_add_sum_subtype (IsHoleQubit H)
-        (fun q ↦ hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ v.1 q * faceCheck m n f.1 q)
-      rw [Finset.sum_eq_zero (fun q _ ↦ by rw [faceCheck_eq_zero H f.2 q.2, mul_zero]),
+        (fun q ↦ hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ v.val q * faceCheck m n f.val q)
+      rw [Finset.sum_eq_zero
+          (fun q _ ↦ by rw [faceCheck_eq_zero H f.property q.property, mul_zero]),
         zero_add] at hs
       rw [hs]
-      have := congrFun (congrFun (hgpHX_mul_faceCheck_transpose m n) v.1) f.1
-      simpa [mul_apply] using this)
+      have := congrFun (congrFun (hgpHX_mul_faceCheck_transpose m n) v.val) f.val
+      simpa [Matrix.mul_apply] using this)
 
 /-- A sum of vertex checks on a horizontal edge `(a, j)`: the vertices `(a, j)` and
 `(a + 1, j)`. Used for Trivedi, NAT3045 (2026), Part 2, §5.3. -/
@@ -216,10 +217,10 @@ theorem rank_xChecks (H : RectHoles m n ι) :
     rw [← h, vecMul, dotProduct]
     have hs := Fintype.sum_subtype_add_sum_subtype (IsHoleVertex H)
       (fun v ↦ g' v * hgpHX (openRepCheck m)ᵀ (openRepCheck n)ᵀ v q)
-    rw [Finset.sum_eq_zero (fun v _ ↦ by simp [g', v.2]), zero_add] at hs
+    rw [Finset.sum_eq_zero (fun v _ ↦ by simp [g', v.property]), zero_add] at hs
     rw [← hs]
     refine Finset.sum_congr rfl fun v _ ↦ ?_
-    simp [g', v.2]
+    simp [g', v.property]
   have key : ∀ x y : F2, x + y = 0 → y ≠ 0 → x ≠ 0 := by decide
   have hzero : g' = 0 := by
     by_contra hne
@@ -264,7 +265,7 @@ theorem rank_xChecks (H : RectHoles m n ι) :
     · -- the edge below `(i, j')` is kept
       have h1 := hg' _ hq₁
       rw [vecMul_hgpHX_inr, openRepCheck_transpose_mulVec_apply] at h1
-      simp only [Fin.val_castSucc, j'.2, dite_true, Fin.eta] at h1
+      simp only [Fin.val_castSucc, j'.isLt, dite_true, Fin.eta] at h1
       by_cases hj0 : 0 < j'.val
       · simp only [hj0, ↓reduceDIte] at h1
         have hbelow := hjmin (i, ⟨j'.val - 1, by omega⟩) (key _ _ h1 hgv)
@@ -273,8 +274,8 @@ theorem rank_xChecks (H : RectHoles m n ι) :
       · simp only [hj0, ↓reduceDIte, zero_add] at h1
         exact hgv h1
   intro v
-  have := congrFun hzero v.1
-  simpa [g', v.2] using this
+  have := congrFun hzero v.val
+  simpa [g', v.property] using this
 
 /-- **The kept face checks are independent** (Trivedi, NAT3045 (2026), Part 2, §5.3:
 `m_z = (L_y - 1)(L_x + 1) - m (a_x + 1)(a_y + 1)`). -/
@@ -284,7 +285,7 @@ theorem rank_zChecks (H : RectHoles m n ι) :
         Fintype.card {f // ¬ IsHoleFace H f} := by
   have hli : LinearIndependent F2 (faceCheck m n).row := by
     rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank,
-      ← Matrix.rank_eq_finrank_span_row, faceCheck, rank_hgpHZ_planarCode]
+      Matrix.finrank_span_range_row, faceCheck, rank_hgpHZ_planarCode]
     simp
   refine LinearIndependent.rank_matrix (Fintype.linearIndependent_iff.2 fun g hg ↦ ?_)
   let g' : Fin m × Fin (n + 1) → F2 := fun f ↦ if h : IsHoleFace H f then 0 else g ⟨f, h⟩
@@ -304,13 +305,13 @@ theorem rank_zChecks (H : RectHoles m n ι) :
       rw [Pi.zero_apply, ← h, vecMul, dotProduct]
       have hs := Fintype.sum_subtype_add_sum_subtype (IsHoleFace H)
         (fun f ↦ g' f * faceCheck m n f q)
-      rw [Finset.sum_eq_zero (fun f _ ↦ by simp [g', f.2]), zero_add] at hs
+      rw [Finset.sum_eq_zero (fun f _ ↦ by simp [g', f.property]), zero_add] at hs
       rw [← hs]
       refine Finset.sum_congr rfl fun f _ ↦ ?_
-      simp [g', f.2]
+      simp [g', f.property]
   intro f
-  have := Fintype.linearIndependent_iff.1 hli g' hsum f.1
-  simpa [g', f.2] using this
+  have := Fintype.linearIndependent_iff.1 hli g' hsum f.val
+  simpa [g', f.property] using this
 
 /-- The holes remove `∑ (a_x + 1)(a_y + 1)` faces (Trivedi, NAT3045 (2026), Part 2, §5.3). -/
 theorem card_isHoleFace (H : RectHoles m n ι) :

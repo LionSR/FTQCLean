@@ -76,13 +76,13 @@ theorem prod_placeAlong_list (M : Fin K → Matrix (Fin n → F2) (Fin n → F2)
   induction l generalizing x with
   | nil =>
     simp only [List.map_nil, List.prod_nil, List.not_mem_nil, not_false_eq_true, forall_const,
-      mul_one, one_apply]
+      mul_one, Matrix.one_apply]
     by_cases h : x = y
     · subst h; simp
     · rw [ite_eq_right fun h' => h (funext h'), ite_eq_right h]
   | cons a l ih =>
     obtain ⟨hal, hl⟩ := List.nodup_cons.1 hl
-    rw [List.map_cons, List.prod_cons, mul_apply]
+    rw [List.map_cons, List.prod_cons, Matrix.mul_apply]
     set z : Fin n × Fin K → F2 := fun q => if q.2 = a then y q else x q with hz
     rw [Finset.sum_eq_single z]
     · rw [ManyBody.placeAlong_apply, ih hl z, ite_eq_left]
@@ -171,7 +171,7 @@ theorem laneMat_submatrix (k : Kind) (b : Fin K → F2) :
 theorem laneT_mul (A B : Fin K → Matrix (Fin n → F2) (Fin n → F2) ℂ) :
     laneT A * laneT B = laneT fun a => A a * B a := by
   ext x y
-  simp only [mul_apply, laneT, ← prod_mul_distrib]
+  simp only [Matrix.mul_apply, laneT, ← prod_mul_distrib]
   rw [← (cur n K).symm.sum_comp]
   have h := Kind.sum_prod_lanes (μ := Fin K) (n := n)
     (fun a z => A a (fun j => x (j, a)) z * B a z (fun j => y (j, a)))
@@ -227,7 +227,7 @@ the measurement over the lanes. -/
 theorem conjTranspose_measEncR_mul (k : Kind) (m : Fin K → F2) :
     (measEncR B k m)ᴴ * measEncR B k m = measPR k m := by
   ext w w'
-  rw [mul_apply, Finset.sum_eq_single 0]
+  rw [Matrix.mul_apply, Finset.sum_eq_single 0]
   · simp only [conjTranspose_apply, measEncR, ↓reduceIte, star_prod, star_star, measPR, measP,
       ← prod_mul_distrib]
   · intro z _ hz
@@ -255,7 +255,7 @@ theorem measEncR_proj (k : Kind) (hk : k.IsMeas) (m : Fin K → F2) (j : Fin k.a
   obtain rfl := h1 j
   rw [conjTranspose_measEncR_mul]
   ext x y
-  rw [mul_apply, laneMat_meas_apply hk]
+  rw [Matrix.mul_apply, laneMat_meas_apply hk]
   have hs : ∀ z : Fin k.arity → Fin K → F2,
       ManyBody.placeAt (X := fun _ : Fin k.arity => Fin K → F2) ⟨0, k.arity_pos⟩ (measPR k m) x z *
         k.laneMat m z y = ∏ a, (measP k (m a) (x ⟨0, k.arity_pos⟩ a) (z ⟨0, k.arity_pos⟩ a) *
@@ -269,7 +269,7 @@ theorem measEncR_proj (k : Kind) (hk : k.IsMeas) (m : Fin K → F2) (j : Fin k.a
   refine Finset.prod_congr rfl fun a _ => ?_
   have h := congrFun (congrFun (measP_mul_self k (m a)) (x ⟨0, k.arity_pos⟩ a))
     (y ⟨0, k.arity_pos⟩ a)
-  rw [mul_apply] at h
+  rw [Matrix.mul_apply] at h
   rw [← h]
   let _ : Unique (Fin k.arity) := ⟨⟨⟨0, k.arity_pos⟩⟩, h1⟩
   exact (Equiv.funUnique (Fin k.arity) F2).sum_comp fun w => measP k (m a)

@@ -186,7 +186,7 @@ theorem siteAcc_ec_succ_iff (d : ℕ)
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
     (hfirst : G.ec.order.Pairwise fun e e' => R.sel e' → R.sel e)
     (hec : ∀ s (φ : {e // R.sel e} → Symp (G.B ⊕ G.EAnc) F2),
-      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.1).support) →
+      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.val).support) →
       R.ecAccRec (s + (G.selAnc R.sel hanc).flip fun a => Symp.comap Sum.inr (φ a)) =
         R.ecAcc φ)
     (X : (G.compile^[d + 1] (G.compile C)).Loc → Symp (G.compile^[d + 1] (G.compile C)).Q F2)
@@ -200,21 +200,21 @@ theorem siteAcc_ec_succ_iff (d : ℕ)
   have key : ∀ r, (G.compile^[d + 1] (G.compile C)).frag.recLaw r ≠ 0 →
       (RecRule G R C (.inr ⟨L, j⟩) (decIter G (d + 1) (G.compile C)
           (r + (G.compile^[d + 1] (G.compile C)).frag.flip X)) ↔
-        ECSlotAcc R.ecAcc L j fun a => F₀ ⟨L, .inr (j, a.1)⟩) := by
+        ECSlotAcc R.ecAcc L j fun a => F₀ ⟨L, .inr (j, a.val)⟩) := by
     intro r hr
     obtain ⟨s, hs, he⟩ := hdec r hr
     obtain ⟨s', hs', he'⟩ := G.ecBlock_restrict R.sel hanc hfirst L j 0 F₀ hF₀ hs
-    have hg : (fun e : {e // R.sel e} => (s + (G.compile C).frag.flip F₀) ⟨L, .inr (j, e.1)⟩) =
+    have hg : (fun e : {e // R.sel e} => (s + (G.compile C).frag.flip F₀) ⟨L, .inr (j, e.val)⟩) =
         (show (G.selAnc R.sel hanc).Loc → F2 from s') + (G.selAnc R.sel hanc).flip
-          (fun a => Symp.comap Sum.inr (Symp.comap (G.embEC C L j) (F₀ ⟨L, .inr (j, a.1)⟩))) := by
+          (fun a => Symp.comap Sum.inr (Symp.comap (G.embEC C L j) (F₀ ⟨L, .inr (j, a.val)⟩))) := by
       refine he'.trans ?_
       congr 2
       funext a
       exact comap_trans _ _ _
     change R.ecAccRec (fun e => decIter G (d + 1) (G.compile C)
-      (r + (G.compile^[d + 1] (G.compile C)).frag.flip X) ⟨L, .inr (j, e.1)⟩) = true ↔ _
+      (r + (G.compile^[d + 1] (G.compile C)).frag.flip X) ⟨L, .inr (j, e.val)⟩) = true ↔ _
     rw [decIter_eq_decN, he, hg,
-      hec s' _ hs' fun a => support_comap_subset _ _ (hF₀ ⟨L, .inr (j, a.1)⟩)]
+      hec s' _ hs' fun a => support_comap_subset _ _ (hF₀ ⟨L, .inr (j, a.val)⟩)]
     rfl
   obtain ⟨r, hr⟩ := (G.compile^[d + 1] (G.compile C)).frag.exists_recLaw_ne_zero
   exact ⟨fun hacc => (key r hr).1 (hacc r hr), fun hacc r' hr' => (key r' hr').2 hacc⟩
@@ -231,7 +231,7 @@ theorem ecAccRec_add_flip (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j
       R.ecAccRec (s + f) = E.accFlip f)
     (s : (G.selAnc R.sel hanc).Loc → F2) (φ : {e // R.sel e} → Symp (G.B ⊕ G.EAnc) F2)
     (hs : (G.selAnc R.sel hanc).recLaw s ≠ 0)
-    (hφ : ∀ a, Symp.support (φ a) ⊆ (G.ec.op a.1).support) :
+    (hφ : ∀ a, Symp.support (φ a) ⊆ (G.ec.op a.val).support) :
     R.ecAccRec (s + (G.selAnc R.sel hanc).flip fun a => Symp.comap Sum.inr (φ a)) =
       R.ecAcc φ := by
   rw [hbase s _ hs, E.ecAcc_eq φ hφ, Frag.flipIn_zero]
@@ -262,7 +262,7 @@ theorem exists_siteAcc_succ_iff (hC : C.frag.WellFormed) (d : ℕ)
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
     (hfirst : G.ec.order.Pairwise fun e e' => R.sel e' → R.sel e)
     (hec : ∀ s (φ : {e // R.sel e} → Symp (G.B ⊕ G.EAnc) F2),
-      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.1).support) →
+      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.val).support) →
       R.ecAccRec (s + (G.selAnc R.sel hanc).flip fun a => Symp.comap Sum.inr (φ a)) =
         R.ecAcc φ)
     (X : (G.compile^[d + 1] (G.compile C)).Loc → Symp (G.compile^[d + 1] (G.compile C)).Q F2)
@@ -295,7 +295,7 @@ variable {m : ℕ} {C : Circ Out}
 variable (m C) in
 /-- **The locations of the level `0` model are those of `C`.** -/
 def selLevelZeroEquiv : G.SLoc R m 0 C ≃ C.Loc where
-  toFun y := y.1.1
+  toFun y := y.val.1
   invFun z := ⟨(z, Fin.elim0), trivial⟩
   left_inv y := by
     obtain ⟨⟨z, a⟩, h⟩ := y
@@ -311,17 +311,19 @@ isomorphic). -/
 theorem levelReduces_selLevel_zero_pauliModel (q : ℝ) :
     LevelReduces I (selLevel G R m 0 C) (pauliModel C) q q :=
   NoisyCircuit.levelReduces_of_equiv (N₁ := selLevel G R m 0 C) (N₀ := pauliModel C) I
-    (selLevelZeroEquiv R m C) (fun r => ⟨⟨fun z => r.1 ⟨(z, Fin.elim0), trivial⟩,
-      fun _ hz => r.2.1 _ fun h => hz (mem_map.2 ⟨_, h, rfl⟩), fun _ => r.2.2 _⟩, rfl⟩) q
+    (selLevelZeroEquiv R m C) (fun r => ⟨⟨fun z => r.val ⟨(z, Fin.elim0), trivial⟩,
+      fun _ hz => r.property.1 _ fun h => hz (mem_map.2 ⟨_, h, rfl⟩),
+      fun _ => r.property.2 _⟩, rfl⟩) q
 
 /-- **The ordinary circuit reduces to the level `0` model at the same rate** (they are
 isomorphic). -/
 theorem levelReduces_pauliModel_selLevel_zero (q : ℝ) :
     LevelReduces I (pauliModel C) (selLevel G R m 0 C) q q :=
   NoisyCircuit.levelReduces_of_equiv (N₁ := pauliModel C) (N₀ := selLevel G R m 0 C) I
-    (selLevelZeroEquiv R m C).symm (fun r => ⟨⟨fun y => r.1 y.1.1,
-      fun y hy => r.2.1 _ fun h => hy (mem_map.2 ⟨_, h, (selLevelZeroEquiv R m C).left_inv y⟩),
-      fun _ => r.2.2 _⟩, rfl⟩) q
+    (selLevelZeroEquiv R m C).symm (fun r => ⟨⟨fun y => r.val y.val.1,
+      fun y hy => r.property.1 _ fun h =>
+        hy (mem_map.2 ⟨_, h, (selLevelZeroEquiv R m C).left_inv y⟩),
+      fun _ => r.property.2 _⟩, rfl⟩) q
 
 namespace CertificatePE
 

@@ -56,13 +56,13 @@ abbrev ReliableParity := {c : Out → F2 // c ᵥ* M.frameLogical = 0}
 logical rows, the reliable output parities composed with the fault flips. -/
 def problem : DistProblem Det M.ReliableParity ι where
   H := M.det * M.fault
-  L := fun c i => (c.1 ᵥ* (M.out * M.fault)) i
+  L := fun c i => (c.val ᵥ* (M.out * M.fault)) i
 
 theorem problem_H_mulVec (v : ι → F2) : M.problem.H *ᵥ v = M.det *ᵥ (M.fault *ᵥ v) :=
   (mulVec_mulVec _ _ _).symm
 
 theorem problem_L_mulVec (v : ι → F2) (c : M.ReliableParity) :
-    (M.problem.L *ᵥ v) c = c.1 ⬝ᵥ (M.out *ᵥ (M.fault *ᵥ v)) := by
+    (M.problem.L *ᵥ v) c = c.val ⬝ᵥ (M.out *ᵥ (M.fault *ᵥ v)) := by
   rw [mulVec_mulVec, dotProduct_mulVec]
   rfl
 
@@ -78,7 +78,7 @@ theorem problem_L_mulVec_eq_zero_iff (v : ι → F2) :
   · intro H
     funext c
     rw [problem_L_mulVec]
-    exact H c.1 c.2
+    exact H c.val c.property
 
 /-- The logical faults of `RecordModel.problem` are the undetected fault configurations whose
 effect on the outputs is not a frame image. -/

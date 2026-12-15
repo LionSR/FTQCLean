@@ -238,10 +238,10 @@ def pairFrameOut {O : Type*} [AddCommGroup O] [Module F2 O]
 /-- **The tape quantities of a tape on the labels of the engine with the pairs as inputs
 vanish**: such a tape reads `false` on the labels of the pairs. -/
 theorem tapes_ext_labsJ {Out : Type} (rdo : (E.Lab → Bool) → Out) (ωJ : E.labsJ → Bool) :
-    E.tapeInit (CSSLine.ext fun l : (E.circ rdo).L => CSSLine.ext ωJ l.1) = 0 ∧
-      E.tapeAncL (CSSLine.ext fun l : (E.circ rdo).L => CSSLine.ext ωJ l.1) = 0 ∧
-      E.tapeAncR (CSSLine.ext fun l : (E.circ rdo).L => CSSLine.ext ωJ l.1) = 0 := by
-  have hp0 : ∀ c, E.pairPt (CSSLine.ext fun l : (E.circ rdo).L => CSSLine.ext ωJ l.1) c = 0 := by
+    E.tapeInit (CSSLine.ext fun l : (E.circ rdo).L => CSSLine.ext ωJ l.val) = 0 ∧
+      E.tapeAncL (CSSLine.ext fun l : (E.circ rdo).L => CSSLine.ext ωJ l.val) = 0 ∧
+      E.tapeAncR (CSSLine.ext fun l : (E.circ rdo).L => CSSLine.ext ωJ l.val) = 0 := by
+  have hp0 : ∀ c, E.pairPt (CSSLine.ext fun l : (E.circ rdo).L => CSSLine.ext ωJ l.val) c = 0 := by
     intro c
     refine (E.pairPt_ext (CSSLine.ext ωJ) c).trans ?_
     have e : (fun o => bf (CSSLine.ext ωJ (E.lEP c o))) = 0 := funext fun o => by
@@ -264,9 +264,9 @@ theorem ext_grecord_circJ_faultOf {Out : Type} (rdo : (E.Lab → Bool) → Out)
     CSSLine.ext (grecord (E.circJ rdo)
         (Function.extend E.pairIn (fun p => ofF (fun o => a p.1 (xCoord o)) p.2) 0)
         (Function.extend E.pairIn (fun p => ofF (fun o => a p.1 (zCoord o)) p.2) 0)
-        (fun l => E.faultOf Fe 0 l.1) ωJ) =
+        (fun l => E.faultOf Fe 0 l.val) ωJ) =
       CSSLine.ext ((E.circ rdo).record (E.circFault (E.faultOf Fe a))
-        fun l => CSSLine.ext ωJ l.1) := by
+        fun l => CSSLine.ext ωJ l.val) := by
   set ωL : E.Lab → Bool := CSSLine.ext ωJ
   have hpt : ∀ c, E.pairPt ωL c = 0 := fun c => by
     have e : (fun o => bf (ωL (E.lEP c o))) = 0 := funext fun o => by
@@ -287,10 +287,10 @@ theorem ext_grecord_circJ_faultOf {Out : Type} (rdo : (E.Lab → Bool) → Out)
       Function.extend E.pairIn (fun p => ofF (fun o => a p.1 (zCoord o)) p.2) 0 := by
     rw [E.pairZ_faultOf]
     simp only [hpt, h0z, zero_add]
-  have hF : (fun l : (E.circJ rdo).L => E.faultOf Fe a l.1) = fun l => E.faultOf Fe 0 l.1 :=
-    funext fun l => E.faultOf_of_isPair (E.isPair_of_mem_labsJ l.2) Fe a
-  have hω : (fun l : (E.circJ rdo).L => ωL l.1) = ωJ := funext fun l => by
-    simp only [ωL, CSSLine.ext, l.2, ↓reduceDIte]
+  have hF : (fun l : (E.circJ rdo).L => E.faultOf Fe a l.val) = fun l => E.faultOf Fe 0 l.val :=
+    funext fun l => E.faultOf_of_isPair (E.isPair_of_mem_labsJ l.property) Fe a
+  have hω : (fun l : (E.circJ rdo).L => ωL l.val) = ωJ := funext fun l => by
+    simp only [ωL, CSSLine.ext, l.property, ↓reduceDIte]
     rfl
   have h := E.ext_record_circ rdo (E.faultOf Fe a) ωL
   rw [hX, hZ, hF, hω] at h
@@ -390,11 +390,11 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
           (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (xCoord o)) p.2) 0)
         (Function.extend E.pairIn
           (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (zCoord o)) p.2) 0)
-        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.1) ωJ) =
-      fun m : fin => LogicalCSS.selPair (E.finalBasis m.1.2)
+        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) ωJ) =
+      fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
         (E.pairLogicalOut Γ (rdx.prod rdz) lk M (fun c => towerAnc X n ω c + y c +
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c)
-            (pairRegion (towerReg X n ω c))) m.1.2) := by
+            (pairRegion (towerReg X n ω c))) m.val.2) := by
   refine (congrArg (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin)
     (E.ext_grecord_circJ_faultOf _ (E.cellFault X n ω.1.1 ω.1.2.1)
       (fun c => towerAnc X n ω c + y c) ωJ)).trans ?_
@@ -464,7 +464,7 @@ theorem frameOut_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hg
             (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (xCoord o)) p.2) 0)
           (Function.extend E.pairIn
             (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (zCoord o)) p.2) 0)
-          (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.1) ωJ)) k =
+          (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) ωJ)) k =
       E.pairFrameOut Γ rd (fun c => towerAnc X n ω c + y c +
         supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c)
           (pairRegion (towerReg X n ω c))) k := by
@@ -529,7 +529,7 @@ theorem bornLawI_circJ_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
             (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (xCoord o)) p.2) 0)
           (Function.extend E.pairIn
             (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (zCoord o)) p.2) 0)
-          (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.1) ωJ) =
+          (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) ωJ) =
         Φ fun c => towerAnc X n ω c + y c +
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c) (pairRegion (towerReg X n ω c)))
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
@@ -540,7 +540,7 @@ theorem bornLawI_circJ_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
     bornLawI (E.circJ rdo)
         (outExt E.pairIn (conjSigma (E.towerRes X n ω.1.1 ω.1.2.2 ω.2) ρ))
-        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.1) =
+        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) =
       ppPush (sigmaTensor ρ) fun x z => Φ (bitPairVec x z) := by
   set r := E.towerRes X n ω.1.1 ω.1.2.2 ω.2
   set rep : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2 := fun c =>
@@ -558,7 +558,8 @@ theorem bornLawI_circJ_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
   have hh : ∀ a b, ppCoef (conjSigma r ρ) a b ≠ 0 → ∀ ωJ,
       (E.circJ rdo).readout
         (grecord (E.circJ rdo) (Function.extend E.pairIn a 0)
-          (Function.extend E.pairIn b 0) (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.1)
+          (Function.extend E.pairIn b 0)
+          (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val)
           ωJ) =
         Φ fun c => towerAnc X n ω c + bitPairVec (a + rX) (b + rZ) c + rep c := by
     intro a b hab ωJ
@@ -643,12 +644,12 @@ theorem bornLawI_circJ_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
     bornLawI (E.circJ (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin))
         (outExt E.pairIn (conjSigma (E.towerRes X n ω.1.1 ω.1.2.2 ω.2) ρ))
-        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.1) =
-      ppPush (sigmaTensor ρ) fun x z => fun m : fin => LogicalCSS.selPair (E.finalBasis m.1.2)
-        (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.1.2) :=
+        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) =
+      ppPush (sigmaTensor ρ) fun x z => fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
+        (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.val.2) :=
   E.bornLawI_circJ_eq_ppPush_of_readout (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin) X n Sp Sp0 ω
-    (fun v m => LogicalCSS.selPair (E.finalBasis m.1.2)
-      (E.pairLogicalOut Γ (rdx.prod rdz) lk M v m.1.2))
+    (fun v m => LogicalCSS.selPair (E.finalBasis m.val.2)
+      (E.pairLogicalOut Γ (rdx.prod rdz) lk M v m.val.2))
     (fun y hy ωJ => E.readout_grecord_circJ_of_good hHX hHZ hd hL hc decS decS₁ Γ hΓS hΓ0 rdx rdz
       hrd hrdX hrdZ lk hlk M hM fin hfinL X n Sp Sp0 hSp ω hgood y hy ωJ) ρ hfix hsupp
 
@@ -695,15 +696,15 @@ theorem bornLawI_circJ_ctrlF_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
     bornLawI (E.circJ (E.ctrlF decS decS₁ Γ (rdx.prod rdz) fin))
         (outExt E.pairIn (conjSigma (E.towerRes X n ω.1.1 ω.1.2.2 ω.2) ρ))
-        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.1) =
+        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) =
       ppPush (sigmaTensor ρ) fun x z =>
         (fun k => E.pairFrameOut Γ (rdx.prod rdz) (bitPairVec x z) k,
-          fun m : fin => LogicalCSS.selPair (E.finalBasis m.1.2)
-            (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.1.2)) :=
+          fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
+            (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.val.2)) :=
   E.bornLawI_circJ_eq_ppPush_of_readout (E.ctrlF decS decS₁ Γ (rdx.prod rdz) fin) X n Sp Sp0 ω
     (fun v => (fun k => E.pairFrameOut Γ (rdx.prod rdz) v k,
-      fun m : fin => LogicalCSS.selPair (E.finalBasis m.1.2)
-        (E.pairLogicalOut Γ (rdx.prod rdz) lk M v m.1.2)))
+      fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
+        (E.pairLogicalOut Γ (rdx.prod rdz) lk M v m.val.2)))
     (fun y hy ωJ => Prod.ext
       (funext fun k => E.frameOut_grecord_circJ_of_good hHX hHZ hd hL hc decS decS₁ Γ hΓS
         (rdx.prod rdz) hrd fin X n Sp Sp0 ω hgood y hy (E.ctrlF decS decS₁ Γ (rdx.prod rdz) fin)

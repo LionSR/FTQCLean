@@ -86,7 +86,7 @@ variable {Q CR CW A : Type} [Fintype Q] [DecidableEq Q] [Fintype CR] [DecidableE
 `σ S₀ + j + 1`-th flip of the round, `σ = slot i` (index `0` is the flip after the gate
 step). -/
 def slotIdx (slot : Fin B → Fin s) (i : Fin B) (j : Fin S₀) : Fin (s * S₀ + 1) :=
-  ⟨slot i * S₀ + j + 1, by have := slot_mul_add_lt (slot i).2 j.2; omega⟩
+  ⟨slot i * S₀ + j + 1, by have := slot_mul_add_lt (slot i).isLt j.isLt; omega⟩
 
 @[simp] theorem slotIdx_val (slot : Fin B → Fin s) (i : Fin B) (j : Fin S₀) :
     (slotIdx slot i j : ℕ) = slot i * S₀ + j + 1 := rfl

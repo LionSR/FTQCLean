@@ -314,7 +314,7 @@ theorem card_cell_eq_card_orbit_mul [Fintype G] (hA : A.IsFree) (i : ℕ) :
       have h1 := hA i _ _ this
       rw [inv_mul_eq_one] at h1
       exact h1.symm
-    · have : A.orbit i q.out = A.orbit i a.1 := by rw [orbit_out]; exact a.2.symm
+    · have : A.orbit i q.out = A.orbit i a.val := by rw [orbit_out]; exact a.property.symm
       obtain ⟨g, hg⟩ := A.orbit_eq_iff.1 this
       exact ⟨g, Subtype.ext hg⟩
   rw [← Fintype.card_congr (Equiv.sigmaFiberEquiv (A.orbit i)), Fintype.card_sigma]
@@ -375,10 +375,10 @@ variable {D : BasedComplex} (B : ComplexAction G D)
 
 /-- The diagonal permutation of the cells of `C ⊗ D`. -/
 def tensorPerm (k : ℕ) (g : G) : Equiv.Perm ((C.tensor D).Cell k) :=
-  Equiv.sigmaCongrRight fun p => Equiv.prodCongr (A.act p.1.1 g) (B.act p.1.2 g)
+  Equiv.sigmaCongrRight fun p => Equiv.prodCongr (A.act p.val.1 g) (B.act p.val.2 g)
 
 theorem tensorPerm_apply (k : ℕ) (g : G) (c : (C.tensor D).Cell k) :
-    A.tensorPerm B k g c = ⟨c.1, (A.act c.1.1.1 g c.2.1, B.act c.1.1.2 g c.2.2)⟩ :=
+    A.tensorPerm B k g c = ⟨c.1, (A.act c.1.val.1 g c.2.1, B.act c.1.val.2 g c.2.2)⟩ :=
   rfl
 
 theorem tensorBlock_act (g : G) (a b a' b' : ℕ) (x : C.Cell a) (y : D.Cell b)
@@ -417,7 +417,7 @@ def tensor : ComplexAction G (C.tensor D) where
     exact A.tensorBlock_act B g a b a' b' x y x' y'
 
 theorem tensor_act_apply (k : ℕ) (g : G) (c : (C.tensor D).Cell k) :
-    (A.tensor B).act k g c = ⟨c.1, (A.act c.1.1.1 g c.2.1, B.act c.1.1.2 g c.2.2)⟩ :=
+    (A.tensor B).act k g c = ⟨c.1, (A.act c.1.val.1 g c.2.1, B.act c.1.val.2 g c.2.2)⟩ :=
   rfl
 
 /-- **The balanced product** `C ⊗_G D` (Breuckmann–Eberhardt, arXiv:2103.06309v2, §4.4,
@@ -440,10 +440,10 @@ section Comm
 
 /-- The exchange of the two factors of a tensor product, on the cells of degree `k`. -/
 def tensorSwap (C D : BasedComplex) (k : ℕ) : (C.tensor D).Cell k ≃ (D.tensor C).Cell k where
-  toFun c := ⟨⟨(c.1.1.2, c.1.1.1), Finset.mem_antidiagonal.2 (by
-    have := Finset.mem_antidiagonal.1 c.1.2; omega)⟩, (c.2.2, c.2.1)⟩
-  invFun c := ⟨⟨(c.1.1.2, c.1.1.1), Finset.mem_antidiagonal.2 (by
-    have := Finset.mem_antidiagonal.1 c.1.2; omega)⟩, (c.2.2, c.2.1)⟩
+  toFun c := ⟨⟨(c.1.val.2, c.1.val.1), Finset.mem_antidiagonal.2 (by
+    have := Finset.mem_antidiagonal.1 c.1.property; omega)⟩, (c.2.2, c.2.1)⟩
+  invFun c := ⟨⟨(c.1.val.2, c.1.val.1), Finset.mem_antidiagonal.2 (by
+    have := Finset.mem_antidiagonal.1 c.1.property; omega)⟩, (c.2.2, c.2.1)⟩
   left_inv c := rfl
   right_inv c := rfl
 

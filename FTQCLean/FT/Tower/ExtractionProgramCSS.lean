@@ -106,7 +106,7 @@ theorem sum_dataFlip_zero_faults [Fintype A] (n : ℕ) (q : Q) :
 
 theorem sum_univ_eq_sum_filter_lt {M : Type} [AddCommMonoid M] (f : Fin S₀ → M) :
     ∑ j, f j = ∑ j : Fin S₀ with j.val < S₀, f j := by
-  rw [filter_true_of_mem fun j _ => j.2]
+  rw [filter_true_of_mem fun j _ => j.isLt]
 
 /-- Without faults, a writer of a `CNOT` adds its tape bit. -/
 theorem mul_wv_zero_faults (hs : Sched H τ) (a : A) (q : Q) :

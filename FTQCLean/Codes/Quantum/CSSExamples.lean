@@ -108,7 +108,7 @@ theorem finrank_ofGenerator_checkMatrix :
 
 /-- The empty family of checks spans the zero code. -/
 theorem finrank_ofGenerator_noChecks : finrank F2 (LinearCode.ofGenerator noChecks) = 0 := by
-  rw [LinearCode.finrank_ofGenerator, Matrix.rank_eq_finrank_span_row]
+  rw [LinearCode.finrank_ofGenerator, ← Matrix.finrank_span_range_row]
   simp
 
 /-- The phase-flip code encodes one qubit. -/

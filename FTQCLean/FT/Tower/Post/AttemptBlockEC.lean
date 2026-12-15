@@ -110,7 +110,7 @@ variable (hanc : ∀ e, sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
 /-- **The selected locations of error correction, on its ancillas.** -/
 def selAnc : Frag G.EAnc where
   Loc := {e // sel e}
-  op e := G.ancOf (G.ec.op e.1) (hanc e.1 e.2)
+  op e := G.ancOf (G.ec.op e.val) (hanc e.val e.property)
   order := (G.ec.restrict sel).order
   nodup := (G.ec.restrict sel).nodup
   mem_order := (G.ec.restrict sel).mem_order
@@ -131,7 +131,7 @@ variable {Out : Type} {C : Circ Out}
 /-- The selected locations of the `j`-th error correction of `L` in the encoded circuit. -/
 def selECLoc (L : C.Loc) (j : Fin (C.frag.op L).kind.outArity) :
     (G.selAnc sel hanc).Loc ↪ G.EncLoc C where
-  toFun e := ⟨L, .inr (j, e.1)⟩
+  toFun e := ⟨L, .inr (j, e.val)⟩
   inj' _ _ h := Subtype.ext (Prod.ext_iff.1 (Sum.inr_injective
     (eq_of_heq (Sigma.mk.inj_iff.1 h).2))).2
 
@@ -177,7 +177,7 @@ theorem order_filter_selECLoc (L : C.Loc) (j : Fin (C.frag.op L).kind.outArity) 
     · rintro ⟨e', he'⟩
       have := Prod.ext_iff.1 (Sum.inr_injective (eq_of_heq (Sigma.mk.inj_iff.1 he').2))
       simp only at this
-      exact ⟨this.1.symm, this.2 ▸ e'.2⟩
+      exact ⟨this.1.symm, this.2 ▸ e'.property⟩
     · rintro ⟨rfl, hs⟩
       exact ⟨⟨e, hs⟩, rfl⟩
   rw [e1, e2, List.map_nil, List.map_nil, List.nil_append, List.map_map, List.map_map,
@@ -232,7 +232,7 @@ theorem fresh_selECLoc (hfirst : G.ec.order.Pairwise fun e e' => sel e' → sel 
       obtain ⟨e, he⟩ := hanc' hq hq'
       have h3 := Prod.ext_iff.1 (Sum.inr_injective (eq_of_heq (Sigma.mk.inj_iff.1 he).2))
       simp only at h2 h3
-      have hs : sel e₁ := hp (h3.1.symm.trans h2.1) (h2.2 ▸ e'.2)
+      have hs : sel e₁ := hp (h3.1.symm.trans h2.1) (h2.2 ▸ e'.property)
       obtain ⟨rfl, rfl⟩ := h3
       exact hz ⟨e, hs⟩ rfl
     · intro z hz z' _ hn _
@@ -259,8 +259,8 @@ def ecBlock (hfirst : G.ec.order.Pairwise fun e e' => sel e' → sel e) (L : C.L
   loc := G.selECLoc sel hanc L j
   qubit := G.selECQubit L j
   op_loc e := by
-    change (G.ec.op e.1).map (G.embEC C L j) = _
-    conv_lhs => rw [← G.ancOf_map (G.ec.op e.1) (hanc e.1 e.2)]
+    change (G.ec.op e.val).map (G.embEC C L j) = _
+    conv_lhs => rw [← G.ancOf_map (G.ec.op e.val) (hanc e.val e.property)]
     rfl
   order_filter := G.order_filter_selECLoc sel hanc L j
   fresh := G.fresh_selECLoc sel hanc hfirst L j

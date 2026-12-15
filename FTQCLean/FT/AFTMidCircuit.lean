@@ -717,12 +717,12 @@ theorem dotProduct_outLinAt (hL : S.IsLive lay) (τ : ℕ) (c₀ : β × Lg → 
 (2406.17653 SI, frame operators) -/
 theorem dataErr_frameEmbed_single (cf : {b : β // S.frameBlk b = true}) (q : ι) (m : ℕ) (b : β)
     (q' : ι) : (S.sector lay).dataErr (S.frameEmbed (Pi.single (cf, q) 1)) m b q' =
-      if m = S.birth b ∧ b = cf.1 ∧ q' = q then 1 else 0 := by
-  by_cases h3 : m = S.birth b ∧ b = cf.1 ∧ q' = q
+      if m = S.birth b ∧ b = cf.val ∧ q' = q then 1 else 0 := by
+  by_cases h3 : m = S.birth b ∧ b = cf.val ∧ q' = q
   · obtain ⟨rfl, rfl, rfl⟩ := h3
-    have h1 : S.birth cf.1 < S.T + 2 := by
-      have := (S.birth_le_death cf.1).trans (S.death_le cf.1); omega
-    simp [SectorCircuit.dataErr, frameEmbed, h1, cf.2]
+    have h1 : S.birth cf.val < S.T + 2 := by
+      have := (S.birth_le_death cf.val).trans (S.death_le cf.val); omega
+    simp [SectorCircuit.dataErr, frameEmbed, h1, cf.property]
   · rw [ite_eq_right h3]
     simp only [SectorCircuit.dataErr, frameEmbed, LinearMap.coe_mk, AddHom.coe_mk]
     split_ifs with h1
@@ -742,15 +742,15 @@ theorem coefAt_birth_eq_zero (hL : S.IsLive lay) (τ : ℕ)
     (hind : LinearIndependent F2 fun ℓ => S.logical ℓ)
     (c : (S.recordModelAt lay hL τ).ReliableParity) (cf : {b : β // S.frameBlk b = true})
     (ℓ : Lg) :
-    coefAt (S.sector lay).lay (S.outCoef τ c.1 ℓ) (S.T + 1) (S.birth cf.1) cf.1 = 0 := by
+    coefAt (S.sector lay).lay (S.outCoef τ c.val ℓ) (S.T + 1) (S.birth cf.val) cf.val = 0 := by
   set α : Lg → F2 := fun ℓ =>
-    coefAt (S.sector lay).lay (S.outCoef τ c.1 ℓ) (S.T + 1) (S.birth cf.1) cf.1
+    coefAt (S.sector lay).lay (S.outCoef τ c.val ℓ) (S.T + 1) (S.birth cf.val) cf.val
   have hzero : ∑ ℓ, α ℓ • S.logical ℓ = 0 := by
     funext q
     set e := S.frameEmbed (Pi.single (cf, q) 1)
-    have h0 : c.1 ⬝ᵥ ((S.recordModelAt lay hL τ).frameLogical *ᵥ Pi.single (cf, q) 1) = 0 := by
-      rw [dotProduct_mulVec, c.2, zero_dotProduct]
-    have h1 : c.1 ⬝ᵥ S.outLinAt τ (S.faultFunAt lay τ e) = 0 := by
+    have h0 : c.val ⬝ᵥ ((S.recordModelAt lay hL τ).frameLogical *ᵥ Pi.single (cf, q) 1) = 0 := by
+      rw [dotProduct_mulVec, c.property, zero_dotProduct]
+    have h1 : c.val ⬝ᵥ S.outLinAt τ (S.faultFunAt lay τ e) = 0 := by
       rw [← h0]
       congr 1
       change _ = (LinearMap.toMatrix' (S.outLinAt τ) *
@@ -758,18 +758,18 @@ theorem coefAt_birth_eq_zero (hL : S.IsLive lay) (τ : ℕ)
       rw [← mulVec_mulVec, LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec]
       rfl
     rw [dotProduct_outLinAt hL, mask_frameEmbed] at h1
-    change ∑ ℓ, S.logical ℓ ⬝ᵥ (S.outCoef τ c.1 ℓ ᵥ* (S.sector lay).xErr e (S.T + 1)) = 0 at h1
-    have hv : ∀ ℓ, S.outCoef τ c.1 ℓ ᵥ* (S.sector lay).xErr e (S.T + 1) =
+    change ∑ ℓ, S.logical ℓ ⬝ᵥ (S.outCoef τ c.val ℓ ᵥ* (S.sector lay).xErr e (S.T + 1)) = 0 at h1
+    have hv : ∀ ℓ, S.outCoef τ c.val ℓ ᵥ* (S.sector lay).xErr e (S.T + 1) =
         fun q' => if q' = q then α ℓ else 0 := by
       intro ℓ
-      have ht := vecMul_telescope (S.sector lay).lay (S.outCoef τ c.1 ℓ) (S.T + 1)
+      have ht := vecMul_telescope (S.sector lay).lay (S.outCoef τ c.val ℓ) (S.T + 1)
         ((S.sector lay).xErr e) ((S.sector lay).dataErr e) rfl (fun n => rfl) (S.T + 1) le_rfl
       rw [coefAt_self] at ht
       rw [ht]
       funext q'
-      rw [Finset.sum_apply, Finset.sum_eq_single (S.birth cf.1)]
+      rw [Finset.sum_apply, Finset.sum_eq_single (S.birth cf.val)]
       · simp only [Matrix.vecMul, dotProduct, e, dataErr_frameEmbed_single]
-        rw [Finset.sum_eq_single cf.1]
+        rw [Finset.sum_eq_single cf.val]
         · by_cases hq : q' = q
           · simp [hq, α]
           · simp [hq]
@@ -779,13 +779,13 @@ theorem coefAt_birth_eq_zero (hL : S.IsLive lay) (τ : ℕ)
       · intro m _ hm
         simp only [Matrix.vecMul, dotProduct, e, dataErr_frameEmbed_single]
         refine Finset.sum_eq_zero fun b _ => ?_
-        by_cases hb : b = cf.1
+        by_cases hb : b = cf.val
         · subst hb; simp [hm]
         · simp [hb]
       · intro hm
         exfalso
         apply hm
-        have := (S.birth_le_death cf.1).trans (S.death_le cf.1)
+        have := (S.birth_le_death cf.val).trans (S.death_le cf.val)
         exact Finset.mem_range.2 (by omega)
     simp only [hv, dotProduct, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
       ite_true] at h1
@@ -821,10 +821,10 @@ theorem dist_le_card_of_dataQubits_at (hL : S.IsLive lay) (τ : ℕ) {d : ℕ}
     push Not at h
     exact hLf (funext h)
   rw [RecordModel.problem_L_mulVec] at hc
-  change c.1 ⬝ᵥ (LinearMap.toMatrix' (S.outLinAt τ) *ᵥ
+  change c.val ⬝ᵥ (LinearMap.toMatrix' (S.outLinAt τ) *ᵥ
     (LinearMap.toMatrix' (S.faultLinAt lay τ) *ᵥ f)) ≠ 0 at hc
   rw [LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec] at hc
-  change c.1 ⬝ᵥ S.outLinAt τ (S.faultFunAt lay τ f) ≠ 0 at hc
+  change c.val ⬝ᵥ S.outLinAt τ (S.faultFunAt lay τ f) ≠ 0 at hc
   rw [dotProduct_outLinAt hL] at hc
   -- the detectors of stage `τ` vanish
   have hdet : ∀ (u : ℕ) (hu : u < S.T + 2) (b : β) (j : κ), S.ActiveAt τ u b →
@@ -838,11 +838,11 @@ theorem dist_le_card_of_dataQubits_at (hL : S.IsLive lay) (τ : ℕ) {d : ℕ}
     rw [← detFunAt_eq_defect hL hu ha]
     exact h
   set X := (S.sector lay).xErr (S.mask f) (S.T + 1)
-  set v : Lg → ι → F2 := fun ℓ => S.outCoef τ c.1 ℓ ᵥ* X
+  set v : Lg → ι → F2 := fun ℓ => S.outCoef τ c.val ℓ ᵥ* X
   -- the summed final errors are undetected by the code
   have hsyn : ∀ ℓ, S.check *ᵥ v ℓ = 0 := by
     intro ℓ
-    set a := S.outCoef τ c.1 ℓ
+    set a := S.outCoef τ c.val ℓ
     have hcv : S.check *ᵥ v ℓ = a ᵥ* S.synErr lay f (S.T + 1) := by
       have hro : (S.sector lay).roErr (S.mask f) (S.T + 1) = 0 := by
         funext b j; simp [SectorCircuit.roErr]

@@ -138,7 +138,7 @@ theorem nsq_junk {J : Type} [Fintype J] [DecidableEq J] (a : J ↪ T) (χ : (J �
   have hnot : ∀ t, t ∉ R → ¬∃ j, a j = t := fun t ht ⟨j, hj⟩ => ht (by simp [R, ← hj])
   let e : (T → F2) ≃ (J → F2) × {y : T → F2 // ∀ t ∈ R, y t = 0} :=
     { toFun := fun y => (y ∘ a, ⟨zeroOn R y, fun t ht => by simp [zeroOn, ht]⟩)
-      invFun := fun p => Function.extend a p.1 p.2.1
+      invFun := fun p => Function.extend a p.1 p.2.val
       left_inv := fun y => by
         funext t
         change Function.extend a (y ∘ a) (zeroOn R y) t = y t
@@ -152,10 +152,10 @@ theorem nsq_junk {J : Type} [Fintype J] [DecidableEq J] (a : J ↪ T) (χ : (J �
         · funext j
           exact a.injective.extend_apply _ _ _
         · funext t
-          change zeroOn R (Function.extend a p.1 p.2.1) t = p.2.1 t
+          change zeroOn R (Function.extend a p.1 p.2.val) t = p.2.val t
           simp only [zeroOn]
           split_ifs with ht
-          · exact (p.2.2 t ht).symm
+          · exact (p.2.property t ht).symm
           · rw [Function.extend_apply' _ _ _ (hnot t ht)] }
   have hsub : ∑ y : {y : T → F2 // ∀ t ∈ R, y t = 0}, Complex.normSq (v y) = nsq v := by
     rw [← Finset.sum_subtype (p := fun y : T → F2 => ∀ t ∈ R, y t = 0)
@@ -171,7 +171,7 @@ theorem nsq_junk {J : Type} [Fintype J] [DecidableEq J] (a : J ↪ T) (χ : (J �
       simp only [junk, map_mul]
       congr 3
       · exact congrArg Prod.fst h
-      · exact congrArg (fun p => p.2.1) h
+      · exact congrArg (fun p => p.2.val) h
     _ = nsq χ * nsq v := by
       rw [nsq, sum_mul]
       exact sum_congr rfl fun c _ => by rw [← mul_sum, hsub]

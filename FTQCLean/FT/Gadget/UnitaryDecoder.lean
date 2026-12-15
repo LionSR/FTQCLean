@@ -155,7 +155,7 @@ theorem exists_mulVec_vecKronecker_eq_of_partialTraceRight [DecidableEq L] {G : 
     rintro (x | x) (y | y) <;> exact hc _ _ x y
   have hsum : ∑ j, c j * g j = 1 := by
     have h1 := congrFun (congrFun hG i₀) i₀
-    simp only [mul_apply, conjTranspose_apply, one_apply_eq] at h1
+    simp only [Matrix.mul_apply, conjTranspose_apply, Matrix.one_apply_eq] at h1
     simpa [c, g, Fintype.sum_sum_type, hGe] using h1
   have hw : ∑ k, c k • m k = A *ᵥ a := by
     funext r'
@@ -188,8 +188,8 @@ theorem mem_starCorrect_of_partialTraceRight [DecidableEq L] {G : Matrix L' L �
   have h1 := congrFun (hA (Pi.single i 1) (P *ᵥ Pi.single r 1) (hP _)) (y, r')
   have h2 : (W * ((1 : Matrix L L ℂ) ⊗ₖ P)) (y, r') (i, r) =
       (W *ᵥ vecKronecker (Pi.single i 1) (P *ᵥ Pi.single r 1)) (y, r') := by
-    simp [mul_apply, mulVec, dotProduct, vecKronecker, Fintype.sum_prod_type, one_apply,
-      Pi.single_apply]
+    simp [Matrix.mul_apply, mulVec, dotProduct, vecKronecker, Fintype.sum_prod_type,
+      Matrix.one_apply, Pi.single_apply]
   rw [h2, h1]
   simp only [vecKronecker, mulVec_single_one]
   rfl

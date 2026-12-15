@@ -167,7 +167,7 @@ def encoder : Encoder codewordSpan F2 where
   toMatrix := encoderMatrix
   isometry := by
     ext a b
-    rw [mul_apply, one_apply, ← star_codeword_dotProduct]
+    rw [Matrix.mul_apply, Matrix.one_apply, ← star_codeword_dotProduct]
     rfl
   range_eq := by
     rw [Matrix.range_mulVecLin]
@@ -449,13 +449,13 @@ theorem majorityDecoder_isTP : majorityDecoder.IsTP := by
   let g := Equiv.ofBijective _ bijective_const_add_flipVec
   ext s t
   change (∑ k, (majorityOp k)ᴴ * majorityOp k) s t = _
-  simp only [Matrix.sum_apply, mul_apply, conjTranspose_apply, majorityOp, of_apply,
+  simp only [Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, majorityOp, of_apply,
     apply_ite star, star_one, star_zero, ite_mul, one_mul, zero_mul]
   rw [← Fintype.sum_prod_type' (f := fun k a ↦
     if s = (fun _ ↦ a) + flipVec k then if t = (fun _ ↦ a) + flipVec k then (1 : ℂ) else 0
     else 0)]
   refine (g.sum_comp fun u ↦ if s = u then if t = u then (1 : ℂ) else 0 else 0).trans ?_
-  simp [one_apply, eq_comm]
+  simp [Matrix.one_apply, eq_comm]
 
 /-- **The majority-vote decoder corrects every single bit flip** (Trivedi, NAT3045 (2026),
 Part 1, Section 1.1): for the encoder `|a⟩ ↦ |aaa⟩` and the errors `1, X₁, X₂, X₃`, the

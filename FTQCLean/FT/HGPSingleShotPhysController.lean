@@ -274,7 +274,7 @@ theorem lI_mem_labs (c : Fin (Nt + Ni)) (o : Q ⊕ Q) : E.lI c o ∈ E.labs := b
 
 /-- **The fault pattern of the circuit** from a pattern on all labels. -/
 def circFault (G : E.Lab → Fault) : E.labs → Fault :=
-  fun l => G l.1
+  fun l => G l.val
 
 theorem ext_circFault (G : E.Lab → Fault) (l : E.Lab) :
     CSSLine.ext (E.circFault G) l = if l ∈ E.labs then G l else 0 := by

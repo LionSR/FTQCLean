@@ -441,13 +441,13 @@ its outcome distribution is the genuine outcome distribution of the noisy circui
 noncomputable def pauliModel {Out : Type} [Fintype Out] [DecidableEq Out] (C : Circ Out) :
     NoisyCircuit C.Loc Out where
   Real Φ := {F : C.Loc → Symp C.Q F2 // C.frag.Adm Φ F}
-  out r := C.out r.1
+  out r := C.out r.val
   ideal := C.out 0
-  isProbDist_out r := C.isProbDist_out r.1
+  isProbDist_out r := C.isProbDist_out r.val
   isProbDist_ideal := C.isProbDist_out 0
-  out_empty r := by rw [r.2.eq_zero]
+  out_empty r := by rw [r.property.eq_zero]
 
 @[simp] theorem pauliModel_out {Out : Type} [Fintype Out] [DecidableEq Out] (C : Circ Out)
-    {Φ : Finset C.Loc} (r : (pauliModel C).Real Φ) : (pauliModel C).out r = C.out r.1 := rfl
+    {Φ : Finset C.Loc} (r : (pauliModel C).Real Φ) : (pauliModel C).out r = C.out r.val := rfl
 
 end FTQCLean.Tower

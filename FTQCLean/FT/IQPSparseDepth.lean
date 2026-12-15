@@ -74,10 +74,10 @@ def dev (c : Fin 4) (S : Fin n → Fin 4) : ℕ := #{i | S i ≠ 0 ∧ S i ≠ c
 theorem pqw_eq_card_prod (S : Fin n → Fin 4) :
     pqw S = #{q : Fin n × Fin n | q.1 < q.2 ∧ S q.1 ≠ 0 ∧ S q.2 ≠ 0 ∧ S q.1 ≠ S q.2} := by
   rw [pqw]
-  refine card_bij (fun p _ => p.1) ?_ ?_ ?_
+  refine card_bij (fun p _ => p.val) ?_ ?_ ?_
   · intro p hp
     simp only [mem_filter, mem_univ, true_and] at hp ⊢
-    exact ⟨p.2, hp⟩
+    exact ⟨p.property, hp⟩
   · intro p _ q _ h
     exact Subtype.ext h
   · intro q hq
@@ -129,8 +129,8 @@ theorem pqw_eq_zero_of_dev_eq_zero {c : Fin 4} {S : Fin n → Fin 4} (h : dev c 
   rw [dev, card_eq_zero, filter_eq_empty_iff] at h
   rw [pqw, card_eq_zero, filter_eq_empty_iff]
   rintro p - ⟨h1, h2, h3⟩
-  have e1 : S p.1.1 = c := by by_contra e; exact h (mem_univ _) ⟨h1, e⟩
-  have e2 : S p.1.2 = c := by by_contra e; exact h (mem_univ _) ⟨h2, e⟩
+  have e1 : S p.val.1 = c := by by_contra e; exact h (mem_univ _) ⟨h1, e⟩
+  have e2 : S p.val.2 = c := by by_contra e; exact h (mem_univ _) ⟨h2, e⟩
   exact h3 (e1.trans e2.symm)
 
 /-- **The most frequent letter**: some non-identity letter `c` has `nnz(S) ≤ 3 cnt_c(S)`. -/
@@ -231,7 +231,7 @@ theorem term_le (hn : 2 ≤ n) {x : ℝ} (hx0 : 0 < x) (hx1 : x ≤ 1) (t ℓ : 
           ≤ Real.exp (-((pqw S : ℝ) / n.choose 2)) ^ ℓ :=
             pow_le_pow_left₀ hb0 (Real.one_sub_le_exp_neg _) ℓ
         _ = Real.exp (-(ℓ * (pqw S : ℝ) / n.choose 2)) := by
-            rw [← Real.exp_nat_mul]; congr 1; ring
+            rw [← Real.exp_natCast_mul]; congr 1; ring
         _ ≤ Real.exp (-(ℓ * ((t : ℝ) * dev c S) / n.choose 2)) := by
             apply Real.exp_le_exp.2
             have : (t : ℝ) * dev c S ≤ pqw S := by exact_mod_cast hpqw
@@ -240,7 +240,7 @@ theorem term_le (hn : 2 ≤ n) {x : ℝ} (hx0 : 0 < x) (hx1 : x ≤ 1) (t ℓ : 
             have := div_le_div_of_nonneg_right this hC.le
             linarith
         _ = y ^ dev c S := by
-            rw [hy, ← Real.exp_nat_mul]; congr 1; ring
+            rw [hy, ← Real.exp_natCast_mul]; congr 1; ring
     rw [zero_pow hdev, sub_zero] at hone
     linarith
 
@@ -378,7 +378,7 @@ theorem two_pow_mul_avgCollisionSparse_le_of_depth (hn : 30 ≤ n) {ε : ℝ} (h
   have hpow : (1 + y) ^ n ≤ Real.exp (n * y) := by
     calc (1 + y) ^ n ≤ Real.exp y ^ n :=
           pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp y]) n
-      _ = Real.exp (n * y) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp (n * y) := by rw [← Real.exp_natCast_mul]
   have hexp : Real.exp (n * y) - 1 ≤ 2 * (n * y) := by
     have hny0 : 0 ≤ (n : ℝ) * y := by positivity
     have habs : |(n : ℝ) * y| ≤ 1 := by rw [abs_of_nonneg hny0]; linarith

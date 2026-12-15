@@ -192,7 +192,7 @@ theorem sum_exists_isWitness_le {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω)
       field_simp
       ring
     have hexp : Real.exp ((m : ℝ) - 1) * Real.exp 1 = Real.exp 1 ^ m := by
-      rw [← Real.exp_add, ← Real.exp_nat_mul, mul_one]
+      rw [← Real.exp_add, ← Real.exp_natCast_mul, mul_one]
       ring_nf
     calc A * (Real.exp 1 * Δ * lam) ^ m / (1 - Real.exp 1 * Δ * lam)
         ≤ A * (Real.exp 1 * Δ * lam) ^ m / (1 / 2) :=

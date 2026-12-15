@@ -80,7 +80,7 @@ theorem sum_conjTranspose_mul_self_of_mem_transversalMeasGadget {Λ : Type*} [Fi
   rw [← Matrix.sum_mul, ← Matrix.mul_sum]
   have hsum : ∑ x : ι → F2, (braOf x)ᴴ * braOf x = 1 := by
     ext y y'
-    simp [braOf, mul_apply, Matrix.sum_apply, one_apply, eq_comm]
+    simp [braOf, Matrix.mul_apply, Matrix.sum_apply, Matrix.one_apply, eq_comm]
   rw [hsum, Matrix.mul_one, ShorEC.conjTranspose_toMatrix_mul_self]
 
 variable {lam κ : Type*} [Fintype lam] [DecidableEq lam] [Fintype κ] [DecidableEq κ]

@@ -161,7 +161,7 @@ theorem enumerator_costFrac_le {k : ℕ} (hk : 1 ≤ k) (C : Finset Ω) {r c : �
   have hq' : ∀ i, Real.exp (-c i / k) ≤ q := by
     intro i
     refine (pow_le_pow_iff_left₀ (Real.exp_pos _).le hq0 (by omega : k ≠ 0)).mp ?_
-    rw [← Real.exp_nat_mul, show (k : ℝ) * (-c i / k) = -c i by field_simp]
+    rw [← Real.exp_natCast_mul, show (k : ℝ) * (-c i / k) = -c i by field_simp]
     exact hcq i
   have hS : ∀ S ∈ C.powerset.filter fun S => ∑ i ∈ C, c i ≤ (k : ℝ) * ∑ i ∈ S, c i,
       ∏ i ∈ S, r i ≤ q ^ C.card := by

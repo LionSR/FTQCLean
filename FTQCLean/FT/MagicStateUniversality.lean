@@ -328,10 +328,10 @@ theorem exists_run_approx {ι : Type} [Fintype ι] [DecidableEq ι] {σ : ℕ �
     (hσ : Tendsto σ atTop (𝓝 (MagicTwirl.ketBra magicStateT)))
     (U : Matrix.unitaryGroup (ι → F2) ℂ) {δ : ℝ} (hδ : 0 < δ) :
     ∃ (gs : List (CliffordTGate ι)) (R : ℕ), ∀ r ≥ R, ∀ X : Matrix (ι → F2) (ι → F2) ℂ,
-      ‖run (σ r) gs X - U.1 * X * U.1ᴴ‖ ≤ δ * ‖X‖ := by
+      ‖run (σ r) gs X - U.val * X * U.valᴴ‖ ≤ δ * ‖X‖ := by
   obtain ⟨gs, hgs⟩ := exists_qicCircuit_cliffordT_channel_approx U (ε := δ / 4) (by positivity)
   have hideal : ∀ X : Matrix (ι → F2) (ι → F2) ℂ,
-      ‖run (MagicTwirl.ketBra magicStateT) gs X - U.1 * X * U.1ᴴ‖ ≤ δ / 2 * ‖X‖ := by
+      ‖run (MagicTwirl.ketBra magicStateT) gs X - U.val * X * U.valᴴ‖ ≤ δ / 2 * ‖X‖ := by
     intro X
     set c := CliffordTCircuit.toUnitaryCircuit gs
     have hmap : c.toCircuit.map QuantumCircuit.KrausGate.ev X = c.op * X * c.opᴴ := by
@@ -355,9 +355,9 @@ theorem exists_run_approx {ι : Type} [Fintype ι] [DecidableEq ι] {σ : ℕ �
       LinearMap.toContinuousLinearMap (run (MagicTwirl.ketBra magicStateT) gs)).le_opNorm X
     refine h.trans ?_
     gcongr
-  calc ‖run (σ r) gs X - U.1 * X * U.1ᴴ‖
+  calc ‖run (σ r) gs X - U.val * X * U.valᴴ‖
       ≤ ‖run (σ r) gs X - run (MagicTwirl.ketBra magicStateT) gs X‖ +
-        ‖run (MagicTwirl.ketBra magicStateT) gs X - U.1 * X * U.1ᴴ‖ :=
+        ‖run (MagicTwirl.ketBra magicStateT) gs X - U.val * X * U.valᴴ‖ :=
         norm_sub_le_norm_sub_add_norm_sub _ _ _
     _ ≤ δ / 2 * ‖X‖ + δ / 2 * ‖X‖ := add_le_add h1 (hideal X)
     _ = δ * ‖X‖ := by ring
@@ -389,7 +389,7 @@ theorem bk_theorem2_universal {ι : Type} [Fintype ι] [DecidableEq ι] {ρ : Ma
     ∃ (gs : List (CliffordTGate ι)) (R : ℕ), ∀ r ≥ R,
       (∃ a : ℝ, 0 < a ∧ (protocol roundH r (inputPow (ν := Q15) ρ r)).trace = a) ∧
       ∀ X : Matrix (ι → F2) (ι → F2) ℂ,
-        ‖run (distilledH ρ r) gs X - U.1 * X * U.1ᴴ‖ ≤ δ * ‖X‖ := by
+        ‖run (distilledH ρ r) gs X - U.val * X * U.valᴴ‖ ≤ δ * ‖X‖ := by
   obtain ⟨hacc, hlim⟩ := bk_theorem2_protocol hρ hε h0 hth
   obtain ⟨gs, R, hR⟩ := exists_run_approx hlim U hδ
   exact ⟨gs, R, fun r hr ↦ ⟨hacc r, hR r hr⟩⟩

@@ -375,7 +375,7 @@ theorem achievable_matchBlock (σ : Equiv.Perm β) (m : β → Prop) [DecidableP
     simp only [Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add, hDD]
     congr 1
     ext b c : 1
-    simp only [matchBlock, mul_apply, diagonal_apply, of_apply]
+    simp only [matchBlock, Matrix.mul_apply, diagonal_apply, of_apply]
     rw [Finset.sum_eq_single b]
     · split_ifs <;> simp_all
     · intro b' _ hb'; simp [Ne.symm hb']
@@ -516,7 +516,7 @@ theorem achievable_of_isBlockUpper :
   | 0, X, hX => by
     refine achievable_zero_of_isInBlock ⟨fun b => X b b, hX.2, ?_⟩
     ext b c : 1
-    have : b = c := Fin.ext (by have := b.2; have := c.2; simp only [pow_zero] at *; omega)
+    have : b = c := Fin.ext (by have := b.isLt; have := c.isLt; simp only [pow_zero] at *; omega)
     subst this
     simp
   | a + 1, X, hX => by

@@ -86,13 +86,13 @@ theorem tensorBlock_submatrix {C₁ C₁' C₂ C₂' : BasedComplex} (e₁ : Cel
     subst a' b'
     rw [tensorBlock_succ_left, tensorBlock_succ_left, ← e₁.submatrix_d a]
     ext ⟨x, y⟩ ⟨x', y'⟩
-    simp [kroneckerMap_apply, one_apply, (e₂.equiv b).injective.eq_iff]
+    simp [kroneckerMap_apply, Matrix.one_apply, (e₂.equiv b).injective.eq_iff]
   · by_cases h2 : a' = a ∧ b' = b + 1
     · obtain ⟨h₁, h₂⟩ := h2
       subst a' b'
       rw [tensorBlock_succ_right, tensorBlock_succ_right, ← e₂.submatrix_d b]
       ext ⟨x, y⟩ ⟨x', y'⟩
-      simp [kroneckerMap_apply, one_apply, (e₁.equiv a).injective.eq_iff]
+      simp [kroneckerMap_apply, Matrix.one_apply, (e₁.equiv a).injective.eq_iff]
     · rw [tensorBlock_eq_zero C₁ C₂ h1 h2, tensorBlock_eq_zero C₁' C₂' h1 h2]
       rfl
 
@@ -104,10 +104,10 @@ variable {C₁ C₁' C₂ C₂' : BasedComplex}
 `e₁ x ⊗ e₂ y`. -/
 def tensor (e₁ : CellEquiv C₁ C₁') (e₂ : CellEquiv C₂ C₂') :
     CellEquiv (C₁.tensor C₂) (C₁'.tensor C₂') where
-  equiv _ := Equiv.sigmaCongrRight fun u => (e₁.equiv u.1.1).prodCongr (e₂.equiv u.1.2)
+  equiv _ := Equiv.sigmaCongrRight fun u => (e₁.equiv u.val.1).prodCongr (e₂.equiv u.val.2)
   submatrix_d _ := by
     ext ⟨u, p⟩ ⟨w, q⟩
-    exact congrFun (congrFun (tensorBlock_submatrix e₁ e₂ u.1.1 u.1.2 w.1.1 w.1.2) p) q
+    exact congrFun (congrFun (tensorBlock_submatrix e₁ e₂ u.val.1 u.val.2 w.val.1 w.val.2) p) q
 
 /-- The point has no cells in positive degrees. -/
 instance isEmpty_pointComplex_cell_succ : ∀ a, IsEmpty (pointComplex.Cell (a + 1))

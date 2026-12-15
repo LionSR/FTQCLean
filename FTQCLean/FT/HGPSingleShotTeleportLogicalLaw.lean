@@ -338,7 +338,7 @@ theorem logicalRun_eq_logicalCirc (rev : Bool) (Me : Fin Nt → O ≃ₗ[F2] O) 
       rw [swapStep_apply]
       by_cases h2 : j = (C.gate ⟨n, hn⟩).anc₂
       · simp only [h2, ↓reduceIte] at hj ⊢
-        rw [LinearEquiv.coe_coe, ih _ hj]
+        rw [LinearEquiv.coe_toLinearMap, ih _ hj]
       · simp only [h2, ↓reduceIte] at hj ⊢
         by_cases h01 : j = (C.gate ⟨n, hn⟩).data ∨ j = (C.gate ⟨n, hn⟩).anc₁
         · simp only [h01, ↓reduceIte] at hj
@@ -532,11 +532,11 @@ theorem logicalLaw_eq_born [Fintype X0] [Fintype Y0] [DecidableEq X0] [Decidable
     (W : Submodule F2 (Fin B → X0)) (bas : Fin B → Bool) (fin : Finset (Fin (T + 1) × Fin B))
     (hlive : ∀ m ∈ fin, C.liveRun Nt m.2 = 1) :
     ComposableFT.pushforward
-        (fun p => fun m : fin => LogicalCSS.selPair (bas m.1.2)
+        (fun p => fun m : fin => LogicalCSS.selPair (bas m.val.2)
           (C.logicalRun linkXZ (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap) p Nt
-            m.1.2))
+            m.val.2))
         (LogicalCSS.unifOn (LogicalCSS.jointSpace β W)) =
-      ComposableFT.pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.1.2)
+      ComposableFT.pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.val.2)
         fun y => ‖LogicalCSS.mixedAmp β bas
           (LogicalCSS.permVec (C.logicalCirc false Mx Nt) (LogicalCSS.cssVec W)) y‖ ^ 2 := by
   rw [LogicalCSS.norm_mixedAmp_permVec_cssVec_sq β hl hr,
@@ -547,9 +547,9 @@ theorem logicalLaw_eq_born [Fintype X0] [Fintype Y0] [DecidableEq X0] [Decidable
   congr 1
   funext p m
   simp only [Function.comp_apply, LogicalCSS.selLin_apply, LogicalCSS.pairMap_apply,
-    LinearEquiv.coe_coe]
-  rw [logicalRun_linkXZ, C.logicalRun_eq_logicalCirc false Mx _ Nt _ (hlive _ m.2),
-    C.logicalRun_eq_logicalCirc true Mz _ Nt _ (hlive _ m.2)]
+    LinearEquiv.coe_toLinearMap]
+  rw [logicalRun_linkXZ, C.logicalRun_eq_logicalCirc false Mx _ Nt _ (hlive _ m.property),
+    C.logicalRun_eq_logicalCirc true Mz _ Nt _ (hlive _ m.property)]
 
 end Mixed
 
@@ -640,14 +640,14 @@ theorem idealLaw_eq_logical {H : Matrix κ ι F2} (C : TeleChain B T Nt)
     (fin : Finset (Fin (T + 1) × Fin B)) :
     pushforward (fun r => fun m : fin => idealOut C (fun j => (G j).frame) rd 0
         (C.idealRec TeleChain.linkSymp (π0 r) (u₁ r) (u₂ r))
-        (fun m => C.idealRun TeleChain.linkSymp (π0 r) (u₂ r) Nt m.2) m.1) ν =
-      pushforward (fun x0 => fun m : fin => C.logicalRun lk M x0 Nt m.1.2)
+        (fun m => C.idealRun TeleChain.linkSymp (π0 r) (u₂ r) Nt m.2) m.val) ν =
+      pushforward (fun x0 => fun m : fin => C.logicalRun lk M x0 Nt m.val.2)
         (LogicalCSS.unifOn W) := by
   rw [← hπ, ← pushforward_comp]
   congr 1
   funext r m
   exact rd_ideal_eq_logicalRun C G rd hrd lk hlk M hM (π0 r) (hπ0 r) (u₁ r) (u₂ r) (hpair r)
-    m.1.2
+    m.val.2
 
 end Ideal
 
@@ -840,22 +840,22 @@ theorem TeleCSSBound.tvDist_born_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε
             (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
             (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
               R =>
-          fun m : fin => LogicalCSS.selPair (bas m.1.2)
+          fun m : fin => LogicalCSS.selPair (bas m.val.2)
             (teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) (rdx.prod rdz) 0
               (C.idealRec TeleChain.linkSymp (π0 ωr.2) (u₁ ωr.2) (u₂ ωr.2))
               (fun m => C.idealRun TeleChain.linkSymp (π0 ωr.2) (u₂ ωr.2) Nt m.2)
-              (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.1))
+              (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.val))
         fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
-      (pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.1.2)
+      (pushforward (fun y : Fin B → X0 × Y0 => fun m : fin => y m.val.2)
         fun y => ‖LogicalCSS.mixedAmp β bas
           (LogicalCSS.permVec (C.logicalCirc false Mx Nt) (LogicalCSS.cssVec W)) y‖ ^ 2) ≤
       ε := by
-  set sel : (fin → X0 × Y0) → fin → X0 × Y0 := fun q m => LogicalCSS.selPair (bas m.1.2) (q m)
+  set sel : (fin → X0 × Y0) → fin → X0 × Y0 := fun q m => LogicalCSS.selPair (bas m.val.2) (q m)
   rw [← C.logicalLaw_eq_born β hl hr Mx Mz hadj W bas fin hlive]
-  rw [show (fun p : Fin B → X0 × Y0 => fun m : fin => LogicalCSS.selPair (bas m.1.2)
+  rw [show (fun p : Fin B → X0 × Y0 => fun m : fin => LogicalCSS.selPair (bas m.val.2)
       (C.logicalRun TeleChain.linkXZ (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap) p
-        Nt m.1.2)) = sel ∘ fun p m => C.logicalRun TeleChain.linkXZ
-          (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap) p Nt m.1.2 from rfl,
+        Nt m.val.2)) = sel ∘ fun p m => C.logicalRun TeleChain.linkXZ
+          (fun j => (Mx j).toLinearMap.prodMap (Mz j).toLinearMap) p Nt m.val.2 from rfl,
     pushforward_comp,
     ← idealLaw_eq_logical C G (rdx.prod rdz) (fun s hs => Prod.ext (hrdx s hs) (hrdz s hs))
       TeleChain.linkXZ (TeleChain.prod_linkSymp rdx rdz hrdX hrdZ)
@@ -869,15 +869,15 @@ theorem TeleCSSBound.tvDist_born_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε
             (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
             (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
               R =>
-          fun m : fin => LogicalCSS.selPair (bas m.1.2)
+          fun m : fin => LogicalCSS.selPair (bas m.val.2)
             (teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) (rdx.prod rdz) 0
               (C.idealRec TeleChain.linkSymp (π0 ωr.2) (u₁ ωr.2) (u₂ ωr.2))
               (fun m => C.idealRun TeleChain.linkSymp (π0 ωr.2) (u₂ ωr.2) Nt m.2)
-              (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.1)) =
+              (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.val)) =
         sel ∘ fun ωr m => teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) (rdx.prod rdz) 0
               (C.idealRec TeleChain.linkSymp (π0 ωr.2) (u₁ ωr.2) (u₂ ωr.2))
               (fun m => C.idealRun TeleChain.linkSymp (π0 ωr.2) (u₂ ωr.2) Nt m.2)
-              (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.1 from rfl,
+              (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.val from rfl,
     pushforward_comp]
   exact tvDist_pushforward_le sel _ _
 

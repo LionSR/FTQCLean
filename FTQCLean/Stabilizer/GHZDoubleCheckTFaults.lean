@@ -140,7 +140,7 @@ theorem toSymp_cumErr_singleFault (c : FlatCircuit ι) (t : Fin (c.length + 1)) 
   · intro t' _ ht'
     simp [singleFault, Function.update_of_ne ht']
   · intro h
-    exact absurd (Finset.mem_filter.2 ⟨Finset.mem_univ _, by simpa using Nat.lt_succ_iff.1 t.2⟩)
+    exact absurd (Finset.mem_filter.2 ⟨Finset.mem_univ _, by simpa using Nat.lt_succ_iff.1 t.isLt⟩)
       h
 
 /-- The record flips of a single fault are its flip vector. -/

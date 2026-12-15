@@ -52,7 +52,7 @@ theorem selRules_accRec_add : ∀ k, k.IsPrep → ∀ s f,
 the fault-free records. -/
 theorem selRules_ecAccRec_add_flip : ∀ s (φ : {e // selRules.sel e} → Symp (Fin 17 ⊕ Fin 136) F2),
     ((gadgets (data ecFrag ecTrack)).selAnc selRules.sel ecSel_anc).recLaw s ≠ 0 →
-    (∀ a, Symp.support (φ a) ⊆ ((gadgets (data ecFrag ecTrack)).ec.op a.1).support) →
+    (∀ a, Symp.support (φ a) ⊆ ((gadgets (data ecFrag ecTrack)).ec.op a.val).support) →
     selRules.ecAccRec (s + ((gadgets (data ecFrag ecTrack)).selAnc selRules.sel ecSel_anc).flip
       fun a => Symp.comap Sum.inr (φ a)) = selRules.ecAcc φ := by
   rw [selRules_ecAccRec, selRules_ecAcc]

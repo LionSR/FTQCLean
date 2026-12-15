@@ -307,11 +307,11 @@ theorem not_sameCycle_α (π : Perm D) {r : ℕ} (hr0 : 0 < r)
 /-- The rotation `d ↦ d + 1` inside consecutive blocks of `r` darts of `Fin n` (the face
 permutation of a map whose darts are numbered face by face). -/
 def blockNext (r n : ℕ) (d : Fin n) : Fin n :=
-  ⟨(if (d.1 + 1) % r = 0 then d.1 + 1 - r else d.1 + 1) % n, Nat.mod_lt _ d.pos⟩
+  ⟨(if (d.val + 1) % r = 0 then d.val + 1 - r else d.val + 1) % n, Nat.mod_lt _ d.pos⟩
 
 /-- The inverse rotation of `blockNext`. -/
 def blockPrev (r n : ℕ) (d : Fin n) : Fin n :=
-  ⟨(if d.1 % r = 0 then d.1 + r - 1 else d.1 - 1) % n, Nat.mod_lt _ d.pos⟩
+  ⟨(if d.val % r = 0 then d.val + r - 1 else d.val - 1) % n, Nat.mod_lt _ d.pos⟩
 
 end CombinatorialMap
 

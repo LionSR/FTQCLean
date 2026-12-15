@@ -123,16 +123,16 @@ theorem toStabCode_reindex (e : ι ≃ κ) (C : CSSCode ι) :
     (C.reindex e).xDistance = C.xDistance := by
   refine le_antisymm ?_ ?_
   · refine le_iInf fun x => ?_
-    have h1 : x.1 ∘ e.symm ∈ (C.reindex e).C_Z.dual :=
-      mem_dual_comap.2 (by simpa [Function.comp_assoc] using x.2.1)
-    have h2 : x.1 ∘ e.symm ∉ (C.reindex e).C_X := by
+    have h1 : x.val ∘ e.symm ∈ (C.reindex e).C_Z.dual :=
+      mem_dual_comap.2 (by simpa [Function.comp_assoc] using x.property.1)
+    have h2 : x.val ∘ e.symm ∉ (C.reindex e).C_X := by
       rw [mem_reindex_C_X]
-      simpa [Function.comp_assoc] using x.2.2
-    refine (iInf_le _ (⟨x.1 ∘ e.symm, h1, h2⟩ :
+      simpa [Function.comp_assoc] using x.property.2
+    refine (iInf_le _ (⟨x.val ∘ e.symm, h1, h2⟩ :
       {y : κ → F2 // y ∈ (C.reindex e).C_Z.dual ∧ y ∉ (C.reindex e).C_X})).trans ?_
     rw [hammingNorm_comp_equiv]
   · refine le_iInf fun y => ?_
-    refine (iInf_le _ (⟨y.1 ∘ e, mem_dual_comap.1 y.2.1, y.2.2⟩ :
+    refine (iInf_le _ (⟨y.val ∘ e, mem_dual_comap.1 y.property.1, y.property.2⟩ :
       {x : ι → F2 // x ∈ C.C_Z.dual ∧ x ∉ C.C_X})).trans ?_
     rw [hammingNorm_comp_equiv]
 

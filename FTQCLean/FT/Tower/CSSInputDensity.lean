@@ -79,9 +79,9 @@ private noncomputable def outIso : Matrix (Q → F2) (O → F2) ℂ :=
 
 private theorem sum_outIso_mul (u : Q → F2) (f : (O → F2) → ℂ) :
     ∑ a, outIso out u a * f a =
-      if ∀ r : OutRest out, u r.1 = 0 then f fun o => u (out o) else 0 := by
+      if ∀ r : OutRest out, u r.val = 0 then f fun o => u (out o) else 0 := by
   have hiff : ∀ a, u = outJoin out a 0 ↔
-      (∀ r : OutRest out, u r.1 = 0) ∧ (fun o => u (out o)) = a := fun a => by
+      (∀ r : OutRest out, u r.val = 0) ∧ (fun o => u (out o)) = a := fun a => by
     constructor
     · rintro rfl
       exact ⟨fun r => outJoin_rest _ _ r, funext fun o => outJoin_out _ _ o⟩

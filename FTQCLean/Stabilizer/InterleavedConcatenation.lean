@@ -266,8 +266,8 @@ omit [Fintype ι₁] [Fintype ι₂] in
 
 /-- `rowCode ι₁ D` is isomorphic to `ι₁ → D`. -/
 def rowCodeEquiv (D : LinearCode F2 ι₂) : rowCode ι₁ D ≃ₗ[F2] (ι₁ → D) where
-  toFun x i := ⟨row x.1 i, x.2 i⟩
-  invFun g := ⟨fun p => (g p.1).1 p.2, fun i => (g i).2⟩
+  toFun x i := ⟨row x.val i, x.property i⟩
+  invFun g := ⟨fun p => (g p.1).val p.2, fun i => (g i).property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -472,8 +472,8 @@ omit [Fintype ι₁] [Fintype κ] in
 
 /-- `colCode κ D` is isomorphic to `κ → D`. -/
 def colCodeEquiv (D : LinearCode F2 ι₁) : colCode κ D ≃ₗ[F2] (κ → D) where
-  toFun y k := ⟨col y.1 k, y.2 k⟩
-  invFun g := ⟨fun p => (g p.2).1 p.1, fun k => (g k).2⟩
+  toFun y k := ⟨col y.val k, y.property k⟩
+  invFun g := ⟨fun p => (g p.2).val p.1, fun k => (g k).property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl

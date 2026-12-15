@@ -87,33 +87,33 @@ def gateBound : ℕ := univ.sup fun k => Fintype.card (G.gate k).Loc
 
 /-- The spare attempts: for a preparation location `L` of `C`, attempts `1, …, m` of its
 preparation fragment (Gottesman, Section 14.5.2). -/
-abbrev Spare : Type := Σ L : PrepSite C, Fin m × (G.gate (C.frag.op L.1).kind).Loc
+abbrev Spare : Type := Σ L : PrepSite C, Fin m × (G.gate (C.frag.op L.val).kind).Loc
 
 /-- The locations of the compiled circuit with repeat-until-success preparations: the locations
 of `G.compile C` (attempt `0` of every preparation) and the spare attempts. -/
 abbrev SelLoc : Type := G.EncLoc C ⊕ G.Spare C m
 
 /-- The location of the slot `g` of the attempt `j` of the preparation `L`. -/
-def attLoc (L : PrepSite C) (j : Fin (m + 1)) (g : (G.gate (C.frag.op L.1).kind).Loc) :
+def attLoc (L : PrepSite C) (j : Fin (m + 1)) (g : (G.gate (C.frag.op L.val).kind).Loc) :
     G.SelLoc C m :=
-  Fin.cases (motive := fun _ => G.SelLoc C m) (.inl ⟨L.1, .inl g⟩) (fun i => .inr ⟨L, i, g⟩) j
+  Fin.cases (motive := fun _ => G.SelLoc C m) (.inl ⟨L.val, .inl g⟩) (fun i => .inr ⟨L, i, g⟩) j
 
 /-- The location of `G.compile C` a location of the model stands for: a spare location stands
 for its slot in attempt `0`. -/
 def selProj : G.SelLoc C m → G.EncLoc C
   | .inl x => x
-  | .inr s => ⟨s.1.1, .inl s.2.2⟩
+  | .inr s => ⟨s.1.val, .inl s.2.2⟩
 
 /-- The operation at a location of the model: that of the location it stands for. -/
 def selOp (x : G.SelLoc C m) : Op (G.EncQ C) := G.encOp C (G.selProj C m x)
 
 @[simp] theorem selProj_attLoc (L : PrepSite C) (j : Fin (m + 1))
-    (g : (G.gate (C.frag.op L.1).kind).Loc) :
-    G.selProj C m (G.attLoc C m L j g) = ⟨L.1, .inl g⟩ := by
+    (g : (G.gate (C.frag.op L.val).kind).Loc) :
+    G.selProj C m (G.attLoc C m L j g) = ⟨L.val, .inl g⟩ := by
   cases j using Fin.cases <;> rfl
 
 theorem attLoc_injective (L : PrepSite C) :
-    Function.Injective fun p : Fin (m + 1) × (G.gate (C.frag.op L.1).kind).Loc =>
+    Function.Injective fun p : Fin (m + 1) × (G.gate (C.frag.op L.val).kind).Loc =>
       G.attLoc C m L p.1 p.2 := by
   rintro ⟨j, g⟩ ⟨j', g'⟩ h
   cases j using Fin.cases <;> cases j' using Fin.cases <;>
@@ -124,9 +124,9 @@ variable (acc : (k : Kind) → ((G.gate k).Loc → F2) → Bool)
 
 /-- The acceptance of a family of faults on the slots of the preparation fragment of `L`: the
 rule `acc` on the flip of its record (Gottesman, Section 13.1). -/
-def SlotAcc (L : PrepSite C) (φ : (G.gate (C.frag.op L.1).kind).Loc → Symp (G.EncQ C) F2) :
+def SlotAcc (L : PrepSite C) (φ : (G.gate (C.frag.op L.val).kind).Loc → Symp (G.EncQ C) F2) :
     Prop :=
-  acc _ ((G.gate _).flipIn 0 fun g => Symp.comap (G.embGate C L.1) (φ g)) = true
+  acc _ ((G.gate _).flipIn 0 fun g => Symp.comap (G.embGate C L.val) (φ g)) = true
 
 instance (L : PrepSite C) : DecidablePred (SlotAcc acc L) :=
   fun _ => inferInstanceAs (Decidable (_ = true))
@@ -165,13 +165,13 @@ effective fault.
 noncomputable def selModel : NoisyCircuit (G.SelLoc C m) Out where
   Real Φ := {F : G.SelLoc C m → Symp (G.EncQ C) F2 //
     (∀ x ∉ Φ, F x = 0) ∧ ∀ x, Symp.support (F x) ⊆ (G.selOp C m x).support}
-  out r := (G.compile C).out (effFault acc r.1)
+  out r := (G.compile C).out (effFault acc r.val)
   ideal := (G.compile C).out 0
   isProbDist_out r := (G.compile C).isProbDist_out _
   isProbDist_ideal := (G.compile C).isProbDist_out 0
   out_empty r := by
-    have h0 : r.1 = 0 := funext fun x => r.2.1 x (notMem_empty x)
-    change (G.compile C).out (effFault acc r.1) = (G.compile C).out 0
+    have h0 : r.val = 0 := funext fun x => r.property.1 x (notMem_empty x)
+    change (G.compile C).out (effFault acc r.val) = (G.compile C).out 0
     rw [h0, effFault_zero]
     rfl
 
@@ -278,15 +278,15 @@ theorem _root_.FT.mem_truncBad_of_private {Loc₁ Loc₀ : Type*} [DecidableEq L
 /-- **A preparation whose attempts are all faulty is bad** when its preparation fragment has at
 least `t + 1` locations: all its slots are in the projected path and in no other exRec. -/
 theorem mem_truncBad_of_exhausted {t : ℕ} {Φ : Finset (G.SelLoc C m)} {L : PrepSite C}
-    (hex : Exhausted Φ L) (hsize : t + 1 ≤ Fintype.card (G.gate (C.frag.op L.1).kind).Loc) :
-    L.1 ∈ FT.truncBad (G.exRec C) t C.frag.order (selPath Φ) := by
+    (hex : Exhausted Φ L) (hsize : t + 1 ≤ Fintype.card (G.gate (C.frag.op L.val).kind).Loc) :
+    L.val ∈ FT.truncBad (G.exRec C) t C.frag.order (selPath Φ) := by
   classical
-  refine FT.mem_truncBad_of_private (G.exRec C) t C.frag.nodup (C.frag.mem_order L.1)
-    (S := univ.image fun g => (⟨L.1, .inl g⟩ : G.EncLoc C)) ?_ ?_ ?_
+  refine FT.mem_truncBad_of_private (G.exRec C) t C.frag.nodup (C.frag.mem_order L.val)
+    (S := univ.image fun g => (⟨L.val, .inl g⟩ : G.EncLoc C)) ?_ ?_ ?_
   · intro x hx
     obtain ⟨g, -, rfl⟩ := mem_image.1 hx
-    refine mem_inter.2 ⟨?_, inl_mem_exRec L.1 g⟩
-    simp only [selPath, mem_filter, mem_univ, true_and, InSelPath, L.2, ↓reduceDIte]
+    refine mem_inter.2 ⟨?_, inl_mem_exRec L.val g⟩
+    simp only [selPath, mem_filter, mem_univ, true_and, InSelPath, L.property, ↓reduceDIte]
     exact Or.inl hex
   · intro L' hne
     refine disjoint_left.2 fun x hx hx' => hne ?_
@@ -312,18 +312,18 @@ theorem exhausted_of_not_slotAcc (hacc0 : ∀ k, k.IsPrep → acc k 0 = true)
   · by_contra hj
     simp only [not_exists] at hj
     apply ha j
-    have hz : (fun g => Symp.comap (G.embGate C L.1) (F (G.attLoc C m L j g))) = 0 := by
+    have hz : (fun g => Symp.comap (G.embGate C L.val) (F (G.attLoc C m L j g))) = 0 := by
       funext g
       rw [hF _ (hj g), map_zero]
       rfl
     simp only [SlotAcc, hz, Frag.flipIn_zero_zero]
-    exact hacc0 _ L.2
+    exact hacc0 _ L.property
 
 /-- The acceptance of the preparation branch of the effective fault at a preparation is the
 acceptance of the used attempt. -/
 theorem branchAcc_effFault {F : G.SelLoc C m → Symp (G.EncQ C) F2} {L : C.Loc}
     (hp : (C.frag.op L).kind.IsPrep) (φ : (G.gate (C.frag.op L).kind).Branch)
-    (hφ : φ.1 = gateFaults (effFault acc F) L) :
+    (hφ : φ.val = gateFaults (effFault acc F) L) :
     G.BranchAcc acc _ φ ↔
       SlotAcc acc ⟨L, hp⟩ fun g => F (G.attLoc C m ⟨L, hp⟩ (selAttempt acc F ⟨L, hp⟩) g) := by
   have he : gateFaults (effFault acc F) L = fun g =>
@@ -441,7 +441,7 @@ theorem card_selExRec_le (L : C.Loc) :
     #(selExRec G C m L) ≤ G.exRecBound + m * G.gateBound := by
   classical
   have hsub : selExRec G C m L ⊆ (G.exRec C L).map Function.Embedding.inl ∪
-      (univ.filter fun s : G.Spare C m => s.1.1 = L).map Function.Embedding.inr := by
+      (univ.filter fun s : G.Spare C m => s.1.val = L).map Function.Embedding.inr := by
     intro y hy
     simp only [selExRec, mem_filter, mem_univ, true_and] at hy
     rcases y with x | s
@@ -452,7 +452,7 @@ theorem card_selExRec_le (L : C.Loc) :
   rw [card_map, card_map]
   refine Nat.add_le_add (G.card_exRec_le C L) ?_
   by_cases hp : (C.frag.op L).kind.IsPrep
-  · have himg : (univ.filter fun s : G.Spare C m => s.1.1 = L) ⊆
+  · have himg : (univ.filter fun s : G.Spare C m => s.1.val = L) ⊆
         (univ : Finset (Fin m × (G.gate (C.frag.op L).kind).Loc)).image
           fun p => (⟨⟨L, hp⟩, p⟩ : G.Spare C m) := by
       rintro ⟨⟨L', hp'⟩, p⟩ hs
@@ -462,8 +462,8 @@ theorem card_selExRec_le (L : C.Loc) :
     rw [card_univ, Fintype.card_prod, Fintype.card_fin]
     exact Nat.mul_le_mul_left _
       (le_sup (f := fun k => Fintype.card (G.gate k).Loc) (mem_univ _))
-  · have : (univ.filter fun s : G.Spare C m => s.1.1 = L) = ∅ :=
-      filter_eq_empty_iff.2 fun s _ h => hp (h ▸ s.1.2)
+  · have : (univ.filter fun s : G.Spare C m => s.1.val = L) = ∅ :=
+      filter_eq_empty_iff.2 fun s _ h => hp (h ▸ s.1.property)
     rw [this, card_empty]
     exact Nat.zero_le _
 
@@ -497,15 +497,16 @@ theorem sim_selModel (hsize : ∀ k, k.IsPrep → t + 1 ≤ Fintype.card (G.gate
     ∃ r' : (pauliModel C).Real (FT.truncBad (G.exRec C) t C.frag.order (selPath Φ)),
       (pauliModel C).out r' = (G.selModel C m Γ.acc).out r := by
   have hS := Γ.cert.supportedIn_of Γ.tracked Γ.R Γ.Rec Γ.cert_R Γ.cert_Rec
-  have hadm : (G.compile C).frag.Adm (selPath Φ) (effFault Γ.acc r.1) :=
-    ⟨fun x hx => effFault_eq_zero_of_notMem Γ.acc r.2.1 hx, support_effFault Γ.acc r.2.2⟩
+  have hadm : (G.compile C).frag.Adm (selPath Φ) (effFault Γ.acc r.val) :=
+    ⟨fun x hx => effFault_eq_zero_of_notMem Γ.acc r.property.1 hx,
+      support_effFault Γ.acc r.property.2⟩
   obtain ⟨F₀, v, hF₀, hv, hcov⟩ := hframe_of_isFTPost Γ.isFTPost Γ.dist Γ.frameLogical
-    Γ.tracked hC (fun s hs => hS.recordsIdeal _ hC s hs) (selPath Φ) (effFault Γ.acc r.1) hadm
+    Γ.tracked hC (fun s hs => hS.recordsIdeal _ hC s hs) (selPath Φ) (effFault Γ.acc r.val) hadm
     (fun L hL hp => by
       rw [branchAcc_effFault Γ.acc hp _ rfl]
       by_contra hna
-      exact hL (mem_truncBad_of_exhausted (exhausted_of_not_slotAcc Γ.acc Γ.acc_zero r.2.1 hna)
-        (hsize _ hp)))
+      exact hL (mem_truncBad_of_exhausted
+        (exhausted_of_not_slotAcc Γ.acc Γ.acc_zero r.property.1 hna) (hsize _ hp)))
   exact ⟨⟨F₀, hF₀⟩, (Circ.out_eq_of_frame (G.decode C) (fun _ => rfl)
     ((Γ.cert.isLogical Γ.tracked).simRel hC).sum_decode_recLaw hv hcov).symm⟩
 

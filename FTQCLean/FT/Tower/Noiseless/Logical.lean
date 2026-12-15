@@ -75,7 +75,7 @@ theorem freshEnc_ne_zero {B : Type} [Fintype B] [DecidableEq B] {z : B → F2} {
 theorem conjTranspose_freshEnc_mul {B : Type} [Fintype B] [DecidableEq B] :
     (freshEnc B)ᴴ * freshEnc B = freshProj := by
   ext w w'
-  simp only [mul_apply, conjTranspose_apply, freshEnc, freshProj]
+  simp only [Matrix.mul_apply, conjTranspose_apply, freshEnc, freshProj]
   rw [Finset.sum_eq_single 0 (fun z _ hz => by simp [hz]) (by simp)]
   by_cases hw : w = 0 <;> by_cases hw' : w' = 0 <;> simp [hw, hw']
 

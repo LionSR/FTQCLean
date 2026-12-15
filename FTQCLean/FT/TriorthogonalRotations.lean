@@ -152,7 +152,7 @@ theorem rot_pi_div_eight_mulVec_xKet_zero :
     push_cast; ring
   have h4 : Complex.exp (((Real.pi / 4 : ℝ) : ℂ) * Complex.I) =
       Complex.exp (((Real.pi / 8 : ℝ) : ℂ) * Complex.I) ^ 2 := by
-    rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   have hinv : Complex.exp (-(((Real.pi / 8 : ℝ) : ℂ) * Complex.I)) *
       Complex.exp (((Real.pi / 8 : ℝ) : ℂ) * Complex.I) = 1 := by
     rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]

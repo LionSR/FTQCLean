@@ -351,8 +351,8 @@ theorem isPPPPost_PCPPost_of_faultSets (acc : (k : Kind) → ((G.gate k).Loc →
     (Pr := fun n F => acc k ((G.gate k).flipIn 0 F) = true →
       PassesFilter W n (G.faultOut k F) ∧ Decodes T t (G.faultOut k F) 0) |>.2 h
   refine ⟨fun φ ha hφ => ?_, fun φ ha hφ => ?_⟩
-  · rw [prepGadget_out]; exact (key φ.1 φ.2 hφ ha).1
-  · rw [prepGadget_out]; exact (key φ.1 φ.2 hφ ha).2
+  · rw [prepGadget_out]; exact (key φ.val φ.property hφ ha).1
+  · rw [prepGadget_out]; exact (key φ.val φ.property hφ ha).2
 
 end Gadgets
 

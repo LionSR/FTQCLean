@@ -99,33 +99,33 @@ omit [Fintype nA] [DecidableEq τ] in
 /-- A repetition check has a unique check on each of its non-root bits (arXiv:2407.18490,
 §III.D.2: the rows of `H_rep` are `e_a + e_{root}`, on disjoint hyperedges). -/
 theorem repCheck_eq_zero_of_ne (p p' : 𝓔.RepIndex) (hp : p' ≠ p) :
-    𝓔.repCheck p' ⟨p.1.2, 𝓔.notMem_punct_of_mem p.2.1⟩ = 0 := by
+    𝓔.repCheck p' ⟨p.val.2, 𝓔.notMem_punct_of_mem p.property.1⟩ = 0 := by
   simp only [repCheck, ite_eq_right_iff]
   rintro (h | h)
   · -- the bit of `p` is the bit of `p'`: same hyperedge by disjointness
-    have ht : p'.1.1 = p.1.1 := by
+    have ht : p'.val.1 = p.val.1 := by
       by_contra hne
-      exact disjoint_left.1 (𝓔.disjoint _ _ hne) p'.2.1 (h ▸ p.2.1)
+      exact disjoint_left.1 (𝓔.disjoint _ _ hne) p'.property.1 (h ▸ p.property.1)
     exact absurd (Subtype.ext (Prod.ext ht h.symm)) hp
   · -- the bit of `p` is the root of the hyperedge of `p'`, hence of its own hyperedge
-    have ht : p'.1.1 = p.1.1 := by
+    have ht : p'.val.1 = p.val.1 := by
       by_contra hne
-      exact disjoint_left.1 (𝓔.disjoint _ _ hne) (𝓔.root_mem p'.1.1) (h ▸ p.2.1)
-    exact (p.2.2 (h.trans (congrArg 𝓔.root ht))).elim
+      exact disjoint_left.1 (𝓔.disjoint _ _ hne) (𝓔.root_mem p'.val.1) (h ▸ p.property.1)
+    exact (p.property.2 (h.trans (congrArg 𝓔.root ht))).elim
 
 omit [Fintype nA] [DecidableEq τ] in
 /-- A repetition check takes the value one on its own bit (arXiv:2407.18490, §III.D.2). -/
 theorem repCheck_self (p : 𝓔.RepIndex) :
-    𝓔.repCheck p ⟨p.1.2, 𝓔.notMem_punct_of_mem p.2.1⟩ = 1 := by
+    𝓔.repCheck p ⟨p.val.2, 𝓔.notMem_punct_of_mem p.property.1⟩ = 1 := by
   simp [repCheck]
 
 omit [Fintype nA] [DecidableEq τ] in
 /-- A repetition check vanishes outside the hyperedges. -/
-theorem repCheck_eq_zero_of_notMem (p : 𝓔.RepIndex) (j : {j // j ∉ 𝓔.punct}) (hj : j.1 ∉ IA) :
+theorem repCheck_eq_zero_of_notMem (p : 𝓔.RepIndex) (j : {j // j ∉ 𝓔.punct}) (hj : j.val ∉ IA) :
     𝓔.repCheck p j = 0 := by
   simp only [repCheck, ite_eq_right_iff]
   rintro (h | h)
-  · exact (hj (h ▸ 𝓔.subset _ p.2.1)).elim
+  · exact (hj (h ▸ 𝓔.subset _ p.property.1)).elim
   · exact (hj (h ▸ 𝓔.subset _ (𝓔.root_mem _))).elim
 
 omit [DecidableEq rA] [DecidableEq τ] in
@@ -139,7 +139,7 @@ theorem ker_ancillaCheck_transpose {A : Matrix rA nA F2}
     Aᵀ *ᵥ (fun r ↦ y (Sum.inl r)) = 0 ∧ ∀ p, y (Sum.inr p) = 0 := by
   classical
   have happ : ∀ j : {j // j ∉ 𝓔.punct},
-      ∑ r, A r j.1 * y (Sum.inl r) + ∑ p, 𝓔.repCheck p j * y (Sum.inr p) = 0 := by
+      ∑ r, A r j.val * y (Sum.inl r) + ∑ p, 𝓔.repCheck p j * y (Sum.inr p) = 0 := by
     intro j
     have := congrFun hy j
     simpa [Matrix.mulVec, dotProduct, ancillaCheck, punctureAugment, Fintype.sum_sum_type]
@@ -167,7 +167,7 @@ theorem ker_ancillaCheck_transpose {A : Matrix rA nA F2}
     funext i
     by_cases hi : i ∈ IA
     · classical
-      obtain ⟨x, hx, hxv⟩ := hA.2 fun k : IA ↦ if k.1 = i then 1 else 0
+      obtain ⟨x, hx, hxv⟩ := hA.2 fun k : IA ↦ if k.val = i then 1 else 0
       have h := horth x hx
       rw [dotProduct, Finset.sum_eq_single i] at h
       · have hxi : x i = 1 := by simpa using hxv ⟨i, hi⟩
@@ -180,8 +180,8 @@ theorem ker_ancillaCheck_transpose {A : Matrix rA nA F2}
       · simp
     · exact hout i hi
   refine ⟨hu0, fun p ↦ ?_⟩
-  have := happ ⟨p.1.2, 𝓔.notMem_punct_of_mem p.2.1⟩
-  have h1 : ∑ r, A r p.1.2 * y (Sum.inl r) = 0 := by
+  have := happ ⟨p.val.2, 𝓔.notMem_punct_of_mem p.property.1⟩
+  have h1 : ∑ r, A r p.val.2 * y (Sum.inl r) = 0 := by
     rw [← hu_apply, hu0, Pi.zero_apply]
   rw [h1, zero_add, Finset.sum_eq_single p (fun p' _ hp' ↦ by
     rw [𝓔.repCheck_eq_zero_of_ne p p' hp', zero_mul]) (by simp), 𝓔.repCheck_self, one_mul]
@@ -227,7 +227,7 @@ theorem ppmMap_row_unique (q : (nA × nB) ⊕ (rA × rB))
     a = a' := by
   rcases q with ⟨x, b⟩ | ⟨r, c⟩ <;> rcases a with ⟨j, b₁⟩ | ⟨z | z, c₁⟩ <;>
     rcases a' with ⟨j', b₂⟩ | ⟨z' | z', c₂⟩ <;>
-    simp_all [ppmMap, hgpChainMap, punctureProj, one_apply, Subtype.ext_iff]
+    simp_all [ppmMap, hgpChainMap, punctureProj, Matrix.one_apply, Subtype.ext_iff]
 
 omit [Fintype rA] [Fintype nA] [Fintype rB] [Fintype nB] [DecidableEq τ] in
 /-- Any two nonzero entries in one column of `ppmMap` are equal. -/
@@ -237,7 +237,7 @@ theorem ppmMap_col_unique (a : ({j // j ∉ 𝓔.punct} × nB) ⊕ ((rA ⊕ 𝓔
     q = q' := by
   rcases q with ⟨x, b⟩ | ⟨r, c⟩ <;> rcases q' with ⟨x', b'⟩ | ⟨r', c'⟩ <;>
     rcases a with ⟨j, b₁⟩ | ⟨z | z, c₁⟩ <;>
-    simp_all [ppmMap, hgpChainMap, punctureProj, one_apply]
+    simp_all [ppmMap, hgpChainMap, punctureProj, Matrix.one_apply]
 
 /-- A vector with at most one nonzero coordinate has weight at most one (used for the row and
 column weights of `ppmMap`, arXiv:2407.18490, proof of Theorem `theorem:horizontal_PPMs_FT`). -/
@@ -294,7 +294,7 @@ theorem le_xFaultDist {z' : ({j // j ∉ 𝓔.punct} × nB) ⊕ ((rA ⊕ 𝓔.Re
     refine (CSSCode.min_minDist_le_xDistance_hgp A B).trans (HomMeasFault.le_dataDist _ _ ?_)
     intro x hx hxS
     refine iInf_le (fun x : {x // x ∈ (CSSCode.hgp A B).C_Z.dual ∧
-      x ∉ (CSSCode.hgp A B).C_X} ↦ (hammingNorm x.1 : ℕ∞)) ⟨x, ?_, hxS⟩
+      x ∉ (CSSCode.hgp A B).C_X} ↦ (hammingNorm x.val : ℕ∞)) ⟨x, ?_, hxS⟩
     rw [CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
     exact hx
   · -- `d_X` through the ancilla `X`-distance
@@ -303,7 +303,7 @@ theorem le_xFaultDist {z' : ({j // j ∉ 𝓔.punct} × nB) ⊕ ((rA ⊕ 𝓔.Re
     · exact min_le_min le_rfl (𝓔.minDist_transpose_le_ancillaCheck hA)
     · intro v hv hzv
       refine iInf_le (fun x : {x // x ∈ (CSSCode.hgp (𝓔.ancillaCheck A) B).C_Z.dual ∧
-        x ∉ (CSSCode.hgp (𝓔.ancillaCheck A) B).C_X} ↦ (hammingNorm x.1 : ℕ∞)) ⟨v, ?_, ?_⟩
+        x ∉ (CSSCode.hgp (𝓔.ancillaCheck A) B).C_X} ↦ (hammingNorm x.val : ℕ∞)) ⟨v, ?_, ?_⟩
       · rw [CSSCode.hgp, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator,
           LinearCode.mem_ofCheck]
         exact hv
@@ -333,7 +333,7 @@ theorem le_zFaultDist (T : Submodule F2 ((nA × nB) ⊕ (rA × rB) → F2))
   · rw [transpose_transpose]
     exact 𝓔.hammingNorm_ppmMap_mulVec_le δ
   · refine iInf_le (fun x : {x // x ∈ (CSSCode.hgp A B).C_X.dual ∧
-      x ∉ (CSSCode.hgp A B).C_Z} ↦ (hammingNorm x.1 : ℕ∞)) ⟨v, ?_, fun h ↦ hvT (hT h)⟩
+      x ∉ (CSSCode.hgp A B).C_Z} ↦ (hammingNorm x.val : ℕ∞)) ⟨v, ?_, fun h ↦ hvT (hT h)⟩
     rw [CSSCode.hgp, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
     exact hv
 

@@ -197,7 +197,7 @@ theorem mulVec_rawR_record_zero_lastZ (hcomm : ∀ c c', ∑ q, E.HX c q * E.HZ 
 theorem lEP_mem_labs (c : Fin (Nt + Ni)) (o : Q ⊕ Q) : E.lEP c o ∈ E.labs := by
   have hr := E.pairRound_lt c
   have hm : E.lEP c o ∈
-      (encProg (E.enc c) (E.pairEmb c) (E.lEP c) (fun pr => E.lEC c pr.1)).map Prod.fst := by
+      (encProg (E.enc c) (E.pairEmb c) (E.lEP c) (fun pr => E.lEC c pr.val)).map Prod.fst := by
     rw [map_fst_encProg]
     exact List.mem_append_left _ (List.mem_map_of_mem (Finset.mem_toList.2 (mem_univ _)))
   obtain ⟨y, hy, hy1⟩ := List.mem_map.1 hm
@@ -553,7 +553,7 @@ def ctrl (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) �
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2) {O : Type*} [AddCommGroup O]
     [Module F2 O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O) (fin : Finset (Fin (T + 1) × Fin B))
     (rec : E.Lab → Bool) : fin → O :=
-  fun m => E.physOut decS decS₁ (zDecS decS) (zDecS₁ decS₁) Γ rd rec m.1
+  fun m => E.physOut decS decS₁ (zDecS decS) (zDecS₁ decS₁) Γ rd rec m.val
 
 /-- **The controller's frames and final read-outs**: the frames `physFrame` on the output block of
 every gate right after the gate, with the `Z` decoders `zDecS decS`, `zDecS₁ decS₁`, together

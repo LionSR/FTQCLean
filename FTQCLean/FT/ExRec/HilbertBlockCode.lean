@@ -136,12 +136,12 @@ theorem isSupportedOn_place1 (b : B) (N : Matrix Y Y ℂ) :
   rw [place1, update_one_eq_ite]
   refine ⟨fun σ τ ⟨v, hv, hne⟩ ↦ ?_, fun σ τ σ' τ' h1 h2 h3 h4 ↦ ?_⟩
   · rw [piKronecker_apply]
-    exact Finset.prod_eq_zero (Finset.mem_univ v) (by rw [ite_eq_right hv, one_apply_ne hne])
+    exact Finset.prod_eq_zero (Finset.mem_univ v) (by rw [ite_eq_right hv, Matrix.one_apply_ne hne])
   · simp only [piKronecker_apply]
     refine Finset.prod_congr rfl fun v _ ↦ ?_
     by_cases hv : v ∈ ({b} : Finset B)
     · rw [h1 v hv, h2 v hv]
-    · rw [ite_eq_right hv, h3 v hv, h4 v hv, one_apply_eq, one_apply_eq]
+    · rw [ite_eq_right hv, h3 v hv, h4 v hv, Matrix.one_apply_eq, Matrix.one_apply_eq]
 
 theorem place1_one (b : B) : place1 b (1 : Matrix Y Y ℂ) = 1 := by
   rw [place1, Function.update_eq_self_iff.2 rfl, piKronecker_one]

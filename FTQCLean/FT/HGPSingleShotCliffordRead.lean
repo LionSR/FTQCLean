@@ -161,7 +161,7 @@ theorem cssInCode_le (q : cssLogPiv C → Bool) :
     C.C_X ≤ cssInCode C q ∧ cssInCode C q ≤ C.C_Z.dual := by
   refine ⟨fun u hu => ⟨(encX_mem_cssPrepCode_iff C u).2 (C.orth hu), fun p _ => ?_⟩,
     fun u hu => (encX_mem_cssPrepCode_iff C u).1 hu.1⟩
-  exact (netSplit_css C).encX_apply_of_mem hu p.2
+  exact (netSplit_css C).encX_apply_of_mem hu p.property
 
 /-- **A code satisfying the `X`-distance bound `d ≥ 2` has fewer logical pivots than qubits.** If
 every qubit were a logical pivot, the pivot basis of `C_X` would have no pivots, so `C_X = 0`,

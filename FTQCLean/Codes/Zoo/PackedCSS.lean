@@ -116,14 +116,14 @@ theorem params_of_distGE {k rX rZ : ℕ} {HX : PMat mX n} {HZ : PMat mZ n}
     obtain ⟨g, hg, hwt⟩ := checkUpperBound_sound hHiX
     have hinf := iInf_le
       (fun y : {y : Fin n → F2 // y ∈ (CSSCode.ofCheck HX.toMatrix HZ.toMatrix hCSS).C_Z.dual ∧
-        y ∉ (CSSCode.ofCheck HX.toMatrix HZ.toMatrix hCSS).C_X} => (hammingNorm y.1 : ℕ∞))
+        y ∉ (CSSCode.ofCheck HX.toMatrix HZ.toMatrix hCSS).C_X} => (hammingNorm y.val : ℕ∞))
       ⟨g, (hXlog g).1 hg⟩
     exact hinf.trans (Nat.cast_le.2 hwt)
   have hzLe : (CSSCode.ofCheck HX.toMatrix HZ.toMatrix hCSS).zDistance ≤ dZ := by
     obtain ⟨g, hg, hwt⟩ := checkUpperBound_sound hHiZ
     have hinf := iInf_le
       (fun y : {y : Fin n → F2 // y ∈ (CSSCode.ofCheck HX.toMatrix HZ.toMatrix hCSS).C_X.dual ∧
-        y ∉ (CSSCode.ofCheck HX.toMatrix HZ.toMatrix hCSS).C_Z} => (hammingNorm y.1 : ℕ∞))
+        y ∉ (CSSCode.ofCheck HX.toMatrix HZ.toMatrix hCSS).C_Z} => (hammingNorm y.val : ℕ∞))
       ⟨g, (hZlog g).1 hg⟩
     exact hinf.trans (Nat.cast_le.2 hwt)
   have hx := le_antisymm hxLe (CSSCode.le_xDistance_iff.2 ((hXd dX).1 hLoX))

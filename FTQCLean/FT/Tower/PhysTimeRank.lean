@@ -203,7 +203,7 @@ theorem pairwise_prog : E.prog.Pairwise fun x y => E.timeRank x.1 ≤ E.timeRank
 ordering hypothesis of `CSSInput.sum_recDistI_outExt_adaptive` for `Spec.circJ`, with the rank
 `fun l => E.timeRank l.1`). -/
 theorem pairwise_circProgJ :
-    E.circProgJ.Pairwise fun x y => E.timeRank x.1.1 ≤ E.timeRank y.1.1 := by
+    E.circProgJ.Pairwise fun x y => E.timeRank x.1.val ≤ E.timeRank y.1.val := by
   have h := (List.pairwise_map (f := Prod.fst)
     (R := fun a b => E.timeRank a ≤ E.timeRank b)).2 E.pairwise_prog
   rw [← map_fst_unfoldL] at h
@@ -216,7 +216,7 @@ than the injection round `Spec.pairRound c` of the pair (`start + period k` for 
 gate `k`, `Spec.pairRound_castAdd`). -/
 theorem pairRound_le_timeRank_of_mem_supp {x : E.labsJ × Op E.Name} (hx : x ∈ E.circProgJ)
     {c : Fin (Nt + Ni)} {o : Q ⊕ Q} (h : E.pairIn ⟨c, o⟩ ∈ x.2.supp) :
-    E.pairRound c ≤ E.timeRank x.1.1 := by
+    E.pairRound c ≤ E.timeRank x.1.val := by
   obtain ⟨y, hy, rfl⟩ := List.mem_pmap.1 hx
   have hy' := (List.mem_filter.1 hy).1
   rcases eq_or_le_of_mem_supp_unfoldFrom E.timeRank E.pairwise_prog hy' h with h' | h'

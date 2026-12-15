@@ -172,7 +172,7 @@ abbrev SLoc (k : ℕ) (C : Circ Out) : Type :=
 /-- The record rule of a site, on a decoded record of `G.compile C`. -/
 def RecRule (C : Circ Out) : Site C → (G.EncLoc C → F2) → Prop
   | .inl L, ρ => (C.frag.op L).kind.IsPrep → R.accRec _ (fun g => ρ ⟨L, .inl g⟩) = true
-  | .inr ⟨L, j⟩, ρ => R.ecAccRec (fun e => ρ ⟨L, .inr (j, e.1)⟩) = true
+  | .inr ⟨L, j⟩, ρ => R.ecAccRec (fun e => ρ ⟨L, .inr (j, e.val)⟩) = true
 
 /-- **The acceptance of an attempt at a site of `C`**, judged on its effective fault `X` on
 `G.compile C` encoded `k` more times (Gottesman, Section 13.1 and Section 14.5.2): for `k = 0`
@@ -181,7 +181,7 @@ record decoded through `d + 1` levels, on every record of the fault-free circuit
 def SiteAcc (C : Circ Out) : (k : ℕ) → Site C →
     ((G.compile^[k] (G.compile C)).Loc → Symp (G.compile^[k] (G.compile C)).Q F2) → Prop
   | 0, .inl L, X => ∀ h : (C.frag.op L).kind.IsPrep, SlotAcc R.acc ⟨L, h⟩ fun g => X ⟨L, .inl g⟩
-  | 0, .inr ⟨L, j⟩, X => ECSlotAcc R.ecAcc L j fun a => X ⟨L, .inr (j, a.1)⟩
+  | 0, .inr ⟨L, j⟩, X => ECSlotAcc R.ecAcc L j fun a => X ⟨L, .inr (j, a.val)⟩
   | d + 1, s, X => ∀ r, (G.compile^[d + 1] (G.compile C)).frag.recLaw r ≠ 0 →
       RecRule G R C s (decIter G (d + 1) (G.compile C)
         (r + (G.compile^[d + 1] (G.compile C)).frag.flip X))
@@ -193,17 +193,17 @@ variable {G R m}
 /-- The slot of `G.compile C` above a location of `G.compile C` encoded `k` times. -/
 abbrev slotOf {k : ℕ} {C : Circ Out} (y : G.SLoc R m k (G.compile C)) :
     G.EncLoc C :=
-  slotAt G k C y.1.1
+  slotAt G k C y.val.1
 
 /-- A location of the level `k` model of `G.compile C` with the attempt index `b` at the
 outermost level, as a location of the level `k + 1` model of `C`. -/
 def liftLoc {k : ℕ} {C : Circ Out} (y : G.SLoc R m k (G.compile C)) (b : Fin (m + 1))
     (hb : b ≠ 0 → IsSelSlot G C R.sel (slotOf y)) : G.SLoc R m (k + 1) C :=
-  ⟨(y.1.1, Fin.cons b y.1.2), ⟨fun h => hb (by simpa using h), by simpa using y.2⟩⟩
+  ⟨(y.val.1, Fin.cons b y.val.2), ⟨fun h => hb (by simpa using h), by simpa using y.property⟩⟩
 
 @[simp] theorem liftLoc_fst {k : ℕ} {C : Circ Out} (y : G.SLoc R m k (G.compile C))
     (b : Fin (m + 1)) (hb : b ≠ 0 → IsSelSlot G C R.sel (slotOf y)) :
-    (liftLoc y b hb).1.1 = y.1.1 := rfl
+    (liftLoc y b hb).val.1 = y.val.1 := rfl
 
 variable {V : Type} {k : ℕ} {C : Circ Out}
 
@@ -253,7 +253,7 @@ theorem effT_zero : ∀ (k : ℕ) (C : Circ Out), effT G R m k C 0 = 0
 /-- **The effective fault is the fault of one copy** at every location. -/
 theorem exists_effT_eq : ∀ (k : ℕ) (C : Circ Out)
     (F : G.SLoc R m k C → Symp (G.compile^[k] C).Q F2) (z : (G.compile^[k] C).Loc),
-    ∃ y : G.SLoc R m k C, y.1.1 = z ∧ effT G R m k C F z = F y
+    ∃ y : G.SLoc R m k C, y.val.1 = z ∧ effT G R m k C F z = F y
   | 0, _, F, z => ⟨⟨(z, Fin.elim0), trivial⟩, rfl, rfl⟩
   | k + 1, C, F, z => by
     obtain ⟨y, hy, he⟩ := exists_effT_eq k (G.compile C) (placeUsed (effT G R m k _) F) z
@@ -273,29 +273,29 @@ of; the outcome distribution is that of `G.compile^[k] C` with the effective fau
 def selLevel [Fintype Out] [DecidableEq Out] (k : ℕ) (C : Circ Out) :
     NoisyCircuit (G.SLoc R m k C) Out where
   Real Φ := {F : G.SLoc R m k C → Symp (G.compile^[k] C).Q F2 // (∀ y ∉ Φ, F y = 0) ∧
-    ∀ y, Symp.support (F y) ⊆ ((G.compile^[k] C).frag.op y.1.1).support}
-  out r := (G.compile^[k] C).out (effT G R m k C r.1)
+    ∀ y, Symp.support (F y) ⊆ ((G.compile^[k] C).frag.op y.val.1).support}
+  out r := (G.compile^[k] C).out (effT G R m k C r.val)
   ideal := (G.compile^[k] C).out 0
   isProbDist_out r := (G.compile^[k] C).isProbDist_out _
   isProbDist_ideal := (G.compile^[k] C).isProbDist_out 0
   out_empty r := by
-    have h0 : r.1 = 0 := funext fun y => r.2.1 y (notMem_empty y)
-    change (G.compile^[k] C).out (effT G R m k C r.1) = _
+    have h0 : r.val = 0 := funext fun y => r.property.1 y (notMem_empty y)
+    change (G.compile^[k] C).out (effT G R m k C r.val) = _
     rw [h0, effT_zero]
 
 /-- A realization of the level `k` model has an effective fault confined to the projection of
 its fault path, on the qubits of the locations. -/
 theorem effT_adm [Fintype Out] [DecidableEq Out] {Φ : Finset (G.SLoc R m k C)}
     (r : (selLevel G R m k C).Real Φ) :
-    (G.compile^[k] C).frag.Adm (Φ.image fun y => y.1.1) (effT G R m k C r.1) := by
+    (G.compile^[k] C).frag.Adm (Φ.image fun y => y.val.1) (effT G R m k C r.val) := by
   refine ⟨fun z hz => ?_, fun z => ?_⟩
-  · obtain ⟨y, hy, he⟩ := exists_effT_eq k C r.1 z
+  · obtain ⟨y, hy, he⟩ := exists_effT_eq k C r.val z
     rw [he]
-    refine r.2.1 y fun hyΦ => hz ?_
+    refine r.property.1 y fun hyΦ => hz ?_
     exact mem_image.2 ⟨y, hyΦ, hy⟩
-  · obtain ⟨y, hy, he⟩ := exists_effT_eq k C r.1 z
+  · obtain ⟨y, hy, he⟩ := exists_effT_eq k C r.val z
     rw [he, ← hy]
-    exact r.2.2 y
+    exact r.property.2 y
 
 /-! ### One level -/
 
@@ -304,18 +304,18 @@ section One
 variable {C : Circ Out}
 
 /-- The location of `G.compile C` of a location of the level `1` model. -/
-abbrev encOne (y : G.SLoc R m 1 C) : G.EncLoc C := y.1.1
+abbrev encOne (y : G.SLoc R m 1 C) : G.EncLoc C := y.val.1
 
 /-- The location of `selModelE` standing for a location of the level `1` model: the attempt
 `a 0` of its slot. -/
 def toSelE (y : G.SLoc R m 1 C) : G.SelLocE C m R.sel :=
-  if h : IsSelSlot G C R.sel (encOne y) then attE G C m R.sel (encOne y) h (y.1.2 0)
+  if h : IsSelSlot G C R.sel (encOne y) then attE G C m R.sel (encOne y) h (y.val.2 0)
   else .inl (encOne y)
 
 /-- The location of the level `1` model standing for a location of `selModelE`. -/
 def ofSelE : G.SelLocE C m R.sel → G.SLoc R m 1 C
   | .inl x => ⟨(x, fun _ => 0), ⟨fun h => absurd rfl h, trivial⟩⟩
-  | .inr (x, i) => ⟨(x.1, fun _ => i.succ), ⟨fun _ => x.2, trivial⟩⟩
+  | .inr (x, i) => ⟨(x.val, fun _ => i.succ), ⟨fun _ => x.property, trivial⟩⟩
 
 theorem toSelE_ofSelE (w : G.SelLocE C m R.sel) : toSelE (ofSelE w) = w := by
   rcases w with x | ⟨⟨x, hx⟩, i⟩
@@ -386,11 +386,11 @@ theorem useAt_toSelE (F : G.SelLocE C m R.sel → Symp (G.EncQ C) F2) {x : G.Enc
   · refine PrepGadget.select_congr _ _ _ _ fun b => ?_
     have hφ : (fun a : {e // R.sel e} => effT G R m 0 (G.compile C)
         (placeAt (V := Symp (G.compile^[0] (G.compile C)).Q F2) (F ∘ toSelE) (.inr ⟨L, j⟩) b)
-        ⟨L, .inr (j, a.1)⟩) = fun a => F (attE G C m R.sel ⟨L, .inr (j, a.1)⟩ a.2 b) :=
-      funext fun a => effT_placeAt_toSelE F b (x := ⟨L, .inr (j, a.1)⟩) a.2
+        ⟨L, .inr (j, a.val)⟩) = fun a => F (attE G C m R.sel ⟨L, .inr (j, a.val)⟩ a.property b) :=
+      funext fun a => effT_placeAt_toSelE F b (x := ⟨L, .inr (j, a.val)⟩) a.property
     change ECSlotAcc R.ecAcc L j (fun a => effT G R m 0 (G.compile C)
         (placeAt (V := Symp (G.compile^[0] (G.compile C)).Q F2) (F ∘ toSelE) (.inr ⟨L, j⟩) b)
-        ⟨L, .inr (j, a.1)⟩) ↔ _
+        ⟨L, .inr (j, a.val)⟩) ↔ _
     simp only [hφ]
 
 /-- **The effective fault of the level `1` model is that of `selModelE`.** -/
@@ -407,7 +407,7 @@ theorem effT_one_toSelE (F : G.SelLocE C m R.sel → Symp (G.EncQ C) F2) :
     exact useAt_toSelE F hx
   · simp only [toSelE, encOne, liftLoc_fst, effFaultE, hx, ↓reduceDIte]
 
-theorem selProjE_toSelE (y : G.SLoc R m 1 C) : G.selProjE C m R.sel (toSelE y) = y.1.1 := by
+theorem selProjE_toSelE (y : G.SLoc R m 1 C) : G.selProjE C m R.sel (toSelE y) = y.val.1 := by
   simp only [toSelE]
   split_ifs with h
   · exact selProjE_attE _ _ _
@@ -421,11 +421,11 @@ theorem exists_selLevel_one_real {Φ : Finset (G.SelLocE C m R.sel)}
     (r : (G.selModelE C m R.sel R.acc R.ecAcc).Real Φ) :
     ∃ r' : (selLevel G R m 1 C).Real (Φ.map (selLevelOneEquiv G R m C).symm.toEmbedding),
       (selLevel G R m 1 C).out r' = (G.selModelE C m R.sel R.acc R.ecAcc).out r := by
-  refine ⟨⟨r.1 ∘ toSelE, fun y hy => r.2.1 _ fun h => hy ?_, fun y => ?_⟩, ?_⟩
+  refine ⟨⟨r.val ∘ toSelE, fun y hy => r.property.1 _ fun h => hy ?_, fun y => ?_⟩, ?_⟩
   · exact mem_map.2 ⟨_, h, ofSelE_toSelE y⟩
-  · have := r.2.2 (toSelE y)
+  · have := r.property.2 (toSelE y)
     rwa [selOpE, selProjE_toSelE] at this
-  · change (G.compile C).out (effT G R m 1 C (r.1 ∘ toSelE)) = _
+  · change (G.compile C).out (effT G R m 1 C (r.val ∘ toSelE)) = _
     rw [effT_one_toSelE]
     rfl
 
@@ -435,19 +435,19 @@ theorem exists_selModelE_real {Φ : Finset (G.SLoc R m 1 C)} (r : (selLevel G R 
     ∃ r' : (G.selModelE C m R.sel R.acc R.ecAcc).Real
         (Φ.map (selLevelOneEquiv G R m C).toEmbedding),
       (G.selModelE C m R.sel R.acc R.ecAcc).out r' = (selLevel G R m 1 C).out r := by
-  refine ⟨⟨r.1 ∘ ofSelE, fun x hx => r.2.1 _ fun h => hx ?_, fun x => ?_⟩, ?_⟩
+  refine ⟨⟨r.val ∘ ofSelE, fun x hx => r.property.1 _ fun h => hx ?_, fun x => ?_⟩, ?_⟩
   · exact mem_map.2 ⟨_, h, toSelE_ofSelE x⟩
-  · have h2 : G.selProjE C m R.sel x = (ofSelE x).1.1 := by
+  · have h2 : G.selProjE C m R.sel x = (ofSelE x).val.1 := by
       rw [← selProjE_toSelE, toSelE_ofSelE]
     change _ ⊆ (G.encOp C (G.selProjE C m R.sel x)).support
     rw [h2]
-    exact r.2.2 (ofSelE x)
-  · change (G.compile C).out (effFaultE R.acc R.ecAcc (r.1 ∘ ofSelE)) =
-      (G.compile C).out (effT G R m 1 C r.1)
+    exact r.property.2 (ofSelE x)
+  · change (G.compile C).out (effFaultE R.acc R.ecAcc (r.val ∘ ofSelE)) =
+      (G.compile C).out (effT G R m 1 C r.val)
     rw [← effT_one_toSelE]
     congr 2
     funext y
-    exact congrArg r.1 (ofSelE_toSelE y)
+    exact congrArg r.val (ofSelE_toSelE y)
 
 end One
 

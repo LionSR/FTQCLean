@@ -87,9 +87,9 @@ theorem isLocalStochastic_patternLaw_of_attribution {w : Finset Loc → ℝ} {p 
     rw [sum_patternLaw att w (fun P => S ⊆ P)]
     -- the choices of one generating location for each mechanism of `S`
     set C := (S.pi gen).filter fun c =>
-      Function.Injective fun x : {a // a ∈ S} => c x.1 x.2
+      Function.Injective fun x : {a // a ∈ S} => c x.val x.property
     let img : ((a : M) → a ∈ S → Loc) → Finset Loc := fun c =>
-      S.attach.image fun x => c x.1 x.2
+      S.attach.image fun x => c x.val x.property
     have hsub : (univ.filter fun Φ => S ⊆ att Φ) ⊆
         C.biUnion fun c => univ.filter fun Φ => img c ⊆ Φ := by
       intro Φ hΦ
@@ -98,21 +98,21 @@ theorem isLocalStochastic_patternLaw_of_attribution {w : Finset Loc → ℝ} {p 
       refine mem_biUnion.mpr ⟨fun a _ => c a, ?_, ?_⟩
       · refine mem_filter.mpr ⟨mem_pi.mpr fun a ha => (hc a (hS ha)).2.1, ?_⟩
         intro x y hxy
-        exact Subtype.ext ((hc x.1 (hS x.2)).2.2 y.1 (hS y.2) hxy)
+        exact Subtype.ext ((hc x.val (hS x.property)).2.2 y.val (hS y.property) hxy)
       · refine mem_filter.mpr ⟨mem_univ _, fun l hl => ?_⟩
         obtain ⟨x, _, rfl⟩ := mem_image.mp hl
-        exact (hc x.1 (hS x.2)).1
+        exact (hc x.val (hS x.property)).1
     have hp := hw.rate_nonneg
     calc ∑ Φ with S ⊆ att Φ, w Φ
         ≤ ∑ Φ ∈ C.biUnion (fun c => univ.filter fun Φ => img c ⊆ Φ), w Φ :=
           sum_le_sum_of_subset_of_nonneg hsub fun Φ _ _ => hw.nonneg Φ
       _ ≤ ∑ c ∈ C, ∑ Φ with img c ⊆ Φ, w Φ :=
           sum_biUnion_le_sum_of_nonneg _ _ _ hw.nonneg
-      _ ≤ ∑ c ∈ C, ∏ x ∈ S.attach, p (c x.1 x.2) := by
+      _ ≤ ∑ c ∈ C, ∏ x ∈ S.attach, p (c x.val x.property) := by
           refine sum_le_sum fun c hc => (hw.sum_superset_le (img c)).trans (le_of_eq ?_)
           have hinj := (mem_filter.mp hc).2
           exact prod_image fun x _ y _ hxy => hinj hxy
-      _ ≤ ∑ c ∈ S.pi gen, ∏ x ∈ S.attach, p (c x.1 x.2) :=
+      _ ≤ ∑ c ∈ S.pi gen, ∏ x ∈ S.attach, p (c x.val x.property) :=
           sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun c _ _ =>
             prod_nonneg fun x _ => hp _
       _ = ∏ m ∈ S, ∑ l ∈ gen m, p l := (prod_sum S gen fun _ l => p l).symm

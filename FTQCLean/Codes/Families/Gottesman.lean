@@ -230,7 +230,7 @@ theorem eq_zero_of_mem_dual_of_weight_le_two {F : (Fin r → F2) →ₗ[F2] (Fin
   obtain ⟨p, q, hsub⟩ : ∃ p q : Fin r → F2, Symp.support v ⊆ {p, q} := by
     by_cases hs : Symp.support v = ∅
     · exact ⟨0, 0, by simp [hs]⟩
-    obtain ⟨p, hp⟩ := Finset.nonempty_iff_ne_empty.2 hs
+    obtain ⟨p, hp⟩ := Finset.ne_empty_iff_nonempty.1 hs
     have hcard : ((Symp.support v).erase p).card ≤ 1 := by
       rw [Finset.card_erase_of_mem hp]
       exact Nat.sub_le_of_le_add (by simpa [Symp.weight] using hw)
@@ -417,7 +417,7 @@ theorem distance_code {F : (Fin r → F2) →ₗ[F2] (Fin r → F2)} (hF : IsAdm
     (hr : 3 ≤ r) : (code F hr).distance = 3 := by
   apply le_antisymm
   · have hle := iInf_le (fun w : {w : Symp (Fin r → F2) F2 //
-      w ∈ Symp.dual (code F hr).hat ∧ w ∉ (code F hr).hat} => (Symp.weight w.1 : ℕ∞))
+      w ∈ Symp.dual (code F hr).hat ∧ w ∉ (code F hr).hat} => (Symp.weight w.val : ℕ∞))
       ⟨logical F hr, logical_mem_dual F hr, logical_notMem_hat F hr⟩
     rw [weight_logical hF hr] at hle
     exact hle

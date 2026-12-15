@@ -126,7 +126,7 @@ theorem exists_logicalVectors (C : CSSCode ι) :
     rw [← hf ⟨v, hv⟩, LinearCode.dual_apply_eq_sum f v]
     rfl
   choose w hw using hdual
-  refine ⟨fun j ↦ (e j : ι → F2), fun j ↦ w (e j), fun j ↦ hbA (e j).2.1, fun j ↦ ?_,
+  refine ⟨fun j ↦ (e j : ι → F2), fun j ↦ w (e j), fun j ↦ hbA (e j).property.1, fun j ↦ ?_,
     fun j ↦ ?_, fun i j hij ↦ ?_⟩
   · rw [LinearCode.mem_dual]
     intro c hc
@@ -138,11 +138,11 @@ theorem exists_logicalVectors (C : CSSCode ι) :
       change w (e j) ⬝ᵥ v = 0
       rw [hw _ v (hsb hv), ite_eq_right_iff]
       rintro rfl
-      exact absurd hv (e j).2.2
+      exact absurd hv (e j).property.2
     exact (Submodule.span_le.2 hker) hc
-  · rw [hw _ _ (e j).2.1]
+  · rw [hw _ _ (e j).property.1]
     simp
-  · rw [hw _ _ (e j).2.1, ite_eq_right_iff]
+  · rw [hw _ _ (e j).property.1, ite_eq_right_iff]
     intro h
     exact absurd (e.injective (Subtype.ext h.symm)) hij
 

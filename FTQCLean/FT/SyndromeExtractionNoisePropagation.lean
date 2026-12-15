@@ -109,7 +109,7 @@ theorem IsLocalStochastic.propagate (w : Ω → ℝ) (hw0 : ∀ ω, 0 ≤ w ω) 
   have hcov : ∀ ω, F ⊆ out ω → ∃ S ∈ 𝒮, S ⊆ Φ ω := by
     intro ω hF
     have : ∀ f : F, ∃ l ∈ Φ ω, (f : Out) ∈ L l := fun f => by
-      simpa [mem_biUnion] using hout ω (hF f.2)
+      simpa [mem_biUnion] using hout ω (hF f.property)
     choose g hgΦ hgL using this
     refine ⟨univ.image g, mem_image.2 ⟨g, Fintype.mem_piFinset.2 fun f => by simp [hgL f],
       rfl⟩, ?_⟩

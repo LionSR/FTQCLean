@@ -53,7 +53,7 @@ theorem zDistance_alternating [Nonempty D] (hc : M.Connected) (hg : M.genus = 0)
     (R : Finset M.Vertex) (S : Finset M.Face) (hS : S.card = 1) :
     ((ofMap M).code R S).zDistance =
       ⨅ C : {C : Finset M.Edge // ∃ r₁ ∈ R, ∃ r₂ ∈ R, r₁ ≠ r₂ ∧
-        IsPath (ofMap M).ends C r₁ r₂}, (C.1.card : ℕ∞) := by
+        IsPath (ofMap M).ends C r₁ r₂}, (C.val.card : ℕ∞) := by
   rw [(distance_ofMap_genus_zero M hc hg R S).1]
   obtain ⟨s, rfl⟩ := card_eq_one.mp hS
   have hempty : IsEmpty {a : M.Face → F2 //
@@ -72,7 +72,7 @@ theorem xDistance_alternating [Nonempty D] (hc : M.Connected) (hg : M.genus = 0)
     (R : Finset M.Vertex) (S : Finset M.Face) (hS : S.card = 1) :
     ((ofMap M).code R S).xDistance =
       ⨅ b : {b : M.Vertex → F2 // (∃ r ∈ R, b r = 1) ∧ ∃ r ∈ R, b r = 0},
-        (hammingNorm (b.1 ᵥ* incid (ofMap M).ends) : ℕ∞) := by
+        (hammingNorm (b.val ᵥ* incid (ofMap M).ends) : ℕ∞) := by
   rw [(distance_ofMap_genus_zero M hc hg R S).2]
   obtain ⟨s, rfl⟩ := card_eq_one.mp hS
   have hempty : IsEmpty {C : Finset M.Edge // ∃ s₁ ∈ ({s} : Finset M.Face),

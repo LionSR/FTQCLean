@@ -178,7 +178,7 @@ omit [DecidableEq K] in
 theorem regTensor_diagonal_one (h : (Fin Bd × K → F2) → ℂ) :
     regTensor (diagonal h) 1 = diagonal fun u => h fun p => u (Fin.castAdd 2 p.1, p.2) := by
   ext u v
-  rw [regTensor_apply, diagonal_apply, diagonal_apply, one_apply]
+  rw [regTensor_apply, diagonal_apply, diagonal_apply, Matrix.one_apply]
   by_cases huv : u = v
   · subst huv
     simp

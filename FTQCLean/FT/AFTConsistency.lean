@@ -63,7 +63,7 @@ theorem mem_reliableInitSpan_iff (rel : I → Prop) [DecidablePred rel] (x : I �
   · intro hx
     refine Submodule.span_induction (p := fun x _ => ∀ i, ¬ rel i → x i = 0) ?_ ?_ ?_ ?_ hx
     · rintro _ ⟨j, rfl⟩ i hi
-      have : (j : I) ≠ i := fun h => hi (h ▸ j.2)
+      have : (j : I) ≠ i := fun h => hi (h ▸ j.property)
       simp [this.symm]
     · intro i _; rfl
     · intro a b _ _ ha hb i hi
@@ -83,7 +83,7 @@ theorem mem_reliableInitSpan_iff (rel : I → Prop) [DecidablePred rel] (x : I �
       · rw [hx i hi, Finset.sum_apply]
         symm
         refine Finset.sum_eq_zero fun b _ => ?_
-        have : (b : I) ≠ i := fun h => hi (h ▸ b.2)
+        have : (b : I) ≠ i := fun h => hi (h ▸ b.property)
         simp [this.symm]
     rw [hsum]
     exact Submodule.sum_mem _ fun j _ =>
@@ -112,7 +112,7 @@ theorem mem_reliable_iff_isReliable {Meas G Det ι : Type*} [Fintype Meas]
   · intro hv
     funext g
     rw [key]
-    exact hv _ (φ g).2
+    exact hv _ (φ g).property
 
 end Reliable
 
@@ -192,7 +192,7 @@ theorem exists_complete_basis :
   have hdisj : ∀ a : Fin r → F2, ∑ i, a i • Wv i ∈ M.reliable → a = 0 := by
     intro a ha
     have hmemC : ∑ i, a i • Wv i ∈ C :=
-      Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (W i).2
+      Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (W i).property
     have h0 : ∑ i, a i • Wv i = 0 := by
       have := hC.disjoint
       rw [Submodule.disjoint_def] at this

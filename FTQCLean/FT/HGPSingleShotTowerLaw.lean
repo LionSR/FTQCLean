@@ -218,7 +218,7 @@ noncomputable def towerLaw [DecidableEq Out]
     w ω.1.1 * κP ω.1.1 ω.1.2 *
       bornLawI (E.circJ fun R => rdo (R + E.frameRec X n rdo ω.2))
         (E.towerIn X n ω.1.1 ω.1.2.2 ω.2)
-        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.1) o
+        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) o
 
 /-! ### The noisy records -/
 
@@ -270,7 +270,7 @@ noncomputable def physLawIn [DecidableEq Out] (w : Finset (JointLoc (steaneTower
   ∑ ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault),
     jointWeight w κP ω * bornLawI (E.circJ rdo)
       (outExt E.pairIn (conjSigma (E.towerRes X n ω.1.1 ω.1.2.2 ω.2) ρ))
-      (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.1) o
+      (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) o
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in

@@ -44,7 +44,7 @@ A (y + v_x) x`. -/
 theorem ofSymp_mul_apply (v : Symp Q F2) (A : Matrix (Q → F2) X ℂ) (y : Q → F2) (x : X) :
     (Pauli.toMatrix (GenPauli.ofSymp v) * A) y x =
       sgnC (Symp.z v ⬝ᵥ (y + Symp.x v)) * A (y + Symp.x v) x := by
-  rw [mul_apply, Finset.sum_eq_single (y + Symp.x v)]
+  rw [Matrix.mul_apply, Finset.sum_eq_single (y + Symp.x v)]
   · rw [Pauli.toMatrix_apply]
     simp [F2.add_add_cancel, neg_one_pow_val]
   · intro s _ hs
@@ -91,8 +91,8 @@ theorem vec_encG_mul_zero (ω₀ : Matrix (B → F2) F2 ℂ) (c : ℂ)
     vec (encG (Anc := Anc) (fun _ => ω₀) * M) 0 = c ^ n * M 0 0 := by
   have hω0 : ∀ w, ω₀ (fun _ => 0) w = if w = 0 then c else 0 := fun w => by
     rw [← hω]; rfl
-  simp only [vec, mul_apply, encLoc, Prod.fst_zero, Prod.snd_zero, Pi.zero_apply, implies_true,
-    ↓reduceIte, one_mul, hω0]
+  simp only [vec, Matrix.mul_apply, encLoc, Prod.fst_zero, Prod.snd_zero, Pi.zero_apply,
+    implies_true, ↓reduceIte, one_mul, hω0]
   rw [Finset.sum_eq_single 0]
   · simp [Finset.prod_const]
   · intro x _ hx

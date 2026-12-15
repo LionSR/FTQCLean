@@ -300,7 +300,7 @@ theorem exists_cycle_of_sectorFailure_weighted (s : Sector) (hL : 2 ≤ L)
   let P := fun i => discrepancy s hL A B i ≠ 0
   let vis : {i // P i} ↪ Lab hL T := ⟨visLab s hL A B, visLab_injective s hL A B⟩
   let C' := (C.subtype P).map vis
-  have mem' (a) (ha : a ∈ C') : ∃ i : {i // P i}, i.1 ∈ C ∧ visLab s hL A B i = a := by
+  have mem' (a) (ha : a ∈ C') : ∃ i : {i // P i}, i.val ∈ C ∧ visLab s hL A B i = a := by
     obtain ⟨i, hi, rfl⟩ := mem_map.mp ha
     exact ⟨i, mem_subtype.mp hi, rfl⟩
   have srcC (a) (ha : a ∈ C') : labSource s a ∈ C := by

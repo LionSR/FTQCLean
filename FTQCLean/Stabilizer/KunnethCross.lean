@@ -39,7 +39,7 @@ abbrev blk {n : ℕ} (a b : ℕ) (h : a + b = n) : Antidiag n :=
 
 /-- A cell of the tensor product `C ⊗ D` from a block `m` and cells `u`, `v` of the factors
 (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3, L974–975). -/
-def tcell {n : ℕ} (m : Antidiag n) (u : C.Cell m.1.1) (v : D.Cell m.1.2) :
+def tcell {n : ℕ} (m : Antidiag n) (u : C.Cell m.val.1) (v : D.Cell m.val.2) :
     (C.tensor D).Cell n :=
   ⟨m, (u, v)⟩
 
@@ -55,20 +55,20 @@ L1002–1004): for `x : C_p`, `y : D_q` and `p + q = n`, the `n`-chain of `C ⊗
 the block `C_p ⊗ D_q` with `(x × y)(u, v) = x(u) y(v)`. -/
 def cross {n : ℕ} (p q : ℕ) (h : p + q = n) (x : C.Cell p → F2) (y : D.Cell q → F2) :
     (C.tensor D).Cell n → F2 := fun c =>
-  Pi.single (M := fun m : Antidiag n => C.Cell m.1.1 × D.Cell m.1.2 → F2) (blk p q h)
+  Pi.single (M := fun m : Antidiag n => C.Cell m.val.1 × D.Cell m.val.2 → F2) (blk p q h)
     (fun uv => x uv.1 * y uv.2) c.1 c.2
 
 /-- The cross product on its own block: `(x × y)(u, v) = x(u) y(v)` (Breuckmann–Eberhardt,
 arXiv:2103.06309v2, App. A.3, L1002–1004). -/
 theorem cross_apply_mk {n p q : ℕ} (h : p + q = n) (x : C.Cell p → F2) (y : D.Cell q → F2)
-    (u : C.Cell (blk p q h).1.1) (v : D.Cell (blk p q h).1.2) :
+    (u : C.Cell (blk p q h).val.1) (v : D.Cell (blk p q h).val.2) :
     cross (D := D) p q h x y (tcell (blk p q h) u v) = x u * y v := by
   simp only [cross, tcell, Pi.single_eq_same]
 
 /-- The cross product vanishes off its block (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3,
 L1002–1004). -/
 theorem cross_apply_of_ne {n p q : ℕ} (h : p + q = n) (x : C.Cell p → F2) (y : D.Cell q → F2)
-    {m : Antidiag n} (hm : m ≠ blk p q h) (u : C.Cell m.1.1) (v : D.Cell m.1.2) :
+    {m : Antidiag n} (hm : m ≠ blk p q h) (u : C.Cell m.val.1) (v : D.Cell m.val.2) :
     cross (D := D) p q h x y (tcell m u v) = 0 := by
   simp only [cross, tcell, Pi.single_eq_of_ne hm, Pi.zero_apply]
 
@@ -136,19 +136,19 @@ App. A.3, L1002–1004). -/
 L974–975, corrected as in E18): the row `(u, w)` of block `(a, b)` of `∂ v` for the tensor
 product is `Σ_{u'} ∂^C(u, u') v(u', w) + Σ_{w'} ∂^D(w, w') v(u, w')`. -/
 theorem tensor_d_mulVec_apply (n : ℕ) (v : (C.tensor D).Cell (n + 1) → F2) (m : Antidiag n)
-    (u : C.Cell m.1.1) (w : D.Cell m.1.2) :
+    (u : C.Cell m.val.1) (w : D.Cell m.val.2) :
     ((C.tensor D).d n *ᵥ v) (tcell m u w) =
-      (∑ u', C.d m.1.1 u u' *
-          v (tcell (blk (m.1.1 + 1) m.1.2 (by have := m.add_eq; omega)) u' w)) +
-        ∑ w', D.d m.1.2 w w' *
-          v (tcell (blk m.1.1 (m.1.2 + 1) (by have := m.add_eq; omega)) u w') := by
+      (∑ u', C.d m.val.1 u u' *
+          v (tcell (blk (m.val.1 + 1) m.val.2 (by have := m.add_eq; omega)) u' w)) +
+        ∑ w', D.d m.val.2 w w' *
+          v (tcell (blk m.val.1 (m.val.2 + 1) (by have := m.add_eq; omega)) u w') := by
   obtain ⟨⟨a, b⟩, hab⟩ := m
   have hab' : a + b = n := Finset.mem_antidiagonal.1 hab
   let m₁ : Antidiag (n + 1) := blk (a + 1) b (by omega)
   let m₂ : Antidiag (n + 1) := blk a (b + 1) (by omega)
   have hne : m₁ ≠ m₂ := blk_ne_blk _ _ (by omega)
-  change ∑ c : (Σ m : Antidiag (n + 1), C.Cell m.1.1 × D.Cell m.1.2),
-      tensorBlock C D a b c.1.1.1 c.1.1.2 (u, w) c.2 * v c = _
+  change ∑ c : (Σ m : Antidiag (n + 1), C.Cell m.val.1 × D.Cell m.val.2),
+      tensorBlock C D a b c.1.val.1 c.1.val.2 (u, w) c.2 * v c = _
   rw [Fintype.sum_sigma]
   rw [← Finset.sum_subset (Finset.subset_univ ({m₁, m₂} : Finset (Antidiag (n + 1))))]
   · rw [Finset.sum_pair hne]
@@ -167,10 +167,10 @@ theorem tensor_d_mulVec_apply (n : ℕ) (v : (C.tensor D).Cell (n + 1) → F2) (
       rfl
   · intro m' _ hm
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hm
-    have h1 : ¬(m'.1.1 = a + 1 ∧ m'.1.2 = b) := fun h => hm.1 (Subtype.ext (Prod.ext h.1 h.2))
-    have h2 : ¬(m'.1.1 = a ∧ m'.1.2 = b + 1) := fun h => hm.2 (Subtype.ext (Prod.ext h.1 h.2))
+    have h1 : ¬(m'.val.1 = a + 1 ∧ m'.val.2 = b) := fun h => hm.1 (Subtype.ext (Prod.ext h.1 h.2))
+    have h2 : ¬(m'.val.1 = a ∧ m'.val.2 = b + 1) := fun h => hm.2 (Subtype.ext (Prod.ext h.1 h.2))
     refine Finset.sum_eq_zero fun x _ => ?_
-    change tensorBlock C D a b m'.1.1 m'.1.2 (u, w) x * _ = 0
+    change tensorBlock C D a b m'.val.1 m'.val.2 (u, w) x * _ = 0
     rw [tensorBlock_eq_zero C D h1 h2, Matrix.zero_apply, zero_mul]
 
 /-- **The cross product of cycles is a cycle** (Breuckmann–Eberhardt, arXiv:2103.06309v2,
@@ -272,7 +272,8 @@ theorem cross_d_right {n p q : ℕ} (h : p + q = n) {z : C.Cell p → F2} (hz : 
 /-- A sum over the cells of `C ⊗ D`, block by block. -/
 theorem sum_tensor {n : ℕ} (f : (C.tensor D).Cell n → F2) :
     ∑ c, f c = ∑ m : Antidiag n, ∑ u, ∑ v, f (tcell m u v) := by
-  exact (Fintype.sum_sigma (fun c : (Σ m : Antidiag n, C.Cell m.1.1 × D.Cell m.1.2) => f c)).trans
+  exact (Fintype.sum_sigma
+    (fun c : (Σ m : Antidiag n, C.Cell m.val.1 × D.Cell m.val.2) => f c)).trans
     (Finset.sum_congr rfl fun m _ => Fintype.sum_prod_type _)
 
 /-- **Cross products pair blockwise** (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.3,

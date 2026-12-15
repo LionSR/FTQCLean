@@ -357,7 +357,7 @@ theorem blockGate_one (d : Fin B) :
   have h : sumTensor (1 : Matrix (K → F2) (K → F2) ℂ)
       (1 : Matrix ({i : Fin B // i ≠ d} × K → F2) ({i : Fin B // i ≠ d} × K → F2) ℂ) = 1 := by
     ext u v
-    simp only [sumTensor, of_apply, one_apply]
+    simp only [sumTensor, of_apply, Matrix.one_apply]
     by_cases huv : u = v
     · subst huv
       simp
@@ -652,7 +652,7 @@ if the two vectors agree off block `d`, and `0` otherwise. -/
 theorem blockGate_apply (d : Fin B) (M : Matrix (K → F2) (K → F2) ℂ) (u v : Fin B × K → F2) :
     blockGate d M u v = if ∀ p : Fin B × K, p.1 ≠ d → u p = v p then
       M (fun q => u (d, q)) (fun q => v (d, q)) else 0 := by
-  simp only [blockGate, submatrix_apply, sumTensor, of_apply, one_apply]
+  simp only [blockGate, submatrix_apply, sumTensor, of_apply, Matrix.one_apply]
   have hl : ∀ w : Fin B × K → F2, (fun q => ((blockSplit d).arrowCongr (Equiv.refl F2) w)
       (Sum.inl q)) = fun q => w (d, q) := fun w => rfl
   have hr : ∀ w w' : Fin B × K → F2, ((fun q => ((blockSplit d).arrowCongr (Equiv.refl F2) w)
@@ -664,7 +664,7 @@ theorem blockGate_apply (d : Fin B) (M : Matrix (K → F2) (K → F2) ℂ) (u v 
       exact congrFun h (⟨p.1, hp⟩, p.2)
     · intro h
       funext r
-      exact h (r.1.1, r.2) r.1.2
+      exact h (r.1.val, r.2) r.1.property
   rw [hl, hl]
   by_cases h : ∀ p : Fin B × K, p.1 ≠ d → u p = v p
   · rw [ite_eq_left ((hr u v).2 h), ite_eq_left h, mul_one]

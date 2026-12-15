@@ -365,17 +365,17 @@ theorem instrMat_op_mulVec_liftVec {P : Finset R} (hI : I ⊆ P) (g : EncGate I)
       simp only [op, Op.instr, instrMat, ite_true, CliffordGate.toMatrix]
       rfl
     rw [e]
-    exact onSite_mulVec_liftVec (hI p.2) _ φ
+    exact onSite_mulVec_liftVec (hI p.property) _ φ
   | S p =>
     have e : instrMat (EncGate.S p : EncGate I).op.instr 0 =
         Qubit.onSite (p : R) (Qubit.rot (Real.pi / 4)) := by
       simp only [op, Op.instr, instrMat, ite_true, CliffordGate.toMatrix]
       rfl
     rw [e]
-    exact onSite_mulVec_liftVec (hI p.2) _ φ
+    exact onSite_mulVec_liftVec (hI p.property) _ φ
   | CX c t h =>
     rw [op, instrMat_cnotOr (fun e => h (Subtype.ext e))]
-    exact cnot_mulVec_liftVec (hI t.2) h φ
+    exact cnot_mulVec_liftVec (hI t.property) h φ
 
 /-- **The gates act on the logical coordinates by the logical circuit.** -/
 theorem foldl_gates {P : Finset R} (hI : I ⊆ P) (gs : List (EncGate I)) (φ : (I → F2) → ℂ) :
@@ -433,7 +433,7 @@ theorem locOp_ofOps_mulVec (hI : I ⊆ D.piv) :
   simp only [liftVec, cnotShift_blockPairs, encX_notMem_eq_zero_iff, hsm, mulVec_smul]
   split_ifs with hu
   · have he : (fun p : I => D.encX (D₀.encX u) p) = fun p : I => D₀.encX u p :=
-      funext fun p => CSSInput.encX_apply_of_mem D _ (hI p.2)
+      funext fun p => CSSInput.encX_apply_of_mem D _ (hI p.property)
     rw [he, Pi.smul_apply, smul_eq_mul]
   · rfl
 
@@ -548,7 +548,7 @@ theorem encGateState_prepares (hI : I ⊆ D.piv) :
           Pauli (encGateState D D₀ gs).circ.Q) = 1 := by
       ext1 <;> simp [GenPauli.ofSymp, OutCirc.extendOut, LinearMap.map_zero]
     rw [h, map_one]
-  have : IsEmpty (OutRest (encGateState D D₀ gs).out) := ⟨fun r => r.2 r.1 rfl⟩
+  have : IsEmpty (OutRest (encGateState D D₀ gs).out) := ⟨fun r => r.property r.val rfl⟩
   have htr : ∀ M : Matrix ((encGateState D D₀ gs).circ.Q → F2)
       ((encGateState D D₀ gs).circ.Q → F2) ℂ, outTrace (encGateState D D₀ gs).out M = M := by
     intro M

@@ -352,7 +352,7 @@ theorem valid_laneOps (k : Kind) : ∀ o ∈ N.laneOps hK k, (N.refR hK k).Valid
 theorem toOps_map {Q α : Type} (M : Num Q) (f : α → RawOp) (l : List α)
     (h : ∀ o ∈ l.map f, M.Valid o) :
     M.toOps (l.map f) h = l.attach.map fun a =>
-      M.toOp (f a.1) (h _ (List.mem_map_of_mem a.2)) := by
+      M.toOp (f a.val) (h _ (List.mem_map_of_mem a.property)) := by
   induction l with
   | nil => rfl
   | cons a l ih =>
@@ -395,7 +395,7 @@ theorem prod_toOps_laneOps (k : Kind) (b : F2) :
   have : (List.finRange K).map (fun a => ManyBody.placeAlong (X := fun _ : Fin k.arity × Fin K =>
       F2) (LaneRef.laneEmb a) ((⟨k, .refl _⟩ : Op (Fin k.arity)).locMat b)) =
       (List.finRange K).attach.map (fun a => ManyBody.placeAlong (X := fun _ : Fin k.arity ×
-        Fin K => F2) (LaneRef.laneEmb a.1) ((⟨k, .refl _⟩ : Op (Fin k.arity)).locMat b)) := by
+        Fin K => F2) (LaneRef.laneEmb a.val) ((⟨k, .refl _⟩ : Op (Fin k.arity)).locMat b)) := by
     conv_lhs => rw [← List.attach_map_subtype_val (List.finRange K), List.map_map]
     rfl
   rw [this]

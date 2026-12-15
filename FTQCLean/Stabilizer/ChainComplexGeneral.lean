@@ -159,7 +159,7 @@ theorem boundaries_eq_range {i k : Fin (d + 1)} (h : (k : ℕ) = i + 1) :
 Definition 6.1). -/
 theorem boundaries_last : A.boundaries (Fin.last d) = ⊥ :=
   eq_bot_iff.2 <| iSup_le fun k ↦ by
-    rw [A.shape _ k (by have := k.2; simp; omega)]
+    rw [A.shape _ k (by have := k.isLt; simp; omega)]
     rintro _ ⟨w, rfl⟩
     simp
 
@@ -217,7 +217,7 @@ def dual : F2ChainComplex.{u} d where
   obj i := A.obj i.rev
   bd i j := (A.bd j.rev i.rev)ᵀ
   shape i j h := by
-    rw [A.shape _ _ (by simp only [Fin.val_rev]; have := i.2; have := j.2; omega),
+    rw [A.shape _ _ (by simp only [Fin.val_rev]; have := i.isLt; have := j.isLt; omega),
       Matrix.transpose_zero]
   bd_mul_bd i j k := by
     rw [← Matrix.transpose_mul, A.bd_mul_bd, Matrix.transpose_zero]
@@ -257,7 +257,7 @@ theorem subquotEquivOfIff_mk {M M' : Type*} [AddCommGroup M] [Module F2 M] [AddC
     [Module F2 M'] (ψ : M' ≃ₗ[F2] M) {N P : Submodule F2 M} {N' P' : Submodule F2 M'}
     (hP : ∀ x, x ∈ P' ↔ ψ x ∈ P) (hN : ∀ x, x ∈ N' ↔ ψ x ∈ N) (x : P') :
     subquotEquivOfIff ψ hP hN (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨ψ x, (hP x).1 x.2⟩ := rfl
+      Submodule.Quotient.mk ⟨ψ x, (hP x).1 x.property⟩ := rfl
 
 /-- Two subquotients `P / N` and `P' / N'` with `N = N'` and `P = P'` are isomorphic.
 Used for Trivedi, NAT3045 (2026), Part 2, Definition 6.1. -/
@@ -605,7 +605,7 @@ variable {d : ℕ} (A : F2ChainComplex.{0} d) [∀ i, DecidableEq (A.obj i)]
 pairs of a degree `j = n` of `A` and a cell of `A_j`, so that there are none above `d`. -/
 def toBasedComplex : BasedComplex where
   Cell n := Σ j : {j : Fin (d + 1) // (j : ℕ) = n}, A.obj j
-  d _ := Matrix.of fun x y ↦ A.bd x.1.1 y.1.1 x.2 y.2
+  d _ := Matrix.of fun x y ↦ A.bd x.1.val y.1.val x.2 y.2
   sq n := by
     ext x z
     simp only [Matrix.mul_apply, Matrix.of_apply, Matrix.zero_apply]
@@ -614,10 +614,10 @@ def toBasedComplex : BasedComplex where
     by_cases hn : n + 1 ≤ d
     · rw [Fintype.sum_sigma]
       have hsub : Unique {j : Fin (d + 1) // (j : ℕ) = n + 1} :=
-        ⟨⟨⟨⟨n + 1, by omega⟩, rfl⟩⟩, fun j ↦ Subtype.ext (Fin.ext j.2)⟩
+        ⟨⟨⟨⟨n + 1, by omega⟩, rfl⟩⟩, fun j ↦ Subtype.ext (Fin.ext j.property)⟩
       rw [Fintype.sum_unique]
-      have h := congrFun (congrFun (A.bd_mul_bd i (default : {j : Fin (d + 1) // (j : ℕ) = n + 1}).1
-        k) x) z
+      have h := congrFun (congrFun
+        (A.bd_mul_bd i (default : {j : Fin (d + 1) // (j : ℕ) = n + 1}).val k) x) z
       simpa [Matrix.mul_apply] using h
     · rw [Fintype.sum_eq_zero]
       rintro ⟨⟨j, hj⟩, y⟩
@@ -625,7 +625,7 @@ def toBasedComplex : BasedComplex where
 
 /-- The cells of the based complex in a degree `i ≤ d` are those of `A_i`. -/
 def cellEquiv (i : Fin (d + 1)) : A.toBasedComplex.Cell i ≃ A.obj i where
-  toFun x := (Fin.ext x.1.2 : x.1.1 = i) ▸ x.2
+  toFun x := (Fin.ext x.1.property : x.1.val = i) ▸ x.2
   invFun x := ⟨⟨i, rfl⟩, x⟩
   left_inv := by
     rintro ⟨⟨j, hj⟩, x⟩
@@ -640,6 +640,6 @@ theorem toBasedComplex_d_submatrix (i : ℕ) (h : i + 1 ≤ d) :
 
 /-- The based complex has no cells above degree `d`. -/
 theorem isEmpty_cell_toBasedComplex {n : ℕ} (hn : d < n) : IsEmpty (A.toBasedComplex.Cell n) :=
-  ⟨fun x ↦ absurd (x.1.2 ▸ x.1.1.isLt) (by omega)⟩
+  ⟨fun x ↦ absurd (x.1.property ▸ x.1.val.isLt) (by omega)⟩
 
 end F2ChainComplex

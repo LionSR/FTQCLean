@@ -95,7 +95,7 @@ theorem norm_measPsi (k : Kind) (m : F2) : ∑ a, star (measPsi k m a) * measPsi
 theorem conjTranspose_measEnc_mul (k : Kind) (m : F2) :
     (measEnc B k m)ᴴ * measEnc B k m = measP k m := by
   ext a b
-  rw [mul_apply, Finset.sum_eq_single 0]
+  rw [Matrix.mul_apply, Finset.sum_eq_single 0]
   · simp [measEnc, measP]
   · intro z _ hz
     simp [measEnc, hz]
@@ -103,7 +103,7 @@ theorem conjTranspose_measEnc_mul (k : Kind) (m : F2) :
 
 theorem measP_mul_self (k : Kind) (m : F2) : measP k m * measP k m = measP k m := by
   ext a b
-  simp only [mul_apply, measP]
+  simp only [Matrix.mul_apply, measP]
   have h := norm_measPsi k m
   calc ∑ c, measPsi k m a * star (measPsi k m c) * (measPsi k m c * star (measPsi k m b))
       = measPsi k m a * (∑ c, star (measPsi k m c) * measPsi k m c) * star (measPsi k m b) := by

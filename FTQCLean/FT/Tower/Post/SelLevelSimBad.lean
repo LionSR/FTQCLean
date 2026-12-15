@@ -83,7 +83,7 @@ theorem simSelBad (accRec : (k : Kind) → ((G.gate k).Loc → F2) → Bool)
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
     (hfirst : G.ec.order.Pairwise fun e e' => R.sel e' → R.sel e)
     (hec : ∀ s (φ : {e // R.sel e} → Symp (G.B ⊕ G.EAnc) F2),
-      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.1).support) →
+      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.val).support) →
       R.ecAccRec (s + (G.selAnc R.sel hanc).flip fun a => Symp.comap Sum.inr (φ a)) =
         R.ecAcc φ)
     (htm : t ≤ m) (k : ℕ) {X : Circ Out} (hX : X.frag.WellFormed) :
@@ -91,11 +91,11 @@ theorem simSelBad (accRec : (k : Kind) → ((G.gate k).Loc → F2) → Bool)
   intro Φ r
   have hG := Γ.wellFormed
   obtain ⟨G', h0, hs, v, hv, hcov⟩ := Γ.innerSim accRec ecAccRec hR hprep hanc hfirst hec k hX Φ
-    r.1 r.2.1 r.2.2 _ (simHyp_selCopyBad hG hanc hfirst htm hX Φ)
+    r.val r.property.1 r.property.2 _ (simHyp_selCopyBad hG hanc hfirst htm hX Φ)
   have hXk := hG.wellFormed_iterate k hX
   refine ⟨⟨G', fun y hy => h0 y hy, hs⟩, ?_⟩
   change (G.compile^[k] X).out (effT G R m k X G') =
-    (G.compile^[k + 1] X).out (effT G R m (k + 1) X r.1)
+    (G.compile^[k + 1] X).out (effT G R m (k + 1) X r.val)
   rw [out_effT_placeK]
   exact (Circ.out_eq_of_frame (G.decode (G.compile^[k] X)) (fun _ => rfl)
     ((Γ.cert.isLogical Γ.tracked).simRel hXk).sum_decode_recLaw hv hcov).symm
@@ -118,7 +118,7 @@ theorem levelReduces_selLevel_succ (I : Type*) [Fintype I]
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
     (hfirst : G.ec.order.Pairwise fun e e' => R.sel e' → R.sel e)
     (hec : ∀ s (φ : {e // R.sel e} → Symp (G.B ⊕ G.EAnc) F2),
-      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.1).support) →
+      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.val).support) →
       R.ecAccRec (s + (G.selAnc R.sel hanc).flip fun a => Symp.comap Sum.inr (φ a)) =
         R.ecAcc φ)
     (htm : t ≤ m) (k : ℕ) {X : Circ Out} (hX : X.frag.WellFormed) {q : ℝ} (hq : 0 ≤ q) :

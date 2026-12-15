@@ -266,7 +266,7 @@ theorem exists_conj_mul_filt_eq_kronecker {U : Matrix Λ Λ ℂ} (hU : Uᴴ * U 
   refine ⟨fun c ↦ Matrix.of fun k k₀ ↦ A (k, c) k₀, fun c ↦ ?_⟩
   ext ⟨l, k⟩ ⟨l₀, k₀⟩
   have := congrFun (congrFun hA (l, (k, c))) (l₀, k₀)
-  simpa [mul_apply, decodedGadget, kronecker_apply] using this
+  simpa [Matrix.mul_apply, decodedGadget, kronecker_apply] using this
 
 /-- **Correctness for the unitary decoder of a preparation rectangle** (Trivedi, NAT3045 (2026),
 Part 3, §1.3, the state preparation location). If decoding the output of the Kraus family `W`
@@ -294,7 +294,7 @@ theorem exists_mul_eq_replicateCol {ψ : Λ → ℂ} (hψ : star ψ ⬝ᵥ ψ = 
   have := congrFun (key l) (k, c)
   simp only [m, hw, Pi.smul_apply, smul_eq_mul] at this
   rw [replicateCol_apply, vecKronecker_apply, ← this]
-  simp [mulVec, dotProduct, mul_apply]
+  simp [mulVec, dotProduct, Matrix.mul_apply]
 
 /-- **Correctness for the unitary decoder of a measurement rectangle** (Trivedi, NAT3045 (2026),
 Part 3, §1.3, the measurement location). If the measurement gadget `W` is correct on inputs with
@@ -336,7 +336,7 @@ theorem trace_effect_mul_eq [Fintype β] {t : ℕ} {BM : Type*} [Fintype BM]
   have hR : ∀ a b : Λ × K → ℂ, star b ⬝ᵥ (S *ᵥ a) = ∑ k, a (m, k) * star (b (m, k)) := by
     intro a b
     simp only [hS, dotProduct, mulVec, Fintype.sum_prod_type, kronecker_apply,
-      Matrix.single_apply, one_apply, mul_ite, mul_one, mul_zero, ite_mul, zero_mul]
+      Matrix.single_apply, Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul, zero_mul]
     simp [Finset.sum_ite_eq, ite_and, mul_comm]
   have hform : ∀ x ∈ R.err σ, ∀ y ∈ R.err σ,
       star y ⬝ᵥ (Q *ᵥ x) = star y ⬝ᵥ ((R.udᴴ * S * R.ud) *ᵥ x) := by
@@ -356,7 +356,8 @@ theorem trace_effect_mul_eq [Fintype β] {t : ℕ} {BM : Type*} [Fintype BM]
     have hs : ∀ b, star (Px b i) = Px i b := fun b ↦ by
       have := congrFun (congrFun hPh i) b
       rwa [conjTranspose_apply] at this
-    simp only [mul_apply, dotProduct, mulVec, Pi.star_apply, hs, Finset.sum_mul, Finset.mul_sum]
+    simp only [Matrix.mul_apply, dotProduct, mulVec, Pi.star_apply, hs, Finset.sum_mul,
+      Finset.mul_sum]
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
   have hQQ : Px * Q * Px = Px * (R.udᴴ * S * R.ud) * Px := by

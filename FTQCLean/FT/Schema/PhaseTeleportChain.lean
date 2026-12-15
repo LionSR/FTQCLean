@@ -88,7 +88,7 @@ def blkOf (p : Symp (Fin B × K) F2) (i : Fin B) : Symp K F2 :=
 /-- The qubits of the register with block `d` split off. -/
 def blockSplit (d : Fin B) : Fin B × K ≃ K ⊕ ({i : Fin B // i ≠ d} × K) where
   toFun p := if h : p.1 = d then Sum.inl p.2 else Sum.inr (⟨p.1, h⟩, p.2)
-  invFun := Sum.elim (fun q => (d, q)) fun r => (r.1.1, r.2)
+  invFun := Sum.elim (fun q => (d, q)) fun r => (r.1.val, r.2)
   left_inv p := by
     obtain ⟨i, q⟩ := p
     by_cases h : i = d

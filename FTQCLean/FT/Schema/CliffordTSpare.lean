@@ -123,7 +123,7 @@ theorem regTensor_one_mul_spareIns (B : Matrix (Fin M × K → F2) (Fin M × K �
   rw [Matrix.mul_apply, Matrix.mul_apply, sum_spareJoin]
   conv_lhs => rw [← spareJoin_restrict u]
   simp only [regTensor_apply_spareJoin, spareIns, of_apply, spareJoin_left, spareJoin_right,
-    one_apply, mul_ite, mul_one, mul_zero, ite_mul, zero_mul]
+    Matrix.one_apply, mul_ite, mul_one, mul_zero, ite_mul, zero_mul]
   simp [Finset.sum_ite_eq', mul_comm]
 
 /-- **A product state with a pure state of the last two blocks** is the conjugation by the
@@ -311,7 +311,7 @@ theorem cnot_castAdd (c t : Fin M × K) :
   conv_rhs => rw [← spareJoin_restrict u, ← spareJoin_restrict w]
   rw [regTensor_apply_spareJoin]
   simp only [Clifford.cnot, of_apply, spareJoin_castAdd, update_spareJoin_castAdd,
-    spareJoin_inj, one_apply, ite_and, mul_ite, mul_one, mul_zero]
+    spareJoin_inj, Matrix.one_apply, ite_and, mul_ite, mul_one, mul_zero]
   split_ifs <;> simp_all
 
 /-- **A lifted step is the step on the first `M` blocks, tensored with the identity.** -/

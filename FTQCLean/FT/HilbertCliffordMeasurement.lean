@@ -692,7 +692,7 @@ theorem piKron_conj_mem_siteErrors {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W 
     refine iSup_le fun S => ?_
     rw [ManyBody.supportedOperators_toSubmodule_eq_span, Submodule.span_le]
     rintro _ ⟨B, hB, rfl⟩
-    rw [show B = fun i => if i ∈ S.1 then B i else 1 from
+    rw [show B = fun i => if i ∈ S.val then B i else 1 from
       funext fun i => (ite_eq_left_iff.2 fun hi => (hB i hi).symm).symm]
     change Matrix.piKronecker W * Matrix.piKronecker (fun i => if i ∈ S.val then B i else 1) *
       Matrix.piKronecker W ∈ ManyBody.weightAtMostOperators (fun _ : ι => F2) r
@@ -957,7 +957,7 @@ theorem round_isCliffRound {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i 
     refine iSup_le fun S => ?_
     rw [ManyBody.supportedOperators_toSubmodule_eq_span, Submodule.span_le]
     rintro _ ⟨B, hB, rfl⟩
-    rw [show B = fun i => if i ∈ S.1 then B i else 1 from
+    rw [show B = fun i => if i ∈ S.val then B i else 1 from
       funext fun i => (ite_eq_left_iff.2 fun hi => (hB i hi).symm).symm]
     have h1 := (round_piKron_catVec hW m (S := S.val) (fun i => if i ∈ S.val then B i else 1)
       (fun i hi => by simp [hi]) hG hM).mono (s' := s + T.card + T'.card)

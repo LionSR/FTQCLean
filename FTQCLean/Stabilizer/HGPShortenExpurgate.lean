@@ -61,8 +61,8 @@ theorem mulVec_eq_submatrix_mulVec {r : Type*} (H : Matrix r n F2) {S : Finset n
   funext i
   simp only [mulVec, dotProduct, submatrix_apply, id_eq, Function.comp_apply]
   rw [← Fintype.sum_subtype_add_sum_subtype (fun j => j ∉ S)]
-  have h0 : ∑ j : {j // ¬ j ∉ S}, H i j.1 * c j.1 = 0 :=
-    Finset.sum_eq_zero fun j _ => by rw [hc j.1 (not_not.1 j.2), mul_zero]
+  have h0 : ∑ j : {j // ¬ j ∉ S}, H i j.val * c j.val = 0 :=
+    Finset.sum_eq_zero fun j _ => by rw [hc j.val (not_not.1 j.property), mul_zero]
   rw [h0, add_zero]
 
 /-- The zero extension of a word on the remaining bits. -/
@@ -79,7 +79,7 @@ theorem extendZero_comp {S : Finset n} (y : {j // j ∉ S} → F2) :
     extendZero y ∘ Subtype.val = y := by
   classical
   funext j
-  simp [extendZero, j.2]
+  simp [extendZero, j.property]
 
 /-- **Puncturing the check matrix shortens the code** (arXiv:2407.18490,
 Def. `def:puncturing_oper`: "the generator matrix of `H^S` is `G_S`"). -/

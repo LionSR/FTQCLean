@@ -98,23 +98,23 @@ theorem totBlock_eq_zero {a b a' b' : ℕ} (h1 : ¬(a' = a + 1 ∧ b' = b))
 L948–953): its `n`-cells are the cells of `E_{p,q}` with `p + q = n`, and its boundary is the
 sum of the horizontal and vertical boundaries. -/
 def tot : BasedComplex where
-  Cell k := Σ p : Antidiag k, E.Cell p.1.1 p.1.2
+  Cell k := Σ p : Antidiag k, E.Cell p.val.1 p.val.2
   d k := Matrix.of fun row col =>
-    E.totBlock row.1.1.1 row.1.1.2 col.1.1.1 col.1.1.2 row.2 col.2
+    E.totBlock row.1.val.1 row.1.val.2 col.1.val.1 col.1.val.2 row.2 col.2
   sq k := by
     ext ⟨⟨⟨a, b⟩, hab⟩, p⟩ ⟨⟨⟨a₂, b₂⟩, hab₂⟩, q⟩
     have hab' : a + b = k := Finset.mem_antidiagonal.1 hab
     have hab₂' : a₂ + b₂ = k + 2 := Finset.mem_antidiagonal.1 hab₂
     have hmul :
-        ((Matrix.of fun (r : Σ u : Antidiag k, E.Cell u.1.1 u.1.2)
-            (c : Σ v : Antidiag (k + 1), E.Cell v.1.1 v.1.2) =>
-            E.totBlock r.1.1.1 r.1.1.2 c.1.1.1 c.1.1.2 r.2 c.2) *
-         (Matrix.of fun (r : Σ v : Antidiag (k + 1), E.Cell v.1.1 v.1.2)
-            (c : Σ w : Antidiag (k + 2), E.Cell w.1.1 w.1.2) =>
-            E.totBlock r.1.1.1 r.1.1.2 c.1.1.1 c.1.1.2 r.2 c.2))
+        ((Matrix.of fun (r : Σ u : Antidiag k, E.Cell u.val.1 u.val.2)
+            (c : Σ v : Antidiag (k + 1), E.Cell v.val.1 v.val.2) =>
+            E.totBlock r.1.val.1 r.1.val.2 c.1.val.1 c.1.val.2 r.2 c.2) *
+         (Matrix.of fun (r : Σ v : Antidiag (k + 1), E.Cell v.val.1 v.val.2)
+            (c : Σ w : Antidiag (k + 2), E.Cell w.val.1 w.val.2) =>
+            E.totBlock r.1.val.1 r.1.val.2 c.1.val.1 c.1.val.2 r.2 c.2))
           ⟨⟨(a, b), hab⟩, p⟩ ⟨⟨(a₂, b₂), hab₂⟩, q⟩ =
         ∑ m : Antidiag (k + 1),
-          (E.totBlock a b m.1.1 m.1.2 * E.totBlock m.1.1 m.1.2 a₂ b₂) p q := by
+          (E.totBlock a b m.val.1 m.val.2 * E.totBlock m.val.1 m.val.2 a₂ b₂) p q := by
       simp only [Matrix.mul_apply, Matrix.of_apply, Fintype.sum_sigma]
     rw [hmul, Matrix.zero_apply]
     by_cases hLL : a₂ = a + 2 ∧ b₂ = b
@@ -125,11 +125,12 @@ def tot : BasedComplex where
       · change (E.totBlock a b (a + 1) b * E.totBlock (a + 1) b (a + 1 + 1) b) p q = 0
         rw [totBlock_succ_left, totBlock_succ_left, E.sq_h, Matrix.zero_apply]
       · intro m _ hm
-        have hneq : m.1 ≠ (a + 1, b) := fun heq => hm (Subtype.ext heq)
-        have hzero : E.totBlock a b m.1.1 m.1.2 = 0 ∨ E.totBlock m.1.1 m.1.2 (a + 2) b = 0 := by
-          by_cases h1 : m.1.1 = a + 1 ∧ m.1.2 = b
+        have hneq : m.val ≠ (a + 1, b) := fun heq => hm (Subtype.ext heq)
+        have hzero : E.totBlock a b m.val.1 m.val.2 = 0 ∨
+            E.totBlock m.val.1 m.val.2 (a + 2) b = 0 := by
+          by_cases h1 : m.val.1 = a + 1 ∧ m.val.2 = b
           · exact absurd (Prod.ext h1.1 h1.2) hneq
-          · by_cases h2 : m.1.1 = a ∧ m.1.2 = b + 1
+          · by_cases h2 : m.val.1 = a ∧ m.val.2 = b + 1
             · right
               exact E.totBlock_eq_zero (by omega) (by omega)
             · left
@@ -144,12 +145,12 @@ def tot : BasedComplex where
         · change (E.totBlock a b a (b + 1) * E.totBlock a (b + 1) a (b + 1 + 1)) p q = 0
           rw [totBlock_succ_right, totBlock_succ_right, E.sq_v, Matrix.zero_apply]
         · intro m _ hm
-          have hneq : m.1 ≠ (a, b + 1) := fun heq => hm (Subtype.ext heq)
-          have hzero : E.totBlock a b m.1.1 m.1.2 = 0 ∨
-              E.totBlock m.1.1 m.1.2 a (b + 2) = 0 := by
-            by_cases h2 : m.1.1 = a ∧ m.1.2 = b + 1
+          have hneq : m.val ≠ (a, b + 1) := fun heq => hm (Subtype.ext heq)
+          have hzero : E.totBlock a b m.val.1 m.val.2 = 0 ∨
+              E.totBlock m.val.1 m.val.2 a (b + 2) = 0 := by
+            by_cases h2 : m.val.1 = a ∧ m.val.2 = b + 1
             · exact absurd (Prod.ext h2.1 h2.2) hneq
-            · by_cases h1 : m.1.1 = a + 1 ∧ m.1.2 = b
+            · by_cases h1 : m.val.1 = a + 1 ∧ m.val.2 = b
               · right
                 exact E.totBlock_eq_zero (by omega) (by omega)
               · left
@@ -161,7 +162,7 @@ def tot : BasedComplex where
           let m₁ : Antidiag (k + 1) := Antidiag.mk (a + 1) b (by omega)
           let m₂ : Antidiag (k + 1) := Antidiag.mk a (b + 1) (by omega)
           have hne : m₁ ≠ m₂ := fun h => by
-            have := congrArg (fun x : Antidiag (k + 1) => x.1.1) h
+            have := congrArg (fun x : Antidiag (k + 1) => x.val.1) h
             dsimp [m₁, m₂, Antidiag.mk] at this
             omega
           rw [← Finset.sum_subset (Finset.subset_univ ({m₁, m₂} : Finset (Antidiag (k + 1))))]
@@ -172,18 +173,19 @@ def tot : BasedComplex where
               totBlock_succ_left, E.comm, F2.add_self]
           · intro m _ hm
             simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hm
-            have h1 : ¬(m.1.1 = a + 1 ∧ m.1.2 = b) := fun h =>
+            have h1 : ¬(m.val.1 = a + 1 ∧ m.val.2 = b) := fun h =>
               hm.1 (Subtype.ext (Prod.ext h.1 h.2))
-            have h2 : ¬(m.1.1 = a ∧ m.1.2 = b + 1) := fun h =>
+            have h2 : ¬(m.val.1 = a ∧ m.val.2 = b + 1) := fun h =>
               hm.2 (Subtype.ext (Prod.ext h.1 h.2))
             rw [E.totBlock_eq_zero h1 h2, Matrix.zero_mul, Matrix.zero_apply]
         · refine Finset.sum_eq_zero fun m _ => ?_
-          have hzero : E.totBlock a b m.1.1 m.1.2 = 0 ∨ E.totBlock m.1.1 m.1.2 a₂ b₂ = 0 := by
-            by_cases h1 : m.1.1 = a + 1 ∧ m.1.2 = b
+          have hzero : E.totBlock a b m.val.1 m.val.2 = 0 ∨
+              E.totBlock m.val.1 m.val.2 a₂ b₂ = 0 := by
+            by_cases h1 : m.val.1 = a + 1 ∧ m.val.2 = b
             · right
               exact E.totBlock_eq_zero (fun h => hLL ⟨by omega, by omega⟩)
                 (fun h => hLR ⟨by omega, by omega⟩)
-            · by_cases h2 : m.1.1 = a ∧ m.1.2 = b + 1
+            · by_cases h2 : m.val.1 = a ∧ m.val.2 = b + 1
               · right
                 exact E.totBlock_eq_zero (fun h => hLR ⟨by omega, by omega⟩)
                   (fun h => hRR ⟨by omega, by omega⟩)
@@ -195,7 +197,7 @@ def tot : BasedComplex where
 theorem card_cell_tot (k : ℕ) :
     Fintype.card (E.tot.Cell k) =
       ∑ p ∈ Finset.antidiagonal k, Fintype.card (E.Cell p.1 p.2) := by
-  change Fintype.card (Σ p : Antidiag k, E.Cell p.1.1 p.1.2) = _
+  change Fintype.card (Σ p : Antidiag k, E.Cell p.val.1 p.val.2) = _
   rw [Fintype.card_sigma]
   exact Finset.sum_coe_sort (Finset.antidiagonal k) (fun p => Fintype.card (E.Cell p.1 p.2))
 

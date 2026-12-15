@@ -41,40 +41,40 @@ open Reflect Tower.CSS ColorCode2D
 /-! ### The accepted ancillas -/
 
 /-- The accepted branches of the verified preparation of `|0̄⟩`. -/
-abbrev Φ0 : Type := {φ : zeroFrag.Branch // accRule zeroDets (zeroFrag.flipIn 0 φ.1) = true}
+abbrev Φ0 : Type := {φ : zeroFrag.Branch // accRule zeroDets (zeroFrag.flipIn 0 φ.val) = true}
 
 /-- The accepted branches of the verified preparation of `|+̄⟩`. -/
-abbrev Φp : Type := {φ : plusFrag.Branch // accRule plusDets (plusFrag.flipIn 0 φ.1) = true}
+abbrev Φp : Type := {φ : plusFrag.Branch // accRule plusDets (plusFrag.flipIn 0 φ.val) = true}
 
 /-- **The accepted ancillas `|0̄⟩`** (Gottesman, Section 13.1): the preparation gadget of one
 block given by the accepted branches of `zeroFrag`, with output the residual error on its block
 and its number of faulty locations. -/
 def ancZ : PrepGadget (Fin 17) Φ0 where
-  out φ := blockFrame (restrictInl (zeroFrag.outFrame 0 φ.1.1)) 0
-  faults φ := zeroFrag.nFaults φ.1.1
+  out φ := blockFrame (restrictInl (zeroFrag.outFrame 0 φ.val.val)) 0
+  faults φ := zeroFrag.nFaults φ.val.val
 
 /-- **The accepted ancillas `|+̄⟩`** (Gottesman, Section 13.1). -/
 def ancP : PrepGadget (Fin 17) Φp where
-  out φ := blockFrame (restrictInl (plusFrag.outFrame 0 φ.1.1)) 0
-  faults φ := plusFrag.nFaults φ.1.1
+  out φ := blockFrame (restrictInl (plusFrag.outFrame 0 φ.val.val)) 0
+  faults φ := plusFrag.nFaults φ.val.val
 
 set_option maxRecDepth 4000 in
 /-- The faults of an accepted ancilla `|0̄⟩`. -/
-theorem ancZ_faults (φ : Φ0) : ancZ.faults φ = zeroFrag.nFaults φ.1.1 := rfl
+theorem ancZ_faults (φ : Φ0) : ancZ.faults φ = zeroFrag.nFaults φ.val.val := rfl
 
 set_option maxRecDepth 4000 in
 /-- The output of an accepted ancilla `|0̄⟩`. -/
 theorem ancZ_out (φ : Φ0) :
-    ancZ.out φ = blockFrame (restrictInl (zeroFrag.outFrame 0 φ.1.1)) 0 := rfl
+    ancZ.out φ = blockFrame (restrictInl (zeroFrag.outFrame 0 φ.val.val)) 0 := rfl
 
 set_option maxRecDepth 4000 in
 /-- The faults of an accepted ancilla `|+̄⟩`. -/
-theorem ancP_faults (φ : Φp) : ancP.faults φ = plusFrag.nFaults φ.1.1 := rfl
+theorem ancP_faults (φ : Φp) : ancP.faults φ = plusFrag.nFaults φ.val.val := rfl
 
 set_option maxRecDepth 4000 in
 /-- The output of an accepted ancilla `|+̄⟩`. -/
 theorem ancP_out (φ : Φp) :
-    ancP.out φ = blockFrame (restrictInl (plusFrag.outFrame 0 φ.1.1)) 0 := rfl
+    ancP.out φ = blockFrame (restrictInl (plusFrag.outFrame 0 φ.val.val)) 0 := rfl
 
 /-- The accepted branches of the preparation of `|0̄⟩` with at most `2` faults pass the
 filter of the code and decode to `|0̄⟩` (the kernel check `D5.zero_faultSetsPost`, Gottesman,
@@ -113,7 +113,7 @@ theorem ancZ_isPPP : ancZ.IsPPP tri17.toCSSCode.toStabCode.hat 2 := by
   intro φ hφ
   rw [ancZ_faults] at hφ
   rw [ancZ_faults, ancZ_out]
-  exact passesFilter_blockFrame_of_one (zero_post φ.1.1 φ.1.2 hφ φ.2).1
+  exact passesFilter_blockFrame_of_one (zero_post φ.val.val φ.val.property hφ φ.property).1
 
 /-- PCP of the accepted ancillas `|0̄⟩` for `2` errors (Gottesman, Definition 10.14 with
 Section 13.1). -/
@@ -121,7 +121,7 @@ theorem ancZ_isPCP : ancZ.IsPCP (zeroHat tri17.toCSSCode) 2 := by
   intro φ hφ
   rw [ancZ_faults] at hφ
   rw [ancZ_out]
-  have h := decodes_blockFrame_of_one (zero_post φ.1.1 φ.1.2 hφ φ.2).2
+  have h := decodes_blockFrame_of_one (zero_post φ.val.val φ.val.property hφ φ.property).2
   rwa [blockFrame_zero] at h
 
 /-- PPP of the accepted ancillas `|+̄⟩` for `2` errors. -/
@@ -129,14 +129,14 @@ theorem ancP_isPPP : ancP.IsPPP tri17.toCSSCode.toStabCode.hat 2 := by
   intro φ hφ
   rw [ancP_faults] at hφ
   rw [ancP_faults, ancP_out]
-  exact passesFilter_blockFrame_of_one (plus_post φ.1.1 φ.1.2 hφ φ.2).1
+  exact passesFilter_blockFrame_of_one (plus_post φ.val.val φ.val.property hφ φ.property).1
 
 /-- PCP of the accepted ancillas `|+̄⟩` for `2` errors. -/
 theorem ancP_isPCP : ancP.IsPCP (plusHat tri17.toCSSCode) 2 := by
   intro φ hφ
   rw [ancP_faults] at hφ
   rw [ancP_out]
-  have h := decodes_blockFrame_of_one (plus_post φ.1.1 φ.1.2 hφ φ.2).2
+  have h := decodes_blockFrame_of_one (plus_post φ.val.val φ.val.property hφ φ.property).2
   rwa [blockFrame_zero] at h
 
 /-! ### The simulating branch -/
@@ -385,14 +385,14 @@ set_option maxRecDepth 4000 in
 /-- The faults of a branch of the error-correction gadget of `D5.ecFrag` (Gottesman,
 Definition 10.16). -/
 theorem ecGadget_faults {A : ecFrag.Branch → Prop} (φ : {φ // A φ}) :
-    ((gadgets (data ecFrag ecTrack)).ecGadget.restrict A).faults φ = ecFrag.nFaults φ.1.1 := rfl
+    ((gadgets (data ecFrag ecTrack)).ecGadget.restrict A).faults φ = ecFrag.nFaults φ.val.val := rfl
 
 /-- The output of a branch of the error-correction gadget of `D5.ecFrag` (Gottesman,
 Definition 10.16). -/
 theorem ecGadget_out {A : ecFrag.Branch → Prop} (e : Symp (Fin 17) F2) (φ : {φ // A φ}) :
     ((gadgets (data ecFrag ecTrack)).ecGadget.restrict A).out e φ =
-      restrictInl (ecFrag.outFrame (extendInl e) φ.1.1) +
-        ecTrack 0 (ecFrag.flipIn (extendInl e) φ.1.1) := rfl
+      restrictInl (ecFrag.outFrame (extendInl e) φ.val.val) +
+        ecTrack 0 (ecFrag.flipIn (extendInl e) φ.val.val) := rfl
 
 /-- **Postselected fault tolerance of error correction for `[[17, 1, 5]]`** (Gottesman,
 Theorem 12.5 with Section 13.1; Aliferis–Gottesman–Preskill, quant-ph/0504218v3, §7): ECRP and
@@ -400,14 +400,14 @@ ECCP for `2` errors of the error-correction gadget of `D5.ecFrag` on the branche
 `D5.ecAcc`, by simulation to Steane error correction with the accepted ancillas `D5.ancZ`,
 `D5.ancP`. This is the hypothesis `hec` of `D5.levelReducesE`. -/
 theorem ec_isFTEC : ((gadgets (data ecFrag ecTrack)).ecGadget.restrict
-    fun φ => ecAcc fun a => φ.1 a.1).IsFTEC tri17.toCSSCode.toStabCode.hat 2 := by
+    fun φ => ecAcc fun a => φ.val a.val).IsFTEC tri17.toCSSCode.toStabCode.hat 2 := by
   refine (steaneEC_isFTEC ancZ_isPPP ancZ_isPCP ancP_isPPP ancP_isPCP).of_simulation
     fun φ _ => ?_
-  obtain ⟨hz, hp⟩ := ecAcc_eq_true φ.2
-  replace hz : accRule zeroDets (zeroFrag.flipIn 0 (faultsZ φ.1.1)) = true := hz
-  replace hp : accRule plusDets (plusFrag.flipIn 0 (faultsP φ.1.1)) = true := hp
-  refine ⟨simFaults φ.1.1 φ.1.2.2 hz hp, ?_, fun e => ?_⟩
-  · exact (count_simFaults_le φ.1.2.2 hz hp).trans (ecGadget_faults φ).ge
-  · exact (ecGadget_out e φ).trans (out_simFaults φ.1.2.2 hz hp e)
+  obtain ⟨hz, hp⟩ := ecAcc_eq_true φ.property
+  replace hz : accRule zeroDets (zeroFrag.flipIn 0 (faultsZ φ.val.val)) = true := hz
+  replace hp : accRule plusDets (plusFrag.flipIn 0 (faultsP φ.val.val)) = true := hp
+  refine ⟨simFaults φ.val.val φ.val.property.2 hz hp, ?_, fun e => ?_⟩
+  · exact (count_simFaults_le φ.val.property.2 hz hp).trans (ecGadget_faults φ).ge
+  · exact (ecGadget_out e φ).trans (out_simFaults φ.val.property.2 hz hp e)
 
 end FTQCLean.Tower.D5

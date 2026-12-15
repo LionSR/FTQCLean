@@ -154,7 +154,7 @@ theorem vec_mul (M : Matrix (Q → F2) (Q → F2) ℂ) (A : Matrix (Q → F2) (R
     vec (M * A) = ManyBody.placeAlong (X := fun _ : Q ⊕ R => F2) Function.Embedding.inl M *ᵥ
       vec A := by
   funext z
-  simp only [vec, mul_apply, mulVec, dotProduct, ManyBody.placeAlong_apply]
+  simp only [vec, Matrix.mul_apply, mulVec, dotProduct, ManyBody.placeAlong_apply]
   rw [← (Equiv.sumArrowEquivProdArrow Q R F2).symm.sum_comp, Fintype.sum_prod_type]
   rw [Finset.sum_comm, Finset.sum_eq_single (fun r => z (.inr r))]
   · refine sum_congr rfl fun y _ => ?_

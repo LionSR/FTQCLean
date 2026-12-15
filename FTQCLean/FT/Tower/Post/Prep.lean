@@ -62,19 +62,19 @@ def IsPCPPost (G : PrepGadget ι Φ) (acc : Φ → Prop) (T : Submodule F2 (Symp
 /-- The gadget on its accepted branches (Gottesman, Section 13.1: the preparation conditioned on
 passing the verification). -/
 def restrict (G : PrepGadget ι Φ) (acc : Φ → Prop) : PrepGadget ι {φ // acc φ} where
-  out φ := G.out φ.1
-  faults φ := G.faults φ.1
+  out φ := G.out φ.val
+  faults φ := G.faults φ.val
 
 /-- Postselected PPP is PPP of the gadget on the accepted branches. -/
 theorem isPPPPost_iff_restrict (G : PrepGadget ι Φ) (acc : Φ → Prop) (t : ℕ) :
     G.IsPPPPost acc V t ↔ (G.restrict acc).IsPPP V t :=
-  ⟨fun h φ hφ => h φ.1 φ.2 hφ, fun h φ ha hφ => h ⟨φ, ha⟩ hφ⟩
+  ⟨fun h φ hφ => h φ.val φ.property hφ, fun h φ ha hφ => h ⟨φ, ha⟩ hφ⟩
 
 /-- Postselected PCP is PCP of the gadget on the accepted branches. -/
 theorem isPCPPost_iff_restrict (G : PrepGadget ι Φ) (acc : Φ → Prop)
     (T : Submodule F2 (Symp ι F2)) (t : ℕ) :
     G.IsPCPPost acc T t ↔ (G.restrict acc).IsPCP T t :=
-  ⟨fun h φ hφ => h φ.1 φ.2 hφ, fun h φ ha hφ => h ⟨φ, ha⟩ hφ⟩
+  ⟨fun h φ hφ => h φ.val φ.property hφ, fun h φ ha hφ => h ⟨φ, ha⟩ hφ⟩
 
 /-- An unconditional PPP is a postselected PPP for every acceptance predicate (the case of a
 preparation that is never rejected). -/

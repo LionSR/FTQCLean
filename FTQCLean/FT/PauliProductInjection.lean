@@ -164,7 +164,7 @@ private theorem zeta_ne_zero :
 private theorem exp_pi_div_four_eq :
     Complex.exp (((Real.pi / 4 : ℝ) : ℂ) * Complex.I) =
       Complex.exp (((Real.pi / 8 : ℝ) : ℂ) * Complex.I) ^ 2 := by
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   congr 1
   push_cast
   ring

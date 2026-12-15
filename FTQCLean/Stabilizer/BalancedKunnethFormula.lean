@@ -50,6 +50,15 @@ No freeness of the actions is needed.
 
 open Finset Matrix Module TensorProduct
 
+/-- The additive group of a homology space, named so that instance search finds it for every
+member of a family `fun m => C.Homology (f m)` (products over antidiagonals below). -/
+instance BasedComplex.instAddCommGroupHomology (C : BasedComplex) (k : ℕ) :
+    AddCommGroup (C.Homology k) := inferInstance
+
+/-- The `𝔽₂`-module structure of a homology space, named for the same reason. -/
+instance BasedComplex.instModuleHomology (C : BasedComplex) (k : ℕ) :
+    Module F2 (C.Homology k) := inferInstance
+
 /-! ### Invariants and coinvariants for groups of odd order over `𝔽₂` -/
 
 namespace Representation
@@ -81,7 +90,7 @@ App. A.6, L1081–1082). -/
 theorem groupSum_mem_invariants (v : V) : ρ.groupSum v ∈ ρ.invariants := fun h => by
   rw [groupSum_apply, map_sum]
   exact Fintype.sum_equiv (Equiv.mulLeft h) _ _ fun g => by
-    rw [Equiv.coe_mulLeft, map_mul, Module.End.mul_apply]
+    rw [Equiv.coe_mulLeft, map_mul, mul_apply_eq_comp]
 
 /-- For `|G|` odd the sum over the group fixes the invariants (Breuckmann–Eberhardt,
 arXiv:2103.06309v2, App. A.6, L1081–1082). -/
@@ -95,7 +104,7 @@ theorem groupSum_of_mem_invariants (hG : Odd (Fintype.card G)) {v : V}
 theorem groupSum_sub (g : G) (x : V) : ρ.groupSum (ρ g x - x) = 0 := by
   rw [map_sub, groupSum_apply, groupSum_apply, sub_eq_zero]
   exact Fintype.sum_equiv (Equiv.mulRight g) _ _ fun h => by
-    rw [Equiv.coe_mulRight, map_mul, Module.End.mul_apply]
+    rw [Equiv.coe_mulRight, map_mul, mul_apply_eq_comp]
 
 /-- The sum over the group factors through the coinvariants (Breuckmann–Eberhardt,
 arXiv:2103.06309v2, App. A.6, L1081–1082). -/
@@ -116,7 +125,7 @@ theorem finrank_coinvariants_eq_finrank_invariants (hG : Odd (Fintype.card G)) :
     refine (injective_iff_map_eq_zero π).2 fun v hv => ?_
     have h0 : ρ.groupSum v = 0 :=
       ρ.coinvariantsKer_le_ker_groupSum ((Coinvariants.mk_eq_zero ρ).1 hv)
-    rw [ρ.groupSum_of_mem_invariants hG v.2] at h0
+    rw [ρ.groupSum_of_mem_invariants hG v.property] at h0
     exact Subtype.ext h0
   have hsurj : Function.Surjective π := by
     intro c
@@ -156,7 +165,7 @@ theorem Representation.finrank_invariants_of_piEquiv {G ι W : Type*} [Group G] 
       rw [← hΦ]
       congr 1
       funext i
-      exact (t i).2 g
+      exact (t i).property g
     · intro hw
       refine ⟨fun i => ⟨Φ.symm w i, fun g => ?_⟩, ?_⟩
       · have h := (hΦ g (Φ.symm w)).trans (by rw [LinearEquiv.apply_symm_apply, hw g])
@@ -192,9 +201,9 @@ def chainRep (k : ℕ) : Representation F2 G (C.Cell k → F2) where
   toFun g := LinearMap.funLeft F2 F2 (A.act k g⁻¹)
   map_one' := LinearMap.ext fun x => funext fun a => by
     simp only [LinearMap.funLeft_apply, inv_one, map_one, Equiv.Perm.coe_one, id_eq,
-      Module.End.one_apply]
+      one_apply_eq_self]
   map_mul' g h := LinearMap.ext fun x => funext fun a => by
-    simp only [LinearMap.funLeft_apply, Module.End.mul_apply, _root_.mul_inv_rev,
+    simp only [LinearMap.funLeft_apply, mul_apply_eq_comp, _root_.mul_inv_rev,
       act_mul_apply]
 
 /-- `g · x = x ∘ g⁻¹` (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.6, L1076–1078). -/
@@ -210,17 +219,17 @@ def homologyRep (k : ℕ) : Representation F2 G (C.Homology k) where
     fun _ hz => A.comp_act_mem_boundaries g⁻¹ hz
   map_one' := Submodule.linearMap_qext _ <| LinearMap.ext fun z => by
     simp only [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.mapQ_apply, map_one,
-      Module.End.one_apply]
+      one_apply_eq_self]
     rfl
   map_mul' g h := Submodule.linearMap_qext _ <| LinearMap.ext fun z => by
     simp only [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.mapQ_apply, map_mul,
-      Module.End.mul_apply]
+      mul_apply_eq_comp]
     rfl
 
 /-- `g · [z] = [z ∘ g⁻¹]` (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.6, L1081–1082). -/
 theorem homologyRep_mk (k : ℕ) (g : G) (z : C.cycles k) :
     A.homologyRep k g (C.homologyMk k z) =
-      C.homologyMk k ⟨(z : C.Cell k → F2) ∘ A.act k g⁻¹, A.comp_act_mem_cycles g⁻¹ z.2⟩ :=
+      C.homologyMk k ⟨(z : C.Cell k → F2) ∘ A.act k g⁻¹, A.comp_act_mem_cycles g⁻¹ z.property⟩ :=
   rfl
 
 /-- The invariant homology classes are the classes of the cycles with invariant class: the
@@ -241,7 +250,7 @@ theorem mem_invariants_homologyRep_iff {k : ℕ} (z : C.cycles k) :
   simp only [key]
   constructor
   · intro h
-    refine ⟨z.2, fun g => ?_⟩
+    refine ⟨z.property, fun g => ?_⟩
     have := h g⁻¹
     rwa [inv_inv] at this
   · rintro ⟨-, h⟩ g
@@ -314,9 +323,9 @@ theorem crossHom_tprod {n p q : ℕ} (h : p + q = n) (g : G)
 App. A.6, L1081–1082): it intertwines the diagonal actions on `⊕ H_p(C) ⊗ H_q(D)` and on
 `H_n(C ⊗ D)`. -/
 theorem kunnethMap_tprod (n : ℕ) (g : G)
-    (t : Π m : Antidiag n, C.Homology m.1.1 ⊗[F2] D.Homology m.1.2) :
+    (t : Π m : Antidiag n, C.Homology m.val.1 ⊗[F2] D.Homology m.val.2) :
     BasedComplex.kunnethMap C D n
-        (fun m => (A.homologyRep m.1.1).tprod (B.homologyRep m.1.2) g (t m)) =
+        (fun m => (A.homologyRep m.val.1).tprod (B.homologyRep m.val.2) g (t m)) =
       (A.tensor B).homologyRep n g (BasedComplex.kunnethMap C D n t) := by
   rw [BasedComplex.kunnethMap_apply, BasedComplex.kunnethMap_apply, map_sum]
   exact Finset.sum_congr rfl fun m _ => A.crossHom_tprod B m.add_eq g (t m)
@@ -328,7 +337,7 @@ theorem finrank_invariants_homologyRep_tensor (n : ℕ) :
       ∑ p ∈ antidiagonal n,
         finrank F2 ((A.homologyRep p.1).tprod (B.homologyRep p.2)).invariants := by
   rw [Representation.finrank_invariants_of_piEquiv
-    (fun m : Antidiag n => (A.homologyRep m.1.1).tprod (B.homologyRep m.1.2))
+    (fun m : Antidiag n => (A.homologyRep m.val.1).tprod (B.homologyRep m.val.2))
     ((A.tensor B).homologyRep n) (BasedComplex.kunnethEquiv C D n) (A.kunnethMap_tprod B n)]
   exact Finset.sum_coe_sort (antidiagonal n)
     (fun p => finrank F2 ((A.homologyRep p.1).tprod (B.homologyRep p.2)).invariants)
@@ -373,11 +382,11 @@ identification goes through `H_n(C ⊗ D)^G` and the equivariant Künneth isomor
 theorem nonempty_homology_balancedProduct_equiv (hG : Odd (Fintype.card G)) (n : ℕ) :
     Nonempty ((A.balancedProduct B).Homology n ≃ₗ[F2]
       Π m : Antidiag n,
-        ((A.homologyRep m.1.1).tprod (B.homologyRep m.1.2)).Coinvariants) := by
+        ((A.homologyRep m.val.1).tprod (B.homologyRep m.val.2)).Coinvariants) := by
   refine ⟨LinearEquiv.ofFinrankEq _ _ ?_⟩
   have hpi := Module.finrank_pi_fintype (R := F2)
     (M := fun m : Antidiag n =>
-      ((A.homologyRep m.1.1).tprod (B.homologyRep m.1.2)).Coinvariants)
+      ((A.homologyRep m.val.1).tprod (B.homologyRep m.val.2)).Coinvariants)
   rw [hpi, BasedComplex.finrank_homology, A.betti_balancedProduct_eq_sum B hG]
   exact (Finset.sum_coe_sort (antidiagonal n)
     (fun p => finrank F2 ((A.homologyRep p.1).tprod (B.homologyRep p.2)).Coinvariants)).symm

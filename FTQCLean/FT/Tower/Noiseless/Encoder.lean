@@ -61,7 +61,7 @@ theorem junkMat_mul {X Z : Type} [Fintype X] (a : J ↪ T) (χ : (J → F2) → 
     (M : Matrix (T → F2) X ℂ) (N : Matrix X Z ℂ) :
     junkMat a χ M * N = junkMat a χ (M * N) := by
   ext y z
-  simp only [junkMat, mul_apply, mul_sum, mul_assoc]
+  simp only [junkMat, Matrix.mul_apply, mul_sum, mul_assoc]
 
 theorem junkMat_eq_mul {X : Type} (a : J ↪ T) (χ : (J → F2) → ℂ)
     (M : Matrix (T → F2) X ℂ) :
@@ -89,7 +89,7 @@ theorem commute_junkMat_placeAlong {S : Type} [Fintype S] [DecidableEq S] (a : J
   have hM : ∀ y x,
       junkMat a χ 1 y x = (1 : Matrix (S → F2) (S → F2) ℂ) (y ∘ e) (x ∘ e) * R y x := by
     intro y x
-    simp only [junkMat, one_apply, R]
+    simp only [junkMat, Matrix.one_apply, R]
     by_cases hx : zeroOn (univ.map a) y = x
     · subst hx
       have : y ∘ e = zeroOn (univ.map a) y ∘ e :=

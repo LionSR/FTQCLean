@@ -29,6 +29,8 @@ open Reflect
 /-- The initial tableau of error correction. -/
 abbrev ecS0 : List MP := wNum.ecS0m faceChecks allL
 
+set_option maxHeartbeats 0 in
+-- the kernel decision exceeds the default heartbeat budget on Lean v4.37.0-rc2
 /-- **The mirrored run of error correction is the literal `D5.ecRun`.** -/
 theorem ecRun_eq : wNum.runE faceChecks allL = ecRun := by
   decide +kernel

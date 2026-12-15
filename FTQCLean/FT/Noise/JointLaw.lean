@@ -107,7 +107,7 @@ noncomputable def towerPath (Ψ : Finset (JointLoc Y α)) (k : Fin N) : Finset (
 tower, the identity elsewhere. -/
 noncomputable def towerFault (Ψ : Finset (JointLoc Y α)) (c : TowerChoice Y) (k : Fin N) :
     (Y k).Loc → Symp (Y k).Q F2 :=
-  fun l => if l ∈ towerPath Ψ k then (c k l).1 else 0
+  fun l => if l ∈ towerPath Ψ k then (c k l).val else 0
 
 /-- The faults of a tower are admissible on its fault path. -/
 theorem adm_towerFault (Ψ : Finset (JointLoc Y α)) (c : TowerChoice Y) (k : Fin N) :
@@ -115,7 +115,7 @@ theorem adm_towerFault (Ψ : Finset (JointLoc Y α)) (c : TowerChoice Y) (k : Fi
   refine ⟨fun l hl => by simp [towerFault, hl], fun l => ?_⟩
   unfold towerFault
   split_ifs
-  · exact (c k l).2
+  · exact (c k l).property
   · simp [Symp.support]
 
 /-- The fault path of a tower is local stochastic with the rate of the fault path on all

@@ -127,10 +127,10 @@ theorem blockOp_one : blockOp (fun _ : β ↦ (1 : Matrix (∀ i, X i) (∀ i, X
   ext y y'
   by_cases h : y = y'
   · subst h; simp [blockOp]
-  · rw [one_apply_ne h]
+  · rw [Matrix.one_apply_ne h]
     obtain ⟨i, hi⟩ := Function.ne_iff.mp h
     obtain ⟨b, hb⟩ := Function.ne_iff.mp hi
-    refine Finset.prod_eq_zero (Finset.mem_univ b) (one_apply_ne fun h' ↦ hb ?_)
+    refine Finset.prod_eq_zero (Finset.mem_univ b) (Matrix.one_apply_ne fun h' ↦ hb ?_)
     exact congrFun h' i
 
 /-- The inner product of product vectors is the product of the inner products. -/
@@ -188,7 +188,7 @@ private theorem blockOp_onSite_single_apply (i : ι) (a a' : β → X i)
     rw [h1, h2, single_apply_same, one_mul]
     refine Finset.prod_eq_one fun j hj ↦ ?_
     change (1 : Matrix (X j) (X j) ℂ) (y j b) (y' j b) = 1
-    rw [h3 j (by simpa using hj), one_apply_eq]
+    rw [h3 j (by simpa using hj), Matrix.one_apply_eq]
   · simp only [not_and_or, not_forall] at h
     rcases h with h | h | ⟨j, hj, hne⟩
     · obtain ⟨b, hb⟩ := Function.ne_iff.mp h
@@ -201,7 +201,7 @@ private theorem blockOp_onSite_single_apply (i : ι) (a a' : β → X i)
       refine Finset.prod_eq_zero (Finset.mem_univ b) ?_
       refine mul_eq_zero_of_right _ (Finset.prod_eq_zero (i := j) (by simpa using hj) ?_)
       change (1 : Matrix (X j) (X j) ℂ) (y j b) (y' j b) = 0
-      exact one_apply_ne hb
+      exact Matrix.one_apply_ne hb
 
 /-- An operator on one transversal part is a linear combination of products over the blocks of
 operators on one subsystem. -/

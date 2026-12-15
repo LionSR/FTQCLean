@@ -100,7 +100,7 @@ theorem tensorEmb_mapIncl_row_mem (P : Submodule F2 (ι → F2)) (Q : Submodule 
     have : (fun j ↦ tensorEmb (mapIncl P Q (x ⊗ₜ y)) (i, j)) = (x : ι → F2) i • (y : κ → F2) := by
       funext j; simp
     rw [this]
-    exact Q.smul_mem _ y.2
+    exact Q.smul_mem _ y.property
   | add a b ha hb =>
     simp only [map_add, Pi.add_apply]
     exact Q.add_mem ha hb
@@ -113,7 +113,7 @@ theorem tensorEmb_mapIncl_col_mem (P : Submodule F2 (ι → F2)) (Q : Submodule 
     have : (fun i ↦ tensorEmb (mapIncl P Q (x ⊗ₜ y)) (i, j)) = (y : κ → F2) j • (x : ι → F2) := by
       funext i; simp [mul_comm]
     rw [this]
-    exact P.smul_mem _ x.2
+    exact P.smul_mem _ x.property
   | add a b ha hb =>
     simp only [map_add, Pi.add_apply]
     exact P.add_mem ha hb

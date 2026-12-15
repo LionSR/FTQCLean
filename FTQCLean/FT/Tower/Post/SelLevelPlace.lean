@@ -100,8 +100,8 @@ theorem attOK_snoc : ∀ (k : ℕ) (C : Circ Out) (x : G.EncLoc (G.compile^[k] C
 with the used attempts at the `k` outer levels and the index of the location innermost. -/
 def liftK (k : ℕ) (C : Circ Out) (F : G.SLoc R m (k + 1) C → Symp (G.compile^[k + 1] C).Q F2)
     (w : G.SLoc R m 1 (G.compile^[k] C)) : G.SLoc R m (k + 1) C :=
-  ⟨(G.outerEnc k C w.1.1, Fin.snoc (usedIdxK k C F w.1.1.1) (w.1.2 0)),
-    attOK_snoc G R m k C w.1.1 _ _ (attOK_usedIdxK k C F w.1.1.1) w.2.1⟩
+  ⟨(G.outerEnc k C w.val.1, Fin.snoc (usedIdxK k C F w.val.1.1) (w.val.2 0)),
+    attOK_snoc G R m k C w.val.1 _ _ (attOK_usedIdxK k C F w.val.1.1) w.property.1⟩
 
 /-- **The fault of the level `1` model** at a location is the fault of the level `k + 1` model at
 its copy. -/
@@ -126,7 +126,7 @@ theorem placeK_ne_zero_iff : ∀ (k : ℕ) (C : Circ Out)
         (fun h => by split_ifs at h with h' <;> [exact h'; exact absurd rfl h]) =
         liftK (k + 1) C F w := by
       have hs : slotOf (liftK k (G.compile C) (placeUsed (effT G R m (k + 1) (G.compile C)) F) w)
-          = slotAt G k C w.1.1.1 := topLoc_outerEnc G k (G.compile C) w.1.1
+          = slotAt G k C w.val.1.1 := topLoc_outerEnc G k (G.compile C) w.val.1
       refine Subtype.ext (Prod.ext rfl ?_)
       change Fin.cons (α := fun _ => Fin (m + 1)) _ (Fin.snoc _ _) = Fin.snoc _ _
       rw [hs, Fin.cons_snoc_eq_snoc_cons]
@@ -137,9 +137,9 @@ theorem placeK_ne_zero_iff : ∀ (k : ℕ) (C : Circ Out)
 /-- The placed fault acts on the qubits of its locations. -/
 theorem support_placeK : ∀ (k : ℕ) (C : Circ Out)
     (F : G.SLoc R m (k + 1) C → Symp (G.compile^[k + 1] C).Q F2),
-    (∀ y, Symp.support (F y) ⊆ ((G.compile^[k + 1] C).frag.op y.1.1).support) →
+    (∀ y, Symp.support (F y) ⊆ ((G.compile^[k + 1] C).frag.op y.val.1).support) →
     ∀ w, Symp.support (placeK G R m k C F w) ⊆
-      ((G.compile^[1] (G.compile^[k] C)).frag.op w.1.1).support
+      ((G.compile^[1] (G.compile^[k] C)).frag.op w.val.1).support
   | 0, _, _, hF, w => hF w
   | k + 1, C, F, hF, w => support_placeK k (G.compile C) _ (fun y => by
       unfold placeUsed
@@ -153,13 +153,13 @@ fault, on its own support. -/
 theorem exists_selLevelOne_real_of_succ {k : ℕ} {C : Circ Out} {Φ : Finset (G.SLoc R m (k + 1) C)}
     (r : (selLevel G R m (k + 1) C).Real Φ) :
     ∃ r₁ : (selLevel G R m 1 (G.compile^[k] C)).Real
-        (univ.filter fun w => placeK G R m k C r.1 w ≠ 0),
-      r₁.1 = placeK G R m k C r.1 ∧
+        (univ.filter fun w => placeK G R m k C r.val w ≠ 0),
+      r₁.val = placeK G R m k C r.val ∧
         (selLevel G R m 1 (G.compile^[k] C)).out r₁ = (selLevel G R m (k + 1) C).out r :=
-  ⟨⟨placeK G R m k C r.1, fun w hw => by
+  ⟨⟨placeK G R m k C r.val, fun w hw => by
     by_contra h
-    exact hw (mem_filter.2 ⟨mem_univ _, h⟩), support_placeK k C r.1 r.2.2⟩, rfl,
-    (out_effT_placeK k C r.1).symm⟩
+    exact hw (mem_filter.2 ⟨mem_univ _, h⟩), support_placeK k C r.val r.property.2⟩, rfl,
+    (out_effT_placeK k C r.val).symm⟩
 
 end Gadgets
 

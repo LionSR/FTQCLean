@@ -162,7 +162,7 @@ theorem IsFTPrepPost.rec_correct [Fintype B₂] [DecidableEq Y] {t : ℕ} {Out :
   rw [acceptProb, decodeOut_kcomp, ← hP.correct s hs W hW,
     decodeOut_eq_sum_idK Out.dec fun c : {c // acc c} => W c]
   refine Finset.sum_congr rfl fun c _ => hE.correct σ (fun _ => s) (fun b => ?_) W₂ hW₂ _
-    (hP.prop s hs W hW c c.2) _ (hP.prop s hs W hW c c.2)
+    (hP.prop s hs W hW c c.property) _ (hP.prop s hs W hW c c.property)
   exact le_trans (Nat.add_le_add_left (single_le_sum (fun _ _ => Nat.zero_le _) (mem_univ b)) _)
     hgood
 
@@ -182,7 +182,7 @@ theorem IsFTPrepPost.of_line [DecidableEq Y] {t : ℕ} {Out : CodeReg Y Λ' K' �
   correct s hs W hW := by
     rw [decodeOut, Finset.sum_comm, Finset.sum_smul]
     refine Finset.sum_congr rfl fun c _ => ?_
-    have hα := fun k => hline s hs _ (hacc s hs W hW c c.2) k
+    have hα := fun k => hline s hs _ (hacc s hs W hW c c.property) k
     choose α hα using hα
     exact ShorPrep.sum_vecMulVec_eq_smul _ hD hψ α hα
 
@@ -202,7 +202,7 @@ state is the error of the run after the last check applied to `|cat⟩`; the oth
 the zero operator. -/
 noncomputable def runFamily (R : Run pairs) :
     (Fin pairs.length → F2) → Matrix (ι → F2) Unit ℂ :=
-  fun o => if o = (fun k => R.out k.1) then
+  fun o => if o = (fun k => R.out k.val) then
     Matrix.of fun x _ => (toMatrix (R.err pairs.length) *ᵥ catState ι 0) x else 0
 
 /-- **The verification of a cat state as a gadget** (Trivedi, NAT3045 (2026), Part 3, §2.2;
@@ -233,7 +233,7 @@ theorem isFTPrepPost [Nonempty ι]
     (fun s hs w hw k => ShorPrep.exists_decodeKraus_mulVec_eq_smul (S' := S) F z hmin hd h0
       (S.errorSpace_mono hs hw) k) ?_
   rintro s hs W ⟨R, hR, rfl⟩ o (rfl : o = 0)
-  by_cases ho : (0 : Fin pairs.length → F2) = fun k => R.out k.1
+  by_cases ho : (0 : Fin pairs.length → F2) = fun k => R.out k.val
   · have hacc : ∀ k < pairs.length, R.out k = 0 := fun k hk =>
       (congrFun ho ⟨k, hk⟩).symm
     have hcol : runFamily R 0 *ᵥ (fun _ => 1) = toMatrix (R.err pairs.length) *ᵥ catState ι 0 := by

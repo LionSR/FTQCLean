@@ -40,15 +40,15 @@ variable {ι Φ : Type*} [Fintype ι]
 /-- **An error-correction gadget on its accepted branches** (Gottesman, Definitions 10.16–10.18
 with Section 13.1): the branches are those accepted by `A`. -/
 def ECGadget.restrict (G : ECGadget ι Φ) (A : Φ → Prop) : ECGadget ι {φ // A φ} where
-  out e φ := G.out e φ.1
-  faults φ := G.faults φ.1
+  out e φ := G.out e φ.val
+  faults φ := G.faults φ.val
 
 /-- A fault-tolerant error-correction gadget is fault tolerant on every set of accepted
 branches. -/
 theorem ECGadget.IsFTEC.restrict {G : ECGadget ι Φ} {V : Submodule F2 (Symp ι F2)} {t : ℕ}
     (h : G.IsFTEC V t) (A : Φ → Prop) : (G.restrict A).IsFTEC V t where
-  ecrp e φ hφ := h.ecrp e φ.1 hφ
-  eccp r e l φ hl hd hr := h.eccp r e l φ.1 hl hd hr
+  ecrp e φ hφ := h.ecrp e φ.val hφ
+  eccp r e l φ hl hd hr := h.eccp r e l φ.val hl hd hr
 
 end PauliFrame
 

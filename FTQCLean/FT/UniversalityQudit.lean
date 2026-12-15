@@ -48,7 +48,7 @@ theorem ctrlOp_singleton_apply {s t : S} (c : Config X) (u : Matrix (X t) (X t) 
     (x y : Config X) :
     ctrlOp {s} c t u x y = if x s = c s then placeAt t u x y else (1 : Matrix _ _ ℂ) x y := by
   simp only [ctrlOp, ctrlElem, ctrlProj, Matrix.add_apply, Matrix.sub_apply, diagonal_mul,
-    Finset.mem_singleton, forall_eq, diagonal_apply, one_apply]
+    Finset.mem_singleton, forall_eq, diagonal_apply, Matrix.one_apply]
   by_cases hxy : x = y
   · subst hxy; by_cases hxs : x s = c s <;> simp [hxs]
   · simp [hxy]
@@ -71,7 +71,7 @@ theorem ctrlOp_smul_one {s t : S} (c : Config X) (μ : ℂ) :
       placeAt s (diagonal fun b ↦ if b = c s then μ else 1) := by
   ext x y
   rw [ctrlOp_singleton_apply, placeAt_diagonal, diagonal_apply, placeAt_smul, placeAt_one,
-    Matrix.smul_apply, one_apply, smul_eq_mul]
+    Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
   by_cases hxs : x s = c s <;> by_cases hxy : x = y <;> simp [hxs, hxy]
 
 /-- **Controlled two-level operations in a submonoid.** A submonoid containing every one-site

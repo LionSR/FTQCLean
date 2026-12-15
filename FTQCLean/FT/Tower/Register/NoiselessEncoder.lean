@@ -226,7 +226,7 @@ the encoders of its blocks. -/
 theorem conjTranspose_regEnc_mul_regEnc (ω : Q → Matrix (B → F2) Λ ℂ) :
     (regEnc (Anc := Anc) ω)ᴴ * regEnc ω = piKronecker fun q => (ω q)ᴴ * ω q := by
   ext x x'
-  simp only [mul_apply, conjTranspose_apply, piKronecker_apply]
+  simp only [Matrix.mul_apply, conjTranspose_apply, piKronecker_apply]
   rw [Fintype.prod_sum]
   rw [← sum_anc_zero (Anc := Anc) fun Z => ∏ q, star (ω q (Z q) (x q)) * ω q (Z q) (x' q)]
   refine sum_congr rfl fun y _ => ?_

@@ -59,7 +59,7 @@ theorem countGood_copyBad (hG : G.IsWellFormed)
     (hfirst : G.ec.order.Pairwise fun e e' => R.sel e' → R.sel e) (hX : X.frag.WellFormed)
     (hα : IsCopyAssign G R m k X α) {t : ℕ} {Φ : Finset (G.SLoc R m (k + 1) X)}
     (c : G.EncLoc (G.compile^[k] X) → G.SLoc R m (k + 1) X)
-    (hc₁ : ∀ x, (c x).1.1 = G.outerEnc k X x) (hc₂ : ∀ x, Fin.init (c x).1.2 = α x.1)
+    (hc₁ : ∀ x, (c x).val.1 = G.outerEnc k X x) (hc₂ : ∀ x, Fin.init (c x).val.2 = α x.1)
     (F₁ : G.EncLoc (G.compile^[k] X) → Symp (G.EncQ (G.compile^[k] X)) F2)
     (hF₁ : ∀ x, F₁ x ≠ 0 → c x ∈ Φ) :
     CountGood t F₁ (hα.bad t Φ) := by
@@ -70,8 +70,8 @@ theorem countGood_copyBad (hG : G.IsWellFormed)
     simpa [IsCopyAssign.bad] using hL
   obtain ⟨B, hB⟩ := (G.compile^[k] X).frag.order_eq_pre L
   let cL : (G.compile^[k] X).Loc → List (G.SLoc R m k X) := fun L' =>
-    (univ.filter fun y : G.SLoc R m k X => y.1.1 = L').toList
-  have hcm : ∀ L' y, y ∈ cL L' → y.1.1 = L' := fun L' y h => by
+    (univ.filter fun y : G.SLoc R m k X => y.val.1 = L').toList
+  have hcm : ∀ L' y, y ∈ cL L' → y.val.1 = L' := fun L' y h => by
     simpa [cL] using h
   have hyc : hα.copy L ∈ cL L := by simp [cL, IsCopyAssign.copy]
   obtain ⟨c₁, c₂, hc⟩ := List.append_of_mem hyc
@@ -94,7 +94,7 @@ theorem countGood_copyBad (hG : G.IsWellFormed)
     have := h.1 rfl
     omega
   have hlater : ∀ y' ∈ _root_.FT.truncBad (G.selCopyExRec m R k X) t (c₂ ++ B.flatMap cL) Φ,
-      y' ∈ G.selCopyBad m R t k X Φ ∧ y' ≠ hα.copy L ∧ (y'.1.1 = L ∨ y'.1.1 ∈ B) := by
+      y' ∈ G.selCopyBad m R t k X Φ ∧ y' ≠ hα.copy L ∧ (y'.val.1 = L ∨ y'.val.1 ∈ B) := by
     intro y' hy'
     have hm : y' ∈ c₂ ++ B.flatMap cL :=
       List.mem_toFinset.1 (_root_.FT.truncBad_subset _ _ _ _ hy')
@@ -120,10 +120,10 @@ theorem countGood_copyBad (hG : G.IsWellFormed)
   · intro x hx
     rw [mem_coe, mem_inter, mem_filter, mem_sdiff] at hx
     obtain ⟨⟨-, hF⟩, hxE, hxD⟩ := hx
-    have hxz : G.innerEnc k X (c x).1.1 = x := by rw [hc₁]; exact G.innerEnc_outerEnc k X x
+    have hxz : G.innerEnc k X (c x).val.1 = x := by rw [hc₁]; exact G.innerEnc_outerEnc k X x
     have hcomp : ∀ y' : G.SLoc R m k X, c x ∈ G.selCopyExRec m R k X y' ↔
-        x ∈ G.exRec (G.compile^[k] X) y'.1.1 ∧
-          SelCompat G m R k X x.1 y'.1.1 (α x.1) y'.1.2 := by
+        x ∈ G.exRec (G.compile^[k] X) y'.val.1 ∧
+          SelCompat G m R k X x.1 y'.val.1 (α x.1) y'.val.2 := by
       intro y'
       rw [selCopyExRec, mem_filter, hxz, hc₂]
       exact ⟨fun h => h.2, fun h => ⟨mem_univ _, h⟩⟩
@@ -132,18 +132,18 @@ theorem countGood_copyBad (hG : G.IsWellFormed)
     obtain ⟨y', hy', hxy'⟩ := mem_biUnion.1 hm
     obtain ⟨hbad', hne', hL'⟩ := hlater y' hy'
     obtain ⟨hxE', hc'⟩ := (hcomp y').1 hxy'
-    have heq : y'.1.2 = α y'.1.1 :=
-      eq_of_selCompat G R m k X x.1 y'.1.1 (α x.1) _ _ y'.2 (hα.attOK _)
-        (selBelow_of_mem_exRec hprev hxE') hc' (hα.compat x.1 y'.1.1)
-    have hy'eq : y' = hα.copy y'.1.1 := Subtype.ext (Prod.ext rfl heq)
+    have heq : y'.val.2 = α y'.val.1 :=
+      eq_of_selCompat G R m k X x.1 y'.val.1 (α x.1) _ _ y'.property (hα.attOK _)
+        (selBelow_of_mem_exRec hprev hxE') hc' (hα.compat x.1 y'.val.1)
+    have hy'eq : y' = hα.copy y'.val.1 := Subtype.ext (Prod.ext rfl heq)
     rcases hL' with h | h
     · exact hne' (by rw [hy'eq, h])
-    · refine hxD (mem_biUnion.2 ⟨y'.1.1, mem_filter.2 ⟨List.mem_toFinset.2 h, ?_⟩, hxE'⟩)
+    · refine hxD (mem_biUnion.2 ⟨y'.val.1, mem_filter.2 ⟨List.mem_toFinset.2 h, ?_⟩, hxE'⟩)
       refine mem_filter.2 ⟨mem_univ _, ?_⟩
       rw [← hy'eq]
       exact hbad'
   · intro x _ x' _ h
-    have h1 : (c x).1.1 = (c x').1.1 := congrArg (fun w => w.1.1) h
+    have h1 : (c x).val.1 = (c x').val.1 := congrArg (fun w => w.val.1) h
     rw [hc₁, hc₁] at h1
     rw [← G.innerEnc_outerEnc k X x, ← G.innerEnc_outerEnc k X x', h1]
 

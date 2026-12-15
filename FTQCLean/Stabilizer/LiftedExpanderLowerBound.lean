@@ -746,7 +746,7 @@ theorem mulVec_surjective_of_injective_transpose {ρ c : Type*} [Fintype ρ] [Fi
   rw [hk, finrank_bot, add_zero] at hr
   have htop : LinearMap.range M.mulVecLin = ⊤ := Submodule.eq_top_of_finrank_eq (by
     rw [Module.finrank_fintype_fun_eq_card, ← hr]
-    rfl)
+    exact M.finrank_range_mulVecLin)
   intro y
   obtain ⟨x, hx⟩ := LinearMap.mem_range.1 (htop ▸ Submodule.mem_top : y ∈ LinearMap.range _)
   exact ⟨x, hx⟩

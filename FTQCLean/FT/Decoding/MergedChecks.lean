@@ -91,36 +91,36 @@ theorem card_edgeSet_le (h2 : ∀ i, #(ends i) ≤ 2) (C : (mergeGraph ends R).C
   classical
   set T := ({i ∈ R | 2 ≤ #{v ∈ ends i | merge ends R v = C}} : Finset ι)
   have hex : ∀ z : Sym2 C, z ∈ C.toSimpleGraph.edgeSet →
-      ∃ i, i ∈ T ∧ ∀ x : C, x ∈ z ↔ x.1 ∈ ends i := by
+      ∃ i, i ∈ T ∧ ∀ x : C, x ∈ z ↔ x.val ∈ ends i := by
     intro z
     induction z using Sym2.ind with
-    | h u v =>
+    | mk u v =>
       intro hz
       rw [SimpleGraph.mem_edgeSet] at hz
-      obtain ⟨huv, i, hi, hu, hv⟩ : (mergeGraph ends R).Adj u.1 v.1 := hz
+      obtain ⟨huv, i, hi, hu, hv⟩ : (mergeGraph ends R).Adj u.val v.val := hz
       have hpair := ends_eq_pair ends h2 huv hu hv
       refine ⟨i, ?_, fun x => ?_⟩
       · refine mem_filter.mpr ⟨hi, ?_⟩
-        have hsub : ({u.1, v.1} : Finset V) ⊆ {w ∈ ends i | merge ends R w = C} := by
+        have hsub : ({u.val, v.val} : Finset V) ⊆ {w ∈ ends i | merge ends R w = C} := by
           intro x hx
           refine mem_filter.mpr ⟨?_, ?_⟩
           · rw [hpair]; exact hx
           · rcases mem_insert.mp hx with rfl | hx
-            · exact u.2
-            · rw [mem_singleton.mp hx]; exact v.2
+            · exact u.property
+            · rw [mem_singleton.mp hx]; exact v.property
         exact (card_pair huv).symm.le.trans (card_le_card hsub)
       · rw [hpair, Sym2.mem_iff, mem_insert, mem_singleton, Subtype.ext_iff, Subtype.ext_iff]
   let φ : C.toSimpleGraph.edgeSet → T := fun e =>
-    ⟨Classical.choose (hex e.1 e.2), (Classical.choose_spec (hex e.1 e.2)).1⟩
+    ⟨Classical.choose (hex e.val e.property), (Classical.choose_spec (hex e.val e.property)).1⟩
   have hφ : Function.Injective φ := by
     intro e e' h
-    have h' : Classical.choose (hex e.1 e.2) = Classical.choose (hex e'.1 e'.2) :=
+    have h' : Classical.choose (hex e.val e.property) = Classical.choose (hex e'.val e'.property) :=
       congrArg Subtype.val h
     apply Subtype.ext
     apply Sym2.ext
     intro x
-    rw [(Classical.choose_spec (hex e.1 e.2)).2 x, (Classical.choose_spec (hex e'.1 e'.2)).2 x,
-      h']
+    rw [(Classical.choose_spec (hex e.val e.property)).2 x,
+      (Classical.choose_spec (hex e'.val e'.property)).2 x, h']
   calc Nat.card C.toSimpleGraph.edgeSet ≤ Nat.card T := Nat.card_le_card_of_injective φ hφ
     _ = #T := by rw [Nat.card_eq_fintype_card, Fintype.card_coe]
 

@@ -77,7 +77,7 @@ theorem extIn_dotProduct (I : Finset Q) (b : I → F2) (w : Q → F2) :
   rw [dotProduct, dotProduct, ← Finset.sum_subset (subset_univ I)
     (fun q _ hq => by simp [extIn, hq]), ← Finset.sum_coe_sort I]
   refine Finset.sum_congr rfl fun p _ => ?_
-  simp [extIn, p.2]
+  simp [extIn, p.property]
 
 /-- **The encoding isometry of the logical pivots** `I` of a binary code `V`: the basis state
 `|a⟩` of the qubits `I` goes to `(2^|I| / |V|)^(1/2) ∑ |u⟩` over the words `u ∈ V` equal to `a`
@@ -238,26 +238,26 @@ theorem encPointIn_spec (hI : I ⊆ D.piv) (a b : I → F2) (t : {q // q ∉ I} 
   simp only [x_encPointIn, z_encPointIn]
   refine ⟨D.encX_pivIn_mem _, ?_, ?_⟩
   · funext p
-    rw [encX_apply_of_mem D _ (hI p.2)]
-    simp [PivotBasis.pivIn, hI p.2, p.2]
+    rw [encX_apply_of_mem D _ (hI p.property)]
+    simp [PivotBasis.pivIn, hI p.property, p.property]
   · rw [add_assoc, F2.vec_add_self, add_zero]
     exact D.encZ_offIn_mem _
 
 /-- The bits of the non-logical preparations are read off the point: the `X` part on the
 pivots, the `Z` part elsewhere. -/
 theorem sel_encPointIn (a b : I → F2) (t : {q // q ∉ I} → Bool) :
-    (fun q : {q // q ∉ I} => if q.1 ∈ D.piv then ofF (Symp.x (encPointIn D I a b (toF t))) q
+    (fun q : {q // q ∉ I} => if q.val ∈ D.piv then ofF (Symp.x (encPointIn D I a b (toF t))) q
       else ofF (Symp.z (encPointIn D I a b (toF t))) q) = t := by
   funext q
   split_ifs with hq
   · have e : Symp.x (encPointIn D I a b (toF t)) q = bf (t q) := by
       rw [x_encPointIn, encX_apply_of_mem D _ hq]
-      simp [PivotBasis.pivIn, hq, q.2]
+      simp [PivotBasis.pivIn, hq, q.property]
     simp only [ofF, e]
     cases t q <;> rfl
   · have e : Symp.z (encPointIn D I a b (toF t)) q = bf (t q) := by
       rw [z_encPointIn, Pi.add_apply, encZ_apply_of_notMem D _ hq]
-      simp [PivotBasis.offIn, hq, q.2, extIn]
+      simp [PivotBasis.offIn, hq, q.property, extIn]
     simp only [ofF, e]
     cases t q <;> rfl
 
@@ -266,11 +266,11 @@ bits read off it. -/
 theorem encPointIn_sel (hI : I ⊆ D.piv) {a b : I → Bool} {x z : Q → Bool}
     (h : toF x ∈ V ∧ (fun p : I => toF x p) = toF a ∧ toF z + extIn I (toF b) ∈ V.dual) :
     encPointIn D I (toF a) (toF b)
-        (toF fun q : {q // q ∉ I} => if q.1 ∈ D.piv then x q else z q) =
+        (toF fun q : {q // q ∉ I} => if q.val ∈ D.piv then x q else z q) =
       Symp.mk (toF x) (toF z) := by
   obtain ⟨hx, ha, hz⟩ := h
   have htape : (fun q => if h : q ∈ I then toF a ⟨q, h⟩ else
-      toF (fun q : {q // q ∉ I} => if q.1 ∈ D.piv then x q else z q) ⟨q, h⟩) =
+      toF (fun q : {q // q ∉ I} => if q.val ∈ D.piv then x q else z q) ⟨q, h⟩) =
       fun q => if q ∈ D.piv then Symp.x (Symp.mk (toF x) (toF z + extIn I (toF b))) q
         else Symp.z (Symp.mk (toF x) (toF z + extIn I (toF b))) q := by
     funext q
@@ -297,7 +297,7 @@ theorem sum_ppCoef_encRho_ppoB_mul (hI : I ⊆ D.piv) (a b : I → Bool)
   refine sum_ite_mul_eq_sum_param _ _ G
     (fun t => (ofF (Symp.x (encPointIn D I (toF a) (toF b) (toF t))),
       ofF (Symp.z (encPointIn D I (toF a) (toF b) (toF t)))))
-    (fun x z q => if q.1 ∈ D.piv then x q else z q) (fun t => ?_)
+    (fun x z q => if q.val ∈ D.piv then x q else z q) (fun t => ?_)
     (fun t => sel_encPointIn D (toF a) (toF b) t) (fun x z h => ?_)
   · simp only [toF_ofF]
     exact encPointIn_spec D hI _ _ _
@@ -464,8 +464,8 @@ theorem pmat_conj_encRho_of_stab (hI : I ⊆ D.piv) {x z : Q → F2} (hx : x ∈
   have hd : ∀ p ∈ D.piv, z ⬝ᵥ D.vec p = 0 := fun p hp => by
     rw [dotProduct_comm]
     exact LinearCode.mem_dual.1 hz _ (D.vec_mem p hp)
-  have h0 : (fun p : I => x p) = 0 := funext fun p => hx0 p p.2
-  have h1 : (fun p : I => z ⬝ᵥ D.vec p) = 0 := funext fun p => hd p (hI p.2)
+  have h0 : (fun p : I => x p) = 0 := funext fun p => hx0 p p.property
+  have h1 : (fun p : I => z ⬝ᵥ D.vec p) = 0 := funext fun p => hd p (hI p.property)
   have hone : pmat (0 : I → F2) 0 = 1 := by
     rw [pmat]
     exact map_one _
@@ -481,26 +481,29 @@ theorem pmat_conj_encRho_logical (hI : I ⊆ D.piv) (a b : I → F2)
         (pmat (∑ p : I, a p • D.vec p) (extIn I b))ᴴ =
       encRho V I (pmat a b * σ * (pmat a b)ᴴ) := by
   have hx : ∑ p : I, a p • D.vec p ∈ V :=
-    V.sum_mem fun p _ => V.smul_mem _ (D.vec_mem p (hI p.2))
+    V.sum_mem fun p _ => V.smul_mem _ (D.vec_mem p (hI p.property))
   have hz : ∀ p ∈ D.piv, p ∉ I → extIn I b ⬝ᵥ D.vec p = 0 := by
     intro p hp hpI
     rw [extIn_dotProduct, dotProduct]
     refine Finset.sum_eq_zero fun p' _ => ?_
-    rw [D.vec_piv p hp p' (hI p'.2), ite_eq_right fun h : (p' : Q) = p => hpI (h ▸ p'.2), mul_zero]
+    rw [D.vec_piv p hp p' (hI p'.property),
+      ite_eq_right fun h : (p' : Q) = p => hpI (h ▸ p'.property), mul_zero]
   have hX : (fun p : I => (∑ p' : I, a p' • D.vec p') p) = a := by
     funext p
     rw [Finset.sum_apply, Finset.sum_eq_single p]
-    · rw [Pi.smul_apply, D.vec_piv p (hI p.2) p (hI p.2), ite_eq_left rfl, smul_eq_mul, mul_one]
+    · rw [Pi.smul_apply, D.vec_piv p (hI p.property) p (hI p.property), ite_eq_left rfl,
+        smul_eq_mul, mul_one]
     · intro p' _ hp'
-      rw [Pi.smul_apply, D.vec_piv p' (hI p'.2) p (hI p.2),
+      rw [Pi.smul_apply, D.vec_piv p' (hI p'.property) p (hI p.property),
         ite_eq_right fun h => hp' (Subtype.ext h).symm, smul_zero]
     · simp
   have hZ : (fun p : I => extIn I b ⬝ᵥ D.vec p) = b := by
     funext p
     rw [extIn_dotProduct, dotProduct, Finset.sum_eq_single p]
-    · rw [D.vec_piv p (hI p.2) p (hI p.2), ite_eq_left rfl, mul_one]
+    · rw [D.vec_piv p (hI p.property) p (hI p.property), ite_eq_left rfl, mul_one]
     · intro p' _ hp'
-      rw [D.vec_piv p (hI p.2) p' (hI p'.2), ite_eq_right fun h => hp' (Subtype.ext h), mul_zero]
+      rw [D.vec_piv p (hI p.property) p' (hI p'.property),
+        ite_eq_right fun h => hp' (Subtype.ext h), mul_zero]
     · simp
   rw [pmat_conj_encRho D hI hx hz σ, hX, hZ]
 
@@ -569,7 +572,7 @@ theorem sum_ppCoef_sigmaTensor_encRho_mul (hI : ∀ i, I i ⊆ (D i).piv)
         fun q => ofF (Symp.z (encPointIn (D q.1) (I q.1) (toF (a q.1)) (toF (b q.1))
           (toF (t q.1)))) q.2))
       (fun (x z : (Σ i, B i) → Bool) (i : ι) (q : {q // q ∉ I i}) =>
-        if q.1 ∈ (D i).piv then x ⟨i, q⟩ else z ⟨i, q⟩) (fun t i => ?_)
+        if q.val ∈ (D i).piv then x ⟨i, q⟩ else z ⟨i, q⟩) (fun t i => ?_)
       (fun t => ?_) (fun x z h => ?_)
     · have hx : (toF fun q => ofF (Symp.x (encPointIn (D i) (I i) (toF (a i)) (toF (b i))
           (toF (t i)))) q) = Symp.x (encPointIn (D i) (I i) (toF (a i)) (toF (b i)) (toF (t i)))

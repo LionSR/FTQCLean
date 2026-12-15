@@ -693,7 +693,7 @@ theorem slotBasis (t : Fin T) (i : Fin B) : SlotBasis E.basis (E.slotLab t i) :=
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 theorem encBasis (c : Fin (Nt + Ni)) :
-    EncBasis (E.enc c) E.basis (E.lEP c) (fun pr => E.lEC c pr.1) :=
+    EncBasis (E.enc c) E.basis (E.lEP c) (fun pr => E.lEC c pr.val) :=
   ⟨fun _ => rfl, fun _ => rfl⟩
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
@@ -723,7 +723,7 @@ on its two blocks, followed by the injection wait on each of its qubits. -/
 noncomputable def injSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :=
   (List.finRange (Nt + Ni)).flatMap fun c =>
     if E.pairRound c = t then
-      encProg (E.enc c) (E.pairEmb c) (E.lEP c) (fun pr => E.lEC c pr.1) ++
+      encProg (E.enc c) (E.pairEmb c) (E.lEP c) (fun pr => E.lEC c pr.val) ++
         waitProg (E.lI c) (E.pairEmb c) (univ : Finset (Q ⊕ Q)).toList
     else []
 

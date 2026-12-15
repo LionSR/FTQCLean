@@ -63,7 +63,7 @@ theorem run_r_congr (rk : L → ℕ) {P : List (L × Op Q)}
     intro β G s x j hj
     obtain ⟨l, op⟩ := x
     rw [step_r]
-    cases op <;> (try split_ifs) <;> simp [Function.update_of_ne hj]
+    cases op <;> split_ifs <;> simp [Function.update_of_ne hj]
   exact PhaseCausal.foldl_causal rk Prod.fst PSt.r _ _ (hne β G) (hne β' G') j P hs
     (fun x hx hle s => by obtain ⟨h1, h2⟩ := h x hx hle; rw [h1, h2]) s s (Or.inl rfl)
 

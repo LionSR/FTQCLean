@@ -152,7 +152,7 @@ theorem varshamov (ι : Type*) [Fintype ι] {k d : ℕ} (hk : k ≤ Fintype.card
   · refine hdist.trans (ClassicalCode.minDist_anti ?_)
     rw [SetLike.coe_subset_coe, Submodule.span_le]
     rintro _ ⟨i, rfl⟩
-    exact (f i).2
+    exact (f i).property
 
 variable (K) in
 /-- **Gilbert–Varshamov bound, rate form** (Trivedi, NAT7038 Recap, Lemma 3.2, equation (3.2),
@@ -175,7 +175,7 @@ theorem varshamov_clog (ι : Type*) [Fintype ι] (d : ℕ) :
   have hq : 1 < q := Fintype.one_lt_card
   have hV : V < q ^ m := Nat.le_pow_clog hq (V + 1)
   have hV1 : 1 < V + 1 := Nat.succ_lt_succ (hammingBallCard_pos _ _ _)
-  have hpred : q ^ (m - 1) ≤ V := Nat.lt_succ_iff.1 (Nat.pow_pred_clog_lt_self hq hV1)
+  have hpred : q ^ (m - 1) ≤ V := Nat.lt_succ_iff.1 (Nat.pow_pred_clog_lt_self q hV1)
   by_cases hmn : m ≤ n
   · obtain ⟨C, hC, hCd⟩ := varshamov K ι (k := n - m) (d := d) (Nat.sub_le n m)
       (by rwa [Nat.sub_sub_self hmn])

@@ -86,7 +86,7 @@ The schedule of a check on a qubit of another block is irrelevant (`bdiag` vanis
 defined by the same formula. -/
 def stagger {s S₀ : ℕ} (slot : β → Fin s) (τ₀ : C → Q → Fin S₀) :
     β × C → β × Q → Fin (s * S₀) :=
-  fun a q => ⟨(slot a.1 : ℕ) * S₀ + τ₀ a.2 q.2, slot_mul_add_lt (slot a.1).2 (τ₀ a.2 q.2).2⟩
+  fun a q => ⟨(slot a.1 : ℕ) * S₀ + τ₀ a.2 q.2, slot_mul_add_lt (slot a.1).isLt (τ₀ a.2 q.2).isLt⟩
 
 @[simp] theorem stagger_val {s S₀ : ℕ} (slot : β → Fin s) (τ₀ : C → Q → Fin S₀) (a : β × C)
     (q : β × Q) : (stagger slot τ₀ a q : ℕ) = (slot a.1 : ℕ) * S₀ + τ₀ a.2 q.2 :=
@@ -99,7 +99,7 @@ theorem stagger_mem_slot {s S₀ : ℕ} (slot : β → Fin s) (τ₀ : C → Q �
     (slot i : ℕ) * S₀ ≤ stagger slot τ₀ (i, j) q ∧
       (stagger slot τ₀ (i, j) q : ℕ) < ((slot i : ℕ) + 1) * S₀ := by
   simp only [stagger_val, add_mul, one_mul]
-  exact ⟨Nat.le_add_right _ _, by have := (τ₀ j q.2).2; omega⟩
+  exact ⟨Nat.le_add_right _ _, by have := (τ₀ j q.2).isLt; omega⟩
 
 /-- The slot `i mod s` of block `i`. -/
 def modSlot {s : ℕ} (hs : 0 < s) (B : ℕ) : Fin B → Fin s :=
@@ -115,7 +115,7 @@ theorem card_filter_modSlot_le {s : ℕ} (hs : 0 < s) (B : ℕ) (σ : Fin s) :
   refine (card_le_card_of_injOn (fun i : Fin B => i.val / s) (fun i _ => ?_) ?_).trans
     (card_range _).le
   · rw [coe_range, Set.mem_Iio]
-    exact (Nat.div_lt_iff_lt_mul hs).2 (i.2.trans_le hceil)
+    exact (Nat.div_lt_iff_lt_mul hs).2 (i.isLt.trans_le hceil)
   · intro i hi j hj h
     have hi' : i.val % s = σ := congrArg Fin.val (mem_filter.1 (Finset.mem_coe.1 hi)).2
     have hj' : j.val % s = σ := congrArg Fin.val (mem_filter.1 (Finset.mem_coe.1 hj)).2

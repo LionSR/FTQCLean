@@ -175,11 +175,11 @@ theorem translate_neg_mem_supp {p q : ZMod 2} (hpq : q = p + 1)
 /-- Translation along the first axis exchanges the odd and the even solutions (review §4.6,
 L617–623). -/
 def oddEvenEquiv : oddSol L₁ L₂ L₃ ≃ₗ[F2] evenSol L₁ L₂ L₃ where
-  toFun r := ⟨fun i => r.1 (i + 1), translate_mem_perSol r.2.1 1,
-    translate_mem_supp (by decide) r.2.2⟩
-  invFun r := ⟨fun i => r.1 (i - 1), by
-    simpa [sub_eq_add_neg] using translate_mem_perSol r.2.1 (-1),
-    translate_neg_mem_supp (by decide) r.2.2⟩
+  toFun r := ⟨fun i => r.val (i + 1), translate_mem_perSol r.property.1 1,
+    translate_mem_supp (by decide) r.property.2⟩
+  invFun r := ⟨fun i => r.val (i - 1), by
+    simpa [sub_eq_add_neg] using translate_mem_perSol r.property.1 (-1),
+    translate_neg_mem_supp (by decide) r.property.2⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv r := Subtype.ext (funext fun i => by simp)
@@ -212,14 +212,14 @@ theorem succ_mod_eq {c : ℕ} (hc : c < L) : (c + 1) % L = if c + 1 = L then 0 e
   · exact Nat.mod_eq_of_lt (by omega)
 
 /-- The cyclic predecessor in `Fin L`. -/
-def prevF (b : Fin L) : Fin L := ⟨(b.val + L - 1) % L, Nat.mod_lt _ (by have := b.2; omega)⟩
+def prevF (b : Fin L) : Fin L := ⟨(b.val + L - 1) % L, Nat.mod_lt _ (by have := b.isLt; omega)⟩
 
 /-- The cyclic successor in `Fin L`. -/
-def nextF (b : Fin L) : Fin L := ⟨(b.val + 1) % L, Nat.mod_lt _ (by have := b.2; omega)⟩
+def nextF (b : Fin L) : Fin L := ⟨(b.val + 1) % L, Nat.mod_lt _ (by have := b.isLt; omega)⟩
 
 /-- The cyclic predecessor of `b`, as a natural number. -/
 theorem prevF_val (b : Fin L) : (prevF b).val = if b.val = 0 then L - 1 else b.val - 1 := by
-  have := b.2
+  have := b.isLt
   simp only [prevF]
   split_ifs with h
   · rw [h, zero_add, Nat.mod_eq_of_lt (by omega)]
@@ -230,14 +230,14 @@ theorem prevF_val (b : Fin L) : (prevF b).val = if b.val = 0 then L - 1 else b.v
 (review §4.6, L623). -/
 theorem sum_ringRepCheck_col (hL : 2 ≤ L) (b : Fin L) (g : Fin L → F2) :
     ∑ c, ringRepCheck L hL c b * g c = g b + g (prevF b) := by
-  have hb := b.2
+  have hb := b.isLt
   have hpv := prevF_val b
   have hne : b ≠ prevF b := by
     intro h; have := congrArg Fin.val h; rw [hpv] at this; split_ifs at this <;> omega
   rw [Fintype.sum_eq_add b (prevF b) hne]
   · rw [ringRepCheck_apply', ringRepCheck_apply', ite_eq_left (Or.inl rfl), ite_eq_left (Or.inr ?_),
       one_mul, one_mul]
-    rw [succ_mod_eq (prevF b).2, hpv]
+    rw [succ_mod_eq (prevF b).isLt, hpv]
     split_ifs <;> omega
   · rintro c ⟨h1, h2⟩
     rw [ringRepCheck_apply', ite_eq_right, zero_mul]
@@ -245,7 +245,7 @@ theorem sum_ringRepCheck_col (hL : 2 ≤ L) (b : Fin L) (g : Fin L → F2) :
     · exact h1 h.symm
     · apply h2
       apply Fin.ext
-      have hc := c.2
+      have hc := c.isLt
       rw [succ_mod_eq hc] at h
       rw [hpv]
       split_ifs at h ⊢ <;> omega
@@ -253,7 +253,7 @@ theorem sum_ringRepCheck_col (hL : 2 ≤ L) (b : Fin L) (g : Fin L → F2) :
 /-- A row of the cyclic repetition check matrix: check `c` meets bits `c` and `c + 1`. -/
 theorem sum_ringRepCheck_row (hL : 2 ≤ L) (c : Fin L) (g : Fin L → F2) :
     ∑ b, ringRepCheck L hL c b * g b = g c + g (nextF c) := by
-  have hc := c.2
+  have hc := c.isLt
   have hnv : (nextF c).val = if c.val + 1 = L then 0 else c.val + 1 := succ_mod_eq hc
   have hne : c ≠ nextF c := by
     intro h; have := congrArg Fin.val h; rw [hnv] at this; split_ifs at this <;> omega
@@ -277,12 +277,12 @@ def axisEquiv [NeZero L] : Fin L ⊕ Fin L ≃ ZMod (2 * L) where
   left_inv a := by
     have : NeZero (2 * L) := ⟨by have := NeZero.ne L; omega⟩
     rcases a with b | c
-    · have hb := b.2
+    · have hb := b.isLt
       simp only [Sum.elim_inl, ZMod.val_natCast, Nat.mod_eq_of_lt (show 2 * b.val < 2 * L by
         omega)]
       rw [ite_eq_left (by omega)]
       exact congrArg Sum.inl (Fin.ext (by simp only; omega))
-    · have hc := c.2
+    · have hc := c.isLt
       simp only [Sum.elim_inr, ZMod.val_natCast, Nat.mod_eq_of_lt (show 2 * c.val + 1 < 2 * L by
         omega)]
       rw [ite_eq_right (by omega)]
@@ -337,7 +337,7 @@ theorem sum_adj_mul [NeZero L] (hL : 2 ≤ L) (f : ZMod (2 * L) → F2) (b : Fin
       rw [eq_sub_iff_add_eq, show ((2 * (prevF b).val + 1 : ℕ) : ZMod (2 * L)) + 1 =
         ((2 * (prevF b).val + 1 + 1 : ℕ) : ZMod (2 * L)) by push_cast; ring]
       apply natCast_eq_of
-      have hb := b.2
+      have hb := b.isLt
       rw [prevF_val]
       split_ifs <;> omega
   · simp only [XYZProduct.adj, zero_mul, Finset.sum_const_zero, add_zero]
@@ -347,7 +347,7 @@ theorem sum_adj_mul [NeZero L] (hL : 2 ≤ L) (f : ZMod (2 * L) → F2) (b : Fin
       rw [show ((2 * c.val + 1 : ℕ) : ZMod (2 * L)) + 1 =
         ((2 * c.val + 1 + 1 : ℕ) : ZMod (2 * L)) by push_cast; ring]
       apply natCast_eq_of
-      have hc := c.2
+      have hc := c.isLt
       rw [show (nextF c).val = if c.val + 1 = L then 0 else c.val + 1 from succ_mod_eq hc]
       split_ifs <;> omega
     · simp only [axisEquiv_inr, axisEquiv_inl]; push_cast; ring
@@ -402,14 +402,14 @@ theorem extendCheck_mem_supp
 /-- A sum over the generators is a sum over all cells of the extension by zero. -/
 theorem sum_check_mul (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
     (g : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2) :
-    ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃), c x * g x.1 =
+    ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃), c x * g x.val =
       ∑ y, extendCheck L₁ L₂ L₃ c (axisEquiv L₁ y.1) (axisEquiv L₂ y.2.1)
         (axisEquiv L₃ y.2.2) * g y := by
   simp only [extendCheck_apply]
   conv_rhs => rw [← Fintype.sum_subtype_add_sum_subtype (fun y => parity y = 1)]
   rw [Finset.sum_eq_zero (fun (y : {y : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃)
-    (Fin L₃) // ¬parity y = 1}) _ => by rw [dite_eq_right y.2, zero_mul]), add_zero]
-  exact Finset.sum_congr rfl fun x _ => by rw [dite_eq_left x.2]
+    (Fin L₃) // ¬parity y = 1}) _ => by rw [dite_eq_right y.property, zero_mul]), add_zero]
+  exact Finset.sum_congr rfl fun x _ => by rw [dite_eq_left x.property]
 
 /-- The `X`-part of the generators of the Chamon code at a cell is the shift sum along axis `1`
 of the extended coefficients (review §4.6, L617–623). -/
@@ -417,7 +417,7 @@ theorem sum_dir₁ (h₁ : 2 ≤ L₁)
     (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
     (q : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
     ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
-        c x * dir₁ (ringRepCheck L₁ h₁) x.1 q =
+        c x * dir₁ (ringRepCheck L₁ h₁) x.val q =
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1 + 1) (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2) +
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1 - 1) (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2) := by
   rw [sum_check_mul c (fun y => dir₁ (ringRepCheck L₁ h₁) y q), Fintype.sum_prod_type,
@@ -433,7 +433,7 @@ theorem sum_dir₂ (h₂ : 2 ≤ L₂)
     (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
     (q : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
     ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
-        c x * dir₂ (ringRepCheck L₂ h₂) x.1 q =
+        c x * dir₂ (ringRepCheck L₂ h₂) x.val q =
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1 + 1) (axisEquiv L₃ q.2.2) +
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1 - 1) (axisEquiv L₃ q.2.2) := by
   rw [sum_check_mul c (fun y => dir₂ (ringRepCheck L₂ h₂) y q), Fintype.sum_prod_type,
@@ -451,7 +451,7 @@ theorem sum_dir₃ (h₃ : 2 ≤ L₃)
     (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
     (q : Cell (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
     ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
-        c x * dir₃ (ringRepCheck L₃ h₃) x.1 q =
+        c x * dir₃ (ringRepCheck L₃ h₃) x.val q =
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2 + 1) +
       extendCheck L₁ L₂ L₃ c (axisEquiv L₁ q.1) (axisEquiv L₂ q.2.1) (axisEquiv L₃ q.2.2 - 1) := by
   rw [sum_check_mul c (fun y => dir₃ (ringRepCheck L₃ h₃) y q), Fintype.sum_prod_type,
@@ -470,8 +470,10 @@ theorem genMap_inl (H₁ : Matrix (Fin L₁) (Fin L₁) F2) (H₂ : Matrix (Fin 
     (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
     (q : Qubit (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
     genMap H₁ H₂ H₃ c (Sum.inl q) =
-      (∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃), c x * dir₁ H₁ x.1 q.1) +
-      ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃), c x * dir₂ H₂ x.1 q.1 := by
+      (∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
+          c x * dir₁ H₁ x.val q.val) +
+      ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
+          c x * dir₂ H₂ x.val q.val := by
   simp only [genMap, Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply, gen,
     Symp.mk, Sum.elim_inl, smul_eq_mul, mul_add, Finset.sum_add_distrib]
 
@@ -482,8 +484,10 @@ theorem genMap_inr (H₁ : Matrix (Fin L₁) (Fin L₁) F2) (H₂ : Matrix (Fin 
     (c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2)
     (q : Qubit (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃)) :
     genMap H₁ H₂ H₃ c (Sum.inr q) =
-      (∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃), c x * dir₂ H₂ x.1 q.1) +
-      ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃), c x * dir₃ H₃ x.1 q.1 := by
+      (∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
+          c x * dir₂ H₂ x.val q.val) +
+      ∑ x : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃),
+          c x * dir₃ H₃ x.val q.val := by
   simp only [genMap, Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply, gen,
     Symp.mk, Sum.elim_inr, smul_eq_mul, mul_add, Finset.sum_add_distrib]
 
@@ -547,9 +551,9 @@ theorem extendCheck_injective :
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro c hc
   funext x
-  have h := congrFun (congrFun (congrFun hc (axisEquiv L₁ x.1.1)) (axisEquiv L₂ x.1.2.1))
-    (axisEquiv L₃ x.1.2.2)
-  rw [extendCheck_apply, dite_eq_left x.2] at h
+  have h := congrFun (congrFun (congrFun hc (axisEquiv L₁ x.val.1)) (axisEquiv L₂ x.val.2.1))
+    (axisEquiv L₃ x.val.2.2)
+  rw [extendCheck_apply, dite_eq_left x.property] at h
   exact h
 
 /-- **The relations of the Chamon code** are the odd solutions on the torus (review §4.6,
@@ -562,7 +566,7 @@ theorem map_ker_genMap (h₁ : 2 ≤ L₁) (h₂ : 2 ≤ L₂) (h₃ : 2 ≤ L�
     exact ⟨(mem_ker_genMap_iff h₁ h₂ h₃ c).mp hc, extendCheck_mem_supp c⟩
   · rintro r ⟨hr, hsupp⟩
     let c : Check (Fin L₁) (Fin L₁) (Fin L₂) (Fin L₂) (Fin L₃) (Fin L₃) → F2 :=
-      fun x => r (axisEquiv L₁ x.1.1) (axisEquiv L₂ x.1.2.1) (axisEquiv L₃ x.1.2.2)
+      fun x => r (axisEquiv L₁ x.val.1) (axisEquiv L₂ x.val.2.1) (axisEquiv L₃ x.val.2.2)
     have hext : extendCheck L₁ L₂ L₃ c = r := by
       funext i j k
       obtain ⟨a, rfl⟩ := (axisEquiv L₁).surjective i

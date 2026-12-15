@@ -60,7 +60,7 @@ theorem siteAcc_succ_iff_of_flipIn (hC : C.frag.WellFormed) (d : ℕ)
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
     (hfirst : G.ec.order.Pairwise fun e e' => R.sel e' → R.sel e)
     (hec : ∀ s (φ : {e // R.sel e} → Symp (G.B ⊕ G.EAnc) F2),
-      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.1).support) →
+      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.val).support) →
       R.ecAccRec (s + (G.selAnc R.sel hanc).flip fun a => Symp.comap Sum.inr (φ a)) =
         R.ecAcc φ)
     (X : (G.compile^[d + 1] (G.compile C)).Loc → Symp (G.compile^[d + 1] (G.compile C)).Q F2)
@@ -95,7 +95,7 @@ theorem siteAcc_iff_of_flipIn (hC : C.frag.WellFormed) (d d' : ℕ)
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
     (hfirst : G.ec.order.Pairwise fun e e' => R.sel e' → R.sel e)
     (hec : ∀ s (φ : {e // R.sel e} → Symp (G.B ⊕ G.EAnc) F2),
-      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.1).support) →
+      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.val).support) →
       R.ecAccRec (s + (G.selAnc R.sel hanc).flip fun a => Symp.comap Sum.inr (φ a)) =
         R.ecAcc φ)
     (X : (G.compile^[d + 1] (G.compile C)).Loc → Symp (G.compile^[d + 1] (G.compile C)).Q F2)

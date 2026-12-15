@@ -109,7 +109,7 @@ noncomputable def mulVecPermNZ (M : Matrix (Fin (m + 2)) (Fin (m + 2)) (ZMod 2))
   (mulVecPerm M hM).subtypePerm (mulVec_ne_zero_iff M hM)
 
 @[simp] theorem mulVecPermNZ_apply (M : Matrix (Fin (m + 2)) (Fin (m + 2)) (ZMod 2))
-    (hM : M.det ≠ 0) (v : PuncturedPoint m) : (mulVecPermNZ M hM v).1 = M *ᵥ v.1 :=
+    (hM : M.det ≠ 0) (v : PuncturedPoint m) : (mulVecPermNZ M hM v).val = M *ᵥ v.val :=
   rfl
 
 /-- A linear map of `F₂^D` restricted to points that it keeps nonzero preserves the punctured
@@ -117,7 +117,7 @@ Reed–Muller code `R*(r, D)` (arXiv:2601.20927, eq. `RM_affine_automorphism` an
 [MacWilliams–Sloane, Ch. 13, Thm. 24] as cited in the proof of Thm. *Punctured hypercube codes
 are phantom*). -/
 theorem comp_mem_puncturedReedMuller (N : Matrix (Fin (m + 2)) (Fin (m + 2)) (ZMod 2))
-    (g : PuncturedPoint m → PuncturedPoint m) (hg : ∀ v, (g v).1 = N *ᵥ v.1) {r : ℕ}
+    (g : PuncturedPoint m → PuncturedPoint m) (hg : ∀ v, (g v).val = N *ᵥ v.val) {r : ℕ}
     {v : PuncturedPoint m → ZMod 2} (hv : v ∈ puncturedReedMuller r (m + 2)) :
     v ∘ g ∈ puncturedReedMuller r (m + 2) := by
   obtain ⟨f, hf, rfl⟩ := LinearCode.mem_restrict.1 hv
@@ -186,7 +186,8 @@ def zPoint₂ (j : Fin (m + 2)) : PuncturedPoint m :=
 /-- The coordinate functions read `δ_ij` off the difference of the two points:
 `(e_o)_i + (e_o + e_j)_i = (e_j)_i`. -/
 theorem zPoint_add (j i : Fin (m + 2)) :
-    (zPoint₁ j).1 i + (zPoint₂ j).1 i = (Pi.single j (1 : ZMod 2) : Fin (m + 2) → ZMod 2) i := by
+    (zPoint₁ j).val i + (zPoint₂ j).val i =
+      (Pi.single j (1 : ZMod 2) : Fin (m + 2) → ZMod 2) i := by
   simp only [zPoint₁, zPoint₂, Pi.add_apply]
   rw [← add_assoc, CharTwo.add_self_eq_zero, zero_add]
 
@@ -218,7 +219,7 @@ def puncturedHypercubeBasis : LogicalBasis (puncturedHypercubeCode m) (Fin (m + 
     (fun l j => by
       rw [add_dotProduct, single_dotProduct, single_dotProduct, one_mul, one_mul,
         puncturedMonomial_singleton]
-      change (zPoint₁ l).1 j + (zPoint₂ l).1 j = _
+      change (zPoint₁ l).val j + (zPoint₂ l).val j = _
       rw [zPoint_add, Pi.single_apply]
       simp only [eq_comm])
     (by rw [Fintype.card_fin, numLogical_puncturedHypercubeCode])
@@ -236,7 +237,7 @@ theorem permXMatrix_puncturedHypercubeBasis (M : Matrix (Fin (m + 2)) (Fin (m + 
   rw [add_dotProduct, single_dotProduct, single_dotProduct, one_mul, one_mul]
   simp only [Function.comp_apply, puncturedMonomial_singleton, mulVecPermNZ_apply]
   rw [← Pi.add_apply (M *ᵥ _), ← mulVec_add]
-  have hsum : (zPoint₁ j).1 + (zPoint₂ j).1 = Pi.single j 1 := funext (zPoint_add j)
+  have hsum : (zPoint₁ j).val + (zPoint₂ j).val = Pi.single j 1 := funext (zPoint_add j)
   rw [hsum, mulVec_single_one]
   rfl
 

@@ -151,9 +151,9 @@ theorem card_incident_le_marks (hL : 2 ≤ L) (v : Detector L T) (P : Incident h
   classical
   obtain ⟨tag, inj, h⟩ := exists_injective_mark hL v
   let enc (e : {e // P e}) : {m // m ∈ (marks.filter fun m => Q m).toFinset} :=
-    ⟨tag e.1, List.mem_toFinset.mpr (List.mem_filter.mpr ⟨(h e.1).1, by
-      obtain ⟨f, hf⟩ := (h e.1).2
-      simpa using hPQ e.1 e.2 f (tag e.1) hf⟩)⟩
+    ⟨tag e.val, List.mem_toFinset.mpr (List.mem_filter.mpr ⟨(h e.val).1, by
+      obtain ⟨f, hf⟩ := (h e.val).2
+      simpa using hPQ e.val e.property f (tag e.val) hf⟩)⟩
   calc Nat.card {e // P e}
       ≤ Nat.card {m // m ∈ (marks.filter fun m => Q m).toFinset} :=
         Nat.card_le_card_of_injective enc fun a b eq =>

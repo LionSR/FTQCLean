@@ -87,7 +87,7 @@ theorem pqw_le_of_mem_minorityStrings {M : Finset (Fin n)} {S : Fin n → Fin 4}
   refine le_trans ?_ (le_of_eq (show #(M ×ˢ (univ : Finset (Fin n))) = #M * n by
     rw [card_product, card_univ, Fintype.card_fin]))
   refine card_le_card_of_injOn
-    (fun p => if p.1.1 ∈ M then (p.1.1, p.1.2) else (p.1.2, p.1.1)) ?_ ?_
+    (fun p => if p.val.1 ∈ M then (p.val.1, p.val.2) else (p.val.2, p.val.1)) ?_ ?_
   · intro p hp
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hp
     obtain ⟨a1, a2, a3⟩ := hp
@@ -102,8 +102,8 @@ theorem pqw_le_of_mem_minorityStrings {M : Finset (Fin n)} {S : Fin n → Fin 4}
       · exact a3 (e.trans e'.symm)
   · intro p hp q hq h
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hp hq
-    have lp := p.2
-    have lq := q.2
+    have lp := p.property
+    have lq := q.property
     have lp' := Fin.lt_def.1 lp
     have lq' := Fin.lt_def.1 lq
     simp only at h
@@ -270,7 +270,7 @@ theorem exists_two_pow_div_le_of_linear {κ : ℝ} (hκ : 0 ≤ κ) :
             have h4 : 0 ≤ 4 * κ * m := by positivity
             nlinarith
           linarith
-      _ = Real.exp (-(2 * u)) ^ ℓ := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (-(2 * u)) ^ ℓ := by rw [← Real.exp_natCast_mul]; ring_nf
       _ ≤ (1 - u) ^ ℓ := pow_le_pow_left₀ (Real.exp_pos _).le
           (exp_neg_two_mul_le_one_sub hu0 hu2) ℓ
   -- combine: `((R - 1)/2 · e^{-8κ})^m ≥ 2^m`
@@ -284,7 +284,7 @@ theorem exists_two_pow_div_le_of_linear {κ : ℝ} (hκ : 0 ≤ κ) :
     have hpos : 0 < Real.exp (-(8 * κ)) := Real.exp_pos _
     nlinarith
   have hexpm : Real.exp (-(8 * κ * m)) = Real.exp (-(8 * κ)) ^ m := by
-    rw [← Real.exp_nat_mul]; ring_nf
+    rw [← Real.exp_natCast_mul]; ring_nf
   calc (2 : ℝ) ^ m ≤ (((R : ℝ) - 1) / 2 * Real.exp (-(8 * κ))) ^ m :=
         pow_le_pow_left₀ (by norm_num) hbase m
     _ = (((R : ℝ) - 1) / 2) ^ m * Real.exp (-(8 * κ * m)) := by rw [mul_pow, hexpm]
@@ -337,7 +337,7 @@ theorem mul_pow_div_four_pow_lt_excess {K : ℝ} {a : ℕ} (hn : 16 ≤ n) (hK :
       nlinarith
     calc (1 / 3 : ℝ) ^ (8 * n) ≤ Real.exp (-1) ^ (8 * n) :=
           pow_le_pow_left₀ (by norm_num) hexp1 _
-      _ = Real.exp (-((8 * n : ℕ) : ℝ)) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (-((8 * n : ℕ) : ℝ)) := by rw [← Real.exp_natCast_mul]; ring_nf
       _ ≤ Real.exp (-(2 * (1 / (n.choose 2 : ℝ))) * ((n ^ 3 : ℕ) : ℝ)) := by
           apply Real.exp_le_exp.2
           push_cast
@@ -345,7 +345,7 @@ theorem mul_pow_div_four_pow_lt_excess {K : ℝ} {a : ℕ} (hn : 16 ≤ n) (hK :
             ring
           nlinarith
       _ = Real.exp (-(2 * (1 / (n.choose 2 : ℝ)))) ^ (n ^ 3) := by
-          rw [← Real.exp_nat_mul]; ring_nf
+          rw [← Real.exp_natCast_mul]; ring_nf
       _ ≤ (1 - 1 / (n.choose 2 : ℝ)) ^ (n ^ 3) :=
           pow_le_pow_left₀ (Real.exp_pos _).le
             (exp_neg_two_mul_le_one_sub (by positivity) hu) _
@@ -428,7 +428,7 @@ theorem pqw_le_cnt_one_of_mem {i : Fin n} {S : Fin n → Fin 4}
     · exact hb e'
     · exact hab (e.trans e'.symm)
   rw [pqw, cnt]
-  refine card_le_card_of_injOn (fun p => if p.1.1 = i then p.1.2 else p.1.1) ?_ ?_
+  refine card_le_card_of_injOn (fun p => if p.val.1 = i then p.val.2 else p.val.1) ?_ ?_
   · intro p hp
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hp ⊢
     obtain ⟨a1, a2, a3⟩ := hp
@@ -441,8 +441,8 @@ theorem pqw_le_cnt_one_of_mem {i : Fin n} {S : Fin n → Fin 4}
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hp hq
     have op := hone _ _ hp.1 hp.2.1 hp.2.2
     have oq := hone _ _ hq.1 hq.2.1 hq.2.2
-    have lp := Fin.lt_def.1 p.2
-    have lq := Fin.lt_def.1 q.2
+    have lp := Fin.lt_def.1 p.property
+    have lq := Fin.lt_def.1 q.property
     simp only at h
     rw [Fin.ext_iff] at op oq
     split_ifs at h with h1 h2 h2 <;> rw [Fin.ext_iff] at h h1 h2 <;>
@@ -530,7 +530,7 @@ theorem three_sub_add_le_two_pow_mul_avgCollisionSparse (hn : 5 ≤ n) (ℓ : �
       have : (pqw S : ℝ) ≤ n := by exact_mod_cast hp.trans hcn
       nlinarith
     calc w ^ cnt 1 S = Real.exp (-(2 * ((cnt 1 S : ℕ) : ℝ) / n.choose 2) * ℓ) := by
-          rw [hw, ← Real.exp_nat_mul]; ring_nf
+          rw [hw, ← Real.exp_natCast_mul]; ring_nf
       _ ≤ Real.exp (-(2 * ((pqw S : ℕ) : ℝ) / n.choose 2) * ℓ) := by
           apply Real.exp_le_exp.2
           have : ((pqw S : ℕ) : ℝ) ≤ (cnt 1 S : ℕ) := by exact_mod_cast hp
@@ -539,7 +539,7 @@ theorem three_sub_add_le_two_pow_mul_avgCollisionSparse (hn : 5 ≤ n) (ℓ : �
             div_le_div_of_nonneg_right (by linarith) hCpos.le
           nlinarith
       _ = Real.exp (-(2 * ((pqw S : ℝ) / n.choose 2))) ^ ℓ := by
-          rw [← Real.exp_nat_mul]; ring_nf
+          rw [← Real.exp_natCast_mul]; ring_nf
       _ ≤ f S := pow_le_pow_left₀ (Real.exp_pos _).le
           (exp_neg_two_mul_le_one_sub (by positivity) hu) ℓ
   -- disjointness
@@ -592,10 +592,10 @@ theorem three_sub_add_le_two_pow_mul_avgCollisionSparse (hn : 5 ≤ n) (ℓ : �
       _ ≤ ∑ S, f S := sum_le_sum_of_subset_of_nonneg (subset_univ _) fun S _ _ => hf0 S
   -- `(1 + w)^{n-1} ≥ 2^{n-1} e^{-2ℓ/n}`
   set v := Real.exp (-(ℓ / (n.choose 2 : ℝ))) with hv
-  have hwv : w = v ^ 2 := by rw [hw, hv, ← Real.exp_nat_mul]; ring_nf
+  have hwv : w = v ^ 2 := by rw [hw, hv, ← Real.exp_natCast_mul]; ring_nf
   have h1w : 2 * v ≤ 1 + w := by rw [hwv]; nlinarith [sq_nonneg (v - 1)]
   have hvpow : v ^ (n - 1) = Real.exp (-(2 * ℓ / n)) := by
-    rw [hv, ← Real.exp_nat_mul]
+    rw [hv, ← Real.exp_natCast_mul]
     congr 1
     rw [hC, Nat.cast_sub (by omega : 1 ≤ n)]
     have hn1 : (n : ℝ) - 1 ≠ 0 := by linarith

@@ -134,7 +134,7 @@ theorem chebD_apply_of_recurrence {G : Type*} [AddCommGroup G] (ψ : Module.End 
     | 0, _ => simp [add_self_eq_zero]
     | 1, _ => simpa using (hu j).symm
     | n + 2, ih =>
-      rw [chebD_add_two, LinearMap.add_apply, Module.End.mul_apply, ih (n + 1) (by omega),
+      rw [chebD_add_two, LinearMap.add_apply, mul_apply_eq_comp, ih (n + 1) (by omega),
         ih n (by omega), map_add]
       have h1 := hu (j + (n + 1) • e)
       have h2 := hu (j - (n + 1) • e)
@@ -243,7 +243,7 @@ theorem chebD_seqOf (ψ : Module.End F2 M) (a b : M) (n : ℕ) :
     | n + 2, ih =>
       intro k hk
       obtain ⟨m, rfl⟩ : ∃ m, k = m + n + 2 := ⟨k - n - 2, by omega⟩
-      rw [chebD_add_two, LinearMap.add_apply, Module.End.mul_apply,
+      rw [chebD_add_two, LinearMap.add_apply, mul_apply_eq_comp,
         ih (n + 1) (by omega) _ (by omega), ih n (by omega) _ (by omega), map_add]
       have e1 : seqOf ψ a b (m + n + 2 + (n + 2)) =
           ψ (seqOf ψ a b (m + n + 2 + (n + 1))) + seqOf ψ a b (m + n + 2 + n) := by
@@ -315,8 +315,8 @@ theorem exists_mem_perSol {L : ℕ} [NeZero L] {ψ : Module.End F2 M} {W : Submo
     intro w hw
     refine ⟨hW w hw.1, ?_⟩
     change ψ w ∈ LinearMap.ker (chebD ψ L)
-    rw [LinearMap.mem_ker, ← Module.End.mul_apply, ← (commute_chebD ψ L).eq,
-      Module.End.mul_apply, LinearMap.mem_ker.mp hw.2, map_zero]
+    rw [LinearMap.mem_ker, ← mul_apply_eq_comp, ← (commute_chebD ψ L).eq,
+      mul_apply_eq_comp, LinearMap.mem_ker.mp hw.2, map_zero]
   set v := seqOf ψ a b
   have hv : ∀ k, v k ∈ N := seqOf_mem hN ha hb
   have hper : ∀ k, v (k + 2 * L) = v k := by
@@ -364,7 +364,7 @@ theorem finrank_perSol (L : ℕ) [NeZero L] (ψ : Module.End F2 M) (W : Submodul
   have : NeZero (2 * L) := ⟨by omega⟩
   set N := W ⊓ LinearMap.ker (chebD ψ L)
   have hmem : ∀ r : perSol (2 * L) ψ W, ∀ j, (r : ZMod (2 * L) → M) j ∈ N := fun r j =>
-    ⟨r.2.1 j, LinearMap.mem_ker.mpr (chebD_apply_eq_zero_of_mem_perSol r.2 j)⟩
+    ⟨r.property.1 j, LinearMap.mem_ker.mpr (chebD_apply_eq_zero_of_mem_perSol r.property j)⟩
   let Φ : perSol (2 * L) ψ W →ₗ[F2] N × N :=
     { toFun := fun r => (⟨(r : ZMod (2 * L) → M) 0, hmem r 0⟩, ⟨(r : ZMod (2 * L) → M) 1,
         hmem r 1⟩)
@@ -375,7 +375,7 @@ theorem finrank_perSol (L : ℕ) [NeZero L] (ψ : Module.End F2 M) (W : Submodul
     intro r hr
     have h0 := congrArg (fun p => ((p.1 : N) : M)) hr
     have h1 := congrArg (fun p => ((p.2 : N) : M)) hr
-    exact Subtype.ext (eq_zero_of_mem_perSol r.2 h0 h1)
+    exact Subtype.ext (eq_zero_of_mem_perSol r.property h0 h1)
   have hsurj : Function.Surjective Φ := by
     rintro ⟨⟨a, ha⟩, ⟨b, hb⟩⟩
     obtain ⟨r, hr, h0, h1⟩ := exists_mem_perSol hW ha hb
@@ -573,8 +573,8 @@ theorem finrank_torusSol (L₁ L₂ L₃ : ℕ) [NeZero L₁] [NeZero L₂] [NeZ
       shiftSum (1 : ZMod (2 * L₃)) w ∈
         LinearMap.ker (chebD (shiftSum (1 : ZMod (2 * L₃))) L₁) := by
     intro w hw
-    rw [LinearMap.mem_ker, ← Module.End.mul_apply, ← (commute_chebD _ L₁).eq,
-      Module.End.mul_apply, LinearMap.mem_ker.mp hw, map_zero]
+    rw [LinearMap.mem_ker, ← mul_apply_eq_comp, ← (commute_chebD _ L₁).eq,
+      mul_apply_eq_comp, LinearMap.mem_ker.mp hw, map_zero]
   rw [torusSol, finrank_perSol L₁ _ _ hY, planeSol_inf_ker, finrank_perSol L₂ _ _ hZ,
     ker_chebD_inf_ker_chebD, finrank_perFun (2 * L₃) _ (Nat.mul_dvd_mul_left 2
       (Nat.gcd_dvd_right _ _)) (by

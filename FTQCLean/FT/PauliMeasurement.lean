@@ -79,7 +79,7 @@ theorem ancillaBranch_measure (H : Matrix n n ℂ) (M : n → Matrix m m ℂ) (�
   funext s
   simp only [ancillaBranch, ← mulVec_mulVec, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   simp only [mulVec, dotProduct, kronecker_apply, blockDiagonal_apply, Fintype.sum_prod_type,
-    one_apply, vecKronecker, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
+    Matrix.one_apply, vecKronecker, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
     ite_true]
   rw [Fintype.sum_eq_single s (fun x hx => by simp [Ne.symm hx])]
   simp only [ite_true, Finset.mul_sum]

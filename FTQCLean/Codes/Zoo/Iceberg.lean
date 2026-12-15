@@ -152,7 +152,7 @@ theorem notMem_dual_of_hammingNorm_eq_one {x : Fin (2 * m) → F2} (hw : hamming
 theorem xDistance_css (hm : 2 ≤ m) : (css m).xDistance = 2 := by
   refine le_antisymm ?_ ?_
   · have hle := iInf_le (fun x : {x : Fin (2 * m) → F2 // x ∈ (css m).C_Z.dual ∧
-      x ∉ (css m).C_X} => (hammingNorm x.1 : ℕ∞))
+      x ∉ (css m).C_X} => (hammingNorm x.val : ℕ∞))
       ⟨logicalVec hm, logicalVec_mem_dual hm, logicalVec_notMem hm⟩
     exact hle.trans (by exact_mod_cast hammingNorm_logicalVec_le hm)
   · refine (CSSCode.le_xDistance_iff (d := 2)).2 fun x hx hw => ?_

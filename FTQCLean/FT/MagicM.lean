@@ -260,7 +260,7 @@ noncomputable def vGate : Matrix F2 F2 ℂ := omegaBar • (sGate * Matrix.pauli
 theorem vGate_eq_single : vGate = Matrix.single 0 1 omegaBar + Matrix.single 1 0 omega := by
   ext a b
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
-    simp [vGate, sGate, Matrix.pauliX, mul_apply, show (1 + 1 : F2) = 0 from rfl,
+    simp [vGate, sGate, Matrix.pauliX, Matrix.mul_apply, show (1 + 1 : F2) = 0 from rfl,
       show (1 : F2).val = 1 from rfl, show (0 : F2) ≠ 1 by decide, omegaBar_mul_I]
 
 private theorem vGate_apply (a b : F2) :
@@ -290,7 +290,7 @@ theorem star_magicM_dotProduct : star magicM ⬝ᵥ magicM = 1 := by
 /-- **`V² = I`** (Trivedi, NAT3045 (2026), Part 3, §2.3). -/
 theorem vGate_mul_self : vGate * vGate = 1 := by
   ext a b
-  simp only [mul_apply, F2.sum_univ_two, vGate_apply, one_apply]
+  simp only [Matrix.mul_apply, F2.sum_univ_two, vGate_apply, Matrix.one_apply]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [show (0 : F2) ≠ 1 by decide]
 
@@ -307,7 +307,7 @@ theorem vGate_eq_pauliX_add_pauliY :
   ext a b
   rw [vGate_apply]
   simp only [Matrix.pauliX, Matrix.pauliY, Matrix.pauliZ, Matrix.smul_apply, Matrix.add_apply,
-    mul_apply, F2.sum_univ_two, of_apply, diagonal_apply, smul_eq_mul]
+    Matrix.mul_apply, F2.sum_univ_two, of_apply, diagonal_apply, smul_eq_mul]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp [show (1 + 1 : F2) = 0 from rfl, show (0 : F2) ≠ 1 by decide, omega_eq,
       omegaBar_eq]
@@ -319,8 +319,8 @@ theorem half_one_add_vGate : (2 : ℂ)⁻¹ • (1 + vGate) = vecMulVec magicM (
   have h2 : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ :=
     Complex.invSqrtTwo_mul_self
   ext a b
-  simp only [Matrix.smul_apply, Matrix.add_apply, vGate_apply, one_apply, vecMulVec, of_apply,
-    Pi.star_apply, magicM, star_mul', star_inv₀, Complex.star_def, Complex.conj_ofReal,
+  simp only [Matrix.smul_apply, Matrix.add_apply, vGate_apply, Matrix.one_apply, vecMulVec,
+    of_apply, Pi.star_apply, magicM, star_mul', star_inv₀, Complex.star_def, Complex.conj_ofReal,
     smul_eq_mul, map_pow, conj_omega]
   rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
     simp only [one_ne_zero, zero_ne_one, ↓reduceIte, and_self, and_false, and_true, zero_add,

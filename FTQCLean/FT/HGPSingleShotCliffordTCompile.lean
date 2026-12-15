@@ -146,13 +146,13 @@ theorem pairTensor_ctPairState_apply (q₀ : K) {Npd : ℕ} (inp : Fin (2 * Npd)
         fun j => cssRho (pairInCode inp j) := by
       funext j
       have hj : ¬ Npd ≤ (j : ℕ) := by
-        have := j.2
+        have := j.isLt
         simp only [tCount, add_zero] at this
         omega
       rw [ctPairState, ite_eq_right hj]
       congr 2
       funext i
-      rw [ctInp, dite_eq_left (by have := i.2; simp only [tCount, add_zero] at this; omega)]
+      rw [ctInp, dite_eq_left (by have := i.isLt; simp only [tCount, add_zero] at this; omega)]
       rfl
     rw [h1]
     exact congrFun (congrFun (pairTensor_cssRho_pairInCode inp) u) v

@@ -221,7 +221,7 @@ noncomputable def ofCSS (V : LinearCode F2 (Qb κ ι ⊕ Qb κ ι)) : PairPrep H
   h0 v hv := Submodule.mem_map.2 ⟨_, mem_cssPhase.2 (cssState_mem V v hv), rfl⟩
   fix := by
     rintro _ ⟨q, hq, rfl⟩
-    rw [LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    rw [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
     exact mem_stateStab_cssRho hq
   scaf := V
 
@@ -360,7 +360,7 @@ noncomputable def ofGates (gs : List (EncGate (cssLogPiv (hgpEngineCode H))))
   Sp := (AddSubgroup.toZModSubmodule 2 (stateStab (cssPairRho (hgpEngineCode H) gs))).comap
     pairSymp.symm.toLinearMap
   h0 v hv := by
-    rw [Submodule.mem_comap, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
       AddSubgroup.mem_toZModSubmodule]
     exact encGateState_mem_stateStab _ _ _ (netSplit_cssPair _).sub hv
   fix _ hv := hv

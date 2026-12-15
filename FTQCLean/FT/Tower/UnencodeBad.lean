@@ -88,7 +88,7 @@ instance (f : Finset Ω₁) : DecidablePred (PairDisj (Ω₂ := Ω₂) f) := fun
 `2508.08246v2`, Definition 2.7, restricted to disjoint inner members). -/
 def compDisj (F : BadFamily Ω₁) (G : Ω₁ → BadFamily Ω₂) : BadFamily Ω₂ :=
   F.biUnion fun f => ((f.pi G).filter (PairDisj f)).image
-    fun c => f.attach.biUnion fun i => c i.1 i.2
+    fun c => f.attach.biUnion fun i => c i.val i.property
 
 theorem mem_compDisj_of {F : BadFamily Ω₁} {G : Ω₁ → BadFamily Ω₂} {f : Finset Ω₁} (hf : f ∈ F)
     {c : Ω₁ → Finset Ω₂} (hc : ∀ i ∈ f, c i ∈ G i)
@@ -109,19 +109,20 @@ theorem enumerator_compDisj_le (F : BadFamily Ω₁) (G : Ω₁ → BadFamily Ω
     fun _ => prod_nonneg fun j _ => hp j
   unfold enumerator compDisj
   calc ∑ h ∈ F.biUnion (fun f => ((f.pi G).filter (PairDisj f)).image
-          fun c => f.attach.biUnion fun i => c i.1 i.2), ∏ j ∈ h, p j
+          fun c => f.attach.biUnion fun i => c i.val i.property), ∏ j ∈ h, p j
       ≤ ∑ f ∈ F, ∑ h ∈ ((f.pi G).filter (PairDisj f)).image
-          (fun c => f.attach.biUnion fun i => c i.1 i.2), ∏ j ∈ h, p j :=
+          (fun c => f.attach.biUnion fun i => c i.val i.property), ∏ j ∈ h, p j :=
         sum_biUnion_le_sum_of_nonneg F _ _ hprod_nonneg
     _ ≤ ∑ f ∈ F, ∑ c ∈ (f.pi G).filter (PairDisj f),
-          ∏ j ∈ f.attach.biUnion (fun i => c i.1 i.2), p j :=
+          ∏ j ∈ f.attach.biUnion (fun i => c i.val i.property), p j :=
         sum_le_sum fun f _ => sum_image_le_of_nonneg fun h _ => hprod_nonneg h
-    _ = ∑ f ∈ F, ∑ c ∈ (f.pi G).filter (PairDisj f), ∏ i ∈ f.attach, ∏ j ∈ c i.1 i.2, p j := by
+    _ = ∑ f ∈ F, ∑ c ∈ (f.pi G).filter (PairDisj f),
+        ∏ i ∈ f.attach, ∏ j ∈ c i.val i.property, p j := by
         refine sum_congr rfl fun f _ => sum_congr rfl fun c hc => ?_
         rw [prod_biUnion]
         intro i₁ _ i₂ _ hne
         exact (mem_filter.1 hc).2 _ _ _ _ fun h => hne (Subtype.ext h)
-    _ ≤ ∑ f ∈ F, ∑ c ∈ f.pi G, ∏ i ∈ f.attach, ∏ j ∈ c i.1 i.2, p j :=
+    _ ≤ ∑ f ∈ F, ∑ c ∈ f.pi G, ∏ i ∈ f.attach, ∏ j ∈ c i.val i.property, p j :=
         sum_le_sum fun f _ => sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
           fun c _ _ => prod_nonneg fun i _ => hprod_nonneg _
     _ = ∑ f ∈ F, ∏ i ∈ f, ∑ g ∈ G i, ∏ j ∈ g, p j :=

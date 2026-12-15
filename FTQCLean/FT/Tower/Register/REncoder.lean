@@ -115,13 +115,13 @@ theorem rencV_isometry (hL : ∀ x, lword L x ∈ C.C_X → x = 0) : (rencV C L)
       · have hw : w ≠ w' := fun e => h2 (e ▸ h1)
         simp [h1, h2, hw]
     · simp [h1]
-  simp only [mul_apply, conjTranspose_apply, key]
+  simp only [Matrix.mul_apply, conjTranspose_apply, key]
   rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
   by_cases hw : w = w'
   · subst hw
-    simp only [and_true, card_rcoset, star_encNorm_mul, one_apply_eq]
+    simp only [and_true, card_rcoset, star_encNorm_mul, Matrix.one_apply_eq]
     exact mul_inv_cancel₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne')
-  · simp [hw, one_apply_ne hw]
+  · simp [hw, Matrix.one_apply_ne hw]
 
 /-- **The register encoders are isometries**: `(P_f V)ᴴ (P_f V) = 1`. -/
 theorem renc_isometry (hL : ∀ x, lword L x ∈ C.C_X → x = 0) (f : Symp B F2) :

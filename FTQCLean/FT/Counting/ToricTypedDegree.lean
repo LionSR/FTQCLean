@@ -139,9 +139,9 @@ theorem typed_degree_filter_le (s : Sector) (hL : 2 ≤ L) (v : Detector L T) (k
   rw [h, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
   refine le_trans ?_ (typed_degree_le hL v k)
   refine Nat.card_le_card_of_injective
-    (fun a => ⟨⟨a.1, a.2.1⟩, a.2.2⟩) fun a b eq => ?_
+    (fun a => ⟨⟨a.val, a.property.1⟩, a.property.2⟩) fun a b eq => ?_
   exact Subtype.ext (congrArg (fun x : {e : Incident hL v // slotKind e.val.1.val.2 = k} =>
-    x.1.1) eq)
+    x.val.val) eq)
 
 /-! ### The threshold with explicit typed counts -/
 

@@ -270,7 +270,7 @@ theorem vec_gIn0R_mul_zero (hL : ∀ x, lword L x ∈ C.C_X → x = 0) (k : Kind
       ∏ p : Fin k.arity, (if (fun a => x (p, a)) = 0 then encNorm C else 0) := fun x => by
     simp only [colCurry, regEncLoc, Pi.zero_apply, implies_true, ↓reduceIte, one_mul, renc_zero]
     exact Finset.prod_congr rfl fun p _ => rencV_zero hL _
-  rw [mul_apply, Finset.sum_eq_single 0]
+  rw [Matrix.mul_apply, Finset.sum_eq_single 0]
   · rw [hrow]
     congr 1
     calc _ = ∏ _p : Fin k.arity, encNorm C := Finset.prod_congr rfl fun p _ => ite_eq_left rfl
@@ -480,7 +480,7 @@ theorem mOutR_apply {B A : Type} [Fintype B] [DecidableEq B] [Fintype A] [Decida
       exact Fin.ext (by have := i.isLt; change i.val < 1 at this; change i.val = 0; omega)
   let _ : Unique (Fin k.arity) := ⟨⟨⟨0, k.arity_pos⟩⟩, h1⟩
   set p0 : Fin k.arity := ⟨0, k.arity_pos⟩
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   by_cases hx : x = 0
   · subst hx
     rw [ite_eq_left rfl]

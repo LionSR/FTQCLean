@@ -113,7 +113,7 @@ vanishes on the `r₀ × r₀` block (arXiv:2308.08648, SI § *Parallel teleport
 only in the `j`-th column"). -/
 theorem hgpCanonicalX_support (hA : (LinearCode.ofCheck A).IsInfoSet I) (q : I × I)
     (x : (n × n) ⊕ (r × r)) (hx : hgpCanonicalX hA hA q x ≠ 0) :
-    ∃ p : n × n, x = Sum.inl p ∧ p.1 = q.1.1 := by
+    ∃ p : n × n, x = Sum.inl p ∧ p.1 = q.1.val := by
   rcases x with p | p
   · refine ⟨p, rfl, ?_⟩
     by_contra h

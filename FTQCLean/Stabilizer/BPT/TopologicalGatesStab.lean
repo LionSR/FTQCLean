@@ -58,9 +58,9 @@ variable {ι lam : Type*} [Fintype ι] [DecidableEq ι] [Fintype lam] [Decidable
 theorem LogicalFrame.toMatrix_mul_encoderMatrix_of_mem (L : S.LogicalFrame lam)
     (z : L.ZeroState) {N : Pauli ι} (hN : N ∈ S) :
     toMatrix N * L.encoderMatrix z = L.encoderMatrix z := by
-  apply Matrix.toLin'.injective
+  apply Matrix.mulVecLin_injective
   refine LinearMap.ext fun ψ => ?_
-  simp only [Matrix.toLin'_apply, ← Matrix.mulVec_mulVec]
+  simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec]
   have hmem : L.encoderMatrix z *ᵥ ψ ∈ S.codeSpace :=
     L.range_encoderMatrix z ▸ LinearMap.mem_range_self (L.encoderMatrix z).mulVecLin ψ
   exact hmem N hN

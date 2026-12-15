@@ -188,11 +188,11 @@ theorem pushforward_readFin_adaptRule (hBd : 0 < 2 * Np)
       (cssLogPiv (hgpEngineCode H) → F2)) → Fin (2 * Np) → Bool) :
     pushforward (readFin hB Pr.rounds) (fun o => ppPush (sigmaTensor ρ) (fun x z =>
       fun m : finData hB Pr.rounds =>
-        LogicalCSS.selPair (adaptRule hB Pr.rounds χ d.finalBasis o m.1.2)
+        LogicalCSS.selPair (adaptRule hB Pr.rounds χ d.finalBasis o m.val.2)
           ((Pr.physSpec hinj d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
             TeleChain.linkXZ
             (fun k => cliffLogAct H (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)))
-            (bitPairVec x z) m.1.2)) o) =
+            (bitPairVec x z) m.val.2)) o) =
       adaptBorn (cliffWord Cl * pairTensor σin * (cliffWord Cl)ᴴ) χ := by
   funext y
   have hb := congrFun (pushforward_readFin_cliffProtocolOn hB hBd Cl σin Pr ρ hρg hρin hframe

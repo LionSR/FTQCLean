@@ -115,7 +115,7 @@ theorem measProj_Z_zero {V : Type} [Fintype V] [DecidableEq V] (q : V) :
 theorem mul_placeAt_freshProj_zero {V : Type} [Fintype V] [DecidableEq V] (j : V)
     (M : Matrix (V → F2) (V → F2) ℂ) :
     (M * ManyBody.placeAt (X := fun _ : V => F2) j freshProj) 0 0 = M 0 0 := by
-  rw [mul_apply, Finset.sum_eq_single 0]
+  rw [Matrix.mul_apply, Finset.sum_eq_single 0]
   · rw [ManyBody.placeAt_apply, ite_eq_left (fun _ _ => rfl)]
     simp [freshProj]
   · intro x _ hx
@@ -162,7 +162,7 @@ theorem vec_mul_right (A : Matrix (Q → F2) (R → F2) ℂ) (M : Matrix (R → 
     vec (A * M) = ManyBody.placeAlong (X := fun _ : Q ⊕ R => F2) Function.Embedding.inr Mᵀ *ᵥ
       vec A := by
   funext z
-  simp only [vec, mul_apply, mulVec, dotProduct, ManyBody.placeAlong_apply, transpose_apply]
+  simp only [vec, Matrix.mul_apply, mulVec, dotProduct, ManyBody.placeAlong_apply, transpose_apply]
   rw [← (Equiv.sumArrowEquivProdArrow Q R F2).symm.sum_comp, Fintype.sum_prod_type]
   rw [Finset.sum_eq_single (fun q => z (.inl q))]
   · refine sum_congr rfl fun x _ => ?_

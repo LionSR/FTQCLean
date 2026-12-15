@@ -271,7 +271,7 @@ theorem mulVec_extendInternal [DecidableEq ι] (P : DistProblem Con Obs ι) (S :
   rw [mulVec, dotProduct, ← Finset.sum_subset (Finset.subset_univ (P.internal S))
     (fun j _ hj => by simp [extendInternal, hj]), ← Finset.sum_attach, Finset.univ_eq_attach]
   refine Finset.sum_congr rfl fun j _ => ?_
-  simp [extendInternal, j.2]
+  simp [extendInternal, j.property]
 
 /-- **Algorithm 1 of arXiv:2403.03272v2**: a cluster is satisfiable iff the `F₂` system
 `H_S E_{S̄} = σ_S` has a solution. -/
@@ -282,7 +282,7 @@ theorem isSatisfiable_iff_exists_mulVec (P : DistProblem Con Obs ι) (σ : Con �
   constructor
   · rintro ⟨E, hE, hσ⟩
     refine ⟨fun j => E j, funext fun i => ?_⟩
-    rw [← hσ i i.2]
+    rw [← hσ i i.property]
     have hE' : E = P.extendInternal S (fun j => E j) := by
       funext j
       by_cases hj : j ∈ P.internal S

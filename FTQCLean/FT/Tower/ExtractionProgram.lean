@@ -485,7 +485,7 @@ theorem prepFirst_of_forall {S : Set R} {P : List (L × Op R)}
 theorem mem_progUpTo_of_mem_layer {n : ℕ} {j : Fin S₀} (hj : (j : ℕ) < n) {x : L × Op R}
     (hx : x ∈ layer H τ lab W j) : x ∈ progUpTo H τ lab W n := by
   simp only [progUpTo, List.mem_flatMap, List.mem_range]
-  exact ⟨j, hj, by simpa [j.2] using hx⟩
+  exact ⟨j, hj, by simpa [j.isLt] using hx⟩
 
 /-- **The slot prepares before use**: once its data qubits are prepared, every `CNOT` and every
 measurement of the slot acts on prepared qubits (the ancillas being prepared at step `0`). -/

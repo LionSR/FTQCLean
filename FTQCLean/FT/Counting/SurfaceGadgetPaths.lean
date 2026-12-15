@@ -63,7 +63,7 @@ variable {Loc Ω : Type*} [DecidableEq Loc] {path : Ω → Finset Loc}
 /-- The location sets obtained by choosing one source of each label of `U`. -/
 def choiceSets {S : Type*} [DecidableEq S] (src : S → Finset Loc) (U : Finset S) :
     Finset (Finset Loc) :=
-  (U.pi src).image fun σ => U.attach.image fun s => σ s.1 s.2
+  (U.pi src).image fun σ => U.attach.image fun s => σ s.val s.property
 
 theorem card_choiceSets_le {S : Type*} [DecidableEq S] (src : S → Finset Loc) {k : ℕ}
     (hk : ∀ s, (src s).card ≤ k) (U : Finset S) : (choiceSets src U).card ≤ k ^ U.card := by
@@ -80,10 +80,10 @@ theorem card_le_mul_card_of_mem_choiceSets {S : Type*} [Fintype S] [DecidableEq 
   obtain ⟨σ, hσ, rfl⟩ := mem_image.mp hK
   rw [← card_attach (s := U)]
   refine card_le_mul_card_image _ m fun l _ => ?_
-  calc #(U.attach.filter fun s => σ s.1 s.2 = l) ≤ #(univ.filter fun s => l ∈ src s) := by
+  calc #(U.attach.filter fun s => σ s.val s.property = l) ≤ #(univ.filter fun s => l ∈ src s) := by
         refine card_le_card_of_injOn Subtype.val (fun s hs => ?_) Subtype.val_injective.injOn
         have he := (mem_filter.mp hs).2
-        have hm := mem_pi.mp hσ s.1 s.2
+        have hm := mem_pi.mp hσ s.val s.property
         rw [he] at hm
         simpa using hm
     _ ≤ m := hmult l
@@ -123,17 +123,17 @@ theorem Witnessed.ofWalkSetsSources {S V : Type*} [Fintype S] [DecidableEq S] [F
     obtain ⟨σ, hσ, rfl⟩ := mem_image.mp hK
     intro l hl
     obtain ⟨s, -, rfl⟩ := mem_image.mp hl
-    exact mem_biUnion.mpr ⟨s.1, mem_univ _, mem_pi.mp hσ s.1 s.2⟩
+    exact mem_biUnion.mpr ⟨s.val, mem_univ _, mem_pi.mp hσ s.val s.property⟩
   · obtain ⟨C, walk, long, half⟩ := hE ω hω
     have hch : ∀ s ∈ C ∩ loc ω, ∃ l ∈ src s, l ∈ path ω :=
       fun s hs => hloc ω s (mem_inter.mp hs).2
-    refine ⟨(C ∩ loc ω).attach.image fun s => (hch s.1 s.2).choose,
+    refine ⟨(C ∩ loc ω).attach.image fun s => (hch s.val s.property).choose,
       mem_biUnion.mpr ⟨C ∩ loc ω, mem_filter.mpr ⟨mem_univ _, C, walk, long, inter_subset_left,
         half⟩, mem_image.mpr ⟨fun s hs => (hch s hs).choose,
           mem_pi.mpr fun s hs => (hch s hs).choose_spec.1, rfl⟩⟩, ?_⟩
     intro l hl
     obtain ⟨s, -, rfl⟩ := mem_image.mp hl
-    exact (hch s.1 s.2).choose_spec.2
+    exact (hch s.val s.property).choose_spec.2
   · have step : ∀ U ∈ H, ∑ K ∈ choiceSets src U, ∏ _l ∈ K, p ≤ q ^ U.card := by
       intro U _
       calc ∑ K ∈ choiceSets src U, ∏ _l ∈ K, p ≤ ∑ _K ∈ choiceSets src U, r ^ U.card := by

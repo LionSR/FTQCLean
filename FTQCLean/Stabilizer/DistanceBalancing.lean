@@ -358,9 +358,11 @@ theorem hammingNorm_sum_mul_le {ι κ : Type*} [Fintype ι] [Fintype κ] (f : κ
   exact Finset.mem_biUnion.2 ⟨a, Finset.mem_univ _, Finset.mem_filter.2
     ⟨Finset.mem_univ _, right_ne_zero_of_mul ha⟩⟩
 
-omit [DecidableEq R] [DecidableEq M] in
+omit [Fintype M] [DecidableEq R] [DecidableEq M] in
 /-- A matrix of full row rank has injective `vecMul`. -/
-theorem vecMul_injective_of_rank (hH : H.rank = Fintype.card R) : Function.Injective H.vecMul := by
+theorem vecMul_injective_of_rank [Finite M] (hH : H.rank = Fintype.card R) :
+    Function.Injective H.vecMul := by
+  have := Fintype.ofFinite M
   have h := LinearCode.finrank_ofCheck_add_rank Hᵀ
   rw [Matrix.rank_transpose, hH, add_eq_right, Submodule.finrank_eq_zero] at h
   intro u v huv
@@ -389,7 +391,7 @@ theorem exists_dualBasis_kernel :
     simpa using hli.rank_matrix
   have hsurj := Matrix.mulVec_surjective_iff_rank_eq_card.2 (hG.trans (Fintype.card_fin l).symm)
   choose e he using fun i : Fin l => hsurj (Pi.single i 1)
-  refine ⟨l, g, e, fun i => LinearCode.mem_ofCheck.1 (b i).2, fun v => ?_⟩
+  refine ⟨l, g, e, fun i => LinearCode.mem_ofCheck.1 (b i).property, fun v => ?_⟩
   set u := v - ∑ i, (v ⬝ᵥ g i) • e i
   have hu : u ∈ LinearCode.ofGenerator H := by
     rw [← LinearCode.dual_ofCheck, LinearCode.mem_dual]
@@ -563,7 +565,7 @@ theorem zDistance_code_le (hl : ∃ f : M → F2, H *ᵥ f = 0 ∧ f ≠ 0) :
       exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
   calc (code C H).zDistance ≤ (hammingNorm (tensorSingle (R := R) z a) : ℕ∞) :=
         iInf_le (fun x : {x // x ∈ (code C H).C_X.dual ∧ x ∉ (code C H).C_Z} =>
-          (hammingNorm x.1 : ℕ∞)) ⟨_, hmem⟩
+          (hammingNorm x.val : ℕ∞)) ⟨_, hmem⟩
     _ = hammingNorm z := by rw [hammingNorm_tensorSingle]
 
 

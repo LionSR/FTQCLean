@@ -102,11 +102,11 @@ variable {V : Type*} (G : SimpleGraph V)
 
 /-- The letters of a word on the edges of `G` that sit on the edges at the vertex `v`. -/
 def localView (v : V) : (G.edgeSet → K) →ₗ[K] (G.incidenceSet v → K) :=
-  LinearMap.funLeft K K fun e ↦ ⟨e.1, G.incidenceSet_subset v e.2⟩
+  LinearMap.funLeft K K fun e ↦ ⟨e.val, G.incidenceSet_subset v e.property⟩
 
 @[simp]
 theorem localView_apply (v : V) (x : G.edgeSet → K) (e : G.incidenceSet v) :
-    localView G v x e = x ⟨e.1, G.incidenceSet_subset v e.2⟩ :=
+    localView G v x e = x ⟨e.val, G.incidenceSet_subset v e.property⟩ :=
   rfl
 
 /-- The Tanner code of the graph `G` with local code `B v` at the vertex `v`: the words on

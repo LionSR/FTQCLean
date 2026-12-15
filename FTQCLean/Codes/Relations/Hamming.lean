@@ -82,7 +82,7 @@ Error Correction Zoo: <https://errorcorrectionzoo.org/c/hamming743> ~
 <https://errorcorrectionzoo.org/c/hamming844> -/
 theorem hamming743_eq_restrict_extendedHamming844 :
     Hamming743.code = LinearCode.restrict
-      (fun j => (ReedMuller.bookPoint 3).symm (BinaryHamming.steaneEquiv j).1)
+      (fun j => (ReedMuller.bookPoint 3).symm (BinaryHamming.steaneEquiv j).val)
       ExtendedHamming844.code := by
   rw [← ExtendedHamming844.restrict_reedMuller, restrict_restrict,
     hamming743_eq_restrict_binaryHammingCode, binaryHammingCode_eq_puncturedReedMuller 1,

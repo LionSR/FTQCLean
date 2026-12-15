@@ -331,7 +331,7 @@ theorem eq_of_mem_prog_final {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E
 
 /-- **The final read-outs come last in the engine with the pairs as inputs.** -/
 theorem pairwise_circProgJ_final :
-    E.circProgJ.Pairwise fun x y => E.labPart x.1.1 = 2 → E.labPart y.1.1 = 2 := by
+    E.circProgJ.Pairwise fun x y => E.labPart x.1.val = 2 → E.labPart y.1.val = 2 := by
   have h1 : (unfoldL E.prog).Pairwise fun x y => E.labPart x.1 = 2 → E.labPart y.1 = 2 := by
     have h := (List.pairwise_map (f := Prod.fst)
       (R := fun l l' => E.labPart l = 2 → E.labPart l' = 2)).2 E.pairwise_prog_final
@@ -340,10 +340,10 @@ theorem pairwise_circProgJ_final :
   exact (List.pairwise_pmap _).2 ((h1.filter _).imp fun h _ _ => h)
 
 /-- **The final read-outs of the engine with the pairs as inputs measure distinct qubits.** -/
-theorem circProgJ_final_meas : ∀ x ∈ E.circProgJ, ∀ y ∈ E.circProgJ, E.labPart x.1.1 = 2 →
-    E.labPart y.1.1 = 2 → x ≠ y → ∃ n n', x.2 = .meas n ∧ y.2 = .meas n' ∧ n ≠ n' := by
-  have key : ∀ x ∈ E.circProgJ, E.labPart x.1.1 = 2 → ∃ i q g,
-      x.1.1 = E.lR (Fin.last T) i q ∧ x.2 = .meas ((.inl (i, q) : Qubit B T Q CX CZ), g) := by
+theorem circProgJ_final_meas : ∀ x ∈ E.circProgJ, ∀ y ∈ E.circProgJ, E.labPart x.1.val = 2 →
+    E.labPart y.1.val = 2 → x ≠ y → ∃ n n', x.2 = .meas n ∧ y.2 = .meas n' ∧ n ≠ n' := by
+  have key : ∀ x ∈ E.circProgJ, E.labPart x.1.val = 2 → ∃ i q g,
+      x.1.val = E.lR (Fin.last T) i q ∧ x.2 = .meas ((.inl (i, q) : Qubit B T Q CX CZ), g) := by
     intro x hx h
     obtain ⟨y, hy, rfl⟩ := List.mem_pmap.1 hx
     obtain ⟨z, hz, g, rfl⟩ := mem_unfoldL (List.mem_filter.1 hy).1
@@ -370,7 +370,7 @@ theorem bornLawI_circJ_withFinal {Out : Type} [DecidableEq Out] (b : Fin B → B
     (ρ : Matrix ((E.withFinal b).Name → F2) ((E.withFinal b).Name → F2) ℂ)
     (F : (E.withFinal b).labsJ → Fault) :
     bornLawI ((E.withFinal b).circJ rdo) ρ F =
-      bornLawI (rebase (E.circJ rdo) fun l => (E.withFinal b).basis l.1) ρ F :=
+      bornLawI (rebase (E.circJ rdo) fun l => (E.withFinal b).basis l.val) ρ F :=
   rfl
 
 /-- **The Born rule of the engine with the pairs as inputs, with causally chosen final bases, is
@@ -382,13 +382,13 @@ computed with the final bases chosen on that record, sum to `Re tr ρ`, for ever
 pattern. -/
 theorem sum_adaptive_recDistI_circJ {Out : Type} (rdo : (E.Lab → Bool) → Out)
     (rule : (E.labsJ → Bool) → Fin B → Bool) (rk : Fin B → ℕ)
-    (hrule : ∀ r r' i, (∀ l : E.labsJ, E.finalRank rk l.1 ≤ rk i → r l = r' l) →
+    (hrule : ∀ r r' i, (∀ l : E.labsJ, E.finalRank rk l.val ≤ rk i → r l = r' l) →
       rule r i = rule r' i)
     (ρ : Matrix (E.Name → F2) (E.Name → F2) ℂ) (F : E.labsJ → Fault) :
-    ∑ r, recDistI (rebase (E.circJ rdo) fun l => (E.withFinal (rule r)).basis l.1) ρ F r =
+    ∑ r, recDistI (rebase (E.circJ rdo) fun l => (E.withFinal (rule r)).basis l.val) ρ F r =
       (trace ρ).re := by
-  refine sum_adaptive_recDistI_of_final (E.circJ rdo) (fun l => decide (E.labPart l.1 = 2))
-    ?_ ?_ (rk := fun l => E.finalRank rk l.1) ?_ ?_ ρ F
+  refine sum_adaptive_recDistI_of_final (E.circJ rdo) (fun l => decide (E.labPart l.val = 2))
+    ?_ ?_ (rk := fun l => E.finalRank rk l.val) ?_ ?_ ρ F
   · exact E.pairwise_circProgJ_final.imp fun h hx => decide_eq_true (h (of_decide_eq_true hx))
   · intro x hx y hy hxf hyf
     exact E.circProgJ_final_meas x hx y hy (of_decide_eq_true hxf) (of_decide_eq_true hyf)
@@ -397,7 +397,7 @@ theorem sum_adaptive_recDistI_circJ {Out : Type} (rdo : (E.Lab → Bool) → Out
     rw [he] at hl
     simp [labPart, lR] at hl
   · intro r r' s h
-    by_cases hs : ∃ i q, s.1 = E.lR (Fin.last T) i q
+    by_cases hs : ∃ i q, s.val = E.lR (Fin.last T) i q
     · obtain ⟨i, q, hs⟩ := hs
       rw [hs]
       refine (((E.withFinal (rule r)).basis_lR_last i q).trans

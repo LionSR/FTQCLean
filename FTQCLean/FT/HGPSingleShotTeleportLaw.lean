@@ -224,10 +224,10 @@ theorem tvDist_le_of_failure_le {H : Matrix κ ι F2} {ℓ : ℕ} {p ε : ℝ} (
             (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
               R =>
           fun m : fin => teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd (F0 ωr.2)
-            (c ωr.2) (fid ωr.2) (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.1)
+            (c ωr.2) (fid ωr.2) (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.val)
         fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
       (pushforward
-        (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.1)
+        (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.val)
         ν) ≤ ε := by
   set P : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
@@ -239,7 +239,7 @@ theorem tvDist_le_of_failure_le {H : Matrix κ ι F2} {ℓ : ℕ} {p ε : ℝ} (
           (towerAnc (fun k => cssState (G k).anc) (fun _ => ℓ) ω k)
           (pairRegion (towerReg (fun k => cssState (G k).anc) (fun _ => ℓ) ω k))) with hP
   rw [pushforward_snd
-    (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.1)
+    (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.val)
     (jointWeight w κ') (sum_jointWeight hw hκ1) ν]
   have hw0 : ∀ ωr : JointSampleOf (steaneTowers (fun k => cssState (G k).anc) fun _ => ℓ)
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
@@ -251,7 +251,7 @@ theorem tvDist_le_of_failure_le {H : Matrix κ ι F2} {ℓ : ℕ} {p ε : ℝ} (
   refine sum_le_sum_of_subset_of_nonneg (fun ωr hωr => ?_) fun ωr _ _ => hw0 ωr
   rw [mem_filter] at hωr ⊢
   refine ⟨mem_univ _, fun hgood => hωr.2 (funext fun m => ?_)⟩
-  exact teleOut_eq_idealOut_of_good hrd hgood _ _ _ m.2 (hfin _ m.2)
+  exact teleOut_eq_idealOut_of_good hrd hgood _ _ _ m.property (hfin _ m.property)
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -304,10 +304,10 @@ theorem TeleCSSBound.tvDist_le {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : �
             (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
               R =>
           fun m : fin => teleOut H C τX τZ decS decS₁ (fun k => (G k).frame) rd (F0 ωr.2)
-            (c ωr.2) (fid ωr.2) (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.1)
+            (c ωr.2) (fid ωr.2) (teleErrX C G ℓ effX ωr.1) (teleErrZ C G ℓ effZ ωr.1) m.val)
         fun ωr => jointWeight w κ' ωr.1 * ν ωr.2)
       (pushforward
-        (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.1)
+        (fun r => fun m : fin => idealOut C (fun k => (G k).frame) rd (F0 r) (c r) (fid r) m.val)
         ν) ≤ ε := by
   refine tvDist_le_of_failure_le C fin τX τZ decS decS₁ Λ effX effZ G w hw κ' hκ0 hκ1 ?_ ν hν
     rd hrd F0 c fid hfin

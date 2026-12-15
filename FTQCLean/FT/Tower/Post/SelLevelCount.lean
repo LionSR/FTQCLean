@@ -132,8 +132,8 @@ locations of the level `k + 1` model in the extended rectangle of `L` in the inn
 with outer indices that agree with `a` below common selected sites (Aliferis–Gottesman–Preskill,
 §7 and §9). -/
 def selCopyExRec (k : ℕ) (X : Circ Out) (y : G.SLoc R m k X) : Finset (G.SLoc R m (k + 1) X) :=
-  univ.filter fun w => G.innerEnc k X w.1.1 ∈ G.exRec (G.compile^[k] X) y.1.1 ∧
-    SelCompat G m R k X (G.innerEnc k X w.1.1).1 y.1.1 (Fin.init w.1.2) y.1.2
+  univ.filter fun w => G.innerEnc k X w.val.1 ∈ G.exRec (G.compile^[k] X) y.val.1 ∧
+    SelCompat G m R k X (G.innerEnc k X w.val.1).1 y.val.1 (Fin.init w.val.2) y.val.2
 
 /-- **The bad copies** of a fault path `Φ` of the level `k + 1` model: the truncation of `Φ`
 along the extended rectangles of copies, in time order (Trivedi, NAT3045 (2026), Part 3, §1.3).
@@ -162,13 +162,13 @@ location of the extended rectangle. -/
 theorem card_selCopyExRec_le (k : ℕ) (X : Circ Out) (y : G.SLoc R m k X) :
     #(G.selCopyExRec m R k X y) ≤ (m + 1) ^ (k + 1) * G.exRecBound := by
   classical
-  have hinj : Set.InjOn (fun w : G.SLoc R m (k + 1) X => (G.innerEnc k X w.1.1, w.1.2))
+  have hinj : Set.InjOn (fun w : G.SLoc R m (k + 1) X => (G.innerEnc k X w.val.1, w.val.2))
       (G.selCopyExRec m R k X y) := by
     intro w _ w' _ h
     simp only [Prod.mk.injEq] at h
     exact Subtype.ext (Prod.ext (G.innerEnc_injective k X h.1) h.2)
-  have hmaps : Set.MapsTo (fun w : G.SLoc R m (k + 1) X => (G.innerEnc k X w.1.1, w.1.2))
-      (G.selCopyExRec m R k X y) ((G.exRec (G.compile^[k] X) y.1.1 ×ˢ
+  have hmaps : Set.MapsTo (fun w : G.SLoc R m (k + 1) X => (G.innerEnc k X w.val.1, w.val.2))
+      (G.selCopyExRec m R k X y) ((G.exRec (G.compile^[k] X) y.val.1 ×ˢ
         (univ : Finset (Fin (k + 1) → Fin (m + 1))) : Finset _) : Set _) := by
     intro w hw
     rw [mem_coe, selCopyExRec, mem_filter] at hw
@@ -353,8 +353,8 @@ theorem countGood_usedBad {t k : ℕ} {X : Circ Out} {Φ : Finset (G.SLoc R m (k
     simpa [usedBad] using hL
   obtain ⟨B, hB⟩ := (G.compile^[k] X).frag.order_eq_pre L
   let c : (G.compile^[k] X).Loc → List (G.SLoc R m k X) := fun L' =>
-    (univ.filter fun y : G.SLoc R m k X => y.1.1 = L').toList
-  have hcm : ∀ L' y, y ∈ c L' → y.1.1 = L' := fun L' y h => by
+    (univ.filter fun y : G.SLoc R m k X => y.val.1 = L').toList
+  have hcm : ∀ L' y, y ∈ c L' → y.val.1 = L' := fun L' y h => by
     simpa [c] using h
   have hyc : usedCopyK F L ∈ c L := by simp [c, usedCopyK]
   obtain ⟨c₁, c₂, hc⟩ := List.append_of_mem hyc
@@ -377,7 +377,7 @@ theorem countGood_usedBad {t k : ℕ} {X : Circ Out} {Φ : Finset (G.SLoc R m (k
     have := h.1 rfl
     omega
   have hlater : ∀ y' ∈ _root_.FT.truncBad (G.selCopyExRec m R k X) t (c₂ ++ B.flatMap c) Φ,
-      y' ∈ G.selCopyBad m R t k X Φ ∧ y' ≠ usedCopyK F L ∧ (y'.1.1 = L ∨ y'.1.1 ∈ B) := by
+      y' ∈ G.selCopyBad m R t k X Φ ∧ y' ≠ usedCopyK F L ∧ (y'.val.1 = L ∨ y'.val.1 ∈ B) := by
     intro y' hy'
     have hm : y' ∈ c₂ ++ B.flatMap c :=
       List.mem_toFinset.1 (_root_.FT.truncBad_subset _ _ _ _ hy')
@@ -406,13 +406,13 @@ theorem countGood_usedBad {t k : ℕ} {X : Circ Out} {Φ : Finset (G.SLoc R m (k
     have hxz : G.innerEnc k X (G.outerEnc k X x) = x := G.innerEnc_outerEnc k X x
     have hcomp : ∀ y' : G.SLoc R m k X,
         usedCopy F (G.outerEnc k X x) ∈ G.selCopyExRec m R k X y' ↔
-          x ∈ G.exRec (G.compile^[k] X) y'.1.1 ∧
-            SelCompat G m R k X x.1 y'.1.1 (usedIdxK k X F x.1) y'.1.2 := by
+          x ∈ G.exRec (G.compile^[k] X) y'.val.1 ∧
+            SelCompat G m R k X x.1 y'.val.1 (usedIdxK k X F x.1) y'.val.2 := by
       intro y'
       rw [selCopyExRec, mem_filter]
       change (_ ∧ G.innerEnc k X (G.outerEnc k X x) ∈ _ ∧
-        SelCompat G m R k X (G.innerEnc k X (G.outerEnc k X x)).1 y'.1.1
-          (Fin.init (usedIdx (k + 1) X F (G.outerEnc k X x))) y'.1.2) ↔ _
+        SelCompat G m R k X (G.innerEnc k X (G.outerEnc k X x)).1 y'.val.1
+          (Fin.init (usedIdx (k + 1) X F (G.outerEnc k X x))) y'.val.2) ↔ _
       rw [init_usedIdx, hxz]
       exact ⟨fun h => h.2, fun h => ⟨mem_univ _, h⟩⟩
     refine mem_coe.2 (mem_inter.2 ⟨hF₁ _ (by rw [hxz]; exact hF), mem_sdiff.2
@@ -420,17 +420,17 @@ theorem countGood_usedBad {t k : ℕ} {X : Circ Out} {Φ : Finset (G.SLoc R m (k
     obtain ⟨y', hy', hxy'⟩ := mem_biUnion.1 hm
     obtain ⟨hbad', hne', hL'⟩ := hlater y' hy'
     obtain ⟨hxE', hc'⟩ := (hcomp y').1 hxy'
-    have heq := eq_usedIdxK G m R k X F x.1 y'.1.1 y'.1.2 y'.2
+    have heq := eq_usedIdxK G m R k X F x.1 y'.val.1 y'.val.2 y'.property
       (selBelow_of_mem_exRec hprev hxE') hc'
-    have hy'eq : y' = usedCopyK F y'.1.1 := Subtype.ext (Prod.ext rfl heq)
+    have hy'eq : y' = usedCopyK F y'.val.1 := Subtype.ext (Prod.ext rfl heq)
     rcases hL' with h | h
     · exact hne' (by rw [hy'eq, h])
-    · refine hxD (mem_biUnion.2 ⟨y'.1.1, mem_filter.2 ⟨List.mem_toFinset.2 h, ?_⟩, hxE'⟩)
+    · refine hxD (mem_biUnion.2 ⟨y'.val.1, mem_filter.2 ⟨List.mem_toFinset.2 h, ?_⟩, hxE'⟩)
       refine mem_filter.2 ⟨mem_univ _, ?_⟩
       rw [← hy'eq]
       exact hbad'
   · intro x _ x' _ h
-    have h1 : G.outerEnc k X x = G.outerEnc k X x' := congrArg (fun w => w.1.1) h
+    have h1 : G.outerEnc k X x = G.outerEnc k X x' := congrArg (fun w => w.val.1) h
     rw [← G.innerEnc_outerEnc k X x, ← G.innerEnc_outerEnc k X x', h1]
 
 /-! ### The level reduction from the simulation -/

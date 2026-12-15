@@ -67,7 +67,7 @@ simple loop that is not the boundary of a set of faces (`⊤` if there is none).
 Eberhardt, arXiv:2103.06309v2, §2.2, L307–309 (the distance is the `1`-systole) and §3.4,
 L449–450. -/
 noncomputable def systole : ℕ∞ :=
-  ⨅ C : {C : Finset M.Edge // M.IsSimpleLoop C ∧ ¬M.IsBoundary (indicator C)}, (C.1.card : ℕ∞)
+  ⨅ C : {C : Finset M.Edge // M.IsSimpleLoop C ∧ ¬M.IsBoundary (indicator C)}, (C.val.card : ℕ∞)
 
 /-- The `Z`-distance of a closed surface code is the systole of its graph
 (`zDistance_eq_iInf_simpleLoop`; review §2.2, L307–309). -/

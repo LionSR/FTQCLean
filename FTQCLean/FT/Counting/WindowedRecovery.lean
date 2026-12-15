@@ -81,7 +81,7 @@ theorem half_weight_of_toggle (c : ι → ℕ) {F C S : Finset ι} (hS : S ⊆ F
   have disj : Disjoint (C \ S) (S \ C) := disjoint_left.mpr fun _ a b =>
     (mem_sdiff.mp a).2 (mem_sdiff.mp b).1
   have toggle : labelCost c (C ∆ S) = labelCost c (C \ S) + labelCost c (S \ C) := by
-    rw [symmDiff_def, sup_eq_union]
+    rw [symmDiff_def]
     exact sum_union disj
   have inside := cost_split c C S
   have whole := cost_split c S C
@@ -189,7 +189,7 @@ theorem committed_inter_com (ends : ι → V × V) (W : WindowSchedule ι V n)
         simp [h, show (j : ℕ) < k + 1 by omega]
       · have hj : j = ⟨k, hk⟩ := Fin.ext h
         subst hj
-        simp [inter_assoc]
+        simp
       · have hne : (⟨k, hk⟩ : Fin n) ≠ j := fun e => by rw [← e] at h; simp at h
         have : windowOutput ends W dec F ⟨k, hk⟩ ∩ W.com ⟨k, hk⟩ ∩ W.com j = ∅ := by
           rw [inter_assoc, disjoint_iff_inter_eq_empty.mp (hdisj _ _ hne), inter_empty]

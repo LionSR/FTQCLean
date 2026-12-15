@@ -65,7 +65,7 @@ theorem pullback_mem_boundaries (hG : Odd (Fintype.card G)) {n : ℕ} {y : A.Orb
 noncomputable def pullbackCycles (hG : Odd (Fintype.card G)) (n : ℕ) :
     A.quotient.cycles n →ₗ[F2] C.cycles n :=
   (A.pullback n ∘ₗ (A.quotient.cycles n).subtype).codRestrict (C.cycles n)
-    fun y ↦ A.pullback_mem_cycles hG y.2
+    fun y ↦ A.pullback_mem_cycles hG y.property
 
 /-- **The pullback on homology** `H_n(E / G) → H_n(E)`, `[y] ↦ [y ∘ orbit]` (odd order;
 Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.6, L1081–1082). -/
@@ -77,7 +77,7 @@ noncomputable def pullbackHomology (hG : Odd (Fintype.card G)) (n : ℕ) :
 /-- The pullback on homology sends the class of `y` to the class of `y ∘ orbit`. -/
 theorem pullbackHomology_mk (hG : Odd (Fintype.card G)) (n : ℕ) (y : A.quotient.cycles n) :
     A.pullbackHomology hG n (A.quotient.homologyMk n y) =
-      C.homologyMk n ⟨A.pullback n y.1, A.pullback_mem_cycles hG y.2⟩ :=
+      C.homologyMk n ⟨A.pullback n y.val, A.pullback_mem_cycles hG y.property⟩ :=
   rfl
 
 /-- The pullback on homology lands in the invariant classes. -/
@@ -90,7 +90,7 @@ theorem pullbackHomology_mem_invariants (hG : Odd (Fintype.card G)) (n : ℕ)
   rw [homologyRep_mk]
   congr 2
   funext a
-  exact A.pullback_mem_invariants n y.1 g⁻¹ a
+  exact A.pullback_mem_invariants n y.val g⁻¹ a
 
 /-- **The natural map `H_n(E / G) → H_n(E)^G`** (odd order; Breuckmann–Eberhardt,
 arXiv:2103.06309v2, App. A.6, L1081–1082), `[y] ↦ [y ∘ orbit]`. -/
@@ -107,14 +107,14 @@ theorem quotientHomologyMap_injective (hG : Odd (Fintype.card G)) (n : ℕ) :
   have h0 : A.pullbackHomology hG n (A.quotient.homologyMk n y) = 0 :=
     congrArg Subtype.val hc
   rw [pullbackHomology_mk, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h0
-  have hmem : A.pullback n y.1 ∈ C.boundaries n ⊓ A.invariants n :=
-    ⟨h0, A.pullback_mem_invariants n y.1⟩
+  have hmem : A.pullback n y.val ∈ C.boundaries n ⊓ A.invariants n :=
+    ⟨h0, A.pullback_mem_invariants n y.val⟩
   rw [← A.map_pullback_boundaries hG] at hmem
   obtain ⟨b, hb, hby⟩ := hmem
-  have hyb : y.1 = b := (A.pullback_injective n hby).symm
+  have hyb : y.val = b := (A.pullback_injective n hby).symm
   change A.quotient.homologyMk n y = 0
   rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-  change y.1 ∈ A.quotient.boundaries n
+  change y.val ∈ A.quotient.boundaries n
   rw [hyb]
   exact hb
 
@@ -140,7 +140,7 @@ noncomputable def quotientHomologyEquiv (hG : Odd (Fintype.card G)) (n : ℕ) :
 theorem coe_quotientHomologyEquiv_mk (hG : Odd (Fintype.card G)) (n : ℕ)
     (y : A.quotient.cycles n) :
     (A.quotientHomologyEquiv hG n (A.quotient.homologyMk n y) : C.Homology n) =
-      C.homologyMk n ⟨A.pullback n y.1, A.pullback_mem_cycles hG y.2⟩ :=
+      C.homologyMk n ⟨A.pullback n y.val, A.pullback_mem_cycles hG y.property⟩ :=
   rfl
 
 variable {D : BasedComplex} (B : ComplexAction G D)
@@ -158,7 +158,7 @@ odd, as one natural linear equivalence
 `C ⊗ D`, then `ComplexAction.balancedKunnethEquiv`. -/
 noncomputable def balancedKunnethHomologyEquiv (hG : Odd (Fintype.card G)) (n : ℕ) :
     (A.balancedProduct B).Homology n ≃ₗ[F2]
-      Π m : Antidiag n, ((A.homologyRep m.1.1).tprod (B.homologyRep m.1.2)).Coinvariants :=
+      Π m : Antidiag n, ((A.homologyRep m.val.1).tprod (B.homologyRep m.val.2)).Coinvariants :=
   A.balancedProductHomologyEquiv B hG n ≪≫ₗ A.balancedKunnethEquiv B hG n
 
 /-- **Naturality** (Breuckmann–Eberhardt, arXiv:2103.06309v2, App. A.6, L1081–1082): the class
@@ -176,10 +176,10 @@ arXiv:2103.06309v2, App. A.6, L1081–1082): invariant Künneth data `t` go to t
 `C ⊗_G D` whose pullback is the class `Σ_{p+q=n} t_{p,q}` of `C ⊗ D`. -/
 theorem balancedKunnethHomologyEquiv_symm_apply (hG : Odd (Fintype.card G)) (n : ℕ)
     (t : Π m : Antidiag n,
-      ((A.homologyRep m.1.1).tprod (B.homologyRep m.1.2)).invariants) :
+      ((A.homologyRep m.val.1).tprod (B.homologyRep m.val.2)).invariants) :
     A.balancedProductHomologyEquiv B hG n ((A.balancedKunnethHomologyEquiv B hG n).symm
       fun m ↦ Representation.Coinvariants.mk _
-        (t m : C.Homology m.1.1 ⊗[F2] D.Homology m.1.2)) =
+        (t m : C.Homology m.val.1 ⊗[F2] D.Homology m.val.2)) =
       A.invariantsKunnethEquiv B n t := by
   rw [← A.balancedKunnethEquiv_invariantsKunnethEquiv B hG n t]
   simp only [balancedKunnethHomologyEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,

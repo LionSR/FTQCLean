@@ -58,7 +58,7 @@ private theorem coe_ne_zero (U : Matrix.unitaryGroup (ι → F2) ℂ) :
     (U : Matrix (ι → F2) (ι → F2) ℂ) ≠ 0 := by
   intro h
   have h1 : (U : Matrix (ι → F2) (ι → F2) ℂ) * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ = 1 :=
-    Unitary.mul_star_self_of_mem U.2
+    Unitary.mul_star_self_of_mem U.property
   rw [h, Matrix.zero_mul] at h1
   simpa using congrFun (congrFun h1 0) 0
 
@@ -159,7 +159,8 @@ theorem ncard_phaseClasses_hierarchy_add_two_le (k : ℕ) :
     rw [e]
     exact h.choose_spec
   -- `|W| ≤ 2 |A|`
-  let f : W → A × Bool := fun w ↦ (⟨phaseClass w, hWA w w.2⟩, decide (w.1 = rep (phaseClass w)))
+  let f : W → A × Bool := fun w ↦
+    (⟨phaseClass w, hWA w w.property⟩, decide (w.val = rep (phaseClass w)))
   have hf : Function.Injective f := by
     rintro ⟨w, hw⟩ ⟨w', hw'⟩ h
     simp only [f, Prod.mk.injEq, Subtype.mk.injEq] at h
@@ -188,7 +189,7 @@ theorem ncard_phaseClasses_hierarchy_add_two_le (k : ℕ) :
     omega
   -- a gate is determined modulo phase by the conjugates of the generators
   set B := phaseClasses (hierarchy ι (k + 2))
-  have hR : ∀ C : B, ∃ U ∈ hierarchy ι (k + 2), phaseClass U = C := fun C ↦ C.2
+  have hR : ∀ C : B, ∃ U ∈ hierarchy ι (k + 2), phaseClass U = C := fun C ↦ C.property
   choose R hRmem hRC using hR
   let g : B → (ι ⊕ ι → W) := fun C j ↦
     ⟨R C * Pauli.toUnitary (gens j) * (R C)⁻¹, R C, hRmem C, j, rfl⟩
@@ -211,7 +212,8 @@ theorem ncard_phaseClasses_hierarchy_add_two_le (k : ℕ) :
       have := congrArg Subtype.val (DFunLike.congr_fun hhom P)
       simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at this
       rwa [coe_conj, coe_conj] at this
-    obtain ⟨c, -, hc⟩ := exists_smul_eq_of_forall_conj_eq (R C').2 (R C).2 (fun P ↦ (hP P).symm)
+    obtain ⟨c, -, hc⟩ :=
+      exists_smul_eq_of_forall_conj_eq (R C').property (R C).property (fun P ↦ (hP P).symm)
     apply Subtype.ext
     rw [← hRC C, ← hRC C']
     exact phaseClass_eq_iff.mpr ⟨c, hc⟩
@@ -283,7 +285,7 @@ theorem ncard_phaseClasses_hierarchy_two :
     ext C
     constructor
     · rintro ⟨⟨U⟩, rfl⟩
-      exact ⟨U, mem_hierarchy_two_iff.mpr U.2, rfl⟩
+      exact ⟨U, mem_hierarchy_two_iff.mpr U.property, rfl⟩
     · rintro ⟨U, hU, rfl⟩
       exact ⟨QuotientGroup.mk ⟨U, mem_hierarchy_two_iff.mp hU⟩, rfl⟩
   rw [← hrange, Set.ncard_range_of_injective hψ]

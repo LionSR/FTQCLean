@@ -152,8 +152,8 @@ theorem sum_adaptLawG_adaptFrames [Fintype O] [DecidableEq O] (fin : Finset (Fin
   rw [sum_adaptLawG]
   let sel := E.adaptFrames decS decS₁ rd Γb
   have key := sum_recDistI_outExt_adaptive
-    (rebase (E.circJ fun _ => ()) fun l => (E.withFinal E.finalBasis).basis l.1)
-    (fun l => E.timeRank l.1) E.pairwise_circProgJ E.pairIn E.prepFirst_circProgJ
+    (rebase (E.circJ fun _ => ()) fun l => (E.withFinal E.finalBasis).basis l.val)
+    (fun l => E.timeRank l.val) E.pairwise_circProgJ E.pairIn E.prepFirst_circProgJ
     (fun r c => pmat (Symp.x (v c)) (Symp.z (v c)) * ρb (sel (CSSLine.ext r)) c *
       (pmat (Symp.x (v c)) (Symp.z (v c)))ᴴ) (fun _ => 1)
     (fun r c => (isDensity_pmat_conj (hρ _ c) _ _).trace_eq) E.pairRound ?_
@@ -280,15 +280,15 @@ theorem tvDist_physAdaptFrames_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
             (pairRegion (towerReg X (fun _ => ℓ) ω c))) ∈ stateStab (ρb b c)) :
     IsProbDist (fun o => ppPush (sigmaTensor (ρb o.1)) (fun x z =>
         (fun k => E.pairFrameOut (Γb o.1) (rdx.prod rdz) (bitPairVec x z) k,
-          fun m : fin => LogicalCSS.selPair (E.finalBasis m.1.2)
-            (E.pairLogicalOut (Γb o.1) (rdx.prod rdz) lk (M o.1) (bitPairVec x z) m.1.2)))
+          fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
+            (E.pairLogicalOut (Γb o.1) (rdx.prod rdz) lk (M o.1) (bitPairVec x z) m.val.2)))
         o) ∧
       tvDist (E.physAdaptLawG decS decS₁ (rdx.prod rdz) fin (fun _ => E.finalBasis) Γb
           (E.adaptFrames decS decS₁ (rdx.prod rdz) Γb) X (fun _ => ℓ) ρb w κP)
         (fun o => ppPush (sigmaTensor (ρb o.1)) (fun x z =>
           (fun k => E.pairFrameOut (Γb o.1) (rdx.prod rdz) (bitPairVec x z) k,
-            fun m : fin => LogicalCSS.selPair (E.finalBasis m.1.2)
-              (E.pairLogicalOut (Γb o.1) (rdx.prod rdz) lk (M o.1) (bitPairVec x z) m.1.2)))
+            fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
+              (E.pairLogicalOut (Γb o.1) (rdx.prod rdz) lk (M o.1) (bitPairVec x z) m.val.2)))
           o) ≤ ε :=
   E.tvDist_physAdaptLawG_le h hVd hε hHX hHZ hd hL hc decS hdecS decS₁ hdecS₁ hsX hsZ hKX hKZ
     (fun _ => E.finalBasis) Γb hΓS hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL

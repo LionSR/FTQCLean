@@ -45,10 +45,10 @@ theorem hammingNorm_comp_val_add {n : ℕ} (g : (Fin n → ZMod 2) → ZMod 2) :
   rw [← Finset.card_filter_add_card_filter_not (p := fun x => x ≠ 0)
     (s := univ.filter fun x => g x ≠ 0)]
   congr 1
-  · refine Finset.card_bij (fun y _ => y.1) (fun y hy => ?_) (fun y _ z _ h => Subtype.ext h)
+  · refine Finset.card_bij (fun y _ => y.val) (fun y hy => ?_) (fun y _ z _ h => Subtype.ext h)
       (fun x hx => ?_)
     · simp only [mem_filter, mem_univ, true_and] at hy ⊢
-      exact ⟨hy, y.2⟩
+      exact ⟨hy, y.property⟩
     · simp only [mem_filter, mem_univ, true_and] at hx
       exact ⟨⟨x, hx.2⟩, by simpa using hx.1, rfl⟩
   · have : (univ.filter fun x => g x ≠ 0).filter (fun x => ¬ x ≠ 0) =
@@ -117,7 +117,7 @@ theorem xDistance_puncturedHypercubeCode :
       omega
     have := iInf_le (fun u : {u : PuncturedPoint m → F2 //
       u ∈ (puncturedHypercubeCode m).C_Z.dual ∧ u ∉ (puncturedHypercubeCode m).C_X} =>
-        (hammingNorm u.1 : ℕ∞)) ⟨x, hxmem, hxnot⟩
+        (hammingNorm u.val : ℕ∞)) ⟨x, hxmem, hxnot⟩
     rw [hxw] at this
     exact this
   · rw [le_xDistance_iff]
@@ -147,11 +147,11 @@ theorem zDistance_puncturedHypercubeCode : (puncturedHypercubeCode m).zDistance 
       exact one_ne_zero h1
     have hw : hammingNorm (B.lz 0) = 2 := by
       refine hammingNorm_single_add_single fun h => ?_
-      have := congrArg (fun p : PuncturedPoint m => p.1 0) h
+      have := congrArg (fun p : PuncturedPoint m => p.val 0) h
       simp [zPoint₁, zPoint₂, otherIndex_ne] at this
     have := iInf_le (fun u : {u : PuncturedPoint m → F2 //
       u ∈ (puncturedHypercubeCode m).C_X.dual ∧ u ∉ (puncturedHypercubeCode m).C_Z} =>
-        (hammingNorm u.1 : ℕ∞)) ⟨B.lz 0, B.lz_mem 0, hnot⟩
+        (hammingNorm u.val : ℕ∞)) ⟨B.lz 0, B.lz_mem 0, hnot⟩
     rw [hw] at this
     exact this
   · rw [show (2 : ℕ∞) = ((2 : ℕ) : ℕ∞) from rfl, le_zDistance_iff]

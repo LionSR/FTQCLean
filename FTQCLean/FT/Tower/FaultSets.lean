@@ -178,7 +178,7 @@ theorem mem_sumPow_weightOne {M : Type*} [AddCommMonoid M] (D : Symp κ F2 →+ 
   | succ n ih =>
     have hne : Symp.support f ≠ ∅ := by
       intro h0; rw [Symp.weight, h0, Finset.card_empty] at h; omega
-    obtain ⟨q, hq⟩ := Finset.nonempty_iff_ne_empty.2 hne
+    obtain ⟨q, hq⟩ := Finset.ne_empty_iff_nonempty.1 hne
     have hf : f = (f + Symp.restrict ({q} : Set κ) f) + Symp.restrict ({q} : Set κ) f := by
       rw [add_assoc, f2_add_self, add_zero]
     rw [hf, map_add]

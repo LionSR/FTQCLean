@@ -157,7 +157,7 @@ instance (Φ : Finset Loc) (k : ℕ) : Decidable (IsBad own n t Φ k) := by
 
 omit [Fintype β] [DecidableEq β] in
 theorem isBad_iff (Φ : Finset Loc) (ℓ : Fin (n + 2)) : IsBad own n t Φ ℓ.val ↔ ℓ ∈ bad own n t Φ :=
-  ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨ℓ.2, h⟩⟩
+  ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨ℓ.isLt, h⟩⟩
 
 omit [Fintype β] [DecidableEq β] in
 theorem bad_empty : bad own n t (∅ : Finset Loc) = ∅ := truncBad_empty _ _ _
@@ -355,9 +355,9 @@ def stdMeas {Λ K : Type} [Fintype K] [DecidableEq Λ] [DecidableEq K] (m : Λ) 
 theorem effect_stdMeas {Λ K : Type} [Fintype K] [DecidableEq Λ] [DecidableEq K]
     (m : Λ) : (stdMeas (K := K) m).effect = Matrix.single m m 1 ⊗ₖ 1 := by
   ext ⟨a, b⟩ ⟨c, d⟩
-  simp only [KrausFamily.effect, stdMeas, Matrix.sum_apply, mul_apply, conjTranspose_apply,
-    of_apply, kronecker_apply, Matrix.single_apply, one_apply, Prod.mk.injEq, Fintype.univ_unit,
-    Finset.sum_singleton]
+  simp only [KrausFamily.effect, stdMeas, Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply,
+    of_apply, kronecker_apply, Matrix.single_apply, Matrix.one_apply, Prod.mk.injEq,
+    Fintype.univ_unit, Finset.sum_singleton]
   by_cases h1 : a = m
   · subst h1
     by_cases h2 : c = a
@@ -381,7 +381,7 @@ theorem sum_single_self {Λ : Type} [Fintype Λ] [DecidableEq Λ] :
     ∑ m : Λ, Matrix.single m m (1 : ℂ) = 1 := by
   ext a b
   rw [Matrix.sum_apply, Finset.sum_eq_single a (fun x _ hx ↦ by simp [hx])
-    (by simp), Matrix.single_apply, one_apply]
+    (by simp), Matrix.single_apply, Matrix.one_apply]
   by_cases h : a = b <;> simp [h]
 
 end Families

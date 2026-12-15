@@ -348,9 +348,9 @@ theorem sum_zStr_mem : ∑ k : Fin (R + 1), zStr (m := m) k ∈ (combCode R m).C
 /-! ### The number of logical qubits -/
 
 /-- Rows are independent when the rank is their number. -/
-theorem linearIndependent_row_of_rank {ρ κ : Type*} [Fintype ρ] [Fintype κ] {H : Matrix ρ κ F2}
+theorem linearIndependent_row_of_rank {ρ κ : Type*} [Fintype ρ] [Finite κ] {H : Matrix ρ κ F2}
     (h : H.rank = Fintype.card ρ) : LinearIndependent F2 H.row := by
-  rw [linearIndependent_iff_card_eq_finrank_span, ← h, Matrix.rank_eq_finrank_span_row]
+  rw [linearIndependent_iff_card_eq_finrank_span, ← h, ← Matrix.finrank_span_range_row]
   rfl
 
 /-- The `X` checks of `surfaceCode m` are independent. -/

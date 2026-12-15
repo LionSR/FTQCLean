@@ -78,7 +78,7 @@ theorem image [Fintype β] {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω) {X : Ω �
       S.biUnion fun σ ↦ univ.filter fun ω ↦ univ.image σ ⊆ X ω := by
     intro ω hω
     have hA := (mem_filter.1 hω).2
-    have hex : ∀ c : A, ∃ b ∈ X ω, f b = c := fun c ↦ mem_image.1 (hA c.2)
+    have hex : ∀ c : A, ∃ b ∈ X ω, f b = c := fun c ↦ mem_image.1 (hA c.property)
     choose σ hσX hσf using hex
     refine mem_biUnion.2 ⟨σ, Fintype.mem_piFinset.2 fun c ↦ mem_filter.2 ⟨mem_univ _, hσf c⟩,
       mem_filter.2 ⟨mem_univ _, fun b hb ↦ ?_⟩⟩

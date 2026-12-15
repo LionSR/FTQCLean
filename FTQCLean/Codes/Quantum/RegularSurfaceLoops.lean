@@ -125,7 +125,7 @@ theorem distance_code : code.toStabCode.distance = 1 := by
   have hx : code.xDistance = 1 := by
     refine le_antisymm ?_ ?_
     · refine (iInf_le (fun x : {x // x ∈ code.C_Z.dual ∧ x ∉ code.C_X} =>
-        (hammingNorm x.1 : ℕ∞)) ⟨fun _ => 1, ?_, ?_⟩).trans ?_
+        (hammingNorm x.val : ℕ∞)) ⟨fun _ => 1, ?_, ?_⟩).trans ?_
       · rw [code, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
         decide
       · rw [code, CSSCode.ofCheck_C_X, LinearCode.mem_ofGenerator]
@@ -140,7 +140,7 @@ theorem distance_code : code.toStabCode.distance = 1 := by
   have hz : code.zDistance = 1 := by
     refine le_antisymm ?_ ?_
     · refine (iInf_le (fun z : {z // z ∈ code.C_X.dual ∧ z ∉ code.C_Z} =>
-        (hammingNorm z.1 : ℕ∞)) ⟨fun _ => 1, ?_, ?_⟩).trans ?_
+        (hammingNorm z.val : ℕ∞)) ⟨fun _ => 1, ?_, ?_⟩).trans ?_
       · rw [code, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
         decide
       · rw [code, CSSCode.ofCheck_C_Z, LinearCode.mem_ofGenerator]
@@ -223,7 +223,7 @@ def zLogical : Fin 6 → F2 := ![1, 0, 1, 0, 0, 1]
 theorem xDistance_code : code.xDistance = 2 := by
   refine le_antisymm ?_ ?_
   · refine (iInf_le (fun x : {x // x ∈ code.C_Z.dual ∧ x ∉ code.C_X} =>
-      (hammingNorm x.1 : ℕ∞)) ⟨xLogical, ?_, ?_⟩).trans ?_
+      (hammingNorm x.val : ℕ∞)) ⟨xLogical, ?_, ?_⟩).trans ?_
     · rw [code, CSSCode.ofCheck_C_Z, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
       decide
     · rw [code, CSSCode.ofCheck_C_X]
@@ -237,7 +237,7 @@ theorem xDistance_code : code.xDistance = 2 := by
 theorem zDistance_code : code.zDistance = 3 := by
   refine le_antisymm ?_ ?_
   · refine (iInf_le (fun z : {z // z ∈ code.C_X.dual ∧ z ∉ code.C_Z} =>
-      (hammingNorm z.1 : ℕ∞)) ⟨zLogical, ?_, ?_⟩).trans ?_
+      (hammingNorm z.val : ℕ∞)) ⟨zLogical, ?_, ?_⟩).trans ?_
     · rw [code, CSSCode.ofCheck_C_X, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
       decide
     · rw [code, CSSCode.ofCheck_C_Z]

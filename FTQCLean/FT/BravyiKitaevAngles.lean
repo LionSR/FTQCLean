@@ -79,7 +79,7 @@ theorem hadamard_sGate_hKet :
       ((Real.cos (Real.pi / 8) : ℂ) - (Real.sin (Real.pi / 8) : ℂ) * Complex.I) ^ 2 := by
     rw [show -((Real.pi / 4 : ℝ) : ℂ) * Complex.I =
         ((2 : ℕ) : ℂ) * (((-(Real.pi / 8) : ℝ) : ℂ) * Complex.I) by push_cast; ring,
-      Complex.exp_nat_mul, exp_ofReal_mul_I, Real.cos_neg, Real.sin_neg]
+      Complex.exp_natCast_mul, exp_ofReal_mul_I, Real.cos_neg, Real.sin_neg]
     push_cast; ring
   ext a
   rw [hadamard_mulVec]
@@ -136,7 +136,7 @@ theorem sin_beta_sq : Real.sin beta ^ 2 = (1 - (√3)⁻¹) / 2 := by
 
 private theorem exp_pi_div_four_sq :
     Complex.exp (((Real.pi / 4 : ℝ) : ℂ) * Complex.I) ^ 2 = Complex.I := by
-  rw [← Complex.exp_nat_mul, show ((2 : ℕ) : ℂ) * (((Real.pi / 4 : ℝ) : ℂ) * Complex.I) =
+  rw [← Complex.exp_natCast_mul, show ((2 : ℕ) : ℂ) * (((Real.pi / 4 : ℝ) : ℂ) * Complex.I) =
     (Real.pi / 2 : ℂ) * Complex.I by push_cast; ring, Complex.exp_pi_div_two_mul_I]
 
 /-- **The `Z ⊗ Z` measurement on `|T⟩ ⊗ |T⟩` followed by `XOR`** (BK, arXiv:quant-ph/0403025v2,

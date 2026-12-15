@@ -65,10 +65,10 @@ an input error of `Z` type, of the innermost level of the effective fault of `F`
 def InnerSim (t k : ℕ) (X : Circ Out) : Prop :=
   ∀ (Φ : Finset (G.SLoc R m (k + 1) X))
     (F : G.SLoc R m (k + 1) X → Symp (G.compile^[k + 1] X).Q F2), (∀ y ∉ Φ, F y = 0) →
-    (∀ y, Symp.support (F y) ⊆ ((G.compile^[k + 1] X).frag.op y.1.1).support) →
+    (∀ y, Symp.support (F y) ⊆ ((G.compile^[k + 1] X).frag.op y.val.1).support) →
     ∀ S : Set (G.SLoc R m k X), SimHyp G R m t k X S Φ →
     ∃ G' : G.SLoc R m k X → Symp (G.compile^[k] X).Q F2, (∀ y ∉ S, G' y = 0) ∧
-      (∀ y, Symp.support (G' y) ⊆ ((G.compile^[k] X).frag.op y.1.1).support) ∧
+      (∀ y, Symp.support (G' y) ⊆ ((G.compile^[k] X).frag.op y.val.1).support) ∧
       ∃ v : Symp (G.compile^[k] X).Q F2, Symp.x v = 0 ∧
         ∀ s₁ : G.EncLoc (G.compile^[k] X) → F2, (G.compile (G.compile^[k] X)).frag.recLaw s₁ ≠ 0 →
           G.decode (G.compile^[k] X)
@@ -82,7 +82,8 @@ theorem siteEx_mono {C : Circ Out} {sel : G.ec.Loc → Prop} {Φ Ψ : Finset (G.
 
 /-- A copy of the level `k + 1` model is its tail lifted with its outermost index. -/
 theorem eq_liftLoc_tail {k : ℕ} {C : Circ Out} (y : G.SLoc R m (k + 1) C) :
-    y = liftLoc (⟨(y.1.1, Fin.tail y.1.2), y.2.2⟩ : G.SLoc R m k (G.compile C)) (y.1.2 0) y.2.1 :=
+    y = liftLoc (⟨(y.val.1, Fin.tail y.val.2), y.property.2⟩ : G.SLoc R m k (G.compile C))
+      (y.val.2 0) y.property.1 :=
   Subtype.ext (Prod.ext rfl (Fin.cons_self_tail _).symm)
 
 namespace CertificatePE
@@ -136,16 +137,16 @@ theorem innerSim_zero (accRec : (k : Kind) → ((G.gate k).Loc → F2) → Bool)
       exact hL (mem_filter.2 ⟨mem_univ _,
         hS.exhaust hα (x := ⟨L, .inl g⟩) (siteEx_mono hsub ⟨hp, hex⟩) rfl⟩))
     (fun L j ⟨L', hL', hq, hprev⟩ => by
-      change Γ.ecAcc (fun a => ecFaults (effFaultE Γ.acc Γ.ecAcc Fe) L j a.1) = true
+      change Γ.ecAcc (fun a => ecFaults (effFaultE Γ.acc Γ.ecAcc Fe) L j a.val) = true
       rw [ecFaults_effFaultE]
       by_contra hna
       have hex := siteEx_of_not_ecSlotAcc Γ.ecAcc Γ.ecAcc_zero hFe hna
       obtain ⟨a, -⟩ := hex 0
-      exact hL' (mem_filter.2 ⟨mem_univ _, hS.exhaust hα (x := ⟨L, .inr (j, a.1)⟩)
+      exact hL' (mem_filter.2 ⟨mem_univ _, hS.exhaust hα (x := ⟨L, .inr (j, a.val)⟩)
         (siteEx_mono hsub ⟨hex, L', hq, hprev⟩) ⟨hq, hprev⟩⟩))
-  refine ⟨fun y => F₀ y.1.1, fun y hy => ?_, fun y => hF₀.2 y.1.1, v, hv, fun s₁ hs₁ => ?_⟩
+  refine ⟨fun y => F₀ y.val.1, fun y hy => ?_, fun y => hF₀.2 y.val.1, v, hv, fun s₁ hs₁ => ?_⟩
   · refine hF₀.1 _ fun h => hy ?_
-    have hy' : y = hα.copy y.1.1 := Subtype.ext (Prod.ext rfl (funext fun i => i.elim0))
+    have hy' : y = hα.copy y.val.1 := Subtype.ext (Prod.ext rfl (funext fun i => i.elim0))
     rw [hy']
     exact (mem_filter.1 h).2
   · have h := hcov s₁ hs₁
@@ -167,7 +168,7 @@ theorem innerSim_succ
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
     (hfirst : G.ec.order.Pairwise fun e e' => R.sel e' → R.sel e)
     (hec : ∀ s (φ : {e // R.sel e} → Symp (G.B ⊕ G.EAnc) F2),
-      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.1).support) →
+      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.val).support) →
       R.ecAccRec (s + (G.selAnc R.sel hanc).flip fun a => Symp.comap Sum.inr (φ a)) =
         R.ecAcc φ)
     {k : ℕ} (ih : ∀ X : Circ Out, X.frag.WellFormed → InnerSim G R m t k X)
@@ -183,26 +184,26 @@ theorem innerSim_succ
     (hS.pullback A)
   choose Gf hGf0 hGfs vf hvf hcovf using hIH
   let G' : G.SLoc R m (k + 1) X → Symp (G.compile^[k + 1] X).Q F2 := fun y' =>
-    if IsSelSlot G X R.sel (slotAt G k X y'.1.1) then
-      Gf (Function.update u (siteOf G X (slotAt G k X y'.1.1)) (y'.1.2 0))
-        ⟨(y'.1.1, Fin.tail y'.1.2), y'.2.2⟩
-    else Gf u ⟨(y'.1.1, Fin.tail y'.1.2), y'.2.2⟩
+    if IsSelSlot G X R.sel (slotAt G k X y'.val.1) then
+      Gf (Function.update u (siteOf G X (slotAt G k X y'.val.1)) (y'.val.2 0))
+        ⟨(y'.val.1, Fin.tail y'.val.2), y'.property.2⟩
+    else Gf u ⟨(y'.val.1, Fin.tail y'.val.2), y'.property.2⟩
   have K1 : ∀ (A : Site X → Fin (m + 1)) (y : G.SLoc R m k (G.compile X)),
       G' (liftBy A y) = if IsSelSlot G X R.sel (slotOf y) then
         Gf (Function.update u (siteOf G X (slotOf y)) (idxBy R m A (slotOf y))) y
       else Gf u y := fun _ _ => rfl
-  have hGs : ∀ y', Symp.support (G' y') ⊆ ((G.compile^[k + 1] X).frag.op y'.1.1).support :=
+  have hGs : ∀ y', Symp.support (G' y') ⊆ ((G.compile^[k + 1] X).frag.op y'.val.1).support :=
     fun y' => by
-      by_cases h : IsSelSlot G X R.sel (slotAt G k X y'.1.1)
-      · have := hGfs (Function.update u (siteOf G X (slotAt G k X y'.1.1)) (y'.1.2 0))
-          ⟨(y'.1.1, Fin.tail y'.1.2), y'.2.2⟩
+      by_cases h : IsSelSlot G X R.sel (slotAt G k X y'.val.1)
+      · have := hGfs (Function.update u (siteOf G X (slotAt G k X y'.val.1)) (y'.val.2 0))
+          ⟨(y'.val.1, Fin.tail y'.val.2), y'.property.2⟩
         simp only [G', h, ↓reduceIte]
         exact this
-      · have := hGfs u ⟨(y'.1.1, Fin.tail y'.1.2), y'.2.2⟩
+      · have := hGfs u ⟨(y'.val.1, Fin.tail y'.val.2), y'.property.2⟩
         simp only [G', h, ↓reduceIte]
         exact this
   have hFA : ∀ (A : Site X → Fin (m + 1)) (y : G.SLoc R m (k + 1) (G.compile X)),
-      Symp.support (F (liftBy A y)) ⊆ ((G.compile^[k + 1] (G.compile X)).frag.op y.1.1).support :=
+      Symp.support (F (liftBy A y)) ⊆ ((G.compile^[k + 1] (G.compile X)).frag.op y.val.1).support :=
     fun A y => hF (liftBy A y)
   -- the attempts are accepted at the two levels together
   have K2 : ∀ σ b, SiteAcc G R X k σ (effT G R m k (G.compile X) (placeAt G' σ b)) ↔
@@ -244,29 +245,29 @@ theorem innerSim_succ
   · by_contra hne
     apply hy'
     have hy'eq := eq_liftLoc_tail y'
-    by_cases hsel : IsSelSlot G X R.sel (slotAt G k X y'.1.1)
-    · have h1 : Gf (Function.update u (siteOf G X (slotAt G k X y'.1.1)) (y'.1.2 0))
-          ⟨(y'.1.1, Fin.tail y'.1.2), y'.2.2⟩ ≠ 0 := by
+    by_cases hsel : IsSelSlot G X R.sel (slotAt G k X y'.val.1)
+    · have h1 : Gf (Function.update u (siteOf G X (slotAt G k X y'.val.1)) (y'.val.2 0))
+          ⟨(y'.val.1, Fin.tail y'.val.2), y'.property.2⟩ ≠ 0 := by
         intro h0
         apply hne
         simp only [G', hsel, ↓reduceIte]
         exact h0
       have h2 := not_not.1 (mt (hGf0 _ _) h1)
       refine (congrArg (· ∈ S) (hy'eq.trans (liftLoc_congr _ ?_ _ _))).mpr h2
-      have hsel' : IsSelSlot G X R.sel (slotOf (⟨(y'.1.1, Fin.tail y'.1.2), y'.2.2⟩ :
+      have hsel' : IsSelSlot G X R.sel (slotOf (⟨(y'.val.1, Fin.tail y'.val.2), y'.property.2⟩ :
           G.SLoc R m k (G.compile X))) := hsel
       simp only [idxBy, hsel', Function.update_self, ↓reduceIte]
-    · have h1 : Gf u ⟨(y'.1.1, Fin.tail y'.1.2), y'.2.2⟩ ≠ 0 := by
+    · have h1 : Gf u ⟨(y'.val.1, Fin.tail y'.val.2), y'.property.2⟩ ≠ 0 := by
         intro h0
         apply hne
         simp only [G', hsel, ↓reduceIte]
         exact h0
       have h2 := not_not.1 (mt (hGf0 _ _) h1)
-      have h0 : y'.1.2 0 = 0 := by
+      have h0 : y'.val.2 0 = 0 := by
         by_contra h
-        exact hsel (y'.2.1 h)
+        exact hsel (y'.property.1 h)
       refine (congrArg (· ∈ S) (hy'eq.trans (liftLoc_congr _ ?_ _ _))).mpr h2
-      have hsel' : ¬ IsSelSlot G X R.sel (slotOf (⟨(y'.1.1, Fin.tail y'.1.2), y'.2.2⟩ :
+      have hsel' : ¬ IsSelSlot G X R.sel (slotOf (⟨(y'.val.1, Fin.tail y'.val.2), y'.property.2⟩ :
           G.SLoc R m k (G.compile X))) := hsel
       simp only [idxBy, hsel', h0, ↓reduceIte]
   · have hE : effT G R m (k + 1) X G' = effT G R m k (G.compile X) (Gf u) :=
@@ -291,7 +292,7 @@ theorem innerSim (accRec : (k : Kind) → ((G.gate k).Loc → F2) → Bool)
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
     (hfirst : G.ec.order.Pairwise fun e e' => R.sel e' → R.sel e)
     (hec : ∀ s (φ : {e // R.sel e} → Symp (G.B ⊕ G.EAnc) F2),
-      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.1).support) →
+      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.val).support) →
       R.ecAccRec (s + (G.selAnc R.sel hanc).flip fun a => Symp.comap Sum.inr (φ a)) =
         R.ecAcc φ) :
     ∀ (k : ℕ) {X : Circ Out}, X.frag.WellFormed → InnerSim G R m t k X

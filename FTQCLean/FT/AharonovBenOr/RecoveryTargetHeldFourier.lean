@@ -152,11 +152,10 @@ private theorem rotated_fiber_scalar (A : Matrix W W ℂ) (E : Matrix OnHold OnH
     simp only [selectedOp, heldOp, lift, Matrix.submatrix_mul_equiv,
       ← Matrix.mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul, Q, L]
   rw [hp, he, Matrix.submatrix_mulVec_equiv]
-  have hcomp : (fun x => s (L x).1 * c (L x).2) ∘ L.symm =
-      fun x => s x.1 * c x.2 := by
+  have hcomp : (fun x => s (L x).1 * c (L x).2) ∘ L.symm = Matrix.vecKronecker s c := by
     funext x
-    simp
-  rw [hcomp, Matrix.kronecker_mulVec_prod]
+    simp [Matrix.vecKronecker]
+  rw [hcomp, Matrix.kronecker_mulVec_vecKronecker]
   funext x
   change (A *ᵥ s) (L (L.symm (x, v))).1 * (Q *ᵥ c) (L (L.symm (x, v))).2 =
     (Q *ᵥ c) v * (A *ᵥ s) x

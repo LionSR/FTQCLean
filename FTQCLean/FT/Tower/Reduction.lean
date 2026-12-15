@@ -107,7 +107,7 @@ theorem sim_of_frame {C₁ C₀ : Circ Out} (dec : (C₁.Loc → F2) → (C₀.L
       ∀ s₁, C₁.frag.recLaw s₁ ≠ 0 → dec (s₁ + C₁.frag.flip F₁) = dec s₁ + C₀.frag.flipIn v F₀)
     {Φ : Finset C₁.Loc} (r : (pauliModel C₁).Real Φ) :
     ∃ r' : (pauliModel C₀).Real (bad Φ), (pauliModel C₀).out r' = (pauliModel C₁).out r := by
-  obtain ⟨F₀, v, hF₀, hv, hcov⟩ := hframe Φ r.1 r.2
+  obtain ⟨F₀, v, hF₀, hv, hcov⟩ := hframe Φ r.val r.property
   exact ⟨⟨F₀, hF₀⟩, (Circ.out_eq_of_frame dec hpost hlaw hv hcov).symm⟩
 
 /-- **Level reduction from frame covariance** (Gottesman, Theorem 14.6 with eq. (14.49);

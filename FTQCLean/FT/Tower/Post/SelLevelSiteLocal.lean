@@ -79,9 +79,9 @@ theorem siteAcc_congr (hC : C.frag.WellFormed)
       funext fun g => h _ hL rfl
     rw [he]
   | 0, .inr ⟨L, j⟩, E, E', _, _, h => by
-    have he : (fun a : {e // R.sel e} => E ⟨L, .inr (j, a.1)⟩) =
-        fun a => E' ⟨L, .inr (j, a.1)⟩ :=
-      funext fun a => h _ a.2 rfl
+    have he : (fun a : {e // R.sel e} => E ⟨L, .inr (j, a.val)⟩) =
+        fun a => E' ⟨L, .inr (j, a.val)⟩ :=
+      funext fun a => h _ a.property rfl
     simp only [SiteAcc, he]
   | d + 1, .inl L, E, E', hE, hE', h => by
     refine forall_congr' fun r => imp_congr_right fun _ => forall_congr' fun hL => ?_
@@ -102,7 +102,7 @@ theorem siteAcc_congr (hC : C.frag.WellFormed)
       obtain ⟨y, hy⟩ := (Block.exists_iter_loc_iff G (d + 1)
         (Y := (G.selAnc R.sel hanc).circ) (G.ecBlock R.sel hanc hfirst L j) _).1 ⟨w, rfl⟩
       refine h _ ?_ ?_ <;> rw [slotAt, ← hy]
-      · exact y.2
+      · exact y.property
       · rfl
     have e₁ := recRule_ec_eq G R d hanc hfirst L j
       (r + (G.compile^[d + 1] (G.compile C)).frag.flip E)

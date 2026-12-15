@@ -150,21 +150,21 @@ theorem inf_sup_eq_of_proj {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 theorem exists_mul_mul_eq_self {K m n : Type*} [Field K] [Fintype m] [Fintype n]
     (A : Matrix m n K) : ∃ Q : Matrix n m K, A * Q * A = A := by
   classical
-  set f := Matrix.toLin' A
+  set f := Matrix.mulVecLin A
   obtain ⟨s, hs⟩ := LinearMap.exists_rightInverse_of_surjective f.rangeRestrict
     (LinearMap.range_rangeRestrict f)
   obtain ⟨q, hq⟩ := Submodule.exists_isCompl (LinearMap.range f)
   let g := s ∘ₗ Submodule.projectionOnto _ _ hq
   refine ⟨LinearMap.toMatrix' g, ?_⟩
-  apply Matrix.toLin'.injective
-  rw [Matrix.toLin'_mul, Matrix.toLin'_mul, Matrix.toLin'_toMatrix']
+  apply Matrix.mulVecLin_injective
+  rw [Matrix.mulVecLin_mul, Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix']
   refine LinearMap.ext fun v => ?_
   simp only [LinearMap.comp_apply, g]
   have hp : Submodule.projectionOnto _ _ hq (f v) = ⟨f v, LinearMap.mem_range_self f v⟩ :=
     Submodule.projectionOnto_apply_left hq ⟨f v, _⟩
   rw [hp]
   have := congrArg Subtype.val (LinearMap.congr_fun hs ⟨f v, LinearMap.mem_range_self f v⟩)
-  simpa [f, Matrix.toLin'_apply] using this
+  simpa [f, Matrix.mulVecLin_apply] using this
 
 /-- **The distributivity lemma in the proof of Thm. `thm::dzdx`** (arXiv:2508.10714), over a
 field `K`: for `T_A = A₁ ⊗ 1 ⊗ 1`, `T_B = 1 ⊗ B₁ ⊗ 1`, `T_C = 1 ⊗ 1 ⊗ C₁`,

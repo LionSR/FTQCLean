@@ -255,7 +255,7 @@ theorem checkZ_embF_embQ (ha : a' ≤ a) (hb : b' ≤ b) (f : Face a' b') (q : Q
     checkZ a b (embF ha hb f) (embQ ha hb q) = checkZ a' b' f q := by
   obtain ⟨x, y⟩ := f
   rcases q with ⟨i, j⟩ | ⟨i, j⟩ <;>
-    simp [embF, embQ, checkZ, openRepCheck, Fin.ext_iff]
+    simp [embF, embQ, checkZ, openRepCheck, Function.swap, Fin.ext_iff]
 
 /-- **The syndrome of the smaller code** (DKLP §3.2, §8.3): on a data error supported on the
 qubits of the smaller code, the syndrome of the larger code at a face of the smaller one is the
@@ -287,8 +287,8 @@ def layerVec (t : Fin T)
 (DKLP §8.3). -/
 theorem dataVec_active (t : Fin T) (ha : A t ≤ a) (hb : B t ≤ b)
     (l : GrowSpacetime.Loc (a + 1) (b + 1) T (fun s => A s + 1) (fun s => B s + 1))
-    (hl : RectSpacetime.round l.1 = t) (q : Qubit a b) (hq : q ∉ Set.range (embQ ha hb)) :
-    dataVec l.1 q = 0 := by
+    (hl : RectSpacetime.round l.val = t) (q : Qubit a b) (hq : q ∉ Set.range (embQ ha hb)) :
+    dataVec l.val q = 0 := by
   obtain ⟨l, hact⟩ := l
   rcases l with ⟨s, i, j⟩ | ⟨s, i, j⟩ | ⟨s, i, j⟩
   · simp only [RectSpacetime.round] at hl
@@ -318,7 +318,7 @@ theorem marks_eq_layer (t : Fin T) (ha : A t ≤ a) (hb : B t ≤ b)
     (f : Face (A t) (B t)) :
     marks (GrowSpacetime.ends _ _) S (faceVtx t.castSucc (embF ha hb f)) =
       (checkZ (A t) (B t) *ᵥ (layerVec t S ∘ embQ ha hb)) f +
-        ∑ l ∈ S, flipMark l.1 t.castSucc (embF ha hb f) := by
+        ∑ l ∈ S, flipMark l.val t.castSucc (embF ha hb f) := by
   have hm : marks (GrowSpacetime.ends _ _) S (faceVtx t.castSucc (embF ha hb f)) =
       marks RectSpacetime.ends (S.map (Function.Embedding.subtype _))
         (faceVtx t.castSucc (embF ha hb f)) := by

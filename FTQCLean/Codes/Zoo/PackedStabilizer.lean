@@ -123,7 +123,7 @@ theorem fam_append_left (n : ℕ) (G L : List Row) (i : Fin G.length) :
     fam n (G ++ L) (Fin.castLE (by simp) i) = fam n G i := by
   unfold fam
   congr 1
-  exact List.getElem_append_left i.2
+  exact List.getElem_append_left i.isLt
 
 theorem fam_append_right (n : ℕ) (G L : List Row) (i : Fin L.length) :
     fam n (G ++ L) ⟨G.length + i, by simp⟩ = fam n L i := by
@@ -517,8 +517,8 @@ theorem checkBiorth_sound {n : ℕ} {U W : List Row} (h : checkBiorth n U W = tr
   refine linearIndependent_of_biorth (fam n U) (fun j => toSymp n (W.getD j.val (0, 0))) ?_
   intro i j
   rw [fam, form_toSymp]
-  have hij := h i i.2 j (hlen ▸ j.2)
-  rw [List.getD_eq_getElem _ _ i.2] at hij
+  have hij := h i i.isLt j (hlen ▸ j.isLt)
+  rw [List.getD_eq_getElem _ _ i.isLt] at hij
   rw [Fin.getElem_fin, hij]
   by_cases he : i = j
   · simp [he]
@@ -579,7 +579,7 @@ theorem numLogical_eq_and_distance_eq {n : ℕ} {G : List Row} {k d : ℕ} {pure
       rw [this] at hbv
       exact Bool.false_ne_true hbv
     have hle := iInf_le (fun w : {w : Symp (Fin n) F2 //
-      w ∈ Symp.dual (code n G hv).hat ∧ w ∉ (code n G hv).hat} => (Symp.weight w.1 : ℕ∞))
+      w ∈ Symp.dual (code n G hv).hat ∧ w ∉ (code n G hv).hat} => (Symp.weight w.val : ℕ∞))
       ⟨toSymp n c.upper, hdual, hnot⟩
     rw [weight_toSymp] at hle
     exact hle.trans (Nat.cast_le.2 hwt)

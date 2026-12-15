@@ -68,14 +68,14 @@ theorem inv_one_sub_pow_le_exp (n : ℕ) {x : ℝ} (hx1 : x < 1) :
     have : (1 - x)⁻¹ = x / (1 - x) + 1 := by field_simp; ring
     rw [this]
     exact add_one_le_exp _
-  rw [← inv_pow, Real.exp_nat_mul]
+  rw [← inv_pow, Real.exp_natCast_mul]
   exact pow_le_pow_left₀ (inv_nonneg.2 h1.le) hbase n
 
 /-- `exp (4/3) ≤ 4`, used in `lemma:1mx-linear-bound`. -/
 theorem exp_four_thirds_le : exp (4 / 3) ≤ 4 := by
-  have h3 : exp (4 / 3) ^ 3 = exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+  have h3 : exp (4 / 3) ^ 3 = exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
   have he : exp 1 < 2.7182818286 := Real.exp_one_lt_d9
-  have h4 : exp 4 = exp 1 ^ 4 := by rw [← Real.exp_nat_mul]; norm_num
+  have h4 : exp 4 = exp 1 ^ 4 := by rw [← Real.exp_natCast_mul]; norm_num
   have hpos : 0 < exp 1 := exp_pos 1
   have : exp 4 < 4 ^ 3 := by
     rw [h4]

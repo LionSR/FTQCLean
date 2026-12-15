@@ -177,7 +177,7 @@ theorem sum_conjTranspose_mul_self {s : ℕ} {W : ShorEC.Record κ' → Matrix (
   rw [← Matrix.sum_mul, ← Matrix.mul_sum, ShorEC.sum_conjTranspose_mul_self F' hW',
     Matrix.mul_one]
   ext ⟨⟩ ⟨⟩
-  simpa [A, mul_apply, dotProduct, mul_comm] using hv
+  simpa [A, Matrix.mul_apply, dotProduct, mul_comm] using hv
 
 omit [DecidableEq lam'] in
 /-- The total weight `∑_c ‖W_c‖²` of the Kraus operators of the preparation gadget is one. -/
@@ -186,7 +186,7 @@ theorem sum_star_dotProduct_eq_one {s : ℕ} {W : ShorEC.Record κ' → Matrix (
     ∑ c, star (W c *ᵥ fun _ ↦ 1) ⬝ᵥ (W c *ᵥ fun _ ↦ 1) = 1 := by
   calc ∑ c, star (W c *ᵥ fun _ ↦ 1) ⬝ᵥ (W c *ᵥ fun _ ↦ 1)
       = (∑ c, (W c)ᴴ * W c) () () := by
-        simp [Matrix.sum_apply, mul_apply, dotProduct, mulVec, mul_comm]
+        simp [Matrix.sum_apply, Matrix.mul_apply, dotProduct, mulVec, mul_comm]
     _ = 1 := by rw [sum_conjTranspose_mul_self F' hW]; rfl
 
 variable (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState)

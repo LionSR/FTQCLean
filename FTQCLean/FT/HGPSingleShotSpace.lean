@@ -117,7 +117,7 @@ theorem mem_alive_ancTimeline_stagger [Fintype β] {C Q : Type*} [Fintype C] {T 
       (t * (s * S₀) + stagger slot τ₀ (i, j) q) := by
   rw [Timeline.mem_alive]
   simp only [ancTimeline, stagger_val]
-  have h := (τ₀ j q.2).2
+  have h := (τ₀ j q.2).isLt
   constructor
   · rw [add_mul, mul_assoc]
     exact Nat.add_le_add_left (Nat.le_add_right _ _) _
@@ -139,7 +139,7 @@ theorem card_alive_ancTimeline_le [Fintype β] [Fintype A] {T S₀ s : ℕ} (hS�
   have key : ∀ x ∈ X, x.1 = x₀.1 ∧ slot x.2.1 = slot x₀.2.1 := fun x hx => by
     have h := ((mem_alive_ancTimeline hS₀ slot u x).1 hx).trans
       ((mem_alive_ancTimeline hS₀ slot u x₀).1 hx₀).symm
-    obtain ⟨h1, h2⟩ := eq_of_mul_add_eq (slot x.2.1).2 (slot x₀.2.1).2 h
+    obtain ⟨h1, h2⟩ := eq_of_mul_add_eq (slot x.2.1).isLt (slot x₀.2.1).isLt h
     exact ⟨Fin.ext h1, Fin.ext h2⟩
   calc #X ≤ #((univ.filter fun i => slot i = slot x₀.2.1) ×ˢ (univ : Finset A)) := by
         refine card_le_card_of_injOn (fun x => x.2) (fun x hx => ?_) (fun x hx y hy h => ?_)

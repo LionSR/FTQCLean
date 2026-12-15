@@ -79,7 +79,7 @@ noncomputable def phasedMap (f : (ι → F2) → (ι → F2)) (φ : (ι → F2) 
 theorem phasedMap_mul (f g : (ι → F2) → (ι → F2)) (φ ψ : (ι → F2) → F2) :
     phasedMap f φ * phasedMap g ψ = phasedMap (f ∘ g) fun s => ψ s + φ (g s) := by
   ext s' s
-  rw [mul_apply, Finset.sum_eq_single (g s)]
+  rw [Matrix.mul_apply, Finset.sum_eq_single (g s)]
   · simp only [phasedMap, of_apply, Function.comp_apply, ite_true, csgn_add]
     split_ifs <;> simp [mul_comm]
   · intro u _ hu
@@ -90,7 +90,7 @@ omit [DecidableEq ι] in
 /-- The identity map with no sign is the identity matrix. -/
 theorem phasedMap_id_zero : phasedMap (id : (ι → F2) → (ι → F2)) 0 = 1 := by
   ext s' s
-  simp [phasedMap, one_apply]
+  simp [phasedMap, Matrix.one_apply]
 
 /-! ### Gates and circuits -/
 
@@ -308,7 +308,7 @@ theorem amplitude_eq (l : List (Gate ι)) (x : ι → F2) :
   have hin : ∀ j : ι → F2, (hadamardLayer ι * circuitMatrix l) x j =
       c * csgn (x ⬝ᵥ circuitMap l j) * csgn (circuitPhase l j) := by
     intro j
-    rw [mul_apply, Finset.sum_eq_single (circuitMap l j)]
+    rw [Matrix.mul_apply, Finset.sum_eq_single (circuitMap l j)]
     · rw [circuitMatrix_eq, hadamardLayer_apply]
       simp [phasedMap, c]
     · intro u _ hu
@@ -319,7 +319,7 @@ theorem amplitude_eq (l : List (Gate ι)) (x : ι → F2) :
     rw [← mul_pow, Complex.ofReal_sqrt_inv_mul_self 2 zero_le_two]
     push_cast
     rw [inv_pow]
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   simp_rw [hin, hadamardLayer_apply, dotProduct_zero, csgn_zero, mul_one]
   rw [Complex.ofReal_mul, Complex.ofReal_sum, ← hcc, Finset.mul_sum]
   refine Finset.sum_congr rfl fun z _ => ?_

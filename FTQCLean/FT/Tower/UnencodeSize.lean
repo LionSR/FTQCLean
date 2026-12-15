@@ -243,7 +243,7 @@ theorem two_pow_towerLevel_le (β N : ℕ) :
       have : y ≤ 1 := by omega
       have := Nat.clog_of_right_le_one this 2
       exact absurd this (Nat.pos_iff_ne_zero.1 h)
-    have hlt := Nat.pow_pred_clog_lt_self one_lt_two hy
+    have hlt := Nat.pow_pred_clog_lt_self 2 hy
     have hl : towerLevel β N = Nat.clog 2 y := rfl
     obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.pos_iff_ne_zero.1 h)
     rw [← hl, hk, Nat.pred_succ] at hlt

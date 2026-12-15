@@ -258,7 +258,7 @@ section Omega
 noncomputable def ω12 : ℂ := Complex.exp (((-(Real.pi / 6) : ℝ) : ℂ) * Complex.I)
 
 theorem ω12_pow : ω12 ^ 12 = 1 := by
-  rw [ω12, ← Complex.exp_nat_mul, Complex.exp_eq_one_iff]
+  rw [ω12, ← Complex.exp_natCast_mul, Complex.exp_eq_one_iff]
   exact ⟨-1, by push_cast; ring⟩
 
 theorem star_ω12_mul : star ω12 * ω12 = 1 := by
@@ -267,7 +267,7 @@ theorem star_ω12_mul : star ω12 * ω12 = 1 := by
 
 theorem ω12_sq_ne : ω12 ^ 2 ≠ 1 ∧ ω12 ^ 2 ≠ -1 := by
   have h4 : ω12 ^ 4 ≠ 1 := by
-    rw [ω12, ← Complex.exp_nat_mul, Ne, Complex.exp_eq_one_iff]
+    rw [ω12, ← Complex.exp_natCast_mul, Ne, Complex.exp_eq_one_iff]
     rintro ⟨n, hn⟩
     have h : ((-(1 : ℝ) / 3 : ℝ) : ℂ) = (n : ℝ) := by
       have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
@@ -314,7 +314,7 @@ noncomputable def lamV : Matrix.unitaryGroup F2 ℂ :=
     funext c
     simp only [Pi.star_apply, aSt, star_pow, ← mul_pow, star_ω12_mul, one_pow]⟩
 
-theorem lamPow_one (j : ι) : lamPow ω12 j (1 : ZMod 12) = Qubit.onSite j lamV.1 := by
+theorem lamPow_one (j : ι) : lamPow ω12 j (1 : ZMod 12) = Qubit.onSite j lamV.val := by
   rw [lamV, onSite_diagonal, lamPow]
   congr 1
   funext x
@@ -323,12 +323,12 @@ theorem lamPow_one (j : ι) : lamPow ω12 j (1 : ZMod 12) = Qubit.onSite j lamV.
 /-- `Λ(e^{-iπ/6})` on qubit `j` is not a Clifford unitary: it conjugates `X_j` to `M` with
 `M X_j M† = ω² X_j ≠ ±X_j` on the matrix entry `(e_j, 0)`. -/
 theorem lam_notMem_clifford (j : ι) :
-    (⟨Qubit.onSite j lamV.1, Universality.onSite_mem_unitaryGroup j lamV.2⟩ :
+    (⟨Qubit.onSite j lamV.val, Universality.onSite_mem_unitaryGroup j lamV.property⟩ :
       Matrix.unitaryGroup (ι → F2) ℂ) ∉ Clifford ι := by
   intro hC
   set e : ι → F2 := Pi.single j 1
   set U : Matrix.unitaryGroup (ι → F2) ℂ :=
-    ⟨Qubit.onSite j lamV.1, Universality.onSite_mem_unitaryGroup j lamV.2⟩
+    ⟨Qubit.onSite j lamV.val, Universality.onSite_mem_unitaryGroup j lamV.property⟩
   set E := Pauli.toMatrix (Pauli.X j : Pauli ι)
   have hE : ∀ v : (ι → F2) → ℂ, E *ᵥ v = fun t ↦ v (t + e) := by
     intro v
@@ -411,7 +411,7 @@ theorem star_chi (a : ZMod 12) : star (chi ω12 a) = chi ω12 (-a) := by
 
 theorem opW_invW (g : GateW ι) : opW (invW g) = (opW g)ᴴ := by
   rcases g with C | ⟨j, x⟩
-  · change ((C⁻¹ : Clifford ι) : Matrix.unitaryGroup (ι → F2) ℂ).1 = _
+  · change ((C⁻¹ : Clifford ι) : Matrix.unitaryGroup (ι → F2) ℂ).val = _
     rw [← Matrix.star_eq_conjTranspose]
     rfl
   · simp only [opW, invW, lamPow, Matrix.diagonal_conjTranspose]
@@ -432,7 +432,7 @@ theorem opListW_inv (gs : List (GateW ι)) :
 theorem opW_mem (g : GateW ι) : opW g ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
   rw [Matrix.mem_unitaryGroup_iff', Matrix.star_eq_conjTranspose, ← opW_invW]
   rcases g with C | ⟨j, x⟩
-  · change ((C⁻¹ : Clifford ι) : Matrix.unitaryGroup (ι → F2) ℂ).1 * C.1.1 = 1
+  · change ((C⁻¹ : Clifford ι) : Matrix.unitaryGroup (ι → F2) ℂ).val * C.val.val = 1
     rw [← Submonoid.coe_mul, Subgroup.coe_inv, inv_mul_cancel]
     rfl
   · simp only [opW, invW, ← lamPow_add ω12_pow]
@@ -445,7 +445,7 @@ theorem opListW_mem (gs : List (GateW ι)) : opListW gs ∈ Matrix.unitaryGroup 
 
 /-- The unitaries realized by gate lists form a subgroup. -/
 noncomputable def wordGroup : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ) where
-  carrier := {W | ∃ gs : List (GateW ι), opListW gs = W.1}
+  carrier := {W | ∃ gs : List (GateW ι), opListW gs = W.val}
   mul_mem' := by
     rintro V W ⟨a, ha⟩ ⟨b, hb⟩
     exact ⟨b ++ a, by rw [opListW_append, ha, hb]; rfl⟩
@@ -605,11 +605,11 @@ walks, and `R` such that for all `r ≥ R` the channel with resource states `τ_
 theorem exists_runW_approx {τ : ℕ → Matrix F2 F2 ℂ} (hτ : Tendsto τ atTop (𝓝 tauIdeal))
     (U : Matrix.unitaryGroup (ι → F2) ℂ) {δ : ℝ} (hδ : 0 < δ) :
     ∃ (gs : List (GateW ι)) (K R : ℕ), ∀ r ≥ R, ∀ X : Matrix (ι → F2) (ι → F2) ℂ,
-      ‖runW (τ r) K gs X - U.1 * X * U.1ᴴ‖ ≤ δ * ‖X‖ := by
+      ‖runW (τ r) K gs X - U.val * X * U.valᴴ‖ ≤ δ * ‖X‖ := by
   have hmem := dense_wordGroup U
   rw [Metric.mem_closure_iff] at hmem
   obtain ⟨W, ⟨gs, hgs⟩, hdist⟩ := hmem (δ / 6) (by positivity)
-  have hWU : ‖opListW gs - U.1‖ < δ / 6 := by
+  have hWU : ‖opListW gs - U.val‖ < δ / 6 := by
     rw [hgs]
     simpa [Subtype.dist_eq, dist_eq_norm, norm_sub_rev] using hdist
   set c : ℝ := 1 - ((2 : ℝ) ^ (12 - 1))⁻¹ with hc
@@ -644,14 +644,14 @@ theorem exists_runW_approx {τ : ℕ → Matrix F2 F2 ℂ} (hτ : Tendsto τ atT
     have hX := norm_nonneg X
     have hA := norm_nonneg (opListW gs * X * (opListW gs)ᴴ)
     nlinarith
-  have e3 : ‖opListW gs * X * (opListW gs)ᴴ - U.1 * X * U.1ᴴ‖ ≤ δ / 3 * ‖X‖ := by
-    refine (norm_conj_sub_le' hWmem U.2 X).trans ?_
+  have e3 : ‖opListW gs * X * (opListW gs)ᴴ - U.val * X * U.valᴴ‖ ≤ δ / 3 * ‖X‖ := by
+    refine (norm_conj_sub_le' hWmem U.property X).trans ?_
     have := norm_nonneg X
     nlinarith
-  calc ‖runW (τ r) K gs X - U.1 * X * U.1ᴴ‖
+  calc ‖runW (τ r) K gs X - U.val * X * U.valᴴ‖
       ≤ ‖runW (τ r) K gs X - runW tauIdeal K gs X‖ +
         ‖runW tauIdeal K gs X - opListW gs * X * (opListW gs)ᴴ‖ +
-        ‖opListW gs * X * (opListW gs)ᴴ - U.1 * X * U.1ᴴ‖ := by
+        ‖opListW gs * X * (opListW gs)ᴴ - U.val * X * U.valᴴ‖ := by
         refine (norm_sub_le_norm_sub_add_norm_sub _ (runW tauIdeal K gs X) _).trans ?_
         rw [add_assoc]
         gcongr
@@ -856,7 +856,7 @@ theorem bk_theorem1_universal {ι : Type} [Fintype ι] [DecidableEq ι]
     ∃ (gs : List (GateW ι)) (K R : ℕ), ∀ r ≥ R,
       (∃ a : ℝ, 0 < a ∧ (protocol (roundT z) r (inputPow ρ r)).trace = a) ∧
       ∀ X : Matrix (ι → F2) (ι → F2) ℂ,
-        ‖runW (resource (distilledT z ρ r)) K gs X - U.1 * X * U.1ᴴ‖ ≤ δ * ‖X‖ := by
+        ‖runW (resource (distilledT z ρ r)) K gs X - U.val * X * U.valᴴ‖ ≤ δ * ‖X‖ := by
   obtain ⟨hacc, hlim⟩ := bk_theorem1_protocol z hρ hε h0 hF
   obtain ⟨gs, K, R, hR⟩ := exists_runW_approx (tendsto_resource hlim) U hδ
   exact ⟨gs, K, R, fun r hr ↦ ⟨hacc r, hR r hr⟩⟩

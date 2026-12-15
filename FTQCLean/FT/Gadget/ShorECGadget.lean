@@ -201,7 +201,8 @@ def orderEquiv : Fin 5 ≃ Option (Fin 4) := (finSuccEquiv 4).trans (Equiv.optio
 
 /-- The operator of the circuit, the ordered product of the operators at the locations, record
 by record, as a multilinear map. -/
-noncomputable def evalML : MultilinearMap ℂ (fun _ : Option (Fin 4) => Op ι κ) (Op ι κ) :=
+noncomputable def evalML : MultilinearMap (RingHom.id ℂ) (fun _ : Option (Fin 4) => Op ι κ)
+    (Op ι κ) :=
   MultilinearMap.pi fun c =>
     ((MultilinearMap.mkPiAlgebraFin ℂ 5 (Matrix (ι → F2) (ι → F2) ℂ)).compLinearMap
       fun _ => LinearMap.proj c).domDomCongr orderEquiv
@@ -336,7 +337,7 @@ def toRun (Φ : Finset (Option (Fin 4))) (P : Option (Fin 4) → Pauli ι) (δ :
   faulty := (univ.filter fun j : Fin 4 => some j ∈ Φ).image Fin.val
   faulty_lt i hi := by
     obtain ⟨j, -, rfl⟩ := mem_image.mp hi
-    exact j.2
+    exact j.isLt
   good i hi hf := by
     have hj : some ⟨i, hi⟩ ∉ Φ := fun h => hf (mem_image.mpr ⟨⟨i, hi⟩, by simp [h], rfl⟩)
     obtain ⟨h1, h2⟩ := hΦ _ hj
@@ -345,7 +346,7 @@ def toRun (Φ : Finset (Option (Fin 4))) (P : Option (Fin 4) → Pauli ι) (δ :
     · simp [hi, recOf, h2]
   bad i hi := by
     obtain ⟨j, -, rfl⟩ := mem_image.mp hi
-    exact ⟨P (some j), hP _, by simp [traj, j.2]⟩
+    exact ⟨P (some j), hP _, by simp [traj, j.isLt]⟩
 
 section Run
 

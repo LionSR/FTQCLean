@@ -80,7 +80,7 @@ noncomputable def liftBy (A : Site C → Fin (m + 1)) (y : G.SLoc R m k (G.compi
   liftLoc y (idxBy R m A (slotOf y)) fun h => isSelSlot_of_idxBy_ne_zero h
 
 @[simp] theorem liftBy_fst (A : Site C → Fin (m + 1)) (y : G.SLoc R m k (G.compile C)) :
-    (liftBy A y).1.1 = y.1.1 := rfl
+    (liftBy A y).val.1 = y.val.1 := rfl
 
 theorem liftLoc_congr (y : G.SLoc R m k (G.compile C)) {a a' : Fin (m + 1)} (h : a = a')
     (ha : a ≠ 0 → IsSelSlot G C R.sel (slotOf y))
@@ -133,7 +133,7 @@ structure SimHyp (t k : ℕ) (X : Circ Out) (S : Set (G.SLoc R m k X))
     (Φ : Finset (G.SLoc R m (k + 1) X)) : Prop where
   count : ∀ {α : (G.compile^[k] X).Loc → Fin k → Fin (m + 1)} (hα : IsCopyAssign G R m k X α)
     (c : G.EncLoc (G.compile^[k] X) → G.SLoc R m (k + 1) X),
-    (∀ x, (c x).1.1 = G.outerEnc k X x) → (∀ x, Fin.init (c x).1.2 = α x.1) →
+    (∀ x, (c x).val.1 = G.outerEnc k X x) → (∀ x, Fin.init (c x).val.2 = α x.1) →
     ∀ F₁ : G.EncLoc (G.compile^[k] X) → Symp (G.EncQ (G.compile^[k] X)) F2,
       (∀ x, F₁ x ≠ 0 → c x ∈ Φ) → CountGood t F₁ (univ.filter fun L => hα.copy L ∈ S)
   exhaust : ∀ {α : (G.compile^[k] X).Loc → Fin k → Fin (m + 1)} (hα : IsCopyAssign G R m k X α)
@@ -198,7 +198,7 @@ theorem SimHyp.pullback {t : ℕ} {S : Set (G.SLoc R m (k + 1) X)}
     have h := hS.count (hα'.consBy A) (fun x => liftBy A (c x)) hc₁ (fun x => ?_) F₁
       (fun x hx => (mem_filter.1 (hF₁ x hx)).2)
     · exact h
-    · change Fin.init (Fin.cons (idxBy R m A (slotOf (c x))) (c x).1.2 :
+    · change Fin.init (Fin.cons (idxBy R m A (slotOf (c x))) (c x).val.2 :
         Fin (k + 2) → Fin (m + 1)) = _
       rw [Fin.init_cons_eq_cons_init]
       exact congrArg₂ (fun a f => (Fin.cons a f : Fin (k + 1) → Fin (m + 1)))
@@ -261,7 +261,7 @@ theorem siteAcc_iff_of_innerFrame (hC : C.frag.WellFormed) (d : ℕ)
     (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
     (hfirst : G.ec.order.Pairwise fun e e' => R.sel e' → R.sel e)
     (hec : ∀ s (φ : {e // R.sel e} → Symp (G.B ⊕ G.EAnc) F2),
-      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.1).support) →
+      (G.selAnc R.sel hanc).recLaw s ≠ 0 → (∀ a, Symp.support (φ a) ⊆ (G.ec.op a.val).support) →
       R.ecAccRec (s + (G.selAnc R.sel hanc).flip fun a => Symp.comap Sum.inr (φ a)) =
         R.ecAcc φ)
     (E : (G.compile^[d + 1] (G.compile C)).Loc → Symp (G.compile^[d + 1] (G.compile C)).Q F2)

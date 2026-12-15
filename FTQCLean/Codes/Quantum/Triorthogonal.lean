@@ -161,7 +161,7 @@ theorem linearIndependent_oddRows (hG : IsTriorthogonal G) :
   simp only [sum_dotProduct, smul_dotProduct, zero_dotProduct] at h
   rw [Finset.sum_eq_single b (fun a _ hab ↦ by
       rw [hG.1 a b fun h ↦ hab (Subtype.ext h), smul_zero]) (by simp)] at h
-  rw [b.2, smul_eq_mul, mul_one] at h
+  rw [b.property, smul_eq_mul, mul_one] at h
   exact h
 
 /-- **Lemma 1 (ii)**: `𝒢₀ ∩ 𝒢₁ = 0`. -/
@@ -285,11 +285,11 @@ theorem exists_zero_column_of_card_evenRows_lt_three (hG : IsTriorthogonal G) {f
       rcases Nat.lt_or_ge T.card 2 with h' | h'
       · have hT1 : T.card = 1 := by omega
         obtain ⟨g, rfl⟩ := Finset.card_eq_one.mp hT1
-        simp only [Finset.prod_singleton, Finset.singleton_ne_empty, ite_false]
+        simp only [Finset.prod_singleton, (Finset.singleton_nonempty g).ne_empty, ite_false]
         exact hG.1 f g (hne g (Finset.mem_singleton_self g))
       · have hT2 : T.card = 2 := by omega
         obtain ⟨g₁, g₂, hg, rfl⟩ := Finset.card_eq_two.mp hT2
-        rw [ite_eq_right (Finset.nonempty_iff_ne_empty.mp ⟨g₁, by simp⟩)]
+        rw [ite_eq_right (Finset.ne_empty_iff_nonempty.2 ⟨g₁, by simp⟩)]
         rw [← hG.2 f g₁ g₂ (hne g₁ (by simp)) (hne g₂ (by simp)) hg]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [Finset.prod_pair hg, mul_assoc]
@@ -342,7 +342,7 @@ theorem dotProduct_self_eq_colMult [DecidableEq ρ] (G : (ρ → ι → F2)) (a 
 /-- The matrix whose columns are the `x` with `N_x = 1` (Bravyi–Haah, §`sec:linear`: "we just
 write a column `x^T` whenever `N_x = 1`"). -/
 def ofMultiplicities (N : (ρ → F2) → F2) : ρ → {x : ρ → F2 // N x = 1} → F2 :=
-  fun a x ↦ x.1 a
+  fun a x ↦ x.val a
 
 theorem colMult_ofMultiplicities [DecidableEq ρ] (N : (ρ → F2) → F2) (x : ρ → F2) :
     colMult (ofMultiplicities N) x = N x := by
@@ -352,9 +352,9 @@ theorem colMult_ofMultiplicities [DecidableEq ρ] (N : (ρ → F2) → F2) (x : 
   · rw [h]
     convert Nat.cast_zero (R := F2)
     refine Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun y _ hy ↦ ?_)
-    have : y.1 = x := hy
-    have := y.2
-    rw [‹y.1 = x›, h] at this
+    have : y.val = x := hy
+    have := y.property
+    rw [‹y.val = x›, h] at this
     exact zero_ne_one this
   · rw [h]
     convert Nat.cast_one (R := F2)
@@ -401,18 +401,18 @@ theorem exists_triorthogonalMatrix (hG : IsTriorthogonal G) :
   obtain ⟨σ, e, he, hspan, hli⟩ := exists_linearIndependent' F2 (fun a : evenRows G ↦ G a)
   let _ : Fintype σ := Fintype.ofInjective e he
   -- the rows of the new matrix are rows of `G`, indexed injectively
-  let idx : oddRows G ⊕ σ → ρ := Sum.elim Subtype.val fun i ↦ (e i).1
+  let idx : oddRows G ⊕ σ → ρ := Sum.elim Subtype.val fun i ↦ (e i).val
   have hidx : Function.Injective idx := by
     rintro (j | i) (j' | i') h
     · exact congrArg Sum.inl (Subtype.ext h)
     · exfalso
-      have h1 : G (idx (Sum.inl j)) ⬝ᵥ G (idx (Sum.inl j)) = 1 := j.2
-      have h2 : G (idx (Sum.inr i')) ⬝ᵥ G (idx (Sum.inr i')) = 0 := (e i').2
+      have h1 : G (idx (Sum.inl j)) ⬝ᵥ G (idx (Sum.inl j)) = 1 := j.property
+      have h2 : G (idx (Sum.inr i')) ⬝ᵥ G (idx (Sum.inr i')) = 0 := (e i').property
       rw [h] at h1
       exact one_ne_zero (h1.symm.trans h2)
     · exfalso
-      have h1 : G (idx (Sum.inl j')) ⬝ᵥ G (idx (Sum.inl j')) = 1 := j'.2
-      have h2 : G (idx (Sum.inr i)) ⬝ᵥ G (idx (Sum.inr i)) = 0 := (e i).2
+      have h1 : G (idx (Sum.inl j')) ⬝ᵥ G (idx (Sum.inl j')) = 1 := j'.property
+      have h2 : G (idx (Sum.inr i)) ⬝ᵥ G (idx (Sum.inr i)) = 0 := (e i).property
       rw [← h] at h1
       exact one_ne_zero (h1.symm.trans h2)
     · exact congrArg Sum.inr (he (Subtype.ext h))
@@ -432,10 +432,10 @@ theorem exists_triorthogonalMatrix (hG : IsTriorthogonal G) :
         exact span₀_inf_span₁ hG
       even_stabilizer_weight := fun i ↦ by
         rw [two_dvd_hammingNorm_iff, sum_eq_dotProduct_self]
-        exact (e i).2
+        exact (e i).property
       odd_logical_weight := fun j ↦ by
         rw [hammingNorm_mod_two_iff, sum_eq_dotProduct_self]
-        exact j.2
+        exact j.property
       even_pairwise_overlap := fun a b hab ↦ by
         rw [two_dvd_hammingNorm_iff]
         have h := hG.1 (idx a) (idx b) (hidx.ne hab)

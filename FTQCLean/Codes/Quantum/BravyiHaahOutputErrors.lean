@@ -174,7 +174,7 @@ theorem abs_acceptProb_sub_le (C : CSSCode ι) (h1 : ∀ q, faultVec {q} ∉ C.C
           obtain ⟨hne, hΦS⟩ := mem_erase.1 hΦ
           by_contra hlt
           push Not at hlt
-          have hpos : 0 < #Φ := card_pos.2 (nonempty_iff_ne_empty.2 hne)
+          have hpos : 0 < #Φ := card_pos.2 (ne_empty_iff_nonempty.1 hne)
           obtain ⟨q, rfl⟩ := card_eq_one.1 (le_antisymm (Nat.lt_succ_iff.mp hlt) hpos)
           exact h1 q (mem_filter.1 hΦS).2
       _ = #(S.erase ∅) * p ^ 2 := by rw [sum_const, nsmul_eq_mul]

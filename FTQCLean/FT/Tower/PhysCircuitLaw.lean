@@ -121,7 +121,7 @@ theorem fst_injSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈
       · obtain ⟨o, -, ho⟩ := fst_mem_of_mem_map hx
         exact Or.inl ⟨o, ho⟩
       · obtain ⟨pr, -, hpr⟩ := fst_mem_of_mem_map hx
-        exact Or.inr (Or.inl ⟨pr.1, hpr⟩)
+        exact Or.inr (Or.inl ⟨pr.val, hpr⟩)
     · obtain ⟨o, -, ho⟩ := fst_mem_of_mem_map hx
       exact Or.inr (Or.inr ⟨o, ho⟩)
   · simp at hx
@@ -257,7 +257,7 @@ theorem nodup_injSeg (t : Fin T) : ((E.injSeg t).map Prod.fst).Nodup := by
     have h1 := nodup_map_toList (L := E.Lab) (β := Q ⊕ Q) (lab := E.lEP c)
       fun a b h => by simpa [lEP] using h
     have h2 := nodup_map_toList (L := E.Lab) (β := (E.enc c).pairs)
-      (lab := fun pr => E.lEC c pr.1) fun a b h => Subtype.ext (by simpa [lEC] using h)
+      (lab := fun pr => E.lEC c pr.val) fun a b h => Subtype.ext (by simpa [lEC] using h)
     have h3 := nodup_map_toList (L := E.Lab) (β := Q ⊕ Q) (lab := E.lI c)
       fun a b h => by simpa [lI] using h
     refine List.nodup_append.2 ⟨List.nodup_append.2 ⟨h1, h2, ?_⟩, h3, ?_⟩ <;>
@@ -624,11 +624,11 @@ noncomputable def circ {Out : Type} (rdo : (E.Lab → Bool) → Out) : CSSTower.
     convert E.nodup_prog using 1
     simp [circProg, List.map_pmap]
   complete l := by
-    obtain ⟨y, hy, hyl⟩ := List.mem_map.mp (List.mem_toFinset.mp l.2)
+    obtain ⟨y, hy, hyl⟩ := List.mem_map.mp (List.mem_toFinset.mp l.property)
     refine List.mem_map.mpr ⟨(l, y.2), List.mem_pmap.mpr ⟨y, hy, ?_⟩, rfl⟩
     congr 1
     exact Subtype.ext hyl
-  basis l := E.basis l.1
+  basis l := E.basis l.val
   readout r := rdo (CSSLine.ext r)
 
 variable {Out : Type} (rdo : (E.Lab → Bool) → Out)
@@ -644,9 +644,9 @@ and the tape extended by `0` to the labels outside the program. -/
 theorem relS_xRun_circ (F : (E.circ rdo).L → Fault) (ω : (E.circ rdo).L → Bool) :
     CSSLine.RelS ((E.circ rdo).xRun F ω)
       (run E.basis E.prog (CSSLine.ext fun l => (F l).1) (CSSLine.ext ω) 0) := by
-  have h := CSSLine.relS_run_pmap (fun l : E.labs => E.basis l.1) (fun l => (F l).1) ω E.prog
+  have h := CSSLine.relS_run_pmap (fun l : E.labs => E.basis l.val) (fun l => (F l).1) ω E.prog
     (fun _ => E.mem_labs) (s := 0) (s₀ := 0) ⟨rfl, fun _ => rfl⟩
-  have e : run (CSSLine.ext fun l : E.labs => E.basis l.1) E.prog
+  have e : run (CSSLine.ext fun l : E.labs => E.basis l.val) E.prog
       (CSSLine.ext fun l => (F l).1) (CSSLine.ext ω) 0 =
       run E.basis E.prog (CSSLine.ext fun l => (F l).1) (CSSLine.ext ω) 0 :=
     run_congr (fun x hx => ⟨by simp [CSSLine.ext, E.mem_labs hx], rfl, rfl⟩) 0
@@ -658,9 +658,9 @@ bases. -/
 theorem relS_zRun_circ (F : (E.circ rdo).L → Fault) (ω : (E.circ rdo).L → Bool) :
     CSSLine.RelS ((E.circ rdo).zRun F ω)
       (run (fun l => !E.basis l) E.prog (CSSLine.ext fun l => (F l).2) (CSSLine.ext ω) 0) := by
-  have h := CSSLine.relS_run_pmap (fun l : E.labs => !E.basis l.1) (fun l => (F l).2) ω E.prog
+  have h := CSSLine.relS_run_pmap (fun l : E.labs => !E.basis l.val) (fun l => (F l).2) ω E.prog
     (fun _ => E.mem_labs) (s := 0) (s₀ := 0) ⟨rfl, fun _ => rfl⟩
-  have e : run (CSSLine.ext fun l : E.labs => !E.basis l.1) E.prog
+  have e : run (CSSLine.ext fun l : E.labs => !E.basis l.val) E.prog
       (CSSLine.ext fun l => (F l).2) (CSSLine.ext ω) 0 =
       run (fun l => !E.basis l) E.prog (CSSLine.ext fun l => (F l).2) (CSSLine.ext ω) 0 :=
     run_congr (fun x hx => ⟨by simp [CSSLine.ext, E.mem_labs hx], rfl, rfl⟩) 0
@@ -669,22 +669,22 @@ theorem relS_zRun_circ (F : (E.circ rdo).L → Fault) (ω : (E.circ rdo).L → B
 
 theorem xRun_circ_r (F : (E.circ rdo).L → Fault) (ω : (E.circ rdo).L → Bool)
     (l : (E.circ rdo).L) : ((E.circ rdo).xRun F ω).r l =
-      (run E.basis E.prog (CSSLine.ext fun l => (F l).1) (CSSLine.ext ω) 0).r l.1 :=
+      (run E.basis E.prog (CSSLine.ext fun l => (F l).1) (CSSLine.ext ω) 0).r l.val :=
   (E.relS_xRun_circ rdo F ω).2 l
 
 theorem zRun_circ_r (F : (E.circ rdo).L → Fault) (ω : (E.circ rdo).L → Bool)
     (l : (E.circ rdo).L) : ((E.circ rdo).zRun F ω).r l =
       (run (fun l => !E.basis l) E.prog (CSSLine.ext fun l => (F l).2) (CSSLine.ext ω) 0).r
-        l.1 :=
+        l.val :=
   (E.relS_zRun_circ rdo F ω).2 l
 
 /-- **The record of the circuit read on all labels**: the `X` measurements from the Z picture
 and the `Z` measurements from the X picture of the program on all labels. -/
 theorem record_circ (F : (E.circ rdo).L → Fault) (ω : (E.circ rdo).L → Bool)
     (l : (E.circ rdo).L) : (E.circ rdo).record F ω l =
-      if E.basis l.1 then
-        (run (fun l => !E.basis l) E.prog (CSSLine.ext fun l => (F l).2) (CSSLine.ext ω) 0).r l.1
-      else (run E.basis E.prog (CSSLine.ext fun l => (F l).1) (CSSLine.ext ω) 0).r l.1 := by
+      if E.basis l.val then
+        (run (fun l => !E.basis l) E.prog (CSSLine.ext fun l => (F l).2) (CSSLine.ext ω) 0).r l.val
+      else (run E.basis E.prog (CSSLine.ext fun l => (F l).1) (CSSLine.ext ω) 0).r l.val := by
   unfold Circuit.record
   rw [E.xRun_circ_r, E.zRun_circ_r]
   rfl

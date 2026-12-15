@@ -127,7 +127,7 @@ theorem isDensity_teleState {ι : Type} [Fintype ι] [DecidableEq ι]
     rw [he, trace_smul, trace, sum_sumArrow]
     simp only [diag_apply, vecMulVec_apply, Pi.star_apply, Sum.elim_inl, Sum.elim_inr]
     rw [Finset.sum_comm]
-    simp only [Matrix.trace, diag_apply, mul_apply, star_apply] at h1
+    simp only [Matrix.trace, diag_apply, Matrix.mul_apply, star_apply] at h1
     rw [h1]
     simp
 
@@ -409,14 +409,14 @@ theorem pushforward_readFin_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : �
             ((logRead (F.H m)).prod (logReadZ (F.H m))) (bitPairVec x z) k),
           fun m' : CnotCompile.finData hB
               (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).rounds =>
-            LogicalCSS.selPair (d.finalBasis m'.1.2)
+            LogicalCSS.selPair (d.finalBasis m'.val.2)
               (((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).physSpec
                 (CnotCompile.injective_init hB) d).pairLogicalOut
                 (ttGamma (F.H m) (by omega) Ct o.1)
                 ((logRead (F.H m)).prod (logReadZ (F.H m))) TeleChain.linkXZ
                 (fun k => cliffLogAct (F.H m)
                   (EncGate.encOfCirc (ttCirc (ttRule (by omega) Ct (ttHist o.1)) Ct k)))
-                (bitPairVec x z) m'.1.2))) o) =
+                (bitPairVec x z) m'.val.2))) o) =
       ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct := by
   have hBd : 0 < 2 * Np := by omega
   funext y
@@ -428,14 +428,14 @@ theorem pushforward_readFin_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : �
             ((logRead (F.H m)).prod (logReadZ (F.H m))) (bitPairVec x z) k),
           fun m' : CnotCompile.finData hB
               (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).rounds =>
-            LogicalCSS.selPair (d.finalBasis m'.1.2)
+            LogicalCSS.selPair (d.finalBasis m'.val.2)
               (((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).physSpec
                 (CnotCompile.injective_init hB) d).pairLogicalOut
                 (ttGamma (F.H m) hBd Ct f)
                 ((logRead (F.H m)).prod (logReadZ (F.H m))) TeleChain.linkXZ
                 (fun k => cliffLogAct (F.H m)
                   (EncGate.encOfCirc (ttCirc (ttRule hBd Ct (ttHist f)) Ct k)))
-                (bitPairVec x z) m'.1.2))) o) y).trans ?_
+                (bitPairVec x z) m'.val.2))) o) y).trans ?_
   refine (Finset.sum_congr rfl fun f _ => pushforward_frames_readFin_ctTeleProtocol F s hs S₀ βt
     W m B hNp hB inp Ct (ttRule hBd Ct (ttHist f)) _ (fun k => ?_) (fun j => ?_) d d.finalBasis f
     y).trans ?_
@@ -591,7 +591,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
         (fun _ => Pr.level) ω.1.1 ω.1.2.2 ω.2)
       (fun l => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf
         ((Pr.physSpec (CnotCompile.injective_init hB) d).cellFault (fun k => (Pr.prep k).X)
-          (fun _ => Pr.level) ω.1.1 ω.1.2.1) 0 l.1)
+          (fun _ => Pr.level) ω.1.1 ω.1.2.1) 0 l.val)
   by_cases hε1 : ε < 1
   · have hb := (Pr.tvDist_physAdaptLawG_suppliedRho_le F.one_le_deg (F.card_cn_le m)
       (F.card_rn_le m) (g.towerBound p hp) hε1 hsch hb2 hsyn d

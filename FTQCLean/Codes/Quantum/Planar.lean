@@ -216,11 +216,11 @@ theorem numLogical_smoothPlanarCode (m n : ℕ) :
 
 /-- Removing rows from a matrix with independent rows keeps them independent.
 Used for Trivedi, NAT3045 (2026), Part 2, §5. -/
-private theorem rank_submatrix_subtype_of_rank_eq {ρ ι : Type*} [Fintype ρ] [Fintype ι]
+private theorem rank_submatrix_subtype_of_rank_eq {ρ ι : Type*} [Fintype ρ] [Finite ι]
     (A : Matrix ρ ι F2) (hA : A.rank = Fintype.card ρ) (p : ρ → Prop) [DecidablePred p] :
     (A.submatrix (Subtype.val : {r // p r} → ρ) id).rank = Fintype.card {r // p r} := by
   have hli : LinearIndependent F2 A.row := by
-    rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, ← Matrix.rank_eq_finrank_span_row,
+    rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, Matrix.finrank_span_range_row,
       hA]
   exact (hli.comp _ Subtype.val_injective).rank_matrix
 
@@ -232,7 +232,7 @@ private theorem hgpHX_mul_submatrix_hgpHZ_transpose (m n : ℕ) (S : Finset (Fin
         (Subtype.val : {p // p ∉ S} → Fin m × Fin (n + 1)) id)ᵀ = 0 := by
   ext i j
   have h := congrFun (congrFun (hgpHX_mul_hgpHZ_transpose (openRepCheck m)ᵀ
-    (openRepCheck n)ᵀ) i) j.1
+    (openRepCheck n)ᵀ) i) j.val
   simpa [Matrix.mul_apply] using h
 
 /-- The planar code of Example 2 with the face checks in `S` removed: each removed face is a

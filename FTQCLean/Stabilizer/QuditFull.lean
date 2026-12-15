@@ -154,8 +154,8 @@ theorem rank_add_numLogical (S : FullQuditStabCode p ι) :
 /-- A qudit stabilizer with `r` independent generators has `p ^ r` elements. -/
 theorem card_eq (S : FullQuditStabCode p ι) : Nat.card S = p ^ S.rank := by
   classical
-  have e : S ≃ S.hat := Equiv.ofBijective (fun P => ⟨P.1.toSymp, toSymp_mem_hat P.2⟩)
-    ⟨fun P Q h => Subtype.ext (S.eq_of_toSymp_eq P.2 Q.2 (congrArg Subtype.val h)),
+  have e : S ≃ S.hat := Equiv.ofBijective (fun P => ⟨P.val.toSymp, toSymp_mem_hat P.property⟩)
+    ⟨fun P Q h => Subtype.ext (S.eq_of_toSymp_eq P.property Q.property (congrArg Subtype.val h)),
       fun ⟨_, P, hP, h⟩ => ⟨⟨P, hP⟩, Subtype.ext h⟩⟩
   have : Fintype S.hat := Fintype.ofFinite _
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := ZMod p),
@@ -186,7 +186,7 @@ def DistGE (S : FullQuditStabCode p ι) (d : ℕ) : Prop :=
 /-- The distance of a qudit stabilizer: the least weight of an element of `N(S)` outside `S` up
 to phase, or `⊤` when `k = 0`. -/
 noncomputable def distance (S : FullQuditStabCode p ι) : ℕ∞ :=
-  ⨅ v : {v : Symp ι (ZMod p) // v ∈ Symp.dual S.hat ∧ v ∉ S.hat}, (Symp.weight v.1 : ℕ∞)
+  ⨅ v : {v : Symp ι (ZMod p) // v ∈ Symp.dual S.hat ∧ v ∉ S.hat}, (Symp.weight v.val : ℕ∞)
 
 /-- The distance condition in the symplectic space. -/
 theorem distGE_iff_symp {S : FullQuditStabCode p ι} {d : ℕ} :

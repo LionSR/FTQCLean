@@ -124,7 +124,7 @@ variable (hanc : ∀ e, R.sel e → ∀ j, ((G.ec.op e).qubit j).isRight)
 /-- The record rule of an error-correction site on the main record is the rule on the record of
 the standalone attempt, restricted. -/
 theorem recRule_ec_eq (r : (G.compile^[d + 1] (G.compile C)).Loc → F2) :
-    (fun e : {e // R.sel e} => decIter G (d + 1) (G.compile C) r ⟨L, .inr (j, e.1)⟩) =
+    (fun e : {e // R.sel e} => decIter G (d + 1) (G.compile C) r ⟨L, .inr (j, e.val)⟩) =
       G.decN (d + 1) (G.selAnc R.sel hanc).circ
         (r ∘ (G.ecBlockIter R.sel hanc hfirst L j (d + 1)).loc) := by
   rw [decIter_eq_decN, ← G.ecBlock_decN R.sel hanc hfirst L j]
@@ -150,13 +150,13 @@ theorem siteAcc_ec_iff
     obtain ⟨r, hr⟩ := (G.compile^[d + 1] (G.compile C)).frag.exists_recLaw_ne_zero
     obtain ⟨s', hs', he⟩ := G.ecBlock_restrict R.sel hanc hfirst L j (d + 1) X hX hr
     have := hacc r hr
-    change R.ecAccRec (fun e => decIter G (d + 1) (G.compile C) _ ⟨L, .inr (j, e.1)⟩) = true
+    change R.ecAccRec (fun e => decIter G (d + 1) (G.compile C) _ ⟨L, .inr (j, e.val)⟩) = true
       at this
     rw [recRule_ec_eq G R d hanc hfirst L j, he, hdet s' _ hs'] at this
     exact this
   · intro ha r hr
     obtain ⟨s', hs', he⟩ := G.ecBlock_restrict R.sel hanc hfirst L j (d + 1) X hX hr
-    change R.ecAccRec (fun e => decIter G (d + 1) (G.compile C) _ ⟨L, .inr (j, e.1)⟩) = true
+    change R.ecAccRec (fun e => decIter G (d + 1) (G.compile C) _ ⟨L, .inr (j, e.val)⟩) = true
     rw [recRule_ec_eq G R d hanc hfirst L j, he, hdet s' _ hs']
     exact ha
 

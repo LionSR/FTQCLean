@@ -95,13 +95,14 @@ private theorem reachable_induce_compIn {G : SimpleGraph V} {S : Finset V}
     (ha : (G.induce (S : Set V)).Reachable ⟨u, hu⟩ a)
     (W : (G.induce (S : Set V)).Walk a b) :
     (G.induce (G.compIn S u : Set V)).Reachable
-      ⟨a.1, mem_compIn.2 ⟨hu, a.2, ha⟩⟩ ⟨b.1, mem_compIn.2 ⟨hu, b.2, ha.trans ⟨W⟩⟩⟩ := by
+      ⟨a.val, mem_compIn.2 ⟨hu, a.property, ha⟩⟩
+      ⟨b.val, mem_compIn.2 ⟨hu, b.property, ha.trans ⟨W⟩⟩⟩ := by
   induction W with
   | nil => exact Reachable.refl _
   | @cons x y z hxy W' ih =>
     have hy : (G.induce (S : Set V)).Reachable ⟨u, hu⟩ y := ha.trans hxy.reachable
     have hstep : (G.induce (G.compIn S u : Set V)).Adj
-        ⟨x.1, mem_compIn.2 ⟨hu, x.2, ha⟩⟩ ⟨y.1, mem_compIn.2 ⟨hu, y.2, hy⟩⟩ := hxy
+        ⟨x.val, mem_compIn.2 ⟨hu, x.property, ha⟩⟩ ⟨y.val, mem_compIn.2 ⟨hu, y.property, hy⟩⟩ := hxy
     exact hstep.reachable.trans (ih hy)
 
 /-- The component of a vertex of `S` is connected. -/
@@ -109,8 +110,8 @@ theorem isConnectedFinset_compIn {G : SimpleGraph V} {S : Finset V} {u : V} (hu 
     G.IsConnectedFinset (G.compIn S u) := by
   have : Nonempty (G.compIn S u : Set V) := ⟨⟨u, self_mem_compIn hu⟩⟩
   refine Connected.mk fun a b => ?_
-  obtain ⟨_, haS, ⟨Wa⟩⟩ := mem_compIn.1 a.2
-  obtain ⟨_, hbS, ⟨Wb⟩⟩ := mem_compIn.1 b.2
+  obtain ⟨_, haS, ⟨Wa⟩⟩ := mem_compIn.1 a.property
+  obtain ⟨_, hbS, ⟨Wb⟩⟩ := mem_compIn.1 b.property
   have hra := reachable_induce_compIn hu (Reachable.refl (⟨u, hu⟩ : (S : Set V))) Wa
   have hrb := reachable_induce_compIn hu (Reachable.refl (⟨u, hu⟩ : (S : Set V))) Wb
   exact hra.symm.trans hrb
@@ -210,7 +211,7 @@ theorem IsConnectedFinset.of_star [DecidableEq V] {G : SimpleGraph V} {Z X : Fin
       (fun y hy => hYX hy)
     exact h1.trans h2
   have : Nonempty (X : Set V) := ⟨⟨z₀, hZX hz₀⟩⟩
-  exact Connected.mk fun a b => (reach a.1 a.2).symm.trans (reach b.1 b.2)
+  exact Connected.mk fun a b => (reach a.val a.property).symm.trans (reach b.val b.property)
 
 /-! ### Time span of connected sets -/
 
@@ -318,8 +319,7 @@ theorem marks_of_saturated [Finite ι] (ends : ι → V × V) {S T : Finset ι} 
     (hi : i ∈ T) (hiv : Incident ends i v) : marks ends T v = marks ends S v := by
   classical
   have split : S = T ∆ (S \ T) := by
-    rw [(disjoint_sdiff : Disjoint T (S \ T)).symmDiff_eq_sup, sup_eq_union,
-      union_sdiff_of_subset hTS]
+    rw [(disjoint_sdiff : Disjoint T (S \ T)).symmDiff_eq_sup, union_sdiff_of_subset hTS]
   conv_rhs => rw [split]
   refine (marks_symmDiff_apply_of_not_incident ends _ _ ?_).symm
   intro j hj hjv

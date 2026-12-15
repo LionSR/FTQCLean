@@ -65,7 +65,7 @@ theorem ecAccRec_add_flip (ecAccRec : ({e // ecSelG e} → F2) → Bool)
     (φ : {e // ecSelG e} → Symp ((gadgets (data ecFrag ecTrack)).B ⊕
       (gadgets (data ecFrag ecTrack)).EAnc) F2)
     (hs : ((gadgets (data ecFrag ecTrack)).selAnc ecSelG ecSel_anc).recLaw s ≠ 0)
-    (hφ : ∀ a, Symp.support (φ a) ⊆ ((gadgets (data ecFrag ecTrack)).ec.op a.1).support) :
+    (hφ : ∀ a, Symp.support (φ a) ⊆ ((gadgets (data ecFrag ecTrack)).ec.op a.val).support) :
     ecAccRec (s + ((gadgets (data ecFrag ecTrack)).selAnc ecSelG ecSel_anc).flip
       fun a => Symp.comap Sum.inr (φ a)) = ecAcc φ := by
   rw [hbase s _ hs, ecAcc_eq_ecAccFlip φ hφ]

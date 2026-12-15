@@ -112,8 +112,8 @@ variable {V : Type*} {G : SimpleGraph V}
 /-- The edges at the vertex `v`, as edges of `G` containing `v`, are the elements of the
 incidence set of `v` (the `Δ` bits seen by `v` in Trivedi, NAT7038 Recap, Definition 2.1). -/
 def incidenceEquiv (v : V) : {e : G.edgeSet // v ∈ (e : Sym2 V)} ≃ G.incidenceSet v where
-  toFun e := ⟨e.1.1, e.1.2, e.2⟩
-  invFun f := ⟨⟨f.1, f.2.1⟩, f.2.2⟩
+  toFun e := ⟨e.val.val, e.val.property, e.property⟩
+  invFun f := ⟨⟨f.val, f.property.1⟩, f.property.2⟩
 
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
 
@@ -122,7 +122,7 @@ row `(v, i)` is the `i`-th local check at `v`, read on the edges at `v` (Trivedi
 Recap, remark after Definition 2.1; NAT3045 (2026), Part 2, remark after Definition 6.8). -/
 def tannerCheck {r : ℕ} (H : ∀ v, Matrix (Fin r) (G.incidenceSet v) K) :
     Matrix (V × Fin r) G.edgeSet K :=
-  Matrix.of fun p e ↦ if h : p.1 ∈ (e : Sym2 V) then H p.1 p.2 ⟨e.1, e.2, h⟩ else 0
+  Matrix.of fun p e ↦ if h : p.1 ∈ (e : Sym2 V) then H p.1 p.2 ⟨e.val, e.property, h⟩ else 0
 
 /-- The syndrome of the assembled check at `(v, i)` is the local syndrome at `v`. -/
 theorem tannerCheck_mulVec {r : ℕ} (H : ∀ v, Matrix (Fin r) (G.incidenceSet v) K)
@@ -131,15 +131,15 @@ theorem tannerCheck_mulVec {r : ℕ} (H : ∀ v, Matrix (Fin r) (G.incidenceSet 
   classical
   obtain ⟨g, hg⟩ : ∃ g : G.edgeSet → K,
       g = fun e : G.edgeSet ↦
-        if h : v ∈ (e : Sym2 V) then H v i ⟨e.1, e.2, h⟩ * x e else 0 := ⟨_, rfl⟩
+        if h : v ∈ (e : Sym2 V) then H v i ⟨e.val, e.property, h⟩ * x e else 0 := ⟨_, rfl⟩
   have hL : (tannerCheck H *ᵥ x) (v, i) = ∑ e, g e := by
     simp only [hg, mulVec, dotProduct, tannerCheck, Matrix.of_apply, dite_mul, zero_mul]
   rw [hL, ← Fintype.sum_subtype_add_sum_subtype (fun e : G.edgeSet ↦ v ∈ (e : Sym2 V)) g,
     Fintype.sum_eq_zero (fun e : {e : G.edgeSet // ¬ v ∈ (e : Sym2 V)} ↦ g e)
-      (fun e ↦ by rw [hg]; exact dite_eq_right_iff.2 fun h ↦ absurd h e.2), add_zero]
+      (fun e ↦ by rw [hg]; exact dite_eq_right_iff.2 fun h ↦ absurd h e.property), add_zero]
   refine Fintype.sum_equiv (incidenceEquiv v) _ _ fun e ↦ ?_
   rw [hg]
-  exact dite_eq_left_of_eq_true (eq_true e.2)
+  exact dite_eq_left_of_eq_true (eq_true e.property)
 
 /-- The assembled matrix checks the Tanner code (Trivedi, NAT7038 Recap, remark after
 Definition 2.1). -/
@@ -176,7 +176,7 @@ theorem hammingNorm_row_tannerCheck_le [DecidableEq K] {r : ℕ}
 item (2)). -/
 theorem card_filter_mem_sym2_le (z : Sym2 V) : #{v | v ∈ z} ≤ 2 := by
   induction z using Sym2.ind with
-  | h a b =>
+  | mk a b =>
     refine (card_le_card fun v hv ↦ ?_).trans (card_le_two (a := a) (b := b))
     simp only [mem_filter, mem_univ, true_and, Sym2.mem_iff] at hv
     rcases hv with rfl | rfl <;> simp

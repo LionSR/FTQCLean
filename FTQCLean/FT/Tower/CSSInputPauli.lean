@@ -245,17 +245,18 @@ theorem outTrace_ppo (x z : Q → F2) :
   ext a b
   simp only [outTrace, ppo_apply]
   by_cases hb : b = fun o => x (out o)
-  · have hj : outJoin out b (fun r => x r.1) = x := by
+  · have hj : outJoin out b (fun r => x r.val) = x := by
       rw [hb]
       exact (eq_outJoin x).symm
-    rw [Finset.sum_eq_single (fun r : OutRest out => x r.1), ite_eq_left hj, ite_eq_left hb]
-    · have e : outJoin out a (fun r => x r.1) + x =
-          outJoin out (a + fun o => x (out o)) (fun r : OutRest out => x r.1 + x r.1) := by
-        calc outJoin out a (fun r => x r.1) + x =
-            outJoin out a (fun r => x r.1) + outJoin out (fun o => x (out o)) fun r => x r.1 := by
+    rw [Finset.sum_eq_single (fun r : OutRest out => x r.val), ite_eq_left hj, ite_eq_left hb]
+    · have e : outJoin out a (fun r => x r.val) + x =
+          outJoin out (a + fun o => x (out o)) (fun r : OutRest out => x r.val + x r.val) := by
+        calc outJoin out a (fun r => x r.val) + x =
+            outJoin out a (fun r => x r.val) +
+              outJoin out (fun o => x (out o)) fun r => x r.val := by
               rw [← eq_outJoin x]
           _ = _ := outJoin_add _ _ _ _
-      have e' : (fun r : OutRest out => x r.1 + x r.1) = 0 := by
+      have e' : (fun r : OutRest out => x r.val + x r.val) = 0 := by
         funext r
         exact F2.add_self _
       rw [e, e', dotProduct_outJoin, dotProduct_zero, add_zero]
@@ -311,7 +312,7 @@ theorem sum_ppCoef_outTrace_mul (ρ : Matrix (Q → F2) (Q → F2) ℂ)
 
 /-- **A state on some of the qubits**, the other qubits in `|0⟩`: `σ ⊗ |0…0⟩⟨0…0|`. -/
 noncomputable def outExt (σ : Matrix (O → F2) (O → F2) ℂ) : Matrix (Q → F2) (Q → F2) ℂ :=
-  Matrix.of fun u v => if (∀ r : OutRest out, u r.1 = 0) ∧ ∀ r : OutRest out, v r.1 = 0 then
+  Matrix.of fun u v => if (∀ r : OutRest out, u r.val = 0) ∧ ∀ r : OutRest out, v r.val = 0 then
     σ (fun o => u (out o)) (fun o => v (out o)) else 0
 
 omit [DecidableEq O] in

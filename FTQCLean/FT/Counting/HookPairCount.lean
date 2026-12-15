@@ -86,18 +86,18 @@ mechanism of `F`, there are pairwise disjoint hooks `J ⊆ F` inside `A` and an 
 theorem exists_cover [Fintype M] (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
     {A : Finset S} {F : Finset M} (hF : A ⊆ F.biUnion eff) :
     ∃ J ∈ disjointPairs eff A, J ⊆ F ∧ ∃ τ ∈ Fintype.piFinset
-      (fun u : ↥(A \ J.biUnion eff) => univ.filter fun μ => u.1 ∈ eff μ),
+      (fun u : ↥(A \ J.biUnion eff) => univ.filter fun μ => u.val ∈ eff μ),
       Function.Injective τ ∧ (∀ u, τ u ∉ J) ∧ ∀ u, τ u ∈ F := by
   classical
-  have hσ : ∀ s : ↥A, ∃ μ ∈ F, s.1 ∈ eff μ := fun s => mem_biUnion.mp (hF s.2)
+  have hσ : ∀ s : ↥A, ∃ μ ∈ F, s.val ∈ eff μ := fun s => mem_biUnion.mp (hF s.property)
   choose σ hσF hσe using hσ
   set J := F.filter fun μ => (eff μ).card = 2 ∧ eff μ ⊆ A ∧
     ∀ s (hs : s ∈ A), s ∈ eff μ → σ ⟨s, hs⟩ = μ with hJ
   have key : ∀ μ ∈ J, ∀ s (hs : s ∈ A), s ∈ eff μ → σ ⟨s, hs⟩ = μ :=
     fun μ hμ => (mem_filter.mp hμ).2.2.2
-  have notIn : ∀ u : ↥(A \ J.biUnion eff), ∀ μ ∈ J, u.1 ∉ eff μ := fun u μ hμ hu =>
-    (mem_sdiff.mp u.2).2 (mem_biUnion.mpr ⟨μ, hμ, hu⟩)
-  refine ⟨J, ?_, filter_subset _ _, fun u => σ ⟨u.1, (mem_sdiff.mp u.2).1⟩, ?_, ?_, ?_, ?_⟩
+  have notIn : ∀ u : ↥(A \ J.biUnion eff), ∀ μ ∈ J, u.val ∉ eff μ := fun u μ hμ hu =>
+    (mem_sdiff.mp u.property).2 (mem_biUnion.mpr ⟨μ, hμ, hu⟩)
+  refine ⟨J, ?_, filter_subset _ _, fun u => σ ⟨u.val, (mem_sdiff.mp u.property).1⟩, ?_, ?_, ?_, ?_⟩
   · simp only [disjointPairs, pairs, mem_filter, mem_powerset]
     refine ⟨fun μ hμ => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hμ).2.1,
       (mem_filter.mp hμ).2.2.1⟩, ?_⟩
@@ -110,28 +110,28 @@ theorem exists_cover [Fintype M] (eff : M → Finset S) (heff : ∀ μ, (eff μ)
     exact fun u => mem_filter.mpr ⟨mem_univ _, hσe _⟩
   · intro u u' huu
     by_contra hne
-    have hne' : u.1 ≠ u'.1 := fun h => hne (Subtype.ext h)
-    set μ := σ ⟨u.1, (mem_sdiff.mp u.2).1⟩ with hμdef
-    have hu : u.1 ∈ eff μ := hσe _
-    have hu' : u'.1 ∈ eff μ := by
-      have := hσe ⟨u'.1, (mem_sdiff.mp u'.2).1⟩
+    have hne' : u.val ≠ u'.val := fun h => hne (Subtype.ext h)
+    set μ := σ ⟨u.val, (mem_sdiff.mp u.property).1⟩ with hμdef
+    have hu : u.val ∈ eff μ := hσe _
+    have hu' : u'.val ∈ eff μ := by
+      have := hσe ⟨u'.val, (mem_sdiff.mp u'.property).1⟩
       simp only at huu
       rwa [← huu] at this
-    have hpair : ({u.1, u'.1} : Finset S) ⊆ eff μ := by
+    have hpair : ({u.val, u'.val} : Finset S) ⊆ eff μ := by
       intro s hs
       rcases mem_insert.mp hs with rfl | hs
       · exact hu
       · rw [mem_singleton.mp hs]; exact hu'
-    have hcard2 : ({u.1, u'.1} : Finset S).card = 2 := card_pair hne'
-    have heq : ({u.1, u'.1} : Finset S) = eff μ :=
+    have hcard2 : ({u.val, u'.val} : Finset S).card = 2 := card_pair hne'
+    have heq : ({u.val, u'.val} : Finset S) = eff μ :=
       eq_of_subset_of_card_le hpair (by rw [hcard2]; exact heff μ)
     have hμJ : μ ∈ J := by
       refine mem_filter.mpr ⟨hσF _, by rw [← heq, hcard2], ?_, ?_⟩
       · rw [← heq]
         intro s hs
         rcases mem_insert.mp hs with rfl | hs
-        · exact (mem_sdiff.mp u.2).1
-        · rw [mem_singleton.mp hs]; exact (mem_sdiff.mp u'.2).1
+        · exact (mem_sdiff.mp u.property).1
+        · rw [mem_singleton.mp hs]; exact (mem_sdiff.mp u'.property).1
       · intro s hs hsμ
         rw [← heq] at hsμ
         rcases mem_insert.mp hsμ with rfl | hsμ
@@ -162,7 +162,7 @@ theorem sum_cover_le (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
   classical
   have hr := noise.rate_nonneg
   let P := fun J : Finset M => Fintype.piFinset
-    (fun u : ↥(A \ J.biUnion eff) => univ.filter fun μ => u.1 ∈ eff μ)
+    (fun u : ↥(A \ J.biUnion eff) => univ.filter fun μ => u.val ∈ eff μ)
   let G := fun (F J : Finset M) (τ : ↥(A \ J.biUnion eff) → M) =>
     Function.Injective τ ∧ (∀ u, τ u ∉ J) ∧ J ⊆ F ∧ ∀ u, τ u ∈ F
   have ite_nonneg (F J : Finset M) (τ : ↥(A \ J.biUnion eff) → M) :
@@ -221,7 +221,7 @@ theorem sum_cover_le (eff : M → Finset S) (heff : ∀ μ, (eff μ).card ≤ 2)
         rw [← mul_sum]
         congr 1
         rw [← prod_univ_sum (t := fun u : ↥(A \ J.biUnion eff) =>
-          univ.filter fun μ => u.1 ∈ eff μ) (f := fun _ μ => r μ)]
+          univ.filter fun μ => u.val ∈ eff μ) (f := fun _ μ => r μ)]
         rw [← prod_coe_sort (A \ J.biUnion eff) (touchRate eff r)]
         rfl
 

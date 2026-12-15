@@ -128,7 +128,7 @@ theorem cocycleCyclePairing_boundary {k : ℕ} (ζ : C.cocycles k) (z : C.cycles
     (hz : z ∈ C.boundariesIn k) : C.cocycleCyclePairing k ζ z = 0 := by
   obtain ⟨y, hy⟩ := hz
   rw [cocycleCyclePairing_apply, ← show C.d k *ᵥ y = (z : C.Cell k → F2) from hy]
-  exact (C.mem_cocycles_iff.1 ζ.2) y
+  exact (C.mem_cocycles_iff.1 ζ.property) y
 
 /-- A coboundary vanishes on cycles, since `B^k = Z_k^⊥` (Breuckmann–Eberhardt,
 arXiv:2103.06309v2, App. A.1, L916–917). -/
@@ -137,7 +137,7 @@ theorem cocycleCyclePairing_coboundary {k : ℕ} (ζ : C.cocycles k) (hζ : ζ �
   have h := (C.coboundaries_eq_dual k).le hζ
   rw [LinearCode.mem_dual] at h
   rw [cocycleCyclePairing_apply, dotProduct_comm]
-  exact h _ z.2
+  exact h _ z.property
 
 /-- The pairing of cocycles with homology classes. -/
 def cocycleHomologyPairing (k : ℕ) : C.cocycles k →ₗ[F2] C.Homology k →ₗ[F2] F2 where

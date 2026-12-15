@@ -275,21 +275,21 @@ instance gridQubitDecidableEq : DecidableEq (𝓔.GridQubit rA rB nB) :=
 `alg:HGP_grid_PPMs`, step 4): `X̄'_{t,b} X̄'_{t,b'}` for `b, b'` in a common row hyperedge, and
 `X̄'_{t,b}` for `b` in no row hyperedge. -/
 def IsMaskX (x : Symp (𝓔.GridQubit rA rB nB) F2) : Prop :=
-  (∃ (t : τ) (b b' : IB) (s : σ), b.1 ∈ F s ∧ b'.1 ∈ F s ∧
+  (∃ (t : τ) (b b' : IB) (s : σ), b.val ∈ F s ∧ b'.val ∈ F s ∧
       x = (ofX (Sum.elim 0 (𝓔.ancillaX B hB t b + 𝓔.ancillaX B hB t b')) :
         Pauli (𝓔.GridQubit rA rB nB)).toSymp) ∨
-    ∃ (t : τ) (b : IB), (∀ s, b.1 ∉ F s) ∧
+    ∃ (t : τ) (b : IB), (∀ s, b.val ∉ F s) ∧
       x = (ofX (Sum.elim 0 (𝓔.ancillaX B hB t b)) : Pauli (𝓔.GridQubit rA rB nB)).toSymp
 
 omit [DecidableEq rA] [DecidableEq rB] in
 /-- `X̄'_{t,b}` pairs with `∑_{b'' ∈ F s} Z̄'_{t',b''}` by `[t = t'] [b ∈ F s]`. -/
 theorem ancillaX_dotProduct_gridAncillaZ (t t' : τ) (b : IB) (s : σ) :
     𝓔.ancillaX B hB t b ⬝ᵥ 𝓔.gridAncillaZ hA F IB t' s =
-      if t = t' ∧ b.1 ∈ F s then 1 else 0 := by
+      if t = t' ∧ b.val ∈ F s then 1 else 0 := by
   simp only [gridAncillaZ, dotProduct_sum, apply_ite (dotProduct _), dotProduct_zero,
     ancillaX_dotProduct_ancillaZ]
   rw [Fintype.sum_eq_single b fun b' hb' => by simp [Prod.ext_iff, Ne.symm hb']]
-  by_cases h : t = t' <;> by_cases hb : b.1 ∈ F s <;> simp [h, hb]
+  by_cases h : t = t' <;> by_cases hb : b.val ∈ F s <;> simp [h, hb]
 
 omit [DecidableEq rA] [DecidableEq rB] [DecidableEq τ] in
 /-- The mask-step classes are orthogonal to every `∑_{b ∈ F s} Z̄'_{t,b}`, for pairwise disjoint
@@ -315,8 +315,8 @@ theorem form_isMaskX_gridAncillaZ (hF : ∀ s s', s ≠ s' → Disjoint (F s) (F
       · simp only [ht, hb, hb', and_self, ite_true, neg_eq_zero]
         exact CharTwo.add_self_eq_zero 1
       · simp [ht]
-    · have h1 : b.1 ∉ F s' := Finset.disjoint_left.1 (hF s s' hs) hb
-      have h2 : b'.1 ∉ F s' := Finset.disjoint_left.1 (hF s s' hs) hb'
+    · have h1 : b.val ∉ F s' := Finset.disjoint_left.1 (hF s s' hs) hb
+      have h2 : b'.val ∉ F s' := Finset.disjoint_left.1 (hF s s' hs) hb'
       simp [h1, h2]
   · rw [key, ancillaX_dotProduct_gridAncillaZ]
     simp [hb s']

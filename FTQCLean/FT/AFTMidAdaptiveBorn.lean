@@ -594,7 +594,7 @@ theorem exists_Ψ_eq (h : Fin N → F2) (Φ : Finset P.schedule.Mech)
   obtain ⟨v, hv, -⟩ := commit_spec (P.sb.frameMat h) (P.sb.stagePartial h Φ 0) _ (i.val + 1)
     fun j hj => StagedBranches.stagePartial_agree h Φ 0 (by omega)
       fun j' hj' => hgood j' (by omega)
-  have hd := hr i i.2
+  have hd := hr i i.isLt
   simp only [StagedBranches.dec, hv, Option.map_some, Option.getD_some] at hd
   simp only [Ψ, hv, Option.map_some, Option.getD_some, Pi.add_apply, hd]
   ring

@@ -161,7 +161,7 @@ theorem numLogical_le_finrank_map {W : Type*} [AddCommGroup W] [Module F2 W]
   have hker : finrank F2 (LinearMap.ker ψ) ≤ finrank F2 (C.C_Z ⊔ S.VZ : LinearCode F2 ι) := by
     have hle : (LinearMap.ker ψ).map C.C_X.dual.subtype ≤ C.C_Z ⊔ S.VZ := by
       rintro _ ⟨z, hz, rfl⟩
-      exact hφ z.1 z.2 hz
+      exact hφ z.val z.property hz
     have := Submodule.finrank_mono hle
     rwa [Submodule.finrank_map_subtype_eq] at this
   rw [hrange] at h1
@@ -541,7 +541,7 @@ theorem card_sub_mul_card_le_numLogical_beSubsystem {r : ℕ} (t : J → G)
   set T := tannerMatrix (quotEdge H t) h
   have h1 := LinearMap.finrank_range_add_finrank_ker T.mulVecLin
   have h2 := Matrix.rank_le_card_height T
-  have h3 : T.rank = finrank F2 (LinearMap.range T.mulVecLin) := rfl
+  have h3 : T.rank = finrank F2 (LinearMap.range T.mulVecLin) := T.finrank_range_mulVecLin.symm
   rw [Module.finrank_fintype_fun_eq_card, Fintype.card_prod] at h1
   rw [Fintype.card_prod, Fintype.card_fin] at h2
   rw [← card_quotient_mul_card H]

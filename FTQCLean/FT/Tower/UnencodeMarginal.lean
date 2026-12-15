@@ -101,8 +101,8 @@ variable {out}
   rw [outJoin, dite_eq_left h, out.injective h.choose_spec]
 
 @[simp] theorem outJoin_rest (a : O → F2) (c : OutRest out → F2) (r : OutRest out) :
-    outJoin out a c r.1 = c r := by
-  have h : ¬ ∃ o, out o = r.1 := fun ⟨o, ho⟩ => r.2 o ho
+    outJoin out a c r.val = c r := by
+  have h : ¬ ∃ o, out o = r.val := fun ⟨o, ho⟩ => r.property o ho
   rw [outJoin, dite_eq_right h]
 
 theorem outJoin_add (a a' : O → F2) (c c' : OutRest out → F2) :
@@ -113,19 +113,19 @@ theorem outJoin_add (a a' : O → F2) (c c' : OutRest out → F2) :
     simp
   · simp [outJoin, dite_eq_right h]
 
-theorem eq_outJoin (t : Q → F2) : t = outJoin out (fun o => t (out o)) fun r => t r.1 := by
+theorem eq_outJoin (t : Q → F2) : t = outJoin out (fun o => t (out o)) fun r => t r.val := by
   funext q
   by_cases h : ∃ o, out o = q
   · obtain ⟨o, rfl⟩ := h
     simp
-  · exact (outJoin_rest (fun o => t (out o)) (fun r => t r.1) ⟨q, fun o ho => h ⟨o, ho⟩⟩).symm
+  · exact (outJoin_rest (fun o => t (out o)) (fun r => t r.val) ⟨q, fun o ho => h ⟨o, ho⟩⟩).symm
 
 end Join
 
 variable [Fintype Q] [DecidableEq Q] [Fintype O] {out : O ↪ Q}
 
 theorem dotProduct_outJoin (z : Q → F2) (a : O → F2) (c : OutRest out → F2) :
-    z ⬝ᵥ outJoin out a c = (fun o => z (out o)) ⬝ᵥ a + (fun r : OutRest out => z r.1) ⬝ᵥ c := by
+    z ⬝ᵥ outJoin out a c = (fun o => z (out o)) ⬝ᵥ a + (fun r : OutRest out => z r.val) ⬝ᵥ c := by
   simp only [dotProduct]
   rw [← Fintype.sum_subtype_add_sum_subtype (p := fun q => ∃ o, out o = q)
     (f := fun q => z q * outJoin out a c q)]
@@ -133,12 +133,12 @@ theorem dotProduct_outJoin (z : Q → F2) (a : O → F2) (c : OutRest out → F2
   · exact (Fintype.sum_equiv (Equiv.ofBijective (fun o => (⟨out o, o, rfl⟩ : {q // ∃ o, out o = q}))
       ⟨fun _ _ h => out.injective (congrArg Subtype.val h), fun ⟨_, o, ho⟩ => ⟨o, Subtype.ext ho⟩⟩)
       (fun o => z (out o) * a o)
-      (fun q => z q.1 * outJoin out a c q.1) fun o =>
+      (fun q => z q.val * outJoin out a c q.val) fun o =>
         (congrArg (z (out o) * ·) (outJoin_out a c o)).symm).symm
   · exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun q => not_exists :
-      {q // ¬ ∃ o, out o = q} ≃ OutRest out) (fun q => z q.1 * outJoin out a c q.1)
-      (fun r => z r.1 * c r) fun q =>
-        congrArg (z q.1 * ·) (outJoin_rest a c ((Equiv.subtypeEquivRight fun q => not_exists) q))
+      {q // ¬ ∃ o, out o = q} ≃ OutRest out) (fun q => z q.val * outJoin out a c q.val)
+      (fun r => z r.val * c r) fun q =>
+        congrArg (z q.val * ·) (outJoin_rest a c ((Equiv.subtypeEquivRight fun q => not_exists) q))
 
 variable (out)
 
@@ -161,9 +161,9 @@ theorem outTrace_conj [DecidableEq O] (P : Pauli Q) (A : Matrix (Q → F2) (Q �
   ext a b
   rw [pauli_toMatrix_conj_apply, outTrace, outTrace, Finset.mul_sum]
   set xO : O → F2 := fun o => P.x (out o)
-  set xR : OutRest out → F2 := fun r => P.x r.1
+  set xR : OutRest out → F2 := fun r => P.x r.val
   set zO : O → F2 := fun o => P.z (out o)
-  set zR : OutRest out → F2 := fun r => P.z r.1
+  set zR : OutRest out → F2 := fun r => P.z r.val
   have hPx : P.x = outJoin out xO xR := eq_outJoin _
   have hPz : P.z = outJoin out zO zR := eq_outJoin _
   have hxO : (GenPauli.ofSymp (Symp.comap out P.toSymp) : Pauli O).x = xO := rfl
@@ -175,7 +175,7 @@ theorem outTrace_conj [DecidableEq O] (P : Pauli Q) (A : Matrix (Q → F2) (Q �
   rw [hPx, outJoin_add, outJoin_add, dotProduct_outJoin, dotProduct_outJoin,
     f2_neg_one_pow_val_add, f2_neg_one_pow_val_add]
   have hzO' : (fun o => P.z (out o)) = zO := rfl
-  have hzR' : (fun r : OutRest out => P.z r.1) = zR := rfl
+  have hzR' : (fun r : OutRest out => P.z r.val) = zR := rfl
   rw [hzO', hzR']
   linear_combination (-1 : ℂ) ^ (zO ⬝ᵥ (a + xO)).val * (-1) ^ (zO ⬝ᵥ (b + xO)).val *
     A (outJoin out (a + xO) (c + xR)) (outJoin out (b + xO) (c + xR)) *

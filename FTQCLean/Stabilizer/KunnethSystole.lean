@@ -212,7 +212,8 @@ theorem exists_cocycle_cross_of_not_mem_boundaries {n : ℕ} {z : (C.tensor D).C
     Submodule.linearMap_qext _ (LinearMap.ext fun z => hζz z)
   have hψ : D.pairing ω hω = ψ :=
     Submodule.linearMap_qext _ (LinearMap.ext fun w => hωw w)
-  refine ⟨m.1.1, m.1.2, m.add_eq, ζ, (mem_cocycles_iff _).2 hζ, ω, (mem_cocycles_iff _).2 hω, ?_⟩
+  refine ⟨m.val.1, m.val.2, m.add_eq, ζ, (mem_cocycles_iff _).2 hζ, ω,
+      (mem_cocycles_iff _).2 hω, ?_⟩
   have key := pairing_cross_kunnethMap m hζ hω t
   rw [ht, hφ, hψ, hc_def, pairing_mk] at key
   rw [key]
@@ -237,14 +238,14 @@ theorem exists_cycle_cross_of_not_mem_coboundaries {n : ℕ} {ξ : (C.tensor D).
   by_contra hcon
   push Not at hcon
   apply hm
-  have hzero : P ∘ₗ crossHom m.1.1 m.1.2 m.add_eq = 0 := by
+  have hzero : P ∘ₗ crossHom m.val.1 m.val.2 m.add_eq = 0 := by
     refine TensorProduct.ext' fun a b => ?_
     induction a using Submodule.Quotient.induction_on with | _ x => ?_
     induction b using Submodule.Quotient.induction_on with | _ y => ?_
     rw [LinearMap.comp_apply, crossHom_tmul]
     change P (crossBilin _ _ _ (C.homologyMk _ x) (D.homologyMk _ y)) = 0
     rw [crossBilin_mk, pairing_mk]
-    exact hcon _ _ _ _ x.2 _ y.2
+    exact hcon _ _ _ _ x.property _ y.property
   exact LinearMap.congr_fun hzero (t m)
 
 /-! ### Counting with disjoint representatives -/
@@ -534,7 +535,7 @@ theorem zDistance_css_le (C : BasedComplex) {i s : ℕ} (h : C.HasSysLE (i + 1) 
       ← boundaries_eq_ofGenerator]
     exact ⟨LinearMap.mem_ker.1 hz, not_mem_boundaries_of_dotProduct_ne_zero hζ hζz⟩
   exact (iInf_le (fun z : {z // z ∈ (C.css i).C_X.dual ∧ z ∉ (C.css i).C_Z} =>
-    (hammingNorm z.1 : ℕ∞)) ⟨z, hmem⟩).trans (Nat.cast_le.2 hzs)
+    (hammingNorm z.val : ℕ∞)) ⟨z, hmem⟩).trans (Nat.cast_le.2 hzs)
 
 /-- **The `X`-distance of `C.css i` is at most the weight of a nontrivial `(i + 1)`-cocycle**
 (Breuckmann–Eberhardt, arXiv:2103.06309v2, §2.2.3, L307–309). -/
@@ -546,6 +547,6 @@ theorem xDistance_css_le (C : BasedComplex) {i s : ℕ} (h : C.HasCosysLE (i + 1
       ← coboundaries_succ_eq_ofGenerator]
     exact ⟨LinearMap.mem_ker.1 hξ, not_mem_coboundaries_of_dotProduct_ne_zero hz hξz⟩
   exact (iInf_le (fun x : {x // x ∈ (C.css i).C_Z.dual ∧ x ∉ (C.css i).C_X} =>
-    (hammingNorm x.1 : ℕ∞)) ⟨ξ, hmem⟩).trans (Nat.cast_le.2 hξs)
+    (hammingNorm x.val : ℕ∞)) ⟨ξ, hmem⟩).trans (Nat.cast_le.2 hξs)
 
 end BasedComplex

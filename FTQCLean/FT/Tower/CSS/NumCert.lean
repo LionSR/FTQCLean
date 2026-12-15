@@ -309,7 +309,7 @@ theorem mOut_apply {B A : Type} [Fintype B] [DecidableEq B] [Fintype A] [Decidab
       (fun _ => measEnc B k m) *
         ManyBody.placeAt (X := fun _ : Fin 1 => F2) 0 (measP k m)) x y =
       if x = 0 then star (measPsi k m (y 0)) else 0 := by
-  rw [mul_apply]
+  rw [Matrix.mul_apply]
   simp only [placeAt_fin1_apply, encLoc, Finset.univ_unique, Finset.prod_singleton, measEnc,
     measP]
   by_cases hx : x = 0

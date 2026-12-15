@@ -99,19 +99,19 @@ theorem sum_prod_copy (f : O → (Z' → F2) → ℂ) :
 theorem copyKron_mul_copyCol {γ : Type} (K : O → Matrix (Z → F2) (Z' → F2) ℂ)
     (L : O → Matrix (Z' → F2) γ ℂ) : copyKron K * copyCol L = copyCol fun o => K o * L o := by
   ext a y
-  simp only [copyKron, copyCol, mul_apply, of_apply, ← prod_mul_distrib]
+  simp only [copyKron, copyCol, Matrix.mul_apply, of_apply, ← prod_mul_distrib]
   exact sum_prod_copy fun o w => K o (fun z => a (o, z)) w * L o w (y o)
 
 theorem copyKron_mul {Z'' : Type} [Fintype Z''] [DecidableEq Z'']
     (K : O → Matrix (Z → F2) (Z' → F2) ℂ) (L : O → Matrix (Z' → F2) (Z'' → F2) ℂ) :
     copyKron K * copyKron L = copyKron fun o => K o * L o := by
   ext a y
-  simp only [copyKron, mul_apply, of_apply, ← prod_mul_distrib]
+  simp only [copyKron, Matrix.mul_apply, of_apply, ← prod_mul_distrib]
   exact sum_prod_copy fun o w => K o (fun z => a (o, z)) w * L o w (fun z => y (o, z))
 
 theorem copyKron_one : copyKron (fun _ : O => (1 : Matrix (Z → F2) (Z → F2) ℂ)) = 1 := by
   ext a x
-  simp only [copyKron, of_apply, one_apply, prod_boole, mem_univ, true_implies]
+  simp only [copyKron, of_apply, Matrix.one_apply, prod_boole, mem_univ, true_implies]
   refine if_congr ⟨fun h => funext fun p => ?_, fun h o => by rw [h]⟩ rfl rfl
   exact congrFun (h p.1) p.2
 
@@ -131,7 +131,7 @@ theorem placeAlong_mk_eq_copyKron (i : O) (A : Matrix (Z → F2) (Z → F2) ℂ)
       (fun z => σ (o, z)) (fun z => τ (o, z)) =
       ∏ o ∈ ({i}ᶜ : Finset O), if (fun z => σ (o, z)) = fun z => τ (o, z) then 1 else 0 := by
     refine prod_congr rfl fun o ho => ?_
-    rw [Function.update_of_ne (by simpa using ho), one_apply]
+    rw [Function.update_of_ne (by simpa using ho), Matrix.one_apply]
   rw [hrest, prod_boole]
   by_cases h : ∀ v, (∀ u, (⟨Prod.mk i, Prod.mk_right_injective i⟩ : Z ↪ O × Z) u ≠ v) →
       σ v = τ v
@@ -162,9 +162,9 @@ noncomputable def zeroExt : Matrix (Z₁ ⊕ Z₂ → F2) (Z₁ → F2) ℂ :=
 theorem conjTranspose_zeroExt_mul :
     (zeroExt (Z₁ := Z₁) (Z₂ := Z₂))ᴴ * zeroExt (Z₁ := Z₁) (Z₂ := Z₂) = 1 := by
   ext x x'
-  rw [mul_apply, Gadgets.Unenc.sum_eq_sum_elim_zero]
+  rw [Matrix.mul_apply, Gadgets.Unenc.sum_eq_sum_elim_zero]
   · simp only [zeroExt, conjTranspose_apply, of_apply, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply,
-      implies_true, and_true, one_apply]
+      implies_true, and_true, Matrix.one_apply]
     rw [Finset.sum_eq_single x]
     · simp only [implies_true, ite_true, star_one, one_mul]
       exact if_congr ⟨fun h => funext h, fun h z => congrFun h z⟩ rfl rfl
@@ -201,10 +201,10 @@ theorem placeAlong_inl_mulVec_vac (K : Matrix (E → F2) (E → F2) ℂ) :
 theorem inl_notMem_range {β : O × Z₁ ↪ E} {e : O × (Z₁ ⊕ Z₂) ↪ E ⊕ R}
     (he₁ : ∀ o b, e (o, Sum.inl b) = Sum.inl (β (o, b)))
     (he₂ : ∀ o u, ∃ r, e (o, Sum.inr u) = Sum.inr r) (q : OutRest β) :
-    ∀ i, e i ≠ Sum.inl q.1 := by
+    ∀ i, e i ≠ Sum.inl q.val := by
   rintro ⟨o, b | u⟩ h
   · rw [he₁] at h
-    exact q.2 (o, b) (Sum.inl_injective h)
+    exact q.property (o, b) (Sum.inl_injective h)
   · obtain ⟨r, hr⟩ := he₂ o u
     rw [hr] at h
     exact Sum.inr_ne_inl h
@@ -220,8 +220,8 @@ theorem outTrace_zeroExt_mulVec (β : O × Z₁ ↪ E) (e : O × (Z₁ ⊕ Z₂)
       copyKron (fun _ => zeroExt) * outTrace β (vecMulVec Φ (star Φ)) *
         (copyKron fun _ : O => (zeroExt : Matrix (Z₁ ⊕ Z₂ → F2) (Z₁ → F2) ℂ))ᴴ := by
   refine outTrace_mulVec_eq e β (R := Matrix.of fun (c : OutRest e → F2) (y : OutRest β → F2) =>
-      if (∀ q : OutRest β, c ⟨Sum.inl q.1, inl_notMem_range he₁ he₂ q⟩ = y q) ∧
-        ∀ r : OutRest e, (∃ r', r.1 = Sum.inr r') → c r = 0 then 1 else 0) ?_ ?_ ?_
+      if (∀ q : OutRest β, c ⟨Sum.inl q.val, inl_notMem_range he₁ he₂ q⟩ = y q) ∧
+        ∀ r : OutRest e, (∃ r', r.val = Sum.inr r') → c r = 0 then 1 else 0) ?_ ?_ ?_
   · intro a c x y
     simp only [zeroExt, copyKron, of_apply, prod_boole, mem_univ, true_implies,
       ite_zero_mul_ite_zero, mul_one]
@@ -235,7 +235,7 @@ theorem outTrace_zeroExt_mulVec (β : O × Z₁ ↪ E) (e : O × (Z₁ ⊕ Z₂)
       rw [← hr, outJoin_out] at h
       exact h
     · exact (outJoin_rest a c ⟨_, inl_notMem_range he₁ he₂ q⟩).symm.trans
-        ((h1 q.1).trans (outJoin_rest x y q))
+        ((h1 q.val).trans (outJoin_rest x y q))
     · have h := h2 r'
       rw [← hr, outJoin_rest] at h
       exact h
@@ -272,7 +272,7 @@ theorem outTrace_mul_mul_of_apply_outJoin {T O : Type} [Fintype T] [DecidableEq 
     (σ : Matrix (O → F2) (O → F2) ℂ) :
     outTrace g (N * σ * Nᴴ) = (∑ c, X c * star (X c)) • (K * σ * Kᴴ) := by
   ext a b
-  simp only [outTrace, mul_apply, conjTranspose_apply, hN, Matrix.smul_apply, smul_eq_mul,
+  simp only [outTrace, Matrix.mul_apply, conjTranspose_apply, hN, Matrix.smul_apply, smul_eq_mul,
     star_mul', Finset.sum_mul, Finset.mul_sum]
   rw [Finset.sum_comm]
   refine sum_congr rfl fun y _ => ?_
@@ -301,7 +301,7 @@ theorem toMatrix_ofSymp_apply_eq_prod {O : Type} [Fintype O] [DecidableEq O] (v 
       Pauli.toMatrix (GenPauli.ofSymp w : Pauli ι) a x =
         Tableau.sgnC (Symp.z w ⬝ᵥ (a + Symp.x w)) * if a + Symp.x w = x then 1 else 0 := by
     intro ι _ _ w a x
-    rw [← Matrix.mul_one (Pauli.toMatrix _), Tableau.ofSymp_mul_apply, one_apply]
+    rw [← Matrix.mul_one (Pauli.toMatrix _), Tableau.ofSymp_mul_apply, Matrix.one_apply]
   simp only [h, prod_mul_distrib, ← Tableau.sgnC_sum, prod_boole, mem_univ, true_implies]
   congr 1
   · simp [dotProduct]
@@ -411,11 +411,11 @@ theorem junkMat_outEnc_mul_apply (χ : (U.JunkQ → F2) → ℂ) {γ : Type}
   classical
   have hmem : ∀ q : G.B ⊕ U.UAnc, q ∈ univ.map U.junkEmb ↔ q ≠ .inr U.out := fun q => by
     simp only [mem_map, mem_univ, true_and]
-    exact ⟨fun ⟨j, hj⟩ => hj ▸ j.2, fun hq => ⟨⟨q, hq⟩, rfl⟩⟩
+    exact ⟨fun ⟨j, hj⟩ => hj ▸ j.property, fun hq => ⟨⟨q, hq⟩, rfl⟩⟩
   rw [junkMat_mul]
   simp only [junkMat]
   congr 1
-  rw [mul_apply, Finset.sum_eq_single (fun _ => z (.inr U.out))]
+  rw [Matrix.mul_apply, Finset.sum_eq_single (fun _ => z (.inr U.out))]
   · rw [outEnc, ite_eq_left_iff.2 fun h => absurd ⟨fun q hq => by simp [zeroOn, (hmem q).2 hq],
       by simp [zeroOn, hmem]⟩ h, one_mul]
   · intro w' _ hw'
@@ -429,7 +429,7 @@ theorem mul_zeroExt_mul_apply (A : Matrix (G.B ⊕ U.UAnc → F2) (G.B ⊕ U.UAn
     (E : Matrix (G.B → F2) F2 ℂ) (z : G.B ⊕ U.UAnc → F2) (x : F2) :
     (A * ((zeroExt : Matrix (G.B ⊕ U.UAnc → F2) (G.B → F2) ℂ) * E)) z x =
       (A * U.inEnc E) z (fun _ => x) := by
-  rw [mul_apply, mul_apply]
+  rw [Matrix.mul_apply, Matrix.mul_apply]
   refine sum_congr rfl fun z' _ => congrArg (A z z' * ·) ?_
   have h : ((zeroExt : Matrix (G.B ⊕ U.UAnc → F2) (G.B → F2) ℂ) * E) z' x =
       ((zeroExt : Matrix (G.B ⊕ U.UAnc → F2) (G.B → F2) ℂ) *ᵥ fun b => E b x) z' := rfl
@@ -481,12 +481,12 @@ theorem exists_outTrace_recState_step (H : G.IsLogical) {trX trZ : (U.frag.Loc �
   classical
   choose χ hχ using hU.exists_junk
   obtain ⟨c, -, hc⟩ := H.exists_outTrace_compile hY Y.out hact hnm fun l => s (Sum.inl l)
-  have hg : ∀ (o o' : O) (j : U.JunkQ), U.outSel o' ≠ (o, j.1) := fun o o' j h =>
-    j.2 (Prod.mk.inj h).2.symm
+  have hg : ∀ (o o' : O) (j : U.JunkQ), U.outSel o' ≠ (o, j.val) := fun o o' j h =>
+    j.property (Prod.mk.inj h).2.symm
   set f : O → Symp G.B F2 := fun o =>
     (decState (G := G) (fun l => s (Sum.inl l)) Y.circ.frag.order).1 (Y.out o)
   set Xc : (OutRest (U.outSel (O := O)) → F2) → ℂ := fun c' => ∏ o,
-    χ (f o) (fun y => s (U.locCopy Y o y)) (fun j => c' ⟨(o, j.1), fun o' => hg o o' j⟩) with hXc
+    χ (f o) (fun y => s (U.locCopy Y o y)) (fun j => c' ⟨(o, j.val), fun o' => hg o o' j⟩) with hXc
   refine ⟨c * ∑ c', Xc c' * star (Xc c'), ?_⟩
   have he₁ : ∀ o b, U.copyReg Y (o, Sum.inl b) =
       Sum.inl (outBlocks (B := G.B) (Anc := Y.circ.Loc × (G.GAnc ⊕ Fin 2 × G.EAnc)) Y.out
@@ -508,8 +508,8 @@ theorem exists_outTrace_recState_step (H : G.IsLogical) {trX trZ : (U.frag.Loc �
     simp only [hN, hXc, copyCol, of_apply, ← prod_mul_distrib]
     refine prod_congr rfl fun o _ => ?_
     have h1 : (fun y => outJoin U.outSel a c' (o, y)) ∘ U.junkEmb =
-        fun j => c' ⟨(o, j.1), fun o' => hg o o' j⟩ :=
-      funext fun j => outJoin_rest a c' ⟨(o, j.1), fun o' => hg o o' j⟩
+        fun j => c' ⟨(o, j.val), fun o' => hg o o' j⟩ :=
+      funext fun j => outJoin_rest a c' ⟨(o, j.val), fun o' => hg o o' j⟩
     have h2 : outJoin U.outSel a c' (o, Sum.inr U.out) = a o := outJoin_out a c' o
     rw [Matrix.mul_assoc, mul_zeroExt_mul_apply, hχ, junkMat_outEnc_mul_apply, h1, h2]
     rfl

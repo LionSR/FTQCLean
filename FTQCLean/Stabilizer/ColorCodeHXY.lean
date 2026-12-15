@@ -64,7 +64,7 @@ theorem pow_eq_pow_of_mod_eq {ω : ℂ} (hω : ω ^ 8 = 1) {A B : ℕ} (h : A % 
 
 /-- `(e^{iπ/4})^4 = -1` (Gidney–Shutty–Jones, arXiv:2409.17595, §2.3, the phases of `H_XY`). -/
 theorem omega8_pow_four : omega8 ^ 4 = -1 := by
-  rw [omega8, ← Complex.exp_nat_mul, show ((4 : ℕ) : ℂ) * (Real.pi / 4 * Complex.I) =
+  rw [omega8, ← Complex.exp_natCast_mul, show ((4 : ℕ) : ℂ) * (Real.pi / 4 * Complex.I) =
     Real.pi * Complex.I by push_cast; ring, Complex.exp_pi_mul_I]
 
 /-- The action of `Z(c) H_XY^{⊗n}`, with `H_XY = [[0, ω^7], [ω, 0]]` and `ω^4 = -1`:

@@ -58,7 +58,7 @@ checks of the data and postselected fault tolerance of its error correction are 
 docstring and `docs/paper-gaps/agp_postselected_preparation.tex`. -/
 def checksPWE (core : ChecksCoreW (data ec ecTrack) tri17.toCSSCode) (hacc0 : ecAcc 0 = true)
     (hec : ((gadgets (data ec ecTrack)).ecGadget.restrict
-      fun φ => ecAcc fun a => φ.1 a.1).IsFTEC tri17.toCSSCode.toStabCode.hat 2) :
+      fun φ => ecAcc fun a => φ.val a.val).IsFTEC tri17.toCSSCode.toStabCode.hat 2) :
     ChecksPWE (data ec ecTrack) tri17.toCSSCode 2 where
   toChecksCoreW := core
   dist := distGE_five
@@ -81,7 +81,7 @@ docstring and `docs/paper-gaps/agp_postselected_preparation.tex`. -/
 noncomputable def certificatePE (core : ChecksCoreW (data ec ecTrack) tri17.toCSSCode)
     (hacc0 : ecAcc 0 = true)
     (hec : ((gadgets (data ec ecTrack)).ecGadget.restrict
-      fun φ => ecAcc fun a => φ.1 a.1).IsFTEC tri17.toCSSCode.toStabCode.hat 2) :
+      fun φ => ecAcc fun a => φ.val a.val).IsFTEC tri17.toCSSCode.toStabCode.hat 2) :
     (gadgets (data ec ecTrack)).CertificatePE 2 :=
   certificatePWE tri17.isSelfDual (checksPWE ec ecTrack ecSel ecAcc core hacc0 hec)
 
@@ -100,7 +100,7 @@ acceptance; one level):** see the module docstring and
 theorem levelReducesE [DecidablePred ecSel]
     (core : ChecksCoreW (data ec ecTrack) tri17.toCSSCode) (hacc0 : ecAcc 0 = true)
     (hec : ((gadgets (data ec ecTrack)).ecGadget.restrict
-      fun φ => ecAcc fun a => φ.1 a.1).IsFTEC tri17.toCSSCode.toStabCode.hat 2)
+      fun φ => ecAcc fun a => φ.val a.val).IsFTEC tri17.toCSSCode.toStabCode.hat 2)
     (hsizeE : 2 + 1 ≤ Fintype.card {e // ecSel e})
     (C : Circ Out) {m : ℕ} (hm : 2 ≤ m) (hC : C.frag.WellFormed) {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I ((gadgets (data ec ecTrack)).selModelE C m ecSel (acc ec ecTrack) ecAcc)

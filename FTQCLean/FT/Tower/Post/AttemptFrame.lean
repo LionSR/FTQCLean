@@ -160,12 +160,12 @@ theorem frame_selModelE (hsizeG : ∀ k, k.IsPrep → t + 1 ≤ Fintype.card (G.
       obtain ⟨g, -⟩ := hex 0
       exact hL (mem_truncBad_of_siteEx hsizeG hsizeE (x := ⟨L, .inl g⟩) hp ⟨hp, hex⟩ rfl))
     (fun L j ⟨L', hL', hq, hprev⟩ => by
-      change Γ.ecAcc (fun a => ecFaults (effFaultE Γ.acc Γ.ecAcc F) L j a.1) = true
+      change Γ.ecAcc (fun a => ecFaults (effFaultE Γ.acc Γ.ecAcc F) L j a.val) = true
       rw [ecFaults_effFaultE]
       by_contra hna
       have hex := siteEx_of_not_ecSlotAcc Γ.ecAcc Γ.ecAcc_zero hF0 hna
       obtain ⟨a, -⟩ := hex 0
-      exact hL' (mem_truncBad_of_siteEx hsizeG hsizeE (x := ⟨L, .inr (j, a.1)⟩) a.2
+      exact hL' (mem_truncBad_of_siteEx hsizeG hsizeE (x := ⟨L, .inr (j, a.val)⟩) a.property
         ⟨hex, L', hq, hprev⟩ ⟨hq, hprev⟩))
 
 /-! ### The compiled attempts of a preparation -/
