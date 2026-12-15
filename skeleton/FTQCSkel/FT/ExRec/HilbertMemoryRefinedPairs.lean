@@ -88,13 +88,20 @@ def refMal (H : CMLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
   H.refPairs j ∪ (H.fragPre j).image fun x => {x}
 
 omit [Fintype Out] in
+/-- Membership in the refined sets of `t + 1` faults of `j`. -/
+theorem mem_refPairs (H : CMLevelF C' blk' C Λ t Le Lg) {j : Fin (n + 2)}
+    {S : Finset (Fin (n' + 2))} :
+    S ∈ H.refPairs j ↔ S ∈ (H.exRecPre j \ H.fragPre j).powersetCard (t + 1) ∧
+      ∀ k, Λ.W.prod k = j → ¬ S ⊆ H.ecPre k :=
+  mem_filter
+
+omit [Fintype Out] in
 /-- The refined malignant sets are malignant sets of the level reduction `levelReduction`. -/
 theorem refMal_subset_malignant (H : CMLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
     H.refMal j ⊆ H.malignant j :=
   union_subset_union (filter_subset _ _) subset_rfl
 
 omit [Fintype Out] in
--- SKEL unit=g14.u147_refined size=M route=as exists_disjoint_witness, truncated witnesses
 /-- **The bad locations have pairwise disjoint refined witnesses in the fault path**
 (Procedure 14.1 with fragile locations, Section 14.4.1): as `exists_disjoint_witness`, with
 witnesses of `t + 1` faults never inside one trailing EC gadget. -/
@@ -107,7 +114,81 @@ theorem exists_disjoint_witness_ref (H : CMLevelF C' blk' C Λ t Le Lg)
             (F'.map H.e) ∪ fragBad H.e H.frag F',
           ∀ j' ∈ Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
               (F'.map H.e) ∪ fragBad H.e H.frag F', j ≠ j' → Disjoint (g j) (g j') := by
-  sorry
+  classical
+  set T := Λ.W.badBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t) (F'.map H.e)
+  obtain ⟨g0, hg0, hd0⟩ := Λ.W.exists_disjoint_witness (Le := Le) (Lg := fun _ => Lg)
+    (t := t) (F'.map H.e) (T := T) subset_rfl
+  let g : Fin (n + 2) → Finset (Fin (n' + 2)) := fun j =>
+    if h : ∃ x ∈ F', x ∈ H.fragPre j then {h.choose} else F'.filter fun x => H.e x ∈ g0 j
+  have hbad : ∀ j ∈ T ∪ fragBad H.e H.frag F', ¬ (∃ x ∈ F', x ∈ H.fragPre j) → j ∈ T :=
+    fun j hj h => (mem_union.1 hj).resolve_right fun hf => h ((H.mem_fragBad_iff F' j).1 hf)
+  have hmap : ∀ j ∈ T, (F'.filter fun x => H.e x ∈ g0 j).map H.e = g0 j := by
+    intro j hj
+    ext y
+    simp only [mem_map, mem_filter]
+    constructor
+    · rintro ⟨x, ⟨-, hx⟩, rfl⟩
+      exact hx
+    · intro hy
+      obtain ⟨x, hx, rfl⟩ := mem_map.1 ((hg0 j hj).2 hy)
+      exact ⟨x, ⟨hx, hy⟩, rfl⟩
+  have hG : ∀ j ∈ T, (F'.filter fun x => H.e x ∈ g0 j) ∈ (H.exRecPre j).powersetCard (t + 1) ∧
+      ∀ k, Λ.W.prod k = j → ¬ (F'.filter fun x => H.e x ∈ g0 j) ⊆ H.ecPre k := by
+    intro j hj
+    obtain ⟨hsub, hcard⟩ := mem_powersetCard.1 (hg0 j hj).1
+    have hc : #(F'.filter fun x => H.e x ∈ g0 j) = t + 1 := by
+      rw [← card_map H.e, hmap j hj, hcard]
+    refine ⟨mem_powersetCard.2 ⟨fun x hx => mem_filter.2 ⟨mem_univ _,
+      Λ.W.exRec_anti (fun _ h => absurd h (by simp)) (hsub (mem_filter.1 hx).2)⟩, hc⟩,
+      fun k hk hS => ?_⟩
+    obtain ⟨x, hx⟩ : (F'.filter fun x => H.e x ∈ g0 j).Nonempty := card_pos.1 (by omega)
+    obtain ⟨a, ha⟩ := (mem_filter.1 (hS hx)).2
+    have hin := Λ.W.mem_exRec.1 (hsub (mem_filter.1 hx).2)
+    rw [ha, DagExRec.Wiring.inExRec_ec] at hin
+    rcases hin with hc' | ⟨-, hcut⟩
+    · have := Λ.W.rk_lt k
+      rw [hk, hc'] at this
+      exact lt_irrefl _ this
+    · have hbadk : Λ.W.cons k ∈ T := by
+        refine Λ.W.mem_bad_iff.2 ?_
+        rw [← hcard]
+        refine card_le_card fun y hy => ?_
+        obtain ⟨z, hz, rfl⟩ := mem_map.1 ((hg0 j hj).2 hy)
+        obtain ⟨b, hb⟩ := (mem_filter.1 (hS (mem_filter.2 ⟨hz, hy⟩))).2
+        refine mem_filter.2 ⟨mem_map_of_mem _ hz, ?_⟩
+        rw [hb, DagExRec.Wiring.inExRec_ec]
+        exact Or.inl rfl
+      rw [decide_eq_true ⟨hk, hbadk⟩] at hcut
+      exact Bool.noConfusion hcut
+  have hsub : ∀ j ∈ T ∪ fragBad H.e H.frag F', g j ⊆ H.exRecPre j := by
+    intro j hj
+    by_cases h : ∃ x ∈ F', x ∈ H.fragPre j
+    · simp only [g, dite_eq_left h, singleton_subset_iff]
+      exact H.fragPre_subset_exRecPre j h.choose_spec.2
+    · simp only [g, dite_eq_right h]
+      exact (mem_powersetCard.1 (hG j (hbad j hj h)).1).1
+  refine ⟨g, fun j hj => ?_, fun j hj j' hj' hne => ?_⟩
+  · by_cases h : ∃ x ∈ F', x ∈ H.fragPre j
+    · simp only [g, dite_eq_left h, singleton_subset_iff]
+      exact ⟨mem_union_right _ (mem_image_of_mem _ h.choose_spec.2), h.choose_spec.1⟩
+    · simp only [g, dite_eq_right h]
+      refine ⟨mem_union_left _ (H.mem_refPairs.2 ⟨?_, (hG j (hbad j hj h)).2⟩),
+        filter_subset _ _⟩
+      obtain ⟨hs, hc⟩ := mem_powersetCard.1 (hG j (hbad j hj h)).1
+      refine mem_powersetCard.2 ⟨fun x hx => mem_sdiff.2 ⟨hs hx, fun hf => h ?_⟩, hc⟩
+      exact ⟨x, (mem_filter.1 hx).1, hf⟩
+  · rw [disjoint_left]
+    intro x hx hx'
+    by_cases h : ∃ x ∈ F', x ∈ H.fragPre j
+    · simp only [g, dite_eq_left h, mem_singleton] at hx
+      subst hx
+      exact hne (H.eq_of_mem_fragPre_of_mem_exRecPre h.choose_spec.2 (hsub j' hj' hx')).symm
+    by_cases h' : ∃ x ∈ F', x ∈ H.fragPre j'
+    · simp only [g, dite_eq_left h', mem_singleton] at hx'
+      subst hx'
+      exact hne (H.eq_of_mem_fragPre_of_mem_exRecPre h'.choose_spec.2 (hsub j hj hx))
+    simp only [g, dite_eq_right h, dite_eq_right h', mem_filter] at hx hx'
+    exact disjoint_left.1 (hd0 j (hbad j hj h) j' (hbad j' hj' h') hne) hx.2 hx'.2
 
 /-- **The level reduction with the refined malignant sets** (Gottesman, Lemma 14.5,
 Theorem 14.6, Procedure 14.1, Theorem 14.7). -/
@@ -119,7 +200,38 @@ noncomputable def levelReductionRef (H : CMLevelF C' blk' C Λ t Le Lg) :
   sim r := H.sim r
   exists_disjoint_witness := H.exists_disjoint_witness_ref
 
--- SKEL unit=g14.u147_refined size=M route=as rate_le and profileReduces, count hc
+/-- **The rate of a simulated location, refined count** (Gottesman, Theorems 14.6, 14.7): at
+most `c q ^ (t + 1)` plus the rates of its fragile locations, `c` a bound of the number of refined
+sets of `j` and `q` a bound of the rates of the non-fragile locations of its exRec. -/
+theorem rate_le_ref (H : CMLevelF C' blk' C Λ t Le Lg) {c : ℕ} {j : Fin (n + 2)}
+    (hc : #(H.refPairs j) ≤ c) {p : Fin (n' + 2) → ℝ} {q : ℝ} (hp0 : ∀ x, 0 ≤ p x)
+    (hq0 : 0 ≤ q) (hq : ∀ x ∈ H.exRecPre j, x ∉ H.fragPre j → p x ≤ q) :
+    H.levelReductionRef.rate p j ≤ c * q ^ (t + 1) + ∑ x ∈ H.fragPre j, p x := by
+  classical
+  set P := H.refPairs j
+  set Q := (H.fragPre j).image fun x => ({x} : Finset (Fin (n' + 2)))
+  have hnn : ∀ S : Finset (Fin (n' + 2)), 0 ≤ ∏ x ∈ S, p x := fun S => prod_nonneg fun x _ => hp0 x
+  have hsplit : H.levelReductionRef.rate p j ≤
+      (∑ S ∈ P, ∏ x ∈ S, p x) + ∑ S ∈ Q, ∏ x ∈ S, p x := by
+    have h := sum_union_inter (s₁ := P) (s₂ := Q) (f := fun S => ∏ x ∈ S, p x)
+    have h0 : 0 ≤ ∑ S ∈ P ∩ Q, ∏ x ∈ S, p x := sum_nonneg fun S _ => hnn S
+    change ∑ S ∈ P ∪ Q, ∏ x ∈ S, p x ≤ _
+    linarith
+  have hP : ∑ S ∈ P, ∏ x ∈ S, p x ≤ c * q ^ (t + 1) := by
+    calc ∑ S ∈ P, ∏ x ∈ S, p x ≤ ∑ _S ∈ P, q ^ (t + 1) := by
+          refine sum_le_sum fun S hS => ?_
+          obtain ⟨hS, hc⟩ := mem_powersetCard.1 (H.mem_refPairs.1 hS).1
+          rw [← hc, ← prod_const]
+          refine prod_le_prod₀ (fun x _ => hp0 x) fun x hx => ?_
+          obtain ⟨h1, h2⟩ := mem_sdiff.1 (hS hx)
+          exact hq x h1 h2
+      _ = #P * q ^ (t + 1) := by rw [sum_const, nsmul_eq_mul]
+      _ ≤ c * q ^ (t + 1) := by gcongr
+  have hQ : ∑ S ∈ Q, ∏ x ∈ S, p x = ∑ x ∈ H.fragPre j, p x := by
+    rw [sum_image fun x _ y _ h => singleton_injective h]
+    simp only [prod_singleton]
+  linarith
+
 /-- **One level maps the two rates by `fragStep`, refined count** (Theorem 14.6 with two kinds
 of location, Theorem 14.7): as `profileReduces`, with the number `C(A, t + 1)` of sets of
 `t + 1` faults replaced by a bound `c` of the number of refined sets. -/
@@ -132,7 +244,33 @@ theorem profileReduces_ref (H : CMLevelF C' blk' C Λ t Le Lg) {c N : ℕ}
     (I : Type*) [Fintype I] {r : Bool → ℝ} (hr : 0 ≤ r) :
     ProfileReduces I (C'.noisyViewAny blk') (C.noisyViewAny Λ.blk) kind' kind r
       (fragStep c N t r) := by
-  sorry
+  classical
+  refine H.levelReductionRef.profileReduces fun j => ?_
+  refine (H.rate_le_ref (hc j) (fun x => hr _) (hr false) fun x hx hx' => by
+    rw [hord j x hx hx']).trans ?_
+  cases hk : kind j
+  · simp [fragPre, hfrag j hk, fragStep]
+  · rw [← sum_filter_add_sum_filter_not (H.fragPre j) fun x => kind' x = true]
+    have h1 : ∑ x ∈ (H.fragPre j).filter (fun x => kind' x = true), r (kind' x) ≤ r true := by
+      calc _ = ∑ _x ∈ (H.fragPre j).filter (fun x => kind' x = true), r true :=
+            sum_congr rfl fun x hx => by rw [(mem_filter.1 hx).2]
+        _ = #((H.fragPre j).filter fun x => kind' x = true) * r true := by
+            rw [sum_const, nsmul_eq_mul]
+        _ ≤ 1 * r true := by gcongr; exacts [hr true, by exact_mod_cast hone j]
+        _ = r true := one_mul _
+    have h2 : ∑ x ∈ (H.fragPre j).filter (fun x => ¬ kind' x = true), r (kind' x) ≤
+        N * r false := by
+      calc _ = ∑ _x ∈ (H.fragPre j).filter (fun x => ¬ kind' x = true), r false :=
+            sum_congr rfl fun x hx => by
+              rw [Bool.eq_false_iff.2 (mem_filter.1 hx).2]
+        _ = #((H.fragPre j).filter fun x => ¬ kind' x = true) * r false := by
+            rw [sum_const, nsmul_eq_mul]
+        _ ≤ N * r false := by
+            gcongr
+            · exact hr false
+            · simpa using hN j
+    simp only [fragStep]
+    linarith
 
 end CMLevelF
 
