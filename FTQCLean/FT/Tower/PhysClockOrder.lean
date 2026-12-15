@@ -5,17 +5,21 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.PhysTimeRank
 import FTQCLean.FT.HGPSingleShotPhysProtocol
+import FTQCLean.FT.HGPSingleShotCliffordTTower
 
 /-!
 # The injection of a pair on the clock of the protocol
 
 Gottesman (`arXiv:1310.2984v3`, line 95 of the source) counts locations so that every qubit is in
 some location at every time step. In the protocol of `FTQCLean.FT.HGPSingleShotProtocol` the
-tower preparing pair `c` ends at the time step `t₀ = (c' + 1) P (s S₀ + 2)`, `c' = finAddFlip c`
-its protocol step, and its output qubits are identified with the qubits of the receiving blocks of
-the engine, with no location for the transfer. This file states what the physical program of the
-engine (`SingleShotBlocks.Phys.Spec.progJ`, the engine with the pairs as inputs) does with the
-qubit `o` of pair `c` (its fresh name `Spec.pairName c o`) around that time step.
+last time step of the tower preparing pair `c` is `t₀ = (c' + 1) P (s S₀ + 2)`,
+`c' = finAddFlip c` its protocol step, the first time step of the protocol step in which the pair
+is injected (`SingleShotCSS.CSSProtocol.Guarantee.tower_end`,
+`SingleShotCSS.CSSProtocol.MenuGuarantee.tower_end`).
+This file states what the physical program of the engine (`SingleShotBlocks.Phys.Spec.progJ`, the
+engine with the pairs as inputs) does with the qubit `o` of pair `c` (its fresh name
+`Spec.pairName c o`) around that time step, and that the output qubit `o` of the tower, followed
+by the pair qubit `o` in the engine, has a location at every time step.
 
 * In the injection round `t = Spec.pairRound c` the program has no read-out, no transversal `CNOT`
   of a gate and no transversal `CNOT` of a link (these act in rounds `2`, `1` and `3` modulo the
@@ -27,21 +31,33 @@ qubit `o` of pair `c` (its fresh name `Spec.pairName c o`) around that time step
   (`Spec.injPl c o`, equal to `TeleChain.pl` for the ancilla pair of a gate and to `initPl` for an
   initial pair), the engine index `0` of round `t` (`Spec.effXE_pairCell`, `Spec.effZE_pairCell`).
 * On the clock of the protocol (`SingleShotSpace.clockLayout`) this cell is at offset `1` of its
-  round, the time step `t₀ + 1`; every location of the tower is before `t₀`; every location of the
-  program acting on the pair qubit is at `t₀ + 1` or later
+  round, the time step `t₀ + 1`; every location of the tower is at `t₀` or before; every location
+  of the program acting on the pair qubit is at `t₀ + 1` or later
   (`SingleShotCSS.CSSProtocol.time_pairName`).
+* The schedule of the tower is wait complete for its output qubits, so every output qubit has a
+  location of the tower at every time step from its first location to `t₀`
+  (`SingleShotCSS.CSSProtocol.located_pairName` for the Steane towers of the protocol,
+  `SingleShotCSS.CSSProtocol.menu_located_pairName` for the towers of a menu with wait-complete
+  schedules).
 
-So the pair qubit spends exactly one time step, `t₀` (offset `0` of its injection round), in no
-location of the tower and no location of the program. At that time step the clock has, on the
-qubit of the receiving block, the read-out location of the round boundary `t`
-(`SingleShotCSS.CSSProtocol.layout_time_readout_pairRound`); this read-out is counted among the
-locations of the protocol but is not a location of the program (`Spec.lR_pairRound_notMem`): no
-transversal measurement takes place at that boundary. The convention that the output qubit of a
-tower is the block qubit therefore leaves the time step `t₀` of the pair qubit without a location
-of the circuit, against the counting of the source (line 95). The placement of the errors of the
-pair at the engine index `0` is the gate step at offset `1`, not at offset `2`: the clock puts the
-engine index `0` (`ExtLoc` index `0`, the gate step) at offset `1` and the extraction step `0`
-(engine index `1`) at offset `2` (`SingleShotSpace.dataOffset`).
+So the output qubit `o` of the tower has a location at every time step up to `t₀`, and the pair
+qubit `o` in the engine has its first location at `t₀ + 1`: with the output qubit identified with
+the pair qubit, there is a location at every time step. The identification is the remaining
+convention. On the clock the output qubit of the tower and the qubit of the receiving block are
+different qubits (summands `Σ k, (X k).Q` and `Fin B × Q` of the qubit type of
+`SingleShotSpace.clockLayout`); the program `Spec.progJ` names the pair qubit `Spec.pairName c o`,
+the lifetime of the data qubit of the receiving block that starts with the (deleted) preparation of
+pair `c`; the two are matched by the index `o` of the output map of the tower, and no location
+effects the transfer. That this relabelling costs no location and no noise is the convention.
+
+At the time step `t₀` the clock also has, on the qubit of the receiving block, the read-out
+location of the round boundary `t` (`SingleShotCSS.CSSProtocol.layout_time_readout_pairRound`);
+this read-out is counted among the locations of the protocol but is not a location of the program
+(`Spec.lR_pairRound_notMem`): no transversal measurement takes place at that boundary. It is an
+over-count of locations, harmless for upper bounds. The placement of the errors of the pair at
+the engine index `0` is the gate step at offset `1`: the clock puts the engine index `0`
+(`ExtLoc` index `0`, the gate step) at offset `1` and the extraction step `0` (engine index `1`)
+at offset `2` (`SingleShotSpace.dataOffset`).
 
 ## Main statements
 
@@ -52,6 +68,9 @@ engine index `0` (`ExtLoc` index `0`, the gate step) at offset `1` and the extra
 * `SingleShotBlocks.Phys.Spec.pairRound_le_of_mem_progJ`: every location of `Spec.progJ` acting on
   the pair qubit is a counted engine cell of round `t` or later, or a read-out after boundary `t`.
 * `SingleShotCSS.CSSProtocol.time_pairName`: the time steps on the clock of the protocol.
+* `SingleShotCSS.CSSProtocol.located_pairName`, `SingleShotCSS.CSSProtocol.menu_located_pairName`:
+  a location at every time step from the first location of the output qubit in its tower to the
+  first location of the engine on the pair qubit.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, line 95 and Sections 6–7.
@@ -117,6 +136,27 @@ theorem curAfter_append (cur : Q → Option L) (A B : List (L × Op Q)) :
   simp [curAfter, List.foldl_append]
 
 end CSSTower
+
+/-! ### Wait-complete schedules up to their last time step -/
+
+namespace FTQCLean.Tower.Frag.Sched
+
+variable {Q : Type} [DecidableEq Q] {P : Frag Q} {σ : P.Sched}
+
+/-- **An output qubit is located up to the last time step of its schedule** (Gottesman
+`arXiv:1310.2984v3`, l.95): in a wait-complete schedule run from the time step `st`, an output
+qubit acted on by `l₀` has a location at every time step `u` from that of `l₀` to the last time
+step `st + depth - 1` of the schedule. -/
+theorem IsWaitComplete.exists_add_time_eq {out : Finset Q} (h : σ.IsWaitComplete out) {q : Q}
+    (hq : q ∈ out) {l₀ : P.Loc} (hl₀ : q ∈ (P.op l₀).support) {st u : ℕ}
+    (h₁ : st + σ.time l₀ ≤ u) (h₂ : u < st + σ.depth) :
+    ∃ l, q ∈ (P.op l).support ∧ st + σ.time l = u := by
+  rcases h₁.eq_or_lt with h₁ | h₁
+  · exact ⟨l₀, hl₀, h₁⟩
+  · obtain ⟨l, hl, ht⟩ := h.exists_time_eq_of_mem_out hq hl₀ (t := u - st) (by omega) (by omega)
+    exact ⟨l, hl, by omega⟩
+
+end FTQCLean.Tower.Frag.Sched
 
 namespace SingleShotBlocks.Phys.Spec
 
@@ -478,17 +518,14 @@ theorem layout_time_readout_pairRound (c : Fin (Nt + Ni)) (i : Fin B) (q : Qb κ
 /-- **The injection on the clock of the protocol** (Gottesman `arXiv:1310.2984v3`, line 95 and
 Sections 6–7): write `t₀ = (c' + 1) period (s S₀ + 2)`, `c' = finAddFlip c` the protocol step of
 the tower of pair `c`. Under the guarantee `tower_end` of the protocol,
-* every location of the tower of pair `c` is at a time step before `t₀`;
+* every location of the tower of pair `c` is at the time step `t₀` or before;
 * every location of the program `Spec.progJ` of the engine acting on qubit `o` of pair `c` is a
   counted location at a time step after `t₀`;
 * the first of them, the gate-step wait `Spec.pairCell c o`
-  (`Spec.exists_progJ_eq_pairCell`), is at the time step `t₀ + 1`.
-
-So the time step `t₀` of the pair qubit is in no location of the tower and no location of the
-program. -/
+  (`Spec.exists_progJ_eq_pairCell`), is at the time step `t₀ + 1`. -/
 theorem time_pairName {space : ℝ} {C : ℕ} {C' : ℝ} {sc K' : ℕ} {pT ε : ℝ}
     (G : Pr.Guarantee space C C' sc K' pT ε) (c : Fin (Nt + Ni)) (o : Qb κ ι ⊕ Qb κ ι) :
-    (∀ l, Pr.layout.time (.inr (.inr ⟨finAddFlip c, l⟩)) <
+    (∀ l, Pr.layout.time (.inr (.inr ⟨finAddFlip c, l⟩)) ≤
         ((finAddFlip c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2))) ∧
       (∀ x ∈ (Pr.physSpec hinj d).progJ, (Pr.physSpec hinj d).pairName c o ∈ x.2.supp →
         ∃ l, x.1 = .inl l ∧ ((finAddFlip c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) <
@@ -519,5 +556,91 @@ theorem time_pairName {space : ℝ} {C : ℕ} {C' : ℝ} {sc K' : ℕ} {pT ε : 
       omega
   · refine (Pr.layout_time_gateStep _ _ _).trans ?_
     rw [Fin.val_mk, pairRound_physSpec, hK]
+
+/-- **No time step without a location between a tower and the engine** (Gottesman
+`arXiv:1310.2984v3`, line 95: every qubit is in some location at every time step; Sections 6–7).
+Write `t₀ = (c' + 1) period (s S₀ + 2)`, `c' = finAddFlip c`, and `q` for the output qubit `o` of
+the Steane tower of protocol step `c'` (the tower of pair `c`), a qubit of the summand
+`Σ k, (tower k).Q` of the clock. Under the guarantee `tower_end` of the protocol:
+* some location of the tower acts on `q`;
+* from the time step of any location of the tower acting on `q` to `t₀`, at every time step some
+  counted location of the clock (`layout`) acts on `q`: the schedule `Steane.towerSched` is wait
+  complete for the output qubits (`Steane.isWaitComplete_towerSched`) and its last time step is
+  `t₀`;
+* the first location of the program `Spec.progJ` acting on the pair qubit `Spec.pairName c o` is
+  the gate-step wait `Spec.pairCell c o` (no location before it acts on that qubit), and it is at
+  the time step `t₀ + 1`.
+
+So once the output qubit `o` of the tower is identified with the pair qubit `Spec.pairName c o`,
+the qubit has a location at every time step from its first location in the tower on. That
+identification is a convention: on the clock `q` and the data qubit of the receiving block are
+distinct qubits, the program names the pair qubit by the lifetime of that data qubit started by
+pair `c`, the two are matched by the index `o` of the output map of the tower, and no location
+effects the transfer. The clock also counts, at `t₀`, a read-out location on the data qubit of the
+receiving block that is not a location of the program (`Spec.lR_pairRound_notMem`). -/
+theorem located_pairName {space : ℝ} {C : ℕ} {C' : ℝ} {sc K' : ℕ} {pT ε : ℝ}
+    (G : Pr.Guarantee space C C' sc K' pT ε) (c : Fin (Nt + Ni)) (o : Qb κ ι ⊕ Qb κ ι) :
+    (∃ l₀ : (Pr.tower (finAddFlip c)).Loc,
+        (Steane.tower (Pr.prep (finAddFlip (finAddFlip c))).X Pr.level).out o ∈
+          ((Pr.tower (finAddFlip c)).frag.op l₀).support) ∧
+      (∀ l₀ : (Pr.tower (finAddFlip c)).Loc,
+        (Steane.tower (Pr.prep (finAddFlip (finAddFlip c))).X Pr.level).out o ∈
+          ((Pr.tower (finAddFlip c)).frag.op l₀).support →
+        ∀ u, Pr.layout.time (.inr (.inr ⟨finAddFlip c, l₀⟩)) ≤ u →
+          u ≤ ((finAddFlip c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
+          ∃ l, Sum.inr (Sum.inr ⟨finAddFlip c,
+              (Steane.tower (Pr.prep (finAddFlip (finAddFlip c))).X Pr.level).out o⟩) ∈
+            Pr.layout.qubits l ∧ Pr.layout.time l = u) ∧
+      (∃ A R, (Pr.physSpec hinj d).progJ =
+          A ++ (.inl (.inl ((Pr.physSpec hinj d).pairCell c o)),
+            .wait ((Pr.physSpec hinj d).pairName c o)) :: R ∧
+        ∀ x ∈ A, (Pr.physSpec hinj d).pairName c o ∉ x.2.supp) ∧
+      Pr.layout.time (Pr.protocolLocEquiv (.inl (.inl ((Pr.physSpec hinj d).pairCell c o)))) =
+        ((finAddFlip c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) + 1 := by
+  have hX := (Pr.prep (finAddFlip (finAddFlip c))).isTowerPrep
+  refine ⟨(Steane.isSound_steaneLevW hX.wellFormed hX.out_mem hX.not_isMeas (S := ⊤)
+      (fun _ _ => Submodule.mem_top) Pr.level).out_mem o, fun l₀ hl₀ u h₁ h₂ => ?_,
+    (Pr.physSpec hinj d).exists_progJ_eq_pairCell c o, (Pr.time_pairName hinj d G c o).2.2⟩
+  have hend := G.tower_end (finAddFlip c)
+  obtain ⟨l, hl, hlt⟩ := (Steane.isWaitComplete_towerSched (Pr.prep (finAddFlip (finAddFlip c))).X
+    Pr.level).exists_add_time_eq
+    (mem_map_of_mem _ (mem_univ o)) hl₀ (st := Pr.towerStart (finAddFlip c)) h₁ (by omega)
+  exact ⟨.inr (.inr ⟨finAddFlip c, l⟩), mem_map_of_mem _ (mem_map_of_mem _ hl), hlt⟩
+
+/-- **No time step without a location between a menu tower and the engine** (Gottesman
+`arXiv:1310.2984v3`, line 95; Sections 6–7): the statement of `located_pairName` for the towers of
+a menu (`menuLayout`) whose schedules are wait complete for their output qubits. Let `t` be a menu
+tower, `c = menuSlot t` the slot of its pair, `t₀ = (menuStep t + 1) period (s S₀ + 2)` the first
+time step of the protocol step in which pair `c` is injected, and `q` the output qubit `o` of
+tower `t`. From the time step of any location of the tower acting on `q` to `t₀`, at every time
+step some counted location of the menu acts on `q` (`MenuGuarantee.out_located`); the first
+location of the program `Spec.progJ` acting on the pair qubit `Spec.pairName c o` is the gate-step
+wait `Spec.pairCell c o`, at the time step `t₀ + 1` of the clock of the menu. The identification
+of `q` with `Spec.pairName c o` is the convention described at `located_pairName`. -/
+theorem menu_located_pairName {alt : Fin Nt → PairPrep H}
+    {Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι)} {C : ℕ} {C' : ℝ}
+    (h : Pr.MenuGuarantee alt Zs C C')
+    (hwc : ∀ t, (Pr.menuPT alt Zs t).sched.IsWaitComplete (univ.map (Pr.menuPT alt Zs t).out.out))
+    (t : Fin (Nt + Ni + Nt)) (o : Qb κ ι ⊕ Qb κ ι) :
+    (∀ l₀ : (Pr.menuTowers alt Zs t).Loc,
+        (Pr.menuPT alt Zs t).out.out o ∈ ((Pr.menuTowers alt Zs t).frag.op l₀).support →
+        ∀ u, (Pr.menuLayout alt Zs).time (.inr (.inr ⟨t, l₀⟩)) ≤ u →
+          u ≤ ((menuStep Nt Ni t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
+          ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zs t).out.out o⟩) ∈
+            (Pr.menuLayout alt Zs).qubits l ∧ (Pr.menuLayout alt Zs).time l = u) ∧
+      (∃ A R, (Pr.physSpec hinj d).progJ =
+          A ++ (.inl (.inl ((Pr.physSpec hinj d).pairCell (menuSlot Nt Ni t) o)),
+            .wait ((Pr.physSpec hinj d).pairName (menuSlot Nt Ni t) o)) :: R ∧
+        ∀ x ∈ A, (Pr.physSpec hinj d).pairName (menuSlot Nt Ni t) o ∉ x.2.supp) ∧
+      (Pr.menuLayout alt Zs).time (.inl ((Pr.physSpec hinj d).pairCell (menuSlot Nt Ni t) o)) =
+        ((menuStep Nt Ni t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) + 1 := by
+  refine ⟨fun l₀ hl₀ u h₁ h₂ => ?_, (Pr.physSpec hinj d).exists_progJ_eq_pairCell _ o, ?_⟩
+  · rcases h₁.eq_or_lt with h₁ | h₁
+    · exact ⟨.inr (.inr ⟨t, l₀⟩), mem_map_of_mem _ (mem_map_of_mem _ hl₀), h₁⟩
+    · exact MenuGuarantee.out_located Pr h hwc t o l₀ hl₀ h₁ h₂
+  · have hsS : (Pr.physSpec hinj d).s * (Pr.physSpec hinj d).S₀ = Pr.s * Pr.S₀ := rfl
+    simp [clockLayout, dataOffset, SingleShotBlocks.Phys.Spec.pairCell,
+      SingleShotBlocks.Phys.Spec.gateJ, pairRound_physSpec, menuStep, hsS]
+    ring
 
 end SingleShotCSS.CSSProtocol
