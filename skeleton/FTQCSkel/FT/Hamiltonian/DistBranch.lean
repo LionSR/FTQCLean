@@ -67,11 +67,16 @@ noncomputable def pinstM (D : STower.Circuit Out) (Φ : Finset D.L)
     (g : D.L → Fault × Bool × Bool) : D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ :=
   fun l => if l ∈ Φ then pinstOp D l (g l) else idealM D l
 
--- SKEL unit=g15.dsup_branch size=S route=idealM_eq off Φ; IsLocalMat.smul, isLocalMat_skraus on Φ
 /-- Pauli instruments on `Φ` are location operators allowed on the fault path `Φ`. -/
 theorem pinstM_mem_frames (D : STower.Circuit Out) (Φ : Finset D.L)
     (g : D.L → Fault × Bool × Bool) : pinstM D Φ g ∈ Frames D Φ := by
-  sorry
+  intro x hx
+  refine ⟨fun hxΦ => ?_, fun hxΦ b => ?_⟩
+  · simp only [pinstM, hxΦ, ↓reduceIte]
+    exact idealM_eq D hx
+  · simp only [pinstM, hxΦ, ↓reduceIte, pinstOp]
+    rw [opOf_eq' D hx]
+    exact (isLocalMat_skraus_fault _ _ _ _ _ _ _).smul _
 
 end Inst
 
@@ -99,21 +104,36 @@ theorem isLeafGram_zero (κ' : (compW A M F).C.L → Bool) (S₁ S₂ : Finset (
   ⟨0, fun i => i.elim0, fun i => i.elim0, fun i => i.elim0, fun i => i.elim0,
     fun _ _ _ => by simp⟩
 
--- SKEL unit=g15.dsup_branch size=S route=index by Fin m ⊕ Fin m' via finSumFinEquiv, sum_add
 /-- The Gram form of Lemma 15.7 is closed under sums. -/
 theorem IsLeafGram.add {κ' : (compW A M F).C.L → Bool} {S₁ S₂ : Finset (Rm × F.Lv)}
     {G G' : ((Rm × F.Lv → F2) → ℂ) → ((Rm × F.Lv → F2) → ℂ) → ((compW A M F).C.L → Bool) → ℂ}
     (h : IsLeafGram A M F κ' S₁ S₂ G) (h' : IsLeafGram A M F κ' S₁ S₂ G') :
     IsLeafGram A M F κ' S₁ S₂ (fun ψ φ κ => G ψ φ κ + G' ψ φ κ) := by
-  sorry
+  obtain ⟨m, X, Y, hX, hY, hG⟩ := h
+  obtain ⟨m', X', Y', hX', hY', hG'⟩ := h'
+  refine ⟨m + m', Fin.append X X', Fin.append Y Y', fun i => ?_, fun i => ?_,
+    fun ψ φ κ => ?_⟩
+  · refine Fin.addCases (fun i => ?_) (fun i => ?_) i
+    · rw [Fin.append_left]
+      exact hX i
+    · rw [Fin.append_right]
+      exact hX' i
+  · refine Fin.addCases (fun i => ?_) (fun i => ?_) i
+    · rw [Fin.append_left]
+      exact hY i
+    · rw [Fin.append_right]
+      exact hY' i
+  · simp only [Fin.sum_univ_add, Fin.append_left, Fin.append_right, hG, hG']
 
--- SKEL unit=g15.dsup_branch size=S route=scale Y i by c (IsLocalMat.smul), mulVec/dot linear
 /-- The Gram form of Lemma 15.7 is closed under scalar multiples. -/
 theorem IsLeafGram.smul {κ' : (compW A M F).C.L → Bool} {S₁ S₂ : Finset (Rm × F.Lv)}
     {G : ((Rm × F.Lv → F2) → ℂ) → ((Rm × F.Lv → F2) → ℂ) → ((compW A M F).C.L → Bool) → ℂ}
     (c : ℂ) (h : IsLeafGram A M F κ' S₁ S₂ G) :
     IsLeafGram A M F κ' S₁ S₂ (fun ψ φ κ => c * G ψ φ κ) := by
-  sorry
+  obtain ⟨m, X, Y, hX, hY, hG⟩ := h
+  refine ⟨m, X, fun i => c • Y i, hX, fun i => (hY i).smul c, fun ψ φ κ => ?_⟩
+  simp only [hG, Matrix.smul_mulVec, Matrix.mulVec_smul, dotProduct_smul, smul_eq_mul,
+    Finset.mul_sum]
 
 /-- The Gram form of Lemma 15.7 is closed under finite sums. -/
 theorem IsLeafGram.sum {κ' : (compW A M F).C.L → Bool} {S₁ S₂ : Finset (Rm × F.Lv)}
