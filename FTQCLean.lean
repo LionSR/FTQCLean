@@ -966,6 +966,7 @@ import FTQCLean.FT.HGPSingleShotCliffordTCard
 import FTQCLean.FT.HGPSingleShotCliffordTCompile
 import FTQCLean.FT.HGPSingleShotCliffordTComposite
 import FTQCLean.FT.HGPSingleShotCliffordTCompositeCard
+import FTQCLean.FT.HGPSingleShotCliffordTSlotTowers
 import FTQCLean.FT.HGPSingleShotCliffordTTeleport
 import FTQCLean.FT.HGPSingleShotCliffordTTower
 import FTQCLean.FT.HGPSingleShotCompile
@@ -1767,6 +1768,7 @@ import FTQCLean.FT.Tower.Tableau.Unique
 import FTQCLean.FT.Tower.Threshold
 import FTQCLean.FT.Tower.Tower
 import FTQCLean.FT.Tower.TowerDelivers
+import FTQCLean.FT.Tower.TowerDeliversIdeal
 import FTQCLean.FT.Tower.TowerOutCoef
 import FTQCLean.FT.Tower.TowerOutState
 import FTQCLean.FT.Tower.Tracking
