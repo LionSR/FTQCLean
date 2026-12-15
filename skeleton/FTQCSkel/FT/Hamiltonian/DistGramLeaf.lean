@@ -80,13 +80,32 @@ theorem exists_gram_leaf (κ' : (compW A M F).C.L → Bool) :
     exact ⟨j * c, fun ψ φ κ =>
       (hj ψ φ κ).trans ((congrArg (j * ·) (hc ψ φ κ)).trans (mul_assoc j c _).symm)⟩
 
--- SKEL unit=g15.dtw_leaf size=S route=leafP vanishes off jbadToW n Φ (redFill_eq_zero, pinstF)
+/-- **The reduction to the level `0` keeps the bad set in the circuit**: the level-`0` bad set
+of the reduced fault path is the bad set of the fault path of the level `n`. -/
+theorem jbadToW_redPTo (κ' : (compW A M F).C.L → Bool) :
+    ∀ (n : ℕ) (Φ : Finset (jlevelW (compMagic A M F) n).B.L)
+      (g : (jlevelW (compMagic A M F) n).B.L → Fault × Bool × Bool),
+      jbadToW (compMagic A M F) 0 (redPTo A M F κ' n Φ g).1 = jbadToW (compMagic A M F) n Φ
+  | 0, _, _ => rfl
+  | n + 1, _, _ => jbadToW_redPTo κ' n _ _
+
 /-- The leaf Pauli of a fault path lives on its bad leaves. -/
 theorem isLocalMat_leafP (κ' : (compW A M F).C.L → Bool) (n : ℕ)
     (Φ : Finset (jlevelW (compMagic A M F) n).B.L)
     (g : (jlevelW (compMagic A M F) n).B.L → Fault × Bool × Bool) :
     IsLocalMat (leafBad A M F n Φ) (pmat (leafP A M F κ' n Φ g).1 (leafP A M F κ' n Φ g).2) := by
-  sorry
+  have h0 : ∀ r ∉ leafBad A M F n Φ, redFill (jlevel0 (compMagic A M F)).B
+      (seqTime (jlevel0 (compMagic A M F)).B)
+      (pinstF (redPTo A M F κ' n Φ g).1 (redPTo A M F κ' n Φ g).2) (Sum.inl r) = 0 := by
+    intro r hr
+    refine redFill_eq_zero _ _ _ fun x hx => pinstF_of_notMem _ fun hxΦ => hr ?_
+    simp only [leafBad, mem_filter, mem_univ, true_and, ← jbadToW_redPTo κ' n Φ g]
+    exact mem_image.mpr ⟨x, hxΦ, hx⟩
+  refine isLocalMat_pmat (mem_supF.mpr fun r hr => ?_) (mem_supF.mpr fun r hr => ?_)
+  · simp only [leafP, leafP0, h0 r hr, faultX_zero]
+    rfl
+  · simp only [leafP, leafP0, h0 r hr, faultZ_zero]
+    rfl
 
 -- SKEL unit=g15.dtw_leaf size=S route=gramW_pmat at n = 0 with Φ = Φ' = ∅, exists_gram_zero
 /-- **Covariance of the ideal level-`0` effect**: for a path of the slice `κ'` of the level `0`

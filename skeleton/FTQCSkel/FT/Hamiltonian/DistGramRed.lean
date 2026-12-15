@@ -83,14 +83,58 @@ theorem redFill_eq_zero (D : STower.Circuit Out) (τ : D.L → ℕ) (G : (wfill 
   rw [hl (Sum.inl l) rfl, Finset.sum_eq_zero fun c hc => ?_, add_zero]
   rw [hl (Sum.inr c) (Finset.mem_filter.mp hc).2, emb_zero]
 
--- SKEL unit=g15.dtw_gram size=S route=bornLawI_wfill with op := opOf D (opOf_eq)
+/-- **The waits removed from the record distribution, with explicit faults**: the distribution
+of the records of the locations of `D` in the filled circuit with Pauli faults `G` is the
+record distribution of `D` with the moved faults `QHam.redFill`, on every input. -/
+theorem recDistI_redFill (D : STower.Circuit Out) (τ : D.L → ℕ) (hτ : IsSched D.prog τ)
+    (ρ : Matrix (D.Q → F2) (D.Q → F2) ℂ) (G : (wfill D τ).L → Fault) (r : D.L → Bool) :
+    ∑ ρ' : (wfill D τ).L → Bool,
+      (if (fun l => ρ' (Sum.inl l)) = r then recDistI (wfill D τ) ρ G ρ' else 0) =
+        recDistI D ρ (redFill D τ G) r := by
+  have hop : ∀ y ∈ D.prog, opOf D y.1 = y.2 := fun y hy => opOf_eq' D hy
+  suffices h : (fun r : D.L → Bool => ∑ ρ' : (wfill D τ).L → Bool,
+      if (fun l => ρ' (Sum.inl l)) = r then recDistI (wfill D τ) ρ G ρ' else 0) =
+        recDistI D ρ (redFill D τ G) from congrFun h r
+  refine eq_of_fhat_eq fun a => ?_
+  have hm : fhat (fun r : D.L → Bool => ∑ ρ' : (wfill D τ).L → Bool,
+      if (fun l => ρ' (Sum.inl l)) = r then recDistI (wfill D τ) ρ G ρ' else 0) a =
+        fhat (recDistI (wfill D τ) ρ G) (Sum.elim a fun _ => false) := fhat_marg _ a
+  rw [hm]
+  refine (fourier_recDistI (wfill D τ) ρ G _).trans
+    (Eq.trans ?_ (fourier_recDistI D ρ _ a).symm)
+  have e1 := sback_wprog (P := D.prog) (τ := τ) hτ D.nodup (Sum.elim D.basis fun _ => false)
+    (Sum.elim D.had fun _ => false) (Sum.elim D.ph fun _ => false)
+    (Sum.elim D.dg fun _ => false) (Sum.elim a fun _ => false) (fun _ => rfl) (fun _ => rfl)
+    (fun _ => rfl) (fun _ => rfl) G (opOf D) hop (some (0, 0, 0))
+  have e2 := pmatO_sback_sortP D.basis D.had D.ph D.dg a (wfault G (opOf D)) τ hτ
+    (fun y _ => lt_wsteps τ y.1) D.nodup (some (0, 0, 0))
+  exact congrArg (fun M => (trace (ρ * M)).re) ((congrArg pmatO e1).trans e2)
+
 /-- **The waits removed from the outcome distribution, with explicit faults**: the filled
 circuit with Pauli faults `G` has the outcome distribution of the circuit with the moved faults
 `QHam.redFill`, on every input. -/
 theorem bornLawI_redFill [DecidableEq Out] (D : STower.Circuit Out) (τ : D.L → ℕ)
     (hτ : IsSched D.prog τ) (ρ : Matrix (D.Q → F2) (D.Q → F2) ℂ) (G : (wfill D τ).L → Fault) :
     bornLawI D ρ (redFill D τ G) = bornLawI (wfill D τ) ρ G := by
-  sorry
+  funext x
+  simp only [bornLawI, ← recDistI_redFill D τ hτ ρ G]
+  have h : ∀ r : D.L → Bool, (if D.readout r = x then ∑ ρ' : (wfill D τ).L → Bool,
+      (if (fun l => ρ' (Sum.inl l)) = r then recDistI (wfill D τ) ρ G ρ' else 0) else 0) =
+        ∑ ρ' : (wfill D τ).L → Bool, if (fun l => ρ' (Sum.inl l)) = r then
+          (if D.readout (fun l => ρ' (Sum.inl l)) = x then recDistI (wfill D τ) ρ G ρ' else 0)
+          else 0 := by
+    intro r
+    split_ifs with hr
+    · refine Finset.sum_congr rfl fun ρ' _ => ?_
+      split_ifs with h1 h2 <;> simp_all
+    · refine (Finset.sum_eq_zero fun ρ' _ => ?_).symm
+      split_ifs with h1 h2 <;> simp_all
+  simp only [h]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun ρ' _ => ?_
+  rw [Finset.sum_ite_eq]
+  simp only [Finset.mem_univ, ↓reduceIte]
+  rfl
 
 end Fill
 
@@ -113,7 +157,6 @@ theorem redW_eq_zero (lv : JLevel A R) (τ : lv.B.L → ℕ) (κ' : A.C.L → Bo
     (hl : l ∉ jbadW lv τ Φ) : redW lv τ κ' Φ G l = 0 :=
   ite_eq_right_of_eq_false _ _ (eq_false hl)
 
--- SKEL unit=g15.dtw_gram size=M route=exists_bornLawI_jbad with fixed witnesses (bornLawI_injG)
 /-- **The explicit level reduction preserves the outcome distribution** (Lemma 14.5 and
 Theorem 14.6 with an injection prefix): the circuit of the record `κ'` at the next level with
 its waits, with Pauli faults `F` confined to `Φ`, has the outcome distribution of the circuit of
@@ -124,7 +167,18 @@ theorem bornLawI_redW (lv : JLevel A R) (hg : JGood A lv) {τ : lv.B.L → ℕ}
     {F : (lv.nextW τ).B.L → Fault} (hF : ∀ s, s ∉ Φ → F s = 0) :
     bornLawI ((lv.toI σ).slice κ') (lv.toI σ).inp (redW lv τ κ' Φ F) =
       bornLawI (((lv.nextW τ).toI σ).slice κ') ((lv.nextW τ).toI σ).inp F := by
-  sorry
+  have hP : PrepFirstS (Set.range lv.ι) lv.fP := by
+    rw [← lv.coe_regT]
+    exact prepFirstS_fixP lv.range_subset_regT (hg.pf κ').prepFirst
+  have hF' : ∀ s, s ∉ Φ.image (wattr lv.next.B.prog (lv.injTime τ)) →
+      redFill lv.next.B (lv.injTime τ) F s = 0 := fun s hs =>
+    redFill_eq_zero _ _ _ fun x hx => hF x fun hxΦ => hs (mem_image.mpr ⟨x, hxΦ, hx⟩)
+  have h2 := CFrame.bornLawI_injG (C := fixT ((lv.toI σ).slice κ') lv.regT) hg.inj hP
+    (wl := lv.wl) (fun r => firstOn_fixP (lv.mem_regT r) (hg.first r))
+    (fun r => (hg.wlf κ' r).1) (fun r => (hg.wlf κ' r).2) hσ hF'
+  exact ((bornLawI_fixT ((lv.toI σ).slice κ') lv.range_subset_regT (hg.pf κ') (lv.toI σ).inp
+    (redW lv τ κ' Φ F)).symm.trans h2).trans
+    (bornLawI_redFill ((lv.next.toI σ).slice κ') (lv.injTime τ) hτ (lv.next.toI σ).inp F)
 
 end Level
 
