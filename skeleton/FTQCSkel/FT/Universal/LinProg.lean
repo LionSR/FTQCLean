@@ -127,12 +127,17 @@ noncomputable def progTime (J : Finset A.C.Q) (θ : A.C.L → ℕ)
     (j : Fin ((progKs A J).length + 2)) : ℕ :=
   (progTs A θ).getD j.val (j.val - (progKs A J).length + 1)
 
--- SKEL unit=g10.lin_prog size=S route=length_map, length_flatMap; trTs x and trOp A x have the
---   same length by cases on x.2 (and on the Hadamard flag for a wait)
+/-- The steps of the translation of a location are as many as its locations. -/
+theorem length_trTs (θ : A.C.L → ℕ) (x : A.C.L × Op A.C.Q) :
+    (trTs A θ x).length = (trOp A x).length := by
+  obtain ⟨l, op⟩ := x
+  cases op <;> simp [trTs, trOp, apply_ite List.length]
+
 /-- The steps of the program are as many as its locations. -/
 theorem length_progTs (J : Finset A.C.Q) (θ : A.C.L → ℕ) :
     (progTs A θ).length = (progKs A J).length := by
-  sorry
+  simp only [progTs, progKs, bodyKs, resetKs, List.length_append, List.length_map,
+    List.length_flatMap, length_trTs]
 
 -- SKEL unit=g10.lin_prog size=L route=positions: j < card UQ is the reset of the j-th element of
 --   univ.toList (resetK), then the body in blocks trOp x (List.getElem_append, flatMap); the two
