@@ -197,6 +197,7 @@ theorem Guarantee.of_le {Pr : CSSProtocol H B Nt Ni} {space : ℝ} {C : ℕ} {C'
   failBound p hp' := h.failBound p (hp'.trans hp)
   towerBound p hp' := h.towerBound p (hp'.trans hp)
   space_le := h.space_le
+  tower_end := h.tower_end
 
 /-- **The clock of a menu**: the clock of the protocol (`SingleShotSpace.clockTimeline`) with the
 towers of the menu, tower `t` from `menuTowerStart t` on. -/
@@ -346,12 +347,14 @@ theorem menuGuarantee_tSlotPT (alt : Fin Nt → PairPrep H)
     positivity
   have hdisj := pairwise_menuWindow hL0 (card_filter_menuStep_le (Nt := Nt) (Ni := Ni)) hper
   refine ⟨fun t => (htw t).trans hc, ?_, fun D' => ?_,
-    clockLayout_serves _ _ _ _ (Pr.depth_menuPT_tSlotPT_le alt ZT tq hlev hlen heT hZTd) hdisj,
+    clockLayout_serves _ _ _ _ _ (fun _ => le_rfl)
+      (fun t => Nat.add_le_add_left (Pr.depth_menuPT_tSlotPT_le alt ZT tq hlev hlen heT hZTd t) _),
     fun x => death_clockTimeline_le _ _ _ (fun t => ?_) x,
     fun t _ => menuStart_add_lt hL0 (card_filter_menuStep_le (Nt := Nt) (Ni := Ni)) hper t⟩
   rotate_left
   · -- the width
-    refine (width_clockTimeline_le _ hS₀ _ _ hdisj D').trans ?_
+    refine (width_clockTimeline_le _ hS₀ _ _ D'
+      (Timeline.width_sigma_le_sup_card _ (fun _ _ => ⟨le_rfl, le_rfl⟩) hdisj D')).trans ?_
     rw [Fintype.card_prod, Fintype.card_fin]
     exact Nat.add_le_add_left (Finset.sup_le fun t _ => (Nat.le_add_right _ _).trans
       ((htw t).trans hc)) _

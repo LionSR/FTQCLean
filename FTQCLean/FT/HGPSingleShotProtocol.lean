@@ -21,25 +21,45 @@ locations with their time steps.
 ## The clock
 
 The protocol has `Ni + Nt + 1` protocol steps of `P` rounds of `s S₀ + 2` time steps
-(`SingleShotSpace.clockTimeline`). The clock takes any family of towers with schedules and
-start times whose windows are pairwise disjoint and at least as long as the depths of the
-schedules (`SingleShotSpace.clockLayout_serves`, `SingleShotSpace.width_clockTimeline_le`). The
-protocol runs its `Ni + Nt` towers one per protocol step, each on its schedule
-`Steane.towerSched`, which is sequential, one location per time step
-(`SingleShotSpace.windowLayout`): the tower of initial pair `j` in protocol step `j`, the tower of
-the ancilla pair of gate `k` in protocol step `Ni + k` (`SingleShotCSS.CSSProtocol.tower`). The
-window of a tower may be longer than the depth of its schedule: between the end of the schedule
-and the injection of the pair the output qubits of the tower have no locations, a convention of
-the clock. The engine starts at the start of protocol step `1`, when
-the first tower has finished, and runs `P (Ni + Nt)` rounds, round `t` starting at the time step
-`(P + t)(s S₀ + 2)`: the read-out of the round boundary, the gate step, and the `s S₀` steps of
-the staggered extraction. The chain (`SingleShotCSS.CSSProtocol.chain`) first has `Ni` protocol
-steps without gates: initial pair `j` is injected at round `P j`, the start of protocol step
-`j + 1`, exactly when its tower has finished (`SingleShotBlocks.TeleChain.initRound`,
-`FTQCLean/FT/HGPSingleShotTeleportPrep.lean`). Gate `k` then occupies the rounds
-`P (Ni + k), …, P (Ni + k) + P - 1`, that is protocol step `Ni + k + 1`, and its ancilla pair is
-injected after its tower has finished. Every round of the engine is a round of the chain, so the
-failure bounds cover every time step at which the engine acts on a data qubit.
+(`SingleShotSpace.clockTimeline`); write `Pt = P (s S₀ + 2)` for the length of a protocol step.
+The clock takes any family of towers with schedules, window bases `b k` and starts `st k`, every
+tower running from its start inside its window `[b k, b k + L - 1]`
+(`SingleShotSpace.clockLayout_serves`); distinct towers act on distinct qubits, so their windows
+may overlap, and the width counts the towers alive together
+(`SingleShotSpace.width_clockTimeline_le`).
+The protocol runs its `Ni + Nt` towers one per protocol step, each on its schedule
+`Steane.towerSched` (sequential inside a rectangle of the concatenated code, with a wait location
+at every idle time step of every live qubit; `SingleShotSpace.windowLayout`): the tower of
+initial pair `j` in protocol step `j`, the tower of the ancilla pair of gate `k` in protocol step
+`Ni + k` (`SingleShotCSS.CSSProtocol.tower`). The tower of protocol step `c` is aligned with the
+end of its step: its window is the last `L` time steps `[(c + 1) Pt - L, (c + 1) Pt - 1]` of the
+step (`SingleShotCSS.CSSProtocol.towerWindow`) and it starts at `(c + 1) Pt - d`, `d` the depth
+of its schedule (`SingleShotCSS.CSSProtocol.towerStart`), so its last location is at the time
+step `(c + 1) Pt - 1` (`SingleShotCSS.CSSProtocol.Guarantee.tower_end`).
+
+The engine starts at the time step `Pt`, the start of protocol step `1`, and runs `P (Ni + Nt)`
+rounds, round `t` starting at the time step `(P + t)(s S₀ + 2)`: the read-out of the round
+boundary at offset `0`, the gate step at offset `1`, and the `s S₀` steps of the staggered
+extraction at offsets `2, …, s S₀ + 1`. Every data qubit has a counted location at every time step
+from `Pt` to the last read-out (`SingleShotSpace.exists_clockLayout_data_time_eq`). The chain
+(`SingleShotCSS.CSSProtocol.chain`) first has `Ni` protocol steps without gates: initial pair `j`
+is injected in round `P j` of the engine (`SingleShotBlocks.TeleChain.initRound`,
+`FTQCLean/FT/HGPSingleShotTeleportPrep.lean`), which starts at the time step `(j + 1) Pt`. Gate
+`k` then occupies the rounds `P (Ni + k), …, P (Ni + k) + P - 1` of the engine, that is protocol
+step `Ni + k + 1`, and its ancilla pair is injected in round `P (Ni + k)`
+(`SingleShotBlocks.TeleChain.round`), which starts at the time step `(Ni + k + 1) Pt`. So the
+tower of every protocol step `c` ends at the first time step `(c + 1) Pt` of the round in which its
+pair is injected. Within that round the read-out at `(c + 1) Pt` and the gate step at
+`(c + 1) Pt + 1` act on the qubits of the receiving blocks. In the location model of the engine
+the errors of the injected pair are placed on the data locations of index `0` of that round
+(`SingleShotBlocks.TeleChain.pl`, `SingleShotBlocks.initPl`), and the clock places the data
+location of index `0` of a round at offset `2` (`SingleShotSpace.dataOffset`), the time step
+`(c + 1) Pt + 2`. The output qubits of a
+tower are identified with the qubits of its receiving blocks, with no location for the transfer;
+this is a convention of the clock, not a statement about the noise of the transfer. The qubits of
+a receiving block are counted from the time step `0` on and have locations from `Pt` on, also
+before the injection of its pair, which over-counts them. Every round of the engine is a round of
+the chain, so the failure bounds cover every time step at which the engine acts on a data qubit.
 
 An initial pair waits from its injection to the end of the engine as data blocks of the engine:
 in every round it is extracted and decoded like every other block, and its errors in these
@@ -58,7 +78,8 @@ engine from then on with the faults of every other round.
 ## Main statements
 
 * `SingleShotSpace.clockLayout_serves`, `SingleShotSpace.death_clockTimeline_le`,
-  `SingleShotSpace.width_clockTimeline_le`, `SingleShotSpace.exists_card_alive_clockTimeline_le`.
+  `SingleShotSpace.towerWindow_le_horizon`, `SingleShotSpace.exists_clockLayout_data_time_eq`,
+  `SingleShotSpace.width_clockTimeline_le`.
 * `SingleShotCSSFamily.constant_overhead_protocol`.
 
 **Scope restriction (frame level; CSS gates; perfect initial blocks in `FailBound`; Pauli tower
@@ -134,24 +155,25 @@ def clockAncTimeline {β : Type*} (Tr P S₀ s : ℕ) (slot : β → Fin s) (A :
   death x := (P + x.1) * (s * S₀ + 2) + 2 + slot x.2.1 * S₀ + (S₀ - 1)
 
 /-- **The timeline of the protocol on its clock**: `Ni + Nt + 1` protocol steps of `P` rounds of
-`s S₀ + 2` time steps; tower `k` of the family `X` is alive in the window `[st k, st k + L - 1]`
+`s S₀ + 2` time steps; tower `k` of the family `X` is alive in the window `[b k, b k + L - 1]`
 (`windowTimeline`), the data qubits are counted alive from the time step `0` on, and the
 `P (Ni + Nt)` rounds of the engine fill protocol steps `1, …, Ni + Nt`. The protocol runs tower
-`k` of `Ni + Nt` towers in protocol step `k`, from `st k = k P (s S₀ + 2)` on. -/
+`k` of `Ni + Nt` towers in the window `b k = (k + 1) P (s S₀ + 2) - L`, the last `L` time steps
+of protocol step `k` (`SingleShotCSS.CSSProtocol.towerWindow`). -/
 abbrev clockTimeline (Qd A : Type*) {β : Type*} (Ni Nt P S₀ s L : ℕ) (slot : β → Fin s)
-    {ιT : Type} (st : ιT → ℕ) (X : ιT → Circ Out) :
+    {ιT : Type} (b : ιT → ℕ) (X : ιT → Circ Out) :
     Timeline (Qd ⊕ (Fin (P * (Ni + Nt)) × β × A) ⊕ Σ k, (X k).Q) :=
   (clockDataTimeline Qd (P * (Ni + Nt)) P (s * S₀ + 2)).sum
     ((clockAncTimeline (P * (Ni + Nt)) P S₀ s slot A).sum
-      (Timeline.sigma fun k => windowTimeline (st k) L (X k).Q))
+      (Timeline.sigma fun k => windowTimeline (b k) L (X k).Q))
 
 /-- **The layout of the protocol on its clock**: every counted location (`ProtocolLoc`) acts on
 its one qubit, the data locations of round `t` at `(P + t) K + dataOffset`, the ancilla
 locations of round `t` and block `i` during the slot `slot i`, the read-out of boundary `b` at
 `(P + b) K`, and the locations of tower `k` on its schedule `σ k` from `st k` on
-(`windowLayout`), with `K = s S₀ + 2`. Each tower runs on its own schedule inside its window;
-the window may be longer than the depth of the schedule, and between the end of the schedule of
-a tower and the use of its output qubits there are no locations, a convention of this layout. -/
+(`windowLayout`), with `K = s S₀ + 2`. The starts are data: the protocol starts every tower so that
+its schedule ends at the first time step of the protocol step after its own
+(`SingleShotCSS.CSSProtocol.towerStart`). -/
 def clockLayout (Q A : Type*) (B Ni Nt P S₀ s : ℕ) (slot : Fin B → Fin s) {ιT : Type}
     (st : ιT → ℕ) (X : ιT → Circ Out) (σ : ∀ k, (X k).frag.Sched) :
     CircuitLayout (ProtocolLoc Q A B (P * (Ni + Nt)) S₀ s X)
@@ -170,18 +192,18 @@ def clockLayout (Q A : Type*) (B Ni Nt P S₀ s : ℕ) (slot : Fin B → Fin s) 
 
 variable {Q A : Type*} {B Ni P S₀ s L : ℕ} {ιT : Type}
 
-/-- **The clock serves the layout** when the schedule of every tower has depth at most `L` and
-the windows `[st k, st k + L - 1]` of distinct towers are disjoint: every counted location acts
-on a qubit alive at its time step, and two locations at one time step act on different qubits.
-The gate step and the read-out have time steps of their own, so no data qubit is acted on twice
-at one time step. -/
-theorem clockLayout_serves (slot : Fin B → Fin s) (st : ιT → ℕ) (X : ιT → Circ Out)
-    (σ : ∀ k, (X k).frag.Sched) (hL : ∀ k, (σ k).depth ≤ L)
-    (hdisj : Pairwise fun k l => st k + (L - 1) < st l ∨ st l + (L - 1) < st k) :
-    (clockTimeline (Fin B × Q) A Ni Nt P S₀ s L slot st X).Serves
+/-- **The clock serves the layout** when every tower runs, from its start `st k`, inside its
+window `[b k, b k + L - 1]` (`b k ≤ st k` and `st k + depth ≤ b k + L`): every counted location
+acts on a qubit alive at its time step, and two locations at one time step act on different
+qubits. The gate step and the read-out have time steps of their own, so no data qubit is acted on
+twice at one time step; the windows of distinct towers need not be disjoint. -/
+theorem clockLayout_serves (slot : Fin B → Fin s) (b st : ιT → ℕ) (X : ιT → Circ Out)
+    (σ : ∀ k, (X k).frag.Sched) (hb : ∀ k, b k ≤ st k)
+    (hL : ∀ k, st k + (σ k).depth ≤ b k + L) :
+    (clockTimeline (Fin B × Q) A Ni Nt P S₀ s L slot b X).Serves
       (clockLayout Q A B Ni Nt P S₀ s slot st X σ) where
   alive := by
-    have hT := windowLayout_serves st X σ hL hdisj
+    have hT := windowLayout_serves b st X σ hb hL
     rintro (⟨t, i, ⟨q, j⟩ | ⟨a, j⟩⟩ | ⟨b, i, q⟩ | ⟨k, l⟩) x hx
     · obtain rfl := Finset.mem_singleton.1 hx
       have h1 := dataOffset_lt (s * S₀) j
@@ -200,7 +222,7 @@ theorem clockLayout_serves (slot : Fin B → Fin s) (st : ιT → ℕ) (X : ιT 
     · obtain ⟨y, hy, rfl⟩ := Finset.mem_map.1 hx
       exact hT.alive ⟨k, l⟩ y hy
   disjoint := by
-    have hT := windowLayout_serves st X σ hL hdisj
+    have hT := windowLayout_serves b st X σ hb hL
     have hK : 0 < s * S₀ + 2 := by omega
     rintro (⟨t, i, ⟨q, j⟩ | ⟨a, j⟩⟩ | ⟨b, i, q⟩ | ⟨k, l⟩)
       (⟨t', i', ⟨q', j'⟩ | ⟨a', j'⟩⟩ | ⟨b', i', q'⟩ | ⟨k', l'⟩) hne ht <;>
@@ -275,10 +297,10 @@ theorem clockLayout_serves (slot : Fin B → Fin s) (st : ιT → ℕ) (X : ιT 
 
 /-- **The horizon of the clock**: every qubit is dead by the time step
 `(Ni + Nt + 1) P (s S₀ + 2)` when every tower window ends by then. -/
-theorem death_clockTimeline_le (slot : Fin B → Fin s) (st : ιT → ℕ) (X : ιT → Circ Out)
-    (hst : ∀ k, st k + (L - 1) ≤ (Ni + Nt + 1) * (P * (s * S₀ + 2)))
+theorem death_clockTimeline_le (slot : Fin B → Fin s) (b : ιT → ℕ) (X : ιT → Circ Out)
+    (hb : ∀ k, b k + (L - 1) ≤ (Ni + Nt + 1) * (P * (s * S₀ + 2)))
     (x : (Fin B × Q) ⊕ (Fin (P * (Ni + Nt)) × Fin B × A) ⊕ Σ k, (X k).Q) :
-    (clockTimeline (Fin B × Q) A Ni Nt P S₀ s L slot st X).death x ≤
+    (clockTimeline (Fin B × Q) A Ni Nt P S₀ s L slot b X).death x ≤
       (Ni + Nt + 1) * (P * (s * S₀ + 2)) := by
   have e : (Ni + Nt + 1) * (P * (s * S₀ + 2)) = (P + P * (Ni + Nt)) * (s * S₀ + 2) := by
     ring
@@ -296,16 +318,60 @@ theorem death_clockTimeline_le (slot : Fin B → Fin s) (st : ιT → ℕ) (X : 
       (show P + t + 1 ≤ P + P * (Ni + Nt) by omega)
     rw [add_one_mul] at h2
     omega
-  · exact hst k
+  · exact hb k
 
-/-- **The towers of the protocol end within the horizon**: the window `[k Pt, k Pt + L - 1]` of
-tower `k < Ni + Nt` ends by `(Ni + Nt + 1) Pt` once `L ≤ Pt`. -/
+/-- **The towers of the protocol end within the horizon**: the window
+`[(k + 1) Pt - L, (k + 1) Pt - 1]` of tower `k < Ni + Nt` ends by `(Ni + Nt + 1) Pt` once
+`L ≤ Pt`. -/
 theorem towerWindow_le_horizon {Pt : ℕ} (hLP : L ≤ Pt) (k : Fin (Ni + Nt)) :
-    (k : ℕ) * Pt + (L - 1) ≤ (Ni + Nt + 1) * Pt := by
-  have hk := Nat.mul_le_mul_right Pt (Nat.succ_le_of_lt k.isLt)
-  rw [Nat.succ_mul] at hk
-  rw [add_one_mul]
+    ((k : ℕ) + 1) * Pt - L + (L - 1) ≤ (Ni + Nt + 1) * Pt := by
+  have hk := Nat.mul_le_mul_right Pt (show (k : ℕ) + 1 ≤ Ni + Nt + 1 by omega)
+  have h1 : L ≤ ((k : ℕ) + 1) * Pt := hLP.trans (Nat.le_mul_of_pos_left _ (Nat.succ_pos _))
   omega
+
+/-- **No data qubit is idle while the engine runs**: at every time step `u` from the start
+`P (s S₀ + 2)` of the engine to its last read-out `(P + P (Ni + Nt)) (s S₀ + 2)`, every data
+qubit is acted on by a counted location at `u`, the read-out at offset `0` of a round, the gate
+step at offset `1` or an extraction step at offsets `2, …, s S₀ + 1`. Every data qubit is counted,
+those of blocks waiting for an initial pair before its injection included. -/
+theorem exists_clockLayout_data_time_eq (slot : Fin B → Fin s) (st : ιT → ℕ)
+    (X : ιT → Circ Out) (σ : ∀ k, (X k).frag.Sched) (i : Fin B) (q : Q) {u : ℕ}
+    (h₁ : P * (s * S₀ + 2) ≤ u) (h₂ : u ≤ (P + P * (Ni + Nt)) * (s * S₀ + 2)) :
+    ∃ l, Sum.inl (i, q) ∈ (clockLayout Q A B Ni Nt P S₀ s slot st X σ).qubits l ∧
+      (clockLayout Q A B Ni Nt P S₀ s slot st X σ).time l = u := by
+  set K := s * S₀ + 2 with hK
+  have hK0 : 0 < K := by omega
+  have hdm := Nat.div_add_mod' u K
+  have hmK := Nat.mod_lt u hK0
+  have hP : P ≤ u / K := (Nat.le_div_iff_mul_le hK0).2 h₁
+  have hr : u / K ≤ P + P * (Ni + Nt) := Nat.div_le_of_le_mul (by rw [mul_comm]; exact h₂)
+  generalize u / K = r at hdm hP hr
+  generalize u % K = o at hdm hmK
+  subst hdm
+  rcases Nat.eq_zero_or_pos o with h0 | h0
+  · -- the read-out at the round boundary `r - P`
+    refine ⟨.inr (.inl (⟨r - P, by omega⟩, i, q)), Finset.mem_singleton_self _, ?_⟩
+    change (P + (r - P)) * K = r * K + o
+    rw [Nat.add_sub_cancel' hP]
+    omega
+  · -- a data location of round `r - P`
+    have hr' : r < P + P * (Ni + Nt) := by
+      rcases hr.lt_or_eq with h | h
+      · exact h
+      · rw [h] at h₂
+        omega
+    have hj : (if o = 1 then s * S₀ else o - 2) < s * S₀ + 1 := by
+      split_ifs <;> omega
+    have hd : dataOffset (s * S₀) ⟨_, hj⟩ = o := by
+      unfold dataOffset
+      by_cases ho : o = 1
+      · simp [ho]
+      · have h2 : o - 2 < s * S₀ := by omega
+        simp only [ho, ↓reduceIte, h2]
+        omega
+    refine ⟨.inl (⟨r - P, by omega⟩, i, .inl (q, ⟨_, hj⟩)), Finset.mem_singleton_self _, ?_⟩
+    change (P + (r - P)) * K + dataOffset (s * S₀) ⟨_, hj⟩ = r * K + o
+    rw [Nat.add_sub_cancel' hP, hd]
 
 end Clock
 
@@ -313,7 +379,7 @@ end Clock
 
 section Width
 
-variable {Qd A α : Type*} [Fintype Qd] [Fintype A] {Out : Type} {Ni Nt B s S₀ P L Pold : ℕ}
+variable {Qd A : Type*} [Fintype Qd] [Fintype A] {Out : Type} {Ni Nt B s S₀ P L : ℕ}
 
 /-- **Two ancillas alive at one time step of the clock belong to one round and one slot.** -/
 theorem clockAnc_eq_of_mem_alive (slot : Fin B → Fin s) {Tr u : ℕ} (hS₀ : 0 < S₀)
@@ -356,21 +422,21 @@ theorem card_clockAnc_alive_le (slot : Fin B → Fin s) {Tr Tr' u : ℕ} (hS₀ 
     simp only [Prod.mk.injEq] at h
     exact Prod.ext (e1.trans e2.symm) (Prod.ext h.2.1 h.2.2)
 
-/-- **The width of the clock** when the windows of the towers are pairwise disjoint
-(Gottesman `arXiv:1310.2984v3`, Section 7, eq. (39)): at every time step at most the data qubits,
-the syndrome ancillas of the largest slot of blocks and the qubits of the largest tower are
-alive. -/
+/-- **The width of the clock** (Gottesman `arXiv:1310.2984v3`, Section 7, eq. (39)): at every
+time step at most the data qubits, the syndrome ancillas of the largest slot of blocks and `M`
+tower qubits are alive, whenever the towers in their windows have width at most `M`. For towers
+in pairwise disjoint windows `M` is the number of qubits of the largest tower
+(`Timeline.width_sigma_le_sup_card`). -/
 theorem width_clockTimeline_le (slot : Fin B → Fin s) (hS₀ : 0 < S₀) {ιT : Type} [Fintype ιT]
-    (st : ιT → ℕ) (X : ιT → Circ Out)
-    (hdisj : Pairwise fun k l => st k + (L - 1) < st l ∨ st l + (L - 1) < st k) (D' : ℕ) :
-    (clockTimeline Qd A Ni Nt P S₀ s L slot st X).width D' ≤
+    (b : ιT → ℕ) (X : ιT → Circ Out) {M : ℕ} (D' : ℕ)
+    (hT : (Timeline.sigma fun k => windowTimeline (b k) L (X k).Q).width D' ≤ M) :
+    (clockTimeline Qd A Ni Nt P S₀ s L slot b X).width D' ≤
       Fintype.card Qd + (univ.sup fun σ => #(univ.filter fun i => slot i = σ)) *
-        Fintype.card A + univ.sup fun k => Fintype.card (X k).Q := by
+        Fintype.card A + M := by
   refine (Timeline.width_sum_le _ _ D').trans ?_
   rw [add_assoc]
   refine Nat.add_le_add (Timeline.width_le_card _ D') ((Timeline.width_sum_le _ _ D').trans
-    (Nat.add_le_add ?_ (Timeline.width_sigma_le_sup_card _ (a := st)
-      (b := fun k => st k + (L - 1)) (fun _ _ => ⟨le_rfl, le_rfl⟩) hdisj D')))
+    (Nat.add_le_add ?_ hT))
   refine (Timeline.width_le_iff _).2 fun u _ => ?_
   rcases ((clockAncTimeline (P * (Ni + Nt)) P S₀ s slot A).alive u).eq_empty_or_nonempty with
     ha | ⟨x₀, hx₀⟩
@@ -378,106 +444,6 @@ theorem width_clockTimeline_le (slot : Fin B → Fin s) (hS₀ : 0 < S₀) {ιT 
     exact Nat.zero_le _
   · exact (card_clockAnc_alive_le slot hS₀ (Tr' := 1) one_pos hx₀).trans
       (card_alive_ancTimeline_le hS₀ slot _)
-
-/-- **At most one tower is alive at a time**: either none, or one tower `k` whose window contains
-the time step. -/
-theorem card_clockTower_alive (X : Fin Nt → Circ Out) {Pt : ℕ} (hPt : 0 < Pt) (hLP : L ≤ Pt)
-    (u : ℕ) :
-    #((Timeline.sigma fun k : Fin Nt => windowTimeline (k * Pt) L (X k).Q).alive u) = 0 ∨
-      ∃ k : Fin Nt, k * Pt ≤ u ∧ u ≤ k * Pt + (L - 1) ∧
-        #((Timeline.sigma fun k : Fin Nt => windowTimeline (k * Pt) L (X k).Q).alive u) ≤
-          Fintype.card (X k).Q := by
-  classical
-  rw [Timeline.card_alive_sigma]
-  by_cases h : ∃ k : Fin Nt, ((windowTimeline (k * Pt) L (X k).Q).alive u).Nonempty
-  · obtain ⟨k, q, hq⟩ := h
-    have hk := (Timeline.mem_alive _).1 hq
-    simp only [windowTimeline] at hk
-    refine Or.inr ⟨k, hk.1, hk.2, ?_⟩
-    rw [sum_eq_single k (fun j _ hjk => ?_) (fun h => absurd (mem_univ k) h)]
-    · exact card_le_univ _
-    · rw [card_eq_zero, eq_empty_iff_forall_notMem]
-      intro q' hq'
-      have hj := (Timeline.mem_alive _).1 hq'
-      simp only [windowTimeline] at hj
-      rcases pairwise_towerWindow hPt hLP hjk with h' | h' <;> omega
-  · push Not at h
-    exact Or.inl (sum_eq_zero fun k _ => by rw [card_eq_zero]; exact h k)
-
-/-- **The width of the clock is attained on the engine clock**: the qubits alive at a time step
-of the clock are at most the qubits alive at some time step of the protocol timeline
-`teleTimeline` of `FTQCLean/FT/HGPSingleShotCount.lean` with at most one tower, one of the towers
-of the clock. Hence any bound on the widths of the latter bounds the width of the clock. -/
-theorem exists_card_alive_clockTimeline_le (slot : Fin B → Fin s) (f : α → Circ Out)
-    (V : Fin (Ni + Nt) → α) (hS₀ : 0 < S₀) (hP : 0 < P) (hLP : L ≤ P * (s * S₀ + 2))
-    (hPold : 0 < Pold) (u : ℕ) :
-    ∃ (n : ℕ) (V' : Fin n → α) (u' : ℕ),
-      #((clockTimeline Qd A Ni Nt P S₀ s L slot (fun k : Fin (Ni + Nt) => k * (P * (s * S₀ + 2)))
-          fun k => f (V k)).alive u) ≤
-        #((teleTimeline Qd A n Pold S₀ s L slot fun j => f (V' j)).alive u') := by
-  classical
-  have hPK : 0 < P * (s * S₀ + 2) := Nat.mul_pos hP (by omega)
-  rw [Timeline.card_alive_sum, Timeline.card_alive_sum]
-  have hd : #((clockDataTimeline Qd (P * (Ni + Nt)) P (s * S₀ + 2)).alive u) ≤
-      Fintype.card Qd :=
-    card_le_univ _
-  -- the old timeline: its data qubits are all alive early on
-  have hold : ∀ (n : ℕ) (V' : Fin n → α) (u' : ℕ), u' ≤ (n + 1) * (Pold * (s * S₀)) →
-      #((teleTimeline Qd A n Pold S₀ s L slot fun j => f (V' j)).alive u') =
-        Fintype.card Qd + #((ancTimeline (Pold * (n + 1)) S₀ s slot A).alive u') +
-          #((Timeline.sigma fun k : Fin n =>
-            windowTimeline (k * (Pold * (s * S₀))) L (f (V' k)).Q).alive u') := by
-    intro n V' u' hu'
-    simp only [teleTimeline, protocolTimeline]
-    rw [Timeline.card_alive_sum, Timeline.card_alive_sum, add_assoc,
-      Finset.eq_univ_of_forall (mem_alive_dataTimeline hu'), card_univ]
-  have hu' : ∀ (n : ℕ) (σ : Fin s), (σ : ℕ) * S₀ ≤ (n + 1) * (Pold * (s * S₀)) := fun n σ =>
-    (Nat.mul_le_mul_right S₀ σ.isLt.le).trans ((Nat.le_mul_of_pos_left _ hPold).trans
-      (Nat.le_mul_of_pos_left _ (Nat.succ_pos n)))
-  have hone : ∀ (a : α) (u' : ℕ), u' ≤ L - 1 →
-      #((Timeline.sigma fun k : Fin 1 =>
-        windowTimeline (k * (Pold * (s * S₀))) L (f a).Q).alive u') = Fintype.card (f a).Q := by
-    intro a u' hu
-    rw [Timeline.card_alive_sigma, Fin.sum_univ_one, ← card_univ]
-    congr 1
-    refine Finset.eq_univ_of_forall fun q => (Timeline.mem_alive _).2 ?_
-    simp only [windowTimeline, Fin.val_zero, zero_mul, zero_add]
-    exact ⟨Nat.zero_le _, hu⟩
-  rcases (clockAncTimeline (P * (Ni + Nt)) P S₀ s slot A).alive u |>.eq_empty_or_nonempty
-    with
-    ha | ⟨x₀, hx₀⟩ <;>
-    rcases card_clockTower_alive (fun k => f (V k)) hPK hLP u with hw | ⟨k₀, hk1, hk2, hw⟩ <;>
-    beta_reduce at hw ⊢
-  · refine ⟨0, fun j => j.elim0, 0, ?_⟩
-    rw [hold 0 _ 0 (Nat.zero_le _), ha, card_empty, hw]
-    omega
-  · refine ⟨1, fun _ => V k₀, 0, ?_⟩
-    rw [hold 1 _ 0 (Nat.zero_le _), ha, card_empty, hone _ 0 (Nat.zero_le _)]
-    omega
-  · refine ⟨0, fun j => j.elim0, slot x₀.2.1 * S₀, ?_⟩
-    rw [hold 0 _ _ (hu' 0 _), hw]
-    have := card_clockAnc_alive_le slot hS₀ (Tr' := Pold * (0 + 1)) (by positivity) hx₀
-    omega
-  · -- the tower and the ancillas overlap: the slot lies inside the window of the tower
-    have hσ : (slot x₀.2.1 : ℕ) * S₀ ≤ L - 1 := by
-      have hx := (Timeline.mem_alive _).1 hx₀
-      simp only [clockAncTimeline] at hx
-      have h1 := slot_mul_add_lt (slot x₀.2.1).isLt (show S₀ - 1 < S₀ by omega)
-      have h2 : u < (P + x₀.1 + 1) * (s * S₀ + 2) := by
-        rw [add_one_mul]
-        omega
-      have h3 : k₀ * P * (s * S₀ + 2) < (P + x₀.1 + 1) * (s * S₀ + 2) := by
-        rw [mul_assoc]
-        omega
-      have h4 := Nat.lt_of_mul_lt_mul_right h3
-      have h5 := Nat.mul_le_mul_right (s * S₀ + 2)
-        (show (k₀ : ℕ) * P ≤ P + x₀.1 by omega)
-      rw [mul_assoc] at h5
-      omega
-    refine ⟨1, fun _ => V k₀, slot x₀.2.1 * S₀, ?_⟩
-    rw [hold 1 _ _ (hu' 1 _), hone _ _ hσ]
-    have := card_clockAnc_alive_le slot hS₀ (Tr' := Pold * (1 + 1)) (by positivity) hx₀
-    omega
 
 end Width
 
@@ -607,17 +573,29 @@ abbrev Loc : Type :=
 abbrev Qubit : Type :=
   (Fin B × Qb κ ι) ⊕ (Fin Pr.rounds × Fin B × ((κ × ι) ⊕ (ι × κ))) ⊕ Σ k, (Pr.tower k).Q
 
-/-- **The start of the tower of protocol step `c`**: the time step `c period (s S₀ + 2)`. -/
-abbrev towerStart (c : Fin (Ni + Nt)) : ℕ := c * (Pr.period * (Pr.s * Pr.S₀ + 2))
+/-- **The window of the tower of protocol step `c`**: it starts at the time step
+`(c + 1) period (s S₀ + 2) - towerLen`, so that it consists of the last `towerLen` time steps of
+protocol step `c` and ends right before the first time step `(c + 1) period (s S₀ + 2)` of the
+protocol step in which the pair of the tower is injected. -/
+abbrev towerWindow (c : Fin (Ni + Nt)) : ℕ :=
+  ((c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) - Pr.towerLen
 
-/-- **The clock of the protocol** (`SingleShotSpace.clockTimeline`), tower `c` from
-`towerStart c` on. -/
+/-- **The start of the tower of protocol step `c`**: the time step
+`(c + 1) period (s S₀ + 2) - d`, `d` the depth of the schedule `Steane.towerSched` of the tower,
+so that the last location of the tower is at the time step right before
+`(c + 1) period (s S₀ + 2)` (`Guarantee.tower_end`). -/
+noncomputable abbrev towerStart (c : Fin (Ni + Nt)) : ℕ :=
+  ((c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) -
+    (Steane.towerSched (Pr.prep (finAddFlip c)).X Pr.level).depth
+
+/-- **The clock of the protocol** (`SingleShotSpace.clockTimeline`), tower `c` alive in the window
+from `towerWindow c` on. -/
 noncomputable abbrev timeline : Timeline Pr.Qubit :=
   clockTimeline (Fin B × Qb κ ι) ((κ × ι) ⊕ (ι × κ)) Ni Nt Pr.period Pr.S₀ Pr.s Pr.towerLen
-    (modSlot Pr.s_pos B) Pr.towerStart Pr.tower
+    (modSlot Pr.s_pos B) Pr.towerWindow Pr.tower
 
 /-- **The time steps of the counted locations** (`SingleShotSpace.clockLayout`), tower `c` on its
-schedule `Steane.towerSched`. -/
+schedule `Steane.towerSched` from `towerStart c` on. -/
 noncomputable abbrev layout : CircuitLayout Pr.Loc Pr.Qubit :=
   clockLayout (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Ni Nt Pr.period Pr.S₀ Pr.s (modSlot Pr.s_pos B)
     Pr.towerStart Pr.tower fun c => Steane.towerSched (Pr.prep (finAddFlip c)).X Pr.level
@@ -733,9 +711,10 @@ theorem towerBound_of_le {sc K' : ℕ} {p q ε : ℝ} (h : Pr.TowerBound sc K' q
 /-- **The guarantees of a protocol**: width at most `space` at every time step, the clock serves
 the counted locations, every qubit is dead by the horizon, the horizon is at most
 `(Ni + Nt + 1) C`, there are at most `(Ni + Nt + 1) C'` counted locations, the failure bound
-with perfect initial blocks and the tower bound hold at every rate at most `pT`, and the data
+with perfect initial blocks and the tower bound hold at every rate at most `pT`, the data
 qubits, the syndrome ancillas of the largest slot of blocks and one tower window of `towerLen`
-qubits fit in `space`. -/
+qubits fit in `space`, and the schedule of the tower of every protocol step `c` ends at the first
+time step `(c + 1) period (s S₀ + 2)` of the protocol step in which its pair is injected. -/
 structure Guarantee (space : ℝ) (C : ℕ) (C' : ℝ) (sc K' : ℕ) (pT ε : ℝ) : Prop where
   width_le : ∀ D', (Pr.timeline.width D' : ℝ) ≤ space
   serves : Pr.timeline.Serves Pr.layout
@@ -750,6 +729,13 @@ structure Guarantee (space : ℝ) (C : ℕ) (C' : ℝ) (sc K' : ℕ) (pT ε : �
   space_le : ((B * Fintype.card (Qb κ ι) +
       (univ.sup fun σ => #(univ.filter fun i => modSlot Pr.s_pos B i = σ)) *
         Fintype.card ((κ × ι) ⊕ (ι × κ)) + Pr.towerLen : ℕ) : ℝ) ≤ space
+  /-- The schedule of the tower of protocol step `c` ends at the first time step
+  `(c + 1) period (s S₀ + 2)` of protocol step `c + 1`: its last location is at the time step
+  before. The pair of the tower is injected in the round that starts there (round
+  `period (c + 1)` of the clock, `TeleChain.initRound` and `TeleChain.round`). -/
+  tower_end : ∀ c, Pr.towerStart c +
+      (Steane.towerSched (Pr.prep (finAddFlip c)).X Pr.level).depth =
+    ((c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2))
 
 end CSSProtocol
 
@@ -837,6 +823,9 @@ ancilla pair of every gate lies in the graph subspace of its correction, the pro
   `η / R · W` (`Guarantee.space_le`);
 * its clock serves its counted locations (each acts on a qubit alive at its time step, two at
   one time step act on different qubits), and every qubit is dead by the horizon;
+* the tower of every protocol step `c` ends at the first time step `(c + 1) P (s S₀ + 2)` of the
+  round in which its pair is injected (`Guarantee.tower_end`): its last location is at the time
+  step before, and its window is the last `towerLen` time steps of protocol step `c`;
 * the horizon is at most `(Ni + Nt + 1) C (⌊log₂ W⌋ + 1) ^ eT` time steps;
 * there are at most `(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ eT` counted locations, those of the
   `Ni + Nt` towers included;
@@ -898,25 +887,31 @@ theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : �
     have e : ((βt : ℝ) + 1) = ((βt + 1 : ℕ) : ℝ) := by push_cast; ring
     rw [one_mul, e, Real.rpow_natCast]
     exact_mod_cast hT
-  refine ⟨fun D' => ?_, clockLayout_serves (modSlot hs B) Pr.towerStart Pr.tower _
-    (fun c => depth_towerSched_le_towerBudget (prep _).isTowerPrep βt W heT)
-    (pairwise_towerWindow hPt hLP),
-    fun x => death_clockTimeline_le (modSlot hs B) Pr.towerStart Pr.tower
-      (towerWindow_le_horizon hLP) x, ?_, ?_, fun p hp => ?_, fun p hp => ?_, hspace⟩
-  · -- the width
-    have hx0 : (0 : ℝ) ≤ η / R * W := le_trans (Nat.cast_nonneg _) hBN
-    have h : Pr.timeline.width D' ≤ ⌊η / R * W⌋₊ := by
-      refine Pr.timeline.width_le_iff.2 fun u _ => ?_
-      obtain ⟨n, V', u', hle⟩ := exists_card_alive_clockTimeline_le
-        (Pold := telePeriod (2 * L) (s * S₀)) (Qd := Fin B × Qb (κ m) (ι m))
-        (A := (κ m × ι m) ⊕ (ι m × κ m)) (modSlot hs B)
-        (fun P : PairPrep (F.H m) => (tower P.X (towerLevel βt W)).circ)
-        (fun c => prep (finAddFlip c))
-        hS₀ (by omega) hLP (by have := four_le_telePeriod (2 * L) (s * S₀); omega) u
-      obtain ⟨-, hw, -, -⟩ := hrun n (fun k => (V' k).X) fun k => (V' k).isTowerPrep
-      refine hle.trans (Nat.le_floor ?_)
-      exact (Nat.cast_le.2 (Timeline.card_alive_le_width _ le_rfl)).trans (hw u')
-    exact (Nat.cast_le.2 h).trans (Nat.floor_le hx0)
+  -- every tower ends at the first time step of the step after its own
+  have hdep : ∀ c : Fin (Ni + Nt),
+      (FTQCLean.Tower.Steane.towerSched (prep (finAddFlip c)).X (towerLevel βt W)).depth ≤ L :=
+    fun c => depth_towerSched_le_towerBudget (prep _).isTowerPrep βt W heT
+  have hLc : ∀ c : Fin (Ni + Nt),
+      L ≤ ((c : ℕ) + 1) * (telePeriod (2 * L) (s * S₀ + 2) * (s * S₀ + 2)) :=
+    fun c => hLP.trans (Nat.le_mul_of_pos_left _ (Nat.succ_pos _))
+  refine ⟨fun D' => ?_, clockLayout_serves (modSlot hs B) Pr.towerWindow Pr.towerStart Pr.tower _
+    (fun c => Nat.sub_le_sub_left (hdep c) _) (fun c => le_of_eq
+      ((Nat.sub_add_cancel ((hdep c).trans (hLc c))).trans (Nat.sub_add_cancel (hLc c)).symm)),
+    fun x => death_clockTimeline_le (modSlot hs B) Pr.towerWindow Pr.tower
+      (towerWindow_le_horizon hLP) x, ?_, ?_, fun p hp => ?_, fun p hp => ?_, hspace,
+    fun c => Nat.sub_add_cancel ((hdep c).trans (hLc c))⟩
+  · -- the width: the data qubits, the ancillas of one slot and one tower, in disjoint windows
+    have hT := Timeline.width_sigma_le_sup_card
+      (fun c => windowTimeline (Pr.towerWindow c) Pr.towerLen (Pr.tower c).Q)
+      (a := Pr.towerWindow) (b := fun c => Pr.towerWindow c + (Pr.towerLen - 1))
+      (fun _ _ => ⟨le_rfl, le_rfl⟩) (pairwise_stepWindow hPt hLP) D'
+    have hQ : (univ.sup fun c => Fintype.card (Pr.tower c).Q) ≤ L :=
+      Finset.sup_le fun c _ => (Nat.le_add_right _ _).trans
+        (card_tower_le_towerBudget (prep _).isTowerPrep βt W heT)
+    refine le_trans (Nat.cast_le.2 ((width_clockTimeline_le _ hS₀ _ _ D' (hT.trans hQ)).trans ?_))
+      hspace
+    rw [Fintype.card_prod, Fintype.card_fin]
+    exact le_rfl
   · -- the horizon
     have h1 := telePeriod_mul_le (2 * L) (s * S₀ + 2)
     have h2 : L ≤ budgetConst eT K₀ βt * (Nat.log 2 W + 1) ^ eT := towerBudget_le
@@ -955,7 +950,8 @@ tower budget. The protocol
 `F.protocol s hs S₀ βt pairBudgetExp W m B Nt Ni tele link hlink G i₁ i₂ V0` has width at most
 `η / R · W`, its clock serves its counted locations, its horizon is at most
 `(Ni + Nt + 1) C (⌊log₂ W⌋ + 1) ^ pairBudgetExp` time steps, it has at most
-`(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ pairBudgetExp` counted locations, and at every rate
+`(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ pairBudgetExp` counted locations, every tower ends at the
+first time step of the round in which its pair is injected, and at every rate
 `p ≤ pT` the failure bound with perfect initial blocks and the tower bound hold. The scope
 restriction of the module docstring applies. -/
 theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :

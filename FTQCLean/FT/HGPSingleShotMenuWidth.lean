@@ -58,7 +58,8 @@ theorem menu_width_le {space : ℝ} {C : ℕ} {C' : ℝ} {sc K' : ℕ} {pT ε : 
     (hS₀ : 0 < Pr.S₀) (D' : ℕ) :
     ((Pr.menuTimeline alt Zs).width D' : ℝ) ≤ space := by
   have hdisj := pairwise_menuWindow hL0 (card_filter_menuStep_le (Nt := Nt) (Ni := Ni)) hper
-  refine le_trans (Nat.cast_le.2 ((width_clockTimeline_le _ hS₀ _ _ hdisj D').trans ?_))
+  refine le_trans (Nat.cast_le.2 ((width_clockTimeline_le _ hS₀ _ _ D'
+    (Timeline.width_sigma_le_sup_card _ (fun _ _ => ⟨le_rfl, le_rfl⟩) hdisj D')).trans ?_))
     hG.space_le
   rw [Fintype.card_prod, Fintype.card_fin]
   exact Nat.add_le_add_left (Finset.sup_le fun t _ => hfit t) _
