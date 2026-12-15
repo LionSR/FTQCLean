@@ -706,7 +706,8 @@ theorem weight_ge {cH : ℝ} (hcH : 0 ≤ cH) (r : ℕ) :
         (uniformBound c Δ p (K + 2)) r := by
   have hU := C.uniformBound_nonneg
   have hF := F_nonneg R15 R7 C r
-  have hR := C.readout_le
+  have hR : clusterBound (Fintype.card (SurfaceQubit (K + 1))) 6 (K + 1 + 1) p ≤
+      uniformBound c Δ p (K + 2) := C.readout_le
   unfold weight
   exact ⟨by nlinarith, by nlinarith, by nlinarith⟩
 
