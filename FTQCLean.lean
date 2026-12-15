@@ -1666,6 +1666,7 @@ import FTQCLean.FT.Tower.PhaseThreshold
 import FTQCLean.FT.Tower.PhysCircuit
 import FTQCLean.FT.Tower.PhysCircuitLaw
 import FTQCLean.FT.Tower.PhysClockCells
+import FTQCLean.FT.Tower.PhysClockComplete
 import FTQCLean.FT.Tower.PhysClockInPlace
 import FTQCLean.FT.Tower.PhysClockLayered
 import FTQCLean.FT.Tower.PhysClockLayeredBases
