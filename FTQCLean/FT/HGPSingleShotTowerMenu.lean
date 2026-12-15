@@ -44,6 +44,9 @@ failure bound of order `p` (`CSSProtocol.quality_magicTowers`).
   probability at most `δ`.
 * `SingleShotCSS.CSSProtocol.tSlotPT`, `SingleShotCSS.CSSProtocol.tSlotSp`: the slot towers with
   encoded `T` pairs from a family of towers, and their residual subspaces.
+* `SingleShotCSS.CSSProtocol.isWaitComplete_menuPT`,
+  `SingleShotCSS.CSSProtocol.isWaitComplete_tSlotPT`: the towers of the menu and the slot towers
+  have wait-complete schedules if the given towers have.
 * `SingleShotCSS.CSSProtocol.magicTowers`, `SingleShotCSS.CSSProtocol.quality_magicTowers`: the
   family of the towers `magicPT` and its quality.
 * `SingleShotCSS.CSSProtocol.menuSupply_tSlotPT`: the supply hypothesis for slot towers with a
@@ -209,6 +212,20 @@ theorem menuPT_castAdd (alt : Fin Nt → PairPrep H) (Zs : Fin (Nt + Ni) → Pai
     (c : Fin (Nt + Ni)) : Pr.menuPT alt Zs (Fin.castAdd Nt c) = Zs c := by
   rw [menuPT, Fin.append_left]
 
+/-- **The towers of the menu have wait-complete schedules** (Gottesman `arXiv:1310.2984v3`,
+l.95: every idle qubit at a time step has a wait location there) if every tower `Zs c` has: the
+Steane towers of the alternative preparations are wait complete
+(`Steane.isWaitComplete_towerSched`). -/
+theorem isWaitComplete_menuPT (alt : Fin Nt → PairPrep H)
+    (Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι))
+    (hZs : ∀ c, (Zs c).sched.IsWaitComplete (univ.map (Zs c).out.out)) (t : Fin (Nt + Ni + Nt)) :
+    (Pr.menuPT alt Zs t).sched.IsWaitComplete (univ.map (Pr.menuPT alt Zs t).out.out) := by
+  refine Fin.addCases (fun c => ?_) (fun k => ?_) t
+  · rw [menuPT_castAdd]
+    exact hZs c
+  · rw [menuPT, Fin.append_right]
+    exact Steane.isWaitComplete_towerSched _ _
+
 /-- The menu tower of the alternate of gate slot `k` is the Steane tower of `alt k`. -/
 theorem menuPT_natAdd (alt : Fin Nt → PairPrep H) (Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι))
     (k : Fin Nt) :
@@ -269,6 +286,18 @@ noncomputable def tSlotPT (ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (
     (tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))) (c : Fin (Nt + Ni)) :
     PairTower Unit (Qb κ ι) :=
   (tq c).elim (Pr.slotPT c) ZT
+
+/-- **The slot towers have wait-complete schedules** (Gottesman `arXiv:1310.2984v3`, l.95: every
+idle qubit at a time step has a wait location there) if every tower `ZT q` has: the Steane towers
+of the other slots are wait complete (`Steane.isWaitComplete_towerSched`). -/
+theorem isWaitComplete_tSlotPT (ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι))
+    (hZT : ∀ q, (ZT q).sched.IsWaitComplete (univ.map (ZT q).out.out))
+    (tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))) (c : Fin (Nt + Ni)) :
+    (Pr.tSlotPT ZT tq c).sched.IsWaitComplete (univ.map (Pr.tSlotPT ZT tq c).out.out) := by
+  unfold tSlotPT
+  rcases tq c with _ | q
+  · exact Steane.isWaitComplete_towerSched _ _
+  · exact hZT q
 
 /-- **The towers `magicPT` of encoded `T` pairs** at the level of the protocol: the tower of the
 encoded pair `(I ⊗ T_q)|Φ⟩` of every qubit `q`, which joins the Steane tower of a Choi state to a
@@ -340,18 +369,19 @@ theorem quality_tSlotPT {ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb
 
 /-- **The quality of the towers `magicPT`** (`magicPT_quality`), with one failure bound for all
 qubits: modulo `magicSp`, the threshold `pairThreshold` and the constant `badConst` of a menu, and
-failure bound `(m + m²) p r(p)^(2^ℓ - 1) + (steaneBadConst + 4) p`, with `m = 2 |Qb| + 1` the
-number of qubits of the Choi state (`towerBase_le_of_isTowerPrep`), `r` the contraction ratio of
-the Steane tower and `ℓ = Pr.level`. The term `(steaneBadConst + 4) p`, for a fault at one of the
-four junction locations or a bad unencoding of the extra qubit, does not decrease with the
-level. -/
+failure bound `(m + 1) (m + m²) p r(p)^(2^ℓ - 1) + (steaneBadConst + 4) p`, with `m = 2 |Qb| + 1`
+the number of qubits of the Choi state (`Steane.towerBase_le_of_isTowerPrep`), `r` the
+contraction ratio of the Steane tower and `ℓ = Pr.level`. The term `(steaneBadConst + 4) p`, for a
+fault at one of the four junction locations or a bad unencoding of the extra qubit, does not
+decrease with the level. -/
 theorem quality_magicTowers (q : cssLogPiv (hgpEngineCode H)) :
     (Pr.magicTowers q).Quality (magicSp (hgpEngineCode H) q)
       (magicFail (hgpEngineCode H) q Pr.level) Steane.pairThreshold Steane.badConst
-      (fun p => ((2 * Fintype.card (Qb κ ι) + 1 + (2 * Fintype.card (Qb κ ι) + 1) ^ 2 : ℕ) : ℝ) *
+      (fun p => (((2 * Fintype.card (Qb κ ι) + 1 + 1) *
+          (2 * Fintype.card (Qb κ ι) + 1 + (2 * Fintype.card (Qb κ ι) + 1) ^ 2) : ℕ) : ℝ) *
         (p * Steane.towerRatio p ^ (2 ^ Pr.level - 1)) +
           ((Steane.steaneBadConst + 4 : ℕ) : ℝ) * p) := by
-  have hb := towerBase_le_of_isTowerPrep (X := choiPrep (hgpEngineCode H) q)
+  have hb := Steane.towerBase_le_of_isTowerPrep (X := choiPrep (hgpEngineCode H) q)
     (cssState_isTowerPrep _)
   rw [Fintype.card_sum, Fintype.card_sum, Fintype.card_unit, ← two_mul] at hb
   exact (magicPT_quality (hgpEngineCode H) q Pr.level).mono le_rfl

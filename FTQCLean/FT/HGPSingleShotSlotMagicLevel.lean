@@ -23,7 +23,8 @@ of level.
 ## Main definitions
 
 * `FTQCLean.Tower.slotThreshold`: the threshold `1 / (2 · 105 · slotPadConst (steaneBadConst + 1))`
-  of the slot code at the tower level.
+  of the slot code at the tower level, the rate of the core of a slot tower being `slotPadConst`
+  times the rate of the slot tower.
 
 ## Main statements
 
@@ -31,17 +32,18 @@ of level.
   `0 ≤ q ≤ 1/2`, the failure bound `M x r ^ (2 ^ ℓ - 1) + q ^ (2 ^ ℓ) / 105` of a slot at the
   level `ℓ = towerLevel βt W`, times `W ^ βt`, is at most `(M + 1) / W`.
 * `FTQCLean.Tower.eventually_slotFailBound_le`: on blocks of `N ≤ K₀ (⌊log₂ W⌋ + 1)²` qubits,
-  `(m + m² + 1) / W ≤ δ` eventually in `W`, with `m = 2 N + 15 ^ r`.
+  `((m + 1) (m + m²) + 1) / W ≤ δ` eventually in `W`, with `m = 2 N + 15 ^ r`.
 * `FTQCLean.Tower.slotSize_le_towerBudget`: the size bound
-  `towerBaseSize m (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ towerGrowthLog + 2 · 15 ^ r + 3` with
+  `towerBaseSize m (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ towerGrowthLog + 2 · 15 ^ r + 3 + 4 N` with
   `m = 2 N + 15 ^ r` is at most the tower budget of every exponent `e ≥ slotBudgetExp`.
 * `FTQCLean.Tower.card_slotMagicPT_rm15_le`, `FTQCLean.Tower.depth_slotMagicPT_rm15_le`: the slot
   tower with the concatenated 15-bit code at the level `towerLevel βt W` fits the tower budget of
   every exponent `e ≥ slotBudgetExp`, and so does the depth of its schedule.
 
-The exponent: `15 ^ r ≤ (2 ^ r) ^ 4 ≤ X ^ 4` with `X = 2 ((βt + 1) ⌈log₂ W⌉ + 1)`, so the size is
-`O((N + 1)² X ^ (towerGrowthLog + 8))`. The tower budget `16 (N + 1)² X ^ (e - 4)` charges the
-factor `(N + 1)²` separately, so it dominates the size bound uniformly in `N` exactly from
+The exponent: `15 ^ r ≤ (2 ^ r) ^ 4 ≤ X ^ 4` with `X = 2 ((βt + 1) ⌈log₂ W⌉ + 1)`, so the
+cubic base `(m + 1) ³` is at most `8 (N + 1) ³ X ^ 12` and the size is
+`O((N + 1) ³ X ^ (towerGrowthLog + 12))`. The tower budget `16 (N + 1) ³ X ^ (e - 6)` charges
+the factor `(N + 1) ³` separately, so it dominates the size bound uniformly in `N` from
 `e = slotBudgetExp`.
 -/
 
@@ -57,28 +59,26 @@ theorem fifteen_pow_le (r : ℕ) : 15 ^ r ≤ (2 ^ r) ^ 4 := by
   exact Nat.pow_le_pow_left (by norm_num) r
 
 /-- **The threshold of the slot code at the tower level**,
-`1 / (2 · 105 · slotPadConst (steaneBadConst + 1))`: below it the rate `(steaneBadConst + 1) p` of
-the gadget of the slots, times the constant `105` of the concatenated 15-bit code, is at most
-`1/2` (`slotRate_le_half`). -/
+`1 / (2 · 105 · slotPadConst (steaneBadConst + 1))`: below it the rate
+`(steaneBadConst + 1) k p` of the gadget of the slots in the core of a slot tower, with
+`k = slotPadConst`, times the constant `105` of the concatenated 15-bit code, is at most `1/2`
+(`slotRate_le_half`). -/
 noncomputable def slotThreshold : ℝ :=
   1 / (2 * 105 * slotPadConst * ((steaneBadConst + 1 : ℕ) : ℝ))
-
-theorem slotThreshold_eq : slotThreshold = 1 / 8610 := by
-  rw [slotThreshold, slotPadConst_eq, steaneBadConst_eq]
-  norm_num
 
 theorem slotThreshold_pos : 0 < slotThreshold := by
   rw [slotThreshold]
   have := slotPadConst_pos
   positivity
 
-/-- Below `slotThreshold`, `105 (steaneBadConst + 1) p ≤ 1/2`. -/
-theorem slotRate_le_half {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ slotThreshold) :
-    105 * (((steaneBadConst + 1 : ℕ) : ℝ) * p) ≤ 1 / 2 := by
-  have hk : (1 : ℝ) ≤ slotPadConst := Nat.one_le_cast.2 slotPadConst_pos
+/-- Below `slotThreshold`, `105 (steaneBadConst + 1) k p ≤ 1/2` with `k = slotPadConst`: the rate
+of the gadget of the slots at the rate `k p` of the core of a slot tower. -/
+theorem slotRate_le_half {p : ℝ} (hp : p ≤ slotThreshold) :
+    105 * (((steaneBadConst + 1 : ℕ) : ℝ) * (slotPadConst * p)) ≤ 1 / 2 := by
+  have hk : (0 : ℝ) < slotPadConst := Nat.cast_pos.2 slotPadConst_pos
   have hb : (0 : ℝ) < ((steaneBadConst + 1 : ℕ) : ℝ) := Nat.cast_pos.2 (Nat.succ_pos _)
   rw [slotThreshold, le_div_iff₀ (by positivity)] at hp
-  nlinarith [mul_nonneg (mul_nonneg hp0 hb.le) (sub_nonneg.2 hk)]
+  nlinarith
 
 /-- **The failure bound of a slot at the tower level** (Gottesman `arXiv:1310.2984v3`, Section 7,
 line 573). For `x ≤ 1`, a contraction ratio `0 ≤ r ≤ 1/2` and `0 ≤ q ≤ 1/2`, at the level
@@ -113,14 +113,15 @@ theorem slotFailBound_le_of_le_half {βt W : ℕ} (hW : 1 ≤ W) {x r q : ℝ} (
 
 /-- **The slot level is eventually admissible** (Gottesman `arXiv:1310.2984v3`, Section 7,
 eqs. (34) and (39): polylogarithmic quantities are `o(W)`). For constants `K₀ βt` and `δ > 0`,
-eventually in `W`, every `N ≤ K₀ (⌊log₂ W⌋ + 1)²` has `(m + m² + 1) / W ≤ δ` with
+eventually in `W`, every `N ≤ K₀ (⌊log₂ W⌋ + 1)²` has `((m + 1) (m + m²) + 1) / W ≤ δ` with
 `m = 2 N + 15 ^ r` and `r = towerLevel βt W`. -/
 theorem eventually_slotFailBound_le (K₀ βt : ℕ) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ W : ℕ in atTop, ∀ N ≤ K₀ * (Nat.log 2 W + 1) ^ 2,
-      (((2 * N + 15 ^ towerLevel βt W) + (2 * N + 15 ^ towerLevel βt W) ^ 2 + 1 : ℕ) : ℝ) / W
-        ≤ δ := by
+      ((((2 * N + 15 ^ towerLevel βt W) + 1) *
+          ((2 * N + 15 ^ towerLevel βt W) + (2 * N + 15 ^ towerLevel βt W) ^ 2) + 1 : ℕ) : ℝ) /
+        W ≤ δ := by
   set C₁ := 2 * K₀ + (4 * (βt + 1)) ^ 4 + 1 with hC₁
-  filter_upwards [SingleShotCSS.eventually_mul_log_pow_le (3 * C₁ ^ 2) 8 hδ,
+  filter_upwards [SingleShotCSS.eventually_mul_log_pow_le (5 * C₁ ^ 3) 12 hδ,
     eventually_ge_atTop 1] with W hW hW1 N hN
   set L := Nat.log 2 W
   have hs : 15 ^ towerLevel βt W ≤ (4 * (βt + 1)) ^ 4 * (L + 1) ^ 4 := by
@@ -142,24 +143,34 @@ theorem eventually_slotFailBound_le (K₀ βt : ℕ) {δ : ℝ} (hδ : 0 < δ) :
   have hA : 1 ≤ C₁ * (L + 1) ^ 4 := by
     rw [hC]
     linarith
-  have hnat : m + m ^ 2 + 1 ≤ 3 * C₁ ^ 2 * (L + 1) ^ 8 := by
-    have h8 : (C₁ * (L + 1) ^ 4) ^ 2 = C₁ ^ 2 * (L + 1) ^ 8 := by ring
-    nlinarith
+  have key : ∀ a : ℕ, m ≤ a → 1 ≤ a → (m + 1) * (m + m ^ 2) + 1 ≤ 5 * a ^ 3 := by
+    intro a hm hA
+    have hm1 : m + 1 ≤ 2 * a := by omega
+    have hm2 : m + m ^ 2 ≤ 2 * a ^ 2 := by nlinarith
+    have hprod : (m + 1) * (m + m ^ 2) ≤ 4 * a ^ 3 := by
+      calc (m + 1) * (m + m ^ 2) ≤ (2 * a) * (2 * a ^ 2) := Nat.mul_le_mul hm1 hm2
+        _ = 4 * a ^ 3 := by ring
+    have ha3 : 1 ≤ a ^ 3 := Nat.one_le_pow _ _ hA
+    omega
+  have hnat : (m + 1) * (m + m ^ 2) + 1 ≤ 5 * C₁ ^ 3 * (L + 1) ^ 12 :=
+    (key _ hm hA).trans_eq (by ring)
   have hW' : (0 : ℝ) < W := by exact_mod_cast hW1
   rw [div_le_iff₀ hW']
-  calc (((m + m ^ 2 + 1 : ℕ)) : ℝ) ≤ ((3 * C₁ ^ 2 * (L + 1) ^ 8 : ℕ) : ℝ) := by exact_mod_cast hnat
-    _ = ((3 * C₁ ^ 2 : ℕ) : ℝ) * ((L : ℝ) + 1) ^ 8 := by push_cast; ring
+  calc (((m + 1) * (m + m ^ 2) + 1 : ℕ) : ℝ) ≤ ((5 * C₁ ^ 3 * (L + 1) ^ 12 : ℕ) : ℝ) := by
+        exact_mod_cast hnat
+    _ = ((5 * C₁ ^ 3 : ℕ) : ℝ) * ((L : ℝ) + 1) ^ 12 := by push_cast; ring
     _ ≤ δ * W := hW
 
 /-- **The size of a slot fits the tower budget of exponent `e ≥ slotBudgetExp`**. With
 `m = 2 N + 15 ^ r`, `r = towerLevel βt W` and `X = 2 ((βt + 1) ⌈log₂ W⌉ + 1)`,
-`towerBaseSize m X ^ towerGrowthLog + (2 · 15 ^ r + 3) ≤ towerBudget e N βt W
-= 16 (N + 1)² X ^ (e - 4)`: from `15 ^ r ≤ (2 ^ r) ^ 4 ≤ X ^ 4`, the left side is at most
-`16 (N + 1)² X ^ (towerGrowthLog + 8)`. -/
+`towerBaseSize m X ^ towerGrowthLog + (2 · 15 ^ r + 3) + 4 N ≤ towerBudget e N βt W
+= 16 (N + 1)³ X ^ (e - 6)`: from `15 ^ r ≤ (2 ^ r) ^ 4 ≤ X ^ 4`, the tower is at most
+`8 (N + 1)³ X ^ (towerGrowthLog + 12)` (`slotBudget_le`), and the slot measurements and the waits
+of the pair qubits fit in as much again (`slotBudget_tail_le`). -/
 theorem slotSize_le_towerBudget (N βt W : ℕ) {e : ℕ} (he : slotBudgetExp ≤ e) :
     towerBaseSize (2 * N + 15 ^ towerLevel βt W) *
-        (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ towerGrowthLog + (2 * 15 ^ towerLevel βt W + 3) ≤
-      towerBudget e N βt W := by
+        (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ towerGrowthLog + (2 * 15 ^ towerLevel βt W + 3) +
+      4 * N ≤ towerBudget e N βt W := by
   refine le_trans ?_ (towerBudget_mono he N βt W)
   rw [towerBudget, towerBaseSize_eq]
   set X := 2 * ((βt + 1) * Nat.clog 2 W + 1)
@@ -167,37 +178,18 @@ theorem slotSize_le_towerBudget (N βt W : ℕ) {e : ℕ} (he : slotBudgetExp �
   have hX : 1 ≤ X := by omega
   have hs : s ≤ X ^ 4 :=
     (fifteen_pow_le _).trans (Nat.pow_le_pow_left (two_pow_towerLevel_le βt W) 4)
-  have h4 : 1 ≤ X ^ 4 := Nat.one_le_pow _ _ hX
-  have h9 : 1 ≤ X ^ towerGrowthLog := Nat.one_le_pow _ _ hX
-  have hm : 2 * N + s ≤ 2 * (N + 1) * X ^ 4 := by nlinarith
-  have hm2 : 2 * (2 * N + s) + (2 * N + s) ^ 2 ≤ 8 * (N + 1) ^ 2 * X ^ 8 := by
-    have hsq : (2 * N + s) ^ 2 ≤ (2 * (N + 1) * X ^ 4) ^ 2 := Nat.pow_le_pow_left hm 2
-    have hN1 : 1 ≤ N + 1 := by omega
-    have : 2 * (N + 1) * X ^ 4 ≤ 2 * (N + 1) ^ 2 * X ^ 8 := by
-      have h48 : X ^ 4 ≤ X ^ 8 := Nat.pow_le_pow_right hX (by norm_num)
-      have hNN : N + 1 ≤ (N + 1) ^ 2 := by nlinarith
-      gcongr
-    have heq : (2 * (N + 1) * X ^ 4) ^ 2 = 4 * (N + 1) ^ 2 * X ^ 8 := by ring
-    nlinarith
-  have hrest : 2 * s + 3 ≤ 8 * (N + 1) ^ 2 * X ^ (towerGrowthLog + 8) := by
-    have h417 : X ^ 4 ≤ X ^ (towerGrowthLog + 8) := Nat.pow_le_pow_right hX (by omega)
-    have h1 : 1 ≤ X ^ (towerGrowthLog + 8) := Nat.one_le_pow _ _ hX
-    have hN : 1 ≤ (N + 1) ^ 2 := Nat.one_le_pow _ _ (Nat.succ_pos _)
-    nlinarith
-  have hg := towerGrowthLog_add_twelve_le_slotBudgetExp
-  calc (2 * (2 * N + s) + (2 * N + s) ^ 2) * X ^ towerGrowthLog + (2 * s + 3)
-      ≤ 8 * (N + 1) ^ 2 * X ^ 8 * X ^ towerGrowthLog +
-          8 * (N + 1) ^ 2 * X ^ (towerGrowthLog + 8) := by gcongr
-    _ = 16 * (N + 1) ^ 2 * X ^ (towerGrowthLog + 8) := by ring
-    _ ≤ 16 * (N + 1) ^ 2 * X ^ (slotBudgetExp - 4) :=
-        Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hX (by omega))
+  have hg := towerGrowthLog_add_eighteen_le_slotBudgetExp
+  rw [towerGrowthLog] at hg ⊢
+  have h := slotBudget_tail_le (N := N) (slotBudget_le hs hX le_rfl le_rfl) hs hX
+  exact h.trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hX (by omega)))
 
 /-- **The slot tower with the concatenated 15-bit code fits the tower budget** (Gottesman
-`arXiv:1310.2984v3`, Section 6, l.441–449, and Section 7, l.573). At the level
+`arXiv:1310.2984v3`, Section 6, l.441–449, Section 7, l.573, and l.95). At the level
 `r = towerLevel βt W`, with the slots of the concatenated 15-bit code on which the `π/8` gate is
-transversal at the same level `r`, the slot tower of a CSS code on the qubits `Q` has at most
-`towerBudget e |Q| βt W` qubits plus locations for every exponent `e ≥ slotBudgetExp`
-(`card_slotMagicPT_le`, `card_rm15Slot_pow`, `slotSize_le_towerBudget`). -/
+transversal at the same level `r`, the slot tower of a CSS code on the qubits `Q`, waits of the
+pair qubits included, has at most `towerBudget e |Q| βt W` qubits plus locations for every
+exponent `e ≥ slotBudgetExp` (`card_slotMagicPT_le`, `card_rm15Slot_pow`,
+`slotSize_le_towerBudget`). -/
 theorem card_slotMagicPT_rm15_le {Q : Type} [Fintype Q] [DecidableEq Q] (C : CSSCode Q)
     (q : cssLogPiv C) (βt W : ℕ) {e : ℕ} (he : slotBudgetExp ≤ e) :
     Fintype.card
@@ -210,14 +202,30 @@ theorem card_slotMagicPT_rm15_le {Q : Type} [Fintype Q] [DecidableEq Q] (C : CSS
   exact slotSize_le_towerBudget _ βt W he
 
 /-- **The schedule of the slot tower with the concatenated 15-bit code has depth within the tower
-budget**: at the level `r = towerLevel βt W` its schedule, the sequential one, has depth at most
-`towerBudget e |Q| βt W` for every exponent `e ≥ slotBudgetExp` (`Frag.Sched.depth_seq_le`,
-`card_slotMagicPT_rm15_le`). -/
+budget**: at the level `r = towerLevel βt W` its schedule, wait complete for the pair qubits, has
+depth `d + 2` with `d ≤ 327 ^ r (m + m² + 1)` the depth of the schedule of the Steane tower on
+`m = 2 |Q| + 15 ^ r` qubits (`depth_slotMagicPT`, `Steane.depth_towerSched_le`), at most
+`towerBudget e |Q| βt W` for every exponent `e ≥ slotBudgetExp` (`slotDepth_le`,
+`slotDepth_add_two_le_budget`). -/
 theorem depth_slotMagicPT_rm15_le {Q : Type} [Fintype Q] [DecidableEq Q] (C : CSSCode Q)
     (q : cssLogPiv C) (βt W : ℕ) {e : ℕ} (he : slotBudgetExp ≤ e) :
     (slotMagicPT C q (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)).sched.depth ≤
-      towerBudget e (Fintype.card Q) βt W :=
-  (Frag.Sched.depth_seq_le _).trans
-    ((Nat.le_add_left _ _).trans (card_slotMagicPT_rm15_le C q βt W he))
+      towerBudget e (Fintype.card Q) βt W := by
+  refine le_trans ?_ (towerBudget_mono he _ βt W)
+  rw [depth_slotMagicPT, towerBudget]
+  set X := 2 * ((βt + 1) * Nat.clog 2 W + 1)
+  have hX : 1 ≤ X := by omega
+  have hs : 15 ^ towerLevel βt W ≤ X ^ 4 :=
+    (fifteen_pow_le _).trans (Nat.pow_le_pow_left (two_pow_towerLevel_le βt W) 4)
+  have hl := card_cssState_loc_le (slotChoiCode (bellXCode C) (pairLogZ C q)
+    (rm15Slot.pow (towerLevel βt W)))
+  rw [Fintype.card_sum, Fintype.card_sum, ← two_mul, card_rm15Slot_pow] at hl
+  have hk : 327 ^ towerLevel βt W ≤ X ^ 9 :=
+    (waitDepthGrowth_pow_le _).trans (Nat.pow_le_pow_left (two_pow_towerLevel_le βt W) 9)
+  have h := slotDepth_add_two_le_budget (slotDepth_le hs hX hl hk) hX
+  have hg := towerGrowthLog_add_eighteen_le_slotBudgetExp
+  rw [towerGrowthLog] at hg
+  exact le_trans (Nat.add_le_add_right (Steane.depth_towerSched_le _ _) 2)
+    (h.trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hX (by omega))))
 
 end FTQCLean.Tower

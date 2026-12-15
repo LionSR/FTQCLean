@@ -47,16 +47,17 @@ logical qubits or exactly `k` qubits; general or two explicit code families):** 
 menu runs, both candidate towers of every gate slot included, and the outputs the chosen branch does
 not use are traced out; the one-qubit magic state `T|+⟩` consumed by the tower of an encoded `T`
 pair is supplied exactly, and each `T` gate adds an error of order `p` that does not decrease with
-the level, so the bound is `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` for
-`n_T` `T` gates; the adversary sees the fault set, the noisy records of the towers and the outcomes
-of the engine of strictly earlier rounds, chooses the faults of the towers before they run, and
-never sees the quantum state; the towers of the menu are placed on the clock of the protocol by
-`MenuGuarantee`. The statements `_of_card` act on a register of at least `k` logical qubits, each
-data block read once at the end in one basis; the statements `_of_exactCard` run the circuit on `k`
-qubits, with Hadamard gates for the `|+⟩` preparations and the `X` read-outs, moved along an
-injection into the data blocks, every data block read in the `Z` basis. The codes are hypergraph
-products with the single-shot small-set-flip decoder: of a general single-shot CSS family, of
-Gallager codes, or of random lifts of `K_{400,200}`. The other restrictions of
+the level, so the bound is
+`ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` for `n_T` `T` gates; the
+adversary sees the fault set, the noisy records of the towers and the outcomes of the engine of
+strictly earlier rounds, chooses the faults of the towers before they run, and never sees the
+quantum state; the towers of the menu are placed on the clock of the protocol by `MenuGuarantee`.
+The statements `_of_card` act on a register of at least `k` logical qubits, each data block read
+once at the end in one basis; the statements `_of_exactCard` run the circuit on `k` qubits, with
+Hadamard gates for the `|+⟩` preparations and the `X` read-outs, moved along an injection into the
+data blocks, every data block read in the `Z` basis. The codes are hypergraph products with the
+single-shot small-set-flip decoder: of a general single-shot CSS family, of Gallager codes, or of
+random lifts of `K_{400,200}`. The other restrictions of
 `FTQCLean/FT/HGPSingleShotCliffordTComposite.lean`, `FTQCLean/FT/HGPSingleShotCliffordTCard.lean`,
 `FTQCLean/FT/HGPSingleShotExactCard.lean` and `FTQCLean/FT/HGPSingleShotGallagerProtocol.lean`
 apply. Documented in `docs/paper-gaps/gottesman_unencoding.tex`.
@@ -95,8 +96,8 @@ of rate `p`, and every adversary's kernel `κN` given the fault set and the nois
 towers, nonnegative, a probability law for every noisy record, and with a law of the tower faults
 that does not depend on the noisy records, the composite law `towerLawM` is a probability law, and
 pushed to the final read-outs of the data blocks it is within
-`ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the output
-law `ctLaw` of `Ct`, `n_T` the number of `T` gates, `m = 2 N + 1` for blocks of `N` qubits,
+`ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the
+output law `ctLaw` of `Ct`, `n_T` the number of `T` gates, `m = 2 N + 1` for blocks of `N` qubits,
 `r = towerRatio` and `ℓ = towerLevel βt W`.
 
 The scope restriction of the module docstring applies. This is not Theorem 1 of the source. -/
@@ -176,8 +177,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
                     ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                   w κN))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤
-              ε + tCount Ct * (((2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
-                (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2 : ℕ) : ℝ) *
+              ε + tCount Ct * ((((2 * Fintype.card (Qb (κ m) (ι m)) + 1 + 1) *
+                (2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
+                  (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2) : ℕ) : ℝ) *
                   (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                 ((steaneBadConst + 4 : ℕ) : ℝ) * p) := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_protocol_of_cliffordTCircuit_of_magicTower_of_card hη
@@ -214,8 +216,9 @@ locations of the menu, local stochastic of rate `p`, and every adversary's kerne
 fault set and the noisy records of the towers, nonnegative, a probability law for every noisy
 record, and with a law of the tower faults that does not depend on the noisy records, the composite
 law `towerLawM` is a probability law, and pushed to the read-outs of the `k` qubits (`zRestrict e`)
-it is within `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation
-of the Born law `qubitLaw inp bas` of `Ct` on `k` qubits, `n_T` the number of `T` gates of `Ct`.
+it is within `ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total
+variation of the Born law `qubitLaw inp bas` of `Ct` on `k` qubits, `n_T` the number of `T` gates of
+`Ct`.
 
 The scope restriction of the module docstring applies. This is not Theorem 1 of the source. -/
 theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
@@ -297,8 +300,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
                     ttUse (ttRule (by omega) Cc (ttHist f)) Cc j)
                   w κN))
               (qubitLaw inp bas (ctWord Ct)) ≤
-              ε + tCount Ct * (((2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
-                (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2 : ℕ) : ℝ) *
+              ε + tCount Ct * ((((2 * Fintype.card (Qb (κ m) (ι m)) + 1 + 1) *
+                (2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
+                  (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2) : ℕ) : ℝ) *
                   (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                 ((steaneBadConst + 4 : ℕ) : ℝ) * p) := by
   refine exists_exactCard_mono
@@ -332,8 +336,8 @@ Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1).
 The codes and the family `F` are those of `exists_gallager_family_of_forall`. The conclusion is that
 of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card` for `F`: the
 composite law is a probability law, and pushed to the final read-outs of the data blocks it is
-within `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the
-output law `ctLaw` of `Ct`.
+within `ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation
+of the output law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. This is not Theorem 1 of the source. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
@@ -423,10 +427,12 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
                     ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                   w κN))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤
-              ε + tCount Ct * (((2 * Fintype.card
-                (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1 +
+              ε + tCount Ct * ((((2 * Fintype.card
+                (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1 + 1) *
                 (2 * Fintype.card
-                  (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1) ^ 2 : ℕ) : ℝ) *
+                  (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1 +
+                  (2 * Fintype.card
+                  (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1) ^ 2) : ℕ) : ℝ) *
                   (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                 ((steaneBadConst + 4 : ℕ) : ℝ) * p) :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
@@ -442,8 +448,8 @@ Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Lemma 18).
 The codes and the family `F` are those of `exists_lift_family_of_forall`. The conclusion is that of
 `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card` for `F`: the
 composite law is a probability law, and pushed to the final read-outs of the data blocks it is
-within `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the
-output law `ctLaw` of `Ct`.
+within `ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation
+of the output law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. This is not Theorem 1 of the source. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
@@ -534,12 +540,15 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
                     ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                   w κN))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤
-              ε + tCount Ct * (((2 * Fintype.card
+              ε + tCount Ct * ((((2 * Fintype.card
                 (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
-                  (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1 +
+                  (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1 + 1) *
                 (2 * Fintype.card
                   (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
-                    (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1) ^ 2 : ℕ) : ℝ) *
+                    (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1 +
+                  (2 * Fintype.card
+                  (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
+                    (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1) ^ 2) : ℕ) : ℝ) *
                   (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                 ((steaneBadConst + 4 : ℕ) : ℝ) * p) :=
   exists_lift_family_of_forall _ fun F =>
@@ -556,8 +565,8 @@ arXiv:1808.03821, Theorem 1).
 The codes and the family `F` are those of `exists_gallager_family_of_forall`. The conclusion is that
 of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard` for `F`:
 the composite law is a probability law, and pushed to the read-outs of the `k` qubits it is within
-`ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the Born
-law `qubitLaw inp bas` of `Ct`.
+`ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the
+Born law `qubitLaw inp bas` of `Ct`.
 
 The scope restriction of the module docstring applies. This is not Theorem 1 of the source. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
@@ -650,10 +659,12 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCar
                     ttUse (ttRule (by omega) Cc (ttHist f)) Cc j)
                   w κN))
               (qubitLaw inp bas (ctWord Ct)) ≤
-              ε + tCount Ct * (((2 * Fintype.card
-                (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1 +
+              ε + tCount Ct * ((((2 * Fintype.card
+                (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1 + 1) *
                 (2 * Fintype.card
-                  (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1) ^ 2 : ℕ) : ℝ) *
+                  (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1 +
+                  (2 * Fintype.card
+                  (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1) ^ 2) : ℕ) : ℝ) *
                   (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                 ((steaneBadConst + 4 : ℕ) : ℝ) * p) :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
@@ -670,8 +681,8 @@ arXiv:1808.03821, Lemma 18).
 The codes and the family `F` are those of `exists_lift_family_of_forall`. The conclusion is that of
 `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard` for `F`: the
 composite law is a probability law, and pushed to the read-outs of the `k` qubits it is within
-`ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the Born
-law `qubitLaw inp bas` of `Ct`.
+`ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the
+Born law `qubitLaw inp bas` of `Ct`.
 
 The scope restriction of the module docstring applies. This is not Theorem 1 of the source. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
@@ -765,12 +776,15 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
                     ttUse (ttRule (by omega) Cc (ttHist f)) Cc j)
                   w κN))
               (qubitLaw inp bas (ctWord Ct)) ≤
-              ε + tCount Ct * (((2 * Fintype.card
+              ε + tCount Ct * ((((2 * Fintype.card
                 (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
-                  (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1 +
+                  (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1 + 1) *
                 (2 * Fintype.card
                   (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
-                    (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1) ^ 2 : ℕ) : ℝ) *
+                    (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1 +
+                  (2 * Fintype.card
+                  (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
+                    (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1) ^ 2) : ℕ) : ℝ) *
                   (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                 ((steaneBadConst + 4 : ℕ) : ℝ) * p) :=
   exists_lift_family_of_forall _ fun F =>

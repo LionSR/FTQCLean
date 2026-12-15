@@ -59,7 +59,7 @@ order `p` per `T` gate, noise on both candidate towers, choice in zero time):** 
 a Pauli error supported, up to `magicSp`, in the bad region of that tower, outside an event of
 weight at most `δ`; the bound is then `ε + δ`. In
 `exists_protocol_of_cliffordTCircuit_of_magicTower` this is proved, and the bound is
-`ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` for `n_T` `T` gates,
+`ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` for `n_T` `T` gates,
 `m = 2 N + 1` for `N` qubits per block, `r` the contraction ratio of the Steane tower and `ℓ` the
 level of the towers. That tower prepares a CSS state by a Steane tower and joins it to a raw
 one-qubit magic state `T|+⟩`, which is supplied exactly: its preparation is a placeholder location
@@ -676,11 +676,11 @@ The conclusion has, besides the structural properties and the guarantees of that
   `Nt = 2 |ttPairs Ct|` gate slots;
 * at every rate `p ≤ pT`, for every local stochastic fault-set law `w` of rate `p` on the locations
   of the menu noise and every adversary's kernel `κP`, the law of the logical outcomes is within
-  `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` of the output law `ctLaw` of
-  `Ct`, where `n_T = tCount Ct` is the number of `T` gates, `m = 2 N + 1` for blocks of `N` qubits,
-  `r` the contraction ratio of the Steane tower and `ℓ = towerLevel βt W`. This is the supply
-  `CSSProtocol.menuSupply_tSlotPT` with the quality `CSSProtocol.quality_magicTowers` of the towers
-  of the `T` pairs, one failure bound for each of the `n_T` slots of the `T` pairs
+  `ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` of the output law
+  `ctLaw` of `Ct`, where `n_T = tCount Ct` is the number of `T` gates, `m = 2 N + 1` for blocks of
+  `N` qubits, `r` the contraction ratio of the Steane tower and `ℓ = towerLevel βt W`. This is the
+  supply `CSSProtocol.menuSupply_tSlotPT` with the quality `CSSProtocol.quality_magicTowers` of the
+  towers of the `T` pairs, one failure bound for each of the `n_T` slots of the `T` pairs
   (`CliffordWord.card_ttMagic`).
 The term `(steaneBadConst + 4) p` per `T` gate, for a fault at one of the four junction locations or
 a bad unencoding of the extra qubit, does not decrease with the level of the towers: the error grows
@@ -748,8 +748,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower (F : SingleShotCSSFami
                     fun k => ttUse (ttRule (by omega) Ct (ttHist f)) Ct k)
                   w κP))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤
-              ε + tCount Ct * (((2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
-                (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2 : ℕ) : ℝ) *
+              ε + tCount Ct * ((((2 * Fintype.card (Qb (κ m) (ι m)) + 1 + 1) *
+                (2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
+                  (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2) : ℕ) : ℝ) *
                   (p * Steane.towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                     ((Steane.steaneBadConst + 4 : ℕ) : ℝ) * p) := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_protocol_of_cliffordTCircuit_of_towerMenu hη

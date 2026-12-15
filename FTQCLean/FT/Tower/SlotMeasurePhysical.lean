@@ -230,24 +230,24 @@ open Steane
 variable {Q S : Type} [Fintype Q] [DecidableEq Q] [Fintype S] [DecidableEq S]
   (C : CSSCode Q) (q : cssLogPiv C) (A : SlotCode S) (n : ℕ)
 
-/-- **The physical output of the slot tower is its ideal output outside the failure event**
-(Gottesman `arXiv:1310.2984v3`, Section 6, l.441–449, and Section 7, l.573). For faults `F` on a
-fault path `Φ` outside `slotFail C q A n`, at every noisy record `s'`, the physical output is the
-probability of the ideal record `s' + flip F` times the encoded `T` pair conjugated by the frame
-`decFr` at `s'` plus the residual `slotRes` of the tower at the ideal record. When the part of the
-ideal record in the Steane tower has probability `0`, both sides vanish. -/
-theorem slotMeasured_eq_ideal {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
-    {F : (slotMagicPT C q A n).out.circ.Loc → Symp (slotMagicPT C q A n).out.circ.Q F2}
-    (hF : (slotMagicPT C q A n).out.circ.frag.Adm Φ F) (hf : ¬ slotFail C q A n Φ)
-    (s' : (slotMagicPT C q A n).out.circ.Loc → F2) :
+/-- **The physical output of the core of the slot tower is its ideal output outside the failure
+event** (Gottesman `arXiv:1310.2984v3`, Section 6, l.441–449, and Section 7, l.573). For faults
+`F` on a fault path `Φ` outside `slotCoreFail C q A n`, at every noisy record `s'`, the physical
+output is the probability of the ideal record `s' + flip F` times the encoded `T` pair conjugated
+by the frame `decFr` at `s'` plus the residual `slotRes` of the tower at the ideal record. When the
+part of the ideal record in the Steane tower has probability `0`, both sides vanish. -/
+theorem slotMeasured_eq_ideal {Φ : Finset (slotCorePT C q A n).out.circ.Loc}
+    {F : (slotCorePT C q A n).out.circ.Loc → Symp (slotCorePT C q A n).out.circ.Q F2}
+    (hF : (slotCorePT C q A n).out.circ.frag.Adm Φ F) (hf : ¬ slotCoreFail C q A n Φ)
+    (s' : (slotCorePT C q A n).out.circ.Loc → F2) :
     slotMeasured _ (towerFr (slotPrep C q A) n) A F s' =
-      (slotMagicPT C q A n).ideal (cssPairInRho C (teleState (Clifford.tGate q))) F s' := by
+      (slotCorePT C q A n).ideal (cssPairInRho C (teleState (Clifford.tGate q))) F s' := by
   unfold slotMeasured PairTower.ideal
   set X' := tower (slotPrep C q A) n with hX'
   set fr₁ := towerFr (slotPrep C q A) n with hfr₁
   set V := slotChoiCode (bellXCode C) (pairLogZ C q) A with hV
   set G := headFaults X' F with hG
-  set s := s' + (slotMagicPT C q A n).out.circ.frag.flip F with hsdef
+  set s := s' + (slotCorePT C q A n).out.circ.frag.flip F with hsdef
   have hP : X'.Prepares fr₁ (cssRho V) := tower_cssState_prepares V n
   have hs₁ : (fun l => s (Sum.inl l)) = (fun l => s' (Sum.inl l)) + X'.circ.frag.flip G :=
     funext fun l => congrArg (s' (Sum.inl l) + ·) (flip_slotTail_inl X' F l)
@@ -255,7 +255,7 @@ theorem slotMeasured_eq_ideal {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
     (congrArg (s' (Sum.inr (Sum.inl j)) + ·) (flip_slotTail_gate X' F j)).trans (add_zero _)
   have hp : s (Sum.inr (Sum.inr 0)) = s' (Sum.inr (Sum.inr 0)) :=
     (congrArg (s' (Sum.inr (Sum.inr 0)) + ·) (flip_slotTail_prep X' F)).trans (add_zero _)
-  have hrec : (slotMagicPT C q A n).out.circ.frag.recLaw s =
+  have hrec : (slotCorePT C q A n).out.circ.frag.recLaw s =
       (if (∀ j, s' (Sum.inr (Sum.inl j)) = 0) ∧ s' (Sum.inr (Sum.inr 0)) = 0 then 2⁻¹ else 0) *
         X'.circ.frag.recLaw ((fun l => s' (Sum.inl l)) + X'.circ.frag.flip G) := by
     refine (Frag.recLaw_glue_tailFrag X'.circ.frag (slotIn X') s).trans ?_
@@ -282,7 +282,7 @@ theorem slotMeasured_eq_ideal {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
       e (.inr (.inr i)) ≠ 0) := hav.mono fun i hi => by
     have hi := ((@mem_filter _ _ _ _ _).1 hi).2
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    by_cases hΦ : (Sum.inr (Sum.inl i) : (slotMagicPT C q A n).out.circ.Loc) ∈ Φ
+    by_cases hΦ : (Sum.inr (Sum.inl i) : (slotCorePT C q A n).out.circ.Loc) ∈ Φ
     · exact Or.inr (Or.inr hΦ)
     · obtain ⟨h1, h2⟩ := slotErr_slot_eq_zero (X' := X') (hF.1 _ hΦ)
       rcases hi with hi | hi
@@ -307,8 +307,8 @@ theorem slotMeasured_eq_ideal {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
     rw [← hr, pauli_conj_add_stab _ (mem_stateStab_cssRho hy), hv, SlotCode.slotProjFr_smul]
   rw [sum_congr rfl fun σ _ => hterm σ, ← smul_sum,
     sum_slotProjFr_frame_magicPair C q A _ e hav' (decBit X' s'), smul_smul]
-  have hres' : (slotMagicPT C q A n).res F s = Symp.comap Sum.inl (r + y) := hres
-  have hfr : (slotMagicPT C q A n).fr s' = Symp.comap Sum.inl (fr₁ fun l => s' (Sum.inl l)) +
+  have hres' : (slotCorePT C q A n).res F s = Symp.comap Sum.inl (r + y) := hres
+  have hfr : (slotCorePT C q A n).fr s' = Symp.comap Sum.inl (fr₁ fun l => s' (Sum.inl l)) +
       Symp.mk 0 (decBit X' s' • pairLogZ C q) := rfl
   have he0 : Symp.comap Sum.inl (slotErr X' F) = 0 := by
     funext i

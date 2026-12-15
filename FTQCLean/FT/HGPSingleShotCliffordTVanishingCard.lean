@@ -55,8 +55,14 @@ by the simulation of the source (line 449); the bases of the slot measurements a
 time; the location of a slot measurement has the operation `wait` in the circuit type, its record
 carries the raw outcome and a fault there is a Pauli fault on the slot before the measurement;
 the decoded class bit, at a placeholder location, is a function of the raw record computed in
-zero time; the pair qubits and the towers have no wait locations; the adversary's law of the
-faults of the towers does not read their records; and the failure of a tower is counted twice.
+zero time; inside a rectangle of a Steane tower the schedule is sequential, and the circuit at
+level `0` has one gate per time step; a qubit of a tower that is not an output qubit is discarded
+at its last location; the output qubits of a tower have no locations between the end of the
+schedule of the tower and the use of its output; both candidate towers of every gate slot run;
+faults are Pauli faults; the adversary's law of the faults of the towers does not read their
+records; and the failure of a tower is counted twice. Every tower of the menu has a wait location
+at every idle time step of every live qubit (line 95), the pair qubits during the slot
+measurements included.
 The statements `_of_card` act on a register of at least `k` logical qubits, each data block read
 once at the end in one basis; the statements `_of_exactCard` run the circuit on `k` qubits, with
 Hadamard gates for the `|+⟩` preparations and the `X` read-outs, moved along an injection into
@@ -104,10 +110,11 @@ number `B` of blocks holding at most `η k / R` physical qubits and a number `Np
 every input pattern `inp` and every Clifford+T circuit `Ct` on those blocks with
 `16 |Ct| + 2 + Np ≤ k ^ βt`, the protocol `Pr` and the slot towers `slotMagicPT` at the level
 `towerLevel βt W` have the structural properties, the guarantees at `ε` and the resource bounds
-`MenuGuarantee` of the parent theorem with width `η k / R`, horizon constant
+`MenuGuarantee` of the parent theorem with width `η k / R`, every tower of the menu carries a
+wait-complete schedule, horizon constant
 `C (⌊log₂ k⌋ + 1) ^ slotBudgetExp` and location constant `C' k (⌊log₂ k⌋ + 1) ^ slotBudgetExp`, at
 most `η k / R` qubits are alive at every time step of the clock of the menu, and at every rate
-`p ≤ pT` the composite law `towerLawM` with the physical outputs `slotMeasuredRaw`, for every
+`p ≤ pT` the composite law `towerLawM` with the physical outputs `slotOutRaw`, for every
 adversary's kernel reading the raw slot outcomes, is a probability law whose law of the final
 read-outs of the data blocks is within `ε` in total variation of the output law `ctLaw` of `Ct`. -/
 theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
@@ -125,12 +132,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
           let alt := F.ttAlt m (by omega) Ct
           let ZT := fun q => slotMagicPT (hgpEngineCode (F.H m)) q
             (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)
-          let outsT := fun q => slotMeasuredRaw
-            (Steane.tower (slotPrep (hgpEngineCode (F.H m)) q
-              (rm15Slot.pow (towerLevel βt W))) (towerLevel βt W))
-            (Steane.towerFr (slotPrep (hgpEngineCode (F.H m)) q
-              (rm15Slot.pow (towerLevel βt W))) (towerLevel βt W))
-            (rm15Slot.pow (towerLevel βt W))
+          let outsT := fun q => slotOutRaw (hgpEngineCode (F.H m)) q
+            (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)
           let Zt := Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -151,6 +154,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
               (2 * D) (2 * (D + D + D - 1) + 2) pT ε) ∧
           Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ slotBudgetExp)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ slotBudgetExp) ∧
+          (∀ t, (Pr.menuPT alt Zt t).sched.IsWaitComplete
+            (univ.map (Pr.menuPT alt Zt t).out.out)) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * k) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
@@ -197,10 +202,10 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
     (fun m => (F.card_cssLogPiv_eq m).ge)
     (F.exists_protocol_of_cliffordTCircuit_of_slotMeasure (η := (1 + η) / 2) (by linarith)) ?_
   intro s hs pT βt ε C C' k W m B hW0 hkW hW2 hlog hsp h3 Np hNp hB inp Ct hbud
-  obtain ⟨hsch, hsyn, halt, hd, hocc, g, gc, hM, hMW, hlaw⟩ :=
+  obtain ⟨hsch, hsyn, halt, hd, hocc, g, gc, hM, hWc, hMW, hlaw⟩ :=
     h3 Np hNp hB inp Ct (hbud.trans (Nat.pow_le_pow_left hkW _))
   exact ⟨hsch, hsyn, halt, hd, hocc, g.mono_log hsp hW0 hW2 hlog,
-    fun c => (gc c).mono_log hsp hW0 hW2 hlog, hM.mono_log hW0 hW2 hlog,
+    fun c => (gc c).mono_log hsp hW0 hW2 hlog, hM.mono_log hW0 hW2 hlog, hWc,
     fun D' => (hMW D').trans hsp, hlaw⟩
 
 -- The location spaces are nested sums of products.
@@ -217,12 +222,12 @@ the `k` qubits inject into the logical pivot qubits of the `2 Np` data blocks, a
 injection `e`, all preparations `inp` and read-out bases `bas` of the `k` qubits and every
 Clifford+T circuit `Ct` on `k` qubits with `16 (|Ct| + 2 k) + 2 + Np ≤ k ^ βt`, the protocol `Pr`
 of the compiled circuit `Cc`, `ctBases inp bas Ct` moved along `e`, every logical qubit started in
-`|0⟩`, has the same structural properties, guarantees, resource bounds and width bound, and at
-every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit that reads every
-data block in the `Z` basis, the composite law `towerLawM` with the physical outputs
-`slotMeasuredRaw` is a probability law whose law of the read-outs of the `k` qubits
-(`zRestrict e`) is within `ε` in total variation of the Born law `qubitLaw inp bas` of `Ct` on `k`
-qubits. -/
+`|0⟩`, has the same structural properties, guarantees, resource bounds, wait-complete schedules of
+the towers of the menu and width bound, and at every rate `p ≤ pT`, for every choice `d` of the
+data of the physical circuit that reads every data block in the `Z` basis, the composite law
+`towerLawM` with the physical outputs `slotOutRaw` is a probability law whose law of the read-outs
+of the `k` qubits (`zRestrict e`) is within `ε` in total variation of the Born law
+`qubitLaw inp bas` of `Ct` on `k` qubits. -/
 theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
@@ -239,12 +244,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
           let alt := F.ttAlt m (by omega) Cc
           let ZT := fun q => slotMagicPT (hgpEngineCode (F.H m)) q
             (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)
-          let outsT := fun q => slotMeasuredRaw
-            (Steane.tower (slotPrep (hgpEngineCode (F.H m)) q
-              (rm15Slot.pow (towerLevel βt W))) (towerLevel βt W))
-            (Steane.towerFr (slotPrep (hgpEngineCode (F.H m)) q
-              (rm15Slot.pow (towerLevel βt W))) (towerLevel βt W))
-            (rm15Slot.pow (towerLevel βt W))
+          let outsT := fun q => slotOutRaw (hgpEngineCode (F.H m)) q
+            (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)
           let Zt := Pr.tSlotPT ZT (ttTQubit (by omega) Cc Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -265,6 +266,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
               (2 * D) (2 * (D + D + D - 1) + 2) pT ε) ∧
           Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ slotBudgetExp)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ slotBudgetExp) ∧
+          (∀ t, (Pr.menuPT alt Zt t).sched.IsWaitComplete
+            (univ.map (Pr.menuPT alt Zt t).out.out)) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * k) ∧
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
@@ -311,9 +314,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
   intro s hs pT βt ε C C' k W m B Np hNp hB h3 e inp bas Ct hbud Cc Pr alt ZT outsT Zt
   have hlen := length_ctBases_le inp bas Ct
   rw [Fintype.card_fin, one_mul] at hlen
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, hW, hb⟩ :=
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, hWc, hW, hb⟩ :=
     h3 (fun _ _ => false) Cc (by rw [List.length_map]; omega)
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, hW, fun p hp d hZ w hw κN hκ0 hκ1 hκT => ?_⟩
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, hWc, hW, fun p hp d hZ w hw κN hκ0 hκ1 hκT => ?_⟩
   obtain ⟨hP, hl⟩ := hb p hp d w hw κN hκ0 hκ1 hκT
   exact ⟨hP, tvDist_pushforward_zRestrict_ctLaw_le e inp bas Ct hZ hl⟩
 
@@ -335,8 +338,9 @@ have horizon at most `(16 |Cc| + Np + 3) C (⌊log₂ k⌋ + 1) ^ slotBudgetExp`
 `(16 |Cc| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ slotBudgetExp` counted locations; the menu actually run,
 with both candidate towers at every gate slot and the slot tower `slotMagicPT` at the gate slot of
 every `T` pair, has the resource bounds `CSSProtocol.MenuGuarantee` of that theorem (its clock ends
-by the horizon of `Pr`), at most `η k / R` qubits alive at every time step of its clock, and its
-noise lives on at most `(16 |Cc| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ slotBudgetExp` locations
+by the horizon of `Pr`), a wait-complete schedule in every tower, at most `η k / R` qubits alive at
+every time step of its clock, and its noise lives on at most
+`(16 |Cc| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ slotBudgetExp` locations
 (`CSSProtocol.Guarantee.overhead_le`, `CSSProtocol.MenuGuarantee.card_loc_le_of_le`). -/
 theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard_overhead
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
@@ -369,6 +373,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard_overhead
                 (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ slotBudgetExp)) ∧
           Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ slotBudgetExp)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ slotBudgetExp) ∧
+          (∀ t, (Pr.menuPT alt Zt t).sched.IsWaitComplete
+            (univ.map (Pr.menuPT alt Zt t).out.out)) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * k) ∧
           (Fintype.card (Pr.MenuLoc alt Zt) : ℝ) ≤
             ((16 * Cc.length + Np + 3 : ℕ) : ℝ) *
@@ -377,10 +383,10 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard_overhead
     (F.exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard hη) ?_
   intro s hs pT βt ε C C' k W m B Np hNp hB h3 e inp bas Ct hbud
   dsimp only
-  obtain ⟨-, -, -, -, -, g, gc, hM, hW, -⟩ := h3 e inp bas Ct hbud
+  obtain ⟨-, -, -, -, -, g, gc, hM, hWc, hW, -⟩ := h3 e inp bas Ct hbud
   have hn :=
     (budget_ttPairs (by omega) ((ctBases inp bas Ct).map (CTStep.emb e)) Np).1
-  refine ⟨fun P hP => ?_, hM, hW, hM.card_loc_le_of_le (by omega)⟩
+  refine ⟨fun P hP => ?_, hM, hWc, hW, hM.card_loc_le_of_le (by omega)⟩
   obtain rfl | ⟨c, rfl⟩ := hP
   · exact ⟨g, g.overhead_le (by omega)⟩
   · exact ⟨gc c, (gc c).overhead_le (by omega)⟩
@@ -431,12 +437,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
           let alt := F.ttAlt m (by omega) Ct
           let ZT := fun q => slotMagicPT (hgpEngineCode (F.H m)) q
             (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)
-          let outsT := fun q => slotMeasuredRaw
-            (Steane.tower (slotPrep (hgpEngineCode (F.H m)) q
-              (rm15Slot.pow (towerLevel βt W))) (towerLevel βt W))
-            (Steane.towerFr (slotPrep (hgpEngineCode (F.H m)) q
-              (rm15Slot.pow (towerLevel βt W))) (towerLevel βt W))
-            (rm15Slot.pow (towerLevel βt W))
+          let outsT := fun q => slotOutRaw (hgpEngineCode (F.H m)) q
+            (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)
           let Zt := Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -457,6 +459,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
               (2 * r) (2 * (r + r + r - 1) + 2) pT ε) ∧
           Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ slotBudgetExp)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ slotBudgetExp) ∧
+          (∀ t, (Pr.menuPT alt Zt t).sched.IsWaitComplete
+            (univ.map (Pr.menuPT alt Zt t).out.out)) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤
             η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
@@ -539,12 +543,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
           let alt := F.ttAlt m (by omega) Ct
           let ZT := fun q => slotMagicPT (hgpEngineCode (F.H m)) q
             (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)
-          let outsT := fun q => slotMeasuredRaw
-            (Steane.tower (slotPrep (hgpEngineCode (F.H m)) q
-              (rm15Slot.pow (towerLevel βt W))) (towerLevel βt W))
-            (Steane.towerFr (slotPrep (hgpEngineCode (F.H m)) q
-              (rm15Slot.pow (towerLevel βt W))) (towerLevel βt W))
-            (rm15Slot.pow (towerLevel βt W))
+          let outsT := fun q => slotOutRaw (hgpEngineCode (F.H m)) q
+            (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)
           let Zt := Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -565,6 +565,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
               (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε) ∧
           Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ slotBudgetExp)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ slotBudgetExp) ∧
+          (∀ t, (Pr.menuPT alt Zt t).sched.IsWaitComplete
+            (univ.map (Pr.menuPT alt Zt t).out.out)) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / (1 / 5) * k) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
@@ -646,12 +648,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
           let alt := F.ttAlt m (by omega) Cc
           let ZT := fun q => slotMagicPT (hgpEngineCode (F.H m)) q
             (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)
-          let outsT := fun q => slotMeasuredRaw
-            (Steane.tower (slotPrep (hgpEngineCode (F.H m)) q
-              (rm15Slot.pow (towerLevel βt W))) (towerLevel βt W))
-            (Steane.towerFr (slotPrep (hgpEngineCode (F.H m)) q
-              (rm15Slot.pow (towerLevel βt W))) (towerLevel βt W))
-            (rm15Slot.pow (towerLevel βt W))
+          let outsT := fun q => slotOutRaw (hgpEngineCode (F.H m)) q
+            (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)
           let Zt := Pr.tSlotPT ZT (ttTQubit (by omega) Cc Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -672,6 +670,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
               (2 * r) (2 * (r + r + r - 1) + 2) pT ε) ∧
           Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ slotBudgetExp)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ slotBudgetExp) ∧
+          (∀ t, (Pr.menuPT alt Zt t).sched.IsWaitComplete
+            (univ.map (Pr.menuPT alt Zt t).out.out)) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤
             η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k) ∧
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
@@ -757,12 +757,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
           let alt := F.ttAlt m (by omega) Cc
           let ZT := fun q => slotMagicPT (hgpEngineCode (F.H m)) q
             (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)
-          let outsT := fun q => slotMeasuredRaw
-            (Steane.tower (slotPrep (hgpEngineCode (F.H m)) q
-              (rm15Slot.pow (towerLevel βt W))) (towerLevel βt W))
-            (Steane.towerFr (slotPrep (hgpEngineCode (F.H m)) q
-              (rm15Slot.pow (towerLevel βt W))) (towerLevel βt W))
-            (rm15Slot.pow (towerLevel βt W))
+          let outsT := fun q => slotOutRaw (hgpEngineCode (F.H m)) q
+            (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)
           let Zt := Pr.tSlotPT ZT (ttTQubit (by omega) Cc Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -783,6 +779,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
               (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε) ∧
           Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ slotBudgetExp)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ slotBudgetExp) ∧
+          (∀ t, (Pr.menuPT alt Zt t).sched.IsWaitComplete
+            (univ.map (Pr.menuPT alt Zt t).out.out)) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / (1 / 5) * k) ∧
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →

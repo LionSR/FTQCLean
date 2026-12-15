@@ -81,10 +81,10 @@ requested stabilizer pairs at the gate slots in the second), delivered with fail
 most `δ`, which adds `δ` to the bound. In the third form the magic pair of every `T` gate is
 prepared by a tower `magicPT` from a raw state `T|+⟩` supplied without error, and the correction
 pairs by towers chosen on the branch, the noise law living on both candidate towers of every gate
-slot; the bound adds `n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` for `n_T` `T`
-gates, a term of order `p` per `T` gate that is not made smaller than `ε`, and the towers of the
-menu carry the guarantees `MenuGuarantee` of qubits, locations and the clock of the protocol. The
-compared law is the intermediate law `physAdaptLawIn`, `physAdaptLawG` or `physAdaptLawM` of the
+slot; the bound adds `n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` for
+`n_T` `T` gates, a term of order `p` per `T` gate that is not made smaller than `ε`, and the towers
+of the menu carry the guarantees `MenuGuarantee` of qubits, locations and the clock of the protocol.
+The compared law is the intermediate law `physAdaptLawIn`, `physAdaptLawG` or `physAdaptLawM` of the
 engine on the supplied states and the residual errors of the towers, not the law of a composite
 physical circuit, and classical choices take no time step; the faults are Pauli faults of a local
 stochastic fault-set law whose adversary's kernel depends on the set of faulty locations only under
@@ -412,8 +412,8 @@ on the number of `T` gates), with the magic pairs of the `T` steps prepared by t
 and the correction pairs by the towers chosen on the branch, the menu of towers satisfies
 `MenuGuarantee`, and at every rate `p ≤ pT` the intermediate law `physAdaptLawM` with adaptively
 chosen branches, pushed to the final read-outs of the data blocks, is within
-`ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the output
-law `ctLaw` of `Ct`, `n_T` the number of `T` gates, `m = 2 N + 1` for blocks of `N` qubits,
+`ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the
+output law `ctLaw` of `Ct`, `n_T` the number of `T` gates, `m = 2 N + 1` for blocks of `N` qubits,
 `r = towerRatio` and `ℓ = towerLevel βt W`.
 
 The scope restriction of the module docstring applies. -/
@@ -482,10 +482,12 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
                     fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                   w κP))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤
-              ε + tCount Ct * (((2 * Fintype.card
-                (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1 +
+              ε + tCount Ct * ((((2 * Fintype.card
+                (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1 + 1) *
                 (2 * Fintype.card
-                  (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1) ^ 2 : ℕ) : ℝ) *
+                  (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1 +
+                  (2 * Fintype.card
+                  (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1) ^ 2) : ℕ) : ℝ) *
                   (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                 ((steaneBadConst + 4 : ℕ) : ℝ) * p) :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
@@ -745,8 +747,8 @@ number of `T` gates), with the magic pairs of the `T` steps prepared by the towe
 correction pairs by the towers chosen on the branch, the menu of towers satisfies `MenuGuarantee`,
 and at every rate `p ≤ pT` the intermediate law `physAdaptLawM` with adaptively chosen branches,
 pushed to the final read-outs of the data blocks, is within
-`ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the output
-law `ctLaw` of `Ct`, `n_T` the number of `T` gates, `m = 2 N + 1` for blocks of `N` qubits,
+`ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the
+output law `ctLaw` of `Ct`, `n_T` the number of `T` gates, `m = 2 N + 1` for blocks of `N` qubits,
 `r = towerRatio` and `ℓ = towerLevel βt W`.
 
 The scope restriction of the module docstring applies. -/
@@ -817,12 +819,15 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
                     fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                   w κP))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤
-              ε + tCount Ct * (((2 * Fintype.card
+              ε + tCount Ct * ((((2 * Fintype.card
                 (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
-                  (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1 +
+                  (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1 + 1) *
                 (2 * Fintype.card
                   (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
-                    (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1) ^ 2 : ℕ) : ℝ) *
+                    (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1 +
+                  (2 * Fintype.card
+                  (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
+                    (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1) ^ 2) : ℕ) : ℝ) *
                   (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                 ((steaneBadConst + 4 : ℕ) : ℝ) * p) :=
   exists_lift_family_of_forall _ fun F =>
@@ -1080,9 +1085,9 @@ compiled circuit `ctBases inp bas Ct` moved along `e`, with the magic pairs of t
 prepared by the towers `magicPT` and the correction pairs by the towers chosen on the branch, the
 menu of towers satisfies `MenuGuarantee`, and at every rate `p ≤ pT` the intermediate law
 `physAdaptLawM` with adaptively chosen branches, pushed to the read-outs of the `k` qubits, is
-within `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the
-Born law `qubitLaw inp bas` of `Ct`, `n_T` the number of `T` gates of `Ct`, `m = 2 N + 1` for blocks
-of `N` qubits, `r = towerRatio` and `ℓ = towerLevel βt W`.
+within `ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation
+of the Born law `qubitLaw inp bas` of `Ct`, `n_T` the number of `T` gates of `Ct`, `m = 2 N + 1` for
+blocks of `N` qubits, `r = towerRatio` and `ℓ = towerLevel βt W`.
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
@@ -1159,10 +1164,12 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
                       Cc j)
                   w κP))
               (qubitLaw inp bas (ctWord Ct)) ≤
-              ε + tCount Ct * (((2 * Fintype.card
-                (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1 +
+              ε + tCount Ct * ((((2 * Fintype.card
+                (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1 + 1) *
                 (2 * Fintype.card
-                  (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1) ^ 2 : ℕ) : ℝ) *
+                  (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1 +
+                  (2 * Fintype.card
+                  (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1) ^ 2) : ℕ) : ℝ) *
                   (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                 ((steaneBadConst + 4 : ℕ) : ℝ) * p) :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
@@ -1424,9 +1431,9 @@ compiled circuit `ctBases inp bas Ct` moved along `e`, with the magic pairs of t
 prepared by the towers `magicPT` and the correction pairs by the towers chosen on the branch, the
 menu of towers satisfies `MenuGuarantee`, and at every rate `p ≤ pT` the intermediate law
 `physAdaptLawM` with adaptively chosen branches, pushed to the read-outs of the `k` qubits, is
-within `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the
-Born law `qubitLaw inp bas` of `Ct`, `n_T` the number of `T` gates of `Ct`, `m = 2 N + 1` for blocks
-of `N` qubits, `r = towerRatio` and `ℓ = towerLevel βt W`.
+within `ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation
+of the Born law `qubitLaw inp bas` of `Ct`, `n_T` the number of `T` gates of `Ct`, `m = 2 N + 1` for
+blocks of `N` qubits, `r = towerRatio` and `ℓ = towerLevel βt W`.
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
@@ -1505,12 +1512,15 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
                       Cc j)
                   w κP))
               (qubitLaw inp bas (ctWord Ct)) ≤
-              ε + tCount Ct * (((2 * Fintype.card
+              ε + tCount Ct * ((((2 * Fintype.card
                 (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
-                  (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1 +
+                  (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1 + 1) *
                 (2 * Fintype.card
                   (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
-                    (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1) ^ 2 : ℕ) : ℝ) *
+                    (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1 +
+                  (2 * Fintype.card
+                  (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
+                    (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1) ^ 2) : ℕ) : ℝ) *
                   (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                 ((steaneBadConst + 4 : ℕ) : ℝ) * p) :=
   exists_lift_family_of_forall _ fun F =>

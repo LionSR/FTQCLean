@@ -347,9 +347,9 @@ resource bounds `MenuGuarantee` with the same constants, and at every rate `p �
 fault-set law `w` on the locations of the menu noise, local stochastic of rate `p`, and every
 adversary's kernel `κP`, the law `physAdaptLawM` with adaptively chosen branches, pushed to the
 final read-outs of the data blocks, is within
-`ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the output
-law `ctLaw` of `Ct`, `n_T` the number of `T` gates of `Ct`, `m = 2 N + 1` for blocks of `N` qubits,
-`r = towerRatio` and `ℓ = towerLevel βt W`.
+`ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the
+output law `ctLaw` of `Ct`, `n_T` the number of `T` gates of `Ct`, `m = 2 N + 1` for blocks of `N`
+qubits, `r = towerRatio` and `ℓ = towerLevel βt W`.
 
 The scope restriction of the module docstring applies. -/
 theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
@@ -407,8 +407,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
                     fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                   w κP))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤
-              ε + tCount Ct * (((2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
-                (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2 : ℕ) : ℝ) *
+              ε + tCount Ct * ((((2 * Fintype.card (Qb (κ m) (ι m)) + 1 + 1) *
+                (2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
+                  (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2) : ℕ) : ℝ) *
                   (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                 ((steaneBadConst + 4 : ℕ) : ℝ) * p) := by
   refine exists_card_of_blocks (e := pairBudgetExp) hη F.rate_pos

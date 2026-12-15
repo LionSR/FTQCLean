@@ -372,6 +372,14 @@ theorem tower_cssState_isUnencodingSound {R : Type} [Fintype R] [DecidableEq R]
   tower_isUnencodingSound (cssState_wellFormed _) (cssState_out_mem _) (cssState_not_isMeas _) n
     fun v hv => SingleShotBlocks.BlockCSS.mem_cssPhase.2 (cssState_mem _ v hv)
 
+/-- **No output qubit of the Steane tower of a CSS state is measured**, at every level. -/
+theorem tower_cssState_not_isMeas {R : Type} [Fintype R] [DecidableEq R] (V : LinearCode F2 R)
+    (n : ℕ) (o : R) (L : (tower (cssState V) n).circ.Loc)
+    (h : (tower (cssState V) n).out o ∈ ((tower (cssState V) n).circ.frag.op L).support) :
+    ¬ ((tower (cssState V) n).circ.frag.op L).kind.IsMeas :=
+  (isSound_steaneLevW (cssState_wellFormed V) (cssState_out_mem V) (cssState_not_isMeas V)
+    (S := ⊤) (fun _ _ => Submodule.mem_top) n).not_meas o L h
+
 /-- **The failure event of the Steane tower has a witness in its bad family**, if `X` is well
 formed, acts on every output qubit and never measures one. -/
 theorem not_avoiding_towerBad_of_fail (hX : X.circ.frag.WellFormed)

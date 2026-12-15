@@ -29,13 +29,13 @@ of the original tower. The quality of the tower is therefore kept with the thres
 families of outputs, agreement up to a probability and refinements are kept as well, the outputs
 vanishing at records where a wait records `1`.
 
-This is a generic layer. To give a wait to every idle qubit and time step of the present
-towers, `k` must be at least the longest stretch of a physical qubit without a location, which
-grows with the level of concatenation: the loss factor `k` is not bounded uniformly in the level,
-so the padding here does not give the basic model for those towers. A wait inserted directly
-after its owner stands for a wait at a later time step only when no location acts on its qubit in
-between; placing waits at time steps belongs to a schedule of the circuit, which is not
-considered here.
+This is a generic layer. The towers of the menu use it for the waits of the pair qubits during
+the slot measurements of a slot tower, at the two time steps after the schedule of its Steane
+tower; there every location owns fewer than `5` waits (`FTQCLean.Tower.card_own_slotTail_lt`),
+so `k = 5`. The waits inside a Steane tower are given by its own schedule instead
+(`FTQCLean.Tower.Steane.towerSched`): padding a whole tower directly after the owners would need
+`k` at least the longest stretch of a qubit without a location, which grows with the level of
+concatenation.
 
 ## Main definitions
 
@@ -48,8 +48,8 @@ considered here.
 
 * `FTQCLean.Tower.PairTower.Quality.pad`: the quality of the padded tower, with threshold
   `θ / k`, constant `c k` and failure bound `φ (k p)`.
-* `FTQCLean.Tower.PairTower.Delivers.pad`: delivered outputs of the padded tower, for owners
-  that are not measurements.
+* `FTQCLean.Tower.PairTower.Delivers.pad`, `FTQCLean.Tower.PairTower.padOut_ideal`: delivered
+  outputs and the ideal family of the padded tower, for owners that are not measurements.
 * `FTQCLean.Tower.PairTower.IsOutput.pad`, `FTQCLean.Tower.PairTower.AgreeUpTo.pad`,
   `FTQCLean.Tower.PairTower.Refines.pad`: families of outputs, agreement up to a probability (at
   threshold `θ / k` and bound `ψ (k p)`) and refinements of the padded tower.
@@ -192,6 +192,25 @@ theorem Delivers.pad (h : Z.Delivers out ρ)
   split_ifs
   · exact h _ (support_absorb_subset hq hF') _ x z
   · simp [CSSInput.ppCoef]
+
+/-- **The ideal family of a padded tower is the padded ideal family** (Gottesman
+`arXiv:1310.2984v3`, l.95: a wait is a location), if no owner is a measurement: a record where a
+wait records `1` has probability `0`, and the waits do not change the flip of the original
+records. -/
+theorem padOut_ideal (hm : ∀ w, ¬ (Z.out.circ.frag.op (own w)).kind.IsMeas) :
+    padOut W own (Z.ideal ρ) = (Z.pad W own wq key).ideal ρ := by
+  funext F' s'
+  have e1 : (Z.pad W own wq key).out.circ.frag.flip F' =
+      Sum.elim (Z.out.circ.frag.flip (Z.out.circ.frag.absorb W own F')) 0 :=
+    Z.out.circ.frag.flip_padAfter W own wq key hm F'
+  have e2 : ∀ w, (s' + Sum.elim (Z.out.circ.frag.flip (Z.out.circ.frag.absorb W own F')) 0 :
+      Z.out.circ.Loc ⊕ W → F2) (.inr w) = s' (.inr w) := fun w => by simp
+  unfold padOut PairTower.ideal
+  rw [e1, Frag.recLaw_padAfter]
+  simp only [e2]
+  split_ifs
+  · rfl
+  · simp
 
 /-- **A padded family of outputs is a family of outputs**: its outputs are those of `out` or
 `0`, and for faults acting on the qubits of their locations the traces summed over the records of

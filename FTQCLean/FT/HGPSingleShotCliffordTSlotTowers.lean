@@ -252,9 +252,9 @@ rate `p ≤ pT`, for every
 choice `d` of the data of the physical circuit, every local stochastic fault-set law `w` of rate
 `p` on the locations of all towers of the menu and the counted cells, and every adversary's kernel
 `κN`, the composite law `towerLawM` is a probability law, and its law of the logical outcomes
-`readFin` is within `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total
-variation of the output law `ctLaw` of `Ct`, where `n_T = tCount Ct` is the number of `T` gates,
-`m = 2 N + 1` for blocks of `N` qubits, `r = towerRatio` and `ℓ = towerLevel βt W`.
+`readFin` is within `ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in
+total variation of the output law `ctLaw` of `Ct`, where `n_T = tCount Ct` is the number of `T`
+gates, `m = 2 N + 1` for blocks of `N` qubits, `r = towerRatio` and `ℓ = towerLevel βt W`.
 
 The composite: every tower of the menu runs with its faults on the fault set and leaves its
 output at its noisy record (`Pr.menuOuts`): a Steane tower the output state of its circuit, the
@@ -349,8 +349,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw (F : SingleShotCSSFa
                   (fun f => menuPick Np fun k => ttUse (ttRule (by omega) Ct (ttHist f)) Ct k)
                   w κN))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤
-              ε + tCount Ct * (((2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
-                (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2 : ℕ) : ℝ) *
+              ε + tCount Ct * ((((2 * Fintype.card (Qb (κ m) (ι m)) + 1 + 1) *
+                (2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
+                  (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2) : ℕ) : ℝ) *
                   (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                 ((steaneBadConst + 4 : ℕ) : ℝ) * p) := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_protocol_of_cliffordTCircuit_of_slotTowers hη

@@ -67,24 +67,24 @@ delivered with failure probability at most `δ`, which adds `δ` to the bound. I
 magic pair of every `T` gate is prepared by a tower `magicPT` from a raw state `T|+⟩` supplied
 without error and the correction pairs by towers chosen on the branch, the noise law living on both
 candidate towers of every gate slot; the bound adds
-`n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` for `n_T` `T` gates, a term of order
-`p` per `T` gate that is not made smaller than `ε`, and the towers of the menu are placed on the
-clock of the protocol by `MenuGuarantee`. The compared law is the intermediate law `physAdaptLawIn`,
-`physAdaptLawG` or `physAdaptLawM` of the engine on the supplied states and the residual errors of
-the towers, not the law of a composite physical circuit, and classical choices take no time step;
-the faults are Pauli faults of a local stochastic fault-set law whose adversary's kernel depends on
-the set of faulty locations only under `physAdaptLawIn`, and also on the ideal records of the towers
-under `physAdaptLawG` and `physAdaptLawM`, where it chooses a causal strategy of the cell faults,
-each cell's fault a function of the engine outcomes of strictly earlier rounds only; the towers are
-at most `k ^ βt` in number for an exponent `βt` chosen after the stagger period and the threshold
-`pT`, which depend on `η` and the family only; the number of counted locations is bounded by the
-guarantees `CSSProtocol.Guarantee` in the numbers of gates and initial pairs of the protocol, and in
-the number of steps of the circuit, for Clifford circuits and for Clifford+T circuits with
-correction pairs prepared by towers, in `FTQCLean/FT/HGPSingleShotOverheadCount.lean`, with
-constants chosen after `ε`; the other restrictions of the general theorems (bare syndrome ancillas
-with the `Z`-type checks first, the Pauli frames of the towers applied classically, the outputs of
-the towers identified with the qubits of the blocks, uncounted initial preparations of the data
-qubits) apply; documented in `docs/paper-gaps/gottesman_unencoding.tex`.
+`n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` for `n_T` `T` gates, a term
+of order `p` per `T` gate that is not made smaller than `ε`, and the towers of the menu are placed
+on the clock of the protocol by `MenuGuarantee`. The compared law is the intermediate law
+`physAdaptLawIn`, `physAdaptLawG` or `physAdaptLawM` of the engine on the supplied states and the
+residual errors of the towers, not the law of a composite physical circuit, and classical choices
+take no time step; the faults are Pauli faults of a local stochastic fault-set law whose adversary's
+kernel depends on the set of faulty locations only under `physAdaptLawIn`, and also on the ideal
+records of the towers under `physAdaptLawG` and `physAdaptLawM`, where it chooses a causal strategy
+of the cell faults, each cell's fault a function of the engine outcomes of strictly earlier rounds
+only; the towers are at most `k ^ βt` in number for an exponent `βt` chosen after the stagger period
+and the threshold `pT`, which depend on `η` and the family only; the number of counted locations is
+bounded by the guarantees `CSSProtocol.Guarantee` in the numbers of gates and initial pairs of the
+protocol, and in the number of steps of the circuit, for Clifford circuits and for Clifford+T
+circuits with correction pairs prepared by towers, in `FTQCLean/FT/HGPSingleShotOverheadCount.lean`,
+with constants chosen after `ε`; the other restrictions of the general theorems (bare syndrome
+ancillas with the `Z`-type checks first, the Pauli frames of the towers applied classically, the
+outputs of the towers identified with the qubits of the blocks, uncounted initial preparations of
+the data qubits) apply; documented in `docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Theorem 1, lines 139–154, and §6.
@@ -471,10 +471,10 @@ the towers `magicPT` of the encoded `T` pairs at the gate slots of its `T` pairs
   stochastic of rate `p`, and every adversary's kernel `κP`: the law `physAdaptLawM` with adaptively
   chosen branches, pushed to the read-outs of the `k` qubits (`zRestrict e` of
   `CliffCompile.readFin`), is within
-  `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the Born
-  law `qubitLaw inp bas` of `Ct` on `k` qubits, prepared as `inp` and read in the bases `bas`, with
-  `n_T` the number of `T` gates of `Ct`, `m = 2 N + 1` for blocks of `N` qubits, `r = towerRatio`
-  and `ℓ = towerLevel βt W`.
+  `ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of
+  the Born law `qubitLaw inp bas` of `Ct` on `k` qubits, prepared as `inp` and read in the bases
+  `bas`, with `n_T` the number of `T` gates of `Ct`, `m = 2 N + 1` for blocks of `N` qubits,
+  `r = towerRatio` and `ℓ = towerLevel βt W`.
 
 The term `(steaneBadConst + 4) p` per `T` gate does not decrease with the level, and the one-qubit
 magic state that the towers `magicPT` consume is supplied exactly
@@ -544,8 +544,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
                       Cc j)
                   w κP))
               (qubitLaw inp bas (ctWord Ct)) ≤
-              ε + tCount Ct * (((2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
-                (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2 : ℕ) : ℝ) *
+              ε + tCount Ct * ((((2 * Fintype.card (Qb (κ m) (ι m)) + 1 + 1) *
+                (2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
+                  (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2) : ℕ) : ℝ) *
                   (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                 ((steaneBadConst + 4 : ℕ) : ℝ) * p) := by
   refine exists_exactCard_of_card

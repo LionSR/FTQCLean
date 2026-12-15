@@ -22,11 +22,15 @@ This file instantiates the end theorem up to failure
 `FTQCLean.Tower.slotMagicPT` of the encoded `T` pairs: a Steane tower of level
 `r = towerLevel βt W` prepares a CSS state of the pair and of `15 ^ r` slots carrying the
 concatenated 15-bit code on which the `π/8` gate is transversal, at the same level `r`; every slot
-is measured once. The record of a slot tower holds the raw outcome of every slot measurement, and
-the physical outputs are `FTQCLean.Tower.slotMeasuredRaw`; the adversary's kernel may read the raw
-outcomes. They agree up to failure with the ideal outputs spread over the raw records
-(`FTQCLean.Tower.slotIdealRaw`), which refine the ideal outputs
-(`FTQCLean.Tower.slotIdealRaw_refines`). The failure bound of a slot is at most
+is measured once. While the slots are measured, every pair qubit has a wait location at each
+time step, and the Steane towers carry wait-complete schedules, so every tower of the menu has a
+wait location at every idle time step of every live qubit (l.95;
+`FTQCLean.Tower.isWaitComplete_slotMagicPT`). The record of a slot tower holds the raw outcome of
+every slot measurement, and the physical outputs are `FTQCLean.Tower.slotOutRaw`, the raw outputs
+`FTQCLean.Tower.slotMeasuredRaw` with the faults at the waits absorbed; the adversary's kernel may
+read the raw outcomes. They agree up to failure with the ideal outputs spread over the raw records
+(`FTQCLean.Tower.slotIdealOut`), which refine the ideal outputs
+(`FTQCLean.Tower.slotIdealOut_refines`). The failure bound of a slot is at most
 `(M + 1) / W ^ (βt + 1)` (`FTQCLean.Tower.slotFailBound_le_of_le_half`), with `M` polylogarithmic
 in `W`,
 and a circuit within the budget has at most `W ^ βt` `T` gates, so the whole bound is at most `ε`
@@ -52,8 +56,13 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
   (`FTQCLean.Tower.slotMeasuredRaw_of_slotErr_eq_add`);
 * the decoded class bit sits at a placeholder location; it is a function of the raw record,
   computed in zero time (line 125);
-* the qubits of the pair have no wait location during the slot measurements;
-* the towers contain no wait locations;
+* inside a rectangle of a Steane tower the schedule is sequential, and the circuit at level `0`
+  has one gate per time step;
+* a qubit of a tower that is not an output qubit is discarded at its last location;
+* the output qubits of a tower have no locations between the end of the schedule of the tower and
+  the use of its output;
+* both candidate towers of every gate slot run;
+* faults are Pauli faults;
 * the adversary's law of the faults of the towers does not read the records of the towers;
 * the restrictions of `exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo` and of the
   composite theorems it rests on remain, among them that the failure of a tower is counted twice.
@@ -83,7 +92,9 @@ concatenated 15-bit code, within `ε` in total variation** (Gottesman `arXiv:131
 Theorem 1, lines 139–154, for logical Clifford+T circuits, with the `π/8` gate teleported through
 `(I ⊗ T)|Φ⟩` and its correction through `(I ⊗ S^b)|Φ⟩`, §6, lines 441–449, line 573 and
 line 580). This is not Theorem 1 of the source: the scope restriction of
-`FTQCLean/FT/HGPSingleShotCliffordTVanishing.lean` applies.
+`FTQCLean/FT/HGPSingleShotCliffordTVanishing.lean` applies. The towers have a wait location at
+every idle time step of every live qubit (line 95), the pair qubits during the slot measurements
+included.
 
 In words: there are `s`, a threshold `pT > 0` and, for every `βt` and every `ε > 0`, constants
 `C, C', K₀, W₀` such that for every `W ≥ W₀` there are a member `m` of the family and a number `B`
@@ -96,21 +107,25 @@ for every logical Clifford+T circuit `Ct` on `2 Np` blocks within the budget
 * the resource bounds `MenuGuarantee` of the towers of the menu, whose slots with a `T` qubit
   carry the slot towers `slotMagicPT` at the level `r = towerLevel βt W` with the concatenated
   15-bit code at the same level;
+* every tower of the menu has a schedule that is wait complete for its output qubits: every qubit
+  of the tower has a location at every time step between two of its locations, and every output
+  qubit at every time step after its first location until the end of the schedule (line 95);
 * at every time step of the clock of the menu, the slot towers included, at most `η W / R`
   qubits are alive (Theorem 1, line 150; eq. (totalqubits), line 627);
 * at every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit, every local
   stochastic fault-set law `w` of rate `p` on the locations of the towers of the menu and the
   counted cells, and every adversary's kernel `κN` as in
   `isProbDist_towerLawM_and_eq_physAdaptLawM`, reading the records of the towers, the raw slot
-  outcomes included, the composite law `towerLawM` with the physical outputs `slotMeasuredRaw` of
-  the slot towers is a probability law, and its law of the logical outcomes `readFin` is within
+  outcomes included, the composite law `towerLawM` with the physical outputs `slotOutRaw` of the
+  slot towers is a probability law, and its law of the logical outcomes `readFin` is within
   `ε` in total variation of the output law `ctLaw` of `Ct`.
 
 The proof applies `exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo` at `ε / 2` with the
-quality `slotMagicPT_quality`, the intermediate families `slotIdealRaw` with the refinements
-`slotIdealRaw_refines`, and the agreement of `slotMeasuredRaw_eq_idealRaw`, with one failure bound
-`φ` for every logical qubit, taken with the number `M = m + m²` of locations of a CSS state on
-`m = 2 N + 15 ^ r` qubits (`card_cssState_loc_le`). Then `n_T ≤ |Ct| ≤ W ^ βt`
+quality `slotMagicPT_quality`, the intermediate families `slotIdealOut` with the refinements
+`slotIdealOut_refines`, and the agreement `slotMagicPT_agreeUpTo`, with one failure bound `φ` for
+every logical qubit, read at the rate `k p` of the core with `k = slotPadConst` and taken with the
+bound `M = (m + 1) (m + m²)` on the locations of the wait completion of a CSS state on
+`m = 2 N + 15 ^ r` qubits (`Steane.towerBase_le_of_isTowerPrep`). Then `n_T ≤ |Ct| ≤ W ^ βt`
 (`tCount_le_length`), `W ^ βt φ p ≤ (M + 1) / W` (`slotFailBound_le_of_le_half`, for
 `p ≤ min pairThreshold slotThreshold`), and `(M + 1) / W ≤ ε / 4` for `W` large
 (`eventually_slotFailBound_le`, with `N ≤ K₀ (⌊log₂ W⌋ + 1)²`). The guarantees at `ε / 2` hold at
@@ -131,12 +146,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure (F : SingleShotCSSFam
           let alt := F.ttAlt m (by omega) Ct
           let ZT := fun q => slotMagicPT (hgpEngineCode (F.H m)) q
             (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)
-          let outsT := fun q => slotMeasuredRaw
-            (Steane.tower (slotPrep (hgpEngineCode (F.H m)) q
-              (rm15Slot.pow (towerLevel βt W))) (towerLevel βt W))
-            (Steane.towerFr (slotPrep (hgpEngineCode (F.H m)) q
-              (rm15Slot.pow (towerLevel βt W))) (towerLevel βt W))
-            (rm15Slot.pow (towerLevel βt W))
+          let outsT := fun q => slotOutRaw (hgpEngineCode (F.H m)) q
+            (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)
           let Zt := Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ k, (alt k).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -155,6 +166,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure (F : SingleShotCSSFam
               (2 * (D + D + D - 1) + 2) pT ε) ∧
           Pr.MenuGuarantee alt Zt (C * (Nat.log 2 W + 1) ^ slotBudgetExp)
             (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ slotBudgetExp) ∧
+          (∀ t, (Pr.menuPT alt Zt t).sched.IsWaitComplete
+            (univ.map (Pr.menuPT alt Zt t).out.out)) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * W) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
@@ -214,7 +227,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure (F : SingleShotCSSFam
   have hMZ := hM ZT (fun q => card_slotMagicPT_rm15_le _ q βt W le_rfl)
     fun q => depth_slotMagicPT_rm15_le _ q βt W le_rfl
   refine ⟨h1, h2, h3, h4, h5, (h6.of_le hle).mono_eps hεε,
-    fun c => ((h7 c).of_le hle).mono_eps hεε, hMZ.1, hMZ.2,
+    fun c => ((h7 c).of_le hle).mono_eps hεε, hMZ.1,
+    Pr.isWaitComplete_menuPT alt Zt
+      (Pr.isWaitComplete_tSlotPT ZT (fun q => isWaitComplete_slotMagicPT _ q _ _) _), hMZ.2,
     fun p hp d w hw κN hκ0 hκ1 hκT => ?_⟩
   clear hMZ
   have hBd : 0 < 2 * Np := by omega
@@ -226,60 +241,67 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure (F : SingleShotCSSFam
   have hp0 : 0 ≤ p := hw.rate_nonneg (Sum.inl (Sum.inr (0, (⟨0, by omega⟩, q₀))))
   -- one failure bound for every logical qubit
   set N := Fintype.card (Qb (κ m) (ι m)) with hNdef
-  set M : ℕ := (2 * N + 15 ^ towerLevel βt W) + (2 * N + 15 ^ towerLevel βt W) ^ 2 with hMdef
+  set M : ℕ := ((2 * N + 15 ^ towerLevel βt W) + 1) *
+    ((2 * N + 15 ^ towerLevel βt W) + (2 * N + 15 ^ towerLevel βt W) ^ 2) with hMdef
+  set k : ℝ := (slotPadConst : ℝ) with hkdef
   set φ : ℝ → ℝ := fun x =>
-    (M : ℝ) * (x * towerRatio x ^ (2 ^ towerLevel βt W - 1)) +
-      (105 * (((steaneBadConst + 1 : ℕ) : ℝ) * x)) ^ (2 ^ towerLevel βt W) / 105 with hφ
+    (M : ℝ) * ((k * x) * towerRatio (k * x) ^ (2 ^ towerLevel βt W - 1)) +
+      (105 * (((steaneBadConst + 1 : ℕ) : ℝ) * (k * x))) ^ (2 ^ towerLevel βt W) / 105 with hφ
+  have hk0 : 0 < k := Nat.cast_pos.2 slotPadConst_pos
   have hb : ∀ x : ℝ, 0 ≤ x → (rm15Slot.pow (towerLevel βt W)).mal.enumerator (fun _ => x) ≤
       (105 * x) ^ (2 ^ towerLevel βt W) / 105 :=
     fun x hx => enumerator_rm15Slot_pow_le (towerLevel βt W) hx
   have hcard : ∀ q,
       Steane.towerBase (slotPrep (hgpEngineCode (F.H m)) q (rm15Slot.pow (towerLevel βt W))) ≤ M :=
     fun q => by
-      have hc := card_cssState_loc_le (slotChoiCode (bellXCode (hgpEngineCode (F.H m)))
-        (pairLogZ (hgpEngineCode (F.H m)) q) (rm15Slot.pow (towerLevel βt W)))
+      have hc := Steane.towerBase_le_of_isTowerPrep (cssState_isTowerPrep (slotChoiCode
+        (bellXCode (hgpEngineCode (F.H m))) (pairLogZ (hgpEngineCode (F.H m)) q)
+        (rm15Slot.pow (towerLevel βt W))))
       rw [Fintype.card_sum, Fintype.card_sum, ← two_mul, card_rm15Slot_pow] at hc
       exact hc
   have hrat : ∀ x : ℝ, 0 ≤ x → 0 ≤ x * towerRatio x ^ (2 ^ towerLevel βt W - 1) :=
     fun x hx => mul_nonneg hx (pow_nonneg (Steane.towerRatio_nonneg hx) _)
+  have hφle : ∀ q (x : ℝ), 0 ≤ x →
+      (Steane.towerBase (slotPrep (hgpEngineCode (F.H m)) q (rm15Slot.pow (towerLevel βt W))) :
+          ℝ) * ((k * x) * towerRatio (k * x) ^ (2 ^ towerLevel βt W - 1)) +
+        (105 * (((steaneBadConst + 1 : ℕ) : ℝ) * (k * x))) ^ (2 ^ towerLevel βt W) / 105 ≤
+      φ x := fun q x hx =>
+    add_le_add (mul_le_mul_of_nonneg_right (Nat.cast_le.2 (hcard q))
+      (hrat _ (mul_nonneg hk0.le hx))) le_rfl
   have hqual : ∀ q, (ZT q).Quality (magicSp (hgpEngineCode (F.H m)) q)
       (slotFail (hgpEngineCode (F.H m)) q (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W))
       Steane.pairThreshold Steane.badConst φ := fun q =>
-    (slotMagicPT_quality _ q _ (towerLevel βt W) hb).mono le_rfl
-      Steane.pairThreshold_le_steaneThreshold (Nat.cast_le.2 Steane.steaneBadConst_le_badConst)
-      fun x hx _ =>
-        add_le_add (mul_le_mul_of_nonneg_right (Nat.cast_le.2 (hcard q)) (hrat x hx)) le_rfl
+    (slotMagicPT_quality _ q _ (towerLevel βt W) hb).mono le_rfl le_rfl le_rfl
+      fun x hx _ => hφle q x hx
   have hagree : ∀ q, (ZT q).AgreeUpTo (outsT q)
-      (slotIdealRaw (hgpEngineCode (F.H m)) q (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W))
+      (slotIdealOut (hgpEngineCode (F.H m)) q (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W))
       Steane.pairThreshold φ := fun q =>
-    PairTower.AgreeUpTo.of_fail (fail := slotFail (hgpEngineCode (F.H m)) q
-        (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W))
-      (fun _ _ hF hf s' => slotMeasuredRaw_eq_idealRaw _ q _ (towerLevel βt W) hF hf s')
-      (hqual q).fail_le
+    ⟨fun hμ hp hpθ hΦ => ((slotMagicPT_agreeUpTo _ q _ (towerLevel βt W) hb).fail_le hμ hp hpθ
+      hΦ).trans (hφle q _ hp)⟩
   have key := h8 ZT outsT
-    (fun q => slotIdealRaw (hgpEngineCode (F.H m)) q (rm15Slot.pow (towerLevel βt W))
+    (fun q => slotIdealOut (hgpEngineCode (F.H m)) q (rm15Slot.pow (towerLevel βt W))
       (towerLevel βt W))
     (fun q => slotFail (hgpEngineCode (F.H m)) q (rm15Slot.pow (towerLevel βt W))
       (towerLevel βt W))
     Steane.pairThreshold φ φ hqual
-    (fun q o _ hx hxθ => (enumerator_slotMagicPT_bad_le _ q _ (towerLevel βt W) o hx
-      (hxθ.trans Steane.pairThreshold_le_steaneThreshold)).trans
-        (mul_le_mul_of_nonneg_right (Nat.cast_le.2 Steane.steaneBadConst_le_badConst) hx))
+    (fun q o _ hx hxθ => enumerator_slotMagicPT_bad_le _ q _ (towerLevel βt W) o hx hxθ)
     (fun q => slotMagicPT_isOutput_raw _ q _ (towerLevel βt W)) hagree
-    (fun q => slotIdealRaw_refines _ q _ (towerLevel βt W)) p (hp.trans (min_le_left _ _))
+    (fun q => slotIdealOut_refines _ q _ (towerLevel βt W)) p (hp.trans (min_le_left _ _))
     (hp.trans ((min_le_right _ _).trans (min_le_left _ _))) d w hw κN hκ0 hκ1 hκT
   refine ⟨key.1, key.2.trans ?_⟩
   -- the number of `T` gates times the failure bound of a slot is at most `ε / 2`
   have hs : p ≤ slotThreshold := hp.trans ((min_le_right _ _).trans (min_le_right _ _))
-  have hq := slotRate_le_half hp0 hs
-  have hp1 : p ≤ 1 := by
+  have hq := slotRate_le_half hs
+  have hkp0 : 0 ≤ k * p := mul_nonneg hk0.le hp0
+  have hkθ : k * p ≤ Steane.steaneThreshold :=
+    (le_div_iff₀' hk0).1 (hp.trans ((min_le_right _ _).trans (min_le_left _ _)))
+  have hp1 : k * p ≤ 1 := by
     have h1 : (1 : ℝ) ≤ ((steaneBadConst + 1 : ℕ) : ℝ) := Nat.one_le_cast.2 (Nat.succ_pos _)
     nlinarith
-  have hfb := slotFailBound_le_of_le_half (βt := βt) hW1 hp1 (Steane.towerRatio_nonneg hp0)
-    (Steane.towerRatio_le_half ((hp.trans ((min_le_right _ _).trans (min_le_left _ _))).trans
-      Steane.pairThreshold_le_steaneThreshold)) (by positivity) hq M
+  have hfb := slotFailBound_le_of_le_half (βt := βt) hW1 hp1 (Steane.towerRatio_nonneg hkp0)
+    (Steane.towerRatio_le_half hkθ) (by positivity) hq M
   have hev : ((M : ℝ) + 1) / W ≤ ε / 4 := by exact_mod_cast hW₁ W hWW₁ N hN
-  have hφ0 : 0 ≤ φ p := add_nonneg (mul_nonneg (Nat.cast_nonneg _) (hrat p hp0))
+  have hφ0 : 0 ≤ φ p := add_nonneg (mul_nonneg (Nat.cast_nonneg _) (hrat _ hkp0))
     (div_nonneg (pow_nonneg (by positivity) _) (by norm_num))
   have ht : (tCount Ct : ℝ) ≤ ((W ^ βt : ℕ) : ℝ) := by
     exact_mod_cast (tCount_le_length Ct).trans (by omega)
