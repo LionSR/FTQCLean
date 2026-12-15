@@ -6,37 +6,23 @@ Authors: FTQCLean contributors
 import FTQCSkel.FT.Hamiltonian.DistTwist
 
 /-!
-# The leaf Pauli of a Pauli-instrument run
+# Logical frames through Pauli-instrument runs
 
-This file supplies the tower half of Lemma 15.7 (p. 312) in Gram form for leaf-faulty runs of
-the scheduled tower with injection: the twisted support and twisted covariance of
-`QHam.gram_eq_of_twist`, for runs with Pauli instruments on their fault paths
-(`QHam.pinstM`).
-
-A Pauli-instrument run on a fault path `Φ` whose level-`0` bad set consists of leaves behaves,
-after decoding, like the ideal level-`0` circuit on `P ψ`, for one Pauli frame `P` on the bad
-leaves of `Φ`: the *leaf Pauli*. The injection encoders are measurement-free, so the Pauli
-faults of the leaf trees move forward onto the transversal first wait of their block
-(`MInj.Pre.back_frame`, `MInj.sback_addWaits`), where their logical part is a Pauli operator on
-the raw qubit and the rest is corrected by the next good rectangle. Two properties of `P` are
-used.
-* **Twisted support**: the decoded records of the run from `ψ` are records of the ideal circuit
-  from `P ψ` (the level reduction `QHam.exists_bornLawI_jbadToW`, Lemma 14.5 and Theorem 14.6).
-* **Twisted covariance**: a logical frame `u` that passes the bad leaves conjugates the Pauli
-  instruments there into themselves, with the total sign of the commutation of `u` with `P`.
-
-The two must hold with the same `P`. The Gram form of a pair of runs depends on the pair, so
-the statement fixes the leaf Paulis of both runs at once (`QHam.exists_twist_pinst`).
+This file supplies the frame half of Lemma 15.7 (p. 312) in Gram form for leaf-faulty runs of
+the scheduled tower with injection: frames of the level `n` lifted from paths of the level `0`
+conjugate runs with Pauli instruments (`QHam.pinstM`) into themselves up to unit scalars.
 
 ## Main statements
 
 * `QHam.exists_smul_of_achain_pinst`: a chain of frames conjugates Pauli instruments into
   themselves up to a unit scalar.
+* `QHam.exists_frame_jlevelW_pinst`: a logical frame of the level `n` with Pauli-instrument
+  partners.
 * `QHam.exists_unit_gramW_left`, `QHam.exists_unit_gramW_right`: one-sided covariance of the
   Gram form with a Pauli-instrument partner, up to a unit scalar.
-* `QHam.exists_twistSupp_pinst`: a leaf Pauli with twisted support.
-* `QHam.exists_twist_pinst`: leaf Paulis of a pair of runs with twisted support and twisted
-  covariance off the common bad leaves.
+
+The leaf Paulis of Pauli-instrument runs, with their twisted support and twisted covariance
+(`QHam.exists_twist_pinst`), are in `FTQCSkel.FT.Hamiltonian.DistGramLeaf`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 13.2 (injection, L11774, L11813), Lemma 14.5 and Theorem 14.6 (level reduction),
@@ -411,35 +397,5 @@ theorem exists_unit_gramW_right (κ' : (compW A M F).C.L → Bool)
   refine (gramQ_smul_left _ ε _ _ κ).trans (congrArg (star ε * ·) ?_)
   rw [PFrame.act_eq_mono, PFrame.act_eq_mono]
   exact gramQ_symm _ V.shiftE V.mono (PFrame.star_mul_self_mono hc) _ hsh _ _ κ
-
--- SKEL unit=g15.dsup_leaf size=M route=exists_branch_of_runF_ne_zero, exists_bornLawI_jbadToW
-/-- **A leaf Pauli with twisted support.** A Pauli-instrument run on a fault path whose
-level-`0` bad set consists of leaves has twisted support with a Pauli frame on its bad leaves:
-its decoded records from `ψ` are records of the ideal level-`0` circuit from `P ψ`. -/
-theorem exists_twistSupp_pinst (κ' : (compW A M F).C.L → Bool) (n : ℕ)
-    {Φ : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ : jbadToW (compMagic A M F) n Φ ⊆ leafW A M F)
-    (g : (jlevelW (compMagic A M F) n).B.L → Fault × Bool × Bool) :
-    ∃ P : Fr (Rm × F.Lv), IsLocalMat (leafBad A M F n Φ) (pmat P.1 P.2) ∧
-      TwistSupp A M F κ' n (pinstM ((lvn A M F n).slice κ') Φ g) P := by
-  sorry
-
--- SKEL unit=g15.dsup_leaf size=L route=frame-level injection reduction; see unit file, Route
-/-- **Leaf Paulis of a pair of Pauli-instrument runs.** For Pauli instruments on two fault paths
-whose level-`0` bad sets consist of leaves, there are Pauli frames `P` on the bad leaves of the
-first and `P'` on those of the second such that both runs have twisted support with their
-frame, and the pair has twisted covariance off the common bad leaves with these frames. -/
-theorem exists_twist_pinst (κ' : (compW A M F).C.L → Bool) (n : ℕ)
-    {Φ Φ' : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ : jbadToW (compMagic A M F) n Φ ⊆ leafW A M F)
-    (hΦ' : jbadToW (compMagic A M F) n Φ' ⊆ leafW A M F)
-    (g g' : (jlevelW (compMagic A M F) n).B.L → Fault × Bool × Bool) :
-    ∃ P P' : Fr (Rm × F.Lv), IsLocalMat (leafBad A M F n Φ) (pmat P.1 P.2) ∧
-      IsLocalMat (leafBad A M F n Φ') (pmat P'.1 P'.2) ∧
-      TwistSupp A M F κ' n (pinstM ((lvn A M F n).slice κ') Φ g) P ∧
-      TwistSupp A M F κ' n (pinstM ((lvn A M F n).slice κ') Φ' g') P' ∧
-      TwistCov A M F κ' n (leafBad A M F n Φ ∩ leafBad A M F n Φ')
-        (pinstM ((lvn A M F n).slice κ') Φ g) (pinstM ((lvn A M F n).slice κ') Φ' g') P P' := by
-  sorry
 
 end QHam
