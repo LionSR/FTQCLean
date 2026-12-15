@@ -75,6 +75,63 @@ def sizeT (foot : α → Finset ι) (c : List (List α)) : ℕ :=
 def LayersDisj (foot : α → Finset ι) (c : List (List α)) : Prop :=
   ∀ L ∈ c, L.Pairwise fun a b => Disjoint (foot a) (foot b)
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- The lengths of the members of a list of lists add up to the length of its concatenation. -/
+theorem sum_range_length_getD (c : List (List α)) :
+    ∑ t ∈ range c.length, (c.getD t []).length = c.flatten.length := by
+  induction c with
+  | nil => simp
+  | cons a c ih =>
+    rw [List.length_cons, Finset.sum_range_succ', List.flatten_cons, List.length_append, ← ih]
+    simp only [List.getD_cons_succ, List.getD_cons_zero]
+    omega
+
+omit [Fintype ι] in
+/-- **The steps from one use of a qubit to another** are uses of the qubit or wait locations of
+it. -/
+theorem le_card_stepsOn_add_waitsOn {foot : α → Finset ι} {c : List (List α)} {q : ι}
+    {t₁ t₂ : ℕ} (h₁ : t₁ ∈ stepsOn foot c q) (h₂ : t₂ ∈ stepsOn foot c q) :
+    t₂ + 1 - t₁ ≤ (stepsOn foot c q).card + waitsOn foot c q := by
+  rw [← Nat.card_Icc, waitsOn]
+  refine (Finset.card_le_card fun t ht => ?_).trans (Finset.card_union_le _ _)
+  obtain ⟨ht₁, ht₂⟩ := Finset.mem_Icc.mp ht
+  by_cases hs : t ∈ stepsOn foot c q
+  · exact Finset.mem_union_left _ hs
+  · have hlt : t₂ < c.length := Finset.mem_range.mp (Finset.mem_filter.mp h₂).1
+    have h1 : t₁ ≠ t := fun h => hs (h ▸ h₁)
+    have h2 : t ≠ t₂ := fun h => hs (h ▸ h₂)
+    exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hs,
+      ⟨t₁, h₁, by omega⟩, t₂, h₂, by omega⟩)
+
+/-- The qubits used by a list of instructions, each acting on at most `A` qubits, are at most
+`A` times as many as the instructions. -/
+theorem card_filter_exists_mem_le (foot : α → Finset ι) {A : ℕ} (hA : ∀ a, (foot a).card ≤ A)
+    (l : List α) : (univ.filter fun q => ∃ a ∈ l, q ∈ foot a).card ≤ A * l.length := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    calc _ ≤ (foot a ∪ univ.filter fun q => ∃ b ∈ l, q ∈ foot b).card := by
+          refine Finset.card_le_card fun q hq => ?_
+          obtain ⟨b, hb, hqb⟩ := (Finset.mem_filter.mp hq).2
+          rcases List.mem_cons.mp hb with rfl | hb
+          · exact Finset.mem_union_left _ hqb
+          · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, b, hb, hqb⟩)
+      _ ≤ A + A * l.length := (Finset.card_union_le _ _).trans (Nat.add_le_add (hA a) ih)
+      _ = A * (a :: l).length := by rw [List.length_cons]; ring
+
+/-- **The uses of the qubits** are at most `A` times the instructions of the circuit when every
+instruction acts on at most `A` qubits. -/
+theorem sum_card_stepsOn_le (foot : α → Finset ι) (c : List (List α)) {A : ℕ}
+    (hA : ∀ a, (foot a).card ≤ A) :
+    ∑ q, (stepsOn foot c q).card ≤ A * c.flatten.length := by
+  calc ∑ q, (stepsOn foot c q).card
+      = ∑ t ∈ range c.length, (univ.filter fun q => ∃ a ∈ c.getD t [], q ∈ foot a).card := by
+        simp only [stepsOn, Finset.card_filter]
+        exact Finset.sum_comm
+    _ ≤ ∑ t ∈ range c.length, A * (c.getD t []).length :=
+        Finset.sum_le_sum fun t _ => card_filter_exists_mem_le foot hA _
+    _ = A * c.flatten.length := by rw [← Finset.mul_sum, sum_range_length_getD]
+
 end Layers
 
 /-! ### Compilation gate by gate -/
@@ -233,18 +290,101 @@ theorem wSched_layerSched {w : ∀ g, List (RGate (κ g))} {L : ℕ}
     rw [Nat.add_mul, one_mul] at h2
     omega
 
--- SKEL unit=g10.lin_word size=M route=|layerWord| ≤ L |c.flatten|; the gates of the word on q
---   come from gates x of c with q ∈ gFoot x (gateQs_rmap), at steps in
---   [t₁ L, t₂ L + L - 1] for the first and last steps t₁ ≤ t₂ of q, so wspan q < L (t₂ - t₁ + 1)
---   and t₂ - t₁ + 1 = waitsOn q + |stepsOn q| ≤ waitsOn q + #{gates on q}; Σ_q #{gates on q}
---   = Σ_x |κ x.1| ≤ A |c.flatten|
+omit [∀ g, Fintype (κ g)] in
+/-- **A gate of the word of a circuit in time steps** comes from a gate `x` of a step `t` of the
+circuit: it is a gate of the word of `x` moved onto the qubits of `x`, at the step `t L + j`
+with `j < |w x|`. -/
+theorem exists_of_layerWord (w : ∀ g, List (RGate (κ g))) (L : ℕ)
+    (c : List (List (Σ g, κ g ↪ ι))) (i : Fin (layerWord w c).length) :
+    ∃ t < c.length, ∃ x ∈ c.getD t [], ∃ j < (w x.1).length, ∃ a : RGate (κ x.1),
+      layerSched w L c i = t * L + j ∧ (layerWord w c).get i = rmap x.2 a := by
+  have hi : i.val < ((layerWord w c).zip (layerSteps w L c)).length := by
+    simp [length_layerSteps]
+  have hmem : ((layerWord w c).get i, layerSched w L c i) ∈
+      (layerWord w c).zip (layerSteps w L c) := by
+    refine List.mem_iff_getElem.mpr ⟨i, hi, ?_⟩
+    rw [List.getElem_zip, List.get_eq_getElem]
+    simp only [layerSched]
+    rw [List.getD_eq_getElem _ _ (by rw [length_layerSteps]; exact i.isLt)]
+  rw [zip_layerWord_layerSteps] at hmem
+  obtain ⟨⟨l, t⟩, hLt, hx⟩ := List.mem_flatMap.mp hmem
+  obtain ⟨x, hxl, hp⟩ := List.mem_flatMap.mp hx
+  obtain ⟨ht, hl⟩ := List.mem_zipIdx' hLt
+  obtain ⟨a, -, ha⟩ := List.mem_map.mp (List.of_mem_zip hp).1
+  obtain ⟨j, hj, hj'⟩ := List.mem_map.mp (List.of_mem_zip hp).2
+  refine ⟨t, ht, x, ?_, j, List.mem_range.mp hj, a, hj'.symm, ha.symm⟩
+  rw [List.getD_eq_getElem _ _ ht]
+  exact hl ▸ hxl
+
+omit [∀ g, Fintype (κ g)] in
+/-- The word of a circuit in time steps has at most `L` gates per gate of the circuit. -/
+theorem length_layerWord_le {w : ∀ g, List (RGate (κ g))} {L : ℕ}
+    (c : List (List (Σ g, κ g ↪ ι))) (hw : ∀ g, (w g).length ≤ L) :
+    (layerWord w c).length ≤ L * c.flatten.length := by
+  have h := List.sum_le_length_nsmul (c.flatten.map fun x => (w x.1).length) L fun n hn => by
+    obtain ⟨x, -, rfl⟩ := List.mem_map.mp hn
+    exact hw x.1
+  rw [List.length_map, smul_eq_mul] at h
+  calc (layerWord w c).length = (c.flatten.map fun x => (w x.1).length).sum := by
+        simp only [layerWord, List.length_flatMap, List.length_map]
+    _ ≤ L * c.flatten.length := h.trans_eq (mul_comm _ _)
+
+/-- `t₂ L + j₂ - (t₁ L + j₁) ≤ (t₂ + 1 - t₁) L` for `j₂ < L`. -/
+theorem sub_le_succ_sub_mul {L t₁ t₂ j₁ j₂ : ℕ} (hj : j₂ < L) :
+    t₂ * L + j₂ - (t₁ * L + j₁) ≤ (t₂ + 1 - t₁) * L := by
+  rcases le_or_gt t₁ t₂ with h | h
+  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
+    rw [show t₁ + d + 1 - t₁ = d + 1 by omega, Nat.add_mul, Nat.add_mul, one_mul]
+    omega
+  · have h2 : (t₂ + 1) * L ≤ t₁ * L := Nat.mul_le_mul_right L h
+    rw [Nat.add_mul, one_mul] at h2
+    omega
+
+/-- **The span of a qubit in the compiled word** is at most `L` times the number of its uses and
+wait locations in the circuit. -/
+theorem wspan_layerSched_le [DecidableEq ι] {w : ∀ g, List (RGate (κ g))} {L : ℕ}
+    (c : List (List (Σ g, κ g ↪ ι))) (hw : ∀ g, (w g).length ≤ L) (q : ι) :
+    wspan (layerWord w c).get (layerSched w L c) q ≤
+      L * ((stepsOn gFoot c q).card + waitsOn gFoot c q) := by
+  have key : ∀ i : Fin (layerWord w c).length, q ∈ gateQs ((layerWord w c).get i) →
+      ∃ t ∈ stepsOn gFoot c q, ∃ j < L, layerSched w L c i = t * L + j := by
+    intro i hq
+    obtain ⟨t, ht, x, hx, j, hj, a, hs, ha⟩ := exists_of_layerWord w L c i
+    rw [ha] at hq
+    exact ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ht, x, hx, mem_gFoot_of_mem_gateQs hq⟩,
+      j, hj.trans_le (hw x.1), hs⟩
+  refine Finset.sup_le fun p hp => ?_
+  obtain ⟨hp1, hp2⟩ := Finset.mem_product.mp hp
+  obtain ⟨t₁, ht₁, j₁, -, h₁⟩ := key p.1 (Finset.mem_filter.mp hp1).2
+  obtain ⟨t₂, ht₂, j₂, hj₂, h₂⟩ := key p.2 (Finset.mem_filter.mp hp2).2
+  change layerSched w L c p.2 - layerSched w L c p.1 ≤ _
+  rw [h₁, h₂, mul_comm L]
+  exact (sub_le_succ_sub_mul hj₂).trans
+    (Nat.mul_le_mul_right L (le_card_stepsOn_add_waitsOn ht₁ ht₂))
+
 /-- **The size of the compiled word in time steps**: `O(L A T)` for words of length at most
 `L`, gates on at most `A` qubits and `T = sizeT gFoot c`. -/
 theorem wsize_layerSched_le [Fintype ι] [DecidableEq ι] {w : ∀ g, List (RGate (κ g))} {L A : ℕ}
     (c : List (List (Σ g, κ g ↪ ι))) (hw : ∀ g, (w g).length ≤ L)
     (hA : ∀ g, Fintype.card (κ g) ≤ A) :
     wsize (layerWord w c) (layerSched w L c) ≤ (L + 1) * (A + 1) * sizeT gFoot c := by
-  sorry
+  have h1 := length_layerWord_le c hw
+  have h2 : ∑ q, wspan (layerWord w c).get (layerSched w L c) q ≤
+      L * (A * c.flatten.length + ∑ q, waitsOn gFoot c q) := by
+    calc _ ≤ ∑ q, L * ((stepsOn gFoot c q).card + waitsOn gFoot c q) :=
+          Finset.sum_le_sum fun q _ => wspan_layerSched_le c hw q
+      _ = L * (∑ q, (stepsOn gFoot c q).card + ∑ q, waitsOn gFoot c q) := by
+          rw [← Finset.mul_sum, Finset.sum_add_distrib]
+      _ ≤ _ := Nat.mul_le_mul_left _ (Nat.add_le_add_right
+          (sum_card_stepsOn_le gFoot c fun x => by simpa [gFoot] using hA x.1) _)
+  unfold wsize sizeT
+  set F := c.flatten.length
+  set W := ∑ q, waitsOn gFoot c q
+  set m := Fintype.card ι
+  have h3 : (L + 1) * (A + 1) * (F + 2 * m + W) = L * F + m + L * (A * F + W) +
+      (A * F + F + m + 2 * m * (L * A + L + A) + W * (L * A + A + 1)) := by ring
+  rw [h3]
+  exact le_add_right (by omega)
 
 -- SKEL unit=g10.lin_word size=L route=the proof of exists_word_approx (GateSet), gate by gate
 --   in κ g instead of embedded: n = |c.flatten|, δ = min (ε / (n + 1)) (1 / 2) (degenerate
