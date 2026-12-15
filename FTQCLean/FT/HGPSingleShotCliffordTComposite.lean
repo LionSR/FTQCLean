@@ -14,21 +14,23 @@ import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
 Gottesman (`arXiv:1310.2984v3`, Theorem 1, lines 139–154) asserts that every sequential logical
 circuit has a fault-tolerant simulation with constant space overhead whose output law is within
 `ε` of the output law of the logical circuit. In
-`SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicTower`
+`SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu`
 (`FTQCLean/FT/HGPSingleShotCliffordTTower.lean`) the compared law is an intermediate law in which
-the towers enter only through their residual errors. This file proves the same bound for the law
-of the composite (`SingleShotBlocks.Phys.Spec.towerLawM`): the engine runs on the actual outputs
-of the towers of the menu, at their noisy records, and the controller reads the record shifted by
-the frames of the towers of the branch it chooses.
+the towers enter only through their residual errors. This file relates it to the law of the
+composite (`SingleShotBlocks.Phys.Spec.towerLawM`): the engine runs on the actual outputs of the
+towers of the menu, at their noisy records, and the controller reads the record shifted by the
+frames of the towers of the branch it chooses.
 
-The outputs of the towers (`SingleShotCSS.CSSProtocol.menuOuts`) are: the output state of the
-circuit of every Steane tower (the tower of the protocol at a slot without a `T` gate and the
-tower of every alternate preparation), which delivers the state of its preparation
-(`FTQCLean.Tower.OutCirc.Prepares.delivers`); and, at the slot of a `T` gate on the qubit `q`,
-the junction of the output of the Steane tower of the Choi state with the raw magic state
-(`FTQCLean.Tower.magicDelivered`), which delivers the encoded pair `(I ⊗ T_q)|Φ⟩`
-(`FTQCLean.Tower.delivers_magicOut`). The identity of the composite law with the intermediate law
-is `SingleShotBlocks.Phys.Spec.towerLawM_eq_physAdaptLawM`.
+The towers of the `T` pairs form a family `ZT` with outputs `outsT q` that deliver the encoded
+pairs `(I ⊗ T_q)|Φ⟩`. The outputs of the towers (`SingleShotCSS.CSSProtocol.menuOuts`) are: the
+output state of the circuit of every Steane tower (the tower of the protocol at a slot without a
+`T` gate and the tower of every alternate preparation), which delivers the state of its
+preparation (`FTQCLean.Tower.OutCirc.Prepares.delivers`); and, at the slot of a `T` gate on the
+qubit `q`, the output `outsT q`. For the towers `magicPT` these outputs
+(`SingleShotCSS.CSSProtocol.magicOuts`) are the junction of the output of the Steane tower of the
+Choi state with the raw magic state (`FTQCLean.Tower.magicDelivered`), which delivers the encoded
+pair (`FTQCLean.Tower.delivers_magicOut`). The identity of the composite law with the intermediate
+law is `SingleShotBlocks.Phys.Spec.towerLawM_eq_physAdaptLawM`.
 
 The adversary of the composite chooses the faults of the towers from the fault set alone and the
 causal strategy of the cell faults from the fault set, the faults of the towers and the noisy
@@ -38,34 +40,33 @@ of the ideal records, such a kernel is a kernel of probability laws of the inter
 ## Main definitions
 
 * `FTQCLean.Tower.PairTower.castOut`: an output family of a tower read on an equal tower.
-* `SingleShotCSS.CSSProtocol.menuOuts`: the outputs of the towers of the menu with towers of
-  encoded `T` pairs.
+* `SingleShotCSS.CSSProtocol.menuOuts`: the outputs of the towers of the menu with a family of
+  towers of encoded `T` pairs.
+* `SingleShotCSS.CSSProtocol.magicOuts`: the outputs of the towers `magicPT`.
 * `SingleShotCSS.CSSProtocol.menuStates`: the states they deliver.
 
 ## Main statements
 
 * `SingleShotCSS.CSSProtocol.delivers_menuOuts`: every tower of the menu delivers its state.
+* `SingleShotCSS.CSSProtocol.delivers_magicOuts`: the towers `magicPT` deliver the encoded `T`
+  pairs.
 * `SingleShotCSS.CSSProtocol.menuRho_eq_menuStates`: the pair state of every slot of a branch is
   the state delivered by the tower the branch picks for it.
 * `SingleShotCSSFamily.isProbDist_towerLawM_and_eq_physAdaptLawM`: the composite law of a
   Clifford+T protocol is a probability law and is the intermediate law for a kernel on the ideal
   records.
-* `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_compositeLaw`: the end theorem for
-  the composite law.
 
-**Scope restriction (magic pairs from a junction with an exactly supplied raw magic state, error
-of order `p` per `T` gate, every tower of the menu run, adversary blind to the state):** every
-tower of the menu runs, both candidate towers of every gate slot included, and the outputs not used
-by the chosen branch are traced out. The one-qubit magic state `T|+⟩` consumed by the junction of a
-`T` slot is supplied exactly: the circuit prepares a placeholder there, and the output of the tower
-is modelled by `magicDelivered`, which `FTQCLean.Tower.magicDelivered_eq` identifies with the
-faulty junction acting on the supplied state; its faults are Pauli faults at the four junction
-locations. A fault at a junction location or a bad unencoding of the extra qubit leaves a logical
-error, so each `T` gate adds an error of order `p` that does not decrease with the level. The
-adversary sees the fault set, the noisy records of the towers and the outcomes of the engine of
-strictly earlier rounds; it chooses the faults of the towers before they run, and never sees the
-quantum state. The other restrictions of `FTQCLean/FT/HGPSingleShotCliffordTTower.lean` apply.
-Documented in `docs/paper-gaps/gottesman_unencoding.tex`.
+**Scope restriction (every tower of the menu run, adversary blind to the state; raw magic state
+supplied exactly in `magicOuts`):** every tower of the menu runs, both candidate towers of every
+gate slot included, and the outputs not used by the chosen branch are traced out. The adversary
+sees the fault set, the noisy records of the towers and the outcomes of the engine of strictly
+earlier rounds; it chooses the faults of the towers before they run, and never sees the quantum
+state. In `magicOuts` the one-qubit magic state `T|+⟩` consumed by the junction of a `T` slot is
+supplied exactly: the circuit prepares a placeholder there, and the output of the tower is
+modelled by `magicDelivered`, which `FTQCLean.Tower.magicDelivered_eq` identifies with the faulty
+junction acting on the supplied state; its faults are Pauli faults at the four junction locations.
+The other restrictions of `FTQCLean/FT/HGPSingleShotCliffordTTower.lean` apply. Documented in
+`docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Theorem 1 and §6.
@@ -111,37 +112,57 @@ namespace CSSProtocol
 variable {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni) (alt : Fin Nt → PairPrep H)
   (tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H)))
 
-/-- The menu tower of a slot with a `T` qubit `q` is the tower of the encoded `T` pair. -/
-theorem menuPT_castAdd_tSlotPT {c : Fin (Nt + Ni)} {q : cssLogPiv (hgpEngineCode H)}
-    (h : tq c = some q) :
-    Pr.menuPT alt (Pr.tSlotPT tq) (Fin.castAdd Nt c) = magicPT (hgpEngineCode H) q Pr.level := by
-  rw [menuPT_castAdd, tSlotPT, h]
-  rfl
+/-- The menu tower of a slot with the `T` qubit `q` is the tower `ZT q`. -/
+theorem menuPT_castAdd_tSlotPT {ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι)}
+    {c : Fin (Nt + Ni)} {q : cssLogPiv (hgpEngineCode H)} (h : tq c = some q) :
+    Pr.menuPT alt (Pr.tSlotPT ZT tq) (Fin.castAdd Nt c) = ZT q := by
+  rw [menuPT_castAdd, Pr.tSlotPT_of_eq_some h]
 
-/-- **The output of the tower of a slot** with `T` qubit `o`: the output state of the circuit of
-the Steane tower when `o = none`; the junction of the output of the Steane tower of the Choi
-state with the raw magic state (`magicDelivered`) when `o = some q`. -/
-noncomputable def slotOut (c : Fin (Nt + Ni)) :
+/-- **The output of the tower of a slot** with `T` qubit `o`, for a family `ZT` of towers of
+encoded `T` pairs with outputs `outsT`: the output state of the circuit of the Steane tower when
+`o = none`; the output `outsT q` of the tower `ZT q` when `o = some q`. -/
+noncomputable def slotOut (ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι))
+    (outsT : ∀ q, ((ZT q).out.circ.Loc → Symp (ZT q).out.circ.Q F2) → ((ZT q).out.circ.Loc → F2) →
+      Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ) (c : Fin (Nt + Ni)) :
     (o : Option (cssLogPiv (hgpEngineCode H))) → tq c = o →
-      ((Pr.menuPT alt (Pr.tSlotPT tq) (Fin.castAdd Nt c)).out.circ.Loc →
-          Symp (Pr.menuPT alt (Pr.tSlotPT tq) (Fin.castAdd Nt c)).out.circ.Q F2) →
-        ((Pr.menuPT alt (Pr.tSlotPT tq) (Fin.castAdd Nt c)).out.circ.Loc → F2) →
+      ((Pr.menuPT alt (Pr.tSlotPT ZT tq) (Fin.castAdd Nt c)).out.circ.Loc →
+          Symp (Pr.menuPT alt (Pr.tSlotPT ZT tq) (Fin.castAdd Nt c)).out.circ.Q F2) →
+        ((Pr.menuPT alt (Pr.tSlotPT ZT tq) (Fin.castAdd Nt c)).out.circ.Loc → F2) →
           Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ
-  | none, _ => (Pr.menuPT alt (Pr.tSlotPT tq) (Fin.castAdd Nt c)).out.towerOut
-  | some q, h => PairTower.castOut (Pr.menuPT_castAdd_tSlotPT alt tq h)
-      (magicDelivered (Steane.steaneUnenc.lev (choiPrep (hgpEngineCode H) q) Pr.level)
-        (Steane.steaneUnenc.lev (choiPrep (hgpEngineCode H) q) Pr.level).towerOut)
+  | none, _ => (Pr.menuPT alt (Pr.tSlotPT ZT tq) (Fin.castAdd Nt c)).out.towerOut
+  | some q, h => PairTower.castOut (Pr.menuPT_castAdd_tSlotPT alt tq h) (outsT q)
 
 /-- **The outputs of the towers of the menu with towers of encoded `T` pairs** (Gottesman
-`arXiv:1310.2984v3`, §6, lines 441–449): the tower of a slot `c` outputs `slotOut c`; the Steane
-tower of an alternate preparation outputs the output state of its circuit. -/
-noncomputable def menuOuts : ∀ t,
-    ((Pr.menuPT alt (Pr.tSlotPT tq) t).out.circ.Loc →
-        Symp (Pr.menuPT alt (Pr.tSlotPT tq) t).out.circ.Q F2) →
-      ((Pr.menuPT alt (Pr.tSlotPT tq) t).out.circ.Loc → F2) →
+`arXiv:1310.2984v3`, §6, lines 441–449), for a family `ZT` of towers with outputs `outsT`: the
+tower of a slot `c` outputs `slotOut c`; the Steane tower of an alternate preparation outputs the
+output state of its circuit. -/
+noncomputable def menuOuts (ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι))
+    (outsT : ∀ q, ((ZT q).out.circ.Loc → Symp (ZT q).out.circ.Q F2) → ((ZT q).out.circ.Loc → F2) →
+      Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ) : ∀ t,
+    ((Pr.menuPT alt (Pr.tSlotPT ZT tq) t).out.circ.Loc →
+        Symp (Pr.menuPT alt (Pr.tSlotPT ZT tq) t).out.circ.Q F2) →
+      ((Pr.menuPT alt (Pr.tSlotPT ZT tq) t).out.circ.Loc → F2) →
         Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ :=
-  Fin.addCases (fun c => Pr.slotOut alt tq c (tq c) rfl)
-    fun k => (Pr.menuPT alt (Pr.tSlotPT tq) (Fin.natAdd (Nt + Ni) k)).out.towerOut
+  Fin.addCases (fun c => Pr.slotOut alt tq ZT outsT c (tq c) rfl)
+    fun k => (Pr.menuPT alt (Pr.tSlotPT ZT tq) (Fin.natAdd (Nt + Ni) k)).out.towerOut
+
+/-- **The outputs of the towers `magicPT`**: the junction of the output state of the Steane tower
+of the Choi state with the raw magic state (`magicDelivered`). -/
+noncomputable def magicOuts (q : cssLogPiv (hgpEngineCode H)) :
+    ((Pr.magicTowers q).out.circ.Loc → Symp (Pr.magicTowers q).out.circ.Q F2) →
+      ((Pr.magicTowers q).out.circ.Loc → F2) →
+        Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ :=
+  magicDelivered (Steane.steaneUnenc.lev (choiPrep (hgpEngineCode H) q) Pr.level)
+    (Steane.steaneUnenc.lev (choiPrep (hgpEngineCode H) q) Pr.level).towerOut
+
+/-- **The towers `magicPT` deliver the encoded `T` pairs** (`delivers_magicOut`, with
+`Steane.steane_cssState_prepares_lev` for the Choi state). -/
+theorem delivers_magicOuts (q : cssLogPiv (hgpEngineCode H)) :
+    (Pr.magicTowers q).out.Delivers (Pr.magicOuts q) (Pr.magicTowers q).fr
+      (cssPairInRho (hgpEngineCode H) (teleState (Clifford.tGate q))) := by
+  have hP := Steane.steane_cssState_prepares_lev
+    (choiCode (bellXCode (hgpEngineCode H)) (pairLogZ (hgpEngineCode H) q)) Pr.level
+  exact delivers_magicOut (hgpEngineCode H) q hP hP.delivers
 
 /-- **The states delivered by the towers of the menu**: the encoded pair `(I ⊗ T_q)|Φ⟩` at a slot
 with `T` qubit `q`, the state of the preparation of the protocol at the other slots, and the state
@@ -160,28 +181,30 @@ theorem delivers_towerOut_of_eq_steanePT {Z : PairTower Unit (Qb κ ι)} {Y : Pa
 
 /-- **Every tower of the menu delivers its state** (Gottesman `arXiv:1310.2984v3`, §6, lines
 441–449 and 449–502): a Steane tower delivers the state of its preparation
-(`Steane.steane_prepares_lev`), and the tower of an encoded `T` pair delivers
-`(I ⊗ T_q)|Φ⟩` (`delivers_magicOut`, with `Steane.steane_cssState_prepares_lev` for the Choi
-state). -/
-theorem delivers_menuOuts (t : Fin (Nt + Ni + Nt)) :
-    (Pr.menuPT alt (Pr.tSlotPT tq) t).out.Delivers (Pr.menuOuts alt tq t)
-      (Pr.menuPT alt (Pr.tSlotPT tq) t).fr (Pr.menuStates alt tq t) := by
+(`Steane.steane_prepares_lev`), and the tower `ZT q` of an encoded `T` pair delivers
+`(I ⊗ T_q)|Φ⟩` when its outputs `outsT q` do. -/
+theorem delivers_menuOuts {ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι)}
+    {outsT : ∀ q, ((ZT q).out.circ.Loc → Symp (ZT q).out.circ.Q F2) →
+      ((ZT q).out.circ.Loc → F2) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ}
+    (hdel : ∀ q, (ZT q).out.Delivers (outsT q) (ZT q).fr
+      (cssPairInRho (hgpEngineCode H) (teleState (Clifford.tGate q))))
+    (t : Fin (Nt + Ni + Nt)) :
+    (Pr.menuPT alt (Pr.tSlotPT ZT tq) t).out.Delivers (Pr.menuOuts alt tq ZT outsT t)
+      (Pr.menuPT alt (Pr.tSlotPT ZT tq) t).fr (Pr.menuStates alt tq t) := by
   induction t using Fin.addCases with
   | left c =>
     rw [menuOuts, Fin.addCases_left, menuStates, Fin.append_left]
     have key : ∀ (o : Option (cssLogPiv (hgpEngineCode H))) (h : tq c = o),
-        (Pr.menuPT alt (Pr.tSlotPT tq) (Fin.castAdd Nt c)).out.Delivers (Pr.slotOut alt tq c o h)
-          (Pr.menuPT alt (Pr.tSlotPT tq) (Fin.castAdd Nt c)).fr
+        (Pr.menuPT alt (Pr.tSlotPT ZT tq) (Fin.castAdd Nt c)).out.Delivers
+          (Pr.slotOut alt tq ZT outsT c o h)
+          (Pr.menuPT alt (Pr.tSlotPT ZT tq) (Fin.castAdd Nt c)).fr
           (o.elim (Pr.prep c).ρ fun q =>
             cssPairInRho (hgpEngineCode H) (teleState (Clifford.tGate q))) := by
       rintro (_ | q) h
       · exact delivers_towerOut_of_eq_steanePT (by
           rw [menuPT_castAdd, Pr.tSlotPT_of_eq_none h]
           rfl)
-      · have hP := Steane.steane_cssState_prepares_lev
-          (choiCode (bellXCode (hgpEngineCode H)) (pairLogZ (hgpEngineCode H) q)) Pr.level
-        exact PairTower.delivers_castOut (Pr.menuPT_castAdd_tSlotPT alt tq h)
-          (delivers_magicOut (hgpEngineCode H) q hP hP.delivers)
+      · exact PairTower.delivers_castOut (Pr.menuPT_castAdd_tSlotPT alt tq h) (hdel q)
     exact key (tq c) rfl
   | right k =>
     rw [menuOuts, Fin.addCases_right, menuStates, Fin.append_right]
@@ -251,8 +274,9 @@ open SingleShotBlocks.Phys ConstantOverheadJointNoise CSSTower ExtractionSchedul
 set_option synthInstance.maxSize 4096 in
 /-- **The composite law of a Clifford+T protocol is a probability law and an intermediate law**
 (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §6, lines 441–449). Let `Pr` be the protocol
-`ctTeleProtocol` of a Clifford+T circuit `Ct`, `alt = ttAlt` its alternate preparations and `Zt`
-the towers `magicPT` at its `T` pairs. For every choice `d` of the data of the physical circuit,
+`ctTeleProtocol` of a Clifford+T circuit `Ct`, `alt = ttAlt` its alternate preparations and `Zt` the
+towers `ZT q` of a family of towers of encoded `T` pairs at its `T` pairs, whose outputs `outsT q`
+deliver the encoded pairs `(I ⊗ T_q)|Φ⟩`. For every choice `d` of the data of the physical circuit,
 every local stochastic fault-set law `w` on the locations of the menu, and every adversary's kernel
 `κN` given the fault set and the noisy records of the towers that is nonnegative, a probability law
 for every noisy record, and whose law of the tower faults does not depend on the noisy records, the
@@ -263,10 +287,16 @@ law for every ideal record (`κN` read at the noisy records, `towerLawM_eq_physA
 theorem isProbDist_towerLawM_and_eq_physAdaptLawM (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
     (hs : 0 < s) (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
-    (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))) :
+    (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
+    (ZT : cssLogPiv (hgpEngineCode (F.H m)) → PairTower Unit (Qb (κ m) (ι m)))
+    (outsT : ∀ q, ((ZT q).out.circ.Loc → Symp (ZT q).out.circ.Q F2) →
+      ((ZT q).out.circ.Loc → F2) →
+        Matrix (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m) → F2) (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m) → F2) ℂ)
+    (hdel : ∀ q, (ZT q).out.Delivers (outsT q) (ZT q).fr
+      (cssPairInRho (hgpEngineCode (F.H m)) (teleState (Clifford.tGate q)))) :
     let Pr := F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct
     let alt := F.ttAlt m (by omega) Ct
-    let Zt := Pr.tSlotPT (ttTQubit (by omega) Ct Np)
+    let Zt := Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np)
     ∀ (d : Pr.PhysData) {p : ℝ} (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
       IsLocalStochastic w (fun _ => p) →
     ∀ (κN : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
@@ -276,7 +306,7 @@ theorem isProbDist_towerLawM_and_eq_physAdaptLawM (F : SingleShotCSSFamily κ ι
       (∀ Ψ s' s'' tc, ∑ S, κN Ψ s' (S, tc) = ∑ S, κN Ψ s'' (S, tc)) →
       IsProbDist
         ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-          (Pr.menuOuts alt (ttTQubit (by omega) Ct Np))
+          (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) ZT outsT)
           ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
             (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
             ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -293,7 +323,7 @@ theorem isProbDist_towerLawM_and_eq_physAdaptLawM (F : SingleShotCSSFamily κ ι
             TowerChoice (Pr.menuTowers alt Zt) → ℝ,
         (∀ Ψ r x, 0 ≤ κP Ψ r x) ∧ (∀ Ψ r, ∑ x, κP Ψ r x = 1) ∧
         (Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-            (Pr.menuOuts alt (ttTQubit (by omega) Ct Np))
+            (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) ZT outsT)
             ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
               (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
               ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -329,7 +359,7 @@ theorem isProbDist_towerLawM_and_eq_physAdaptLawM (F : SingleShotCSSFamily κ ι
       hκT Ψ ((Pr.physSpec (CnotCompile.injective_init hB) d).noisyRec Ψ tc s) s tc
   have heq := (Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM_eq_physAdaptLawM
     (Pr.menuPT alt Zt)
-    (Pr.menuOuts alt (ttTQubit hBd Ct Np)) (Pr.menuStates alt (ttTQubit hBd Ct Np))
+    (Pr.menuOuts alt (ttTQubit hBd Ct Np) ZT outsT) (Pr.menuStates alt (ttTQubit hBd Ct Np))
     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m)) ((logRead (F.H m)).prod (logReadZ (F.H m)))
     (CnotCompile.finData hB Pr.rounds) (fun _ => d.finalBasis) (ttGamma (F.H m) hBd Ct)
     ((Pr.physSpec (CnotCompile.injective_init hB) d).isRuleFix_adaptFrames
@@ -339,7 +369,7 @@ theorem isProbDist_towerLawM_and_eq_physAdaptLawM (F : SingleShotCSSFamily κ ι
     (fun f => Pr.menuRho alt (ttMagic hBd Ct Np)
       (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np)
       fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k)
-    (Pr.delivers_menuOuts alt (ttTQubit hBd Ct Np))
+    (Pr.delivers_menuOuts alt (ttTQubit hBd Ct Np) hdel)
     (fun _ t _ => Pr.trace_menuStates alt (ttTQubit hBd Ct Np) t)
     (fun f c => Pr.menuRho_eq_menuStates alt (ttTQubit hBd Ct Np)
       (mem_ttMagic_iff_isSome hBd Ct Np)
@@ -377,127 +407,5 @@ theorem isProbDist_towerLawM_and_eq_physAdaptLawM (F : SingleShotCSSFamily κ ι
     (fun f f' j => by rw [menuPick_apply, menuPick_apply, Fin.append_right, Fin.append_right])
     fun _ _ l h => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf_cellFault_congr
       ω.1.1 ω.1.2.1.property l.val h
-
-open SingleShotBlocks.Phys ConstantOverheadJointNoise CSSTower ExtractionSchedule SingleShotSpace
-  SingleShotCirc ConstantOverheadCircuit CSSInput PhaseTeleport FTQCLean in
--- The location spaces are nested sums of products.
-set_option synthInstance.maxSize 4096 in
-/-- **Simulation of logical Clifford+T circuits by gate teleportation, compared through the law
-of the composite circuit with its towers, with constant space overhead** (Gottesman
-`arXiv:1310.2984v3`, Theorem 1, lines 139–154, for logical Clifford+T circuits, with the `π/8`
-gate teleported through `(I ⊗ T)|Φ⟩` and its correction through `(I ⊗ S^b)|Φ⟩`, §6, lines
-441–449, line 573 and line 580).
-
-In words: with the parameters, the protocol `Pr`, the alternates `alt` and the slot towers `Zt`
-of `exists_protocol_of_cliffordTCircuit_of_magicTower`, and the same guarantees (the resource
-bounds `MenuGuarantee` of the towers of the menu included), at every rate `p ≤ pT`, for every
-choice `d` of the data of the physical circuit, every local stochastic fault-set law `w` of rate
-`p` on the locations of all towers of the menu and the counted cells, and every adversary's kernel
-`κN`, the composite law `towerLawM` is a probability law, and its law of the logical outcomes
-`readFin` is within `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + 44 p)` in total variation of the
-output law `ctLaw` of `Ct`, where `n_T = tCount Ct` is the number of `T` gates, `m = 2 N + 1` for
-blocks of `N` qubits, `r = levelRatio 1` and `ℓ = towerLevel βt W`.
-
-The composite: every tower of the menu runs with its faults on the fault set and leaves its
-output at its noisy record (`Pr.menuOuts`): a Steane tower the output state of its circuit, the
-tower of the encoded pair `(I ⊗ T_q)|Φ⟩` at a `T` slot the junction of the output of the Steane
-tower of the Choi state with the raw magic state `T|+⟩`. On the branch `f` (the history of logical
-frames) the engine runs on the outputs of the towers `menuPick Np (ttUse …)` with the frame maps
-`ttGamma`, the outputs of the other towers being traced out, and its controller reads the record
-shifted by the frames of these towers; the branch is the one `adaptFrames` reproduces on the
-shifted record.
-
-The adversary: `κN Ψ s' (S, tc)` is the weight of the Pauli faults `tc` of the towers and of the
-causal strategy `S` of the cell faults given the fault set `Ψ` and the noisy records `s'` of the
-towers. It is nonnegative, a probability law for every `s'`, and the law of `tc` does not depend on
-`s'` (`hκT`): the faults of the towers are chosen before the towers run, and the strategy may
-depend on what the towers recorded. The strategy chooses the fault at a counted location of the
-engine from the outcomes of strictly earlier rounds; the adversary never sees the quantum state.
-
-The scope restriction of the module docstring applies: all menu towers run, the raw magic state
-is supplied exactly (`magicDelivered`, the faulty junction on the supplied state by
-`magicDelivered_eq`), and each `T` gate adds a failure of order `p`. This is not Theorem 1 of the
-source. The proof is `exists_protocol_of_cliffordTCircuit_of_magicTower` with
-`isProbDist_towerLawM_and_eq_physAdaptLawM`. -/
-theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw (F : SingleShotCSSFamily κ ι D R)
-    {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
-        W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
-        ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
-        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧ 4 ≤ B ∧
-        ∀ (Np : ℕ) (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
-          (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
-          (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
-          16 * Ct.length + 2 + Np ≤ W ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Ct
-          let alt := F.ttAlt m (by omega) Ct
-          let Zt := Pr.tSlotPT (ttTQubit (by omega) Ct Np)
-          IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
-          (∀ c, (Pr.prep c).SynFree) ∧ (∀ k, (alt k).SynFree) ∧ Nonempty Pr.PhysData ∧
-          (∀ x ∈ CnotCompile.finData hB Pr.rounds,
-            x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB (ttPairs (by omega) Ct))
-              (CnotCompile.initL hB) (CnotCompile.initR hB)
-              (2 * (ttPairs (by omega) Ct).length) x.2 = 1) ∧
-          Pr.Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ 13)
-            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
-          (∀ c : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Ct c).Guarantee
-              (η / R * W) (C * (Nat.log 2 W + 1) ^ 13)
-              (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT
-              ε) ∧
-          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 W + 1) ^ 13)
-            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) ∧
-          ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
-            IsLocalStochastic w (fun _ => p) →
-          ∀ (κN : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
-            (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
-              TowerChoice (Pr.menuTowers alt Zt) → ℝ),
-            (∀ Ψ s' x, 0 ≤ κN Ψ s' x) → (∀ Ψ s', ∑ x, κN Ψ s' x = 1) →
-            (∀ Ψ s' s'' tc, ∑ S, κN Ψ s' (S, tc) = ∑ S, κN Ψ s'' (S, tc)) →
-            IsProbDist
-              ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-                (Pr.menuOuts alt (ttTQubit (by omega) Ct Np))
-                ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
-                  (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
-                  ((logRead (F.H m)).prod (logReadZ (F.H m)))
-                  (CnotCompile.finData hB Pr.rounds) (fun _ => d.finalBasis)
-                  (ttGamma (F.H m) (by omega) Ct))
-                (fun _ => d.finalBasis)
-                ((Pr.physSpec (CnotCompile.injective_init hB) d).adaptFrames
-                  (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
-                  ((logRead (F.H m)).prod (logReadZ (F.H m))) (ttGamma (F.H m) (by omega) Ct))
-                (fun f => menuPick Np fun k => ttUse (ttRule (by omega) Ct (ttHist f)) Ct k)
-                w κN) ∧
-            tvDist
-              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
-                ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-                  (Pr.menuOuts alt (ttTQubit (by omega) Ct Np))
-                  ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
-                    (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
-                    ((logRead (F.H m)).prod (logReadZ (F.H m)))
-                    (CnotCompile.finData hB Pr.rounds) (fun _ => d.finalBasis)
-                    (ttGamma (F.H m) (by omega) Ct))
-                  (fun _ => d.finalBasis)
-                  ((Pr.physSpec (CnotCompile.injective_init hB) d).adaptFrames
-                    (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
-                    ((logRead (F.H m)).prod (logReadZ (F.H m))) (ttGamma (F.H m) (by omega) Ct))
-                  (fun f => menuPick Np fun k => ttUse (ttRule (by omega) Ct (ttHist f)) Ct k)
-                  w κN))
-              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤
-              ε + tCount Ct * (((2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
-                (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2 : ℕ) : ℝ) *
-                  (p * Steane.steane.levelRatio 1 p ^ (2 ^ towerLevel βt W - 1)) + 44 * p) := by
-  obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_protocol_of_cliffordTCircuit_of_magicTower hη
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt ε hε
-  refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
-  obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W hW
-  refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h9, h8⟩ := h3 Np hNp hB inp Ct hbud
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h9, fun p hp d w hw κN hκ0 hκ1 hκT => ?_⟩
-  obtain ⟨hP, κP, hκP0, hκP1, heq⟩ := F.isProbDist_towerLawM_and_eq_physAdaptLawM s hs _ βt W m
-    B hNp hB inp Ct d w hw κN hκ0 hκ1 hκT
-  exact ⟨hP, heq ▸ h8 p hp d w hw κP hκP0 hκP1⟩
 
 end SingleShotCSSFamily

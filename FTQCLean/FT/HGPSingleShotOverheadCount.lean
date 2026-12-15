@@ -194,7 +194,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard_overhead
           let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
             (fun _ _ => false) Cc
           let alt := F.ttAlt m (by omega) Cc
-          let Zt := Pr.tSlotPT (ttTQubit (by omega) Cc Np)
+          let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Cc Np)
           (∀ P ∈ insert Pr
             (Set.range (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
               (fun _ _ => false) Cc)),

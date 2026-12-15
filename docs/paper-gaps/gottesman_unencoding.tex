@@ -564,7 +564,8 @@ statements with no hypothesis on the code family
 \leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard},
 \leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard}).
 
-In a further statement only the magic pairs $(I\otimes T)|\Phi\rangle$ are supplied
+In a further statement only the magic pairs $(I\otimes T)|\Phi\rangle$ are supplied, by any
+family of towers of the encoded $T$ pairs
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu}). Every gate slot
 has two candidate towers: the tower of its own preparation and an alternate tower preparing the
 encoded ancilla of $S_q$ (\leanid{SingleShotCSSFamily.ttAlt}). On a branch, the correction pair
@@ -573,8 +574,8 @@ tower (\leanid{CliffordWord.ttUse}, \leanid{SingleShotCSS.menuPick}); the tower 
 depends only on the frames of the earlier steps (\leanid{CliffordWord.ttUse_ttRule_congr}). The
 stabilizer pairs $(I\otimes S^b)|\Phi\rangle$ are thus the states of the towers that run on the
 branch, treated as every pair that is not supplied, and need no supply hypothesis. The magic
-pair of a $T$ gate on the logical qubit $q$ is delivered at the output of the tower of an encoded
-$T$ pair of its slot (\leanid{FTQCLean.Tower.magicPT}, \leanid{SingleShotCSS.CSSProtocol.tSlotPT},
+pair of a $T$ gate on the logical qubit $q$ is delivered at the output of the tower of the
+encoded $T$ pair of $q$ in the family, at its slot (\leanid{SingleShotCSS.CSSProtocol.tSlotPT},
 \leanid{CliffordWord.ttTQubit}), with a residual error supported, up to a subspace of Pauli
 operators that fix the encoded pair and have zero syndrome on both blocks
 (\leanid{FTQCLean.Tower.magicSp}), in the bad region of that tower outside an event of weight at
@@ -604,11 +605,14 @@ the failure bound $|X|\,p\,r(p)^{2^\ell-1} + 44p$ below the threshold of the Ste
 $|X|$ the number of locations of the preparation of the Choi state, at most $m+m^2$ for
 $m = 2N+1$ and $N$ qubits per block (\leanid{FTQCLean.Tower.card_choiPrep_loc_le}): the first
 term is the failure of the Steane tower, $4p$ bounds a fault at a junction location and $40p$ a
-bad unencoding of the extra qubit. From this quality the supply hypothesis of the menu is proved
+bad unencoding of the extra qubit; with $|X|\le m+m^2$ it is one failure bound for every logical
+qubit (\leanid{SingleShotCSS.CSSProtocol.quality_magicTowers}). From a quality with one failure
+bound $\varphi$ for every tower of a family the supply hypothesis of the menu is proved, with
+$\delta = |M|\,\varphi(p)$ for the $|M|$ slots of the $T$ pairs
 (\leanid{SingleShotCSS.TowerSupply.of_quality}, \leanid{SingleShotCSS.CSSProtocol.menuSupply_tSlotPT}).
 The slots of the $T$ pairs are as many as the $T$ gates (\leanid{CliffordWord.card_ttMagic}), so
-the failure bounds sum to at most $n_T\big((m+m^2)\,p\,r(p)^{2^\ell-1}+44p\big)$ for $n_T$ gates
-$T$ (\leanid{SingleShotCSS.CSSProtocol.sum_tPairFail_le}). The end theorem for Clifford+T
+the failure bounds sum to $n_T\big((m+m^2)\,p\,r(p)^{2^\ell-1}+44p\big)$ for $n_T$ gates
+$T$. The end theorem for Clifford+T
 circuits then holds without the supply hypothesis, with the bound
 $\varepsilon + n_T\big((m+m^2)\,p\,r(p)^{2^\ell-1}+44p\big)$ at every rate $p\le p_T$, the
 threshold $p_T$ of the theorem being at most the threshold of the Steane towers
@@ -664,7 +668,9 @@ the intermediate law of the engine, the faults are Pauli faults, the codes are h
 products with the single-shot small-set-flip decoder, and the classical depth is not formalised.
 
 The same bound holds for the law of the composite circuit
-(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_compositeLaw}): the engine
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_compositeLaw}), as the
+instance of the conditional statement of the next paragraph at the towers of the junction: the
+engine
 runs on the actual outputs of the towers at their noisy records
 (\leanid{SingleShotCSS.CSSProtocol.menuOuts}), the output state of the circuit of every Steane
 tower and, at a $T$ slot, the junction of the output of the Steane tower of the Choi state with
@@ -677,6 +683,32 @@ with the faulty junction acting on the supplied state, so the failure of order $
 remains. The adversary chooses the faults of the towers from the fault set before the towers run,
 and the causal strategy of the cell faults from the fault set, these faults and the noisy records
 of the towers; it never sees the quantum state.
+
+\paragraph{A family of ancilla factories.} The end theorem for the law of the composite circuit
+is stated once for every family of towers of the encoded $T$ pairs
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotTowers}): each tower has a
+quality modulo the residual subspace of its pair with one failure bound $\varphi$ below a
+threshold $\theta$, its bad families obey the enumerator bound $40x$ of the Steane towers below
+their threshold, and its outputs deliver the encoded pair (\leanid{FTQCLean.Tower.OutCirc.Delivers});
+every tower with a tracking rule has such outputs, the ideal delivered outputs
+(\leanid{FTQCLean.Tower.OutCirc.idealDelivered},
+\leanid{FTQCLean.Tower.OutCirc.delivers_idealDelivered}). The bound is
+$\varepsilon + n_T\,\varphi(p)$ at every rate $p\le\min(p_T,\theta)$. The counts of the towers
+of the family are not stated; its instances state them.
+
+\textbf{Scope restriction (conditional on the ancilla factory).} In this statement the towers of
+the encoded $T$ pairs, their quality and their delivered outputs are hypotheses. They are the black
+box of the source: an ancilla made by the fault-tolerant simulation of a circuit for it in a
+concatenated code with a universal set of gates below a threshold, decoded level by level, with a
+residual error rate per qubit bounded by a constant (line 449), at a logical error $\varepsilon_0$
+for the whole preparation with $O(n\,\mathrm{polylog}(n/\varepsilon_0))$ qubits (line 507), and
+leaving a small probability of complete failure of the ancilla plus local stochastic noise of rate
+$Bp$ per physical qubit (line 573). The source takes this preparation from the literature on
+concatenated codes and does not make it a hypothesis of Theorem~1; the conditional statement is
+therefore not Theorem~1 of~\cite{G14}. The unconditional statements are its instances: the
+statement with the towers of the junction
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_compositeLaw}), under the
+restrictions of the paragraph on magic pairs from a junction.
 
 \textbf{Scope restriction (supplied magic states).} The statement for Clifford+T circuits is
 conditional on the supply hypothesis; it is not the universality at constant overhead of

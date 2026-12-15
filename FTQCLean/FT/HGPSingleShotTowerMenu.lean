@@ -26,11 +26,13 @@ residual subspace `SpM c` that fixes the supplied states: outside an event of we
 the residual error of each of these towers is supported, up to `SpM c`, in its bad region. All
 other pairs, alternates included, carry the states of their preparations, with no assumption.
 
-The towers of encoded `T` pairs (`FTQCLean/FT/HGPSingleShotMagicTower.lean`) are slot towers of
-this kind: `CSSProtocol.tSlotPT tq` puts the tower `magicPT` of `(I ⊗ T_q)|Φ⟩` at the slots `c`
-with `tq c = some q`, with residual subspace `magicSp`, and for them the supply hypothesis is
-proved (`CSSProtocol.menuSupply_tSlotPT`), with `δ` the sum of their failure bounds
-`CSSProtocol.tPairFail`, of order `p` per slot.
+The towers of encoded `T` pairs are slot towers of this kind: for a family `ZT` of towers,
+`CSSProtocol.tSlotPT ZT tq` puts the tower `ZT q` of `(I ⊗ T_q)|Φ⟩` at the slots `c` with
+`tq c = some q`, with residual subspace `magicSp`. When every tower of the family has a quality
+modulo `magicSp` with failure bound `φ`, the supply hypothesis is proved
+(`CSSProtocol.menuSupply_tSlotPT`), with `δ = |Mg| φ p`. The family `CSSProtocol.magicTowers` of
+the towers `magicPT` (`FTQCLean/FT/HGPSingleShotMagicTower.lean`) has such a quality with a
+failure bound of order `p` (`CSSProtocol.quality_magicTowers`).
 
 ## Main statements
 
@@ -40,17 +42,20 @@ proved (`CSSProtocol.menuSupply_tSlotPT`), with `δ` the sum of their failure bo
   pair states of a branch.
 * `SingleShotCSS.CSSProtocol.MenuSupply`: the supply hypothesis at the slots of `Mg`, with failure
   probability at most `δ`.
-* `SingleShotCSS.CSSProtocol.tSlotPT`, `SingleShotCSS.CSSProtocol.tSlotSp`,
-  `SingleShotCSS.CSSProtocol.tPairFail`: the slot towers with encoded `T` pairs, their residual
-  subspaces and their failure bound.
-* `SingleShotCSS.CSSProtocol.menuSupply_tSlotPT`: the supply hypothesis for these towers.
+* `SingleShotCSS.CSSProtocol.tSlotPT`, `SingleShotCSS.CSSProtocol.tSlotSp`: the slot towers with
+  encoded `T` pairs from a family of towers, and their residual subspaces.
+* `SingleShotCSS.CSSProtocol.magicTowers`, `SingleShotCSS.CSSProtocol.quality_magicTowers`: the
+  family of the towers `magicPT` and its quality.
+* `SingleShotCSS.CSSProtocol.menuSupply_tSlotPT`: the supply hypothesis for slot towers with a
+  quality.
 * `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawM_suppliedRho_le`: the bound `ε + δ` of
   Theorem 1 for the intermediate law with adaptively chosen branches and preparations.
 
 **Scope restriction:** in `tvDist_physAdaptLawM_suppliedRho_le` the supply of the slots of `Mg` is a
-hypothesis, as in `FTQCLean/FT/HGPSingleShotMagicSupply.lean`; it is proved for the towers of
-encoded `T` pairs, whose junction consumes a raw one-qubit magic state supplied exactly, and whose
-failure probability is of order `p` per slot, not decreasing with the level. The noise acts on the
+hypothesis, as in `FTQCLean/FT/HGPSingleShotMagicSupply.lean`; it is proved for slot towers with a
+quality, among them the towers `magicPT` of encoded `T` pairs, whose junction consumes a raw
+one-qubit magic state supplied exactly, and whose failure probability is of order `p` per slot,
+not decreasing with the level. The noise acts on the
 locations of every tower of the menu, those not run in the chosen branch included; choosing a
 branch, and with it the preparations, takes no time step and no location. The law is an intermediate
 law, in which the towers enter only through their residual errors, and its normalization on every
@@ -257,12 +262,19 @@ def MenuSupply {C : Type} [Fintype C] (alt : Fin Nt → PairPrep H)
 
 /-! ### Towers of encoded `T` pairs at some slots -/
 
-/-- **The slot towers with encoded `T` pairs**: at a slot `c` with `tq c = some q` the tower
-`magicPT` of the encoded pair `(I ⊗ T_q)|Φ⟩` at the level of the protocol, at the other slots the
-Steane tower `Pr.slotPT c` of the preparation of the protocol. -/
-noncomputable def tSlotPT (tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H)))
-    (c : Fin (Nt + Ni)) : PairTower Unit (Qb κ ι) :=
-  (tq c).elim (Pr.slotPT c) fun q => magicPT (hgpEngineCode H) q Pr.level
+/-- **The slot towers with encoded `T` pairs** from a family `ZT` of towers: at a slot `c` with
+`tq c = some q` the tower `ZT q` of the encoded pair `(I ⊗ T_q)|Φ⟩`, at the other slots the Steane
+tower `Pr.slotPT c` of the preparation of the protocol. -/
+noncomputable def tSlotPT (ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι))
+    (tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))) (c : Fin (Nt + Ni)) :
+    PairTower Unit (Qb κ ι) :=
+  (tq c).elim (Pr.slotPT c) ZT
+
+/-- **The towers `magicPT` of encoded `T` pairs** at the level of the protocol: the tower of the
+encoded pair `(I ⊗ T_q)|Φ⟩` of every qubit `q`, which joins the Steane tower of a Choi state to a
+raw magic state (`FTQCLean/FT/HGPSingleShotMagicTower.lean`). -/
+noncomputable abbrev magicTowers (q : cssLogPiv (hgpEngineCode H)) : PairTower Unit (Qb κ ι) :=
+  magicPT (hgpEngineCode H) q Pr.level
 
 /-- **The residual subspaces of the slot towers with encoded `T` pairs**: `magicSp` of the qubit
 `q` at a slot with `tq c = some q`, the stabilizers of the code on both blocks elsewhere. -/
@@ -270,18 +282,18 @@ def tSlotSp (tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))) (c : F
     Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) :=
   (tq c).elim (pairCodeStab H) (magicSp (hgpEngineCode H))
 
-/-- **The failure bound of the tower of an encoded `T` pair** at rate `p` (`magicPT_quality`): the
-failure bound of the Steane tower of the Choi state, `|X| p r(p)^(2^ℓ - 1)` with `|X|` the number
-of locations of its preparation and `ℓ = Pr.level`, plus `44 p` for a fault at one of the four
-junction locations or a bad unencoding of the extra qubit. The term `44 p` does not decrease with
-the level. -/
-noncomputable def tPairFail (q : cssLogPiv (hgpEngineCode H)) (p : ℝ) : ℝ :=
-  Fintype.card (choiPrep (hgpEngineCode H) q).circ.Loc *
-    (p * Steane.steane.levelRatio 1 p ^ (2 ^ Pr.level - 1)) + 44 * p
-
 /-- At a slot without a `T` qubit the slot tower is the Steane tower of the protocol. -/
-theorem tSlotPT_of_eq_none {tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))}
-    {c : Fin (Nt + Ni)} (h : tq c = none) : Pr.tSlotPT tq c = Pr.slotPT c := by
+theorem tSlotPT_of_eq_none {ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι)}
+    {tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))}
+    {c : Fin (Nt + Ni)} (h : tq c = none) : Pr.tSlotPT ZT tq c = Pr.slotPT c := by
+  rw [tSlotPT, h]
+  rfl
+
+/-- At a slot with the `T` qubit `q` the slot tower is `ZT q`. -/
+theorem tSlotPT_of_eq_some {ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι)}
+    {tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))}
+    {c : Fin (Nt + Ni)} {q : cssLogPiv (hgpEngineCode H)} (h : tq c = some q) :
+    Pr.tSlotPT ZT tq c = ZT q := by
   rw [tSlotPT, h]
   rfl
 
@@ -307,56 +319,75 @@ theorem mem_stateStab_of_mem_tSlotSp {tq : Fin (Nt + Ni) → Option (cssLogPiv (
   exact mem_stateStab_of_mem_magicSp (hgpEngineCode H) q hv
 
 open Classical in
-/-- The slot tower of a slot with a `T` qubit has the quality of `magicPT_quality`, with the
-smallest failure event (`PairTower.leastFail`). -/
-theorem quality_tSlotPT {tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))}
+/-- **The slot tower of a slot with a `T` qubit has the quality of its tower**: when every tower
+`ZT q` has a quality modulo `magicSp` of `q`, the slot tower of a slot with the `T` qubit `q` has
+it modulo `tSlotSp`, with the smallest failure event (`PairTower.leastFail`). -/
+theorem quality_tSlotPT {ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι)}
+    {failT : ∀ q, Finset (ZT q).out.circ.Loc → Prop} [∀ q, DecidablePred (failT q)]
+    {θ c₀ : ℝ} {φ : ℝ → ℝ}
+    (hZT : ∀ q, (ZT q).Quality (magicSp (hgpEngineCode H) q) (failT q) θ c₀ φ)
+    {tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))}
     {c : Fin (Nt + Ni)} {q : cssLogPiv (hgpEngineCode H)} (hq : tq c = some q) :
-    (Pr.tSlotPT tq c).Quality (tSlotSp tq c) ((Pr.tSlotPT tq c).leastFail (tSlotSp tq c))
-      Steane.pairThreshold 40 (Pr.tPairFail q) := by
-  have key : ∀ Z' : PairTower Unit (Qb κ ι), Z' = magicPT (hgpEngineCode H) q Pr.level →
+    (Pr.tSlotPT ZT tq c).Quality (tSlotSp tq c) ((Pr.tSlotPT ZT tq c).leastFail (tSlotSp tq c))
+      θ c₀ φ := by
+  have key : ∀ Z' : PairTower Unit (Qb κ ι), Z' = ZT q →
       Z'.Quality (magicSp (hgpEngineCode H) q) (Z'.leastFail (magicSp (hgpEngineCode H) q))
-        Steane.pairThreshold 40 (Pr.tPairFail q) := by
+        θ c₀ φ := by
     rintro _ rfl
-    exact (magicPT_quality (hgpEngineCode H) q Pr.level).least
+    exact (hZT q).least
   rw [show tSlotSp tq c = magicSp (hgpEngineCode H) q by rw [tSlotSp, hq]; rfl]
-  exact key _ (by rw [tSlotPT, hq]; rfl)
+  exact key _ (Pr.tSlotPT_of_eq_some hq)
+
+/-- **The quality of the towers `magicPT`** (`magicPT_quality`), with one failure bound for all
+qubits: modulo `magicSp`, threshold `pairThreshold`, constant `40` and failure bound
+`(m + m²) p r(p)^(2^ℓ - 1) + 44 p`, with `m = 2 |Qb| + 1` the number of qubits of the Choi state
+(`card_choiPrep_loc_le`), `r = levelRatio 1` and `ℓ = Pr.level`. The term `44 p`, for a fault at
+one of the four junction locations or a bad unencoding of the extra qubit, does not decrease with
+the level. -/
+theorem quality_magicTowers (q : cssLogPiv (hgpEngineCode H)) :
+    (Pr.magicTowers q).Quality (magicSp (hgpEngineCode H) q)
+      (magicFail (hgpEngineCode H) q Pr.level) Steane.pairThreshold 40
+      (fun p => ((2 * Fintype.card (Qb κ ι) + 1 + (2 * Fintype.card (Qb κ ι) + 1) ^ 2 : ℕ) : ℝ) *
+        (p * Steane.steane.levelRatio 1 p ^ (2 ^ Pr.level - 1)) + 44 * p) :=
+  (magicPT_quality (hgpEngineCode H) q Pr.level).mono le_rfl le_rfl le_rfl fun _ hp _ =>
+    add_le_add_left (mul_le_mul_of_nonneg_right (Nat.cast_le.2 (card_choiPrep_loc_le _ q))
+      (mul_nonneg hp (pow_nonneg (Steane.steane.levelRatio_nonneg 1 hp) _))) _
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **The encoded `T` pairs of the slot towers are supplied** (Gottesman `arXiv:1310.2984v3`,
-§6, lines 441–449 and l.573): at every rate `0 ≤ p ≤ pairThreshold`, for a local stochastic
-fault-set law `w` of rate `p` on the locations of the menu noise and a kernel `κP` of
+§6, lines 441–449 and l.573). Let every tower `ZT q` have a quality modulo `magicSp` of `q` with
+threshold `θ`, constant `c₀` and failure bound `φ`. At every rate `0 ≤ p ≤ θ`, for a local
+stochastic fault-set law `w` of rate `p` on the locations of the menu noise and a kernel `κP` of
 probability laws, the towers of the slots `c ∈ Mg`, which have `T` qubits, satisfy the supply
-hypothesis `MenuSupply` with failure probability at most the sum over these slots of
-`tPairFail`. This is `TowerSupply.of_quality` with `magicPT_quality`; the bound is of order `p`
-per slot and does not decrease with the level. -/
+hypothesis `MenuSupply` with failure probability at most `|Mg| φ p`. This is
+`TowerSupply.of_quality`. -/
 theorem menuSupply_tSlotPT (alt : Fin Nt → PairPrep H)
+    {ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι)}
+    {failT : ∀ q, Finset (ZT q).out.circ.Loc → Prop} [∀ q, DecidablePred (failT q)]
+    {θ c₀ : ℝ} {φ : ℝ → ℝ}
+    (hZT : ∀ q, (ZT q).Quality (magicSp (hgpEngineCode H) q) (failT q) θ c₀ φ)
     (tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))) (Mg : Finset (Fin (Nt + Ni)))
     (hMg : ∀ c ∈ Mg, (tq c).isSome) {C : Type} [Fintype C] {p : ℝ} (hp : 0 ≤ p)
-    (hθ : p ≤ Steane.pairThreshold) {w : Finset (Pr.MenuLoc alt (Pr.tSlotPT tq)) → ℝ}
+    (hθ : p ≤ θ) {w : Finset (Pr.MenuLoc alt (Pr.tSlotPT ZT tq)) → ℝ}
     (hw : IsLocalStochastic w fun _ => p)
-    {κP : Finset (Pr.MenuLoc alt (Pr.tSlotPT tq)) → TowerRec (Pr.menuTowers alt (Pr.tSlotPT tq)) →
-      C × TowerChoice (Pr.menuTowers alt (Pr.tSlotPT tq)) → ℝ}
+    {κP : Finset (Pr.MenuLoc alt (Pr.tSlotPT ZT tq)) →
+      TowerRec (Pr.menuTowers alt (Pr.tSlotPT ZT tq)) →
+      C × TowerChoice (Pr.menuTowers alt (Pr.tSlotPT ZT tq)) → ℝ}
     (hκ0 : ∀ Ψ r x, 0 ≤ κP Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κP Ψ r x = 1) :
-    Pr.MenuSupply alt (Pr.tSlotPT tq) (tSlotSp tq) Mg w κP
-      (∑ c ∈ Mg, (tq c).elim 0 fun q => Pr.tPairFail q p) := by
+    Pr.MenuSupply alt (Pr.tSlotPT ZT tq) (tSlotSp tq) Mg w κP (#Mg * φ p) := by
   classical
-  have h := TowerSupply.of_quality (Z := Pr.menuPT alt (Pr.tSlotPT tq))
+  have h := TowerSupply.of_quality (Z := Pr.menuPT alt (Pr.tSlotPT ZT tq))
     (M := Mg.map (Fin.castAddEmb Nt)) (Sp := fun t => tSlotSp tq (menuSlot Nt Ni t))
-    (fail := fun t => (Pr.menuPT alt (Pr.tSlotPT tq) t).leastFail
+    (fail := fun t => (Pr.menuPT alt (Pr.tSlotPT ZT tq) t).leastFail
       (tSlotSp tq (menuSlot Nt Ni t)))
-    (θ := Steane.pairThreshold) (c := 40)
-    (φ := fun t => (tq (menuSlot Nt Ni t)).elim 0 fun q => Pr.tPairFail q) (fun t ht => ?_)
-    hp hθ hw hκ0 hκ1
+    (θ := θ) (c := c₀) (φ := fun _ => φ) (fun t ht => ?_) hp hθ hw hκ0 hκ1
   · refine h.trans_eq ?_
-    rw [sum_map]
-    refine sum_congr rfl fun c _ => ?_
-    simp only [Fin.castAddEmb_apply, menuSlot_castAdd]
-    cases tq c <;> rfl
+    rw [sum_const, card_map, nsmul_eq_mul]
   · obtain ⟨c, hc, rfl⟩ := mem_map.1 ht
     obtain ⟨q, hq⟩ := Option.isSome_iff_exists.1 (hMg c hc)
-    rw [Fin.castAddEmb_apply, menuPT_castAdd, menuSlot_castAdd, hq]
-    exact Pr.quality_tSlotPT hq
+    rw [Fin.castAddEmb_apply, menuPT_castAdd, menuSlot_castAdd]
+    exact Pr.quality_tSlotPT hZT hq
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in

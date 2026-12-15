@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.HGPSingleShotCliffordTComposite
+import FTQCLean.FT.HGPSingleShotCliffordTSlotTowers
 import FTQCLean.FT.HGPSingleShotGallagerProtocol
 import FTQCLean.FT.HGPSingleShotOverheadCount
 
@@ -14,7 +14,7 @@ Gottesman (`arXiv:1310.2984v3`, Theorem 1, lines 139–154) asserts that for eve
 sequential circuit on `k` logical qubits has a fault-tolerant simulation on at most `η k / R`
 physical qubits whose output law is within `ε` of the output law of the circuit.
 `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_compositeLaw`
-(`FTQCLean/FT/HGPSingleShotCliffordTComposite.lean`) compares the law of the composite circuit
+(`FTQCLean/FT/HGPSingleShotCliffordTSlotTowers.lean`) compares the law of the composite circuit
 with its towers (`SingleShotBlocks.Phys.Spec.towerLawM`) with the output law of a logical
 Clifford+T circuit, indexed by a tower parameter `W`. This file states the same comparison in the
 forms of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicTower`: indexed by the
@@ -106,7 +106,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
           16 * Ct.length + 2 + Np ≤ k ^ βt →
           let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Ct
           let alt := F.ttAlt m (by omega) Ct
-          let Zt := Pr.tSlotPT (ttTQubit (by omega) Ct Np)
+          let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Ct Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
@@ -131,7 +131,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
             (∀ Ψ s' s'' tc, ∑ S, κN Ψ s' (S, tc) = ∑ S, κN Ψ s'' (S, tc)) →
             IsProbDist
               ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-                (Pr.menuOuts alt (ttTQubit (by omega) Ct Np))
+                (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) Pr.magicTowers
+                  Pr.magicOuts)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -148,7 +149,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
             tvDist
               (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-                  (Pr.menuOuts alt (ttTQubit (by omega) Ct Np))
+                  (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) Pr.magicTowers
+                    Pr.magicOuts)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -176,7 +178,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, hb⟩ := h3 inp Ct hbud
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, fun p hp d w hw κN hκ0 hκ1 hκT => ?_⟩
   obtain ⟨hP, κP, hκP0, hκP1, heq⟩ := F.isProbDist_towerLawM_and_eq_physAdaptLawM s hs _ βt W m
-    B hNp hB inp Ct d w hw κN hκ0 hκ1 hκT
+    B hNp hB inp Ct _ _ Pr.delivers_magicOuts d w hw κN hκ0 hκ1 hκT
   exact ⟨hP, heq ▸ hb p hp d w hw κP hκP0 hκP1⟩
 
 -- The location spaces are nested sums of products.
@@ -214,7 +216,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
           let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
             (fun _ _ => false) Cc
           let alt := F.ttAlt m (by omega) Cc
-          let Zt := Pr.tSlotPT (ttTQubit (by omega) Cc Np)
+          let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Cc Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
@@ -242,7 +244,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
             (∀ Ψ s' s'' tc, ∑ S, κN Ψ s' (S, tc) = ∑ S, κN Ψ s'' (S, tc)) →
             IsProbDist
               ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-                (Pr.menuOuts alt (ttTQubit (by omega) Cc Np))
+                (Pr.menuOuts alt (ttTQubit (by omega) Cc Np) Pr.magicTowers
+                  Pr.magicOuts)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -259,7 +262,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
             tvDist
               (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-                  (Pr.menuOuts alt (ttTQubit (by omega) Cc Np))
+                  (Pr.menuOuts alt (ttTQubit (by omega) Cc Np) Pr.magicTowers
+                    Pr.magicOuts)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -283,7 +287,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, hb⟩ := h3 e inp bas Ct hbud
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, fun p hp d hZ w hw κN hκ0 hκ1 hκT => ?_⟩
   obtain ⟨hP, κP, hκP0, hκP1, heq⟩ := F.isProbDist_towerLawM_and_eq_physAdaptLawM s hs _ βt W m
-    B hNp hB _ Cc d w hw κN hκ0 hκ1 hκT
+    B hNp hB _ Cc _ _ Pr.delivers_magicOuts d w hw κN hκ0 hκ1 hκT
   exact ⟨hP, heq ▸ hb p hp d hZ w hw κP hκP0 hκP1⟩
 
 end SingleShotCSSFamily
@@ -329,7 +333,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
           16 * Ct.length + 2 + Np ≤ k ^ βt →
           let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB inp Ct
           let alt := F.ttAlt m (by omega) Ct
-          let Zt := Pr.tSlotPT (ttTQubit (by omega) Ct Np)
+          let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Ct Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
@@ -356,7 +360,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
             (∀ Ψ s' s'' tc, ∑ S, κN Ψ s' (S, tc) = ∑ S, κN Ψ s'' (S, tc)) →
             IsProbDist
               ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-                (Pr.menuOuts alt (ttTQubit (by omega) Ct Np))
+                (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) Pr.magicTowers
+                  Pr.magicOuts)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -373,7 +378,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
             tvDist
               (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-                  (Pr.menuOuts alt (ttTQubit (by omega) Ct Np))
+                  (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) Pr.magicTowers
+                    Pr.magicOuts)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -432,7 +438,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
           16 * Ct.length + 2 + Np ≤ k ^ βt →
           let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp hB inp Ct
           let alt := F.ttAlt m (by omega) Ct
-          let Zt := Pr.tSlotPT (ttTQubit (by omega) Ct Np)
+          let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Ct Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
@@ -459,7 +465,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
             (∀ Ψ s' s'' tc, ∑ S, κN Ψ s' (S, tc) = ∑ S, κN Ψ s'' (S, tc)) →
             IsProbDist
               ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-                (Pr.menuOuts alt (ttTQubit (by omega) Ct Np))
+                (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) Pr.magicTowers
+                  Pr.magicOuts)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -476,7 +483,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
             tvDist
               (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-                  (Pr.menuOuts alt (ttTQubit (by omega) Ct Np))
+                  (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) Pr.magicTowers
+                    Pr.magicOuts)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -539,7 +547,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCar
           let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB
             (fun _ _ => false) Cc
           let alt := F.ttAlt m (by omega) Cc
-          let Zt := Pr.tSlotPT (ttTQubit (by omega) Cc Np)
+          let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Cc Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
@@ -568,7 +576,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCar
             (∀ Ψ s' s'' tc, ∑ S, κN Ψ s' (S, tc) = ∑ S, κN Ψ s'' (S, tc)) →
             IsProbDist
               ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-                (Pr.menuOuts alt (ttTQubit (by omega) Cc Np))
+                (Pr.menuOuts alt (ttTQubit (by omega) Cc Np) Pr.magicTowers
+                  Pr.magicOuts)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -585,7 +594,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCar
             tvDist
               (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-                  (Pr.menuOuts alt (ttTQubit (by omega) Cc Np))
+                  (Pr.menuOuts alt (ttTQubit (by omega) Cc Np) Pr.magicTowers
+                    Pr.magicOuts)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -647,7 +657,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
           let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp hB
             (fun _ _ => false) Cc
           let alt := F.ttAlt m (by omega) Cc
-          let Zt := Pr.tSlotPT (ttTQubit (by omega) Cc Np)
+          let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Cc Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
@@ -676,7 +686,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
             (∀ Ψ s' s'' tc, ∑ S, κN Ψ s' (S, tc) = ∑ S, κN Ψ s'' (S, tc)) →
             IsProbDist
               ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-                (Pr.menuOuts alt (ttTQubit (by omega) Cc Np))
+                (Pr.menuOuts alt (ttTQubit (by omega) Cc Np) Pr.magicTowers
+                  Pr.magicOuts)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
                   (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                   ((logRead (F.H m)).prod (logReadZ (F.H m)))
@@ -693,7 +704,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
             tvDist
               (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM (Pr.menuPT alt Zt)
-                  (Pr.menuOuts alt (ttTQubit (by omega) Cc Np))
+                  (Pr.menuOuts alt (ttTQubit (by omega) Cc Np) Pr.magicTowers
+                    Pr.magicOuts)
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).branchCtrl
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m)))

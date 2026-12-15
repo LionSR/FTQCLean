@@ -486,7 +486,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
           let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
             (fun _ _ => false) Cc
           let alt := F.ttAlt m (by omega) Cc
-          let Zt := Pr.tSlotPT (ttTQubit (by omega) Cc Np)
+          let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Cc Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
