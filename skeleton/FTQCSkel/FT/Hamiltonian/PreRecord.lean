@@ -54,18 +54,59 @@ noncomputable def pall (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (T : Set
 def pinl {C : Type} (P : List (L × CSSTower.Op Q)) : List ((L ⊕ C) × CSSTower.Op Q) :=
   P.map fun x => (Sum.inl x.1, x.2)
 
--- SKEL unit=g15.ap_record size=S route=flatMap_congr per step: filter of pall ++ pinl at j
+/-- The prewaits of the step `j` have the time step `j`. -/
+theorem ptime_of_mem_pwaits {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} {T : Set Q} {j : ℕ}
+    {e : (L ⊕ PCell P τ T) × CSSTower.Op Q} (he : e ∈ pwaits P τ T j) :
+    ptime P τ T e.1 = j :=
+  ptime_of_mem_player (List.mem_append_left _ he)
+
+/-- The prewaits: a plain wait on every prewait cell. -/
+theorem mem_pall {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} {T : Set Q}
+    {e : (L ⊕ PCell P τ T) × CSSTower.Op Q} :
+    e ∈ pall P τ T ↔ ∃ c : PCell P τ T, e = (Sum.inr c, CSSTower.Op.wait c.val.2) := by
+  simp only [pall, pwaits, List.mem_flatMap, List.mem_range, List.mem_map, List.mem_filter,
+    Finset.mem_toList, Finset.mem_univ, true_and, decide_eq_true_eq]
+  constructor
+  · rintro ⟨j, -, c, -, rfl⟩
+    exact ⟨c, rfl⟩
+  · rintro ⟨c, rfl⟩
+    exact ⟨c.val.1, c.val.1.isLt, c, rfl, rfl⟩
+
 /-- **The program with its prewaits is the program after all the prewaits, sorted by the time
 steps.** -/
 theorem pprog_eq_sortP (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (T : Set Q) :
     pprog P τ T = sortP (ptime P τ T) (wsteps τ) (pall P τ T ++ pinl P) := by
-  sorry
+  rw [pprog, sortP]
+  refine List.flatMap_congr fun j hj => ?_
+  have hnil : ∀ i, i ≠ j → (pwaits P τ T i).filter (fun y => ptime P τ T y.1 = j) = [] :=
+    fun i hij => List.filter_eq_nil_iff.mpr fun e he => by simp [ptime_of_mem_pwaits he, hij]
+  obtain ⟨R1, R2, hR⟩ := List.append_of_mem hj
+  have hlt := List.pairwise_lt_range (n := wsteps τ)
+  rw [hR, List.pairwise_append, List.pairwise_cons] at hlt
+  rw [List.filter_append, pall, List.filter_flatMap, hR, List.flatMap_append, List.flatMap_cons,
+    List.flatMap_eq_nil_iff.mpr fun i hi => hnil i (by
+      have := hlt.2.2 i hi j List.mem_cons_self; omega),
+    List.flatMap_eq_nil_iff.mpr fun i hi => hnil i (by have := hlt.2.1.1 i hi; omega),
+    List.filter_eq_self.mpr fun e he => by simp [ptime_of_mem_pwaits he]]
+  simp only [player, pinl, List.filter_map, Function.comp_def, ptime_inl, List.nil_append,
+    List.append_nil]
+  rfl
 
--- SKEL unit=g15.ap_record size=S route=pairwise_append; a prewait on q precedes every location on q
 /-- The time steps are a schedule of the program after all the prewaits. -/
 theorem isSched_pall_append {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} (hτ : IsSched P τ)
     (T : Set Q) : IsSched (pall P τ T ++ pinl P) (ptime P τ T) := by
-  sorry
+  rw [IsSched, List.pairwise_append]
+  refine ⟨?_, List.pairwise_map.mpr hτ, fun x hx y hy hd => ?_⟩
+  · rw [pall, List.pairwise_flatMap]
+    refine ⟨fun j _ => ((pairwise_disjoint_player hτ T j).sublist
+      (List.sublist_append_left _ _)).imp fun h h' => absurd h h', ?_⟩
+    refine List.pairwise_lt_range.imp fun {i j} hij x hx y hy _ => ?_
+    rw [ptime_of_mem_pwaits hx, ptime_of_mem_pwaits hy]
+    exact hij
+  · obtain ⟨c, rfl⟩ := mem_pall.mp hx
+    obtain ⟨y, hyP, rfl⟩ := List.mem_map.mp hy
+    simp only [opSupp, Finset.disjoint_singleton_left, not_not] at hd
+    exact c.property.2 y hyP hd
 
 omit [Fintype L] in
 /-- **The Heisenberg evolution along relabelled locations** is the evolution along the
@@ -81,7 +122,6 @@ theorem sback_pinl {C : Type} (β had ph dg a : L ⊕ C → Bool) (G : L ⊕ C �
     simp only [pinl, List.map_cons, sback_cons] at ih ⊢
     rw [ih]
 
--- SKEL unit=g15.ap_record size=S route=induction on the steps; sstep_plainWait with eterm = 0
 /-- **The prewaits leave an operator trivial on their qubits unchanged**: plain waits with any
 Pauli faults pass an evolved Pauli operator that acts trivially on their qubits, with no sign. -/
 theorem sback_pall (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (T : Set Q)
@@ -90,7 +130,21 @@ theorem sback_pall (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (T : Set Q)
     (ha : ∀ c, a (.inr c) = false) (G : L ⊕ PCell P τ T → Fault) (w : PV Q)
     (hw : ∀ q ∉ T, w.2.1 q = false ∧ w.2.2 q = false) :
     sback β had ph dg a G (pall P τ T) (some w) = some w := by
-  sorry
+  suffices h : ∀ l : List ((L ⊕ PCell P τ T) × CSSTower.Op Q), (∀ e ∈ l, e ∈ pall P τ T) →
+      sback β had ph dg a G l (some w) = some w from h _ fun _ he => he
+  intro l hl
+  induction l with
+  | nil => rfl
+  | cons e l ih =>
+    rw [sback_cons, ih fun e' he' => hl e' (List.mem_cons_of_mem _ he'), Option.bind_some]
+    obtain ⟨c, rfl⟩ := mem_pall.mp (hl e List.mem_cons_self)
+    dsimp only
+    rw [hβ, hh, hp, ha, sstep_wait_false]
+    obtain ⟨h1, h2⟩ := hw c.val.2 c.property.1
+    have e : wsgn c.val.2 (G (.inr c)) w = wsgn c.val.2 (G (.inr c)) (0, 0, 0) :=
+      wsgn_congr _ h1 h2
+    rw [e]
+    simp [wsgn, fsgn, addPh, sgn4]
 
 end Prog
 
