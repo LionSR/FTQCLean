@@ -21,13 +21,16 @@ A round of single-shot error correction has `s S₀` time steps: the blocks are 
 of `s` at a time, each slot taking `S₀` steps (`SingleShotSpace.ancTimeline`). A *protocol step*
 is `P` rounds, `P S₀ s` time steps. The protocol has `Nt + 1` protocol steps:
 
-* in protocol step `k < Nt` the Steane tower of the ancilla pair of gate `k` runs, its locations
-  one per time step in the order of the circuit from the start time `k P s S₀`
-  (`SingleShotSpace.windowLayout`), all its qubits alive during the window
-  `[k P s S₀, k P s S₀ + L - 1]` (`SingleShotSpace.windowTimeline`), where `L` bounds the number
-  of locations of a tower; the windows are pairwise disjoint once `L ≤ P s S₀`
-  (`SingleShotSpace.pairwise_towerWindow`), and the timeline serves the layout whenever the
-  windows of a family of towers are pairwise disjoint (`SingleShotSpace.windowLayout_serves`);
+* in protocol step `k < Nt` the Steane tower of the ancilla pair of gate `k` runs on its
+  schedule (`Steane.towerSched`, here sequential: one location per time step in the order of the
+  circuit) from the start time `k P s S₀` (`SingleShotSpace.windowLayout`), all its qubits alive
+  during the window `[k P s S₀, k P s S₀ + L - 1]` (`SingleShotSpace.windowTimeline`), where `L`
+  bounds the depth of the schedule of a tower; the windows are pairwise disjoint once
+  `L ≤ P s S₀` (`SingleShotSpace.pairwise_towerWindow`), and the timeline serves the layout
+  whenever the windows of a family of towers are pairwise disjoint
+  (`SingleShotSpace.windowLayout_serves`). The window may be longer than the depth of the
+  schedule: between the end of the schedule and the injection of the pair the output qubits of
+  a tower have no locations;
 * gate `k` of the chain occupies protocol step `k + 1`: its pair is injected at the start of that
   step, after the tower has finished. Protocol step `0` is a prelude of memory rounds during which
   the first tower runs.
@@ -71,8 +74,10 @@ With `P = telePeriod (2 L) (s S₀)` (`SingleShotCSSFamily.staggered_overhead_te
   remaining.
 
 **Scope restriction (sequential towers and gates; prelude; locations as counted; gate steps
-without time):** the towers run one after the other, one location per time step (no parallelism
-inside a tower, no parallel logical gates, Section 8); the counted protocol has a prelude step of
+without time):** the towers run one after the other, each on its schedule `Steane.towerSched`,
+which is sequential, one location per time step (no parallelism inside a tower, no parallel
+logical gates, Section 8); between the end of the schedule of a tower and the injection of its
+pair its output qubits have no locations; the counted protocol has a prelude step of
 memory rounds before the chain, which the failure bound of the chain does not cover (the blocks
 are taken as they are at the start of the chain); the gate step between rounds is counted as one
 location per data qubit but given no time step of its own, as in
@@ -94,7 +99,7 @@ explicit bounds of the shape of the source's claim, not the source's `O(·)` exp
 * `SingleShotSpace.pairwise_towerWindow`, `SingleShotSpace.windowLayout_serves`,
   `SingleShotSpace.death_teleTimeline_le`, `SingleShotSpace.card_le_width_protocolTimeline`.
 * `SingleShotSpace.towerBudget_mono`, `SingleShotSpace.card_tower_le_towerBudget`,
-  `SingleShotSpace.towerBudget_le`.
+  `SingleShotSpace.depth_towerSched_le_towerBudget`, `SingleShotSpace.towerBudget_le`.
 * `SingleShotCSSFamily.staggered_overhead_tele_css_count`.
 -/
 
@@ -178,47 +183,45 @@ theorem pairwise_towerWindow {Pt L Nt : ℕ} (hPt : 0 < Pt) (hL : L ≤ Pt) :
 
 variable {Out : Type} {Nt : ℕ}
 
-/-- **The sequential schedule of towers from given start times**: location `j` of tower `k` acts
-on the qubits of its operation at the time step `st k + i`, `i` the position of `j` in the time
-order of the tower. -/
-def windowLayout {ι : Type*} (st : ι → ℕ) (X : ι → Circ Out) :
+/-- **The towers on their schedules from given start times**: location `j` of tower `k` acts on
+the qubits of its operation at the time step `st k + t`, `t` the time step of `j` in the schedule
+`σ k` of the tower (Gottesman `arXiv:1310.2984v3`, l.95: every location takes one time step).
+Each tower runs on its own schedule inside its window. The window may be longer than the depth of
+the schedule; between the end of the schedule of a tower and the use of its output qubits there
+are no locations, a convention of this layout. The sequential clock, one location per time step
+in the order of the tower, is the instance `σ k = Frag.Sched.seq _`. -/
+def windowLayout {ι : Type*} (st : ι → ℕ) (X : ι → Circ Out) (σ : ∀ k, (X k).frag.Sched) :
     CircuitLayout (Σ k, (X k).Loc) (Σ k, (X k).Q) where
   qubits l := ((X l.1).frag.op l.2).support.map (Function.Embedding.sigmaMk l.1)
-  time l := st l.1 + (X l.1).frag.order.idxOf l.2
+  time l := st l.1 + (σ l.1).time l.2
 
-/-- **Window timelines serve the sequential schedule** when every tower has at most `L`
-locations and the windows `[st k, st k + L - 1]` of distinct towers are disjoint: every location
-acts on qubits alive at its time step, and no two locations share a time step. -/
+/-- **Window timelines serve the towers on their schedules** when every schedule has depth at
+most `L` and the windows `[st k, st k + L - 1]` of distinct towers are disjoint: every location
+acts on qubits alive at its time step, and two distinct locations at one time step act on
+disjoint qubits (`Frag.Sched.disjoint_of_time_eq`). For the sequential schedules the depth
+hypothesis follows from `|Loc| ≤ L` (`Frag.Sched.depth_seq_le`). -/
 theorem windowLayout_serves {ι : Type*} {L : ℕ} (st : ι → ℕ) (X : ι → Circ Out)
-    (hL : ∀ k, Fintype.card (X k).Loc ≤ L)
+    (σ : ∀ k, (X k).frag.Sched) (hL : ∀ k, (σ k).depth ≤ L)
     (hdisj : Pairwise fun k l => st k + (L - 1) < st l ∨ st l + (L - 1) < st k) :
-    (Timeline.sigma fun k => windowTimeline (st k) L (X k).Q).Serves (windowLayout st X) where
+    (Timeline.sigma fun k => windowTimeline (st k) L (X k).Q).Serves (windowLayout st X σ) where
   alive := by
     rintro ⟨k, j⟩ q hq
     obtain ⟨q', -, rfl⟩ := Finset.mem_map.1 hq
-    have h1 := List.idxOf_lt_length_of_mem ((X k).frag.mem_order j)
-    have h2 := (X k).frag.nodup.length_le_card
-    have h3 : Fintype.card (X k).frag.Loc ≤ L := hL k
+    have h1 := (σ k).time_lt_depth j
+    have h3 := hL k
     simp only [Timeline.sigma, windowTimeline, windowLayout, Function.Embedding.sigmaMk_apply]
     omega
   disjoint := by
     rintro ⟨k, j⟩ ⟨k', j'⟩ hne ht
-    exfalso
-    apply hne
-    have hi : ∀ (k : ι) (j : (X k).Loc), (X k).frag.order.idxOf j < L := fun k j => by
-      have h1 := List.idxOf_lt_length_of_mem ((X k).frag.mem_order j)
-      have h2 := (X k).frag.nodup.length_le_card
-      have h3 : Fintype.card (X k).frag.Loc ≤ L := hL k
-      omega
-    simp only [windowLayout] at ht
-    have hj := hi k j
-    have hj' := hi k' j'
+    simp only [windowLayout] at ht ⊢
+    have hj := ((σ k).time_lt_depth j).trans_le (hL k)
+    have hj' := ((σ k').time_lt_depth j').trans_le (hL k')
     obtain rfl : k = k' := by
       by_contra hkk
       rcases hdisj hkk with h | h <;> omega
-    have hidx : (X k).frag.order.idxOf j = (X k).frag.order.idxOf j' := by omega
-    rw [List.idxOf_inj ((X k).frag.mem_order j)] at hidx
-    rw [hidx]
+    have hjj : j ≠ j' := fun h => hne (h ▸ rfl)
+    rw [Finset.disjoint_map]
+    exact Frag.Sched.disjoint_of_time_eq (σ := σ k) hjj (by omega)
 
 /-- **The timeline of the counted protocol**: `Nt + 1` protocol steps of `P` rounds of `s S₀`
 time steps, the data qubits alive throughout, the syndrome ancillas of the staggered extraction,
@@ -326,6 +329,18 @@ theorem card_tower_le_towerBudget {Out Qp : Type} [Fintype Qp] [DecidableEq Qp]
   have hg := Steane.towerGrowthLog_add_four_le_pairBudgetExp
   exact Nat.mul_le_mul h (Nat.pow_le_pow_right (by omega) (by omega))
 
+/-- **The depth of the schedule of the Steane tower of a pair ancilla** prepared by a circuit fit
+for a tower, at level `towerLevel βt W`, is at most the tower budget of every exponent
+`e ≥ pairBudgetExp`: the schedule `Steane.towerSched` is sequential, so its depth is at most the
+number of locations (`Frag.Sched.depth_seq_le`, `card_tower_le_towerBudget`). -/
+theorem depth_towerSched_le_towerBudget {Out Qp : Type} [Fintype Qp] [DecidableEq Qp]
+    {X : OutCirc Out (Qp ⊕ Qp)} (hX : X.IsTowerPrep) (βt W : ℕ) {e : ℕ}
+    (he : Steane.pairBudgetExp ≤ e) :
+    (Steane.towerSched X (towerLevel βt W)).depth ≤ towerBudget e (Fintype.card Qp) βt W := by
+  rw [Steane.towerSched]
+  exact (Frag.Sched.depth_seq_le _).trans
+    ((Nat.le_add_left _ _).trans (card_tower_le_towerBudget hX βt W he))
+
 /-- `2 ((βt + 1) ⌈log₂ W⌉ + 1) ≤ 4 (βt + 1) (⌊log₂ W⌋ + 1)`. -/
 theorem two_mul_clog_add_one_le (βt W : ℕ) :
     2 * ((βt + 1) * Nat.clog 2 W + 1) ≤ 4 * (βt + 1) * (Nat.log 2 W + 1) := by
@@ -358,7 +373,7 @@ namespace SingleShotCSSFamily
 
 open SingleShotCSS SingleShotCirc HGPSSF FTQCLean ExtractionSchedule SingleShotSpace
 open FTQCLean.Tower (OutCirc towerLevel Circ)
-open FTQCLean.Tower.Steane (tower pairThreshold badConst pairBudgetExp
+open FTQCLean.Tower.Steane (tower towerSched pairThreshold badConst pairBudgetExp
   towerGrowthLog_add_four_le_pairBudgetExp)
 
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
@@ -398,7 +413,8 @@ locations:
 * for every number `Nt` of gates and all pair ancillas prepared by circuits `X k` fit for a tower
   (`OutCirc.IsTowerPrep`) in their Steane towers of level `towerLevel βt W`: the towers, run one
   after the other in the windows `[k P s S₀, k P s S₀ + L - 1]` of `windowTimeline` (one per
-  protocol step), have their locations on the clock served by their timelines
+  protocol step), each on its schedule `Steane.towerSched` (depth at most `L`,
+  `depth_towerSched_le_towerBudget`), have their locations on the clock served by their timelines
   (`windowLayout_serves`); the protocol timeline of `Nt + 1` protocol steps with these windows has
   width at most `η / R · W` at every horizon (the window hypotheses of
   `staggered_overhead_tower_noise` are discharged); every qubit dies by the time step
@@ -443,7 +459,8 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
             (windowLayout (fun k : Fin Nt => k *
               (telePeriod (2 * towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) *
                 (s * S₀)))
-              fun k => (tower (X k) (towerLevel βt W)).circ) ∧
+              (fun k => (tower (X k) (towerLevel βt W)).circ)
+              fun k => towerSched (X k) (towerLevel βt W)) ∧
           (∀ D', (((teleTimeline (Fin B × Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) Nt
               (telePeriod (2 * towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀)) S₀ s
               (towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W) (modSlot hs B)
@@ -536,7 +553,8 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
       _ ≤ 2 * (c * X) + 4 * M * X :=
           Nat.add_le_add (Nat.mul_le_mul_left 2 hLc) (Nat.le_mul_of_pos_right _ hX1)
       _ = (2 * c + 4 * s * S₀) * X := by rw [hMdef]; ring
-  · exact windowLayout_serves _ _ (fun k => hLoc (hY k)) (pairwise_towerWindow hPM0 hLP)
+  · exact windowLayout_serves _ _ _
+      (fun k => depth_towerSched_le_towerBudget (hY k) βt W he) (pairwise_towerWindow hPM0 hLP)
   · exact hwidth _ _ D' Y hY _ (a := fun k => k * (P * M)) (b := fun k => k * (P * M) + (L - 1))
       (fun _ _ => ⟨le_rfl, le_rfl⟩) (pairwise_towerWindow hPM0 hLP)
   · exact death_teleTimeline_le _ _ _ _ hLP x

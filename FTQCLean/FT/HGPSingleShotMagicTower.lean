@@ -52,6 +52,8 @@ have zero syndrome on both blocks (`halves_of_mem_magicSp`).
 * `FTQCLean.Tower.card_choiPrep_loc_le`, `FTQCLean.Tower.card_magicPT_le`,
   `FTQCLean.Tower.card_magicPT_le_towerBudget`: the size of the preparation of the Choi state and
   of the tower, within the tower budget of a Steane tower of a pair ancilla.
+* `FTQCLean.Tower.depth_magicPT_le_towerBudget`: the depth of the schedule of the tower, within
+  the same budget.
 -/
 
 open Finset Matrix SmallSetFlip CircuitMemory CSSTower CSSInput PhaseTeleport
@@ -437,6 +439,16 @@ theorem card_magicPT_le_towerBudget (βt W : ℕ) {e : ℕ} (he : pairBudgetExp 
     _ = (2 * (2 * N + 1) + (2 * N + 1) ^ 2 + 6) * Y := by ring
     _ ≤ 16 * (N + 1) ^ 2 * Y := Nat.mul_le_mul_right _ h
     _ ≤ 16 * (N + 1) ^ 2 * X ^ (pairBudgetExp - 4) := Nat.mul_le_mul_left _ hXY
+
+open SingleShotSpace in
+/-- **The schedule of the tower of an encoded `T` pair has depth within the tower budget**: at the
+level `towerLevel βt W` its schedule, the sequential one, has depth at most
+`towerBudget e |Q| βt W` for every exponent `e ≥ pairBudgetExp` (`Frag.Sched.depth_seq_le`,
+`card_magicPT_le_towerBudget`). -/
+theorem depth_magicPT_le_towerBudget (βt W : ℕ) {e : ℕ} (he : pairBudgetExp ≤ e) :
+    (magicPT C q (towerLevel βt W)).sched.depth ≤ towerBudget e (Fintype.card Q) βt W :=
+  (Frag.Sched.depth_seq_le _).trans
+    ((Nat.le_add_left _ _).trans (card_magicPT_le_towerBudget C q βt W he))
 
 end MagicSize
 

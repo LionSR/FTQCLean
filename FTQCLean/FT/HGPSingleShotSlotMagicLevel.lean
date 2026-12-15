@@ -35,8 +35,9 @@ of level.
 * `FTQCLean.Tower.slotSize_le_towerBudget`: the size bound
   `towerBaseSize m (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ towerGrowthLog + 2 · 15 ^ r + 3` with
   `m = 2 N + 15 ^ r` is at most the tower budget of every exponent `e ≥ slotBudgetExp`.
-* `FTQCLean.Tower.card_slotMagicPT_rm15_le`: the slot tower with the concatenated 15-bit code at
-  the level `towerLevel βt W` fits the tower budget of every exponent `e ≥ slotBudgetExp`.
+* `FTQCLean.Tower.card_slotMagicPT_rm15_le`, `FTQCLean.Tower.depth_slotMagicPT_rm15_le`: the slot
+  tower with the concatenated 15-bit code at the level `towerLevel βt W` fits the tower budget of
+  every exponent `e ≥ slotBudgetExp`, and so does the depth of its schedule.
 
 The exponent: `15 ^ r ≤ (2 ^ r) ^ 4 ≤ X ^ 4` with `X = 2 ((βt + 1) ⌈log₂ W⌉ + 1)`, so the size is
 `O((N + 1)² X ^ (towerGrowthLog + 8))`. The tower budget `16 (N + 1)² X ^ (e - 4)` charges the
@@ -207,5 +208,16 @@ theorem card_slotMagicPT_rm15_le {Q : Type} [Fintype Q] [DecidableEq Q] (C : CSS
   refine (card_slotMagicPT_le C q _ βt W).trans ?_
   rw [card_rm15Slot_pow]
   exact slotSize_le_towerBudget _ βt W he
+
+/-- **The schedule of the slot tower with the concatenated 15-bit code has depth within the tower
+budget**: at the level `r = towerLevel βt W` its schedule, the sequential one, has depth at most
+`towerBudget e |Q| βt W` for every exponent `e ≥ slotBudgetExp` (`Frag.Sched.depth_seq_le`,
+`card_slotMagicPT_rm15_le`). -/
+theorem depth_slotMagicPT_rm15_le {Q : Type} [Fintype Q] [DecidableEq Q] (C : CSSCode Q)
+    (q : cssLogPiv C) (βt W : ℕ) {e : ℕ} (he : slotBudgetExp ≤ e) :
+    (slotMagicPT C q (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)).sched.depth ≤
+      towerBudget e (Fintype.card Q) βt W :=
+  (Frag.Sched.depth_seq_le _).trans
+    ((Nat.le_add_left _ _).trans (card_slotMagicPT_rm15_le C q βt W he))
 
 end FTQCLean.Tower

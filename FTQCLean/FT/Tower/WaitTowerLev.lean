@@ -362,12 +362,6 @@ theorem prepares_levW (H : G.IsLogical) (hUl : U.IsLogicalDecoding H trX trZ)
 
 /-! ### Sizes and depth -/
 
-/-- The sequential schedule has depth at most the number of locations. -/
-private theorem depth_seq_le {Q : Type} [DecidableEq Q] (P : Frag Q) :
-    (Frag.Sched.seq P).depth ≤ Fintype.card P.Loc := by
-  refine Finset.sup_le fun l _ => Nat.succ_le_of_lt ((P.step l).isLt.trans_le ?_)
-  exact P.length_flat ▸ P.nodup.length_le_card
-
 omit [DecidableEq O] in
 /-- **The locations of the base completed with waits**: at most `|Q| |Loc| + |Loc|`, since the
 sequential schedule has depth at most `|Loc|` and every idle slot is a pair of a qubit and a time
@@ -376,7 +370,7 @@ theorem card_wcBase_loc_le (X : OutCirc Out O) :
     Fintype.card (wcBase X).circ.Loc ≤
       Fintype.card X.circ.Q * Fintype.card X.circ.Loc + Fintype.card X.circ.Loc := by
   set σ := Frag.Sched.seq X.circ.frag
-  have hd : σ.depth ≤ Fintype.card X.circ.Loc := depth_seq_le X.circ.frag
+  have hd : σ.depth ≤ Fintype.card X.circ.Loc := Frag.Sched.depth_seq_le X.circ.frag
   have hW : Fintype.card (σ.Wait (univ.map X.out)) ≤
       Fintype.card X.circ.Q * Fintype.card X.circ.Loc := by
     rw [Fintype.card_coe]
@@ -457,7 +451,7 @@ theorem depth_schedW_le (X : OutCirc Out O) (n : ℕ) :
     have h : (U.schedW t trX trZ D hD X 0).depth = (Frag.Sched.seq X.circ.frag).depth :=
       (Frag.Sched.seq X.circ.frag).depth_wcSched _
     rw [h, pow_zero, one_mul]
-    exact (depth_seq_le X.circ.frag).trans (Nat.le_succ _)
+    exact (Frag.Sched.depth_seq_le X.circ.frag).trans (Nat.le_succ _)
   | succ n ih =>
     have h : (U.schedW t trX trZ D hD X (n + 1)).depth =
         ((U.schedW t trX trZ D hD X n).step U D hD).depth :=

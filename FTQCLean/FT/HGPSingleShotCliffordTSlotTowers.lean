@@ -21,11 +21,11 @@ This file states the end theorem for the law of the composite circuit
 failure bound `φ`, whose bad families obey the enumerator bound of the Steane towers, and whose
 outputs deliver the encoded pairs with the residuals of the towers
 (`FTQCLean.Tower.PairTower.Delivers`). The bound is `ε` plus the
-number of `T` gates times `φ p`. For every family whose towers fit the tower budget, the clock of
-the menu of towers has at most `η W / R` qubits alive at every time step, the towers included
-(`SingleShotCSS.CSSProtocol.menu_width_le_tSlotPT`; the qubit count of the source, line 150 and
-eq. (totalqubits), line 627). The theorem with the towers `magicPT`, whose raw magic state is
-supplied exactly, is an instance.
+number of `T` gates times `φ p`. For every family whose towers fit the tower budget, with
+schedules of depth within it, the clock of the menu of towers has at most `η W / R` qubits alive
+at every time step, the towers included (`SingleShotCSS.CSSProtocol.menu_width_le_tSlotPT`; the
+qubit count of the source, line 150 and eq. (totalqubits), line 627). The theorem with the towers
+`magicPT`, whose raw magic state is supplied exactly, is an instance.
 
 ## Main statements
 
@@ -107,10 +107,10 @@ unconditional statements are its instances, such as
 `FTQCLean/FT/HGPSingleShotCliffordTTower.lean` other than those of the towers `magicPT` apply: all
 menu towers run, both candidate towers of every gate slot are on the noise, the choices take no
 time, and the adversary never sees the quantum state. For every family whose towers fit the tower
-budget `towerBudget eT`, the menu satisfies `MenuGuarantee`, and at every time step of its clock
-`menuTimeline` at most `η W / R` qubits are alive, the towers included
-(`CSSProtocol.menu_width_le_tSlotPT`; line 150 and eq. (totalqubits), line 627). Documented in
-`docs/paper-gaps/gottesman_unencoding.tex`. The proof is
+budget `towerBudget eT`, with schedules of depth within it, the menu satisfies `MenuGuarantee`,
+and at every time step of its clock `menuTimeline` at most `η W / R` qubits are alive, the towers
+included (`CSSProtocol.menu_width_le_tSlotPT`; line 150 and eq. (totalqubits), line 627). Documented
+in `docs/paper-gaps/gottesman_unencoding.tex`. The proof is
 `exists_protocol_of_cliffordTCircuit_of_towerMenu` with the supply `CSSProtocol.menuSupply_tSlotPT`
 and `isProbDist_towerLawM_and_eq_physAdaptLawM`. -/
 theorem exists_protocol_of_cliffordTCircuit_of_slotTowers (F : SingleShotCSSFamily κ ι D R)
@@ -143,6 +143,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers (F : SingleShotCSSFami
           (∀ ZT : cssLogPiv (hgpEngineCode (F.H m)) → PairTower Unit (Qb (κ m) (ι m)),
             (∀ q, Fintype.card (ZT q).out.circ.Q + Fintype.card (ZT q).out.circ.Loc ≤
               towerBudget eT (Fintype.card (Qb (κ m) (ι m))) βt W) →
+            (∀ q, (ZT q).sched.depth ≤ towerBudget eT (Fintype.card (Qb (κ m) (ι m))) βt W) →
             Pr.MenuGuarantee alt (Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np))
               (C * (Nat.log 2 W + 1) ^ eT) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT) ∧
             ∀ D', ((Pr.menuTimeline alt (Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np))).width D' :
@@ -214,9 +215,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers (F : SingleShotCSSFami
     gcongr
     exact le_add_of_nonneg_right (by positivity)
   refine ⟨h1, h2, h3, h4, h5, h6.mono le_rfl hC hC', fun c => (h7 c).mono le_rfl hC hC',
-    fun ZT hZT => ⟨Pr.menuGuarantee_tSlotPT alt _ _ rfl rfl heT
-      (le_telePeriod_mul (Nat.succ_pos _)) (Nat.succ_pos _) hN hW1 hZT (Nat.le_add_left _ _)
-      h6.card_loc_le le_rfl, Pr.menu_width_le_tSlotPT h6 alt ZT _ rfl rfl heT
+    fun ZT hZT hZTd => ⟨Pr.menuGuarantee_tSlotPT alt _ _ rfl rfl heT
+      (le_telePeriod_mul (Nat.succ_pos _)) (Nat.succ_pos _) hN hW1 hZT hZTd
+      (Nat.le_add_left _ _) h6.card_loc_le le_rfl, Pr.menu_width_le_tSlotPT h6 alt ZT _ rfl rfl heT
         (le_telePeriod_mul (Nat.succ_pos _)) (Nat.succ_pos _) hZT⟩,
     fun ZT outsT failT _ θ φ hZT hE hdel p hp hθ d w hw κN hκ0 hκ1 hκT => ?_⟩
   -- the rate is nonnegative: a read-out location of the first block
@@ -364,8 +365,10 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw (F : SingleShotCSSFa
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, hM, h8⟩ := h3 Np hNp hB inp Ct hbud
   have hle := min_le_left pT Steane.pairThreshold
   exact ⟨h1, h2, h3, h4, h5, h6.of_le hle, fun c => (h7 c).of_le hle,
-    (hM Pr.magicTowers fun q => card_magicPT_le_towerBudget _ q βt W le_rfl).1,
-    (hM Pr.magicTowers fun q => card_magicPT_le_towerBudget _ q βt W le_rfl).2,
+    (hM Pr.magicTowers (fun q => card_magicPT_le_towerBudget _ q βt W le_rfl)
+      fun q => depth_magicPT_le_towerBudget _ q βt W le_rfl).1,
+    (hM Pr.magicTowers (fun q => card_magicPT_le_towerBudget _ q βt W le_rfl)
+      fun q => depth_magicPT_le_towerBudget _ q βt W le_rfl).2,
     fun p hp => h8 Pr.magicTowers Pr.magicOuts (fun q => magicFail _ q Pr.level) _ _
       Pr.quality_magicTowers
       (fun q o _ hx0 hx => (Pr.quality_magicTowers q).enumerator_bad_le o hx0 hx)

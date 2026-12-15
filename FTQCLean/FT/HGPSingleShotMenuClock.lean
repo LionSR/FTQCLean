@@ -10,8 +10,8 @@ import FTQCLean.FT.HGPSingleShotCount
 
 In the basic model of Gottesman (`arXiv:1310.2984v3`, line 95 of the source) every location
 takes one time step. The clock of `FTQCLean/FT/HGPSingleShotProtocol.lean` runs a family of
-Steane towers from given start times, its locations one per time step
-(`SingleShotSpace.clockTimeline`, `SingleShotSpace.windowLayout`). A protocol whose gate slots
+towers from given start times, each on its schedule (`SingleShotSpace.clockTimeline`,
+`SingleShotSpace.windowLayout`). A protocol whose gate slots
 choose their correction pair from a menu (`FTQCLean/FT/HGPSingleShotTowerMenu.lean`) has up to two
 candidate towers per slot: the own tower of the slot and an alternate. The source prepares "up to
 two ancilla preparations" per logical location (line 655; line 597 for the `π/8` gate) and may
@@ -35,8 +35,10 @@ ends before the next protocol step (`menuStart_add_lt`).
 **Scope restriction (sequential menu; no wait locations inside towers):** both candidate towers
 of a slot run, one after the other, before the gate of the slot, whichever of them the branch
 uses; the towers of distinct slots run in distinct protocol steps. The locations of a tower run
-one per time step, so a qubit of a tower that no location acts on at a time step has no wait
-location there and no fault; in the basic model of the source (line 95) it would have one. See
+on its schedule, which for the towers of the protocol is sequential, one location per time step,
+so a qubit of a tower that no location acts on at a time step has no wait location there and no
+fault; in the basic model of the source (line 95) it would have one. Between the end of the
+schedule of a tower and the injection of its pair its output qubits have no locations. See
 `docs/paper-gaps/gottesman_unencoding.tex`.
 
 ## Main definitions

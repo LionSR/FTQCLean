@@ -28,7 +28,8 @@ composite with the refined families is the law with the ideal families and a pus
 they need not be Pauli conjugates of the encoded pair, and their record law can be biased. The
 bound is `ε` plus the number of `T` gates times `φ p + ψ p`. As in
 `exists_protocol_of_cliffordTCircuit_of_slotTowers`, for every family whose towers fit the tower
-budget the clock of the menu has at most `η W / R` qubits alive at every time step.
+budget, with schedules of depth within it, the clock of the menu has at most `η W / R` qubits
+alive at every time step.
 
 ## Main definitions
 
@@ -209,11 +210,11 @@ gate teleported through `(I ⊗ T)|Φ⟩` and its correction through `(I ⊗ S^b
 
 In words: with the parameters, the protocol `Pr`, the alternate preparations `alt` and the
 guarantees of `exists_protocol_of_cliffordTCircuit_of_slotTowers` (for every family that fits the
-tower budget, the resource bounds `MenuGuarantee` of the towers of the menu and the bound
-`η W / R` on the number of qubits alive at every time step of the clock of the menu, Theorem 1,
-line 150, eq. (totalqubits), line 627), the following holds for every family `ZT` of towers,
-`ZT q` a tower of the encoded pair `(I ⊗ T_q)|Φ⟩` of the logical qubit `q`, with outputs
-`outsT q` and intermediate families `outs₀ q`, such that
+tower budget, with schedules of depth within it, the resource bounds `MenuGuarantee` of the towers
+of the menu and the bound `η W / R` on the number of qubits alive at every time step of the clock
+of the menu, Theorem 1, line 150, eq. (totalqubits), line 627), the following holds for every family
+`ZT` of towers, `ZT q` a tower of the encoded pair `(I ⊗ T_q)|Φ⟩` of the logical qubit `q`, with
+outputs `outsT q` and intermediate families `outs₀ q`, such that
 
 * every `ZT q` has the quality (`PairTower.Quality`) modulo `magicSp` of `q`, with a failure event
   `failT q`, threshold `θ`, constant `badConst` and failure bound `φ`;
@@ -277,6 +278,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo (F : SingleShotCS
           (∀ ZT : cssLogPiv (hgpEngineCode (F.H m)) → PairTower Unit (Qb (κ m) (ι m)),
             (∀ q, Fintype.card (ZT q).out.circ.Q + Fintype.card (ZT q).out.circ.Loc ≤
               towerBudget eT (Fintype.card (Qb (κ m) (ι m))) βt W) →
+            (∀ q, (ZT q).sched.depth ≤ towerBudget eT (Fintype.card (Qb (κ m) (ι m))) βt W) →
             Pr.MenuGuarantee alt (Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np))
               (C * (Nat.log 2 W + 1) ^ eT) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT) ∧
             ∀ D', ((Pr.menuTimeline alt (Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np))).width D' :

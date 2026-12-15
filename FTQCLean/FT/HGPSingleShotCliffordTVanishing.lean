@@ -211,7 +211,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure (F : SingleShotCSSFam
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, hM, h8⟩ := h3 Np hNp hB inp Ct hbud
   have hle := min_le_left pT (min Steane.pairThreshold slotThreshold)
   have hεε : ε / 2 ≤ ε := half_le_self hε.le
-  have hMZ := hM ZT fun q => card_slotMagicPT_rm15_le _ q βt W le_rfl
+  have hMZ := hM ZT (fun q => card_slotMagicPT_rm15_le _ q βt W le_rfl)
+    fun q => depth_slotMagicPT_rm15_le _ q βt W le_rfl
   refine ⟨h1, h2, h3, h4, h5, (h6.of_le hle).mono_eps hεε,
     fun c => ((h7 c).of_le hle).mono_eps hεε, hMZ.1, hMZ.2,
     fun p hp d w hw κN hκ0 hκ1 hκT => ?_⟩

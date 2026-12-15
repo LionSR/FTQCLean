@@ -7,6 +7,7 @@ import FTQCLean.FT.Tower.UnencodeSupply
 import FTQCLean.FT.Tower.UnencodeSize
 import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
 import FTQCLean.FT.Tower.CSSPhase
+import FTQCLean.FT.Tower.Sched
 
 /-!
 # Towers that deliver ancilla pairs
@@ -22,8 +23,9 @@ quality statement, so that the single-shot engine can take ancilla pairs from an
 
 * `FTQCLean.Tower.PairTower`: a circuit with output qubits on two blocks `P ⊕ P`, its tracking
   rule (the Pauli frame of the output read from the records), its unencoding gadget (the bad
-  family of the locations that decode each output qubit) and the residual error of its output as
-  a function of the faults and the ideal record, by default the residual of the circuit.
+  family of the locations that decode each output qubit), the residual error of its output as
+  a function of the faults and the ideal record, by default the residual of the circuit, and the
+  schedule of its circuit, by default the sequential one.
 * `FTQCLean.Tower.PairTower.Quality`: what the tower delivers, modulo a subspace `Sp` of pairs of
   Pauli errors. Outside a failure event of the fault paths, the residual error of the output lies
   in the bad region of the gadget modulo `Sp`; below the threshold `θ` the bad family of every
@@ -31,8 +33,9 @@ quality statement, so that the single-shot engine can take ancilla pairs from an
   rate `p` the failure event has probability at most `φ p`.
 * `FTQCLean.Tower.Steane.tower`, `FTQCLean.Tower.Steane.towerFr`,
   `FTQCLean.Tower.Steane.towerFail`, `FTQCLean.Tower.Steane.towerGadget`,
-  `FTQCLean.Tower.Steane.towerBad`: the Steane tower of level `n` over a preparation `X`, its
-  tracking rule, its failure event, its unencoding gadget and the bad family of its failure event.
+  `FTQCLean.Tower.Steane.towerSched`, `FTQCLean.Tower.Steane.towerBad`: the Steane tower of level
+  `n` over a preparation `X`, its tracking rule, its failure event, its unencoding gadget, its
+  schedule and the bad family of its failure event.
   Every consumer refers to the Steane tower through these names and the theorems below.
 * `FTQCLean.Tower.Steane.towerRatio`, `FTQCLean.Tower.Steane.towerBase`,
   `FTQCLean.Tower.Steane.towerBaseSize`: the contraction ratio, the prefactor of the failure bound
@@ -69,7 +72,7 @@ rule that reads the Pauli frame of the output from the records, the unencoding g
 gives each output qubit a bad family of locations, and the residual error of the output with
 faults `F` at the ideal record `s`. The residual is by default that of the circuit; a tower whose
 output is measured further may carry another one, the error left on the output after these
-measurements. -/
+measurements. The tower also carries a schedule of its circuit, by default the sequential one. -/
 structure PairTower (Out P : Type) where
   /-- The circuit with its output qubits. -/
   out : OutCirc Out (P ⊕ P)
@@ -82,6 +85,10 @@ structure PairTower (Out P : Type) where
   relative to the frame of the ideal record (`OutCirc.residual`). -/
   res : (out.circ.Loc → Symp out.circ.Q F2) → (out.circ.Loc → F2) → Symp (P ⊕ P) F2 :=
     out.residual fr
+  /-- The schedule of the circuit (Gottesman `arXiv:1310.2984v3`, l.95: every location takes one
+  time step): the time step of every location, by default its position in the order of the
+  circuit (`Frag.Sched.seq`). A protocol runs the tower on this schedule. -/
+  sched : out.circ.frag.Sched := Frag.Sched.seq _
 
 variable {Out P : Type} [Fintype P] [DecidableEq P]
 
@@ -133,8 +140,8 @@ namespace Steane
 /-! ### The Steane tower
 
 Every consumer refers to the Steane tower through the declarations of this section: the circuit
-`tower X n`, its tracking rule, failure event, unencoding gadget and bad family, the contraction
-ratio, and the constants. -/
+`tower X n`, its tracking rule, failure event, unencoding gadget, schedule and bad family, the
+contraction ratio, and the constants. -/
 
 section Tower
 
@@ -162,6 +169,12 @@ output qubit (FGL `arXiv:1808.03821`, Lemma 5). -/
 noncomputable abbrev towerGadget (X : OutCirc Out O) (n : ℕ) :
     UnencodeGadget (tower X n).circ.Loc O :=
   steaneUnenc.unencodeGadget 1 X n
+
+/-- **The schedule of the Steane tower**: the time step of every location of `tower X n`, here
+the sequential schedule (`Frag.Sched.seq`), one location per time step in the order of the
+circuit. -/
+noncomputable def towerSched (X : OutCirc Out O) (n : ℕ) : (tower X n).circ.frag.Sched :=
+  Frag.Sched.seq _
 
 /-- **The bad family of the failure event of the Steane tower**: the union over the locations of
 `X` of the bad families of the logical locations (Gottesman, Section 14.3, Lemma 14.5). -/
@@ -414,11 +427,13 @@ end Facade
 variable {Out P : Type} [Fintype P] [DecidableEq P]
 
 /-- **The Steane tower of level `n`** over the preparation `X` of a pair: the circuit `tower X n`,
-its tracking rule `towerFr X n` and its unencoding gadget `towerGadget X n`. -/
+its tracking rule `towerFr X n`, its unencoding gadget `towerGadget X n` and its schedule
+`towerSched X n`. -/
 noncomputable abbrev steanePT (X : OutCirc Out (P ⊕ P)) (n : ℕ) : PairTower Out P where
   out := tower X n
   fr := towerFr X n
   gadget := towerGadget X n
+  sched := towerSched X n
 
 /-- **The Steane tower delivers ancilla pairs** (Gottesman `arXiv:1310.2984v3`, Section 6,
 lines 441–502; FGL `arXiv:1808.03821`, Lemma 5). Let the preparation `X` be well formed, act on

@@ -58,6 +58,10 @@ Conventions, stated here once:
 
 ## Main statements
 
+* `FTQCLean.Tower.Frag.Sched.depth_seq_le`: the sequential schedule has depth at most the number
+  of locations.
+* `FTQCLean.Tower.Frag.Sched.disjoint_of_time_eq`: two distinct locations at one time step act on
+  disjoint qubits.
 * `FTQCLean.Tower.Frag.WellFormed.padAfter`: padding preserves well-formedness when no owner is
   a measurement.
 * `FTQCLean.Tower.Frag.Sched.own_not_isMeas`: in a well-formed fragment whose output qubits are
@@ -208,6 +212,22 @@ def seq (P : Frag Q) : P.Sched where
     refine (List.pairwise_iff_getElem.2 fun i j hi hj hij => ?_).imp fun h _ _ _ => h
     rw [e, e, P.nodup.idxOf_getElem, P.nodup.idxOf_getElem]
     exact hij
+
+/-- The sequential schedule has depth at most the number of locations. -/
+theorem depth_seq_le (P : Frag Q) : (seq P).depth ≤ Fintype.card P.Loc := by
+  refine Finset.sup_le fun l _ => Nat.succ_le_of_lt ((P.step l).isLt.trans_le ?_)
+  exact P.length_flat ▸ P.nodup.length_le_card
+
+variable {σ} in
+/-- **Two distinct locations at one time step act on disjoint qubits**: of two locations on a
+common qubit, the earlier one in the order has the earlier time step. -/
+theorem disjoint_of_time_eq {l l' : P.Loc} (hne : l ≠ l') (ht : σ.time l = σ.time l') :
+    Disjoint (P.op l).support (P.op l').support := by
+  rw [Finset.disjoint_left]
+  intro q hq hq'
+  rcases rel_or_rel_of_pairwise σ.compat (P.mem_order l) (P.mem_order l') hne with h | h
+  · exact (h q hq hq').ne ht
+  · exact (h q hq' hq).ne ht.symm
 
 /-- **Wait completeness** (Gottesman, `arXiv:1310.2984v3`, l.95: a time step in which a qubit
 experiences nothing is a wait location): a qubit acted on before the time step `t` has a
