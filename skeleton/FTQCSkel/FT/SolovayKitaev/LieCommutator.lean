@@ -202,10 +202,12 @@ theorem one_le_abs_levels_sub {j k : n} (h : j ≠ k) : 1 ≤ |levels n j - leve
 noncomputable def levelDiag (n : Type*) [Fintype n] [DecidableEq n] (t : ℝ) : Matrix n n ℂ :=
   diagonal fun j => ((t * levels n j : ℝ) : ℂ)
 
+/-- `t diag(λ)` is Hermitian. -/
 theorem levelDiag_isHermitian [DecidableEq n] (t : ℝ) : (levelDiag n t).IsHermitian := by
   rw [levelDiag, IsHermitian, diagonal_conjTranspose]
   congr 1
 
+/-- `t diag(λ)` is traceless. -/
 theorem trace_levelDiag [DecidableEq n] (t : ℝ) : (levelDiag n t).trace = 0 := by
   rw [levelDiag, trace_diagonal, ← Complex.ofReal_sum, ← Finset.mul_sum, sum_levels, mul_zero]
   simp
@@ -222,6 +224,7 @@ noncomputable def commPartner (n : Type*) [Fintype n] (t : ℝ) (Z : Matrix n n 
     Matrix n n ℂ :=
   Matrix.of fun j k => -Complex.I * Z j k / ((t * (levels n j - levels n k) : ℝ) : ℂ)
 
+/-- The partner is traceless: its diagonal vanishes. -/
 theorem trace_commPartner (t : ℝ) (Z : Matrix n n ℂ) : (commPartner n t Z).trace = 0 := by
   simp [Matrix.trace, commPartner]
 
@@ -251,23 +254,28 @@ theorem levelDiag_mul_commPartner_sub [DecidableEq n] {t : ℝ} (ht : t ≠ 0) {
     push_cast
     ring
 
--- SKEL unit=g15.sk_lie size=M route=l2_opNorm_le_frobenius_norm, frobenius_norm_def; each entry
---   has norm ≤ η / t (one_le_abs_levels_sub; the diagonal is 0), so the sum of the D² squares is
---   ≤ D² (η/t)²; mind the two scoped norms (open scoped Matrix.Norms.Frobenius in ...)
 /-- `‖G‖ ≤ D η / t` if `t > 0` and all entries of `Z` have norm `≤ η`. -/
 theorem norm_commPartner_le [DecidableEq n] {t : ℝ} (ht : 0 < t) {Z : Matrix n n ℂ} {η : ℝ}
     (hZ : ∀ j k, ‖Z j k‖ ≤ η) : ‖commPartner n t Z‖ ≤ Fintype.card n * η / t := by
-  sorry
+  rcases isEmpty_or_nonempty n with hn | ⟨⟨j₀⟩⟩
+  · rw [Subsingleton.elim (commPartner n t Z) 0, norm_zero, Fintype.card_eq_zero]
+    simp
+  have hr : 0 ≤ η / t := div_nonneg ((norm_nonneg _).trans (hZ j₀ j₀)) ht.le
+  refine (Matrix.l2_opNorm_le_sqrt_card_mul_norm _).trans ?_
+  rw [Real.sqrt_mul_self (Nat.cast_nonneg _), mul_div_assoc]
+  gcongr
+  refine (Matrix.norm_le_iff hr).2 fun j k => ?_
+  rw [commPartner, Matrix.of_apply, norm_div, norm_mul, norm_neg, Complex.norm_I, one_mul,
+    Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_of_pos ht]
+  rcases eq_or_ne j k with rfl | hjk
+  · simpa using hr
+  · exact div_le_div₀ ((norm_nonneg _).trans (hZ j k)) (hZ j k) ht
+      (le_mul_of_one_le_right ht.le (one_le_abs_levels_sub hjk))
 
 /-- The entries of a matrix are bounded by its `L²` operator norm. -/
 theorem norm_apply_le_l2_opNorm [DecidableEq n] (A : Matrix n n ℂ) (j k : n) : ‖A j k‖ ≤ ‖A‖ :=
   Matrix.norm_apply_le_l2_opNorm A j k
 
--- SKEL unit=g15.sk_lie size=M route=n empty or η ≤ 0: θ = 0 (η ≥ |θ_j|), take F = G = 0.
---   Else t = √η > 0, F = levelDiag n t, G = commPartner n t Z with Z = Φ diag(θ) Φ⋆: Z Hermitian
---   (unitary conjugate of a real diagonal), zero diagonal (fourierOn_conj_diagonal_apply_self),
---   |Z_jk| ≤ ‖Z‖ = ‖diag θ‖ ≤ η (norm_apply_le_l2_opNorm, norm_mul_mul_star_of_unitary,
---   l2_opNorm_diagonal); ‖F‖ ≤ t D, ‖G‖ ≤ D η / t = D t
 /-- **A balanced Lie-algebra commutator.** Let `θ` be real with `∑ θ_j = 0` and `|θ_j| ≤ η`.
 Then `Z = Φ diag(θ) Φ⋆` is `i [F, G]`, i.e. `F G - G F = -i Z`, for Hermitian traceless `F, G`
 with `‖F‖, ‖G‖ ≤ D √η`, `D = card n`. -/
@@ -277,7 +285,43 @@ theorem exists_hermitian_commutator_eq [DecidableEq n] (θ : n → ℝ) (hθ : �
       ‖F‖ ≤ Fintype.card n * √η ∧ ‖G‖ ≤ Fintype.card n * √η ∧
       F * G - G * F =
         -Complex.I • (fourierOn n * diagonal (fun j => (θ j : ℂ)) * star (fourierOn n)) := by
-  sorry
+  set Z := fourierOn n * diagonal (fun j => (θ j : ℂ)) * star (fourierOn n) with hZdef
+  by_cases h0 : ∀ j, θ j = 0
+  · have hZ0 : Z = 0 := by
+      have : diagonal (fun j => (θ j : ℂ)) = 0 := by
+        ext j k
+        simp [h0]
+      rw [hZdef, this, Matrix.mul_zero, Matrix.zero_mul]
+    refine ⟨0, 0, isHermitian_zero, isHermitian_zero, trace_zero _ _, trace_zero _ _, ?_, ?_, ?_⟩
+    · rw [norm_zero]
+      positivity
+    · rw [norm_zero]
+      positivity
+    · rw [hZ0, smul_zero, Matrix.mul_zero, sub_zero]
+  obtain ⟨j₀, hj₀⟩ := not_forall.1 h0
+  have hη0 : 0 < η := (abs_pos.2 hj₀).trans_le (hη j₀)
+  have ht : 0 < √η := Real.sqrt_pos.2 hη0
+  have hZH : Z.IsHermitian := by
+    rw [hZdef, star_eq_conjTranspose]
+    refine isHermitian_mul_mul_conjTranspose _ (isHermitian_diagonal_of_self_adjoint _ ?_)
+    ext j
+    simp
+  have hdiag : ∀ j, Z j j = 0 := fourierOn_conj_diagonal_apply_self _ (by exact_mod_cast hθ)
+  have hZle : ∀ j k, ‖Z j k‖ ≤ η := by
+    intro j k
+    refine (norm_apply_le_l2_opNorm Z j k).trans ?_
+    rw [hZdef, norm_mul_mul_star_of_unitary fourierOn_mem_unitary, l2_opNorm_diagonal,
+      pi_norm_le_iff_of_nonneg hη0.le]
+    intro j
+    rw [Complex.norm_real, Real.norm_eq_abs]
+    exact hη j
+  refine ⟨levelDiag n √η, commPartner n √η Z, levelDiag_isHermitian _,
+    commPartner_isHermitian hZH _, trace_levelDiag _, trace_commPartner _ _, ?_, ?_,
+    levelDiag_mul_commPartner_sub ht.ne' hdiag⟩
+  · calc ‖levelDiag n √η‖ ≤ |√η| * Fintype.card n := norm_levelDiag_le _
+      _ = Fintype.card n * √η := by rw [abs_of_pos ht, mul_comm]
+  · calc ‖commPartner n √η Z‖ ≤ Fintype.card n * η / √η := norm_commPartner_le ht hZle
+      _ = Fintype.card n * √η := by rw [mul_div_assoc, Real.div_sqrt]
 
 end Partner
 
