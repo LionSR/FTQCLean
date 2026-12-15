@@ -125,7 +125,7 @@ theorem sum_jointWeight_filter_engSample (w : Finset (JointLoc (steaneTowers X n
     [DecidablePred P] :
     ∑ ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) with P (E.engSample X n ω),
         jointWeight w κP ω =
-      ∑ ω with P ω, jointWeight w (E.engKernel X n κP) ω := by
+      ∑ ω with P ω, jointWeightRec w (fun Ψ _ => E.engKernel X n κP Ψ) ω := by
   refine (Finset.sum_filter _ _).trans (Eq.trans ?_ (Finset.sum_filter _ _).symm)
   have e : ∀ ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault),
       (if P (E.engSample X n ω) then jointWeight w κP ω else 0) = jointWeight w κP ω *
@@ -138,8 +138,8 @@ theorem sum_jointWeight_filter_engSample (w : Finset (JointLoc (steaneTowers X n
       rw [mul_ite, mul_one, mul_zero]
   have e' : ∀ ω : JointSampleOf (steaneTowers X n) E.Cells
       (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T),
-      (if P ω then jointWeight w (E.engKernel X n κP) ω else 0) =
-        jointWeight w (E.engKernel X n κP) ω * if P ω then 1 else 0 :=
+      (if P ω then jointWeightRec w (fun Ψ _ => E.engKernel X n κP Ψ) ω else 0) =
+        jointWeightRec w (fun Ψ _ => E.engKernel X n κP Ψ) ω * if P ω then 1 else 0 :=
     fun ω => by rw [mul_ite, mul_one, mul_zero]
   refine (sum_congr rfl fun ω _ => e ω).trans (Eq.trans ?_ (sum_congr rfl fun ω _ => e' ω).symm)
   exact sum_kernel_map w κP recWeight (fun Ψ x => (E.engChoice X n Ψ x.1, x.2))

@@ -280,7 +280,8 @@ states of the branch `χ o` along its carried frames `Spec.pairFrameOut` and its
 run `Spec.pairLogicalOut`, each final read-out reduced to the component of the final basis
 `basb (χ o)` of its block; this law is a probability law. -/
 theorem tvDist_physAdaptLawM_le {s K' Vd ℓ N : ℕ} {p ε δ : ℝ}
-    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ N p ε) (hε : ε + δ < 1)
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd N FTQCLean.Tower.Steane.pairThreshold 40
+      (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) (hε : ε + δ < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -358,9 +359,14 @@ theorem tvDist_physAdaptLawM_le {s K' Vd ℓ N : ℕ} {p ε δ : ℝ}
               (E.pairLogicalOut (Γb (χ o)) (rdx.prod rdz) lk (M (χ o)) (bitPairVec x z)
                 m.val.2))) o) ≤ ε + δ := by
   have bound := h.teleChain_menu E.chain E.init_le fin (stagger E.slot E.τX)
-    (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ Y hY
-    SpY hSpY E.init₁ E.init₂ E.init_ne slot hslot pick hpick w hw (E.engKernel Y _ κP)
-    (E.engKernel_nonneg _ _ hκ0) (E.sum_engKernel _ _ hκ0 hκ1) Mg h0
+    (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ
+    (fun t => Steane.steanePT (Y t) ℓ) SpY hSpY E.init₁ E.init₂ E.init_ne slot hslot pick hpick w
+    hw (fun Ψ _ => E.engKernel Y _ κP Ψ) (fun Ψ _ => E.engKernel_nonneg _ _ hκ0 Ψ)
+    (fun Ψ _ => E.sum_engKernel _ _ hκ0 hκ1 Ψ) Mg (fun t => Steane.steaneUnenc.fail 1 (Y t) ℓ)
+    fun t => quality_steanePT (hY t) ℓ fun v hv => by
+      split_ifs with ht
+      · exact Submodule.mem_top
+      · exact h0 t ht v hv
   rw [← E.sum_jointWeight_filter_engSample Y _ w κP] at bound
   simp only [towerAnc_engSample, towerReg_engSample] at bound
   have hz : ∀ {α : Type} [Fintype α] (f : α → ℝ) (g : α → Prop)
@@ -463,7 +469,8 @@ run `Spec.pairLogicalOut`, each final read-out reduced to the component of the f
 with the towers of the pair slots as the menu, one assigned to each slot, and no towers in the
 event of its hypothesis `hδ`. -/
 theorem tvDist_physAdaptLawG_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold 40
+      (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -646,7 +653,8 @@ probability law. The read-out `rdx.prod rdz` vanishes on the stabilizers and see
 `Spec.tvDist_physAdaptLawG_le` whose branches are the final bases, with the frame maps `Γ` and the
 states `ρ` in every branch, chosen by the rule (`Spec.adaptFinal`). -/
 theorem tvDist_physAdaptLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold 40
+      (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))

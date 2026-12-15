@@ -90,7 +90,8 @@ read-out `rdx.prod rdz` vanishes on the stabilizers and sees the links as `lk` a
 `M j`. This is `Spec.tvDist_physAdaptLawIn_le` for the constant rule `finalBasis`
 (`Spec.physAdaptLawIn_const`). -/
 theorem tvDist_physLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold 40
+      (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -181,7 +182,8 @@ is a probability law. The read-out `rdx.prod rdz` vanishes on the stabilizers an
 as `lk` and gate `j` as `M j`. The law of the composite is the intermediate law on the states
 `ρ` (`Spec.towerLaw_eq_physLawIn`), to which `Spec.tvDist_physLawIn_le` applies. -/
 theorem tvDist_towerLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold 40
+      (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -472,7 +474,8 @@ the bound follows from `TeleChain.logicalLaw_eq_born` with the joint read-outs o
 state (`initReadSpace_prod_le_jointSpace`, `exists_mem_initReadSpace_prod_eq`). For `ε ≥ 1` both
 laws are probability laws. -/
 theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd)
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold 40
+      (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) (hVd : 1 ≤ Vd)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
