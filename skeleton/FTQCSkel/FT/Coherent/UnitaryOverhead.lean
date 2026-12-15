@@ -396,7 +396,6 @@ theorem threshold_word_polylog_encRaw {q₀ : ℝ} (hq₀ : 0 ≤ q₀) (hlt : q
         (fun κ => N.toQNoise_isIsometric H hq₀ κ) hn₀
       exact (statDist_le_one hP (FProg.isProbDist_wordLaw gl)).trans hδ1
 
--- SKEL unit=g15.coh_overhead size=M route=exists_word_approx at δ/2, polyBound_comp; m = 0 apart
 /-- **The threshold for independent coherent noise in quantum circuits with a polylogarithmic
 overhead** (Section 15.8.2 with Theorem 15.5 and Section 15.1.1): for a finite gate set there is
 a constant `K` such that every circuit of `n` gates on `m` qubits and every `δ > 0` have a
@@ -420,7 +419,34 @@ theorem threshold_gateSet_polylog_encRaw [Finite G] [∀ g, Nonempty (ν g)]
             (N.toFFNoise H hq₀
               (igood_level (DistillTower.isDensity_pure _ (sum_norm_wRaw gl r ha)) L)) h₀)
           (FProg.gateSetLaw U c) ≤ δ := by
-  sorry
+  obtain ⟨K₂, hK₂, hw⟩ := FProg.exists_word_approx U
+  obtain ⟨K₁, hK₁, hword⟩ := threshold_word_polylog_encRaw (H := H) hq₀ hlt hp0 hp
+  obtain ⟨K, hK, hcomp⟩ := FProg.polyBound_comp hK₁ hK₂
+  refine ⟨K, hK, fun {ι} _ _ c δ hδ => ?_⟩
+  obtain ⟨gl, hlen, hgl⟩ := hw c (half_pos hδ)
+  obtain ⟨r, L, hsize, hstat⟩ := hword gl (half_pos hδ)
+  refine ⟨gl, r, L, fun ρ => (hsize ρ).trans ?_, fun a ha hinf N h₀ hn₀ => ?_⟩
+  · rcases Nat.eq_zero_or_pos (Fintype.card ι) with hm | hm
+    · have hι : IsEmpty ι := Fintype.card_eq_zero_iff.mp hm
+      have hgl0 : gl = [] := by
+        cases gl with
+        | nil => rfl
+        | cons g _ =>
+          cases g with
+          | had j | t j | tdg j | cx j _ _ => exact (IsEmpty.false j).elim
+      have h1 : (1 : ℝ) ≤ 2 + ((c.length + 2 * Fintype.card ι : ℕ) : ℝ) / δ := by
+        have : (0 : ℝ) ≤ ((c.length + 2 * Fintype.card ι : ℕ) : ℝ) / δ := by positivity
+        linarith
+      rw [hgl0, hm]
+      unfold FProg.polyBound
+      rw [hm] at h1
+      simp only [List.length_nil, mul_zero, add_zero, Nat.cast_zero, zero_mul]
+      exact mul_nonneg (mul_nonneg hK (Nat.cast_nonneg _)) (pow_nonneg (Real.log_nonneg h1) 17)
+    · exact hcomp c.length gl.length (Fintype.card ι) hm hδ hlen
+  · linarith [hstat a ha hinf N h₀ hn₀, statDist_triangle (ffLaw (comp (ccirc gl.get)
+      (cmag gl.get) (Fac.depth r)) (wRaw gl r a) L (N.toFFNoise H hq₀
+        (igood_level (DistillTower.isDensity_pure _ (sum_norm_wRaw gl r ha)) L)) h₀)
+      (FProg.wordLaw gl) (FProg.gateSetLaw U c)]
 
 end Overhead
 
