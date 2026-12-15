@@ -16,11 +16,13 @@ The end theorems quantified over the number `k` of logical qubits hold for every
 family `F`, in two forms: on a register of at least `k` logical qubits
 (`SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_card`,
 `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card`,
-`SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card`), and on exactly
+`SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card`,
+`SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card`), and on exactly
 `k` qubits, every qubit started in `|0⟩` and read in the `Z` basis
 (`SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_exactCard`,
 `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard`,
-`SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard`). This file
+`SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard`,
+`SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard`). This file
 applies them to the two families constructed in the library, so that the resulting statements
 assume no code family:
 
@@ -52,6 +54,12 @@ a statement about all single-shot CSS families to the constructed family is
   `SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard`,
   `SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard`: logical
   Clifford+T circuits by gate teleportation through supplied pairs.
+* `SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card`,
+  `SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card`,
+  `SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard`,
+  `SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard`: logical
+  Clifford+T circuits by gate teleportation with supplied magic pairs and correction pairs
+  prepared by towers.
 
 **Scope restriction (two hypergraph-product families; Clifford circuits, supplied states for
 `T` gates; registers of at least `k` logical qubits, or exactly `k` qubits with `|0⟩` inputs
@@ -65,13 +73,15 @@ basis. In the statements `_of_exactCard` they act on exactly `k` qubits, moved a
 injection into the logical pivot qubits of the data blocks, every logical qubit started in
 `|0⟩` and every data block read out once at the end in the `Z` basis; inputs `|+⟩` and
 read-outs of single qubits in the `X` basis are not covered there. `T` gates are covered only
-under the supply hypothesis `MagicSupply`, which assumes rather than produces the magic pairs
-(one initial pair per `T` gate in the first Clifford+T form, where an admissible number of data
-pairs must leave room for the magic pairs in the blocks; the magic pairs and the adaptively
-requested stabilizer pairs at the gate slots in the second), with the compared law the
-intermediate law `physAdaptLawIn` or `physAdaptLawG` of the engine on the supplied states, not
-the law of a physical circuit that prepares them, and with classical choices taking no time
-step; the faults are Pauli faults of a local stochastic fault-set law whose adversary's kernel
+under the supply hypothesis `MagicSupply` or `MenuSupply`, which assume rather than produce the
+magic pairs (one initial pair per `T` gate in the first Clifford+T form, where an admissible
+number of data pairs must leave room for the magic pairs in the blocks; the magic pairs and the
+adaptively requested stabilizer pairs at the gate slots in the second; only the magic pairs at
+the gate slots of the `T` pairs in the third, whose correction pairs are prepared by towers
+chosen on the branch, the noise law living on both candidate towers of every gate slot), with
+the compared law the intermediate law `physAdaptLawIn`, `physAdaptLawG` or `physAdaptLawM` of
+the engine on the supplied states and the residual errors of the towers, not the law of a
+composite physical circuit, and with classical choices taking no time step; the faults are Pauli faults of a local stochastic fault-set law whose adversary's kernel
 depends on the set of faulty locations only; the towers are at most `k ^ βt` in number, the
 threshold `pT` is chosen after the exponent `βt`, and the number of locations is bounded only in
 the form of `CSSProtocol.Guarantee`, not in the form of the source; the other restrictions of
@@ -366,6 +376,86 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
+/-- **Simulation of logical Clifford+T circuits on `k` logical qubits by gate teleportation with
+supplied magic pairs and correction pairs prepared by towers, with explicit codes** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1, lines 139–154, for logical Clifford+T circuits; the `π/8` gate
+teleported through `(I ⊗ T)|Φ⟩` and its correction through `(I ⊗ S^b)|Φ⟩` prepared by a
+fault-tolerant circuit, lines 573–580; codes of Fawzi–Grospellier–Leverrier, arXiv:1808.03821,
+Theorem 1).
+
+The codes and the family `F` are those of `exists_gallager_family_of_forall`. The conclusion is
+that of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card` for `F`:
+for every Clifford+T circuit `Ct` on the `2 Np` data blocks with `16 |Ct| + 2 + Np ≤ k ^ βt` (no
+bound on the number of `T` gates), with only the magic pairs of the `T` steps supplied
+(`MenuSupply`) and the correction pairs prepared by the towers chosen on the branch, the
+intermediate law `physAdaptLawM` with adaptively chosen branches, pushed to the final read-outs
+of the data blocks, is within `ε` in total variation of the output law `ctLaw` of `Ct`.
+
+The scope restriction of the module docstring applies. -/
+theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
+    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    ∃ (H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2)
+      (hdeg : ∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
+      (hk : ∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical)
+      (hd : ∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧
+        (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
+      (hu : ∀ m, UniqA40 (H m) (famA r m + 1) ∧ UniqB40 (H m) (famA r m + 1)),
+    let F := gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+        (hB : 2 * Np + 2 ≤ B),
+        k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
+        ((B * Fintype.card
+            (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) : ℕ) : ℝ) ≤
+          η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k ∧
+        ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
+          (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
+          16 * Ct.length + 2 + Np ≤ k ^ βt →
+          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB inp Ct
+          let alt := F.ttAlt m (by omega) Ct
+          IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
+          (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
+          (∀ x ∈ CnotCompile.finData hB Pr.rounds,
+            x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB (ttPairs (by omega) Ct))
+              (CnotCompile.initL hB) (CnotCompile.initR hB)
+              (2 * (ttPairs (by omega) Ct).length) x.2 = 1) ∧
+          Pr.Guarantee (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
+            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (2 * r) (2 * (r + r + r - 1) + 2) pT ε ∧
+          (∀ b : ℕ → Bool,
+            (F.ctBranchProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB inp Ct
+              b).Guarantee
+              (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
+              (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+              (2 * r) (2 * (r + r + r - 1) + 2) pT ε) ∧
+          ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt) → ℝ),
+            IsLocalStochastic w (fun _ => p) →
+          ∀ (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) →
+              ℝ),
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
+            Pr.MenuSupply alt (ttMagic (by omega) Ct Np) w κP →
+            tvDist
+              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+                ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
+                  (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
+                  ((logRead (F.H m)).prod (logReadZ (F.H m)))
+                  (CnotCompile.finData hB Pr.rounds) (fun _ => d.finalBasis)
+                  (ttGamma (F.H m) (by omega) Ct)
+                  ((Pr.physSpec (CnotCompile.injective_init hB) d).adaptFrames
+                    (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
+                    ((logRead (F.H m)).prod (logReadZ (F.H m))) (ttGamma (F.H m) (by omega) Ct))
+                  (fun t => (Pr.menuPrep alt t).X) (fun _ => Pr.level)
+                  (fun f => menuPick Np fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
+                  (fun f => Pr.menuRho alt (ttMagic (by omega) Ct Np)
+                    (ttPairState (by omega) (ttRule (by omega) Ct (ttHist f)) Ct Np)
+                    fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
+                  w κP))
+              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε :=
+  exists_gallager_family_of_forall hc121 hcr _ fun F =>
+    F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card hη βt
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
 /-- **Simulation of logical Clifford circuits on `k` logical qubits with explicit codes** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1, lines 139–154, for logical Clifford circuits; codes of
 Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Lemma 18).
@@ -594,6 +684,87 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
+/-- **Simulation of logical Clifford+T circuits on `k` logical qubits by gate teleportation with
+supplied magic pairs and correction pairs prepared by towers, with explicit codes** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1, lines 139–154, for logical Clifford+T circuits; the `π/8` gate
+teleported through `(I ⊗ T)|Φ⟩` and its correction through `(I ⊗ S^b)|Φ⟩` prepared by a
+fault-tolerant circuit, lines 573–580; codes of Fawzi–Grospellier–Leverrier, arXiv:1808.03821,
+Lemma 18).
+
+The codes and the family `F` are those of `exists_lift_family_of_forall`. The conclusion is
+that of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card` for `F`:
+for every Clifford+T circuit `Ct` on the `2 Np` data blocks with `16 |Ct| + 2 + Np ≤ k ^ βt` (no
+bound on the number of `T` gates), with only the magic pairs of the `T` steps supplied
+(`MenuSupply`) and the correction pairs prepared by the towers chosen on the branch, the
+intermediate law `physAdaptLawM` with adaptively chosen branches, pushed to the final read-outs
+of the data blocks, is within `ε` in total variation of the output law `ctLaw` of `Ct`.
+
+The scope restriction of the module docstring applies. -/
+theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
+    {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    ∃ (H : ∀ i : ℕ, Matrix (Fin 200 × Fin (liftK400 * (i + 1)))
+        (Fin 400 × Fin (liftK400 * (i + 1))) F2)
+      (hH : ∀ i, IsLTZExpanding (H i) (H i) 200 400 (i + 1) (i + 1) (1 / 100) (1 / 100))
+      (hk : ∀ i, 40000 * (liftK400 * (i + 1)) ^ 2 ≤
+        (CSSCode.hgp (H i) (H i)).toStabCode.numLogical)
+      (hd : ∀ i, (CSSCode.hgp (H i) (H i)).XDistGE (i + 2) ∧
+        (CSSCode.hgp (H i) (H i)).ZDistGE (i + 2))
+      (hkey : ∀ i, Key (hgpHX (H i) (H i)) (gen (H i)) (stab (H i)) 5 (i + 2)),
+    let F := liftSSFamily liftK400_pos H hH hk (fun i => (hd i).2) hkey
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+        (hB : 2 * Np + 2 ≤ B),
+        k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
+        ((B * Fintype.card (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
+            (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) : ℕ) : ℝ) ≤ η / (1 / 5) * k ∧
+        ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
+          (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
+          16 * Ct.length + 2 + Np ≤ k ^ βt →
+          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp hB inp Ct
+          let alt := F.ttAlt m (by omega) Ct
+          IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
+          (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
+          (∀ x ∈ CnotCompile.finData hB Pr.rounds,
+            x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB (ttPairs (by omega) Ct))
+              (CnotCompile.initL hB) (CnotCompile.initR hB)
+              (2 * (ttPairs (by omega) Ct).length) x.2 = 1) ∧
+          Pr.Guarantee (η / (1 / 5) * k)
+            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε ∧
+          (∀ b : ℕ → Bool,
+            (F.ctBranchProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp hB inp Ct
+              b).Guarantee
+              (η / (1 / 5) * k)
+              (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+              (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε) ∧
+          ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt) → ℝ),
+            IsLocalStochastic w (fun _ => p) →
+          ∀ (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) →
+              ℝ),
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
+            Pr.MenuSupply alt (ttMagic (by omega) Ct Np) w κP →
+            tvDist
+              (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
+                ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
+                  (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
+                  ((logRead (F.H m)).prod (logReadZ (F.H m)))
+                  (CnotCompile.finData hB Pr.rounds) (fun _ => d.finalBasis)
+                  (ttGamma (F.H m) (by omega) Ct)
+                  ((Pr.physSpec (CnotCompile.injective_init hB) d).adaptFrames
+                    (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
+                    ((logRead (F.H m)).prod (logReadZ (F.H m))) (ttGamma (F.H m) (by omega) Ct))
+                  (fun t => (Pr.menuPrep alt t).X) (fun _ => Pr.level)
+                  (fun f => menuPick Np fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
+                  (fun f => Pr.menuRho alt (ttMagic (by omega) Ct Np)
+                    (ttPairState (by omega) (ttRule (by omega) Ct (ttHist f)) Ct Np)
+                    fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
+                  w κP))
+              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε :=
+  exists_lift_family_of_forall _ fun F =>
+    F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card hη βt
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
 /-- **Simulation of Clifford circuits on exactly `k` qubits with explicit codes** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1, lines 139–154, for Clifford circuits started in `|0⟩` and read
 in the `Z` basis; codes of Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1).
@@ -810,6 +981,96 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
               (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard hη βt
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **Simulation of Clifford+T circuits on exactly `k` qubits by gate teleportation with supplied
+magic pairs and correction pairs prepared by towers, with explicit codes** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1, lines 139–154, for Clifford+T circuits started in `|0⟩` and read
+in the `Z` basis; the `π/8` gate teleported through `(I ⊗ T)|Φ⟩` and its correction through
+`(I ⊗ S^b)|Φ⟩` prepared by a fault-tolerant circuit, lines 573–580; codes of
+Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1).
+
+The codes and the family `F` are those of `exists_gallager_family_of_forall`. The conclusion is
+that of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard` for
+`F`: for every injection `e` of the `k` qubits into the `2 Np` data blocks and every Clifford+T
+circuit `Ct` on `k` qubits with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the number of `T`
+gates), with only the magic pairs of the `T` steps supplied (`MenuSupply`) and the correction
+pairs prepared by the towers chosen on the branch, the intermediate law `physAdaptLawM` with
+adaptively chosen branches, pushed to the read-outs of the `k` qubits, is within `ε` in total
+variation of the Born law `ctLaw` of `Ct`.
+
+The scope restriction of the module docstring applies. -/
+theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
+    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    ∃ (H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2)
+      (hdeg : ∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
+      (hk : ∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical)
+      (hd : ∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧
+        (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
+      (hu : ∀ m, UniqA40 (H m) (famA r m + 1) ∧ UniqB40 (H m) (famA r m + 1)),
+    let F := gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+        (hB : 2 * Np + 2 ≤ B),
+        k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
+        ((B * Fintype.card
+            (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) : ℕ) : ℝ) ≤
+          η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k ∧
+        ∀ (e : Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m)))
+          (Ct : List (CTStep 1 (Fin k))),
+          16 * Ct.length + 2 + Np ≤ k ^ βt →
+          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB
+            (fun _ _ => false) (Ct.map (CTStep.emb e))
+          let alt := F.ttAlt m (by omega) (Ct.map (CTStep.emb e))
+          IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
+          (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
+          (∀ x ∈ CnotCompile.finData hB Pr.rounds,
+            x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB
+              (ttPairs (by omega) (Ct.map (CTStep.emb e))))
+              (CnotCompile.initL hB) (CnotCompile.initR hB)
+              (2 * (ttPairs (by omega) (Ct.map (CTStep.emb e))).length) x.2 = 1) ∧
+          Pr.Guarantee (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
+            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (2 * r) (2 * (r + r + r - 1) + 2) pT ε ∧
+          (∀ b : ℕ → Bool,
+            (F.ctBranchProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB
+              (fun _ _ => false) (Ct.map (CTStep.emb e)) b).Guarantee
+              (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
+              (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+              (2 * r) (2 * (r + r + r - 1) + 2) pT ε) ∧
+          ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
+            (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
+          ∀ w : Finset (Pr.MenuLoc alt) → ℝ, IsLocalStochastic w (fun _ => p) →
+          ∀ (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) →
+              ℝ),
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
+            Pr.MenuSupply alt (ttMagic (by omega) (Ct.map (CTStep.emb e)) Np) w κP →
+            tvDist
+              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+                ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
+                  (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
+                  ((logRead (F.H m)).prod (logReadZ (F.H m)))
+                  (CnotCompile.finData hB Pr.rounds) (fun _ => d.finalBasis)
+                  (ttGamma (F.H m) (by omega) (Ct.map (CTStep.emb e)))
+                  ((Pr.physSpec (CnotCompile.injective_init hB) d).adaptFrames
+                    (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
+                    ((logRead (F.H m)).prod (logReadZ (F.H m)))
+                    (ttGamma (F.H m) (by omega) (Ct.map (CTStep.emb e))))
+                  (fun t => (Pr.menuPrep alt t).X) (fun _ => Pr.level)
+                  (fun f => menuPick Np fun j =>
+                    ttUse (ttRule (by omega) (Ct.map (CTStep.emb e)) (ttHist f))
+                      (Ct.map (CTStep.emb e)) j)
+                  (fun f => Pr.menuRho alt (ttMagic (by omega) (Ct.map (CTStep.emb e)) Np)
+                    (ttPairState (by omega)
+                      (ttRule (by omega) (Ct.map (CTStep.emb e)) (ttHist f))
+                      (Ct.map (CTStep.emb e)) Np)
+                    fun j => ttUse (ttRule (by omega) (Ct.map (CTStep.emb e)) (ttHist f))
+                      (Ct.map (CTStep.emb e)) j)
+                  w κP))
+              (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε :=
+  exists_gallager_family_of_forall hc121 hcr _ fun F =>
+    F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard hη βt
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -1032,5 +1293,96 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
               (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε :=
   exists_lift_family_of_forall _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard hη βt
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **Simulation of Clifford+T circuits on exactly `k` qubits by gate teleportation with supplied
+magic pairs and correction pairs prepared by towers, with explicit codes** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1, lines 139–154, for Clifford+T circuits started in `|0⟩` and read
+in the `Z` basis; the `π/8` gate teleported through `(I ⊗ T)|Φ⟩` and its correction through
+`(I ⊗ S^b)|Φ⟩` prepared by a fault-tolerant circuit, lines 573–580; codes of
+Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Lemma 18).
+
+The codes and the family `F` are those of `exists_lift_family_of_forall`. The conclusion is
+that of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard` for
+`F`: for every injection `e` of the `k` qubits into the `2 Np` data blocks and every Clifford+T
+circuit `Ct` on `k` qubits with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the number of `T`
+gates), with only the magic pairs of the `T` steps supplied (`MenuSupply`) and the correction
+pairs prepared by the towers chosen on the branch, the intermediate law `physAdaptLawM` with
+adaptively chosen branches, pushed to the read-outs of the `k` qubits, is within `ε` in total
+variation of the Born law `ctLaw` of `Ct`.
+
+The scope restriction of the module docstring applies. -/
+theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
+    {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    ∃ (H : ∀ i : ℕ, Matrix (Fin 200 × Fin (liftK400 * (i + 1)))
+        (Fin 400 × Fin (liftK400 * (i + 1))) F2)
+      (hH : ∀ i, IsLTZExpanding (H i) (H i) 200 400 (i + 1) (i + 1) (1 / 100) (1 / 100))
+      (hk : ∀ i, 40000 * (liftK400 * (i + 1)) ^ 2 ≤
+        (CSSCode.hgp (H i) (H i)).toStabCode.numLogical)
+      (hd : ∀ i, (CSSCode.hgp (H i) (H i)).XDistGE (i + 2) ∧
+        (CSSCode.hgp (H i) (H i)).ZDistGE (i + 2))
+      (hkey : ∀ i, Key (hgpHX (H i) (H i)) (gen (H i)) (stab (H i)) 5 (i + 2)),
+    let F := liftSSFamily liftK400_pos H hH hk (fun i => (hd i).2) hkey
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+        (hB : 2 * Np + 2 ≤ B),
+        k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
+        ((B * Fintype.card (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
+            (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) : ℕ) : ℝ) ≤ η / (1 / 5) * k ∧
+        ∀ (e : Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m)))
+          (Ct : List (CTStep 1 (Fin k))),
+          16 * Ct.length + 2 + Np ≤ k ^ βt →
+          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp hB
+            (fun _ _ => false) (Ct.map (CTStep.emb e))
+          let alt := F.ttAlt m (by omega) (Ct.map (CTStep.emb e))
+          IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
+          (∀ c, (Pr.prep c).SynFree) ∧ (∀ j, (alt j).SynFree) ∧ Nonempty Pr.PhysData ∧
+          (∀ x ∈ CnotCompile.finData hB Pr.rounds,
+            x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB
+              (ttPairs (by omega) (Ct.map (CTStep.emb e))))
+              (CnotCompile.initL hB) (CnotCompile.initR hB)
+              (2 * (ttPairs (by omega) (Ct.map (CTStep.emb e))).length) x.2 = 1) ∧
+          Pr.Guarantee (η / (1 / 5) * k)
+            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε ∧
+          (∀ b : ℕ → Bool,
+            (F.ctBranchProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp hB
+              (fun _ _ => false) (Ct.map (CTStep.emb e)) b).Guarantee
+              (η / (1 / 5) * k)
+              (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+              (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε) ∧
+          ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
+            (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
+          ∀ w : Finset (Pr.MenuLoc alt) → ℝ, IsLocalStochastic w (fun _ => p) →
+          ∀ (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) →
+              ℝ),
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
+            Pr.MenuSupply alt (ttMagic (by omega) (Ct.map (CTStep.emb e)) Np) w κP →
+            tvDist
+              (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
+                ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
+                  (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
+                  ((logRead (F.H m)).prod (logReadZ (F.H m)))
+                  (CnotCompile.finData hB Pr.rounds) (fun _ => d.finalBasis)
+                  (ttGamma (F.H m) (by omega) (Ct.map (CTStep.emb e)))
+                  ((Pr.physSpec (CnotCompile.injective_init hB) d).adaptFrames
+                    (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
+                    ((logRead (F.H m)).prod (logReadZ (F.H m)))
+                    (ttGamma (F.H m) (by omega) (Ct.map (CTStep.emb e))))
+                  (fun t => (Pr.menuPrep alt t).X) (fun _ => Pr.level)
+                  (fun f => menuPick Np fun j =>
+                    ttUse (ttRule (by omega) (Ct.map (CTStep.emb e)) (ttHist f))
+                      (Ct.map (CTStep.emb e)) j)
+                  (fun f => Pr.menuRho alt (ttMagic (by omega) (Ct.map (CTStep.emb e)) Np)
+                    (ttPairState (by omega)
+                      (ttRule (by omega) (Ct.map (CTStep.emb e)) (ttHist f))
+                      (Ct.map (CTStep.emb e)) Np)
+                    fun j => ttUse (ttRule (by omega) (Ct.map (CTStep.emb e)) (ttHist f))
+                      (Ct.map (CTStep.emb e)) j)
+                  w κP))
+              (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε :=
+  exists_lift_family_of_forall _ fun F =>
+    F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard hη βt
 
 end SingleShotCSS
