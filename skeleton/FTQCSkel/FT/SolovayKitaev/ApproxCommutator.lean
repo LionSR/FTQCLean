@@ -145,12 +145,6 @@ theorem norm_fourierOn_conj_phaseDiag_sub_le (θ : n → ℝ) {η : ℝ} (hη : 
   rw [hj]
   exact pow_le_pow_left₀ (abs_nonneg _) (hη j) 2
 
--- SKEL unit=g15.sk_approx size=M route=n empty: a = b = 1 (all norms 0). Else η ≥ 0, D ≥ 1,
---   s = D √η ≤ 1, η ≤ 1. F, G from exists_hermitian_commutator_eq; a = hermitianExpSU F,
---   b = hermitianExpSU G; norm_hermitianUnitaryPath_sub_one_le / _sub_one_sub_le give the
---   hypotheses of norm_groupComm_sub_one_add_commutator_le with s; since F G - G F = -iZ,
---   [a, b] - T = ([a, b] - 1 + (F G - G F)) - (T - 1 - iZ), T = Φ phaseDiag θ Φ⋆; bound
---   10 s³ + η² ≤ 11 D³ η √η (η² ≤ η √η as η ≤ 1, and D ≥ 1)
 /-- **Approximate balanced commutator of a Fourier-conjugated diagonal special unitary.** If
 `∑ θ_j = 0`, `|θ_j| ≤ η` and `D² η ≤ 1` (`D = card n`), there are `a, b ∈ SU(n)` with
 `‖[a, b] - Φ diag(e^{iθ}) Φ⋆‖ ≤ 11 D³ η^{3/2}` and `‖a - 1‖, ‖b - 1‖ ≤ D √η`. -/
@@ -162,7 +156,48 @@ theorem exists_approx_groupComm_fourierOn_conj (θ : n → ℝ) (hθ : ∑ j, θ
         11 * (Fintype.card n : ℝ) ^ 3 * η * √η ∧
       ‖(a : Matrix n n ℂ) - 1‖ ≤ Fintype.card n * √η ∧
       ‖(b : Matrix n n ℂ) - 1‖ ≤ Fintype.card n * √η := by
-  sorry
+  rcases isEmpty_or_nonempty n with hn | ⟨⟨j₀⟩⟩
+  · have h0 (X : Matrix n n ℂ) : ‖X‖ = 0 := by rw [Subsingleton.elim X 0, norm_zero]
+    refine ⟨1, 1, ?_, ?_, ?_⟩ <;> simp [h0, Fintype.card_eq_zero]
+  have hD1 : (1 : ℝ) ≤ Fintype.card n := by exact_mod_cast Fintype.card_pos_iff.2 ⟨j₀⟩
+  have hη0 : 0 ≤ η := (abs_nonneg _).trans (hη j₀)
+  have hη1' : η ≤ 1 := by
+    nlinarith [mul_le_mul_of_nonneg_right (one_le_pow₀ (n := 2) hD1) hη0]
+  obtain ⟨F, G, hF, hG, hFtr, hGtr, hFn, hGn, hFG⟩ := exists_hermitian_commutator_eq θ hθ hη
+  set s := (Fintype.card n : ℝ) * √η with hs
+  have hss : s ^ 2 = (Fintype.card n : ℝ) ^ 2 * η := by rw [hs, mul_pow, Real.sq_sqrt hη0]
+  have hs1 : s ≤ 1 := by nlinarith [Real.sqrt_nonneg η]
+  have hcomm := norm_groupComm_sub_one_add_commutator_le
+    (coe_mem_unitary (hermitianExpSU F hF hFtr)) (coe_mem_unitary (hermitianExpSU G hG hGtr))
+    hs1 ((norm_hermitianUnitaryPath_sub_one_le hF).trans hFn)
+    ((norm_hermitianUnitaryPath_sub_one_le hG).trans hGn) hFn hGn
+    ((norm_hermitianUnitaryPath_sub_one_sub_le hF (hFn.trans hs1)).trans
+      (pow_le_pow_left₀ (norm_nonneg _) hFn 2))
+    ((norm_hermitianUnitaryPath_sub_one_sub_le hG (hGn.trans hs1)).trans
+      (pow_le_pow_left₀ (norm_nonneg _) hGn 2))
+  have hfour := norm_fourierOn_conj_phaseDiag_sub_le θ hη hη1'
+  refine ⟨hermitianExpSU F hF hFtr, hermitianExpSU G hG hGtr, ?_,
+    (norm_hermitianUnitaryPath_sub_one_le hF).trans hFn,
+    (norm_hermitianUnitaryPath_sub_one_le hG).trans hGn⟩
+  simp only [coe_hermitianExpSU] at hcomm ⊢
+  rw [hFG, neg_smul, ← sub_eq_add_neg] at hcomm
+  have hsplit : groupComm (hermitianUnitaryPath F 1) (hermitianUnitaryPath G 1) -
+      fourierOn n * phaseDiag θ * star (fourierOn n) =
+      (groupComm (hermitianUnitaryPath F 1) (hermitianUnitaryPath G 1) - 1 -
+        Complex.I • (fourierOn n * diagonal (fun j => (θ j : ℂ)) * star (fourierOn n))) -
+      (fourierOn n * phaseDiag θ * star (fourierOn n) - 1 -
+        Complex.I • (fourierOn n * diagonal (fun j => (θ j : ℂ)) * star (fourierOn n))) := by
+    abel
+  have hsη : η ≤ √η := (Real.le_sqrt hη0 hη0).2 (by nlinarith)
+  have hs3 : s ^ 3 = (Fintype.card n : ℝ) ^ 3 * (η * √η) := by
+    rw [hs, mul_pow, pow_succ (√η), Real.sq_sqrt hη0]
+  have hηη : η ^ 2 ≤ (Fintype.card n : ℝ) ^ 3 * (η * √η) := by
+    calc η ^ 2 ≤ η * √η := by rw [sq]; exact mul_le_mul_of_nonneg_left hsη hη0
+      _ ≤ (Fintype.card n : ℝ) ^ 3 * (η * √η) :=
+        le_mul_of_one_le_left (by positivity) (one_le_pow₀ hD1)
+  rw [hsplit]
+  calc _ ≤ 10 * s ^ 3 + η ^ 2 := (norm_sub_le _ _).trans (add_le_add hcomm hfour)
+    _ ≤ 11 * (Fintype.card n : ℝ) ^ 3 * η * √η := by rw [hs3]; nlinarith
 
 -- SKEL unit=g15.sk_approx size=M route=δ = ‖U - 1‖ ≤ 1/(2N²) < 2; exists_diagonal_specialUnitary;
 --   exists_angles_of_prod_eq_one (D δ ≤ 1); exists_approx_groupComm_fourierOn_conj with η = 2δ
