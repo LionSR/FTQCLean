@@ -342,7 +342,94 @@ theorem sum_chiR_gBT_dead (κ' : (compW A M F).C.L → Bool) (n : ℕ)
         simp only [gBT, Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_smul, Matrix.smul_mul]
     _ = 0 := by rw [h, Matrix.mul_zero, Matrix.zero_mul]
 
--- SKEL unit=g15.dsup_fourier size=M route=gT_eq/isLocalMat_sum_gBW: exists_spath, sgnFr cancels
+/-- **Two Pauli frames commute up to their commutation sign**:
+`X^{v.1} Z^{v.2} X^{u.1} Z^{u.2} = s(u, v) X^{u.1} Z^{u.2} X^{v.1} Z^{v.2}`. -/
+theorem pmat_mul_pmat_comm {X : Type} [Fintype X] [DecidableEq X] (u v : Fr X) :
+    pmat v.1 v.2 * pmat u.1 u.2 = sgnFr u v • (pmat u.1 u.2 * pmat v.1 v.2) := by
+  have e : sgnFr u v * sg (u.2 ⬝ᵥ v.1) = sg (v.2 ⬝ᵥ u.1) := by
+    rw [sgnFr, sg_add, dotProduct_comm v.2, mul_comm (sg _) (sg (u.1 ⬝ᵥ v.2)), mul_assoc,
+      sg_mul_self, mul_one]
+  rw [pmat_mul_pmat, pmat_mul_pmat, smul_smul, e, add_comm v.1, add_comm v.2]
+
+/-- The commutation sign of two Pauli frames squares to `1`. -/
+theorem sgnFr_mul_self {X : Type} [Fintype X] (u v : Fr X) : sgnFr u v * sgnFr u v = 1 :=
+  sg_mul_self _
+
+/-- **Conjugating a Pauli frame past another**: `(X^{u.1} Z^{u.2})ᴴ P = s(u, v) P (X^{u.1}
+Z^{u.2})ᴴ` and `Pᴴ X^{u.1} Z^{u.2} = s(u, v) X^{u.1} Z^{u.2} Pᴴ` for `P = X^{v.1} Z^{v.2}`. -/
+theorem pmat_conj_comm {X : Type} [Fintype X] [DecidableEq X] (u v : Fr X) :
+    (pmat u.1 u.2)ᴴ * pmat v.1 v.2 = sgnFr u v • (pmat v.1 v.2 * (pmat u.1 u.2)ᴴ) ∧
+      (pmat v.1 v.2)ᴴ * pmat u.1 u.2 = sgnFr u v • (pmat u.1 u.2 * (pmat v.1 v.2)ᴴ) := by
+  have h := pmat_mul_pmat_comm u v
+  have h' : pmat u.1 u.2 * pmat v.1 v.2 = sgnFr u v • (pmat v.1 v.2 * pmat u.1 u.2) := by
+    rw [h, smul_smul, sgnFr_mul_self, one_smul]
+  constructor
+  · calc (pmat u.1 u.2)ᴴ * pmat v.1 v.2 =
+          (pmat u.1 u.2)ᴴ * (pmat v.1 v.2 * pmat u.1 u.2) * (pmat u.1 u.2)ᴴ := by
+          rw [Matrix.mul_assoc, Matrix.mul_assoc, pmat_mul_conjTranspose_self, Matrix.mul_one]
+      _ = _ := by
+          rw [h, Matrix.mul_smul, Matrix.smul_mul, ← Matrix.mul_assoc,
+            pmat_conjTranspose_mul_self, Matrix.one_mul]
+  · calc (pmat v.1 v.2)ᴴ * pmat u.1 u.2 =
+          (pmat v.1 v.2)ᴴ * (pmat u.1 u.2 * pmat v.1 v.2) * (pmat v.1 v.2)ᴴ := by
+          rw [Matrix.mul_assoc, Matrix.mul_assoc, pmat_mul_conjTranspose_self, Matrix.mul_one]
+      _ = _ := by
+          rw [h', Matrix.mul_smul, Matrix.smul_mul, ← Matrix.mul_assoc,
+            pmat_conjTranspose_mul_self, Matrix.one_mul]
+
+/-- An entry of a conjugated matrix: `(Uᴴ T U)(y, y') = ⟨U y, T U y'⟩`. -/
+theorem conj_apply_bv {Q : Type} [Fintype Q] [DecidableEq Q]
+    (U T : Matrix (Q → F2) (Q → F2) ℂ) (y y' : Q → F2) :
+    (Uᴴ * T * U) y y' = star (U *ᵥ bv y) ⬝ᵥ (T *ᵥ (U *ᵥ bv y')) := by
+  rw [← star_bv_dot_mulVec_bv (Uᴴ * T * U) y y', ← mulVec_mulVec, ← mulVec_mulVec,
+    ← star_mulVec_dot]
+
+/-- **The total twisted Gram matrix commutes with the raw Pauli frames off `T`**, by twisted
+covariance: the signs of `P` and `P'` enter twice and cancel, and the record flip of the path
+drops out of the sum over the records. -/
+theorem conj_sum_gBT (κ' : (compW A M F).C.L → Bool) (n : ℕ) {T : Finset (Rm × F.Lv)}
+    {N N' : (jlevelW (compMagic A M F) n).B.L → Bool →
+      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
+        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ}
+    {P P' : Fr (Rm × F.Lv)} (hC : TwistCov A M F κ' n T N N' P P') (u : Fr (Rm × F.Lv))
+    (hu : ∀ r ∈ T, u.1 r = 0 ∧ u.2 r = 0) :
+    (pmat u.1 u.2)ᴴ * (∑ κ, gBT A M F κ' n N N' P P' κ) * pmat u.1 u.2 =
+      ∑ κ, gBT A M F κ' n N N' P P' κ := by
+  obtain ⟨wf, Fl, hs⟩ := exists_spath ((lv0 A M F).slice κ')
+    (ext (jlevel (compMagic A M F) 0).ι u.1, ext (jlevel (compMagic A M F) 0).ι u.2)
+  set t : (compW A M F).C.L → Bool := regRec (lv0 A M F).B.prog Fl
+  have hcov : ∀ κ, (pmat u.1 u.2)ᴴ * gBW A M F κ' n N N' κ * pmat u.1 u.2 =
+      (sgnFr u P * sgnFr u P') • gBW A M F κ' n N N' (κ + t) := by
+    intro κ
+    ext y y'
+    rw [conj_apply_bv, ← gram_eq_gBW, hC u hu wf Fl hs]
+    rfl
+  have hG : (pmat u.1 u.2)ᴴ * (∑ κ, gBW A M F κ' n N N' κ) * pmat u.1 u.2 =
+      (sgnFr u P * sgnFr u P') • ∑ κ, gBW A M F κ' n N N' κ := by
+    rw [Matrix.mul_sum, Matrix.sum_mul]
+    simp_rw [hcov]
+    rw [← smul_sum]
+    exact congrArg _ (Fintype.sum_equiv (Equiv.addRight t) _ _ fun _ => rfl)
+  have hss : sgnFr u P * sgnFr u P' * (sgnFr u P * sgnFr u P') = 1 := by
+    rw [mul_mul_mul_comm, sgnFr_mul_self, sgnFr_mul_self, one_mul]
+  have e : ∑ κ, gBT A M F κ' n N N' P P' κ =
+      pmat P.1 P.2 * (∑ κ, gBW A M F κ' n N N' κ) * (pmat P'.1 P'.2)ᴴ := by
+    unfold gBT
+    rw [← Matrix.sum_mul, ← Matrix.mul_sum]
+  rw [e]
+  calc (pmat u.1 u.2)ᴴ * (pmat P.1 P.2 * (∑ κ, gBW A M F κ' n N N' κ) * (pmat P'.1 P'.2)ᴴ) *
+        pmat u.1 u.2 = ((pmat u.1 u.2)ᴴ * pmat P.1 P.2) * (∑ κ, gBW A M F κ' n N N' κ) *
+          ((pmat P'.1 P'.2)ᴴ * pmat u.1 u.2) := by
+        simp only [Matrix.mul_assoc]
+    _ = (sgnFr u P * sgnFr u P') • (pmat P.1 P.2 *
+          ((pmat u.1 u.2)ᴴ * (∑ κ, gBW A M F κ' n N N' κ) * pmat u.1 u.2) *
+          (pmat P'.1 P'.2)ᴴ) := by
+        rw [(pmat_conj_comm u P).1, (pmat_conj_comm u P').2]
+        simp only [Matrix.mul_assoc, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+        rw [mul_comm (sgnFr u P')]
+    _ = _ := by
+        rw [hG, Matrix.mul_smul, Matrix.smul_mul, smul_smul, hss, one_smul]
+
 /-- **The total twisted Gram matrix acts on `T` only**: by twisted covariance off `T`, the sum
 over the logical records of the twisted Gram matrices commutes with `X_q` and `Z_q` for every
 raw qubit `q` outside `T`. -/
@@ -352,9 +439,22 @@ theorem isLocalMat_sum_gBT (κ' : (compW A M F).C.L → Bool) (n : ℕ) {T : Fin
         ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ}
     {P P' : Fr (Rm × F.Lv)} (hC : TwistCov A M F κ' n T N N' P P') :
     IsLocalMat T (∑ κ, gBT A M F κ' n N N' P P' κ) := by
-  sorry
+  refine isLocalMat_of_pauli _ (fun q hq y y' => ?_) (fun q hq y y' => ?_)
+  · have h := congrFun (congrFun (conj_sum_gBT κ' n hC (Pi.single q 1, 0) fun r hr =>
+      ⟨Pi.single_eq_of_ne (by rintro rfl; exact hq hr) _, rfl⟩) y) y'
+    rw [conj_apply_bv] at h
+    simp only [pmat_x_bv, star_bv_dot_mulVec_bv] at h
+    exact h
+  · have h := congrFun (congrFun (conj_sum_gBT κ' n hC (0, Pi.single q 1) fun r hr =>
+      ⟨rfl, Pi.single_eq_of_ne (by rintro rfl; exact hq hr) _⟩) y) y'
+    rw [conj_apply_bv] at h
+    simp only [pmat_z_bv, mulVec_smul, star_smul, smul_dotProduct, dotProduct_smul,
+      star_bv_dot_mulVec_bv, star_sg, single_dotProduct, one_mul, smul_eq_mul] at h
+    linear_combination h
 
--- SKEL unit=g15.dsup_fourier size=M route=eq_of_chiR_smul: dead by sum_chiR_gBT_dead, live W_a T'
+-- The identity holds without the twisted support of the second run: only the action of the
+-- live characters on the left is used.
+set_option linter.unusedVariables false in
 /-- **Fourier inversion of the twisted Gram matrices**: with twisted support on both sides, each
 twisted Gram matrix is the ideal effect times the total twisted Gram matrix. -/
 theorem gBT_eq_gR_mul (κ' : (compW A M F).C.L → Bool) (n : ℕ)
@@ -369,9 +469,21 @@ theorem gBT_eq_gR_mul (κ' : (compW A M F).C.L → Bool) (n : ℕ)
     (hS : TwistSupp A M F κ' n N P) (hS' : TwistSupp A M F κ' n N' P')
     (κ : (compW A M F).C.L → Bool) :
     gBT A M F κ' n N N' P P' κ = gR A M F κ' κ * ∑ κ₀, gBT A M F κ' n N N' P P' κ₀ := by
-  sorry
+  set T' := ∑ κ₀, gBT A M F κ' n N N' P P' κ₀
+  refine congrFun (eq_of_chiR_smul (X := fun κ => gBT A M F κ' n N N' P P' κ)
+    (Y := fun κ => gR A M F κ' κ * T') fun a => ?_) κ
+  simp only [← Matrix.smul_mul, ← Matrix.sum_mul, sum_chiR_gR]
+  by_cases hW : ((lv0 A M F).slice κ').heis 0 a = none
+  · have h0 : heisR A M F κ' a = 0 := by
+      unfold heisR
+      rw [hW]
+      simp [pmatO]
+    rw [sum_chiR_gBT_dead κ' n hΦ hΦ' hN hN' P P' a hW, h0, Matrix.zero_mul]
+  · calc ∑ κ, (chiR a κ : ℂ) • gBT A M F κ' n N N' P P' κ =
+          ∑ κ, heisR A M F κ' a * gBT A M F κ' n N N' P P' κ :=
+          sum_congr rfl fun κ _ => (heisR_mul_gBT κ' n hS a hW κ).symm
+      _ = heisR A M F κ' a * T' := by rw [Matrix.mul_sum]
 
--- SKEL unit=g15.dsup_fourier size=M route=untwist gBT_eq_gR_mul by pmat P, P' (pmat unitary)
 /-- **Lemma 15.7 in Gram form from twisted support and covariance.** Let two fault runs on
 leaf-faulty paths `Φ` and `Φ'` have twisted support with raw Pauli frames `P` and `P'`, and
 twisted covariance off their common bad leaves, with `P'` on the bad leaves of `Φ'`. Then there
@@ -393,6 +505,14 @@ theorem gram_eq_of_twist (κ' : (compW A M F).C.L → Bool) (n : ℕ)
       ∀ (ψ φ : (Rm × F.Lv → F2) → ℂ) (κ : (compW A M F).C.L → Bool),
         gramQ (readQ ((lvn A M F n).slice κ')) (runW A M F n N ψ) (runW A M F n N' φ) κ =
           star (pmat P.1 P.2 *ᵥ ψ) ⬝ᵥ (gR A M F κ' κ *ᵥ (Y *ᵥ φ)) := by
-  sorry
+  refine ⟨(∑ κ₀, gBT A M F κ' n N N' P P' κ₀) * pmat P'.1 P'.2,
+    ((isLocalMat_sum_gBT κ' n hC).mono inter_subset_right).mul hP', fun ψ φ κ => ?_⟩
+  have hB : gBW A M F κ' n N N' κ =
+      (pmat P.1 P.2)ᴴ * gBT A M F κ' n N N' P P' κ * pmat P'.1 P'.2 := by
+    unfold gBT
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, pmat_conjTranspose_mul_self, Matrix.one_mul,
+      Matrix.mul_assoc, pmat_conjTranspose_mul_self, Matrix.mul_one]
+  rw [gram_eq_gBW, hB, gBT_eq_gR_mul κ' n hΦ hΦ' hN hN' hS hS' κ, star_mulVec_dot]
+  simp only [mulVec_mulVec, Matrix.mul_assoc]
 
 end QHam
