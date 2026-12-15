@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.WaitFill
+import FTQCLean.FT.Hamiltonian.WaitStab
 import FTQCLean.FT.Noise.Amplitude
 import Mathlib.Data.Finset.Sum
 
@@ -154,11 +155,27 @@ theorem mem_pprog {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} {T : Set Q}
     · exact ⟨τ y.1, lt_wsteps τ y.1, Or.inr ⟨y, hy, rfl, rfl⟩⟩
     · exact ⟨c.val.1, c.val.1.isLt, Or.inl ⟨c, rfl, rfl⟩⟩
 
--- SKEL unit=g15.ap_fill size=S route=copy wprog_nodup; steps apart by ptime_of_mem_player
 /-- The locations of the program with its prewaits have distinct labels. -/
 theorem pprog_nodup (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (T : Set Q)
     (hP : (P.map Prod.fst).Nodup) : ((pprog P τ T).map Prod.fst).Nodup := by
-  sorry
+  rw [pprog, List.map_flatMap, List.nodup_flatMap]
+  refine ⟨fun j _ => ?_, ?_⟩
+  · simp only [player, pwaits, List.map_append, List.map_map]
+    refine List.Nodup.append ?_ ?_ ?_
+    · exact ((Finset.nodup_toList _).filter _).map (fun _ _ h => Sum.inr_injective h)
+    · have h : ((P.filter fun x => decide (τ x.1 = j)).map Prod.fst).Nodup :=
+        hP.sublist (List.filter_sublist.map _)
+      simpa [List.map_map, Function.comp_def] using h.map Sum.inl_injective
+    · simp [List.disjoint_left]
+  · refine List.pairwise_lt_range.imp fun {i j} hij => ?_
+    rw [Function.onFun, List.disjoint_left]
+    intro x hx hx'
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨e', he', hee⟩ := List.mem_map.mp hx'
+    have h1 := ptime_of_mem_player he
+    have h2 := ptime_of_mem_player he'
+    rw [hee] at h2
+    omega
 
 /-- Every label of the program with its prewaits is the label of a location. -/
 theorem pprog_complete (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (T : Set Q)
@@ -179,19 +196,77 @@ theorem sorted_pprog (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (T : Set Q
     rw [ptime_of_mem_player hx, ptime_of_mem_player hy]
     exact hij.le
 
--- SKEL unit=g15.ap_fill size=S route=copy isSched_wprog; a prewait qubit is fresh at its step
+/-- The locations of one step of the program with its prewaits act on disjoint sets of qubits:
+a prewait acts on a qubit that is fresh at its step. -/
+theorem pairwise_disjoint_player {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} (hτ : IsSched P τ)
+    (T : Set Q) (j : ℕ) :
+    (player P τ T j).Pairwise fun x y => Disjoint (opSupp x.2) (opSupp y.2) := by
+  rw [player, pwaits, List.pairwise_append, List.pairwise_map, List.pairwise_map]
+  refine ⟨?_, ?_, ?_⟩
+  · refine ((Finset.nodup_toList _).filter _).imp_of_mem fun {c c'} hc hc' hne => ?_
+    simp only [List.mem_filter, decide_eq_true_eq] at hc hc'
+    simp only [opSupp, Finset.disjoint_singleton]
+    intro hq
+    exact hne (Subtype.ext (Prod.ext (Fin.ext (hc.2.trans hc'.2.symm)) hq))
+  · refine (hτ.sublist List.filter_sublist).imp_of_mem fun {x y} hx hy h => ?_
+    simp only [List.mem_filter, decide_eq_true_eq] at hx hy
+    by_contra hd
+    have := h hd
+    omega
+  · intro x hx y hy
+    obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨y', hy', rfl⟩ := List.mem_map.mp hy
+    simp only [List.mem_filter, decide_eq_true_eq] at hc hy'
+    simp only [opSupp, Finset.disjoint_singleton_left]
+    intro hq
+    have := c.property.2 y' hy'.1 hq
+    omega
+
 /-- **The time steps of the program with its prewaits are a schedule.** -/
 theorem isSched_pprog {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} (hτ : IsSched P τ)
     (T : Set Q) : IsSched (pprog P τ T) (ptime P τ T) := by
-  sorry
+  rw [IsSched, pprog, List.pairwise_flatMap]
+  refine ⟨fun j _ => (pairwise_disjoint_player hτ T j).imp fun h h' => absurd h h', ?_⟩
+  refine List.pairwise_lt_range.imp fun {i j} hij x hx y hy _ => ?_
+  rw [ptime_of_mem_player hx, ptime_of_mem_player hy]
+  exact hij
 
--- SKEL unit=g15.ap_fill size=M route=copy prepFirstH_wprog; prewaits are plain waits
 /-- **The program with its prewaits acts on prepared qubits** if the program does and is
 scheduled: the prewaits are plain waits. -/
 theorem prepFirstH_pprog {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} (hτ : IsSched P τ)
     {g : L → Bool} {S : Set Q} (hP : PrepFirstH g S P) (T : Set Q) :
     PrepFirstH (Sum.elim g fun _ => false) S (pprog P τ T) := by
-  sorry
+  rw [prepFirstH_iff] at hP ⊢
+  intro A x B hW q hq
+  have hx : x ∈ pprog P τ T := hW ▸ List.mem_append_right _ List.mem_cons_self
+  rcases mem_pprog.mp hx with ⟨y, hy, rfl⟩ | ⟨c, rfl⟩
+  · obtain ⟨A', B', hP'⟩ := List.append_of_mem hy
+    have hq' : Needs g y q := hq
+    rcases hP A' y B' hP' q hq' with h | ⟨z, hz, hzq⟩
+    · exact Or.inl h
+    · right
+      have hzP : z ∈ P := hP' ▸ List.mem_append_left _ hz
+      have hlt : τ z.1 < τ y.1 := by
+        have h := (List.pairwise_append.mp (hP' ▸ hτ)).2.2 z hz y List.mem_cons_self
+        refine h (Finset.not_disjoint_iff.mpr ⟨q, ?_, mem_opSupp_of_needs hq'⟩)
+        rw [hzq]
+        exact Finset.mem_singleton_self q
+      refine ⟨(Sum.inl z.1, z.2), ?_, hzq⟩
+      have hzW : (Sum.inl z.1, z.2) ∈ pprog P τ T := mem_pprog.mpr (Or.inl ⟨z, hzP, rfl⟩)
+      rw [hW] at hzW
+      rcases List.mem_append.mp hzW with h | h
+      · exact h
+      · have hs := sorted_pprog P τ T
+        rw [hW] at hs
+        have h2 := (List.pairwise_append.mp hs).2.1
+        rw [List.pairwise_cons] at h2
+        rcases List.mem_cons.mp h with h | h
+        · exact absurd (congrArg (fun e => ptime P τ T e.1) h) (by
+            simp only [ptime_inl]; omega)
+        · have := h2.1 _ h
+          simp only [ptime_inl] at this
+          omega
+  · exact absurd hq.1 (by simp)
 
 end Prog
 
@@ -232,13 +307,28 @@ theorem prepFirstH_pfill (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.
   rw [gates_pfill]
   exact prepFirstH_pprog hσ hD T
 
--- SKEL unit=g15.ap_fill size=S route=copy regRec_wfill; prewaits are not measurements
 /-- **The register of the circuit with its prewaits**, at the cells of `D`, is the register of
 `D`. -/
 theorem regRec_pfill (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
     (s : (pfill D σ T).L → Bool) (l : D.L) :
     regRec (pfill D σ T).prog s (Sum.inl l) = regRec D.prog (fun l => s (Sum.inl l)) l := by
-  sorry
+  by_cases hm : ∃ y ∈ D.prog, y.1 = l ∧ ∃ q, y.2 = Op.meas q
+  · obtain ⟨y, hy, rfl, hq⟩ := hm
+    have e1 : regRec (pfill D σ T).prog s (Sum.inl y.1) = s (Sum.inl y.1) :=
+      foldl_qupd_of_exists s _ (pprog D.prog σ T) 0
+        ⟨(Sum.inl y.1, y.2), mem_pprog.mpr (Or.inl ⟨y, hy, rfl⟩), rfl, hq⟩
+    have e2 : regRec D.prog (fun l => s (Sum.inl l)) y.1 = s (Sum.inl y.1) :=
+      foldl_qupd_of_exists (fun l => s (Sum.inl l)) _ D.prog 0 ⟨y, hy, rfl, hq⟩
+    rw [e1, e2]
+  · push Not at hm
+    have e2 : regRec D.prog (fun l => s (Sum.inl l)) l = false :=
+      foldl_qupd_of_forall (fun l => s (Sum.inl l)) l D.prog 0 hm
+    have e1 : regRec (pfill D σ T).prog s (Sum.inl l) = false := by
+      refine foldl_qupd_of_forall s _ (pprog D.prog σ T) 0 fun x hx hxl q hq => ?_
+      rcases mem_pprog.mp hx with ⟨y, hy, rfl⟩ | ⟨c, rfl⟩
+      · exact hm y hy (Sum.inl.inj hxl) q hq
+      · exact Sum.inr_ne_inl hxl
+    rw [e1, e2]
 
 end Circuit
 
@@ -265,7 +355,6 @@ theorem sum_preW [AddCommMonoid E] (W : Finset (L ⊕ C) → E) (p : Finset L �
   · exact sum_congr rfl fun Φ hΦ => by simp [(mem_filter.mp hΦ).2, h]
   · exact (sum_eq_zero fun Φ hΦ => by simp [(mem_filter.mp hΦ).2, h]).symm
 
--- SKEL unit=g15.ap_fill size=S route=sum_preW, map_inl_subset_iff_subset_toLeft, prod_map
 /-- **Grouping keeps local bounds at the locations of the circuit**: if a weight on the fault
 paths of the circuit with its prewaits is locally bounded with the rates `ρ`, the grouped
 weight is locally bounded with the rates of the locations of the circuit; no bound at the
@@ -273,7 +362,13 @@ prewaits is needed. -/
 theorem isLocallyBounded_preW [SeminormedAddCommGroup E] {W : Finset (L ⊕ C) → E}
     {ρ : L ⊕ C → ℝ} (hW : IsLocallyBounded W ρ) :
     IsLocallyBounded (preW W) fun l => ρ (Sum.inl l) := by
-  sorry
+  intro S
+  rw [sum_preW W (S ⊆ ·)]
+  have e : ∑ Φ with S ⊆ Φ.toLeft, W Φ = ∑ Φ with S.map .inl ⊆ Φ, W Φ := by
+    rw [sum_filter, sum_filter]
+    exact sum_congr rfl fun Φ _ => if_congr map_inl_subset_iff_subset_toLeft.symm rfl rfl
+  rw [e]
+  exact (hW _).trans_eq (prod_map S _ ρ)
 
 end Weights
 
