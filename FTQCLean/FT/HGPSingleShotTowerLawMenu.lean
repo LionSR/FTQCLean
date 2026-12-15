@@ -281,12 +281,12 @@ theorem sum_recDistI_towerInM {Out : Type} [DecidableEq Out] (rdo : (E.Lab → B
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The towers of a menu feeding the engine with adaptively chosen branches give the mixture of the
-law with adaptively chosen branches** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§6–7, l.441).
-Let every tower `t` of the menu deliver the state `ρY t` with its tracking rule and its residual,
-let the towers unused in some branch deliver states of trace `1`, and let the rule `χ` fix the
-branch `sel` chooses on every record. Then the law of the composite, with any controllers `ctl` of
-the branches and any kernel `κN` of the adversary's choices given the fault set and the noisy
+/-- **The towers of a menu feeding the engine with adaptively chosen branches give the mixture of
+the law with adaptively chosen branches** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§6–7,
+l.441). Let every tower `t` of the menu deliver the state `ρY t` with its tracking rule and its
+residual, let the towers unused in some branch deliver states of trace `1`, and let the rule `χ` fix
+the branch `sel` chooses on every record. Then the law of the composite, with any controllers `ctl`
+of the branches and any kernel `κN` of the adversary's choices given the fault set and the noisy
 records, is the mixture, over the samples `ω` of the joint noise with the ideal records as last
 coordinate and the kernel `κN` read at the noisy records of `ω`, of the law with adaptively chosen
 branches (`Spec.adaptLawG`) whose branch `b` has as input the states `ρY (pick b c)`, each
@@ -380,18 +380,18 @@ theorem towerLawM_eq_mixture {β Out : Type} [Fintype β] [DecidableEq β] [Deci
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The law of the engine fed by a menu of towers with adaptively chosen branches is the intermediate
-law** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§6–7, l.441). Let every tower `t` of the menu
-deliver the state `ρY t` with its tracking rule and its residual (`hdel`), the towers unused in some
-branch states of trace `1` (`htr`), let the pair state `ρb b c` of slot `c` in branch `b` be the
-state delivered by the tower `pick b c` (`hρ`), and let the rule `χ` fix the branch `sel` chooses on
-every record for the controllers of the branches `Spec.branchCtrl` (`hχ`). Then the law of the
-composite, with the kernel `κN` of the adversary's choices (a causal strategy of the cell faults and
-the faults of the towers) given the fault set and the noisy records, is the intermediate law
-`Spec.physAdaptLawM` on the states `ρb`, whose kernel is `κN` read at the noisy records of the ideal
-records and of the adversary's tower faults. For a kernel that does not read the records, `fun Ψ _ x
-=> κ Ψ x`, this kernel is the same; for fixed cell faults (`Spec.constKernel`) the intermediate law
-is `Spec.physAdaptLawM_constKernel`. -/
+/-- **The law of the engine fed by a menu of towers with adaptively chosen branches is the
+intermediate law** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§6–7, l.441). Let every tower `t`
+of the menu deliver the state `ρY t` with its tracking rule and its residual (`hdel`), the towers
+unused in some branch states of trace `1` (`htr`), let the pair state `ρb b c` of slot `c` in branch
+`b` be the state delivered by the tower `pick b c` (`hρ`), and let the rule `χ` fix the branch `sel`
+chooses on every record for the controllers of the branches `Spec.branchCtrl` (`hχ`). Then the law
+of the composite, with the kernel `κN` of the adversary's choices (a causal strategy of the cell
+faults and the faults of the towers) given the fault set and the noisy records, is the intermediate
+law `Spec.physAdaptLawM` on the states `ρb`, whose kernel is `κN` read at the noisy records of the
+ideal records and of the adversary's tower faults. For a kernel that does not read the records, `fun
+Ψ _ x => κ Ψ x`, this kernel is the same; for fixed cell faults (`Spec.constKernel`) the
+intermediate law is `Spec.physAdaptLawM_constKernel`. -/
 theorem towerLawM_eq_physAdaptLawM
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2)) {O : Type} [AddCommGroup O]

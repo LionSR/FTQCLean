@@ -52,8 +52,8 @@ sets meeting the towers of the supplied pairs, those towers leave no error
 
 ## Main statements
 
-* `SingleShotCirc.pairTowerAnc_eq_zero_of_forall_notMem`: a tower whose fault path is empty leaves
-  no error.
+* `SingleShotCirc.pairTowerAnc_eq_zero_of_forall_notMem`: a tower whose residual vanishes without
+  faults and whose fault path is empty leaves no error.
 * `FTQCLean.Tower.isDensity_cssPairInRho`: the encoding of a logical density matrix of a pair is
   a density matrix.
 * `SingleShotBlocks.Phys.Spec.isProbDist_physAdaptLawIn`: on density matrices the intermediate

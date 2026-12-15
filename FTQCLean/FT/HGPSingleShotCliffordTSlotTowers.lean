@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotCliffordTComposite
-import FTQCLean.FT.Tower.TowerDeliversIdeal
 
 /-!
 # Logical Clifford+T circuits with any family of towers of encoded `T` pairs
@@ -19,7 +18,8 @@ This file states the end theorem for the law of the composite circuit
 (`SingleShotBlocks.Phys.Spec.towerLawM`) once for every family `ZT` of towers of the encoded pairs
 `(I ⊗ T_q)|Φ⟩` that have a quality modulo `magicSp` (`FTQCLean.Tower.PairTower.Quality`) with one
 failure bound `φ`, whose bad families obey the enumerator bound of the Steane towers, and whose
-outputs deliver the encoded pairs (`FTQCLean.Tower.OutCirc.Delivers`). The bound is `ε` plus the
+outputs deliver the encoded pairs with the residuals of the towers
+(`FTQCLean.Tower.PairTower.Delivers`). The bound is `ε` plus the
 number of `T` gates times `φ p`. The theorem with the towers `magicPT`, whose raw magic state is
 supplied exactly, is an instance.
 
@@ -78,8 +78,8 @@ towers, `ZT q` a tower of the encoded pair `(I ⊗ T_q)|Φ⟩` of the logical qu
   rate `p ≤ θ` the failure event has probability at most `φ p`;
 * the bad family of every output qubit of every `ZT q` has enumerator at most `40 x` at every rate
   `0 ≤ x ≤ pairThreshold`;
-* the outputs `outsT q` deliver `(I ⊗ T_q)|Φ⟩` with the tracking rule of `ZT q`
-  (`OutCirc.Delivers`).
+* the outputs `outsT q` deliver `(I ⊗ T_q)|Φ⟩` with the tracking rule and the residual of `ZT q`
+  (`PairTower.Delivers`).
 
 With the slot towers `Zt = tSlotPT ZT` (the tower `ZT q` at the gate slot of a `T` gate on `q`), at
 every rate `p ≤ min pT θ`, for every choice `d` of the data of the physical circuit, every local
@@ -88,8 +88,8 @@ counted cells, and every adversary's kernel `κN` as in
 `isProbDist_towerLawM_and_eq_physAdaptLawM`, the composite law `towerLawM` on the outputs
 `menuOuts` of the towers is a probability law, and its law of the logical outcomes `readFin` is
 within `ε + n_T φ p` in total variation of the output law `ctLaw` of `Ct`, where `n_T = tCount Ct`
-is the number of `T` gates. Every family of towers with a tracking rule has outputs that deliver
-the state its rule prepares: the ideal delivered outputs `OutCirc.idealDelivered`.
+is the number of `T` gates. Every family of towers has outputs that deliver the encoded pairs:
+the ideal families `PairTower.ideal` (`PairTower.delivers_ideal`).
 
 **Scope restriction (conditional on the ancilla factory):** the towers of the encoded `T` pairs,
 their quality and their delivered outputs are hypotheses. They are the black box of the source: an
@@ -147,7 +147,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers (F : SingleShotCSSFami
             (∀ q, (ZT q).Quality (magicSp (hgpEngineCode (F.H m)) q) (failT q) θ 40 φ) →
             (∀ q (o : Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m)) {x : ℝ}, 0 ≤ x → x ≤ Steane.pairThreshold →
               ((ZT q).gadget.bad o).enumerator (fun _ => x) ≤ 40 * x) →
-            (∀ q, (ZT q).out.Delivers (outsT q) (ZT q).fr
+            (∀ q, (ZT q).Delivers (outsT q)
               (cssPairInRho (hgpEngineCode (F.H m)) (teleState (Clifford.tGate q)))) →
           let Zt := Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np)
           ∀ p, p ≤ pT → p ≤ θ → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),

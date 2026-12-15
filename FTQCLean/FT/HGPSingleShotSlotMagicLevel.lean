@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotCount
+import FTQCLean.FT.HGPSingleShotSlotMagicTower
 import FTQCLean.FT.SingleShotPairTower
+import FTQCLean.FT.Tower.SlotCodeRM15
 
 /-!
 # The level of a slot tower and its size
@@ -29,6 +31,8 @@ of level.
 * `FTQCLean.Tower.slotSize_le_towerBudget`: the size bound
   `(2 m + m²) (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ 9 + 2 · 15 ^ r + 3` with `m = 2 N + 15 ^ r` is at most
   the tower budget of every exponent `e ≥ 21`.
+* `FTQCLean.Tower.card_slotMagicPT_rm15_le`: the slot tower with the concatenated 15-bit code at
+  the level `towerLevel βt W` fits the tower budget of every exponent `e ≥ 21`.
 
 The exponent: `15 ^ r ≤ (2 ^ r) ^ 4 ≤ X ^ 4` with `X = 2 ((βt + 1) ⌈log₂ W⌉ + 1)`, so the size is
 `O((N + 1)² X ^ 17)`. The tower budget `16 (N + 1)² X ^ (e - 4)` charges the factor `(N + 1)²`
@@ -168,5 +172,22 @@ theorem slotSize_le_towerBudget (N βt W : ℕ) {e : ℕ} (he : 21 ≤ e) :
   calc (2 * (2 * N + s) + (2 * N + s) ^ 2) * X ^ 9 + (2 * s + 3)
       ≤ 8 * (N + 1) ^ 2 * X ^ 8 * X ^ 9 + 8 * (N + 1) ^ 2 * X ^ 17 := by gcongr
     _ = 16 * (N + 1) ^ 2 * X ^ 17 := by ring
+
+/-- **The slot tower with the concatenated 15-bit code fits the tower budget** (Gottesman
+`arXiv:1310.2984v3`, Section 6, l.441–449, and Section 7, l.573). At the level
+`r = towerLevel βt W`, with the slots of the concatenated 15-bit code on which the `π/8` gate is
+transversal at the same level `r`, the slot tower of a CSS code on the qubits `Q` has at most
+`towerBudget e |Q| βt W` qubits plus locations for every exponent `e ≥ 21`
+(`card_slotMagicPT_le`, `card_rm15Slot_pow`, `slotSize_le_towerBudget`). -/
+theorem card_slotMagicPT_rm15_le {Q : Type} [Fintype Q] [DecidableEq Q] (C : CSSCode Q)
+    (q : cssLogPiv C) (βt W : ℕ) {e : ℕ} (he : 21 ≤ e) :
+    Fintype.card
+        (slotMagicPT C q (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)).out.circ.Q +
+      Fintype.card
+        (slotMagicPT C q (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)).out.circ.Loc ≤
+      towerBudget e (Fintype.card Q) βt W := by
+  refine (card_slotMagicPT_le C q _ βt W).trans ?_
+  rw [card_rm15Slot_pow]
+  exact slotSize_le_towerBudget _ βt W he
 
 end FTQCLean.Tower
