@@ -761,7 +761,7 @@ open SingleShotCSS SingleShotCirc SingleShotBlocks HGPSSF FTQCLean ExtractionSch
   SingleShotSpace CircuitMemory
 open FTQCLean.Tower (towerLevel Circ)
 open FTQCLean.Tower.Steane (tower pairBudgetExp
-  towerGrowthLog_add_four_le_pairBudgetExp)
+  towerGrowthLog_add_six_le_pairBudgetExp)
 
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
@@ -920,7 +920,7 @@ theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : �
   · -- the horizon
     have h1 := telePeriod_mul_le (2 * L) (s * S₀ + 2)
     have h2 : L ≤ budgetConst eT K₀ βt * (Nat.log 2 W + 1) ^ eT := towerBudget_le
-      (by have := towerGrowthLog_add_four_le_pairBudgetExp; omega) hN
+      (by have := towerGrowthLog_add_six_le_pairBudgetExp; omega) hN
     have hX1 : 1 ≤ (Nat.log 2 W + 1) ^ eT := Nat.one_le_pow _ _ (Nat.succ_pos _)
     have h3 : telePeriod (2 * L) (s * S₀ + 2) * (s * S₀ + 2) ≤
         (2 * budgetConst eT K₀ βt + 4 * (s * S₀ + 2)) * (Nat.log 2 W + 1) ^ eT := by

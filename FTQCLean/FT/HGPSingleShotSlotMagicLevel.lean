@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotCount
 import FTQCLean.FT.HGPSingleShotSlotMagicTower
-import FTQCLean.FT.SingleShotPairTower
+import FTQCLean.FT.Tower.Steane.WaitTower
 import FTQCLean.FT.Tower.SlotCodeRM15
 
 /-!

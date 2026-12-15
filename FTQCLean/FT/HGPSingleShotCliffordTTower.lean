@@ -338,7 +338,7 @@ theorem menuGuarantee_tSlotPT (alt : Fin Nt → PairPrep H)
   set c₀ := budgetConst eT K₀ βt
   have hLc : Pr.towerLen ≤ c₀ * X := by
     rw [hlen]
-    exact towerBudget_le (by have := Steane.towerGrowthLog_add_four_le_pairBudgetExp; omega) hN
+    exact towerBudget_le (by have := Steane.towerGrowthLog_add_six_le_pairBudgetExp; omega) hN
   have htw := Pr.card_menuTowers_tSlotPT_le alt ZT tq hlev hlen heT hZT
   have hc : Pr.towerLen ≤ C₁ * X := hLc.trans (Nat.mul_le_mul_right _ hC₁)
   have hL0 : 0 < Pr.towerLen := by

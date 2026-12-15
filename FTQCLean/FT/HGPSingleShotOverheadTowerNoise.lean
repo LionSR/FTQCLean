@@ -35,8 +35,9 @@ still has at most `towerBaseSize (2 N) (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ towe
   noise law on all locations and an adversary that sees the fault path and the ideal records of
   the towers. The prepared state enters only through the subspaces `Sp k` of the quality. The
   failure event allows any injected errors supported in the placed bad regions of the towers.
-* `SingleShotCSS.steaneTowerFail`: the failure bound `(2 N + 4 N²) p (1/2) ^ (2 ^ ℓ - 1)` of a
-  Steane tower of level `ℓ` over a preparation fit for a tower on blocks of `N` qubits.
+* `SingleShotCSS.steaneTowerFail`: the failure bound
+  `(2 N + 1) (2 N + 4 N²) p (1/2) ^ (2 ^ ℓ - 1)` of a Steane tower of level `ℓ` over a
+  preparation fit for a tower on blocks of `N` qubits.
 
 ## Main statements
 
@@ -69,7 +70,7 @@ open FTQCLean.Tower (OutCirc towerLevel PairTower)
 open FTQCLean.Tower.Steane (tower towerFail towerBase towerRatio towerBaseSize towerBaseSize_eq
   towerGrowthLog steanePT steanePT_quality steaneThreshold pairThreshold badConst badConst_pos
   steaneBadConst_le_badConst pairThreshold_le_steaneThreshold towerRatio_le_half towerRatio_nonneg
-  card_tower_le)
+  card_tower_le towerBase_le_of_isTowerPrep)
 
 namespace SingleShotCSS
 
@@ -137,20 +138,16 @@ def TeleTowerBound (H : Matrix κ ι F2) (S T B s K' Vd Nt : ℕ) (θ c : ℝ) (
         jointWeightRec w κ' ω) ≤ ε
 
 /-- **The failure bound of a Steane tower over a preparation fit for a tower**, on two blocks of
-`M` qubits at level `ℓ` and rate `p`: `(2 M + 4 M²) p (1/2) ^ (2 ^ ℓ - 1)`. -/
+`M` qubits at level `ℓ` and rate `p`: `(2 M + 1) (2 M + 4 M²) p (1/2) ^ (2 ^ ℓ - 1)`, the factor
+`(2 M + 1) (2 M + 4 M²)` bounding the locations of the preparation completed with waits
+(`Steane.towerBase_le_of_isTowerPrep`). -/
 noncomputable def steaneTowerFail (M ℓ : ℕ) (p : ℝ) : ℝ :=
-  ((2 * M + (2 * M) ^ 2 : ℕ) : ℝ) * (p * (1 / 2) ^ (2 ^ ℓ - 1))
+  (((2 * M + 1) * (2 * M + (2 * M) ^ 2) : ℕ) : ℝ) * (p * (1 / 2) ^ (2 ^ ℓ - 1))
 
 /-- The failure bound of a Steane tower is nonnegative at nonnegative rates. -/
 theorem steaneTowerFail_nonneg (M ℓ : ℕ) {p : ℝ} (hp : 0 ≤ p) : 0 ≤ steaneTowerFail M ℓ p := by
   rw [steaneTowerFail]
   positivity
-
-/-- **The prefactor of the failure bound of a Steane tower over a preparation fit for a tower**
-on `m` output qubits is at most `m + m²` (`OutCirc.IsTowerPrep.card_loc_le`). -/
-theorem towerBase_le_of_isTowerPrep {Out O : Type} [Fintype O] {X : OutCirc Out O}
-    (hX : X.IsTowerPrep) : towerBase X ≤ Fintype.card O + Fintype.card O ^ 2 :=
-  hX.card_loc_le
 
 /-- **The failure bound of a Steane tower dominates its failure probability**: below the
 threshold `steaneThreshold`, `|X| p r(p) ^ (2 ^ ℓ - 1) ≤ steaneTowerFail M ℓ p` for a
@@ -212,54 +209,58 @@ of `Steane.card_tower_le` at level `towerLevel β W`). -/
 theorem eventually_towerW_le (K₀ β e : ℕ) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ W : ℕ in atTop, ∀ N : ℕ, N ≤ K₀ * (Nat.log 2 W + 1) ^ 2 →
       ((towerBaseSize (2 * N) * (2 * ((β + 1) * Nat.clog 2 W + 1)) ^ e : ℕ) : ℝ) ≤ δ * W := by
-  have hb : ∀ N, towerBaseSize (2 * N) = 4 * N + 4 * N ^ 2 := fun N => by
-    rw [towerBaseSize_eq]
-    ring
-  simp only [hb]
-  filter_upwards [eventually_mul_log_pow_le (8 * (K₀ + 1) ^ 2 * (4 * (β + 1)) ^ e) (4 + e) hδ]
+  simp only [towerBaseSize_eq]
+  filter_upwards [eventually_mul_log_pow_le (8 * (K₀ + 1) ^ 3 * (4 * (β + 1)) ^ e) (6 + e) hδ]
     with W hW N hN
   set L := Nat.log 2 W
   have hc : Nat.clog 2 W ≤ L + 1 :=
     Nat.clog_le_of_le_pow (Nat.lt_pow_succ_log_self one_lt_two W).le
   have hX : 1 ≤ (L + 1) ^ 2 := Nat.one_le_pow _ _ (Nat.succ_pos _)
   have hN1 : N + 1 ≤ (K₀ + 1) * (L + 1) ^ 2 := by nlinarith
-  have h1 : 4 * N + 4 * N ^ 2 ≤ 8 * ((K₀ + 1) * (L + 1) ^ 2) ^ 2 := by nlinarith
+  have h1 : (2 * N + 1) ^ 3 ≤ 8 * ((K₀ + 1) * (L + 1) ^ 2) ^ 3 := by
+    calc (2 * N + 1) ^ 3 ≤ (2 * ((K₀ + 1) * (L + 1) ^ 2)) ^ 3 :=
+          Nat.pow_le_pow_left (by nlinarith) 3
+      _ = 8 * ((K₀ + 1) * (L + 1) ^ 2) ^ 3 := by ring
   have h2 : 2 * ((β + 1) * Nat.clog 2 W + 1) ≤ 4 * (β + 1) * (L + 1) := by nlinarith
-  have hnat : (4 * N + 4 * N ^ 2) * (2 * ((β + 1) * Nat.clog 2 W + 1)) ^ e ≤
-      8 * (K₀ + 1) ^ 2 * (4 * (β + 1)) ^ e * (L + 1) ^ (4 + e) := by
-    calc (4 * N + 4 * N ^ 2) * (2 * ((β + 1) * Nat.clog 2 W + 1)) ^ e
-        ≤ 8 * ((K₀ + 1) * (L + 1) ^ 2) ^ 2 * (4 * (β + 1) * (L + 1)) ^ e := by gcongr
-      _ = 8 * (K₀ + 1) ^ 2 * (4 * (β + 1)) ^ e * (L + 1) ^ (4 + e) := by
+  have hnat : (2 * N + 1) ^ 3 * (2 * ((β + 1) * Nat.clog 2 W + 1)) ^ e ≤
+      8 * (K₀ + 1) ^ 3 * (4 * (β + 1)) ^ e * (L + 1) ^ (6 + e) := by
+    calc (2 * N + 1) ^ 3 * (2 * ((β + 1) * Nat.clog 2 W + 1)) ^ e
+        ≤ 8 * ((K₀ + 1) * (L + 1) ^ 2) ^ 3 * (4 * (β + 1) * (L + 1)) ^ e := by gcongr
+      _ = 8 * (K₀ + 1) ^ 3 * (4 * (β + 1)) ^ e * (L + 1) ^ (6 + e) := by
         rw [mul_pow, mul_pow, mul_pow, ← pow_mul, pow_add]; ring
-  calc (((4 * N + 4 * N ^ 2) * (2 * ((β + 1) * Nat.clog 2 W + 1)) ^ e : ℕ) : ℝ)
-      ≤ ((8 * (K₀ + 1) ^ 2 * (4 * (β + 1)) ^ e * (L + 1) ^ (4 + e) : ℕ) : ℝ) := by
+  calc (((2 * N + 1) ^ 3 * (2 * ((β + 1) * Nat.clog 2 W + 1)) ^ e : ℕ) : ℝ)
+      ≤ ((8 * (K₀ + 1) ^ 3 * (4 * (β + 1)) ^ e * (L + 1) ^ (6 + e) : ℕ) : ℝ) := by
         exact_mod_cast hnat
-    _ = ((8 * (K₀ + 1) ^ 2 * (4 * (β + 1)) ^ e : ℕ) : ℝ) * ((L : ℝ) + 1) ^ (4 + e) := by
+    _ = ((8 * (K₀ + 1) ^ 3 * (4 * (β + 1)) ^ e : ℕ) : ℝ) * ((L : ℝ) + 1) ^ (6 + e) := by
         push_cast; ring
     _ ≤ δ * W := hW
 
 /-- **The failure of polynomially many towers at level `towerLevel βt W` is small**: if
-`16 (N + 1)² ≤ δ W` with `W ≥ 1`, `Nt ≤ 2 W ^ βt` and `0 ≤ p ≤ 1`, then
+`16 (N + 1)³ ≤ δ W` with `W ≥ 1`, `Nt ≤ 2 W ^ βt` and `0 ≤ p ≤ 1`, then
 `Nt steaneTowerFail N ℓ p ≤ δ` for `ℓ = towerLevel βt W`
 (`Tower.pow_mul_half_pow_towerLevel_le`). -/
 theorem towerFail_le {βt W N Nt : ℕ} {p δ : ℝ} (hW : 1 ≤ W) (hNt : Nt ≤ 2 * W ^ βt)
-    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hN : ((16 * (N + 1) ^ 2 : ℕ) : ℝ) ≤ δ * W) :
+    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hN : ((16 * (N + 1) ^ 3 : ℕ) : ℝ) ≤ δ * W) :
     (Nt : ℝ) * steaneTowerFail N (towerLevel βt W) p ≤ δ := by
   rw [steaneTowerFail]
+  have hM16 : 2 * ((2 * N + 1) * (2 * N + (2 * N) ^ 2)) ≤ 16 * (N + 1) ^ 3 := by
+    ring_nf
+    nlinarith
+  set M := (2 * N + 1) * (2 * N + (2 * N) ^ 2)
   have hW0 : (0 : ℝ) < W := by exact_mod_cast hW
   have hh : (0 : ℝ) ≤ (1 / 2) ^ (2 ^ towerLevel βt W - 1) := by positivity
   have hpow := FTQCLean.Tower.pow_mul_half_pow_towerLevel_le βt hW
-  have hM : ((2 * (2 * N + (2 * N) ^ 2) : ℕ) : ℝ) ≤ ((16 * (N + 1) ^ 2 : ℕ) : ℝ) := by
-    exact_mod_cast (by nlinarith : 2 * (2 * N + (2 * N) ^ 2) ≤ 16 * (N + 1) ^ 2)
+  have hM : ((2 * M : ℕ) : ℝ) ≤ ((16 * (N + 1) ^ 3 : ℕ) : ℝ) := by
+    exact_mod_cast hM16
   have hNt' : (Nt : ℝ) ≤ 2 * ((W ^ βt : ℕ) : ℝ) := by exact_mod_cast hNt
-  have hM0 : (0 : ℝ) ≤ ((2 * N + (2 * N) ^ 2 : ℕ) : ℝ) := Nat.cast_nonneg _
-  calc (Nt : ℝ) * ((2 * N + (2 * N) ^ 2 : ℕ) * (p * (1 / 2) ^ (2 ^ towerLevel βt W - 1)))
-      ≤ (2 * ((W ^ βt : ℕ) : ℝ)) * ((2 * N + (2 * N) ^ 2 : ℕ) * (1 * (1 / 2) ^
+  have hM0 : (0 : ℝ) ≤ (M : ℝ) := Nat.cast_nonneg _
+  calc (Nt : ℝ) * ((M : ℝ) * (p * (1 / 2) ^ (2 ^ towerLevel βt W - 1)))
+      ≤ (2 * ((W ^ βt : ℕ) : ℝ)) * ((M : ℝ) * (1 * (1 / 2) ^
           (2 ^ towerLevel βt W - 1))) := by gcongr
-    _ = ((2 * (2 * N + (2 * N) ^ 2) : ℕ) : ℝ) *
+    _ = ((2 * M : ℕ) : ℝ) *
           (((W ^ βt : ℕ) : ℝ) * (1 / 2) ^ (2 ^ towerLevel βt W - 1)) := by push_cast; ring
-    _ ≤ ((2 * (2 * N + (2 * N) ^ 2) : ℕ) : ℝ) * (1 / W) := by gcongr
-    _ ≤ ((16 * (N + 1) ^ 2 : ℕ) : ℝ) * (1 / W) := by gcongr
+    _ ≤ ((2 * M : ℕ) : ℝ) * (1 / W) := by gcongr
+    _ ≤ ((16 * (N + 1) ^ 3 : ℕ) : ℝ) * (1 / W) := by gcongr
     _ ≤ δ := by
         rw [mul_one_div, div_le_iff₀ hW0]
         exact hN
@@ -334,7 +335,7 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
     (eventually_towerW_le K₀ βt towerGrowthLog (δ := (η - 1) / (2 * R))
       (div_pos (by linarith) (by positivity)))
   obtain ⟨W₂, hW₂⟩ := eventually_atTop.1
-    (eventually_forall_le_polylog K₀ 2 16 2 (δ := ε / 2) (half_pos hε))
+    (eventually_forall_le_polylog K₀ 2 16 3 (δ := ε / 2) (half_pos hε))
   refine ⟨K₀, max (max W₀ W₁) (max W₂ 1), fun W hW' => ?_⟩
   have hW0 : W₀ ≤ W := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hW'
   have hW1 : W₁ ≤ W := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hW'

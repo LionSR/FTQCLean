@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.SingleShotPairTower
+import FTQCLean.FT.Tower.Steane.WaitTower
 import FTQCLean.FT.Tower.CSSChoiPair
 import FTQCLean.FT.Tower.MagicJunctionLaw
 
@@ -316,7 +316,8 @@ theorem magicPT_quality (n : ℕ) :
       · exact (UnencodeGadget.mem_region_restrict _ _ _ _ _).2
           (mem_sympRegion_iff.1 (hP (.inr (.inl o)) hi))
   · exact le_of_eq_of_le (UnencodeGadget.enumerator_bad_restrict G Function.Embedding.inl
-      Function.Embedding.inl o _) (enumerator_towerGadget_bad_le (choiPrep C q) n (Sum.inl o) hp hθ)
+      Function.Embedding.inl o _) (enumerator_towerGadget_bad_le (cssState_wellFormed _)
+        (cssState_out_mem _) (cssState_not_isMeas _) n (Sum.inl o) hp hθ)
   · classical
     set Ψ : Ω → Finset (X'.circ.Loc ⊕ Fin 4) := fun ω => Φ ω with hΨ
     have hΨs : IsLocalStochasticSet μ Ψ p := hΦ
@@ -335,7 +336,8 @@ theorem magicPT_quality (n : ℕ) :
       exact le_add_of_nonneg_right (sum_nonneg fun ω _ => hμ ω)
     have h1 : ∑ ω with towerFail (choiPrep C q) n (Φ₁ ω), μ ω ≤
         towerBase (choiPrep C q) * (p * towerRatio p ^ (2 ^ n - 1)) :=
-      sum_towerFail_le (choiPrep C q) n hμ hp hθ hΦ₁s
+      sum_towerFail_le (cssState_wellFormed _) (cssState_out_mem _) (cssState_not_isMeas _) n hμ
+        hp hθ hΦ₁s
     have h2 : ∑ ω with ∃ j : Fin 4, Sum.inr j ∈ Ψ ω, μ ω ≤ 4 * p := by
       calc ∑ ω with ∃ j : Fin 4, Sum.inr j ∈ Ψ ω, μ ω
           ≤ ∑ ω ∈ (univ : Finset (Fin 4)).biUnion (fun j =>
@@ -352,7 +354,8 @@ theorem magicPT_quality (n : ℕ) :
         _ = 4 * p := by rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]; norm_num
     have h3 : ∑ ω with ¬ (G.bad (Sum.inr ())).Avoiding (Φ₁ ω), μ ω ≤ steaneBadConst * p := by
       have h := G.isLocalStochasticSet_region hμ hp hΦ₁s
-        (fun o => enumerator_towerGadget_bad_le (choiPrep C q) n o hp hθ) {Sum.inr ()}
+        (fun o => enumerator_towerGadget_bad_le (cssState_wellFormed _) (cssState_out_mem _)
+          (cssState_not_isMeas _) n o hp hθ) {Sum.inr ()}
       rw [card_singleton, pow_one] at h
       refine le_of_eq_of_le (Finset.sum_congr (Finset.filter_congr fun ω _ => ?_)
         fun _ _ => rfl) h
@@ -429,16 +432,17 @@ theorem card_magicPT_le_towerBudget (βt W : ℕ) {e : ℕ} (he : pairBudgetExp 
   set N := Fintype.card Q
   set X := 2 * ((βt + 1) * Nat.clog 2 W + 1)
   have hX : 1 ≤ X := by omega
-  have hg := towerGrowthLog_add_four_le_pairBudgetExp
-  have hXY : X ^ towerGrowthLog ≤ X ^ (pairBudgetExp - 4) := Nat.pow_le_pow_right hX (by omega)
-  set Y := X ^ towerGrowthLog
-  have hY : 1 ≤ Y := Nat.one_le_pow _ _ hX
-  have h : 2 * (2 * N + 1) + (2 * N + 1) ^ 2 + 6 ≤ 16 * (N + 1) ^ 2 := by nlinarith
-  calc (2 * (2 * N + 1) + (2 * N + 1) ^ 2) * Y + 6
-      ≤ (2 * (2 * N + 1) + (2 * N + 1) ^ 2) * Y + 6 * Y := by omega
-    _ = (2 * (2 * N + 1) + (2 * N + 1) ^ 2 + 6) * Y := by ring
-    _ ≤ 16 * (N + 1) ^ 2 * Y := Nat.mul_le_mul_right _ h
-    _ ≤ 16 * (N + 1) ^ 2 * X ^ (pairBudgetExp - 4) := Nat.mul_le_mul_left _ hXY
+  have hg := towerGrowthLog_add_six_le_pairBudgetExp
+  have hXY : X ^ towerGrowthLog ≤ X ^ (pairBudgetExp - 6) := Nat.pow_le_pow_right hX (by omega)
+  have hb : (2 * N + 1 + 1) ^ 3 * X ^ towerGrowthLog ≤ 8 * (N + 1) ^ 3 * X ^ 19 := by
+    rw [towerGrowthLog]
+    exact Nat.le_of_eq (by ring)
+  calc (2 * N + 1 + 1) ^ 3 * X ^ towerGrowthLog + 6 ≤ 16 * (N + 1) ^ 3 * X ^ 19 :=
+        junctionBudget_le hb hX
+    _ ≤ 16 * (N + 1) ^ 3 * X ^ (pairBudgetExp - 6) := by
+        refine Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hX ?_)
+        rw [towerGrowthLog] at hg
+        omega
 
 open SingleShotSpace in
 /-- **The schedule of the tower of an encoded `T` pair has depth within the tower budget**: at the

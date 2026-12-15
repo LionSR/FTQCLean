@@ -22,12 +22,13 @@ of `s` at a time, each slot taking `S₀` steps (`SingleShotSpace.ancTimeline`).
 is `P` rounds, `P S₀ s` time steps. The protocol has `Nt + 1` protocol steps:
 
 * in protocol step `k < Nt` the Steane tower of the ancilla pair of gate `k` runs on its
-  schedule (`Steane.towerSched`, here sequential: one location per time step in the order of the
-  circuit) from the start time `k P s S₀` (`SingleShotSpace.windowLayout`), all its qubits alive
-  during the window `[k P s S₀, k P s S₀ + L - 1]` (`SingleShotSpace.windowTimeline`), where `L`
-  bounds the depth of the schedule of a tower; the windows are pairwise disjoint once
-  `L ≤ P s S₀` (`SingleShotSpace.pairwise_towerWindow`), and the timeline serves the layout
-  whenever the windows of a family of towers are pairwise disjoint
+  schedule (`Steane.towerSched`: sequential inside a rectangle of the concatenated code, with a
+  wait location at every idle time step of every live qubit) from the start time `k P s S₀`
+  (`SingleShotSpace.windowLayout`), all its qubits alive during the window
+  `[k P s S₀, k P s S₀ + L - 1]` (`SingleShotSpace.windowTimeline`), where `L` bounds the depth
+  of the schedule of a tower; the windows are pairwise disjoint once `L ≤ P s S₀`
+  (`SingleShotSpace.pairwise_towerWindow`), and the timeline serves the layout whenever the
+  windows of a family of towers are pairwise disjoint
   (`SingleShotSpace.windowLayout_serves`). The window may be longer than the depth of the
   schedule: between the end of the schedule and the injection of the pair the output qubits of
   a tower have no locations;
@@ -59,11 +60,11 @@ and every qubit dies by the time step `(Nt + 1) P s S₀` (`SingleShotSpace.deat
 At the parameters of the capstone, with `N ≤ K₀ (⌊log₂ W⌋ + 1)²` and towers at level
 `towerLevel βt W`, the towers are measured against the *tower budget* of exponent
 `e ≥ pairBudgetExp`,
-`L = towerBudget e N βt W = 16 (N + 1)² (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ (e - 4)`, which bounds the
-qubits and locations of a Steane tower once `e ≥ pairBudgetExp`
-(`SingleShotSpace.card_tower_le_towerBudget`)
-and is at most `c (⌊log₂ W⌋ + 1) ^ e` with `c = budgetConst e K₀ βt = 16 (K₀ + 1)² (4 (βt + 1))
-^ (e - 4)` (`SingleShotSpace.towerBudget_le`). A larger exponent leaves room for larger towers.
+`L = towerBudget e N βt W = 16 (N + 1)³ (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ (e - 6)`, which bounds the
+qubits and locations of a Steane tower and the depth of its schedule once `e ≥ pairBudgetExp`
+(`SingleShotSpace.card_tower_le_towerBudget`, `SingleShotSpace.depth_towerSched_le_towerBudget`)
+and is at most `c (⌊log₂ W⌋ + 1) ^ e` with `c = budgetConst e K₀ βt = 16 (K₀ + 1)³ (4 (βt + 1))
+^ (e - 6)` (`SingleShotSpace.towerBudget_le`). A larger exponent leaves room for larger towers.
 With `P = telePeriod (2 L) (s S₀)` (`SingleShotCSSFamily.staggered_overhead_tele_css_count`):
 
 * time per logical gate: `P s S₀ ≤ (2 c + 4 s S₀) (⌊log₂ W⌋ + 1) ^ e`;
@@ -75,9 +76,10 @@ With `P = telePeriod (2 L) (s S₀)` (`SingleShotCSSFamily.staggered_overhead_te
 
 **Scope restriction (sequential towers and gates; prelude; locations as counted; gate steps
 without time):** the towers run one after the other, each on its schedule `Steane.towerSched`,
-which is sequential, one location per time step (no parallelism inside a tower, no parallel
-logical gates, Section 8); between the end of the schedule of a tower and the injection of its
-pair its output qubits have no locations; the counted protocol has a prelude step of
+which is sequential inside a rectangle of the concatenated code and has a wait location at every
+idle time step of every live qubit (no parallel logical gates, Section 8); between the end of
+the schedule of a tower and the injection of its pair its output qubits have no locations; the
+counted protocol has a prelude step of
 memory rounds before the chain, which the failure bound of the chain does not cover (the blocks
 are taken as they are at the start of the chain); the gate step between rounds is counted as one
 location per data qubit but given no time step of its own, as in
@@ -298,15 +300,17 @@ theorem telePeriod_le (L m : ℕ) : telePeriod L m ≤ L + 4 :=
   Nat.add_le_add_right (Nat.div_le_self L m) _
 
 /-- **The tower budget of exponent `e`** on blocks of `N` qubits at the level `towerLevel βt W`:
-`16 (N + 1)² (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ (e - 4)`. On blocks of `N ≤ K₀ (⌊log₂ W⌋ + 1)²`
+`16 (N + 1)³ (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ (e - 6)`. On blocks of `N ≤ K₀ (⌊log₂ W⌋ + 1)²`
 qubits it is at most `budgetConst e K₀ βt (⌊log₂ W⌋ + 1) ^ e` (`towerBudget_le`); with
 `e ≥ pairBudgetExp` it bounds the qubits plus the locations of the Steane tower of a pair ancilla
-(`card_tower_le_towerBudget`). -/
+and the depth of its schedule (`card_tower_le_towerBudget`, `depth_towerSched_le_towerBudget`).
+The factor `(N + 1)³` is the cubic base of a preparation completed with waits
+(`SingleShotSpace.waitBase_le`). -/
 def towerBudget (e N βt W : ℕ) : ℕ :=
-  16 * (N + 1) ^ 2 * (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ (e - 4)
+  16 * (N + 1) ^ 3 * (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ (e - 6)
 
-/-- The constant `16 (K₀ + 1)² (4 (βt + 1)) ^ (e - 4)` of the polylogarithmic tower budget. -/
-def budgetConst (e K₀ βt : ℕ) : ℕ := 16 * (K₀ + 1) ^ 2 * (4 * (βt + 1)) ^ (e - 4)
+/-- The constant `16 (K₀ + 1)³ (4 (βt + 1)) ^ (e - 6)` of the polylogarithmic tower budget. -/
+def budgetConst (e K₀ βt : ℕ) : ℕ := 16 * (K₀ + 1) ^ 3 * (4 * (βt + 1)) ^ (e - 6)
 
 /-- The tower budget grows with its exponent. -/
 theorem towerBudget_mono {e e' : ℕ} (h : e ≤ e') (N βt W : ℕ) :
@@ -323,23 +327,37 @@ theorem card_tower_le_towerBudget {Out Qp : Type} [Fintype Qp] [DecidableEq Qp]
         Fintype.card (Steane.tower X (towerLevel βt W)).circ.Loc ≤
       towerBudget e (Fintype.card Qp) βt W := by
   refine (Steane.card_tower_le hX βt W).trans (le_trans ?_ (towerBudget_mono he _ βt W))
-  rw [towerBudget, Fintype.card_sum, Steane.towerBaseSize_eq]
+  rw [towerBudget, Fintype.card_sum, ← two_mul, Steane.towerBaseSize_eq]
   set N := Fintype.card Qp
-  have h : 2 * (N + N) + (N + N) ^ 2 ≤ 16 * (N + 1) ^ 2 := by nlinarith
-  have hg := Steane.towerGrowthLog_add_four_le_pairBudgetExp
-  exact Nat.mul_le_mul h (Nat.pow_le_pow_right (by omega) (by omega))
+  set X := 2 * ((βt + 1) * Nat.clog 2 W + 1)
+  have hX1 : 1 ≤ X := by omega
+  have hg := Steane.towerGrowthLog_add_six_le_pairBudgetExp
+  have h := pairBudget_le (N := N) le_rfl (le_refl (X ^ Steane.towerGrowthLog))
+  calc (2 * N + 1) ^ 3 * X ^ Steane.towerGrowthLog ≤ 8 * (N + 1) ^ 3 * X ^ 19 := by
+        rw [Steane.towerGrowthLog] at h
+        exact h
+    _ ≤ 16 * (N + 1) ^ 3 * X ^ (Steane.pairBudgetExp - 6) := by
+        refine Nat.mul_le_mul (by omega) (Nat.pow_le_pow_right hX1 ?_)
+        rw [Steane.towerGrowthLog] at hg
+        omega
 
 /-- **The depth of the schedule of the Steane tower of a pair ancilla** prepared by a circuit fit
 for a tower, at level `towerLevel βt W`, is at most the tower budget of every exponent
-`e ≥ pairBudgetExp`: the schedule `Steane.towerSched` is sequential, so its depth is at most the
-number of locations (`Frag.Sched.depth_seq_le`, `card_tower_le_towerBudget`). -/
+`e ≥ pairBudgetExp`: the depth is at most `327 ^ n (|Loc| + 1)` at level `n`
+(`Steane.depth_towerSched_le`), with `327 ^ n ≤ X ^ 9` and `|Loc| ≤ 2 N + (2 N)²`
+(`pairDepth_le`, `depth_le_budget`). -/
 theorem depth_towerSched_le_towerBudget {Out Qp : Type} [Fintype Qp] [DecidableEq Qp]
     {X : OutCirc Out (Qp ⊕ Qp)} (hX : X.IsTowerPrep) (βt W : ℕ) {e : ℕ}
     (he : Steane.pairBudgetExp ≤ e) :
     (Steane.towerSched X (towerLevel βt W)).depth ≤ towerBudget e (Fintype.card Qp) βt W := by
-  rw [Steane.towerSched]
-  exact (Frag.Sched.depth_seq_le _).trans
-    ((Nat.le_add_left _ _).trans (card_tower_le_towerBudget hX βt W he))
+  refine (Steane.depth_towerSched_le X _).trans (le_trans ?_ (towerBudget_mono he _ βt W))
+  have hl := hX.card_loc_le
+  rw [Fintype.card_sum, ← two_mul] at hl
+  have hk : 327 ^ towerLevel βt W ≤ (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ 9 :=
+    (waitDepthGrowth_pow_le _).trans (Nat.pow_le_pow_left (two_pow_towerLevel_le βt W) 9)
+  have h9 := Steane.nine_le_towerGrowthLog
+  have hg := Steane.towerGrowthLog_add_six_le_pairBudgetExp
+  exact (pairDepth_le hl hk).trans (depth_le_budget (by omega) (by omega))
 
 /-- `2 ((βt + 1) ⌈log₂ W⌉ + 1) ≤ 4 (βt + 1) (⌊log₂ W⌋ + 1)`. -/
 theorem two_mul_clog_add_one_le (βt W : ℕ) :
@@ -348,19 +366,19 @@ theorem two_mul_clog_add_one_le (βt W : ℕ) :
     Nat.clog_le_of_le_pow (Nat.lt_pow_succ_log_self one_lt_two W).le
   nlinarith
 
-/-- **The tower budget is polylogarithmic**: for `N ≤ K₀ (⌊log₂ W⌋ + 1)²` and `e ≥ 4`,
+/-- **The tower budget is polylogarithmic**: for `N ≤ K₀ (⌊log₂ W⌋ + 1)²` and `e ≥ 6`,
 `towerBudget e N βt W ≤ budgetConst e K₀ βt (⌊log₂ W⌋ + 1) ^ e`. -/
-theorem towerBudget_le {e K₀ βt W N : ℕ} (he : 4 ≤ e) (hN : N ≤ K₀ * (Nat.log 2 W + 1) ^ 2) :
+theorem towerBudget_le {e K₀ βt W N : ℕ} (he : 6 ≤ e) (hN : N ≤ K₀ * (Nat.log 2 W + 1) ^ 2) :
     towerBudget e N βt W ≤ budgetConst e K₀ βt * (Nat.log 2 W + 1) ^ e := by
   have h2 := two_mul_clog_add_one_le βt W
   set L := Nat.log 2 W
   have hX : 1 ≤ (L + 1) ^ 2 := Nat.one_le_pow _ _ (Nat.succ_pos _)
   have hN1 : N + 1 ≤ (K₀ + 1) * (L + 1) ^ 2 := by nlinarith
   calc towerBudget e N βt W ≤
-        16 * ((K₀ + 1) * (L + 1) ^ 2) ^ 2 * (4 * (βt + 1) * (L + 1)) ^ (e - 4) := by
+        16 * ((K₀ + 1) * (L + 1) ^ 2) ^ 3 * (4 * (βt + 1) * (L + 1)) ^ (e - 6) := by
         rw [towerBudget]
         gcongr
-    _ = budgetConst e K₀ βt * (L + 1) ^ (4 + (e - 4)) := by
+    _ = budgetConst e K₀ βt * (L + 1) ^ (6 + (e - 6)) := by
         rw [budgetConst, mul_pow, mul_pow, mul_pow, ← pow_mul, pow_add]
         ring
     _ = budgetConst e K₀ βt * (L + 1) ^ e := by rw [Nat.add_sub_cancel' he]
@@ -374,7 +392,7 @@ namespace SingleShotCSSFamily
 open SingleShotCSS SingleShotCirc HGPSSF FTQCLean ExtractionSchedule SingleShotSpace
 open FTQCLean.Tower (OutCirc towerLevel Circ)
 open FTQCLean.Tower.Steane (tower towerSched pairThreshold badConst pairBudgetExp
-  towerGrowthLog_add_four_le_pairBudgetExp)
+  towerGrowthLog_add_six_le_pairBudgetExp)
 
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
@@ -510,7 +528,7 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
   have hPM0 : 0 < P * M := Nat.mul_pos (lt_of_lt_of_le (by norm_num)
     (four_le_telePeriod (2 * L) M : 4 ≤ P)) hM
   have hLc : L ≤ c * X :=
-    towerBudget_le (by have := towerGrowthLog_add_four_le_pairBudgetExp; omega) hN
+    towerBudget_le (by have := towerGrowthLog_add_six_le_pairBudgetExp; omega) hN
   have hX1 : 1 ≤ X := Nat.one_le_pow _ _ (Nat.succ_pos _)
   have hWr : (1 : ℝ) ≤ W := by exact_mod_cast le_trans (by norm_num) hW6
   -- the data qubits fit in the space bound

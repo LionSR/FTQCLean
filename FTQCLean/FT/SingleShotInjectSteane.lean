@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SingleShotInject
 import FTQCLean.FT.SingleShotJointNoise
-import FTQCLean.FT.SingleShotPairTower
+import FTQCLean.FT.Tower.Steane.WaitTower
 
 /-!
 # The single-shot engine with ancillas from towers under one noise law
