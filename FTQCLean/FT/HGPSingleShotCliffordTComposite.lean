@@ -417,7 +417,7 @@ theorem isProbDist_towerLawM_and_eq_physAdaptLawM (F : SingleShotCSSFamily κ ι
     (fun f f' k hk => congrArg ((Pr.physSpec (CnotCompile.injective_init hB) d).towerRes
       (Pr.menuPT alt Zt) ω.1.1 ω.1.2.2 ω.2)
       (causalSteps_menuPick_ttUse (Ni := Np) hBd Ct f f' k hk))
-    (fun f f' j => menuPick_natAdd_eq _ _ j)
+    (fun f f' j => congrArg _ (menuPick_natAdd_eq _ _ j))
     fun _ _ l h => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf_cellFault_congr
       ω.1.1 ω.1.2.1.property l.val h
 
