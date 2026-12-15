@@ -85,9 +85,9 @@ theorem HadRun.fails_witnessed :
     (ρ := fun _ => p) (E := fun t ω => ¬ Run.Good G t ω) (b := fun _ => β) univ
     (R := fun t => univ.map ⟨Sigma.mk t, sigma_mk_injective⟩)
     (fun t _ s _ hts => disjoint_left.mpr fun l hl hl' => hts <| by
-      obtain ⟨x, -, rfl⟩ := mem_map.mp hl
-      obtain ⟨y, -, hy⟩ := mem_map.mp hl'
-      exact (congrArg Sigma.fst hy).symm)
+      obtain ⟨a, -, rfl⟩ := mem_map.mp hl
+      obtain ⟨b, -, hb⟩ := mem_map.mp hl'
+      exact (congrArg Sigma.fst hb).symm)
     fun t _ => Run.witnessed_not_good G t
   refine ⟨Fam, fun _ _ => subset_univ _, fun θ ⟨t, ht⟩ => ?_, ?_⟩
   · obtain ⟨f, hf, hfp⟩ := hw (HadRun.coords x G θ.1 θ.2) ⟨t, mem_univ _, ht⟩
