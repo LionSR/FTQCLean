@@ -171,9 +171,10 @@ theorem eq_of_pairEmb_eq_of_le_pairLast {P₀ : ℕ} (hP₀ : 0 < P₀) {c c' : 
   by_cases hyy : y = y'
   · subst hyy
     exact E.eq_of_pairName_eq (E.eq_of_mem_supp_progJ_of_fst_eq hy hny hny' he)
-  · exact absurd (List.mem_map_of_mem (f := Prod.fst) hny')
-      (E.disjoint_fst_of_clockTime_eq hP₀ hy hy' hyy (hyu.trans hyu'.symm)
-        (List.mem_map_of_mem (f := Prod.fst) hny) ∘ fun h => he ▸ h)
+  · have hm := List.mem_map_of_mem (f := Prod.fst) hny'
+    rw [show (E.pairName c' o').1 = (E.pairName c o).1 from he.symm] at hm
+    exact (E.disjoint_fst_of_clockTime_eq hP₀ hy hy' hyy (hyu.trans hyu'.symm)
+      (List.mem_map_of_mem (f := Prod.fst) hny) hm).elim
 
 end SingleShotBlocks.Phys.Spec
 
@@ -238,16 +239,18 @@ the last time step of the pair qubit placed on it. -/
 theorem inPlaceTimeline_death_branchClockQ (p : Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι) :
     (Pr.inPlaceTimeline hinj d alt Zs u).death (Pr.branchClockQ alt Zs u p) =
       max ((Pr.menuTimeline alt Zs).death (Pr.branchClockQ alt Zs u p))
-        ((Pr.physSpec hinj d).pairLast Pr.period p.1 p.2) :=
-  (Pr.branchClockQ_injective alt Zs u).extend_apply _ _ p
+        ((Pr.physSpec hinj d).pairLast Pr.period p.1 p.2) := by
+  dsimp only [inPlaceTimeline]
+  exact (Pr.branchClockQ_injective alt Zs u).extend_apply _ _ p
 
 /-- The death of a qubit that is not an output qubit of a chosen tower. -/
 theorem inPlaceTimeline_death_of_notMem
     {x : (Fin B × Qb κ ι) ⊕ (Fin Pr.rounds × Fin B × ((κ × ι) ⊕ (ι × κ))) ⊕
       Σ k, (Pr.menuTowers alt Zs k).Q} (hx : ∀ p, Pr.branchClockQ alt Zs u p ≠ x) :
     (Pr.inPlaceTimeline hinj d alt Zs u).death x =
-      Sum.elim (fun _ => 0) (fun y => (Pr.menuTimeline alt Zs).death (.inr y)) x :=
-  Function.extend_apply' _ _ _ fun ⟨p, hp⟩ => hx p hp
+      Sum.elim (fun _ => 0) (fun y => (Pr.menuTimeline alt Zs).death (.inr y)) x := by
+  dsimp only [inPlaceTimeline]
+  exact Function.extend_apply' _ _ _ fun ⟨p, hp⟩ => hx p hp
 
 /-- **No qubit of the block register is alive in place.** -/
 theorem notMem_inPlaceTimeline_alive_inl (t : ℕ) (iq : Fin B × Qb κ ι) :
@@ -260,7 +263,8 @@ theorem notMem_inPlaceTimeline_alive_inl (t : ℕ) (iq : Fin B × Qb κ ι) :
 /-- A qubit outside the block register dies no earlier in place than on the clock of the menu. -/
 theorem le_inPlaceTimeline_death
     (y : (Fin Pr.rounds × Fin B × ((κ × ι) ⊕ (ι × κ))) ⊕ Σ k, (Pr.menuTowers alt Zs k).Q) :
-    (Pr.menuTimeline alt Zs).death (.inr y) ≤ (Pr.inPlaceTimeline hinj d alt Zs u).death (.inr y) := by
+    (Pr.menuTimeline alt Zs).death (.inr y) ≤
+      (Pr.inPlaceTimeline hinj d alt Zs u).death (.inr y) := by
   by_cases hy : ∃ p, Pr.branchClockQ alt Zs u p = .inr y
   · obtain ⟨p, hp⟩ := hy
     rw [← hp, inPlaceTimeline_death_branchClockQ]
