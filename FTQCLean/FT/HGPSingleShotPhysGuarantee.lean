@@ -1232,19 +1232,17 @@ set_option synthInstance.maxSize 4096 in
 physical circuit** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7; the code family in the
 single-shot form of Fawzi–Grospellier–Leverrier `arXiv:1808.03821`, Theorem 1 and Lemma 5).
 
-In words: let `F` be a single-shot CSS family of degree at most `D` with rate bound `R`, let
-`η > 1` and let `βt` be the exponent of the number of towers. Take the extraction slot of
-`S₀ = 2 (3 D - 1) + 2` steps with the `X` checks first. There are a stagger period `s ≥ 1` and a
-threshold `pT > 0` such that for every target `ε > 0` there are constants `C`, `C'`, `K₀` and
-`W₀` such that for every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m` of the
-family with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number `B` of blocks with
-`W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence of `Nt` logical CSS gates `G k` on
-blocks `tele k`, each followed by a transversal `CNOT` `link k` between two distinct blocks or by
-none, and every family of `Ni` initial pairs `V0 j` on blocks `i₁ j`, `i₂ j` with
-`Nt + Ni ≤ W ^ βt`, the protocol `F.protocol s hs S₀ βt W m B Nt Ni tele link hlink G i₁ i₂ V0`
-has data for
-its physical circuit (pivot bases of the pair codes, an `X`-first slot and final bases) and
-satisfies:
+In words: let `F` be a single-shot CSS family of degree at most `D` with rate bound `R` and let
+`η > 1`. Take the extraction slot of `S₀ = 2 (3 D - 1) + 2` steps with the `X` checks first. There
+are a stagger period `s ≥ 1` and a threshold `pT > 0` such that for every exponent `βt` of the
+number of towers and every target `ε > 0` there are constants `C`, `C'`, `K₀` and `W₀` such that for
+every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m` of the family with
+`N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number `B` of blocks with `W ≤ B k_m` and
+`B N ≤ η / R · W`, and for every sequence of `Nt` logical CSS gates `G k` on blocks `tele k`, each
+followed by a transversal `CNOT` `link k` between two distinct blocks or by none, and every family
+of `Ni` initial pairs `V0 j` on blocks `i₁ j`, `i₂ j` with `Nt + Ni ≤ W ^ βt`, the protocol
+`F.protocol s hs S₀ βt W m B Nt Ni tele link hlink G i₁ i₂ V0` has data for its physical circuit
+(pivot bases of the pair codes, an `X`-first slot and final bases) and satisfies:
 
 * the guarantees `CSSProtocol.Guarantee` of `constant_overhead_protocol` with spreads `2 D` and
   multiplicities `S₀`: at most `η / R · W` qubits alive at every time step, the clock serving the
@@ -1264,9 +1262,8 @@ satisfies:
 
 Since `W ≤ B k_m ≤ B N`, the number of blocks is at least `W / (K₀ (⌊log₂ W⌋ + 1) ^ 2)`, which
 tends to infinity with `W`. The scope restriction of the module docstring applies. -/
-theorem constant_overhead_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
-    (βt : ℕ) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+theorem constant_overhead_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
@@ -1282,11 +1279,11 @@ theorem constant_overhead_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η 
             (η / R * W) (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13)
             (2 * D) (2 * (D + D + D - 1) + 2) pT ε := by
   have hD := F.one_le_deg
-  obtain ⟨s, hs, h⟩ := F.constant_overhead_protocol hη βt
+  obtain ⟨s, hs, h⟩ := F.constant_overhead_protocol hη
   obtain ⟨pT, hpT, h2⟩ := h (2 * (D + D + D - 1) + 2) (2 * D) (2 * (D + D + D - 1) + 2)
     (by omega) (by omega)
-  refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h3⟩ := h2 ε hε
+  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
+  obtain ⟨C, C', K₀, W₀, h3⟩ := h2 βt ε hε
   refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
   obtain ⟨m, B, h4, hN, h5, h6⟩ := h3 W hW
   refine ⟨m, B, h4, hN, h5, fun Nt Ni hNi tele link hlink G i₁ i₂ V0 => ⟨?_, ?_⟩⟩

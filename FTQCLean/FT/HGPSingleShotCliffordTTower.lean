@@ -104,36 +104,35 @@ Theorem 1, lines 139–154, for logical Clifford+T circuits; the `π/8` gate tel
 `(I ⊗ T)|Φ⟩` and its Clifford correction `S^b` teleported through `(I ⊗ S^b)|Φ⟩`, `b` chosen from
 the earlier outcome, §6, lines 441–449, line 573 and line 580).
 
-In words: there are a stagger period `s`, a threshold `pT > 0` and, for every `ε > 0`, constants
-and for every large `W` a code member `m` and a block count `B ≥ 4` with at least `W` logical
-qubits, at most `η / R · W` physical qubits of data and `O(log² W)` qubits per block, such that
-for every `Np > 0` with `2 Np + 2 ≤ B`, input pattern `inp` and Clifford+T circuit `Ct` on the
-`2 Np` data blocks with `16 · length Ct + 2 + Np ≤ W ^ βt` (no bound on the number of `T` gates),
-the protocol `Pr = ctTeleProtocol` of `Ct` is well scheduled, its preparations and the alternate
-preparations `alt = ttAlt` of its gate slots are free of syndrome, it has physical data, its
-final read-outs are at the last step on blocks occupied once, it and the protocol
-`ctBranchProtocol c` of every branch `c` of the correction bits satisfy the space, time and
-location bounds and the tower bound of `Guarantee`, and: at every rate `p ≤ pT`, for every
-choice `d` of the data of the physical circuit, every fault-set law `w` on the locations of the
-towers of the menu `Pr.menuPrep alt` (both candidate towers of every gate slot) and the counted
-cells, local stochastic of rate `p`, every `δ` and every adversary's kernel `κP` under which the
-magic pairs of the gate slots `ttMagic Ct` of the `T` pairs are delivered with failure probability
-at most `δ` (`MenuSupply`), the law of the logical outcomes `readFin` of the final read-outs of the
-data blocks, under the intermediate law `physAdaptLawM` with adaptively chosen branches, is within
-`ε + δ` in total variation of the output law `ctLaw` of `Ct` in the final bases `d.finalBasis` of
-the data blocks. The branch is the history `f` of logical frames; on it the correction bits are
-`ttRule` of the history, the frame maps are `ttGamma`, gate slot `k` is prepared by the alternate
-tower when `ttUse` holds and by the tower of `Pr` otherwise (`menuPick`), and the pair states are
-`menuRho`: the supplied magic state at the `T` pairs and the state of the chosen preparation
-elsewhere.
+In words: there are a stagger period `s`, a threshold `pT > 0` and, for every exponent `βt` and
+every `ε > 0`, constants and for every large `W` a code member `m` and a block count `B ≥ 4` with at
+least `W` logical qubits, at most `η / R · W` physical qubits of data and `O(log² W)` qubits per
+block, such that for every `Np > 0` with `2 Np + 2 ≤ B`, input pattern `inp` and Clifford+T circuit
+`Ct` on the `2 Np` data blocks with `16 · length Ct + 2 + Np ≤ W ^ βt` (no bound on the number of
+`T` gates), the protocol `Pr = ctTeleProtocol` of `Ct` is well scheduled, its preparations and the
+alternate preparations `alt = ttAlt` of its gate slots are free of syndrome, it has physical data,
+its final read-outs are at the last step on blocks occupied once, it and the protocol
+`ctBranchProtocol c` of every branch `c` of the correction bits satisfy the space, time and location
+bounds and the tower bound of `Guarantee`, and: at every rate `p ≤ pT`, for every choice `d` of the
+data of the physical circuit, every fault-set law `w` on the locations of the towers of the menu
+`Pr.menuPrep alt` (both candidate towers of every gate slot) and the counted cells, local stochastic
+of rate `p`, every `δ` and every adversary's kernel `κP` under which the magic pairs of the gate
+slots `ttMagic Ct` of the `T` pairs are delivered with failure probability at most `δ`
+(`MenuSupply`), the law of the logical outcomes `readFin` of the final read-outs of the data blocks,
+under the intermediate law `physAdaptLawM` with adaptively chosen branches, is within `ε + δ` in
+total variation of the output law `ctLaw` of `Ct` in the final bases `d.finalBasis` of the data
+blocks. The branch is the history `f` of logical frames; on it the correction bits are `ttRule` of
+the history, the frame maps are `ttGamma`, gate slot `k` is prepared by the alternate tower when
+`ttUse` holds and by the tower of `Pr` otherwise (`menuPick`), and the pair states are `menuRho`:
+the supplied magic state at the `T` pairs and the state of the chosen preparation elsewhere.
 
 The scope restriction of the module docstring applies. The theorem with both the magic and the
 correction pairs supplied, `exists_protocol_of_cliffordTCircuit_of_pairSupply`, is not a
 corollary: its law lives on the locations of the towers of `Pr` alone. Both follow from
 `exists_ctTeleProtocol_guarantee` and `tvDist_readFin_le_of_ttFrames`. -/
 theorem exists_protocol_of_cliffordTCircuit_of_towerMenu (F : SingleShotCSSFamily κ ι D R)
-    {η : ℝ} (hη : 1 < η) (βt : ℕ) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    {η : ℝ} (hη : 1 < η) :
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
@@ -180,9 +179,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu (F : SingleShotCSSFamil
                     fun k => ttUse (ttRule (by omega) Ct (ttHist f)) Ct k)
                   w κP))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ := by
-  obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_ctTeleProtocol_guarantee hη βt
-  refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h ε hε
+  obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_ctTeleProtocol_guarantee hη
+  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
+  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt ε hε
   refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
   obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W hW
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩

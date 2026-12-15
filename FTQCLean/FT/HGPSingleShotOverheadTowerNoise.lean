@@ -250,11 +250,11 @@ and in noise** (Gottesman, arXiv:1310.2984, Theorem 1 and Sections 6–7, eqs. (
 code family in the single-shot form of Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1
 and Lemma 5).
 
-For a `SingleShotCSSFamily` `F` with rate bound `R`, `η > 1`, a tower exponent `βt` and a
-placement degree `Vd ≥ 2`, there is a stagger period `s ≥ 1` with, for all `S₀ sc K'`, the
-positive threshold `injSteaneThreshold (pcompGate D 2 2 (s S₀) sc (K' + 1)) Vd`; below it, for
-every large `W`, there are `m, B` with `W ≤ B k_m` and block size `N ≤ K₀ (⌊log₂ W⌋ + 1)²` such
-that
+For a `SingleShotCSSFamily` `F` with rate bound `R`, `η > 1` and a placement degree
+`Vd ≥ 2`, there is a stagger period `s ≥ 1` with, for all `S₀ sc K'`, the positive threshold
+`injSteaneThreshold (pcompGate D 2 2 (s S₀) sc (K' + 1)) Vd`; neither depends on the tower
+exponent `βt`. Below the threshold, for every `βt` and every large `W`, there are `m, B` with
+`W ≤ B k_m` and block size `N ≤ K₀ (⌊log₂ W⌋ + 1)²` such that
 
 * for every family of pair ancillas on two blocks prepared by circuits `X k` fit for a tower
   (`OutCirc.IsTowerPrep`, such as the CSS states `cssState V`) and their Steane unencoding towers
@@ -265,10 +265,10 @@ that
   of the engine, its read-out and the towers, with probability at most `ε` (`TeleTowerBound`),
   the failure of the towers included. -/
 theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
-    (βt Vd : ℕ) (hVd : 2 ≤ Vd) :
+    (Vd : ℕ) (hVd : 2 ≤ Vd) :
     ∃ (s : ℕ) (hs : 0 < s),
       (∀ S₀ sc K' : ℕ, 0 < injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd) ∧
-      ∀ (S₀ sc K' : ℕ) {p A β ε : ℝ}, 0 < S₀ → 1 ≤ sc → 0 ≤ p →
+      ∀ (βt S₀ sc K' : ℕ) {p A β ε : ℝ}, 0 < S₀ → 1 ≤ sc → 0 ≤ p →
         p ≤ injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd → 0 ≤ A → 0 < ε →
       ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
@@ -285,7 +285,7 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
           TeleTowerBound (F.H m) (s * S₀) T B sc K' Vd (towerLevel βt W) Nt p ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead (η := (1 + η) / 2) (by linarith)
   refine ⟨s, hs, fun S₀ sc K' => injSteaneThreshold_pos (hpos S₀ sc (K' + 1) (by omega)) Vd, ?_⟩
-  intro S₀ sc K' p A β ε hS₀ hsc hp0 hp hA hε
+  intro βt S₀ sc K' p A β ε hS₀ hsc hp0 hp hA hε
   have hpe : 0 < pcompGate D 2 2 (s * S₀) sc (K' + 1) := hpos _ _ _ (by omega)
   obtain ⟨K₀, W₀, hW⟩ := hmain S₀ sc (K' + 1) (A := A) (β := β) (ε := ε / 2) hS₀ hsc
     (by omega) hpe.le le_rfl hA (half_pos hε)

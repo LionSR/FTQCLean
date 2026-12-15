@@ -83,25 +83,25 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
 whose blocks the `k` qubits inject, with a property `P`, and `P` gives `Q`, then the same holds
 with `Q`. -/
 theorem exists_exactCard_mono {c : ℝ} {K : ℕ → Type} {sf : ∀ m, Finset (K m)} {N : ℕ → ℕ}
-    {P Q : (s : ℕ) → 0 < s → ℝ → ℝ → ℕ → ℝ → ℕ → ℕ → ℕ → (B Np : ℕ) → 0 < Np →
+    {P Q : (s : ℕ) → 0 < s → ℝ → ℕ → ℝ → ℕ → ℝ → ℕ → ℕ → ℕ → (B Np : ℕ) → 0 < Np →
       2 * Np + 2 ≤ B → Prop}
-    (h : ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    (h : ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B), k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × sf m) ∧
-        ((B * N m : ℕ) : ℝ) ≤ c * k ∧ P s hs pT ε C C' k W m B Np hNp hB)
-    (htr : ∀ (s : ℕ) (hs : 0 < s) (pT ε : ℝ) (C : ℕ) (C' : ℝ) (k W m B Np : ℕ) (hNp : 0 < Np)
-      (hB : 2 * Np + 2 ≤ B), P s hs pT ε C C' k W m B Np hNp hB →
-        Q s hs pT ε C C' k W m B Np hNp hB) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+        ((B * N m : ℕ) : ℝ) ≤ c * k ∧ P s hs pT βt ε C C' k W m B Np hNp hB)
+    (htr : ∀ (s : ℕ) (hs : 0 < s) (pT : ℝ) (βt : ℕ) (ε : ℝ) (C : ℕ) (C' : ℝ) (k W m B Np : ℕ)
+      (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B), P s hs pT βt ε C C' k W m B Np hNp hB →
+        Q s hs pT βt ε C C' k W m B Np hNp hB) :
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B), k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × sf m) ∧
-        ((B * N m : ℕ) : ℝ) ≤ c * k ∧ Q s hs pT ε C C' k W m B Np hNp hB := by
+        ((B * N m : ℕ) : ℝ) ≤ c * k ∧ Q s hs pT βt ε C C' k W m B Np hNp hB := by
   obtain ⟨s, hs, pT, hpT, h⟩ := h
-  refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
-  obtain ⟨C, C', k₀, h2⟩ := h ε hε
+  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
+  obtain ⟨C, C', k₀, h2⟩ := h βt ε hε
   refine ⟨C, C', k₀, fun k hk => ?_⟩
   obtain ⟨W, m, B, Np, hNp, hB, hkW, he, hBN, h3⟩ := h2 k hk
-  exact ⟨W, m, B, Np, hNp, hB, hkW, he, hBN, htr s hs pT ε C C' k W m B Np hNp hB h3⟩
+  exact ⟨W, m, B, Np, hNp, hB, hkW, he, hBN, htr s hs pT βt ε C C' k W m B Np hNp hB h3⟩
 
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
@@ -116,8 +116,8 @@ guarantees `CSSProtocol.Guarantee` of that theorem, its horizon is at most
 `(16 |Cl| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ 13` counted locations. The scope restrictions of the
 module docstring apply. -/
 theorem exists_protocol_of_cliffordCircuit_of_exactCard_overhead
-    (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) (βt : ℕ) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -132,8 +132,8 @@ theorem exists_protocol_of_cliffordCircuit_of_exactCard_overhead
           Pr.horizon ≤ (16 * Cl.length + Np + 3) * (C * (Nat.log 2 k + 1) ^ 13) ∧
           (Fintype.card Pr.Loc : ℝ) ≤
             ((16 * Cl.length + Np + 3 : ℕ) : ℝ) * (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) := by
-  refine exists_exactCard_mono (F.exists_protocol_of_cliffordCircuit_of_exactCard hη βt) ?_
-  intro s hs pT ε C C' k W m B Np hNp hB h3 e Cl hbud Pr
+  refine exists_exactCard_mono (F.exists_protocol_of_cliffordCircuit_of_exactCard hη) ?_
+  intro s hs pT βt ε C C' k W m B Np hNp hB h3 e Cl hbud Pr
   obtain ⟨-, -, -, -, g, -⟩ := h3 e Cl hbud
   have hn := (budget_compileCliff (by omega) (Cl.map (CliffStep.emb e)) Np).1
   rw [List.length_map] at hn
@@ -153,8 +153,8 @@ that theorem, have horizon at most `(16 |Ct| + Np + 3) C (⌊log₂ k⌋ + 1) ^ 
 `(16 |Ct| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ 13` counted locations. The scope restrictions of the
 module docstring apply. -/
 theorem exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard_overhead
-    (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) (βt : ℕ) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -172,8 +172,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard_overhead
           (Fintype.card Pr.Loc : ℝ) ≤
             ((16 * Ct.length + Np + 3 : ℕ) : ℝ) * (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) := by
   refine exists_exactCard_mono
-    (F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard hη βt) ?_
-  intro s hs pT ε C C' k W m B Np hNp hB h3 e Ct hbud Pr hPr
+    (F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard hη) ?_
+  intro s hs pT βt ε C C' k W m B Np hNp hB h3 e Ct hbud Pr hPr
   obtain ⟨-, -, -, -, -, g, gc, -⟩ := h3 e Ct hbud
   have hn := (budget_ttPairs (by omega) (Ct.map (CTStep.emb e)) Np).1
   rw [List.length_map] at hn

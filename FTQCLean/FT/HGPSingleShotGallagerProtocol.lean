@@ -83,9 +83,12 @@ the intermediate law `physAdaptLawIn`, `physAdaptLawG` or `physAdaptLawM` of the
 supplied states and the residual errors of the towers, not the law of a composite physical circuit,
 and with classical choices taking no time step; the faults are Pauli faults of a local stochastic
 fault-set law whose adversary's kernel depends on the set of faulty locations only; the towers are
-at most `k ^ βt` in number, the threshold `pT` is chosen after the exponent `βt`, and the number of
-locations is bounded only in the form of `CSSProtocol.Guarantee`, not in the form of the source; the
-other restrictions of the general theorems (bare syndrome ancillas with the `Z`-type checks first,
+at most `k ^ βt` in number for an exponent `βt` chosen after the stagger period and the threshold
+`pT`, which depend on `η` and the family only; the number of counted locations is bounded by the
+guarantees `CSSProtocol.Guarantee` in the numbers of gates and initial pairs of the protocol, and,
+for a general family, in the number of steps of the circuit in
+`FTQCLean/FT/HGPSingleShotOverheadCount.lean`, with constants chosen after `ε`; the other
+restrictions of the general theorems (bare syndrome ancillas with the `Z`-type checks first,
 the Pauli frames of the towers applied classically, the outputs of the towers identified with the
 qubits of the blocks, uncounted initial preparations of the data qubits) apply; documented in
 `docs/paper-gaps/gottesman_unencoding.tex`.
@@ -164,20 +167,20 @@ them, of degree bound `D = r` and rate `R = (r - c)² / (r² + c²)`, so the blo
 `η (r² + c²) / (r - c)² · k` physical qubits.
 
 The conclusion is that of `SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_card` for `F`:
-there are a stagger period `s` and a threshold `pT > 0` such that for every `ε > 0` there are
-constants `C`, `C'` and `k₀` such that for every `k ≥ k₀` there are `W ≥ k`, a member `m`, a number
-`B` of blocks holding at most `η k / R` physical qubits and `Np ≥ 1` pairs whose `2 Np` data blocks
-hold at least `k` logical pivot qubits, such that for every input pattern `inp` of logical `|0⟩` and
-`|+⟩` states and every circuit `Cl` of logical Hadamard, phase and controlled-NOT gates with
-`16 |Cl| + 2 + Np ≤ k ^ βt`, the compiled protocol is well scheduled, satisfies the guarantees of
-`CSSProtocol.Guarantee` (including the tower bound) in `k`, and at every rate `p ≤ pT`, for every
-local stochastic fault-set law and every adversary's kernel, the law of the controller's read-outs
-of the data blocks of the physical circuit fed by the towers is within `ε` in total variation of the
-output law `cliffLaw` of `Cl`.
+there are a stagger period `s` and a threshold `pT > 0` such that for every exponent `βt` and every
+`ε > 0` there are constants `C`, `C'` and `k₀` such that for every `k ≥ k₀` there are `W ≥ k`, a
+member `m`, a number `B` of blocks holding at most `η k / R` physical qubits and `Np ≥ 1` pairs
+whose `2 Np` data blocks hold at least `k` logical pivot qubits, such that for every input pattern
+`inp` of logical `|0⟩` and `|+⟩` states and every circuit `Cl` of logical Hadamard, phase and
+controlled-NOT gates with `16 |Cl| + 2 + Np ≤ k ^ βt`, the compiled protocol is well scheduled,
+satisfies the guarantees of `CSSProtocol.Guarantee` (including the tower bound) in `k`, and at every
+rate `p ≤ pT`, for every local stochastic fault-set law and every adversary's kernel, the law of the
+controller's read-outs of the data blocks of the physical circuit fed by the towers is within `ε` in
+total variation of the output law `cliffLaw` of `Cl`.
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordCircuit_of_card
-    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2)
       (hdeg : ∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
       (hk : ∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical)
@@ -185,7 +188,7 @@ theorem gallager_exists_protocol_of_cliffordCircuit_of_card
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
       (hu : ∀ m, UniqA40 (H m) (famA r m + 1) ∧ UniqB40 (H m) (famA r m + 1)),
     let F := gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -220,7 +223,7 @@ theorem gallager_exists_protocol_of_cliffordCircuit_of_card
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (cliffLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Cl) ≤ ε :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
-    F.exists_protocol_of_cliffordCircuit_of_card hη βt
+    F.exists_protocol_of_cliffordCircuit_of_card hη
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -246,7 +249,7 @@ output law `ctLaw inp bas Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
-    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2)
       (hdeg : ∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
       (hk : ∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical)
@@ -254,7 +257,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
       (hu : ∀ m, UniqA40 (H m) (famA r m + 1) ∧ UniqB40 (H m) (famA r m + 1)),
     let F := gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ W m B : ℕ,
         k ≤ W ∧ k ≤ 2 * ((B - 2) / 2) * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card
@@ -297,7 +300,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (ctLaw inp bas Ct) ≤ ε + δ :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
-    F.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card hη βt
+    F.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card hη
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -324,7 +327,7 @@ the output law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
-    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2)
       (hdeg : ∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
       (hk : ∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical)
@@ -332,7 +335,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
       (hu : ∀ m, UniqA40 (H m) (famA r m + 1) ∧ UniqB40 (H m) (famA r m + 1)),
     let F := gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -374,7 +377,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
-    F.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card hη βt
+    F.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card hη
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -395,7 +398,7 @@ the data blocks, is within `ε + δ` in total variation of the output law `ctLaw
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
-    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2)
       (hdeg : ∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
       (hk : ∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical)
@@ -403,7 +406,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
       (hu : ∀ m, UniqA40 (H m) (famA r m + 1) ∧ UniqB40 (H m) (famA r m + 1)),
     let F := gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -454,7 +457,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
                   w κP))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
-    F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card hη βt
+    F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card hη
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -470,20 +473,20 @@ family `liftSSFamily` built from them, member `m` the lift `H (liftIdx m)`, of d
 `D = 400` and rate `R = 1/5`, so the blocks hold at most `5 η k` physical qubits.
 
 The conclusion is that of `SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_card` for `F`:
-there are a stagger period `s` and a threshold `pT > 0` such that for every `ε > 0` there are
-constants `C`, `C'` and `k₀` such that for every `k ≥ k₀` there are `W ≥ k`, a member `m`, a number
-`B` of blocks holding at most `η k / R` physical qubits and `Np ≥ 1` pairs whose `2 Np` data blocks
-hold at least `k` logical pivot qubits, such that for every input pattern `inp` of logical `|0⟩` and
-`|+⟩` states and every circuit `Cl` of logical Hadamard, phase and controlled-NOT gates with
-`16 |Cl| + 2 + Np ≤ k ^ βt`, the compiled protocol is well scheduled, satisfies the guarantees of
-`CSSProtocol.Guarantee` (including the tower bound) in `k`, and at every rate `p ≤ pT`, for every
-local stochastic fault-set law and every adversary's kernel, the law of the controller's read-outs
-of the data blocks of the physical circuit fed by the towers is within `ε` in total variation of the
-output law `cliffLaw` of `Cl`.
+there are a stagger period `s` and a threshold `pT > 0` such that for every exponent `βt` and every
+`ε > 0` there are constants `C`, `C'` and `k₀` such that for every `k ≥ k₀` there are `W ≥ k`, a
+member `m`, a number `B` of blocks holding at most `η k / R` physical qubits and `Np ≥ 1` pairs
+whose `2 Np` data blocks hold at least `k` logical pivot qubits, such that for every input pattern
+`inp` of logical `|0⟩` and `|+⟩` states and every circuit `Cl` of logical Hadamard, phase and
+controlled-NOT gates with `16 |Cl| + 2 + Np ≤ k ^ βt`, the compiled protocol is well scheduled,
+satisfies the guarantees of `CSSProtocol.Guarantee` (including the tower bound) in `k`, and at every
+rate `p ≤ pT`, for every local stochastic fault-set law and every adversary's kernel, the law of the
+controller's read-outs of the data blocks of the physical circuit fed by the towers is within `ε` in
+total variation of the output law `cliffLaw` of `Cl`.
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordCircuit_of_card
-    {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ i : ℕ, Matrix (Fin 200 × Fin (liftK400 * (i + 1)))
         (Fin 400 × Fin (liftK400 * (i + 1))) F2)
       (hH : ∀ i, IsLTZExpanding (H i) (H i) 200 400 (i + 1) (i + 1) (1 / 100) (1 / 100))
@@ -493,7 +496,7 @@ theorem lift_exists_protocol_of_cliffordCircuit_of_card
         (CSSCode.hgp (H i) (H i)).ZDistGE (i + 2))
       (hkey : ∀ i, Key (hgpHX (H i) (H i)) (gen (H i)) (stab (H i)) 5 (i + 2)),
     let F := liftSSFamily liftK400_pos H hH hk (fun i => (hd i).2) hkey
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -528,7 +531,7 @@ theorem lift_exists_protocol_of_cliffordCircuit_of_card
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (cliffLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Cl) ≤ ε :=
   exists_lift_family_of_forall _ fun F =>
-    F.exists_protocol_of_cliffordCircuit_of_card hη βt
+    F.exists_protocol_of_cliffordCircuit_of_card hη
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -554,7 +557,7 @@ output law `ctLaw inp bas Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
-    {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ i : ℕ, Matrix (Fin 200 × Fin (liftK400 * (i + 1)))
         (Fin 400 × Fin (liftK400 * (i + 1))) F2)
       (hH : ∀ i, IsLTZExpanding (H i) (H i) 200 400 (i + 1) (i + 1) (1 / 100) (1 / 100))
@@ -564,7 +567,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
         (CSSCode.hgp (H i) (H i)).ZDistGE (i + 2))
       (hkey : ∀ i, Key (hgpHX (H i) (H i)) (gen (H i)) (stab (H i)) 5 (i + 2)),
     let F := liftSSFamily liftK400_pos H hH hk (fun i => (hd i).2) hkey
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ W m B : ℕ,
         k ≤ W ∧ k ≤ 2 * ((B - 2) / 2) * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
@@ -606,7 +609,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (ctLaw inp bas Ct) ≤ ε + δ :=
   exists_lift_family_of_forall _ fun F =>
-    F.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card hη βt
+    F.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card hη
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -633,7 +636,7 @@ the output law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
-    {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ i : ℕ, Matrix (Fin 200 × Fin (liftK400 * (i + 1)))
         (Fin 400 × Fin (liftK400 * (i + 1))) F2)
       (hH : ∀ i, IsLTZExpanding (H i) (H i) 200 400 (i + 1) (i + 1) (1 / 100) (1 / 100))
@@ -643,7 +646,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
         (CSSCode.hgp (H i) (H i)).ZDistGE (i + 2))
       (hkey : ∀ i, Key (hgpHX (H i) (H i)) (gen (H i)) (stab (H i)) 5 (i + 2)),
     let F := liftSSFamily liftK400_pos H hH hk (fun i => (hd i).2) hkey
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -684,7 +687,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ :=
   exists_lift_family_of_forall _ fun F =>
-    F.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card hη βt
+    F.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card hη
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -705,7 +708,7 @@ the data blocks, is within `ε + δ` in total variation of the output law `ctLaw
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
-    {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ i : ℕ, Matrix (Fin 200 × Fin (liftK400 * (i + 1)))
         (Fin 400 × Fin (liftK400 * (i + 1))) F2)
       (hH : ∀ i, IsLTZExpanding (H i) (H i) 200 400 (i + 1) (i + 1) (1 / 100) (1 / 100))
@@ -715,7 +718,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
         (CSSCode.hgp (H i) (H i)).ZDistGE (i + 2))
       (hkey : ∀ i, Key (hgpHX (H i) (H i)) (gen (H i)) (stab (H i)) 5 (i + 2)),
     let F := liftSSFamily liftK400_pos H hH hk (fun i => (hd i).2) hkey
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -765,7 +768,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
                   w κP))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ :=
   exists_lift_family_of_forall _ fun F =>
-    F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card hη βt
+    F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card hη
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -784,7 +787,7 @@ block read in the `Z` basis, have a law within `ε` in total variation of the Bo
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordCircuit_of_exactCard
-    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2)
       (hdeg : ∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
       (hk : ∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical)
@@ -792,7 +795,7 @@ theorem gallager_exists_protocol_of_cliffordCircuit_of_exactCard
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
       (hu : ∀ m, UniqA40 (H m) (famA r m + 1) ∧ UniqB40 (H m) (famA r m + 1)),
     let F := gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -830,7 +833,7 @@ theorem gallager_exists_protocol_of_cliffordCircuit_of_exactCard
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (cliffLaw (fun _ _ => false) (fun _ => false) Cl) ≤ ε :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
-    F.exists_protocol_of_cliffordCircuit_of_exactCard hη βt
+    F.exists_protocol_of_cliffordCircuit_of_exactCard hη
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -850,7 +853,7 @@ qubits have a law within `ε + δ` in total variation of the Born law `ctLaw` of
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
-    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2)
       (hdeg : ∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
       (hk : ∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical)
@@ -858,7 +861,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
       (hu : ∀ m, UniqA40 (H m) (famA r m + 1) ∧ UniqB40 (H m) (famA r m + 1)),
     let F := gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ W m B : ℕ,
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪
           Fin (2 * ((B - 2) / 2)) × cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -908,7 +911,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε + δ :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
-    F.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard hη βt
+    F.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard hη
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -928,7 +931,7 @@ supply hypothesis `MagicSupply` with failure probability at most `δ` for the ga
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
-    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2)
       (hdeg : ∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
       (hk : ∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical)
@@ -936,7 +939,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
       (hu : ∀ m, UniqA40 (H m) (famA r m + 1) ∧ UniqB40 (H m) (famA r m + 1)),
     let F := gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -984,7 +987,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε + δ :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
-    F.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard hη βt
+    F.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard hη
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -1006,7 +1009,7 @@ total variation of the Born law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
-    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2)
       (hdeg : ∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r))
       (hk : ∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical)
@@ -1014,7 +1017,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
       (hu : ∀ m, UniqA40 (H m) (famA r m + 1) ∧ UniqB40 (H m) (famA r m + 1)),
     let F := gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -1074,7 +1077,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
                   w κP))
               (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε + δ :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
-    F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard hη βt
+    F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard hη
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -1093,7 +1096,7 @@ block read in the `Z` basis, have a law within `ε` in total variation of the Bo
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordCircuit_of_exactCard
-    {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ i : ℕ, Matrix (Fin 200 × Fin (liftK400 * (i + 1)))
         (Fin 400 × Fin (liftK400 * (i + 1))) F2)
       (hH : ∀ i, IsLTZExpanding (H i) (H i) 200 400 (i + 1) (i + 1) (1 / 100) (1 / 100))
@@ -1103,7 +1106,7 @@ theorem lift_exists_protocol_of_cliffordCircuit_of_exactCard
         (CSSCode.hgp (H i) (H i)).ZDistGE (i + 2))
       (hkey : ∀ i, Key (hgpHX (H i) (H i)) (gen (H i)) (stab (H i)) 5 (i + 2)),
     let F := liftSSFamily liftK400_pos H hH hk (fun i => (hd i).2) hkey
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -1140,7 +1143,7 @@ theorem lift_exists_protocol_of_cliffordCircuit_of_exactCard
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (cliffLaw (fun _ _ => false) (fun _ => false) Cl) ≤ ε :=
   exists_lift_family_of_forall _ fun F =>
-    F.exists_protocol_of_cliffordCircuit_of_exactCard hη βt
+    F.exists_protocol_of_cliffordCircuit_of_exactCard hη
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -1160,7 +1163,7 @@ qubits have a law within `ε + δ` in total variation of the Born law `ctLaw` of
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
-    {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ i : ℕ, Matrix (Fin 200 × Fin (liftK400 * (i + 1)))
         (Fin 400 × Fin (liftK400 * (i + 1))) F2)
       (hH : ∀ i, IsLTZExpanding (H i) (H i) 200 400 (i + 1) (i + 1) (1 / 100) (1 / 100))
@@ -1170,7 +1173,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
         (CSSCode.hgp (H i) (H i)).ZDistGE (i + 2))
       (hkey : ∀ i, Key (hgpHX (H i) (H i)) (gen (H i)) (stab (H i)) 5 (i + 2)),
     let F := liftSSFamily liftK400_pos H hH hk (fun i => (hd i).2) hkey
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ W m B : ℕ,
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪
           Fin (2 * ((B - 2) / 2)) × cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -1219,7 +1222,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε + δ :=
   exists_lift_family_of_forall _ fun F =>
-    F.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard hη βt
+    F.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard hη
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -1239,7 +1242,7 @@ supply hypothesis `MagicSupply` with failure probability at most `δ` for the ga
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
-    {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ i : ℕ, Matrix (Fin 200 × Fin (liftK400 * (i + 1)))
         (Fin 400 × Fin (liftK400 * (i + 1))) F2)
       (hH : ∀ i, IsLTZExpanding (H i) (H i) 200 400 (i + 1) (i + 1) (1 / 100) (1 / 100))
@@ -1249,7 +1252,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
         (CSSCode.hgp (H i) (H i)).ZDistGE (i + 2))
       (hkey : ∀ i, Key (hgpHX (H i) (H i)) (gen (H i)) (stab (H i)) 5 (i + 2)),
     let F := liftSSFamily liftK400_pos H hH hk (fun i => (hd i).2) hkey
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -1296,7 +1299,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε + δ :=
   exists_lift_family_of_forall _ fun F =>
-    F.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard hη βt
+    F.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard hη
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -1318,7 +1321,7 @@ total variation of the Born law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
-    {η : ℝ} (hη : 1 < η) (βt : ℕ) :
+    {η : ℝ} (hη : 1 < η) :
     ∃ (H : ∀ i : ℕ, Matrix (Fin 200 × Fin (liftK400 * (i + 1)))
         (Fin 400 × Fin (liftK400 * (i + 1))) F2)
       (hH : ∀ i, IsLTZExpanding (H i) (H i) 200 400 (i + 1) (i + 1) (1 / 100) (1 / 100))
@@ -1328,7 +1331,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
         (CSSCode.hgp (H i) (H i)).ZDistGE (i + 2))
       (hkey : ∀ i, Key (hgpHX (H i) (H i)) (gen (H i)) (stab (H i)) 5 (i + 2)),
     let F := liftSSFamily liftK400_pos H hH hk (fun i => (hd i).2) hkey
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
@@ -1387,6 +1390,6 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
                   w κP))
               (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε + δ :=
   exists_lift_family_of_forall _ fun F =>
-    F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard hη βt
+    F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard hη
 
 end SingleShotCSS

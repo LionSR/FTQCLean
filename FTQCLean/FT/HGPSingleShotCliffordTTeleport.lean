@@ -534,9 +534,8 @@ the code member and the block count of `constant_overhead_cliffProtocol_physIn`,
 physical data and the protocol `pairsProtocol` of the pairs `ttPairs Ct` with any circuits of at
 most one gate at the steps satisfies the space, time and location bounds and the tower bound of
 `Guarantee`. -/
-theorem exists_ctTeleProtocol_guarantee (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
-    (βt : ℕ) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+theorem exists_ctTeleProtocol_guarantee (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
@@ -553,9 +552,9 @@ theorem exists_ctTeleProtocol_guarantee (F : SingleShotCSSFamily κ ι D R) {η 
               (ttPairs (by omega) Ct) g hg).Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ 13)
               (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT
               ε := by
-  obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_cliffProtocol_physIn hη βt
-  refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h ε hε
+  obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_cliffProtocol_physIn hη
+  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
+  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt ε hε
   obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
     (eventually_mul_log_sq_le (3 * K₀) (δ := 1 / 2) (by norm_num))
   refine ⟨C, C', K₀, max W₀ (max W₁ 2), fun W hW => ?_⟩
@@ -596,23 +595,23 @@ Clifford+T circuits; the `π/8` gate teleported through `(I ⊗ T)|Φ⟩` and it
 `S^b` teleported through `(I ⊗ S^b)|Φ⟩`, `b` chosen from the earlier outcome, §6, lines 441–449,
 line 573 and line 580).
 
-In words: there are a stagger period `s`, a threshold `pT > 0` and, for every `ε > 0`, constants
-and for every large `W` a code member `m` and a block count `B ≥ 4` with at least `W` logical
-qubits, at most `η / R · W` physical qubits of data and `O(log² W)` qubits per block, such that
-for every `Np > 0` with `2 Np + 2 ≤ B`, input pattern `inp` and Clifford+T circuit `Ct` on the
-`2 Np` data blocks with `16 · length Ct + 2 + Np ≤ W ^ βt` (no bound on the number of `T` gates),
-the protocol `Pr = ctTeleProtocol` of `Ct` is well scheduled, its preparations are free of
-syndrome, it has physical data, its final read-outs are at the last step on blocks occupied once,
+In words: there are a stagger period `s`, a threshold `pT > 0` and, for every exponent `βt` and
+every `ε > 0`, constants and for every large `W` a code member `m` and a block count `B ≥ 4` with at
+least `W` logical qubits, at most `η / R · W` physical qubits of data and `O(log² W)` qubits per
+block, such that for every `Np > 0` with `2 Np + 2 ≤ B`, input pattern `inp` and Clifford+T circuit
+`Ct` on the `2 Np` data blocks with `16 · length Ct + 2 + Np ≤ W ^ βt` (no bound on the number of
+`T` gates), the protocol `Pr = ctTeleProtocol` of `Ct` is well scheduled, its preparations are free
+of syndrome, it has physical data, its final read-outs are at the last step on blocks occupied once,
 it satisfies the space, time and location bounds and the tower bound of `Pr.Guarantee`, and: at
 every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit, every fault-set law
-`w` local stochastic of rate `p`, every `δ` and every adversary's kernel `κP` under which the
-states of the gate slots `ttSupplied Ct` of the `T` steps and correction steps are delivered with
-failure probability at most `δ` (`MagicSupply`), the law of the logical outcomes `readFin` of the
-final read-outs of the data blocks, under the intermediate law `physAdaptLawG` with adaptively
-chosen branches (the branch is the history of logical frames; on it the correction bits are
-`ttRule` of the history, the frame maps are `ttGamma` and the gate slots carry `ttPairState`), is
-within `ε + δ` in total variation of the output law `ctLaw` of `Ct` in the final bases
-`d.finalBasis` of the data blocks.
+`w` local stochastic of rate `p`, every `δ` and every adversary's kernel `κP` under which the states
+of the gate slots `ttSupplied Ct` of the `T` steps and correction steps are delivered with failure
+probability at most `δ` (`MagicSupply`), the law of the logical outcomes `readFin` of the final
+read-outs of the data blocks, under the intermediate law `physAdaptLawG` with adaptively chosen
+branches (the branch is the history of logical frames; on it the correction bits are `ttRule` of the
+history, the frame maps are `ttGamma` and the gate slots carry `ttPairState`), is within `ε + δ` in
+total variation of the output law `ctLaw` of `Ct` in the final bases `d.finalBasis` of the data
+blocks.
 
 The scope restriction of the module docstring applies: the magic pairs and the adaptively
 requested stabilizer pairs `(I ⊗ S^b)|Φ⟩` are both supplied by the hypothesis `MagicSupply` with
@@ -629,8 +628,8 @@ formalised.
 prepares the correction pairs by towers: its noise lives on the locations of two candidate towers
 at every gate slot. -/
 theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFamily κ ι D R)
-    {η : ℝ} (hη : 1 < η) (βt : ℕ) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+    {η : ℝ} (hη : 1 < η) :
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
@@ -669,9 +668,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ := by
-  obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_ctTeleProtocol_guarantee hη βt
-  refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h ε hε
+  obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_ctTeleProtocol_guarantee hη
+  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
+  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt ε hε
   refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
   obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W hW
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩

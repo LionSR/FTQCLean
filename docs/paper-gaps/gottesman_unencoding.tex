@@ -655,7 +655,10 @@ the codes of the initial pairs have no syndrome;
 classical computation takes no
 time step and no location; the initial preparations of the data qubits carry no counted
 location; and the bound $N_t+N_i\le W^{\beta_t}$ on the number of
-towers leaves room for a gate and an initial pair only when $\beta_t\ge1$. The logical circuits
+towers leaves room for a gate and an initial pair only when $\beta_t\ge1$. The stagger period
+and the threshold depend on $\eta$ and the family only and are chosen before the exponent
+$\beta_t$, as the threshold $p_T(\eta)$ of Theorem~1 of~\cite{G14} (lines 139--154) does not
+depend on the polynomial bounding the size of the circuit. The logical circuits
 compiled into protocols are the sequential circuits of logical controlled-\textsc{not} gates
 between any two logical qubits of the data blocks, and the sequential circuits of logical
 Hadamard, phase and controlled-\textsc{not} gates on the logical pivot qubits of the data blocks,

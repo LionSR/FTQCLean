@@ -755,10 +755,10 @@ blocks** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 5–8, eqs. (28)
 (39); the code family in the single-shot form of Fawzi–Grospellier–Leverrier `arXiv:1808.03821`,
 Theorem 1 and Lemma 5).
 
-In words: let `F` be a single-shot CSS family with rate bound `R`, let `η > 1` and let `βt` be the
-exponent of the number of towers. There is a stagger period `s ≥ 1` such that for every
-extraction depth `S₀ ≥ 1`, fault spread `sc ≥ 1` and multiplicity `K'` there is a threshold
-`pT > 0` with the following property. For every target `ε > 0` there are constants `C`, `C'`,
+In words: let `F` be a single-shot CSS family with rate bound `R` and let `η > 1`. There is a
+stagger period `s ≥ 1` such that for every extraction depth `S₀ ≥ 1`, fault spread `sc ≥ 1` and
+multiplicity `K'` there is a threshold `pT > 0` with the following property. For every exponent
+`βt` of the number of towers and every target `ε > 0` there are constants `C`, `C'`,
 `K₀` and `W₀` such that for every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m`
 of the family with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number `B` of blocks with
 `W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence
@@ -785,10 +785,10 @@ the bound of `staggered_overhead_tele_css_count` is used with `A = 1`, `β = βt
 placements of degree at most `2`. Since `k_m ≤ N`, the number of blocks satisfies
 `W ≤ B K₀ (⌊log₂ W⌋ + 1) ^ 2`, so it tends to infinity with `W`. The scope restriction of the
 module docstring applies. -/
-theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
-    (βt : ℕ) :
+theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s), ∀ S₀ sc K' : ℕ, 0 < S₀ → 1 ≤ sc →
-      ∃ pT : ℝ, 0 < pT ∧ ∀ ε : ℝ, 0 < ε → ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ pT : ℝ, 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
+      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
@@ -805,9 +805,9 @@ theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : �
             (η / R * W)
             (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) sc K' pT
             ε := by
-  obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tele_css_count hη βt 2 le_rfl
-  refine ⟨s, hs, fun S₀ sc K' hS₀ hsc => ⟨_, hpos S₀ sc K', fun ε hε => ?_⟩⟩
-  obtain ⟨K₀, W₀, hW⟩ := hmain S₀ sc K' (A := 1) (β := (βt : ℝ) + 1) hS₀ hsc
+  obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tele_css_count hη 2 le_rfl
+  refine ⟨s, hs, fun S₀ sc K' hS₀ hsc => ⟨_, hpos S₀ sc K', fun βt ε hε => ?_⟩⟩
+  obtain ⟨K₀, W₀, hW⟩ := hmain βt S₀ sc K' (A := 1) (β := (βt : ℝ) + 1) hS₀ hsc
     (hpos S₀ sc K').le le_rfl zero_le_one hε
   refine ⟨towerConst K₀ βt + 4 * (s * S₀ + 2),
     ((4 * towerConst K₀ βt + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) + towerConst K₀ βt, K₀, W₀,
@@ -888,10 +888,10 @@ its clock serves its counted locations, its horizon is at most
 `(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ 13` counted locations, and at every rate `p ≤ pT` the
 failure bound with perfect initial blocks and the tower bound hold. The scope restriction of the
 module docstring applies. -/
-theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
-    (βt : ℕ) :
+theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s), ∀ S₀ sc K' : ℕ, 0 < S₀ → 1 ≤ sc →
-      ∃ pT : ℝ, 0 < pT ∧ ∀ ε : ℝ, 0 < ε → ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ pT : ℝ, 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
+      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
@@ -902,11 +902,11 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
           (F.protocol s hs S₀ βt W m B Nt Ni tele link hlink G i₁ i₂ V0).Guarantee (η / R * W)
             (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) sc K' pT
             ε := by
-  obtain ⟨s, hs, h⟩ := F.constant_overhead_protocolIn hη βt
+  obtain ⟨s, hs, h⟩ := F.constant_overhead_protocolIn hη
   refine ⟨s, hs, fun S₀ sc K' hS₀ hsc => ?_⟩
   obtain ⟨pT, hpT, h⟩ := h S₀ sc K' hS₀ hsc
-  refine ⟨pT, hpT, fun ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h⟩ := h ε hε
+  refine ⟨pT, hpT, fun βt ε hε => ?_⟩
+  obtain ⟨C, C', K₀, W₀, h⟩ := h βt ε hε
   refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
   obtain ⟨m, B, hk, hN, hBN, h⟩ := h W hW
   exact ⟨m, B, hk, hN, hBN, fun Nt Ni hNi tele link hlink G i₁ i₂ V0 =>

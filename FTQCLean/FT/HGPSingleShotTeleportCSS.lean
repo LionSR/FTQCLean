@@ -278,10 +278,10 @@ of the gates `G k` (`TeleFrameBound.teleCSSBound`).
 The time windows of the towers are a hypothesis here; `FTQCLean/FT/HGPSingleShotCount.lean`
 constructs them. -/
 theorem staggered_overhead_tele_css (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
-    (βt Vd : ℕ) (hVd : 2 ≤ Vd) :
+    (Vd : ℕ) (hVd : 2 ≤ Vd) :
     ∃ (s : ℕ) (hs : 0 < s),
       (∀ S₀ sc K' : ℕ, 0 < injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd) ∧
-      ∀ (S₀ sc K' : ℕ) {p A β ε : ℝ}, 0 < S₀ → 1 ≤ sc → 0 ≤ p →
+      ∀ (βt S₀ sc K' : ℕ) {p A β ε : ℝ}, 0 < S₀ → 1 ≤ sc → 0 ≤ p →
         p ≤ injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd → 0 ≤ A → 0 < ε →
       ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
@@ -296,9 +296,9 @@ theorem staggered_overhead_tele_css (F : SingleShotCSSFamily κ ι D R) {η : �
               (modSlot hs B) τT).width D' : ℕ) : ℝ) ≤ η / R * W) ∧
         ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ W ^ βt →
           TeleCSSBound (F.H m) (s * S₀) T B sc K' (towerLevel βt W) Nt p ε := by
-  obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tele_frame hη βt Vd hVd
-  refine ⟨s, hs, hpos, fun S₀ sc K' p A β ε hS₀ hsc hp0 hp hA hε => ?_⟩
-  obtain ⟨K₀, W₀, hW⟩ := hmain S₀ sc K' hS₀ hsc hp0 hp hA hε
+  obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tele_frame hη Vd hVd
+  refine ⟨s, hs, hpos, fun βt S₀ sc K' p A β ε hS₀ hsc hp0 hp hA hε => ?_⟩
+  obtain ⟨K₀, W₀, hW⟩ := hmain βt S₀ sc K' hS₀ hsc hp0 hp hA hε
   refine ⟨K₀, W₀, fun W hW' => ?_⟩
   obtain ⟨m, B, h1, h2, h3, h4⟩ := hW W hW'
   exact ⟨m, B, h1, h2, h3, fun T hT Nt hNt => (h4 T hT Nt hNt).teleCSSBound⟩
