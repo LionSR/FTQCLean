@@ -66,9 +66,22 @@ noncomputable def gk {α : Type} [Fintype α] [DecidableEq α] (G : ALetter ι R
     (ρ : R → F2) (j : Fin 3) (a : Bool) : Matrix (ι ⊕ α → F2) (ι ⊕ α → F2) ℂ :=
   skraus false (G.isHad && j == 0) (G.flag j b ρ) (j == 2 && G.isTdg) (G.ops i j) 0 a
 
--- SKEL unit=g10.cr_born size=M route=cases on the letter; a gate is RGate.gadget; for meas
---   and sc: skraus_meas, skraus_wait, liftR_mulVec_pst and onSite_inl as in RGate.gadget, with
---   generalize and cases on the three outcome bits
+/-- **The `Z` measurement of a register qubit on a product state** projects the register
+vector. -/
+theorem measZ_inl_mulVec_pst {α : Type} [Fintype α] [DecidableEq α] (q : ι) (y : F2)
+    (φ : (ι → F2) → ℂ) (ν : α → F2 → ℂ) :
+    Pauli.measProj (Pauli.Z (Sum.inl q : ι ⊕ α)) y *ᵥ pst φ ν =
+      pst (fun x => if x q = y then φ x else 0) ν := by
+  funext s
+  rw [measZ_mulVec]
+  simp only [MagicRealize.pst]
+  split_ifs <;> simp
+
+/-- **The phase gate on a register qubit** acts on the register only. -/
+theorem sgate_inl {α : Type} [Fintype α] [DecidableEq α] (d : Bool) (q : ι) :
+    sgate d (Sum.inl q : ι ⊕ α) = liftR (sgate d q) := by
+  rw [sgate_eq, sgate_eq, onSite_inl]
+
 /-- **The gadget of a letter on a product state**: its three Kraus operators with the outcome
 bits `a` (and the recorded outcome `b = a 1` of an injection) map `φ ⊗ ν`, the ancilla `i` in the
 magic state for an injection, to `∏ⱼ cf (a j) • (G φ) ⊗ ν'`, `G` acting with the records `ρ` and
@@ -78,7 +91,24 @@ theorem gadget {α : Type} [Fintype α] [DecidableEq α] (G : ALetter ι R) (i :
     (ν : α → F2 → ℂ) (hν : G.shape.isT → ν i = magA) :
     G.gk i b ρ 2 (a 2) *ᵥ (G.gk i b ρ 1 (a 1) *ᵥ (G.gk i b ρ 0 (a 0) *ᵥ pst φ ν)) =
       (∏ j, G.cf j (a j)) • pst (G.act ρ (a 0) φ) (G.shape.upd i (a 1) ν) := by
-  sorry
+  cases G with
+  | gate G => exact RGate.gadget G i b a hb φ ν hν
+  | meas q s =>
+    rw [Fin.prod_univ_three]
+    simp only [gk, ops, cf, isHad, isTdg, flag, act, shape, RGate.upd, RGate.isT]
+    generalize a 0 = a0
+    generalize a 1 = a1
+    generalize a 2 = a2
+    cases a1 <;> cases a2 <;>
+      simp [skraus_wait, skraus_meas, measZ_inl_mulVec_pst, -Matrix.mulVec_mulVec]
+  | sc q f =>
+    rw [Fin.prod_univ_three]
+    simp only [gk, ops, cf, isHad, isTdg, flag, act, shape, RGate.upd, RGate.isT]
+    generalize a 0 = a0
+    generalize a 1 = a1
+    generalize a 2 = a2
+    cases a0 <;> cases a1 <;> cases a2 <;> cases f ρ <;>
+      simp [skraus_wait, sgate_inl, liftR_mulVec_pst, -Matrix.mulVec_mulVec]
 
 end ALetter
 

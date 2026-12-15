@@ -477,7 +477,6 @@ theorem VerCXBranch.isFTBlockGate [Finite κ'] (F₂ : (S.blockPower (Fin 2)).Fr
   verTele_blocks_isFTBlockGate S hd 2 F z hMin F₂ z₂ hMin₂ hF₂ (crossCNOT j j') b.1.r b.1.mx
     b.1.mz (A := fun _ => Unit) (fun _ => b.2.isFault) _
 
--- SKEL unit=g13.mag_vergadgets size=S route=as StabProtocol.MeasBranch.isFTMeas, ecs by isFTEC
 /-- **Lemma 13.5 for the logical `Z̄` of a code with one logical qubit, with verified cat states
 and prepared Bell pairs**: the MCP for the measurement of `Z̄` with the faults of the branch. -/
 theorem VerMeas1Branch.isFTMeas (F : S.Frame (Fin 1) κ) (z : F.toLogicalFrame.ZeroState)
@@ -487,9 +486,44 @@ theorem VerMeas1Branch.isFTMeas (F : S.Frame (Fin 1) κ) (z : F.toLogicalFrame.Z
     (F.toIdealDecoder z hMin hd).IsFTMeas
       (Matrix.single (fun _ => b.outcome f) (fun _ => b.outcome f) 1)
       (b.op (StabProtocol.zW F)) b.faults := by
-  sorry
+  unfold VerMeas1Branch.outcome VerMeas1Branch.op VerMeas1Branch.faults
+    CSSProtocol.CatRound.faults CSSProtocol.CatRound.bit
+  rw [← SteaneMagicT.logProj_zL, ← logProj_sgn_smul]
+  exact F.catRounds_isFTMeas z hMin hd (fun _ => siteHerm_mul_self _ _)
+    (StabProtocol.piKron_mul_encoderMatrix F.toLogicalFrame z hf)
+    (fun i => (toCatRound t (b.rounds i)).hγ) (fun i => (b.rounds i).hG)
+    (fun i => (b.rounds i).hM) (fun i => (b.rounds i).mm)
+    (fun j _ => (b.ecs j).isFTEC F z hMin hd)
 
--- SKEL unit=g13.mag_vergadgets size=M route=as Multi.MeasBranch.isFTMeas (seqProd, step_mul_enc)
+/-- **Each step of the sequential measurement with verified cat states acts on corrupted
+encoders** as the ideal measurement of `Z̄_{m mod k}` onto the majority of its rounds flipped by
+the sign, with the output error bounded by the input weight plus the faults of the step. -/
+theorem VerMeasBranch.step_mul_enc [NeZero k] {f : Fin k → F2}
+    (hf : ∀ j, Pauli.toMatrix (F.zbar j) = sgn (f j) • Matrix.piKron (zWj F j))
+    (b : VerMeasBranch S t) (m r : ℕ)
+    (hr : r + (∑ i ∈ range (2 * t + 1), (toCatRound t (b.rounds m i)).faults +
+      ∑ j ∈ range (2 * t), (b.ecs m j).faults) ≤ t)
+    (E : Matrix (ι → F2) (ι → F2) ℂ) (hE : E ∈ siteErrors (fun _ : ι => F2) r) :
+    ∃ G ∈ siteErrors (fun _ : ι => F2) (r + (∑ i ∈ range (2 * t + 1),
+        (toCatRound t (b.rounds m i)).faults + ∑ j ∈ range (2 * t), (b.ecs m j).faults)),
+      b.step (zWs F) m * E * (F.toIdealDecoder z hMin hd).enc.toMatrix =
+        G * (F.toIdealDecoder z hMin hd).enc.toMatrix *
+          logProj (Pauli.toMatrix (Pauli.Z (qIdx k m) : Pauli (Fin k)))
+            (majority (2 * t + 1) (fun i => (toCatRound t (b.rounds m i)).bit) +
+              f (qIdx k m)) := by
+  have hU := F.piKron_isLogicalInvolution z hMin hd (W := zWj F (qIdx k m))
+    (fun _ => siteHerm_mul_self _ _)
+    (piKron_mul_encoderMatrix F.toLogicalFrame z (qIdx k m) (hf (qIdx k m)))
+  obtain ⟨G, hG, hY⟩ := hU.repProd_mul_enc_le
+    (sA := fun i => (toCatRound t (b.rounds m i)).faults) (sB := fun j => (b.ecs m j).faults)
+    (oA := fun i => (toCatRound t (b.rounds m i)).bit)
+    (fun i _ => CliffordCat.round_isCliffRound (fun _ => siteHerm_mul_self _ _)
+      (b.rounds m i).mm (toCatRound t (b.rounds m i)).hγ (b.rounds m i).hG (b.rounds m i).hM)
+    (fun j _ => (b.ecs m j).isFTEC F z hMin hd) r hr E hE
+  refine ⟨G, hG, ?_⟩
+  rw [← logProj_sgn_smul]
+  exact hY
+
 /-- **Lemma 13.5 for all the logical `Z̄_j`, in sequence, with verified cat states and prepared
 Bell pairs**: the MCP for the measurement in the logical basis with the faults of the branch. -/
 theorem VerMeasBranch.isFTMeas [NeZero k] {f : Fin k → F2}
@@ -497,7 +531,19 @@ theorem VerMeasBranch.isFTMeas [NeZero k] {f : Fin k → F2}
     (b : VerMeasBranch S t) :
     (F.toIdealDecoder z hMin hd).IsFTMeas (Matrix.single (b.outcome f) (b.outcome f) 1)
       (b.op k (zWs F)) (b.faults k) := by
-  sorry
+  have h := (F.toIdealDecoder z hMin hd).seqProd_isFTMeas (M := b.step (zWs F))
+    (P := fun m => logProj (Pauli.toMatrix (Pauli.Z (qIdx k m) : Pauli (Fin k)))
+      (majority (2 * t + 1) (fun i => (toCatRound t (b.rounds m i)).bit) + f (qIdx k m)))
+    (s := fun m => ∑ i ∈ range (2 * t + 1), (toCatRound t (b.rounds m i)).faults +
+      ∑ j ∈ range (2 * t), (b.ecs m j).faults) (n := k)
+    (fun m _ r hr E hE => b.step_mul_enc F z hMin hd hf m r hr E hE)
+    (by rw [seqProd_logProj_eq_single, Matrix.single_mul_single_same, mul_one])
+  have hout : (fun i : Fin k => majority (2 * t + 1)
+      (fun j => (toCatRound t (b.rounds i.val j)).bit) + f (qIdx k i.val)) = b.outcome f := by
+    funext i
+    rw [qIdx_val]
+    rfl
+  rwa [seqProd_logProj_eq_single, hout] at h
 
 end VerPrepared
 
