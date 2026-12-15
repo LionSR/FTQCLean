@@ -253,12 +253,89 @@ theorem ftSizeL_le [Nonempty ι] {gl : List (RGate ι)} {σ : Fin gl.length → 
     h1.trans (Nat.mul_le_mul_left _ (wn_wordTime_le hσ r))
   exact_mod_cast h3
 
--- SKEL unit=g10.lin_book size=M route=the proof of exists_rl_wChoice and exists_rl_wBound with
---   locU r k m ^ 2 replaced by linN r W (the error term N ^ 2 is the same shape as 2 locU ^ 2):
---   r from DRec.exists_pow_two_pow_le on 7711515 p (yW p ε k, 15 ^ r ≤ 15 y ^ 4, k ≤ W), l
---   from DRec.exists_pow_two_pow_le on C_w p with N ≤ 10⁴ · 15 y ^ 4 W (xW, 842724 ^ l ≤
---   842724 x ^ 20, logb_two_842724_le); then y ≤ c Λ and x ≤ c Λ, Λ = log (2 + W / ε), give
---   the size ≤ K W Λ ^ 24; p = 0 and ε ≥ 1 with r = l = 0
+/-- **The choice of the rounds and the level for a word in time steps**: for `0 < p` below the
+threshold, `W ≥ 1` and `ε > 0` there are `r` and `l` with `errL p r l k (linN r W) ≤ ε` and size
+`(1836 · 459) ^ l 10⁴ 15 ^ r W` at most `842724 x ^ 20 L`, `L = 150000 y⁴ W`, `y = yW p ε k`,
+`x = xW p ε L`. -/
+theorem exists_rl_linChoice (k W : ℕ) {p ε : ℝ} (hp0 : 0 < p) (hp : p < wThreshold)
+    (hε : 0 < ε) (hW : 0 < W) :
+    ∃ r l : ℕ, errL p r l k (linN r W) ≤ ε ∧
+      (1836 * 459 : ℝ) ^ l * (linN r W : ℝ) ≤
+        842724 * xW p ε (150000 * yW p ε k ^ 4 * W) ^ 20 * (150000 * yW p ε k ^ 4 * W) := by
+  have hCp := wC_mul_le_half hp
+  have hC : (0 : ℝ) < wC := by rw [wC_eq]; norm_num
+  have hWi : (wInj : ℝ) = 73443 := by norm_num [wInj]
+  have hy1 := one_le_yW p ε k
+  have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  have hW1 : (1 : ℝ) ≤ W := by exact_mod_cast hW
+  set Lb : ℝ := 150000 * yW p ε k ^ 4 * W with hLbd
+  have hLb : 0 < Lb := by positivity
+  have hx1 := one_le_xW p ε Lb
+  -- the rounds of distillation
+  have hq0 : 0 < 7711515 * p := by positivity
+  have hq1 : 7711515 * p < 1 := by
+    have := log_wq_le_neg_five hp0 hp
+    by_contra h
+    have := Real.log_nonneg (not_lt.1 h)
+    linarith
+  have hk1 : (0 : ℝ) < k + 1 := by positivity
+  set δ := min 1 (ε ^ 2 / 16) with hδ
+  have hδ0 : 0 < δ := lt_min one_pos (by positivity)
+  obtain ⟨r, hr1, hr2⟩ := DRec.exists_pow_two_pow_le hq0 hq1 (by positivity : 0 < δ / (k + 1))
+    (by norm_num : (1 : ℝ) ≤ 15)
+  change (15 : ℝ) ^ r ≤ 15 * yW p ε k ^ Real.logb 2 15 at hr2
+  have h15 : (15 : ℝ) ^ r ≤ 15 * yW p ε k ^ 4 := by
+    refine hr2.trans (mul_le_mul_of_nonneg_left ?_ (by norm_num))
+    rw [← Real.rpow_natCast]
+    exact Real.rpow_le_rpow_of_exponent_le hy1 (by exact_mod_cast DRec.logb_two_fifteen_le_four)
+  have hloc : (linN r W : ℝ) ≤ Lb := by
+    unfold linN
+    push_cast
+    nlinarith [mul_le_mul_of_nonneg_right h15 (by positivity : (0 : ℝ) ≤ W)]
+  -- the levels
+  have hc0 : 0 < (wC : ℝ) * p := by positivity
+  have hc1 : (wC : ℝ) * p < 1 := by linarith
+  obtain ⟨l, hl1, hl2⟩ := DRec.exists_pow_two_pow_le hc0 hc1
+    (by positivity : 0 < (wC : ℝ) * ε / (4 * Lb ^ 2)) (by norm_num : (1 : ℝ) ≤ 842724)
+  change (842724 : ℝ) ^ l ≤ 842724 * xW p ε Lb ^ Real.logb 2 842724 at hl2
+  have hB : (842724 : ℝ) ^ l ≤ 842724 * xW p ε Lb ^ 20 := by
+    refine hl2.trans (mul_le_mul_of_nonneg_left ?_ (by norm_num))
+    rw [← Real.rpow_natCast]
+    exact Real.rpow_le_rpow_of_exponent_le hx1 (by exact_mod_cast logb_two_842724_le)
+  have hloc0 : (0 : ℝ) ≤ linN r W := Nat.cast_nonneg _
+  have hloc2 : (linN r W : ℝ) ^ 2 ≤ Lb ^ 2 := pow_le_pow_left₀ hloc0 hloc 2
+  refine ⟨r, l, ?_, ?_⟩
+  · have t1 : (linN r W : ℝ) ^ 2 * (1 / (wC : ℝ) * ((wC : ℝ) * p) ^ 2 ^ l) ≤ ε / 4 := by
+      calc (linN r W : ℝ) ^ 2 * (1 / (wC : ℝ) * ((wC : ℝ) * p) ^ 2 ^ l)
+          ≤ Lb ^ 2 * (1 / (wC : ℝ) * ((wC : ℝ) * ε / (4 * Lb ^ 2))) := by gcongr
+        _ = ε / 4 := by field_simp
+    set X := (k : ℝ) * (105 ^ (2 ^ r - 1) * ((wInj : ℝ) * p) ^ 2 ^ r)
+    have hX0 : 0 ≤ X := by positivity
+    have hXδ : X ≤ δ := by
+      have hle : (105 : ℝ) ^ (2 ^ r - 1) * ((wInj : ℝ) * p) ^ 2 ^ r ≤
+          (7711515 * p) ^ 2 ^ r := by
+        calc (105 : ℝ) ^ (2 ^ r - 1) * ((wInj : ℝ) * p) ^ 2 ^ r
+            ≤ 105 ^ 2 ^ r * ((wInj : ℝ) * p) ^ 2 ^ r :=
+              mul_le_mul_of_nonneg_right
+                (pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 105) (Nat.sub_le _ _))
+                (by positivity)
+          _ = (7711515 * p) ^ 2 ^ r := by rw [← mul_pow, hWi]; ring
+      calc X ≤ k * (δ / (k + 1)) := mul_le_mul_of_nonneg_left (hle.trans hr1) hk
+        _ ≤ δ := by
+            rw [mul_div_assoc', div_le_iff₀ hk1]
+            nlinarith
+    have hX1 : X ≤ 1 := hXδ.trans (min_le_left _ _)
+    have hsq : √X ≤ ε / 4 := by
+      rw [Real.sqrt_le_left (by positivity)]
+      nlinarith [hXδ.trans (min_le_right _ _)]
+    have hXs : X ≤ √X := by
+      nlinarith [Real.sq_sqrt hX0, Real.sqrt_nonneg X, Real.sqrt_le_one.mpr hX1]
+    unfold errL
+    linarith
+  · calc (1836 * 459 : ℝ) ^ l * (linN r W : ℝ)
+        = (842724 : ℝ) ^ l * (linN r W : ℝ) := by norm_num
+      _ ≤ (842724 * xW p ε Lb ^ 20) * Lb := by gcongr
+
 /-- **The choice of the rounds and the level** (Section 14.7.2, eqs. (14.58) to (14.60)): there
 is a constant `K` such that, for every rate `p` below the threshold, all `k ≤ W` with `W ≥ 1`
 and every `ε > 0`, there are `r` and `l` with size bound `(1836 · 459) ^ l 10⁴ 15 ^ r W` at most
@@ -268,7 +345,116 @@ theorem exists_rl_linBound :
       ∀ {ε : ℝ}, 0 < ε → ∃ r l : ℕ,
         (ε < 1 → errL p r l k (linN r W) ≤ ε) ∧
         (1836 * 459 : ℝ) ^ l * (linN r W : ℝ) ≤ polyBound K 24 W ε := by
-  sorry
+  have hl2 := Real.log_two_gt_d9
+  refine ⟨842724 * 19 ^ 20 * 2400000, by positivity, ?_⟩
+  intro p hp0 hp k W hkW hW ε hε
+  have hW1 : (1 : ℝ) ≤ W := by exact_mod_cast hW
+  have hkW' : (k : ℝ) ≤ W := by exact_mod_cast hkW
+  have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  unfold polyBound
+  set K : ℝ := 842724 * 19 ^ 20 * 2400000 with hK
+  set Λ := Real.log (2 + W / ε) with hΛ
+  have hTε : 0 ≤ (W : ℝ) / ε := by positivity
+  have hΛ2 : Real.log 2 ≤ Λ := Real.log_le_log (by norm_num) (by linarith)
+  have hΛh : 1 / 2 ≤ Λ := by linarith
+  have hbase : (1836 * 459 : ℝ) ^ 0 * (linN 0 W : ℝ) ≤ K * W * Λ ^ 24 := by
+    have hΛ24 : (1 / 2 : ℝ) ^ 24 ≤ Λ ^ 24 := pow_le_pow_left₀ (by norm_num) hΛh 24
+    unfold linN
+    push_cast
+    calc _ = 10000 * (W : ℝ) := by ring
+      _ ≤ K * W * (1 / 2) ^ 24 := by
+        rw [hK]
+        nlinarith
+      _ ≤ K * W * Λ ^ 24 := mul_le_mul_of_nonneg_left hΛ24 (by positivity)
+  rcases le_or_gt 1 ε with h1 | h1
+  · exact ⟨0, 0, fun h => absurd h1 (not_le.mpr h), hbase⟩
+  rcases hp0.eq_or_lt with rfl | hp0
+  · refine ⟨0, 0, fun _ => ?_, hbase⟩
+    unfold errL
+    simp only [mul_zero, pow_zero, pow_one, Real.sqrt_zero, zero_div, add_zero]
+    exact hε.le
+  obtain ⟨r, l, he, hs⟩ := exists_rl_linChoice k W hp0 hp hε hW
+  refine ⟨r, l, fun _ => he, hs.trans ?_⟩
+  have hTε' : (W : ℝ) ≤ W / ε := le_div_self (by positivity) hε h1.le
+  have hΛ1 : 1 ≤ Λ := by
+    rw [Real.le_log_iff_exp_le (by positivity)]
+    have := Real.exp_one_lt_d9
+    linarith
+  have hΛ0 : 0 < Λ := by linarith
+  have hl8 : Real.log 8 = 3 * Real.log 2 := by
+    rw [show (8 : ℝ) = 2 ^ 3 by norm_num, Real.log_pow]
+    push_cast
+    ring
+  have hy : yW p ε k ≤ 2 * Λ := by
+    refine max_le (by linarith) ?_
+    have hden := log_wq_le_neg_five hp0 hp
+    have hmin : min 1 (ε ^ 2 / 16) = ε ^ 2 / 16 := min_eq_right (by nlinarith)
+    have hεi : Real.log ε⁻¹ ≤ Λ := by
+      refine Real.log_le_log (by positivity) ?_
+      have : ε⁻¹ ≤ W / ε := by
+        rw [div_eq_mul_inv]
+        exact le_mul_of_one_le_left (by positivity) hW1
+      linarith
+    have hk1 : Real.log (k + 1) ≤ Λ := Real.log_le_log (by positivity) (by linarith)
+    have h16 : Real.log 16 ≤ 4 * Λ := by
+      rw [show (16 : ℝ) = 2 ^ 4 by norm_num, Real.log_pow]
+      push_cast
+      linarith
+    have hnum : -(7 * Λ) ≤ Real.log (min 1 (ε ^ 2 / 16) / (k + 1)) := by
+      rw [hmin, Real.log_div (by positivity) (by positivity),
+        Real.log_div (by positivity) (by norm_num), Real.log_pow, Real.log_inv] at *
+      push_cast
+      linarith
+    rw [div_le_iff_of_neg (by linarith)]
+    nlinarith
+  have hy1 := one_le_yW p ε k
+  set Lb : ℝ := 150000 * yW p ε k ^ 4 * W with hLbd
+  have hLb : Lb ≤ 2400000 * W * Λ ^ 4 := by
+    have h4 : yW p ε k ^ 4 ≤ (2 * Λ) ^ 4 := pow_le_pow_left₀ (by linarith) hy 4
+    nlinarith [mul_le_mul_of_nonneg_left h4 (show (0 : ℝ) ≤ W by positivity)]
+  have hLpos : 0 < Lb := by positivity
+  have hx : xW p ε Lb ≤ 19 * Λ := by
+    refine max_le (by linarith) ?_
+    have hC : (0 : ℝ) < wC := by rw [wC_eq]; norm_num
+    have hden : Real.log ((wC : ℝ) * p) ≤ -Real.log 2 := by
+      rw [← Real.log_inv]
+      refine Real.log_le_log (by positivity) ?_
+      have := wC_mul_le_half hp
+      linarith
+    have hq : 4 * Lb ^ 2 / ((wC : ℝ) * ε) ≤ 8 * (2 + W / ε) ^ 2 * Λ ^ 8 := by
+      rw [div_le_iff₀ (by positivity)]
+      have hL2 : Lb ^ 2 ≤ (2400000 * W * Λ ^ 4) ^ 2 := pow_le_pow_left₀ hLpos.le hLb 2
+      have hT2 : (W : ℝ) ^ 2 ≤ ε * (2 + W / ε) ^ 2 := by
+        have hε2 : ε * ((W : ℝ) / ε) ^ 2 ≤ ε * (2 + W / ε) ^ 2 :=
+          mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hTε (by linarith) 2) hε.le
+        have : (W : ℝ) ^ 2 ≤ ε * (W / ε) ^ 2 := by
+          have he : ε * ((W : ℝ) / ε) ^ 2 = W ^ 2 / ε := by field_simp
+          rw [he]
+          exact le_div_self (sq_nonneg _) hε h1.le
+        linarith
+      have hWC : (2880000000000 : ℝ) ≤ wC := by rw [wC_eq]; norm_num
+      have h8 : 0 ≤ Λ ^ 8 := by positivity
+      nlinarith [mul_le_mul_of_nonneg_right hT2 h8, mul_le_mul_of_nonneg_right hWC
+        (mul_nonneg (sq_nonneg (W : ℝ)) h8),
+        mul_nonneg (mul_nonneg hε.le (sq_nonneg (2 + (W : ℝ) / ε))) h8]
+    have hlog : Real.log (4 * Lb ^ 2 / ((wC : ℝ) * ε)) ≤
+        Real.log 8 + 2 * Λ + 8 * Real.log Λ := by
+      calc _ ≤ Real.log (8 * (2 + W / ε) ^ 2 * Λ ^ 8) := Real.log_le_log (by positivity) hq
+        _ = _ := by
+          rw [Real.log_mul (by positivity) (by positivity),
+            Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow]
+          push_cast
+          rfl
+    have hlΛ := Real.log_le_sub_one_of_pos hΛ0
+    have hnum : -(13 * Λ) ≤ Real.log ((wC : ℝ) * ε / (4 * Lb ^ 2)) := by
+      rw [← inv_div, Real.log_inv]
+      linarith
+    rw [div_le_iff_of_neg (by linarith)]
+    nlinarith
+  have hx0 : 0 ≤ xW p ε Lb := by linarith [one_le_xW p ε Lb]
+  calc 842724 * xW p ε Lb ^ 20 * Lb
+      ≤ 842724 * (19 * Λ) ^ 20 * (2400000 * W * Λ ^ 4) := by gcongr
+    _ = _ := by rw [hK]; ring
 
 /-! ### Theorem 10.4 for words in time steps -/
 
