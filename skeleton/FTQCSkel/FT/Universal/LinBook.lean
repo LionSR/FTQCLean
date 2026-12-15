@@ -1,0 +1,242 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.Universal.ParBook
+import FTQCSkel.FT.Universal.LinComp
+
+/-!
+# Theorem 10.4 with the size of the book for Clifford + `T` words in time steps
+
+Gottesman, *Surviving as a Quantum Computer in a Classical World*, Theorem 10.4 (threshold
+theorem for the basic model of fault tolerance: an ideal circuit of `T` locations, wait
+locations included, is simulated to accuracy `ε` by a fault-tolerant circuit of
+`O(T polylog (T / ε))` locations), in the circuit model of Definition 10.1, with the proof of
+Section 14.7.2 and Section 15.5.1 for the wait locations.
+
+`ParBook` runs the program of a word one location per step, which costs `T ^ 2`. Here the
+word comes with time steps `σ` (`WSched`), and its program runs at the steps `wordTime`: the
+consumer gate by gate at the steps of the word, each magic-state factory just in time and its
+fifteen copies side by side. Levels `1` to `l` are the tower `wtower` of `ParTower`, unchanged.
+The filled program has `O(15 ^ r W)` locations, `W = k + m + Σ wspan` the gates, qubits and
+spans of the word in time steps, and at most as many wait locations before any one location;
+the noise of the level `0` at a non-injection location is that many times the rate of a
+logical location, which the choice of `l` absorbs.
+
+## Main definitions
+
+* `FProg.wordTime`, `FProg.linSched`: the program of a word in time steps, scheduled.
+* `FProg.ftL`, `FProg.ftNoisyL`, `FProg.ftSizeL`: the fault-tolerant circuit, under noise, and
+  its number of locations.
+* `FProg.wsize`, `FProg.linN`, `FProg.errL`: the size of a word in time steps, the bound on the
+  scheduled program, the error bound.
+
+## Main statements
+
+* `FProg.statDist_ftNoisyL_le`, `FProg.ftSizeL_le`: the error and the size at `r` and `l`.
+* `FProg.exists_rl_linBound`: the choice of `r` and `l`.
+* `FProg.threshold_cliffordT_lin`: Theorem 10.4 with the size `K W log (2 + W / ε) ^ 24`.
+-/
+
+open Finset
+
+namespace HilbertMB
+
+namespace MemTower
+
+namespace FProg
+
+open HilbertStrip CSSTower MTower MInj DistillTower MagicRealize CDist
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+
+/-! ### The scheduled program -/
+
+/-- **The schedule of the program of a word in time steps** with `r` rounds of distillation. -/
+noncomputable def wordTime (gl : List (RGate ι)) (σ : Fin gl.length → ℕ) (r : ℕ) :
+    Fin ((progKs (wordCirc gl r) (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))).length +
+      2) → ℕ :=
+  progTime (wordCirc gl r) (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))
+    (wordLabTime gl σ r)
+
+/-- The schedule of the program of a word in time steps is valid. -/
+theorem isSched_wordTime {gl : List (RGate ι)} {σ : Fin gl.length → ℕ} (hσ : WSched gl.get σ)
+    (r : ℕ) : (uProg gl r).IsSched (wordTime gl σ r) :=
+  isSched_progTime _ _ (opSched_wordLabTime hσ r)
+
+/-- **The program of a word in time steps**: its steps `wordTime`, every qubit carrying a wait
+location at every step between two of its locations. -/
+noncomputable def linSched (gl : List (RGate ι)) (σ : Fin gl.length → ℕ) (r : ℕ) :
+    TSpec (WQ gl r) (ι → F2) where
+  n := (uProg gl r).wn (wordTime gl σ r)
+  spec := (uProg gl r).wfill (wordTime gl σ r)
+  time := (uProg gl r).wtime (wordTime gl σ r)
+
+/-- The program of a word in time steps is a circuit in time steps (Definition 10.1). -/
+theorem isSched_linSched {gl : List (RGate ι)} {σ : Fin gl.length → ℕ} (hσ : WSched gl.get σ)
+    (r : ℕ) : (linSched gl σ r).spec.IsSched (linSched gl σ r).time :=
+  QSpec.isSched_wfill (isSched_wordTime hσ r)
+
+/-- No qubit of the program of a word in time steps is idle (Definition 10.1, item 3). -/
+theorem isFull_linSched {gl : List (RGate ι)} {σ : Fin gl.length → ℕ} (hσ : WSched gl.get σ)
+    (r : ℕ) : (linSched gl σ r).spec.IsFull (linSched gl σ r).time :=
+  QSpec.isFull_wfill (isSched_wordTime hσ r)
+
+/-- **The fault-tolerant circuit of a word in time steps**: the level `l` of the tower with wait
+locations of its scheduled program with `r` rounds of distillation. -/
+noncomputable def ftL (gl : List (RGate ι)) (σ : Fin gl.length → ℕ) (r l : ℕ) :
+    TSpec (towerQ (WQ gl r) l) (ι → F2) :=
+  wtower (linSched gl σ r) l
+
+/-- **The fault-tolerant circuit is a circuit in time steps** (Definition 10.1). -/
+theorem isSched_ftL {gl : List (RGate ι)} {σ : Fin gl.length → ℕ} (hσ : WSched gl.get σ)
+    (r l : ℕ) : (ftL gl σ r l).spec.IsSched (ftL gl σ r l).time :=
+  isSched_wtower (isSched_linSched hσ r) l
+
+/-- **No qubit of the fault-tolerant circuit is idle** (Definition 10.1, item 3). -/
+theorem isFull_ftL {gl : List (RGate ι)} {σ : Fin gl.length → ℕ} (hσ : WSched gl.get σ)
+    (r l : ℕ) : (ftL gl σ r l).spec.IsFull (ftL gl σ r l).time :=
+  isFull_wtower (isSched_linSched hσ r) (isFull_linSched hσ r) l
+
+/-- The fault-tolerant circuit resets every qubit before using it. -/
+theorem resetFirst_ftL (gl : List (RGate ι)) (σ : Fin gl.length → ℕ) (r l : ℕ) :
+    (ftL gl σ r l).spec.ResetFirst :=
+  resetFirst_wtower
+    (QSpec.resetFirst_wfill (resetFirst_prog _ _ : (uProg gl r).ResetFirst) _) l
+
+/-- **The fault-tolerant circuit under noise**: block-local CP faults seeing the selected gate
+at every location, wait locations included, started in an arbitrary joint state. -/
+noncomputable def ftNoisyL (gl : List (RGate ι)) (σ : Fin gl.length → ℕ) (r l : ℕ) :
+    NoisyCircuit.{0, 0, 1} (Fin ((ftL gl σ r l).n + 2)) (ι → F2) :=
+  (ftL gl σ r l).spec.noisyJoint (resetFirst_ftL gl σ r l)
+
+/-- **The number of locations of the fault-tolerant circuit**, wait locations included. -/
+noncomputable def ftSizeL (gl : List (RGate ι)) (σ : Fin gl.length → ℕ) (r l : ℕ) : ℕ :=
+  (ftL gl σ r l).n + 2
+
+/-! ### Sizes and errors -/
+
+/-- **The size of a word in time steps**: its gates, its qubits and the spans of its qubits. It
+is at most three times the number of locations of the word in time steps (its gates, the
+preparation and the measurement of every qubit, and the wait locations of every qubit between
+its first and its last gate), and at least half of it. -/
+def wsize (gl : List (RGate ι)) (σ : Fin gl.length → ℕ) : ℕ :=
+  gl.length + Fintype.card ι + ∑ j, wspan gl.get σ j
+
+/-- **The bound on the scheduled program**: `10⁴ 15 ^ r W` locations. -/
+def linN (r W : ℕ) : ℕ :=
+  10000 * 15 ^ r * W
+
+/-- **The error bound at `r` rounds and the level `l`** for a word of `k` gates whose scheduled
+program has at most `N` locations and at most `N` locations attributed to each location: the
+failure of the level, `N ^ 2 (C_w p) ^ (2 ^ l) / C_w`, and the error `√X + X / 2` of the
+distilled magic states, `X = k 105 ^ (2 ^ r - 1) (73443 p) ^ (2 ^ r)`. -/
+noncomputable def errL (p : ℝ) (r l k N : ℕ) : ℝ :=
+  (N : ℝ) ^ 2 * (1 / (wC : ℝ) * ((wC : ℝ) * p) ^ 2 ^ l) +
+    (√(k * (105 ^ (2 ^ r - 1) * ((wInj : ℝ) * p) ^ 2 ^ r)) +
+      k * (105 ^ (2 ^ r - 1) * ((wInj : ℝ) * p) ^ 2 ^ r) / 2)
+
+-- SKEL unit=g10.lin_book size=M route=(uProg gl r).wn τ + 2 = wtot ≤ (progKs.length + 2) +
+--   (Σ_{q} (2 opSpan q + 2) + 2 card L + 2) by wtot_prog_le (opSched_wordLabTime hσ r);
+--   progKs.length + 2 ≤ locU r k m (length_uProg_le); Σ opSpan by sum_opSpan_wordLabTime_le;
+--   card Q of wordCirc = m + k + |TIdx| card (Fac.depth r).Q (card_Q_depth), card L =
+--   |TIdx| card (Fac.depth r).L + 4 k + 2 m (card_L_depth, card_TIdx_le); total
+--   ≤ 1598 k 15^r + 490 k r + 22 k + 21 m + 6 Σ wspan + 5 ≤ 10⁴ 15 ^ r (k + m + Σ wspan)
+--   using r < 15 ^ r and m ≥ 1
+/-- **The scheduled program of a word in time steps** has at most `10⁴ 15 ^ r W` locations,
+wait locations included. -/
+theorem wn_wordTime_le [Nonempty ι] {gl : List (RGate ι)} {σ : Fin gl.length → ℕ}
+    (hσ : WSched gl.get σ) (r : ℕ) :
+    (uProg gl r).wn (wordTime gl σ r) + 2 ≤ linN r (wsize gl σ) := by
+  sorry
+
+-- SKEL unit=g10.lin_book size=S route=wlen_prog_le and the same count as wn_wordTime_le
+--   (without the term progKs.length + 2, which is absent)
+/-- **At most `10⁴ 15 ^ r W` locations are attributed to one location** of the program. -/
+theorem wlen_wordTime_le [Nonempty ι] (gl : List (RGate ι)) (σ : Fin gl.length → ℕ) (r : ℕ)
+    (j : Fin ((progKs (wordCirc gl r)
+      (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))).length + 2)) :
+    (uProg gl r).wlen (wordTime gl σ r) j ≤ linN r (wsize gl σ) := by
+  sorry
+
+-- SKEL unit=g10.lin_book size=M route=the proof of statDist_ftNoisyW_le with linSched for
+--   uSched (isSched_linSched hσ, isFull_linSched hσ) and hD := wlen_wordTime_le (D = linN);
+--   then N₀ ≤ locU ≤ linN (length_uProg_le, wn bound) so N₀ (D δ) ≤ linN ^ 2 δ
+/-- **The error at `r` rounds and the level `l`**: below the threshold rate, adversarial noise of
+rate at most `p` on the fault-tolerant circuit of a word in time steps, wait locations included,
+gives the measurement distribution of the word on `|0…0⟩` within `errL`. -/
+theorem statDist_ftNoisyL_le [Nonempty ι] (gl : List (RGate ι)) (σ : Fin gl.length → ℕ)
+    (hσ : WSched gl.get σ) (r l : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < wThreshold) {I : Type}
+    [Fintype I] (ν : AdvNoise (ftNoisyL gl σ r l) I) (hν : ∀ L, ν.rate L ≤ p) :
+    statDist ν.out (wordLaw gl) ≤ errL p r l gl.length (linN r (wsize gl σ)) := by
+  sorry
+
+/-- **The size at `r` rounds and the level `l`**: at most `(1836 · 459) ^ l 10⁴ 15 ^ r W`. -/
+theorem ftSizeL_le [Nonempty ι] {gl : List (RGate ι)} {σ : Fin gl.length → ℕ}
+    (hσ : WSched gl.get σ) (r l : ℕ) :
+    (ftSizeL gl σ r l : ℝ) ≤ (1836 * 459) ^ l * (linN r (wsize gl σ) : ℝ) := by
+  have h1 := wtower_card_le (isSched_linSched hσ r) (isFull_linSched hσ r) l
+  have h3 : ftSizeL gl σ r l ≤ (1836 * 459) ^ l * linN r (wsize gl σ) :=
+    h1.trans (Nat.mul_le_mul_left _ (wn_wordTime_le hσ r))
+  exact_mod_cast h3
+
+-- SKEL unit=g10.lin_book size=M route=the proof of exists_rl_wChoice and exists_rl_wBound with
+--   locU r k m ^ 2 replaced by linN r W (the error term N ^ 2 is the same shape as 2 locU ^ 2):
+--   r from DRec.exists_pow_two_pow_le on 7711515 p (yW p ε k, 15 ^ r ≤ 15 y ^ 4, k ≤ W), l
+--   from DRec.exists_pow_two_pow_le on C_w p with N ≤ 10⁴ · 15 y ^ 4 W (xW, 842724 ^ l ≤
+--   842724 x ^ 20, logb_two_842724_le); then y ≤ c Λ and x ≤ c Λ, Λ = log (2 + W / ε), give
+--   the size ≤ K W Λ ^ 24; p = 0 and ε ≥ 1 with r = l = 0
+/-- **The choice of the rounds and the level** (Section 14.7.2, eqs. (14.58) to (14.60)): there
+is a constant `K` such that, for every rate `p` below the threshold, all `k ≤ W` with `W ≥ 1`
+and every `ε > 0`, there are `r` and `l` with size bound `(1836 · 459) ^ l 10⁴ 15 ^ r W` at most
+`K W log (2 + W / ε) ^ 24` and, when `ε < 1`, with `errL` at most `ε`. -/
+theorem exists_rl_linBound :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ {p : ℝ}, 0 ≤ p → p < wThreshold → ∀ (k W : ℕ), k ≤ W → 0 < W →
+      ∀ {ε : ℝ}, 0 < ε → ∃ r l : ℕ,
+        (ε < 1 → errL p r l k (linN r W) ≤ ε) ∧
+        (1836 * 459 : ℝ) ^ l * (linN r W : ℝ) ≤ polyBound K 24 W ε := by
+  sorry
+
+/-! ### Theorem 10.4 for words in time steps -/
+
+/-- **The threshold theorem with the size of the book for Clifford + `T` words in time steps**
+(Theorem 10.4 in the model of Definition 10.1). There is a constant `K` such that, for every
+rate `p` below `p_T = 1 / (2 C(1363, 2) · 1836 ^ 2)`, every word over `H`, `T`, `T†`, `CNOT` on
+a nonempty register with time steps `σ` (gates of one step on disjoint qubits) and every
+`ε > 0`, there are `r` and `l` such that the fault-tolerant circuit `ftL gl σ r l` is a circuit
+in time steps without idle qubits, gives under every adversarial noise of rate at most `p` at
+every location, wait locations included, an outcome distribution within `ε` of the measurement
+distribution of the word on `|0…0⟩`, and has at most `K W log (2 + W / ε) ^ 24` locations,
+`W = wsize gl σ` (within a factor `3` of the number of locations of the word in time steps,
+wait locations included).
+
+**Scope restriction:** the concatenated Steane code with `t = 1` and distilled magic states,
+indexed by two numbers `r` and `l` (the book indexes its family by one); block-local CP faults
+seeing the gate selected by the noiseless classical controller (Definition 10.1, item 5); no
+wait location on a qubit before its first location or after its last one. -/
+theorem threshold_cliffordT_lin :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ {p : ℝ}, 0 ≤ p → p < wThreshold →
+      ∀ {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] (gl : List (RGate ι))
+        (σ : Fin gl.length → ℕ), WSched gl.get σ → ∀ {ε : ℝ}, 0 < ε → ∃ r l : ℕ,
+          (ftL gl σ r l).spec.IsSched (ftL gl σ r l).time ∧
+          (ftL gl σ r l).spec.IsFull (ftL gl σ r l).time ∧
+          (∀ {I : Type} [Fintype I] (ν : AdvNoise (ftNoisyL gl σ r l) I),
+            (∀ L, ν.rate L ≤ p) → statDist ν.out (wordLaw gl) ≤ ε) ∧
+          (ftSizeL gl σ r l : ℝ) ≤ polyBound K 24 (wsize gl σ) ε := by
+  obtain ⟨K, hK0, hK⟩ := exists_rl_linBound
+  refine ⟨K, hK0, fun {p} hp0 hp ι _ _ _ gl σ hσ ε hε => ?_⟩
+  have hm := Fintype.card_pos (α := ι)
+  obtain ⟨r, l, hb, hs⟩ := hK hp0 hp gl.length (wsize gl σ) (by unfold wsize; omega)
+    (by unfold wsize; omega) hε
+  refine ⟨r, l, isSched_ftL hσ r l, isFull_ftL hσ r l, fun ν hν => ?_,
+    (ftSizeL_le hσ r l).trans hs⟩
+  rcases lt_or_ge ε 1 with h | h
+  · exact (statDist_ftNoisyL_le gl σ hσ r l hp0 hp ν hν).trans (hb h)
+  · exact (statDist_le_one ν.isProbDist_out (isProbDist_wordLaw gl)).trans h
+
+end FProg
+
+end MemTower
+
+end HilbertMB
