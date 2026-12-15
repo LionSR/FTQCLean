@@ -1236,20 +1236,21 @@ single-shot form of Fawzi–Grospellier–Leverrier `arXiv:1808.03821`, Theorem 
 In words: let `F` be a single-shot CSS family of degree at most `D` with rate bound `R` and let
 `η > 1`. Take the extraction slot of `S₀ = 2 (3 D - 1) + 2` steps with the `X` checks first. There
 are a stagger period `s ≥ 1` and a threshold `pT > 0` such that for every exponent `βt` of the
-number of towers there are constants `C`, `C'` and `K₀`, which do not depend on the target `ε`,
-such that for every `ε > 0` there is `W₀` such that for every number `W ≥ W₀` of logical qubits
+number of towers there are constants `C`, `C'`, `K₀`, `c₀` and `e₀`, which do not depend on the
+target `ε`, such that for every `ε > 0`, every scale `V` and every number `W` of logical qubits
+with `Scale c₀ e₀ ε V W` (`W ≤ V`, `c₀ (⌊log₂ V⌋ + 1) ^ e₀ ≤ W`, `c₀ (⌊log₂ V⌋ + 1) ^ e₀ ≤ ε V`)
 there are a code `hgp H_m H_m` of the family with
-`N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number `B` of blocks with `W ≤ B k_m` and
+`N ≤ K₀ (⌊log₂ V⌋ + 1) ^ 2` qubits per block and a number `B` of blocks with `W ≤ B k_m` and
 `B N ≤ η / R · W`, and for every sequence of `Nt` logical CSS gates `G k` on blocks `tele k`, each
 followed by a transversal `CNOT` `link k` between two distinct blocks or by none, and every family
-of `Ni` initial pairs `V0 j` on blocks `i₁ j`, `i₂ j` with `Nt + Ni ≤ W ^ βt`, the protocol
-`F.protocol s hs S₀ βt pairBudgetExp W m B Nt Ni tele link hlink G i₁ i₂ V0` has data for its
+of `Ni` initial pairs `V0 j` on blocks `i₁ j`, `i₂ j` with `Nt + Ni ≤ V ^ βt`, the protocol
+`F.protocol s hs S₀ βt pairBudgetExp V m B Nt Ni tele link hlink G i₁ i₂ V0` has data for its
 physical circuit (pivot bases of the pair codes, an `X`-first slot and final bases) and satisfies:
 
 * the guarantees `CSSProtocol.Guarantee` of `constant_overhead_protocol` with spreads `2 D` and
   multiplicities `S₀`: at most `η / R · W` qubits alive at every time step, the clock serving the
-  counted locations, horizon at most `(Ni + Nt + 1) C (⌊log₂ W⌋ + 1) ^ pairBudgetExp`, at most
-  `(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ pairBudgetExp` counted locations (as many as the locations of
+  counted locations, horizon at most `(Ni + Nt + 1) C (⌊log₂ V⌋ + 1) ^ pairBudgetExp`, at most
+  `(Ni + Nt + 1) C' W (⌊log₂ V⌋ + 1) ^ pairBudgetExp` counted locations (as many as the locations of
   the noise model of the physical circuit, `CSSProtocol.card_jointLoc_eq_card_loc`), and the failure
   and tower bounds at every rate `p ≤ pT`;
 * the bound of the physical circuit `CSSProtocol.PhysBound` at every rate `p ≤ pT`: if the
@@ -1262,35 +1263,34 @@ physical circuit (pivot bases of the pair codes, an `X`-first slot and final bas
 * the bound `CSSProtocol.PhysBoundIn` at every rate `p ≤ pT` against the signed logical law of
   the pair states, for every target below `1`.
 
-Since `W ≤ B k_m ≤ B N`, the number of blocks is at least `W / (K₀ (⌊log₂ W⌋ + 1) ^ 2)`, which
-tends to infinity with `W`. The scope restriction of the module docstring applies. -/
+Since `W ≤ B k_m ≤ B N`, the number of blocks is at least `W / (K₀ (⌊log₂ V⌋ + 1) ^ 2)`. The
+scope restriction of the module docstring applies. -/
 theorem constant_overhead_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ,
-      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ c₀ e₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∀ V W : ℕ, Scale c₀ e₀ ε V W →
+      ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
-        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 V + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
-        ∀ Nt Ni : ℕ, Nt + Ni ≤ W ^ βt →
+        ∀ Nt Ni : ℕ, Nt + Ni ≤ V ^ βt →
         ∀ (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
           (hlink : ∀ k e, link k = some e → e.1 ≠ e.2) (G : Fin Nt → HGPCSSGate (F.H m))
           (i₁ i₂ : Fin Ni → Fin B) (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
-          Nonempty (F.protocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B Nt Ni tele link
+          Nonempty (F.protocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp V m B Nt Ni tele link
             hlink G i₁ i₂ V0).PhysData ∧
-          (F.protocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B Nt Ni tele link hlink G
+          (F.protocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp V m B Nt Ni tele link hlink G
             i₁ i₂ V0).PhysGuarantee
-            (η / R * W) (C * (Nat.log 2 W + 1) ^ pairBudgetExp)
-            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ pairBudgetExp)
+            (η / R * W) (C * (Nat.log 2 V + 1) ^ pairBudgetExp)
+            (C' * W * ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * D) (2 * (D + D + D - 1) + 2) pT ε := by
   have hD := F.one_le_deg
   obtain ⟨s, hs, h⟩ := F.constant_overhead_protocol hη
   obtain ⟨pT, hpT, h2⟩ := h (2 * (D + D + D - 1) + 2) (2 * D) (2 * (D + D + D - 1) + 2)
     (by omega) (by omega)
   refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
-  obtain ⟨C, C', K₀, h3⟩ := h2 βt
-  refine ⟨C, C', K₀, fun ε hε => ?_⟩
-  obtain ⟨W₀, h3⟩ := h3 ε hε
-  refine ⟨W₀, fun W hW => ?_⟩
-  obtain ⟨m, B, h4, hN, h5, h6⟩ := h3 W hW
+  obtain ⟨C, C', K₀, c₀, e₀, h3⟩ := h2 βt
+  refine ⟨C, C', K₀, c₀, e₀, fun ε hε V W hVW => ?_⟩
+  obtain ⟨m, B, h4, hN, h5, h6⟩ := h3 ε hε V W hVW
   refine ⟨m, B, h4, hN, h5, fun Nt Ni hNi tele link hlink G i₁ i₂ V0 => ⟨?_, ?_⟩⟩
   · obtain ⟨τX, τZ, -, -, hx⟩ := exists_xfirst_hgp hD (F.card_cn_le m) (F.card_rn_le m)
     exact ⟨{ enc := fun _ => Classical.choice (PivotBasis.nonempty _)

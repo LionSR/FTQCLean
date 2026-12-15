@@ -807,16 +807,17 @@ In words: let `F` be a single-shot CSS family with rate bound `R` and let `η > 
 stagger period `s ≥ 1` such that for every extraction depth `S₀ ≥ 1`, fault spread `sc ≥ 1` and
 multiplicity `K'` there is a threshold `pT > 0` with the following property. For every exponent `βt`
 of the number of towers and every exponent `eT ≥ pairBudgetExp` of the tower budget there are
-constants `C`, `C'` and `K₀`, which do not depend on the target `ε`, such that for every `ε > 0`
-there is `W₀` such that for every number `W ≥ W₀` of logical qubits there are a code
-`hgp H_m H_m` of the family with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number `B`
+constants `C`, `C'`, `K₀`, `c₀` and `e₀`, which do not depend on the target `ε`, such that for
+every `ε > 0`, every scale `V` and every number `W` of logical qubits with `Scale c₀ e₀ ε V W`
+(`W ≤ V`, `c₀ (⌊log₂ V⌋ + 1) ^ e₀ ≤ W` and `c₀ (⌊log₂ V⌋ + 1) ^ e₀ ≤ ε V`) there are a code
+`hgp H_m H_m` of the family with `N ≤ K₀ (⌊log₂ V⌋ + 1) ^ 2` qubits per block and a number `B`
 of blocks with `W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence of `Nt` gates on
 blocks `tele k` with corrections `Γ k` preserving the stabilizers and the vectors of zero
 syndrome, each followed by a transversal CNOT `link k` between two distinct blocks or by none,
 and every family `prep` of preparations of the `Nt` ancilla pairs and of `Ni` initial pairs on the
-blocks `i₁ j`, `i₂ j`, with `Nt + Ni ≤ W ^ βt` towers in all, such that the residual subspace of the
+blocks `i₁ j`, `i₂ j`, with `Nt + Ni ≤ V ^ βt` towers in all, such that the residual subspace of the
 ancilla pair of every gate lies in the graph subspace of its correction, the protocol
-`F.protocolIn s hs S₀ βt eT W m B Nt Ni tele link hlink Γ hΓS hΓ0 prep i₁ i₂` satisfies:
+`F.protocolIn s hs S₀ βt eT V m B Nt Ni tele link hlink Γ hΓS hΓ0 prep i₁ i₂` satisfies:
 
 * at every time step at most `η / R · W` qubits are alive, the towers of the initial pairs and
   the initial blocks waiting in the engine included, and the data qubits, the syndrome ancillas
@@ -827,19 +828,19 @@ ancilla pair of every gate lies in the graph subspace of its correction, the pro
 * the tower of every protocol step `c` ends at the first time step `(c + 1) P (s S₀ + 2)` of the
   round in which its pair is injected (`Guarantee.tower_end`): its last location is at the time
   step before, and its window is the last `towerLen` time steps of protocol step `c`;
-* the horizon is at most `(Ni + Nt + 1) C (⌊log₂ W⌋ + 1) ^ eT` time steps;
-* there are at most `(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ eT` counted locations, those of the
+* the horizon is at most `(Ni + Nt + 1) C (⌊log₂ V⌋ + 1) ^ eT` time steps;
+* there are at most `(Ni + Nt + 1) C' W (⌊log₂ V⌋ + 1) ^ eT` counted locations, those of the
   `Ni + Nt` towers included;
 * at every rate `p ≤ pT`, the failure bound with perfect initial blocks (`CSSProtocol.FailBound`)
   and the tower bound with up to `2 (Nt + Ni)` towers (`CSSProtocol.TowerBound`) hold.
 
-The number of rounds is not a free parameter: the chain has `P Nt ≤ W ^ (βt + 1)` rounds, and
+The number of rounds is not a free parameter: the chain has `P Nt ≤ V ^ (βt + 1)` rounds, and
 the bound of `staggered_overhead_tele_css_count` is used with `A = 1`, `β = βt + 1` and
 placements of degree at most `2`. The constants are
 `C = 2 budgetConst eT K₀ βt + 4 (s S₀ + 2)` and
-`C' = (8 c + 16 s S₀ + 1) η / R + c` with `c = budgetConst eT K₀ βt`. Since `k_m ≤ N`, the
-number of blocks satisfies `W ≤ B K₀ (⌊log₂ W⌋ + 1) ^ 2`, so it tends to infinity with `W`. The
-scope restriction of the module docstring applies. -/
+`C' = (8 c + 16 s S₀ + 1) η / R + c` with `c = budgetConst eT K₀ βt`, and `c₀`, `e₀` are those
+of `staggered_overhead_tele_css_count`. Since `k_m ≤ N`, the number of blocks satisfies
+`W ≤ B K₀ (⌊log₂ V⌋ + 1) ^ 2`. The scope restriction of the module docstring applies. -/
 theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s), ∀ S₀ sc K' : ℕ, 0 < S₀ → 1 ≤ sc →
       ∃ pT : ℝ, 0 < pT ∧ ∀ βt eT : ℕ, pairBudgetExp ≤ eT →
@@ -948,12 +949,13 @@ Theorem 1 and Lemma 5): `constant_overhead_protocolIn` for logical CSS gates `G 
 `tele k` and the CSS states of the codes `V0 j` of the initial pairs, whose preparations
 `CSSProtocol.cssPrep G V0` have as residual subspace of each ancilla pair the graph subspace of
 the correction of its gate (`CSSProtocol.cssPrep_sp_le`), at the exponent `pairBudgetExp` of the
-tower budget. The constants `C`, `C'` and `K₀` are chosen before the target `ε`, the threshold
-size `W₀` after it. The protocol
-`F.protocol s hs S₀ βt pairBudgetExp W m B Nt Ni tele link hlink G i₁ i₂ V0` has width at most
+tower budget. The constants `C`, `C'`, `K₀`, `c₀` and `e₀` are chosen before the target `ε`;
+for every `ε > 0` and every scale `V` of a number `W` of logical qubits with
+`Scale c₀ e₀ ε V W`, the protocol
+`F.protocol s hs S₀ βt pairBudgetExp V m B Nt Ni tele link hlink G i₁ i₂ V0` has width at most
 `η / R · W`, its clock serves its counted locations, its horizon is at most
-`(Ni + Nt + 1) C (⌊log₂ W⌋ + 1) ^ pairBudgetExp` time steps, it has at most
-`(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ pairBudgetExp` counted locations, every tower ends at the
+`(Ni + Nt + 1) C (⌊log₂ V⌋ + 1) ^ pairBudgetExp` time steps, it has at most
+`(Ni + Nt + 1) C' W (⌊log₂ V⌋ + 1) ^ pairBudgetExp` counted locations, every tower ends at the
 first time step of the round in which its pair is injected, and at every rate
 `p ≤ pT` the failure bound with perfect initial blocks and the tower bound hold. The scope
 restriction of the module docstring applies. -/
