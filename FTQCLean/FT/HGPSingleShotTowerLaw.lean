@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Tower.CSSInputDensity
 import FTQCLean.FT.Tower.PhysJunctionInput
 import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
+import FTQCLean.FT.SingleShotJointPull
 
 /-!
 # The law of the engine fed by the outputs of the unencoding towers
@@ -44,9 +45,11 @@ which leaves the pair states conjugated by the residuals (`Spec.physLawIn`).
   at their noisy records, on the pair inputs of `Spec.circJ`.
 * `SingleShotBlocks.Phys.Spec.frameRec`: the record shift of the Pauli frames of the towers.
 * `SingleShotBlocks.Phys.Spec.towerLaw`: the law of the composite.
-* `SingleShotBlocks.Phys.Spec.recFlip`: the reindexing of the samples by the noisy records.
+* `SingleShotBlocks.Phys.Spec.recFlip`: the reindexing of the samples by the noisy records,
+  for any family of towers.
 * `CSSInput.conjSigma`: a tensor product of states, each conjugated by a Pauli operator.
-* `SingleShotBlocks.Phys.Spec.towerRes`: the residual error of a tower at its ideal record.
+* `SingleShotBlocks.Phys.Spec.towerRes`, `SingleShotBlocks.Phys.Spec.cellFault`: the residual
+  error of a tower at its ideal record and the cell faults of a sample, for any family of towers.
 * `SingleShotBlocks.Phys.Spec.physLawIn`: the intermediate law on arbitrary pair states.
 
 ## Main statements
@@ -57,6 +60,9 @@ which leaves the pair states conjugated by the residuals (`Spec.physLawIn`).
   states `ρ c` conjugated by the residuals.
 * `SingleShotBlocks.Phys.Spec.towerLaw_eq_physLawIn`: the law of the composite is the
   intermediate law `physLawIn`, when every tower prepares its pair state.
+* `SingleShotBlocks.Phys.Spec.cellFault_pull`, `SingleShotBlocks.Phys.Spec.towerRes_pull`: the
+  cell faults and the residual errors of a sample read on a subfamily of the towers
+  (`ConstantOverheadJointNoise.JointSampleOf.pull`) are those of the sample.
 * `SingleShotBlocks.Phys.Spec.teleOut_prod_basisPart`: a read-out after the part read in a
   basis is the selection of that basis.
 
@@ -166,7 +172,73 @@ namespace SingleShotBlocks.Phys.Spec
 
 variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q] [Fintype CX]
   [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] (E : Spec B T Nt Ni Q CX CZ)
-  {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Q ⊕ Q)) (n : Fin (Nt + Ni) → ℕ)
+
+/-! ### The samples of the joint noise of a family of towers -/
+
+section Towers
+
+variable {Ot : Type} {N : ℕ} (X : Fin N → OutCirc Ot (Q ⊕ Q)) (n : Fin N → ℕ)
+
+/-- **The cell faults of a sample**: the adversary's fault on every faulty counted location, no
+fault on the other counted locations. -/
+def cellFault (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells)) (Fe : E.Cells → Fault) :
+    E.Cells → Fault :=
+  fun l => if l ∈ Ψ.toLeft then Fe l else 0
+
+/-- **The noisy records of the towers**: the ideal record `s c` of tower `c` plus the flip of its
+faults on the fault set `Ψ` (`FTQCLean.Tower.Circ.out_eq`). -/
+noncomputable def noisyRec (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells))
+    (tc : TowerChoice (steaneTowers X n)) (s : TowerRec (steaneTowers X n)) :
+    TowerRec (steaneTowers X n) :=
+  fun c => s c + (steaneUnenc.lev (X c) (n c)).circ.frag.flip (towerFault Ψ tc c)
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+theorem noisyRec_add_flip (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells))
+    (tc : TowerChoice (steaneTowers X n)) (s : TowerRec (steaneTowers X n)) (c : Fin N) :
+    E.noisyRec X n Ψ tc s c + (steaneUnenc.lev (X c) (n c)).circ.frag.flip (towerFault Ψ tc c) =
+      s c := by
+  rw [noisyRec, add_assoc, F2.vec_add_self, add_zero]
+
+/-- **The reindexing of the samples by the noisy records**: the sample with the ideal records
+replaced by the noisy records of its faults, an involution. -/
+noncomputable def recFlip : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) ≃
+    JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) where
+  toFun ω := (ω.1, E.noisyRec X n ω.1.1 ω.1.2.2 ω.2)
+  invFun ω := (ω.1, E.noisyRec X n ω.1.1 ω.1.2.2 ω.2)
+  left_inv ω := Prod.ext rfl (funext fun c => E.noisyRec_add_flip X n ω.1.1 ω.1.2.2 ω.2 c)
+  right_inv ω := Prod.ext rfl (funext fun c => E.noisyRec_add_flip X n ω.1.1 ω.1.2.2 ω.2 c)
+
+/-- **The residual error of tower `c`**: the residual of tower `c` with its faults on the fault
+set `Ψ` (the adversary's Pauli choices `tc`) at its ideal record `s c`. -/
+noncomputable def towerRes (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells))
+    (tc : TowerChoice (steaneTowers X n)) (s : TowerRec (steaneTowers X n)) (c : Fin N) :
+    Symp (Q ⊕ Q) F2 :=
+  (steaneUnenc.lev (X c) (n c)).residual (steaneUnenc.frLev (X c) decTrX decTrZ (n c))
+    (towerFault Ψ tc c) (s c)
+
+omit [Fintype CX] [Fintype CZ] in
+/-- The cell faults of a sample read on the towers `π c` are those of the sample. -/
+theorem cellFault_pull {M : ℕ} (π : Fin M ↪ Fin N)
+    (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) (Fe : E.Cells → Fault) :
+    E.cellFault (fun c => X (π c)) (fun c => n (π c)) (ω.pull π).1.1 Fe =
+      E.cellFault X n ω.1.1 Fe := by
+  funext l
+  simp only [cellFault, toLeft_pull]
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- The residual error of tower `c` of a sample read on the towers `π c` is that of tower
+`π c`. -/
+theorem towerRes_pull {M : ℕ} (π : Fin M ↪ Fin N)
+    (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) (c : Fin M) :
+    E.towerRes (fun c => X (π c)) (fun c => n (π c)) (ω.pull π).1.1 (ω.pull π).1.2.2 (ω.pull π).2
+      c = E.towerRes X n ω.1.1 ω.1.2.2 ω.2 (π c) := by
+  simp only [towerRes]
+  rw [towerFault_pull π ω c]
+  rfl
+
+end Towers
+
+variable {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Q ⊕ Q)) (n : Fin (Nt + Ni) → ℕ)
 
 /-! ### The composite -/
 
@@ -194,12 +266,6 @@ noncomputable def frameRec (s' : TowerRec (steaneTowers X n)) : E.Lab → Bool :
       (fun p => ofF (Symp.z (steaneUnenc.frLev (X p.1) decTrX decTrZ (n p.1) (s' p.1))) p.2) 0)
     0 0)
 
-/-- **The cell faults of a sample**: the adversary's fault on every faulty counted location, no
-fault on the other counted locations. -/
-def cellFault (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells)) (Fe : E.Cells → Fault) :
-    E.Cells → Fault :=
-  fun l => if l ∈ Ψ.toLeft then Fe l else 0
-
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **The law of the engine fed by the towers** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and
@@ -220,40 +286,7 @@ noncomputable def towerLaw [DecidableEq Out]
         (E.towerIn X n ω.1.1 ω.1.2.2 ω.2)
         (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) o
 
-/-! ### The noisy records -/
-
-/-- **The noisy records of the towers**: the ideal record `s c` of tower `c` plus the flip of its
-faults on the fault set `Ψ` (`FTQCLean.Tower.Circ.out_eq`). -/
-noncomputable def noisyRec (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells))
-    (tc : TowerChoice (steaneTowers X n)) (s : TowerRec (steaneTowers X n)) :
-    TowerRec (steaneTowers X n) :=
-  fun c => s c + (steaneUnenc.lev (X c) (n c)).circ.frag.flip (towerFault Ψ tc c)
-
-omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
-theorem noisyRec_add_flip (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells))
-    (tc : TowerChoice (steaneTowers X n)) (s : TowerRec (steaneTowers X n)) (c : Fin (Nt + Ni)) :
-    E.noisyRec X n Ψ tc s c + (steaneUnenc.lev (X c) (n c)).circ.frag.flip (towerFault Ψ tc c) =
-      s c := by
-  rw [noisyRec, add_assoc, F2.vec_add_self, add_zero]
-
-/-- **The reindexing of the samples by the noisy records**: the sample with the ideal records
-replaced by the noisy records of its faults, an involution. -/
-noncomputable def recFlip : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) ≃
-    JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) where
-  toFun ω := (ω.1, E.noisyRec X n ω.1.1 ω.1.2.2 ω.2)
-  invFun ω := (ω.1, E.noisyRec X n ω.1.1 ω.1.2.2 ω.2)
-  left_inv ω := Prod.ext rfl (funext fun c => E.noisyRec_add_flip X n ω.1.1 ω.1.2.2 ω.2 c)
-  right_inv ω := Prod.ext rfl (funext fun c => E.noisyRec_add_flip X n ω.1.1 ω.1.2.2 ω.2 c)
-
 /-! ### The intermediate law on arbitrary pair states -/
-
-/-- **The residual error of tower `c`**: the residual of tower `c` with its faults on the fault
-set `Ψ` (the adversary's Pauli choices `tc`) at its ideal record `s c`. -/
-noncomputable def towerRes (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells))
-    (tc : TowerChoice (steaneTowers X n)) (s : TowerRec (steaneTowers X n)) (c : Fin (Nt + Ni)) :
-    Symp (Q ⊕ Q) F2 :=
-  (steaneUnenc.lev (X c) (n c)).residual (steaneUnenc.frLev (X c) decTrX decTrZ (n c))
-    (towerFault Ψ tc c) (s c)
 
 variable (ρ : Fin (Nt + Ni) → Matrix (Q ⊕ Q → F2) (Q ⊕ Q → F2) ℂ)
 

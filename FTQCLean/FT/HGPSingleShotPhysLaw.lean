@@ -420,8 +420,7 @@ theorem engErr_congr {F G : E.Lab → Fault} (h : ∀ l, F (.inl l) = G (.inl l)
 
 section Sample
 
-variable {Ot : Type} (X : Fin (Nt + Ni) → FTQCLean.Tower.OutCirc Ot (Q ⊕ Q))
-  (n : Fin (Nt + Ni) → ℕ)
+variable {Ot : Type} {N : ℕ} (X : Fin N → FTQCLean.Tower.OutCirc Ot (Q ⊕ Q)) (n : Fin N → ℕ)
 
 /-- **The engine's choice of the adversary**: the sector errors without injection of the faults
 `Fe` on the faulty cells of `Ψ`, no fault elsewhere. -/
@@ -430,15 +429,10 @@ noncomputable def engChoice (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells))
     SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T :=
   E.engErr (CSSLine.ext (E.circFault (E.faultOf (fun l => if l ∈ Ψ.toLeft then Fe l else 0) 0)))
 
-/-- **The induced engine sample reads the fault set and the cell faults only**: the tower
-residuals of a sample do not enter the engine's choice. -/
+/-- **The induced engine sample reads the fault set and the cell faults only**: its choice is
+the engine's choice of the cell faults, so the tower residuals of a sample do not enter it. -/
 theorem engSample_eq (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) :
-    E.engSample X n ω = ((ω.1.1, (E.engChoice X n ω.1.1 ω.1.2.1, ω.1.2.2)), ω.2) := by
-  have h := E.engErr_congr (F := CSSLine.ext (E.physFault X n ω))
-    (G := CSSLine.ext (E.circFault
-      (E.faultOf (fun l => if l ∈ ω.1.1.toLeft then ω.1.2.1 l else 0) 0)))
-    fun l => by rw [physFault, ext_circFault, ext_circFault]; rfl
-  rw [engChoice, ← h]
+    E.engSample X n ω = ((ω.1.1, (E.engChoice X n ω.1.1 ω.1.2.1, ω.1.2.2)), ω.2) :=
   rfl
 
 set_option synthInstance.maxSize 4096 in
@@ -492,7 +486,7 @@ theorem sum_kernel_map {A X X' R : Type*} [Fintype A] [Fintype X] [Fintype X'] [
 
 variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q] [Fintype CX] [DecidableEq CX]
   [Fintype CZ] [DecidableEq CZ] (E : Spec B T Nt Ni Q CX CZ)
-  {Ot : Type} (X : Fin (Nt + Ni) → FTQCLean.Tower.OutCirc Ot (Q ⊕ Q)) (n : Fin (Nt + Ni) → ℕ)
+  {Ot : Type} {N : ℕ} (X : Fin N → FTQCLean.Tower.OutCirc Ot (Q ⊕ Q)) (n : Fin N → ℕ)
 
 set_option synthInstance.maxSize 4096 in
 open Classical in

@@ -23,12 +23,14 @@ logical frames and the final read-out of the data blocks take the given values.
 
 ## Main statements
 
-* `CliffordWord.map_toCliff_encOfCirc_ttCirc`: the encoded gates of the circuit of every step,
-  read back as Clifford gates, are that circuit.
+* `CliffordWord.ttCirc_isEnc`, `CliffordWord.map_toCliff_encOfCirc_ttCirc`: the circuit of every
+  step is at most one Hadamard, phase or CNOT gate, and its encoded gates, read back as Clifford
+  gates, are that circuit.
 * `CliffordWord.frameOut_logChain_even`: at an even step the logical frame is the frame map
   applied to the Bell outcome `bellRun` of the step.
-* `SingleShotCSSFamily.prep_castAdd_ctTeleProtocol`: the state of gate `k` of the protocol is the
-  encoding of the vectorization state of the circuit of the pair.
+* `SingleShotCSSFamily.prep_castAdd_pairsProtocol`,
+  `SingleShotCSSFamily.prep_castAdd_ctTeleProtocol`: the state of gate `k` of the protocol is the
+  encoding of the vectorization state of the circuit of the step.
 * `SingleShotCSSFamily.pushforward_frames_readFin_ctTeleProtocol`: the joint law of the frames
   and of the final read-out on one branch.
 -/
@@ -42,27 +44,31 @@ open FTQCLean.Tower SingleShotBlocks SingleShotBlocks.TeleChain SingleShotCSS.Cl
 variable {Bd : ℕ} {K : Type} [Fintype K] [DecidableEq K]
 
 omit [Fintype K] in
-/-- **The encoded gates of the circuit of a step, read back, are that circuit**: every gate of
-`ttCirc c Ct k` is a Hadamard, phase or CNOT gate. At a Clifford pair or a `T` pair the circuit
-is that of the compiled pairs (`outPairGate_ttPairs`), at the correction pair of a `T` gate it is
-`S_q` or empty, and at an odd step it is empty. -/
+/-- **The circuit of every step is at most one Hadamard, phase or CNOT gate**, for every choice
+of the correction bits `c`: at a Clifford pair or a `T` pair the circuit is that of the compiled
+pairs (`outPairGate_ttPairs`), at the correction pair of a `T` gate it is `S_q` or empty, and at
+an odd step it is empty. -/
+theorem ttCirc_isEnc (hBd : 0 < Bd) (Ct : List (CTStep Bd K)) (c : ℕ → Bool)
+    (k : Fin (2 * (ttPairs hBd Ct).length)) :
+    (ttCirc c Ct k).length ≤ 1 ∧ ∀ g ∈ ttCirc c Ct k, (EncGate.ofCliff? g).isSome := by
+  have hP := (isEncPairs_ttPairs hBd Ct).gate_outPairGate k
+  rw [outPairGate_ttPairs] at hP
+  unfold ttCirc at hP ⊢
+  split_ifs at hP ⊢ with hk
+  · rcases hs : ttSlot Ct 0 (k / 2) with g' | ⟨i, q⟩ | ⟨i, q⟩ <;> rw [hs] at hP ⊢
+    · exact hP
+    · simp [slotCirc]
+    · simp only [slotCirc]
+      split_ifs <;> simp [EncGate.ofCliff?]
+  · simp
+
+omit [Fintype K] in
+/-- **The encoded gates of the circuit of a step, read back, are that circuit** (`ttCirc_isEnc`).
+-/
 theorem map_toCliff_encOfCirc_ttCirc {R : Type} [DecidableEq R] {L : Finset R} (hBd : 0 < Bd)
     (Ct : List (CTStep Bd L)) (c : ℕ → Bool) (k : Fin (2 * (ttPairs hBd Ct).length)) :
-    (EncGate.encOfCirc (ttCirc c Ct k)).map EncGate.toCliff = ttCirc c Ct k := by
-  refine EncGate.map_toCliff_encOfCirc fun g hg => ?_
-  have hP := ((isEncPairs_ttPairs hBd Ct).gate_outPairGate k).2
-  rw [outPairGate_ttPairs] at hP
-  unfold ttCirc at hg hP
-  split_ifs at hg hP with hk
-  · rcases hs : ttSlot Ct 0 (k / 2) with g' | ⟨i, q⟩ | ⟨i, q⟩ <;> rw [hs] at hg hP
-    · exact hP g hg
-    · simp [slotCirc] at hg
-    · simp only [slotCirc] at hg
-      split_ifs at hg
-      · simp only [List.mem_singleton] at hg
-        simp [hg, EncGate.ofCliff?]
-      · simp at hg
-  · simp at hg
+    (EncGate.encOfCirc (ttCirc c Ct k)).map EncGate.toCliff = ttCirc c Ct k :=
+  EncGate.map_toCliff_encOfCirc (ttCirc_isEnc hBd Ct c k).2
 
 omit [Fintype K] [DecidableEq K] in
 /-- **The logical frame at an even step** of the chain of the pairs: at an even step there is no
@@ -87,6 +93,27 @@ open SingleShotCSS SingleShotCSS.CliffCompile SingleShotBlocks SingleShotBlocks.
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
 
+/-- **The state of a gate of the protocol of a list of pairs** (Gottesman `arXiv:1310.2984v3`,
+Section 6, lines 441–449): when the circuit `g k` of step `k` consists of Hadamard, phase and
+CNOT gates, the encoded ancilla of gate `k` of `pairsProtocol` is the encoding `cssPairInRho` of
+the vectorization state of the matrix of `g k`. -/
+theorem prep_castAdd_pairsProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
+    (S₀ βt W m B : ℕ) {Np : ℕ} (hB : 2 * Np + 2 ≤ B)
+    (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
+    (P : List (OutPair (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
+    (g : Fin (2 * P.length) → CliffordCircuit (cssLogPiv (hgpEngineCode (F.H m))))
+    (hg : ∀ k, (g k).length ≤ 1) (k : Fin (2 * P.length))
+    (hgk : ∀ x ∈ g k, (EncGate.ofCliff? x).isSome) :
+    ((F.pairsProtocol s hs S₀ βt W m B hB inp P g hg).prep (Fin.castAdd Np k)).ρ =
+      cssPairInRho (hgpEngineCode (F.H m)) (teleState (CliffordCircuit.toMatrix (g k))) := by
+  have hprep : (F.pairsProtocol s hs S₀ βt W m B hB inp P g hg).prep = CSSProtocol.cliffPrep
+      (fun k => EncGate.encOfCirc (g k)) (fun k => F.hgs_of_length_le_one m (hg k))
+      (initCode inp) := rfl
+  have hρ : (PairPrep.ofGates (EncGate.encOfCirc (g k)) (F.hgs_of_length_le_one m (hg k))).ρ =
+      cssPairRho (hgpEngineCode (F.H m)) (EncGate.encOfCirc (g k)) := rfl
+  rw [hprep, CSSProtocol.cliffPrep, Fin.append_left, hρ, cssPairRho_eq_cssPairInRho,
+    EncGate.map_toCliff_encOfCirc hgk]
+
 /-- **The state of a gate of the teleported Clifford+T protocol** (Gottesman
 `arXiv:1310.2984v3`, Section 6, lines 441–449): the encoded ancilla of gate `k` of
 `ctTeleProtocol` is the encoding `cssPairInRho` of the vectorization state of the matrix of the
@@ -99,15 +126,9 @@ theorem prep_castAdd_ctTeleProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ
     (k : Fin (2 * (ttPairs (by omega) Ct).length)) :
     ((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).prep (Fin.castAdd Np k)).ρ =
       cssPairInRho (hgpEngineCode (F.H m))
-        (teleState (CliffordCircuit.toMatrix (outPairGate (ttPairs (by omega) Ct) k))) := by
-  have hprep : (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).prep = CSSProtocol.cliffPrep
-      (fun k => EncGate.encOfCirc (outPairGate (ttPairs (by omega) Ct) k))
-      (F.hgs_ttPairs m _ Ct) (initCode inp) := rfl
-  have hρ : (PairPrep.ofGates (EncGate.encOfCirc (outPairGate (ttPairs (by omega) Ct) k))
-      (F.hgs_ttPairs m _ Ct k)).ρ = cssPairRho (hgpEngineCode (F.H m))
-        (EncGate.encOfCirc (outPairGate (ttPairs (by omega) Ct) k)) := rfl
-  rw [hprep, CSSProtocol.cliffPrep, Fin.append_left, hρ, cssPairRho_eq_cssPairInRho,
-    (isEncPairs_ttPairs _ Ct).map_toCliff_encOfCirc_outPairGate k]
+        (teleState (CliffordCircuit.toMatrix (outPairGate (ttPairs (by omega) Ct) k))) :=
+  F.prep_castAdd_pairsProtocol s hs S₀ βt W m B hB inp _ _ _ k
+    ((isEncPairs_ttPairs _ Ct).gate_outPairGate k).2
 
 set_option synthInstance.maxSize 4096 in
 /-- **The read-out frames and the final logical readout of the teleported Clifford+T protocol on

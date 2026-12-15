@@ -24,9 +24,8 @@ and the flips of the faulty read-outs.
 * `Spec.Cells`: the counted locations of the run (engine cells and read-outs).
 * `Spec.faultOf`: the fault pattern on all labels with given faults on the counted locations and
   given errors of the pairs on the injection waits, without faults on the encoding networks.
-* `Spec.physFault`: the fault pattern of a sample of the joint noise of the engine and the towers:
-  the adversary's faults on the faulty counted locations, the residual error of tower `c` on the
-  injection waits of pair `c` (`SingleShotCirc.towerAnc`).
+* `Spec.physFault`: the cell fault pattern of a sample of the joint noise of the engine and a
+  family of towers: the adversary's faults on the faulty counted locations, no injected error.
 * `Spec.engSample`: the sample of the engine's joint noise it induces.
 
 ## Main statements
@@ -293,18 +292,18 @@ theorem injVec_ext_circFault (G : E.Lab → Fault) (c : Fin (Nt + Ni)) :
 
 section Sample
 
-variable {Out : Type} (X : Fin (Nt + Ni) → FTQCLean.Tower.OutCirc Out (Q ⊕ Q))
-  (n : Fin (Nt + Ni) → ℕ)
+variable {Out : Type} {N : ℕ} (X : Fin N → FTQCLean.Tower.OutCirc Out (Q ⊕ Q)) (n : Fin N → ℕ)
 
-/-- **The fault pattern of a sample of the joint noise** of the engine and the towers (Gottesman
-`arXiv:1310.2984v3`, §7): the adversary's fault on every faulty counted location, no fault on the
-other counted locations, the residual error of tower `c` (`SingleShotCirc.towerAnc`) on the
-injection waits of pair `c`, and no fault on the encoding networks and the initial preparations;
-restricted to the labels of the circuit. The engine's sector errors of this pattern give the
-induced engine sample (`Spec.engSample`). -/
+/-- **The cell fault pattern of a sample of the joint noise** of the engine and a family of
+towers (Gottesman `arXiv:1310.2984v3`, §7): the adversary's fault on every faulty counted
+location, no fault on the other counted locations, no injected error on the pairs, and no fault
+on the encoding networks and the initial preparations; restricted to the labels of the circuit.
+The engine's sector errors of this pattern give the induced engine sample (`Spec.engSample`);
+they read the counted locations only, so the errors of the pairs do not enter them
+(`Spec.engErr_congr`). -/
 noncomputable def physFault (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) :
     E.labs → Fault :=
-  E.circFault (E.faultOf (fun l => if l ∈ ω.1.1.toLeft then ω.1.2.1 l else 0) (towerAnc X n ω))
+  E.circFault (E.faultOf (fun l => if l ∈ ω.1.1.toLeft then ω.1.2.1 l else 0) 0)
 
 /-- **The sample of the engine's joint noise induced by a sample of the physical noise**: the
 same fault path, tower faults and tower records, and as the adversary's choice at the counted

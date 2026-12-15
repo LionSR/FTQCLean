@@ -500,6 +500,31 @@ supplied at the last initial pairs, the post-processed read-outs of the data blo
 within $\varepsilon$ in total variation of the output law of the circuit at every rate below the
 threshold (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply}).
 
+With no bound on the number of $T$ gates, each $T$ gate is teleported within the chain through
+$(I\otimes T)|\Phi\rangle$ and its Clifford correction $S^b$ through $(I\otimes S^b)|\Phi\rangle$,
+the bit $b$ chosen from the Bell outcome of the $T$ step (lines 441--449, 573 and 580). The final
+bases, the correction bits, the frame maps and the states of the gate slots of the $T$ steps and
+correction steps (\leanid{CliffordWord.ttSupplied}) are chosen on a branch, the history of logical
+frames. The compared law is the intermediate law with adaptively chosen branches
+(\leanid{SingleShotBlocks.Phys.Spec.physAdaptLawG}): the mixture, over the samples of the joint
+noise, of the Born law of the engine on the supplied pair states of the branch, each conjugated
+by the residual error of its tower. For every sequential circuit of logical Hadamard, phase,
+controlled-\textsc{not} and $T$ gates on the data blocks, on a product input of logical
+$|0\rangle$ and $|+\rangle$ states, with $16|C_t|+2+N_p\le W^{\beta_t}$ and no bound on the
+number of $T$ gates, and under the supply hypothesis for the gate slots, this law read on the
+final read-outs of the data blocks is within $\varepsilon$ in total variation of the output law of
+the circuit at every rate below the threshold
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply}). The tower
+bound is a conclusion of these statements, not a hypothesis
+(\leanid{SingleShotCSS.CSSProtocol.Guarantee}). Each statement for compiled circuits has a form
+indexed by a number $k$ of logical qubits, in which the register holds at least $k$ logical
+qubits on at most $\eta k/R$ physical qubits
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_card},
+\leanid{SingleShotCSSFamily.exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply_of_card},
+\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card},
+\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card}); the
+circuit acts on that register, not on exactly $k$ logical qubits.
+
 \textbf{Scope restriction (supplied magic states).} The statement for Clifford+T circuits is
 conditional on the supply hypothesis; it is not the universality at constant overhead of
 Theorem~1 of~\cite{G14}.
@@ -520,12 +545,24 @@ Theorem~1 of~\cite{G14}.
   state.
 \item Every $T$ gate uses its own initial pair of blocks, so the number of $T$ gates is bounded by
   the number of spare initial pairs: with $N_d$ data pairs and $N_T$ gates $T$,
-  $2(N_d+N_T)+2\le B$. An unbounded number of $T$ gates needs gates teleported adaptively within
-  the chain, which is not formalised.
+  $2(N_d+N_T)+2\le B$. In the statement with gates teleported adaptively within the chain the
+  number of $T$ gates is unbounded, but the adaptively requested stabilizer pairs
+  $(I\otimes S^b)|\Phi\rangle$ of the corrections are supplied under the same hypothesis as the
+  magic pairs, not prepared by the formalised towers; the towers and the noise law are the same
+  whichever state is requested, so the adversary does not adapt to the branch. That statement
+  assumes these supplied correction pairs, and the bounded statement assumes only magic initial
+  pairs; neither is a corollary of the other.
 \item Only the bases of the final read-outs are adaptive: every block is read once, after the
   last round, and choosing the bases takes no time step, no location and no noise, so no storage
-  noise acts while the rule is computed. The Clifford correction of the $\pi/8$ gate (line 573)
-  is replaced by this choice of bases and a classical post-processing of the outcomes.
+  noise acts while the rule is computed. In the bounded statement the Clifford correction of the
+  $\pi/8$ gate (line 573) is replaced by this choice of bases and a classical post-processing of
+  the outcomes; in the statement with corrections teleported within the chain, the choice of the
+  correction bits, the frame maps and the supplied states takes no time step, no location and no
+  noise either (line 125).
+\item In the supplied-state statements the compared law is the intermediate law on the supplied
+  pair states (\leanid{SingleShotBlocks.Phys.Spec.physAdaptLawIn},
+  \leanid{SingleShotBlocks.Phys.Spec.physAdaptLawG}); no identity with the law of a circuit that
+  prepares those states is formalised.
 \item Every restriction of the physical circuit listed next applies.
 \end{enumerate}
 
@@ -560,10 +597,13 @@ one noise law on all locations, and the controller's reading of the records is d
 circuit of the protocol (\leanid{SingleShotBlocks.Phys.Spec.physOut_record_eq_teleOut}), and the
 bound is
 stated on the composite circuit in which every pair is the output of a faulted tower
-(\leanid{SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le}). What remains: the state-level
-statement that \leanid{cssGate}$(H,C_Z,L)$ prepares $(I\otimes\bar U)|\bar\Phi\rangle$ for
-the logical Clifford gate $\bar U$ (it prepares the CSS state of its code,
-\leanid{cssState_prepares}); and the
+(\leanid{SingleShotBlocks.Phys.Spec.tvDist_towerLaw_le}). The state-level statement that the
+ancilla of a gate prepares $(I\otimes\bar U)|\bar\Phi\rangle$ is proved for the logical CSS gates
+on $\mathrm{hgp}(H,H)$ (\leanid{SingleShotCSS.map_cssPhase_anc},
+\leanid{SingleShotCSS.mem_initReadSpace_anc}) and, for logical Hadamard, phase and
+controlled-\textsc{not} gates, as the identification of the logical ancilla state with
+$(I\otimes U)|\Phi\rangle$ (\leanid{FTQCLean.Tower.cssPairLogical_submatrix_eq_teleState}), on
+which \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordCircuit} rests. What remains: the
 restrictions of the run and of the physical circuit (an adversary choosing as a function of the
 fault path only, Pauli faults, the Pauli frames of the towers applied as a shift of the
 controller's input, the tower outputs identified with the qubits of the blocks without transfer
@@ -571,11 +611,13 @@ locations, sequential gates, bare ancillas
 with the
 $Z$-type checks of a slot first, uncounted classical
 computation, and $\beta_t\ge1$ for the existence of a protocol); and, for the $\pi/8$ gate, the
-three restrictions of the supplied magic states: a noisy supply of magic states, by a distance
+restrictions of the supplied magic states: a noisy supply of magic states, by a distance
 argument for the code and the tower or by a tower interface that controls the residual error up
-to stabilizers of the code rather than up to the residual subspace $S_p$; gates teleported
-adaptively within the chain, for an unbounded number of $T$ gates at constant overhead; and
-storage noise on the blocks while the classical rule choosing the bases is computed, with
+to stabilizers of the code rather than up to the residual subspace $S_p$; the preparation by
+the towers of the adaptively requested correction pairs $(I\otimes S^b)|\Phi\rangle$, which the
+statement with an unbounded number of $T$ gates takes from the supply hypothesis; an identity
+between the intermediate law on the supplied states and the law of a circuit that prepares them;
+and storage noise on the blocks while the classical rule choosing the bases is computed, with
 mid-circuit read-outs in adaptively chosen bases.
 
 \begin{thebibliography}{3}

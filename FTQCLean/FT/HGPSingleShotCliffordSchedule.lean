@@ -19,8 +19,8 @@ out-and-back pairs on a register of `2 Np + 2` blocks, the data blocks followed 
 blocks; `CliffordWord.ttPairs` compiles a logical Clifford+T circuit in the same way, every `T`
 gate into two pairs with no gate of their own. This file places that register on the first
 `2 Np + 2` of the `B` blocks of the constant-overhead protocol and builds the protocol of a list
-of pairs whose gates are encoded gates (`SingleShotCSSFamily.pairsProtocol`), and from it the
-protocols of the two compiled circuits.
+of pairs whose steps carry circuits of at most one Hadamard, phase or CNOT gate
+(`SingleShotCSSFamily.pairsProtocol`), and from it the protocols of the two compiled circuits.
 
 The schedule (`SingleShotCSS.CliffCompile.tele`, `SingleShotCSS.CliffCompile.link`) is the image
 of the schedule `CliffordWord.outPairTele`, `CliffordWord.outPairLink` of the pairs under the
@@ -43,7 +43,8 @@ CNOT gates, at most one per pair, so they are lists of encoded gates
 * `SingleShotCSS.CliffCompile.initCode`: the codes of the initial pairs, encoded products of
   logical `|0⟩` and `|+⟩` states.
 * `CliffordWord.IsEncPairs`: the gate of every pair is at most one Hadamard, phase or CNOT gate.
-* `SingleShotCSSFamily.pairsProtocol`: the protocol of a list of such pairs;
+* `SingleShotCSSFamily.pairsProtocol`: the protocol of a list of pairs with circuits of at most
+  one such gate at its steps;
   `SingleShotCSSFamily.cliffCircuitProtocol`, `SingleShotCSSFamily.ctTeleProtocol`: the protocols
   of a compiled logical Clifford circuit and of a compiled logical Clifford+T circuit.
 
@@ -255,12 +256,6 @@ theorem map_toCliff_encOfCirc_outPairGate {R : Type} [DecidableEq R] {L : Finset
     (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)).map EncGate.toCliff =
       outPairGate (compileCliff hBd Cl) k :=
   (isEncPairs_compileCliff hBd Cl).map_toCliff_encOfCirc_outPairGate k
-
-omit [Fintype K] [DecidableEq K] in
-/-- Every step of the chain of pairs with encoded gates has at most one encoded gate. -/
-theorem IsEncPairs.length_encOfCirc_outPairGate_le {P : List (OutPair Bd K)} (hP : IsEncPairs P)
-    (k : Fin (2 * P.length)) : (EncGate.encOfCirc (outPairGate P k)).length ≤ 1 :=
-  (EncGate.length_encOfCirc_le _).trans (hP.gate_outPairGate k).1
 
 /-- A step of a logical Clifford circuit compiles into at most eight pairs. -/
 theorem length_compileStep_le (s : CliffStep Bd K) : (compileStep s).length ≤ 8 := by
@@ -552,17 +547,24 @@ open SingleShotCSS SingleShotBlocks HGPSSF FTQCLean FTQCLean.Tower CliffordWord
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
 
-/-- **The ancilla of every step fits a tower**: `2 k + |gs| ≤ 2 N` for the encoded gates of the
-steps of pairs with encoded gates, which have at most one gate, since `k < N`
-(`card_cssLogPiv_lt`). -/
+/-- **The ancilla of a circuit of at most one gate fits a tower**: `2 k + |gs| ≤ 2 N` for the
+encoded gates `gs` of a circuit with at most one gate, since `k < N` (`card_cssLogPiv_lt`). -/
+theorem hgs_of_length_le_one (F : SingleShotCSSFamily κ ι D R) (m : ℕ)
+    {g : CliffordCircuit (cssLogPiv (hgpEngineCode (F.H m)))} (hg : g.length ≤ 1) :
+    2 * #(cssLogPiv (hgpEngineCode (F.H m))) + (EncGate.encOfCirc g).length ≤
+      2 * Fintype.card (Qb (κ m) (ι m)) := by
+  have h1 := F.card_cssLogPiv_lt m
+  have h2 := (EncGate.length_encOfCirc_le g).trans hg
+  omega
+
+/-- **The ancilla of every step fits a tower**: the steps of pairs with encoded gates have at
+most one gate. -/
 theorem hgs_of_isEncPairs (F : SingleShotCSSFamily κ ι D R) (m : ℕ) {Bd : ℕ}
     {P : List (OutPair Bd (cssLogPiv (hgpEngineCode (F.H m))))} (hP : IsEncPairs P)
     (k : Fin (2 * P.length)) :
     2 * #(cssLogPiv (hgpEngineCode (F.H m))) + (EncGate.encOfCirc (outPairGate P k)).length ≤
-      2 * Fintype.card (Qb (κ m) (ι m)) := by
-  have h1 := F.card_cssLogPiv_lt m
-  have h2 := hP.length_encOfCirc_outPairGate_le k
-  omega
+      2 * Fintype.card (Qb (κ m) (ι m)) :=
+  F.hgs_of_length_le_one m (hP.gate_outPairGate k).1
 
 /-- **The ancilla of every step of the compiled pairs of a Clifford circuit fits a tower.** -/
 theorem hgs_compileCliff (F : SingleShotCSSFamily κ ι D R) (m : ℕ) {Bd : ℕ} (hBd : 0 < Bd)
@@ -582,50 +584,56 @@ theorem hgs_ttPairs (F : SingleShotCSSFamily κ ι D R) (m : ℕ) {Bd : ℕ} (hB
       2 * Fintype.card (Qb (κ m) (ι m)) :=
   F.hgs_of_isEncPairs m (isEncPairs_ttPairs hBd Ct) k
 
-/-- **The protocol of a list of out-and-back pairs with encoded gates** (Gottesman
-`arXiv:1310.2984v3`, Theorem 1 and Section 6, lines 441–447): the protocol `cliffProtocol` of the
-family with the schedule and the links of the pairs `P` on the first `2 Np + 2` blocks, the
-encoded gates of the pairs, and the initial pairs `CliffCompile.initCode inp j` on the blocks
-`(2 j, 2 j + 1)`. -/
+/-- **The protocol of a list of out-and-back pairs with gates of at most one gate each**
+(Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 6, lines 441–447): the protocol
+`cliffProtocol` of the family with the schedule and the links of the pairs `P` on the first
+`2 Np + 2` blocks, the encoded gates of the circuits `g k` of the steps, and the initial pairs
+`CliffCompile.initCode inp j` on the blocks `(2 j, 2 j + 1)`. The gates of the pairs themselves
+are `g = outPairGate P`. -/
 noncomputable def pairsProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
     (S₀ βt W m B : ℕ) {Np : ℕ} (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
-    (P : List (OutPair (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))) (hP : IsEncPairs P) :
-    CSSProtocol (F.H m) B (2 * P.length) Np :=
+    (P : List (OutPair (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
+    (g : Fin (2 * P.length) → CliffordCircuit (cssLogPiv (hgpEngineCode (F.H m))))
+    (hg : ∀ k, (g k).length ≤ 1) : CSSProtocol (F.H m) B (2 * P.length) Np :=
   F.cliffProtocol s hs S₀ βt W m B _ Np (CliffCompile.tele hB P) (CliffCompile.link hB P)
-    (CliffCompile.link_ne hB P) (fun k => EncGate.encOfCirc (outPairGate P k))
-    (F.hgs_of_isEncPairs m hP) (CnotCompile.initL hB) (CnotCompile.initR hB)
+    (CliffCompile.link_ne hB P) (fun k => EncGate.encOfCirc (g k))
+    (fun k => F.hgs_of_length_le_one m (hg k)) (CnotCompile.initL hB) (CnotCompile.initR hB)
     (CliffCompile.initCode inp)
 
 /-- **The protocol of a compiled logical Clifford circuit** (Gottesman `arXiv:1310.2984v3`,
 Theorem 1 and Section 6, lines 441–447): the protocol `pairsProtocol` of the pairs
-`compileCliff Cl`. -/
+`compileCliff Cl` with their own gates. -/
 noncomputable def cliffCircuitProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
     (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))) :
     CSSProtocol (F.H m) B (2 * (compileCliff (by omega) Cl).length) Np :=
-  F.pairsProtocol s hs S₀ βt W m B hB inp _ (isEncPairs_compileCliff _ Cl)
+  F.pairsProtocol s hs S₀ βt W m B hB inp _ (outPairGate _)
+    fun k => ((isEncPairs_compileCliff _ Cl).gate_outPairGate k).1
 
 /-- **The protocol of a compiled logical Clifford+T circuit** (Gottesman `arXiv:1310.2984v3`,
-Theorem 1 and Section 6, lines 441–449): the protocol `pairsProtocol` of the pairs `ttPairs Ct`,
-in which every `T` gate is two pairs with the empty circuit, the `T` pair and its correction
-pair. -/
+Theorem 1 and Section 6, lines 441–449): the protocol `pairsProtocol` of the pairs `ttPairs Ct`
+with their own gates, in which every `T` gate is two pairs with the empty circuit, the `T` pair
+and its correction pair. -/
 noncomputable def ctTeleProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
     (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))) :
     CSSProtocol (F.H m) B (2 * (ttPairs (by omega) Ct).length) Np :=
-  F.pairsProtocol s hs S₀ βt W m B hB inp _ (isEncPairs_ttPairs _ Ct)
+  F.pairsProtocol s hs S₀ βt W m B hB inp _ (outPairGate _)
+    fun k => ((isEncPairs_ttPairs _ Ct).gate_outPairGate k).1
 
 /-- **The chain of the protocol of a list of pairs** has the schedule and the links of the pairs
 on the embedded register, so `CliffCompile.blockRun_logChain` applies to it. -/
 theorem chain_pairsProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
     (S₀ βt W m B : ℕ) {Np : ℕ} (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
-    (P : List (OutPair (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))) (hP : IsEncPairs P) :
-    (F.pairsProtocol s hs S₀ βt W m B hB inp P hP).chain.gate = CliffCompile.tele hB P ∧
-      (F.pairsProtocol s hs S₀ βt W m B hB inp P hP).chain.link = CliffCompile.link hB P :=
+    (P : List (OutPair (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
+    (g : Fin (2 * P.length) → CliffordCircuit (cssLogPiv (hgpEngineCode (F.H m))))
+    (hg : ∀ k, (g k).length ≤ 1) :
+    (F.pairsProtocol s hs S₀ βt W m B hB inp P g hg).chain.gate = CliffCompile.tele hB P ∧
+      (F.pairsProtocol s hs S₀ βt W m B hB inp P g hg).chain.link = CliffCompile.link hB P :=
   ⟨rfl, rfl⟩
 
 /-- **The chain of the protocol of a compiled circuit** has the schedule and the links of the
@@ -638,7 +646,7 @@ theorem chain_cliffCircuitProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
         CliffCompile.tele hB (compileCliff (by omega) Cl) ∧
       (F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).chain.link =
         CliffCompile.link hB (compileCliff (by omega) Cl) :=
-  F.chain_pairsProtocol s hs S₀ βt W m B hB inp _ _
+  F.chain_pairsProtocol s hs S₀ βt W m B hB inp _ _ _
 
 /-- **The chain of the protocol of a compiled Clifford+T circuit** has the schedule and the links
 of the pairs `ttPairs Ct` on the embedded register. -/
@@ -650,17 +658,19 @@ theorem chain_ctTeleProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs :
         CliffCompile.tele hB (ttPairs (by omega) Ct) ∧
       (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).chain.link =
         CliffCompile.link hB (ttPairs (by omega) Ct) :=
-  F.chain_pairsProtocol s hs S₀ βt W m B hB inp _ _
+  F.chain_pairsProtocol s hs S₀ βt W m B hB inp _ _ _
 
 /-- **The protocol of a list of pairs is well scheduled.** -/
 theorem isWellScheduled_pairsProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
     (S₀ βt W m B : ℕ) {Np : ℕ} (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
-    (P : List (OutPair (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))) (hP : IsEncPairs P) :
-    IsWellScheduled (F.pairsProtocol s hs S₀ βt W m B hB inp P hP).tele
-      (F.pairsProtocol s hs S₀ βt W m B hB inp P hP).link
-      (F.pairsProtocol s hs S₀ βt W m B hB inp P hP).init₁
-      (F.pairsProtocol s hs S₀ βt W m B hB inp P hP).init₂ :=
+    (P : List (OutPair (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
+    (g : Fin (2 * P.length) → CliffordCircuit (cssLogPiv (hgpEngineCode (F.H m))))
+    (hg : ∀ k, (g k).length ≤ 1) :
+    IsWellScheduled (F.pairsProtocol s hs S₀ βt W m B hB inp P g hg).tele
+      (F.pairsProtocol s hs S₀ βt W m B hB inp P g hg).link
+      (F.pairsProtocol s hs S₀ βt W m B hB inp P g hg).init₁
+      (F.pairsProtocol s hs S₀ βt W m B hB inp P g hg).init₂ :=
   CliffCompile.isWellScheduled_tele hB P
 
 /-- **The protocol of a compiled circuit is well scheduled.** -/
@@ -672,7 +682,7 @@ theorem isWellScheduled_cliffCircuitProtocol (F : SingleShotCSSFamily κ ι D R)
       (F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).link
       (F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).init₁
       (F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).init₂ :=
-  F.isWellScheduled_pairsProtocol s hs S₀ βt W m B hB inp _ _
+  F.isWellScheduled_pairsProtocol s hs S₀ βt W m B hB inp _ _ _
 
 /-- **The protocol of a compiled Clifford+T circuit is well scheduled.** -/
 theorem isWellScheduled_ctTeleProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
@@ -683,7 +693,7 @@ theorem isWellScheduled_ctTeleProtocol (F : SingleShotCSSFamily κ ι D R) (s : 
       (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).link
       (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).init₁
       (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).init₂ :=
-  F.isWellScheduled_pairsProtocol s hs S₀ βt W m B hB inp _ _
+  F.isWellScheduled_pairsProtocol s hs S₀ βt W m B hB inp _ _ _
 
 /-- **The pairs of the protocol of a list of pairs have no syndrome**: the encoded ancillas of
 the gates (`PairPrep.synFree_ofGates`) and the CSS states of the initial pairs
@@ -691,11 +701,12 @@ the gates (`PairPrep.synFree_ofGates`) and the CSS states of the initial pairs
 theorem synFree_pairsProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
     (S₀ βt W m B : ℕ) {Np : ℕ} (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
-    (P : List (OutPair (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))) (hP : IsEncPairs P)
-    (c : Fin (2 * P.length + Np)) :
-    ((F.pairsProtocol s hs S₀ βt W m B hB inp P hP).prep c).SynFree :=
-  CSSProtocol.synFree_cliffPrep (fun k => EncGate.encOfCirc (outPairGate P k))
-    (F.hgs_of_isEncPairs m hP) (CliffCompile.initCode inp)
+    (P : List (OutPair (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
+    (g : Fin (2 * P.length) → CliffordCircuit (cssLogPiv (hgpEngineCode (F.H m))))
+    (hg : ∀ k, (g k).length ≤ 1) (c : Fin (2 * P.length + Np)) :
+    ((F.pairsProtocol s hs S₀ βt W m B hB inp P g hg).prep c).SynFree :=
+  CSSProtocol.synFree_cliffPrep (fun k => EncGate.encOfCirc (g k))
+    (fun k => F.hgs_of_length_le_one m (hg k)) (CliffCompile.initCode inp)
     (CliffCompile.pairCodeSynFree_initCode inp) c
 
 /-- **The pairs of the protocol of a compiled circuit have no syndrome.** -/
@@ -705,7 +716,7 @@ theorem synFree_cliffCircuitProtocol (F : SingleShotCSSFamily κ ι D R) (s : �
     (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
     (c : Fin (2 * (compileCliff (by omega) Cl).length + Np)) :
     ((F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).prep c).SynFree :=
-  F.synFree_pairsProtocol s hs S₀ βt W m B hB inp _ _ c
+  F.synFree_pairsProtocol s hs S₀ βt W m B hB inp _ _ _ c
 
 /-- **The pairs of the protocol of a compiled Clifford+T circuit have no syndrome.** -/
 theorem synFree_ctTeleProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
@@ -714,6 +725,6 @@ theorem synFree_ctTeleProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs
     (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
     (c : Fin (2 * (ttPairs (by omega) Ct).length + Np)) :
     ((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).prep c).SynFree :=
-  F.synFree_pairsProtocol s hs S₀ βt W m B hB inp _ _ c
+  F.synFree_pairsProtocol s hs S₀ βt W m B hB inp _ _ _ c
 
 end SingleShotCSSFamily
