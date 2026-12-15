@@ -52,8 +52,8 @@ have zero syndrome on both blocks (`halves_of_mem_magicSp`).
 * `FTQCLean.Tower.card_magicPT_q`, `FTQCLean.Tower.card_magicPT_loc`: the junction adds `2`
   qubits and `4` locations to the Steane tower of the Choi state.
 * `FTQCLean.Tower.card_choiPrep_loc_le`, `FTQCLean.Tower.card_magicPT_le`,
-  `FTQCLean.Tower.card_magicPT_le_towerConst`: the size of the preparation of the Choi state and
-  of the tower, polylogarithmic in the parameter of the level.
+  `FTQCLean.Tower.card_magicPT_le_towerBudget`: the size of the preparation of the Choi state and
+  of the tower, within the tower budget of a Steane tower of a pair ancilla.
 -/
 
 open Finset Matrix SmallSetFlip CircuitMemory CSSTower CSSInput PhaseTeleport
@@ -476,36 +476,24 @@ theorem card_magicPT_le (β N : ℕ) :
   omega
 
 open SingleShotSpace in
-/-- **The size of the tower of an encoded `T` pair is polylogarithmic**: for blocks of
-`|Q| ≤ K₀ (⌊log₂ W⌋ + 1)²` qubits, the tower at level `towerLevel βt W` has at most
-`(towerConst K₀ βt + 6) (⌊log₂ W⌋ + 1) ^ 13` qubits plus locations (`card_magicPT_le`), the
-bound `towerConst K₀ βt (⌊log₂ W⌋ + 1) ^ 13` of a Steane tower of a pair ancilla
-(`SingleShotSpace.towerTime_le`) plus `6`. -/
-theorem card_magicPT_le_towerConst {K₀ βt W : ℕ}
-    (hN : Fintype.card Q ≤ K₀ * (Nat.log 2 W + 1) ^ 2) :
+/-- **The tower of an encoded `T` pair fits the tower budget**: at the level `towerLevel βt W` it
+has at most `towerBudget e |Q| βt W` qubits plus locations for every exponent `e ≥ 13`
+(`card_magicPT_le`), the budget of a Steane tower of a pair ancilla on blocks of `|Q|` qubits
+(`SingleShotSpace.card_lev_le_towerBudget`). -/
+theorem card_magicPT_le_towerBudget (βt W : ℕ) {e : ℕ} (he : 13 ≤ e) :
     Fintype.card (magicPT C q (towerLevel βt W)).out.circ.Q +
         Fintype.card (magicPT C q (towerLevel βt W)).out.circ.Loc ≤
-      (towerConst K₀ βt + 6) * (Nat.log 2 W + 1) ^ 13 := by
-  set L := Nat.log 2 W
+      towerBudget e (Fintype.card Q) βt W := by
+  refine (card_magicPT_le C q βt W).trans (le_trans ?_ (towerBudget_mono he _ βt W))
+  rw [towerBudget, show 13 - 4 = 9 from rfl]
   set N := Fintype.card Q
-  have hc : Nat.clog 2 W ≤ L + 1 :=
-    Nat.clog_le_of_le_pow (Nat.lt_pow_succ_log_self one_lt_two W).le
-  have hX : 1 ≤ (L + 1) ^ 2 := Nat.one_le_pow _ _ (Nat.succ_pos _)
-  have hN1 : N + 1 ≤ (K₀ + 1) * (L + 1) ^ 2 := by nlinarith
-  have h1 : 2 * (2 * N + 1) + (2 * N + 1) ^ 2 ≤ 4 * ((K₀ + 1) * (L + 1) ^ 2) ^ 2 := by
-    have h : 2 * (2 * N + 1) + (2 * N + 1) ^ 2 ≤ 4 * (N + 1) ^ 2 := by ring_nf; omega
-    exact h.trans (Nat.mul_le_mul_left 4 (Nat.pow_le_pow_left hN1 2))
-  have h2 : 2 * ((βt + 1) * Nat.clog 2 W + 1) ≤ 4 * (βt + 1) * (L + 1) := by nlinarith
-  have h13 : 1 ≤ (L + 1) ^ 13 := Nat.one_le_pow _ _ (Nat.succ_pos _)
-  calc _ ≤ (2 * (2 * N + 1) + (2 * N + 1) ^ 2) * (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ 9 + 6 :=
-        card_magicPT_le C q βt W
-    _ ≤ 4 * ((K₀ + 1) * (L + 1) ^ 2) ^ 2 * (4 * (βt + 1) * (L + 1)) ^ 9 + 6 * (L + 1) ^ 13 := by
-        gcongr
-        omega
-    _ = 4 * ((K₀ + 1) ^ 2 * (4 * (βt + 1)) ^ 9) * (L + 1) ^ 13 + 6 * (L + 1) ^ 13 := by ring
-    _ ≤ (towerConst K₀ βt + 6) * (L + 1) ^ 13 := by
-        rw [towerConst, add_mul, mul_assoc 8]
-        exact Nat.add_le_add_right (Nat.mul_le_mul_right _ (by omega)) _
+  set Y := (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ 9
+  have hY : 1 ≤ Y := Nat.one_le_pow _ _ (by omega)
+  have h : 2 * (2 * N + 1) + (2 * N + 1) ^ 2 + 6 ≤ 16 * (N + 1) ^ 2 := by nlinarith
+  calc (2 * (2 * N + 1) + (2 * N + 1) ^ 2) * Y + 6
+      ≤ (2 * (2 * N + 1) + (2 * N + 1) ^ 2) * Y + 6 * Y := by omega
+    _ = (2 * (2 * N + 1) + (2 * N + 1) ^ 2 + 6) * Y := by ring
+    _ ≤ 16 * (N + 1) ^ 2 * Y := Nat.mul_le_mul_right _ h
 
 end MagicSize
 

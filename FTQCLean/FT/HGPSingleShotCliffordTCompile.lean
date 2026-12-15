@@ -311,7 +311,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply
           (Ct : List (CTStep (2 * Npd) (cssLogPiv (hgpEngineCode (F.H m)))))
           (hNp : 0 < Npd + tCount Ct) (hB : 2 * (Npd + tCount Ct) + 2 ≤ B),
           16 * (ctCliff q₀ Ct).length + 2 + (Npd + tCount Ct) ≤ W ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
             (ctInp inp) (ctCliffPairs q₀ Ct)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧

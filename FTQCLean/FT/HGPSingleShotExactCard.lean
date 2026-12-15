@@ -68,7 +68,7 @@ magic pair of every `T` gate is prepared by a tower `magicPT` from a raw state `
 without error and the correction pairs by towers chosen on the branch, the noise law living on both
 candidate towers of every gate slot; the bound adds `n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + 44 p)`
 for `n_T` `T` gates, a term of order `p` per `T` gate that is not made smaller than `ε`, and the
-towers of the menu are counted by `MenuGuarantee` but have no time window in the protocol. The
+towers of the menu are placed on the clock of the protocol by `MenuGuarantee`. The
 compared law is the intermediate law `physAdaptLawIn`, `physAdaptLawG` or `physAdaptLawM` of the
 engine on the supplied states and the residual errors of the towers, not the law of a composite
 physical circuit, and classical choices take no time step; the faults are Pauli faults of a local
@@ -221,7 +221,7 @@ theorem exists_protocol_of_cliffordCircuit_of_exactCard (F : SingleShotCSSFamily
           (inp bas : Fin 1 × Fin k → Bool) (Cl : List (CliffStep 1 (Fin k))),
           16 * (Cl.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (cliffBases inp bas Cl).map (CliffStep.emb e)
-          let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
             (fun _ _ => false) Cc
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -297,7 +297,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
           ∀ (hNp : 0 < Npd + tCount Cc) (hB : 2 * (Npd + tCount Cc) + 2 ≤ B),
           16 * (ctCliff q₀ Cc).length + 2 + (Npd + tCount Cc) ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
             (ctInp (Npd := Npd) fun _ _ => false) (ctCliffPairs q₀ Cc)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -382,7 +382,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
           (inp bas : Fin 1 × Fin k → Bool) (Ct : List (CTStep 1 (Fin k))),
           16 * (Ct.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
-          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
             (fun _ _ => false) Cc
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -483,7 +483,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
           (inp bas : Fin 1 × Fin k → Bool) (Ct : List (CTStep 1 (Fin k))),
           16 * (Ct.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
-          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
             (fun _ _ => false) Cc
           let alt := F.ttAlt m (by omega) Cc
           let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Cc Np)
@@ -497,7 +497,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
           Pr.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ 13)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
           (∀ c : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
               (fun _ _ => false) Cc c).Guarantee
               (η / R * k) (C * (Nat.log 2 k + 1) ^ 13)
               (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT

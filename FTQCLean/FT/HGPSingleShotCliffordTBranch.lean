@@ -239,13 +239,13 @@ noncomputable def ttAlt (F : SingleShotCSSFamily κ ι D R) (m : ℕ) {Bd : ℕ}
 /-- **The alternate preparation carries the label of the preparation it replaces**: both are
 labelled by the ancilla code of the identity gate. -/
 theorem scaf_ttAlt (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
-    (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
+    (S₀ βt eT W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
     (k : Fin (2 * (ttPairs (by omega) Ct).length)) :
     (F.ttAlt m (by omega) Ct k).scaf =
-      (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).code (Fin.castAdd Np k) := by
-  have hp : (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).prep = CSSProtocol.cliffPrep
+      (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).code (Fin.castAdd Np k) := by
+  have hp : (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).prep = CSSProtocol.cliffPrep
       (fun k => EncGate.encOfCirc (outPairGate (ttPairs (by omega) Ct) k))
       (F.hgs_ttPairs m _ Ct) (initCode inp) := rfl
   rw [CSSProtocol.code, hp, CSSProtocol.cliffPrep, Fin.append_left]
@@ -257,28 +257,28 @@ lines 441–449): the protocol `pairsProtocol` of the pairs `ttPairs Ct`, with t
 `i`-th `T` gate when `c i` holds. It has the schedule, the links and the initial pairs of
 `ctTeleProtocol`. -/
 noncomputable def ctBranchProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
-    (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
+    (S₀ βt eT W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))) (c : ℕ → Bool) :
     CSSProtocol (F.H m) B (2 * (ttPairs (by omega) Ct).length) Np :=
-  F.pairsProtocol s hs S₀ βt W m B hB inp _ (fun k => ttCirc c Ct k)
+  F.pairsProtocol s hs S₀ βt eT W m B hB inp _ (fun k => ttCirc c Ct k)
     fun k => (ttCirc_isEnc _ Ct c k).1
 
 /-- **The preparations of the branch protocol are the chosen ones**: gate `k` of
 `ctBranchProtocol c` is the alternate preparation `ttAlt` where `ttUse c` holds, and the
 preparation of `ctTeleProtocol` otherwise (`ttCirc_eq_ite`). -/
 theorem prep_castAdd_ctBranchProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
-    (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
+    (S₀ βt eT W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))) (c : ℕ → Bool)
     (k : Fin (2 * (ttPairs (by omega) Ct).length)) :
-    (F.ctBranchProtocol s hs S₀ βt W m B hNp hB inp Ct c).prep (Fin.castAdd Np k) =
+    (F.ctBranchProtocol s hs S₀ βt eT W m B hNp hB inp Ct c).prep (Fin.castAdd Np k) =
       if ttUse c Ct k then F.ttAlt m (by omega) Ct k
-      else (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).prep (Fin.castAdd Np k) := by
-  have hb : (F.ctBranchProtocol s hs S₀ βt W m B hNp hB inp Ct c).prep = CSSProtocol.cliffPrep
+      else (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).prep (Fin.castAdd Np k) := by
+  have hb : (F.ctBranchProtocol s hs S₀ βt eT W m B hNp hB inp Ct c).prep = CSSProtocol.cliffPrep
       (fun k => EncGate.encOfCirc (ttCirc c Ct k))
       (fun k => F.hgs_of_length_le_one m (ttCirc_isEnc _ Ct c k).1) (initCode inp) := rfl
-  have ht : (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).prep = CSSProtocol.cliffPrep
+  have ht : (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).prep = CSSProtocol.cliffPrep
       (fun k => EncGate.encOfCirc (outPairGate (ttPairs (by omega) Ct) k))
       (F.hgs_ttPairs m _ Ct) (initCode inp) := rfl
   rw [hb, ht, CSSProtocol.cliffPrep, CSSProtocol.cliffPrep, Fin.append_left, Fin.append_left, ttAlt]
@@ -297,17 +297,17 @@ otherwise) is the state `suppliedRho` of the supply `ttPairState c` of the `T` a
 pairs: the encoding of the vectorization state of `S_q^{c i}` at the correction pair of the
 `i`-th `T` gate, that of the circuit of the pair at the other gate slots. -/
 theorem rho_ite_ttUse_eq_suppliedRho (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
-    (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
+    (S₀ βt eT W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))) (c : ℕ → Bool)
     (k : Fin (2 * (ttPairs (Nat.mul_pos Nat.zero_lt_two hNp) Ct).length))
     (hk : Fin.castAdd Np k ∉ ttMagic _ Ct Np) :
     (if ttUse c Ct k then F.ttAlt m _ Ct k
-      else (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).prep (Fin.castAdd Np k)).ρ =
-      (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).suppliedRho (ttSupplied _ Ct Np)
+      else (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).prep (Fin.castAdd Np k)).ρ =
+      (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).suppliedRho (ttSupplied _ Ct Np)
         (ttPairState _ c Ct Np) (Fin.castAdd Np k) := by
-  rw [← F.prep_castAdd_ctBranchProtocol s hs S₀ βt W m B hNp hB inp Ct c k]
-  refine (F.prep_castAdd_pairsProtocol s hs S₀ βt W m B hB inp _ (fun k => ttCirc c Ct k) _ k
+  rw [← F.prep_castAdd_ctBranchProtocol s hs S₀ βt eT W m B hNp hB inp Ct c k]
+  refine (F.prep_castAdd_pairsProtocol s hs S₀ βt eT W m B hB inp _ (fun k => ttCirc c Ct k) _ k
     (ttCirc_isEnc _ Ct c k).2).trans ?_
   rw [toMatrix_ttCirc_of_not_isTOut c Ct k ((castAdd_mem_ttMagic_iff _ Ct Np k).not.1 hk),
     CSSProtocol.suppliedRho]

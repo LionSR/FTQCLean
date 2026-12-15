@@ -1241,7 +1241,7 @@ every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m` of th
 `B N ≤ η / R · W`, and for every sequence of `Nt` logical CSS gates `G k` on blocks `tele k`, each
 followed by a transversal `CNOT` `link k` between two distinct blocks or by none, and every family
 of `Ni` initial pairs `V0 j` on blocks `i₁ j`, `i₂ j` with `Nt + Ni ≤ W ^ βt`, the protocol
-`F.protocol s hs S₀ βt W m B Nt Ni tele link hlink G i₁ i₂ V0` has data for its physical circuit
+`F.protocol s hs S₀ βt 13 W m B Nt Ni tele link hlink G i₁ i₂ V0` has data for its physical circuit
 (pivot bases of the pair codes, an `X`-first slot and final bases) and satisfies:
 
 * the guarantees `CSSProtocol.Guarantee` of `constant_overhead_protocol` with spreads `2 D` and
@@ -1272,9 +1272,9 @@ theorem constant_overhead_protocol_phys (F : SingleShotCSSFamily κ ι D R) {η 
         ∀ (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
           (hlink : ∀ k e, link k = some e → e.1 ≠ e.2) (G : Fin Nt → HGPCSSGate (F.H m))
           (i₁ i₂ : Fin Ni → Fin B) (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
-          Nonempty (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele link hlink G i₁ i₂
-            V0).PhysData ∧
-          (F.protocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele link hlink G i₁ i₂
+          Nonempty (F.protocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B Nt Ni tele link hlink G
+            i₁ i₂ V0).PhysData ∧
+          (F.protocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B Nt Ni tele link hlink G i₁ i₂
             V0).PhysGuarantee
             (η / R * W) (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13)
             (2 * D) (2 * (D + D + D - 1) + 2) pT ε := by

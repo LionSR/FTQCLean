@@ -103,62 +103,63 @@ theorem exists_protocol_of_cliffordCircuit (F : SingleShotCSSFamily κ ι D R) {
           (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Cl.length + 2 + Np ≤ W ^ βt →
-          IsWellScheduled (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+          IsWellScheduled (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
               inp Cl).tele
-            (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Cl).link
-            (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Cl).init₁
-            (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
+            (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp Cl).link
+            (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp Cl).init₁
+            (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp
               Cl).init₂ ∧
-          (∀ c, ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
+          (∀ c, ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp
             Cl).prep c).SynFree) ∧
-          Nonempty (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
+          Nonempty (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp
             Cl).PhysData ∧
           (∀ x ∈ CnotCompile.finData hB (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt
-              W m B hNp hB inp Cl).rounds,
+              13 W m B hNp hB inp Cl).rounds,
             x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB (compileCliff (by omega) Cl))
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (compileCliff (by omega) Cl).length) x.2 = 1) ∧
-          (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Cl).Guarantee
+          (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp
+            Cl).Guarantee
             (η / R * W) (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13)
             (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT →
-          ∀ (d : (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
+          ∀ (d : (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp
               Cl).PhysData)
-            (w : Finset (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+            (w : Finset (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
               inp Cl).Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
-          ∀ (κP : Finset (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+          ∀ (κP : Finset (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
               inp Cl).Loc →
-            ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
+            ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp
               Cl).Cells → Fault) ×
-              TowerChoice (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp
+              TowerChoice (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp
                 hB inp Cl).jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
             tvDist
               (pushforward (CliffCompile.readFin hB (F.cliffCircuitProtocol s hs
-                  (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Cl).rounds)
-                (((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
+                  (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp Cl).rounds)
+                (((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp
                     Cl).physSpec (CnotCompile.injective_init hB) d).towerLaw
-                  (fun k => ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp
+                  (fun k => ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp
                     hB inp Cl).prep k).X)
-                  (fun _ => (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp
+                  (fun _ => (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp
                     hB inp Cl).level)
-                  (((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
+                  (((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp
                       Cl).physSpec (CnotCompile.injective_init hB) d).ctrl (ssfDecS (F.H m) B)
                     (ssfDecS₁ (F.H m))
-                    (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
+                    (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp
                       Cl).frame
                     ((logRead (F.H m)).prod (logReadZ (F.H m)))
                     (CnotCompile.finData hB (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2)
-                      βt W m B hNp hB inp Cl).rounds))
-                  (fun Φ => w ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B
+                      βt 13 W m B hNp hB inp Cl).rounds))
+                  (fun Φ => w ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B
                     hNp hB inp Cl).protocolLocEquiv.finsetCongr Φ))
-                  (fun Φ => κP ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B
+                  (fun Φ => κP ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B
                     hNp hB inp Cl).protocolLocEquiv.finsetCongr Φ))))
               (cliffLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Cl) ≤ ε := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_cliffProtocol_physIn hη
   refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt ε hε
+  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt 13 le_rfl ε hε
   obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
     (eventually_mul_log_sq_le (3 * K₀) (δ := 1 / 2) (by norm_num))
   refine ⟨C, C', K₀, max W₀ (max W₁ 2), fun W hW => ?_⟩
@@ -185,32 +186,32 @@ theorem exists_protocol_of_cliffordCircuit (F : SingleShotCSSFamily κ ι D R) {
     (fun k => EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k))
     (hgs_compileCliff F m hBd Cl) (CnotCompile.initL hB) (CnotCompile.initR hB)
     (CliffCompile.initCode inp)
-  have hsyn := F.synFree_cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+  have hsyn := F.synFree_cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
     inp Cl
-  have hsch := F.isWellScheduled_cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B
+  have hsch := F.isWellScheduled_cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B
     hNp hB inp Cl
   refine ⟨hsch, hsyn, hd, CliffCompile.finData_occ hB _ _, g,
     fun p hp d w hw κP hκ0 hκ1 => ?_⟩
   by_cases hε1 : ε < 1
   · have hb := (hphys p hp hε1 hsch hb2 hsyn d
-      (CnotCompile.finData hB (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B
+      (CnotCompile.finData hB (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B
         hNp hB inp Cl).rounds)
       (CliffCompile.finData_occ hB _ _)
       (fun k => cliffLogAct (F.H m) (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)))
       (fun _ _ hv => logRead_prod_cssCliffFrame _ hv) w hw κP hκ0 hκ1).2
-    rw [← F.pushforward_readFin_cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B
+    rw [← F.pushforward_readFin_cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B
       hNp hB inp Cl d]
     exact (tvDist_pushforward_le _ _ _).trans hb
   · refine (tvDist_le_one (isProbDist_pushforward _ ?_) (isProbDist_cliffLaw _ _ _)).trans
       (not_lt.1 hε1)
     exact (CSSProtocol.physSpec _ (CnotCompile.injective_init hB) d).isProbDist_towerLaw _
       (fun c => (CSSProtocol.prep _ c).X) (fun c => (CSSProtocol.prep _ c).isTowerPrep)
-      (fun c => (CSSProtocol.prep (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m
+      (fun c => (CSSProtocol.prep (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m
         B hNp hB inp Cl) c).ρ)
       (fun c => (CSSProtocol.prep _ c).isDensity) (fun c => (CSSProtocol.prep _ c).prepares)
-      (w := fun Φ => w ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+      (w := fun Φ => w ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
         inp Cl).protocolLocEquiv.finsetCongr Φ))
-      (κP := fun Φ => κP ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp
+      (κP := fun Φ => κP ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp
         hB inp Cl).protocolLocEquiv.finsetCongr Φ))
       (CSSProtocol.isLocalStochastic_protocolLoc _ hw) (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _)
 

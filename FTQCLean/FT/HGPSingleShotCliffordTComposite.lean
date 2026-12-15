@@ -285,7 +285,7 @@ the intermediate law `physAdaptLawM` of the same branches on the pair states `me
 `κP` given the fault set and the ideal records of the towers that is nonnegative and a probability
 law for every ideal record (`κN` read at the noisy records, `towerLawM_eq_physAdaptLawM`). -/
 theorem isProbDist_towerLawM_and_eq_physAdaptLawM (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
-    (hs : 0 < s) (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
+    (hs : 0 < s) (S₀ βt eT W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
     (ZT : cssLogPiv (hgpEngineCode (F.H m)) → PairTower Unit (Qb (κ m) (ι m)))
@@ -294,7 +294,7 @@ theorem isProbDist_towerLawM_and_eq_physAdaptLawM (F : SingleShotCSSFamily κ ι
         Matrix (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m) → F2) (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m) → F2) ℂ)
     (hdel : ∀ q, (ZT q).out.Delivers (outsT q) (ZT q).fr
       (cssPairInRho (hgpEngineCode (F.H m)) (teleState (Clifford.tGate q)))) :
-    let Pr := F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct
+    let Pr := F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct
     let alt := F.ttAlt m (by omega) Ct
     let Zt := Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np)
     ∀ (d : Pr.PhysData) {p : ℝ} (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
@@ -379,7 +379,7 @@ theorem isProbDist_towerLawM_and_eq_physAdaptLawM (F : SingleShotCSSFamily κ ι
       Pr.menuRho alt (ttMagic hBd Ct Np) (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np)
         (fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k) =
       Pr.suppliedRho (ttSupplied hBd Ct Np) (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np) :=
-    fun f => F.menuRho_ttAlt_eq_suppliedRho s hs S₀ βt W m B hNp hB inp Ct
+    fun f => F.menuRho_ttAlt_eq_suppliedRho s hs S₀ βt eT W m B hNp hB inp Ct
       (ttRule hBd Ct (ttHist f))
   have hσ := fun f => isDensity_ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np
   -- The tower of gate slot `k` is chosen from the frames of the steps before `k`.

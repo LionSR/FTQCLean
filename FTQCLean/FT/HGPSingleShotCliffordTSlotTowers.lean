@@ -61,15 +61,16 @@ quality** (Gottesman `arXiv:1310.2984v3`, Theorem 1, lines 139–154, for logica
 circuits, with the `π/8` gate teleported through `(I ⊗ T)|Φ⟩` and its correction through
 `(I ⊗ S^b)|Φ⟩`, §6, lines 441–449, line 573 and line 580).
 
-In words: there are a stagger period `s`, a threshold `pT > 0` and, for every exponent `βt` and
-every `ε > 0`, constants and for every large `W` a code member `m` and a block count `B ≥ 4` with at
-least `W` logical qubits, at most `η / R · W` physical qubits of data and `O(log² W)` qubits per
-block, such that for every `Np > 0` with `2 Np + 2 ≤ B`, input pattern `inp` and Clifford+T circuit
-`Ct` on the `2 Np` data blocks with `16 · length Ct + 2 + Np ≤ W ^ βt`, the protocol
-`Pr = ctTeleProtocol` of `Ct` and the alternate preparations `alt = ttAlt` have the structural
-properties and the guarantees of `exists_protocol_of_cliffordTCircuit_of_towerMenu`, and the
-following holds for every family `ZT` of towers, `ZT q` a tower of the encoded pair
-`(I ⊗ T_q)|Φ⟩` of the logical qubit `q`, with outputs `outsT q`, such that
+In words: there are a stagger period `s`, a threshold `pT > 0` and, for every exponent `βt`, every
+exponent `eT ≥ 13` of the tower budget and every `ε > 0`, constants and for every large `W` a code
+member `m` and a block count `B ≥ 4` with at least `W` logical qubits, at most `η / R · W` physical
+qubits of data and `O(log² W)` qubits per block, such that for every `Np > 0` with `2 Np + 2 ≤ B`,
+input pattern `inp` and Clifford+T circuit `Ct` on the `2 Np` data blocks with
+`16 · length Ct + 2 + Np ≤ W ^ βt`, the protocol `Pr = ctTeleProtocol` of `Ct` and the alternate
+preparations `alt = ttAlt` have the structural properties and the guarantees of
+`exists_protocol_of_cliffordTCircuit_of_towerMenu`, and the following holds for every family `ZT` of
+towers, `ZT q` a tower of the encoded pair `(I ⊗ T_q)|Φ⟩` of the logical qubit `q`, with outputs
+`outsT q`, such that
 
 * every `ZT q` has the quality (`PairTower.Quality`) modulo `magicSp` of `q`, with a failure event
   `failT q`, threshold `θ`, constant `40` and failure bound `φ`: outside the failure event its
@@ -91,22 +92,23 @@ is the number of `T` gates. Every family of towers with a tracking rule has outp
 the state its rule prepares: the ideal delivered outputs `OutCirc.idealDelivered`.
 
 **Scope restriction (conditional on the ancilla factory):** the towers of the encoded `T` pairs,
-their quality and their delivered outputs are hypotheses. They are the black box of the source:
-an ancilla made by a fault-tolerant simulation in a concatenated code and decoded level by level,
-with a small probability of complete failure plus local stochastic noise (§6, lines 449 and 507;
-§7, line 573), which the source takes from the literature and not as a hypothesis of its
-Theorem 1. The unconditional statements are its instances, such as
-`exists_protocol_of_cliffordTCircuit_of_compositeLaw` with the towers `magicPT`. This is not
-Theorem 1 of the source. The restrictions of `FTQCLean/FT/HGPSingleShotCliffordTComposite.lean`
-and `FTQCLean/FT/HGPSingleShotCliffordTTower.lean` other than those of the towers `magicPT` apply:
-all menu towers run, both candidate towers of every gate slot are on the noise, the choices take
-no time, and the adversary never sees the quantum state. The resource bounds of the towers `ZT q`
-are not stated. Documented in `docs/paper-gaps/gottesman_unencoding.tex`. The proof is
+their quality and their delivered outputs are hypotheses. They are the black box of the source: an
+ancilla made by a fault-tolerant simulation in a concatenated code and decoded level by level, with
+a small probability of complete failure plus local stochastic noise (§6, lines 449 and 507; §7, line
+573), which the source takes from the literature and not as a hypothesis of its Theorem 1. The
+unconditional statements are its instances, such as
+`exists_protocol_of_cliffordTCircuit_of_compositeLaw` with the towers `magicPT`. This is not Theorem
+1 of the source. The restrictions of `FTQCLean/FT/HGPSingleShotCliffordTComposite.lean` and
+`FTQCLean/FT/HGPSingleShotCliffordTTower.lean` other than those of the towers `magicPT` apply: all
+menu towers run, both candidate towers of every gate slot are on the noise, the choices take no
+time, and the adversary never sees the quantum state. For every family whose towers fit the tower
+budget `towerBudget eT`, the menu satisfies `MenuGuarantee`. Documented in
+`docs/paper-gaps/gottesman_unencoding.tex`. The proof is
 `exists_protocol_of_cliffordTCircuit_of_towerMenu` with the supply `CSSProtocol.menuSupply_tSlotPT`
 and `isProbDist_towerLawM_and_eq_physAdaptLawM`. -/
 theorem exists_protocol_of_cliffordTCircuit_of_slotTowers (F : SingleShotCSSFamily κ ι D R)
     {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt eT : ℕ, 13 ≤ eT → ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
@@ -115,7 +117,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers (F : SingleShotCSSFami
           (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Ct.length + 2 + Np ≤ W ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Ct
+          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B hNp hB inp Ct
           let alt := F.ttAlt m (by omega) Ct
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ k, (alt k).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -123,13 +125,19 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers (F : SingleShotCSSFami
             x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB (ttPairs (by omega) Ct))
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (ttPairs (by omega) Ct).length) x.2 = 1) ∧
-          Pr.Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ 13)
-            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
+          Pr.Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ eT)
+            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
           (∀ c : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Ct c).Guarantee
-              (η / R * W) (C * (Nat.log 2 W + 1) ^ 13)
-              (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT
+            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B hNp hB inp Ct
+              c).Guarantee
+              (η / R * W) (C * (Nat.log 2 W + 1) ^ eT)
+              (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT) (2 * D) (2 * (D + D + D - 1) + 2) pT
               ε) ∧
+          (∀ ZT : cssLogPiv (hgpEngineCode (F.H m)) → PairTower Unit (Qb (κ m) (ι m)),
+            (∀ q, Fintype.card (ZT q).out.circ.Q + Fintype.card (ZT q).out.circ.Loc ≤
+              towerBudget eT (Fintype.card (Qb (κ m) (ι m))) βt W) →
+            Pr.MenuGuarantee alt (Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np))
+              (C * (Nat.log 2 W + 1) ^ eT) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT)) ∧
           ∀ (ZT : cssLogPiv (hgpEngineCode (F.H m)) → PairTower Unit (Qb (κ m) (ι m)))
             (outsT : ∀ q, ((ZT q).out.circ.Loc → Symp (ZT q).out.circ.Q F2) →
               ((ZT q).out.circ.Loc → F2) → Matrix (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m) → F2)
@@ -181,15 +189,25 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers (F : SingleShotCSSFami
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤
               ε + tCount Ct * φ p := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_protocol_of_cliffordTCircuit_of_towerMenu hη
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt ε hε
-  refine ⟨C, C', K₀, max W₀ 1, fun W hW => ?_⟩
+  refine ⟨s, hs, pT, hpT, fun βt eT heT ε hε => ?_⟩
+  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt eT heT ε hε
+  refine ⟨C + budgetConst eT K₀ βt, C' + 2 * (budgetConst eT K₀ βt : ℝ), K₀, max W₀ 1,
+    fun W hW => ?_⟩
   have hW1 : 1 ≤ W := le_of_max_le_right hW
   obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W (le_of_max_le_left hW)
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩
   intro Pr alt
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := h3 Np hNp hB inp Ct hbud
-  refine ⟨h1, h2, h3, h4, h5, h6, h7,
+  have hC : C * (Nat.log 2 W + 1) ^ eT ≤ (C + budgetConst eT K₀ βt) * (Nat.log 2 W + 1) ^ eT :=
+    Nat.mul_le_mul_right _ (Nat.le_add_right _ _)
+  have hC' : C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT ≤
+      (C' + 2 * (budgetConst eT K₀ βt : ℝ)) * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT := by
+    gcongr
+    exact le_add_of_nonneg_right (by positivity)
+  refine ⟨h1, h2, h3, h4, h5, h6.mono le_rfl hC hC', fun c => (h7 c).mono le_rfl hC hC',
+    fun ZT hZT => Pr.menuGuarantee_tSlotPT alt _ _ rfl rfl heT
+      (le_telePeriod_mul (Nat.succ_pos _)) (Nat.succ_pos _) hN hW1 hZT (Nat.le_add_left _ _)
+      h6.card_loc_le le_rfl,
     fun ZT outsT failT _ θ φ hZT hE hdel p hp hθ d w hw κN hκ0 hκ1 hκT => ?_⟩
   -- the rate is nonnegative: a read-out location of the first block
   have hQ : 0 < Fintype.card (Qb (κ m) (ι m)) := by
@@ -197,7 +215,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers (F : SingleShotCSSFami
     exact Nat.pos_of_ne_zero fun h0 => by rw [h0, mul_zero] at this; omega
   obtain ⟨q₀⟩ := Fintype.card_pos_iff.1 hQ
   have hp0 : 0 ≤ p := hw.rate_nonneg (Sum.inl (Sum.inr (0, (⟨0, by omega⟩, q₀))))
-  obtain ⟨hP, κP, hκP0, hκP1, heq⟩ := F.isProbDist_towerLawM_and_eq_physAdaptLawM s hs _ βt W m
+  obtain ⟨hP, κP, hκP0, hκP1, heq⟩ := F.isProbDist_towerLawM_and_eq_physAdaptLawM s hs _ βt eT W m
     B hNp hB inp Ct ZT outsT hdel d w hw κN hκ0 hκ1 hκT
   refine ⟨hP, ?_⟩
   rw [heq]
@@ -258,7 +276,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw (F : SingleShotCSSFa
           (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Ct.length + 2 + Np ≤ W ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Ct
+          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp Ct
           let alt := F.ttAlt m (by omega) Ct
           let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Ct Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
@@ -270,7 +288,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw (F : SingleShotCSSFa
           Pr.Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ 13)
             (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
           (∀ c : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Ct c).Guarantee
+            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp Ct
+              c).Guarantee
               (η / R * W) (C * (Nat.log 2 W + 1) ^ 13)
               (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT
               ε) ∧
@@ -320,25 +339,15 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw (F : SingleShotCSSFa
   refine ⟨s, hs, min pT Steane.pairThreshold, lt_min hpT
     ((injSteaneThreshold_pos one_pos 0).trans_le (min_le_left _ _)),
     fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt ε hε
-  refine ⟨C + (towerConst K₀ βt + 6), C' + 2 * (towerConst K₀ βt + 6 : ℕ), K₀, max W₀ 1,
-    fun W hW => ?_⟩
-  have hW1 : 1 ≤ W := le_of_max_le_right hW
-  obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W (le_of_max_le_left hW)
+  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt 13 le_rfl ε hε
+  refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
+  obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W hW
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩
   intro Pr alt Zt
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := h3 Np hNp hB inp Ct hbud
-  have hC : C * (Nat.log 2 W + 1) ^ 13 ≤ (C + (towerConst K₀ βt + 6)) * (Nat.log 2 W + 1) ^ 13 :=
-    Nat.mul_le_mul_right _ (Nat.le_add_right _ _)
-  have hC' : C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13 ≤
-      (C' + 2 * (towerConst K₀ βt + 6 : ℕ)) * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13 := by
-    gcongr
-    exact le_add_of_nonneg_right (by positivity)
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, hM, h8⟩ := h3 Np hNp hB inp Ct hbud
   have hle := min_le_left pT Steane.pairThreshold
-  exact ⟨h1, h2, h3, h4, h5, (h6.mono le_rfl hC hC').of_le hle,
-    fun c => ((h7 c).mono le_rfl hC hC').of_le hle,
-    Pr.menuGuarantee_tSlotPT alt _ _ rfl hN hW1 le_rfl
-      (fun q => card_magicPT_le_towerConst _ q hN) (Nat.le_add_left _ _) h6.card_loc_le le_rfl,
+  exact ⟨h1, h2, h3, h4, h5, h6.of_le hle, fun c => (h7 c).of_le hle,
+    hM Pr.magicTowers fun q => card_magicPT_le_towerBudget _ q βt W le_rfl,
     fun p hp => h8 Pr.magicTowers Pr.magicOuts (fun q => magicFail _ q Pr.level) _ _
       Pr.quality_magicTowers
       (fun q o _ hx0 hx => (Pr.quality_magicTowers q).enumerator_bad_le o hx0 hx)

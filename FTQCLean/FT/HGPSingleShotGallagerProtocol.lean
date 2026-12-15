@@ -83,7 +83,7 @@ prepared by a tower `magicPT` from a raw state `T|+⟩` supplied without error, 
 pairs by towers chosen on the branch, the noise law living on both candidate towers of every gate
 slot; the bound adds `n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + 44 p)` for `n_T` `T` gates, a term of
 order `p` per `T` gate that is not made smaller than `ε`, and the towers of the menu carry the
-counts `MenuGuarantee` of qubits and locations but no time window in the protocol. The compared law
+guarantees `MenuGuarantee` of qubits, locations and the clock of the protocol. The compared law
 is the intermediate law `physAdaptLawIn`, `physAdaptLawG` or `physAdaptLawM` of the engine on the
 supplied states and the residual errors of the towers, not the law of a composite physical circuit,
 and classical choices take no time step; the faults are Pauli faults of a local stochastic
@@ -206,7 +206,7 @@ theorem gallager_exists_protocol_of_cliffordCircuit_of_card
         ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Cl.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB inp Cl
+          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB inp Cl
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
@@ -277,7 +277,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
           (Ct : List (CTStep (2 * Npd) (cssLogPiv (hgpEngineCode (F.H m)))))
           (hNp : 0 < Npd + tCount Ct) (hB : 2 * (Npd + tCount Ct) + 2 ≤ B),
           16 * (ctCliff q₀ Ct).length + 2 + (Npd + tCount Ct) ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB
             (ctInp inp) (ctCliffPairs q₀ Ct)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -353,7 +353,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
         ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Ct.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB inp Ct
+          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB inp Ct
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
@@ -429,7 +429,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
         ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Ct.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB inp Ct
+          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB inp Ct
           let alt := F.ttAlt m (by omega) Ct
           let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Ct Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
@@ -442,7 +442,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
             (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
             (2 * r) (2 * (r + r + r - 1) + 2) pT ε ∧
           (∀ b : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB inp Ct
+            (F.ctBranchProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB inp Ct
               b).Guarantee
               (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
               (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
@@ -526,7 +526,7 @@ theorem lift_exists_protocol_of_cliffordCircuit_of_card
         ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Cl.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp
+          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp
             hB inp Cl
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -599,7 +599,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
           (Ct : List (CTStep (2 * Npd) (cssLogPiv (hgpEngineCode (F.H m)))))
           (hNp : 0 < Npd + tCount Ct) (hB : 2 * (Npd + tCount Ct) + 2 ≤ B),
           16 * (ctCliff q₀ Ct).length + 2 + (Npd + tCount Ct) ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB
             (ctInp inp) (ctCliffPairs q₀ Ct)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -676,7 +676,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
         ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Ct.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp hB inp Ct
+          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB inp Ct
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
@@ -753,7 +753,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
         ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Ct.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp hB inp Ct
+          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB inp Ct
           let alt := F.ttAlt m (by omega) Ct
           let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Ct Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
@@ -766,7 +766,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
             (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
             (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε ∧
           (∀ b : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp hB inp Ct
+            (F.ctBranchProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB inp Ct
               b).Guarantee
               (η / (1 / 5) * k)
               (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
@@ -844,7 +844,7 @@ theorem gallager_exists_protocol_of_cliffordCircuit_of_exactCard
           (inp bas : Fin 1 × Fin k → Bool) (Cl : List (CliffStep 1 (Fin k))),
           16 * (Cl.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (cliffBases inp bas Cl).map (CliffStep.emb e)
-          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB
             (fun _ _ => false) Cc
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -915,7 +915,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
           ∀ (hNp : 0 < Npd + tCount Cc) (hB : 2 * (Npd + tCount Cc) + 2 ≤ B),
           16 * (ctCliff q₀ Cc).length + 2 + (Npd + tCount Cc) ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB
             (ctInp (Npd := Npd) fun _ _ => false) (ctCliffPairs q₀ Cc)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -993,7 +993,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
           (inp bas : Fin 1 × Fin k → Bool) (Ct : List (CTStep 1 (Fin k))),
           16 * (Ct.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
-          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB
+          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB
             (fun _ _ => false) Cc
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -1078,7 +1078,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
           (inp bas : Fin 1 × Fin k → Bool) (Ct : List (CTStep 1 (Fin k))),
           16 * (Ct.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
-          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB
+          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB
             (fun _ _ => false) Cc
           let alt := F.ttAlt m (by omega) Cc
           let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Cc Np)
@@ -1093,7 +1093,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
             (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
             (2 * r) (2 * (r + r + r - 1) + 2) pT ε ∧
           (∀ b : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (r + r + r - 1) + 2) βt W m B hNp hB
+            (F.ctBranchProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB
               (fun _ _ => false) Cc b).Guarantee
               (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
               (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
@@ -1177,7 +1177,7 @@ theorem lift_exists_protocol_of_cliffordCircuit_of_exactCard
           (inp bas : Fin 1 × Fin k → Bool) (Cl : List (CliffStep 1 (Fin k))),
           16 * (Cl.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (cliffBases inp bas Cl).map (CliffStep.emb e)
-          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB
             (fun _ _ => false) Cc
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -1249,7 +1249,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
           ∀ (hNp : 0 < Npd + tCount Cc) (hB : 2 * (Npd + tCount Cc) + 2 ≤ B),
           16 * (ctCliff q₀ Cc).length + 2 + (Npd + tCount Cc) ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB
             (ctInp (Npd := Npd) fun _ _ => false) (ctCliffPairs q₀ Cc)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -1328,7 +1328,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
           (inp bas : Fin 1 × Fin k → Bool) (Ct : List (CTStep 1 (Fin k))),
           16 * (Ct.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
-          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp hB
+          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB
             (fun _ _ => false) Cc
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -1414,7 +1414,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
           (inp bas : Fin 1 × Fin k → Bool) (Ct : List (CTStep 1 (Fin k))),
           16 * (Ct.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
-          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp hB
+          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB
             (fun _ _ => false) Cc
           let alt := F.ttAlt m (by omega) Cc
           let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Cc Np)
@@ -1429,7 +1429,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
             (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
             (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε ∧
           (∀ b : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt W m B hNp hB
+            (F.ctBranchProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB
               (fun _ _ => false) Cc b).Guarantee
               (η / (1 / 5) * k)
               (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)

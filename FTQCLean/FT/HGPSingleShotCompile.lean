@@ -1152,11 +1152,11 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
 schedule, links, gates and initial pairs compiled from the steps `LogicalCnot.steps` of the
 circuit. -/
 noncomputable def cnotProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
-    (S₀ βt W m B : ℕ) {K : Type} [Fintype K] [DecidableEq K]
+    (S₀ βt eT W m B : ℕ) {K : Type} [Fintype K] [DecidableEq K]
     (LB : (hgpEngineCode (F.H m)).LogicalBasis K) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → K → Bool) (C : List (LogicalCnot (2 * Np) K)) :
     CSSProtocol (F.H m) B (2 * ((C.flatMap LogicalCnot.steps).length + 1)) Np :=
-  F.protocol s hs S₀ βt W m B _ Np (CnotCompile.tele hB hNp (C.flatMap LogicalCnot.steps))
+  F.protocol s hs S₀ βt eT W m B _ Np (CnotCompile.tele hB hNp (C.flatMap LogicalCnot.steps))
     (CnotCompile.link hB (C.flatMap LogicalCnot.steps))
     (CnotCompile.link_ne hB (C.flatMap LogicalCnot.steps))
     (CnotCompile.gate LB (C.flatMap LogicalCnot.steps))
@@ -1188,30 +1188,30 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
           IsWellScheduled (CnotCompile.tele hB hNp (Cc.flatMap LogicalCnot.steps))
             (CnotCompile.link hB (Cc.flatMap LogicalCnot.steps)) (CnotCompile.initL hB)
             (CnotCompile.initR hB) ∧
-          (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).InitSynFree ∧
-          Nonempty (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp
+          (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B LB hNp hB inp Cc).InitSynFree ∧
+          Nonempty (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B LB hNp hB inp
             Cc).PhysData ∧
-          (∀ x ∈ CnotCompile.finData hB (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B
+          (∀ x ∈ CnotCompile.finData hB (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B
               LB hNp hB inp Cc).rounds,
             x.1 = Fin.last _ ∧ schedOcc (CnotCompile.tele hB hNp (Cc.flatMap LogicalCnot.steps))
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * ((Cc.flatMap LogicalCnot.steps).length + 1)) x.2 = 1) ∧
-          (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).PhysGuarantee
+          (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B LB hNp hB inp Cc).PhysGuarantee
             (η / R * W) (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13)
             (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
           ∀ fb : Fin B → Bool, pushforward (CnotCompile.readPairFin hB LB
-              (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).rounds)
+              (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B LB hNp hB inp Cc).rounds)
             (pushforward (fun y : Fin B → LogX (F.H m) × LogZ (F.H m) =>
                 fun x : CnotCompile.finData hB (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt
-                  W m B LB hNp hB inp Cc).rounds => y x.val.2)
+                  13 W m B LB hNp hB inp Cc).rounds => y x.val.2)
               fun y => ‖LogicalCSS.mixedAmp (logPair (F.H m)) fb (LogicalCSS.permVec
-                ((F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp
+                ((F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B LB hNp hB inp
                   Cc).chain.logicalCirc false
                   (fun j => logMe (CnotCompile.gate LB (Cc.flatMap LogicalCnot.steps) j))
                   (2 * ((Cc.flatMap LogicalCnot.steps).length + 1)))
                 (LogicalCSS.cssVec (initReadSpace (logRead (F.H m))
-                  (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).init₁
-                  (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).init₂
+                  (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B LB hNp hB inp Cc).init₁
+                  (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B LB hNp hB inp Cc).init₂
                   (CnotCompile.initCode LB inp)))) y‖ ^ 2) =
             cnotLaw inp (fun i => fb (CnotCompile.dataBlock hB i)) Cc := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_protocol_phys hη
@@ -1250,7 +1250,7 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
     hd, CnotCompile.finData_occ hB hNp _ _, g, fun fb => ?_⟩
   rw [CnotCompile.pushforward_readPairFin]
   refine (CnotCompile.pushforward_readPairData_born hB hNp LB _
-    (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B LB hNp hB inp Cc).chain rfl rfl
+    (F.cnotProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B LB hNp hB inp Cc).chain rfl rfl
     inp fb).trans ?_
   rw [stepCirc_flatMap_steps]
   rfl

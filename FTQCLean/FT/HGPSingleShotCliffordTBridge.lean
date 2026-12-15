@@ -97,15 +97,15 @@ Section 6, lines 441–449): when the circuit `g k` of step `k` consists of Hada
 CNOT gates, the encoded ancilla of gate `k` of `pairsProtocol` is the encoding `cssPairInRho` of
 the vectorization state of the matrix of `g k`. -/
 theorem prep_castAdd_pairsProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
-    (S₀ βt W m B : ℕ) {Np : ℕ} (hB : 2 * Np + 2 ≤ B)
+    (S₀ βt eT W m B : ℕ) {Np : ℕ} (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (P : List (OutPair (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
     (g : Fin (2 * P.length) → CliffordCircuit (cssLogPiv (hgpEngineCode (F.H m))))
     (hg : ∀ k, (g k).length ≤ 1) (k : Fin (2 * P.length))
     (hgk : ∀ x ∈ g k, (EncGate.ofCliff? x).isSome) :
-    ((F.pairsProtocol s hs S₀ βt W m B hB inp P g hg).prep (Fin.castAdd Np k)).ρ =
+    ((F.pairsProtocol s hs S₀ βt eT W m B hB inp P g hg).prep (Fin.castAdd Np k)).ρ =
       cssPairInRho (hgpEngineCode (F.H m)) (teleState (CliffordCircuit.toMatrix (g k))) := by
-  have hprep : (F.pairsProtocol s hs S₀ βt W m B hB inp P g hg).prep = CSSProtocol.cliffPrep
+  have hprep : (F.pairsProtocol s hs S₀ βt eT W m B hB inp P g hg).prep = CSSProtocol.cliffPrep
       (fun k => EncGate.encOfCirc (g k)) (fun k => F.hgs_of_length_le_one m (hg k))
       (initCode inp) := rfl
   have hρ : (PairPrep.ofGates (EncGate.encOfCirc (g k)) (F.hgs_of_length_le_one m (hg k))).ρ =
@@ -119,14 +119,14 @@ theorem prep_castAdd_pairsProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
 circuit `outPairGate (ttPairs Ct) k` of the compiled pairs (the empty circuit at the `T` and the
 correction pairs). -/
 theorem prep_castAdd_ctTeleProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
-    (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
+    (S₀ βt eT W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
     (k : Fin (2 * (ttPairs (by omega) Ct).length)) :
-    ((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).prep (Fin.castAdd Np k)).ρ =
+    ((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).prep (Fin.castAdd Np k)).ρ =
       cssPairInRho (hgpEngineCode (F.H m))
         (teleState (CliffordCircuit.toMatrix (outPairGate (ttPairs (by omega) Ct) k))) :=
-  F.prep_castAdd_pairsProtocol s hs S₀ βt W m B hB inp _ _ _ k
+  F.prep_castAdd_pairsProtocol s hs S₀ βt eT W m B hB inp _ _ _ k
     ((isEncPairs_ttPairs _ Ct).gate_outPairGate k).2
 
 set_option synthInstance.maxSize 4096 in
@@ -146,7 +146,7 @@ frames `frameOut` read `f` under `logReadEquiv` and the data blocks of the logic
 frame maps `ttFrame c Ct k`, read `y`. By `CliffordWord.frameOut_logChain_even`, the logical frame
 of an even step is the frame map of the step applied to its Bell outcome. -/
 theorem pushforward_frames_readFin_ctTeleProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
-    (hs : 0 < s) (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
+    (hs : 0 < s) (S₀ βt eT W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))) (c : ℕ → Bool)
     (ρ : Fin (2 * (ttPairs (by omega) Ct).length + Np) →
@@ -154,22 +154,22 @@ theorem pushforward_frames_readFin_ctTeleProtocol (F : SingleShotCSSFamily κ ι
     (hρg : ∀ k, ρ (Fin.castAdd Np k) =
       cssPairInRho (hgpEngineCode (F.H m)) (teleState (ttMat c Ct k)))
     (hρin : ∀ j, ρ (Fin.natAdd _ j) =
-      ((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).prep (Fin.natAdd _ j)).ρ)
-    (d : (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).PhysData) (fb : Fin B → Bool)
+      ((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).prep (Fin.natAdd _ j)).ρ)
+    (d : (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).PhysData) (fb : Fin B → Bool)
     (f : Fin (2 * (ttPairs (by omega) Ct).length) → LogX (F.H m) × LogZ (F.H m))
     (y : Fin (2 * Np) →
       (cssLogPiv (hgpEngineCode (F.H m)) → F2) × (cssLogPiv (hgpEngineCode (F.H m)) → F2)) :
     pushforward (Prod.map id
-        (readFin hB (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).rounds))
+        (readFin hB (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).rounds))
       (ppPush (sigmaTensor ρ) fun x z =>
-        ((fun k => ((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).physSpec
+        ((fun k => ((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).physSpec
             (CnotCompile.injective_init hB) d).pairFrameOut
             (fun k => cssCliffFrame (hgpEngineCode (F.H m)) (EncGate.encOfCirc (ttCirc c Ct k)))
             ((logRead (F.H m)).prod (logReadZ (F.H m))) (bitPairVec x z) k),
           fun m' : CnotCompile.finData hB
-              (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).rounds =>
+              (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).rounds =>
             LogicalCSS.selPair (fb m'.val.2)
-              (((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).physSpec
+              (((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).physSpec
                 (CnotCompile.injective_init hB) d).pairLogicalOut
                 (fun k => cssCliffFrame (hgpEngineCode (F.H m))
                   (EncGate.encOfCirc (ttCirc c Ct k)))
@@ -185,17 +185,17 @@ theorem pushforward_frames_readFin_ctTeleProtocol (F : SingleShotCSSFamily κ ι
             ppCoef (teleState (ttMat c Ct k)) (u k).1 (u k).2) *
           if (fun k => logReadEquiv (F.H m)
                 ((logChain (ttPairs (by omega) Ct)
-                    (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).chain).frameOut linkSymp
+                    (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).chain).frameOut linkSymp
                   (fun k => ttFrame c Ct k) (blkOf (bpt x z)) u k)) = f ∧
               (fun i => readOut (fun i => fb (regEmb hB i))
                 ((logChain (ttPairs (by omega) Ct)
-                    (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).chain).blockRun linkSymp
+                    (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).chain).blockRun linkSymp
                   (blkOf (bpt x z)) (fun k G => pairPt (ttFrame c Ct k) (u k) +
                     ttFrame c Ct k (G ((logChain (ttPairs (by omega) Ct)
-                      (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).chain).gate k).data))
+                      (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).chain).gate k).data))
                   (2 * (ttPairs (by omega) Ct).length)) (Fin.castAdd 2 i)) = y
           then 1 else 0).re := by
-  have hprep : (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).prep = CSSProtocol.cliffPrep
+  have hprep : (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).prep = CSSProtocol.cliffPrep
       (fun k => EncGate.encOfCirc (outPairGate (ttPairs (by omega) Ct) k))
       (F.hgs_ttPairs m _ Ct) (initCode inp) := rfl
   have hin : ∀ j, ρ (Fin.natAdd _ j) =
@@ -215,14 +215,14 @@ theorem pushforward_frames_readFin_ctTeleProtocol (F : SingleShotCSSFamily κ ι
         ppCoef (teleState (ttMat c Ct k)) (u k).1 (u k).2) *
       if (fun k => logReadEquiv (F.H m)
             ((logChain (ttPairs (by omega) Ct)
-                (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).chain).frameOut linkSymp
+                (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).chain).frameOut linkSymp
               (fun k => ttFrame c Ct k) P0 u k)) = f ∧
           (fun i => readOut (fun i => fb (regEmb hB i))
             ((logChain (ttPairs (by omega) Ct)
-                (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).chain).blockRun linkSymp
+                (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).chain).blockRun linkSymp
               P0 (fun k G => pairPt (ttFrame c Ct k) (u k) +
                 ttFrame c Ct k (G ((logChain (ttPairs (by omega) Ct)
-                  (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).chain).gate k).data))
+                  (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).chain).gate k).data))
               (2 * (ttPairs (by omega) Ct).length)) (Fin.castAdd 2 i)) = y
       then 1 else 0).symm
 

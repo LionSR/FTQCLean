@@ -145,7 +145,7 @@ theorem exists_protocol_of_cliffordCircuit_of_exactCard_overhead
           (inp bas : Fin 1 × Fin k → Bool) (Cl : List (CliffStep 1 (Fin k))),
           16 * (Cl.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (cliffBases inp bas Cl).map (CliffStep.emb e)
-          let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
             (fun _ _ => false) Cc
           Pr.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ 13)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
@@ -191,12 +191,12 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard_overhead
           (inp bas : Fin 1 × Fin k → Bool) (Ct : List (CTStep 1 (Fin k))),
           16 * (Ct.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
-          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
             (fun _ _ => false) Cc
           let alt := F.ttAlt m (by omega) Cc
           let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Cc Np)
           (∀ P ∈ insert Pr
-            (Set.range (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+            (Set.range (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
               (fun _ _ => false) Cc)),
             P.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ 13)
               (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT

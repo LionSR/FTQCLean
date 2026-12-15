@@ -22,17 +22,20 @@ of `s` at a time, each slot taking `S₀` steps (`SingleShotSpace.ancTimeline`).
 is `P` rounds, `P S₀ s` time steps. The protocol has `Nt + 1` protocol steps:
 
 * in protocol step `k < Nt` the Steane tower of the ancilla pair of gate `k` runs, its locations
-  one per time step in the order of the circuit (`SingleShotSpace.towerLayout`), all its qubits
-  alive during the window `[k P s S₀, k P s S₀ + L - 1]` (`SingleShotSpace.towerTimeline`), where
-  `L` bounds the number of locations of a tower; the windows are pairwise disjoint once
-  `L ≤ P s S₀` (`SingleShotSpace.pairwise_towerWindow`), and the timeline serves the layout
-  (`SingleShotSpace.towerLayout_serves`);
+  one per time step in the order of the circuit from the start time `k P s S₀`
+  (`SingleShotSpace.windowLayout`), all its qubits alive during the window
+  `[k P s S₀, k P s S₀ + L - 1]` (`SingleShotSpace.windowTimeline`), where `L` bounds the number
+  of locations of a tower; the windows are pairwise disjoint once `L ≤ P s S₀`
+  (`SingleShotSpace.pairwise_towerWindow`), and the timeline serves the layout whenever the
+  windows of a family of towers are pairwise disjoint (`SingleShotSpace.windowLayout_serves`);
 * gate `k` of the chain occupies protocol step `k + 1`: its pair is injected at the start of that
   step, after the tower has finished. Protocol step `0` is a prelude of memory rounds during which
   the first tower runs.
 
-The period `P = ⌊L / (s S₀)⌋ + 4` (`SingleShotSpace.telePeriod`) is long enough for a tower to
-run during one step (`SingleShotSpace.le_telePeriod_mul`) and at least `4`, as a chain needs
+The period `P = telePeriod L' (s S₀) = ⌊L' / (s S₀)⌋ + 4` (`SingleShotSpace.telePeriod`) is long
+enough for `L'` time steps (`SingleShotSpace.le_telePeriod_mul`); the protocol takes `L' = 2 L`,
+room for two towers per step, as a slot of a Clifford+T circuit with two candidate towers needs
+(Gottesman, lines 597 and 655 of the source); the period is at least `4`, as a chain needs
 (`TeleChain.four_le_period`). The data blocks wait through the tower's run under single-shot
 rounds; these rounds are rounds of the chain, so the failure bound of the engine, which counts
 all `T` rounds, covers them.
@@ -51,13 +54,15 @@ towers. With `Tr = P (Nt + 1)` rounds and towers of at most `L` locations
 and every qubit dies by the time step `(Nt + 1) P s S₀` (`SingleShotSpace.death_teleTimeline_le`).
 
 At the parameters of the capstone, with `N ≤ K₀ (⌊log₂ W⌋ + 1)²` and towers at level
-`towerLevel βt W`, the tower size is at most `L = (4 N + 4 N²) (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ 9 ≤
-c (⌊log₂ W⌋ + 1) ^ 13` with `c = 8 (K₀ + 1)² (4 (βt + 1)) ^ 9`
-(`SingleShotSpace.towerTime_le`), so
-(`SingleShotCSSFamily.staggered_overhead_tele_css_count`):
+`towerLevel βt W`, the towers are measured against the *tower budget* of exponent `e ≥ 13`,
+`L = towerBudget e N βt W = 16 (N + 1)² (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ (e - 4)`, which bounds the
+qubits and locations of a Steane tower once `e ≥ 13` (`SingleShotSpace.card_lev_le_towerBudget`)
+and is at most `c (⌊log₂ W⌋ + 1) ^ e` with `c = budgetConst e K₀ βt = 16 (K₀ + 1)² (4 (βt + 1))
+^ (e - 4)` (`SingleShotSpace.towerBudget_le`). A larger exponent leaves room for larger towers.
+With `P = telePeriod (2 L) (s S₀)` (`SingleShotCSSFamily.staggered_overhead_tele_css_count`):
 
-* time per logical gate: `P s S₀ ≤ (c + 4 s S₀) (⌊log₂ W⌋ + 1) ^ 13`;
-* locations: `#locations ≤ (Nt + 1) ((4 c + 16 s S₀ + 1) η / R + c) W (⌊log₂ W⌋ + 1) ^ 13`,
+* time per logical gate: `P s S₀ ≤ (2 c + 4 s S₀) (⌊log₂ W⌋ + 1) ^ e`;
+* locations: `#locations ≤ (Nt + 1) ((8 c + 16 s S₀ + 1) η / R + c) W (⌊log₂ W⌋ + 1) ^ e`,
   i.e. `O(W polylog W)` per logical gate, the `W` logical qubits all being corrected in every
   round;
 * the space bound `η / R · W` holds with the constructed tower windows, no window hypothesis
@@ -77,16 +82,17 @@ explicit bounds of the shape of the source's claim, not the source's `O(·)` exp
 
 ## Main definitions
 
-* `SingleShotSpace.ProtocolLoc`, `SingleShotSpace.towerTimeline`, `SingleShotSpace.towerLayout`,
-  `SingleShotSpace.teleTimeline`, `SingleShotSpace.telePeriod`, `SingleShotSpace.towerTime`,
-  `SingleShotSpace.towerConst`.
+* `SingleShotSpace.ProtocolLoc`, `SingleShotSpace.windowTimeline`, `SingleShotSpace.windowLayout`,
+  `SingleShotSpace.teleTimeline`, `SingleShotSpace.telePeriod`, `SingleShotSpace.towerBudget`,
+  `SingleShotSpace.budgetConst`.
 
 ## Main statements
 
 * `SingleShotSpace.card_protocolLoc`, `SingleShotSpace.card_protocolLoc_le`.
-* `SingleShotSpace.pairwise_towerWindow`, `SingleShotSpace.towerLayout_serves`,
+* `SingleShotSpace.pairwise_towerWindow`, `SingleShotSpace.windowLayout_serves`,
   `SingleShotSpace.death_teleTimeline_le`, `SingleShotSpace.card_le_width_protocolTimeline`.
-* `SingleShotSpace.card_lev_le_towerTime`, `SingleShotSpace.towerTime_le`.
+* `SingleShotSpace.towerBudget_mono`, `SingleShotSpace.card_lev_le_towerBudget`,
+  `SingleShotSpace.towerBudget_le`.
 * `SingleShotCSSFamily.staggered_overhead_tele_css_count`.
 -/
 
@@ -148,13 +154,14 @@ end Locations
 
 section Towers
 
-/-- **The timeline of tower `k`**: every qubit alive during the window `[k Pt, k Pt + L - 1]`
+/-- **The timeline of a piece alive in one window**: every qubit alive during `[b, b + L - 1]`
 (Gottesman `arXiv:1310.2984v3`, Section 6: the ancilla factories run one after the other). -/
-def towerTimeline (Pt L k : ℕ) (Pq : Type*) : Timeline Pq where
-  birth _ := k * Pt
-  death _ := k * Pt + (L - 1)
+def windowTimeline (b L : ℕ) (Pq : Type*) : Timeline Pq where
+  birth _ := b
+  death _ := b + (L - 1)
 
-/-- **The tower windows are pairwise disjoint** when a window fits in a protocol step. -/
+/-- **The windows `[k Pt, k Pt + L - 1]` are pairwise disjoint** when a window fits in a protocol
+step. -/
 theorem pairwise_towerWindow {Pt L Nt : ℕ} (hPt : 0 < Pt) (hL : L ≤ Pt) :
     Pairwise fun k l : Fin Nt =>
       (k : ℕ) * Pt + (L - 1) < l * Pt ∨ (l : ℕ) * Pt + (L - 1) < k * Pt := by
@@ -169,38 +176,45 @@ theorem pairwise_towerWindow {Pt L Nt : ℕ} (hPt : 0 < Pt) (hL : L ≤ Pt) :
 
 variable {Out : Type} {Nt : ℕ}
 
-/-- **The sequential schedule of the towers**: location `j` of tower `k` acts on the qubits of its
-operation at the time step `k Pt + i`, `i` the position of `j` in the time order of the tower. -/
-def towerLayout (Pt : ℕ) (X : Fin Nt → Circ Out) :
+/-- **The sequential schedule of towers from given start times**: location `j` of tower `k` acts
+on the qubits of its operation at the time step `st k + i`, `i` the position of `j` in the time
+order of the tower. -/
+def windowLayout {ι : Type*} (st : ι → ℕ) (X : ι → Circ Out) :
     CircuitLayout (Σ k, (X k).Loc) (Σ k, (X k).Q) where
   qubits l := ((X l.1).frag.op l.2).support.map (Function.Embedding.sigmaMk l.1)
-  time l := l.1 * Pt + (X l.1).frag.order.idxOf l.2
+  time l := st l.1 + (X l.1).frag.order.idxOf l.2
 
-/-- **The tower timelines serve the sequential schedule** of the towers when every tower has at
-most `L ≤ Pt` locations: every location acts on qubits alive at its time step, and no two
-locations share a time step. -/
-theorem towerLayout_serves {Pt L : ℕ} (X : Fin Nt → Circ Out)
-    (hL : ∀ k, Fintype.card (X k).Loc ≤ L) (hLP : L ≤ Pt) :
-    (Timeline.sigma fun k : Fin Nt => towerTimeline Pt L k (X k).Q).Serves (towerLayout Pt X) where
+/-- **Window timelines serve the sequential schedule** when every tower has at most `L`
+locations and the windows `[st k, st k + L - 1]` of distinct towers are disjoint: every location
+acts on qubits alive at its time step, and no two locations share a time step. -/
+theorem windowLayout_serves {ι : Type*} {L : ℕ} (st : ι → ℕ) (X : ι → Circ Out)
+    (hL : ∀ k, Fintype.card (X k).Loc ≤ L)
+    (hdisj : Pairwise fun k l => st k + (L - 1) < st l ∨ st l + (L - 1) < st k) :
+    (Timeline.sigma fun k => windowTimeline (st k) L (X k).Q).Serves (windowLayout st X) where
   alive := by
     rintro ⟨k, j⟩ q hq
     obtain ⟨q', -, rfl⟩ := Finset.mem_map.1 hq
     have h1 := List.idxOf_lt_length_of_mem ((X k).frag.mem_order j)
     have h2 := (X k).frag.nodup.length_le_card
     have h3 : Fintype.card (X k).frag.Loc ≤ L := hL k
-    simp only [Timeline.sigma, towerTimeline, towerLayout, Function.Embedding.sigmaMk_apply]
+    simp only [Timeline.sigma, windowTimeline, windowLayout, Function.Embedding.sigmaMk_apply]
     omega
   disjoint := by
     rintro ⟨k, j⟩ ⟨k', j'⟩ hne ht
     exfalso
     apply hne
-    have hi : ∀ (k : Fin Nt) (j : (X k).Loc), (X k).frag.order.idxOf j < Pt := fun k j => by
+    have hi : ∀ (k : ι) (j : (X k).Loc), (X k).frag.order.idxOf j < L := fun k j => by
       have h1 := List.idxOf_lt_length_of_mem ((X k).frag.mem_order j)
       have h2 := (X k).frag.nodup.length_le_card
       have h3 : Fintype.card (X k).frag.Loc ≤ L := hL k
       omega
-    obtain ⟨hk, hidx⟩ := eq_of_mul_add_eq (hi k j) (hi k' j') ht
-    obtain rfl : k = k' := Fin.ext hk
+    simp only [windowLayout] at ht
+    have hj := hi k j
+    have hj' := hi k' j'
+    obtain rfl : k = k' := by
+      by_contra hkk
+      rcases hdisj hkk with h | h <;> omega
+    have hidx : (X k).frag.order.idxOf j = (X k).frag.order.idxOf j' := by omega
     rw [List.idxOf_inj ((X k).frag.mem_order j)] at hidx
     rw [hidx]
 
@@ -211,7 +225,7 @@ abbrev teleTimeline (Qd A : Type*) {β : Type*} (Nt P S₀ s L : ℕ) (slot : β
     (X : Fin Nt → Circ Out) :
     Timeline (Qd ⊕ (Fin (P * (Nt + 1)) × β × A) ⊕ Σ k, (X k).Q) :=
   protocolTimeline Qd A ((Nt + 1) * (P * (s * S₀))) (P * (Nt + 1)) S₀ s slot
-    fun k : Fin Nt => towerTimeline (P * (s * S₀)) L k (X k).Q
+    fun k : Fin Nt => windowTimeline (k * (P * (s * S₀))) L (X k).Q
 
 /-- **The horizon of the protocol**: every qubit is dead after the time step
 `(Nt + 1) P s S₀`. -/
@@ -278,43 +292,55 @@ theorem telePeriod_mul_le (L m : ℕ) : telePeriod L m * m ≤ L + 4 * m := by
 theorem telePeriod_le (L m : ℕ) : telePeriod L m ≤ L + 4 :=
   Nat.add_le_add_right (Nat.div_le_self L m) _
 
-/-- **The size bound of a Steane tower of a pair ancilla on blocks of `N` qubits** at level
-`towerLevel βt W`: `(4 N + 4 N²) (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ 9`
-(`Steane.card_lev_le_of_isTowerPrep`). -/
-def towerTime (N βt W : ℕ) : ℕ :=
-  (4 * N + 4 * N ^ 2) * (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ 9
+/-- **The tower budget of exponent `e`** on blocks of `N` qubits at the level `towerLevel βt W`:
+`16 (N + 1)² (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ (e - 4)`. On blocks of `N ≤ K₀ (⌊log₂ W⌋ + 1)²`
+qubits it is at most `budgetConst e K₀ βt (⌊log₂ W⌋ + 1) ^ e` (`towerBudget_le`); with `e ≥ 13` it
+bounds the qubits plus the locations of the Steane tower of a pair ancilla
+(`card_lev_le_towerBudget`). -/
+def towerBudget (e N βt W : ℕ) : ℕ :=
+  16 * (N + 1) ^ 2 * (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ (e - 4)
 
-/-- The constant `8 (K₀ + 1)² (4 (βt + 1)) ^ 9` of the polylogarithmic tower bound. -/
-def towerConst (K₀ βt : ℕ) : ℕ := 8 * (K₀ + 1) ^ 2 * (4 * (βt + 1)) ^ 9
+/-- The constant `16 (K₀ + 1)² (4 (βt + 1)) ^ (e - 4)` of the polylogarithmic tower budget. -/
+def budgetConst (e K₀ βt : ℕ) : ℕ := 16 * (K₀ + 1) ^ 2 * (4 * (βt + 1)) ^ (e - 4)
+
+/-- The tower budget grows with its exponent. -/
+theorem towerBudget_mono {e e' : ℕ} (h : e ≤ e') (N βt W : ℕ) :
+    towerBudget e N βt W ≤ towerBudget e' N βt W :=
+  Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by omega) (by omega))
 
 /-- **The qubits plus the locations of the Steane tower of a pair ancilla** prepared by a circuit
-fit for a tower, at level `towerLevel βt W`, are at most `towerTime N βt W`. -/
-theorem card_lev_le_towerTime {Out Qp : Type} [Fintype Qp] [DecidableEq Qp]
-    {X : OutCirc Out (Qp ⊕ Qp)} (hX : X.IsTowerPrep) (βt W : ℕ) :
+fit for a tower, at level `towerLevel βt W`, are at most the tower budget of every exponent
+`e ≥ 13` (`Steane.card_lev_le_of_isTowerPrep`). -/
+theorem card_lev_le_towerBudget {Out Qp : Type} [Fintype Qp] [DecidableEq Qp]
+    {X : OutCirc Out (Qp ⊕ Qp)} (hX : X.IsTowerPrep) (βt W : ℕ) {e : ℕ} (he : 13 ≤ e) :
     Fintype.card (Steane.steaneUnenc.lev X (towerLevel βt W)).circ.Q +
         Fintype.card (Steane.steaneUnenc.lev X (towerLevel βt W)).circ.Loc ≤
-      towerTime (Fintype.card Qp) βt W := by
-  refine (Steane.card_lev_le_of_isTowerPrep hX βt W).trans (le_of_eq ?_)
-  rw [towerTime, Fintype.card_sum]
-  ring
+      towerBudget e (Fintype.card Qp) βt W := by
+  refine (Steane.card_lev_le_of_isTowerPrep hX βt W).trans
+    (le_trans ?_ (towerBudget_mono he _ βt W))
+  rw [towerBudget, Fintype.card_sum]
+  set N := Fintype.card Qp
+  have h : 2 * (N + N) + (N + N) ^ 2 ≤ 16 * (N + 1) ^ 2 := by nlinarith
+  exact Nat.mul_le_mul_right _ h
 
-/-- **The tower size is polylogarithmic**: for `N ≤ K₀ (⌊log₂ W⌋ + 1)²`,
-`towerTime N βt W ≤ towerConst K₀ βt (⌊log₂ W⌋ + 1) ^ 13`. -/
-theorem towerTime_le {K₀ βt W N : ℕ} (hN : N ≤ K₀ * (Nat.log 2 W + 1) ^ 2) :
-    towerTime N βt W ≤ towerConst K₀ βt * (Nat.log 2 W + 1) ^ 13 := by
+/-- **The tower budget is polylogarithmic**: for `N ≤ K₀ (⌊log₂ W⌋ + 1)²` and `e ≥ 4`,
+`towerBudget e N βt W ≤ budgetConst e K₀ βt (⌊log₂ W⌋ + 1) ^ e`. -/
+theorem towerBudget_le {e K₀ βt W N : ℕ} (he : 4 ≤ e) (hN : N ≤ K₀ * (Nat.log 2 W + 1) ^ 2) :
+    towerBudget e N βt W ≤ budgetConst e K₀ βt * (Nat.log 2 W + 1) ^ e := by
   set L := Nat.log 2 W
   have hc : Nat.clog 2 W ≤ L + 1 :=
     Nat.clog_le_of_le_pow (Nat.lt_pow_succ_log_self one_lt_two W).le
   have hX : 1 ≤ (L + 1) ^ 2 := Nat.one_le_pow _ _ (Nat.succ_pos _)
   have hN1 : N + 1 ≤ (K₀ + 1) * (L + 1) ^ 2 := by nlinarith
-  have h1 : 4 * N + 4 * N ^ 2 ≤ 8 * ((K₀ + 1) * (L + 1) ^ 2) ^ 2 := by nlinarith
   have h2 : 2 * ((βt + 1) * Nat.clog 2 W + 1) ≤ 4 * (βt + 1) * (L + 1) := by nlinarith
-  calc towerTime N βt W ≤ 8 * ((K₀ + 1) * (L + 1) ^ 2) ^ 2 * (4 * (βt + 1) * (L + 1)) ^ 9 := by
-        rw [towerTime]
+  calc towerBudget e N βt W ≤
+        16 * ((K₀ + 1) * (L + 1) ^ 2) ^ 2 * (4 * (βt + 1) * (L + 1)) ^ (e - 4) := by
+        rw [towerBudget]
         gcongr
-    _ = towerConst K₀ βt * (L + 1) ^ 13 := by
-        rw [towerConst, mul_pow, mul_pow, mul_pow, ← pow_mul]
+    _ = budgetConst e K₀ βt * (L + 1) ^ (4 + (e - 4)) := by
+        rw [budgetConst, mul_pow, mul_pow, mul_pow, ← pow_mul, pow_add]
         ring
+    _ = budgetConst e K₀ βt * (L + 1) ^ e := by rw [Nat.add_sub_cancel' he]
 
 end Size
 
@@ -348,22 +374,24 @@ set_option synthInstance.maxSize 4096 in
 (39); the code family in the single-shot form of Fawzi–Grospellier–Leverrier
 `arXiv:1808.03821`, Theorem 1 and Lemma 5).
 
-In words: the statement of `staggered_overhead_tower_noise`, in which for every large `W` the code
-`hgp H_m H_m` and the number `B` of blocks moreover satisfy, with `N` the block size,
-`L = towerTime N βt W` the size bound of a tower and `P = telePeriod L (s S₀)` the period:
+In words: the statement of `staggered_overhead_tower_noise`, in which, for every exponent
+`e ≥ 13` of the tower budget, for every large `W` the code `hgp H_m H_m` and the number `B` of
+blocks moreover satisfy, with `N` the block size, `L = towerBudget e N βt W` the tower budget and
+`P = telePeriod (2 L) (s S₀)` the period, long enough for two towers of `L` locations:
 
 * `B N ≤ η / R · W`: the data qubits fit in the space bound;
 * `P ≤ W`, so a chain of `Nt ≤ W ^ βt` steps of period `P` has at most `W ^ (βt + 1)` rounds;
 * time per logical gate: a protocol step has
-  `P s S₀ ≤ (towerConst K₀ βt + 4 s S₀) (⌊log₂ W⌋ + 1) ^ 13` time steps;
+  `P s S₀ ≤ (2 budgetConst e K₀ βt + 4 s S₀) (⌊log₂ W⌋ + 1) ^ e` time steps;
 * for every number `Nt` of gates and all pair ancillas prepared by circuits `X k` fit for a tower
   (`OutCirc.IsTowerPrep`) in their Steane towers of level `towerLevel βt W`: the towers, run one
-  after the other in the windows of `towerTimeline` (one per protocol step), have their locations
-  on the clock served by their timelines (`towerLayout_serves`); the protocol timeline of `Nt + 1`
-  protocol steps with these windows has width at most `η / R · W` at every horizon (the window
-  hypotheses of `staggered_overhead_tower_noise` are discharged); every qubit dies by the time
-  step `(Nt + 1) P s S₀`; and the number of physical locations (`ProtocolLoc`) is at most
-  `(Nt + 1) ((4 c + 16 s S₀ + 1) η / R + c) W (⌊log₂ W⌋ + 1) ^ 13`, `c = towerConst K₀ βt`;
+  after the other in the windows `[k P s S₀, k P s S₀ + L - 1]` of `windowTimeline` (one per
+  protocol step), have their locations on the clock served by their timelines
+  (`windowLayout_serves`); the protocol timeline of `Nt + 1` protocol steps with these windows has
+  width at most `η / R · W` at every horizon (the window hypotheses of
+  `staggered_overhead_tower_noise` are discharged); every qubit dies by the time step
+  `(Nt + 1) P s S₀`; and the number of physical locations (`ProtocolLoc`) is at most
+  `(Nt + 1) ((8 c + 16 s S₀ + 1) η / R + c) W (⌊log₂ W⌋ + 1) ^ e`, `c = budgetConst e K₀ βt`;
 * the failure bound `TeleTowerBound` of the teleportation circuits with pairs from towers of the
   quality of the Steane towers at level `towerLevel βt W`, as in `staggered_overhead_tower_noise`,
   for every number `Nt ≤ 2 W ^ βt` of towers. The bound `TeleCSSBound` of chains of teleported
@@ -380,65 +408,70 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
     (hη : 1 < η) (Vd : ℕ) (hVd : 2 ≤ Vd) :
     ∃ (s : ℕ) (hs : 0 < s),
       (∀ S₀ sc K' : ℕ, 0 < injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd) ∧
-      ∀ (βt S₀ sc K' : ℕ) {p A β ε : ℝ}, 0 < S₀ → 1 ≤ sc → 0 ≤ p →
+      ∀ (βt e S₀ sc K' : ℕ) {p A β ε : ℝ}, 13 ≤ e → 0 < S₀ → 1 ≤ sc → 0 ≤ p →
         p ≤ injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd → 0 ≤ A → 0 < ε →
       ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
-        telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) ≤ W ∧
-        telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) * (s * S₀) ≤
-          (towerConst K₀ βt + 4 * s * S₀) * (Nat.log 2 W + 1) ^ 13 ∧
+        telePeriod (2 * towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) ≤ W ∧
+        telePeriod (2 * towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) * (s * S₀) ≤
+          (2 * budgetConst e K₀ βt + 4 * s * S₀) * (Nat.log 2 W + 1) ^ e ∧
         (∀ (Nt : ℕ) (X : Fin Nt → OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
           (∀ k, (X k).IsTowerPrep) →
-          (Timeline.sigma fun k : Fin Nt => towerTimeline
-              (telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) * (s * S₀))
-              (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) k
+          (Timeline.sigma fun k : Fin Nt => windowTimeline
+              (k * (telePeriod (2 * towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W)
+                (s * S₀) * (s * S₀)))
+              (towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W)
               (steaneUnenc.lev (X k) (towerLevel βt W)).circ.Q).Serves
-            (towerLayout
-              (telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) * (s * S₀))
+            (windowLayout (fun k : Fin Nt => k *
+              (telePeriod (2 * towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) *
+                (s * S₀)))
               fun k => (steaneUnenc.lev (X k) (towerLevel βt W)).circ) ∧
           (∀ D', (((teleTimeline (Fin B × Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) Nt
-              (telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀)) S₀ s
-              (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (modSlot hs B)
+              (telePeriod (2 * towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀)) S₀ s
+              (towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W) (modSlot hs B)
               fun k => (steaneUnenc.lev (X k) (towerLevel βt W)).circ).width D' :
                 ℕ) : ℝ) ≤ η / R * W) ∧
           (∀ x, (teleTimeline (Fin B × Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) Nt
-              (telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀)) S₀ s
-              (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (modSlot hs B)
+              (telePeriod (2 * towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀)) S₀ s
+              (towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W) (modSlot hs B)
               fun k => (steaneUnenc.lev (X k) (towerLevel βt W)).circ).death x ≤
             (Nt + 1) *
-              (telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) *
+              (telePeriod (2 * towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) *
                 (s * S₀))) ∧
           ((Fintype.card (ProtocolLoc (Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) B
-              (telePeriod (towerTime (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) * (Nt + 1))
+              (telePeriod (2 * towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) *
+                (Nt + 1))
               S₀ s fun k => (steaneUnenc.lev (X k) (towerLevel βt W)).circ) : ℕ) :
                 ℝ) ≤
-            (Nt + 1) * (((4 * towerConst K₀ βt + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) +
-              towerConst K₀ βt) * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) ∧
+            (Nt + 1) * (((8 * budgetConst e K₀ βt + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) +
+              budgetConst e K₀ βt) * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ e) ∧
         ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ 2 * W ^ βt →
           TeleTowerBound (F.H m) (s * S₀) T B sc K' Vd Nt pairThreshold 40
             (steaneTowerFail (Fintype.card (Qb (κ m) (ι m))) (towerLevel βt W)) p ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tower_noise hη Vd hVd
-  refine ⟨s, hs, hpos, fun βt S₀ sc K' p A β ε hS₀ hsc hp0 hp hA hε => ?_⟩
+  refine ⟨s, hs, hpos, fun βt e S₀ sc K' p A β ε he hS₀ hsc hp0 hp hA hε => ?_⟩
   obtain ⟨K₀, W₀, hW⟩ := hmain βt S₀ sc K' hS₀ hsc hp0 hp hA hε
   obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
-    (eventually_towerW_le K₀ βt 9 (δ := 1 / 2) (by norm_num))
+    (eventually_mul_log_pow_le (budgetConst e K₀ βt) e (δ := 1 / 4) (by norm_num))
   refine ⟨K₀, max W₀ (max W₁ 8), fun W hW' => ?_⟩
   have hW0 : W₀ ≤ W := le_trans (le_max_left _ _) hW'
   have hW1 : W₁ ≤ W := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hW'
   have hW6 : 8 ≤ W := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hW'
   obtain ⟨m, B, hk, hN, hwidth, hbound⟩ := hW W hW0
   set N := Fintype.card (Qb (κ m) (ι m)) with hNdef
-  set L := towerTime N βt W with hLdef
+  set L := towerBudget e N βt W with hLdef
   set M := s * S₀ with hMdef
-  set P := telePeriod L M with hPdef
-  set X : ℕ := (Nat.log 2 W + 1) ^ 13 with hXdef
-  set c := towerConst K₀ βt with hcdef
+  set P := telePeriod (2 * L) M with hPdef
+  set X : ℕ := (Nat.log 2 W + 1) ^ e with hXdef
+  set c := budgetConst e K₀ βt with hcdef
   have hM : 0 < M := Nat.mul_pos hs hS₀
-  have hLP : L ≤ P * M := le_telePeriod_mul hM
-  have hPM : P * M ≤ L + 4 * M := telePeriod_mul_le L M
-  have hLc : L ≤ c * X := towerTime_le hN
+  have hLP : L ≤ P * M := le_trans (Nat.le_mul_of_pos_left L two_pos) (le_telePeriod_mul hM)
+  have hPM : P * M ≤ 2 * L + 4 * M := telePeriod_mul_le (2 * L) M
+  have hPM0 : 0 < P * M := Nat.mul_pos (lt_of_lt_of_le (by norm_num)
+    (four_le_telePeriod (2 * L) M : 4 ≤ P)) hM
+  have hLc : L ≤ c * X := towerBudget_le (by omega) hN
   have hX1 : 1 ≤ X := Nat.one_le_pow _ _ (Nat.succ_pos _)
   have hWr : (1 : ℝ) ≤ W := by exact_mod_cast le_trans (by norm_num) hW6
   -- the data qubits fit in the space bound
@@ -455,22 +488,27 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
   -- the tower sizes
   have hLoc : ∀ {Y : OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))}, Y.IsTowerPrep →
       Fintype.card (steaneUnenc.lev Y (towerLevel βt W)).circ.Loc ≤ L := fun hY =>
-    (Nat.le_add_left _ _).trans (card_lev_le_towerTime hY βt W)
+    (Nat.le_add_left _ _).trans (card_lev_le_towerBudget hY βt W he)
   refine ⟨m, B, hk, hN, hBN, ?_, ?_, fun Nt Y hY => ⟨?_, fun D' => ?_, fun x => ?_, ?_⟩, hbound⟩
   · -- `P ≤ W`
-    have hL2 : (L : ℝ) ≤ 1 / 2 * W := hW₁ W hW1 N hN
-    have hP3 : P ≤ L + 4 := telePeriod_le L M
+    have hL4 : (L : ℝ) ≤ 1 / 4 * W := by
+      have h1 : ((c * X : ℕ) : ℝ) = (c : ℝ) * ((Nat.log 2 W : ℝ) + 1) ^ e := by
+        rw [hXdef]
+        push_cast
+        ring
+      exact (Nat.cast_le.2 hLc).trans (h1.trans_le (hW₁ W hW1))
+    have hP3 : P ≤ 2 * L + 4 := telePeriod_le (2 * L) M
     have hW6' : (8 : ℝ) ≤ W := by exact_mod_cast hW6
-    have : (P : ℝ) ≤ L + 4 := by exact_mod_cast hP3
+    have : (P : ℝ) ≤ 2 * L + 4 := by exact_mod_cast hP3
     exact_mod_cast (by linarith : (P : ℝ) ≤ W)
   · -- time per logical gate
-    calc P * M ≤ L + 4 * M := hPM
-      _ ≤ c * X + 4 * M * X := Nat.add_le_add hLc (Nat.le_mul_of_pos_right _ hX1)
-      _ = (c + 4 * s * S₀) * X := by rw [hMdef]; ring
-  · exact towerLayout_serves _ (fun k => hLoc (hY k)) hLP
+    calc P * M ≤ 2 * L + 4 * M := hPM
+      _ ≤ 2 * (c * X) + 4 * M * X :=
+          Nat.add_le_add (Nat.mul_le_mul_left 2 hLc) (Nat.le_mul_of_pos_right _ hX1)
+      _ = (2 * c + 4 * s * S₀) * X := by rw [hMdef]; ring
+  · exact windowLayout_serves _ _ (fun k => hLoc (hY k)) (pairwise_towerWindow hPM0 hLP)
   · exact hwidth _ _ D' Y hY _ (a := fun k => k * (P * M)) (b := fun k => k * (P * M) + (L - 1))
-      (fun _ _ => ⟨le_rfl, le_rfl⟩) (pairwise_towerWindow (Nat.mul_pos (by
-        have := four_le_telePeriod L M; omega) hM) hLP)
+      (fun _ _ => ⟨le_rfl, le_rfl⟩) (pairwise_towerWindow hPM0 hLP)
   · exact death_teleTimeline_le _ _ _ _ hLP x
   · -- the location count
     have hcount := card_protocolLoc_le (Q := Qb (κ m) (ι m)) (A := (κ m × ι m) ⊕ (ι m × κ m))
@@ -492,27 +530,28 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
         _ = 4 * M * N := by ring
     have hnat : Fintype.card (ProtocolLoc (Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) B
         (P * (Nt + 1)) S₀ s fun k => (steaneUnenc.lev (Y k) (towerLevel βt W)).circ)
-        ≤ (Nt + 1) * ((4 * c + 16 * s * S₀ + 1) * X * (B * N) + c * X) := by
+        ≤ (Nt + 1) * ((8 * c + 16 * s * S₀ + 1) * X * (B * N) + c * X) := by
       refine hcount.trans ?_
       have e1 : P * (B * (N * (s * S₀ + 2) + a * S₀)) ≤ 4 * (P * M) * (B * N) := by
         calc P * (B * (N * (s * S₀ + 2) + a * S₀)) ≤ P * (B * (4 * M * N)) :=
               Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hround)
           _ = 4 * (P * M) * (B * N) := by ring
-      have e2 : 4 * (P * M) ≤ (4 * c + 16 * s * S₀) * X := by
-        calc 4 * (P * M) ≤ 4 * (c * X + 4 * M * X) :=
-              Nat.mul_le_mul_left _ (hPM.trans (Nat.add_le_add hLc (Nat.le_mul_of_pos_right _ hX1)))
-          _ = (4 * c + 16 * s * S₀) * X := by rw [hMdef]; ring
-      have e3 : 4 * (P * M) * (B * N) ≤ (4 * c + 16 * s * S₀) * X * (B * N) :=
+      have e2 : 4 * (P * M) ≤ (8 * c + 16 * s * S₀) * X := by
+        calc 4 * (P * M) ≤ 4 * (2 * (c * X) + 4 * M * X) :=
+              Nat.mul_le_mul_left _ (hPM.trans (Nat.add_le_add (Nat.mul_le_mul_left 2 hLc)
+                (Nat.le_mul_of_pos_right _ hX1)))
+          _ = (8 * c + 16 * s * S₀) * X := by rw [hMdef]; ring
+      have e3 : 4 * (P * M) * (B * N) ≤ (8 * c + 16 * s * S₀) * X * (B * N) :=
         Nat.mul_le_mul_right _ e2
       have e4 : B * N ≤ (Nt + 1) * (X * (B * N)) :=
         le_trans (Nat.le_mul_of_pos_left _ hX1) (Nat.le_mul_of_pos_left _ (Nat.succ_pos _))
       calc (Nt + 1) * (P * (B * (N * (s * S₀ + 2) + a * S₀)) + L) + B * N
-          ≤ (Nt + 1) * ((4 * c + 16 * s * S₀) * X * (B * N) + c * X) + (Nt + 1) * (X * (B * N)) :=
+          ≤ (Nt + 1) * ((8 * c + 16 * s * S₀) * X * (B * N) + c * X) + (Nt + 1) * (X * (B * N)) :=
             Nat.add_le_add (Nat.mul_le_mul_left _ (Nat.add_le_add (e1.trans e3) hLc)) e4
-        _ = (Nt + 1) * ((4 * c + 16 * s * S₀ + 1) * X * (B * N) + c * X) := by ring
-    have hR : (((Nt + 1) * ((4 * c + 16 * s * S₀ + 1) * X * (B * N) + c * X) : ℕ) : ℝ) ≤
-        (Nt + 1 : ℝ) * (((4 * c + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) + c) * W * (X : ℝ) := by
-      set K : ℕ := 4 * c + 16 * s * S₀ + 1
+        _ = (Nt + 1) * ((8 * c + 16 * s * S₀ + 1) * X * (B * N) + c * X) := by ring
+    have hR : (((Nt + 1) * ((8 * c + 16 * s * S₀ + 1) * X * (B * N) + c * X) : ℕ) : ℝ) ≤
+        (Nt + 1 : ℝ) * (((8 * c + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) + c) * W * (X : ℝ) := by
+      set K : ℕ := 8 * c + 16 * s * S₀ + 1
       have hcW : (c : ℝ) ≤ c * W := le_mul_of_one_le_right (Nat.cast_nonneg _) hWr
       have h1 : (K : ℝ) * ((B * N : ℕ) : ℝ) ≤ (K : ℝ) * (η / R * W) :=
         mul_le_mul_of_nonneg_left hBN (Nat.cast_nonneg _)
@@ -525,7 +564,7 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
           ≤ ((Nt : ℝ) + 1) * (X : ℝ) * ((K : ℝ) * (η / R * W) + c * W) :=
             mul_le_mul_of_nonneg_left (add_le_add h1 hcW) (by positivity)
         _ = _ := by ring
-    have hcast : (((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) = (X : ℝ) := by
+    have hcast : (((Nat.log 2 W + 1 : ℕ) : ℝ) ^ e) = (X : ℝ) := by
       rw [hXdef, Nat.cast_pow]
     rw [hcast]
     exact (Nat.cast_le.2 hnat).trans hR

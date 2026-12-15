@@ -436,21 +436,23 @@ the logical outcomes `readFin` of the data blocks of the signed logical law of
 frames `pairFrameOut` and the final read-outs of the logical run `pairLogicalOut`) is the output
 law `ctLaw` of `Ct` in the final bases `d.finalBasis` of the data blocks. -/
 theorem pushforward_readFin_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
-    (hs : 0 < s) (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
+    (hs : 0 < s) (S₀ βt eT W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
-    (d : (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).PhysData) :
-    pushforward (fun o => readFin hB (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).rounds o.2)
-      (fun o => ppPush (sigmaTensor ((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).suppliedRho
+    (d : (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).PhysData) :
+    pushforward
+      (fun o => readFin hB (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).rounds o.2)
+      (fun o => ppPush (sigmaTensor ((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp
+          Ct).suppliedRho
           (ttSupplied (by omega) Ct Np) (ttPairState (by omega) (ttRule (by omega) Ct (ttHist o.1))
             Ct Np))) (fun x z =>
-        ((fun k => ((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).physSpec
+        ((fun k => ((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).physSpec
             (CnotCompile.injective_init hB) d).pairFrameOut (ttGamma (F.H m) (by omega) Ct o.1)
             ((logRead (F.H m)).prod (logReadZ (F.H m))) (bitPairVec x z) k),
           fun m' : CnotCompile.finData hB
-              (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).rounds =>
+              (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).rounds =>
             LogicalCSS.selPair (d.finalBasis m'.val.2)
-              (((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).physSpec
+              (((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).physSpec
                 (CnotCompile.injective_init hB) d).pairLogicalOut
                 (ttGamma (F.H m) (by omega) Ct o.1)
                 ((logRead (F.H m)).prod (logReadZ (F.H m))) TeleChain.linkXZ
@@ -461,15 +463,15 @@ theorem pushforward_readFin_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : �
   have hBd : 0 < 2 * Np := by omega
   funext y
   refine (pushforward_snd_eq_sum _ (fun f o => ppPush (sigmaTensor
-    ((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).suppliedRho
+    ((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).suppliedRho
       (ttSupplied hBd Ct Np) (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np))) (fun x z =>
-        ((fun k => ((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).physSpec
+        ((fun k => ((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).physSpec
             (CnotCompile.injective_init hB) d).pairFrameOut (ttGamma (F.H m) hBd Ct f)
             ((logRead (F.H m)).prod (logReadZ (F.H m))) (bitPairVec x z) k),
           fun m' : CnotCompile.finData hB
-              (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).rounds =>
+              (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).rounds =>
             LogicalCSS.selPair (d.finalBasis m'.val.2)
-              (((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).physSpec
+              (((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).physSpec
                 (CnotCompile.injective_init hB) d).pairLogicalOut
                 (ttGamma (F.H m) hBd Ct f)
                 ((logRead (F.H m)).prod (logReadZ (F.H m))) TeleChain.linkXZ
@@ -477,7 +479,7 @@ theorem pushforward_readFin_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : �
                   (EncGate.encOfCirc (ttCirc (ttRule hBd Ct (ttHist f)) Ct k)))
                 (bitPairVec x z) m'.val.2))) o) y).trans ?_
   refine (Finset.sum_congr rfl fun f _ => pushforward_frames_readFin_ctTeleProtocol F s hs S₀ βt
-    W m B hNp hB inp Ct (ttRule hBd Ct (ttHist f)) _ (fun k => ?_) (fun j => ?_) d d.finalBasis f
+    eT W m B hNp hB inp Ct (ttRule hBd Ct (ttHist f)) _ (fun k => ?_) (fun j => ?_) d d.finalBasis f
     y).trans ?_
   · rw [CSSProtocol.suppliedRho]
     split_ifs with hk
@@ -496,24 +498,25 @@ total variation of the signed logical law of `pushforward_readFin_ttFrames`. The
 logical outcomes `readFin` of the final read-outs of the data blocks under `L` is within `ε` of
 the output law `ctLaw` of `Ct`; for `ε ≥ 1` this holds because both are probability laws. -/
 theorem tvDist_readFin_le_of_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
-    (hs : 0 < s) (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
+    (hs : 0 < s) (S₀ βt eT W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
-    (d : (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).PhysData)
+    (d : (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).PhysData)
     {L : (Fin (2 * (ttPairs (by omega) Ct).length) → LogX (F.H m) × LogZ (F.H m)) ×
-      (CnotCompile.finData hB (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).rounds →
+      (CnotCompile.finData hB (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).rounds →
         LogX (F.H m) × LogZ (F.H m)) → ℝ} (hL : IsProbDist L) {ε : ℝ}
     (h : ε < 1 → tvDist L
-      (fun o => ppPush (sigmaTensor ((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).suppliedRho
+      (fun o => ppPush (sigmaTensor ((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp
+          Ct).suppliedRho
           (ttSupplied (by omega) Ct Np) (ttPairState (by omega) (ttRule (by omega) Ct (ttHist o.1))
             Ct Np))) (fun x z =>
-        ((fun k => ((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).physSpec
+        ((fun k => ((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).physSpec
             (CnotCompile.injective_init hB) d).pairFrameOut (ttGamma (F.H m) (by omega) Ct o.1)
             ((logRead (F.H m)).prod (logReadZ (F.H m))) (bitPairVec x z) k),
           fun m' : CnotCompile.finData hB
-              (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).rounds =>
+              (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).rounds =>
             LogicalCSS.selPair (d.finalBasis m'.val.2)
-              (((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).physSpec
+              (((F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).physSpec
                 (CnotCompile.injective_init hB) d).pairLogicalOut
                 (ttGamma (F.H m) (by omega) Ct o.1)
                 ((logRead (F.H m)).prod (logReadZ (F.H m))) TeleChain.linkXZ
@@ -521,10 +524,10 @@ theorem tvDist_readFin_le_of_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : �
                   (EncGate.encOfCirc (ttCirc (ttRule (by omega) Ct (ttHist o.1)) Ct k)))
                 (bitPairVec x z) m'.val.2))) o) ≤ ε) :
     tvDist (pushforward (fun o => readFin hB
-        (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).rounds o.2) L)
+        (F.ctTeleProtocol s hs S₀ βt eT W m B hNp hB inp Ct).rounds o.2) L)
       (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε := by
   by_cases hε1 : ε < 1
-  · rw [← F.pushforward_readFin_ttFrames s hs S₀ βt W m B hNp hB inp Ct d]
+  · rw [← F.pushforward_readFin_ttFrames s hs S₀ βt eT W m B hNp hB inp Ct d]
     exact (tvDist_pushforward_le _ _ _).trans (h hε1)
   · exact (tvDist_le_one (isProbDist_pushforward _ hL) (isProbDist_ctLaw _ _ _)).trans
       (not_lt.1 hε1)
@@ -537,7 +540,7 @@ physical data and the protocol `pairsProtocol` of the pairs `ttPairs Ct` with an
 most one gate at the steps satisfies the space, time and location bounds and the tower bound of
 `Guarantee`. -/
 theorem exists_ctTeleProtocol_guarantee (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt eT : ℕ, 13 ≤ eT → ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
@@ -546,17 +549,17 @@ theorem exists_ctTeleProtocol_guarantee (F : SingleShotCSSFamily κ ι D R) {η 
           (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Ct.length + 2 + Np ≤ W ^ βt →
-          Nonempty (F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
+          Nonempty (F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B hNp hB inp
             Ct).PhysData ∧
           ∀ (g : Fin (2 * (ttPairs (by omega) Ct).length) →
               CliffordCircuit (cssLogPiv (hgpEngineCode (F.H m)))) (hg : ∀ k, (g k).length ≤ 1),
-            (F.pairsProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hB inp
-              (ttPairs (by omega) Ct) g hg).Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ 13)
-              (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT
+            (F.pairsProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B hB inp
+              (ttPairs (by omega) Ct) g hg).Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ eT)
+              (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT) (2 * D) (2 * (D + D + D - 1) + 2) pT
               ε := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_cliffProtocol_physIn hη
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt ε hε
+  refine ⟨s, hs, pT, hpT, fun βt eT heT ε hε => ?_⟩
+  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt eT heT ε hε
   obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
     (eventually_mul_log_sq_le (3 * K₀) (δ := 1 / 2) (by norm_num))
   refine ⟨C, C', K₀, max W₀ (max W₁ 2), fun W hW => ?_⟩
@@ -597,26 +600,27 @@ Clifford+T circuits; the `π/8` gate teleported through `(I ⊗ T)|Φ⟩` and it
 `S^b` teleported through `(I ⊗ S^b)|Φ⟩`, `b` chosen from the earlier outcome, §6, lines 441–449,
 line 573 and line 580).
 
-In words: there are a stagger period `s`, a threshold `pT > 0` and, for every exponent `βt` and
-every `ε > 0`, constants and for every large `W` a code member `m` and a block count `B ≥ 4` with at
-least `W` logical qubits, at most `η / R · W` physical qubits of data and `O(log² W)` qubits per
-block, such that for every `Np > 0` with `2 Np + 2 ≤ B`, input pattern `inp` and Clifford+T circuit
-`Ct` on the `2 Np` data blocks with `16 · length Ct + 2 + Np ≤ W ^ βt` (no bound on the number of
-`T` gates), the protocol `Pr = ctTeleProtocol` of `Ct` is well scheduled, its preparations are free
-of syndrome, it has physical data, its final read-outs are at the last step on blocks occupied once,
-it satisfies the space, time and location bounds and the tower bound of `Pr.Guarantee`, and: at
-every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit, every fault-set law
-`w` local stochastic of rate `p`, every `δ` and every adversary's kernel `κP`, which sees the
-fault path and the ideal records of the towers and chooses the faults of the towers and a causal
-strategy of the cell faults (`Phys.Spec.Strategy`: the fault at a counted location is chosen from
-the outcomes of the engine of strictly earlier rounds, without the outcomes of the same or later
-rounds or the quantum state), under which the states of the gate slots `ttSupplied Ct` of the `T`
-steps and correction steps are delivered with failure probability at most `δ` (`MagicSupply`), the
-law of the logical outcomes `readFin` of the final read-outs of the data blocks, under the
-intermediate law `physAdaptLawG` with adaptively chosen branches (the branch is the history of
-logical frames; on it the correction bits are `ttRule` of the history, the frame maps are `ttGamma`
-and the gate slots carry `ttPairState`), is within `ε + δ` in total variation of the output law
-`ctLaw` of `Ct` in the final bases `d.finalBasis` of the data blocks.
+In words: there are a stagger period `s`, a threshold `pT > 0` and, for every exponent `βt`, every
+exponent `eT ≥ 13` of the tower budget and every `ε > 0`, constants and for every large `W` a code
+member `m` and a block count `B ≥ 4` with at least `W` logical qubits, at most `η / R · W` physical
+qubits of data and `O(log² W)` qubits per block, such that for every `Np > 0` with `2 Np + 2 ≤ B`,
+input pattern `inp` and Clifford+T circuit `Ct` on the `2 Np` data blocks with
+`16 · length Ct + 2 + Np ≤ W ^ βt` (no bound on the number of `T` gates), the protocol
+`Pr = ctTeleProtocol` of `Ct` is well scheduled, its preparations are free of syndrome, it has
+physical data, its final read-outs are at the last step on blocks occupied once, it satisfies the
+space, time and location bounds and the tower bound of `Pr.Guarantee`, and: at every rate `p ≤ pT`,
+for every choice `d` of the data of the physical circuit, every fault-set law `w` local stochastic
+of rate `p`, every `δ` and every adversary's kernel `κP`, which sees the fault path and the ideal
+records of the towers and chooses the faults of the towers and a causal strategy of the cell faults
+(`Phys.Spec.Strategy`: the fault at a counted location is chosen from the outcomes of the engine of
+strictly earlier rounds, without the outcomes of the same or later rounds or the quantum state),
+under which the states of the gate slots `ttSupplied Ct` of the `T` steps and correction steps are
+delivered with failure probability at most `δ` (`MagicSupply`), the law of the logical outcomes
+`readFin` of the final read-outs of the data blocks, under the intermediate law `physAdaptLawG` with
+adaptively chosen branches (the branch is the history of logical frames; on it the correction bits
+are `ttRule` of the history, the frame maps are `ttGamma` and the gate slots carry `ttPairState`),
+is within `ε + δ` in total variation of the output law `ctLaw` of `Ct` in the final bases
+`d.finalBasis` of the data blocks.
 
 The scope restriction of the module docstring applies: the magic pairs and the adaptively
 requested stabilizer pairs `(I ⊗ S^b)|Φ⟩` are both supplied by the hypothesis `MagicSupply` with
@@ -642,7 +646,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
           (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Ct.length + 2 + Np ≤ W ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Ct
+          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp Ct
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
@@ -676,7 +680,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_ctTeleProtocol_guarantee hη
   refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt ε hε
+  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt 13 le_rfl ε hε
   refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
   obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W hW
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩
@@ -685,8 +689,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
   obtain ⟨hd, g⟩ := h3 Np hNp hB inp Ct hbud
   have gPr := g (outPairGate (ttPairs hBd Ct)) fun k =>
     ((isEncPairs_ttPairs hBd Ct).gate_outPairGate k).1
-  have hsyn := F.synFree_ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Ct
-  have hsch := F.isWellScheduled_ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+  have hsyn := F.synFree_ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp Ct
+  have hsch := F.isWellScheduled_ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB
     inp Ct
   refine ⟨hsch, hsyn, hd, CliffCompile.finData_occ hB _ _, gPr,
     fun p hp d w hw κP hκ0 hκ1 δ hq => ?_⟩
@@ -705,7 +709,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
         ((Pr.physSpec (CnotCompile.injective_init hB) d).cellFault ω.1.1 (ω.1.2.1.val r)) 0 l.val)
       fun _ _ l h => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf_cellFault_congr
         ω.1.1 ω.1.2.1.property l.val h
-  refine F.tvDist_readFin_le_of_ttFrames s hs _ βt W m B hNp hB inp Ct d ?_ fun hε1 => ?_
+  refine F.tvDist_readFin_le_of_ttFrames s hs _ βt 13 W m B hNp hB inp Ct d ?_ fun hε1 => ?_
   · exact (Pr.physSpec (CnotCompile.injective_init hB) d).isProbDist_physAdaptLawM _ _ _ _ _ _ _
       _ _ (fun f => Pr.isDensity_suppliedRho (hσ f)) (Pr.isLocalStochastic_protocolLoc hw)
       (fun Ψ r x => hκ0 _ r x) (fun Ψ r => hκ1 _ r) hnorm

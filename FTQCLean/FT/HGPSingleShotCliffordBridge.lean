@@ -1032,21 +1032,21 @@ the signed logical law of its pair states (the comparison law of
 gives the mixed-basis Born law `cliffLaw` of `Cl` on `inp`, in the final bases of the data
 blocks. -/
 theorem pushforward_readFin_cliffCircuitProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
-    (hs : 0 < s) (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
+    (hs : 0 < s) (S₀ βt eT W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
     (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
     (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
-    (d : (F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).PhysData) :
-    pushforward (CliffCompile.readFin hB (F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp
+    (d : (F.cliffCircuitProtocol s hs S₀ βt eT W m B hNp hB inp Cl).PhysData) :
+    pushforward (CliffCompile.readFin hB (F.cliffCircuitProtocol s hs S₀ βt eT W m B hNp hB inp
         Cl).rounds)
       (ppPush (sigmaTensor fun c =>
-        ((F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).prep c).ρ) fun x z =>
+        ((F.cliffCircuitProtocol s hs S₀ βt eT W m B hNp hB inp Cl).prep c).ρ) fun x z =>
         fun m' : CnotCompile.finData hB
-          (F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).rounds =>
-          LogicalCSS.selPair (((F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).physSpec
+          (F.cliffCircuitProtocol s hs S₀ βt eT W m B hNp hB inp Cl).rounds =>
+          LogicalCSS.selPair (((F.cliffCircuitProtocol s hs S₀ βt eT W m B hNp hB inp Cl).physSpec
             (CnotCompile.injective_init hB) d).finalBasis m'.val.2)
-          (((F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).physSpec
+          (((F.cliffCircuitProtocol s hs S₀ βt eT W m B hNp hB inp Cl).physSpec
             (CnotCompile.injective_init hB) d).pairLogicalOut
-            (F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).frame
+            (F.cliffCircuitProtocol s hs S₀ βt eT W m B hNp hB inp Cl).frame
             ((logRead (F.H m)).prod (logReadZ (F.H m))) TeleChain.linkXZ
             (fun k => cliffLogAct (F.H m)
               (EncGate.encOfCirc (outPairGate (compileCliff (by omega) Cl) k)))

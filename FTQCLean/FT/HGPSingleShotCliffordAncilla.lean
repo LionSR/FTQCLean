@@ -721,14 +721,14 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
 `CSSProtocol.cliffPrep gs hgs V0` of their encoded ancillas and of the CSS states of the codes
 `V0 j` of the initial pairs. -/
 noncomputable def cliffProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
-    (S₀ βt W m B Nt Ni : ℕ) (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
+    (S₀ βt eT W m B Nt Ni : ℕ) (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
     (hlink : ∀ k e, link k = some e → e.1 ≠ e.2)
     (gs : Fin Nt → List (EncGate (cssLogPiv (hgpEngineCode (F.H m)))))
     (hgs : ∀ k, 2 * #(cssLogPiv (hgpEngineCode (F.H m))) + (gs k).length ≤
       2 * Fintype.card (Qb (κ m) (ι m)))
     (i₁ i₂ : Fin Ni → Fin B) (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))) :
     CSSProtocol (F.H m) B Nt Ni :=
-  F.protocolIn s hs S₀ βt W m B Nt Ni tele link hlink
+  F.protocolIn s hs S₀ βt eT W m B Nt Ni tele link hlink
     (fun k => cssCliffFrame (hgpEngineCode (F.H m)) (gs k))
     (fun k => cssCliffFrame_mem_hgpSympStab (gs k)) (fun k => hgpSympCheck_cssCliffFrame (gs k))
     (CSSProtocol.cliffPrep gs hgs V0) i₁ i₂
@@ -743,17 +743,17 @@ form of Fawzi–Grospellier–Leverrier `arXiv:1808.03821`, Theorem 1 and Lemma 
 In words: let `F` be a single-shot CSS family of degree at most `D` with rate bound `R`, and let
 `η > 1`. Take the extraction slot of `S₀ = 2 (3 D - 1) + 2` steps with the `X` checks first. There
 are a stagger period `s ≥ 1` and a threshold `pT > 0` such that for every exponent `βt` of the
-number of towers and every target `ε > 0` there are constants `C`, `C'`, `K₀` and `W₀` such that for
-every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m` of the family with
-`N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number `B` of blocks with `W ≤ B k_m` and
-`B N ≤ η / R · W`, and for every sequence of `Nt` lists `gs k` of logical Hadamard, phase and
-controlled-NOT gates on the logical pivots of `hgp H_m H_m`, teleported through the encoded ancillas
-`(I ⊗ Ū_k)|Φ̄⟩` on blocks `tele k` (with `2 k_m + |gs k| ≤ 2 N`, so that the ancilla preparations
-fit a tower), each followed by a transversal CNOT `link k` between two distinct blocks or by none,
-and every family of `Ni` initial pairs, CSS states of codes `V0 j` on blocks `i₁ j`, `i₂ j`, with
-`Nt + Ni ≤ W ^ βt`, the protocol
-`F.cliffProtocol s hs S₀ βt W m B Nt Ni tele link hlink gs hgs i₁ i₂ V0` has data for its physical
-circuit and satisfies:
+number of towers, every exponent `eT ≥ 13` of the tower budget and every target `ε > 0` there are
+constants `C`, `C'`, `K₀` and `W₀` such that for every number `W ≥ W₀` of logical qubits there are a
+code `hgp H_m H_m` of the family with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number `B`
+of blocks with `W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence of `Nt` lists `gs k` of
+logical Hadamard, phase and controlled-NOT gates on the logical pivots of `hgp H_m H_m`, teleported
+through the encoded ancillas `(I ⊗ Ū_k)|Φ̄⟩` on blocks `tele k` (with `2 k_m + |gs k| ≤ 2 N`, so
+that the ancilla preparations fit a tower), each followed by a transversal CNOT `link k` between two
+distinct blocks or by none, and every family of `Ni` initial pairs, CSS states of codes `V0 j` on
+blocks `i₁ j`, `i₂ j`, with `Nt + Ni ≤ W ^ βt`, the protocol
+`F.cliffProtocol s hs S₀ βt eT W m B Nt Ni tele link hlink gs hgs i₁ i₂ V0` has data for its
+physical circuit and satisfies:
 
 * the guarantees `CSSProtocol.Guarantee` of `constant_overhead_protocolIn` with spreads `2 D`
   and multiplicities `S₀`, the residual subspace of every ancilla lying in the graph subspace of
@@ -770,7 +770,7 @@ The identification of the signed law with the law of the logical Clifford circui
 this statement. The scope restriction of `FTQCLean/FT/HGPSingleShotPhysGuarantee.lean` applies. -/
 theorem constant_overhead_cliffProtocol_physIn (F : SingleShotCSSFamily κ ι D R) {η : ℝ}
     (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt eT : ℕ, 13 ≤ eT → ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
@@ -782,20 +782,20 @@ theorem constant_overhead_cliffProtocol_physIn (F : SingleShotCSSFamily κ ι D 
           (hgs : ∀ k, 2 * #(cssLogPiv (hgpEngineCode (F.H m))) + (gs k).length ≤
             2 * Fintype.card (Qb (κ m) (ι m)))
           (i₁ i₂ : Fin Ni → Fin B) (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
-          Nonempty (F.cliffProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele link hlink
+          Nonempty (F.cliffProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B Nt Ni tele link hlink
             gs hgs i₁ i₂ V0).PhysData ∧
-          (F.cliffProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele link hlink gs hgs
+          (F.cliffProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B Nt Ni tele link hlink gs hgs
             i₁ i₂ V0).Guarantee
-            (η / R * W) (C * (Nat.log 2 W + 1) ^ 13) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13)
+            (η / R * W) (C * (Nat.log 2 W + 1) ^ eT) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT)
             (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
-          ∀ p, p ≤ pT → (F.cliffProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B Nt Ni tele link
+          ∀ p, p ≤ pT → (F.cliffProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B Nt Ni tele link
             hlink gs hgs i₁ i₂ V0).PhysBoundIn p ε := by
   have hD := F.one_le_deg
   obtain ⟨s, hs, h⟩ := F.constant_overhead_protocolIn hη
   obtain ⟨pT, hpT, h2⟩ := h (2 * (D + D + D - 1) + 2) (2 * D) (2 * (D + D + D - 1) + 2)
     (by omega) (by omega)
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h3⟩ := h2 βt ε hε
+  refine ⟨s, hs, pT, hpT, fun βt eT heT ε hε => ?_⟩
+  obtain ⟨C, C', K₀, W₀, h3⟩ := h2 βt eT heT ε hε
   refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
   obtain ⟨m, B, h4, hN, h5, h6⟩ := h3 W hW
   refine ⟨m, B, h4, hN, h5, fun Nt Ni hNi tele link hlink gs hgs i₁ i₂ V0 => ?_⟩
