@@ -4,6 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.UnencodeSupply
+import FTQCLean.FT.Tower.UnencodeSize
+import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
+import FTQCLean.FT.Tower.CSSPhase
 
 /-!
 # Towers that deliver ancilla pairs
@@ -108,58 +111,297 @@ theorem PairTower.Quality.mono {Z : PairTower Out P}
 
 namespace Steane
 
+/-! ### The Steane tower
+
+Every consumer refers to the Steane tower through the declarations of this section: the circuit
+`tower X n`, its tracking rule, failure event, unencoding gadget and bad family, the contraction
+ratio, and the constants. -/
+
+section Tower
+
+variable {Out O : Type} [Fintype O] [DecidableEq O]
+
+/-- **The Steane tower of level `n`** over the preparation `X` (Gottesman `arXiv:1310.2984v3`,
+Section 6, lines 441–502): `X` simulated in the Steane code concatenated `n` times and decoded
+level by level. -/
+noncomputable abbrev tower (X : OutCirc Out O) (n : ℕ) : OutCirc Out O :=
+  steaneUnenc.lev X n
+
+/-- **The tracking rule of the Steane tower**: the Pauli frame of the output read from the
+records, with the majority rules `decTrX`, `decTrZ` of the decoding gadget. -/
+noncomputable abbrev towerFr (X : OutCirc Out O) (n : ℕ) :
+    ((tower X n).circ.Loc → F2) → Symp O F2 :=
+  steaneUnenc.frLev X decTrX decTrZ n
+
+/-- **The failure event of the Steane tower**: some location of `X` is effectively faulty after
+the `n` level reductions. -/
+abbrev towerFail (X : OutCirc Out O) (n : ℕ) : Finset (tower X n).circ.Loc → Prop :=
+  steaneUnenc.fail 1 X n
+
+/-- **The unencoding gadget of the Steane tower**: the locations and the bad family of each
+output qubit (FGL `arXiv:1808.03821`, Lemma 5). -/
+noncomputable abbrev towerGadget (X : OutCirc Out O) (n : ℕ) :
+    UnencodeGadget (tower X n).circ.Loc O :=
+  steaneUnenc.unencodeGadget 1 X n
+
+/-- **The bad family of the failure event of the Steane tower**: the union over the locations of
+`X` of the bad families of the logical locations (Gottesman, Section 14.3, Lemma 14.5). -/
+noncomputable abbrev towerBad (X : OutCirc Out O) (n : ℕ) : BadFamily (tower X n).circ.Loc :=
+  univ.biUnion (steaneUnenc.failFam 1 X n)
+
+/-- **The contraction ratio of the Steane tower** at rate `p`, `C(A, 2) p` with `A` the size of
+an extended rectangle of the Steane gadgets (Gottesman, Theorem 14.6 with eq. (14.49)). -/
+noncomputable abbrev towerRatio (p : ℝ) : ℝ :=
+  steane.levelRatio 1 p
+
+/-- **The prefactor of the failure bound of the Steane tower over `X`**: the number of locations
+of `X`. -/
+abbrev towerBase (X : OutCirc Out O) : ℕ :=
+  Fintype.card X.circ.Loc
+
+/-- **The size factor of the Steane tower over a preparation on `m` output qubits**: `2 m + m²`,
+a bound on the qubits plus the locations of a preparation fit for a tower. -/
+def towerBaseSize (m : ℕ) : ℕ := 2 * m + m ^ 2
+
+theorem towerBaseSize_eq (m : ℕ) : towerBaseSize m = 2 * m + m ^ 2 := rfl
+
+end Tower
+
+/-! ### The constants -/
+
 /-- **The threshold of the Steane towers**, `1 / (2 C(A, 2))` with `A` the size of an extended
 rectangle of the Steane gadgets: below it `C(A, 2) p ≤ 1/2`. -/
+noncomputable def steaneThreshold : ℝ :=
+  1 / (2 * (steane.exRecBound.choose 2 : ℝ))
+
+/-- **The constant of the bad families of the output qubits of a Steane tower**, `40`: twice the
+`20` locations of the decoding gadget. -/
+def steaneBadConst : ℕ := 40
+
+/-- **The factor between the Steane tier and the menu tier of the constants**, `1`: the towers of
+a menu share one threshold `pairThreshold = steaneThreshold / slotPadConst` and one constant
+`badConst = steaneBadConst · slotPadConst`. -/
+def slotPadConst : ℕ := 1
+
+/-- **The threshold of the towers of a menu**, `steaneThreshold / slotPadConst`
+(`pairThreshold_eq`), that is `1 / (2 C(A, 2))`. -/
 noncomputable def pairThreshold : ℝ :=
   1 / (2 * (steane.exRecBound.choose 2 : ℝ))
 
-/-- Below the threshold the Steane tower contracts: `levelRatio 1 p ≤ 1/2`. -/
-theorem levelRatio_le_of_le_pairThreshold {p : ℝ} (hp : p ≤ pairThreshold) :
-    steane.levelRatio 1 p ≤ 1 / 2 := by
-  rw [pairThreshold, cast_choose_exRecBound] at hp
-  have e : steane.levelRatio 1 p = (steane.exRecBound.choose 2 : ℝ) * p := by
-    simp only [Gadgets.levelRatio, pow_one]
+/-- **The constant of the bad families of the towers of a menu**,
+`steaneBadConst · slotPadConst`. -/
+def badConst : ℕ := steaneBadConst * slotPadConst
+
+/-- **The growth exponent of the Steane tower**: one level multiplies the qubits plus the
+locations by at most `391 ≤ 2 ^ towerGrowthLog`. -/
+def towerGrowthLog : ℕ := 9
+
+/-- **The exponent of the tower budget of a pair ancilla**: the tower budget of every exponent
+`e ≥ pairBudgetExp` bounds the size of the tower of a pair ancilla. -/
+def pairBudgetExp : ℕ := 13
+
+/-- **The exponent of the tower budget of a slot tower**: the tower budget of every exponent
+`e ≥ slotBudgetExp` bounds the size of a slot tower with the concatenated 15-bit code. -/
+def slotBudgetExp : ℕ := 21
+
+theorem steaneBadConst_eq : steaneBadConst = 40 := rfl
+
+theorem slotPadConst_eq : slotPadConst = 1 := rfl
+
+theorem towerGrowthLog_eq : towerGrowthLog = 9 := rfl
+
+theorem pairBudgetExp_eq : pairBudgetExp = 13 := rfl
+
+theorem slotBudgetExp_eq : slotBudgetExp = 21 := rfl
+
+theorem steaneBadConst_pos : 0 < steaneBadConst := by
+  rw [steaneBadConst]
+  norm_num
+
+theorem slotPadConst_pos : 0 < slotPadConst := by
+  rw [slotPadConst]
+  norm_num
+
+theorem badConst_pos : 0 < badConst :=
+  Nat.mul_pos steaneBadConst_pos slotPadConst_pos
+
+theorem steaneBadConst_le_badConst : steaneBadConst ≤ badConst :=
+  Nat.le_mul_of_pos_right _ slotPadConst_pos
+
+theorem steaneThreshold_pos : 0 < steaneThreshold := by
+  rw [steaneThreshold, cast_choose_exRecBound]
+  norm_num
+
+theorem pairThreshold_eq : pairThreshold = steaneThreshold / slotPadConst := by
+  rw [pairThreshold, steaneThreshold, slotPadConst, Nat.cast_one, div_one]
+
+theorem pairThreshold_pos : 0 < pairThreshold := by
+  rw [pairThreshold_eq]
+  exact div_pos steaneThreshold_pos (Nat.cast_pos.2 slotPadConst_pos)
+
+theorem pairThreshold_le_steaneThreshold : pairThreshold ≤ steaneThreshold := by
+  rw [pairThreshold_eq]
+  exact div_le_self steaneThreshold_pos.le (Nat.one_le_cast.2 slotPadConst_pos)
+
+/-- Below the threshold the Steane tower contracts: `towerRatio p ≤ 1/2`. -/
+theorem towerRatio_le_half {p : ℝ} (hθ : p ≤ steaneThreshold) : towerRatio p ≤ 1 / 2 := by
+  rw [steaneThreshold, cast_choose_exRecBound] at hθ
+  have e : towerRatio p = (steane.exRecBound.choose 2 : ℝ) * p := by
+    simp only [towerRatio, Gadgets.levelRatio, pow_one]
   rw [e, cast_choose_exRecBound]
-  rw [le_div_iff₀ (by norm_num)] at hp
+  rw [le_div_iff₀ (by norm_num)] at hθ
   linarith
 
-/-- **The Steane tower of level `n`** over the preparation `X` of a pair: the circuit
-`steaneUnenc.lev X n`, its tracking rule `steaneUnenc.frLev` with the majority rules of the
-decoding gadget, and its unencoding gadget at `t = 1`. -/
+theorem towerRatio_nonneg {p : ℝ} (hp : 0 ≤ p) : 0 ≤ towerRatio p :=
+  steane.levelRatio_nonneg 1 hp
+
+/-- Below the menu threshold the Steane tower contracts: `levelRatio 1 p ≤ 1/2`. -/
+theorem levelRatio_le_of_le_pairThreshold {p : ℝ} (hp : p ≤ pairThreshold) :
+    steane.levelRatio 1 p ≤ 1 / 2 :=
+  towerRatio_le_half (hp.trans pairThreshold_le_steaneThreshold)
+
+/-! ### The facade theorems -/
+
+section Facade
+
+variable {Out O : Type} [Fintype O] [DecidableEq O] {X : OutCirc Out O}
+
+/-- **The Steane tower is sound** (Gottesman `arXiv:1310.2984v3`, Section 6, lines 449–502; FGL
+`arXiv:1808.03821`, Lemma 5). Let the preparation `X` be well formed, act on every output qubit
+and never measure one, and let `S` contain the images of the `Z`-type input errors of `X`. Then
+outside the failure event of the Steane tower of level `n`, the residual of its output lies in
+the bad region of its unencoding gadget modulo `S`. -/
+theorem tower_isUnencodingSound (hX : X.circ.frag.WellFormed)
+    (hXout : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support)
+    (hmeas : ∀ o L, X.out o ∈ (X.circ.frag.op L).support → ¬ (X.circ.frag.op L).kind.IsMeas)
+    (n : ℕ) {S : Submodule F2 (Symp O F2)}
+    (h0 : ∀ v : Symp X.circ.Q F2, Symp.x v = 0 →
+      Symp.comap X.out (X.circ.frag.outFrame v 0) ∈ S) :
+    Gadgets.Unenc.IsUnencodingSound (tower X n) (towerFr X n) (towerGadget X n).region
+      (towerFail X n) S :=
+  (steaneUnenc.isUnencodingSound_lev_of_base 1 X steaneCertificate.isFT
+    steaneCertificate.dist steaneCertificate.frameLogical steaneCertificate.tracked
+    steaneUnenc_isDecoding steaneCertificate.wellFormed steaneUnenc_isWellFormed hX hXout
+    steaneLogical
+    (steaneCertificate.cert.supportedIn_of steaneCertificate.tracked steaneCertificate.R
+      steaneCertificate.Rec steaneCertificate.cert_R steaneCertificate.cert_Rec)
+    steaneLogical_supportedIn hmeas n le_rfl h0).mono
+    (steaneUnenc.region_subset 1 X n)
+
+/-- **The Steane tower of a CSS state is sound modulo its stabilizers** (Gottesman
+`arXiv:1310.2984v3`, Section 6, lines 449–502; FGL `arXiv:1808.03821`, Lemma 5): for every code
+`V` on `R`, outside the failure event of the Steane tower of level `n` over `cssState V`, its
+residual lies in the bad region of its unencoding gadget modulo `cssPhase V`. The images of the
+`Z`-type input errors of `cssState V` lie in `cssPhase V` (`cssState_mem`) and have nonzero `X`
+part in general, so `cssPhase V` cannot be replaced by its `Z`-type operators in this
+argument. -/
+theorem tower_cssState_isUnencodingSound {R : Type} [Fintype R] [DecidableEq R]
+    (V : LinearCode F2 R) (n : ℕ) :
+    Gadgets.Unenc.IsUnencodingSound (tower (cssState V) n) (towerFr (cssState V) n)
+      (towerGadget (cssState V) n).region (towerFail (cssState V) n)
+      (SingleShotBlocks.BlockCSS.cssPhase V) :=
+  tower_isUnencodingSound (cssState_wellFormed _) (cssState_out_mem _) (cssState_not_isMeas _) n
+    fun v hv => SingleShotBlocks.BlockCSS.mem_cssPhase.2 (cssState_mem _ v hv)
+
+variable (X)
+
+/-- **The failure event of the Steane tower has a witness in its bad family.** -/
+theorem not_avoiding_towerBad_of_fail (n : ℕ) {Φ : Finset (tower X n).circ.Loc}
+    (h : towerFail X n Φ) : ¬ (towerBad X n).Avoiding Φ := by
+  obtain ⟨L, hL⟩ := steaneUnenc.exists_not_avoiding_failFam 1 n _ h
+  obtain ⟨f, hf, hfΦ⟩ := (BadFamily.not_avoiding_iff _ _).1 hL
+  exact (BadFamily.not_avoiding_iff _ _).2 ⟨f, mem_biUnion.2 ⟨L, mem_univ _, hf⟩, hfΦ⟩
+
+/-- **The doubly exponential bound** (Gottesman, Theorem 14.6 with eq. (14.49); AGP
+`quant-ph/0504218`, §5): below the threshold, the bad family of the failure event of the Steane
+tower of level `n` has enumerator at most `|X| p r(p) ^ (2 ^ n - 1)` at rate `p`, with `|X|` the
+number of locations of `X` and `r` the contraction ratio. -/
+theorem enumerator_towerBad_le (n : ℕ) {p : ℝ} (hp : 0 ≤ p) (hθ : p ≤ steaneThreshold) :
+    (towerBad X n).enumerator (fun _ => p) ≤ towerBase X * (p * towerRatio p ^ (2 ^ n - 1)) := by
+  refine (BadFamily.enumerator_biUnion_le _ _ fun _ => hp).trans ?_
+  refine (sum_le_sum fun L _ => steaneUnenc.enumerator_failFam_le 1 X le_rfl n L hp
+    ((towerRatio_le_half hθ).trans (by norm_num))).trans (le_of_eq ?_)
+  rw [sum_const, card_univ, nsmul_eq_mul]
+
+/-- **The failure probability of the Steane tower** (Gottesman, Theorem 14.6 with eq. (14.49);
+AGP `quant-ph/0504218`, §5): under faults with a local stochastic law of rate `p` below the
+threshold, the failure event of the Steane tower of level `n` has probability at most
+`|X| p r(p) ^ (2 ^ n - 1)`. -/
+theorem sum_towerFail_le (n : ℕ) {Ω : Type*} [Fintype Ω] {μ : Ω → ℝ} (hμ : ∀ ω, 0 ≤ μ ω)
+    {Φ : Ω → Finset (tower X n).circ.Loc} {p : ℝ} (hp : 0 ≤ p) (hθ : p ≤ steaneThreshold)
+    (hΦ : IsLocalStochasticSet μ Φ p) :
+    ∑ ω with towerFail X n (Φ ω), μ ω ≤ towerBase X * (p * towerRatio p ^ (2 ^ n - 1)) :=
+  steaneUnenc.prob_fail_le 1 X hμ n hp hΦ le_rfl ((towerRatio_le_half hθ).trans (by norm_num))
+
+/-- **The bad families of the unencoding gadget of the Steane tower** have enumerator at most
+`steaneBadConst p` at rate `p` below the threshold (Gottesman `arXiv:1310.2984v3`, Section 6,
+line 455; FGL `arXiv:1808.03821`, Lemma 5): the decoding gadget has `20` locations. -/
+theorem enumerator_towerGadget_bad_le (n : ℕ) (o : O) {p : ℝ} (hp : 0 ≤ p)
+    (hθ : p ≤ steaneThreshold) :
+    ((towerGadget X n).bad o).enumerator (fun _ => p) ≤ steaneBadConst * p := by
+  have h := steaneUnenc.enumerator_regFam_le_two_mul 1 X n o hp (towerRatio_le_half hθ)
+  rw [card_steaneUnenc_loc] at h
+  exact h.trans_eq (by rw [steaneBadConst]; norm_num)
+
+/-- **The Steane tower prepares the state of its preparation** (Gottesman `arXiv:1310.2984v3`,
+Section 6, lines 449–502): if the well formed preparation `X` prepares `ρ` with the zero frame,
+acts on every output qubit and never measures one, the Steane tower of every level `n` prepares
+`ρ` with its tracking rule. -/
+theorem tower_prepares {X : OutCirc Out O} (hX : X.circ.frag.WellFormed)
+    (hXout : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support)
+    (hmeas : ∀ o L, X.out o ∈ (X.circ.frag.op L).support → ¬ (X.circ.frag.op L).kind.IsMeas)
+    {ρ : Matrix (O → F2) (O → F2) ℂ} (h0 : X.Prepares 0 ρ) (n : ℕ) :
+    (tower X n).Prepares (towerFr X n) ρ :=
+  steane_prepares_lev hX hXout hmeas h0 n
+
+/-- **The Steane tower of a CSS state prepares the CSS state** at every level
+(`tower_prepares` with `cssState_prepares`). -/
+theorem tower_cssState_prepares {R : Type} [Fintype R] [DecidableEq R] (V : LinearCode F2 R)
+    (n : ℕ) : (tower (cssState V) n).Prepares (towerFr (cssState V) n) (CSSInput.cssRho V) :=
+  steane_cssState_prepares_lev V n
+
+/-- **The size of the Steane tower of a preparation fit for a tower** at the level
+`towerLevel β N`: for a preparation on `m` output qubits, at most
+`towerBaseSize m (2 ((β + 1) ⌈log₂ N⌉ + 1)) ^ towerGrowthLog` qubits plus locations
+(Gottesman `arXiv:1310.2984v3`, Sections 6–7: the ancilla factory is `o(k)`). -/
+theorem card_tower_le {X : OutCirc Out O} (hX : X.IsTowerPrep) (β N : ℕ) :
+    Fintype.card (tower X (towerLevel β N)).circ.Q +
+        Fintype.card (tower X (towerLevel β N)).circ.Loc ≤
+      towerBaseSize (Fintype.card O) * (2 * ((β + 1) * Nat.clog 2 N + 1)) ^ towerGrowthLog :=
+  card_lev_le_of_isTowerPrep hX β N
+
+end Facade
+
+/-! ### The Steane tower as a tower of pairs -/
+
+variable {Out P : Type} [Fintype P] [DecidableEq P]
+
+/-- **The Steane tower of level `n`** over the preparation `X` of a pair: the circuit `tower X n`,
+its tracking rule `towerFr X n` and its unencoding gadget `towerGadget X n`. -/
 noncomputable abbrev steanePT (X : OutCirc Out (P ⊕ P)) (n : ℕ) : PairTower Out P where
-  out := steaneUnenc.lev X n
-  fr := steaneUnenc.frLev X decTrX decTrZ n
-  gadget := steaneUnenc.unencodeGadget 1 X n
+  out := tower X n
+  fr := towerFr X n
+  gadget := towerGadget X n
 
 /-- **The Steane tower delivers ancilla pairs** (Gottesman `arXiv:1310.2984v3`, Section 6,
 lines 441–502; FGL `arXiv:1808.03821`, Lemma 5). Let the preparation `X` be well formed, act on
 every output qubit and never measure one, and let `Sp` contain the images of the `Z`-type input
-errors of `X`. Then the Steane tower of level `n` has quality modulo `Sp` for the logical failure
-event `steaneUnenc.fail 1 X n`, with threshold `1 / (2 C(A, 2))` (`A` the size of an extended
-rectangle of the Steane gadgets; below it `C(A, 2) p ≤ 1/2`), constant `40` (the decoding gadget
-has `20` locations), and failure probability `|X| p (C(A, 2) p) ^ (2 ^ n - 1)`, `|X|` the number
-of locations of `X`. -/
+errors of `X`. Then the Steane tower of level `n` has quality modulo `Sp` for its failure event
+`towerFail X n`, with threshold `steaneThreshold = 1 / (2 C(A, 2))` (`A` the size of an extended
+rectangle of the Steane gadgets; below it `C(A, 2) p ≤ 1/2`), constant `steaneBadConst = 40`
+(the decoding gadget has `20` locations), and failure probability
+`|X| p (C(A, 2) p) ^ (2 ^ n - 1)`, `|X|` the number of locations of `X`. -/
 theorem steanePT_quality {X : OutCirc Out (P ⊕ P)} (hX : X.circ.frag.WellFormed)
     (hXout : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support)
     (hmeas : ∀ o L, X.out o ∈ (X.circ.frag.op L).support → ¬ (X.circ.frag.op L).kind.IsMeas)
     (n : ℕ) {Sp : Submodule F2 ((P ⊕ P) ⊕ (P ⊕ P) → F2)}
     (h0 : ∀ v : Symp X.circ.Q F2, Symp.x v = 0 →
       pairSymp (Symp.comap X.out (X.circ.frag.outFrame v 0)) ∈ Sp) :
-    (steanePT X n).Quality Sp (steaneUnenc.fail 1 X n) pairThreshold 40
-      (fun p => Fintype.card X.circ.Loc * (p * steane.levelRatio 1 p ^ (2 ^ n - 1))) := by
-  refine ⟨?_, fun o p hp hθ =>
-      enumerator_unencodeGadget_bad_le X n o hp (levelRatio_le_of_le_pairThreshold hθ),
-    fun hμ0 hp hθ hΦ => steaneUnenc.prob_fail_le 1 X hμ0 n hp hΦ le_rfl
-      ((levelRatio_le_of_le_pairThreshold hθ).trans (by norm_num))⟩
-  exact (steaneUnenc.isUnencodingSound_lev_of_base 1 X steaneCertificate.isFT
-    steaneCertificate.dist steaneCertificate.frameLogical steaneCertificate.tracked
-    steaneUnenc_isDecoding steaneCertificate.wellFormed steaneUnenc_isWellFormed hX hXout
-    steaneLogical
-    (steaneCertificate.cert.supportedIn_of steaneCertificate.tracked steaneCertificate.R
-      steaneCertificate.Rec steaneCertificate.cert_R steaneCertificate.cert_Rec)
-    steaneLogical_supportedIn hmeas n le_rfl
-    (S := Sp.comap (pairSymp (Q := P)).toLinearMap) h0).mono
-    (steaneUnenc.region_subset 1 X n)
+    (steanePT X n).Quality Sp (towerFail X n) steaneThreshold steaneBadConst
+      (fun p => towerBase X * (p * towerRatio p ^ (2 ^ n - 1))) :=
+  ⟨tower_isUnencodingSound hX hXout hmeas n (S := Sp.comap (pairSymp (Q := P)).toLinearMap) h0,
+    fun o _ hp hθ => enumerator_towerGadget_bad_le X n o hp hθ,
+    fun hμ hp hθ hΦ => sum_towerFail_le X n hμ hp hθ hΦ⟩
 
 end Steane
 

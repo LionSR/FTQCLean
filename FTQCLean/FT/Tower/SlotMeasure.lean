@@ -7,7 +7,6 @@ import FTQCLean.FT.Tower.MagicJunctionLaw
 import FTQCLean.FT.Tower.SlotCode
 import FTQCLean.FT.Tower.CSSGateState
 import FTQCLean.FT.Tower.CSSPhase
-import FTQCLean.FT.Tower.Steane.UnencodeTower
 
 /-!
 # A circuit followed by one measurement on every slot
@@ -46,13 +45,6 @@ slots meets a bad set of the slot code. It is monotone in the fault path (`slotT
 and its probability under local stochastic faults is at most the enumerator of `𝒮` plus that of
 the bad sets of the slot code at the rate of the slot gadget (`sum_slotTailFail_le`).
 
-## The Steane tower of a CSS state
-
-The images of the `Z`-type input errors of `cssState V` have `X` part in `V` and `Z` part in
-`V^⊥` (`cssState_mem`); the `X` part is not zero in general, since the preparation of `|+⟩` on a
-pivot carries a `Z` input error to `X`. So the Steane tower of a CSS state is sound modulo
-`cssPhase V` (`steane_cssState_isUnencodingSound`), and not modulo its `Z`-type operators.
-
 ## Main definitions
 
 * `FTQCLean.Tower.tailFrag`: a wait on every slot, and the two locations of the decoded-class
@@ -74,8 +66,6 @@ pivot carries a `Z` input error to `X`. So the Steane tower of a CSS state is so
 * `FTQCLean.Tower.adm_headFaults`, `FTQCLean.Tower.adm_slotFaults`: restricted faults.
 * `FTQCLean.Tower.enumerator_slotGadget_bad_le`, `FTQCLean.Tower.slotTailFail_mono`,
   `FTQCLean.Tower.sum_slotTailFail_le`: the failure event.
-* `FTQCLean.Tower.steane_cssState_isUnencodingSound`: the Steane tower of a CSS state is sound
-  modulo `cssPhase V`.
 -/
 
 open Finset Matrix CircuitMemory SingleShotBlocks.BlockCSS SmallSetFlip
@@ -378,36 +368,5 @@ theorem sum_slotTailFail_le (G : UnencodeGadget X'.circ.Loc (O ⊕ S))
     _ ≤ _ := add_le_add h1 h2
 
 end Composite
-
-/-! ### The Steane tower of a CSS state -/
-
-section Steane
-
-open Steane
-
-variable {R : Type} [Fintype R] [DecidableEq R]
-
-/-- **The Steane tower of a CSS state is sound modulo its stabilizers** (Gottesman
-`arXiv:1310.2984v3`, Section 6, lines 449–502; FGL `arXiv:1808.03821`, Lemma 5): for every code
-`V` on `R`, the Steane tower of level `n` over `cssState V` is sound modulo `cssPhase V`, with the
-bad region of its unencoding gadget. The images of the `Z`-type input errors of `cssState V` lie
-in `cssPhase V` (`cssState_mem`) and have nonzero `X` part in general, so `cssPhase V` cannot be
-replaced by its `Z`-type operators in this argument. -/
-theorem steane_cssState_isUnencodingSound (V : LinearCode F2 R) (n : ℕ) :
-    Gadgets.Unenc.IsUnencodingSound (steaneUnenc.lev (cssState V) n)
-      (steaneUnenc.frLev (cssState V) decTrX decTrZ n)
-      (steaneUnenc.unencodeGadget 1 (cssState V) n).region
-      (steaneUnenc.fail 1 (cssState V) n) (cssPhase V) :=
-  (steaneUnenc.isUnencodingSound_lev_of_base 1 (cssState V) steaneCertificate.isFT
-    steaneCertificate.dist steaneCertificate.frameLogical steaneCertificate.tracked
-    steaneUnenc_isDecoding steaneCertificate.wellFormed steaneUnenc_isWellFormed
-    (cssState_wellFormed _) (cssState_out_mem _) steaneLogical
-    (steaneCertificate.cert.supportedIn_of steaneCertificate.tracked steaneCertificate.R
-      steaneCertificate.Rec steaneCertificate.cert_R steaneCertificate.cert_Rec)
-    steaneLogical_supportedIn (cssState_not_isMeas _) n le_rfl
-    fun v hv => mem_cssPhase.2 (cssState_mem _ v hv)).mono
-    (steaneUnenc.region_subset 1 (cssState V) n)
-
-end Steane
 
 end FTQCLean.Tower

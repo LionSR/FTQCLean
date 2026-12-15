@@ -26,7 +26,7 @@ The quality of this tower (`magicPT_quality`) is the quality of the Steane tower
 state on the two blocks, plus two further failure events: a fault at one of the four junction
 locations, and a bad unencoding of the extra qubit `a'`. Both put a logical Pauli operator on the
 pair, which is not a stabilizer of the encoded magic pair, so they are counted as failure; each
-has probability `O(p)`: at most `4 p` and `40 p`. Outside the failure event, the residual is
+has probability `O(p)`: at most `4 p` and `steaneBadConst p`. Outside the failure event, the residual is
 supported in the bad region of the two blocks modulo the subspace `magicSp C q` of the Pauli
 operators with `X` part a word of the encoded Bell pairs with even pairing with the logical `Z`
 of the second block, and `Z` part in the dual of the encoded Bell pairs. These operators fix the
@@ -207,19 +207,18 @@ the placeholder location `0` of the junction. The frame is `magicFr` with the lo
 blocks `pairLogX C q` and the logical `Z` of the second block `pairLogZ C q`; the gadget of each
 output qubit is that of the Steane tower. -/
 noncomputable def magicPT (n : ℕ) : PairTower Unit Q where
-  out := magicOut (steaneUnenc.lev (choiPrep C q) n)
-  fr := magicFr _ (steaneUnenc.frLev (choiPrep C q) decTrX decTrZ n) (pairLogX C q)
-    (pairLogZ C q)
-  gadget := (steaneUnenc.unencodeGadget 1 (choiPrep C q) n).restrict Function.Embedding.inl
+  out := magicOut (tower (choiPrep C q) n)
+  fr := magicFr _ (towerFr (choiPrep C q) n) (pairLogX C q) (pairLogZ C q)
+  gadget := (towerGadget (choiPrep C q) n).restrict Function.Embedding.inl
     Function.Embedding.inl
 
 /-- **The failure event of the tower of the encoded `T` pair**: the Steane tower of the Choi
 state fails on the part of the fault path in it, or a junction location is faulty, or the
 unencoding of the extra qubit `a'` is bad. -/
 def magicFail (n : ℕ) (Φ : Finset (magicPT C q n).out.circ.Loc) : Prop :=
-  steaneUnenc.fail 1 (choiPrep C q) n (Φ.preimage Sum.inl Sum.inl_injective.injOn) ∨
+  towerFail (choiPrep C q) n (Φ.preimage Sum.inl Sum.inl_injective.injOn) ∨
     (∃ j : Fin 4, (Sum.inr j : (magicPT C q n).out.circ.Loc) ∈ Φ) ∨
-    ¬ ((steaneUnenc.unencodeGadget 1 (choiPrep C q) n).bad (Sum.inr ())).Avoiding
+    ¬ ((towerGadget (choiPrep C q) n).bad (Sum.inr ())).Avoiding
       (Φ.preimage Sum.inl Sum.inl_injective.injOn)
 
 /-- The failure event is decidable (classically). -/
@@ -255,52 +254,34 @@ theorem mem_magicPairStab_of_mem_cssPhase {y : Symp ((Q ⊕ Q) ⊕ Unit) F2}
   · rw [ez]
     exact hz'
 
-/-- **The Steane tower of the Choi state is sound** modulo the stabilizers of the Choi state,
-with the bad region of its unencoding gadget (`steanePT_quality` for an arbitrary set of output
-qubits). -/
-theorem choiPrep_isUnencodingSound (n : ℕ) :
-    Gadgets.Unenc.IsUnencodingSound (steaneUnenc.lev (choiPrep C q) n)
-      (steaneUnenc.frLev (choiPrep C q) decTrX decTrZ n)
-      (steaneUnenc.unencodeGadget 1 (choiPrep C q) n).region
-      (steaneUnenc.fail 1 (choiPrep C q) n)
-      (cssPhase (choiCode (bellXCode C) (pairLogZ C q))) :=
-  (steaneUnenc.isUnencodingSound_lev_of_base 1 (choiPrep C q) steaneCertificate.isFT
-    steaneCertificate.dist steaneCertificate.frameLogical steaneCertificate.tracked
-    steaneUnenc_isDecoding steaneCertificate.wellFormed steaneUnenc_isWellFormed
-    (cssState_wellFormed _) (cssState_out_mem _) steaneLogical
-    (steaneCertificate.cert.supportedIn_of steaneCertificate.tracked steaneCertificate.R
-      steaneCertificate.Rec steaneCertificate.cert_R steaneCertificate.cert_Rec)
-    steaneLogical_supportedIn (cssState_not_isMeas _) n le_rfl
-    fun v hv => mem_cssPhase.2 (cssState_mem _ v hv)).mono
-    (steaneUnenc.region_subset 1 (choiPrep C q) n)
-
 /-- **The tower of the encoded `T` pair** (this library's construction; Gottesman
 `arXiv:1310.2984v3`, Section 6, lines 441–449, builds the magic ancilla by simulating its
 preparation in a concatenated code and decoding level by level, l.449, and states the outcome as
 "a small probability of complete failure of the ancilla, plus local stochastic noise", Section 7,
 l.573). The tower `magicPT C q n` has quality modulo `magicSp C q` for the failure event
-`magicFail C q n`, with the threshold `pairThreshold` and constant `40` of the Steane towers, and
-failure probability `|X| p (C(A, 2) p) ^ (2 ^ n - 1) + 44 p`: the first term is the failure of the
-Steane tower of the Choi state (`|X|` the number of locations of its preparation), `4 p` bounds a
-fault at one of the four junction locations and `40 p` a bad unencoding of the extra qubit `a'`.
+`magicFail C q n`, with the threshold `steaneThreshold` and constant `steaneBadConst` of the
+Steane towers, and failure probability `|X| p r(p) ^ (2 ^ n - 1) + (steaneBadConst + 4) p`, with
+`r` the contraction ratio of the Steane tower: the first term is the failure of the Steane tower
+of the Choi state (`|X|` the number of locations of its preparation), `4 p` bounds a fault at one
+of the four junction locations and `steaneBadConst p` a bad unencoding of the extra qubit `a'`.
 Each of the last two events leaves a logical Pauli operator on the pair and is counted as failure;
 the error per tower is therefore of order `p`, not vanishing with the level. -/
 theorem magicPT_quality (n : ℕ) :
-    (magicPT C q n).Quality (magicSp C q) (magicFail C q n) pairThreshold 40
-      (fun p => Fintype.card (choiPrep C q).circ.Loc *
-        (p * steane.levelRatio 1 p ^ (2 ^ n - 1)) + 44 * p) := by
-  set X' := steaneUnenc.lev (choiPrep C q) n
-  set G := steaneUnenc.unencodeGadget 1 (choiPrep C q) n
+    (magicPT C q n).Quality (magicSp C q) (magicFail C q n) steaneThreshold steaneBadConst
+      (fun p => towerBase (choiPrep C q) * (p * towerRatio p ^ (2 ^ n - 1)) +
+        ((steaneBadConst + 4 : ℕ) : ℝ) * p) := by
+  set X' := tower (choiPrep C q) n
+  set G := towerGadget (choiPrep C q) n
   refine ⟨?_, fun o p hp hθ => ?_, fun {Ω} _ {μ} {Φ} {p} hμ hp hθ hΦ => ?_⟩
   · intro Φ F hF hfail s hs
     simp only [magicFail, not_or, not_not] at hfail
     obtain ⟨hA, hB, hD⟩ := hfail
     have hJ : ∀ j : Fin 4, (Sum.inr j : (magicPT C q n).out.circ.Loc) ∉ Φ :=
       fun j hj => hB ⟨j, hj⟩
-    obtain ⟨y, hy, hP⟩ := choiPrep_isUnencodingSound C q n
+    obtain ⟨y, hy, hP⟩ := tower_cssState_isUnencodingSound _ n
       (Φ.preimage Sum.inl Sum.inl_injective.injOn) (choiFaults X' F) (adm_choiFaults hF) hA
       (fun l => s (Sum.inl l)) (recLaw_magicOut_ne_zero hs)
-    set r := X'.residual (steaneUnenc.frLev (choiPrep C q) decTrX decTrZ n) (choiFaults X' F)
+    set r := X'.residual (towerFr (choiPrep C q) n) (choiFaults X' F)
       fun l => s (Sum.inl l) with hr
     have ha' : (Sum.inr () : (Q ⊕ Q) ⊕ Unit) ∉ G.region
         (Φ.preimage Sum.inl Sum.inl_injective.injOn) := fun h =>
@@ -320,9 +301,8 @@ theorem magicPT_quality (n : ℕ) :
     · have key : (magicPT C q n).res F s +
           (Symp.comap Sum.inl y + junctionPauli (pairLogX C q) (pairLogZ C q)
             (y (.inl (.inr ()))) (y (.inr (.inr ())))) = Symp.comap Sum.inl (r + y) := by
-        have h := residual_magicOut_of_notMem
-          (steaneUnenc.frLev (choiPrep C q) decTrX decTrZ n) (pairLogX C q) (pairLogZ C q) hF
-          hJ s
+        have h := residual_magicOut_of_notMem (towerFr (choiPrep C q) n) (pairLogX C q)
+          (pairLogZ C q) hF hJ s
         refine (congrArg (· + _) h).trans ?_
         rw [← hr, add_add_add_comm, junctionPauli_add, hax, haz, map_add]
         simp [junctionPauli]
@@ -334,10 +314,8 @@ theorem magicPT_quality (n : ℕ) :
       · exact (UnencodeGadget.mem_region_restrict _ _ _ _ _).2
           (mem_sympRegion_iff.1 (hP (.inr (.inl o)) hi))
   · exact le_of_eq_of_le (UnencodeGadget.enumerator_bad_restrict G Function.Embedding.inl
-      Function.Embedding.inl o _) (enumerator_unencodeGadget_bad_le (choiPrep C q) n (Sum.inl o)
-        hp (levelRatio_le_of_le_pairThreshold hθ))
+      Function.Embedding.inl o _) (enumerator_towerGadget_bad_le (choiPrep C q) n (Sum.inl o) hp hθ)
   · classical
-    have hc := levelRatio_le_of_le_pairThreshold hθ
     set Ψ : Ω → Finset (X'.circ.Loc ⊕ Fin 4) := fun ω => Φ ω with hΨ
     have hΨs : IsLocalStochasticSet μ Ψ p := hΦ
     set Φ₁ : Ω → Finset X'.circ.Loc :=
@@ -353,9 +331,9 @@ theorem magicPT_quality (n : ℕ) :
       intro P R _ _
       rw [filter_or, ← sum_union_inter]
       exact le_add_of_nonneg_right (sum_nonneg fun ω _ => hμ ω)
-    have h1 : ∑ ω with steaneUnenc.fail 1 (choiPrep C q) n (Φ₁ ω), μ ω ≤
-        Fintype.card (choiPrep C q).circ.Loc * (p * steane.levelRatio 1 p ^ (2 ^ n - 1)) :=
-      steaneUnenc.prob_fail_le 1 (choiPrep C q) hμ n hp hΦ₁s le_rfl (hc.trans (by norm_num))
+    have h1 : ∑ ω with towerFail (choiPrep C q) n (Φ₁ ω), μ ω ≤
+        towerBase (choiPrep C q) * (p * towerRatio p ^ (2 ^ n - 1)) :=
+      sum_towerFail_le (choiPrep C q) n hμ hp hθ hΦ₁s
     have h2 : ∑ ω with ∃ j : Fin 4, Sum.inr j ∈ Ψ ω, μ ω ≤ 4 * p := by
       calc ∑ ω with ∃ j : Fin 4, Sum.inr j ∈ Ψ ω, μ ω
           ≤ ∑ ω ∈ (univ : Finset (Fin 4)).biUnion (fun j =>
@@ -370,21 +348,21 @@ theorem magicPT_quality (n : ℕ) :
             exact le_of_eq_of_le (Finset.sum_congr (Finset.filter_congr fun _ _ =>
               singleton_subset_iff.symm) fun _ _ => rfl) h
         _ = 4 * p := by rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]; norm_num
-    have h3 : ∑ ω with ¬ (G.bad (Sum.inr ())).Avoiding (Φ₁ ω), μ ω ≤ 40 * p := by
+    have h3 : ∑ ω with ¬ (G.bad (Sum.inr ())).Avoiding (Φ₁ ω), μ ω ≤ steaneBadConst * p := by
       have h := G.isLocalStochasticSet_region hμ hp hΦ₁s
-        (fun o => enumerator_unencodeGadget_bad_le (choiPrep C q) n o hp hc) {Sum.inr ()}
+        (fun o => enumerator_towerGadget_bad_le (choiPrep C q) n o hp hθ) {Sum.inr ()}
       rw [card_singleton, pow_one] at h
       refine le_of_eq_of_le (Finset.sum_congr (Finset.filter_congr fun ω _ => ?_)
         fun _ _ => rfl) h
       rw [singleton_subset_iff]
       simp only [UnencodeGadget.region, mem_filter, mem_univ, true_and]
     calc ∑ ω with magicFail C q n (Φ ω), μ ω
-        ≤ ∑ ω with steaneUnenc.fail 1 (choiPrep C q) n (Φ₁ ω) ∨
+        ≤ ∑ ω with towerFail (choiPrep C q) n (Φ₁ ω) ∨
             ((∃ j : Fin 4, Sum.inr j ∈ Ψ ω) ∨ ¬ (G.bad (Sum.inr ())).Avoiding (Φ₁ ω)), μ ω :=
           sum_le_sum_of_subset_of_nonneg
             (fun ω hω => mem_filter.2 ⟨mem_univ _, (mem_filter.1 hω).2⟩) fun ω _ _ => hμ ω
       _ ≤ _ := (hor _ _).trans (add_le_add h1 ((hor _ _).trans (add_le_add h2 h3)))
-      _ = _ := by ring
+      _ = _ := by push_cast; ring
 
 end Tower
 
@@ -398,16 +376,16 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q] (C : CSSCode Q) (q : cssLogPiv C
 state plus `2`, the raw magic qubit and the qubit that the junction measures. -/
 theorem card_magicPT_q :
     Fintype.card (magicPT C q n).out.circ.Q =
-      Fintype.card (Steane.steaneUnenc.lev (choiPrep C q) n).circ.Q + 2 :=
-  (Fintype.card_congr' (β := (Steane.steaneUnenc.lev (choiPrep C q) n).circ.Q ⊕ Fin 2)
+      Fintype.card (Steane.tower (choiPrep C q) n).circ.Q + 2 :=
+  (Fintype.card_congr' (β := (Steane.tower (choiPrep C q) n).circ.Q ⊕ Fin 2)
     rfl).trans (by rw [Fintype.card_sum, Fintype.card_fin])
 
 /-- **The locations of the tower of an encoded `T` pair**: those of the Steane tower of the Choi
 state plus the `4` locations of the junction (`magicOut`). -/
 theorem card_magicPT_loc :
     Fintype.card (magicPT C q n).out.circ.Loc =
-      Fintype.card (Steane.steaneUnenc.lev (choiPrep C q) n).circ.Loc + 4 :=
-  (Fintype.card_congr' (β := (Steane.steaneUnenc.lev (choiPrep C q) n).circ.Loc ⊕ Fin 4)
+      Fintype.card (Steane.tower (choiPrep C q) n).circ.Loc + 4 :=
+  (Fintype.card_congr' (β := (Steane.tower (choiPrep C q) n).circ.Loc ⊕ Fin 4)
     rfl).trans (by rw [Fintype.card_sum, Fintype.card_fin])
 
 /-- **The preparation of the Choi state has at most `m + m²` locations**, with
@@ -420,15 +398,16 @@ theorem card_choiPrep_loc_le :
   rwa [Fintype.card_sum, Fintype.card_sum, Fintype.card_unit, ← two_mul] at h
 
 /-- **The size of the tower of an encoded `T` pair** at the level `towerLevel β N`: at most
-`(2 m + m²) (2 ((β + 1) ⌈log₂ N⌉ + 1)) ^ 9 + 6` qubits plus locations, with `m = 2 |Q| + 1` the
-number of qubits of the Choi state: the bound of a Steane tower of a preparation on `m` qubits
-(`Steane.card_lev_le_of_isTowerPrep`), plus `2` qubits and `4` locations of the junction. -/
+`towerBaseSize m (2 ((β + 1) ⌈log₂ N⌉ + 1)) ^ towerGrowthLog + 6` qubits plus locations, with
+`m = 2 |Q| + 1` the number of qubits of the Choi state: the bound of a Steane tower of a
+preparation on `m` qubits (`Steane.card_tower_le`), plus `2` qubits and `4` locations of the
+junction. -/
 theorem card_magicPT_le (β N : ℕ) :
     Fintype.card (magicPT C q (towerLevel β N)).out.circ.Q +
         Fintype.card (magicPT C q (towerLevel β N)).out.circ.Loc ≤
-      (2 * (2 * Fintype.card Q + 1) + (2 * Fintype.card Q + 1) ^ 2) *
-        (2 * ((β + 1) * Nat.clog 2 N + 1)) ^ 9 + 6 := by
-  have h := Steane.card_lev_le_of_isTowerPrep (X := choiPrep C q)
+      towerBaseSize (2 * Fintype.card Q + 1) *
+        (2 * ((β + 1) * Nat.clog 2 N + 1)) ^ towerGrowthLog + 6 := by
+  have h := Steane.card_tower_le (X := choiPrep C q)
     (cssState_isTowerPrep (choiCode (bellXCode C) (pairLogZ C q))) β N
   rw [Fintype.card_sum, Fintype.card_sum, Fintype.card_unit, ← two_mul] at h
   rw [card_magicPT_q, card_magicPT_loc]
@@ -436,15 +415,16 @@ theorem card_magicPT_le (β N : ℕ) :
 
 open SingleShotSpace in
 /-- **The tower of an encoded `T` pair fits the tower budget**: at the level `towerLevel βt W` it
-has at most `towerBudget e |Q| βt W` qubits plus locations for every exponent `e ≥ 13`
-(`card_magicPT_le`), the budget of a Steane tower of a pair ancilla on blocks of `|Q|` qubits
-(`SingleShotSpace.card_lev_le_towerBudget`). -/
-theorem card_magicPT_le_towerBudget (βt W : ℕ) {e : ℕ} (he : 13 ≤ e) :
+has at most `towerBudget e |Q| βt W` qubits plus locations for every exponent
+`e ≥ pairBudgetExp` (`card_magicPT_le`), the budget of a Steane tower of a pair ancilla on blocks
+of `|Q|` qubits. -/
+theorem card_magicPT_le_towerBudget (βt W : ℕ) {e : ℕ} (he : pairBudgetExp ≤ e) :
     Fintype.card (magicPT C q (towerLevel βt W)).out.circ.Q +
         Fintype.card (magicPT C q (towerLevel βt W)).out.circ.Loc ≤
       towerBudget e (Fintype.card Q) βt W := by
   refine (card_magicPT_le C q βt W).trans (le_trans ?_ (towerBudget_mono he _ βt W))
-  rw [towerBudget, show 13 - 4 = 9 from rfl]
+  rw [towerBudget, show pairBudgetExp - 4 = towerGrowthLog from rfl, towerBaseSize_eq,
+    towerGrowthLog_eq]
   set N := Fintype.card Q
   set Y := (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ 9
   have hY : 1 ≤ Y := Nat.one_le_pow _ _ (by omega)

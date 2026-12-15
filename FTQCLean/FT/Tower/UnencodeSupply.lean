@@ -11,7 +11,7 @@ import FTQCLean.ForMathlib.Probability.UnionBound
 
 The unencoding tower prepares an encoded ancilla pair whose residual Pauli error is, outside a
 failure event, supported in a random region modulo the stabilizer subspace `Sp` of the ideal
-pair (`CircuitMemory.AncillaQuality`; for the Steane tower `Steane.steane_ancillaQuality_lev`;
+pair (`CircuitMemory.AncillaQuality`; for the Steane tower `Steane.steanePT_quality`;
 Gottesman `arXiv:1310.2984v3`, Section 6, lines 441–502; Fawzi–Grospellier–Leverrier
 `arXiv:1808.03821`, Lemma 5). An error-tracking theorem on the blocks of the memory consumes an
 error *vector* supported in a region (`SingleShotCirc.CompositeFailBound.inject`). This file
@@ -28,8 +28,9 @@ turns the first into the second:
   bound on their failure events (`supply_of_fail_le`).
 
 The joint law of the injected regions with the faults of the circuit is the subject of
-`FTQCLean/FT/Noise/JointLaw.lean`; for it the enumerator bound of the bad families of the Steane
-unencoding gadget is recorded here (`Steane.enumerator_unencodeGadget_bad_le`).
+`FTQCLean/FT/Noise/JointLaw.lean`; for it the enumerator bound of the bad families of the
+unencoding gadget of the Steane tower is `Steane.enumerator_towerGadget_bad_le`
+(`FTQCLean/FT/SingleShotPairTower.lean`).
 
 **Scope restriction (frame level; representative modulo `Sp`):** the injected error is the
 representative, not the residual itself: the two differ by an element of the stabilizer
@@ -217,20 +218,3 @@ theorem supply_of_fail_le {Ω : Type*} [Fintype Ω] {μ : Ω → ℝ} (hμ0 : �
 end Towers
 
 end CircuitMemory
-
-namespace FTQCLean.Tower.Steane
-
-open CircuitMemory SmallSetFlip
-
-/-- **The bad families of the Steane unencoding gadget** have enumerator at most `40 p` at rate
-`p`, below the threshold `levelRatio 1 p ≤ 1/2` (Gottesman `arXiv:1310.2984v3`, Section 6, line
-455; FGL `arXiv:1808.03821`, Lemma 5): the decoding gadget has `20` locations. -/
-theorem enumerator_unencodeGadget_bad_le {Out O : Type} [Fintype O] [DecidableEq O]
-    (X : OutCirc Out O) (n : ℕ) (o : O) {p : ℝ} (hp : 0 ≤ p)
-    (hc : steane.levelRatio 1 p ≤ 1 / 2) :
-    ((steaneUnenc.unencodeGadget 1 X n).bad o).enumerator (fun _ => p) ≤ 40 * p := by
-  have h := steaneUnenc.enumerator_regFam_le_two_mul 1 X n o hp hc
-  rw [card_steaneUnenc_loc] at h
-  exact h.trans_eq (by norm_num)
-
-end FTQCLean.Tower.Steane
