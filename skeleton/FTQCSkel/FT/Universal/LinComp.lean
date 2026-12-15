@@ -53,13 +53,64 @@ def compTime (A : FCircuit Out) (F : Fac) (θA : A.C.L → ℕ) (θF : F.L → �
     (Rm × F.L) ⊕ A.C.L → ℕ :=
   Sum.elim (fun rl => o rl.1 + θF rl.2) θA
 
--- SKEL unit=g10.lin_comp size=M route=compProg = flatMap over finRange (card Rm) of facBlk ++
---   consBlk; List.pairwise_append, pairwise_flatMap. One factory: hF along gr r (injective,
---   supp of Op.map = image), flags compPh on inl (r, l) = F.ph on the records of factory r.
---   Two factories r ≠ r': gr r q ∈ {inl (M.ι r), inr (r, q)} (M.inj), flags read their own
---   records. Consumer: hA along Sum.inl, compPh on inr = A.ph ∘ (· ∘ inr). Factory (r, l)
---   before consumer y: they share a qubit only if y acts on M.ι r = gr r F.out, then
---   o r + θF l < o r + D ≤ θA y (hD, hw); PhIndep across the two kinds holds always (compPh)
+omit [Fintype Rm] [DecidableEq Rm] in
+/-- **The qubits of a location moved along an injective map** are the images of its qubits. -/
+theorem supp_opMap {Q₁ Q₂ : Type} (ι : Q₁ → Q₂) (hι : Function.Injective ι) (op : Op Q₁) :
+    (op.map ι hι).supp = op.supp.map ι := by
+  cases op <;> rfl
+
+omit [Fintype Rm] [DecidableEq Rm] in
+/-- **A qubit of the consumer in a factory** is the magic qubit of that factory. -/
+theorem gr_eq_inl {A : FCircuit Out} {M : MagicIn A Rm} {F : Fac} {r : Rm} {a : F.Q}
+    {b : A.C.Q} (h : gr A M F r a = .inl b) : M.ι r = b := by
+  unfold gr at h
+  split_ifs at h
+  exact Sum.inl_injective h
+
+omit [Fintype Rm] [DecidableEq Rm] in
+/-- **A qubit of its own in a factory** belongs to that factory. -/
+theorem gr_eq_inr {A : FCircuit Out} {M : MagicIn A Rm} {F : Fac} {r r' : Rm} {a a' : F.Q}
+    (h : gr A M F r a = .inr (r', a')) : r = r' ∧ a = a' := by
+  unfold gr at h
+  split_ifs at h
+  exact Prod.mk.inj (Sum.inr_injective h)
+
+omit [DecidableEq Rm] in
+/-- **The locations of the composite**: those of the factories and those of the consumer. -/
+theorem mem_compProg {A : FCircuit Out} {M : MagicIn A Rm} {F : Fac}
+    {x : ((Rm × F.L) ⊕ A.C.L) × Op (A.C.Q ⊕ (Rm × F.Q))} (hx : x ∈ compProg A M F) :
+    (∃ r, ∃ y ∈ F.prog, x = (.inl (r, y.1), y.2.map (gr A M F r) (gr_injective A M F r))) ∨
+      ∃ y ∈ A.C.prog, x = (.inr y.1, y.2.map Sum.inl Sum.inl_injective) := by
+  rcases List.mem_append.mp hx with hx | hx
+  · obtain ⟨k, -, hx⟩ := List.mem_flatMap.mp hx
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+    exact Or.inl ⟨_, y, hy, rfl⟩
+  · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+    exact Or.inr ⟨y, hy, rfl⟩
+
+omit [Fintype Rm] [DecidableEq Rm] in
+/-- **The flag of a location of a factory** reads only the records of its own factory. -/
+theorem phIndep_compPh_inl (A : FCircuit Out) (F : Fac) {z : (Rm × F.L) ⊕ A.C.L} {r : Rm}
+    {l : F.L} (h : ∀ l', z = .inl (r, l') → PhIndep F.ph l' l) :
+    PhIndep (compPh A F) z (.inl (r, l)) := by
+  intro κ κ' hκ
+  change F.ph (fun m => κ (.inl (r, m))) l = F.ph (fun m => κ' (.inl (r, m))) l
+  by_cases hz : ∃ l', z = .inl (r, l')
+  · obtain ⟨l', rfl⟩ := hz
+    exact h l' rfl _ _ fun w hw => hκ _ fun e => hw (Prod.mk.inj (Sum.inl_injective e)).2
+  · exact congrArg (fun f => F.ph f l) (funext fun m => hκ _ fun e => hz ⟨m, e.symm⟩)
+
+omit [Fintype Rm] [DecidableEq Rm] in
+/-- **The flag of a location of the consumer** reads only the records of the consumer. -/
+theorem phIndep_compPh_inr (A : FCircuit Out) (F : Fac) {z : (Rm × F.L) ⊕ A.C.L} {l : A.C.L}
+    (h : ∀ l', z = .inr l' → PhIndep A.ph l' l) :
+    PhIndep (compPh A F) z (.inr l) := by
+  intro κ κ' hκ
+  change A.ph (κ ∘ Sum.inr) l = A.ph (κ' ∘ Sum.inr) l
+  rcases z with rl | l'
+  · exact congrArg (fun f => A.ph f l) (funext fun m => hκ _ Sum.inr_ne_inl)
+  · exact h l' rfl _ _ fun w hw => hκ _ fun e => hw (Sum.inr_injective e)
+
 /-- **The schedule of the composite is valid** when the factories finish before the consumer
 touches their magic qubits. -/
 theorem opSched_comp (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) {θA : A.C.L → ℕ}
@@ -67,14 +118,61 @@ theorem opSched_comp (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) {θA : A.C.
     (hF : OpSched F.ph θF F.prog) (hD : ∀ l, θF l < D)
     (hw : ∀ r, ∀ x ∈ A.C.prog, M.ι r ∈ x.2.supp → o r + D ≤ θA x.1) :
     OpSched (comp A M F).ph (compTime A F θA θF o) (comp A M F).C.prog := by
-  sorry
+  unfold OpSched
+  change (compProg A M F).Pairwise _
+  rw [compProg, List.pairwise_append, List.pairwise_flatMap]
+  refine ⟨⟨fun k _ => ?_, ?_⟩, ?_, ?_⟩
+  · rw [facBlk, List.pairwise_map]
+    refine hF.imp fun {x y} h hle => ?_
+    have h' := h (by simp only [compTime, Sum.elim_inl] at hle; omega)
+    refine ⟨?_, phIndep_compPh_inl A F fun l' e => ?_, phIndep_compPh_inl A F fun l' e => ?_⟩
+    · rw [supp_opMap, supp_opMap]
+      exact h'.1.map (gr_injective A M F _)
+    · obtain rfl := (Prod.mk.inj (Sum.inl_injective e)).2
+      exact h'.2.1
+    · obtain rfl := (Prod.mk.inj (Sum.inl_injective e)).2
+      exact h'.2.2
+  · refine (List.nodup_finRange _).imp fun {k k'} hne => ?_
+    have hr : (eR (Rm := Rm)).symm k ≠ (eR (Rm := Rm)).symm k' := fun e => hne (by simpa using e)
+    intro x hx y hy _
+    rw [facBlk] at hx hy
+    obtain ⟨x, -, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨y, -, rfl⟩ := List.mem_map.mp hy
+    refine ⟨?_, phIndep_compPh_inl A F fun l' e => ?_, phIndep_compPh_inl A F fun l' e => ?_⟩
+    · rw [supp_opMap, supp_opMap]
+      intro q h1 h2
+      obtain ⟨a, -, rfl⟩ := List.mem_map.mp h1
+      obtain ⟨b, -, e⟩ := List.mem_map.mp h2
+      exact hr (gr_eq_imp A M F e).symm
+    · exact absurd (Prod.mk.inj (Sum.inl_injective e)).1 hr
+    · exact absurd (Prod.mk.inj (Sum.inl_injective e)).1 (Ne.symm hr)
+  · rw [consBlk, List.pairwise_map]
+    refine hA.imp fun {x y} h hle => ?_
+    have h' := h (by simpa only [compTime, Sum.elim_inr] using hle)
+    refine ⟨?_, phIndep_compPh_inr A F fun l' e => ?_, phIndep_compPh_inr A F fun l' e => ?_⟩
+    · rw [supp_opMap, supp_opMap]
+      exact h'.1.map Sum.inl_injective
+    · obtain rfl := Sum.inr_injective e
+      exact h'.2.1
+    · obtain rfl := Sum.inr_injective e
+      exact h'.2.2
+  · intro x hx y hy hle
+    obtain ⟨k, -, hx⟩ := List.mem_flatMap.mp hx
+    rw [facBlk] at hx
+    obtain ⟨x, -, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨y, hy', rfl⟩ := List.mem_map.mp hy
+    refine ⟨?_, phIndep_compPh_inr A F fun l' e => absurd e Sum.inl_ne_inr,
+      phIndep_compPh_inl A F fun l' e => absurd e Sum.inr_ne_inl⟩
+    rw [supp_opMap, supp_opMap]
+    intro q h1 h2
+    obtain ⟨a, -, rfl⟩ := List.mem_map.mp h1
+    obtain ⟨b, hb, e⟩ := List.mem_map.mp h2
+    obtain rfl := gr_eq_inl e.symm
+    have := hw _ y hy' hb
+    have := hD x.1
+    simp only [compTime, Sum.elim_inl, Sum.elim_inr] at hle
+    omega
 
--- SKEL unit=g10.lin_comp size=M route=Fintype.sum_sum_type over A.C.Q ⊕ (Rm × F.Q). inl q, q
---   not a magic qubit: only consumer locations, the span of q in A. inl (M.ι r): consumer
---   locations in [o r + D, o r + D + E) (hw, hE) and those of factory r on F.out in
---   [o r, o r + D) (hD): span ≤ D + E (Finset.sup_le). inr (r, q): q ≠ F.out gives the span of
---   q in F (steps shifted by o r), q = F.out no location (gr r F.out = inl). Sum over
---   M.ι-images ≤ card Rm (D + E) (M.inj, sum over the range)
 /-- **The spans of the composite**: those of the consumer and, per magic qubit, those of the
 factory plus the window `D + E` of the magic qubit. -/
 theorem sum_opSpan_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) {θA : A.C.L → ℕ}
@@ -83,7 +181,82 @@ theorem sum_opSpan_comp_le (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) {θA 
     (hE : ∀ r, ∀ x ∈ A.C.prog, M.ι r ∈ x.2.supp → θA x.1 < o r + D + E) :
     ∑ q, opSpan (compTime A F θA θF o) (comp A M F).C.prog q ≤
       ∑ q, opSpan θA A.C.prog q + Fintype.card Rm * (∑ q, opSpan θF F.prog q + D + E) := by
-  sorry
+  have h1 : ∀ q : A.C.Q, opSpan (compTime A F θA θF o) (comp A M F).C.prog (.inl q) ≤
+      opSpan θA A.C.prog q + ∑ r, if M.ι r = q then D + E else 0 := by
+    intro q
+    by_cases hq : ∃ r, M.ι r = q
+    · obtain ⟨r, rfl⟩ := hq
+      have hle : D + E ≤ ∑ r', if M.ι r' = M.ι r then D + E else 0 := by
+        refine le_trans ?_ (Finset.single_le_sum
+          (f := fun r' => if M.ι r' = M.ι r then D + E else 0) (fun _ _ => Nat.zero_le _)
+          (mem_univ r))
+        simp
+      refine (opSpan_le_of_forall _ (a := o r) (b := o r + D + E) fun x hx hqx => ?_).trans
+        (by omega)
+      rcases mem_compProg hx with ⟨r', y, -, rfl⟩ | ⟨y, hy, rfl⟩
+      · rw [supp_opMap] at hqx
+        obtain ⟨a, -, e⟩ := List.mem_map.mp hqx
+        obtain rfl := M.inj (gr_eq_inl e)
+        have := hD y.1
+        simp only [compTime, Sum.elim_inl]
+        omega
+      · rw [supp_opMap] at hqx
+        obtain ⟨b, hb, e⟩ := List.mem_map.mp hqx
+        obtain rfl := Sum.inl_injective e
+        have := hw r y hy hb
+        have := hE r y hy hb
+        simp only [compTime, Sum.elim_inr]
+        omega
+    · refine (opSpan_le_of_pair _ fun x hx y hy hqx hqy => ?_).trans (Nat.le_add_right _ _)
+      rcases mem_compProg hx with ⟨r, x, -, rfl⟩ | ⟨x, hx', rfl⟩
+      · rw [supp_opMap] at hqx
+        obtain ⟨a, -, e⟩ := List.mem_map.mp hqx
+        exact absurd ⟨r, gr_eq_inl e⟩ hq
+      rcases mem_compProg hy with ⟨r, y, -, rfl⟩ | ⟨y, hy', rfl⟩
+      · rw [supp_opMap] at hqy
+        obtain ⟨a, -, e⟩ := List.mem_map.mp hqy
+        exact absurd ⟨r, gr_eq_inl e⟩ hq
+      rw [supp_opMap] at hqx hqy
+      obtain ⟨b, hb, e⟩ := List.mem_map.mp hqx
+      obtain rfl := Sum.inl_injective e
+      obtain ⟨b', hb', e'⟩ := List.mem_map.mp hqy
+      obtain rfl := Sum.inl_injective e'
+      simpa only [compTime, Sum.elim_inr] using sub_le_opSpan θA hx' hy' hb hb'
+  have h2 : ∀ p : Rm × F.Q, opSpan (compTime A F θA θF o) (comp A M F).C.prog (.inr p) ≤
+      opSpan θF F.prog p.2 := by
+    rintro ⟨r, a⟩
+    refine opSpan_le_of_pair _ fun x hx y hy hqx hqy => ?_
+    rcases mem_compProg hx with ⟨r₁, x, hx', rfl⟩ | ⟨x, -, rfl⟩
+    · rcases mem_compProg hy with ⟨r₂, y, hy', rfl⟩ | ⟨y, -, rfl⟩
+      · rw [supp_opMap] at hqx hqy
+        obtain ⟨a₁, ha₁, e₁⟩ := List.mem_map.mp hqx
+        obtain ⟨a₂, ha₂, e₂⟩ := List.mem_map.mp hqy
+        obtain ⟨rfl, rfl⟩ := gr_eq_inr e₁
+        obtain ⟨rfl, rfl⟩ := gr_eq_inr e₂
+        have := sub_le_opSpan θF hx' hy' ha₁ ha₂
+        simp only [compTime, Sum.elim_inl]
+        omega
+      · rw [supp_opMap] at hqy
+        obtain ⟨b, -, e⟩ := List.mem_map.mp hqy
+        exact absurd e Sum.inl_ne_inr
+    · rw [supp_opMap] at hqx
+      obtain ⟨b, -, e⟩ := List.mem_map.mp hqx
+      exact absurd e Sum.inl_ne_inr
+  rw [Fintype.sum_sum_type]
+  have e1 : ∑ q : A.C.Q, (opSpan θA A.C.prog q + ∑ r, if M.ι r = q then D + E else 0) =
+      ∑ q, opSpan θA A.C.prog q + Fintype.card Rm * (D + E) := by
+    rw [Finset.sum_add_distrib, Finset.sum_comm]
+    simp
+  have e2 : ∑ p : Rm × F.Q, opSpan θF F.prog p.2 =
+      Fintype.card Rm * ∑ q, opSpan θF F.prog q := by
+    rw [Fintype.sum_prod_type]
+    simp
+  have hs1 := (Finset.sum_le_sum fun q (_ : q ∈ (univ : Finset A.C.Q)) => h1 q).trans e1.le
+  have hs2 :=
+    (Finset.sum_le_sum fun p (_ : p ∈ (univ : Finset (Rm × F.Q))) => h2 p).trans e2.le
+  have e : Fintype.card Rm * (∑ q, opSpan θF F.prog q + D + E) =
+      Fintype.card Rm * ∑ q, opSpan θF F.prog q + Fintype.card Rm * (D + E) := by ring
+  omega
 
 end Comp
 

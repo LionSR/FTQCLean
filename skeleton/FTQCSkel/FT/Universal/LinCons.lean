@@ -139,8 +139,7 @@ theorem wlast_sub_wfirst_le (g : Fin k → RGate ι) (σ : Fin k → ℕ) (q : �
     simp only [wlast, e₁, wfirst, h, ↓reduceDIte, e₀]
     exact Finset.le_sup (f := fun p : Fin k × Fin k => σ p.2 - σ p.1)
       (s := gatesOn g q ×ˢ gatesOn g q) (b := (i₀, i₁)) (Finset.mem_product.mpr ⟨hi₀, hi₁⟩)
-  · simp only [wfirst, wlast,
-      Finset.not_nonempty_iff_eq_empty.mp h, Finset.sup_empty]
+  · simp only [wfirst, wlast, Finset.not_nonempty_iff_eq_empty.mp h, Finset.sup_empty]
     exact Nat.zero_le _
 
 /-! ### The locations of the consumer -/
@@ -188,7 +187,6 @@ theorem pairwise_finRange_product (k : ℕ) :
     obtain ⟨j', _, rfl⟩ := hy
     exact Or.inl h
 
-
 omit [DecidableEq ι] [Fintype ι] in
 /-- **The ancilla of a location of a gadget** is the ancilla of its gate. -/
 theorem inr_mem_ops {α : Type} {G : RGate ι} {a b : α} {jj : Fin 3}
@@ -224,7 +222,7 @@ noncomputable def consProg (g : Fin k → RGate ι) :
           (fun p => (.inr (.inr (.inl p)), (g p.1).ops p.1 p.2)) ++
         (univ : Finset ι).toList.map (fun q => (.inr (.inr (.inr q)), .meas (.inl q)))))
 
-/-- **The program of the consumer** is `consProg`. -/
+/-- **The program of the consumer**, written out. -/
 theorem prog_ccirc (g : Fin k → RGate ι) : (ccirc g).C.prog = consProg g := by
   simp [ccirc, pcirc, withWaits, withPre, waitPre, prepPre, circ, progG, progM, consProg,
     Function.comp_def]
@@ -247,21 +245,33 @@ theorem mem_consProg {g : Fin k → RGate ι}
   · exact Or.inr (Or.inr (Or.inr ⟨q, rfl⟩))
 
 omit [DecidableEq ι] [Fintype ι] in
-/-- **A window containing every step on `q` bounds the span of `q`.** -/
-theorem opSpan_le_of_forall {L Q : Type} [DecidableEq L] [DecidableEq Q] (θ : L → ℕ)
-    {P : List (L × Op Q)} {q : Q} {a b : ℕ}
-    (h : ∀ x ∈ P, q ∈ x.2.supp → a ≤ θ x.1 ∧ θ x.1 ≤ b) : opSpan θ P q ≤ b - a := by
-  have hm : ∀ l ∈ labelsOn P q, a ≤ θ l ∧ θ l ≤ b := by
+/-- **A bound on the steps between any two locations on `q`** bounds the span of `q`. -/
+theorem opSpan_le_of_pair {L Q : Type} [DecidableEq L] [DecidableEq Q] (θ : L → ℕ)
+    {P : List (L × Op Q)} {q : Q} {c : ℕ}
+    (h : ∀ x ∈ P, ∀ y ∈ P, q ∈ x.2.supp → q ∈ y.2.supp → θ y.1 - θ x.1 ≤ c) :
+    opSpan θ P q ≤ c := by
+  have hm : ∀ l ∈ labelsOn P q, ∃ x ∈ P, q ∈ x.2.supp ∧ x.1 = l := by
     intro l hl
     simp only [labelsOn, List.mem_toFinset, List.mem_map, List.mem_filter,
       decide_eq_true_eq] at hl
     obtain ⟨x, ⟨hx, hq⟩, rfl⟩ := hl
-    exact h x hx hq
+    exact ⟨x, hx, hq, rfl⟩
   refine Finset.sup_le fun p hp => ?_
   obtain ⟨h1, h2⟩ := Finset.mem_product.mp hp
-  have := hm _ h1
-  have := hm _ h2
-  omega
+  obtain ⟨x, hx, hqx, ex⟩ := hm _ h1
+  obtain ⟨y, hy, hqy, ey⟩ := hm _ h2
+  rw [← ex, ← ey]
+  exact h x hx y hy hqx hqy
+
+omit [DecidableEq ι] [Fintype ι] in
+/-- **A window containing every step on `q` bounds the span of `q`.** -/
+theorem opSpan_le_of_forall {L Q : Type} [DecidableEq L] [DecidableEq Q] (θ : L → ℕ)
+    {P : List (L × Op Q)} {q : Q} {a b : ℕ}
+    (h : ∀ x ∈ P, q ∈ x.2.supp → a ≤ θ x.1 ∧ θ x.1 ≤ b) : opSpan θ P q ≤ b - a :=
+  opSpan_le_of_pair θ fun x hx y hy hqx hqy => by
+    have := h x hx hqx
+    have := h y hy hqy
+    omega
 
 /-! ### The schedule -/
 
