@@ -1670,6 +1670,8 @@ import FTQCLean.FT.Tower.PhysClockComplete
 import FTQCLean.FT.Tower.PhysClockInPlace
 import FTQCLean.FT.Tower.PhysClockLayered
 import FTQCLean.FT.Tower.PhysClockLayeredBases
+import FTQCLean.FT.Tower.PhysClockLifetimeEnd
+import FTQCLean.FT.Tower.PhysClockLifetimeProtocol
 import FTQCLean.FT.Tower.PhysClockOrder
 import FTQCLean.FT.Tower.PhysClockPartition
 import FTQCLean.FT.Tower.PhysClockProtocolSteps
