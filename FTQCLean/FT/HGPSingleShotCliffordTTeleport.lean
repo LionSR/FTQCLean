@@ -609,7 +609,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
     exact (tvDist_pushforward_le _ _ _).trans hb
   · refine (tvDist_le_one (isProbDist_pushforward _ ?_) (isProbDist_ctLaw _ _ _)).trans
       (not_lt.1 hε1)
-    unfold Spec.physAdaptLawG
+    unfold Spec.physAdaptLawG Spec.physAdaptLawM
     refine isProbDist_mixture ⟨?_, ?_⟩ fun ω => ⟨fun o => ?_, ?_⟩
     · exact jointWeight_nonneg (Pr.isLocalStochastic_protocolLoc hw) (fun Ψ x => hκ0 _ x)
     · exact sum_jointWeight (Pr.isLocalStochastic_protocolLoc hw) (fun Ψ => hκ1 _)

@@ -523,7 +523,37 @@ qubits on at most $\eta k/R$ physical qubits
 \leanid{SingleShotCSSFamily.exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply_of_card},
 \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card},
 \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card}); the
-circuit acts on that register, not on exactly $k$ logical qubits.
+circuit acts on that register. For circuits started with every qubit in $|0\rangle$ and read with
+every qubit in the $Z$ basis there is also a form on exactly $k$ qubits. A circuit of Hadamard,
+phase, controlled-\textsc{not} (and, under the supply hypothesis, $T$) gates on $k$ qubits is
+moved along an injection of the $k$ qubits into the logical pivot qubits of the data blocks,
+which exists because these number at least $k$; every logical qubit of the data blocks is started
+in $|0\rangle$ and every data block is read in the $Z$ basis. The read-outs of the images of the
+$k$ qubits then have a law within $\varepsilon$ in total variation of the Born law of the circuit
+on $k$ qubits, since the other logical qubits stay in $|0\rangle$ and factor out
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_exactCard},
+\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard},
+\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard}).
+In the form with magic initial pairs the number $N_d$ of data pairs is admissible only when the
+$N_d+N_T$ pairs, the $N_T$ magic pairs included, fit in the $B$ blocks, $2(N_d+N_T)+2\le B$.
+Inputs $|+\rangle$ and read-outs of single qubits in the $X$ basis are not covered by the forms
+on exactly $k$ qubits. The statements of both forms for Clifford circuits and for the two
+Clifford+T circuits hold for every single-shot CSS family; instantiated at the hypergraph
+products of Gallager codes (\leanid{SingleShotCSS.gallagerSSFamily}) and of random lifts of
+$K_{400,200}$ (\leanid{SingleShotCSS.liftSSFamily}), whose existence is proved, they give
+statements with no hypothesis on the code family
+(\leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordCircuit_of_card},
+\leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card},
+\leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card},
+\leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordCircuit_of_exactCard},
+\leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard},
+\leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard},
+\leanid{SingleShotCSS.lift_exists_protocol_of_cliffordCircuit_of_card},
+\leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card},
+\leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card},
+\leanid{SingleShotCSS.lift_exists_protocol_of_cliffordCircuit_of_exactCard},
+\leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard},
+\leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard}).
 
 \textbf{Scope restriction (supplied magic states).} The statement for Clifford+T circuits is
 conditional on the supply hypothesis; it is not the universality at constant overhead of
@@ -587,7 +617,10 @@ between any two logical qubits of the data blocks, and the sequential circuits o
 Hadamard, phase and controlled-\textsc{not} gates on the logical pivot qubits of the data blocks,
 on product inputs of logical $|0\rangle$ and $|+\rangle$ states, with $2N_p$ data blocks and two
 free blocks, every data block read out at the end in one basis; under the supply hypothesis, also
-these circuits on supplied states with adaptive final bases, and the circuits with $T$ gates.
+these circuits on supplied states with adaptive final bases, and the circuits with $T$ gates. In
+the forms indexed by $k$ the circuit acts on a register of at least $k$ logical qubits, each data
+block read in one basis; in the forms on exactly $k$ qubits it acts on $k$ qubits, with every
+qubit started in $|0\rangle$ and read in the $Z$ basis.
 
 \section{Elimination}
 

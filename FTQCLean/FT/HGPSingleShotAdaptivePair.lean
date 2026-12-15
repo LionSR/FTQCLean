@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.HGPSingleShotAdaptiveRead
+import FTQCLean.FT.HGPSingleShotAdaptiveTower
 import FTQCLean.FT.Tower.PhysTimeRank
 import FTQCLean.FT.Tower.CSSInputAdaptiveInput
 
@@ -27,6 +27,9 @@ gate `i` chosen on a record reads only the records of rounds up to the measureme
 later gate is injected, since a step lasts at least four rounds; so the state of every pair is
 chosen on records written before any location acts on it, and the law with these branches is
 normalized (`Spec.sum_adaptLawG_adaptFrames`, from `CSSInput.sum_recDistI_outExt_adaptive`).
+The same holds when the tower preparing a pair is also chosen from the history, as its state is
+(`Spec.sum_adaptLawG_adaptFrames_conj`): the residual error of that tower then conjugates the
+state chosen with it (`CSSInput.conjSigma_eq_conjSigma_zero`).
 
 ## Main statements
 
@@ -34,12 +37,16 @@ normalized (`Spec.sum_adaptLawG_adaptFrames`, from `CSSInput.sum_recDistI_outExt
   chosen on every record.
 * `SingleShotBlocks.Phys.Spec.sum_adaptLawG_adaptFrames`: the law with causally chosen frame
   maps and pair states is normalized.
-* `SingleShotBlocks.Phys.Spec.tvDist_physAdaptFrames_le`: the bound of the engine with causally
-  chosen frame maps and pair states.
+* `SingleShotBlocks.Phys.Spec.sum_adaptLawG_adaptFrames_conj`: the same with residual errors
+  chosen causally with the pair states.
+* `SingleShotBlocks.Phys.Spec.tvDist_physAdaptFramesM_le`: the bound of the engine with causally
+  chosen frame maps, pair states and towers of a menu (`Spec.physAdaptLawM`).
+* `SingleShotBlocks.Phys.Spec.tvDist_physAdaptFrames_le`: its case with the towers of the pair
+  slots, one per slot (`Spec.physAdaptLawG`).
 
-**Scope restriction:** the restrictions of `FTQCLean.FT.HGPSingleShotAdaptiveRead` apply; the
-final bases are fixed. Choosing a branch takes no time step and no location
-(`docs/paper-gaps/gottesman_unencoding.tex`).
+**Scope restriction:** the restrictions of `FTQCLean.FT.HGPSingleShotAdaptiveRead` and
+`FTQCLean.FT.HGPSingleShotAdaptiveTower` apply; the final bases are fixed. Choosing a branch
+takes no time step and no location (`docs/paper-gaps/gottesman_unencoding.tex`).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and Sections 5–7.
@@ -47,6 +54,20 @@ Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and 
 
 open Finset Matrix CSSTower SingleShotBlocks.Phys CSSInput ConstantOverheadJointNoise
   SingleShotCirc FTQCLean.Tower FTQCLean.Tower.Steane CircuitMemory
+
+namespace CSSInput
+
+/-- **A Pauli conjugate of a tensor product is the tensor product of the conjugated states**: the
+conjugate by the Pauli operators `v i` of the tensor product of the states `ρ i` is the conjugate
+by the identity of the tensor product of the states `ρ i` conjugated by `v i`. -/
+theorem conjSigma_eq_conjSigma_zero {ι : Type} [Fintype ι] {B : ι → Type} [∀ i, Fintype (B i)]
+    [∀ i, DecidableEq (B i)] (v : ∀ i, Symp (B i) F2) (ρ : ∀ i, Matrix (B i → F2) (B i → F2) ℂ) :
+    conjSigma v ρ = conjSigma 0 fun i => pmat (Symp.x (v i)) (Symp.z (v i)) * ρ i *
+      (pmat (Symp.x (v i)) (Symp.z (v i)))ᴴ := by
+  simp only [conjSigma, Pi.zero_apply, map_zero, QCoh.pmat_zero_zero, conjTranspose_one, one_mul,
+    mul_one]
+
+end CSSInput
 
 namespace SingleShotBlocks.Phys
 
@@ -179,6 +200,38 @@ theorem sum_adaptLawG_adaptFrames [Fintype O] [DecidableEq O] (fin : Finset (Fin
       · rfl
     | right j => exact hρ0 (sel (CSSLine.ext r)) (sel (CSSLine.ext r')) j
 
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The law with causally chosen frame maps, pair states and residual errors is normalized**
+(Gottesman `arXiv:1310.2984v3`, §6, l.441). As `Spec.sum_adaptLawG_adaptFrames`, with the
+Pauli operator `R h c` conjugating the state of pair `c` chosen from the history `h` as the
+state is: for the ancilla pair of gate `k` it depends only on the frames after the gates before
+`k`, for the initial pairs not at all. -/
+theorem sum_adaptLawG_adaptFrames_conj [Fintype O] [DecidableEq O]
+    (fin : Finset (Fin (T + 1) × Fin B)) (hΓ : CausalSteps Γb)
+    {ρb : (Fin Nt → O) → Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ}
+    (hρ : ∀ h c, MTower.IsDensity (ρb h c))
+    (hρc : CausalSteps fun h k => ρb h (Fin.castAdd Ni k))
+    (hρ0 : ∀ h h' j, ρb h (Fin.natAdd Nt j) = ρb h' (Fin.natAdd Nt j))
+    {R : (Fin Nt → O) → Fin (Nt + Ni) → Symp (Qb κ ι ⊕ Qb κ ι) F2}
+    (hRc : CausalSteps fun h k => R h (Fin.castAdd Ni k))
+    (hR0 : ∀ h h' j, R h (Fin.natAdd Nt j) = R h' (Fin.natAdd Nt j)) (F : E.labsJ → Fault) :
+    ∑ o, E.adaptLawG (E.branchCtrl decS decS₁ rd fin (fun _ => E.finalBasis) Γb)
+      (fun _ => E.finalBasis) (E.adaptFrames decS decS₁ rd Γb)
+      (fun h => outExt E.pairIn (conjSigma (R h) (ρb h))) F o = 1 := by
+  have e : (fun h => outExt E.pairIn (conjSigma (R h) (ρb h))) = fun h =>
+      outExt E.pairIn (conjSigma 0 fun c => pmat (Symp.x (R h c)) (Symp.z (R h c)) * ρb h c *
+        (pmat (Symp.x (R h c)) (Symp.z (R h c)))ᴴ) :=
+    funext fun h => by rw [conjSigma_eq_conjSigma_zero]
+  rw [e]
+  refine E.sum_adaptLawG_adaptFrames decS decS₁ rd fin hΓ
+    (fun h c => isDensity_pmat_conj (hρ h c) _ _) (fun h h' k hk => ?_) (fun h h' j => ?_) 0 F
+  · have h1 : R h (Fin.castAdd Ni k) = R h' (Fin.castAdd Ni k) := hRc h h' k hk
+    have h2 : ρb h (Fin.castAdd Ni k) = ρb h' (Fin.castAdd Ni k) := hρc h h' k hk
+    beta_reduce
+    rw [h1, h2]
+  · rw [hR0 h h' j, hρ0 h h' j]
+
 end Spec
 
 namespace Spec
@@ -188,6 +241,118 @@ open CSSTower.BlockProg CSSTower.ExtProg ExtractionSchedule SingleShotSpace Cons
 
 variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι] {H : Matrix κ ι F2}
   {B T Nt Ni : ℕ} (E : Spec B T Nt Ni (Qb κ ι) (κ × ι) (ι × κ))
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+open Classical Relation SingleShot CircuitMemory FTQCLean.Tower in
+/-- **The bound of the engine with frame maps, pair states and towers chosen from the frames of
+earlier gates** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7, and §6, l.441–449). The
+noise is on the locations of a menu `Y` of `N` towers fit for a tower; tower `t` is assigned to
+the slot `slot t` of the `Nt + Ni` pair slots, at most `Vd` towers to each slot, and has residual
+subspace `SpY t` with halves of zero syndrome and the hypothesis `h0` of the tower bound. The
+branch is a history `h` of the controller's frames after the gates; it fixes the frame maps
+`Γb h`, preserving the stabilizer, with gate actions `M h` of the read-out, the pair states
+`ρb h c`, density matrices whose phase-point coefficients live on points with halves of zero
+syndrome, and the menu tower `pick h c`, assigned to slot `c`, that prepares the pair of slot `c`.
+The choice is causal: the frame map of gate `k`, the state of its ancilla pair and the tower
+preparing it depend only on the frames after the gates before `k` (`Phys.CausalSteps`), and the
+states and towers of the initial pairs not at all. On every record the history is the one the
+controller reproduces (`Spec.adaptFrames`), and the final bases are those of `E`. Suppose that on
+every sample of positive weight whose induced engine sample, pulled to the towers of every
+history, is in the good event `SingleShotCSS.TeleInitGoodAll`, the error of every menu tower
+`pick h c` plus its representative on its region stabilizes `ρb h c` (`hfix`). Then the
+intermediate law `Spec.physAdaptLawM` is within `ε` in total variation of the law whose
+probability of the read-outs `o` is the signed pushforward of the coefficients of the tensor
+product of the pair states of the history `o.1` along its carried frames `Spec.pairFrameOut` and
+its shifted logical run `Spec.pairLogicalOut`, each final read-out reduced to the component of
+the final basis of its block; this law is a probability law. The normalization of the law with
+these branches is `Spec.sum_adaptLawG_adaptFrames_conj`: the residual error conjugating the
+ancilla pair of gate `k` is that of the tower `pick h k`, chosen with the state of the pair. -/
+theorem tvDist_physAdaptFramesM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ N p ε) (hε : ε < 1)
+    (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
+    (hL : E.LinkLive) (hc : E.PairSynFree)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
+    (hsX : ∀ l, #(E.effXE l) ≤ s) (hsZ : ∀ l, #(E.effZE l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXE l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZE l) ≤ K')
+    {X0 Y0 : Type} [AddCommGroup X0] [Module F2 X0] [Fintype X0] [DecidableEq X0]
+    [AddCommGroup Y0] [Module F2 Y0] [Fintype Y0] [DecidableEq Y0]
+    (Γb : (Fin Nt → X0 × Y0) → Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
+    (hΓc : CausalSteps Γb)
+    (hΓS : ∀ b k, ∀ v ∈ hgpSympStab H, Γb b k v ∈ hgpSympStab H)
+    (hΓ0 : ∀ b k v, hgpSympCheck H *ᵥ v = 0 → hgpSympCheck H *ᵥ Γb b k v = 0)
+    (rdx : Symp (Qb κ ι) F2 →ₗ[F2] X0) (rdz : Symp (Qb κ ι) F2 →ₗ[F2] Y0)
+    (hrd : ∀ s ∈ hgpSympStab H, (rdx.prod rdz) s = 0)
+    (hrdX : ∀ v, Symp.x v = 0 → rdx v = 0) (hrdZ : ∀ v, Symp.z v = 0 → rdz v = 0)
+    (lk : Fin B × Fin B → (Fin B → X0 × Y0) → Fin B → X0 × Y0)
+    (hlk : ∀ e F i, (rdx.prod rdz) (TeleChain.linkSymp e F i) =
+      lk e (fun j => (rdx.prod rdz) (F j)) i)
+    (M : (Fin Nt → X0 × Y0) → Fin Nt → (X0 × Y0) →ₗ[F2] X0 × Y0)
+    (hM : ∀ b j v, hgpSympCheck H *ᵥ v = 0 →
+      (rdx.prod rdz) (Γb b j v) = M b j ((rdx.prod rdz) v))
+    (fin : Finset (Fin (T + 1) × Fin B)) (hfinL : ∀ m ∈ fin, m.1 = Fin.last T ∧ E.EndLive m.2)
+    (Y : Fin N → OutCirc Unit (Qb κ ι ⊕ Qb κ ι)) (hY : ∀ t, (Y t).IsTowerPrep)
+    (SpY : Fin N → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
+    (hSpY : ∀ t, ∀ v ∈ SpY t,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
+    (slot : Fin N → Fin (Nt + Ni)) (hslot : ∀ c, #(univ.filter fun t => slot t = c) ≤ Vd)
+    (pick : (Fin Nt → X0 × Y0) → Fin (Nt + Ni) ↪ Fin N) (hpick : ∀ b c, slot (pick b c) = c)
+    (hpc : CausalSteps fun b k => pick b (Fin.castAdd Ni k))
+    (hp0 : ∀ b b' j, pick b (Fin.natAdd Nt j) = pick b' (Fin.natAdd Nt j))
+    (ρb : (Fin Nt → X0 × Y0) → Fin (Nt + Ni) →
+      Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
+    (hρ : ∀ b c, MTower.IsDensity (ρb b c))
+    (hρc : CausalSteps fun b k => ρb b (Fin.castAdd Ni k))
+    (hρ0 : ∀ b b' j, ρb b (Fin.natAdd Nt j) = ρb b' (Fin.natAdd Nt j))
+    (hsupp : ∀ b c x z, ppCoef (ρb b c) x z ≠ 0 →
+      hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
+        hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0)
+    (w : Finset (JointLoc (steaneTowers Y fun _ => ℓ) E.Cells) → ℝ)
+    (hw : IsLocalStochastic w fun _ => p)
+    (κP : Finset (JointLoc (steaneTowers Y fun _ => ℓ) E.Cells) →
+      (E.Cells → Fault) × TowerChoice (steaneTowers Y fun _ => ℓ) → ℝ)
+    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1)
+    (h0 : ∀ t, (∀ v : Symp (Y t).circ.Q F2, Symp.x v = 0 →
+        pairSymp (Symp.comap (Y t).out ((Y t).circ.frag.outFrame v 0)) ∈ SpY t) ∨
+      ∀ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells (E.Cells → Fault),
+        jointWeight w κP ω ≠ 0 →
+          SmallSetFlip.IsSupportedMod (SpY t) (towerAnc Y (fun _ => ℓ) ω t)
+            (pairRegion (towerReg Y (fun _ => ℓ) ω t)))
+    (hfix : ∀ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells (E.Cells → Fault),
+      jointWeight w κP ω ≠ 0 → (∀ b, TeleInitGoodAll H E.chain E.init_le fin
+        (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
+        (fun c => Y (pick b c)) (fun _ => ℓ) (fun k => SpY (pick b (Fin.castAdd Ni k)))
+        (fun j => SpY (pick b (Fin.natAdd Nt j))) E.init₁ E.init₂
+        ((E.engSample Y _ ω).pull (pick b))) →
+      ∀ b c, pairSymp.symm (towerAnc Y (fun _ => ℓ) ω (pick b c) +
+        supportedRep (SpY (pick b c)) (towerAnc Y (fun _ => ℓ) ω (pick b c))
+          (pairRegion (towerReg Y (fun _ => ℓ) ω (pick b c)))) ∈ stateStab (ρb b c)) :
+    IsProbDist (fun o => ppPush (sigmaTensor (ρb o.1)) (fun x z =>
+        (fun k => E.pairFrameOut (Γb o.1) (rdx.prod rdz) (bitPairVec x z) k,
+          fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
+            (E.pairLogicalOut (Γb o.1) (rdx.prod rdz) lk (M o.1) (bitPairVec x z) m.val.2)))
+        o) ∧
+      tvDist (E.physAdaptLawM decS decS₁ (rdx.prod rdz) fin (fun _ => E.finalBasis) Γb
+          (E.adaptFrames decS decS₁ (rdx.prod rdz) Γb) Y (fun _ => ℓ) pick ρb w κP)
+        (fun o => ppPush (sigmaTensor (ρb o.1)) (fun x z =>
+          (fun k => E.pairFrameOut (Γb o.1) (rdx.prod rdz) (bitPairVec x z) k,
+            fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
+              (E.pairLogicalOut (Γb o.1) (rdx.prod rdz) lk (M o.1) (bitPairVec x z) m.val.2)))
+          o) ≤ ε :=
+  E.tvDist_physAdaptLawM_le h hε hHX hHZ hd hL hc decS hdecS decS₁ hdecS₁ hsX hsZ hKX hKZ
+    (fun _ => E.finalBasis) Γb hΓS hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL
+    (E.isRuleFix_adaptFrames decS decS₁ (rdx.prod rdz) hΓc) Y hY SpY hSpY slot hslot pick hpick
+    ρb hρ hsupp w hw κP hκ0 hκ1 h0 hfix fun ω =>
+      E.sum_adaptLawG_adaptFrames_conj decS decS₁ (rdx.prod rdz) fin hΓc hρ hρc hρ0
+        (R := fun b c => E.towerRes Y (fun _ => ℓ) ω.1.1 ω.1.2.2 ω.2 (pick b c))
+        (fun b b' k hk => congrArg (E.towerRes Y (fun _ => ℓ) ω.1.1 ω.1.2.2 ω.2) (hpc b b' k hk))
+        (fun b b' j => congrArg (E.towerRes Y (fun _ => ℓ) ω.1.1 ω.1.2.2 ω.2) (hp0 b b' j)) _
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -205,10 +370,9 @@ at all. On every record the history is the one the controller reproduces
 total variation of the law whose probability of the read-outs `o` is the signed pushforward of
 the coefficients of the tensor product of the pair states of the history `o.1` along its carried
 frames `Spec.pairFrameOut` and its shifted logical run `Spec.pairLogicalOut`, each final read-out
-reduced to the component of the final basis of its block; this law is a probability law. The
-normalization of the law with these branches is `Spec.sum_adaptLawG_adaptFrames`: the state of
-the ancilla pair of gate `k` is chosen at the measurement time `start + period i + 2` of an
-earlier gate `i`, before the injection round `start + period k` of the pair. -/
+reduced to the component of the final basis of its block; this law is a probability law. This
+is `Spec.tvDist_physAdaptFramesM_le` with the towers of the pair slots as the menu, the pair of
+slot `c` prepared by tower `c` in every history. -/
 theorem tvDist_physAdaptFrames_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
@@ -289,12 +453,30 @@ theorem tvDist_physAdaptFrames_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
           (fun k => E.pairFrameOut (Γb o.1) (rdx.prod rdz) (bitPairVec x z) k,
             fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
               (E.pairLogicalOut (Γb o.1) (rdx.prod rdz) lk (M o.1) (bitPairVec x z) m.val.2)))
-          o) ≤ ε :=
-  E.tvDist_physAdaptLawG_le h hVd hε hHX hHZ hd hL hc decS hdecS decS₁ hdecS₁ hsX hsZ hKX hKZ
-    (fun _ => E.finalBasis) Γb hΓS hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL
-    (E.isRuleFix_adaptFrames decS decS₁ (rdx.prod rdz) hΓc) X hX ρb hρ Sp hSp Sp0 hSp0 hsupp w hw
-    κP hκ0 hκ1 h0 h00 hfix fun _ => E.sum_adaptLawG_adaptFrames decS decS₁ (rdx.prod rdz) fin
-      hΓc hρ hρc hρ0 _ _
+          o) ≤ ε := by
+  have hSpA : ∀ c, ∀ v ∈ Fin.append Sp Sp0 c,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0 := by
+    intro c
+    induction c using Fin.addCases with
+    | left k => rw [Fin.append_left]; exact hSp k
+    | right j => rw [Fin.append_right]; exact hSp0 j
+  have e1 : (fun k => Fin.append Sp Sp0 (Function.Embedding.refl (Fin (Nt + Ni))
+      (Fin.castAdd Ni k))) = Sp := funext fun k => Fin.append_left Sp Sp0 k
+  have e2 : (fun j => Fin.append Sp Sp0 (Function.Embedding.refl (Fin (Nt + Ni))
+      (Fin.natAdd Nt j))) = Sp0 := funext fun j => Fin.append_right Sp Sp0 j
+  exact E.tvDist_physAdaptFramesM_le h hε hHX hHZ hd hL hc decS hdecS decS₁ hdecS₁ hsX hsZ hKX
+    hKZ Γb hΓc hΓS hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL X hX (Fin.append Sp Sp0) hSpA
+    id (fun c => (Finset.card_le_one.2 fun _ ha _ hb => by simp_all).trans hVd)
+    (fun _ => Function.Embedding.refl _) (fun _ _ => rfl) (fun _ _ _ _ => rfl)
+    (fun _ _ _ => rfl) ρb hρ hρc hρ0 hsupp w hw κP hκ0 hκ1
+    (fun c => by
+      induction c using Fin.addCases with
+      | left k => rw [Fin.append_left]; exact h0 k
+      | right j => rw [Fin.append_right]; exact h00 j)
+    fun ω hω hg b c => hfix ω hω (by
+      have hb := hg b
+      rw [e1, e2, JointSampleOf.pull_refl] at hb
+      exact hb) b c
 
 end Spec
 
