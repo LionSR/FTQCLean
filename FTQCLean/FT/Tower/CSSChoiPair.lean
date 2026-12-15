@@ -318,7 +318,8 @@ theorem pairLogZ_dotProduct_pairLogX (q : cssLogPiv C) : pairLogZ C q ⬝ᵥ pai
   rw [Finset.sum_eq_zero fun p _ => ?_, add_zero, (cssDualBasis C).vec_piv _ hq.1 _ hq.1,
     ite_eq_left rfl]
   split_ifs with h
-  · rw [(cssDualBasis C).vec_piv _ hq.1 _ (hsub h.1), ite_eq_right fun e : p = (q : Q) => hq.2 (e ▸ h.1)]
+  · rw [(cssDualBasis C).vec_piv _ hq.1 _ (hsub h.1),
+      ite_eq_right fun e : p = (q : Q) => hq.2 (e ▸ h.1)]
   · rfl
 
 /-- **The words of the encoded Bell pairs** are those that the network of the `X` stabilizers
@@ -377,10 +378,8 @@ theorem cssPairInRho_teleState_diagonal_apply (d : (cssLogPiv C → F2) → ℂ)
       bellLogCode (cssLogPiv C) <;>
     by_cases hv' : (fun p : pairReg (cssLogPiv C) => (cssStabBasis C).pair.encX v p) ∈
       bellLogCode (cssLogPiv C) <;>
-    simp [hu, hv, hu', hv', logSnd] <;>
-    first
-    | rfl
-    | ring
+    simp [hu, hv, hu', hv', logSnd]
+  ring
 
 /-- **The constant of the encoded vectorization states** is `1 / |bellXCode C|`, read off from
 the encoded Bell pairs `cssPairInRho C (teleState 1) = cssRho (bellXCode C)`. -/
