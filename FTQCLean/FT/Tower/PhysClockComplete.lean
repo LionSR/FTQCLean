@@ -44,13 +44,18 @@ with the pairs as inputs) leaves no time step of the clock (`Spec.clockTime`, as
 
 * The statement on the ancillas is about the qubit, not about its lifetimes: it does not say that
   the operations at the steps of the slot act on one lifetime of the ancilla.
-* The end of a data lifetime is not described: that its last operation is a measurement (a
-  transversal measurement, or the final read-out of a block live at the end, `Spec.EndLive`) is
-  not shown, and the program allows lifetimes that end otherwise: in a schedule that is not well
-  formed a lifetime ends when a new pair is injected into a live block, and a block stops being
-  live without a transversal measurement when the transversal `CNOT` of its gate did not act.
-  After its last operation the qubit is not acted on in that lifetime, and nothing here claims a
-  location there.
+* The end of a data lifetime is not treated here. `FTQCLean.FT.Tower.PhysClockLifetimeEnd` shows
+  that for a well-formed schedule (`SingleShotBlocks.IsWellScheduled`) the last operation on a
+  data lifetime is a measurement (a transversal measurement, `Spec.ReadAt`, or the final read-out
+  of a block live at the end, `Spec.EndLive`), and that a counted operation acts on the lifetime
+  at every time step from its first location to that measurement
+  (`Spec.exists_meas_last_pairName`); `FTQCLean.FT.Tower.PhysClockLifetimeProtocol` states this
+  on the clock of a menu (`SingleShotCSS.CSSProtocol.menu_exists_meas_last_pairName`) and proves
+  it with no hypothesis for the protocols of compiled logical Clifford+T circuits
+  (`SingleShotCSSFamily.ctTeleProtocol_menu_exists_meas_last_pairName`). The program itself
+  allows lifetimes that end otherwise: in a schedule that is not well formed a lifetime ends when
+  a new pair is injected into a live block, and a block stops being live without a transversal
+  measurement when the transversal `CNOT` of its gate did not act.
 * The qubits of the towers are not treated here: their schedules are wait complete for their
   output qubits (`SingleShotCSS.CSSProtocol.located_pairName`,
   `SingleShotCSS.CSSProtocol.menu_located_pairName`), and the other qubits of a tower are

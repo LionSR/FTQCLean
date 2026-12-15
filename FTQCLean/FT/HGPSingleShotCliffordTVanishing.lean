@@ -92,7 +92,11 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
   in every step of a gate (`SingleShotBlocks.Phys.Spec.waitAt_gate_data`); a counted operation of
   the engine acts on every lifetime of a data qubit at every time step from its first location,
   the gate-step wait of its injection round, to its last operation
-  (`SingleShotBlocks.Phys.Spec.exists_progJ_of_lt_of_le`);
+  (`SingleShotBlocks.Phys.Spec.exists_progJ_of_lt_of_le`), and for the protocols here, whose
+  schedules are well formed, that last operation is a measurement, a transversal measurement or
+  the final read-out of a block live at the end
+  (`SingleShotCSSFamily.ctTeleProtocol_menu_exists_meas_last_pairName`, on the clock of the
+  menu, from `SingleShotBlocks.Phys.Spec.exists_meas_last_pairName`);
 * the initial preparations of the data qubits are uncounted and fault-free; they are inert, the
   lifetime each starts being touched by no other operation
   (`SingleShotBlocks.Phys.Spec.eq_l0_of_mem_supp_progJ`), so Pauli faults there, chosen even from

@@ -990,13 +990,27 @@ program at every time step from its first location, the gate-step wait of its in
 to any later operation on it (\leanid{SingleShotBlocks.Phys.Spec.exists_progJ_of_lt_of_le},
 \leanid{SingleShotBlocks.Phys.Spec.exists_counted_op_between}); a syndrome ancilla is acted on
 at every step of its slot, and only there (\leanid{SingleShotBlocks.Phys.Spec.exists_progJ_anc}).
+For a well scheduled chain every lifetime of a data qubit ends with a measurement: its last
+operation in the order of the clock is the transversal measurement of its block at a round
+boundary inside the run, or the final read-out of its block, live at the end, and a counted
+operation acts on it at every time step from its first location to that measurement
+(\leanid{SingleShotBlocks.Phys.Spec.exists_meas_last_pairName}). Both halves of the condition on
+the gates are needed: the ancilla blocks of a gate are free when it starts, so no pair is
+injected into a live block and no lifetime ends at its last extraction step unmeasured; the data
+block of a gate is occupied when it starts, so the transversal \textsc{cnot} of every gate acts
+and every block that stops being live is measured transversally
+(\leanid{SingleShotBlocks.Phys.Spec.readAt_of_killAt}). On the clock of a menu this holds for
+every protocol with a well scheduled chain
+(\leanid{SingleShotCSS.CSSProtocol.menu_exists_meas_last_pairName}), and with no hypothesis for
+the protocols of compiled logical Clifford+T circuits of the headline statements
+(\leanid{SingleShotCSSFamily.ctTeleProtocol_menu_exists_meas_last_pairName}).
 What remains: the statement on the ancillas is about the qubit and not about one lifetime of it;
-a lifetime of a data qubit need not end with a measurement (in a schedule that is not well
-formed a new pair may be injected into a live block, and a block may stop being live without a
-transversal measurement when the transversal \textsc{cnot} of its gate did not act), and after
-its last operation it has no location; the qubits of the towers are covered by the wait-complete
-schedules of the towers for their output qubits, the other qubits of a tower being discarded at
-their last location.
+in a schedule that is not well formed a lifetime of a data qubit need not end with a measurement
+(a new pair may be injected into a live block, and a block may stop being live without a
+transversal measurement when the transversal \textsc{cnot} of its gate did not act); after the
+measurement that ends it a lifetime has no location; the qubits of the towers are covered by
+the wait-complete schedules of the towers for their output qubits, the other qubits of a tower
+being discarded at their last location.
 
 This reduces the restriction without removing it. There is no single circuit of the whole
 protocol, towers and engine together: the composite is the law, a formula, and time does not
