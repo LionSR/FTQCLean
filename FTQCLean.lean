@@ -1019,6 +1019,7 @@ import FTQCLean.FT.HGPSingleShotThreshold
 import FTQCLean.FT.HGPSingleShotTowerLaw
 import FTQCLean.FT.HGPSingleShotTowerLawIn
 import FTQCLean.FT.HGPSingleShotTowerLawMenu
+import FTQCLean.FT.HGPSingleShotTowerLawUpTo
 import FTQCLean.FT.HGPSingleShotTowerMenu
 import FTQCLean.FT.HGPSurgery
 import FTQCLean.FT.HGPSurgeryDressed
