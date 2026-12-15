@@ -189,27 +189,28 @@ theorem supp_eq_cellQ_of_mem_prog (P₀ : ℕ) {x : E.Lab × Op (Qubit B T Q CX 
         rw [hl] at hc
         obtain rfl := Sum.inl_injective hc
         exact Or.inl hs
-      · obtain ⟨i, hx⟩ := List.mem_flatMap.1 hx
+      · obtain ⟨i, -, hx⟩ := List.mem_flatMap.1 hx
         split_ifs at hx with hi
         · rw [extBlk, List.mem_append, List.mem_append] at hx
           rcases hx with (hx | hx) | hx
           · obtain ⟨J, -, hx⟩ := List.mem_flatMap.1 hx
-            obtain ⟨q, -, rfl⟩ := E.eq_of_mem_idleStep hx
+            obtain ⟨q, hJ, rfl⟩ := E.eq_of_mem_idleStep hx
             obtain rfl := Sum.inl_injective hc
             exact Or.inl rfl
           · obtain ⟨j, -, hj⟩ := mem_progUpTo _ _ _ _ hx
-            rcases mem_layer _ _ _ _ hj with ⟨a, q, -, -, rfl⟩ | ⟨a, -, rfl⟩ | ⟨q, -, rfl⟩
+            rcases mem_layer _ _ _ _ hj with
+              ⟨a, q, -, -, rfl⟩ | ⟨a, -, rfl⟩ | ⟨q, -, rfl⟩
             · obtain rfl := Sum.inl_injective hc
-              exact Or.inr ⟨.inl (⟨t, ht⟩, i.1, .inl (q, ⟨E.slot i.1 * E.S₀ + j,
-                Nat.lt_succ_of_lt (slot_mul_add_lt (E.slot i.1).isLt j.isLt)⟩)), rfl,
-                (E.clockTime_slotLab P₀ ⟨t, ht⟩ i.1 (.dat q j)).trans
-                  (E.clockTime_slotLab P₀ ⟨t, ht⟩ i.1 (.anc a j)).symm⟩
+              exact Or.inr ⟨.inl (⟨t, ht⟩, i, .inl (q, ⟨E.slot i * E.S₀ + j,
+                Nat.lt_succ_of_lt (slot_mul_add_lt (E.slot i).isLt j.isLt)⟩)), rfl,
+                (E.clockTime_slotLab P₀ ⟨t, ht⟩ i (.dat q j)).trans
+                  (E.clockTime_slotLab P₀ ⟨t, ht⟩ i (.anc a j)).symm⟩
             · obtain rfl := Sum.inl_injective hc
               exact Or.inl (supp_ancOp _ _ _)
             · obtain rfl := Sum.inl_injective hc
               exact Or.inl rfl
           · obtain ⟨J, -, hx⟩ := List.mem_flatMap.1 hx
-            obtain ⟨q, -, rfl⟩ := E.eq_of_mem_idleStep hx
+            obtain ⟨q, hJ, rfl⟩ := E.eq_of_mem_idleStep hx
             obtain rfl := Sum.inl_injective hc
             exact Or.inl rfl
         · simp at hx
@@ -229,13 +230,20 @@ theorem exists_cell_of_mem_progJ (P₀ : ℕ) {x : E.Lab × Op E.Name} (hx : x �
         E.clockTime P₀ (.inl c') = E.clockTime P₀ (.inl c) := by
   obtain ⟨hx, -⟩ := List.mem_filter.1 hx
   obtain ⟨x₀, hx₀, g, rfl⟩ := mem_unfoldL hx
-  simp only [Op.supp_tagged, List.mem_map, forall_exists_index, and_imp,
-    forall_apply_eq_imp_iff₂, exists_exists_and_eq_and] at hc ⊢
-  rcases E.supp_eq_cellQ_of_mem_prog P₀ hx₀ hc with hs | ⟨c', hs, ht⟩ <;> rw [hs] <;>
-    simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
-      exists_eq_or_imp, exists_eq]
-  · exact ⟨trivial, c, rfl, rfl⟩
-  · exact ⟨Or.inl trivial, ⟨c, rfl, rfl⟩, c', rfl, ht⟩
+  have hs := E.supp_eq_cellQ_of_mem_prog P₀ hx₀ hc
+  have hmem : E.cellQ c ∈ x₀.2.supp := by
+    rcases hs with hs | ⟨c', hs, -⟩ <;> rw [hs] <;> simp
+  refine ⟨⟨(E.cellQ c, g (E.cellQ c)), ?_, rfl⟩, fun n hn => ?_⟩
+  · rw [Op.supp_tagged]
+    exact List.mem_map_of_mem hmem
+  rw [Op.supp_tagged, List.mem_map] at hn
+  obtain ⟨q, hq, rfl⟩ := hn
+  rcases hs with hs | ⟨c', hs, ht⟩ <;> rw [hs] at hq
+  · rw [List.mem_singleton] at hq
+    exact ⟨c, hq.symm, rfl⟩
+  · rcases List.mem_pair.1 hq with rfl | rfl
+    · exact ⟨c, rfl, rfl⟩
+    · exact ⟨c', rfl, ht⟩
 
 end SingleShotBlocks.Phys.Spec
 
@@ -278,7 +286,7 @@ menu: `c` itself, or for a `CNOT` its partner cell (the gate-step cell of the ta
 transversal `CNOT`, the cell of the data qubit at the step of a `CNOT` of the extraction). -/
 theorem exists_menuCell_of_mem_progJ (alt : Fin Nt → PairPrep H)
     (Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι))
-    {x : (Pr.physSpec hinj d).Lab × Op (Pr.physSpec hinj d).Name}
+    {x : (Pr.physSpec hinj d).Lab × CSSTower.Op (Pr.physSpec hinj d).Name}
     (hx : x ∈ (Pr.physSpec hinj d).progJ)
     {c : EngineLoc (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Pr.rounds Pr.S₀ Pr.s ⊕
       RLoc (Fin B) (Qb κ ι) Pr.rounds} (hc : x.1 = .inl c) :
@@ -288,10 +296,13 @@ theorem exists_menuCell_of_mem_progJ (alt : Fin Nt → PairPrep H)
           {cellQubit n.1} ∧
         (Pr.menuLayout alt Zs).time (Equiv.sumAssoc _ _ _ (.inl c')) =
           (Pr.menuLayout alt Zs).time (Equiv.sumAssoc _ _ _ (.inl c)) := by
-  obtain ⟨⟨n, hn, he⟩, hall⟩ := (Pr.physSpec hinj d).exists_cell_of_mem_progJ Pr.period hx hc
-  refine ⟨⟨n, hn, by rw [Pr.menuLayout_qubits_engine hinj d, he]⟩, fun n hn => ?_⟩
+  obtain ⟨⟨n, hn, he⟩, hall⟩ :=
+    (Pr.physSpec hinj d).exists_cell_of_mem_progJ Pr.period hx hc
+  refine ⟨⟨n, hn, (Pr.menuLayout_qubits_engine hinj d alt Zs c).trans (by rw [he])⟩,
+    fun n hn => ?_⟩
   obtain ⟨c', he', ht⟩ := hall n hn
-  refine ⟨c', by rw [Pr.menuLayout_qubits_engine hinj d, he'], ?_⟩
-  rw [Pr.menuLayout_time_eq_clockTime hinj d, Pr.menuLayout_time_eq_clockTime hinj d, ht]
+  exact ⟨c', (Pr.menuLayout_qubits_engine hinj d alt Zs c').trans (by rw [he']),
+    (Pr.menuLayout_time_eq_clockTime hinj d alt Zs c').trans
+      (ht.trans (Pr.menuLayout_time_eq_clockTime hinj d alt Zs c).symm)⟩
 
 end SingleShotCSS.CSSProtocol

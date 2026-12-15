@@ -971,6 +971,7 @@ import FTQCLean.FT.HGPSingleShotCliffordTCompile
 import FTQCLean.FT.HGPSingleShotCliffordTComposite
 import FTQCLean.FT.HGPSingleShotCliffordTCompositeCard
 import FTQCLean.FT.HGPSingleShotCliffordTLayered
+import FTQCLean.FT.HGPSingleShotCliffordTLayeredEngine
 import FTQCLean.FT.HGPSingleShotCliffordTSlotTowers
 import FTQCLean.FT.HGPSingleShotCliffordTSlotTowersUpTo
 import FTQCLean.FT.HGPSingleShotCliffordTTeleport
@@ -1033,6 +1034,7 @@ import FTQCLean.FT.HGPSingleShotThreshold
 import FTQCLean.FT.HGPSingleShotTowerLaw
 import FTQCLean.FT.HGPSingleShotTowerLawIn
 import FTQCLean.FT.HGPSingleShotTowerLawJoint
+import FTQCLean.FT.HGPSingleShotTowerLawLayered
 import FTQCLean.FT.HGPSingleShotTowerLawMenu
 import FTQCLean.FT.HGPSingleShotTowerLawOrder
 import FTQCLean.FT.HGPSingleShotTowerLawRefine
@@ -1662,8 +1664,11 @@ import FTQCLean.FT.Tower.PhaseStep
 import FTQCLean.FT.Tower.PhaseThreshold
 import FTQCLean.FT.Tower.PhysCircuit
 import FTQCLean.FT.Tower.PhysCircuitLaw
+import FTQCLean.FT.Tower.PhysClockCells
 import FTQCLean.FT.Tower.PhysClockLayered
+import FTQCLean.FT.Tower.PhysClockLayeredBases
 import FTQCLean.FT.Tower.PhysClockOrder
+import FTQCLean.FT.Tower.PhysClockProtocolSteps
 import FTQCLean.FT.Tower.PhysClockSched
 import FTQCLean.FT.Tower.PhysClockSchedProtocol
 import FTQCLean.FT.Tower.PhysFault
