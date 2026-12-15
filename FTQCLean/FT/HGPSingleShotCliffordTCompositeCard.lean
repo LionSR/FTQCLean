@@ -103,8 +103,8 @@ output law `ctLaw` of `Ct`, `n_T` the number of `T` gates, `m = 2 N + 1` for blo
 The scope restriction of the module docstring applies. This is not Theorem 1 of the source. -/
 theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
@@ -183,9 +183,11 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
                   (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                 ((steaneBadConst + 4 : ℕ) : ℝ) * p) := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_protocol_of_cliffordTCircuit_of_magicTower_of_card hη
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', k₀, h2⟩ := h βt ε hε
-  refine ⟨C, C', k₀, fun k hk => ?_⟩
+  refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
+  obtain ⟨C, C', h2⟩ := h βt
+  refine ⟨C, C', fun ε hε => ?_⟩
+  obtain ⟨k₀, h2⟩ := h2 ε hε
+  refine ⟨k₀, fun k hk => ?_⟩
   obtain ⟨W, m, B, Np, hNp, hB, hkW, hreg, hBN, h3⟩ := h2 k hk
   refine ⟨W, m, B, Np, hNp, hB, hkW, hreg, hBN, fun inp Ct hbud => ?_⟩
   intro Pr alt Zt
@@ -223,8 +225,8 @@ variation of the Born law `qubitLaw inp bas` of `Ct` on `k` qubits, `n_T` the nu
 The scope restriction of the module docstring applies. This is not Theorem 1 of the source. -/
 theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
@@ -349,8 +351,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
       (hu : ∀ m, UniqA40 (H m) (famA r m + 1) ∧ UniqB40 (H m) (famA r m + 1)),
     let F := gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card
@@ -463,8 +465,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_card
         (CSSCode.hgp (H i) (H i)).ZDistGE (i + 2))
       (hkey : ∀ i, Key (hgpHX (H i) (H i)) (gen (H i)) (stab (H i)) 5 (i + 2)),
     let F := liftSSFamily liftK400_pos H hH hk (fun i => (hd i).2) hkey
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
@@ -578,8 +580,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCar
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
       (hu : ∀ m, UniqA40 (H m) (famA r m + 1) ∧ UniqB40 (H m) (famA r m + 1)),
     let F := gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card
@@ -696,8 +698,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_compositeLaw_of_exactCard
         (CSSCode.hgp (H i) (H i)).ZDistGE (i + 2))
       (hkey : ∀ i, Key (hgpHX (H i) (H i)) (gen (H i)) (stab (H i)) 5 (i + 2)),
     let F := liftSSFamily liftK400_pos H hH hk (fun i => (hd i).2) hkey
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))

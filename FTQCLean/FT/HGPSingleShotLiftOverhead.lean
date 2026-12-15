@@ -126,8 +126,9 @@ There are lifts `H m` of `K_{400,200}` of size `b_m = K (4011 m + 4010)`, `K = l
 `4011 (m + 1)`, such that the following holds. The threshold `p_comp(400, 2, 2, S, s, K')` is
 positive whenever `K' ≥ 1`. Fix a schedule depth `S`, a structure `(s, K')` of composite faults
 with `s, K' ≥ 1`, a local stochastic fault rate `0 ≤ p ≤ p_comp(400, 2, 2, S, s, K')`, a polynomial
-`A W^β` with `A ≥ 0`, a target `ε > 0` and a slack `η > 0`. Then there are `K₀` and `W₀` such that
-every number `W ≥ W₀` of logical qubits is stored in `B` blocks of one `hgp (H m) (H m)` with
+`A W^β` with `A ≥ 0` and a slack `η > 0`. Then there is `K₀`, which does not depend on the target
+`ε`, such that for every `ε > 0` there is `W₀` such that every number `W ≥ W₀` of logical qubits
+is stored in `B` blocks of one `hgp (H m) (H m)` with
 `W ≤ B k_m`, at most `5 (1 + η) W` data qubits, at most `9 (1 + η) W` qubits in all (data and the
 syndrome ancillas of both check types), at most `K₀ (⌊log₂ W⌋ + 1)²` data qubits per block, and
 for every number of rounds `T ≤ A W^β` every circuit whose gate steps are layers of transversal
@@ -144,9 +145,9 @@ theorem lift_constant_overhead_main :
       (∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (4011 * (m + 1)) ∧
         (CSSCode.hgp (H m) (H m)).ZDistGE (4011 * (m + 1))) ∧
       (∀ S s K' : ℕ, 1 ≤ K' → 0 < pcompGate 400 2 2 S s K') ∧
-      ∀ (S s K' : ℕ) {p A β ε η : ℝ}, 1 ≤ s → 1 ≤ K' → 0 ≤ p → p ≤ pcompGate 400 2 2 S s K' →
-        0 ≤ A → 0 < ε → 0 < η →
-      ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∀ (S s K' : ℕ) {p A β η : ℝ}, 1 ≤ s → 1 ≤ K' → 0 ≤ p → p ≤ pcompGate 400 2 2 S s K' →
+        0 ≤ A → 0 < η →
+      ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (H m) (H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
             (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) : ℕ) : ℝ) ≤ 5 * (1 + η) * W ∧
@@ -166,9 +167,11 @@ theorem lift_constant_overhead_main :
     (liftSSFamily liftK400_pos H hH hk (fun i => (hd i).2) hkey).constant_overhead_main
   refine ⟨fun m => H (liftIdx m), fun m => hH (liftIdx m), fun m => hk (liftIdx m),
     fun m => hw m ▸ hd (liftIdx m), hpos,
-    fun S s K' p A β ε η hs hK hp0 hp hA hε hη => ?_⟩
-  obtain ⟨K₀, W₀, hW⟩ := hmain S s K' (β := β) hs hK hp0 hp hA hε hη
-  refine ⟨K₀, W₀, fun W hW' => (hW W hW').imp fun m => Exists.imp fun B h =>
+    fun S s K' p A β η hs hK hp0 hp hA hη => ?_⟩
+  obtain ⟨K₀, hK₀⟩ := hmain S s K' (β := β) hs hK hp0 hp hA hη
+  refine ⟨K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, hW⟩ := hK₀ ε hε
+  refine ⟨W₀, fun W hW' => (hW W hW').imp fun m => Exists.imp fun B h =>
     ⟨h.1, h.2.1.trans_eq ?_, h.2.2.1.trans_eq ?_, h.2.2.2.1, h.2.2.2.2⟩⟩
   · ring
   · exact congrArg (· * (W : ℝ)) (mul_comm (1 + η) 9)

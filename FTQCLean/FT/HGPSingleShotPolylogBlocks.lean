@@ -104,9 +104,10 @@ set_option linter.longDeclaration false in
 /-- **Gottesman's block architecture with single-shot decoding, for any family.** Let `F` be a
 `SingleShotCSSFamily` with degree bound `D`, rate `R` and overhead constant `Ω`. Fix gate degrees
 `a, d ≥ 1`, a schedule depth `S`, a composite-fault structure `(s, K')`, a rate
-`0 ≤ p ≤ min(p_comp(D, a, d, S, s, K'), p_comp(D, d, a, S, s, K'))`, a polynomial `A W^β` and a
-target `ε > 0`, and let `η > 0`. Then there is a constant `K₀` such that every large number `W` of
-logical qubits fits in `B` blocks of some member `hgp (H m) (H m)`, `W ≤ B k_m`, with at most
+`0 ≤ p ≤ min(p_comp(D, a, d, S, s, K'), p_comp(D, d, a, S, s, K'))` and a polynomial `A W^β`, and
+let `η > 0`. Then there is a constant `K₀`, which does not depend on the target `ε`, such that for
+every `ε > 0` every large number `W ≥ W₀(ε)` of logical qubits fits in `B` blocks of some member
+`hgp (H m) (H m)`, `W ≤ B k_m`, with at most
 `(1 + η) / R · W` data qubits and at most `(1 + η) Ω W` qubits in all (data and syndrome ancillas
 of both check types), at most `K₀ (⌊log₂ W⌋ + 1)²` data qubits per block, and for every number
 `T ≤ A W^β` of rounds (any real `β`) every circuit with block-linear gates and noisy transversal
@@ -114,10 +115,10 @@ measurements on these blocks fails with probability at most `ε` (`GatesMeasBoun
 arXiv:1310.2984, Section 5; Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1). The block
 index is `m = (⌈β⌉ + 2) (⌊log₂ W⌋ + 1)` and `B = ⌊W / k_m⌋ + 1`. -/
 theorem polylog_blocks_gates_meas (F : SingleShotCSSFamily κ ι D R) (S s K' a d : ℕ)
-    {p A β ε η : ℝ} (hs1 : 1 ≤ s) (hK1 : 1 ≤ K') (ha1 : 1 ≤ a) (hd1 : 1 ≤ d) (hp0 : 0 ≤ p)
+    {p A β η : ℝ} (hs1 : 1 ≤ s) (hK1 : 1 ≤ K') (ha1 : 1 ≤ a) (hd1 : 1 ≤ d) (hp0 : 0 ≤ p)
     (hpX : p ≤ pcompGate D a d S s K') (hpZ : p ≤ pcompGate D d a S s K') (hA : 0 ≤ A)
-    (hε : 0 < ε) (hη : 0 < η) :
-    ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+    (hη : 0 < η) :
+    ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
       W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
       ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ (1 + η) / R * W ∧
       ((B * (Fintype.card (Qb (κ m) (ι m)) + Fintype.card (κ m × ι m) +
@@ -132,6 +133,7 @@ theorem polylog_blocks_gates_meas (F : SingleShotCSSFamily κ ι D R) (S s K' a 
     have := F.sizeConst_pos
     positivity
   have hK₀r : (0 : ℝ) < K₀ := by exact_mod_cast hK₀pos
+  refine ⟨K₀, fun ε hε => ?_⟩
   -- `n² / 2ⁿ` tends to zero.
   set δ : ℝ := min (ε / (32 * (A + 1) * K₀)) (min 1 η / (2 * K₀)) with hδ
   have hmin : 0 < min 1 η := lt_min one_pos hη
@@ -139,7 +141,7 @@ theorem polylog_blocks_gates_meas (F : SingleShotCSSFamily κ ι D R) (S s K' a 
   obtain ⟨L₀, hL₀⟩ := eventually_atTop.mp
     ((tendsto_pow_const_div_const_pow_of_one_lt 2 (by norm_num : (1 : ℝ) < 2)).eventually
       (Iic_mem_nhds hδ0))
-  refine ⟨K₀, 2 ^ L₀, fun W hW => ?_⟩
+  refine ⟨2 ^ L₀, fun W hW => ?_⟩
   have hW0 : W ≠ 0 := by have := Nat.one_le_two_pow (n := L₀); omega
   set L := Nat.log 2 W with hL
   have hLL₀ : L₀ ≤ L := Nat.le_log_of_pow_le (by norm_num) hW
@@ -487,21 +489,22 @@ set_option synthInstance.maxSize 4096 in
 /-- **Gottesman's block architecture, counting syndrome ancillas**: the instance of
 `SingleShotCSSFamily.polylog_blocks_gates_meas` on the Gallager family `gallagerSSFamily`. Let
 `121 ≤ c < r`; the codes `H m` are those of `exists_gallager_ss`. For the parameters of
-`exists_css_polylog_blocks_gates_meas`, every large number `W` of logical qubits fits in `B`
-blocks of some `hgp (H m) (H m)`, `W ≤ B k_m`, with at most `(1 + η) (r² + c²) / (r - c)² · W`
-data qubits and at most `(1 + η) (r + c)² / (r - c)² · W` qubits in all (data qubits and the
-ancillas of both check types), at most `K₀ (⌊log₂ W⌋ + 1)²` data qubits per block, and every
-circuit with block-linear gates and noisy transversal measurements of depth `T ≤ A W^β` fails
-with probability at most `ε` (`GatesMeasBound`). -/
+`exists_css_polylog_blocks_gates_meas`, with `K₀` not depending on `ε`, every large number
+`W ≥ W₀(ε)` of logical qubits fits in `B` blocks of some `hgp (H m) (H m)`, `W ≤ B k_m`, with
+at most `(1 + η) (r² + c²) / (r - c)² · W` data qubits and at most
+`(1 + η) (r + c)² / (r - c)² · W` qubits in all (data qubits and the ancillas of both check types),
+at most `K₀ (⌊log₂ W⌋ + 1)²` data qubits per block, and every circuit with block-linear gates
+and noisy transversal measurements of depth `T ≤ A W^β` fails with probability at most `ε`
+(`GatesMeasBound`). -/
 theorem exists_css_polylog_blocks_gates_meas_total {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
     ∃ H : ∀ m, Matrix (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r) F2,
       (∀ m, (∀ q, #(cn (H m) q) = c) ∧ (∀ i, #(rn (H m) i) = r)) ∧
       (∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical) ∧
       (∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1)) ∧
-      ∀ (S s K' a d : ℕ) {p A β ε η : ℝ}, 1 ≤ s → 1 ≤ K' → 1 ≤ a → 1 ≤ d → 0 ≤ p →
-        p ≤ pcompGate r a d S s K' → p ≤ pcompGate r d a S s K' → 0 ≤ A → 0 ≤ β → 0 < ε → 0 < η →
-      ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∀ (S s K' a d : ℕ) {p A β η : ℝ}, 1 ≤ s → 1 ≤ K' → 1 ≤ a → 1 ≤ d → 0 ≤ p →
+        p ≤ pcompGate r a d S s K' → p ≤ pcompGate r d a S s K' → 0 ≤ A → 0 ≤ β → 0 < η →
+      ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (H m) (H m)).toStabCode.numLogical ∧
         ((B * famN c r m : ℕ) : ℝ) ≤ (1 + η) * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) / ((r : ℝ) - c) ^ 2 * W ∧
         ((B * (Fintype.card (QG c (famB r m) r) + Fintype.card (KX c (famB r m) r) +
@@ -510,10 +513,12 @@ theorem exists_css_polylog_blocks_gates_meas_total {c r : ℕ} (hc121 : 121 ≤ 
         famN c r m ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → GatesMeasBound (H m) S T B a d s K' p ε := by
   obtain ⟨H, hdeg, hk, hd, hu⟩ := exists_gallager_ss hc121 hcr
-  refine ⟨H, hdeg, hk, hd, fun S s K' a d p A β ε η hs1 hK1 ha1 hd1 hp0 hpX hpZ hA _ hε hη => ?_⟩
-  obtain ⟨K₀, W₀, hW⟩ := (gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2)
-    hu).polylog_blocks_gates_meas S s K' a d hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hε hη
-  refine ⟨K₀, W₀, fun W hW' => ?_⟩
+  refine ⟨H, hdeg, hk, hd, fun S s K' a d p A β η hs1 hK1 ha1 hd1 hp0 hpX hpZ hA _ hη => ?_⟩
+  obtain ⟨K₀, hK₀⟩ := (gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2)
+    hu).polylog_blocks_gates_meas S s K' a d hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hη
+  refine ⟨K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, hW⟩ := hK₀ ε hε
+  refine ⟨W₀, fun W hW' => ?_⟩
   obtain ⟨m, B, e1, e2, e3, e4, e5⟩ := hW W hW'
   exact ⟨m, B, e1, gallager_data_le e2, gallager_total_le e3, gallager_block_le e4, e5⟩
 
@@ -523,9 +528,10 @@ set_option synthInstance.maxSize 4096 in
 Gallager codes `H m` whose hypergraph products have at least `k_m` logical qubits and both
 distances greater than `A_m`, such that the following holds. Fix gate degrees `a, d ≥ 1`, a
 schedule depth `S`, a composite-fault structure `(s, K')`, a rate
-`0 ≤ p ≤ min(p_comp(r, a, d, S, s, K'), p_comp(r, d, a, S, s, K'))`, a polynomial `A W^β` and a
-target `ε > 0`, and let `η > 0`. Then there is a constant `K₀` such that every large number `W` of
-logical qubits fits in `B` blocks of some `hgp (H m) (H m)`, `W ≤ B k_m`, with at most
+`0 ≤ p ≤ min(p_comp(r, a, d, S, s, K'), p_comp(r, d, a, S, s, K'))` and a polynomial `A W^β`, and
+let `η > 0`. Then there is a constant `K₀`, which does not depend on the target `ε`, such that for
+every `ε > 0` every large number `W ≥ W₀(ε)` of logical qubits fits in `B` blocks of some
+`hgp (H m) (H m)`, `W ≤ B k_m`, with at most
 `(1 + η) (r² + c²) / (r - c)² · W` data qubits in all and at most `K₀ (⌊log₂ W⌋ + 1)²` data
 qubits per block, and for every number `T ≤ A W^β` of rounds every circuit with block-linear gates
 and noisy transversal measurements on these blocks fails with probability at most `ε`
@@ -536,17 +542,19 @@ theorem exists_css_polylog_blocks_gates_meas {c r : ℕ} (hc121 : 121 ≤ c) (hc
       (∀ m, famK c r m ≤ (CSSCode.hgp (H m) (H m)).toStabCode.numLogical) ∧
       (∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1)) ∧
-      ∀ (S s K' a d : ℕ) {p A β ε η : ℝ}, 1 ≤ s → 1 ≤ K' → 1 ≤ a → 1 ≤ d → 0 ≤ p →
-        p ≤ pcompGate r a d S s K' → p ≤ pcompGate r d a S s K' → 0 ≤ A → 0 ≤ β → 0 < ε → 0 < η →
-      ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∀ (S s K' a d : ℕ) {p A β η : ℝ}, 1 ≤ s → 1 ≤ K' → 1 ≤ a → 1 ≤ d → 0 ≤ p →
+        p ≤ pcompGate r a d S s K' → p ≤ pcompGate r d a S s K' → 0 ≤ A → 0 ≤ β → 0 < η →
+      ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (H m) (H m)).toStabCode.numLogical ∧
         ((B * famN c r m : ℕ) : ℝ) ≤ (1 + η) * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) / ((r : ℝ) - c) ^ 2 * W ∧
         famN c r m ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → GatesMeasBound (H m) S T B a d s K' p ε := by
   obtain ⟨H, hdeg, hk, hd, hmain⟩ := exists_css_polylog_blocks_gates_meas_total hc121 hcr
-  refine ⟨H, hdeg, hk, hd, fun S s K' a d p A β ε η hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hβ hε hη => ?_⟩
-  obtain ⟨K₀, W₀, hW⟩ := hmain S s K' a d hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hβ hε hη
-  exact ⟨K₀, W₀, fun W hW' => (hW W hW').imp fun m => Exists.imp fun B h =>
+  refine ⟨H, hdeg, hk, hd, fun S s K' a d p A β η hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hβ hη => ?_⟩
+  obtain ⟨K₀, hK₀⟩ := hmain S s K' a d hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hβ hη
+  refine ⟨K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, hW⟩ := hK₀ ε hε
+  exact ⟨W₀, fun W hW' => (hW W hW').imp fun m => Exists.imp fun B h =>
     ⟨h.1, h.2.1, h.2.2.2⟩⟩
 
 end SingleShotCSS

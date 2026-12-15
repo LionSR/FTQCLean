@@ -62,13 +62,13 @@ corrections of §6, line 441, and lines 573–583).
 
 In words: let `F` be a single-shot CSS family of degree at most `D` with rate bound `R`, and let
 `η > 1`. There are a stagger period `s ≥ 1` and a threshold `pT > 0` such that for every exponent
-`βt` of the number of towers and every target `ε > 0` there are constants `C`, `C'` and `k₀` such
-that for every number `k ≥ k₀` of logical qubits there are a tower parameter `W ≥ k`, a member `m`
-of the family, a number `B` of blocks and a number `Np ≥ 1` of initial pairs with `2 Np + 2 ≤ B`,
-such that the logical pivot qubits of the `2 Np` data blocks number at least `k`, the `B` blocks
-hold at most `η k / R` physical qubits, and for every input pattern `inp` and every circuit `Cl` of
-logical Hadamard, phase and controlled-NOT gates on those qubits with `16 |Cl| + 2 + Np ≤ k ^ βt`,
-the compiled protocol `Pr = cliffCircuitProtocol`
+`βt` of the number of towers there are constants `C`, `C'`, which do not depend on `ε`, such that
+for every `ε > 0` there is `k₀` such that for every number `k ≥ k₀` of logical qubits there are a
+tower parameter `W ≥ k`, a member `m` of the family, a number `B` of blocks and a number `Np ≥ 1` of
+initial pairs with `2 Np + 2 ≤ B`, such that the logical pivot qubits of the `2 Np` data blocks
+number at least `k`, the `B` blocks hold at most `η k / R` physical qubits, and for every input
+pattern `inp` and every circuit `Cl` of logical Hadamard, phase and controlled-NOT gates on those
+qubits with `16 |Cl| + 2 + Np ≤ k ^ βt`, the compiled protocol `Pr = cliffCircuitProtocol`
 
 * is well scheduled, its pairs have no syndrome, and it admits data for its physical circuit;
 * has its read-out points `finData` at the end on blocks occupied at the end of the schedule;
@@ -93,8 +93,8 @@ the compiled protocol `Pr = cliffCircuitProtocol`
 The scope restriction of the module docstring applies. -/
 theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply_of_card
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
@@ -142,12 +142,14 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply_of_card
   obtain ⟨s, hs, pT, hpT, h⟩ :=
     F.exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply (η := (1 + η) / 2)
       (by linarith)
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt ε hε
+  refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
+  obtain ⟨C, C', K₀, h2⟩ := h βt
+  refine ⟨C * 2 ^ pairBudgetExp, C' * 2 ^ (pairBudgetExp + 1), fun ε hε => ?_⟩
+  obtain ⟨W₀, h2⟩ := h2 ε hε
   obtain ⟨k₀, hk₀⟩ := exists_register_of_blocks hη F.rate_pos
     (n := fun m => (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical)
     (N := fun m => Fintype.card (Qb (κ m) (ι m))) (fun m => Nat.sub_le _ _) h2
-  refine ⟨C * 2 ^ pairBudgetExp, C' * 2 ^ (pairBudgetExp + 1), k₀, fun k hk => ?_⟩
+  refine ⟨k₀, fun k hk => ?_⟩
   obtain ⟨W, m, B, hk0, hkW, hW2, hlog, hsp, hreg, hBN, hB4, h3⟩ := hk₀ k hk
   have hNp : 0 < (B - 2) / 2 := by omega
   have hB : 2 * ((B - 2) / 2) + 2 ≤ B := by omega
@@ -181,8 +183,8 @@ of `inp` (`pairTensor_cssRho_pairInCode`).
 The scope restriction of the module docstring applies. -/
 theorem exists_protocol_of_cliffordCircuit_of_card (F : SingleShotCSSFamily κ ι D R) {η : ℝ}
     (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
@@ -216,9 +218,11 @@ theorem exists_protocol_of_cliffordCircuit_of_card (F : SingleShotCSSFamily κ �
               (cliffLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Cl) ≤ ε := by
   obtain ⟨s, hs, pT, hpT, h⟩ :=
     F.exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply_of_card hη
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', k₀, h2⟩ := h βt ε hε
-  refine ⟨C, C', k₀, fun k hk => ?_⟩
+  refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
+  obtain ⟨C, C', h2⟩ := h βt
+  refine ⟨C, C', fun ε hε => ?_⟩
+  obtain ⟨k₀, h2⟩ := h2 ε hε
+  refine ⟨k₀, fun k hk => ?_⟩
   obtain ⟨W, m, B, Np, hNp, hB, hkW, hreg, hBN, h3⟩ := h2 k hk
   refine ⟨W, m, B, Np, hNp, hB, hkW, hreg, hBN, fun inp Cl hbud => ?_⟩
   intro Pr

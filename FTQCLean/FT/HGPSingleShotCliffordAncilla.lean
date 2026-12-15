@@ -743,15 +743,16 @@ form of Fawzi–Grospellier–Leverrier `arXiv:1808.03821`, Theorem 1 and Lemma 
 In words: let `F` be a single-shot CSS family of degree at most `D` with rate bound `R`, and let
 `η > 1`. Take the extraction slot of `S₀ = 2 (3 D - 1) + 2` steps with the `X` checks first. There
 are a stagger period `s ≥ 1` and a threshold `pT > 0` such that for every exponent `βt` of the
-number of towers, every exponent `eT ≥ Steane.pairBudgetExp` of the tower budget and every target
-`ε > 0` there are constants `C`, `C'`, `K₀` and `W₀` such that for every number `W ≥ W₀` of logical
-qubits there are a code `hgp H_m H_m` of the family with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per
-block and a number `B` of blocks with `W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence of
-`Nt` lists `gs k` of logical Hadamard, phase and controlled-NOT gates on the logical pivots of
-`hgp H_m H_m`, teleported through the encoded ancillas `(I ⊗ Ū_k)|Φ̄⟩` on blocks `tele k` (with
-`2 k_m + |gs k| ≤ 2 N`, so that the ancilla preparations fit a tower), each followed by a
-transversal CNOT `link k` between two distinct blocks or by none, and every family of `Ni` initial
-pairs, CSS states of codes `V0 j` on blocks `i₁ j`, `i₂ j`, with `Nt + Ni ≤ W ^ βt`, the protocol
+number of towers and every exponent `eT ≥ Steane.pairBudgetExp` of the tower budget there are
+constants `C`, `C'` and `K₀`, which do not depend on the target `ε`, such that for every `ε > 0`
+there is `W₀` such that for every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m`
+of the family with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number `B` of blocks with
+`W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence of `Nt` lists `gs k` of logical Hadamard,
+phase and controlled-NOT gates on the logical pivots of `hgp H_m H_m`, teleported through the
+encoded ancillas `(I ⊗ Ū_k)|Φ̄⟩` on blocks `tele k` (with `2 k_m + |gs k| ≤ 2 N`, so that the
+ancilla preparations fit a tower), each followed by a transversal CNOT `link k` between two distinct
+blocks or by none, and every family of `Ni` initial pairs, CSS states of codes `V0 j` on blocks
+`i₁ j`, `i₂ j`, with `Nt + Ni ≤ W ^ βt`, the protocol
 `F.cliffProtocol s hs S₀ βt eT W m B Nt Ni tele link hlink gs hgs i₁ i₂ V0` has data for its
 physical circuit and satisfies:
 
@@ -771,8 +772,7 @@ this statement. The scope restriction of `FTQCLean/FT/HGPSingleShotPhysGuarantee
 theorem constant_overhead_cliffProtocol_physIn (F : SingleShotCSSFamily κ ι D R) {η : ℝ}
     (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt eT : ℕ, Steane.pairBudgetExp ≤ eT →
-      ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
@@ -795,9 +795,11 @@ theorem constant_overhead_cliffProtocol_physIn (F : SingleShotCSSFamily κ ι D 
   obtain ⟨s, hs, h⟩ := F.constant_overhead_protocolIn hη
   obtain ⟨pT, hpT, h2⟩ := h (2 * (D + D + D - 1) + 2) (2 * D) (2 * (D + D + D - 1) + 2)
     (by omega) (by omega)
-  refine ⟨s, hs, pT, hpT, fun βt eT heT ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h3⟩ := h2 βt eT heT ε hε
-  refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
+  refine ⟨s, hs, pT, hpT, fun βt eT heT => ?_⟩
+  obtain ⟨C, C', K₀, h3⟩ := h2 βt eT heT
+  refine ⟨C, C', K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, h3⟩ := h3 ε hε
+  refine ⟨W₀, fun W hW => ?_⟩
   obtain ⟨m, B, h4, hN, h5, h6⟩ := h3 W hW
   refine ⟨m, B, h4, hN, h5, fun Nt Ni hNi tele link hlink gs hgs i₁ i₂ V0 => ?_⟩
   have g := h6 Nt Ni hNi tele link hlink _ (fun k => cssCliffFrame_mem_hgpSympStab (gs k))

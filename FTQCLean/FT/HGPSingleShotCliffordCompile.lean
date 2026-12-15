@@ -68,13 +68,14 @@ through encoded ancillas as in §6, lines 441–449).
 
 In words: let `F` be a single-shot CSS family of degree at most `D` with rate bound `R`, and let
 `η > 1`. There are a stagger period `s ≥ 1` and a threshold `pT > 0` such that for every exponent
-`βt` of the number of towers and every target `ε > 0` there are constants `C`, `C'`, `K₀` and `W₀`
-such that for every `W ≥ W₀` there are a member `m` of the family and a number `B ≥ 4` of blocks
-with `W ≤ B k_m` logical qubits on at most `η W / R` physical qubits, each block of at most
-`K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits, with the following property. For every `Np` with `2 Np + 2 ≤ B`,
-every input pattern `inp` of logical `|0⟩` and `|+⟩` states on the logical pivot qubits of the
-`2 Np` data blocks, and every circuit `Cl` of logical Hadamard, phase and controlled-NOT gates on
-those qubits with `16 |Cl| + 2 + Np ≤ W ^ βt`, the compiled protocol `cliffCircuitProtocol`
+`βt` of the number of towers there are constants `C`, `C'` and `K₀`, which do not depend on the
+target `ε`, such that for every `ε > 0` there is `W₀` such that for every `W ≥ W₀` there are a
+member `m` of the family and a number `B ≥ 4` of blocks with `W ≤ B k_m` logical qubits on at most
+`η W / R` physical qubits, each block of at most `K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits, with the following
+property. For every `Np` with `2 Np + 2 ≤ B`, every input pattern `inp` of logical `|0⟩` and `|+⟩`
+states on the logical pivot qubits of the `2 Np` data blocks, and every circuit `Cl` of logical
+Hadamard, phase and controlled-NOT gates on those qubits with `16 |Cl| + 2 + Np ≤ W ^ βt`, the
+compiled protocol `cliffCircuitProtocol`
 
 * is well scheduled, its pairs have no syndrome, and it admits data for its physical circuit;
 * has its read-out points `finData` at the end on blocks occupied at the end of the schedule;
@@ -95,8 +96,8 @@ depends on the fault set only, not general or adaptive faults. The restrictions 
 `docs/paper-gaps/gottesman_unencoding.tex`. -/
 theorem exists_protocol_of_cliffordCircuit (F : SingleShotCSSFamily κ ι D R) {η : ℝ}
     (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧ 4 ≤ B ∧
@@ -163,11 +164,13 @@ theorem exists_protocol_of_cliffordCircuit (F : SingleShotCSSFamily κ ι D R) {
                     pairBudgetExp W m B hNp hB inp Cl).protocolLocEquiv.finsetCongr Φ))))
               (cliffLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Cl) ≤ ε := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_cliffProtocol_physIn hη
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt pairBudgetExp le_rfl ε hε
+  refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
+  obtain ⟨C, C', K₀, h2⟩ := h βt pairBudgetExp le_rfl
   obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
     (eventually_mul_log_sq_le (3 * K₀) (δ := 1 / 2) (by norm_num))
-  refine ⟨C, C', K₀, max W₀ (max W₁ 2), fun W hW => ?_⟩
+  refine ⟨C, C', K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, h2⟩ := h2 ε hε
+  refine ⟨max W₀ (max W₁ 2), fun W hW => ?_⟩
   have hW0 : W₀ ≤ W := le_of_max_le_left hW
   have hW1 : W₁ ≤ W := le_of_max_le_left (le_of_max_le_right hW)
   have hW2 : 2 ≤ W := le_of_max_le_right (le_of_max_le_right hW)

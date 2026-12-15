@@ -263,9 +263,9 @@ In words: let `F` be a single-shot CSS family with rate bound `R`, let `η > 1`,
 tower exponent and `Vd ≥ 2` a placement degree. There is a stagger period `s ≥ 1` such that, for
 every schedule depth `S₀ ≥ 1`, spread `sc ≥ 1` and multiplicity `K'`, the threshold
 `injSteaneThreshold (pcompGate D 2 2 (s S₀) sc (K' + 1)) Vd` is positive, and for every physical
-error rate `p` below it, every `A ≥ 0`, `β` and target `ε > 0`, there are constants `K₀, W₀` such
-that for every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m` of the family and
-a number `B` of blocks with
+error rate `p` below it, every `A ≥ 0` and `β`, there is a constant `K₀`, which does not depend on
+the target `ε`, such that for every `ε > 0` there is `W₀` such that for every number `W ≥ W₀` of
+logical qubits there are a code `hgp H_m H_m` of the family and a number `B` of blocks with
 
 * `W ≤ B k_m`: the blocks hold the `W` logical qubits;
 * block size `N ≤ K₀ (⌊log₂ W⌋ + 1)²`;
@@ -288,9 +288,9 @@ theorem staggered_overhead_tele_css (F : SingleShotCSSFamily κ ι D R) {η : �
     (Vd : ℕ) (hVd : 2 ≤ Vd) :
     ∃ (s : ℕ) (hs : 0 < s),
       (∀ S₀ sc K' : ℕ, 0 < injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd) ∧
-      ∀ (βt S₀ sc K' : ℕ) {p A β ε : ℝ}, 0 < S₀ → 1 ≤ sc → 0 ≤ p →
-        p ≤ injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd → 0 ≤ A → 0 < ε →
-      ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∀ (βt S₀ sc K' : ℕ) {p A β : ℝ}, 0 < S₀ → 1 ≤ sc → 0 ≤ p →
+        p ≤ injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd → 0 ≤ A →
+      ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         (∀ (Dh T D' : ℕ) {ιT : Type} [Fintype ιT]
@@ -304,9 +304,11 @@ theorem staggered_overhead_tele_css (F : SingleShotCSSFamily κ ι D R) {η : �
         ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ W ^ βt →
           TeleCSSBound (F.H m) (s * S₀) T B sc K' (towerLevel βt W) Nt p ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tele_frame hη Vd hVd
-  refine ⟨s, hs, hpos, fun βt S₀ sc K' p A β ε hS₀ hsc hp0 hp hA hε => ?_⟩
-  obtain ⟨K₀, W₀, hW⟩ := hmain βt S₀ sc K' hS₀ hsc hp0 hp hA hε
-  refine ⟨K₀, W₀, fun W hW' => ?_⟩
+  refine ⟨s, hs, hpos, fun βt S₀ sc K' p A β hS₀ hsc hp0 hp hA => ?_⟩
+  obtain ⟨K₀, hK₀⟩ := hmain βt S₀ sc K' (A := A) (β := β) hS₀ hsc hp0 hp hA
+  refine ⟨K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, hW⟩ := hK₀ ε hε
+  refine ⟨W₀, fun W hW' => ?_⟩
   obtain ⟨m, B, h1, h2, h3, h4⟩ := hW W hW'
   exact ⟨m, B, h1, h2, h3, fun T hT Nt hNt => (h4 T hT Nt hNt).teleCSSBound⟩
 

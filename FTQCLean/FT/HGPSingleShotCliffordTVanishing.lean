@@ -68,7 +68,17 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
 * the receiving blocks are counted in the space bound also while they are free;
 * the time step of the protocol is the teleportation period of a tower of length `2 L`, and the
   towers fit the budget of the exponent `e` while the protocol runs at the exponent `e + 1`;
-* the schedules of the towers are part of the data of the construction;
+* the law of the composite does not depend on the order in which a tower reads locations on
+  disjoint qubits, and it equals the law of the towers read in nondecreasing time step of their
+  schedules (`SingleShotBlocks.Phys.Spec.towerLawM_withOrder`,
+  `SingleShotBlocks.Phys.Spec.towerLawM_congr_outs`,
+  `SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_layered`,
+  `FTQCLean.Tower.slotOutRaw_withOrder`); what remains is that a layered circuit is still read one
+  location at a time (the library has no semantics of parallel layers), that the measurement of
+  the slots is a formula on the output of the head Steane tower and the identity for the raw slot
+  output concerns the head only, that the time steps of the engine and the interleaving of the
+  towers with the engine remain data, and that the faults are fixed Pauli faults on the qubits of
+  their own locations;
 * faults are Pauli faults;
 * the adversary's law of the faults of the towers does not read the records of the towers; the
   kernel formulation generalises the source's model of one law of faults on all locations
@@ -76,8 +86,15 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
   not read the record (`FTQCLean/FT/HGPSingleShotCliffordTVanishingJoint.lean`), and this
   hypothesis restricts only the adaptive adversaries beyond that model: their tower faults are
   non-adaptive, their engine faults causal;
+* the constants `C`, `C'`, `K₀` of the size, time and location bounds do not depend on `ε`, and
+  the bounds hold with them for every `W ≥ W₀(ε)`; this is not the form `polylog(k / ε)` of the
+  last paragraph of Theorem 1 (lines 150–153): the threshold `W₀(ε)` is not explicit, and the
+  level of the towers is not adapted to `ε`;
 * the restrictions of `exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo` and of the
-  composite theorems it rests on remain, among them that the failure of a tower is counted twice.
+  composite theorems it rests on remain.
+
+The proof counts the failure of a tower twice (the factor `2` in the bound `ε / 2 + 2 |Ct| φ p`);
+this is a matter of constants in the proof and is not visible in the statement.
 
 Documented in `docs/paper-gaps/gottesman_unencoding.tex`.
 
@@ -108,9 +125,10 @@ line 580). This is not Theorem 1 of the source: the scope restriction of
 every idle time step of every live qubit (line 95), the pair qubits during the slot measurements
 included.
 
-In words: there are `s`, a threshold `pT > 0` and, for every `βt` and every `ε > 0`, constants
-`C, C', K₀, W₀` such that for every `W ≥ W₀` there are a member `m` of the family and a number `B`
-of blocks with the size bounds of `exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo`, and
+In words: there are `s`, a threshold `pT > 0` and, for every `βt`, constants `C, C', K₀` that do
+not depend on `ε`, such that for every `ε > 0` there is `W₀` such that for every `W ≥ W₀` there
+are a member `m` of the family and a number `B` of blocks with the size bounds of
+`exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo`, and
 for every logical Clifford+T circuit `Ct` on `2 Np` blocks within the budget
 `16 |Ct| + 2 + Np ≤ W ^ βt`, the protocol `Pr` at the exponent `slotBudgetExp + 1`, whose towers
 fit the budget of the exponent `slotBudgetExp`, satisfies
@@ -151,8 +169,8 @@ bound `M = (m + 1) (m + m²)` on the locations of the wait completion of a CSS s
 `ε` (`CSSProtocol.Guarantee.mono_eps`). -/
 theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure (F : SingleShotCSSFamily κ ι D R)
     {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧ 4 ≤ B ∧
@@ -235,12 +253,13 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure (F : SingleShotCSSFam
   have hθ0 : 0 < Steane.pairThreshold :=
     (injSteaneThreshold_pos one_pos 0).trans_le (min_le_left _ _)
   refine ⟨s, hs, min pT (min Steane.pairThreshold slotThreshold),
-    lt_min hpT (lt_min hθ0 slotThreshold_pos), fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt slotBudgetExp pairBudgetExp_le_slotBudgetExp (ε / 2)
-    (half_pos hε)
+    lt_min hpT (lt_min hθ0 slotThreshold_pos), fun βt => ?_⟩
+  obtain ⟨C, C', K₀, h2⟩ := h βt slotBudgetExp pairBudgetExp_le_slotBudgetExp
+  refine ⟨C, C', K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, h2⟩ := h2 (ε / 2) (half_pos hε)
   obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
     (eventually_slotFailBound_le K₀ βt (δ := ε / 4) (by positivity))
-  refine ⟨C, C', K₀, max W₀ (max W₁ 1), fun W hW => ?_⟩
+  refine ⟨max W₀ (max W₁ 1), fun W hW => ?_⟩
   have hWW₁ : W₁ ≤ W := (le_max_left _ _).trans (le_of_max_le_right hW)
   have hW1 : 1 ≤ W := (le_max_right _ _).trans (le_of_max_le_right hW)
   obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W (le_of_max_le_left hW)

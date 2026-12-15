@@ -63,16 +63,27 @@ its pair; an output qubit of a tower and the qubit of its receiving block are id
 convention of the clock, with no location for the transfer; the receiving blocks are counted
 while free; the protocol runs at the exponent `slotBudgetExp + 1` with towers within the budget
 of `slotBudgetExp`; faults are Pauli faults; the adversary's law of the faults of the towers does
-not read their records; and the failure of a tower is counted twice. Every tower of the menu has a
-wait location at every idle time step of every live qubit (line 95), the pair qubits during the slot
-measurements included.
+not read their records. Every tower of the menu has a wait location at every idle time step of
+every live qubit (line 95), the pair qubits during the slot measurements included. The law of the
+composite does not depend on the order in which a tower reads locations on disjoint qubits and
+equals the law of the towers read in nondecreasing time step of their schedules
+(`SingleShotBlocks.Phys.Spec.towerLawM_withOrder`,
+`SingleShotBlocks.Phys.Spec.towerLawM_congr_outs`,
+`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_layered`, `FTQCLean.Tower.slotOutRaw_withOrder`);
+a layered circuit is still read one location at a time (no semantics of parallel layers), the
+slot measurement is a formula on the output of the head Steane tower, the time steps of the
+engine and the interleaving of the towers with the engine remain data, and the faults are fixed
+Pauli faults on the qubits of their own locations. The constants `C`, `C'` of the time and
+location bounds do not depend on `ε`, and the bounds hold with them for every `k ≥ k₀(ε)`; this
+is not the form `polylog(k / ε)` of the last paragraph of Theorem 1 (lines 150–153): the
+threshold `k₀(ε)` is not explicit, and the level of the towers is not adapted to `ε`.
 The statements `_of_card` act on a register of at least `k` logical qubits, each data block read
 once at the end in one basis; the statements `_of_exactCard` run the circuit on `k` qubits, with
 Hadamard gates for the `|+⟩` preparations and the `X` read-outs, moved along an injection into
 the data blocks, every data block read in the `Z` basis, as in
 `FTQCLean/FT/HGPSingleShotCliffordTCard.lean` and `FTQCLean/FT/HGPSingleShotExactCard.lean`; the
 overhead form carries the scope restriction of `FTQCLean/FT/HGPSingleShotOverheadCount.lean`
-(constants chosen after `ε`, classical computation uncounted). The codes are hypergraph products
+(threshold `k₀(ε)` not explicit, classical computation uncounted). The codes are hypergraph products
 with the single-shot small-set-flip decoder: of a general single-shot CSS family, of Gallager
 codes, or of random lifts of `K_{400,200}` (`FTQCLean/FT/HGPSingleShotGallagerProtocol.lean`).
 Documented in `docs/paper-gaps/gottesman_unencoding.tex`.
@@ -106,17 +117,17 @@ of the module docstring, that of `FTQCLean/FT/HGPSingleShotCliffordTVanishing.le
 applies.
 
 In words: `exists_protocol_of_cliffordTCircuit_of_slotMeasure` with the tower parameter chosen
-from `k`. There are `s`, a threshold `pT > 0` and, for every `βt` and every `ε > 0`, constants
-`C`, `C'` and `k₀` such that for every `k ≥ k₀` there are `W ≥ k`, a member `m` of the family, a
-number `B` of blocks holding at most `η k / R` physical qubits and a number `Np ≥ 1` of pairs with
-`2 Np + 2 ≤ B`, whose `2 Np` data blocks have at least `k` logical pivot qubits, such that for
-every input pattern `inp` and every Clifford+T circuit `Ct` on those blocks with
-`16 |Ct| + 2 + Np ≤ k ^ βt`, the protocol `Pr` and the slot towers `slotMagicPT` at the level
-`towerLevel βt W` have the structural properties, the guarantees at `ε` and the resource bounds
-`MenuGuarantee` of the parent theorem with width `η k / R`, every tower of the menu carries a
-wait-complete schedule, every output qubit of a tower has a location at every time step after one
-of its locations until the first time step of the step that injects its pair, horizon constant
-`C (⌊log₂ k⌋ + 1) ^ (slotBudgetExp + 1)` and location constant
+from `k`. There are `s`, a threshold `pT > 0` and, for every `βt`, constants `C`, `C'` that do
+not depend on `ε`, such that for every `ε > 0` there is `k₀` such that for every `k ≥ k₀` there are
+`W ≥ k`, a member `m` of the family, a number `B` of blocks holding at most `η k / R` physical
+qubits and a number `Np ≥ 1` of pairs with `2 Np + 2 ≤ B`, whose `2 Np` data blocks have at least
+`k` logical pivot qubits, such that for every input pattern `inp` and every Clifford+T circuit `Ct`
+on those blocks with `16 |Ct| + 2 + Np ≤ k ^ βt`, the protocol `Pr` and the slot towers
+`slotMagicPT` at the level `towerLevel βt W` have the structural properties, the guarantees at `ε`
+and the resource bounds `MenuGuarantee` of the parent theorem with width `η k / R`, every tower of
+the menu carries a wait-complete schedule, every output qubit of a tower has a location at every
+time step after one of its locations until the first time step of the step that injects its pair,
+horizon constant `C (⌊log₂ k⌋ + 1) ^ (slotBudgetExp + 1)` and location constant
 `C' k (⌊log₂ k⌋ + 1) ^ (slotBudgetExp + 1)`, at most `η k / R` qubits are alive at every time step
 of the clock of the menu, and at every rate `p ≤ pT` the composite law `towerLawM` with the physical
 outputs `slotOutRaw`, for every adversary's kernel reading the raw slot outcomes, is a probability
@@ -124,8 +135,8 @@ law whose law of the final read-outs of the data blocks is within `ε` in total 
 output law `ctLaw` of `Ct`. -/
 theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
@@ -241,8 +252,8 @@ of the read-outs of the `k` qubits (`zRestrict e`) is within `ε` in total varia
 `qubitLaw inp bas` of `Ct` on `k` qubits. -/
 theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
@@ -362,8 +373,8 @@ time step of its clock, and its noise lives on at most
 (`CSSProtocol.Guarantee.overhead_le`, `CSSProtocol.MenuGuarantee.card_loc_le_of_le`). -/
 theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard_overhead
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
@@ -446,8 +457,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
       (hu : ∀ m, UniqA40 (H m) (famA r m + 1) ∧ UniqB40 (H m) (famA r m + 1)),
     let F := gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card
@@ -559,8 +570,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card
         (CSSCode.hgp (H i) (H i)).ZDistGE (i + 2))
       (hkey : ∀ i, Key (hgpHX (H i) (H i)) (gen (H i)) (stab (H i)) 5 (i + 2)),
     let F := liftSSFamily liftK400_pos H hH hk (fun i => (hd i).2) hkey
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
@@ -668,8 +679,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1))
       (hu : ∀ m, UniqA40 (H m) (famA r m + 1) ∧ UniqB40 (H m) (famA r m + 1)),
     let F := gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card
@@ -783,8 +794,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard
         (CSSCode.hgp (H i) (H i)).ZDistGE (i + 2))
       (hkey : ∀ i, Key (hgpHX (H i) (H i)) (gen (H i)) (stab (H i)) 5 (i + 2)),
     let F := liftSSFamily liftK400_pos H hH hk (fun i => (hd i).2) hkey
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))

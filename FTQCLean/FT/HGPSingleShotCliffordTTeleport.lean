@@ -534,15 +534,15 @@ theorem tvDist_readFin_le_of_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : �
       (not_lt.1 hε1)
 
 /-- **The common part of the end theorems for Clifford+T circuits** (Gottesman
-`arXiv:1310.2984v3`, Theorem 1, lines 139–154): the stagger period, the threshold, the constants,
-the code member and the block count of `constant_overhead_cliffProtocol_physIn`, with at least
-`4` blocks, such that for every circuit `Ct` within the budget the protocol `ctTeleProtocol` has
-physical data and the protocol `pairsProtocol` of the pairs `ttPairs Ct` with any circuits of at
-most one gate at the steps satisfies the space, time and location bounds and the tower bound of
-`Guarantee`. -/
+`arXiv:1310.2984v3`, Theorem 1, lines 139–154): the stagger period, the threshold, the constants
+(chosen before the target `ε`), the code member and the block count of
+`constant_overhead_cliffProtocol_physIn`, with at least `4` blocks, such that for every circuit `Ct`
+within the budget the protocol `ctTeleProtocol` has physical data and the protocol `pairsProtocol`
+of the pairs `ttPairs Ct` with any circuits of at most one gate at the steps satisfies the space,
+time and location bounds and the tower bound of `Guarantee`. -/
 theorem exists_ctTeleProtocol_guarantee (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt eT : ℕ, pairBudgetExp ≤ eT → ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt eT : ℕ, pairBudgetExp ≤ eT →
+      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧ 4 ≤ B ∧
@@ -559,11 +559,13 @@ theorem exists_ctTeleProtocol_guarantee (F : SingleShotCSSFamily κ ι D R) {η 
               (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT) (2 * D) (2 * (D + D + D - 1) + 2) pT
               ε := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_cliffProtocol_physIn hη
-  refine ⟨s, hs, pT, hpT, fun βt eT heT ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt eT heT ε hε
+  refine ⟨s, hs, pT, hpT, fun βt eT heT => ?_⟩
+  obtain ⟨C, C', K₀, h2⟩ := h βt eT heT
   obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
     (eventually_mul_log_sq_le (3 * K₀) (δ := 1 / 2) (by norm_num))
-  refine ⟨C, C', K₀, max W₀ (max W₁ 2), fun W hW => ?_⟩
+  refine ⟨C, C', K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, h2⟩ := h2 ε hε
+  refine ⟨max W₀ (max W₁ 2), fun W hW => ?_⟩
   have hW0 : W₀ ≤ W := le_of_max_le_left hW
   have hW1 : W₁ ≤ W := le_of_max_le_left (le_of_max_le_right hW)
   have hW2 : 2 ≤ W := le_of_max_le_right (le_of_max_le_right hW)
@@ -601,9 +603,9 @@ Clifford+T circuits; the `π/8` gate teleported through `(I ⊗ T)|Φ⟩` and it
 `S^b` teleported through `(I ⊗ S^b)|Φ⟩`, `b` chosen from the earlier outcome, §6, lines 441–449,
 line 573 and line 580).
 
-In words: there are a stagger period `s`, a threshold `pT > 0` and, for every exponent `βt`, every
-exponent `eT ≥ pairBudgetExp` of the tower budget and every `ε > 0`, constants and for every large
-`W` a code member `m` and a block count `B ≥ 4` with at least `W` logical qubits, at most
+In words: there are a stagger period `s`, a threshold `pT > 0` and, for every exponent `βt`,
+constants, which do not depend on the target `ε`, and for every `ε > 0` and every large `W` a code
+member `m` and a block count `B ≥ 4` with at least `W` logical qubits, at most
 `η / R · W` physical qubits of data and `O(log² W)` qubits per block, such that for every `Np > 0`
 with `2 Np + 2 ≤ B`, input pattern `inp` and Clifford+T circuit `Ct` on the `2 Np` data blocks with
 `16 · length Ct + 2 + Np ≤ W ^ βt` (no bound on the number of `T` gates), the protocol
@@ -638,8 +640,8 @@ prepares the correction pairs by towers: its noise lives on the locations of two
 at every gate slot. -/
 theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFamily κ ι D R)
     {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧ 4 ≤ B ∧
@@ -682,9 +684,11 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_ctTeleProtocol_guarantee hη
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt pairBudgetExp le_rfl ε hε
-  refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
+  refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
+  obtain ⟨C, C', K₀, h2⟩ := h βt pairBudgetExp le_rfl
+  refine ⟨C, C', K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, h2⟩ := h2 ε hε
+  refine ⟨W₀, fun W hW => ?_⟩
   obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W hW
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩
   intro Pr

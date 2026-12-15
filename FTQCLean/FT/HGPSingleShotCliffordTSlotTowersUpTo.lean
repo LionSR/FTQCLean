@@ -208,8 +208,9 @@ outputs agree with a refinement of the ideal outputs up to failure** (Gottesman
 gate teleported through `(I ⊗ T)|Φ⟩` and its correction through `(I ⊗ S^b)|Φ⟩`, §6, lines
 441–449, line 573 and line 580). This is not Theorem 1 of the source.
 
-In words: with the parameters, the protocol `Pr`, the alternate preparations `alt` and the
-guarantees of `exists_protocol_of_cliffordTCircuit_of_slotTowers` (for every family that fits the
+In words: with the parameters (the constants chosen before the target `ε`, the threshold size
+after it), the protocol `Pr`, the alternate preparations `alt` and the guarantees of
+`exists_protocol_of_cliffordTCircuit_of_slotTowers` (for every family that fits the
 tower budget, with schedules of depth within it, the resource bounds `MenuGuarantee` of the towers
 of the menu and the bound `η W / R` on the number of qubits alive at every time step of the clock
 of the menu, Theorem 1, line 150, eq. (totalqubits), line 627), the following holds for every family
@@ -250,8 +251,8 @@ records; and applies `exists_protocol_of_cliffordTCircuit_of_slotTowers` to the 
 (`PairTower.delivers_ideal`) and the pushed kernel. -/
 theorem exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo (F : SingleShotCSSFamily κ ι D R)
     {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt eT : ℕ, pairBudgetExp ≤ eT → ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt eT : ℕ, pairBudgetExp ≤ eT →
+      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧ 4 ≤ B ∧
@@ -337,9 +338,11 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo (F : SingleShotCS
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤
               ε + tCount Ct * (φ p + ψ p) := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_protocol_of_cliffordTCircuit_of_slotTowers hη
-  refine ⟨s, hs, pT, hpT, fun βt eT heT ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt eT heT ε hε
-  refine ⟨C, C', K₀, max W₀ 1, fun W hW => ?_⟩
+  refine ⟨s, hs, pT, hpT, fun βt eT heT => ?_⟩
+  obtain ⟨C, C', K₀, h2⟩ := h βt eT heT
+  refine ⟨C, C', K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, h2⟩ := h2 ε hε
+  refine ⟨max W₀ 1, fun W hW => ?_⟩
   have hW1 : 1 ≤ W := le_of_max_le_right hW
   obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W (le_of_max_le_left hW)
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩

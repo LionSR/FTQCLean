@@ -134,9 +134,10 @@ theorem tendsto_polylog_blocks {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
   obtain ⟨H, hH1, hH2, hH3, hmain⟩ := exists_css_polylog_blocks_gates_meas_total hc121 hcr
   refine ⟨H, hH1, hH2, hH3, fun S s K' a d p A β hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hβ => ?_⟩
   -- Apply the finite statement with `ε = η = 1 / (j + 1)` for every `j`.
-  have hj := fun j : ℕ => hmain S s K' a d (ε := 1 / ((j : ℝ) + 1)) (η := 1 / ((j : ℝ) + 1))
-    hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hβ (by positivity) (by positivity)
-  choose K₀ W₀ hW using hj
+  have hj := fun j : ℕ => hmain S s K' a d (η := 1 / ((j : ℝ) + 1))
+    hs1 hK1 ha1 hd1 hp0 hpX hpZ hA hβ (by positivity)
+  choose K₀ hK₀ using hj
+  choose W₀ hW using fun j => hK₀ j (1 / ((j : ℝ) + 1)) (by positivity)
   choose mf Bf hf using fun j => forall_ge_exists₂ (hW j)
   -- `P j W`: the statements for all `i ≤ j` apply at `W`, with block size at most `W / (i + 1)`.
   obtain ⟨P, hPdef⟩ : ∃ P : ℕ → ℕ → Prop, P = fun j W => ∀ i ∈ range (j + 1), W₀ i ≤ W ∧

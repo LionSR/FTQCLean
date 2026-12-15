@@ -284,7 +284,8 @@ and Lemma 5).
 For a `SingleShotCSSFamily` `F` with rate bound `R`, `η > 1` and a placement degree
 `Vd ≥ 2`, there is a stagger period `s ≥ 1` with, for all `S₀ sc K'`, the positive threshold
 `injSteaneThreshold (pcompGate D 2 2 (s S₀) sc (K' + 1)) Vd`; neither depends on the tower
-exponent `βt`. Below the threshold, for every `βt` and every large `W`, there are `m, B` with
+exponent `βt`. Below the threshold, for every `βt` there is a constant `K₀`, which does not depend
+on the target `ε`, such that for every `ε > 0` and every large `W ≥ W₀(ε)` there are `m, B` with
 `W ≤ B k_m` and block size `N ≤ K₀ (⌊log₂ W⌋ + 1)²` such that
 
 * the data qubits, the syndrome ancillas of the largest slot of blocks and any further `L` qubits
@@ -304,9 +305,9 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
     (Vd : ℕ) (hVd : 2 ≤ Vd) :
     ∃ (s : ℕ) (hs : 0 < s),
       (∀ S₀ sc K' : ℕ, 0 < injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd) ∧
-      ∀ (βt S₀ sc K' : ℕ) {p A β ε : ℝ}, 0 < S₀ → 1 ≤ sc → 0 ≤ p →
-        p ≤ injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd → 0 ≤ A → 0 < ε →
-      ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∀ (βt S₀ sc K' : ℕ) {p A β : ℝ}, 0 < S₀ → 1 ≤ sc → 0 ≤ p →
+        p ≤ injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd → 0 ≤ A →
+      ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         (∀ L : ℕ, (L : ℝ) ≤ (η - 1) / (2 * R) * W →
@@ -326,17 +327,18 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
             (steaneTowerFail (Fintype.card (Qb (κ m) (ι m))) (towerLevel βt W)) p ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead (η := (1 + η) / 2) (by linarith)
   refine ⟨s, hs, fun S₀ sc K' => injSteaneThreshold_pos (hpos S₀ sc (K' + 1) (by omega)) Vd, ?_⟩
-  intro βt S₀ sc K' p A β ε hS₀ hsc hp0 hp hA hε
+  intro βt S₀ sc K' p A β hS₀ hsc hp0 hp hA
   have hpe : 0 < pcompGate D 2 2 (s * S₀) sc (K' + 1) := hpos _ _ _ (by omega)
-  obtain ⟨K₀, W₀, hW⟩ := hmain S₀ sc (K' + 1) (A := A) (β := β) (ε := ε / 2) hS₀ hsc
-    (by omega) hpe.le le_rfl hA (half_pos hε)
+  obtain ⟨K₀, hK₀⟩ := hmain S₀ sc (K' + 1) (A := A) (β := β) hS₀ hsc (by omega) hpe.le le_rfl hA
   have hR := F.rate_pos
   obtain ⟨W₁, hW₁⟩ := eventually_atTop.1
     (eventually_towerW_le K₀ βt towerGrowthLog (δ := (η - 1) / (2 * R))
       (div_pos (by linarith) (by positivity)))
+  refine ⟨K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, hW⟩ := hK₀ (ε / 2) (half_pos hε)
   obtain ⟨W₂, hW₂⟩ := eventually_atTop.1
     (eventually_forall_le_polylog K₀ 2 16 3 (δ := ε / 2) (half_pos hε))
-  refine ⟨K₀, max (max W₀ W₁) (max W₂ 1), fun W hW' => ?_⟩
+  refine ⟨max (max W₀ W₁) (max W₂ 1), fun W hW' => ?_⟩
   have hW0 : W₀ ≤ W := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hW'
   have hW1 : W₁ ≤ W := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hW'
   have hW2 : W₂ ≤ W := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hW'

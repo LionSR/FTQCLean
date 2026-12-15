@@ -1090,9 +1090,9 @@ theorem staggered_overhead_tele_frame (F : SingleShotCSSFamily κ ι D R) {η : 
     (Vd : ℕ) (hVd : 2 ≤ Vd) :
     ∃ (s : ℕ) (hs : 0 < s),
       (∀ S₀ sc K' : ℕ, 0 < injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd) ∧
-      ∀ (βt S₀ sc K' : ℕ) {p A β ε : ℝ}, 0 < S₀ → 1 ≤ sc → 0 ≤ p →
-        p ≤ injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd → 0 ≤ A → 0 < ε →
-      ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∀ (βt S₀ sc K' : ℕ) {p A β : ℝ}, 0 < S₀ → 1 ≤ sc → 0 ≤ p →
+        p ≤ injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd → 0 ≤ A →
+      ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         (∀ (Dh T D' : ℕ) {ιT : Type} [Fintype ιT]
@@ -1107,9 +1107,11 @@ theorem staggered_overhead_tele_frame (F : SingleShotCSSFamily κ ι D R) {η : 
           TeleFrameBound (F.H m) (s * S₀) T B sc K' Nt pairThreshold badConst
             (steaneTowerFail (Fintype.card (Qb (κ m) (ι m))) (towerLevel βt W)) p ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tower_noise hη Vd hVd
-  refine ⟨s, hs, hpos, fun βt S₀ sc K' p A β ε hS₀ hsc hp0 hp hA hε => ?_⟩
-  obtain ⟨K₀, W₀, hW⟩ := hmain βt S₀ sc K' hS₀ hsc hp0 hp hA hε
-  refine ⟨K₀, W₀, fun W hW' => ?_⟩
+  refine ⟨s, hs, hpos, fun βt S₀ sc K' p A β hS₀ hsc hp0 hp hA => ?_⟩
+  obtain ⟨K₀, hK₀⟩ := hmain βt S₀ sc K' (A := A) (β := β) hS₀ hsc hp0 hp hA
+  refine ⟨K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, hW⟩ := hK₀ ε hε
+  refine ⟨W₀, fun W hW' => ?_⟩
   obtain ⟨m, B, h1, h2, -, h3, h4⟩ := hW W hW'
   exact ⟨m, B, h1, h2, h3, fun T hT Nt hNt =>
     ((h4 T hT Nt (hNt.trans (Nat.le_mul_of_pos_left _ two_pos))).teleFrameDefectBound

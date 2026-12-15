@@ -17,8 +17,10 @@ syndrome ancillas of all blocks at once, giving the larger constant `(1 + η) Ω
 
 This file proves the memory part of the source statement for any `SingleShotCSSFamily`
 (`SingleShotCSSFamily.staggered_overhead`): for every `η > 1` there is a stagger period `s`
-such that, below the positive threshold `p_comp(D, 2, 2, s S₀, s', K')`, every large number `W`
-of logical qubits fits in `B` blocks of a member of the family with
+such that, below the positive threshold `p_comp(D, 2, 2, s S₀, s', K')`, there is a constant
+`K₀` (the block size is at most `K₀ (⌊log₂ W⌋ + 1)²`), which does not depend on the target `ε`,
+and for every `ε > 0` every large number `W ≥ W₀(ε)` of logical qubits fits in `B` blocks of a
+member of the family with
 
 * `W ≤ B k_m`;
 * the data qubits and the syndrome ancillas of the largest slot of blocks number at most
@@ -27,8 +29,8 @@ of logical qubits fits in `B` blocks of a member of the family with
   alive only in slot `i mod s` of each round (`SingleShotSpace.protocolTimeline`), and any tower
   pieces with pairwise disjoint windows, has width at most `η / R · W + max_k |P k|`;
 * every teleportation circuit of `T ≤ A W^β` rounds on these blocks with the schedules of depth
-  `s S₀`, in particular the staggered ones (`SingleShotCSS.TeleMeasBound.staggered`), fails with
-  probability at most `ε`.
+  `s S₀`, in particular the staggered ones (`TeleMeasBound` quantifies over every schedule of
+  that depth), fails with probability at most `ε`.
 
 **What `R` is.** `R` is the rate lower bound carried by the family, `R N_m ≤ k_m` for every
 member (`SingleShotCSSFamily.rate_le`), not the limit `lim k_i / n_i` of the source; for the
@@ -93,9 +95,10 @@ Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1).
 Let `F` be a `SingleShotCSSFamily` with degree bound `D` and rate bound `R` (`R N_m ≤ k_m`), and
 let `η > 1`. There is a stagger period `s ≥ 1` such that the following holds. For a per-block
 schedule depth `S₀ ≥ 1` and a composite-fault structure `(sc, K')` with `K' ≥ 1`, the threshold
-`p_comp(D, 2, 2, s S₀, sc, K')` is positive. Fix a rate `0 ≤ p` below it, a polynomial `A W^β`
-and a target `ε > 0`. Then there are `K₀` and `W₀` such that every `W ≥ W₀` logical qubits fit in
-`B` blocks of a member `hgp (H m) (H m)` with
+`p_comp(D, 2, 2, s S₀, sc, K')` is positive. Fix a rate `0 ≤ p` below it and a polynomial
+`A W^β`. Then there is `K₀`, which does not depend on the target `ε`, such that for every `ε > 0`
+there is `W₀` such that every `W ≥ W₀` logical qubits fit in `B` blocks of a member
+`hgp (H m) (H m)` with
 
 * `W ≤ B k_m`, and at most `K₀ (⌊log₂ W⌋ + 1)²` data qubits per block;
 * the `B N` data qubits and the syndrome ancillas of both types of the largest slot of blocks
@@ -109,9 +112,9 @@ and a target `ε > 0`. Then there are `K₀` and `W₀` such that every `W ≥ W
 theorem staggered_overhead (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s),
       (∀ S₀ sc K' : ℕ, 1 ≤ K' → 0 < pcompGate D 2 2 (s * S₀) sc K') ∧
-      ∀ (S₀ sc K' : ℕ) {p A β ε : ℝ}, 0 < S₀ → 1 ≤ sc → 1 ≤ K' → 0 ≤ p →
-        p ≤ pcompGate D 2 2 (s * S₀) sc K' → 0 ≤ A → 0 < ε →
-      ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∀ (S₀ sc K' : ℕ) {p A β : ℝ}, 0 < S₀ → 1 ≤ sc → 1 ≤ K' → 0 ≤ p →
+        p ≤ pcompGate D 2 2 (s * S₀) sc K' → 0 ≤ A →
+      ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) +
@@ -129,7 +132,7 @@ theorem staggered_overhead (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη :
   have hθ : 0 < θ := by linarith
   refine ⟨⌈4 / θ⌉₊ + 1, Nat.succ_pos _, fun S₀ sc K' hK' =>
     pcompGate_two_two_pos F.one_le_deg _ _ hK', ?_⟩
-  intro S₀ sc K' p A β ε hS₀ hsc hK' hp0 hp hA hε
+  intro S₀ sc K' p A β hS₀ hsc hK' hp0 hp hA
   set s := ⌈4 / θ⌉₊ + 1 with hsdef
   have hθs : 4 + θ ≤ θ * s := by
     have h := Nat.le_ceil (4 / θ)
@@ -138,11 +141,13 @@ theorem staggered_overhead (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη :
     push_cast
     nlinarith
   have hs0 : (0 : ℝ) < s := by positivity
-  obtain ⟨K₀, W₀, hW⟩ := F.polylog_blocks_teleport (β := β) (s * S₀) sc K' hsc hK' hp0 hp hA
-    hε (η := θ / 4) (by positivity)
+  obtain ⟨K₀, hK₀⟩ := F.polylog_blocks_teleport (β := β) (s * S₀) sc K' hsc hK' hp0 hp hA
+    (η := θ / 4) (by positivity)
   obtain ⟨W₁, hW₁⟩ := eventually_atTop.1 (eventually_mul_log_sq_le (2 * K₀) (δ := θ / 4)
     (by positivity))
-  refine ⟨K₀, max W₀ W₁, fun W hW' => ?_⟩
+  refine ⟨K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, hW⟩ := hK₀ ε hε
+  refine ⟨max W₀ W₁, fun W hW' => ?_⟩
   obtain ⟨m, B, hk, hdata, -, hblock, hfail⟩ := hW W (le_of_max_le_left hW')
   set N := Fintype.card (Qb (κ m) (ι m))
   set q := (B + s - 1) / s

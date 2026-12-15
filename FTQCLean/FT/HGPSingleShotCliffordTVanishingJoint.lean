@@ -61,7 +61,9 @@ lines 95–125, restricted to Pauli faults). This is not Theorem 1 of the source
 restriction of `FTQCLean/FT/HGPSingleShotCliffordTVanishing.lean` applies.
 
 The statement is that of `exists_protocol_of_cliffordTCircuit_of_slotMeasure`, with the same
-structural properties, guarantees, wait completeness, located outputs and width bound, and with
+order of quantifiers (for every `βt`, constants `C, C', K₀` that do not depend on `ε`, then for
+every `ε > 0` a threshold `W₀`), the same structural properties, guarantees, wait completeness,
+located outputs and width bound, and with
 the noise given by one nonnegative law `ν` on triples of a fault set `Ψ` on all locations (the
 counted cells of the engine and every location of every tower of the menu), faults `Fe` of the
 cells and Pauli choices `tc` at the tower locations, whose marginal law on fault sets is local
@@ -80,8 +82,8 @@ marginal of `ν` and this kernel (`condKernel_nonneg`, `sum_condKernel`,
 `SingleShotBlocks.Phys.Spec.constKernel_towerMarginal`). -/
 theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_jointLaw
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧ 4 ≤ B ∧
@@ -163,9 +165,11 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_jointLaw
                   ν))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_protocol_of_cliffordTCircuit_of_slotMeasure hη
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h⟩ := h βt ε hε
-  refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
+  refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
+  obtain ⟨C, C', K₀, h⟩ := h βt
+  refine ⟨C, C', K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, h⟩ := h ε hε
+  refine ⟨W₀, fun W hW => ?_⟩
   obtain ⟨m, B, hk, hBN, hN, hB4, h⟩ := h W hW
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩
   intro Pr alt ZT outsT Zt

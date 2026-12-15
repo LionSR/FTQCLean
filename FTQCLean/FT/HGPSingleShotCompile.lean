@@ -1167,20 +1167,21 @@ noncomputable def cnotProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs
 set_option synthInstance.maxSize 4096 in
 /-- **Simulation of logical CNOT circuits with constant space overhead** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1, for the circuits of this file): with the constants of
-`constant_overhead_protocol_phys`, for every `W` from some point on there are a member `m` and a
-number `B ≥ 4` of blocks with `W ≤ B k_m` logical qubits on at most `η W / R` physical qubits, such
-that for every logical basis, every `Np` with `2 Np + 2 ≤ B`, every input pattern and every
-circuit `C` of logical CNOTs between arbitrary logical qubits of the data blocks with
-`20 |C| + 2 + Np ≤ W ^ βt`, the compiled protocol, with the steps `S` of `C`
-(`LogicalCnot.steps`), is well scheduled, has syndrome-free initial pairs, admits physical data,
-has its read-out points at the end on occupied blocks, satisfies `PhysGuarantee` with the bounds
-of `constant_overhead_protocol_phys`, and for every choice `fb` of the final bases of the blocks
-the ideal law of `PhysBound` on the data blocks, read by `logZRead` after a measurement in the `Z`
-basis and by `logXRead` after a measurement in the `X` basis, is the output law
-`cnotLaw inp (fb ∘ dataBlock) C` of the circuit, every data block measured in its basis. -/
+`constant_overhead_protocol_phys`, chosen before the target `ε`, for every `ε > 0` and every `W`
+from some point `W₀(ε)` on there are a member `m` and a number `B ≥ 4` of blocks with
+`W ≤ B k_m` logical qubits on at most `η W / R` physical qubits, such that for every logical
+basis, every `Np` with `2 Np + 2 ≤ B`, every input pattern and every circuit `C` of logical CNOTs
+between arbitrary logical qubits of the data blocks with `20 |C| + 2 + Np ≤ W ^ βt`, the compiled
+protocol, with the steps `S` of `C` (`LogicalCnot.steps`), is well scheduled, has syndrome-free
+initial pairs, admits physical data, has its read-out points at the end on occupied blocks,
+satisfies `PhysGuarantee` with the bounds of `constant_overhead_protocol_phys`, and for every choice
+`fb` of the final bases of the blocks the ideal law of `PhysBound` on the data blocks, read by
+`logZRead` after a measurement in the `Z` basis and by `logXRead` after a measurement in the `X`
+basis, is the output law `cnotLaw inp (fb ∘ dataBlock) C` of the circuit, every data block measured
+in its basis. -/
 theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ,
+      ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧ 4 ≤ B ∧
         ∀ (K : Type) [Fintype K] [DecidableEq K] (LB : (hgpEngineCode (F.H m)).LogicalBasis K)
@@ -1222,11 +1223,13 @@ theorem exists_protocol_of_cnotCircuit (F : SingleShotCSSFamily κ ι D R) {η :
                   (CnotCompile.initCode LB inp)))) y‖ ^ 2) =
             cnotLaw inp (fun i => fb (CnotCompile.dataBlock hB i)) Cc := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_protocol_phys hη
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt ε hε
+  refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
+  obtain ⟨C, C', K₀, h2⟩ := h βt
   obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
     (eventually_mul_log_sq_le (3 * K₀) (δ := 1 / 2) (by norm_num))
-  refine ⟨C, C', max W₀ (max W₁ 2), fun W hW => ?_⟩
+  refine ⟨C, C', fun ε hε => ?_⟩
+  obtain ⟨W₀, h2⟩ := h2 ε hε
+  refine ⟨max W₀ (max W₁ 2), fun W hW => ?_⟩
   have hW0 : W₀ ≤ W := le_of_max_le_left hW
   have hW1 : W₁ ≤ W := le_of_max_le_left (le_of_max_le_right hW)
   have hW2 : 2 ≤ W := le_of_max_le_right (le_of_max_le_right hW)

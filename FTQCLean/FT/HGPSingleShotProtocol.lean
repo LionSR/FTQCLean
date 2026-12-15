@@ -806,12 +806,13 @@ Theorem 1 and Lemma 5).
 In words: let `F` be a single-shot CSS family with rate bound `R` and let `η > 1`. There is a
 stagger period `s ≥ 1` such that for every extraction depth `S₀ ≥ 1`, fault spread `sc ≥ 1` and
 multiplicity `K'` there is a threshold `pT > 0` with the following property. For every exponent `βt`
-of the number of towers, every exponent `eT ≥ pairBudgetExp` of the tower budget and every target
-`ε > 0` there are constants `C`, `C'`, `K₀` and `W₀` such that for every number `W ≥ W₀` of logical
-qubits there are a code `hgp H_m H_m` of the family with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per
-block and a number `B` of blocks with `W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence of
-`Nt` gates on blocks `tele k` with corrections `Γ k` preserving the stabilizers and the vectors of
-zero syndrome, each followed by a transversal CNOT `link k` between two distinct blocks or by none,
+of the number of towers and every exponent `eT ≥ pairBudgetExp` of the tower budget there are
+constants `C`, `C'` and `K₀`, which do not depend on the target `ε`, such that for every `ε > 0`
+there is `W₀` such that for every number `W ≥ W₀` of logical qubits there are a code
+`hgp H_m H_m` of the family with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number `B`
+of blocks with `W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence of `Nt` gates on
+blocks `tele k` with corrections `Γ k` preserving the stabilizers and the vectors of zero
+syndrome, each followed by a transversal CNOT `link k` between two distinct blocks or by none,
 and every family `prep` of preparations of the `Nt` ancilla pairs and of `Ni` initial pairs on the
 blocks `i₁ j`, `i₂ j`, with `Nt + Ni ≤ W ^ βt` towers in all, such that the residual subspace of the
 ancilla pair of every gate lies in the graph subspace of its correction, the protocol
@@ -841,8 +842,8 @@ number of blocks satisfies `W ≤ B K₀ (⌊log₂ W⌋ + 1) ^ 2`, so it tends 
 scope restriction of the module docstring applies. -/
 theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s), ∀ S₀ sc K' : ℕ, 0 < S₀ → 1 ≤ sc →
-      ∃ pT : ℝ, 0 < pT ∧ ∀ βt eT : ℕ, pairBudgetExp ≤ eT → ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ pT : ℝ, 0 < pT ∧ ∀ βt eT : ℕ, pairBudgetExp ≤ eT →
+      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
@@ -860,13 +861,15 @@ theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : �
             (C * (Nat.log 2 W + 1) ^ eT) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT) sc K' pT
             ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tele_css_count hη 2 le_rfl
-  refine ⟨s, hs, fun S₀ sc K' hS₀ hsc => ⟨_, hpos S₀ sc K', fun βt eT heT ε hε => ?_⟩⟩
-  obtain ⟨K₀, W₀, hW⟩ := hmain βt eT S₀ sc K' (A := 1) (β := (βt : ℝ) + 1) heT hS₀ hsc
-    (hpos S₀ sc K').le le_rfl zero_le_one hε
+  refine ⟨s, hs, fun S₀ sc K' hS₀ hsc => ⟨_, hpos S₀ sc K', fun βt eT heT => ?_⟩⟩
+  obtain ⟨K₀, hK₀⟩ := hmain βt eT S₀ sc K' (A := 1) (β := (βt : ℝ) + 1) heT hS₀ hsc
+    (hpos S₀ sc K').le le_rfl zero_le_one
   refine ⟨2 * budgetConst eT K₀ βt + 4 * (s * S₀ + 2),
     ((8 * budgetConst eT K₀ βt + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) + budgetConst eT K₀ βt, K₀,
-    W₀, fun W hW' => ?_⟩
-  obtain ⟨m, B, hk, hN, hBN, hspace, hPW, -, hrun, hbound⟩ := hW W hW'
+    fun ε hε => ?_⟩
+  obtain ⟨W₀, hW⟩ := hK₀ ε hε
+  refine ⟨W₀, fun W hW' => ?_⟩
+  obtain ⟨m, B, hk, hN, hBN, hspace, hPW, hrun, hbound⟩ := hW W hW'
   refine ⟨m, B, hk, hN, hBN, fun Nt Ni hNi tele link hlink Γ hΓS hΓ0 prep i₁ i₂ hSp => ?_⟩
   set N := Fintype.card (Qb (κ m) (ι m)) with hNdef
   set L := towerBudget eT N βt W with hLdef
@@ -928,7 +931,7 @@ theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : �
       (Nat.mul_le_mul hP'P (by omega : Ni + Nt ≤ Ni + Nt + 1) :
         telePeriod (2 * L) (s * S₀ + 2) * (Ni + Nt) ≤
           telePeriod (2 * L) (s * S₀) * (Ni + Nt + 1))
-    obtain ⟨-, -, -, hcount⟩ := hrun (Ni + Nt) (fun c => (prep (finAddFlip c)).X)
+    have hcount := hrun (Ni + Nt) (fun c => (prep (finAddFlip c)).X)
       fun c => (prep (finAddFlip c)).isTowerPrep
     refine (Nat.cast_le.2 hmono).trans (hcount.trans (le_of_eq ?_))
     push_cast
@@ -946,7 +949,8 @@ Theorem 1 and Lemma 5): `constant_overhead_protocolIn` for logical CSS gates `G 
 `tele k` and the CSS states of the codes `V0 j` of the initial pairs, whose preparations
 `CSSProtocol.cssPrep G V0` have as residual subspace of each ancilla pair the graph subspace of
 the correction of its gate (`CSSProtocol.cssPrep_sp_le`), at the exponent `pairBudgetExp` of the
-tower budget. The protocol
+tower budget. The constants `C`, `C'` and `K₀` are chosen before the target `ε`, the threshold
+size `W₀` after it. The protocol
 `F.protocol s hs S₀ βt pairBudgetExp W m B Nt Ni tele link hlink G i₁ i₂ V0` has width at most
 `η / R · W`, its clock serves its counted locations, its horizon is at most
 `(Ni + Nt + 1) C (⌊log₂ W⌋ + 1) ^ pairBudgetExp` time steps, it has at most
@@ -956,8 +960,8 @@ first time step of the round in which its pair is injected, and at every rate
 restriction of the module docstring applies. -/
 theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s), ∀ S₀ sc K' : ℕ, 0 < S₀ → 1 ≤ sc →
-      ∃ pT : ℝ, 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ pT : ℝ, 0 < pT ∧ ∀ βt : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
@@ -971,9 +975,11 @@ theorem constant_overhead_protocol (F : SingleShotCSSFamily κ ι D R) {η : ℝ
   obtain ⟨s, hs, h⟩ := F.constant_overhead_protocolIn hη
   refine ⟨s, hs, fun S₀ sc K' hS₀ hsc => ?_⟩
   obtain ⟨pT, hpT, h⟩ := h S₀ sc K' hS₀ hsc
-  refine ⟨pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h⟩ := h βt pairBudgetExp le_rfl ε hε
-  refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
+  refine ⟨pT, hpT, fun βt => ?_⟩
+  obtain ⟨C, C', K₀, h⟩ := h βt pairBudgetExp le_rfl
+  refine ⟨C, C', K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, h⟩ := h ε hε
+  refine ⟨W₀, fun W hW => ?_⟩
   obtain ⟨m, B, hk, hN, hBN, h⟩ := h W hW
   exact ⟨m, B, hk, hN, hBN, fun Nt Ni hNi tele link hlink G i₁ i₂ V0 =>
     h Nt Ni hNi tele link hlink _ _ _ (CSSProtocol.cssPrep G V0) i₁ i₂

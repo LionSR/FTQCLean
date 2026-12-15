@@ -48,10 +48,12 @@ The source charges every logical location, waits included (line 95), with
 `O(s T(n_i) n_i + n_i polylog(n_i f(k) / ε))` locations for blocks of `n_i < 2 k ^ α'` qubits
 (lines 657–669); a step of a sequential circuit on `k` qubits has about `k` logical locations.
 
-**Scope restriction (time and location count: constants chosen after `ε`; classical computation
-uncounted):** the constants `C`, `C'` are chosen after `ε`, so the factor `polylog(k / ε)` of the
-source has no explicit counterpart, and classical computation takes no time step and no
-location; documented in `docs/paper-gaps/gottesman_unencoding.tex`. The scope restriction of
+**Scope restriction (time and location count: threshold in `k` not explicit in `ε`; classical
+computation uncounted):** the constants `C`, `C'` do not depend on `ε`, and the bounds hold with
+them for every `k ≥ k₀(ε)`, but the threshold `k₀(ε)` is not explicit and the level of the towers
+is not adapted to `ε`, so the factor `polylog(k / ε)` of the source has no explicit counterpart;
+classical computation takes no time step and no location; documented in
+`docs/paper-gaps/gottesman_unencoding.tex`. The scope restriction of
 `FTQCLean/FT/HGPSingleShotExactCard.lean` applies.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
@@ -105,21 +107,23 @@ with `Q`. -/
 theorem exists_exactCard_mono {c : ℝ} {K : ℕ → Type} {sf : ∀ m, Finset (K m)} {N : ℕ → ℕ}
     {P Q : (s : ℕ) → 0 < s → ℝ → ℕ → ℝ → ℕ → ℝ → ℕ → ℕ → ℕ → (B Np : ℕ) → 0 < Np →
       2 * Np + 2 ≤ B → Prop}
-    (h : ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    (h : ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B), k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × sf m) ∧
         ((B * N m : ℕ) : ℝ) ≤ c * k ∧ P s hs pT βt ε C C' k W m B Np hNp hB)
     (htr : ∀ (s : ℕ) (hs : 0 < s) (pT : ℝ) (βt : ℕ) (ε : ℝ) (C : ℕ) (C' : ℝ) (k W m B Np : ℕ)
       (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B), P s hs pT βt ε C C' k W m B Np hNp hB →
         Q s hs pT βt ε C C' k W m B Np hNp hB) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B), k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × sf m) ∧
         ((B * N m : ℕ) : ℝ) ≤ c * k ∧ Q s hs pT βt ε C C' k W m B Np hNp hB := by
   obtain ⟨s, hs, pT, hpT, h⟩ := h
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', k₀, h2⟩ := h βt ε hε
-  refine ⟨C, C', k₀, fun k hk => ?_⟩
+  refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
+  obtain ⟨C, C', h2⟩ := h βt
+  refine ⟨C, C', fun ε hε => ?_⟩
+  obtain ⟨k₀, h2⟩ := h2 ε hε
+  refine ⟨k₀, fun k hk => ?_⟩
   obtain ⟨W, m, B, Np, hNp, hB, hkW, he, hBN, h3⟩ := h2 k hk
   exact ⟨W, m, B, Np, hNp, hB, hkW, he, hBN, htr s hs pT βt ε C C' k W m B Np hNp hB h3⟩
 
@@ -139,8 +143,8 @@ injection `e`, all preparations `inp` and read-out bases `bas` of the `k` qubits
 of the module docstring apply. -/
 theorem exists_protocol_of_cliffordCircuit_of_exactCard_overhead
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
@@ -188,8 +192,8 @@ given: the time and width bounds are those of `Pr`. The scope restrictions of th
 apply. -/
 theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard_overhead
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧

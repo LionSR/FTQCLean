@@ -64,12 +64,14 @@ namespace SingleShotCSS
 /-- **From the tower parameter `W` to the number `k` of logical qubits, on a register of pairs**
 (Gottesman `arXiv:1310.2984v3`, Theorem 1, lines 139–154: `k` logical qubits on at most `η k / R`
 physical qubits). Let `η > 1` and `R > 0`. Suppose that, at `(1 + η) / 2`, there are `s`, `pT`
-and, for every `ε > 0`, constants such that every `W ≥ W₀` is served by an index `m` and a number
+and, for every `βt`, constants `C, C', K₀` and, for every `ε > 0`, a threshold `W₀` such that every
+`W ≥ W₀` is served by an index `m` and a number
 `B ≥ 4` of blocks with `W ≤ B n_m`, `B N_m ≤ (1 + η) / 2 · W / R`,
 `n_m ≤ N_m ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` and a property `Pw` of the constants, `W`, `m` and `B`. Suppose
 also that `Pw` gives a property `Pk` in `k`, with the constants `2 ^ e C` and `2 ^ (e + 1) C'`,
 for every number `Np ≥ 1` of pairs with `2 Np + 2 ≤ B`, whenever `0 < k ≤ W ≤ 2 k`,
-`⌊log₂ W⌋ ≤ ⌊log₂ k⌋ + 1` and `(1 + η) / 2 · W / R ≤ η k / R`. Then for every large enough `k`
+`⌊log₂ W⌋ ≤ ⌊log₂ k⌋ + 1` and `(1 + η) / 2 · W / R ≤ η k / R`. Then for every `βt` the constants
+`2 ^ e C`, `2 ^ (e + 1) C'` do not depend on `ε`, and for every `ε > 0` and every large enough `k`
 there are `W ≥ k`, `m`, `B` with `B N_m ≤ η k / R` and `Np ≥ 1` pairs with `2 Np + 2 ≤ B` whose
 `2 Np` blocks hold at least `k` of `n'_m ≥ n_m` qubits each, with `Pk`
 (`exists_register_of_blocks`, with `Np = ⌊(B - 2) / 2⌋`). -/
@@ -78,8 +80,8 @@ theorem exists_card_of_blocks {η R : ℝ} (hη : 1 < η) (hR : 0 < R) {n n' N :
     {Pw : (s : ℕ) → 0 < s → ℝ → ℕ → ℝ → ℕ → ℝ → ℕ → ℕ → ℕ → Prop}
     {Pk : (s : ℕ) → 0 < s → ℝ → ℕ → ℝ → ℕ → ℝ → ℕ → ℕ → ℕ → (B Np : ℕ) → 0 < Np →
       2 * Np + 2 ≤ B → Prop}
-    (h : ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ, W ≤ B * n m ∧
+    (h : ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ, W ≤ B * n m ∧
         ((B * N m : ℕ) : ℝ) ≤ (1 + η) / 2 / R * W ∧ N m ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         4 ≤ B ∧ Pw s hs pT βt ε C C' W m B)
     (htr : ∀ (s : ℕ) (hs : 0 < s) (pT : ℝ) (βt : ℕ) (ε : ℝ) (C : ℕ) (C' : ℝ) (k W m B : ℕ),
@@ -87,15 +89,17 @@ theorem exists_card_of_blocks {η R : ℝ} (hη : 1 < η) (hR : 0 < R) {n n' N :
       (1 + η) / 2 / R * W ≤ η / R * k →
       Pw s hs pT βt ε C C' W m B → ∀ (Np : ℕ) (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B),
         Pk s hs pT βt ε (C * 2 ^ e) (C' * 2 ^ (e + 1)) k W m B Np hNp hB) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B), k ≤ W ∧ k ≤ 2 * Np * n' m ∧
         ((B * N m : ℕ) : ℝ) ≤ η / R * k ∧ Pk s hs pT βt ε C C' k W m B Np hNp hB := by
   obtain ⟨s, hs, pT, hpT, h⟩ := h
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt ε hε
+  refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
+  obtain ⟨C, C', K₀, h2⟩ := h βt
+  refine ⟨C * 2 ^ e, C' * 2 ^ (e + 1), fun ε hε => ?_⟩
+  obtain ⟨W₀, h2⟩ := h2 ε hε
   obtain ⟨k₀, hk₀⟩ := exists_register_of_blocks hη hR hnN h2
-  refine ⟨C * 2 ^ e, C' * 2 ^ (e + 1), k₀, fun k hk => ?_⟩
+  refine ⟨k₀, fun k hk => ?_⟩
   obtain ⟨W, m, B, hk0, hkW, hW2, hlog, hsp, hreg, hBN, hB4, h3⟩ := hk₀ k hk
   exact ⟨W, m, B, (B - 2) / 2, by omega, by omega, hkW,
     hreg.trans (Nat.mul_le_mul_left _ (hn m)), hBN,
@@ -167,26 +171,26 @@ lines 139–154, for logical Clifford+T circuits; `T` gates by teleportation thr
 ancillas with corrections chosen from earlier outcomes, §6, lines 441–449 and lines 573–583).
 
 In words: `exists_protocol_of_cliffordTCircuit_of_magicSupply` with the tower parameter chosen from
-`k`. There are a stagger period `s` and a threshold `pT > 0` such that for every exponent `βt` and
-every `ε > 0` there are constants `C`, `C'` and `k₀` such that for every `k ≥ k₀` there are `W ≥ k`,
-a member `m` of the family and a number `B` of blocks holding at most `η k / R` physical qubits,
-whose register of `⌊(B - 2) / 2⌋` pairs has at least `k` logical pivot qubits. For every `Npd`,
-qubit `q₀`, input pattern `inp`, final bases `bas` and Clifford+T circuit `Ct` on `2 Npd` blocks
-with `Npd + tCount Ct` pairs fitting in the `B` blocks and the compiled circuit within the tower
-budget `16 |ctCliff q₀ Ct| + 2 + Npd + tCount Ct ≤ k ^ βt`, the protocol of the compiled circuit has
-the structural properties of the parent theorem, the guarantees with width `η k / R`, horizon
-constant `C (⌊log₂ k⌋ + 1) ^ pairBudgetExp` and location constant
-`C' k (⌊log₂ k⌋ + 1) ^ pairBudgetExp`, and at every rate `p ≤ pT`, under the supply hypothesis
-`MagicSupply` with failure probability at most `δ` for the last `tCount Ct` initial pairs carrying
-`magicPair q₀`, the post-processed read-outs of the data blocks have a law within `ε + δ` in total
-variation of the output law `ctLaw inp bas Ct`.
+`k`. There are a stagger period `s` and a threshold `pT > 0` such that for every exponent `βt` there
+are constants `C`, `C'`, which do not depend on `ε`, such that for every `ε > 0` there is `k₀` such
+that for every `k ≥ k₀` there are `W ≥ k`, a member `m` of the family and a number `B` of blocks
+holding at most `η k / R` physical qubits, whose register of `⌊(B - 2) / 2⌋` pairs has at least `k`
+logical pivot qubits. For every `Npd`, qubit `q₀`, input pattern `inp`, final bases `bas` and
+Clifford+T circuit `Ct` on `2 Npd` blocks with `Npd + tCount Ct` pairs fitting in the `B` blocks and
+the compiled circuit within the tower budget `16 |ctCliff q₀ Ct| + 2 + Npd + tCount Ct ≤ k ^ βt`,
+the protocol of the compiled circuit has the structural properties of the parent theorem, the
+guarantees with width `η k / R`, horizon constant `C (⌊log₂ k⌋ + 1) ^ pairBudgetExp` and location
+constant `C' k (⌊log₂ k⌋ + 1) ^ pairBudgetExp`, and at every rate `p ≤ pT`, under the supply
+hypothesis `MagicSupply` with failure probability at most `δ` for the last `tCount Ct` initial pairs
+carrying `magicPair q₀`, the post-processed read-outs of the data blocks have a law within `ε + δ`
+in total variation of the output law `ctLaw inp bas Ct`.
 
 The magic pairs, one per `T` gate, are part of the register of at least `k` logical qubits; the
 scope restriction of the module docstring applies. -/
 theorem exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ W m B : ℕ,
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ W m B : ℕ,
         k ≤ W ∧ k ≤ 2 * ((B - 2) / 2) * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
         ∀ (Npd : ℕ) (q₀ : cssLogPiv (hgpEngineCode (F.H m)))
@@ -228,12 +232,14 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
               (ctLaw inp bas Ct) ≤ ε + δ := by
   obtain ⟨s, hs, pT, hpT, h⟩ :=
     F.exists_protocol_of_cliffordTCircuit_of_magicSupply (η := (1 + η) / 2) (by linarith)
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', K₀, W₀, h2⟩ := h βt ε hε
+  refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
+  obtain ⟨C, C', K₀, h2⟩ := h βt
+  refine ⟨C * 2 ^ pairBudgetExp, C' * 2 ^ (pairBudgetExp + 1), fun ε hε => ?_⟩
+  obtain ⟨W₀, h2⟩ := h2 ε hε
   obtain ⟨k₀, hk₀⟩ := exists_register_of_blocks hη F.rate_pos
     (n := fun m => (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical)
     (N := fun m => Fintype.card (Qb (κ m) (ι m))) (fun m => Nat.sub_le _ _) h2
-  refine ⟨C * 2 ^ pairBudgetExp, C' * 2 ^ (pairBudgetExp + 1), k₀, fun k hk => ?_⟩
+  refine ⟨k₀, fun k hk => ?_⟩
   obtain ⟨W, m, B, hk0, hkW, hW2, hlog, hsp, hreg, hBN, -, h3⟩ := hk₀ k hk
   refine ⟨W, m, B, hkW, by rwa [F.card_cssLogPiv_eq m], hBN,
     fun Npd q₀ inp bas Ct hNp hB hbud => ?_⟩
@@ -250,27 +256,27 @@ Theorem 1, lines 139–154, for logical Clifford+T circuits; the `π/8` gate tel
 earlier outcome, §6, lines 441–449, line 573 and line 580).
 
 In words: `exists_protocol_of_cliffordTCircuit_of_pairSupply` with the tower parameter chosen from
-`k`. There are a stagger period `s` and a threshold `pT > 0` such that for every exponent `βt` and
-every `ε > 0` there are constants `C`, `C'` and `k₀` such that for every `k ≥ k₀` there are `W ≥ k`,
-a member `m` of the family, a number `B` of blocks holding at most `η k / R` physical qubits and a
-number `Np ≥ 1` of pairs with `2 Np + 2 ≤ B`, whose `2 Np` data blocks have at least `k` logical
-pivot qubits, such that for every input pattern `inp` and every Clifford+T circuit `Ct` on those
-blocks with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the number of `T` gates), the protocol
-`ctTeleProtocol` of `Ct` has the structural properties of the parent theorem, the guarantees with
-width `η k / R`, horizon constant `C (⌊log₂ k⌋ + 1) ^ pairBudgetExp` and location constant
-`C' k (⌊log₂ k⌋ + 1) ^ pairBudgetExp`, and at every rate `p ≤ pT`, under the supply hypothesis
-`MagicSupply` for the gate slots `ttSupplied Ct` of the `T` steps and correction steps, the
-intermediate law `physAdaptLawG` with adaptively chosen branches, pushed to the final read-outs of
-the data blocks, is within `ε + δ` in total variation of the output law `ctLaw` of `Ct` in the final
-bases `d.finalBasis` of the data blocks.
+`k`. There are a stagger period `s` and a threshold `pT > 0` such that for every exponent `βt` there
+are constants `C`, `C'`, which do not depend on `ε`, such that for every `ε > 0` there is `k₀` such
+that for every `k ≥ k₀` there are `W ≥ k`, a member `m` of the family, a number `B` of blocks
+holding at most `η k / R` physical qubits and a number `Np ≥ 1` of pairs with `2 Np + 2 ≤ B`, whose
+`2 Np` data blocks have at least `k` logical pivot qubits, such that for every input pattern `inp`
+and every Clifford+T circuit `Ct` on those blocks with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the
+number of `T` gates), the protocol `ctTeleProtocol` of `Ct` has the structural properties of the
+parent theorem, the guarantees with width `η k / R`, horizon constant
+`C (⌊log₂ k⌋ + 1) ^ pairBudgetExp` and location constant `C' k (⌊log₂ k⌋ + 1) ^ pairBudgetExp`, and
+at every rate `p ≤ pT`, under the supply hypothesis `MagicSupply` for the gate slots `ttSupplied Ct`
+of the `T` steps and correction steps, the intermediate law `physAdaptLawG` with adaptively chosen
+branches, pushed to the final read-outs of the data blocks, is within `ε + δ` in total variation of
+the output law `ctLaw` of `Ct` in the final bases `d.finalBasis` of the data blocks.
 
 The scope restriction of the module docstring applies: in particular the magic pairs and the
 adaptively requested stabilizer pairs are supplied by `MagicSupply`, not prepared, and the
 classical choices take zero time. -/
 theorem exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
@@ -332,19 +338,20 @@ teleported through `(I ⊗ S^b)|Φ⟩`, `b` chosen from the earlier outcome, lin
 573–580).
 
 In words: `exists_protocol_of_cliffordTCircuit_of_magicTower` with the tower parameter chosen from
-`k`. There are a stagger period `s` and a threshold `pT > 0` such that for every exponent `βt` and
-every `ε > 0` there are constants `C`, `C'` and `k₀` such that for every `k ≥ k₀` there are `W ≥ k`,
-a member `m` of the family, a number `B` of blocks holding at most `η k / R` physical qubits and a
-number `Np ≥ 1` of pairs with `2 Np + 2 ≤ B`, whose `2 Np` data blocks have at least `k` logical
-pivot qubits, such that for every input pattern `inp` and every Clifford+T circuit `Ct` on those
-blocks with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the number of `T` gates), the protocol
-`Pr = ctTeleProtocol` of `Ct` and the alternate preparations `alt = ttAlt` of its gate slots have
-the structural properties of the parent theorem, `Pr` and the protocol `ctBranchProtocol c` of every
-branch `c` of the correction bits satisfy the guarantees, tower bound included, with width
-`η k / R`, horizon constant `C (⌊log₂ k⌋ + 1) ^ (pairBudgetExp + 1)` and location constant
-`C' k (⌊log₂ k⌋ + 1) ^ (pairBudgetExp + 1)`, the menu with the towers `magicPT` at the `T` pairs
-has the resource bounds `MenuGuarantee` with the same constants, and at every rate `p ≤ pT`, for
-every fault-set law `w` on the locations of the menu noise, local stochastic of rate `p`, and every
+`k`. There are a stagger period `s` and a threshold `pT > 0` such that for every exponent `βt` there
+are constants `C`, `C'`, which do not depend on `ε`, such that for every `ε > 0` there is `k₀` such
+that for every `k ≥ k₀` there are `W ≥ k`, a member `m` of the family, a number `B` of blocks
+holding at most `η k / R` physical qubits and a number `Np ≥ 1` of pairs with `2 Np + 2 ≤ B`, whose
+`2 Np` data blocks have at least `k` logical pivot qubits, such that for every input pattern `inp`
+and every Clifford+T circuit `Ct` on those blocks with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the
+number of `T` gates), the protocol `Pr = ctTeleProtocol` of `Ct` and the alternate preparations
+`alt = ttAlt` of its gate slots have the structural properties of the parent theorem, `Pr` and the
+protocol `ctBranchProtocol c` of every branch `c` of the correction bits satisfy the guarantees,
+tower bound included, with width `η k / R`, horizon constant
+`C (⌊log₂ k⌋ + 1) ^ (pairBudgetExp + 1)` and location constant
+`C' k (⌊log₂ k⌋ + 1) ^ (pairBudgetExp + 1)`, the menu with the towers `magicPT` at the `T` pairs has
+the resource bounds `MenuGuarantee` with the same constants, and at every rate `p ≤ pT`, for every
+fault-set law `w` on the locations of the menu noise, local stochastic of rate `p`, and every
 adversary's kernel `κP`, the law `physAdaptLawM` with adaptively chosen branches, pushed to the
 final read-outs of the data blocks, is within
 `ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the
@@ -354,8 +361,8 @@ qubits, `r = towerRatio` and `ℓ = towerLevel βt W`.
 The scope restriction of the module docstring applies. -/
 theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ k ≤ 2 * Np * #(cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧

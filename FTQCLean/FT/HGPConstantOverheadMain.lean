@@ -79,9 +79,10 @@ Let `F` be a `SingleShotCSSFamily` with degree bound `D`, rate `R > 0` and overh
 The threshold `p_comp = p_comp(D, 2, 2, S, s, K')` is positive whenever `K' ≥ 1`. Fix a schedule
 depth `S`, a structure of composite faults (every elementary fault affects at most `s ≥ 1`
 locations and every location is affected by at most `K' ≥ 1` faults), a local stochastic fault
-rate `0 ≤ p ≤ p_comp`, a polynomial `A W^β` with `A ≥ 0`, a target failure probability `ε > 0`
-and an overhead slack `η > 0`. Then there are constants `K₀` and `W₀` such that every number
-`W ≥ W₀` of logical qubits can be stored in `B` blocks of one member `hgp (H m) (H m)` with
+rate `0 ≤ p ≤ p_comp`, a polynomial `A W^β` with `A ≥ 0` and an overhead slack `η > 0`. Then
+there is a constant `K₀`, which does not depend on the target failure probability `ε`, such that
+for every `ε > 0` there is `W₀` such that every number `W ≥ W₀` of logical qubits can be stored in
+`B` blocks of one member `hgp (H m) (H m)` with
 
 * `W ≤ B k_m` (the blocks hold all `W` logical qubits);
 * at most `(1 + η) / R · W` data qubits;
@@ -96,9 +97,9 @@ probability at most `ε` (`TeleMeasBound`). When no measurement error occurs, ev
 read-out is correct (`SingleShotCSS.hgp_logical_readout_of_not_measError`, for any code). -/
 theorem constant_overhead_main (F : SingleShotCSSFamily κ ι D R) :
     (∀ S s K' : ℕ, 1 ≤ K' → 0 < pcompGate D 2 2 S s K') ∧
-    ∀ (S s K' : ℕ) {p A β ε η : ℝ}, 1 ≤ s → 1 ≤ K' → 0 ≤ p → p ≤ pcompGate D 2 2 S s K' →
-      0 ≤ A → 0 < ε → 0 < η →
-    ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+    ∀ (S s K' : ℕ) {p A β η : ℝ}, 1 ≤ s → 1 ≤ K' → 0 ≤ p → p ≤ pcompGate D 2 2 S s K' →
+      0 ≤ A → 0 < η →
+    ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
       W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
       ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ (1 + η) / R * W ∧
       ((B * (Fintype.card (Qb (κ m) (ι m)) + Fintype.card (κ m × ι m) +
@@ -106,8 +107,8 @@ theorem constant_overhead_main (F : SingleShotCSSFamily κ ι D R) :
       Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
       ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → TeleMeasBound (F.H m) S T B s K' p ε :=
   ⟨fun S s _ hK' => pcompGate_two_two_pos F.one_le_deg S s hK',
-    fun S s K' _ _ β _ _ hs hK hp0 hp hA hε hη =>
-      F.polylog_blocks_teleport (β := β) S s K' hs hK hp0 hp hA hε hη⟩
+    fun S s K' _ _ β _ hs hK hp0 hp hA hη =>
+      F.polylog_blocks_teleport (β := β) S s K' hs hK hp0 hp hA hη⟩
 
 end SingleShotCSSFamily
 
@@ -126,9 +127,10 @@ The threshold `p_comp = p_comp(r, 2, 2, S, s, K')` is positive whenever `K' ≥ 
 depth `S` (syndrome-extraction rounds are scheduled in `S` time steps), a structure of composite
 faults (every elementary fault affects at most `s ≥ 1` locations and every location is affected
 by at most `K' ≥ 1` faults), a local stochastic fault rate `0 ≤ p ≤ p_comp`, a polynomial
-`A W^β` with `A, β ≥ 0`, a target failure probability `ε > 0` and an overhead slack `η > 0`.
-Then there are constants `K₀` and `W₀` such that every number `W ≥ W₀` of logical qubits can be
-stored in `B` blocks of one code `hgp (H m) (H m)` with
+`A W^β` with `A, β ≥ 0` and an overhead slack `η > 0`. Then there is a constant `K₀`, which does
+not depend on the target failure probability `ε`, such that for every `ε > 0` there is `W₀` such
+that every number `W ≥ W₀` of logical qubits can be stored in `B` blocks of one code
+`hgp (H m) (H m)` with
 
 * `W ≤ B k_m` (the blocks hold all `W` logical qubits);
 * at most `(1 + η) (r² + c²) / (r - c)² · W` data qubits;
@@ -149,9 +151,9 @@ theorem hgp_constant_overhead_main {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r)
       (∀ m, (CSSCode.hgp (H m) (H m)).XDistGE (famA r m + 1) ∧
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1)) ∧
       (∀ S s K' : ℕ, 1 ≤ K' → 0 < pcompGate r 2 2 S s K') ∧
-      ∀ (S s K' : ℕ) {p A β ε η : ℝ}, 1 ≤ s → 1 ≤ K' → 0 ≤ p → p ≤ pcompGate r 2 2 S s K' →
-        0 ≤ A → 0 ≤ β → 0 < ε → 0 < η →
-      ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∀ (S s K' : ℕ) {p A β η : ℝ}, 1 ≤ s → 1 ≤ K' → 0 ≤ p → p ≤ pcompGate r 2 2 S s K' →
+        0 ≤ A → 0 ≤ β → 0 < η →
+      ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (H m) (H m)).toStabCode.numLogical ∧
         ((B * famN c r m : ℕ) : ℝ) ≤ (1 + η) * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) / ((r : ℝ) - c) ^ 2 * W ∧
         ((B * (Fintype.card (QG c (famB r m) r) + Fintype.card (KX c (famB r m) r) +
@@ -162,9 +164,11 @@ theorem hgp_constant_overhead_main {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r)
   obtain ⟨H, hdeg, hk, hd, hu⟩ := exists_gallager_ss hc121 hcr
   obtain ⟨hpos, hmain⟩ :=
     (gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2) hu).constant_overhead_main
-  refine ⟨H, hdeg, hk, hd, hpos, fun S s K' p A β ε η hs hK hp0 hp hA _ hε hη => ?_⟩
-  obtain ⟨K₀, W₀, hW⟩ := hmain S s K' (β := β) hs hK hp0 hp hA hε hη
-  exact ⟨K₀, W₀, fun W hW' => (hW W hW').imp fun m => Exists.imp fun B h =>
+  refine ⟨H, hdeg, hk, hd, hpos, fun S s K' p A β η hs hK hp0 hp hA _ hη => ?_⟩
+  obtain ⟨K₀, hK₀⟩ := hmain S s K' (β := β) hs hK hp0 hp hA hη
+  refine ⟨K₀, fun ε hε => ?_⟩
+  obtain ⟨W₀, hW⟩ := hK₀ ε hε
+  exact ⟨W₀, fun W hW' => (hW W hW').imp fun m => Exists.imp fun B h =>
     ⟨h.1, gallager_data_le h.2.1, gallager_total_le h.2.2.1, gallager_block_le h.2.2.2.1,
       h.2.2.2.2⟩⟩
 

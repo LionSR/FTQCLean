@@ -81,10 +81,11 @@ and the threshold `pT`, which depend on `η` and the family only; the number of 
 bounded by the guarantees `CSSProtocol.Guarantee` in the numbers of gates and initial pairs of the
 protocol, and in the number of steps of the circuit, for Clifford circuits and for Clifford+T
 circuits with correction pairs prepared by towers, in `FTQCLean/FT/HGPSingleShotOverheadCount.lean`,
-with constants chosen after `ε`; the other restrictions of the general theorems (bare syndrome
-ancillas with the `Z`-type checks first, the Pauli frames of the towers applied classically, the
-outputs of the towers identified with the qubits of the blocks, uncounted initial preparations of
-the data qubits) apply; documented in `docs/paper-gaps/gottesman_unencoding.tex`.
+with constants that do not depend on `ε` and a threshold `k₀(ε)` that is not explicit; the other
+restrictions of the general theorems (bare syndrome ancillas with the `Z`-type checks first, the
+Pauli frames of the towers applied classically, the outputs of the towers identified with the qubits
+of the blocks, uncounted initial preparations of the data qubits) apply; documented in
+`docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Theorem 1, lines 139–154, and §6.
@@ -144,21 +145,23 @@ of the qubits `s_m` hold at least `k` qubits, with a property `Pk`, and `Pk` giv
 theorem exists_exactCard_of_card {c : ℝ} {K : ℕ → Type} {sf : ∀ m, Finset (K m)} {N : ℕ → ℕ}
     {Pk Pe : (s : ℕ) → 0 < s → ℝ → ℕ → ℝ → ℕ → ℝ → ℕ → ℕ → ℕ → (B Np : ℕ) → 0 < Np →
       2 * Np + 2 ≤ B → Prop}
-    (h : ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    (h : ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B), k ≤ W ∧ k ≤ 2 * Np * #(sf m) ∧
         ((B * N m : ℕ) : ℝ) ≤ c * k ∧ Pk s hs pT βt ε C C' k W m B Np hNp hB)
     (htr : ∀ (s : ℕ) (hs : 0 < s) (pT : ℝ) (βt : ℕ) (ε : ℝ) (C : ℕ) (C' : ℝ) (k W m B Np : ℕ)
       (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B), Pk s hs pT βt ε C C' k W m B Np hNp hB →
         Pe s hs pT βt ε C C' k W m B Np hNp hB) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B), k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × sf m) ∧
         ((B * N m : ℕ) : ℝ) ≤ c * k ∧ Pe s hs pT βt ε C C' k W m B Np hNp hB := by
   obtain ⟨s, hs, pT, hpT, h⟩ := h
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', k₀, h2⟩ := h βt ε hε
-  refine ⟨C, C', k₀, fun k hk => ?_⟩
+  refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
+  obtain ⟨C, C', h2⟩ := h βt
+  refine ⟨C, C', fun ε hε => ?_⟩
+  obtain ⟨k₀, h2⟩ := h2 ε hε
+  refine ⟨k₀, fun k hk => ?_⟩
   obtain ⟨W, m, B, Np, hNp, hB, hkW, hreg, hBN, h3⟩ := h2 k hk
   exact ⟨W, m, B, Np, hNp, hB, hkW, nonempty_embedding_of_le hreg, hBN,
     htr s hs pT βt ε C C' k W m B Np hNp hB h3⟩
@@ -190,14 +193,15 @@ gates teleported through encoded ancillas as in §6, lines 441–449).
 
 In words: let `F` be a single-shot CSS family of degree at most `D` with rate bound `R`, and let
 `η > 1`. There are a stagger period `s ≥ 1` and a threshold `pT > 0` such that for every exponent
-`βt` of the number of towers and every `ε > 0` there are constants `C`, `C'` and `k₀` such that for
-every `k ≥ k₀` there are `W ≥ k`, a member `m` of the family, a number `B` of blocks holding at most
-`η k / R` physical qubits and a number `Np ≥ 1` of pairs with `2 Np + 2 ≤ B`, such that the `k`
-qubits inject into the logical pivot qubits of the `2 Np` data blocks, and for every such injection
-`e`, all preparations `inp` and read-out bases `bas` of the `k` qubits, and every circuit `Cl` of
-Hadamard, phase and controlled-NOT gates on `k` qubits with `16 (|Cl| + 2 k) + 2 + Np ≤ k ^ βt`, the
-protocol `Pr = cliffCircuitProtocol` of the compiled circuit `Cc`, `cliffBases inp bas Cl` moved
-along `e`, every logical qubit started in `|0⟩`,
+`βt` of the number of towers there are constants `C`, `C'`, which do not depend on `ε`, such that
+for every `ε > 0` there is `k₀` such that for every `k ≥ k₀` there are `W ≥ k`, a member `m` of the
+family, a number `B` of blocks holding at most `η k / R` physical qubits and a number `Np ≥ 1` of
+pairs with `2 Np + 2 ≤ B`, such that the `k` qubits inject into the logical pivot qubits of the
+`2 Np` data blocks, and for every such injection `e`, all preparations `inp` and read-out bases
+`bas` of the `k` qubits, and every circuit `Cl` of Hadamard, phase and controlled-NOT gates on `k`
+qubits with `16 (|Cl| + 2 k) + 2 + Np ≤ k ^ βt`, the protocol `Pr = cliffCircuitProtocol` of the
+compiled circuit `Cc`, `cliffBases inp bas Cl` moved along `e`, every logical qubit started in
+`|0⟩`,
 
 * is well scheduled, its pairs have no syndrome, it admits data for its physical circuit, and
   its read-out points are at the end on blocks occupied at the end;
@@ -214,8 +218,8 @@ along `e`, every logical qubit started in `|0⟩`,
 The scope restriction of the module docstring applies. -/
 theorem exists_protocol_of_cliffordCircuit_of_exactCard (F : SingleShotCSSFamily κ ι D R)
     {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
@@ -272,26 +276,27 @@ Clifford+T circuits; `T` gates by teleportation through magic ancillas with corr
 from earlier outcomes, §6, lines 441–449 and lines 573–583).
 
 In words: there are a stagger period `s` and a threshold `pT > 0` such that for every exponent `βt`
-and every `ε > 0` there are constants `C`, `C'` and `k₀` such that for every `k ≥ k₀` there are
-`W ≥ k`, a member `m` of the family and a number `B` of blocks holding at most `η k / R` physical
-qubits, such that the `k` qubits inject into the logical pivot qubits of `2 ⌊(B - 2) / 2⌋` blocks.
-For every `Npd`, qubit `q₀`, injection `e` of the `k` qubits into the logical pivot qubits of
-`2 Npd` data blocks, preparations `inp` and read-out bases `bas` of the `k` qubits, and Clifford+T
-circuit `Ct` on `k` qubits whose compiled circuit `Cc`, `ctBases inp bas Ct` moved along `e`, has
-its `Npd + tCount Cc` pairs fitting in the `B` blocks and its compiled Clifford circuit within the
-tower budget `16 |ctCliff q₀ Cc| + 2 + Npd + tCount Cc ≤ k ^ βt`, the protocol of the compiled
-Clifford circuit, every logical qubit of the data blocks started in `|0⟩`, has the structural
-properties and the guarantees of `exists_protocol_of_cliffordCircuit_of_exactCard`, and at every
-rate `p ≤ pT`, under the supply hypothesis `MagicSupply` with failure probability at most `δ` for
-the last `tCount Cc` initial pairs carrying `magicPair q₀`, the post-processed read-outs of the `k`
-qubits, every data block read in the `Z` basis, have a law within `ε + δ` in total variation of the
-Born law `qubitLaw inp bas` of `Ct` on `k` qubits, prepared as `inp` and read in the bases `bas`.
+there are constants `C`, `C'`, which do not depend on `ε`, such that for every `ε > 0` there is `k₀`
+such that for every `k ≥ k₀` there are `W ≥ k`, a member `m` of the family and a number `B` of
+blocks holding at most `η k / R` physical qubits, such that the `k` qubits inject into the logical
+pivot qubits of `2 ⌊(B - 2) / 2⌋` blocks. For every `Npd`, qubit `q₀`, injection `e` of the `k`
+qubits into the logical pivot qubits of `2 Npd` data blocks, preparations `inp` and read-out bases
+`bas` of the `k` qubits, and Clifford+T circuit `Ct` on `k` qubits whose compiled circuit `Cc`,
+`ctBases inp bas Ct` moved along `e`, has its `Npd + tCount Cc` pairs fitting in the `B` blocks and
+its compiled Clifford circuit within the tower budget
+`16 |ctCliff q₀ Cc| + 2 + Npd + tCount Cc ≤ k ^ βt`, the protocol of the compiled Clifford circuit,
+every logical qubit of the data blocks started in `|0⟩`, has the structural properties and the
+guarantees of `exists_protocol_of_cliffordCircuit_of_exactCard`, and at every rate `p ≤ pT`, under
+the supply hypothesis `MagicSupply` with failure probability at most `δ` for the last `tCount Cc`
+initial pairs carrying `magicPair q₀`, the post-processed read-outs of the `k` qubits, every data
+block read in the `Z` basis, have a law within `ε + δ` in total variation of the Born law
+`qubitLaw inp bas` of `Ct` on `k` qubits, prepared as `inp` and read in the bases `bas`.
 
 The scope restriction of the module docstring applies. -/
 theorem exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ W m B : ℕ,
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ W m B : ℕ,
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪
           Fin (2 * ((B - 2) / 2)) × cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
@@ -339,9 +344,11 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
               (qubitLaw inp bas (ctWord Ct)) ≤ ε + δ := by
   obtain ⟨s, hs, pT, hpT, h⟩ :=
     F.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card hη
-  refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
-  obtain ⟨C, C', k₀, h2⟩ := h βt ε hε
-  refine ⟨C, C', k₀, fun k hk => ?_⟩
+  refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
+  obtain ⟨C, C', h2⟩ := h βt
+  refine ⟨C, C', fun ε hε => ?_⟩
+  obtain ⟨k₀, h2⟩ := h2 ε hε
+  refine ⟨k₀, fun k hk => ?_⟩
   obtain ⟨W, m, B, hkW, hreg, hBN, h3⟩ := h2 k hk
   refine ⟨W, m, B, hkW, nonempty_embedding_of_le hreg, hBN,
     fun Npd q₀ e inp bas Ct => ?_⟩
@@ -361,26 +368,27 @@ Theorem 1, lines 139–154, for Clifford+T circuits; the `π/8` gate teleported 
 earlier outcome, §6, lines 441–449, line 573 and line 580).
 
 In words: there are a stagger period `s` and a threshold `pT > 0` such that for every exponent `βt`
-and every `ε > 0` there are constants `C`, `C'` and `k₀` such that for every `k ≥ k₀` there are
-`W ≥ k`, a member `m` of the family, a number `B` of blocks holding at most `η k / R` physical
-qubits and a number `Np ≥ 1` of pairs with `2 Np + 2 ≤ B`, such that the `k` qubits inject into the
-logical pivot qubits of the `2 Np` data blocks, and for every such injection `e`, all preparations
-`inp` and read-out bases `bas` of the `k` qubits, and every Clifford+T circuit `Ct` on `k` qubits
-with `16 (|Ct| + 2 k) + 2 + Np ≤ k ^ βt` (no bound on the number of `T` gates), the protocol
-`ctTeleProtocol` of the compiled circuit `Cc`, `ctBases inp bas Ct` moved along `e`, every logical
-qubit started in `|0⟩`, has the structural properties and the guarantees of
-`exists_protocol_of_cliffordCircuit_of_exactCard`, and at every rate `p ≤ pT`, for every choice `d`
-of the data of the physical circuit that reads every data block in the `Z` basis, under the supply
-hypothesis `MagicSupply` with failure probability at most `δ` for the gate slots `ttSupplied` of the
-`T` steps and correction steps, the law of the engine with adaptively chosen branches, pushed to the
-read-outs of the `k` qubits, is within `ε + δ` in total variation of the Born law `qubitLaw inp bas`
-of `Ct` on `k` qubits, prepared as `inp` and read in the bases `bas`.
+there are constants `C`, `C'`, which do not depend on `ε`, such that for every `ε > 0` there is `k₀`
+such that for every `k ≥ k₀` there are `W ≥ k`, a member `m` of the family, a number `B` of blocks
+holding at most `η k / R` physical qubits and a number `Np ≥ 1` of pairs with `2 Np + 2 ≤ B`, such
+that the `k` qubits inject into the logical pivot qubits of the `2 Np` data blocks, and for every
+such injection `e`, all preparations `inp` and read-out bases `bas` of the `k` qubits, and every
+Clifford+T circuit `Ct` on `k` qubits with `16 (|Ct| + 2 k) + 2 + Np ≤ k ^ βt` (no bound on the
+number of `T` gates), the protocol `ctTeleProtocol` of the compiled circuit `Cc`,
+`ctBases inp bas Ct` moved along `e`, every logical qubit started in `|0⟩`, has the structural
+properties and the guarantees of `exists_protocol_of_cliffordCircuit_of_exactCard`, and at every
+rate `p ≤ pT`, for every choice `d` of the data of the physical circuit that reads every data block
+in the `Z` basis, under the supply hypothesis `MagicSupply` with failure probability at most `δ` for
+the gate slots `ttSupplied` of the `T` steps and correction steps, the law of the engine with
+adaptively chosen branches, pushed to the read-outs of the `k` qubits, is within `ε + δ` in total
+variation of the Born law `qubitLaw inp bas` of `Ct` on `k` qubits, prepared as `inp` and read in
+the bases `bas`.
 
 The scope restriction of the module docstring applies. -/
 theorem exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
@@ -447,15 +455,16 @@ gate teleported through `(I ⊗ T)|Φ⟩` and its Clifford correction `S^b` tele
 `(I ⊗ S^b)|Φ⟩`, `b` chosen from the earlier outcome, lines 441–449 and 573–580).
 
 In words: there are a stagger period `s` and a threshold `pT > 0` such that for every exponent `βt`
-and every `ε > 0` there are constants `C`, `C'` and `k₀` such that for every `k ≥ k₀` there are
-`W ≥ k`, a member `m` of the family, a number `B` of blocks holding at most `η k / R` physical
-qubits and a number `Np ≥ 1` of pairs with `2 Np + 2 ≤ B`, such that the `k` qubits inject into the
-logical pivot qubits of the `2 Np` data blocks, and for every such injection `e`, all preparations
-`inp` and read-out bases `bas` of the `k` qubits, and every Clifford+T circuit `Ct` on `k` qubits
-with `16 (|Ct| + 2 k) + 2 + Np ≤ k ^ βt` (no bound on the number of `T` gates), the protocol
-`Pr = ctTeleProtocol` of the compiled circuit `Cc`, `ctBases inp bas Ct` moved along `e`, every
-logical qubit started in `|0⟩`, with the alternate preparations `alt = ttAlt` of its gate slots and
-the towers `magicPT` of the encoded `T` pairs at the gate slots of its `T` pairs (`Zt`):
+there are constants `C`, `C'`, which do not depend on `ε`, such that for every `ε > 0` there is `k₀`
+such that for every `k ≥ k₀` there are `W ≥ k`, a member `m` of the family, a number `B` of blocks
+holding at most `η k / R` physical qubits and a number `Np ≥ 1` of pairs with `2 Np + 2 ≤ B`, such
+that the `k` qubits inject into the logical pivot qubits of the `2 Np` data blocks, and for every
+such injection `e`, all preparations `inp` and read-out bases `bas` of the `k` qubits, and every
+Clifford+T circuit `Ct` on `k` qubits with `16 (|Ct| + 2 k) + 2 + Np ≤ k ^ βt` (no bound on the
+number of `T` gates), the protocol `Pr = ctTeleProtocol` of the compiled circuit `Cc`,
+`ctBases inp bas Ct` moved along `e`, every logical qubit started in `|0⟩`, with the alternate
+preparations `alt = ttAlt` of its gate slots and the towers `magicPT` of the encoded `T` pairs at
+the gate slots of its `T` pairs (`Zt`):
 
 * is well scheduled, its pairs and the alternate preparations have no syndrome, it admits data
   for its physical circuit, and its read-out points are at the end on blocks occupied once;
@@ -483,8 +492,8 @@ magic state that the towers `magicPT` consume is supplied exactly
 The scope restriction of the module docstring applies. -/
 theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
-      ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∃ (C : ℕ) (C' : ℝ), ∀ ε : ℝ, 0 < ε →
+      ∃ k₀ : ℕ, ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B),
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
