@@ -225,6 +225,82 @@ theorem ladderAdj_of_mem_walkKs (col : Q → ℕ) {a b : Q} (h : walkDist col a 
     exact Or.inl ⟨rfl, by simp [lsite]⟩
   · exact hsw e he hxe
 
+/-- **The qubits of the path of a walk**: its data qubit and the ancillas of its lane before
+the position `k`. -/
+theorem mem_walkPath_iff {d : Bool} {k : ℕ} {b : Q} {x : LQ Q R} :
+    x ∈ walkPath R d k b ↔ x = (b, none) ∨ ∃ i : Fin R, i.val < k ∧ x = (b, some (d, i)) := by
+  simp [walkPath, walkLanes, eq_comm]
+
+/-- **The qubits of a walk on a lane** are qubits of the path of the walk. -/
+theorem mem_walkPath_of_mem_walkKs [DecidableEq Q] {col : Q → ℕ} {a b : Q} {c : QK (LQ Q R)}
+    (hc : c ∈ walkKs col R a b) {z : LQ Q R} (hz : z ∈ c.supp) (hz2 : z.2 ≠ none) :
+    z ∈ walkPath R (decide (col b < col a)) (walkDist col a b + 1) b := by
+  unfold walkKs at hc
+  generalize walkPath R (decide (col b < col a)) (walkDist col a b + 1) b = p at hc ⊢
+  have hsw : ∀ e ∈ p.zip p.tail, c ∈ swapKs e.1 e.2 → z ∈ p := by
+    rintro ⟨e₁, e₂⟩ he hce
+    have h1 := (List.of_mem_zip he).1
+    have h2 := List.mem_of_mem_tail (List.of_mem_zip he).2
+    simp only [swapKs, List.mem_cons, List.not_mem_nil, or_false] at hce
+    rcases hce with rfl | rfl | rfl <;>
+      simp only [QK.supp, QK.op, QOp.supp, Finset.mem_insert, Finset.mem_singleton] at hz <;>
+      rcases hz with rfl | rfl <;> assumption
+  simp only [List.mem_append, List.mem_map, List.mem_flatMap, List.mem_reverse,
+    List.mem_singleton] at hc
+  rcases hc with ((⟨y, hy, rfl⟩ | ⟨e, he, hce⟩) | rfl) | ⟨e, he, hce⟩
+  · simp only [QK.supp, QK.op, QOp.supp, Finset.mem_singleton] at hz
+    subst hz
+    exact List.mem_of_mem_tail hy
+  · exact hsw e he hce
+  · simp only [QK.supp, QK.op, QOp.supp, Finset.mem_insert, Finset.mem_singleton] at hz
+    rcases hz with rfl | rfl
+    · exact absurd rfl hz2
+    · cases h : p.getLast? with
+      | none => simp [h] at hz2
+      | some y =>
+        rw [Option.getD_some]
+        exact List.mem_of_getLast? h
+  · exact hsw e he hce
+
+/-- The two directions of the walk: towards larger columns by `walkDist`, or towards smaller
+ones. -/
+theorem walkDist_spec (col : Q → ℕ) (a b : Q) :
+    (col b < col a → col b + walkDist col a b = col a) ∧
+      (¬ col b < col a → walkDist col a b + col a = col b) := by
+  unfold walkDist
+  constructor <;> intro h <;> simp only [h, ↓reduceIte] <;> omega
+
+/-- **Distinct qubits of the path of a walk are at distinct sites.** -/
+theorem lsite_injOn_walkPath (col : Q → ℕ) {a b : Q} {x x' : LQ Q R}
+    (hx : x ∈ walkPath R (decide (col b < col a)) (walkDist col a b + 1) b)
+    (hx' : x' ∈ walkPath R (decide (col b < col a)) (walkDist col a b + 1) b)
+    (h : lsite col x = lsite col x') : x = x' := by
+  have hd := walkDist_spec col a b
+  rcases mem_walkPath_iff.1 hx with rfl | ⟨i, hi, rfl⟩ <;>
+    rcases mem_walkPath_iff.1 hx' with rfl | ⟨i', hi', rfl⟩
+  · rfl
+  · rw [lsite_some] at h
+    simp [lsite] at h
+  · rw [lsite_some] at h
+    simp [lsite] at h
+  · rw [lsite_some, lsite_some, Prod.mk.injEq] at h
+    have : i = i' := by
+      apply Fin.ext
+      by_cases hab : col b < col a <;> simp only [hab, decide_true, decide_false, ↓reduceIte,
+        Bool.false_eq_true] at h <;> omega
+    rw [this]
+
+/-- **The qubits of the path of a walk sit between the columns of `a` and `b`.** -/
+theorem lsite_mem_walkPath_le (col : Q → ℕ) {a b : Q} {x : LQ Q R}
+    (hx : x ∈ walkPath R (decide (col b < col a)) (walkDist col a b + 1) b) :
+    min (col a) (col b) ≤ (lsite col x).1 ∧ (lsite col x).1 ≤ max (col a) (col b) := by
+  have hd := walkDist_spec col a b
+  rcases mem_walkPath_iff.1 hx with rfl | ⟨i, hi, rfl⟩
+  · exact ⟨min_le_right _ _, le_max_right _ _⟩
+  · rw [lsite_some]
+    by_cases hab : col b < col a <;> simp only [hab, decide_true, decide_false, ↓reduceIte,
+      Bool.false_eq_true] <;> omega
+
 end Walk
 
 namespace QSpec
@@ -310,6 +386,156 @@ theorem live_of_live_wfill {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (h : A
     rw [wstep_last] at ht₁
     exact ⟨j₁, j₂, hj, h₁, hq₂, ht₁, by omega, hlater⟩
 
+/-- **The `CNOT`s of the filled circuit are those of the circuit**: the waits are phase
+gates. -/
+theorem exists_kind_eq_cx_of_wfill {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ}
+    {y : Fin (A.wn τ + 2)} {x x' : Q} (hy : (A.wfill τ).kind y = .cx x x') :
+    ∃ j, A.kind j = .cx x x' := by
+  obtain ⟨⟨j, t⟩, rfl⟩ := (A.wEq τ).surjective y
+  by_cases ht : t.val < (A.wcells τ j).length
+  · rw [A.wfill_kind_wait τ j t ht] at hy
+    simp [QK.idle] at hy
+  · rw [A.eq_wlast_of_not_lt τ ht, wfill_kind_last] at hy
+    exact ⟨j, hy⟩
+
+/-- **The order of the converted circuit**, non-strict form: by block, then within the
+block. -/
+theorem lEq_le_iff (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ)
+    {p p' : Σ i : Fin (n + 3), Fin (A.lblockI col R i).length} :
+    A.lEq col R p ≤ A.lEq col R p' ↔ p.1 < p'.1 ∨ p.1 = p'.1 ∧ p.2.val ≤ p'.2.val := by
+  rw [← not_lt, A.lEq_lt_iff]
+  obtain ⟨i, s⟩ := p
+  obtain ⟨i', s'⟩ := p'
+  simp only
+  constructor
+  · intro h
+    rcases lt_trichotomy i i' with hi | rfl | hi
+    · exact Or.inl hi
+    · simp only [lt_irrefl, true_and, false_or, not_lt] at h
+      exact Or.inr ⟨rfl, h⟩
+    · exact absurd (Or.inl hi) h
+  · rintro (hi | ⟨rfl, hs⟩) (hi' | ⟨he, hs'⟩)
+    · exact lt_asymm hi hi'
+    · exact hi.ne he.symm
+    · exact lt_irrefl _ hi'
+    · omega
+
+/-- **A lane qubit is prepared in its block before it is used**: a location of the converted
+circuit acting on a lane qubit `x` is preceded in its block by the preparation of `x`, which in
+the prefix is the location itself. -/
+theorem exists_prep_of_mem_lconv (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) {x : LQ Q R}
+    (hx : x.2 ≠ none) {i : Fin (n + 3)} {s : Fin (A.lblockI col R i).length}
+    (hs : x ∈ (A.lconv col R).blk (A.lEq col R ⟨i, s⟩)) :
+    ∃ k : Fin (A.lblockI col R i).length, k.val ≤ s.val ∧
+      (A.lconv col R).kind (A.lEq col R ⟨i, k⟩) = .prep x ∧ (i = 0 → k = s) := by
+  change x ∈ ((A.lconv col R).kind _).supp at hs
+  cases i using Fin.cases with
+  | zero =>
+    obtain ⟨q, l, he⟩ := A.lconv_kind_zero col R s
+    rw [he] at hs
+    simp only [QK.supp, QK.op, QOp.supp, Finset.mem_singleton] at hs
+    exact ⟨s, le_rfl, by rw [he, hs], fun _ => rfl⟩
+  | succ j =>
+    obtain ⟨a, b, hab⟩ := exists_cx_of_mem_lblock (A.lconv_kind_mem_succ col R j s) hs hx
+    obtain ⟨P, M, hPM, hM⟩ := exists_walkKs_eq col R a b
+    have hL : A.lblockI col R j.succ = P.map QK.prep ++ M := by
+      change lblock col R (A.kind j) = _
+      rw [hab]
+      exact hPM
+    rw [lconv_kind] at hs
+    have key : ∀ m (hm : m < (A.lblockI col R j.succ).length),
+        x ∈ (A.lblockI col R j.succ)[m].supp →
+        ∃ k, ∃ hk : k < (A.lblockI col R j.succ).length, k ≤ m ∧
+          (A.lblockI col R j.succ)[k] = .prep x := by
+      intro m
+      induction m using Nat.strong_induction_on with
+      | _ m ih =>
+        intro hm hxm
+        rcases prep_or_earlier_of_eq_append (S := fun x => x.2 ≠ none) hL hM hx hm hxm with
+          h | ⟨m', hm', hxm'⟩
+        · exact ⟨m, hm, le_rfl, h⟩
+        · obtain ⟨k, hk, hkm, he⟩ := ih m' hm' _ hxm'
+          exact ⟨k, hk, hkm.trans hm'.le, he⟩
+    obtain ⟨k, hk, hks, he⟩ := key s.val s.isLt hs
+    exact ⟨⟨k, hk⟩, hks, by rw [lconv_kind]; exact he, fun h => absurd h (Fin.succ_ne_zero j)⟩
+
+/-- **A lane qubit is in use within one block only**: in the prefix at the single step of its
+preparation, or within the walk of a `CNOT` of `A` onto its owner, as a qubit of the path of
+the walk, during the steps of the block of that `CNOT`. -/
+theorem lane_of_live_lconv {A : QSpec Q n Out} {col : Q → ℕ} {R : ℕ} {τ : Fin (n + 2) → ℕ}
+    {x : LQ Q R} (hx : x.2 ≠ none) {t : ℕ}
+    (hl : (A.lconv col R).Live (A.ltime col R τ) x t) :
+    (∃ s : Fin (A.lblockI col R 0).length, t = s.val ∧
+      (A.lconv col R).kind (A.lEq col R ⟨0, s⟩) = .prep x) ∨
+    ∃ j a, A.kind j = .cx a x.1 ∧
+      x ∈ walkPath R (decide (col x.1 < col a)) (walkDist col a x.1 + 1) x.1 ∧
+      (lanePrefix Q R).length ≤ t ∧ (t - (lanePrefix Q R).length) / (7 * R + 1) = τ j := by
+  obtain ⟨y₁, y₂, hle, h₁, h₂, ht₁, ht₂, hnr⟩ := hl
+  obtain ⟨⟨i₁, s₁⟩, rfl⟩ := (A.lEq col R).surjective y₁
+  obtain ⟨⟨i₂, s₂⟩, rfl⟩ := (A.lEq col R).surjective y₂
+  obtain ⟨k, hks, hk, hk0⟩ := A.exists_prep_of_mem_lconv col R hx h₂
+  have hky : A.lEq col R ⟨i₂, k⟩ ≤ A.lEq col R ⟨i₁, s₁⟩ := by
+    refine le_of_not_gt fun hc => hnr _ hc ((A.lEq_le_iff col R).2 (Or.inr ⟨rfl, hks⟩)) ?_ ?_
+    · change x ∈ ((A.lconv col R).kind _).supp
+      rw [hk]
+      simp [QK.supp, QK.op, QOp.supp]
+    · rw [hk]
+      trivial
+  rw [A.lEq_le_iff col R] at hle hky
+  simp only at hle hky
+  obtain rfl : i₁ = i₂ := by
+    rcases hle with h | ⟨h, -⟩
+    · rcases hky with h' | ⟨h', -⟩
+      · exact absurd h (lt_asymm h')
+      · exact absurd h (h' ▸ lt_irrefl _)
+    · exact h
+  simp only [lt_irrefl, true_and, false_or] at hle hky
+  cases i₁ using Fin.cases with
+  | zero =>
+    obtain rfl := hk0 rfl
+    rw [ltime_lEq_zero] at ht₁ ht₂
+    exact Or.inl ⟨k, by omega, hk⟩
+  | succ j =>
+    have hm := A.lconv_kind_mem_succ col R j s₂
+    obtain ⟨a, b, hab⟩ := exists_cx_of_mem_lblock hm h₂ hx
+    rw [hab] at hm
+    have hp := mem_walkPath_of_mem_walkKs hm h₂ hx
+    obtain rfl : x.1 = b := fst_of_mem_walkPath hp
+    have hlen : s₂.val < 7 * R + 1 :=
+      s₂.isLt.trans_le (length_lblock_le col R (A.kind j))
+    rw [ltime_lEq_succ] at ht₁ ht₂
+    refine Or.inr ⟨j, a, hab, hp, by omega, Nat.div_eq_of_lt_le ?_ ?_⟩
+    · rw [Nat.mul_comm]
+      omega
+    · rw [Nat.add_mul, one_mul, Nat.mul_comm]
+      omega
+
+/-- **Two lane qubits in use at one step at one site** are qubits of the walks of two distinct
+`CNOT`s of `A` run at the same step: the preparations of the prefix run one at a time, and two
+distinct qubits of one walk are at distinct sites. -/
+theorem exists_walks_of_live_lconv {A : QSpec Q n Out} {col : Q → ℕ} {R : ℕ}
+    {τ : Fin (n + 2) → ℕ} {x x' : LQ Q R} (hne : x ≠ x') (hx : x.2 ≠ none) (hx' : x'.2 ≠ none)
+    {t : ℕ} (hl : (A.lconv col R).Live (A.ltime col R τ) x t)
+    (hl' : (A.lconv col R).Live (A.ltime col R τ) x' t) (hs : lsite col x = lsite col x') :
+    ∃ j j' a a', j ≠ j' ∧ τ j = τ j' ∧ A.kind j = .cx a x.1 ∧ A.kind j' = .cx a' x'.1 ∧
+      x ∈ walkPath R (decide (col x.1 < col a)) (walkDist col a x.1 + 1) x.1 ∧
+      x' ∈ walkPath R (decide (col x'.1 < col a')) (walkDist col a' x'.1 + 1) x'.1 := by
+  rcases lane_of_live_lconv hx hl with ⟨s, hts, hks⟩ | ⟨j, a, hj, hmem, hL, hjt⟩ <;>
+    rcases lane_of_live_lconv hx' hl' with ⟨s', hts', hks'⟩ | ⟨j', a', hj', hmem', hL', hjt'⟩
+  · obtain rfl : s = s' := Fin.ext (by omega)
+    rw [hks] at hks'
+    exact absurd (QK.prep.inj hks') hne
+  · have : s.val < (lanePrefix Q R).length := s.isLt
+    omega
+  · have : s'.val < (lanePrefix Q R).length := s'.isLt
+    omega
+  · refine ⟨j, j', a, a', fun hjj => hne ?_, by rw [← hjt, ← hjt'], hj, hj', hmem, hmem'⟩
+    subst hjj
+    rw [hj] at hj'
+    obtain ⟨rfl, he⟩ := QK.cx.inj hj'
+    rw [he] at hmem
+    exact lsite_injOn_walkPath col hmem hmem' hs
+
 end QSpec
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {Out : Type}
@@ -320,13 +546,28 @@ def LSpec.Placed (T : LSpec Q Out) : Prop :=
   (∀ j q q', T.spec.kind j = .cx q q' → LadderAdj (T.site q) (T.site q')) ∧
     ∀ q q' t, q ≠ q' → T.spec.Live T.time q t → T.spec.Live T.time q' t → T.site q ≠ T.site q'
 
--- SKEL unit=g15.lcp_geom size=M route=ladderAdj_lconv; distinct columns; one block per step
 /-- **The level `0` is placed on two lines**: the qubits of `A` at distinct columns, lanes long
 enough for its `CNOT`s, one location of `A` at a time. -/
 theorem placed_lbase {n : ℕ} (A : QSpec Q n Out) (col : Q → ℕ) (hcol : Function.Injective col)
     (R : ℕ) (hR : ∀ j a b, A.kind j = .cx a b → walkDist col a b + 1 ≤ R) :
     (lbase A col R).Placed := by
-  sorry
+  have hS := QSpec.isSched_ltime A.isSched_val col R
+  refine ⟨fun y x x' hy => ?_, fun X X' t hne hX hX' hs => ?_⟩
+  · obtain ⟨j, hj⟩ := QSpec.exists_kind_eq_cx_of_wfill hy
+    exact QSpec.ladderAdj_lconv A col R hR j x x' hj
+  replace hX := QSpec.live_of_live_wfill hS hX
+  replace hX' := QSpec.live_of_live_wfill hS hX'
+  change lsite col X = lsite col X' at hs
+  rcases X with ⟨q, _ | ⟨d, i⟩⟩ <;> rcases X' with ⟨q', _ | ⟨d', i'⟩⟩
+  · simp only [lsite, Prod.mk.injEq, and_true] at hs
+    exact hne (by rw [hcol hs])
+  · rw [lsite_some] at hs
+    simp [lsite] at hs
+  · rw [lsite_some] at hs
+    simp [lsite] at hs
+  · obtain ⟨j, j', -, -, hjj, hτ, -⟩ :=
+      QSpec.exists_walks_of_live_lconv hne (by simp) (by simp) hX hX' hs
+    exact hjj (Fin.ext hτ)
 
 -- SKEL unit=g15.lcp_geom size=L route=(i) dist ≤ 146; (ii) phases and live projection
 /-- **One level keeps the circuit placed on two lines.** `CNOT`s: the qubits of a segment are
