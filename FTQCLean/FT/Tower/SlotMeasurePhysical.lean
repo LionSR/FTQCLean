@@ -259,7 +259,6 @@ theorem slotMagicPT_isOutput :
     (Steane.steane_cssState_prepares_lev (slotChoiCode (bellXCode C) (pairLogZ C q) A) n)
     (isDensity_cssRho _) A F
 
-set_option maxHeartbeats 2000000 in
 /-- **The physical output of the slot tower is its ideal output outside the failure event**
 (Gottesman `arXiv:1310.2984v3`, Section 6, l.441–449, and Section 7, l.573). For faults `F` on a
 fault path `Φ` outside `slotFail C q A n`, at every noisy record `s'`, the physical output is the
@@ -333,7 +332,7 @@ theorem slotMeasured_eq_ideal {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
     refine (congrArg (A.slotProjFr _ σ) (conj_slotErr_towerOut hP F _)).trans ?_
     have hv : ∀ a : Symp ((Q ⊕ Q) ⊕ S) F2, a + r + slotErr X' F + y = a + e := fun a => by
       rw [he]
-      abel
+      abel_nf
     rw [← hr, pauli_conj_add_stab _ (mem_stateStab_cssRho hy), hv, SlotCode.slotProjFr_smul]
   rw [sum_congr rfl fun σ _ => hterm σ, ← smul_sum,
     sum_slotProjFr_frame_magicPair C q A _ e hav' (decBit X' s'), smul_smul]
@@ -345,7 +344,7 @@ theorem slotMeasured_eq_ideal {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
     rcases i with i | i <;> simp [slotErr]
   rw [hres', hfr, map_add, map_add, map_add, he0, add_zero, mul_comm, Complex.ofReal_mul]
   push_cast
-  congr 3 <;> abel
+  congr 3 <;> abel_nf
 
 end Tower
 
