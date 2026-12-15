@@ -1729,6 +1729,7 @@ import FTQCLean.FT.Tower.SigSweep
 import FTQCLean.FT.Tower.SingleFault
 import FTQCLean.FT.Tower.SlotCode
 import FTQCLean.FT.Tower.SlotCodeRM15
+import FTQCLean.FT.Tower.SlotMeasure
 import FTQCLean.FT.Tower.Steane
 import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
 import FTQCLean.FT.Tower.Steane.Cert
