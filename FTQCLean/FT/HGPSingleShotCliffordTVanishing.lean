@@ -70,7 +70,12 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
   towers fit the budget of the exponent `e` while the protocol runs at the exponent `e + 1`;
 * the schedules of the towers are part of the data of the construction;
 * faults are Pauli faults;
-* the adversary's law of the faults of the towers does not read the records of the towers;
+* the adversary's law of the faults of the towers does not read the records of the towers; the
+  kernel formulation generalises the source's model of one law of faults on all locations
+  (lines 95–125), which is the instance with a kernel blind to the records and strategies that do
+  not read the record (`FTQCLean/FT/HGPSingleShotCliffordTVanishingJoint.lean`), and this
+  hypothesis restricts only the adaptive adversaries beyond that model: their tower faults are
+  non-adaptive, their engine faults causal;
 * the restrictions of `exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo` and of the
   composite theorems it rests on remain, among them that the failure of a tower is counted twice.
 

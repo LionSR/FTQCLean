@@ -52,7 +52,11 @@ agree tower by tower give laws of the composite within `∑ t, ψ t p` in total 
 
 **Scope restriction:** as in `FTQCLean/FT/HGPSingleShotTowerLawMenu.lean`
 (`docs/paper-gaps/gottesman_unencoding.tex`). The comparison needs the adversary's law of the
-tower faults not to read the noisy records of the towers.
+tower faults not to read the noisy records of the towers. The kernel formulation generalises the
+source's model (§2, lines 95–125): one joint law of faults on all locations is the instance with
+a kernel blind to the records and strategies that do not read the record
+(`FTQCLean/FT/HGPSingleShotTowerLawJoint.lean`). This hypothesis restricts only the adaptive
+adversaries beyond that model: their tower faults are non-adaptive, their engine faults causal.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and Sections 6–7.

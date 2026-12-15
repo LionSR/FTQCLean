@@ -79,6 +79,9 @@ intermediate law `Spec.physLawIn` is the case of one branch (`Spec.towerLaw_eq_p
 The adversary's kernel `κN` of the composite reads the noisy records; the intermediate law then
 has the kernel `κN` read at the noisy records of the ideal records and of the adversary's own
 tower faults. A kernel that does not read the records gives the same kernel on both sides.
+The kernel formulation generalises the source's model of one law of faults on all locations
+(§2, lines 95–125): one joint law is the instance with a kernel blind to the records and
+strategies that do not read the record (`FTQCLean/FT/HGPSingleShotTowerLawJoint.lean`).
 
 **Scope restriction:** as in `FTQCLean/FT/HGPSingleShotTowerLaw.lean` and
 `FTQCLean/FT/HGPSingleShotAdaptiveTower.lean` (`docs/paper-gaps/gottesman_unencoding.tex`,
