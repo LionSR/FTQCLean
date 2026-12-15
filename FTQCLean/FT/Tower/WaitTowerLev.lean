@@ -204,9 +204,7 @@ that in `X`, since without faults the waits change nothing (`Frag.outFrame_padAf
 private theorem comap_outFrame_wcBase (X : OutCirc Out O) (v : Symp X.circ.Q F2) :
     Symp.comap (wcBase X).out ((wcBase X).circ.frag.outFrame v 0) =
       Symp.comap X.out (X.circ.frag.outFrame v 0) := by
-  have h0 : X.circ.frag.absorb ((Frag.Sched.seq X.circ.frag).Wait (univ.map X.out))
-      (Frag.Sched.seq X.circ.frag).own 0 = 0 := funext fun l => by simp [Frag.absorb]
-  simp only [Frag.outFrame_padAfter, h0]
+  simp only [Frag.outFrame_padAfter, Frag.absorb_zero]
 
 variable (U t trX trZ D hD) in
 /-- **The wait-complete tower is sound at every level** (Gottesman `arXiv:1310.2984v3`,

@@ -33,7 +33,6 @@ the padded circuit.
 
 ## Main statements
 
-* `FTQCLean.Tower.Frag.locOp_padAfter`: the branch operator of a record of the padded fragment.
 * `FTQCLean.Tower.OutCirc.residual_pad`, `FTQCLean.Tower.OutCirc.stabTerm_pad`: the residuals of
   the padded circuit.
 * `FTQCLean.Tower.Gadgets.Unenc.IsUnencodingSound.pad`: soundness of unencoding passes to the
@@ -47,55 +46,6 @@ the padded circuit.
 open Finset SmallSetFlip CircuitMemory
 
 namespace FTQCLean.Tower
-
-namespace Frag
-
-variable {Q : Type} [Fintype Q] [DecidableEq Q] (P : Frag Q) (W : Type) [Fintype W]
-  [DecidableEq W] (own : W → P.Loc) (wq : W → Q) (key : W → ℕ)
-
-open Noiseless in
-/-- **The branch operator of a record of the padded fragment** (Gottesman, `arXiv:1310.2984v3`,
-l.95: a wait is a location, the identity): `0` unless every wait records `0`, and otherwise the
-branch operator of its part on the locations of the fragment. -/
-theorem locOp_padAfter (s : P.Loc ⊕ W → F2) :
-    (P.padAfter W own wq key).locOp s =
-      if ∀ w, s (.inr w) = 0 then P.locOp fun l => s (.inl l) else 0 := by
-  split_ifs with hs
-  · have hL : ∀ L : List P.Loc,
-        ((L.flatMap fun l => .inl l :: (P.waitsOf W own key l).map .inr).map fun x =>
-          instrMat ((P.padAfter W own wq key).op x).instr (s x)).reverse.prod =
-        (L.map fun l => instrMat (P.op l).instr (s (.inl l))).reverse.prod := by
-      intro L
-      induction L with
-      | nil => rfl
-      | cons l L ih =>
-        have hw : (((P.waitsOf W own key l).map Sum.inr).map fun x =>
-            instrMat ((P.padAfter W own wq key).op x).instr (s x)).reverse.prod = 1 := by
-          refine List.prod_eq_one fun x hx => ?_
-          obtain ⟨_, hy, rfl⟩ := List.mem_map.1 (List.mem_reverse.1 hx)
-          obtain ⟨w, -, rfl⟩ := List.mem_map.1 hy
-          simp [hs w, instrMat, Op.instr, CliffordGate.toMatrix]
-        rw [List.flatMap_cons, List.map_append, List.reverse_append, List.prod_append, ih,
-          List.map_cons, List.reverse_cons, List.prod_append, hw, one_mul, List.map_cons,
-          List.reverse_cons, List.prod_append]
-    exact hL P.order
-  · push Not at hs
-    obtain ⟨w, hw⟩ := hs
-    refine List.prod_eq_zero (List.mem_reverse.2 (List.mem_map.2
-      ⟨.inr w, (P.padAfter W own wq key).mem_order _, ?_⟩))
-    simp [hw, instrMat, Op.instr]
-
-/-- **A record of the padded fragment of positive probability** (`Frag.recLaw_padAfter`): its
-part on the locations of the fragment has positive probability, and every wait records `0`. -/
-theorem recLaw_padAfter_ne_zero {s : P.Loc ⊕ W → F2}
-    (hs : (P.padAfter W own wq key).recLaw s ≠ 0) :
-    P.recLaw (s ∘ Sum.inl) ≠ 0 ∧ ∀ w, s (.inr w) = 0 := by
-  rw [recLaw_padAfter] at hs
-  split_ifs at hs with h
-  · exact ⟨hs, h⟩
-  · exact absurd rfl hs
-
-end Frag
 
 namespace OutCirc
 
@@ -136,8 +86,8 @@ theorem stabTerm_pad (hm : ∀ w, ¬ (Y.circ.frag.op (own w)).kind.IsMeas)
     (r : (Y.pad W own wq key).circ.Loc → F2) :
     (Y.pad W own wq key).stabTerm (fun r => fr (r ∘ Sum.inl)) v r =
       Y.stabTerm fr v (r ∘ Sum.inl) := by
-  have h0 : Y.circ.frag.absorb W own 0 = 0 := funext fun l => by simp [Frag.absorb]
-  simp only [stabTerm, Frag.outFrame_padAfter, Frag.flipIn_padAfter _ _ _ _ _ hm, h0]
+  simp only [stabTerm, Frag.outFrame_padAfter, Frag.flipIn_padAfter _ _ _ _ _ hm,
+    Frag.absorb_zero]
   rfl
 
 /-- **The residuals of `Z`-type input errors in the padded circuit** (Gottesman,

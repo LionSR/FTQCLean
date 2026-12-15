@@ -44,6 +44,7 @@ step of unencoding and by padding. The pad data is abstract here: no schedule is
 
 * `FTQCLean.Tower.Gadgets.Unenc.stabTerm_step_of_not_anc`: the residual of a `Z` error on a
   qubit of one step of unencoding that is not an ancilla of a copy of the decoding gadget.
+* `FTQCLean.Tower.Gadgets.Unenc.not_isMeas_out_step`: the outputs of one step are never measured.
 * `FTQCLean.Tower.Gadgets.Unenc.WaitTower.IsSound.base`, `IsSound.step`, `IsSound.pad`: the
   invariants hold for the base circuit and pass to one step and to padding.
 * `FTQCLean.Tower.Gadgets.Unenc.WaitTower.enumerator_failFam_step_pad`,
@@ -65,7 +66,7 @@ namespace FTQCLean.Tower
 
 namespace Gadgets.Unenc
 
-/-! ### One step: qubits that are not ancillas of the copies -/
+/-! ### One step: qubits that are not ancillas of the copies, and the outputs -/
 
 section StabStep
 
@@ -105,6 +106,23 @@ theorem stabTerm_step_of_not_anc (hUW : U.IsWellFormed) {Y : OutCirc Out O}
       comap_zAt_of_ne (U.step Y).out fun o h => hq o U.out h.symm, zero_add,
       ZModModule.add_self]
     exact S.zero_mem
+
+/-- **The outputs of one step of unencoding are never measured**, if the output ancilla of the
+decoding gadget is never measured (the step of `Gadgets.Unenc.not_isMeas_of_out_mem`, for any
+circuit `Y`). -/
+theorem not_isMeas_out_step (Y : OutCirc Out O)
+    (hUmeas : ∀ y, Sum.inr U.out ∈ (U.frag.op y).support → ¬ (U.frag.op y).kind.IsMeas)
+    (o : O) (L : (U.step Y).circ.frag.Loc) (hm : (U.step Y).out o ∈
+      ((U.step Y).circ.frag.op L).support) : ¬ ((U.step Y).circ.frag.op L).kind.IsMeas := by
+  rcases L with x | ⟨o', y⟩
+  · rw [step_out] at hm
+    exact absurd hm inr_notMem_support_op_inl
+  · by_cases h : o' = o
+    · subst h
+      obtain ⟨u, hu, he⟩ := mem_support_op_inr_iff.1 hm
+      rw [out_step_eq_copyEmb] at he
+      exact hUmeas y ((U.copyEmb Y o').injective he ▸ hu)
+    · exact absurd hm (U.copyEmb_notMem_support Y h y (Sum.inr U.out))
 
 end StabStep
 
@@ -345,7 +363,7 @@ theorem IsSound.step [Fintype O] [DecidableEq O] {U : G.Unenc} {t : ℕ}
   refine
     { wf := hW
       out_mem := fun o => ?_
-      not_meas := fun o L hm => ?_
+      not_meas := not_isMeas_out_step U T.out hUW.out_not_meas
       out_notMem := fun Ψ o _ ho L hL hm => ?_
       fail_empty := fun h => hT.fail_empty (cast (congrArg T.fail (down_empty t U T.out)) h)
       reg_empty := (congrArg₂ (· ∪ ·) ((congrArg T.reg (down_empty t U T.out)).trans
@@ -360,18 +378,6 @@ theorem IsSound.step [Fintype O] [DecidableEq O] {U : G.Unenc} {t : ℕ}
       belongs_of_mem_locO := fun o x hx i => ?_ }
   · obtain ⟨y, hy⟩ := hUW.out_mem
     exact ⟨Sum.inr (o, y), mem_support_op_inr_iff.2 ⟨_, hy, rfl⟩⟩
-  · rcases L with x | ⟨o', y⟩
-    · obtain ⟨i, -, hi⟩ := Finset.mem_map.1 hm
-      exact absurd (hi.trans (U.step_out T.out o)) Sum.inl_ne_inr
-    · by_cases h : o' = o
-      · subst h
-        obtain ⟨i, -, hi⟩ := Finset.mem_map.1 hm
-        have hi' : U.copyEmb T.out o' ((U.frag.op y).qubit i) =
-            U.copyEmb T.out o' (Sum.inr U.out) := hi
-        refine hUW.out_not_meas y ?_
-        rw [← (U.copyEmb _ o').injective hi']
-        exact Finset.mem_map_of_mem _ (mem_univ i)
-      · exact absurd hm (U.copyEmb_notMem_support T.out h y (Sum.inr U.out))
   · rcases L with x | ⟨o', y⟩
     · obtain ⟨i, -, hi⟩ := Finset.mem_map.1 hm
       exact Sum.inl_ne_inr (hi.trans (U.step_out T.out o))

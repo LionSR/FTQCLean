@@ -61,7 +61,6 @@ points (`Frag.Sched.card_fibre_wc_step_le`).
   `2 * D` time steps after its owner.
 * `FTQCLean.Tower.Frag.Sched.card_fibre_wc_step_le`: every location owns, with itself, at most
   `4 * D` locations of the wait completion.
-* `FTQCLean.Tower.Gadgets.Unenc.not_isMeas_out_step`: the outputs of one step are never measured.
 -/
 
 open Finset
@@ -145,25 +144,6 @@ theorem anc_notMem_support_op_inr {o : O} {y : U.frag.Loc}
     exact Sum.inl_ne_inr (Sum.inl_injective hu)
   · rw [copyEmb_inr] at hu
     exact Sum.inr_ne_inl hu
-
-variable (U Y)
-
-/-- **The outputs of one step of unencoding are never measured**, if the output ancilla of the
-decoding gadget is never measured (the step of `Gadgets.Unenc.not_isMeas_of_out_mem`, for any
-circuit `Y`). -/
-theorem not_isMeas_out_step
-    (hUmeas : ∀ y, Sum.inr U.out ∈ (U.frag.op y).support → ¬ (U.frag.op y).kind.IsMeas)
-    (o : O) (L : (U.step Y).circ.frag.Loc) (hm : (U.step Y).out o ∈
-      ((U.step Y).circ.frag.op L).support) : ¬ ((U.step Y).circ.frag.op L).kind.IsMeas := by
-  rcases L with x | ⟨o', y⟩
-  · rw [step_out] at hm
-    exact absurd hm inr_notMem_support_op_inl
-  · by_cases h : o' = o
-    · subst h
-      obtain ⟨u, hu, he⟩ := mem_support_op_inr_iff.1 hm
-      rw [out_step_eq_copyEmb] at he
-      exact hUmeas y ((U.copyEmb Y o').injective he ▸ hu)
-    · exact absurd hm (U.copyEmb_notMem_support Y h y (Sum.inr U.out))
 
 end Gadgets.Unenc
 
@@ -377,11 +357,6 @@ theorem card_fibre_wc_step_le (hU : Fintype.card U.frag.Loc ≤ D)
     (l : (U.step Y).circ.frag.Loc) :
     #{x | Sum.elim id ((σ.step U D hD).own (out := univ.map (U.step Y).out)) x = l} ≤ 4 * D := by
   classical
-  have e : (univ.filter fun x =>
-      Sum.elim id ((σ.step U D hD).own (out := univ.map (U.step Y).out)) x = l) =
-      ({l} : Finset _).disjSum (univ.filter fun w => (σ.step U D hD).own w = l) := by
-    ext x
-    rcases x with x | x <;> simp
   have hw := (σ.step U D hD).card_own_eq_le (univ.map (U.step Y).out) l (fun _ => 2 * D)
     fun w hw => by
       subst hw
@@ -396,7 +371,7 @@ theorem card_fibre_wc_step_le (hU : Fintype.card U.frag.Loc ≤ D)
     · exact (Nat.zero_le _).trans_lt ((G.idxOf_rectOrder_lt_rectBound r).trans_le hD)
     · exact (Nat.zero_le _).trans_lt
         ((idxOf_lt_card U.frag.nodup (U.frag.mem_order y)).trans_le hU)
-  rw [e, card_disjSum, card_singleton]
+  rw [Frag.card_fibre_absorb]
   omega
 
 end Frag.Sched

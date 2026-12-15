@@ -45,7 +45,12 @@ not by itself give a circuit with a wait at every idle qubit and time step.
 * `FTQCLean.Tower.Frag.outFrame_padAfter`: the final error of the padded fragment.
 * `FTQCLean.Tower.Frag.flipIn_padAfter`, `FTQCLean.Tower.Frag.flip_padAfter`: the flip of the
   padded fragment, for owners that are not measurements.
-* `FTQCLean.Tower.Frag.recLaw_padAfter`: the record law of the padded fragment.
+* `FTQCLean.Tower.Frag.card_fibre_absorb`: the fibre of `Sum.elim id own` over a location has one
+  point more than the number of its waits.
+* `FTQCLean.Tower.Frag.locOp_padAfter`, `FTQCLean.Tower.Frag.recLaw_padAfter`: the branch
+  operator and the record law of the padded fragment;
+  `FTQCLean.Tower.Frag.recLaw_padAfter_ne_zero`: a record of positive probability records `0` at
+  every wait.
 -/
 
 open Finset
@@ -123,6 +128,24 @@ noncomputable abbrev padAfter : Frag Q where
 waits. -/
 def absorb (F' : P.Loc ⊕ W → Symp Q F2) (l : P.Loc) : Symp Q F2 :=
   F' (.inl l) + ∑ w with own w = l, F' (.inr w)
+
+omit [DecidableEq W] in
+/-- Without faults there is nothing to absorb. -/
+@[simp] theorem absorb_zero : P.absorb W own 0 = 0 :=
+  funext fun l => by simp [absorb]
+
+omit [DecidableEq W] in
+variable {W} in
+/-- **The fibres of the absorbing map**: the locations of the padded fragment absorbed into the
+location `l` are `l` itself and its waits. -/
+theorem card_fibre_absorb (l : P.Loc) :
+    #{b | Sum.elim id own b = l} = #{w | own w = l} + 1 := by
+  have e : (univ.filter fun b => Sum.elim id own b = l) =
+      ({l} : Finset P.Loc).disjSum (univ.filter fun w => own w = l) := by
+    ext b
+    classical
+    rcases b with b | b <;> simp
+  rw [e, card_disjSum, card_singleton, add_comm]
 
 variable [Fintype Q] [DecidableEq Q]
 
@@ -239,41 +262,56 @@ theorem adm_absorb (hq : ∀ w, wq w ∈ (P.op (own w)).support) {Φ' : Finset (
     exact hq w
 
 open Noiseless in
+/-- **The branch operator of a record of the padded fragment** (Gottesman, `arXiv:1310.2984v3`,
+l.95: a wait is a location, the identity): `0` unless every wait records `0`, and otherwise the
+branch operator of its part on the locations of the fragment. -/
+theorem locOp_padAfter (s : P.Loc ⊕ W → F2) :
+    (P.padAfter W own wq key).locOp s =
+      if ∀ w, s (.inr w) = 0 then P.locOp fun l => s (.inl l) else 0 := by
+  split_ifs with hs
+  · have hL : ∀ L : List P.Loc,
+        ((L.flatMap fun l => .inl l :: (P.waitsOf W own key l).map .inr).map fun x =>
+          instrMat ((P.padAfter W own wq key).op x).instr (s x)).reverse.prod =
+        (L.map fun l => instrMat (P.op l).instr (s (.inl l))).reverse.prod := by
+      intro L
+      induction L with
+      | nil => rfl
+      | cons l L ih =>
+        have hw : (((P.waitsOf W own key l).map Sum.inr).map fun x =>
+            instrMat ((P.padAfter W own wq key).op x).instr (s x)).reverse.prod = 1 := by
+          refine List.prod_eq_one fun x hx => ?_
+          obtain ⟨_, hy, rfl⟩ := List.mem_map.1 (List.mem_reverse.1 hx)
+          obtain ⟨w, -, rfl⟩ := List.mem_map.1 hy
+          simp [hs w, instrMat, Op.instr, CliffordGate.toMatrix]
+        rw [List.flatMap_cons, List.map_append, List.reverse_append, List.prod_append, ih,
+          List.map_cons, List.reverse_cons, List.prod_append, hw, one_mul, List.map_cons,
+          List.reverse_cons, List.prod_append]
+    exact hL P.order
+  · push Not at hs
+    obtain ⟨w, hw⟩ := hs
+    refine List.prod_eq_zero (List.mem_reverse.2 (List.mem_map.2
+      ⟨.inr w, (P.padAfter W own wq key).mem_order _, ?_⟩))
+    simp [hw, instrMat, Op.instr]
+
 /-- **The record law of the padded fragment**: a record has probability `0` unless every wait
 records `0`, and otherwise the probability of its part on the locations of the fragment. -/
 theorem recLaw_padAfter (s : P.Loc ⊕ W → F2) :
     (P.padAfter W own wq key).recLaw s =
       if ∀ w, s (.inr w) = 0 then P.recLaw fun l => s (.inl l) else 0 := by
-  have hop : (P.padAfter W own wq key).locOp s =
-      if ∀ w, s (.inr w) = 0 then P.locOp fun l => s (.inl l) else 0 := by
-    split_ifs with hs
-    · have key : ∀ L : List P.Loc,
-          ((L.flatMap fun l => .inl l :: (P.waitsOf W own key l).map .inr).map fun x =>
-            instrMat ((P.padAfter W own wq key).op x).instr (s x)).reverse.prod =
-          (L.map fun l => instrMat (P.op l).instr (s (.inl l))).reverse.prod := by
-        intro L
-        induction L with
-        | nil => rfl
-        | cons l L ih =>
-          have hw : (((P.waitsOf W own key l).map Sum.inr).map fun x =>
-              instrMat ((P.padAfter W own wq key).op x).instr (s x)).reverse.prod = 1 := by
-            refine List.prod_eq_one fun x hx => ?_
-            obtain ⟨_, hy, rfl⟩ := List.mem_map.1 (List.mem_reverse.1 hx)
-            obtain ⟨w, -, rfl⟩ := List.mem_map.1 hy
-            simp [hs w, instrMat, Op.instr, CliffordGate.toMatrix]
-          rw [List.flatMap_cons, List.map_append, List.reverse_append, List.prod_append, ih,
-            List.map_cons, List.reverse_cons, List.prod_append, hw, one_mul, List.map_cons,
-            List.reverse_cons, List.prod_append]
-      exact key P.order
-    · push Not at hs
-      obtain ⟨w, hw⟩ := hs
-      refine List.prod_eq_zero (List.mem_reverse.2 (List.mem_map.2
-        ⟨.inr w, (P.padAfter W own wq key).mem_order _, ?_⟩))
-      simp [hw, instrMat, Op.instr]
-  rw [recLaw_eq_nsq, hop]
+  rw [recLaw_eq_nsq, locOp_padAfter]
   split_ifs
   · exact (P.recLaw_eq_nsq _).symm
   · simp
+
+/-- **A record of the padded fragment of positive probability** (`Frag.recLaw_padAfter`): its
+part on the locations of the fragment has positive probability, and every wait records `0`. -/
+theorem recLaw_padAfter_ne_zero {s : P.Loc ⊕ W → F2}
+    (hs : (P.padAfter W own wq key).recLaw s ≠ 0) :
+    P.recLaw (s ∘ Sum.inl) ≠ 0 ∧ ∀ w, s (.inr w) = 0 := by
+  rw [recLaw_padAfter] at hs
+  split_ifs at hs with h
+  · exact ⟨hs, h⟩
+  · exact absurd rfl hs
 
 end PadAfter
 

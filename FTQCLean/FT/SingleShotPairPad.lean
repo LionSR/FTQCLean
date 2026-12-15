@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotTowerLawRefine
-import FTQCLean.FT.Tower.PadWaits
+import FTQCLean.FT.Tower.PadSound
 import FTQCLean.FT.Tower.PadWaitsNoise
 import FTQCLean.FT.Noise.FaultSetBound
 
@@ -46,8 +46,6 @@ considered here.
 
 ## Main statements
 
-* `FTQCLean.Tower.Frag.card_fibre_absorb`: the fibre of `Sum.elim id own` over a location has one
-  point more than the number of its waits.
 * `FTQCLean.Tower.PairTower.Quality.pad`: the quality of the padded tower, with threshold
   `θ / k`, constant `c k` and failure bound `φ (k p)`.
 * `FTQCLean.Tower.PairTower.Delivers.pad`: delivered outputs of the padded tower, for owners
@@ -94,41 +92,20 @@ end CircuitMemory.UnencodeGadget
 
 namespace FTQCLean.Tower
 
-namespace Frag
-
-/-- **The fibres of the absorbing map**: the locations of the padded fragment absorbed into the
-location `l` are `l` itself and its waits. -/
-theorem card_fibre_absorb {Q : Type} (P : Frag Q) {W : Type} [Fintype W]
-    (own : W → P.Loc) (l : P.Loc) :
-    #{b | Sum.elim id own b = l} = #{w | own w = l} + 1 := by
-  have e : (univ.filter fun b => Sum.elim id own b = l) =
-      ({l} : Finset P.Loc).disjSum (univ.filter fun w => own w = l) := by
-    ext b
-    classical
-    rcases b with b | b <;> simp
-  rw [e, card_disjSum, card_singleton, add_comm]
-
-end Frag
-
 namespace PairTower
 
 variable {Out P : Type} [Fintype P] [DecidableEq P]
 
 /-- **A tower padded with waits after their owners** (Gottesman `arXiv:1310.2984v3`, l.95: a
 wait is a location): the circuit with the wait `w` on the qubit `wq w` inserted directly after its
-owner `own w`, the waits of one owner in nondecreasing order of `key` (`Frag.padAfter`), and the
+owner `own w`, the waits of one owner in nondecreasing order of `key` (`OutCirc.pad`), and the
 classical output of the original locations; the frame reads the record of the original
 locations, the unencoding gadget is pulled back along the map
 `Sum.elim id own` that sends a wait to its owner, and the residual is the residual of the faults
 absorbed into the owners (`Frag.absorb`) at the record of the original locations. -/
 noncomputable abbrev pad (Z : PairTower Out P) (W : Type) [Fintype W] [DecidableEq W]
     (own : W → Z.out.circ.Loc) (wq : W → Z.out.circ.Q) (key : W → ℕ) : PairTower Out P where
-  out :=
-    { circ :=
-        { Q := Z.out.circ.Q
-          frag := Z.out.circ.frag.padAfter W own wq key
-          post := fun s => Z.out.circ.post (s ∘ Sum.inl) }
-      out := Z.out.out }
+  out := Z.out.pad W own wq key
   fr s := Z.fr (s ∘ Sum.inl)
   gadget := Z.gadget.pull (Sum.elim id own)
   res F' s := Z.res (Z.out.circ.frag.absorb W own F') (s ∘ Sum.inl)
@@ -161,12 +138,8 @@ theorem Quality.pad {Sp : Submodule F2 ((P ⊕ P) ⊕ (P ⊕ P) → F2)}
     (Frag.card_fibre_absorb _ own l).trans_le (hk l)
   have hkp : ∀ {p : ℝ}, 0 ≤ p → p ≤ θ / k → 0 ≤ k * p ∧ k * p ≤ θ := pad_rate hk0
   refine ⟨fun Φ' F' hF' hf s hs => ?_, fun o p hp hpθ => ?_, fun hμ hp hpθ hΦ => ?_⟩
-  · have hs' : Z.out.circ.frag.recLaw (s ∘ Sum.inl) ≠ 0 := by
-      have e := Z.out.circ.frag.recLaw_padAfter W own wq key s
-      split_ifs at e
-      · exact e ▸ hs
-      · exact absurd e hs
-    have := h.sound _ _ (Z.out.circ.frag.adm_absorb W own wq hq hF') hf _ hs'
+  · have := h.sound _ _ (Z.out.circ.frag.adm_absorb W own wq hq hF') hf _
+      (Z.out.circ.frag.recLaw_padAfter_ne_zero W own wq key hs).1
     rwa [← UnencodeGadget.region_pull] at this
   · refine (BadFamily.enumerator_pull_le _ _ hfib hp).trans ?_
     refine (h.enumerator_bad_le o (hkp hp hpθ).1 (hkp hp hpθ).2).trans_eq ?_
