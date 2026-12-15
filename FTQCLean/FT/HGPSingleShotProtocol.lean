@@ -755,10 +755,10 @@ variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
 /-- **The protocol at the parameters of the family**: on `B` blocks of `hgp H_m H_m` with `N`
 qubits each, towers of level `towerLevel βt W` measured against the tower budget
 `L = towerBudget eT N βt W` of exponent `eT`, and protocol steps of `telePeriod (2 L) (s S₀ + 2)`
-rounds, long enough for two towers of `L` locations to run one after the other in one step (the
-two candidate towers of a slot of a Clifford+T circuit; Gottesman `arXiv:1310.2984v3`, lines 597
-and 655 of the source), with gates on the blocks `tele`, corrections `Γ`, links `link`,
-preparations `prep` and initial pairs on the blocks `i₁`, `i₂`. -/
+rounds, at least `2 L` time steps (`SingleShotSpace.le_telePeriod_mul`; the two candidate towers
+of a slot of a Clifford+T circuit run in parallel, in the same window of a step; Gottesman
+`arXiv:1310.2984v3`, lines 597 and 655 of the source), with gates on the blocks `tele`, corrections
+`Γ`, links `link`, preparations `prep` and initial pairs on the blocks `i₁`, `i₂`. -/
 def protocolIn (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s) (S₀ βt eT W m B Nt Ni : ℕ)
     (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
     (hlink : ∀ k e, link k = some e → e.1 ≠ e.2)

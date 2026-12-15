@@ -20,7 +20,8 @@ theorems, a circuit of `n` steps on `k` qubits runs in at most
 `C (16 n + Np + 3) (⌊log₂ k⌋ + 1) ^ pairBudgetExp` time steps on at most
 `C' k (16 n + Np + 3) (⌊log₂ k⌋ + 1) ^ pairBudgetExp` locations, `n` the number of steps of the
 circuit compiled with the Hadamard gates of its `|+⟩` preparations and `X` read-outs, at most
-`|C| + 2 k` for a circuit `C`. Per step of the circuit the time is polylogarithmic in `k` and the
+`|C| + 2 k` for a circuit `C`. For the protocols with towers of encoded `T` pairs the exponent is
+`pairBudgetExp + 1`. Per step of the circuit the time is polylogarithmic in `k` and the
 number of locations is `k` times a polylogarithm: every one of the `B` blocks, holding together at
 most `η k / R` physical qubits, has its syndrome extracted in every round, and every data qubit has
 a location, a wait included, at every time step (`SingleShotSpace.EngineLoc`,
@@ -41,7 +42,7 @@ a location, a wait included, at every time step (`SingleShotSpace.EngineLoc`,
   Clifford+T circuits on `k` qubits, by gate teleportation with magic pairs and correction pairs
   prepared by towers, for the protocol and for the protocol of every branch, with the locations
   of the menu of towers, both candidate towers of every gate slot and the towers `magicPT`
-  included, at most `C' k (16 n + Np + 3) (⌊log₂ k⌋ + 1) ^ pairBudgetExp`.
+  included, at most `C' k (16 n + Np + 3) (⌊log₂ k⌋ + 1) ^ (pairBudgetExp + 1)`.
 
 The source charges every logical location, waits included (line 95), with
 `O(s T(n_i) n_i + n_i polylog(n_i f(k) / ε))` locations for blocks of `n_i < 2 k ^ α'` qubits
@@ -176,14 +177,14 @@ every Clifford+T circuit `Ct` on `k` qubits with `16 (|Ct| + 2 k) + 2 + Np ≤ k
 `Pr` of the compiled circuit `Cc`, `ctBases inp bas Ct` moved along `e`, of `|Cc| ≤ |Ct| + 2 k`
 steps, and the protocol of every branch `c` of the correction bits each satisfy the guarantees
 `CSSProtocol.Guarantee` of that theorem, have horizon at most
-`(16 |Cc| + Np + 3) C (⌊log₂ k⌋ + 1) ^ pairBudgetExp` and have at most
-`(16 |Cc| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ pairBudgetExp` counted locations, each with a Steane tower
-at every slot; the menu actually run, with both candidate towers at every gate slot and the tower
-`magicPT` of an encoded `T` pair at the gate slot of every `T` pair, has the resource bounds
-`CSSProtocol.MenuGuarantee` of that theorem (every tower at most `C (⌊log₂ k⌋ + 1) ^ pairBudgetExp`
-qubits plus locations), and its noise lives on at most
-`(16 |Cc| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ pairBudgetExp` locations. No clock for the menu is given:
-the time and width bounds are those of `Pr`. The scope restrictions of the module docstring
+`(16 |Cc| + Np + 3) C (⌊log₂ k⌋ + 1) ^ (pairBudgetExp + 1)` and have at most
+`(16 |Cc| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ (pairBudgetExp + 1)` counted locations, each with a Steane
+tower at every slot; the menu actually run, with both candidate towers at every gate slot and the
+tower `magicPT` of an encoded `T` pair at the gate slot of every `T` pair, has the resource bounds
+`CSSProtocol.MenuGuarantee` of that theorem (every tower at most
+`C (⌊log₂ k⌋ + 1) ^ (pairBudgetExp + 1)` qubits plus locations), and its noise lives on at most
+`(16 |Cc| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ (pairBudgetExp + 1)` locations. No clock for the menu is
+given: the time and width bounds are those of `Pr`. The scope restrictions of the module docstring
 apply. -/
 theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard_overhead
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
@@ -196,25 +197,26 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard_overhead
           (inp bas : Fin 1 × Fin k → Bool) (Ct : List (CTStep 1 (Fin k))),
           16 * (Ct.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
-          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp hB
-            (fun _ _ => false) Cc
+          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt (pairBudgetExp + 1) W m B hNp
+            hB (fun _ _ => false) Cc
           let alt := F.ttAlt m (by omega) Cc
           let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Cc Np)
           (∀ P ∈ insert Pr
-            (Set.range (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp
+            (Set.range
+              (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt (pairBudgetExp + 1) W m B hNp
               hB (fun _ _ => false) Cc)),
-            P.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
-              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp) (2 * D)
+            P.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ (pairBudgetExp + 1))
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ (pairBudgetExp + 1)) (2 * D)
               (2 * (D + D + D - 1) + 2) pT ε ∧
-            P.horizon ≤ (16 * Cc.length + Np + 3) * (C * (Nat.log 2 k + 1) ^ pairBudgetExp) ∧
+            P.horizon ≤ (16 * Cc.length + Np + 3) * (C * (Nat.log 2 k + 1) ^ (pairBudgetExp + 1)) ∧
             (Fintype.card P.Loc : ℝ) ≤
               ((16 * Cc.length + Np + 3 : ℕ) : ℝ) *
-                (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)) ∧
-          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
-            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp) ∧
+                (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ (pairBudgetExp + 1))) ∧
+          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ (pairBudgetExp + 1))
+            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ (pairBudgetExp + 1)) ∧
           (Fintype.card (Pr.MenuLoc alt Zt) : ℝ) ≤
             ((16 * Cc.length + Np + 3 : ℕ) : ℝ) *
-              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp) := by
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ (pairBudgetExp + 1)) := by
   refine exists_exactCard_mono
     (F.exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard hη) ?_
   intro s hs pT βt ε C C' k W m B Np hNp hB h3 e inp bas Ct hbud

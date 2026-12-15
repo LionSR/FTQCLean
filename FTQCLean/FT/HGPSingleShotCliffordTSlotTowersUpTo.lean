@@ -259,7 +259,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo (F : SingleShotCS
           (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Ct.length + 2 + Np ≤ W ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B hNp hB inp Ct
+          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt (eT + 1) W m B hNp hB inp Ct
           let alt := F.ttAlt m (by omega) Ct
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ k, (alt k).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -267,20 +267,21 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo (F : SingleShotCS
             x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB (ttPairs (by omega) Ct))
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (ttPairs (by omega) Ct).length) x.2 = 1) ∧
-          Pr.Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ eT)
-            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
+          Pr.Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ (eT + 1))
+            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ (eT + 1)) (2 * D) (2 * (D + D + D - 1) + 2) pT
+              ε ∧
           (∀ c : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B hNp hB inp Ct
+            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt (eT + 1) W m B hNp hB inp Ct
               c).Guarantee
-              (η / R * W) (C * (Nat.log 2 W + 1) ^ eT)
-              (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT) (2 * D) (2 * (D + D + D - 1) + 2) pT
+              (η / R * W) (C * (Nat.log 2 W + 1) ^ (eT + 1))
+              (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ (eT + 1)) (2 * D) (2 * (D + D + D - 1) + 2) pT
               ε) ∧
           (∀ ZT : cssLogPiv (hgpEngineCode (F.H m)) → PairTower Unit (Qb (κ m) (ι m)),
             (∀ q, Fintype.card (ZT q).out.circ.Q + Fintype.card (ZT q).out.circ.Loc ≤
               towerBudget eT (Fintype.card (Qb (κ m) (ι m))) βt W) →
             (∀ q, (ZT q).sched.depth ≤ towerBudget eT (Fintype.card (Qb (κ m) (ι m))) βt W) →
             Pr.MenuGuarantee alt (Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np))
-              (C * (Nat.log 2 W + 1) ^ eT) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT) ∧
+              (C * (Nat.log 2 W + 1) ^ (eT + 1)) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ (eT + 1)) ∧
             ∀ D', ((Pr.menuTimeline alt (Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np))).width D' :
               ℝ) ≤ η / R * W) ∧
           ∀ (ZT : cssLogPiv (hgpEngineCode (F.H m)) → PairTower Unit (Qb (κ m) (ι m)))

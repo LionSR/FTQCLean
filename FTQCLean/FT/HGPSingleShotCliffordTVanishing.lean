@@ -59,9 +59,16 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
 * inside a rectangle of a Steane tower the schedule is sequential, and the circuit at level `0`
   has one gate per time step;
 * a qubit of a tower that is not an output qubit is discarded at its last location;
-* the output qubits of a tower have no locations between the end of the schedule of the tower and
-  the use of its output;
-* both candidate towers of every gate slot run;
+* the two candidate towers of a gate slot both run, in parallel, in the same window of the clock,
+  and every tower ends at the first time step of the step of the protocol that injects its pair;
+* an output qubit of a tower and the qubit of its receiving block are identified by a convention
+  of the clock, with no location for the transfer; the faults of the pair act at the data
+  location of index `0` at offset `2` of the injection round, and the faults of the read-out
+  (offset `0`) and of the gate step (offset `1`) of that round act on the receiving block;
+* the receiving blocks are counted in the space bound also while they are free;
+* the time step of the protocol is the teleportation period of a tower of length `2 L`, and the
+  towers fit the budget of the exponent `e` while the protocol runs at the exponent `e + 1`;
+* the schedules of the towers are part of the data of the construction;
 * faults are Pauli faults;
 * the adversary's law of the faults of the towers does not read the records of the towers;
 * the restrictions of `exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo` and of the
@@ -100,16 +107,23 @@ In words: there are `s`, a threshold `pT > 0` and, for every `βt` and every `ε
 `C, C', K₀, W₀` such that for every `W ≥ W₀` there are a member `m` of the family and a number `B`
 of blocks with the size bounds of `exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo`, and
 for every logical Clifford+T circuit `Ct` on `2 Np` blocks within the budget
-`16 |Ct| + 2 + Np ≤ W ^ βt`, the protocol `Pr` with towers of exponent `slotBudgetExp` satisfies
+`16 |Ct| + 2 + Np ≤ W ^ βt`, the protocol `Pr` at the exponent `slotBudgetExp + 1`, whose towers
+fit the budget of the exponent `slotBudgetExp`, satisfies
 
 * the structural properties and the guarantees `Guarantee` of the protocol and of its branches,
   at `ε`;
 * the resource bounds `MenuGuarantee` of the towers of the menu, whose slots with a `T` qubit
   carry the slot towers `slotMagicPT` at the level `r = towerLevel βt W` with the concatenated
-  15-bit code at the same level;
+  15-bit code at the same level; the two candidate towers of a gate slot run in parallel, in the
+  same window of the clock, and every tower ends at the first time step of the step that injects
+  its pair (`MenuGuarantee.tower_end`);
 * every tower of the menu has a schedule that is wait complete for its output qubits: every qubit
   of the tower has a location at every time step between two of its locations, and every output
   qubit at every time step after its first location until the end of the schedule (line 95);
+* in the clock of the menu, every output qubit of a tower has a location at every time step after
+  one of its locations until the first time step of the step that injects its pair
+  (`MenuGuarantee.out_located`); from then on the pair belongs to the receiving block, by the
+  convention of the clock above;
 * at every time step of the clock of the menu, the slot towers included, at most `η W / R`
   qubits are alive (Theorem 1, line 150; eq. (totalqubits), line 627);
 * at every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit, every local
@@ -141,8 +155,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure (F : SingleShotCSSFam
           (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Ct.length + 2 + Np ≤ W ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt slotBudgetExp W m B hNp hB
-            inp Ct
+          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt (slotBudgetExp + 1) W m B hNp
+            hB inp Ct
           let alt := F.ttAlt m (by omega) Ct
           let ZT := fun q => slotMagicPT (hgpEngineCode (F.H m)) q
             (rm15Slot.pow (towerLevel βt W)) (towerLevel βt W)
@@ -155,19 +169,25 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure (F : SingleShotCSSFam
             x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB (ttPairs (by omega) Ct))
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (ttPairs (by omega) Ct).length) x.2 = 1) ∧
-          Pr.Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ slotBudgetExp)
-            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ slotBudgetExp) (2 * D)
+          Pr.Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ (slotBudgetExp + 1))
+            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ (slotBudgetExp + 1)) (2 * D)
             (2 * (D + D + D - 1) + 2) pT ε ∧
           (∀ c : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt slotBudgetExp W m B hNp hB inp Ct
-              c).Guarantee
-              (η / R * W) (C * (Nat.log 2 W + 1) ^ slotBudgetExp)
-              (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ slotBudgetExp) (2 * D)
+            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt (slotBudgetExp + 1) W m B hNp hB
+              inp Ct c).Guarantee
+              (η / R * W) (C * (Nat.log 2 W + 1) ^ (slotBudgetExp + 1))
+              (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ (slotBudgetExp + 1)) (2 * D)
               (2 * (D + D + D - 1) + 2) pT ε) ∧
-          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 W + 1) ^ slotBudgetExp)
-            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ slotBudgetExp) ∧
+          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 W + 1) ^ (slotBudgetExp + 1))
+            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ (slotBudgetExp + 1)) ∧
           (∀ t, (Pr.menuPT alt Zt t).sched.IsWaitComplete
             (univ.map (Pr.menuPT alt Zt t).out.out)) ∧
+          (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
+            (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
+            ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
+            u < ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
+            ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
+              (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * W) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
@@ -226,12 +246,14 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure (F : SingleShotCSSFam
   have hεε : ε / 2 ≤ ε := half_le_self hε.le
   have hMZ := hM ZT (fun q => card_slotMagicPT_rm15_le _ q βt W le_rfl)
     fun q => depth_slotMagicPT_rm15_le _ q βt W le_rfl
+  have hwc := Pr.isWaitComplete_menuPT alt Zt
+    (Pr.isWaitComplete_tSlotPT ZT (fun q => isWaitComplete_slotMagicPT _ q _ _) _)
   refine ⟨h1, h2, h3, h4, h5, (h6.of_le hle).mono_eps hεε,
-    fun c => ((h7 c).of_le hle).mono_eps hεε, hMZ.1,
-    Pr.isWaitComplete_menuPT alt Zt
-      (Pr.isWaitComplete_tSlotPT ZT (fun q => isWaitComplete_slotMagicPT _ q _ _) _), hMZ.2,
+    fun c => ((h7 c).of_le hle).mono_eps hεε, hMZ.1, hwc,
+    fun t o l₀ hl₀ u h₁ h₂ => CSSProtocol.MenuGuarantee.out_located Pr hMZ.1 hwc t o l₀ hl₀ h₁ h₂,
+    hMZ.2,
     fun p hp d w hw κN hκ0 hκ1 hκT => ?_⟩
-  clear hMZ
+  clear hMZ hwc
   have hBd : 0 < 2 * Np := by omega
   -- the rate is nonnegative: a read-out location of the first block
   have hQ : 0 < Fintype.card (Qb (κ m) (ι m)) := by

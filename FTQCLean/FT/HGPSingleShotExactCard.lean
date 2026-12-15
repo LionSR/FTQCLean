@@ -461,11 +461,12 @@ the towers `magicPT` of the encoded `T` pairs at the gate slots of its `T` pairs
   for its physical circuit, and its read-out points are at the end on blocks occupied once;
 * together with the protocol `ctBranchProtocol c` of every branch `c` of the correction bits,
   satisfies the guarantees `CSSProtocol.Guarantee`, the tower bound included, with width at most
-  `η k / R`, horizon constant `C (⌊log₂ k⌋ + 1) ^ pairBudgetExp` and location constant
-  `C' k (⌊log₂ k⌋ + 1) ^ pairBudgetExp`;
+  `η k / R`, horizon constant `C (⌊log₂ k⌋ + 1) ^ (pairBudgetExp + 1)` and location constant
+  `C' k (⌊log₂ k⌋ + 1) ^ (pairBudgetExp + 1)`;
 * its menu has the resource bounds `CSSProtocol.MenuGuarantee` with the same constants: every
-  tower of the menu has at most `C (⌊log₂ k⌋ + 1) ^ pairBudgetExp` qubits plus locations, and the
-  locations of the menu noise number at most `(Np + Nt + 1) C' k (⌊log₂ k⌋ + 1) ^ pairBudgetExp`;
+  tower of the menu has at most `C (⌊log₂ k⌋ + 1) ^ (pairBudgetExp + 1)` qubits plus locations, and
+  the locations of the menu noise number at most
+  `(Np + Nt + 1) C' k (⌊log₂ k⌋ + 1) ^ (pairBudgetExp + 1)`;
 * at every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit that reads every
   data block in the `Z` basis, every fault-set law `w` on the locations of the menu noise, local
   stochastic of rate `p`, and every adversary's kernel `κP`: the law `physAdaptLawM` with adaptively
@@ -491,8 +492,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
           (inp bas : Fin 1 × Fin k → Bool) (Ct : List (CTStep 1 (Fin k))),
           16 * (Ct.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
-          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp hB
-            (fun _ _ => false) Cc
+          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt (pairBudgetExp + 1) W m B hNp
+            hB (fun _ _ => false) Cc
           let alt := F.ttAlt m (by omega) Cc
           let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Cc Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
@@ -502,18 +503,18 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
               (ttPairs (by omega) Cc))
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (ttPairs (by omega) Cc).length) x.2 = 1) ∧
-          Pr.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
-            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp) (2 * D) (2 * (D + D + D - 1) + 2)
-              pT ε ∧
+          Pr.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ (pairBudgetExp + 1))
+            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ (pairBudgetExp + 1)) (2 * D)
+              (2 * (D + D + D - 1) + 2) pT ε ∧
           (∀ c : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp hB
+            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt (pairBudgetExp + 1) W m B hNp hB
               (fun _ _ => false) Cc c).Guarantee
-              (η / R * k) (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
-              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp) (2 * D)
+              (η / R * k) (C * (Nat.log 2 k + 1) ^ (pairBudgetExp + 1))
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ (pairBudgetExp + 1)) (2 * D)
                 (2 * (D + D + D - 1) + 2) pT
               ε) ∧
-          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
-            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp) ∧
+          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ (pairBudgetExp + 1))
+            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ (pairBudgetExp + 1)) ∧
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset (Pr.MenuLoc alt Zt) → ℝ, IsLocalStochastic w (fun _ => p) →

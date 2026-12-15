@@ -125,7 +125,7 @@ theorem MenuGuarantee.mono_log {alt : Fin Nt → PairPrep H}
       _ = C * 2 ^ e * (Nat.log 2 k + 1) ^ e := by rw [mul_pow]; ring
   refine ⟨fun t => (h.card_tower_le t).trans hCk, h.card_loc_le.trans ?_,
     fun D' => (h.width_le D').trans (Nat.add_le_add_left hCk _), h.serves, h.death_le,
-    h.death_tower_lt⟩
+    h.death_tower_lt, h.tower_end, h.data_located⟩
   · have hpos : (0 : ℝ) < W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ e := by
       have : (0 : ℝ) < W := by exact_mod_cast hW0
       positivity
@@ -341,10 +341,10 @@ blocks with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the number of `T` gates)
 `Pr = ctTeleProtocol` of `Ct` and the alternate preparations `alt = ttAlt` of its gate slots have
 the structural properties of the parent theorem, `Pr` and the protocol `ctBranchProtocol c` of every
 branch `c` of the correction bits satisfy the guarantees, tower bound included, with width
-`η k / R`, horizon constant `C (⌊log₂ k⌋ + 1) ^ pairBudgetExp` and location constant
-`C' k (⌊log₂ k⌋ + 1) ^ pairBudgetExp`, the menu with the towers `magicPT` at the `T` pairs has the
-resource bounds `MenuGuarantee` with the same constants, and at every rate `p ≤ pT`, for every
-fault-set law `w` on the locations of the menu noise, local stochastic of rate `p`, and every
+`η k / R`, horizon constant `C (⌊log₂ k⌋ + 1) ^ (pairBudgetExp + 1)` and location constant
+`C' k (⌊log₂ k⌋ + 1) ^ (pairBudgetExp + 1)`, the menu with the towers `magicPT` at the `T` pairs
+has the resource bounds `MenuGuarantee` with the same constants, and at every rate `p ≤ pT`, for
+every fault-set law `w` on the locations of the menu noise, local stochastic of rate `p`, and every
 adversary's kernel `κP`, the law `physAdaptLawM` with adaptively chosen branches, pushed to the
 final read-outs of the data blocks, is within
 `ε + n_T ((m + 1) (m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the
@@ -362,8 +362,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
         ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Ct.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp hB
-            inp Ct
+          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt (pairBudgetExp + 1) W m B hNp
+            hB inp Ct
           let alt := F.ttAlt m (by omega) Ct
           let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Ct Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
@@ -372,18 +372,18 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
             x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB (ttPairs (by omega) Ct))
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (ttPairs (by omega) Ct).length) x.2 = 1) ∧
-          Pr.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
-            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp) (2 * D) (2 * (D + D + D - 1) + 2)
-              pT ε ∧
+          Pr.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ (pairBudgetExp + 1))
+            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ (pairBudgetExp + 1)) (2 * D)
+            (2 * (D + D + D - 1) + 2) pT ε ∧
           (∀ c : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp hB inp Ct
-              c).Guarantee
-              (η / R * k) (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
-              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp) (2 * D)
+            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt (pairBudgetExp + 1) W m B hNp hB
+              inp Ct c).Guarantee
+              (η / R * k) (C * (Nat.log 2 k + 1) ^ (pairBudgetExp + 1))
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ (pairBudgetExp + 1)) (2 * D)
                 (2 * (D + D + D - 1) + 2) pT
               ε) ∧
-          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
-            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp) ∧
+          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ (pairBudgetExp + 1))
+            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ (pairBudgetExp + 1)) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
@@ -412,7 +412,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
                   (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2) : ℕ) : ℝ) *
                   (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
                 ((steaneBadConst + 4 : ℕ) : ℝ) * p) := by
-  refine exists_card_of_blocks (e := pairBudgetExp) hη F.rate_pos
+  refine exists_card_of_blocks (e := pairBudgetExp + 1) hη F.rate_pos
     (n := fun m => (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical)
     (N := fun m => Fintype.card (Qb (κ m) (ι m))) (fun m => Nat.sub_le _ _)
     (fun m => (F.card_cssLogPiv_eq m).ge)
