@@ -76,7 +76,7 @@ pivot carries a `Z` input error to `X`. So the Steane tower of a CSS state is so
   modulo `cssPhase V`.
 -/
 
-open Finset Matrix CircuitMemory SingleShotBlocks.BlockCSS
+open Finset Matrix CircuitMemory SingleShotBlocks.BlockCSS SmallSetFlip
 
 namespace FTQCLean.Tower
 
@@ -170,9 +170,6 @@ variable {S : Type} [Fintype S] [DecidableEq S]
 /-- A qubit of the tail, as the qubit of a one-qubit operation. -/
 def tailQubit (q : S ⊕ Unit) : Fin 1 ↪ S ⊕ Unit := ⟨fun _ => q, fun a b _ => Subsingleton.elim a b⟩
 
-omit [Fintype S] [DecidableEq S] in
-@[simp] theorem tailQubit_apply (q : S ⊕ Unit) (i : Fin 1) : tailQubit q i = q := rfl
-
 /-- The operations of the tail on the slots and one new qubit: a wait on the slot `j` at the
 location `inl j`; the preparation of `|+⟩` and the measurement of `Z` on the new qubit at the
 locations `inr 0` and `inr 1`. -/
@@ -228,8 +225,40 @@ theorem locOp_tailFrag (s₂ : S ⊕ Fin 2 → F2) :
   rw [Frag.locOp, hord, List.map_append, List.reverse_append, List.prod_append, hw]
   simp only [List.map_cons, List.map_nil, List.reverse_cons, List.reverse_nil, List.nil_append,
     List.cons_append, List.prod_cons, List.prod_nil, mul_one]
-  simp only [tailOp, Op.instr, instrMat, tailQubit_apply, CliffordGate.toMatrix]
-  by_cases h1 : ∀ j, s₂ (Sum.inl j) = 0 <;> by_cases h0 : s₂ (Sum.inr 0) = 0 <;> simp [h1, h0]
+  simp only [tailOp, Op.instr, instrMat, CliffordGate.toMatrix]
+  by_cases h1 : ∀ j, s₂ (Sum.inl j) = 0
+  · by_cases h0 : s₂ (Sum.inr 0) = 0
+    · simp [h1, h0]
+      rfl
+    · simp [h1, h0]
+  · simp [h1]
+
+open Noiseless in
+/-- **The record law of a fragment followed by the tail**: a record has probability `0` unless
+every wait and the preparation of the placeholder record `0`; otherwise it has probability `1/2`
+times that of its part in the first fragment, whatever the outcome of the placeholder. -/
+theorem Frag.recLaw_glue_tailFrag {Q₁ : Type} [Fintype Q₁] [DecidableEq Q₁] (P₁ : Frag Q₁)
+    (ι₁ : S ↪ Q₁) (s₁ : P₁.Loc → F2) (s₂ : S ⊕ Fin 2 → F2) :
+    (P₁.glue (tailFrag S) ι₁ Function.Embedding.inl).recLaw (Sum.elim s₁ s₂) =
+      (if (∀ j, s₂ (Sum.inl j) = 0) ∧ s₂ (Sum.inr 0) = 0 then 2⁻¹ else 0) * P₁.recLaw s₁ := by
+  have hm : Frag.glueMap ι₁ (Function.Embedding.inl : S ↪ S ⊕ Unit) (Sum.inr ()) =
+      Sum.inr (Sum.inr ()) :=
+    Frag.glueFun_of_notMem _ _ fun _ => Sum.inl_ne_inr
+  have hP : ManyBody.placeAlong (X := fun _ : Q₁ ⊕ (S ⊕ Unit) => F2)
+      (Frag.glueMap ι₁ Function.Embedding.inl) ((tailFrag S).locOp s₂) =
+        if (∀ j, s₂ (Sum.inl j) = 0) ∧ s₂ (Sum.inr 0) = 0 then
+          Pauli.measProj (Pauli.Z (Sum.inr (Sum.inr ()) : Q₁ ⊕ (S ⊕ Unit))) (s₂ (Sum.inr 1)) *
+            Clifford.hadamard (Sum.inr (Sum.inr ()) : Q₁ ⊕ (S ⊕ Unit))
+        else 0 := by
+    rw [locOp_tailFrag, apply_ite (ManyBody.placeAlong _), ManyBody.placeAlong_zero,
+      ManyBody.placeAlong_mul, Op.placeAlong_measProj _ _ _ (Op.placeAlong_toMatrix_Z _ _)]
+    simp only [Clifford.hadamard, Qubit.onSite, Op.placeAlong_placeAt, hm]
+  rw [Frag.recLaw_eq_nsq, Frag.locOp_glue, ← mulVec_mulVec, placeAlong_inl_mulVec_vac]
+  simp only [Sum.elim_inl, Sum.elim_inr]
+  rw [hP, Frag.recLaw_eq_nsq]
+  split_ifs
+  · rw [← mulVec_mulVec, nsq_measProj_hadamard_zeroExt]
+  · rw [zero_mulVec, nsq_zero, zero_mul]
 
 end Tail
 
@@ -314,7 +343,6 @@ theorem flip_slotTail_prep (F : (slotTail X').circ.Loc → Symp (slotTail X').ci
     ((Frag.flipIn_eq _ _ _ _).trans (Op.bit_of_not_isMeas ?_ _))
   exact fun h => h
 
-open Noiseless in
 /-- **The record law of the composite**: a record of the composite has probability `0` unless
 every wait and the preparation of the placeholder record `0`; otherwise it has probability `1/2`
 times that of its part in `X'`. The placeholder bit is uniform and independent of the record of
@@ -322,30 +350,8 @@ times that of its part in `X'`. The placeholder bit is uniform and independent o
 theorem recLaw_slotTail (s₁ : X'.circ.Loc → F2) (s₂ : S ⊕ Fin 2 → F2) :
     (slotTail X').circ.frag.recLaw (Sum.elim s₁ s₂) =
       (if (∀ j, s₂ (Sum.inl j) = 0) ∧ s₂ (Sum.inr 0) = 0 then 2⁻¹ else 0) *
-        X'.circ.frag.recLaw s₁ := by
-  have hm : Frag.glueMap (slotIn X') (Function.Embedding.inl : S ↪ S ⊕ Unit) (Sum.inr ()) =
-      Sum.inr (Sum.inr ()) :=
-    Frag.glueFun_of_notMem _ _ fun i => Sum.inl_ne_inr
-  have hP : ManyBody.placeAlong (X := fun _ : X'.circ.Q ⊕ (S ⊕ Unit) => F2)
-      (Frag.glueMap (slotIn X') Function.Embedding.inl) ((tailFrag S).locOp s₂) =
-        if (∀ j, s₂ (Sum.inl j) = 0) ∧ s₂ (Sum.inr 0) = 0 then
-          Pauli.measProj (Pauli.Z (Sum.inr (Sum.inr ()) : X'.circ.Q ⊕ (S ⊕ Unit)))
-              (s₂ (Sum.inr 1)) *
-            Clifford.hadamard (Sum.inr (Sum.inr ()) : X'.circ.Q ⊕ (S ⊕ Unit))
-        else 0 := by
-    rw [locOp_tailFrag, apply_ite (ManyBody.placeAlong _), ManyBody.placeAlong_zero,
-      ManyBody.placeAlong_mul, Op.placeAlong_measProj _ _ _ (Op.placeAlong_toMatrix_Z _ _)]
-    simp only [Clifford.hadamard, Qubit.onSite, Op.placeAlong_placeAt, hm]
-  have hL : (slotTail X').circ.frag.locOp (Sum.elim s₁ s₂) =
-      ManyBody.placeAlong (X := fun _ : X'.circ.Q ⊕ (S ⊕ Unit) => F2)
-          (Frag.glueMap (slotIn X') Function.Embedding.inl) ((tailFrag S).locOp s₂) *
-        ManyBody.placeAlong (X := fun _ : X'.circ.Q ⊕ (S ⊕ Unit) => F2) Function.Embedding.inl
-          (X'.circ.frag.locOp s₁) :=
-    Frag.locOp_glue _ _ _ _ _
-  rw [Frag.recLaw_eq_nsq, hL, ← mulVec_mulVec, placeAlong_inl_mulVec_vac, hP]
-  split_ifs
-  · rw [← mulVec_mulVec, nsq_measProj_hadamard_zeroExt, Frag.recLaw_eq_nsq]
-  · rw [zero_mulVec, nsq_zero, zero_mul]
+        X'.circ.frag.recLaw s₁ :=
+  Frag.recLaw_glue_tailFrag X'.circ.frag (slotIn X') s₁ s₂
 
 /-! ### The gadget of the slots and the failure event -/
 
@@ -388,7 +394,7 @@ theorem enumerator_slotGadget_bad_le (G : UnencodeGadget X'.circ.Loc (O ⊕ S)) 
       (G.bad (Sum.inr j)).enumerator (fun _ => p) + p := by
   refine (BadFamily.enumerator_sum_le _ _ fun _ => hp).trans (add_le_add
     (BadFamily.enumerator_image_map_le _ _ hp) (le_of_eq ?_))
-  simp
+  rw [BadFamily.enumerator_singleton, prod_const, card_singleton, pow_one]
 
 /-- **The failure event of the composite**, for a bad family `𝒮` of `X'` and a slot code `A`:
 the part of the fault path in `X'` contains a member of `𝒮`, or the bad region of the slots
