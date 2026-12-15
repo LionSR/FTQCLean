@@ -200,4 +200,154 @@ theorem IsLocalStochasticSet.jointWeightRec {γ : Type*} [DecidableEq γ]
 
 end Joint
 
+/-! ## Relabelling the locations of the circuit -/
+
+section MapLoc
+
+variable {N : ℕ} {Out : Type} {Y : Fin N → Circ Out} {α α' : Type*}
+
+/-- **The locations of the protocol along an embedding `j` of the locations of the circuit**: a
+location `a` of the circuit goes to `j a`, the tower locations stay. -/
+def jointLocMap (j : α ↪ α') : JointLoc Y α ↪ JointLoc Y α' :=
+  Function.Embedding.sumMap j (Function.Embedding.refl _)
+
+/-- **A sample with the locations of the circuit relabelled along an embedding `j`**: the fault
+path carried along `jointLocMap j`, the same choices and ideal records. -/
+def JointSampleOf.mapLoc (j : α ↪ α') {C : Type*} (ω : JointSampleOf Y α C) :
+    JointSampleOf Y α' C :=
+  ((ω.1.1.map (jointLocMap j), ω.1.2), ω.2)
+
+/-- The faulty circuit locations of a relabelled fault path are the relabelled faulty circuit
+locations. -/
+@[simp] theorem toLeft_map_jointLocMap (j : α ↪ α')
+    (Ψ : Finset (JointLoc Y α)) : (Ψ.map (jointLocMap j)).toLeft = Ψ.toLeft.map j := by
+  ext a
+  simp only [mem_toLeft, mem_map, jointLocMap, Function.Embedding.coe_sumMap]
+  constructor
+  · rintro ⟨x | x, hx, h⟩
+    · exact ⟨x, hx, by simpa using h⟩
+    · simp at h
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨.inl x, hx, rfl⟩
+
+/-- The fault path of a tower does not change when the circuit locations are relabelled. -/
+@[simp] theorem towerPath_map_jointLocMap (j : α ↪ α') (Ψ : Finset (JointLoc Y α)) (k : Fin N) :
+    towerPath (Ψ.map (jointLocMap j)) k = towerPath Ψ k := by
+  ext l
+  simp only [mem_towerPath, mem_map, jointLocMap, Function.Embedding.coe_sumMap]
+  constructor
+  · rintro ⟨x | x, hx, h⟩
+    · simp at h
+    · simp only [Sum.map_inr, Function.Embedding.refl_apply, Sum.inr.injEq] at h
+      exact h ▸ hx
+  · exact fun h => ⟨_, h, rfl⟩
+
+/-- The faults of a tower do not change when the circuit locations are relabelled. -/
+@[simp] theorem towerFault_map_jointLocMap (j : α ↪ α') (Ψ : Finset (JointLoc Y α))
+    (c : TowerChoice Y) (k : Fin N) :
+    towerFault (Ψ.map (jointLocMap j)) c k = towerFault Ψ c k := by
+  funext l
+  simp only [towerFault, towerPath_map_jointLocMap]
+
+variable [Fintype α] [DecidableEq α] [Fintype α'] [DecidableEq α'] {X : Type*} [Fintype X]
+
+/-- **A local stochastic law of the fault path carried along an embedding of the locations of the
+circuit** (Gottesman `arXiv:1310.2984v3`, Theorem `thm:main`, lines 139–154: the noise is a local
+stochastic law on all locations). Let `w` be local stochastic of rate `p` on the locations of the
+circuit with locations `α` and of the towers, and `κ` a normalized kernel that sees the fault path
+and the ideal records of the towers. For an embedding `j : α ↪ α'` such that `α` is nonempty when
+`α'` is, the image law `w'` of the fault path carried along `j` is local stochastic of the same
+rate on the locations with circuit locations `α'`, and with the kernel `κ'` reading the preimage
+of the fault path, the relabelling `JointSampleOf.mapLoc j` of a sample keeps its weight; so the
+samples whose relabelling has a property `P` weigh at most the samples of the relabelled law with
+the property `P`. -/
+theorem exists_isLocalStochastic_mapLoc {w : Finset (JointLoc Y α) → ℝ} {p : ℝ}
+    (hw : IsLocalStochastic w fun _ => p) {κ : Finset (JointLoc Y α) → TowerRec Y → X → ℝ}
+    (hκ0 : ∀ Ψ r x, 0 ≤ κ Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κ Ψ r x = 1) (j : α ↪ α')
+    (hne : Nonempty α' → Nonempty α) :
+    ∃ (w' : Finset (JointLoc Y α') → ℝ) (κ' : Finset (JointLoc Y α') → TowerRec Y → X → ℝ),
+      IsLocalStochastic w' (fun _ => p) ∧ (∀ Ψ r x, 0 ≤ κ' Ψ r x) ∧
+        (∀ Ψ r, ∑ x, κ' Ψ r x = 1) ∧
+        ∀ (P : (Finset (JointLoc Y α') × X) × TowerRec Y → Prop) [DecidablePred P],
+          ∑ ω : (Finset (JointLoc Y α) × X) × TowerRec Y with
+              P ((ω.1.1.map (jointLocMap j), ω.1.2), ω.2), jointWeightRec w κ ω ≤
+            ∑ ω with P ω, jointWeightRec w' κ' ω := by
+  set e : JointLoc Y α ↪ JointLoc Y α' := jointLocMap j
+  let w' : Finset (JointLoc Y α') → ℝ := fun Φ' => ∑ Φ with Φ.map e = Φ', w Φ
+  let κ' : Finset (JointLoc Y α') → TowerRec Y → X → ℝ := fun Ψ' =>
+    κ (Ψ'.preimage e e.injective.injOn)
+  have hp0 : ∀ l : JointLoc Y α', 0 ≤ p := by
+    rintro (a | t)
+    · exact hw.rate_nonneg (.inl (hne ⟨a⟩).some)
+    · exact hw.rate_nonneg (.inr t)
+  have key : ∀ S : Finset (JointLoc Y α'),
+      ∑ Φ' with S ⊆ Φ', w' Φ' = ∑ Φ with S ⊆ Φ.map e, w Φ := by
+    intro S
+    rw [sum_filter, sum_filter, ← sum_fiberwise_of_maps_to (s := univ) (t := univ)
+      (g := fun Φ : Finset (JointLoc Y α) => Φ.map e) (fun _ _ => mem_univ _)]
+    refine sum_congr rfl fun Φ' _ => ?_
+    split_ifs with h
+    · exact sum_congr rfl fun Φ hΦ => by rw [(mem_filter.1 hΦ).2, ite_eq_left h]
+    · exact (sum_eq_zero fun Φ hΦ => by rw [(mem_filter.1 hΦ).2, ite_eq_right h]).symm
+  have hw' : IsLocalStochastic w' fun _ => p := by
+    refine ⟨fun Φ' => sum_nonneg fun Φ _ => hw.nonneg Φ, ?_, fun S => ?_⟩
+    · rw [sum_fiberwise_of_maps_to (fun _ _ => mem_univ _), hw.sum_eq_one]
+    rw [key]
+    by_cases hS : ∀ l ∈ S, ∃ b, e b = l
+    · set S₀ : Finset (JointLoc Y α) := univ.filter fun b => e b ∈ S
+      have hS₀ : ∀ Φ, S ⊆ Φ.map e ↔ S₀ ⊆ Φ := fun Φ => by
+        constructor
+        · intro h b hb
+          obtain ⟨b', hb', hbb'⟩ := mem_map.1 (h (mem_filter.1 hb).2)
+          rwa [← e.injective hbb']
+        · intro h l hl
+          obtain ⟨b, rfl⟩ := hS l hl
+          exact mem_map_of_mem e (h (mem_filter.2 ⟨mem_univ _, hl⟩))
+      have hmap : S₀.map e = S := by
+        ext l
+        simp only [S₀, mem_map, mem_filter, mem_univ, true_and]
+        constructor
+        · rintro ⟨b, hb, rfl⟩
+          exact hb
+        · intro hl
+          obtain ⟨b, rfl⟩ := hS l hl
+          exact ⟨b, hl, rfl⟩
+      calc ∑ Φ with S ⊆ Φ.map e, w Φ = ∑ Φ with S₀ ⊆ Φ, w Φ :=
+            sum_congr (filter_congr fun Φ _ => hS₀ Φ) fun _ _ => rfl
+        _ ≤ ∏ _l ∈ S₀, p := hw.sum_superset_le S₀
+        _ = ∏ _l ∈ S, p := by rw [prod_const, prod_const, ← hmap, card_map]
+    · push Not at hS
+      obtain ⟨l, hl, hle⟩ := hS
+      rw [sum_eq_zero]
+      · exact prod_nonneg fun l _ => hp0 l
+      intro Φ hΦ
+      obtain ⟨b, -, hb⟩ := mem_map.1 ((mem_filter.1 hΦ).2 hl)
+      exact absurd hb (hle b)
+  refine ⟨w', κ', hw', fun Ψ r x => hκ0 _ r x, fun Ψ r => hκ1 _ r, fun P _ => ?_⟩
+  set g : (Finset (JointLoc Y α) × X) × TowerRec Y → (Finset (JointLoc Y α') × X) × TowerRec Y :=
+    fun ω => ((ω.1.1.map e, ω.1.2), ω.2)
+  have hg : Function.Injective g := by
+    rintro ⟨⟨Ψ₁, x₁⟩, r₁⟩ ⟨⟨Ψ₂, x₂⟩, r₂⟩ h
+    simp only [g, Prod.mk.injEq, map_inj] at h
+    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+    rfl
+  have hW : ∀ ω, jointWeightRec w' κ' (g ω) = jointWeightRec w κ ω := by
+    rintro ⟨⟨Ψ, x⟩, r⟩
+    have h1 : w' (Ψ.map e) = w Ψ := by
+      refine (sum_eq_single_of_mem Ψ (mem_filter.2 ⟨mem_univ _, rfl⟩) fun Φ hΦ hne' =>
+        absurd (map_inj.1 (mem_filter.1 hΦ).2) hne')
+    simp only [jointWeightRec, g, h1, κ', preimage_map]
+  classical
+  calc ∑ ω with P (g ω), jointWeightRec w κ ω
+      = ∑ ω ∈ (univ.filter fun ω => P (g ω)).image g, jointWeightRec w' κ' ω := by
+        rw [sum_image fun _ _ _ _ h => hg h]
+        exact sum_congr rfl fun ω _ => (hW ω).symm
+    _ ≤ ∑ ω with P ω, jointWeightRec w' κ' ω := by
+        refine sum_le_sum_of_subset_of_nonneg (fun ω hω => ?_)
+          fun ω _ _ => jointWeightRec_nonneg hw' (fun Ψ r x => hκ0 _ r x) ω
+        obtain ⟨ω₀, hω₀, rfl⟩ := mem_image.1 hω
+        exact mem_filter.2 ⟨mem_univ _, (mem_filter.1 hω₀).2⟩
+
+end MapLoc
+
 end ConstantOverheadJointNoise

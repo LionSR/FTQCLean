@@ -1139,9 +1139,9 @@ theorem physBoundIn_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H 
   exact (Pr.physSpec hs.1 d).tvDist_towerLawIn_le (h _ (by omega)) (by norm_num) hε rfl rfl hd
     hL (Pr.pairSynFree_physSpec hs.1 d hsyn) (ssfDecS H B) (ssfDecS_spec B)
     (ssfDecS₁ H) ssfDecS₁_spec
-    (Pr.card_effXE_le hD hcn hrn hs.1 d) (Pr.card_effZE_le hD hcn hrn hs.1 d)
-    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effXE_le hs.1 d e))
-    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effZE_le hs.1 d e))
+    (Pr.card_effXC_le hD hcn hrn hs.1 d) (Pr.card_effZC_le hD hcn hrn hs.1 d)
+    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effXC_le hs.1 d e))
+    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effZC_le hs.1 d e))
     Pr.frame Pr.frame_mem Pr.frame_check (logRead H) (logReadZ H)
     (fun s hs => Prod.ext (logRead_stab s hs) (logReadZ_stab s hs))
     (fun _ hv => logRead_eq_zero_of_x hv) (fun _ hv => logReadZ_eq_zero_of_z hv)

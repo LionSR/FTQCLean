@@ -74,9 +74,9 @@ theorem supp_eq_cellQ_of_mem_prog (P₀ : ℕ) {x : E.Lab × Op (Qubit B T Q CX 
     split_ifs at hx with ht
     · simp only [roundProg, List.mem_append] at hx
       rcases hx with ((((hx | hx) | hx) | hx) | hx) | hx
-      · obtain ⟨i, q, -, rfl⟩ := E.mem_readSeg hx
-        obtain rfl := Sum.inl_injective hc
-        exact Or.inl rfl
+      · obtain ⟨i, q, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩ := E.mem_readSeg hx <;>
+          obtain rfl := Sum.inl_injective hc <;>
+          exact Or.inl rfl
       · have hp := isPair_of_mem_injSeg hx
         rw [hc] at hp
         cases hp

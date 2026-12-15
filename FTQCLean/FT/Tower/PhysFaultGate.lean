@@ -208,14 +208,41 @@ def EncFree (F : E.Lab → Fault) : Prop :=
 /-! ### The operations of the segments of the gate step -/
 
 omit [DecidableEq CX] [DecidableEq CZ] in
-theorem mem_readSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.readSeg t) :
+/-- The operations of the transversal measurements of round `t`: the measurement of a data qubit
+of a block measured at the boundary `t`, labelled by its read-out location. -/
+theorem mem_measSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.measSeg t) :
     ∃ i q, E.ReadAt t i ∧ x = (E.lR t.castSucc i q, .meas (.inl (i, q))) := by
-  simp only [readSeg, List.mem_flatMap, List.mem_finRange, true_and] at hx
+  simp only [measSeg, List.mem_flatMap, List.mem_finRange, true_and] at hx
   obtain ⟨i, hx⟩ := hx
   split_ifs at hx with h
   · obtain ⟨q, -, rfl⟩ := List.mem_map.1 hx
     exact ⟨i, q, h, rfl⟩
   · simp at hx
+
+omit [DecidableEq CX] [DecidableEq CZ] in
+/-- The operations of the boundary waits of round `t`: the wait on a data qubit of a block that
+carries a code block across the boundary `t`, labelled by its read-out location. -/
+theorem mem_bwSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.bwSeg t) :
+    ∃ i q, E.WaitAt t i ∧ x = (E.lR t.castSucc i q, .wait (.inl (i, q))) := by
+  simp only [bwSeg, List.mem_flatMap, List.mem_finRange, true_and] at hx
+  obtain ⟨i, hx⟩ := hx
+  split_ifs at hx with h
+  · obtain ⟨q, -, rfl⟩ := List.mem_map.1 hx
+    exact ⟨i, q, h, rfl⟩
+  · simp at hx
+
+omit [DecidableEq CX] [DecidableEq CZ] in
+/-- **The operations of the read-out time step of round `t`**: the transversal measurement of a
+qubit of a block measured at the boundary `t`, or the boundary wait of a qubit of a block that
+carries a code block across it, each labelled by the read-out location of the qubit. -/
+theorem mem_readSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.readSeg t) :
+    ∃ i q, (E.ReadAt t i ∧ x = (E.lR t.castSucc i q, .meas (.inl (i, q)))) ∨
+      (E.WaitAt t i ∧ x = (E.lR t.castSucc i q, .wait (.inl (i, q)))) := by
+  rcases List.mem_append.1 hx with hx | hx
+  · obtain ⟨i, q, h, rfl⟩ := E.mem_bwSeg hx
+    exact ⟨i, q, Or.inr ⟨h, rfl⟩⟩
+  · obtain ⟨i, q, h, rfl⟩ := E.mem_measSeg hx
+    exact ⟨i, q, Or.inl ⟨h, rfl⟩⟩
 
 omit [DecidableEq CX] [DecidableEq CZ] in
 theorem mem_cnotSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.cnotSeg t) :
@@ -245,11 +272,54 @@ theorem cnotSeg_eq {t : Fin T} {k : Fin Nt} (hk : E.CnotAt t k) :
 variable (sec : Bool) (F : E.Lab → Fault)
 
 /-- The transversal measurements leave the blocks that are not measured. -/
-theorem run_readSeg_v {t : Fin T} {i : Fin B} (hi : ¬ E.ReadAt t i) (q : Q)
+theorem run_measSeg_v {t : Fin T} {i : Fin B} (hi : ¬ E.ReadAt t i) (q : Q)
     (s : PSt (Qubit B T Q CX CZ) E.Lab) :
-    (run (E.pbas sec) (E.readSeg t) (E.pfl sec F) 0 s).v (.inl (i, q)) = s.v (.inl (i, q)) := by
+    (run (E.pbas sec) (E.measSeg t) (E.pfl sec F) 0 s).v (.inl (i, q)) = s.v (.inl (i, q)) := by
   refine BlockProg.run_v_of_notMem _ _ _ _ _ fun x hx hr => ?_
-  obtain ⟨i', q', h, rfl⟩ := E.mem_readSeg hx
+  obtain ⟨i', q', h, rfl⟩ := E.mem_measSeg hx
+  simp only [Op.supp, List.mem_singleton, Sum.inl.injEq, Prod.mk.injEq] at hr
+  exact hi (hr.1 ▸ h)
+
+/-- **The boundary waits of round `t`** add their faults to the data of the blocks that carry a
+code block across the boundary `t`, and leave the other blocks. -/
+theorem bf_run_bwSeg (t : Fin T) (i : Fin B) (q : Q) (s : PSt (Qubit B T Q CX CZ) E.Lab) :
+    bf ((run (E.pbas sec) (E.bwSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
+      bf (s.v (.inl (i, q))) + E.bwFlip sec F t i q := by
+  have hU : ∀ i', ∀ x ∈ (if E.WaitAt t i' then
+      waitProg (fun q => E.lR t.castSucc i' q) (fun q => (.inl (i', q) : Qubit B T Q CX CZ))
+        (univ : Finset Q).toList else []), ∀ r ∈ x.2.supp,
+      r ∈ {r : Qubit B T Q CX CZ | ∃ q, r = .inl (i', q)} := by
+    intro i' x hx r hr
+    split_ifs at hx
+    · obtain ⟨q', -, rfl⟩ := List.mem_map.1 hx
+      exact ⟨q', List.mem_singleton.1 hr⟩
+    · simp at hx
+  have hd : ∀ a b : Fin B, a ≠ b → ∀ r ∈ {r : Qubit B T Q CX CZ | ∃ q, r = .inl (a, q)},
+      r ∉ {r : Qubit B T Q CX CZ | ∃ q, r = .inl (b, q)} := by
+    rintro a b hab r ⟨q, rfl⟩ ⟨q', h⟩
+    exact hab (Prod.mk.inj (Sum.inl.inj h)).1
+  unfold bwSeg bwFlip
+  rw [run_flatMap_v_local hU hd (List.nodup_finRange B) s (List.mem_finRange i) _
+    ⟨q, rfl⟩]
+  split_ifs with h
+  · exact bf_run_waitProg (fun a b h => (Prod.mk.inj (Sum.inl.inj h)).2) (nodup_toList _) s
+      (mem_toList.2 (mem_univ q))
+  · simp
+
+/-- **The read-out time step on a block that is not measured** adds the fault of its boundary
+wait, if it waits there (`Spec.bwFlip`). -/
+theorem bf_run_readSeg_v {t : Fin T} {i : Fin B} (hi : ¬ E.ReadAt t i) (q : Q)
+    (s : PSt (Qubit B T Q CX CZ) E.Lab) :
+    bf ((run (E.pbas sec) (E.readSeg t) (E.pfl sec F) 0 s).v (.inl (i, q))) =
+      bf (s.v (.inl (i, q))) + E.bwFlip sec F t i q := by
+  rw [readSeg, run_append, E.run_measSeg_v sec F hi, E.bf_run_bwSeg]
+
+/-- The boundary waits leave the blocks that do not wait. -/
+theorem run_bwSeg_v {t : Fin T} {i : Fin B} (hi : ¬ E.WaitAt t i) (q : Q)
+    (s : PSt (Qubit B T Q CX CZ) E.Lab) :
+    (run (E.pbas sec) (E.bwSeg t) (E.pfl sec F) 0 s).v (.inl (i, q)) = s.v (.inl (i, q)) := by
+  refine BlockProg.run_v_of_notMem _ _ _ _ _ fun x hx hr => ?_
+  obtain ⟨i', q', h, rfl⟩ := E.mem_bwSeg hx
   simp only [Op.supp, List.mem_singleton, Sum.inl.injEq, Prod.mk.injEq] at hr
   exact hi (hr.1 ▸ h)
 
@@ -485,7 +555,8 @@ live in its round. The incoming errors are those of the blocks live in the round
 vanish on the blocks that are not live in the `X` picture and before the first round. -/
 theorem gate_step (hF : E.EncFree F) (hL : E.LinkLive) (t : Fin T)
     (u : Fin B × Q → F2) (s : PSt (Qubit B T Q CX CZ) E.Lab) (h0 : (t : ℕ) = 0 → ∀ p, u p = 0)
-    (hIn : ∀ m i q, (t : ℕ) = m + 1 → E.liveN m i = true → bf (s.v (.inl (i, q))) = u (i, q))
+    (hIn : ∀ m i q, (t : ℕ) = m + 1 → E.liveN m i = true →
+      bf (s.v (.inl (i, q))) + E.bwFlip sec F t i q = u (i, q))
     (hDead : ∀ m i q, (t : ℕ) = m + 1 → E.liveN m i = false → (sec = false ∨ ∀ k : Fin Nt,
       ¬ (E.chain.start + E.chain.period * k + 1 = m ∧ (E.chain.gate k).data = i)) → u (i, q) = 0)
     {i : Fin B} (hi : E.live t i = true) (q : Q) :
@@ -526,10 +597,10 @@ theorem gate_step (hF : E.EncFree F) (hL : E.LinkLive) (t : Fin T)
     have hpre : ∀ i', ¬ E.KillAt t i' → ¬ E.BornAt t i' → ∀ q',
         bf ((run (E.pbas sec) (E.injSeg t) (E.pfl sec F) 0
           (run (E.pbas sec) (E.readSeg t) (E.pfl sec F) 0 s)).v (.inl (i', q'))) =
-          bf (s.v (.inl (i', q'))) := by
+          bf (s.v (.inl (i', q'))) + E.bwFlip sec F t i' q' := by
       intro i' hk' hb' q'
       rw [E.bf_run_injSeg sec F hF, ite_eq_right hb',
-        E.run_readSeg_v sec F fun h' => hk' (E.killAt_of_readAt h')]
+        E.bf_run_readSeg_v sec F fun h' => hk' (E.killAt_of_readAt h')]
     rw [E.injFlip_eq_zero hb, add_zero]
     by_cases hc : E.InCnot t i
     · obtain ⟨k, hk, hik⟩ := hc

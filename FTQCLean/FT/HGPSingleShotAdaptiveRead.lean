@@ -593,7 +593,7 @@ theorem adaptLawG_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ
     (ω : JointSampleOf (towerCircs Z) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
     (hS : E.CausalStrat S)
     (hgood : ∀ b rec, TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
-      (stagger E.slot E.τZ) decS decS₁ (Γb b) E.effXE E.effZE Z Sp Sp0 E.init₁ E.init₂
+      (stagger E.slot E.τZ) decS decS₁ (Γb b) E.effXC E.effZC Z Sp Sp0 E.init₁ E.init₂
       (E.engSample (ω.withChoice (S rec))))
     (ρb : β → Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
     (hfix : ∀ b c, pairSymp.symm (pairTowerAnc Z ω c + supportedRep (Fin.append Sp Sp0 c)
@@ -618,7 +618,7 @@ theorem adaptLawG_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ
   have hS' : (E.withFinal (basb (χ o))).CausalStrat S := hS
   have hgood' : ∀ rec, TeleInitGood H (E.withFinal (basb (χ o))).chain
       (E.withFinal (basb (χ o))).init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ) decS
-      decS₁ (Γb (χ o)) E.effXE E.effZE Z Sp Sp0 E.init₁ E.init₂
+      decS₁ (Γb (χ o)) E.effXC E.effZC Z Sp Sp0 E.init₁ E.init₂
       ((E.withFinal (basb (χ o))).engSample (ω.withChoice (S rec))) := hgood (χ o)
   exact congrFun ((E.withFinal (basb (χ o))).stratLawI_ctrlF_eq_ppPush_of_good hHX
     hHZ hd' hL' hc' decS decS₁ (Γb (χ o)) (hΓS _) (hΓ0 _) rdx rdz hrd hrdX hrdZ lk hlk (M (χ o))

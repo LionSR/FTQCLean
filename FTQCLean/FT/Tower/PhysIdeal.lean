@@ -439,9 +439,11 @@ theorem pairEmb_inr (c : Fin (Nt + Ni)) (q : Q) :
     (E.pairEmb c (.inr q) : Qubit B T Q CX CZ) = .inl (E.pairSnd c, q) := rfl
 
 omit [DecidableEq CX] [DecidableEq CZ] [Fintype CX] [Fintype CZ] in
-theorem supp_readSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.readSeg t)
+/-- The qubits of the read-out measurements of round `t` are qubits of the blocks read in that
+round. -/
+theorem supp_measSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.measSeg t)
     {r : Qubit B T Q CX CZ} (hr : r ∈ x.2.supp) : ∃ i q, E.ReadAt t i ∧ r = .inl (i, q) := by
-  simp only [readSeg, List.mem_flatMap, List.mem_finRange, true_and] at hx
+  simp only [measSeg, List.mem_flatMap, List.mem_finRange, true_and] at hx
   obtain ⟨i, hx⟩ := hx
   split_ifs at hx with h
   · obtain ⟨q, -, rfl⟩ := List.mem_map.1 hx
@@ -535,14 +537,28 @@ theorem run_injSeg_v (γ ω : E.Lab → Bool) (t : Fin T)
   exact ⟨_, rfl⟩
 
 omit [Fintype CX] [Fintype CZ] in
+/-- **The boundary waits without faults are the identity**: the read-out segment of round `t`
+runs without faults as its read-out measurements. -/
+theorem run_readSeg_zero (γ ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B T Q CX CZ) E.Lab) :
+    run γ (E.readSeg t) 0 ω s = run γ (E.measSeg t) 0 ω s := by
+  rw [readSeg, run_append, run_zero_of_waits _ (P := E.bwSeg t) ?_]
+  intro x hx
+  obtain ⟨i, -, hx⟩ := List.mem_flatMap.1 hx
+  split_ifs at hx
+  · obtain ⟨q, -, rfl⟩ := List.mem_map.1 hx
+    exact ⟨_, rfl⟩
+  · simp at hx
+
+omit [Fintype CX] [Fintype CZ] in
 /-- The read-outs and injections of round `t` leave the blocks that are neither read nor
 receive a pair. -/
 theorem run_readInj_v (γ ω : E.Lab → Bool) (t : Fin T) (s : PSt (Qubit B T Q CX CZ) E.Lab)
     {j : Fin B} (hj : ¬ E.ReadAt t j) (hj' : ¬ E.BornAt t j) (q : Q) :
     (run γ (E.readSeg t ++ E.injSeg t) 0 ω s).v (.inl (j, q)) = s.v (.inl (j, q)) := by
+  rw [run_append, run_readSeg_zero, ← run_append]
   refine BlockProg.run_v_of_notMem _ _ _ _ _ fun x hx hr => ?_
   rcases List.mem_append.1 hx with hx | hx
-  · obtain ⟨i', q'', hi', he⟩ := E.supp_readSeg hx hr
+  · obtain ⟨i', q'', hi', he⟩ := E.supp_measSeg hx hr
     simp only [Sum.inl.injEq, Prod.mk.injEq] at he
     exact hj (he.1 ▸ hi')
   · obtain ⟨c, o, hc, he⟩ := E.supp_injSeg hx hr

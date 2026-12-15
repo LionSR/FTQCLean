@@ -577,9 +577,9 @@ theorem tvDist_physAdaptLawM_supplied_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, 
   refine (Pr.physSpec hs.1 d).tvDist_physAdaptLawM_le (h N hN) hε rfl rfl hd hL
     (Pr.pairSynFree_physSpec hs.1 d hsyn) (ssfDecS H B) (ssfDecS_spec B)
     (ssfDecS₁ H) ssfDecS₁_spec
-    (Pr.card_effXE_le hD hcn hrn hs.1 d) (Pr.card_effZE_le hD hcn hrn hs.1 d)
-    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effXE_le hs.1 d e))
-    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effZE_le hs.1 d e))
+    (Pr.card_effXC_le hD hcn hrn hs.1 d) (Pr.card_effZC_le hD hcn hrn hs.1 d)
+    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effXC_le hs.1 d e))
+    (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effZC_le hs.1 d e))
     basb Γb hΓS hΓ0 (logRead H) (logReadZ H)
     (fun s hs => Prod.ext (logRead_stab s hs) (logReadZ_stab s hs))
     (fun _ hv => logRead_eq_zero_of_x hv) (fun _ hv => logReadZ_eq_zero_of_z hv)
@@ -598,7 +598,9 @@ theorem tvDist_physAdaptLawM_supplied_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, 
   intro ω hω hg b c
   have h1 := (hg (ω.1.2.1.val fun _ => false) b (Γb b) (hΓS b)).1 c
   rw [Fin.append_castAdd_natAdd (f := fun c => SpY (pick b c))] at h1
-  rw [pairTowerAnc_pull Z (pick b), pairTowerReg_pull Z (pick b)] at h1
+  rw [pairTowerAnc_pull Z (pick b), pairTowerReg_pull Z (pick b),
+    SingleShotBlocks.Phys.Spec.pairTowerAnc_engSample,
+    SingleShotBlocks.Phys.Spec.pairTowerReg_engSample] at h1
   simp only [SpY] at h1 ⊢
   by_cases hc : pick b c ∈ Mg
   · rw [ite_eq_left hc] at h1 ⊢

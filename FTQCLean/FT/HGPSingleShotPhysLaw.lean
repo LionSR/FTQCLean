@@ -402,7 +402,7 @@ theorem engErr_congr {F G : E.Lab → Fault} (h : ∀ l, F (.inl l) = G (.inl l)
     rintro sec t i (⟨a, j⟩ | ⟨q, j⟩) <;> exact hp _ _
   have hflip : ∀ sec t i q k, E.flipS sec F t i q k = E.flipS sec G t i q k := by
     intro sec t i q k
-    simp only [flipS, gateFlip, stepFlip, dataFlip, wv, cellD, hp, hs]
+    simp only [flipS, gateFlip, stepFlip, dataFlip, wv, cellD, bwFlipN, bwFlip, lR, hp, hs]
   have hout : ∀ sec t i a, E.outFlip sec F t i a = E.outFlip sec G t i a := by
     intro sec t i a
     simp only [outFlip, cellA, hp]
@@ -426,10 +426,12 @@ noncomputable def engChoice (Ψ : Finset (JointLoc Y E.Cells)) (Fe : E.Cells →
     SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T :=
   E.engErr (CSSLine.ext (E.circFault (E.faultOf (fun l => if l ∈ Ψ.toLeft then Fe l else 0) 0)))
 
-/-- **The induced engine sample reads the fault set and the cell faults only**: its choice is
-the engine's choice of the cell faults, so the tower residuals of a sample do not enter it. -/
+/-- **The induced engine sample reads the fault set and the cell faults only**: its fault path
+is the fault path split by `Spec.cellSplit`, its choice is the engine's choice of the cell faults,
+so the tower residuals of a sample do not enter it. -/
 theorem engSample_eq (ω : JointSampleOf Y E.Cells (E.Cells → Fault)) :
-    E.engSample ω = ((ω.1.1, (E.engChoice ω.1.1 ω.1.2.1, ω.1.2.2)), ω.2) :=
+    E.engSample ω =
+      ((ω.1.1.map (jointLocMap E.cellSplit), (E.engChoice ω.1.1 ω.1.2.1, ω.1.2.2)), ω.2) :=
   rfl
 
 end Sample

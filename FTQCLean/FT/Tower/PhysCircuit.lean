@@ -547,6 +547,18 @@ theorem liveN_init_eq_false {j : Fin Ni} {i : Fin B} (hi : E.init₁ j = i ∨ E
   have := E.eq_period_mul_of_bornAt hi (by omega) hb
   omega
 
+/-- **Block `i` waits at the round boundary `t`**: it was live in round `t - 1`, and at the
+boundary `t` it is neither measured nor injected, so it carries a code block across the boundary.
+Its data qubits then wait at the read-out time step of round `t`, one faulty location per qubit
+(Gottesman `arXiv:1310.2984v3`, Section 2, lines 95–125: every wait is a location). -/
+def WaitAt (t : ℕ) (i : Fin B) : Prop :=
+  0 < t ∧ E.liveN (t - 1) i = true ∧ ¬ E.KillAt t i ∧ ¬ E.BornAt t i
+
+/-- Whether a block waits at a boundary is decidable. -/
+instance instDecidableWaitAt (t : ℕ) (i : Fin B) : Decidable (E.WaitAt t i) := by
+  unfold WaitAt
+  infer_instance
+
 /-! #### The locations of a round -/
 
 variable [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ]
@@ -651,6 +663,12 @@ instance instDecidableReadAt (t : ℕ) (i : Fin B) : Decidable (E.ReadAt t i) :=
   unfold ReadAt
   infer_instance
 
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- A block measured at the boundary `t` does not wait there. -/
+theorem not_waitAt_of_readAt {t : ℕ} {i : Fin B} (h : E.ReadAt t i) : ¬ E.WaitAt t i := by
+  obtain ⟨k, -, hk, hi⟩ := h
+  exact fun hw => hw.2.2.1 ⟨k, hk, hi⟩
+
 /-- Block `i` is live at the end of the run. -/
 def EndLive (i : Fin B) : Prop :=
   0 < T ∧ E.liveN (T - 1) i = true
@@ -717,13 +735,29 @@ theorem basis_lR_of_lt {b : Fin (T + 1)} (hb : (b : ℕ) < T) (i : Fin B) (q : Q
       (b : ℕ) ∧ (E.chain.gate k).data = i) := by
   simp only [basis, lR, hb.ne, ↓reduceIte]
 
-/-- **The read-outs of round `t`** (offset `0`): the transversal measurements of the blocks
-measured at the boundary `t`. -/
-noncomputable def readSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :=
+/-- **The transversal measurements of round `t`** (offset `0`): those of the blocks measured at
+the boundary `t`. -/
+noncomputable def measSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :=
   (List.finRange B).flatMap fun i =>
     if E.ReadAt t i then
       measProg (fun q => E.lR t.castSucc i q) (fun q => .inl (i, q)) (univ : Finset Q).toList
     else []
+
+/-- **The boundary waits of round `t`** (offset `0`): a wait on every data qubit of a block that
+carries a code block across the boundary `t` (`Spec.WaitAt`), labelled by the read-out location
+of the qubit at that boundary. These are counted faulty locations, and their faults act on the
+data. -/
+noncomputable def bwSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :=
+  (List.finRange B).flatMap fun i =>
+    if E.WaitAt t i then
+      waitProg (fun q => E.lR t.castSucc i q) (fun q => .inl (i, q)) (univ : Finset Q).toList
+    else []
+
+/-- **The read-out time step of round `t`** (offset `0`): the boundary waits of the blocks that
+carry a code block across the boundary `t`, and the transversal measurements of the blocks
+measured there. Both are labelled by the read-out locations of the boundary `t`. -/
+noncomputable def readSeg (t : Fin T) : List (E.Lab × Op (Qubit B T Q CX CZ)) :=
+  E.bwSeg t ++ E.measSeg t
 
 /-- **The injections of round `t`**: the encoding network of every pair injected in round `t`
 on its two blocks, followed by the injection wait on each of its qubits. -/

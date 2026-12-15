@@ -65,6 +65,16 @@ variable (π : Fin M ↪ Fin N) {C : Type*} (ω : JointSampleOf Y α C)
   ext a
   simp [JointSampleOf.pull, pullLoc]
 
+/-- **Reading on a subfamily commutes with relabelling the locations of the circuit**: the fault
+path relabelled along `jointLocMap j` and read on the towers `π c` is the fault path read on them
+and relabelled. -/
+theorem preimage_pullLoc_map_jointLocMap {α' : Type*} (j : α ↪ α') (Ψ : Finset (JointLoc Y α)) :
+    (Ψ.map (jointLocMap j)).preimage (pullLoc π) (pullLoc_injective π).injOn =
+      (Ψ.preimage (pullLoc π) (pullLoc_injective π).injOn).map (jointLocMap j) := by
+  ext x
+  rcases x with a | ⟨k, l⟩ <;>
+    simp [mem_preimage, mem_map, pullLoc, jointLocMap, Function.Embedding.coe_sumMap, Sigma.map]
+
 /-- The fault path of tower `c` of the subfamily is the fault path of tower `π c`. -/
 @[simp] theorem towerPath_pull (c : Fin M) :
     towerPath (ω.pull π).1.1 c = towerPath ω.1.1 (π c) := by

@@ -133,6 +133,22 @@ noncomputable def pairTowerReg (Z : Fin N → PairTower Out P)
     (ω : JointSampleOf (towerCircs Z) α C) (k : Fin N) : Finset (P ⊕ P) :=
   (Z k).gadget.region (towerPath ω.1.1 k)
 
+omit [Fintype P] [DecidableEq P] [DecidableEq α] in
+/-- The unencoded ancilla error of a tower does not change when the locations of the circuit
+are relabelled. -/
+@[simp] theorem pairTowerAnc_mapLoc {α' : Type*} (Z : Fin N → PairTower Out P)
+    (j : α ↪ α') (ω : JointSampleOf (towerCircs Z) α C) (k : Fin N) :
+    pairTowerAnc Z (ω.mapLoc j) k = pairTowerAnc Z ω k := by
+  simp only [pairTowerAnc, JointSampleOf.mapLoc, towerFault_map_jointLocMap]
+
+omit [DecidableEq P] [DecidableEq α] in
+/-- The bad region of a tower does not change when the locations of the circuit are
+relabelled. -/
+@[simp] theorem pairTowerReg_mapLoc {α' : Type*} (Z : Fin N → PairTower Out P)
+    (j : α ↪ α') (ω : JointSampleOf (towerCircs Z) α C) (k : Fin N) :
+    pairTowerReg Z (ω.mapLoc j) k = pairTowerReg Z ω k := by
+  simp only [pairTowerReg, JointSampleOf.mapLoc, towerPath_map_jointLocMap]
+
 /-- **The unencoded ancilla error of the Steane tower `k`** on a sample of the joint noise:
 `pairTowerAnc` of the family `k ↦ steanePT (X k) (n k)`. -/
 noncomputable abbrev towerAnc (X : Fin N → OutCirc Out (P ⊕ P)) (n : Fin N → ℕ)

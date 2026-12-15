@@ -224,9 +224,16 @@ def pairCell (o : Q ⊕ Q) : EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s :=
 variable [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ]
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
-/-- **No read-out in an injection round.** -/
-theorem readSeg_pairRound : E.readSeg ⟨E.pairRound c, E.pairRound_lt c⟩ = [] :=
+/-- **No transversal measurement at the boundary of an injection round**: the read-out time step
+of an injection round consists of boundary waits only. -/
+theorem measSeg_pairRound : E.measSeg ⟨E.pairRound c, E.pairRound_lt c⟩ = [] :=
   List.flatMap_eq_nil_iff.2 fun i _ => ite_eq_right (E.not_readAt_pairRound c i)
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- **No boundary wait on a block of a pair at its injection round**: the block of qubit `o` of
+pair `c` starts a code block at the boundary `pairRound c`, so it does not carry one across it. -/
+theorem not_waitAt_pairBlock (o : Q ⊕ Q) : ¬ E.WaitAt (E.pairRound c) (E.pairBlock c o) :=
+  fun h => h.2.2.2 ⟨c, rfl, by cases o <;> simp [pairBlock]⟩
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- **No transversal `CNOT` of a gate in an injection round.** -/
@@ -239,11 +246,14 @@ theorem linkSeg_pairRound : E.linkSeg ⟨E.pairRound c, E.pairRound_lt c⟩ = []
   E.linkSeg_eq_nil (E.not_linkAt_pairRound c)
 
 omit [DecidableEq CX] [DecidableEq CZ] in
-/-- **The labels of the program**: an initial preparation, a read-out after the last round or of a
-block measured transversally at its boundary, an engine cell, or a label of the pairs. -/
+/-- **The labels of the program**: an initial preparation, a read-out location (after the last
+round, of a block measured transversally at its boundary, or the boundary wait of a qubit of a
+block that carries a code block across a boundary before the last), an engine cell, or a label of
+the pairs. -/
 theorem lab_cases_of_mem_prog {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.prog) :
     (∃ iq, x = (E.l0 iq, Op.prep (.inl iq))) ∨
-      (∃ b i q, x.1 = E.lR b i q ∧ ((b : ℕ) = T ∨ E.ReadAt b i)) ∨
+      (∃ b i q, x.1 = E.lR b i q ∧ ((b : ℕ) = T ∨ E.ReadAt b i ∨
+        ((b : ℕ) < T ∧ E.WaitAt b i ∧ x.2 = .wait (.inl (i, q))))) ∨
       (∃ l, x.1 = .inl (.inl l)) ∨ E.isPair x.1 = true := by
   rcases List.mem_append.1 hx with hx | hx
   · rcases List.mem_append.1 hx with hx | hx
@@ -253,8 +263,9 @@ theorem lab_cases_of_mem_prog {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ 
       split_ifs at hx with h
       · simp only [roundProg, List.mem_append] at hx
         rcases hx with ((((hx | hx) | hx) | hx) | hx) | hx
-        · obtain ⟨i, q, hr, hq⟩ := fst_readSeg hx
-          exact Or.inr (Or.inl ⟨_, i, q, hq, Or.inr hr⟩)
+        · obtain ⟨i, q, ⟨hr, rfl⟩ | ⟨hr, rfl⟩⟩ := E.mem_readSeg hx
+          · exact Or.inr (Or.inl ⟨_, i, q, rfl, Or.inr (Or.inl hr)⟩)
+          · exact Or.inr (Or.inl ⟨_, i, q, rfl, Or.inr (Or.inr ⟨h, hr, rfl⟩)⟩)
         · exact Or.inr (Or.inr (Or.inr (isPair_of_mem_injSeg hx)))
         · obtain ⟨k, q, -, hq⟩ := fst_cnotSeg hx
           exact Or.inr (Or.inr (Or.inl ⟨_, hq⟩))
@@ -273,19 +284,22 @@ theorem lab_cases_of_mem_prog {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ 
     · simp at hx
 
 omit [DecidableEq CX] [DecidableEq CZ] in
-/-- **The read-out of the boundary of an injection round is not a location of the program**:
-no block is measured at that boundary. -/
-theorem lR_pairRound_notMem {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.prog) (i : Fin B)
-    (q : Q) : x.1 ≠ E.lR ⟨E.pairRound c, by have := E.pairRound_lt c; omega⟩ i q := by
+/-- **The read-out of a block of a pair at the boundary of its injection round is not a location
+of the program**: no block is measured at that boundary, and the blocks of the pair start a code
+block there, so they have no boundary wait. -/
+theorem lR_pairRound_notMem {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.prog) (o : Q ⊕ Q)
+    (q : Q) :
+    x.1 ≠ E.lR ⟨E.pairRound c, by have := E.pairRound_lt c; omega⟩ (E.pairBlock c o) q := by
   intro h
   rcases E.lab_cases_of_mem_prog hx with ⟨iq, rfl⟩ | ⟨b, i', q', hb, hbT⟩ | ⟨l, hl⟩ | hp
   · simp [l0, lR] at h
   · rw [hb] at h
     simp only [lR, Sum.inl.injEq, Sum.inr.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl, -⟩ := h
-    rcases hbT with hbT | hbT
+    rcases hbT with hbT | hbT | ⟨-, hbT, -⟩
     · exact absurd hbT (E.pairRound_lt c).ne
     · exact E.not_readAt_pairRound c _ hbT
+    · exact E.not_waitAt_pairBlock c o hbT
   · rw [hl] at h
     simp [lR] at h
   · rw [h] at hp
@@ -333,8 +347,9 @@ theorem exists_progJ_eq_pairCell (o : Q ⊕ Q) :
     rw [show (t : ℕ) + 1 + (T - (t + 1)) = T by omega, E.roundsUpTo_succ,
       dite_eq_left t.isLt] at hround
     exact ⟨_, hround.trans (List.append_assoc _ _ _)⟩
-  obtain ⟨Mid, Rest, hprog, hMid⟩ : ∃ Mid Rest, E.prog = (E.initSeg ++ E.roundsUpTo t) ++
-      (E.injSeg t ++ (Mid ++ ((E.cellD t i₀ q₀ E.gateJ, Op.wait (.inl (i₀, q₀))) :: Rest))) ∧
+  obtain ⟨Mid, Rest, hprog, hMid⟩ : ∃ Mid Rest,
+      E.prog = (E.initSeg ++ E.roundsUpTo t ++ E.bwSeg t) ++
+        (E.injSeg t ++ (Mid ++ ((E.cellD t i₀ q₀ E.gateJ, Op.wait (.inl (i₀, q₀))) :: Rest))) ∧
       ∀ x ∈ Mid, (∀ r, x.2 ≠ .prep r) ∧ (.inl (i₀, q₀) : Qubit B T Q CX CZ) ∉ x.2.supp := by
     obtain ⟨L₁, L₂, hL⟩ := List.append_of_mem (List.mem_finRange i₀)
     have hL₁ : i₀ ∉ L₁ := by
@@ -349,8 +364,8 @@ theorem exists_progJ_eq_pairCell (o : Q ⊕ Q) :
     refine ⟨L₁.flatMap F ++ waitProg (fun q => E.cellD t i₀ q E.gateJ) (fun q => .inl (i₀, q)) M₁,
       waitProg (fun q => E.cellD t i₀ q E.gateJ) (fun q => .inl (i₀, q)) M₂ ++
         (L₂.flatMap F ++ (E.extSeg t ++ (Rr ++ E.finalSeg))), ?_, fun x hx => ?_⟩
-    · rw [prog, hRr, roundProg, E.readSeg_pairRound, E.cnotSeg_pairRound, E.linkSeg_pairRound,
-        hgw, hL, List.flatMap_append, List.flatMap_cons, hF₀, hM]
+    · rw [prog, hRr, roundProg, readSeg, E.measSeg_pairRound, E.cnotSeg_pairRound,
+        E.linkSeg_pairRound, hgw, hL, List.flatMap_append, List.flatMap_cons, hF₀, hM]
       simp only [waitProg, List.map_append, List.map_cons, List.append_assoc, List.nil_append,
         List.cons_append]
     · rcases List.mem_append.1 hx with hx | hx
@@ -364,7 +379,8 @@ theorem exists_progJ_eq_pairCell (o : Q ⊕ Q) :
         simp only [Op.supp, List.mem_singleton, Sum.inl.injEq, Prod.mk.injEq] at h
         exact hM₁ (h.2 ▸ hq)
   -- the current lifetime of the pair qubit at its gate-step wait
-  have hcur : curAfter (curAfter (curAfter (fun _ => none) (E.initSeg ++ E.roundsUpTo t))
+  have hcur : curAfter (curAfter (curAfter (fun _ => none)
+      (E.initSeg ++ E.roundsUpTo t ++ E.bwSeg t))
       (E.injSeg t)) Mid (.inl (i₀, q₀)) = some (E.lEP c o) := by
     rw [curAfter_of_notMem fun x hx => (hMid x hx).1 _, hinj, curAfter_append,
       curAfter_of_notMem fun x hx => ?_, encProg, curAfter_append,
@@ -379,7 +395,7 @@ theorem exists_progJ_eq_pairCell (o : Q ⊕ Q) :
     rw [pairName_apply, hemb]
   have hwait : ∀ (cur : Qubit B T Q CX CZ → Option E.Lab) (l : E.Lab) (r : Qubit B T Q CX CZ),
       nextCur cur l (.wait r) = cur := fun _ _ _ => rfl
-  rw [progJ, unfoldL, hprog, unfoldFrom_append _ (E.initSeg ++ E.roundsUpTo t),
+  rw [progJ, unfoldL, hprog, unfoldFrom_append _ (E.initSeg ++ E.roundsUpTo t ++ E.bwSeg t),
     unfoldFrom_append _ (E.injSeg t), unfoldFrom_append _ Mid]
   have hpc : E.isPair (E.cellD t i₀ q₀ E.gateJ) = false := rfl
   simp only [unfoldFrom_cons, hwait, Op.tagged, hcur, ← hname, List.filter_append,
@@ -393,10 +409,13 @@ theorem exists_progJ_eq_pairCell (o : Q ⊕ Q) :
     · rcases eq_or_mem_of_mem_supp_unfoldFrom hx hn with h | h
       · simp at h
       · rcases List.mem_append.1 h with h | h
-        · obtain ⟨iq, -, h⟩ := List.mem_map.1 h
-          simp [l0, lEP] at h
-        · have := E.timeRank_lt_of_mem_roundsUpTo h
-          exact lt_irrefl _ this
+        · rcases List.mem_append.1 h with h | h
+          · obtain ⟨iq, -, h⟩ := List.mem_map.1 h
+            simp [l0, lEP] at h
+          · have := E.timeRank_lt_of_mem_roundsUpTo h
+            exact lt_irrefl _ this
+        · obtain ⟨i, q, -, h⟩ := E.mem_bwSeg h
+          simp [lR, lEP] at h
     · obtain ⟨x', hx', g, rfl⟩ := mem_unfoldFrom hx
       simp [isPair_of_mem_injSeg hx'] at hp
     · obtain ⟨x', hx', g, rfl⟩ := mem_unfoldFrom hx
@@ -406,8 +425,9 @@ theorem exists_progJ_eq_pairCell (o : Q ⊕ Q) :
 
 /-- **The locations on a pair qubit are not before its injection round**: a location of
 `Spec.progJ` acting on qubit `o` of pair `c` is a counted engine cell of round `pairRound c` or
-later, or a read-out at a round boundary after `pairRound c` (no block is measured at the boundary
-`pairRound c`, and the initial preparations act on other lifetimes). -/
+later, or a read-out location (a measurement or a boundary wait) at a round boundary after
+`pairRound c` (no block is measured at the boundary `pairRound c`, the blocks of the pair have no
+boundary wait there, and the initial preparations act on other lifetimes). -/
 theorem pairRound_le_of_mem_progJ {x : E.Lab × Op E.Name} (hx : x ∈ E.progJ) {o : Q ⊕ Q}
     (h : E.pairName c o ∈ x.2.supp) :
     (∃ l : EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s, x.1 = .inl (.inl l) ∧ E.pairRound c ≤ l.1) ∨
@@ -427,9 +447,14 @@ theorem pairRound_le_of_mem_progJ {x : E.Lab × Op E.Name} (hx : x ∈ E.progJ) 
     simp [l0, lEP] at h0
   · refine Or.inr ⟨(b, (i, q)), hb, lt_of_le_of_ne ?_ fun he => ?_⟩
     · simpa [hb, timeRank, lR] using hle
-    · rcases hbT with hbT | hbT
+    · rcases hbT with hbT | hbT | ⟨-, hbT, hop⟩
       · exact (E.pairRound_lt c).ne (he.trans hbT)
       · exact E.not_readAt_pairRound c i (he ▸ hbT)
+      · simp only [hop, Op.tagged, Op.supp, List.mem_singleton, Prod.mk.injEq] at h
+        have hi : i = E.pairBlock c o := by
+          rw [E.pairEmb_eq c o] at h
+          exact (Prod.mk.inj (Sum.inl.inj h.1)).1.symm
+        exact E.not_waitAt_pairBlock c o (hi ▸ he ▸ hbT)
   · refine Or.inl ⟨l, hl, ?_⟩
     simpa [hl, timeRank] using hle
   · simp [hpair] at hp

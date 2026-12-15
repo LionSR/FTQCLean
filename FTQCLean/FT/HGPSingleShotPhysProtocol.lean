@@ -50,9 +50,11 @@ no operation of the circuit are counted but their faults do not act.
 
 * `SingleShotCSS.CSSProtocol.initSynFree_of_eq_anc`: initial pairs that are ancilla pairs of
   logical CSS gates, such as encoded Bell pairs, have no syndrome.
-* `SingleShotCSS.CSSProtocol.pairSynFree_physSpec`, `card_effXE_le`, `card_effZE_le`,
-  `mult_effXE_le`, `mult_effZE_le`: the hypotheses of `tvDist_towerLawIn_le` that follow from the
-  protocol, with spreads at most `2 D` and multiplicities at most `S₀`.
+* `SingleShotCSS.CSSProtocol.pairSynFree_physSpec`, `card_effXC_le`, `card_effZC_le`,
+  `mult_effXC_le`, `mult_effZC_le`: the hypotheses of `tvDist_towerLawIn_le` that follow from the
+  protocol, with spreads at most `2 D` and multiplicities at most `S₀`, for the effects of the
+  counted locations, the boundary waits included (`card_effXE_le`, `card_effZE_le`,
+  `mult_effXE_le`, `mult_effZE_le` for the engine cells).
 * `SingleShotCSS.CSSProtocol.card_jointLoc_eq_card_loc`.
 
 **Scope restriction:** the circuit is the composite of `SingleShotBlocks.Phys.Spec.towerLaw`
@@ -191,6 +193,53 @@ theorem mult_effZE_le (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂
   (card_filter_univ_congr _ _ _ _ _).trans_le
     (PhysEff.mult_effZ_le (slot := modSlot Pr.s_pos B) (live := (Pr.physSpec hinj d).live)
       (isTgt := (Pr.physSpec hinj d).isTgt) d.xFirst (Pr.physSpec hinj d).partner_injective e)
+
+/-- **The `X` spreads of the counted locations are at most `2 D`**: those of the engine cells
+(`card_effXE_le`) and of the boundary waits, a single data flip
+(`Phys.Spec.card_elim_bwEff_le`). -/
+theorem card_effXC_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+    (hrn : ∀ i, #(rn H i) ≤ D) (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂))
+    (d : Pr.PhysData)
+    (l : EngineLoc (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Pr.rounds Pr.S₀ Pr.s ⊕
+      RLoc (Fin B) (Qb κ ι) Pr.rounds) :
+    #((Pr.physSpec hinj d).effXC l) ≤ 2 * D :=
+  (Pr.physSpec hinj d).card_elim_bwEff_le _ (Pr.card_effXE_le hD hcn hrn hinj d) (by omega) l
+
+/-- **The `Z` spreads of the counted locations are at most `2 D`**. -/
+theorem card_effZC_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
+    (hrn : ∀ i, #(rn H i) ≤ D) (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂))
+    (d : Pr.PhysData)
+    (l : EngineLoc (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Pr.rounds Pr.S₀ Pr.s ⊕
+      RLoc (Fin B) (Qb κ ι) Pr.rounds) :
+    #((Pr.physSpec hinj d).effZC l) ≤ 2 * D :=
+  (Pr.physSpec hinj d).card_elim_bwEff_le _ (Pr.card_effZE_le hD hcn hrn hinj d) (by omega) l
+
+open Classical in
+/-- **The `X` multiplicities of the counted locations are at most `S₀`**: those of the engine
+cells (`mult_effXE_le`); a data flip at the last index of a round is reached from the wait at the
+last step of the round (`PhysEff.card_eff_last_le_one`) and from the boundary wait of its qubit,
+two locations, and `2 ≤ S₀` (`Phys.Spec.card_filter_elim_bwEff_le`). -/
+theorem mult_effXC_le (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂))
+    (d : Pr.PhysData) (e : ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι))
+      ((Pr.physSpec hinj d).s * (Pr.physSpec hinj d).S₀) Pr.rounds) :
+    #(univ.filter fun l => e ∈ (Pr.physSpec hinj d).effXC l) ≤ Pr.S₀ :=
+  (card_filter_univ_congr _ _ _ _ _).trans_le
+    ((Pr.physSpec hinj d).card_filter_elim_bwEff_le (Pr.physSpec hinj d).effXE
+      (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effXE_le hinj d e))
+      (fun i q t => (card_filter_univ_congr _ _ _ _ _).trans_le
+        (PhysEff.card_eff_last_le_one d.xFirst.compatX id i q t)) d.xFirst.two_le e)
+
+open Classical in
+/-- **The `Z` multiplicities of the counted locations are at most `S₀`**. -/
+theorem mult_effZC_le (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂))
+    (d : Pr.PhysData) (e : ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ))
+      ((Pr.physSpec hinj d).s * (Pr.physSpec hinj d).S₀) Pr.rounds) :
+    #(univ.filter fun l => e ∈ (Pr.physSpec hinj d).effZC l) ≤ Pr.S₀ :=
+  (card_filter_univ_congr _ _ _ _ _).trans_le
+    ((Pr.physSpec hinj d).card_filter_elim_bwEff_le (Pr.physSpec hinj d).effZE
+      (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effZE_le hinj d e))
+      (fun i q t => (card_filter_univ_congr _ _ _ _ _).trans_le
+        (PhysEff.card_eff_last_le_one d.xFirst.compatZ Sum.swap i q t)) d.xFirst.two_le e)
 
 /-! ### The counted locations -/
 

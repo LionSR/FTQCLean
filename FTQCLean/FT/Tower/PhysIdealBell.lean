@@ -66,9 +66,12 @@ theorem run_prog_r_read (γ ω : E.Lab → Bool) (t : Fin T) {i : Fin B} (hr : E
       else []).map Prod.fst := by
     rw [ite_eq_left_iff.2 fun h => absurd hr h, map_fst_measProg]
     exact List.mem_map_of_mem hq
-  have hm : E.lR t.castSucc i q ∈ (E.readSeg t).map Prod.fst := by
-    rw [readSeg, List.map_flatMap]
+  have hm₀ : E.lR t.castSucc i q ∈ (E.measSeg t).map Prod.fst := by
+    rw [measSeg, List.map_flatMap]
     exact List.mem_flatMap.2 ⟨i, List.mem_finRange i, hmi⟩
+  have hm : E.lR t.castSucc i q ∈ (E.readSeg t).map Prod.fst := by
+    rw [readSeg, List.map_append]
+    exact List.mem_append_right _ hm₀
   have hm' : E.lR t.castSucc i q ∈ (E.initSeg ++ E.roundsUpTo (t + 1)).map Prod.fst := by
     rw [roundsUpTo_succ]
     simp only [t.isLt, ↓reduceDIte, roundProg, List.map_append, List.mem_append, hm, true_or,
@@ -82,8 +85,7 @@ theorem run_prog_r_read (γ ω : E.Lab → Bool) (t : Fin T) {i : Fin B} (hr : E
   rw [run_append, BlockProg.run_r_of_notMem _ _ _ _ _ fun h => by
     rw [List.map_append, List.nodup_append] at hnd
     exact hnd.2.2 _ hm _ h rfl]
-  rw [readSeg] at hnd ⊢
-  rw [List.map_append, List.nodup_append] at hnd
+  rw [run_readSeg_zero, measSeg]
   obtain ⟨-, h2⟩ := run_flatMap_local γ (List.nodup_finRange B) _
     (fun j r => ∃ q, r = .inl (j, q)) (fun j _ x hx r hr => by
       split_ifs at hx
@@ -92,7 +94,7 @@ theorem run_prog_r_read (γ ω : E.Lab → Bool) (t : Fin T) {i : Fin B} (hr : E
         exact ⟨q, hr⟩
       · simp at hx)
     (fun a _ b _ hab r ⟨q, hq⟩ ⟨q', hq'⟩ => hab (Prod.mk.inj (Sum.inl.inj (hq.symm.trans hq'))).1)
-    hnd.1 0 ω (run γ (E.initSeg ++ E.roundsUpTo t) 0 ω 0) (List.mem_finRange i)
+    (E.nodup_measSeg t) 0 ω (run γ (E.initSeg ++ E.roundsUpTo t) 0 ω 0) (List.mem_finRange i)
   rw [h2 _ hmi, ite_eq_left_iff.2 fun h => absurd hr h]
   exact run_measProg_r_of_false γ ω _ _ (fun q _ => hγ q)
     (nodup_map_toList fun a b h => by simpa [lR] using h) _ hq

@@ -11,15 +11,22 @@ import FTQCLean.FT.Tower.PhysFault
 For the physical circuit of one run of the single-shot engine (`SingleShotBlocks.Phys.Spec`),
 the error vectors `Spec.errX F`, `Spec.errZ F` of a fault pattern `F` are supported in the effects
 (`PhysEff.effX`, `PhysEff.effZ`) of the faulty engine cells (Gottesman `arXiv:1310.2984v3`, §5 for
-the extraction, §6 for the transversal `CNOT`s), their read-out parts in the faulty read-outs.
-This is the shape of the event of `TeleTowerBound`.
+the extraction, §6 for the transversal `CNOT`s) and of the faulty boundary waits, their read-out
+parts in the faulty read-outs. A boundary wait is a counted location with the label of its
+read-out location; its fault acts on the data, at the last index of the engine in the round before
+the boundary (`Spec.bwEff`). This is the shape of the event of `TeleTowerBound`, with the
+counted locations split by `Spec.cellSplit` into locations with effects and read-out locations.
 
 ## Main statements
 
 * `SingleShotBlocks.Phys.Spec.partner`, `Spec.isTgt`: the transversal `CNOT`s of the run, as
   used by the effects.
+* `SingleShotBlocks.Phys.Spec.effXC`, `Spec.effZC`, `Spec.bwEff`: the effects of the counted
+  locations, the read-out location of a boundary wait included.
+* `SingleShotBlocks.Phys.Spec.cellSplit`, `Spec.biUnion_cellSplit`: the counted locations as
+  locations with effects and read-out locations.
 * `SingleShotBlocks.Phys.Spec.cellE_X_eq_restrictTo`, `cellE_Z_eq_restrictTo`: the flips of the
-  counted locations are their restriction to the effects of the faulty cells.
+  counted locations are their restriction to the effects of the faulty counted locations.
 * `SingleShotBlocks.Phys.Spec.readE_eq_readFlip`: the read-out flips are their restriction to the
   faulty read-outs.
 
@@ -130,46 +137,241 @@ instance instDecidableEqEngineLocCSS {S₀ s : ℕ} :
   letI : DecidableEq ((Q × Fin (s * S₀ + 1)) ⊕ ((CX ⊕ CZ) × Fin S₀)) := inferInstance
   inferInstanceAs (DecidableEq (Fin T × Fin B × _))
 
+/-! ### The effects of the boundary waits -/
+
+/-- **The effect of the boundary wait** at the counted read-out location `r = (t, i, q)`: when
+block `i` carries a code block across the boundary `t < T` (`Spec.WaitAt`), the fault of the wait
+on qubit `q` at the read-out time step acts on the data as a flip at the last index `s S₀` of the
+engine in round `t - 1` (`Spec.flipS`); empty at the other read-out locations. -/
+def bwEff {C : Type} (r : RLoc (Fin B) Q T) :
+    Finset (ExtLoc (Fin B × Q) (Fin B × C) (E.s * E.S₀) T) :=
+  if h : (r.1 : ℕ) < T ∧ E.WaitAt r.1 r.2.1 then
+    {.inl ((r.2.1, r.2.2), Fin.last _, ⟨r.1 - 1, by omega⟩)}
+  else ∅
+
+/-- The `X` effects of the counted locations of the run: the engine cells (`Spec.effXE`) and the
+read-out locations, whose effect is that of their boundary wait (`Spec.bwEff`). -/
+noncomputable abbrev effXC :
+    EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T →
+      Finset (ExtLoc (Fin B × Q) (Fin B × CX) (E.s * E.S₀) T) :=
+  Sum.elim E.effXE E.bwEff
+
+/-- The `Z` effects of the counted locations of the run: the engine cells (`Spec.effZE`) and the
+read-out locations, whose effect is that of their boundary wait (`Spec.bwEff`). -/
+noncomputable abbrev effZC :
+    EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T →
+      Finset (ExtLoc (Fin B × Q) (Fin B × CZ) (E.s * E.S₀) T) :=
+  Sum.elim E.effZE E.bwEff
+
+/-- **The counted locations as locations with effects and read-out locations**: an engine cell
+and the read-out location of a boundary wait (`Spec.WaitAt`) are locations with effects, the other
+read-out locations stay read-out locations. -/
+def cellSplit :
+    EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T ↪
+      (EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T) ⊕ RLoc (Fin B) Q T where
+  toFun l := match l with
+    | .inl e => .inl (.inl e)
+    | .inr r => if (r.1 : ℕ) < T ∧ E.WaitAt r.1 r.2.1 then .inl (.inr r) else .inr r
+  inj' := by
+    rintro (e | r) (e' | r') h
+    · simpa using h
+    · dsimp only at h
+      split_ifs at h
+      simp at h
+    · dsimp only at h
+      split_ifs at h
+      simp at h
+    · dsimp only at h
+      split_ifs at h <;> simpa using h
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- `Spec.cellSplit` at a read-out location. -/
+theorem cellSplit_inr (r : RLoc (Fin B) Q T) :
+    E.cellSplit (.inr r) =
+      if (r.1 : ℕ) < T ∧ E.WaitAt r.1 r.2.1 then .inl (.inr r) else .inr r :=
+  rfl
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- A location that `Spec.cellSplit` sends to a location with effects is that location. -/
+theorem eq_of_cellSplit_eq_inl {a l : EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T}
+    (h : E.cellSplit a = .inl l) : l = a := by
+  rcases a with e | r
+  · exact (Sum.inl_injective h).symm
+  · rw [cellSplit_inr] at h
+    split_ifs at h
+    exact (Sum.inl_injective h).symm
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- `Spec.cellSplit` keeps the read-out location of a block that does not wait as a read-out
+location. -/
+theorem cellSplit_inr_of_not {r : RLoc (Fin B) Q T} (h : ¬ ((r.1 : ℕ) < T ∧ E.WaitAt r.1 r.2.1)) :
+    E.cellSplit (.inr r) = .inr r :=
+  ite_eq_right h
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- **The effects of the counted locations, read through `Spec.cellSplit`**: the read-out
+locations that `Spec.cellSplit` keeps as read-out locations have no effect, so the effects of the
+locations with effects of `A.map cellSplit` are those of `A`. -/
+theorem biUnion_cellSplit {C : Type} [DecidableEq C]
+    (f : EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s →
+      Finset (ExtLoc (Fin B × Q) (Fin B × C) (E.s * E.S₀) T))
+    (A : Finset (EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T)) :
+    (A.map E.cellSplit).toLeft.biUnion (Sum.elim f E.bwEff) = A.biUnion (Sum.elim f E.bwEff) := by
+  ext x
+  simp only [mem_biUnion, mem_toLeft, mem_map]
+  constructor
+  · rintro ⟨l, ⟨a, ha, hal⟩, hx⟩
+    exact ⟨a, ha, E.eq_of_cellSplit_eq_inl hal ▸ hx⟩
+  · rintro ⟨a, ha, hx⟩
+    refine ⟨a, ⟨a, ha, ?_⟩, hx⟩
+    rcases a with e | r
+    · rfl
+    · rw [cellSplit_inr]
+      have hw : (r.1 : ℕ) < T ∧ E.WaitAt r.1 r.2.1 := by
+        by_contra hw
+        simp [bwEff, hw] at hx
+      rw [ite_eq_left hw]
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- **The effect of a boundary wait is at most one data flip at the last index of a round.** -/
+theorem exists_of_mem_bwEff {C : Type} {r : RLoc (Fin B) Q T}
+    {e : ExtLoc (Fin B × Q) (Fin B × C) (E.s * E.S₀) T} (h : e ∈ E.bwEff r) :
+    ∃ hT : (r.1 : ℕ) < T, E.WaitAt r.1 r.2.1 ∧
+      e = .inl ((r.2.1, r.2.2), Fin.last _, ⟨r.1 - 1, by omega⟩) := by
+  unfold bwEff at h
+  split_ifs at h with hw
+  · exact ⟨hw.1, hw.2, mem_singleton.1 h⟩
+  · simp at h
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- **The spreads of the counted locations**: at most `s'` when those of the engine cells are, for
+`1 ≤ s'` (the effect of a boundary wait has at most one element). -/
+theorem card_elim_bwEff_le {C : Type} {s' : ℕ}
+    (f : EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s →
+      Finset (ExtLoc (Fin B × Q) (Fin B × C) (E.s * E.S₀) T))
+    (hf : ∀ l, #(f l) ≤ s') (h1 : 1 ≤ s')
+    (l : EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T) :
+    #(Sum.elim f E.bwEff l) ≤ s' := by
+  rcases l with l | r
+  · exact hf l
+  · refine le_trans (card_le_one.2 fun a ha b hb => ?_) h1
+    rw [(E.exists_of_mem_bwEff ha).2.2, (E.exists_of_mem_bwEff hb).2.2]
+
+omit [DecidableEq CX] [DecidableEq CZ] in
+/-- **The multiplicities of the counted locations**: at most `K ≥ 2` when those of the engine
+cells are, and at most one engine cell reaches a data flip at the last index `s S₀` of a round.
+At most one boundary wait reaches a location, a data flip at the last index of a round (the wait
+of its qubit at the next boundary), so with the engine cell of the last step of the round at most
+two counted locations reach it. -/
+theorem card_filter_elim_bwEff_le {C : Type} [DecidableEq C] {K : ℕ}
+    (f : EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s →
+      Finset (ExtLoc (Fin B × Q) (Fin B × C) (E.s * E.S₀) T))
+    (hK : ∀ e, #(univ.filter fun l => e ∈ f l) ≤ K)
+    (h1 : ∀ i q t, #(univ.filter fun l =>
+      (.inl ((i, q), Fin.last _, t) : ExtLoc (Fin B × Q) (Fin B × C) (E.s * E.S₀) T) ∈ f l) ≤ 1)
+    (h2 : 2 ≤ K) (e : ExtLoc (Fin B × Q) (Fin B × C) (E.s * E.S₀) T) :
+    #(univ.filter fun l : EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T =>
+      e ∈ Sum.elim f E.bwEff l) ≤ K := by
+  rw [card_filter, ← univ_disjSum_univ, sum_disjSum, ← card_filter, ← card_filter]
+  by_cases hr : ∃ r, e ∈ E.bwEff r
+  · obtain ⟨r, hr⟩ := hr
+    obtain ⟨hT, -, rfl⟩ := E.exists_of_mem_bwEff hr
+    have hb : #(univ.filter fun r' : RLoc (Fin B) Q T =>
+        (.inl ((r.2.1, r.2.2), Fin.last _, ⟨r.1 - 1, by omega⟩) :
+          ExtLoc (Fin B × Q) (Fin B × C) (E.s * E.S₀) T) ∈ Sum.elim f E.bwEff (.inr r')) ≤ 1 := by
+      refine card_le_one.2 fun a ha b hb => ?_
+      have hae := E.exists_of_mem_bwEff (mem_filter.1 ha).2
+      have hbe := E.exists_of_mem_bwEff (mem_filter.1 hb).2
+      have ha0 := hae.2.1
+      have hb0 := hbe.2.1
+      have hab := hae.2.2.symm.trans hbe.2.2
+      simp only [Sum.inl.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and] at hab
+      obtain ⟨⟨h2', h3'⟩, h1'⟩ := hab
+      have := ha0.1
+      have := hb0.1
+      exact Prod.ext (Fin.ext (by omega)) (Prod.ext h2' h3')
+    exact (add_le_add (h1 r.2.1 r.2.2 ⟨r.1 - 1, by omega⟩) hb).trans (by omega)
+  · push Not at hr
+    have h0 : #(univ.filter fun r : RLoc (Fin B) Q T => e ∈ Sum.elim f E.bwEff (.inr r)) = 0 :=
+      card_eq_zero.2 (filter_eq_empty_iff.2 fun r _ => hr r)
+    rw [h0, add_zero]
+    exact hK e
+
 /-! ### The read-out flips -/
 
 omit [Fintype CX] [Fintype CZ] in
-/-- **The read-out flips are those of the faulty read-outs.** -/
+/-- **The read-out flips are those of the faulty read-outs** that `Spec.cellSplit` keeps as
+read-out locations: the read-out flip of a boundary wait is zero (`Spec.readE`). -/
 theorem readE_eq_readFlip (sec : Bool)
     (A : Finset (EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T))
     (hA : ∀ r : RLoc (Fin B) Q T, F (.inl (.inr r)) ≠ 0 → Sum.inr r ∈ A) :
-    E.readE sec F = readFlip A (E.readE sec F) := by
+    E.readE sec F = readFlip (A.map E.cellSplit) (E.readE sec F) := by
   funext r
   unfold readFlip
   split_ifs with h
   · rfl
-  · have h0 : F (.inl (.inr r)) = 0 := by_contra fun h' => h (hA r h')
-    simp only [readE, lR, pfl]
+  · by_cases hw : (r.1 : ℕ) < T ∧ E.WaitAt r.1 r.2.1
+    · rw [readE, ite_eq_left hw]
+    have h0 : F (.inl (.inr r)) = 0 := by_contra fun h' =>
+      h (mem_map.2 ⟨_, hA r h', E.cellSplit_inr_of_not hw⟩)
+    simp only [readE, hw, ↓reduceIte, lR, pfl]
     rw [show (Sum.inl (Sum.inr (r.1, r.2.1, r.2.2)) : E.Lab) = .inl (.inr r) from rfl, h0]
     cases sec <;> rfl
 
 /-! ### The `X` flips of the counted locations -/
 
 omit [Fintype CX] [Fintype CZ] [DecidableEq CX] [DecidableEq CZ] in
-theorem pfl_eq_zero_of {sec : Bool} {l : EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s}
-    (h : F (.inl (.inl l)) = 0) : E.pfl sec F (.inl (.inl l)) = 0 := by
+/-- The picture of a fault-free counted location has no flip. -/
+theorem pfl_eq_zero_of {sec : Bool} {l : EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T}
+    (h : F (.inl l) = 0) : E.pfl sec F (.inl l) = 0 := by
   cases sec <;> simp [pfl, h]
 
+omit [Fintype CX] [Fintype CZ] [DecidableEq CX] [DecidableEq CZ] in
+/-- **The flip of the boundary wait at the boundary `t + 1` vanishes** when its read-out location
+is fault-free or when its effect does not contain the location `(i, q)` at the last index of
+round `t`. -/
+theorem bwFlipN_eq_zero (sec : Bool) {C : Type} {t : Fin T} {i : Fin B} {q : Q}
+    {k : Fin (E.s * E.S₀ + 1)} (hk : (k : ℕ) = E.s * E.S₀)
+    (hz : ∀ r : RLoc (Fin B) Q T,
+      (.inl ((i, q), k, t) : ExtLoc (Fin B × Q) (Fin B × C) (E.s * E.S₀) T) ∈ E.bwEff r →
+      F (.inl (.inr r)) = 0) :
+    E.bwFlipN sec F (t + 1) i q = 0 := by
+  unfold bwFlipN
+  split_ifs with hT
+  · unfold bwFlip
+    split_ifs with hW
+    · have h0 := hz (⟨t + 1, by omega⟩, i, q) (by
+        rw [bwEff, dite_eq_left (show ((⟨t + 1, _⟩ : Fin (T + 1)) : ℕ) < T ∧ _ from ⟨hT, hW⟩),
+          mem_singleton]
+        exact congrArg Sum.inl (Prod.ext rfl (Prod.ext (Fin.ext hk) (Fin.ext (by simp)))))
+      rw [show E.lR (⟨t + 1, hT⟩ : Fin T).castSucc i q = .inl (.inr (⟨t + 1, by omega⟩, i, q))
+        from rfl, E.pfl_eq_zero_of F h0]
+      rfl
+    · rfl
+  · rfl
+
 omit [DecidableEq CZ] in
-/-- **The `X` flips of the counted locations vanish outside the effects of the faulty cells**
-(Gottesman `arXiv:1310.2984v3`, §5 and §6). -/
+/-- **The `X` flips of the counted locations vanish outside the effects of the faulty counted
+locations** (Gottesman `arXiv:1310.2984v3`, §5 and §6), the boundary waits included. -/
 theorem cellE_X_eq_zero (A : Finset (EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T))
-    (hA : ∀ l, F (.inl (.inl l)) ≠ 0 → Sum.inl l ∈ A)
+    (hA : ∀ l, F (.inl l) ≠ 0 → l ∈ A)
     {e : ExtLoc (Fin B × Q) (Fin B × CX) (E.s * E.S₀) T}
-    (he : e ∉ A.toLeft.biUnion E.effXE) :
+    (he : e ∉ A.biUnion E.effXC) :
     E.cellE false F (fun ic t => E.outFlip false F t ic.1 (.inl ic.2)) e = 0 := by
   have hz : ∀ l, e ∈ E.effXE l → E.pfl false F (.inl (.inl l)) = 0 := fun l hl =>
-    E.pfl_eq_zero_of F (by_contra fun h => he (mem_biUnion.2 ⟨l, mem_toLeft.2 (hA l h), hl⟩))
+    E.pfl_eq_zero_of F (by_contra fun h => he (mem_biUnion.2 ⟨.inl l, hA _ h, hl⟩))
+  have hzR : ∀ r, e ∈ E.bwEff r → F (.inl (.inr r)) = 0 := fun r hr =>
+    by_contra fun h => he (mem_biUnion.2 ⟨.inr r, hA _ h, hr⟩)
   have hzD : ∀ t' i' q' J, e ∈ E.effXE (t', i', .inl (q', J)) →
       E.pfl false F (E.cellD t' i' q' J) = 0 := fun _ _ _ _ h => hz _ h
   have hzA : ∀ t' i' a j, e ∈ E.effXE (t', i', .inr (a, j)) →
       E.pfl false F (E.cellA t' i' a j) = 0 := fun _ _ _ _ h => hz _ h
   rcases e with ⟨⟨i, q⟩, k, t⟩ | ⟨⟨i, c⟩, t⟩ | r
-  · simp only [cellE, flipS]
+  · have hbw : (if (k : ℕ) = E.s * E.S₀ then E.bwFlipN false F (t + 1) i q else 0) = 0 := by
+      split_ifs with hk
+      · exact E.bwFlipN_eq_zero F false hk hzR
+      · rfl
+    simp only [cellE, flipS, hbw, add_zero]
     split_ifs with hl hk0
     · obtain rfl : k = 0 := Fin.ext hk0
       have hgate : ∀ i', E.live t i' = true →
@@ -256,12 +458,12 @@ theorem cellE_X_eq_zero (A : Finset (EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ 
 
 omit [DecidableEq CZ] in
 /-- **The `X` flips of the counted locations are their restriction to the effects of the faulty
-cells** (the shape of the event of `TeleTowerBound`). -/
+counted locations** (the shape of the event of `TeleTowerBound`). -/
 theorem cellE_X_eq_restrictTo
     (A : Finset (EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T))
-    (hA : ∀ l, F (.inl (.inl l)) ≠ 0 → Sum.inl l ∈ A) :
+    (hA : ∀ l, F (.inl l) ≠ 0 → l ∈ A) :
     E.cellE false F (fun ic t => E.outFlip false F t ic.1 (.inl ic.2)) =
-      restrictTo (A.toLeft.biUnion E.effXE)
+      restrictTo (A.biUnion E.effXC)
         (E.cellE false F (fun ic t => E.outFlip false F t ic.1 (.inl ic.2))) := by
   funext e
   unfold restrictTo
@@ -270,21 +472,27 @@ theorem cellE_X_eq_restrictTo
   · exact E.cellE_X_eq_zero F A hA h
 
 omit [DecidableEq CX] in
-/-- **The `Z` flips of the counted locations vanish outside the effects of the faulty cells**
-(Gottesman `arXiv:1310.2984v3`, §5 and §6). -/
+/-- **The `Z` flips of the counted locations vanish outside the effects of the faulty counted
+locations** (Gottesman `arXiv:1310.2984v3`, §5 and §6), the boundary waits included. -/
 theorem cellE_Z_eq_zero (A : Finset (EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T))
-    (hA : ∀ l, F (.inl (.inl l)) ≠ 0 → Sum.inl l ∈ A)
+    (hA : ∀ l, F (.inl l) ≠ 0 → l ∈ A)
     {e : ExtLoc (Fin B × Q) (Fin B × CZ) (E.s * E.S₀) T}
-    (he : e ∉ A.toLeft.biUnion E.effZE) :
+    (he : e ∉ A.biUnion E.effZC) :
     E.cellE true F (fun ic t => E.outFlip true F t ic.1 (.inr ic.2)) e = 0 := by
   have hz : ∀ l, e ∈ E.effZE l → E.pfl true F (.inl (.inl l)) = 0 := fun l hl =>
-    E.pfl_eq_zero_of F (by_contra fun h => he (mem_biUnion.2 ⟨l, mem_toLeft.2 (hA l h), hl⟩))
+    E.pfl_eq_zero_of F (by_contra fun h => he (mem_biUnion.2 ⟨.inl l, hA _ h, hl⟩))
+  have hzR : ∀ r, e ∈ E.bwEff r → F (.inl (.inr r)) = 0 := fun r hr =>
+    by_contra fun h => he (mem_biUnion.2 ⟨.inr r, hA _ h, hr⟩)
   have hzD : ∀ t' i' q' J, e ∈ E.effZE (t', i', .inl (q', J)) →
       E.pfl true F (E.cellD t' i' q' J) = 0 := fun _ _ _ _ h => hz _ h
   have hzA : ∀ t' i' a j, e ∈ E.effZE (t', i', .inr (a, j)) →
       E.pfl true F (E.cellA t' i' a j) = 0 := fun _ _ _ _ h => hz _ h
   rcases e with ⟨⟨i, q⟩, k, t⟩ | ⟨⟨i, c⟩, t⟩ | r
-  · simp only [cellE, flipS]
+  · have hbw : (if (k : ℕ) = E.s * E.S₀ then E.bwFlipN true F (t + 1) i q else 0) = 0 := by
+      split_ifs with hk
+      · exact E.bwFlipN_eq_zero F true hk hzR
+      · rfl
+    simp only [cellE, flipS, hbw, add_zero]
     split_ifs with hl hk0
     · obtain rfl : k = 0 := Fin.ext hk0
       have hgate : ∀ i', E.live t i' = true →
@@ -373,12 +581,12 @@ theorem cellE_Z_eq_zero (A : Finset (EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ 
 
 omit [DecidableEq CX] in
 /-- **The `Z` flips of the counted locations are their restriction to the effects of the faulty
-cells** (the shape of the event of `TeleTowerBound`). -/
+counted locations** (the shape of the event of `TeleTowerBound`). -/
 theorem cellE_Z_eq_restrictTo
     (A : Finset (EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T))
-    (hA : ∀ l, F (.inl (.inl l)) ≠ 0 → Sum.inl l ∈ A) :
+    (hA : ∀ l, F (.inl l) ≠ 0 → l ∈ A) :
     E.cellE true F (fun ic t => E.outFlip true F t ic.1 (.inr ic.2)) =
-      restrictTo (A.toLeft.biUnion E.effZE)
+      restrictTo (A.biUnion E.effZC)
         (E.cellE true F (fun ic t => E.outFlip true F t ic.1 (.inr ic.2))) := by
   funext e
   unfold restrictTo

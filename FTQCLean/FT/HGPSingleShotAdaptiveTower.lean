@@ -264,14 +264,15 @@ variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q] [Fintype
 
 /-- **The induced engine sample of a sample read on a subfamily of the towers** is the induced
 engine sample read on that subfamily: the engine's choice reads only the faulty counted locations
-and the cell faults, which reading on a subfamily keeps. -/
+and the cell faults, which reading on a subfamily keeps, and reading on a subfamily commutes with
+splitting the counted locations (`preimage_pullLoc_map_jointLocMap`). -/
 theorem engSample_pull {M : ℕ} (π : Fin M ↪ Fin N)
     (ω : JointSampleOf Y E.Cells (E.Cells → Fault)) :
     (E.engSample ω).pull π = E.engSample (ω.pull π) := by
   rw [engSample_eq, engSample_eq]
   unfold engChoice
   rw [toLeft_pull]
-  rfl
+  exact Prod.ext (Prod.ext (preimage_pullLoc_map_jointLocMap π E.cellSplit ω.1.1) rfl) rfl
 
 end SingleShotBlocks.Phys.Spec
 
@@ -499,7 +500,7 @@ theorem adaptLawG_menu_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
     (ω : JointSampleOf (towerCircs Z) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
     (hS : E.CausalStrat S)
     (hgood : ∀ b rec, TeleInitGoodAll H E.chain E.init_le fin (stagger E.slot E.τX)
-      (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE (fun c => Z (pick b c))
+      (stagger E.slot E.τZ) decS decS₁ E.effXC E.effZC (fun c => Z (pick b c))
       (fun k => SpY (pick b (Fin.castAdd Ni k)))
       (fun j => SpY (pick b (Fin.natAdd Nt j))) E.init₁ E.init₂
       ((E.engSample (ω.withChoice (S rec))).pull (pick b)))
@@ -528,7 +529,7 @@ theorem adaptLawG_menu_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
         fun c => E.towerRes Z ω.1.1 ω.1.2.2 ω.2 (pick (χ o) c) :=
     funext fun c => E.towerRes_pull Z (pick (χ o)) ω c
   have hgood' : ∀ b rec, TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
-      (stagger E.slot E.τZ) decS decS₁ (Γb b) E.effXE E.effZE
+      (stagger E.slot E.τZ) decS decS₁ (Γb b) E.effXC E.effZC
       (fun c => Z (pick (χ o) c))
       (fun k => SpY (pick (χ o) (Fin.castAdd Ni k))) (fun j => SpY (pick (χ o) (Fin.natAdd Nt j)))
       E.init₁ E.init₂ (E.engSample ((ω.pull (pick (χ o))).withChoice (S rec))) := fun b rec => by
@@ -564,7 +565,11 @@ errors of the towers of `Mg` are supported in their bad regions modulo `SpY t` a
 faults `Fe` make the good event `SingleShotCSS.TeleInitGoodAll` of the induced engine sample fail
 in some branch weigh at most `ε`. The event involves neither the choice in `Ch` nor the records
 of the engine, so one event serves cell faults chosen in any way, for instance from the records
-already measured. -/
+already measured. The tower bound is applied on the counted locations split by `Spec.cellSplit`
+(the engine cells and the boundary waits as locations with effects, the other read-outs as
+read-out locations), under the noise carried along the split, local stochastic of the same rate
+(`ConstantOverheadJointNoise.exists_isLocalStochastic_mapLoc`); the spreads and multiplicities
+are those of the effects `Spec.effXC`, `Spec.effZC` of the counted locations. -/
 theorem sum_exists_cellFault_not_good_le {s K' Vd N : ℕ} {θ c p ε : ℝ} {φ : ℝ → ℝ}
     (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd N θ c φ p ε)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -573,9 +578,9 @@ theorem sum_exists_cellFault_not_good_le {s K' Vd N : ℕ} {θ c p ε : ℝ} {φ
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
     (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
       Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
-    (hsX : ∀ l, #(E.effXE l) ≤ s) (hsZ : ∀ l, #(E.effZE l) ≤ s)
-    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXE l) ≤ K')
-    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZE l) ≤ K')
+    (hsX : ∀ l, #(E.effXC l) ≤ s) (hsZ : ∀ l, #(E.effZC l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXC l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZC l) ≤ K')
     (fin : Finset (Fin (T + 1) × Fin B)) (Z : Fin N → PairTower Unit (Qb κ ι))
     (SpY : Fin N → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSpY : ∀ t, ∀ v ∈ SpY t,
@@ -593,19 +598,26 @@ theorem sum_exists_cellFault_not_good_le {s K' Vd N : ℕ} {θ c p ε : ℝ} {φ
         (∀ t ∈ Mg, SmallSetFlip.IsSupportedMod (SpY t) (pairTowerAnc Z ω t)
           (pairRegion (pairTowerReg Z ω t))) ∧
         ∃ Fe : E.Cells → Fault, ¬ ∀ b, TeleInitGoodAll H E.chain E.init_le fin
-          (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
+          (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXC E.effZC
           (fun c => Z (pick b c)) (fun k => SpY (pick b (Fin.castAdd Ni k)))
           (fun j => SpY (pick b (Fin.natAdd Nt j))) E.init₁ E.init₂
           ((E.engSample (ω.withChoice Fe)).pull (pick b)),
-      jointWeightRec w κP ω ≤ ε :=
-  le_trans (sum_le_sum_of_subset_of_nonneg (fun ω hω => by
-      rw [mem_filter] at hω ⊢
-      obtain ⟨hG, Fe, hF⟩ := hω.2
-      exact ⟨mem_univ _, hG, E.engChoice ω.1.1 Fe, hF⟩)
-      fun ω _ _ => jointWeightRec_nonneg hw hκ0 ω)
+      jointWeightRec w κP ω ≤ ε := by
+  -- the noise carried to the counted locations split by `cellSplit`
+  obtain ⟨w', κ', hw', hκ0', hκ1', hle⟩ := exists_isLocalStochastic_mapLoc hw hκ0 hκ1
+    E.cellSplit fun ⟨a⟩ => ⟨Sum.elim id Sum.inr a⟩
+  refine le_trans (sum_le_sum_of_subset_of_nonneg (fun ω hω => ?_)
+    fun ω _ _ => jointWeightRec_nonneg hw hκ0 ω) (le_trans (hle _)
     (h.teleChain_menu_exists E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
-      decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ Z SpY hSpY E.init₁ E.init₂
-      E.init_ne slot hslot pick hpick w hw κP hκ0 hκ1 Mg fail hQ)
+      decS hdecS decS₁ hdecS₁ E.Cells E.effXC E.effZC hsX hsZ hKX hKZ Z SpY hSpY E.init₁
+      E.init₂ E.init_ne slot hslot pick hpick w' hw' κ' hκ0' hκ1' Mg fail hQ))
+  obtain ⟨hG, Fe, hF⟩ := (mem_filter.1 hω).2
+  refine mem_filter.2 ⟨mem_univ _, fun t ht => ?_, E.engChoice ω.1.1 Fe, hF⟩
+  rw [show pairTowerAnc Z ((ω.1.1.map (jointLocMap E.cellSplit), ω.1.2), ω.2) t =
+      pairTowerAnc Z ω t from pairTowerAnc_mapLoc Z E.cellSplit ω t,
+    show pairTowerReg Z ((ω.1.1.map (jointLocMap E.cellSplit), ω.1.2), ω.2) t =
+      pairTowerReg Z ω t from pairTowerReg_mapLoc Z E.cellSplit ω t]
+  exact hG t ht
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -651,9 +663,9 @@ theorem tvDist_physAdaptLawM_le {s K' Vd N : ℕ} {θ c p ε δ : ℝ} {φ : ℝ
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
     (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
       Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
-    (hsX : ∀ l, #(E.effXE l) ≤ s) (hsZ : ∀ l, #(E.effZE l) ≤ s)
-    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXE l) ≤ K')
-    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZE l) ≤ K') {β : Type}
+    (hsX : ∀ l, #(E.effXC l) ≤ s) (hsZ : ∀ l, #(E.effZC l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXC l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZC l) ≤ K') {β : Type}
     (basb : β → Fin B → Bool) (Γb : β → Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
     (hΓS : ∀ b k, ∀ v ∈ hgpSympStab H, Γb b k v ∈ hgpSympStab H)
     (hΓ0 : ∀ b k v, hgpSympCheck H *ᵥ v = 0 → hgpSympCheck H *ᵥ Γb b k v = 0)
@@ -695,7 +707,7 @@ theorem tvDist_physAdaptLawM_le {s K' Vd N : ℕ} {θ c p ε δ : ℝ} {φ : ℝ
       jointWeightRec w κP ω ≤ δ)
     (hfix : ∀ ω : JointSampleOf (towerCircs Z) E.Cells E.Strategy,
       jointWeightRec w κP ω ≠ 0 → (∀ (Fe : E.Cells → Fault) b, TeleInitGoodAll H E.chain
-        E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
+        E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXC E.effZC
         (fun c => Z (pick b c))
         (fun k => SpY (pick b (Fin.castAdd Ni k)))
         (fun j => SpY (pick b (Fin.natAdd Nt j))) E.init₁ E.init₂
@@ -724,7 +736,7 @@ theorem tvDist_physAdaptLawM_le {s K' Vd N : ℕ} {θ c p ε δ : ℝ} {φ : ℝ
       (∀ t ∈ Mg, SmallSetFlip.IsSupportedMod (SpY t) (pairTowerAnc Z ω t)
         (pairRegion (pairTowerReg Z ω t))) ∧
       ¬ ∀ (Fe : E.Cells → Fault) b, TeleInitGoodAll H E.chain E.init_le fin
-        (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
+        (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXC E.effZC
         (fun c => Z (pick b c))
         (fun k => SpY (pick b (Fin.castAdd Ni k))) (fun j => SpY (pick b (Fin.natAdd Nt j)))
         E.init₁ E.init₂ ((E.engSample (ω.withChoice Fe)).pull (pick b)),
@@ -750,7 +762,7 @@ theorem tvDist_physAdaptLawM_le {s K' Vd N : ℕ} {θ c p ε δ : ℝ} {φ : ℝ
       (fun b => (isDensity_outExt E.pairIn (isDensity_conjSigma _ (hρ b))).psd) _, hnorm ω hω⟩)
     (fun ω : JointSampleOf (towerCircs Z) E.Cells E.Strategy =>
       ∀ (Fe : E.Cells → Fault) b, TeleInitGoodAll H E.chain E.init_le fin (stagger E.slot E.τX)
-      (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
+      (stagger E.slot E.τZ) decS decS₁ E.effXC E.effZC
       (fun c => Z (pick b c))
       (fun k => SpY (pick b (Fin.castAdd Ni k)))
       (fun j => SpY (pick b (Fin.natAdd Nt j))) E.init₁ E.init₂
@@ -849,9 +861,9 @@ theorem tvDist_physAdaptLawG_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
     (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
       Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
-    (hsX : ∀ l, #(E.effXE l) ≤ s) (hsZ : ∀ l, #(E.effZE l) ≤ s)
-    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXE l) ≤ K')
-    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZE l) ≤ K') {β : Type}
+    (hsX : ∀ l, #(E.effXC l) ≤ s) (hsZ : ∀ l, #(E.effZC l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXC l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZC l) ≤ K') {β : Type}
     (basb : β → Fin B → Bool) (Γb : β → Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
     (hΓS : ∀ b k, ∀ v ∈ hgpSympStab H, Γb b k v ∈ hgpSympStab H)
     (hΓ0 : ∀ b k v, hgpSympCheck H *ᵥ v = 0 → hgpSympCheck H *ᵥ Γb b k v = 0)
@@ -895,7 +907,7 @@ theorem tvDist_physAdaptLawG_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
         ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j)
     (hfix : ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells E.Strategy,
       jointWeightRec w κP ω ≠ 0 → (∀ Fe : E.Cells → Fault, TeleInitGoodAll H E.chain E.init_le
-        fin (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
+        fin (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXC E.effZC
           (fun c => Steane.steanePT (X c) ℓ) Sp Sp0 E.init₁ E.init₂
         (E.engSample (ω.withChoice Fe))) → ∀ b c, pairSymp.symm (towerAnc X (fun _ => ℓ) ω c +
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X (fun _ => ℓ) ω c)
@@ -1041,9 +1053,9 @@ theorem tvDist_physAdaptLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
     (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
       Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
-    (hsX : ∀ l, #(E.effXE l) ≤ s) (hsZ : ∀ l, #(E.effZE l) ≤ s)
-    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXE l) ≤ K')
-    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZE l) ≤ K')
+    (hsX : ∀ l, #(E.effXC l) ≤ s) (hsZ : ∀ l, #(E.effZC l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXC l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZC l) ≤ K')
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
     (hΓS : ∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H)
     (hΓ0 : ∀ k v, hgpSympCheck H *ᵥ v = 0 → hgpSympCheck H *ᵥ Γ k v = 0)
@@ -1085,7 +1097,7 @@ theorem tvDist_physAdaptLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (hfix : ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
       jointWeightRec w (fun Ψ _ => κP Ψ) ω ≠ 0 →
         TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
-        (stagger E.slot E.τZ) decS decS₁ Γ E.effXE E.effZE
+        (stagger E.slot E.τZ) decS decS₁ Γ E.effXC E.effZC
           (fun c => Steane.steanePT (X c) ℓ) Sp Sp0 E.init₁ E.init₂
         (E.engSample ω) → ∀ c, pairSymp.symm (towerAnc X (fun _ => ℓ) ω c +
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X (fun _ => ℓ) ω c)

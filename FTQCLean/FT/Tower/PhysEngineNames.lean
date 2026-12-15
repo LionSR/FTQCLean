@@ -260,8 +260,7 @@ theorem prep_cases_of_mem_prog {l : E.Lab} {iq : Fin B × Q}
       split_ifs at h with ht
       · simp only [roundProg, List.mem_append] at h
         rcases h with ((((h | h) | h) | h) | h) | h
-        · obtain ⟨i, q, -, he⟩ := E.mem_readSeg h
-          simp at he
+        · obtain ⟨i, q, ⟨-, he⟩ | ⟨-, he⟩⟩ := E.mem_readSeg h <;> simp at he
         · simp only [injSeg, List.mem_flatMap, List.mem_finRange, true_and] at h
           obtain ⟨c, h⟩ := h
           split_ifs at h
@@ -336,9 +335,10 @@ omit [DecidableEq CX] [DecidableEq CZ] in
 /-- **A counted operation on a data qubit of a block needs the block live**: a counted operation
 of `Spec.prog` (an engine cell or a read-out) acting on the data qubit `(i, q)` is an engine cell
 of a round `t` in which block `i` is live, or a read-out at a round boundary `b > 0` with block `i`
-live in round `b - 1`. For a read-out at a boundary `b < T` (`Spec.readSeg`), block `i` is in the
-transversal `CNOT` of round `b - 1`; for a final read-out (`b = T`, `Spec.finalSeg`), block `i`
-is live in the last round `T - 1`. -/
+live in round `b - 1`. For a transversal measurement at a boundary `b < T` (`Spec.measSeg`),
+block `i` is in the transversal `CNOT` of round `b - 1`; for a boundary wait at `b < T`
+(`Spec.bwSeg`), block `i` carries a code block across the boundary `b`; for a final read-out
+(`b = T`, `Spec.finalSeg`), block `i` is live in the last round `T - 1`. -/
 theorem live_of_mem_supp_prog {y : E.Lab × Op (Qubit B T Q CX CZ)} (hy : y ∈ E.prog)
     (hc : E.Counted y.1) {i : Fin B} {q : Q}
     (hq : (.inl (i, q) : Qubit B T Q CX CZ) ∈ y.2.supp) :
@@ -353,7 +353,11 @@ theorem live_of_mem_supp_prog {y : E.Lab × Op (Qubit B T Q CX CZ)} (hy : y ∈ 
       split_ifs at hy with ht
       · simp only [roundProg, List.mem_append] at hy
         rcases hy with ((((hy | hy) | hy) | hy) | hy) | hy
-        · obtain ⟨i', q', ⟨k, hk, hkt, hi⟩, rfl⟩ := E.mem_readSeg hy
+        · obtain ⟨i', q', ⟨⟨k, hk, hkt, hi⟩, rfl⟩ | ⟨hw, rfl⟩⟩ := E.mem_readSeg hy
+          swap
+          · simp only [Op.supp, List.mem_singleton, Sum.inl.injEq, Prod.mk.injEq] at hq
+            obtain ⟨rfl, rfl⟩ := hq
+            exact Or.inr ⟨(Fin.castSucc ⟨t, ht⟩, i, q), rfl, hw.1, hw.2.1⟩
           simp only [Op.supp, List.mem_singleton, Sum.inl.injEq, Prod.mk.injEq] at hq
           obtain ⟨rfl, rfl⟩ := hq
           have hkt' : E.chain.start + E.chain.period * k + 2 = t := hkt

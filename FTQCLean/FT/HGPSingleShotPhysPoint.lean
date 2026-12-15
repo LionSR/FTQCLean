@@ -339,23 +339,29 @@ set_option synthInstance.maxSize 4096 in
 /-- **The error vectors of the physical circuit at a point of the pairs, on a sample** (Gottesman
 `arXiv:1310.2984v3`, §7): with the faults of the cells of a sample `ω` and the error `a` of the
 pairs injected on the pairs, the engine's sector errors are the adversary's choice of the induced
-engine sample on the effective locations of the faulty cells plus the injections of `a` on the
-initial pairs and on the ancilla pairs, with the read-out flips of the induced sample. -/
+engine sample on the effects of its faulty locations with effects (the engine cells and the
+boundary waits, `Spec.cellSplit`) plus the injections of `a` on the initial pairs and on the
+ancilla pairs, with the read-out flips of the induced sample. -/
 theorem errXZ_faultOf_cellFault {Ot : Type} {N : ℕ} {Y : Fin N → FTQCLean.Tower.Circ Ot}
     (ω : JointSampleOf Y E.Cells (E.Cells → Fault))
     (a : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) :
     E.errX (CSSLine.ext (E.circFault (E.faultOf (E.cellFault ω.1.1 ω.1.2.1) a))) =
-        (restrictTo (ω.1.1.toLeft.toLeft.biUnion E.effXE) (E.engSample ω).1.2.1.1.1 +
+        (restrictTo ((E.engSample ω).1.1.toLeft.toLeft.biUnion E.effXC)
+            (E.engSample ω).1.2.1.1.1 +
             ∑ j, pairInjX (initPl (E.chain.initRound E.init_le) E.init₁ E.init₂ j)
               (a (Fin.natAdd Nt j)) +
             ∑ k, pairInjX (E.chain.pl k) (a (Fin.castAdd Ni k)),
-          readFlip ω.1.1.toLeft (E.engSample ω).1.2.1.1.2) ∧
+          readFlip (E.engSample ω).1.1.toLeft (E.engSample ω).1.2.1.1.2) ∧
       E.errZ (CSSLine.ext (E.circFault (E.faultOf (E.cellFault ω.1.1 ω.1.2.1) a))) =
-        (restrictTo (ω.1.1.toLeft.toLeft.biUnion E.effZE) (E.engSample ω).1.2.1.2.1 +
+        (restrictTo ((E.engSample ω).1.1.toLeft.toLeft.biUnion E.effZC)
+            (E.engSample ω).1.2.1.2.1 +
             ∑ j, pairInjZ (initPl (E.chain.initRound E.init_le) E.init₁ E.init₂ j)
               (a (Fin.natAdd Nt j)) +
             ∑ k, pairInjZ (E.chain.pl k) (a (Fin.castAdd Ni k)),
-          readFlip ω.1.1.toLeft (E.engSample ω).1.2.1.2.2) := by
+          readFlip (E.engSample ω).1.1.toLeft (E.engSample ω).1.2.1.2.2) := by
+  have hL : (E.engSample ω).1.1.toLeft = ω.1.1.toLeft.map E.cellSplit :=
+    toLeft_map_jointLocMap _ _
+  rw [hL]
   set Fe := E.cellFault ω.1.1 ω.1.2.1
   have hA : ∀ l, CSSLine.ext (E.circFault (E.faultOf Fe a)) (.inl l) ≠ 0 →
       l ∈ ω.1.1.toLeft := by
@@ -418,7 +424,7 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
     (ω : JointSampleOf (towerCircs Z) E.Cells (E.Cells → Fault))
     (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
-      decS decS₁ Γ E.effXE E.effZE
+      decS decS₁ Γ E.effXC E.effZC
       Z Sp Sp0 E.init₁ E.init₂
       (E.engSample ω))
     (y : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)
@@ -435,6 +441,7 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
         (E.pairLogicalOut Γ (rdx.prod rdz) lk M (fun c => pairTowerAnc Z ω c + y c +
           supportedRep (Fin.append Sp Sp0 c) (pairTowerAnc Z ω c)
             (pairRegion (pairTowerReg Z ω c))) m.val.2) := by
+  rw [TeleInitGood, E.pairTowerAnc_engSample, E.pairTowerReg_engSample] at hgood
   refine (congrArg (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin)
     (E.ext_grecord_circJ_faultOf _ (E.cellFault ω.1.1 ω.1.2.1)
       (fun c => pairTowerAnc Z ω c + y c) ωJ)).trans ?_
@@ -469,7 +476,7 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
     hrd lk hlk M hM 0 (fun _ => by simp) 0 0 (fun _ => by simp) hm
     (by rw [Fin.val_last]; exact E.chain.start_add_le)).trans ?_)
   simp only [pairLogicalOut, Fin.append_left, Fin.append_right, Pi.zero_apply, map_zero, zero_add,
-    add_zero, pairTowerAnc_engSample, pairTowerReg_engSample]
+    add_zero]
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -495,7 +502,7 @@ theorem frameOut_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hg
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (ω : JointSampleOf (towerCircs Z) E.Cells (E.Cells → Fault))
     (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
-      decS decS₁ Γ E.effXE E.effZE
+      decS decS₁ Γ E.effXC E.effZC
       Z Sp Sp0 E.init₁ E.init₂
       (E.engSample ω))
     (y : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)
@@ -511,6 +518,7 @@ theorem frameOut_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hg
       E.pairFrameOut Γ rd (fun c => pairTowerAnc Z ω c + y c +
         supportedRep (Fin.append Sp Sp0 c) (pairTowerAnc Z ω c)
           (pairRegion (pairTowerReg Z ω c))) k := by
+  rw [TeleInitGood, E.pairTowerAnc_engSample, E.pairTowerReg_engSample] at hgood
   rw [E.ext_grecord_circJ_faultOf rdo (E.cellFault ω.1.1 ω.1.2.1)
       (fun c => pairTowerAnc Z ω c + y c) ωJ,
     E.physFrame_record hHX hHZ hd hL hc rdo _ (E.encFree_ext_circFault (E.encFree_faultOf _ _)) _
@@ -544,7 +552,7 @@ theorem frameOut_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hg
   rw [hI, hAL, hAR, hX, hZ]
   refine (key _ _ _ hs).trans ?_
   rw [pairFrameOut, map_add]
-  simp only [Fin.append_left, Fin.append_right, pairTowerAnc_engSample, pairTowerReg_engSample]
+  simp only [Fin.append_left, Fin.append_right]
 
 /-! ### Cell faults chosen from earlier records -/
 
@@ -758,7 +766,7 @@ theorem stratLawI_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ
     (ω : JointSampleOf (towerCircs Z) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
     (hS : E.CausalStrat S)
     (hgood : ∀ rec, TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
-      (stagger E.slot E.τZ) decS decS₁ Γ E.effXE E.effZE
+      (stagger E.slot E.τZ) decS decS₁ Γ E.effXC E.effZC
       Z Sp Sp0 E.init₁ E.init₂
       (E.engSample (ω.withChoice (S rec))))
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
@@ -816,7 +824,7 @@ theorem stratLawI_ctrlF_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ =
     (ω : JointSampleOf (towerCircs Z) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
     (hS : E.CausalStrat S)
     (hgood : ∀ rec, TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
-      (stagger E.slot E.τZ) decS decS₁ Γ E.effXE E.effZE
+      (stagger E.slot E.τZ) decS decS₁ Γ E.effXC E.effZC
       Z Sp Sp0 E.init₁ E.init₂
       (E.engSample (ω.withChoice (S rec))))
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)

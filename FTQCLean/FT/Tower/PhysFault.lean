@@ -35,7 +35,11 @@ Round `t`, block `i`, qubit `q`; the engine index `k : Fin (s S₀ + 1)` of a da
   round `t` on block `i`;
 * `k = J + 1` (`Spec.stepFlip`): the wait of the idle data qubit at step `J` outside the slot of
   `i`, and inside the slot the flip `CSSTower.ExtProg.dataFlip` of step `J - slot i · S₀`
-  (fault of the wait, data part of the fault of the `CNOT`, hook errors of the writers).
+  (fault of the wait, data part of the fault of the `CNOT`, hook errors of the writers);
+* in addition, at the last index `k = s S₀` (`Spec.bwFlipN`): the fault of the boundary wait of
+  `q` at the read-out time step of round `t + 1`, when block `i` carries a code block across the
+  boundary `t + 1` (`Spec.WaitAt`, `Spec.bwFlip`). No check of round `t` sees it, and it enters the
+  data before the gate step of round `t + 1`, as the wait does in the circuit.
 
 All of them vanish on blocks that are not live in round `t`, except the injection, which only
 acts on blocks injected in round `t`. The outcome flip of a reader ancilla (`Spec.outFlip`) is
@@ -333,6 +337,19 @@ noncomputable def injFlip (sec : Bool) (F : E.Lab → Fault) (t : Fin T) (i : Fi
     (if E.pairSnd c = i then bf (E.pfl sec F (E.lI c (.inr q))).1.1 else 0)
   else 0
 
+/-- **The flip of the boundary wait** on qubit `q` of block `i` at the round boundary `t`: the
+fault of the wait at the read-out time step of round `t` of a block carrying a code block across
+that boundary (`Spec.WaitAt`), zero on the other blocks. -/
+noncomputable def bwFlip (sec : Bool) (F : E.Lab → Fault) (t : Fin T) (i : Fin B) (q : Q) : F2 :=
+  if E.WaitAt t i then bf (E.pfl sec F (E.lR t.castSucc i q)).1.1 else 0
+
+/-- **The flip of the boundary wait at the boundary `n`** on qubit `q` of block `i`, for any
+natural number `n`: `Spec.bwFlip` for `n < T`, zero at the boundary `T` after the last round
+(where no block waits). The engine adds the flip of the boundary `t + 1` at the last index `s S₀`
+of round `t`, after every check of that round and before the gate step of round `t + 1`. -/
+noncomputable def bwFlipN (sec : Bool) (F : E.Lab → Fault) (n : ℕ) (i : Fin B) (q : Q) : F2 :=
+  if h : n < T then E.bwFlip sec F ⟨n, h⟩ i q else 0
+
 /-- **The flip of the extraction step `J`** on qubit `q` of block `i` in round `t` (engine
 index `J + 1`): inside the slot of `i` the flip `dataFlip` of the slot step, outside it the
 fault of the wait. -/
@@ -344,11 +361,14 @@ noncomputable def stepFlip (sec : Bool) (F : E.Lab → Fault) (t : Fin T) (i : F
   else if h' : J < E.s * E.S₀ then bf (E.pfl sec F (E.cellD t i q ⟨J, by omega⟩)).1.1 else 0
 
 /-- **The data flip at the engine index `k`** on qubit `q` of block `i` in round `t`, zero on
-blocks that are not live (the injection apart). -/
+blocks that are not live (the injection apart): the flip of the gate step at the index `0`, of
+the extraction step `k - 1` at the other indices, and in addition at the last index `s S₀` the
+flip of the boundary wait at the boundary `t + 1` (`Spec.bwFlipN`). -/
 noncomputable def flipS (sec : Bool) (F : E.Lab → Fault) (t : Fin T) (i : Fin B) (q : Q)
     (k : Fin (E.s * E.S₀ + 1)) : F2 :=
   if E.live t i then
-    (if (k : ℕ) = 0 then E.gateFlip sec F t i q else E.stepFlip sec F t i q (k - 1))
+    (if (k : ℕ) = 0 then E.gateFlip sec F t i q else E.stepFlip sec F t i q (k - 1)) +
+      (if (k : ℕ) = E.s * E.S₀ then E.bwFlipN sec F (t + 1) i q else 0)
   else 0
 
 /-- **The outcome flip of the ancilla `a`** of block `i` in round `t`: its faults before its
@@ -375,9 +395,11 @@ noncomputable def injE (sec : Bool) (F : E.Lab → Fault) {C : Type} :
   | .inr _ => 0
 
 /-- **The read-out flips** in the picture `sec`: the flips of the records of the transversal
-measurements. -/
+measurements; zero at the read-out locations that host a boundary wait, which records nothing
+(its fault acts on the data, `Spec.bwFlip`). -/
 def readE (sec : Bool) (F : E.Lab → Fault) : RLoc (Fin B) Q T → F2 :=
-  fun r => bf (E.pfl sec F (E.lR r.1 r.2.1 r.2.2)).2
+  fun r => if (r.1 : ℕ) < T ∧ E.WaitAt r.1 r.2.1 then 0
+    else bf (E.pfl sec F (E.lR r.1 r.2.1 r.2.2)).2
 
 /-- **The error vector of the `X` sector** of the fault pattern `F`: the flips of the counted
 locations in the `X` picture, the injected `X` errors, and the read-out flips of the `Z`

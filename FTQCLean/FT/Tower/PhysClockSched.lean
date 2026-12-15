@@ -430,8 +430,7 @@ theorem pairwise_roundProg_clockBefore (P₀ : ℕ) (t : Fin T) :
     (E.roundProg t).Pairwise (E.ClockBefore P₀) := by
   set b := (P₀ + (t : ℕ)) * (E.s * E.S₀ + 2)
   have hR : ∀ x ∈ E.readSeg t, E.clockTime P₀ x.1 = b := fun x hx => by
-    obtain ⟨i, q, -, rfl⟩ := E.mem_readSeg hx
-    simp [b]
+    obtain ⟨i, q, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩ := E.mem_readSeg hx <;> simp [b]
   have hI : ∀ x ∈ E.injSeg t, ¬ E.Counted x.1 := fun x hx => by
     obtain ⟨c, -, ⟨o, h⟩ | ⟨pr, h⟩ | ⟨o, h⟩⟩ := fst_injSeg hx <;> simp [h]
   have hG : ∀ x ∈ E.cnotSeg t ++ E.linkSeg t ++ E.gwaitSeg t, E.clockTime P₀ x.1 = b + 1 :=
@@ -452,12 +451,16 @@ theorem pairwise_roundProg_clockBefore (P₀ : ℕ) (t : Fin T) :
   have hRI : (E.readSeg t ++ E.injSeg t).Pairwise (E.ClockBefore P₀) :=
     pairwise_clockBefore_append (c := b + 1)
       (pairwise_clockBefore_of_nodup (E.nodup_readSeg t) fun x hx y hy r hr hr' => by
-        obtain ⟨i, q, -, rfl⟩ := E.mem_readSeg hx
-        obtain ⟨i', q', -, rfl⟩ := E.mem_readSeg hy
-        simp only [Op.supp, List.mem_singleton] at hr hr'
-        rw [hr] at hr'
-        simp only [Sum.inl.injEq, Prod.mk.injEq] at hr'
-        rw [hr'.1, hr'.2])
+        obtain ⟨i, q, ⟨h₁, rfl⟩ | ⟨h₁, rfl⟩⟩ := E.mem_readSeg hx <;>
+          obtain ⟨i', q', ⟨h₂, rfl⟩ | ⟨h₂, rfl⟩⟩ := E.mem_readSeg hy <;>
+          simp only [Op.supp, List.mem_singleton] at hr hr' <;>
+          rw [hr] at hr' <;>
+          simp only [Sum.inl.injEq, Prod.mk.injEq] at hr' <;>
+          obtain ⟨rfl, rfl⟩ := hr'
+        · rfl
+        · exact absurd h₂ (E.not_waitAt_of_readAt h₁)
+        · exact absurd h₁ (E.not_waitAt_of_readAt h₂)
+        · rfl)
       (pairwise_clockBefore_of_not_counted hI) (fun x hx _ => by rw [hR x hx]; omega)
       fun y hy cy => absurd cy (hI y hy)
   have hGp : (E.cnotSeg t ++ E.linkSeg t ++ E.gwaitSeg t).Pairwise (E.ClockBefore P₀) :=

@@ -408,6 +408,41 @@ theorem mult_eff_le [Fintype A] (hc : Compat HR HW τR τW) {side : A → CR ⊕
   · rw [filter_false_of_mem fun l _ => not_mem_eff_readout side l q₀]
     simp
 
+omit [DecidableEq CW] in
+/-- **The data flips at the last index `s S₀` of a round are reached from at most one location**:
+the wait at the last step of the round. A gate step reaches index `0 < s S₀` only, an ancilla
+reaches an index inside its slot, before its measurement step. -/
+theorem card_eff_last_le_one [Fintype A] (hc : Compat HR HW τR τW) (side : A → CR ⊕ CW)
+    (i₀ : Fin B) (q₀ : Q) (t₀ : Fin T) :
+    #(univ.filter fun l : EngineLoc Q A B T S₀ s =>
+      (.inl ((i₀, q₀), Fin.last _, t₀) : ExtLoc (Fin B × Q) (Fin B × CR) (s * S₀) T) ∈
+        eff HR HW τR τW slot partner isTgt live side l) ≤ 1 := by
+  have h2 := hc.two_le
+  have hlt : ∀ m : Fin S₀, (m : ℕ) + 1 < S₀ → ¬ (slot i₀ : ℕ) * S₀ + m + 1 = s * S₀ := by
+    intro m hm h
+    have := slot_mul_add_lt (slot i₀).isLt (show (m : ℕ) + 1 < S₀ from hm)
+    omega
+  have key : ∀ l, (.inl ((i₀, q₀), Fin.last _, t₀) : ExtLoc (Fin B × Q) (Fin B × CR) (s * S₀) T) ∈
+      eff HR HW τR τW slot partner isTgt live side l →
+      ∃ J : Fin (s * S₀ + 1), (J : ℕ) + 1 = s * S₀ ∧ l = (t₀, i₀, .inl (q₀, J)) := by
+    intro l h
+    rcases mem_eff_data h with ⟨-, J, -, rfl, hk⟩ | ⟨i, -, -, hk, -⟩ | ⟨-, a, j, m, -, ha, -, hk⟩
+    · exact ⟨J, by simpa using hk.symm, rfl⟩
+    · have hs : s = 0 := by
+        rw [Fin.val_last] at hk
+        rcases Nat.mul_eq_zero.1 hk with h | h
+        · exact h
+        · omega
+      subst hs
+      exact (slot i).elim0
+    · rw [Fin.val_last] at hk
+      exact absurd hk.symm (hlt m (ha.lt hc))
+  refine card_le_one.2 fun l₁ h₁ l₂ h₂ => ?_
+  obtain ⟨J₁, hJ₁, rfl⟩ := key l₁ (mem_filter.1 h₁).2
+  obtain ⟨J₂, hJ₂, rfl⟩ := key l₂ (mem_filter.1 h₂).2
+  obtain rfl : J₁ = J₂ := Fin.ext (by omega)
+  rfl
+
 /-! ### Liveness -/
 
 /-- The blocks and rounds of the error coordinates: a data or outcome flip of block `i` in round

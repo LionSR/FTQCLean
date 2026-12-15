@@ -101,9 +101,9 @@ theorem tvDist_physLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
     (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
       Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
-    (hsX : ∀ l, #(E.effXE l) ≤ s) (hsZ : ∀ l, #(E.effZE l) ≤ s)
-    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXE l) ≤ K')
-    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZE l) ≤ K')
+    (hsX : ∀ l, #(E.effXC l) ≤ s) (hsZ : ∀ l, #(E.effZC l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXC l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZC l) ≤ K')
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
     (hΓS : ∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H)
     (hΓ0 : ∀ k v, hgpSympCheck H *ᵥ v = 0 → hgpSympCheck H *ᵥ Γ k v = 0)
@@ -144,7 +144,7 @@ theorem tvDist_physLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (hfix : ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
       jointWeightRec w (fun Ψ _ => κP Ψ) ω ≠ 0 →
         TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
-        (stagger E.slot E.τZ) decS decS₁ Γ E.effXE E.effZE
+        (stagger E.slot E.τZ) decS decS₁ Γ E.effXC E.effZC
           (fun c => Steane.steanePT (X c) ℓ) Sp Sp0 E.init₁ E.init₂
         (E.engSample ω) → ∀ c, pairSymp.symm (towerAnc X (fun _ => ℓ) ω c +
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X (fun _ => ℓ) ω c)
@@ -195,9 +195,9 @@ theorem tvDist_towerLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
     (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
       Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
-    (hsX : ∀ l, #(E.effXE l) ≤ s) (hsZ : ∀ l, #(E.effZE l) ≤ s)
-    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXE l) ≤ K')
-    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZE l) ≤ K')
+    (hsX : ∀ l, #(E.effXC l) ≤ s) (hsZ : ∀ l, #(E.effZC l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXC l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZC l) ≤ K')
     (Γ : Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
     (hΓS : ∀ k, ∀ v ∈ hgpSympStab H, Γ k v ∈ hgpSympStab H)
     (hΓ0 : ∀ k v, hgpSympCheck H *ᵥ v = 0 → hgpSympCheck H *ᵥ Γ k v = 0)
@@ -248,7 +248,8 @@ theorem tvDist_towerLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
   rw [E.towerLaw_eq_physLawIn X (fun _ => ℓ) _ ρ hprepL]
   exact E.tvDist_physLawIn_le h hVd hε hHX hHZ hd hL hc decS hdecS decS₁ hdecS₁ hsX hsZ hKX hKZ Γ
     hΓS hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL X hX ρ hρ Sp hSp h0 Sp0 hSp0 h00 hsupp w
-    hw κP hκ0 hκ1 fun _ _ hg c => hfix c _ (hg.1 c)
+    hw κP hκ0 hκ1 fun _ _ hg c => hfix c _ (by
+      simpa only [E.pairTowerAnc_engSample, E.pairTowerReg_engSample] using hg.1 c)
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -488,9 +489,9 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
     (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
       Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
-    (hsX : ∀ l, #(E.effXE l) ≤ s) (hsZ : ∀ l, #(E.effZE l) ≤ s)
-    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXE l) ≤ K')
-    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZE l) ≤ K')
+    (hsX : ∀ l, #(E.effXC l) ≤ s) (hsZ : ∀ l, #(E.effZC l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXC l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZC l) ≤ K')
     (G : Fin Nt → HGPCSSGate H) (hA : ∀ k, E.code (Fin.castAdd Ni k) = (G k).anc)
     {X0 Y0 : Type} [AddCommGroup X0] [Module F2 X0] [Fintype X0] [DecidableEq X0]
     [AddCommGroup Y0] [Module F2 Y0] [Fintype Y0] [DecidableEq Y0]

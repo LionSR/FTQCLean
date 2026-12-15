@@ -303,9 +303,9 @@ theorem tvDist_physAdaptFramesM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
     (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
       Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
-    (hsX : ∀ l, #(E.effXE l) ≤ s) (hsZ : ∀ l, #(E.effZE l) ≤ s)
-    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXE l) ≤ K')
-    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZE l) ≤ K')
+    (hsX : ∀ l, #(E.effXC l) ≤ s) (hsZ : ∀ l, #(E.effZC l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXC l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZC l) ≤ K')
     {X0 Y0 : Type} [AddCommGroup X0] [Module F2 X0] [Fintype X0] [DecidableEq X0]
     [AddCommGroup Y0] [Module F2 Y0] [Fintype Y0] [DecidableEq Y0]
     (Γb : (Fin Nt → X0 × Y0) → Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
@@ -348,7 +348,7 @@ theorem tvDist_physAdaptFramesM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
       pairSymp (Symp.comap (Y t).out ((Y t).circ.frag.outFrame v 0)) ∈ SpY t)
     (hfix : ∀ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells E.Strategy,
       jointWeightRec w κP ω ≠ 0 → (∀ (Fe : E.Cells → Fault) b, TeleInitGoodAll H E.chain
-        E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
+        E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXC E.effZC
         (fun c => Steane.steanePT (Y (pick b c)) ℓ)
         (fun k => SpY (pick b (Fin.castAdd Ni k)))
         (fun j => SpY (pick b (Fin.natAdd Nt j))) E.init₁ E.init₂
@@ -416,9 +416,9 @@ theorem tvDist_physAdaptFrames_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
     (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
       Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
-    (hsX : ∀ l, #(E.effXE l) ≤ s) (hsZ : ∀ l, #(E.effZE l) ≤ s)
-    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXE l) ≤ K')
-    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZE l) ≤ K')
+    (hsX : ∀ l, #(E.effXC l) ≤ s) (hsZ : ∀ l, #(E.effZC l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXC l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZC l) ≤ K')
     {X0 Y0 : Type} [AddCommGroup X0] [Module F2 X0] [Fintype X0] [DecidableEq X0]
     [AddCommGroup Y0] [Module F2 Y0] [Fintype Y0] [DecidableEq Y0]
     (Γb : (Fin Nt → X0 × Y0) → Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2)
@@ -464,7 +464,7 @@ theorem tvDist_physAdaptFrames_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
         ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j)
     (hfix : ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells E.Strategy,
       jointWeightRec w κP ω ≠ 0 → (∀ Fe : E.Cells → Fault, TeleInitGoodAll H E.chain E.init_le
-        fin (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
+        fin (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXC E.effZC
           (fun c => Steane.steanePT (X c) ℓ) Sp Sp0 E.init₁ E.init₂
         (E.engSample (ω.withChoice Fe))) → ∀ b c, pairSymp.symm (towerAnc X (fun _ => ℓ) ω c +
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X (fun _ => ℓ) ω c)

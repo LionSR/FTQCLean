@@ -88,10 +88,11 @@ theorem run_prog_r (t : Fin T) {l : E.Lab} (hl : E.labRound l = t) (hp : E.labPa
 
 omit [Fintype CX] [Fintype CZ] in
 /-- **A transversal measurement** of qubit `q` of block `i` records its incoming bit and the
-flip of the measurement, in a picture in which it is a `Z` measurement. -/
+flip of the measurement, in a picture in which it is a `Z` measurement, when block `i` does not
+wait at the boundary `b` (a boundary wait records nothing, `Spec.readE`). -/
 theorem bf_run_measBlocks (P : Fin B → Prop) [DecidablePred P] (b : Fin (T + 1)) {i : Fin B}
     (hi : P i) (q : Q) (s : PSt (Qubit B T Q CX CZ) E.Lab)
-    (hb : E.pbas sec (E.lR b i q) = false) :
+    (hb : E.pbas sec (E.lR b i q) = false) (hw : ¬ ((b : ℕ) < T ∧ E.WaitAt b i)) :
     bf ((run (E.pbas sec) ((List.finRange B).flatMap fun i => if P i then
       measProg (fun q => E.lR b i q) (fun q => (.inl (i, q) : Qubit B T Q CX CZ))
         (univ : Finset Q).toList else []) (E.pfl sec F) 0 s).r (E.lR b i q)) =
@@ -123,8 +124,7 @@ theorem bf_run_measBlocks (P : Fin B → Prop) [DecidablePred P] (b : Fin (T + 1
     rw [run_r_of_pairwise _ hP hn _ _ s (x := (E.lR b i q, .meas (.inl (i, q))))
       (List.mem_map.2 ⟨q, mem_toList.2 (mem_univ q), rfl⟩)]
     simp only
-    rw [hb, bf_step_meas_r]
-    rfl
+    rw [hb, bf_step_meas_r, readE, ite_eq_right hw]
   · intro b' hb' x hx hxl
     split_ifs at hx
     · obtain ⟨q', -, rfl⟩ := List.mem_map.1 hx
@@ -134,22 +134,23 @@ theorem bf_run_measBlocks (P : Fin B → Prop) [DecidablePred P] (b : Fin (T + 1
 
 /-! ### The data after every round -/
 
-/-- **The `X` data of the circuit after every round** is the engine's `dataG` of `errX F` on the
-blocks live in that round (Gottesman `arXiv:1310.2984v3`, §5 and §6). -/
+/-- **The `X` data of the circuit after every round** plus the `X` part of the fault of the
+boundary wait at the next boundary is the engine's `dataG` of `errX F` on the blocks live in that
+round (Gottesman `arXiv:1310.2984v3`, §5 and §6). -/
 theorem phys_dataX (hF : E.EncFree F) (hL : E.LinkLive) (m : ℕ) (hm : m < T)
     {i : Fin B} (hi : E.liveN m i = true) (q : Q) :
     bf ((run E.basis (E.initSeg ++ E.roundsUpTo (m + 1)) (fun l => (F l).1) 0 0).v
-      (.inl (i, q))) =
+      (.inl (i, q))) + E.bwFlipN false F (m + 1) i q =
       dataG (fun t => blin (E.chain.mat false t)) (E.errX F).1 (m + 1) (i, q) :=
   E.bf_pst_dat false F hF hL _ (m + 1) m i q rfl hm hi
 
-/-- **The `Z` data of the circuit after every round** is the engine's `dataG` of `errZ F` with
-the transposed gate steps, on the blocks live in that round (Gottesman `arXiv:1310.2984v3`, §5
-and §6). -/
+/-- **The `Z` data of the circuit after every round** plus the `Z` part of the fault of the
+boundary wait at the next boundary is the engine's `dataG` of `errZ F` with the transposed gate
+steps, on the blocks live in that round (Gottesman `arXiv:1310.2984v3`, §5 and §6). -/
 theorem phys_dataZ (hF : E.EncFree F) (hL : E.LinkLive) (m : ℕ) (hm : m < T)
     {i : Fin B} (hi : E.liveN m i = true) (q : Q) :
     bf ((run (fun l => !E.basis l) (E.initSeg ++ E.roundsUpTo (m + 1)) (fun l => (F l).2) 0
-      0).v (.inl (i, q))) =
+      0).v (.inl (i, q))) + E.bwFlipN true F (m + 1) i q =
       dataG (fun t => blin (E.chain.mat false t).transpose) (E.errZ F).1 (m + 1) (i, q) := by
   simp only [TeleChain.mat_transpose]
   exact E.bf_pst_dat true F hF hL _ (m + 1) m i q rfl hm hi
@@ -172,6 +173,12 @@ theorem sum_errE_le {C : Type} (out : Fin B × C → Fin T → F2) (t : Fin T) {
   rw [sum_filter, Fin.sum_univ_succ]
   simp only [errE, Pi.add_apply, cellE, injE, flipS, hi, Fin.val_zero, Fin.val_succ,
     ite_true, Nat.add_one_ne_zero, ite_false, add_zero, Nat.add_sub_cancel, zero_le]
+  have e : ∀ x : Fin (E.s * E.S₀), (if (x : ℕ) + 1 ≤ E.slot i * E.S₀ + τ then
+      E.stepFlip sec F t i q x + (if (x : ℕ) + 1 = E.s * E.S₀ then E.bwFlipN sec F (t + 1) i q
+        else 0) else 0) =
+      if (x : ℕ) + 1 ≤ E.slot i * E.S₀ + τ then E.stepFlip sec F t i q x else 0 := fun x => by
+    split_ifs <;> first | (exfalso; omega) | simp
+  simp only [show ¬ (0 = E.s * E.S₀) by omega, ↓reduceIte, add_zero, e]
   rw [show ∑ J : Fin (E.s * E.S₀), (if (J : ℕ) + 1 ≤ E.slot i * E.S₀ + τ then
       E.stepFlip sec F t i q J else 0) =
       ∑ J ∈ range (E.slot i * E.S₀ + τ), E.stepFlip sec F t i q J by
@@ -220,8 +227,9 @@ theorem bf_gate_pst (hF : E.EncFree F) (hL : E.LinkLive) {C : Type}
     rw [h0]
     rfl
   · intro m' i' q' hm' hl'
-    rw [hm']
-    exact E.bf_pst_dat sec F hF hL out _ m' i' q' rfl (by omega) hl'
+    have h := E.bf_pst_dat sec F hF hL out _ m' i' q' rfl (by omega) hl'
+    rw [← hm', bwFlipN, dite_eq_left t.isLt] at h
+    exact h
   · intro m' i' q' hm' hl' hsec
     rw [hm']
     exact E.dataG_dead hL sec _ (fun i q k t h => E.errE_eq_zero sec F out i q k t h) m'
@@ -315,13 +323,16 @@ theorem phys_readout (hF : E.EncFree F) (hL : E.LinkLive) {C : Type}
       obtain ⟨x, hx, hxl⟩ := List.mem_map.1 hx
       exact hP x hx (by rw [hxl]; rfl)
   rw [run_append, hne, run_append, hne, run_append, hne, run_append, hne, run_append, hne]
-  · obtain ⟨k, hk, hkt, hki⟩ := hr
+  · have hw : ¬ E.WaitAt t i := E.not_waitAt_of_readAt hr
+    obtain ⟨k, hk, hkt, hki⟩ := hr
     have hm : E.liveN (E.chain.start + E.chain.period * k + 1) i = true := by
       rcases hki with rfl | rfl
       exacts [hk.2.1, hk.2.2]
+    rw [readSeg, run_append]
     refine (E.bf_run_measBlocks sec F (fun i => E.ReadAt t i) t.castSucc ⟨k, hk, hkt, hki⟩ q _
-      hb).trans ?_
-    rw [E.bf_pst_dat sec F hF hL out t _ i q (by omega) (by omega) hm]
+      hb fun h => hw h.2).trans ?_
+    rw [E.run_bwSeg_v sec F hw, ← E.bf_pst_dat sec F hF hL out t _ i q (by omega) (by omega) hm,
+      bwFlipN, dite_eq_left t.isLt, bwFlip, ite_eq_right hw, add_zero]
   · intro x hx
     obtain ⟨c, -, hq⟩ := fst_injSeg hx
     rcases hq with ⟨o, ho⟩ | ⟨pr, ho⟩ | ⟨o, ho⟩ <;> rw [ho] <;> simp [labKind, lEP, lEC, lI]
@@ -354,10 +365,12 @@ theorem phys_final (hF : E.EncFree F) (hL : E.LinkLive) {C : Type}
       dataG (fun t => blin (E.chain.mat sec t)) (E.errE sec F out) T (i, q) +
         E.readE sec F (Fin.last T, (i, q)) := by
   rw [prog, run_append]
-  refine (E.bf_run_measBlocks sec F (fun i => E.EndLive i) (Fin.last T) hi q _ hb).trans ?_
-  exact congrArg (· + _)
-    (E.bf_pst_dat sec F hF hL out T (T - 1) i q (by have := hi.1; omega)
-      (by have := hi.1; omega) hi.2)
+  refine (E.bf_run_measBlocks sec F (fun i => E.EndLive i) (Fin.last T) hi q _ hb
+    fun h => lt_irrefl T h.1).trans ?_
+  have h := E.bf_pst_dat sec F hF hL out T (T - 1) i q (by have := hi.1; omega)
+    (by have := hi.1; omega) hi.2
+  rw [bwFlipN, dite_eq_right (lt_irrefl T), add_zero] at h
+  exact congrArg (· + _) h
 
 /-! ### The circuit -/
 

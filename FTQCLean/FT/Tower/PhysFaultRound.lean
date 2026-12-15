@@ -219,19 +219,27 @@ noncomputable def errE {C : Type} (out : Fin B × C → Fin T → F2) :
 
 omit [DecidableEq CX] [DecidableEq CZ] in
 /-- **The engine flips of round `t`** on a block: the flips of the gate step and of the
-extraction steps on a live block, and the injected flip. -/
+extraction steps on a live block, the flip of its boundary wait at the boundary `t + 1`, and the
+injected flip. -/
 theorem roundFlip_errE {C : Type} (out : Fin B × C → Fin T → F2) (i : Fin B) (q : Q)
     (t : Fin T) :
     roundFlip (E.errE sec F out) (i, q) t =
       (if E.live t i then E.gateFlip sec F t i q +
-        ∑ J ∈ range (E.s * E.S₀), E.stepFlip sec F t i q J else 0) +
-        E.injFlip sec F t i q := by
+        ∑ J ∈ range (E.s * E.S₀), E.stepFlip sec F t i q J + E.bwFlipN sec F (t + 1) i q
+        else 0) + E.injFlip sec F t i q := by
   unfold roundFlip errE
   simp only [Pi.add_apply, sum_add_distrib]
   congr 1
   · simp only [cellE, flipS]
     split_ifs with h
-    · rw [Fin.sum_univ_succ, sum_range]
+    · have hb : ∑ k : Fin (E.s * E.S₀ + 1), (if (k : ℕ) = E.s * E.S₀ then
+          E.bwFlipN sec F (t + 1) i q else 0) = E.bwFlipN sec F (t + 1) i q := by
+        rw [sum_eq_single (Fin.last _)]
+        · simp
+        · intro k _ hk
+          exact ite_eq_right fun h' => hk (Fin.ext h')
+        · simp
+      rw [sum_add_distrib, hb, Fin.sum_univ_succ, sum_range]
       simp
     · simp
   · simp only [injE]
@@ -253,13 +261,16 @@ noncomputable def pst (n : ℕ) : PSt (Qubit B T Q CX CZ) E.Lab :=
   run (E.pbas sec) (E.initSeg ++ E.roundsUpTo n) (E.pfl sec F) 0 0
 
 /-- **The data of the physical circuit after every round is the engine's** on the blocks live in
-that round (Gottesman `arXiv:1310.2984v3`, §5 and §6): the picture `sec` of the circuit at zero
-tape, with fault-free encoding networks, disjoint injections and links between live blocks, is
-`SingleShotCirc.dataG` of the engine gate steps `TeleChain.mat sec` and the errors `errE`. -/
+that round (Gottesman `arXiv:1310.2984v3`, §5 and §6), once the fault of the boundary wait at the
+next boundary is added: the picture `sec` of the circuit at zero tape, with fault-free encoding
+networks, disjoint injections and links between live blocks, plus the flip of the boundary wait
+of the boundary `n` (which the circuit applies at the read-out time step of round `n` and the
+engine at the last index of round `n - 1`), is `SingleShotCirc.dataG` of the engine gate steps
+`TeleChain.mat sec` and the errors `errE`. -/
 theorem bf_pst_dat (hF : E.EncFree F) (hL : E.LinkLive) {C : Type}
     (out : Fin B × C → Fin T → F2) :
     ∀ n m (i : Fin B) (q : Q), n = m + 1 → m < T → E.liveN m i = true →
-      bf ((E.pst sec F n).v (.inl (i, q))) =
+      bf ((E.pst sec F n).v (.inl (i, q))) + E.bwFlipN sec F n i q =
         dataG (fun t => blin (E.chain.mat sec t)) (E.errE sec F out) n (i, q) := by
   intro n
   induction n with
@@ -282,7 +293,8 @@ theorem bf_pst_dat (hF : E.EncFree F) (hL : E.LinkLive) {C : Type}
       rw [show n = 0 from h0]
       rfl
     · intro m' i' q' hm' hl'
-      exact ih m' i' q' hm' (by omega) hl'
+      have h := ih m' i' q' hm' (by omega) hl'
+      rwa [bwFlipN, dite_eq_left hmT] at h
     · intro m' i' q' hm' hl' hsec
       simp only at hm'
       subst hm'

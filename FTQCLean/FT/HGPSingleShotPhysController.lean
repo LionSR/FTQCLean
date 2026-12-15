@@ -219,19 +219,21 @@ theorem measuredG_errZ_dead (hL : E.LinkLive) (hd : E.DataLive) (F : E.Lab → F
 
 /-- **The `X`-sector error vector in the shape of the failure event** (Gottesman
 `arXiv:1310.2984v3`, §§5–7): for a fault pattern vanishing on the counted locations outside `A`,
-the flips of the counted locations restricted to the effects of the faulty cells, plus the
-injected errors of the pairs along the placements of the engine, with the flips of the faulty
-read-outs. -/
+the flips of the counted locations restricted to the effects (`Spec.effXC`) of the faulty counted
+locations with effects, the boundary waits included, plus the injected errors of the pairs along
+the placements of the engine, with the flips of the faulty read-outs; the counted locations are
+split into locations with effects and read-out locations by `Spec.cellSplit`. -/
 theorem errX_eq_event (G : E.Lab → Fault) (A : Finset E.Cells)
     (hA : ∀ l, G (.inl l) ≠ 0 → l ∈ A) :
     E.errX G =
-      (restrictTo (A.toLeft.biUnion E.effXE)
+      (restrictTo ((A.map E.cellSplit).toLeft.biUnion E.effXC)
           (E.cellE false G fun ic t => E.outFlip false G t ic.1 (.inl ic.2)) +
         ∑ c, pairInjX (Fin.append (fun k => E.chain.pl k)
           (initPl (E.chain.initRound E.init_le) E.init₁ E.init₂) c)
           (E.injVec G c),
-        readFlip A (E.readE false G)) := by
-  have h1 := E.cellE_X_eq_restrictTo G A fun l hl => hA _ hl
+        readFlip (A.map E.cellSplit) (E.readE false G)) := by
+  have h1 := E.cellE_X_eq_restrictTo G A hA
+  rw [← E.biUnion_cellSplit] at h1
   have h2 := E.readE_eq_readFlip G false A fun r hr => hA _ hr
   have h3 := E.injE_false_eq (C := CX) G
   rw [E.injPl_eq_append] at h3
@@ -244,13 +246,14 @@ theorem errX_eq_event (G : E.Lab → Fault) (A : Finset E.Cells)
 theorem errZ_eq_event (G : E.Lab → Fault) (A : Finset E.Cells)
     (hA : ∀ l, G (.inl l) ≠ 0 → l ∈ A) :
     E.errZ G =
-      (restrictTo (A.toLeft.biUnion E.effZE)
+      (restrictTo ((A.map E.cellSplit).toLeft.biUnion E.effZC)
           (E.cellE true G fun ic t => E.outFlip true G t ic.1 (.inr ic.2)) +
         ∑ c, pairInjZ (Fin.append (fun k => E.chain.pl k)
           (initPl (E.chain.initRound E.init_le) E.init₁ E.init₂) c)
           (E.injVec G c),
-        readFlip A (E.readE true G)) := by
-  have h1 := E.cellE_Z_eq_restrictTo G A fun l hl => hA _ hl
+        readFlip (A.map E.cellSplit) (E.readE true G)) := by
+  have h1 := E.cellE_Z_eq_restrictTo G A hA
+  rw [← E.biUnion_cellSplit] at h1
   have h2 := E.readE_eq_readFlip G true A fun r hr => hA _ hr
   have h3 := E.injE_true_eq (C := CZ) G
   rw [E.injPl_eq_append] at h3
@@ -307,29 +310,33 @@ noncomputable def physFault (ω : JointSampleOf Y E.Cells (E.Cells → Fault)) :
   E.circFault (E.faultOf (fun l => if l ∈ ω.1.1.toLeft then ω.1.2.1 l else 0) 0)
 
 /-- **The sample of the engine's joint noise induced by a sample of the physical noise**: the
-same fault path, tower faults and tower records, and as the adversary's choice at the counted
-locations the flips of the counted locations and of the read-outs of the fault pattern of the
-sample, in both sectors. -/
+fault path with the counted locations split by `Spec.cellSplit` into locations with effects (the
+engine cells and the boundary waits) and read-out locations, the same tower faults and tower
+records, and as the adversary's choice at the counted locations the flips of the counted
+locations and of the read-outs of the fault pattern of the sample, in both sectors. -/
 noncomputable def engSample (ω : JointSampleOf Y E.Cells (E.Cells → Fault)) :
-    JointSampleOf Y E.Cells
+    JointSampleOf Y (E.Cells ⊕ RLoc (Fin B) Q T)
       (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) :=
-  ((ω.1.1, (((E.cellE false (CSSLine.ext (E.physFault ω)) fun ic t =>
+  ((ω.1.1.map (jointLocMap E.cellSplit), (((E.cellE false (CSSLine.ext (E.physFault ω)) fun ic t =>
         E.outFlip false (CSSLine.ext (E.physFault ω)) t ic.1 (.inl ic.2),
       E.readE false (CSSLine.ext (E.physFault ω))),
     (E.cellE true (CSSLine.ext (E.physFault ω)) fun ic t =>
         E.outFlip true (CSSLine.ext (E.physFault ω)) t ic.1 (.inr ic.2),
       E.readE true (CSSLine.ext (E.physFault ω)))), ω.1.2.2)), ω.2)
 
-/-- The towers see the same sample. -/
+/-- The towers see the same sample: the unencoded ancilla errors. -/
 theorem pairTowerAnc_engSample {Z : Fin N → FTQCLean.Tower.PairTower Out Q}
     (ω : JointSampleOf (towerCircs Z) E.Cells (E.Cells → Fault)) :
-    pairTowerAnc Z (E.engSample ω) = pairTowerAnc Z ω :=
-  rfl
+    pairTowerAnc Z (E.engSample ω) = pairTowerAnc Z ω := by
+  funext k
+  simp only [pairTowerAnc, engSample, towerFault_map_jointLocMap]
 
+/-- The towers see the same sample: the bad regions. -/
 theorem pairTowerReg_engSample {Z : Fin N → FTQCLean.Tower.PairTower Out Q}
     (ω : JointSampleOf (towerCircs Z) E.Cells (E.Cells → Fault)) :
-    pairTowerReg Z (E.engSample ω) = pairTowerReg Z ω :=
-  rfl
+    pairTowerReg Z (E.engSample ω) = pairTowerReg Z ω := by
+  funext k
+  simp only [pairTowerReg, engSample, towerPath_map_jointLocMap]
 
 end Sample
 

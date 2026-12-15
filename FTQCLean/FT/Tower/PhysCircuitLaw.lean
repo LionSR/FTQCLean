@@ -99,14 +99,39 @@ def zone (σ : ℕ) : E.Lab → ℕ
 variable {E}
 
 omit [Fintype CX] [Fintype CZ] [DecidableEq CX] [DecidableEq CZ] in
-theorem fst_readSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.readSeg t) :
+/-- The labels of the transversal measurements of round `t` are read-out locations of blocks
+measured at the boundary `t`. -/
+theorem fst_measSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.measSeg t) :
     ∃ i q, E.ReadAt t i ∧ x.1 = E.lR t.castSucc i q := by
-  simp only [readSeg, List.mem_flatMap, List.mem_finRange, true_and] at hx
+  simp only [measSeg, List.mem_flatMap, List.mem_finRange, true_and] at hx
   obtain ⟨i, hx⟩ := hx
   split_ifs at hx with h
   · obtain ⟨q, -, hq⟩ := fst_mem_of_mem_map hx
     exact ⟨i, q, h, hq⟩
   · simp at hx
+
+omit [Fintype CX] [Fintype CZ] [DecidableEq CX] [DecidableEq CZ] in
+/-- The labels of the boundary waits of round `t` are read-out locations of blocks that carry a
+code block across the boundary `t`. -/
+theorem fst_bwSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.bwSeg t) :
+    ∃ i q, E.WaitAt t i ∧ x.1 = E.lR t.castSucc i q := by
+  simp only [bwSeg, List.mem_flatMap, List.mem_finRange, true_and] at hx
+  obtain ⟨i, hx⟩ := hx
+  split_ifs at hx with h
+  · obtain ⟨q, -, hq⟩ := fst_mem_of_mem_map hx
+    exact ⟨i, q, h, hq⟩
+  · simp at hx
+
+omit [Fintype CX] [Fintype CZ] [DecidableEq CX] [DecidableEq CZ] in
+/-- The labels of the read-out time step of round `t` are the read-out locations of the boundary
+`t` of the blocks measured or waiting there. -/
+theorem fst_readSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.readSeg t) :
+    ∃ i q, (E.ReadAt t i ∨ E.WaitAt t i) ∧ x.1 = E.lR t.castSucc i q := by
+  rcases List.mem_append.1 hx with hx | hx
+  · obtain ⟨i, q, h, hq⟩ := fst_bwSeg hx
+    exact ⟨i, q, Or.inr h, hq⟩
+  · obtain ⟨i, q, h, hq⟩ := fst_measSeg hx
+    exact ⟨i, q, Or.inl h, hq⟩
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 theorem fst_injSeg {t : Fin T} {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.injSeg t) :
@@ -223,7 +248,8 @@ variable (E)
 /-! #### Distinct labels -/
 
 omit [Fintype CX] [Fintype CZ] [DecidableEq CX] [DecidableEq CZ] in
-theorem nodup_readSeg (t : Fin T) : ((E.readSeg t).map Prod.fst).Nodup := by
+/-- The labels of the transversal measurements of a round are distinct. -/
+theorem nodup_measSeg (t : Fin T) : ((E.measSeg t).map Prod.fst).Nodup := by
   refine nodup_fst_flatMap (List.nodup_finRange B) _ Fin.val_injective E.labIdx ?_ fun i => ?_
   · intro i x hx
     split_ifs at hx
@@ -234,6 +260,32 @@ theorem nodup_readSeg (t : Fin T) : ((E.readSeg t).map Prod.fst).Nodup := by
   · refine nodup_fst_ite fun _ => ?_
     rw [map_fst_measProg]
     exact nodup_map_toList fun a b h => by simpa [lR] using h
+
+omit [Fintype CX] [Fintype CZ] [DecidableEq CX] [DecidableEq CZ] in
+/-- The labels of the boundary waits of a round are distinct. -/
+theorem nodup_bwSeg (t : Fin T) : ((E.bwSeg t).map Prod.fst).Nodup := by
+  refine nodup_fst_flatMap (List.nodup_finRange B) _ Fin.val_injective E.labIdx ?_ fun i => ?_
+  · intro i x hx
+    split_ifs at hx
+    · obtain ⟨q, -, hq⟩ := fst_mem_of_mem_map hx
+      rw [hq]
+      rfl
+    · simp at hx
+  · refine nodup_fst_ite fun _ => ?_
+    rw [map_fst_waitProg]
+    exact nodup_map_toList fun a b h => by simpa [lR] using h
+
+omit [Fintype CX] [Fintype CZ] [DecidableEq CX] [DecidableEq CZ] in
+/-- The labels of the read-out time step are distinct: a block measured at a boundary does not
+wait there. -/
+theorem nodup_readSeg (t : Fin T) : ((E.readSeg t).map Prod.fst).Nodup := by
+  refine nodup_fst_append (E.nodup_bwSeg t) (E.nodup_measSeg t)
+    (fun l => ∃ i q, E.WaitAt t i ∧ l = E.lR t.castSucc i q) (fun x hx => fst_bwSeg hx) ?_
+  rintro x hx ⟨i', q', hw, he⟩
+  obtain ⟨i, q, hr, hq⟩ := fst_measSeg hx
+  rw [hq] at he
+  simp only [lR, Sum.inl.injEq, Sum.inr.injEq, Prod.mk.injEq, true_and] at he
+  exact E.not_waitAt_of_readAt hr (he.1 ▸ hw)
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 theorem nodup_injSeg (t : Fin T) : ((E.injSeg t).map Prod.fst).Nodup := by
@@ -545,8 +597,9 @@ theorem prepFirst_roundProg {S : Set (Qubit B T Q CX CZ)} (hS : ∀ iq, Sum.inl 
   unfold roundProg
   refine prepFirst_append' (prepFirst_append' (prepFirst_append' (prepFirst_append'
     (prepFirst_append' ?_ ?_) ?_) ?_) ?_) ?_
-  · exact prepFirst_flatMap fun i _ => prepFirst_ite fun _ =>
-      prepFirst_measProg _ _ fun q _ => hS _
+  · exact prepFirst_append' (prepFirst_flatMap fun i _ => prepFirst_ite fun _ =>
+      prepFirst_waitProg _ _ _ _) (prepFirst_flatMap fun i _ => prepFirst_ite fun _ =>
+      prepFirst_measProg _ _ fun q _ => hS _)
   · exact prepFirst_flatMap fun c _ => prepFirst_ite fun _ =>
       prepFirst_append' (prepFirst_encProg _ _ _ _ _) (prepFirst_waitProg _ _ _ _)
   · exact prepFirst_flatMap fun k _ => prepFirst_ite fun _ =>
