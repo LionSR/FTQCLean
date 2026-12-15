@@ -11,8 +11,9 @@ import FTQCLean.FT.Tower.UnencodeMarginal
 For a circuit with designated output qubits (such as a tower of preparation and unencoding,
 `Gadgets.Unenc.levW`) and Pauli faults `F` at its locations, this file defines the unnormalized
 state of the output qubits left by the branches of the noisy circuit whose measurement record is
-`s'` (`OutCirc.towerOut`): the sum over these branches of the noisy branch states, traced onto the
-output qubits. Its trace is the probability of the noisy record `s'`.
+`s'` (`OutCirc.towerOut`): the sum over these branches of the noisy branch states
+(`OutCirc.branchState`), traced onto the output qubits. Its trace is the probability of the noisy
+record `s'`.
 
 Every operation is Clifford and every fault a Pauli operator, so the noisy Kraus operator of a
 branch is the final Pauli error times the ideal branch operator at the record shifted by the flip
@@ -34,13 +35,15 @@ error, and the law of the residual is a mixture over the ideal records.
 
 ## Main definitions
 
-* `FTQCLean.Tower.OutCirc.towerOut`: the unnormalized output state of the faulted circuit at a
-  noisy record.
+* `FTQCLean.Tower.OutCirc.branchState`, `FTQCLean.Tower.OutCirc.towerOut`: the unnormalized
+  state of the faulted circuit at a noisy record, on all its qubits and on the output qubits.
 * `FTQCLean.Tower.OutCirc.Prepares`: the corrected ideal output at every record is its
   probability times a fixed state.
 
 ## Main statements
 
+* `FTQCLean.Tower.OutCirc.branchState_eq`: the faulted state is the ideal state at the shifted
+  record, conjugated by the final error.
 * `FTQCLean.Tower.OutCirc.towerOut_eq`: the faulted output is the ideal output at the shifted
   record, conjugated by the final error at the output qubits.
 * `FTQCLean.Tower.OutCirc.towerOut_of_prepares`: for a tracking rule preparing `ρ`, the faulted
@@ -79,17 +82,58 @@ namespace OutCirc
 
 variable {Out O : Type} [Fintype O] [DecidableEq O] (X : OutCirc Out O)
 
-/-- **The output state of the faulted circuit at a noisy record**: with faults `F` at the
-locations, the sum of the unnormalized states `K ρ₀ K†` of the branches of the noisy circuit
-whose measurement record, recorded per location, is `s'`, traced onto the output qubits. -/
-noncomputable def towerOut (F : X.circ.Loc → Symp X.circ.Q F2) (s' : X.circ.Loc → F2) :
-    Matrix (O → F2) (O → F2) ℂ :=
-  outTrace X.out (∑ p with X.circ.frag.locRecord
+omit [Fintype O] [DecidableEq O] in
+/-- **The state of the faulted circuit at a noisy record**, on all its qubits: with faults `F` at
+the locations, the sum of the unnormalized states `K ρ₀ K†` of the branches of the noisy circuit
+whose measurement record, recorded per location, is `s'`. -/
+noncomputable def branchState (F : X.circ.Loc → Symp X.circ.Q F2) (s' : X.circ.Loc → F2) :
+    Matrix (X.circ.Q → F2) (X.circ.Q → F2) ℂ :=
+  ∑ p with X.circ.frag.locRecord
       (FlatCircuit.rawFaultedReadout X.circ.frag.flat (X.circ.frag.stepFault F) p) = s',
     (FlatCircuit.toFaultedQICCircuit X.circ.frag.flat (X.circ.frag.stepFault F)).kraus
         StabGate.ev p * Frag.ρ₀ *
       ((FlatCircuit.toFaultedQICCircuit X.circ.frag.flat (X.circ.frag.stepFault F)).kraus
-        StabGate.ev p)ᴴ)
+        StabGate.ev p)ᴴ
+
+/-- **The output state of the faulted circuit at a noisy record**: the state of the faulted
+circuit at the noisy record `s'` (`OutCirc.branchState`), traced onto the output qubits. -/
+noncomputable def towerOut (F : X.circ.Loc → Symp X.circ.Q F2) (s' : X.circ.Loc → F2) :
+    Matrix (O → F2) (O → F2) ℂ :=
+  outTrace X.out (X.branchState F s')
+
+omit [Fintype O] [DecidableEq O] in
+/-- **The state of the faulted circuit is the ideal state conjugated by the final error**
+(Delfosse–Paetznick, `arXiv:2304.05943`, Proposition 1, through
+`FlatCircuit.toFaultedQICCircuit_kraus_eq`): with faults `F`, the state of the circuit at the
+noisy record `s'` is the ideal state at the record `s' + flip F`, conjugated by the Pauli
+operator of the final error. -/
+theorem branchState_eq (F : X.circ.Loc → Symp X.circ.Q F2) (s' : X.circ.Loc → F2) :
+    X.branchState F s' =
+      Pauli.toMatrix (X.circ.frag.flat.cumErr (X.circ.frag.stepFault F) (Fin.last _)) *
+        X.circ.frag.recState (s' + X.circ.frag.flip F) *
+        (Pauli.toMatrix (X.circ.frag.flat.cumErr (X.circ.frag.stepFault F) (Fin.last _)))ᴴ := by
+  set P := X.circ.frag
+  set E := P.flat.cumErr (P.stepFault F) (Fin.last _)
+  set sh := P.flat.recordShift (P.stepFault F) 0
+  let g : (Fin P.flat.numMeas → F2) → Matrix (X.circ.Q → F2) (X.circ.Q → F2) ℂ := fun r =>
+    if P.locRecord r = s' then
+      Pauli.toMatrix E * FlatCircuit.branchOp P.flat (r + sh) * Frag.ρ₀ *
+        (Pauli.toMatrix E * FlatCircuit.branchOp P.flat (r + sh))ᴴ else 0
+  rw [branchState, sum_filter]
+  calc _ = ∑ p, g (FlatCircuit.rawFaultedReadout P.flat (P.stepFault F) p) :=
+        sum_congr rfl fun p _ => by rw [FlatCircuit.toFaultedQICCircuit_kraus_eq]
+    _ = ∑ r, g r := (FlatCircuit.rawFaultedReadout_bijective _ _).sum_comp g
+    _ = ∑ r, if P.locRecord r = s' + P.flip F then
+          Pauli.toMatrix E * (FlatCircuit.branchOp P.flat r * Frag.ρ₀ *
+            (FlatCircuit.branchOp P.flat r)ᴴ) * (Pauli.toMatrix E)ᴴ else 0 := by
+        refine Fintype.sum_equiv (Equiv.addRight sh) _ _ fun r => ?_
+        have hrec : P.locRecord (r + sh) = P.locRecord r + P.flip F := by
+          rw [P.locRecord_add]; rfl
+        simp only [g, Equiv.coe_addRight, hrec, add_left_inj, Matrix.conjTranspose_mul,
+          Matrix.mul_assoc]
+    _ = _ := by
+        rw [Frag.recState, sum_filter, Finset.mul_sum, Finset.sum_mul]
+        exact sum_congr rfl fun r _ => by split_ifs <;> first | rfl | simp
 
 /-- **The faulted output is the ideal output conjugated by the final error** (Delfosse–Paetznick,
 `arXiv:2304.05943`, Proposition 1, through `FlatCircuit.toFaultedQICCircuit_kraus_eq`): with
@@ -102,34 +146,10 @@ theorem towerOut_eq (F : X.circ.Loc → Symp X.circ.Q F2) (s' : X.circ.Loc → F
         outTrace X.out (X.circ.frag.recState (s' + X.circ.frag.flip F)) *
         (Pauli.toMatrix
           (GenPauli.ofSymp (Symp.comap X.out (X.circ.frag.outFrame 0 F)) : Pauli O))ᴴ := by
-  set P := X.circ.frag
-  set E := P.flat.cumErr (P.stepFault F) (Fin.last _)
-  set sh := P.flat.recordShift (P.stepFault F) 0
-  have hE : E.toSymp = P.outFrame 0 F := by rw [Frag.outFrame, Frag.stepFaultIn_zero]
-  have hsum : (∑ p with P.locRecord (FlatCircuit.rawFaultedReadout P.flat (P.stepFault F) p) = s',
-      (FlatCircuit.toFaultedQICCircuit P.flat (P.stepFault F)).kraus StabGate.ev p * Frag.ρ₀ *
-        ((FlatCircuit.toFaultedQICCircuit P.flat (P.stepFault F)).kraus StabGate.ev p)ᴴ) =
-      Pauli.toMatrix E * P.recState (s' + P.flip F) * (Pauli.toMatrix E)ᴴ := by
-    let g : (Fin P.flat.numMeas → F2) → Matrix (X.circ.Q → F2) (X.circ.Q → F2) ℂ := fun r =>
-      if P.locRecord r = s' then
-        Pauli.toMatrix E * FlatCircuit.branchOp P.flat (r + sh) * Frag.ρ₀ *
-          (Pauli.toMatrix E * FlatCircuit.branchOp P.flat (r + sh))ᴴ else 0
-    rw [sum_filter]
-    calc _ = ∑ p, g (FlatCircuit.rawFaultedReadout P.flat (P.stepFault F) p) :=
-          sum_congr rfl fun p _ => by rw [FlatCircuit.toFaultedQICCircuit_kraus_eq]
-      _ = ∑ r, g r := (FlatCircuit.rawFaultedReadout_bijective _ _).sum_comp g
-      _ = ∑ r, if P.locRecord r = s' + P.flip F then
-            Pauli.toMatrix E * (FlatCircuit.branchOp P.flat r * Frag.ρ₀ *
-              (FlatCircuit.branchOp P.flat r)ᴴ) * (Pauli.toMatrix E)ᴴ else 0 := by
-          refine Fintype.sum_equiv (Equiv.addRight sh) _ _ fun r => ?_
-          have hrec : P.locRecord (r + sh) = P.locRecord r + P.flip F := by
-            rw [P.locRecord_add]; rfl
-          simp only [g, Equiv.coe_addRight, hrec, add_left_inj, Matrix.conjTranspose_mul,
-            Matrix.mul_assoc]
-      _ = _ := by
-          rw [Frag.recState, sum_filter, Finset.mul_sum, Finset.sum_mul]
-          exact sum_congr rfl fun r _ => by split_ifs <;> simp
-  rw [towerOut, hsum, outTrace_conj, hE]
+  have hE : (X.circ.frag.flat.cumErr (X.circ.frag.stepFault F) (Fin.last _)).toSymp =
+      X.circ.frag.outFrame 0 F := by
+    rw [Frag.outFrame, Frag.stepFaultIn_zero]
+  rw [towerOut, branchState_eq, outTrace_conj, hE]
 
 /-- **A tracking rule prepares a state** `ρ` (Gottesman, `arXiv:1310.2984v3`, Section 6,
 lines 449–502; Fawzi–Grospellier–Leverrier, `arXiv:1808.03821`, Lemma 5): at every record `s`

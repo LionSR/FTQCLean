@@ -855,7 +855,11 @@ steps, every Steane tower outputting the faulted output state of its layered cir
 stays the raw slot output, a formula in the faulted output state of the head Steane tower; this
 formula is the same with the head read in any order that exchanges only locations on disjoint
 qubits (\leanid{FTQCLean.Tower.slotMeasuredRaw_withOrder},
-\leanid{FTQCLean.Tower.slotOutRaw_withOrder}).
+\leanid{FTQCLean.Tower.slotOutRaw_withOrder}). The raw slot output is also the partial trace onto
+the output qubits of the state of branch operators of the slot tower: the branch operator of the
+noisy head Steane tower, then the Pauli operator of the faults at the slot measurements, then the
+projector of the slot outcomes on the slot qubits
+(\leanid{FTQCLean.Tower.realizes_slotBranches}, \leanid{FTQCLean.Tower.realizes_slotRawBranches}).
 
 The engine has the same kind of statement on the clock of the protocol. Write
 $\tau_{P_0}$ for the time step of a label with the engine starting at round $P_0$
@@ -1017,8 +1021,7 @@ the wait-complete schedules of the towers for their output qubits, the other qub
 being discarded at their last location.
 
 This reduces the restriction without removing it. There is no single circuit of the whole
-protocol, towers and engine together: the composite is the law, a formula, and time does not
-enter it; the clock orders the engine and the schedules order the towers. A layered circuit, of
+protocol, towers and engine together, with one schedule, and time does not enter the law; the clock orders the engine and the schedules order the towers. A layered circuit, of
 a tower or of the engine, is a list of locations sorted by time step and read one location after
 the other; the locations of one time step act on disjoint qubits. The operator of a time step is
 the commuting product of the operators of its locations, defined without an order: for a tower
@@ -1033,9 +1036,20 @@ over the time steps is the run of the engine and gives the Born law of its recor
 (\leanid{SingleShotBlocks.Phys.Spec.run_circJ_eq_layers},
 \leanid{SingleShotCSS.CSSProtocol.recDistI_physSpec_eq_layers}). The time steps of the engine act
 on the states of the two pictures of its run, not as Kraus operators on its qubits, and the
-measurements of the slots of a slot tower are outside them. The engine meets a tower only through
-its output at the injection: the law feeds the outputs of the towers to the engine by a formula
-(\leanid{SingleShotBlocks.Phys.Spec.towerInM}); placed on the clock, the engine acts on the output
+measurements of the slots of a slot tower are outside them. The law itself is the Born rule, from
+$|0\cdots0\rangle$ on one register of the qubits of all the towers and the names of the engine,
+of joint branch operators: the engine, placed with the pair names on the output qubits of the
+towers of a branch, after one branch operator per tower
+(\leanid{SingleShotBlocks.Phys.Spec.towerLawM_eq_jointBorn},
+\leanid{SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn}); the definition through
+the input \leanid{SingleShotBlocks.Phys.Spec.towerInM} is a formula with the same value. What
+remains of the composite: the register keeps the lifetimes of the engine as qubits of their own,
+not folded onto the qubits of the clock; there is one family of operators per branch of the
+engine, summed with the fixed-point filter of the selection, and no single adaptive circuit; the
+law is a mixture over the fault data of the adversary, the frame shift being a classical function
+of the joint record (line~125); the towers and the engine are two circuit types glued as
+matrices; the faults of a tower enter through the flip of its record and its final error; the
+towers not chosen on a branch still run. Placed on the clock, the engine acts on the output
 qubits of the towers in place, as in the next scope
 restriction. The initial preparations of the data qubits are not counted locations and carry no
 faults; they all stand at the time step $0$, before the first round of the engine, which starts
@@ -1045,8 +1059,9 @@ with the pairs as inputs that acts on a qubit of the block register is an initia
 initial preparations is the law without them
 (\leanid{SingleShotBlocks.Phys.Spec.towerLawPF_eq_towerLawP}). Both candidate towers of a gate
 slot run, a design choice (paragraph on both candidate towers). The measurement
-of the slots of a slot tower is a formula on the output of its head, not an operation of its
-circuit, and the identity for the raw slot output concerns the head only. The faults are fixed
+of the slots of a slot tower is not an operation of its circuit; in the Born form of the law it is
+a projector on the slot qubits, and the identity for the raw slot output under reordering
+concerns the head only. The faults are fixed
 Pauli operators on the qubits of their own locations, the faults of the towers not chosen from
 earlier outcomes; the identities of the output states are false for arbitrary faults. The depth
 of the classical computation is not formalized. Documented in
@@ -1947,8 +1962,10 @@ the two picture runs of its record, not as Kraus operators on its qubits, no sta
 schedules of the
 towers and the clock of the engine into one layered circuit of the whole protocol with its output
 law, the interleaving of the towers with the engine remains data, the initial preparations of the
-data qubits stand uncounted at the time step $0$, and the slot measurements are a formula on the
-output of the head Steane tower; the
+data qubits stand uncounted at the time step $0$, and the slot measurements are projectors on the
+slot qubits only in the Born form of the law on one register, which has one family of joint
+branch operators per branch of the engine and is a mixture over the fault data, not time steps of
+a circuit; the
 qubits other than the outputs discarded at their last location; the output qubits of a tower
 used in place, under a premise on the locations of the tower which the end theorems assert,
 with the space bound in place as a conjunct of the end theorems, without a joint layout of

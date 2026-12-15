@@ -46,8 +46,11 @@ towers in place:
 
 ## Not covered
 
-* There is no single circuit of the towers and the engine: the composite law stays a formula, and
-  `towerInM` remains a definition that feeds the outputs of the towers to the engine.
+* The engine is placed here along `Spec.placeQ`, which is not injective; the Born form of the
+  composite law places it instead on a register of the qubits of the towers and the lifetimes of
+  the engine (`SingleShotBlocks.Phys.Spec.towerLawM_eq_jointBorn`,
+  `SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`), with one family of operators per
+  branch; there is no single adaptive circuit of the towers and the engine on the clock.
 * That a location of the chosen tower acts on each of its output qubits is a premise of the
   clause on the output qubits of `CSSProtocol.menuLayout_inPlace`, as the existence of one is a
   property of the tower (`FTQCLean.Tower.OutCirc.OutLocated`, the field

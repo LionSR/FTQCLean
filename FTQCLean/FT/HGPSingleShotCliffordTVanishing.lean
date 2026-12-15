@@ -143,11 +143,21 @@ timeline with the engine used in place on every branch.
   `SingleShotCSS.CSSProtocol.towerOut_menuPT_eq_layerOp`, `SingleShotBlocks.Phys.Spec.layerRun`,
   `SingleShotCSS.CSSProtocol.recDistI_physSpec_eq_layers`), but the time steps of the engine act
   on the two picture runs of its record, not as Kraus operators on its qubits, and the
-  measurements of the slots are outside them; the composite law feeds the outputs of the towers
-  to the engine by a formula (`SingleShotBlocks.Phys.Spec.towerInM`); the measurement of the
-  slots is a formula on the output of the head Steane tower, and the identity for the raw slot
-  output concerns the head only; the faults are fixed Pauli faults on the qubits of their own
-  locations;
+  measurements of the slots are outside them. The law itself is the Born rule, from `|0…0⟩` on
+  one register of the qubits of all the towers and the names of the engine, of joint branch
+  operators: the placed engine after one branch operator per tower, the measurement of the slots
+  a projector on the slot qubits of its tower
+  (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`,
+  `FTQCLean.Tower.realizes_slotRawBranches`). What remains of the composite: the register keeps
+  the lifetimes of the engine (`SingleShotBlocks.Phys.Spec.Name`) as qubits of their own, not the
+  qubits of the clock; there is one family of operators per branch of the engine, summed with the
+  fixed-point filter of the selection, and no single adaptive circuit; the law is a mixture over
+  the fault data of the adversary, with the frame shift a classical function of the joint record
+  (line 125); the towers and the engine are two circuit types glued as matrices; the faults of a
+  tower enter through the flips of its record and its final error, fixed Pauli faults on the
+  qubits of their own locations; the towers not chosen on a branch still run; and the reordering
+  identity of the raw slot output (`FTQCLean.Tower.slotOutRaw_withOrder`) concerns the head
+  only;
 * faults are Pauli faults;
 * the adversary's law of the faults of the towers does not read the records of the towers; the
   kernel formulation generalises the source's model of one law of faults on all locations

@@ -42,10 +42,13 @@ outputs of the Steane towers and the Born probabilities of the records of the en
 product, or a composition, over the time steps of `menuLayout` of operators defined without an
 order. What it does not give: the time steps of the engine act on the two-bit states of the two
 pictures of its run, which determine the Born law (`CSSInput.recDistI_eq`), not as Kraus operators
-on its qubits; the outputs of the towers of `T` qubits involve the measurement of the slots, a
-formula on the output of the head of the slot tower and not a time step; the faults are fixed
-Pauli faults, entering through the flips and the final error; and there is no single circuit of
-the towers and the engine on one register, so the law remains a composite of these ingredients.
+on its qubits; the measurement of the slots of the towers of `T` qubits is not a time step; the
+faults are fixed Pauli faults, entering through the flips and the final error. The law is the
+Born rule of joint branch operators on one register of the qubits of the towers and the names of
+the engine, the measurement of the slots a projector on the slot qubits
+(`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`), but with one family of operators
+per branch of the engine and no order of time steps: the products over time steps here are not
+assembled into those operators.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, l.95 (every location takes one

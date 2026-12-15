@@ -971,6 +971,7 @@ import FTQCLean.FT.HGPSingleShotCliffordTCompile
 import FTQCLean.FT.HGPSingleShotCliffordTComposite
 import FTQCLean.FT.HGPSingleShotCliffordTCompositeCard
 import FTQCLean.FT.HGPSingleShotCliffordTInPlace
+import FTQCLean.FT.HGPSingleShotCliffordTJointBorn
 import FTQCLean.FT.HGPSingleShotCliffordTLayered
 import FTQCLean.FT.HGPSingleShotCliffordTLayeredEngine
 import FTQCLean.FT.HGPSingleShotCliffordTLayers
@@ -1446,6 +1447,7 @@ import FTQCLean.FT.Tower.CSSGateState
 import FTQCLean.FT.Tower.CSSInputAdaptiveFault
 import FTQCLean.FT.Tower.CSSInputAdaptiveInput
 import FTQCLean.FT.Tower.CSSInputBorn
+import FTQCLean.FT.Tower.CSSInputBranchOps
 import FTQCLean.FT.Tower.CSSInputDensity
 import FTQCLean.FT.Tower.CSSInputEncoded
 import FTQCLean.FT.Tower.CSSInputPauli
@@ -1787,6 +1789,7 @@ import FTQCLean.FT.Tower.SigCheck
 import FTQCLean.FT.Tower.SigSweep
 import FTQCLean.FT.Tower.SigmaTensorOutTrace
 import FTQCLean.FT.Tower.SingleFault
+import FTQCLean.FT.Tower.SlotBranches
 import FTQCLean.FT.Tower.SlotCode
 import FTQCLean.FT.Tower.SlotCodeRM15
 import FTQCLean.FT.Tower.SlotMeasure
