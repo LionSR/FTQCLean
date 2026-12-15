@@ -1192,3 +1192,8 @@ import FTQCLean.FT.Universal.CrFinal
 import FTQCLean.FT.Universal.CrModel
 import FTQCLean.FT.Universal.CrSched
 import FTQCLean.FT.Universal.CrWord
+import FTQCLean.FT.ExRec.HilbertMemoryRefinedPairs
+import FTQCLean.FT.Threshold.TwoTypeFixedPoint
+import FTQCLean.FT.Universal.MalLin
+import FTQCLean.FT.Universal.MalPar
+import FTQCLean.FT.Universal.MalTower
