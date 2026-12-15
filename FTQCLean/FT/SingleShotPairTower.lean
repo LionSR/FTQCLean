@@ -12,14 +12,15 @@ Gottesman (`arXiv:1310.2984v3`, Section 6, lines 441–449) performs the logical
 teleportation through an ancilla encoded in two blocks of the code, and prepares that ancilla by a
 circuit simulated in a concatenated code and then decoded level by level, which leaves "a small
 probability of complete failure of the ancilla, plus local stochastic noise" on its physical qubits
-(Section 7, line 573). A tower of this kind is described here by three pieces of data and one
+(Section 7, line 573). A tower of this kind is described here by four pieces of data and one
 quality statement, so that the single-shot engine can take ancilla pairs from any such tower.
 
 ## Main definitions
 
 * `FTQCLean.Tower.PairTower`: a circuit with output qubits on two blocks `P ⊕ P`, its tracking
-  rule (the Pauli frame of the output read from the records) and its unencoding gadget (the bad
-  family of the locations that decode each output qubit).
+  rule (the Pauli frame of the output read from the records), its unencoding gadget (the bad
+  family of the locations that decode each output qubit) and the residual error of its output as
+  a function of the faults and the ideal record, by default the residual of the circuit.
 * `FTQCLean.Tower.PairTower.Quality`: what the tower delivers, modulo a subspace `Sp` of pairs of
   Pauli errors. Outside a failure event of the fault paths, the residual error of the output lies
   in the bad region of the gadget modulo `Sp`; below the threshold `θ` the bad family of every
@@ -42,8 +43,11 @@ namespace FTQCLean.Tower
 
 /-- **A tower that delivers an ancilla pair** on two blocks `P ⊕ P` (Gottesman
 `arXiv:1310.2984v3`, Section 6, lines 441–449): a circuit with its output qubits, the tracking
-rule that reads the Pauli frame of the output from the records, and the unencoding gadget, which
-gives each output qubit a bad family of locations. -/
+rule that reads the Pauli frame of the output from the records, the unencoding gadget, which
+gives each output qubit a bad family of locations, and the residual error of the output with
+faults `F` at the ideal record `s`. The residual is by default that of the circuit; a tower whose
+output is measured further may carry another one, the error left on the output after these
+measurements. -/
 structure PairTower (Out P : Type) where
   /-- The circuit with its output qubits. -/
   out : OutCirc Out (P ⊕ P)
@@ -51,6 +55,11 @@ structure PairTower (Out P : Type) where
   fr : (out.circ.Loc → F2) → Symp (P ⊕ P) F2
   /-- The unencoding gadget: the locations and bad family of each output qubit. -/
   gadget : UnencodeGadget out.circ.Loc (P ⊕ P)
+  /-- The residual error of the output, with faults `F` at the ideal record `s`: by default the
+  residual of the circuit, the error at the output corrected by the frame of the noisy record
+  relative to the frame of the ideal record (`OutCirc.residual`). -/
+  res : (out.circ.Loc → Symp out.circ.Q F2) → (out.circ.Loc → F2) → Symp (P ⊕ P) F2 :=
+    out.residual fr
 
 variable {Out P : Type} [Fintype P] [DecidableEq P]
 
@@ -69,8 +78,10 @@ structure PairTower.Quality (Z : PairTower Out P)
     (Sp : Submodule F2 ((P ⊕ P) ⊕ (P ⊕ P) → F2)) (fail : Finset Z.out.circ.Loc → Prop)
     [DecidablePred fail] (θ c : ℝ) (φ : ℝ → ℝ) : Prop where
   /-- Outside the failure event the residual lies in the bad region modulo `Sp`. -/
-  sound : Gadgets.Unenc.IsUnencodingSound Z.out Z.fr Z.gadget.region fail
-    (Sp.comap (pairSymp (Q := P)).toLinearMap)
+  sound : ∀ (Φ : Finset Z.out.circ.Loc) (F : Z.out.circ.Loc → Symp Z.out.circ.Q F2),
+    Z.out.circ.frag.Adm Φ F → ¬ fail Φ → ∀ s, Z.out.circ.frag.recLaw s ≠ 0 →
+      IsSupportedMod (Sp.comap (pairSymp (Q := P)).toLinearMap) (Z.res F s)
+        (sympRegion (Z.gadget.region Φ))
   /-- Below the threshold the bad family of every output qubit has enumerator at most `c p`. -/
   enumerator_bad_le : ∀ (o : P ⊕ P) {p : ℝ}, 0 ≤ p → p ≤ θ →
     (Z.gadget.bad o).enumerator (fun _ => p) ≤ c * p

@@ -127,7 +127,7 @@ joint noise: the residual of the tower for its fault path, the adversary's Pauli
 its ideal records, read as a pair of Pauli errors. -/
 noncomputable def pairTowerAnc (Z : Fin N → PairTower Out P)
     (ω : JointSampleOf (towerCircs Z) α C) (k : Fin N) : (P ⊕ P) ⊕ (P ⊕ P) → F2 :=
-  pairSymp ((Z k).out.residual (Z k).fr (towerFault ω.1.1 ω.1.2.2 k) (ω.2 k))
+  pairSymp ((Z k).res (towerFault ω.1.1 ω.1.2.2 k) (ω.2 k))
 
 /-- **The bad region of the tower `k`** of a family of towers on a sample of the joint noise: the
 output qubits of its unencoding gadget that meet a faulty bad set of its fault path. -/

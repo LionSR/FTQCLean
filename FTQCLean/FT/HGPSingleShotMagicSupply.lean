@@ -115,17 +115,17 @@ open CircuitMemory ConstantOverheadJointNoise FTQCLean.Tower FTQCLean.Tower.Stea
 
 variable {Out P : Type} {N : ℕ} {α C : Type*}
 
-/-- **A tower without faults leaves no error**: if the fault path of a sample contains no location
-of the tower `k` of a family `Z` of towers, its residual error vanishes. -/
+/-- **A tower without faults leaves no error**: if the residual of the tower `k` of a family `Z`
+of towers vanishes without faults, and the fault path of a sample contains no location of that
+tower, its residual error on the sample vanishes. -/
 theorem pairTowerAnc_eq_zero_of_forall_notMem {Z : Fin N → PairTower Out P}
-    {ω : JointSampleOf (towerCircs Z) α C} {k : Fin N}
+    {ω : JointSampleOf (towerCircs Z) α C} {k : Fin N} (h0 : ∀ s, (Z k).res 0 s = 0)
     (hk : ∀ l, (Sum.inr ⟨k, l⟩ : JointLoc (towerCircs Z) α) ∉ ω.1.1) :
     pairTowerAnc Z ω k = 0 := by
   have hp : towerPath ω.1.1 k = ∅ :=
     eq_empty_of_forall_notMem fun l hl => hk l (mem_towerPath.1 hl)
   have hF : towerFault ω.1.1 ω.1.2.2 k = 0 := funext fun l => by simp [towerFault, hp]
-  rw [pairTowerAnc, hF, OutCirc.residual, Frag.outFrame_zero_zero, Frag.flip_zero,
-    add_zero, map_zero, zero_add, ZModModule.add_self, map_zero]
+  rw [pairTowerAnc, hF, h0, map_zero]
 
 end SingleShotCirc
 
@@ -162,7 +162,7 @@ def PairTower.leastFail (Z : PairTower Out P) (Sp : Submodule F2 ((P ⊕ P) ⊕ 
     (Φ : Finset Z.out.circ.Loc) : Prop :=
   ¬ ∀ F, Z.out.circ.frag.Adm Φ F → ∀ s, Z.out.circ.frag.recLaw s ≠ 0 →
     SmallSetFlip.IsSupportedMod (Sp.comap (pairSymp (Q := P)).toLinearMap)
-      (Z.out.residual Z.fr F s) (sympRegion (Z.gadget.region Φ))
+      (Z.res F s) (sympRegion (Z.gadget.region Φ))
 
 open Classical in
 /-- **A quality holds for the least failure event**: the least failure event is contained in
@@ -194,7 +194,7 @@ theorem PairTower.Quality.top {Z : PairTower Out P} {θ c : ℝ} {φ : ℝ → �
     (hφ : ∀ p, 0 ≤ p → p ≤ θ → 0 ≤ φ p) : Z.Quality ⊤ (Z.leastFail ⊤) θ c φ := by
   have hnf : ∀ Φ, ¬ Z.leastFail ⊤ Φ := fun Φ => by
     rw [PairTower.leastFail, not_not]
-    exact fun F _ s _ => ⟨Z.out.residual Z.fr F s, Submodule.mem_top, fun q hq =>
+    exact fun F _ s _ => ⟨Z.res F s, Submodule.mem_top, fun q hq =>
       absurd (by rw [ZModModule.add_self]; rfl) hq⟩
   refine ⟨fun Φ F hF _ s hs => ?_, henum, fun {_} _ {μ} {Φ} {p} _ hp hθ _ => ?_⟩
   · have h := hnf Φ
@@ -281,13 +281,14 @@ def TowerSupply (Sp : Fin N → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ
 
 omit [DecidableEq κ] [DecidableEq ι] in
 open Classical in
-/-- **Fault-free towers are supplied towers**: if the fault-set law `w` gives weight `0` to every
-fault set that contains a location of a tower `t ∈ M`, then on every sample of nonzero weight
-those towers leave no error (`pairTowerAnc_eq_zero_of_forall_notMem`), and `TowerSupply` holds
-with `δ = 0` for every family of subspaces and every kernel `κP`. -/
+/-- **Fault-free towers are supplied towers**: if the residual of every tower `t ∈ M` vanishes
+without faults and the fault-set law `w` gives weight `0` to every fault set that contains a
+location of such a tower, then on every sample of nonzero weight those towers leave no error
+(`pairTowerAnc_eq_zero_of_forall_notMem`), and `TowerSupply` holds with `δ = 0` for every family
+of subspaces and every kernel `κP`. -/
 theorem TowerSupply.of_quiet
     (Sp : Fin N → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
-    {w : Finset (JointLoc (towerCircs Z) α) → ℝ}
+    (h0 : ∀ t ∈ M, ∀ s, (Z t).res 0 s = 0) {w : Finset (JointLoc (towerCircs Z) α) → ℝ}
     (κP : Finset (JointLoc (towerCircs Z) α) → TowerRec (towerCircs Z) →
       C × TowerChoice (towerCircs Z) → ℝ)
     (h : ∀ Φ : Finset (JointLoc (towerCircs Z) α), w Φ ≠ 0 → ∀ t ∈ M, ∀ l,
@@ -297,7 +298,7 @@ theorem TowerSupply.of_quiet
   refine (Finset.sum_eq_zero fun ω hω => ?_).le
   by_contra hω0
   refine (mem_filter.1 hω).2 fun t ht => ?_
-  rw [pairTowerAnc_eq_zero_of_forall_notMem
+  rw [pairTowerAnc_eq_zero_of_forall_notMem (h0 t ht)
     (h _ (left_ne_zero_of_mul (left_ne_zero_of_mul hω0)) t ht)]
   exact ⟨0, zero_mem _, fun q hq => absurd (by simp) hq⟩
 
@@ -407,7 +408,8 @@ structure MagicSupply {C : Type} [Fintype C] (M : Finset (Fin (Nt + Ni))) (w : F
 set_option synthInstance.maxSize 4096 in
 /-- **Fault-free delivery is a supply**: if the fault-set law `w` gives weight `0` to every fault
 set that contains a location of the tower of a supplied pair `c ∈ M`, then the supply hypothesis
-holds with `δ = 0` for every kernel `κP` (`TowerSupply.of_quiet`). -/
+holds with `δ = 0` for every kernel `κP` (`TowerSupply.of_quiet`): the residual of a Steane tower
+vanishes without faults. -/
 theorem MagicSupply.of_quiet {C : Type} [Fintype C] {M : Finset (Fin (Nt + Ni))}
     {w : Finset Pr.Loc → ℝ}
     (κP : Finset Pr.Loc → TowerRec Pr.jointTowers → C × TowerChoice Pr.jointTowers → ℝ)
@@ -415,7 +417,11 @@ theorem MagicSupply.of_quiet {C : Type} [Fintype C] {M : Finset (Fin (Nt + Ni))}
       w (Pr.protocolLocEquiv.finsetCongr Φ) ≠ 0 → ∀ c ∈ M, ∀ l,
         (Sum.inr ⟨c, l⟩ : JointLoc Pr.jointTowers Pr.Cells) ∉ Φ) :
     Pr.MagicSupply M w κP 0 :=
-  ⟨TowerSupply.of_quiet _ _ h⟩
+  ⟨TowerSupply.of_quiet _ (fun c _ s => (by
+    rw [OutCirc.residual, Frag.outFrame_zero_zero, Frag.flip_zero, add_zero, map_zero, zero_add,
+      ZModModule.add_self] :
+      (Steane.steaneUnenc.lev (Pr.prep c).X Pr.level).residual
+        (Steane.steaneUnenc.frLev (Pr.prep c).X decTrX decTrZ Pr.level) 0 s = 0)) _ h⟩
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in

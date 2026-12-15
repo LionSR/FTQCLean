@@ -66,7 +66,12 @@ pivot carries a `Z` input error to `X`. So the Steane tower of a CSS state is so
 
 ## Main statements
 
-* `FTQCLean.Tower.recLaw_slotTail`: the record law of the composite.
+* `FTQCLean.Tower.hadamard_inr_mulVec_zeroExt`, `FTQCLean.Tower.nsq_measProj_hadamard_zeroExt`:
+  preparation of `|+⟩` and measurement of `Z` on a fresh qubit give either outcome with
+  probability `1/2`.
+* `FTQCLean.Tower.locOp_tailFrag`, `FTQCLean.Tower.Frag.recLaw_glue_tailFrag`,
+  `FTQCLean.Tower.recLaw_slotTail`: the branch operator of the tail and the record law of the
+  composite.
 * `FTQCLean.Tower.flip_slotTail_inl`, `FTQCLean.Tower.flip_slotTail_gate`,
   `FTQCLean.Tower.flip_slotTail_prep`: the flips of the composite.
 * `FTQCLean.Tower.adm_headFaults`, `FTQCLean.Tower.adm_slotFaults`: restricted faults.

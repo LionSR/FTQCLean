@@ -193,7 +193,7 @@ noncomputable def towerRes (Z : Fin N → PairTower Ot Q)
     (Ψ : Finset (JointLoc (towerCircs Z) E.Cells)) (tc : TowerChoice (towerCircs Z))
     (s : TowerRec (towerCircs Z)) (c : Fin N) :
     Symp (Q ⊕ Q) F2 :=
-  (Z c).out.residual (Z c).fr (towerFault Ψ tc c) (s c)
+  (Z c).res (towerFault Ψ tc c) (s c)
 
 omit [Fintype CX] [Fintype CZ] in
 /-- The cell faults of a sample read on the towers `π c` are those of the sample. -/
