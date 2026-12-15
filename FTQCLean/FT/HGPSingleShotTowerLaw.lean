@@ -5,7 +5,6 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CSSInputDensity
 import FTQCLean.FT.Tower.PhysJunctionInput
-import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
 import FTQCLean.FT.SingleShotJointPull
 
 /-!

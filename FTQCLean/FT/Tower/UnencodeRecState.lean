@@ -63,11 +63,6 @@ noncomputable def recState (s : P.Loc → F2) : Matrix (Q → F2) (Q → F2) ℂ
   ∑ r with P.locRecord r = s,
     FlatCircuit.branchOp P.flat r * ρ₀ * (FlatCircuit.branchOp P.flat r)ᴴ
 
-/-- The ideal law of a record is the trace of its state. -/
-theorem recLaw_eq_re_trace_recState (s : P.Loc → F2) :
-    P.recLaw s = (P.recState s).trace.re := by
-  simp [recLaw, recState, law, Matrix.trace_sum, Complex.re_sum]
-
 /-- The flip of the record by an input error, as the flip of the flat record. -/
 theorem flipIn_zero_eq_locRecord (v : Symp Q F2) :
     P.flipIn v 0 = P.locRecord (P.flat.pauliFlipVec 0 (GenPauli.ofSymp v : Pauli Q)) := by

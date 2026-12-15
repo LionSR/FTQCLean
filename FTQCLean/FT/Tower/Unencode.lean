@@ -17,14 +17,13 @@ Lemma 5). The decoding of the top level is done first, by the fault-tolerant sim
 level `n` of a decoding gadget for one block of the code; its output is a level-`n` block, which
 is decoded in the same way, down to one physical qubit (Aliferis–Gottesman–Preskill,
 `quant-ph/0504218`, the decoding of a level-`n` block to the physical level). This file defines
-that circuit in the types of the tower (`Frag`, `Circ`, `Gadgets.compile`), by recursion from
-the bottom level: one step of unencoding (`Gadgets.Unenc.step`) encodes a circuit with designated
-output qubits once and decodes the block of every output qubit to one physical qubit, and the
-circuit of level `n` is `n` such steps from the logical circuit (`Gadgets.Unenc.lev`). It is the
-level-`n` compilation of the logical circuit followed by the decodings of the levels
-`n - 1, …, 0`, with every step a circuit to which one level reduction applies. The tower of the
-protocols completes every level with wait locations, the storage steps of Gottesman's model
-(line 95), before the next step (`Gadgets.Unenc.levW`, `FT/Tower/WaitTowerLev.lean`).
+the step of that circuit in the types of the tower (`Frag`, `Circ`, `Gadgets.compile`): one step
+of unencoding (`Gadgets.Unenc.step`) encodes a circuit with designated output qubits once and
+decodes the block of every output qubit to one physical qubit. Iterated from the logical circuit,
+`n` steps give the level-`n` compilation of the logical circuit followed by the decodings of the
+levels `n - 1, …, 0`, with every step a circuit to which one level reduction applies. The tower
+completes every level with wait locations, the storage steps of Gottesman's model (line 95),
+before the next step (`Gadgets.Unenc.levW`, `FT/Tower/WaitTowerLev.lean`).
 
 ## Main definitions
 
@@ -36,7 +35,6 @@ protocols completes every level with wait locations, the storage steps of Gottes
   ancillas, with one output ancilla), the extension of `Gadgets` needed for unencoding.
 * `FTQCLean.Tower.Gadgets.Unenc.step`: one step of unencoding, the encoded circuit followed by one
   copy of the decoding gadget on every designated output block.
-* `FTQCLean.Tower.Gadgets.Unenc.lev`: preparation and unencoding at level `n`, `n` steps.
 
 ## Main statements
 
@@ -268,16 +266,6 @@ theorem step_out (X : OutCirc Out O) (o : O) :
   change Frag.glueFun (stepInp X) U.copyInp (o, .inr U.out) = _
   refine Frag.glueFun_of_notMem _ _ fun i h => ?_
   exact Sum.inl_ne_inr (Prod.mk.inj h).2
-
-/-- **Preparation and unencoding at level `n`**: the logical circuit `C₀` with designated output
-qubits, and `n` steps of unencoding. The step of level `n + 1` encodes the whole circuit of level
-`n` once more and decodes its output blocks; unfolding the recursion, the circuit of level `n` is
-`G.compile^[n] C₀` followed, on every designated output qubit, by the simulations at the levels
-`n - 1, …, 0` of the decoding gadget, each decoding the output block of the previous one
-(Gottesman `1310.2984v3`, Section 6 and Figure `fig:FTprep`; FGL `1808.03821`, Lemma 5). -/
-noncomputable def lev (X : OutCirc Out O) : ℕ → OutCirc Out O
-  | 0 => X
-  | n + 1 => U.step (lev X n)
 
 end Unenc
 

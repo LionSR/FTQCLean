@@ -5,7 +5,6 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.UnencodeSupply
 import FTQCLean.FT.Tower.UnencodeSize
-import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
 import FTQCLean.FT.Tower.CSSPhase
 import FTQCLean.FT.Tower.Sched
 

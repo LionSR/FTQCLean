@@ -21,8 +21,7 @@ the form that a tableau or bit-mask simulation of a concrete gadget can decide.
 * `Gadgets.Unenc.IsDecoding`: the correction clauses follow from the gadget on the logical
   operators (`dual V`) and on the errors of weight at most `t`, by additivity
   (`IsDecoding.of_checks`); on the logical operators it suffices to check a spanning set
-  (`forall_mem_of_le_span`). A rule `κ ∘ σ + λ` with `σ`, `λ` additive and `κ 0 = 0` is additive
-  at the records with `σ = 0` (`rule_add_of_eq_zero`), as for a rule read off a syndrome.
+  (`forall_mem_of_le_span`).
 * `h0`: it suffices to check the input errors `Z` on single qubits
   (`OutCirc.comap_outFrame_mem_of_zAt`); for a circuit without measurements every `Z`-type
   input error gives a vector of the stabilizer of its output state
@@ -69,20 +68,6 @@ theorem SupportedIn.of_detRecords (H : G.IsLogical)
   mem f r h := by
     rw [henc, inEnc_ofSymp_mul] at h
     exact hRU (Tableau.add_flipIn_mem_detRecords U.frag S _ hS (extendInl f) r h)
-
-/-! ### Additive rules -/
-
-/-- **A rule read off a syndrome is additive at the records of zero syndrome**: for additive `σ`
-and `λ` and `κ 0 = 0`, the rule `s ↦ κ (σ s) + λ s` satisfies the additivity clause of
-`IsDecoding` at every `s₀` with `σ s₀ = 0`. -/
-theorem rule_add_of_eq_zero {L A : Type*} [AddCommMonoid L] [AddCommMonoid A] (σ : L →+ A)
-    (κ : A → F2) (hκ : κ 0 = 0) (lam : L →+ F2) :
-    ∀ s₀ ∈ {s | σ s = 0}, ∀ δ, κ (σ (s₀ + δ)) + lam (s₀ + δ) =
-      (κ (σ s₀) + lam s₀) + (κ (σ δ) + lam δ) := by
-  intro s₀ hs₀ δ
-  have h : σ s₀ = 0 := hs₀
-  rw [map_add, map_add, h, zero_add, hκ]
-  ring
 
 /-! ### The correction clauses from finitely many checks -/
 

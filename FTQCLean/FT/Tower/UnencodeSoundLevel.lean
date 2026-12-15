@@ -28,22 +28,14 @@ step compares the `X` and the `Z` part of the two residuals at every output qubi
 region, so both parts are controlled at once. The tracking rule after the step is the step rule of
 the decoding gadgets plus the rule before it on the decoded record.
 
-The file also defines the recursion of `n` steps from a logical circuit without storage steps
-(`Gadgets.Unenc.frLev`, with `Gadgets.Unenc.lev`), for its preparation property
-(`Gadgets.Unenc.prepares_lev`).
-
 ## Main definitions
 
 * `FTQCLean.Tower.Gadgets.Unenc.stepBlock`: the encoded circuit as a block on fresh qubits of one
   step of unencoding.
-* `FTQCLean.Tower.Gadgets.Unenc.frLev`: the tracking rule of `n` steps.
 
 ## Main statements
 
 * `FTQCLean.Tower.Gadgets.Unenc.IsUnencodingSound.step`: one step preserves soundness.
-* `FTQCLean.Tower.Gadgets.Unenc.wellFormed_lev`,
-  `FTQCLean.Tower.Gadgets.Unenc.not_isMeas_of_out_mem`: `n` steps are well formed, and their
-  output qubits are never measured.
 
 **Scope restriction (unencoding semantics):** the decoding gadget enters through its certificate
 (`Gadgets.Unenc.IsDecoding`); the circuit is well formed with output qubits that are never
@@ -117,59 +109,12 @@ theorem recLaw_decode_ne_zero_of_sum {C : Circ Out}
   have hm : s₁ ∈ univ.filter fun x => G.decode C x = G.decode C s₁ := by simp
   exact h ((sum_eq_zero_iff_of_nonneg fun s _ => hnn s).1 h0 s₁ hm)
 
-variable (t : ℕ) (U) (X : OutCirc Out O)
-
-/-! ### The output qubits at every level -/
-
-/-- **No measurement acts on an output qubit**, at every level, if none does in the logical
-circuit and none of the decoding gadget acts on its output ancilla. -/
-theorem not_isMeas_of_out_mem
-    (hmeas : ∀ o L, X.out o ∈ (X.circ.frag.op L).support → ¬ (X.circ.frag.op L).kind.IsMeas)
-    (hUmeas : ∀ y, Sum.inr U.out ∈ (U.frag.op y).support → ¬ (U.frag.op y).kind.IsMeas) :
-    ∀ (n : ℕ) (o : O) (L : (U.lev X n).circ.frag.Loc),
-      (U.lev X n).out o ∈ ((U.lev X n).circ.frag.op L).support →
-        ¬ ((U.lev X n).circ.frag.op L).kind.IsMeas
-  | 0, o, L, h => hmeas o L h
-  | n + 1, o, L, hm => by
-    rcases L with x | ⟨o', y⟩
-    · obtain ⟨i, -, hi⟩ := Finset.mem_map.1 hm
-      exact absurd (hi.trans (U.step_out (U.lev X n) o)) Sum.inl_ne_inr
-    · by_cases h : o' = o
-      · subst h
-        obtain ⟨i, -, hi⟩ := Finset.mem_map.1 hm
-        have hi' : U.copyEmb (U.lev X n) o' ((U.frag.op y).qubit i) =
-            U.copyEmb (U.lev X n) o' (Sum.inr U.out) := hi
-        refine hUmeas y ?_
-        rw [← (U.copyEmb _ o').injective hi']
-        exact Finset.mem_map_of_mem _ (mem_univ i)
-      · exact absurd hm (U.copyEmb_notMem_support (U.lev X n) h y (Sum.inr U.out))
-
-/-- **Preparation and unencoding is well formed at every level** (Gottesman `1310.2984v3`,
-Definition 10.1 and Section 6), if the gadgets and the decoding gadget are well formed and the
-logical circuit is well formed with output qubits that are acted on and never measured. -/
-theorem wellFormed_lev (hG : G.IsWellFormed) (hU : U.IsWellFormed) (hX : X.circ.frag.WellFormed)
-    (hXout : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support)
-    (hmeas : ∀ o L, X.out o ∈ (X.circ.frag.op L).support → ¬ (X.circ.frag.op L).kind.IsMeas) :
-    ∀ n, (U.lev X n).circ.frag.WellFormed
-  | 0 => hX
-  | n + 1 => U.wellFormed_step hG hU (wellFormed_lev hG hU hX hXout hmeas n)
-      (U.exists_out_mem_support X hU hXout n) (U.not_isMeas_of_out_mem X hmeas hU.out_not_meas n)
-
-/-! ### The tracking rule and the induction -/
-
-/-- **The tracking rule of level `n`**: none at level `0`; at level `n + 1`, the step rule of the
-decoding gadgets (`frStep`) plus the rule of level `n` on the decoded record of the encoded
-part. -/
-noncomputable def frLev (trX trZ : (U.frag.Loc → F2) → F2) :
-    (n : ℕ) → ((U.lev X n).circ.frag.Loc → F2) → Symp O F2
-  | 0 => fun _ => 0
-  | n + 1 => fun r => U.frStep (U.lev X n) trX trZ r +
-      frLev trX trZ n (G.decode (U.lev X n).circ fun l => r (Sum.inl l))
+/-! ### The step of the induction -/
 
 theorem f2_add_add_add_self (a b c : F2) : a + b + (c + a) = b + c := by
   fin_cases a <;> fin_cases b <;> fin_cases c <;> rfl
 
-variable {t U}
+variable {t : ℕ}
 
 /-- **The step of the induction** (Gottesman `1310.2984v3`, Section 6, lines 449–502; AGP
 `quant-ph/0504218`, §5 and §9). If unencoding is sound for the circuit `Y` with tracking rule

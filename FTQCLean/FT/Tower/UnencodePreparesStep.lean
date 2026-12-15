@@ -18,7 +18,7 @@ frame `fr s` is the probability of `s` times `ρ`. This file shows that one step
 (`Gadgets.Unenc.step`) preserves this property, with the tracking rule of the step (`frStep`) plus
 `fr` on the decoded record (`Gadgets.Unenc.prepares_step`), so that by induction on the level the
 circuit of preparation and unencoding at every level prepares the state of its logical circuit
-(`Gadgets.Unenc.prepares_lev`; Gottesman, `arXiv:1310.2984v3`, Section 6, lines 449–502 and
+(`Gadgets.Unenc.prepares_levW`; Gottesman, `arXiv:1310.2984v3`, Section 6, lines 449–502 and
 Figure `fig:FTprep`; Fawzi–Grospellier–Leverrier, `arXiv:1808.03821`, Lemma 5).
 
 The proof follows the branch vector of a record `s` of `U.step Y`:
@@ -60,7 +60,6 @@ The preparation property is pointwise in the record: no sum over records is need
   step of unencoding.
 * `FTQCLean.Tower.Gadgets.Unenc.prepares_step`: one step of unencoding preserves the preparation
   property.
-* `FTQCLean.Tower.Gadgets.Unenc.prepares_lev`: the preparation property at every level.
 * `FTQCLean.Tower.Noiseless.hadamard_inr_mulVec_zeroExt`,
   `FTQCLean.Tower.Noiseless.nsq_measProj_hadamard_zeroExt`: preparation of `|+⟩` and measurement
   of `Z` on a fresh qubit give either outcome with probability `1/2`.
@@ -756,26 +755,6 @@ theorem prepares_step (H : G.IsLogical) {trX trZ : (U.frag.Loc → F2) → F2}
   rw [hY] at htrY
   rw [hL, Matrix.trace_smul, htrY, smul_eq_mul] at htr
   rw [hL, smul_smul, htr]
-
-variable (U) in
-/-- **Preparation and unencoding at every level prepares the state of the logical circuit**
-(Gottesman, `arXiv:1310.2984v3`, Section 6, lines 449–502 and Figure `fig:FTprep`;
-Fawzi–Grospellier–Leverrier, `arXiv:1808.03821`, Lemma 5). Let the decoding gadget map encoded
-blocks to its output qubit (`IsLogicalDecoding`), let the gadgets and the decoding gadget be well
-formed, and let the logical circuit `X` be well formed with output qubits that are acted on and
-never measured. If `X` prepares `ρ` with no correction, then at every level `n` the tracking rule
-`frLev n` of preparation and unencoding prepares `ρ`. -/
-theorem prepares_lev (H : G.IsLogical) {trX trZ : (U.frag.Loc → F2) → F2}
-    (hU : U.IsLogicalDecoding H trX trZ) (hG : G.IsWellFormed) (hUW : U.IsWellFormed)
-    (X : OutCirc Out O) (hX : X.circ.frag.WellFormed)
-    (hXout : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support)
-    (hmeas : ∀ o L, X.out o ∈ (X.circ.frag.op L).support → ¬ (X.circ.frag.op L).kind.IsMeas)
-    {ρ : Matrix (O → F2) (O → F2) ℂ} (h0 : X.Prepares 0 ρ) :
-    ∀ n, (U.lev X n).Prepares (U.frLev X trX trZ n) ρ
-  | 0 => h0
-  | n + 1 => prepares_step H hU (U.wellFormed_lev X hG hUW hX hXout hmeas n)
-      (U.exists_out_mem_support X hUW hXout n) (U.not_isMeas_of_out_mem X hmeas hUW.out_not_meas n)
-      (prepares_lev H hU hG hUW X hX hXout hmeas h0 n)
 
 end Gadgets.Unenc
 

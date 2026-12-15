@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.HGPSingleShotCliffordTTower
 import FTQCLean.FT.HGPSingleShotTowerLawMenu
 import FTQCLean.FT.Tower.MagicJunctionDelivers
-import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
+import FTQCLean.FT.Tower.CSSStateVector
 
 /-!
 # Logical Clifford+T circuits: the law of the composite circuit with its towers

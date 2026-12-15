@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Noise.JointLaw
 import FTQCLean.FT.Tower.UnencodeSupply
+import FTQCLean.FT.ConstantOverheadAncilla
 
 /-!
 # One noise law on the single-shot engine and the ancilla towers

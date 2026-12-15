@@ -6,22 +6,21 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Tower.UnencodeSoundOne
 
 /-!
-# Well-formedness of preparation and unencoding at every level
+# Well-formedness of one step of unencoding
 
 A circuit is well formed when on every qubit the first operation is a preparation and no
 preparation follows and no measurement precedes another operation on it (Gottesman,
 `arXiv:1310.2984v3`, Definition 10.1). This file proves that one step of unencoding
-(`Gadgets.Unenc.step`) is well formed (`Gadgets.Unenc.wellFormed_step`), so that preparation and
-unencoding at every level is (`Gadgets.Unenc.wellFormed_lev`), when the gadgets are well formed
-(`Gadgets.IsWellFormed`, under which encoding preserves well-formedness), the logical circuit is
-well formed with output qubits that are acted on and never measured, and the decoding gadget is
-well formed in the sense of `Gadgets.Unenc.IsWellFormed`: its ancillas are well formed, it never
-prepares a qubit of its input block, any two of its operations on a qubit of the block may follow
-each other, and its output ancilla is acted on and never measured (Gottesman, Section 6, lines
-449–502; Aliferis–Gottesman–Preskill, `quant-ph/0504218`, the decoding of a block to the physical
-level). The input block of the decoding gadget is the output block of the encoded
-circuit, which no measurement acts on, so the operations of the gadget on it may follow those of
-the encoded circuit.
+(`Gadgets.Unenc.step`) is well formed (`Gadgets.Unenc.wellFormed_step`) when the gadgets are well
+formed (`Gadgets.IsWellFormed`, under which encoding preserves well-formedness), the circuit of the
+step is well formed with output qubits that are acted on and never measured, and the decoding
+gadget is well formed in the sense of `Gadgets.Unenc.IsWellFormed`: its ancillas are well formed,
+it never prepares a qubit of its input block, any two of its operations on a qubit of the block
+may follow each other, and its output ancilla is acted on and never measured (Gottesman,
+Section 6, lines 449–502; Aliferis–Gottesman–Preskill, `quant-ph/0504218`, the decoding of a
+block to the physical level). The input block of the decoding gadget is the output block of the
+encoded circuit, which no measurement acts on, so the operations of the gadget on it may follow
+those of the encoded circuit.
 
 ## Main definitions
 
@@ -31,8 +30,6 @@ the encoded circuit.
 ## Main statements
 
 * `FTQCLean.Tower.Gadgets.Unenc.wellFormed_step`: one step of unencoding is well formed.
-* `FTQCLean.Tower.Gadgets.Unenc.exists_out_mem_support`: the output qubits are acted on at every
-  level.
 
 **Scope restriction (unencoding semantics):** this file supplies the well-formedness hypothesis of
 the soundness of unencoding; the remaining hypotheses are recorded in
@@ -328,17 +325,6 @@ theorem wellFormed_step (hG : G.IsWellFormed) (hU : U.IsWellFormed) {Y : OutCirc
     · rw [copyEmb_inr] at he
       obtain rfl := Sum.inr.inj (Prod.mk.inj (Sum.inr.inj he)).2
       exact hu
-
-variable (X : OutCirc Out O)
-
-/-- The output qubits are acted on at every level. -/
-theorem exists_out_mem_support (hU : U.IsWellFormed)
-    (hXout : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support) :
-    ∀ (n : ℕ) (o : O), ∃ L, (U.lev X n).out o ∈ ((U.lev X n).circ.frag.op L).support
-  | 0, o => hXout o
-  | n + 1, o => by
-    obtain ⟨y, hy⟩ := hU.out_mem
-    exact ⟨Sum.inr (o, y), mem_support_op_inr_iff.2 ⟨_, hy, rfl⟩⟩
 
 end Unenc
 

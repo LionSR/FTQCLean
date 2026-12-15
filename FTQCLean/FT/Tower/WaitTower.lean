@@ -108,8 +108,7 @@ theorem stabTerm_step_of_not_anc (hUW : U.IsWellFormed) {Y : OutCirc Out O}
     exact S.zero_mem
 
 /-- **The outputs of one step of unencoding are never measured**, if the output ancilla of the
-decoding gadget is never measured (the step of `Gadgets.Unenc.not_isMeas_of_out_mem`, for any
-circuit `Y`). -/
+decoding gadget is never measured, for any circuit `Y`. -/
 theorem not_isMeas_out_step (Y : OutCirc Out O)
     (hUmeas : ∀ y, Sum.inr U.out ∈ (U.frag.op y).support → ¬ (U.frag.op y).kind.IsMeas)
     (o : O) (L : (U.step Y).circ.frag.Loc) (hm : (U.step Y).out o ∈

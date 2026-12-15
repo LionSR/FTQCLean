@@ -39,9 +39,8 @@ sectors, is `FTQCLean.Tower.OutCirc.h0_bellStab_of_zAt` (`FT/Tower/SympGateState
 
 The statements reduce `h0` to the behaviour of a preparation circuit on single-qubit `Z` errors.
 A preparation whose every `Z`-type input error propagates into `bellStab`, for every CSS code and
-every `H` with kernel exactly `C_X^⊥` (`CSSCode.ofCheck_mulVec_eq_zero_iff` for the `X` check
-matrix), is `cssGate H C_Z id` (`FTQCLean.Tower.cssGate_id_mem_bellStab`,
-`FTQCLean/FT/Tower/CSSGateState.lean`).
+every `H` with kernel exactly `C_X^⊥`, is `cssGate H C_Z id`
+(`FTQCLean.Tower.cssGate_id_mem_bellStab`, `FTQCLean/FT/Tower/CSSGateState.lean`).
 -/
 
 open Finset PauliFrame Matrix CircuitMemory
@@ -177,11 +176,5 @@ theorem eq_pairDiag_add_onSnd (e : Symp (Q ⊕ Q) F2) :
     rw [add_zero]
   · change e _ = e _ + (e _ + e _)
     rw [← add_assoc, add_right_comm, CharTwo.add_self_eq_zero, zero_add]
-
-/-- The kernel of the `X` check matrix of `CSSCode.ofCheck HX HZ` is exactly `C_X^⊥`. -/
-theorem ofCheck_mulVec_eq_zero_iff {ρX ρZ : Type*} [Fintype ρX] [Fintype ρZ]
-    (HX : Matrix ρX Q F2) (HZ : Matrix ρZ Q F2) (h : HX * HZᵀ = 0) (z : Q → F2) :
-    HX *ᵥ z = 0 ↔ z ∈ (CSSCode.ofCheck HX HZ h).C_X.dual := by
-  rw [ofCheck_C_X, LinearCode.dual_ofGenerator, LinearCode.mem_ofCheck]
 
 end CSSCode

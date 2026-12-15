@@ -5,7 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.WaitTowerLev
 import FTQCLean.FT.Tower.Steane.ECTouch
-import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
+import FTQCLean.FT.Tower.Steane.UnencodeDecodeState
+import FTQCLean.FT.Tower.CSSStateVector
 import FTQCLean.FT.SingleShotPairDelivers
 import FTQCLean.FT.HGPSingleShotBudgetArith
 
