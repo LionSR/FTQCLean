@@ -295,7 +295,60 @@ end Chain
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] {A : FCircuit Out} {M : MagicIn A Rm}
   {F : Fac}
 
--- SKEL unit=g15.dsup_leaf size=M route=exists_frame_jlevelW_left with exists_smul_of_achain_pinst
+/-- **A one-sided logical frame with Pauli-instrument partners.** For a path of the level `0`
+from the raw frame `u` avoiding the level-`0` bad set of `Φ`, with record flip `t`, one monomial
+symmetry `V` of the configurations of the level `n` shifts the decoded record by `t`, maps the
+fault run on `Φ` from `ψ` to that from `X^{u.1} Z^{u.2} ψ`, and maps every Pauli-instrument run
+from `φ` to the same run from `X^{u.1} Z^{u.2} φ` up to one scalar of modulus `1`. -/
+theorem exists_frame_jlevelW_pinst (κ' : (compW A M F).C.L → Bool)
+    {Ψ₀ : Finset (compW A M F).C.L} {u : Fr (Rm × F.Lv)} {wf : Fr (compW A M F).C.Q}
+    {Fl : (compW A M F).C.L → Bool}
+    (hpath : SPath ((lv0 A M F).slice κ').basis ((lv0 A M F).slice κ').had
+      ((lv0 A M F).slice κ').ph Ψ₀ (lv0 A M F).B.prog
+      (ext (jlevel (compMagic A M F) 0).ι u.1, ext (jlevel (compMagic A M F) 0).ι u.2) wf Fl)
+    (n : ℕ) {Φ : Finset (jlevelW (compMagic A M F) n).B.L}
+    (hΦ : jbadToW (compMagic A M F) n Φ ⊆ Ψ₀)
+    {N : (jlevelW (compMagic A M F) n).B.L → Bool →
+      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
+        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ}
+    (hN : N ∈ Frames ((lvn A M F n).slice κ') Φ) :
+    ∃ V : PFrame (jlevelW (compMagic A M F) n).B.L (jlevelW (compMagic A M F) n).B.Q,
+      (∀ l b, star (V.cph l b) * V.cph l b = 1) ∧
+      (∀ p, readQ ((lvn A M F n).slice κ') (V.shiftE p) =
+        readQ ((lvn A M F n).slice κ') p +
+          (regRec (lv0 A M F).B.prog Fl : (compW A M F).C.L → Bool)) ∧
+      (∀ ψ, runW A M F n N (pmat u.1 u.2 *ᵥ ψ) = V.act (runW A M F n N ψ)) ∧
+      ∀ (Ψ : Finset (jlevelW (compMagic A M F) n).B.L)
+        (g : (jlevelW (compMagic A M F) n).B.L → Fault × Bool × Bool),
+        ∃ ε : ℂ, star ε * ε = 1 ∧ ∀ φ,
+          runW A M F n (pinstM ((lvn A M F n).slice κ') Ψ g) (pmat u.1 u.2 *ᵥ φ) =
+            ε • V.act (runW A M F n (pinstM ((lvn A M F n).slice κ') Ψ g) φ) := by
+  obtain ⟨W₀, W', F', hlog, hs, hdec⟩ := liftW A M F κ' Ψ₀ u wf Fl hpath n Φ Φ
+    (union_subset hΦ hΦ)
+  set U : PFrame (jlevelW (compMagic A M F) n).B.L (jlevelW (compMagic A M F) n).B.Q :=
+    ⟨0, fun _ _ => 1, ⟨W₀.1, W₀.2, 0⟩⟩ with hU
+  obtain ⟨V, hV, -, -, hfl⟩ := exists_achain_of_spath ((lvn A M F n).slice κ')
+    (lvn A M F n).B.prog U W' F' (lvn A M F n).B.nodup (fun _ _ => ⟨rfl, rfl⟩) hs
+  have hsub : ∀ x ∈ (lvn A M F n).B.prog, x ∈ ((lvn A M F n).slice κ').prog := fun _ h => h
+  have hcph : ∀ l b, star (V.cph l b) * V.cph l b = 1 :=
+    chain_cph_unit (chain_of_achain _ (idealM_mem_frames _ ∅) (empty_subset _) hV hsub)
+      fun _ _ => by simp [hU]
+  have hstart : ∀ ψ, U.act (QRead.cfgOf (isoM (jlevelW (compMagic A M F) n).ι *ᵥ ψ)) =
+      QRead.cfgOf (isoM (jlevelW (compMagic A M F) n).ι *ᵥ (pmat u.1 u.2 *ᵥ ψ)) := fun ψ => by
+    rw [act_cfgOf' U rfl fun _ _ => rfl, ← hlog ψ]
+    rfl
+  refine ⟨V, hcph, fun p => ?_, fun ψ => ?_, fun Ψ g => ?_⟩
+  · obtain ⟨s, x⟩ := p
+    have e := (regRec_add (lvn A M F n).B.prog s V.flip).trans
+      (congrArg (regRec (lvn A M F n).B.prog s + ·) (regRec_congr _ fun y hy => hfl y hy))
+    exact (congrArg ((lvn A M F n).roK κ') e).trans (hdec _)
+  · exact (congrArg (fun ξ₀ => List.foldl _ ξ₀ _) (hstart ψ)).symm.trans
+      (foldl_slotC_act N _ U V _ (chain_of_achain _ hN subset_union_left hV hsub))
+  · obtain ⟨ε, hε, h⟩ := exists_smul_of_achain_pinst ((lvn A M F n).slice κ') g hV hsub
+      (lvn A M F n).B.nodup
+    exact ⟨ε, hε, fun φ => (congrArg (fun ξ₀ => List.foldl _ ξ₀ _) (hstart φ)).symm.trans
+      (h _)⟩
+
 /-- **One-sided covariance with a Pauli-instrument partner** (the first run unchanged). For a
 path of the level `0` from the raw frame `u` avoiding the level-`0` bad set of `Φ`, with record
 flip `t`, and Pauli instruments `g'` on `Φ'`: the Gram form at `κ` of the runs from
@@ -320,9 +373,14 @@ theorem exists_unit_gramW_left (κ' : (compW A M F).C.L → Bool)
         ε * gramQ (readQ ((lvn A M F n).slice κ')) (runW A M F n N ψ)
           (runW A M F n (pinstM ((lvn A M F n).slice κ') Φ' g') φ)
           (κ + (regRec (lv0 A M F).B.prog Fl : (compW A M F).C.L → Bool)) := by
-  sorry
+  obtain ⟨V, hc, hsh, h1, h2⟩ := exists_frame_jlevelW_pinst κ' hpath n hΦ hN
+  obtain ⟨ε, hε, h3⟩ := h2 Φ' g'
+  refine ⟨ε, hε, fun ψ φ κ => ?_⟩
+  rw [h1, h3]
+  refine (gramQ_smul_right _ ε _ _ κ).trans (congrArg (ε * ·) ?_)
+  rw [PFrame.act_eq_mono, PFrame.act_eq_mono]
+  exact gramQ_symm _ V.shiftE V.mono (PFrame.star_mul_self_mono hc) _ hsh _ _ κ
 
--- SKEL unit=g15.dsup_leaf size=S route=mirror of exists_unit_gramW_left (gramQ conjugate symmetry)
 /-- **One-sided covariance with a Pauli-instrument partner** (the second run unchanged): the
 mirror image of `QHam.exists_unit_gramW_left`, for a path avoiding the level-`0` bad set of the
 second run. -/
@@ -346,7 +404,13 @@ theorem exists_unit_gramW_right (κ' : (compW A M F).C.L → Bool)
         ε * gramQ (readQ ((lvn A M F n).slice κ'))
           (runW A M F n (pinstM ((lvn A M F n).slice κ') Φ g) ψ) (runW A M F n N' φ)
           (κ + (regRec (lv0 A M F).B.prog Fl : (compW A M F).C.L → Bool)) := by
-  sorry
+  obtain ⟨V, hc, hsh, h1, h2⟩ := exists_frame_jlevelW_pinst κ' hpath n hΦ' hN'
+  obtain ⟨ε, hε, h3⟩ := h2 Φ g
+  refine ⟨star ε, by rw [star_star, mul_comm, hε], fun ψ φ κ => ?_⟩
+  rw [h1, h3]
+  refine (gramQ_smul_left _ ε _ _ κ).trans (congrArg (star ε * ·) ?_)
+  rw [PFrame.act_eq_mono, PFrame.act_eq_mono]
+  exact gramQ_symm _ V.shiftE V.mono (PFrame.star_mul_self_mono hc) _ hsh _ _ κ
 
 -- SKEL unit=g15.dsup_leaf size=M route=exists_branch_of_runF_ne_zero, exists_bornLawI_jbadToW
 /-- **A leaf Pauli with twisted support.** A Pauli-instrument run on a fault path whose
