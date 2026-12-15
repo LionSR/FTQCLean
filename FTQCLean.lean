@@ -1755,7 +1755,6 @@ import FTQCLean.FT.Tower.SlotMeasurePhysical
 import FTQCLean.FT.Tower.SlotMeasureRaw
 import FTQCLean.FT.Tower.SlotSched
 import FTQCLean.FT.Tower.Steane
-import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
 import FTQCLean.FT.Tower.Steane.Cert
 import FTQCLean.FT.Tower.Steane.Code
 import FTQCLean.FT.Tower.Steane.EC
@@ -1773,7 +1772,6 @@ import FTQCLean.FT.Tower.Steane.Tracked
 import FTQCLean.FT.Tower.Steane.Unencode
 import FTQCLean.FT.Tower.Steane.UnencodeDecodeState
 import FTQCLean.FT.Tower.Steane.UnencodeDecoding
-import FTQCLean.FT.Tower.Steane.UnencodePrepares
 import FTQCLean.FT.Tower.Steane.UnencodeTower
 import FTQCLean.FT.Tower.Steane.WaitTower
 import FTQCLean.FT.Tower.Steane.WellFormed
