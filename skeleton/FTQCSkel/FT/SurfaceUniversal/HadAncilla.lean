@@ -125,14 +125,61 @@ theorem ancEnc_mem (m : ℕ) (Ψ : (Option κ → F2) → ℂ) : ancEnc m Ψ ∈
   rw [ancEnc_eq_sum]
   exact Submodule.sum_mem _ fun u _ => Submodule.smul_mem _ _ (ancBasis_mem m u)
 
--- SKEL unit=g17.had_ancilla size=S route=split the sum over `Option κ → F2` by the value at `none`
---   (`Equiv.piOptionEquivProd`); the terms with `u none = 1` vanish; for `u none = 0` the factors
---   agree patch by patch with `patchKet` (`Fin.addCases`)
+/-- The state of a patch other than that of `a` does not depend on the bit of `a`. -/
+theorem ancKet_update (m : ℕ) (a : Option κ) (u : Option κ → F2) (b : F2) {l : Fin (nPatch κ)}
+    (hl : l ≠ ancPatch a) : ancKet m (Function.update u a b) l = ancKet m u l := by
+  induction l using Fin.addCases with
+  | left q =>
+    have hq : some ((Fintype.equivFin κ).symm q) ≠ a := by
+      rintro rfl
+      exact hl (by simp [ancPatch, dataPatch])
+    simp [ancKet, Function.update_of_ne hq]
+  | right s =>
+    by_cases hs : s = 0
+    · subst hs
+      have ha : (none : Option κ) ≠ a := by
+        rintro rfl
+        exact hl rfl
+      simp [ancKet, Function.update_of_ne ha]
+    · simp [ancKet, hs]
+
+/-- Flipping the bit of `a` changes only the state of its patch. -/
+theorem update_ancKet (m : ℕ) (u : Option κ → F2) (a : Option κ) :
+    Function.update (ancKet m u) (ancPatch a) ((surfaceLogicalBlock m).ket (u a + 1)) =
+      ancKet m (u + Pi.single a 1) := by
+  have hu : u + Pi.single a 1 = Function.update u a (u a + 1) := by
+    funext b
+    by_cases hb : b = a
+    · subst hb
+      simp
+    · simp [hb]
+  funext l
+  by_cases hl : l = ancPatch a
+  · subst hl
+    rw [Function.update_self, ancKet_ancPatch, hu, Function.update_self]
+  · rw [Function.update_of_ne hl, hu, ancKet_update m a u _ hl]
+
+omit [DecidableEq κ] in
+/-- With the ancilla in `|0⟩` the encoded basis state is that of the register. -/
+theorem ancBasis_piOptionEquivProd_symm (m : ℕ) (v : κ → F2) :
+    ancBasis m (Equiv.piOptionEquivProd.symm (0, v)) = regBasis m v := by
+  funext X
+  refine prod_congr rfl fun k _ => ?_
+  induction k using Fin.addCases with
+  | left q => simp [ancKet, patchKet]
+  | right s => simp [ancKet, patchKet]
+
 /-- **With the ancilla in `|0⟩` the encoding is that of the register**: the state `φ` of the
 logical qubits next to `|0⟩` on the ancilla is encoded as `regEnc m φ`. -/
 theorem ancEnc_tens (m : ℕ) (φ : (κ → F2) → ℂ) :
     ancEnc m (LogicalCompile.tens φ (Pi.single 0 1)) = regEnc m φ := by
-  sorry
+  rw [ancEnc_eq_sum, MergeRecords.regEnc_eq_sum, ← Equiv.sum_comp Equiv.piOptionEquivProd.symm,
+    Fintype.sum_prod_type, Fintype.sum_eq_single 0 fun a ha => ?_]
+  · refine sum_congr rfl fun v _ => ?_
+    rw [ancBasis_piOptionEquivProd_symm]
+    simp [LogicalCompile.tens]
+  · refine sum_eq_zero fun v _ => ?_
+    simp [LogicalCompile.tens, ha]
 
 /-- An operator sending every encoded basis state `u` to a multiple of the encoded basis state
 `σ u` acts on encoded states through the corresponding monomial operator. -/
@@ -160,19 +207,19 @@ theorem XL_sparePlus_ancBasis (m : ℕ) (u : Option κ → F2) :
     rw [ancKet_sparePlus, one_smul]
     exact SurfaceCNOT.XL_plusBar)
 
--- SKEL unit=g17.had_ancilla size=S route=as `XL_dataPatch_regBasis`:
---   `MergeRecords.onPatch_mulVec_prod`, `logX_mulVec_ket`, then an analogue of `update_patchKet`
---   for `ancKet` (cases on `a`, `Fin.addCases` on the patch)
 /-- The logical `X̄` of the patch of a qubit flips its bit in an encoded basis state. -/
 theorem XL_ancPatch_ancBasis (m : ℕ) (a : Option κ) (u : Option κ → F2) :
     SurfaceCNOT.XL (ancPatch a) *ᵥ ancBasis m u =
       (1 : ℂ) • ancBasis m (Equiv.addRight (Pi.single a 1) u) := by
-  sorry
+  rw [one_smul]
+  refine (MergeRecords.onPatch_mulVec_prod _ _ _).trans ?_
+  rw [ancKet_ancPatch]
+  change (fun X => ∏ l, Function.update (ancKet m u) (ancPatch a)
+    (Pauli.toMatrix (surfaceLogicalBlock m).logX *ᵥ (surfaceLogicalBlock m).ket (u a)) l
+      (getP l X)) = _
+  rw [(surfaceLogicalBlock m).logX_mulVec_ket, update_ancKet]
+  rfl
 
--- SKEL unit=g17.had_ancilla size=M route=copy of `onPatch_mul_regMat_of_ket` (SrcSource) with
---   `ancBasis`, `ancPatch a` in place of `regBasis`, `dataPatch x`: split the product at the patch
---   of `a`, the other factors do not depend on `u a` (an `ancKet` analogue of
---   `PrepRecords.patchKet_update`), `PrepRecords.sum_ite_agree`
 /-- **A one-patch operator acting on the encoded basis as a one-qubit matrix.** If `B` sends
 every encoded basis state `|ā⟩` of a patch to `c ∑_b K_{ba} |b̄⟩`, then `B` on the patch of the
 qubit `a` acts on the matrix of the encoding with an ancilla as `c` times `K` on `a`. -/
@@ -182,7 +229,32 @@ theorem onPatch_mul_ancMat_of_ket (m : ℕ) (a : Option κ)
       c • ∑ b, K b y • (surfaceLogicalBlock m).ket b) :
     onPatch (ancPatch a) B * Matrix.of (fun X u => ancBasis m u X) =
       c • (Matrix.of (fun X u => ancBasis m u X) * Qubit.onSite a K) := by
-  sorry
+  ext X u
+  set k := ancPatch a
+  set M : Matrix (SurfReg (nPatch κ) m) (Option κ → F2) ℂ := Matrix.of (fun X u => ancBasis m u X)
+  set P : (Option κ → F2) → ℂ := fun u => ∏ l ∈ univ.erase k, ancKet m u l (getP l X)
+  have hsplit (u : Option κ → F2) (Y : SurfReg (nPatch κ) m) : ancBasis m u Y =
+      ancKet m u k (getP k Y) * ∏ l ∈ univ.erase k, ancKet m u l (getP l Y) :=
+    (Finset.mul_prod_erase univ _ (mem_univ k)).symm
+  have hrest (u : Option κ → F2) (w) :
+      ∏ l ∈ univ.erase k, ancKet m u l (getP l (setP k X w)) = P u :=
+    prod_congr rfl fun l hl => by rw [getP_setP_ne (ne_of_mem_erase hl)]
+  have hP (u : Option κ → F2) (b : F2) :
+      ∏ l ∈ univ.erase k, ancKet m (Function.update u a b) l (getP l X) = P u :=
+    prod_congr rfl fun l hl => by rw [ancKet_update m a u b (ne_of_mem_erase hl)]
+  have hL : (onPatch k B * M) X u =
+      (B *ᵥ (surfaceLogicalBlock m).ket (u a)) (getP k X) * P u := by
+    rw [show (onPatch k B * M) X u = (onPatch k B *ᵥ fun Y => M Y u) X from rfl,
+      onPatch_mulVec]
+    simp only [M, Matrix.of_apply, hsplit, getP_setP, hrest, k, ancKet_ancPatch]
+    simp [Matrix.mulVec, dotProduct, Finset.sum_mul, mul_assoc]
+  rw [hL, hB, Matrix.smul_apply, Matrix.mul_apply, smul_eq_mul]
+  simp only [M, Matrix.of_apply, CompilingEmbedded.onSite_apply_entry', mul_ite, mul_zero]
+  rw [PrepRecords.sum_ite_agree]
+  simp only [Pi.smul_apply, Finset.sum_apply, smul_eq_mul, Finset.sum_mul, Finset.mul_sum]
+  refine sum_congr rfl fun b _ => ?_
+  rw [hsplit, hP, ancKet_ancPatch, Function.update_self]
+  ring
 
 end Patches
 
