@@ -139,17 +139,99 @@ theorem length_layerSteps (w : ∀ g, List (RGate (κ g))) (L : ℕ)
   conv_rhs => rw [← List.zipIdx_map_fst 0 c, List.map_map]
   rfl
 
--- SKEL unit=g10.lin_word size=M route=index the gates of the word by (t, gate x of step t,
---   j < |w x.1|) in lexicographic order (positions via length_layerSteps). Two gates at
---   positions i < i' with step i' ≤ step i: steps t L + j with j < L (hw) force t' ≤ t, and
---   i < i' forces t ≤ t', so t = t'; then j' ≤ j forces different gates x ≠ x' of the step t
---   (same gate: j < j'), disjoint by hc; gateQs_rmap puts the qubits in the images gFoot x,
---   gFoot x'
+omit [∀ g, Fintype (κ g)] in
+/-- Two lists of blocks over the same list, with blocks of equal lengths, zipped are the blocks
+zipped. -/
+theorem zip_flatMap_flatMap {α β γ : Type*} (l : List α) {f : α → List β} {g : α → List γ}
+    (h : ∀ a ∈ l, (f a).length = (g a).length) :
+    (l.flatMap f).zip (l.flatMap g) = l.flatMap fun a => (f a).zip (g a) := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    rw [List.flatMap_cons, List.flatMap_cons, List.flatMap_cons,
+      List.zip_append (h a List.mem_cons_self), ih fun b hb => h b (List.mem_cons_of_mem a hb)]
+
+omit [∀ g, Fintype (κ g)] in
+/-- **A word with a list of steps is a word in time steps** when, in the list of its gates
+paired with their steps, two pairs whose steps are not in the order of the list act on
+disjoint qubits. -/
+theorem wSched_of_pairwise {gl : List (RGate ι)} {S : List ℕ} (hS : S.length = gl.length)
+    (h : (gl.zip S).Pairwise fun p q => q.2 ≤ p.2 → (gateQs p.1).Disjoint (gateQs q.1)) :
+    WSched gl.get fun i => S.getD i.val 0 := by
+  intro i j hij hji
+  have hi : i.val < (gl.zip S).length := by simp [hS]
+  have hj : j.val < (gl.zip S).length := by simp [hS]
+  have key := List.pairwise_iff_getElem.mp h i j hi hj hij
+  dsimp only at hji
+  rw [List.getD_eq_getElem _ _ (by omega), List.getD_eq_getElem _ _ (by omega)] at hji
+  simp only [List.getElem_zip] at key
+  exact key hji
+
+omit [∀ g, Fintype (κ g)] in
+/-- The word of a circuit in time steps, step by step. -/
+theorem layerWord_eq (w : ∀ g, List (RGate (κ g))) (c : List (List (Σ g, κ g ↪ ι))) :
+    layerWord w c =
+      c.zipIdx.flatMap fun Lt => Lt.1.flatMap fun x => (w x.1).map (rmap x.2) := by
+  conv_lhs => rw [← List.zipIdx_map_fst 0 c]
+  rw [layerWord, List.flatten_eq_flatMap, List.flatMap_assoc, List.flatMap_map]
+  rfl
+
+omit [∀ g, Fintype (κ g)] in
+/-- **The gates of the word of a circuit in time steps with their steps**: the gate `j` of the
+word of a gate of the step `t` with the step `t L + j`. -/
+theorem zip_layerWord_layerSteps (w : ∀ g, List (RGate (κ g))) (L : ℕ)
+    (c : List (List (Σ g, κ g ↪ ι))) :
+    (layerWord w c).zip (layerSteps w L c) = c.zipIdx.flatMap fun Lt => Lt.1.flatMap fun x =>
+      ((w x.1).map (rmap x.2)).zip ((List.range (w x.1).length).map fun j => Lt.2 * L + j) := by
+  rw [layerWord_eq, layerSteps, zip_flatMap_flatMap]
+  · exact congrArg (fun F => c.zipIdx.flatMap F)
+      (funext fun Lt => zip_flatMap_flatMap Lt.1 fun x _ => by simp)
+  · intro Lt _
+    simp [List.length_flatMap]
+
+/-- The qubits of a gate of the word of a gate `x` of a circuit lie in the qubits of `x`. -/
+theorem mem_gFoot_of_mem_gateQs {x : Σ g, κ g ↪ ι} {a : RGate (κ x.1)} {q : ι}
+    (h : q ∈ gateQs (rmap x.2 a)) : q ∈ gFoot x := by
+  rw [gateQs_rmap, List.mem_map] at h
+  obtain ⟨z, -, rfl⟩ := h
+  exact Finset.mem_map_of_mem _ (Finset.mem_univ z)
+
 /-- **The compiled word is a word in time steps** when the words have length at most `L`. -/
 theorem wSched_layerSched {w : ∀ g, List (RGate (κ g))} {L : ℕ}
     {c : List (List (Σ g, κ g ↪ ι))} (hc : LayersDisj gFoot c) (hw : ∀ g, (w g).length ≤ L) :
     WSched (layerWord w c).get (layerSched w L c) := by
-  sorry
+  refine wSched_of_pairwise (length_layerSteps w L c) ?_
+  rw [zip_layerWord_layerSteps, List.pairwise_flatMap]
+  refine ⟨fun Lt hLt => ?_, ?_⟩
+  · have hLc : Lt.1 ∈ c := by
+      rw [← List.zipIdx_map_fst 0 c]
+      exact List.mem_map_of_mem hLt
+    rw [List.pairwise_flatMap]
+    refine ⟨fun x _ => ?_, (hc _ hLc).imp ?_⟩
+    · have hP : ((((w x.1).map (rmap x.2)).zip ((List.range (w x.1).length).map
+          fun j => Lt.2 * L + j)).map Prod.snd).Pairwise (· < ·) := by
+        rw [List.map_snd_zip (by simp)]
+        exact List.pairwise_map.mpr (List.pairwise_lt_range.imp fun h => by omega)
+      exact (List.pairwise_map.mp hP).imp fun h h' => absurd h' (not_le.mpr h)
+    · rintro x x' hxx' ⟨a, s⟩ hp ⟨b, s'⟩ hq - y hya hyb
+      obtain ⟨a', -, rfl⟩ := List.mem_map.mp (List.of_mem_zip hp).1
+      obtain ⟨b', -, rfl⟩ := List.mem_map.mp (List.of_mem_zip hq).1
+      exact Finset.disjoint_left.mp hxx' (mem_gFoot_of_mem_gateQs hya)
+        (mem_gFoot_of_mem_gateQs hyb)
+  · have hP : (c.zipIdx.map Prod.snd).Pairwise (· < ·) := by
+      rw [List.zipIdx_map_snd]
+      exact List.pairwise_lt_range'
+    refine (List.pairwise_map.mp hP).imp ?_
+    rintro Lt Lt' hlt ⟨a, s⟩ hp ⟨b, s'⟩ hq hs
+    exfalso
+    obtain ⟨x, -, hx⟩ := List.mem_flatMap.mp hp
+    obtain ⟨j, hj, rfl⟩ := List.mem_map.mp (List.of_mem_zip hx).2
+    obtain ⟨x', -, hx'⟩ := List.mem_flatMap.mp hq
+    obtain ⟨j', -, rfl⟩ := List.mem_map.mp (List.of_mem_zip hx').2
+    have h1 := (List.mem_range.mp hj).trans_le (hw x.1)
+    have h2 : (Lt.2 + 1) * L ≤ Lt'.2 * L := Nat.mul_le_mul_right L hlt
+    rw [Nat.add_mul, one_mul] at h2
+    omega
 
 -- SKEL unit=g10.lin_word size=M route=|layerWord| ≤ L |c.flatten|; the gates of the word on q
 --   come from gates x of c with q ∈ gFoot x (gateQs_rmap), at steps in
