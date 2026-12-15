@@ -1623,6 +1623,7 @@ import FTQCLean.FT.Tower.Noiseless.Support
 import FTQCLean.FT.Tower.NoiselessSimulation
 import FTQCLean.FT.Tower.Overhead
 import FTQCLean.FT.Tower.PadCount
+import FTQCLean.FT.Tower.PadSound
 import FTQCLean.FT.Tower.PadWaits
 import FTQCLean.FT.Tower.PadWaitsNoise
 import FTQCLean.FT.Tower.PaddedFactory
