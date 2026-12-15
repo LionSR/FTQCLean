@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CompiledDistilled
-import FTQCSkel.FT.Universal.LinProg
+import FTQCLean.FT.Universal.LinProg
 
 /-!
 # A parallel schedule of the consumer of a Clifford + `T` word

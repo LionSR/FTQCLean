@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Universal.Program
-import FTQCSkel.FT.Universal.LinSpan
+import FTQCLean.FT.Universal.LinSpan
 
 /-!
 # A parallel schedule of the program of a circuit with feed-forward

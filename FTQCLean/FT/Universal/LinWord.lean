@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Universal.GateSet
-import FTQCSkel.FT.Universal.LinBook
+import FTQCLean.FT.Universal.LinBook
 
 /-!
 # Circuits in time steps over a gate set, compiled into words in time steps

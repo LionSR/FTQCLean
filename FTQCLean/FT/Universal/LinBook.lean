@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Universal.ParBook
-import FTQCSkel.FT.Universal.LinComp
+import FTQCLean.FT.Universal.LinComp
 
 /-!
 # Theorem 10.4 with the size of the book for Clifford + `T` words in time steps

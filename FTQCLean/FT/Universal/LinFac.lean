@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.DistillFactory
 import FTQCLean.FT.Universal.PlainComp
-import FTQCSkel.FT.Universal.LinProg
+import FTQCLean.FT.Universal.LinProg
 
 /-!
 # A parallel schedule of the magic-state factories

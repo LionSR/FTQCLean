@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.SurfaceUniversal.SrcLeaf
-import FTQCSkel.FT.SurfaceUniversal.SrcProg15
-import FTQCSkel.FT.SurfaceUniversal.SrcProg7
+import FTQCLean.FT.SurfaceUniversal.SrcLeaf
+import FTQCLean.FT.SurfaceUniversal.SrcProg15
+import FTQCLean.FT.SurfaceUniversal.SrcProg7
 
 /-!
 # The factories of `|T⟩` and `|Y⟩`, and the library they complete

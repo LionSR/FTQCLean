@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.SurfaceUniversal.SrcTeleport
+import FTQCLean.FT.SurfaceUniversal.SrcTeleport
 
 /-!
 # The 7-to-1 round for `|Y⟩` as a lattice-surgery program

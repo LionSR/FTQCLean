@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.SurfaceUniversal.SrcFactory
+import FTQCLean.FT.SurfaceUniversal.SrcFactory
 
 /-!
 # The threshold for words with the factories constructed

@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Universal.Program
-import FTQCSkel.FT.Universal.LinCons
-import FTQCSkel.FT.Universal.LinFac
+import FTQCLean.FT.Universal.LinCons
+import FTQCLean.FT.Universal.LinFac
 
 /-!
 # A parallel schedule of the composite of a consumer with its factories

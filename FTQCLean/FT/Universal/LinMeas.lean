@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Universal.ParMeasure
-import FTQCSkel.FT.Universal.LinWord
+import FTQCLean.FT.Universal.LinWord
 
 /-!
 # The threshold theorem with the size of the book
