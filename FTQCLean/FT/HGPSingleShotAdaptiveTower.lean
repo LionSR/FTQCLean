@@ -27,8 +27,9 @@ On a sample good for every branch, the law at the read-outs `o` is the logical l
 `χ o` (`Spec.adaptLawG_menu_eq_ppPush_of_good`): this is `Spec.adaptLawG_eq_ppPush_of_good`
 applied to the sample pulled to the towers of the branch `χ o`. When at most `Vd` menu towers are
 assigned to each slot, one failure event of the tower bound covers all branches
-(`SingleShotCSS.TeleTowerBound.teleChain_menu`), and the mixture is within `ε` of the logical law
-(`Spec.tvDist_physAdaptLawM_le`).
+(`SingleShotCSS.TeleTowerBound.teleChain_menu`). If the residual errors of a set of towers are
+supported in their bad regions outside an event of weight at most `δ`, the mixture is within
+`ε + δ` of the logical law (`Spec.tvDist_physAdaptLawM_le`).
 
 ## Main results
 
@@ -257,24 +258,29 @@ open Classical Relation SingleShot CircuitMemory FTQCLean.Tower in
 `arXiv:1310.2984v3`, Theorem 1 and §§5–7, and §6, l.441). The noise is on the locations of a
 menu `Y` of `N` towers fit for a tower; tower `t` is assigned to the slot `slot t` of the
 `Nt + Ni` pair slots, at most `Vd` towers to each slot, and has residual subspace `SpY t` with
-halves of zero syndrome and the hypothesis `h0` of the tower bound. Branch `b` has final bases
+halves of zero syndrome. Every tower outside a set `Mg` satisfies the hypothesis `h0` of the tower
+bound; for the towers of `Mg` it is replaced by an event: the samples on which the residual error
+of some tower `t ∈ Mg` is not supported in its bad region modulo `SpY t` weigh at most `δ`
+(`hδ`). Branch `b` has final bases
 `basb b`, frame maps `Γb b` preserving the stabilizer, gate actions `M b` of the read-out, pair
 states `ρb b c`, density matrices whose phase-point coefficients live on points with halves of
 zero syndrome (`hsupp`), and reads the pair of slot `c` from the menu tower `pick b c`, assigned
 to slot `c`. The branch `sel r` is chosen on every record `r`, and the rule `χ` on the read-outs
 of the controllers of the branches fixes it (`hχ`). One bad event, of weight at most `ε`
-(`SingleShotCSS.TeleTowerBound.teleChain_menu`), serves all branches. Suppose that on every
+(`SingleShotCSS.TeleTowerBound.teleChain_menu`), serves all branches on the samples where the
+towers of `Mg` are supported; with the event of `hδ` the bad samples weigh at most `ε + δ < 1`.
+Suppose that on every
 sample of positive weight whose induced engine sample, pulled to the towers of every branch, is
 in the good event `SingleShotCSS.TeleInitGoodAll`, the error of every menu tower `pick b c` plus
 its representative on its region stabilizes `ρb b c` (`hfix`), and that for every sample the law
 with adaptively chosen branches is normalized (`hnorm`). Then the intermediate law
-`Spec.physAdaptLawM` is within `ε` in total variation of the law whose probability of the
+`Spec.physAdaptLawM` is within `ε + δ` in total variation of the law whose probability of the
 read-outs `o` is the signed pushforward of the coefficients of the tensor product of the pair
 states of the branch `χ o` along its carried frames `Spec.pairFrameOut` and its shifted logical
 run `Spec.pairLogicalOut`, each final read-out reduced to the component of the final basis
 `basb (χ o)` of its block; this law is a probability law. -/
-theorem tvDist_physAdaptLawM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ N p ε) (hε : ε < 1)
+theorem tvDist_physAdaptLawM_le {s K' Vd ℓ N : ℕ} {p ε δ : ℝ}
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ N p ε) (hε : ε + δ < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -318,13 +324,17 @@ theorem tvDist_physAdaptLawM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
     (hw : IsLocalStochastic w fun _ => p)
     (κP : Finset (JointLoc (steaneTowers Y fun _ => ℓ) E.Cells) →
       (E.Cells → Fault) × TowerChoice (steaneTowers Y fun _ => ℓ) → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1)
-    (h0 : ∀ t, (∀ v : Symp (Y t).circ.Q F2, Symp.x v = 0 →
+    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (Mg : Finset (Fin N))
+    (h0 : ∀ t ∉ Mg, (∀ v : Symp (Y t).circ.Q F2, Symp.x v = 0 →
         pairSymp (Symp.comap (Y t).out ((Y t).circ.frag.outFrame v 0)) ∈ SpY t) ∨
       ∀ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells (E.Cells → Fault),
         jointWeight w κP ω ≠ 0 →
           SmallSetFlip.IsSupportedMod (SpY t) (towerAnc Y (fun _ => ℓ) ω t)
             (pairRegion (towerReg Y (fun _ => ℓ) ω t)))
+    (hδ : ∑ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells (E.Cells → Fault) with
+        ¬ ∀ t ∈ Mg, SmallSetFlip.IsSupportedMod (SpY t) (towerAnc Y (fun _ => ℓ) ω t)
+          (pairRegion (towerReg Y (fun _ => ℓ) ω t)),
+      jointWeight w κP ω ≤ δ)
     (hfix : ∀ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells (E.Cells → Fault),
       jointWeight w κP ω ≠ 0 → (∀ b, TeleInitGoodAll H E.chain E.init_le fin
         (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
@@ -350,21 +360,31 @@ theorem tvDist_physAdaptLawM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
           (fun k => E.pairFrameOut (Γb (χ o)) (rdx.prod rdz) (bitPairVec x z) k,
             fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
               (E.pairLogicalOut (Γb (χ o)) (rdx.prod rdz) lk (M (χ o)) (bitPairVec x z)
-                m.val.2))) o) ≤ ε := by
+                m.val.2))) o) ≤ ε + δ := by
   have bound := h.teleChain_menu E.chain E.init_le fin (stagger E.slot E.τX)
     (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ Y hY
     SpY hSpY E.init₁ E.init₂ E.init_ne slot hslot pick hpick w hw (E.engKernel Y _ κP)
-    (E.engKernel_nonneg _ _ hκ0) (E.sum_engKernel _ _ hκ0 hκ1)
-    (fun t => (h0 t).imp id fun h' _ hω' => by
+    (E.engKernel_nonneg _ _ hκ0) (E.sum_engKernel _ _ hκ0 hκ1) Mg
+    (fun t ht => (h0 t ht).imp id fun h' _ hω' => by
       obtain ⟨ω, hω, rfl⟩ := E.exists_of_jointWeight_engKernel_ne_zero Y _ hω'
       exact h' ω hω)
   rw [← E.sum_jointWeight_filter_engSample Y _ w κP] at bound
+  simp only [towerAnc_engSample, towerReg_engSample] at bound
   have hz : ∀ {α : Type} [Fintype α] (f : α → ℝ) (g : α → Prop)
       [DecidablePred fun a => ¬(f a ≠ 0 ∧ g a)] [DecidablePred fun a => ¬g a],
       ∑ a with ¬(f a ≠ 0 ∧ g a), f a = ∑ a with ¬g a, f a := fun f g _ _ => by
     rw [Finset.sum_filter, Finset.sum_filter]
     exact Finset.sum_congr rfl fun a _ => by by_cases h : f a = 0 <;> simp [h]
-  exact tvDist_mixture_le_of_exists_good ⟨jointWeight_nonneg hw hκ0, sum_jointWeight hw hκ1⟩
+  have hsplit : ∀ {α : Type} [Fintype α] (f : α → ℝ) (P Q : α → Prop)
+      [DecidablePred fun a => ¬Q a] [DecidablePred fun a => P a ∧ ¬Q a]
+      [DecidablePred fun a => ¬P a], (∀ a, 0 ≤ f a) →
+      ∑ a with ¬Q a, f a ≤ ∑ a with P a ∧ ¬Q a, f a + ∑ a with ¬P a, f a :=
+    fun f P Q _ _ _ hf => by
+      rw [Finset.sum_filter, Finset.sum_filter, Finset.sum_filter, ← Finset.sum_add_distrib]
+      refine Finset.sum_le_sum fun a _ => ?_
+      have := hf a
+      split_ifs <;> first | linarith | (exfalso; tauto)
+  refine tvDist_mixture_le_of_exists_good ⟨jointWeight_nonneg hw hκ0, sum_jointWeight hw hκ1⟩
     (fun ω => ⟨E.adaptLawG_nonneg _ basb sel
       (fun b => (isDensity_outExt E.pairIn (isDensity_conjSigma _ (hρ b))).psd) _, hnorm ω⟩)
     (fun ω => jointWeight w κP ω ≠ 0 ∧ ∀ b, TeleInitGoodAll H E.chain E.init_le fin
@@ -375,7 +395,8 @@ theorem tvDist_physAdaptLawM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
     (fun ω hg => E.adaptLawG_menu_eq_ppPush_of_good hHX hHZ hd hL hc decS decS₁ basb Γb hΓS
       hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL hχ Y _ pick SpY hSpY ω hg.2 ρb
       (hfix ω hg.1 hg.2) hsupp)
-    ((hz _ _).le.trans bound) hε
+    ((hz _ _).le.trans ((hsplit _ _ _ (jointWeight_nonneg hw hκ0)).trans
+      (add_le_add bound hδ))) hε
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -446,7 +467,8 @@ read-outs `o` is the signed pushforward of the coefficients of the tensor produc
 states of the branch `χ o` along its carried frames `Spec.pairFrameOut` and its shifted logical
 run `Spec.pairLogicalOut`, each final read-out reduced to the component of the final basis
 `basb (χ o)` of its block; this law is a probability law. This is `Spec.tvDist_physAdaptLawM_le`
-with the towers of the pair slots as the menu, one assigned to each slot. -/
+with the towers of the pair slots as the menu, one assigned to each slot, and no towers in the
+event of its hypothesis `hδ`. -/
 theorem tvDist_physAdaptLawG_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
@@ -540,19 +562,22 @@ theorem tvDist_physAdaptLawG_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
       (Fin.castAdd Ni k))) = Sp := funext fun k => Fin.append_left Sp Sp0 k
   have e2 : (fun j => Fin.append Sp Sp0 (Function.Embedding.refl (Fin (Nt + Ni))
       (Fin.natAdd Nt j))) = Sp0 := funext fun j => Fin.append_right Sp Sp0 j
-  exact E.tvDist_physAdaptLawM_le h hε hHX hHZ hd hL hc decS hdecS decS₁ hdecS₁ hsX hsZ hKX hKZ
+  have key := E.tvDist_physAdaptLawM_le (δ := 0) h (by rwa [add_zero]) hHX hHZ hd hL hc decS
+    hdecS decS₁ hdecS₁ hsX hsZ hKX hKZ
     basb Γb hΓS hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL hχ X hX (Fin.append Sp Sp0) hSpA
     id (fun c => (Finset.card_le_one.2 fun _ ha _ hb => by simp_all).trans hVd)
-    (fun _ => Function.Embedding.refl _) (fun _ _ => rfl) ρb hρ hsupp w hw κP hκ0 hκ1
-    (fun c => by
+    (fun _ => Function.Embedding.refl _) (fun _ _ => rfl) ρb hρ hsupp w hw κP hκ0 hκ1 ∅
+    (fun c _ => by
       induction c using Fin.addCases with
       | left k => rw [Fin.append_left]; exact h0 k
       | right j => rw [Fin.append_right]; exact h00 j)
+    (Finset.sum_eq_zero fun _ hω => by simp at hω).le
     (fun ω hω hg b c => hfix ω hω (by
       have hb := hg b
       rw [e1, e2, JointSampleOf.pull_refl] at hb
       exact hb) b c)
     hnorm
+  exact ⟨key.1, key.2.trans_eq (add_zero ε)⟩
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in

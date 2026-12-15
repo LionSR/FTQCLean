@@ -24,21 +24,23 @@ arbitrary logical density matrix `σ c` of their two blocks. The law of the phys
 intermediate law with adaptive final bases `Phys.Spec.physAdaptLawIn` on these states: the engine
 runs on the delivered states, each conjugated by the residual error of the tower of its pair.
 
-The supply hypothesis (`SingleShotCSS.CSSProtocol.MagicSupply`) is that on every sample of the
-joint noise of positive weight, the residual error of the tower of each supplied pair is
+The supply hypothesis (`SingleShotCSS.CSSProtocol.MagicSupply`) is that, outside an event of
+weight at most `δ` of the joint noise, the residual error of the tower of each supplied pair is
 supported, up to the stabilizers of the code on both blocks (`SingleShotCSS.pairCodeStab`), in
-the bad region of that tower. The bound `Phys.Spec.tvDist_physAdaptLawIn_le` is applied with
-these stabilizers as the residual subspace of the supplied pairs: its tower-and-extraction bound
-accepts, tower by tower, either the `Z`-type input errors of the preparation or such an almost
-sure support condition, and on good samples it asks that the error of every tower plus its
-representative on the bad region fix the state of its pair. For a supplied pair that element is
+the bad region of that tower; the bounds become `ε + δ`. The bound
+`Phys.Spec.tvDist_physAdaptLawM_le` is applied with these stabilizers as the residual subspace of
+the supplied pairs: its tower-and-extraction bound takes, for the other towers, the `Z`-type
+input errors of the preparation, while the support of the supplied towers is part of its good
+event, whose complement weighs at most `ε + δ`; on good samples it asks that the error of every
+tower plus its representative on the bad region fix the state of its pair. For a supplied pair
+that element is
 a stabilizer of the code on both blocks, which fixes the encoding of every logical matrix
 (`SingleShotCSS.mem_stateStab_netRho_of_mem_pairCodeStab`). The residual subspaces of the
 preparations of the protocol do not serve here: they receive the `Z`-type input errors of the
 preparation and so contain logical operators fixing the scaffold state, such as a logical `X` on
 a logical `|+⟩`, which do not fix a magic state. If the fault-set law gives no weight to fault
 sets meeting the towers of the supplied pairs, those towers leave no error
-(`SingleShotCirc.towerAnc_eq_zero_of_forall_notMem`) and the supply hypothesis holds
+(`SingleShotCirc.towerAnc_eq_zero_of_forall_notMem`) and the supply hypothesis holds with `δ = 0`
 (`SingleShotCSS.CSSProtocol.MagicSupply.of_quiet`).
 
 ## Main statements
@@ -49,33 +51,33 @@ sets meeting the towers of the supplied pairs, those towers leave no error
   a density matrix.
 * `SingleShotBlocks.Phys.Spec.isProbDist_physAdaptLawIn`: on density matrices the intermediate
   law with adaptive final bases is a probability law.
-* `SingleShotCSS.TowerSupply`: the supply condition on a set of towers of a family, and
-  `SingleShotCSS.TowerSupply.of_quiet`, its fault-free case.
+* `SingleShotCSS.TowerSupply`: the supply condition on a set of towers of a family, with failure
+  probability at most `δ`, and `SingleShotCSS.TowerSupply.of_quiet`, its fault-free case.
 * `SingleShotCSS.CSSProtocol.MagicSupply.of_quiet`: fault-free delivery satisfies the supply
-  hypothesis.
+  hypothesis with `δ = 0`.
 * `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawM_supplied_le`: under the tower bound, the
   intermediate law of a menu of preparations, with supplied states at some towers and
-  adaptively chosen branches and towers (`Phys.Spec.physAdaptLawM`), is within `ε` of the signed
-  logical law of the pair states of the chosen branch.
+  adaptively chosen branches and towers (`Phys.Spec.physAdaptLawM`), is within `ε + δ` of the
+  signed logical law of the pair states of the chosen branch.
 * `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawG_suppliedRho_le`: the case of the preparations
   of the protocol, with the towers fixed, under the supply hypothesis `MagicSupply`, with
   adaptively chosen branches (final bases, frame maps and supplied states), for a rule fixing
   the branch chosen on every record and a normalized law.
 * `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawIn_suppliedRho_le`: under the tower bound and the
   supply hypothesis, the intermediate law `Phys.Spec.physAdaptLawIn` on the delivered states, with
-  final bases chosen by a causal rule, is within `ε` of the signed logical law of the delivered
+  final bases chosen by a causal rule, is within `ε + δ` of the signed logical law of the delivered
   states read in the chosen bases.
 
 **Scope restriction:** the supplied states are assumed, not produced. The hypothesis
 `MagicSupply` assumes that each supplied state `σ c` arrives encoded by the two networks of its
 pair at the output of the tower of its pair, with a Pauli error supported, up to the stabilizers
-of the code on both blocks, in the bad region of that tower, on every sample of positive weight.
-This is a condition on the fault-set law and the adversary's kernel jointly. The fault-free
-delivery is the special case `MagicSupply.of_quiet`, and no other instance is exhibited. No
-failure probability of the delivery is allowed. In Gottesman (`arXiv:1310.2984v3`, §6,
-lines 447–449, and line 573) the magic ancilla is made by a noisy concatenated-code preparation
-unencoded level by level, which fails with a small probability and otherwise leaves local
-stochastic noise on it; that production is not formalised here. The towers of the supplied pairs
+of the code on both blocks, in the bad region of that tower, outside an event of weight at most
+`δ`. This is a condition on the fault-set law and the adversary's kernel jointly. The fault-free
+delivery is the special case `MagicSupply.of_quiet`, with `δ = 0`, and no other instance is
+exhibited. In Gottesman (`arXiv:1310.2984v3`, §6, lines 447–449, and line 573) the magic ancilla
+is made by a noisy concatenated-code preparation unencoded level by level, which fails with a
+small probability and otherwise leaves local stochastic noise on it; that production is not
+formalised here. The towers of the supplied pairs
 are still counted in the space and location bounds. The adaptive choices (final bases, frame maps
 and supplied states, with the set of supplied pairs fixed) take no time step, location or noise.
 The restrictions of `FTQCLean/FT/HGPSingleShotAdaptiveRead.lean` otherwise apply. Documented in
@@ -179,33 +181,42 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
 section TowerSupply
 
 variable {Out : Type} {N : ℕ} {Y : Fin N → OutCirc Out (Qb κ ι ⊕ Qb κ ι)} {n : Fin N → ℕ}
-  {M : Finset (Fin N)} {α C : Type*} [Fintype α]
+  {M : Finset (Fin N)} {α C : Type*} [Fintype α] [DecidableEq α] [Fintype C]
 
 variable (H) in
-/-- **Supplied towers**: on every sample of the joint noise of the towers `Y` of nonzero weight
-under the fault-set law `w` and the adversary's kernel `κP`, the residual error of every tower
-`t ∈ M` is supported in the bad region of that tower modulo the stabilizers of the code on both
-blocks (`pairCodeStab`). This is an assumption about the delivered pairs of these towers, which
-are not produced by any formalised circuit; it constrains `w` and `κP` jointly. -/
+open Classical in
+/-- **Supplied towers with failure probability at most `δ`**: the samples of the joint noise of
+the towers `Y`, under the fault-set law `w` and the adversary's kernel `κP`, on which the residual
+error of some tower `t ∈ M` is not supported in the bad region of that tower modulo the
+stabilizers of the code on both blocks (`pairCodeStab`) weigh at most `δ`. This is an assumption
+about the delivered pairs of these towers, which are not produced by any formalised circuit; it
+constrains `w` and `κP` jointly. With `δ = 0` the residual errors are so supported on every sample
+of nonzero weight. -/
 def TowerSupply (Y : Fin N → OutCirc Out (Qb κ ι ⊕ Qb κ ι)) (n : Fin N → ℕ) (M : Finset (Fin N))
     (w : Finset (JointLoc (steaneTowers Y n) α) → ℝ)
-    (κP : Finset (JointLoc (steaneTowers Y n) α) → C × TowerChoice (steaneTowers Y n) → ℝ) :
-    Prop :=
-  ∀ ω : JointSampleOf (steaneTowers Y n) α C, jointWeight w κP ω ≠ 0 →
-    ∀ t ∈ M, SmallSetFlip.IsSupportedMod (pairCodeStab H) (towerAnc Y n ω t)
-      (pairRegion (towerReg Y n ω t))
+    (κP : Finset (JointLoc (steaneTowers Y n) α) → C × TowerChoice (steaneTowers Y n) → ℝ)
+    (δ : ℝ) : Prop :=
+  ∑ ω : JointSampleOf (steaneTowers Y n) α C with
+      ¬ ∀ t ∈ M, SmallSetFlip.IsSupportedMod (pairCodeStab H) (towerAnc Y n ω t)
+        (pairRegion (towerReg Y n ω t)),
+    jointWeight w κP ω ≤ δ
 
-omit [Fintype α] in
+open Classical in
 /-- **Fault-free towers are supplied towers**: if the fault-set law `w` gives weight `0` to every
 fault set that contains a location of a tower `t ∈ M`, then on every sample of nonzero weight
-those towers leave no error (`towerAnc_eq_zero_of_forall_notMem`), and `TowerSupply` holds for
-every kernel `κP`. -/
+those towers leave no error (`towerAnc_eq_zero_of_forall_notMem`), and `TowerSupply` holds with
+`δ = 0` for every kernel `κP`. -/
 theorem TowerSupply.of_quiet {w : Finset (JointLoc (steaneTowers Y n) α) → ℝ}
     (κP : Finset (JointLoc (steaneTowers Y n) α) → C × TowerChoice (steaneTowers Y n) → ℝ)
     (h : ∀ Φ : Finset (JointLoc (steaneTowers Y n) α), w Φ ≠ 0 → ∀ t ∈ M, ∀ l,
       (Sum.inr ⟨t, l⟩ : JointLoc (steaneTowers Y n) α) ∉ Φ) :
-    TowerSupply H Y n M w κP := fun ω hω t ht => by
-  rw [towerAnc_eq_zero_of_forall_notMem (h _ (left_ne_zero_of_mul (left_ne_zero_of_mul hω)) t ht)]
+    TowerSupply H Y n M w κP 0 := by
+  unfold TowerSupply
+  refine (Finset.sum_eq_zero fun ω hω => ?_).le
+  by_contra hω0
+  refine (mem_filter.1 hω).2 fun t ht => ?_
+  rw [towerAnc_eq_zero_of_forall_notMem
+    (h _ (left_ne_zero_of_mul (left_ne_zero_of_mul hω0)) t ht)]
   exact ⟨0, zero_mem _, fun q hq => absurd (by simp) hq⟩
 
 end TowerSupply
@@ -224,28 +235,34 @@ noncomputable def suppliedRho (M : Finset (Fin (Nt + Ni)))
     Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ :=
   fun c => if c ∈ M then cssPairInRho (hgpEngineCode H) (σ c) else (Pr.prep c).ρ
 
-/-- **The supply hypothesis** (Gottesman `arXiv:1310.2984v3`, §6, l.573: the ancilla arrives with
-local stochastic noise): the towers of the supplied pairs `c ∈ M` (gate pairs or initial pairs)
-are supplied towers (`TowerSupply`) for the fault-set law `w` and the adversary's kernel `κP` read
-on the locations of the towers of the protocol: on every sample of nonzero weight, the residual
-error of the tower of every supplied pair is supported in the bad region of that tower modulo the
-stabilizers of the code on both blocks. It constrains `w` and `κP` jointly. The fault-free
-delivery is the case `MagicSupply.of_quiet`. -/
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The supply hypothesis with failure probability at most `δ`** (Gottesman
+`arXiv:1310.2984v3`, §6, l.573: the ancilla arrives with local stochastic noise): the towers of
+the supplied pairs `c ∈ M` (gate pairs or initial pairs) are supplied towers (`TowerSupply`) for
+the fault-set law `w` and the adversary's kernel `κP` read on the locations of the towers of the
+protocol: outside an event of weight at most `δ`, the residual error of the tower of every
+supplied pair is supported in the bad region of that tower modulo the stabilizers of the code on
+both blocks. It constrains `w` and `κP` jointly. The fault-free delivery is the case
+`MagicSupply.of_quiet`, with `δ = 0`. -/
 structure MagicSupply (M : Finset (Fin (Nt + Ni))) (w : Finset Pr.Loc → ℝ)
-    (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ) : Prop where
+    (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ) (δ : ℝ) :
+    Prop where
   supported : TowerSupply H (fun k => (Pr.prep k).X) (fun _ => Pr.level) M
     (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
-    (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))
+    (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)) δ
 
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
 /-- **Fault-free delivery is a supply**: if the fault-set law `w` gives weight `0` to every fault
 set that contains a location of the tower of a supplied pair `c ∈ M`, then the supply hypothesis
-holds for every kernel `κP` (`TowerSupply.of_quiet`). -/
+holds with `δ = 0` for every kernel `κP` (`TowerSupply.of_quiet`). -/
 theorem MagicSupply.of_quiet {M : Finset (Fin (Nt + Ni))} {w : Finset Pr.Loc → ℝ}
     (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ)
     (h : ∀ Φ : Finset (JointLoc Pr.jointTowers Pr.Cells),
       w (Pr.protocolLocEquiv.finsetCongr Φ) ≠ 0 → ∀ c ∈ M, ∀ l,
         (Sum.inr ⟨c, l⟩ : JointLoc Pr.jointTowers Pr.Cells) ∉ Φ) :
-    Pr.MagicSupply M w κP :=
+    Pr.MagicSupply M w κP 0 :=
   ⟨TowerSupply.of_quiet _ h⟩
 
 /-- The delivered states are density matrices when the supplied logical states are. -/
@@ -261,7 +278,7 @@ theorem isDensity_suppliedRho {M : Finset (Fin (Nt + Ni))}
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-open Relation SingleShot in
+open Classical Relation SingleShot in
 /-- **The physical circuit of a protocol fed by a menu of preparations, with supplied states at
 some towers and adaptively chosen branches, is close to the signed logical law** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1 and §§5–7, and §6, l.441–449, with the correction chosen from
@@ -273,10 +290,11 @@ preserving the stabilizer with gate actions `M b` of the read-out, reads the pai
 from the menu tower `pick b c`, assigned to slot `c`, and has pair states `ρb b c`: the state of
 the preparation `Y (pick b c)` when that tower is not in the set `Mg` of supplied towers, and the
 encoding `cssPairInRho σ` of a logical density matrix `σ` when it is. The supplied towers are
-assumed to satisfy `TowerSupply`; no circuit producing their pairs is formalised. The branch
-`sel r` is chosen on every record `r`, the rule `χ` on the read-outs of the controllers of the
-branches fixes it (`hχ`), and the law with these branches is normalized on every sample
-(`hnorm`). Then the intermediate law `Phys.Spec.physAdaptLawM` is within `ε` in total variation of
+assumed to satisfy `TowerSupply` with failure probability at most `δ`, where `ε + δ < 1`; no
+circuit producing their pairs is formalised. The branch `sel r` is chosen on every record `r`, the
+rule `χ` on the read-outs of the controllers of the branches fixes it (`hχ`), and the law with
+these branches is normalized on every sample (`hnorm`). Then the intermediate law
+`Phys.Spec.physAdaptLawM` is within `ε + δ` in total variation of
 the law whose probability of the read-outs `o` is the signed pushforward of the coefficients of
 the tensor product of the pair states of the branch `χ o` along its carried frames
 `Phys.Spec.pairFrameOut` and its shifted logical run `Phys.Spec.pairLogicalOut`, each final
@@ -284,9 +302,11 @@ read-out reduced to the component of the final basis of its block in that branch
 probability law. The residual subspace of a supplied tower is the stabilizer group of the code on
 both blocks, which fixes the encoding of every logical matrix
 (`mem_stateStab_netRho_of_mem_pairCodeStab`); that of any other tower is the one of its
-preparation. This is `Phys.Spec.tvDist_physAdaptLawM_le` with these residual subspaces. -/
+preparation. This is `Phys.Spec.tvDist_physAdaptLawM_le` with these residual subspaces and the
+supplied towers as the towers whose support is part of the good event. -/
 theorem tvDist_physAdaptLawM_supplied_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
-    (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) (hε : ε < 1)
+    (hrn : ∀ i, #(rn H i) ≤ D) {p ε δ : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε)
+    (hε : ε + δ < 1)
     (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)
     (hsyn : ∀ c, (Pr.prep c).SynFree) (d : Pr.PhysData)
     (fin : Finset (Fin (Pr.rounds + 1) × Fin B))
@@ -317,7 +337,7 @@ theorem tvDist_physAdaptLawM_supplied_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, 
     (κP : Finset (JointLoc (steaneTowers (fun t => (Y t).X) fun _ => Pr.level) Pr.Cells) →
       (Pr.Cells → Fault) × TowerChoice (steaneTowers (fun t => (Y t).X) fun _ => Pr.level) → ℝ)
     (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1)
-    (hq : TowerSupply H (fun t => (Y t).X) (fun _ => Pr.level) Mg w κP)
+    (hq : TowerSupply H (fun t => (Y t).X) (fun _ => Pr.level) Mg w κP δ)
     (hnorm : ∀ ω : JointSampleOf (steaneTowers (fun t => (Y t).X) fun _ => Pr.level) Pr.Cells
         (Pr.Cells → Fault),
       ∑ o, (Pr.physSpec hs.1 d).adaptLawG ((Pr.physSpec hs.1 d).branchCtrl (ssfDecS H B)
@@ -342,7 +362,7 @@ theorem tvDist_physAdaptLawM_supplied_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, 
             (bitPairVec x z) k,
           fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
             ((Pr.physSpec hs.1 d).pairLogicalOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
-              TeleChain.linkXZ (M (χ o)) (bitPairVec x z) m.val.2))) o) ≤ ε := by
+              TeleChain.linkXZ (M (χ o)) (bitPairVec x z) m.val.2))) o) ≤ ε + δ := by
   have hd : (Pr.physSpec hs.1 d).DataLive :=
     (Pr.physSpec hs.1 d).dataLive_of_schedOcc fun k => (hs.2.1 k).1
   have hL : (Pr.physSpec hs.1 d).LinkLive :=
@@ -385,11 +405,12 @@ theorem tvDist_physAdaptLawM_supplied_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, 
     (fun m hm => ⟨(hfin m hm).1, (Pr.physSpec hs.1 d).endLive_of_schedOcc (Nat.mul_add _ _ _) hNt
       (hfin m hm).2⟩) hχ
     (fun t => (Y t).X) (fun t => (Y t).isTowerPrep) SpY hSpY slot hslot pick hpick ρb hρ hsupp
-    w hw κP hκ0 hκ1 (fun t => ?_) ?_ hnorm
-  · simp only [SpY]
-    split_ifs with ht
-    · exact Or.inr fun ω hω => hq ω hω t ht
-    · exact Or.inl (Y t).h0
+    w hw κP hκ0 hκ1 Mg (fun t ht => ?_) ?_ ?_ hnorm
+  · simp only [SpY, ht, ↓reduceIte]
+    exact Or.inl (Y t).h0
+  · have hS : ∀ t ∈ Mg, SpY t = pairCodeStab H := fun t ht => ite_eq_left ht
+    refine Eq.trans_le (sum_congr (filter_congr ?_) fun _ _ => rfl) hq
+    exact fun ω _ => not_congr (forall₂_congr fun t ht => by rw [hS t ht]; exact Iff.rfl)
   intro ω hω hg b c
   have h1 := (hg b (Γb b) (hΓS b)).1 c
   rw [Fin.append_castAdd_natAdd (f := fun c => SpY (pick b c))] at h1
@@ -412,15 +433,16 @@ open Relation SingleShot in
 /-- **The physical circuit of a protocol on supplied states with adaptively chosen branches is
 close to the signed logical law** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7, with the
 states of the pairs `c ∈ Mg` supplied, and §6, l.441–449, with the correction chosen from earlier
-outcomes). The hypotheses on the protocol, the tower bound and the supply are those of
-`tvDist_physAdaptLawIn_suppliedRho_le`. Branch `b` has final bases `basb b`, frame maps `Γb b`
+outcomes). The hypotheses on the protocol, the tower bound and the supply, with failure
+probability at most `δ` and `ε + δ < 1`, are those of `tvDist_physAdaptLawIn_suppliedRho_le`.
+Branch `b` has final bases `basb b`, frame maps `Γb b`
 preserving the stabilizer with gate actions `M b` of the read-out, and supplied logical density
 matrices `σ b c` at the pairs `c ∈ Mg`; the set `Mg`, the towers and the states of the other
 pairs are the same in every branch. The branch `sel r` is chosen on every record `r`, the rule
 `χ` on the read-outs of the controllers of the branches (`Phys.Spec.branchCtrl`) fixes it
 (`hχ`), and the law with these branches is normalized on every sample (`hnorm`). Then the
 intermediate law `Phys.Spec.physAdaptLawG` on the delivered states `Pr.suppliedRho Mg (σ b)` is
-within `ε` in total variation of the law whose probability of the read-outs `o` is the signed
+within `ε + δ` in total variation of the law whose probability of the read-outs `o` is the signed
 pushforward of the coefficients of the tensor product of the delivered states of the branch
 `χ o` along its carried frames `Phys.Spec.pairFrameOut` and its shifted logical run
 `Phys.Spec.pairLogicalOut`, each final read-out reduced to the component of the final basis of its
@@ -428,7 +450,8 @@ block in that branch; that law is a probability law. This is `tvDist_physAdaptLa
 with the preparations of the protocol as the menu, the identity pick in every branch, and the
 towers of the pairs of `Mg` as the supplied towers. -/
 theorem tvDist_physAdaptLawG_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
-    (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) (hε : ε < 1)
+    (hrn : ∀ i, #(rn H i) ≤ D) {p ε δ : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε)
+    (hε : ε + δ < 1)
     (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)
     (hsyn : ∀ c, (Pr.prep c).SynFree) (d : Pr.PhysData)
     (fin : Finset (Fin (Pr.rounds + 1) × Fin B))
@@ -451,7 +474,7 @@ theorem tvDist_physAdaptLawG_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
     (hσ : ∀ b, ∀ c ∈ Mg, MTower.IsDensity (σ b c))
     (w : Finset Pr.Loc → ℝ) (hw : IsLocalStochastic w (fun _ => p))
     (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (hq : Pr.MagicSupply Mg w κP)
+    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (hq : Pr.MagicSupply Mg w κP δ)
     (hnorm : ∀ ω : JointSampleOf Pr.jointTowers Pr.Cells (Pr.Cells → Fault),
       ∑ o, (Pr.physSpec hs.1 d).adaptLawG ((Pr.physSpec hs.1 d).branchCtrl (ssfDecS H B)
           (ssfDecS₁ H) ((logRead H).prod (logReadZ H)) fin basb Γb) basb sel
@@ -477,7 +500,7 @@ theorem tvDist_physAdaptLawG_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
             (bitPairVec x z) k,
           fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
             ((Pr.physSpec hs.1 d).pairLogicalOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
-              TeleChain.linkXZ (M (χ o)) (bitPairVec x z) m.val.2))) o) ≤ ε :=
+              TeleChain.linkXZ (M (χ o)) (bitPairVec x z) m.val.2))) o) ≤ ε + δ :=
   Pr.tvDist_physAdaptLawM_supplied_le hD hcn hrn h hε hs hNt hsyn d fin hfin basb Γb hΓS hΓ0 M hM
     hχ (by omega) Pr.prep hsyn id
     (fun c => by rw [show (univ.filter fun t => id t = c) = {c} by ext; simp]; simp)
@@ -494,15 +517,16 @@ open Relation SingleShot in
 bases, is close to the signed logical law** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7,
 with the states of the pairs `c ∈ Mg`, gate pairs or initial pairs, supplied, and §6, l.441, with
 the final bases chosen from earlier read-outs). Let the tower bound of the protocol hold at rate `p`
-and target `ε < 1`, every bit and check of `H` having degree at most `D ≥ 1`, and let the schedule
+and target `ε`, every bit and check of `H` having degree at most `D ≥ 1`, and let the schedule
 be well formed with at least one gate and the preparations without syndrome. Let the pair states be
 the delivered states `Pr.suppliedRho Mg σ`, with density matrices `σ c` of the logical qubits of the
 supplied pairs, and let the residual error of the tower of every supplied pair be supported, up to
-the stabilizers of the code on both blocks, in the bad region of that tower on every sample of
-positive weight (`MagicSupply`). Let the final basis of every block be chosen by a rule `χ` on the
-controller's read-outs, causal for the ranks `rk` (`Phys.CausalRead`). Then the intermediate law
-`Phys.Spec.physAdaptLawIn` of the physical circuit on the delivered states, with the controller of
-the protocol and the final bases chosen by `χ`, is within `ε` in total variation of the law whose
+the stabilizers of the code on both blocks, in the bad region of that tower outside an event of
+weight at most `δ`, where `ε + δ < 1` (`MagicSupply`). Let the final basis of every block be
+chosen by a rule `χ` on the controller's read-outs, causal for the ranks `rk` (`Phys.CausalRead`).
+Then the intermediate law `Phys.Spec.physAdaptLawIn` of the physical circuit on the delivered
+states, with the controller of the protocol and the final bases chosen by `χ`, is within `ε + δ` in
+total variation of the law whose
 probability of the read-outs `o` is the signed pushforward of the phase-point coefficients of the
 tensor product of the delivered states along the shifted logical run of the read-outs
 (`Phys.Spec.pairLogicalOut`), each final read-out reduced to the component of the basis `χ o` of its
@@ -516,7 +540,8 @@ bound treats the residual subspaces of both kinds of pairs alike. This is the ma
 final read-outs of `tvDist_physAdaptLawG_suppliedRho_le` whose branches are the final bases chosen
 by the rule (`Phys.Spec.adaptFinal`). -/
 theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
-    (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) (hε : ε < 1)
+    (hrn : ∀ i, #(rn H i) ≤ D) {p ε δ : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε)
+    (hε : ε + δ < 1)
     (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)
     (hsyn : ∀ c, (Pr.prep c).SynFree) (d : Pr.PhysData)
     (fin : Finset (Fin (Pr.rounds + 1) × Fin B))
@@ -531,7 +556,7 @@ theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀
     (hσ : ∀ c ∈ Mg, MTower.IsDensity (σ c))
     (w : Finset Pr.Loc → ℝ) (hw : IsLocalStochastic w (fun _ => p))
     (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (hq : Pr.MagicSupply Mg w κP) :
+    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (hq : Pr.MagicSupply Mg w κP δ) :
     IsProbDist (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg σ)) (fun x z =>
       fun m : fin => LogicalCSS.selPair (χ o m.val.2)
         ((Pr.physSpec hs.1 d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
@@ -545,7 +570,7 @@ theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀
       (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg σ)) (fun x z =>
         fun m : fin => LogicalCSS.selPair (χ o m.val.2)
           ((Pr.physSpec hs.1 d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
-            TeleChain.linkXZ M (bitPairVec x z) m.val.2)) o) ≤ ε :=
+            TeleChain.linkXZ M (bitPairVec x z) m.val.2)) o) ≤ ε + δ :=
   (Pr.physSpec hs.1 d).tvDist_physAdaptLawIn_le_of_physAdaptLawG (ssfDecS H B) (ssfDecS₁ H)
     Pr.frame ((logRead H).prod (logReadZ H)) TeleChain.linkXZ M fin χ (fun k => (Pr.prep k).X)
     (fun _ => Pr.level) (Pr.suppliedRho Mg σ) _ _

@@ -25,7 +25,8 @@ every branch at once.
 ## Main statements
 
 * `SingleShotCSS.TeleTowerBound.teleChain_menu`: the weight of the samples of the menu noise on
-  which the good event fails in some branch is at most `ε`.
+  which the residual errors of a chosen set of towers are supported in their bad regions and the
+  good event fails in some branch is at most `ε`.
 
 **Scope restriction (frame reading; paired initial blocks; sequential steps):** as in
 `FTQCLean/FT/HGPSingleShotTeleportPrep.lean`, the statements are about error vectors and the
@@ -74,11 +75,13 @@ carried defects** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 5). From
 with `N` towers of preparations `Y` fit for a tower, tower `t` assigned to the slot `slot t` of
 the `Nt + Ni` pair slots, at most `Vd` towers to each slot: in branch `b` the pair of slot `c` is
 prepared by tower `pick b c`, assigned to slot `c`. The weight of the samples of the menu noise
-on which the good event `TeleInitGoodAll` of the sample read on the towers `pick b c` fails for
-some branch `b` is at most `ε`. One failure event of the tower bound covers all branches: the
+on which the residual error of every tower `t ∈ G` is supported in its bad region modulo `SpY t`
+and the good event `TeleInitGoodAll` of the sample read on the towers `pick b c` fails for some
+branch `b` is at most `ε`. One failure event of the tower bound covers all branches: the
 injected representatives of every branch are supported in the bad regions of the menu towers
-placed on the pairs of their slots. The hypothesis on the subspace `SpY t` of tower `t` is that
-of `TeleTowerBound`. -/
+placed on the pairs of their slots. The hypothesis on the subspace `SpY t` of a tower `t ∉ G` is
+that of `TeleTowerBound`; the towers of `G` carry no hypothesis, since the tower bound is applied
+with the whole space as their subspace. -/
 theorem TeleTowerBound.teleChain_menu {H : Matrix κ ι F2} {s K' Vd ℓ N : ℕ} {p ε : ℝ}
     (h : TeleTowerBound H S T B s K' Vd ℓ N p ε) (C : TeleChain B T Nt)
     (hNi : Ni ≤ C.off) (fin : Finset (Fin (T + 1) × Fin B))
@@ -109,8 +112,8 @@ theorem TeleTowerBound.teleChain_menu {H : Matrix κ ι F2} {s K' Vd ℓ N : ℕ
       (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
         TowerChoice (steaneTowers Y fun _ => ℓ) → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1)
-    (h0 : ∀ t, (∀ v : Symp (Y t).circ.Q F2, Symp.x v = 0 →
+    (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1) (G : Finset (Fin N))
+    (h0 : ∀ t ∉ G, (∀ v : Symp (Y t).circ.Q F2, Symp.x v = 0 →
         pairSymp (Symp.comap (Y t).out ((Y t).circ.frag.outFrame v 0)) ∈ SpY t) ∨
       ∀ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T),
@@ -119,13 +122,18 @@ theorem TeleTowerBound.teleChain_menu {H : Matrix κ ι F2} {s K' Vd ℓ N : ℕ
     (∑ ω : JointSampleOf (steaneTowers Y fun _ => ℓ)
           (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
+        (∀ t ∈ G, IsSupportedMod (SpY t) (towerAnc Y (fun _ => ℓ) ω t)
+          (pairRegion (towerReg Y (fun _ => ℓ) ω t))) ∧
         ¬ ∀ b, TeleInitGoodAll H C hNi fin τX τZ decS decS₁ effX effZ (fun c => Y (pick b c))
           (fun _ => ℓ) (fun k => SpY (pick b (Fin.castAdd Ni k)))
           (fun j => SpY (pick b (Fin.natAdd Nt j))) i₁ i₂ (ω.pull (pick b)),
         jointWeight w κ' ω) ≤ ε := by
   refine le_trans (sum_le_sum_of_subset_of_nonneg ?_ fun ω _ _ => jointWeight_nonneg hw hκ0 ω)
     (h (C.mat false) (C.teleStep_mat false) (C.meas ∪ fin) τX τZ decS hdecS decS₁ hdecS₁ Λ effX
-      effZ hsX hsZ hKX hKZ Y hY SpY w hw κ' hκ0 hκ1 h0
+      effZ hsX hsZ hKX hKZ Y hY (fun t => if t ∈ G then ⊤ else SpY t) w hw κ' hκ0 hκ1
+      (fun t => if ht : t ∈ G then
+          Or.inl fun _ _ => by simp only [ht, ↓reduceIte, Submodule.mem_top]
+        else by simp only [ht, ↓reduceIte]; exact h0 t ht)
       (fun t => Fin.append (fun k => C.pl k) (fun j => initPl (C.initRound hNi) i₁ i₂ j) (slot t))
       (fun t => Fin.append (fun k => C.pl k) (fun j => initPl (C.initRound hNi) i₁ i₂ j) (slot t))
       (card_filter_slot_le (C.append_pl_initPl_injective hNi i₁ i₂ hne) slot hslot)
@@ -136,7 +144,7 @@ theorem TeleTowerBound.teleChain_menu {H : Matrix κ ι F2} {s K' Vd ℓ N : ℕ
   by_contra hc
   obtain ⟨ht, hf0⟩ := not_or.1 hc
   have ht := not_exists_not.1 ht
-  refine hω.2 fun b => ?_
+  refine hω.2.2 fun b => ?_
   have hSp : Fin.append (fun k => SpY (pick b (Fin.castAdd Ni k)))
       (fun j => SpY (pick b (Fin.natAdd Nt j))) = fun c => SpY (pick b c) :=
     Fin.append_castAdd_natAdd (f := fun c => SpY (pick b c))
@@ -157,7 +165,9 @@ theorem TeleTowerBound.teleChain_menu {H : Matrix κ ι F2} {s K' Vd ℓ N : ℕ
   refine teleInitGoodAll_of_not_fail H C hNi fin τX τZ decS decS₁ effX effZ _ _ _
     (fun k => hSpY _) _ (fun j => hSpY _) i₁ i₂ _ (fun c => ?_) fun hb => ?_
   · rw [hSp, hanc, hreg]
-    exact ht (pick b c)
+    by_cases hG : pick b c ∈ G
+    · exact hω.2.1 _ hG
+    · simpa only [hG, ↓reduceIte] using ht (pick b c)
   · rw [hSp, hanc, hreg, toLeft_pull] at hb
     exact hf0 ⟨_, _, fun e he => hsub _ (towerInjX_ne_zero he),
       fun e he => hsub _ (towerInjZ_ne_zero he), hb⟩

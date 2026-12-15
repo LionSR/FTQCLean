@@ -471,9 +471,10 @@ representative on its bad region fixes the state of its pair
 with fixed final bases (\leanid{SingleShotBlocks.Phys.Spec.tvDist_physLawIn_le}). Second, at a
 chosen set of initial pairs the pair state is the encoding of an arbitrary logical density matrix
 of the two blocks (\leanid{SingleShotCSS.CSSProtocol.suppliedRho}), under the supply hypothesis
-(\leanid{SingleShotCSS.CSSProtocol.MagicSupply}) that on every sample of positive weight the
-residual error of the tower of every supplied pair is supported, up to the stabilizers of the code
-on both blocks (\leanid{SingleShotCSS.pairCodeStab}), in the bad region of that tower. The tower
+(\leanid{SingleShotCSS.CSSProtocol.MagicSupply}) that outside an event of weight at most $\delta$
+the residual error of the tower of every supplied pair is supported, up to the stabilizers of the
+code on both blocks (\leanid{SingleShotCSS.pairCodeStab}), in the bad region of that tower; each
+bound that rests on it holds with $\varepsilon + \delta$ in place of $\varepsilon$. The tower
 bound accepts, tower by tower, either the $Z$-type input errors of the preparation in the residual
 subspace or such an almost sure support condition, so the stabilizers of the code on both blocks
 serve as the residual subspace of the supplied pairs; they fix the encoding of every logical
@@ -481,13 +482,13 @@ density matrix (\leanid{SingleShotCSS.mem_stateStab_netRho_of_mem_pairCodeStab})
 condition above holds for these pairs
 (\leanid{SingleShotCSS.CSSProtocol.tvDist_physAdaptLawIn_suppliedRho_le}). If the fault-set law
 gives weight zero to every fault set meeting the towers of the supplied pairs, these towers leave
-no error and the supply hypothesis holds
+no error and the supply hypothesis holds with $\delta = 0$
 (\leanid{SingleShotCSS.CSSProtocol.MagicSupply.of_quiet}). For a sequential
 circuit of logical Hadamard, phase and controlled-\textsc{not} gates on the logical pivot qubits
 of the data blocks, with supplied states at some initial pairs and the final bases of the data
 blocks chosen by a causal rule on their logical outcomes, the law of the controller's read-outs
-of the data blocks is within $\varepsilon$ of the law of reading the blocks of the output state of
-the circuit one after another in the chosen bases
+of the data blocks is within $\varepsilon + \delta$ of the law of reading the blocks of the output
+state of the circuit one after another in the chosen bases
 (\leanid{SingleShotCSSFamily.exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply}). A
 $\pi/8$ gate $T$ on a logical qubit is compiled into a Clifford circuit on two ancilla blocks of its
 own initial pair, the first carrying $T|+\rangle$ and the second $|+\rangle$ on one logical qubit
@@ -497,8 +498,9 @@ law of the Clifford+T circuit (\leanid{CliffordWord.pushforward_ctCompile}). Hen
 sequential circuit of logical Hadamard, phase, controlled-\textsc{not} and $T$ gates on a product
 input of logical $|0\rangle$ and $|+\rangle$ states within the tower budget, with the magic states
 supplied at the last initial pairs, the post-processed read-outs of the data blocks have a law
-within $\varepsilon$ in total variation of the output law of the circuit at every rate below the
-threshold (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply}).
+within $\varepsilon + \delta$ in total variation of the output law of the circuit at every rate
+below the threshold
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply}).
 
 With no bound on the number of $T$ gates, each $T$ gate is teleported within the chain through
 $(I\otimes T)|\Phi\rangle$ and its Clifford correction $S^b$ through $(I\otimes S^b)|\Phi\rangle$,
@@ -512,8 +514,8 @@ by the residual error of its tower. For every sequential circuit of logical Hada
 controlled-\textsc{not} and $T$ gates on the data blocks, on a product input of logical
 $|0\rangle$ and $|+\rangle$ states, with $16|C_t|+2+N_p\le W^{\beta_t}$ and no bound on the
 number of $T$ gates, and under the supply hypothesis for the gate slots, this law read on the
-final read-outs of the data blocks is within $\varepsilon$ in total variation of the output law of
-the circuit at every rate below the threshold
+final read-outs of the data blocks is within $\varepsilon + \delta$ in total variation of the output
+law of the circuit at every rate below the threshold
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply}). The tower
 bound is a conclusion of these statements, not a hypothesis
 (\leanid{SingleShotCSS.CSSProtocol.Guarantee}). Each statement for compiled circuits has a form
@@ -529,8 +531,9 @@ phase, controlled-\textsc{not} (and, under the supply hypothesis, $T$) gates on 
 moved along an injection of the $k$ qubits into the logical pivot qubits of the data blocks,
 which exists because these number at least $k$; every logical qubit of the data blocks is started
 in $|0\rangle$ and every data block is read in the $Z$ basis. The read-outs of the images of the
-$k$ qubits then have a law within $\varepsilon$ in total variation of the Born law of the circuit
-on $k$ qubits, since the other logical qubits stay in $|0\rangle$ and factor out
+$k$ qubits then have a law within $\varepsilon$ ($\varepsilon + \delta$ under the supply
+hypothesis) in total variation of the Born law of the circuit on $k$ qubits, since the other
+logical qubits stay in $|0\rangle$ and factor out
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_exactCard},
 \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard},
 \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard}).
@@ -566,8 +569,9 @@ stabilizer pairs $(I\otimes S^b)|\Phi\rangle$ are thus the states of the towers 
 branch, treated as every pair that is not supplied, and need no supply hypothesis. The magic
 pairs are assumed delivered at the output of the scaffold tower of their slot, the tower of the
 identity ancilla, with a residual error supported, up to the stabilizers of the code on both
-blocks, in the bad region of that tower (\leanid{SingleShotCSS.CSSProtocol.MenuSupply}); no
-failure probability of the delivery and no production of magic states is formalised. The noise
+blocks, in the bad region of that tower outside an event of weight at most $\delta$
+(\leanid{SingleShotCSS.CSSProtocol.MenuSupply}), which adds $\delta$ to the bound; no production
+of magic states is formalised. The noise
 law and the adversary's kernel live on the locations of both candidate towers of every gate slot
 and do not depend on the branch; the tower not run on a branch has no effect on its law. The
 compared law is again an intermediate law (\leanid{SingleShotBlocks.Phys.Spec.physAdaptLawM}),
@@ -597,12 +601,13 @@ Theorem~1 of~\cite{G14}.
 \begin{enumerate}
 \item The magic states are supplied, not produced. Each arrives encoded at the output of the
   tower of its pair, which is still counted in space and locations, with a Pauli error supported,
-  up to the stabilizers of the code on both blocks, in the bad region of that tower, on every
-  sample of positive weight. This is a condition on the fault-set law and the adversary's kernel
+  up to the stabilizers of the code on both blocks, in the bad region of that tower, outside an
+  event of weight at most $\delta$, and the total-variation bounds become $\varepsilon + \delta$.
+  This is a condition on the fault-set law and the adversary's kernel
   jointly. The fault-free delivery, no fault set of positive weight meeting the towers of the
-  supplied pairs, is the special case \leanid{SingleShotCSS.CSSProtocol.MagicSupply.of_quiet};
-  no other instance is exhibited. No failure probability of the delivery is allowed. In the
-  source the non-Clifford ancilla is made by a noisy concatenated-code preparation decoded level
+  supplied pairs, is the special case \leanid{SingleShotCSS.CSSProtocol.MagicSupply.of_quiet},
+  with $\delta = 0$; no other instance is exhibited. In the source the non-Clifford ancilla is
+  made by a noisy concatenated-code preparation decoded level
   by level (lines 447--449), which fails with a small probability and otherwise leaves local
   stochastic noise of rate $Bp$ per qubit (line 573). That production is not formalised. The
   residual subspace of the scaffold preparation could not replace the stabilizers of the code
@@ -661,6 +666,32 @@ the forms indexed by $k$ the circuit acts on a register of at least $k$ logical 
 block read in one basis; in the forms on exactly $k$ qubits it acts on $k$ qubits, with every
 qubit started in $|0\rangle$ and read in the $Z$ basis.
 
+\textbf{Scope restriction (time and location count).} Compared with Theorem~1 of~\cite{G14},
+line~152, and the count of lines 657--669: for a circuit of $n$ gates on exactly $k$ qubits with
+$16n+2+N_p\le k^{\beta_t}$, the protocol has at most
+$(16n+N_p+3)\,C\,(\lfloor\log_2 k\rfloor+1)^{13}$ time steps and at most
+$(16n+N_p+3)\,C'k\,(\lfloor\log_2 k\rfloor+1)^{13}$ counted locations, for Clifford circuits and,
+under the supply hypothesis, for Clifford+$T$ circuits with correction pairs prepared by towers
+(for the protocol of every branch)
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_exactCard_overhead},
+\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard_overhead},
+from \leanid{SingleShotCSS.CSSProtocol.Guarantee.overhead_le} with $N_t\le 16n+2$ and
+$N_i=N_p$). Per gate the time is polylogarithmic in $k$ and the number of locations is $k$ times a
+polylogarithm, since every block has its syndrome extracted in every round and every data qubit
+has a location, a wait included, at every time step. The source charges every logical location,
+waits included (line~95), with $O(sT(n_i)n_i+n_i\,\mathrm{polylog}(n_i f(k)/\varepsilon))$
+locations, $n_i<2k^{\alpha'}$; a step of a sequential circuit on $k$ qubits has about $k$ logical
+locations, so the source's bound per gate is about
+$k^{1+\alpha'}(T(2k^{\alpha'})+\mathrm{polylog}(kf(k)/\varepsilon))$. The Lean bound is smaller in
+its dependence on $k$, through single-shot decoding and blocks and towers of polylogarithmic
+size; read with $f(k)$ the number of gate locations only, the source's bound per gate would be
+smaller than the Lean bound by a factor $k^{1-\alpha'}$ up to polylogarithms, but that reading
+leaves out the error correction of the blocks without gates (lines 434 and 682). The Lean bound
+is weaker in its dependence on $\varepsilon$: the constants $C$, $C'$ are chosen after
+$\varepsilon$, so the factor $\mathrm{polylog}(k/\varepsilon)$ has no explicit counterpart.
+Classical computation takes no time step, and the classical depth
+$O(h(2k^{\alpha'})+\log\log(k/\varepsilon))$ is not formalised.
+
 \section{Elimination}
 
 The hypothesis at level $0$ is discharged for the ancilla \leanid{cssGate} of every frame pair
@@ -690,7 +721,10 @@ the towers of the adaptively requested correction pairs $(I\otimes S^b)|\Phi\ran
 statement with an unbounded number of $T$ gates takes from the supply hypothesis; an identity
 between the intermediate law on the supplied states and the law of a circuit that prepares them;
 and storage noise on the blocks while the classical rule choosing the bases is computed, with
-mid-circuit read-outs in adaptively chosen bases.
+mid-circuit read-outs in adaptively chosen bases. What remains for the time and location
+count: an explicit dependence of $C$ and $C'$ on $\varepsilon$, by carrying $\varepsilon$
+through the tower level and the constants instead of choosing them after it, and a count of the
+classical depth.
 
 \begin{thebibliography}{3}
 \bibitem{G14}

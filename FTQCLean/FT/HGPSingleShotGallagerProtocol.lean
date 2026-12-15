@@ -61,34 +61,33 @@ a statement about all single-shot CSS families to the constructed family is
   Clifford+T circuits by gate teleportation with supplied magic pairs and correction pairs
   prepared by towers.
 
-**Scope restriction (two hypergraph-product families; Clifford circuits, supplied states for
-`T` gates; registers of at least `k` logical qubits, or exactly `k` qubits with `|0⟩` inputs
-and `Z` read-outs):** the codes are hypergraph products of Gallager codes or of random lifts
-with the single-shot small-set-flip decoder, not an arbitrary family with the properties
-(i)–(iv) of the source; the circuits are sequential circuits of logical Hadamard, phase and
-controlled-NOT gates. In the statements `_of_card` they act on the logical pivot qubits of the
-data blocks, a register of at least `k` logical qubits, not of exactly `k`, started from a
-product of logical `|0⟩` and `|+⟩` states, each data block read out once at the end in one
-basis. In the statements `_of_exactCard` they act on exactly `k` qubits, moved along an
-injection into the logical pivot qubits of the data blocks, every logical qubit started in
-`|0⟩` and every data block read out once at the end in the `Z` basis; inputs `|+⟩` and
-read-outs of single qubits in the `X` basis are not covered there. `T` gates are covered only
-under the supply hypothesis `MagicSupply` or `MenuSupply`, which assume rather than produce the
-magic pairs (one initial pair per `T` gate in the first Clifford+T form, where an admissible
-number of data pairs must leave room for the magic pairs in the blocks; the magic pairs and the
-adaptively requested stabilizer pairs at the gate slots in the second; only the magic pairs at
-the gate slots of the `T` pairs in the third, whose correction pairs are prepared by towers
-chosen on the branch, the noise law living on both candidate towers of every gate slot), with
-the compared law the intermediate law `physAdaptLawIn`, `physAdaptLawG` or `physAdaptLawM` of
-the engine on the supplied states and the residual errors of the towers, not the law of a
-composite physical circuit, and with classical choices taking no time step; the faults are
-Pauli faults of a local stochastic fault-set law whose adversary's kernel depends on the set of
-faulty locations only; the towers are at most `k ^ βt` in number, the threshold `pT` is chosen
-after the exponent `βt`, and the number of locations is bounded only in the form of
-`CSSProtocol.Guarantee`, not in the form of the source; the other restrictions of the general
-theorems (bare syndrome ancillas with the `Z`-type checks first, the Pauli frames of
-the towers applied classically, the outputs of the towers identified with the qubits of the
-blocks, uncounted initial preparations of the data qubits) apply; documented in
+**Scope restriction (two hypergraph-product families; Clifford circuits, supplied states for `T`
+gates; registers of at least `k` logical qubits, or exactly `k` qubits with `|0⟩` inputs and `Z`
+read-outs):** the codes are hypergraph products of Gallager codes or of random lifts with the
+single-shot small-set-flip decoder, not an arbitrary family with the properties (i)–(iv) of the
+source; the circuits are sequential circuits of logical Hadamard, phase and controlled-NOT gates. In
+the statements `_of_card` they act on the logical pivot qubits of the data blocks, a register of at
+least `k` logical qubits, not of exactly `k`, started from a product of logical `|0⟩` and `|+⟩`
+states, each data block read out once at the end in one basis. In the statements `_of_exactCard`
+they act on exactly `k` qubits, moved along an injection into the logical pivot qubits of the data
+blocks, every logical qubit started in `|0⟩` and every data block read out once at the end in the
+`Z` basis; inputs `|+⟩` and read-outs of single qubits in the `X` basis are not covered there. `T`
+gates are covered only under the supply hypothesis `MagicSupply` or `MenuSupply`, which assume
+rather than produce the magic pairs (one initial pair per `T` gate in the first Clifford+T form,
+where an admissible number of data pairs must leave room for the magic pairs in the blocks; the
+magic pairs and the adaptively requested stabilizer pairs at the gate slots in the second; only the
+magic pairs at the gate slots of the `T` pairs in the third, whose correction pairs are prepared by
+towers chosen on the branch, the noise law living on both candidate towers of every gate slot),
+delivered with failure probability at most `δ`, which adds `δ` to the bound, with the compared law
+the intermediate law `physAdaptLawIn`, `physAdaptLawG` or `physAdaptLawM` of the engine on the
+supplied states and the residual errors of the towers, not the law of a composite physical circuit,
+and with classical choices taking no time step; the faults are Pauli faults of a local stochastic
+fault-set law whose adversary's kernel depends on the set of faulty locations only; the towers are
+at most `k ^ βt` in number, the threshold `pT` is chosen after the exponent `βt`, and the number of
+locations is bounded only in the form of `CSSProtocol.Guarantee`, not in the form of the source; the
+other restrictions of the general theorems (bare syndrome ancillas with the `Z`-type checks first,
+the Pauli frames of the towers applied classically, the outputs of the towers identified with the
+qubits of the blocks, uncounted initial preparations of the data qubits) apply; documented in
 `docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
@@ -240,9 +239,10 @@ them, of degree bound `D = r` and rate `R = (r - c)² / (r² + c²)`, so the blo
 The conclusion is that of
 `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card` for `F`: for every
 Clifford+T circuit `Ct` whose compiled circuit is within the tower budget and whose
-`Npd + tCount Ct` pairs fit in the blocks, under the supply hypothesis `MagicSupply` for the last
-`tCount Ct` initial pairs carrying `magicPair q₀`, the post-processed read-outs of the data blocks
-have a law within `ε` in total variation of the output law `ctLaw inp bas Ct`.
+`Npd + tCount Ct` pairs fit in the blocks, under the supply hypothesis `MagicSupply` with failure
+probability at most `δ` for the last `tCount Ct` initial pairs carrying `magicPair q₀`, the
+post-processed read-outs of the data blocks have a law within `ε + δ` in total variation of the
+output law `ctLaw inp bas Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
@@ -280,9 +280,9 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount Ct) => Npd ≤ (j : ℕ)).map
-              (Fin.natAddEmb _)) w κP →
+              (Fin.natAddEmb _)) w κP δ →
             tvDist
               (pushforward (ctPostPairs q₀ bas Ct ∘ CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawIn
@@ -295,7 +295,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
                     Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) fun _ => magicPair q₀)
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
-              (ctLaw inp bas Ct) ≤ ε :=
+              (ctLaw inp bas Ct) ≤ ε + δ :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card hη βt
 
@@ -317,9 +317,10 @@ them, of degree bound `D = r` and rate `R = (r - c)² / (r² + c²)`, so the blo
 The conclusion is that of
 `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card` for `F`: for every
 Clifford+T circuit `Ct` on the `2 Np` data blocks with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the
-number of `T` gates), under the supply hypothesis `MagicSupply` for the gate slots `ttSupplied Ct`,
-the intermediate law `physAdaptLawG` with adaptively chosen branches, pushed to the final read-outs
-of the data blocks, is within `ε` in total variation of the output law `ctLaw` of `Ct`.
+number of `T` gates), under the supply hypothesis `MagicSupply` with failure probability at most `δ`
+for the gate slots `ttSupplied Ct`, the intermediate law `physAdaptLawG` with adaptively chosen
+branches, pushed to the final read-outs of the data blocks, is within `ε + δ` in total variation of
+the output law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
@@ -354,8 +355,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
-            Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+            Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP δ →
             tvDist
               (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawG
@@ -371,7 +372,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
                     (ttPairState (by omega) (ttRule (by omega) Ct (ttHist f)) Ct Np))
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
-              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε :=
+              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card hη βt
 
@@ -384,13 +385,13 @@ teleported through `(I ⊗ T)|Φ⟩` and its correction through `(I ⊗ S^b)|Φ�
 fault-tolerant circuit, lines 573–580; codes of Fawzi–Grospellier–Leverrier, arXiv:1808.03821,
 Theorem 1).
 
-The codes and the family `F` are those of `exists_gallager_family_of_forall`. The conclusion is
-that of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card` for `F`:
-for every Clifford+T circuit `Ct` on the `2 Np` data blocks with `16 |Ct| + 2 + Np ≤ k ^ βt` (no
-bound on the number of `T` gates), with only the magic pairs of the `T` steps supplied
-(`MenuSupply`) and the correction pairs prepared by the towers chosen on the branch, the
-intermediate law `physAdaptLawM` with adaptively chosen branches, pushed to the final read-outs
-of the data blocks, is within `ε` in total variation of the output law `ctLaw` of `Ct`.
+The codes and the family `F` are those of `exists_gallager_family_of_forall`. The conclusion is that
+of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card` for `F`: for every
+Clifford+T circuit `Ct` on the `2 Np` data blocks with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the
+number of `T` gates), with only the magic pairs of the `T` steps supplied (`MenuSupply`, failure
+probability at most `δ`) and the correction pairs prepared by the towers chosen on the branch, the
+intermediate law `physAdaptLawM` with adaptively chosen branches, pushed to the final read-outs of
+the data blocks, is within `ε + δ` in total variation of the output law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
@@ -433,8 +434,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) →
               ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
-            Pr.MenuSupply alt (ttMagic (by omega) Ct Np) w κP →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+            Pr.MenuSupply alt (ttMagic (by omega) Ct Np) w κP δ →
             tvDist
               (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
@@ -451,7 +452,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
                     (ttPairState (by omega) (ttRule (by omega) Ct (ttHist f)) Ct Np)
                     fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                   w κP))
-              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε :=
+              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card hη βt
 
@@ -546,9 +547,10 @@ family `liftSSFamily` built from them, member `m` the lift `H (liftIdx m)`, of d
 The conclusion is that of
 `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card` for `F`: for every
 Clifford+T circuit `Ct` whose compiled circuit is within the tower budget and whose
-`Npd + tCount Ct` pairs fit in the blocks, under the supply hypothesis `MagicSupply` for the last
-`tCount Ct` initial pairs carrying `magicPair q₀`, the post-processed read-outs of the data blocks
-have a law within `ε` in total variation of the output law `ctLaw inp bas Ct`.
+`Npd + tCount Ct` pairs fit in the blocks, under the supply hypothesis `MagicSupply` with failure
+probability at most `δ` for the last `tCount Ct` initial pairs carrying `magicPair q₀`, the
+post-processed read-outs of the data blocks have a law within `ε + δ` in total variation of the
+output law `ctLaw inp bas Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
@@ -587,9 +589,9 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount Ct) => Npd ≤ (j : ℕ)).map
-              (Fin.natAddEmb _)) w κP →
+              (Fin.natAddEmb _)) w κP δ →
             tvDist
               (pushforward (ctPostPairs q₀ bas Ct ∘ CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawIn
@@ -602,7 +604,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
                     Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) fun _ => magicPair q₀)
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
-              (ctLaw inp bas Ct) ≤ ε :=
+              (ctLaw inp bas Ct) ≤ ε + δ :=
   exists_lift_family_of_forall _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card hη βt
 
@@ -624,9 +626,10 @@ family `liftSSFamily` built from them, member `m` the lift `H (liftIdx m)`, of d
 The conclusion is that of
 `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card` for `F`: for every
 Clifford+T circuit `Ct` on the `2 Np` data blocks with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the
-number of `T` gates), under the supply hypothesis `MagicSupply` for the gate slots `ttSupplied Ct`,
-the intermediate law `physAdaptLawG` with adaptively chosen branches, pushed to the final read-outs
-of the data blocks, is within `ε` in total variation of the output law `ctLaw` of `Ct`.
+number of `T` gates), under the supply hypothesis `MagicSupply` with failure probability at most `δ`
+for the gate slots `ttSupplied Ct`, the intermediate law `physAdaptLawG` with adaptively chosen
+branches, pushed to the final read-outs of the data blocks, is within `ε + δ` in total variation of
+the output law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
@@ -662,8 +665,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
-            Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+            Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP δ →
             tvDist
               (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawG
@@ -679,7 +682,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
                     (ttPairState (by omega) (ttRule (by omega) Ct (ttHist f)) Ct Np))
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
-              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε :=
+              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ :=
   exists_lift_family_of_forall _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card hη βt
 
@@ -692,13 +695,13 @@ teleported through `(I ⊗ T)|Φ⟩` and its correction through `(I ⊗ S^b)|Φ�
 fault-tolerant circuit, lines 573–580; codes of Fawzi–Grospellier–Leverrier, arXiv:1808.03821,
 Lemma 18).
 
-The codes and the family `F` are those of `exists_lift_family_of_forall`. The conclusion is
-that of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card` for `F`:
-for every Clifford+T circuit `Ct` on the `2 Np` data blocks with `16 |Ct| + 2 + Np ≤ k ^ βt` (no
-bound on the number of `T` gates), with only the magic pairs of the `T` steps supplied
-(`MenuSupply`) and the correction pairs prepared by the towers chosen on the branch, the
-intermediate law `physAdaptLawM` with adaptively chosen branches, pushed to the final read-outs
-of the data blocks, is within `ε` in total variation of the output law `ctLaw` of `Ct`.
+The codes and the family `F` are those of `exists_lift_family_of_forall`. The conclusion is that of
+`SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card` for `F`: for every
+Clifford+T circuit `Ct` on the `2 Np` data blocks with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the
+number of `T` gates), with only the magic pairs of the `T` steps supplied (`MenuSupply`, failure
+probability at most `δ`) and the correction pairs prepared by the towers chosen on the branch, the
+intermediate law `physAdaptLawM` with adaptively chosen branches, pushed to the final read-outs of
+the data blocks, is within `ε + δ` in total variation of the output law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
@@ -742,8 +745,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) →
               ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
-            Pr.MenuSupply alt (ttMagic (by omega) Ct Np) w κP →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+            Pr.MenuSupply alt (ttMagic (by omega) Ct Np) w κP δ →
             tvDist
               (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
@@ -760,7 +763,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
                     (ttPairState (by omega) (ttRule (by omega) Ct (ttHist f)) Ct Np)
                     fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                   w κP))
-              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε :=
+              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ :=
   exists_lift_family_of_forall _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card hη βt
 
@@ -841,9 +844,9 @@ The codes and the family `F` are those of `exists_gallager_family_of_forall`. Th
 of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard` for `F`:
 for every Clifford+T circuit `Ct` on `k` qubits and injection `e` of the `k` qubits into `2 Npd`
 data blocks such that the `Npd + tCount` pairs of the image of `Ct` fit in the blocks and its
-compiled circuit is within the tower budget, under the supply hypothesis `MagicSupply` for the last
-`tCount` initial pairs, the post-processed read-outs of the `k` qubits have a law within `ε` in
-total variation of the Born law `ctLaw` of `Ct`.
+compiled circuit is within the tower budget, under the supply hypothesis `MagicSupply` with failure
+probability at most `δ` for the last `tCount` initial pairs, the post-processed read-outs of the `k`
+qubits have a law within `ε + δ` in total variation of the Born law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
@@ -885,9 +888,9 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount (Ct.map (CTStep.emb e))) =>
-              Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) w κP →
+              Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) w κP δ →
             tvDist
               (pushforward (zRestrict e ∘ ctPostPairs q₀ (fun _ => false)
                   (Ct.map (CTStep.emb e)) ∘ CliffCompile.readFin hB Pr.rounds)
@@ -903,7 +906,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
                     fun _ => magicPair q₀)
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
-              (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε :=
+              (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε + δ :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard hη βt
 
@@ -919,9 +922,9 @@ The codes and the family `F` are those of `exists_gallager_family_of_forall`. Th
 of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard` for `F`: for
 every injection `e` of the `k` qubits into the `2 Np` data blocks and every Clifford+T circuit `Ct`
 on `k` qubits with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the number of `T` gates), under the
-supply hypothesis `MagicSupply` for the gate slots `ttSupplied`, the law of the engine with
-adaptively chosen branches, pushed to the read-outs of the `k` qubits, is within `ε` in total
-variation of the Born law `ctLaw` of `Ct`.
+supply hypothesis `MagicSupply` with failure probability at most `δ` for the gate slots
+`ttSupplied`, the law of the engine with adaptively chosen branches, pushed to the read-outs of the
+`k` qubits, is within `ε + δ` in total variation of the Born law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
@@ -959,8 +962,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset Pr.Loc → ℝ, IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
-            Pr.MagicSupply (ttSupplied (by omega) (Ct.map (CTStep.emb e)) Np) w κP →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+            Pr.MagicSupply (ttSupplied (by omega) (Ct.map (CTStep.emb e)) Np) w κP δ →
             tvDist
               (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawG
@@ -979,7 +982,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
                       (Ct.map (CTStep.emb e)) Np))
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
-              (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε :=
+              (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε + δ :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard hη βt
 
@@ -992,14 +995,14 @@ in the `Z` basis; the `π/8` gate teleported through `(I ⊗ T)|Φ⟩` and its c
 `(I ⊗ S^b)|Φ⟩` prepared by a fault-tolerant circuit, lines 573–580; codes of
 Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1).
 
-The codes and the family `F` are those of `exists_gallager_family_of_forall`. The conclusion is
-that of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard` for
-`F`: for every injection `e` of the `k` qubits into the `2 Np` data blocks and every Clifford+T
-circuit `Ct` on `k` qubits with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the number of `T`
-gates), with only the magic pairs of the `T` steps supplied (`MenuSupply`) and the correction
-pairs prepared by the towers chosen on the branch, the intermediate law `physAdaptLawM` with
-adaptively chosen branches, pushed to the read-outs of the `k` qubits, is within `ε` in total
-variation of the Born law `ctLaw` of `Ct`.
+The codes and the family `F` are those of `exists_gallager_family_of_forall`. The conclusion is that
+of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard` for `F`: for
+every injection `e` of the `k` qubits into the `2 Np` data blocks and every Clifford+T circuit `Ct`
+on `k` qubits with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the number of `T` gates), with only the
+magic pairs of the `T` steps supplied (`MenuSupply`, failure probability at most `δ`) and the
+correction pairs prepared by the towers chosen on the branch, the intermediate law `physAdaptLawM`
+with adaptively chosen branches, pushed to the read-outs of the `k` qubits, is within `ε + δ` in
+total variation of the Born law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
@@ -1045,8 +1048,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
           ∀ w : Finset (Pr.MenuLoc alt) → ℝ, IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) →
               ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
-            Pr.MenuSupply alt (ttMagic (by omega) (Ct.map (CTStep.emb e)) Np) w κP →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+            Pr.MenuSupply alt (ttMagic (by omega) (Ct.map (CTStep.emb e)) Np) w κP δ →
             tvDist
               (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
@@ -1069,7 +1072,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
                     fun j => ttUse (ttRule (by omega) (Ct.map (CTStep.emb e)) (ttHist f))
                       (Ct.map (CTStep.emb e)) j)
                   w κP))
-              (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε :=
+              (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε + δ :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard hη βt
 
@@ -1151,9 +1154,9 @@ The codes and the family `F` are those of `exists_lift_family_of_forall`. The co
 `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard` for `F`: for
 every Clifford+T circuit `Ct` on `k` qubits and injection `e` of the `k` qubits into `2 Npd` data
 blocks such that the `Npd + tCount` pairs of the image of `Ct` fit in the blocks and its compiled
-circuit is within the tower budget, under the supply hypothesis `MagicSupply` for the last `tCount`
-initial pairs, the post-processed read-outs of the `k` qubits have a law within `ε` in total
-variation of the Born law `ctLaw` of `Ct`.
+circuit is within the tower budget, under the supply hypothesis `MagicSupply` with failure
+probability at most `δ` for the last `tCount` initial pairs, the post-processed read-outs of the `k`
+qubits have a law within `ε + δ` in total variation of the Born law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
@@ -1196,9 +1199,9 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount (Ct.map (CTStep.emb e))) =>
-              Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) w κP →
+              Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) w κP δ →
             tvDist
               (pushforward (zRestrict e ∘ ctPostPairs q₀ (fun _ => false)
                   (Ct.map (CTStep.emb e)) ∘ CliffCompile.readFin hB Pr.rounds)
@@ -1214,7 +1217,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
                     fun _ => magicPair q₀)
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
-              (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε :=
+              (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε + δ :=
   exists_lift_family_of_forall _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard hη βt
 
@@ -1230,9 +1233,9 @@ The codes and the family `F` are those of `exists_lift_family_of_forall`. The co
 `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard` for `F`: for
 every injection `e` of the `k` qubits into the `2 Np` data blocks and every Clifford+T circuit `Ct`
 on `k` qubits with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the number of `T` gates), under the
-supply hypothesis `MagicSupply` for the gate slots `ttSupplied`, the law of the engine with
-adaptively chosen branches, pushed to the read-outs of the `k` qubits, is within `ε` in total
-variation of the Born law `ctLaw` of `Ct`.
+supply hypothesis `MagicSupply` with failure probability at most `δ` for the gate slots
+`ttSupplied`, the law of the engine with adaptively chosen branches, pushed to the read-outs of the
+`k` qubits, is within `ε + δ` in total variation of the Born law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
@@ -1271,8 +1274,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset Pr.Loc → ℝ, IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
-            Pr.MagicSupply (ttSupplied (by omega) (Ct.map (CTStep.emb e)) Np) w κP →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+            Pr.MagicSupply (ttSupplied (by omega) (Ct.map (CTStep.emb e)) Np) w κP δ →
             tvDist
               (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawG
@@ -1291,7 +1294,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
                       (Ct.map (CTStep.emb e)) Np))
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
-              (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε :=
+              (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε + δ :=
   exists_lift_family_of_forall _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard hη βt
 
@@ -1304,14 +1307,14 @@ in the `Z` basis; the `π/8` gate teleported through `(I ⊗ T)|Φ⟩` and its c
 `(I ⊗ S^b)|Φ⟩` prepared by a fault-tolerant circuit, lines 573–580; codes of
 Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Lemma 18).
 
-The codes and the family `F` are those of `exists_lift_family_of_forall`. The conclusion is
-that of `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard` for
-`F`: for every injection `e` of the `k` qubits into the `2 Np` data blocks and every Clifford+T
-circuit `Ct` on `k` qubits with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the number of `T`
-gates), with only the magic pairs of the `T` steps supplied (`MenuSupply`) and the correction
-pairs prepared by the towers chosen on the branch, the intermediate law `physAdaptLawM` with
-adaptively chosen branches, pushed to the read-outs of the `k` qubits, is within `ε` in total
-variation of the Born law `ctLaw` of `Ct`.
+The codes and the family `F` are those of `exists_lift_family_of_forall`. The conclusion is that of
+`SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard` for `F`: for
+every injection `e` of the `k` qubits into the `2 Np` data blocks and every Clifford+T circuit `Ct`
+on `k` qubits with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the number of `T` gates), with only the
+magic pairs of the `T` steps supplied (`MenuSupply`, failure probability at most `δ`) and the
+correction pairs prepared by the towers chosen on the branch, the intermediate law `physAdaptLawM`
+with adaptively chosen branches, pushed to the read-outs of the `k` qubits, is within `ε + δ` in
+total variation of the Born law `ctLaw` of `Ct`.
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
@@ -1358,8 +1361,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
           ∀ w : Finset (Pr.MenuLoc alt) → ℝ, IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) →
               ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
-            Pr.MenuSupply alt (ttMagic (by omega) (Ct.map (CTStep.emb e)) Np) w κP →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+            Pr.MenuSupply alt (ttMagic (by omega) (Ct.map (CTStep.emb e)) Np) w κP δ →
             tvDist
               (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
@@ -1382,7 +1385,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
                     fun j => ttUse (ttRule (by omega) (Ct.map (CTStep.emb e)) (ttHist f))
                       (Ct.map (CTStep.emb e)) j)
                   w κP))
-              (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε :=
+              (ctLaw (fun _ _ => false) (fun _ => false) Ct) ≤ ε + δ :=
   exists_lift_family_of_forall _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard hη βt
 

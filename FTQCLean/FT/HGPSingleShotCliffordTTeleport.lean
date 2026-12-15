@@ -54,7 +54,8 @@ and the correction rule reads only the even steps.
 `(I ⊗ S^b)|Φ⟩` at the gate slots are part of the supply hypothesis `MagicSupply`, not prepared by
 the formalised towers: each is assumed to arrive encoded at the output of the scaffold tower of
 its slot with a Pauli error supported, up to the stabilizers of the code on both blocks, in the
-bad region of that tower. The towers and the noise law are the same whichever state is
+bad region of that tower, outside an event of weight at most `δ`; the bound is then `ε + δ`. The
+towers and the noise law are the same whichever state is
 requested; the adversary does not adapt to the branch. No production of magic states is
 formalised. (b) The choice of the correction bits, of the
 frame maps and of the final bases takes no time step, location or noise (the classical
@@ -604,23 +605,24 @@ the protocol `Pr = ctTeleProtocol` of `Ct` is well scheduled, its preparations a
 syndrome, it has physical data, its final read-outs are at the last step on blocks occupied once,
 it satisfies the space, time and location bounds and the tower bound of `Pr.Guarantee`, and: at
 every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit, every fault-set law
-`w` local stochastic of rate `p` and every adversary's kernel `κP` under which the states of the
-gate slots `ttSupplied Ct` of the `T` steps and correction steps are delivered (`MagicSupply`),
-the law of the logical outcomes `readFin` of the final read-outs of the data blocks, under the
-intermediate law `physAdaptLawG` with adaptively chosen branches (the branch is the history of
-logical frames;
-on it the correction bits are `ttRule` of the history, the frame maps are `ttGamma` and the gate
-slots carry `ttPairState`), is within `ε` in total variation of the output law `ctLaw` of `Ct` in
-the final bases `d.finalBasis` of the data blocks.
+`w` local stochastic of rate `p`, every `δ` and every adversary's kernel `κP` under which the
+states of the gate slots `ttSupplied Ct` of the `T` steps and correction steps are delivered with
+failure probability at most `δ` (`MagicSupply`), the law of the logical outcomes `readFin` of the
+final read-outs of the data blocks, under the intermediate law `physAdaptLawG` with adaptively
+chosen branches (the branch is the history of logical frames; on it the correction bits are
+`ttRule` of the history, the frame maps are `ttGamma` and the gate slots carry `ttPairState`), is
+within `ε + δ` in total variation of the output law `ctLaw` of `Ct` in the final bases
+`d.finalBasis` of the data blocks.
 
 The scope restriction of the module docstring applies: the magic pairs and the adaptively
 requested stabilizer pairs `(I ⊗ S^b)|Φ⟩` are both supplied by the hypothesis `MagicSupply` with
 a residual Pauli error supported, up to the stabilizers of the code on both blocks, in the bad
-region of the scaffold tower of the slot, with the same towers and the same noise law for either
-requested state, so the adversary does not adapt to the branch; the classical choices take zero
-time (Gottesman line 125); the faults are Pauli faults of a local stochastic law; the compared
-law is the intermediate law `physAdaptLawG`, not identified with the law of a circuit preparing
-the supplied states; no production of magic states is formalised.
+region of the scaffold tower of the slot outside an event of weight at most `δ`, with the same
+towers and the same noise law for either requested state, so the adversary does not adapt to the
+branch; the classical choices take zero time (Gottesman line 125); the faults are Pauli faults of
+a local stochastic law; the compared law is the intermediate law `physAdaptLawG`, not identified
+with the law of a circuit preparing the supplied states; no production of magic states is
+formalised.
 `exists_protocol_of_cliffordTCircuit_of_magicSupply` assumes only magic initial pairs, one per
 `T` gate, and so is not a corollary of this theorem. Nor is
 `exists_protocol_of_cliffordTCircuit_of_towerMenu`, which supplies only the magic pairs and
@@ -649,8 +651,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
-            Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+            Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP δ →
             tvDist
               (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawG
@@ -666,7 +668,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
                     (ttPairState (by omega) (ttRule (by omega) Ct (ttHist f)) Ct Np))
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
-              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε := by
+              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_ctTeleProtocol_guarantee hη βt
   refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
   obtain ⟨C, C', K₀, W₀, h2⟩ := h ε hε
@@ -682,7 +684,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
   have hsch := F.isWellScheduled_ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
     inp Ct
   refine ⟨hsch, hsyn, hd, CliffCompile.finData_occ hB _ _, gPr,
-    fun p hp d w hw κP hκ0 hκ1 hq => ?_⟩
+    fun p hp d w hw κP hκ0 hκ1 δ hq => ?_⟩
   have hσ := fun f => isDensity_ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np
   have hnorm := fun ω : JointSampleOf Pr.jointTowers Pr.Cells (Pr.Cells → Fault) =>
     (Pr.physSpec (CnotCompile.injective_init hB) d).sum_adaptLawG_adaptFrames (ssfDecS (F.H m) B)

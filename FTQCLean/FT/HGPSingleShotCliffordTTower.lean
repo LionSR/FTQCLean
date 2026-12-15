@@ -37,8 +37,9 @@ so the logical part of the proof is the one of that theorem.
 **Scope restriction (supplied magic pairs, noise on both candidate towers, choice in zero time):**
 only the magic pairs `(I ⊗ T)|Φ⟩` are assumed (`CSSProtocol.MenuSupply`): each arrives encoded at
 the output of the scaffold tower of its slot, the tower of the identity ancilla, with a Pauli error
-supported, up to the stabilizers of the code on both blocks, in the bad region of that tower; no
-delivery failure probability and no production of magic states is formalised. The compared law
+supported, up to the stabilizers of the code on both blocks, in the bad region of that tower,
+outside an event of weight at most `δ`; the bound is then `ε + δ`. No production of magic states
+is formalised. The compared law
 `physAdaptLawM` is an intermediate law in which the towers enter only through their residual errors,
 not the law of a composite circuit. The noise law and the adversary's kernel live on the locations
 of both candidate towers of every gate slot and do not depend on the branch; the tower not run on a
@@ -115,15 +116,16 @@ final read-outs are at the last step on blocks occupied once, it and the protoco
 location bounds and the tower bound of `Guarantee`, and: at every rate `p ≤ pT`, for every
 choice `d` of the data of the physical circuit, every fault-set law `w` on the locations of the
 towers of the menu `Pr.menuPrep alt` (both candidate towers of every gate slot) and the counted
-cells, local stochastic of rate `p`, and every adversary's kernel `κP` under which the magic
-pairs of the gate slots `ttMagic Ct` of the `T` pairs are delivered (`MenuSupply`), the law of the
-logical outcomes `readFin` of the final read-outs of the data blocks, under the intermediate law
-`physAdaptLawM` with adaptively chosen branches, is within `ε` in total variation of the output
-law `ctLaw` of `Ct` in the final bases `d.finalBasis` of the data blocks. The branch is the history
-`f` of logical frames; on it the correction bits are `ttRule` of the history, the frame maps are
-`ttGamma`, gate slot `k` is prepared by the alternate tower when `ttUse` holds and by the tower of
-`Pr` otherwise (`menuPick`), and the pair states are `menuRho`: the supplied magic state at the `T`
-pairs and the state of the chosen preparation elsewhere.
+cells, local stochastic of rate `p`, every `δ` and every adversary's kernel `κP` under which the
+magic pairs of the gate slots `ttMagic Ct` of the `T` pairs are delivered with failure probability
+at most `δ` (`MenuSupply`), the law of the logical outcomes `readFin` of the final read-outs of the
+data blocks, under the intermediate law `physAdaptLawM` with adaptively chosen branches, is within
+`ε + δ` in total variation of the output law `ctLaw` of `Ct` in the final bases `d.finalBasis` of
+the data blocks. The branch is the history `f` of logical frames; on it the correction bits are
+`ttRule` of the history, the frame maps are `ttGamma`, gate slot `k` is prepared by the alternate
+tower when `ttUse` holds and by the tower of `Pr` otherwise (`menuPick`), and the pair states are
+`menuRho`: the supplied magic state at the `T` pairs and the state of the chosen preparation
+elsewhere.
 
 The scope restriction of the module docstring applies. The theorem with both the magic and the
 correction pairs supplied, `exists_protocol_of_cliffordTCircuit_of_pairSupply`, is not a
@@ -159,8 +161,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu (F : SingleShotCSSFamil
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) →
               ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
-            Pr.MenuSupply alt (ttMagic (by omega) Ct Np) w κP →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+            Pr.MenuSupply alt (ttMagic (by omega) Ct Np) w κP δ →
             tvDist
               (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
@@ -177,7 +179,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu (F : SingleShotCSSFamil
                     (ttPairState (by omega) (ttRule (by omega) Ct (ttHist f)) Ct Np)
                     fun k => ttUse (ttRule (by omega) Ct (ttHist f)) Ct k)
                   w κP))
-              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε := by
+              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_ctTeleProtocol_guarantee hη βt
   refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
   obtain ⟨C, C', K₀, W₀, h2⟩ := h ε hε
@@ -194,7 +196,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu (F : SingleShotCSSFamil
     inp Ct
   have halt : ∀ k, (alt k).SynFree := fun k => PairPrep.synFree_ofGates _ _
   refine ⟨hsch, hsyn, halt, hd, CliffCompile.finData_occ hB _ _, gPr, fun c => g _ _,
-    fun p hp d w hw κP hκ0 hκ1 hq => ?_⟩
+    fun p hp d w hw κP hκ0 hκ1 δ hq => ?_⟩
   have hρ : ∀ f : Fin (2 * (ttPairs hBd Ct).length) → LogX (F.H m) × LogZ (F.H m),
       Pr.menuRho alt (ttMagic hBd Ct Np) (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np)
         (fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k) =

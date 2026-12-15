@@ -344,15 +344,18 @@ theorem tvDist_physAdaptFramesM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
           (fun k => E.pairFrameOut (Γb o.1) (rdx.prod rdz) (bitPairVec x z) k,
             fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
               (E.pairLogicalOut (Γb o.1) (rdx.prod rdz) lk (M o.1) (bitPairVec x z) m.val.2)))
-          o) ≤ ε :=
-  E.tvDist_physAdaptLawM_le h hε hHX hHZ hd hL hc decS hdecS decS₁ hdecS₁ hsX hsZ hKX hKZ
+          o) ≤ ε := by
+  have key := E.tvDist_physAdaptLawM_le (δ := 0) h (by rwa [add_zero]) hHX hHZ hd hL hc decS
+    hdecS decS₁ hdecS₁ hsX hsZ hKX hKZ
     (fun _ => E.finalBasis) Γb hΓS hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL
     (E.isRuleFix_adaptFrames decS decS₁ (rdx.prod rdz) hΓc) Y hY SpY hSpY slot hslot pick hpick
-    ρb hρ hsupp w hw κP hκ0 hκ1 h0 hfix fun ω =>
+    ρb hρ hsupp w hw κP hκ0 hκ1 ∅ (fun t _ => h0 t)
+    (Finset.sum_eq_zero fun _ hω => by simp at hω).le hfix fun ω =>
       E.sum_adaptLawG_adaptFrames_conj decS decS₁ (rdx.prod rdz) fin hΓc hρ hρc hρ0
         (R := fun b c => E.towerRes Y (fun _ => ℓ) ω.1.1 ω.1.2.2 ω.2 (pick b c))
         (fun b b' k hk => congrArg (E.towerRes Y (fun _ => ℓ) ω.1.1 ω.1.2.2 ω.2) (hpc b b' k hk))
         (fun b b' j => congrArg (E.towerRes Y (fun _ => ℓ) ω.1.1 ω.1.2.2 ω.2) (hp0 b b' j)) _
+  exact ⟨key.1, key.2.trans_eq (add_zero ε)⟩
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in

@@ -45,10 +45,10 @@ of the circuit with the bases `χ y`, which is `adaptBorn` at `y`
 **Scope restriction (supplied states, adaptive final read-out only, Clifford circuits):** the
 supplied states `σ j` are assumed, not produced: `MagicSupply` asks that each arrive encoded at
 the output of the tower of its pair with a Pauli error supported, up to the stabilizers of the
-code on both blocks, in the bad region of that tower, on every sample of positive weight, a
-condition on the fault-set law and the adversary's kernel jointly. The fault-free delivery is the
-special case `MagicSupply.of_quiet`; no other instance is exhibited, and no failure probability of
-the delivery is allowed. In the source the magic ancilla comes from a noisy concatenated-code
+code on both blocks, in the bad region of that tower, outside an event of weight at most `δ`, a
+condition on the fault-set law and the adversary's kernel jointly; the bound is then `ε + δ`. The
+fault-free delivery is the special case `MagicSupply.of_quiet`, with `δ = 0`; no other instance
+is exhibited. In the source the magic ancilla comes from a noisy concatenated-code
 preparation (§6, lines 447–449, and line 573), which fails with a small probability and otherwise
 leaves local stochastic noise; that production is not formalised. Only the bases of the final
 read-outs are adaptive, chosen with no time step, location or noise; mid-circuit read-outs and
@@ -221,18 +221,18 @@ within the tower budget, the protocol `cliffCircuitProtocol` with the structural
 there, satisfy in addition: at every rate `p ≤ pT`, for every choice `d` of the data of the physical
 circuit, every fault-set law `w` local stochastic of rate `p`, every set `Mg` of initial pairs,
 every family `σ` of density matrices of the logical qubits of the two blocks of the pairs `j ∈ Mg`,
-every adversary's kernel `κP` under the supply hypothesis
-`MagicSupply (Mg.map (Fin.natAddEmb _)) w κP` (the tower of every pair of `Mg` leaves an error
-supported, up to the stabilizers of the code on both blocks, in its bad region), and every rule `χ`
-of the bases of the data blocks on their logical outcomes, causal for some ranks `rk`
-(`CausalBlocks`): the law of the controller's read-outs of the data blocks at the end, read by
-`CliffCompile.readFin`, under the intermediate law `physAdaptLawIn` on the delivered states
-`suppliedRho (Mg.map (Fin.natAddEmb _)) (Fin.append 0 σ)` (the encoding of `σ j` at the initial pair
-`j ∈ Mg`) with the final bases chosen by the physical rule `CliffCompile.adaptRule χ d.finalBasis`,
-is within `ε` in total variation of the adaptive Born law `adaptBorn` of the output of `Cl` on the
-tensor product of the logical states of the pairs (`σ j` at the pairs `j ∈ Mg`, the logical
-`|0⟩`/`|+⟩` product of `inp` at the other pairs), the data blocks read one after another in the
-bases of `χ`.
+every adversary's kernel `κP` and every `δ` under the supply hypothesis
+`MagicSupply (Mg.map (Fin.natAddEmb _)) w κP δ` (outside an event of weight at most `δ`, the tower
+of every pair of `Mg` leaves an error supported, up to the stabilizers of the code on both blocks,
+in its bad region), and every rule `χ` of the bases of the data blocks on their logical
+outcomes, causal for some ranks `rk` (`CausalBlocks`): the law of the controller's read-outs of
+the data blocks at the end, read by `CliffCompile.readFin`, under the intermediate law
+`physAdaptLawIn` on the delivered states `suppliedRho (Mg.map (Fin.natAddEmb _)) (Fin.append 0 σ)`
+(the encoding of `σ j` at the initial pair `j ∈ Mg`) with the final bases chosen by the physical
+rule `CliffCompile.adaptRule χ d.finalBasis`, is within `ε + δ` in total variation of the adaptive
+Born law `adaptBorn` of the output of `Cl` on the tensor product of the logical states of the
+pairs (`σ j` at the pairs `j ∈ Mg`, the logical `|0⟩`/`|+⟩` product of `inp` at the other pairs),
+the data blocks read one after another in the bases of `χ`.
 The scope restriction of the module docstring applies. -/
 theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) (βt : ℕ) :
@@ -280,9 +280,9 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply
               Cl).Cells → Fault) ×
               TowerChoice (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp
                 hB inp Cl).jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
             (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-              Cl).MagicSupply (Mg.map (Fin.natAddEmb _)) w κP →
+              Cl).MagicSupply (Mg.map (Fin.natAddEmb _)) w κP δ →
           ∀ (χ : (Fin (2 * Np) → (cssLogPiv (hgpEngineCode (F.H m)) → F2) ×
               (cssLogPiv (hgpEngineCode (F.H m)) → F2)) → Fin (2 * Np) → Bool)
             (rk : Fin (2 * Np) → ℕ), CausalBlocks χ rk →
@@ -311,7 +311,7 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply
                     hNp hB inp Cl).protocolLocEquiv.finsetCongr Φ))))
               (adaptBorn (cliffWord Cl * pairTensor (fun j =>
                   if j ∈ Mg then σ j else cssRho (pairInCode inp j)) * (cliffWord Cl)ᴴ) χ) ≤
-              ε := by
+              ε + δ := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_protocol_of_cliffordCircuit hη βt
   refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
   obtain ⟨C, C', K₀, W₀, h2⟩ := h ε hε
@@ -319,7 +319,8 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply
   obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W hW
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Cl hbud => ?_⟩
   obtain ⟨hsch, hsyn, hd, hocc, g, -⟩ := h3 Np hNp hB inp Cl hbud
-  refine ⟨hsch, hsyn, hd, hocc, g, fun p hp d w hw Mg σ hσ κP hκ0 hκ1 hq χ rk hχ => ?_⟩
+  refine ⟨hsch, hsyn, hd, hocc, g, fun p hp d w hw Mg σ hσ κP hκ0 hκ1 δ hq χ rk hχ =>
+    ?_⟩
   have hBd : 0 < 2 * Np := by omega
   have hprep : (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
       Cl).prep = CSSProtocol.cliffPrep
@@ -338,7 +339,7 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply
   have hχP := CliffCompile.causalRead_adaptRule (H := F.H m) hB
     (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Cl).rounds hχ
     d.finalBasis
-  by_cases hε1 : ε < 1
+  by_cases hε1 : ε + δ < 1
   · have hb := ((F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
       Cl).tvDist_physAdaptLawIn_suppliedRho_le F.one_le_deg (F.card_cn_le m)
       (F.card_rn_le m) (g.towerBound p hp) hε1 hsch (budget_compileCliff hBd Cl Np).2 hsyn d
@@ -378,14 +379,14 @@ need not be stabilizer states supplied at some initial pairs, as magic states ar
 
 The case of `exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply` for the constant rule: data
 block `i` read in the final basis of its block. With the same constants, every protocol within the
-tower budget satisfies, at every rate `p ≤ pT`, for every `d`, `w`, `Mg`, `σ` and `κP` as there,
-under `MagicSupply (Mg.map (Fin.natAddEmb _)) w κP`: the law of the controller's read-outs of the
-data blocks at the end, read by `CliffCompile.readFin`, under the intermediate law `physLawIn` on
-the delivered states `suppliedRho (Mg.map (Fin.natAddEmb _)) (Fin.append 0 σ)` is within `ε` in
-total variation of the Born law `cliffLawOn` of `Cl` on the tensor product of the logical states of
-the pairs (`σ j` at the pairs `j ∈ Mg`, the logical `|0⟩`/`|+⟩` product of `inp` at the other
-pairs), data block `i` measured in the final basis of its block. The scope restriction of the module
-docstring applies. -/
+tower budget satisfies, at every rate `p ≤ pT`, for every `d`, `w`, `Mg`, `σ`, `κP` and `δ` as
+there, under `MagicSupply (Mg.map (Fin.natAddEmb _)) w κP δ`: the law of the controller's
+read-outs of the data blocks at the end, read by `CliffCompile.readFin`, under the intermediate
+law `physLawIn` on the delivered states `suppliedRho (Mg.map (Fin.natAddEmb _)) (Fin.append 0 σ)`
+is within `ε + δ` in total variation of the Born law `cliffLawOn` of `Cl` on the tensor product of
+the logical states of the pairs (`σ j` at the pairs `j ∈ Mg`, the logical `|0⟩`/`|+⟩` product of
+`inp` at the other pairs), data block `i` measured in the final basis of its block. The scope
+restriction of the module docstring applies. -/
 theorem exists_protocol_of_cliffordCircuit_of_magicSupply (F : SingleShotCSSFamily κ ι D R)
     {η : ℝ} (hη : 1 < η) (βt : ℕ) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
@@ -432,9 +433,9 @@ theorem exists_protocol_of_cliffordCircuit_of_magicSupply (F : SingleShotCSSFami
               Cl).Cells → Fault) ×
               TowerChoice (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp
                 hB inp Cl).jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) →
+            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
             (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-              Cl).MagicSupply (Mg.map (Fin.natAddEmb _)) w κP →
+              Cl).MagicSupply (Mg.map (Fin.natAddEmb _)) w κP δ →
             tvDist
               (pushforward (CliffCompile.readFin hB (F.cliffCircuitProtocol s hs
                   (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Cl).rounds)
@@ -460,7 +461,7 @@ theorem exists_protocol_of_cliffordCircuit_of_magicSupply (F : SingleShotCSSFami
                     hNp hB inp Cl).protocolLocEquiv.finsetCongr Φ))))
               (cliffLawOn (pairTensor fun j =>
                   if j ∈ Mg then σ j else cssRho (pairInCode inp j))
-                (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Cl) ≤ ε := by
+                (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Cl) ≤ ε + δ := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply hη βt
   refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
   obtain ⟨C, C', K₀, W₀, h2⟩ := h ε hε
@@ -468,8 +469,8 @@ theorem exists_protocol_of_cliffordCircuit_of_magicSupply (F : SingleShotCSSFami
   obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W hW
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Cl hbud => ?_⟩
   obtain ⟨hsch, hsyn, hd, hocc, g, hb⟩ := h3 Np hNp hB inp Cl hbud
-  refine ⟨hsch, hsyn, hd, hocc, g, fun p hp d w hw Mg σ hσ κP hκ0 hκ1 hq => ?_⟩
-  have key := hb p hp d w hw Mg σ hσ κP hκ0 hκ1 hq
+  refine ⟨hsch, hsyn, hd, hocc, g, fun p hp d w hw Mg σ hσ κP hκ0 hκ1 δ hq => ?_⟩
+  have key := hb p hp d w hw Mg σ hσ κP hκ0 hκ1 δ hq
     (fun _ i => d.finalBasis (CnotCompile.dataBlock hB i)) (fun _ => 0) ⟨fun _ _ _ _ => rfl⟩
   rw [CliffCompile.adaptRule_const] at key
   erw [Spec.physAdaptLawIn_const] at key

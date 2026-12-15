@@ -22,7 +22,7 @@ At the slots of a set `Mg` the pair carries a supplied logical state `σ b c`, e
 the alternate is never used there. The supply hypothesis `CSSProtocol.MenuSupply` is
 `TowerSupply` for these towers, the same condition as `CSSProtocol.MagicSupply` for a protocol
 without alternates: the residual error of each of these towers is supported, up to the
-stabilizers of the code on both blocks, in its bad region on every sample of positive weight.
+stabilizers of the code on both blocks, in its bad region outside an event of weight at most `δ`.
 It is an assumption about delivered pairs: no circuit producing them is formalised. All other
 pairs, alternates included, carry the states of their preparations, with no assumption.
 
@@ -31,9 +31,10 @@ pairs, alternates included, carry the states of their preparations, with no assu
 * `SingleShotCSS.menuPick`: the menu tower of every slot of a branch.
 * `SingleShotCSS.CSSProtocol.menuPrep`, `SingleShotCSS.CSSProtocol.menuRho`: the menu of
   preparations and the pair states of a branch.
-* `SingleShotCSS.CSSProtocol.MenuSupply`: the supply hypothesis at the slots of `Mg`.
-* `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawM_suppliedRho_le`: the bound of Theorem 1 for
-  the intermediate law with adaptively chosen branches and preparations.
+* `SingleShotCSS.CSSProtocol.MenuSupply`: the supply hypothesis at the slots of `Mg`, with failure
+  probability at most `δ`.
+* `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawM_suppliedRho_le`: the bound `ε + δ` of
+  Theorem 1 for the intermediate law with adaptively chosen branches and preparations.
 
 **Scope restriction:** the supplied states are assumed, not produced, as in
 `FTQCLean/FT/HGPSingleShotMagicSupply.lean`. The noise acts on the locations of every tower of
@@ -192,18 +193,21 @@ noncomputable def menuRho (alt : Fin Nt → PairPrep H) (Mg : Finset (Fin (Nt + 
   fun c => if c ∈ Mg then cssPairInRho (hgpEngineCode H) (σ c)
     else (Pr.menuPrep alt (menuPick Ni u c)).ρ
 
-/-- **The supply hypothesis of a menu** (Gottesman `arXiv:1310.2984v3`, §6, l.573: the ancilla
-arrives with local stochastic noise): the towers of the preparations of the protocol at the
-slots `c ∈ Mg` are supplied towers (`TowerSupply`) for the fault-set law `w` and the adversary's
-kernel `κP` on the locations of the menu noise. This is an assumption about the pairs delivered
-at these slots, which are not produced by any formalised circuit; it constrains `w` and `κP`
-jointly. -/
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The supply hypothesis of a menu, with failure probability at most `δ`** (Gottesman
+`arXiv:1310.2984v3`, §6, l.573: the ancilla arrives with local stochastic noise): the towers of
+the preparations of the protocol at the slots `c ∈ Mg` are supplied towers (`TowerSupply`) for the
+fault-set law `w` and the adversary's kernel `κP` on the locations of the menu noise: outside an
+event of weight at most `δ`, their residual errors are supported in their bad regions modulo the
+stabilizers of the code on both blocks. This is an assumption about the pairs delivered at these
+slots, which are not produced by any formalised circuit; it constrains `w` and `κP` jointly. -/
 def MenuSupply (alt : Fin Nt → PairPrep H) (Mg : Finset (Fin (Nt + Ni)))
     (w : Finset (Pr.MenuLoc alt) → ℝ)
-    (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ) :
-    Prop :=
+    (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ)
+    (δ : ℝ) : Prop :=
   TowerSupply H (fun t => (Pr.menuPrep alt t).X) (fun _ => Pr.level) (Mg.map (Fin.castAddEmb Nt))
-    w κP
+    w κP δ
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -218,10 +222,11 @@ stabilizer with gate actions `M b` of the read-out, uses the alternate at the ga
 `use b k`, never at a slot of `Mg`, and has supplied logical density matrices `σ b c` at the
 slots `c ∈ Mg`; its pair states are `Pr.menuRho alt Mg (σ b) (use b)`. The branch `sel r` is
 chosen on every record `r`, the rule `χ` on the read-outs of the controllers of the branches
-fixes it (`hχ`), the supply hypothesis `MenuSupply` holds, and the law with these branches is
-normalized on every sample (`hnorm`). Then the intermediate law `Phys.Spec.physAdaptLawM` with
-the noise on the towers of the menu and the towers `menuPick Ni (use b)` in branch `b` is within
-`ε` in total variation of the law whose probability of the read-outs `o` is the signed
+fixes it (`hχ`), the supply hypothesis `MenuSupply` holds with failure probability at most `δ`,
+where `ε + δ < 1`, and the law with these branches is normalized on every sample (`hnorm`). Then
+the intermediate law `Phys.Spec.physAdaptLawM` with the noise on the towers of the menu and the
+towers `menuPick Ni (use b)` in branch `b` is within `ε + δ` in total variation of the law whose
+probability of the read-outs `o` is the signed
 pushforward of the coefficients of the tensor product of the pair states of the branch `χ o`
 along its carried frames `Phys.Spec.pairFrameOut` and its shifted logical run
 `Phys.Spec.pairLogicalOut`, each final read-out reduced to the component of the final basis of
@@ -229,8 +234,8 @@ its block in that branch; that law is a probability law. This is
 `tvDist_physAdaptLawM_supplied_le` for the menu `Pr.menuPrep alt`, of `Nt + Ni + Nt` towers with
 at most two at each slot. -/
 theorem tvDist_physAdaptLawM_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
-    (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) (hε : ε < 1)
-    (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)
+    (hrn : ∀ i, #(rn H i) ≤ D) {p ε δ : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε)
+    (hε : ε + δ < 1) (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)
     (hsyn : ∀ c, (Pr.prep c).SynFree) (alt : Fin Nt → PairPrep H)
     (halt : ∀ k, (alt k).SynFree) (d : Pr.PhysData)
     (fin : Finset (Fin (Pr.rounds + 1) × Fin B))
@@ -254,7 +259,7 @@ theorem tvDist_physAdaptLawM_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
     (hσ : ∀ b, ∀ c ∈ Mg, MTower.IsDensity (σ b c))
     (w : Finset (Pr.MenuLoc alt) → ℝ) (hw : IsLocalStochastic w (fun _ => p))
     (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (hq : Pr.MenuSupply alt Mg w κP)
+    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (hq : Pr.MenuSupply alt Mg w κP δ)
     (hnorm : ∀ ω : JointSampleOf (Pr.menuTowers alt) Pr.Cells (Pr.Cells → Fault),
       ∑ o, (Pr.physSpec hs.1 d).adaptLawG ((Pr.physSpec hs.1 d).branchCtrl (ssfDecS H B)
           (ssfDecS₁ H) ((logRead H).prod (logReadZ H)) fin basb Γb) basb sel
@@ -281,7 +286,7 @@ theorem tvDist_physAdaptLawM_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
             (bitPairVec x z) k,
           fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
             ((Pr.physSpec hs.1 d).pairLogicalOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
-              TeleChain.linkXZ (M (χ o)) (bitPairVec x z) m.val.2))) o) ≤ ε := by
+              TeleChain.linkXZ (M (χ o)) (bitPairVec x z) m.val.2))) o) ≤ ε + δ := by
   have hY : ∀ t, (Pr.menuPrep alt t).SynFree := fun t => by
     induction t using Fin.addCases with
     | left c => simpa [menuPrep] using hsyn c
