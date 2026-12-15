@@ -112,20 +112,82 @@ theorem avg_le {f : H → ℝ} {δ : ℝ} (hf0 : ∀ h, ‖h‖ = 1 → 0 ≤ f 
       hsum.summable
   exact (hs.tsum_le_tsum hle hsum.summable).trans_eq hsum.tsum_eq
 
--- SKEL unit=g15.mb_convex size=S route=0 ≤ P ≤ 1 gives summability; swap ∑ over Out and ∑'
+/-- **The weighted family of a bounded function is summable**: if `|f h| ≤ c` on the unit vectors
+of the bath, the family `i ↦ w i f (h i)` is summable. -/
+theorem summable_of_abs_le {f : H → ℝ} {c : ℝ} (hf : ∀ h, ‖h‖ = 1 → |f h| ≤ c) :
+    Summable fun i => ρ.w i * f (ρ.vec i) :=
+  Summable.of_norm_bounded (ρ.hasSum_w.summable.mul_right c) fun i => by
+    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (ρ.w_nonneg i)]
+    exact mul_le_mul_of_nonneg_left (hf _ (ρ.norm_vec i)) (ρ.w_nonneg i)
+
+/-- **The sum of the averages is the average of the sum**, for finitely many functions bounded on
+the unit vectors of the bath. -/
+theorem sum_avg {Out : Type*} [Fintype Out] {f : Out → H → ℝ} {c : Out → ℝ}
+    (hf : ∀ o h, ‖h‖ = 1 → |f o h| ≤ c o) :
+    ∑ o, ρ.avg (f o) = ρ.avg fun h => ∑ o, f o h := by
+  simp only [avg, mul_sum]
+  exact (Summable.tsum_finsetSum fun o _ => ρ.summable_of_abs_le (hf o)).symm
+
+/-- **The average of a function constant on unit vectors** is that constant. -/
+theorem avg_eq_of_forall {f : H → ℝ} {c : ℝ} (hf : ∀ h, ‖h‖ = 1 → f h = c) : ρ.avg f = c := by
+  unfold avg
+  rw [tsum_congr fun i => by rw [hf _ (ρ.norm_vec i)]]
+  simpa using (ρ.hasSum_w.mul_right c).tsum_eq
+
+/-- **The distance of an average to a number is at most the average distance**: if
+`|f h - c| ≤ b` on the unit vectors of the bath, then `|avg f - c| ≤ avg |f - c|`. -/
+theorem abs_avg_sub_le {f : H → ℝ} {c b : ℝ} (hf : ∀ h, ‖h‖ = 1 → |f h - c| ≤ b) :
+    |ρ.avg f - c| ≤ ρ.avg fun h => |f h - c| := by
+  have hs := ρ.summable_of_abs_le hf
+  have hc : HasSum (fun i => ρ.w i * c) c := by simpa using ρ.hasSum_w.mul_right c
+  have heq : ρ.avg f - c = ∑' i, ρ.w i * (f (ρ.vec i) - c) := by
+    have h := (hs.hasSum.add hc).tsum_eq
+    simp only [← mul_add, sub_add_cancel] at h
+    unfold avg
+    linarith
+  have ha : Summable fun i => ‖ρ.w i * (f (ρ.vec i) - c)‖ := hs.abs
+  have hn := norm_tsum_le_tsum_norm ha
+  simp only [Real.norm_eq_abs] at hn
+  rw [heq]
+  refine hn.trans_eq (tsum_congr fun i => ?_)
+  rw [abs_mul, abs_of_nonneg (ρ.w_nonneg i)]
+
 /-- **The outcome distribution from a mixed state is a probability distribution** when those
 from the unit vectors of the bath are. -/
 theorem isProbDist_law {Out : Type*} [Fintype Out] {P : H → Out → ℝ}
     (hP : ∀ h, ‖h‖ = 1 → IsProbDist (P h)) : IsProbDist (ρ.law P) := by
-  sorry
+  refine ⟨fun o => tsum_nonneg fun i =>
+    mul_nonneg (ρ.w_nonneg i) ((hP _ (ρ.norm_vec i)).nonneg o), ?_⟩
+  have hb : ∀ o h, ‖h‖ = 1 → |P h o| ≤ 1 := fun o h hh => by
+    have hd := hP h hh
+    rw [abs_of_nonneg (hd.nonneg o), ← hd.sum_eq_one]
+    exact single_le_sum (fun o _ => hd.nonneg o) (mem_univ o)
+  exact (ρ.sum_avg (f := fun o h => P h o) hb).trans
+    (ρ.avg_eq_of_forall fun h hh => (hP h hh).sum_eq_one)
 
--- SKEL unit=g15.mb_convex size=S route=pointwise `|∑' w (P - Q)| ≤ ∑' w |P - Q|`, swap ∑ and ∑'
 /-- **The statistical distance to a fixed distribution is convex**: if every unit vector of the
 bath gives an outcome distribution within statistical distance `ε` of `Q`, so does every mixed
 state of the bath. -/
 theorem statDist_law_le {Out : Type*} [Fintype Out] {P : H → Out → ℝ} {Q : Out → ℝ} {ε : ℝ}
     (hP : ∀ h, ‖h‖ = 1 → statDist (P h) Q ≤ ε) : statDist (ρ.law P) Q ≤ ε := by
-  sorry
+  have hsum : ∀ h, ‖h‖ = 1 → ∑ o, |P h o - Q o| ≤ 2 * ε := fun h hh => by
+    have := hP h hh
+    unfold statDist at this
+    linarith
+  have hb : ∀ o h, ‖h‖ = 1 → |P h o - Q o| ≤ 2 * ε := fun o h hh =>
+    (single_le_sum (fun o _ => abs_nonneg (P h o - Q o)) (mem_univ o)).trans (hsum h hh)
+  unfold statDist
+  calc (1 / 2) * ∑ o, |ρ.law P o - Q o|
+      ≤ (1 / 2) * ∑ o, ρ.avg fun h => |P h o - Q o| := by
+        gcongr with o
+        exact ρ.abs_avg_sub_le (hb o)
+    _ = (1 / 2) * ρ.avg fun h => ∑ o, |P h o - Q o| := by
+        rw [ρ.sum_avg (f := fun o h => |P h o - Q o|) fun o h hh =>
+          (abs_abs _).trans_le (hb o h hh)]
+    _ ≤ (1 / 2) * (2 * ε) := by
+        gcongr
+        exact ρ.avg_le (fun h _ => sum_nonneg fun o _ => abs_nonneg _) hsum
+    _ = ε := by ring
 
 end BathMixture
 
