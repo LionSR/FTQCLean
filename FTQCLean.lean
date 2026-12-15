@@ -979,6 +979,7 @@ import FTQCLean.FT.HGPSingleShotMeasCSS
 import FTQCLean.FT.HGPSingleShotNoisyMeasCSS
 import FTQCLean.FT.HGPSingleShotOfLTZ
 import FTQCLean.FT.HGPSingleShotOverhead
+import FTQCLean.FT.HGPSingleShotOverheadCount
 import FTQCLean.FT.HGPSingleShotOverheadGates
 import FTQCLean.FT.HGPSingleShotOverheadMeas
 import FTQCLean.FT.HGPSingleShotOverheadStagger
