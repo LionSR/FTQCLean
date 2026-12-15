@@ -393,6 +393,37 @@ theorem LadderAdj.sIdx_le {u v : ℕ × Bool} (h : LadderAdj u v) :
 
 /-! ### The converted circuit -/
 
+/-- **The concatenation of blocks is ordered lexicographically**: by block, then within the
+block. -/
+theorem finSigmaFinEquiv_lt_iff {m : ℕ} {f : Fin m → ℕ} {p p' : Σ i : Fin m, Fin (f i)} :
+    finSigmaFinEquiv p < finSigmaFinEquiv p' ↔ p.1 < p'.1 ∨ p.1 = p'.1 ∧ p.2.val < p'.2.val := by
+  obtain ⟨g, hg⟩ : ∃ g : ℕ → ℕ, ∀ k (h : k < m), g k = f ⟨k, h⟩ :=
+    ⟨fun k => if h : k < m then f ⟨k, h⟩ else 0, fun k h => by simp [h]⟩
+  have hval : ∀ q : Σ i : Fin m, Fin (f i),
+      (finSigmaFinEquiv q : ℕ) = ∑ k ∈ range q.1.val, g k + q.2.val := by
+    intro q
+    rw [finSigmaFinEquiv_apply, ← Fin.sum_univ_eq_sum_range]
+    congr 1
+    exact Finset.sum_congr rfl fun k _ => (hg k (k.isLt.trans q.1.isLt)).symm
+  have hle : ∀ {j j' : Fin m}, j < j' → ∑ k ∈ range j.val, g k + f j ≤ ∑ k ∈ range j'.val, g k := by
+    intro j j' h
+    rw [← hg j j.isLt, ← Finset.sum_range_succ]
+    exact Finset.sum_le_sum_of_subset (range_subset_range.2 h)
+  rw [Fin.lt_def, hval, hval]
+  obtain ⟨j, t⟩ := p
+  obtain ⟨j', t'⟩ := p'
+  simp only
+  have ht := t.isLt
+  have ht' := t'.isLt
+  rcases lt_trichotomy j j' with h | rfl | h
+  · have := hle h
+    simp only [h, true_or, iff_true]
+    omega
+  · simp
+  · have := hle h
+    simp only [h.ne', false_and, or_false]
+    exact ⟨by omega, fun h' => absurd h' (lt_asymm h)⟩
+
 namespace QSpec
 
 variable [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type}
@@ -492,50 +523,150 @@ theorem lconv_kind (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) (i : Fin (n +
     rfl
   exact key _ (Equiv.symm_apply_apply _ _)
 
--- SKEL unit=g15.lcp_walk size=M route=lanes: prefix preparation; (q,none): lifted first reset
+/-- **The order of the converted circuit**: the prefix, then the blocks in order, each block in
+its own order. -/
+theorem lEq_lt_iff (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ)
+    {p p' : Σ i : Fin (n + 3), Fin (A.lblockI col R i).length} :
+    A.lEq col R p < A.lEq col R p' ↔ p.1 < p'.1 ∨ p.1 = p'.1 ∧ p.2.val < p'.2.val := by
+  rw [← finSigmaFinEquiv_lt_iff, Fin.lt_def, Fin.lt_def]
+  simp only [lEq, Equiv.trans_apply, finCongr_apply, Fin.val_cast]
+
+/-- A location of the block `i` of the converted circuit is a location of that block. -/
+theorem lconv_kind_mem (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ)
+    (p : Σ i : Fin (n + 3), Fin (A.lblockI col R i).length) :
+    (A.lconv col R).kind (A.lEq col R p) ∈ A.lblockI col R p.1 := by
+  obtain ⟨i, t⟩ := p
+  rw [lconv_kind]
+  exact List.getElem_mem _
+
+/-- A location of the block of `j` is a location of `lblock col R (A.kind j)`. -/
+theorem lconv_kind_mem_succ (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) (j : Fin (n + 2))
+    (t : Fin (A.lblockI col R j.succ).length) :
+    (A.lconv col R).kind (A.lEq col R ⟨j.succ, t⟩) ∈ lblock col R (A.kind j) :=
+  A.lconv_kind_mem col R ⟨j.succ, t⟩
+
+/-- A location of the prefix prepares a lane qubit. -/
+theorem lconv_kind_zero (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ)
+    (t : Fin (A.lblockI col R 0).length) :
+    ∃ q l, (A.lconv col R).kind (A.lEq col R ⟨0, t⟩) = .prep (q, some l) :=
+  exists_of_mem_lanePrefix (A.lconv_kind_mem col R ⟨0, t⟩)
+
+/-- **The locations of the block `i`** come from the location `j` of `A` exactly when
+`i = j.succ`. -/
+theorem lpar_lEq_eq_some_iff (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) {i : Fin (n + 3)}
+    {t : Fin (A.lblockI col R i).length} {j : Fin (n + 2)} :
+    A.lpar col R (A.lEq col R ⟨i, t⟩) = some j ↔ i = j.succ := by
+  simp only [lpar, Equiv.symm_apply_apply]
+  cases i using Fin.cases with
+  | zero => simp [Fin.succ_ne_zero j |>.symm]
+  | succ i => simp
+
+/-- The locations of the block of `j` come from `j`. -/
+theorem lpar_lEq_succ (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) (j : Fin (n + 2))
+    (t : Fin (A.lblockI col R j.succ).length) : A.lpar col R (A.lEq col R ⟨j.succ, t⟩) = some j :=
+  (A.lpar_lEq_eq_some_iff col R).2 rfl
+
+/-- **The qubits of a block** are the data qubits of the location and the lanes of its
+qubits; those of a preparation of the prefix are one lane qubit. -/
+theorem fst_mem_blk_of_lpar (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ)
+    {y : Fin (A.ln col R + 2)} {j : Fin (n + 2)} (hy : A.lpar col R y = some j) {x : LQ Q R}
+    (hx : x ∈ (A.lconv col R).blk y) : x.1 ∈ A.blk j := by
+  obtain ⟨⟨i, t⟩, rfl⟩ := (A.lEq col R).surjective y
+  obtain rfl := (A.lpar_lEq_eq_some_iff col R).1 hy
+  exact fst_mem_supp_of_mem_lblock (A.lconv_kind_mem_succ col R j t) hx
+
 /-- **The converted circuit resets every qubit before using it**, if `A` does: every lane qubit
 is prepared in the prefix, and the first block acting on `(q, none)` is the lifted first reset of
 `q`. -/
 theorem resetFirst_lconv {A : QSpec Q n Out} (h : A.ResetFirst) (col : Q → ℕ) (R : ℕ) :
     (A.lconv col R).ResetFirst := by
-  sorry
+  rintro ⟨q, _ | l⟩
+  · obtain ⟨j, hj, hpre⟩ := h q
+    have hlen : 0 < (A.lblockI col R j.succ).length := length_lblock_pos col R (A.kind j)
+    refine ⟨A.lEq col R ⟨j.succ, ⟨0, hlen⟩⟩, ?_, fun y hy hq => ?_⟩
+    · have hm := A.lconv_kind_mem_succ col R j ⟨0, hlen⟩
+      rcases hj with hj | hj <;> rw [hj] at hm <;> rw [List.mem_singleton.1 hm]
+      · exact Or.inl rfl
+      · exact Or.inr rfl
+    obtain ⟨⟨i, t⟩, rfl⟩ := (A.lEq col R).surjective y
+    rcases (A.lEq_lt_iff col R).1 hy with hi | ⟨-, ht⟩
+    · cases i using Fin.cases with
+      | zero =>
+        obtain ⟨q', l', he⟩ := A.lconv_kind_zero col R t
+        change (q, none) ∈ ((A.lconv col R).kind _).supp at hq
+        rw [he] at hq
+        simp [QK.supp, QK.op, MemEC.QOp.supp] at hq
+      | succ i =>
+        exact hpre i (Fin.succ_lt_succ_iff.1 hi)
+          (fst_mem_supp_of_mem_lblock (A.lconv_kind_mem_succ col R i t) hq)
+    · exact absurd ht (Nat.not_lt_zero _)
+  · have hm : QK.prep (q, some l) ∈ A.lblockI col R 0 := prep_mem_lanePrefix q l
+    obtain ⟨t, ht, he⟩ := List.mem_iff_getElem.1 hm
+    refine ⟨A.lEq col R ⟨0, ⟨t, ht⟩⟩, Or.inl (by rw [lconv_kind]; exact he), fun y hy hq => ?_⟩
+    obtain ⟨⟨i, t'⟩, rfl⟩ := (A.lEq col R).surjective y
+    rcases (A.lEq_lt_iff col R).1 hy with hi | ⟨rfl, ht'⟩
+    · exact absurd hi (Fin.not_lt_zero _)
+    · obtain ⟨q', l', he'⟩ := A.lconv_kind_zero col R t'
+      change (q, some l) ∈ ((A.lconv col R).kind _).supp at hq
+      rw [he'] at hq
+      simp only [QK.supp, QK.op, MemEC.QOp.supp, Finset.mem_singleton] at hq
+      rw [lconv_kind, ← hq, ← he] at he'
+      have := ((show (A.lblockI col R 0).Nodup from nodup_lanePrefix).getElem_inj_iff).1 he'
+      simp only at ht'
+      omega
 
--- SKEL unit=g15.lcp_walk size=S route=fibre = block j.succ; walk length 7 min k R + 1
 /-- **A location of `A` stands for at most `7 R + 1` locations** of the converted circuit. -/
 theorem card_lpar_le (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) (j : Fin (n + 2)) :
     (univ.filter fun y => A.lpar col R y = some j).card ≤ 7 * R + 1 := by
-  sorry
+  have hinj : Function.Injective fun t : Fin (A.lblockI col R j.succ).length =>
+      A.lEq col R ⟨j.succ, t⟩ := fun _ _ h => by simpa using (A.lEq col R).injective h
+  calc #(univ.filter fun y => A.lpar col R y = some j) ≤ #(univ.map ⟨_, hinj⟩) := by
+        refine Finset.card_le_card fun y hy => ?_
+        obtain ⟨⟨i, t⟩, rfl⟩ := (A.lEq col R).surjective y
+        obtain rfl := (A.lpar_lEq_eq_some_iff col R).1 (Finset.mem_filter.1 hy).2
+        exact Finset.mem_map_of_mem _ (Finset.mem_univ t)
+    _ = (lblock col R (A.kind j)).length := by rw [card_map, card_univ, Fintype.card_fin]; rfl
+    _ ≤ 7 * R + 1 := length_lblock_le col R _
 
--- SKEL unit=g15.lcp_walk size=S route=an injection lies in a block [lift (inj q)], alone
 /-- **The injections of the converted circuit are those of `A`**, each the only location of its
 block. -/
 theorem lpar_of_isInj (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) (y : Fin (A.ln col R + 2))
     (hy : ((A.lconv col R).kind y).IsInj) :
     ∃ j, A.lpar col R y = some j ∧ (A.kind j).IsInj ∧
       ∀ y', A.lpar col R y' = some j → y' = y := by
-  sorry
+  obtain ⟨⟨i, t⟩, rfl⟩ := (A.lEq col R).surjective y
+  cases i using Fin.cases with
+  | zero =>
+    obtain ⟨q, l, he⟩ := A.lconv_kind_zero col R t
+    rw [he] at hy
+    exact hy.elim
+  | succ j =>
+    have hj := (isInj_iff_of_mem_lblock (A.lconv_kind_mem_succ col R j t)).1 hy
+    refine ⟨j, A.lpar_lEq_succ col R j t, hj, fun y' hy' => ?_⟩
+    obtain ⟨⟨i', t'⟩, rfl⟩ := (A.lEq col R).surjective y'
+    obtain rfl := (A.lpar_lEq_eq_some_iff col R).1 hy'
+    have h1 : (A.lblockI col R j.succ).length = 1 := length_lblock_of_isInj col hj
+    rw [show t' = t from Fin.ext (by have := t.isLt; have := t'.isLt; omega)]
 
--- SKEL unit=g15.lcp_walk size=S route=the block of an injection is the lifted injection
 /-- **The block of an injection of `A` is an injection.** -/
 theorem isInj_of_lpar (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) (y : Fin (A.ln col R + 2))
     {j : Fin (n + 2)} (hy : A.lpar col R y = some j) (hj : (A.kind j).IsInj) :
     ((A.lconv col R).kind y).IsInj := by
-  sorry
+  obtain ⟨⟨i, t⟩, rfl⟩ := (A.lEq col R).surjective y
+  obtain rfl := (A.lpar_lEq_eq_some_iff col R).1 hy
+  exact (isInj_iff_of_mem_lblock (A.lconv_kind_mem_succ col R j t)).2 hj
 
--- SKEL unit=g15.lcp_walk size=S route=cases on the block; walk: path of b and (a, none)
-/-- **The qubits of a block** are the data qubits of the location and the lanes of its
-qubits; those of a preparation of the prefix are one lane qubit. -/
-theorem fst_mem_blk_of_lpar (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ)
-    {y : Fin (A.ln col R + 2)} {j : Fin (n + 2)} (hy : A.lpar col R y = some j) {x : LQ Q R}
-    (hx : x ∈ (A.lconv col R).blk y) : x.1 ∈ A.blk j := by
-  sorry
-
--- SKEL unit=g15.lcp_walk size=S route=lift: itself; walk: core cx has (a,none), first SWAP (b,none)
 /-- **Every block acts on the data qubits of its location.** -/
 theorem exists_lpar_mem_blk (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) {j : Fin (n + 2)}
     {q : Q} (hq : q ∈ A.blk j) :
     ∃ y, A.lpar col R y = some j ∧ (q, none) ∈ (A.lconv col R).blk y := by
-  sorry
+  obtain ⟨x, hx, hqx⟩ := exists_mem_lblock_supp col R hq
+  change x ∈ A.lblockI col R j.succ at hx
+  obtain ⟨t, ht, rfl⟩ := List.mem_iff_getElem.1 hx
+  refine ⟨A.lEq col R ⟨j.succ, ⟨t, ht⟩⟩, A.lpar_lEq_succ col R j _, ?_⟩
+  change (q, none) ∈ ((A.lconv col R).kind _).supp
+  rw [lconv_kind]
+  exact hqx
 
 end QSpec
 
