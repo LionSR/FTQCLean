@@ -279,7 +279,6 @@ theorem exists_rl_wChoice_mal (k m : ℕ) {p ε : ℝ} (hp0 : 0 < p) (hp : p < t
         = (842724 : ℝ) ^ l * (locU r k m : ℝ) ^ 2 := by norm_num
       _ ≤ (842724 * xWm p ε Lb ^ 20) * Lb ^ 2 := by gcongr
 
--- SKEL unit=g14.u147_book size=L route=exists_rl_wChoice_mal; x, y ≤ c(p) log (2 + T / ε)
 /-- **The choice of the rounds and the level below the threshold of eq. (14.61)**: for a rate
 `p` below `thrW` there is a constant `K` (depending on `p`) such that, for every word of `k`
 gates on `m ≥ 1` qubits and every `ε > 0`, there are `r` and `l` with size bound
@@ -289,7 +288,119 @@ theorem exists_rl_wBound_mal {p : ℝ} (hp0 : 0 ≤ p) (hp : p < thrW) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (k m : ℕ), 0 < m → ∀ {ε : ℝ}, 0 < ε → ∃ r l : ℕ,
       (ε < 1 → errWm p r l k m ≤ ε) ∧
       (1836 * 459 : ℝ) ^ l * (locU r k m : ℝ) ^ 2 ≤ wBound K 28 (k + 2 * m) ε := by
-  sorry
+  have hl2 := Real.log_two_gt_d9
+  set cy : ℝ := 1 + 5 / -Real.log (105 * injW p) with hcy
+  set cx : ℝ := 1 + (2 + 8 * cy) / -Real.log ((wMal : ℝ) * p) with hcx
+  set K₀ : ℝ := 842724 * 15 ^ 20 * 840 ^ 2 with hK₀
+  set K : ℝ := max K₀ (842724 * 840 ^ 2 * cx ^ 20 * cy ^ 8) with hK
+  refine ⟨K, le_max_of_le_left (by positivity), ?_⟩
+  intro k m hm ε hε
+  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  unfold wBound
+  push_cast
+  set T : ℝ := k + 2 * m with hT
+  set Λ := Real.log (2 + T / ε) with hΛ
+  have hTε : 0 ≤ T / ε := by positivity
+  have hΛ2 : Real.log 2 ≤ Λ := Real.log_le_log (by norm_num) (by linarith)
+  have hΛh : 1 / 2 ≤ Λ := by linarith
+  have hbase : (1836 * 459 : ℝ) ^ 0 * (locU 0 k m : ℝ) ^ 2 ≤ K * T ^ 2 * Λ ^ 28 := by
+    have hloc : (locU 0 k m : ℝ) ≤ 56 * T := by
+      unfold locU
+      push_cast
+      linarith
+    have hΛ28 : (1 / 2 : ℝ) ^ 28 ≤ Λ ^ 28 := pow_le_pow_left₀ (by norm_num) hΛh 28
+    calc (1836 * 459 : ℝ) ^ 0 * (locU 0 k m : ℝ) ^ 2 = (locU 0 k m : ℝ) ^ 2 := by ring
+      _ ≤ (56 * T) ^ 2 := pow_le_pow_left₀ (Nat.cast_nonneg _) hloc 2
+      _ ≤ K₀ * T ^ 2 * (1 / 2) ^ 28 := by
+        rw [hK₀]
+        nlinarith [sq_nonneg T]
+      _ ≤ K * T ^ 2 * Λ ^ 28 := by
+        gcongr
+        exact le_max_left _ _
+  rcases le_or_gt 1 ε with h1 | h1
+  · exact ⟨0, 0, fun h => absurd h1 (not_le.mpr h), hbase⟩
+  rcases hp0.eq_or_lt with rfl | hp0
+  · refine ⟨0, 0, fun _ => ?_, hbase⟩
+    simp [errWm, injW_eq, hε.le]
+  obtain ⟨hp1, hq1⟩ := lt_of_lt_thrW hp0.le hp
+  have hC : (0 : ℝ) < wMal := by rw [wMal_eq]; norm_num
+  have ha : Real.log (105 * injW p) < 0 :=
+    Real.log_neg (by have := injW_pos hp0 hp1; positivity) hq1
+  have hb : Real.log ((wMal : ℝ) * p) < 0 := by
+    refine Real.log_neg (by positivity) ?_
+    rw [lt_div_iff₀ hC] at hp1
+    linarith
+  have hcy1 : 1 ≤ cy := by
+    have : 0 ≤ 5 / -Real.log (105 * injW p) := div_nonneg (by norm_num) (by linarith)
+    linarith
+  have hcx1 : 1 ≤ cx := by
+    have : 0 ≤ (2 + 8 * cy) / -Real.log ((wMal : ℝ) * p) :=
+      div_nonneg (by linarith) (by linarith)
+    linarith
+  obtain ⟨r, l, he, hs⟩ := exists_rl_wChoice_mal k m hp0 hp hε
+  refine ⟨r, l, fun _ => he, hs.trans ?_⟩
+  have hTε' : T ≤ T / ε := le_div_self (by positivity) hε h1.le
+  have hΛ1 : 1 ≤ Λ := by
+    rw [Real.le_log_iff_exp_le (by positivity)]
+    have := Real.exp_one_lt_d9
+    linarith
+  have hΛ0 : 0 < Λ := by linarith
+  have hy : yWm p ε k ≤ cy * Λ := by
+    refine max_one_div_le_mul ha (by norm_num) hΛ1 ?_
+    have hmin : min 1 (ε ^ 2 / 16) = ε ^ 2 / 16 := min_eq_right (by nlinarith)
+    have hεi : Real.log ε⁻¹ ≤ Λ := by
+      refine Real.log_le_log (by positivity) ?_
+      have : ε⁻¹ ≤ T / ε := by
+        rw [div_eq_mul_inv]
+        exact le_mul_of_one_le_left (by positivity) (by linarith)
+      linarith
+    have hk1 : Real.log (k + 1) ≤ Λ := Real.log_le_log (by positivity) (by linarith)
+    have h16 : Real.log 16 ≤ 2 * Λ := by
+      have h := Real.log_le_log (by norm_num) (show (16 : ℝ) ≤ (2 + T / ε) ^ 2 by nlinarith)
+      rw [Real.log_pow] at h
+      push_cast at h
+      exact h
+    rw [hmin, Real.log_div (by positivity) (by positivity),
+      Real.log_div (by positivity) (by norm_num), Real.log_pow, Real.log_inv] at *
+    push_cast
+    linarith
+  have hcΛ : 1 ≤ cy * Λ := by nlinarith
+  have hLb : lbWm p ε k m ≤ 840 * T * (cy * Λ) ^ 4 := by
+    unfold lbWm
+    have h4 : yWm p ε k ^ 4 ≤ (cy * Λ) ^ 4 :=
+      pow_le_pow_left₀ (by linarith [one_le_yWm p ε k]) hy 4
+    have h1' : 1 ≤ (cy * Λ) ^ 4 := one_le_pow₀ hcΛ
+    nlinarith [mul_le_mul_of_nonneg_left h4 hk,
+      mul_le_mul_of_nonneg_left h1' (show (0 : ℝ) ≤ m by positivity)]
+  have hLpos := lbWm_pos p ε k m
+  have hx : xWm p ε (lbWm p ε k m) ≤ cx * Λ := by
+    refine xWm_le_mul hb hcy1 hΛ1 (by positivity) le_rfl hLpos hε ?_
+    rw [div_le_iff₀ (by positivity)]
+    have hT2 : T ^ 2 ≤ ε * (2 + T / ε) ^ 2 := by
+      have hε2 : ε * (T / ε) ^ 2 ≤ ε * (2 + T / ε) ^ 2 :=
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hTε (by linarith) 2) hε.le
+      have : T ^ 2 ≤ ε * (T / ε) ^ 2 := by
+        have he : ε * (T / ε) ^ 2 = T ^ 2 / ε := by field_simp
+        rw [he]
+        exact le_div_self (sq_nonneg T) hε h1.le
+      linarith
+    have hW : (4 * 840 ^ 2 : ℝ) ≤ wMal := by rw [wMal_eq]; norm_num
+    calc 4 * lbWm p ε k m ^ 2 ≤ 4 * (840 * T * (cy * Λ) ^ 4) ^ 2 := by
+          gcongr
+      _ = 4 * 840 ^ 2 * (cy * Λ) ^ 8 * T ^ 2 := by ring
+      _ ≤ 4 * 840 ^ 2 * (cy * Λ) ^ 8 * (ε * (2 + T / ε) ^ 2) := by gcongr
+      _ ≤ wMal * (cy * Λ) ^ 8 * (ε * (2 + T / ε) ^ 2) := by gcongr
+      _ = (2 + T / ε) ^ 2 * (cy * Λ) ^ 8 * ((wMal : ℝ) * ε) := by ring
+  have hx0 : 0 ≤ xWm p ε (lbWm p ε k m) := by linarith [one_le_xWm p ε (lbWm p ε k m)]
+  clear_value K K₀ cx cy Λ T
+  calc 842724 * xWm p ε (lbWm p ε k m) ^ 20 * lbWm p ε k m ^ 2
+      ≤ 842724 * (cx * Λ) ^ 20 * (840 * T * (cy * Λ) ^ 4) ^ 2 := by gcongr
+    _ = (842724 * 840 ^ 2 * cx ^ 20 * cy ^ 8) * T ^ 2 * Λ ^ 28 := by ring
+    _ ≤ K * T ^ 2 * Λ ^ 28 := by
+      gcongr
+      rw [hK]
+      exact le_max_right _ _
 
 /-- **The threshold theorem with wait locations for Clifford + `T` words, below the threshold
 of eq. (14.61)**: as `threshold_cliffordT_wait`, for every rate `p < thrW`, with a constant `K`
