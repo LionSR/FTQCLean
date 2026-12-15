@@ -257,7 +257,8 @@ theorem exists_progJ_eq_pairCell (o : Q ⊕ Q) :
   set q₀ : Q := Sum.elim id id o with hq₀
   have hemb : E.pairEmb c o = .inl (i₀, q₀) := E.pairEmb_eq c o
   have hinj : E.injSeg t = (encProg (E.enc c) (E.pairEmb c) (E.lEP c)
-      (fun pr => E.lEC c pr.val) ++ waitProg (E.lI c) (E.pairEmb c) (univ : Finset (Q ⊕ Q)).toList) := by
+      (fun pr => E.lEC c pr.val) ++
+        waitProg (E.lI c) (E.pairEmb c) (univ : Finset (Q ⊕ Q)).toList) := by
     unfold injSeg
     rw [flatMap_eq_of_unique (List.nodup_finRange _) (List.mem_finRange c) fun c' _ hc' =>
       ite_eq_right fun h => hc' (E.pairRound_injective h), ite_eq_left rfl]
@@ -427,14 +428,15 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
   {H : Matrix κ ι F2} {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni)
   (hinj : Function.Injective (Sum.elim Pr.init₁ Pr.init₂)) (d : Pr.PhysData)
 
-/-- **The injection round of a pair is the first round of its protocol step**: pair `c` is
-injected in round `period c'` of the engine, `c' = finAddFlip c` the protocol step of its tower. -/
+/-- **The injection round of a pair**: pair `c` is injected in round `period c'` of the engine,
+`c' = finAddFlip c` the protocol step of its tower; this is the first round of protocol step
+`c' + 1`. -/
 theorem pairRound_physSpec (c : Fin (Nt + Ni)) :
     (Pr.physSpec hinj d).pairRound c = Pr.period * (finAddFlip c : ℕ) := by
   induction c using Fin.addCases with
   | left k =>
-    simp [SingleShotBlocks.Phys.Spec.pairRound, physSpec, chain, SingleShotBlocks.TeleChain.start, finAddFlip_apply_castAdd,
-      mul_add]
+    simp [SingleShotBlocks.Phys.Spec.pairRound, physSpec, chain, SingleShotBlocks.TeleChain.start,
+      finAddFlip_apply_castAdd, mul_add]
   | right j => simp [SingleShotBlocks.Phys.Spec.pairRound, physSpec, chain, finAddFlip_apply_natAdd]
 
 /-- An engine cell of round `t` is at a time step after the first time step
@@ -448,6 +450,13 @@ theorem le_layout_time_engine (l : EngineLoc (Qb κ ι) ((κ × ι) ⊕ (ι × �
     omega
   · simp [protocolLocEquiv, jointLocEquiv, clockLayout]
     omega
+
+/-- The gate-step cell of round `t` is at the time step `(period + t) (s S₀ + 2) + 1` on the clock
+of the protocol, offset `1` of round `t` (`SingleShotSpace.dataOffset`). -/
+theorem layout_time_gateStep (t : Fin Pr.rounds) (i : Fin B) (q : Qb κ ι) :
+    Pr.layout.time (Pr.protocolLocEquiv (.inl (.inl (t, i, .inl (q, Fin.last _))))) =
+      (Pr.period + (t : ℕ)) * (Pr.s * Pr.S₀ + 2) + 1 := by
+  simp [protocolLocEquiv, jointLocEquiv, clockLayout, dataOffset]
 
 /-- The read-out of the round boundary `b` is at the time step `(period + b) (s S₀ + 2)` on the
 clock of the protocol, offset `0` of round `b`. -/
@@ -499,16 +508,16 @@ theorem time_pairName {space : ℝ} {C : ℕ} {C' : ℝ} {sc K' : ℕ} {pT ε : 
       rw [pairRound_physSpec] at hle
       have h2 := Nat.mul_le_mul_right (Pr.s * Pr.S₀ + 2)
         (Nat.add_le_add_left hle Pr.period)
+      refine lt_of_lt_of_le ?_ h1
       omega
     · refine ⟨.inr r, hr, ?_⟩
-      rw [layout_time_readout]
+      refine lt_of_lt_of_le ?_ (Pr.layout_time_readout r).ge
       rw [pairRound_physSpec] at hlt
       have h2 := Nat.mul_le_mul_right (Pr.s * Pr.S₀ + 2)
         (show Pr.period + Pr.period * (finAddFlip c : ℕ) + 1 ≤ Pr.period + (r.1 : ℕ) by omega)
       rw [Nat.add_mul, one_mul] at h2
       omega
-  · simp [protocolLocEquiv, jointLocEquiv, clockLayout, SingleShotBlocks.Phys.Spec.pairCell,
-      pairRound_physSpec, SingleShotBlocks.Phys.Spec.gateJ, dataOffset]
-    ring
+  · refine (Pr.layout_time_gateStep _ _ _).trans ?_
+    rw [Fin.val_mk, pairRound_physSpec, hK]
 
 end SingleShotCSS.CSSProtocol
