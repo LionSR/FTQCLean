@@ -286,7 +286,6 @@ theorem isLocalMat_sum_gBW (κ' : (compW A M F).C.L → Bool) (n : ℕ)
     exact (sum_congr rfl fun κ _ => h κ).trans
       (Fintype.sum_equiv (Equiv.addRight _) _ _ fun _ => rfl)
 
--- SKEL unit=g15.dist_coarse size=M route=as QIn.sum_chiR_gB_dead: exists_spath_flip, gramW_pmat
 /-- **Dead characters vanish**: if the Heisenberg image of the character `a` of the records of
 the slice `κ'` of the level `0` is not a Pauli operator, the `a`-th Fourier coefficient of the
 Gram matrices of two leaf-faulty runs vanishes. -/
@@ -301,7 +300,38 @@ theorem sum_chiR_gBW_dead (κ' : (compW A M F).C.L → Bool) (n : ℕ)
     (hN' : N' ∈ Frames ((lvn A M F n).slice κ') Φ') (a : (compW A M F).C.L → Bool)
     (hW : ((lv0 A M F).slice κ').heis 0 a = none) :
     ∑ κ, (chiR a κ : ℂ) • gBW A M F κ' n N N' κ = 0 := by
-  sorry
+  obtain ⟨wf, Fl, hs, hchi⟩ := exists_spath_flip ((lv0 A M F).slice κ') a hW
+  have h0 : (MInj.ext (jlevel (compMagic A M F) 0).ι (0 : Fr (Rm × F.Lv)).1,
+      MInj.ext (jlevel (compMagic A M F) 0).ι (0 : Fr (Rm × F.Lv)).2) =
+        ((0, 0) : Fr (compW A M F).C.Q) :=
+    Prod.ext (funext fun z => by simp [MInj.ext, Function.extend]; rfl)
+      (funext fun z => by simp [MInj.ext, Function.extend]; rfl)
+  have hp : SPath ((lv0 A M F).slice κ').basis ((lv0 A M F).slice κ').had
+      ((lv0 A M F).slice κ').ph (jbadToW (compMagic A M F) n Φ ∪ jbadToW (compMagic A M F) n Φ')
+      (lv0 A M F).B.prog (ext (jlevel (compMagic A M F) 0).ι (0 : Fr (Rm × F.Lv)).1,
+        ext (jlevel (compMagic A M F) 0).ι (0 : Fr (Rm × F.Lv)).2) wf Fl := by
+    have hp0 := spath_lv0_leaves A M F κ' (union_subset hΦ hΦ') (fun _ _ => ⟨rfl, rfl⟩) hs
+    have key : ∀ w : Fr (compW A M F).C.Q, w = (0, 0) →
+        SPath ((lv0 A M F).slice κ').basis ((lv0 A M F).slice κ').had
+          ((lv0 A M F).slice κ').ph (jbadToW (compMagic A M F) n Φ ∪
+            jbadToW (compMagic A M F) n Φ') (lv0 A M F).B.prog w wf Fl := by
+      rintro w rfl
+      exact hp0
+    exact key _ h0
+  set t : (compW A M F).C.L → Bool := regRec (lv0 A M F).B.prog Fl
+  have ht : chiR a t = -1 := hchi
+  have hsh : ∀ κ, gBW A M F κ' n N N' κ = gBW A M F κ' n N N' (κ + t) := fun κ => by
+    ext y y'
+    have h := gramW_pmat A M F κ' hp n subset_rfl hN hN' (bv y) (bv y') κ
+    simp only [Prod.fst_zero, Prod.snd_zero, pmat_zero_zero, one_mulVec] at h
+    exact h
+  set X := ∑ κ, (chiR a κ : ℂ) • gBW A M F κ' n N N' κ
+  have e : X = -X := by
+    calc X = ∑ κ, (chiR a κ : ℂ) • gBW A M F κ' n N N' (κ + t) :=
+          sum_congr rfl fun κ _ => by rw [← hsh]
+      _ = -X := by rw [sum_chiR_shift, ht]; simp [X]
+  have : (2 : ℂ) • X = 0 := by rw [two_smul]; nth_rewrite 1 [e]; exact neg_add_cancel X
+  exact (smul_eq_zero.mp this).resolve_left two_ne_zero
 
 -- SKEL unit=g15.dist_coarse size=L route=eq_of_chiR_smul; dead terms vanish; live = Λ_S of ideal
 /-- **Lemma 15.7 in Gram form for leaf-faulty runs** (operators on the union of the bad leaves).

@@ -44,6 +44,8 @@ namespace FProg
 
 open CSSTower MTower DistillTower DistillCircuit
 
+local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
+
 /-- **The step of a location of the distillation gadget**: its position in
 `DistillCircuit.prog` (stages `0` to `11` of `15`, `5`, `5`, `75`, `15`, `15`, `15`, `15`, `75`,
 `4`, `4`, `2` locations). -/
@@ -97,29 +99,129 @@ theorem facTime_lt : ∀ (r : ℕ) (l : (Fac.depth r).L), facTime r l < 245 * r
     change 245 * r + gT d < 245 * (r + 1)
     omega
 
--- SKEL unit=g10.lin_fac size=M route=induction on r (r = 0: empty program). Step: stepProg =
---   copies (flatMap over finRange 15 of subProg (ptE k)) ++ gadget; List.pairwise_append and
---   List.pairwise_flatMap. Inside a copy: the hypothesis for depth r, moved along subQ p
---   (injective: Op.supp of Op.map is the image, supp_map) and stepPh (its flag on (p, l) is
---   F.ph on the records of copy p, so PhIndep transfers). Two copies p ≠ p': qubits subQ p q
---   vs subQ p' q' differ (mag p / env (p, q)), flags read only their own copy. Copy before
---   gadget: steps < 245 r ≤ 245 r + gT, nothing to show. Gadget: gT strictly increases along
---   DistillCircuit.prog (map_fst_prog = labs; check gT on labs, e.g. by List.Pairwise on the
---   explicit stages), so opSched_of_lt
+/-! ### The schedule -/
+
+/-- **The steps of the gadget along its labels** are `0, 1, …, 244`. -/
+theorem map_gT_labs : labs.map gT = List.range 245 := by
+  simp only [labs, List.map_append, List.map_map, List.map_flatMap, Function.comp_def, gT, idx,
+    Equiv.symm_apply_apply]
+  decide +kernel
+
+/-- **The steps of the gadget increase along its program.** -/
+theorem pairwise_gT_prog {R : Type} :
+    (DistillCircuit.prog : List (DL × Op (DQ R))).Pairwise fun x y => gT x.1 < gT y.1 := by
+  rw [← List.pairwise_map (f := Prod.fst) (R := fun a b => gT a < gT b), map_fst_prog,
+    ← List.pairwise_map (f := gT) (R := (· < ·)), map_gT_labs]
+  exact List.pairwise_lt_range
+
+/-- **The gadget touches a magic input only at the stages `4` and `5`**, before its step
+`130`. -/
+theorem gT_lt_of_mag_mem {R : Type} {x : DL × Op (DQ R)} (hx : x ∈ DistillCircuit.prog)
+    {p : Q15} (hp : DQ.mag p ∈ x.2.supp) : gT x.1 < 130 := by
+  simp only [DistillCircuit.prog, st0, st1, st2, st3, st4, st5, st6, st7, st8, st9, st10, st11,
+    layerL, fanL, List.mem_append, List.mem_map, List.mem_flatMap, List.mem_finRange,
+    true_and] at hx
+  rcases hx with ((((((((((⟨k, rfl⟩ | ⟨k, rfl⟩) | ⟨k, rfl⟩) | ⟨i, k, rfl⟩) | ⟨k, rfl⟩) | ⟨k, rfl⟩) |
+    ⟨k, rfl⟩) | ⟨k, rfl⟩) | ⟨i, k, rfl⟩) | ⟨k, rfl⟩) | ⟨k, rfl⟩) | ⟨k, rfl⟩ <;>
+    simp only [gT, idx, Equiv.symm_apply_apply] <;> (try omega) <;>
+    (try (simp only [fanOp] at hp; split_ifs at hp)) <;> simp [Op.supp] at hp
+
+section Step
+
+variable (F : Fac)
+
+/-- The qubits of a location of the copy `p` are the images of the qubits of the location of
+the factory. -/
+theorem supp_map_subQ (p : Q15) (op : Op F.Q) :
+    (op.map (subQ F p) (subQ_injective F p)).supp = op.supp.map (subQ F p) := by
+  cases op <;> rfl
+
+/-- **A location of the next round on the qubit `u`**: a location of a copy `p`, and then `u`
+is the image of a qubit of the location of the factory, or a location of the gadget. -/
+theorem mem_stepProg_supp {x : (Q15 × F.L ⊕ DL) × Op (DQ (Q15 × F.Q))} (hx : x ∈ stepProg F)
+    {u : DQ (Q15 × F.Q)} (hu : u ∈ x.2.supp) :
+    (∃ p, ∃ y ∈ F.prog, ∃ q ∈ y.2.supp, x.1 = .inl (p, y.1) ∧ u = subQ F p q) ∨
+      ∃ y ∈ (DistillCircuit.prog : List (DL × Op (DQ (Q15 × F.Q)))), x.1 = .inr y.1 ∧
+        u ∈ y.2.supp := by
+  rcases List.mem_append.mp hx with hx | hx
+  · simp only [List.mem_flatMap, subProg, List.mem_map] at hx
+    obtain ⟨k, -, y, hy, rfl⟩ := hx
+    rw [supp_map_subQ] at hu
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hu
+    exact Or.inl ⟨ptE k, y, hy, q, hq, rfl, rfl⟩
+  · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+    exact Or.inr ⟨y, hy, rfl, hu⟩
+
+/-- **The flag of a location of a copy reads only the records of its copy**, and inside the copy
+only what the flag of the factory reads. -/
+theorem phIndep_stepPh_inl {p p' : Q15} {l l' : F.L} (h : p = p' → PhIndep F.ph l l') :
+    PhIndep (stepPh F) (.inl (p, l)) (.inl (p', l')) := by
+  intro κ κ' hκ
+  change F.ph (fun w => κ (.inl (p', w))) l' = F.ph (fun w => κ' (.inl (p', w))) l'
+  by_cases hp : p = p'
+  · subst hp
+    exact h rfl _ _ fun w hw => hκ _ fun e => hw (Prod.mk.inj (Sum.inl_injective e)).2
+  · exact congrArg (F.ph · l') (funext fun w =>
+      hκ _ fun e => hp (Prod.mk.inj (Sum.inl_injective e)).1.symm)
+
+/-- **The schedule of one more round**: the copies at the steps of a schedule of the factory
+ending before the step `T`, the gadget one location per step from the step `T`. -/
+theorem opSched_step {θ : F.L → ℕ} {T : ℕ} (hθ : OpSched F.ph θ F.prog) (hT : ∀ l, θ l < T) :
+    OpSched (stepPh F) (Sum.elim (fun pl => θ pl.2) fun d => T + gT d) (stepProg F) := by
+  unfold OpSched stepProg
+  rw [List.pairwise_append, List.pairwise_flatMap]
+  refine ⟨⟨fun k _ => ?_, ?_⟩, ?_, ?_⟩
+  · rw [subProg, List.pairwise_map]
+    refine hθ.imp fun {x y} h hle => ?_
+    obtain ⟨hd, h1, h2⟩ := h hle
+    refine ⟨?_, phIndep_stepPh_inl F fun _ => h1, phIndep_stepPh_inl F fun _ => h2⟩
+    rw [supp_map_subQ, supp_map_subQ]
+    exact hd.map (subQ_injective F _)
+  · refine (List.nodup_finRange 15).imp fun {k k'} hk x hx y hy _ => ?_
+    have hp : ptE k ≠ ptE k' := ptE.injective.ne hk
+    simp only [subProg, List.mem_map] at hx hy
+    obtain ⟨x, -, rfl⟩ := hx
+    obtain ⟨y, -, rfl⟩ := hy
+    refine ⟨?_, phIndep_stepPh_inl F fun e => absurd e hp,
+      phIndep_stepPh_inl F fun e => absurd e.symm hp⟩
+    rw [supp_map_subQ, supp_map_subQ]
+    intro a ha ha'
+    obtain ⟨q, -, rfl⟩ := List.mem_map.mp ha
+    obtain ⟨q', -, e⟩ := List.mem_map.mp ha'
+    exact hp (subQ_eq_imp F e).symm
+  · rw [List.pairwise_map]
+    refine pairwise_gT_prog.imp fun {x y} h hle => absurd hle ?_
+    change ¬ T + gT y.1 ≤ T + gT x.1
+    omega
+  · intro x hx y hy hle
+    simp only [List.mem_flatMap, subProg, List.mem_map] at hx hy
+    obtain ⟨k, -, x, -, rfl⟩ := hx
+    obtain ⟨y, -, rfl⟩ := hy
+    have := hT x.1
+    change T + gT y.1 ≤ θ x.1 at hle
+    omega
+
+end Step
+
 /-- **The schedule of the factory is valid.** -/
 theorem opSched_facTime (r : ℕ) :
     OpSched (Fac.depth r).ph (facTime r) (Fac.depth r).prog := by
-  sorry
+  induction r with
+  | zero => exact List.Pairwise.nil
+  | succ r ih => exact opSched_step (Fac.depth r) ih (facTime_lt r)
 
--- SKEL unit=g10.lin_fac size=S route=the output of depth r + 1 is info 0 (Fac.step, out
---   field); copies act on subQ p q ∈ {mag p, env (p, q)} ≠ info 0; so x is a gadget location,
---   step 245 r + gT ≥ 245 r
 /-- **The output qubit is touched only in the last round**: from the step `245 r` on, for the
 factory of depth `r + 1`. -/
 theorem le_facTime_of_out (r : ℕ) {x : (Fac.depth (r + 1)).L × Op (Fac.depth (r + 1)).Q}
     (hx : x ∈ (Fac.depth (r + 1)).prog) (hq : (Fac.depth (r + 1)).out ∈ x.2.supp) :
     245 * r ≤ facTime (r + 1) x.1 := by
-  sorry
+  rcases mem_stepProg_supp (Fac.depth r) hx hq with ⟨p, y, -, q, -, -, e⟩ | ⟨y, -, hxy, -⟩
+  · change DQ.info 0 = _ at e
+    unfold subQ at e
+    split_ifs at e
+  · rw [hxy]
+    change 245 * r ≤ 245 * r + gT y.1
+    omega
 
 -- SKEL unit=g10.lin_fac size=M route=induction on r with S_{r+1} ≤ 15 S_r + 10265 (so
 --   S_r ≤ 734 (15 ^ r - 1)). Qubits of depth r + 1 (DQ (Q15 × F.Q)): env (p, q), q ≠ out: the
