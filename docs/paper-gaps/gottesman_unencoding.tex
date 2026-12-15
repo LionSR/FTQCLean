@@ -857,18 +857,70 @@ formula is the same with the head read in any order that exchanges only location
 qubits (\leanid{FTQCLean.Tower.slotMeasuredRaw_withOrder},
 \leanid{FTQCLean.Tower.slotOutRaw_withOrder}).
 
-This reduces the restriction without removing it. A layered circuit is still read one location
-after the other; the locations of one time step act on disjoint qubits, but there is no semantics
-of a layer of parallel locations to compare with. The measurement of the slots of a slot tower is
-a formula on the output of its head, not an operation of its circuit, and the identity for the raw
-slot output concerns the head only. The time steps of the engine, against its sequential
-semantics, remain data, and so does the interleaving of the towers with the engine, which meets a
-tower only through its output at the injection. The faults are fixed Pauli operators on the qubits
-of their own locations, not chosen from earlier outcomes; the identities of the output states are
-false for arbitrary faults. Documented in \texttt{FTQCLean/FT/Tower/Sched.lean},
+The engine has the same kind of statement on the clock of the protocol. Write
+$\tau_{P_0}$ for the time step of a label with the engine starting at round $P_0$
+(\leanid{SingleShotBlocks.Phys.Spec.clockTime}): the engine cells and read-outs, the counted
+labels (\leanid{SingleShotBlocks.Phys.Spec.Counted}), at the time steps of
+\leanid{SingleShotSpace.clockLayout}, every other label at $0$. This clock is a schedule of the
+program of the engine: of two counted operations of the program acting on a common qubit, the
+earlier one in program order is at a strictly earlier time step, so two distinct counted
+operations at one time step act on disjoint qubits
+(\leanid{SingleShotBlocks.Phys.Spec.pairwise_prog_clockTime},
+\leanid{SingleShotBlocks.Phys.Spec.clockTime_ne_of_shared}). The same holds for the program of
+the engine with the pairs as inputs, whose only operations that are not counted are the initial
+preparations of the data qubits in $|0\rangle$, fault-free and at the time step $0$
+(\leanid{SingleShotBlocks.Phys.Spec.pairwise_progJ_clockTime},
+\leanid{SingleShotBlocks.Phys.Spec.eq_l0_of_mem_progJ}); once the engine starts at a positive
+round, two distinct operations of that program at one time step act on disjoint qubits
+(\leanid{SingleShotBlocks.Phys.Spec.disjoint_of_clockTime_eq}). On the engine cells and read-outs
+the clocks of the protocol and of a menu are $\tau_{P_0}$ with $P_0$ the period of the protocol
+(\leanid{SingleShotCSS.CSSProtocol.layout_time_eq_clockTime},
+\leanid{SingleShotCSS.CSSProtocol.menuLayout_time_eq_clockTime},
+\leanid{SingleShotCSS.CSSProtocol.pairwise_progJ_layout_time},
+\leanid{SingleShotCSS.CSSProtocol.pairwise_progJ_menuLayout_time}). Two locations of a CSS
+program with distinct labels on disjoint qubits commute, measurements included, so a permutation
+of the program that inverts only such pairs, in particular the program sorted by a time function
+that does not decrease on locations sharing a qubit, has the same run
+(\leanid{CSSTower.step_comm_of_disjoint}, \leanid{CSSTower.run_eq_of_perm},
+\leanid{CSSTower.run_insertionSort_eq}). The engine with the pairs as inputs, its program sorted
+by $\tau_{P_0}$ with ties in program order (\leanid{SingleShotBlocks.Phys.Spec.layeredJ}), has
+therefore the record, outcome, noisy circuit and Born law of outcomes of the sequential engine,
+for every fault pattern and tape and on every input
+(\leanid{SingleShotBlocks.Phys.Spec.grecord_layeredJ},
+\leanid{SingleShotBlocks.Phys.Spec.record_layeredJ},
+\leanid{SingleShotBlocks.Phys.Spec.noisy_layeredJ},
+\leanid{SingleShotBlocks.Phys.Spec.bornLawI_layeredJ}); the outcome of the physical circuit is
+the outcome of the layered engine run from the point of the pairs
+(\leanid{SingleShotBlocks.Phys.Spec.outcome_circ_eq_layeredJ}); its program is sorted by
+$\tau_{P_0}$, and for $P_0>0$ two distinct operations at one time step act on disjoint qubits
+(\leanid{SingleShotBlocks.Phys.Spec.pairwise_layeredJ_clockTime},
+\leanid{SingleShotBlocks.Phys.Spec.disjoint_of_mem_layeredJ}).
+
+This reduces the restriction without removing it. A layered circuit, of a tower or of the engine,
+is a list of locations sorted by time step and still read one location after the other; the
+locations of one time step act on disjoint qubits, but there is no circuit of explicit layers of
+parallel locations and no semantics of such a layer to compare with. The schedules of the towers
+and the clock of the engine are treated separately: the towers are read in the order of their own
+schedules, placed on the clock by \leanid{SingleShotSpace.windowLayout} and
+\leanid{SingleShotCSS.CSSProtocol.menuLayout}, and the engine in the order of $\tau_{P_0}$, a
+clock on the labels of the engine only. No statement combines them into one layered
+circuit of the whole protocol, towers and engine together, with its output law, and the
+composite law is not restated with the layered engine; the interleaving of the towers with the
+engine, which meets a tower only through its output at the injection, remains data. The initial
+preparations of the data qubits are not counted locations; they all stand at the time step $0$,
+before the first round of the engine, which starts at a positive round on the clocks of the
+protocol. The measurement of the slots of a slot tower is a formula on the output of its head,
+not an operation of its circuit, and the identity for the raw slot output concerns the head
+only. The faults of the towers are fixed Pauli operators on the qubits of their own locations,
+not chosen from earlier outcomes; the identities of the output states are false for arbitrary
+faults. The depth of the classical computation is not formalized. Documented in
+\texttt{FTQCLean/FT/Tower/Sched.lean},
 \texttt{FTQCLean/FT/Tower/SchedOrder.lean}, \texttt{FTQCLean/FT/Tower/SchedOrderLaw.lean},
-\texttt{FTQCLean/FT/HGPSingleShotTowerLawOrder.lean} and
-\texttt{FTQCLean/FT/HGPSingleShotCliffordTLayered.lean}.
+\texttt{FTQCLean/FT/HGPSingleShotTowerLawOrder.lean},
+\texttt{FTQCLean/FT/HGPSingleShotCliffordTLayered.lean},
+\texttt{FTQCLean/FT/Tower/PhysClockSched.lean}, \texttt{FTQCLean/FT/Tower/CSSReorder.lean},
+\texttt{FTQCLean/FT/Tower/PhysClockSchedProtocol.lean} and
+\texttt{FTQCLean/FT/Tower/PhysClockLayered.lean}.
 
 \textbf{Scope restriction (sequential rectangles).} Inside each rectangle of the concatenated code
 and inside each copy of the decoding gadget the schedule is sequential, every location with a time
@@ -1687,9 +1739,14 @@ the tower faults does not read the records of the towers, which excludes only ad
 one joint law of Pauli faults; both candidate towers running, in parallel; the schedules of the
 towers given as data on the sequential semantics of a circuit: the law of the composite circuit
 is proved to be the law of the towers read in nondecreasing time step of their schedules, for
-fixed Pauli faults on the qubits of their own locations, but there is no semantics of parallel
-layers, the slot measurements are a formula on the output of the head Steane tower, and the time
-steps of the engine and the interleaving of the towers with the engine remain data; one gate per time
+fixed Pauli faults on the qubits of their own locations, and the clock of the engine is proved to
+be a schedule of its program, the engine sorted by clock time having the record and Born law of
+the sequential engine (paragraph on schedules as data), but a layered circuit is a list sorted by
+time step, not a circuit of explicit parallel layers, no statement combines the schedules of the
+towers and the clock of the engine into one layered circuit of the whole protocol with its output
+law, the interleaving of the towers with the engine remains data, the initial preparations of the
+data qubits stand uncounted at the time step $0$, and the slot measurements are a formula on the
+output of the head Steane tower; one gate per time
 step inside a rectangle at level $0$, which makes the padding constant far from optimal; the
 qubits other than the outputs discarded at their last location; the output qubits of a tower
 identified with the qubits of its receiving blocks, with no transfer location, and the receiving
