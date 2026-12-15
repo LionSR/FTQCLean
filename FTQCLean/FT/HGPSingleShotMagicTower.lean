@@ -258,7 +258,7 @@ def magicFail (n : ℕ) (Φ : Finset (magicPT C q n).out.circ.Loc) : Prop :=
     ¬ ((steaneUnenc.unencodeGadget 1 (choiPrep C q) n).bad (Sum.inr ())).Avoiding
       (Φ.preimage Sum.inl Sum.inl_injective.injOn)
 
-/-- The failure event is decidable. -/
+/-- The failure event is decidable (classically). -/
 noncomputable instance instDecidablePredMagicFail (n : ℕ) : DecidablePred (magicFail C q n) :=
   Classical.decPred _
 
@@ -325,8 +325,8 @@ theorem magicPT_quality (n : ℕ) :
     (magicPT C q n).Quality (magicSp C q) (magicFail C q n) pairThreshold 40
       (fun p => Fintype.card (choiPrep C q).circ.Loc *
         (p * steane.levelRatio 1 p ^ (2 ^ n - 1)) + 44 * p) := by
-  set X' := steaneUnenc.lev (choiPrep C q) n with hX'
-  set G := steaneUnenc.unencodeGadget 1 (choiPrep C q) n with hG
+  set X' := steaneUnenc.lev (choiPrep C q) n
+  set G := steaneUnenc.unencodeGadget 1 (choiPrep C q) n
   refine ⟨?_, fun o p hp hθ => ?_, fun {Ω} _ {μ} {Φ} {p} hμ hp hθ hΦ => ?_⟩
   · intro Φ F hF hfail s hs
     simp only [magicFail, not_or, not_not] at hfail
@@ -380,10 +380,10 @@ theorem magicPT_quality (n : ℕ) :
       fun ω => (Ψ ω).preimage Sum.inl Sum.inl_injective.injOn with hΦ₁
     have hΦ₁s : IsLocalStochasticSet μ Φ₁ p := by
       intro A
-      refine le_of_eq_of_le (Finset.sum_congr (Finset.filter_congr fun ω _ =>
-        ⟨fun h _ hx => mem_filter.2 ⟨mem_univ _, Finset.mem_preimage.1 (h hx)⟩,
-          fun h _ hx => Finset.mem_preimage.2 (mem_filter.1 (h hx)).2⟩) fun _ _ => rfl)
-        (hΨs.comap hμ Function.Embedding.inl A)
+      refine le_of_eq_of_le (Finset.sum_congr (Finset.filter_congr fun ω _ => ?_)
+        fun _ _ => rfl) (hΨs.comap hμ Function.Embedding.inl A)
+      simp only [Finset.subset_iff, mem_filter, mem_univ, true_and, hΦ₁, Finset.mem_preimage,
+        Function.Embedding.inl_apply]
     have hor : ∀ (P R : Ω → Prop) [DecidablePred P] [DecidablePred R],
         ∑ ω with P ω ∨ R ω, μ ω ≤ ∑ ω with P ω, μ ω + ∑ ω with R ω, μ ω := by
       intro P R _ _
@@ -412,8 +412,8 @@ theorem magicPT_quality (n : ℕ) :
       rw [card_singleton, pow_one] at h
       refine le_of_eq_of_le (Finset.sum_congr (Finset.filter_congr fun ω _ => ?_)
         fun _ _ => rfl) h
-      rw [singleton_subset_iff, UnencodeGadget.region, mem_filter]
-      exact ⟨fun h => ⟨mem_univ _, h⟩, fun h => h.2⟩
+      rw [singleton_subset_iff]
+      simp only [UnencodeGadget.region, mem_filter, mem_univ, true_and]
     calc ∑ ω with magicFail C q n (Φ ω), μ ω
         ≤ ∑ ω with steaneUnenc.fail 1 (choiPrep C q) n (Φ₁ ω) ∨
             ((∃ j : Fin 4, Sum.inr j ∈ Ψ ω) ∨ ¬ (G.bad (Sum.inr ())).Avoiding (Φ₁ ω)), μ ω :=
