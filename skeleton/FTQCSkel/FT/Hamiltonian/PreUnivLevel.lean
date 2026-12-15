@@ -55,12 +55,34 @@ open CSSTower MInj
 
 variable {L Q : Type} [DecidableEq Q] [Fintype L] [Fintype Q]
 
--- SKEL unit=g15.ap_ulevel size=S route=append_of_mem on (inl s, wait q); le_of_firstOn, q ∈ T
 /-- **The first location on a qubit without prewaits stays first** when the prewaits are
 added. -/
 theorem firstOn_pprog {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} (hτ : IsSched P τ) {T : Set Q}
     {q : Q} (hq : q ∈ T) {s : L} (h : FirstOn q s P) : FirstOn q (Sum.inl s) (pprog P τ T) := by
-  sorry
+  have hmem : ((Sum.inl s : L ⊕ PCell P τ T), CSSTower.Op.wait q) ∈ pprog P τ T := by
+    obtain ⟨P1, P2, he, -⟩ := h
+    exact mem_pprog.mpr (Or.inl ⟨(s, .wait q), he ▸ List.mem_append_right _ List.mem_cons_self,
+      rfl⟩)
+  have hle : ∀ e ∈ pprog P τ T, q ∈ QCoh.opSupp e.2 → τ s ≤ ptime P τ T e.1 := by
+    intro e he hqe
+    rcases mem_pprog.mp he with ⟨y, hy, rfl⟩ | ⟨c, rfl⟩
+    · exact le_of_firstOn hτ h hy hqe
+    · simp only [QCoh.opSupp, Finset.mem_singleton] at hqe
+      exact absurd (hqe ▸ hq) c.property.1
+  obtain ⟨W1, W2, hW⟩ := List.append_of_mem hmem
+  refine ⟨W1, W2, hW, fun e he hqe => ?_⟩
+  have hs : IsSched (pprog P τ T) (ptime P τ T) := isSched_pprog hτ T
+  rw [IsSched, hW] at hs
+  have h1 : ptime P τ T e.1 < ptime P τ T (Sum.inl s) := (List.pairwise_append.mp hs).2.2 e he _
+    List.mem_cons_self
+    (Finset.not_disjoint_iff.mpr ⟨q, (mem_opSupp_iff_mem_supp _ _).mpr hqe, by simp [QCoh.opSupp]⟩)
+  exact absurd h1 (not_lt.mpr
+    (hle e (hW ▸ List.mem_append_left _ he) ((mem_opSupp_iff_mem_supp _ _).mpr hqe)))
+
+/-- **Without a location at or before the step `j`**, `lastLoc τ j d` is the default `d`. -/
+theorem lastLoc_of_forall_lt {L : Type} {τ : L → ℕ} {j : ℕ} (d : L) (h : ∀ l, j < τ l) :
+    lastLoc τ j d = d :=
+  dite_eq_right fun ⟨l, hl, _⟩ => absurd hl (not_le.mpr (h l))
 
 end QHam
 
@@ -76,6 +98,7 @@ def preT (lv : JLevel A R) : Set lv.B.Q :=
   {q | q ∈ Set.range lv.ι ∨ IsEmpty lv.B.L}
 
 omit [Fintype R] [DecidableEq R] in
+/-- The register qubits have no prewaits. -/
 theorem range_subset_preT (lv : JLevel A R) : Set.range lv.ι ⊆ lv.preT :=
   fun _ h => Or.inl h
 
@@ -97,6 +120,7 @@ noncomputable def minLoc (lv : JLevel A R) (h : Nonempty lv.B.L) : lv.B.L :=
   (Finite.exists_min fun l : lv.B.L => A.rk (lv.own l)).choose
 
 omit [Fintype R] [DecidableEq R] in
+/-- The owner of the location `minLoc` has minimal rank. -/
 theorem minLoc_le (lv : JLevel A R) (h : Nonempty lv.B.L) (l : lv.B.L) :
     A.rk (lv.own (lv.minLoc h)) ≤ A.rk (lv.own l) :=
   haveI := h
@@ -130,24 +154,69 @@ theorem dec_pfillW (lv : JLevel A R) (τ : lv.B.L → ℕ) (σ : Matrix (R → F
   rfl
 
 omit [Fintype R] [DecidableEq R] in
--- SKEL unit=g15.ap_ulevel size=M route=as jgood_fillW; sorted via the monotone rank of the step
-/-- **The invariants of a level pass to the level with its prewaits**, along a schedule of the
-level in which the rank of the owner of a location is a monotone function of its time step. -/
-theorem jgood_pfillW {lv : JLevel A R} (hg : JGood A lv) {τ : lv.B.L → ℕ}
-    (hτ : IsSched lv.B.prog τ)
-    (hrk : ∀ l l', A.rk (lv.own l) < A.rk (lv.own l') → τ l < τ l') :
-    JGood A (lv.pfillW τ) := by
-  sorry
+/-- The owner of a location of a level with its prewaits is the owner of a location `a` of the
+level performed at the latest step at or before its own, or, if there is no location at or before
+its step, of a location of minimal rank. -/
+theorem exists_own_pfillW {lv : JLevel A R} {τ : lv.B.L → ℕ} (x : (lv.pfillW τ).B.L) :
+    ∃ a, (lv.pfillW τ).own x = lv.own a ∧
+      (∀ l, τ l ≤ ptime lv.B.prog τ lv.preT x → τ l ≤ τ a) ∧
+      (τ a ≤ ptime lv.B.prog τ lv.preT x ∨ ∀ l, A.rk (lv.own a) ≤ A.rk (lv.own l)) := by
+  rcases x with l | c
+  · exact ⟨l, rfl, fun _ h => h, Or.inl le_rfl⟩
+  · refine ⟨_, rfl, ?_⟩
+    by_cases hex : ∃ l, τ l ≤ (c.val.1 : ℕ)
+    · obtain ⟨h1, h2⟩ := lastLoc_spec (lv.minLoc (lv.nonempty_of_notMem_preT c.property.1)) hex
+      exact ⟨h2, Or.inl h1⟩
+    · push Not at hex
+      rw [lastLoc_of_forall_lt _ hex]
+      exact ⟨fun l hl => absurd hl (not_le.mpr (hex l)), Or.inr (lv.minLoc_le _)⟩
 
 omit [Fintype R] [DecidableEq R] in
--- SKEL unit=g15.ap_ulevel size=S route=lastLoc_spec, minLoc_le; same step gives same rank by hrk
 /-- **The rank of the owner stays monotone in the time step** when the prewaits are added. -/
 theorem rank_pfillW {lv : JLevel A R} {τ : lv.B.L → ℕ}
     (hrk : ∀ l l', A.rk (lv.own l) < A.rk (lv.own l') → τ l < τ l')
     (x y : (lv.pfillW τ).B.L)
     (h : A.rk ((lv.pfillW τ).own x) < A.rk ((lv.pfillW τ).own y)) :
     ptime lv.B.prog τ lv.preT x < ptime lv.B.prog τ lv.preT y := by
-  sorry
+  obtain ⟨a, ha, hmx, -⟩ := exists_own_pfillW x
+  obtain ⟨b, hb, -, hby⟩ := exists_own_pfillW y
+  rw [ha, hb] at h
+  have hab := hrk a b h
+  by_contra hle
+  rcases hby with hby | hmin
+  · have := hmx b (hby.trans (not_lt.mp hle))
+    omega
+  · exact absurd h (not_lt.mpr (hmin a))
+
+omit [Fintype R] [DecidableEq R] in
+/-- **The invariants of a level pass to the level with its prewaits**, along a schedule of the
+level in which the rank of the owner of a location is a monotone function of its time step. -/
+theorem jgood_pfillW {lv : JLevel A R} (hg : JGood A lv) {τ : lv.B.L → ℕ}
+    (hτ : IsSched lv.B.prog τ)
+    (hrk : ∀ l l', A.rk (lv.own l) < A.rk (lv.own l') → τ l < τ l') :
+    JGood A (lv.pfillW τ) where
+  flags κ κ' s h := by
+    rcases s with l | c
+    · exact hg.flags κ κ' l h
+    · exact ⟨rfl, rfl⟩
+  sorted := (sorted_pprog lv.B.prog τ lv.preT).imp fun {x y} h =>
+    not_lt.mp fun h' => (not_lt.mpr h) (rank_pfillW hrk _ _ h')
+  ro κ κ' ρ ρ' i hκ hρ := hg.ro κ κ' _ _ i hκ fun t ht => hρ (Sum.inl t) ht
+  inj := hg.inj
+  pf κ := by
+    have e : (fun l => (lv.pfillW τ).hadK κ l || (lv.pfillW τ).phK κ l) =
+        Sum.elim (fun l => lv.hadK κ l || lv.phK κ l) fun _ => false := by
+      funext x
+      rcases x with l | c <;> rfl
+    rw [e]
+    exact prepFirstH_pprog hτ (hg.pf κ) lv.preT
+  first r := firstOn_pprog hτ (lv.range_subset_preT ⟨r, rfl⟩) (hg.first r)
+  wlf κ r := hg.wlf κ r
+  wlinj := Sum.inl_injective.comp hg.wlinj
+  minr r t := by
+    rcases t with l | c
+    · exact hg.minr r l
+    · exact hg.minr r _
 
 end MInj.JLevel
 
