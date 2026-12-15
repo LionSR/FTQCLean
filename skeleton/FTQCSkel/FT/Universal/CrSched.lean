@@ -72,37 +72,142 @@ theorem map_supp_aconsProg :
       (consProg (sh g)).map (fun x => (x.1, x.2.supp)) := by
   simp [aconsProg, consProg, supp_ops_shape, sh]
 
--- SKEL unit=g10.cr_sched size=M route=as LinCons.opSched_consProg (the disjointness of qubits
---   transfers through map_supp_aconsProg); for PhIndep: the flag of the location (i, j) reads
---   r (i, 1) for a gate and the records r (j', 0) of the measurement letters j' < i for a
---   controlled phase gate (j = 0), so the only pairs of distinct letters to check are a
---   measurement letter i before a controlled phase gate j, at the steps 3 σ i + 1 < 3 σ j + 1
---   by the second clause of AWSched
+omit [DecidableEq ι] [DecidableEq R] in
+/-- **A location of the consumer of an adaptive word** has the label and the qubits of a location
+of the consumer of its shapes. -/
+theorem exists_mem_consProg
+    {x : (TIdx (sh g) ⊕ ((ι ⊕ CIdx (sh g)) ⊕ (Fin k × Fin 3 ⊕ ι))) × Op (ι ⊕ Fin k)}
+    (hx : x ∈ aconsProg g) : ∃ y ∈ consProg (sh g), y.1 = x.1 ∧ y.2.supp = x.2.supp := by
+  have h : (x.1, x.2.supp) ∈ (consProg (sh g)).map fun x => (x.1, x.2.supp) := by
+    rw [← map_supp_aconsProg]
+    exact List.mem_map_of_mem hx
+  obtain ⟨y, hy, e⟩ := List.mem_map.mp h
+  exact ⟨y, hy, (Prod.ext_iff.mp e).1, (Prod.ext_iff.mp e).2⟩
+
+omit [Fintype ι] [DecidableEq ι] [DecidableEq R] in
+/-- A letter writing a record slot is a measurement letter. -/
+theorem isMeas_of_slot {G : ALetter ι R} {s : R} (h : G.slot = some s) : G.isMeas = true := by
+  cases G <;> simp_all [ALetter.slot, ALetter.isMeas]
+
+/-- **The flags of the consumer of an adaptive word read only records of locations of gadgets**:
+of the same letter, or of a measurement letter before a controlled phase letter. -/
+theorem phIndep_accirc {z l : (accirc g rd).C.L}
+    (h : ∀ i jj i' jj', z = .inr (.inr (.inl (i', jj'))) → l = .inr (.inr (.inl (i, jj))) →
+      i' ≠ i ∧ (i' < i → (g i').isMeas = true → (g i).isSc = false)) :
+    PhIndep (accirc g rd).ph z l := by
+  intro κ κ' hκ
+  rcases l with r | p | ⟨i, jj⟩ | q
+  · rfl
+  · rfl
+  · change (g i).flag jj (κ (.inr (.inr (.inl (i, 1))))) (recA g i fun l => κ (.inr (.inr l))) =
+      (g i).flag jj (κ' (.inr (.inr (.inl (i, 1))))) (recA g i fun l => κ' (.inr (.inr l)))
+    cases hg : g i with
+    | gate a =>
+      exact congrArg (fun b => jj == 2 && a.ff b) (hκ _ fun e => (h i jj i 1 e.symm rfl).1 rfl)
+    | meas q s => rfl
+    | sc q f =>
+      have hrec : (recA g i fun l => κ (.inr (.inr l))) = recA g i fun l => κ' (.inr (.inr l)) := by
+        funext s
+        simp only [recA, recU]
+        refine congrArg bf (decide_eq_decide.mpr (exists_congr fun j' =>
+          and_congr_right fun hj' => and_congr_right fun hs => ?_))
+        refine iff_of_eq (congrArg (· = true) (hκ _ fun e => ?_))
+        have := (h i jj j' 0 e.symm rfl).2 hj' (isMeas_of_slot hs)
+        simp [hg, ALetter.isSc] at this
+      simp only [ALetter.flag, hrec]
+  · rfl
+
+/-- **Two locations of the consumer of an adaptive word listed in the order of their ranks**, at
+steps not in that order, do not read each other's records. -/
+theorem phIndep_of_rk {σ : Fin k → ℕ} (hσ : AWSched g σ) (B : ℕ) {a b : (accirc g rd).C.L}
+    (hrk : (accirc g rd).rk a ≤ (accirc g rd).rk b) (hne : a ≠ b)
+    (hle : consTime (sh g) σ B b ≤ consTime (sh g) σ B a) :
+    PhIndep (accirc g rd).ph a b ∧ PhIndep (accirc g rd).ph b a := by
+  refine ⟨phIndep_accirc g rd fun i jj i' jj' ha hb => ?_,
+    phIndep_accirc g rd fun i jj i' jj' hb ha => ?_⟩
+  · subst ha hb
+    change 3 * i'.val + jj'.val + 1 + 1 ≤ 3 * i.val + jj.val + 1 + 1 at hrk
+    simp only [consTime] at hle
+    have := jj.isLt
+    have := jj'.isLt
+    refine ⟨fun e => ?_, fun hlt => hσ.2 i' i hlt (by omega)⟩
+    subst e
+    obtain rfl : jj' = jj := Fin.ext (by omega)
+    exact hne rfl
+  · subst ha hb
+    change 3 * i.val + jj.val + 1 + 1 ≤ 3 * i'.val + jj'.val + 1 + 1 at hrk
+    simp only [consTime] at hle
+    have := jj.isLt
+    have := jj'.isLt
+    refine ⟨fun e => ?_, fun hlt => absurd hrk (by rw [Fin.lt_def] at hlt; omega)⟩
+    subst e
+    obtain rfl : jj' = jj := Fin.ext (by omega)
+    exact hne rfl
+
 /-- **The schedule of the consumer of an adaptive word in time steps is valid**: the steps of the
 consumer of the plain word of its shapes, from the step `B`. -/
 theorem opSched_aconsTime {σ : Fin k → ℕ} (hσ : AWSched g σ) (B : ℕ) :
     OpSched (accirc g rd).ph (consTime (sh g) σ B) (accirc g rd).C.prog := by
-  sorry
+  have h1 := opSched_consProg hσ.1 B
+  unfold OpSched at h1
+  have hd : ((aconsProg g).map fun x => (x.1, x.2.supp)).Pairwise fun x y =>
+      consTime (sh g) σ B y.1 ≤ consTime (sh g) σ B x.1 → x.2.Disjoint y.2 := by
+    rw [map_supp_aconsProg, List.pairwise_map]
+    exact h1.imp fun h hle => (h hle).1
+  rw [List.pairwise_map, ← prog_accirc g rd] at hd
+  have hn : (accirc g rd).C.prog.Pairwise fun x y => x.1 ≠ y.1 :=
+    List.pairwise_map.mp (accirc g rd).C.nodup
+  exact (((accirc g rd).causal.sorted.and hn).and hd).imp fun ⟨⟨hrk, hne⟩, hdis⟩ hle =>
+    ⟨hdis hle, phIndep_of_rk g rd hσ B hrk hne hle⟩
 
--- SKEL unit=g10.cr_sched size=S route=prog_accirc; transport x along map_supp_aconsProg to a
---   location of consProg with the same label and qubits; LinCons.consTime_tQ_of_mem
 /-- **The window of a magic state** of the consumer of an adaptive word: the locations on the
 magic qubit of the letter `i` are at the steps `B + 3 σ i`, `+ 1`, `+ 2`. -/
 theorem aconsTime_tQ {σ : Fin k → ℕ} {B : ℕ} (i : TIdx (sh g))
     {x : (accirc g rd).C.L × Op (accirc g rd).C.Q} (hx : x ∈ (accirc g rd).C.prog)
     (hq : tQ (sh g) i ∈ x.2.supp) :
     B + 3 * σ i.val ≤ consTime (sh g) σ B x.1 ∧ consTime (sh g) σ B x.1 < B + 3 * σ i.val + 3 := by
-  sorry
+  rw [prog_accirc] at hx
+  obtain ⟨y, hy, e1, e2⟩ := exists_mem_consProg g hx
+  have hq' : tQ (sh g) i ∈ y.2.supp := by
+    rw [e2]
+    exact hq
+  have h := consTime_tQ_of_mem (σ := σ) (B := B) i hy hq'
+  rw [e1] at h
+  exact h
 
--- SKEL unit=g10.cr_sched size=S route=the span of a qubit depends only on the labels and the
---   qubits of the locations (labelsOn through List.map (fun x => (x.1, x.2.supp))):
---   prog_accirc, map_supp_aconsProg, LinCons.sum_opSpan_consProg_le
+omit [Fintype ι] [DecidableEq ι] [DecidableEq R] in
+/-- **The labels of the locations on a qubit** depend only on the labels and the qubits of the
+locations. -/
+theorem labelsOn_eq_of_map_supp {L Q : Type} [DecidableEq L] [DecidableEq Q]
+    {P P' : List (L × Op Q)}
+    (h : P.map (fun x => (x.1, x.2.supp)) = P'.map (fun x => (x.1, x.2.supp))) (q : Q) :
+    labelsOn P q = labelsOn P' q := by
+  have key : ∀ P : List (L × Op Q), (P.filter fun x => decide (q ∈ x.2.supp)).map Prod.fst =
+      ((P.map fun x => (x.1, x.2.supp)).filter fun y => decide (q ∈ y.2)).map Prod.fst := by
+    intro P
+    rw [List.filter_map, List.map_map]
+    rfl
+  simp only [labelsOn, key P, key P', h]
+
+omit [Fintype ι] [DecidableEq ι] [DecidableEq R] in
+/-- **The span of a qubit** depends only on the labels and the qubits of the locations. -/
+theorem opSpan_eq_of_map_supp {L Q : Type} [DecidableEq L] [DecidableEq Q] (θ : L → ℕ)
+    {P P' : List (L × Op Q)}
+    (h : P.map (fun x => (x.1, x.2.supp)) = P'.map (fun x => (x.1, x.2.supp))) (q : Q) :
+    opSpan θ P q = opSpan θ P' q := by
+  simp only [opSpan, labelsOn_eq_of_map_supp h]
+
 /-- **The spans of the consumer of an adaptive word**: three times the spans of the word of its
 shapes, four per qubit and three per letter. -/
 theorem sum_opSpan_aconsTime_le (σ : Fin k → ℕ) (B : ℕ) :
     ∑ q, opSpan (consTime (sh g) σ B) (accirc g rd).C.prog q ≤
       3 * ∑ j, wspan (sh g) σ j + 4 * Fintype.card ι + 3 * k := by
-  sorry
+  have hP : (accirc g rd).C.prog.map (fun x => (x.1, x.2.supp)) =
+      (consProg (sh g)).map (fun x => (x.1, x.2.supp)) := by
+    rw [prog_accirc]
+    exact map_supp_aconsProg g
+  exact le_of_eq_of_le (Finset.sum_congr rfl fun q _ => opSpan_eq_of_map_supp _ hP q)
+    (sum_opSpan_consProg_le (sh g) σ B)
 
 /-- **The steps of the circuit of an adaptive word in time steps** with `r` rounds of
 distillation: the consumer from the step `245 r`, the factory of the injection `i` from the step
