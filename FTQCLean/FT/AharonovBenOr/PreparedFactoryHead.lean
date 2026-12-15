@@ -247,6 +247,26 @@ noncomputable def nativeHead (R : Type) [Fintype R] [DecidableEq R] (α : Word I
   rotate13 p (polynomialFourierWeights p α hα h₀) *
     (sum34 p * (sum12 p * attachHead p R α hα h₀ e u))
 
+theorem nativeHead_mulVec_of_lt (α : Word I p) (hα : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
+    (u : Word I p) (ψ : R → ℂ) :
+    nativeHead p R α hα h₀ e u *ᵥ ψ =
+      let C := (zeroLabelCode α h₀ d).toAddSubgroup
+      let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
+      headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
+        (shifted p C u) (syndromeTarget C) := by
+  classical
+  let C := (zeroLabelCode α h₀ d).toAddSubgroup
+  have hs (x : Word I p) (hx : x ∉ C) : syndromeTarget C x = 0 := ite_eq_right hx
+  have hFourier :
+      (weightedFourierCircuit p (polynomialFourierWeights p α hα h₀)).op *ᵥ syndromeTarget C =
+        syndromeTarget (reedSolomon α (Fintype.card I - d)).toAddSubgroup := by
+    simpa only [labelZero_eq p] using polynomialFourier_zeroLabel_eq_target α hα h₀ hd
+  rw [nativeHead, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+    attachHead_mulVec, sum12_tensor p C _ _ _ _ _ hs, sum34_tensor p C _ _ _ _ _ _ hs,
+    rotate13_tensor]
+  rw [hFourier]
+
 theorem nativeHead_mulVec (α : Word I p) (hα : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
     (u : Word I p) (ψ : R → ℂ) :
@@ -255,17 +275,9 @@ theorem nativeHead_mulVec (α : Word I p) (hα : Function.Injective α)
       let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
       headTensor p ψ (syndromeTarget D) (syndromeTarget C) (syndromeTarget D)
         (shifted p C u) (syndromeTarget C) := by
-  classical
-  let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  have hs (x : Word I p) (hx : x ∉ C) : syndromeTarget C x = 0 := ite_eq_right hx
-  have hFourier :
-      (weightedFourierCircuit p (polynomialFourierWeights p α hα h₀)).op *ᵥ syndromeTarget C =
-        syndromeTarget (reedSolomon α (2 * d + 1)).toAddSubgroup := by
-    simpa only [labelZero_eq p] using polynomialFourier_zeroLabel_eq_twiceDegree_target α hα h₀ hm
-  rw [nativeHead, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-    attachHead_mulVec, sum12_tensor p C _ _ _ _ _ hs, sum34_tensor p C _ _ _ _ _ _ hs,
-    rotate13_tensor]
-  rw [hFourier]
+  have h := nativeHead_mulVec_of_lt p α hα h₀ e (by omega) u ψ
+  rw [show Fintype.card I - d = 2 * d + 1 by omega] at h
+  exact h
 
 section ByCoordinate
 

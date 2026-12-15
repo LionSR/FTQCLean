@@ -234,6 +234,29 @@ private theorem held_output_row (x : W) (v : (W × W) × W) (s : Held) :
     (FinalFactoryFault.registers p).symm ((x, v), s) =
       selectedOutputRow p s.1.1 v.1.2 s.1.2 ((splitFlags p).symm (s.2, v.1.1)) v.2 x := rfl
 
+omit [DecidableEq R] in
+/-- A physical held-register operator changes only the coefficient of
+each fixed selected-word slice. -/
+theorem heldOutput_factor (S : W → ℂ) (M : TailOutput R I p → ℂ)
+    (E : Matrix Held Held ℂ) (v : (W × W) × W) (s : Held)
+    (h : ∀ t : Held, ∃ c : ℂ,
+      (fun x => M ((FinalFactoryFault.registers p).symm ((x, v), t))) = c • S) :
+    ∃ c : ℂ, (fun x => (heldOutputOp p E *ᵥ M)
+      ((FinalFactoryFault.registers p).symm ((x, v), s))) = c • S := by
+  classical
+  choose coeff hcoeff using h
+  refine ⟨∑ t, E s t * coeff t, ?_⟩
+  funext x
+  rw [heldOutputOp, FactoryProbes.lift_mulVec_fiber]
+  simp only [Equiv.trans_apply, Equiv.apply_symm_apply, Equiv.prodComm_apply,
+    Equiv.symm_trans_apply, Equiv.prodComm_symm, Prod.swap, Matrix.mulVec, dotProduct]
+  change (∑ t, E s t * M ((FinalFactoryFault.registers p).symm ((x, v), t))) = _
+  simp only [Pi.smul_apply, smul_eq_mul, Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro t _
+  rw [congrFun (hcoeff t) x]
+  simp only [Pi.smul_apply, smul_eq_mul, mul_assoc]
+
 /-- A held wire can be transported to the end of selection and flag
 readout by `AddressedIdle.spectator_boundary`. This boundary disturbance
 can change the retained records, but the selected ket stays proportional
@@ -253,18 +276,6 @@ theorem heldOutput_selectedScalar (α : W) (ha : Function.Injective α)
     simpa only [held_output_row] using
       ideal_selectedScalar p α ha h₀ e hm ψ
         ⟨f, t.1.1, v.1.2, t.1.2, (splitFlags p).symm (t.2, v.1.1), v.2⟩
-  choose coeff hcoeff using h
-  refine ⟨∑ t, E s t * coeff t, ?_⟩
-  funext x
-  change (heldOutputOp p E *ᵥ M) ((FinalFactoryFault.registers p).symm ((x, v), s)) = _
-  rw [heldOutputOp, FactoryProbes.lift_mulVec_fiber]
-  simp only [Equiv.trans_apply, Equiv.apply_symm_apply, Equiv.prodComm_apply,
-    Equiv.symm_trans_apply, Equiv.prodComm_symm, Prod.swap, Matrix.mulVec, dotProduct]
-  change (∑ t, E s t * M ((FinalFactoryFault.registers p).symm ((x, v), t))) = _
-  simp only [Pi.smul_apply, smul_eq_mul, Finset.sum_mul]
-  apply Finset.sum_congr rfl
-  intro t _
-  rw [congrFun (hcoeff t) x]
-  simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, S]
+  exact heldOutput_factor p S M E v s h
 
 end FTQCLean.AharonovBenOr.FactoryClockedIdle

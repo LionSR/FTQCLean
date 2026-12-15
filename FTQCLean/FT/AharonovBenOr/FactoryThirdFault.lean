@@ -75,9 +75,9 @@ noncomputable def thirdFaultSlice (α : Word I p) (ha : Function.Injective α)
     (fun z => β z * syndromeTarget (zeroLabelCode α h₀ d).toAddSubgroup (w - z))
 
 /-- The shift of the coset center supplies the eigenphase. -/
-theorem thirdFaultSlice_eigen (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1)
-    (β : Word I p → ℂ) (w y t : Word I p) (ht : t ∈ reedSolomon α (2 * d + 1)) :
+theorem thirdFaultSlice_eigen_of_lt (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (hd : d < Fintype.card I)
+    (β : Word I p → ℂ) (w y t : Word I p) (ht : t ∈ reedSolomon α (Fintype.card I - d)) :
     thirdFaultSlice p α ha h₀ d β w (y - t) =
       factoryClock p (polynomialFourierWeights p α ha h₀) (-w) t *
         thirdFaultSlice p α ha h₀ d β w y := by
@@ -98,8 +98,18 @@ theorem thirdFaultSlice_eigen (α : Word I p) (ha : Function.Injective α)
     simp only [k, sub_add_cancel, neg_sub]
   rw [thirdFaultSlice, he, Fourier_shift_apply]
   dsimp only
-  rw [factoryClock_sub, zeroLabelFourier_invariant p α ha h₀ hm k hk y t ht]
+  rw [factoryClock_sub, zeroLabelFourier_invariant_of_lt p α ha h₀ hd k hk y t ht]
   ring
+
+/-- The shift of the coset center supplies the eigenphase. -/
+theorem thirdFaultSlice_eigen (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (hm : Fintype.card I = 3 * d + 1)
+    (β : Word I p → ℂ) (w y t : Word I p) (ht : t ∈ reedSolomon α (2 * d + 1)) :
+    thirdFaultSlice p α ha h₀ d β w (y - t) =
+      factoryClock p (polynomialFourierWeights p α ha h₀) (-w) t *
+        thirdFaultSlice p α ha h₀ d β w y := by
+  apply thirdFaultSlice_eigen_of_lt (d := d) p α ha h₀ (by omega) β w y t
+  rwa [show Fintype.card I - d = 2 * d + 1 by omega]
 
 /-- The output first ket is shifted by the negative fourth word if
 the preliminary bank enables the coupling. -/
@@ -142,19 +152,19 @@ noncomputable def thirdTailKet (α : Word I p) (ha : Function.Injective α)
     thirdFaultSlice p α ha h₀ d β r.1.2 (fun i => x.2 (true, i)) *
     recordedFourth p (C : Set (Word I p)) (fun _ => 1) r.1.2 r.2 * S x.1.2
 
-theorem beforeTail_third_mulVec (α : Word I p) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+theorem beforeTail_third_mulVec_of_lt (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hd : d < Fintype.card I)
     (β : Word I p → ℂ) (ψ : R → ℂ) :
     beforeTail p α ha h₀ d (attachHeadWithThird p R α ha h₀ e β) *ᵥ ψ =
       thirdTailKet p α ha h₀ d β ψ ∘ tailLayout p := by
   let C := (zeroLabelCode α h₀ d).toAddSubgroup
-  let D := (reedSolomon α (2 * d + 1)).toAddSubgroup
+  let D := (reedSolomon α (Fintype.card I - d)).toAddSubgroup
   let S := syndromeTarget C
   let T := syndromeTarget D
   let c := polynomialFourierWeights p α ha h₀
   let U := weightedFourierCircuit p c
   have hU : U.op *ᵥ S = T := by
-    simpa only [labelZero_eq p] using polynomialFourier_zeroLabel_eq_twiceDegree_target α ha h₀ hm
+    simpa only [labelZero_eq p] using polynomialFourier_zeroLabel_eq_target α ha h₀ hd
   have hu : U.adjoint.op * U.op = 1 := by
     rw [QuantumCircuit.UnitaryCircuit.op_adjoint]
     exact Matrix.mem_unitaryGroup_iff'.mp U.op_mem_unitaryGroup
@@ -184,7 +194,7 @@ theorem beforeTail_third_mulVec (α : Word I p) (ha : Function.Injective α)
     change undoFirst p c *ᵥ (_ *ᵥ headTensor p ψ T S
       (thirdFaultSlice p α ha h₀ d β w) (Pi.single w 1) S) = _
     rw [preparedControl_eigen_slice p _ D ψ S _ S w _
-      (fun y t ht => thirdFaultSlice_eigen p α ha h₀ hm β w y t ht),
+      (fun y t ht => thirdFaultSlice_eigen_of_lt p α ha h₀ hd β w y t ht),
       undoFirst_tensor, hInv]
   change (∑ w : Word I p, undoFirst p c *ᵥ
     (PrivateRejectionFlags.prepareAndControl p (Spectators R I p) (C : Set (Word I p)) 1 *ᵥ
@@ -204,6 +214,13 @@ theorem beforeTail_third_mulVec (α : Word I p) (ha : Function.Injective α)
   · intro j _ hj
     simp [recordedFourth, Pi.single_eq_of_ne hj.symm]
   · exact fun h => (h (Finset.mem_univ _)).elim
+
+theorem beforeTail_third_mulVec (α : Word I p) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) (e : Fin d ↪ I) (hm : Fintype.card I = 3 * d + 1)
+    (β : Word I p → ℂ) (ψ : R → ℂ) :
+    beforeTail p α ha h₀ d (attachHeadWithThird p R α ha h₀ e β) *ᵥ ψ =
+      thirdTailKet p α ha h₀ d β ψ ∘ tailLayout p :=
+  beforeTail_third_mulVec_of_lt p α ha h₀ e (by omega) β ψ
 
 /-- The physical factory with a supplied third resource and the
 same weighted interaction, private flags and elementary replacement. -/

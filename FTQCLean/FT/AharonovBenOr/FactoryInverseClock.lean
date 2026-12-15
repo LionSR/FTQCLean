@@ -219,27 +219,52 @@ noncomputable def RecordWire.op (s : RecordWire p I) (K : DitOp) : Matrix TRef T
 
 /-- The exact branch with a reference-side operator inserted during
 the native inverse layer. Nothing projects the preliminary report. -/
+noncomputable def recordBranchColumns (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (cut : Cut I) (E : Matrix TRef TRef ℂ) :
+    Matrix (WithPreBank R I p) R ℂ :=
+  heldWait p (polynomialFourierWeights p α ha h₀)
+    cut (refOnRest p E) * inverseInput p α ha h₀ e
+
+noncomputable def recordBranchWithPredicate (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (cut : Cut I) (E : Matrix TRef TRef ℂ) (D : Set W) (f : W) :
+    Matrix (TailOutput R I p) R ℂ :=
+  elementaryTail p (zeroLabelCode α h₀ d) D f (recordBranchColumns p α ha h₀ e cut E)
+
 noncomputable def recordBranch (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (cut : Cut I) (E : Matrix TRef TRef ℂ) (f : W) :
     Matrix (TailOutput R I p) R ℂ :=
   afterTail p α h₀ d f (heldWait p (polynomialFourierWeights p α ha h₀)
     cut (refOnRest p E) * inverseInput p α ha h₀ e)
 
+theorem recordBranch_eq_withPredicate (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (cut : Cut I) (E : Matrix TRef TRef ℂ) (f : W) :
+    recordBranch (R := R) p α ha h₀ e cut E f =
+      recordBranchWithPredicate p α ha h₀ e cut E (reedSolomon α (2 * d + 1)) f := rfl
+
 /-- A record idle is an exact terminal-record operator on each full
 report branch. This applies to any fixed local replacement component
 on the fourth word or preliminary bank via `RecordWire.op`. -/
-theorem recordBranch_terminal (α : W) (ha : Function.Injective α)
+theorem recordBranchWithPredicate_terminal (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
-    (cut : Cut I) (E : Matrix TRef TRef ℂ) (f : W) :
-    recordBranch p α ha h₀ e cut E f =
-      refOutOp p E * nativeFactoryBranch p R α ha h₀ e 0 f := by
-  rw [recordBranch, heldWait_push, Matrix.mul_assoc, undoInput, afterTail, nativeFactoryBranch,
-    afterTail, ← Matrix.submatrix_mul_equiv _ _ (tailLayout p).symm (tailLayout p).symm
-      (id : R → R), refOnRest_reindex, ← Matrix.mul_assoc]
+    (cut : Cut I) (E : Matrix TRef TRef ℂ) (D : Set W) (f : W) :
+    recordBranchWithPredicate p α ha h₀ e cut E D f =
+      refOutOp p E * elementaryTail p (zeroLabelCode α h₀ d) D f
+        (nativeBeforeTail p R α ha h₀ e 0) := by
+  rw [recordBranchWithPredicate, recordBranchColumns, heldWait_push, Matrix.mul_assoc,
+    undoInput, elementaryTail,
+    ← Matrix.submatrix_mul_equiv _ _ (tailLayout p).symm (tailLayout p).symm (id : R → R),
+    refOnRest_reindex, ← Matrix.mul_assoc]
   change (ElementaryReplacement.replacementBranch p TRef _ _ f * refInOp p E) *
     _ = _
   rw [ElementaryReplacement.replacementBranch_ref_transport, Matrix.mul_assoc]
   rfl
+
+theorem recordBranch_terminal (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
+    (cut : Cut I) (E : Matrix TRef TRef ℂ) (f : W) :
+    recordBranch p α ha h₀ e cut E f =
+      refOutOp p E * nativeFactoryBranch p R α ha h₀ e 0 f :=
+  recordBranchWithPredicate_terminal p α ha h₀ e cut E _ f
 
 /-- Changing a terminal record can mix its amplitudes, but at every
 fixed output record the selected data still has the clean zero-label
@@ -301,34 +326,59 @@ noncomputable def spareWait (j : I) (K : DitOp) : Matrix Rest Rest ℂ :=
 
 /-- Exact physical spare-wire idle through the inverse layer, before
 the later selection accesses that wire. -/
+noncomputable def spareBranchColumns (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (cut : Cut I) (j : I) (K : DitOp) :
+    Matrix (WithPreBank R I p) R ℂ :=
+  heldWait p (polynomialFourierWeights p α ha h₀)
+    cut (spareWait p j K) * inverseInput p α ha h₀ e
+
+noncomputable def spareBranchWithPredicate (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (cut : Cut I) (j : I) (K : DitOp) (D : Set W) (f : W) :
+    Matrix (TailOutput R I p) R ℂ :=
+  elementaryTail p (zeroLabelCode α h₀ d) D f (spareBranchColumns p α ha h₀ e cut j K)
+
 noncomputable def spareBranch (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (cut : Cut I) (j : I) (K : DitOp) (f : W) :
     Matrix (TailOutput R I p) R ℂ :=
   afterTail p α h₀ d f (heldWait p (polynomialFourierWeights p α ha h₀)
     cut (spareWait p j K) * inverseInput p α ha h₀ e)
 
+theorem spareBranch_eq_withPredicate (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (cut : Cut I) (j : I) (K : DitOp) (f : W) :
+    spareBranch (R := R) p α ha h₀ e cut j K f =
+      spareBranchWithPredicate p α ha h₀ e cut j K (reedSolomon α (2 * d + 1)) f := rfl
+
 /-- The spare cannot be treated as a terminal record: the actual
 elementary selection schedule touches it. Resolve the inverse wait
 into that native schedule after crossing the ideal paired compiler. -/
-theorem spareBranch_resolve [Nonempty I] (α : W) (ha : Function.Injective α)
-    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (cut : Cut I) (j : I) (K : DitOp) :
-    ∃ r : LocatedFault p α ha h₀ e,
-      ∀ f : W, spareBranch (R := R) p α ha h₀ e cut j K f = r.branch p f := by
+theorem spareBranchWithPredicate_resolve [Nonempty I] (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (cut : Cut I) (j : I) (K : DitOp) (D : Set W) :
+    ∃ r : FinalFactoryFault.SwapCut (I := I) p,
+      ∀ f : W, spareBranchWithPredicate (R := R) p α ha h₀ e cut j K D f =
+        FinalFactoryFault.branch p (zeroLabelCode α h₀ d) D (.swap r) f *
+          (nativeBeforeTail p R α ha h₀ e 0).submatrix (tailLayout p).symm id := by
   let C : Set W := zeroLabelCode α h₀ d
-  let D : Set W := reedSolomon α (2 * d + 1)
   let c : FactoryTailChronology.HoldCut (I := I) := .scratch
   obtain ⟨r, hr⟩ := FactoryTailChronology.waitingBranch_resolve
     (R := TRef) p C D c true j K
-  refine ⟨.finalTail (.swap r), ?_⟩
+  refine ⟨r, ?_⟩
   intro f
-  rw [spareBranch, heldWait_push, Matrix.mul_assoc, undoInput, afterTail, spareWait,
+  rw [spareBranchWithPredicate, spareBranchColumns, heldWait_push, Matrix.mul_assoc,
+    undoInput, elementaryTail, spareWait,
     ← Matrix.submatrix_mul_equiv _ _ (tailLayout p).symm (tailLayout p).symm
       (id : R → R), payloadOnRest_reindex, ← Matrix.mul_assoc]
   change (ElementaryReplacement.replacementBranch p TRef C D f *
     (FactoryTailChronology.dataWaitOp p true j K ⊗ₖ (1 : Matrix (Probe I p) (Probe I p) ℂ))) *
     _ = _
   rw [← FactoryTailChronology.waitingBranch_at_input p C D c, hr]
-  rfl
+
+theorem spareBranch_resolve [Nonempty I] (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I) (cut : Cut I) (j : I) (K : DitOp) :
+    ∃ r : LocatedFault p α ha h₀ e,
+      ∀ f : W, spareBranch (R := R) p α ha h₀ e cut j K f = r.branch p f := by
+  obtain ⟨r, h⟩ := spareBranchWithPredicate_resolve (R := R) p α ha h₀ e cut j K
+    (reedSolomon α (2 * d + 1))
+  exact ⟨.finalTail (.swap r), h⟩
 
 /-- The same labelled physical probe source in the inverse complement. -/
 noncomputable def probeWait (q : Bool × I) (K : DitOp) : Matrix Rest Rest ℂ :=
@@ -341,30 +391,56 @@ private theorem onSpare_one :
 
 /-- A second- or third-word idle during the inverse stage. The Boolean
 label is the physical source label used in the paired copy schedule. -/
+noncomputable def probeBranchColumns (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (cut : Cut I) (q : Bool × I) (K : DitOp) :
+    Matrix (WithPreBank R I p) R ℂ :=
+  heldWait p (polynomialFourierWeights p α ha h₀)
+    cut (probeWait p q K) * inverseInput p α ha h₀ e
+
+noncomputable def probeBranchWithPredicate (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (cut : Cut I) (q : Bool × I) (K : DitOp) (D : Set W) (f : W) :
+    Matrix (TailOutput R I p) R ℂ :=
+  elementaryTail p (zeroLabelCode α h₀ d) D f (probeBranchColumns p α ha h₀ e cut q K)
+
 noncomputable def probeBranch (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
     {d : ℕ} (e : Fin d ↪ I) (cut : Cut I) (q : Bool × I) (K : DitOp) (f : W) :
     Matrix (TailOutput R I p) R ℂ :=
   afterTail p α h₀ d f (heldWait p (polynomialFourierWeights p α ha h₀)
     cut (probeWait p q K) * inverseInput p α ha h₀ e)
 
+theorem probeBranch_eq_withPredicate (α : W) (ha : Function.Injective α) (h₀ : ∀ i, α i ≠ 0)
+    {d : ℕ} (e : Fin d ↪ I) (cut : Cut I) (q : Bool × I) (K : DitOp) (f : W) :
+    probeBranch (R := R) p α ha h₀ e cut q K f =
+      probeBranchWithPredicate p α ha h₀ e cut q K (reedSolomon α (2 * d + 1)) f := rfl
+
 /-- Both probe source wires still feed the paired predicate. Charge
 the fault at a real downstream copy SUM with the proper source
 coordinate and with both dirty output words retained. -/
+theorem probeBranchWithPredicate_resolve [Nonempty I] (α : W) (ha : Function.Injective α)
+    (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
+    (cut : Cut I) (q : Bool × I) (K : DitOp) (D : Set W) :
+    ∃ r : FinalFactoryFault.CopyCut (I := I) p,
+      ∀ f : W, probeBranchWithPredicate (R := R) p α ha h₀ e cut q K D f =
+        FinalFactoryFault.copyBranch p (zeroLabelCode α h₀ d) D r f *
+          (nativeBeforeTail p R α ha h₀ e 0).submatrix (tailLayout p).symm id := by
+  let C : Set W := zeroLabelCode α h₀ d
+  obtain ⟨r, hr⟩ := FinalFactoryFault.copyBranch_input_source (R := TRef) p C D q K
+  refine ⟨r, ?_⟩
+  intro f
+  rw [probeBranchWithPredicate, probeBranchColumns, heldWait_push, Matrix.mul_assoc,
+    undoInput, elementaryTail, probeWait,
+    ← Matrix.submatrix_mul_equiv _ _ (tailLayout p).symm (tailLayout p).symm
+      (id : R → R), payloadOnRest_reindex, onSpare_one, ← Matrix.mul_assoc]
+  rw [hr]
+
 theorem probeBranch_resolve [Nonempty I] (α : W) (ha : Function.Injective α)
     (h₀ : ∀ i, α i ≠ 0) {d : ℕ} (e : Fin d ↪ I)
     (cut : Cut I) (q : Bool × I) (K : DitOp) :
     ∃ r : LocatedFault p α ha h₀ e,
       ∀ f : W, probeBranch (R := R) p α ha h₀ e cut q K f = r.branch p f := by
-  let C : Set W := zeroLabelCode α h₀ d
-  let D : Set W := reedSolomon α (2 * d + 1)
-  obtain ⟨r, hr⟩ := FinalFactoryFault.copyBranch_input_source (R := TRef) p C D q K
-  refine ⟨.finalCopy r, ?_⟩
-  intro f
-  rw [probeBranch, heldWait_push, Matrix.mul_assoc, undoInput, afterTail, probeWait,
-    ← Matrix.submatrix_mul_equiv _ _ (tailLayout p).symm (tailLayout p).symm
-      (id : R → R), payloadOnRest_reindex, onSpare_one, ← Matrix.mul_assoc]
-  rw [ElementaryReplacement.publishedBranch, hr]
-  rfl
+  obtain ⟨r, h⟩ := probeBranchWithPredicate_resolve (R := R) p α ha h₀ e cut q K
+    (reedSolomon α (2 * d + 1))
+  exact ⟨.finalCopy r, h⟩
 
 /-- All declared idle wires of the allocated inverse stage. The
 first word admits waits outside the active gate's site. The other

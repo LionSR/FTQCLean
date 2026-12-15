@@ -130,7 +130,8 @@ theorem Tick.operation_occurrence (t : Tick p α ha h₀ e) :
   | inverse j => exact FactoryWireCoverage.inverseOccurrence_operation p α ha h₀ e j
   | selection j => exact FactorySelectionCoverage.selection_operation p α ha h₀ e j
 
-private noncomputable def inResource (_b : BlockTick) (l : NativePreparationLocation p α ha h₀ e)
+/-- Attach a replacement to the named block of the physical resource schedule. -/
+noncomputable def inResource (_b : BlockTick) (l : NativePreparationLocation p α ha h₀ e)
     (_K : Matrix (l.Local p) (l.Local p) ℂ) : LocatedFault p α ha h₀ e :=
   match FactoryInitialization.blockResource (coordinates (Fin 5))[_b.val] with
   | .inl x => .sourcePreparation x l _K

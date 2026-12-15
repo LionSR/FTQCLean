@@ -59,7 +59,7 @@ noncomputable def branchSlice (A : W → Matrix Work R ℂ) (ψ : R → ℂ)
     (selectedOutputRow p t.reference t.other t.probes t.bank t.scratch x)
 
 omit [Fintype R] [DecidableEq R] in
-private theorem outputSlice_eq (φ : Work → ℂ) (t : FactoryOutputRecord R I p) :
+theorem outputSlice_eq (φ : Work → ℂ) (t : FactoryOutputRecord R I p) :
     outputSlice p φ ((PairedReplacement.flags p t.bank, t.other), t.scratch)
         ((t.reference, t.probes), (PairedReplacement.splitFlags p t.bank).1) =
       fun x => φ (selectedOutputRow p t.reference t.other t.probes t.bank t.scratch x) := by
@@ -236,6 +236,26 @@ private theorem workOp_slice_support (S : W → ℂ) (φ : Work → ℂ)
           mul_assoc]
     rw [he]
     exact SelectedSupport.clean p S coeff
+
+/-- A local swap-grid operation followed by the actual report projector
+preserves the selected error bound when the unmeasured input factors. -/
+theorem projectedGrid_support (S : W → ℂ) (B : Matrix Work R ℂ) (ψ : R → ℂ)
+    (hclean : ∀ t, ∃ a : ℂ, branchSlice p (fun _ => B) ψ t = a • S)
+    (z : Site) (K : DitOp) (t : FactoryOutputRecord R I p) :
+    SelectedSupport p S (branchSlice p (fun f => projectReport p f *
+      (workOp p (ManyBody.placeAt z K) * B)) ψ t) := by
+  have hB (v : Residue) (s : Rest) : ∃ a : ℂ, outputSlice p (B *ᵥ ψ) v s = a • S :=
+    hclean ⟨v.1.1, s.1.1, v.1.2, s.1.2, (PairedReplacement.splitFlags p).symm (s.2, v.1.1), v.2⟩
+  have h := workOp_slice_support p S _ hB z K
+    ((PairedReplacement.flags p t.bank, t.other), t.scratch)
+    ((t.reference, t.probes), (PairedReplacement.splitFlags p t.bank).1)
+  rw [outputSlice_eq] at h
+  unfold branchSlice
+  simp only [← Matrix.mulVec_mulVec, projectReport, Matrix.mulVec_diagonal]
+  by_cases ht : PairedReplacement.flags p t.bank = t.report
+  · simpa only [selectedOutputRow, ht, ite_true, one_mul] using h
+  · simpa only [selectedOutputRow, ht, ite_false, zero_mul] using
+      (show SelectedSupport p S (fun _ => 0) from SelectedSupport.zero p S)
 
 /-- Support of a terminal operator on the physical swap grid. This
 includes a selected-data identity replacement and retained spare or
