@@ -416,7 +416,14 @@ form, Lemma 15.7). For Pauli instruments `g` on `Φ` and `g'` on `Φ'` at the le
 whose level-`0` bad sets lie in the input waits of the raw magic states, the decoded Gram form
 of their runs is one constant `j` times the decoded Gram form at the level `n` of the runs with
 the reduced Pauli instruments `QHam.redP` on the bad sets `QHam.jbadW`, for all inputs `ψ`, `φ`
-and every logical record `κ`. -/
+and every logical record `κ`.
+
+**Parked (false as stated):** a measurement-record flip bit on a leaf error correction changes the
+right side but not the left, and at level `n ≥ 1` `redP` drops the simulated record flips.
+Correcting `pinstF` and `redP` does not suffice: the corrected statement depends on the gauge
+choice of `CFrame.simG` at bad measurement locations. Closing it needs an amplitude-level
+Lemma 14.5 through bad Steane exRecs, estimated at 2.7k-5.5k lines. The word version of
+Theorem 15.5 is proved in the wrong-outcome form `QHam.exists_threshold_word_hamiltonian`. -/
 theorem exists_gram_redW (κ' : (compW A M F).C.L → Bool) (n : ℕ)
     {Φ Φ' : Finset (jlevelW (compMagic A M F) (n + 1)).B.L}
     (hΦ : jbadToW (compMagic A M F) (n + 1) Φ ⊆ leafW A M F)
