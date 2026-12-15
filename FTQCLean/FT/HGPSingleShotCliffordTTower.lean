@@ -191,6 +191,7 @@ theorem Guarantee.of_le {Pr : CSSProtocol H B Nt Ni} {space : ℝ} {C : ℕ} {C'
   card_loc_le := h.card_loc_le
   failBound p hp' := h.failBound p (hp'.trans hp)
   towerBound p hp' := h.towerBound p (hp'.trans hp)
+  space_le := h.space_le
 
 /-- **The clock of a menu**: the clock of the protocol (`SingleShotSpace.clockTimeline`) with the
 towers of the menu, tower `t` from `menuTowerStart t` on. -/
@@ -230,6 +231,36 @@ structure MenuGuarantee (alt : Fin Nt → PairPrep H) (Zs : Fin (Nt + Ni) → Pa
   death_tower_lt : ∀ t q, (Pr.menuTimeline alt Zs).death (Sum.inr (Sum.inr ⟨t, q⟩)) <
     ((menuStep Nt Ni t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2))
 
+/-- **Every tower of the menu with slot towers of encoded `T` pairs fits the tower budget**: with
+the level `towerLevel βt W` and the tower budget `towerBudget eT |Qb| βt W` of `Pr`, `eT ≥ 13`,
+and every tower `ZT q` within the budget, every tower of the menu with the slot towers
+`tSlotPT ZT tq` has at most `towerLen` qubits plus locations: it is a Steane tower of a pair
+ancilla (`SingleShotSpace.card_lev_le_towerBudget`) or a tower `ZT q`. -/
+theorem card_menuTowers_tSlotPT_le (alt : Fin Nt → PairPrep H)
+    (ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι))
+    (tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))) {βt eT W : ℕ}
+    (hlev : Pr.level = towerLevel βt W)
+    (hlen : Pr.towerLen = towerBudget eT (Fintype.card (Qb κ ι)) βt W) (heT : 13 ≤ eT)
+    (hZT : ∀ q, Fintype.card (ZT q).out.circ.Q + Fintype.card (ZT q).out.circ.Loc ≤
+      towerBudget eT (Fintype.card (Qb κ ι)) βt W) (t : Fin (Nt + Ni + Nt)) :
+    Fintype.card (Pr.menuTowers alt (Pr.tSlotPT ZT tq) t).Q +
+      Fintype.card (Pr.menuTowers alt (Pr.tSlotPT ZT tq) t).Loc ≤ Pr.towerLen := by
+  have hst : ∀ {Y : OutCirc Unit (Qb κ ι ⊕ Qb κ ι)}, Y.IsTowerPrep →
+      Fintype.card (Steane.steaneUnenc.lev Y (towerLevel βt W)).circ.Q +
+        Fintype.card (Steane.steaneUnenc.lev Y (towerLevel βt W)).circ.Loc ≤ Pr.towerLen :=
+    fun hY => hlen ▸ card_lev_le_towerBudget hY βt W heT
+  induction t using Fin.addCases with
+  | left c =>
+    simp only [menuTowers, towerCircs, menuPT_castAdd, tSlotPT]
+    cases tq c with
+    | none =>
+      rw [Option.elim_none, slotPT, hlev]
+      exact hst (Pr.prep c).isTowerPrep
+    | some q => exact hlen ▸ hZT q
+  | right k =>
+    simp only [menuTowers, towerCircs, menuPT_natAdd, hlev]
+    exact hst (alt k).isTowerPrep
+
 /-- **The resource bounds of the menu with slot towers of encoded `T` pairs** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1, lines 150–152, Section 7, eq. (39), and lines 597 and 655 of the
 source). Let the level of `Pr` be `towerLevel βt W` and its tower budget
@@ -266,24 +297,7 @@ theorem menuGuarantee_tSlotPT (alt : Fin Nt → PairPrep H)
   have hLc : Pr.towerLen ≤ c₀ * X := by
     rw [hlen]
     exact towerBudget_le (by omega) hN
-  have hst : ∀ {Y : OutCirc Unit (Qb κ ι ⊕ Qb κ ι)}, Y.IsTowerPrep →
-      Fintype.card (Steane.steaneUnenc.lev Y (towerLevel βt W)).circ.Q +
-        Fintype.card (Steane.steaneUnenc.lev Y (towerLevel βt W)).circ.Loc ≤ Pr.towerLen :=
-    fun hY => hlen ▸ card_lev_le_towerBudget hY βt W heT
-  have htw : ∀ t, Fintype.card (Pr.menuTowers alt (Pr.tSlotPT ZT tq) t).Q +
-      Fintype.card (Pr.menuTowers alt (Pr.tSlotPT ZT tq) t).Loc ≤ Pr.towerLen := by
-    intro t
-    induction t using Fin.addCases with
-    | left c =>
-      simp only [menuTowers, towerCircs, menuPT_castAdd, tSlotPT]
-      cases tq c with
-      | none =>
-        rw [Option.elim_none, slotPT, hlev]
-        exact hst (Pr.prep c).isTowerPrep
-      | some q => exact hlen ▸ hZT q
-    | right k =>
-      simp only [menuTowers, towerCircs, menuPT_natAdd, hlev]
-      exact hst (alt k).isTowerPrep
+  have htw := Pr.card_menuTowers_tSlotPT_le alt ZT tq hlev hlen heT hZT
   have hc : Pr.towerLen ≤ C₁ * X := hLc.trans (Nat.mul_le_mul_right _ hC₁)
   have hL0 : 0 < Pr.towerLen := by
     rw [hlen, towerBudget]

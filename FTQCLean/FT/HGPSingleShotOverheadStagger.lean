@@ -21,6 +21,8 @@ such that, below the positive threshold `p_comp(D, 2, 2, s S₀, s', K')`, every
 of logical qubits fits in `B` blocks of a member of the family with
 
 * `W ≤ B k_m`;
+* the data qubits and the syndrome ancillas of the largest slot of blocks number at most
+  `η / R · W`;
 * the protocol's timeline, with data qubits always alive, the syndrome ancillas of block `i`
   alive only in slot `i mod s` of each round (`SingleShotSpace.protocolTimeline`), and any tower
   pieces with pairwise disjoint windows, has width at most `η / R · W + max_k |P k|`;
@@ -96,6 +98,8 @@ and a target `ε > 0`. Then there are `K₀` and `W₀` such that every `W ≥ W
 `B` blocks of a member `hgp (H m) (H m)` with
 
 * `W ≤ B k_m`, and at most `K₀ (⌊log₂ W⌋ + 1)²` data qubits per block;
+* the `B N` data qubits and the syndrome ancillas of both types of the largest slot of blocks
+  number at most `η / R · W` (eq. (totalqubits), line 627 of the source);
 * for any horizon, any number `T` of rounds and any tower pieces `P k` with timelines inside
   pairwise disjoint windows, the protocol's timeline (data qubits always alive, the syndrome
   ancillas of both types of block `i` alive only in slot `i mod s` of each round) has width at
@@ -110,6 +114,9 @@ theorem staggered_overhead (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη :
       ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
+        ((B * Fintype.card (Qb (κ m) (ι m)) +
+            (univ.sup fun σ => #(univ.filter fun i => modSlot hs B i = σ)) *
+              Fintype.card ((κ m × ι m) ⊕ (ι m × κ m)) : ℕ) : ℝ) ≤ η / R * W ∧
         (∀ (Dh T D' : ℕ) {ιT : Type} [Fintype ιT] {P : ιT → Type} [∀ k, Fintype (P k)]
           (τT : ∀ k, Timeline (P k)) {a b : ιT → ℕ},
           (∀ k q, a k ≤ (τT k).birth q ∧ (τT k).death q ≤ b k) →
@@ -137,9 +144,6 @@ theorem staggered_overhead (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη :
     (by positivity))
   refine ⟨K₀, max W₀ W₁, fun W hW' => ?_⟩
   obtain ⟨m, B, hk, hdata, -, hblock, hfail⟩ := hW W (le_of_max_le_left hW')
-  refine ⟨m, B, hk, hblock, fun Dh T D' ιT _ P _ τT a b hwin hdisj => ?_, hfail⟩
-  have hwidth := hgp_width_protocolTimeline_le (κ := κ m) (ι := ι m) (B := B) (D := Dh) (T := T) hS₀
-    (Nat.succ_pos ⌈4 / θ⌉₊) τT hwin hdisj D'
   set N := Fintype.card (Qb (κ m) (ι m))
   set q := (B + s - 1) / s
   -- The counts in `ℕ`.
@@ -170,12 +174,23 @@ theorem staggered_overhead (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη :
     rw [div_mul_eq_mul_div, le_div_iff₀ hR] at hdata
     linarith
   have hmain := stagger_arith hR F.rate_le_one hθ hs0 (Nat.cast_nonneg W) hX hYr hNW hθs
+  rw [hθdef, add_sub_cancel] at hmain
+  -- The data qubits and the ancillas of the largest slot.
+  have hanc : B * N + (univ.sup fun σ => #(univ.filter fun i =>
+      modSlot (Nat.succ_pos ⌈4 / θ⌉₊) B i = σ)) * Fintype.card ((κ m × ι m) ⊕ (ι m × κ m)) ≤
+      B * N + q * (Fintype.card (κ m × ι m) + Fintype.card (ι m × κ m)) := by
+    rw [Fintype.card_sum]
+    gcongr
+    exact Finset.sup_le fun σ _ => card_filter_modSlot_le _ B σ
+  refine ⟨m, B, hk, hblock, (Nat.cast_le.2 hanc).trans (by rw [Nat.cast_add]; exact hmain),
+    fun Dh T D' ιT _ P _ τT a b hwin hdisj => ?_, hfail⟩
+  have hwidth := hgp_width_protocolTimeline_le (κ := κ m) (ι := ι m) (B := B) (D := Dh) (T := T) hS₀
+    (Nat.succ_pos ⌈4 / θ⌉₊) τT hwin hdisj D'
   have hwidth' : (((protocolTimeline (Fin B × Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) Dh T
       S₀ s (modSlot (Nat.succ_pos ⌈4 / θ⌉₊) B) τT).width D' : ℕ) : ℝ) ≤
       ((B * N : ℕ) : ℝ) + ((q * (Fintype.card (κ m × ι m) + Fintype.card (ι m × κ m)) : ℕ) : ℝ) +
         ((univ.sup fun k => Fintype.card (P k) : ℕ) : ℝ) := by
     exact_mod_cast hwidth
-  rw [hθdef, add_sub_cancel] at hmain
   linarith
 
 end SingleShotCSSFamily

@@ -726,8 +726,10 @@ theorem towerBound_of_le {sc K' : ℕ} {p q ε : ℝ} (h : Pr.TowerBound sc K' q
 
 /-- **The guarantees of a protocol**: width at most `space` at every time step, the clock serves
 the counted locations, every qubit is dead by the horizon, the horizon is at most
-`(Ni + Nt + 1) C`, there are at most `(Ni + Nt + 1) C'` counted locations, and the failure bound
-with perfect initial blocks and the tower bound hold at every rate at most `pT`. -/
+`(Ni + Nt + 1) C`, there are at most `(Ni + Nt + 1) C'` counted locations, the failure bound
+with perfect initial blocks and the tower bound hold at every rate at most `pT`, and the data
+qubits, the syndrome ancillas of the largest slot of blocks and one tower window of `towerLen`
+qubits fit in `space`. -/
 structure Guarantee (space : ℝ) (C : ℕ) (C' : ℝ) (sc K' : ℕ) (pT ε : ℝ) : Prop where
   width_le : ∀ D', (Pr.timeline.width D' : ℝ) ≤ space
   serves : Pr.timeline.Serves Pr.layout
@@ -736,6 +738,12 @@ structure Guarantee (space : ℝ) (C : ℕ) (C' : ℝ) (sc K' : ℕ) (pT ε : �
   card_loc_le : (Fintype.card Pr.Loc : ℝ) ≤ (Ni + Nt + 1) * C'
   failBound : ∀ p, p ≤ pT → Pr.FailBound sc K' p ε
   towerBound : ∀ p, p ≤ pT → Pr.TowerBound sc K' p ε
+  /-- The data qubits, the syndrome ancillas of the largest slot of blocks and one tower window
+  of `towerLen` qubits fit in `space` (Gottesman `arXiv:1310.2984v3`, Theorem 1, line 150, "uses
+  at most `η k / R` physical qubits", and eq. (totalqubits), line 627 of the source). -/
+  space_le : ((B * Fintype.card (Qb κ ι) +
+      (univ.sup fun σ => #(univ.filter fun i => modSlot Pr.s_pos B i = σ)) *
+        Fintype.card ((κ × ι) ⊕ (ι × κ)) + Pr.towerLen : ℕ) : ℝ) ≤ space
 
 end CSSProtocol
 
@@ -819,7 +827,9 @@ the protocol `F.protocolIn s hs S₀ βt eT W m B Nt Ni tele link hlink Γ hΓS 
 satisfies:
 
 * at every time step at most `η / R · W` qubits are alive, the towers of the initial pairs and
-  the initial blocks waiting in the engine included;
+  the initial blocks waiting in the engine included, and the data qubits, the syndrome ancillas
+  of the largest slot of blocks and one tower window of `towerLen` qubits number at most
+  `η / R · W` (`Guarantee.space_le`);
 * its clock serves its counted locations (each acts on a qubit alive at its time step, two at
   one time step act on different qubits), and every qubit is dead by the horizon;
 * the horizon is at most `(Ni + Nt + 1) C (⌊log₂ W⌋ + 1) ^ eT` time steps;
@@ -862,7 +872,7 @@ theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : �
   refine ⟨2 * budgetConst eT K₀ βt + 4 * (s * S₀ + 2),
     ((8 * budgetConst eT K₀ βt + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) + budgetConst eT K₀ βt, K₀,
     W₀, fun W hW' => ?_⟩
-  obtain ⟨m, B, hk, hN, hBN, hPW, -, hrun, hbound⟩ := hW W hW'
+  obtain ⟨m, B, hk, hN, hBN, hspace, hPW, -, hrun, hbound⟩ := hW W hW'
   refine ⟨m, B, hk, hN, hBN, fun Nt Ni hNi tele link hlink Γ hΓS hΓ0 prep i₁ i₂ hSp => ?_⟩
   set N := Fintype.card (Qb (κ m) (ι m)) with hNdef
   set L := towerBudget eT N βt W with hLdef
@@ -888,7 +898,7 @@ theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : �
   refine ⟨fun D' => ?_, clockLayout_serves (modSlot hs B) Pr.towerStart Pr.tower hLoc
     (pairwise_towerWindow hPt hLP),
     fun x => death_clockTimeline_le (modSlot hs B) Pr.towerStart Pr.tower
-      (towerWindow_le_horizon hLP) x, ?_, ?_, fun p hp => ?_, fun p hp => ?_⟩
+      (towerWindow_le_horizon hLP) x, ?_, ?_, fun p hp => ?_, fun p hp => ?_, hspace⟩
   · -- the width
     have hx0 : (0 : ℝ) ≤ η / R * W := le_trans (Nat.cast_nonneg _) hBN
     have h : Pr.timeline.width D' ≤ ⌊η / R * W⌋₊ := by

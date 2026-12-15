@@ -55,6 +55,7 @@ theorem Guarantee.mono {space space' : ℝ} {C C₁ : ℕ} {C' C₁' : ℝ} {sc 
   card_loc_le := h.card_loc_le.trans (mul_le_mul_of_nonneg_left hC' (by positivity))
   failBound := h.failBound
   towerBound := h.towerBound
+  space_le := h.space_le.trans hs
 
 /-- Guarantees with bounds `C (⌊log₂ W⌋ + 1) ^ e` on the horizon constant and
 `C' W (⌊log₂ W⌋ + 1) ^ e` on the location constant give the same guarantees in `k` with the

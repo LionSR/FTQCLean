@@ -385,6 +385,8 @@ blocks moreover satisfy, with `N` the block size, `L = towerBudget e N βt W` th
 `P = telePeriod (2 L) (s S₀)` the period, long enough for two towers of `L` locations:
 
 * `B N ≤ η / R · W`: the data qubits fit in the space bound;
+* the data qubits, the syndrome ancillas of the largest slot of blocks and `L` qubits of one tower
+  window fit in the space bound `η / R · W` (eq. (totalqubits), line 627 of the source);
 * `P ≤ W`, so a chain of `Nt ≤ W ^ βt` steps of period `P` has at most `W ^ (βt + 1)` rounds;
 * time per logical gate: a protocol step has
   `P s S₀ ≤ (2 budgetConst e K₀ βt + 4 s S₀) (⌊log₂ W⌋ + 1) ^ e` time steps;
@@ -419,6 +421,10 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
+        ((B * Fintype.card (Qb (κ m) (ι m)) +
+            (univ.sup fun σ => #(univ.filter fun i => modSlot hs B i = σ)) *
+              Fintype.card ((κ m × ι m) ⊕ (ι m × κ m)) +
+            towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W : ℕ) : ℝ) ≤ η / R * W ∧
         telePeriod (2 * towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) ≤ W ∧
         telePeriod (2 * towerBudget e (Fintype.card (Qb (κ m) (ι m))) βt W) (s * S₀) * (s * S₀) ≤
           (2 * budgetConst e K₀ βt + 4 * s * S₀) * (Nat.log 2 W + 1) ^ e ∧
@@ -460,11 +466,16 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
   obtain ⟨K₀, W₀, hW⟩ := hmain βt S₀ sc K' hS₀ hsc hp0 hp hA hε
   obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
     (eventually_mul_log_pow_le (budgetConst e K₀ βt) e (δ := 1 / 4) (by norm_num))
-  refine ⟨K₀, max W₀ (max W₁ 8), fun W hW' => ?_⟩
-  have hW0 : W₀ ≤ W := le_trans (le_max_left _ _) hW'
+  have hR := F.rate_pos
+  obtain ⟨W₂, hW₂⟩ := Filter.eventually_atTop.1
+    (eventually_mul_log_pow_le (budgetConst e K₀ βt) e (δ := (η - 1) / (2 * R))
+      (div_pos (by linarith) (by positivity)))
+  refine ⟨K₀, max (max W₀ W₂) (max W₁ 8), fun W hW' => ?_⟩
+  have hW0 : W₀ ≤ W := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hW'
+  have hW2 : W₂ ≤ W := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hW'
   have hW1 : W₁ ≤ W := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hW'
   have hW6 : 8 ≤ W := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hW'
-  obtain ⟨m, B, hk, hN, hwidth, hbound⟩ := hW W hW0
+  obtain ⟨m, B, hk, hN, hspace, hwidth, hbound⟩ := hW W hW0
   set N := Fintype.card (Qb (κ m) (ι m)) with hNdef
   set L := towerBudget e N βt W with hLdef
   set M := s * S₀ with hMdef
@@ -494,7 +505,15 @@ theorem staggered_overhead_tele_css_count (F : SingleShotCSSFamily κ ι D R) {�
   have hLoc : ∀ {Y : OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))}, Y.IsTowerPrep →
       Fintype.card (steaneUnenc.lev Y (towerLevel βt W)).circ.Loc ≤ L := fun hY =>
     (Nat.le_add_left _ _).trans (card_lev_le_towerBudget hY βt W he)
-  refine ⟨m, B, hk, hN, hBN, ?_, ?_, fun Nt Y hY => ⟨?_, fun D' => ?_, fun x => ?_, ?_⟩, hbound⟩
+  -- the data qubits, the ancillas of the largest slot and one tower budget fit in the space bound
+  have hL : (L : ℝ) ≤ (η - 1) / (2 * R) * W := by
+    have h1 : ((c * X : ℕ) : ℝ) = (c : ℝ) * ((Nat.log 2 W : ℝ) + 1) ^ e := by
+      rw [hXdef]
+      push_cast
+      ring
+    exact (Nat.cast_le.2 hLc).trans (h1.trans_le (hW₂ W hW2))
+  refine ⟨m, B, hk, hN, hBN, hspace L hL, ?_, ?_,
+    fun Nt Y hY => ⟨?_, fun D' => ?_, fun x => ?_, ?_⟩, hbound⟩
   · -- `P ≤ W`
     have hL4 : (L : ℝ) ≤ 1 / 4 * W := by
       have h1 : ((c * X : ℕ) : ℝ) = (c : ℝ) * ((Nat.log 2 W : ℝ) + 1) ^ e := by

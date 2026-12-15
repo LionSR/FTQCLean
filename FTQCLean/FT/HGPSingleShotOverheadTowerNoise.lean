@@ -253,6 +253,9 @@ For a `SingleShotCSSFamily` `F` with rate bound `R`, `η > 1` and a placement de
 exponent `βt`. Below the threshold, for every `βt` and every large `W`, there are `m, B` with
 `W ≤ B k_m` and block size `N ≤ K₀ (⌊log₂ W⌋ + 1)²` such that
 
+* the data qubits, the syndrome ancillas of the largest slot of blocks and any further `L` qubits
+  with `L ≤ (η - 1) / (2 R) · W` number at most `η / R · W` (eq. (totalqubits), line 627 of the
+  source);
 * for every family of pair ancillas on two blocks prepared by circuits `X k` fit for a tower
   (`OutCirc.IsTowerPrep`, such as the CSS states `cssState V`) and their Steane unencoding towers
   at level `towerLevel βt W`, placed in pairwise disjoint windows, the protocol timeline has width
@@ -272,6 +275,10 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
       ∃ K₀ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
+        (∀ L : ℕ, (L : ℝ) ≤ (η - 1) / (2 * R) * W →
+          ((B * Fintype.card (Qb (κ m) (ι m)) +
+              (univ.sup fun σ => #(univ.filter fun i => modSlot hs B i = σ)) *
+                Fintype.card ((κ m × ι m) ⊕ (ι m × κ m)) + L : ℕ) : ℝ) ≤ η / R * W) ∧
         (∀ (Dh T D' : ℕ) {ιT : Type} [Fintype ιT]
           (X : ιT → OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))), (∀ k, (X k).IsTowerPrep) →
           ∀ (τT : ∀ k, Timeline (steaneUnenc.lev (X k) (towerLevel βt W)).circ.Q)
@@ -299,9 +306,14 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
   have hW1 : W₁ ≤ W := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hW'
   have hW2 : W₂ ≤ W := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hW'
   have hW3 : 1 ≤ W := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hW'
-  obtain ⟨m, B, hk, hblock, hwidth, hfail⟩ := hW W hW0
-  refine ⟨m, B, hk, hblock, fun Dh T D' ιT _ X hX τT a b hwin hdisj => ?_,
+  obtain ⟨m, B, hk, hblock, hanc, hwidth, hfail⟩ := hW W hW0
+  have he : (1 + η) / 2 / R * W + (η - 1) / (2 * R) * W = η / R * W := by
+    field_simp
+    ring
+  refine ⟨m, B, hk, hblock, fun L hL => ?_, fun Dh T D' ιT _ X hX τT a b hwin hdisj => ?_,
     fun T hT Nt hNt => ?_⟩
+  · rw [Nat.cast_add]
+    linarith
   · have h1 := hwidth Dh T D' τT hwin hdisj
     set N := Fintype.card (Qb (κ m) (ι m))
     have hnat : (univ.sup fun k => Fintype.card (steaneUnenc.lev (X k)
@@ -315,9 +327,6 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
     have hsup : (((univ.sup fun k => Fintype.card (steaneUnenc.lev (X k)
         (towerLevel βt W)).circ.Q) : ℕ) : ℝ) ≤ (η - 1) / (2 * R) * W :=
       (Nat.cast_le.2 hnat).trans (hW₁ W hW1 N hblock)
-    have he : (1 + η) / 2 / R * W + (η - 1) / (2 * R) * W = η / R * W := by
-      field_simp
-      ring
     linarith
   · have hp1 : p ≤ 1 := by
       have h40 := forty_mul_le_of_le_injSteaneThreshold hp

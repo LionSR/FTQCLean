@@ -1110,7 +1110,7 @@ theorem staggered_overhead_tele_frame (F : SingleShotCSSFamily κ ι D R) {η : 
   refine ⟨s, hs, hpos, fun βt S₀ sc K' p A β ε hS₀ hsc hp0 hp hA hε => ?_⟩
   obtain ⟨K₀, W₀, hW⟩ := hmain βt S₀ sc K' hS₀ hsc hp0 hp hA hε
   refine ⟨K₀, W₀, fun W hW' => ?_⟩
-  obtain ⟨m, B, h1, h2, h3, h4⟩ := hW W hW'
+  obtain ⟨m, B, h1, h2, -, h3, h4⟩ := hW W hW'
   exact ⟨m, B, h1, h2, h3, fun T hT Nt hNt =>
     ((h4 T hT Nt (hNt.trans (Nat.le_mul_of_pos_left _ two_pos))).teleFrameDefectBound
       (by omega)).teleFrameBound⟩
