@@ -30,6 +30,32 @@ Sections 17.3.4 (growing a patch) and 17.3.5 (raw magic states).
 -/
 
 open Finset Matrix
+open LatticeSurgery.Seam.Persistent (shift)
+
+namespace CodeGrowth.Code
+
+variable {P : Type} [Fintype P] [DecidableEq P] {QX QZ : Type} [Fintype QX] [DecidableEq QX]
+  [Fintype QZ] (C : Code P QX QZ)
+
+/-- The encoded `|0̄⟩` vanishes at the support of `X̄`. -/
+theorem ket0_xL : C.ket0 C.xL = 0 := by
+  rw [C.apply_eq_of_mem C.ket0_mem C.zph_zL_ket0]
+  have h : C.zL ⬝ᵥ C.xL = 1 := by rw [dotProduct_comm]; exact C.cross
+  exact ite_eq_right fun h' => one_ne_zero (h.symm.trans h'.2)
+
+/-- **The encoded magic state vanishes only for vanishing amplitudes**: its values at `0` and
+at `X̄` are `α` and `β` times the nonzero value of `|0̄⟩` at `0`. -/
+theorem magic_ne_zero {α β : ℂ} (h : (α, β) ≠ (0, 0)) : C.magic α β ≠ 0 := by
+  intro h0
+  have h1 := congrFun h0 0
+  have h2 := congrFun h0 C.xL
+  simp only [magic, Pi.add_apply, Pi.smul_apply, smul_eq_mul, shift_mulVec_apply, zero_add,
+    C.ket0_xL, F2.vec_add_self, Pi.zero_apply, mul_zero, add_zero] at h1 h2
+  rw [(mul_eq_zero.mp h1).resolve_right C.ket0_zero_ne,
+    (mul_eq_zero.mp h2).resolve_right C.ket0_zero_ne] at h
+  exact h rfl
+
+end CodeGrowth.Code
 
 namespace SurfaceComputation
 
@@ -139,18 +165,46 @@ theorem leaf_witnessed (K : ℕ) (α β : ℂ) {p : ℝ} (hp : 0 ≤ p)
       ((leafGrowth K).Bad K (fun _ => (rect 1 1).magic α β) α β) (injWeight 0 p) := by
   sorry
 
--- SKEL unit=g17.src_leaf size=S route=dimension: (rect m m).space = code space, magic spans it
 /-- **Every encoded state of the full patch is a magic vector of the rectangular patch**:
 amplitudes `α`, `β` with `(rect m m).magic α β = patchState m v`. -/
 theorem exists_rect_magic_eq (m : ℕ) (v : F2 → ℂ) :
     ∃ α β : ℂ, (rect m m).magic α β = patchState m v := by
-  sorry
+  set C := rect m m
+  have hli : LinearIndependent ℂ ![C.ket0, shift C.xL *ᵥ C.ket0] := by
+    rw [LinearIndependent.pair_iff]
+    intro s t hst
+    by_contra hne
+    exact C.magic_ne_zero (fun h => hne (Prod.mk.inj h)) hst
+  have hle : Submodule.span ℂ (Set.range ![C.ket0, shift C.xL *ᵥ C.ket0]) ≤
+      (surfaceCode m).toStabCode.codeSpace := by
+    rw [Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    fin_cases i
+    · exact rect_space_le C.ket0_mem
+    · exact rect_space_le (C.shift_xL_mem C.ket0_mem)
+  have heq := Submodule.eq_of_le_of_finrank_le hle (by
+    rw [StabCode.finrank_codeSpace, numLogical_surfaceCode, finrank_span_eq_card hli]
+    simp)
+  have hmem := patchState_mem m v
+  rw [← heq, Matrix.range_cons_cons_empty] at hmem
+  obtain ⟨α, β, h⟩ := Submodule.mem_span_pair.mp hmem
+  exact ⟨α, β, h⟩
 
--- SKEL unit=g17.src_leaf size=S route=patchState of a unit vector is nonzero
 /-- The amplitudes encoding a unit vector are not both zero. -/
 theorem rect_magic_ne_zero {m : ℕ} {v : F2 → ℂ} (hv : vecNormSq v = 1) {α β : ℂ}
     (h : (rect m m).magic α β = patchState m v) : (α, β) ≠ (0, 0) := by
-  sorry
+  intro hαβ
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj hαβ
+  have h0 : patchState m v = 0 := by
+    rw [← h]
+    simp [Code.magic]
+  have hv0 : v = 0 := by
+    funext a
+    have := congrArg (fun ψ => star ((surfaceLogicalBlock m).ket a) ⬝ᵥ ψ) h0
+    simpa [patchState, dotProduct_sum, dotProduct_smul,
+      (surfaceLogicalBlock m).star_ket_dotProduct] using this
+  rw [hv0, vecNormSq_zero] at hv
+  exact zero_ne_one hv
 
 /-- **The leaf source**: the grown raw state, normalized, as a source of `patchState (K + 1) v`
 when the raw amplitudes `α`, `β` encode `v` on the full patch. It fails when the grown state is
