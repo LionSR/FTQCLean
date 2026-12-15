@@ -5,6 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotTowerLaw
 import FTQCLean.FT.HGPSingleShotTeleportDefect
+import FTQCLean.FT.Tower.CSSInputAdaptiveFault
+import FTQCLean.FT.Tower.PhysTimeRank
 
 /-!
 # The engine on arbitrary pair states, sample by sample
@@ -28,7 +30,10 @@ read-out of the failure of the pair relation of its ancilla pair
 state and the coefficients of the pair states live on points with halves of zero syndrome,
 the shift `r + R` is absorbed by the coefficients, and the Born law on the good sample is the
 signed pushforward `CSSInput.ppPush` of the coefficients of the pair states along that logical
-read-out.
+read-out. This holds for cell faults chosen on the record by a causal strategy
+(`Spec.CausalStrat`): the fault at a counted location is a function of the outcomes of the engine
+in strictly earlier rounds, and not of the outcomes of the same or later rounds nor of the
+quantum state; the sample must then be good for the cell faults chosen on every record.
 
 ## Main definitions
 
@@ -38,11 +43,18 @@ read-out.
   errors of the pairs.
 * `SingleShotBlocks.Phys.Spec.pairFrameOut`: the carried frame of the errors of the pairs on the
   output block of a gate right after the gate.
+* `ConstantOverheadJointNoise.JointSampleOf.withChoice`: a sample with another choice of the
+  adversary at the circuit locations.
+* `SingleShotBlocks.Phys.Spec.CausalStrat`, `SingleShotBlocks.Phys.Spec.Strategy`,
+  `SingleShotBlocks.Phys.Spec.constStrat`: the causal strategies of the cell faults, and the
+  strategy of fixed cell faults.
+* `SingleShotBlocks.Phys.Spec.stratLawI`: the Born law of the engine under a causal strategy.
 
 ## Main statements
 
-* `CSSInput.bornLawI_outExt_eq_ppPush`: a Born law on a state whose read-out is constant on the
-  runs from every point of its support is the signed pushforward of its coefficients.
+* `CSSInput.sum_causalFault_outExt_eq_ppPush`: the Born law under a causal adaptive Pauli
+  adversary, on a state whose read-out is constant on the runs from every point of its support, is
+  the signed pushforward of its coefficients.
 * `CSSInput.ppPush_conjSigma`, `CSSInput.ppPush_sigmaTensor_shift`: the signed pushforward of a
   Pauli conjugate of a tensor product, and its invariance under the stabilizers of the factors.
 * `SingleShotBlocks.Phys.Spec.ext_grecord_circJ_faultOf`,
@@ -54,14 +66,17 @@ read-out.
 * `SingleShotBlocks.Phys.Spec.frameOut_grecord_circJ_of_good`: on a good sample, the controller's
   frame after a gate at the input point `y` plus the residuals of the towers is the carried frame
   of the errors of the pairs.
-* `SingleShotBlocks.Phys.Spec.bornLawI_circJ_eq_ppPush_of_readout`: on a sample, a Born law of the
-  engine whose read-out at every shifted point is a function of the shifted point is the signed
-  pushforward of the coefficients of the pair states along that function.
-* `SingleShotBlocks.Phys.Spec.bornLawI_circJ_eq_ppPush_of_good`: on a good sample, the Born law of
-  the engine on the pair states conjugated by the residuals is the signed pushforward of the
-  coefficients of the pair states along the shifted logical run.
-* `SingleShotBlocks.Phys.Spec.bornLawI_circJ_ctrlF_eq_ppPush_of_good`: the same with the
-  controller's frames after the gates added to the read-out, pushed along the carried frames.
+* `SingleShotBlocks.Phys.Spec.causalF_circJ_cellFault`: a causal strategy is a causal adaptive
+  Pauli adversary of the engine.
+* `SingleShotBlocks.Phys.Spec.stratLawI_eq_ppPush_of_readout`: on a sample, the Born law of the
+  engine under a causal strategy, whose read-out at every shifted point is a function of the
+  shifted point, is the signed pushforward of the coefficients of the pair states along that
+  function.
+* `SingleShotBlocks.Phys.Spec.stratLawI_eq_ppPush_of_good`: on a sample good for every choice of
+  the strategy, the Born law of the engine on the pair states conjugated by the residuals is the
+  signed pushforward of the coefficients of the pair states along the shifted logical run.
+* `SingleShotBlocks.Phys.Spec.stratLawI_ctrlF_eq_ppPush_of_good`: the same with the controller's
+  frames after the gates added to the read-out, pushed along the carried frames.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and Sections 5–7.
@@ -74,26 +89,38 @@ namespace CSSInput
 
 /-! ### Born laws as signed pushforwards -/
 
-/-- **A Born law with constant read-outs on the support is a signed pushforward**: if every
-qubit outside the image of `out` is prepared before it is used, and from every point `(a, b)`
-with nonzero coefficient of `σ` the read-out of the record is `h a b` for every tape, then the
-Born law of the circuit on `σ ⊗ |0…0⟩⟨0…0|` is the signed pushforward of the coefficients of `σ`
-along `h`. -/
-theorem bornLawI_outExt_eq_ppPush {Out I : Type} [DecidableEq Out] (C : Circuit Out) [Fintype I]
-    [DecidableEq I] (out : I ↪ C.Q) (hP : PrepFirst (Set.range out) C.prog)
-    (σ : Matrix (I → F2) (I → F2) ℂ) (F : C.L → Fault) (h : (I → Bool) → (I → Bool) → Out)
-    (hh : ∀ a b, ppCoef σ a b ≠ 0 → ∀ ω,
-      C.readout (grecord C (Function.extend out a 0) (Function.extend out b 0) F ω) = h a b) :
-    bornLawI C (outExt out σ) F = ppPush σ h := by
-  funext o
-  have e : ∀ r, (if C.readout r = o then recDistI C (outExt out σ) F r else 0) =
-      (∑ a, ∑ b, ppCoef σ a b * ((if C.readout r = o then
-        lawOf (fun ω => grecord C (Function.extend out a 0) (Function.extend out b 0) F ω) r
+/-- **A Born law under a causal Pauli adversary with constant read-outs on the support is a
+signed pushforward**: let the bases `bas r` and the Pauli faults `F r` be chosen causally on the
+record (`CSSInput.CausalF`), and let every qubit outside the image of `out` be prepared before it
+is used. If from every point `(a, b)` with nonzero coefficient of `σ`, every record `r` that the
+run with the tape `ω` and the choices made on `r` produces is read as `h a b`, then the Born law
+of the records read as `o` on `σ ⊗ |0…0⟩⟨0…0|`, each computed with the bases and faults chosen on
+it, is the signed pushforward of the coefficients of `σ` along `h`. Faults and bases that do not
+depend on the record give the Born law `bornLawI`. -/
+theorem sum_causalFault_outExt_eq_ppPush {Out I : Type} [DecidableEq Out] {C : Circuit Out}
+    {bas : (C.L → Bool) → C.L → Bool} {F : (C.L → Bool) → C.L → Fault} {rk : C.L → ℕ}
+    (hc : CausalF C bas F rk) [Fintype I] [DecidableEq I] (out : I ↪ C.Q)
+    (hP : PrepFirst (Set.range out) C.prog) (σ : Matrix (I → F2) (I → F2) ℂ)
+    (h : (I → Bool) → (I → Bool) → Out)
+    (hh : ∀ a b, ppCoef σ a b ≠ 0 → ∀ r ω, grecord (rebase C (bas r)) (Function.extend out a 0)
+      (Function.extend out b 0) (F r) ω = r → C.readout r = h a b) (o : Out) :
+    ∑ r, (if C.readout r = o then recDistI (rebase C (bas r)) (outExt out σ) (F r) r else 0) =
+      ppPush σ h o := by
+  have hlaw : ∀ (r : C.L → Bool) (x z : C.Q → Bool),
+      lawOf (fun ω => grecord (rebase C (bas r)) x z (F r) ω) r =
+        lawOf (fun ω => grs bas F x z ω) r := fun r x z => by
+    unfold lawOf
+    exact congrArg (fun s : Finset (C.L → Bool) => (#s : ℝ) / 2 ^ Fintype.card C.L)
+      (Finset.filter_congr fun ω _ => grec_eq_iff_grs hc x z ω r)
+  have e : ∀ r, (if C.readout r = o then recDistI (rebase C (bas r)) (outExt out σ) (F r) r
+      else 0) = (∑ a, ∑ b, ppCoef σ a b * ((if C.readout r = o then
+        lawOf (fun ω => grs bas F (Function.extend out a 0) (Function.extend out b 0) ω) r
         else 0 : ℝ) : ℂ)).re := by
     intro r
-    rw [recDistI_outExt C out hP]
+    rw [recDistI_outExt (rebase C (bas r)) out hP]
+    simp only [hlaw]
     split_ifs <;> simp
-  unfold bornLawI ppPush
+  unfold ppPush
   rw [Finset.sum_congr rfl fun r _ => e r, ← Complex.re_sum]
   congr 1
   rw [Finset.sum_comm]
@@ -101,10 +128,11 @@ theorem bornLawI_outExt_eq_ppPush {Out I : Type} [DecidableEq Out] (C : Circuit 
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun b _ => ?_
   rw [← Finset.mul_sum, ← Complex.ofReal_sum, sum_ite_lawOf]
-  by_cases hc : ppCoef σ a b = 0
-  · simp [hc]
-  · rw [show (fun ω => C.readout (grecord C (Function.extend out a 0) (Function.extend out b 0)
-        F ω)) = fun _ => h a b from funext (hh a b hc), lawOf_eq_sum_div]
+  by_cases h0 : ppCoef σ a b = 0
+  · simp [h0]
+  · rw [show (fun ω => C.readout (grs bas F (Function.extend out a 0) (Function.extend out b 0)
+        ω)) = fun _ => h a b from funext fun ω =>
+        hh a b h0 _ ω ((grec_eq_iff_grs hc _ _ ω _).2 rfl), lawOf_eq_sum_div]
     split_ifs with hab
     · simp
     · simp
@@ -198,6 +226,16 @@ theorem ofF_bitPairVec_zCoord (x z : (Σ _ : Fin N, Q ⊕ Q) → Bool) :
 end Pairs
 
 end CSSInput
+
+namespace ConstantOverheadJointNoise
+
+/-- **A sample with another choice of the adversary at the circuit locations**: the fault path,
+the tower faults and the ideal records of `ω`, with the choice `x` at the circuit locations. -/
+def JointSampleOf.withChoice {N : ℕ} {Out : Type} {Y : Fin N → Circ Out} {α C C' : Type*}
+    (ω : JointSampleOf Y α C) (x : C') : JointSampleOf Y α C' :=
+  ((ω.1.1, (x, ω.1.2.2)), ω.2)
+
+end ConstantOverheadJointNoise
 
 namespace SingleShotBlocks.Phys.Spec
 
@@ -507,33 +545,104 @@ theorem frameOut_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hg
   rw [pairFrameOut, map_add]
   simp only [Fin.append_left, Fin.append_right, pairTowerAnc_engSample, pairTowerReg_engSample]
 
+/-! ### Cell faults chosen from earlier records -/
+
+/-- **A causal strategy of the cell faults** (Gottesman `arXiv:1310.2984v3`, §2, l.95–125: the
+adversary of the local stochastic fault model, here choosing Pauli faults from the classical
+outcomes already measured): the fault `S r c` at the counted location `c` depends on the record
+`r` of the engine only through the labels of strictly earlier rounds (`Spec.timeRank`). The
+strategy sees neither the outcomes of the round of `c` and of later rounds nor the quantum state.
+-/
+def CausalStrat (S : (E.Lab → Bool) → E.Cells → Fault) : Prop :=
+  ∀ r r' c, (∀ j, E.timeRank j < E.timeRank (Sum.inl c) → r j = r' j) → S r c = S r' c
+
+/-- **The strategies of the adversary at the counted locations**: the causal strategies of the
+cell faults (`Spec.CausalStrat`). A strategy that does not depend on the record is a fixed
+choice of the cell faults (`Spec.constStrat`). -/
+abbrev Strategy : Type :=
+  {S : (E.Lab → Bool) → E.Cells → Fault // E.CausalStrat S}
+
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The Born law of the engine on the pair states, on a sample with a read-out of the shifted
-points, is a signed pushforward** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 5–7).
-Let the error of every tower `c` plus its representative on the region of the tower
-(`towerAnc`, `supportedRep`) stabilize the state `ρ c` of the pair, let the coefficients of every
-`ρ c` live on points with halves of zero syndrome, and let the read-out of the engine run from
-the point `r + y` of the pairs (`r` the residual errors of the towers), for every error `y` of the
-pairs with halves of zero syndrome and every tape, be `Φ` of `r + y + R`, `R` the representatives
-of the residuals. Then the Born law of the engine on the pair states conjugated by the residual
-errors of the towers, with the faults of the cells of the sample, is the signed pushforward of
-the coefficients of the tensor product of the `ρ c` along `Φ`. -/
-theorem bornLawI_circJ_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
+/-- The causal strategies form a finite type. -/
+noncomputable instance instFintypeStrategy : Fintype E.Strategy :=
+  Fintype.ofFinite _
+
+/-- **The strategy of fixed cell faults** `Fe`, which does not read the record. -/
+def constStrat (Fe : E.Cells → Fault) : E.Strategy :=
+  ⟨fun _ => Fe, fun _ _ _ _ => rfl⟩
+
+/-- **The faults of a causal strategy are causal on every label**: at every label `l`, the fault
+pattern of the cell faults `S r` on the faulty counted locations `Ψ` depends on the record `r`
+only through the labels of rounds strictly before that of `l`. -/
+theorem faultOf_cellFault_congr {Ot : Type} {N : ℕ} {Y : Fin N → FTQCLean.Tower.Circ Ot}
+    (Ψ : Finset (JointLoc Y E.Cells)) {S : (E.Lab → Bool) → E.Cells → Fault}
+    (hS : E.CausalStrat S) {r r' : E.Lab → Bool} (l : E.Lab)
+    (h : ∀ j, E.timeRank j < E.timeRank l → r j = r' j) :
+    E.faultOf (E.cellFault Ψ (S r)) 0 l = E.faultOf (E.cellFault Ψ (S r')) 0 l := by
+  rcases l with c | x
+  · simp only [faultOf, cellFault, hS r r' c h]
+  · rcases x with _ | _ | _ | _ <;> rfl
+
+/-- **A causal strategy is a causal adaptive Pauli adversary of the engine** with the pairs as
+inputs (`CSSInput.CausalF`), for the rounds of the labels: the program is ordered by rounds
+(`Spec.pairwise_circProgJ`). -/
+theorem causalF_circJ_cellFault {Out : Type} (rdo : (E.Lab → Bool) → Out) {Ot : Type} {N : ℕ}
+    {Y : Fin N → FTQCLean.Tower.Circ Ot} (Ψ : Finset (JointLoc Y E.Cells))
+    {S : (E.Lab → Bool) → E.Cells → Fault} (hS : E.CausalStrat S) :
+    CausalF (E.circJ rdo) (fun _ => (E.circJ rdo).basis)
+      (fun r l => E.faultOf (E.cellFault Ψ (S (CSSLine.ext r))) 0 l.val)
+      (fun l => E.timeRank l.val) :=
+  ⟨⟨E.pairwise_circProgJ, fun _ _ _ _ => rfl⟩, fun r r' l hr =>
+    E.faultOf_cellFault_congr Ψ hS l.val fun j hj => by
+      unfold CSSLine.ext
+      split_ifs with hlJ
+      · exact hr ⟨j, hlJ⟩ hj
+      · rfl⟩
+
+/-- **The Born law of the engine under a causal strategy of the cell faults** (Gottesman
+`arXiv:1310.2984v3`, §2, l.95–125, and Theorem 1): with the pairs as inputs on `σ`, the
+probability of the read-outs `o` is the total Born probability of the records `r` read as `o`,
+each computed with the faults `S r` chosen on `r` at the faulty counted locations `Ψ`. For the
+strategy `fun _ => Fe` it is, by definition, the Born law `bornLawI` with the cell faults `Fe`. -/
+noncomputable def stratLawI {Out : Type} [DecidableEq Out] (rdo : (E.Lab → Bool) → Out)
+    (σ : Matrix (E.Name → F2) (E.Name → F2) ℂ) {Ot : Type} {N : ℕ}
+    {Y : Fin N → FTQCLean.Tower.Circ Ot} (Ψ : Finset (JointLoc Y E.Cells))
+    (S : (E.Lab → Bool) → E.Cells → Fault) (o : Out) : ℝ :=
+  ∑ r : E.labsJ → Bool, if (E.circJ rdo).readout r = o then
+    recDistI (E.circJ rdo) σ (fun l => E.faultOf (E.cellFault Ψ (S (CSSLine.ext r))) 0 l.val) r
+  else 0
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The Born law of the engine on the pair states under a causal strategy, with a read-out of
+the shifted points, is a signed pushforward** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and
+Sections 5–7; §2, l.95–125). Let the error of every tower `c` plus its representative on the
+region of the tower (`towerAnc`, `supportedRep`) stabilize the state `ρ c` of the pair, let the
+coefficients of every `ρ c` live on points with halves of zero syndrome, let the cell faults be
+chosen by a causal strategy `S` (`Spec.CausalStrat`), and let the read-out of the engine run from
+the point `r + y` of the pairs (`r` the residual errors of the towers) with the cell faults `S rec`
+chosen on any record `rec`, for every error `y` of the pairs with halves of zero syndrome and
+every tape, be `Φ` of `r + y + R`, `R` the representatives of the residuals. Then the Born law of
+the engine on the pair states conjugated by the residual errors of the towers, with the cell
+faults chosen by `S` (`Spec.stratLawI`), is the signed pushforward of the coefficients of the
+tensor product of the `ρ c` along `Φ`. -/
+theorem stratLawI_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
     (rdo : (E.Lab → Bool) → Out)
     {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Qb κ ι ⊕ Qb κ ι)) (n : Fin (Nt + Ni) → ℕ)
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
-    (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
-    (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
+    (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)) {Ch : Type}
+    (ω : JointSampleOf (steaneTowers X n) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
+    (hS : E.CausalStrat S)
     (Φ : (Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) → Out)
-    (hΦ : ∀ y : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2,
+    (hΦ : ∀ (rec : E.Lab → Bool) (y : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2),
       (∀ c, hgpSympCheck H *ᵥ fstBlock (y c) = 0 ∧ hgpSympCheck H *ᵥ sndBlock (y c) = 0) →
       ∀ ωJ, (E.circJ rdo).readout (grecord (E.circJ rdo)
           (Function.extend E.pairIn
             (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (xCoord o)) p.2) 0)
           (Function.extend E.pairIn
             (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (zCoord o)) p.2) 0)
-          (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) ωJ) =
+          (fun l => E.faultOf (E.cellFault ω.1.1 (S rec)) 0 l.val) ωJ) =
         Φ fun c => towerAnc X n ω c + y c +
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c) (pairRegion (towerReg X n ω c)))
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
@@ -542,10 +651,9 @@ theorem bornLawI_circJ_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
     (hsupp : ∀ c x z, ppCoef (ρ c) x z ≠ 0 →
       hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
-    bornLawI (E.circJ rdo)
-        (outExt E.pairIn (conjSigma
-          (E.towerRes (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2) ρ))
-        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) =
+    E.stratLawI rdo (outExt E.pairIn (conjSigma
+        (E.towerRes (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2) ρ))
+        ω.1.1 S =
       ppPush (sigmaTensor ρ) fun x z => Φ (bitPairVec x z) := by
   set r := E.towerRes (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2
   set rep : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2 := fun c =>
@@ -560,14 +668,14 @@ theorem bornLawI_circJ_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
     fun u w => funext fun p => by
       simp only [Pi.add_apply]
       cases u p <;> cases w p <;> rfl
-  have hh : ∀ a b, ppCoef (conjSigma r ρ) a b ≠ 0 → ∀ ωJ,
+  have hh : ∀ a b, ppCoef (conjSigma r ρ) a b ≠ 0 → ∀ (rec : E.Lab → Bool) ωJ,
       (E.circJ rdo).readout
         (grecord (E.circJ rdo) (Function.extend E.pairIn a 0)
           (Function.extend E.pairIn b 0)
-          (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val)
+          (fun l => E.faultOf (E.cellFault ω.1.1 (S rec)) 0 l.val)
           ωJ) =
         Φ fun c => towerAnc X n ω c + bitPairVec (a + rX) (b + rZ) c + rep c := by
-    intro a b hab ωJ
+    intro a b hab rec ωJ
     rw [ppCoef_conjSigma, ppCoef_sigmaTensor] at hab
     have hy : ∀ c, hgpSympCheck H *ᵥ fstBlock (bitPairVec (a + rX)
         (b + rZ) c) = 0 ∧
@@ -577,7 +685,7 @@ theorem bornLawI_circJ_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
     have hab' : ∀ c, towerAnc X n ω c + bitPairVec (a + rX)
         (b + rZ) c = bitPairVec a b c := fun c => by
       rw [hanc c, ← bitPairVec_add, hbool, hbool]
-    have key := hΦ _ hy ωJ
+    have key := hΦ rec _ hy ωJ
     have hx : (fun p : Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι => ofF (fun o =>
         (towerAnc X n ω p.1 + bitPairVec (a + rX) (b + rZ) p.1) (xCoord o)) p.2) = a := by
       simp only [hab']
@@ -588,8 +696,14 @@ theorem bornLawI_circJ_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
       exact ofF_bitPairVec_zCoord a b
     rw [hx, hz] at key
     exact key
-  rw [bornLawI_outExt_eq_ppPush (E.circJ rdo) E.pairIn
-    E.prepFirst_circProgJ _ _ _ hh]
+  have hmain : E.stratLawI rdo (outExt E.pairIn (conjSigma r ρ)) ω.1.1 S =
+      ppPush (conjSigma r ρ) fun a b =>
+        Φ fun c => towerAnc X n ω c + bitPairVec (a + rX) (b + rZ) c + rep c :=
+    funext fun o => sum_causalFault_outExt_eq_ppPush (E.causalF_circJ_cellFault rdo ω.1.1 hS)
+      E.pairIn E.prepFirst_circProgJ _ _ (fun a b hab rr ωJ hrr => by
+        rw [← hrr]
+        exact hh a b hab (CSSLine.ext rr) ωJ) o
+  rw [hmain]
   have hc := ppPush_conjSigma r ρ fun x z =>
     Φ fun c => towerAnc X n ω c + bitPairVec x z c + rep c
   rw [← hrX, ← hrZ] at hc
@@ -606,16 +720,18 @@ theorem bornLawI_circJ_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The Born law of the engine on the pair states, on a good sample, is a signed pushforward**
-(Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 5–7). Let the run of the sample be good
-(`SingleShotCSS.TeleInitGood`), let the error of every tower `c` plus its representative on the
-region of the tower (`towerAnc`, `supportedRep`) stabilize the state `ρ c` of the pair, and let the
-coefficients of every `ρ c` live on points with halves of zero syndrome. Then
-the Born law of the engine on the pair states conjugated by the residual errors of the towers,
-with the faults of the cells of the sample, is the signed pushforward of the coefficients of the
-tensor product of the `ρ c` along the shifted logical run `Spec.pairLogicalOut` of the point,
-each final read-out reduced to the component of the final basis of its block. -/
-theorem bornLawI_circJ_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
+/-- **The Born law of the engine on the pair states under a causal strategy, on a good sample, is
+a signed pushforward** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 5–7; §2,
+l.95–125). Let the cell faults be chosen by a causal strategy `S`, let the run of the sample be
+good (`SingleShotCSS.TeleInitGood`) for the cell faults `S rec` chosen on every record `rec`, let
+the error of every tower `c` plus its representative on the region of the tower (`towerAnc`,
+`supportedRep`) stabilize the state `ρ c` of the pair, and let the coefficients of every `ρ c`
+live on points with halves of zero syndrome. Then the Born law of the engine on the pair states
+conjugated by the residual errors of the towers, with the cell faults chosen by `S`
+(`Spec.stratLawI`), is the signed pushforward of the coefficients of the tensor product of the
+`ρ c` along the shifted logical run `Spec.pairLogicalOut` of the point, each final read-out
+reduced to the component of the final basis of its block. -/
+theorem stratLawI_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
     (hd : E.DataLive) (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
@@ -637,40 +753,43 @@ theorem bornLawI_circJ_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp : ∀ c, ∀ v ∈ Fin.append Sp Sp0 c,
-      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
-    (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
-    (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
-      decS decS₁ Γ E.effXE E.effZE
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0) {Ch : Type}
+    (ω : JointSampleOf (steaneTowers X n) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
+    (hS : E.CausalStrat S)
+    (hgood : ∀ rec, TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
+      (stagger E.slot E.τZ) decS decS₁ Γ E.effXE E.effZE
       (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
-      (E.engSample ω))
+      (E.engSample (ω.withChoice (S rec))))
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
     (hfix : ∀ c, pairSymp.symm (towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c)
       (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) ∈ stateStab (ρ c))
     (hsupp : ∀ c x z, ppCoef (ρ c) x z ≠ 0 →
       hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
-    bornLawI (E.circJ (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin))
+    E.stratLawI (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin)
         (outExt E.pairIn (conjSigma
           (E.towerRes (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2) ρ))
-        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) =
+        ω.1.1 S =
       ppPush (sigmaTensor ρ) fun x z => fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
         (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.val.2) :=
-  E.bornLawI_circJ_eq_ppPush_of_readout (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin) X n Sp Sp0 ω
+  E.stratLawI_eq_ppPush_of_readout (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin) X n Sp Sp0 ω hS
     (fun v m => LogicalCSS.selPair (E.finalBasis m.val.2)
       (E.pairLogicalOut Γ (rdx.prod rdz) lk M v m.val.2))
-    (fun y hy ωJ => E.readout_grecord_circJ_of_good hHX hHZ hd hL hc decS decS₁ Γ hΓS hΓ0 rdx rdz
-      hrd hrdX hrdZ lk hlk M hM fin hfinL X n Sp Sp0 hSp ω hgood y hy ωJ) ρ hfix hsupp
+    (fun rec y hy ωJ => E.readout_grecord_circJ_of_good hHX hHZ hd hL hc decS decS₁ Γ hΓS hΓ0
+      rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL X n Sp Sp0 hSp (ω.withChoice (S rec))
+      (hgood rec) y hy ωJ) ρ hfix hsupp
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The Born law of the controller's frames and final read-outs, on a good sample, is a signed
-pushforward** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 5–7). Under the hypotheses
-of `bornLawI_circJ_eq_ppPush_of_good`, the Born law of the engine read out by the controller's
-frames after the gates and its final read-outs (`Spec.ctrlF`) is the signed pushforward of the
-coefficients of the tensor product of the `ρ c` along the carried frames `Spec.pairFrameOut` and
-the shifted logical run `Spec.pairLogicalOut` of the point, each final read-out reduced to the
-component of the final basis of its block. -/
-theorem bornLawI_circJ_ctrlF_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
+/-- **The Born law of the controller's frames and final read-outs under a causal strategy, on a
+good sample, is a signed pushforward** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections
+5–7; §2, l.95–125). Under the hypotheses of `Spec.stratLawI_eq_ppPush_of_good`, the Born law of
+the engine read out by the controller's frames after the gates and its final read-outs
+(`Spec.ctrlF`), with the cell faults chosen by the causal strategy `S`, is the signed pushforward
+of the coefficients of the tensor product of the `ρ c` along the carried frames
+`Spec.pairFrameOut` and the shifted logical run `Spec.pairLogicalOut` of the point, each final
+read-out reduced to the component of the final basis of its block. -/
+theorem stratLawI_ctrlF_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
     (hd : E.DataLive) (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
@@ -692,35 +811,37 @@ theorem bornLawI_circJ_ctrlF_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp : ∀ c, ∀ v ∈ Fin.append Sp Sp0 c,
-      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
-    (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
-    (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
-      decS decS₁ Γ E.effXE E.effZE
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0) {Ch : Type}
+    (ω : JointSampleOf (steaneTowers X n) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
+    (hS : E.CausalStrat S)
+    (hgood : ∀ rec, TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
+      (stagger E.slot E.τZ) decS decS₁ Γ E.effXE E.effZE
       (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
-      (E.engSample ω))
+      (E.engSample (ω.withChoice (S rec))))
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
     (hfix : ∀ c, pairSymp.symm (towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c)
       (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) ∈ stateStab (ρ c))
     (hsupp : ∀ c x z, ppCoef (ρ c) x z ≠ 0 →
       hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
-    bornLawI (E.circJ (E.ctrlF decS decS₁ Γ (rdx.prod rdz) fin))
+    E.stratLawI (E.ctrlF decS decS₁ Γ (rdx.prod rdz) fin)
         (outExt E.pairIn (conjSigma
           (E.towerRes (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2) ρ))
-        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) =
+        ω.1.1 S =
       ppPush (sigmaTensor ρ) fun x z =>
         (fun k => E.pairFrameOut Γ (rdx.prod rdz) (bitPairVec x z) k,
           fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
             (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.val.2)) :=
-  E.bornLawI_circJ_eq_ppPush_of_readout (E.ctrlF decS decS₁ Γ (rdx.prod rdz) fin) X n Sp Sp0 ω
+  E.stratLawI_eq_ppPush_of_readout (E.ctrlF decS decS₁ Γ (rdx.prod rdz) fin) X n Sp Sp0 ω hS
     (fun v => (fun k => E.pairFrameOut Γ (rdx.prod rdz) v k,
       fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
         (E.pairLogicalOut Γ (rdx.prod rdz) lk M v m.val.2)))
-    (fun y hy ωJ => Prod.ext
+    (fun rec y hy ωJ => Prod.ext
       (funext fun k => E.frameOut_grecord_circJ_of_good hHX hHZ hd hL hc decS decS₁ Γ hΓS
-        (rdx.prod rdz) hrd fin X n Sp Sp0 ω hgood y hy (E.ctrlF decS decS₁ Γ (rdx.prod rdz) fin)
-        ωJ k)
+        (rdx.prod rdz) hrd fin X n Sp Sp0 (ω.withChoice (S rec)) (hgood rec) y hy
+        (E.ctrlF decS decS₁ Γ (rdx.prod rdz) fin) ωJ k)
       (E.readout_grecord_circJ_of_good hHX hHZ hd hL hc decS decS₁ Γ hΓS hΓ0 rdx rdz
-        hrd hrdX hrdZ lk hlk M hM fin hfinL X n Sp Sp0 hSp ω hgood y hy ωJ)) ρ hfix hsupp
+        hrd hrdX hrdZ lk hlk M hM fin hfinL X n Sp Sp0 hSp (ω.withChoice (S rec)) (hgood rec) y
+        hy ωJ)) ρ hfix hsupp
 
 end SingleShotBlocks.Phys.Spec

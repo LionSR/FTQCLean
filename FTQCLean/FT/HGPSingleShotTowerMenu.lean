@@ -202,10 +202,10 @@ fault-set law `w` and the adversary's kernel `κP` on the locations of the menu 
 event of weight at most `δ`, their residual errors are supported in their bad regions modulo the
 stabilizers of the code on both blocks. This is an assumption about the pairs delivered at these
 slots, which are not produced by any formalised circuit; it constrains `w` and `κP` jointly. -/
-def MenuSupply (alt : Fin Nt → PairPrep H) (Mg : Finset (Fin (Nt + Ni)))
+def MenuSupply {C : Type} [Fintype C] (alt : Fin Nt → PairPrep H) (Mg : Finset (Fin (Nt + Ni)))
     (w : Finset (Pr.MenuLoc alt) → ℝ)
     (κP : Finset (Pr.MenuLoc alt) → TowerRec (Pr.menuTowers alt) →
-      (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ)
+      C × TowerChoice (Pr.menuTowers alt) → ℝ)
     (δ : ℝ) : Prop :=
   TowerSupply H (fun t => Steane.steanePT (Pr.menuPrep alt t).X Pr.level)
     (Mg.map (Fin.castAddEmb Nt)) w κP δ
@@ -224,14 +224,17 @@ stabilizer with gate actions `M b` of the read-out, uses the alternate at the ga
 slots `c ∈ Mg`; its pair states are `Pr.menuRho alt Mg (σ b) (use b)`. The branch `sel r` is
 chosen on every record `r`, the rule `χ` on the read-outs of the controllers of the branches
 fixes it (`hχ`), the supply hypothesis `MenuSupply` holds with failure probability at most `δ`,
-where `ε + δ < 1`, and the law with these branches is normalized on every sample (`hnorm`). Then
-the intermediate law `Phys.Spec.physAdaptLawM` with the noise on the towers of the menu and the
-towers `menuPick Ni (use b)` in branch `b` is within `ε + δ` in total variation of the law whose
-probability of the read-outs `o` is the signed
-pushforward of the coefficients of the tensor product of the pair states of the branch `χ o`
-along its carried frames `Phys.Spec.pairFrameOut` and its shifted logical run
-`Phys.Spec.pairLogicalOut`, each final read-out reduced to the component of the final basis of
-its block in that branch; that law is a probability law. This is
+where `ε + δ < 1`, and the law with these branches is normalized on every sample of positive
+weight (`hnorm`). The adversary's kernel `κP` sees the fault path and the ideal records of the
+towers, and chooses the faults of the towers and a causal strategy of the cell faults
+(`Phys.Spec.Strategy`), which sees the outcomes of the engine of strictly earlier rounds and
+neither the outcomes of the same or later rounds nor the quantum state. Then the intermediate
+law `Phys.Spec.physAdaptLawM` with the noise on the towers of the menu and the towers
+`menuPick Ni (use b)` in branch `b` is within `ε + δ` in total variation of the law whose
+probability of the read-outs `o` is the signed pushforward of the coefficients of the tensor
+product of the pair states of the branch `χ o` along its carried frames `Phys.Spec.pairFrameOut`
+and its shifted logical run `Phys.Spec.pairLogicalOut`, each final read-out reduced to the
+component of the final basis of its block in that branch; that law is a probability law. This is
 `tvDist_physAdaptLawM_supplied_le` for the menu `Pr.menuPrep alt`, of `Nt + Ni + Nt` towers with
 at most two at each slot. -/
 theorem tvDist_physAdaptLawM_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
@@ -260,10 +263,11 @@ theorem tvDist_physAdaptLawM_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
     (hσ : ∀ b, ∀ c ∈ Mg, MTower.IsDensity (σ b c))
     (w : Finset (Pr.MenuLoc alt) → ℝ) (hw : IsLocalStochastic w (fun _ => p))
     (κP : Finset (Pr.MenuLoc alt) → TowerRec (Pr.menuTowers alt) →
-      (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ)
+      (Pr.physSpec hs.1 d).Strategy × TowerChoice (Pr.menuTowers alt) → ℝ)
     (hκ0 : ∀ Ψ r x, 0 ≤ κP Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κP Ψ r x = 1)
     (hq : Pr.MenuSupply alt Mg w κP δ)
-    (hnorm : ∀ ω : JointSampleOf (Pr.menuTowers alt) Pr.Cells (Pr.Cells → Fault),
+    (hnorm : ∀ ω : JointSampleOf (Pr.menuTowers alt) Pr.Cells (Pr.physSpec hs.1 d).Strategy,
+      jointWeightRec w κP ω ≠ 0 →
       ∑ o, (Pr.physSpec hs.1 d).adaptLawG ((Pr.physSpec hs.1 d).branchCtrl (ssfDecS H B)
           (ssfDecS₁ H) ((logRead H).prod (logReadZ H)) fin basb Γb) basb sel
         (fun b => outExt (Pr.physSpec hs.1 d).pairIn (conjSigma
@@ -271,8 +275,8 @@ theorem tvDist_physAdaptLawM_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
             (fun t => Steane.steanePT (Pr.menuPrep alt t).X Pr.level) ω.1.1 ω.1.2.2 ω.2
             (menuPick Ni (use b) c))
           (Pr.menuRho alt Mg (σ b) (use b))))
-        (fun _ l => (Pr.physSpec hs.1 d).faultOf ((Pr.physSpec hs.1 d).cellFault
-          ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
+        (fun r l => (Pr.physSpec hs.1 d).faultOf ((Pr.physSpec hs.1 d).cellFault
+          ω.1.1 (ω.1.2.1.val r)) 0 l.val) o = 1) :
     IsProbDist (fun o => ppPush (sigmaTensor (Pr.menuRho alt Mg (σ (χ o)) (use (χ o))))
       (fun x z =>
         (fun k => (Pr.physSpec hs.1 d).pairFrameOut (Γb (χ o)) ((logRead H).prod (logReadZ H))

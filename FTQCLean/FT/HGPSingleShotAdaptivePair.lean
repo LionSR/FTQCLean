@@ -275,17 +275,22 @@ syndrome, and the menu tower `pick h c`, assigned to slot `c`, that prepares the
 The choice is causal: the frame map of gate `k`, the state of its ancilla pair and the tower
 preparing it depend only on the frames after the gates before `k` (`Phys.CausalSteps`), and the
 states and towers of the initial pairs not at all. On every record the history is the one the
-controller reproduces (`Spec.adaptFrames`), and the final bases are those of `E`. Suppose that on
-every sample of positive weight whose induced engine sample, pulled to the towers of every
-history, is in the good event `SingleShotCSS.TeleInitGoodAll`, the error of every menu tower
-`pick h c` plus its representative on its region stabilizes `ρb h c` (`hfix`). Then the
+controller reproduces (`Spec.adaptFrames`), and the final bases are those of `E`. The adversary's
+kernel `κP` sees the fault path and the ideal records of the towers, and chooses the faults of
+the towers and a causal strategy of the cell faults (`Spec.Strategy`), which sees the outcomes of
+the engine of strictly earlier rounds and neither the outcomes of the same or later rounds nor
+the quantum state. Suppose that on every sample of positive weight whose induced engine sample,
+for every choice `Fe` of the cell faults and pulled to the towers of every history, is in the
+good event `SingleShotCSS.TeleInitGoodAll`, the error of every menu tower `pick h c` plus its
+representative on its region stabilizes `ρb h c` (`hfix`). Then the
 intermediate law `Spec.physAdaptLawM` is within `ε` in total variation of the law whose
 probability of the read-outs `o` is the signed pushforward of the coefficients of the tensor
 product of the pair states of the history `o.1` along its carried frames `Spec.pairFrameOut` and
 its shifted logical run `Spec.pairLogicalOut`, each final read-out reduced to the component of
 the final basis of its block; this law is a probability law. The normalization of the law with
 these branches is `Spec.sum_adaptLawG_adaptFrames_conj`: the residual error conjugating the
-ancilla pair of gate `k` is that of the tower `pick h k`, chosen with the state of the pair. -/
+ancilla pair of gate `k` is that of the tower `pick h k`, chosen with the state of the pair, and
+the cell faults are causal (`Spec.faultOf_cellFault_congr`). -/
 theorem tvDist_physAdaptFramesM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
     (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd N FTQCLean.Tower.Steane.pairThreshold 40
       (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) (hε : ε < 1)
@@ -336,17 +341,17 @@ theorem tvDist_physAdaptFramesM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
     (hw : IsLocalStochastic w fun _ => p)
     (κP : Finset (JointLoc (steaneTowers Y fun _ => ℓ) E.Cells) →
       TowerRec (steaneTowers Y fun _ => ℓ) →
-      (E.Cells → Fault) × TowerChoice (steaneTowers Y fun _ => ℓ) → ℝ)
+      E.Strategy × TowerChoice (steaneTowers Y fun _ => ℓ) → ℝ)
     (hκ0 : ∀ Ψ r x, 0 ≤ κP Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κP Ψ r x = 1)
     (h0 : ∀ t, ∀ v : Symp (Y t).circ.Q F2, Symp.x v = 0 →
       pairSymp (Symp.comap (Y t).out ((Y t).circ.frag.outFrame v 0)) ∈ SpY t)
-    (hfix : ∀ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells (E.Cells → Fault),
-      jointWeightRec w κP ω ≠ 0 → (∀ b, TeleInitGoodAll H E.chain E.init_le fin
-        (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
+    (hfix : ∀ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells E.Strategy,
+      jointWeightRec w κP ω ≠ 0 → (∀ (Fe : E.Cells → Fault) b, TeleInitGoodAll H E.chain
+        E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
         (fun c => Steane.steanePT (Y (pick b c)) ℓ)
         (fun k => SpY (pick b (Fin.castAdd Ni k)))
         (fun j => SpY (pick b (Fin.natAdd Nt j))) E.init₁ E.init₂
-        ((E.engSample ω).pull (pick b))) →
+        ((E.engSample (ω.withChoice Fe)).pull (pick b))) →
       ∀ b c, pairSymp.symm (towerAnc Y (fun _ => ℓ) ω (pick b c) +
         supportedRep (SpY (pick b c)) (towerAnc Y (fun _ => ℓ) ω (pick b c))
           (pairRegion (towerReg Y (fun _ => ℓ) ω (pick b c)))) ∈ stateStab (ρb b c)) :
@@ -368,13 +373,13 @@ theorem tvDist_physAdaptFramesM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
     (fun _ => E.finalBasis) Γb hΓS hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL
     (E.isRuleFix_adaptFrames decS decS₁ (rdx.prod rdz) hΓc) Y hY SpY hSpY slot hslot pick hpick
     ρb hρ hsupp w hw κP hκ0 hκ1 ∅ (fun t _ => h0 t)
-    (Finset.sum_eq_zero fun _ hω => by simp at hω).le hfix fun ω =>
+    (Finset.sum_eq_zero fun _ hω => by simp at hω).le hfix fun ω _ =>
       E.sum_adaptLawG_adaptFrames_conj decS decS₁ (rdx.prod rdz) fin hΓc hρ hρc hρ0
         (R := fun b c => E.towerRes (fun c => Steane.steanePT (Y c) ℓ) ω.1.1 ω.1.2.2 ω.2 (pick b c))
         (fun b b' k hk => congrArg (E.towerRes (fun c => Steane.steanePT (Y c) ℓ) ω.1.1 ω.1.2.2 ω.2)
           (hpc b b' k hk))
         (fun b b' j => congrArg (E.towerRes (fun c => Steane.steanePT (Y c) ℓ) ω.1.1 ω.1.2.2 ω.2)
-          (hp0 b b' j)) fun _ _ _ _ => rfl
+          (hp0 b b' j)) fun _ _ l h => E.faultOf_cellFault_congr ω.1.1 ω.1.2.1.property l.val h
   exact ⟨key.1, key.2.trans_eq (add_zero ε)⟩
 
 -- The location spaces are nested sums of products of `Fin` types.
@@ -445,7 +450,7 @@ theorem tvDist_physAdaptFrames_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (hw : IsLocalStochastic w fun _ => p)
     (κP : Finset (JointLoc (steaneTowers X fun _ => ℓ) E.Cells) →
       TowerRec (steaneTowers X fun _ => ℓ) →
-      (E.Cells → Fault) × TowerChoice (steaneTowers X fun _ => ℓ) → ℝ)
+      E.Strategy × TowerChoice (steaneTowers X fun _ => ℓ) → ℝ)
     (hκ0 : ∀ Ψ r x, 0 ≤ κP Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κP Ψ r x = 1)
     (h0 : ∀ k, ∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
       pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
@@ -453,11 +458,11 @@ theorem tvDist_physAdaptFrames_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (h00 : ∀ j, ∀ v : Symp (X (Fin.natAdd Nt j)).circ.Q F2, Symp.x v = 0 →
       pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
         ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j)
-    (hfix : ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
-      jointWeightRec w κP ω ≠ 0 → TeleInitGoodAll H E.chain E.init_le fin (stagger E.slot E.τX)
-        (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
+    (hfix : ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells E.Strategy,
+      jointWeightRec w κP ω ≠ 0 → (∀ Fe : E.Cells → Fault, TeleInitGoodAll H E.chain E.init_le
+        fin (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
           (fun c => Steane.steanePT (X c) ℓ) Sp Sp0 E.init₁ E.init₂
-        (E.engSample ω) → ∀ b c, pairSymp.symm (towerAnc X (fun _ => ℓ) ω c +
+        (E.engSample (ω.withChoice Fe))) → ∀ b c, pairSymp.symm (towerAnc X (fun _ => ℓ) ω c +
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X (fun _ => ℓ) ω c)
             (pairRegion (towerReg X (fun _ => ℓ) ω c))) ∈ stateStab (ρb b c)) :
     IsProbDist (fun o => ppPush (sigmaTensor (ρb o.1)) (fun x z =>
@@ -492,8 +497,8 @@ theorem tvDist_physAdaptFrames_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
       induction c using Fin.addCases with
       | left k => rw [Fin.append_left]; exact h0 k
       | right j => rw [Fin.append_right]; exact h00 j)
-    fun ω hω hg b c => hfix ω hω (by
-      have hb := hg b
+    fun ω hω hg b c => hfix ω hω (fun Fe => by
+      have hb := hg Fe b
       rw [e1, e2, JointSampleOf.pull_refl] at hb
       exact hb) b c
 

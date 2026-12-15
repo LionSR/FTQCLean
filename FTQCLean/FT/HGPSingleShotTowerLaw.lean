@@ -217,8 +217,8 @@ noncomputable def towerRes (Z : Fin N → PairTower Ot Q)
 
 omit [Fintype CX] [Fintype CZ] in
 /-- The cell faults of a sample read on the towers `π c` are those of the sample. -/
-theorem cellFault_pull {M : ℕ} (π : Fin M ↪ Fin N)
-    (ω : JointSampleOf Y E.Cells (E.Cells → Fault)) (Fe : E.Cells → Fault) :
+theorem cellFault_pull {M : ℕ} (π : Fin M ↪ Fin N) {C : Type*}
+    (ω : JointSampleOf Y E.Cells C) (Fe : E.Cells → Fault) :
     E.cellFault (ω.pull π).1.1 Fe = E.cellFault ω.1.1 Fe := by
   funext l
   simp only [cellFault, toLeft_pull]
@@ -226,8 +226,8 @@ theorem cellFault_pull {M : ℕ} (π : Fin M ↪ Fin N)
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- The residual error of tower `c` of a sample read on the towers `π c` is that of tower
 `π c`. -/
-theorem towerRes_pull (Z : Fin N → PairTower Ot Q) {M : ℕ} (π : Fin M ↪ Fin N)
-    (ω : JointSampleOf (towerCircs Z) E.Cells (E.Cells → Fault)) (c : Fin M) :
+theorem towerRes_pull (Z : Fin N → PairTower Ot Q) {M : ℕ} (π : Fin M ↪ Fin N) {C : Type*}
+    (ω : JointSampleOf (towerCircs Z) E.Cells C) (c : Fin M) :
     E.towerRes (fun c => Z (π c)) (ω.pull π).1.1 (ω.pull π).1.2.2 (ω.pull π).2 c =
       E.towerRes Z ω.1.1 ω.1.2.2 ω.2 (π c) := by
   simp only [towerRes]

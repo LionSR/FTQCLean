@@ -16,8 +16,7 @@ ranks, and the Born rule stays normalized.
 The final bases enter the run only through the bases of the final read-outs (`Spec.basis`) and
 through the controller's read-outs; the chain, the codes, the schedule, the labels and the
 program of the engine do not depend on them. The engine built with other final bases is
-therefore the engine of `E` with the final read-outs relabelled (`Spec.bornLawI_circJ_withFinal`,
-a definitional identity once the recursion on the rounds is unfolded).
+therefore the engine of `E` with the final read-outs relabelled.
 
 The final read-outs are listed by block, not by rank, so the Born rule for causally chosen bases
 (`CSSInput.sum_adaptive_recDistI`, which asks for a program sorted by rank) does not apply
@@ -33,8 +32,6 @@ rank without changing the Kraus operators or the records.
   normalized for a program whose final segment consists of measurements of distinct qubits, in
   any order, when only the final locations have positive rank.
 * `SingleShotBlocks.Phys.Spec.withFinal`: the run with other final bases.
-* `SingleShotBlocks.Phys.Spec.bornLawI_circJ_withFinal`: with other final bases the engine with
-  the pairs as inputs is that of `E`, its locations read in the new bases.
 * `SingleShotBlocks.Phys.Spec.sum_adaptive_recDistI_circJ`: for final bases chosen on the record,
   each from the record before the final read-outs and at the final read-outs of the blocks of
   smaller rank, the Born probabilities of the records of the engine sum to `Re tr ρ`.
@@ -358,20 +355,6 @@ theorem circProgJ_final_meas : ∀ x ∈ E.circProgJ, ∀ y ∈ E.circProgJ, E.l
   obtain ⟨rfl, rfl⟩ := hiq
   have hlab : x.1 = y.1 := Subtype.ext (by rw [hl, hl'])
   exact List.inj_on_of_nodup_map (E.circJ fun _ => ()).nodup hx hy hlab
-
--- The engines with other final bases agree with that of `E` once the recursion on the rounds is
--- unfolded.
-set_option smartUnfolding false in
-/-- **Other final bases only relabel the final read-outs**: the Born law of the engine with the
-pairs as inputs built with the final bases `b` is that of the engine of `E`, each location read
-in its basis under `b`. -/
-theorem bornLawI_circJ_withFinal {Out : Type} [DecidableEq Out] (b : Fin B → Bool)
-    (rdo : (E.Lab → Bool) → Out)
-    (ρ : Matrix ((E.withFinal b).Name → F2) ((E.withFinal b).Name → F2) ℂ)
-    (F : (E.withFinal b).labsJ → Fault) :
-    bornLawI ((E.withFinal b).circJ rdo) ρ F =
-      bornLawI (rebase (E.circJ rdo) fun l => (E.withFinal b).basis l.val) ρ F :=
-  rfl
 
 /-- **The Born rule of the engine with the pairs as inputs, with causally chosen final bases, is
 normalized** (Gottesman `arXiv:1310.2984v3`, Section 6, l.441: the correction depends on the

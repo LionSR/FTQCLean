@@ -235,7 +235,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → TowerRec Pr.jointTowers →
-            (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
+            (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
+              TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP δ →
             tvDist
@@ -287,11 +288,12 @@ branch `c` of the correction bits satisfy the guarantees, tower bound included, 
 `η k / R`, horizon constant `C (⌊log₂ k⌋ + 1) ^ 13` and location constant
 `C' k (⌊log₂ k⌋ + 1) ^ 13`, and at every rate `p ≤ pT`, for every fault-set law `w` on the locations
 of both candidate towers of every gate slot and the counted cells, local stochastic of rate `p`, and
-every adversary's kernel `κP`, which sees the ideal records of the towers, under which the magic
-pairs of the gate slots `ttMagic Ct` of the `T` pairs are delivered (`MenuSupply`, failure
-probability at most `δ`), the law `physAdaptLawM` with adaptively chosen branches, pushed to the
-final read-outs of the data blocks, is within `ε + δ` in total variation of the output law `ctLaw`
-of `Ct` in the final bases `d.finalBasis` of the data blocks.
+every adversary's kernel `κP`, which sees the ideal records of the towers and chooses a causal
+strategy of the cell faults (each cell's fault a function of the engine outcomes of strictly earlier
+rounds only), under which the magic pairs of the gate slots `ttMagic Ct` of the `T` pairs are
+delivered (`MenuSupply`, failure probability at most `δ`), the law `physAdaptLawM` with adaptively
+chosen branches, pushed to the final read-outs of the data blocks, is within `ε + δ` in total
+variation of the output law `ctLaw` of `Ct` in the final bases `d.finalBasis` of the data blocks.
 
 Only the magic pairs `(I ⊗ T)|Φ⟩` are assumed, through `MenuSupply`; their production is not
 formalised. The correction pairs `(I ⊗ S^b)|Φ⟩` are the states of the towers chosen on the
@@ -326,7 +328,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset (Pr.MenuLoc alt) → TowerRec (Pr.menuTowers alt) →
-            (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ),
+            (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
+              TowerChoice (Pr.menuTowers alt) → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MenuSupply alt (ttMagic (by omega) Ct Np) w κP δ →
             tvDist

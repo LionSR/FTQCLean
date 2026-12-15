@@ -20,8 +20,10 @@ law of the read-outs (`Spec.adaptLawG`) adds the Born probabilities of the recor
 the controller of the branch chosen on them, each computed on the pair states of that branch with
 the faults chosen on that record. At the read-outs `o` this is the Born law of the branch `χ o`
 with the faults chosen on each record (`Spec.adaptLawG_eq`); for faults that do not depend on the
-record it is the Born law of that branch (`Spec.adaptLawG_const_eq`), so on a good sample of the
-joint noise it is the logical law of the branch `χ o` (`Spec.adaptLawG_eq_ppPush_of_good`).
+record it is the Born law of that branch (`Spec.adaptLawG_const_eq`). For cell faults chosen by
+a causal strategy (`Spec.CausalStrat`: the fault at a counted location depends on the outcomes of
+strictly earlier rounds only), on a sample of the joint noise good for every choice of the cell
+faults it is the logical law of the branch `χ o` (`Spec.adaptLawG_eq_ppPush_of_good`).
 
 The mixture of these laws over the samples of the joint noise, and its bound, are in
 `FTQCLean.FT.HGPSingleShotAdaptiveTower`, where the towers preparing the pairs may also depend on
@@ -550,13 +552,18 @@ set_option maxHeartbeats 400000 in
 set_option smartUnfolding false in
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **On a good sample the law with adaptively chosen branches is the logical law of the branch
-of the read-outs** (Gottesman `arXiv:1310.2984v3`, §6, l.441, and Theorem 1). Let the rule `χ`
-fix the branch `sel r` chosen on every record (`Phys.IsRuleFix`), and let the sample be good for
-the frame maps of every branch. Then the law at the read-outs `o` is the signed pushforward of
-the coefficients of the tensor product of the pair states `ρb (χ o) c` of the branch `χ o` along
-its carried frames `Spec.pairFrameOut` and its shifted logical run `Spec.pairLogicalOut`, each
-final read-out reduced to the component of the final basis of its block in that branch. -/
+/-- **On a good sample the law with adaptively chosen branches and cell faults chosen by a causal
+strategy is the logical law of the branch of the read-outs** (Gottesman `arXiv:1310.2984v3`, §6,
+l.441, Theorem 1, and §2, l.95–125). Let the rule `χ` fix the branch `sel r` chosen on every
+record (`Phys.IsRuleFix`), let the cell faults on the faulty counted locations of the sample be
+chosen on the record by a causal strategy `S` (`Spec.CausalStrat`: from the labels of strictly
+earlier rounds only), and let the sample be good for the frame maps of every branch and the cell
+faults `S rec` chosen on every record `rec`. Then the law at the read-outs `o` is the signed
+pushforward of the coefficients of the tensor product of the pair states `ρb (χ o) c` of the
+branch `χ o` along its carried frames `Spec.pairFrameOut` and its shifted logical run
+`Spec.pairLogicalOut`, each final read-out reduced to the component of the final basis of its
+block in that branch. Cell faults that do not depend on the record are the strategy
+`fun _ => Fe`. -/
 theorem adaptLawG_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H)
     (hd : E.DataLive) (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -582,12 +589,13 @@ theorem adaptLawG_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ
     (Sp : Fin Nt → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (Sp0 : Fin Ni → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
     (hSp : ∀ c, ∀ v ∈ Fin.append Sp Sp0 c,
-      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
-    (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
-    (hgood : ∀ b, TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0) {Ch : Type}
+    (ω : JointSampleOf (steaneTowers X n) E.Cells Ch) {S : (E.Lab → Bool) → E.Cells → Fault}
+    (hS : E.CausalStrat S)
+    (hgood : ∀ b rec, TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
       (stagger E.slot E.τZ) decS decS₁ (Γb b) E.effXE E.effZE
       (fun c => steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
-      (E.engSample ω))
+      (E.engSample (ω.withChoice (S rec))))
     (ρb : β → Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
     (hfix : ∀ b c, pairSymp.symm (towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c)
       (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) ∈ stateStab (ρb b c))
@@ -597,34 +605,27 @@ theorem adaptLawG_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ
     E.adaptLawG (E.branchCtrl decS decS₁ (rdx.prod rdz) fin basb Γb) basb sel
         (fun b => outExt E.pairIn
           (conjSigma (E.towerRes (fun c => steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2) (ρb b)))
-        (fun _ l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) =
+        (fun r l => E.faultOf (E.cellFault ω.1.1 (S r)) 0 l.val) =
       fun o => ppPush (sigmaTensor (ρb (χ o))) (fun x z =>
         (fun k => E.pairFrameOut (Γb (χ o)) (rdx.prod rdz) (bitPairVec x z) k,
           fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
             (E.pairLogicalOut (Γb (χ o)) (rdx.prod rdz) lk (M (χ o)) (bitPairVec x z) m.val.2)))
         o := by
   funext o
-  rw [E.adaptLawG_const_eq hχ]
+  rw [E.adaptLawG_eq hχ]
   have hd' : (E.withFinal (basb (χ o))).DataLive := hd
   have hL' : (E.withFinal (basb (χ o))).LinkLive := hL
   have hc' : (E.withFinal (basb (χ o))).PairSynFree := hc
   have hfinL' : ∀ m ∈ fin, m.1 = Fin.last T ∧ (E.withFinal (basb (χ o))).EndLive m.2 := hfinL
-  have hgood' : TeleInitGood H (E.withFinal (basb (χ o))).chain
+  have hS' : (E.withFinal (basb (χ o))).CausalStrat S := hS
+  have hgood' : ∀ rec, TeleInitGood H (E.withFinal (basb (χ o))).chain
       (E.withFinal (basb (χ o))).init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ) decS
       decS₁ (Γb (χ o)) E.effXE E.effZE
       (fun c => steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
-      ((E.withFinal (basb (χ o))).engSample ω) := hgood (χ o)
-  have key := congrFun ((E.withFinal (basb (χ o))).bornLawI_circJ_ctrlF_eq_ppPush_of_good hHX
+      ((E.withFinal (basb (χ o))).engSample (ω.withChoice (S rec))) := hgood (χ o)
+  exact congrFun ((E.withFinal (basb (χ o))).stratLawI_ctrlF_eq_ppPush_of_good hHX
     hHZ hd' hL' hc' decS decS₁ (Γb (χ o)) (hΓS _) (hΓ0 _) rdx rdz hrd hrdX hrdZ lk hlk (M (χ o))
-    (hM _) fin hfinL' X n Sp Sp0 hSp ω hgood' (ρb (χ o)) (hfix _) (hsupp _)) o
-  have h := congrFun (E.bornLawI_circJ_withFinal (basb (χ o))
-    ((E.withFinal (basb (χ o))).ctrlF decS decS₁ (Γb (χ o)) (rdx.prod rdz) fin)
-    (outExt (E.withFinal (basb (χ o))).pairIn
-      (conjSigma ((E.withFinal (basb (χ o))).towerRes (fun c => steanePT (X c) (n c))
-        ω.1.1 ω.1.2.2 ω.2) (ρb (χ o))))
-    (fun l => (E.withFinal (basb (χ o))).faultOf
-      ((E.withFinal (basb (χ o))).cellFault ω.1.1 ω.1.2.1) 0 l.val)) o
-  exact h.symm.trans key
+    (hM _) fin hfinL' X n Sp Sp0 hSp ω hS' hgood' (ρb (χ o)) (hfix _) (hsupp _)) o
 
 end Spec
 

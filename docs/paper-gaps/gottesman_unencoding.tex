@@ -652,7 +652,11 @@ of~\cite{G14}: the faults are Pauli faults and the adversary's kernel depends on
 faulty locations only, not on the outcomes of the towers or of the engine (in the intermediate
 laws \leanid{SingleShotBlocks.Phys.Spec.physAdaptLawG} and
 \leanid{SingleShotBlocks.Phys.Spec.physAdaptLawM} it may also depend on the ideal records of the
-towers, but not on the outcomes of the engine); the Pauli frames of
+towers, and it chooses the faults of the counted cells by a causal strategy
+(\leanid{SingleShotBlocks.Phys.Spec.Strategy}): the fault at every cell is a function of the
+outcomes of the engine at strictly earlier rounds only, not of the outcomes of its own round or
+later ones; the kernels blind to the outcomes of the engine are its constant strategies,
+\leanid{SingleShotBlocks.Phys.Spec.physAdaptLawM_constKernel}); the Pauli frames of
 the towers are applied classically, as a shift of the record read by the controller; the outputs
 of the towers are the qubits of the blocks, with no transfer location; only logical Clifford
 gates are covered without further hypothesis (logical CSS gates, and logical Hadamard, phase and
@@ -722,7 +726,8 @@ controlled-\textsc{not} gates, as the identification of the logical ancilla stat
 $(I\otimes U)|\Phi\rangle$ (\leanid{FTQCLean.Tower.cssPairLogical_submatrix_eq_teleState}), on
 which \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordCircuit} rests. What remains: the
 restrictions of the run and of the physical circuit (an adversary choosing as a function of the
-fault path only, Pauli faults, the Pauli frames of the towers applied as a shift of the
+fault path only, or, in the intermediate laws with adaptively chosen bases, of the outcomes of
+strictly earlier rounds, Pauli faults, the Pauli frames of the towers applied as a shift of the
 controller's input, the tower outputs identified with the qubits of the blocks without transfer
 locations, sequential gates, bare ancillas
 with the

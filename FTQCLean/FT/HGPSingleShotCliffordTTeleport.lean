@@ -55,12 +55,14 @@ and the correction rule reads only the even steps.
 the formalised towers: each is assumed to arrive encoded at the output of the scaffold tower of
 its slot with a Pauli error supported, up to the stabilizers of the code on both blocks, in the
 bad region of that tower, outside an event of weight at most `δ`; the bound is then `ε + δ`. The
-towers and the noise law are the same whichever state is
-requested; the adversary does not adapt to the branch. No production of magic states is
-formalised. (b) The choice of the correction bits, of the
+towers, their noise and the supply event are the same whichever state is requested. No production of
+magic states is formalised. (b) The choice of the correction bits, of the
 frame maps and of the final bases takes no time step, location or noise (the classical
 computation is assumed instantaneous, as in Gottesman line 125). (c) The faults are Pauli faults
-of a local stochastic fault-set law. (d) The compared law `physAdaptLawG` is an intermediate
+of a local stochastic fault-set law; the adversary sees the fault path and the ideal records of
+the towers, and chooses the Pauli faults at the counted locations of the engine by a causal
+strategy from the outcomes of the engine of strictly earlier rounds, not from the outcomes of the
+same round or the quantum state. (d) The compared law `physAdaptLawG` is an intermediate
 law, the mixture over the joint noise of the engine's Born law on the pair states conjugated by
 the residual errors of the towers; no identity with the law of a circuit preparing the supplied
 states is formalised. The restrictions of `FTQCLean/FT/HGPSingleShotMagicSupply.lean` and
@@ -604,24 +606,26 @@ block, such that for every `Np > 0` with `2 Np + 2 ≤ B`, input pattern `inp` a
 of syndrome, it has physical data, its final read-outs are at the last step on blocks occupied once,
 it satisfies the space, time and location bounds and the tower bound of `Pr.Guarantee`, and: at
 every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit, every fault-set law
-`w` local stochastic of rate `p`, every `δ` and every adversary's kernel `κP`, which sees the ideal
-records of the towers, under which the states of the gate slots `ttSupplied Ct` of the `T` steps and
-correction steps are delivered with failure probability at most `δ` (`MagicSupply`), the law of the
-logical outcomes `readFin` of the final read-outs of the data blocks, under the intermediate law
-`physAdaptLawG` with adaptively chosen branches (the branch is the history of logical frames; on it
-the correction bits are `ttRule` of the history, the frame maps are `ttGamma` and the gate slots
-carry `ttPairState`), is within `ε + δ` in total variation of the output law `ctLaw` of `Ct` in the
-final bases `d.finalBasis` of the data blocks.
+`w` local stochastic of rate `p`, every `δ` and every adversary's kernel `κP`, which sees the
+fault path and the ideal records of the towers and chooses the faults of the towers and a causal
+strategy of the cell faults (`Phys.Spec.Strategy`: the fault at a counted location is chosen from
+the outcomes of the engine of strictly earlier rounds, without the outcomes of the same or later
+rounds or the quantum state), under which the states of the gate slots `ttSupplied Ct` of the `T`
+steps and correction steps are delivered with failure probability at most `δ` (`MagicSupply`), the
+law of the logical outcomes `readFin` of the final read-outs of the data blocks, under the
+intermediate law `physAdaptLawG` with adaptively chosen branches (the branch is the history of
+logical frames; on it the correction bits are `ttRule` of the history, the frame maps are `ttGamma`
+and the gate slots carry `ttPairState`), is within `ε + δ` in total variation of the output law
+`ctLaw` of `Ct` in the final bases `d.finalBasis` of the data blocks.
 
 The scope restriction of the module docstring applies: the magic pairs and the adaptively
 requested stabilizer pairs `(I ⊗ S^b)|Φ⟩` are both supplied by the hypothesis `MagicSupply` with
 a residual Pauli error supported, up to the stabilizers of the code on both blocks, in the bad
 region of the scaffold tower of the slot outside an event of weight at most `δ`, with the same
-towers and the same noise law for either requested state, so the adversary does not adapt to the
-branch; the classical choices take zero time (Gottesman line 125); the faults are Pauli faults of
-a local stochastic law; the compared law is the intermediate law `physAdaptLawG`, not identified
-with the law of a circuit preparing the supplied states; no production of magic states is
-formalised.
+towers, noise and supply event for either requested state; the classical choices take zero time
+(Gottesman line 125); the faults are Pauli faults of a local stochastic law; the compared law is the
+intermediate law `physAdaptLawG`, not identified with the law of a circuit preparing the supplied
+states; no production of magic states is formalised.
 `exists_protocol_of_cliffordTCircuit_of_magicSupply` assumes only magic initial pairs, one per
 `T` gate, and so is not a corollary of this theorem. Nor is
 `exists_protocol_of_cliffordTCircuit_of_towerMenu`, which supplies only the magic pairs and
@@ -650,7 +654,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → TowerRec Pr.jointTowers →
-            (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
+            (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
+              TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP δ →
             tvDist
@@ -686,7 +691,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
   refine ⟨hsch, hsyn, hd, CliffCompile.finData_occ hB _ _, gPr,
     fun p hp d w hw κP hκ0 hκ1 δ hq => ?_⟩
   have hσ := fun f => isDensity_ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np
-  have hnorm := fun ω : JointSampleOf Pr.jointTowers Pr.Cells (Pr.Cells → Fault) =>
+  have hnorm := fun ω : JointSampleOf Pr.jointTowers Pr.Cells
+      (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy =>
     (Pr.physSpec (CnotCompile.injective_init hB) d).sum_adaptLawG_adaptFrames (ssfDecS (F.H m) B)
       (ssfDecS₁ (F.H m))
       ((logRead (F.H m)).prod (logReadZ (F.H m))) (CnotCompile.finData hB Pr.rounds)
@@ -695,9 +701,10 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
       (fun f f' j => suppliedRho_ttPairState_natAdd hBd Ct Pr _ _ j)
       ((Pr.physSpec (CnotCompile.injective_init hB) d).towerRes
         (fun k => Steane.steanePT (Pr.prep k).X Pr.level) ω.1.1 ω.1.2.2 ω.2)
-      (F := fun _ l => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf
-        ((Pr.physSpec (CnotCompile.injective_init hB) d).cellFault ω.1.1 ω.1.2.1) 0 l.val)
-      fun _ _ _ _ => rfl
+      (F := fun r l => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf
+        ((Pr.physSpec (CnotCompile.injective_init hB) d).cellFault ω.1.1 (ω.1.2.1.val r)) 0 l.val)
+      fun _ _ l h => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf_cellFault_congr
+        ω.1.1 ω.1.2.1.property l.val h
   refine F.tvDist_readFin_le_of_ttFrames s hs _ βt W m B hNp hB inp Ct d ?_ fun hε1 => ?_
   · exact (Pr.physSpec (CnotCompile.injective_init hB) d).isProbDist_physAdaptLawM _ _ _ _ _ _ _
       _ _ (fun f => Pr.isDensity_suppliedRho (hσ f)) (Pr.isLocalStochastic_protocolLoc hw)
@@ -714,6 +721,6 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
       (ssfDecS₁ (F.H m)) ((logRead (F.H m)).prod (logReadZ (F.H m)))
       (causalSteps_ttGamma (F.H m) hBd Ct))
     (ttSupplied hBd Ct Np) (fun f => ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np) hσ
-    w hw κP hκ0 hκ1 hq hnorm).2
+    w hw κP hκ0 hκ1 hq fun ω _ => hnorm ω).2
 
 end SingleShotCSSFamily

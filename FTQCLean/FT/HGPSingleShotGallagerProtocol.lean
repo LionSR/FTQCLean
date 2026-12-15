@@ -85,11 +85,12 @@ probability at most `δ`, which adds `δ` to the bound, with the compared law th
 residual errors of the towers, not the law of a composite physical circuit, and with classical
 choices taking no time step; the faults are Pauli faults of a local stochastic fault-set law whose
 adversary's kernel depends on the set of faulty locations only under `physAdaptLawIn`, and also on
-the ideal records of the towers under `physAdaptLawG` and `physAdaptLawM`; the towers are at most
-`k ^ βt` in number for an exponent `βt` chosen after the stagger period and the threshold `pT`,
-which depend on `η` and the family only; the number of counted locations is bounded by the
-guarantees `CSSProtocol.Guarantee` in the numbers of gates and initial pairs of the protocol, and,
-for a general family, in the number of steps of the circuit in
+the ideal records of the towers under `physAdaptLawG` and `physAdaptLawM`, where it chooses a causal
+strategy of the cell faults, each cell's fault a function of the engine outcomes of strictly earlier
+rounds only; the towers are at most `k ^ βt` in number for an exponent `βt` chosen after the stagger
+period and the threshold `pT`, which depend on `η` and the family only; the number of counted
+locations is bounded by the guarantees `CSSProtocol.Guarantee` in the numbers of gates and initial
+pairs of the protocol, and, for a general family, in the number of steps of the circuit in
 `FTQCLean/FT/HGPSingleShotOverheadCount.lean`, with constants chosen after `ε`; the other
 restrictions of the general theorems (bare syndrome ancillas with the `Z`-type checks first, the
 Pauli frames of the towers applied classically, the outputs of the towers identified with the qubits
@@ -361,7 +362,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → TowerRec Pr.jointTowers →
-            (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
+            (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
+              TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP δ →
             tvDist
@@ -440,7 +442,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset (Pr.MenuLoc alt) → TowerRec (Pr.menuTowers alt) →
-            (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ),
+            (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
+              TowerChoice (Pr.menuTowers alt) → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MenuSupply alt (ttMagic (by omega) Ct Np) w κP δ →
             tvDist
@@ -672,7 +675,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → TowerRec Pr.jointTowers →
-            (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
+            (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
+              TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP δ →
             tvDist
@@ -752,7 +756,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset (Pr.MenuLoc alt) → TowerRec (Pr.menuTowers alt) →
-            (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ),
+            (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
+              TowerChoice (Pr.menuTowers alt) → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MenuSupply alt (ttMagic (by omega) Ct Np) w κP δ →
             tvDist
@@ -978,7 +983,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset Pr.Loc → ℝ, IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → TowerRec Pr.jointTowers →
-            (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
+            (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
+              TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Cc Np) w κP δ →
             tvDist
@@ -1068,7 +1074,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset (Pr.MenuLoc alt) → ℝ, IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset (Pr.MenuLoc alt) → TowerRec (Pr.menuTowers alt) →
-            (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ),
+            (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
+              TowerChoice (Pr.menuTowers alt) → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MenuSupply alt (ttMagic (by omega) Cc Np) w κP δ →
             tvDist
@@ -1303,7 +1310,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset Pr.Loc → ℝ, IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → TowerRec Pr.jointTowers →
-            (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
+            (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
+              TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Cc Np) w κP δ →
             tvDist
@@ -1394,7 +1402,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset (Pr.MenuLoc alt) → ℝ, IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset (Pr.MenuLoc alt) → TowerRec (Pr.menuTowers alt) →
-            (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ),
+            (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
+              TowerChoice (Pr.menuTowers alt) → ℝ),
             (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MenuSupply alt (ttMagic (by omega) Cc Np) w κP δ →
             tvDist
