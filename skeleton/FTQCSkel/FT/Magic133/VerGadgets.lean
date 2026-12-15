@@ -87,7 +87,6 @@ noncomputable def verMagic {S : StabCode ι} [Fintype κ] [DecidableEq κ] (F : 
 
 variable [Fintype κ] [DecidableEq κ]
 
--- SKEL unit=g13.mag_vergadgets size=M route=shorTele_hilbert_isGa with N, V shifted by catFaults
 /-- **Theorem 13.2 with an ancilla prepared from verified cat states, in Hilbert space.** With the
 hypotheses of `shorTele_hilbert_isGa`, every Kraus operator of the gadget with arbitrary CP faults
 on a fault path `Φ` of preparation and teleportation locations satisfies GPP and GCP for `U_L`
@@ -107,9 +106,30 @@ theorem verTele_hilbert_isGa {S : StabCode ι} {M : κ' → Symp ι F2} {t : ℕ
     (a : ∀ l, A l) :
     Gadget.IsGa F z t U_L ((verTele M δ w (cliffordAncState S Ubar) t r mx mz).krausOp K a)
       (Φ.card + r.catFaults (stateStab (cliffordAncState S Ubar)) t) := by
-  sorry
+  unfold verTele at hK ⊢
+  set c := r.catFaults (stateStab (cliffordAncState S Ubar)) t
+  refine Gadget.mem_gaSpace.1 (ancGadget_krausOp_mem ancEmb_injective Sum.inl_injective
+    (N := fun s => if s + c ≤ t then nearSpace (cliffordAncState S Ubar) (s + c) else ⊤)
+    (V := fun s => Gadget.gaSpace F z t U_L (s + c)) (fun Ψ Pf hPf => ?_)
+    (fun s Γ hΓ' Ψ Pf hPf => ?_) hK a)
+  · split_ifs with h
+    · exact verShorPrep_pauliBranch_mem_nearSpace hΓ
+        (isStateHat_stateStab_cliffordAncState hU hΓ) t r hPf h
+    · exact Submodule.mem_top
+  · by_cases hs : s + c ≤ t
+    · simp only [hs, ↓reduceIte] at hΓ'
+      rw [add_right_comm]
+      refine teleBody_branch_mem hΓ' (fun _ _ h _ hx => Gadget.mem_gaSpace.2
+        (isGa_mono' (Gadget.mem_gaSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hPf
+      exact Gadget.mem_gaSpace.2 (teleCircuit_hilbert_isGa hM hd hδ hU hw
+        (TwoPrepGadget.idealWithError_isPPP _ t)
+        (TwoPrepGadget.idealWithError_isPCP_of_zero_mem _ t)
+        (fun _ _ hPf => idealPrep_realizesTwoPrep _ hPf) F z hMin hUL mx mz
+        (K := fun l (_ : Unit) => Pauli.toMatrix (Pf' l)) (fun _ => hPf'.isFaultFamily)
+        fun _ => ())
+    · exact Gadget.mem_gaSpace.2 ⟨fun r hr => absurd hr (by omega),
+        fun r hr => absurd hr (by omega)⟩
 
--- SKEL unit=g13.mag_vergadgets size=S route=shorTele_hilbert_isFTECH with N, V shifted
 /-- **Knill error correction with a Bell pair prepared from verified cat states, in Hilbert
 space**: ECRP and ECCP with `#Φ` plus the faults of the cat verifications. -/
 theorem verTele_hilbert_isFTECH {S : StabCode ι} {M : κ' → Symp ι F2} {t : ℕ}
@@ -123,9 +143,29 @@ theorem verTele_hilbert_isFTECH {S : StabCode ι} {M : κ' → Symp ι F2} {t : 
     (a : ∀ l, A l) :
     Gadget.IsFTECH F z t ((verTele M δ (AddMonoidHom.id _) (bellState S) t r mx mz).krausOp K a)
       (Φ.card + r.catFaults (stateStab (bellState S)) t) := by
-  sorry
+  unfold verTele at hK ⊢
+  set c := r.catFaults (stateStab (bellState S)) t
+  refine Gadget.mem_ftecSpace.1 (ancGadget_krausOp_mem ancEmb_injective Sum.inl_injective
+    (N := fun s => if s + c ≤ t then nearSpace (bellState S) (s + c) else ⊤)
+    (V := fun s => Gadget.ftecSpace F z t (s + c)) (fun Ψ Pf hPf => ?_)
+    (fun s Γ hΓ' Ψ Pf hPf => ?_) hK a)
+  · split_ifs with h
+    · exact verShorPrep_pauliBranch_mem_nearSpace (bellState_ne_zero S)
+        (isStateHat_stateStab_bellState S) t r hPf h
+    · exact Submodule.mem_top
+  · by_cases hs : s + c ≤ t
+    · simp only [hs, ↓reduceIte] at hΓ'
+      rw [add_right_comm]
+      refine teleBody_branch_mem hΓ' (fun _ _ h _ hx => Gadget.mem_ftecSpace.2
+        (isFTECH_mono' (Gadget.mem_ftecSpace.1 hx) h)) (fun Ψ' Pf' hPf' => ?_) hPf
+      exact Gadget.mem_ftecSpace.2 (knillCircuit_hilbert_isFTECH hM hd hδ
+        (TwoPrepGadget.idealWithError_isPPP _ t) (TwoPrepGadget.idealWithError_isPCP _ t)
+        (fun _ _ hPf => idealPrep_realizesTwoPrep _ hPf) F z hMin mx mz
+        (K := fun l (_ : Unit) => Pauli.toMatrix (Pf' l)) (fun _ => hPf'.isFaultFamily)
+        fun _ => ())
+    · exact Gadget.mem_ftecSpace.2 ⟨fun h => absurd h (by omega),
+        fun r hr => absurd hr (by omega)⟩
 
--- SKEL unit=g13.mag_vergadgets size=M route=shorMagic_hilbert_isGa, correction via verTele_isGa
 /-- **Protocol 13.1 with a magic ancilla within `s` Pauli errors of `(I ⊗ Ū)|Φ̄⟩` and a correction
 ancilla prepared from verified cat states**: GPP and GCP for `U` with `s + #Φ` plus the faults of
 the cat verifications of the correction ancilla. -/
@@ -151,7 +191,51 @@ theorem verMagic_hilbert_isGa (S : StabCode ι) {t : ℕ} (hd : S.DistGE (2 * t 
         (minWeightSympDecoder Subtype.val) Γ t r mx mz mx' mz').krausOp K a)
       (s + Φ.card + r.catFaults (stateStab (corrAnc F z hU (Subtype.val : S.hat → Symp ι F2)
         (minWeightSympDecoder Subtype.val) mx mz)) t) := by
-  sorry
+  set c := r.catFaults (stateStab (corrAnc F z hU (Subtype.val : S.hat → Symp ι F2)
+    (minWeightSympDecoder Subtype.val) mx mz)) t
+  refine Gadget.mem_gaSpace.1 ((verMagic F z hU (Subtype.val : S.hat → Symp ι F2)
+    (minWeightSympDecoder Subtype.val) Γ t r mx mz mx' mz').krausOp_mem_of_forall_pauli
+      (fun Pf hPf => ?_) hK a)
+  by_cases hc : s + Φ.card + c ≤ t
+  swap
+  · exact Gadget.mem_gaSpace.2 ⟨fun r hr => absurd hr (by omega),
+      fun r hr => absurd hr (by omega)⟩
+  have hL : (vecGadget Γ (teleBody (Subtype.val : S.hat → Symp ι F2)
+      (minWeightSympDecoder Subtype.val) 0 mx mz) Sum.inl
+        (contract (knillEquiv ι) mz mx)).IsPauliFault Φ.toLeft fun l => Pf (Sum.inl l) :=
+    ⟨fun l hl => hPf.1 (Sum.inl l) (Finset.mem_toLeft.1 hl),
+      fun l hl => hPf.2 (Sum.inl l) fun h' => hl (Finset.mem_toLeft.2 h')⟩
+  have hR : (verTele (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val)
+      (cliffordAction F.toLogicalFrame (magicCorr hU (recordPauli F.toLogicalFrame
+        (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val) mx mz)))
+      (corrAnc F z hU (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val)
+        mx mz) t r mx' mz').IsPauliFault Φ.toRight fun l => Pf (Sum.inr l) :=
+    ⟨fun l hl => hPf.1 (Sum.inr l) (Finset.mem_toRight.1 hl),
+      fun l hl => hPf.2 (Sum.inr l) fun h' => hl (Finset.mem_toRight.2 h')⟩
+  obtain ⟨h1, e1⟩ := vecGadget_pauliBranch_eq Sum.inl_injective hL
+  obtain ⟨h3, h2, e2⟩ := ancGadget_pauliBranch_eq ancEmb_injective Sum.inl_injective hR
+  have hcard := Finset.card_toLeft_add_card_toRight (u := Φ)
+  have hcard' := Finset.card_toLeft_add_card_toRight (u := Φ.toRight)
+  have hne := cliffordAncState_encodedGate_ne_zero F z (magicCorr hU (recordPauli
+    F.toLogicalFrame (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val) mx mz) :
+      Matrix.unitaryGroup (lam → F2) ℂ).property
+  have hΓ' := verShorPrep_pauliBranch_mem_nearSpace (ζ := corrAnc F z hU
+    (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val) mx mz) hne
+    (isStateHat_stateStab_cliffordAncState (implementsAction_encodedGate F z _) hne) t r h3
+    (by omega)
+  obtain ⟨hq1, f1⟩ := teleVec_pauliBranch_of_body (Γ := Γ) h1
+  obtain ⟨hq2, f2⟩ := teleVec_pauliBranch_of_body
+    (Γ := (verShorPrep _ t r).pauliBranch fun l => pullP ancEmb (Pf (Sum.inr (Sum.inl l)))) h2
+  have hQ := thenGadget_isPauliFault_disjSum hq1 hq2
+  have hG := magicVec_hilbert_isGa S hd F z hMin hU mx mz mx' mz' hΓ hΓ' (A := fun _ => Unit)
+    (K := fun l _ => Pauli.toMatrix (Sum.elim _ _ l)) (fun _ => hQ.isFaultFamily) fun _ => ()
+  rw [LocGadget.krausOp, magicVec, ← LocGadget.pauliBranch, thenGadget_pauliBranch] at hG
+  simp only [Sum.elim_inl, Sum.elim_inr] at hG
+  rw [f1, f2] at hG
+  rw [verMagic, thenGadget_pauliBranch, e1, verTele, e2]
+  refine Gadget.mem_gaSpace.2 (isGa_mono' hG ?_)
+  rw [Finset.card_disjSum]
+  omega
 
 /-- **Theorem 13.2 with an ancilla prepared from verified cat states** (Definitions 10.10 and
 10.11): the teleported Clifford gate `C` satisfies GPP and GCP for `C` with `#Φ` plus the faults
@@ -186,7 +270,6 @@ theorem verKnill_isFTEC (S : StabCode ι) {t : ℕ} (hd : S.DistGE (2 * t + 1))
     (verTele_hilbert_isFTECH (span_range_subtype_val S.hat) hd
       (isSympDecoder_minWeightSympDecoder _ t) F z hMin r mx mz hK a)
 
--- SKEL unit=g13.mag_vergadgets size=S route=as shorTele_blocks_isFTBlockGate from the line above
 /-- **Theorem 13.2 across `m` blocks with an ancilla prepared from verified cat states**
 (Figure 13.5, eqs. (10.12) and (10.14)), relative to the ideal decoder of `F₀` on every block. -/
 theorem verTele_blocks_isFTBlockGate (S : StabCode ι) {t : ℕ} (hd : S.DistGE (2 * t + 1))
@@ -207,7 +290,15 @@ theorem verTele_blocks_isFTBlockGate (S : StabCode ι) {t : ℕ} (hd : S.DistGE 
       (Φ.card + r.catFaults (stateStab (cliffordAncState (S.blockPower (Fin m))
         (encodedGate F z ((C : Matrix.unitaryGroup (Fin m × lam → F2) ℂ) :
           Matrix (Fin m × lam → F2) (Fin m × lam → F2) ℂ)))) t) := by
-  sorry
+  cases nonempty_fintype κ'
+  classical
+  obtain ⟨c, hc, henc⟩ := StabCode.LogicalFrame.exists_encoderMatrix_eq_smul_blockPowerEnc z₀
+    F.toLogicalFrame (fun p => by rw [hF]; rfl) (fun p => by rw [hF]; rfl) z
+  exact (F₀.toIdealDecoder z₀ hMin₀ hd).isFTBlockGate_of_isFTGate
+    (F.toIdealDecoder z hMin (distGE_blockPower hd m)) hc henc
+    (C : Matrix.unitaryGroup (Fin m × lam → F2) ℂ).property
+    (verTele_clifford_isFTGate (S.blockPower (Fin m)) (distGE_blockPower hd m) F z hMin C r mx
+      mz hK a)
 
 end Gadget
 
