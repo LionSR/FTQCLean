@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.PhysClockLayered
-import FTQCLean.FT.Tower.PaddedFactory
 
 /-!
 # The layered engine under any bases, and its time steps
@@ -44,9 +43,13 @@ disjoint names, so the run of one time step does not depend on the order of its 
 
 ## Not covered
 
-A time step is not one simultaneous operation: the layered program is still read one operation
-at a time, and the statements above say only that inside one time step the order does not
-matter. There is no single circuit of the whole protocol, towers and engine together, and time
+The layered program is read one operation at a time, and the statements above say only that
+inside one time step the order does not matter. The run of one time step as a composition of the
+steps of its operations defined without an order, and the run of the engine as the composition of
+the runs of its time steps, are in `FTQCLean/FT/Tower/PhysClockLayers.lean`
+(`SingleShotBlocks.Phys.Spec.layerRun`, `SingleShotBlocks.Phys.Spec.run_circJ_eq_layers`); they
+act on the states of the two pictures of the run, not as Kraus operators of the engine on its
+qubits. There is no single circuit of the whole protocol, towers and engine together, and time
 does not enter the laws: the clock orders the program, and the laws are those of `Spec.circJ`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
@@ -139,7 +142,7 @@ theorem layeredJ_prog_eq_flatMap (P₀ : ℕ) (rdo : (E.Lab → Bool) → Out) (
     (E.layeredJ P₀ rdo).prog = (List.range n).flatMap (E.layerJ P₀ rdo) := by
   refine ((List.filter_eq_self (p := fun x => decide (E.clockTime P₀ x.1.val < n))).mpr
     fun x hx => decide_eq_true (hn x hx)).symm.trans ?_
-  exact (DRec.flatMap_range_filter _ (E.pairwise_layeredJ_clockTime P₀ rdo) n).symm
+  exact (List.flatMap_range_filter _ (E.pairwise_layeredJ_clockTime P₀ rdo) n).symm
 
 /-- **The run of one time step does not depend on the order of its operations** (Gottesman
 `arXiv:1310.2984v3`, line 95): with the engine starting at a positive round `P₀` of the clock,

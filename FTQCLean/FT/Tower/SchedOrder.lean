@@ -35,8 +35,11 @@ locations at different time steps on disjoint qubits, since of two locations on 
 the earlier one has the earlier time step; so the fragment read in that order
 (`Frag.Sched.layered`) has the semantics of the original fragment.
 
-What is not covered: the layered fragment is still read sequentially, one location after the
-other; the library has no semantics of a layer of parallel locations to compare with. The faults
+The layered fragment is read sequentially, one location after the other. The operator of one
+time step, the commuting product of the branch operators of its locations defined without an
+order, and the branch operator of the fragment as the product of these over its time steps are in
+`FTQCLean/FT/Tower/SchedLayers.lean` (`FTQCLean.Tower.Frag.Sched.layerOp`,
+`FTQCLean.Tower.Frag.Sched.locOp_eq_prod_layerOp`). What is not covered: the faults
 are fixed Pauli operators, not chosen adaptively from earlier outcomes, whose meaning would depend
 on the order. The output states and the towers built on these fragments are in
 `FTQCLean/FT/Tower/SchedOrderLaw.lean`.
@@ -61,6 +64,10 @@ Delfosse–Paetznick, `arXiv:2304.05943`, Proposition 1 (propagation of Pauli fa
 
 * `List.Perm.foldl_eq_of_inversions`: a fold is invariant under a permutation whose inverted
   pairs commute.
+* `List.prod_reverse_map_eq_foldl`, `List.foldl_eq_prod_reverse_map`: a product of factors, the
+  first rightmost, as a fold, and a fold of steps as a product of maps.
+* `List.flatMap_range_filter`: a list sorted by time step is the concatenation of its time
+  steps.
 * `FTQCLean.Tower.Op.act_comm_of_disjoint`, `FTQCLean.Tower.Op.commute_locMat_of_disjoint`:
   operations on disjoint qubits commute on Pauli errors and as branch operators.
 * `FTQCLean.Tower.Frag.outFrame_withOrder`, `FTQCLean.Tower.Frag.flipIn_withOrder`,
@@ -122,6 +129,59 @@ theorem prod_reverse_map_eq_foldl {α M : Type*} [Monoid M] (g : α → M) (L : 
   induction L with
   | nil => intro x; simp
   | cons a L ih => intro x; simp [ih, mul_assoc]
+
+/-- A left fold of steps along a list, as the sequential product of the steps in the monoid of
+maps of a set, the first rightmost. -/
+theorem foldl_eq_prod_reverse_map {α β : Type*} (f : α → Function.End β) (L : List α) (x : β) :
+    L.foldl (fun x a => f a x) x = (L.map f).reverse.prod x := by
+  induction L generalizing x with
+  | nil => rfl
+  | cons a L ih =>
+    simp only [List.foldl_cons, ih, List.map_cons, List.reverse_cons, List.prod_append,
+      List.prod_singleton]
+    rfl
+
+/-- **Splitting the entries below a time step of a sorted list**: for a list `P` sorted by
+nondecreasing `g`, the entries with `g < D + 1` are those with `g < D` followed by those with
+`g = D`. -/
+theorem filter_lt_succ {α : Type*} (g : α → ℕ) {P : List α}
+    (hP : P.Pairwise fun x y => g x ≤ g y) (D : ℕ) :
+    P.filter (fun x => g x < D + 1) =
+      P.filter (fun x => g x < D) ++ P.filter (fun x => g x = D) := by
+  induction P with
+  | nil => rfl
+  | cons x P ih =>
+    obtain ⟨hx, hP⟩ := List.pairwise_cons.mp hP
+    have ih := ih hP
+    have e1 := List.filter_cons (x := x) (xs := P) (p := fun y => decide (g y < D + 1))
+    have e2 := List.filter_cons (x := x) (xs := P) (p := fun y => decide (g y < D))
+    have e3 := List.filter_cons (x := x) (xs := P) (p := fun y => decide (g y = D))
+    rw [e1, e2, e3]
+    rcases lt_trichotomy (g x) D with h | h | h
+    · have a1 : g x < D + 1 := by omega
+      have a3 : g x ≠ D := by omega
+      simp only [a1, h, a3, decide_true, decide_false, ↓reduceIte, Bool.false_eq_true,
+        List.cons_append, ih]
+    · have h0 : P.filter (fun x => g x < D) = [] :=
+        List.filter_eq_nil_iff.mpr fun y hy => by have := hx y hy; simp; omega
+      rw [ite_eq_left (by simp; omega), ite_eq_right (by simp; omega),
+        ite_eq_left (by simp; omega), h0, List.nil_append, ih, h0, List.nil_append]
+    · have a1 : ¬ g x < D + 1 := by omega
+      have a2 : ¬ g x < D := by omega
+      have a3 : g x ≠ D := by omega
+      simp only [a1, a2, a3, decide_false, ↓reduceIte, Bool.false_eq_true, ih]
+
+/-- **A sorted list regrouped by time steps**: for a list `P` sorted by nondecreasing `g`, the
+concatenation of its entries with `g = 0, 1, …, D - 1` is the list of its entries with
+`g < D`. -/
+theorem flatMap_range_filter {α : Type*} (g : α → ℕ) {P : List α}
+    (hP : P.Pairwise fun x y => g x ≤ g y) :
+    ∀ D, (List.range D).flatMap (fun t => P.filter (fun x => g x = t)) =
+      P.filter (fun x => g x < D)
+  | 0 => by simp
+  | D + 1 => by
+    rw [List.range_succ, List.flatMap_append, flatMap_range_filter g hP D, filter_lt_succ g hP]
+    simp
 
 end List
 

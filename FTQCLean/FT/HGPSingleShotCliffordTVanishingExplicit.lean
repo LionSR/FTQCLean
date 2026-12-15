@@ -24,7 +24,6 @@ against `1 / ε`, as in the source, where `D / g(n_i) ≤ ε / (3 f(k))` is met 
 
 ## Main statements
 
-* `SingleShotCSS.Scale.self_of_le`: the two explicit inequalities make `W` its own scale.
 * `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_explicit`: the end
   theorem with the slot towers at the scale `V = W`, above the explicit threshold.
 
@@ -35,17 +34,6 @@ Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead
 -/
 
 open Finset Matrix
-
-namespace SingleShotCSS
-
-/-- **The case `V = W` with an explicit threshold** (Gottesman, arXiv:1310.2984, §7, eq.
-(zerothk0), lines 597–602): a count `W` with `c (⌊log₂ W⌋ + 1) ^ e ≤ W` and
-`c (⌊log₂ W⌋ + 1) ^ e ≤ ε W` is its own scale. -/
-theorem Scale.self_of_le {c e W : ℕ} {ε : ℝ} (h₁ : c * (Nat.log 2 W + 1) ^ e ≤ W)
-    (h₂ : ((c * (Nat.log 2 W + 1) ^ e : ℕ) : ℝ) ≤ ε * W) : Scale c e ε W W :=
-  ⟨le_rfl, h₁, h₂⟩
-
-end SingleShotCSS
 
 namespace SingleShotCSSFamily
 

@@ -31,6 +31,7 @@ before the next step (`Gadgets.Unenc.levW`, `FT/Tower/WaitTowerLev.lean`).
   identified with some qubits of the first.
 * `FTQCLean.Tower.Frag.par`: copies of one fragment on disjoint qubits, one per index.
 * `FTQCLean.Tower.OutCirc`: a circuit with designated output qubits.
+* `FTQCLean.Tower.OutCirc.OutLocated`: some location acts on every output qubit.
 * `FTQCLean.Tower.Gadgets.Unenc`: a decoding gadget for one block (a fragment on the block and
   ancillas, with one output ancilla), the extension of `Gadgets` needed for unencoding.
 * `FTQCLean.Tower.Gadgets.Unenc.step`: one step of unencoding, the encoded circuit followed by one
@@ -205,6 +206,12 @@ structure OutCirc (Out O : Type) where
   circ : Circ Out
   /-- The designated output qubits. -/
   out : O ↪ circ.Q
+
+/-- **Every output qubit carries a location** (Gottesman `arXiv:1310.2984v3`, line 113: a qubit
+exists from the location that prepares it): for every output qubit `o` some location of the
+circuit acts on `out o`. -/
+def OutCirc.OutLocated {Out O : Type} (X : OutCirc Out O) : Prop :=
+  ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support
 
 namespace Gadgets
 

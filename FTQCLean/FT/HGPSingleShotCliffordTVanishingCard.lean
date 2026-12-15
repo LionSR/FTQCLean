@@ -61,10 +61,12 @@ at its last location; the two candidate towers of a gate slot both run, in paral
 same window of the clock, and the last time step of every tower is the first time step `t₀` of
 the step that injects its pair; the engine uses the output qubits of a tower in place, acting on
 no qubit of the receiving blocks (`SingleShotCSS.CSSProtocol.menuLayout_inPlace`; a location of
-the tower on each output qubit is a premise there, and the space bound is not re-proved for this
-placement), and the faults of the pair are placed at the gate step of the injection round, at
-`t₀ + 1` (`SingleShotCSS.CSSProtocol.time_pairName`); the receiving blocks are counted while
-free; a block live across a round boundary and not measured there has a boundary wait on each
+the tower on each output qubit is a premise there, discharged with the space bound in place by
+the companion theorems `SingleShotCSSFamily.ctTeleProtocol_menu_out_located` and
+`SingleShotCSSFamily.ctTeleProtocol_inPlace_width_le`, while the clause of the statement still
+carries the premise), and the faults of the pair are placed at the gate step of the injection
+round, at `t₀ + 1` (`SingleShotCSS.CSSProtocol.time_pairName`); the receiving blocks are counted
+while free; a block live across a round boundary and not measured there has a boundary wait on each
 data qubit at the read-out time step, a counted faulty location whose fault acts on the data, as
 every wait is a location in the source's model (line 95; `SingleShotBlocks.Phys.Spec.WaitAt`,
 `SingleShotBlocks.Phys.Spec.exists_progJ_of_waitAt`); the initial

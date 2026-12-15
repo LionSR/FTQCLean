@@ -68,10 +68,18 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
   branch, it acts on no qubit of the receiving blocks, operations at one time step act on
   disjoint qubits, and every location of a tower precedes every operation of the engine on its
   pair (`SingleShotCSS.CSSProtocol.menuLayout_inPlace`, `SingleShotBlocks.Phys.Spec.placeQ_ne_inl`);
-  that a location of the tower acts on each output qubit is a premise of that statement, and the
-  space bound is not re-proved for this placement; the faults of the pair are placed at the
-  engine index `0` of the injection round, which is the gate step at offset `1`, the time step
-  `t₀ + 1` and the first location of the engine on the pair
+  the companion theorems discharge the support premise and prove the space bound in place: every
+  tower of the menu acts on each of its output qubits and every output qubit is located up to the
+  injection of its pair (`SingleShotCSSFamily.ctTeleProtocol_menu_out_located`), the timeline in
+  place serves the towers and the placed engine
+  (`SingleShotCSS.CSSProtocol.inPlaceTimeline_serves`), and on every branch at most `η W / R`
+  qubits are alive in place at every time step
+  (`SingleShotCSSFamily.ctTeleProtocol_inPlace_width_le`); these are companions: the clause on
+  the output qubits in the statement still carries the premise of a location on the output
+  qubit, there is no joint layout of the towers and the placed engine, the initial preparations
+  of the register stay at the time step `0`, and the tower not chosen on a branch still runs; the
+  faults of the pair are placed at the engine index `0` of the injection round, which is the gate
+  step at offset `1`, the time step `t₀ + 1` and the first location of the engine on the pair
   (`SingleShotBlocks.Phys.Spec.effXE_pairCell`, `SingleShotCSS.CSSProtocol.layout_time_gateStep`,
   `SingleShotCSS.CSSProtocol.time_pairName`; offset `2` holds the extraction step `0`); the clock
   also counts a read-out cell on the receiving block at offset `0`, the time step `t₀`, which the
@@ -126,9 +134,14 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
   `SingleShotBlocks.Phys.Spec.existsUnique_progJ_of_partnerCell`,
   `SingleShotBlocks.Phys.Spec.not_mem_supp_of_idleCell`). What remains: there is no single
   circuit of the whole protocol, towers and engine together, and time does not enter the law, a
-  formula in which the clock orders the engine and the schedules order the towers; a time step is
-  not one simultaneous operation, a layered circuit being still read one location at a time (the
-  library has no semantics of parallel layers); the composite law feeds the outputs of the towers
+  formula in which the clock orders the engine and the schedules order the towers; the operator of
+  a time step is the commuting product of its locations, defined without an order, and the
+  faulted outputs of the Steane towers and the Born law of the engine are products of these over
+  the time steps (`FTQCLean.Tower.Frag.Sched.layerOp`,
+  `SingleShotCSS.CSSProtocol.towerOut_menuPT_eq_layerOp`, `SingleShotBlocks.Phys.Spec.layerRun`,
+  `SingleShotCSS.CSSProtocol.recDistI_physSpec_eq_layers`), but the time steps of the engine act
+  on the two picture runs of its record, not as Kraus operators on its qubits, and the
+  measurements of the slots are outside them; the composite law feeds the outputs of the towers
   to the engine by a formula (`SingleShotBlocks.Phys.Spec.towerInM`); the measurement of the
   slots is a formula on the output of the head Steane tower, and the identity for the raw slot
   output concerns the head only; the faults are fixed Pauli faults on the qubits of their own
@@ -470,11 +483,15 @@ fit the budget of the exponent `slotBudgetExp`, satisfies
   qubit at every time step after its first location until the end of the schedule (line 95);
 * in the clock of the menu, every output qubit of a tower has a location at every time step after
   one of its locations up to the first time step `t₀` of the step that injects its pair
-  (`MenuGuarantee.out_located`); from `t₀ + 1` on the engine uses the output qubits in place
+  (`MenuGuarantee.out_located`; the companion
+  `SingleShotCSSFamily.ctTeleProtocol_menu_out_located` supplies such a location for every output
+  qubit); from `t₀ + 1` on the engine uses the output qubits in place
   (`SingleShotCSS.CSSProtocol.menuLayout_inPlace`) and acts on the pair at `t₀ + 1`
   (`SingleShotCSS.CSSProtocol.menu_located_pairName`);
 * at every time step of the clock of the menu, the slot towers included, at most `η W / R`
-  qubits are alive (Theorem 1, line 150; eq. (totalqubits), line 627);
+  qubits are alive (Theorem 1, line 150; eq. (totalqubits), line 627); the companion
+  `SingleShotCSSFamily.ctTeleProtocol_inPlace_width_le` gives the same bound with the engine used
+  in place;
 * at every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit, every local
   stochastic fault-set law `w` of rate `p` on the locations of the towers of the menu and the
   counted cells, and every adversary's kernel `κN` as in

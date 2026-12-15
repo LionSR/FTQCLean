@@ -21,6 +21,8 @@ staggered extraction. This file shows that this clock is a schedule of the progr
   other labels at `0`).
 * `Spec.clockTime_mem_window`: a counted label of round `t` is inside the `s S₀ + 2` time steps of
   round `t`.
+* `Spec.clockTime_le`: every label is on the clock no later than the read-out at the end of the
+  last round.
 * `Spec.pairwise_prog_clockTime`: **the clock is a schedule of the engine program**: for two
   counted operations of the program acting on a common qubit (a qubit of the program supports
   `Op.supp`, both qubits of a `CNOT`), the earlier one in program order is at a strictly smaller
@@ -92,6 +94,24 @@ theorem clockTime_cellA (P₀ : ℕ) (t : Fin T) (i : Fin B) (a : CX ⊕ CZ) (j 
 theorem clockTime_lR (P₀ : ℕ) (b : Fin (T + 1)) (i : Fin B) (q : Q) :
     E.clockTime P₀ (E.lR b i q) = (P₀ + b) * (E.s * E.S₀ + 2) :=
   rfl
+
+/-- **Every label is on the clock no later than the last read-out**: with the engine starting at
+round `P₀`, the clock time of a label is at most the time step `(P₀ + T) (s S₀ + 2)` of the
+read-out at the end of the last round. -/
+theorem clockTime_le (P₀ : ℕ) (l : E.Lab) : E.clockTime P₀ l ≤ (P₀ + T) * (E.s * E.S₀ + 2) := by
+  rcases l with (⟨t, i, ⟨q, J⟩ | ⟨a, j⟩⟩ | ⟨b, i, q⟩) | l
+  · have h₁ := dataOffset_lt (E.s * E.S₀) J
+    have h₂ := Nat.mul_le_mul_right (E.s * E.S₀ + 2) (show P₀ + t + 1 ≤ P₀ + T by omega)
+    rw [add_one_mul] at h₂
+    simp only [clockTime]
+    omega
+  · have h₁ := slot_mul_add_lt (E.slot i).isLt j.isLt
+    have h₂ := Nat.mul_le_mul_right (E.s * E.S₀ + 2) (show P₀ + t + 1 ≤ P₀ + T by omega)
+    rw [add_one_mul] at h₂
+    simp only [clockTime]
+    omega
+  · exact Nat.mul_le_mul_right _ (by omega)
+  · exact Nat.zero_le _
 
 /-- A preparation of an encoding network is not counted. -/
 @[simp]

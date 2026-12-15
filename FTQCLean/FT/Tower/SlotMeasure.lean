@@ -64,6 +64,8 @@ the bad sets of the slot code at the rate of the slot gadget (`sum_slotTailFail_
 * `FTQCLean.Tower.flip_slotTail_inl`, `FTQCLean.Tower.flip_slotTail_gate`,
   `FTQCLean.Tower.flip_slotTail_prep`: the flips of the composite.
 * `FTQCLean.Tower.adm_headFaults`, `FTQCLean.Tower.adm_slotFaults`: restricted faults.
+* `FTQCLean.Tower.OutCirc.OutLocated.slotTail`: the composite acts on every output qubit if `X'`
+  does.
 * `FTQCLean.Tower.enumerator_slotGadget_bad_le`, `FTQCLean.Tower.slotTailFail_mono`,
   `FTQCLean.Tower.sum_slotTailFail_le`: the failure event.
 -/
@@ -193,6 +195,16 @@ noncomputable def slotTail : OutCirc Out O where
       frag := X'.circ.frag.glue (tailFrag S) (slotIn X') Function.Embedding.inl
       post := fun s => X'.circ.post fun l => s (Sum.inl l) }
   out := (Function.Embedding.inl.trans X'.out).trans Function.Embedding.inl
+
+variable {X'} in
+/-- **The measurement of the slots keeps the locations on the outputs**: if `X'` acts on every
+output qubit (`OutCirc.OutLocated`), so does the composite `slotTail X'`, by a location of
+`X'`. -/
+theorem OutCirc.OutLocated.slotTail (h : X'.OutLocated) : (Tower.slotTail X').OutLocated := by
+  intro o
+  obtain ⟨L, hL⟩ := h (.inl o)
+  obtain ⟨a, -, ha⟩ := mem_map.1 hL
+  exact ⟨.inl L, mem_map.2 ⟨a, mem_univ _, congrArg Sum.inl ha⟩⟩
 
 /-- **The decoded-class bit**: the outcome of the measurement of `Z` of the placeholder. -/
 def decBit (s : (slotTail X').circ.Loc → F2) : F2 := s (Sum.inr (Sum.inr 1))

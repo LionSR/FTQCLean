@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.DistilledRecompose
+import FTQCLean.FT.Tower.SchedOrder
 
 /-!
 # Slow factories: physical latency of the distilled tower
@@ -197,40 +198,6 @@ section Regroup
 
 variable {α : Type}
 
-theorem filter_lt_succ (g : α → ℕ) {P : List α} (hP : P.Pairwise fun x y => g x ≤ g y)
-    (D : ℕ) : P.filter (fun x => g x < D + 1) =
-      P.filter (fun x => g x < D) ++ P.filter (fun x => g x = D) := by
-  induction P with
-  | nil => rfl
-  | cons x P ih =>
-    obtain ⟨hx, hP⟩ := List.pairwise_cons.mp hP
-    have ih := ih hP
-    have e1 := List.filter_cons (x := x) (xs := P) (p := fun y => decide (g y < D + 1))
-    have e2 := List.filter_cons (x := x) (xs := P) (p := fun y => decide (g y < D))
-    have e3 := List.filter_cons (x := x) (xs := P) (p := fun y => decide (g y = D))
-    rw [e1, e2, e3]
-    rcases lt_trichotomy (g x) D with h | h | h
-    · have a1 : g x < D + 1 := by omega
-      have a3 : g x ≠ D := by omega
-      simp only [a1, h, a3, decide_true, decide_false, ↓reduceIte, Bool.false_eq_true,
-        List.cons_append, ih]
-    · have h0 : P.filter (fun x => g x < D) = [] :=
-        List.filter_eq_nil_iff.mpr fun y hy => by have := hx y hy; simp; omega
-      rw [ite_eq_left (by simp; omega), ite_eq_right (by simp; omega),
-        ite_eq_left (by simp; omega), h0, List.nil_append, ih, h0, List.nil_append]
-    · have a1 : ¬ g x < D + 1 := by omega
-      have a2 : ¬ g x < D := by omega
-      have a3 : g x ≠ D := by omega
-      simp only [a1, a2, a3, decide_false, ↓reduceIte, Bool.false_eq_true, ih]
-
-theorem flatMap_range_filter (g : α → ℕ) {P : List α} (hP : P.Pairwise fun x y => g x ≤ g y) :
-    ∀ D, (List.range D).flatMap (fun t => P.filter (fun x => g x = t)) =
-      P.filter (fun x => g x < D)
-  | 0 => by simp
-  | D + 1 => by
-    rw [List.range_succ, List.flatMap_append, flatMap_range_filter g hP D, filter_lt_succ g hP]
-    simp
-
 /-- **A sorted program is the concatenation of its time steps.** -/
 theorem flatMap_finRange_filter (g : α → ℕ) {P : List α} (hP : P.Pairwise fun x y => g x ≤ g y)
     {D : ℕ} (hD : ∀ x ∈ P, g x < D) :
@@ -238,7 +205,7 @@ theorem flatMap_finRange_filter (g : α → ℕ) {P : List α} (hP : P.Pairwise 
   have e : (List.finRange D).flatMap (fun t => P.filter (fun x => g x = t.val)) =
       ((List.finRange D).map Fin.val).flatMap (fun t => P.filter (fun x => g x = t)) := by
     rw [List.flatMap_map]
-  rw [e, List.map_coe_finRange_eq_range, flatMap_range_filter g hP D]
+  rw [e, List.map_coe_finRange_eq_range, List.flatMap_range_filter g hP D]
   exact List.filter_eq_self.mpr fun x hx => by simpa using hD x hx
 
 end Regroup

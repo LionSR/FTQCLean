@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.PaddedFactory
+import FTQCLean.FT.Tower.SchedOrder
 
 /-!
 # The operator of a time step, and products over time steps
@@ -101,7 +101,7 @@ theorem prod_reverse_map_eq_layerProd {L : List α} (hn : L.Nodup) (hs : ∀ a, 
     (L.map g).reverse.prod = ((List.range n).map (layerProd s time g hc)).reverse.prod := by
   classical
   have e : L = (List.range n).flatMap fun u => L.filter fun a => time a = u := by
-    rw [DRec.flatMap_range_filter time hL n]
+    rw [List.flatMap_range_filter time hL n]
     exact ((List.filter_eq_self (p := fun a => decide (time a < n))).mpr
       fun a ha => decide_eq_true (ht a ha)).symm
   calc (L.map g).reverse.prod
@@ -114,17 +114,6 @@ theorem prod_reverse_map_eq_layerProd {L : List α} (hn : L.Nodup) (hs : ∀ a, 
         rw [layerProd_eq_prod (l := (L.filter fun a => time a = u).reverse)
           (List.nodup_reverse.2 (hn.filter _)) fun a => by simp [hs], List.map_reverse]
 
-/-- A left fold of steps along a list, as the sequential product of the steps in the monoid of
-maps of a set, the first rightmost. -/
-theorem foldl_eq_prod_reverse_map {β : Type*} (f : α → Function.End β) (L : List α) (x : β) :
-    L.foldl (fun x a => f a x) x = (L.map f).reverse.prod x := by
-  induction L generalizing x with
-  | nil => rfl
-  | cons a L ih =>
-    simp only [List.foldl_cons, ih, List.map_cons, List.reverse_cons, List.prod_append,
-      List.prod_singleton]
-    rfl
-
 /-- **A fold of steps along a sorted list is the composition of its time steps** (Gottesman,
 `arXiv:1310.2984v3`, l.95 and l.111): for steps `f a` acting on a set, commuting at distinct
 locations of one time step, the fold of the steps along a list `L` that lists every location of
@@ -136,6 +125,6 @@ theorem foldl_eq_layerProd {β : Type*} {f : α → Function.End β}
     {n : ℕ} (ht : ∀ a ∈ L, time a < n) (x : β) :
     L.foldl (fun x a => f a x) x =
       ((List.range n).map (layerProd s time f hc)).reverse.prod x := by
-  rw [foldl_eq_prod_reverse_map, prod_reverse_map_eq_layerProd hn hs hL ht]
+  rw [List.foldl_eq_prod_reverse_map, prod_reverse_map_eq_layerProd hn hs hL ht]
 
 end FTQCLean.Tower

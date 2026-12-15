@@ -29,12 +29,16 @@ tower is read in nondecreasing time step of `menuLayout`
 (`SingleShotCSS.CSSProtocol.pairwise_menuLayout_time_layered`).
 
 What is not covered: there is no single circuit of the whole protocol, towers and engine
-together; the composite is a formula, and time does not enter it. A time step is not one
-simultaneous operation: a layered circuit is still read one location at a time, its locations of
-one time step acting on disjoint qubits (for the engine when `0 < P₀`,
-`SingleShotBlocks.Phys.Spec.disjoint_of_mem_layeredJ`). The measurement of the slots of a slot
-tower is a formula on the output of its head, not an operation of its circuit. The faults are
-fixed Pauli faults on the qubits of their own locations.
+together; the composite is a formula, and time does not enter it. A layered circuit is read one
+location at a time, its locations of one time step acting on disjoint qubits (for the engine when
+`0 < P₀`, `SingleShotBlocks.Phys.Spec.disjoint_of_mem_layeredJ`); the operator of a time step,
+the commuting product of its locations defined without an order, and the ingredients of the law
+as products over the time steps are in `FTQCLean/FT/HGPSingleShotCliffordTLayers.lean`
+(`SingleShotCSS.CSSProtocol.towerOut_menuPT_eq_layerOp`,
+`SingleShotCSS.CSSProtocol.recDistI_physSpec_eq_layers`), the time steps of the engine acting on
+the two picture runs of its record, not as Kraus operators on its qubits. The measurement of the
+slots of a slot tower is a formula on the output of its head, not an operation of its circuit.
+The faults are fixed Pauli faults on the qubits of their own locations.
 
 ## Main definitions
 

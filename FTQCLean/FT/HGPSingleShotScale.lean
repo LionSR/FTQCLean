@@ -41,6 +41,7 @@ form, block size polylogarithmic in `W / ε` with an explicit threshold size, is
 * `SingleShotCSS.Scale.le_count`, `SingleShotCSS.Scale.le_scale`: the two bounds in use.
 * `SingleShotCSS.Scale.eventually_self`, `SingleShotCSS.exists_threshold_of_scale`: the case
   `V = W`.
+* `SingleShotCSS.Scale.self_of_le`: the case `V = W` above an explicit threshold.
 * `SingleShotCSS.Scale.of_ceil`: the case `V = W ⌈1 / ε⌉`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
@@ -157,6 +158,13 @@ theorem eventually_self (c e : ℕ) (hε : 0 < ε) : ∀ᶠ W : ℕ in atTop, Sc
   refine ⟨le_rfl, ?_, by push_cast; exact h2⟩
   have : ((c * (Nat.log 2 W + 1) ^ e : ℕ) : ℝ) ≤ W := by push_cast; linarith
   exact_mod_cast this
+
+/-- **The case `V = W` with an explicit threshold** (Gottesman, arXiv:1310.2984, §7, eq.
+(zerothk0), lines 597–602): a count `W` with `c (⌊log₂ W⌋ + 1) ^ e ≤ W` and
+`c (⌊log₂ W⌋ + 1) ^ e ≤ ε W` is its own scale. -/
+theorem self_of_le (h₁ : c * (Nat.log 2 W + 1) ^ e ≤ W)
+    (h₂ : ((c * (Nat.log 2 W + 1) ^ e : ℕ) : ℝ) ≤ ε * W) : Scale c e ε W W :=
+  ⟨le_rfl, h₁, h₂⟩
 
 /-- **The source's case `V = W ⌈1 / ε⌉`** (Gottesman, arXiv:1310.2984, Section 7, eqs. (nirange)
 and (choosei)): for `ε > 0`, a count `W` with `c (⌊log₂ (W ⌈1 / ε⌉)⌋ + 1) ^ e ≤ W` has the scale

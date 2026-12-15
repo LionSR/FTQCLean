@@ -48,15 +48,26 @@ towers in place:
 
 * There is no single circuit of the towers and the engine: the composite law stays a formula, and
   `towerInM` remains a definition that feeds the outputs of the towers to the engine.
-* That a location of the chosen tower acts on each of its output qubits is not derived for an
-  arbitrary tower of the menu; `CSSProtocol.menuLayout_inPlace` says that every such location
-  carries the placed qubit, as the existence of one is a property of the tower
-  (`FTQCLean.Tower.OutCirc.IsTowerPrep.out_mem` for the preparations of the Steane towers, and the
-  premise of the clause on the output qubits in the headline).
-* The space bound is not re-proved for the in-place placement: the existing bound counts the
-  qubits of the block register at all times and the qubits of a tower during its window, while in
-  place the register is unused and the output qubits of a tower live on after its window.
-* The candidate tower not chosen on a branch is discarded.
+* That a location of the chosen tower acts on each of its output qubits is a premise of the
+  clause on the output qubits of `CSSProtocol.menuLayout_inPlace`, as the existence of one is a
+  property of the tower (`FTQCLean.Tower.OutCirc.OutLocated`, the field
+  `FTQCLean.Tower.OutCirc.IsTowerPrep.out_mem` for the preparations of the Steane towers). It is
+  discharged by companion theorems, for every tower of the menus of the protocols
+  (`SingleShotCSS.CSSProtocol.outLocated_menuPT`,
+  `SingleShotCSS.CSSProtocol.menuLayout_inPlace_outLocated`,
+  `SingleShotCSSFamily.ctTeleProtocol_menu_out_located`); the clause here and the corresponding
+  clause of the headline still carry the premise.
+* The space bound is proved for the in-place placement by companion theorems
+  (`FTQCLean/FT/Tower/PhysClockInPlaceWidth.lean`): the timeline in place
+  (`SingleShotCSS.CSSProtocol.inPlaceTimeline`), in which the block register is never alive and
+  an output qubit of a chosen tower lives on after the window of its tower up to the last
+  operation of the engine on its pair qubit, serves the towers and the placed engine
+  (`SingleShotCSS.CSSProtocol.inPlaceTimeline_serves`) and is no wider than the clock of the menu
+  (`SingleShotCSS.CSSProtocol.inPlace_width_le_menu`,
+  `SingleShotCSSFamily.ctTeleProtocol_inPlace_width_le`). Its limits: there is no joint layout
+  of the towers and the placed engine, the initial preparations of the register stay at the time
+  step `0` (uncounted and inert), and the candidate tower not chosen on a branch still runs in its
+  window; its output qubits are then discarded.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, lines 113, 124, 441, 445 and 449

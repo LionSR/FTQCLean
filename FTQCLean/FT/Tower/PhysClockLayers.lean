@@ -145,7 +145,7 @@ theorem run_layerJ_eq_layerRun {P₀ : ℕ} (hP₀ : 0 < P₀) (rdo : (E.Lab →
     run β (E.layerJ P₀ rdo u) F ω s = E.layerRun hP₀ rdo β F ω u s := by
   have hnd : (E.layerJ P₀ rdo u).Nodup :=
     ((E.layeredJ P₀ rdo).nodup.sublist (List.filter_sublist.map Prod.fst)).of_map _
-  refine (FTQCLean.Tower.foldl_eq_prod_reverse_map (stepMap β F ω) _ s).trans ?_
+  refine (List.foldl_eq_prod_reverse_map (stepMap β F ω) _ s).trans ?_
   rw [layerRun, FTQCLean.Tower.layerProd_eq_prod (List.nodup_reverse.2 hnd) fun _ =>
     List.mem_reverse.trans (List.mem_filter.trans (and_congr E.mem_layeredSet.symm
       decide_eq_true_iff)), List.map_reverse]

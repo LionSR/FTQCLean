@@ -34,6 +34,8 @@ disjoint qubits.
 
 * `FTQCLean.Timeline.width_le_card`, `FTQCLean.Timeline.width_mono`.
 * `FTQCLean.Timeline.width_sum_le`: widths add over a disjoint union of two qubit types.
+* `FTQCLean.Timeline.width_le_of_injOn`: a timeline whose alive qubits map injectively into
+  those of another at every time step is no wider.
 * `FTQCLean.Timeline.width_sigma_le_sup`, `FTQCLean.Timeline.width_sigma_le_sup_card`:
   **sequential reuse**: for pieces whose time windows are pairwise disjoint the width of the
   union is at most the largest width (at most the largest number of qubits) of a piece.
@@ -120,6 +122,32 @@ theorem width_sum_le (τ₁ : Timeline Q₁) (τ₂ : Timeline Q₂) (D : ℕ) :
     exact Nat.add_le_add (τ₁.card_alive_le_width ht) (τ₂.card_alive_le_width ht)
 
 end Sum
+
+/-! ### Comparison by injections -/
+
+section Injection
+
+variable {α β : Type*} [Fintype α] [Fintype β]
+
+/-- **Fewer qubits alive by an injection**: if a map sends the qubits alive at the time step `t`
+in `τ'` injectively to qubits alive at `t` in `τ`, then at most as many qubits are alive at `t`
+in `τ'` as in `τ`. -/
+theorem card_alive_le_of_injOn (τ : Timeline α) (τ' : Timeline β) {t : ℕ} (f : β → α)
+    (hf : ∀ q ∈ τ'.alive t, f q ∈ τ.alive t) (hinj : Set.InjOn f (τ'.alive t)) :
+    #(τ'.alive t) ≤ #(τ.alive t) :=
+  card_le_card_of_injOn f (fun q hq => hf q hq) hinj
+
+/-- **A narrower timeline by injections**: if at every time step `t ≤ D` some map sends the
+qubits alive in `τ'` injectively to qubits alive in `τ`, the width of `τ'` up to `D` is at most
+that of `τ`. -/
+theorem width_le_of_injOn (τ : Timeline α) (τ' : Timeline β) (D : ℕ)
+    (h : ∀ t ≤ D, ∃ f : β → α, (∀ q ∈ τ'.alive t, f q ∈ τ.alive t) ∧ Set.InjOn f (τ'.alive t)) :
+    τ'.width D ≤ τ.width D :=
+  τ'.width_le_iff.2 fun t ht =>
+    let ⟨f, hf, hinj⟩ := h t ht
+    (card_alive_le_of_injOn τ τ' f hf hinj).trans (τ.card_alive_le_width ht)
+
+end Injection
 
 section Sigma
 

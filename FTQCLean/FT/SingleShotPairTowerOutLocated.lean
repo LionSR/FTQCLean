@@ -12,14 +12,13 @@ import FTQCLean.FT.HGPSingleShotCliffordTTower
 In Gottesman (`arXiv:1310.2984v3`) a qubit exists from the location that prepares it (line 113 of
 the source, *Fresh ancilla qubits*), and the ancilla blocks are used where they are prepared
 (lines 441–449). For the engine to act on the output qubits of a tower in place, each output qubit
-must carry a location of the tower. This file states that property once, for a circuit with
-designated output qubits (`FTQCLean.Tower.OutCirc.OutLocated`, the field
-`OutCirc.IsTowerPrep.out_mem` of a preparation fit for a tower), and proves it for every tower of
-the menus of the protocols:
+must carry a location of the tower: the circuit with designated output qubits has the property
+`FTQCLean.Tower.OutCirc.OutLocated`, which is the field `OutCirc.IsTowerPrep.out_mem` of a
+preparation fit for a tower, and which passes through the measurement of the slots
+(`OutCirc.OutLocated.slotTail`) and through padding with waits (`OutCirc.OutLocated.pad`). This
+file proves it for every tower of the menus of the protocols:
 
 * the Steane tower over a preparation fit for a tower (`OutCirc.IsTowerPrep.outLocated_tower`);
-* a circuit followed by the measurement of its slots (`OutCirc.OutLocated.slotTail`) and a circuit
-  padded with waits (`OutCirc.OutLocated.pad`);
 * the core of the tower of an encoded `T` pair through measured slots and that tower itself
   (`outLocated_slotCorePT`, `outLocated_slotMagicPT`);
 * the slot towers with encoded `T` pairs (`SingleShotCSS.CSSProtocol.outLocated_tSlotPT`) and the
@@ -29,10 +28,6 @@ On the clock of a menu whose towers act on every output qubit, every output qubi
 location at every time step from one of its locations up to the first time step of the protocol
 step in which its pair is injected (`SingleShotCSS.CSSProtocol.MenuGuarantee.exists_out_located`),
 with no premise on the output qubit.
-
-## Main definitions
-
-* `FTQCLean.Tower.OutCirc.OutLocated`: some location acts on every output qubit.
 
 ## Main statements
 
@@ -51,13 +46,6 @@ namespace FTQCLean.Tower
 
 namespace OutCirc
 
-/-- **Every output qubit carries a location** (Gottesman `arXiv:1310.2984v3`, line 113: a qubit
-exists from the location that prepares it): for every output qubit `o` some location of the
-circuit acts on `out o`. This is the field `IsTowerPrep.out_mem` of a preparation fit for a
-tower. -/
-def OutLocated {Out O : Type} (X : OutCirc Out O) : Prop :=
-  ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support
-
 /-- **The Steane tower over a preparation fit for a tower acts on every output qubit**
 (Gottesman `arXiv:1310.2984v3`, Section 6, lines 449–502: the tower decodes every output qubit
 of the preparation; `Steane.isSound_steaneLevW`). -/
@@ -65,23 +53,6 @@ theorem IsTowerPrep.outLocated_tower {Out O : Type} [Fintype O] [DecidableEq O]
     {X : OutCirc Out O} (h : X.IsTowerPrep) (n : ℕ) : (Steane.tower X n).OutLocated :=
   (Steane.isSound_steaneLevW h.wellFormed h.out_mem h.not_isMeas (S := ⊤)
     (fun _ _ => Submodule.mem_top) n).out_mem
-
-/-- **The measurement of the slots keeps the locations on the outputs**: if `X'` acts on every
-output qubit, the composite `slotTail X'` acts on every output qubit, by a location of `X'`. -/
-theorem OutLocated.slotTail {Out O S : Type} [Fintype S] [DecidableEq S]
-    {X' : OutCirc Out (O ⊕ S)} (h : X'.OutLocated) : (Tower.slotTail X').OutLocated := by
-  intro o
-  obtain ⟨L, hL⟩ := h (.inl o)
-  obtain ⟨a, -, ha⟩ := mem_map.1 hL
-  exact ⟨.inl L, mem_map.2 ⟨a, mem_univ _, congrArg Sum.inl ha⟩⟩
-
-/-- **Padding with waits keeps the locations on the outputs**: the padded circuit has the
-locations of the circuit, on the same output qubits. -/
-theorem OutLocated.pad {Out O : Type} {Y : OutCirc Out O} (h : Y.OutLocated) (W : Type)
-    [Fintype W] [DecidableEq W] (own : W → Y.circ.Loc) (wq : W → Y.circ.Q) (key : W → ℕ) :
-    (Y.pad W own wq key).OutLocated := fun o =>
-  let ⟨L, hL⟩ := h o
-  ⟨.inl L, hL⟩
 
 end OutCirc
 
@@ -99,7 +70,7 @@ theorem outLocated_slotCorePT : (slotCorePT C q A n).out.OutLocated :=
 /-- **The tower of an encoded `T` pair through measured slots acts on every output qubit**: its
 core does (`outLocated_slotCorePT`), and padding with waits keeps the locations. -/
 theorem outLocated_slotMagicPT : (slotMagicPT C q A n).out.OutLocated :=
-  (outLocated_slotCorePT C q A n).pad _ _ _ _
+  (outLocated_slotCorePT C q A n).pad
 
 end Slot
 

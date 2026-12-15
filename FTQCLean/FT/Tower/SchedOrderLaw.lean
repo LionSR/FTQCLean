@@ -29,9 +29,12 @@ complete when that of the tower is.
 
 The faulted output state needs the support hypothesis on faults: for a fault on a qubit of a
 location exchanged with its own, the final error and the flips differ in general. The quality and
-the delivered outputs quantify only over such faults. What is not covered: the layered circuit is
-still read sequentially (the library has no semantics of parallel layers); faults are fixed, not
-adaptive; and the statements concern towers only, not the engine that consumes their outputs.
+the delivered outputs quantify only over such faults. The layered circuit is read sequentially;
+the operator of one time step is the commuting product of its locations, defined without an
+order, and the faulted output state of a circuit is the product of these over its time steps
+(`FTQCLean.Tower.Frag.Sched.layerOp`, `FTQCLean.Tower.Frag.Sched.towerOut_eq_layerOp`). What is
+not covered: faults are fixed, not adaptive; and the statements concern towers only, not the
+engine that consumes their outputs.
 
 ## Main definitions
 

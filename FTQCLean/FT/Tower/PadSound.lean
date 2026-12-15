@@ -41,6 +41,8 @@ the padded circuit.
   `FTQCLean.Tower.OutCirc.stabTerm_mem_pad`: the hypotheses of one step of unencoding on the
   padded circuit.
 * `FTQCLean.Tower.OutCirc.Prepares.pad`: the padded circuit prepares what the circuit prepares.
+* `FTQCLean.Tower.OutCirc.OutLocated.pad`: the padded circuit acts on every output qubit if the
+  circuit does.
 -/
 
 open Finset SmallSetFlip CircuitMemory
@@ -113,6 +115,12 @@ theorem not_isMeas_pad
       ¬ ((Y.pad W own wq key).circ.frag.op L).kind.IsMeas
   | o, .inl l, h => hmeas o l h
   | _, .inr _, _ => id
+
+/-- **Padding with waits keeps the locations on the outputs**: if the circuit acts on every
+output qubit (`OutCirc.OutLocated`), so does the padded circuit, by the same locations. -/
+theorem OutLocated.pad (h : Y.OutLocated) : (Y.pad W own wq key).OutLocated := fun o =>
+  let ⟨L, hL⟩ := h o
+  ⟨.inl L, hL⟩
 
 /-- **Locations of a fault path of the padded circuit avoid the good output qubits** (Gottesman,
 `arXiv:1310.2984v3`, l.95: a wait is a location). If, outside the failure event, no location of a

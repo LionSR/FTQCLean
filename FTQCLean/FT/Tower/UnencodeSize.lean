@@ -156,7 +156,7 @@ structure OutCirc.IsTowerPrep {Out O : Type} [Fintype O] (X : OutCirc Out O) : P
   /-- Every qubit is prepared once, first. -/
   wellFormed : X.circ.frag.WellFormed
   /-- Every output qubit is acted on. -/
-  out_mem : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support
+  out_mem : X.OutLocated
   /-- No location acting on an output qubit is a measurement. -/
   not_isMeas : ∀ o L, X.out o ∈ (X.circ.frag.op L).support → ¬ (X.circ.frag.op L).kind.IsMeas
   /-- At most `m` qubits, for `m` output qubits: every qubit is an output qubit up to count. The

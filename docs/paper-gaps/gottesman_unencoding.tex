@@ -1018,14 +1018,25 @@ being discarded at their last location.
 
 This reduces the restriction without removing it. There is no single circuit of the whole
 protocol, towers and engine together: the composite is the law, a formula, and time does not
-enter it; the clock orders the engine and the schedules order the towers. A time step is not one
-simultaneous operation: a layered circuit, of a tower or of the engine, is a list of locations
-sorted by time step and still read one location after the other; the locations of one time step
-act on disjoint qubits, and on the engine their order does not matter, but there is no circuit
-of explicit layers of parallel locations and no semantics of such a layer to compare with. The
-engine meets a tower only through its output at the injection: the law feeds the outputs of the
-towers to the engine by a formula (\leanid{SingleShotBlocks.Phys.Spec.towerInM}); placed on the
-clock, the engine acts on the output qubits of the towers in place, as in the next scope
+enter it; the clock orders the engine and the schedules order the towers. A layered circuit, of
+a tower or of the engine, is a list of locations sorted by time step and read one location after
+the other; the locations of one time step act on disjoint qubits. The operator of a time step is
+the commuting product of the operators of its locations, defined without an order: for a tower
+on a schedule, the product of the branch operators of its locations
+(\leanid{FTQCLean.Tower.Frag.Sched.layerOp}), whose product over the time steps is the branch
+operator of the tower and gives its faulted output state
+(\leanid{FTQCLean.Tower.Frag.Sched.locOp_eq_prod_layerOp},
+\leanid{FTQCLean.Tower.Frag.Sched.towerOut_eq_layerOp}), on the clock of a menu
+(\leanid{SingleShotCSS.CSSProtocol.towerOut_menuPT_eq_layerOp}); for the engine, the composition
+of the steps of its operations (\leanid{SingleShotBlocks.Phys.Spec.layerRun}), whose composition
+over the time steps is the run of the engine and gives the Born law of its records
+(\leanid{SingleShotBlocks.Phys.Spec.run_circJ_eq_layers},
+\leanid{SingleShotCSS.CSSProtocol.recDistI_physSpec_eq_layers}). The time steps of the engine act
+on the states of the two pictures of its run, not as Kraus operators on its qubits, and the
+measurements of the slots of a slot tower are outside them. The engine meets a tower only through
+its output at the injection: the law feeds the outputs of the towers to the engine by a formula
+(\leanid{SingleShotBlocks.Phys.Spec.towerInM}); placed on the clock, the engine acts on the output
+qubits of the towers in place, as in the next scope
 restriction. The initial preparations of the data qubits are not counted locations and carry no
 faults; they all stand at the time step $0$, before the first round of the engine, which starts
 at a positive round on the clocks of the protocol. They are inert: every operation of the program
@@ -1081,10 +1092,23 @@ menu every location of the chosen tower is at $t_0$ or before, every operation o
 pair qubit is counted and after $t_0$, and every location of the tower on an output qubit carries
 the placed qubit (\leanid{SingleShotCSS.CSSProtocol.menuLayout_inPlace}). No location performs a
 transfer, and none is needed. That some location of the tower acts on each output qubit is a
-premise there, a property of the tower, and the space bound is not re-proved for the placement:
-the bound counts the qubits of the block register, which in place carries only the initial
-preparations. The errors of the injected pair are placed at the engine index $0$ of the injection
-round (\leanid{SingleShotBlocks.TeleChain.pl}, \leanid{SingleShotBlocks.initPl}), which is the
+premise there, a property of the tower (\leanid{FTQCLean.Tower.OutCirc.OutLocated}). Companion
+theorems discharge it and prove the space bound in place. Every tower of the menus of the
+protocols acts on each of its output qubits, and every output qubit is located up to the
+injection of its pair (\leanid{SingleShotCSS.CSSProtocol.outLocated_menuPT},
+\leanid{SingleShotCSSFamily.ctTeleProtocol_menu_out_located}). The timeline in place
+(\leanid{SingleShotCSS.CSSProtocol.inPlaceTimeline}), in which the block register is never alive
+and an output qubit of a chosen tower lives on after the window of its tower up to the last
+operation of the engine on its pair qubit, serves the towers and the placed engine
+(\leanid{SingleShotCSS.CSSProtocol.inPlaceTimeline_serves}) and is no wider than the clock of the
+menu, so that at most $\eta W/R$ qubits are alive in place at every time step
+(\leanid{SingleShotCSS.CSSProtocol.inPlace_width_le_menu},
+\leanid{SingleShotCSSFamily.ctTeleProtocol_inPlace_width_le}). These are companions of the end
+theorems: their clause on the output qubits still carries the premise, there is no joint layout of
+the towers and the placed engine, the initial preparations of the register stay at the time
+step~$0$, and the tower not chosen on a branch still runs. The errors of the injected pair are
+placed at the engine index $0$ of the injection round (\leanid{SingleShotBlocks.TeleChain.pl},
+\leanid{SingleShotBlocks.initPl}), which is the
 gate step of that round; the clock puts the read-out of the round boundary at offset $0$ of the
 round, the time step $t_0$, the gate step at offset $1$, the time step $t_0+1$, and the
 extraction step $0$ at offset $2$ (\leanid{SingleShotSpace.dataOffset},
@@ -1663,7 +1687,9 @@ measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasureRaw.lean}, are the followi
   restrictions above on schedules as data, discarded qubits and the transfer of the outputs
   apply, and the rectangles are scheduled sequentially, a design choice (paragraph on sequential
   rectangles): the engine acts on the output qubits in place, under a premise
-  on the locations of the tower and without a re-proved space bound; the receiving blocks are
+  on the locations of the tower that companion theorems discharge, with the space bound in place
+  also proved by companion theorems (scope restriction on the transfer of the outputs); the
+  receiving blocks are
   counted also before the injection of their pairs. At the read-out time step of a round
   boundary a block live across it and not measured has a counted wait location on each data
   qubit (paragraph on the boundary wait).
@@ -1890,7 +1916,7 @@ restrictions of the run and of the physical circuit (an adversary choosing as a 
 fault path only, or, in the intermediate laws with adaptively chosen bases, of the outcomes of
 strictly earlier rounds, Pauli faults, the Pauli frames of the towers applied as a shift of the
 controller's input, the tower outputs used in place under a premise on the locations of the
-towers, bare ancillas
+towers, discharged by companion theorems, bare ancillas
 with the
 $Z$-type checks of a slot first, uncounted classical
 computation, and $\beta_t\ge1$ for the existence of a protocol); and, for the $\pi/8$ gate, the
@@ -1913,15 +1939,20 @@ towers given as data on the sequential semantics of a circuit: the law of the co
 is proved to be the law of the towers read in nondecreasing time step of their schedules, for
 fixed Pauli faults on the qubits of their own locations, and the clock of the engine is proved to
 be a schedule of its program, the engine sorted by clock time having the record and Born law of
-the sequential engine (paragraph on schedules as data), but a layered circuit is a list sorted by
-time step, not a circuit of explicit parallel layers, no statement combines the schedules of the
+the sequential engine, and the operator of a time step is the commuting product of its locations,
+the faulted outputs of the Steane towers and the Born law of the engine being products of these
+over the time steps (paragraph on schedules as data), but the time steps of the engine act on
+the two picture runs of its record, not as Kraus operators on its qubits, no statement combines the
+schedules of the
 towers and the clock of the engine into one layered circuit of the whole protocol with its output
 law, the interleaving of the towers with the engine remains data, the initial preparations of the
 data qubits stand uncounted at the time step $0$, and the slot measurements are a formula on the
 output of the head Steane tower; the
 qubits other than the outputs discarded at their last location; the output qubits of a tower
-used in place, under a premise on the locations of the tower and without a re-proved space
-bound, and the receiving blocks counted before the injection of their pairs; and the sequential
+used in place, under a premise on the locations of the tower in the end theorems, which
+companion theorems discharge while proving the space bound in place, without a joint layout of
+the towers and the placed engine and with the tower not chosen on a branch still running, and the
+receiving blocks counted before the injection of their pairs; and the sequential
 schedule of the
 towers of the junction (both candidate towers running and one gate per time step inside a
 rectangle are design choices, paragraphs on both candidate towers and on sequential rectangles);

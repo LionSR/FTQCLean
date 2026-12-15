@@ -37,6 +37,8 @@ on syndrome ancillas.
   preparation, and then the operation is that preparation.
 * `SingleShotBlocks.Phys.Spec.eq_l0_of_mem_supp_progJ`: only the initial preparation acts on the
   lifetime it starts.
+* `SingleShotBlocks.Phys.Spec.eq_of_mem_supp_progJ_of_fst_eq`: one operation of `Spec.progJ`
+  acts on at most one lifetime of each qubit.
 
 ## Not covered
 
@@ -516,5 +518,17 @@ theorem eq_l0_of_mem_supp_progJ {x : E.Lab × Op E.Name} (hx : x ∈ E.progJ)
   · simp at h
   · simp only [Prod.mk.injEq, Sum.inl.injEq] at h
     rw [h.1]
+
+/-- **One operation acts on one lifetime of each qubit**: two names that an operation of
+`Spec.progJ` acts on and that name the same physical qubit are equal (the unfolded program tags
+every qubit of an operation with its current lifetime, `CSSTower.mem_unfoldL`). -/
+theorem eq_of_mem_supp_progJ_of_fst_eq {x : E.Lab × Op E.Name} (hx : x ∈ E.progJ)
+    {n n' : E.Name} (hn : n ∈ x.2.supp) (hn' : n' ∈ x.2.supp) (h : n.1 = n'.1) : n = n' := by
+  obtain ⟨x₀, -, g, rfl⟩ := mem_unfoldL (List.mem_filter.1 hx).1
+  simp only [Op.supp_tagged, List.mem_map] at hn hn'
+  obtain ⟨r, -, rfl⟩ := hn
+  obtain ⟨r', -, rfl⟩ := hn'
+  obtain rfl : r = r' := h
+  rfl
 
 end SingleShotBlocks.Phys.Spec

@@ -49,7 +49,6 @@ menu (`CSSProtocol.menuTimeline`), so the space bound proved for the clock holds
 
 ## Main statements
 
-* `FTQCLean.Timeline.width_le_of_injOn`
 * `SingleShotCSS.CSSProtocol.inPlaceTimeline_serves`
 * `SingleShotCSS.CSSProtocol.inPlace_width_le_menu`
 * `SingleShotCSS.CSSProtocol.menu_inPlace_width_le`
@@ -62,60 +61,11 @@ Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1, lin
 
 open Finset CSSTower SingleShotCirc SingleShotSpace
 
-namespace FTQCLean.Timeline
-
-variable {α β : Type*} [Fintype α] [Fintype β]
-
-/-- **Fewer qubits alive by an injection**: if a map sends the qubits alive at the time step `t`
-in `τ'` injectively to qubits alive at `t` in `τ`, then at most as many qubits are alive at `t`
-in `τ'` as in `τ`. -/
-theorem card_alive_le_of_injOn (τ : Timeline α) (τ' : Timeline β) {t : ℕ} (f : β → α)
-    (hf : ∀ q ∈ τ'.alive t, f q ∈ τ.alive t) (hinj : Set.InjOn f (τ'.alive t)) :
-    #(τ'.alive t) ≤ #(τ.alive t) :=
-  card_le_card_of_injOn f (fun q hq => hf q hq) hinj
-
-/-- **A narrower timeline by injections**: if at every time step `t ≤ D` some map sends the
-qubits alive in `τ'` injectively to qubits alive in `τ`, the width of `τ'` up to `D` is at most
-that of `τ`. -/
-theorem width_le_of_injOn (τ : Timeline α) (τ' : Timeline β) (D : ℕ)
-    (h : ∀ t ≤ D, ∃ f : β → α, (∀ q ∈ τ'.alive t, f q ∈ τ.alive t) ∧ Set.InjOn f (τ'.alive t)) :
-    τ'.width D ≤ τ.width D :=
-  τ'.width_le_iff.2 fun t ht =>
-    let ⟨f, hf, hinj⟩ := h t ht
-    (card_alive_le_of_injOn τ τ' f hf hinj).trans (τ.card_alive_le_width ht)
-
-end FTQCLean.Timeline
-
 namespace SingleShotBlocks.Phys.Spec
 
 variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q]
   [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ]
   (E : Spec B T Nt Ni Q CX CZ)
-
-omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
-/-- **Every label is on the clock no later than the last read-out**: with the engine starting at
-round `P₀`, the clock time of a label is at most the time step `(P₀ + T) (s S₀ + 2)` of the
-read-out at the end of the last round. -/
-theorem clockTime_le (P₀ : ℕ) (l : E.Lab) : E.clockTime P₀ l ≤ (P₀ + T) * (E.s * E.S₀ + 2) := by
-  rcases l with (l | ⟨b, i, q⟩) | l
-  · have h₁ := (E.clockTime_engine_lt P₀ l).2
-    have h₂ := Nat.mul_le_mul_right (E.s * E.S₀ + 2) (show P₀ + l.1 + 1 ≤ P₀ + T by omega)
-    omega
-  · have hb := b.isLt
-    exact Nat.mul_le_mul_right _ (by omega)
-  · exact Nat.zero_le _
-
-/-- **One operation acts on one lifetime of each qubit**: two names that an operation of
-`Spec.progJ` acts on and that name the same physical qubit are equal (the unfolded program tags
-every qubit of an operation with its current lifetime, `CSSTower.mem_unfoldL`). -/
-theorem eq_of_mem_supp_progJ_of_fst_eq {x : E.Lab × Op E.Name} (hx : x ∈ E.progJ)
-    {n n' : E.Name} (hn : n ∈ x.2.supp) (hn' : n' ∈ x.2.supp) (h : n.1 = n'.1) : n = n' := by
-  obtain ⟨x₀, -, g, rfl⟩ := mem_unfoldL (List.mem_filter.1 hx).1
-  simp only [Op.supp_tagged, List.mem_map] at hn hn'
-  obtain ⟨r, -, rfl⟩ := hn
-  obtain ⟨r', -, rfl⟩ := hn'
-  obtain rfl : r = r' := h
-  rfl
 
 open Classical in
 /-- **The last time step of a pair qubit**: the largest clock time, with the engine starting at

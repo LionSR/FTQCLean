@@ -21,15 +21,14 @@ l.95 and l.111). The law of the end theorem
 (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_layeredProtocol`). This file writes its
 ingredients as products over the time steps of `menuLayout`.
 
-* **The towers.** For every tower `t` of the menu and every record `s`, the branch operator of
-  the time step `v` of `menuLayout` (`SingleShotCSS.CSSProtocol.menuLayerOp`) is the product of
-  the branch operators of the locations of the tower at `v`, as a product over a finite set
-  (`FTQCLean.Tower.layerProd`). The branch operator of the tower is the product of these over the
-  time steps `0, 1, …, N - 1`, the first rightmost, `N` the end of the tower on the clock
-  (`SingleShotCSS.CSSProtocol.locOp_menuPT_eq_menuLayerOp`); and its faulted output state, the
-  output that the law reads from every Steane tower of the menu, is the pure state of this
-  product at the record shifted by the flip of the faults, traced onto the output qubits and
-  conjugated by the final error (`SingleShotCSS.CSSProtocol.towerOut_menuPT_eq_menuLayerOp`).
+* **The towers.** For every tower `t` of the menu, started at the time step `menuTowerStart t` of
+  `menuLayout`, the branch operator of a time step of `menuLayout` is the product of the branch
+  operators of the locations of the tower at that time step, as a product over a finite set
+  (`FTQCLean.Tower.Frag.Sched.layerOp` at the start of the tower). The faulted output state of the
+  tower, the output that the law reads from every Steane tower of the menu, is the pure state of
+  the product of these over the time steps of `menuLayout`, at the record shifted by the flip of
+  the faults, traced onto the output qubits and conjugated by the final error
+  (`SingleShotCSS.CSSProtocol.towerOut_menuPT_eq_layerOp`).
 * **The engine.** The operations of the layered engine of the protocol at the time step `u` of
   its clock (`SingleShotBlocks.Phys.Spec.layerJ` at the start `period`) that are counted
   locations of the protocol are at the time step `u` of `menuLayout`
@@ -53,16 +52,10 @@ Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, l.95 (every lo
 time step), l.111 (gates in parallel, no qubit in more than one gate at a time), Theorem 1 and
 §§6–7.
 
-## Main definitions
-
-* `SingleShotCSS.CSSProtocol.menuLayerOp`: the branch operator of a tower of the menu at a time
-  step of `menuLayout`.
-
 ## Main statements
 
-* `SingleShotCSS.CSSProtocol.locOp_menuPT_eq_menuLayerOp`,
-  `SingleShotCSS.CSSProtocol.towerOut_menuPT_eq_menuLayerOp`: the branch operator and the faulted
-  output state of every tower of the menu from the time steps of `menuLayout`.
+* `SingleShotCSS.CSSProtocol.towerOut_menuPT_eq_layerOp`: the faulted output state of every tower
+  of the menu from the time steps of `menuLayout`.
 * `SingleShotCSS.CSSProtocol.menuLayout_time_eq_of_mem_layerJ`: the time steps of the layered
   engine are those of `menuLayout`.
 * `SingleShotCSS.CSSProtocol.recDistI_physSpec_eq_layers`: the Born probabilities of the records
@@ -81,62 +74,18 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
 
 /-! ### The towers of the menu -/
 
-/-- **Locations of one tower of the menu at one time step of `menuLayout` act on disjoint
-qubits**: the tower runs on its schedule from its start, and distinct locations of one time step
-of the schedule act on disjoint qubits (`Frag.Sched.disjoint_of_time_eq`). -/
-theorem disjoint_of_menuLayout_time_eq (t : Fin (Nt + Ni + Nt))
-    {l l' : (Pr.menuPT alt Zs t).out.circ.Loc} (hne : l ≠ l')
-    (ht : (Pr.menuLayout alt Zs).time (.inr (.inr ⟨t, l⟩)) =
-      (Pr.menuLayout alt Zs).time (.inr (.inr ⟨t, l'⟩))) :
-    Disjoint ((Pr.menuPT alt Zs t).out.circ.frag.op l).support
-      ((Pr.menuPT alt Zs t).out.circ.frag.op l').support :=
-  Frag.Sched.disjoint_of_time_eq hne (Nat.add_left_cancel ht)
-
-/-- **The branch operator of a tower of the menu at a time step of `menuLayout`** (Gottesman
-`arXiv:1310.2984v3`, l.95 and l.111): for the tower `t` and a record `s` per location, the
-product of the branch operators of the locations of the tower at the time step `v` of the clock
-of the menu, as a product over a finite set; no order of the locations enters. -/
-noncomputable def menuLayerOp (t : Fin (Nt + Ni + Nt))
-    (s : (Pr.menuPT alt Zs t).out.circ.Loc → F2) (v : ℕ) :
-    Matrix ((Pr.menuPT alt Zs t).out.circ.Q → F2) ((Pr.menuPT alt Zs t).out.circ.Q → F2) ℂ :=
-  layerProd univ (fun l => (Pr.menuLayout alt Zs).time (.inr (.inr ⟨t, l⟩)))
-    (fun l => Noiseless.instrMat ((Pr.menuPT alt Zs t).out.circ.frag.op l).instr (s l))
-    (fun _ _ _ _ hne ht => FTQCLean.Tower.Op.commute_locMat_of_disjoint _ _
-      (Pr.disjoint_of_menuLayout_time_eq alt Zs t hne ht) _ _) v
-
-/-- **The branch operator of a tower of the menu is the product over the time steps of
-`menuLayout`** (Gottesman `arXiv:1310.2984v3`, l.95 and l.111): for every tower `t` of the menu
-and record `s`, the sequential branch operator of its circuit is the product of the branch
-operators `menuLayerOp` of the time steps `0, 1, …, N - 1` of the clock of the menu, the first
-rightmost, where `N` is the start of the tower plus the depth of its schedule. -/
-theorem locOp_menuPT_eq_menuLayerOp (t : Fin (Nt + Ni + Nt))
-    (s : (Pr.menuPT alt Zs t).out.circ.Loc → F2) :
-    (Pr.menuPT alt Zs t).out.circ.frag.locOp s =
-      ((List.range (Pr.menuTowerStart alt Zs t + (Pr.menuPT alt Zs t).sched.depth)).map
-        (Pr.menuLayerOp alt Zs t s)).reverse.prod := by
-  have key := prod_reverse_map_eq_layerProd (s := univ)
-    (time := fun l => (Pr.menuLayout alt Zs).time (.inr (.inr ⟨t, l⟩)))
-    (g := fun l => Noiseless.instrMat ((Pr.menuPT alt Zs t).out.circ.frag.op l).instr (s l))
-    (hc := fun _ _ _ _ hne ht => FTQCLean.Tower.Op.commute_locMat_of_disjoint _ _
-      (Pr.disjoint_of_menuLayout_time_eq alt Zs t hne ht) _ _)
-    (Pr.menuPT alt Zs t).sched.nodup_layeredOrder
-    (fun a => iff_of_true ((Pr.menuPT alt Zs t).sched.mem_layeredOrder a) (mem_univ a))
-    (Pr.pairwise_menuLayout_time_layered alt Zs t)
-    (n := Pr.menuTowerStart alt Zs t + (Pr.menuPT alt Zs t).sched.depth)
-    fun a _ => Nat.add_lt_add_left ((Pr.menuPT alt Zs t).sched.time_lt_depth a) _
-  rw [← Frag.locOp_withOrder (hn := (Pr.menuPT alt Zs t).sched.nodup_layeredOrder)
-    (hm := (Pr.menuPT alt Zs t).sched.mem_layeredOrder)
-    (Pr.menuPT alt Zs t).sched.reorders_layered s]
-  exact key
-
 /-- **The faulted output state of a tower of the menu from the time steps of `menuLayout`**
 (Gottesman `arXiv:1310.2984v3`, l.95 and l.111; Delfosse–Paetznick `arXiv:2304.05943`,
-Proposition 1, through `OutCirc.towerOut_eq`): for every tower `t` of the menu, faults `F` and a
-noisy record `s'`, the output state is the pure state of the product of the branch operators
-`menuLayerOp` of the time steps of the clock of the menu at the record `s' + flip F`, traced onto
-the output qubits and conjugated by the Pauli operator of the final error on the output qubits.
-This is the output that the law of the end theorem reads from every Steane tower of the menu. -/
-theorem towerOut_menuPT_eq_menuLayerOp (t : Fin (Nt + Ni + Nt))
+Proposition 1, through `OutCirc.towerOut_eq`): the tower `t` runs on its schedule from the time
+step `menuTowerStart t` of the clock of the menu, its location `l` at the time step
+`menuTowerStart t + sched.time l` of `menuLayout`. For faults `F` and a noisy record `s'`, the
+output state is the pure state of the product of the branch operators of the time steps
+`0, 1, …, menuTowerStart t + depth - 1` of `menuLayout` (`Frag.Sched.layerOp` at the start of the
+tower) at the record `s' + flip F`, traced onto the output qubits and conjugated by the Pauli
+operator of the final error on the output qubits: `Frag.Sched.towerOut_eq_layerOp` at the start
+of the tower. This is the output that the law of the end theorem reads from every Steane tower of
+the menu. -/
+theorem towerOut_menuPT_eq_layerOp (t : Fin (Nt + Ni + Nt))
     (F : (Pr.menuPT alt Zs t).out.circ.Loc → Symp (Pr.menuPT alt Zs t).out.circ.Q F2)
     (s' : (Pr.menuPT alt Zs t).out.circ.Loc → F2) :
     (Pr.menuPT alt Zs t).out.towerOut F s' =
@@ -144,14 +93,15 @@ theorem towerOut_menuPT_eq_menuLayerOp (t : Fin (Nt + Ni + Nt))
           ((Pr.menuPT alt Zs t).out.circ.frag.outFrame 0 F)) : Pauli (Qb κ ι ⊕ Qb κ ι)) *
         outTrace (Pr.menuPT alt Zs t).out.out (vecMulVec
           (((List.range (Pr.menuTowerStart alt Zs t + (Pr.menuPT alt Zs t).sched.depth)).map
-            (Pr.menuLayerOp alt Zs t (s' + (Pr.menuPT alt Zs t).out.circ.frag.flip F))).reverse.prod
-              *ᵥ Pi.single 0 1)
+            ((Pr.menuPT alt Zs t).sched.layerOp (Pr.menuTowerStart alt Zs t)
+              (s' + (Pr.menuPT alt Zs t).out.circ.frag.flip F))).reverse.prod *ᵥ Pi.single 0 1)
           (star (((List.range (Pr.menuTowerStart alt Zs t + (Pr.menuPT alt Zs t).sched.depth)).map
-            (Pr.menuLayerOp alt Zs t (s' + (Pr.menuPT alt Zs t).out.circ.frag.flip F))).reverse.prod
-              *ᵥ Pi.single 0 1))) *
+            ((Pr.menuPT alt Zs t).sched.layerOp (Pr.menuTowerStart alt Zs t)
+              (s' + (Pr.menuPT alt Zs t).out.circ.frag.flip F))).reverse.prod *ᵥ
+                Pi.single 0 1))) *
         (Pauli.toMatrix (GenPauli.ofSymp (Symp.comap (Pr.menuPT alt Zs t).out.out
-          ((Pr.menuPT alt Zs t).out.circ.frag.outFrame 0 F)) : Pauli (Qb κ ι ⊕ Qb κ ι)))ᴴ := by
-  rw [OutCirc.towerOut_eq, Frag.recState_eq_vecMulVec, locOp_menuPT_eq_menuLayerOp]
+          ((Pr.menuPT alt Zs t).out.circ.frag.outFrame 0 F)) : Pauli (Qb κ ι ⊕ Qb κ ι)))ᴴ :=
+  Frag.Sched.towerOut_eq_layerOp _ (Pr.menuPT alt Zs t).sched _ F s'
 
 /-! ### The engine of the protocol -/
 
