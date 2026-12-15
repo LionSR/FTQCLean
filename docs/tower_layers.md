@@ -50,12 +50,11 @@ GCP, PPP, PCP, MCP) follows from its instances with
 
 and the input may be taken modulo the stabilizer group (one representative per syndrome and
 logical class). Statement: `Frag`-level lemmas `eq_zero_or_single_of_nFaults_le_one`,
-`outFrame_add`, `flipIn_add`, and for each property a theorem
-`IsX_of_single` whose hypotheses quantify over `Loc × (Pauli labels of one location)` and
+`outFrame_add`, `flipIn_add`, and for each property a theorem whose hypotheses quantify over `Loc × (Pauli labels of one location)` and
 over coset representatives only. Lives in `FT/Tower/SingleFault.lean` (frames, GPP/GCP,
-PPP/PCP); ECRP and ECCP of an error-correction fragment with a rule `T` reduce to syndrome
+PPP/PCP: `Gadgets.isBlockGPP_GCP_of_single`, `Gadgets.isPPP_PCP_of_single`); ECRP and ECCP of an error-correction fragment with a rule `T` reduce to syndrome
 representatives and single faults in `FT/Tower/ErrorCorrection.lean`
-(`Frag.isFTEC_of_single`). Status: done for `t = 1`. For general `t`
+(`Frag.isECRP_of_single`, `Frag.isECCP_of_single`, `Frag.isFTEC_of_single`). Status: done for `t = 1`. For general `t`
 (`FT/Tower/FaultSets.lean`): the branches with at most `t` faults are the fault sets of at most `t`
 locations (`Frag.forall_nFaults_le_iff`), with induction on faults (`Frag.induction_faults`);
 filters and decoding are subadditive, so additive parts reduce to single faults at every `t`
@@ -106,7 +105,7 @@ the joint eigenspace of commuting Paulis, is described by a tableau update. To p
 the full gate set of `Kind` (including `H` and `S`, signs and phases included, not only CSS
 masks):
 
-* `tableau_sound`: if the tableau run from a list `I` of signed Paulis returns `F`, then
+* soundness (`Tableau.run_sound`): if the tableau run from a list `I` of signed Paulis returns `F`, then
   for every record `τ` the vector `locOp τ * A` satisfies `F` (signs affine in `τ`)
   whenever `A` satisfies `I`;
 * determinism: a measurement whose Pauli lies in the tracked group up to sign contributes a
@@ -115,16 +114,15 @@ masks):
 * uniqueness: two vectors satisfying the same maximal tableau are proportional;
 * norm: `∑ τ, (locOp τ)ᴴ * locOp τ = 1`.
 
-From these, one theorem
-`isLogical_of_tableau`: given an encoding isometry `enc` with its stabilizer and logical
+From these, one construction (`Gadgets.TableauCert0.isLogical`, with
+`Gadgets.TableauCert0.supportedIn`): given an encoding isometry `enc` with its stabilizer and logical
 generators, and a tableau run of the fragment on (generators of `enc`) ∪ (fresh qubits)
 whose result is (generators of the output encoder, with the frame predicted by `track`) ∪
 (ancilla and measured-qubit operators), the fragment satisfies its field of `IsLogical`,
 with junk defined generically from the ancilla part, and `SupportedIn` holds for
 `R :=` the records on which all detectors vanish. So `R` and `Rec` are not chosen per code:
-they are the detector-consistent records of the fragment.
-`FT/Tower/Tableau/{Signed,Run,Sound,Unique,Logical}.lean`; the present
-`LogicalCheck/{Cov,Engine,EngineSound,Unique}.lean` are the CSS prototype of this layer.
+they are the detector-consistent records of the fragment (`Tableau.detRecords`).
+`FT/Tower/Tableau/{Signed,Run,Sound,Unique,Logical,Gadgets}.lean`.
 
 ### 2d. Tracking rules
 

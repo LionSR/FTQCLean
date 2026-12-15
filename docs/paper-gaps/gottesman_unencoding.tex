@@ -346,7 +346,10 @@ samples (\leanid{SingleShotBlocks.Phys.Spec.towerLawJoint_eq_sum}). It is the la
 circuit with the marginal on fault sets and, as the adversary's kernel, the conditional law of the
 Pauli faults given the fault set (\leanid{condKernel}), read as fixed faults of the cells; the law
 of the tower faults of this kernel is the same at every noisy record of the towers
-(\leanid{SingleShotBlocks.Phys.Spec.constKernel_towerMarginal}).
+(\leanid{SingleShotBlocks.Phys.Spec.constKernel_towerMarginal}). The simulation of logical
+Clifford+T circuits through measured slots is stated under one such law in
+\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_jointLaw}, as the
+case of the kernel statement at this kernel.
 
 \paragraph{The Steane instance.} The certificates of a decoding gadget reduce to finite checks:
 \leanid{Gadgets.Unenc.IsDecoding.of_checks} derives the correction clauses from the fault-free
@@ -1338,7 +1341,13 @@ measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasureRaw.lean}, are the followi
   \leanid{SingleShotBlocks.Phys.Spec.constKernel_towerMarginal}; paragraph on one noise law). The
   hypothesis on the law of the tower faults therefore restricts only the adversaries that adapt to
   the records, which that model does not contain; the restriction to Pauli faults remains.
-  The statement in the form of one joint law of Pauli faults is planned and not yet stated.
+  The statement in the form of one joint law of Pauli faults is
+  \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_jointLaw}: a
+  nonnegative law on fault sets on all locations, faults of the counted cells and Pauli choices at
+  the tower locations, whose marginal on fault sets is local stochastic of rate $p$, gives a
+  composite law that is a probability law and whose logical outcomes are within $\varepsilon$ of
+  the ideal law; it is the statement above at the conditional law of the joint law given the
+  fault set (\leanid{condKernel_nonneg}, \leanid{sum_condKernel}).
 \item The failure of a slot tower is counted twice, the towers meet the tower budget at the
   exponent $37$ where the size of a slot tower is of order $(\log W)^{31}$, and the protocol runs
   at the exponent $38$. Neither restricts the hypotheses; both weaken the constants.
