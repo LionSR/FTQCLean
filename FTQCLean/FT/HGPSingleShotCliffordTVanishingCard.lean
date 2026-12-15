@@ -38,8 +38,8 @@ carries the time and location count of
   the number `k` of logical qubits of the data blocks.
 * `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard`: on
   exactly `k` qubits.
-* `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard_overhead`
-  : the time, width and location overhead on exactly `k` qubits.
+* the time, width and location overhead on exactly `k` qubits:
+  `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard_overhead`.
 * `SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card`,
   `SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card`,
   `SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard`,
@@ -56,15 +56,17 @@ time; the location of a slot measurement has the operation `wait` in the circuit
 carries the raw outcome and a fault there is a Pauli fault on the slot before the measurement;
 the decoded class bit, at a placeholder location, is a function of the raw record computed in
 zero time; the pair qubits and the towers have no wait locations; the adversary's law of the
-faults of the towers does not read their records; and the failure of a tower is counted twice. The statements `_of_card` act on a
-register of at least `k` logical qubits, each data block read once at the end in one basis; the
-statements `_of_exactCard` run the circuit on `k` qubits, with Hadamard gates for the `|+⟩`
-preparations and the `X` read-outs, moved along an injection into the data blocks, every data
-block read in the `Z` basis, as in `FTQCLean/FT/HGPSingleShotCliffordTCard.lean` and
-`FTQCLean/FT/HGPSingleShotExactCard.lean`. The codes are hypergraph products with the single-shot
-small-set-flip decoder: of a general single-shot CSS family, of Gallager codes, or of random lifts
-of `K_{400,200}` (`FTQCLean/FT/HGPSingleShotGallagerProtocol.lean`). Documented in
-`docs/paper-gaps/gottesman_unencoding.tex`.
+faults of the towers does not read their records; and the failure of a tower is counted twice.
+The statements `_of_card` act on a register of at least `k` logical qubits, each data block read
+once at the end in one basis; the statements `_of_exactCard` run the circuit on `k` qubits, with
+Hadamard gates for the `|+⟩` preparations and the `X` read-outs, moved along an injection into
+the data blocks, every data block read in the `Z` basis, as in
+`FTQCLean/FT/HGPSingleShotCliffordTCard.lean` and `FTQCLean/FT/HGPSingleShotExactCard.lean`; the
+overhead form carries the scope restriction of `FTQCLean/FT/HGPSingleShotOverheadCount.lean`
+(constants chosen after `ε`, classical computation uncounted). The codes are hypergraph products
+with the single-shot small-set-flip decoder: of a general single-shot CSS family, of Gallager
+codes, or of random lifts of `K_{400,200}` (`FTQCLean/FT/HGPSingleShotGallagerProtocol.lean`).
+Documented in `docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Theorem 1, lines 139–154, and §§6–7; O. Fawzi, A. Grospellier,
