@@ -518,8 +518,8 @@ core and changes nothing in it.
   designated output qubits (`OutCirc`). The extension `Gadgets.Unenc` (a decoding gadget for one
   block, `frag : Frag (B ⊕ UAnc)` with output ancilla `out`) gives one step of unencoding
   `Gadgets.Unenc.step X` (`G.compile X.circ` followed by one copy of the gadget on the block of
-  every output qubit) and the circuit of level `n`, `Gadgets.Unenc.lev X n` (`n` steps from the
-  logical circuit; the recursion peels from the bottom, so every step is a circuit to which one
+  every output qubit); the circuit of level `n` is `Gadgets.Unenc.levW X n` (`WaitTowerLev.lean`;
+  `n` steps from the logical circuit; the recursion peels from the bottom, so every step is a circuit to which one
   level reduction applies).
 - `UnencodeBad.lean`: the reduced fault path of one step `Gadgets.Unenc.down` (`FT.truncBad`, the
   bad sets of `levelReduces_compile_of_frame`), the failure event `fail` and the bad region
@@ -580,10 +580,8 @@ core and changes nothing in it.
   (`OutCirc.comap_outFrame_mem_stateStab`), the hypothesis at level `0` of `UnencodeStab.lean`
   for a measurement-free logical circuit.
 - `UnencodeSoundLevel.lean`: the encoded circuit as a block on fresh qubits of the step
-  (`stepBlock`, record marginals); well-formedness at every level (`wellFormed_lev`) from the
-  gadgets, the decoding gadget and the logical circuit; the induction step
-  `IsUnencodingSound.step`; soundness at level `n` for the tracking rule `frLev`
-  (`isUnencodingSound_lev`), with the record and stabilizer hypotheses needed only below `n`;
+  (`stepBlock`, record marginals); the induction step `IsUnencodingSound.step`; soundness at
+  level `n` (`isUnencodingSound_lev`), with the record and stabilizer hypotheses needed only below `n`;
   `AncillaQuality` modulo the pair subspace `Sp` at every level (`ancillaQuality_lev`), with the
   noiseless simulation and code-space records of the threshold theorem as hypotheses.
 - `UnencodeStab.lean`: the stabilizer hypothesis at every level from its instance at level `0`,
@@ -609,9 +607,8 @@ core and changes nothing in it.
   `Gadgets.Unenc.SupportedIn.of_detRecords` (a tableau fixing the encoded input whose
   detector-consistent records lie in `RU`), `Gadgets.Unenc.IsDecoding.of_checks` (the
   fault-free gadget on the normalizer and on the errors of weight at most `t`, by additivity),
-  `forall_mem_of_le_span` (the logical clauses on a spanning set), `rule_add_of_eq_zero`
-  (a rule read off a syndrome is additive at zero syndrome); the hypothesis at level `0` from the
-  single-qubit `Z` errors (`OutCirc.comap_outFrame_mem_of_zAt`).
+  `forall_mem_of_le_span` (the logical clauses on a spanning set); the hypothesis at level `0`
+  from the single-qubit `Z` errors (`OutCirc.comap_outFrame_mem_of_zAt`).
 - The Steane instance of the tower (`Steane/Unencode.lean`, `Steane/UnencodeDecoding.lean`,
   `Steane/UnencodeTower.lean`): the decoding gadget `Steane.steaneUnenc` (the inverse of an
   encoder with logical input on qubit `4`, the transfer to a fresh ancilla, and the measurement
