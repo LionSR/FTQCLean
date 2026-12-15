@@ -126,14 +126,64 @@ def TwistCov (κ' : (compW A M F).C.L → Bool) (n : ℕ) (T : Finset (Rm × F.L
             gramQ (readQ ((lvn A M F n).slice κ')) (runW A M F n N ψ) (runW A M F n N' φ)
               (κ + (regRec (lv0 A M F).B.prog Fl : (compW A M F).C.L → Bool))
 
--- SKEL unit=g15.dsup_fourier size=S route=sum_chiR_gE under isoMᴴ _ isoM (Finset.mul_sum)
+/-- Conjugation by a fixed matrix commutes with linear combinations. -/
+theorem sum_smul_conj {K X Y : Type} [Fintype K] [Fintype X]
+    (c : K → ℂ) (V : Matrix X Y ℂ) (G : K → Matrix X X ℂ) :
+    ∑ k, c k • (Vᴴ * G k * V) = Vᴴ * (∑ k, c k • G k) * V := by
+  rw [Matrix.mul_sum, Matrix.sum_mul]
+  refine sum_congr rfl fun k _ => ?_
+  rw [Matrix.mul_smul, Matrix.smul_mul]
+
 /-- **The Fourier transform of the ideal effects on the raw register** is the raw Heisenberg
 operator. -/
 theorem sum_chiR_gR (κ' a : (compW A M F).C.L → Bool) :
     ∑ κ, (chiR a κ : ℂ) • gR A M F κ' κ = heisR A M F κ' a := by
-  sorry
+  unfold gR heisR
+  rw [sum_smul_conj]
+  exact congrArg (fun X : Matrix ((jlevel (compMagic A M F) 0).B.Q → F2)
+    ((jlevel (compMagic A M F) 0).B.Q → F2) ℂ =>
+      (isoM (jlevel (compMagic A M F) 0).ι)ᴴ * X * isoM (jlevel (compMagic A M F) 0).ι)
+    (sum_chiR_gE ((lv0 A M F).slice κ') a)
 
--- SKEL unit=g15.dsup_fourier size=M route=PrepFirstS of the slice: heis lives on the raw qubits
+/-- A bit vector vanishing off the range of an injective map is the extension by `0` of its
+restriction to the range. -/
+theorem eq_ext_comp {R Q : Type} {ι : R → Q} (hι : Function.Injective ι) {b : Q → F2}
+    (hb : ∀ z ∉ Set.range ι, b z = 0) : b = ext ι (b ∘ ι) := by
+  funext z
+  by_cases hz : z ∈ Set.range ι
+  · obtain ⟨r, rfl⟩ := hz
+    exact (congrFun (ext_comp hι (b ∘ ι)) r).symm
+  · rw [hb z hz, ext_off _ hz]
+
+/-- **A Hermitian Pauli operator supported on a placed register restricts to it**: it commutes
+with the placement `V` of the register, as its compression `Vᴴ W V`, which is a Hermitian
+involution. -/
+theorem pmatO_isoM_of_zero {R Q : Type} [Fintype R] [DecidableEq R] [Fintype Q] [DecidableEq Q]
+    {ι : R → Q} (hι : Function.Injective ι) {H : PW Q} (hH : H ≠ none)
+    (hz : ∀ w, H = some w → ∀ q ∉ Set.range ι, w.2.1 q = false ∧ w.2.2 q = false)
+    (hWh : (pmatO H)ᴴ = pmatO H) :
+    pmatO H * isoM ι = isoM ι * ((isoM ι)ᴴ * pmatO H * isoM ι) ∧
+      ((isoM ι)ᴴ * pmatO H * isoM ι)ᴴ = (isoM ι)ᴴ * pmatO H * isoM ι ∧
+      (isoM ι)ᴴ * pmatO H * isoM ι * ((isoM ι)ᴴ * pmatO H * isoM ι) = 1 := by
+  obtain ⟨w, rfl⟩ := Option.ne_none_iff_exists'.mp hH
+  have hWW : pmatO (some w) * pmatO (some w) = 1 := pmat4_mul_self_of_herm hWh
+  have hWX : pmatO (some w) * isoM ι = isoM ι *
+      (Pauli.phaseChar w.1 • pmat (toF w.2.1 ∘ ι) (toF w.2.2 ∘ ι)) := by
+    have e1 := eq_ext_comp hι (b := toF w.2.1) fun z hz' => by simp [toF, (hz w rfl z hz').1]
+    have e2 := eq_ext_comp hι (b := toF w.2.2) fun z hz' => by simp [toF, (hz w rfl z hz').2]
+    change (Pauli.phaseChar w.1 • pmat (toF w.2.1) (toF w.2.2)) * isoM ι = _
+    rw [Matrix.smul_mul, Matrix.mul_smul]
+    nth_rewrite 1 [e1, e2]
+    rw [pmat_ext_mul_isoM hι]
+  have hR : (isoM ι)ᴴ * pmatO (some w) * isoM ι =
+      Pauli.phaseChar w.1 • pmat (toF w.2.1 ∘ ι) (toF w.2.2 ∘ ι) := by
+    rw [Matrix.mul_assoc, hWX, ← Matrix.mul_assoc, isoM_iso hι, Matrix.one_mul]
+  refine ⟨by rw [hR]; exact hWX, ?_, ?_⟩
+  · rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, hWh, Matrix.mul_assoc]
+  · nth_rewrite 2 [hR]
+    rw [Matrix.mul_assoc, ← hWX, Matrix.mul_assoc, ← Matrix.mul_assoc (pmatO (some w)), hWW,
+      Matrix.one_mul, isoM_iso hι]
+
 /-- **A live raw Heisenberg operator is a Pauli operator on the raw register**: the ideal
 Heisenberg operator of a live character commutes with the placement of the raw register, as the
 raw Heisenberg operator, which is a Hermitian involution. -/
@@ -143,7 +193,11 @@ theorem heisR_live (κ' a : (compW A M F).C.L → Bool)
         (pmatO (((lv0 A M F).slice κ').heis 0 a)) * isoM (jlevel (compMagic A M F) 0).ι =
       isoM (jlevel (compMagic A M F) 0).ι * heisR A M F κ' a ∧
     (heisR A M F κ' a)ᴴ = heisR A M F κ' a ∧ heisR A M F κ' a * heisR A M F κ' a = 1 := by
-  sorry
+  set C := (lv0 A M F).slice κ'
+  have hg := jgood_level (compMagic A M F) 0
+  exact pmatO_isoM_of_zero hg.inj ha
+    (sback_fixP C.basis C.had C.ph C.dg a 0 C.prog _ _
+      (jlevel (compMagic A M F) 0).range_subset_regT (hg.pf κ')).2 (heis_conjTranspose C a)
 
 variable {A M F}
 
