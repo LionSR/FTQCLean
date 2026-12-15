@@ -89,13 +89,13 @@ theorem hermitianUnitaryPath_eq_spectral {A : Matrix n n ℂ} (hA : A.IsHermitia
     exact NormedSpace.map_exp ev (continuous_apply i) _
   rw [hexp_fn]
 
--- SKEL unit=g15.sk_hexp size=S route=hermitianUnitaryPath_eq_spectral; det (Q D Qᴴ) = det D
---   (det_mul, mul_comm, Q Qᴴ = 1); det_diagonal, ← Complex.exp_sum, Finset.mul_sum;
---   hA.trace_eq_sum_eigenvalues
 /-- The determinant of `e^{itA}` for a Hermitian `A` is `e^{it tr A}`. -/
 theorem det_hermitianUnitaryPath {A : Matrix n n ℂ} (hA : A.IsHermitian) (t : ℝ) :
     (hermitianUnitaryPath A t).det = Complex.exp (Complex.I * (t * A.trace)) := by
-  sorry
+  rw [hermitianUnitaryPath_eq_spectral hA t, det_mul, det_mul, mul_comm, ← mul_assoc, ← det_mul,
+    ← star_eq_conjTranspose, Unitary.coe_star_mul_self, det_one, one_mul, det_diagonal,
+    ← Complex.exp_sum, hA.trace_eq_sum_eigenvalues, Finset.mul_sum, Finset.mul_sum]
+  rfl
 
 /-- `e^{iA} ∈ SU(n)` for a traceless Hermitian `A`. -/
 theorem hermitianUnitaryPath_mem_specialUnitaryGroup {A : Matrix n n ℂ} (hA : A.IsHermitian)
@@ -113,21 +113,67 @@ noncomputable def hermitianExpSU (A : Matrix n n ℂ) (hA : A.IsHermitian) (htr 
 @[simp] theorem coe_hermitianExpSU (A : Matrix n n ℂ) (hA : A.IsHermitian) (htr : A.trace = 0) :
     ((hermitianExpSU A hA htr : SU[n]) : Matrix n n ℂ) = hermitianUnitaryPath A 1 := rfl
 
--- SKEL unit=g15.sk_hexp size=S route=e^{iA} - 1 = Q diag(e^{iμ} - 1) Qᴴ
---   (hermitianUnitaryPath_eq_spectral, Q Qᴴ = 1) and A = Q diag(μ) Qᴴ (IsHermitian.spectral_form);
---   norm_mul_mul_star_of_unitary, l2_opNorm_diagonal, pi_norm_le_iff_of_nonneg,
---   Complex.norm_exp_I_mul_ofReal_sub_one_le, |μ_j| ≤ ‖diag μ‖ (norm_le_pi_norm)
+/-- In an eigenbasis of a Hermitian `A`, the matrix `Q diag(d) Q⋆` has the sup norm of `d`
+(`L²` operator norm). -/
+theorem norm_eigenvectorUnitary_mul_diagonal_mul_star {A : Matrix n n ℂ} (hA : A.IsHermitian)
+    (d : n → ℂ) :
+    ‖(hA.eigenvectorUnitary : Matrix n n ℂ) * diagonal d *
+      star (hA.eigenvectorUnitary : Matrix n n ℂ)‖ = ‖d‖ := by
+  rw [norm_mul_mul_star_of_unitary hA.eigenvectorUnitary.property, l2_opNorm_diagonal]
+
+/-- Every eigenvalue of a Hermitian `A` is at most `‖A‖` in absolute value (`L²` operator
+norm). -/
+theorem norm_eigenvalues_le {A : Matrix n n ℂ} (hA : A.IsHermitian) (j : n) :
+    ‖(hA.eigenvalues j : ℂ)‖ ≤ ‖A‖ := by
+  conv_rhs => rw [hA.spectral_form]
+  rw [norm_eigenvectorUnitary_mul_diagonal_mul_star]
+  exact norm_le_pi_norm (fun i ↦ (hA.eigenvalues i : ℂ)) j
+
+/-- **Eigenbasis form of `e^{iA} - 1 - cA`**: for a Hermitian `A = Q diag(μ) Q⋆` and `c ∈ ℂ`,
+`e^{iA} - 1 - cA = Q diag(e^{iμ_j} - 1 - c μ_j) Q⋆`. -/
+theorem hermitianUnitaryPath_sub_one_sub_smul_eq {A : Matrix n n ℂ} (hA : A.IsHermitian)
+    (c : ℂ) :
+    hermitianUnitaryPath A 1 - 1 - c • A =
+      (hA.eigenvectorUnitary : Matrix n n ℂ) *
+        diagonal (fun j ↦ Complex.exp (Complex.I * hA.eigenvalues j) - 1 -
+          c * hA.eigenvalues j) *
+        star (hA.eigenvectorUnitary : Matrix n n ℂ) := by
+  rw [hermitianUnitaryPath_eq_spectral hA 1, ← star_eq_conjTranspose]
+  have hc : c • A = (hA.eigenvectorUnitary : Matrix n n ℂ) *
+      diagonal (fun j ↦ c * hA.eigenvalues j) * star (hA.eigenvectorUnitary : Matrix n n ℂ) := by
+    conv_lhs => rw [hA.spectral_form]
+    rw [← Matrix.smul_mul, ← Matrix.mul_smul, ← diagonal_smul]
+    rfl
+  generalize hQ : (hA.eigenvectorUnitary : Matrix n n ℂ) = Q at hc ⊢
+  have h1 : (1 : Matrix n n ℂ) = Q * diagonal (fun _ ↦ 1) * star Q := by
+    rw [diagonal_one, mul_one, ← hQ, Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.property]
+  rw [hc, h1, ← sub_mul, ← sub_mul, ← mul_sub, ← mul_sub, diagonal_sub, diagonal_sub]
+  congr 3
+  funext j
+  simp
+
 /-- `‖e^{iA} - 1‖ ≤ ‖A‖` for a Hermitian `A` (`L²` operator norm). -/
 theorem norm_hermitianUnitaryPath_sub_one_le {A : Matrix n n ℂ} (hA : A.IsHermitian) :
     ‖hermitianUnitaryPath A 1 - 1‖ ≤ ‖A‖ := by
-  sorry
+  have h := hermitianUnitaryPath_sub_one_sub_smul_eq hA 0
+  rw [zero_smul, sub_zero] at h
+  rw [h, norm_eigenvectorUnitary_mul_diagonal_mul_star,
+    pi_norm_le_iff_of_nonneg (norm_nonneg A)]
+  intro j
+  simpa using (Real.norm_exp_I_mul_ofReal_sub_one_le (x := hA.eigenvalues j)).trans (by
+    simpa using norm_eigenvalues_le hA j)
 
--- SKEL unit=g15.sk_hexp size=S route=as above with diag(e^{iμ} - 1 - iμ);
---   Complex.norm_exp_sub_one_sub_id_le at I μ_j, |μ_j| ≤ ‖A‖ ≤ 1, and |μ_j|² ≤ ‖A‖²
 /-- `‖e^{iA} - 1 - iA‖ ≤ ‖A‖²` for a Hermitian `A` with `‖A‖ ≤ 1` (`L²` operator norm). -/
 theorem norm_hermitianUnitaryPath_sub_one_sub_le {A : Matrix n n ℂ} (hA : A.IsHermitian)
     (h1 : ‖A‖ ≤ 1) : ‖hermitianUnitaryPath A 1 - 1 - Complex.I • A‖ ≤ ‖A‖ ^ 2 := by
-  sorry
+  rw [hermitianUnitaryPath_sub_one_sub_smul_eq hA, norm_eigenvectorUnitary_mul_diagonal_mul_star,
+    pi_norm_le_iff_of_nonneg (by positivity)]
+  intro j
+  have hj : ‖Complex.I * hA.eigenvalues j‖ ≤ ‖A‖ := by
+    simpa using norm_eigenvalues_le hA j
+  calc _ ≤ ‖Complex.I * hA.eigenvalues j‖ ^ 2 :=
+        Complex.norm_exp_sub_one_sub_id_le (hj.trans h1)
+    _ ≤ ‖A‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hj 2
 
 end HermitianExp
 
