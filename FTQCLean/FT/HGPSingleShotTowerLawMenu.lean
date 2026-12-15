@@ -46,11 +46,17 @@ record. At the read-outs `o` only the branch `χ o` contributes, on both sides
 
 ## Main statements
 
+* `SingleShotBlocks.Phys.Spec.sum_recDistI_towerInM`: on one sample and one branch, the Born law
+  of the engine on the delivered outputs, read with the frame shift, is the probability of the
+  ideal records times the Born law on the delivered states conjugated by the residual errors.
 * `SingleShotBlocks.Phys.Spec.towerLawM_eq_mixture`: for any controllers of the branches, the law
   of the composite is the mixture over the samples of the law with adaptively chosen branches on
   the delivered states conjugated by the residual errors.
 * `SingleShotBlocks.Phys.Spec.towerLawM_eq_physAdaptLawM`: with the controllers of the branches
   `Spec.branchCtrl`, the law of the composite is the intermediate law `Spec.physAdaptLawM`.
+* `SingleShotBlocks.Phys.Spec.existsUnique_branch_shift`: when the branch is the history of
+  frames chosen by causal frame maps and the towers are chosen causally, exactly one branch is
+  consistent with each record, so the composite runs one branch on each record.
 
 The adversary's weight `κN` of the composite may read the noisy records; the intermediate law
 then has the weight `κN` read at the noisy records of the ideal records and of the adversary's
