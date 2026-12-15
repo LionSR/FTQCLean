@@ -324,7 +324,7 @@ theorem le_menuTimeline_death_branchClockQ {C : ℕ} {C' : ℝ} (h : Pr.MenuGuar
   obtain ⟨c, o⟩ := p
   have hst : (menuStep Nt Ni (menuPick Ni u c) : ℕ) = finAddFlip c := by
     rw [menuStep, menuSlot_menuPick]
-  obtain ⟨l₀, -, hall⟩ := MenuGuarantee.exists_out_located Pr h hwc hloc (menuPick Ni u c) o
+  obtain ⟨⟨l₀, hl₀⟩, hall⟩ := MenuGuarantee.exists_out_located Pr h hwc hloc (menuPick Ni u c) o
   have htime : (Pr.menuLayout alt Zs).time (.inr (.inr ⟨menuPick Ni u c, l₀⟩)) ≤
       ((menuStep Nt Ni (menuPick Ni u c) : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) := by
     have h₁ := h.tower_end (menuPick Ni u c)
@@ -332,7 +332,7 @@ theorem le_menuTimeline_death_branchClockQ {C : ℕ} {C' : ℝ} (h : Pr.MenuGuar
     change Pr.menuTowerStart alt Zs (menuPick Ni u c) +
       (Pr.menuPT alt Zs (menuPick Ni u c)).sched.time l₀ ≤ _
     omega
-  obtain ⟨l, hl, hlt⟩ := hall _ htime le_rfl
+  obtain ⟨l, hl, hlt⟩ := hall l₀ hl₀ _ htime le_rfl
   have hd := (h.serves.alive l _ hl).2
   rw [hlt, hst] at hd
   exact hd

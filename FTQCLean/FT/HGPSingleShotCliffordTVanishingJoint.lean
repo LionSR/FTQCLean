@@ -63,7 +63,7 @@ restriction of `FTQCLean/FT/HGPSingleShotCliffordTVanishing.lean` applies.
 The statement is that of `exists_protocol_of_cliffordTCircuit_of_slotMeasure`, with the same
 order of quantifiers (for every `βt`, constants `C, C', K₀` that do not depend on `ε`, then for
 every `ε > 0` a threshold `W₀`), the same structural properties, guarantees, wait completeness,
-located outputs and width bound, and with
+located outputs and width bounds, on the clock of the menu and in place, and with
 the noise given by one nonnegative law `ν` on triples of a fault set `Ψ` on all locations (the
 counted cells of the engine and every location of every tower of the menu), faults `Fe` of the
 cells and Pauli choices `tc` at the tower locations, whose marginal law on fault sets is local
@@ -118,13 +118,18 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_jointLaw
             (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ (slotBudgetExp + 1)) ∧
           (∀ t, (Pr.menuPT alt Zt t).sched.IsWaitComplete
             (univ.map (Pr.menuPT alt Zt t).out.out)) ∧
-          (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
+          (∀ t o, (∃ l₀ : (Pr.menuTowers alt Zt t).Loc,
+            (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support) ∧
+            ∀ l₀ : (Pr.menuTowers alt Zt t).Loc,
             (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
-            ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
+            ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) ≤ u →
             u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
             ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
               (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * W) ∧
+          (∀ (d : Pr.PhysData) u D',
+            ((Pr.inPlaceTimeline (CnotCompile.injective_init hB) d alt Zt u).width D' : ℝ) ≤
+              η / R * W) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData)
             (ν : Finset (Pr.MenuLoc alt Zt) ×
               (((Pr.physSpec (CnotCompile.injective_init hB) d).Cells → CSSTower.Fault) ×
@@ -173,9 +178,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_jointLaw
   obtain ⟨m, B, hk, hBN, hN, hB4, h⟩ := h W hW
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩
   intro Pr alt ZT outsT Zt
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := h Np hNp hB inp Ct hbud
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, fun p hp d ν hν hw => ?_⟩
-  exact h12 p hp d _ hw _
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := h Np hNp hB inp Ct hbud
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, fun p hp d ν hν hw => ?_⟩
+  exact h13 p hp d _ hw _
     (Spec.constKernel_nonneg _ fun Ψ _ x => condKernel_nonneg hν _ Ψ x)
     (Spec.sum_constKernel _ (fun Ψ _ x => condKernel_nonneg hν _ Ψ x)
       fun Ψ _ => sum_condKernel _ ν Ψ)

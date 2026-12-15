@@ -1092,21 +1092,22 @@ menu every location of the chosen tower is at $t_0$ or before, every operation o
 pair qubit is counted and after $t_0$, and every location of the tower on an output qubit carries
 the placed qubit (\leanid{SingleShotCSS.CSSProtocol.menuLayout_inPlace}). No location performs a
 transfer, and none is needed. That some location of the tower acts on each output qubit is a
-premise there, a property of the tower (\leanid{FTQCLean.Tower.OutCirc.OutLocated}). Companion
-theorems discharge it and prove the space bound in place. Every tower of the menus of the
-protocols acts on each of its output qubits, and every output qubit is located up to the
+premise there, a property of the tower (\leanid{FTQCLean.Tower.OutCirc.OutLocated}). The end
+theorems assert it and the space bound in place. Every tower of the menus of the protocols acts on
+each of its output qubits, and every output qubit is located from each of its locations up to the
 injection of its pair (\leanid{SingleShotCSS.CSSProtocol.outLocated_menuPT},
-\leanid{SingleShotCSSFamily.ctTeleProtocol_menu_out_located}). The timeline in place
+\leanid{SingleShotCSSFamily.ctTeleProtocol_menu_out_located}); this is the clause of the end
+theorems on the output qubits, with no premise. The timeline in place
 (\leanid{SingleShotCSS.CSSProtocol.inPlaceTimeline}), in which the block register is never alive
 and an output qubit of a chosen tower lives on after the window of its tower up to the last
 operation of the engine on its pair qubit, serves the towers and the placed engine
 (\leanid{SingleShotCSS.CSSProtocol.inPlaceTimeline_serves}) and is no wider than the clock of the
-menu, so that at most $\eta W/R$ qubits are alive in place at every time step
+menu, so that at most $\eta W/R$ qubits are alive in place at every time step on every branch
 (\leanid{SingleShotCSS.CSSProtocol.inPlace_width_le_menu},
-\leanid{SingleShotCSSFamily.ctTeleProtocol_inPlace_width_le}). These are companions of the end
-theorems: their clause on the output qubits still carries the premise, there is no joint layout of
-the towers and the placed engine, the initial preparations of the register stay at the time
-step~$0$, and the tower not chosen on a branch still runs. The errors of the injected pair are
+\leanid{SingleShotCSSFamily.ctTeleProtocol_inPlace_width_le}), a conjunct of the end theorems.
+What remains: there is no joint layout of the towers and the placed engine, the initial
+preparations of the register stay at the time step~$0$, inert and not in the timeline in place,
+and the tower not chosen on a branch still runs. The errors of the injected pair are
 placed at the engine index $0$ of the injection round (\leanid{SingleShotBlocks.TeleChain.pl},
 \leanid{SingleShotBlocks.initPl}), which is the
 gate step of that round; the clock puts the read-out of the round boundary at offset $0$ of the
@@ -1681,14 +1682,14 @@ measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasureRaw.lean}, are the followi
 \item Every tower of the menu runs on a schedule that is wait complete for its output qubits,
   the pair qubits included during the slot measurements, which all take one time step, and whose
   last time step is the first time step $t_0$ of the protocol step in which its pair is injected;
-  on the clock of the menu every output qubit of a tower has a location at every time step from
-  one of its locations up to $t_0$, the first location of the engine on the pair is at $t_0+1$,
+  on the clock of the menu every output qubit of a tower carries a location of the tower and has a
+  location at every time step from each of its locations up to $t_0$, the first location of the engine on the pair is at $t_0+1$,
   and every data qubit has a location at every time step while the engine runs. The scope
   restrictions above on schedules as data, discarded qubits and the transfer of the outputs
   apply, and the rectangles are scheduled sequentially, a design choice (paragraph on sequential
   rectangles): the engine acts on the output qubits in place, under a premise
-  on the locations of the tower that companion theorems discharge, with the space bound in place
-  also proved by companion theorems (scope restriction on the transfer of the outputs); the
+  on the locations of the tower that the end theorems assert, with the space bound in place
+  also a conjunct of the end theorems (scope restriction on the transfer of the outputs); the
   receiving blocks are
   counted also before the injection of their pairs. At the read-out time step of a round
   boundary a block live across it and not measured has a counted wait location on each data
@@ -1916,7 +1917,7 @@ restrictions of the run and of the physical circuit (an adversary choosing as a 
 fault path only, or, in the intermediate laws with adaptively chosen bases, of the outcomes of
 strictly earlier rounds, Pauli faults, the Pauli frames of the towers applied as a shift of the
 controller's input, the tower outputs used in place under a premise on the locations of the
-towers, discharged by companion theorems, bare ancillas
+towers, which the end theorems assert, bare ancillas
 with the
 $Z$-type checks of a slot first, uncounted classical
 computation, and $\beta_t\ge1$ for the existence of a protocol); and, for the $\pi/8$ gate, the
@@ -1949,8 +1950,8 @@ law, the interleaving of the towers with the engine remains data, the initial pr
 data qubits stand uncounted at the time step $0$, and the slot measurements are a formula on the
 output of the head Steane tower; the
 qubits other than the outputs discarded at their last location; the output qubits of a tower
-used in place, under a premise on the locations of the tower in the end theorems, which
-companion theorems discharge while proving the space bound in place, without a joint layout of
+used in place, under a premise on the locations of the tower which the end theorems assert,
+with the space bound in place as a conjunct of the end theorems, without a joint layout of
 the towers and the placed engine and with the tower not chosen on a branch still running, and the
 receiving blocks counted before the injection of their pairs; and the sequential
 schedule of the

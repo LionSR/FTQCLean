@@ -7,6 +7,7 @@ import FTQCLean.FT.HGPSingleShotCliffordTSlotTowersUpTo
 import FTQCLean.FT.HGPSingleShotSlotMagicLevel
 import FTQCLean.FT.Tower.SlotMeasureRaw
 import FTQCLean.FT.HGPSingleShotGuaranteeMono
+import FTQCLean.FT.HGPSingleShotCliffordTInPlace
 
 /-!
 # Logical Clifford+T circuits with measured slots of the concatenated 15-bit code
@@ -36,7 +37,8 @@ read the raw outcomes. They agree up to failure with the ideal outputs spread ov
 in `V`, and a circuit within the budget has at most `V ^ βt` `T` gates, so the whole bound is at
 most `ε` once the scale is large against `1 / ε` (`FTQCLean.Tower.slotFailBound_le_of_scale`).
 The clock of the menu, the slot towers included, has at most `η W / R` qubits
-alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
+alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627), and so has the
+timeline with the engine used in place on every branch.
 
 ## Main statements
 
@@ -68,18 +70,18 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
   branch, it acts on no qubit of the receiving blocks, operations at one time step act on
   disjoint qubits, and every location of a tower precedes every operation of the engine on its
   pair (`SingleShotCSS.CSSProtocol.menuLayout_inPlace`, `SingleShotBlocks.Phys.Spec.placeQ_ne_inl`);
-  the companion theorems discharge the support premise and prove the space bound in place: every
-  tower of the menu acts on each of its output qubits and every output qubit is located up to the
-  injection of its pair (`SingleShotCSSFamily.ctTeleProtocol_menu_out_located`), the timeline in
-  place serves the towers and the placed engine
-  (`SingleShotCSS.CSSProtocol.inPlaceTimeline_serves`), and on every branch at most `η W / R`
-  qubits are alive in place at every time step
-  (`SingleShotCSSFamily.ctTeleProtocol_inPlace_width_le`); these are companions: the clause on
-  the output qubits in the statement still carries the premise of a location on the output
-  qubit, there is no joint layout of the towers and the placed engine, the initial preparations
-  of the register stay at the time step `0`, and the tower not chosen on a branch still runs; the
-  faults of the pair are placed at the engine index `0` of the injection round, which is the gate
-  step at offset `1`, the time step `t₀ + 1` and the first location of the engine on the pair
+  the statement carries no premise on the output qubits and bounds the space in place: its clause
+  on the output qubits asserts that every tower of the menu acts on each of its output qubits and
+  that every output qubit is located from each of its locations up to the injection of its pair
+  (`SingleShotCSSFamily.ctTeleProtocol_menu_out_located`), and its conjunct in place asserts that
+  on every branch at most `η W / R` qubits are alive in place at every time step
+  (`SingleShotCSSFamily.ctTeleProtocol_inPlace_width_le`), for the timeline in place, which
+  serves the towers and the placed engine (`SingleShotCSS.CSSProtocol.inPlaceTimeline_serves`);
+  there is no joint layout of the towers and the placed engine, the initial preparations of the
+  register stay at the time step `0`, inert and outside the timeline in place, and the tower not
+  chosen on a branch still runs; the faults of the pair are placed at the engine index `0` of the
+  injection round, which is the gate step at offset `1`, the time step `t₀ + 1` and the first
+  location of the engine on the pair
   (`SingleShotBlocks.Phys.Spec.effXE_pairCell`, `SingleShotCSS.CSSProtocol.layout_time_gateStep`,
   `SingleShotCSS.CSSProtocol.time_pairName`; offset `2` holds the extraction step `0`); the clock
   also counts a read-out cell on the receiving block at offset `0`, the time step `t₀`, which the
@@ -231,8 +233,9 @@ blocks with `W ≤ B k_m`, at most `η / R · W` physical data qubits and
 and the exponent `slotBudgetExp + 1 = 38`, with towers at the level `towerLevel βt V`, satisfies
 the conclusions listed in `exists_protocol_of_cliffordTCircuit_of_slotMeasure`, with the scale
 `V` in the tower level, the budget of the circuit and the powers of the logarithm, and the count
-`W` in the space: at every time step of the clock of the menu at most `η / R · W` qubits are
-alive, the horizon is at most `(Ni + Nt + 1) C (⌊log₂ V⌋ + 1) ^ 38` time steps and there are at
+`W` in the space: at every time step of the clock of the menu, and on every branch at every time
+step of the timeline with the engine used in place, at most `η / R · W` qubits are alive, the
+horizon is at most `(Ni + Nt + 1) C (⌊log₂ V⌋ + 1) ^ 38` time steps and there are at
 most `(Ni + Nt + 1) C' W (⌊log₂ V⌋ + 1) ^ 38` counted locations, for `Ni = Np` initial pairs and
 `Nt` gate slots, and at every rate `p ≤ pT` the law of the logical outcomes is within `ε` of the
 output law `ctLaw` of `Ct`.
@@ -300,13 +303,18 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_scale
             (C' * W * ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ (slotBudgetExp + 1)) ∧
           (∀ t, (Pr.menuPT alt Zt t).sched.IsWaitComplete
             (univ.map (Pr.menuPT alt Zt t).out.out)) ∧
-          (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
+          (∀ t o, (∃ l₀ : (Pr.menuTowers alt Zt t).Loc,
+            (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support) ∧
+            ∀ l₀ : (Pr.menuTowers alt Zt t).Loc,
             (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
-            ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
+            ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) ≤ u →
             u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
             ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
               (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * W) ∧
+          (∀ (d : Pr.PhysData) u D',
+            ((Pr.inPlaceTimeline (CnotCompile.injective_init hB) d alt Zt u).width D' : ℝ) ≤
+              η / R * W) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κN : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
@@ -368,8 +376,11 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_scale
     (Pr.isWaitComplete_tSlotPT ZT (fun q => isWaitComplete_slotMagicPT _ q _ _) _)
   refine ⟨h1, h2, h3, h4, h5, (h6.of_le hle).mono_eps hεε,
     fun c => ((h7 c).of_le hle).mono_eps hεε, hMZ.1, hwc,
-    fun t o l₀ hl₀ u h₁ h₂ => CSSProtocol.MenuGuarantee.out_located Pr hMZ.1 hwc t o l₀ hl₀ h₁ h₂,
+    F.ctTeleProtocol_menu_out_located s hs _ βt _ V m B hNp hB inp Ct
+      (rm15Slot.pow (towerLevel βt V)) (towerLevel βt V) hMZ.1 hwc,
     hMZ.2,
+    fun d => F.ctTeleProtocol_inPlace_width_le s hs _ βt _ V m B hNp hB inp Ct
+      (rm15Slot.pow (towerLevel βt V)) (towerLevel βt V) d hMZ.1 hwc hMZ.2,
     fun p hp d w hw κN hκ0 hκ1 hκT => ?_⟩
   clear hMZ hwc
   have hBd : 0 < 2 * Np := by omega
@@ -481,17 +492,17 @@ fit the budget of the exponent `slotBudgetExp`, satisfies
 * every tower of the menu has a schedule that is wait complete for its output qubits: every qubit
   of the tower has a location at every time step between two of its locations, and every output
   qubit at every time step after its first location until the end of the schedule (line 95);
-* in the clock of the menu, every output qubit of a tower has a location at every time step after
-  one of its locations up to the first time step `t₀` of the step that injects its pair
-  (`MenuGuarantee.out_located`; the companion
-  `SingleShotCSSFamily.ctTeleProtocol_menu_out_located` supplies such a location for every output
-  qubit); from `t₀ + 1` on the engine uses the output qubits in place
+* every output qubit of a tower carries a location of the tower, and in the clock of the menu it
+  has a location at every time step from each of its locations up to the first time step `t₀` of
+  the step that injects its pair (`SingleShotCSSFamily.ctTeleProtocol_menu_out_located`); from
+  `t₀ + 1` on the engine uses the output qubits in place
   (`SingleShotCSS.CSSProtocol.menuLayout_inPlace`) and acts on the pair at `t₀ + 1`
   (`SingleShotCSS.CSSProtocol.menu_located_pairName`);
 * at every time step of the clock of the menu, the slot towers included, at most `η W / R`
-  qubits are alive (Theorem 1, line 150; eq. (totalqubits), line 627); the companion
-  `SingleShotCSSFamily.ctTeleProtocol_inPlace_width_le` gives the same bound with the engine used
-  in place;
+  qubits are alive (Theorem 1, line 150; eq. (totalqubits), line 627), and for every choice `d`
+  of the data of the physical circuit and every branch `u`, at most `η W / R` qubits are alive at
+  every time step of the timeline with the engine used in place on the output qubits of the
+  chosen towers (`SingleShotCSSFamily.ctTeleProtocol_inPlace_width_le`);
 * at every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit, every local
   stochastic fault-set law `w` of rate `p` on the locations of the towers of the menu and the
   counted cells, and every adversary's kernel `κN` as in
@@ -541,13 +552,18 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure (F : SingleShotCSSFam
             (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ (slotBudgetExp + 1)) ∧
           (∀ t, (Pr.menuPT alt Zt t).sched.IsWaitComplete
             (univ.map (Pr.menuPT alt Zt t).out.out)) ∧
-          (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
+          (∀ t o, (∃ l₀ : (Pr.menuTowers alt Zt t).Loc,
+            (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support) ∧
+            ∀ l₀ : (Pr.menuTowers alt Zt t).Loc,
             (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
-            ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
+            ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) ≤ u →
             u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
             ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
               (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * W) ∧
+          (∀ (d : Pr.PhysData) u D',
+            ((Pr.inPlaceTimeline (CnotCompile.injective_init hB) d alt Zt u).width D' : ℝ) ≤
+              η / R * W) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κN : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
@@ -608,8 +624,8 @@ above the explicit threshold `c₀ (⌊log₂ (W ⌈1 / ε⌉)⌋ + 1) ^ e₀ �
 in `W / ε`, the conclusions of `exists_protocol_of_cliffordTCircuit_of_slotMeasure_scale` hold at
 the scale `V = W ⌈1 / ε⌉` (`SingleShotCSS.Scale.of_ceil`): blocks of
 `N ≤ K₀ (⌊log₂ (W ⌈1 / ε⌉)⌋ + 1) ^ 2` qubits, at most `η / R · W` physical data qubits and at most
-`η / R · W` qubits alive at every time step, a horizon of at most
-`(Ni + Nt + 1) C (⌊log₂ (W ⌈1 / ε⌉)⌋ + 1) ^ 38` time steps and at most
+`η / R · W` qubits alive at every time step, on the clock of the menu and in place, a horizon of
+at most `(Ni + Nt + 1) C (⌊log₂ (W ⌈1 / ε⌉)⌋ + 1) ^ 38` time steps and at most
 `(Ni + Nt + 1) C' W (⌊log₂ (W ⌈1 / ε⌉)⌋ + 1) ^ 38` counted locations, for every logical
 Clifford+T circuit within the budget `16 |Ct| + 2 + Np ≤ (W ⌈1 / ε⌉) ^ βt`, and at every rate
 `p ≤ pT` an output law within `ε` of the law of the circuit. The towers are at the level
@@ -664,13 +680,18 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_polylog
             (C' * W * ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ (slotBudgetExp + 1)) ∧
           (∀ t, (Pr.menuPT alt Zt t).sched.IsWaitComplete
             (univ.map (Pr.menuPT alt Zt t).out.out)) ∧
-          (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
+          (∀ t o, (∃ l₀ : (Pr.menuTowers alt Zt t).Loc,
+            (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support) ∧
+            ∀ l₀ : (Pr.menuTowers alt Zt t).Loc,
             (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
-            ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
+            ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) ≤ u →
             u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
             ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
               (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * W) ∧
+          (∀ (d : Pr.PhysData) u D',
+            ((Pr.inPlaceTimeline (CnotCompile.injective_init hB) d alt Zt u).width D' : ℝ) ≤
+              η / R * W) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κN : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →

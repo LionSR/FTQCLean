@@ -25,9 +25,10 @@ file proves it for every tower of the menus of the protocols:
   towers of a menu (`SingleShotCSS.CSSProtocol.outLocated_menuPT`).
 
 On the clock of a menu whose towers act on every output qubit, every output qubit then has a
-location at every time step from one of its locations up to the first time step of the protocol
-step in which its pair is injected (`SingleShotCSS.CSSProtocol.MenuGuarantee.exists_out_located`),
-with no premise on the output qubit.
+location of its tower, and a location at every time step from each of its locations up to the
+first time step of the protocol step in which its pair is injected
+(`SingleShotCSS.CSSProtocol.MenuGuarantee.exists_out_located`), with no premise on the output
+qubit.
 
 ## Main statements
 
@@ -114,28 +115,29 @@ theorem outLocated_menuPT (alt : Fin Nt → PairPrep H)
     rw [menuPT_natAdd]
     exact (alt k).isTowerPrep.outLocated_tower _
 
-/-- **Every output qubit of a menu tower is located from one of its locations to the injection**
+/-- **Every output qubit of a menu tower is located from each of its locations to the injection**
 (Gottesman `arXiv:1310.2984v3`, line 95: a time step in which a qubit experiences nothing is a
 wait location; line 113). Under the guarantees of a menu whose towers have wait-complete schedules
 for their output qubits and act on every output qubit, for every menu tower `t` and output qubit
-`o` there is a location `l₀` of the tower acting on `q = out o` such that at every time step `u`
-from the time step of `l₀` on the clock up to the first time step
-`t₀ = (menuStep t + 1) period (s S₀ + 2)` of the protocol step in which its pair is injected, some
-counted location of the menu acts on `q` at `u` (`MenuGuarantee.out_located`). -/
+`o` some location of the tower acts on `q = out o`, and for every location `l₀` of the tower
+acting on `q`, at every time step `u` from the time step of `l₀` on the clock up to the first time
+step `t₀ = (menuStep t + 1) period (s S₀ + 2)` of the protocol step in which its pair is injected,
+some counted location of the menu acts on `q` at `u` (`MenuGuarantee.out_located`). -/
 theorem MenuGuarantee.exists_out_located {alt : Fin Nt → PairPrep H}
     {Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι)} {C : ℕ} {C' : ℝ}
     (h : Pr.MenuGuarantee alt Zs C C')
     (hwc : ∀ t, (Pr.menuPT alt Zs t).sched.IsWaitComplete (univ.map (Pr.menuPT alt Zs t).out.out))
     (hloc : ∀ t, (Pr.menuPT alt Zs t).out.OutLocated) (t : Fin (Nt + Ni + Nt))
     (o : Qb κ ι ⊕ Qb κ ι) :
-    ∃ l₀ : (Pr.menuTowers alt Zs t).Loc,
-      (Pr.menuPT alt Zs t).out.out o ∈ ((Pr.menuTowers alt Zs t).frag.op l₀).support ∧
+    (∃ l₀ : (Pr.menuTowers alt Zs t).Loc,
+      (Pr.menuPT alt Zs t).out.out o ∈ ((Pr.menuTowers alt Zs t).frag.op l₀).support) ∧
+    ∀ l₀ : (Pr.menuTowers alt Zs t).Loc,
+      (Pr.menuPT alt Zs t).out.out o ∈ ((Pr.menuTowers alt Zs t).frag.op l₀).support →
       ∀ u, (Pr.menuLayout alt Zs).time (.inr (.inr ⟨t, l₀⟩)) ≤ u →
         u ≤ ((menuStep Nt Ni t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
         ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zs t).out.out o⟩) ∈
           (Pr.menuLayout alt Zs).qubits l ∧ (Pr.menuLayout alt Zs).time l = u := by
-  obtain ⟨l₀, hl₀⟩ := hloc t o
-  refine ⟨l₀, hl₀, fun u h₁ h₂ => ?_⟩
+  refine ⟨hloc t o, fun l₀ hl₀ u h₁ h₂ => ?_⟩
   rcases h₁.eq_or_lt with h₁ | h₁
   · exact ⟨.inr (.inr ⟨t, l₀⟩), mem_map_of_mem _ (mem_map_of_mem _ hl₀), h₁⟩
   · exact MenuGuarantee.out_located Pr h hwc t o l₀ hl₀ h₁ h₂

@@ -21,12 +21,14 @@ for any slot code and level.
 * Every tower of such a menu acts on each of its output qubits, with no hypothesis
   (`SingleShotCSSFamily.ctTeleProtocol_outLocated_menuPT`).
 * Under the resource bounds of the menu and wait-complete schedules, both conjuncts of the
-  headline statement, every output qubit of a tower has a location at every time step from one of
-  its locations up to the injection of its pair, with no premise on the output qubit
-  (`SingleShotCSSFamily.ctTeleProtocol_menu_out_located`).
+  headline statement, every output qubit of a tower has a location of the tower, and a location
+  at every time step from each of its locations up to the injection of its pair
+  (`SingleShotCSSFamily.ctTeleProtocol_menu_out_located`); this is the clause on the output
+  qubits of the headline statement, which carries no premise on the output qubit.
 * With the same hypotheses, any bound on the width of the clock of the menu, such as the
   headline's `η W / R`, bounds the width in place on every branch
-  (`SingleShotCSSFamily.ctTeleProtocol_inPlace_width_le`).
+  (`SingleShotCSSFamily.ctTeleProtocol_inPlace_width_le`); with `η W / R` this is a conjunct of
+  the headline statement.
 
 ## Main statements
 
@@ -69,9 +71,10 @@ theorem ctTeleProtocol_outLocated_menuPT (F : SingleShotCSSFamily κ ι D R) (s 
 /-- **The located clause of the headline without premise** (Gottesman `arXiv:1310.2984v3`,
 line 95: a time step in which a qubit experiences nothing is a wait location; line 113). For the
 menu of a compiled Clifford+T circuit as in `ctTeleProtocol_outLocated_menuPT`, under its
-resource bounds (`CSSProtocol.MenuGuarantee`) and with wait-complete schedules, both conjuncts of
-the headline statement: for every tower `t` and output qubit `o` some location `l₀` of the tower
-acts on `o`, and at every time step from that of `l₀` up to the first time step
+resource bounds (`CSSProtocol.MenuGuarantee`) and with wait-complete schedules, the clause of
+the headline statement on the output qubits: for every tower `t` and output qubit `o` some
+location of the tower acts on `o`, and for every location `l₀` of the tower acting on `o`, at
+every time step from that of `l₀` up to the first time step
 `t₀ = (menuStep t + 1) period (s S₀ + 2)` of the protocol step in which its pair is injected,
 some counted location of the menu acts on `o` (`CSSProtocol.MenuGuarantee.exists_out_located`). -/
 theorem ctTeleProtocol_menu_out_located (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
@@ -85,8 +88,10 @@ theorem ctTeleProtocol_menu_out_located (F : SingleShotCSSFamily κ ι D R) (s :
       (ttTQubit (by omega) Ct Np)
     Pr.MenuGuarantee alt Zt C C' →
     (∀ t, (Pr.menuPT alt Zt t).sched.IsWaitComplete (univ.map (Pr.menuPT alt Zt t).out.out)) →
-    ∀ t o, ∃ l₀ : (Pr.menuTowers alt Zt t).Loc,
-      (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support ∧
+    ∀ t o, (∃ l₀ : (Pr.menuTowers alt Zt t).Loc,
+      (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support) ∧
+    ∀ l₀ : (Pr.menuTowers alt Zt t).Loc,
+      (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
       ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) ≤ u →
         u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
         ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈

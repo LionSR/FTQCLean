@@ -59,7 +59,8 @@ that do not depend on `ε`, such that for every `ε > 0` and every number `W` of
 with `c₀ (⌊log₂ W⌋ + 1) ^ e₀ ≤ W` and `c₀ (⌊log₂ W⌋ + 1) ^ e₀ ≤ ε W`, the conclusions of
 `exists_protocol_of_cliffordTCircuit_of_slotMeasure` hold at `W`: blocks of
 `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits, a bound depending on `W` alone, at most `η / R · W` physical
-data qubits and at most `η / R · W` qubits alive at every time step of the clock of the menu, a
+data qubits and at most `η / R · W` qubits alive at every time step of the clock of the menu and,
+on every branch, in place, a
 horizon of at most `(Ni + Nt + 1) C (⌊log₂ W⌋ + 1) ^ 38` time steps and at most
 `(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ 38` counted locations, towers at the level
 `towerLevel βt W`, for every logical Clifford+T circuit within the budget
@@ -117,13 +118,18 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_explicit
             (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ (slotBudgetExp + 1)) ∧
           (∀ t, (Pr.menuPT alt Zt t).sched.IsWaitComplete
             (univ.map (Pr.menuPT alt Zt t).out.out)) ∧
-          (∀ t o (l₀ : (Pr.menuTowers alt Zt t).Loc),
+          (∀ t o, (∃ l₀ : (Pr.menuTowers alt Zt t).Loc,
+            (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support) ∧
+            ∀ l₀ : (Pr.menuTowers alt Zt t).Loc,
             (Pr.menuPT alt Zt t).out.out o ∈ ((Pr.menuTowers alt Zt t).frag.op l₀).support →
-            ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) < u →
+            ∀ u, (Pr.menuLayout alt Zt).time (.inr (.inr ⟨t, l₀⟩)) ≤ u →
             u ≤ ((menuStep _ _ t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) →
             ∃ l, Sum.inr (Sum.inr ⟨t, (Pr.menuPT alt Zt t).out.out o⟩) ∈
               (Pr.menuLayout alt Zt).qubits l ∧ (Pr.menuLayout alt Zt).time l = u) ∧
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * W) ∧
+          (∀ (d : Pr.PhysData) u D',
+            ((Pr.inPlaceTimeline (CnotCompile.injective_init hB) d alt Zt u).width D' : ℝ) ≤
+              η / R * W) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κN : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
