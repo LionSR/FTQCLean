@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceUniversal.SrcFactory
-import FTQCSkel.FT.SurfaceUniversal.HadAncilla
-import FTQCSkel.FT.SurfaceUniversal.HadLogic
+import FTQCLean.FT.SurfaceUniversal.HadAncilla
+import FTQCLean.FT.SurfaceUniversal.HadLogic
 
 /-!
 # The gadgets of the Hadamard program on the register with an ancilla

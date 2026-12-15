@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceUniversal.SrcThreshold
-import FTQCSkel.FT.SurfaceUniversal.HadAncillaGadgets
-import FTQCSkel.FT.SurfaceUniversal.HadGadget
+import FTQCLean.FT.SurfaceUniversal.HadAncillaGadgets
+import FTQCLean.FT.SurfaceUniversal.HadGadget
 
 /-!
 # The threshold for words with every gadget constructed

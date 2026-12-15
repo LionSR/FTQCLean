@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.SolovayKitaev.ApproxRecursion
-import FTQCSkel.FT.SolovayKitaev.HermitianExp
-import FTQCSkel.FT.SolovayKitaev.LieCommutator
+import FTQCLean.FT.SolovayKitaev.ApproxRecursion
+import FTQCLean.FT.SolovayKitaev.HermitianExp
+import FTQCLean.FT.SolovayKitaev.LieCommutator
 import FTQCLean.FT.SolovayKitaev.LowerBound
 
 /-!

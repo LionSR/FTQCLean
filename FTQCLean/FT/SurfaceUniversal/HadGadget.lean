@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.SurfaceUniversal.HadAncilla
-import FTQCSkel.FT.SurfaceUniversal.HadLogic
+import FTQCLean.FT.SurfaceUniversal.HadAncilla
+import FTQCLean.FT.SurfaceUniversal.HadLogic
 
 /-!
 # The gadget of the logical Hadamard from the run of its program

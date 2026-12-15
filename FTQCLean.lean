@@ -1167,3 +1167,13 @@ import FTQCLean.FT.Universal.LinMeas
 import FTQCLean.FT.Universal.LinProg
 import FTQCLean.FT.Universal.LinSpan
 import FTQCLean.FT.Universal.LinWord
+import FTQCLean.FT.SolovayKitaev.ApproxCommutator
+import FTQCLean.FT.SolovayKitaev.ApproxRecursion
+import FTQCLean.FT.SolovayKitaev.HermitianExp
+import FTQCLean.FT.SolovayKitaev.LieCommutator
+import FTQCLean.FT.SolovayKitaev.UniformExponent
+import FTQCLean.FT.SurfaceUniversal.HadAncilla
+import FTQCLean.FT.SurfaceUniversal.HadAncillaGadgets
+import FTQCLean.FT.SurfaceUniversal.HadGadget
+import FTQCLean.FT.SurfaceUniversal.HadLogic
+import FTQCLean.FT.SurfaceUniversal.HadThreshold
