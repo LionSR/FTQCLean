@@ -734,7 +734,7 @@ theorem pairRound_le_of_fineRank_lt {z : E.Lab × Op E.Name} (hz : z ∈ E.progJ
   have hprep : (E.lEP c o, Op.prep (E.pairEmb c' o')) ∈ E.prog := he ▸ E.lEP_prep_mem_prog c o
   rw [pairName_apply] at hn
   obtain ⟨l, hl, hrk⟩ := exists_le_of_mem_supp_unfoldFrom_of_prep E.fineRank
-    E.pairwise_prog_fineRank (List.mem_filter.1 hz).1 hn hprep hlt
+    (E.pairwise_prog_fineRank.imp fun h _ _ => h) (List.mem_filter.1 hz).1 hn hprep hlt
   obtain rfl := Option.some.inj hl
   simp only [fineRank, lEP, timeRank, labKind] at hrk
   omega

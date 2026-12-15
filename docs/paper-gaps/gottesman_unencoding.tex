@@ -988,8 +988,12 @@ The engine thus leaves no time step without a location on a qubit in use. A life
 qubit, the qubit of a pair from its injection on, is acted on by a counted operation of the
 program at every time step from its first location, the gate-step wait of its injection round,
 to any later operation on it (\leanid{SingleShotBlocks.Phys.Spec.exists_progJ_of_lt_of_le},
-\leanid{SingleShotBlocks.Phys.Spec.exists_counted_op_between}); a syndrome ancilla is acted on
-at every step of its slot, and only there (\leanid{SingleShotBlocks.Phys.Spec.exists_progJ_anc}).
+\leanid{SingleShotBlocks.Phys.Spec.exists_counted_op_between}); a syndrome ancilla has one
+lifetime, started by its only preparation at the first step of its slot
+(\leanid{SingleShotBlocks.Phys.Spec.eq_ancName_of_mem_supp_progJ}), and that lifetime is acted
+on at every step of the slot and only there, its first operation being its preparation and its
+last its measurement at the last step of the slot
+(\leanid{SingleShotBlocks.Phys.Spec.exists_progJ_anc}).
 For a well scheduled chain every lifetime of a data qubit ends with a measurement: its last
 operation in the order of the clock is the transversal measurement of its block at a round
 boundary inside the run, or the final read-out of its block, live at the end, and a counted
@@ -1004,8 +1008,8 @@ every protocol with a well scheduled chain
 (\leanid{SingleShotCSS.CSSProtocol.menu_exists_meas_last_pairName}), and with no hypothesis for
 the protocols of compiled logical Clifford+T circuits of the headline statements
 (\leanid{SingleShotCSSFamily.ctTeleProtocol_menu_exists_meas_last_pairName}).
-What remains: the statement on the ancillas is about the qubit and not about one lifetime of it;
-in a schedule that is not well formed a lifetime of a data qubit need not end with a measurement
+What remains: an ancilla of a block that is not live in its round has no lifetime, its cells
+being idle cells of the clock; in a schedule that is not well formed a lifetime of a data qubit need not end with a measurement
 (a new pair may be injected into a live block, and a block may stop being live without a
 transversal measurement when the transversal \textsc{cnot} of its gate did not act); after the
 measurement that ends it a lifetime has no location; the qubits of the towers are covered by

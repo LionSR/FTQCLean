@@ -23,9 +23,10 @@ on syndrome ancillas.
 
 ## Main statements
 
-* `CSSTower.exists_le_of_mem_supp_unfoldFrom_of_prep`: in the unfolding of a program ordered by a
-  rank, a location acts on a lifetime of a qubit started no earlier (in rank) than any preparation
-  of that qubit of smaller rank than the location: a later preparation of a qubit ends a lifetime.
+* `CSSTower.exists_le_of_mem_supp_unfoldFrom_of_prep`: in the unfolding of a program whose
+  locations on a qubit are ordered by a rank, a location acts on a lifetime of that qubit started
+  no earlier (in rank) than any preparation of the qubit of smaller rank than the location: a
+  later preparation of a qubit ends a lifetime.
 * `SingleShotBlocks.Phys.Spec.live_of_mem_supp_prog`: a counted operation of `Spec.prog` acting on
   a data qubit of block `i` forces block `i` to be live: in round `t` for an engine cell of round
   `t`, in round `b - 1` for a read-out location at the round boundary `b` (the transversal
@@ -40,8 +41,10 @@ on syndrome ancillas.
 ## Not covered
 
 That faults at the initial preparations leave the record unchanged (this needs a statement about
-runs, not about names), and the lifetimes of the syndrome ancillas (the second case of
-`Spec.name_cases_of_mem_progJ` says only that the qubit is an ancilla). The initial preparations
+runs, not about names). The second case of `Spec.name_cases_of_mem_progJ` says only that the qubit
+is an ancilla; that every operation on an ancilla acts on the one lifetime started by its
+preparation at the first step of its slot is `Spec.eq_ancName_of_mem_supp_progJ`
+(`FTQCLean.FT.Tower.PhysClockComplete`). The initial preparations
 are not physical preparations of code qubits of the source: the code qubits of a block are
 prepared by the encoding network of its pair.
 
@@ -94,30 +97,36 @@ theorem eq_cur_or_mem_of_mem_supp_unfoldFrom {P : List (L × Op Q)} {cur : Q →
       · exact Or.inr ⟨l, h, List.mem_cons_of_mem _ hl⟩
 
 /-- **A later preparation of a qubit ends a lifetime**: in the unfolding of a program `P` whose
-labels are ordered by a rank `rk`, a location acting on a lifetime `(q, o)` of the qubit `q` acts
-on a lifetime started by a preparation of rank at least that of any preparation of `q` in `P` of
-rank smaller than the location. In particular no location acts on a lifetime `(q, some l)` once a
-preparation of `q` of rank strictly between that of `l` and that of the location has occurred. -/
-theorem exists_le_of_mem_supp_unfoldFrom_of_prep (rk : L → ℕ) {P : List (L × Op Q)}
-    (hP : P.Pairwise fun x y => rk x.1 ≤ rk y.1) {cur : Q → Option L}
-    {y : L × Op (Q × Option L)} (hy : y ∈ unfoldFrom cur P) {q : Q} {o : Option L}
-    (hn : (q, o) ∈ y.2.supp) {l' : L} (hl' : (l', Op.prep q) ∈ P) (h : rk l' < rk y.1) :
-    ∃ l, o = some l ∧ rk l' ≤ rk l := by
+locations acting on the qubit `q` are ordered by a rank `rk` of their labels, a location acting on
+a lifetime `(q, o)` of `q` acts on a lifetime started by a preparation of rank at least that of
+any preparation of `q` in `P` of rank smaller than the location. In particular no location acts on
+a lifetime `(q, some l)` once a preparation of `q` of rank strictly between that of `l` and that
+of the location has occurred. -/
+theorem exists_le_of_mem_supp_unfoldFrom_of_prep (rk : L → ℕ) {P : List (L × Op Q)} {q : Q}
+    (hP : P.Pairwise fun x y => q ∈ x.2.supp → q ∈ y.2.supp → rk x.1 ≤ rk y.1)
+    {cur : Q → Option L} {y : L × Op (Q × Option L)} (hy : y ∈ unfoldFrom cur P)
+    {o : Option L} (hn : (q, o) ∈ y.2.supp) {l' : L} (hl' : (l', Op.prep q) ∈ P)
+    (h : rk l' < rk y.1) : ∃ l, o = some l ∧ rk l' ≤ rk l := by
+  have hpq : q ∈ (Op.prep q).supp := List.mem_singleton_self q
   induction P generalizing cur with
   | nil => simp at hy
   | cons x P ih =>
     rw [List.pairwise_cons] at hP
     rcases List.mem_cons.1 hy with rfl | hy
     · exfalso
+      have hqx : q ∈ x.2.supp := by
+        rw [Op.supp_tagged, List.mem_map] at hn
+        obtain ⟨r, hr, he⟩ := hn
+        rwa [← (Prod.mk.inj he).1]
       rcases List.mem_cons.1 hl' with hx | hl'
       · subst hx
         exact lt_irrefl _ h
-      · exact absurd (hP.1 _ hl') (not_le.2 h)
+      · exact absurd (hP.1 _ hl' hqx hpq) (not_le.2 h)
     · rcases List.mem_cons.1 hl' with hx | hl'
       · subst hx
         rcases eq_cur_or_mem_of_mem_supp_unfoldFrom hy hn with ho | ⟨l, ho, hl⟩
         · exact ⟨l', by simpa [nextCur] using ho, le_rfl⟩
-        · exact ⟨l, ho, hP.1 _ hl⟩
+        · exact ⟨l, ho, hP.1 _ hl hpq hpq⟩
       · exact ih hP.2 hy hl'
 
 end CSSTower
@@ -488,7 +497,8 @@ theorem name_cases_of_mem_progJ {x : E.Lab × Op E.Name} (hx : x ∈ E.progJ) {n
       omega
   have hprep : (E.lEP c o', Op.prep (.inl (i, q))) ∈ E.prog := hemb ▸ E.lEP_prep_mem_prog c o'
   obtain ⟨l, rfl, hrk⟩ :=
-    exists_le_of_mem_supp_unfoldFrom_of_prep E.fineRank E.pairwise_prog_fineRank hxu hn hprep hlt
+    exists_le_of_mem_supp_unfoldFrom_of_prep E.fineRank
+      (E.pairwise_prog_fineRank.imp fun h _ _ => h) hxu hn hprep hlt
   rcases eq_or_mem_of_mem_supp_unfoldFrom hxu hn with h | h
   · simp at h
   rcases E.prep_cases_of_mem_prog h with rfl | ⟨c', o'', rfl, he⟩

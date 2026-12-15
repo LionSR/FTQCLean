@@ -26,9 +26,13 @@ with the pairs as inputs) leaves no time step of the clock (`Spec.clockTime`, as
   read-out time step of a round boundary strictly inside the lifetime the cell is the read-out
   cell of a boundary wait (`Spec.WaitAt`).
 * **Syndrome ancillas.** An ancilla of the engine is the qubit of one check of one block in one
-  round. If a counted operation acts on it, then at every step of the slot of the block a counted
-  operation labelled by the ancilla cell of that step acts on it, and every counted operation on
-  it is at a step of that slot (`Spec.exists_progJ_anc`): the slot steps are consecutive time
+  round. Its only preparation in the program is at the first step of the slot of the block in
+  that round (`Spec.eq_cellA_of_mem_supp_prog`), so every operation of `Spec.progJ` on it acts on
+  the one lifetime `Spec.ancName` started there (`Spec.eq_ancName_of_mem_supp_progJ`). If an
+  operation acts on the ancilla, then every operation on that lifetime is labelled by an ancilla
+  cell of the slot, the first one is its preparation, the last one is its measurement at the last
+  step of the slot, and at every step of the slot the operation labelled by the ancilla cell of
+  that step acts on the lifetime (`Spec.exists_progJ_anc`): the slot steps are consecutive time
   steps of the clock.
 
 ## Main statements
@@ -37,13 +41,14 @@ with the pairs as inputs) leaves no time step of the clock (`Spec.clockTime`, as
   time step after the read-out time step of its injection round up to any operation on it.
 * `SingleShotBlocks.Phys.Spec.exists_counted_op_between`: a location on a data lifetime at every
   time step between two operations on it.
-* `SingleShotBlocks.Phys.Spec.exists_progJ_anc`: a location on an ancilla at every step of its
-  slot.
+* `SingleShotBlocks.Phys.Spec.eq_ancName_of_mem_supp_progJ`: an ancilla has one lifetime.
+* `SingleShotBlocks.Phys.Spec.exists_progJ_anc`: a location on the lifetime of an ancilla at every
+  step of its slot, from its preparation to its measurement.
 
 ## Not covered
 
-* The statement on the ancillas is about the qubit, not about its lifetimes: it does not say that
-  the operations at the steps of the slot act on one lifetime of the ancilla.
+* An ancilla whose block is not live in its round is never acted on, and has no lifetime in the
+  program; the clock still counts its cells, as idle cells (`Spec.IdleCell`).
 * The end of a data lifetime is not treated here. `FTQCLean.FT.Tower.PhysClockLifetimeEnd` shows
   that for a well-formed schedule (`SingleShotBlocks.IsWellScheduled`) the last operation on a
   data lifetime is a measurement (a transversal measurement, `Spec.ReadAt`, or the final read-out
@@ -66,7 +71,7 @@ Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, line 95 (the b
 time step in which a qubit experiences only noise is a wait location) and Sections 5–7.
 -/
 
-open Finset CSSTower ExtractionSchedule SingleShotCirc SingleShotSpace
+open Finset CSSTower CSSTower.ExtProg ExtractionSchedule SingleShotCirc SingleShotSpace
 
 namespace SingleShotBlocks.Phys.Spec
 
@@ -320,37 +325,269 @@ theorem exists_counted_op_between (P₀ : ℕ) {c : Fin (Nt + Ni)} {o : Q ⊕ Q}
 
 /-! ### Syndrome ancillas -/
 
-/-- **A location on a syndrome ancilla at every step of its slot** (Gottesman
-`arXiv:1310.2984v3`, line 95): if a counted operation `x` of `Spec.progJ` acts on a name of the
-ancilla of check `a` of block `i` in round `t`, then `x` is at the time step of a step `j₀` of the
-slot of block `i` in round `t`, and for every step `j` of that slot the operation of
-`Spec.progJ` labelled by the ancilla cell `Spec.cellA t i a j` acts on a name of the ancilla. The
-steps of a slot are consecutive time steps of the clock (`Spec.clockTime_cellA`). -/
-theorem exists_progJ_anc (P₀ : ℕ) {x : E.Lab × Op E.Name} (hx : x ∈ E.progJ)
-    (cx : E.Counted x.1) {n : E.Name} (hn : n ∈ x.2.supp) {t : Fin T} {i : Fin B}
-    {a : CX ⊕ CZ} (ha : n.1 = .inr (t, i, a)) :
-    (∃ j₀ : Fin E.S₀, E.clockTime P₀ x.1 = E.clockTime P₀ (E.cellA t i a j₀)) ∧
-      ∀ j : Fin E.S₀, ∃ y ∈ E.progJ, y.1 = E.cellA t i a j ∧
-        ∃ n' ∈ y.2.supp, n'.1 = .inr (t, i, a) := by
-  obtain ⟨c, hc⟩ := cx
-  obtain ⟨c', hc'q, hc't⟩ := (E.exists_cell_of_mem_progJ P₀ hx hc).2 n hn
-  rw [ha] at hc'q
-  rcases c' with ⟨t', i', ⟨q', J⟩ | ⟨a', j₀⟩⟩ | ⟨b, i', q'⟩
-  · simp [cellQ] at hc'q
-  · simp only [cellQ, Sum.inr.injEq, Prod.mk.injEq] at hc'q
-    obtain ⟨h₁, h₂, h₃⟩ := hc'q
-    subst t' i' a'
-    have hlive : E.live t i = true := by
-      by_contra hl
-      rw [Bool.not_eq_true] at hl
-      refine E.not_mem_supp_of_idleCell P₀ (c := .inl (t, i, .inr (a, j₀))) hl hx ⟨c, hc⟩
-        (by rw [hc, hc't]) n hn ?_
-      rw [ha]
+omit [DecidableEq CX] [DecidableEq CZ] in
+/-- **The operations on a syndrome ancilla**: an operation of `Spec.prog` acting on the ancilla of
+check `a` of block `i` in round `t` is an operation of the slot of block `i` in round `t`, block
+`i` being live in round `t`. It is labelled by the ancilla cell `Spec.cellA t i a j` of a step `j`
+of the slot, and it is either the operation of the ancilla at a step without `CNOT`
+(`CSSTower.ExtProg.ancOp`: the preparation at step `0`, the measurement at step `S₀ - 1`, a wait
+otherwise) or a `CNOT` from the ancilla at a step strictly between the first and the last. -/
+theorem eq_cellA_of_mem_supp_prog {x : E.Lab × Op (Qubit B T Q CX CZ)} (hx : x ∈ E.prog)
+    {t : Fin T} {i : Fin B} {a : CX ⊕ CZ}
+    (ha : (.inr (t, i, a) : Qubit B T Q CX CZ) ∈ x.2.supp) :
+    E.live t i = true ∧ ∃ j : Fin E.S₀, x.1 = E.cellA t i a j ∧
+      (x.2 = ancOp (slotQubits t i) j a ∨
+        (0 < (j : ℕ) ∧ (j : ℕ) + 1 < E.S₀ ∧ ∃ r h, x.2 = .cnot (.inr (t, i, a)) r h)) := by
+  have hS := E.xFirst.sched
+  rcases List.mem_append.1 hx with hx | hx
+  · rcases List.mem_append.1 hx with hx | hx
+    · obtain ⟨iq, -, rfl⟩ := List.mem_map.1 hx
+      simp [Op.supp] at ha
+    · obtain ⟨t', -, hx⟩ := List.mem_flatMap.1 hx
+      split_ifs at hx with ht
+      · simp only [roundProg, List.mem_append] at hx
+        rcases hx with ((((hx | hx) | hx) | hx) | hx) | hx
+        · obtain ⟨i', q, ⟨-, rfl⟩ | ⟨-, rfl⟩⟩ := E.mem_readSeg hx <;> simp [Op.supp] at ha
+        · obtain ⟨c, o, -, h⟩ := E.supp_injSeg hx ha
+          rw [E.pairEmb_eq] at h
+          cases h
+        · obtain ⟨k, q, -, hs⟩ := E.mem_cnotSeg hx
+          rw [hs] at ha
+          simp at ha
+        · obtain ⟨k, e, q, -, -, hs⟩ := E.eq_of_mem_linkSeg hx
+          rw [hs] at ha
+          simp at ha
+        · obtain ⟨i', q, -, -, -, hs⟩ := E.eq_of_mem_gwaitSeg hx
+          rw [hs] at ha
+          simp at ha
+        · obtain ⟨i', -, hx⟩ := List.mem_flatMap.1 hx
+          split_ifs at hx with hlive
+          · rw [extBlk, List.mem_append, List.mem_append] at hx
+            rcases hx with (hx | hx) | hx
+            · obtain ⟨J, -, hx⟩ := List.mem_flatMap.1 hx
+              obtain ⟨q, _, rfl⟩ := E.eq_of_mem_idleStep hx
+              simp [Op.supp] at ha
+            · obtain ⟨j, -, hj⟩ := mem_progUpTo _ _ _ _ hx
+              rcases mem_layer _ _ _ _ hj with ⟨a', q, hH, hτ, rfl⟩ | ⟨a', -, rfl⟩ | ⟨q, -, rfl⟩
+              · simp only [Op.supp, slotQubits, List.mem_cons, Sum.inr.injEq, Prod.mk.injEq,
+                  reduceCtorEq, List.not_mem_nil, or_false] at ha
+                obtain ⟨rfl, rfl, rfl⟩ := ha
+                refine ⟨hlive, j, rfl, Or.inr ⟨?_, ?_, _, _, rfl⟩⟩
+                · rw [← hτ]
+                  exact hS.pos _ q hH
+                · rw [← hτ]
+                  exact hS.last _ q hH
+              · rw [supp_ancOp] at ha
+                simp only [slotQubits, List.mem_singleton, Sum.inr.injEq, Prod.mk.injEq] at ha
+                obtain ⟨rfl, rfl, rfl⟩ := ha
+                exact ⟨hlive, j, rfl, Or.inl rfl⟩
+              · simp [Op.supp, slotQubits] at ha
+            · obtain ⟨J, -, hx⟩ := List.mem_flatMap.1 hx
+              obtain ⟨q, _, rfl⟩ := E.eq_of_mem_idleStep hx
+              simp [Op.supp] at ha
+          · simp at hx
+      · simp at hx
+  · obtain ⟨i', q, rfl⟩ := E.eq_of_mem_finalSeg hx
+    simp [Op.supp] at ha
+
+omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
+/-- **The operation of an ancilla at a step without `CNOT` is a preparation only at the first
+step.** -/
+theorem eq_zero_of_ancOp_eq_prep {t : Fin T} {i : Fin B} {a : CX ⊕ CZ} {j : Fin E.S₀}
+    {r : Qubit B T Q CX CZ} (h : ancOp (slotQubits t i) j a = .prep r) : (j : ℕ) = 0 := by
+  unfold ancOp at h
+  split_ifs at h with h₀
+  exact h₀
+
+/-- **The lifetime of a syndrome ancilla**: the ancilla of check `a` of block `i` in round `t` in
+the lifetime started by its preparation at the first step of its slot, labelled by the ancilla
+cell `Spec.cellA t i a 0`. -/
+def ancName (t : Fin T) (i : Fin B) (a : CX ⊕ CZ) : E.Name :=
+  (.inr (t, i, a), some (E.cellA t i a (firstStep E.xFirst.two_le)))
+
+/-- **A syndrome ancilla has one lifetime** (Gottesman `arXiv:1310.2984v3`, line 113: a fresh
+qubit is introduced by a preparation location): every name of the ancilla of check `a` of block
+`i` in round `t` that an operation of `Spec.progJ` acts on is `Spec.ancName t i a`, the lifetime
+started by the preparation of the ancilla at the first step of its slot. The only preparation of
+the ancilla in the program is that one (`Spec.eq_cellA_of_mem_supp_prog`), and every other
+operation on the ancilla is at a later time step of the clock. -/
+theorem eq_ancName_of_mem_supp_progJ {x : E.Lab × Op E.Name} (hx : x ∈ E.progJ) {n : E.Name}
+    (hn : n ∈ x.2.supp) {t : Fin T} {i : Fin B} {a : CX ⊕ CZ} (ha : n.1 = .inr (t, i, a)) :
+    n = E.ancName t i a := by
+  obtain ⟨hxu, -⟩ := List.mem_filter.1 hx
+  obtain ⟨x₀, hx₀, g, rfl⟩ := mem_unfoldL hxu
+  obtain ⟨r, o⟩ := n
+  simp only at ha
+  subst ha
+  have hq : (.inr (t, i, a) : Qubit B T Q CX CZ) ∈ x₀.2.supp := by
+    rw [Op.supp_tagged, List.mem_map] at hn
+    obtain ⟨r, hr, he⟩ := hn
+    rwa [← (Prod.mk.inj he).1]
+  obtain ⟨hlive, j, hj, -⟩ := E.eq_cellA_of_mem_supp_prog hx₀ hq
+  -- the preparation of the ancilla at the first step of its slot
+  have hna : ¬ AncBusy (cssH E.HX E.HZ) (cssτ E.τX E.τZ) (firstStep E.xFirst.two_le) a :=
+    fun ⟨q, hH, hτ⟩ => by
+      have h := E.xFirst.sched.pos a q hH
+      rw [hτ, firstStep_val] at h
+      exact lt_irrefl 0 h
+  have hop : ancOp (slotQubits (Q := Q) t i) (firstStep E.xFirst.two_le) a =
+      .prep (.inr (t, i, a)) := by
+    simp [ancOp, slotQubits]
+  have hprep : (E.cellA t i a (firstStep E.xFirst.two_le), Op.prep (.inr (t, i, a))) ∈ E.prog :=
+    hop ▸ E.mem_prog_of_mem_extBlk hlive (E.mem_extBlk_of_mem_layer
+      (mem_layer_anc _ _ (E.slotLab t i) (slotQubits t i) hna))
+  -- every preparation of the ancilla is that one
+  have hprep' : ∀ l, (l, Op.prep (.inr (t, i, a))) ∈ E.prog →
+      l = E.cellA t i a (firstStep E.xFirst.two_le) := fun l hl => by
+    obtain ⟨-, j', hj', h⟩ := E.eq_cellA_of_mem_supp_prog hl (List.mem_singleton_self _)
+    simp only at hj' h
+    subst hj'
+    rcases h with h | ⟨_, _, _, _, h⟩
+    · rw [show j' = firstStep E.xFirst.two_le from Fin.ext (E.eq_zero_of_ancOp_eq_prep h.symm)]
+    · cases h
+  have hname : ∀ l, o = some l → (l, Op.prep (.inr (t, i, a))) ∈ E.prog →
+      ((.inr (t, i, a) : Qubit B T Q CX CZ), o) = E.ancName t i a := fun l ho hl => by
+    rw [ho, hprep' l hl]
+    rfl
+  by_cases hj0 : (j : ℕ) = 0
+  · -- the operation is the preparation
+    have hj0' : j = firstStep E.xFirst.two_le := Fin.ext hj0
+    rw [hj0'] at hj
+    have he : x₀ = (E.cellA t i a (firstStep E.xFirst.two_le), Op.prep (.inr (t, i, a))) :=
+      List.inj_on_of_nodup_map E.nodup_prog hx₀ hprep hj
+    subst he
+    have h0 := snd_eq_of_mem_unfoldFrom_prep hxu (n := (.inr (t, i, a), g (.inr (t, i, a)))) rfl
+    simp only [Op.tagged, Op.supp, List.mem_singleton, Prod.mk.injEq] at hn h0
+    exact hname _ (hn.2.trans h0) hprep
+  · -- a later operation: the lifetime started by the preparation
+    have hpair : ∀ y ∈ E.prog, (.inr (t, i, a) : Qubit B T Q CX CZ) ∈ y.2.supp →
+        E.isPair y.1 = false := fun y hy hqy => by
+      obtain ⟨-, j', hj', -⟩ := E.eq_cellA_of_mem_supp_prog hy hqy
+      rw [hj']
       rfl
-    refine ⟨⟨j₀, by rw [hc, ← hc't]; rfl⟩, fun j => ?_⟩
-    have hop : E.OpCell (.inl (t, i, .inr (a, j))) := hlive
-    obtain ⟨y, ⟨hy, hyc⟩, -⟩ := E.existsUnique_progJ_of_opCell hop
-    exact ⟨y, hy, hyc, (E.exists_cell_of_mem_progJ P₀ hy hyc).1⟩
-  · simp [cellQ] at hc'q
+    have hP : E.prog.Pairwise fun y z => (.inr (t, i, a) : Qubit B T Q CX CZ) ∈ y.2.supp →
+        (.inr (t, i, a) : Qubit B T Q CX CZ) ∈ z.2.supp →
+          E.clockTime 0 y.1 ≤ E.clockTime 0 z.1 :=
+      (E.pairwise_prog_clockTime_le 0).imp_of_mem fun hy hz h hqy hqz =>
+        (h ⟨_, hqy, hqz⟩ (hpair _ hy hqy) (hpair _ hz hqz)).1
+    have hlt : E.clockTime 0 (E.cellA t i a (firstStep E.xFirst.two_le)) <
+        E.clockTime 0 (x₀.1, x₀.2.tagged g).1 := by
+      simp only [hj, clockTime_cellA, firstStep_val]
+      omega
+    obtain ⟨l, rfl, -⟩ := exists_le_of_mem_supp_unfoldFrom_of_prep _ hP hxu hn hprep hlt
+    rcases eq_or_mem_of_mem_supp_unfoldFrom hxu hn with h | h
+    · simp at h
+    · exact hname l rfl h
+
+/-- **A location on a syndrome ancilla at every step of its slot, and one lifetime from its
+preparation to its measurement** (Gottesman `arXiv:1310.2984v3`, line 95: a time step in which a
+qubit experiences only noise is a wait location; line 113: a fresh qubit is introduced by a
+preparation location). If an operation `x` of `Spec.progJ` acts on a name `n` of the ancilla of
+check `a` of block `i` in round `t`, then:
+* `n` is the lifetime `Spec.ancName t i a` started at the first step of the slot of block `i` in
+  round `t`;
+* every operation of `Spec.progJ` on `n` is labelled by the ancilla cell `Spec.cellA t i a j` of
+  a step `j` of that slot (a counted label);
+* the preparation of `n`, labelled by `Spec.cellA t i a 0`, is an operation of `Spec.progJ`, and
+  no operation before it acts on `n`;
+* the measurement of `n`, labelled by `Spec.cellA t i a (S₀ - 1)`, is an operation of
+  `Spec.progJ`, and no operation after it acts on `n`;
+* at every step `j` of the slot, the operation of `Spec.progJ` labelled by `Spec.cellA t i a j`
+  acts on `n`.
+The steps of a slot are consecutive time steps of the clock (`Spec.clockTime_cellA`). -/
+theorem exists_progJ_anc {x : E.Lab × Op E.Name} (hx : x ∈ E.progJ) {n : E.Name}
+    (hn : n ∈ x.2.supp) {t : Fin T} {i : Fin B} {a : CX ⊕ CZ} (ha : n.1 = .inr (t, i, a)) :
+    n = E.ancName t i a ∧
+      (∀ y ∈ E.progJ, n ∈ y.2.supp → ∃ j : Fin E.S₀, y.1 = E.cellA t i a j) ∧
+      (∃ A R, E.progJ = A ++ (E.cellA t i a (firstStep E.xFirst.two_le), .prep n) :: R ∧
+        ∀ y ∈ A, n ∉ y.2.supp) ∧
+      (∃ A R, E.progJ = A ++ (E.cellA t i a (lastStep E.xFirst.two_le), .meas n) :: R ∧
+        ∀ y ∈ R, n ∉ y.2.supp) ∧
+      ∀ j : Fin E.S₀, ∃ y ∈ E.progJ, y.1 = E.cellA t i a j ∧ n ∈ y.2.supp := by
+  have hnA := E.eq_ancName_of_mem_supp_progJ hx hn ha
+  have hfst : ∀ (op : Op (Qubit B T Q CX CZ)) (g : Qubit B T Q CX CZ → Option E.Lab) (m : E.Name),
+      m ∈ (op.tagged g).supp → m.1 ∈ op.supp ∧ m = (m.1, g m.1) := fun op g m hm => by
+    rw [Op.supp_tagged, List.mem_map] at hm
+    obtain ⟨r, hr, rfl⟩ := hm
+    exact ⟨hr, rfl⟩
+  -- every operation on `n` is an operation of the slot
+  have hlab : ∀ y ∈ E.progJ, n ∈ y.2.supp →
+      E.live t i = true ∧ ∃ j : Fin E.S₀, y.1 = E.cellA t i a j := fun y hy hny => by
+    obtain ⟨y₀, hy₀, g, rfl⟩ := mem_unfoldL (List.mem_filter.1 hy).1
+    obtain ⟨hq, -⟩ := hfst _ _ _ hny
+    rw [ha] at hq
+    obtain ⟨hl, j, hj, -⟩ := E.eq_cellA_of_mem_supp_prog hy₀ hq
+    exact ⟨hl, j, hj⟩
+  have hlive := (hlab x hx hn).1
+  -- at every step of the slot an operation acts on `n`
+  have hstep : ∀ j : Fin E.S₀, ∃ y₀ ∈ E.prog, ∃ g, (y₀.1, y₀.2.tagged g) ∈ E.progJ ∧
+      y₀.1 = E.cellA t i a j ∧ n ∈ (y₀.2.tagged g).supp := fun j => by
+    obtain ⟨y, ⟨hy, hyc⟩, -⟩ :=
+      E.existsUnique_progJ_of_opCell (c := .inl (t, i, .inr (a, j))) hlive
+    obtain ⟨m, hm, hm1⟩ := (E.exists_cell_of_mem_progJ 0 hy hyc).1
+    obtain ⟨y₀, hy₀, g, rfl⟩ := mem_unfoldL (List.mem_filter.1 hy).1
+    refine ⟨y₀, hy₀, g, hy, hyc, ?_⟩
+    rwa [hnA, ← E.eq_ancName_of_mem_supp_progJ hy hm hm1]
+  -- at the first and the last step the operation on `n` is that of the ancilla without `CNOT`
+  have hform : ∀ j : Fin E.S₀, ((j : ℕ) = 0 ∨ (j : ℕ) + 1 = E.S₀) →
+      ∃ g : Qubit B T Q CX CZ → Option E.Lab,
+        (E.cellA t i a j, (ancOp (slotQubits t i) j a).tagged g) ∈ E.progJ ∧
+          n = (.inr (t, i, a), g (.inr (t, i, a))) := fun j hj => by
+    obtain ⟨y₀, hy₀, g, hy, hyc, hn'⟩ := hstep j
+    obtain ⟨hq, hn2⟩ := hfst _ _ _ hn'
+    rw [ha] at hq hn2
+    obtain ⟨-, j', hj', h⟩ := E.eq_cellA_of_mem_supp_prog hy₀ hq
+    obtain rfl : j' = j := by
+      rw [hyc] at hj'
+      simp only [cellA, Sum.inl.injEq, Prod.mk.injEq, Sum.inr.injEq, true_and] at hj'
+      exact hj'.symm
+    rcases h with h | ⟨h1, h2, -⟩
+    · refine ⟨g, ?_, hn2⟩
+      rwa [hyc, h] at hy
+    · omega
+  have h2 := E.xFirst.two_le
+  have hpw := E.pairwise_progJ_clockTime 0
+  refine ⟨hnA, fun y hy hny => (hlab y hy hny).2, ?_, ?_, fun j => ?_⟩
+  · -- the preparation, first on `n`
+    obtain ⟨g, hmem, hn2⟩ := hform (firstStep h2) (Or.inl rfl)
+    have hop : ancOp (slotQubits (Q := Q) t i) (firstStep h2) a = .prep (.inr (t, i, a)) := by
+      simp [ancOp, slotQubits]
+    rw [hop] at hmem
+    simp only [Op.tagged] at hmem
+    rw [← hn2] at hmem
+    obtain ⟨A, R, hAR⟩ := List.append_of_mem hmem
+    refine ⟨A, R, hAR, fun y hy hny => ?_⟩
+    obtain ⟨j, hj⟩ := (hlab y (hAR ▸ List.mem_append_left _ hy) hny).2
+    rw [hAR] at hpw
+    have h := (List.pairwise_append.1 hpw).2.2 y hy _ List.mem_cons_self
+      ⟨n, hny, List.mem_singleton_self n⟩
+    have h' := h.2 ⟨_, hj⟩ ⟨_, rfl⟩
+    rw [hj, clockTime_cellA, clockTime_cellA, firstStep_val] at h'
+    omega
+  · -- the measurement, last on `n`
+    obtain ⟨g, hmem, hn2⟩ := hform (lastStep h2) (Or.inr (by simp; omega))
+    have hop : ancOp (slotQubits (Q := Q) t i) (lastStep h2) a = .meas (.inr (t, i, a)) := by
+      unfold ancOp
+      split_ifs with h0 h1
+      · simp only [lastStep_val] at h0
+        omega
+      · rfl
+      · simp only [lastStep_val] at h1
+        omega
+    rw [hop] at hmem
+    simp only [Op.tagged] at hmem
+    rw [← hn2] at hmem
+    obtain ⟨A, R, hAR⟩ := List.append_of_mem hmem
+    refine ⟨A, R, hAR, fun y hy hny => ?_⟩
+    obtain ⟨j, hj⟩ := (hlab y (hAR ▸ List.mem_append_right _ (List.mem_cons_of_mem _ hy)) hny).2
+    rw [hAR] at hpw
+    have h := (List.pairwise_cons.1 (List.pairwise_append.1 hpw).2.1).1 y hy
+      ⟨n, List.mem_singleton_self n, hny⟩
+    have h' := h.2 ⟨_, rfl⟩ ⟨_, hj⟩
+    rw [hj, clockTime_cellA, clockTime_cellA, lastStep_val] at h'
+    have := j.isLt
+    omega
+  · obtain ⟨y₀, -, g, hy, hyc, hn'⟩ := hstep j
+    exact ⟨_, hy, hyc, hn'⟩
 
 end SingleShotBlocks.Phys.Spec
