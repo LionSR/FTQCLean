@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotCliffordTSlotTowers
-import FTQCLean.FT.HGPSingleShotTowerLawUpTo
+import FTQCLean.FT.HGPSingleShotTowerLawRefine
 
 /-!
 # Logical Clifford+T circuits with towers of encoded `T` pairs that deliver up to failure
@@ -18,11 +18,23 @@ failure of the ancilla, plus local stochastic noise" (§7, line 573).
 This file states the end theorem for the law of the composite circuit
 (`SingleShotBlocks.Phys.Spec.towerLawM`) for every family `ZT` of towers of the encoded pairs
 `(I ⊗ T_q)|Φ⟩` with a quality modulo `magicSp` and failure bound `φ`, whose outputs are
-families of outputs (`FTQCLean.Tower.PairTower.IsOutput`) that agree with the ideal families
-`PairTower.ideal` of the encoded pairs up to `ψ` (`FTQCLean.Tower.PairTower.AgreeUpTo`). In the
-failure event the outputs are arbitrary: they need not be Pauli conjugates of the encoded pair,
-and their record law can be biased. The bound is `ε` plus the number of `T` gates times
-`φ p + ψ p`.
+families of outputs (`FTQCLean.Tower.PairTower.IsOutput`) that agree up to `ψ`
+(`FTQCLean.Tower.PairTower.AgreeUpTo`) with intermediate families refining the ideal families
+`PairTower.ideal` of the encoded pairs (`FTQCLean.Tower.PairTower.Refines`). A refinement lets the
+record of a tower hold more outcomes than the ideal model keeps, such as the raw outcomes of the
+measurements of the slot towers, and lets the adversary's kernel read them: the law of the
+composite with the refined families is the law with the ideal families and a pushed kernel
+(`SingleShotBlocks.Phys.Spec.towerLawM_refine`). In the failure event the outputs are arbitrary:
+they need not be Pauli conjugates of the encoded pair, and their record law can be biased. The
+bound is `ε` plus the number of `T` gates times `φ p + ψ p`. As in
+`exists_protocol_of_cliffordTCircuit_of_slotTowers`, for every family whose towers fit the tower
+budget the clock of the menu has at most `η W / R` qubits alive at every time step.
+
+## Main definitions
+
+* `FTQCLean.Tower.PairTower.Refines.castOut`: a refinement read on an equal tower.
+* `SingleShotCSS.CSSProtocol.menuOutsRefines`: refinements of the outputs of the towers of
+  encoded `T` pairs give refinements of the outputs of the menu.
 
 ## Main statements
 
@@ -33,17 +45,19 @@ and their record law can be biased. The bound is `ε` plus the number of `T` gat
   the towers of encoded `T` pairs that agree up to `ψ` give outputs of the menu that agree up to
   `ψ` at the slots with a `T` qubit and exactly elsewhere.
 * `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo`: the end theorem
-  for every family of towers of encoded `T` pairs with a quality whose outputs agree with the
-  ideal outputs up to `ψ`.
+  for every family of towers of encoded `T` pairs with a quality whose outputs agree up to `ψ`
+  with a refinement of the ideal outputs.
 
 **Scope restriction (conditional on the ancilla factory):** in
 `exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo` the towers of the encoded `T` pairs,
-their quality, their outputs and the bound `ψ` of their disagreement with the ideal outputs are
-hypotheses, the black box of the source's §6, lines 449 and 507, and §7, line 573. The restrictions
-of `exists_protocol_of_cliffordTCircuit_of_slotTowers` other than the delivery of its outputs
-apply. The failure of a tower is counted twice: once in the quality (`φ`), for the model in which
-the outputs are the ideal ones, and once in the comparison of the outputs with the ideal ones
-(`ψ`). Documented in `docs/paper-gaps/gottesman_unencoding.tex`.
+their quality, their outputs, the refinements of the ideal outputs and the bound `ψ` of the
+disagreement are hypotheses, the black box of the source's §6, lines 449 and 507, and §7, line
+573. The restrictions of `exists_protocol_of_cliffordTCircuit_of_slotTowers` other than the
+delivery of its outputs apply; in particular the adversary's law of the faults of the towers does
+not read the records of the towers. The failure of a tower is counted twice: once in the quality
+(`φ`), for the model in which the outputs are the ideal ones, and once in the comparison of the
+outputs with the refined ideal ones (`ψ`). Documented in
+`docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Theorem 1 and §§6–7.
@@ -69,6 +83,12 @@ theorem agreeUpTo_castOut (e : Z = Z') {θ : ℝ} {ψ : ℝ → ℝ} (h : Z'.Agr
     Z.AgreeUpTo (castOut e out) (castOut e out') θ ψ := by
   subst e
   exact h
+
+/-- A refinement of families of outputs of an equal tower is a refinement on the tower. -/
+def Refines.castOut (e : Z = Z') (r : Z'.Refines out out') :
+    Z.Refines (PairTower.castOut e out) (PairTower.castOut e out') := by
+  subst e
+  exact r
 
 end FTQCLean.Tower.PairTower
 
@@ -140,6 +160,29 @@ theorem agreeUpTo_menuOuts {ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit 
     rw [menuOuts, menuOuts, Fin.addCases_right, Fin.addCases_right, Fin.append_right]
     exact PairTower.AgreeUpTo.refl fun _ _ _ => le_rfl
 
+/-- **Refinements of the outputs of the towers of encoded `T` pairs give refinements of the
+outputs of the menu**: at the tower of a slot with a `T` qubit the given refinement, at the other
+towers the identity (`PairTower.Refines.refl`). -/
+noncomputable def menuOutsRefines {ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι)}
+    {outsT outsT' : ∀ q, ((ZT q).out.circ.Loc → Symp (ZT q).out.circ.Q F2) →
+      ((ZT q).out.circ.Loc → F2) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ}
+    (r : ∀ q, (ZT q).Refines (outsT q) (outsT' q)) (t : Fin (Nt + Ni + Nt)) :
+    (Pr.menuPT alt (Pr.tSlotPT ZT tq) t).Refines (Pr.menuOuts alt tq ZT outsT t)
+      (Pr.menuOuts alt tq ZT outsT' t) := by
+  induction t using Fin.addCases with
+  | left c =>
+    rw [menuOuts, menuOuts, Fin.addCases_left, Fin.addCases_left]
+    have key : ∀ (o : Option (cssLogPiv (hgpEngineCode H))) (h : tq c = o),
+        (Pr.menuPT alt (Pr.tSlotPT ZT tq) (Fin.castAdd Nt c)).Refines
+          (Pr.slotOut alt tq ZT outsT c o h) (Pr.slotOut alt tq ZT outsT' c o h) := by
+      rintro (_ | q) h
+      · exact PairTower.Refines.refl _ _
+      · exact PairTower.Refines.castOut (Pr.menuPT_castAdd_tSlotPT alt tq h) (r q)
+    exact key (tq c) rfl
+  | right k =>
+    rw [menuOuts, menuOuts, Fin.addCases_right, Fin.addCases_right]
+    exact PairTower.Refines.refl _ _
+
 end CSSProtocol
 
 end SingleShotCSS
@@ -158,16 +201,18 @@ open SingleShotBlocks.Phys ConstantOverheadJointNoise CSSTower ExtractionSchedul
 set_option synthInstance.maxSize 4096 in
 /-- **Simulation of logical Clifford+T circuits by gate teleportation, compared through the law
 of the composite circuit with its towers, for every family of towers of encoded `T` pairs whose
-outputs agree with the ideal outputs up to failure** (Gottesman `arXiv:1310.2984v3`, Theorem 1,
-lines 139–154, for logical Clifford+T circuits, with the `π/8` gate teleported through
-`(I ⊗ T)|Φ⟩` and its correction through `(I ⊗ S^b)|Φ⟩`, §6, lines 441–449, line 573 and
-line 580). This is not Theorem 1 of the source.
+outputs agree with a refinement of the ideal outputs up to failure** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1, lines 139–154, for logical Clifford+T circuits, with the `π/8`
+gate teleported through `(I ⊗ T)|Φ⟩` and its correction through `(I ⊗ S^b)|Φ⟩`, §6, lines
+441–449, line 573 and line 580). This is not Theorem 1 of the source.
 
 In words: with the parameters, the protocol `Pr`, the alternate preparations `alt` and the
-guarantees of `exists_protocol_of_cliffordTCircuit_of_slotTowers` (the resource bounds
-`MenuGuarantee` of the towers of the menu for every family that fits the tower budget included),
-the following holds for every family `ZT` of towers, `ZT q` a tower of the encoded pair
-`(I ⊗ T_q)|Φ⟩` of the logical qubit `q`, with outputs `outsT q`, such that
+guarantees of `exists_protocol_of_cliffordTCircuit_of_slotTowers` (for every family that fits the
+tower budget, the resource bounds `MenuGuarantee` of the towers of the menu and the bound
+`η W / R` on the number of qubits alive at every time step of the clock of the menu, Theorem 1,
+line 150, eq. (totalqubits), line 627), the following holds for every family `ZT` of towers,
+`ZT q` a tower of the encoded pair `(I ⊗ T_q)|Φ⟩` of the logical qubit `q`, with outputs
+`outsT q` and intermediate families `outs₀ q`, such that
 
 * every `ZT q` has the quality (`PairTower.Quality`) modulo `magicSp` of `q`, with a failure event
   `failT q`, threshold `θ`, constant `40` and failure bound `φ`;
@@ -175,26 +220,32 @@ the following holds for every family `ZT` of towers, `ZT q` a tower of the encod
   `0 ≤ x ≤ pairThreshold`;
 * the outputs `outsT q` are a family of outputs (`PairTower.IsOutput`: positive semidefinite, with
   traces summing to `1` over the noisy records) that agrees up to `ψ` below `θ`
-  (`PairTower.AgreeUpTo`) with the ideal family `PairTower.ideal` of `(I ⊗ T_q)|Φ⟩`: under local
-  stochastic fault paths of rate `0 ≤ p ≤ θ` the fault paths on which some admissible faults give
-  outputs different from the ideal ones have probability at most `ψ p`.
+  (`PairTower.AgreeUpTo`) with `outs₀ q`: under local stochastic fault paths of rate
+  `0 ≤ p ≤ θ` the fault paths on which some admissible faults give outputs different from
+  `outs₀ q` have probability at most `ψ p`;
+* `outs₀ q` refines the ideal family `PairTower.ideal` of `(I ⊗ T_q)|Φ⟩` (`PairTower.Refines`):
+  every record is a nonnegative weight times the ideal output at its coarse record, the weights
+  summing to `1` over every class, and the frame of the tower does not see the refinement.
 
 With the slot towers `Zt = tSlotPT ZT`, at every rate `p ≤ min pT θ`, for every choice `d` of the
 data of the physical circuit, every local stochastic fault-set law `w` of rate `p` on the
 locations of all towers of the menu and the counted cells, and every adversary's kernel `κN` as
-in `isProbDist_towerLawM_and_eq_physAdaptLawM`, the composite law `towerLawM` on the outputs
-`menuOuts` of the towers is a probability law, and its law of the logical outcomes `readFin` is
-within `ε + n_T (φ p + ψ p)` in total variation of the output law `ctLaw` of `Ct`, where
-`n_T = tCount Ct` is the number of `T` gates. No assumption is made on the outputs on the fault
-paths where they differ from the ideal ones.
+in `isProbDist_towerLawM_and_eq_physAdaptLawM`, reading the records of the towers held by the
+outputs `outsT`, the composite law `towerLawM` on the outputs `menuOuts` of the towers is a
+probability law, and its law of the logical outcomes `readFin` is within `ε + n_T (φ p + ψ p)`
+in total variation of the output law `ctLaw` of `Ct`, where `n_T = tCount Ct` is the number of
+`T` gates. No assumption is made on the outputs on the fault paths where they differ from
+`outs₀`.
 
-The scope restriction of `FTQCLean/FT/HGPSingleShotCliffordTSlotTowersUpTo.lean` applies: the
-towers, their quality, their outputs and `ψ` are hypotheses, and the failure of a tower is
-counted twice, in `φ` and in `ψ`. The proof applies
-`exists_protocol_of_cliffordTCircuit_of_slotTowers` to the ideal families
-(`PairTower.delivers_ideal`), and compares the two composite laws by
+The scope restriction of `FTQCLean/FT/HGPSingleShotCliffordTSlotTowersUpTo.lean` applies. The
+proof compares the composite laws with the outputs `outsT` and `outs₀` by
 `SingleShotBlocks.Phys.Spec.tvDist_towerLawM_le_of_agreeUpTo`, with one `ψ p` for each of the
-`n_T` slots with a `T` qubit (`card_ttMagic`). -/
+`n_T` slots with a `T` qubit (`card_ttMagic`); rewrites the law with `outs₀` as the law with the
+ideal families and the pushed kernel `Spec.refineKernel` (`Spec.towerLawM_refine`, with the
+refinement `CSSProtocol.menuOutsRefines` of the outputs of the menu), which is again nonnegative,
+a probability law for every record, and has a law of the tower faults that does not read the
+records; and applies `exists_protocol_of_cliffordTCircuit_of_slotTowers` to the ideal families
+(`PairTower.delivers_ideal`) and the pushed kernel. -/
 theorem exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo (F : SingleShotCSSFamily κ ι D R)
     {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt eT : ℕ, 13 ≤ eT → ∀ ε : ℝ, 0 < ε →
@@ -226,9 +277,11 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo (F : SingleShotCS
             (∀ q, Fintype.card (ZT q).out.circ.Q + Fintype.card (ZT q).out.circ.Loc ≤
               towerBudget eT (Fintype.card (Qb (κ m) (ι m))) βt W) →
             Pr.MenuGuarantee alt (Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np))
-              (C * (Nat.log 2 W + 1) ^ eT) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT)) ∧
+              (C * (Nat.log 2 W + 1) ^ eT) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT) ∧
+            ∀ D', ((Pr.menuTimeline alt (Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np))).width D' :
+              ℝ) ≤ η / R * W) ∧
           ∀ (ZT : cssLogPiv (hgpEngineCode (F.H m)) → PairTower Unit (Qb (κ m) (ι m)))
-            (outsT : ∀ q, ((ZT q).out.circ.Loc → Symp (ZT q).out.circ.Q F2) →
+            (outsT outs₀ : ∀ q, ((ZT q).out.circ.Loc → Symp (ZT q).out.circ.Q F2) →
               ((ZT q).out.circ.Loc → F2) → Matrix (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m) → F2)
                 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m) → F2) ℂ)
             (failT : ∀ q, Finset (ZT q).out.circ.Loc → Prop) [∀ q, DecidablePred (failT q)]
@@ -237,8 +290,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo (F : SingleShotCS
             (∀ q (o : Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m)) {x : ℝ}, 0 ≤ x → x ≤ Steane.pairThreshold →
               ((ZT q).gadget.bad o).enumerator (fun _ => x) ≤ 40 * x) →
             (∀ q, (ZT q).IsOutput (outsT q)) →
-            (∀ q, (ZT q).AgreeUpTo (outsT q) ((ZT q).ideal
-              (cssPairInRho (hgpEngineCode (F.H m)) (teleState (Clifford.tGate q)))) θ ψ) →
+            (∀ q, (ZT q).AgreeUpTo (outsT q) (outs₀ q) θ ψ) →
+            (∀ q, (ZT q).Refines (outs₀ q) ((ZT q).ideal
+              (cssPairInRho (hgpEngineCode (F.H m)) (teleState (Clifford.tGate q))))) →
           let Zt := Pr.tSlotPT ZT (ttTQubit (by omega) Ct Np)
           ∀ p, p ≤ pT → p ≤ θ → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
@@ -287,7 +341,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo (F : SingleShotCS
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩
   intro Pr alt
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, hM, h8⟩ := h3 Np hNp hB inp Ct hbud
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, hM, fun ZT outsT failT _ θ φ ψ hZT hE ho hA => ?_⟩
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, hM,
+    fun ZT outsT outs₀ failT _ θ φ ψ hZT hE ho hA hr => ?_⟩
   intro Zt p hp hθ d w hw κN hκ0 hκ1 hκT
   have hBd : 0 < 2 * Np := by omega
   -- the rate is nonnegative: a read-out location of the first block
@@ -296,21 +351,44 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo (F : SingleShotCS
     exact Nat.pos_of_ne_zero fun h0 => by rw [h0, mul_zero] at this; omega
   obtain ⟨q₀⟩ := Fintype.card_pos_iff.1 hQ
   have hp0 : 0 ≤ p := hw.rate_nonneg (Sum.inl (Sum.inr (0, (⟨0, by omega⟩, q₀))))
-  -- the base theorem for the ideal families
+  -- the ideal families are families of outputs, and so are the intermediate families
+  have hoI : ∀ q, (ZT q).IsOutput ((ZT q).ideal
+      (cssPairInRho (hgpEngineCode (F.H m)) (teleState (Clifford.tGate q)))) := fun q =>
+    PairTower.isOutput_ideal
+      (isDensity_cssPairInRho _ (isDensity_teleState (Clifford.tGate_mem_unitaryGroup q)))
+  -- the refinement of the outputs of the menu and the pushed kernel
+  let rM := Pr.menuOutsRefines alt (ttTQubit hBd Ct Np) hr
+  have hκ0' := Spec.refineKernel_nonneg
+    (E := Pr.physSpec (CnotCompile.injective_init hB) d) rM hκ0
+  have hκ1' := Spec.sum_refineKernel
+    (E := Pr.physSpec (CnotCompile.injective_init hB) d) rM hκ1 hκT
+  have hκT' := Spec.refineKernel_towerMarginal
+    (E := Pr.physSpec (CnotCompile.injective_init hB) d) rM hκT
+  -- the base theorem for the ideal families and the pushed kernel
   have hbase := h8 ZT (fun q => (ZT q).ideal
     (cssPairInRho (hgpEngineCode (F.H m)) (teleState (Clifford.tGate q)))) failT θ φ hZT hE
-    (fun q => PairTower.delivers_ideal _ _) p hp hθ d w hw κN hκ0 hκ1 hκT
-  -- the comparison of the two families of outputs of the menu
-  have hcmp := (Pr.physSpec (CnotCompile.injective_init hB) d).tvDist_towerLawM_le_of_agreeUpTo
+    (fun q => PairTower.delivers_ideal _ _) p hp hθ d w hw
+    ((Pr.physSpec (CnotCompile.injective_init hB) d).refineKernel rM κN) hκ0' hκ1' hκT'
+  -- the law with the intermediate families is the law with the ideal ones and the pushed kernel
+  have hrefine := (Pr.physSpec (CnotCompile.injective_init hB) d).towerLawM_refine
+    ((Pr.physSpec (CnotCompile.injective_init hB) d).isRuleFix_adaptFrames (ssfDecS (F.H m) B)
+      (ssfDecS₁ (F.H m)) ((logRead (F.H m)).prod (logReadZ (F.H m)))
+      (fin := CnotCompile.finData hB Pr.rounds) (causalSteps_ttGamma (F.H m) hBd Ct))
+    (fun _ => (Pr.physSpec (CnotCompile.injective_init hB) d).finalBasis)
+    (fun f => menuPick Np fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k)
+    (fun t => (Pr.isOutput_menuOuts alt (ttTQubit hBd Ct Np) hoI t).psd) rM w κN
+  -- the comparison of the given families with the intermediate ones
+  have hcmp :=
+    (Pr.physSpec (CnotCompile.injective_init hB) d).tvDist_towerLawM_le_of_agreeUpTo
     (Pr.menuPT alt Zt) (Pr.menuOuts alt (ttTQubit hBd Ct Np) ZT outsT)
     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m)) ((logRead (F.H m)).prod (logReadZ (F.H m)))
     (CnotCompile.finData hB Pr.rounds) (causalSteps_ttGamma (F.H m) hBd Ct)
     (pick := fun f => menuPick Np fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k)
     (causalSteps_menuPick_ttUse hBd Ct) (fun _ _ j => menuPick_natAdd_eq _ _ j)
     (Pr.isOutput_menuOuts alt (ttTQubit hBd Ct Np) ho)
-    (Pr.isOutput_menuOuts alt (ttTQubit hBd Ct Np) fun q => PairTower.isOutput_ideal
-      (isDensity_cssPairInRho _ (isDensity_teleState (Clifford.tGate_mem_unitaryGroup q))))
+    (Pr.isOutput_menuOuts alt (ttTQubit hBd Ct Np) fun q => (hr q).isOutput (hoI q))
     (Pr.agreeUpTo_menuOuts alt (ttTQubit hBd Ct Np) hA) hp0 hθ hw hκ0 hκ1 hκT
+  rw [hrefine] at hcmp
   -- one `ψ p` for every slot with a `T` qubit
   have hsum : ∑ t, Fin.append (fun c => (ttTQubit hBd Ct Np c).elim 0 fun _ => ψ)
       (fun _ : Fin (2 * (ttPairs hBd Ct).length) => (0 : ℝ → ℝ)) t p = tCount Ct * ψ p := by

@@ -90,7 +90,7 @@ private theorem trace_pauli_conj (v : Symp ι F2) (M : Matrix (ι → F2) (ι �
   exact sum_sum_add_right (fun x z => ppCoef M x z) _ _
 
 /-- **A stabilizer of the state may be added to a Pauli conjugation of it.** -/
-private theorem pauli_conj_add_stab {ρ : Matrix (ι → F2) (ι → F2) ℂ} (v : Symp ι F2)
+theorem pauli_conj_add_stab {ρ : Matrix (ι → F2) (ι → F2) ℂ} (v : Symp ι F2)
     {y : Symp ι F2} (hy : y ∈ stateStab ρ) :
     Pauli.toMatrix (GenPauli.ofSymp v : Pauli ι) * ρ *
         (Pauli.toMatrix (GenPauli.ofSymp v : Pauli ι))ᴴ =
@@ -103,15 +103,6 @@ private theorem pauli_conj_add_stab {ρ : Matrix (ι → F2) (ι → F2) ℂ} (v
   simp [GenPauli.toSymp_mul, GenPauli.toSymp_ofSymp, hP]
 
 end Aux
-
-/-- **The frame-adapted measurement is linear** in the measured state. -/
-private theorem SlotCode.slotProjFr_smul {S R : Type} [Fintype S] [DecidableEq S]
-    (A : SlotCode S) (g σ : S → F2) (c : ℂ) (ρ : Matrix (R ⊕ S → F2) (R ⊕ S → F2) ℂ) :
-    A.slotProjFr g σ (c • ρ) = c • A.slotProjFr g σ ρ := by
-  refine Matrix.ext fun u v => ?_
-  simp only [SlotCode.slotProjFr, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, mul_sum]
-  refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
-  ring
 
 /-! ### The physical output -/
 

@@ -89,6 +89,15 @@ noncomputable def slotProjFr {R : Type} (A : SlotCode S) (g σ : S → F2)
   Matrix.of fun u v => ((2 : ℂ) ^ Fintype.card S)⁻¹ * ∑ c : S → F2, ∑ c' : S → F2,
     A.slotAmpFr g σ c * ρ (Sum.elim u c) (Sum.elim v c') * star (A.slotAmpFr g σ c')
 
+/-- **The frame-adapted measurement is linear** in the measured state. -/
+theorem slotProjFr_smul {R : Type} (A : SlotCode S) (g σ : S → F2) (c : ℂ)
+    (ρ : Matrix (R ⊕ S → F2) (R ⊕ S → F2) ℂ) :
+    A.slotProjFr g σ (c • ρ) = c • A.slotProjFr g σ ρ := by
+  refine Matrix.ext fun u v => ?_
+  simp only [slotProjFr, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, mul_sum]
+  refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
+  ring
+
 omit [DecidableEq S] in
 /-- **The frame-adapted amplitude is a shifted plain amplitude**: up to the phase
 `(-1)^{σ · g} φ^{-|g|}`, of modulus `1`, the amplitude at `c` is the plain amplitude at `c + g`,

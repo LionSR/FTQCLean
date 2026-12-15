@@ -84,28 +84,6 @@ private theorem PosSemidef.trace_re_nonneg {ι : Type} [Fintype ι]
     {M : Matrix ι ι ℂ} (hM : M.PosSemidef) : 0 ≤ M.trace.re :=
   (Complex.le_def.1 hM.trace_nonneg).1
 
-/-- **The frame-adapted measurement is linear** in the measured state. -/
-private theorem SlotCode.slotProjFr_smul' {S R : Type} [Fintype S] [DecidableEq S]
-    (A : SlotCode S) (g σ : S → F2) (c : ℂ) (ρ : Matrix (R ⊕ S → F2) (R ⊕ S → F2) ℂ) :
-    A.slotProjFr g σ (c • ρ) = c • A.slotProjFr g σ ρ := by
-  refine Matrix.ext fun u v => ?_
-  simp only [SlotCode.slotProjFr, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, mul_sum]
-  refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
-  ring
-
-/-- **A stabilizer of the state may be added to a Pauli conjugation of it.** -/
-private theorem pauli_conj_add_stab' {ι : Type} [Fintype ι] [DecidableEq ι]
-    {ρ : Matrix (ι → F2) (ι → F2) ℂ} (v : Symp ι F2) {y : Symp ι F2} (hy : y ∈ stateStab ρ) :
-    Pauli.toMatrix (GenPauli.ofSymp v : Pauli ι) * ρ *
-        (Pauli.toMatrix (GenPauli.ofSymp v : Pauli ι))ᴴ =
-      Pauli.toMatrix (GenPauli.ofSymp (v + y) : Pauli ι) * ρ *
-        (Pauli.toMatrix (GenPauli.ofSymp (v + y) : Pauli ι))ᴴ := by
-  obtain ⟨P, hP, hPρ⟩ := hy
-  conv_lhs => rw [← hPρ]
-  rw [pauli_conj_conj]
-  refine pauli_conj_eq_of_toSymp_eq ?_ ρ
-  simp [GenPauli.toSymp_mul, GenPauli.toSymp_ofSymp, hP]
-
 /-- **Two Pauli conjugations commute.** -/
 private theorem pauli_conj_comm {ι : Type} [Fintype ι] [DecidableEq ι] (P P' : Pauli ι)
     (M : Matrix (ι → F2) (ι → F2) ℂ) :
@@ -471,7 +449,7 @@ theorem slotMeasuredRaw_eq_smul {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
   set σ : S → F2 := fun j => s' (Sum.inr (Sum.inl j)) with hσ
   by_cases hs : X'.circ.frag.recLaw ((fun l => s' (Sum.inl l)) + X'.circ.frag.flip G) = 0
   · refine ⟨0, le_rfl, ?_⟩
-    rw [conj_slotErr_towerOut hP F, hs, Complex.ofReal_zero, SlotCode.slotProjFr_smul',
+    rw [conj_slotErr_towerOut hP F, hs, Complex.ofReal_zero, SlotCode.slotProjFr_smul,
       zero_smul, zero_smul]
   obtain ⟨y, hy, hres, -, hav⟩ := slotRes_spec C q A n hF hf (s := s) (by rwa [hs₁])
   set r := slotBaseRes C q A n F s with hrdef
@@ -505,7 +483,7 @@ theorem slotMeasuredRaw_eq_smul {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
     have hv : ∀ a : Symp ((Q ⊕ Q) ⊕ S) F2, a + r + slotErr X' F + y = a + e := fun a => by
       rw [he]
       abel_nf
-    rw [← hr, pauli_conj_add_stab' _ (mem_stateStab_cssRho hy), hv, SlotCode.slotProjFr_smul']
+    rw [← hr, pauli_conj_add_stab _ (mem_stateStab_cssRho hy), hv, SlotCode.slotProjFr_smul]
   rw [hterm]
   set eR : Q ⊕ Q → F2 := fun r => (f + e) (.inl (.inl r)) with heR
   set fR : Q ⊕ Q → F2 := fun r => (f + e) (.inr (.inl r)) with hfR
