@@ -1015,6 +1015,7 @@ import FTQCLean.FT.HGPSingleShotSlotMagicTower
 import FTQCLean.FT.HGPSingleShotSlotPad
 import FTQCLean.FT.HGPSingleShotSpace
 import FTQCLean.FT.HGPSingleShotStagger
+import FTQCLean.FT.HGPSingleShotSwapTransport
 import FTQCLean.FT.HGPSingleShotTeleport
 import FTQCLean.FT.HGPSingleShotTeleportCSS
 import FTQCLean.FT.HGPSingleShotTeleportDefect
