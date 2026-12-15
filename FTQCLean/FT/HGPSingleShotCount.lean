@@ -368,8 +368,9 @@ In words: the statement of `staggered_overhead_tower_noise`, in which for every 
   quality of the Steane towers at level `towerLevel βt W`, as in `staggered_overhead_tower_noise`,
   for every number `Nt ≤ 2 W ^ βt` of towers. The bound `TeleCSSBound` of chains of teleported
   logical CSS gates with perfect initial blocks follows (`TeleTowerBound.teleFrameDefectBound`,
-  `TeleFrameDefectBound.teleFrameBound`, `TeleFrameBound.teleCSSBound`), and so does the bound with initial blocks prepared by towers
-  (`TeleTowerBound.teleChain_init`), the towers of the initial pairs counted among the `Nt`.
+  `TeleFrameDefectBound.teleFrameBound`, `TeleFrameBound.teleCSSBound`), and so does the bound
+  with initial blocks prepared by towers (`TeleTowerBound.teleChain_init`), the towers of the
+  initial pairs counted among the `Nt`.
 
 **Scope restriction (sequential towers and gates; prelude; locations as counted; representative
 modulo `Sp`; placements as data; Pauli tower faults; rate bound):** see the module docstrings
