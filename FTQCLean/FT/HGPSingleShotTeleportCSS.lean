@@ -231,14 +231,14 @@ quality `steaneTowerFail` at level `ℓ`, with `Γ k = (G k).frame`, the towers 
 (`HGPCSSGate.frame_mem_hgpSympStab`, `HGPCSSGate.hgpSympCheck_frame`, `le_rfl`, and
 `quality_steanePT` with `cssState_isTowerPrep` and `HGPCSSGate.h0`). -/
 theorem TeleFrameBound.teleCSSBound {H : Matrix κ ι F2} {s K' ℓ : ℕ} {p ε : ℝ}
-    (h : TeleFrameBound H S T B s K' Nt Steane.pairThreshold 40
+    (h : TeleFrameBound H S T B s K' Nt Steane.pairThreshold Steane.badConst
       (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) :
     TeleCSSBound H S T B s K' ℓ Nt p ε := by
   intro C fin τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ G w hw κ' hκ0 hκ1
   exact h C fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ (fun k => (G k).frame)
     (fun k => (G k).frame_mem_hgpSympStab) (fun k => (G k).hgpSympCheck_frame)
     (fun k => Steane.steanePT (cssState (G k).anc) ℓ) (fun k => (G k).pairStab) (fun _ => le_rfl)
-    (fun k => Steane.steaneUnenc.fail 1 (cssState (G k).anc) ℓ)
+    (fun k => Steane.towerFail (cssState (G k).anc) ℓ)
     (fun k => quality_steanePT (cssState_isTowerPrep _) ℓ (G k).h0) w hw κ' hκ0 hκ1
 
 end SingleShotCSS
@@ -247,7 +247,7 @@ namespace SingleShotCSSFamily
 
 open SingleShotCSS SingleShotCirc HGPSSF FTQCLean ExtractionSchedule SingleShotSpace
 open FTQCLean.Tower (OutCirc towerLevel)
-open FTQCLean.Tower.Steane (steaneUnenc)
+open FTQCLean.Tower.Steane (tower)
 
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}
@@ -295,7 +295,7 @@ theorem staggered_overhead_tele_css (F : SingleShotCSSFamily κ ι D R) {η : �
         Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
         (∀ (Dh T D' : ℕ) {ιT : Type} [Fintype ιT]
           (X : ιT → OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))), (∀ k, (X k).IsTowerPrep) →
-          ∀ (τT : ∀ k, Timeline (steaneUnenc.lev (X k) (towerLevel βt W)).circ.Q)
+          ∀ (τT : ∀ k, Timeline (tower (X k) (towerLevel βt W)).circ.Q)
           {a b : ιT → ℕ},
           (∀ k q, a k ≤ (τT k).birth q ∧ (τT k).death q ≤ b k) →
           (Pairwise fun k l => b k < a l ∨ b l < a k) →

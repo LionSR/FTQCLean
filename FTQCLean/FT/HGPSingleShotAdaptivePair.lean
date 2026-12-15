@@ -292,8 +292,9 @@ these branches is `Spec.sum_adaptLawG_adaptFrames_conj`: the residual error conj
 ancilla pair of gate `k` is that of the tower `pick h k`, chosen with the state of the pair, and
 the cell faults are causal (`Spec.faultOf_cellFault_congr`). -/
 theorem tvDist_physAdaptFramesM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd N FTQCLean.Tower.Steane.pairThreshold 40
-      (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) (hε : ε < 1)
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd N FTQCLean.Tower.Steane.pairThreshold
+      FTQCLean.Tower.Steane.badConst (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε)
+    (hε : ε < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -373,7 +374,7 @@ theorem tvDist_physAdaptFramesM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
     (fun _ => E.finalBasis) Γb hΓS hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL
     (E.isRuleFix_adaptFrames decS decS₁ (rdx.prod rdz) hΓc) (fun t => Steane.steanePT (Y t) ℓ)
     SpY hSpY slot hslot pick hpick ρb hρ hsupp w hw κP hκ0 hκ1 ∅
-    (fun t => Steane.steaneUnenc.fail 1 (Y t) ℓ)
+    (fun t => Steane.towerFail (Y t) ℓ)
     (fun t => quality_steanePT (hY t) ℓ (by rw [ite_eq_right (Finset.notMem_empty t)]; exact h0 t))
     (Finset.sum_eq_zero fun _ hω => by simp at hω).le hfix fun ω _ =>
       E.sum_adaptLawG_adaptFrames_conj decS decS₁ (rdx.prod rdz) fin hΓc hρ hρc hρ0
@@ -404,8 +405,9 @@ reduced to the component of the final basis of its block; this law is a probabil
 is `Spec.tvDist_physAdaptFramesM_le` with the towers of the pair slots as the menu, the pair of
 slot `c` prepared by tower `c` in every history. -/
 theorem tvDist_physAdaptFrames_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold 40
-      (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold
+      FTQCLean.Tower.Steane.badConst (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε)
+    (hVd : 1 ≤ Vd) (hε : ε < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))

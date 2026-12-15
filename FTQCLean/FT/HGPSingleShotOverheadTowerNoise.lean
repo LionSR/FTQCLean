@@ -24,7 +24,8 @@ The number of towers of a circuit is polynomial in the number `W` of logical qub
 `2 W ^ βt`), while the blocks have only polylogarithmically many qubits; the towers are therefore
 run at the level `towerLevel βt W`, at which `W ^ βt (1/2) ^ (2 ^ ℓ - 1) ≤ 1 / W`
 (`Tower.pow_mul_half_pow_towerLevel_le`), and the tower of a pair ancilla on blocks of `N` qubits
-still has at most `(4 N + 4 N²) (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ 9` qubits, polylogarithmic in `W`.
+still has at most `towerBaseSize (2 N) (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ towerGrowthLog` qubits
+(`Steane.card_tower_le`), polylogarithmic in `W`.
 
 ## Main definitions
 
@@ -41,7 +42,8 @@ still has at most `(4 N + 4 N²) (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ 9` qubits,
 
 * `SingleShotCSS.quality_steanePT`: the Steane tower of level `ℓ` over a preparation `X` fit for
   a tower (`FTQCLean.Tower.OutCirc.IsTowerPrep`, such as the CSS states `cssState V`) has quality
-  at threshold `Steane.pairThreshold`, constant `40` and failure bound `steaneTowerFail`.
+  at the threshold `Steane.pairThreshold` and the constant `Steane.badConst` of a menu, with
+  failure bound `steaneTowerFail`.
 * `SingleShotCSS.TeleMeasBound.teleTowerBound`: a `TeleMeasBound` at multiplicity `K' + 1` and
   rate `pe` gives `TeleTowerBound` at rates `p ≤ θ` with `c p ≤ min 1 (pe / 2 ^ Vd) ^ Vd`, with
   the tower failure added.
@@ -64,8 +66,10 @@ open Finset Matrix Relation Filter SingleShot SingleShotPerc ConstantOverheadCir
   ConstantOverheadJointNoise SmallSetFlip
 
 open FTQCLean.Tower (OutCirc towerLevel PairTower)
-open FTQCLean.Tower.Steane (steaneUnenc steanePT steanePT_quality pairThreshold
-  levelRatio_le_of_le_pairThreshold)
+open FTQCLean.Tower.Steane (tower towerFail towerBase towerRatio towerBaseSize towerBaseSize_eq
+  towerGrowthLog steanePT steanePT_quality steaneThreshold pairThreshold badConst badConst_pos
+  steaneBadConst_le_badConst pairThreshold_le_steaneThreshold towerRatio_le_half towerRatio_nonneg
+  card_tower_le)
 
 namespace SingleShotCSS
 
@@ -137,24 +141,48 @@ def TeleTowerBound (H : Matrix κ ι F2) (S T B s K' Vd Nt : ℕ) (θ c : ℝ) (
 noncomputable def steaneTowerFail (M ℓ : ℕ) (p : ℝ) : ℝ :=
   ((2 * M + (2 * M) ^ 2 : ℕ) : ℝ) * (p * (1 / 2) ^ (2 ^ ℓ - 1))
 
+/-- The failure bound of a Steane tower is nonnegative at nonnegative rates. -/
+theorem steaneTowerFail_nonneg (M ℓ : ℕ) {p : ℝ} (hp : 0 ≤ p) : 0 ≤ steaneTowerFail M ℓ p := by
+  rw [steaneTowerFail]
+  positivity
+
+/-- **The prefactor of the failure bound of a Steane tower over a preparation fit for a tower**
+on `m` output qubits is at most `m + m²` (`OutCirc.IsTowerPrep.card_loc_le`). -/
+theorem towerBase_le_of_isTowerPrep {Out O : Type} [Fintype O] {X : OutCirc Out O}
+    (hX : X.IsTowerPrep) : towerBase X ≤ Fintype.card O + Fintype.card O ^ 2 :=
+  hX.card_loc_le
+
+/-- **The failure bound of a Steane tower dominates its failure probability**: below the
+threshold `steaneThreshold`, `|X| p r(p) ^ (2 ^ ℓ - 1) ≤ steaneTowerFail M ℓ p` for a
+preparation `X` fit for a tower on two blocks of `M` qubits, with `|X|` the prefactor `towerBase X`
+and `r` the contraction ratio of the Steane tower. -/
+theorem towerBase_mul_le_steaneTowerFail {Out P : Type} [Fintype P]
+    {X : OutCirc Out (P ⊕ P)} (hX : X.IsTowerPrep) (ℓ : ℕ) {p : ℝ} (hp : 0 ≤ p)
+    (hθ : p ≤ steaneThreshold) :
+    towerBase X * (p * towerRatio p ^ (2 ^ ℓ - 1)) ≤ steaneTowerFail (Fintype.card P) ℓ p := by
+  have hl0 := towerRatio_nonneg hp
+  have hb := towerBase_le_of_isTowerPrep hX
+  rw [Fintype.card_sum, ← two_mul] at hb
+  rw [steaneTowerFail]
+  exact mul_le_mul (by exact_mod_cast hb)
+    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hl0 (towerRatio_le_half hθ) _) hp)
+    (mul_nonneg hp (pow_nonneg hl0 _)) (Nat.cast_nonneg _)
+
 /-- **The quality of the Steane tower over a preparation fit for a tower** (FGL
 `arXiv:1808.03821`, Lemma 5; `Steane.steanePT_quality`): below the threshold
-`Steane.pairThreshold`, with constant `40` and failure bound `steaneTowerFail`, modulo every
-subspace `Sp` that contains the images of the `Z`-type input errors of the preparation. -/
+`Steane.pairThreshold`, with the constant `Steane.badConst` of a menu and failure bound
+`steaneTowerFail`, modulo every subspace `Sp` that contains the images of the `Z`-type input
+errors of the preparation. -/
 theorem quality_steanePT {Out P : Type} [Fintype P] [DecidableEq P] {X : OutCirc Out (P ⊕ P)}
     (hX : X.IsTowerPrep) (ℓ : ℕ) {Sp : Submodule F2 ((P ⊕ P) ⊕ (P ⊕ P) → F2)}
     (h0 : ∀ v : Symp X.circ.Q F2, Symp.x v = 0 →
       pairSymp (Symp.comap X.out (X.circ.frag.outFrame v 0)) ∈ Sp) :
-    (steanePT X ℓ).Quality Sp (steaneUnenc.fail 1 X ℓ) pairThreshold 40
-      (steaneTowerFail (Fintype.card P) ℓ) := by
-  refine (steanePT_quality hX.wellFormed hX.out_mem hX.not_isMeas ℓ h0).mono le_rfl le_rfl le_rfl
-    fun p hp hpθ => ?_
-  have hl0 := FTQCLean.Tower.Steane.steane.levelRatio_nonneg 1 hp
-  have hcard := hX.card_loc_le
-  rw [Fintype.card_sum, ← two_mul] at hcard
-  exact mul_le_mul (by exact_mod_cast hcard)
-    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hl0 (levelRatio_le_of_le_pairThreshold hpθ) _) hp)
-    (mul_nonneg hp (pow_nonneg hl0 _)) (Nat.cast_nonneg _)
+    (steanePT X ℓ).Quality Sp (towerFail X ℓ) pairThreshold badConst
+      (steaneTowerFail (Fintype.card P) ℓ) :=
+  (steanePT_quality hX.wellFormed hX.out_mem hX.not_isMeas ℓ h0).mono le_rfl
+    pairThreshold_le_steaneThreshold (Nat.cast_le.2 steaneBadConst_le_badConst)
+    fun _ hp hpθ => towerBase_mul_le_steaneTowerFail hX ℓ hp
+      (hpθ.trans pairThreshold_le_steaneThreshold)
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -178,12 +206,16 @@ theorem TeleMeasBound.teleTowerBound {H : Matrix κ ι F2} {S T B s K' Vd Nt : �
 
 /-- **The Steane tower of a pair ancilla at level `towerLevel β W` on polylogarithmic blocks is
 `o(W)`**: for constants `K₀ β e` and `δ > 0`, eventually in `W`, every block size
-`N ≤ K₀ (⌊log₂ W⌋ + 1)²` has `(4 N + 4 N²) (2 ((β + 1) ⌈log₂ W⌉ + 1)) ^ e ≤ δ W` (Gottesman,
-arXiv:1310.2984, Section 7, eqs. (34) and (39); with `e = 9` the bound of
-`Steane.card_lev_le_of_isTowerPrep` at level `towerLevel β W`). -/
+`N ≤ K₀ (⌊log₂ W⌋ + 1)²` has `towerBaseSize (2 N) (2 ((β + 1) ⌈log₂ W⌉ + 1)) ^ e ≤ δ W`
+(Gottesman, arXiv:1310.2984, Section 7, eqs. (34) and (39); with `e = towerGrowthLog` the bound
+of `Steane.card_tower_le` at level `towerLevel β W`). -/
 theorem eventually_towerW_le (K₀ β e : ℕ) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ W : ℕ in atTop, ∀ N : ℕ, N ≤ K₀ * (Nat.log 2 W + 1) ^ 2 →
-      (((4 * N + 4 * N ^ 2) * (2 * ((β + 1) * Nat.clog 2 W + 1)) ^ e : ℕ) : ℝ) ≤ δ * W := by
+      ((towerBaseSize (2 * N) * (2 * ((β + 1) * Nat.clog 2 W + 1)) ^ e : ℕ) : ℝ) ≤ δ * W := by
+  have hb : ∀ N, towerBaseSize (2 * N) = 4 * N + 4 * N ^ 2 := fun N => by
+    rw [towerBaseSize_eq]
+    ring
+  simp only [hb]
   filter_upwards [eventually_mul_log_pow_le (8 * (K₀ + 1) ^ 2 * (4 * (β + 1)) ^ e) (4 + e) hδ]
     with W hW N hN
   set L := Nat.log 2 W
@@ -208,11 +240,12 @@ theorem eventually_towerW_le (K₀ β e : ℕ) {δ : ℝ} (hδ : 0 < δ) :
 
 /-- **The failure of polynomially many towers at level `towerLevel βt W` is small**: if
 `16 (N + 1)² ≤ δ W` with `W ≥ 1`, `Nt ≤ 2 W ^ βt` and `0 ≤ p ≤ 1`, then
-`Nt (2 N + 4 N²) p (1/2) ^ (2 ^ ℓ - 1) ≤ δ` for `ℓ = towerLevel βt W`
+`Nt steaneTowerFail N ℓ p ≤ δ` for `ℓ = towerLevel βt W`
 (`Tower.pow_mul_half_pow_towerLevel_le`). -/
 theorem towerFail_le {βt W N Nt : ℕ} {p δ : ℝ} (hW : 1 ≤ W) (hNt : Nt ≤ 2 * W ^ βt)
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hN : ((16 * (N + 1) ^ 2 : ℕ) : ℝ) ≤ δ * W) :
-    (Nt : ℝ) * ((2 * N + (2 * N) ^ 2 : ℕ) * (p * (1 / 2) ^ (2 ^ towerLevel βt W - 1))) ≤ δ := by
+    (Nt : ℝ) * steaneTowerFail N (towerLevel βt W) p ≤ δ := by
+  rw [steaneTowerFail]
   have hW0 : (0 : ℝ) < W := by exact_mod_cast hW
   have hh : (0 : ℝ) ≤ (1 / 2) ^ (2 ^ towerLevel βt W - 1) := by positivity
   have hpow := FTQCLean.Tower.pow_mul_half_pow_towerLevel_le βt hW
@@ -262,7 +295,7 @@ exponent `βt`. Below the threshold, for every `βt` and every large `W`, there 
   at most `η / R · W`;
 * every teleportation circuit of `T ≤ A W^β` rounds with at most `2 W ^ βt` ancilla pairs
   delivered by towers of the quality of the Steane towers at level `towerLevel βt W`
-  (threshold `Steane.pairThreshold`, constant `40`, failure bound `steaneTowerFail`;
+  (threshold `Steane.pairThreshold`, constant `Steane.badConst`, failure bound `steaneTowerFail`;
   `quality_steanePT`) fails, under one adversarial local stochastic law of rate `p` on the
   locations of the engine, its read-out and the towers, with probability at most `ε`
   (`TeleTowerBound`), the failure of the towers included. -/
@@ -281,14 +314,14 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
                 Fintype.card ((κ m × ι m) ⊕ (ι m × κ m)) + L : ℕ) : ℝ) ≤ η / R * W) ∧
         (∀ (Dh T D' : ℕ) {ιT : Type} [Fintype ιT]
           (X : ιT → OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))), (∀ k, (X k).IsTowerPrep) →
-          ∀ (τT : ∀ k, Timeline (steaneUnenc.lev (X k) (towerLevel βt W)).circ.Q)
+          ∀ (τT : ∀ k, Timeline (tower (X k) (towerLevel βt W)).circ.Q)
           {a b : ιT → ℕ},
           (∀ k q, a k ≤ (τT k).birth q ∧ (τT k).death q ≤ b k) →
           (Pairwise fun k l => b k < a l ∨ b l < a k) →
           (((protocolTimeline (Fin B × Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) Dh T S₀ s
               (modSlot hs B) τT).width D' : ℕ) : ℝ) ≤ η / R * W) ∧
         ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ 2 * W ^ βt →
-          TeleTowerBound (F.H m) (s * S₀) T B sc K' Vd Nt pairThreshold 40
+          TeleTowerBound (F.H m) (s * S₀) T B sc K' Vd Nt pairThreshold badConst
             (steaneTowerFail (Fintype.card (Qb (κ m) (ι m))) (towerLevel βt W)) p ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead (η := (1 + η) / 2) (by linarith)
   refine ⟨s, hs, fun S₀ sc K' => injSteaneThreshold_pos (hpos S₀ sc (K' + 1) (by omega)) Vd, ?_⟩
@@ -298,7 +331,8 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
     (by omega) hpe.le le_rfl hA (half_pos hε)
   have hR := F.rate_pos
   obtain ⟨W₁, hW₁⟩ := eventually_atTop.1
-    (eventually_towerW_le K₀ βt 9 (δ := (η - 1) / (2 * R)) (div_pos (by linarith) (by positivity)))
+    (eventually_towerW_le K₀ βt towerGrowthLog (δ := (η - 1) / (2 * R))
+      (div_pos (by linarith) (by positivity)))
   obtain ⟨W₂, hW₂⟩ := eventually_atTop.1
     (eventually_forall_le_polylog K₀ 2 16 2 (δ := ε / 2) (half_pos hε))
   refine ⟨K₀, max (max W₀ W₁) (max W₂ 1), fun W hW' => ?_⟩
@@ -316,28 +350,27 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
     linarith
   · have h1 := hwidth Dh T D' τT hwin hdisj
     set N := Fintype.card (Qb (κ m) (ι m))
-    have hnat : (univ.sup fun k => Fintype.card (steaneUnenc.lev (X k)
-        (towerLevel βt W)).circ.Q) ≤
-        (4 * N + 4 * N ^ 2) * (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ 9 := by
+    have hnat : (univ.sup fun k => Fintype.card (tower (X k) (towerLevel βt W)).circ.Q) ≤
+        towerBaseSize (2 * N) * (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ towerGrowthLog := by
       refine Finset.sup_le fun k _ => ?_
-      have h := (Nat.le_add_right _ _).trans
-        (FTQCLean.Tower.Steane.card_lev_le_of_isTowerPrep (hX k) βt W)
-      rw [Fintype.card_sum] at h
-      exact h.trans_eq (by ring)
-    have hsup : (((univ.sup fun k => Fintype.card (steaneUnenc.lev (X k)
+      have h := (Nat.le_add_right _ _).trans (card_tower_le (hX k) βt W)
+      rwa [Fintype.card_sum, ← two_mul] at h
+    have hsup : (((univ.sup fun k => Fintype.card (tower (X k)
         (towerLevel βt W)).circ.Q) : ℕ) : ℝ) ≤ (η - 1) / (2 * R) * W :=
       (Nat.cast_le.2 hnat).trans (hW₁ W hW1 N hblock)
     linarith
   · have hp1 : p ≤ 1 := by
-      have h40 := forty_mul_le_of_le_injSteaneThreshold hp
+      have hc := badConst_mul_le_of_le_injSteaneThreshold hp
       have hr0 : 0 ≤ min 1 (pcompGate D 2 2 (s * S₀) sc (K' + 1) / 2 ^ Vd) :=
         le_min zero_le_one (by positivity)
       have := pow_le_one₀ (n := Vd) hr0 (min_le_left _ _)
+      have h1 : p ≤ (badConst : ℝ) * p :=
+        le_mul_of_one_le_left hp0 (Nat.one_le_cast.2 badConst_pos)
       linarith
     have htow := towerFail_le (βt := βt) hW3 hNt hp0 hp1 (hW₂ W hW2 _ hblock)
     have h := (hfail T hT).teleTowerBound (by omega) hVd hpe.le hp0 (hp.trans (min_le_left _ _))
-      (by norm_num) (forty_mul_le_of_le_injSteaneThreshold hp) (φ := steaneTowerFail
-        (Fintype.card (Qb (κ m) (ι m))) (towerLevel βt W)) htow
+      (Nat.one_le_cast.2 badConst_pos) (badConst_mul_le_of_le_injSteaneThreshold hp)
+      (φ := steaneTowerFail (Fintype.card (Qb (κ m) (ι m))) (towerLevel βt W)) htow
     rwa [add_halves] at h
 
 end SingleShotCSSFamily

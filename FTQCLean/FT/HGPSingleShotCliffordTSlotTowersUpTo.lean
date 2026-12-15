@@ -64,6 +64,7 @@ Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead
 -/
 
 open Finset Matrix
+open FTQCLean.Tower.Steane (pairBudgetExp badConst)
 
 namespace FTQCLean.Tower.PairTower
 
@@ -108,7 +109,7 @@ variable {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni) (alt : Fin Nt → PairPrep
 theorem isOutput_towerOut_of_eq_steanePT {Z : PairTower Unit (Qb κ ι)} {Y : PairPrep H} {n : ℕ}
     (e : Z = Steane.steanePT Y.X n) : Z.IsOutput Z.out.towerOut := by
   subst e
-  exact PairTower.isOutput_towerOut (Steane.steane_prepares_lev Y.isTowerPrep.wellFormed
+  exact PairTower.isOutput_towerOut (Steane.tower_prepares Y.isTowerPrep.wellFormed
     Y.isTowerPrep.out_mem Y.isTowerPrep.not_isMeas Y.prepares n) Y.isDensity
 
 /-- **The outputs of the towers of the menu are families of outputs** when the outputs `outsT q`
@@ -215,9 +216,9 @@ line 150, eq. (totalqubits), line 627), the following holds for every family `ZT
 `outsT q` and intermediate families `outs₀ q`, such that
 
 * every `ZT q` has the quality (`PairTower.Quality`) modulo `magicSp` of `q`, with a failure event
-  `failT q`, threshold `θ`, constant `40` and failure bound `φ`;
-* the bad family of every output qubit of every `ZT q` has enumerator at most `40 x` at every rate
-  `0 ≤ x ≤ pairThreshold`;
+  `failT q`, threshold `θ`, constant `badConst` and failure bound `φ`;
+* the bad family of every output qubit of every `ZT q` has enumerator at most `badConst x` at every
+  rate `0 ≤ x ≤ pairThreshold`;
 * the outputs `outsT q` are a family of outputs (`PairTower.IsOutput`: positive semidefinite, with
   traces summing to `1` over the noisy records) that agrees up to `ψ` below `θ`
   (`PairTower.AgreeUpTo`) with `outs₀ q`: under local stochastic fault paths of rate
@@ -248,7 +249,7 @@ records; and applies `exists_protocol_of_cliffordTCircuit_of_slotTowers` to the 
 (`PairTower.delivers_ideal`) and the pushed kernel. -/
 theorem exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo (F : SingleShotCSSFamily κ ι D R)
     {η : ℝ} (hη : 1 < η) :
-    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt eT : ℕ, 13 ≤ eT → ∀ ε : ℝ, 0 < ε →
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt eT : ℕ, pairBudgetExp ≤ eT → ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
@@ -286,9 +287,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotTowers_upTo (F : SingleShotCS
                 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m) → F2) ℂ)
             (failT : ∀ q, Finset (ZT q).out.circ.Loc → Prop) [∀ q, DecidablePred (failT q)]
             (θ : ℝ) (φ ψ : ℝ → ℝ),
-            (∀ q, (ZT q).Quality (magicSp (hgpEngineCode (F.H m)) q) (failT q) θ 40 φ) →
+            (∀ q, (ZT q).Quality (magicSp (hgpEngineCode (F.H m)) q) (failT q) θ badConst φ) →
             (∀ q (o : Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m)) {x : ℝ}, 0 ≤ x → x ≤ Steane.pairThreshold →
-              ((ZT q).gadget.bad o).enumerator (fun _ => x) ≤ 40 * x) →
+              ((ZT q).gadget.bad o).enumerator (fun _ => x) ≤ badConst * x) →
             (∀ q, (ZT q).IsOutput (outsT q)) →
             (∀ q, (ZT q).AgreeUpTo (outsT q) (outs₀ q) θ ψ) →
             (∀ q, (ZT q).Refines (outs₀ q) ((ZT q).ideal

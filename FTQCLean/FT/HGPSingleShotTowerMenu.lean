@@ -339,19 +339,25 @@ theorem quality_tSlotPT {ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb
   exact key _ (Pr.tSlotPT_of_eq_some hq)
 
 /-- **The quality of the towers `magicPT`** (`magicPT_quality`), with one failure bound for all
-qubits: modulo `magicSp`, threshold `pairThreshold`, constant `40` and failure bound
-`(m + m²) p r(p)^(2^ℓ - 1) + 44 p`, with `m = 2 |Qb| + 1` the number of qubits of the Choi state
-(`card_choiPrep_loc_le`), `r = levelRatio 1` and `ℓ = Pr.level`. The term `44 p`, for a fault at
-one of the four junction locations or a bad unencoding of the extra qubit, does not decrease with
-the level. -/
+qubits: modulo `magicSp`, the threshold `pairThreshold` and the constant `badConst` of a menu, and
+failure bound `(m + m²) p r(p)^(2^ℓ - 1) + (steaneBadConst + 4) p`, with `m = 2 |Qb| + 1` the
+number of qubits of the Choi state (`towerBase_le_of_isTowerPrep`), `r` the contraction ratio of
+the Steane tower and `ℓ = Pr.level`. The term `(steaneBadConst + 4) p`, for a fault at one of the
+four junction locations or a bad unencoding of the extra qubit, does not decrease with the
+level. -/
 theorem quality_magicTowers (q : cssLogPiv (hgpEngineCode H)) :
     (Pr.magicTowers q).Quality (magicSp (hgpEngineCode H) q)
-      (magicFail (hgpEngineCode H) q Pr.level) Steane.pairThreshold 40
+      (magicFail (hgpEngineCode H) q Pr.level) Steane.pairThreshold Steane.badConst
       (fun p => ((2 * Fintype.card (Qb κ ι) + 1 + (2 * Fintype.card (Qb κ ι) + 1) ^ 2 : ℕ) : ℝ) *
-        (p * Steane.steane.levelRatio 1 p ^ (2 ^ Pr.level - 1)) + 44 * p) :=
-  (magicPT_quality (hgpEngineCode H) q Pr.level).mono le_rfl le_rfl le_rfl fun _ hp _ =>
-    add_le_add_left (mul_le_mul_of_nonneg_right (Nat.cast_le.2 (card_choiPrep_loc_le _ q))
-      (mul_nonneg hp (pow_nonneg (Steane.steane.levelRatio_nonneg 1 hp) _))) _
+        (p * Steane.towerRatio p ^ (2 ^ Pr.level - 1)) +
+          ((Steane.steaneBadConst + 4 : ℕ) : ℝ) * p) := by
+  have hb := towerBase_le_of_isTowerPrep (X := choiPrep (hgpEngineCode H) q)
+    (cssState_isTowerPrep _)
+  rw [Fintype.card_sum, Fintype.card_sum, Fintype.card_unit, ← two_mul] at hb
+  exact (magicPT_quality (hgpEngineCode H) q Pr.level).mono le_rfl
+    Steane.pairThreshold_le_steaneThreshold (Nat.cast_le.2 Steane.steaneBadConst_le_badConst)
+    fun _ hp _ => add_le_add_left (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hb)
+      (mul_nonneg hp (pow_nonneg (Steane.towerRatio_nonneg hp) _))) _
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -402,24 +408,23 @@ stabilizer with gate actions `M b` of the read-out, uses the alternate at the ga
 `use b k`, never at a slot of `Mg`, and has supplied logical density matrices `σ b c` at the
 slots `c ∈ Mg`; its pair states are `Pr.menuRho alt Mg (σ b) (use b)`. The tower of slot `c` is
 `Zs c`: the Steane tower `Pr.slotPT c` of the preparation of the protocol outside `Mg`, and at a
-slot of `Mg` any tower whose bad family obeys the enumerator bound `40 p` of the Steane towers
+slot of `Mg` any tower whose bad family obeys the enumerator bound `badConst p` of the Steane towers
 below `pairThreshold`, with a residual subspace `SpM c` whose elements have zero syndrome on both
-blocks and fix the encoding of `σ b c` in every branch. The branch `sel r` is chosen on every
-record `r`, the rule `χ` on the read-outs of the controllers of the branches fixes it (`hχ`), the
-supply hypothesis `MenuSupply` holds with failure probability at most `δ`,
-where `ε + δ < 1`, and the law with these branches is normalized on every sample of positive
-weight (`hnorm`). The adversary's kernel `κP` sees the fault path and the ideal records of the
-towers, and chooses the faults of the towers and a causal strategy of the cell faults
-(`Phys.Spec.Strategy`), which sees the outcomes of the engine of strictly earlier rounds and
-neither the outcomes of the same or later rounds nor the quantum state. Then the intermediate
-law `Phys.Spec.physAdaptLawM` with the noise on the towers of the menu and the towers
-`menuPick Ni (use b)` in branch `b` is within `ε + δ` in total variation of the law whose
-probability of the read-outs `o` is the signed pushforward of the coefficients of the tensor
-product of the pair states of the branch `χ o` along its carried frames `Phys.Spec.pairFrameOut`
-and its shifted logical run `Phys.Spec.pairLogicalOut`, each final read-out reduced to the
-component of the final basis of its block in that branch; that law is a probability law. This is
-`tvDist_physAdaptLawM_supplied_le` for the menu `Pr.menuPT alt Zs`, of `Nt + Ni + Nt` towers with
-at most two at each slot. -/
+blocks and fix the encoding of `σ b c` in every branch. The branch `sel r` is chosen on every record
+`r`, the rule `χ` on the read-outs of the controllers of the branches fixes it (`hχ`), the supply
+hypothesis `MenuSupply` holds with failure probability at most `δ`, where `ε + δ < 1`, and the law
+with these branches is normalized on every sample of positive weight (`hnorm`). The adversary's
+kernel `κP` sees the fault path and the ideal records of the towers, and chooses the faults of the
+towers and a causal strategy of the cell faults (`Phys.Spec.Strategy`), which sees the outcomes of
+the engine of strictly earlier rounds and neither the outcomes of the same or later rounds nor the
+quantum state. Then the intermediate law `Phys.Spec.physAdaptLawM` with the noise on the towers of
+the menu and the towers `menuPick Ni (use b)` in branch `b` is within `ε + δ` in total variation of
+the law whose probability of the read-outs `o` is the signed pushforward of the coefficients of the
+tensor product of the pair states of the branch `χ o` along its carried frames
+`Phys.Spec.pairFrameOut` and its shifted logical run `Phys.Spec.pairLogicalOut`, each final read-out
+reduced to the component of the final basis of its block in that branch; that law is a probability
+law. This is `tvDist_physAdaptLawM_supplied_le` for the menu `Pr.menuPT alt Zs`, of `Nt + Ni + Nt`
+towers with at most two at each slot. -/
 theorem tvDist_physAdaptLawM_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) {p ε δ : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε)
     (hε : ε + δ < 1) (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)
@@ -449,7 +454,7 @@ theorem tvDist_physAdaptLawM_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
     (hSpM : ∀ c ∈ Mg, ∀ v ∈ SpM c,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
     (hEM : ∀ c ∈ Mg, ∀ (o : Qb κ ι ⊕ Qb κ ι) {q : ℝ}, 0 ≤ q → q ≤ Steane.pairThreshold →
-      ((Zs c).gadget.bad o).enumerator (fun _ => q) ≤ 40 * q)
+      ((Zs c).gadget.bad o).enumerator (fun _ => q) ≤ Steane.badConst * q)
     (hfixM : ∀ b, ∀ c ∈ Mg, ∀ v ∈ SpM c,
       pairSymp.symm v ∈ stateStab (cssPairInRho (hgpEngineCode H) (σ b c)))
     (w : Finset (Pr.MenuLoc alt Zs) → ℝ) (hw : IsLocalStochastic w (fun _ => p))

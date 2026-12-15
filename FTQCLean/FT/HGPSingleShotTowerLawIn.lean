@@ -90,8 +90,9 @@ read-out `rdx.prod rdz` vanishes on the stabilizers and sees the links as `lk` a
 `M j`. This is `Spec.tvDist_physAdaptLawIn_le` for the constant rule `finalBasis`
 (`Spec.physAdaptLawIn_const`). -/
 theorem tvDist_physLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold 40
-      (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold
+      FTQCLean.Tower.Steane.badConst (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε)
+    (hVd : 1 ≤ Vd) (hε : ε < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -167,7 +168,7 @@ set_option synthInstance.maxSize 4096 in
 open Classical Relation SingleShot CircuitMemory FTQCLean.Tower in
 /-- **The engine fed by towers preparing arbitrary pair states is close to the signed logical
 law** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7). Every pair `c` of the engine is the
-output of a faulted Steane tower of level `ℓ` (`steaneUnenc.lev`) on a preparation `X c` fit for
+output of a faulted Steane tower of level `ℓ` (`Steane.tower`) on a preparation `X c` fit for
 a tower that prepares the density matrix `ρ c`. Let the residual subspaces `Sp k` of the ancilla
 pairs and `Sp0 j` of the initial pairs have halves of zero syndrome, receive the `Z`-type input
 errors of the preparations (`h0`, `h00`), and fix the pair states (`hfix`), and let the
@@ -183,8 +184,9 @@ is a probability law. The read-out `rdx.prod rdz` vanishes on the stabilizers an
 as `lk` and gate `j` as `M j`. The law of the composite is the intermediate law on the states
 `ρ` (`Spec.towerLaw_eq_physLawIn`), to which `Spec.tvDist_physLawIn_le` applies. -/
 theorem tvDist_towerLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold 40
-      (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold
+      FTQCLean.Tower.Steane.badConst (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε)
+    (hVd : 1 ≤ Vd) (hε : ε < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -241,9 +243,8 @@ theorem tvDist_towerLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
         (ppPush (sigmaTensor ρ) fun x z => fun m : fin =>
           LogicalCSS.selPair (E.finalBasis m.val.2)
             (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.val.2)) ≤ ε := by
-  have hprepL : ∀ c, (steaneUnenc.lev (X c) ℓ).Prepares
-      (steaneUnenc.frLev (X c) decTrX decTrZ ℓ) (ρ c) := fun c =>
-    steane_prepares_lev (hX c).wellFormed (hX c).out_mem (hX c).not_isMeas (hprep c) ℓ
+  have hprepL : ∀ c, (Steane.tower (X c) ℓ).Prepares (Steane.towerFr (X c) ℓ) (ρ c) := fun c =>
+    Steane.tower_prepares (hX c).wellFormed (hX c).out_mem (hX c).not_isMeas (hprep c) ℓ
   rw [E.towerLaw_eq_physLawIn X (fun _ => ℓ) _ ρ hprepL]
   exact E.tvDist_physLawIn_le h hVd hε hHX hHZ hd hL hc decS hdecS decS₁ hdecS₁ hsX hsZ hKX hKZ Γ
     hΓS hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL X hX ρ hρ Sp hSp h0 Sp0 hSp0 h00 hsupp w
@@ -268,7 +269,7 @@ theorem isProbDist_towerLaw {ℓ : ℕ} {p : ℝ} {Out : Type} [DecidableEq Out]
     (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) :
     IsProbDist (E.towerLaw X (fun _ => ℓ) rdo w κP) := by
   rw [E.towerLaw_eq_physLawIn X (fun _ => ℓ) _ ρ fun c =>
-    steane_prepares_lev (hX c).wellFormed (hX c).out_mem (hX c).not_isMeas (hprep c) ℓ]
+    Steane.tower_prepares (hX c).wellFormed (hX c).out_mem (hX c).not_isMeas (hprep c) ℓ]
   exact isProbDist_mixture
     ⟨jointWeightRec_nonneg hw (fun Ψ _ => hκ0 Ψ), sum_jointWeightRec hw (fun Ψ _ => hκ1 Ψ)⟩ fun ω =>
     E.isProbDist_physLawIn_inner _ _ _ _ hρ _ _ _ _
@@ -446,7 +447,7 @@ set_option synthInstance.maxSize 4096 in
 open Classical Relation SingleShot CircuitMemory FTQCLean.Tower in
 /-- **The engine fed by the towers is close to the logical Born law** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1 and §§5–7). Every pair of the engine is the output of a faulted
-Steane tower of level `ℓ` (`steaneUnenc.lev`) on the preparation of the CSS state of its pair
+Steane tower of level `ℓ` (`Steane.tower`) on the preparation of the CSS state of its pair
 code: the ancilla codes of the gates `G` and the codes `V0` of the initial pairs. Under the joint
 noise of these towers, the engine cells and the read-out cells, with a fault-set law `w` local
 stochastic of rate `p` and an adversary's kernel `κP` choosing Pauli faults on the faulty
@@ -476,8 +477,9 @@ the bound follows from `TeleChain.logicalLaw_eq_born` with the joint read-outs o
 state (`initReadSpace_prod_le_jointSpace`, `exists_mem_initReadSpace_prod_eq`). For `ε ≥ 1` both
 laws are probability laws. -/
 theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold 40
-      (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) (hVd : 1 ≤ Vd)
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold
+      FTQCLean.Tower.Steane.badConst (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε)
+    (hVd : 1 ≤ Vd)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -528,11 +530,11 @@ theorem tvDist_towerLaw_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     | right j => rw [hV0 j, Fin.append_right]
   have hrd : ∀ s ∈ hgpSympStab H, (rdx.prod rdz) s = 0 := fun s hs =>
     Prod.ext (hrdx s hs) (hrdz s hs)
-  have hprep : ∀ c, (steaneUnenc.lev (cssState (Fin.append (fun k => (G k).anc) V0 c)) ℓ).Prepares
-      (steaneUnenc.frLev (cssState (Fin.append (fun k => (G k).anc) V0 c)) decTrX decTrZ ℓ)
+  have hprep : ∀ c, (Steane.tower (cssState (Fin.append (fun k => (G k).anc) V0 c)) ℓ).Prepares
+      (Steane.towerFr (cssState (Fin.append (fun k => (G k).anc) V0 c)) ℓ)
       (CSSInput.cssRho (E.code c)) := fun c => by
     rw [hcode c]
-    exact Steane.steane_cssState_prepares_lev _ ℓ
+    exact Steane.tower_cssState_prepares _ ℓ
   -- the residual subspaces: the phase-space points of the pair codes
   set Spc : Fin (Nt + Ni) → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) :=
     fun c => (BlockCSS.cssPhase (E.code c)).map pairSymp.toLinearMap with hSpc_def

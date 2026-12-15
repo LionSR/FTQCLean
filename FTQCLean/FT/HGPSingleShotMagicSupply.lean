@@ -420,8 +420,8 @@ theorem MagicSupply.of_quiet {C : Type} [Fintype C] {M : Finset (Fin (Nt + Ni))}
   ⟨TowerSupply.of_quiet _ (fun c _ s => (by
     rw [OutCirc.residual, Frag.outFrame_zero_zero, Frag.flip_zero, add_zero, map_zero, zero_add,
       ZModModule.add_self] :
-      (Steane.steaneUnenc.lev (Pr.prep c).X Pr.level).residual
-        (Steane.steaneUnenc.frLev (Pr.prep c).X Steane.decTrX Steane.decTrZ Pr.level) 0 s = 0))
+      (Steane.tower (Pr.prep c).X Pr.level).residual
+        (Steane.towerFr (Pr.prep c).X Pr.level) 0 s = 0))
     _ h⟩
 
 -- The location spaces are nested sums of products of `Fin` types.
@@ -456,16 +456,16 @@ towers and adaptively chosen branches, is close to the signed logical law** (Got
 `arXiv:1310.2984v3`, Theorem 1 and §§5–7, and §6, l.441–449, with the correction chosen from earlier
 outcomes). The hypotheses on the protocol and the tower bound are those of
 `tvDist_physAdaptLawIn_suppliedRho_le`. The noise is on the locations of a menu of `N ≤ 2 (Nt + Ni)`
-towers `Z t`; outside a set `Mg` of supplied towers, `Z t` is the Steane tower of a preparation `Y
-t` without syndrome, and a supplied tower is any tower whose bad family obeys the enumerator bound
-`40 p` of the Steane towers below `pairThreshold`. Tower `t` is assigned to the pair slot `slot t`,
-at most two towers to each slot. Branch `b` has final bases `basb b`, frame maps `Γb b` preserving
-the stabilizer with gate actions `M b` of the read-out, reads the pair of slot `c` from the menu
-tower `pick b c`, assigned to slot `c`, and has pair states `ρb b c`: the state of the preparation
-`Y (pick b c)` when that tower is not in the set `Mg` of supplied towers, and the encoding
-`cssPairInRho σ` of a logical density matrix `σ` when it is. Each supplied tower `t` has a residual
-subspace `SpM t`, whose elements have zero syndrome on both blocks and fix the pair states read from
-that tower (`hfixM`). The supplied towers satisfy `TowerSupply` modulo `SpM` with failure
+towers `Z t`; outside a set `Mg` of supplied towers, `Z t` is the Steane tower of a preparation
+`Y t` without syndrome, and a supplied tower is any tower whose bad family obeys the enumerator
+bound `badConst p` of the Steane towers below `pairThreshold`. Tower `t` is assigned to the pair
+slot `slot t`, at most two towers to each slot. Branch `b` has final bases `basb b`, frame maps
+`Γb b` preserving the stabilizer with gate actions `M b` of the read-out, reads the pair of slot `c`
+from the menu tower `pick b c`, assigned to slot `c`, and has pair states `ρb b c`: the state of the
+preparation `Y (pick b c)` when that tower is not in the set `Mg` of supplied towers, and the
+encoding `cssPairInRho σ` of a logical density matrix `σ` when it is. Each supplied tower `t` has a
+residual subspace `SpM t`, whose elements have zero syndrome on both blocks and fix the pair states
+read from that tower (`hfixM`). The supplied towers satisfy `TowerSupply` modulo `SpM` with failure
 probability at most `δ`, where `ε + δ < 1`; this is a hypothesis, proved by `TowerSupply.of_quality`
 for towers with a quality. The branch `sel r` is chosen on every record `r`, the rule `χ` on the
 read-outs of the controllers of the branches fixes it (`hχ`), and the law with these branches is
@@ -509,7 +509,7 @@ theorem tvDist_physAdaptLawM_supplied_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, 
     (hSpM : ∀ t ∈ Mg, ∀ v ∈ SpM t,
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
     (hEM : ∀ t ∈ Mg, ∀ (o : Qb κ ι ⊕ Qb κ ι) {q : ℝ}, 0 ≤ q → q ≤ Steane.pairThreshold →
-      ((Z t).gadget.bad o).enumerator (fun _ => q) ≤ 40 * q)
+      ((Z t).gadget.bad o).enumerator (fun _ => q) ≤ Steane.badConst * q)
     (ρb : β → Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
     (hρM : ∀ b c, pick b c ∈ Mg → ∃ σ : Matrix (cssLogPiv (hgpEngineCode H) ⊕
         cssLogPiv (hgpEngineCode H) → F2) (cssLogPiv (hgpEngineCode H) ⊕
@@ -589,7 +589,7 @@ theorem tvDist_physAdaptLawM_supplied_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, 
       (hfin m hm).2⟩) hχ Z SpY hSpY slot hslot pick hpick ρb hρ hsupp w hw κP hκ0 hκ1 Mg
     (fun t => (Z t).leastFail (if t ∈ Mg then ⊤ else SpY t)) (fun t => ?_) ?_ ?_ hnorm
   · split_ifs with ht
-    · exact PairTower.Quality.top (hEM t ht) fun q hq _ => by unfold steaneTowerFail; positivity
+    · exact PairTower.Quality.top (hEM t ht) fun q hq _ => steaneTowerFail_nonneg _ _ hq
     · rw [hZ t ht, show SpY t = (Y t).Sp from ite_eq_right ht]
       exact (quality_steanePT (Y t).isTowerPrep Pr.level (Y t).h0).least
   · have hS : ∀ t ∈ Mg, SpY t = SpM t := fun t ht => ite_eq_left ht

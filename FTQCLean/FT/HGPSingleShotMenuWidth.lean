@@ -63,19 +63,20 @@ theorem menu_width_le {space : ℝ} {C : ℕ} {C' : ℝ} {sc K' : ℕ} {pT ε : 
   rw [Fintype.card_prod, Fintype.card_fin]
   exact Nat.add_le_add_left (Finset.sup_le fun t _ => hfit t) _
 
-/-- **The width of the menu clock with slot towers of encoded `T` pairs is at most the space
-bound** (Gottesman `arXiv:1310.2984v3`, Theorem 1, line 150, and eq. (totalqubits), line 627 of
-the source). Let `Pr` satisfy the guarantees with space bound `space`, have the level
-`towerLevel βt W` and the tower budget `towerBudget eT |Qb| βt W` with `eT ≥ 13`, let a protocol
-step hold two windows of the budget, `S₀ > 0`, and let every tower `ZT q` fit the tower budget.
-Then the clock of the menu with alternates `alt` and slot towers `tSlotPT ZT tq` has at most
-`space` qubits alive at every time step (`menu_width_le`, `card_menuTowers_tSlotPT_le`). -/
+/-- **The width of the menu clock with slot towers of encoded `T` pairs is at most the space bound**
+(Gottesman `arXiv:1310.2984v3`, Theorem 1, line 150, and eq. (totalqubits), line 627 of the source).
+Let `Pr` satisfy the guarantees with space bound `space`, have the level `towerLevel βt W` and the
+tower budget `towerBudget eT |Qb| βt W` with `eT ≥ pairBudgetExp`, let a protocol step hold two
+windows of the budget, `S₀ > 0`, and let every tower `ZT q` fit the tower budget. Then the clock of
+the menu with alternates `alt` and slot towers `tSlotPT ZT tq` has at most `space` qubits alive at
+every time step (`menu_width_le`, `card_menuTowers_tSlotPT_le`). -/
 theorem menu_width_le_tSlotPT {space : ℝ} {C : ℕ} {C' : ℝ} {sc K' : ℕ} {pT ε : ℝ}
     (hG : Pr.Guarantee space C C' sc K' pT ε) (alt : Fin Nt → PairPrep H)
     (ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι))
     (tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))) {βt eT W : ℕ}
     (hlev : Pr.level = towerLevel βt W)
-    (hlen : Pr.towerLen = towerBudget eT (Fintype.card (Qb κ ι)) βt W) (heT : 13 ≤ eT)
+    (hlen : Pr.towerLen = towerBudget eT (Fintype.card (Qb κ ι)) βt W)
+    (heT : Steane.pairBudgetExp ≤ eT)
     (hper : 2 * Pr.towerLen ≤ Pr.period * (Pr.s * Pr.S₀ + 2)) (hS₀ : 0 < Pr.S₀)
     (hZT : ∀ q, Fintype.card (ZT q).out.circ.Q + Fintype.card (ZT q).out.circ.Loc ≤
       towerBudget eT (Fintype.card (Qb κ ι)) βt W) (D' : ℕ) :

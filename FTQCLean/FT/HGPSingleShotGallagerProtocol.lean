@@ -81,13 +81,13 @@ requested stabilizer pairs at the gate slots in the second), delivered with fail
 most `δ`, which adds `δ` to the bound. In the third form the magic pair of every `T` gate is
 prepared by a tower `magicPT` from a raw state `T|+⟩` supplied without error, and the correction
 pairs by towers chosen on the branch, the noise law living on both candidate towers of every gate
-slot; the bound adds `n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + 44 p)` for `n_T` `T` gates, a term of
-order `p` per `T` gate that is not made smaller than `ε`, and the towers of the menu carry the
-guarantees `MenuGuarantee` of qubits, locations and the clock of the protocol. The compared law
-is the intermediate law `physAdaptLawIn`, `physAdaptLawG` or `physAdaptLawM` of the engine on the
-supplied states and the residual errors of the towers, not the law of a composite physical circuit,
-and classical choices take no time step; the faults are Pauli faults of a local stochastic
-fault-set law whose adversary's kernel depends on the set of faulty locations only under
+slot; the bound adds `n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` for `n_T` `T`
+gates, a term of order `p` per `T` gate that is not made smaller than `ε`, and the towers of the
+menu carry the guarantees `MenuGuarantee` of qubits, locations and the clock of the protocol. The
+compared law is the intermediate law `physAdaptLawIn`, `physAdaptLawG` or `physAdaptLawM` of the
+engine on the supplied states and the residual errors of the towers, not the law of a composite
+physical circuit, and classical choices take no time step; the faults are Pauli faults of a local
+stochastic fault-set law whose adversary's kernel depends on the set of faulty locations only under
 `physAdaptLawIn`, and also on the ideal records of the towers under `physAdaptLawG` and
 `physAdaptLawM`, where it chooses a causal strategy of the cell faults, each cell's fault a function
 of the engine outcomes of strictly earlier rounds only; the towers are at most `k ^ βt` in number
@@ -107,6 +107,7 @@ Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead
 -/
 
 open Finset Matrix
+open FTQCLean.Tower.Steane (pairBudgetExp steaneBadConst towerRatio)
 
 namespace SingleShotCSS
 
@@ -206,7 +207,8 @@ theorem gallager_exists_protocol_of_cliffordCircuit_of_card
         ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Cl.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB inp Cl
+          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt pairBudgetExp W m B hNp
+            hB inp Cl
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
@@ -214,7 +216,8 @@ theorem gallager_exists_protocol_of_cliffordCircuit_of_card
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (compileCliff (by omega) Cl).length) x.2 = 1) ∧
           Pr.Guarantee (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * r) (2 * (r + r + r - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
@@ -277,7 +280,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
           (Ct : List (CTStep (2 * Npd) (cssLogPiv (hgpEngineCode (F.H m)))))
           (hNp : 0 < Npd + tCount Ct) (hB : 2 * (Npd + tCount Ct) + 2 ≤ B),
           16 * (ctCliff q₀ Ct).length + 2 + (Npd + tCount Ct) ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt pairBudgetExp W m B hNp
+            hB
             (ctInp inp) (ctCliffPairs q₀ Ct)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -286,7 +290,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
               (ctCliffPairs q₀ Ct))) (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (compileCliff (by omega) (ctCliffPairs q₀ Ct)).length) x.2 = 1) ∧
           Pr.Guarantee (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * r) (2 * (r + r + r - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
@@ -353,7 +358,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
         ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Ct.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB inp Ct
+          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt pairBudgetExp W m B hNp hB
+            inp Ct
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
@@ -361,7 +367,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (ttPairs (by omega) Ct).length) x.2 = 1) ∧
           Pr.Guarantee (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * r) (2 * (r + r + r - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
@@ -405,9 +412,9 @@ on the number of `T` gates), with the magic pairs of the `T` steps prepared by t
 and the correction pairs by the towers chosen on the branch, the menu of towers satisfies
 `MenuGuarantee`, and at every rate `p ≤ pT` the intermediate law `physAdaptLawM` with adaptively
 chosen branches, pushed to the final read-outs of the data blocks, is within
-`ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + 44 p)` in total variation of the output law `ctLaw` of
-`Ct`, `n_T` the number of `T` gates, `m = 2 N + 1` for blocks of `N` qubits, `r = levelRatio 1` and
-`ℓ = towerLevel βt W`.
+`ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the output
+law `ctLaw` of `Ct`, `n_T` the number of `T` gates, `m = 2 N + 1` for blocks of `N` qubits,
+`r = towerRatio` and `ℓ = towerLevel βt W`.
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
@@ -429,7 +436,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
         ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Ct.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB inp Ct
+          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt pairBudgetExp W m B hNp hB
+            inp Ct
           let alt := F.ttAlt m (by omega) Ct
           let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Ct Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
@@ -439,16 +447,18 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (ttPairs (by omega) Ct).length) x.2 = 1) ∧
           Pr.Guarantee (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * r) (2 * (r + r + r - 1) + 2) pT ε ∧
           (∀ b : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB inp Ct
+            (F.ctBranchProtocol s hs (2 * (r + r + r - 1) + 2) βt pairBudgetExp W m B hNp hB inp Ct
               b).Guarantee
               (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
-              (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+              (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+                (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
               (2 * r) (2 * (r + r + r - 1) + 2) pT ε) ∧
-          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ 13)
-            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) ∧
+          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
@@ -476,7 +486,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
                 (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1 +
                 (2 * Fintype.card
                   (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1) ^ 2 : ℕ) : ℝ) *
-                  (p * Steane.steane.levelRatio 1 p ^ (2 ^ towerLevel βt W - 1)) + 44 * p) :=
+                  (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
+                ((steaneBadConst + 4 : ℕ) : ℝ) * p) :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_magicTower_of_card hη
 
@@ -526,7 +537,8 @@ theorem lift_exists_protocol_of_cliffordCircuit_of_card
         ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Cl.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp
+          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt pairBudgetExp W m
+            B hNp
             hB inp Cl
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -535,7 +547,8 @@ theorem lift_exists_protocol_of_cliffordCircuit_of_card
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (compileCliff (by omega) Cl).length) x.2 = 1) ∧
           Pr.Guarantee (η / (1 / 5) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
@@ -599,7 +612,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
           (Ct : List (CTStep (2 * Npd) (cssLogPiv (hgpEngineCode (F.H m)))))
           (hNp : 0 < Npd + tCount Ct) (hB : 2 * (Npd + tCount Ct) + 2 ≤ B),
           16 * (ctCliff q₀ Ct).length + 2 + (Npd + tCount Ct) ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt pairBudgetExp W m
+            B hNp hB
             (ctInp inp) (ctCliffPairs q₀ Ct)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -608,7 +622,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
               (ctCliffPairs q₀ Ct))) (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (compileCliff (by omega) (ctCliffPairs q₀ Ct)).length) x.2 = 1) ∧
           Pr.Guarantee (η / (1 / 5) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
@@ -676,7 +691,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
         ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Ct.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB inp Ct
+          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt pairBudgetExp W m B hNp
+            hB inp Ct
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
@@ -684,7 +700,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (ttPairs (by omega) Ct).length) x.2 = 1) ∧
           Pr.Guarantee (η / (1 / 5) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
@@ -728,9 +745,9 @@ number of `T` gates), with the magic pairs of the `T` steps prepared by the towe
 correction pairs by the towers chosen on the branch, the menu of towers satisfies `MenuGuarantee`,
 and at every rate `p ≤ pT` the intermediate law `physAdaptLawM` with adaptively chosen branches,
 pushed to the final read-outs of the data blocks, is within
-`ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + 44 p)` in total variation of the output law `ctLaw` of
-`Ct`, `n_T` the number of `T` gates, `m = 2 N + 1` for blocks of `N` qubits,
-`r = levelRatio 1` and `ℓ = towerLevel βt W`.
+`ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the output
+law `ctLaw` of `Ct`, `n_T` the number of `T` gates, `m = 2 N + 1` for blocks of `N` qubits,
+`r = towerRatio` and `ℓ = towerLevel βt W`.
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
@@ -753,7 +770,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
         ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Ct.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB inp Ct
+          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt pairBudgetExp W m B hNp
+            hB inp Ct
           let alt := F.ttAlt m (by omega) Ct
           let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Ct Np)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
@@ -763,16 +781,19 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (ttPairs (by omega) Ct).length) x.2 = 1) ∧
           Pr.Guarantee (η / (1 / 5) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε ∧
           (∀ b : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB inp Ct
+            (F.ctBranchProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt pairBudgetExp W m B hNp hB
+              inp Ct
               b).Guarantee
               (η / (1 / 5) * k)
-              (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+              (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+                (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
               (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε) ∧
-          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ 13)
-            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) ∧
+          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
@@ -802,7 +823,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
                 (2 * Fintype.card
                   (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
                     (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1) ^ 2 : ℕ) : ℝ) *
-                  (p * Steane.steane.levelRatio 1 p ^ (2 ^ towerLevel βt W - 1)) + 44 * p) :=
+                  (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
+                ((steaneBadConst + 4 : ℕ) : ℝ) * p) :=
   exists_lift_family_of_forall _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_magicTower_of_card hη
 
@@ -844,7 +866,8 @@ theorem gallager_exists_protocol_of_cliffordCircuit_of_exactCard
           (inp bas : Fin 1 × Fin k → Bool) (Cl : List (CliffStep 1 (Fin k))),
           16 * (Cl.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (cliffBases inp bas Cl).map (CliffStep.emb e)
-          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt pairBudgetExp W m B hNp
+            hB
             (fun _ _ => false) Cc
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -854,7 +877,8 @@ theorem gallager_exists_protocol_of_cliffordCircuit_of_exactCard
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (compileCliff (by omega) Cc).length) x.2 = 1) ∧
           Pr.Guarantee (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * r) (2 * (r + r + r - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
@@ -915,7 +939,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
           ∀ (hNp : 0 < Npd + tCount Cc) (hB : 2 * (Npd + tCount Cc) + 2 ≤ B),
           16 * (ctCliff q₀ Cc).length + 2 + (Npd + tCount Cc) ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (r + r + r - 1) + 2) βt pairBudgetExp W m B hNp
+            hB
             (ctInp (Npd := Npd) fun _ _ => false) (ctCliffPairs q₀ Cc)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -926,7 +951,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
               (2 * (compileCliff (by omega) (ctCliffPairs q₀ Cc)).length)
               x.2 = 1) ∧
           Pr.Guarantee (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * r) (2 * (r + r + r - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
@@ -993,7 +1019,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
           (inp bas : Fin 1 × Fin k → Bool) (Ct : List (CTStep 1 (Fin k))),
           16 * (Ct.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
-          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB
+          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt pairBudgetExp W m B hNp hB
             (fun _ _ => false) Cc
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -1003,7 +1029,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (ttPairs (by omega) Cc).length) x.2 = 1) ∧
           Pr.Guarantee (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * r) (2 * (r + r + r - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
@@ -1053,9 +1080,9 @@ compiled circuit `ctBases inp bas Ct` moved along `e`, with the magic pairs of t
 prepared by the towers `magicPT` and the correction pairs by the towers chosen on the branch, the
 menu of towers satisfies `MenuGuarantee`, and at every rate `p ≤ pT` the intermediate law
 `physAdaptLawM` with adaptively chosen branches, pushed to the read-outs of the `k` qubits, is
-within `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + 44 p)` in total variation of the Born law
-`qubitLaw inp bas` of `Ct`, `n_T` the number of `T` gates of `Ct`, `m = 2 N + 1` for blocks of
-`N` qubits, `r = levelRatio 1` and `ℓ = towerLevel βt W`.
+within `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the
+Born law `qubitLaw inp bas` of `Ct`, `n_T` the number of `T` gates of `Ct`, `m = 2 N + 1` for blocks
+of `N` qubits, `r = towerRatio` and `ℓ = towerLevel βt W`.
 
 The scope restriction of the module docstring applies. -/
 theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
@@ -1078,7 +1105,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
           (inp bas : Fin 1 × Fin k → Bool) (Ct : List (CTStep 1 (Fin k))),
           16 * (Ct.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
-          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB
+          let Pr := F.ctTeleProtocol s hs (2 * (r + r + r - 1) + 2) βt pairBudgetExp W m B hNp hB
             (fun _ _ => false) Cc
           let alt := F.ttAlt m (by omega) Cc
           let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Cc Np)
@@ -1090,16 +1117,18 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (ttPairs (by omega) Cc).length) x.2 = 1) ∧
           Pr.Guarantee (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * r) (2 * (r + r + r - 1) + 2) pT ε ∧
           (∀ b : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (r + r + r - 1) + 2) βt 13 W m B hNp hB
+            (F.ctBranchProtocol s hs (2 * (r + r + r - 1) + 2) βt pairBudgetExp W m B hNp hB
               (fun _ _ => false) Cc b).Guarantee
               (η / (((r : ℝ) - c) ^ 2 / ((r : ℝ) ^ 2 + (c : ℝ) ^ 2)) * k)
-              (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+              (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+                (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
               (2 * r) (2 * (r + r + r - 1) + 2) pT ε) ∧
-          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ 13)
-            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) ∧
+          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp) ∧
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset (Pr.MenuLoc alt Zt) → ℝ, IsLocalStochastic w (fun _ => p) →
@@ -1134,7 +1163,8 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
                 (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1 +
                 (2 * Fintype.card
                   (Qb (Fin c × Fin (famB r m)) (Fin (famB r m) × Fin r)) + 1) ^ 2 : ℕ) : ℝ) *
-                  (p * Steane.steane.levelRatio 1 p ^ (2 ^ towerLevel βt W - 1)) + 44 * p) :=
+                  (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
+                ((steaneBadConst + 4 : ℕ) : ℝ) * p) :=
   exists_gallager_family_of_forall hc121 hcr _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard hη
 
@@ -1177,7 +1207,8 @@ theorem lift_exists_protocol_of_cliffordCircuit_of_exactCard
           (inp bas : Fin 1 × Fin k → Bool) (Cl : List (CliffStep 1 (Fin k))),
           16 * (Cl.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (cliffBases inp bas Cl).map (CliffStep.emb e)
-          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt pairBudgetExp W m
+            B hNp hB
             (fun _ _ => false) Cc
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -1187,7 +1218,8 @@ theorem lift_exists_protocol_of_cliffordCircuit_of_exactCard
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (compileCliff (by omega) Cc).length) x.2 = 1) ∧
           Pr.Guarantee (η / (1 / 5) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
@@ -1249,7 +1281,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
           ∀ (hNp : 0 < Npd + tCount Cc) (hB : 2 * (Npd + tCount Cc) + 2 ≤ B),
           16 * (ctCliff q₀ Cc).length + 2 + (Npd + tCount Cc) ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB
+          let Pr := F.cliffCircuitProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt pairBudgetExp W m
+            B hNp hB
             (ctInp (Npd := Npd) fun _ _ => false) (ctCliffPairs q₀ Cc)
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -1260,7 +1293,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
               (2 * (compileCliff (by omega) (ctCliffPairs q₀ Cc)).length)
               x.2 = 1) ∧
           Pr.Guarantee (η / (1 / 5) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
@@ -1328,7 +1362,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
           (inp bas : Fin 1 × Fin k → Bool) (Ct : List (CTStep 1 (Fin k))),
           16 * (Ct.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
-          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB
+          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt pairBudgetExp W m B hNp
+            hB
             (fun _ _ => false) Cc
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -1338,7 +1373,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (ttPairs (by omega) Cc).length) x.2 = 1) ∧
           Pr.Guarantee (η / (1 / 5) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
@@ -1388,9 +1424,9 @@ compiled circuit `ctBases inp bas Ct` moved along `e`, with the magic pairs of t
 prepared by the towers `magicPT` and the correction pairs by the towers chosen on the branch, the
 menu of towers satisfies `MenuGuarantee`, and at every rate `p ≤ pT` the intermediate law
 `physAdaptLawM` with adaptively chosen branches, pushed to the read-outs of the `k` qubits, is
-within `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + 44 p)` in total variation of the Born law
-`qubitLaw inp bas` of `Ct`, `n_T` the number of `T` gates of `Ct`, `m = 2 N + 1` for blocks of
-`N` qubits, `r = levelRatio 1` and `ℓ = towerLevel βt W`.
+within `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + (steaneBadConst + 4) p)` in total variation of the
+Born law `qubitLaw inp bas` of `Ct`, `n_T` the number of `T` gates of `Ct`, `m = 2 N + 1` for blocks
+of `N` qubits, `r = towerRatio` and `ℓ = towerLevel βt W`.
 
 The scope restriction of the module docstring applies. -/
 theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
@@ -1414,7 +1450,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
           (inp bas : Fin 1 × Fin k → Bool) (Ct : List (CTStep 1 (Fin k))),
           16 * (Ct.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
-          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB
+          let Pr := F.ctTeleProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt pairBudgetExp W m B hNp
+            hB
             (fun _ _ => false) Cc
           let alt := F.ttAlt m (by omega) Cc
           let Zt := Pr.tSlotPT Pr.magicTowers (ttTQubit (by omega) Cc Np)
@@ -1426,16 +1463,18 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (ttPairs (by omega) Cc).length) x.2 = 1) ∧
           Pr.Guarantee (η / (1 / 5) * k)
-            (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+            (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
             (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε ∧
           (∀ b : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt 13 W m B hNp hB
+            (F.ctBranchProtocol s hs (2 * (400 + 400 + 400 - 1) + 2) βt pairBudgetExp W m B hNp hB
               (fun _ _ => false) Cc b).Guarantee
               (η / (1 / 5) * k)
-              (C * (Nat.log 2 k + 1) ^ 13) (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)
+              (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+                (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp)
               (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε) ∧
-          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ 13)
-            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) ∧
+          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp) ∧
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset (Pr.MenuLoc alt Zt) → ℝ, IsLocalStochastic w (fun _ => p) →
@@ -1472,7 +1511,8 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard
                 (2 * Fintype.card
                   (Qb (Fin 200 × Fin (liftK400 * (liftIdx m + 1)))
                     (Fin 400 × Fin (liftK400 * (liftIdx m + 1)))) + 1) ^ 2 : ℕ) : ℝ) *
-                  (p * Steane.steane.levelRatio 1 p ^ (2 ^ towerLevel βt W - 1)) + 44 * p) :=
+                  (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
+                ((steaneBadConst + 4 : ℕ) : ℝ) * p) :=
   exists_lift_family_of_forall _ fun F =>
     F.exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard hη
 

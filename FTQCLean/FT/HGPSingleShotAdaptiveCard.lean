@@ -40,6 +40,7 @@ Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead
 -/
 
 open Finset Matrix
+open FTQCLean.Tower.Steane (pairBudgetExp)
 
 namespace SingleShotCSSFamily
 
@@ -72,7 +73,8 @@ the compiled protocol `Pr = cliffCircuitProtocol`
 * is well scheduled, its pairs have no syndrome, and it admits data for its physical circuit;
 * has its read-out points `finData` at the end on blocks occupied at the end of the schedule;
 * satisfies the guarantees `CSSProtocol.Guarantee` with width at most `η k / R`, horizon
-  constant `C (⌊log₂ k⌋ + 1) ^ 13` and location constant `C' k (⌊log₂ k⌋ + 1) ^ 13`;
+  constant `C (⌊log₂ k⌋ + 1) ^ pairBudgetExp` and location constant
+  `C' k (⌊log₂ k⌋ + 1) ^ pairBudgetExp`;
 * at every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit, every fault-set
   law `w` local stochastic of rate `p`, every set `Mg` of initial pairs, every family `σ` of density
   matrices of the logical qubits of the two blocks of the pairs `j ∈ Mg`, every adversary's kernel
@@ -99,15 +101,17 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply_of_card
         ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Cl.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp Cl
+          let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp
+            hB inp Cl
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
             x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB (compileCliff (by omega) Cl))
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (compileCliff (by omega) Cl).length) x.2 = 1) ∧
-          Pr.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ 13)
-            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
+          Pr.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp) (2 * D) (2 * (D + D + D - 1) + 2)
+              pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (Mg : Finset (Fin Np))
@@ -143,7 +147,7 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply_of_card
   obtain ⟨k₀, hk₀⟩ := exists_register_of_blocks hη F.rate_pos
     (n := fun m => (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical)
     (N := fun m => Fintype.card (Qb (κ m) (ι m))) (fun m => Nat.sub_le _ _) h2
-  refine ⟨C * 2 ^ 13, C' * 2 ^ 14, k₀, fun k hk => ?_⟩
+  refine ⟨C * 2 ^ pairBudgetExp, C' * 2 ^ (pairBudgetExp + 1), k₀, fun k hk => ?_⟩
   obtain ⟨W, m, B, hk0, hkW, hW2, hlog, hsp, hreg, hBN, hB4, h3⟩ := hk₀ k hk
   have hNp : 0 < (B - 2) / 2 := by omega
   have hB : 2 * ((B - 2) / 2) + 2 ≤ B := by omega
@@ -185,15 +189,17 @@ theorem exists_protocol_of_cliffordCircuit_of_card (F : SingleShotCSSFamily κ �
         ∀ (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
           16 * Cl.length + 2 + Np ≤ k ^ βt →
-          let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt 13 W m B hNp hB inp Cl
+          let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp
+            hB inp Cl
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
           (∀ x ∈ CnotCompile.finData hB Pr.rounds,
             x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB (compileCliff (by omega) Cl))
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (compileCliff (by omega) Cl).length) x.2 = 1) ∧
-          Pr.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ 13)
-            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
+          Pr.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ pairBudgetExp)
+            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ pairBudgetExp) (2 * D) (2 * (D + D + D - 1) + 2)
+              pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
@@ -229,7 +235,7 @@ theorem exists_protocol_of_cliffordCircuit_of_card (F : SingleShotCSSFamily κ �
   erw [Spec.physAdaptLawIn_const] at key
   rw [hρ] at key
   erw [Spec.towerLaw_eq_physLawIn _ _ _ _ (fun c => (Pr.prep c).ρ) fun c =>
-    Steane.steane_prepares_lev (Pr.prep c).isTowerPrep.wellFormed (Pr.prep c).isTowerPrep.out_mem
+    Steane.tower_prepares (Pr.prep c).isTowerPrep.wellFormed (Pr.prep c).isTowerPrep.out_mem
       (Pr.prep c).isTowerPrep.not_isMeas (Pr.prep c).prepares _]
   simpa only [adaptBorn_const, notMem_empty, ite_false, pairTensor_cssRho_pairInCode,
     cliffLaw_eq_cliffLawOn, cliffLawOn, add_zero] using key

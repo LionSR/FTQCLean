@@ -838,8 +838,9 @@ run `Spec.pairLogicalOut`, each final read-out reduced to the component of the f
 with the towers of the pair slots as the menu, one assigned to each slot, and no towers in the
 event of its hypothesis `hδ`. -/
 theorem tvDist_physAdaptLawG_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold 40
-      (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold
+      FTQCLean.Tower.Steane.badConst (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε)
+    (hVd : 1 ≤ Vd) (hε : ε < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
@@ -933,7 +934,7 @@ theorem tvDist_physAdaptLawG_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (Fin.append Sp Sp0) hSpA
     id (fun c => (Finset.card_le_one.2 fun _ ha _ hb => by simp_all).trans hVd)
     (fun _ => Function.Embedding.refl _) (fun _ _ => rfl) ρb hρ hsupp w hw κP hκ0 hκ1 ∅
-    (fun c => Steane.steaneUnenc.fail 1 (X c) ℓ)
+    (fun c => Steane.towerFail (X c) ℓ)
     (fun c => quality_steanePT (hX c) ℓ (by
       rw [ite_eq_right (Finset.notMem_empty c)]
       induction c using Fin.addCases with
@@ -1029,8 +1030,9 @@ probability law. The read-out `rdx.prod rdz` vanishes on the stabilizers and see
 `Spec.tvDist_physAdaptLawG_le` whose branches are the final bases, with the frame maps `Γ` and the
 states `ρ` in every branch, chosen by the rule (`Spec.adaptFinal`). -/
 theorem tvDist_physAdaptLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
-    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold 40
-      (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε) (hVd : 1 ≤ Vd) (hε : ε < 1)
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd (Nt + Ni) FTQCLean.Tower.Steane.pairThreshold
+      FTQCLean.Tower.Steane.badConst (steaneTowerFail (Fintype.card (Qb κ ι)) ℓ) p ε)
+    (hVd : 1 ≤ Vd) (hε : ε < 1)
     (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ H H) (hd : E.DataLive)
     (hL : E.LinkLive) (hc : E.PairSynFree)
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))

@@ -498,7 +498,7 @@ noncomputable def towerLaw [DecidableEq Out]
     (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
     (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
       (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ) : Out → ℝ :=
-  E.towerLawM (fun c => steanePT (X c) (n c)) (fun c => (steaneUnenc.lev (X c) (n c)).towerOut)
+  E.towerLawM (fun c => steanePT (X c) (n c)) (fun c => (Steane.tower (X c) (n c)).towerOut)
     (fun _ : Unit => rdo) (fun _ => E.finalBasis) (fun _ => ()) (fun _ => Function.Embedding.refl _)
     w (E.constKernel fun Ψ _ => κP Ψ)
 
@@ -512,15 +512,14 @@ controller reading the record shifted by the frames of the towers, is the interm
 fixed cell faults. -/
 theorem towerLaw_eq_physLawIn [DecidableEq Out]
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
-    (hprep : ∀ c, (steaneUnenc.lev (X c) (n c)).Prepares
-      (steaneUnenc.frLev (X c) decTrX decTrZ (n c)) (ρ c))
+    (hprep : ∀ c, (Steane.tower (X c) (n c)).Prepares (Steane.towerFr (X c) (n c)) (ρ c))
     (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
     (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
       (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ) :
     E.towerLaw X n rdo w κP = E.physLawIn X n rdo ρ w κP := by
   let _ : DecidableEq (E.Strategy × TowerChoice (steaneTowers X n)) := Classical.decEq _
   rw [towerLaw, E.towerLawM_eq_mixture (fun c => steanePT (X c) (n c))
-    (fun c => (steaneUnenc.lev (X c) (n c)).towerOut) ρ (χ := fun _ => ())
+    (fun c => (Steane.tower (X c) (n c)).towerOut) ρ (χ := fun _ => ())
     (fun _ _ => ⟨fun _ => Subsingleton.elim _ _, fun _ => Subsingleton.elim _ _⟩)
     (fun _ => E.finalBasis) (fun _ => Function.Embedding.refl _)
     (fun c => PairTower.Delivers.of_outCirc rfl (hprep c).delivers)

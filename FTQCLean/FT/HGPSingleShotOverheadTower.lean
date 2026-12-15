@@ -29,7 +29,6 @@ open Finset Matrix Relation Filter SingleShot SingleShotPerc ConstantOverheadCir
   SingleShotBlocks HGPSSF FTQCLean ExtractionSchedule SingleShotSpace
 
 open FTQCLean.Tower (cssState towerLevel)
-open FTQCLean.Tower.Steane (steaneUnenc)
 
 namespace SingleShotCSS
 

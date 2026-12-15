@@ -173,16 +173,16 @@ noncomputable def magicOuts (q : cssLogPiv (hgpEngineCode H)) :
     ((Pr.magicTowers q).out.circ.Loc → Symp (Pr.magicTowers q).out.circ.Q F2) →
       ((Pr.magicTowers q).out.circ.Loc → F2) →
         Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ :=
-  magicDelivered (Steane.steaneUnenc.lev (choiPrep (hgpEngineCode H) q) Pr.level)
-    (Steane.steaneUnenc.lev (choiPrep (hgpEngineCode H) q) Pr.level).towerOut
+  magicDelivered (Steane.tower (choiPrep (hgpEngineCode H) q) Pr.level)
+    (Steane.tower (choiPrep (hgpEngineCode H) q) Pr.level).towerOut
 
 /-- **The towers `magicPT` deliver the encoded `T` pairs** (`delivers_magicOut`, with
-`Steane.steane_cssState_prepares_lev` for the Choi state): their residual is that of their
+`Steane.tower_cssState_prepares` for the Choi state): their residual is that of their
 circuit. -/
 theorem delivers_magicOuts (q : cssLogPiv (hgpEngineCode H)) :
     (Pr.magicTowers q).Delivers (Pr.magicOuts q)
       (cssPairInRho (hgpEngineCode H) (teleState (Clifford.tGate q))) := by
-  have hP := Steane.steane_cssState_prepares_lev
+  have hP := Steane.tower_cssState_prepares
     (choiCode (bellXCode (hgpEngineCode H)) (pairLogZ (hgpEngineCode H) q)) Pr.level
   exact .of_outCirc rfl (delivers_magicOut (hgpEngineCode H) q hP hP.delivers)
 
@@ -199,12 +199,12 @@ of its circuit. -/
 theorem delivers_towerOut_of_eq_steanePT {Z : PairTower Unit (Qb κ ι)} {Y : PairPrep H} {n : ℕ}
     (e : Z = Steane.steanePT Y.X n) : Z.Delivers Z.out.towerOut Y.ρ := by
   subst e
-  exact .of_outCirc rfl (Steane.steane_prepares_lev Y.isTowerPrep.wellFormed
+  exact .of_outCirc rfl (Steane.tower_prepares Y.isTowerPrep.wellFormed
     Y.isTowerPrep.out_mem Y.isTowerPrep.not_isMeas Y.prepares n).delivers
 
 /-- **Every tower of the menu delivers its state** (Gottesman `arXiv:1310.2984v3`, §6, lines
 441–449 and 449–502): a Steane tower delivers the state of its preparation
-(`Steane.steane_prepares_lev`), and the tower `ZT q` of an encoded `T` pair delivers
+(`Steane.tower_prepares`), and the tower `ZT q` of an encoded `T` pair delivers
 `(I ⊗ T_q)|Φ⟩` when its outputs `outsT q` do. -/
 theorem delivers_menuOuts {ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι)}
     {outsT : ∀ q, ((ZT q).out.circ.Loc → Symp (ZT q).out.circ.Q F2) →
