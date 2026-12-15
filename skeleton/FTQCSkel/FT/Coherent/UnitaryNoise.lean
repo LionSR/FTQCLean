@@ -313,23 +313,72 @@ noncomputable def UNoise.rot (θ : lv.B.L → ℝ) {θ₀ : ℝ} (hθ : ∀ l, |
         exact pow_le_pow_left₀ (abs_nonneg _) (hθ l) 2
       exact_mod_cast sub_nonneg.mpr (h1.trans h2)
 
+/-- The squared Euclidean norm of a complex vector: `v* v = ‖v‖²`. -/
+theorem star_dotProduct_self_eq_norm_sq {n : Type} [Fintype n] (v : n → ℂ) :
+    star v ⬝ᵥ v = ((‖WithLp.toLp 2 v‖ ^ 2 : ℝ) : ℂ) := by
+  rw [dotProduct_comm, ← EuclideanSpace.inner_toLp_toLp, inner_self_eq_norm_sq_to_K]
+  push_cast
+  rfl
+
 open scoped Matrix.Norms.L2Operator in
--- SKEL unit=g15.coh_model size=S route=of_dotProduct_mulVec_nonneg, l2_opNorm_mulVec
 /-- **Eq. (15.33) in operator norm**: `‖X‖ ≤ q` (the operator norm on `ℓ²`) gives
 `Xᴴ X ≤ q² 1`. -/
 theorem posSemidef_of_l2_opNorm_le {n : Type} [Fintype n] [DecidableEq n] {X : Matrix n n ℂ}
     (hX : ‖X‖ ≤ q) : (((q ^ 2 : ℝ) : ℂ) • (1 : Matrix n n ℂ) - Xᴴ * X).PosSemidef := by
-  sorry
+  refine .of_dotProduct_mulVec_nonneg ((IsHermitian.smul isHermitian_one
+    (Complex.conj_ofReal _)).sub (isHermitian_conjTranspose_mul_self X)) fun v => ?_
+  have e : star v ⬝ᵥ ((((q ^ 2 : ℝ) : ℂ) • (1 : Matrix n n ℂ) - Xᴴ * X) *ᵥ v) =
+      ((q ^ 2 * ‖WithLp.toLp 2 v‖ ^ 2 - ‖WithLp.toLp 2 (X *ᵥ v)‖ ^ 2 : ℝ) : ℂ) := by
+    rw [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul, ← mulVec_mulVec,
+      dotProduct_mulVec, ← star_mulVec, star_dotProduct_self_eq_norm_sq,
+      star_dotProduct_self_eq_norm_sq]
+    push_cast
+    rfl
+  rw [e, Complex.zero_le_real, sub_nonneg, ← mul_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _)
+    ((X.l2_opNorm_mulVec (WithLp.toLp 2 v)).trans
+      (mul_le_mul_of_nonneg_right hX (norm_nonneg _))) 2
 
--- SKEL unit=g15.coh_model size=M route=IsLocalMat S: closed subalgebra; exp a limit of polynomials
+/-- Powers of a matrix on the qubits `S` act on the qubits `S` only. -/
+theorem isLocalMat_pow {Q : Type} [Fintype Q] [DecidableEq Q] {S : Finset Q}
+    {h : Matrix (Q → F2) (Q → F2) ℂ} (hh : IsLocalMat S h) (k : ℕ) : IsLocalMat S (h ^ k) := by
+  induction k with
+  | zero => simpa using isLocalMat_one S
+  | succ k ih => simpa [pow_succ] using ih.mul hh
+
+/-- A limit of matrices on the qubits `S` acts on the qubits `S` only (entrywise convergence). -/
+theorem isLocalMat_of_tendsto {Q : Type} {S : Finset Q} {ι : Type*} {l : Filter ι} [l.NeBot]
+    {f : ι → Matrix (Q → F2) (Q → F2) ℂ} {M : Matrix (Q → F2) (Q → F2) ℂ}
+    (hf : Filter.Tendsto f l (nhds M)) (h : ∀ᶠ i in l, IsLocalMat S (f i)) :
+    IsLocalMat S M := by
+  have he : ∀ x y, Filter.Tendsto (fun i => f i x y) l (nhds (M x y)) := fun x y =>
+    ((continuous_id.matrix_elem x y).tendsto M).comp hf
+  refine ⟨fun x y hxy => ?_, fun x y z hz => ?_⟩
+  · exact tendsto_nhds_unique (he x y)
+      (tendsto_const_nhds.congr' (h.mono fun i hi => (hi.1 x y hxy).symm))
+  · exact tendsto_nhds_unique (he (x + z) (y + z))
+      ((he x y).congr' (h.mono fun i hi => (hi.2 x y z hz).symm))
+
 /-- The exponential of a matrix on the qubits `S` acts on the qubits `S` only. -/
 theorem isLocalMat_exp {Q : Type} [Fintype Q] [DecidableEq Q] {S : Finset Q}
     {h : Matrix (Q → F2) (Q → F2) ℂ} (hh : IsLocalMat S h) :
     IsLocalMat S (NormedSpace.exp h) := by
-  sorry
+  rw [NormedSpace.exp_eq_tsum ℂ]
+  beta_reduce
+  by_cases hs : Summable fun k : ℕ => ((k.factorial : ℂ)⁻¹) • h ^ k
+  · exact isLocalMat_of_tendsto hs.hasSum.tendsto_sum_nat (Filter.Eventually.of_forall fun N =>
+      isLocalMat_sum _ fun k _ => (isLocalMat_pow hh k).smul _)
+  · rw [tsum_eq_zero_of_not_summable hs]
+    exact isLocalMat_zero S
+
+/-- `e^a - 1 ≤ a e^a`. -/
+theorem exp_sub_one_le_mul_exp (a : ℝ) : Real.exp a - 1 ≤ a * Real.exp a := by
+  have h1 := Real.add_one_le_exp (-a)
+  have h2 : Real.exp (-a) * Real.exp a = 1 := by
+    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+  nlinarith [Real.exp_pos a]
 
 open scoped Matrix.Norms.L2Operator in
--- SKEL unit=g15.coh_model size=S route=exp_smul_mem_unitaryGroup, norm_exp_sub_one_le
 /-- **An over-rotation is close to the identity**: for Hermitian `h`, `exp (-i δ h)` is unitary
 and within `|δ| ‖h‖ e^{|δ| ‖h‖}` of `1` in operator norm. -/
 theorem exp_rot_close {n : Type} [Fintype n] [DecidableEq n] {h : Matrix n n ℂ}
@@ -338,7 +387,24 @@ theorem exp_rot_close {n : Type} [Fintype n] [DecidableEq n] {h : Matrix n n ℂ
         NormedSpace.exp (-((δ : ℂ) * Complex.I) • h) = 1 ∧
       ‖NormedSpace.exp (-((δ : ℂ) * Complex.I) • h) - (1 : ℂ) • 1‖ ≤
         |δ| * ‖h‖ * Real.exp (|δ| * ‖h‖) := by
-  sorry
+  set x := -((δ : ℂ) * Complex.I) • h with hx
+  have hxs : xᴴ = -x := by
+    rw [hx, conjTranspose_smul, hh.eq, ← neg_smul]
+    congr 1
+    simp [Complex.conj_ofReal]
+  refine ⟨?_, ?_⟩
+  · rw [← Matrix.exp_conjTranspose, hxs, ← Matrix.exp_add_of_commute _ _
+      ((Commute.refl x).neg_left), neg_add_cancel, NormedSpace.exp_zero]
+  · rw [one_smul]
+    rcases isEmpty_or_nonempty n with hn | hn
+    · rw [Subsingleton.elim (NormedSpace.exp x - 1) 0, norm_zero]
+      positivity
+    · have e : ‖x‖ = |δ| * ‖h‖ := by
+        rw [hx, norm_smul, norm_neg, Complex.norm_mul, Complex.norm_I, mul_one,
+          Complex.norm_real, Real.norm_eq_abs]
+      refine (FaultPathExpansion.norm_exp_sub_one_le x).trans ?_
+      rw [e]
+      exact exp_sub_one_le_mul_exp _
 
 open scoped Matrix.Norms.L2Operator in
 /-- **Systematic over- and under-rotations** (Section 15.8.2: the gate `e^{-i t H}` performed as
