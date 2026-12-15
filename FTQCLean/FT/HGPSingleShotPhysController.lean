@@ -292,7 +292,7 @@ theorem injVec_ext_circFault (G : E.Lab → Fault) (c : Fin (Nt + Ni)) :
 
 section Sample
 
-variable {Out : Type} {N : ℕ} (X : Fin N → FTQCLean.Tower.OutCirc Out (Q ⊕ Q)) (n : Fin N → ℕ)
+variable {Out : Type} {N : ℕ} {Y : Fin N → FTQCLean.Tower.Circ Out}
 
 /-- **The cell fault pattern of a sample of the joint noise** of the engine and a family of
 towers (Gottesman `arXiv:1310.2984v3`, §7): the adversary's fault on every faulty counted
@@ -301,33 +301,32 @@ on the encoding networks and the initial preparations; restricted to the labels 
 The engine's sector errors of this pattern give the induced engine sample (`Spec.engSample`);
 they read the counted locations only, so the errors of the pairs do not enter them
 (`Spec.engErr_congr`). -/
-noncomputable def physFault (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) :
-    E.labs → Fault :=
+noncomputable def physFault (ω : JointSampleOf Y E.Cells (E.Cells → Fault)) : E.labs → Fault :=
   E.circFault (E.faultOf (fun l => if l ∈ ω.1.1.toLeft then ω.1.2.1 l else 0) 0)
 
 /-- **The sample of the engine's joint noise induced by a sample of the physical noise**: the
 same fault path, tower faults and tower records, and as the adversary's choice at the counted
 locations the flips of the counted locations and of the read-outs of the fault pattern of the
 sample, in both sectors. -/
-noncomputable def engSample (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) :
-    JointSampleOf (steaneTowers X n) E.Cells
+noncomputable def engSample (ω : JointSampleOf Y E.Cells (E.Cells → Fault)) :
+    JointSampleOf Y E.Cells
       (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) :=
-  ((ω.1.1, (((E.cellE false (CSSLine.ext (E.physFault X n ω)) fun ic t =>
-        E.outFlip false (CSSLine.ext (E.physFault X n ω)) t ic.1 (.inl ic.2),
-      E.readE false (CSSLine.ext (E.physFault X n ω))),
-    (E.cellE true (CSSLine.ext (E.physFault X n ω)) fun ic t =>
-        E.outFlip true (CSSLine.ext (E.physFault X n ω)) t ic.1 (.inr ic.2),
-      E.readE true (CSSLine.ext (E.physFault X n ω)))), ω.1.2.2)), ω.2)
+  ((ω.1.1, (((E.cellE false (CSSLine.ext (E.physFault ω)) fun ic t =>
+        E.outFlip false (CSSLine.ext (E.physFault ω)) t ic.1 (.inl ic.2),
+      E.readE false (CSSLine.ext (E.physFault ω))),
+    (E.cellE true (CSSLine.ext (E.physFault ω)) fun ic t =>
+        E.outFlip true (CSSLine.ext (E.physFault ω)) t ic.1 (.inr ic.2),
+      E.readE true (CSSLine.ext (E.physFault ω)))), ω.1.2.2)), ω.2)
 
 /-- The towers see the same sample. -/
-theorem towerAnc_engSample (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) :
-    pairTowerAnc (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) (E.engSample X n ω) =
-      towerAnc X n ω :=
+theorem pairTowerAnc_engSample {Z : Fin N → FTQCLean.Tower.PairTower Out Q}
+    (ω : JointSampleOf (towerCircs Z) E.Cells (E.Cells → Fault)) :
+    pairTowerAnc Z (E.engSample ω) = pairTowerAnc Z ω :=
   rfl
 
-theorem towerReg_engSample (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) :
-    pairTowerReg (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) (E.engSample X n ω) =
-      towerReg X n ω :=
+theorem pairTowerReg_engSample {Z : Fin N → FTQCLean.Tower.PairTower Out Q}
+    (ω : JointSampleOf (towerCircs Z) E.Cells (E.Cells → Fault)) :
+    pairTowerReg Z (E.engSample ω) = pairTowerReg Z ω :=
   rfl
 
 end Sample

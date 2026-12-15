@@ -604,14 +604,14 @@ block, such that for every `Np > 0` with `2 Np + 2 ≤ B`, input pattern `inp` a
 of syndrome, it has physical data, its final read-outs are at the last step on blocks occupied once,
 it satisfies the space, time and location bounds and the tower bound of `Pr.Guarantee`, and: at
 every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit, every fault-set law
-`w` local stochastic of rate `p`, every `δ` and every adversary's kernel `κP` under which the states
-of the gate slots `ttSupplied Ct` of the `T` steps and correction steps are delivered with failure
-probability at most `δ` (`MagicSupply`), the law of the logical outcomes `readFin` of the final
-read-outs of the data blocks, under the intermediate law `physAdaptLawG` with adaptively chosen
-branches (the branch is the history of logical frames; on it the correction bits are `ttRule` of the
-history, the frame maps are `ttGamma` and the gate slots carry `ttPairState`), is within `ε + δ` in
-total variation of the output law `ctLaw` of `Ct` in the final bases `d.finalBasis` of the data
-blocks.
+`w` local stochastic of rate `p`, every `δ` and every adversary's kernel `κP`, which sees the ideal
+records of the towers, under which the states of the gate slots `ttSupplied Ct` of the `T` steps and
+correction steps are delivered with failure probability at most `δ` (`MagicSupply`), the law of the
+logical outcomes `readFin` of the final read-outs of the data blocks, under the intermediate law
+`physAdaptLawG` with adaptively chosen branches (the branch is the history of logical frames; on it
+the correction bits are `ttRule` of the history, the frame maps are `ttGamma` and the gate slots
+carry `ttPairState`), is within `ε + δ` in total variation of the output law `ctLaw` of `Ct` in the
+final bases `d.finalBasis` of the data blocks.
 
 The scope restriction of the module docstring applies: the magic pairs and the adaptively
 requested stabilizer pairs `(I ⊗ S^b)|Φ⟩` are both supplied by the hypothesis `MagicSupply` with
@@ -649,8 +649,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
             (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
-          ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+          ∀ (κP : Finset Pr.Loc → TowerRec Pr.jointTowers →
+            (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
+            (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP δ →
             tvDist
               (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
@@ -662,7 +663,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).adaptFrames
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m))) (ttGamma (F.H m) (by omega) Ct))
-                  (fun k => (Pr.prep k).X) (fun _ => Pr.level)
+                  (fun k => Steane.steanePT (Pr.prep k).X Pr.level)
                   (fun f => Pr.suppliedRho (ttSupplied (by omega) Ct Np)
                     (ttPairState (by omega) (ttRule (by omega) Ct (ttHist f)) Ct Np))
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
@@ -692,15 +693,14 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
       (causalSteps_ttGamma (F.H m) hBd Ct) (fun f c => Pr.isDensity_suppliedRho (hσ f) c)
       (causalSteps_suppliedRho_ttPairState hBd Ct Pr)
       (fun f f' j => suppliedRho_ttPairState_natAdd hBd Ct Pr _ _ j)
-      ((Pr.physSpec (CnotCompile.injective_init hB) d).towerRes (fun k => (Pr.prep k).X)
-        (fun _ => Pr.level) ω.1.1 ω.1.2.2 ω.2)
+      ((Pr.physSpec (CnotCompile.injective_init hB) d).towerRes
+        (fun k => Steane.steanePT (Pr.prep k).X Pr.level) ω.1.1 ω.1.2.2 ω.2)
       (fun l => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf
-        ((Pr.physSpec (CnotCompile.injective_init hB) d).cellFault (fun k => (Pr.prep k).X)
-          (fun _ => Pr.level) ω.1.1 ω.1.2.1) 0 l.val)
+        ((Pr.physSpec (CnotCompile.injective_init hB) d).cellFault ω.1.1 ω.1.2.1) 0 l.val)
   refine F.tvDist_readFin_le_of_ttFrames s hs _ βt W m B hNp hB inp Ct d ?_ fun hε1 => ?_
   · exact (Pr.physSpec (CnotCompile.injective_init hB) d).isProbDist_physAdaptLawM _ _ _ _ _ _ _
-      _ _ _ (fun f => Pr.isDensity_suppliedRho (hσ f)) (Pr.isLocalStochastic_protocolLoc hw)
-      (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _) hnorm
+      _ _ (fun f => Pr.isDensity_suppliedRho (hσ f)) (Pr.isLocalStochastic_protocolLoc hw)
+      (fun Ψ r x => hκ0 _ r x) (fun Ψ r => hκ1 _ r) hnorm
   exact (Pr.tvDist_physAdaptLawG_suppliedRho_le F.one_le_deg (F.card_cn_le m)
     (F.card_rn_le m) (gPr.towerBound p hp) hε1 hsch (budget_ttPairs hBd Ct Np).2 hsyn d
     (CnotCompile.finData hB Pr.rounds) (CliffCompile.finData_occ hB _ _)

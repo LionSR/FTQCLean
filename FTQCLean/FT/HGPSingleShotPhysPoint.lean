@@ -303,22 +303,22 @@ set_option synthInstance.maxSize 4096 in
 pairs injected on the pairs, the engine's sector errors are the adversary's choice of the induced
 engine sample on the effective locations of the faulty cells plus the injections of `a` on the
 initial pairs and on the ancilla pairs, with the read-out flips of the induced sample. -/
-theorem errXZ_faultOf_cellFault {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Qb κ ι ⊕ Qb κ ι))
-    (n : Fin (Nt + Ni) → ℕ) (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
+theorem errXZ_faultOf_cellFault {Ot : Type} {N : ℕ} {Y : Fin N → FTQCLean.Tower.Circ Ot}
+    (ω : JointSampleOf Y E.Cells (E.Cells → Fault))
     (a : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2) :
-    E.errX (CSSLine.ext (E.circFault (E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) a))) =
-        (restrictTo (ω.1.1.toLeft.toLeft.biUnion E.effXE) (E.engSample X n ω).1.2.1.1.1 +
+    E.errX (CSSLine.ext (E.circFault (E.faultOf (E.cellFault ω.1.1 ω.1.2.1) a))) =
+        (restrictTo (ω.1.1.toLeft.toLeft.biUnion E.effXE) (E.engSample ω).1.2.1.1.1 +
             ∑ j, pairInjX (initPl (E.chain.initRound E.init_le) E.init₁ E.init₂ j)
               (a (Fin.natAdd Nt j)) +
             ∑ k, pairInjX (E.chain.pl k) (a (Fin.castAdd Ni k)),
-          readFlip ω.1.1.toLeft (E.engSample X n ω).1.2.1.1.2) ∧
-      E.errZ (CSSLine.ext (E.circFault (E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) a))) =
-        (restrictTo (ω.1.1.toLeft.toLeft.biUnion E.effZE) (E.engSample X n ω).1.2.1.2.1 +
+          readFlip ω.1.1.toLeft (E.engSample ω).1.2.1.1.2) ∧
+      E.errZ (CSSLine.ext (E.circFault (E.faultOf (E.cellFault ω.1.1 ω.1.2.1) a))) =
+        (restrictTo (ω.1.1.toLeft.toLeft.biUnion E.effZE) (E.engSample ω).1.2.1.2.1 +
             ∑ j, pairInjZ (initPl (E.chain.initRound E.init_le) E.init₁ E.init₂ j)
               (a (Fin.natAdd Nt j)) +
             ∑ k, pairInjZ (E.chain.pl k) (a (Fin.castAdd Ni k)),
-          readFlip ω.1.1.toLeft (E.engSample X n ω).1.2.1.2.2) := by
-  set Fe := E.cellFault X n ω.1.1 ω.1.2.1
+          readFlip ω.1.1.toLeft (E.engSample ω).1.2.1.2.2) := by
+  set Fe := E.cellFault ω.1.1 ω.1.2.1
   have hA : ∀ l, CSSLine.ext (E.circFault (E.faultOf Fe a)) (.inl l) ≠ 0 →
       l ∈ ω.1.1.toLeft := by
     intro l h
@@ -329,7 +329,7 @@ theorem errXZ_faultOf_cellFault {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Q
     · exact ite_eq_right_iff.2 fun h => absurd h hl
     · rfl
   have hE := E.engErr_congr (F := CSSLine.ext (E.circFault (E.faultOf Fe a)))
-    (G := CSSLine.ext (E.physFault X n ω)) fun l => by
+    (G := CSSLine.ext (E.physFault ω)) fun l => by
       rw [physFault, ext_circFault, ext_circFault]
       rfl
   simp only [engErr, Prod.mk.injEq] at hE
@@ -382,7 +382,7 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
     (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
       decS decS₁ Γ E.effXE E.effZE
       (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
-      (E.engSample X n ω))
+      (E.engSample ω))
     (y : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)
     (hy : ∀ c, hgpSympCheck H *ᵥ fstBlock (y c) = 0 ∧ hgpSympCheck H *ᵥ sndBlock (y c) = 0)
     (ωJ : E.labsJ → Bool) :
@@ -392,13 +392,13 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
           (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (xCoord o)) p.2) 0)
         (Function.extend E.pairIn
           (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (zCoord o)) p.2) 0)
-        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) ωJ) =
+        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) ωJ) =
       fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
         (E.pairLogicalOut Γ (rdx.prod rdz) lk M (fun c => towerAnc X n ω c + y c +
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c)
             (pairRegion (towerReg X n ω c))) m.val.2) := by
   refine (congrArg (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin)
-    (E.ext_grecord_circJ_faultOf _ (E.cellFault X n ω.1.1 ω.1.2.1)
+    (E.ext_grecord_circJ_faultOf _ (E.cellFault ω.1.1 ω.1.2.1)
       (fun c => towerAnc X n ω c + y c) ωJ)).trans ?_
   funext m
   obtain ⟨⟨t, i⟩, hm⟩ := m
@@ -407,7 +407,7 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
     (E.encFree_ext_circFault (E.encFree_faultOf _ _)) _ decS decS₁ Γ hΓS
     (rdx.prod rdz) hrd hi).trans ?_
   obtain ⟨hI, hAL, hAR⟩ := E.tapes_ext_labsJ (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin) ωJ
-  obtain ⟨hX, hZ⟩ := E.errXZ_faultOf_cellFault X n ω fun c => towerAnc X n ω c + y c
+  obtain ⟨hX, hZ⟩ := E.errXZ_faultOf_cellFault ω fun c => towerAnc X n ω c + y c
   have hsf : ∀ c, hgpSympCheck H *ᵥ fstBlock (towerAnc X n ω c + y c +
       supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) = 0 ∧
       hgpSympCheck H *ᵥ sndBlock (towerAnc X n ω c + y c +
@@ -425,12 +425,12 @@ theorem readout_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgp
   simp only [Fin.append_right] at he0
   rw [hI, hAL, hAR, teleOut_prod_basisPart hrdX hrdZ, hX, hZ]
   refine congrArg _ ((teleOut_eq_pairLogicalRun_of_good (hgood.2 y hy) hΓ0
-    (fun k => by simpa only [Fin.append_left, towerAnc_engSample,
-      towerReg_engSample] using hsf (Fin.castAdd Ni k)) he0 (rdx.prod rdz)
+    (fun k => by simpa only [Fin.append_left, pairTowerAnc_engSample,
+      pairTowerReg_engSample] using hsf (Fin.castAdd Ni k)) he0 (rdx.prod rdz)
     hrd lk hlk M hM 0 (fun _ => by simp) 0 0 (fun _ => by simp) hm
     (by rw [Fin.val_last]; exact E.chain.start_add_le)).trans ?_)
   simp only [pairLogicalOut, Fin.append_left, Fin.append_right, Pi.zero_apply, map_zero, zero_add,
-    add_zero, towerAnc_engSample, towerReg_engSample]
+    add_zero, pairTowerAnc_engSample, pairTowerReg_engSample]
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -458,7 +458,7 @@ theorem frameOut_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hg
     (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
       decS decS₁ Γ E.effXE E.effZE
       (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
-      (E.engSample X n ω))
+      (E.engSample ω))
     (y : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2)
     (hy : ∀ c, hgpSympCheck H *ᵥ fstBlock (y c) = 0 ∧ hgpSympCheck H *ᵥ sndBlock (y c) = 0)
     {Out : Type} (rdo : (E.Lab → Bool) → Out) (ωJ : E.labsJ → Bool) (k : Fin Nt) :
@@ -468,16 +468,16 @@ theorem frameOut_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hg
             (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (xCoord o)) p.2) 0)
           (Function.extend E.pairIn
             (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (zCoord o)) p.2) 0)
-          (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) ωJ)) k =
+          (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) ωJ)) k =
       E.pairFrameOut Γ rd (fun c => towerAnc X n ω c + y c +
         supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c)
           (pairRegion (towerReg X n ω c))) k := by
-  rw [E.ext_grecord_circJ_faultOf rdo (E.cellFault X n ω.1.1 ω.1.2.1)
+  rw [E.ext_grecord_circJ_faultOf rdo (E.cellFault ω.1.1 ω.1.2.1)
       (fun c => towerAnc X n ω c + y c) ωJ,
     E.physFrame_record hHX hHZ hd hL hc rdo _ (E.encFree_ext_circFault (E.encFree_faultOf _ _)) _
       decS decS₁ Γ hΓS rd hrd k]
   obtain ⟨hI, hAL, hAR⟩ := E.tapes_ext_labsJ rdo ωJ
-  obtain ⟨hX, hZ⟩ := E.errXZ_faultOf_cellFault X n ω fun c => towerAnc X n ω c + y c
+  obtain ⟨hX, hZ⟩ := E.errXZ_faultOf_cellFault ω fun c => towerAnc X n ω c + y c
   have hlk0 : ∀ (e : Fin B × Fin B) (F : Fin B → Symp (Qb κ ι) F2), (∀ i, F i = 0) →
       ∀ i, TeleChain.linkSymp e F i = 0 := fun e F hF i => by
     rw [show F = 0 from funext hF]
@@ -505,7 +505,7 @@ theorem frameOut_grecord_circJ_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hg
   rw [hI, hAL, hAR, hX, hZ]
   refine (key _ _ _ hs).trans ?_
   rw [pairFrameOut, map_add]
-  simp only [Fin.append_left, Fin.append_right, towerAnc_engSample, towerReg_engSample]
+  simp only [Fin.append_left, Fin.append_right, pairTowerAnc_engSample, pairTowerReg_engSample]
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -533,7 +533,7 @@ theorem bornLawI_circJ_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
             (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (xCoord o)) p.2) 0)
           (Function.extend E.pairIn
             (fun p => ofF (fun o => (towerAnc X n ω p.1 + y p.1) (zCoord o)) p.2) 0)
-          (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) ωJ) =
+          (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) ωJ) =
         Φ fun c => towerAnc X n ω c + y c +
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c) (pairRegion (towerReg X n ω c)))
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
@@ -543,10 +543,11 @@ theorem bornLawI_circJ_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
       hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
     bornLawI (E.circJ rdo)
-        (outExt E.pairIn (conjSigma (E.towerRes X n ω.1.1 ω.1.2.2 ω.2) ρ))
-        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) =
+        (outExt E.pairIn (conjSigma
+          (E.towerRes (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2) ρ))
+        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) =
       ppPush (sigmaTensor ρ) fun x z => Φ (bitPairVec x z) := by
-  set r := E.towerRes X n ω.1.1 ω.1.2.2 ω.2
+  set r := E.towerRes (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2
   set rep : Fin (Nt + Ni) → (Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2 := fun c =>
     supportedRep (Fin.append Sp Sp0 c) (towerAnc X n ω c) (pairRegion (towerReg X n ω c))
   set rX : (Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι) → Bool := fun p => ofF (Symp.x (r p.1)) p.2
@@ -563,7 +564,7 @@ theorem bornLawI_circJ_eq_ppPush_of_readout {Out : Type} [DecidableEq Out]
       (E.circJ rdo).readout
         (grecord (E.circJ rdo) (Function.extend E.pairIn a 0)
           (Function.extend E.pairIn b 0)
-          (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val)
+          (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val)
           ωJ) =
         Φ fun c => towerAnc X n ω c + bitPairVec (a + rX) (b + rZ) c + rep c := by
     intro a b hab ωJ
@@ -641,7 +642,7 @@ theorem bornLawI_circJ_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
     (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
       decS decS₁ Γ E.effXE E.effZE
       (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
-      (E.engSample X n ω))
+      (E.engSample ω))
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
     (hfix : ∀ c, pairSymp.symm (towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c)
       (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) ∈ stateStab (ρ c))
@@ -649,8 +650,9 @@ theorem bornLawI_circJ_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
       hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
     bornLawI (E.circJ (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin))
-        (outExt E.pairIn (conjSigma (E.towerRes X n ω.1.1 ω.1.2.2 ω.2) ρ))
-        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) =
+        (outExt E.pairIn (conjSigma
+          (E.towerRes (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2) ρ))
+        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) =
       ppPush (sigmaTensor ρ) fun x z => fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)
         (E.pairLogicalOut Γ (rdx.prod rdz) lk M (bitPairVec x z) m.val.2) :=
   E.bornLawI_circJ_eq_ppPush_of_readout (E.ctrl decS decS₁ Γ (rdx.prod rdz) fin) X n Sp Sp0 ω
@@ -695,7 +697,7 @@ theorem bornLawI_circJ_ctrlF_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E
     (hgood : TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
       decS decS₁ Γ E.effXE E.effZE
       (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
-      (E.engSample X n ω))
+      (E.engSample ω))
     (ρ : Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
     (hfix : ∀ c, pairSymp.symm (towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c)
       (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) ∈ stateStab (ρ c))
@@ -703,8 +705,9 @@ theorem bornLawI_circJ_ctrlF_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E
       hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
     bornLawI (E.circJ (E.ctrlF decS decS₁ Γ (rdx.prod rdz) fin))
-        (outExt E.pairIn (conjSigma (E.towerRes X n ω.1.1 ω.1.2.2 ω.2) ρ))
-        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) =
+        (outExt E.pairIn (conjSigma
+          (E.towerRes (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2) ρ))
+        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) =
       ppPush (sigmaTensor ρ) fun x z =>
         (fun k => E.pairFrameOut Γ (rdx.prod rdz) (bitPairVec x z) k,
           fun m : fin => LogicalCSS.selPair (E.finalBasis m.val.2)

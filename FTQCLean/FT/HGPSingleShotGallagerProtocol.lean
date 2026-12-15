@@ -84,11 +84,12 @@ probability at most `δ`, which adds `δ` to the bound, with the compared law th
 `physAdaptLawIn`, `physAdaptLawG` or `physAdaptLawM` of the engine on the supplied states and the
 residual errors of the towers, not the law of a composite physical circuit, and with classical
 choices taking no time step; the faults are Pauli faults of a local stochastic fault-set law whose
-adversary's kernel depends on the set of faulty locations only; the towers are at most `k ^ βt` in
-number for an exponent `βt` chosen after the stagger period and the threshold `pT`, which depend on
-`η` and the family only; the number of counted locations is bounded by the guarantees
-`CSSProtocol.Guarantee` in the numbers of gates and initial pairs of the protocol, and, for a
-general family, in the number of steps of the circuit in
+adversary's kernel depends on the set of faulty locations only under `physAdaptLawIn`, and also on
+the ideal records of the towers under `physAdaptLawG` and `physAdaptLawM`; the towers are at most
+`k ^ βt` in number for an exponent `βt` chosen after the stagger period and the threshold `pT`,
+which depend on `η` and the family only; the number of counted locations is bounded by the
+guarantees `CSSProtocol.Guarantee` in the numbers of gates and initial pairs of the protocol, and,
+for a general family, in the number of steps of the circuit in
 `FTQCLean/FT/HGPSingleShotOverheadCount.lean`, with constants chosen after `ε`; the other
 restrictions of the general theorems (bare syndrome ancillas with the `Z`-type checks first, the
 Pauli frames of the towers applied classically, the outputs of the towers identified with the qubits
@@ -287,7 +288,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount Ct) => Npd ≤ (j : ℕ)).map
-              (Fin.natAddEmb _)) w κP δ →
+              (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ →
             tvDist
               (pushforward (ctPostPairs q₀ bas Ct ∘ CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawIn
@@ -359,8 +360,9 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
             (2 * r) (2 * (r + r + r - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
-          ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+          ∀ (κP : Finset Pr.Loc → TowerRec Pr.jointTowers →
+            (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
+            (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP δ →
             tvDist
               (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
@@ -372,7 +374,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).adaptFrames
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m))) (ttGamma (F.H m) (by omega) Ct))
-                  (fun c => (Pr.prep c).X) (fun _ => Pr.level)
+                  (fun c => Steane.steanePT (Pr.prep c).X Pr.level)
                   (fun f => Pr.suppliedRho (ttSupplied (by omega) Ct Np)
                     (ttPairState (by omega) (ttRule (by omega) Ct (ttHist f)) Ct Np))
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
@@ -437,9 +439,9 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
               (2 * r) (2 * (r + r + r - 1) + 2) pT ε) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
-          ∀ (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) →
-              ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+          ∀ (κP : Finset (Pr.MenuLoc alt) → TowerRec (Pr.menuTowers alt) →
+            (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ),
+            (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MenuSupply alt (ttMagic (by omega) Ct Np) w κP δ →
             tvDist
               (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
@@ -451,7 +453,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).adaptFrames
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m))) (ttGamma (F.H m) (by omega) Ct))
-                  (fun t => (Pr.menuPrep alt t).X) (fun _ => Pr.level)
+                  (fun t => Steane.steanePT (Pr.menuPrep alt t).X Pr.level)
                   (fun f => menuPick Np fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                   (fun f => Pr.menuRho alt (ttMagic (by omega) Ct Np)
                     (ttPairState (by omega) (ttRule (by omega) Ct (ttHist f)) Ct Np)
@@ -596,7 +598,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount Ct) => Npd ≤ (j : ℕ)).map
-              (Fin.natAddEmb _)) w κP δ →
+              (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ →
             tvDist
               (pushforward (ctPostPairs q₀ bas Ct ∘ CliffCompile.readFin hB Pr.rounds)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawIn
@@ -669,8 +671,9 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
             (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
-          ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+          ∀ (κP : Finset Pr.Loc → TowerRec Pr.jointTowers →
+            (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
+            (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Ct Np) w κP δ →
             tvDist
               (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
@@ -682,7 +685,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).adaptFrames
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m))) (ttGamma (F.H m) (by omega) Ct))
-                  (fun c => (Pr.prep c).X) (fun _ => Pr.level)
+                  (fun c => Steane.steanePT (Pr.prep c).X Pr.level)
                   (fun f => Pr.suppliedRho (ttSupplied (by omega) Ct Np)
                     (ttPairState (by omega) (ttRule (by omega) Ct (ttHist f)) Ct Np))
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
@@ -748,9 +751,9 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
               (2 * 400) (2 * (400 + 400 + 400 - 1) + 2) pT ε) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
-          ∀ (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) →
-              ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+          ∀ (κP : Finset (Pr.MenuLoc alt) → TowerRec (Pr.menuTowers alt) →
+            (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ),
+            (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MenuSupply alt (ttMagic (by omega) Ct Np) w κP δ →
             tvDist
               (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
@@ -762,7 +765,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
                   ((Pr.physSpec (CnotCompile.injective_init hB) d).adaptFrames
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m))) (ttGamma (F.H m) (by omega) Ct))
-                  (fun t => (Pr.menuPrep alt t).X) (fun _ => Pr.level)
+                  (fun t => Steane.steanePT (Pr.menuPrep alt t).X Pr.level)
                   (fun f => menuPick Np fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                   (fun f => Pr.menuRho alt (ttMagic (by omega) Ct Np)
                     (ttPairState (by omega) (ttRule (by omega) Ct (ttHist f)) Ct Np)
@@ -899,7 +902,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount Cc) =>
-              Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) w κP δ →
+              Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ →
             tvDist
               (pushforward (zRestrict e ∘ ctPostPairs q₀ (fun _ => false)
                   Cc ∘ CliffCompile.readFin hB Pr.rounds)
@@ -974,8 +977,9 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset Pr.Loc → ℝ, IsLocalStochastic w (fun _ => p) →
-          ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+          ∀ (κP : Finset Pr.Loc → TowerRec Pr.jointTowers →
+            (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
+            (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Cc Np) w κP δ →
             tvDist
               (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
@@ -988,7 +992,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m)))
                     (ttGamma (F.H m) (by omega) Cc))
-                  (fun c => (Pr.prep c).X) (fun _ => Pr.level)
+                  (fun c => Steane.steanePT (Pr.prep c).X Pr.level)
                   (fun f => Pr.suppliedRho (ttSupplied (by omega) Cc Np)
                     (ttPairState (by omega)
                       (ttRule (by omega) Cc (ttHist f))
@@ -1063,9 +1067,9 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset (Pr.MenuLoc alt) → ℝ, IsLocalStochastic w (fun _ => p) →
-          ∀ (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) →
-              ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+          ∀ (κP : Finset (Pr.MenuLoc alt) → TowerRec (Pr.menuTowers alt) →
+            (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ),
+            (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MenuSupply alt (ttMagic (by omega) Cc Np) w κP δ →
             tvDist
               (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
@@ -1078,7 +1082,7 @@ theorem gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m)))
                     (ttGamma (F.H m) (by omega) Cc))
-                  (fun t => (Pr.menuPrep alt t).X) (fun _ => Pr.level)
+                  (fun t => Steane.steanePT (Pr.menuPrep alt t).X Pr.level)
                   (fun f => menuPick Np fun j =>
                     ttUse (ttRule (by omega) Cc (ttHist f))
                       Cc j)
@@ -1222,7 +1226,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount Cc) =>
-              Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) w κP δ →
+              Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ →
             tvDist
               (pushforward (zRestrict e ∘ ctPostPairs q₀ (fun _ => false)
                   Cc ∘ CliffCompile.readFin hB Pr.rounds)
@@ -1298,8 +1302,9 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset Pr.Loc → ℝ, IsLocalStochastic w (fun _ => p) →
-          ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+          ∀ (κP : Finset Pr.Loc → TowerRec Pr.jointTowers →
+            (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
+            (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Cc Np) w κP δ →
             tvDist
               (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
@@ -1312,7 +1317,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m)))
                     (ttGamma (F.H m) (by omega) Cc))
-                  (fun c => (Pr.prep c).X) (fun _ => Pr.level)
+                  (fun c => Steane.steanePT (Pr.prep c).X Pr.level)
                   (fun f => Pr.suppliedRho (ttSupplied (by omega) Cc Np)
                     (ttPairState (by omega)
                       (ttRule (by omega) Cc (ttHist f))
@@ -1388,9 +1393,9 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset (Pr.MenuLoc alt) → ℝ, IsLocalStochastic w (fun _ => p) →
-          ∀ (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) →
-              ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+          ∀ (κP : Finset (Pr.MenuLoc alt) → TowerRec (Pr.menuTowers alt) →
+            (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ),
+            (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MenuSupply alt (ttMagic (by omega) Cc Np) w κP δ →
             tvDist
               (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
@@ -1403,7 +1408,7 @@ theorem lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m)))
                     (ttGamma (F.H m) (by omega) Cc))
-                  (fun t => (Pr.menuPrep alt t).X) (fun _ => Pr.level)
+                  (fun t => Steane.steanePT (Pr.menuPrep alt t).X Pr.level)
                   (fun f => menuPick Np fun j =>
                     ttUse (ttRule (by omega) Cc (ttHist f))
                       Cc j)

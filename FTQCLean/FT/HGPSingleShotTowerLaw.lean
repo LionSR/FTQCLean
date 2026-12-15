@@ -177,61 +177,59 @@ variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q] [Fintype
 
 section Towers
 
-variable {Ot : Type} {N : ℕ} (X : Fin N → OutCirc Ot (Q ⊕ Q)) (n : Fin N → ℕ)
+variable {Ot : Type} {N : ℕ} {Y : Fin N → Circ Ot}
 
 /-- **The cell faults of a sample**: the adversary's fault on every faulty counted location, no
 fault on the other counted locations. -/
-def cellFault (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells)) (Fe : E.Cells → Fault) :
-    E.Cells → Fault :=
+def cellFault (Ψ : Finset (JointLoc Y E.Cells)) (Fe : E.Cells → Fault) : E.Cells → Fault :=
   fun l => if l ∈ Ψ.toLeft then Fe l else 0
 
 /-- **The noisy records of the towers**: the ideal record `s c` of tower `c` plus the flip of its
 faults on the fault set `Ψ` (`FTQCLean.Tower.Circ.out_eq`). -/
-noncomputable def noisyRec (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells))
-    (tc : TowerChoice (steaneTowers X n)) (s : TowerRec (steaneTowers X n)) :
-    TowerRec (steaneTowers X n) :=
-  fun c => s c + (steaneUnenc.lev (X c) (n c)).circ.frag.flip (towerFault Ψ tc c)
+noncomputable def noisyRec (Ψ : Finset (JointLoc Y E.Cells)) (tc : TowerChoice Y)
+    (s : TowerRec Y) : TowerRec Y :=
+  fun c => s c + (Y c).frag.flip (towerFault Ψ tc c)
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
-theorem noisyRec_add_flip (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells))
-    (tc : TowerChoice (steaneTowers X n)) (s : TowerRec (steaneTowers X n)) (c : Fin N) :
-    E.noisyRec X n Ψ tc s c + (steaneUnenc.lev (X c) (n c)).circ.frag.flip (towerFault Ψ tc c) =
-      s c := by
+theorem noisyRec_add_flip (Ψ : Finset (JointLoc Y E.Cells)) (tc : TowerChoice Y)
+    (s : TowerRec Y) (c : Fin N) :
+    E.noisyRec Ψ tc s c + (Y c).frag.flip (towerFault Ψ tc c) = s c := by
   rw [noisyRec, add_assoc, F2.vec_add_self, add_zero]
 
+variable (Y) in
 /-- **The reindexing of the samples by the noisy records**: the sample with the ideal records
 replaced by the noisy records of its faults, an involution. -/
-noncomputable def recFlip : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) ≃
-    JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) where
-  toFun ω := (ω.1, E.noisyRec X n ω.1.1 ω.1.2.2 ω.2)
-  invFun ω := (ω.1, E.noisyRec X n ω.1.1 ω.1.2.2 ω.2)
-  left_inv ω := Prod.ext rfl (funext fun c => E.noisyRec_add_flip X n ω.1.1 ω.1.2.2 ω.2 c)
-  right_inv ω := Prod.ext rfl (funext fun c => E.noisyRec_add_flip X n ω.1.1 ω.1.2.2 ω.2 c)
+noncomputable def recFlip : JointSampleOf Y E.Cells (E.Cells → Fault) ≃
+    JointSampleOf Y E.Cells (E.Cells → Fault) where
+  toFun ω := (ω.1, E.noisyRec ω.1.1 ω.1.2.2 ω.2)
+  invFun ω := (ω.1, E.noisyRec ω.1.1 ω.1.2.2 ω.2)
+  left_inv ω := Prod.ext rfl (funext fun c => E.noisyRec_add_flip ω.1.1 ω.1.2.2 ω.2 c)
+  right_inv ω := Prod.ext rfl (funext fun c => E.noisyRec_add_flip ω.1.1 ω.1.2.2 ω.2 c)
 
-/-- **The residual error of tower `c`**: the residual of tower `c` with its faults on the fault
-set `Ψ` (the adversary's Pauli choices `tc`) at its ideal record `s c`. -/
-noncomputable def towerRes (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells))
-    (tc : TowerChoice (steaneTowers X n)) (s : TowerRec (steaneTowers X n)) (c : Fin N) :
+/-- **The residual error of tower `c`** of a family `Z` of towers: the residual of tower `c` with
+its faults on the fault set `Ψ` (the adversary's Pauli choices `tc`) at its ideal record
+`s c`. -/
+noncomputable def towerRes (Z : Fin N → PairTower Ot Q)
+    (Ψ : Finset (JointLoc (towerCircs Z) E.Cells)) (tc : TowerChoice (towerCircs Z))
+    (s : TowerRec (towerCircs Z)) (c : Fin N) :
     Symp (Q ⊕ Q) F2 :=
-  (steaneUnenc.lev (X c) (n c)).residual (steaneUnenc.frLev (X c) decTrX decTrZ (n c))
-    (towerFault Ψ tc c) (s c)
+  (Z c).out.residual (Z c).fr (towerFault Ψ tc c) (s c)
 
 omit [Fintype CX] [Fintype CZ] in
 /-- The cell faults of a sample read on the towers `π c` are those of the sample. -/
 theorem cellFault_pull {M : ℕ} (π : Fin M ↪ Fin N)
-    (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) (Fe : E.Cells → Fault) :
-    E.cellFault (fun c => X (π c)) (fun c => n (π c)) (ω.pull π).1.1 Fe =
-      E.cellFault X n ω.1.1 Fe := by
+    (ω : JointSampleOf Y E.Cells (E.Cells → Fault)) (Fe : E.Cells → Fault) :
+    E.cellFault (ω.pull π).1.1 Fe = E.cellFault ω.1.1 Fe := by
   funext l
   simp only [cellFault, toLeft_pull]
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- The residual error of tower `c` of a sample read on the towers `π c` is that of tower
 `π c`. -/
-theorem towerRes_pull {M : ℕ} (π : Fin M ↪ Fin N)
-    (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) (c : Fin M) :
-    E.towerRes (fun c => X (π c)) (fun c => n (π c)) (ω.pull π).1.1 (ω.pull π).1.2.2 (ω.pull π).2
-      c = E.towerRes X n ω.1.1 ω.1.2.2 ω.2 (π c) := by
+theorem towerRes_pull (Z : Fin N → PairTower Ot Q) {M : ℕ} (π : Fin M ↪ Fin N)
+    (ω : JointSampleOf (towerCircs Z) E.Cells (E.Cells → Fault)) (c : Fin M) :
+    E.towerRes (fun c => Z (π c)) (ω.pull π).1.1 (ω.pull π).1.2.2 (ω.pull π).2 c =
+      E.towerRes Z ω.1.1 ω.1.2.2 ω.2 (π c) := by
   simp only [towerRes]
   rw [towerFault_pull π ω c]
   rfl
@@ -284,7 +282,7 @@ noncomputable def towerLaw [DecidableEq Out]
     w ω.1.1 * κP ω.1.1 ω.1.2 *
       bornLawI (E.circJ fun R => rdo (R + E.frameRec X n rdo ω.2))
         (E.towerIn X n ω.1.1 ω.1.2.2 ω.2)
-        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) o
+        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o
 
 /-! ### The intermediate law on arbitrary pair states -/
 
@@ -293,17 +291,18 @@ variable (ρ : Fin (Nt + Ni) → Matrix (Q ⊕ Q → F2) (Q ⊕ Q → F2) ℂ)
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **The intermediate law on the pair states `ρ`** (Gottesman `arXiv:1310.2984v3`, Theorem 1
-and Sections 6–7): the mixture, over the samples `ω` of the joint noise of law `jointWeight w κP`,
-of the Born law of the engine with the pairs as inputs (`Spec.circJ`) on the tensor product of
-the states `ρ c` of the pairs, each conjugated by the residual error of its tower at the ideal
-records of `ω` (`Spec.towerRes`), with the cell faults of `ω`. -/
+and Sections 6–7): the mixture, over the samples `ω` of the joint noise of law
+`jointWeightRec w (fun Ψ _ => κP Ψ)`, of the Born law of the engine with the pairs as inputs
+(`Spec.circJ`) on the tensor product of the states `ρ c` of the pairs, each conjugated by the
+residual error of its tower at the ideal records of `ω` (`Spec.towerRes`), with the cell faults
+of `ω`. -/
 noncomputable def physLawIn [DecidableEq Out] (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
     (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
       (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ) (o : Out) : ℝ :=
   ∑ ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault),
-    jointWeight w κP ω * bornLawI (E.circJ rdo)
-      (outExt E.pairIn (conjSigma (E.towerRes X n ω.1.1 ω.1.2.2 ω.2) ρ))
-      (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) o
+    jointWeightRec w (fun Ψ _ => κP Ψ) ω * bornLawI (E.circJ rdo)
+      (outExt E.pairIn (conjSigma (E.towerRes (fun c => steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2) ρ))
+      (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -314,7 +313,8 @@ theorem isProbDist_physLawIn_inner [DecidableEq Out] [Fintype Out]
     (hρ : ∀ c, MTower.IsDensity (ρ c)) (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells))
     (tc : TowerChoice (steaneTowers X n)) (s : TowerRec (steaneTowers X n))
     (F : E.labsJ → Fault) :
-    IsProbDist (bornLawI (E.circJ rdo) (outExt E.pairIn (conjSigma (E.towerRes X n Ψ tc s) ρ)) F) :=
+    IsProbDist (bornLawI (E.circJ rdo)
+      (outExt E.pairIn (conjSigma (E.towerRes (fun c => steanePT (X c) (n c)) Ψ tc s) ρ)) F) :=
   isProbDist_bornLawI (E.circJ rdo) (isDensity_outExt E.pairIn (isDensity_conjSigma _ hρ)) F
 
 /-! ### One sample -/
@@ -340,18 +340,20 @@ theorem bornLawI_towerIn_gen [DecidableEq Out]
       (steaneUnenc.frLev (X c) decTrX decTrZ (n c)) (ρ c))
     (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells)) (tc : TowerChoice (steaneTowers X n))
     (F : E.labsJ → Fault) (s : TowerRec (steaneTowers X n)) (o : Out) :
-    bornLawI (E.circJ fun R => rdo (R + E.frameRec X n rdo (E.noisyRec X n Ψ tc s)))
-        (E.towerIn X n Ψ tc (E.noisyRec X n Ψ tc s)) F o =
+    bornLawI (E.circJ fun R => rdo (R + E.frameRec X n rdo (E.noisyRec Ψ tc s)))
+        (E.towerIn X n Ψ tc (E.noisyRec Ψ tc s)) F o =
       recWeight s *
-        bornLawI (E.circJ rdo) (outExt E.pairIn (conjSigma (E.towerRes X n Ψ tc s) ρ)) F o := by
-  set s' := E.noisyRec X n Ψ tc s with hs'
+        bornLawI (E.circJ rdo)
+          (outExt E.pairIn (conjSigma (E.towerRes (fun c => steanePT (X c) (n c)) Ψ tc s) ρ)) F
+          o := by
+  set s' := E.noisyRec Ψ tc s with hs'
   set wfX : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool := fun p =>
     ofF (Symp.x (steaneUnenc.frLev (X p.1) decTrX decTrZ (n p.1) (s' p.1))) p.2 with hwfX
   set wfZ : (Σ _ : Fin (Nt + Ni), Q ⊕ Q) → Bool := fun p =>
     ofF (Symp.z (steaneUnenc.frLev (X p.1) decTrX decTrZ (n p.1) (s' p.1))) p.2 with hwfZ
   set gJ := grecord (E.circJ rdo) (Function.extend E.pairIn wfX 0)
     (Function.extend E.pairIn wfZ 0) 0 0 with hgJ
-  set σR := conjSigma (E.towerRes X n Ψ tc s) ρ with hσR
+  set σR := conjSigma (E.towerRes (fun c => steanePT (X c) (n c)) Ψ tc s) ρ with hσR
   -- the coefficients of the outputs of the towers
   have hcoef : ∀ a b, ppCoef (sigmaTensor fun c =>
       (steaneUnenc.lev (X c) (n c)).towerOut (towerFault Ψ tc c) (s' c)) a b =
@@ -360,7 +362,7 @@ theorem bornLawI_towerIn_gen [DecidableEq Out]
     rw [hσR, ppCoef_conjSigma, ppCoef_sigmaTensor, ppCoef_sigmaTensor, recWeight,
       Complex.ofReal_prod, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun c _ => ?_
-    rw [OutCirc.ppCoef_towerOut _ (hprep c), E.noisyRec_add_flip X n Ψ tc s c]
+    rw [OutCirc.ppCoef_towerOut _ (hprep c), E.noisyRec_add_flip Ψ tc s c]
     congr 2
     · funext q
       simp only [Pi.add_apply, map_add, ofF_add, hwfX, towerRes]
@@ -409,10 +411,10 @@ theorem towerLaw_eq_physLawIn [DecidableEq Out]
       (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ) :
     E.towerLaw X n rdo w κP = E.physLawIn X n rdo ρ w κP := by
   funext o
-  refine ((E.recFlip X n).sum_comp _).symm.trans (Finset.sum_congr rfl fun ω _ => ?_)
+  refine ((E.recFlip (steaneTowers X n)).sum_comp _).symm.trans (Finset.sum_congr rfl fun ω _ => ?_)
   refine (congrArg (w ω.1.1 * κP ω.1.1 ω.1.2 * ·) (E.bornLawI_towerIn_gen X n rdo ρ hprep ω.1.1
     ω.1.2.2 _ ω.2 o)).trans ?_
-  simp only [jointWeight, mul_assoc]
+  simp only [jointWeightRec, mul_assoc]
   rfl
 
 end SingleShotBlocks.Phys.Spec

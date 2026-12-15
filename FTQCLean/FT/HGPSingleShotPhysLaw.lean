@@ -420,32 +420,30 @@ theorem engErr_congr {F G : E.Lab → Fault} (h : ∀ l, F (.inl l) = G (.inl l)
 
 section Sample
 
-variable {Ot : Type} {N : ℕ} (X : Fin N → FTQCLean.Tower.OutCirc Ot (Q ⊕ Q)) (n : Fin N → ℕ)
+variable {Ot : Type} {N : ℕ} {Y : Fin N → FTQCLean.Tower.Circ Ot}
 
 /-- **The engine's choice of the adversary**: the sector errors without injection of the faults
 `Fe` on the faulty cells of `Ψ`, no fault elsewhere. -/
-noncomputable def engChoice (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells))
-    (Fe : E.Cells → Fault) :
+noncomputable def engChoice (Ψ : Finset (JointLoc Y E.Cells)) (Fe : E.Cells → Fault) :
     SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T :=
   E.engErr (CSSLine.ext (E.circFault (E.faultOf (fun l => if l ∈ Ψ.toLeft then Fe l else 0) 0)))
 
 /-- **The induced engine sample reads the fault set and the cell faults only**: its choice is
 the engine's choice of the cell faults, so the tower residuals of a sample do not enter it. -/
-theorem engSample_eq (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) :
-    E.engSample X n ω = ((ω.1.1, (E.engChoice X n ω.1.1 ω.1.2.1, ω.1.2.2)), ω.2) :=
+theorem engSample_eq (ω : JointSampleOf Y E.Cells (E.Cells → Fault)) :
+    E.engSample ω = ((ω.1.1, (E.engChoice ω.1.1 ω.1.2.1, ω.1.2.2)), ω.2) :=
   rfl
 
 set_option synthInstance.maxSize 4096 in
 open Classical in
-/-- **The adversary's kernel on the engine**: the kernel `κP` on the cell faults pushed to the
-engine's choice. -/
+/-- **The adversary's kernel on the engine**: the kernel `κP` on the cell faults, given the fault
+path and the ideal records of the towers, pushed to the engine's choice. -/
 noncomputable def engKernel
-    (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
-      (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ)
-    (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells)) :
+    (κP : Finset (JointLoc Y E.Cells) → TowerRec Y → (E.Cells → Fault) × TowerChoice Y → ℝ)
+    (Ψ : Finset (JointLoc Y E.Cells)) (r : TowerRec Y) :
     (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) ×
-      TowerChoice (steaneTowers X n) → ℝ :=
-  pushforward (fun x => (E.engChoice X n Ψ x.1, x.2)) (κP Ψ)
+      TowerChoice Y → ℝ :=
+  pushforward (fun x => (E.engChoice Ψ x.1, x.2)) (κP Ψ r)
 
 end Sample
 
@@ -467,45 +465,44 @@ theorem sum_mul_comp_eq_sum_pushforward {α β : Type*} [Fintype α] [Fintype β
   refine sum_congr rfl fun y _ => sum_congr rfl fun x hx => ?_
   rw [(mem_filter.1 hx).2]
 
-/-- **Pushing a kernel along a map of the choice**: summing against a weight `w Ψ κ(Ψ, x) ρ(r)`
-a function of the sample with the choice `x` replaced by `f Ψ x` is summing the function against
-the weight with the kernel pushed along `f Ψ`. -/
+/-- **Pushing a kernel along a map of the choice**: summing against a weight
+`w Ψ κ(Ψ, r, x) ρ(r)` a function of the sample with the choice `x` replaced by `f Ψ x` is summing
+the function against the weight with the kernel pushed along `f Ψ`. -/
 theorem sum_kernel_map {A X X' R : Type*} [Fintype A] [Fintype X] [Fintype X'] [DecidableEq X']
-    [Fintype R] (w : A → ℝ) (κ : A → X → ℝ) (ρ : R → ℝ) (f : A → X → X')
+    [Fintype R] (w : A → ℝ) (κ : A → R → X → ℝ) (ρ : R → ℝ) (f : A → X → X')
     (g : (A × X') × R → ℝ) :
-    ∑ ω : (A × X) × R, w ω.1.1 * κ ω.1.1 ω.1.2 * ρ ω.2 * g ((ω.1.1, f ω.1.1 ω.1.2), ω.2) =
-      ∑ ω : (A × X') × R, w ω.1.1 * pushforward (f ω.1.1) (κ ω.1.1) ω.1.2 * ρ ω.2 * g ω := by
+    ∑ ω : (A × X) × R, w ω.1.1 * κ ω.1.1 ω.2 ω.1.2 * ρ ω.2 * g ((ω.1.1, f ω.1.1 ω.1.2), ω.2) =
+      ∑ ω : (A × X') × R,
+        w ω.1.1 * pushforward (f ω.1.1) (κ ω.1.1 ω.2) ω.1.2 * ρ ω.2 * g ω := by
   simp only [Fintype.sum_prod_type]
   refine sum_congr rfl fun Ψ _ => ?_
-  have e : ∀ (c : ℝ) (y : X'),
-      ∑ r, w Ψ * c * ρ r * g ((Ψ, y), r) = c * ∑ r, w Ψ * ρ r * g ((Ψ, y), r) := fun c y => by
-    rw [mul_sum]
-    exact sum_congr rfl fun r _ => by ring
+  rw [sum_comm, sum_comm (s := (univ : Finset X'))]
+  refine sum_congr rfl fun r _ => ?_
+  have e : ∀ (c : ℝ) (y : X'), w Ψ * c * ρ r * g ((Ψ, y), r) = c * (w Ψ * ρ r * g ((Ψ, y), r)) :=
+    fun c y => by ring
   simp only [e]
-  exact sum_mul_comp_eq_sum_pushforward (f Ψ) (κ Ψ) fun y => ∑ r, w Ψ * ρ r * g ((Ψ, y), r)
+  exact sum_mul_comp_eq_sum_pushforward (f Ψ) (κ Ψ r) fun y => w Ψ * ρ r * g ((Ψ, y), r)
 
 variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q] [Fintype CX] [DecidableEq CX]
   [Fintype CZ] [DecidableEq CZ] (E : Spec B T Nt Ni Q CX CZ)
-  {Ot : Type} {N : ℕ} (X : Fin N → FTQCLean.Tower.OutCirc Ot (Q ⊕ Q)) (n : Fin N → ℕ)
+  {Ot : Type} {N : ℕ} {Y : Fin N → FTQCLean.Tower.Circ Ot}
 
 set_option synthInstance.maxSize 4096 in
 open Classical in
 /-- The pushed kernel is a probability kernel. -/
 theorem engKernel_nonneg
-    {κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
-      (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ} (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) :
-    ∀ Ψ x, 0 ≤ E.engKernel X n κP Ψ x :=
-  fun Ψ _ => sum_nonneg fun x _ => hκ0 Ψ x
+    {κP : Finset (JointLoc Y E.Cells) → TowerRec Y → (E.Cells → Fault) × TowerChoice Y → ℝ}
+    (hκ0 : ∀ Ψ r x, 0 ≤ κP Ψ r x) : ∀ Ψ r x, 0 ≤ E.engKernel κP Ψ r x :=
+  fun Ψ r _ => sum_nonneg fun x _ => hκ0 Ψ r x
 
 set_option synthInstance.maxSize 4096 in
 open Classical in
 /-- The pushed kernel has total weight one. -/
 theorem sum_engKernel
-    {κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
-      (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ} (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x)
-    (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (Ψ : Finset (JointLoc (steaneTowers X n) E.Cells)) :
-    ∑ x, E.engKernel X n κP Ψ x = 1 :=
-  (isProbDist_pushforward _ ⟨hκ0 Ψ, hκ1 Ψ⟩).sum_eq_one
+    {κP : Finset (JointLoc Y E.Cells) → TowerRec Y → (E.Cells → Fault) × TowerChoice Y → ℝ}
+    (hκ0 : ∀ Ψ r x, 0 ≤ κP Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κP Ψ r x = 1)
+    (Ψ : Finset (JointLoc Y E.Cells)) (r : TowerRec Y) : ∑ x, E.engKernel κP Ψ r x = 1 :=
+  (isProbDist_pushforward _ ⟨hκ0 Ψ r, hκ1 Ψ r⟩).sum_eq_one
 
 end SingleShotBlocks.Phys.Spec
 

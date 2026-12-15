@@ -649,7 +649,10 @@ Theorem~1 of~\cite{G14}.
 
 \textbf{Scope restriction (physical circuit).} Compared with Theorem~1 and \S\S5--7
 of~\cite{G14}: the faults are Pauli faults and the adversary's kernel depends on the set of
-faulty locations only, not on the outcomes of the towers or of the engine; the Pauli frames of
+faulty locations only, not on the outcomes of the towers or of the engine (in the intermediate
+laws \leanid{SingleShotBlocks.Phys.Spec.physAdaptLawG} and
+\leanid{SingleShotBlocks.Phys.Spec.physAdaptLawM} it may also depend on the ideal records of the
+towers, but not on the outcomes of the engine); the Pauli frames of
 the towers are applied classically, as a shift of the record read by the controller; the outputs
 of the towers are the qubits of the blocks, with no transfer location; only logical Clifford
 gates are covered without further hypothesis (logical CSS gates, and logical Hadamard, phase and

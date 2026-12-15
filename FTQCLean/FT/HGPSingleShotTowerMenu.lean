@@ -204,10 +204,11 @@ stabilizers of the code on both blocks. This is an assumption about the pairs de
 slots, which are not produced by any formalised circuit; it constrains `w` and `κP` jointly. -/
 def MenuSupply (alt : Fin Nt → PairPrep H) (Mg : Finset (Fin (Nt + Ni)))
     (w : Finset (Pr.MenuLoc alt) → ℝ)
-    (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ)
+    (κP : Finset (Pr.MenuLoc alt) → TowerRec (Pr.menuTowers alt) →
+      (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ)
     (δ : ℝ) : Prop :=
-  TowerSupply H (fun t => (Pr.menuPrep alt t).X) (fun _ => Pr.level) (Mg.map (Fin.castAddEmb Nt))
-    w κP δ
+  TowerSupply H (fun t => Steane.steanePT (Pr.menuPrep alt t).X Pr.level)
+    (Mg.map (Fin.castAddEmb Nt)) w κP δ
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -258,17 +259,20 @@ theorem tvDist_physAdaptLawM_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
         (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2) ℂ)
     (hσ : ∀ b, ∀ c ∈ Mg, MTower.IsDensity (σ b c))
     (w : Finset (Pr.MenuLoc alt) → ℝ) (hw : IsLocalStochastic w (fun _ => p))
-    (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (hq : Pr.MenuSupply alt Mg w κP δ)
+    (κP : Finset (Pr.MenuLoc alt) → TowerRec (Pr.menuTowers alt) →
+      (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ)
+    (hκ0 : ∀ Ψ r x, 0 ≤ κP Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κP Ψ r x = 1)
+    (hq : Pr.MenuSupply alt Mg w κP δ)
     (hnorm : ∀ ω : JointSampleOf (Pr.menuTowers alt) Pr.Cells (Pr.Cells → Fault),
       ∑ o, (Pr.physSpec hs.1 d).adaptLawG ((Pr.physSpec hs.1 d).branchCtrl (ssfDecS H B)
           (ssfDecS₁ H) ((logRead H).prod (logReadZ H)) fin basb Γb) basb sel
         (fun b => outExt (Pr.physSpec hs.1 d).pairIn (conjSigma
-          (fun c => (Pr.physSpec hs.1 d).towerRes (fun t => (Pr.menuPrep alt t).X)
-            (fun _ => Pr.level) ω.1.1 ω.1.2.2 ω.2 (menuPick Ni (use b) c))
+          (fun c => (Pr.physSpec hs.1 d).towerRes
+            (fun t => Steane.steanePT (Pr.menuPrep alt t).X Pr.level) ω.1.1 ω.1.2.2 ω.2
+            (menuPick Ni (use b) c))
           (Pr.menuRho alt Mg (σ b) (use b))))
         (fun l => (Pr.physSpec hs.1 d).faultOf ((Pr.physSpec hs.1 d).cellFault
-          (fun t => (Pr.menuPrep alt t).X) (fun _ => Pr.level) ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
+          ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
     IsProbDist (fun o => ppPush (sigmaTensor (Pr.menuRho alt Mg (σ (χ o)) (use (χ o))))
       (fun x z =>
         (fun k => (Pr.physSpec hs.1 d).pairFrameOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
@@ -278,8 +282,8 @@ theorem tvDist_physAdaptLawM_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
               TeleChain.linkXZ (M (χ o)) (bitPairVec x z) m.val.2))) o) ∧
     tvDist
       ((Pr.physSpec hs.1 d).physAdaptLawM (ssfDecS H B) (ssfDecS₁ H)
-        ((logRead H).prod (logReadZ H)) fin basb Γb sel (fun t => (Pr.menuPrep alt t).X)
-        (fun _ => Pr.level) (fun b => menuPick Ni (use b))
+        ((logRead H).prod (logReadZ H)) fin basb Γb sel
+        (fun t => Steane.steanePT (Pr.menuPrep alt t).X Pr.level) (fun b => menuPick Ni (use b))
         (fun b => Pr.menuRho alt Mg (σ b) (use b)) w κP)
       (fun o => ppPush (sigmaTensor (Pr.menuRho alt Mg (σ (χ o)) (use (χ o)))) (fun x z =>
         (fun k => (Pr.physSpec hs.1 d).pairFrameOut (Γb (χ o)) ((logRead H).prod (logReadZ H))

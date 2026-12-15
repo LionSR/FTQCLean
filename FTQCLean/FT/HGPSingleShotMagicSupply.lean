@@ -40,12 +40,12 @@ preparations of the protocol do not serve here: they receive the `Z`-type input 
 preparation and so contain logical operators fixing the scaffold state, such as a logical `X` on
 a logical `|+⟩`, which do not fix a magic state. If the fault-set law gives no weight to fault
 sets meeting the towers of the supplied pairs, those towers leave no error
-(`SingleShotCirc.towerAnc_eq_zero_of_forall_notMem`) and the supply hypothesis holds with `δ = 0`
-(`SingleShotCSS.CSSProtocol.MagicSupply.of_quiet`).
+(`SingleShotCirc.pairTowerAnc_eq_zero_of_forall_notMem`) and the supply hypothesis holds with
+`δ = 0` (`SingleShotCSS.CSSProtocol.MagicSupply.of_quiet`).
 
 ## Main statements
 
-* `SingleShotCirc.towerAnc_eq_zero_of_forall_notMem`: a tower whose fault path is empty leaves
+* `SingleShotCirc.pairTowerAnc_eq_zero_of_forall_notMem`: a tower whose fault path is empty leaves
   no error.
 * `FTQCLean.Tower.isDensity_cssPairInRho`: the encoding of a logical density matrix of a pair is
   a density matrix.
@@ -95,19 +95,19 @@ namespace SingleShotCirc
 
 open CircuitMemory ConstantOverheadJointNoise FTQCLean.Tower FTQCLean.Tower.Steane
 
-variable {Out P : Type} [Fintype P] [DecidableEq P] {N : ℕ} {α C : Type*}
+variable {Out P : Type} {N : ℕ} {α C : Type*}
 
 /-- **A tower without faults leaves no error**: if the fault path of a sample contains no location
-of the tower `k`, its residual error vanishes. -/
-theorem towerAnc_eq_zero_of_forall_notMem {X : Fin N → OutCirc Out (P ⊕ P)} {n : Fin N → ℕ}
-    {ω : JointSampleOf (steaneTowers X n) α C} {k : Fin N}
-    (hk : ∀ l, (Sum.inr ⟨k, l⟩ : JointLoc (steaneTowers X n) α) ∉ ω.1.1) :
-    towerAnc X n ω k = 0 := by
+of the tower `k` of a family `Z` of towers, its residual error vanishes. -/
+theorem pairTowerAnc_eq_zero_of_forall_notMem {Z : Fin N → PairTower Out P}
+    {ω : JointSampleOf (towerCircs Z) α C} {k : Fin N}
+    (hk : ∀ l, (Sum.inr ⟨k, l⟩ : JointLoc (towerCircs Z) α) ∉ ω.1.1) :
+    pairTowerAnc Z ω k = 0 := by
   have hp : towerPath ω.1.1 k = ∅ :=
     eq_empty_of_forall_notMem fun l hl => hk l (mem_towerPath.1 hl)
   have hF : towerFault ω.1.1 ω.1.2.2 k = 0 := funext fun l => by simp [towerFault, hp]
-  rw [towerAnc, hF, OutCirc.residual, Frag.outFrame_zero_zero, Frag.flip_zero, add_zero,
-    map_zero, zero_add, ZModModule.add_self, map_zero]
+  rw [pairTowerAnc, hF, OutCirc.residual, Frag.outFrame_zero_zero, Frag.flip_zero,
+    add_zero, map_zero, zero_add, ZModModule.add_self, map_zero]
 
 end SingleShotCirc
 
@@ -161,7 +161,8 @@ theorem isProbDist_physAdaptLawIn
       (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ}
     (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) :
     IsProbDist (E.physAdaptLawIn decS decS₁ Γ rd fin χ X n ρ w κP) :=
-  isProbDist_mixture ⟨jointWeight_nonneg hw hκ0, sum_jointWeight hw hκ1⟩ fun _ =>
+  isProbDist_mixture
+    ⟨jointWeightRec_nonneg hw (fun Ψ _ => hκ0 Ψ), sum_jointWeightRec hw (fun Ψ _ => hκ1 Ψ)⟩ fun _ =>
     E.isProbDist_adaptLawI decS decS₁ Γ rd fin hχ
       (isDensity_outExt E.pairIn (isDensity_conjSigma _ hρ)) _
 
@@ -180,42 +181,44 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
 
 section TowerSupply
 
-variable {Out : Type} {N : ℕ} {Y : Fin N → OutCirc Out (Qb κ ι ⊕ Qb κ ι)} {n : Fin N → ℕ}
-  {M : Finset (Fin N)} {α C : Type*} [Fintype α] [DecidableEq α] [Fintype C]
+variable {Out : Type} {N : ℕ} {Z : Fin N → PairTower Out (Qb κ ι)} {M : Finset (Fin N)}
+  {α C : Type*} [Fintype α] [DecidableEq α] [Fintype C]
 
 variable (H) in
 open Classical in
 /-- **Supplied towers with failure probability at most `δ`**: the samples of the joint noise of
-the towers `Y`, under the fault-set law `w` and the adversary's kernel `κP`, on which the residual
-error of some tower `t ∈ M` is not supported in the bad region of that tower modulo the
-stabilizers of the code on both blocks (`pairCodeStab`) weigh at most `δ`. This is an assumption
-about the delivered pairs of these towers, which are not produced by any formalised circuit; it
-constrains `w` and `κP` jointly. With `δ = 0` the residual errors are so supported on every sample
-of nonzero weight. -/
-def TowerSupply (Y : Fin N → OutCirc Out (Qb κ ι ⊕ Qb κ ι)) (n : Fin N → ℕ) (M : Finset (Fin N))
-    (w : Finset (JointLoc (steaneTowers Y n) α) → ℝ)
-    (κP : Finset (JointLoc (steaneTowers Y n) α) → C × TowerChoice (steaneTowers Y n) → ℝ)
+the family `Z` of towers, under the fault-set law `w` and the adversary's kernel `κP`, which sees
+the records of the towers, on which the residual error of some tower `t ∈ M` is not supported in
+the bad region of that tower modulo the stabilizers of the code on both blocks (`pairCodeStab`)
+weigh at most `δ`. This is an assumption about the delivered pairs of these towers, which are not
+produced by any formalised circuit; it constrains `w` and `κP` jointly. With `δ = 0` the residual
+errors are so supported on every sample of nonzero weight. -/
+def TowerSupply (Z : Fin N → PairTower Out (Qb κ ι)) (M : Finset (Fin N))
+    (w : Finset (JointLoc (towerCircs Z) α) → ℝ)
+    (κP : Finset (JointLoc (towerCircs Z) α) → TowerRec (towerCircs Z) →
+      C × TowerChoice (towerCircs Z) → ℝ)
     (δ : ℝ) : Prop :=
-  ∑ ω : JointSampleOf (steaneTowers Y n) α C with
-      ¬ ∀ t ∈ M, SmallSetFlip.IsSupportedMod (pairCodeStab H) (towerAnc Y n ω t)
-        (pairRegion (towerReg Y n ω t)),
-    jointWeight w κP ω ≤ δ
+  ∑ ω : JointSampleOf (towerCircs Z) α C with
+      ¬ ∀ t ∈ M, SmallSetFlip.IsSupportedMod (pairCodeStab H) (pairTowerAnc Z ω t)
+        (pairRegion (pairTowerReg Z ω t)),
+    jointWeightRec w κP ω ≤ δ
 
 open Classical in
 /-- **Fault-free towers are supplied towers**: if the fault-set law `w` gives weight `0` to every
 fault set that contains a location of a tower `t ∈ M`, then on every sample of nonzero weight
-those towers leave no error (`towerAnc_eq_zero_of_forall_notMem`), and `TowerSupply` holds with
-`δ = 0` for every kernel `κP`. -/
-theorem TowerSupply.of_quiet {w : Finset (JointLoc (steaneTowers Y n) α) → ℝ}
-    (κP : Finset (JointLoc (steaneTowers Y n) α) → C × TowerChoice (steaneTowers Y n) → ℝ)
-    (h : ∀ Φ : Finset (JointLoc (steaneTowers Y n) α), w Φ ≠ 0 → ∀ t ∈ M, ∀ l,
-      (Sum.inr ⟨t, l⟩ : JointLoc (steaneTowers Y n) α) ∉ Φ) :
-    TowerSupply H Y n M w κP 0 := by
+those towers leave no error (`pairTowerAnc_eq_zero_of_forall_notMem`), and `TowerSupply` holds
+with `δ = 0` for every kernel `κP`. -/
+theorem TowerSupply.of_quiet {w : Finset (JointLoc (towerCircs Z) α) → ℝ}
+    (κP : Finset (JointLoc (towerCircs Z) α) → TowerRec (towerCircs Z) →
+      C × TowerChoice (towerCircs Z) → ℝ)
+    (h : ∀ Φ : Finset (JointLoc (towerCircs Z) α), w Φ ≠ 0 → ∀ t ∈ M, ∀ l,
+      (Sum.inr ⟨t, l⟩ : JointLoc (towerCircs Z) α) ∉ Φ) :
+    TowerSupply H Z M w κP 0 := by
   unfold TowerSupply
   refine (Finset.sum_eq_zero fun ω hω => ?_).le
   by_contra hω0
   refine (mem_filter.1 hω).2 fun t ht => ?_
-  rw [towerAnc_eq_zero_of_forall_notMem
+  rw [pairTowerAnc_eq_zero_of_forall_notMem
     (h _ (left_ne_zero_of_mul (left_ne_zero_of_mul hω0)) t ht)]
   exact ⟨0, zero_mem _, fun q hq => absurd (by simp) hq⟩
 
@@ -246,9 +249,9 @@ supplied pair is supported in the bad region of that tower modulo the stabilizer
 both blocks. It constrains `w` and `κP` jointly. The fault-free delivery is the case
 `MagicSupply.of_quiet`, with `δ = 0`. -/
 structure MagicSupply (M : Finset (Fin (Nt + Ni))) (w : Finset Pr.Loc → ℝ)
-    (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ) (δ : ℝ) :
-    Prop where
-  supported : TowerSupply H (fun k => (Pr.prep k).X) (fun _ => Pr.level) M
+    (κP : Finset Pr.Loc → TowerRec Pr.jointTowers →
+      (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ) (δ : ℝ) : Prop where
+  supported : TowerSupply H (fun k => Steane.steanePT (Pr.prep k).X Pr.level) M
     (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
     (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)) δ
 
@@ -258,7 +261,8 @@ set_option synthInstance.maxSize 4096 in
 set that contains a location of the tower of a supplied pair `c ∈ M`, then the supply hypothesis
 holds with `δ = 0` for every kernel `κP` (`TowerSupply.of_quiet`). -/
 theorem MagicSupply.of_quiet {M : Finset (Fin (Nt + Ni))} {w : Finset Pr.Loc → ℝ}
-    (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ)
+    (κP : Finset Pr.Loc → TowerRec Pr.jointTowers →
+      (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ)
     (h : ∀ Φ : Finset (JointLoc Pr.jointTowers Pr.Cells),
       w (Pr.protocolLocEquiv.finsetCongr Φ) ≠ 0 → ∀ c ∈ M, ∀ l,
         (Sum.inr ⟨c, l⟩ : JointLoc Pr.jointTowers Pr.Cells) ∉ Φ) :
@@ -335,18 +339,19 @@ theorem tvDist_physAdaptLawM_supplied_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, 
     (w : Finset (JointLoc (steaneTowers (fun t => (Y t).X) fun _ => Pr.level) Pr.Cells) → ℝ)
     (hw : IsLocalStochastic w (fun _ => p))
     (κP : Finset (JointLoc (steaneTowers (fun t => (Y t).X) fun _ => Pr.level) Pr.Cells) →
+      TowerRec (steaneTowers (fun t => (Y t).X) fun _ => Pr.level) →
       (Pr.Cells → Fault) × TowerChoice (steaneTowers (fun t => (Y t).X) fun _ => Pr.level) → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1)
-    (hq : TowerSupply H (fun t => (Y t).X) (fun _ => Pr.level) Mg w κP δ)
+    (hκ0 : ∀ Ψ r x, 0 ≤ κP Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κP Ψ r x = 1)
+    (hq : TowerSupply H (fun t => Steane.steanePT (Y t).X Pr.level) Mg w κP δ)
     (hnorm : ∀ ω : JointSampleOf (steaneTowers (fun t => (Y t).X) fun _ => Pr.level) Pr.Cells
         (Pr.Cells → Fault),
       ∑ o, (Pr.physSpec hs.1 d).adaptLawG ((Pr.physSpec hs.1 d).branchCtrl (ssfDecS H B)
           (ssfDecS₁ H) ((logRead H).prod (logReadZ H)) fin basb Γb) basb sel
         (fun b => outExt (Pr.physSpec hs.1 d).pairIn (conjSigma
-          (fun c => (Pr.physSpec hs.1 d).towerRes (fun t => (Y t).X) (fun _ => Pr.level) ω.1.1
-            ω.1.2.2 ω.2 (pick b c)) (ρb b)))
+          (fun c => (Pr.physSpec hs.1 d).towerRes (fun t => Steane.steanePT (Y t).X Pr.level)
+            ω.1.1 ω.1.2.2 ω.2 (pick b c)) (ρb b)))
         (fun l => (Pr.physSpec hs.1 d).faultOf ((Pr.physSpec hs.1 d).cellFault
-          (fun t => (Y t).X) (fun _ => Pr.level) ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
+          ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
     IsProbDist (fun o => ppPush (sigmaTensor (ρb (χ o))) (fun x z =>
       (fun k => (Pr.physSpec hs.1 d).pairFrameOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
           (bitPairVec x z) k,
@@ -355,8 +360,8 @@ theorem tvDist_physAdaptLawM_supplied_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, 
             TeleChain.linkXZ (M (χ o)) (bitPairVec x z) m.val.2))) o) ∧
     tvDist
       ((Pr.physSpec hs.1 d).physAdaptLawM (ssfDecS H B) (ssfDecS₁ H)
-        ((logRead H).prod (logReadZ H)) fin basb Γb sel (fun t => (Y t).X)
-        (fun _ => Pr.level) pick ρb w κP)
+        ((logRead H).prod (logReadZ H)) fin basb Γb sel
+        (fun t => Steane.steanePT (Y t).X Pr.level) pick ρb w κP)
       (fun o => ppPush (sigmaTensor (ρb (χ o))) (fun x z =>
         (fun k => (Pr.physSpec hs.1 d).pairFrameOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
             (bitPairVec x z) k,
@@ -414,9 +419,8 @@ theorem tvDist_physAdaptLawM_supplied_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, 
   intro ω hω hg b c
   have h1 := (hg b (Γb b) (hΓS b)).1 c
   rw [Fin.append_castAdd_natAdd (f := fun c => SpY (pick b c))] at h1
-  rw [towerAnc_pull (fun t => (Y t).X) (fun _ => Pr.level) (pick b),
-    towerReg_pull (fun t => (Y t).X) (fun _ => Pr.level) (pick b),
-    Phys.Spec.towerAnc_engSample, Phys.Spec.towerReg_engSample] at h1
+  rw [pairTowerAnc_pull (fun t => FTQCLean.Tower.Steane.steanePT (Y t).X Pr.level) (pick b),
+    pairTowerReg_pull (fun t => FTQCLean.Tower.Steane.steanePT (Y t).X Pr.level) (pick b)] at h1
   simp only [SpY] at h1 ⊢
   by_cases hc : pick b c ∈ Mg
   · rw [ite_eq_left hc] at h1 ⊢
@@ -473,16 +477,18 @@ theorem tvDist_physAdaptLawG_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
         (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2) ℂ)
     (hσ : ∀ b, ∀ c ∈ Mg, MTower.IsDensity (σ b c))
     (w : Finset Pr.Loc → ℝ) (hw : IsLocalStochastic w (fun _ => p))
-    (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (hq : Pr.MagicSupply Mg w κP δ)
+    (κP : Finset Pr.Loc → TowerRec Pr.jointTowers →
+      (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ)
+    (hκ0 : ∀ Ψ r x, 0 ≤ κP Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κP Ψ r x = 1)
+    (hq : Pr.MagicSupply Mg w κP δ)
     (hnorm : ∀ ω : JointSampleOf Pr.jointTowers Pr.Cells (Pr.Cells → Fault),
       ∑ o, (Pr.physSpec hs.1 d).adaptLawG ((Pr.physSpec hs.1 d).branchCtrl (ssfDecS H B)
           (ssfDecS₁ H) ((logRead H).prod (logReadZ H)) fin basb Γb) basb sel
         (fun b => outExt (Pr.physSpec hs.1 d).pairIn (conjSigma
-          ((Pr.physSpec hs.1 d).towerRes (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω.1.1
-            ω.1.2.2 ω.2) (Pr.suppliedRho Mg (σ b))))
+          ((Pr.physSpec hs.1 d).towerRes (fun k => Steane.steanePT (Pr.prep k).X Pr.level)
+            ω.1.1 ω.1.2.2 ω.2) (Pr.suppliedRho Mg (σ b))))
         (fun l => (Pr.physSpec hs.1 d).faultOf ((Pr.physSpec hs.1 d).cellFault
-          (fun k => (Pr.prep k).X) (fun _ => Pr.level) ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
+          ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
     IsProbDist (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg (σ (χ o)))) (fun x z =>
       (fun k => (Pr.physSpec hs.1 d).pairFrameOut (Γb (χ o)) ((logRead H).prod (logReadZ H))
           (bitPairVec x z) k,
@@ -491,8 +497,8 @@ theorem tvDist_physAdaptLawG_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
             TeleChain.linkXZ (M (χ o)) (bitPairVec x z) m.val.2))) o) ∧
     tvDist
       ((Pr.physSpec hs.1 d).physAdaptLawG (ssfDecS H B) (ssfDecS₁ H)
-        ((logRead H).prod (logReadZ H)) fin basb Γb sel (fun k => (Pr.prep k).X)
-        (fun _ => Pr.level) (fun b => Pr.suppliedRho Mg (σ b))
+        ((logRead H).prod (logReadZ H)) fin basb Γb sel
+        (fun k => Steane.steanePT (Pr.prep k).X Pr.level) (fun b => Pr.suppliedRho Mg (σ b))
         (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
         (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ)))
       (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg (σ (χ o)))) (fun x z =>
@@ -507,7 +513,8 @@ theorem tvDist_physAdaptLawG_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ 
     (fun _ => Function.Embedding.refl _) (fun _ _ => rfl) Mg (fun b => Pr.suppliedRho Mg (σ b))
     (fun b c hc => ⟨σ b c, hσ b c hc, ite_eq_left hc⟩)
     (fun _ _ hc => ite_eq_right hc) _
-    (Pr.isLocalStochastic_protocolLoc hw) _ (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _) hq.supported
+    (Pr.isLocalStochastic_protocolLoc hw) _ (fun Ψ r x => hκ0 _ r x) (fun Ψ r => hκ1 _ r)
+    hq.supported
     hnorm
 
 -- The location spaces are nested sums of products of `Fin` types.
@@ -556,7 +563,8 @@ theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀
     (hσ : ∀ c ∈ Mg, MTower.IsDensity (σ c))
     (w : Finset Pr.Loc → ℝ) (hw : IsLocalStochastic w (fun _ => p))
     (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (hq : Pr.MagicSupply Mg w κP δ) :
+    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1)
+    (hq : Pr.MagicSupply Mg w (fun Φ _ => κP Φ) δ) :
     IsProbDist (fun o => ppPush (sigmaTensor (Pr.suppliedRho Mg σ)) (fun x z =>
       fun m : fin => LogicalCSS.selPair (χ o m.val.2)
         ((Pr.physSpec hs.1 d).pairLogicalOut Pr.frame ((logRead H).prod (logReadZ H))
@@ -578,7 +586,8 @@ theorem tvDist_physAdaptLawIn_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀
       (fun _ => Pr.frame) (fun _ => Pr.frame_mem) (fun _ => Pr.frame_check) (fun _ => M)
       (fun _ => hM) (χ := fun o => χ o.2)
       ((Pr.physSpec hs.1 d).isRuleFix_adaptFinal (ssfDecS H B) (ssfDecS₁ H) Pr.frame
-        ((logRead H).prod (logReadZ H)) fin hχ) Mg (fun _ => σ) (fun _ => hσ) w hw κP hκ0 hκ1 hq
+        ((logRead H).prod (logReadZ H)) fin hχ) Mg (fun _ => σ) (fun _ => hσ) w hw
+        (fun Φ _ => κP Φ) (fun Ψ _ => hκ0 Ψ) (fun Ψ _ => hκ1 Ψ) hq
       fun _ => (Pr.physSpec hs.1 d).sum_adaptLawG_adaptFinal (ssfDecS H B) (ssfDecS₁ H) Pr.frame
         _ fin hχ (isDensity_outExt _ (isDensity_conjSigma _ (Pr.isDensity_suppliedRho hσ))) _)
 

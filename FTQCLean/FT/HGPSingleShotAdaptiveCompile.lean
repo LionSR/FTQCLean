@@ -221,12 +221,12 @@ within the tower budget, the protocol `cliffCircuitProtocol` with the structural
 there, satisfy in addition: at every rate `p ≤ pT`, for every choice `d` of the data of the physical
 circuit, every fault-set law `w` local stochastic of rate `p`, every set `Mg` of initial pairs,
 every family `σ` of density matrices of the logical qubits of the two blocks of the pairs `j ∈ Mg`,
-every adversary's kernel `κP` and every `δ` under the supply hypothesis
-`MagicSupply (Mg.map (Fin.natAddEmb _)) w κP δ` (outside an event of weight at most `δ`, the tower
-of every pair of `Mg` leaves an error supported, up to the stabilizers of the code on both blocks,
-in its bad region), and every rule `χ` of the bases of the data blocks on their logical
-outcomes, causal for some ranks `rk` (`CausalBlocks`): the law of the controller's read-outs of
-the data blocks at the end, read by `CliffCompile.readFin`, under the intermediate law
+every adversary's kernel `κP` of the fault set and every `δ` under the supply hypothesis
+`MagicSupply (Mg.map (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ` (outside an event of weight at
+most `δ`, the tower of every pair of `Mg` leaves an error supported, up to the stabilizers of the
+code on both blocks, in its bad region), and every rule `χ` of the bases of the data blocks on
+their logical outcomes, causal for some ranks `rk` (`CausalBlocks`): the law of the controller's
+read-outs of the data blocks at the end, read by `CliffCompile.readFin`, under the intermediate law
 `physAdaptLawIn` on the delivered states `suppliedRho (Mg.map (Fin.natAddEmb _)) (Fin.append 0 σ)`
 (the encoding of `σ j` at the initial pair `j ∈ Mg`) with the final bases chosen by the physical
 rule `CliffCompile.adaptRule χ d.finalBasis`, is within `ε + δ` in total variation of the adaptive
@@ -282,7 +282,7 @@ theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply
                 hB inp Cl).jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
             (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-              Cl).MagicSupply (Mg.map (Fin.natAddEmb _)) w κP δ →
+              Cl).MagicSupply (Mg.map (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ →
           ∀ (χ : (Fin (2 * Np) → (cssLogPiv (hgpEngineCode (F.H m)) → F2) ×
               (cssLogPiv (hgpEngineCode (F.H m)) → F2)) → Fin (2 * Np) → Bool)
             (rk : Fin (2 * Np) → ℕ), CausalBlocks χ rk →
@@ -380,7 +380,8 @@ need not be stabilizer states supplied at some initial pairs, as magic states ar
 The case of `exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply` for the constant rule: data
 block `i` read in the final basis of its block. With the same constants, every protocol within the
 tower budget satisfies, at every rate `p ≤ pT`, for every `d`, `w`, `Mg`, `σ`, `κP` and `δ` as
-there, under `MagicSupply (Mg.map (Fin.natAddEmb _)) w κP δ`: the law of the controller's
+there, under `MagicSupply (Mg.map (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ`:
+the law of the controller's
 read-outs of the data blocks at the end, read by `CliffCompile.readFin`, under the intermediate
 law `physLawIn` on the delivered states `suppliedRho (Mg.map (Fin.natAddEmb _)) (Fin.append 0 σ)`
 is within `ε + δ` in total variation of the Born law `cliffLawOn` of `Cl` on the tensor product of
@@ -435,7 +436,7 @@ theorem exists_protocol_of_cliffordCircuit_of_magicSupply (F : SingleShotCSSFami
                 hB inp Cl).jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
             (F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
-              Cl).MagicSupply (Mg.map (Fin.natAddEmb _)) w κP δ →
+              Cl).MagicSupply (Mg.map (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ →
             tvDist
               (pushforward (CliffCompile.readFin hB (F.cliffCircuitProtocol s hs
                   (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Cl).rounds)

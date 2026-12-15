@@ -83,15 +83,14 @@ namespace SingleShotBlocks.Phys.Spec
 
 variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q] [Fintype CX]
   [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] (E : Spec B T Nt Ni Q CX CZ)
-  {Ot : Type} {N : ℕ} (X : Fin N → OutCirc Ot (Q ⊕ Q)) (n : Fin N → ℕ)
+  {Ot : Type} {N : ℕ} {Y : Fin N → Circ Ot}
 
 /-- **The induced engine sample of a sample read on a subfamily of the towers** is the induced
 engine sample read on that subfamily: the engine's choice reads only the faulty counted locations
 and the cell faults, which reading on a subfamily keeps. -/
 theorem engSample_pull {M : ℕ} (π : Fin M ↪ Fin N)
-    (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault)) :
-    (E.engSample X n ω).pull π =
-      E.engSample (fun c => X (π c)) (fun c => n (π c)) (ω.pull π) := by
+    (ω : JointSampleOf Y E.Cells (E.Cells → Fault)) :
+    (E.engSample ω).pull π = E.engSample (ω.pull π) := by
   rw [engSample_eq, engSample_eq]
   unfold engChoice
   rw [toLeft_pull]
@@ -111,8 +110,9 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
 set_option synthInstance.maxSize 4096 in
 /-- **The intermediate law with adaptively chosen branches fed by a menu of towers** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1 and §6, l.441): the mixture, over the samples `ω` of the joint
-noise of the menu `Y` of towers with law `jointWeight w κP`, of the law with adaptively chosen
-branches (`Spec.adaptLawG`) of the engine with the pairs as inputs, in which branch `b` has the
+noise of the menu `Z` of towers with law `jointWeightRec w κP`, the adversary's kernel `κP` seeing
+the fault path and the ideal records of the towers, of the law with adaptively chosen branches
+(`Spec.adaptLawG`) of the engine with the pairs as inputs, in which branch `b` has the
 controller `Spec.branchCtrl` of the final bases `basb b` and the frame maps `Γb b`, and the branch
 `sel r` is chosen on every record `r`. The input of branch `b` is the tensor product of its pair
 states `ρb b c`, each conjugated by the residual error at the ideal records of `ω` of the menu
@@ -124,18 +124,17 @@ noncomputable def physAdaptLawM
     [Module F2 O] [DecidableEq O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
     (fin : Finset (Fin (T + 1) × Fin B)) {β : Type} (basb : β → Fin B → Bool)
     (Γb : β → Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2) (sel : (E.Lab → Bool) → β)
-    {Ot : Type} {N : ℕ} (Y : Fin N → OutCirc Ot (Qb κ ι ⊕ Qb κ ι)) (n : Fin N → ℕ)
-    (pick : β → Fin (Nt + Ni) ↪ Fin N)
+    {Ot : Type} {N : ℕ} (Z : Fin N → PairTower Ot (Qb κ ι)) (pick : β → Fin (Nt + Ni) ↪ Fin N)
     (ρb : β → Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
-    (w : Finset (JointLoc (steaneTowers Y n) E.Cells) → ℝ)
-    (κP : Finset (JointLoc (steaneTowers Y n) E.Cells) →
-      (E.Cells → Fault) × TowerChoice (steaneTowers Y n) → ℝ)
+    (w : Finset (JointLoc (towerCircs Z) E.Cells) → ℝ)
+    (κP : Finset (JointLoc (towerCircs Z) E.Cells) → TowerRec (towerCircs Z) →
+      (E.Cells → Fault) × TowerChoice (towerCircs Z) → ℝ)
     (o : (Fin Nt → O) × (fin → O)) : ℝ :=
-  ∑ ω : JointSampleOf (steaneTowers Y n) E.Cells (E.Cells → Fault),
-    jointWeight w κP ω * E.adaptLawG (E.branchCtrl decS decS₁ rd fin basb Γb) basb sel
+  ∑ ω : JointSampleOf (towerCircs Z) E.Cells (E.Cells → Fault),
+    jointWeightRec w κP ω * E.adaptLawG (E.branchCtrl decS decS₁ rd fin basb Γb) basb sel
       (fun b => outExt E.pairIn
-        (conjSigma (fun c => E.towerRes Y n ω.1.1 ω.1.2.2 ω.2 (pick b c)) (ρb b)))
-      (fun l => E.faultOf (E.cellFault Y n ω.1.1 ω.1.2.1) 0 l.val) o
+        (conjSigma (fun c => E.towerRes Z ω.1.1 ω.1.2.2 ω.2 (pick b c)) (ρb b)))
+      (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -148,21 +147,20 @@ theorem isProbDist_physAdaptLawM
     [Module F2 O] [DecidableEq O] [Fintype O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
     (fin : Finset (Fin (T + 1) × Fin B)) {β : Type} (basb : β → Fin B → Bool)
     (Γb : β → Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2) (sel : (E.Lab → Bool) → β)
-    {Ot : Type} {N : ℕ} (Y : Fin N → OutCirc Ot (Qb κ ι ⊕ Qb κ ι)) (n : Fin N → ℕ)
-    (pick : β → Fin (Nt + Ni) ↪ Fin N)
+    {Ot : Type} {N : ℕ} (Z : Fin N → PairTower Ot (Qb κ ι)) (pick : β → Fin (Nt + Ni) ↪ Fin N)
     {ρb : β → Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ}
     (hρ : ∀ b c, MTower.IsDensity (ρb b c)) {p : ℝ}
-    {w : Finset (JointLoc (steaneTowers Y n) E.Cells) → ℝ} (hw : IsLocalStochastic w fun _ => p)
-    {κP : Finset (JointLoc (steaneTowers Y n) E.Cells) →
-      (E.Cells → Fault) × TowerChoice (steaneTowers Y n) → ℝ}
-    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1)
-    (hnorm : ∀ ω : JointSampleOf (steaneTowers Y n) E.Cells (E.Cells → Fault),
+    {w : Finset (JointLoc (towerCircs Z) E.Cells) → ℝ} (hw : IsLocalStochastic w fun _ => p)
+    {κP : Finset (JointLoc (towerCircs Z) E.Cells) → TowerRec (towerCircs Z) →
+      (E.Cells → Fault) × TowerChoice (towerCircs Z) → ℝ}
+    (hκ0 : ∀ Ψ r x, 0 ≤ κP Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κP Ψ r x = 1)
+    (hnorm : ∀ ω : JointSampleOf (towerCircs Z) E.Cells (E.Cells → Fault),
       ∑ o, E.adaptLawG (E.branchCtrl decS decS₁ rd fin basb Γb) basb sel
         (fun b => outExt E.pairIn
-          (conjSigma (fun c => E.towerRes Y n ω.1.1 ω.1.2.2 ω.2 (pick b c)) (ρb b)))
-        (fun l => E.faultOf (E.cellFault Y n ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
-    IsProbDist (E.physAdaptLawM decS decS₁ rd fin basb Γb sel Y n pick ρb w κP) :=
-  isProbDist_mixture ⟨jointWeight_nonneg hw hκ0, sum_jointWeight hw hκ1⟩ fun ω =>
+          (conjSigma (fun c => E.towerRes Z ω.1.1 ω.1.2.2 ω.2 (pick b c)) (ρb b)))
+        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
+    IsProbDist (E.physAdaptLawM decS decS₁ rd fin basb Γb sel Z pick ρb w κP) :=
+  isProbDist_mixture ⟨jointWeightRec_nonneg hw hκ0, sum_jointWeightRec hw hκ1⟩ fun ω =>
     ⟨E.adaptLawG_nonneg _ basb sel
       (fun b => (isDensity_outExt E.pairIn (isDensity_conjSigma _ (hρ b))).psd) _, hnorm ω⟩
 
@@ -209,10 +207,11 @@ theorem adaptLawG_menu_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
       hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
     (ω : JointSampleOf (steaneTowers Y n) E.Cells (E.Cells → Fault))
     (hgood : ∀ b, TeleInitGoodAll H E.chain E.init_le fin (stagger E.slot E.τX)
-      (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE (fun c => Y (pick b c))
-      (fun c => n (pick b c)) (fun k => SpY (pick b (Fin.castAdd Ni k)))
+      (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
+      (fun c => steanePT (Y (pick b c)) (n (pick b c)))
+      (fun k => SpY (pick b (Fin.castAdd Ni k)))
       (fun j => SpY (pick b (Fin.natAdd Nt j))) E.init₁ E.init₂
-      ((E.engSample Y n ω).pull (pick b)))
+      ((E.engSample ω).pull (pick b)))
     (ρb : β → Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
     (hfix : ∀ b c, pairSymp.symm (towerAnc Y n ω (pick b c) + supportedRep (SpY (pick b c))
       (towerAnc Y n ω (pick b c)) (pairRegion (towerReg Y n ω (pick b c)))) ∈
@@ -222,8 +221,9 @@ theorem adaptLawG_menu_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
     E.adaptLawG (E.branchCtrl decS decS₁ (rdx.prod rdz) fin basb Γb) basb sel
         (fun b => outExt E.pairIn
-          (conjSigma (fun c => E.towerRes Y n ω.1.1 ω.1.2.2 ω.2 (pick b c)) (ρb b)))
-        (fun l => E.faultOf (E.cellFault Y n ω.1.1 ω.1.2.1) 0 l.val) =
+          (conjSigma (fun c => E.towerRes (fun c => steanePT (Y c) (n c)) ω.1.1 ω.1.2.2 ω.2
+            (pick b c)) (ρb b)))
+        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) =
       fun o => ppPush (sigmaTensor (ρb (χ o))) (fun x z =>
         (fun k => E.pairFrameOut (Γb (χ o)) (rdx.prod rdz) (bitPairVec x z) k,
           fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
@@ -233,22 +233,28 @@ theorem adaptLawG_menu_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
   have hSp : Fin.append (fun k => SpY (pick (χ o) (Fin.castAdd Ni k)))
       (fun j => SpY (pick (χ o) (Fin.natAdd Nt j))) = fun c => SpY (pick (χ o) c) :=
     Fin.append_castAdd_natAdd (f := fun c => SpY (pick (χ o) c))
-  have hres : E.towerRes (fun c => Y (pick (χ o) c)) (fun c => n (pick (χ o) c))
+  have hres : E.towerRes (fun c => steanePT (Y (pick (χ o) c)) (n (pick (χ o) c)))
       (ω.pull (pick (χ o))).1.1 (ω.pull (pick (χ o))).1.2.2 (ω.pull (pick (χ o))).2 =
-        fun c => E.towerRes Y n ω.1.1 ω.1.2.2 ω.2 (pick (χ o) c) :=
-    funext fun c => E.towerRes_pull Y n (pick (χ o)) ω c
+        fun c => E.towerRes (fun c => steanePT (Y c) (n c)) ω.1.1 ω.1.2.2 ω.2 (pick (χ o) c) :=
+    funext fun c => E.towerRes_pull (fun c => steanePT (Y c) (n c)) (pick (χ o)) ω c
   have hgood' := hgood (χ o)
-  rw [E.engSample_pull Y n (pick (χ o)) ω] at hgood'
+  rw [E.engSample_pull (pick (χ o)) ω] at hgood'
   have key := congrFun (E.adaptLawG_eq_ppPush_of_good hHX hHZ hd hL hc decS decS₁ basb Γb hΓS
     hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL hχ (fun c => Y (pick (χ o) c))
     (fun c => n (pick (χ o) c)) _ _ (fun c => by rw [hSp]; exact hSpY _) (ω.pull (pick (χ o)))
     (fun b => hgood' (Γb b) (hΓS b)) (fun _ => ρb (χ o))
     (fun _ c => by
-      simp only [hSp, towerAnc_pull, towerReg_pull]
+      simp only [hSp]
+      rw [show towerAnc (fun c => Y (pick (χ o) c)) (fun c => n (pick (χ o) c))
+          (ω.pull (pick (χ o))) c = towerAnc Y n ω (pick (χ o) c) from
+          pairTowerAnc_pull (fun c => steanePT (Y c) (n c)) (pick (χ o)) ω c,
+        show towerReg (fun c => Y (pick (χ o) c)) (fun c => n (pick (χ o) c))
+          (ω.pull (pick (χ o))) c = towerReg Y n ω (pick (χ o) c) from
+          pairTowerReg_pull (fun c => steanePT (Y c) (n c)) (pick (χ o)) ω c]
       exact hfix (χ o) c)
     fun _ => hsupp (χ o)) o
   refine Eq.trans ?_ key
-  rw [E.adaptLawG_eq hχ, E.adaptLawG_eq hχ, hres, E.cellFault_pull Y n (pick (χ o)) ω]
+  rw [E.adaptLawG_eq hχ, E.adaptLawG_eq hχ, hres, E.cellFault_pull (pick (χ o)) ω]
   rfl
 
 -- The location spaces are nested sums of products of `Fin` types.
@@ -324,35 +330,37 @@ theorem tvDist_physAdaptLawM_le {s K' Vd ℓ N : ℕ} {p ε δ : ℝ}
     (w : Finset (JointLoc (steaneTowers Y fun _ => ℓ) E.Cells) → ℝ)
     (hw : IsLocalStochastic w fun _ => p)
     (κP : Finset (JointLoc (steaneTowers Y fun _ => ℓ) E.Cells) →
+      TowerRec (steaneTowers Y fun _ => ℓ) →
       (E.Cells → Fault) × TowerChoice (steaneTowers Y fun _ => ℓ) → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (Mg : Finset (Fin N))
+    (hκ0 : ∀ Ψ r x, 0 ≤ κP Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κP Ψ r x = 1) (Mg : Finset (Fin N))
     (h0 : ∀ t ∉ Mg, ∀ v : Symp (Y t).circ.Q F2, Symp.x v = 0 →
       pairSymp (Symp.comap (Y t).out ((Y t).circ.frag.outFrame v 0)) ∈ SpY t)
     (hδ : ∑ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells (E.Cells → Fault) with
         ¬ ∀ t ∈ Mg, SmallSetFlip.IsSupportedMod (SpY t) (towerAnc Y (fun _ => ℓ) ω t)
           (pairRegion (towerReg Y (fun _ => ℓ) ω t)),
-      jointWeight w κP ω ≤ δ)
+      jointWeightRec w κP ω ≤ δ)
     (hfix : ∀ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells (E.Cells → Fault),
-      jointWeight w κP ω ≠ 0 → (∀ b, TeleInitGoodAll H E.chain E.init_le fin
+      jointWeightRec w κP ω ≠ 0 → (∀ b, TeleInitGoodAll H E.chain E.init_le fin
         (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
-        (fun c => Y (pick b c)) (fun _ => ℓ) (fun k => SpY (pick b (Fin.castAdd Ni k)))
+        (fun c => steanePT (Y (pick b c)) ℓ)
+        (fun k => SpY (pick b (Fin.castAdd Ni k)))
         (fun j => SpY (pick b (Fin.natAdd Nt j))) E.init₁ E.init₂
-        ((E.engSample Y _ ω).pull (pick b))) →
+        ((E.engSample ω).pull (pick b))) →
       ∀ b c, pairSymp.symm (towerAnc Y (fun _ => ℓ) ω (pick b c) +
         supportedRep (SpY (pick b c)) (towerAnc Y (fun _ => ℓ) ω (pick b c))
           (pairRegion (towerReg Y (fun _ => ℓ) ω (pick b c)))) ∈ stateStab (ρb b c))
     (hnorm : ∀ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells (E.Cells → Fault),
       ∑ o, E.adaptLawG (E.branchCtrl decS decS₁ (rdx.prod rdz) fin basb Γb) basb sel
         (fun b => outExt E.pairIn (conjSigma
-          (fun c => E.towerRes Y (fun _ => ℓ) ω.1.1 ω.1.2.2 ω.2 (pick b c)) (ρb b)))
-        (fun l => E.faultOf (E.cellFault Y (fun _ => ℓ) ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
+          (fun c => E.towerRes (fun c => steanePT (Y c) ℓ) ω.1.1 ω.1.2.2 ω.2 (pick b c)) (ρb b)))
+        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
     IsProbDist (fun o => ppPush (sigmaTensor (ρb (χ o))) (fun x z =>
         (fun k => E.pairFrameOut (Γb (χ o)) (rdx.prod rdz) (bitPairVec x z) k,
           fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
             (E.pairLogicalOut (Γb (χ o)) (rdx.prod rdz) lk (M (χ o)) (bitPairVec x z) m.val.2)))
         o) ∧
-      tvDist (E.physAdaptLawM decS decS₁ (rdx.prod rdz) fin basb Γb sel Y (fun _ => ℓ) pick ρb w
-          κP)
+      tvDist (E.physAdaptLawM decS decS₁ (rdx.prod rdz) fin basb Γb sel
+          (fun t => steanePT (Y t) ℓ) pick ρb w κP)
         (fun o => ppPush (sigmaTensor (ρb (χ o))) (fun x z =>
           (fun k => E.pairFrameOut (Γb (χ o)) (rdx.prod rdz) (bitPairVec x z) k,
             fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
@@ -361,14 +369,14 @@ theorem tvDist_physAdaptLawM_le {s K' Vd ℓ N : ℕ} {p ε δ : ℝ}
   have bound := h.teleChain_menu E.chain E.init_le fin (stagger E.slot E.τX)
     (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ
     (fun t => Steane.steanePT (Y t) ℓ) SpY hSpY E.init₁ E.init₂ E.init_ne slot hslot pick hpick w
-    hw (fun Ψ _ => E.engKernel Y _ κP Ψ) (fun Ψ _ => E.engKernel_nonneg _ _ hκ0 Ψ)
-    (fun Ψ _ => E.sum_engKernel _ _ hκ0 hκ1 Ψ) Mg (fun t => Steane.steaneUnenc.fail 1 (Y t) ℓ)
+    hw (E.engKernel κP) (E.engKernel_nonneg hκ0) (E.sum_engKernel hκ0 hκ1) Mg
+    (fun t => Steane.steaneUnenc.fail 1 (Y t) ℓ)
     fun t => quality_steanePT (hY t) ℓ fun v hv => by
       split_ifs with ht
       · exact Submodule.mem_top
       · exact h0 t ht v hv
-  rw [← E.sum_jointWeight_filter_engSample Y _ w κP] at bound
-  simp only [towerAnc_engSample, towerReg_engSample] at bound
+  rw [← E.sum_jointWeightRec_filter_engSample w κP] at bound
+  simp only [pairTowerAnc_engSample, pairTowerReg_engSample] at bound
   have hz : ∀ {α : Type} [Fintype α] (f : α → ℝ) (g : α → Prop)
       [DecidablePred fun a => ¬(f a ≠ 0 ∧ g a)] [DecidablePred fun a => ¬g a],
       ∑ a with ¬(f a ≠ 0 ∧ g a), f a = ∑ a with ¬g a, f a := fun f g _ _ => by
@@ -383,27 +391,28 @@ theorem tvDist_physAdaptLawM_le {s K' Vd ℓ N : ℕ} {p ε δ : ℝ}
       refine Finset.sum_le_sum fun a _ => ?_
       have := hf a
       split_ifs <;> first | linarith | (exfalso; tauto)
-  refine tvDist_mixture_le_of_exists_good ⟨jointWeight_nonneg hw hκ0, sum_jointWeight hw hκ1⟩
+  refine tvDist_mixture_le_of_exists_good ⟨jointWeightRec_nonneg hw hκ0, sum_jointWeightRec hw hκ1⟩
     (fun ω => ⟨E.adaptLawG_nonneg _ basb sel
       (fun b => (isDensity_outExt E.pairIn (isDensity_conjSigma _ (hρ b))).psd) _, hnorm ω⟩)
-    (fun ω => jointWeight w κP ω ≠ 0 ∧ ∀ b, TeleInitGoodAll H E.chain E.init_le fin
+    (fun ω => jointWeightRec w κP ω ≠ 0 ∧ ∀ b, TeleInitGoodAll H E.chain E.init_le fin
       (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
-      (fun c => Y (pick b c)) (fun _ => ℓ) (fun k => SpY (pick b (Fin.castAdd Ni k)))
+      (fun c => steanePT (Y (pick b c)) ℓ)
+      (fun k => SpY (pick b (Fin.castAdd Ni k)))
       (fun j => SpY (pick b (Fin.natAdd Nt j))) E.init₁ E.init₂
-      ((E.engSample Y _ ω).pull (pick b)))
+      ((E.engSample ω).pull (pick b)))
     (fun ω hg => E.adaptLawG_menu_eq_ppPush_of_good hHX hHZ hd hL hc decS decS₁ basb Γb hΓS
       hΓ0 rdx rdz hrd hrdX hrdZ lk hlk M hM fin hfinL hχ Y _ pick SpY hSpY ω hg.2 ρb
       (hfix ω hg.1 hg.2) hsupp)
-    ((hz _ _).le.trans ((hsplit _ _ _ (jointWeight_nonneg hw hκ0)).trans
+    ((hz _ _).le.trans ((hsplit _ _ _ (jointWeightRec_nonneg hw hκ0)).trans
       (add_le_add bound hδ))) hε
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **The intermediate law on the pair states of adaptively chosen branches** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1 and §6, l.441): the intermediate law `Spec.physAdaptLawM` whose
-menu is the family `X` of the towers of the pair slots, the pair of slot `c` prepared by tower `c`
+menu is the family `Z` of the towers of the pair slots, the pair of slot `c` prepared by tower `c`
 in every branch. It is the mixture, over the samples `ω` of the joint noise of law
-`jointWeight w κP`, of the law with adaptively chosen branches (`Spec.adaptLawG`) in which the
+`jointWeightRec w κP`, of the law with adaptively chosen branches (`Spec.adaptLawG`) in which the
 input of branch `b` is the tensor product of its pair states `ρb b c`, each conjugated by the
 residual error of its tower at the ideal records of `ω`. -/
 noncomputable def physAdaptLawG
@@ -412,13 +421,13 @@ noncomputable def physAdaptLawG
     [Module F2 O] [DecidableEq O] (rd : Symp (Qb κ ι) F2 →ₗ[F2] O)
     (fin : Finset (Fin (T + 1) × Fin B)) {β : Type} (basb : β → Fin B → Bool)
     (Γb : β → Fin Nt → Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2) (sel : (E.Lab → Bool) → β)
-    {Ot : Type} (X : Fin (Nt + Ni) → OutCirc Ot (Qb κ ι ⊕ Qb κ ι)) (n : Fin (Nt + Ni) → ℕ)
+    {Ot : Type} (Z : Fin (Nt + Ni) → PairTower Ot (Qb κ ι))
     (ρb : β → Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
-    (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
-    (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
-      (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ)
+    (w : Finset (JointLoc (towerCircs Z) E.Cells) → ℝ)
+    (κP : Finset (JointLoc (towerCircs Z) E.Cells) → TowerRec (towerCircs Z) →
+      (E.Cells → Fault) × TowerChoice (towerCircs Z) → ℝ)
     (o : (Fin Nt → O) × (fin → O)) : ℝ :=
-  E.physAdaptLawM decS decS₁ rd fin basb Γb sel X n (fun _ => Function.Embedding.refl _) ρb w κP o
+  E.physAdaptLawM decS decS₁ rd fin basb Γb sel Z (fun _ => Function.Embedding.refl _) ρb w κP o
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -438,7 +447,8 @@ theorem physAdaptLawIn_eq_pushforward
       (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ) :
     E.physAdaptLawIn decS decS₁ Γ rd fin χ X n ρ w κP =
       pushforward Prod.snd (E.physAdaptLawG decS decS₁ rd fin id (fun _ => Γ)
-        (E.adaptFinal decS decS₁ Γ rd fin χ) X n (fun _ => ρ) w κP) := by
+        (E.adaptFinal decS decS₁ Γ rd fin χ) (fun c => steanePT (X c) (n c)) (fun _ => ρ) w
+        fun Ψ _ => κP Ψ) := by
   funext o
   rw [pushforward_snd_apply]
   unfold physAdaptLawIn physAdaptLawG physAdaptLawM
@@ -514,8 +524,9 @@ theorem tvDist_physAdaptLawG_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (w : Finset (JointLoc (steaneTowers X fun _ => ℓ) E.Cells) → ℝ)
     (hw : IsLocalStochastic w fun _ => p)
     (κP : Finset (JointLoc (steaneTowers X fun _ => ℓ) E.Cells) →
+      TowerRec (steaneTowers X fun _ => ℓ) →
       (E.Cells → Fault) × TowerChoice (steaneTowers X fun _ => ℓ) → ℝ)
-    (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1)
+    (hκ0 : ∀ Ψ r x, 0 ≤ κP Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κP Ψ r x = 1)
     (h0 : ∀ k, ∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
       pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
         ((X (Fin.castAdd Ni k)).circ.frag.outFrame v 0)) ∈ Sp k)
@@ -523,23 +534,24 @@ theorem tvDist_physAdaptLawG_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
       pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
         ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j)
     (hfix : ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
-      jointWeight w κP ω ≠ 0 → TeleInitGoodAll H E.chain E.init_le fin (stagger E.slot E.τX)
+      jointWeightRec w κP ω ≠ 0 → TeleInitGoodAll H E.chain E.init_le fin (stagger E.slot E.τX)
         (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
           (fun c => Steane.steanePT (X c) ℓ) Sp Sp0 E.init₁ E.init₂
-        (E.engSample X _ ω) → ∀ b c, pairSymp.symm (towerAnc X (fun _ => ℓ) ω c +
+        (E.engSample ω) → ∀ b c, pairSymp.symm (towerAnc X (fun _ => ℓ) ω c +
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X (fun _ => ℓ) ω c)
             (pairRegion (towerReg X (fun _ => ℓ) ω c))) ∈ stateStab (ρb b c))
     (hnorm : ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
       ∑ o, E.adaptLawG (E.branchCtrl decS decS₁ (rdx.prod rdz) fin basb Γb) basb sel
         (fun b => outExt E.pairIn
-          (conjSigma (E.towerRes X (fun _ => ℓ) ω.1.1 ω.1.2.2 ω.2) (ρb b)))
-        (fun l => E.faultOf (E.cellFault X (fun _ => ℓ) ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
+          (conjSigma (E.towerRes (fun c => steanePT (X c) ℓ) ω.1.1 ω.1.2.2 ω.2) (ρb b)))
+        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o = 1) :
     IsProbDist (fun o => ppPush (sigmaTensor (ρb (χ o))) (fun x z =>
         (fun k => E.pairFrameOut (Γb (χ o)) (rdx.prod rdz) (bitPairVec x z) k,
           fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
             (E.pairLogicalOut (Γb (χ o)) (rdx.prod rdz) lk (M (χ o)) (bitPairVec x z) m.val.2)))
         o) ∧
-      tvDist (E.physAdaptLawG decS decS₁ (rdx.prod rdz) fin basb Γb sel X (fun _ => ℓ) ρb w κP)
+      tvDist (E.physAdaptLawG decS decS₁ (rdx.prod rdz) fin basb Γb sel
+          (fun c => steanePT (X c) ℓ) ρb w κP)
         (fun o => ppPush (sigmaTensor (ρb (χ o))) (fun x z =>
           (fun k => E.pairFrameOut (Γb (χ o)) (rdx.prod rdz) (bitPairVec x z) k,
             fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
@@ -598,7 +610,8 @@ theorem tvDist_physAdaptLawIn_le_of_physAdaptLawG
           fun m : fin => LogicalCSS.selPair (χ o.2 m.val.2)
             (E.pairLogicalOut Γ rd lk M (bitPairVec x z) m.val.2))) o) ∧
       tvDist (E.physAdaptLawG decS decS₁ rd fin id (fun _ => Γ)
-          (E.adaptFinal decS decS₁ Γ rd fin χ) X n (fun _ => ρ) w κP)
+          (E.adaptFinal decS decS₁ Γ rd fin χ) (fun c => steanePT (X c) (n c)) (fun _ => ρ) w
+          fun Ψ _ => κP Ψ)
         (fun o => ppPush (sigmaTensor ρ) (fun x z =>
           (fun k => E.pairFrameOut Γ rd (bitPairVec x z) k,
             fun m : fin => LogicalCSS.selPair (χ o.2 m.val.2)
@@ -705,10 +718,11 @@ theorem tvDist_physAdaptLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
       pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
         ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j)
     (hfix : ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
-      jointWeight w κP ω ≠ 0 → TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
+      jointWeightRec w (fun Ψ _ => κP Ψ) ω ≠ 0 →
+        TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
         (stagger E.slot E.τZ) decS decS₁ Γ E.effXE E.effZE
           (fun c => Steane.steanePT (X c) ℓ) Sp Sp0 E.init₁ E.init₂
-        (E.engSample X _ ω) → ∀ c, pairSymp.symm (towerAnc X (fun _ => ℓ) ω c +
+        (E.engSample ω) → ∀ c, pairSymp.symm (towerAnc X (fun _ => ℓ) ω c +
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X (fun _ => ℓ) ω c)
             (pairRegion (towerReg X (fun _ => ℓ) ω c))) ∈ stateStab (ρ c)) :
     IsProbDist (fun o => ppPush (sigmaTensor ρ) (fun x z => fun m : fin =>
@@ -723,7 +737,8 @@ theorem tvDist_physAdaptLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
       hKZ id (fun _ => Γ) (fun _ => hΓS) (fun _ => hΓ0) rdx rdz hrd hrdX hrdZ lk hlk
       (fun _ => M) (fun _ => hM) fin hfinL (χ := fun o => χ o.2)
       (E.isRuleFix_adaptFinal decS decS₁ Γ (rdx.prod rdz) fin hχ) X hX (fun _ => ρ)
-      (fun _ => hρ) Sp hSp Sp0 hSp0 (fun _ => hsupp) w hw κP hκ0 hκ1 h0 h00
+      (fun _ => hρ) Sp hSp Sp0 hSp0 (fun _ => hsupp) w hw (fun Ψ _ => κP Ψ)
+      (fun Ψ _ => hκ0 Ψ) (fun Ψ _ => hκ1 Ψ) h0 h00
       (fun ω hω hg _ => hfix ω hω (hg Γ hΓS)) fun _ =>
         E.sum_adaptLawG_adaptFinal decS decS₁ Γ _ fin hχ
           (isDensity_outExt E.pairIn (isDensity_conjSigma _ hρ)) _)

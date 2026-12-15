@@ -34,9 +34,9 @@ read-outs (`Spec.adaptLawI`) is the marginal of the law with these branches
 
 ## Main results
 
-* `SingleShotBlocks.Phys.Spec.sum_jointWeight_filter_engSample`: the weight of the samples whose
-  induced engine sample has a property is the weight of the engine samples with that property
-  under the pushed kernel.
+* `SingleShotBlocks.Phys.Spec.sum_jointWeightRec_filter_engSample`: the weight of the samples
+  whose induced engine sample has a property is the weight of the engine samples with that
+  property under the pushed kernel.
 * `SingleShotBlocks.Phys.Spec.adaptLawG_eq`: for a rule fixing the branch chosen on every record,
   the law with adaptively chosen branches at the read-outs `o` is the Born law of the branch
   `χ o`.
@@ -108,42 +108,42 @@ open ComposableFT
 
 variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q] [Fintype CX]
   [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] (E : Spec B T Nt Ni Q CX CZ)
-  {Ot : Type} {N : ℕ} (X : Fin N → OutCirc Ot (Q ⊕ Q)) (n : Fin N → ℕ)
+  {Ot : Type} {N : ℕ} {Y : Fin N → Circ Ot}
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 open Classical in
 /-- **The weight of an event of the induced engine sample** (Gottesman `arXiv:1310.2984v3`, §7):
-under the joint noise with the adversary's kernel `κP` on the cell faults, the weight of the
-samples whose induced engine sample lies in an event `P` is the weight of `P` under the joint
-noise with the kernel pushed to the engine (`Spec.engKernel`). -/
-theorem sum_jointWeight_filter_engSample (w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ)
-    (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
-      (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ)
-    (P : JointSampleOf (steaneTowers X n) E.Cells
+under the joint noise with the adversary's kernel `κP` on the cell faults, given the fault path
+and the ideal records of the towers, the weight of the samples whose induced engine sample lies
+in an event `P` is the weight of `P` under the joint noise with the kernel pushed to the engine
+(`Spec.engKernel`). -/
+theorem sum_jointWeightRec_filter_engSample (w : Finset (JointLoc Y E.Cells) → ℝ)
+    (κP : Finset (JointLoc Y E.Cells) → TowerRec Y → (E.Cells → Fault) × TowerChoice Y → ℝ)
+    (P : JointSampleOf Y E.Cells
       (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) → Prop)
     [DecidablePred P] :
-    ∑ ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault) with P (E.engSample X n ω),
-        jointWeight w κP ω =
-      ∑ ω with P ω, jointWeightRec w (fun Ψ _ => E.engKernel X n κP Ψ) ω := by
+    ∑ ω : JointSampleOf Y E.Cells (E.Cells → Fault) with P (E.engSample ω),
+        jointWeightRec w κP ω =
+      ∑ ω with P ω, jointWeightRec w (E.engKernel κP) ω := by
   refine (Finset.sum_filter _ _).trans (Eq.trans ?_ (Finset.sum_filter _ _).symm)
-  have e : ∀ ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault),
-      (if P (E.engSample X n ω) then jointWeight w κP ω else 0) = jointWeight w κP ω *
-        (fun ω' : JointSampleOf (steaneTowers X n) E.Cells
+  have e : ∀ ω : JointSampleOf Y E.Cells (E.Cells → Fault),
+      (if P (E.engSample ω) then jointWeightRec w κP ω else 0) = jointWeightRec w κP ω *
+        (fun ω' : JointSampleOf Y E.Cells
           (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) =>
-            if P ω' then (1 : ℝ) else 0) ((ω.1.1, (E.engChoice X n ω.1.1 ω.1.2.1, ω.1.2.2)), ω.2) :=
+            if P ω' then (1 : ℝ) else 0) ((ω.1.1, (E.engChoice ω.1.1 ω.1.2.1, ω.1.2.2)), ω.2) :=
     fun ω => by
       rw [E.engSample_eq]
       dsimp only
       rw [mul_ite, mul_one, mul_zero]
-  have e' : ∀ ω : JointSampleOf (steaneTowers X n) E.Cells
+  have e' : ∀ ω : JointSampleOf Y E.Cells
       (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T),
-      (if P ω then jointWeightRec w (fun Ψ _ => E.engKernel X n κP Ψ) ω else 0) =
-        jointWeightRec w (fun Ψ _ => E.engKernel X n κP Ψ) ω * if P ω then 1 else 0 :=
+      (if P ω then jointWeightRec w (E.engKernel κP) ω else 0) =
+        jointWeightRec w (E.engKernel κP) ω * if P ω then 1 else 0 :=
     fun ω => by rw [mul_ite, mul_one, mul_zero]
   refine (sum_congr rfl fun ω _ => e ω).trans (Eq.trans ?_ (sum_congr rfl fun ω _ => e' ω).symm)
-  exact sum_kernel_map w κP recWeight (fun Ψ x => (E.engChoice X n Ψ x.1, x.2))
-    fun ω' : JointSampleOf (steaneTowers X n) E.Cells
+  exact sum_kernel_map w κP recWeight (fun Ψ x => (E.engChoice Ψ x.1, x.2))
+    fun ω' : JointSampleOf Y E.Cells
       (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) =>
         if P ω' then 1 else 0
 
@@ -522,10 +522,10 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
 set_option synthInstance.maxSize 4096 in
 /-- **The intermediate law on the pair states `ρ` with adaptive final bases** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1 and §6, l.441): the mixture, over the samples `ω` of the joint
-noise of law `jointWeight w κP`, of the adaptive law (`Spec.adaptLawI`) of the engine with the
-pairs as inputs, with the final bases chosen by the rule `χ` on the controller's read-outs, on
-the tensor product of the states `ρ c` of the pairs, each conjugated by the residual error of its
-tower at the ideal records of `ω`, with the cell faults of `ω`. -/
+noise of law `jointWeightRec w (fun Ψ _ => κP Ψ)`, of the adaptive law (`Spec.adaptLawI`) of the
+engine with the pairs as inputs, with the final bases chosen by the rule `χ` on the controller's
+read-outs, on the tensor product of the states `ρ c` of the pairs, each conjugated by the residual
+error of its tower at the ideal records of `ω`, with the cell faults of `ω`. -/
 noncomputable def physAdaptLawIn
     (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
     (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
@@ -538,9 +538,10 @@ noncomputable def physAdaptLawIn
     (κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
       (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ) (o : fin → O) : ℝ :=
   ∑ ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault),
-    jointWeight w κP ω * E.adaptLawI decS decS₁ Γ rd fin χ
-      (outExt E.pairIn (conjSigma (E.towerRes X n ω.1.1 ω.1.2.2 ω.2) ρ))
-      (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) o
+    jointWeightRec w (fun Ψ _ => κP Ψ) ω * E.adaptLawI decS decS₁ Γ rd fin χ
+      (outExt E.pairIn
+        (conjSigma (E.towerRes (fun c => steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2) ρ))
+      (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) o
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -607,8 +608,8 @@ theorem adaptLawG_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ
     (ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault))
     (hgood : ∀ b, TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
       (stagger E.slot E.τZ) decS decS₁ (Γb b) E.effXE E.effZE
-      (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
-      (E.engSample X n ω))
+      (fun c => steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
+      (E.engSample ω))
     (ρb : β → Fin (Nt + Ni) → Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
     (hfix : ∀ b c, pairSymp.symm (towerAnc X n ω c + supportedRep (Fin.append Sp Sp0 c)
       (towerAnc X n ω c) (pairRegion (towerReg X n ω c))) ∈ stateStab (ρb b c))
@@ -616,8 +617,9 @@ theorem adaptLawG_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ
       hgpSympCheck H *ᵥ fstBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0 ∧
         hgpSympCheck H *ᵥ sndBlock (pairSymp (Symp.mk (toF x) (toF z))) = 0) :
     E.adaptLawG (E.branchCtrl decS decS₁ (rdx.prod rdz) fin basb Γb) basb sel
-        (fun b => outExt E.pairIn (conjSigma (E.towerRes X n ω.1.1 ω.1.2.2 ω.2) (ρb b)))
-        (fun l => E.faultOf (E.cellFault X n ω.1.1 ω.1.2.1) 0 l.val) =
+        (fun b => outExt E.pairIn
+          (conjSigma (E.towerRes (fun c => steanePT (X c) (n c)) ω.1.1 ω.1.2.2 ω.2) (ρb b)))
+        (fun l => E.faultOf (E.cellFault ω.1.1 ω.1.2.1) 0 l.val) =
       fun o => ppPush (sigmaTensor (ρb (χ o))) (fun x z =>
         (fun k => E.pairFrameOut (Γb (χ o)) (rdx.prod rdz) (bitPairVec x z) k,
           fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
@@ -632,17 +634,18 @@ theorem adaptLawG_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = hgpHZ
   have hgood' : TeleInitGood H (E.withFinal (basb (χ o))).chain
       (E.withFinal (basb (χ o))).init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ) decS
       decS₁ (Γb (χ o)) E.effXE E.effZE
-      (fun c => FTQCLean.Tower.Steane.steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
-      ((E.withFinal (basb (χ o))).engSample X n ω) := hgood (χ o)
+      (fun c => steanePT (X c) (n c)) Sp Sp0 E.init₁ E.init₂
+      ((E.withFinal (basb (χ o))).engSample ω) := hgood (χ o)
   have key := congrFun ((E.withFinal (basb (χ o))).bornLawI_circJ_ctrlF_eq_ppPush_of_good hHX
     hHZ hd' hL' hc' decS decS₁ (Γb (χ o)) (hΓS _) (hΓ0 _) rdx rdz hrd hrdX hrdZ lk hlk (M (χ o))
     (hM _) fin hfinL' X n Sp Sp0 hSp ω hgood' (ρb (χ o)) (hfix _) (hsupp _)) o
   have h := congrFun (E.bornLawI_circJ_withFinal (basb (χ o))
     ((E.withFinal (basb (χ o))).ctrlF decS decS₁ (Γb (χ o)) (rdx.prod rdz) fin)
     (outExt (E.withFinal (basb (χ o))).pairIn
-      (conjSigma ((E.withFinal (basb (χ o))).towerRes X n ω.1.1 ω.1.2.2 ω.2) (ρb (χ o))))
+      (conjSigma ((E.withFinal (basb (χ o))).towerRes (fun c => steanePT (X c) (n c))
+        ω.1.1 ω.1.2.2 ω.2) (ρb (χ o))))
     (fun l => (E.withFinal (basb (χ o))).faultOf
-      ((E.withFinal (basb (χ o))).cellFault X n ω.1.1 ω.1.2.1) 0 l.val)) o
+      ((E.withFinal (basb (χ o))).cellFault ω.1.1 ω.1.2.1) 0 l.val)) o
   exact h.symm.trans key
 
 end Spec

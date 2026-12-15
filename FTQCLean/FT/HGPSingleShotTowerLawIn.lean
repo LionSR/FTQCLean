@@ -141,10 +141,11 @@ theorem tvDist_physLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
       (E.Cells → Fault) × TowerChoice (steaneTowers X fun _ => ℓ) → ℝ)
     (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1)
     (hfix : ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
-      jointWeight w κP ω ≠ 0 → TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
+      jointWeightRec w (fun Ψ _ => κP Ψ) ω ≠ 0 →
+        TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
         (stagger E.slot E.τZ) decS decS₁ Γ E.effXE E.effZE
           (fun c => Steane.steanePT (X c) ℓ) Sp Sp0 E.init₁ E.init₂
-        (E.engSample X _ ω) → ∀ c, pairSymp.symm (towerAnc X (fun _ => ℓ) ω c +
+        (E.engSample ω) → ∀ c, pairSymp.symm (towerAnc X (fun _ => ℓ) ω c +
           supportedRep (Fin.append Sp Sp0 c) (towerAnc X (fun _ => ℓ) ω c)
             (pairRegion (towerReg X (fun _ => ℓ) ω c))) ∈ stateStab (ρ c)) :
     IsProbDist (ppPush (sigmaTensor ρ) fun x z => fun m : fin =>
@@ -268,7 +269,8 @@ theorem isProbDist_towerLaw {ℓ : ℕ} {p : ℝ} {Out : Type} [DecidableEq Out]
     IsProbDist (E.towerLaw X (fun _ => ℓ) rdo w κP) := by
   rw [E.towerLaw_eq_physLawIn X (fun _ => ℓ) _ ρ fun c =>
     steane_prepares_lev (hX c).wellFormed (hX c).out_mem (hX c).not_isMeas (hprep c) ℓ]
-  exact isProbDist_mixture ⟨jointWeight_nonneg hw hκ0, sum_jointWeight hw hκ1⟩ fun ω =>
+  exact isProbDist_mixture
+    ⟨jointWeightRec_nonneg hw (fun Ψ _ => hκ0 Ψ), sum_jointWeightRec hw (fun Ψ _ => hκ1 Ψ)⟩ fun ω =>
     E.isProbDist_physLawIn_inner _ _ _ _ hρ _ _ _ _
 
 -- The location spaces are nested sums of products of `Fin` types.

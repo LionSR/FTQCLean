@@ -69,16 +69,17 @@ failure probability at most `δ`, which adds `δ` to the bound, with the compare
 law `physAdaptLawIn`, `physAdaptLawG` or `physAdaptLawM` of the engine on the supplied states and
 the residual errors of the towers, not the law of a composite physical circuit, and with classical
 choices taking no time step; the faults are Pauli faults of a local stochastic fault-set law whose
-adversary's kernel depends on the set of faulty locations only; the towers are at most `k ^ βt` in
-number for an exponent `βt` chosen after the stagger period and the threshold `pT`, which depend on
-`η` and the family only; the number of counted locations is bounded by the guarantees
-`CSSProtocol.Guarantee` in the numbers of gates and initial pairs of the protocol, and in the
-number of steps of the circuit, for Clifford circuits and for Clifford+T circuits with correction
-pairs prepared by towers, in `FTQCLean/FT/HGPSingleShotOverheadCount.lean`, with constants chosen
-after `ε`; the other restrictions of the general theorems (bare syndrome ancillas with the `Z`-type
-checks first, the Pauli frames of the towers applied classically, the outputs of the towers
-identified with the qubits of the blocks, uncounted initial preparations of the data qubits) apply;
-documented in `docs/paper-gaps/gottesman_unencoding.tex`.
+adversary's kernel depends on the set of faulty locations only under `physAdaptLawIn`, and also on
+the ideal records of the towers under `physAdaptLawG` and `physAdaptLawM`; the towers are at most
+`k ^ βt` in number for an exponent `βt` chosen after the stagger period and the threshold `pT`,
+which depend on `η` and the family only; the number of counted locations is bounded by the
+guarantees `CSSProtocol.Guarantee` in the numbers of gates and initial pairs of the protocol, and in
+the number of steps of the circuit, for Clifford circuits and for Clifford+T circuits with
+correction pairs prepared by towers, in `FTQCLean/FT/HGPSingleShotOverheadCount.lean`, with
+constants chosen after `ε`; the other restrictions of the general theorems (bare syndrome ancillas
+with the `Z`-type checks first, the Pauli frames of the towers applied classically, the outputs of
+the towers identified with the qubits of the blocks, uncounted initial preparations of the data
+qubits) apply; documented in `docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Theorem 1, lines 139–154, and §6.
@@ -280,7 +281,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard
           ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
             (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply ((univ.filter fun j : Fin (Npd + tCount Cc) =>
-              Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) w κP δ →
+              Npd ≤ (j : ℕ)).map (Fin.natAddEmb _)) w (fun Φ _ => κP Φ) δ →
             tvDist
               (pushforward (zRestrict e ∘ ctPostPairs q₀ (fun _ => false)
                   Cc ∘ CliffCompile.readFin hB Pr.rounds)
@@ -362,8 +363,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset Pr.Loc → ℝ, IsLocalStochastic w (fun _ => p) →
-          ∀ (κP : Finset Pr.Loc → (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+          ∀ (κP : Finset Pr.Loc → TowerRec Pr.jointTowers →
+            (Pr.Cells → Fault) × TowerChoice Pr.jointTowers → ℝ),
+            (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MagicSupply (ttSupplied (by omega) Cc Np) w κP δ →
             tvDist
               (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
@@ -376,7 +378,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m)))
                     (ttGamma (F.H m) (by omega) Cc))
-                  (fun c => (Pr.prep c).X) (fun _ => Pr.level)
+                  (fun c => Steane.steanePT (Pr.prep c).X Pr.level)
                   (fun f => Pr.suppliedRho (ttSupplied (by omega) Cc Np)
                     (ttPairState (by omega)
                       (ttRule (by omega) Cc (ttHist f))
@@ -423,11 +425,11 @@ logical qubit started in `|0⟩`, with the alternate preparations `alt = ttAlt` 
 * at every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit that reads every
   data block in the `Z` basis, every fault-set law `w` on the locations of both candidate towers of
   every gate slot and the counted cells, local stochastic of rate `p`, and every adversary's kernel
-  `κP` under which the magic pairs of the gate slots `ttMagic` of the `T` pairs are delivered
-  (`MenuSupply`, failure probability at most `δ`): the law `physAdaptLawM` with adaptively chosen
-  branches, pushed to the read-outs of the `k` qubits (`zRestrict e` of `CliffCompile.readFin`), is
-  within `ε + δ` in total variation of the Born law `qubitLaw inp bas` of `Ct` on `k` qubits,
-  prepared as `inp` and read in the bases `bas`.
+  `κP`, which sees the ideal records of the towers, under which the magic pairs of the gate slots
+  `ttMagic` of the `T` pairs are delivered (`MenuSupply`, failure probability at most `δ`): the law
+  `physAdaptLawM` with adaptively chosen branches, pushed to the read-outs of the `k` qubits
+  (`zRestrict e` of `CliffCompile.readFin`), is within `ε + δ` in total variation of the Born law
+  `qubitLaw inp bas` of `Ct` on `k` qubits, prepared as `inp` and read in the bases `bas`.
 
 Only the magic pairs `(I ⊗ T)|Φ⟩` are assumed, through `MenuSupply`; their production is not
 formalised. The correction pairs `(I ⊗ S^b)|Φ⟩` are the states of the towers chosen on the
@@ -466,9 +468,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
           ∀ p, p ≤ pT → ∀ d : Pr.PhysData,
             (∀ i, d.finalBasis (CnotCompile.dataBlock hB i) = false) →
           ∀ w : Finset (Pr.MenuLoc alt) → ℝ, IsLocalStochastic w (fun _ => p) →
-          ∀ (κP : Finset (Pr.MenuLoc alt) → (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) →
-              ℝ),
-            (∀ Ψ x, 0 ≤ κP Ψ x) → (∀ Ψ, ∑ x, κP Ψ x = 1) → ∀ δ : ℝ,
+          ∀ (κP : Finset (Pr.MenuLoc alt) → TowerRec (Pr.menuTowers alt) →
+            (Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt) → ℝ),
+            (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
             Pr.MenuSupply alt (ttMagic (by omega) Cc Np) w κP δ →
             tvDist
               (pushforward (zRestrict e ∘ fun o => CliffCompile.readFin hB Pr.rounds o.2)
@@ -481,7 +483,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard
                     (ssfDecS (F.H m) B) (ssfDecS₁ (F.H m))
                     ((logRead (F.H m)).prod (logReadZ (F.H m)))
                     (ttGamma (F.H m) (by omega) Cc))
-                  (fun t => (Pr.menuPrep alt t).X) (fun _ => Pr.level)
+                  (fun t => Steane.steanePT (Pr.menuPrep alt t).X Pr.level)
                   (fun f => menuPick Np fun j =>
                     ttUse (ttRule (by omega) Cc (ttHist f))
                       Cc j)
