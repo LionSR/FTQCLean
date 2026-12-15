@@ -129,6 +129,29 @@ noncomputable def leafStage (K k : ℕ) :
       (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0)
       (fun _ => 0) (fun _ => 0)
 
+/-- The embedding of the fault slots of stage `k` into the fault slots of the growth. -/
+def stageEmb {K : ℕ} (k : Fin K) : StageSlot k.val ↪ LeafSlot K :=
+  Function.Embedding.sigmaMk (β := fun k : Fin K => StageSlot k.val) k
+
+/-- **The faults of each stage sit on faulty slots of the growth**: the fault locations of the
+four decoding problems of stage `k` are the faulty slots of stage `k`. -/
+theorem leafStage_sound {K : ℕ} (k : Fin K) (θ : Finset (LeafSlot K) × LeafRec K) :
+    ((leafStage K k.val).locX₁ θ).map (Function.Embedding.inl.trans (stageEmb k)) ⊆ θ.1 ∧
+      ((leafStage K k.val).locZ₁ θ).map
+        ((Function.Embedding.inl.trans Function.Embedding.inr).trans (stageEmb k)) ⊆ θ.1 ∧
+      ((leafStage K k.val).locX₂ θ).map
+        (((Function.Embedding.inl.trans Function.Embedding.inr).trans
+          Function.Embedding.inr).trans (stageEmb k)) ⊆ θ.1 ∧
+      ((leafStage K k.val).locZ₂ θ).map
+        (((Function.Embedding.inr.trans Function.Embedding.inr).trans
+          Function.Embedding.inr).trans (stageEmb k)) ⊆ θ.1 := by
+  rw [leafStage, dite_eq_left k.isLt]
+  refine ⟨?_, ?_, ?_, ?_⟩ <;>
+  · intro x hx
+    simp only [Stage.minWeight, stageFaults, mem_map, mem_filter, mem_univ, true_and] at hx
+    obtain ⟨s, hs, rfl⟩ := hx
+    exact hs
+
 /-- The linear growth over `K` stages read off a fault set and a record. -/
 noncomputable def leafGrowth (K : ℕ) : NoisyGrowth (Finset (LeafSlot K) × LeafRec K) :=
   NoisyGrowth.linear (leafStage K)
@@ -157,13 +180,35 @@ theorem leafVec_mem (K : ℕ) (α β : ℂ) (F : Finset (LeafSlot K)) (r : LeafR
     leafVec K α β F r ∈ (surfaceCode (K + 1)).toStabCode.codeSpace := by
   sorry
 
--- SKEL unit=g17.src_leaf size=M route=SurfaceGrowth.linear_witnessed with Renc = ∅, N₀ = 0
 /-- **A bad growth is witnessed** with weight `injWeight 0 p`, independent of `K`. -/
 theorem leaf_witnessed (K : ℕ) (α β : ℂ) {p : ℝ} (hp : 0 ≤ p)
     (hr : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) :
     Witnessed (fun θ : Finset (LeafSlot K) × LeafRec K => θ.1) (fun _ => p) Finset.univ
       ((leafGrowth K).Bad K (fun _ => (rect 1 1).magic α β) α β) (injWeight 0 p) := by
-  sorry
+  have hr' : 2 * Real.exp 1 * (20 : ℕ) * Real.sqrt p < 1 := by push_cast; linarith
+  have h2 := Witnessed.biUnion (path := fun θ : Finset (LeafSlot K) × LeafRec K => θ.1)
+    (ρ := fun _ => p) (fun _ => hp) (univ : Finset (Fin K))
+    (E := fun k => (leafStage K k.val).gadget.fails)
+    (b := fun k => clusterBound (Stage.vol (k + 1) (k + 2) (k + 1)) 20 (k + 1 + 1) p)
+    fun k _ => (leafStage K k.val).witnessed _ _ _ _ hp (by exact_mod_cast hr')
+      (fun θ => (leafStage_sound k θ).1) (fun θ => (leafStage_sound k θ).2.1)
+      (fun θ => (leafStage_sound k θ).2.2.1) (fun θ => (leafStage_sound k θ).2.2.2)
+  refine h2.mono (subset_univ _) (fun θ hθ => ?_) ?_
+  · rcases (leafGrowth K).bad_imp (path := fun θ : Finset (LeafSlot K) × LeafRec K => θ.1) K _
+      α β ∅ (fun _ _ => rfl) θ hθ with h | ⟨k, hk, hf⟩
+    · simp at h
+    · exact ⟨⟨k, mem_range.mp hk⟩, mem_univ _, hf⟩
+  · have ha := growth_sum_le K (N₀ := 0) 20 (by norm_num)
+      (fun k => (Stage.vol (k + 1) (k + 2) (k + 1) : ℝ)) (fun k => k + 1 + 1) hp
+      (by norm_num : (0 : ℝ) ≤ 384) (by exact_mod_cast hr) (fun k _ => vol_linear k)
+      (fun k _ => le_rfl)
+    have hsum : ∑ k : Fin K, clusterBound (Stage.vol (k + 1) (k + 2) (k + 1)) 20 (k + 1 + 1) p =
+        ∑ k ∈ range K, clusterBound (Stage.vol (k + 1) (k + 2) (k + 1)) 20 (k + 1 + 1) p :=
+      Fin.sum_univ_eq_sum_range (fun k => clusterBound (Stage.vol (k + 1) (k + 2) (k + 1)) 20
+        (k + 1 + 1) p) K
+    unfold injWeight
+    push_cast at ha hsum ⊢
+    linarith
 
 /-- **Every encoded state of the full patch is a magic vector of the rectangular patch**:
 amplitudes `α`, `β` with `(rect m m).magic α β = patchState m v`. -/
