@@ -68,14 +68,32 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
 * the two candidate towers of a gate slot both run, in parallel, in the same window of the clock,
   and the last time step of every tower is the first time step `t₀` of the step of the protocol
   that injects its pair;
-* an output qubit of a tower and the qubit of its receiving block are identified by a convention
-  of the clock, with no location for the transfer; the faults of the pair are placed at the
+* the engine uses the output qubits of a tower in place, as the source uses prepared qubits where
+  they are (lines 113, 124, 441, 445 and 449): placed on the output qubits of the towers of a
+  branch, it acts on no qubit of the receiving blocks, operations at one time step act on
+  disjoint qubits, and every location of a tower precedes every operation of the engine on its
+  pair (`SingleShotCSS.CSSProtocol.menuLayout_inPlace`, `SingleShotBlocks.Phys.Spec.placeQ_ne_inl`);
+  that a location of the tower acts on each output qubit is a premise of that statement, and the
+  space bound is not re-proved for this placement; the faults of the pair are placed at the
   engine index `0` of the injection round, which is the gate step at offset `1`, the time step
   `t₀ + 1` and the first location of the engine on the pair
   (`SingleShotBlocks.Phys.Spec.effXE_pairCell`, `SingleShotCSS.CSSProtocol.layout_time_gateStep`,
   `SingleShotCSS.CSSProtocol.time_pairName`; offset `2` holds the extraction step `0`); the clock
-  also counts a read-out location on the receiving block at offset `0`, the time step `t₀`, which
-  the engine does not perform at an injection round;
+  also counts a read-out cell on the receiving block at offset `0`, the time step `t₀`, which the
+  engine does not perform at an injection round, an over-count since the receiving blocks are not
+  live before it (`SingleShotBlocks.Phys.Spec.liveN_pred_eq_false_of_bornAt`);
+* at every other round boundary, a block live across the boundary and not measured there has no
+  location at the read-out time step (offset `0`): its read-out cell is counted but hosts no
+  operation (`SingleShotBlocks.Phys.Spec.BoundaryWaitCell`,
+  `SingleShotBlocks.Phys.Spec.exists_progJ_of_boundaryWaitCell`), and such cells occur in every
+  step of a gate (`SingleShotBlocks.Phys.Spec.boundaryWaitCell_gate_data`); the live data qubits
+  thus wait one time step in `s S₀ + 2` without a noisy wait location, weaker noise than the
+  source's model, in which every wait is a location (line 95); this is in the protocol's favour
+  and is not repaired;
+* the initial preparations of the data qubits are uncounted and fault-free; they are inert, the
+  lifetime each starts being touched by no other operation
+  (`SingleShotBlocks.Phys.Spec.eq_l0_of_mem_supp_progJ`), so Pauli faults there, chosen even from
+  the record, do not change the law (`SingleShotBlocks.Phys.Spec.towerLawPF_eq_towerLawP`);
 * the receiving blocks are counted in the space bound also while they are free;
 * the time step of the protocol is the teleportation period of a tower of length `2 L`, and the
   towers fit the budget of the exponent `e` while the protocol runs at the exponent `e + 1`;
@@ -99,15 +117,18 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
   location of a tower is before every operation of the engine on the pair of its slot, and every
   qubit of a counted operation of the engine is the qubit of a counted location at its time step
   (`SingleShotCSS.CSSProtocol.menuLayout_isTimeStep`,
-  `SingleShotCSS.CSSProtocol.exists_menuCell_of_mem_progJ`). What remains: there is no single
+  `SingleShotCSS.CSSProtocol.exists_menuCell_of_mem_progJ`); every counted cell of the engine
+  is exactly one of an operation cell, a partner cell acted on by exactly one `CNOT` labelled by
+  another cell, and an idle cell on whose qubit nothing acts at its time step
+  (`SingleShotBlocks.Phys.Spec.cell_trichotomy`,
+  `SingleShotBlocks.Phys.Spec.existsUnique_progJ_of_partnerCell`,
+  `SingleShotBlocks.Phys.Spec.not_mem_supp_of_idleCell`). What remains: there is no single
   circuit of the whole protocol, towers and engine together, and time does not enter the law, a
   formula in which the clock orders the engine and the schedules order the towers; a time step is
   not one simultaneous operation, a layered circuit being still read one location at a time (the
-  library has no semantics of parallel layers); the identification of the output qubits of a
-  tower with the qubits of its pair is a convention of the law
-  (`SingleShotBlocks.Phys.Spec.towerInM`); that the partner
-  cell of a transversal `CNOT` has no operation of its own is not a theorem; the measurement of
-  the slots is a formula on the output of the head Steane tower, and the identity for the raw slot
+  library has no semantics of parallel layers); the composite law feeds the outputs of the towers
+  to the engine by a formula (`SingleShotBlocks.Phys.Spec.towerInM`); the measurement of the
+  slots is a formula on the output of the head Steane tower, and the identity for the raw slot
   output concerns the head only; the faults are fixed Pauli faults on the qubits of their own
   locations;
 * faults are Pauli faults;
@@ -422,8 +443,8 @@ fit the budget of the exponent `slotBudgetExp`, satisfies
   qubit at every time step after its first location until the end of the schedule (line 95);
 * in the clock of the menu, every output qubit of a tower has a location at every time step after
   one of its locations up to the first time step `t₀` of the step that injects its pair
-  (`MenuGuarantee.out_located`); from `t₀ + 1` on the pair belongs to the receiving block, by the
-  convention of the clock above, and the engine acts on it at `t₀ + 1`
+  (`MenuGuarantee.out_located`); from `t₀ + 1` on the engine uses the output qubits in place
+  (`SingleShotCSS.CSSProtocol.menuLayout_inPlace`) and acts on the pair at `t₀ + 1`
   (`SingleShotCSS.CSSProtocol.menu_located_pairName`);
 * at every time step of the clock of the menu, the slot towers included, at most `η W / R`
   qubits are alive (Theorem 1, line 150; eq. (totalqubits), line 627);

@@ -121,7 +121,9 @@ abbrev Cells : Type :=
 of the pairs** on the injection waits (its `X` and `Z` parts on the qubit of each wait), and no
 fault on the encoding networks and the initial preparations (Gottesman `arXiv:1310.2984v3`, §7:
 the ancilla pairs come out of the factory with errors, the encoding networks stand for the
-factory and are not counted). -/
+factory and are not counted). Faults at the initial preparations would not change the law of the
+composite: they act on lifetimes nothing else touches (`Spec.recDistI_circJ_congr_off_l0`,
+`Spec.towerLawPF_eq_towerLawP`). -/
 def faultOf (Fe : E.Cells → Fault) (a : Fin (Nt + Ni) → (Q ⊕ Q) ⊕ (Q ⊕ Q) → F2) :
     E.Lab → Fault
   | .inl l => Fe l

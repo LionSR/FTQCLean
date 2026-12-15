@@ -101,7 +101,7 @@ theorem towerLawM_congr_outs
     E.towerLawM Z outs ctl basb sel pick w κN = E.towerLawM Z outs' ctl basb sel pick w κN := by
   have e : ∀ Ψ tc t s', outs t (towerFault Ψ tc t) s' = outs' t (towerFault Ψ tc t) s' :=
     fun Ψ tc t s' => h t _ (adm_towerFault (Y := towerCircs Z) (α := E.Cells) Ψ tc t).2 s'
-  unfold towerLawM towerLawP towerInM
+  unfold towerLawM towerLawP towerLawPF towerInM
   simp only [e]
 
 variable (Z) in

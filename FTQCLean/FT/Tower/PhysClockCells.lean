@@ -161,6 +161,12 @@ def cellQubit {B T : ℕ} {Q CX CZ ιT Out : Type} {X : ιT → FTQCLean.Tower.C
       (Fin B × Q) ⊕ (Fin T × Fin B × (CX ⊕ CZ)) ⊕ Σ k, (X k).Q :=
   Sum.elim Sum.inl (Sum.inr ∘ Sum.inl)
 
+/-- The qubit of the clock of a qubit of the engine determines that qubit. -/
+theorem cellQubit_injective {B T : ℕ} {Q CX CZ ιT Out : Type}
+    {X : ιT → FTQCLean.Tower.Circ Out} :
+    Function.Injective (cellQubit (B := B) (T := T) (Q := Q) (CX := CX) (CZ := CZ) (X := X)) := by
+  rintro (a | a) (b | b) h <;> simp_all [cellQubit]
+
 end SingleShotSpace
 
 namespace SingleShotCSS.CSSProtocol
@@ -186,7 +192,11 @@ step). For a counted operation of `Spec.progJ` labelled by the engine location `
 `c` on the clock of the menu is the qubit of a name the operation acts on, and the qubit of every
 name it acts on is the qubit of some engine location at the same time step of the clock of the
 menu: `c` itself, or for a `CNOT` its partner cell (the gate-step cell of the target block of a
-transversal `CNOT`, the cell of the data qubit at the step of a `CNOT` of the extraction). -/
+transversal `CNOT`, the cell of the data qubit at the step of a `CNOT` of the extraction). This is
+the direction from operations to cells; the converse, which cells host an operation, which are
+partners of exactly one `CNOT` and which host none, is the partition of
+`FTQCLean.FT.Tower.PhysClockPartition` (`Spec.cell_trichotomy`, `CSSProtocol.menu_opCell_iff`,
+`CSSProtocol.menu_partnerCell`, `CSSProtocol.menu_idleCell`). -/
 theorem exists_menuCell_of_mem_progJ (alt : Fin Nt → PairPrep H)
     (Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι))
     {x : (Pr.physSpec hinj d).Lab × CSSTower.Op (Pr.physSpec hinj d).Name}

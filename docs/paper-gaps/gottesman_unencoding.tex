@@ -940,8 +940,49 @@ of the slot for a $\mathrm{CNOT}$ of the extraction
 (\leanid{SingleShotBlocks.Phys.Spec.supp_eq_cellQ_of_mem_prog},
 \leanid{SingleShotBlocks.Phys.Spec.exists_cell_of_mem_progJ}); on the clock of a menu every qubit
 of a counted operation is the qubit of a counted location at its time step
-(\leanid{SingleShotCSS.CSSProtocol.exists_menuCell_of_mem_progJ}). That the partner cell of a
-transversal $\mathrm{CNOT}$ has no operation of its own at the gate step is not a theorem.
+(\leanid{SingleShotCSS.CSSProtocol.exists_menuCell_of_mem_progJ}). Conversely the counted cells
+are partitioned: every counted cell is the cell of exactly one operation, the partner cell of a
+transversal $\mathrm{CNOT}$ or an extraction $\mathrm{CNOT}$, or an idle cell
+(\leanid{SingleShotBlocks.Phys.Spec.cell_trichotomy},
+\leanid{SingleShotBlocks.Phys.Spec.inl_mem_labsJ_iff},
+\leanid{SingleShotBlocks.Phys.Spec.existsUnique_progJ_of_opCell}); the partner cell of a
+transversal $\mathrm{CNOT}$ has no operation of its own, its qubit being acted on by exactly one
+operation at its time step, the $\mathrm{CNOT}$
+(\leanid{SingleShotBlocks.Phys.Spec.existsUnique_progJ_of_partnerCell}), and no operation acts on
+the qubit of an idle cell at its time step
+(\leanid{SingleShotBlocks.Phys.Spec.not_mem_supp_of_idleCell};
+on the clock of a menu \leanid{SingleShotCSS.CSSProtocol.menu_opCell_iff},
+\leanid{SingleShotCSS.CSSProtocol.menu_partnerCell},
+\leanid{SingleShotCSS.CSSProtocol.menu_idleCell}). The idle cells are the cells of blocks that
+are not live and the cells of the next paragraph.
+
+\paragraph{The boundary wait.} At the read-out time step of a round boundary the program of the
+engine reads out the blocks whose life ends there; a block live across the boundary, not
+measured there and not receiving a new pair has a counted cell at that time step and no location
+of the program: its qubits have no wait location and so no fault at that time step
+(\leanid{SingleShotBlocks.Phys.Spec.BoundaryWaitCell},
+\leanid{SingleShotBlocks.Phys.Spec.idleCell_of_boundaryWaitCell},
+\leanid{SingleShotBlocks.Phys.Spec.boundaryWaitCell_iff}). For a well scheduled chain, a
+condition of the headline statements, no pair is injected into a live block
+(\leanid{SingleShotBlocks.Phys.Spec.liveN_pred_eq_false_of_bornAt}), so the condition is that the
+block is live in the round before the boundary and not killed at it
+(\leanid{SingleShotBlocks.Phys.Spec.boundaryWaitCell_iff_of_isWellScheduled}). Such cells occur
+in every run with a gate: at every boundary inside a gate step other than the measurement
+boundary every block live before it has one
+(\leanid{SingleShotBlocks.Phys.Spec.boundaryWaitCell_of_mul_add}), the data block of every gate
+in particular (\leanid{SingleShotBlocks.Phys.Spec.boundaryWaitCell_gate_data}); the qubit of
+such a cell holds one lifetime, acted on by counted operations at the gate steps of the rounds
+before and after the boundary and by none at the read-out time step itself
+(\leanid{SingleShotBlocks.Phys.Spec.exists_progJ_of_boundaryWaitCell}). In the basic model of the
+source every qubit not in a gate at a time step undergoes a wait location there (line~95), so the
+noise of the program is weaker than the noise of the source by one wait location per live block
+qubit at each such boundary, one time step in $sS_0+2$. The deviation is in the protocol's favour
+and is not repaired. Two repairs are possible, and neither is done: add wait locations to the
+program at the boundary-wait cells, which changes the program and every statement about its
+locations; or absorb a fault at the boundary into the wait location that precedes it on the same
+qubit, so that one location of the program stands for two time steps of waiting, at half the
+threshold. The clock counts the cells, so the space and location
+bounds are not affected.
 
 This reduces the restriction without removing it. There is no single circuit of the whole
 protocol, towers and engine together: the composite is the law, a formula, and time does not
@@ -950,12 +991,17 @@ simultaneous operation: a layered circuit, of a tower or of the engine, is a lis
 sorted by time step and still read one location after the other; the locations of one time step
 act on disjoint qubits, and on the engine their order does not matter, but there is no circuit
 of explicit layers of parallel locations and no semantics of such a layer to compare with. The
-engine meets a tower only through its output at the injection, and the identification of the
-output qubits of the tower with the qubits of the pair is a convention of the law
-(\leanid{SingleShotBlocks.Phys.Spec.towerInM}), not a statement about physical qubits. The
-initial preparations of the data qubits are not counted locations and carry no faults; they all
-stand at the time step $0$, before the first round of the engine, which starts at a positive
-round on the clocks of the protocol. Both candidate towers of a gate slot run. The measurement
+engine meets a tower only through its output at the injection: the law feeds the outputs of the
+towers to the engine by a formula (\leanid{SingleShotBlocks.Phys.Spec.towerInM}); placed on the
+clock, the engine acts on the output qubits of the towers in place, as in the next scope
+restriction. The initial preparations of the data qubits are not counted locations and carry no
+faults; they all stand at the time step $0$, before the first round of the engine, which starts
+at a positive round on the clocks of the protocol. They are inert: every operation of the program
+with the pairs as inputs that acts on a qubit of the block register is an initial preparation
+(\leanid{SingleShotBlocks.Phys.Spec.eq_l0_of_mem_supp_progJ}), and the law with any faults at the
+initial preparations is the law without them
+(\leanid{SingleShotBlocks.Phys.Spec.towerLawPF_eq_towerLawP}). Both candidate towers of a gate
+slot run. The measurement
 of the slots of a slot tower is a formula on the output of its head, not an operation of its
 circuit, and the identity for the raw slot output concerns the head only. The faults are fixed
 Pauli operators on the qubits of their own locations, the faults of the towers not chosen from
@@ -989,18 +1035,30 @@ location has none either. The convention fixes where the life of such a qubit en
 \textbf{Scope restriction (transfer of the outputs).} The last time step of the schedule of every
 tower is the first time step $t_0$ of the protocol step in which its pair is injected
 (\leanid{SingleShotCSS.CSSProtocol.Guarantee.tower_end},
-\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.tower_end}). From the time step $t_0+1$ on, the
-output qubits of the tower are identified with the qubits of its receiving blocks, with no
-location for the transfer. This is a convention of the clock, not a statement about the noise of
-a transfer: the errors of the injected pair are placed at the engine index $0$ of the injection
+\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.tower_end}). The engine uses the output qubits
+of the tower in place, as the source uses an ancilla where it is prepared (lines~113, 124, 441,
+445 and~449): with the names of the program placed on the clock
+(\leanid{SingleShotBlocks.Phys.Spec.placeQ}), a counted operation acts on no qubit of the block
+register, only on output qubits of towers and on syndrome ancillas
+(\leanid{SingleShotBlocks.Phys.Spec.placeQ_ne_inl}); operations at one time step act on disjoint
+qubits (\leanid{SingleShotBlocks.Phys.Spec.disjoint_placeQ_of_clockTime_eq}); and on a branch of a
+menu every location of the chosen tower is at $t_0$ or before, every operation of the engine on a
+pair qubit is counted and after $t_0$, and every location of the tower on an output qubit carries
+the placed qubit (\leanid{SingleShotCSS.CSSProtocol.menuLayout_inPlace}). No location performs a
+transfer, and none is needed. That some location of the tower acts on each output qubit is a
+premise there, a property of the tower, and the space bound is not re-proved for the placement:
+the bound counts the qubits of the block register, which in place carries only the initial
+preparations. The errors of the injected pair are placed at the engine index $0$ of the injection
 round (\leanid{SingleShotBlocks.TeleChain.pl}, \leanid{SingleShotBlocks.initPl}), which is the
 gate step of that round; the clock puts the read-out of the round boundary at offset $0$ of the
 round, the time step $t_0$, the gate step at offset $1$, the time step $t_0+1$, and the
 extraction step $0$ at offset $2$ (\leanid{SingleShotSpace.dataOffset},
 \leanid{SingleShotCSS.CSSProtocol.layout_time_readout_pairRound},
 \leanid{SingleShotCSS.CSSProtocol.layout_time_gateStep}). The qubits of a receiving block are
-counted from the time step $0$ on and have locations from the start of the engine on, also
-before the injection of their pair, which over-counts them in the space and location bounds.
+counted from the time step $0$ on, also before the injection of their pair, which over-counts
+them in the space and location bounds; for a well scheduled chain a receiving block is not live
+before the injection (\leanid{SingleShotBlocks.Phys.Spec.liveN_pred_eq_false_of_bornAt}), so
+these cells are idle cells of the program.
 The statement on the output qubits
 (\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.out_located}) starts at a location of the qubit
 in its tower, says nothing about an output qubit on which no location of its tower acts, and
@@ -1033,10 +1091,11 @@ the clock of a menu whose towers are wait complete for their output qubits, from
 of the tower on the output qubit (\leanid{SingleShotCSS.CSSProtocol.menu_located_pairName},
 \leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.out_located}). So the output qubit has a location
 at every time step from its location in the tower up to $t_0$, and the pair qubit has its first
-location of the engine at $t_0+1$. What remains is a convention: on the clock the output qubit of
-the tower and the data qubit of the receiving block are distinct qubits, matched by the index of
-the output map of the tower, and no location performs the transfer, so that the relabelling
-costs no location and no noise. The clock also counts at $t_0$ a read-out location on the data
+location of the engine at $t_0+1$. On the clock of the cells the output qubit of the tower and
+the data qubit of the receiving block are distinct qubits, matched by the index of the output
+map of the tower; placed in place
+(\leanid{SingleShotCSS.CSSProtocol.menuLayout_inPlace}) the engine acts on the output qubit
+itself, so no transfer is needed. The clock also counts at $t_0$ a read-out location on the data
 qubit of the receiving block that is not a location of the program
 (\leanid{SingleShotBlocks.Phys.Spec.lR_pairRound_notMem}); this only over-counts.
 
@@ -1551,9 +1610,11 @@ measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasureRaw.lean}, are the followi
   one of its locations up to $t_0$, the first location of the engine on the pair is at $t_0+1$,
   and every data qubit has a location at every time step while the engine runs. The scope
   restrictions above on schedules as data, sequential rectangles, discarded qubits and the
-  transfer of the outputs apply: from $t_0+1$ on, an output qubit is identified with a
-  qubit of its receiving block, with no location for the transfer, by a convention of the clock;
-  the receiving blocks are counted also before the injection of their pairs.
+  transfer of the outputs apply: the engine acts on the output qubits in place, under a premise
+  on the locations of the tower and without a re-proved space bound; the receiving blocks are
+  counted also before the injection of their pairs; at the read-out time step of a round
+  boundary a block live across it and not measured has no wait location (paragraph on the
+  boundary wait).
 \item Both candidate towers of every gate slot run, in parallel in the same window, which ends at
   the first time step of the protocol step in which the pair is injected, whichever of them the
   branch uses; a protocol step has
@@ -1667,8 +1728,8 @@ later ones; the kernels blind to the outcomes of the engine are its constant str
 the composite circuit it sees the noisy records of the towers, with a law of the tower faults
 that does not depend on them, a class that contains one joint law of fault sets and Pauli faults,
 paragraph on one noise law); the Pauli frames of
-the towers are applied classically, as a shift of the record read by the controller; the outputs
-of the towers are the qubits of the blocks, with no transfer location, a convention of the clock
+the towers are applied classically, as a shift of the record read by the controller; the engine
+acts on the outputs of the towers in place
 (scope restriction on the transfer of the outputs: the last time step of the schedule of a tower
 is the first time step $t_0$ of the protocol step in which its pair is injected, and the first
 location of the engine on the pair is at $t_0+1$); only logical Clifford
@@ -1683,7 +1744,9 @@ the $Z$-type checks of a slot first
 the codes of the initial pairs have no syndrome;
 classical computation takes no
 time step and no location; the initial preparations of the data qubits carry no counted
-location; and the bound $N_t+N_i\le W^{\beta_t}$ on the number of
+location and are inert; a block live across a round boundary and not measured there has no
+wait location at its read-out time step (paragraph on the boundary wait); and the bound
+$N_t+N_i\le W^{\beta_t}$ on the number of
 towers leaves room for a gate and an initial pair only when $\beta_t\ge1$. The stagger period
 and the threshold depend on $\eta$ and the family only and are chosen before the exponent
 $\beta_t$, as the threshold $p_T(\eta)$ of Theorem~1 of~\cite{G14} (lines 139--154) does not
@@ -1769,8 +1832,8 @@ which \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordCircuit} rests. Wha
 restrictions of the run and of the physical circuit (an adversary choosing as a function of the
 fault path only, or, in the intermediate laws with adaptively chosen bases, of the outcomes of
 strictly earlier rounds, Pauli faults, the Pauli frames of the towers applied as a shift of the
-controller's input, the tower outputs identified with the qubits of the blocks without transfer
-locations, sequential gates, bare ancillas
+controller's input, the tower outputs used in place under a premise on the locations of the
+towers, no wait location at the boundary wait, sequential gates, bare ancillas
 with the
 $Z$-type checks of a slot first, uncounted classical
 computation, and $\beta_t\ge1$ for the existence of a protocol); and, for the $\pi/8$ gate, the
@@ -1801,8 +1864,9 @@ data qubits stand uncounted at the time step $0$, and the slot measurements are 
 output of the head Steane tower; one gate per time
 step inside a rectangle at level $0$, which makes the padding constant far from optimal; the
 qubits other than the outputs discarded at their last location; the output qubits of a tower
-identified with the qubits of its receiving blocks, with no transfer location, and the receiving
-blocks counted before the injection of their pairs; and the sequential schedule of the
+used in place, under a premise on the locations of the tower and without a re-proved space
+bound, and the receiving blocks counted before the injection of their pairs; no wait location at
+the boundary wait; and the sequential schedule of the
 towers of the junction;
 tracked in LionSR/FTQCLean\#169. What remains for the time and location
 count: the constants $C$, $C'$, $K_0$ do not depend on $\varepsilon$, and the statement with

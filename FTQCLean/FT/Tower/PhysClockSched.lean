@@ -33,7 +33,8 @@ compared: a transversal `CNOT` carries the label of the gate-step cell of its co
 also acts on the target block, and a `CNOT` of the extraction carries the label of an ancilla
 cell but also acts on a data qubit. The partner block of a transversal `CNOT` (the first ancilla
 block of a gate, the target block of a link) has no operation of its own at the gate step: the
-waits of the gate step skip the blocks of the `CNOT`s.
+waits of the gate step skip the blocks of the `CNOT`s, and its cell is acted on by that `CNOT`
+only (`Spec.existsUnique_progJ_of_partnerCell`, `Spec.cell_trichotomy`).
 
 Not covered here: the locations of the towers (scheduled by `SingleShotSpace.windowLayout`), and
 the fault-free operations of the pairs (the encoding networks, the injection waits) and the

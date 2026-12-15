@@ -59,14 +59,20 @@ zero time; inside a rectangle of a Steane tower the schedule is sequential, and 
 level `0` has one gate per time step; a qubit of a tower that is not an output qubit is discarded
 at its last location; the two candidate towers of a gate slot both run, in parallel, in the
 same window of the clock, and the last time step of every tower is the first time step `t₀` of
-the step that injects its pair; an output qubit of a tower and the qubit of its receiving block
-are identified by a convention of the clock, with no location for the transfer, and the faults of
-the pair are placed at the gate step of the injection round, at `t₀ + 1`
-(`SingleShotCSS.CSSProtocol.time_pairName`); the receiving blocks are counted
-while free; the protocol runs at the exponent `slotBudgetExp + 1` with towers within the budget
-of `slotBudgetExp`; faults are Pauli faults; the adversary's law of the faults of the towers does
-not read their records. Every tower of the menu has a wait location at every idle time step of
-every live qubit (line 95), the pair qubits during the slot measurements included. The law of the
+the step that injects its pair; the engine uses the output qubits of a tower in place, acting on
+no qubit of the receiving blocks (`SingleShotCSS.CSSProtocol.menuLayout_inPlace`; a location of
+the tower on each output qubit is a premise there, and the space bound is not re-proved for this
+placement), and the faults of the pair are placed at the gate step of the injection round, at
+`t₀ + 1` (`SingleShotCSS.CSSProtocol.time_pairName`); the receiving blocks are counted while
+free; a block live across a round boundary and not measured there has no location at the
+read-out time step (`SingleShotBlocks.Phys.Spec.BoundaryWaitCell`), a wait without noise, weaker
+noise than the source's model (line 95), in the protocol's favour and not repaired; the initial
+preparations of the data qubits are uncounted, fault-free and inert, and faults there would not
+change the law (`SingleShotBlocks.Phys.Spec.towerLawPF_eq_towerLawP`); the protocol runs at the
+exponent `slotBudgetExp + 1` with towers within the budget of `slotBudgetExp`; faults are Pauli
+faults; the adversary's law of the faults of the towers does not read their records. Every tower
+of the menu has a wait location at every idle time step of every live qubit (line 95), the pair
+qubits during the slot measurements included. The law of the
 composite does not depend on the order in which a tower reads locations on disjoint qubits and
 equals the law of the towers read in nondecreasing time step of their schedules
 (`SingleShotBlocks.Phys.Spec.towerLawM_withOrder`,

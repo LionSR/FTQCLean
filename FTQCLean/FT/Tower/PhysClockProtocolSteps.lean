@@ -30,12 +30,13 @@ facts that make it an assignment of time steps to the operations of the protocol
   `Spec.progJ` on a qubit of the pair of its slot is a counted operation after `t₀`.
 * `SingleShotCSS.CSSProtocol.menuLayout_isTimeStep`: the bundled statement.
 
-## Not covered
+## Not covered here
 
-The output qubits of a tower and the qubits of the receiving blocks are distinct qubits of the
-clock. Tower and engine are compared through the names `Spec.pairName c o` of the pair qubits,
-which the composite law identifies with the output qubits of the tower (`towerInM`); nothing is
-claimed about the physical qubits of the receiving blocks during the window of the tower.
+On the clock the output qubits of a tower and the qubits of the receiving blocks are distinct
+qubits. Tower and engine are compared here through the names `Spec.pairName c o` of the pair
+qubits, which the composite law feeds with the output qubits of the tower (`towerInM`). That the
+engine uses those output qubits in place, acting on no qubit of the receiving blocks, is
+`SingleShotCSS.CSSProtocol.menuLayout_inPlace` (`FTQCLean.FT.Tower.PhysClockInPlace`).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, line 95 (the basic model: gates
@@ -129,19 +130,22 @@ partner cell at the same time step (`Spec.exists_cell_of_mem_progJ` and
 `SingleShotCSS.CSSProtocol.exists_menuCell_of_mem_progJ` in `FTQCLean.FT.Tower.PhysClockCells`;
 operations at one time step act on disjoint physical qubits by
 `Spec.disjoint_fst_of_clockTime_eq`). For a
-transversal `CNOT` the partner cell is a gate-step cell of the target block (that this cell has
-no operation of its own at the gate step is not stated as a theorem); for a `CNOT` of the
-extraction it is the cell of the data qubit at that step of the slot.
+transversal `CNOT` the partner cell is a gate-step cell of the target block, and it has no
+operation of its own (`Spec.existsUnique_progJ_of_partnerCell`, `Spec.cell_trichotomy`); for a
+`CNOT` of the extraction it is the cell of the data qubit at that step of the slot. Some cells host
+no operation at all (`Spec.not_mem_supp_of_idleCell`), among them the read-out cells of blocks
+waiting across a round boundary (`Spec.BoundaryWaitCell`).
 
 Statement (c) compares a tower with the engine through the names `Spec.pairName c o` of the pair
-qubits, `c = menuSlot t`. That the output qubit `o` of the tower is the pair qubit
-`Spec.pairName c o` is the convention of the composite law (`towerInM`), not a theorem: on the
-clock the output qubits of the tower and the qubits of the receiving blocks are distinct qubits,
-and nothing is claimed about the receiving blocks under a physical identification of the two.
-Statement (c) holds for both candidate towers of a gate slot (the tower of the protocol and its
-alternate), of which one is used on each branch. The initial preparations of the data qubits in
-`|0⟩` are at the time step `0` of `Spec.clockTime period`, before every counted operation by (b');
-they are not locations of the clock and carry no faults. -/
+qubits, `c = menuSlot t`, which the composite law feeds with the output qubits of the tower
+(`towerInM`). On the clock the output qubits of the tower and the qubits of the receiving blocks
+are distinct qubits; placed on the output qubits, the engine uses them in place and acts on no
+qubit of the receiving blocks (`SingleShotCSS.CSSProtocol.menuLayout_inPlace`,
+`Spec.placeQ_ne_inl`). Statement (c) holds for both candidate towers of a gate slot (the tower of
+the protocol and its alternate), of which one is used on each branch. The initial preparations of
+the data qubits in `|0⟩` are at the time step `0` of `Spec.clockTime period`, before every counted
+operation by (b'); they are not locations of the clock and carry no faults, and faults there
+would not change the law (`Spec.towerLawPF_eq_towerLawP`). -/
 theorem menuLayout_isTimeStep {alt : Fin Nt → PairPrep H}
     {Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι)} {C : ℕ} {C' : ℝ}
     (h : Pr.MenuGuarantee alt Zs C C') :

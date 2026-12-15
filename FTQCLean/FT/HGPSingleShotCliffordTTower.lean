@@ -89,10 +89,9 @@ that is not `η W / R`. Every tower runs on its schedule (`PairTower.sched`), fo
 time step has no location there. For towers with wait-complete schedules every output qubit has a
 location at every time step from its first location to the first time step of the injection round
 (`CSSProtocol.MenuGuarantee.out_located`), and the engine acts on the pair from the next time step
-on (`SingleShotCSS.CSSProtocol.menu_located_pairName`). The output qubits of a tower are
-identified with the
-qubits of its receiving blocks, with no location for the transfer, a convention of the clock and
-not a statement about the noise of the transfer. The
+on (`SingleShotCSS.CSSProtocol.menu_located_pairName`). The engine uses the output qubits of a
+tower in place, with no location moving them: placed on them, it acts on no qubit of the
+receiving blocks (`SingleShotCSS.CSSProtocol.menuLayout_inPlace`). The
 compared law `physAdaptLawM` is an intermediate law in which the towers enter only through their
 residual errors, not the law of a composite circuit. The noise law and the adversary's kernel live
 on the locations of both candidate towers of every gate slot and do not depend on the branch; the
@@ -267,8 +266,11 @@ structure MenuGuarantee (alt : Fin Nt → PairPrep H) (Zs : Fin (Nt + Ni) → Pa
   location of the engine on the pair is at the time step after. -/
   tower_end : ∀ t, Pr.menuTowerStart alt Zs t + (Pr.menuPT alt Zs t).sched.depth =
     ((menuStep Nt Ni t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) + 1
-  /-- Every data qubit has a counted location at every time step from the start of the engine to
-  the horizon (`SingleShotSpace.exists_clockLayout_data_time_eq`). -/
+  /-- Every data qubit has a counted cell at every time step from the start of the engine to the
+  horizon (`SingleShotSpace.exists_clockLayout_data_time_eq`). A cell need not host an operation
+  of the engine: partner cells are acted on by a `CNOT` labelled by another cell, and idle cells,
+  among them the read-out cells of blocks waiting across a round boundary, by none
+  (`SingleShotBlocks.Phys.Spec.cell_trichotomy`, `SingleShotBlocks.Phys.Spec.BoundaryWaitCell`). -/
   data_located : ∀ (i : Fin B) (q : Qb κ ι) (u : ℕ), Pr.period * (Pr.s * Pr.S₀ + 2) ≤ u →
     u ≤ Pr.horizon → ∃ l, Sum.inl (i, q) ∈ (Pr.menuLayout alt Zs).qubits l ∧
       (Pr.menuLayout alt Zs).time l = u
@@ -514,9 +516,8 @@ some counted location of the menu acts on `q` at `u`: the last time step of the 
 tower is `t₀` (`MenuGuarantee.tower_end`), and its wait completeness gives the location
 (`FTQCLean.Tower.Frag.Sched.IsWaitComplete`). From `t₀ + 1` on, the pair is used by the engine,
 whose first location on it is the gate step of the injection round, at `t₀ + 1`
-(`SingleShotCSS.CSSProtocol.menu_located_pairName`); the output qubits of the tower and the
-qubits of its receiving blocks are identified by a convention of the clock, with no location for
-the transfer. -/
+(`SingleShotCSS.CSSProtocol.menu_located_pairName`); the engine uses the output qubits in place
+(`SingleShotCSS.CSSProtocol.menuLayout_inPlace`), with no location for a transfer. -/
 theorem MenuGuarantee.out_located {alt : Fin Nt → PairPrep H}
     {Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι)} {C : ℕ} {C' : ℝ}
     (h : Pr.MenuGuarantee alt Zs C C')

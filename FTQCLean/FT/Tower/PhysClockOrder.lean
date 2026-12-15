@@ -41,23 +41,32 @@ by the pair qubit `o` in the engine, has a location at every time step.
   schedules).
 
 So the output qubit `o` of the tower has a location at every time step up to `t₀`, and the pair
-qubit `o` in the engine has its first location at `t₀ + 1`: with the output qubit identified with
-the pair qubit, there is a location at every time step. The identification is the remaining
-convention. On the clock the output qubit of the tower and the qubit of the receiving block are
-different qubits (summands `Σ k, (X k).Q` and `Fin B × Q` of the qubit type of
-`SingleShotSpace.clockLayout`); the program `Spec.progJ` names the pair qubit `Spec.pairName c o`,
-the lifetime of the data qubit of the receiving block that starts with the (deleted) preparation of
-pair `c`; the two are matched by the index `o` of the output map of the tower, and no location
-effects the transfer. That this relabelling costs no location and no noise is the convention.
+qubit `o` in the engine has its first location at `t₀ + 1`: with the engine placed on the output
+qubits, there is a location at every time step. On the clock the output qubit of the tower and
+the qubit of the receiving block are different qubits (summands `Σ k, (X k).Q` and `Fin B × Q` of
+the qubit type of `SingleShotSpace.clockLayout`); the program `Spec.progJ` names the pair qubit
+`Spec.pairName c o`, a fresh lifetime of the data qubit of the receiving block. The engine uses
+the output qubits in place: placed on them, it acts on no qubit of the receiving blocks, whose
+only lifetimes are the inert initial preparations, and operations at one time step act on
+disjoint qubits (`SingleShotCSS.CSSProtocol.menuLayout_inPlace`, `Spec.placeQ_ne_inl`,
+`Spec.eq_l0_of_mem_supp_progJ`). This is the source's use of prepared qubits where they are
+(Gottesman `arXiv:1310.2984v3`, lines 113, 124, 441, 445 and 449): no location moves a qubit.
 
 At the time step `t₀` the clock also has, on the qubit of the receiving block, the read-out
 location of the round boundary `t` (`SingleShotCSS.CSSProtocol.layout_time_readout_pairRound`);
 this read-out is counted among the locations of the protocol but is not a location of the program
-(`Spec.lR_pairRound_notMem`): no transversal measurement takes place at that boundary. It is an
-over-count of locations, harmless for upper bounds. The placement of the errors of the pair at
-the engine index `0` is the gate step at offset `1`: the clock puts the engine index `0`
-(`ExtLoc` index `0`, the gate step) at offset `1` and the extraction step `0` (engine index `1`)
-at offset `2` (`SingleShotSpace.dataOffset`).
+(`Spec.lR_pairRound_notMem`): no transversal measurement takes place at that boundary. For the
+receiving blocks of a well-formed schedule, which are not live before the injection
+(`Spec.liveN_pred_eq_false_of_bornAt`), it is an over-count of locations, harmless for upper
+bounds. It is not harmless at the other read-out cells of the boundary: a block that is live
+across a round boundary and not measured there has, at the read-out time step, no location of the
+program on its data qubits (`Spec.BoundaryWaitCell`, `Spec.exists_progJ_of_boundaryWaitCell`).
+Such a time step is a wait without noise, weaker noise than the source's model (line 95), in
+which every wait is a location; it is in the protocol's favour and is not repaired
+(`docs/paper-gaps/gottesman_unencoding.tex`). The placement of the errors of the pair at the
+engine index `0` is the gate step at offset `1`: the clock puts the engine index `0` (`ExtLoc`
+index `0`, the gate step) at offset `1` and the extraction step `0` (engine index `1`) at offset
+`2` (`SingleShotSpace.dataOffset`).
 
 ## Main statements
 

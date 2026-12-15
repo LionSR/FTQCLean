@@ -27,11 +27,13 @@ This file shows that arbitrary Pauli faults at these labels change nothing.
 * For the engine with the pairs as inputs, under any bases and any order of its program, the Born
   probabilities do not depend on the faults at the labels `Spec.l0`
   (`Spec.recDistI_circJ_congr_off_l0`).
-* The law of the composite in which every initial preparation carries an arbitrary Pauli fault,
-  chosen from the sample (the fault set, the adversary's choices and the noisy records of the
-  towers), the branch and the record of the engine (`Spec.towerLawP₀`), is `Spec.towerLawP`
-  (`Spec.towerLawP₀_eq_towerLawP`); hence the same for `Spec.towerLawM` and `Spec.towerLawML`
-  (`Spec.towerLawP₀_circProgJ`, `Spec.towerLawP₀_layeredJ`).
+* The law of the composite with any assignment of faults to the labels of the engine
+  (`Spec.towerLawPF`) that agrees with the faults of the strategy off the labels `Spec.l0`, the
+  faults at these labels being arbitrary Pauli faults chosen from the sample (the fault set, the
+  adversary's choices and the noisy records of the towers), the branch and the record of the
+  engine, is `Spec.towerLawP` (`Spec.towerLawPF_eq_towerLawP`); hence the same for
+  `Spec.towerLawM` and `Spec.towerLawML`, which are `Spec.towerLawP` at the program of
+  `Spec.circJ` and at that of `Spec.layeredJ P₀`.
 
 ## What this does not establish
 
@@ -176,31 +178,6 @@ theorem recDistI_circJ_congr_off_l0 {Out : Type} (rdo : (E.Lab → Bool) → Out
 
 end Generic
 
-section Faults
-
-variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q]
-  (E : Spec B T Nt Ni Q CX CZ)
-
-/-- **The fault pattern with faults at the initial preparations**: `Spec.faultOf Fe a` with the
-fault `g iq` at the initial preparation `Spec.l0 iq` of every data qubit `iq`. -/
-def faultOf₀ (Fe : E.Cells → Fault) (a : Fin (Nt + Ni) → (Q ⊕ Q) ⊕ (Q ⊕ Q) → F2)
-    (g : Fin B × Q → Fault) : E.Lab → Fault
-  | .inr (.inr (.inr (.inr iq))) => g iq
-  | l => E.faultOf Fe a l
-
-/-- Off the initial preparations, `Spec.faultOf₀` is `Spec.faultOf`. -/
-theorem faultOf₀_of_ne (Fe : E.Cells → Fault) (a : Fin (Nt + Ni) → (Q ⊕ Q) ⊕ (Q ⊕ Q) → F2)
-    (g : Fin B × Q → Fault) {l : E.Lab} (hl : ∀ iq, l ≠ E.l0 iq) :
-    E.faultOf₀ Fe a g l = E.faultOf Fe a l := by
-  rcases l with l | l | l | l | iq
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · exact absurd rfl (hl iq)
-
-end Faults
-
 /-! ### The law of the composite with faulty initial preparations -/
 
 open HGPSSF
@@ -210,90 +187,40 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
   {Ot : Type} {N : ℕ} (Z : Fin N → FTQCLean.Tower.PairTower Ot (Qb κ ι))
   (outs : ∀ t, ((Z t).out.circ.Loc → Symp (Z t).out.circ.Q F2) → ((Z t).out.circ.Loc → F2) →
     Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
-
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-/-- **The law of the composite with faulty initial preparations, for an engine program `P`**
-(Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§6–7; §2, lines 95–125): `Spec.towerLawP` in which
-the initial preparation `Spec.l0 iq` of every data qubit carries the Pauli fault `g ω b r iq`,
-chosen from the sample `ω` (the fault set, the adversary's choices and the noisy records of the
-towers), the branch `b` and the record `r` of the engine. -/
-noncomputable def towerLawP₀ (P : List (E.labsJ × CSSTower.Op E.Name)) (hP : E.circProgJ.Perm P)
-    {β Out : Type} [Fintype β] [DecidableEq β] [DecidableEq Out]
-    (ctl : β → (E.Lab → Bool) → Out) (basb : β → Fin B → Bool) (sel : (E.Lab → Bool) → β)
-    (pick : β → Fin (Nt + Ni) ↪ Fin N)
-    (w : Finset (ConstantOverheadJointNoise.JointLoc (towerCircs Z) E.Cells) → ℝ)
-    (κN : Finset (ConstantOverheadJointNoise.JointLoc (towerCircs Z) E.Cells) →
-      ConstantOverheadJointNoise.TowerRec (towerCircs Z) →
-      E.Strategy × ConstantOverheadJointNoise.TowerChoice (towerCircs Z) → ℝ)
-    (g : ConstantOverheadJointNoise.JointSampleOf (towerCircs Z) E.Cells E.Strategy → β →
-      (E.labsJ → Bool) → Fin B × Qb κ ι → Fault) (o : Out) : ℝ :=
-  ∑ ω : ConstantOverheadJointNoise.JointSampleOf (towerCircs Z) E.Cells E.Strategy,
-    w ω.1.1 * κN ω.1.1 ω.2 ω.1.2 * ∑ b : β,
-      (∏ t ∈ (univ.map (pick b))ᶜ,
-        (outs t (ConstantOverheadJointNoise.towerFault ω.1.1 ω.1.2.2 t) (ω.2 t)).trace).re *
-        ∑ r : E.labsJ → Bool,
-          if sel (CSSLine.ext r + E.frameRecP Z P hP (basb b) (pick b) ω.2) = b ∧
-              ctl b (CSSLine.ext r + E.frameRecP Z P hP (basb b) (pick b) ω.2) = o then
-            recDistI ((rebase ((E.circJ (ctl b)).withProg P hP)) fun l =>
-                (E.withFinal (basb b)).basis l.val)
-              (E.towerInM Z outs (pick b) ω.1.1 ω.1.2.2 ω.2)
-              (fun l => E.faultOf₀ (E.cellFault ω.1.1
-                (ω.1.2.1.val (CSSLine.ext r + E.frameRecP Z P hP (basb b) (pick b) ω.2))) 0
-                  (g ω b r) l.val) r
-          else 0
-
-variable {β Out : Type} [Fintype β] [DecidableEq β] [DecidableEq Out]
+  {β Out : Type} [Fintype β] [DecidableEq β] [DecidableEq Out]
   (ctl : β → (E.Lab → Bool) → Out) (basb : β → Fin B → Bool) (sel : (E.Lab → Bool) → β)
   (pick : β → Fin (Nt + Ni) ↪ Fin N)
   (w : Finset (ConstantOverheadJointNoise.JointLoc (towerCircs Z) E.Cells) → ℝ)
   (κN : Finset (ConstantOverheadJointNoise.JointLoc (towerCircs Z) E.Cells) →
     ConstantOverheadJointNoise.TowerRec (towerCircs Z) →
     E.Strategy × ConstantOverheadJointNoise.TowerChoice (towerCircs Z) → ℝ)
-  (g : ConstantOverheadJointNoise.JointSampleOf (towerCircs Z) E.Cells E.Strategy → β →
-    (E.labsJ → Bool) → Fin B × Qb κ ι → Fault)
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **Faulty initial preparations cost nothing** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and
-§§6–7; §2, lines 95–125): for every order `P` of the engine program, the law of the composite in
-which the initial preparations carry arbitrary Pauli faults, chosen from the sample, the branch
-and the record of the engine, is the law `Spec.towerLawP` without these faults
-(`Spec.recDistI_circJ_congr_off_l0`). -/
-theorem towerLawP₀_eq_towerLawP (P : List (E.labsJ × CSSTower.Op E.Name))
-    (hP : E.circProgJ.Perm P) :
-    E.towerLawP₀ Z outs P hP ctl basb sel pick w κN g =
+§§6–7; §2, lines 95–125): for every order `P` of the engine program, the law of the composite
+with any fault assignment `flt` (`Spec.towerLawPF`) that agrees, off the initial preparations
+`Spec.l0`, with the faults the strategy chooses (`Spec.faultOf`) is the law `Spec.towerLawP`. The
+faults at the initial preparations are arbitrary Pauli faults, chosen from the sample (the fault
+set, the adversary's choices and the noisy records of the towers), the branch and even the record
+of the engine (`Spec.recDistI_circJ_congr_off_l0`). At `P = Spec.circProgJ` the law
+`Spec.towerLawP` is `Spec.towerLawM`, and at the program of `Spec.layeredJ P₀` it is
+`Spec.towerLawML`, equal to `Spec.towerLawM` (`Spec.towerLawML_eq_towerLawM`). -/
+theorem towerLawPF_eq_towerLawP (P : List (E.labsJ × CSSTower.Op E.Name))
+    (hP : E.circProgJ.Perm P)
+    (flt : ConstantOverheadJointNoise.JointSampleOf (towerCircs Z) E.Cells E.Strategy → β →
+      (E.labsJ → Bool) → E.Lab → Fault)
+    (hflt : ∀ ω b r l, (∀ iq, l ≠ E.l0 iq) → flt ω b r l = E.faultOf (E.cellFault ω.1.1
+      (ω.1.2.1.val (CSSLine.ext r + E.frameRecP Z P hP (basb b) (pick b) ω.2))) 0 l) :
+    E.towerLawPF Z outs P hP ctl basb sel pick w κN flt =
       E.towerLawP Z outs P hP ctl basb sel pick w κN := by
   funext o
-  unfold towerLawP₀ towerLawP
+  unfold towerLawP towerLawPF
   refine Finset.sum_congr rfl fun ω _ => congrArg _ (Finset.sum_congr rfl fun b _ =>
     congrArg _ (Finset.sum_congr rfl fun r _ => ?_))
   split_ifs
   · exact E.recDistI_circJ_congr_off_l0 (ctl b) P hP _ _
-      (fun l hl => E.faultOf₀_of_ne _ _ _ hl) r
+      (fun l hl => hflt ω b r l.val hl) r
   · rfl
-
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-/-- **Faulty initial preparations in the law of the composite** (Gottesman `arXiv:1310.2984v3`,
-Theorem 1 and §§6–7; §2, lines 95–125): with the program of `Spec.circJ` itself, the law with
-arbitrary Pauli faults at the initial preparations is `Spec.towerLawM`. -/
-theorem towerLawP₀_circProgJ :
-    E.towerLawP₀ Z outs E.circProgJ (List.Perm.refl _) ctl basb sel pick w κN g =
-      E.towerLawM Z outs ctl basb sel pick w κN :=
-  E.towerLawP₀_eq_towerLawP Z outs ctl basb sel pick w κN g _ _
-
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-/-- **Faulty initial preparations in the law with the layered engine** (Gottesman
-`arXiv:1310.2984v3`, l.95, Theorem 1 and §§6–7; §2, lines 95–125): with the program of the
-engine sorted by the clock `Spec.clockTime P₀` (`Spec.layeredJ P₀`), the law with arbitrary Pauli
-faults at the initial preparations is `Spec.towerLawML`, hence `Spec.towerLawM`. -/
-theorem towerLawP₀_layeredJ (P₀ : ℕ) :
-    E.towerLawP₀ Z outs (E.layeredJ P₀ fun _ => ()).prog (List.perm_insertionSort _ _).symm ctl
-        basb sel pick w κN g =
-      E.towerLawM Z outs ctl basb sel pick w κN :=
-  (E.towerLawP₀_eq_towerLawP Z outs ctl basb sel pick w κN g _ _).trans
-    (E.towerLawML_eq_towerLawM Z outs ctl basb sel pick P₀ w κN)
 
 end SingleShotBlocks.Phys.Spec

@@ -197,7 +197,7 @@ theorem towerLawM_eq_noisyMixture {β Out : Type} [Fintype β] [DecidableEq β] 
               (ω.2 (pick b c))))
           (fun r l => E.faultOf (E.cellFault ω.1.1 (ω.1.2.1.val r)) 0 l.val) o := by
   funext o
-  unfold towerLawM towerLawP
+  unfold towerLawM towerLawP towerLawPF
   dsimp only [circJ_withProg_circProgJ]
   rw [frameRecP_circProgJ]
   refine Finset.sum_congr rfl fun ω _ => ?_

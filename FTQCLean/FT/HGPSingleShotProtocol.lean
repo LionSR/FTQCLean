@@ -41,8 +41,10 @@ it starts at `(c + 1) Pt + 1 - d`, `d` the depth of its schedule
 The engine starts at the time step `Pt`, the start of protocol step `1`, and runs `P (Ni + Nt)`
 rounds, round `t` starting at the time step `(P + t)(s S₀ + 2)`: the read-out of the round
 boundary at offset `0`, the gate step at offset `1`, and the `s S₀` steps of the staggered
-extraction at offsets `2, …, s S₀ + 1`. Every data qubit has a counted location at every time step
-from `Pt` to the last read-out (`SingleShotSpace.exists_clockLayout_data_time_eq`). The chain
+extraction at offsets `2, …, s S₀ + 1`. Every data qubit has a counted cell at every time step
+from `Pt` to the last read-out (`SingleShotSpace.exists_clockLayout_data_time_eq`); some of these
+cells host no operation of the engine (`SingleShotBlocks.Phys.Spec.cell_trichotomy`,
+`FTQCLean/FT/Tower/PhysClockPartition.lean`). The chain
 (`SingleShotCSS.CSSProtocol.chain`) first has `Ni` protocol steps without gates: initial pair `j`
 is injected in round `P j` of the engine (`SingleShotBlocks.TeleChain.initRound`,
 `FTQCLean/FT/HGPSingleShotTeleportPrep.lean`), which starts at the time step `(j + 1) Pt`. Gate
@@ -60,14 +62,19 @@ at every time step (`SingleShotCSS.CSSProtocol.located_pairName`). In the locati
 model of the engine the errors of the injected pair are placed at the engine index `0` of that
 round (`SingleShotBlocks.TeleChain.pl`, `SingleShotBlocks.initPl`), which is this gate step
 (`SingleShotBlocks.Phys.Spec.effXE_pairCell`, `SingleShotCSS.CSSProtocol.layout_time_gateStep`,
-`SingleShotCSS.CSSProtocol.time_pairName` in `FTQCLean/FT/Tower/PhysClockOrder.lean`). The output
-qubits of a tower are identified with the qubits of its receiving blocks, with no location for
-the transfer; this is a convention of the clock, not a statement about the noise of the transfer.
-The qubits of a receiving block are counted from the time step `0` on and have locations from
-`Pt` on, also before the injection of its pair, which over-counts them; at `t₀` the clock also
-counts a read-out location on them that the engine does not perform. Every round of the engine is
-a round of the chain, so the failure bounds cover every time step at which the engine acts on a
-data qubit.
+`SingleShotCSS.CSSProtocol.time_pairName` in `FTQCLean/FT/Tower/PhysClockOrder.lean`). The engine
+uses the output qubits of a tower in place: on the clock they are distinct from the qubits of the
+receiving blocks, and the engine placed on them acts on no qubit of the receiving blocks
+(`SingleShotCSS.CSSProtocol.menuLayout_inPlace`, `FTQCLean/FT/Tower/PhysClockInPlace.lean`), as
+in the source, where no location moves a prepared qubit (Gottesman `arXiv:1310.2984v3`, lines
+113, 124 and 441–449). The qubits of a receiving block are counted from the time step `0` on and
+have cells from `Pt` on, also before the injection of its pair, which over-counts them; at `t₀`
+the clock also counts a read-out cell on them that the engine does not perform. At every other
+round boundary the read-out cell of a block live across the boundary and not measured there
+hosts no operation either (`SingleShotBlocks.Phys.Spec.BoundaryWaitCell`): the data qubit waits
+there without a noisy wait location, which is weaker noise than the source's model (line 95) and
+is not repaired. Every round of the engine is a round of the chain, so the failure bounds cover
+every time step at which the engine acts on a data qubit.
 
 An initial pair waits from its injection to the end of the engine as data blocks of the engine:
 in every round it is extracted and decoded like every other block, and its errors in these

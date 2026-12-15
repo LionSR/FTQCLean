@@ -8,7 +8,7 @@ import FTQCLean.FT.Tower.PhysClockSchedProtocol
 /-!
 # The names the engine acts on
 
-Gottesman (`arXiv:1310.2984v3`, line 111 of the source, assumption *Fresh ancilla qubits*)
+Gottesman (`arXiv:1310.2984v3`, line 113 of the source, assumption *Fresh ancilla qubits*)
 introduces new physical qubits by a preparation location at any point of the computation. The
 physical program of the engine (`SingleShotBlocks.Phys.Spec.prog`) reuses the data qubits of the
 blocks: every block is filled by the encoding network of a pair (its preparations `Spec.lEP`) when
@@ -45,7 +45,7 @@ are not physical preparations of code qubits of the source: the code qubits of a
 prepared by the encoding network of its pair.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
-Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, line 111 (fresh qubits are
+Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, line 113 (fresh qubits are
 introduced by a preparation location) and Sections 5–7.
 -/
 

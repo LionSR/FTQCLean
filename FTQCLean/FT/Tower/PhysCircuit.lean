@@ -47,8 +47,11 @@ Before the first round every data qubit is prepared in `|0⟩` (fault-free label
 the initial state `|0…0⟩` of the circuit class, which makes every `CNOT` and measurement act on
 prepared qubits), and after the last round each block `i` live at the end is measured in the
 basis `finalBasis i` (`X` for `true`, `Z` for `false`). Nothing acts on a block that is not
-live, apart from that initial preparation. Commuting locations on disjoint qubits are written
-block after block; the record does not depend on that order.
+live, apart from that initial preparation (`Spec.live_of_mem_supp_prog`), and the initial
+preparations are inert: in the engine with the pairs as inputs the lifetime an initial
+preparation starts is touched by that preparation only (`Spec.eq_l0_of_mem_supp_progJ`), so faults
+there do not change the law (`Spec.recDistI_circJ_congr_off_l0`). Commuting locations on disjoint
+qubits are written block after block; the record does not depend on that order.
 
 ## Labels
 
@@ -57,11 +60,15 @@ The labels are the engine cells `SingleShotSpace.EngineLoc` and the read-out loc
 the injections and the initial preparation (`Spec.Lab`). The cell `(t, i, inl (q, J))` with
 `J < s S₀` is the wait or slot step of data qubit `q` at step `J` of round `t`, whose flip is the
 engine index `J + 1`; `J = s S₀` is the gate step, whose flip is the engine index `0`. The cell
-`(t, i, inr (a, j))` is step `j` of the ancilla of check `a`. Cells that host no location (a data
-qubit in a `CNOT` at its step, the target of a transversal `CNOT` of a gate or of a link, the
-cells of blocks that are not live) are not labels of the circuit: the labels of `Spec.circ` are
-the labels occurring in the program (`Spec.labs`), so that the circuit class's condition that
-every label occurs holds.
+`(t, i, inr (a, j))` is step `j` of the ancilla of check `a`. Cells that host no location are
+not labels of the circuit: the labels of `Spec.circ` are the labels occurring in the program
+(`Spec.labs`), so that the circuit class's condition that every label occurs holds. Every cell is
+exactly one of an operation cell (a label, `Spec.inl_mem_labsJ_iff`), a partner cell (a data qubit
+in a `CNOT` at its step, the target of a transversal `CNOT` of a gate or of a link, acted on by
+exactly one `CNOT` labelled by another cell, `Spec.existsUnique_progJ_of_partnerCell`) and an
+idle cell (the cells of blocks that are not live and the read-outs not performed, on whose qubit
+no counted operation acts at its time step, `Spec.not_mem_supp_of_idleCell`); see
+`Spec.cell_trichotomy`.
 A fault pattern on all of `Spec.Lab` is restricted to them.
 
 ## Main definitions

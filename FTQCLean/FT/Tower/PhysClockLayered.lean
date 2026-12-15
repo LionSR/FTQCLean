@@ -56,7 +56,8 @@ The towers (scheduled by `SingleShotSpace.windowLayout`; the composite law with 
 the engine layered is `Spec.towerLawML`, `FTQCLean.FT.HGPSingleShotTowerLawLayered`); a time step
 as one simultaneous operation (the layered program is read one operation at a time; the run of
 one time step does not depend on the order of its operations, `Spec.run_layerJ_eq_of_perm`); the
-initial preparations, uncounted and fault-free at time step `0`; and the classical computation of
+initial preparations, uncounted and fault-free at time step `0` (they are inert, and faults there
+would not change the law, `Spec.towerLawPF_eq_towerLawP`); and the classical computation of
 the protocol (decoding, the choice of corrections and of bases), which has no time step on the
 clock.
 

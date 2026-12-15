@@ -28,7 +28,10 @@ What is not covered: there is no single circuit of the whole protocol, towers an
 together; the composite is a formula, and time does not enter it (the clock orders the engine
 program, the schedules order the towers). A time step is not one simultaneous operation: a
 layered circuit is still read one location at a time, its locations of one time step acting on
-disjoint qubits (for the engine when `0 < P₀`, `Spec.disjoint_of_mem_layeredJ`).
+disjoint qubits (for the engine when `0 < P₀`, `Spec.disjoint_of_mem_layeredJ`). At the read-out
+time step of a round boundary, a block live across the boundary and not measured there has no
+location in the layered engine (`Spec.BoundaryWaitCell`): a wait without noise, weaker noise than
+the source's model (l.95), not repaired (`docs/paper-gaps/gottesman_unencoding.tex`).
 
 ## Main definitions
 
@@ -97,7 +100,7 @@ theorem towerLawML_eq_towerLawM (P₀ : ℕ) (w : Finset (JointLoc (towerCircs Z
     funext fun _ => funext fun _ => funext fun _ =>
       congrArg CSSLine.ext (E.grecord_rebase_layeredJ P₀ _ _ _ _ _ _)
   funext o
-  unfold towerLawML towerLawM towerLawP
+  unfold towerLawML towerLawM towerLawP towerLawPF
   rw [hf]
   refine Finset.sum_congr rfl fun ω _ => congrArg _ (Finset.sum_congr rfl fun b _ =>
     congrArg _ (Finset.sum_congr rfl fun r _ => ?_))

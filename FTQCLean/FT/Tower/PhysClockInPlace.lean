@@ -67,12 +67,6 @@ open Finset CSSTower SingleShotCirc SingleShotSpace
 
 namespace SingleShotSpace
 
-/-- The qubit of the clock of a qubit of the engine determines that qubit. -/
-theorem cellQubit_injective {B T : ℕ} {Q CX CZ ιT Out : Type}
-    {X : ιT → FTQCLean.Tower.Circ Out} :
-    Function.Injective (cellQubit (B := B) (T := T) (Q := Q) (CX := CX) (CZ := CZ) (X := X)) := by
-  rintro (a | a) (b | b) h <;> simp_all [cellQubit]
-
 /-- The qubit of the clock of a qubit of the engine is not a qubit of a tower. -/
 theorem cellQubit_ne_inr_inr {B T : ℕ} {Q CX CZ ιT Out : Type}
     {X : ιT → FTQCLean.Tower.Circ Out} (r : SingleShotBlocks.Phys.Qubit B T Q CX CZ)

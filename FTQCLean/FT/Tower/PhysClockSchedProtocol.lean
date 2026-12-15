@@ -19,6 +19,9 @@ The program `Spec.progJ` has, besides the counted engine cells and read-outs, on
 preparations of the data qubits in `|0⟩` (`Spec.eq_l0_of_mem_progJ`): the encoding networks and
 injection waits of the pairs are not in it. The initial preparations carry no time step of the
 protocol clocks; `Spec.clockTime` puts them at `0`, and they stand at the start of the program.
+They are inert: the lifetime an initial preparation starts is touched by no other operation
+(`Spec.eq_l0_of_mem_supp_progJ`), and faults there would not change the law of the composite
+(`Spec.towerLawPF_eq_towerLawP`).
 
 ## Main statements
 
