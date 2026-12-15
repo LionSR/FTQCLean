@@ -284,10 +284,41 @@ theorem statDist_ftNoisyA_le [Nonempty ι] (hg : SlotsInj g) {σ : Fin k → ℕ
     (add_le_add (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk hc)) ?_))
   exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk hc) zero_le_two
 
--- SKEL unit=g10.cr_book size=S route=as LinBook.threshold_cliffordT_lin with exists_rl_linBound,
---   statDist_ftNoisyA_le and ftSizeA_le; for ε ≥ 1, statDist_le_one with isProbDist_brLaw
---   (the steps of wordB g are unitary: RGate.mat_mem_unitaryGroup, the phase gate; the slots
---   of wordB g are distinct by SlotsInj)
+omit [DecidableEq R] [Fintype R] [Fintype Out] [DecidableEq Out] in
+/-- **The steps of an adaptive word are unitary**: the matrix of a gate, and `S` or the identity
+for a controlled phase gate. -/
+theorem bUnitary_wordB : BUnitary (wordB g) := by
+  intro U hU ρ
+  obtain ⟨i, -, hi⟩ := List.mem_map.mp hU
+  cases hg : g i with
+  | gate a =>
+    simp only [hg, ALetter.toB, BStep.unit.injEq] at hi
+    subst hi
+    exact RGate.mat_mem_unitaryGroup a
+  | meas q s => simp [hg, ALetter.toB] at hi
+  | sc q f =>
+    simp only [hg, ALetter.toB, BStep.unit.injEq] at hi
+    subst hi
+    dsimp only
+    split_ifs
+    · exact Clifford.rot_mem_unitaryGroup _ q
+    · exact one_mem _
+
+omit [DecidableEq R] [Fintype R] [Fintype Out] [DecidableEq Out] in
+/-- **The record slots written by an adaptive word are distinct** when every slot is written at
+most once. -/
+theorem nodup_slot_wordB (hg : SlotsInj g) : ((wordB g).filterMap BStep.slot).Nodup := by
+  have e : ∀ i, (g i).toB.slot = (g i).slot := fun i => by cases g i <;> rfl
+  rw [wordB, List.filterMap_map]
+  refine (List.nodup_finRange k).filterMap fun i j s hi hj => hg i j s ?_ ?_
+  · simpa [e] using hi
+  · simpa [e] using hj
+
+/-- **The outcome law of an adaptive word is a probability distribution** when every record slot
+is written at most once. -/
+theorem isProbDist_awLaw (hg : SlotsInj g) : IsProbDist (awLaw g rd) :=
+  isProbDist_brLaw rd (bUnitary_wordB g) (nodup_slot_wordB g hg)
+
 /-- **The threshold theorem for adaptive words in time steps** (Theorem 10.4 in the model of
 Definition 10.1). There is a constant `K` such that, for every rate `p` below
 `p_T = 1 / (2 C(1363, 2) · 1836 ^ 2)`, every adaptive word `g` (gates `H`, `T`, `T†`, `CNOT`,
@@ -314,6 +345,16 @@ theorem threshold_aword_lin :
           (∀ {I : Type} [Fintype I] (ν : AdvNoise (ftNoisyA g rd σ r l) I),
             (∀ L, ν.rate L ≤ p) → statDist ν.out (awLaw g rd) ≤ ε) ∧
           (ftSizeA g rd σ r l : ℝ) ≤ polyBound K 24 (awsize g σ) ε := by
-  sorry
+  obtain ⟨K, hK0, hK⟩ := exists_rl_linBound
+  refine ⟨K, hK0, ?_⟩
+  intro p hp0 hp ι R Out _ _ _ _ _ _ _ k g rd σ hg hσ ε hε
+  have hm := Fintype.card_pos (α := ι)
+  obtain ⟨r, l, hb, hs⟩ := hK hp0 hp k (awsize g σ) (by unfold awsize; omega)
+    (by unfold awsize; omega) hε
+  refine ⟨r, l, isSched_ftA g rd hσ r l, isFull_ftA g rd hσ r l, fun ν hν => ?_,
+    (ftSizeA_le g rd hσ r l).trans hs⟩
+  rcases lt_or_ge ε 1 with h | h
+  · exact (statDist_ftNoisyA_le g rd hg hσ r l hp0 hp ν hν).trans (hb h)
+  · exact (statDist_le_one ν.isProbDist_out (isProbDist_awLaw g rd hg)).trans h
 
 end CRec
