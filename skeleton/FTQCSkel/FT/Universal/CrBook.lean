@@ -123,33 +123,107 @@ locations included. -/
 noncomputable def ftSizeA (σ : Fin k → ℕ) (r l : ℕ) : ℕ :=
   (ftA g rd σ r l).n + 2
 
--- SKEL unit=g10.cr_book size=S route=port of PlainComp.length_uProg_le: length_bodyKs_le of
---   awCirc, whose qubits and labels have the cardinalities of those of wordCirc (card_TIdx_le,
---   card_ccirc_L of sh g, card_Q_depth, card_L_depth)
+/-- **The labels of the consumer of an adaptive word**: as for the consumer of the plain word of
+its shapes, `4 k + 2 |ι|`. -/
+theorem card_accirc_L : Fintype.card (accirc g rd).C.L = 4 * k + 2 * Fintype.card ι := by
+  change Fintype.card (TIdx (sh g) ⊕ ((ι ⊕ CIdx (sh g)) ⊕ (Fin k × Fin 3 ⊕ ι))) = _
+  have hc : Fintype.card (CIdx (sh g)) = k - Fintype.card (TIdx (sh g)) := by
+    rw [Fintype.card_subtype_compl, Fintype.card_fin]
+  have ht := card_TIdx_le (sh g)
+  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+  rw [hc]
+  omega
+
+/-- **The qubits of the circuit of an adaptive word** with its factories: the register, one
+ancilla per letter and the qubits of the factories. -/
+theorem card_awCirc_Q (r : ℕ) : Fintype.card (awCirc g rd r).C.Q = Fintype.card ι + k +
+    Fintype.card (TIdx (sh g)) * Fintype.card (Fac.depth r).Q := by
+  change Fintype.card ((ι ⊕ Fin k) ⊕ (TIdx (sh g) × (Fac.depth r).Q)) = _
+  simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+
+/-- **The labels of the circuit of an adaptive word** with its factories: those of the factories
+and those of the consumer. -/
+theorem card_awCirc_L (r : ℕ) : Fintype.card (awCirc g rd r).C.L =
+    Fintype.card (TIdx (sh g)) * Fintype.card (Fac.depth r).L + (4 * k + 2 * Fintype.card ι) := by
+  change Fintype.card ((TIdx (sh g) × (Fac.depth r).L) ⊕ (accirc g rd).C.L) = _
+  rw [Fintype.card_sum, Fintype.card_prod, card_accirc_L]
+
 /-- **The program of an adaptive word of `k` letters on `m` qubits has at most
 `56 · 15 ^ r k + 7 m + 3` locations** (Section 14.7.5 at the logical level). -/
 theorem length_auProg_le (r : ℕ) :
     (progKs (awCirc g rd r) (leafSet (accirc g rd) (amag g rd) (Fac.depth r))).length + 2 ≤
       locU r k (Fintype.card ι) := by
-  sorry
+  have hb := length_bodyKs_le (awCirc g rd r)
+  have hQ := card_awCirc_Q g rd r
+  have hL := card_awCirc_L g rd r
+  have ht := card_TIdx_le (sh g)
+  have h1 := card_Q_depth r
+  have h2 := card_L_depth r
+  have hx : 1 ≤ 15 ^ r := Nat.one_le_pow _ _ (by norm_num)
+  rw [progKs, List.length_append, length_resetKs, card_UQ, locU]
+  rw [hL] at hb
+  rw [hQ, hL]
+  nlinarith [Nat.mul_le_mul hx ht]
 
--- SKEL unit=g10.cr_book size=S route=port of LinBook.locU_add_span_le with
---   sum_opSpan_awLabTime_le in place of sum_opSpan_wordLabTime_le; awsize for wsize
 /-- **The locations and the spans of the program of an adaptive word in time steps**: at most
 `10⁴ 15 ^ r W`, `W = awsize g σ`. -/
 theorem locA_add_span_le [Nonempty ι] (σ : Fin k → ℕ) (r : ℕ) :
     locU r k (Fintype.card ι) +
       (∑ q : (awCirc g rd r).C.Q, (2 * opSpan (awLabTime g rd σ r) (awCirc g rd r).C.prog q + 2) +
         2 * Fintype.card (awCirc g rd r).C.L + 2) ≤ linN r (awsize g σ) := by
-  sorry
+  have hS := sum_opSpan_awLabTime_le g rd σ r
+  have hQ := card_awCirc_Q g rd r
+  have hL := card_awCirc_L g rd r
+  have ht := card_TIdx_le (sh g)
+  have h1 := card_Q_depth r
+  have h2 := card_L_depth r
+  have hr : r < 15 ^ r := Nat.lt_pow_self (by norm_num)
+  have hm : 0 < Fintype.card ι := Fintype.card_pos
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ, smul_eq_mul,
+    hQ, hL]
+  unfold locU linN awsize
+  have hX : 0 < 15 ^ r := by positivity
+  have e1 : 2 * (Fintype.card (TIdx (sh g)) * Fintype.card (Fac.depth r).Q) ≤
+      7 * (k * 15 ^ r) := by nlinarith
+  have e2 : 2 * (Fintype.card (TIdx (sh g)) * Fintype.card (Fac.depth r).L) ≤
+      35 * (k * 15 ^ r) := by nlinarith
+  have e3 : k * r ≤ k * 15 ^ r := Nat.mul_le_mul_left _ hr.le
+  have e4 : k ≤ k * 15 ^ r := Nat.le_mul_of_pos_right _ hX
+  have e5 : Fintype.card ι ≤ Fintype.card ι * 15 ^ r := Nat.le_mul_of_pos_right _ hX
+  have e6 : ∑ j, wspan (sh g) σ j ≤ (∑ j, wspan (sh g) σ j) * 15 ^ r :=
+    Nat.le_mul_of_pos_right _ hX
+  have e7 : 1 ≤ Fintype.card ι * 15 ^ r := Nat.one_le_iff_ne_zero.mpr (by positivity)
+  generalize ∑ q, opSpan (awLabTime g rd σ r) (awCirc g rd r).C.prog q = O at hS ⊢
+  generalize ∑ j, wspan (sh g) σ j = W at hS e6 ⊢
+  generalize Fintype.card (TIdx (sh g)) * Fintype.card (Fac.depth r).Q = a at e1 ⊢
+  generalize Fintype.card (TIdx (sh g)) * Fintype.card (Fac.depth r).L = b at e2 ⊢
+  generalize 15 ^ r = X at *
+  linarith
 
--- SKEL unit=g10.cr_book size=S route=port of LinBook.ftSizeL_le: wtower_card_le and the bound
---   (auProg g rd r).wn + 2 ≤ linN r (awsize g σ) from wtot_prog_le, length_auProg_le and
---   locA_add_span_le
+/-- **The scheduled program of an adaptive word in time steps** has at most `10⁴ 15 ^ r W`
+locations, wait locations included. -/
+theorem wn_awordTime_le [Nonempty ι] {σ : Fin k → ℕ} (hσ : AWSched g σ) (r : ℕ) :
+    (auProg g rd r).wn (awordTime g rd σ r) + 2 ≤ linN r (awsize g σ) := by
+  rw [QSpec.wn_add_two]
+  exact (wtot_prog_le _ _ (opSched_awLabTime g rd hσ r)).trans
+    ((Nat.add_le_add_right (length_auProg_le g rd r) _).trans (locA_add_span_le g rd σ r))
+
+/-- **At most `10⁴ 15 ^ r W` locations are attributed to one location** of the program of an
+adaptive word in time steps. -/
+theorem wlen_awordTime_le [Nonempty ι] (σ : Fin k → ℕ) (r : ℕ)
+    (j : Fin ((progKs (awCirc g rd r)
+      (leafSet (accirc g rd) (amag g rd) (Fac.depth r))).length + 2)) :
+    (auProg g rd r).wlen (awordTime g rd σ r) j ≤ linN r (awsize g σ) :=
+  (wlen_prog_le _ _ _ j).trans ((Nat.add_le_add_right (by unfold locU; omega) _).trans
+    (locA_add_span_le g rd σ r))
+
 /-- **The size at `r` rounds and the level `l`**: at most `(1836 · 459) ^ l 10⁴ 15 ^ r W`. -/
 theorem ftSizeA_le [Nonempty ι] {σ : Fin k → ℕ} (hσ : AWSched g σ) (r l : ℕ) :
     (ftSizeA g rd σ r l : ℝ) ≤ (1836 * 459) ^ l * (linN r (awsize g σ) : ℝ) := by
-  sorry
+  have h1 := wtower_card_le (isSched_alinSched g rd hσ r) (isFull_alinSched g rd hσ r) l
+  have h3 : ftSizeA g rd σ r l ≤ (1836 * 459) ^ l * linN r (awsize g σ) :=
+    h1.trans (Nat.mul_le_mul_left _ (wn_awordTime_le g rd hσ r))
+  exact_mod_cast h3
 
 variable [Fintype Out] [DecidableEq Out]
 
