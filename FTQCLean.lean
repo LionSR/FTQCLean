@@ -970,6 +970,7 @@ import FTQCLean.FT.HGPSingleShotCliffordTSlotTowers
 import FTQCLean.FT.HGPSingleShotCliffordTSlotTowersUpTo
 import FTQCLean.FT.HGPSingleShotCliffordTTeleport
 import FTQCLean.FT.HGPSingleShotCliffordTTower
+import FTQCLean.FT.HGPSingleShotCliffordTVanishing
 import FTQCLean.FT.HGPSingleShotCompile
 import FTQCLean.FT.HGPSingleShotCount
 import FTQCLean.FT.HGPSingleShotExactCard
