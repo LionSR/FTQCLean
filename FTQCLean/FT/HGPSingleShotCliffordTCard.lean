@@ -13,10 +13,10 @@ import FTQCLean.FT.HGPSingleShotCliffordTTower
 
 Gottesman (`arXiv:1310.2984v3`, Theorem 1, lines 139–154) asserts that for every `η > 1` a
 sequential circuit on `k` logical qubits has a fault-tolerant simulation on at most `η k / R`
-physical qubits whose output law is within `ε` of the output law of the circuit. The two end
+physical qubits whose output law is within `ε` of the output law of the circuit. The three end
 theorems for logical Clifford+T circuits,
 `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply` (supplied magic initial
-pairs, one per `T` gate) and `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply`
+pairs, one per `T` gate), `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply`
 (gate teleportation through supplied pairs, with no bound on the number of `T` gates) and
 `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu` (gate teleportation with
 supplied magic pairs and correction pairs prepared by towers), are indexed by a parameter `W`

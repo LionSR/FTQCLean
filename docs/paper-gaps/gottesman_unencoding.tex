@@ -578,8 +578,18 @@ location bounds are stated for the protocol of every branch
 (\leanid{SingleShotCSSFamily.ctBranchProtocol}); the menu has at most twice as many towers as a
 branch, within the tower bound. The statement with both kinds of pairs supplied is not a
 corollary, since its noise lives on the towers of one protocol only; the two share their proof
-outside the supply. The forms indexed by $k$ and on exactly $k$ qubits are not formalised for
-this statement.
+outside the supply. Its form indexed by $k$, on a register of at least $k$ logical qubits
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card}), and its
+form on exactly $k$ qubits, every qubit started in $|0\rangle$ and read in the $Z$ basis
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard}),
+follow as for the statement with both kinds of pairs supplied, through the same choice of the
+register (\leanid{SingleShotCSS.exists_card_of_blocks},
+\leanid{SingleShotCSSFamily.exists_exactCard_of_card}); so do their instances at the two
+constructed code families
+(\leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card},
+\leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card},
+\leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard},
+\leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard}).
 
 \textbf{Scope restriction (supplied magic states).} The statement for Clifford+T circuits is
 conditional on the supply hypothesis; it is not the universality at constant overhead of

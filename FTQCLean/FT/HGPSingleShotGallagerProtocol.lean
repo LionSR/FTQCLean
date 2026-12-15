@@ -81,11 +81,12 @@ the gate slots of the `T` pairs in the third, whose correction pairs are prepare
 chosen on the branch, the noise law living on both candidate towers of every gate slot), with
 the compared law the intermediate law `physAdaptLawIn`, `physAdaptLawG` or `physAdaptLawM` of
 the engine on the supplied states and the residual errors of the towers, not the law of a
-composite physical circuit, and with classical choices taking no time step; the faults are Pauli faults of a local stochastic fault-set law whose adversary's kernel
-depends on the set of faulty locations only; the towers are at most `k ^ βt` in number, the
-threshold `pT` is chosen after the exponent `βt`, and the number of locations is bounded only in
-the form of `CSSProtocol.Guarantee`, not in the form of the source; the other restrictions of
-the general theorems (bare syndrome ancillas with the `Z`-type checks first, the Pauli frames of
+composite physical circuit, and with classical choices taking no time step; the faults are
+Pauli faults of a local stochastic fault-set law whose adversary's kernel depends on the set of
+faulty locations only; the towers are at most `k ^ βt` in number, the threshold `pT` is chosen
+after the exponent `βt`, and the number of locations is bounded only in the form of
+`CSSProtocol.Guarantee`, not in the form of the source; the other restrictions of the general
+theorems (bare syndrome ancillas with the `Z`-type checks first, the Pauli frames of
 the towers applied classically, the outputs of the towers identified with the qubits of the
 blocks, uncounted initial preparations of the data qubits) apply; documented in
 `docs/paper-gaps/gottesman_unencoding.tex`.
