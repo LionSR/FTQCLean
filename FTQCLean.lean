@@ -973,6 +973,7 @@ import FTQCLean.FT.HGPSingleShotCliffordTCompositeCard
 import FTQCLean.FT.HGPSingleShotCliffordTInPlace
 import FTQCLean.FT.HGPSingleShotCliffordTLayered
 import FTQCLean.FT.HGPSingleShotCliffordTLayeredEngine
+import FTQCLean.FT.HGPSingleShotCliffordTLayers
 import FTQCLean.FT.HGPSingleShotCliffordTSlotTowers
 import FTQCLean.FT.HGPSingleShotCliffordTSlotTowersUpTo
 import FTQCLean.FT.HGPSingleShotCliffordTTeleport
@@ -1602,6 +1603,7 @@ import FTQCLean.FT.Tower.Hamming.Tower
 import FTQCLean.FT.Tower.HoistedPreparations
 import FTQCLean.FT.Tower.InputBorn
 import FTQCLean.FT.Tower.InputSteane
+import FTQCLean.FT.Tower.Layers
 import FTQCLean.FT.Tower.LevelTower
 import FTQCLean.FT.Tower.LevelTower.Q15Register
 import FTQCLean.FT.Tower.LevelTower.Register
@@ -1674,6 +1676,7 @@ import FTQCLean.FT.Tower.PhysClockInPlace
 import FTQCLean.FT.Tower.PhysClockInPlaceWidth
 import FTQCLean.FT.Tower.PhysClockLayered
 import FTQCLean.FT.Tower.PhysClockLayeredBases
+import FTQCLean.FT.Tower.PhysClockLayers
 import FTQCLean.FT.Tower.PhysClockLifetimeEnd
 import FTQCLean.FT.Tower.PhysClockLifetimeProtocol
 import FTQCLean.FT.Tower.PhysClockOrder
@@ -1773,6 +1776,7 @@ import FTQCLean.FT.Tower.Register.YKExRec
 import FTQCLean.FT.Tower.Repetition
 import FTQCLean.FT.Tower.Sched
 import FTQCLean.FT.Tower.SchedCompile
+import FTQCLean.FT.Tower.SchedLayers
 import FTQCLean.FT.Tower.SchedOrder
 import FTQCLean.FT.Tower.SchedOrderLaw
 import FTQCLean.FT.Tower.SemanticMalignant
