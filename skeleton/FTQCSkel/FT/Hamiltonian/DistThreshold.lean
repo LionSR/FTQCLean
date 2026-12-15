@@ -42,7 +42,7 @@ open QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonM
 
 universe u
 
--- SKEL unit=g15.dist_thm155 size=M route=as exists_wrongProbFF_distillW_le; igood_withCtrl
+-- SKEL unit=g15.dist_glue size=M route=as exists_wrongProbFF_distillW_le; igood_withCtrl
 /-- **The bad part of the model and of its read models** (Lemma 15.6 with the distillation
 bound). There are constants `a, b ≥ 1` with the following property. Take a model with
 feed-forward of the level `n` of the scheduled tower of the composite circuit. Assume:
