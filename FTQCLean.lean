@@ -269,6 +269,7 @@ import FTQCLean.FT.AharonovBenOr.PairedDecoderMovement
 import FTQCLean.FT.AharonovBenOr.PairedPhysicalChoi
 import FTQCLean.FT.AharonovBenOr.NoisySuccessorTerminal
 import FTQCLean.FT.AharonovBenOr.OwnedPipelineOutput
+import FTQCLean.FT.AharonovBenOr.PairedFaultyReadout
 import FTQCLean.FT.Threshold.LogicalChoiCertificate
 import FTQCLean.FT.AharonovBenOr.OwnedRecoveryReduction
 import FTQCLean.FT.AharonovBenOr.RecoveryOutputError
