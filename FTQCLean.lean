@@ -970,6 +970,7 @@ import FTQCLean.FT.HGPSingleShotCliffordTCard
 import FTQCLean.FT.HGPSingleShotCliffordTCompile
 import FTQCLean.FT.HGPSingleShotCliffordTComposite
 import FTQCLean.FT.HGPSingleShotCliffordTCompositeCard
+import FTQCLean.FT.HGPSingleShotCliffordTInPlace
 import FTQCLean.FT.HGPSingleShotCliffordTLayered
 import FTQCLean.FT.HGPSingleShotCliffordTLayeredEngine
 import FTQCLean.FT.HGPSingleShotCliffordTSlotTowers
@@ -1198,6 +1199,7 @@ import FTQCLean.FT.SingleShotNoisyMeasure
 import FTQCLean.FT.SingleShotPairDelivers
 import FTQCLean.FT.SingleShotPairPad
 import FTQCLean.FT.SingleShotPairTower
+import FTQCLean.FT.SingleShotPairTowerOutLocated
 import FTQCLean.FT.SingleShotPercolation
 import FTQCLean.FT.SingleShotPhysEff
 import FTQCLean.FT.SingleShotResidual
@@ -1669,6 +1671,7 @@ import FTQCLean.FT.Tower.PhysCircuitLaw
 import FTQCLean.FT.Tower.PhysClockCells
 import FTQCLean.FT.Tower.PhysClockComplete
 import FTQCLean.FT.Tower.PhysClockInPlace
+import FTQCLean.FT.Tower.PhysClockInPlaceWidth
 import FTQCLean.FT.Tower.PhysClockLayered
 import FTQCLean.FT.Tower.PhysClockLayeredBases
 import FTQCLean.FT.Tower.PhysClockLifetimeEnd

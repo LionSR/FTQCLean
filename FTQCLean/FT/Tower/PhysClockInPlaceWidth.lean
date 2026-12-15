@@ -196,6 +196,8 @@ noncomputable def branchClockQ (alt : Fin Nt → PairPrep H)
       Σ k, (Pr.menuTowers alt Zs k).Q :=
   .inr (.inr (Pr.branchOutQ alt Zs u p.1 p.2))
 
+/-- Distinct pair qubits of a branch have distinct output qubits on the clock
+(`branchOutQ_injective`). -/
 theorem branchClockQ_injective (alt : Fin Nt → PairPrep H)
     (Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι)) (u : Fin Nt → Bool) :
     Function.Injective (Pr.branchClockQ alt Zs u) := fun _ _ h =>
@@ -227,12 +229,6 @@ noncomputable def inPlaceTimeline (alt : Fin Nt → PairPrep H)
 
 variable {Pr hinj d} {alt : Fin Nt → PairPrep H} {Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι)}
   {u : Fin Nt → Bool}
-
-/-- A qubit outside the block register is born as on the clock of the menu. -/
-theorem inPlaceTimeline_birth_inr
-    (y : (Fin Pr.rounds × Fin B × ((κ × ι) ⊕ (ι × κ))) ⊕ Σ k, (Pr.menuTowers alt Zs k).Q) :
-    (Pr.inPlaceTimeline hinj d alt Zs u).birth (.inr y) = (Pr.menuTimeline alt Zs).birth (.inr y) :=
-  rfl
 
 /-- **The death of an output qubit of a chosen tower**: the later of the end of the window and
 the last time step of the pair qubit placed on it. -/
@@ -300,5 +296,197 @@ theorem exists_branchClockQ_of_lt {t : ℕ}
     rcases x with iq | y
     · exact absurd hx (notMem_inPlaceTimeline_alive_inl t iq)
     · exact absurd hd (by simpa using ht)
+
+/-- **The timeline in place serves the placed program** (Gottesman `arXiv:1310.2984v3`, line 95:
+a location acts on its qubits at its time step; line 111: no qubit is involved in more than one
+gate at a time). Under the guarantees of the menu, for the choice `u` of alternates:
+* (a) every location of a tower of the menu acts on qubits alive in place at its time step on the
+  clock of the menu;
+* (b) every counted operation of the engine `Spec.progJ` acts on placed qubits
+  (`Spec.placeQ (branchOutQ u)`) alive in place at its time step on the clock;
+* (c) two distinct operations of `Spec.progJ` at one time step act on disjoint placed qubits
+  (`Spec.disjoint_placeQ_of_clockTime_eq`).
+The initial preparations of the block register, which are not counted, are not served: they are
+inert (`Spec.eq_l0_of_mem_supp_progJ`). -/
+theorem inPlaceTimeline_serves {C : ℕ} {C' : ℝ} (h : Pr.MenuGuarantee alt Zs C C') :
+    (∀ k (l : (Pr.menuTowers alt Zs k).Loc),
+      ∀ x ∈ (Pr.menuLayout alt Zs).qubits (.inr (.inr ⟨k, l⟩)),
+        (Pr.inPlaceTimeline hinj d alt Zs u).birth x ≤
+            (Pr.menuLayout alt Zs).time (.inr (.inr ⟨k, l⟩)) ∧
+          (Pr.menuLayout alt Zs).time (.inr (.inr ⟨k, l⟩)) ≤
+            (Pr.inPlaceTimeline hinj d alt Zs u).death x) ∧
+      (∀ x ∈ (Pr.physSpec hinj d).progJ, (Pr.physSpec hinj d).Counted x.1 → ∀ n ∈ x.2.supp,
+        (Pr.inPlaceTimeline hinj d alt Zs u).birth
+            ((Pr.physSpec hinj d).placeQ (Pr.branchOutQ alt Zs u) n) ≤
+          (Pr.physSpec hinj d).clockTime Pr.period x.1 ∧
+        (Pr.physSpec hinj d).clockTime Pr.period x.1 ≤
+          (Pr.inPlaceTimeline hinj d alt Zs u).death
+            ((Pr.physSpec hinj d).placeQ (Pr.branchOutQ alt Zs u) n)) ∧
+      ∀ x ∈ (Pr.physSpec hinj d).progJ, ∀ y ∈ (Pr.physSpec hinj d).progJ, x ≠ y →
+        (Pr.physSpec hinj d).clockTime Pr.period x.1 =
+          (Pr.physSpec hinj d).clockTime Pr.period y.1 →
+        (x.2.supp.map ((Pr.physSpec hinj d).placeQ (Pr.branchOutQ alt Zs u))).Disjoint
+          (y.2.supp.map ((Pr.physSpec hinj d).placeQ (Pr.branchOutQ alt Zs u))) := by
+  have hsS : (Pr.physSpec hinj d).s * (Pr.physSpec hinj d).S₀ = Pr.s * Pr.S₀ := rfl
+  refine ⟨fun k l x hx => ?_, fun x hx cx n hn => ?_, fun x hx y hy hxy ht =>
+    (Pr.physSpec hinj d).disjoint_placeQ_of_clockTime_eq _ Pr.period_pos
+      (Pr.branchOutQ_injective alt Zs u) hx hy hxy ht⟩
+  · have hs := h.serves.alive _ x hx
+    obtain ⟨y, -, rfl⟩ := mem_map.1 hx
+    exact ⟨hs.1, hs.2.trans (le_inPlaceTimeline_death _)⟩
+  rcases (Pr.physSpec hinj d).name_cases_of_mem_progJ hx hn with
+    ⟨c, o, rfl⟩ | ⟨a, ha⟩ | ⟨iq, rfl, -⟩
+  · rw [SingleShotBlocks.Phys.Spec.placeQ_pairName]
+    have hlt := ((Pr.physSpec hinj d).counted_of_mem_progJ_pairName Pr.period hx hn).2
+    rw [pairRound_physSpec, hsS] at hlt
+    have hst : (menuStep Nt Ni (menuPick Ni u c) : ℕ) = finAddFlip c := by
+      rw [menuStep, menuSlot_menuPick]
+    have hK : ((finAddFlip c : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) =
+        (Pr.period + Pr.period * (finAddFlip c : ℕ)) * (Pr.s * Pr.S₀ + 2) := by ring
+    have hb : (Pr.inPlaceTimeline hinj d alt Zs u).birth
+        (.inr (.inr (Pr.branchOutQ alt Zs u c o))) = Pr.menuTowerWindow (menuPick Ni u c) := rfl
+    refine ⟨?_, ((Pr.physSpec hinj d).clockTime_le_pairLast Pr.period hx hn).trans
+      ((le_max_right _ _).trans_eq (inPlaceTimeline_death_branchClockQ ⟨c, o⟩).symm)⟩
+    rw [hb, menuTowerWindow, stepEnd, hst]
+    omega
+  · obtain ⟨c₀, hc₀⟩ := cx
+    rw [(Pr.physSpec hinj d).placeQ_of_fst_eq_inr _ ha]
+    obtain ⟨c', hq, ht⟩ := (Pr.exists_menuCell_of_mem_progJ hinj d alt Zs hx hc₀).2 n hn
+    have hs := h.serves.alive _ (cellQubit n.1) (by rw [hq]; exact mem_singleton_self _)
+    have htc : (Pr.menuLayout alt Zs).time (Equiv.sumAssoc _ _ _ (.inl c')) =
+        (Pr.physSpec hinj d).clockTime Pr.period x.1 :=
+      ht.trans ((Pr.menuLayout_time_eq_clockTime hinj d alt Zs c₀).trans (by rw [hc₀]))
+    rw [htc, ha] at hs
+    exact ⟨hs.1, hs.2.trans (le_inPlaceTimeline_death _)⟩
+  · exact absurd cx ((Pr.physSpec hinj d).not_counted_l0 iq)
+
+/-- **An output qubit of a chosen tower is alive on the clock up to the injection of its pair**
+(Gottesman `arXiv:1310.2984v3`, line 95): under the guarantees of a menu whose towers have
+wait-complete schedules and act on every output qubit, the output qubit `o` of the tower chosen
+for slot `c` dies on the clock of the menu no earlier than the first time step
+`(finAddFlip c + 1) period (s S₀ + 2)` of the protocol step in which pair `c` is injected: a
+location of the menu acts on it at that time step (`MenuGuarantee.exists_out_located`). -/
+theorem le_menuTimeline_death_branchClockQ {C : ℕ} {C' : ℝ} (h : Pr.MenuGuarantee alt Zs C C')
+    (hwc : ∀ t, (Pr.menuPT alt Zs t).sched.IsWaitComplete (univ.map (Pr.menuPT alt Zs t).out.out))
+    (hloc : ∀ t, (Pr.menuPT alt Zs t).out.OutLocated) (p : Σ _ : Fin (Nt + Ni), Qb κ ι ⊕ Qb κ ι) :
+    ((finAddFlip p.1 : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) ≤
+      (Pr.menuTimeline alt Zs).death (Pr.branchClockQ alt Zs u p) := by
+  obtain ⟨c, o⟩ := p
+  have hst : (menuStep Nt Ni (menuPick Ni u c) : ℕ) = finAddFlip c := by
+    rw [menuStep, menuSlot_menuPick]
+  obtain ⟨l₀, -, hall⟩ := MenuGuarantee.exists_out_located Pr h hwc hloc (menuPick Ni u c) o
+  have htime : (Pr.menuLayout alt Zs).time (.inr (.inr ⟨menuPick Ni u c, l₀⟩)) ≤
+      ((menuStep Nt Ni (menuPick Ni u c) : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) := by
+    have h₁ := h.tower_end (menuPick Ni u c)
+    have h₂ := (Pr.menuPT alt Zs (menuPick Ni u c)).sched.time_lt_depth l₀
+    change Pr.menuTowerStart alt Zs (menuPick Ni u c) +
+      (Pr.menuPT alt Zs (menuPick Ni u c)).sched.time l₀ ≤ _
+    omega
+  obtain ⟨l, hl, hlt⟩ := hall _ htime le_rfl
+  have hd := (h.serves.alive l _ hl).2
+  rw [hlt, hst] at hd
+  exact hd
+
+/-- **The width in place is at most the width of the clock of the menu** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1, line 150, and eq. (totalqubits), line 627: the space counts the
+qubits that exist at one time). Under the guarantees of a menu whose towers have wait-complete
+schedules and act on every output qubit, for every choice `u` of alternates and every horizon
+`D`, the width of the timeline in place (`inPlaceTimeline`) is at most the width of the clock of
+the menu (`menuTimeline`). At every time step the qubits alive in place map injectively to qubits
+alive on the clock: every qubit to itself, except an output qubit of a chosen tower beyond its
+death on the clock, which goes to the data qubit `Spec.pairEmb c o` of the block register on
+which its pair qubit lives (`Spec.eq_of_pairEmb_eq_of_le_pairLast`). -/
+theorem inPlace_width_le_menu {C : ℕ} {C' : ℝ} (h : Pr.MenuGuarantee alt Zs C C')
+    (hwc : ∀ t, (Pr.menuPT alt Zs t).sched.IsWaitComplete (univ.map (Pr.menuPT alt Zs t).out.out))
+    (hloc : ∀ t, (Pr.menuPT alt Zs t).out.OutLocated) (D : ℕ) :
+    (Pr.inPlaceTimeline hinj d alt Zs u).width D ≤ (Pr.menuTimeline alt Zs).width D := by
+  have hsS : (Pr.physSpec hinj d).s * (Pr.physSpec hinj d).S₀ = Pr.s * Pr.S₀ := rfl
+  -- the data qubit of the block register of a pair qubit
+  set g := Function.extend (Pr.branchClockQ alt Zs u)
+    (fun p => (.inl ((Pr.physSpec hinj d).pairBlock p.1 p.2, Sum.elim id id p.2) :
+      (Fin B × Qb κ ι) ⊕ (Fin Pr.rounds × Fin B × ((κ × ι) ⊕ (ι × κ))) ⊕
+        Σ k, (Pr.menuTowers alt Zs k).Q)) id
+  have hgp : ∀ p, g (Pr.branchClockQ alt Zs u p) =
+      .inl ((Pr.physSpec hinj d).pairBlock p.1 p.2, Sum.elim id id p.2) := fun p =>
+    (Pr.branchClockQ_injective alt Zs u).extend_apply _ _ p
+  refine Timeline.width_le_of_injOn _ _ D fun t _ =>
+    ⟨fun x => if t ≤ (Pr.menuTimeline alt Zs).death x then x else g x, fun x hx => ?_,
+      fun x hx y hy hxy => ?_⟩
+  · dsimp only
+    split_ifs with ht
+    · exact mem_menuTimeline_alive_of_le hx ht
+    · obtain ⟨p, rfl, hp⟩ := exists_branchClockQ_of_lt hx (not_le.1 ht)
+      rw [hgp]
+      exact (Pr.menuTimeline alt Zs).mem_alive.2
+        ⟨Nat.zero_le _, hp.trans ((Pr.physSpec hinj d).pairLast_le Pr.period p.1 p.2)⟩
+  · simp only at hxy
+    split_ifs at hxy with hx' hy' hy'
+    · exact hxy
+    · obtain ⟨p, rfl, -⟩ := exists_branchClockQ_of_lt hy (not_le.1 hy')
+      rw [hgp] at hxy
+      rcases x with iq | z
+      · exact absurd hx (notMem_inPlaceTimeline_alive_inl t iq)
+      · exact absurd hxy Sum.inr_ne_inl
+    · obtain ⟨p, rfl, -⟩ := exists_branchClockQ_of_lt hx (not_le.1 hx')
+      rw [hgp] at hxy
+      rcases y with iq | z
+      · exact absurd hy (notMem_inPlaceTimeline_alive_inl t iq)
+      · exact absurd hxy.symm Sum.inr_ne_inl
+    · obtain ⟨⟨c, o⟩, rfl, hp⟩ := exists_branchClockQ_of_lt hx (not_le.1 hx')
+      obtain ⟨⟨c', o'⟩, rfl, hp'⟩ := exists_branchClockQ_of_lt hy (not_le.1 hy')
+      rw [hgp, hgp] at hxy
+      have he : (Pr.physSpec hinj d).pairEmb c o = (Pr.physSpec hinj d).pairEmb c' o' := by
+        rw [SingleShotBlocks.Phys.Spec.pairEmb_eq, SingleShotBlocks.Phys.Spec.pairEmb_eq,
+          Sum.inl_injective hxy]
+      have h₀ := le_menuTimeline_death_branchClockQ (u := u) h hwc hloc ⟨c, o⟩
+      have h₀' := le_menuTimeline_death_branchClockQ (u := u) h hwc hloc ⟨c', o'⟩
+      have hK : ∀ c'' : Fin (Nt + Ni), ((finAddFlip c'' : ℕ) + 1) *
+          (Pr.period * (Pr.s * Pr.S₀ + 2)) =
+          (Pr.period + (Pr.physSpec hinj d).pairRound c'') *
+            ((Pr.physSpec hinj d).s * (Pr.physSpec hinj d).S₀ + 2) := fun c'' => by
+        rw [pairRound_physSpec, hsS]
+        ring
+      rw [hK] at h₀ h₀'
+      obtain ⟨rfl, rfl⟩ := (Pr.physSpec hinj d).eq_of_pairEmb_eq_of_le_pairLast Pr.period_pos
+        (by omega) hp (by omega) hp' he
+      rfl
+
+/-- **The space bound in place** (Gottesman `arXiv:1310.2984v3`, Theorem 1, line 150, and eq.
+(totalqubits), line 627). Let `Pr` satisfy the guarantees with space bound `space`, let the menu
+with alternates `alt` and slot towers `Zs` satisfy its guarantees, have wait-complete schedules
+and towers acting on every output qubit, let the towers of every protocol step have at most
+`towerLen > 0` qubits together, let a protocol step hold a window of length `towerLen`, and
+`S₀ > 0`. Then for every choice `u` of alternates, at every time step at most `space` qubits are
+alive with the engine used in place (`inPlace_width_le_menu`, `menu_width_le`). -/
+theorem menu_inPlace_width_le {space : ℝ} {C : ℕ} {C' : ℝ} {sc K' : ℕ} {pT ε : ℝ}
+    (hG : Pr.Guarantee space C C' sc K' pT ε) {C₁ : ℕ} {C₁' : ℝ}
+    (h : Pr.MenuGuarantee alt Zs C₁ C₁')
+    (hwc : ∀ t, (Pr.menuPT alt Zs t).sched.IsWaitComplete (univ.map (Pr.menuPT alt Zs t).out.out))
+    (hloc : ∀ t, (Pr.menuPT alt Zs t).out.OutLocated)
+    (hfit : ∀ c, ∑ t with menuStep Nt Ni t = c, Fintype.card (Pr.menuTowers alt Zs t).Q ≤
+      Pr.towerLen)
+    (hL0 : 0 < Pr.towerLen) (hLP : Pr.towerLen ≤ Pr.period * (Pr.s * Pr.S₀ + 2))
+    (hS₀ : 0 < Pr.S₀) (D' : ℕ) :
+    ((Pr.inPlaceTimeline hinj d alt Zs u).width D' : ℝ) ≤ space :=
+  (Nat.cast_le.2 (inPlace_width_le_menu h hwc hloc D')).trans
+    (CSSProtocol.menu_width_le hG alt Zs hfit hL0 hLP hS₀ D')
+
+/-- **The located clause in place, without premise** (Gottesman `arXiv:1310.2984v3`, lines 113,
+441, 445 and 449: the ancilla blocks are used where they are prepared). Under the guarantees of a
+menu whose towers act on every output qubit, for every choice `u` of alternates, slot `c` and
+qubit `o`, some location of the tower chosen for slot `c` acts on its output qubit `o`, and it has
+the placed qubit of qubit `o` of pair `c` among its qubits on the clock of the menu: clause (c)
+of `menuLayout_inPlace` with its premise discharged by `hloc` (for the menus of the protocols,
+`outLocated_menuPT`). -/
+theorem menuLayout_inPlace_outLocated {C : ℕ} {C' : ℝ} (h : Pr.MenuGuarantee alt Zs C C')
+    (hloc : ∀ t, (Pr.menuPT alt Zs t).out.OutLocated) (c : Fin (Nt + Ni))
+    (o : Qb κ ι ⊕ Qb κ ι) :
+    ∃ l : (Pr.menuTowers alt Zs (menuPick Ni u c)).Loc,
+      (Pr.menuPT alt Zs (menuPick Ni u c)).out.out o ∈
+          ((Pr.menuTowers alt Zs (menuPick Ni u c)).frag.op l).support ∧
+        (Pr.physSpec hinj d).placeQ (Pr.branchOutQ alt Zs u) ((Pr.physSpec hinj d).pairName c o) ∈
+          (Pr.menuLayout alt Zs).qubits (.inr (.inr ⟨menuPick Ni u c, l⟩)) :=
+  let ⟨l, hl⟩ := hloc (menuPick Ni u c) o
+  ⟨l, hl, (Pr.menuLayout_inPlace hinj d h u).2.2.1 c o l hl⟩
 
 end SingleShotCSS.CSSProtocol

@@ -58,11 +58,6 @@ tower. -/
 def OutLocated {Out O : Type} (X : OutCirc Out O) : Prop :=
   ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support
 
-/-- A preparation fit for a tower acts on every output qubit. -/
-theorem IsTowerPrep.outLocated {Out O : Type} [Fintype O] {X : OutCirc Out O}
-    (h : X.IsTowerPrep) : X.OutLocated :=
-  h.out_mem
-
 /-- **The Steane tower over a preparation fit for a tower acts on every output qubit**
 (Gottesman `arXiv:1310.2984v3`, Section 6, lines 449–502: the tower decodes every output qubit
 of the preparation; `Steane.isSound_steaneLevW`). -/
