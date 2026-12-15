@@ -63,35 +63,58 @@ noncomputable def HadRun.op (F : Finset (RunLoc G)) (r : HadRun.Rec x G) :
 def HadRun.fails (θ : Finset (RunLoc G) × HadRun.Rec x G) : Prop :=
   ∃ t, ¬ Run.Good G t (HadRun.coords x G θ.1 θ.2)
 
--- SKEL unit=g17.had_compose size=S route=`← mulVec_mulVec`, `vecNormSq_onPatch_mulVec`
---   (`dataPatch_ne_spareZero x`) with `LogicalRound.vecNormSq_patchPauli_mulVec`, then the
---   argument of `LogicalRound.sum_vecNormSq_runProd` (`sum_vecNormSq_runProd_eq`, `Run.A_causal`,
---   `Run.A_complete`) for the program `hadProg x`
 /-- **The Hadamard gadget is complete.** -/
 theorem HadRun.op_complete (F : Finset (RunLoc G)) (Ψ : SurfReg (nPatch κ) m → ℂ) :
     ∑ r, vecNormSq (HadRun.op x G F r *ᵥ Ψ) = vecNormSq Ψ := by
-  sorry
+  classical
+  simp only [HadRun.op, ← mulVec_mulVec, vecNormSq_onPatch_mulVec (dataPatch_ne_spareZero x) _
+    (LogicalRound.vecNormSq_patchPauli_mulVec _ _)]
+  rw [← sum_vecNormSq_runProd_eq (hadProg x).length (Run.A G) Prod.fst (Run.A_causal G)
+    (fun t ω f ψ => by convert Run.A_complete G t ω f ψ) (fun _ => F) Ψ]
+  refine sum_nbij' (fun r t => (F, r t)) (fun ω t => (ω t).2)
+    (fun _ _ => mem_filter.mpr ⟨mem_univ _, fun _ => rfl⟩)
+    (fun _ _ => mem_univ _) (fun _ _ => rfl) (fun ω hω => funext fun t => ?_) fun _ _ => rfl
+  exact Prod.ext ((mem_filter.mp hω).2 t).symm rfl
 
--- SKEL unit=g17.had_compose size=S route=copy of `LogicalRound.physFails_witnessed`
---   (`Witnessed.biUnion_of_disjoint` over the steps, `Run.witnessed_not_good`)
 /-- **The failure of the Hadamard gadget is witnessed** with weight `|hadProg x| β`. -/
 theorem HadRun.fails_witnessed :
     Witnessed (fun θ : Finset (RunLoc G) × HadRun.Rec x G => θ.1) (fun _ => p) Finset.univ
       (HadRun.fails x G) ((hadProg x).length * β) := by
-  sorry
+  classical
+  obtain ⟨Fam, -, hw, he⟩ := Witnessed.biUnion_of_disjoint (path := Run.path G)
+    (ρ := fun _ => p) (E := fun t ω => ¬ Run.Good G t ω) (b := fun _ => β) univ
+    (R := fun t => univ.map ⟨Sigma.mk t, sigma_mk_injective⟩)
+    (fun t _ s _ hts => disjoint_left.mpr fun l hl hl' => hts <| by
+      obtain ⟨x, -, rfl⟩ := mem_map.mp hl
+      obtain ⟨y, -, hy⟩ := mem_map.mp hl'
+      exact (congrArg Sigma.fst hy).symm)
+    fun t _ => Run.witnessed_not_good G t
+  refine ⟨Fam, fun _ _ => subset_univ _, fun θ ⟨t, ht⟩ => ?_, ?_⟩
+  · obtain ⟨f, hf, hfp⟩ := hw (HadRun.coords x G θ.1 θ.2) ⟨t, mem_univ _, ht⟩
+    exact ⟨f, hf, hfp.trans fun l hl => (mem_filter.mp hl).2⟩
+  · simpa only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] using he
 
--- SKEL unit=g17.had_compose size=M route=`← ancEnc_tens`; the run on `ancEnc` as in
---   `LogicalRound.runProd_coords_regEnc` (`ofFn_reverse_prod_mulVec_enc`, `Run.A_law`), giving
---   `(∏ t, Run.c G t _) • ancEnc m (progProd (hadProg x) bits *ᵥ tens φ e₀)`; `hadFrame_spec`,
---   `tens_smul_left`, `ancEnc_tens`; then `LogicalRound.onPatch_patchPauli_regEnc` and
---   `pauliAt_mulVec_pauliAt`; `(LInstr.had x).kraus 0 = Clifford.hadamard x`
 /-- **The law of the Hadamard gadget**: unless some step fails, the gadget acts on encoded
 states as a multiple of the encoded Hadamard on `x`. -/
 theorem HadRun.op_law (F : Finset (RunLoc G)) (r : HadRun.Rec x G)
     (h : ¬ HadRun.fails x G (F, r)) :
     ∃ c : ℂ, ∀ φ : (κ → F2) → ℂ,
       HadRun.op x G F r *ᵥ regEnc m φ = c • regEnc m ((LInstr.had x).kraus 0 *ᵥ φ) := by
-  sorry
+  obtain ⟨c, hc⟩ := hadFrame_spec x (HadRun.bits x G F r)
+  refine ⟨(∏ t, Run.c G t (HadRun.coords x G F r)) * c *
+    sgn ((hadFrame x (HadRun.bits x G F r)).1 * (hadFrame x (HadRun.bits x G F r)).2),
+    fun φ => ?_⟩
+  have hrun : runProd (hadProg x).length (Run.A G) (HadRun.coords x G F r) *ᵥ
+      ancEnc m (LogicalCompile.tens φ (Pi.single 0 1)) =
+      (∏ t, Run.c G t (HadRun.coords x G F r)) •
+        ancEnc m (progProd (hadProg x) (HadRun.bits x G F r) *ᵥ
+          LogicalCompile.tens φ (Pi.single 0 1)) :=
+    ofFn_reverse_prod_mulVec_enc (ancEnc m) _ _ _ _
+      (fun t φ => Run.A_law G t _ (by_contra fun ht => h ⟨t, ht⟩) φ) _
+  rw [HadRun.op, ← mulVec_mulVec, ← ancEnc_tens, hrun, hc, map_smul, ancEnc_tens, mulVec_smul,
+    mulVec_smul, LogicalRound.onPatch_patchPauli_regEnc, pauliAt_mulVec_pauliAt, map_smul,
+    smul_smul, smul_smul]
+  simp [LInstr.kraus]
 
 /-- **The gadget of the logical Hadamard on `x`** from gadgets of the steps of `hadProg x` on
 the register with the ancilla: weight `|hadProg x| β = 8 β`. -/

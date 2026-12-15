@@ -199,19 +199,62 @@ theorem exists_approx_groupComm_fourierOn_conj (θ : n → ℝ) (hθ : ∑ j, θ
   calc _ ≤ 10 * s ^ 3 + η ^ 2 := (norm_sub_le _ _).trans (add_le_add hcomm hfour)
     _ ≤ 11 * (Fintype.card n : ℝ) ^ 3 * η * √η := by rw [hs3]; nlinarith
 
--- SKEL unit=g15.sk_approx size=M route=δ = ‖U - 1‖ ≤ 1/(2N²) < 2; exists_diagonal_specialUnitary;
---   exists_angles_of_prod_eq_one (D δ ≤ 1); exists_approx_groupComm_fourierOn_conj with η = 2δ
---   (D² η ≤ D²/N² ≤ 1); diagonal d = phaseDiag θ; P = Q Φ⋆ unitary, U = P T P⋆ (Φ⋆ Φ = 1);
---   V = conjSU hP a, W = conjSU hP b; List.ofFn over Fin 1 is a singleton, coe is groupComm,
---   groupComm_conj, norm_mul_mul_star_of_unitary, norm_conjSU_sub_one;
---   11 D³ (2δ)^{3/2} ≤ 32 N³ δ √δ and D √(2δ) ≤ 2 N √δ
 /-- **Approximate balanced commutators in `SU(D)`, every `D`.** With `N = card n + 1`, every
 `U ∈ SU(n)` with `‖U - 1‖ ≤ 1 / (2N²)` is within `32 N³ ‖U - 1‖^{3/2}` of a group commutator
 `V W V⁻¹ W⁻¹` with `‖V - 1‖, ‖W - 1‖ ≤ 2N √‖U - 1‖`. The constants depend on the dimension. -/
 theorem hasApproxCommProducts_specialUnitary :
     HasApproxCommProducts n 1 (2 * ((Fintype.card n : ℝ) + 1))
       (32 * ((Fintype.card n : ℝ) + 1) ^ 3) (1 / (2 * ((Fintype.card n : ℝ) + 1) ^ 2)) := by
-  sorry
+  intro U hU
+  set δ := ‖(U : Matrix n n ℂ) - 1‖ with hδ
+  have hδ0 : 0 ≤ δ := norm_nonneg _
+  have hD0 : (0 : ℝ) ≤ Fintype.card n := Nat.cast_nonneg _
+  have hNδ : δ * (2 * ((Fintype.card n : ℝ) + 1) ^ 2) ≤ 1 :=
+    (le_div_iff₀ (by positivity)).1 hU
+  have hDN : (Fintype.card n : ℝ) ^ 2 ≤ ((Fintype.card n : ℝ) + 1) ^ 2 :=
+    pow_le_pow_left₀ hD0 (by linarith) 2
+  have hD2δ : (Fintype.card n : ℝ) ^ 2 * (2 * δ) ≤ 1 := by
+    nlinarith [mul_le_mul_of_nonneg_right hDN hδ0]
+  have hDδ : (Fintype.card n : ℝ) * δ ≤ 1 := by nlinarith
+  obtain ⟨Q, d, hQ, hUQ, hprod, hunit, hd⟩ := exists_diagonal_specialUnitary U (by nlinarith)
+  obtain ⟨θ, hθd, hθ0, hθb⟩ := exists_angles_of_prod_eq_one (δ := δ) hunit hprod hd hDδ
+  obtain ⟨a, b, hab, ha, hb⟩ :=
+    exists_approx_groupComm_fourierOn_conj (η := 2 * δ) θ hθ0 hθb hD2δ
+  have hΦ := fourierOn_mem_unitary (n := n)
+  have hP : Q * star (fourierOn n) ∈ unitary (Matrix n n ℂ) := mul_mem hQ (Unitary.star_mem hΦ)
+  have hUP : (U : Matrix n n ℂ) = Q * star (fourierOn n) *
+      (fourierOn n * phaseDiag θ * star (fourierOn n)) * star (Q * star (fourierOn n)) := by
+    have hΦΦ : star (fourierOn n) * fourierOn n = 1 := Unitary.star_mul_self_of_mem hΦ
+    rw [star_mul, star_star, hUQ, phaseDiag, ← funext hθd]
+    simp only [Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc (star (fourierOn n)) (fourierOn n), hΦΦ, Matrix.one_mul,
+      ← Matrix.mul_assoc (star (fourierOn n)) (fourierOn n), hΦΦ, Matrix.one_mul]
+  have hsq : √(2 * δ) = √2 * √δ := Real.sqrt_mul (by norm_num) δ
+  have h2 : √2 ≤ 16 / 11 := Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
+  have h2' : 0 ≤ √2 := Real.sqrt_nonneg 2
+  refine ⟨fun _ => conjSU hP a, fun _ => conjSU hP b, ?_, fun _ => ⟨?_, ?_⟩⟩
+  · rw [coe_prod_ofFn_groupComm]
+    simp only [List.ofFn_succ, List.ofFn_zero, List.prod_singleton]
+    rw [coe_conjSU, coe_conjSU, groupComm_conj hP, hUP, ← Matrix.sub_mul, ← Matrix.mul_sub,
+      norm_mul_mul_star_of_unitary hP]
+    refine hab.trans ?_
+    have hX : 0 ≤ δ * √δ := by positivity
+    have hD3 : (Fintype.card n : ℝ) ^ 3 ≤ ((Fintype.card n : ℝ) + 1) ^ 3 :=
+      pow_le_pow_left₀ hD0 (by linarith) 3
+    calc 11 * (Fintype.card n : ℝ) ^ 3 * (2 * δ) * √(2 * δ)
+        = (22 * √2) * (Fintype.card n : ℝ) ^ 3 * (δ * √δ) := by rw [hsq]; ring
+      _ ≤ 32 * ((Fintype.card n : ℝ) + 1) ^ 3 * (δ * √δ) :=
+        mul_le_mul_of_nonneg_right (mul_le_mul (by linarith) hD3 (by positivity) (by norm_num))
+          hX
+      _ = 32 * ((Fintype.card n : ℝ) + 1) ^ 3 * δ * √δ := by ring
+  · rw [norm_conjSU_sub_one]
+    refine ha.trans ?_
+    rw [hsq, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (by nlinarith) (Real.sqrt_nonneg _)
+  · rw [norm_conjSU_sub_one]
+    refine hb.trans ?_
+    rw [hsq, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_right (by nlinarith) (Real.sqrt_nonneg _)
 
 end ApproxCommutator
 
