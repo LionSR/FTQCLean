@@ -112,13 +112,28 @@ theorem subState_catCode_eq_catVec [Nonempty Q] : subState (AncCircuit.catCode Q
     (eq_zero_or_eq_one_of_mem_catCode hx).elim hx0 hx1
   simp [subState, catVec, hx, hx0, hx1]
 
--- SKEL unit=g13.mag_shorcat size=S route=siteErrors s is spanned by Paulis of weight ≤ s (Cor 2.5)
 /-- **The filter of the cat code is the span of the cat state with Pauli errors** (Definition 10.7
 for the one-dimensional code of the cat state): a state passing the `s`-filter of the cat code is
 within `s` Pauli errors of the cat state. -/
 theorem filterSpace_catCode_le_nearSpace (s : ℕ) :
     filterSpace (X := fun _ : Q => F2) (CliffordCat.catCode Q) s ≤ nearSpace (catVec Q) s := by
-  sorry
+  refine Submodule.span_le.2 ?_
+  rintro _ ⟨E, hE, ψ, hψ, rfl⟩
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hψ
+  rw [Matrix.mulVec_smul]
+  refine Submodule.smul_mem _ c ?_
+  rw [← Pauli.span_toMatrix_weight_le] at hE
+  induction hE using Submodule.span_induction with
+  | mem A hA =>
+    obtain ⟨P, hP, rfl⟩ := hA
+    exact toMatrix_mulVec_mem_nearSpace hP _
+  | zero => simp
+  | add A B _ _ hA hB =>
+    rw [Matrix.add_mulVec]
+    exact add_mem hA hB
+  | smul a A _ hA =>
+    rw [Matrix.smul_mulVec]
+    exact Submodule.smul_mem _ a hA
 
 -- SKEL unit=g13.mag_shorcat size=M route=induction on seqGadget; eval multilinear in each γ i j
 /-- **Linearity of a Pauli branch in the cat states.** If a subspace `V` contains the Pauli branch
@@ -189,7 +204,6 @@ theorem verShorStatePrep_krausOp_isPrep [Nonempty Q] [Finite κ] {S : StabCode Q
     (fun _ hPf => Gadget.mem_prepSpace.2
       (verShorStatePrep_pauliBranch_isPrep F z hMin hd hvζ hv hT ρ ψ₀ hγ hPf)) hK a)
 
--- SKEL unit=g13.mag_shorcat size=S route=as shorStatePrep_krausOp_mem_nearSpace, frame of stateStab
 /-- **Theorem 13.1 with given cat states, without a frame**: every Pauli branch on a fault path
 `Ψ` with `#Ψ + ∑ s i j ≤ t` of the Shor preparation of a nonzero stabilizer state `ζ` is within
 `#Ψ + ∑ s i j` Pauli errors of `ζ`. -/
@@ -202,7 +216,19 @@ theorem verShorStatePrep_pauliBranch_mem_nearSpace [Nonempty Q] {ζ : (Q → F2)
     (hΨ : Ψ.card + catBudget (stateStab ζ) t s ≤ t) :
     (verShorStatePrep ζ t ρ γ ψ₀).pauliBranch Pf ∈
       nearSpace ζ (Ψ.card + catBudget (stateStab ζ) t s) := by
-  sorry
+  obtain ⟨M, hM⟩ := (stateStab ζ).exists_isBasis
+  obtain ⟨L⟩ := (stateStab ζ).exists_logicalFrame
+  obtain ⟨F, rfl, -, hMin⟩ := StabCode.exists_frame hM L
+  obtain ⟨z⟩ := F.toLogicalFrame.nonempty_zeroState
+  have hζ' : ζ ∈ LinearMap.range (F.encoderMatrix z).mulVecLin := by
+    rw [F.range_encoderMatrix z]
+    exact mem_codeSpace_stateStab hζ
+  obtain ⟨v, hvζ⟩ := hζ'
+  have hd : (stateStab ζ).DistGE (2 * t + 1) := StabCode.distGE_iff_frame.2 (hT.distGE _)
+  have h := Gadget.IsPrep.mem_nearSpace hMin
+    (verShorStatePrep_pauliBranch_isPrep F z hMin hd hvζ hζ hT ρ ψ₀ hγ hPf) hΨ
+  change F.encoderMatrix z *ᵥ v = ζ at hvζ
+  rwa [hvζ] at h
 
 /-! ### Verified cat states -/
 
