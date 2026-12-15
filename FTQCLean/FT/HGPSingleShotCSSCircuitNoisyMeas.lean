@@ -108,44 +108,17 @@ theorem hgp_css_circuit_blocks_gates_noisy_meas_threshold {κ ι : Type*} [Finty
           (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t)) := by
   have hdist' := hdist
   simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist'
-  -- The phase-flip sector is the bit-flip sector relabelled by the swap of the two factors.
-  have hGZ : ∀ (k : κ × ι) (q : Qb κ ι), q ∈ univ.filter (hgpHX H H k · ≠ 0) ↔
-      hgpSwapEquiv κ ι κ ι q ∈ gen H (Equiv.prodComm κ ι k) := fun k q => by
-    simp only [gen, mem_filter, mem_univ, true_and]
-    rw [hgpHX_eq_submatrix_hgpHZ]
-    rfl
-  have hGZB : ∀ (k : β × (κ × ι)) (q : β × Qb κ ι),
-      q ∈ bgen (fun g => univ.filter (hgpHX H H g · ≠ 0)) k ↔
-        Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv κ ι κ ι) q ∈
-          bgen (gen H) (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm κ ι) k) := fun k q => by
-    simp only [mem_bgen, Equiv.prodCongr_apply, Equiv.coe_refl, Prod.map_fst, Prod.map_snd, id,
-      hGZ]
-  have hkeyZ := key_submatrix (Equiv.prodComm ι κ) (hgpSwapEquiv κ ι κ ι) (Equiv.prodComm κ ι)
-    hGZ hkey
-  rw [← hgpHZ_eq, ← stabZ_eq_comap] at hkeyZ
-  have hdistZ := mem_stabR_of_dist (Equiv.prodComm ι κ) (hgpSwapEquiv κ ι κ ι) hdist'
-  rw [← hgpHZ_eq, ← stabZ_eq_comap] at hdistZ
-  have hdecZ := stopped_decR (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm ι κ))
-    (Equiv.prodCongr (Equiv.refl β) (hgpSwapEquiv κ ι κ ι))
-    (Equiv.prodCongr (Equiv.refl β) (Equiv.prodComm κ ι)) hGZB hdecS
-  rw [← bdiag_submatrix, ← hgpHZ_eq] at hdecZ
-  have hdecZ₁ := stopped_decR (Equiv.prodComm ι κ) (hgpSwapEquiv κ ι κ ι) (Equiv.prodComm κ ι)
-    hGZ hdecS₁
-  rw [← hgpHZ_eq] at hdecZ₁
   have hcomm : hgpHZ H H * (hgpHX H H)ᵀ = 0 := by
     simpa using congrArg transpose (hgpHX_mul_hgpHZ_transpose H H)
-  have hcard : Fintype.card ((β × Qb κ ι) ⊕ (β × (ι × κ))) =
-      Fintype.card ((β × Qb κ ι) ⊕ (β × (κ × ι))) := by
-    simp only [Fintype.card_sum, Fintype.card_prod, mul_comm (Fintype.card ι)]
-  have hcard₁ : Fintype.card (Qb κ ι ⊕ (ι × κ)) = Fintype.card (Qb κ ι ⊕ (κ × ι)) := by
-    simp only [Fintype.card_sum, Fintype.card_prod, mul_comm (Fintype.card ι)]
+  -- The phase-flip sector is the bit-flip sector relabelled by the swap of the two factors.
   refine (css_circuit_blocks_gates_noisy_meas_threshold hcomm hr (card_nbr_hgpHX_le hcn hrn)
     (fun k => (card_row_hgpHX_le hcn hrn k).trans_eq (two_mul r).symm)
     (hammingNorm_col_hgpHZ_le hcn hrn)
-    (fun k => (hammingNorm_row_hgpHZ_le hcn hrn k).trans_eq (two_mul r).symm) hdist' hdistZ hkey
-    hkeyZ ht1 ht hs1 hK1 β Ms ha1 hd1 ha hd Meas τX τZ decS hdecS decS₁ hdecS₁ _ hdecZ _ hdecZ₁ Λ
-    effX effZ hsX hsZ hKX hKZ w hw hp0 hpX hpZ ad had0 had1).trans_eq ?_
-  rw [hcard, hcard₁]
+    (fun k => (hammingNorm_row_hgpHZ_le hcn hrn k).trans_eq (two_mul r).symm) hdist'
+    (hgp_distZ hdist) hkey (hgp_keyZ hkey) ht1 ht hs1 hK1 β Ms ha1 hd1 ha hd Meas τX τZ decS hdecS
+    decS₁ hdecS₁ _ (hgp_stopped_decR_blocks β hdecS) _ (hgp_stopped_decR hdecS₁) Λ effX effZ hsX
+    hsZ hKX hKZ w hw hp0 hpX hpZ ad had0 had1).trans_eq ?_
+  rw [card_blocks_sum_prodComm, card_sum_prodComm]
   ring
 
 -- The location spaces are nested sums of products of `Fin` types.

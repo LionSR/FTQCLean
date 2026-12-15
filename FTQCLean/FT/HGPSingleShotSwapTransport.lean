@@ -155,6 +155,22 @@ theorem hgp_mem_rowX_iff (k : κ × ι) (q : Qb κ ι) :
 
 variable {H}
 
+/-- Every check of the phase-flip sector of `hgp H H` acts on at most `2 D` qubits when `H` has
+bit and check degrees at most `D`. -/
+theorem hammingNorm_row_hgpHZ_le {D : ℕ} (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+    (g : ι × κ) : hammingNorm ((hgpHZ H H).row g) ≤ D + D :=
+  card_gen_le hcn hrn g
+
+/-- Every qubit of `hgp H H` is in at most `D` checks of the phase-flip sector when `H` has bit
+and check degrees at most `D`. -/
+theorem hammingNorm_col_hgpHZ_le {D : ℕ} (hcn : ∀ j, #(cn H j) ≤ D) (hrn : ∀ i, #(rn H i) ≤ D)
+    (q : Qb κ ι) : hammingNorm ((hgpHZ H H).col q) ≤ D := by
+  rcases q with ⟨j₁, j₂⟩ | ⟨i₁, i₂⟩
+  · rw [hammingNorm_col_hgpHZ_inl]
+    exact hcn j₂
+  · rw [hammingNorm_col_hgpHZ_inr]
+    exact hrn i₁
+
 /-- **The single-shot key of the phase-flip sector** of `hgp H H`: the checks `hgpHZ H H`, with
 the rows of `hgpHX H H` as generators and their span as stabilizers, have the key of the bit-flip
 sector. -/
