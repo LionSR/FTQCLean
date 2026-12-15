@@ -1,0 +1,34 @@
+% Source: Aharonov--Ben-Or, SIAM J. Comput. 38(4), doi:10.1137/S0097539799359385.
+\section*{Shared physical occurrence budget for destructive readout}
+
+\paragraph{Source obligation.}
+The destructive-readout step must use the actual corrupted reports and
+the same physical fault set as the preceding rectangles. A correction,
+a terminal gate or wait, and a report dit cannot be counted as three
+independent faults if they belong to the same physical occurrence.
+This is the readout/counting interface, not the recursive fault analysis.
+
+\paragraph{Checked bridge.}
+An occurrence ledger maps each physical origin to the union of the
+outgoing recovery columns, terminal addressed ports projected to columns,
+and classical reported columns that it can affect. Its canonical
+constructor collects the three fibers explicitly. If a location covers
+several paired columns, its width is the cardinality of that union;
+no single-column claim is made for a cross-column gate. The terminal
+Kraus marks and changes of reported symbols refer to the same realized
+fault set. The exact conditional reference blocks are obtained from
+the two actual recorded recovery rounds and actual conditional SUM.
+A passing draw is not postselected. The union bound for the conservative
+bad event uses distinct physical occurrences in a joint local-stochastic law;
+it requires no independence between stages. Paired dit and phase radii,
+specified code fibers and Fourier frames, symbol-copying ideal terminal gates,
+and classical report normalization remain explicit assumptions.
+
+\paragraph{Remaining gap.}
+This result gives equality on passing draws and a probability bound for
+failing draws. A trace-distance bound for the full averaged noisy classical
+and quantum output still needs its all-draw positive normalized instrument.
+The full Aharonov--Ben-Or theorem further needs recursive gate and factory
+correctness, physical occurrence ownership and recursive level reduction.
+Signed coherent fault-path estimates are a separate obligation, not
+probabilities of Kraus records.

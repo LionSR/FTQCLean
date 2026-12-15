@@ -53,25 +53,28 @@ theorem terminalPipeBad_mono (clock : Clock ↪ A) (c d : TerminalBlock I p)
       (incomingTerminal_mono (pipePost clock) false h)
       (incomingTerminal_mono (pipePost clock) true h))))
 
+/-- Expose the outgoing columns on the original physical clock. -/
+theorem successorColumns_eq_occurrences (clock : PairedClock s post ↪ A) (f : Finset A) :
+    successorColumns clock f = OccurrenceCover.columns (incomingEmbedding clock)
+      (fun u : IncomingClock s => ((pairedIncoming clock).footprint u.1 u.2).terminal) f := by
+  ext i
+  simp only [successorColumns, incomingMasks, RecoveryMasks.terminal_ofOccurrences,
+    mem_union, mem_biUnion, OwnedRecovery.mem_draw, OccurrenceCover.mem_columns]
+  constructor
+  · rintro (⟨u, hu, hi⟩ | ⟨u, hu, hi⟩)
+    · exact ⟨⟨false, u⟩, hu, hi⟩
+    · exact ⟨⟨true, u⟩, hu, hi⟩
+  · rintro ⟨⟨j, u⟩, hu, hi⟩
+    cases j
+    · exact Or.inl ⟨u, hu, hi⟩
+    · exact Or.inr ⟨u, hu, hi⟩
+
 /-- Count the two outgoing footprints on their common injective
 physical clock, rather than adding two worst-case fault counts. -/
 theorem successorColumns_card_le (clock : PairedClock s post ↪ A) (f : Finset A) :
     (successorColumns clock f).card ≤ f.card := by
   let foot (u : IncomingClock s) := ((pairedIncoming clock).footprint u.1 u.2).terminal
-  have he : successorColumns clock f =
-      OccurrenceCover.columns (incomingEmbedding clock) foot f := by
-    ext i
-    simp only [successorColumns, incomingMasks, RecoveryMasks.terminal_ofOccurrences,
-      mem_union, mem_biUnion, OwnedRecovery.mem_draw, OccurrenceCover.mem_columns]
-    constructor
-    · rintro (⟨u, hu, hi⟩ | ⟨u, hu, hi⟩)
-      · exact ⟨⟨false, u⟩, hu, hi⟩
-      · exact ⟨⟨true, u⟩, hu, hi⟩
-    · rintro ⟨⟨j, u⟩, hu, hi⟩
-      cases j
-      · exact Or.inl ⟨u, hu, hi⟩
-      · exact Or.inr ⟨u, hu, hi⟩
-  rw [he]
+  rw [successorColumns_eq_occurrences]
   simpa only [one_mul] using
     OccurrenceCover.card_columns_le (incomingEmbedding clock) foot f 1
       (fun u => nativeSchedule_terminal_card_le_one (s u.1) u.2)
@@ -84,24 +87,22 @@ theorem not_terminalPipeBad_of_card_le (clock : Clock ↪ A) (c d : TerminalBloc
   · exact (not_lt_of_ge ((successorColumns_card_le (pipePost clock) f).trans (hf.trans ht))) hbad
 
 variable [Fintype A] [Fintype Ω] in
-/-- The single combined bad event starts at order m+1 under native
-headroom, including the new endpoint constraint. This conservative
-bound counts size-m+1 subsets of the original physical alphabet. -/
-theorem terminalPipeBadMass_le (law : FTQCLean.FaultRecordLaw A Ω)
-    (clock : Clock ↪ A) (c d : TerminalBlock I p)
-    {m : ℕ} (h : PipeHeadroom b s m) (ht : m ≤ terminalBudget c d)
+/-- A bad event with no witness of size at most `m` obeys the
+uniform size-`m+1` union bound under the original local-stochastic law. -/
+theorem occurrenceBadMass_le_of_small_good (law : FTQCLean.FaultRecordLaw A Ω)
+    (bad : Finset A → Prop) {m : ℕ} (hbad : ∀ f, f.card ≤ m → ¬ bad f)
     (η : ℝ) (hr : ∀ u, law.rates u ≤ η) :
-    law.jointEventMass (fun f _ => TerminalPipeBad clock c d f) ≤
+    law.jointEventMass (fun f _ => bad f) ≤
       (Nat.choose (Fintype.card A) (m + 1) : ℝ) * η ^ (m + 1) := by
   classical
   let w := (univ : Finset A).powersetCard (m + 1)
-  apply (law.jointEventMass_le_marginal _ (TerminalPipeBad clock c d)
+  apply (law.jointEventMass_le_marginal _ bad
     (fun _ _ _ hh => hh)).trans
   refine (law.stochastic.sum_le_sum_of_exists_subset _ w ?_).trans ?_
   · intro f hf
     have hcard : m + 1 ≤ f.card := by
       by_contra! hh
-      exact not_terminalPipeBad_of_card_le clock c d h ht (Nat.le_of_lt_succ hh) hf
+      exact hbad f (Nat.le_of_lt_succ hh) hf
     obtain ⟨g, hgf, hg⟩ := exists_subset_card_eq hcard
     exact ⟨g, mem_powersetCard.mpr ⟨subset_univ _, hg⟩, hgf⟩
   · calc
@@ -111,6 +112,19 @@ theorem terminalPipeBadMass_le (law : FTQCLean.FaultRecordLaw A Ω)
         rw [← (mem_powersetCard.mp hg).2, ← Finset.prod_const]
         exact Finset.prod_le_prod₀ (fun u _ => law.stochastic.rate_nonneg u) (fun u _ => hr u)
       _ = _ := by rw [Finset.sum_const, nsmul_eq_mul, card_powersetCard, card_univ]
+
+variable [Fintype A] [Fintype Ω] in
+/-- The single combined bad event starts at order m+1 under native
+headroom, including the new endpoint constraint. This conservative
+bound counts size-m+1 subsets of the original physical alphabet. -/
+theorem terminalPipeBadMass_le (law : FTQCLean.FaultRecordLaw A Ω)
+    (clock : Clock ↪ A) (c d : TerminalBlock I p)
+    {m : ℕ} (h : PipeHeadroom b s m) (ht : m ≤ terminalBudget c d)
+    (η : ℝ) (hr : ∀ u, law.rates u ≤ η) :
+    law.jointEventMass (fun f _ => TerminalPipeBad clock c d f) ≤
+      (Nat.choose (Fintype.card A) (m + 1) : ℝ) * η ^ (m + 1) :=
+  occurrenceBadMass_le_of_small_good law _ (fun _ hf => not_terminalPipeBad_of_card_le
+    clock c d h ht hf) η hr
 
 /-- Input and output native histories share one realized draw.
 Neither pair of recovery labels is selected by a success filter. -/
