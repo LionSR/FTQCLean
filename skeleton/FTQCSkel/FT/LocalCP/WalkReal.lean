@@ -76,14 +76,38 @@ def lregEquiv (Q : Type) (R : ℕ) (Eb : Type) :
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {R : ℕ}
 
 omit [Fintype Q] [DecidableEq Q] in
--- SKEL unit=g15.lcp_real size=S route=regroupOp and IsSupportedOn through the product of blocks
 /-- **Locality survives the regrouping**: an operator block-local on qubits `(q, o)` with
 `q ∈ T` is, regrouped by data qubit, block-local on `T`. -/
 theorem isBlockLocal_lreg {Eb : Type}
     {M : Matrix ((LQ Q R → F2) × (LQ Q R → Eb)) ((LQ Q R → F2) × (LQ Q R → Eb)) ℂ}
     {S : Finset (LQ Q R)} {T : Finset Q} (hM : IsBlockLocal M S) (hST : ∀ x ∈ S, x.1 ∈ T) :
     IsBlockLocal (M.submatrix (lregEquiv Q R Eb).symm (lregEquiv Q R Eb).symm) T := by
-  sorry
+  let φ : (Q → F2 × LEb R Eb) → LQ Q R → F2 × Eb := fun σ p =>
+    (p.2.elim (σ p.1).1 fun l => (σ p.1).2.1 l, (σ p.1).2.2 p.2)
+  have hreg : ∀ σ τ, regroupOp (M.submatrix (lregEquiv Q R Eb).symm (lregEquiv Q R Eb).symm)
+      σ τ = regroupOp M (φ σ) (φ τ) := fun _ _ => rfl
+  have hφ : ∀ σ τ : Q → F2 × LEb R Eb, ∀ p, σ p.1 = τ p.1 → φ σ p = φ τ p := by
+    intro σ τ p h
+    simp only [φ, h]
+  have hdet : ∀ (σ τ : Q → F2 × LEb R Eb) v, (∀ o, φ σ (v, o) = φ τ (v, o)) → σ v = τ v := by
+    intro σ τ v h
+    have h1 := congrArg Prod.fst (h none)
+    have h2 := funext fun l => congrArg Prod.fst (h (some l))
+    have h3 := funext fun o => congrArg Prod.snd (h o)
+    exact Prod.ext h1 (Prod.ext h2 h3)
+  refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
+  · rw [hreg]
+    obtain ⟨o, ho⟩ : ∃ o, φ σ (v, o) ≠ φ τ (v, o) := by
+      by_contra hc
+      push Not at hc
+      exact hne (hdet σ τ v hc)
+    exact hM.1 _ _ ⟨(v, o), fun h => hv (hST _ h), ho⟩
+  · rw [hreg, hreg]
+    refine hM.apply_eq (fun p hp => hφ _ _ p (h1 _ (hST p hp)))
+      (fun p hp => hφ _ _ p (h2 _ (hST p hp))) fun p _ => ?_
+    by_cases hp : p.1 ∈ T
+    · rw [hφ σ σ' p (h1 _ hp), hφ τ τ' p (h2 _ hp)]
+    · exact iff_of_true (hφ _ _ p (h3 _ hp)) (hφ _ _ p (h4 _ hp))
 
 namespace QSpec
 
@@ -106,7 +130,6 @@ theorem exists_real_lconv (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ)
       r0.real.toViewRealization.out = r.real.toViewRealization.out := by
   sorry
 
--- SKEL unit=g15.lcp_real size=M route=LevelReduction as exists_advNoise_wfill, key lpar
 /-- **Adversarial noise on the circuit on two lines is adversarial noise on the original
 circuit**: same outcome distribution, the rate of a location at most the sum of the rates of its
 block. The preparations of the prefix cost nothing. -/
@@ -115,9 +138,31 @@ theorem exists_advNoise_lconv (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) {I
     (ν : AdvNoise ((A.lconv col R).circuit.noisyViewAny (A.lconv col R).layout.blk) I) :
     ∃ ν₀ : AdvNoise (A.circuit.noisyViewAny A.layout.blk) I, ν₀.out = ν.out ∧
       ∀ L, ν₀.rate L ≤ ∑ y with A.lpar col R y = some L, ν.rate y := by
-  sorry
+  let Rd : LevelReduction ((A.lconv col R).circuit.noisyViewAny (A.lconv col R).layout.blk)
+      (A.circuit.noisyViewAny A.layout.blk) :=
+    { bad := fun Φ => A.lbad col R Φ
+      malignant := fun L => (univ.filter fun y => A.lpar col R y = some L).map
+        ⟨fun y => {y}, singleton_injective⟩
+      sim := fun r => A.exists_real_lconv col R r
+      exists_disjoint_witness := fun Φ => by
+        refine ⟨fun L => if h : ∃ y ∈ Φ, A.lpar col R y = some L then {h.choose} else ∅,
+          fun L hL => ?_, fun L hL L' hL' hne => ?_⟩
+        · have h : ∃ y ∈ Φ, A.lpar col R y = some L := (mem_filter.1 hL).2
+          simp only [h, ↓reduceDIte]
+          exact ⟨mem_map.2 ⟨h.choose, mem_filter.2 ⟨mem_univ _, h.choose_spec.2⟩, rfl⟩,
+            singleton_subset_iff.2 h.choose_spec.1⟩
+        · have h : ∃ y ∈ Φ, A.lpar col R y = some L := (mem_filter.1 hL).2
+          have h' : ∃ y ∈ Φ, A.lpar col R y = some L' := (mem_filter.1 hL').2
+          simp only [h, h', ↓reduceDIte, disjoint_singleton]
+          intro he
+          exact hne (Option.some_injective _
+            (h.choose_spec.2.symm.trans ((congrArg _ he).trans h'.choose_spec.2))) }
+  refine ⟨Rd.reduce ν, Rd.reduce_out ν, fun L => le_of_eq ?_⟩
+  rw [LevelReduction.reduce_rate]
+  change ∑ S ∈ (univ.filter fun y => A.lpar col R y = some L).map _, ∏ l ∈ S, ν.rate l = _
+  rw [sum_map]
+  simp
 
--- SKEL unit=g15.lcp_real size=S route=as profileReduces_wfill; card_lpar_le, lpar_of_isInj
 /-- **The two rates after the conversion to two lines**: noise with the rates `r` on the
 converted circuit is noise on the original circuit with the rate `r true` at the injections and
 `(7 R + 1) r false` at the other locations. -/
@@ -126,7 +171,33 @@ theorem profileReduces_lconv (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) (I 
     ProfileReduces I ((A.lconv col R).circuit.noisyViewAny (A.lconv col R).layout.blk)
       (A.circuit.noisyViewAny A.layout.blk) (A.lconv col R).injKind A.injKind r
       (fun b => if b then r true else (7 * R + 1 : ℕ) * r false) := by
-  sorry
+  intro ν hν
+  obtain ⟨ν₀, ho, hr0⟩ := A.exists_advNoise_lconv col R ν
+  refine ⟨ν₀, ho, fun L => (hr0 L).trans ?_⟩
+  have hk : ∀ y ∈ univ.filter fun y => A.lpar col R y = some L,
+      (A.lconv col R).injKind y = A.injKind L := by
+    intro y hy
+    have hy' := (mem_filter.1 hy).2
+    simp only [injKind, decide_eq_decide]
+    refine ⟨fun h => ?_, A.isInj_of_lpar col R y hy'⟩
+    obtain ⟨j, hj, hji, -⟩ := A.lpar_of_isInj col R y h
+    rwa [Option.some_injective _ (hy'.symm.trans hj)]
+  have h1 : ∑ y with A.lpar col R y = some L, ν.rate y ≤
+      #(univ.filter fun y => A.lpar col R y = some L) * r (A.injKind L) := by
+    rw [← nsmul_eq_mul, ← Finset.sum_const]
+    exact Finset.sum_le_sum fun y hy => (hν y).trans_eq (by rw [hk y hy])
+  refine h1.trans ?_
+  cases hL : A.injKind L
+  · simpa using mul_le_mul_of_nonneg_right (Nat.cast_le.2 (A.card_lpar_le col R L))
+      (hr false)
+  · have hc : #(univ.filter fun y => A.lpar col R y = some L) ≤ 1 := by
+      refine Finset.card_le_one.2 fun y hy y' hy' => ?_
+      have hy1 := (mem_filter.1 hy).2
+      have hL' : (A.kind L).IsInj := by simpa [injKind] using hL
+      obtain ⟨j, hj, -, huniq⟩ := A.lpar_of_isInj col R y (A.isInj_of_lpar col R y hy1 hL')
+      obtain rfl := Option.some_injective _ (hy1.symm.trans hj)
+      exact (huniq y' (mem_filter.1 hy').2).symm
+    simpa using mul_le_mul_of_nonneg_right (Nat.cast_le.2 hc) (hr true)
 
 end QSpec
 
