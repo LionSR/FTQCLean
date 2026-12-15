@@ -520,21 +520,33 @@ core and changes nothing in it.
   `n` steps from the logical circuit; the recursion peels from the bottom, so every step is a circuit to which one
   level reduction applies).
 - `UnencodeBad.lean`: the reduced fault path of one step `Gadgets.Unenc.down` (`FT.truncBad`, the
-  bad sets of `levelReduces_compile_of_frame`), the failure event `fail` and the bad region
-  `region` at level `n`; their bad families `failFam` (a location replaced at every level by
-  `t + 1` locations of its exRec with pairwise disjoint witnesses, `BadFamily.compDisj`) and
-  `regFam` (the locations of the copies of the gadget, lifted level by level);
-  `enum_p (failFam n L) ≤ p a^(2^n − 1)` for `t ≥ 1`, `a = C(exRecBound, t + 1) p^t ≤ 1`
-  (`Gadgets.levelRatio`), and `enum_p (regFam n o) ≤ 2 |U| p` for `a ≤ 1/2`, uniformly in `n`;
-  the families of distinct output qubits are on disjoint locations (`own`, `locO`), which gives
-  `Gadgets.Unenc.unencodeGadget : CircuitMemory.UnencodeGadget` (`region_subset`).
-- `UnencodeOutput.lean`: the logical failure probability `Gadgets.Unenc.prob_fail_le`
-  (`≤ |C₀| p a^(2^n − 1)`, local stochastic faults, no independence); the `residual` relative to
-  a tracking rule and the residual `stabTerm` of an input error; soundness `IsUnencodingSound`
-  (outside the failure event the sector of the residual is supported in the bad region modulo
-  `S`: a good preparation may leave `Z̄` on `|0̄⟩`); from it `unencode_output_of_sound` and
-  `AncillaQuality` modulo the subspace `Sp` of the pair for which unencoding is sound
-  (`ancillaQuality_of_sound`).
+  bad sets of `levelReduces_compile_of_frame`), the copies of the decoding gadget it touches
+  (`Gadgets.Unenc.copies`), and the bad family of a location replaced by `t + 1` locations of its
+  exRec with pairwise disjoint witnesses (`Gadgets.Unenc.exFam`, `BadFamily.compDisj`), with the
+  ratio `a = C(exRecBound, t + 1) p^t` (`Gadgets.levelRatio`).
+- `WaitTower.lean`, `WaitTowerLev.lean`: the tower itself, `Gadgets.Unenc.WaitTower` (the circuit
+  with its tracking rule, bad region `reg`, failure event `fail`, bad families `failFam` of the
+  locations of the base and `regFam` of the output qubits, and the locations `locO` of the output
+  qubits), built from the base circuit (`WaitTower.base`) by one step of unencoding
+  (`WaitTower.step`) and padding with waits after their owners (`WaitTower.pad`); its invariants
+  `WaitTower.IsSound` hold at the base and are kept by both operations (`WaitTower.IsSound.base`,
+  `WaitTower.IsSound.step`, `WaitTower.IsSound.pad`). The wait-complete tower of level `n`,
+  `Gadgets.Unenc.levW`, alternates the two operations along a schedule; it is sound at every level
+  (`Gadgets.Unenc.isSound_levW`), with `enum_p (failFam L) ≤ p a_W^(2^n − 1)` and
+  `enum_p (regFam o) ≤ 2 |U| (4 D) p` for the ratio `a_W = levelRatioW t (4 D) p` of one level with
+  its waits (`Gadgets.Unenc.enumerator_failFam_levW_le`,
+  `Gadgets.Unenc.enumerator_regFam_levW_le_two_mul`), the failure probability
+  `Gadgets.Unenc.prob_fail_levW_le` (`≤ |wcBase X| p a_W^(2^n − 1)`, local stochastic faults, no
+  independence), the bad region local stochastic (`Gadgets.Unenc.isLocalStochasticSet_region_levW`),
+  and every level prepares the state of the base (`Gadgets.Unenc.prepares_levW`). The locations of
+  distinct output qubits are disjoint (`WaitTower.IsSound.disjoint_locO`), which gives the
+  unencoding gadget `WaitTower.gadget : CircuitMemory.UnencodeGadget`
+  (`WaitTower.IsSound.reg_subset`).
+- `UnencodeOutput.lean`: the `residual` relative to a tracking rule and the residual `stabTerm` of
+  an input error; soundness `IsUnencodingSound` (outside the failure event the sector of the
+  residual is supported in the bad region modulo `S`: a good preparation may leave `Z̄` on
+  `|0̄⟩`), the invariant that `CircuitMemory.AncillaQuality` modulo the subspace `Sp` of the pair
+  needs.
 - `UnencodeSoundState.lean`: a Pauli operator with the final error of a `Z`-type input error maps
   the branch state of the shifted record to that of the record, and stabilizes every branch state
   when no measurement is flipped (`Frag.toMatrix_cliffordAut_conj_branch`).
@@ -568,8 +580,8 @@ core and changes nothing in it.
   `stabTerm` on the outputs, does the same for corrected states (`OutCirc.conj_outState_add_flipIn`).
   Not formalized: the partial trace onto the outputs and record independence of the corrected
   output. With `C_Z × C_Z` the stabilizer hypothesis failed for ancillas with a logical `Z`-type
-  stabilizer; the gate stages now take a pair subspace `Sp` (`CircuitMemory.AncillaQuality`,
-  `CircuitMemory.IsPairStab`); the stabilizer hypothesis is reduced to level `0` in
+  stabilizer; the gate stages now take a pair subspace `Sp` (`CircuitMemory.AncillaQuality`); the
+  stabilizer hypothesis is reduced to level `0` in
   `UnencodeStab.lean` (`docs/paper-gaps/gottesman_unencoding.tex`).
 - `UnencodeMarginal.lean`: the partial trace onto the output qubits (`outTrace`) and its Pauli
   conjugation rule (`outTrace_conj`); the stabilizer of a state (`stateStab`); a `Z`-type input error
@@ -578,22 +590,19 @@ core and changes nothing in it.
   (`OutCirc.comap_outFrame_mem_stateStab`), the hypothesis at level `0` of `UnencodeStab.lean`
   for a measurement-free logical circuit.
 - `UnencodeSoundLevel.lean`: the encoded circuit as a block on fresh qubits of the step
-  (`stepBlock`, record marginals); the induction step `IsUnencodingSound.step`; soundness at
-  level `n` (`isUnencodingSound_lev`), with the record and stabilizer hypotheses needed only below `n`;
-  `AncillaQuality` modulo the pair subspace `Sp` at every level (`ancillaQuality_lev`), with the
-  noiseless simulation and code-space records of the threshold theorem as hypotheses.
-- `UnencodeStab.lean`: the stabilizer hypothesis at every level from its instance at level `0`,
-  for `t ≥ 1` (`Gadgets.Unenc.sec_stabTerm_mem_lev`): the residual is additive up to a shift of
-  the record (`OutCirc.stabTerm_add`); a `Z` error on an ancilla of a copy of the decoding gadget
-  has residual zero (`stabTerm_step_anc`, from `IsDecoding.ancX`, `ancZ`); on another qubit it is
-  one fault at a preparation of the encoded circuit, which leaves the bad region empty, so
-  soundness at the same level applies (`sec_stabTerm_succ_of_not_anc`). Hence
-  `isUnencodingSound_lev_of_base`, `ancillaQuality_lev_of_base`, and
-  `ancillaQuality_lev_graphStab` (`Sp = graphStab H S L`, with `IsPairStab`), whose record
-  hypotheses (noiseless simulation, code-space records, and the records of the copies) are
-  discharged by `IsLogical`, `IsLogical.SupportedIn` and `Gadgets.Unenc.SupportedIn`.
+  (`stepBlock`, record marginals); the induction step `Gadgets.Unenc.IsUnencodingSound.step`,
+  which `WaitTower.IsSound.step` applies at every level.
+- `UnencodeStab.lean`, `WaitTower.lean`: the stabilizer hypothesis kept by one step, for `t ≥ 1`:
+  the residual is additive up to a shift of the record (`OutCirc.stabTerm_add`); a `Z` error on
+  an ancilla of a copy of the decoding gadget has residual zero
+  (`Gadgets.Unenc.stabTerm_step_anc`, from `IsDecoding.ancX`, `ancZ`); on another qubit it is one
+  fault at a preparation of the encoded circuit, which leaves the bad region empty, so soundness
+  at the same level applies (`Gadgets.Unenc.stabTerm_step_of_not_anc`). This is the field `stab`
+  of `WaitTower.IsSound`, kept by `WaitTower.IsSound.step`, whose record hypotheses (noiseless
+  simulation, code-space records, and the records of the copies) are discharged by `IsLogical`,
+  `IsLogical.SupportedIn` and `Gadgets.Unenc.SupportedIn`.
 - `UnencodeRecords.lean`: the record hypothesis of the copies (`hRU`) at every level
-  (`Gadgets.Unenc.SupportedIn.mem_lev`) from logical gadgets and the certificate
+  (`Gadgets.Unenc.SupportedIn.mem_step`, one step at a time) from logical gadgets and the certificate
   `Gadgets.Unenc.SupportedIn` (a record of the decoding gadget at which its branch operator does
   not annihilate the encoded input `H.enc f`, with fresh ancillas, lies in `RU` after the
   correction by the flip of `f`): the branch operator of one step factors as the copy on the
@@ -613,18 +622,18 @@ core and changes nothing in it.
   of the two syndromes; the circuit is our choice, Gottesman fixes only `E⁻¹`), well formed
   (`steaneUnenc_isWellFormed`), with `IsDecoding` for `t = 1` and the majority rules
   (`steaneUnenc_isDecoding`) and `SupportedIn` for the records of zero syndrome
-  (`steaneUnenc_supportedIn`); `Steane.steane_ancillaQuality_lev` is
-  `ancillaQuality_lev_of_base` with every certificate discharged, leaving the hypotheses on the
-  logical circuit (including `h0`) and the probabilistic ones.
-- `UnencodeBell.lean`: criteria for `h0` that an instance checks: for `graphStab H S L` from the
-  propagated single-qubit `Z` errors (`OutCirc.h0_graphStab_of_zAt`), and from the stabilizer of
-  the output state of a measurement-free circuit (`OutCirc.h0_of_stateStab`); the `Z` sector
-  `zSector`; the stabilizer group of the encoded Bell pair of a CSS code, `CSSCode.bellStab`
+  (`steaneUnenc_supportedIn`). The Steane tower (`Steane/WaitTower.lean`) is
+  `Gadgets.Unenc.levW` with these gadgets at `t = 1` and `D = 307`, with every certificate
+  discharged: it is sound (`Steane.isSound_steaneLevW`, `Steane.tower_isUnencodingSound`),
+  prepares the state of its preparation (`Steane.tower_prepares`), and has quality modulo the pair
+  subspace (`Steane.steanePT_quality`), leaving the hypotheses on the logical circuit (including
+  `h0`) and the probabilistic ones.
+- `UnencodeBell.lean`: a criterion for `h0` that an instance checks, from the stabilizer of the
+  output state of a measurement-free circuit (`OutCirc.h0_of_stateStab`); the stabilizer group of the encoded Bell pair of a CSS code, `CSSCode.bellStab`
   (isotropic, `form_eq_zero_of_mem_bellStab`; generated by `P̄ ⊗ P̄` for `P̄` in the normalizer
   and `1 ⊗ s` for stabilizers `s`, `pairDiag_mem_bellStab_iff`, `onSnd_mem_bellStab_iff`,
-  `eq_pairDiag_add_onSnd`), whose `Z` sector lies in `graphStab H C_Z id` for every `H` vanishing
-  on `C_X^⊥` (`zSector_mem_graphStab_of_mem_bellStab`); hence `h0` for a Bell-pair preparation
-  whose single-qubit `Z` errors propagate into `bellStab` (`OutCirc.h0_bellStab_of_zAt`).
+  `eq_pairDiag_add_onSnd`); `h0` for a Bell-pair preparation whose single-qubit `Z` errors
+  propagate into `bellStab` is `OutCirc.h0_bellStab_of_zAt` (`SympGateState.lean`).
 - `CSSBellPrep.lean`: pivot bases of binary codes (`PivotBasis`: coordinates `P` and `g_p ∈ V`
   equal to `δ_p` on `P` with `v = ∑_{p ∈ P} v_p g_p` on `V`; `PivotBasis.nonempty` for every
   `V`), the encoding network `|+⟩` on `P`, `|0⟩` elsewhere, `CNOT p → j` for `(g_p)_j = 1`, which
