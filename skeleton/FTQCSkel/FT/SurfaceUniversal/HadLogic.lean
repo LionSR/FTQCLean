@@ -60,16 +60,25 @@ theorem pauliAt_mulVec_pauliAt (o : κ) (a b : F2) (ψ : (κ → F2) → ℂ) :
   rcases F2.eq_zero_or_eq_one y with rfl | rfl <;> rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
     rcases F2.eq_zero_or_eq_one b with rfl | rfl <;> simp [sgn, show (1 : F2) + 1 = 0 from rfl]
 
--- SKEL unit=g17.had_compose size=S route=`funext u`; `resetOp_mulVec`, `xProj_mulVec`, `tens`,
---   `flipOp_mulVec`; the data part of `update u none c + w` is the data part of `u` plus
---   `Pi.single q 1` (as `h1` in `teleport_tens`, with `update_some_data`); `neg_one_pow_val`
 /-- **The measurement of `X_q X_a` followed by the reset of the ancilla**: measuring `X_q X_a`
 with outcome `b`, then reading the ancilla in the `Z` basis with outcome `c` and resetting it to
 `s`, acts on the data as `(μ(c) + (-1)^b μ(c + 1) X_q) / 2`. -/
 theorem teleport_xdiag_tens (q : κ) (μ s : F2 → ℂ) (b c : F2) (ψ : (κ → F2) → ℂ) :
     resetOp none s c *ᵥ (xProj (Pi.single (some q) 1 + Pi.single none 1) b *ᵥ tens ψ μ) =
       tens ((2 : ℂ)⁻¹ • (μ c • ψ + (sgn b * μ (c + 1)) • (flipOp (Pi.single q 1) *ᵥ ψ))) s := by
-  sorry
+  funext u
+  have h1 : (fun i => (Function.update u none c + (Pi.single (some q) 1 + Pi.single none 1) :
+      Option κ → F2) (some i)) = (fun i => u (some i)) + Pi.single q 1 := by
+    funext i
+    by_cases hi : i = q
+    · subst hi; simp
+    · simp [hi]
+  have h0 : (fun i => Function.update u none c (some i)) = fun i => u (some i) := by
+    funext i; simp
+  simp only [resetOp_mulVec, xProj_mulVec, tens, h0, h1, neg_one_pow_val]
+  simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, flipOp_mulVec, Function.update_self,
+    Pi.single_eq_same, Pi.single_eq_of_ne (Option.some_ne_none q).symm, zero_add]
+  ring
 
 -- SKEL unit=g17.had_compose size=L route=unfold `progProd` over the eight steps (`List.ofFn_succ`,
 --   `progOp`, `ug`, `LInstr.kraus`, `Matrix.mulVec_mulVec`); step 0 `resetOp_none_tens` (zero
