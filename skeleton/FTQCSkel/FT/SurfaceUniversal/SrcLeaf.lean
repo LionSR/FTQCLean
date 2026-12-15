@@ -31,6 +31,7 @@ Sections 17.3.4 (growing a patch) and 17.3.5 (raw magic states).
 
 open Finset Matrix
 open LatticeSurgery.Seam.Persistent (shift)
+open Toric.Extraction (bitSign)
 
 namespace CodeGrowth.Code
 
@@ -55,7 +56,152 @@ theorem magic_ne_zero {α β : ℂ} (h : (α, β) ≠ (0, 0)) : C.magic α β �
     (mul_eq_zero.mp h2).resolve_right C.ket0_zero_ne] at h
   exact h rfl
 
+/-- A Pauli operator `X^a Z^b` without syndrome maps the code space into itself. -/
+theorem W_mulVec_mem {a b : P → F2} (ha : C.HZ *ᵥ a = 0) (hb : C.HX *ᵥ b = 0)
+    {φ : (P → F2) → ℂ} (hφ : φ ∈ C.space) : W a b *ᵥ φ ∈ C.space := by
+  have h : C.proj * W a b = W a b * C.proj := by
+    rw [proj, M_mul_W, ha, hb, add_zero, add_zero]
+  rw [mem_space] at hφ ⊢
+  rw [Matrix.mulVec_mulVec, h, ← Matrix.mulVec_mulVec, hφ]
+
 end CodeGrowth.Code
+
+namespace CodeGrowth
+
+section Decoding
+
+variable {P : Type} [Fintype P] {Q : Type} [Fintype Q] [DecidableEq Q]
+
+/-- **The residual of a growth-step correction has zero syndrome**, whether or not the decoder
+fails. On a run whose reports are those of the fault history `f` with random first values `s`
+(vanishing on the old checks), the correction `corr` plus the frame `final f` plus the gauge
+`gg s` of the random first values has zero syndrome (the syndrome half of `corr_resid`). -/
+theorem corr_syndrome {T : ℕ} (B : Matrix Q P F2) (old : Q → Bool) (lo : P → F2)
+    (gg : (Q → F2) → P → F2) (hgg : ∀ s, (∀ c, old c = true → s c = 0) → B *ᵥ gg s = s)
+    (dec : Decoder (prob B old lo T)) (hdec : dec.IsConsistent)
+    (f : FrameDem.Fault P Q T → F2) (o : Fin (T + 1) → Q → F2) (w s : Q → F2)
+    (hs : ∀ c, old c = true → s c = 0)
+    (ho : ∀ j, o j + FrameDem.flip f j + B *ᵥ FrameDem.acc f j.castSucc = s)
+    (hw : w + B *ᵥ FrameDem.final f = s) :
+    B *ᵥ (corr B old lo gg dec o w + FrameDem.final f + gg s) = 0 := by
+  classical
+  have hrec : rec o w = fun i => s + FrameDem.record B f i := by
+    funext i
+    unfold rec FrameDem.record
+    split_ifs with hi
+    · have h := ho ⟨i.val, hi⟩
+      have hc : (⟨i.val, hi⟩ : Fin (T + 1)).castSucc = i := Fin.ext rfl
+      rw [hc, add_assoc, vadd_eq_iff] at h
+      rw [h, FrameDem.flipE, dite_eq_left hi, add_comm (FrameDem.flip f _)]
+    · have hl : i = Fin.last (T + 1) := Fin.ext (by simp; omega)
+      subst hl
+      rw [vadd_eq_iff] at hw
+      rw [hw, FrameDem.acc_last, FrameDem.flipE, dite_eq_right (by simp), add_zero]
+  have hdet : LatticeSurgery.DeformDem.detect B B (fun c => old c = true) (rec o w) 0 0 =
+      (prob B old lo T).H *ᵥ f := by
+    rw [hrec, ← detect_u B _ _ (0 + FrameDem.data f 0) 0]
+    exact LatticeSurgery.DeformDem.detect_tape f s 0 0 fun c hc => by simp [hs c hc]
+  have hcorr : corr B old lo gg dec o w = FrameDem.final (dec.decode ((prob B old lo T).H *ᵥ f)) +
+      gg (w + B *ᵥ FrameDem.final (dec.decode ((prob B old lo T).H *ᵥ f))) := by
+    simp only [corr, hdet]
+  set fh := dec.decode ((prob B old lo T).H *ᵥ f)
+  have hδ : (prob B old lo T).H *ᵥ (f + fh) = 0 := by
+    rw [Matrix.mulVec_add, hdec f, F2.vec_add_self]
+  have hw' : w = s + B *ᵥ FrameDem.final f := (vadd_eq_iff _ _ _).mp hw
+  have ht : ∀ c, old c = true → (w + B *ᵥ FrameDem.final fh) c = 0 := by
+    intro c hc
+    have h1 := final_old_zero B old lo _ hδ c hc
+    rw [FrameDem.final_add, Matrix.mulVec_add] at h1
+    rw [hw', Pi.add_apply, Pi.add_apply, hs c hc, zero_add]
+    simpa using h1
+  rw [hcorr, Matrix.mulVec_add, Matrix.mulVec_add, Matrix.mulVec_add, hgg _ ht, hgg s hs, hw']
+  funext c
+  simp only [Pi.add_apply, Pi.zero_apply]
+  ring_nf
+  simp [show (2 : F2) = 0 from rfl]
+
+end Decoding
+
+namespace Growth
+
+variable {P : Type} [Fintype P] [DecidableEq P] {QX QZ : Type} [Fintype QX] [DecidableEq QX]
+  [Fintype QZ] [DecidableEq QZ] (G : Growth P QX QZ) {T : ℕ}
+
+/-- **A noisy growth step ends in the grown code** on every run: the readout after the last
+round is perfect and the decoders are consistent, so on the input subspace every Kraus operator
+lands in the code space of the grown code, whether or not a decoder fails. -/
+theorem kraus_mem_space (decX : Decoder (prob G.HZ G.oldZ G.zL T))
+    (decZ : Decoder (prob G.HX G.oldX G.xL T)) (hX : decX.IsConsistent)
+    (hZ : decZ.IsConsistent) (fX : FrameDem.Fault P QZ T → F2) (fZ : FrameDem.Fault P QX T → F2)
+    (oZ : Fin (T + 1) → QZ → F2) (oX : Fin (T + 1) → QX → F2) (wZ : QZ → F2) (wX : QX → F2)
+    {ψ : (P → F2) → ℂ} (hψ : ψ ∈ G.Sin) :
+    G.kraus decX decZ fX fZ oZ oX wZ wX *ᵥ ψ ∈ G.space := by
+  obtain ⟨c, hR, hcons⟩ := G.rounds_eq fX fZ oZ oX (Fin.last T)
+  set sZ := G.sZ0 fX oZ
+  set sX := G.sX0 fZ oX
+  set cX := corr G.HZ G.oldZ G.zL G.gZ decX oZ wZ
+  set cZ := corr G.HX G.oldX G.xL G.gX decZ oX wX
+  set dl := FrameDem.data fX (Fin.last (T + 1))
+  set el := FrameDem.data fZ (Fin.last (T + 1))
+  set A := FrameDem.acc fX (Fin.last T).castSucc
+  set F := FrameDem.final fX
+  set E := FrameDem.final fZ
+  have hK : G.kraus decX decZ fX fZ oZ oX wZ wX = (c * bitSign (el ⬝ᵥ A)) • (W cX cZ * (W F E *
+      (if wZ + G.HZ *ᵥ F = sZ ∧ wX + G.HX *ᵥ E = sX then M G.HZ G.HX sZ sX else 0))) := by
+    rw [kraus, hR, Matrix.mul_smul, ← mul_assoc (W dl el), W_mul_W, acc_final, acc_final,
+      smul_mul_assoc]
+    simp only [Matrix.mul_smul, smul_smul]
+    rw [← mul_assoc (M _ _ wZ wX), M_mul_W, mul_assoc, M_mul_M G.orth]
+    split_ifs with h
+    · rw [h.1, h.2]
+    · rfl
+  by_cases hw : wZ + G.HZ *ᵥ F = sZ ∧ wX + G.HX *ᵥ E = sX
+  swap
+  · rw [hK, ite_eq_right hw]
+    simp
+  by_cases hc : c = 0
+  · rw [hK, hc]
+    simp
+  by_cases hold : (∀ c, G.oldZ c = true → sZ c = 0) ∧ (∀ c, G.oldX c = true → sX c = 0)
+  swap
+  · rw [hK, ite_eq_left hw, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+      G.M_mulVec_Sin hψ, ite_eq_right hold]
+    simp
+  have hc' := hcons hc
+  have hrX := corr_syndrome G.HZ G.oldZ G.zL G.gZ G.gZ_syn decX hX fX oZ wZ sZ hold.1
+    (fun j => (hc' j (Fin.le_last j)).1) hw.1
+  have hrZ := corr_syndrome G.HX G.oldX G.xL G.gX G.gX_syn decZ hZ fZ oX wX sX hold.2
+    (fun j => (hc' j (Fin.le_last j)).2) hw.2
+  rw [hK, ite_eq_left hw, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+    G.M_mulVec_Sin hψ, ite_eq_left hold, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec,
+    W_mul_W, smul_mul_assoc, W_mul_W, smul_smul, Matrix.smul_mulVec, smul_smul]
+  exact G.space.smul_mem _ (G.W_mulVec_mem hrX hrZ (G.proj_mem ψ))
+
+end Growth
+
+end CodeGrowth
+
+namespace SurfaceGrowth
+
+/-- **A growth stage maps code states to code states** on every run: each of its two merges
+ends in the code space of its grown patch. -/
+theorem Stage.op_mem {m m' T : ℕ} {Ω : Type*} {h : m ≤ m'} (S : Stage Ω m m' T h) (ω : Ω)
+    {φ : (RQ m m → F2) → ℂ} (hφ : φ ∈ (rect m m).space) :
+    S.gadget.op ω *ᵥ φ ∈ (rect m' m').space := by
+  simp only [Stage.gadget, CodeGrowth.Gadget.comp, CodeGrowth.Gadget.ofIdeal,
+    CodeGrowth.Growth.step, ← Matrix.mulVec_mulVec]
+  exact (G₂ h).kraus_mem_space _ _ S.hX₂.1 S.hZ₂.1 _ _ _ _ _ _
+    (prep₂_mem h ((G₁ h).kraus_mem_space _ _ S.hX₁.1 S.hZ₁.1 _ _ _ _ _ _ (prep₁_mem h hφ)))
+
+/-- **A noisy growth maps code states to code states** on every run. -/
+theorem NoisyGrowth.op_mem {Ω : Type*} (G : NoisyGrowth Ω) (ω : Ω) :
+    ∀ K, ∀ φ ∈ (rect (G.m 0) (G.m 0)).space, G.op K ω *ᵥ φ ∈ (rect (G.m K) (G.m K)).space
+  | 0, φ, hφ => by simpa [NoisyGrowth.op] using hφ
+  | K + 1, φ, hφ => by
+    rw [NoisyGrowth.op, ← Matrix.mulVec_mulVec]
+    exact (G.stage K).op_mem ω (op_mem G ω K φ hφ)
+
+end SurfaceGrowth
 
 namespace SurfaceComputation
 
@@ -173,12 +319,11 @@ theorem leafNorm_pos (K : ℕ) {α β : ℂ} (hαβ : (α, β) ≠ (0, 0)) (F : 
     0 < leafNorm K α β F := by
   sorry
 
--- SKEL unit=g17.src_leaf size=M route=last merge: perfect readouts, consistent frames
 /-- **The grown states are code states**: every merge ends with perfect readouts of both check
 types and the corrections of consistent decoders. -/
 theorem leafVec_mem (K : ℕ) (α β : ℂ) (F : Finset (LeafSlot K)) (r : LeafRec K) :
-    leafVec K α β F r ∈ (surfaceCode (K + 1)).toStabCode.codeSpace := by
-  sorry
+    leafVec K α β F r ∈ (surfaceCode (K + 1)).toStabCode.codeSpace :=
+  rect_space_le ((leafGrowth K).op_mem (F, r) K _ ((rect 1 1).magic_mem α β))
 
 /-- **A bad growth is witnessed** with weight `injWeight 0 p`, independent of `K`. -/
 theorem leaf_witnessed (K : ℕ) (α β : ℂ) {p : ℝ} (hp : 0 ≤ p)

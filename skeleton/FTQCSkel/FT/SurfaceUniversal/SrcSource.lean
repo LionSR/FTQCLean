@@ -85,6 +85,73 @@ structure PatchSource (m : ℕ) (v : F2 → ℂ) (p β : ℝ) where
 attribute [instance] PatchSource.fintypeSlot PatchSource.decEqSlot PatchSource.fintypeRec
   PatchSource.decEqRec
 
+/-- The encoded basis state `|ā⟩` is the encoded state of the basis vector `e_a`. -/
+theorem patchState_single (m : ℕ) (a : F2) :
+    patchState m (Pi.single a 1) = (surfaceLogicalBlock m).ket a := by
+  simp [patchState, Pi.single_apply]
+
+/-- **A family complete on one patch is complete on the register.** If the operators `B r` are
+a complete Kraus family on one patch, their copies on the patch `i` of a register with another
+patch `j` are a complete Kraus family on the register. -/
+theorem sum_vecNormSq_onPatch {n : ℕ} {α R : Type} [Fintype α] [DecidableEq α] [Fintype R]
+    {i j : Fin n} (hij : i ≠ j) (B : R → Matrix (α → F2) (α → F2) ℂ)
+    (hB : ∀ φ, ∑ r, vecNormSq (B r *ᵥ φ) = vecNormSq φ) (Ψ : Reg n α → ℂ) :
+    ∑ r, vecNormSq (onPatch i (B r) *ᵥ Ψ) = vecNormSq Ψ := by
+  have hL (ψ : (α ⊕ α → F2) → ℂ) : ∑ r, vecNormSq (onL (B r) *ᵥ ψ) = vecNormSq ψ := by
+    have h (r : R) : vecNormSq (onL (B r) *ᵥ ψ) = ∑ b, vecNormSq (B r *ᵥ lslice ψ b) := by
+      simp only [vecNormSq]
+      rw [sum_word_pair, Finset.sum_comm]
+      simp [onL_mulVec]
+    simp_rw [h]
+    rw [Finset.sum_comm]
+    simp_rw [hB]
+    exact sum_vecNormSq_lslice ψ
+  have hC : (0 : ℝ) < Fintype.card (α ⊕ α → F2) := Nat.cast_pos.2 Fintype.card_pos
+  refine mul_left_cancel₀ hC.ne' ?_
+  rw [mul_sum]
+  simp_rw [← SurfaceComputation.PatchRegister.sum_vecNormSq_slice hij, onPatch_left hij,
+    slice_lift hij]
+  rw [Finset.sum_comm]
+  simp_rw [hL]
+
+variable {κ : Type} [Fintype κ] [DecidableEq κ] in
+/-- **A one-patch operator acting on the encoded basis as a one-qubit matrix.** If `B` sends
+every encoded basis state `|ā⟩` of a patch to `c ∑_b K_{ba} |b̄⟩`, then `B` on the patch of `x`
+acts on the matrix of the encoding as `c` times `K` on the logical qubit `x`. -/
+theorem onPatch_mul_regMat_of_ket (m : ℕ) (x : κ)
+    (B : Matrix (SurfaceQubit m → F2) (SurfaceQubit m → F2) ℂ) (K : Matrix F2 F2 ℂ) (c : ℂ)
+    (hB : ∀ a, B *ᵥ (surfaceLogicalBlock m).ket a =
+      c • ∑ b, K b a • (surfaceLogicalBlock m).ket b) :
+    onPatch (dataPatch x) B * Matrix.of (fun X u => regBasis m u X) =
+      c • (Matrix.of (fun X u => regBasis m u X) * Qubit.onSite x K) := by
+  ext X u
+  set k := dataPatch x
+  set M : Matrix (SurfReg (nPatch κ) m) (κ → F2) ℂ := Matrix.of (fun X u => regBasis m u X)
+  set P : (κ → F2) → ℂ := fun u => ∏ l ∈ univ.erase k, patchKet m u l (getP l X)
+  have hsplit (u : κ → F2) (Y : SurfReg (nPatch κ) m) : regBasis m u Y =
+      patchKet m u k (getP k Y) * ∏ l ∈ univ.erase k, patchKet m u l (getP l Y) :=
+    (Finset.mul_prod_erase univ _ (mem_univ k)).symm
+  have hrest (u : κ → F2) (w) : ∏ l ∈ univ.erase k, patchKet m u l (getP l (setP k X w)) = P u :=
+    prod_congr rfl fun l hl => by rw [getP_setP_ne (ne_of_mem_erase hl)]
+  have hP (u : κ → F2) (a : F2) :
+      ∏ l ∈ univ.erase k, patchKet m (Function.update u x a) l (getP l X) = P u :=
+    prod_congr rfl fun l hl => by rw [PrepRecords.patchKet_update m x u a (ne_of_mem_erase hl)]
+  have hL : (onPatch k B * M) X u =
+      (B *ᵥ (surfaceLogicalBlock m).ket (u x)) (getP k X) * P u := by
+    rw [show (onPatch k B * M) X u = (onPatch k B *ᵥ fun Y => M Y u) X from rfl,
+      onPatch_mulVec]
+    have hk : patchKet m u k = (surfaceLogicalBlock m).ket (u x) :=
+      PrepRecords.patchKet_dataPatch m x u
+    simp only [M, Matrix.of_apply, hsplit, getP_setP, hrest, hk]
+    simp [Matrix.mulVec, dotProduct, Finset.sum_mul, mul_assoc]
+  rw [hL, hB, Matrix.smul_apply, Matrix.mul_apply, smul_eq_mul]
+  simp only [M, Matrix.of_apply, CompilingEmbedded.onSite_apply_entry', mul_ite, mul_zero]
+  rw [PrepRecords.sum_ite_agree]
+  simp only [Pi.smul_apply, Finset.sum_apply, smul_eq_mul, Finset.sum_mul, Finset.mul_sum]
+  refine sum_congr rfl fun a _ => ?_
+  rw [hsplit, hP, PrepRecords.patchKet_dataPatch, Function.update_self]
+  ring
+
 namespace PatchSource
 
 variable {m : ℕ} {v : F2 → ℂ} {p β : ℝ}
@@ -137,32 +204,91 @@ def resetFails (S : PatchSource m v p β) (θ : Finset S.ResetSlot × S.ResetRec
         ((readProblem m).H *ᵥ F2.indicator (S.readFlips θ.1))) ≠ 0 ∨
     S.fails (S.srcSlots θ.1, θ.2.2)
 
--- SKEL unit=g17.src_source size=M route=slice at the patch; readout words sum; S.complete
 omit [DecidableEq κ] in
 /-- **The reset from a source is complete**: for every fault set its operators over the
 records form a complete Kraus family on the register. -/
 theorem resetOp_complete (S : PatchSource m v p β) (x : κ) (F : Finset S.ResetSlot)
     (Ψ : SurfReg (nPatch κ) m → ℂ) :
     ∑ r, vecNormSq (S.resetOp x F r *ᵥ Ψ) = vecNormSq Ψ := by
-  sorry
+  refine sum_vecNormSq_onPatch (dataPatch_ne_spareZero x)
+    (fun r : S.ResetRec => vecMulVec (S.out (S.srcSlots F) r.2) (Pi.single r.1 1) *
+      Pauli.toMatrix (Pauli.ofX (F2.indicator (S.readFlips F)))) (fun φ => ?_) Ψ
+  simp only [Fintype.sum_prod_type, ← Matrix.mulVec_mulVec, vecMulVec_single_mulVec,
+    vecNormSq_smul, ← Finset.mul_sum, S.complete, mul_one,
+    SurfaceUniversal.toMatrix_ofX_mulVec_apply]
+  exact Fintype.sum_equiv (Equiv.addRight _) _ _ fun _ => rfl
 
--- SKEL unit=g17.src_source size=M route=read_apply on the patch, then onPatch_mul_regMat
 /-- **The law of the reset from a source**: unless the reset fails, it acts on encoded states as
 a multiple of the encoded reset of `x` to `s.vec` with the decoded outcome. -/
 theorem resetOp_law (s : PrepState) (S : PatchSource m s.vec p β) (x : κ)
     (F : Finset S.ResetSlot) (r : S.ResetRec) (h : ¬ S.resetFails (F, r)) :
     ∃ c : ℂ, ∀ φ : (κ → F2) → ℂ, S.resetOp x F r *ᵥ regEnc m φ =
       c • regEnc m ((LInstr.prep x s).kraus (S.resetBit r) *ᵥ φ) := by
-  sorry
+  obtain ⟨hgood, hsrc⟩ := not_or.mp h
+  obtain ⟨κ₀, hκ⟩ := S.law _ _ hsrc
+  have hb : S.resetBit r = readOutcome (readProblem m).minWeightDecoder r.1 := rfl
+  obtain ⟨c, hB⟩ : ∃ c : ℂ, ∀ a, (vecMulVec (S.out (S.srcSlots F) r.2) (Pi.single r.1 1) *
+      Pauli.toMatrix (Pauli.ofX (F2.indicator (S.readFlips F)))) *ᵥ
+        (surfaceLogicalBlock m).ket a =
+      c • ∑ b, vecMulVec s.vec (Pi.single (S.resetBit r) 1) b a •
+        (surfaceLogicalBlock m).ket b := by
+    by_cases hs : hgpHZ (openRepCheck m) (openRepCheck m) *ᵥ
+        (r.1 + F2.indicator (S.readFlips F)) = 0
+    · refine ⟨κ₀ * (nX m)⁻¹, fun a => ?_⟩
+      rw [← Matrix.mulVec_mulVec, vecMulVec_single_mulVec,
+        SurfaceUniversal.toMatrix_ofX_mulVec_apply,
+        read_apply (readProblem_minWeight_consistent m)
+          ((surfaceLogicalBlock m).ket_mem_codeSpace a) r.1 _ (not_not.mp hgood) hs,
+        ← hb, ket_apply_smul, hκ]
+      by_cases ha : a = S.resetBit r
+      · simp only [ha, ite_true, patchState, vecMulVec_apply, Pi.single_eq_same, mul_one,
+          Finset.smul_sum, smul_smul]
+        exact sum_congr rfl fun _ _ => by ring_nf
+      · simp [ha, vecMulVec_apply]
+    · refine ⟨0, fun a => ?_⟩
+      rw [← Matrix.mulVec_mulVec, vecMulVec_single_mulVec,
+        SurfaceUniversal.toMatrix_ofX_mulVec_apply,
+        apply_eq_zero_of_not_mem ((surfaceLogicalBlock m).ket_mem_codeSpace a)
+          fun hd => hs ((mem_dual_iff_hgpHZ _).1 hd), zero_smul, zero_smul]
+  have hK : (LInstr.prep x s).kraus (S.resetBit r) =
+      Qubit.onSite x (vecMulVec s.vec (Pi.single (S.resetBit r) 1)) := by
+    ext u w
+    rw [CompilingEmbedded.onSite_apply_entry']
+    simp only [LInstr.kraus, SurfaceComputation.resetOp, vecMulVec_apply, Pi.single_apply,
+      mul_ite, mul_one, mul_zero]
+    by_cases h1 : w x = S.resetBit r <;> by_cases h2 : ∀ i, i ≠ x → u i = w i <;>
+      simp [h1, h2]
+  refine ⟨c, fun φ => ?_⟩
+  simp only [resetOp, regEnc, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec]
+  rw [onPatch_mul_regMat_of_ket m x _ _ _ hB, Matrix.smul_mulVec, hK]
 
--- SKEL unit=g17.src_source size=S route=witnessed_decoder (inl), S.witnessed (inr), or
+/-- The failure event of the source, pulled back to the reset along the slots of the source, is
+witnessed with the weight of the source. -/
+theorem witnessed_srcSlots (S : PatchSource m v p β) :
+    Witnessed (fun θ : Finset S.ResetSlot × S.ResetRec => θ.1) (fun _ => p) Finset.univ
+      (fun θ => S.fails (S.srcSlots θ.1, θ.2.2)) β := by
+  obtain ⟨Fam, -, hw, he⟩ := S.witnessed
+  refine ⟨Fam.map (Finset.mapEmbedding Function.Embedding.inr).toEmbedding,
+    fun _ _ => subset_univ _, fun θ hθ => ?_, ?_⟩
+  · obtain ⟨f, hf, hfs⟩ := hw _ hθ
+    refine ⟨f.map .inr, Finset.mem_map_of_mem _ hf, fun l hl => ?_⟩
+    obtain ⟨s, hs, rfl⟩ := Finset.mem_map.mp hl
+    exact (Finset.mem_filter.mp (hfs hs)).2
+  · simpa [BadFamily.enumerator, Finset.sum_map] using he
+
 /-- **The failure of the reset from a source is witnessed** with the readout bound plus the
 weight of the source. -/
 theorem resetFails_witnessed (S : PatchSource m v p β) (hp : 0 ≤ p)
     (hr : 2 * Real.exp 1 * 6 * Real.sqrt p < 1) :
     Witnessed (fun θ : Finset S.ResetSlot × S.ResetRec => θ.1) (fun _ => p) Finset.univ
       S.resetFails (clusterBound (Fintype.card (SurfaceQubit m)) 6 (m + 1) p + β) := by
-  sorry
+  have h₁ := witnessed_readStep (path := fun θ : Finset S.ResetSlot × S.ResetRec => θ.1)
+    (readProblem m).minWeightDecoder
+    (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving 0 (Submodule.zero_mem _)
+    Function.Embedding.inl hp hr (fun θ => S.readFlips θ.1) (fun θ l hl => by
+      obtain ⟨q, hq, rfl⟩ := Finset.mem_map.mp hl
+      exact (Finset.mem_filter.mp hq).2) (fun θ => θ.2.1) (fun _ => 0)
+  exact (h₁.or (fun _ => hp) S.witnessed_srcSlots).mono (subset_univ _) (fun _ h => h) le_rfl
 
 /-- **The gadget of the reset of `x` to `s.vec` from a source of `s.vec`**: the destructive
 readout of the patch of `x`, then the delivered state. -/
@@ -219,23 +345,33 @@ namespace PatchHad
 
 variable {m : ℕ} {p β : ℝ} {κ : Type} [Fintype κ] [DecidableEq κ]
 
--- SKEL unit=g17.src_source size=S route=slice at the patch, as PatchGadget.lift_complete
 omit [DecidableEq κ] in
 /-- The operators of a one-patch gadget placed on the patch of `x` are complete on the
 register. -/
 theorem onPatch_complete (H : PatchHad m p β) (x : κ) (F : Finset H.Slot)
     (Ψ : SurfReg (nPatch κ) m → ℂ) :
-    ∑ r, vecNormSq (onPatch (dataPatch x) (H.op F r) *ᵥ Ψ) = vecNormSq Ψ := by
-  sorry
+    ∑ r, vecNormSq (onPatch (dataPatch x) (H.op F r) *ᵥ Ψ) = vecNormSq Ψ :=
+  sum_vecNormSq_onPatch (dataPatch_ne_spareZero x) (H.op F) (H.complete F) Ψ
 
--- SKEL unit=g17.src_source size=M route=onPatch on the factor x of regBasis; hadamard1 at x
 /-- Unless it fails, a one-patch Hadamard gadget placed on the patch of `x` acts on encoded
 states as a multiple of the encoded `had x`. -/
 theorem onPatch_law (H : PatchHad m p β) (x : κ) (F : Finset H.Slot) (r : H.Rec)
     (h : ¬ H.fails (F, r)) :
     ∃ c : ℂ, ∀ φ : (κ → F2) → ℂ, onPatch (dataPatch x) (H.op F r) *ᵥ regEnc m φ =
       c • regEnc m ((LInstr.had x).kraus 0 *ᵥ φ) := by
-  sorry
+  obtain ⟨c, hc⟩ := H.law F r h
+  have hB (a : F2) : H.op F r *ᵥ (surfaceLogicalBlock m).ket a =
+      c • ∑ b, hadamard1 b a • (surfaceLogicalBlock m).ket b := by
+    rw [← patchState_single, hc, patchState, Matrix.mulVec_single_one]
+    rfl
+  have hH : hadamard1 = Qubit.hadamard := by
+    ext a b
+    simp [hadamard1, Qubit.hadamard]
+  have hK : (LInstr.had x).kraus 0 = Qubit.onSite x hadamard1 := by
+    simp [LInstr.kraus, Clifford.hadamard, hH]
+  refine ⟨c, fun φ => ?_⟩
+  simp only [regEnc, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec,
+    onPatch_mul_regMat_of_ket m x _ _ _ hB, Matrix.smul_mulVec, hK]
 
 /-- **The gadget of `had x` from a one-patch Hadamard gadget**, placed on the patch of `x`;
 its records all carry the bit `0`. -/
