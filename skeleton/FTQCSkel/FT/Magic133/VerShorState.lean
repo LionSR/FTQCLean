@@ -328,19 +328,6 @@ theorem filterSpace_catCode_le_nearSpace (s : ℕ) :
     rw [Matrix.smul_mulVec]
     exact Submodule.smul_mem _ a hA
 
--- SKEL unit=g13.mag_shorcat size=M route=induction on seqGadget; eval multilinear in each γ i j
-/-- **Linearity of a Pauli branch in the cat states.** If a subspace `V` contains the Pauli branch
-on `Pf` for every family of cat states with `γ i j ∈ G i j`, it contains it for every family with
-`γ i j` in the span of `G i j`. -/
-theorem verShorStatePrep_pauliBranch_mem_of_span {ζ : (Q → F2) → ℂ} {t : ℕ}
-    {ρ : ℕ → ℕ → Q → F2} {ψ₀ : (Q → F2) → ℂ} {Pf : VecShorLoc (stateStab ζ) t → Pauli (Q ⊕ Q)}
-    {V : Submodule ℂ ((Q → F2) → ℂ)} {G : ℕ → ℕ → Set ((Q → F2) → ℂ)}
-    (h : ∀ γ : ℕ → ℕ → (Q → F2) → ℂ, (∀ i j, γ i j ∈ G i j) →
-      (verShorStatePrep ζ t ρ γ ψ₀).pauliBranch Pf ∈ V)
-    {γ : ℕ → ℕ → (Q → F2) → ℂ} (hγ : ∀ i j, γ i j ∈ Submodule.span ℂ (G i j)) :
-    (verShorStatePrep ζ t ρ γ ψ₀).pauliBranch Pf ∈ V := by
-  sorry
-
 /-- Round `i` of `verShorCore`: the steps of the generators `0, …, shorGenCount T - 1` with the
 cat states `g j` and the cat records `r j`. -/
 noncomputable abbrev verShorRound (T : StabCode Q) (r : ℕ → Q → F2) (g : ℕ → (Q → F2) → ℂ) :
