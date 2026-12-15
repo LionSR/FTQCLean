@@ -125,8 +125,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_jointLaw
           (∀ D', ((Pr.menuTimeline alt Zt).width D' : ℝ) ≤ η / R * W) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData)
             (ν : Finset (Pr.MenuLoc alt Zt) ×
-              ((Pr.Cells → Fault) × TowerChoice (Pr.menuTowers alt Zt)) → ℝ),
-            (∀ y, 0 ≤ ν y) → IsLocalStochastic (fun Ψ => ∑ x, ν (Ψ, x)) (fun _ => p) →
+              (((Pr.physSpec (CnotCompile.injective_init hB) d).Cells → CSSTower.Fault) ×
+                TowerChoice (Pr.menuTowers alt Zt)) → ℝ),
+            (∀ y, 0 ≤ ν y) → IsLocalStochastic (fun Ψ => ∑ x, Function.curry ν Ψ x) (fun _ => p) →
             IsProbDist
               ((Pr.physSpec (CnotCompile.injective_init hB) d).towerLawJoint (Pr.menuPT alt Zt)
                 (Pr.menuOuts alt (ttTQubit (by omega) Ct Np) ZT outsT)

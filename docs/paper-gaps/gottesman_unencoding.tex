@@ -331,10 +331,22 @@ faulty locations of the engine and the placed tower regions are jointly local st
 (\leanid{ConstantOverheadJointNoise.isLocalStochasticSet_jointInj},
 \texttt{FT/SingleShotJointNoise.lean}).
 
-\textbf{Scope restriction (one noise law).} The adversary chooses its Pauli faults as a function
-of the fault path only, not adaptively on the records; the faults at tower locations are Pauli
-operators; the placements of the tower qubits on the elementary locations of the engine are
-data.
+\textbf{Scope restriction (one noise law).} In this construction the adversary chooses its Pauli
+faults as a function of the fault path only, not adaptively on the records; the faults at tower
+locations are Pauli operators; the placements of the tower qubits on the elementary locations of
+the engine are data.
+
+For the law of the composite circuit fed by a menu of towers (paragraph on outputs that agree up
+to failure), the noise model of lines 95--125 of~\cite{G14}, restricted to Pauli faults, is one
+probability law on pairs of a fault set and a Pauli operator at every location, the counted cells
+of the engine and every location of every tower of the menu, whose marginal on fault sets is local
+stochastic. The law of the composite circuit under such a law
+(\leanid{SingleShotBlocks.Phys.Spec.towerLawJoint}) is the run of the composite circuit on its
+samples (\leanid{SingleShotBlocks.Phys.Spec.towerLawJoint_eq_sum}). It is the law of the composite
+circuit with the marginal on fault sets and, as the adversary's kernel, the conditional law of the
+Pauli faults given the fault set (\leanid{condKernel}), read as fixed faults of the cells; the law
+of the tower faults of this kernel is the same at every noisy record of the towers
+(\leanid{SingleShotBlocks.Phys.Spec.constKernel_towerMarginal}).
 
 \paragraph{The Steane instance.} The certificates of a decoding gadget reduce to finite checks:
 \leanid{Gadgets.Unenc.IsDecoding.of_checks} derives the correction clauses from the fault-free
@@ -706,14 +718,19 @@ adds $2$ qubits and $4$ locations to the Steane tower of the Choi state
 tower budget of every exponent $e\ge \mathrm{pairBudgetExp}=25$
 (\leanid{FTQCLean.Tower.Steane.pairBudgetExp}), at most $C(\lfloor\log_2 W\rfloor+1)^{e}$ qubits
 plus locations (\leanid{FTQCLean.Tower.card_magicPT_le_towerBudget},
-\leanid{SingleShotSpace.towerBudget_le}). A protocol step is long enough for two towers of the
-budget (\leanid{SingleShotCSSFamily.protocolIn}). The theorem states these counts for every
-tower of the menu, bounds the locations of the menu, both candidate towers of every gate
-slot included, by $(N_p+N_t+1)\,C'W(\lfloor\log_2 W\rfloor+1)^{25}$, and places the menu on the
-clock of the protocol: the two candidate towers of a slot run one after the other in its
-protocol step, the clock serves the counted locations, every tower is dead before its pair is
-injected, and at most the data qubits, the syndrome ancillas of the largest slot of blocks and
-the qubits of one tower are alive at a time step
+\leanid{SingleShotSpace.towerBudget_le}). The protocol runs at the exponent
+$\mathrm{pairBudgetExp}+1=26$, with towers within the budget of the exponent $25$, and a protocol
+step is long enough for two towers of the budget (\leanid{SingleShotCSSFamily.protocolIn}). The
+theorem states the counts for every tower of the menu, at most
+$C(\lfloor\log_2 W\rfloor+1)^{26}$ qubits plus locations, bounds the locations of the menu, both
+candidate towers of every gate slot included, by
+$(N_p+N_t+1)\,C'W(\lfloor\log_2 W\rfloor+1)^{26}$, and places the menu on the clock of the
+protocol: the two candidate towers of a slot run in parallel, in the same window of the last $L$
+time steps of its protocol step, the clock serves the counted locations, every tower is dead
+before its pair is injected and its schedule ends at the first time step of the protocol step in
+which its pair is injected, every data qubit has a location at every time step from the start of
+the engine to the horizon, and at most the data qubits, the syndrome ancillas of the largest slot
+of blocks and the qubits of the towers of one protocol step are alive at a time step
 (\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee},
 \leanid{SingleShotCSS.CSSProtocol.menuGuarantee_tSlotPT}). The statement for a family of towers
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotTowers}) gives the same
@@ -757,7 +774,8 @@ The space, time and location bounds of \leanid{SingleShotCSS.CSSProtocol.Guarant
 the protocol whose tower at a $T$ pair is the Steane tower of the identity ancilla; the towers of
 the menu are placed on the same clock by \leanid{SingleShotCSS.CSSProtocol.MenuGuarantee}, whose
 width bound is the number of data qubits plus the syndrome ancillas of the largest slot plus the
-largest tower. The bound $\eta W/R$ on the qubits alive while the towers of the menu run is stated
+bound $C(\lfloor\log_2 W\rfloor+1)^{26}$ on the qubits of the towers of one protocol step. The
+bound $\eta W/R$ on the qubits alive while the towers of the menu run is stated
 for the law of the composite circuit (paragraph on the qubit bound below), not in the statement
 with a menu of towers for the intermediate law. The other restrictions of the statement with a
 menu of towers apply.
@@ -772,21 +790,50 @@ paragraph on measured slots (\leanid{FTQCLean.Tower.isWaitComplete_slotMagicPT})
 the tower has a location at every time step between two of its locations, and every output qubit
 at every time step from its first location until the end of the schedule. The threshold of these
 towers is therefore proved with storage faults inside the towers. The protocol runs every tower
-on its schedule from its start time (\leanid{SingleShotSpace.windowLayout},
-\leanid{SingleShotCSS.CSSProtocol.menuLayout}); the clock serves the locations of a family of
-towers whose schedules have depth at most the window length and whose windows are disjoint
-(\leanid{SingleShotSpace.windowLayout_serves}, with
-\leanid{FTQCLean.Tower.Frag.Sched.disjoint_of_time_eq}), and the depths of the Steane towers and
-of the slot towers are within the tower budget
+on its schedule from a start time chosen so that the schedule ends at the first time step of the
+protocol step in which its pair is injected: its last location is at the time step before
+(\leanid{SingleShotSpace.clockLayout}, \leanid{SingleShotCSS.CSSProtocol.towerStart},
+\leanid{SingleShotCSS.CSSProtocol.Guarantee.tower_end}; for a menu
+\leanid{SingleShotCSS.CSSProtocol.menuLayout}, \leanid{SingleShotCSS.CSSProtocol.menuTowerStart},
+\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.tower_end}). The clock serves the locations of a
+family of towers each of which runs inside its window, the windows of distinct towers possibly
+overlapping since the towers act on distinct qubits (\leanid{SingleShotSpace.clockLayout_serves}),
+and the depths of the Steane towers and of the slot towers are within the tower budget
 (\leanid{SingleShotSpace.depth_towerSched_le_towerBudget},
-\leanid{FTQCLean.Tower.depth_slotMagicPT_rm15_le}).
+\leanid{FTQCLean.Tower.depth_slotMagicPT_rm15_le}). On the clock of a menu whose towers have
+schedules wait complete for their output qubits, every output qubit of a tower has a location at
+every time step from one of its locations in the tower up to the first time step of the protocol
+step in which its pair is injected (\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.out_located}),
+and every data qubit has a location at every time step from the start of the engine to the
+horizon (\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.data_located},
+\leanid{SingleShotSpace.exists_clockLayout_data_time_eq}).
 
 \textbf{Scope restriction (schedules as data).} The semantics of a circuit of a tower, its flips,
 final error and record law, is sequential, along the order of its locations
 (\leanid{FTQCLean.Tower.Frag}). A schedule is data attached to this sequential semantics, required
-only to be compatible with the order on every qubit; no statement says that the layered circuit
-of a schedule has the same law as the sequential circuit. Documented in
-\texttt{FTQCLean/FT/Tower/Sched.lean}.
+only to be compatible with the order on every qubit. Reading the locations in another order that
+exchanges only locations on disjoint qubits gives the same record law and, for faults supported
+on the qubits of their own locations, the same flips and final error
+(\leanid{FTQCLean.Tower.Frag.recLaw_withOrder}, \leanid{FTQCLean.Tower.Frag.flip_withOrder},
+\leanid{FTQCLean.Tower.Frag.outFrame_withOrder}), the same classical output law
+(\leanid{FTQCLean.Tower.Circ.out_withOrder}) and the same faulted output state at every record
+(\leanid{FTQCLean.Tower.OutCirc.towerOut_withOrder}). The order of a schedule, by time step with
+ties in the original order, is such an order (\leanid{FTQCLean.Tower.Frag.Sched.reorders_layered}),
+and a tower read in it (\leanid{FTQCLean.Tower.PairTower.layered}) prepares and delivers what the
+tower prepares and delivers and keeps its quality
+(\leanid{FTQCLean.Tower.OutCirc.Prepares.withOrder},
+\leanid{FTQCLean.Tower.OutCirc.Delivers.withOrder},
+\leanid{FTQCLean.Tower.PairTower.Delivers.withOrder},
+\leanid{FTQCLean.Tower.PairTower.Quality.withOrder}), with a schedule of the same depth that is
+wait complete when that of the tower is (\leanid{FTQCLean.Tower.PairTower.depth_withOrder},
+\leanid{FTQCLean.Tower.PairTower.isWaitComplete_withOrder}). This reduces the restriction without
+removing it: the circuit read in the order of its schedule is still read one location after the
+other, and there is no semantics of a layer of parallel locations to compare with; the faults are
+fixed Pauli operators, not chosen from earlier outcomes; the statements concern the towers only,
+not the engine that consumes their outputs; and the statements on the protocol use the towers in
+the order of their circuits, not the towers read in the order of their schedules. Documented in
+\texttt{FTQCLean/FT/Tower/Sched.lean}, \texttt{FTQCLean/FT/Tower/SchedOrder.lean} and
+\texttt{FTQCLean/FT/Tower/SchedOrderLaw.lean}.
 
 \textbf{Scope restriction (sequential rectangles).} Inside each rectangle of the concatenated code
 and inside each copy of the decoding gadget the schedule is sequential, every location with a time
@@ -800,20 +847,35 @@ divided by $\mathrm{padConst}^2$ and the constant $40\cdot\mathrm{padConst}$ are
 discarded at its last location: it has no wait location after it, and a qubit before its first
 location has none either. The convention fixes where the life of such a qubit ends.
 
-\textbf{Scope restriction (idle tower outputs before injection).} The window of a tower in the
-clock of the protocol may be longer than the depth of its schedule: the qubits of a tower are
-alive during a window of the length of the tower budget, and the pair is injected at the start of
-the next protocol step. Between the end of the schedule of a tower and the injection of its pair
-the output qubits have no locations (\leanid{SingleShotSpace.windowLayout},
-\leanid{SingleShotCSS.CSSProtocol.menuLayout}). This is a remaining deviation from the basic model
-of the source, in which every time step of a qubit that is alive is a location and carries noise
-(line~95): the storage faults of the output qubits during these idle time steps are not modelled.
-The wait-complete schedules stop at their depth, so the deviation is not removed by them.
+\textbf{Scope restriction (transfer of the outputs).} The schedule of every tower ends at the first
+time step of the protocol step in which its pair is injected
+(\leanid{SingleShotCSS.CSSProtocol.Guarantee.tower_end},
+\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.tower_end}). From that time step on, the output
+qubits of the tower are identified with the qubits of its receiving blocks, with no location for
+the transfer. This is a convention of the clock, not a statement about the noise of a transfer:
+the errors of the injected pair are placed on the data locations of index $0$ of the injection
+round (\leanid{SingleShotBlocks.TeleChain.pl}, \leanid{SingleShotBlocks.initPl}), which the clock
+puts at offset $2$ of the round (\leanid{SingleShotSpace.dataOffset}), and the read-out at
+offset $0$ and the gate step at offset $1$ of that round act on the qubits of the receiving
+blocks. The qubits of a receiving block are counted from the time step $0$ on and have locations
+from the start of the engine on, also before the injection of their pair, which over-counts them
+in the space and location bounds. The statement on the output qubits
+(\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.out_located}) starts at a location of the qubit
+in its tower, says nothing about an output qubit on which no location of its tower acts, and
+needs schedules that are wait complete for the output qubits, which the towers of the junction do
+not have.
 
-\textbf{Scope restriction (sequential candidate towers).} Both candidate towers of a gate slot run
-one after the other in the protocol step before the gate, whichever of them the branch uses: the
+\textbf{Scope restriction (both candidate towers).} Both candidate towers of a gate slot run, in
+parallel in the same window of the last $L$ time steps of the protocol step before the gate
+(\leanid{SingleShotCSS.CSSProtocol.menuTowerWindow}), whichever of them the branch uses: the
 source prepares up to two ancillas per logical location (line~655), two for a $\pi/8$ gate
-(line~597), and does not fix their schedule.
+(line~597), and may prepare the ancillas for upcoming gates in parallel (line~511). A protocol
+step has $\mathrm{telePeriod}(2L)$ rounds, at least $2L$ time steps
+(\leanid{SingleShotSpace.telePeriod}, \leanid{SingleShotSpace.le_telePeriod_mul},
+\leanid{SingleShotCSSFamily.protocolIn}). The towers of a menu fit the tower budget of an
+exponent $e$ while the protocol runs at the exponent $e+1$, so that the two candidate towers of a
+slot fit one window together (\leanid{SingleShotSpace.two_mul_towerBudget_le}); this costs one
+power of $\lfloor\log_2W\rfloor+1$ in the time and location bounds.
 
 \paragraph{Padding towers with waits.} The waits are inserted by a generic layer
 (\texttt{FT/Tower/PadWaits.lean}, \texttt{FT/Tower/PadWaitsNoise.lean},
@@ -929,12 +991,16 @@ conclusion: \leanid{SingleShotCSSFamily.staggered_overhead} without towers,
 \leanid{SingleShotCSSFamily.staggered_overhead_tower_noise} with any further
 $L\le(\eta-1)W/(2R)$ qubits, and \leanid{SingleShotCSSFamily.staggered_overhead_tele_css_count}
 with the qubits of one tower window of the budget. On the clock of a menu the two candidate towers
-of a gate slot run one after the other in its protocol step, so at every time step at most the
-data qubits, the syndrome ancillas of the largest slot of blocks and the qubits of one tower are
-alive; the clock of the menu therefore has at most $\eta W/R$ qubits alive at every time step
-whenever every tower of the menu fits the window
+of a gate slot run in parallel, in the same window of the last $L$ time steps of its protocol
+step, and the windows of distinct protocol steps are disjoint
+(\leanid{SingleShotCSS.CSSProtocol.width_menuTimeline_le}), so at every time step at most the data
+qubits, the syndrome ancillas of the largest slot of blocks and the qubits of the towers of one
+protocol step are alive; the clock of the menu therefore has at most $\eta W/R$ qubits alive at
+every time step whenever the towers of every protocol step have at most $L$ qubits together
 (\leanid{SingleShotCSS.CSSProtocol.menu_width_le}), in particular for towers of encoded $T$ pairs
-that fit the tower budget (\leanid{SingleShotCSS.CSSProtocol.menu_width_le_tSlotPT}). The
+that fit the tower budget of an exponent $e$ when the protocol has the tower budget of the
+exponent $e+1$ (\leanid{SingleShotCSS.CSSProtocol.menu_width_le_tSlotPT},
+\leanid{SingleShotSpace.two_mul_towerBudget_le}). The
 statement for a family of towers, the statement up to failure, the statements for the law of the
 composite circuit with the towers of the junction and the statement with measured slots state
 this bound for the clock of their menu, $\eta k/R$ in their forms indexed by $k$.
@@ -975,7 +1041,8 @@ no assumption on the outputs where they disagree with the intermediate ones. The
 tower is thus counted twice: once in $\varphi$, for the model in which the outputs are the ideal
 ones, and once in $\psi$, for the comparison of the actual outputs with the intermediate ones. The
 resource bounds of the menu, the bound $\eta W/R$ on its clock included, are stated for every
-family whose towers fit the tower budget of an exponent $e\ge\mathrm{pairBudgetExp}=25$.
+family whose towers fit the tower budget of an exponent $e\ge\mathrm{pairBudgetExp}=25$, with the
+protocol at the exponent $e+1$.
 
 \paragraph{Refinement of the records.} A tower may record more outcomes than the ideal model of
 its output keeps, such as the raw outcomes of the slot measurements of the next paragraphs. A
@@ -1170,7 +1237,10 @@ and every $\varepsilon>0$ constants $C$, $C'$, $K_0$, $W_0$ such that for every 
 protocol of every Clifford+$T$ circuit within the budget $16|C_t|+2+N_p\le W^{\beta_t}$ meets the
 structural properties and guarantees of the protocol and of its branches at $\varepsilon$, the
 resource bounds of the menu, a schedule of every tower of the menu that is wait complete for its
-output qubits, and the bound $\eta W/R$ on the qubits alive at every time step of
+output qubits, on the clock of the menu a location of every output qubit of a tower at every time
+step from one of its locations up to the first time step of the protocol step in which its pair
+is injected (\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.out_located}), and the bound
+$\eta W/R$ on the qubits alive at every time step of
 the clock of the menu, the slot towers included; and at every rate $p\le p_T$, for every local
 stochastic fault-set law of rate $p$ on the locations of the towers of the menu and the counted
 cells and every adversary's kernel of the class of the composite statement, which reads the
@@ -1187,16 +1257,19 @@ $X=2((\beta_t+1)\lceil\log_2W\rceil+1)$, the waits of the pair qubits included
 $e\ge\mathrm{slotBudgetExp}=37$ (\leanid{FTQCLean.Tower.Steane.slotBudgetExp},
 \leanid{FTQCLean.Tower.slotSize_le_towerBudget},
 \leanid{FTQCLean.Tower.card_slotMagicPT_rm15_le}); so does the depth of its schedule
-(\leanid{FTQCLean.Tower.depth_slotMagicPT_rm15_le}). The statement uses $e=37$, so its horizon
-and location bounds carry the exponent $37$ in place of the $\mathrm{pairBudgetExp}=25$ of the
-other statements. The size of a slot tower is of order $(\log W)^{31}$ ($m$ of order
+(\leanid{FTQCLean.Tower.depth_slotMagicPT_rm15_le}). The statement measures the towers against the
+budget of the exponent $37$ and runs the protocol at the exponent $\mathrm{slotBudgetExp}+1=38$,
+one more power of the logarithm so that the two candidate towers of a slot fit one window
+together; its horizon and location bounds carry the exponent $38$ in place of the
+$\mathrm{pairBudgetExp}=25$ of the statements for Clifford circuits and the
+$\mathrm{pairBudgetExp}+1=26$ of the statements with the towers of the junction. The size of a slot tower is of order $(\log W)^{31}$ ($m$ of order
 $(\log W)^4$, the cubic base $(m+1)^3$ of order $(\log W)^{12}$, and the factor of degree $19$ of
 the Steane tower); the exponent $37$ comes from the shape of the budget, which charges the factor
 $(N+1)^3$ separately, bounding $(m+1)^3$ by $8(N+1)^3X^{12}$, and dominates the size bound
 uniformly in $N$ only from $e-6=31$, so that the six powers of $\log W$ that $(N+1)^3$ contributes
 are counted on top of the $31$. Its form indexed by the number $k$ of logical qubits, on a
 register of at least $k$ logical qubits, with the horizon and location constants
-$C(\lfloor\log_2k\rfloor+1)^{37}$ and $C'k(\lfloor\log_2k\rfloor+1)^{37}$
+$C(\lfloor\log_2k\rfloor+1)^{38}$ and $C'k(\lfloor\log_2k\rfloor+1)^{38}$
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_card}), its
 form on exactly $k$ qubits, every qubit prepared in $|0\rangle$ or $|+\rangle$ and read in the $Z$
 or the $X$ basis
@@ -1209,11 +1282,11 @@ and their instances at the two constructed code families
 \texttt{FTQCLean/FT/HGPSingleShotCliffordTVanishingCard.lean}) follow through the same choice of
 the register as for the towers of the junction; each carries the bound $\eta k/R$ on the qubits
 alive on the clock of the menu. The total time and location count of a compiled circuit on
-exactly $k$ qubits is stated at the exponent $37$
+exactly $k$ qubits is stated at the exponent $38$
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard_overhead}):
 for the protocol and the protocol of every branch, at most
-$(16|C_c|+N_p+3)\,C(\lfloor\log_2k\rfloor+1)^{37}$ time steps and
-$(16|C_c|+N_p+3)\,C'k(\lfloor\log_2k\rfloor+1)^{37}$ counted locations, for the compiled circuit
+$(16|C_c|+N_p+3)\,C(\lfloor\log_2k\rfloor+1)^{38}$ time steps and
+$(16|C_c|+N_p+3)\,C'k(\lfloor\log_2k\rfloor+1)^{38}$ counted locations, for the compiled circuit
 $C_c$ of at most $|C_t|+2k$ steps, and as many locations for the menu of towers, with at most
 $\eta k/R$ qubits alive at every time step of its clock (scope restriction on the time and
 location count below).
@@ -1242,21 +1315,33 @@ measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasureRaw.lean}, are the followi
   the raw outcomes in the record it is a function of the record, computed in zero time
   (line~125).
 \item Every tower of the menu runs on a schedule that is wait complete for its output qubits,
-  the pair qubits included during the slot measurements, which all take one time step. The scope
-  restrictions above on schedules as data, sequential rectangles, discarded qubits and idle tower
-  outputs before injection apply: in particular the output qubits of a tower have no locations
-  between the end of its schedule and the injection of its pair.
-\item Both candidate towers of every gate slot run, one after the other in the protocol step
-  before the gate, whichever of them the branch uses.
+  the pair qubits included during the slot measurements, which all take one time step, and ends
+  at the first time step of the protocol step in which its pair is injected; on the clock of the
+  menu every output qubit of a tower has a location at every time step from one of its locations
+  up to that time step, and every data qubit at every time step while the engine runs. The scope
+  restrictions above on schedules as data, sequential rectangles, discarded qubits and the
+  transfer of the outputs apply: from the injection on, an output qubit is identified with a
+  qubit of its receiving block, with no location for the transfer, by a convention of the clock;
+  the receiving blocks are counted also before the injection of their pairs.
+\item Both candidate towers of every gate slot run, in parallel in the same window of the protocol
+  step before the gate, whichever of them the branch uses; a protocol step has
+  $\mathrm{telePeriod}(2L)$ rounds.
 \item The faults are Pauli faults. The adversary's kernel is of the class of the composite
   statement: it sees the fault set and the noisy records of the towers, the raw slot outcomes
   included, never the quantum state; it is a probability law for every noisy record; its law of
   the tower faults does not depend on the noisy records, the raw slot outcomes included, which
   the comparison up to failure and the refinement of the records need; and the faults of the
-  counted cells follow a causal strategy.
-\item The failure of a slot tower is counted twice, and the tower budget is met at the exponent
-  $37$ where the size of a slot tower is of order $(\log W)^{31}$. Neither restricts the
-  hypotheses; both weaken the constants.
+  counted cells follow a causal strategy. This class is wider than the model of lines 95--125 of
+  the source restricted to Pauli faults: one law of fault sets and Pauli faults at all locations
+  gives the composite law with a kernel of fixed faults whose law of the tower faults is the same
+  at every record (\leanid{SingleShotBlocks.Phys.Spec.towerLawJoint},
+  \leanid{SingleShotBlocks.Phys.Spec.constKernel_towerMarginal}; paragraph on one noise law). The
+  hypothesis on the law of the tower faults therefore restricts only the adversaries that adapt to
+  the records, which that model does not contain; the restriction to Pauli faults remains.
+  The statement in the form of one joint law of Pauli faults is planned and not yet stated.
+\item The failure of a slot tower is counted twice, the towers meet the tower budget at the
+  exponent $37$ where the size of a slot tower is of order $(\log W)^{31}$, and the protocol runs
+  at the exponent $38$. Neither restricts the hypotheses; both weaken the constants.
 \item The restrictions of the statement for the law of the composite circuit that do not concern
   the towers of the junction apply: the Pauli frames of the towers applied as a shift of the
   record read by the controller, the outputs of the towers taken as the qubits of the blocks,
@@ -1322,14 +1407,20 @@ towers, and it chooses the faults of the counted cells by a causal strategy
 (\leanid{SingleShotBlocks.Phys.Spec.Strategy}): the fault at every cell is a function of the
 outcomes of the engine at strictly earlier rounds only, not of the outcomes of its own round or
 later ones; the kernels blind to the outcomes of the engine are its constant strategies,
-\leanid{SingleShotBlocks.Phys.Spec.physAdaptLawM_constKernel}); the Pauli frames of
+\leanid{SingleShotBlocks.Phys.Spec.physAdaptLawM_constKernel}; in the statements for the law of
+the composite circuit it sees the noisy records of the towers, with a law of the tower faults
+that does not depend on them, a class that contains one joint law of fault sets and Pauli faults,
+paragraph on one noise law); the Pauli frames of
 the towers are applied classically, as a shift of the record read by the controller; the outputs
-of the towers are the qubits of the blocks, with no transfer location; only logical Clifford
+of the towers are the qubits of the blocks, with no transfer location, every tower ending at the
+first time step of the protocol step in which its pair is injected, a convention of the clock
+(scope restriction on the transfer of the outputs); only logical Clifford
 gates are covered without further hypothesis (logical CSS gates, and logical Hadamard, phase and
 controlled-\textsc{not} gates); the $\pi/8$ gate is covered under the supply hypothesis of
 the preceding restriction, with the towers of the junction, which consume a supplied raw magic
 state, or with the towers of measured slots, under the restrictions of their paragraphs; the
-gates and the towers run one after the other; the syndromes are extracted with bare ancillas,
+gates run one after the other, and the towers one protocol step each, the two candidate towers of
+a gate slot of a menu in parallel in the same step; the syndromes are extracted with bare ancillas,
 the $Z$-type checks of a slot first
 (\texttt{docs/paper-gaps/gottesman\_bare\_ancilla\_extraction.tex});
 the codes of the initial pairs have no syndrome;
@@ -1355,9 +1446,12 @@ line~152, and the count of lines 655--670: for a circuit of $n_0$ gates on exact
 $16(n_0+2k)+2+N_p\le k^{\beta_t}$, compiled with the Hadamard gates of its preparations and
 read-outs into $n\le n_0+2k$ gates, the protocol has at most
 $(16n+N_p+3)\,C\,(\lfloor\log_2 k\rfloor+1)^{e}$ time steps and at most
-$(16n+N_p+3)\,C'k\,(\lfloor\log_2 k\rfloor+1)^{e}$ counted locations, with $e=\mathrm{pairBudgetExp}=25$ for
-Clifford circuits and for Clifford+$T$ circuits with magic pairs from the towers of the junction,
-and $e=\mathrm{slotBudgetExp}=37$ for Clifford+$T$ circuits with magic pairs from measured slots; for Clifford+$T$ circuits
+$(16n+N_p+3)\,C'k\,(\lfloor\log_2 k\rfloor+1)^{e}$ counted locations, with
+$e=\mathrm{pairBudgetExp}=25$ for Clifford circuits, $e=\mathrm{pairBudgetExp}+1=26$ for
+Clifford+$T$ circuits with magic pairs from the towers of the junction, and
+$e=\mathrm{slotBudgetExp}+1=38$ for Clifford+$T$ circuits with magic pairs from measured slots
+(for Clifford+$T$ circuits the towers fit the budget of the exponent $e-1$, and the extra power
+pays for the two candidate towers of a slot running together); for Clifford+$T$ circuits
 this holds for the protocol of every branch, and the menu of towers has at most
 $(16n+N_p+3)\,C'k\,(\lfloor\log_2 k\rfloor+1)^{e}$ locations
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_exactCard_overhead},
@@ -1428,12 +1522,16 @@ the law of the composite circuit, the supplied raw magic state and the failure o
 $T$ gate; what remains there is listed in its scope restriction: the slot measurements written
 as wait locations with Pauli faults before them and bases chosen in zero time; the class bit at
 a placeholder location, computed from the raw outcomes in zero time; an adversary whose law of
-the tower faults does not read the records of the towers; both candidate towers running; the
+the tower faults does not read the records of the towers, which excludes only adversaries beyond
+one joint law of Pauli faults; both candidate towers running, in parallel; the
 failure of a tower counted twice; the schedules of the towers given as data on the sequential
-semantics of a circuit, without a theorem on the law of a layered circuit; one gate per time
+semantics of a circuit: the reading in the order of a schedule is proved to give the same laws
+for fixed Pauli faults on the qubits of their locations, but there is no semantics of parallel
+layers and the protocol does not use the towers read in that order; one gate per time
 step inside a rectangle at level $0$, which makes the padding constant far from optimal; the
-qubits other than the outputs discarded at their last location; no locations between the end of
-the schedule of a tower and the injection of its outputs; and the sequential schedule of the
+qubits other than the outputs discarded at their last location; the output qubits of a tower
+identified with the qubits of its receiving blocks, with no transfer location, and the receiving
+blocks counted before the injection of their pairs; and the sequential schedule of the
 towers of the junction;
 tracked in LionSR/FTQCLean\#169. What remains for the time and location
 count: an explicit dependence of $C$ and $C'$ on $\varepsilon$, by carrying $\varepsilon$
