@@ -211,14 +211,86 @@ theorem nodeOut_law (F : Finset (NodeSlot R ch)) (r : NodeRec R ch)
     · rw [← hc, hz, smul_zero]
     · rw [prod_eq_zero (mem_erase.2 ⟨hc, mem_univ _⟩) (by rw [hz]; rfl), zero_mul, zero_smul]
 
--- SKEL unit=g17.src_node size=M route=Witnessed.atLeast, biUnion over c, biInter (round_witnessed)
+/-- The part of a node a slot belongs to: its candidate, and its child (`none` for the
+round). -/
+def slotPart : NodeSlot R ch → Fin 3 × Option J
+  | ⟨c, Sum.inl _⟩ => (c, none)
+  | ⟨c, Sum.inr y⟩ => (c, some y.fst)
+
+/-- The failure of the round of candidate `c` is witnessed with weight `δ` on the slots of that
+round. -/
+theorem roundFails_witnessed (c : Fin 3) :
+    Witnessed (fun θ : Finset (NodeSlot R ch) × NodeRec R ch => θ.1) (fun _ => p)
+      (univ.filter fun x => slotPart R ch x = (c, none))
+      (fun θ => R.fails (roundSlots R ch θ.1 c, (θ.2.1 c).1)) δ :=
+  R.witnessed.comap ⟨fun s => ⟨c, Sum.inl s⟩, fun _ _ h => by simpa using h⟩
+    (fun θ : Finset (NodeSlot R ch) × NodeRec R ch => θ.1) (fun θ => (θ.2.1 c).1)
+    fun _ => mem_filter.2 ⟨mem_univ _, rfl⟩
+
+/-- The failure of the child `j` of candidate `c` is witnessed with weight `u` on the slots of
+that child. -/
+theorem childFails_witnessed (c : Fin 3) (j : J) :
+    Witnessed (fun θ : Finset (NodeSlot R ch) × NodeRec R ch => θ.1) (fun _ => p)
+      (univ.filter fun x => slotPart R ch x = (c, some j))
+      (fun θ => (ch c j).fails (childSlots R ch θ.1 c j, (θ.2.1 c).2 j)) u :=
+  (ch c j).witnessed.comap ⟨fun s => ⟨c, Sum.inr ⟨j, s⟩⟩, fun _ _ h => by simpa using h⟩
+    (fun θ : Finset (NodeSlot R ch) × NodeRec R ch => θ.1) (fun θ => (θ.2.1 c).2 j)
+    fun _ => mem_filter.2 ⟨mem_univ _, rfl⟩
+
+/-- The slots of the round and of the children of candidate `c` belong to candidate `c`. -/
+theorem union_slotPart_subset (c : Fin 3) :
+    (univ.filter fun x => slotPart R ch x = (c, none)) ∪
+        univ.biUnion (fun j => univ.filter fun x => slotPart R ch x = (c, some j)) ⊆
+      univ.filter fun x => (slotPart R ch x).1 = c := by
+  intro x hx
+  simp only [mem_union, mem_filter, mem_biUnion, mem_univ, true_and] at hx ⊢
+  rcases hx with hx | ⟨j, hx⟩ <;> rw [hx]
+
+/-- **A bad candidate is witnessed**: on the slots of candidate `c`, with weight
+`δ + C(|J|, 3) u³` (its round fails, or three of its children fail). -/
+theorem badCand_witnessed (hp : 0 ≤ p) (c : Fin 3) :
+    Witnessed (fun θ : Finset (NodeSlot R ch) × NodeRec R ch => θ.1) (fun _ => p)
+      (univ.filter fun x => (slotPart R ch x).1 = c) (fun θ => BadCand R ch θ c)
+      (δ + (Fintype.card J).choose 3 * u ^ 3) := by
+  have h3 := Witnessed.atLeast (fun _ => hp) 3 (fun j j' hj => disjoint_filter.2
+    fun x _ h h' => hj (by simpa [h] using h')) (childFails_witnessed R ch c)
+  refine ((roundFails_witnessed R ch c).or (fun _ => hp) h3).mono
+    (union_slotPart_subset R ch c) (fun θ h => ?_) le_rfl
+  rcases h with h | h
+  · exact Or.inl h
+  · obtain ⟨S, hS, hcard⟩ := exists_subset_card_eq h
+    refine Or.inr ⟨S, mem_powersetCard.2 ⟨subset_univ _, hcard⟩, fun j hj => ?_⟩
+    simpa using hS hj
+
+/-- **A weak candidate is witnessed**: on the slots of candidate `c`, with weight `δ + |J| u`
+(its round fails, or one of its children fails). -/
+theorem weakCand_witnessed (hp : 0 ≤ p) (c : Fin 3) :
+    Witnessed (fun θ : Finset (NodeSlot R ch) × NodeRec R ch => θ.1) (fun _ => p)
+      (univ.filter fun x => (slotPart R ch x).1 = c) (fun θ => WeakCand R ch θ c)
+      (δ + Fintype.card J * u) := by
+  refine ((roundFails_witnessed R ch c).or (fun _ => hp)
+    (Witnessed.biUnion (fun _ => hp) univ fun j _ => childFails_witnessed R ch c j)).mono
+    (union_slotPart_subset R ch c) (fun θ h => ?_) (by rw [sum_const, card_univ, nsmul_eq_mul])
+  rcases h with h | ⟨j, hj⟩
+  · exact Or.inl h
+  · exact Or.inr ⟨j, mem_univ _, hj⟩
+
+-- The bound holds without `0 ≤ δ` and `0 ≤ u`: only the nonnegativity of the rate is used.
+set_option linter.unusedVariables false in
 /-- **The failure of a node is witnessed** with the weight of one step of the factory
 recursion. -/
 theorem nodeFails_witnessed (hp : 0 ≤ p) (hδ : 0 ≤ δ) (hu : 0 ≤ u) :
     Witnessed (fun θ : Finset (NodeSlot R ch) × NodeRec R ch => θ.1) (fun _ => p) Finset.univ
       (NodeFails R ch)
       (3 * (δ + (Fintype.card J).choose 3 * u ^ 3) + (δ + Fintype.card J * u) ^ 3) := by
-  sorry
+  have hB := Witnessed.biUnion (fun _ => hp) univ fun c _ => badCand_witnessed R ch hp c
+  have hW := Witnessed.biInter (fun _ => hp) univ
+    (fun c _ c' _ h => disjoint_filter.2 fun x _ hx hx' => h (hx.symm.trans hx'))
+    fun c _ => weakCand_witnessed R ch hp c
+  refine (hB.or (fun _ => hp) hW).mono (subset_univ _) (fun θ h => ?_) (by simp [mul_add])
+  rcases h with ⟨c, hc⟩ | h
+  · exact Or.inl ⟨c, mem_univ _, hc⟩
+  · exact Or.inr fun c _ => h c
 
 /-- **The node of three candidates** as a source of the target `vout`. -/
 noncomputable def node (hp : 0 ≤ p) (hδ : 0 ≤ δ) (hu : 0 ≤ u) :
