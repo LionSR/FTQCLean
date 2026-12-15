@@ -116,16 +116,17 @@ variable {Out P : Type} [Fintype P] [DecidableEq P]
 
 /-- **A tower padded with waits after their owners** (Gottesman `arXiv:1310.2984v3`, l.95: a
 wait is a location): the circuit with the wait `w` on the qubit `wq w` inserted directly after its
-owner `own w` (`Frag.padAfter`) and the classical output of the original locations; the frame
-reads the record of the original locations, the unencoding gadget is pulled back along the map
+owner `own w`, the waits of one owner in nondecreasing order of `key` (`Frag.padAfter`), and the
+classical output of the original locations; the frame reads the record of the original
+locations, the unencoding gadget is pulled back along the map
 `Sum.elim id own` that sends a wait to its owner, and the residual is the residual of the faults
 absorbed into the owners (`Frag.absorb`) at the record of the original locations. -/
 noncomputable abbrev pad (Z : PairTower Out P) (W : Type) [Fintype W] [DecidableEq W]
-    (own : W → Z.out.circ.Loc) (wq : W → Z.out.circ.Q) : PairTower Out P where
+    (own : W → Z.out.circ.Loc) (wq : W → Z.out.circ.Q) (key : W → ℕ) : PairTower Out P where
   out :=
     { circ :=
         { Q := Z.out.circ.Q
-          frag := Z.out.circ.frag.padAfter W own wq
+          frag := Z.out.circ.frag.padAfter W own wq key
           post := fun s => Z.out.circ.post (s ∘ Sum.inl) }
       out := Z.out.out }
   fr s := Z.fr (s ∘ Sum.inl)
@@ -133,7 +134,7 @@ noncomputable abbrev pad (Z : PairTower Out P) (W : Type) [Fintype W] [Decidable
   res F' s := Z.res (Z.out.circ.frag.absorb W own F') (s ∘ Sum.inl)
 
 variable {Z : PairTower Out P} {W : Type} [Fintype W] [DecidableEq W]
-  {own : W → Z.out.circ.Loc} {wq : W → Z.out.circ.Q}
+  {own : W → Z.out.circ.Loc} {wq : W → Z.out.circ.Q} {key : W → ℕ}
 
 /-- The rate `k p` of a rate `0 ≤ p ≤ θ / k`, for `k > 0`, lies between `0` and `θ`. -/
 private theorem pad_rate {θ p : ℝ} {k : ℕ} (hk0 : 0 < k) (hp : 0 ≤ p) (hpθ : p ≤ θ / k) :
@@ -153,14 +154,15 @@ theorem Quality.pad {Sp : Submodule F2 ((P ⊕ P) ⊕ (P ⊕ P) → F2)}
     {fail : Finset Z.out.circ.Loc → Prop} [DecidablePred fail] {θ c : ℝ} {φ : ℝ → ℝ}
     (h : Z.Quality Sp fail θ c φ) (hq : ∀ w, wq w ∈ (Z.out.circ.frag.op (own w)).support)
     {k : ℕ} (hk0 : 0 < k) (hk : ∀ l, #{w | own w = l} < k) :
-    (Z.pad W own wq).Quality Sp (fun Φ' => fail (Φ'.image (Sum.elim id own))) (θ / k) (c * k)
+    (Z.pad W own wq key).Quality Sp (fun Φ' => fail (Φ'.image (Sum.elim id own))) (θ / k)
+      (c * k)
       (fun p => φ (k * p)) := by
   have hfib : ∀ l, #{b | Sum.elim id own b = l} ≤ k := fun l =>
     (Frag.card_fibre_absorb _ own l).trans_le (hk l)
   have hkp : ∀ {p : ℝ}, 0 ≤ p → p ≤ θ / k → 0 ≤ k * p ∧ k * p ≤ θ := pad_rate hk0
   refine ⟨fun Φ' F' hF' hf s hs => ?_, fun o p hp hpθ => ?_, fun hμ hp hpθ hΦ => ?_⟩
   · have hs' : Z.out.circ.frag.recLaw (s ∘ Sum.inl) ≠ 0 := by
-      have e := Z.out.circ.frag.recLaw_padAfter W own wq s
+      have e := Z.out.circ.frag.recLaw_padAfter W own wq key s
       split_ifs at e
       · exact e ▸ hs
       · exact absurd e hs
@@ -191,7 +193,7 @@ omit [Fintype P] [DecidableEq P] in
 acting on the qubits of their locations, when every wait acts on a qubit of its owner. -/
 theorem support_absorb_subset (hq : ∀ w, wq w ∈ (Z.out.circ.frag.op (own w)).support)
     {F' : Z.out.circ.Loc ⊕ W → Symp Z.out.circ.Q F2}
-    (hF' : ∀ b, Symp.support (F' b) ⊆ ((Z.pad W own wq).out.circ.frag.op b).support) (l) :
+    (hF' : ∀ b, Symp.support (F' b) ⊆ ((Z.pad W own wq key).out.circ.frag.op b).support) (l) :
     Symp.support (Z.out.circ.frag.absorb W own F' l) ⊆ (Z.out.circ.frag.op l).support :=
   (Z.out.circ.frag.adm_absorb W own wq hq (Φ' := univ)
     ⟨fun b hb => absurd (mem_univ b) hb, hF'⟩).2 l
@@ -205,11 +207,11 @@ padded tower act as the absorbed faults. -/
 theorem Delivers.pad (h : Z.Delivers out ρ)
     (hq : ∀ w, wq w ∈ (Z.out.circ.frag.op (own w)).support)
     (hm : ∀ w, ¬ (Z.out.circ.frag.op (own w)).kind.IsMeas) :
-    (Z.pad W own wq).Delivers (padOut W own out) ρ := by
+    (Z.pad W own wq key).Delivers (padOut W own out) ρ := by
   intro F' hF' s' x z
-  have e1 : (Z.pad W own wq).out.circ.frag.flip F' =
+  have e1 : (Z.pad W own wq key).out.circ.frag.flip F' =
       Sum.elim (Z.out.circ.frag.flip (Z.out.circ.frag.absorb W own F')) 0 :=
-    Z.out.circ.frag.flip_padAfter W own wq hm F'
+    Z.out.circ.frag.flip_padAfter W own wq key hm F'
   have e2 : ∀ w, (s' + Sum.elim (Z.out.circ.frag.flip (Z.out.circ.frag.absorb W own F')) 0 :
       Z.out.circ.Loc ⊕ W → F2) (.inr w) = s' (.inr w) := fun w => by simp
   rw [e1, Frag.recLaw_padAfter]
@@ -224,7 +226,7 @@ the padded tower are the traces of `out` summed over the records of the tower, t
 a wait records `1` contributing `0`. -/
 theorem IsOutput.pad (h : Z.IsOutput out)
     (hq : ∀ w, wq w ∈ (Z.out.circ.frag.op (own w)).support) :
-    (Z.pad W own wq).IsOutput (padOut W own out) where
+    (Z.pad W own wq key).IsOutput (padOut W own out) where
   psd F' s' := by
     unfold padOut
     split_ifs
@@ -257,7 +259,7 @@ theorem AgreeUpTo.pad {out' : (Z.out.circ.Loc → Symp Z.out.circ.Q F2) → (Z.o
       Matrix (P ⊕ P → F2) (P ⊕ P → F2) ℂ} {θ : ℝ} {ψ : ℝ → ℝ} (h : Z.AgreeUpTo out out' θ ψ)
     (hq : ∀ w, wq w ∈ (Z.out.circ.frag.op (own w)).support) {k : ℕ} (hk0 : 0 < k)
     (hk : ∀ l, #{w | own w = l} < k) :
-    (Z.pad W own wq).AgreeUpTo (padOut W own out) (padOut W own out') (θ / k)
+    (Z.pad W own wq key).AgreeUpTo (padOut W own out) (padOut W own out') (θ / k)
       (fun p => ψ (k * p)) where
   fail_le {Ω} _ {μ Φ p} hμ hp hpθ hΦ := by
     classical
@@ -279,7 +281,7 @@ wait is a location): the coarse record of a padded record is the coarse record o
 locations with the records of the waits kept, and the weight is the weight of the absorbed faults
 at the record of the original locations. -/
 def Refines.pad (r : Z.Refines out out₀) :
-    (Z.pad W own wq).Refines (padOut W own out) (padOut W own out₀) where
+    (Z.pad W own wq key).Refines (padOut W own out) (padOut W own out₀) where
   coarse s' := Sum.elim (r.coarse (s' ∘ Sum.inl)) (s' ∘ Sum.inr)
   coarse_coarse s' := congrArg₂ Sum.elim (r.coarse_coarse (s' ∘ Sum.inl)) rfl
   q F' s' := r.q (Z.out.circ.frag.absorb W own F') (s' ∘ Sum.inl)

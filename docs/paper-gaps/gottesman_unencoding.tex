@@ -928,52 +928,71 @@ tracked $X$ frame on it, so that this frame does not count as an error
 
 The slot tower of level $n$ (\leanid{FTQCLean.Tower.slotMagicPT}) is the Steane tower of level $n$
 of the preparation \leanid{FTQCLean.Tower.slotPrep} of this CSS state, followed by the fragment
-of \leanid{FTQCLean.Tower.slotTail}: one wait on every slot, the placeholder of its measurement,
-and a preparation of $|{+}\rangle$ and a $Z$ measurement on one new qubit. These two locations are
-not physical locations: their outcome is a uniform bit independent of the earlier record
-(\leanid{FTQCLean.Tower.recLaw_slotTail}), and it stands for the decoded class of the slot
-outcomes. The tracking rule (\leanid{FTQCLean.Tower.decFr}) adds to the frame of the Steane tower
-the logical $Z$ of the second block raised to the recorded bit, and the residual is
-\leanid{FTQCLean.Tower.slotRes}. The record of a slot tower thus holds the decoded class and not
-the raw slot outcomes. With the raw outcomes in the record, exact delivery would fail by the
-weights, whatever the residual: in the model, the recorded outcomes of a slot tower are uniform
-on a coset of the words orthogonal to the codewords of class $0$, whereas the physical law inside
-a decoded class is not uniform, and leaves that coset when a slot carries an $X$ error; only the
-sums over a decoded class agree. The physical output (\leanid{FTQCLean.Tower.slotMeasured}) at
-faults $F$ and noisy record $s'$ is the sum, over the slot outcomes of the recorded decoded class,
-of the state left on the pair by the frame-adapted measurement of the slots, applied to the
-faulted output of the Steane tower after the Pauli faults at the slot measurements
-(\leanid{FTQCLean.Tower.slotErr}). It is a family of outputs
-(\leanid{FTQCLean.Tower.slotMagicPT_isOutput}), and outside the failure event
-\leanid{FTQCLean.Tower.slotFail} it equals the ideal family of the encoded $T$ pair
-(\leanid{FTQCLean.Tower.slotMeasured_eq_ideal}). The failure event is that the part of the fault
-path in the Steane tower contains a bad family of some location of the preparation, or that the
-bad region of the slots, given for each slot by its unencoding ($40p$) and its measurement ($p$),
-contains a bad set of the slot code. The tower has the quality of the Steane towers modulo
-\leanid{FTQCLean.Tower.magicSp}, with enumerator bound $40x$ and, for an enumerator bound $b$ of
-the bad sets of the slot code and $|X_0|$ the number of locations of the preparation, the failure
-bound
+of \leanid{FTQCLean.Tower.slotTail}: one location on every slot, the location of its measurement,
+and a preparation of $|{+}\rangle$ and a $Z$ measurement on one new qubit. The circuit type of the
+towers has no non-Clifford measurement, so the location of the measurement of a slot has the
+operation \emph{wait}; its record carries the raw outcome of the measurement of that slot, and a
+fault there is a Pauli fault on the slot before the measurement, a $Z$ fault flipping the recorded
+outcome (\leanid{FTQCLean.Tower.slotMeasuredRaw_of_slotErr_eq_add}). The two locations on the new
+qubit are not physical locations: their outcome is a uniform bit independent of the earlier
+record (\leanid{FTQCLean.Tower.recLaw_slotTail}), and it stands for the class bit, the decoded
+class of the slot outcomes, a function of the raw record computed in zero time (line~125). The
+tracking rule (\leanid{FTQCLean.Tower.decFr}) adds to the frame of the Steane tower the logical
+$Z$ of the second block raised to the class bit, and the residual is
+\leanid{FTQCLean.Tower.slotRes}.
+
+The physical output (\leanid{FTQCLean.Tower.slotMeasuredRaw}) at faults $F$ and noisy record $s'$
+is $0$ unless the class bit is the decoded class of the recorded slot outcomes, read after the
+tracked $Z$ frame on the slots is added; otherwise it is the state left on the pair at these
+outcomes by the frame-adapted measurement of the slots, applied to the faulted output of the
+Steane tower after the Pauli faults at the slot measurements (\leanid{FTQCLean.Tower.slotErr}).
+These outputs form a family of outputs (\leanid{FTQCLean.Tower.slotMagicPT_isOutput_raw}), and
+summed over the outcomes of a class they give the output \leanid{FTQCLean.Tower.slotMeasured}
+that keeps the decoded class only (\leanid{FTQCLean.Tower.sum_slotMeasuredRaw_fibre}). They do not
+deliver the encoded pair exactly, whatever the residual: in the circuit type the record of a wait
+is $0$, so the ideal output vanishes at every record with a nonzero slot outcome
+(\leanid{FTQCLean.Tower.slotMagicPT_ideal_eq_zero}), and the physical law of the outcomes inside a
+decoded class is not uniform. Outside the failure event \leanid{FTQCLean.Tower.slotFail} every
+raw outcome leaves a nonnegative multiple of one Pauli conjugate of the encoded $T$ pair
+(\leanid{FTQCLean.Tower.slotMeasuredRaw_eq_smul}); the output that keeps the decoded class only
+is the ideal output of the encoded $T$ pair (\leanid{FTQCLean.Tower.slotMeasured_eq_ideal}), and
+the output at a raw record is the weight of that record inside its class
+(\leanid{FTQCLean.Tower.slotWeight}) times the ideal output at the coarse record, the record with
+the slot outcomes set to $0$ (\leanid{FTQCLean.Tower.slotCoarse},
+\leanid{FTQCLean.Tower.slotMeasuredRaw_eq_idealRaw}). This
+spread family \leanid{FTQCLean.Tower.slotIdealRaw} refines the ideal family, with the coarse
+record and these weights (\leanid{FTQCLean.Tower.slotIdealRaw_refines}). The failure event is
+that the part of the fault path in the Steane tower contains a bad family of some location of the
+preparation, or that the bad region of the slots, given for each slot by its unencoding ($40p$)
+and its measurement ($p$), contains a bad set of the slot code. The tower has the quality of the
+Steane towers modulo \leanid{FTQCLean.Tower.magicSp}, with enumerator bound $40x$ and, for an
+enumerator bound $b$ of the bad sets of the slot code and $|X_0|$ the number of locations of the
+preparation, the failure bound
 \[
   |X_0|\,p\,r(p)^{2^n-1}+b(41p)
 \]
 below the threshold $p_{\mathrm{pair}}$ of the Steane towers
-(\leanid{FTQCLean.Tower.slotMagicPT_quality}); the physical and the ideal families agree up to the
-same bound (\leanid{FTQCLean.Tower.slotMagicPT_agreeUpTo}). For the concatenated 15-bit code at
+(\leanid{FTQCLean.Tower.slotMagicPT_quality}); the physical family and the spread family agree up
+to the same bound (\leanid{FTQCLean.Tower.PairTower.AgreeUpTo.of_fail} with
+\leanid{FTQCLean.Tower.slotMeasuredRaw_eq_idealRaw}). For the concatenated 15-bit code at
 level $n$ the second term is $105^{2^n-1}(41p)^{2^n}$.
 
 The statement with measured slots
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure}) takes, at the
 slot of every $T$ gate, the slot tower at the level $\ell=\mathrm{towerLevel}(\beta_t,W)$ of the
-protocol, with the concatenated 15-bit code at the same level $\ell$, on $15^\ell$ slots, and the
-physical outputs \leanid{FTQCLean.Tower.slotMeasured}. It applies the end theorem up to failure
-at $\varepsilon/2$, with $\psi=\varphi$ and one failure bound for every logical qubit,
+protocol, with the concatenated 15-bit code at the same level $\ell$, on $15^\ell$ slots, the
+physical outputs \leanid{FTQCLean.Tower.slotMeasuredRaw} and the intermediate families
+\leanid{FTQCLean.Tower.slotIdealRaw} with their refinements
+\leanid{FTQCLean.Tower.slotIdealRaw_refines}. It applies the end theorem up to failure at
+$\varepsilon/2$, with $\psi=\varphi$ and one failure bound for every logical qubit,
 \[
   \varphi(p)=M\,p\,r(p)^{2^\ell-1}+105^{2^\ell-1}(41p)^{2^\ell},\qquad M=m+m^2,\quad
   m=2N+15^\ell,
 \]
 with $N$ the number of qubits of a block and $m+m^2$ bounding the locations of the preparation of
 a CSS state on $m$ qubits; the failure of a slot tower is therefore counted twice, and the bound
-is $\varepsilon/2+2n_T\varphi(p)$. A circuit within the budget has $n_T\le|C_t|\le W^{\beta_t}$
+is $\varepsilon/2+2n_T\varphi(p)$; the guarantees of the protocol, obtained at $\varepsilon/2$,
+hold at $\varepsilon$ (\leanid{SingleShotCSS.CSSProtocol.Guarantee.mono_eps}). A circuit within the budget has $n_T\le|C_t|\le W^{\beta_t}$
 gates $T$ (\leanid{CliffordWord.tCount_le_length}). Below $\min(p_{\mathrm{pair}},1/8610)$, where
 $8610=2\cdot105\cdot41$ makes $105\cdot41\,p\le1/2$, $W^{\beta_t}\varphi(p)\le(M+1)/W$
 (\leanid{FTQCLean.Tower.slotFailBound_le}), and $(M+1)/W\le\varepsilon/4$ for $W$ large, since
@@ -983,13 +1002,15 @@ threshold $p_T=\min(p_{T,0},p_{\mathrm{pair}},1/8610)>0$, with $p_{T,0}$ the thr
 end theorem up to failure, depending on $\eta$ and the code family only, and for every $\beta_t$
 and every $\varepsilon>0$ constants $C$, $C'$, $K_0$, $W_0$ such that for every $W\ge W_0$ the
 protocol of every Clifford+$T$ circuit within the budget $16|C_t|+2+N_p\le W^{\beta_t}$ meets the
-structural properties and guarantees of the protocol and of its branches (stated at
-$\varepsilon/2$) and the resource bounds of the menu, and at every rate $p\le p_T$, for every
-local stochastic fault-set law of rate $p$ on the locations of the towers of the menu and the
-counted cells and every adversary's kernel of the class of the composite statement, the law of
-the composite circuit with the physical outputs of the slot towers is a probability law whose law
-of the logical outcomes is within $\varepsilon$ in total variation of the output law of the
-circuit, with no bound on the number of $T$ gates beyond the budget.
+structural properties and guarantees of the protocol and of its branches at $\varepsilon$, the
+resource bounds of the menu, and the bound $\eta W/R$ on the qubits alive at every time step of
+the clock of the menu, the slot towers included; and at every rate $p\le p_T$, for every local
+stochastic fault-set law of rate $p$ on the locations of the towers of the menu and the counted
+cells and every adversary's kernel of the class of the composite statement, which reads the
+noisy records of the towers, the raw slot outcomes included, the law of the composite circuit
+with the physical outputs of the slot towers is a probability law whose law of the logical
+outcomes is within $\varepsilon$ in total variation of the output law of the circuit, with no
+bound on the number of $T$ gates beyond the budget.
 
 A slot tower at the level $\ell$ has at most
 $(2m+m^2)\big(2((\beta_t+1)\lceil\log_2W\rceil+1)\big)^9+2\cdot15^\ell+3$ qubits plus locations
@@ -1016,16 +1037,23 @@ and their instances at the two constructed code families
 \leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard},
 \leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard};
 \texttt{FTQCLean/FT/HGPSingleShotCliffordTVanishingCard.lean}) follow through the same choice of
-the register as for the towers of the junction. The total time and location count of a compiled
-circuit, as in the scope restriction on the time and location count below, is not stated for
-the slot towers.
+the register as for the towers of the junction; each carries the bound $\eta k/R$ on the qubits
+alive on the clock of the menu. The total time and location count of a compiled circuit on
+exactly $k$ qubits is stated at the exponent $21$
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard_overhead}):
+for the protocol and the protocol of every branch, at most
+$(16|C_c|+N_p+3)\,C(\lfloor\log_2k\rfloor+1)^{21}$ time steps and
+$(16|C_c|+N_p+3)\,C'k(\lfloor\log_2k\rfloor+1)^{21}$ counted locations, for the compiled circuit
+$C_c$ of at most $|C_t|+2k$ steps, and as many locations for the menu of towers, with at most
+$\eta k/R$ qubits alive at every time step of its clock (scope restriction on the time and
+location count below).
 
 \textbf{Scope restriction (magic pairs from measured slots).} The statement with measured slots
 gives the distance $\varepsilon$ for Clifford+$T$ circuits, with the order of quantifiers of
 Theorem~1 of~\cite{G14} (lines 139--154), but it is not that theorem. Its restrictions, recorded
 on the module docstrings of \texttt{FTQCLean/FT/HGPSingleShotCliffordTVanishing.lean}, of
 \texttt{FTQCLean/FT/HGPSingleShotCliffordTVanishingCard.lean} for its forms and, for the slot
-measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasurePhysical.lean}:
+measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasureRaw.lean}, are the following conventions.
 \begin{enumerate}
 \item The magic ancilla is made by the library's construction: a CSS state on the pair and the
   slots, and one non-Clifford one-qubit measurement on each slot of the concatenated 15-bit code
@@ -1035,30 +1063,33 @@ measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasurePhysical.lean}:
 \item The basis of every slot measurement is chosen from the record of the Steane tower (the
   tracked $X$ frame on that slot) in zero time, as classical computation in the source
   (line~125); no time step, location or storage noise separates the record from the measurement.
-\item The record of a slot tower holds the decoded class and not the raw slot outcomes, so the
-  adversary's kernel, which may read the noisy records of the towers, does not read the raw
-  outcomes.
-\item The decoded class sits at a placeholder location (a preparation of $|{+}\rangle$ and a $Z$
-  measurement on a new qubit) that is not a physical location and carries no physical fault.
-\item A fault at a slot measurement is a Pauli fault on that slot before the measurement.
+\item The location of the measurement of a slot has the operation \emph{wait} in the circuit type
+  of the towers, which has no non-Clifford measurement. Its record carries the raw outcome, and a
+  fault there is a Pauli fault on the slot before the measurement; a $Z$ fault before the
+  measurement is a flip of the outcome.
+\item The class bit sits at a placeholder location (a preparation of $|{+}\rangle$ and a $Z$
+  measurement on a new qubit) that is not a physical location and carries no physical fault. With
+  the raw outcomes in the record it is a function of the record, computed in zero time
+  (line~125).
 \item The qubits of the pair have no wait location during the slot measurements, and the towers
-  contain no wait locations (scope restriction above on wait locations inside towers).
+  contain no wait locations (scope restriction above on wait locations inside towers; the
+  padding with waits does not remove it).
 \item Both candidate towers of every gate slot run, one after the other in the protocol step
   before the gate, whichever of them the branch uses.
 \item The faults are Pauli faults. The adversary's kernel is of the class of the composite
-  statement: it sees the fault set and the noisy records of the towers, never the quantum state;
-  it is a probability law for every noisy record; its law of the tower faults does not depend on
-  the noisy records, which the comparison up to failure needs; and the faults of the counted
-  cells follow a causal strategy.
+  statement: it sees the fault set and the noisy records of the towers, the raw slot outcomes
+  included, never the quantum state; it is a probability law for every noisy record; its law of
+  the tower faults does not depend on the noisy records, the raw slot outcomes included, which
+  the comparison up to failure and the refinement of the records need; and the faults of the
+  counted cells follow a causal strategy.
 \item The failure of a slot tower is counted twice, and the tower budget is met at the exponent
   $21$ where the size of a slot tower is of order $(\log W)^{17}$. Neither restricts the
   hypotheses; both weaken the constants.
 \item The restrictions of the statement for the law of the composite circuit that do not concern
   the towers of the junction apply: the Pauli frames of the towers applied as a shift of the
   record read by the controller, the outputs of the towers taken as the qubits of the blocks,
-  sequential gates, bare syndrome ancillas, classical computation in zero time, hypergraph
-  product codes with the single-shot small-set-flip decoder, and the width bound of the menu
-  (data qubits, syndrome ancillas of the largest slot and the largest tower), not $\eta W/R$.
+  sequential gates, bare syndrome ancillas, classical computation in zero time, and hypergraph
+  product codes with the single-shot small-set-flip decoder.
 \end{enumerate}
 
 \textbf{Scope restriction (supplied magic states).} The statement for Clifford+T circuits is
@@ -1148,31 +1179,45 @@ block read in one basis; in the forms on exactly $k$ qubits it acts on $k$ qubit
 prepared in $|0\rangle$ or $|+\rangle$ and read in the $Z$ or the $X$ basis.
 
 \textbf{Scope restriction (time and location count).} Compared with Theorem~1 of~\cite{G14},
-line~152, and the count of lines 657--669: for a circuit of $n_0$ gates on exactly $k$ qubits with
+line~152, and the count of lines 655--670: for a circuit of $n_0$ gates on exactly $k$ qubits with
 $16(n_0+2k)+2+N_p\le k^{\beta_t}$, compiled with the Hadamard gates of its preparations and
 read-outs into $n\le n_0+2k$ gates, the protocol has at most
-$(16n+N_p+3)\,C\,(\lfloor\log_2 k\rfloor+1)^{13}$ time steps and at most
-$(16n+N_p+3)\,C'k\,(\lfloor\log_2 k\rfloor+1)^{13}$ counted locations, for Clifford circuits and,
-for Clifford+$T$ circuits with magic pairs and correction pairs prepared by towers (for the
-protocol of every branch, and at most $(16n+N_p+3)\,C'k\,(\lfloor\log_2 k\rfloor+1)^{13}$
-locations for the menu of towers)
+$(16n+N_p+3)\,C\,(\lfloor\log_2 k\rfloor+1)^{e}$ time steps and at most
+$(16n+N_p+3)\,C'k\,(\lfloor\log_2 k\rfloor+1)^{e}$ counted locations, with $e=13$ for Clifford
+circuits and for Clifford+$T$ circuits with magic pairs from the towers of the junction, and
+$e=21$ for Clifford+$T$ circuits with magic pairs from measured slots; for Clifford+$T$ circuits
+this holds for the protocol of every branch, and the menu of towers has at most
+$(16n+N_p+3)\,C'k\,(\lfloor\log_2 k\rfloor+1)^{e}$ locations
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_exactCard_overhead},
 \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard_overhead},
+\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_of_exactCard_overhead},
 from \leanid{SingleShotCSS.CSSProtocol.Guarantee.overhead_le} with $N_t\le 16n+2$ and
-$N_i=N_p$). Per gate the time is polylogarithmic in $k$ and the number of locations is $k$ times a
-polylogarithm, since every block has its syndrome extracted in every round and every data qubit
-has a location, a wait included, at every time step. The source charges every logical location,
-waits included (line~95), with $O(sT(n_i)n_i+n_i\,\mathrm{polylog}(n_i f(k)/\varepsilon))$
-locations, $n_i<2k^{\alpha'}$; a step of a sequential circuit on $k$ qubits has about $k$ logical
-locations, so the source's bound per gate is about
-$k^{1+\alpha'}(T(2k^{\alpha'})+\mathrm{polylog}(kf(k)/\varepsilon))$. The Lean bound is smaller in
-its dependence on $k$, through single-shot decoding and blocks and towers of polylogarithmic
-size; read with $f(k)$ the number of gate locations only, the source's bound per gate would be
-smaller than the Lean bound by a factor $k^{1-\alpha'}$ up to polylogarithms, but that reading
-leaves out the error correction of the blocks without gates (lines 434 and 682). The Lean bound
-is weaker in its dependence on $\varepsilon$: the constants $C$, $C'$ are chosen after
-$\varepsilon$, so the factor $\mathrm{polylog}(k/\varepsilon)$ has no explicit counterpart.
-Classical computation takes no time step, and the classical depth
+$N_i=N_p$). The count is per protocol step: in every step every block has its syndrome extracted
+in its slot of the stagger and every data qubit has a location, a wait included, at every time
+step, so a step costs at most $C'k(\lfloor\log_2 k\rfloor+1)^{e}$ locations and
+$C(\lfloor\log_2 k\rfloor+1)^{e}$ time steps, and a gate at most $16$ steps.
+
+The source does not say which locations $f(k)$ counts, and it admits two readings. In the first,
+$f(k)$ counts every location of the logical circuit, waits included: a location is a gate, a
+preparation, a measurement or a wait (line~95), the logical circuit has logical wait locations
+(line~585), and the budget $\varepsilon/f(k)$ is set per logical location (line~597). A step of a
+sequential circuit on $k$ qubits then has about $k$ logical locations. The count per logical
+location (lines 655--670) charges one or two error-correction cycles of the blocks it involves,
+plus its ancilla preparations; since a block holds about $k_i$ logical locations at every step
+and undergoes one error-correction cycle, each cycle is charged up to $k_i$ times, and the
+formula is an upper bound, loose by up to that factor. It gives about
+$k^{1+\alpha'}(T(2k^{\alpha'})+\mathrm{polylog}(kf(k)/\varepsilon))$ locations per gate, and the
+Lean bound is smaller in its dependence on $k$, through single-shot decoding and blocks and
+towers of polylogarithmic size. In the second reading $f(k)$ is ``the size of the original
+circuit (the number of gates)'' (line~676). The formula then charges each gate with the
+error-correction cycles of the blocks it touches and leaves out the cycles of the blocks without
+gates, which the protocol performs as well (lines 434 and 680--682); it gives about
+$k^{\alpha'}(T(2k^{\alpha'})+\mathrm{polylog}(kf(k)/\varepsilon))$ locations per gate, smaller
+than the Lean bound by a factor $k^{1-\alpha'}$ up to polylogarithms, but not a count of every
+location of the protocol. The Lean count includes every block and every data qubit at every time
+step. In its dependence on $\varepsilon$ the Lean bound is weaker: the constants $C$, $C'$ are
+chosen after $\varepsilon$, so the factor $\mathrm{polylog}(k/\varepsilon)$ has no explicit
+counterpart. Classical computation takes no time step, and the classical depth
 $O(h(2k^{\alpha'})+\log\log(k/\varepsilon))$ is not formalised.
 
 \section{Elimination}
@@ -1208,13 +1253,15 @@ and storage noise on the blocks while the classical rule choosing the bases is c
 mid-circuit read-outs in adaptively chosen bases. The statement with measured slots
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure}) removes, for
 the law of the composite circuit, the supplied raw magic state and the failure of order $p$ per
-$T$ gate; what remains there is listed in its scope restriction: the slot measurements with
-their bases chosen in zero time, the decoded class recorded at a placeholder location in place
-of the raw outcomes, the Pauli faults before the slot measurements and the missing wait
-locations of the pair, and, for the statement itself, the total time and location count of a
-compiled circuit, a failure counted once and a tower budget whose exponent matches the size of
-the towers; tracked in
-LionSR/FTQCLean\#169. What remains for the time and location
+$T$ gate; what remains there is listed in its scope restriction: the slot measurements written
+as wait locations with Pauli faults before them and bases chosen in zero time; the class bit at
+a placeholder location, computed from the raw outcomes in zero time; an adversary whose law of
+the tower faults does not read the records of the towers; wait locations inside the towers and
+on the pair during the slot measurements, which the padding with waits supplies only with a
+factor that grows with the level; both candidate towers running; and, for the statement itself,
+a failure counted once, a tower budget whose exponent matches the size of the towers, and an end
+theorem for a family of towers that accepts the constant and the threshold of padded towers;
+tracked in LionSR/FTQCLean\#169. What remains for the time and location
 count: an explicit dependence of $C$ and $C'$ on $\varepsilon$, by carrying $\varepsilon$
 through the tower level and the constants instead of choosing them after it, and a count of the
 classical depth.
