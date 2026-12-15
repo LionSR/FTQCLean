@@ -28,8 +28,6 @@ budget has at most `W ^ βt` `T` gates, so the whole bound is at most `ε` for `
 
 ## Main statements
 
-* `CliffordWord.tCount_le_length`: a logical Clifford+T circuit has at most as many `T` gates as
-  steps.
 * `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure`: the end theorem with
   the slot towers of the concatenated 15-bit code, with total-variation bound `ε`.
 
@@ -57,18 +55,6 @@ Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead
 -/
 
 open Finset Matrix
-
-namespace CliffordWord
-
-variable {Bd : ℕ} {K : Type}
-
-/-- A logical Clifford+T circuit has at most as many `T` gates as steps. -/
-theorem tCount_le_length (C : List (CTStep Bd K)) : tCount C ≤ C.length := by
-  induction C with
-  | nil => exact le_rfl
-  | cons s C ih => cases s <;> simp only [tCount, List.length_cons] <;> omega
-
-end CliffordWord
 
 namespace SingleShotCSSFamily
 

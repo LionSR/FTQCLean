@@ -18,6 +18,8 @@ coupling bound.
 * `ComposableFT.pushforward_comp`: the pushforward along a composite is the iterated
   pushforward.
 * `ComposableFT.isProbDist_mixture`: a mixture of probability laws is a probability law.
+* `ComposableFT.tvDist_mixture_le_of_agree`: two mixtures whose weights and components agree
+  outside a bad event are within half the bad weights in total variation.
 * `ComposableFT.tvDist_mixture_mixture_le`: **the coupling bound** for two mixtures with the same
   weights: if the components agree outside a bad event, the mixtures are within the weight of
   the bad event. With constant second components this is `tvDist_mixture_le_pred`; with point
@@ -65,6 +67,37 @@ theorem isProbDist_mixture {w : Ω → ℝ} (hw : IsProbDist w) {μ : Ω → α 
     rw [sum_comm]
     simp_rw [← mul_sum, (hμ _).sum_eq_one, mul_one, hw.sum_eq_one]
 
+/-- **Two mixtures that agree outside a bad event** are within half the total weight of the bad
+event in total variation: the weights `a ω`, `a' ω` are nonnegative, the components `μ ω`,
+`ν ω` are probability laws, and outside the bad event the weights and the components agree. -/
+theorem tvDist_mixture_le_of_agree {a a' : Ω → ℝ}
+    (ha : ∀ ω, 0 ≤ a ω) (ha' : ∀ ω, 0 ≤ a' ω) {μ ν : Ω → α → ℝ} (hμ : ∀ ω, IsProbDist (μ ω))
+    (hν : ∀ ω, IsProbDist (ν ω)) (bad : Ω → Prop) [DecidablePred bad]
+    (hgood : ∀ ω, ¬ bad ω → a ω = a' ω ∧ μ ω = ν ω) :
+    tvDist (fun x => ∑ ω, a ω * μ ω x) (fun x => ∑ ω, a' ω * ν ω x) ≤
+      (∑ ω with bad ω, a ω + ∑ ω with bad ω, a' ω) / 2 := by
+  have hdiff : ∀ x, ∑ ω, a ω * μ ω x - ∑ ω, a' ω * ν ω x =
+      ∑ ω with bad ω, (a ω * μ ω x - a' ω * ν ω x) := by
+    intro x
+    rw [← sum_sub_distrib, sum_filter]
+    refine sum_congr rfl fun ω _ => ?_
+    by_cases h : bad ω
+    · simp only [h, ↓reduceIte]
+    · simp only [h, ↓reduceIte, (hgood ω h).1, (hgood ω h).2, sub_self]
+  rw [tvDist_eq_half_mul]
+  calc (1 / 2) * ∑ x, |∑ ω, a ω * μ ω x - ∑ ω, a' ω * ν ω x|
+      ≤ (1 / 2) * ∑ x, ∑ ω with bad ω, (a ω * μ ω x + a' ω * ν ω x) := by
+        gcongr with x
+        rw [hdiff x]
+        refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun ω _ => ?_)
+        have h1 := mul_nonneg (ha ω) ((hμ ω).nonneg x)
+        have h2 := mul_nonneg (ha' ω) ((hν ω).nonneg x)
+        exact abs_le.2 ⟨by linarith, by linarith⟩
+    _ = (∑ ω with bad ω, a ω + ∑ ω with bad ω, a' ω) / 2 := by
+        rw [sum_comm, ← sum_add_distrib]
+        simp only [sum_add_distrib, ← mul_sum, (hμ _).sum_eq_one, (hν _).sum_eq_one, mul_one]
+        ring
+
 /-- **The coupling bound.** Let `μ ω` and `ν ω` be probability laws that agree for every `ω`
 outside a bad event. Then the mixtures `∑ ω, w ω • μ ω` and `∑ ω, w ω • ν ω` with nonnegative
 weights are within the weight of the bad event in total variation (`w` need not be
@@ -72,33 +105,9 @@ normalized). -/
 theorem tvDist_mixture_mixture_le {w : Ω → ℝ} (hw0 : ∀ ω, 0 ≤ w ω) {μ ν : Ω → α → ℝ}
     (hμ : ∀ ω, IsProbDist (μ ω)) (hν : ∀ ω, IsProbDist (ν ω)) (bad : Ω → Prop)
     [DecidablePred bad] (hgood : ∀ ω, ¬ bad ω → μ ω = ν ω) :
-    tvDist (fun x ↦ ∑ ω, w ω * μ ω x) (fun x ↦ ∑ ω, w ω * ν ω x) ≤ ∑ ω with bad ω, w ω := by
-  have hdiff : ∀ x, ∑ ω, w ω * μ ω x - ∑ ω, w ω * ν ω x =
-      ∑ ω with bad ω, w ω * (μ ω x - ν ω x) := by
-    intro x
-    rw [← sum_sub_distrib, sum_filter]
-    refine sum_congr rfl fun ω _ ↦ ?_
-    by_cases h : bad ω
-    · simp [h, mul_sub]
-    · simp [h, hgood ω h]
-  rw [tvDist_eq_half_mul]
-  calc (1 / 2) * ∑ x, |∑ ω, w ω * μ ω x - ∑ ω, w ω * ν ω x|
-      ≤ (1 / 2) * ∑ x, ∑ ω with bad ω, w ω * |μ ω x - ν ω x| := by
-        gcongr with x
-        rw [hdiff x]
-        refine (abs_sum_le_sum_abs _ _).trans (le_of_eq ?_)
-        refine sum_congr rfl fun ω _ ↦ ?_
-        rw [abs_mul, abs_of_nonneg (hw0 ω)]
-    _ = (1 / 2) * ∑ ω with bad ω, w ω * ∑ x, |μ ω x - ν ω x| := by
-        rw [sum_comm]
-        simp_rw [mul_sum]
-    _ ≤ (1 / 2) * ∑ ω with bad ω, w ω * 2 := by
-        gcongr with ω
-        · exact hw0 ω
-        · exact sum_abs_sub_le_two (hμ ω) (hν ω)
-    _ = ∑ ω with bad ω, w ω := by
-        rw [← sum_mul]
-        ring
+    tvDist (fun x ↦ ∑ ω, w ω * μ ω x) (fun x ↦ ∑ ω, w ω * ν ω x) ≤ ∑ ω with bad ω, w ω :=
+  (tvDist_mixture_le_of_agree hw0 hw0 hμ hν bad fun ω h ↦ ⟨rfl, hgood ω h⟩).trans
+    (add_self_div_two _).le
 
 /-- **The coupling bound for random variables.** The laws `pushforward f w` and
 `pushforward g w` of two random variables `f`, `g` on one sample space with nonnegative weight

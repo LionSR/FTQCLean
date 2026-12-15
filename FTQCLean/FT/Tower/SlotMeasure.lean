@@ -66,9 +66,6 @@ pivot carries a `Z` input error to `X`. So the Steane tower of a CSS state is so
 
 ## Main statements
 
-* `FTQCLean.Tower.hadamard_inr_mulVec_zeroExt`, `FTQCLean.Tower.nsq_measProj_hadamard_zeroExt`:
-  preparation of `|+⟩` and measurement of `Z` on a fresh qubit give either outcome with
-  probability `1/2`.
 * `FTQCLean.Tower.locOp_tailFrag`, `FTQCLean.Tower.Frag.recLaw_glue_tailFrag`,
   `FTQCLean.Tower.recLaw_slotTail`: the branch operator of the tail and the record law of the
   composite.
@@ -84,87 +81,6 @@ pivot carries a `Z` input error to `X`. So the Steane tower of a CSS state is so
 open Finset Matrix CircuitMemory SingleShotBlocks.BlockCSS SmallSetFlip
 
 namespace FTQCLean.Tower
-
-/-! ### The Hadamard gate on a fresh qubit -/
-
-section Fresh
-
-open Noiseless
-
-variable {Q R : Type} [Fintype Q] [DecidableEq Q] [Fintype R] [DecidableEq R]
-
-/-- **The Hadamard gate on a fresh qubit**: on a vector extended by `0` on the fresh qubits `R`,
-the Hadamard gate on the fresh qubit `r` leaves `2^{-1/2} ψ(τ)` at every configuration `τ ⊕ μ`
-with `μ(u) = 0` for `u ≠ r`, whatever the bit of `r`. -/
-theorem hadamard_inr_mulVec_zeroExt (ψ : (Q → F2) → ℂ) (r : R) (σ : Q ⊕ R → F2) :
-    (Clifford.hadamard (Sum.inr r : Q ⊕ R) *ᵥ (zeroExt (Z₂ := R) *ᵥ ψ)) σ =
-      ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ *
-        if ∀ u, u ≠ r → σ (Sum.inr u) = 0 then ψ (fun q => σ (Sum.inl q)) else 0 := by
-  rw [mulVec, dotProduct]
-  simp only [Clifford.hadamard, Qubit.onSite_apply]
-  rw [Finset.sum_eq_single (Function.update σ (Sum.inr r) 0)]
-  · rw [ite_eq_left fun i hi => (Function.update_of_ne hi _ _).symm, zeroExt_mulVec_apply]
-    have hc : (∀ u, Function.update σ (Sum.inr r) 0 (Sum.inr u) = 0) ↔
-        ∀ u, u ≠ r → σ (Sum.inr u) = 0 := by
-      constructor
-      · intro h u hu
-        have h' := h u
-        rwa [Function.update_of_ne (fun e => hu (Sum.inr_injective e))] at h'
-      · intro h u
-        by_cases hu : u = r
-        · subst hu
-          simp
-        · rw [Function.update_of_ne (fun e => hu (Sum.inr_injective e))]
-          exact h u hu
-    have hq : (fun q => Function.update σ (Sum.inr r) 0 (Sum.inl q)) = fun q => σ (Sum.inl q) :=
-      funext fun q => Function.update_of_ne Sum.inl_ne_inr _ _
-    simp only [hc, hq, Function.update_self, Qubit.hadamard, Matrix.smul_apply, of_apply,
-      ZMod.val_zero, mul_zero, pow_zero, smul_eq_mul, mul_one]
-  · intro τ _ hτ
-    split_ifs with h
-    · have h0 : τ (Sum.inr r) ≠ 0 := fun h0 => hτ (by
-        funext i
-        by_cases hi : i = Sum.inr r
-        · subst hi
-          simp [h0]
-        · rw [Function.update_of_ne hi]
-          exact (h i hi).symm)
-      rw [zeroExt_mulVec_apply, ite_eq_right fun h' => absurd (h' r) h0, mul_zero]
-    · rw [zero_mul]
-  · simp
-
-/-- **Preparation of `|+⟩` and measurement of `Z` on a fresh qubit**: either outcome of the
-measurement of `Z` on the fresh qubit `r`, after the Hadamard gate there, has probability `1/2`,
-whatever the vector `ψ` of the other qubits. -/
-theorem nsq_measProj_hadamard_zeroExt (ψ : (Q → F2) → ℂ) (r : R) (b : F2) :
-    nsq (Pauli.measProj (Pauli.Z (Sum.inr r : Q ⊕ R)) b *ᵥ
-        (Clifford.hadamard (Sum.inr r : Q ⊕ R) *ᵥ (zeroExt (Z₂ := R) *ᵥ ψ))) = 2⁻¹ * nsq ψ := by
-  have hs : ∀ f : (Q ⊕ R → F2) → ℝ, ∑ σ, f σ = ∑ u : Q → F2, ∑ v : R → F2, f (Sum.elim u v) :=
-    fun f => by
-      rw [← Fintype.sum_prod_type']
-      exact Fintype.sum_equiv (Equiv.sumArrowEquivProdArrow Q R F2) _ _ fun σ => by
-        simp [Equiv.sumArrowEquivProdArrow]
-  have hn : Complex.normSq ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
-    rw [Complex.normSq_inv, Complex.normSq_ofReal, Real.mul_self_sqrt zero_le_two]
-  rw [GateTeleportation.measProj_Z_eq_diagonal, nsq, hs, nsq, mul_sum]
-  refine sum_congr rfl fun u _ => ?_
-  simp only [mulVec_diagonal, hadamard_inr_mulVec_zeroExt, Sum.elim_inr, Sum.elim_inl]
-  rw [Finset.sum_eq_single (Pi.single r b)]
-  · simp [Complex.normSq_mul, hn]
-  · intro v _ hv
-    have hv' : ¬ (v r = b ∧ ∀ u', u' ≠ r → v u' = 0) := fun ⟨h1, h2⟩ => hv (by
-      funext u'
-      by_cases hu : u' = r
-      · subst hu
-        rw [h1, Pi.single_eq_same]
-      · rw [h2 u' hu, Pi.single_eq_of_ne hu])
-    by_cases h1 : v r = b
-    · have h2 : ¬ ∀ u', u' ≠ r → v u' = 0 := fun h2 => hv' ⟨h1, h2⟩
-      simp [h1, h2]
-    · simp [h1]
-  · simp
-
-end Fresh
 
 /-! ### The tail: a wait on every slot and the placeholder of the decoded class -/
 

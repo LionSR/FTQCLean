@@ -277,36 +277,8 @@ theorem hadamard_mulVec_zeroExt (ψ : (X'.circ.Q → F2) → ℂ) (σ : X'.circ.
     (Clifford.hadamard (Sum.inr 0 : X'.circ.Q ⊕ Fin 2) *ᵥ (zeroExt (Z₂ := Fin 2) *ᵥ ψ)) σ =
       ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ *
         if σ (Sum.inr 1) = 0 then ψ (fun q => σ (Sum.inl q)) else 0 := by
-  rw [mulVec, dotProduct]
-  simp only [Clifford.hadamard, Qubit.onSite_apply]
-  rw [Finset.sum_eq_single (Function.update σ (Sum.inr 0) 0)]
-  · rw [ite_eq_left fun i hi => (Function.update_of_ne hi _ _).symm, zeroExt_mulVec_apply]
-    have hc : (∀ u, Function.update σ (Sum.inr 0) 0 (Sum.inr u) = 0) ↔ σ (Sum.inr 1) = 0 := by
-      constructor
-      · intro h
-        simpa [Function.update_of_ne (show (Sum.inr 1 : X'.circ.Q ⊕ Fin 2) ≠ Sum.inr 0 by simp)]
-          using h 1
-      · intro h u
-        fin_cases u
-        · simp
-        · simpa [Function.update_of_ne (show (Sum.inr 1 : X'.circ.Q ⊕ Fin 2) ≠ Sum.inr 0 by simp)]
-            using h
-    have hq : (fun q => Function.update σ (Sum.inr 0) 0 (Sum.inl q)) = fun q => σ (Sum.inl q) :=
-      funext fun q => Function.update_of_ne Sum.inl_ne_inr _ _
-    simp only [hc, hq, Function.update_self, Qubit.hadamard, Matrix.smul_apply, of_apply,
-      ZMod.val_zero, mul_zero, pow_zero, smul_eq_mul, mul_one]
-  · intro τ _ hτ
-    split_ifs with h
-    · have h0 : τ (Sum.inr 0) ≠ 0 := fun h0 => hτ (by
-        funext i
-        by_cases hi : i = Sum.inr 0
-        · subst hi
-          simp [h0]
-        · rw [Function.update_of_ne hi]
-          exact (h i hi).symm)
-      rw [zeroExt_mulVec_apply, ite_eq_right fun h' => absurd (h' 0) h0, mul_zero]
-    · rw [zero_mul]
-  · simp
+  rw [hadamard_inr_mulVec_zeroExt]
+  simp [Fin.forall_fin_two]
 
 /-- **The junction branch vector**: at the outcomes `t` of `Z` on `a'` and `s` of `X` on `m`,
 the junction applied to `ψ ⊗ |00⟩` has, at `τ ⊕ μ` with `τ(a') = t` and `μ(a) = 0`, the

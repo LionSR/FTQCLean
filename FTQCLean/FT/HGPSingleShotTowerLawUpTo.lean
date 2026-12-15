@@ -41,8 +41,6 @@ agree tower by tower give laws of the composite within `∑ t, ψ t p` in total 
 
 ## Main statements
 
-* `ComposableFT.tvDist_mixture_le_of_agree`: two mixtures whose weights and components agree
-  outside a bad event are within half the bad weights in total variation.
 * `FTQCLean.Tower.PairTower.AgreeUpTo.of_fail`, `FTQCLean.Tower.PairTower.AgreeUpTo.refl`: two
   families agree up to the bound of an event outside which they agree; a family agrees with
   itself.
@@ -63,41 +61,6 @@ Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and 
 open Finset Matrix CSSTower SingleShotBlocks.Phys CSSInput ConstantOverheadJointNoise
   SingleShotCirc FTQCLean.Tower CircuitMemory SmallSetFlip
 open scoped ComplexOrder
-
-namespace ComposableFT
-
-/-- **Two mixtures that agree outside a bad event** are within half the total weight of the bad
-event in total variation: the weights `a ω`, `a' ω` are nonnegative, the components `μ ω`,
-`ν ω` are probability laws, and outside the bad event the weights and the components agree. -/
-theorem tvDist_mixture_le_of_agree {Ω α : Type*} [Fintype Ω] [Fintype α] {a a' : Ω → ℝ}
-    (ha : ∀ ω, 0 ≤ a ω) (ha' : ∀ ω, 0 ≤ a' ω) {μ ν : Ω → α → ℝ} (hμ : ∀ ω, IsProbDist (μ ω))
-    (hν : ∀ ω, IsProbDist (ν ω)) (bad : Ω → Prop) [DecidablePred bad]
-    (hgood : ∀ ω, ¬ bad ω → a ω = a' ω ∧ μ ω = ν ω) :
-    tvDist (fun x => ∑ ω, a ω * μ ω x) (fun x => ∑ ω, a' ω * ν ω x) ≤
-      (∑ ω with bad ω, a ω + ∑ ω with bad ω, a' ω) / 2 := by
-  have hdiff : ∀ x, ∑ ω, a ω * μ ω x - ∑ ω, a' ω * ν ω x =
-      ∑ ω with bad ω, (a ω * μ ω x - a' ω * ν ω x) := by
-    intro x
-    rw [← sum_sub_distrib, sum_filter]
-    refine sum_congr rfl fun ω _ => ?_
-    by_cases h : bad ω
-    · simp only [h, ↓reduceIte]
-    · simp only [h, ↓reduceIte, (hgood ω h).1, (hgood ω h).2, sub_self]
-  rw [tvDist_eq_half_mul]
-  calc (1 / 2) * ∑ x, |∑ ω, a ω * μ ω x - ∑ ω, a' ω * ν ω x|
-      ≤ (1 / 2) * ∑ x, ∑ ω with bad ω, (a ω * μ ω x + a' ω * ν ω x) := by
-        gcongr with x
-        rw [hdiff x]
-        refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun ω _ => ?_)
-        have h1 := mul_nonneg (ha ω) ((hμ ω).nonneg x)
-        have h2 := mul_nonneg (ha' ω) ((hν ω).nonneg x)
-        exact abs_le.2 ⟨by linarith, by linarith⟩
-    _ = (∑ ω with bad ω, a ω + ∑ ω with bad ω, a' ω) / 2 := by
-        rw [sum_comm, ← sum_add_distrib]
-        simp only [sum_add_distrib, ← mul_sum, (hμ _).sum_eq_one, (hν _).sum_eq_one, mul_one]
-        ring
-
-end ComposableFT
 
 namespace FTQCLean.Tower.PairTower
 

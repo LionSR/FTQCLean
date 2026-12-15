@@ -79,6 +79,13 @@ def tCount : List (CTStep Bd K) → ℕ
   | .cliff _ :: C => tCount C
   | .t _ :: C => tCount C + 1
 
+omit [Fintype K] [DecidableEq K] in
+/-- A logical Clifford+T circuit has at most as many `T` gates as steps. -/
+theorem tCount_le_length (C : List (CTStep Bd K)) : tCount C ≤ C.length := by
+  induction C with
+  | nil => exact le_rfl
+  | cons s C ih => cases s <;> simp only [tCount, List.length_cons] <;> omega
+
 /-- **The data qubits in the compiled register** of `Bd + 2 * tCount C` blocks: the register of
 the circuit `C` with the two ancilla blocks of its first `T` gate appended last. -/
 def embQ : (C : List (CTStep Bd K)) → Fin Bd × K → Fin (Bd + 2 * tCount C) × K
