@@ -744,16 +744,17 @@ In words: let `F` be a single-shot CSS family of degree at most `D` with rate bo
 `η > 1`. Take the extraction slot of `S₀ = 2 (3 D - 1) + 2` steps with the `X` checks first. There
 are a stagger period `s ≥ 1` and a threshold `pT > 0` such that for every exponent `βt` of the
 number of towers and every exponent `eT ≥ Steane.pairBudgetExp` of the tower budget there are
-constants `C`, `C'` and `K₀`, which do not depend on the target `ε`, such that for every `ε > 0`
-there is `W₀` such that for every number `W ≥ W₀` of logical qubits there are a code `hgp H_m H_m`
-of the family with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block and a number `B` of blocks with
+constants `C`, `C'`, `K₀`, `c₀` and `e₀`, which do not depend on the target `ε`, such that for
+every `ε > 0`, every scale `V` and every number `W` of logical qubits with `Scale c₀ e₀ ε V W`
+there are a code `hgp H_m H_m`
+of the family with `N ≤ K₀ (⌊log₂ V⌋ + 1) ^ 2` qubits per block and a number `B` of blocks with
 `W ≤ B k_m` and `B N ≤ η / R · W`, and for every sequence of `Nt` lists `gs k` of logical Hadamard,
 phase and controlled-NOT gates on the logical pivots of `hgp H_m H_m`, teleported through the
 encoded ancillas `(I ⊗ Ū_k)|Φ̄⟩` on blocks `tele k` (with `2 k_m + |gs k| ≤ 2 N`, so that the
 ancilla preparations fit a tower), each followed by a transversal CNOT `link k` between two distinct
 blocks or by none, and every family of `Ni` initial pairs, CSS states of codes `V0 j` on blocks
-`i₁ j`, `i₂ j`, with `Nt + Ni ≤ W ^ βt`, the protocol
-`F.cliffProtocol s hs S₀ βt eT W m B Nt Ni tele link hlink gs hgs i₁ i₂ V0` has data for its
+`i₁ j`, `i₂ j`, with `Nt + Ni ≤ V ^ βt`, the protocol
+`F.cliffProtocol s hs S₀ βt eT V m B Nt Ni tele link hlink gs hgs i₁ i₂ V0` has data for its
 physical circuit and satisfies:
 
 * the guarantees `CSSProtocol.Guarantee` of `constant_overhead_protocolIn` with spreads `2 D`
@@ -772,35 +773,34 @@ this statement. The scope restriction of `FTQCLean/FT/HGPSingleShotPhysGuarantee
 theorem constant_overhead_cliffProtocol_physIn (F : SingleShotCSSFamily κ ι D R) {η : ℝ}
     (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt eT : ℕ, Steane.pairBudgetExp ≤ eT →
-      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ c₀ e₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∀ V W : ℕ, Scale c₀ e₀ ε V W →
+      ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
-        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 V + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
-        ∀ Nt Ni : ℕ, Nt + Ni ≤ W ^ βt →
+        ∀ Nt Ni : ℕ, Nt + Ni ≤ V ^ βt →
         ∀ (tele : Fin Nt → TeleGate B) (link : Fin Nt → Option (Fin B × Fin B))
           (hlink : ∀ k e, link k = some e → e.1 ≠ e.2)
           (gs : Fin Nt → List (EncGate (cssLogPiv (hgpEngineCode (F.H m)))))
           (hgs : ∀ k, 2 * #(cssLogPiv (hgpEngineCode (F.H m))) + (gs k).length ≤
             2 * Fintype.card (Qb (κ m) (ι m)))
           (i₁ i₂ : Fin Ni → Fin B) (V0 : Fin Ni → LinearCode F2 (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))),
-          Nonempty (F.cliffProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B Nt Ni tele link hlink
+          Nonempty (F.cliffProtocol s hs (2 * (D + D + D - 1) + 2) βt eT V m B Nt Ni tele link hlink
             gs hgs i₁ i₂ V0).PhysData ∧
-          (F.cliffProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B Nt Ni tele link hlink gs hgs
+          (F.cliffProtocol s hs (2 * (D + D + D - 1) + 2) βt eT V m B Nt Ni tele link hlink gs hgs
             i₁ i₂ V0).Guarantee
-            (η / R * W) (C * (Nat.log 2 W + 1) ^ eT) (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT)
+            (η / R * W) (C * (Nat.log 2 V + 1) ^ eT) (C' * W * ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ eT)
             (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
-          ∀ p, p ≤ pT → (F.cliffProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B Nt Ni tele link
+          ∀ p, p ≤ pT → (F.cliffProtocol s hs (2 * (D + D + D - 1) + 2) βt eT V m B Nt Ni tele link
             hlink gs hgs i₁ i₂ V0).PhysBoundIn p ε := by
   have hD := F.one_le_deg
   obtain ⟨s, hs, h⟩ := F.constant_overhead_protocolIn hη
   obtain ⟨pT, hpT, h2⟩ := h (2 * (D + D + D - 1) + 2) (2 * D) (2 * (D + D + D - 1) + 2)
     (by omega) (by omega)
   refine ⟨s, hs, pT, hpT, fun βt eT heT => ?_⟩
-  obtain ⟨C, C', K₀, h3⟩ := h2 βt eT heT
-  refine ⟨C, C', K₀, fun ε hε => ?_⟩
-  obtain ⟨W₀, h3⟩ := h3 ε hε
-  refine ⟨W₀, fun W hW => ?_⟩
-  obtain ⟨m, B, h4, hN, h5, h6⟩ := h3 W hW
+  obtain ⟨C, C', K₀, c₀, e₀, h3⟩ := h2 βt eT heT
+  refine ⟨C, C', K₀, c₀, e₀, fun ε hε V W hVW => ?_⟩
+  obtain ⟨m, B, h4, hN, h5, h6⟩ := h3 ε hε V W hVW
   refine ⟨m, B, h4, hN, h5, fun Nt Ni hNi tele link hlink gs hgs i₁ i₂ V0 => ?_⟩
   have g := h6 Nt Ni hNi tele link hlink _ (fun k => cssCliffFrame_mem_hgpSympStab (gs k))
     (fun k => hgpSympCheck_cssCliffFrame (gs k)) (CSSProtocol.cliffPrep gs hgs V0) i₁ i₂

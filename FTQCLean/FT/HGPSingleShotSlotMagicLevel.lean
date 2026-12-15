@@ -31,8 +31,10 @@ of level.
 * `FTQCLean.Tower.slotFailBound_le_of_le_half`: for `x ≤ 1`, `0 ≤ r ≤ 1/2` and
   `0 ≤ q ≤ 1/2`, the failure bound `M x r ^ (2 ^ ℓ - 1) + q ^ (2 ^ ℓ) / 105` of a slot at the
   level `ℓ = towerLevel βt W`, times `W ^ βt`, is at most `(M + 1) / W`.
-* `FTQCLean.Tower.eventually_slotFailBound_le`: on blocks of `N ≤ K₀ (⌊log₂ W⌋ + 1)²` qubits,
-  `((m + 1) (m + m²) + 1) / W ≤ δ` eventually in `W`, with `m = 2 N + 15 ^ r`.
+* `FTQCLean.Tower.slotFailBound_le_of_scale`: on blocks of `N ≤ K₀ (⌊log₂ V⌋ + 1)²` qubits,
+  `((m + 1) (m + m²) + 1) / V ≤ ε / 4` at every scale `V` of a count `W` with
+  `SingleShotCSS.Scale c e ε V W` for `c`, `e` large, with `m = 2 N + 15 ^ r`,
+  `r = towerLevel βt V`.
 * `FTQCLean.Tower.slotSize_le_towerBudget`: the size bound
   `towerBaseSize m (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ towerGrowthLog + 2 · 15 ^ r + 3 + 4 N` with
   `m = 2 N + 15 ^ r` is at most the tower budget of every exponent `e ≥ slotBudgetExp`.
@@ -46,8 +48,6 @@ cubic base `(m + 1) ³` is at most `8 (N + 1) ³ X ^ 12` and the size is
 the factor `(N + 1) ³` separately, so it dominates the size bound uniformly in `N` from
 `e = slotBudgetExp`.
 -/
-
-open Filter
 
 namespace FTQCLean.Tower
 
@@ -111,23 +111,25 @@ theorem slotFailBound_le_of_le_half {βt W : ℕ} (hW : 1 ≤ W) {x r q : ℝ} (
     _ ≤ (M + 1) * (1 / W) := by gcongr
     _ = (M + 1) / W := by ring
 
-/-- **The slot level is eventually admissible** (Gottesman `arXiv:1310.2984v3`, Section 7,
-eqs. (34) and (39): polylogarithmic quantities are `o(W)`). For constants `K₀ βt` and `δ > 0`,
-eventually in `W`, every `N ≤ K₀ (⌊log₂ W⌋ + 1)²` has `((m + 1) (m + m²) + 1) / W ≤ δ` with
-`m = 2 N + 15 ^ r` and `r = towerLevel βt W`. -/
-theorem eventually_slotFailBound_le (K₀ βt : ℕ) {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᶠ W : ℕ in atTop, ∀ N ≤ K₀ * (Nat.log 2 W + 1) ^ 2,
-      ((((2 * N + 15 ^ towerLevel βt W) + 1) *
-          ((2 * N + 15 ^ towerLevel βt W) + (2 * N + 15 ^ towerLevel βt W) ^ 2) + 1 : ℕ) : ℝ) /
-        W ≤ δ := by
+/-- **The slot level is admissible at every scale** (Gottesman `arXiv:1310.2984v3`, Section 7,
+eqs. (34) and (39): polylogarithmic quantities are `o(W)`; eq. (choosei): the scale is large
+against `1 / ε`). For constants `K₀ βt`, every scale `V` of a count `W` with `Scale c e ε V W`,
+`c ≥ 20 (2 K₀ + (4 (βt + 1)) ^ 4 + 1) ^ 3` and `e ≥ 12`, every `N ≤ K₀ (⌊log₂ V⌋ + 1)²` has
+`((m + 1) (m + m²) + 1) / V ≤ ε / 4` with `m = 2 N + 15 ^ r` and `r = towerLevel βt V`. -/
+theorem slotFailBound_le_of_scale {K₀ βt c e V W : ℕ} {ε : ℝ} (h : SingleShotCSS.Scale c e ε V W)
+    (hc : 20 * (2 * K₀ + (4 * (βt + 1)) ^ 4 + 1) ^ 3 ≤ c) (he : 12 ≤ e) :
+    ∀ N ≤ K₀ * (Nat.log 2 V + 1) ^ 2,
+      ((((2 * N + 15 ^ towerLevel βt V) + 1) *
+          ((2 * N + 15 ^ towerLevel βt V) + (2 * N + 15 ^ towerLevel βt V) ^ 2) + 1 : ℕ) : ℝ) /
+        V ≤ ε / 4 := by
+  intro N hN
   set C₁ := 2 * K₀ + (4 * (βt + 1)) ^ 4 + 1 with hC₁
-  filter_upwards [SingleShotCSS.eventually_mul_log_pow_le (5 * C₁ ^ 3) 12 hδ,
-    eventually_ge_atTop 1] with W hW hW1 N hN
-  set L := Nat.log 2 W
-  have hs : 15 ^ towerLevel βt W ≤ (4 * (βt + 1)) ^ 4 * (L + 1) ^ 4 := by
-    calc 15 ^ towerLevel βt W ≤ (2 ^ towerLevel βt W) ^ 4 := fifteen_pow_le _
+  have hV1 : 1 ≤ V := (h.one_le (lt_of_lt_of_le (by positivity) hc)).trans h.le
+  set L := Nat.log 2 V
+  have hs : 15 ^ towerLevel βt V ≤ (4 * (βt + 1)) ^ 4 * (L + 1) ^ 4 := by
+    calc 15 ^ towerLevel βt V ≤ (2 ^ towerLevel βt V) ^ 4 := fifteen_pow_le _
       _ ≤ (4 * (βt + 1) * (L + 1)) ^ 4 :=
-        Nat.pow_le_pow_left ((two_pow_towerLevel_le βt W).trans (two_mul_clog_add_one_le βt W)) 4
+        Nat.pow_le_pow_left ((two_pow_towerLevel_le βt V).trans (two_mul_clog_add_one_le βt V)) 4
       _ = _ := mul_pow _ _ _
   have hL2 : (L + 1) ^ 2 ≤ (L + 1) ^ 4 := Nat.pow_le_pow_right (Nat.succ_pos _) (by norm_num)
   have hL1 : 1 ≤ (L + 1) ^ 4 := Nat.one_le_pow _ _ (Nat.succ_pos _)
@@ -136,7 +138,7 @@ theorem eventually_slotFailBound_le (K₀ βt : ℕ) {δ : ℝ} (hδ : 0 < δ) :
     rw [hC₁]
     ring
   have h2N : 2 * N ≤ 2 * K₀ * (L + 1) ^ 4 := by nlinarith
-  set m := 2 * N + 15 ^ towerLevel βt W with hm_def
+  set m := 2 * N + 15 ^ towerLevel βt V with hm_def
   have hm : m ≤ C₁ * (L + 1) ^ 4 := by
     rw [hC, hm_def]
     linarith
@@ -154,12 +156,15 @@ theorem eventually_slotFailBound_le (K₀ βt : ℕ) {δ : ℝ} (hδ : 0 < δ) :
     omega
   have hnat : (m + 1) * (m + m ^ 2) + 1 ≤ 5 * C₁ ^ 3 * (L + 1) ^ 12 :=
     (key _ hm hA).trans_eq (by ring)
-  have hW' : (0 : ℝ) < W := by exact_mod_cast hW1
-  rw [div_le_iff₀ hW']
+  have hscale := h.le_scale (C := ((5 * C₁ ^ 3 : ℕ) : ℝ)) (δ := 1 / 4) he (by norm_num) hc
+    (by push_cast; ring_nf; exact le_rfl)
+  have hV' : (0 : ℝ) < V := by exact_mod_cast hV1
+  rw [div_le_iff₀ hV']
   calc (((m + 1) * (m + m ^ 2) + 1 : ℕ) : ℝ) ≤ ((5 * C₁ ^ 3 * (L + 1) ^ 12 : ℕ) : ℝ) := by
         exact_mod_cast hnat
     _ = ((5 * C₁ ^ 3 : ℕ) : ℝ) * ((L : ℝ) + 1) ^ 12 := by push_cast; ring
-    _ ≤ δ * W := hW
+    _ ≤ 1 / 4 * (ε * V) := hscale
+    _ = ε / 4 * V := by ring
 
 /-- **The size of a slot fits the tower budget of exponent `e ≥ slotBudgetExp`**. With
 `m = 2 N + 15 ^ r`, `r = towerLevel βt W` and `X = 2 ((βt + 1) ⌈log₂ W⌉ + 1)`,

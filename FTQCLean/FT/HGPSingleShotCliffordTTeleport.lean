@@ -536,51 +536,53 @@ theorem tvDist_readFin_le_of_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : �
 /-- **The common part of the end theorems for Clifford+T circuits** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1, lines 139–154): the stagger period, the threshold, the constants
 (chosen before the target `ε`), the code member and the block count of
-`constant_overhead_cliffProtocol_physIn`, with at least `4` blocks, such that for every circuit `Ct`
+`constant_overhead_cliffProtocol_physIn` at every scale `V` of a count `W`, with at least `4`
+blocks (a consequence of `Scale.count`: the count `W` exceeds `3 K₀ (⌊log₂ V⌋ + 1) ^ 2`), such
+that for every circuit `Ct`
 within the budget the protocol `ctTeleProtocol` has physical data and the protocol `pairsProtocol`
 of the pairs `ttPairs Ct` with any circuits of at most one gate at the steps satisfies the space,
 time and location bounds and the tower bound of `Guarantee`. -/
 theorem exists_ctTeleProtocol_guarantee (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt eT : ℕ, pairBudgetExp ≤ eT →
-      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ c₀ e₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∀ V W : ℕ, Scale c₀ e₀ ε V W →
+      ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
-        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧ 4 ≤ B ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 V + 1) ^ 2 ∧ 4 ≤ B ∧
         ∀ (Np : ℕ) (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
           (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
-          16 * Ct.length + 2 + Np ≤ W ^ βt →
-          Nonempty (F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B hNp hB inp
+          16 * Ct.length + 2 + Np ≤ V ^ βt →
+          Nonempty (F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt eT V m B hNp hB inp
             Ct).PhysData ∧
           ∀ (g : Fin (2 * (ttPairs (by omega) Ct).length) →
               CliffordCircuit (cssLogPiv (hgpEngineCode (F.H m)))) (hg : ∀ k, (g k).length ≤ 1),
-            (F.pairsProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B hB inp
-              (ttPairs (by omega) Ct) g hg).Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ eT)
-              (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT) (2 * D) (2 * (D + D + D - 1) + 2) pT
+            (F.pairsProtocol s hs (2 * (D + D + D - 1) + 2) βt eT V m B hB inp
+              (ttPairs (by omega) Ct) g hg).Guarantee (η / R * W) (C * (Nat.log 2 V + 1) ^ eT)
+              (C' * W * ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ eT) (2 * D) (2 * (D + D + D - 1) + 2) pT
               ε := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_cliffProtocol_physIn hη
   refine ⟨s, hs, pT, hpT, fun βt eT heT => ?_⟩
-  obtain ⟨C, C', K₀, h2⟩ := h βt eT heT
-  obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
-    (eventually_mul_log_sq_le (3 * K₀) (δ := 1 / 2) (by norm_num))
-  refine ⟨C, C', K₀, fun ε hε => ?_⟩
-  obtain ⟨W₀, h2⟩ := h2 ε hε
-  refine ⟨max W₀ (max W₁ 2), fun W hW => ?_⟩
-  have hW0 : W₀ ≤ W := le_of_max_le_left hW
-  have hW1 : W₁ ≤ W := le_of_max_le_left (le_of_max_le_right hW)
-  have hW2 : 2 ≤ W := le_of_max_le_right (le_of_max_le_right hW)
-  obtain ⟨m, B, hk, hN, hBN, h3⟩ := h2 W hW0
+  obtain ⟨C, C', K₀, c₀, e₀, h2⟩ := h βt eT heT
+  refine ⟨C, C', K₀, c₀ + 3 * K₀ + 1, max e₀ 2, fun ε hε V W hVW => ?_⟩
+  obtain ⟨m, B, hk, hN, hBN, h3⟩ := h2 ε hε V W
+    (hVW.mono (by omega) (le_max_left _ _) le_rfl)
+  -- the count beats `3 K₀ (⌊log₂ V⌋ + 1) ^ 2`, so there are at least `4` blocks
   have hB4 : 4 ≤ B := by
     by_contra hB
     have hkN : (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ≤
         Fintype.card (Qb (κ m) (ι m)) := Nat.sub_le _ _
-    have h1 : W ≤ 3 * (K₀ * (Nat.log 2 W + 1) ^ 2) :=
+    have h1 : W ≤ 3 * (K₀ * (Nat.log 2 V + 1) ^ 2) :=
       hk.trans (Nat.mul_le_mul (by omega) (hkN.trans hN))
-    have h1' : (W : ℝ) ≤ ((3 * (K₀ * (Nat.log 2 W + 1) ^ 2) : ℕ) : ℝ) := by exact_mod_cast h1
-    have h4 := hW₁ W hW1
-    have hW2' : (2 : ℝ) ≤ W := by exact_mod_cast hW2
-    push_cast at h1' h4
-    linarith
+    have hx : (Nat.log 2 V + 1) ^ 2 ≤ (Nat.log 2 V + 1) ^ max e₀ 2 :=
+      Nat.pow_le_pow_right (Nat.succ_pos _) (le_max_right _ _)
+    have hx1 : 1 ≤ (Nat.log 2 V + 1) ^ max e₀ 2 := Nat.one_le_pow _ _ (Nat.succ_pos _)
+    have h2 : 3 * (K₀ * (Nat.log 2 V + 1) ^ 2) + 1 ≤
+        (c₀ + 3 * K₀ + 1) * (Nat.log 2 V + 1) ^ max e₀ 2 := by
+      have := Nat.mul_le_mul_left (3 * K₀) hx
+      nlinarith
+    have := hVW.count
+    omega
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩
   have hBd : 0 < 2 * Np := by omega
   have hb := (budget_ttPairs hBd Ct Np).1.trans hbud
@@ -604,11 +606,12 @@ Clifford+T circuits; the `π/8` gate teleported through `(I ⊗ T)|Φ⟩` and it
 line 573 and line 580).
 
 In words: there are a stagger period `s`, a threshold `pT > 0` and, for every exponent `βt`,
-constants, which do not depend on the target `ε`, and for every `ε > 0` and every large `W` a code
-member `m` and a block count `B ≥ 4` with at least `W` logical qubits, at most
-`η / R · W` physical qubits of data and `O(log² W)` qubits per block, such that for every `Np > 0`
+constants `C, C', K₀, c₀, e₀`, which do not depend on the target `ε`, and for every `ε > 0`, every
+scale `V` and every count `W` with `Scale c₀ e₀ ε V W` a code member `m` and a block count `B ≥ 4`
+with at least `W` logical qubits, at most `η / R · W` physical qubits of data and at most
+`K₀ (⌊log₂ V⌋ + 1) ^ 2` qubits per block, such that for every `Np > 0`
 with `2 Np + 2 ≤ B`, input pattern `inp` and Clifford+T circuit `Ct` on the `2 Np` data blocks with
-`16 · length Ct + 2 + Np ≤ W ^ βt` (no bound on the number of `T` gates), the protocol
+`16 · length Ct + 2 + Np ≤ V ^ βt` (no bound on the number of `T` gates), the protocol
 `Pr = ctTeleProtocol` of `Ct` is well scheduled, its preparations are free of syndrome, it has
 physical data, its final read-outs are at the last step on blocks occupied once, it satisfies the
 space, time and location bounds and the tower bound of `Pr.Guarantee`, and: at every rate `p ≤ pT`,
@@ -641,15 +644,16 @@ at every gate slot. -/
 theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFamily κ ι D R)
     {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ,
-      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ c₀ e₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∀ V W : ℕ, Scale c₀ e₀ ε V W →
+      ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
-        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧ 4 ≤ B ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 V + 1) ^ 2 ∧ 4 ≤ B ∧
         ∀ (Np : ℕ) (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
           (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
-          16 * Ct.length + 2 + Np ≤ W ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp hB
+          16 * Ct.length + 2 + Np ≤ V ^ βt →
+          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp V m B hNp hB
             inp Ct
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -657,8 +661,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
             x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB (ttPairs (by omega) Ct))
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (ttPairs (by omega) Ct).length) x.2 = 1) ∧
-          Pr.Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ pairBudgetExp)
-            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ pairBudgetExp) (2 * D) (2 * (D + D + D - 1) + 2)
+          Pr.Guarantee (η / R * W) (C * (Nat.log 2 V + 1) ^ pairBudgetExp)
+            (C' * W * ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ pairBudgetExp) (2 * D) (2 * (D + D + D - 1) + 2)
               pT ε ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset Pr.Loc → ℝ),
             IsLocalStochastic w (fun _ => p) →
@@ -685,20 +689,18 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_ctTeleProtocol_guarantee hη
   refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
-  obtain ⟨C, C', K₀, h2⟩ := h βt pairBudgetExp le_rfl
-  refine ⟨C, C', K₀, fun ε hε => ?_⟩
-  obtain ⟨W₀, h2⟩ := h2 ε hε
-  refine ⟨W₀, fun W hW => ?_⟩
-  obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W hW
+  obtain ⟨C, C', K₀, c₀, e₀, h2⟩ := h βt pairBudgetExp le_rfl
+  refine ⟨C, C', K₀, c₀, e₀, fun ε hε V W hVW => ?_⟩
+  obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 ε hε V W hVW
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩
   intro Pr
   have hBd : 0 < 2 * Np := by omega
   obtain ⟨hd, g⟩ := h3 Np hNp hB inp Ct hbud
   have gPr := g (outPairGate (ttPairs hBd Ct)) fun k =>
     ((isEncPairs_ttPairs hBd Ct).gate_outPairGate k).1
-  have hsyn := F.synFree_ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m B hNp hB
+  have hsyn := F.synFree_ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp V m B hNp hB
     inp Ct
-  have hsch := F.isWellScheduled_ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp W m
+  have hsch := F.isWellScheduled_ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt pairBudgetExp V m
     B hNp hB
     inp Ct
   refine ⟨hsch, hsyn, hd, CliffCompile.finData_occ hB _ _, gPr,
@@ -718,7 +720,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
         ((Pr.physSpec (CnotCompile.injective_init hB) d).cellFault ω.1.1 (ω.1.2.1.val r)) 0 l.val)
       fun _ _ l h => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf_cellFault_congr
         ω.1.1 ω.1.2.1.property l.val h
-  refine F.tvDist_readFin_le_of_ttFrames s hs _ βt pairBudgetExp W m B hNp hB inp Ct d ?_ fun hε1 =>
+  refine F.tvDist_readFin_le_of_ttFrames s hs _ βt pairBudgetExp V m B hNp hB inp Ct d ?_ fun hε1 =>
     ?_
   · exact (Pr.physSpec (CnotCompile.injective_init hB) d).isProbDist_physAdaptLawM _ _ _ _ _ _ _
       _ _ (fun f => Pr.isDensity_suppliedRho (hσ f)) (Pr.isLocalStochastic_protocolLoc hw)

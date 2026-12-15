@@ -165,11 +165,11 @@ theorem exists_protocol_of_cliffordCircuit (F : SingleShotCSSFamily κ ι D R) {
               (cliffLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Cl) ≤ ε := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_cliffProtocol_physIn hη
   refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
-  obtain ⟨C, C', K₀, h2⟩ := h βt pairBudgetExp le_rfl
+  obtain ⟨C, C', K₀, c₀, e₀, h2⟩ := h βt pairBudgetExp le_rfl
   obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
     (eventually_mul_log_sq_le (3 * K₀) (δ := 1 / 2) (by norm_num))
   refine ⟨C, C', K₀, fun ε hε => ?_⟩
-  obtain ⟨W₀, h2⟩ := h2 ε hε
+  obtain ⟨W₀, h2⟩ := SingleShotCSS.exists_threshold_of_scale h2 ε hε
   refine ⟨max W₀ (max W₁ 2), fun W hW => ?_⟩
   have hW0 : W₀ ≤ W := le_of_max_le_left hW
   have hW1 : W₁ ≤ W := le_of_max_le_left (le_of_max_le_right hW)

@@ -380,17 +380,18 @@ theorem sum_card_menuTowers_tSlotPT_le (alt : Fin Nt → PairPrep H)
 
 /-- **The resource bounds of the menu with slot towers of encoded `T` pairs** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1, lines 150–152, Section 7, eq. (39), and lines 511, 515, 597 and 655
-of the source). Let the level of `Pr` be `towerLevel βt W` and its tower budget
-`towerBudget (eT + 1) |Qb| βt W` with `eT ≥ pairBudgetExp`, let a protocol step hold one window of
+of the source). Let `V` be a scale and `W` a count of logical qubits
+(`SingleShotCSS.Scale`), the level of `Pr` `towerLevel βt V` and its tower budget
+`towerBudget (eT + 1) |Qb| βt V` with `eT ≥ pairBudgetExp`, let a protocol step hold one window of
 the budget (`towerLen ≤ period (s S₀ + 2)`), `S₀ > 0`, the blocks have
-`|Qb| ≤ K₀ (⌊log₂ W⌋ + 1)²` qubits, `W ≥ 1`, and `Pr` have at most
-`(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ (eT + 1)` counted locations, and let every tower `ZT q` fit
-the smaller budget `towerBudget eT |Qb| βt W` and have a schedule of depth at most it. Then every
+`|Qb| ≤ K₀ (⌊log₂ V⌋ + 1)²` qubits, `W ≥ 1`, and `Pr` have at most
+`(Ni + Nt + 1) C' W (⌊log₂ V⌋ + 1) ^ (eT + 1)` counted locations, and let every tower `ZT q` fit
+the smaller budget `towerBudget eT |Qb| βt V` and have a schedule of depth at most it. Then every
 tower of the menu with the slot towers `tSlotPT ZT tq`, a Steane tower of a pair ancilla or a
 tower `ZT q`, fits `towerBudget eT` (`card_menuTowers_tSlotPT_le`, `depth_menuPT_tSlotPT_le`), at
-most `budgetConst (eT + 1) K₀ βt (⌊log₂ W⌋ + 1) ^ (eT + 1)` (`SingleShotSpace.towerBudget_le`);
+most `budgetConst (eT + 1) K₀ βt (⌊log₂ V⌋ + 1) ^ (eT + 1)` (`SingleShotSpace.towerBudget_le`);
 the locations of the menu noise number at most
-`(Ni + Nt + 1) (C' + 2 c) W (⌊log₂ W⌋ + 1) ^ (eT + 1)` with `c = budgetConst (eT + 1) K₀ βt`: the
+`(Ni + Nt + 1) (C' + 2 c) W (⌊log₂ V⌋ + 1) ^ (eT + 1)` with `c = budgetConst (eT + 1) K₀ βt`: the
 counted cells are among the locations of `Pr`, and there are `2 Nt + Ni` towers; and the clock of
 the menu has the width, serves the layout, has the deaths, the ends of the towers and the located
 data qubits of `MenuGuarantee`. The two candidate towers of a slot run in parallel in the same
@@ -402,29 +403,29 @@ windows of distinct steps are disjoint (`SingleShotSpace.pairwise_stepWindow`,
 (`card_magicPT_le_towerBudget`, `depth_magicPT_le_towerBudget`). -/
 theorem menuGuarantee_tSlotPT (alt : Fin Nt → PairPrep H)
     (ZT : cssLogPiv (hgpEngineCode H) → PairTower Unit (Qb κ ι))
-    (tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))) {βt eT W K₀ : ℕ}
-    (hlev : Pr.level = towerLevel βt W)
-    (hlen : Pr.towerLen = towerBudget (eT + 1) (Fintype.card (Qb κ ι)) βt W)
+    (tq : Fin (Nt + Ni) → Option (cssLogPiv (hgpEngineCode H))) {βt eT V W K₀ : ℕ}
+    (hlev : Pr.level = towerLevel βt V)
+    (hlen : Pr.towerLen = towerBudget (eT + 1) (Fintype.card (Qb κ ι)) βt V)
     (heT : pairBudgetExp ≤ eT)
     (hLP : Pr.towerLen ≤ Pr.period * (Pr.s * Pr.S₀ + 2)) (hS₀ : 0 < Pr.S₀)
-    (hN : Fintype.card (Qb κ ι) ≤ K₀ * (Nat.log 2 W + 1) ^ 2) (hW : 1 ≤ W)
+    (hN : Fintype.card (Qb κ ι) ≤ K₀ * (Nat.log 2 V + 1) ^ 2) (hW : 1 ≤ W)
     (hZT : ∀ q, Fintype.card (ZT q).out.circ.Q + Fintype.card (ZT q).out.circ.Loc ≤
-      towerBudget eT (Fintype.card (Qb κ ι)) βt W)
-    (hZTd : ∀ q, (ZT q).sched.depth ≤ towerBudget eT (Fintype.card (Qb κ ι)) βt W)
+      towerBudget eT (Fintype.card (Qb κ ι)) βt V)
+    (hZTd : ∀ q, (ZT q).sched.depth ≤ towerBudget eT (Fintype.card (Qb κ ι)) βt V)
     {C₁ : ℕ} (hC₁ : budgetConst (eT + 1) K₀ βt ≤ C₁) {C' C₁' : ℝ}
     (hloc : (Fintype.card Pr.Loc : ℝ) ≤
-      (Ni + Nt + 1) * (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ (eT + 1)))
+      (Ni + Nt + 1) * (C' * W * ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ (eT + 1)))
     (hC₁' : C' + 2 * (budgetConst (eT + 1) K₀ βt : ℝ) ≤ C₁') :
-    Pr.MenuGuarantee alt (Pr.tSlotPT ZT tq) (C₁ * (Nat.log 2 W + 1) ^ (eT + 1))
-      (C₁' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ (eT + 1)) := by
-  set X := (Nat.log 2 W + 1) ^ (eT + 1)
+    Pr.MenuGuarantee alt (Pr.tSlotPT ZT tq) (C₁ * (Nat.log 2 V + 1) ^ (eT + 1))
+      (C₁' * W * ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ (eT + 1)) := by
+  set X := (Nat.log 2 V + 1) ^ (eT + 1)
   set c₀ := budgetConst (eT + 1) K₀ βt
   have h6 : 6 ≤ eT := by have := Steane.towerGrowthLog_add_six_le_pairBudgetExp; omega
   have hLc : Pr.towerLen ≤ c₀ * X := by
     rw [hlen]
     exact towerBudget_le (by omega) hN
-  have h2 : towerBudget eT (Fintype.card (Qb κ ι)) βt W ≤ Pr.towerLen :=
-    hlen ▸ towerBudget_mono (Nat.le_succ eT) _ βt W
+  have h2 : towerBudget eT (Fintype.card (Qb κ ι)) βt V ≤ Pr.towerLen :=
+    hlen ▸ towerBudget_mono (Nat.le_succ eT) _ βt V
   have htw : ∀ t, Fintype.card (Pr.menuTowers alt (Pr.tSlotPT ZT tq) t).Q +
       Fintype.card (Pr.menuTowers alt (Pr.tSlotPT ZT tq) t).Loc ≤ Pr.towerLen :=
     fun t => (Pr.card_menuTowers_tSlotPT_le alt ZT tq hlev heT hZT t).trans (by omega)
@@ -466,17 +467,17 @@ theorem menuGuarantee_tSlotPT (alt : Fin Nt → PairPrep H)
     refine Nat.add_le_add hcells ((Finset.sum_le_sum fun t _ => (Nat.le_add_left _ _).trans
       (htw0 t)).trans_eq ?_)
     rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-  have hX : (0 : ℝ) ≤ ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ (eT + 1) := by positivity
+  have hX : (0 : ℝ) ≤ ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ (eT + 1) := by positivity
   have hWr : (1 : ℝ) ≤ W := by exact_mod_cast hW
-  have hXc : ((X : ℕ) : ℝ) = ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ (eT + 1) := by
+  have hXc : ((X : ℕ) : ℝ) = ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ (eT + 1) := by
     simp only [X, Nat.cast_pow]
   have hc0 : (0 : ℝ) ≤ c₀ := Nat.cast_nonneg _
   have hsumR : (Fintype.card (Pr.MenuLoc alt (Pr.tSlotPT ZT tq)) : ℝ) ≤
-      Fintype.card Pr.Loc + (Nt + Ni + Nt) * (c₀ * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ (eT + 1)) := by
+      Fintype.card Pr.Loc + (Nt + Ni + Nt) * (c₀ * ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ (eT + 1)) := by
     rw [← hXc]
     exact_mod_cast hsum
   refine hsumR.trans ?_
-  set Y : ℝ := ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ (eT + 1)
+  set Y : ℝ := ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ (eT + 1)
   have hn : (0 : ℝ) ≤ Ni + Nt + 1 := by positivity
   have hcY : 0 ≤ (c₀ : ℝ) * Y := mul_nonneg hc0 hX
   have h2' : ((Nt + Ni + Nt : ℕ) : ℝ) * (c₀ * Y) ≤ (Ni + Nt + 1) * (2 * c₀ * W * Y) := by
@@ -584,11 +585,12 @@ teleported through `(I ⊗ S^b)|Φ⟩`, `b` chosen from the earlier outcome, §6
 573 and line 580).
 
 In words: there are a stagger period `s`, a threshold `pT > 0` and, for every exponent `βt` and
-every exponent `eT ≥ pairBudgetExp` of the tower budget, constants, which do not depend on the
-target `ε`, and for every `ε > 0` and every large `W` a code member `m` and a block count `B ≥ 4`
-with at least `W` logical qubits, at most `η / R · W` physical qubits of data and `O(log² W)` qubits
-per block, such that for every `Np > 0` with `2 Np + 2 ≤ B`, input pattern `inp` and Clifford+T
-circuit `Ct` on the `2 Np` data blocks with `16 · length Ct + 2 + Np ≤ W ^ βt` (no bound on the
+every exponent `eT ≥ pairBudgetExp` of the tower budget, constants `C, C', K₀, c₀, e₀`, which do
+not depend on the target `ε`, and for every `ε > 0`, every scale `V` and every count `W` with
+`Scale c₀ e₀ ε V W` a code member `m` and a block count `B ≥ 4` with at least `W` logical qubits,
+at most `η / R · W` physical qubits of data and at most `K₀ (⌊log₂ V⌋ + 1) ^ 2` qubits per block,
+such that for every `Np > 0` with `2 Np + 2 ≤ B`, input pattern `inp` and Clifford+T
+circuit `Ct` on the `2 Np` data blocks with `16 · length Ct + 2 + Np ≤ V ^ βt` (no bound on the
 number of `T` gates), the protocol `Pr = ctTeleProtocol` of `Ct` is well scheduled, its preparations
 and the alternate preparations `alt = ttAlt` of its gate slots are free of syndrome, it has physical
 data, its final read-outs are at the last step on blocks occupied once, it and the protocol
@@ -621,15 +623,16 @@ proved in the corollary `exists_protocol_of_cliffordTCircuit_of_magicTower`. -/
 theorem exists_protocol_of_cliffordTCircuit_of_towerMenu (F : SingleShotCSSFamily κ ι D R)
     {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt eT : ℕ, pairBudgetExp ≤ eT →
-      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ c₀ e₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∀ V W : ℕ, Scale c₀ e₀ ε V W →
+      ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
-        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧ 4 ≤ B ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 V + 1) ^ 2 ∧ 4 ≤ B ∧
         ∀ (Np : ℕ) (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
           (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
           (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
-          16 * Ct.length + 2 + Np ≤ W ^ βt →
-          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B hNp hB inp Ct
+          16 * Ct.length + 2 + Np ≤ V ^ βt →
+          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt eT V m B hNp hB inp Ct
           let alt := F.ttAlt m (by omega) Ct
           IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂ ∧
           (∀ c, (Pr.prep c).SynFree) ∧ (∀ k, (alt k).SynFree) ∧ Nonempty Pr.PhysData ∧
@@ -637,13 +640,13 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu (F : SingleShotCSSFamil
             x.1 = Fin.last _ ∧ schedOcc (CliffCompile.tele hB (ttPairs (by omega) Ct))
               (CnotCompile.initL hB) (CnotCompile.initR hB)
               (2 * (ttPairs (by omega) Ct).length) x.2 = 1) ∧
-          Pr.Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ eT)
-            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
+          Pr.Guarantee (η / R * W) (C * (Nat.log 2 V + 1) ^ eT)
+            (C' * W * ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ eT) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
           (∀ c : ℕ → Bool,
-            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B hNp hB inp Ct
+            (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt eT V m B hNp hB inp Ct
               c).Guarantee
-              (η / R * W) (C * (Nat.log 2 W + 1) ^ eT)
-              (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ eT) (2 * D) (2 * (D + D + D - 1) + 2) pT
+              (η / R * W) (C * (Nat.log 2 V + 1) ^ eT)
+              (C' * W * ((Nat.log 2 V + 1 : ℕ) : ℝ) ^ eT) (2 * D) (2 * (D + D + D - 1) + 2) pT
               ε) ∧
           ∀ ZT : cssLogPiv (hgpEngineCode (F.H m)) → PairTower Unit (Qb (κ m) (ι m)),
             (∀ q (o : Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m)) {x : ℝ}, 0 ≤ x → x ≤ Steane.pairThreshold →
@@ -676,19 +679,17 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu (F : SingleShotCSSFamil
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_ctTeleProtocol_guarantee hη
   refine ⟨s, hs, pT, hpT, fun βt eT heT => ?_⟩
-  obtain ⟨C, C', K₀, h2⟩ := h βt eT heT
-  refine ⟨C, C', K₀, fun ε hε => ?_⟩
-  obtain ⟨W₀, h2⟩ := h2 ε hε
-  refine ⟨W₀, fun W hW => ?_⟩
-  obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W hW
+  obtain ⟨C, C', K₀, c₀, e₀, h2⟩ := h βt eT heT
+  refine ⟨C, C', K₀, c₀, e₀, fun ε hε V W hVW => ?_⟩
+  obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 ε hε V W hVW
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩
   intro Pr alt
   have hBd : 0 < 2 * Np := by omega
   obtain ⟨hd, g⟩ := h3 Np hNp hB inp Ct hbud
   have gPr := g (outPairGate (ttPairs hBd Ct)) fun k =>
     ((isEncPairs_ttPairs hBd Ct).gate_outPairGate k).1
-  have hsyn := F.synFree_ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B hNp hB inp Ct
-  have hsch := F.isWellScheduled_ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt eT W m B hNp hB
+  have hsyn := F.synFree_ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt eT V m B hNp hB inp Ct
+  have hsch := F.isWellScheduled_ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt eT V m B hNp hB
     inp Ct
   have halt : ∀ k, (alt k).SynFree := fun k => PairPrep.synFree_ofGates _ _
   refine ⟨hsch, hsyn, halt, hd, CliffCompile.finData_occ hB _ _, gPr, fun c => g _ _,
@@ -698,7 +699,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu (F : SingleShotCSSFamil
       Pr.menuRho alt (ttMagic hBd Ct Np) (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np)
         (fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k) =
       Pr.suppliedRho (ttSupplied hBd Ct Np) (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np) :=
-    fun f => F.menuRho_ttAlt_eq_suppliedRho s hs (2 * (D + D + D - 1) + 2) βt eT W m B hNp hB inp
+    fun f => F.menuRho_ttAlt_eq_suppliedRho s hs (2 * (D + D + D - 1) + 2) βt eT V m B hNp hB inp
       Ct (ttRule hBd Ct (ttHist f))
   have hσ := fun f => isDensity_ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np
   -- The tower of gate slot `k` is chosen from the frames of the steps before `k`.
@@ -742,7 +743,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu (F : SingleShotCSSFamil
       (fun f f' j => by rw [menuPick_apply, menuPick_apply, Fin.append_right, Fin.append_right])
       fun _ _ l h => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf_cellFault_congr
         ω.1.1 ω.1.2.1.property l.val h
-  refine F.tvDist_readFin_le_of_ttFrames s hs _ βt eT W m B hNp hB inp Ct d ?_ fun hε1 => ?_
+  refine F.tvDist_readFin_le_of_ttFrames s hs _ βt eT V m B hNp hB inp Ct d ?_ fun hε1 => ?_
   · exact (Pr.physSpec (CnotCompile.injective_init hB) d).isProbDist_physAdaptLawM _ _ _ _ _ _ _
       _ _ (fun f c => (hρ f).symm ▸ Pr.isDensity_suppliedRho (hσ f) c) hw hκ0 hκ1 hnorm
   have hb := (Pr.tvDist_physAdaptLawM_suppliedRho_le F.one_le_deg (F.card_cn_le m)
@@ -789,7 +790,8 @@ gate teleported through `(I ⊗ T)|Φ⟩` and its correction through `(I ⊗ S^b
 
 In words: with the parameters and the protocol `Pr` of
 `exists_protocol_of_cliffordTCircuit_of_towerMenu` at the exponent `pairBudgetExp + 1` of the tower
-budget, the threshold now at most `pairThreshold`
+budget, at the scale `V = W` and for every large `W` (`SingleShotCSS.exists_threshold_of_scale`),
+the threshold now at most `pairThreshold`
 and the constants `C`, `C'` enlarged, the magic pair at every gate slot of a `T` pair on the
 qubit `q` is produced by the tower `magicPT` of the encoded pair `(I ⊗ T_q)|Φ⟩` at the level
 `towerLevel βt W` of the protocol (`CSSProtocol.tSlotPT` with `CSSProtocol.magicTowers`), and no
@@ -886,10 +888,10 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower (F : SingleShotCSSFami
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_protocol_of_cliffordTCircuit_of_towerMenu hη
   refine ⟨s, hs, min pT Steane.pairThreshold, lt_min hpT Steane.pairThreshold_pos,
     fun βt => ?_⟩
-  obtain ⟨C, C', K₀, h2⟩ := h βt (pairBudgetExp + 1) (Nat.le_succ _)
+  obtain ⟨C, C', K₀, c₀, e₀, h2⟩ := h βt (pairBudgetExp + 1) (Nat.le_succ _)
   refine ⟨C + budgetConst (pairBudgetExp + 1) K₀ βt,
     C' + 2 * (budgetConst (pairBudgetExp + 1) K₀ βt : ℝ), K₀, fun ε hε => ?_⟩
-  obtain ⟨W₀, h2⟩ := h2 ε hε
+  obtain ⟨W₀, h2⟩ := SingleShotCSS.exists_threshold_of_scale h2 ε hε
   refine ⟨max W₀ 1, fun W hW => ?_⟩
   have hW1 : 1 ≤ W := le_of_max_le_right hW
   obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W (le_of_max_le_left hW)

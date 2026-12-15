@@ -40,6 +40,8 @@ the towers of the menu). For the last two theorems the choice of `W`,
   `k`.
 * `SingleShotCSS.exists_card_of_blocks`: the passage from `W` to `k` for statements over a
   register of pairs, shared by the last two.
+* `SingleShotCSS.exists_threshold_of_scale_prefix`: an end theorem in the scale form
+  (`SingleShotCSS.Scale`) at the scale `V = W`, for the second theorem.
 
 **Scope restriction (register of at least `k` logical qubits; supplied magic states, Clifford+T
 circuits):** the logical circuit acts on the logical pivot qubits of the data blocks of a register
@@ -104,6 +106,25 @@ theorem exists_card_of_blocks {η R : ℝ} (hη : 1 < η) (hR : 0 < R) {n n' N :
   exact ⟨W, m, B, (B - 2) / 2, by omega, by omega, hkW,
     hreg.trans (Nat.mul_le_mul_left _ (hn m)), hBN,
     htr s hs pT βt ε C C' k W m B (by omega) hkW hW2 hlog hsp h3 _ _ _⟩
+
+/-- **The scale form of an end theorem at the scale `V = W`** (Gottesman `arXiv:1310.2984v3`,
+Section 7, lines 597–602): a statement `P s hs pT βt C C' K₀ ε V W` that holds, after the
+stagger period `s`, the threshold `pT` and the constants `C, C', K₀, c₀, e₀`, for every `ε > 0`
+and every scale `V` of a count `W` (`Scale c₀ e₀ ε V W`), holds at `V = W` for every
+`W ≥ W₀(ε)` (`exists_threshold_of_scale`). -/
+theorem exists_threshold_of_scale_prefix
+    {P : (s : ℕ) → 0 < s → ℝ → ℕ → ℕ → ℝ → ℕ → ℝ → ℕ → ℕ → Prop}
+    (h : ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ c₀ e₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∀ V W : ℕ, Scale c₀ e₀ ε V W →
+        P s hs pT βt C C' K₀ ε V W) :
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ,
+      ∃ (C : ℕ) (C' : ℝ) (K₀ : ℕ), ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀,
+        P s hs pT βt C C' K₀ ε W W := by
+  obtain ⟨s, hs, pT, hpT, h⟩ := h
+  refine ⟨s, hs, pT, hpT, fun βt => ?_⟩
+  obtain ⟨C, C', K₀, c₀, e₀, h⟩ := h βt
+  have h' := exists_threshold_of_scale h
+  exact ⟨C, C', K₀, h'⟩
 
 namespace CSSProtocol
 
@@ -321,7 +342,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
     (n := fun m => (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical)
     (N := fun m => Fintype.card (Qb (κ m) (ι m))) (fun m => Nat.sub_le _ _)
     (fun m => (F.card_cssLogPiv_eq m).ge)
-    (F.exists_protocol_of_cliffordTCircuit_of_pairSupply (η := (1 + η) / 2) (by linarith)) ?_
+    (exists_threshold_of_scale_prefix
+      (F.exists_protocol_of_cliffordTCircuit_of_pairSupply (η := (1 + η) / 2) (by linarith))) ?_
   intro s hs pT βt ε C C' k W m B hW0 hkW hW2 hlog hsp h3 Np hNp hB inp Ct hbud
   obtain ⟨hsch, hsyn, hd, hocc, g, hlaw⟩ :=
     h3 Np hNp hB inp Ct (hbud.trans (Nat.pow_le_pow_left hkW _))

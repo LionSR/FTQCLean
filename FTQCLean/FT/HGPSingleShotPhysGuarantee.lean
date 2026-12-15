@@ -72,8 +72,8 @@ The remaining data are fixed:
   `PhysBound`.
 * `SingleShotCSS.CSSProtocol.physBound_of_physBoundIn`: `PhysBoundIn` gives `PhysBound`.
 * `SingleShotCSSFamily.constant_overhead_protocol_phys`: the constant-overhead family satisfies
-  `PhysGuarantee`, with `N ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` qubits per block, so that the number of
-  blocks `B ≥ W / N` tends to infinity.
+  `PhysGuarantee` for every scale `V` of a number `W` of logical qubits
+  (`SingleShotCSS.Scale`), with `N ≤ K₀ (⌊log₂ V⌋ + 1) ^ 2` qubits per block.
 * `SingleShotCSS.logPair_logRead`, `SingleShotCSS.logPair_logMe`: the pairing of the two
   read-outs is the dot product of the `X` and `Z` parts of points of zero syndrome, and the
   logical actions of a gate in the two bases preserve it.
@@ -106,7 +106,7 @@ statements here differ as follows.
   as live blocks with noise and an extraction every round.
 * Classical computation (decoding, frame updates) takes no time step and no location.
 * The initial preparations of the data qubits carry no counted location.
-* The bound `Nt + Ni ≤ W ^ βt` on the number of towers leaves room for a gate and an initial pair
+* The bound `Nt + Ni ≤ V ^ βt` on the number of towers leaves room for a gate and an initial pair
   only when `βt ≥ 1`; at `βt = 0` it forces `Nt + Ni ≤ 1`, so a protocol with a gate has no
   initial pair.
 
