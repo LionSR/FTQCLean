@@ -19,7 +19,7 @@ states. This file states the round as a logical program and runs it by gadgets.
     frame-corrected output is the target on `out` times a state of the other qubits;
   * (reject) if it rejects while every input is a multiple of its target, the output vanishes.
   The two instances are `SrcProg15` (`|T⟩`, Protocol 13.2) and `SrcProg7` (`|Y⟩`).
-* `RoundMap.ofLogical`: the run of such a program by gadgets on the register of patches
+* `LogicalRound.toRoundMap`: the run of such a program by gadgets on the register of patches
   (`Realization.ofGadgets`, `Run.A`), the inputs placed on their patches and every other patch
   in its encoded `|0̄⟩` (or the spare states), the Pauli frame applied to the output patch, the
   other patches read out completely. It is a `RoundMap` with weight `|prog| β`.

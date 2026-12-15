@@ -24,8 +24,8 @@ assembles the factories and the library.
   `δ = (|prog₁₅| + |prog₇|) · uniformBound c Δ p d`: a node fails when a candidate has a failed
   round or three bad inputs out of at most thirty, or every candidate has a failed round or a
   bad input.
-* `srcSources`, `srcLibrary`: the Hadamard from a one-patch Hadamard gadget (the remaining
-  hypothesis), the resets to `|T⟩` and `|Y⟩` from the factories of level `r`.
+* `SrcFactory.sources`, `SrcFactory.library`: the Hadamard from a one-patch Hadamard gadget
+  (the remaining hypothesis), the resets to `|T⟩` and `|Y⟩` from the factories of level `r`.
 
 The distance is `d = K + 2` (growth starts from the distance-2 patch).
 
