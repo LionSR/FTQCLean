@@ -48,9 +48,12 @@ inside one time step the order does not matter. The run of one time step as a co
 steps of its operations defined without an order, and the run of the engine as the composition of
 the runs of its time steps, are in `FTQCLean/FT/Tower/PhysClockLayers.lean`
 (`SingleShotBlocks.Phys.Spec.layerRun`, `SingleShotBlocks.Phys.Spec.run_circJ_eq_layers`); they
-act on the states of the two pictures of the run, not as Kraus operators of the engine on its
-qubits. There is no single circuit of the whole protocol, towers and engine together, and time
-does not enter the laws: the clock orders the program, and the laws are those of `Spec.circJ`.
+act on the states of the two pictures of the run. The Kraus operator of a branch of the engine
+folded onto the clock as the product of the Kraus operators of its time steps is in
+`FTQCLean/FT/Tower/PhysClockKrausLayers.lean`
+(`SingleShotBlocks.Phys.Spec.krausOf_fold_eq_prod_engineLayer`). There is no single circuit of
+the whole protocol, towers and engine together: the clock orders the program, and the laws are
+those of `Spec.circJ`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, line 95 (the basic model: gates

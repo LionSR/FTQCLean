@@ -58,6 +58,11 @@ towers are in `FTQCLean/FT/Tower/SlotBranches.lean`, and the instance of the end
   error, not per time step; every tower runs, the ones not chosen on a branch included. The
   initial preparations of the block register stay in the folded engine; they are inert
   (`Spec.eq_l0_of_mem_supp_progJ`).
+* The joint operator is not one product over the time steps of the clock. Its engine factor is
+  the product, in time order, of the Kraus operators of the time steps of the clock, and for
+  Steane towers its tower factor is the final errors of the towers times the product, in time
+  order, of their placed time steps (`SingleShotBlocks.Phys.Spec.jointOp_eq_prod_engineLayer`,
+  `SingleShotBlocks.Phys.Spec.jointOp_ofCirc_eq_prod`); the two products are not interleaved.
 
 ## Main statements
 

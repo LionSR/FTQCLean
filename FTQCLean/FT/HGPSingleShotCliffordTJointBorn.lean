@@ -42,7 +42,12 @@ for each branch `b` of the engine with the fixed-point filter of the selection, 
 probability of the operators of that branch, so there is no single adaptive circuit; it is a
 mixture over the fault data of the adversary, with the frame shift a classical function of the
 joint record; tower faults enter through the flips of the records and the final errors; every
-tower runs. Documented in `docs/paper-gaps/gottesman_unencoding.tex`.
+tower runs. The joint operator is not one product over the time steps of the clock: its engine
+factor and, for Steane towers, its tower factor are products over time steps, not interleaved
+(`SingleShotBlocks.Phys.Spec.jointOp_eq_prod_engineLayer`,
+`SingleShotBlocks.Phys.Spec.jointOp_ofCirc_eq_prod`), and the slot measurement is one operator at
+the end of its tower (`FTQCLean.Tower.op_slotBranches_ofCirc_eq_prod_layerOp`). Documented in
+`docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Section 2, lines 95–125, and

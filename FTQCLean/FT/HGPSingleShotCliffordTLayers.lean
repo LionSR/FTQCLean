@@ -40,15 +40,18 @@ ingredients as products over the time steps of `menuLayout`.
 What this gives: every ingredient through which the law depends on a circuit, the faulted
 outputs of the Steane towers and the Born probabilities of the records of the engine, is a
 product, or a composition, over the time steps of `menuLayout` of operators defined without an
-order. What it does not give: the time steps of the engine act on the two-bit states of the two
-pictures of its run, which determine the Born law (`CSSInput.recDistI_eq`), not as Kraus operators
-on its qubits; the measurement of the slots of the towers of `T` qubits is not a time step; the
-faults are fixed Pauli faults, entering through the flips and the final error. The law is the
-Born rule of joint branch operators on the qubits of the clock, with the engine folded onto them,
-the measurement of the slots a projector on the slot qubits
-(`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`), but with one family of operators
-per branch of the engine and no order of time steps: the products over time steps here are not
-assembled into those operators.
+order. What it does not give: the time steps of the engine here act on the two-bit states of the
+two pictures of its run, which determine the Born law (`CSSInput.recDistI_eq`); the measurement
+of the slots of the towers of `T` qubits is not a time step; the faults are fixed Pauli faults,
+entering through the flips and the final error. The law is the Born rule of joint branch
+operators on the qubits of the clock, with the engine folded onto them, the measurement of the
+slots a projector on the slot qubits
+(`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`), with one family of operators per
+branch of the engine. The engine factor of those operators is the product, in time order, of the
+Kraus operators of the time steps of the clock, and for Steane towers the tower factor is the
+final errors times the product, in time order, of the placed time steps of the towers
+(`FTQCLean/FT/HGPSingleShotTowerLawTimeSteps.lean`); the two products are not interleaved into
+one product over the time steps.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, l.95 (every location takes one

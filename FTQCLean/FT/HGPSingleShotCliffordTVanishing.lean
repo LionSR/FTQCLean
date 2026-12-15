@@ -135,15 +135,24 @@ timeline with the engine used in place on every branch.
   (`SingleShotBlocks.Phys.Spec.cell_trichotomy`,
   `SingleShotBlocks.Phys.Spec.existsUnique_progJ_of_partnerCell`,
   `SingleShotBlocks.Phys.Spec.not_mem_supp_of_idleCell`). What remains: there is no single
-  circuit of the whole protocol, towers and engine together, and time does not enter the law, a
-  formula in which the clock orders the engine and the schedules order the towers; the operator of
-  a time step is the commuting product of its locations, defined without an order, and the
-  faulted outputs of the Steane towers and the Born law of the engine are products of these over
-  the time steps (`FTQCLean.Tower.Frag.Sched.layerOp`,
-  `SingleShotCSS.CSSProtocol.towerOut_menuPT_eq_layerOp`, `SingleShotBlocks.Phys.Spec.layerRun`,
-  `SingleShotCSS.CSSProtocol.recDistI_physSpec_eq_layers`), but the time steps of the engine act
-  on the two picture runs of its record, not as Kraus operators on its qubits, and the
-  measurements of the slots are outside them. The law itself is the Born rule, from `|0…0⟩` on
+  circuit of the whole protocol, towers and engine together, and the law is not one product over
+  the time steps of the clock; the operator of a time step is the commuting product of its
+  locations, defined without an order, and the faulted outputs of the Steane towers and the Born
+  law of the engine are products of these over the time steps
+  (`FTQCLean.Tower.Frag.Sched.layerOp`, `SingleShotCSS.CSSProtocol.towerOut_menuPT_eq_layerOp`,
+  `SingleShotBlocks.Phys.Spec.layerRun`,
+  `SingleShotCSS.CSSProtocol.recDistI_physSpec_eq_layers`). In the joint branch operators below,
+  the engine factor is the product, in time order, of the Kraus operators of the time steps of
+  the clock, each the commuting product of the Kraus operators of the folded operations at that
+  time step (`SingleShotBlocks.Phys.Spec.jointOp_eq_prod_engineLayer`); the branch operator of a
+  Steane tower is its final Pauli error times the product, in time order, of its time steps
+  (`FTQCLean.Tower.OutCirc.Branches.op_ofCirc_eq_prod_layerOp`), so that for Steane towers the
+  tower factor is the placed final errors times one product over time steps on the clock
+  (`SingleShotBlocks.Phys.Spec.jointOp_ofCirc_eq_prod`); the measurement of the slots enters as
+  one operator at the end of its tower
+  (`FTQCLean.Tower.op_slotBranches_ofCirc_eq_prod_layerOp`). The engine product and the tower
+  product are not interleaved into one product over the time steps of the clock, and the final
+  errors of the towers sit between them. The law itself is the Born rule, from `|0…0⟩` on
   the qubits of the clock (the block register, the syndrome ancillas and the qubits of all the
   towers, the register of `SingleShotCSS.CSSProtocol.inPlaceTimeline_serves`), of joint branch
   operators: the engine folded onto the clock, the pair qubits on the output qubits of the towers

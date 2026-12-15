@@ -1034,9 +1034,16 @@ operator of the tower and gives its faulted output state
 of the steps of its operations (\leanid{SingleShotBlocks.Phys.Spec.layerRun}), whose composition
 over the time steps is the run of the engine and gives the Born law of its records
 (\leanid{SingleShotBlocks.Phys.Spec.run_circJ_eq_layers},
-\leanid{SingleShotCSS.CSSProtocol.recDistI_physSpec_eq_layers}). The time steps of the engine act
-on the states of the two pictures of its run, not as Kraus operators on its qubits, and the
-measurements of the slots of a slot tower are outside them. The law itself is the Born rule, from
+\leanid{SingleShotCSS.CSSProtocol.recDistI_physSpec_eq_layers}). These time steps of the engine act
+on the states of the two pictures of its run. As operators, the joint branch operators below have
+an engine factor that is the product, in time order, of the Kraus operators of the time steps of
+the clock, each the commuting product of the Kraus operators of the folded operations at that
+time step (\leanid{SingleShotBlocks.Phys.Spec.jointOp_eq_prod_engineLayer}), and, for Steane
+towers, a tower factor that is the placed final errors of the towers times the product, in time
+order, of their placed time steps (\leanid{SingleShotBlocks.Phys.Spec.jointOp_ofCirc_eq_prod});
+the measurement of the slots is one operator at the end of its tower
+(\leanid{FTQCLean.Tower.op_slotBranches_ofCirc_eq_prod_layerOp}). The two products are not
+interleaved into one product over the time steps of the clock. The law itself is the Born rule, from
 $|0\cdots0\rangle$ on the qubits of the clock (the block register, the syndrome ancillas and
 the qubits of all the towers), of joint branch operators: the engine, folded onto the clock with
 the pair names on the output qubits of the towers of a branch and every other name on the qubit
@@ -1963,8 +1970,9 @@ fixed Pauli faults on the qubits of their own locations, and the clock of the en
 be a schedule of its program, the engine sorted by clock time having the record and Born law of
 the sequential engine, and the operator of a time step is the commuting product of its locations,
 the faulted outputs of the Steane towers and the Born law of the engine being products of these
-over the time steps (paragraph on schedules as data), but the time steps of the engine act on
-the two picture runs of its record, not as Kraus operators on its qubits, no statement combines the
+over the time steps (paragraph on schedules as data), and in the joint branch operators the
+engine factor and, for Steane towers, the tower factor are products over time steps, but the two
+products are not interleaved, no statement combines the
 schedules of the
 towers and the clock of the engine into one layered circuit of the whole protocol with its output
 law, the interleaving of the towers with the engine remains data, the initial preparations of the
