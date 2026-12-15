@@ -87,6 +87,146 @@ theorem sIdx_injective : Function.Injective sIdx := by
   · omega
   · rw [show a = c by omega]
 
+/-! ### The sites of a walk -/
+
+section Walk
+
+variable {Q : Type} {R : ℕ}
+
+/-- The positions of the lane used by a walk of `k` steps are `0, …, min k R - 1`, in order. -/
+theorem map_val_walkLanes (R k : ℕ) : (walkLanes R k).map Fin.val = List.range (min k R) := by
+  induction R with
+  | zero => simp [walkLanes]
+  | succ R ih =>
+    have h : (walkLanes (R + 1) k).map Fin.val = (walkLanes R k).map Fin.val ++
+        if R < k then [R] else [] := by
+      simp only [walkLanes, List.finRange_succ_last, List.filter_append, List.filter_map,
+        List.map_append, List.map_map]
+      split_ifs <;> simp_all [Function.comp_def]
+    rw [h, ih]
+    split_ifs with hR
+    · rw [show min k (R + 1) = R + 1 by omega, show min k R = R by omega, List.range_succ]
+    · rw [show min k (R + 1) = min k R by omega, List.append_nil]
+
+/-- A walk of `k` steps uses `min k R` positions of its lane. -/
+theorem length_walkLanes (R k : ℕ) : (walkLanes R k).length = min k R := by
+  rw [← List.length_map (f := Fin.val), map_val_walkLanes, List.length_range]
+
+/-- The position `m` of the lane used by a walk is the ancilla `m`. -/
+theorem val_getElem_walkLanes {k m : ℕ} (hm : m < (walkLanes R k).length) :
+    ((walkLanes R k)[m]).val = m := by
+  have h := congrArg (fun l => l[m]?) (map_val_walkLanes R k)
+  simp only [List.getElem?_map, List.getElem?_eq_getElem hm, List.getElem?_range
+    (show m < min k R by rwa [← length_walkLanes]), Option.map_some, Option.some.injEq] at h
+  exact h
+
+/-- The site of the ancilla `i` of a lane of direction `d`. -/
+theorem lsite_some (col : Q → ℕ) (q : Q) (d : Bool) (i : Fin R) :
+    lsite col (q, some (d, i)) = (if d then col q + i.val else col q - i.val, true) := by
+  cases d <;> rfl
+
+/-- Neighbours on two lines are a symmetric relation. -/
+theorem LadderAdj.symm {u v : ℕ × Bool} (h : LadderAdj u v) : LadderAdj v u := by
+  unfold LadderAdj Geometry.LineAdj at *
+  rcases h with ⟨h1, h2⟩ | ⟨h1, h2, h3⟩
+  · exact Or.inl ⟨h1.symm, h2.symm⟩
+  · exact Or.inr ⟨h2, h1, h3.symm⟩
+
+/-- The qubit `m + 1` of the path of a walk is the ancilla `m` of its lane. -/
+theorem getElem_walkPath_succ {d : Bool} {k : ℕ} {b : Q} {p : List (LQ Q R)}
+    (hp : walkPath R d k b = p) {m : ℕ} (hm : m + 1 < p.length) :
+    ∃ i : Fin R, i.val = m ∧ p[m + 1] = (b, some (d, i)) := by
+  subst hp
+  have hm' : m < (walkLanes R k).length := by simpa [walkPath] using hm
+  exact ⟨_, val_getElem_walkLanes hm', by simp [walkPath]⟩
+
+/-- The path of a walk of `k` steps has `min k R + 1` qubits. -/
+theorem length_walkPath (d : Bool) (k : ℕ) (b : Q) :
+    (walkPath R d k b).length = min k R + 1 := by
+  simp [walkPath, length_walkLanes]
+
+/-- **Consecutive qubits of the path of a walk are neighbours on two lines.** -/
+theorem ladderAdj_of_mem_zip_walkPath (col : Q → ℕ) {a b : Q} {e : LQ Q R × LQ Q R}
+    (he : e ∈ (walkPath R (decide (col b < col a)) (walkDist col a b + 1) b).zip
+      (walkPath R (decide (col b < col a)) (walkDist col a b + 1) b).tail) :
+    LadderAdj (lsite col e.1) (lsite col e.2) := by
+  have hlen := length_walkPath (R := R) (decide (col b < col a)) (walkDist col a b + 1) b
+  generalize hp : walkPath R (decide (col b < col a)) (walkDist col a b + 1) b = p at he hlen
+  obtain ⟨m, hm, rfl⟩ := List.mem_iff_getElem.1 he
+  have hm' : m + 1 < p.length := by
+    simp only [List.length_zip, List.length_tail] at hm
+    omega
+  simp only [List.getElem_zip, List.getElem_tail]
+  obtain ⟨i, hi, hpi⟩ := getElem_walkPath_succ hp hm'
+  rw [hpi, lsite_some]
+  have hd : (col b < col a → col b + walkDist col a b = col a) ∧
+      (¬ col b < col a → walkDist col a b + col a = col b) := by
+    unfold walkDist
+    constructor <;> intro h <;> simp only [h, ↓reduceIte] <;> omega
+  cases m with
+  | zero =>
+    have h0 : p[0] = (b, none) := by subst hp; rfl
+    rw [h0]
+    left
+    refine ⟨?_, by simp [lsite]⟩
+    split_ifs <;> simp [lsite, hi]
+  | succ m =>
+    obtain ⟨i', hi', hpi'⟩ := getElem_walkPath_succ hp (m := m) (by omega)
+    rw [hpi', lsite_some]
+    right
+    unfold Geometry.LineAdj
+    by_cases hab : col b < col a <;> simp only [hab, decide_true, decide_false,
+      ↓reduceIte, Bool.false_eq_true, true_and] <;> omega
+
+/-- **The last qubit of the path of a walk sits above `a`** when the lane is long enough. -/
+theorem lsite_getLast_walkPath (col : Q → ℕ) {a b : Q} (h : walkDist col a b + 1 ≤ R) :
+    lsite col ((walkPath R (decide (col b < col a)) (walkDist col a b + 1) b).getLast?.getD
+      (b, none)) = (col a, true) := by
+  have hlen := length_walkPath (R := R) (decide (col b < col a)) (walkDist col a b + 1) b
+  generalize hp : walkPath R (decide (col b < col a)) (walkDist col a b + 1) b = p at hlen
+  have hd : (col b < col a → col b + walkDist col a b = col a) ∧
+      (¬ col b < col a → walkDist col a b + col a = col b) := by
+    unfold walkDist
+    constructor <;> intro h <;> simp only [h, ↓reduceIte] <;> omega
+  rw [List.getLast?_eq_getElem?]
+  obtain ⟨i, hi, hpi⟩ := getElem_walkPath_succ hp (m := walkDist col a b) (by omega)
+  rw [show p.length - 1 = walkDist col a b + 1 by omega, List.getElem?_eq_getElem (by omega),
+    Option.getD_some, hpi, lsite_some]
+  by_cases hab : col b < col a <;> simp only [hab, decide_true, decide_false, ↓reduceIte,
+    Bool.false_eq_true, Prod.mk.injEq, and_true] <;> omega
+
+/-- **The `CNOT`s of a walk act on neighbours on two lines** when the lane is long enough. -/
+theorem ladderAdj_of_mem_walkKs (col : Q → ℕ) {a b : Q} (h : walkDist col a b + 1 ≤ R)
+    {x x' : LQ Q R} (hx : QK.cx x x' ∈ walkKs col R a b) :
+    LadderAdj (lsite col x) (lsite col x') := by
+  have hz := fun e (he : e ∈ (walkPath R (decide (col b < col a)) (walkDist col a b + 1) b).zip
+      (walkPath R (decide (col b < col a)) (walkDist col a b + 1) b).tail) =>
+    ladderAdj_of_mem_zip_walkPath col he
+  have hl := lsite_getLast_walkPath col h
+  unfold walkKs at hx
+  generalize walkPath R (decide (col b < col a)) (walkDist col a b + 1) b = p at hx hz hl
+  have hsw : ∀ e ∈ p.zip p.tail, QK.cx x x' ∈ swapKs e.1 e.2 →
+      LadderAdj (lsite col x) (lsite col x') := by
+    rintro ⟨e₁, e₂⟩ he hxe
+    have := hz _ he
+    simp only [swapKs, List.mem_cons, QK.cx.injEq, List.not_mem_nil, or_false] at hxe
+    rcases hxe with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact this
+    · exact this.symm
+    · exact this
+  simp only [List.mem_append, List.mem_map, List.mem_flatMap, List.mem_reverse,
+    List.mem_singleton] at hx
+  rcases hx with ((⟨y, -, hy⟩ | ⟨e, he, hxe⟩) | hc) | ⟨e, he, hxe⟩
+  · cases hy
+  · exact hsw e he hxe
+  · rw [QK.cx.injEq] at hc
+    obtain ⟨rfl, rfl⟩ := hc
+    rw [hl]
+    exact Or.inl ⟨rfl, by simp [lsite]⟩
+  · exact hsw e he hxe
+
+end Walk
+
 namespace QSpec
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type}
@@ -97,7 +237,6 @@ def Live (A : QSpec Q n Out) (τ : Fin (n + 2) → ℕ) (q : Q) (t : ℕ) : Prop
   ∃ i j, i ≤ j ∧ q ∈ A.blk i ∧ q ∈ A.blk j ∧ τ i ≤ t ∧ t ≤ τ j ∧
     ∀ k, i < k → k ≤ j → q ∈ A.blk k → ¬ (A.kind k).IsReset
 
--- SKEL unit=g15.lcp_geom size=M route=cases on the location; walk: consecutive path sites
 /-- **The `CNOT`s of the conversion act on neighbours of two lines** when every lane is long
 enough for the walk it carries: the `SWAP`s join a data qubit to the first ancilla of its lane
 (same column) and consecutive ancillas (neighbouring columns of the top line); the `CNOT` of a
@@ -106,14 +245,70 @@ theorem ladderAdj_lconv (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ)
     (hR : ∀ j a b, A.kind j = .cx a b → walkDist col a b + 1 ≤ R) (y : Fin (A.ln col R + 2))
     (x x' : LQ Q R) (hy : (A.lconv col R).kind y = .cx x x') :
     LadderAdj (lsite col x) (lsite col x') := by
-  sorry
+  obtain ⟨⟨i, s⟩, rfl⟩ := (A.lEq col R).surjective y
+  have hm := A.lconv_kind_mem col R ⟨i, s⟩
+  rw [hy] at hm
+  cases i using Fin.cases with
+  | zero =>
+    obtain ⟨q, l, he⟩ := exists_of_mem_lanePrefix hm
+    cases he
+  | succ j =>
+    change QK.cx x x' ∈ lblock col R (A.kind j) at hm
+    cases hk : A.kind j with
+    | cx a b =>
+      rw [hk] at hm
+      exact ladderAdj_of_mem_walkKs col (hR j a b hk) hm
+    | _ =>
+      rw [hk] at hm
+      simp [lblock, QK.lift] at hm
 
--- SKEL unit=g15.lcp_geom size=M route=waits sit between prev and their location, not after a reset
 /-- **Wait locations do not extend the use of a qubit**: a qubit in use at a step of the filled
 circuit is in use at that step of the circuit. -/
 theorem live_of_live_wfill {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (h : A.IsSched τ) {q : Q}
     {t : ℕ} (hl : (A.wfill τ).Live (A.wtime τ) q t) : A.Live τ q t := by
-  sorry
+  have _ := h
+  obtain ⟨y₁, y₂, hle, h₁, h₂, ht₁, ht₂, hnr⟩ := hl
+  obtain ⟨⟨j₁, t₁⟩, rfl⟩ := (A.wEq τ).surjective y₁
+  obtain ⟨⟨j₂, t₂⟩, rfl⟩ := (A.wEq τ).surjective y₂
+  rw [wtime_wEq] at ht₁ ht₂
+  have hj : j₁ ≤ j₂ := by
+    rcases hle.lt_or_eq with hlt | he
+    · rcases (A.wEq_lt_iff τ).1 hlt with hlt | ⟨he, -⟩
+      · exact hlt.le
+      · exact he.le
+    · exact (congrArg Sigma.fst ((A.wEq τ).injective he)).le
+  have hlater : ∀ k, j₁ < k → k ≤ j₂ → q ∈ A.blk k → ¬ (A.kind k).IsReset := by
+    intro k hk hk₂ hq hr
+    have hle' : A.wEq τ ⟨k, A.wlast τ k⟩ ≤ A.wEq τ ⟨j₂, t₂⟩ := by
+      rcases hk₂.lt_or_eq with hk₂ | rfl
+      · exact ((A.wEq_lt_iff τ).2 (Or.inl hk₂)).le
+      · have := A.wlen_of_isReset τ hr
+        unfold wlen at this
+        rw [A.eq_wlast_of_not_lt τ (t := t₂) (by omega)]
+    refine hnr _ ((A.wEq_lt_iff τ).2 (Or.inl hk)) hle' ?_ ?_
+    · rw [blk, wfill_kind_last]
+      exact hq
+    · rw [wfill_kind_last]
+      exact hr
+  have hq₂ : q ∈ A.blk j₂ := A.blk_wfill_subset τ j₂ t₂ h₂
+  have hτ₂ := A.wstep_le τ j₂ t₂
+  by_cases hw : t₁.val < (A.wcells τ j₁).length
+  · obtain ⟨c, hc⟩ : ∃ c, (A.wcells τ j₁)[t₁.val] = c := ⟨_, rfl⟩
+    have hcm := A.mem_wcells.1 (hc ▸ List.getElem_mem hw)
+    rw [blk, A.wfill_kind_wait τ j₁ t₁ hw, hc, QK.supp_idle, mem_singleton] at h₁
+    rw [A.wstep_wait hw, hc] at ht₁
+    subst h₁
+    obtain ⟨hnr₁, i, hi, -, hgi⟩ := A.exists_prev_of_gap_pos (by omega : 0 < A.gap τ j₁ c.1)
+    obtain ⟨hij, hqi, hmax⟩ := A.prev_eq_some_iff.1 hi
+    refine ⟨i, j₂, (hij.trans_le hj).le, hqi, hq₂, by omega, by omega, fun k hk hk₂ hqk => ?_⟩
+    rcases lt_trichotomy k j₁ with hk₁ | rfl | hk₁
+    · exact absurd (hmax k hk₁ hqk) (not_le.2 hk)
+    · exact hnr₁
+    · exact hlater k hk₁ hk₂ hqk
+  · obtain rfl := A.eq_wlast_of_not_lt τ hw
+    rw [blk, wfill_kind_last] at h₁
+    rw [wstep_last] at ht₁
+    exact ⟨j₁, j₂, hj, h₁, hq₂, ht₁, by omega, hlater⟩
 
 end QSpec
 
