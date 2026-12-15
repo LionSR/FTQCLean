@@ -109,6 +109,25 @@ open SingleShotBlocks SingleShotBlocks.Phys HGPSSF CircuitMemory FTQCLean FTQCLe
 variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
   {H : Matrix κ ι F2}
 
+/-- **The menu tower of an idle slot does not depend on the branch.** -/
+theorem menuPick_natAdd_eq {Nt Ni : ℕ} (u u' : Fin Nt → Bool) (j : Fin Ni) :
+    menuPick Ni u (Fin.natAdd Nt j) = menuPick Ni u' (Fin.natAdd Nt j) := by
+  rw [menuPick_apply, menuPick_apply, Fin.append_right, Fin.append_right]
+
+open CliffordWord in
+/-- **The menu tower of a gate slot is chosen causally**: on the correction bits `ttRule` of a
+history of frames, the menu tower of gate slot `k` depends only on the frames of the steps before
+`k` (`ttUse_ttRule_congr`). -/
+theorem causalSteps_menuPick_ttUse {Bd Ni : ℕ} (hBd : 0 < Bd)
+    (Ct : List (CTStep Bd (cssLogPiv (hgpEngineCode H)))) :
+    CausalSteps fun (f : Fin (2 * (ttPairs hBd Ct).length) → LogX H × LogZ H) k =>
+      menuPick Ni (fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k) (Fin.castAdd Ni k) :=
+  fun f f' k hff => by
+    beta_reduce
+    rw [menuPick_apply, menuPick_apply, Fin.append_left, Fin.append_left,
+      ttUse_ttRule_congr hBd Ct (hist := ttHist f) (hist' := ttHist f') k fun k' hk' =>
+        congrArg _ (hff k' hk')]
+
 namespace CSSProtocol
 
 variable {B Nt Ni : ℕ} (Pr : CSSProtocol H B Nt Ni) (alt : Fin Nt → PairPrep H)
@@ -385,15 +404,6 @@ theorem isProbDist_towerLawM_and_eq_physAdaptLawM (F : SingleShotCSSFamily κ ι
     fun f => F.menuRho_ttAlt_eq_suppliedRho s hs S₀ βt eT W m B hNp hB inp Ct
       (ttRule hBd Ct (ttHist f))
   have hσ := fun f => isDensity_ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np
-  -- The tower of gate slot `k` is chosen from the frames of the steps before `k`.
-  have hpc : CausalSteps fun (f : Fin (2 * (ttPairs hBd Ct).length) →
-      LogX (F.H m) × LogZ (F.H m)) k =>
-      menuPick Np (fun k => ttUse (ttRule hBd Ct (ttHist f)) Ct k) (Fin.castAdd Np k) :=
-    fun f f' k hff => by
-      beta_reduce
-      rw [menuPick_apply, menuPick_apply, Fin.append_left, Fin.append_left,
-        ttUse_ttRule_congr hBd Ct (hist := ttHist f) (hist' := ttHist f') k fun k' hk' =>
-          congrArg _ (hff k' hk')]
   refine ⟨heq ▸ (Pr.physSpec (CnotCompile.injective_init hB) d).isProbDist_physAdaptLawM _ _ _
     _ _ _ _ _ _ (fun f c => (hρ f).symm ▸ Pr.isDensity_suppliedRho (hσ f) c) hw
     (fun Ψ s x => hκ0 Ψ _ x) hκ1' fun ω => ?_, _, fun Ψ s x => hκ0 Ψ _ x, hκ1', heq⟩
@@ -406,8 +416,8 @@ theorem isProbDist_towerLawM_and_eq_physAdaptLawM (F : SingleShotCSSFamily κ ι
     (fun f f' j => suppliedRho_ttPairState_natAdd hBd Ct Pr _ _ j)
     (fun f f' k hk => congrArg ((Pr.physSpec (CnotCompile.injective_init hB) d).towerRes
       (Pr.menuPT alt Zt) ω.1.1 ω.1.2.2 ω.2)
-      (hpc f f' k hk))
-    (fun f f' j => by rw [menuPick_apply, menuPick_apply, Fin.append_right, Fin.append_right])
+      (causalSteps_menuPick_ttUse (Ni := Np) hBd Ct f f' k hk))
+    (fun f f' j => menuPick_natAdd_eq _ _ j)
     fun _ _ l h => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf_cellFault_congr
       ω.1.1 ω.1.2.1.property l.val h
 
