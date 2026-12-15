@@ -49,11 +49,18 @@ sets meeting the towers of the supplied pairs, those towers leave no error
   a density matrix.
 * `SingleShotBlocks.Phys.Spec.isProbDist_physAdaptLawIn`: on density matrices the intermediate
   law with adaptive final bases is a probability law.
+* `SingleShotCSS.TowerSupply`: the supply condition on a set of towers of a family, and
+  `SingleShotCSS.TowerSupply.of_quiet`, its fault-free case.
 * `SingleShotCSS.CSSProtocol.MagicSupply.of_quiet`: fault-free delivery satisfies the supply
   hypothesis.
-* `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawG_suppliedRho_le`: the same with adaptively chosen
-  branches (final bases, frame maps and supplied states), for a rule fixing the branch chosen on
-  every record and a normalized law.
+* `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawM_supplied_le`: under the tower bound, the
+  physical circuit fed by a menu of preparations, with supplied states at some towers and
+  adaptively chosen branches and towers (`Phys.Spec.physAdaptLawM`), is within `ε` of the signed
+  logical law of the pair states of the chosen branch.
+* `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawG_suppliedRho_le`: the case of the preparations
+  of the protocol, with the towers fixed, under the supply hypothesis `MagicSupply`, with
+  adaptively chosen branches (final bases, frame maps and supplied states), for a rule fixing
+  the branch chosen on every record and a normalized law.
 * `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawIn_suppliedRho_le`: under the tower bound and the
   supply hypothesis, the physical circuit on the delivered states, with final bases chosen by a
   causal rule, is within `ε` of the signed logical law of the delivered states read in the chosen
@@ -259,7 +266,7 @@ open Relation SingleShot in
 some towers and adaptively chosen branches, is close to the signed logical law** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1 and §§5–7, and §6, l.441–449, with the correction chosen from
 earlier outcomes). The hypotheses on the protocol and the tower bound are those of
-`tvDist_physAdaptLawG_suppliedRho_le`. The noise is on the locations of the towers of a menu of
+`tvDist_physAdaptLawIn_suppliedRho_le`. The noise is on the locations of the towers of a menu of
 `N ≤ 2 (Nt + Ni)` preparations `Y t` without syndrome; tower `t` is assigned to the pair slot
 `slot t`, at most two towers to each slot. Branch `b` has final bases `basb b`, frame maps `Γb b`
 preserving the stabilizer with gate actions `M b` of the read-out, reads the pair of slot `c`
@@ -417,7 +424,9 @@ within `ε` in total variation of the law whose probability of the read-outs `o`
 pushforward of the coefficients of the tensor product of the delivered states of the branch
 `χ o` along its carried frames `Phys.Spec.pairFrameOut` and its shifted logical run
 `Phys.Spec.pairLogicalOut`, each final read-out reduced to the component of the final basis of its
-block in that branch; that law is a probability law. -/
+block in that branch; that law is a probability law. This is `tvDist_physAdaptLawM_supplied_le`
+with the preparations of the protocol as the menu, the identity pick in every branch, and the
+towers of the pairs of `Mg` as the supplied towers. -/
 theorem tvDist_physAdaptLawG_suppliedRho_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H j) ≤ D)
     (hrn : ∀ i, #(rn H i) ≤ D) {p ε : ℝ} (h : Pr.TowerBound (2 * D) Pr.S₀ p ε) (hε : ε < 1)
     (hs : IsWellScheduled Pr.tele Pr.link Pr.init₁ Pr.init₂) (hNt : 0 < Nt)

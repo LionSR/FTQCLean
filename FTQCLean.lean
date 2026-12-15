@@ -946,6 +946,7 @@ import FTQCLean.FT.HGPSingleShotAdaptiveCard
 import FTQCLean.FT.HGPSingleShotAdaptiveCompile
 import FTQCLean.FT.HGPSingleShotAdaptivePair
 import FTQCLean.FT.HGPSingleShotAdaptiveRead
+import FTQCLean.FT.HGPSingleShotAdaptiveTower
 import FTQCLean.FT.HGPSingleShotAsymptotic
 import FTQCLean.FT.HGPSingleShotCSSCircuit
 import FTQCLean.FT.HGPSingleShotCSSCircuitGates
@@ -966,6 +967,7 @@ import FTQCLean.FT.HGPSingleShotCliffordTCompile
 import FTQCLean.FT.HGPSingleShotCliffordTTeleport
 import FTQCLean.FT.HGPSingleShotCompile
 import FTQCLean.FT.HGPSingleShotCount
+import FTQCLean.FT.HGPSingleShotExactCard
 import FTQCLean.FT.HGPSingleShotFamily
 import FTQCLean.FT.HGPSingleShotGallagerProtocol
 import FTQCLean.FT.HGPSingleShotGates
@@ -1007,6 +1009,7 @@ import FTQCLean.FT.HGPSingleShotTeleportStep
 import FTQCLean.FT.HGPSingleShotThreshold
 import FTQCLean.FT.HGPSingleShotTowerLaw
 import FTQCLean.FT.HGPSingleShotTowerLawIn
+import FTQCLean.FT.HGPSingleShotTowerMenu
 import FTQCLean.FT.HGPSurgery
 import FTQCLean.FT.HGPSurgeryDressed
 import FTQCLean.FT.HGPSurgeryMerged
@@ -1133,6 +1136,7 @@ import FTQCLean.FT.Schema.CliffordTGadget
 import FTQCLean.FT.Schema.CliffordTSpare
 import FTQCLean.FT.Schema.CliffordTTeleport
 import FTQCLean.FT.Schema.CliffordWordCompile
+import FTQCLean.FT.Schema.CliffordWordEmbed
 import FTQCLean.FT.Schema.CliffordWordInput
 import FTQCLean.FT.Schema.CliffordWordLaw
 import FTQCLean.FT.Schema.Law

@@ -74,14 +74,21 @@ def menuPick (Ni : ℕ) (u : Fin Nt → Bool) : Fin (Nt + Ni) ↪ Fin (Nt + Ni +
       simp only [Fin.append_left, Fin.append_right] at hab <;> (try split_ifs at hab) <;>
       simp_all [Fin.ext_iff] <;> omega
 
+/-- The menu tower chosen for a slot, as a function of the slot. -/
+theorem menuPick_apply (u : Fin Nt → Bool) (c : Fin (Nt + Ni)) :
+    menuPick Ni u c = Fin.append
+      (fun k => if u k then Fin.natAdd (Nt + Ni) k else Fin.castAdd Nt (Fin.castAdd Ni k))
+      (fun j => Fin.castAdd Nt (Fin.natAdd Nt j)) c :=
+  rfl
+
 /-- The tower chosen for a slot is assigned to that slot. -/
 theorem menuSlot_menuPick (u : Fin Nt → Bool) (c : Fin (Nt + Ni)) :
     menuSlot Nt Ni (menuPick Ni u c) = c := by
   induction c using Fin.addCases with
   | left k =>
-    simp only [menuPick, Function.Embedding.coeFn_mk, Fin.append_left]
+    rw [menuPick_apply, Fin.append_left]
     split_ifs <;> simp [menuSlot]
-  | right j => simp [menuPick, menuSlot]
+  | right j => rw [menuPick_apply, Fin.append_right, menuSlot, Fin.append_left, id]
 
 /-- At most two menu towers, the own tower and an alternate, are assigned to each slot. -/
 theorem card_filter_menuSlot_le (c : Fin (Nt + Ni)) :
@@ -90,11 +97,30 @@ theorem card_filter_menuSlot_le (c : Fin (Nt + Ni)) :
   | left k =>
     refine (card_le_card (t := {Fin.castAdd Nt (Fin.castAdd Ni k), Fin.natAdd (Nt + Ni) k})
       fun t ht => ?_).trans (card_insert_le _ _)
-    induction t using Fin.addCases <;> simp_all [menuSlot]
+    replace ht := (mem_filter.1 ht).2
+    induction t using Fin.addCases with
+    | left i =>
+      rw [menuSlot, Fin.append_left, id] at ht
+      rw [ht]
+      exact mem_insert_self _ _
+    | right i =>
+      rw [menuSlot, Fin.append_right, Fin.castAdd_inj] at ht
+      rw [ht]
+      exact mem_insert_of_mem (mem_singleton_self _)
   | right j =>
     refine (card_le_card (t := {Fin.castAdd Nt (Fin.natAdd Nt j)}) fun t ht => ?_).trans
       (by simp)
-    induction t using Fin.addCases <;> simp_all [menuSlot, Fin.ext_iff] <;> omega
+    replace ht := (mem_filter.1 ht).2
+    induction t using Fin.addCases with
+    | left i =>
+      rw [menuSlot, Fin.append_left, id] at ht
+      rw [ht]
+      exact mem_singleton_self _
+    | right i =>
+      rw [menuSlot, Fin.append_right] at ht
+      have := congrArg Fin.val ht
+      simp at this
+      omega
 
 /-- When no slot of `Mg` uses its alternate, the tower chosen for a slot is the own tower of a
 slot of `Mg` exactly when the slot is in `Mg`. -/
@@ -103,7 +129,7 @@ theorem menuPick_mem_map_castAddEmb_iff {u : Fin Nt → Bool} {Mg : Finset (Fin 
     menuPick Ni u c ∈ Mg.map (Fin.castAddEmb Nt) ↔ c ∈ Mg := by
   induction c using Fin.addCases with
   | left k =>
-    simp only [menuPick, Function.Embedding.coeFn_mk, Fin.append_left]
+    rw [menuPick_apply, Fin.append_left]
     split_ifs with h
     · refine ⟨fun hm => ?_, fun hc => absurd (hu k hc) (by simp [h])⟩
       obtain ⟨a, -, ha⟩ := mem_map.1 hm
@@ -112,8 +138,7 @@ theorem menuPick_mem_map_castAddEmb_iff {u : Fin Nt → Bool} {Mg : Finset (Fin 
       omega
     · rw [← Fin.castAddEmb_apply, mem_map']
   | right j =>
-    simp only [menuPick, Function.Embedding.coeFn_mk, Fin.append_right]
-    rw [← Fin.castAddEmb_apply, mem_map']
+    rw [menuPick_apply, Fin.append_right, ← Fin.castAddEmb_apply, mem_map']
 
 end Pick
 
@@ -147,13 +172,13 @@ of the protocol otherwise. -/
 theorem menuPrep_menuPick_castAdd (alt : Fin Nt → PairPrep H) (u : Fin Nt → Bool) (k : Fin Nt) :
     Pr.menuPrep alt (menuPick Ni u (Fin.castAdd Ni k)) =
       if u k then alt k else Pr.prep (Fin.castAdd Ni k) := by
-  simp only [menuPick, Function.Embedding.coeFn_mk, Fin.append_left]
+  rw [menuPick_apply, Fin.append_left]
   split_ifs <;> simp [menuPrep]
 
 /-- The preparation chosen for an initial slot is that of the protocol. -/
 theorem menuPrep_menuPick_natAdd (alt : Fin Nt → PairPrep H) (u : Fin Nt → Bool) (j : Fin Ni) :
     Pr.menuPrep alt (menuPick Ni u (Fin.natAdd Nt j)) = Pr.prep (Fin.natAdd Nt j) := by
-  simp [menuPick, menuPrep]
+  rw [menuPick_apply, Fin.append_right, menuPrep, Fin.append_left]
 
 /-- **The pair states of a branch** with alternates `alt` and choice `u`: the encoding
 `cssPairInRho (σ c)` of the supplied logical state at the slots `c ∈ Mg`, and the state of the
@@ -187,7 +212,7 @@ open Relation SingleShot in
 supplied states, with adaptively chosen branches, is close to the signed logical law**
 (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7, and §6, lines 441–449 and 573–583). The
 hypotheses on the protocol and the tower bound are those of
-`tvDist_physAdaptLawG_suppliedRho_le`. Every gate slot `k` has an alternate preparation `alt k`
+`tvDist_physAdaptLawIn_suppliedRho_le`. Every gate slot `k` has an alternate preparation `alt k`
 without syndrome. Branch `b` has final bases `basb b`, frame maps `Γb b` preserving the
 stabilizer with gate actions `M b` of the read-out, uses the alternate at the gate slots `k` with
 `use b k`, never at a slot of `Mg`, and has supplied logical density matrices `σ b c` at the
