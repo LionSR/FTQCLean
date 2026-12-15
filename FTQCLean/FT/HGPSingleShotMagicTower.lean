@@ -423,16 +423,20 @@ theorem card_magicPT_le_towerBudget (βt W : ℕ) {e : ℕ} (he : pairBudgetExp 
         Fintype.card (magicPT C q (towerLevel βt W)).out.circ.Loc ≤
       towerBudget e (Fintype.card Q) βt W := by
   refine (card_magicPT_le C q βt W).trans (le_trans ?_ (towerBudget_mono he _ βt W))
-  rw [towerBudget, show pairBudgetExp - 4 = towerGrowthLog from rfl, towerBaseSize_eq,
-    towerGrowthLog_eq]
+  rw [towerBudget, towerBaseSize_eq]
   set N := Fintype.card Q
-  set Y := (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ 9
-  have hY : 1 ≤ Y := Nat.one_le_pow _ _ (by omega)
+  set X := 2 * ((βt + 1) * Nat.clog 2 W + 1)
+  have hX : 1 ≤ X := by omega
+  have hg := towerGrowthLog_add_four_le_pairBudgetExp
+  have hXY : X ^ towerGrowthLog ≤ X ^ (pairBudgetExp - 4) := Nat.pow_le_pow_right hX (by omega)
+  set Y := X ^ towerGrowthLog
+  have hY : 1 ≤ Y := Nat.one_le_pow _ _ hX
   have h : 2 * (2 * N + 1) + (2 * N + 1) ^ 2 + 6 ≤ 16 * (N + 1) ^ 2 := by nlinarith
   calc (2 * (2 * N + 1) + (2 * N + 1) ^ 2) * Y + 6
       ≤ (2 * (2 * N + 1) + (2 * N + 1) ^ 2) * Y + 6 * Y := by omega
     _ = (2 * (2 * N + 1) + (2 * N + 1) ^ 2 + 6) * Y := by ring
     _ ≤ 16 * (N + 1) ^ 2 * Y := Nat.mul_le_mul_right _ h
+    _ ≤ 16 * (N + 1) ^ 2 * X ^ (pairBudgetExp - 4) := Nat.mul_le_mul_left _ hXY
 
 end MagicSize
 

@@ -112,8 +112,9 @@ theorem padConst_pos : 0 < (padConst : ℝ) := by
   norm_num
 
 theorem pairThresholdW_pos : 0 < pairThresholdW := by
-  rw [pairThresholdW, pairThreshold, cast_choose_exRecBound]
+  rw [pairThresholdW]
   have := padConst_pos
+  have := pairThreshold_pos
   positivity
 
 /-- Below the threshold the wait-complete Steane tower contracts:
@@ -121,7 +122,7 @@ theorem pairThresholdW_pos : 0 < pairThresholdW := by
 theorem levelRatioW_le_of_le_pairThresholdW {p : ℝ} (hp : p ≤ pairThresholdW) :
     steane.levelRatioW 1 (4 * 307) p ≤ 1 / 2 := by
   rw [Gadgets.levelRatioW_one]
-  refine levelRatio_le_of_le_pairThreshold ?_
+  refine towerRatio_le_half (le_trans ?_ pairThreshold_le_steaneThreshold)
   have h := (le_div_iff₀' (pow_pos padConst_pos 2)).1 hp
   exact_mod_cast h
 

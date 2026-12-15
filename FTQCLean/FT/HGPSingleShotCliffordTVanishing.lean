@@ -66,15 +66,6 @@ Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead
 
 open Finset Matrix
 
-namespace FTQCLean.Tower.Steane
-
-/-- The exponent of the tower budget of a slot tower is at least that of a pair ancilla. -/
-theorem pairBudgetExp_le_slotBudgetExp : pairBudgetExp ≤ slotBudgetExp := by
-  rw [pairBudgetExp_eq, slotBudgetExp_eq]
-  norm_num
-
-end FTQCLean.Tower.Steane
-
 namespace SingleShotCSSFamily
 
 open SingleShotCSS SingleShotCSS.CliffCompile SingleShotBlocks SingleShotBlocks.TeleChain HGPSSF

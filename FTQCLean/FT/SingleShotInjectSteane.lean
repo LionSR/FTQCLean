@@ -95,12 +95,6 @@ theorem badConst_mul_le_of_le_injSteaneThreshold {pe p : ℝ} {V : ℕ}
   rw [le_div_iff₀ (Nat.cast_pos.2 badConst_pos)] at h
   linarith
 
-/-- Below the threshold the regions of the unencoding gadgets are within `r ^ V`, with the value
-of `badConst` (`badConst_mul_le_of_le_injSteaneThreshold`). -/
-theorem forty_mul_le_of_le_injSteaneThreshold {pe p : ℝ} {V : ℕ}
-    (hp : p ≤ injSteaneThreshold pe V) : 40 * p ≤ min 1 (pe / 2 ^ V) ^ V :=
-  badConst_mul_le_of_le_injSteaneThreshold hp
-
 /-- The spread rate `2 ^ V r` is at most the rate `pe` of the engine bound. -/
 theorem two_pow_mul_min_le (pe : ℝ) (V : ℕ) : 2 ^ V * min 1 (pe / 2 ^ V) ≤ pe := by
   have h2 : (0 : ℝ) < 2 ^ V := by positivity

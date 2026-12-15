@@ -205,7 +205,7 @@ def slotPadConst : ℕ := 1
 /-- **The threshold of the towers of a menu**, `steaneThreshold / slotPadConst`
 (`pairThreshold_eq`), that is `1 / (2 C(A, 2))`. -/
 noncomputable def pairThreshold : ℝ :=
-  1 / (2 * (steane.exRecBound.choose 2 : ℝ))
+  steaneThreshold / slotPadConst
 
 /-- **The constant of the bad families of the towers of a menu**,
 `steaneBadConst · slotPadConst`. -/
@@ -233,6 +233,29 @@ theorem pairBudgetExp_eq : pairBudgetExp = 13 := rfl
 
 theorem slotBudgetExp_eq : slotBudgetExp = 21 := rfl
 
+/-! ### The relations among the exponents
+
+Every relation among `towerGrowthLog`, `pairBudgetExp` and `slotBudgetExp` used elsewhere is one
+of the following. -/
+
+/-- **The growth exponent of the Steane tower fits the tower budget of a pair ancilla**:
+`towerGrowthLog + 4 ≤ pairBudgetExp`, the factor `X ^ towerGrowthLog` of the size of the tower
+within the factor `X ^ (e - 4)` of the tower budget of exponent `e ≥ pairBudgetExp`. -/
+theorem towerGrowthLog_add_four_le_pairBudgetExp : towerGrowthLog + 4 ≤ pairBudgetExp := by
+  rw [towerGrowthLog_eq, pairBudgetExp_eq]
+
+/-- **The growth exponent of the Steane tower and the slots fit the tower budget of a slot
+tower**: `towerGrowthLog + 12 ≤ slotBudgetExp`, the factor `X ^ (towerGrowthLog + 8)` of the size
+of a slot tower within the factor `X ^ (e - 4)` of the tower budget of exponent
+`e ≥ slotBudgetExp`. -/
+theorem towerGrowthLog_add_twelve_le_slotBudgetExp : towerGrowthLog + 12 ≤ slotBudgetExp := by
+  rw [towerGrowthLog_eq, slotBudgetExp_eq]
+
+/-- The exponent of the tower budget of a slot tower is at least that of a pair ancilla. -/
+theorem pairBudgetExp_le_slotBudgetExp : pairBudgetExp ≤ slotBudgetExp := by
+  rw [pairBudgetExp_eq, slotBudgetExp_eq]
+  norm_num
+
 theorem steaneBadConst_pos : 0 < steaneBadConst := by
   rw [steaneBadConst]
   norm_num
@@ -251,8 +274,7 @@ theorem steaneThreshold_pos : 0 < steaneThreshold := by
   rw [steaneThreshold, cast_choose_exRecBound]
   norm_num
 
-theorem pairThreshold_eq : pairThreshold = steaneThreshold / slotPadConst := by
-  rw [pairThreshold, steaneThreshold, slotPadConst, Nat.cast_one, div_one]
+theorem pairThreshold_eq : pairThreshold = steaneThreshold / slotPadConst := rfl
 
 theorem pairThreshold_pos : 0 < pairThreshold := by
   rw [pairThreshold_eq]
@@ -273,11 +295,6 @@ theorem towerRatio_le_half {p : ℝ} (hθ : p ≤ steaneThreshold) : towerRatio 
 
 theorem towerRatio_nonneg {p : ℝ} (hp : 0 ≤ p) : 0 ≤ towerRatio p :=
   steane.levelRatio_nonneg 1 hp
-
-/-- Below the menu threshold the Steane tower contracts: `levelRatio 1 p ≤ 1/2`. -/
-theorem levelRatio_le_of_le_pairThreshold {p : ℝ} (hp : p ≤ pairThreshold) :
-    steane.levelRatio 1 p ≤ 1 / 2 :=
-  towerRatio_le_half (hp.trans pairThreshold_le_steaneThreshold)
 
 /-! ### The facade theorems -/
 

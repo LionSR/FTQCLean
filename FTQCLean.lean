@@ -948,6 +948,7 @@ import FTQCLean.FT.HGPSingleShotAdaptivePair
 import FTQCLean.FT.HGPSingleShotAdaptiveRead
 import FTQCLean.FT.HGPSingleShotAdaptiveTower
 import FTQCLean.FT.HGPSingleShotAsymptotic
+import FTQCLean.FT.HGPSingleShotBudgetArith
 import FTQCLean.FT.HGPSingleShotCSSCircuit
 import FTQCLean.FT.HGPSingleShotCSSCircuitGates
 import FTQCLean.FT.HGPSingleShotCSSCircuitMeas

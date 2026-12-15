@@ -310,13 +310,6 @@ theorem towerBudget_mono {e e' : ℕ} (h : e ≤ e') (N βt W : ℕ) :
     towerBudget e N βt W ≤ towerBudget e' N βt W :=
   Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by omega) (by omega))
 
-/-- **The growth exponent of the Steane tower fits the tower budget of a pair ancilla**:
-`towerGrowthLog + 4 ≤ pairBudgetExp`, the factor `X ^ towerGrowthLog` of the size of the tower
-within the factor `X ^ (e - 4)` of the tower budget of exponent `e ≥ pairBudgetExp`. -/
-theorem towerGrowthLog_add_four_le_pairBudgetExp :
-    Steane.towerGrowthLog + 4 ≤ Steane.pairBudgetExp := by
-  rw [Steane.towerGrowthLog_eq, Steane.pairBudgetExp_eq]
-
 /-- **The qubits plus the locations of the Steane tower of a pair ancilla** prepared by a circuit
 fit for a tower, at level `towerLevel βt W`, are at most the tower budget of every exponent
 `e ≥ pairBudgetExp` (`Steane.card_tower_le`). -/
@@ -330,7 +323,7 @@ theorem card_lev_le_towerBudget {Out Qp : Type} [Fintype Qp] [DecidableEq Qp]
   rw [towerBudget, Fintype.card_sum, Steane.towerBaseSize_eq]
   set N := Fintype.card Qp
   have h : 2 * (N + N) + (N + N) ^ 2 ≤ 16 * (N + 1) ^ 2 := by nlinarith
-  have hg := towerGrowthLog_add_four_le_pairBudgetExp
+  have hg := Steane.towerGrowthLog_add_four_le_pairBudgetExp
   exact Nat.mul_le_mul h (Nat.pow_le_pow_right (by omega) (by omega))
 
 /-- `2 ((βt + 1) ⌈log₂ W⌉ + 1) ≤ 4 (βt + 1) (⌊log₂ W⌋ + 1)`. -/
@@ -365,7 +358,8 @@ namespace SingleShotCSSFamily
 
 open SingleShotCSS SingleShotCirc HGPSSF FTQCLean ExtractionSchedule SingleShotSpace
 open FTQCLean.Tower (OutCirc towerLevel Circ)
-open FTQCLean.Tower.Steane (tower pairThreshold badConst pairBudgetExp)
+open FTQCLean.Tower.Steane (tower pairThreshold badConst pairBudgetExp
+  towerGrowthLog_add_four_le_pairBudgetExp)
 
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}

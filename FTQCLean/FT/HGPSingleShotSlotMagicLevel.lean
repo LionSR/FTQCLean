@@ -30,9 +30,6 @@ of level.
 * `FTQCLean.Tower.slotFailBound_le_of_le_half`: for `x ≤ 1`, `0 ≤ r ≤ 1/2` and
   `0 ≤ q ≤ 1/2`, the failure bound `M x r ^ (2 ^ ℓ - 1) + q ^ (2 ^ ℓ) / 105` of a slot at the
   level `ℓ = towerLevel βt W`, times `W ^ βt`, is at most `(M + 1) / W`.
-* `FTQCLean.Tower.slotFailBound_le`: the same bound with `x = p`, `r` the contraction ratio of
-  the Steane tower at `p` and `q = 105 (steaneBadConst + 1) p`, below
-  `min pairThreshold slotThreshold`.
 * `FTQCLean.Tower.eventually_slotFailBound_le`: on blocks of `N ≤ K₀ (⌊log₂ W⌋ + 1)²` qubits,
   `(m + m² + 1) / W ≤ δ` eventually in `W`, with `m = 2 N + 15 ^ r`.
 * `FTQCLean.Tower.slotSize_le_towerBudget`: the size bound
@@ -113,22 +110,6 @@ theorem slotFailBound_le_of_le_half {βt W : ℕ} (hW : 1 ≤ W) {x r q : ℝ} (
     _ ≤ (M + 1) * (1 / W) := by gcongr
     _ = (M + 1) / W := by ring
 
-/-- **The failure bound of a slot below the thresholds** (`slotFailBound_le_of_le_half` with
-`x = p`, `r` the contraction ratio of the Steane tower at `p` and `q = 105 (steaneBadConst + 1) p`,
-written with the values of the constants). Let `0 ≤ p ≤ min pairThreshold slotThreshold`, with
-`slotThreshold = 1 / 8610` (`slotThreshold_eq`). At the level `ℓ = towerLevel βt W`, for
-`W ≥ 1` and every `M`,
-`W ^ βt (M p r(p) ^ (2 ^ ℓ - 1) + (105 · 41 p) ^ (2 ^ ℓ) / 105) ≤ (M + 1) / W`. -/
-theorem slotFailBound_le {βt W : ℕ} (hW : 1 ≤ W) {p : ℝ} (hp0 : 0 ≤ p)
-    (hp : p ≤ min Steane.pairThreshold (1 / 8610)) (M : ℕ) :
-    ((W ^ βt : ℕ) : ℝ) * (M * (p * towerRatio p ^ (2 ^ towerLevel βt W - 1)) +
-      (105 * (41 * p)) ^ (2 ^ towerLevel βt W) / 105) ≤ (M + 1) / W := by
-  have hs : p ≤ slotThreshold := (hp.trans (min_le_right _ _)).trans_eq slotThreshold_eq.symm
-  have hp1 : p ≤ 1 := hs.trans (by rw [slotThreshold_eq]; norm_num)
-  exact slotFailBound_le_of_le_half hW hp1 (towerRatio_nonneg hp0)
-    (towerRatio_le_half ((hp.trans (min_le_left _ _)).trans pairThreshold_le_steaneThreshold))
-    (by positivity) (slotRate_le_half hp0 hs) M
-
 /-- **The slot level is eventually admissible** (Gottesman `arXiv:1310.2984v3`, Section 7,
 eqs. (34) and (39): polylogarithmic quantities are `o(W)`). For constants `K₀ βt` and `δ > 0`,
 eventually in `W`, every `N ≤ K₀ (⌊log₂ W⌋ + 1)²` has `(m + m² + 1) / W ≤ δ` with
@@ -179,15 +160,14 @@ theorem slotSize_le_towerBudget (N βt W : ℕ) {e : ℕ} (he : slotBudgetExp �
         (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ towerGrowthLog + (2 * 15 ^ towerLevel βt W + 3) ≤
       towerBudget e N βt W := by
   refine le_trans ?_ (towerBudget_mono he N βt W)
-  rw [towerBudget, show slotBudgetExp - 4 = towerGrowthLog + 8 from rfl, towerBaseSize_eq,
-    towerGrowthLog_eq]
+  rw [towerBudget, towerBaseSize_eq]
   set X := 2 * ((βt + 1) * Nat.clog 2 W + 1)
   set s := 15 ^ towerLevel βt W
   have hX : 1 ≤ X := by omega
   have hs : s ≤ X ^ 4 :=
     (fifteen_pow_le _).trans (Nat.pow_le_pow_left (two_pow_towerLevel_le βt W) 4)
   have h4 : 1 ≤ X ^ 4 := Nat.one_le_pow _ _ hX
-  have h9 : 1 ≤ X ^ 9 := Nat.one_le_pow _ _ hX
+  have h9 : 1 ≤ X ^ towerGrowthLog := Nat.one_le_pow _ _ hX
   have hm : 2 * N + s ≤ 2 * (N + 1) * X ^ 4 := by nlinarith
   have hm2 : 2 * (2 * N + s) + (2 * N + s) ^ 2 ≤ 8 * (N + 1) ^ 2 * X ^ 8 := by
     have hsq : (2 * N + s) ^ 2 ≤ (2 * (N + 1) * X ^ 4) ^ 2 := Nat.pow_le_pow_left hm 2
@@ -198,14 +178,18 @@ theorem slotSize_le_towerBudget (N βt W : ℕ) {e : ℕ} (he : slotBudgetExp �
       gcongr
     have heq : (2 * (N + 1) * X ^ 4) ^ 2 = 4 * (N + 1) ^ 2 * X ^ 8 := by ring
     nlinarith
-  have hrest : 2 * s + 3 ≤ 8 * (N + 1) ^ 2 * X ^ 17 := by
-    have h417 : X ^ 4 ≤ X ^ 17 := Nat.pow_le_pow_right hX (by norm_num)
-    have h1 : 1 ≤ X ^ 17 := Nat.one_le_pow _ _ hX
+  have hrest : 2 * s + 3 ≤ 8 * (N + 1) ^ 2 * X ^ (towerGrowthLog + 8) := by
+    have h417 : X ^ 4 ≤ X ^ (towerGrowthLog + 8) := Nat.pow_le_pow_right hX (by omega)
+    have h1 : 1 ≤ X ^ (towerGrowthLog + 8) := Nat.one_le_pow _ _ hX
     have hN : 1 ≤ (N + 1) ^ 2 := Nat.one_le_pow _ _ (Nat.succ_pos _)
     nlinarith
-  calc (2 * (2 * N + s) + (2 * N + s) ^ 2) * X ^ 9 + (2 * s + 3)
-      ≤ 8 * (N + 1) ^ 2 * X ^ 8 * X ^ 9 + 8 * (N + 1) ^ 2 * X ^ 17 := by gcongr
-    _ = 16 * (N + 1) ^ 2 * X ^ 17 := by ring
+  have hg := towerGrowthLog_add_twelve_le_slotBudgetExp
+  calc (2 * (2 * N + s) + (2 * N + s) ^ 2) * X ^ towerGrowthLog + (2 * s + 3)
+      ≤ 8 * (N + 1) ^ 2 * X ^ 8 * X ^ towerGrowthLog +
+          8 * (N + 1) ^ 2 * X ^ (towerGrowthLog + 8) := by gcongr
+    _ = 16 * (N + 1) ^ 2 * X ^ (towerGrowthLog + 8) := by ring
+    _ ≤ 16 * (N + 1) ^ 2 * X ^ (slotBudgetExp - 4) :=
+        Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hX (by omega))
 
 /-- **The slot tower with the concatenated 15-bit code fits the tower budget** (Gottesman
 `arXiv:1310.2984v3`, Section 6, l.441–449, and Section 7, l.573). At the level

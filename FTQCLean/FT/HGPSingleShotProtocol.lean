@@ -753,7 +753,8 @@ namespace SingleShotCSSFamily
 open SingleShotCSS SingleShotCirc SingleShotBlocks HGPSSF FTQCLean ExtractionSchedule
   SingleShotSpace CircuitMemory
 open FTQCLean.Tower (towerLevel Circ)
-open FTQCLean.Tower.Steane (tower pairBudgetExp)
+open FTQCLean.Tower.Steane (tower pairBudgetExp
+  towerGrowthLog_add_four_le_pairBudgetExp)
 
 variable {κ ι : ℕ → Type} [∀ m, Fintype (κ m)] [∀ m, Fintype (ι m)]
   [∀ m, DecidableEq (κ m)] [∀ m, DecidableEq (ι m)] {D : ℕ} {R : ℝ}

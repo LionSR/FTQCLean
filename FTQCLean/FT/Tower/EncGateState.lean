@@ -301,10 +301,8 @@ theorem encGateState_isTowerPrep (hgs : gs.length ≤ Fintype.card R) :
   wellFormed := encGateState_wellFormed D D₀ gs
   out_mem := encGateState_out_mem D D₀ gs
   not_isMeas := encGateState_not_isMeas D D₀ gs
-  card_le := by
-    have := card_encGateState_loc_le D D₀ gs hgs
-    rw [card_encGateState_q]
-    omega
+  card_q_le := (card_encGateState_q D D₀ gs).le
+  card_loc_le := card_encGateState_loc_le D D₀ gs hgs
 
 /-! ### The state vector -/
 

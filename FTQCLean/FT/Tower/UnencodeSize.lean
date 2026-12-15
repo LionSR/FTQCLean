@@ -42,7 +42,7 @@ qubit reuse inside the tower is not expressed (Gottesman's width-`2n` encoder is
 * `FTQCLean.Tower.Gadgets.Unenc.sizeConst`: the growth constant of one step of unencoding.
 * `FTQCLean.Tower.towerLevel`: the level `⌈log₂ ((β + 1) ⌈log₂ N⌉ + 1)⌉`.
 * `FTQCLean.Tower.OutCirc.IsTowerPrep`: a preparation fit for an unencoding tower: well formed,
-  outputs acted on and not measured, at most `2 m + m²` qubits plus locations on `m` outputs.
+  outputs acted on and not measured, at most `m` qubits and `m + m²` locations on `m` outputs.
 
 ## Main statements
 
@@ -187,9 +187,9 @@ end CSSState
 /-- **A preparation fit for an unencoding tower** of a state on the output qubits `O` (Gottesman
 `arXiv:1310.2984v3`, Section 6, lines 441–502: the ancilla is prepared by a circuit simulated
 fault-tolerantly and then decoded): the circuit is well formed, every output qubit is acted on and
-never measured, and on `m = |O|` output qubits it has at most `2 m + m²` qubits plus locations.
-These are the only facts about the preparation that the failure and size bounds of the towers use;
-the state prepared is not constrained. -/
+never measured, and on `m = |O|` output qubits it has at most `m` qubits and at most `m + m²`
+locations. These are the only facts about the preparation that the failure and size bounds of the
+towers use; the state prepared is not constrained. -/
 structure OutCirc.IsTowerPrep {Out O : Type} [Fintype O] (X : OutCirc Out O) : Prop where
   /-- Every qubit is prepared once, first. -/
   wellFormed : X.circ.frag.WellFormed
@@ -197,16 +197,23 @@ structure OutCirc.IsTowerPrep {Out O : Type} [Fintype O] (X : OutCirc Out O) : P
   out_mem : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support
   /-- No location acting on an output qubit is a measurement. -/
   not_isMeas : ∀ o L, X.out o ∈ (X.circ.frag.op L).support → ¬ (X.circ.frag.op L).kind.IsMeas
-  /-- At most `2 m + m²` qubits plus locations, for `m` output qubits. -/
-  card_le : Fintype.card X.circ.Q + Fintype.card X.circ.Loc ≤
-    2 * Fintype.card O + Fintype.card O ^ 2
+  /-- At most `m` qubits, for `m` output qubits: every qubit is an output qubit up to count. The
+  qubit count is bounded on its own because a circuit completed by a wait location at every idle
+  qubit and time step (Gottesman `arXiv:1310.2984v3`, line 95: a location may be a time step in
+  which a qubit experiences nothing) has at most `|Q| |Loc| + |Loc|` locations. -/
+  card_q_le : Fintype.card X.circ.Q ≤ Fintype.card O
+  /-- At most `m + m²` locations, for `m` output qubits; with `card_q_le`, the circuit completed
+  by wait locations (Gottesman `arXiv:1310.2984v3`, line 95) has at most
+  `m + (m + 1) (m + m²) ≤ (m + 1)³` qubits plus locations. -/
+  card_loc_le : Fintype.card X.circ.Loc ≤ Fintype.card O + Fintype.card O ^ 2
 
-/-- A preparation fit for a tower on `m` output qubits has at most `m + m²` locations: it has at
-least `m` qubits. -/
-theorem OutCirc.IsTowerPrep.card_loc_le {Out O : Type} [Fintype O] {X : OutCirc Out O}
-    (hX : X.IsTowerPrep) : Fintype.card X.circ.Loc ≤ Fintype.card O + Fintype.card O ^ 2 := by
-  have := Fintype.card_le_of_embedding X.out
-  have := hX.card_le
+/-- A preparation fit for a tower on `m` output qubits has at most `2 m + m²` qubits plus
+locations. -/
+theorem OutCirc.IsTowerPrep.card_le {Out O : Type} [Fintype O] {X : OutCirc Out O}
+    (hX : X.IsTowerPrep) : Fintype.card X.circ.Q + Fintype.card X.circ.Loc ≤
+      2 * Fintype.card O + Fintype.card O ^ 2 := by
+  have := hX.card_q_le
+  have := hX.card_loc_le
   omega
 
 /-- **The preparation of a CSS state is fit for a tower** (`cssState_wellFormed`,
@@ -216,10 +223,8 @@ theorem cssState_isTowerPrep {R : Type} [Fintype R] [DecidableEq R] (V : LinearC
   wellFormed := cssState_wellFormed V
   out_mem := cssState_out_mem V
   not_isMeas := cssState_not_isMeas V
-  card_le := by
-    have := card_cssState_loc_le V
-    rw [card_cssState_q]
-    omega
+  card_q_le := (card_cssState_q V).le
+  card_loc_le := card_cssState_loc_le V
 
 /-! ### The level of the tower -/
 
