@@ -473,21 +473,221 @@ theorem brRun_wordB (g : Fin k → ALetter ι R) (hg : SlotsInj g) (ρ : R → F
   simp only [hc]
   split_ifs <;> rfl
 
+namespace ALetter
+
+omit [Fintype ι] [DecidableEq ι] [DecidableEq R] in
+/-- The amplitude factors of a location other than the first of a gadget have total weight
+one. -/
+theorem sum_norm_cf (G : ALetter ι R) {j : Fin 3} (hj : j ≠ 0) :
+    ∑ b : Bool, ‖G.cf j b‖ ^ 2 = 1 := by
+  cases G with
+  | gate G => exact MagicRealize.sum_norm_cf G j
+  | meas q s => simp [cf, hj]
+  | sc q f => simp [cf]
+
+omit [Fintype ι] [DecidableEq ι] [DecidableEq R] in
+/-- **The amplitude factor of the first location of a gadget**: `1` at a measurement letter,
+the indicator of the outcome `0` at any other letter. -/
+theorem norm_cf_zero_sq (G : ALetter ι R) (b : Bool) :
+    ‖G.cf 0 b‖ ^ 2 = if G.isMeas = false → b = false then 1 else 0 := by
+  cases G <;> cases b <;> simp [cf, isMeas, RGate.cf]
+
+end ALetter
+
+omit [Fintype ι] [DecidableEq ι] [DecidableEq R] in
+/-- **The amplitude factors of the gadgets, summed over the outcomes of all locations with the
+outcomes `u` at the first locations of the gadgets**: one when `u` vanishes off the
+measurement letters, zero otherwise. -/
+theorem sum_prod_norm_cf (g : Fin k → ALetter ι R) (u : Fin k → Bool) :
+    ∑ U : Fin k × Fin 3 → Bool, (∏ p : Fin k × Fin 3, ‖(g p.1).cf p.2 (U p)‖ ^ 2) *
+      (if (fun i => U (i, 0)) = u then 1 else 0) =
+      if ∀ j, (g j).isMeas = false → u j = false then 1 else 0 := by
+  have hE : ∀ U : Fin k × Fin 3 → Bool, (if (fun i => U (i, 0)) = u then (1 : ℝ) else 0) =
+      ∏ p : Fin k × Fin 3, if p.2 = 0 then (if U p = u p.1 then 1 else 0) else 1 := by
+    intro U
+    simp [Fintype.prod_prod_type, Fintype.prod_boole, funext_iff]
+  simp_rw [hE, ← Finset.prod_mul_distrib]
+  rw [← Fintype.prod_sum (κ := fun _ => Bool) (fun (p : Fin k × Fin 3) (b : Bool) =>
+    ‖(g p.1).cf p.2 b‖ ^ 2 * if p.2 = 0 then (if b = u p.1 then 1 else 0) else 1)]
+  have hb : (∏ j, if (g j).isMeas = false → u j = false then (1 : ℝ) else 0) =
+      if ∀ j, (g j).isMeas = false → u j = false then 1 else 0 :=
+    by convert Fintype.prod_boole
+  rw [Fintype.prod_prod_type]
+  refine (Finset.prod_congr rfl fun i _ => ?_).trans hb
+  rw [Fin.prod_univ_three]
+  dsimp only
+  have h1 : ∀ j : Fin 3, j ≠ 0 → ∑ b : Bool, ‖(g i).cf j b‖ ^ 2 *
+      (if j = 0 then (if b = u i then (1 : ℝ) else 0) else 1) = 1 := by
+    intro j hj
+    simp only [hj, ↓reduceIte, mul_one]
+    exact ALetter.sum_norm_cf (g i) hj
+  rw [h1 1 (by decide), h1 2 (by decide), mul_one, mul_one]
+  simp only [↓reduceIte, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ]
+  exact ALetter.norm_cf_zero_sq (g i) (u i)
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- **The final records at a slot** are the outcome of the letter writing it, when every slot
+is written once. -/
+theorem recAllU_of_slot (g : Fin k → ALetter ι R) (hg : SlotsInj g) {i : Fin k} {s : R}
+    (hs : (g i).slot = some s) (u : Fin k → Bool) : recAllU g u s = bf (u i) := by
+  have h := congrFun (recAllU_update g hg hs u (u i)) s
+  rwa [Function.update_eq_self, Function.update_self] at h
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- **The final records depend only on the outcomes of the measurement letters.** -/
+theorem recAllU_congr (g : Fin k → ALetter ι R) {u u' : Fin k → Bool}
+    (h : ∀ j, (g j).isMeas = true → u j = u' j) : recAllU g u = recAllU g u' := by
+  funext s
+  simp only [recAllU]
+  congr 1
+  refine decide_eq_decide.mpr (exists_congr fun j => and_congr_right fun hs => ?_)
+  rw [h j (by cases hg : g j <;> simp_all [ALetter.slot, ALetter.isMeas])]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- **The final records determine the outcomes** that vanish off the measurement letters, when
+every slot is written once. -/
+theorem eq_of_recAllU_eq (g : Fin k → ALetter ι R) (hg : SlotsInj g) {u u' : Fin k → Bool}
+    (hu : ∀ j, (g j).isMeas = false → u j = false)
+    (hu' : ∀ j, (g j).isMeas = false → u' j = false) (h : recAllU g u = recAllU g u') :
+    u = u' := by
+  funext j
+  cases hj : (g j).isMeas
+  · rw [hu j hj, hu' j hj]
+  · obtain ⟨q, s, hgs⟩ : ∃ q s, g j = .meas q s := by
+      cases hg' : g j with
+      | gate G => simp [hg', ALetter.isMeas] at hj
+      | meas q s => exact ⟨q, s, rfl⟩
+      | sc q f => simp [hg', ALetter.isMeas] at hj
+    have hs : (g j).slot = some s := by rw [hgs]; rfl
+    have := congrFun h s
+    rw [recAllU_of_slot g hg hs, recAllU_of_slot g hg hs] at this
+    exact bf_injective this
+
+omit [Fintype ι] [DecidableEq ι] [DecidableEq R] in
+/-- **The squared norm of a sum with at most one nonzero term** is the sum of the squared
+norms. -/
+theorem norm_sum_ite_sq {α : Type} [Fintype α] (P : α → Prop) [DecidablePred P] (f : α → ℂ)
+    (h : ∀ a b, P a → P b → a = b) :
+    ‖∑ a, if P a then f a else 0‖ ^ 2 = ∑ a, if P a then ‖f a‖ ^ 2 else 0 := by
+  by_cases hP : ∃ a, P a
+  · obtain ⟨a, ha⟩ := hP
+    have hz : ∀ b, b ≠ a → ¬ P b := fun b hb hPb => hb (h b a hPb ha)
+    rw [Finset.sum_eq_single a (fun b _ hb => by simp [hz b hb]) (by simp),
+      Finset.sum_eq_single a (fun b _ hb => by simp [hz b hb]) (by simp)]
+    simp [ha]
+  · simp [not_exists.mp hP]
+
+omit [DecidableEq R] in
+/-- **A sum over Boolean configurations read as bits** is the sum over the bit strings. -/
+theorem sum_bf_comp {M : Type} [AddCommMonoid M] (H : (ι → F2) → M) :
+    ∑ v : ι → Bool, H (fun q => bf (v q)) = ∑ x, H x := by
+  refine Fintype.sum_bijective (fun v q => bf (v q)) ⟨fun v w h => funext fun q =>
+    bf_injective (congrFun h q), fun x => ⟨fun q => decide (x q = 1), funext fun q => ?_⟩⟩
+    _ _ fun v => rfl
+  rcases F2.eq_zero_or_eq_one (x q) with h | h <;> simp [h]
+
 variable [Fintype R] {Out : Type} [DecidableEq Out]
 
--- SKEL unit=g10.cr_born size=L route=as MagicRealize.adaptLaw_circ: the adaptive law is the sum
---   over branches m of qA-records (qrec_meas at the measurement locations, sum_record_swap); on
---   each branch re_trace_pure and KA_mulVec_psi0 with sum_norm_proj_pst, the ancillas of norm
---   one (foldl_upd_norm, norm_nu0); sum the amplitude factors of the locations other than the
---   measurement letters to 1 (sum_norm_cf for gates; the waits force outcome 0); on the side of
---   the word brLaw with brRun_wordB, the sum over u having one term per ρ by SlotsInj
 /-- **The Born rule of the circuit of an adaptive word**: on the input `|0…0⟩ ⊗ |A⟩…` (magic
 states on the ancillas of the injections) the adaptive law of `acircR g rd` is the outcome law
 of the word, when every record slot is written at most once. -/
 theorem adaptLaw_acircR (g : Fin k → ALetter ι R) (hg : SlotsInj g)
     (rd : (ι → F2) → (R → F2) → Out) :
     (acircR g rd).adaptLaw (inp (sh g) ket0) = awLaw g rd := by
-  sorry
+  funext o
+  have hword : awLaw g rd o = ∑ u, if (∀ j, (g j).isMeas = false → u j = false) then
+      ∑ x, (if rd x (recAllU g u) = o then ‖wvec g u ket0 x‖ ^ 2 else 0) else 0 := by
+    have e1 : ∀ ρ x, (if rd x ρ = o then ‖brRun (wordB g) ρ x‖ ^ 2 else 0) =
+        ∑ u, if (∀ j, (g j).isMeas = false → u j = false) ∧ recAllU g u = ρ then
+          (if rd x ρ = o then ‖wvec g u ket0 x‖ ^ 2 else 0) else 0 := by
+      intro ρ x
+      rw [brRun_wordB g hg, norm_sum_ite_sq _ _ fun u u' hu hu' =>
+        eq_of_recAllU_eq g hg hu.1 hu'.1 (hu.2.trans hu'.2.symm)]
+      split_ifs with h
+      · rfl
+      · simp
+    simp only [awLaw, brLaw, e1]
+    rw [Finset.sum_congr rfl fun ρ _ => Finset.sum_comm, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun u _ => ?_
+    by_cases hC : ∀ j, (g j).isMeas = false → u j = false
+    · simp only [eq_true hC, true_and, ↓reduceIte]
+      rw [Finset.sum_comm]
+      simp
+    · simp [eq_false hC]
+  have hcirc : (acircR g rd).adaptLaw (inp (sh g) ket0) o = ∑ u,
+      if (∀ j, (g j).isMeas = false → u j = false) then
+        ∑ x, (if rd x (recAllU g u) = o then ‖wvec g u ket0 x‖ ^ 2 else 0) else 0 := by
+    have e : (acircR g rd).adaptLaw (inp (sh g) ket0) o = ∑ r,
+        if rd (fun q => bf (r (.inr q))) (recAllU g fun j => r (.inl (j, 0))) = o then
+          ∑ m, (if qrec (fun _ => false) 0 (progA g ++ progM) m = r then
+            (trace (KA g r m * inp (sh g) ket0 * (KA g r m)ᴴ)).re else 0) else 0 := rfl
+    rw [e, sum_record_swap]
+    have e2 : ∀ m : Fin k × Fin 3 ⊕ ι → Bool,
+        (if rd (fun q => bf (qrec (fun _ => false) 0 (progA g ++ progM) m (.inr q)))
+            (recAllU g fun j => qrec (fun _ => false) 0 (progA g ++ progM) m (.inl (j, 0))) = o
+          then (trace (KA g (qrec (fun _ => false) 0 (progA g ++ progM) m) m *
+            inp (sh g) ket0 * (KA g (qrec (fun _ => false) 0 (progA g ++ progM) m) m)ᴴ)).re
+          else 0) =
+        ‖∏ p : Fin k × Fin 3, (g p.1).cf p.2 (m (.inl p))‖ ^ 2 *
+          (if rd (fun q => bf (m (.inr q))) (recAllU g fun j => m (.inl (j, 0))) = o then
+            ‖wvec g (fun i => m (.inl (i, 0))) ket0 (fun q => bf (m (.inr q)))‖ ^ 2 else 0) := by
+      intro m
+      set r := qrec (fun _ => false) 0 (progA g ++ progM) m with hr_def
+      have hinr : ∀ q, r (.inr q) = m (.inr q) := fun q =>
+        qrec_meas (fun _ => false) m (.inr q) (.inl q) _ 0 (nodup_progA g)
+          (List.mem_append_right _ (List.mem_map.mpr ⟨q, by simp, rfl⟩))
+      have hinl : ∀ (i : Fin k) (j : Fin 3) (q : ι ⊕ Fin k), (g i).ops i j = .meas q →
+          r (.inl (i, j)) = m (.inl (i, j)) := fun i j q h =>
+        qrec_meas (fun _ => false) m (.inl (i, j)) q _ 0 (nodup_progA g)
+          (List.mem_append_left _ (List.mem_map.mpr ⟨(i, j), List.mem_product.mpr
+            ⟨List.mem_finRange i, List.mem_finRange j⟩, by rw [← h]⟩))
+      have hr1 : ∀ i, (sh g i).isT = true → r (.inl (i, 1)) = m (.inl (i, 1)) := by
+        intro i hi
+        refine hinl i 1 (.inr i) ?_
+        revert hi
+        simp only [sh]
+        cases g i with
+        | gate G => cases G <;> simp [ALetter.shape, RGate.isT, ALetter.ops, RGate.ops]
+        | meas q s => simp [ALetter.shape, RGate.isT]
+        | sc q f => simp [ALetter.shape, RGate.isT]
+      have hr0 : ∀ i, (g i).isMeas = true → r (.inl (i, 0)) = m (.inl (i, 0)) := by
+        intro i hi
+        revert hi
+        cases hgi : g i with
+        | meas q s => exact fun _ => hinl i 0 (.inl q) (by rw [hgi]; rfl)
+        | gate G => simp [ALetter.isMeas]
+        | sc q f => simp [ALetter.isMeas]
+      have hrec : (recAllU g fun j => r (.inl (j, 0))) = recAllU g fun j => m (.inl (j, 0)) :=
+        recAllU_congr g hr0
+      simp only [hinr, hrec]
+      split_ifs with hx
+      · rw [inp, re_trace_pure, KA_mulVec_psi0 g r m (fun i => ⟨hr1 i, hr0 i⟩),
+          sum_norm_proj_pst, Finset.prod_eq_one fun i _ => foldl_upd_norm (sh g) m _ _
+            (norm_nu0 (sh g)) i, mul_one]
+      · rw [mul_zero]
+    rw [Finset.sum_congr rfl fun m _ => e2 m, sum_sumArrow]
+    simp only [Sum.elim_inl, Sum.elim_inr]
+    have e3 : ∀ U : Fin k × Fin 3 → Bool, ∑ v : ι → Bool,
+        ‖∏ p : Fin k × Fin 3, (g p.1).cf p.2 (U p)‖ ^ 2 *
+          (if rd (fun q => bf (v q)) (recAllU g fun j => U (j, 0)) = o then
+            ‖wvec g (fun i => U (i, 0)) ket0 (fun q => bf (v q))‖ ^ 2 else 0) =
+        ∑ u, ((∏ p : Fin k × Fin 3, ‖(g p.1).cf p.2 (U p)‖ ^ 2) *
+          (if (fun i => U (i, 0)) = u then 1 else 0)) *
+          ∑ x, (if rd x (recAllU g u) = o then ‖wvec g u ket0 x‖ ^ 2 else 0) := by
+      intro U
+      rw [← Finset.mul_sum, sum_bf_comp (fun x => if rd x (recAllU g fun j => U (j, 0)) = o
+        then ‖wvec g (fun i => U (i, 0)) ket0 x‖ ^ 2 else 0),
+        Finset.sum_eq_single (fun i => U (i, 0))]
+      · simp [norm_prod, Finset.prod_pow]
+      · intro u _ hu
+        simp [Ne.symm hu]
+      · simp
+    refine (Finset.sum_congr rfl fun U _ => e3 U).trans ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun u _ => ?_
+    rw [← Finset.sum_mul, sum_prod_norm_cf]
+    split_ifs <;> simp
+  rw [hcirc, hword]
 
 /-- **The ideal law of the consumer of an adaptive word**: on perfect magic states `|T⟩` on its
 magic qubits and `|0⟩` elsewhere, the consumer (preparations, input waits, `acircR g rd`) has

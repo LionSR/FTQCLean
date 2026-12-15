@@ -95,6 +95,156 @@ theorem seqGadget_eval_linear {V : Type*} [AddCommMonoid V] [Module ℂ V]
 
 end SeqLinear
 
+section SeqLift
+
+/-- Data on the locations of `n` circuits in a row with the locations `L`, assembled circuit by
+circuit from data on the locations `L'`: `f k` turns the data of circuit `k`. -/
+def seqLift {L L' X : Type*} (f : ℕ → (L' → X) → L → X) :
+    (n : ℕ) → (SeqLoc L' n → X) → SeqLoc L n → X
+  | 0, _ => fun l => (show PEmpty from l).elim
+  | n + 1, g => Sum.elim (seqLift f n fun l => g (Sum.inl l)) (f n fun l => g (Sum.inr l))
+
+/-- A set of locations of `n` circuits in a row with the locations `L`, assembled circuit by
+circuit from sets of locations `L'`: `F k` turns the set of circuit `k`. -/
+def seqLiftSet {L L' : Type*} (F : ℕ → Finset L' → Finset L) :
+    (n : ℕ) → Finset (SeqLoc L' n) → Finset (SeqLoc L n)
+  | 0, _ => ∅
+  | n + 1, Ψ => (seqLiftSet F n Ψ.toLeft).disjSum (F n Ψ.toRight)
+
+/-- If `F k` adds at most `b k` locations, the assembled set adds at most `∑ b k`. -/
+theorem card_seqLiftSet_le {L L' : Type*} {F : ℕ → Finset L' → Finset L} {b : ℕ → ℕ}
+    (hF : ∀ k Φ, (F k Φ).card ≤ Φ.card + b k) :
+    ∀ (n : ℕ) (Ψ : Finset (SeqLoc L' n)), (seqLiftSet F n Ψ).card ≤ Ψ.card + ∑ k ∈ range n, b k
+  | 0, Ψ => by simp [seqLiftSet]
+  | n + 1, Ψ => by
+    have h1 := card_seqLiftSet_le hF n Ψ.toLeft
+    have h2 := hF n Ψ.toRight
+    have h3 : Ψ.toLeft.card + Ψ.toRight.card = Ψ.card := Finset.card_toLeft_add_card_toRight
+    have h4 : (seqLiftSet F (n + 1) Ψ).card =
+        (seqLiftSet F n Ψ.toLeft).card + (F n Ψ.toRight).card :=
+      Finset.card_disjSum _ _
+    rw [h4, Finset.sum_range_succ]
+    omega
+
+variable {Q' ι : Type*} [Fintype Q'] [DecidableEq Q'] [Fintype ι] [DecidableEq ι]
+
+/-- **Circuits in a row, circuit by circuit.** If the Pauli branches of the circuits `G' k` are
+multiples `c k` of Pauli branches of the circuits `G k`, the same holds for `n` of them in a row
+with the product of the `c k`. -/
+theorem seqGadget_pauliBranch_seqLift {L L' : Type*}
+    {G : ℕ → LocGadget Q' L (Matrix (ι → F2) (ι → F2) ℂ)}
+    {G' : ℕ → LocGadget Q' L' (Matrix (ι → F2) (ι → F2) ℂ)} {f : ℕ → (L' → Pauli Q') → L → Pauli Q'}
+    {c : ℕ → ℂ} (h : ∀ k g, (G' k).pauliBranch g = c k • (G k).pauliBranch (f k g)) :
+    ∀ (n : ℕ) (g : SeqLoc L' n → Pauli Q'),
+      (seqGadget G' n).pauliBranch g = (∏ k ∈ range n, c k) • (seqGadget G n).pauliBranch
+        (seqLift f n g)
+  | 0, g => by
+    rw [Finset.prod_range_zero, one_smul]
+    rfl
+  | n + 1, g => by
+    rw [seqGadget_succ_pauliBranch, seqGadget_succ_pauliBranch, h,
+      seqGadget_pauliBranch_seqLift h n, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+      Finset.prod_range_succ, mul_comm (c n)]
+    rfl
+
+/-- **Circuits in a row, circuit by circuit**: Pauli branches. -/
+theorem seqGadget_isPauliFault_seqLift {L L' : Type*}
+    {G : ℕ → LocGadget Q' L (Matrix (ι → F2) (ι → F2) ℂ)}
+    {G' : ℕ → LocGadget Q' L' (Matrix (ι → F2) (ι → F2) ℂ)} {f : ℕ → (L' → Pauli Q') → L → Pauli Q'}
+    {F : ℕ → Finset L' → Finset L}
+    (h : ∀ k Φ g, (G' k).IsPauliFault Φ g → (G k).IsPauliFault (F k Φ) (f k g)) :
+    ∀ (n : ℕ) (Ψ : Finset (SeqLoc L' n)) (g : SeqLoc L' n → Pauli Q'),
+      (seqGadget G' n).IsPauliFault Ψ g →
+        (seqGadget G n).IsPauliFault (seqLiftSet F n Ψ) (seqLift f n g)
+  | 0, _, _, _ => ⟨fun l => (show PEmpty from l).elim, fun l => (show PEmpty from l).elim⟩
+  | n + 1, Ψ, g, hg => by
+    obtain ⟨h1, h2⟩ := seqGadget_succ_isPauliFault hg
+    have ih := seqGadget_isPauliFault_seqLift h n _ _ h1
+    have hk := h n _ _ h2
+    refine ⟨fun l hl => ?_, fun l hl => ?_⟩
+    · rcases l with l | l
+      · exact ih.1 l (Finset.inl_mem_disjSum.1 hl)
+      · exact hk.1 l (Finset.inr_mem_disjSum.1 hl)
+    · rcases l with l | l
+      · exact ih.2 l fun h' => hl (Finset.inl_mem_disjSum.2 h')
+      · exact hk.2 l fun h' => hl (Finset.inr_mem_disjSum.2 h')
+
+end SeqLift
+
+section Factor
+
+variable {Q : Type*} [Fintype Q] [DecidableEq Q]
+
+/-- The factor of the Pauli operator `E` on the qubit `q`, without phase. -/
+def siteP (E : Pauli Q) (q : Q) : Pauli Q :=
+  ⟨Pi.single q (E.x q), Pi.single q (E.z q), 0⟩
+
+/-- The factor of the Pauli operator `E` on the qubit `q`, placed on the qubit `q` of the second
+block of the register `Q ⊕ Q`. -/
+def catP (E : Pauli Q) (q : Q) : Pauli (Q ⊕ Q) :=
+  ⟨Pi.single (Sum.inr q) (E.x q), Pi.single (Sum.inr q) (E.z q), 0⟩
+
+/-- The restriction of the factor placed on the second block is the factor. -/
+theorem restrictLin_toMatrix_catP (E : Pauli Q) (q : Q) :
+    restrictLin Sum.inr (Pauli.toMatrix (catP E q)) = Pauli.toMatrix (siteP E q) := by
+  rw [restrictLin_toMatrix Sum.inr_injective]
+  · congr 1
+    ext a
+    · simp [pullP, catP, siteP, Pi.single_apply]
+    · simp [pullP, catP, siteP, Pi.single_apply]
+    · rfl
+  · rintro (a | a) ha
+    · simp [catP]
+    · exact absurd ⟨a, rfl⟩ ha
+
+/-- The factor placed on the second block acts on the qubit `q` of the second block. -/
+theorem support_catP_subset (E : Pauli Q) (q : Q) :
+    (catP E q).support ⊆ ({q} : Finset Q).image Sum.inr := by
+  intro a ha
+  rw [GenPauli.mem_support] at ha
+  rcases a with a | a
+  · simp [catP] at ha
+  · by_cases haq : a = q
+    · simp [haq]
+    · simp [catP, haq] at ha
+
+/-- The factor of `E` on a qubit off its support is the identity. -/
+theorem catP_eq_one {E : Pauli Q} {q : Q} (hq : q ∉ E.support) : catP E q = 1 := by
+  rw [GenPauli.mem_support, not_or, not_not, not_not] at hq
+  ext a
+  · simp [catP, hq.1]
+  · simp [catP, hq.2]
+  · rfl
+
+omit [DecidableEq Q] in
+/-- The symplectic vector of a product of Pauli operators is the sum of their vectors. -/
+theorem toSymp_list_prod_eq_sum (l : List (Pauli Q)) :
+    l.prod.toSymp = (l.map GenPauli.toSymp).sum := by
+  induction l with
+  | nil => simp
+  | cons P l ih => rw [List.prod_cons, GenPauli.toSymp_mul, ih, List.map_cons, List.sum_cons]
+
+omit [DecidableEq Q] in
+/-- The symplectic vector of the product of a layer of Pauli operators is the sum of their
+vectors. -/
+theorem toSymp_lprod_eq_sum {L : Type*} [Fintype L] (P : L → Pauli Q) :
+    (lprod P).toSymp = ∑ l, (P l).toSymp := by
+  rw [lprod, toSymp_list_prod_eq_sum, List.map_ofFn, List.sum_ofFn]
+  exact (Fintype.equivFin L).symm.sum_comp (fun l => (P l).toSymp)
+
+/-- A Pauli operator is a phase times the product of its factors on the qubits. -/
+theorem exists_toMatrix_eq_smul_lprod_siteP (E : Pauli Q) :
+    ∃ c : ℂ, Pauli.toMatrix E = c • Pauli.toMatrix (lprod (siteP E)) := by
+  have h : E.toSymp = (lprod (siteP E)).toSymp := by
+    rw [toSymp_lprod_eq_sum]
+    ext (a | a) <;> simp [GenPauli.toSymp, Symp.mk, siteP, Finset.sum_apply, Pi.single_apply]
+  obtain ⟨a, ha⟩ := exists_eq_scalar_mul_of_toSymp_eq h
+  refine ⟨Complex.I ^ a.val, ?_⟩
+  conv_lhs => rw [ha]
+  rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
+
+end Factor
+
 section Shor
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
@@ -347,9 +497,138 @@ theorem verShorStatePrep_pauliBranch_mem_of_span_of_nonempty {ζ : (Q → F2) �
     simp only [hij', ↓reduceIte]
     exact hg i j
 
+/-! ### Pauli-damaged cat states as faults of the circuit with ideal cat states -/
+
+/-- The faults of a step with the ideal cat state that reproduce a step with the cat state
+damaged by the Pauli operator `E`: the factors of `E` at the cat-preparation locations, the
+faults `g` elsewhere. -/
+def catFill (E : Pauli Q) (g : StepLoc PEmpty Q → Pauli (Q ⊕ Q)) : StepLoc Q Q → Pauli (Q ⊕ Q) :=
+  Sum.elim (catP E) fun x => g (Sum.inr x)
+
+/-- The fault path of `catFill`: the support of `E` at the cat preparation, `Φ` elsewhere. -/
+def catFillSet (E : Pauli Q) (Φ : Finset (StepLoc PEmpty Q)) : Finset (StepLoc Q Q) :=
+  E.support.disjSum Φ.toRight
+
+/-- **A step with a Pauli-damaged cat state** is, up to a phase, the step with the ideal cat
+state and the factors of the damage at the cat-preparation locations. -/
+theorem stepGadget_vecPrep_pauliBranch [Nonempty Q] (L : CtrlLayer Q Q) (pos : Q → Q)
+    (r : Q → F2) {E : Pauli Q} {c : ℂ}
+    (hc : Pauli.toMatrix E = c • Pauli.toMatrix (lprod (siteP E)))
+    (g : StepLoc PEmpty Q → Pauli (Q ⊕ Q)) :
+    (stepGadget L pos (vecPrep (Pauli.toMatrix E *ᵥ catVec Q)) r).pauliBranch g =
+      c • (stepGadget L pos (idealPrep (subState (AncCircuit.catCode Q))) r).pauliBranch
+        (catFill E g) := by
+  have hprep : (idealPrep (subState (AncCircuit.catCode Q))).eval
+      (fun q => restrictLin Sum.inr (Pauli.toMatrix (catP E q))) =
+      Pauli.toMatrix (lprod (siteP E)) *ᵥ catVec Q := by
+    simp only [restrictLin_toMatrix_catP]
+    change prodML Q _ (fun q => Pauli.toMatrix (siteP E q)) *ᵥ _ = _
+    rw [prodML_toMatrix_lprod, subState_catCode_eq_catVec]
+  rw [stepGadget_pauliBranch, stepGadget_pauliBranch]
+  simp only [catFill, Sum.elim_inl, Sum.elim_inr]
+  rw [hprep]
+  change contractX r * _ * embedX (Pauli.toMatrix E *ᵥ catVec Q) = _
+  rw [hc, Matrix.smul_mulVec, map_smul, Matrix.mul_smul]
+
+/-- The Pauli branches of a step with a given cat state give Pauli branches of the step with the
+ideal cat state and the factors of a Pauli operator `E` at the cat-preparation locations. -/
+theorem stepGadget_isPauliFault_catFill (L : CtrlLayer Q Q) (pos : Q → Q) (r : Q → F2)
+    (γ ζc : (Q → F2) → ℂ) (E : Pauli Q) {Φ : Finset (StepLoc PEmpty Q)}
+    {g : StepLoc PEmpty Q → Pauli (Q ⊕ Q)}
+    (hg : (stepGadget L pos (vecPrep γ) r).IsPauliFault Φ g) :
+    (stepGadget L pos (idealPrep ζc) r).IsPauliFault (catFillSet E Φ) (catFill E g) := by
+  refine ⟨fun l hl => ?_, fun l hl => ?_⟩
+  · rcases l with q | (k | k)
+    · exact support_catP_subset E q
+    · exact hg.1 _ (Finset.mem_toRight.1 (Finset.inr_mem_disjSum.1 hl))
+    · exact hg.1 _ (Finset.mem_toRight.1 (Finset.inr_mem_disjSum.1 hl))
+  · rcases l with q | x
+    · exact catP_eq_one fun h' => hl (Finset.inl_mem_disjSum.2 h')
+    · exact hg.2 _ fun h' => hl (Finset.inr_mem_disjSum.2 (Finset.mem_toRight.2 h'))
+
+omit [DecidableEq Q] in
+/-- The fault path of `catFill` has at most the weight of `E` more locations. -/
+theorem card_catFillSet_le (E : Pauli Q) (Φ : Finset (StepLoc PEmpty Q)) :
+    (catFillSet E Φ).card ≤ Φ.card + E.weight := by
+  rw [catFillSet, Finset.card_disjSum, GenPauli.weight_eq_card_support, add_comm]
+  exact Nat.add_le_add_right Finset.card_toRight_le _
+
+/-- The faults of the Shor preparation circuit with ideal cat states that reproduce a Pauli
+branch `Pf` of the circuit with the cat state of step `(i, j)` damaged by `E i j`. -/
+noncomputable def shorFill (T : StabCode Q) (t : ℕ) (E : ℕ → ℕ → Pauli Q)
+    (Pf : VecShorLoc T t → Pauli (Q ⊕ Q)) : ShorLoc T t → Pauli (Q ⊕ Q) :=
+  Sum.elim (seqLift (fun i => seqLift (fun j => catFill (E i j)) (shorGenCount T))
+    ((t + 1) * (t + 1)) fun l => Pf (Sum.inl l)) fun q => Pf (Sum.inr q)
+
+/-- The fault path of `shorFill`. -/
+noncomputable def shorFillSet (T : StabCode Q) (t : ℕ) (E : ℕ → ℕ → Pauli Q)
+    (Ψ : Finset (VecShorLoc T t)) : Finset (ShorLoc T t) :=
+  (seqLiftSet (fun i => seqLiftSet (fun j => catFillSet (E i j)) (shorGenCount T))
+    ((t + 1) * (t + 1)) Ψ.toLeft).disjSum Ψ.toRight
+
+/-- The fault path of `shorFill` has at most `∑ s i j` more locations when `E i j` has weight at
+most `s i j`. -/
+theorem card_shorFillSet_le (T : StabCode Q) (t : ℕ) {E : ℕ → ℕ → Pauli Q} {s : ℕ → ℕ → ℕ}
+    (hE : ∀ i j, (E i j).weight ≤ s i j) (Ψ : Finset (VecShorLoc T t)) :
+    (shorFillSet T t E Ψ).card ≤ Ψ.card + catBudget T t s := by
+  have h1 := card_seqLiftSet_le (b := fun i => ∑ j ∈ range (shorGenCount T), s i j)
+    (fun i Φ => card_seqLiftSet_le (fun j Φ' => (card_catFillSet_le (E i j) Φ').trans
+      (Nat.add_le_add_left (hE i j) _)) _ Φ) ((t + 1) * (t + 1)) Ψ.toLeft
+  have h2 : Ψ.toLeft.card + Ψ.toRight.card = Ψ.card := Finset.card_toLeft_add_card_toRight
+  rw [shorFillSet, Finset.card_disjSum, catBudget]
+  omega
+
+/-- **The faults of `shorFill` are a Pauli branch** of the Shor preparation with ideal cat states,
+on the fault path `shorFillSet`. -/
+theorem shorStatePrep_isPauliFault_shorFill {ζ : (Q → F2) → ℂ} {t : ℕ} {ρ : ℕ → ℕ → Q → F2}
+    {ψ₀ : (Q → F2) → ℂ} {γ : ℕ → ℕ → (Q → F2) → ℂ} (E : ℕ → ℕ → Pauli Q)
+    {Ψ : Finset (VecShorLoc (stateStab ζ) t)} {Pf : VecShorLoc (stateStab ζ) t → Pauli (Q ⊕ Q)}
+    (hPf : (verShorStatePrep ζ t ρ γ ψ₀).IsPauliFault Ψ Pf) :
+    (shorStatePrep ζ t ρ ψ₀).IsPauliFault (shorFillSet _ t E Ψ) (shorFill _ t E Pf) := by
+  have hPf0 := (verShorStatePrep_isPauliFault_iff (γ' := fun _ _ => 0)).1 hPf
+  have hL : (seqGadget (fun i => verShorRound (stateStab ζ) (ρ i) fun _ => 0)
+      ((t + 1) * (t + 1))).IsPauliFault Ψ.toLeft (fun l => Pf (Sum.inl l)) :=
+    ⟨fun l hl => hPf0.1 (Sum.inl l) (Finset.mem_toLeft.1 hl),
+      fun l hl => hPf0.2 (Sum.inl l) fun h' => hl (Finset.mem_toLeft.2 h')⟩
+  have hlift := seqGadget_isPauliFault_seqLift
+    (G := fun i => roundGadget (fun j => fullLayer (shorGen (stateStab ζ) j).toSymp
+      (shorCtrl (stateStab ζ) j)) (fun j => CatCircuit.full (shorGen (stateStab ζ) j).toSymp)
+      (idealPrep (subState (AncCircuit.catCode Q))) (shorGenCount (stateStab ζ)) (ρ i))
+    (fun i Φ g hg => seqGadget_isPauliFault_seqLift
+      (fun j Φ' g' hg' => stepGadget_isPauliFault_catFill _ _ _ 0 _ (E i j) hg') _ Φ g hg)
+    _ _ _ hL
+  refine ⟨fun l hl => ?_, fun l hl => ?_⟩
+  · rcases l with l | q
+    · exact hlift.1 l (Finset.inl_mem_disjSum.1 hl)
+    · exact hPf0.1 (Sum.inr q) (Finset.mem_toRight.1 (Finset.inr_mem_disjSum.1 hl))
+  · rcases l with l | q
+    · exact hlift.2 l fun h' => hl (Finset.inl_mem_disjSum.2 h')
+    · exact hPf0.2 (Sum.inr q) fun h' => hl (Finset.inr_mem_disjSum.2 (Finset.mem_toRight.2 h'))
+
+/-- **A Pauli branch with Pauli-damaged cat states** is, up to a phase, the Pauli branch
+`shorFill` of the Shor preparation with ideal cat states. -/
+theorem verShorStatePrep_pauliBranch_eq_smul [Nonempty Q] (ζ : (Q → F2) → ℂ) (t : ℕ)
+    (ρ : ℕ → ℕ → Q → F2) (ψ₀ : (Q → F2) → ℂ) {E : ℕ → ℕ → Pauli Q} {c : ℕ → ℕ → ℂ}
+    (hc : ∀ i j, Pauli.toMatrix (E i j) = c i j • Pauli.toMatrix (lprod (siteP (E i j))))
+    (Pf : VecShorLoc (stateStab ζ) t → Pauli (Q ⊕ Q)) :
+    (verShorStatePrep ζ t ρ (fun i j => Pauli.toMatrix (E i j) *ᵥ catVec Q) ψ₀).pauliBranch Pf =
+      (∏ i ∈ range ((t + 1) * (t + 1)), ∏ j ∈ range (shorGenCount (stateStab ζ)), c i j) •
+        (shorStatePrep ζ t ρ ψ₀).pauliBranch (shorFill _ t E Pf) := by
+  have hseq := seqGadget_pauliBranch_seqLift
+    (G := fun i => roundGadget (fun j => fullLayer (shorGen (stateStab ζ) j).toSymp
+      (shorCtrl (stateStab ζ) j)) (fun j => CatCircuit.full (shorGen (stateStab ζ) j).toSymp)
+      (idealPrep (subState (AncCircuit.catCode Q))) (shorGenCount (stateStab ζ)) (ρ i))
+    (G' := fun i => verShorRound (stateStab ζ) (ρ i) fun j => Pauli.toMatrix (E i j) *ᵥ catVec Q)
+    (fun i g => seqGadget_pauliBranch_seqLift
+      (fun j g' => stepGadget_vecPrep_pauliBranch _ _ _ (hc i j) g') _ g)
+    ((t + 1) * (t + 1)) (fun l => Pf (Sum.inl l))
+  rw [verShorStatePrep_pauliBranch_eq]
+  change (_ * (seqGadget _ _).pauliBranch fun l => Pf (Sum.inl l)) *ᵥ ψ₀ = _
+  rw [hseq, Matrix.mul_smul, Matrix.smul_mulVec]
+  rfl
+
 variable {lam κ : Type*} [Fintype lam] [DecidableEq lam]
 
--- SKEL unit=g13.mag_shorcat size=L route=Pauli cat E = idealPrep branch with E's 1-qubit factors
 /-- **Theorem 13.1 with Pauli-damaged cat states.** Let `S` be a stabilizer code of distance at
 least `2 t + 1` with a frame of least weight and `ζ = enc v` a nonzero stabilizer state. If the cat
 state of step `(i, j)` is the cat state hit by a Pauli error `E i j` of weight at most `s i j`,
@@ -367,7 +646,17 @@ theorem verShorStatePrep_pauliBranch_isPrep_of_pauli [Nonempty Q] [Finite κ] {S
       ψ₀).IsPauliFault Ψ Pf) :
     Gadget.IsPrep F z t v ((verShorStatePrep ζ t ρ (fun i j => Pauli.toMatrix (E i j) *ᵥ catVec Q)
       ψ₀).pauliBranch Pf) (Ψ.card + catBudget (stateStab ζ) t s) := by
-  sorry
+  choose c hc using fun i j => exists_toMatrix_eq_smul_lprod_siteP (E i j)
+  have hprep := shorStatePrep_isPrep_of_eq F z hMin hd hvζ hv hT ρ ψ₀ (A := fun _ => Unit)
+    (K := fun l _ => Pauli.toMatrix (shorFill _ t E Pf l))
+    (fun _ => (shorStatePrep_isPauliFault_shorFill E hPf).isFaultFamily) fun _ => ()
+  have hcard := card_shorFillSet_le (stateStab ζ) t hE Ψ
+  have hmono : Gadget.IsPrep F z t v ((shorStatePrep ζ t ρ ψ₀).pauliBranch (shorFill _ t E Pf))
+      (Ψ.card + catBudget (stateStab ζ) t s) :=
+    ⟨fun h' => S.errorSpace_mono hcard (hprep.ppp (hcard.trans h')),
+      fun h' => hprep.pcp (hcard.trans h')⟩
+  rw [verShorStatePrep_pauliBranch_eq_smul ζ t ρ ψ₀ hc, ← Gadget.mem_prepSpace]
+  exact Submodule.smul_mem _ _ (Gadget.mem_prepSpace.2 hmono)
 
 /-- **Theorem 13.1 with given cat states, for Pauli branches.** With the cat state of step
 `(i, j)` within `s i j` Pauli errors of the cat state, every Pauli branch on a fault path `Ψ`
