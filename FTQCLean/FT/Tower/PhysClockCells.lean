@@ -19,19 +19,15 @@ cell; the program of the engine acts with operations whose supports may have two
   (`Spec.cellQ`), and, if it is a `CNOT`, on the qubit of one other cell at the same time step of
   the clock: for a transversal `CNOT` the gate-step cell of the target block, for a `CNOT` of the
   extraction the cell of the data qubit at that step of the slot.
-* Distinct counted operations of `Spec.progJ` (the engine with the pairs as inputs) at one time
-  step act on disjoint physical qubits, not only on disjoint lifetimes.
+* Distinct operations of `Spec.progJ` (the engine with the pairs as inputs) at one time step act
+  on disjoint physical qubits, not only on disjoint lifetimes
+  (`Spec.disjoint_fst_of_clockTime_eq`, `FTQCLean.FT.Tower.PhysClockSchedProtocol`).
 
 ## Main statements
 
-* `CSSTower.pairwise_unfoldFrom_fst`: a relation between the labels of two locations on a common
-  qubit, holding along a program, holds along its unfolding for locations on names with a common
-  qubit. `CSSTower.pairwise_unfoldFrom` is the special case of a common name.
 * `SingleShotBlocks.Phys.Spec.supp_eq_cellQ_of_mem_prog`,
   `SingleShotBlocks.Phys.Spec.exists_cell_of_mem_progJ`: the qubits of a counted operation are
   qubits of cells at its time step, its own cell among them.
-* `SingleShotBlocks.Phys.Spec.disjoint_fst_of_clockTime_eq`: operations at one time step act on
-  disjoint physical qubits.
 * `SingleShotCSS.CSSProtocol.exists_menuCell_of_mem_progJ`: the statement on the clock of a menu.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
@@ -42,104 +38,11 @@ of one time step in parallel on disjoint qubits) and Sections 5–7.
 open Finset CSSTower CSSTower.BlockProg CSSTower.ExtProg ExtractionSchedule SingleShotCirc
   SingleShotSpace
 
-namespace CSSTower
-
-variable {Q L : Type} [DecidableEq Q]
-
-/-- **Transfer of a schedule to the unfolding, on qubits**: if a relation `R` holds for the labels
-of every two locations of `P`, in program order, that act on a common qubit, then it holds for the
-labels of every two locations of the unfolding of `P`, in program order, that act on names with a
-common qubit (possibly in different lifetimes). -/
-theorem pairwise_unfoldFrom_fst {R : L → L → Prop} {P : List (L × Op Q)}
-    (h : P.Pairwise fun x y => (∃ q ∈ x.2.supp, q ∈ y.2.supp) → R x.1 y.1)
-    (cur : Q → Option L) :
-    (unfoldFrom cur P).Pairwise fun x y =>
-      (∃ n ∈ x.2.supp, ∃ n' ∈ y.2.supp, n.1 = n'.1) → R x.1 y.1 := by
-  induction P generalizing cur with
-  | nil => simp
-  | cons x P ih =>
-    rw [List.pairwise_cons] at h
-    rw [unfoldFrom_cons, List.pairwise_cons]
-    refine ⟨fun y' hy' ⟨n, hnx, n', hny, he⟩ => ?_, ih h.2 _⟩
-    obtain ⟨y, hy, g, rfl⟩ := mem_unfoldFrom hy'
-    rw [Op.supp_tagged, List.mem_map] at hnx hny
-    obtain ⟨q, hq, rfl⟩ := hnx
-    obtain ⟨q', hq', rfl⟩ := hny
-    have hqq : q = q' := he
-    subst hqq
-    exact h.1 y hy ⟨q, hq, hq'⟩
-
-end CSSTower
-
 namespace SingleShotBlocks.Phys.Spec
 
 variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q]
   [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ]
   (E : Spec B T Nt Ni Q CX CZ)
-
-/-! ### Operations at one time step on disjoint physical qubits -/
-
-/-- **The clock is a schedule of the engine with the pairs as inputs, on physical qubits**
-(Gottesman `arXiv:1310.2984v3`, line 95): of two operations of `Spec.progJ` acting on names with a
-common qubit, the earlier one in program order is at a time step not later than the later one,
-and at a strictly smaller time step when both are counted. `Spec.pairwise_progJ_clockTime` is the
-special case of a common name. -/
-theorem pairwise_progJ_clockTime_fst (P₀ : ℕ) :
-    E.progJ.Pairwise fun x y => (∃ n ∈ x.2.supp, ∃ n' ∈ y.2.supp, n.1 = n'.1) →
-      E.clockTime P₀ x.1 ≤ E.clockTime P₀ y.1 ∧
-        (E.Counted x.1 → E.Counted y.1 → E.clockTime P₀ x.1 < E.clockTime P₀ y.1) := by
-  have h := (pairwise_unfoldFrom_fst (R := fun l l' => E.isPair l = false →
-      E.isPair l' = false → E.clockTime P₀ l ≤ E.clockTime P₀ l' ∧
-        (E.Counted l → E.Counted l' → E.clockTime P₀ l < E.clockTime P₀ l'))
-    (E.pairwise_prog_clockTime_le P₀) fun _ => none).filter (fun x => !E.isPair x.1)
-  refine h.imp_of_mem fun hx hy hr hn => hr hn ?_ ?_
-  · simpa using (List.mem_filter.1 hx).2
-  · simpa using (List.mem_filter.1 hy).2
-
-/-- **Distinct counted operations of `Spec.progJ` at one time step act on disjoint physical
-qubits**: the qubits of their names (the first components) are disjoint, so the two operations do
-not act on two lifetimes of one qubit either. -/
-theorem disjoint_fst_of_clockTime_eq_of_counted {P₀ : ℕ} {x y : E.Lab × Op E.Name}
-    (hx : x ∈ E.progJ) (hy : y ∈ E.progJ) (hxy : x ≠ y) (cx : E.Counted x.1)
-    (cy : E.Counted y.1) (ht : E.clockTime P₀ x.1 = E.clockTime P₀ y.1) :
-    (x.2.supp.map Prod.fst).Disjoint (y.2.supp.map Prod.fst) := by
-  intro r hrx hry
-  obtain ⟨n, hn, rfl⟩ := List.mem_map.1 hrx
-  obtain ⟨n', hn', he⟩ := List.mem_map.1 hry
-  let S : E.Lab × Op E.Name → E.Lab × Op E.Name → Prop := fun x y =>
-    (∃ n ∈ x.2.supp, ∃ n' ∈ y.2.supp, n.1 = n'.1) → E.Counted x.1 → E.Counted y.1 →
-      E.clockTime P₀ x.1 ≠ E.clockTime P₀ y.1
-  have : Std.Symm S := ⟨fun _ _ h hn c c' => (h (by
-    obtain ⟨n, h₁, n', h₂, he⟩ := hn
-    exact ⟨n', h₂, n, h₁, he.symm⟩) c' c).symm⟩
-  have hS := (E.pairwise_progJ_clockTime_fst P₀).imp (S := S) fun h hn c c' =>
-    ((h hn).2 c c').ne
-  exact hS.forall hx hy hxy ⟨n, hn, n', hn', he.symm⟩ cx cy ht
-
-/-- **Operations at one time step act on disjoint physical qubits** (Gottesman
-`arXiv:1310.2984v3`, line 95): with the engine starting at a positive round `P₀` of the clock, two
-distinct operations of `Spec.progJ` at the same time step act on disjoint qubits (the first
-components of their names). The time step `0` holds exactly the initial preparations, on distinct
-data qubits. -/
-theorem disjoint_fst_of_clockTime_eq {P₀ : ℕ} (hP₀ : 0 < P₀) {x y : E.Lab × Op E.Name}
-    (hx : x ∈ E.progJ) (hy : y ∈ E.progJ) (hxy : x ≠ y)
-    (ht : E.clockTime P₀ x.1 = E.clockTime P₀ y.1) :
-    (x.2.supp.map Prod.fst).Disjoint (y.2.supp.map Prod.fst) := by
-  by_cases cx : E.Counted x.1 <;> by_cases cy : E.Counted y.1
-  · exact E.disjoint_fst_of_clockTime_eq_of_counted hx hy hxy cx cy ht
-  · obtain ⟨iq, o, rfl⟩ := E.eq_l0_of_mem_progJ hy cy
-    exact absurd ht (E.clockTime_pos hP₀ cx).ne'
-  · obtain ⟨iq, o, rfl⟩ := E.eq_l0_of_mem_progJ hx cx
-    exact absurd ht (E.clockTime_pos hP₀ cy).ne
-  · intro r hrx hry
-    obtain ⟨iq, o, rfl⟩ := E.eq_l0_of_mem_progJ hx cx
-    obtain ⟨iq', o', rfl⟩ := E.eq_l0_of_mem_progJ hy cy
-    simp only [Op.supp, List.map_cons, List.map_nil, List.mem_singleton] at hrx hry
-    have hiq : iq = iq' := by
-      have h := hrx.symm.trans hry
-      simpa using h
-    subst hiq
-    exact hxy (List.inj_on_of_nodup_map E.nodup_progJ hx hy rfl)
 
 /-! ### The cells of the operations -/
 

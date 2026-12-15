@@ -18,14 +18,13 @@ facts that make it an assignment of time steps to the operations of the protocol
   (`MenuGuarantee.serves`); the qubits of a location of a tower are the support of its operation.
 * Operations of the engine: two distinct operations of the program `Spec.progJ` (the engine with
   the pairs as inputs) at one time step of `Spec.clockTime period` act on disjoint names, and that
-  time step is the time step of the clock of the menu on the counted labels, positive there.
+  time step is the time step of the clock of the menu on the counted labels, positive there
+  (`Spec.clockTime_pos`).
 * Towers and engine: every location of a tower is at a time step before every operation of the
   engine on a qubit of the pair of its slot.
 
 ## Main statements
 
-* `SingleShotBlocks.Phys.Spec.clockTime_pos`: once the engine starts at a positive round, the
-  counted labels are at positive time steps.
 * `SingleShotCSS.CSSProtocol.menu_time_pairName`: on the clock of a menu, every location of a
   tower is at the time step `t₀` of the end of its window or before, and every operation of
   `Spec.progJ` on a qubit of the pair of its slot is a counted operation after `t₀`.
@@ -44,23 +43,6 @@ of one time step in parallel on disjoint qubits) and Sections 5–7.
 -/
 
 open Finset CSSTower SingleShotCirc SingleShotSpace
-
-namespace SingleShotBlocks.Phys.Spec
-
-variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q]
-  (E : Spec B T Nt Ni Q CX CZ)
-
-/-- **The counted labels are after the time step `0`**: with the engine starting at a positive
-round `P₀` of the clock, every counted label (an engine cell or a read-out) is at a positive time
-step, in fact at `P₀ (s S₀ + 2)` or later; the time step `0` is left to the initial preparations
-of the data qubits in `|0⟩`, which are not counted. -/
-theorem clockTime_pos {P₀ : ℕ} (hP₀ : 0 < P₀) {l : E.Lab} (h : E.Counted l) :
-    0 < E.clockTime P₀ l := by
-  have h₁ := (E.clockTime_mem_window h P₀).1
-  have h₂ : 0 < (P₀ + E.timeRank l) * (E.s * E.S₀ + 2) := Nat.mul_pos (by omega) (by omega)
-  omega
-
-end SingleShotBlocks.Phys.Spec
 
 namespace SingleShotCSS.CSSProtocol
 
@@ -144,11 +126,12 @@ qubit (a data qubit or an ancilla), and two cells at one time step are distinct 
 Statement (b) is about operations and the lifetimes of their qubits. The two notions differ on
 the `CNOT`s: a `CNOT` carries one label but acts on two qubits; the second one is the qubit of a
 partner cell at the same time step (`Spec.exists_cell_of_mem_progJ` and
-`SingleShotCSS.CSSProtocol.exists_menuCell_of_mem_progJ` in `FTQCLean.FT.Tower.PhysClockCells`,
-where operations at one time step are also shown to act on disjoint physical qubits). For a
-transversal `CNOT` the partner cell is a gate-step cell of the target block, which has no
-operation of its own at the gate step; for a `CNOT` of the extraction it is the cell of the data
-qubit at that step of the slot.
+`SingleShotCSS.CSSProtocol.exists_menuCell_of_mem_progJ` in `FTQCLean.FT.Tower.PhysClockCells`;
+operations at one time step act on disjoint physical qubits by
+`Spec.disjoint_fst_of_clockTime_eq`). For a
+transversal `CNOT` the partner cell is a gate-step cell of the target block (that this cell has
+no operation of its own at the gate step is not stated as a theorem); for a `CNOT` of the
+extraction it is the cell of the data qubit at that step of the slot.
 
 Statement (c) compares a tower with the engine through the names `Spec.pairName c o` of the pair
 qubits, `c = menuSlot t`. That the output qubit `o` of the tower is the pair qubit

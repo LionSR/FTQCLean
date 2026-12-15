@@ -50,9 +50,11 @@ intermediate law `Spec.physLawIn` is the case of one branch (`Spec.towerLaw_eq_p
 
 * `SingleShotBlocks.Phys.Spec.towerInM`: the tensor product of the outputs of the towers of a
   branch, on the pair inputs of `Spec.circJ`.
-* `SingleShotBlocks.Phys.Spec.frameRecM`: the record shift of the Pauli frames of the towers of
-  a branch.
-* `SingleShotBlocks.Phys.Spec.towerLawM`: the law of the composite.
+* `SingleShotBlocks.Phys.Spec.frameRecP`, `Spec.towerLawP`: the record shift of the Pauli frames
+  of the towers of a branch and the law of the composite, for the engine with its program read in
+  a given order `P` (a permutation of `Spec.circProgJ`).
+* `SingleShotBlocks.Phys.Spec.frameRecM`, `Spec.towerLawM`: the same for the program of
+  `Spec.circJ` itself; the law of the composite.
 * `SingleShotBlocks.Phys.Spec.towerLaw`: the law of the composite fed by the Steane towers of the
   pairs, with fixed cell faults.
 
@@ -122,34 +124,47 @@ noncomputable def towerInM (π : Fin (Nt + Ni) ↪ Fin N)
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The record shift of the Pauli frames of the towers of a branch**: the record, on all labels,
-of the engine with the pairs as inputs and the final bases `bas`, run without faults and tape from
-the point of the frames `fr (s' (π c))` of the towers `π c` of the menu at their noisy records. A
-Pauli operator on the input of a CSS circuit shifts its record by this amount
+/-- **The record shift of the Pauli frames of the towers of a branch, for an engine program `P`**:
+the record, on all labels, of the engine with the pairs as inputs, its program `Spec.circProgJ`
+read in the order `P`, and the final bases `bas`, run without faults and tape from the point of
+the frames `fr (s' (π c))` of the towers `π c` of the menu at their noisy records. A Pauli
+operator on the input of a CSS circuit shifts its record by this amount
 (`CSSInput.recDistI_pmat_conj`); the controller of the branch reads the record plus this
 shift. -/
-noncomputable def frameRecM (bas : Fin B → Bool) (π : Fin (Nt + Ni) ↪ Fin N)
-    (s' : TowerRec (towerCircs Z)) : E.Lab → Bool :=
-  CSSLine.ext (grecord (rebase (E.circJ fun _ => ()) fun l => (E.withFinal bas).basis l.val)
+noncomputable def frameRecP (P : List (E.labsJ × CSSTower.Op E.Name)) (hP : E.circProgJ.Perm P)
+    (bas : Fin B → Bool) (π : Fin (Nt + Ni) ↪ Fin N) (s' : TowerRec (towerCircs Z)) :
+    E.Lab → Bool :=
+  CSSLine.ext (grecord
+    (rebase ((E.circJ fun _ => ()).withProg P hP) fun l => (E.withFinal bas).basis l.val)
     (Function.extend E.pairIn (fun p => ofF (Symp.x ((Z (π p.1)).fr (s' (π p.1)))) p.2) 0)
     (Function.extend E.pairIn (fun p => ofF (Symp.z ((Z (π p.1)).fr (s' (π p.1)))) p.2) 0)
     0 0)
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The law of the engine fed by a menu of towers with adaptively chosen branches** (Gottesman
-`arXiv:1310.2984v3`, Theorem 1 and §§6–7, l.441; §2, l.95–125): the sum, over the fault sets `Ψ`
-of law `w`, the adversary's choices of weight `κN Ψ s'` (a causal strategy `S` of the cell faults
-and Pauli faults `tc` at the tower locations) and the noisy records `s'` of the towers (the last
-coordinate of the sample), of the following. For every branch `b`, the outputs of the towers not
-used by `b` are traced out, and for every record `r` of the engine with the pairs as inputs on the
+/-- **The record shift of the Pauli frames of the towers of a branch**: `Spec.frameRecP` for the
+program `Spec.circProgJ` of `Spec.circJ` itself. -/
+noncomputable def frameRecM (bas : Fin B → Bool) (π : Fin (Nt + Ni) ↪ Fin N)
+    (s' : TowerRec (towerCircs Z)) : E.Lab → Bool :=
+  E.frameRecP Z E.circProgJ (List.Perm.refl _) bas π s'
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The law of the engine fed by a menu of towers with adaptively chosen branches, for an
+engine program `P`** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§6–7, l.441; §2,
+l.95–125): the sum, over the fault sets `Ψ` of law `w`, the adversary's choices of weight
+`κN Ψ s'` (a causal strategy `S` of the cell faults and Pauli faults `tc` at the tower locations)
+and the noisy records `s'` of the towers (the last coordinate of the sample), of the following.
+For every branch `b`, the outputs of the towers not used by `b` are traced out, and for every
+record `r` of the engine with the pairs as inputs, its program read in the order `P`, on the
 outputs of the towers `pick b c` (`Spec.towerInM`) with the final bases `basb b`, read by the
-controller `ctl b` with the shift of the frames of these towers (`Spec.frameRecM`), the Born
+controller `ctl b` with the shift of the frames of these towers (`Spec.frameRecP`), the Born
 probability of `r` counts when `b` is the branch `sel` chooses on the shifted record and the
 controller reads `o`. The cell faults on the record `r` are those the strategy `S` chooses on the
 shifted record. The adversary thus sees the fault set, the noisy records of the towers and the
 outcomes of the engine in strictly earlier rounds, and never the quantum state. -/
-noncomputable def towerLawM {β Out : Type} [Fintype β] [DecidableEq β] [DecidableEq Out]
+noncomputable def towerLawP (P : List (E.labsJ × CSSTower.Op E.Name)) (hP : E.circProgJ.Perm P)
+    {β Out : Type} [Fintype β] [DecidableEq β] [DecidableEq Out]
     (ctl : β → (E.Lab → Bool) → Out) (basb : β → Fin B → Bool) (sel : (E.Lab → Bool) → β)
     (pick : β → Fin (Nt + Ni) ↪ Fin N) (w : Finset (JointLoc (towerCircs Z) E.Cells) → ℝ)
     (κN : Finset (JointLoc (towerCircs Z) E.Cells) → TowerRec (towerCircs Z) →
@@ -158,13 +173,39 @@ noncomputable def towerLawM {β Out : Type} [Fintype β] [DecidableEq β] [Decid
     w ω.1.1 * κN ω.1.1 ω.2 ω.1.2 * ∑ b : β,
       (∏ t ∈ (univ.map (pick b))ᶜ, (outs t (towerFault ω.1.1 ω.1.2.2 t) (ω.2 t)).trace).re *
         ∑ r : E.labsJ → Bool,
-          if sel (CSSLine.ext r + E.frameRecM Z (basb b) (pick b) ω.2) = b ∧
-              ctl b (CSSLine.ext r + E.frameRecM Z (basb b) (pick b) ω.2) = o then
-            recDistI (rebase (E.circJ (ctl b)) fun l => (E.withFinal (basb b)).basis l.val)
+          if sel (CSSLine.ext r + E.frameRecP Z P hP (basb b) (pick b) ω.2) = b ∧
+              ctl b (CSSLine.ext r + E.frameRecP Z P hP (basb b) (pick b) ω.2) = o then
+            recDistI ((rebase ((E.circJ (ctl b)).withProg P hP)) fun l =>
+                (E.withFinal (basb b)).basis l.val)
               (E.towerInM Z outs (pick b) ω.1.1 ω.1.2.2 ω.2)
               (fun l => E.faultOf (E.cellFault ω.1.1
-                (ω.1.2.1.val (CSSLine.ext r + E.frameRecM Z (basb b) (pick b) ω.2))) 0 l.val) r
+                (ω.1.2.1.val (CSSLine.ext r + E.frameRecP Z P hP (basb b) (pick b) ω.2))) 0
+                  l.val) r
           else 0
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The law of the engine fed by a menu of towers with adaptively chosen branches** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1 and §§6–7, l.441; §2, l.95–125): `Spec.towerLawP` for the program
+`Spec.circProgJ` of the engine `Spec.circJ` itself. -/
+noncomputable def towerLawM {β Out : Type} [Fintype β] [DecidableEq β] [DecidableEq Out]
+    (ctl : β → (E.Lab → Bool) → Out) (basb : β → Fin B → Bool) (sel : (E.Lab → Bool) → β)
+    (pick : β → Fin (Nt + Ni) ↪ Fin N) (w : Finset (JointLoc (towerCircs Z) E.Cells) → ℝ)
+    (κN : Finset (JointLoc (towerCircs Z) E.Cells) → TowerRec (towerCircs Z) →
+      E.Strategy × TowerChoice (towerCircs Z) → ℝ) (o : Out) : ℝ :=
+  E.towerLawP Z outs E.circProgJ (List.Perm.refl _) ctl basb sel pick w κN o
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- `Spec.frameRecP` at the program `Spec.circProgJ` of `Spec.circJ` is `Spec.frameRecM`. -/
+theorem frameRecP_circProgJ : E.frameRecP Z E.circProgJ (List.Perm.refl _) = E.frameRecM Z :=
+  rfl
+
+/-- `Spec.circJ` with its own program `Spec.circProgJ` is `Spec.circJ`: the law `Spec.towerLawP`
+at `Spec.circProgJ` unfolds to the engine `Spec.circJ`. -/
+theorem circJ_withProg_circProgJ {Out : Type} (rdo : (E.Lab → Bool) → Out) :
+    (E.circJ rdo).withProg E.circProgJ (List.Perm.refl _) = E.circJ rdo :=
+  rfl
 
 /-! ### One branch -/
 
@@ -311,7 +352,9 @@ theorem towerLawM_eq_mixture {β Out : Type} [Fintype β] [DecidableEq β] [Deci
               fun c => ρY (pick b c)))
             (fun r l => E.faultOf (E.cellFault ω.1.1 (ω.1.2.1.val r)) 0 l.val) o := by
   funext o
-  unfold towerLawM
+  unfold towerLawM towerLawP
+  dsimp only [circJ_withProg_circProgJ]
+  rw [frameRecP_circProgJ]
   refine ((E.recFlip (towerCircs Z) E.Strategy).sum_comp _).symm.trans
     (Finset.sum_congr rfl fun ω _ => ?_)
   obtain ⟨⟨Ψ, S, tc⟩, s⟩ := ω
@@ -472,7 +515,7 @@ theorem existsUnique_branch_shift
       refine hv p fun k hk => not_lt.1 fun hik => hq ⟨k, hik, p.2, ?_⟩
       rw [← hk]
     · rw [Function.extend_apply' _ _ _ hr, Function.extend_apply' _ _ _ hr]
-  unfold frameRecM CSSLine.ext
+  unfold frameRecM frameRecP CSSLine.ext
   split_ifs with hlJ
   · refine grecord_eq_of_untouched _ (fun l : E.labsJ => E.timeRank l.val) E.pairwise_circProgJ
       (E.chain.measTime i + 1) hS (hext _ _ fun p hp => ?_) (hext _ _ fun p hp => ?_) 0 0

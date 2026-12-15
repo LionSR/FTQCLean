@@ -13,18 +13,16 @@ Gottesman (`arXiv:1310.2984v3`, l.95) lets a circuit proceed in time steps, ever
 one location per step. The law of the engine fed by a menu of towers, `Spec.towerLawM`, reads the
 engine through the sequential circuit `Spec.circJ`, twice: through the Born probabilities of its
 records with the final bases of a branch, and through the record shift of the frames of the
-towers (`Spec.frameRecM`). This file defines the same law with the engine sorted by the clock
-`Spec.clockTime P₀`, `Spec.layeredJ P₀`, in both places (`Spec.frameRecML`, `Spec.towerLawML`),
-and shows that it is the law `Spec.towerLawM`, for every `P₀` (`Spec.towerLawML_eq_towerLawM`):
-under any bases the layered engine has the records and the Born probabilities of `Spec.circJ`
-(`Spec.grecord_rebase_layeredJ`, `Spec.recDistI_rebase_layeredJ`). Combined with the transfers
-of the towers (`Spec.towerLawM_withOrder`, `Spec.towerLawM_layered_towerOut`), the law of the
-menu is the law with the towers read in nondecreasing time step of their schedules and the
-engine read in nondecreasing time step of the clock (`Spec.towerLawML_withOrder`,
-`Spec.towerLawML_layered_towerOut`).
-
-The definition `Spec.towerLawML` repeats the formula of `Spec.towerLawM` with the layered engine
-in place of `Spec.circJ`; the formula is not abstracted over the engine circuit.
+towers (`Spec.frameRecM`). The law and the shift are `Spec.towerLawP` and `Spec.frameRecP` at the
+program of `Spec.circJ`, where the engine reads its program in a given order. This file takes
+the order of the engine `Spec.layeredJ P₀` sorted by the clock `Spec.clockTime P₀`
+(`Spec.towerLawML`) and shows that the law is `Spec.towerLawM`, for every `P₀`
+(`Spec.towerLawML_eq_towerLawM`): under any bases the layered engine has the records and the Born
+probabilities of `Spec.circJ` (`Spec.grecord_rebase_layeredJ`, `Spec.recDistI_rebase_layeredJ`).
+Combined with the transfers of the towers (`Spec.towerLawM_withOrder`,
+`Spec.towerLawM_layered_towerOut`), the law of the menu is the law with the towers read in
+nondecreasing time step of their schedules and the engine read in nondecreasing time step of the
+clock (`Spec.towerLawML_withOrder`, `Spec.towerLawML_layered_towerOut`).
 
 What is not covered: there is no single circuit of the whole protocol, towers and engine
 together; the composite is a formula, and time does not enter it (the clock orders the engine
@@ -34,13 +32,11 @@ disjoint qubits (for the engine when `0 < P₀`, `Spec.disjoint_of_mem_layeredJ`
 
 ## Main definitions
 
-* `SingleShotBlocks.Phys.Spec.frameRecML`: the record shift of the frames, with the layered
-  engine.
-* `SingleShotBlocks.Phys.Spec.towerLawML`: the law of the composite with the layered engine.
+* `SingleShotBlocks.Phys.Spec.towerLawML`: the law of the composite with the layered engine,
+  `Spec.towerLawP` at the program of `Spec.layeredJ P₀`.
 
 ## Main statements
 
-* `SingleShotBlocks.Phys.Spec.frameRecML_eq`: the record shift is that of `Spec.frameRecM`.
 * `SingleShotBlocks.Phys.Spec.towerLawML_eq_towerLawM`: the law with the layered engine is the
   law of the composite.
 * `SingleShotBlocks.Phys.Spec.towerLawML_withOrder`,
@@ -66,49 +62,19 @@ variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq 
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
-/-- **The record shift of the Pauli frames of the towers of a branch, with the layered engine**:
-`Spec.frameRecM` with the engine `Spec.layeredJ P₀` sorted by the clock in place of
-`Spec.circJ`. -/
-noncomputable def frameRecML (P₀ : ℕ) (bas : Fin B → Bool) (π : Fin (Nt + Ni) ↪ Fin N)
-    (s' : TowerRec (towerCircs Z)) : E.Lab → Bool :=
-  CSSLine.ext (grecord (rebase (E.layeredJ P₀ fun _ => ()) fun l => (E.withFinal bas).basis l.val)
-    (Function.extend E.pairIn (fun p => ofF (Symp.x ((Z (π p.1)).fr (s' (π p.1)))) p.2) 0)
-    (Function.extend E.pairIn (fun p => ofF (Symp.z ((Z (π p.1)).fr (s' (π p.1)))) p.2) 0)
-    0 0)
-
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-/-- **The record shift with the layered engine is the record shift of the composite**: the
-layered engine has the record of `Spec.circJ` under any bases. -/
-theorem frameRecML_eq (P₀ : ℕ) (bas : Fin B → Bool) (π : Fin (Nt + Ni) ↪ Fin N)
-    (s' : TowerRec (towerCircs Z)) : E.frameRecML Z P₀ bas π s' = E.frameRecM Z bas π s' :=
-  congrArg CSSLine.ext (E.grecord_rebase_layeredJ P₀ _ _ _ _ _ _)
-
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
 /-- **The law of the composite with the layered engine** (Gottesman `arXiv:1310.2984v3`,
-Theorem 1 and §§6–7; l.95): the formula of `Spec.towerLawM`, in which the engine with the pairs
-as inputs is the engine `Spec.layeredJ P₀` sorted by the clock `Spec.clockTime P₀`, both in the
-Born probabilities of its records and in the record shift of the frames of the towers
-(`Spec.frameRecML`). -/
+Theorem 1 and §§6–7; l.95): the law `Spec.towerLawP` in which the engine with the pairs as inputs
+reads its program in the order of the engine `Spec.layeredJ P₀` sorted by the clock
+`Spec.clockTime P₀`, both in the Born probabilities of its records and in the record shift of the
+frames of the towers. -/
 noncomputable def towerLawML (P₀ : ℕ) {β Out : Type} [Fintype β] [DecidableEq β]
     [DecidableEq Out] (ctl : β → (E.Lab → Bool) → Out) (basb : β → Fin B → Bool)
     (sel : (E.Lab → Bool) → β) (pick : β → Fin (Nt + Ni) ↪ Fin N)
     (w : Finset (JointLoc (towerCircs Z) E.Cells) → ℝ)
     (κN : Finset (JointLoc (towerCircs Z) E.Cells) → TowerRec (towerCircs Z) →
       E.Strategy × TowerChoice (towerCircs Z) → ℝ) (o : Out) : ℝ :=
-  ∑ ω : JointSampleOf (towerCircs Z) E.Cells E.Strategy,
-    w ω.1.1 * κN ω.1.1 ω.2 ω.1.2 * ∑ b : β,
-      (∏ t ∈ (univ.map (pick b))ᶜ, (outs t (towerFault ω.1.1 ω.1.2.2 t) (ω.2 t)).trace).re *
-        ∑ r : E.labsJ → Bool,
-          if sel (CSSLine.ext r + E.frameRecML Z P₀ (basb b) (pick b) ω.2) = b ∧
-              ctl b (CSSLine.ext r + E.frameRecML Z P₀ (basb b) (pick b) ω.2) = o then
-            recDistI (rebase (E.layeredJ P₀ (ctl b)) fun l => (E.withFinal (basb b)).basis l.val)
-              (E.towerInM Z outs (pick b) ω.1.1 ω.1.2.2 ω.2)
-              (fun l => E.faultOf (E.cellFault ω.1.1
-                (ω.1.2.1.val (CSSLine.ext r + E.frameRecML Z P₀ (basb b) (pick b) ω.2))) 0
-                  l.val) r
-          else 0
+  E.towerLawP Z outs (E.layeredJ P₀ fun _ => ()).prog (List.perm_insertionSort _ _).symm ctl basb
+    sel pick w κN o
 
 variable {β Out : Type} [Fintype β] [DecidableEq β] [DecidableEq Out]
   (ctl : β → (E.Lab → Bool) → Out) (basb : β → Fin B → Bool) (sel : (E.Lab → Bool) → β)
@@ -120,14 +86,19 @@ set_option synthInstance.maxSize 4096 in
 `arXiv:1310.2984v3`, l.95, Theorem 1 and §§6–7): for every start `P₀` of the clock, the law of
 the engine sorted by the clock fed by the menu is `Spec.towerLawM`. Under the final bases of every
 branch the layered engine has the Born probabilities of the records of `Spec.circJ`
-(`Spec.recDistI_rebase_layeredJ`) and the record shift of the frames (`Spec.frameRecML_eq`). -/
+(`Spec.recDistI_rebase_layeredJ`) and its records (`Spec.grecord_rebase_layeredJ`), hence the
+record shift of the frames. -/
 theorem towerLawML_eq_towerLawM (P₀ : ℕ) (w : Finset (JointLoc (towerCircs Z) E.Cells) → ℝ)
     (κN : Finset (JointLoc (towerCircs Z) E.Cells) → TowerRec (towerCircs Z) →
       E.Strategy × TowerChoice (towerCircs Z) → ℝ) :
     E.towerLawML Z outs P₀ ctl basb sel pick w κN = E.towerLawM Z outs ctl basb sel pick w κN := by
+  have hf : E.frameRecP Z (E.layeredJ P₀ fun _ => ()).prog (List.perm_insertionSort _ _).symm =
+      E.frameRecP Z E.circProgJ (List.Perm.refl _) :=
+    funext fun _ => funext fun _ => funext fun _ =>
+      congrArg CSSLine.ext (E.grecord_rebase_layeredJ P₀ _ _ _ _ _ _)
   funext o
-  unfold towerLawML towerLawM
-  simp only [frameRecML_eq]
+  unfold towerLawML towerLawM towerLawP
+  rw [hf]
   refine Finset.sum_congr rfl fun ω _ => congrArg _ (Finset.sum_congr rfl fun b _ =>
     congrArg _ (Finset.sum_congr rfl fun r _ => ?_))
   split_ifs

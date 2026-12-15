@@ -39,7 +39,6 @@ operations of this circuit: the pairs are its inputs (`Spec.outcome_circ_eq_laye
 
 ## Main statements
 
-* `CSSTower.Circuit.withProg`: a circuit with its program replaced by a permutation of it.
 * `CSSTower.Circuit.grecord_withProg`, `Circuit.record_withProg`, `Circuit.outcome_withProg`,
   `Circuit.noisy_withProg`, `Circuit.bornLawI_withProg`: a permutation with the same run has the
   same record, outcome, noisy circuit and Born-rule outcome distribution.
@@ -53,9 +52,13 @@ operations of this circuit: the pairs are its inputs (`Spec.outcome_circ_eq_laye
 
 ## Not covered
 
-The locations of the towers (scheduled by `SingleShotSpace.windowLayout`), and the classical
-computation of the protocol (decoding, the choice of corrections and of bases), which has no time
-step on the clock.
+The towers (scheduled by `SingleShotSpace.windowLayout`; the composite law with the towers and
+the engine layered is `Spec.towerLawML`, `FTQCLean.FT.HGPSingleShotTowerLawLayered`); a time step
+as one simultaneous operation (the layered program is read one operation at a time; the run of
+one time step does not depend on the order of its operations, `Spec.run_layerJ_eq_of_perm`); the
+initial preparations, uncounted and fault-free at time step `0`; and the classical computation of
+the protocol (decoding, the choice of corrections and of bases), which has no time step on the
+clock.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, line 95 (the basic model: gates
@@ -67,17 +70,6 @@ open Finset CSSTower CSSTower.BlockProg
 namespace CSSTower.Circuit
 
 variable {Out : Type}
-
-/-- **A circuit with a permuted program**: the circuit `C` with its program replaced by a
-permutation `P` of it; qubits, labels, bases and read-out unchanged. -/
-abbrev withProg (C : Circuit Out) (P : List (C.L × Op C.Q)) (h : C.prog.Perm P) : Circuit Out where
-  Q := C.Q
-  L := C.L
-  prog := P
-  nodup := (h.map Prod.fst).nodup_iff.1 C.nodup
-  complete l := (h.map Prod.fst).mem_iff.1 (C.complete l)
-  basis := C.basis
-  readout := C.readout
 
 variable (C : Circuit Out) {P : List (C.L × Op C.Q)} (h : C.prog.Perm P)
   (hrun : ∀ (β : C.L → Bool) (F : C.L → PF) (ω : C.L → Bool) (s : PSt C.Q C.L),

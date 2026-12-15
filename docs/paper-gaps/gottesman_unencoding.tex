@@ -868,11 +868,16 @@ operations at one time step act on disjoint qubits
 (\leanid{SingleShotBlocks.Phys.Spec.pairwise_prog_clockTime},
 \leanid{SingleShotBlocks.Phys.Spec.clockTime_ne_of_shared}). The same holds for the program of
 the engine with the pairs as inputs, whose only operations that are not counted are the initial
-preparations of the data qubits in $|0\rangle$, fault-free and at the time step $0$
-(\leanid{SingleShotBlocks.Phys.Spec.pairwise_progJ_clockTime},
+preparations of the data qubits in $|0\rangle$, fault-free and at the time step $0$, also for two
+operations on distinct lifetimes of one qubit
+(\leanid{SingleShotBlocks.Phys.Spec.pairwise_progJ_clockTime_fst},
+\leanid{SingleShotBlocks.Phys.Spec.pairwise_progJ_clockTime},
 \leanid{SingleShotBlocks.Phys.Spec.eq_l0_of_mem_progJ}); once the engine starts at a positive
-round, two distinct operations of that program at one time step act on disjoint qubits
-(\leanid{SingleShotBlocks.Phys.Spec.disjoint_of_clockTime_eq}). On the engine cells and read-outs
+round, the counted operations are at positive time steps, and two distinct operations of that
+program at one time step act on disjoint qubits, hence on disjoint names
+(\leanid{SingleShotBlocks.Phys.Spec.clockTime_pos},
+\leanid{SingleShotBlocks.Phys.Spec.disjoint_fst_of_clockTime_eq},
+\leanid{SingleShotBlocks.Phys.Spec.disjoint_of_clockTime_eq}). On the engine cells and read-outs
 the clocks of the protocol and of a menu are $\tau_{P_0}$ with $P_0$ the period of the protocol
 (\leanid{SingleShotCSS.CSSProtocol.layout_time_eq_clockTime},
 \leanid{SingleShotCSS.CSSProtocol.menuLayout_time_eq_clockTime},
@@ -892,35 +897,82 @@ for every fault pattern and tape and on every input
 \leanid{SingleShotBlocks.Phys.Spec.bornLawI_layeredJ}); the outcome of the physical circuit is
 the outcome of the layered engine run from the point of the pairs
 (\leanid{SingleShotBlocks.Phys.Spec.outcome_circ_eq_layeredJ}); its program is sorted by
-$\tau_{P_0}$, and for $P_0>0$ two distinct operations at one time step act on disjoint qubits
+$\tau_{P_0}$, and for $P_0>0$ two distinct operations at one time step act on disjoint names
 (\leanid{SingleShotBlocks.Phys.Spec.pairwise_layeredJ_clockTime},
-\leanid{SingleShotBlocks.Phys.Spec.disjoint_of_mem_layeredJ}).
+\leanid{SingleShotBlocks.Phys.Spec.disjoint_of_mem_layeredJ}). The record and the Born law of
+the records survive every change of the bases, as the laws of the protocol read the engine with
+the final bases of a branch (\leanid{SingleShotBlocks.Phys.Spec.grecord_rebase_layeredJ},
+\leanid{SingleShotBlocks.Phys.Spec.recDistI_rebase_layeredJ}). The layered program is the
+concatenation of the lists of its operations at the time steps $0,1,\dots$
+(\leanid{SingleShotBlocks.Phys.Spec.layerJ},
+\leanid{SingleShotBlocks.Phys.Spec.layeredJ_prog_eq_flatMap}), and for $P_0>0$ the run of one
+time step does not depend on the order of its operations
+(\leanid{SingleShotBlocks.Phys.Spec.run_layerJ_eq_of_perm}).
 
-This reduces the restriction without removing it. A layered circuit, of a tower or of the engine,
-is a list of locations sorted by time step and still read one location after the other; the
-locations of one time step act on disjoint qubits, but there is no circuit of explicit layers of
-parallel locations and no semantics of such a layer to compare with. The schedules of the towers
-and the clock of the engine are treated separately: the towers are read in the order of their own
-schedules, placed on the clock by \leanid{SingleShotSpace.windowLayout} and
-\leanid{SingleShotCSS.CSSProtocol.menuLayout}, and the engine in the order of $\tau_{P_0}$, a
-clock on the labels of the engine only. No statement combines them into one layered
-circuit of the whole protocol, towers and engine together, with its output law, and the
-composite law is not restated with the layered engine; the interleaving of the towers with the
-engine, which meets a tower only through its output at the injection, remains data. The initial
-preparations of the data qubits are not counted locations; they all stand at the time step $0$,
-before the first round of the engine, which starts at a positive round on the clocks of the
-protocol. The measurement of the slots of a slot tower is a formula on the output of its head,
-not an operation of its circuit, and the identity for the raw slot output concerns the head
-only. The faults of the towers are fixed Pauli operators on the qubits of their own locations,
-not chosen from earlier outcomes; the identities of the output states are false for arbitrary
-faults. The depth of the classical computation is not formalized. Documented in
+The towers and the engine are combined in the law. The law of the engine fed by a menu of towers
+is one formula in the order in which the engine reads its program
+(\leanid{SingleShotBlocks.Phys.Spec.towerLawP}, \leanid{SingleShotBlocks.Phys.Spec.frameRecP}),
+the law \leanid{SingleShotBlocks.Phys.Spec.towerLawM} being the case of the sequential engine;
+with the engine sorted by $\tau_{P_0}$ (\leanid{SingleShotBlocks.Phys.Spec.towerLawML}) it is the
+same law, for every $P_0$, and with the towers layered as well it is the law of the menu
+(\leanid{SingleShotBlocks.Phys.Spec.towerLawML_eq_towerLawM},
+\leanid{SingleShotBlocks.Phys.Spec.towerLawML_withOrder},
+\leanid{SingleShotBlocks.Phys.Spec.towerLawML_layered_towerOut}). For the law of the statement
+with measured slots, the law with the outputs of the menu is the law of the layered protocol,
+every tower read in nondecreasing time step of its schedule and the engine in nondecreasing time
+step of $\tau_{P_0}$
+(\leanid{SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_layeredProtocol}), and the clock of the
+layered menu is the clock of the menu
+(\leanid{SingleShotCSS.CSSProtocol.clockLayout_layered_eq_menuLayout},
+\leanid{SingleShotCSS.CSSProtocol.pairwise_menuLayout_time_layered}). On the clock of a menu,
+under its guarantees, every location of a tower is at the time step $t_0$ of the end of its
+window or before, and every operation of the engine with the pairs as inputs on a qubit of the
+pair of its slot is a counted operation after $t_0$
+(\leanid{SingleShotCSS.CSSProtocol.menu_time_pairName},
+\leanid{SingleShotCSS.CSSProtocol.menuLayout_isTimeStep}).
+
+Cells and operations are related as follows. The clock gives every counted label of the engine
+one qubit, the qubit of its cell (\leanid{SingleShotBlocks.Phys.Spec.cellQ}); an operation of the
+program may act on two qubits. Every counted operation acts on the qubit of its own cell and,
+for a $\mathrm{CNOT}$, on the qubit of one other cell at the same time step: the gate-step cell
+of the target block for a transversal $\mathrm{CNOT}$, the cell of the data qubit at that step
+of the slot for a $\mathrm{CNOT}$ of the extraction
+(\leanid{SingleShotBlocks.Phys.Spec.supp_eq_cellQ_of_mem_prog},
+\leanid{SingleShotBlocks.Phys.Spec.exists_cell_of_mem_progJ}); on the clock of a menu every qubit
+of a counted operation is the qubit of a counted location at its time step
+(\leanid{SingleShotCSS.CSSProtocol.exists_menuCell_of_mem_progJ}). That the partner cell of a
+transversal $\mathrm{CNOT}$ has no operation of its own at the gate step is not a theorem.
+
+This reduces the restriction without removing it. There is no single circuit of the whole
+protocol, towers and engine together: the composite is the law, a formula, and time does not
+enter it; the clock orders the engine and the schedules order the towers. A time step is not one
+simultaneous operation: a layered circuit, of a tower or of the engine, is a list of locations
+sorted by time step and still read one location after the other; the locations of one time step
+act on disjoint qubits, and on the engine their order does not matter, but there is no circuit
+of explicit layers of parallel locations and no semantics of such a layer to compare with. The
+engine meets a tower only through its output at the injection, and the identification of the
+output qubits of the tower with the qubits of the pair is a convention of the law
+(\leanid{SingleShotBlocks.Phys.Spec.towerInM}), not a statement about physical qubits. The
+initial preparations of the data qubits are not counted locations and carry no faults; they all
+stand at the time step $0$, before the first round of the engine, which starts at a positive
+round on the clocks of the protocol. Both candidate towers of a gate slot run. The measurement
+of the slots of a slot tower is a formula on the output of its head, not an operation of its
+circuit, and the identity for the raw slot output concerns the head only. The faults are fixed
+Pauli operators on the qubits of their own locations, the faults of the towers not chosen from
+earlier outcomes; the identities of the output states are false for arbitrary faults. The depth
+of the classical computation is not formalized. Documented in
 \texttt{FTQCLean/FT/Tower/Sched.lean},
 \texttt{FTQCLean/FT/Tower/SchedOrder.lean}, \texttt{FTQCLean/FT/Tower/SchedOrderLaw.lean},
 \texttt{FTQCLean/FT/HGPSingleShotTowerLawOrder.lean},
 \texttt{FTQCLean/FT/HGPSingleShotCliffordTLayered.lean},
 \texttt{FTQCLean/FT/Tower/PhysClockSched.lean}, \texttt{FTQCLean/FT/Tower/CSSReorder.lean},
-\texttt{FTQCLean/FT/Tower/PhysClockSchedProtocol.lean} and
-\texttt{FTQCLean/FT/Tower/PhysClockLayered.lean}.
+\texttt{FTQCLean/FT/Tower/PhysClockSchedProtocol.lean},
+\texttt{FTQCLean/FT/Tower/PhysClockLayered.lean},
+\texttt{FTQCLean/FT/Tower/PhysClockLayeredBases.lean},
+\texttt{FTQCLean/FT/Tower/PhysClockProtocolSteps.lean},
+\texttt{FTQCLean/FT/Tower/PhysClockCells.lean},
+\texttt{FTQCLean/FT/HGPSingleShotTowerLawLayered.lean} and
+\texttt{FTQCLean/FT/HGPSingleShotCliffordTLayeredEngine.lean}.
 
 \textbf{Scope restriction (sequential rectangles).} Inside each rectangle of the concatenated code
 and inside each copy of the decoding gadget the schedule is sequential, every location with a time

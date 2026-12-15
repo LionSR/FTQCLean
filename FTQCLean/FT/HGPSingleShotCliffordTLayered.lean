@@ -37,14 +37,14 @@ What remains:
   library has no semantics of explicit parallel layers;
 * the measurement of the slots of a slot tower is a formula on the output of its head, not an
   operation of its circuit, and the identity for the raw slot output concerns the head only;
-* the engine is ordered separately: its clock is a schedule of the engine program
-  (`SingleShotBlocks.Phys.Spec.pairwise_progJ_clockTime`), and the engine circuit sorted by clock
-  time, `SingleShotBlocks.Phys.Spec.layeredJ`, has the same record, outcome and Born-rule outcome
-  distribution as `SingleShotBlocks.Phys.Spec.circJ` (`FTQCLean.FT.Tower.PhysClockSched`,
-  `FTQCLean.FT.Tower.PhysClockSchedProtocol`, `FTQCLean.FT.Tower.PhysClockLayered`); but the
-  composite law `SingleShotBlocks.Phys.Spec.towerLawM` is not restated with the layered engine,
-  and there is no single layered circuit of the whole protocol, towers and engine together (the
-  engine meets a tower only through its output at the injection);
+* the engine is ordered separately, by its clock, a schedule of the engine program
+  (`SingleShotBlocks.Phys.Spec.pairwise_progJ_clockTime_fst`); the law with the engine sorted by
+  the clock as well is the law of the layered protocol
+  (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_layeredProtocol`,
+  `FTQCLean/FT/HGPSingleShotCliffordTLayeredEngine.lean`); there is no single layered circuit of
+  the whole protocol, towers and engine together, and time does not enter the law (the engine
+  meets a tower only through its output at the injection, identified with the pair by the
+  convention `SingleShotBlocks.Phys.Spec.towerInM`);
 * the faults are fixed Pauli faults on the qubits of their own locations; the identities of the
   output states are false for arbitrary faults.
 

@@ -79,17 +79,37 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
 * the receiving blocks are counted in the space bound also while they are free;
 * the time step of the protocol is the teleportation period of a tower of length `2 L`, and the
   towers fit the budget of the exponent `e` while the protocol runs at the exponent `e + 1`;
-* the law of the composite does not depend on the order in which a tower reads locations on
-  disjoint qubits, and it equals the law of the towers read in nondecreasing time step of their
-  schedules (`SingleShotBlocks.Phys.Spec.towerLawM_withOrder`,
+* the time steps (line 95) are proved as follows. The law of the composite does not depend on the
+  order in which a tower reads locations on disjoint qubits, and it equals the law of the towers
+  read in nondecreasing time step of their schedules
+  (`SingleShotBlocks.Phys.Spec.towerLawM_withOrder`,
   `SingleShotBlocks.Phys.Spec.towerLawM_congr_outs`,
   `SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_layered`,
-  `FTQCLean.Tower.slotOutRaw_withOrder`); what remains is that a layered circuit is still read one
-  location at a time (the library has no semantics of parallel layers), that the measurement of
-  the slots is a formula on the output of the head Steane tower and the identity for the raw slot
-  output concerns the head only, that the time steps of the engine and the interleaving of the
-  towers with the engine remain data, and that the faults are fixed Pauli faults on the qubits of
-  their own locations;
+  `FTQCLean.Tower.slotOutRaw_withOrder`). The clock of the menu orders the engine: two distinct
+  operations of the engine at one time step act on disjoint qubits
+  (`SingleShotBlocks.Phys.Spec.disjoint_fst_of_clockTime_eq`), the engine read in nondecreasing
+  time step of the clock is the concatenation of its time steps, and the run of one time step does
+  not depend on the order of its operations (`SingleShotBlocks.Phys.Spec.layeredJ_prog_eq_flatMap`,
+  `SingleShotBlocks.Phys.Spec.run_layerJ_eq_of_perm`). The law of the end theorem is the law of the
+  layered protocol, the towers read in nondecreasing time step of their schedules and the engine
+  in nondecreasing time step of the clock (`SingleShotBlocks.Phys.Spec.towerLawML_eq_towerLawM`,
+  `SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_layeredProtocol`), and the clock of the
+  layered menu is the clock of the menu
+  (`SingleShotCSS.CSSProtocol.clockLayout_layered_eq_menuLayout`). On the clock of the menu every
+  location of a tower is before every operation of the engine on the pair of its slot, and every
+  qubit of a counted operation of the engine is the qubit of a counted location at its time step
+  (`SingleShotCSS.CSSProtocol.menuLayout_isTimeStep`,
+  `SingleShotCSS.CSSProtocol.exists_menuCell_of_mem_progJ`). What remains: there is no single
+  circuit of the whole protocol, towers and engine together, and time does not enter the law, a
+  formula in which the clock orders the engine and the schedules order the towers; a time step is
+  not one simultaneous operation, a layered circuit being still read one location at a time (the
+  library has no semantics of parallel layers); the identification of the output qubits of a
+  tower with the qubits of its pair is a convention of the law
+  (`SingleShotBlocks.Phys.Spec.towerInM`); that the partner
+  cell of a transversal `CNOT` has no operation of its own is not a theorem; the measurement of
+  the slots is a formula on the output of the head Steane tower, and the identity for the raw slot
+  output concerns the head only; the faults are fixed Pauli faults on the qubits of their own
+  locations;
 * faults are Pauli faults;
 * the adversary's law of the faults of the towers does not read the records of the towers; the
   kernel formulation generalises the source's model of one law of faults on all locations

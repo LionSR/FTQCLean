@@ -27,17 +27,21 @@ of the layered menu with the faulted output states of the layered circuits
 nondecreasing time step of their schedules, with the time steps the schedules carry.
 
 The statements here concern the towers. The order of the engine that consumes their outputs is
-treated in `FTQCLean.FT.Tower.PhysClockSched`, `FTQCLean.FT.Tower.PhysClockSchedProtocol` and
-`FTQCLean.FT.Tower.PhysClockLayered`: the clock of the protocol is a schedule of the engine
-program, and the engine circuit sorted by clock time (`Spec.layeredJ`) has the same record,
-outcome and Born-rule outcome distribution as the engine circuit `Spec.circJ`.
+treated in `FTQCLean.FT.Tower.PhysClockSchedProtocol`, `FTQCLean.FT.Tower.PhysClockLayered` and
+`FTQCLean.FT.Tower.PhysClockLayeredBases`: the clock of the protocol is a schedule of the engine
+program (`Spec.pairwise_progJ_clockTime_fst`), and the engine circuit sorted by clock time
+(`Spec.layeredJ`) has, under any bases, the record and the Born probabilities of the engine
+circuit `Spec.circJ` (`Spec.grecord_rebase_layeredJ`, `Spec.recDistI_rebase_layeredJ`). The law
+with both the towers and the engine layered is `Spec.towerLawML`, equal to `Spec.towerLawM`
+(`Spec.towerLawML_eq_towerLawM`, `Spec.towerLawML_layered_towerOut`,
+`FTQCLean/FT/HGPSingleShotTowerLawLayered.lean`).
 
-What is not covered: the law `Spec.towerLawM` is not restated with the layered engine
-`Spec.layeredJ`, and there is no single layered circuit of the whole protocol, towers and engine
-together; a layered circuit is a list sorted by time step, still read one location at a time, the
-locations of one time step acting on disjoint qubits (the library has no semantics of explicit
-parallel layers); the faults are fixed Pauli faults on the qubits of their own locations, and the
-identities of the output states are false for arbitrary faults.
+What is not covered: there is no single layered circuit of the whole protocol, towers and engine
+together, and time does not enter the law; a layered circuit is a list sorted by time step, still
+read one location at a time, the locations of one time step acting on disjoint qubits (the
+library has no semantics of explicit parallel layers); the faults are fixed Pauli faults on the
+qubits of their own locations, and the identities of the output states are false for arbitrary
+faults.
 
 ## Main statements
 
@@ -97,7 +101,7 @@ theorem towerLawM_congr_outs
     E.towerLawM Z outs ctl basb sel pick w κN = E.towerLawM Z outs' ctl basb sel pick w κN := by
   have e : ∀ Ψ tc t s', outs t (towerFault Ψ tc t) s' = outs' t (towerFault Ψ tc t) s' :=
     fun Ψ tc t s' => h t _ (adm_towerFault (Y := towerCircs Z) (α := E.Cells) Ψ tc t).2 s'
-  unfold towerLawM towerInM
+  unfold towerLawM towerLawP towerInM
   simp only [e]
 
 variable (Z) in

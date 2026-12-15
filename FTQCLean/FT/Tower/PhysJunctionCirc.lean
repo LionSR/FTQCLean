@@ -43,6 +43,8 @@ network of `c` and touched by nothing else before it. The encoding networks and 
   circuit without the encoding networks and injection waits, on the fresh names; the record and
   the outcome of the physical circuit are its record and outcome from the point of the pairs
   (`CSSInput.grecord`).
+* `CSSTower.Circuit.withProg`: a circuit with its program replaced by a permutation of it (the
+  engine read in another order, as in `Spec.frameRecP` and `Spec.towerLawP`).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Sections 6–7.
@@ -92,6 +94,23 @@ theorem unfoldFrom_encProg_waitProg {V : LinearCode F2 Q'} (D : FTQCLean.Tower.P
     rfl
 
 end Enc
+
+namespace Circuit
+
+variable {Out : Type}
+
+/-- **A circuit with a permuted program**: the circuit `C` with its program replaced by a
+permutation `P` of it; qubits, labels, bases and read-out unchanged. -/
+abbrev withProg (C : Circuit Out) (P : List (C.L × Op C.Q)) (h : C.prog.Perm P) : Circuit Out where
+  Q := C.Q
+  L := C.L
+  prog := P
+  nodup := (h.map Prod.fst).nodup_iff.1 C.nodup
+  complete l := (h.map Prod.fst).mem_iff.1 (C.complete l)
+  basis := C.basis
+  readout := C.readout
+
+end Circuit
 
 end CSSTower
 
