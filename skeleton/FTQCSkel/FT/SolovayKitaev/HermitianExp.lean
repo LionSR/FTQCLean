@@ -209,8 +209,6 @@ section Lie
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
--- SKEL unit=g15.sk_hexp size=S route=norm_groupComm_sub_one_sub_le gives 4s³; with
---   a - 1 = iX + α, b - 1 = iY + β expand by noncomm_ring; six remainder products, each ≤ s³
 /-- **From a Lie commutator to a group commutator.** Let `a, b` be unitary with
 `‖a - 1‖, ‖b - 1‖, ‖X‖, ‖Y‖ ≤ s ≤ 1` and `‖a - 1 - iX‖, ‖b - 1 - iY‖ ≤ s²`. Then
 `‖[a, b] - 1 + (X Y - Y X)‖ ≤ 10 s³`. -/
@@ -219,7 +217,45 @@ theorem norm_groupComm_sub_one_add_commutator_le {a b X Y : Matrix n n ℂ}
     (ha1 : ‖a - 1‖ ≤ s) (hb1 : ‖b - 1‖ ≤ s) (hX : ‖X‖ ≤ s) (hY : ‖Y‖ ≤ s)
     (haX : ‖a - 1 - Complex.I • X‖ ≤ s ^ 2) (hbY : ‖b - 1 - Complex.I • Y‖ ≤ s ^ 2) :
     ‖groupComm a b - 1 + (X * Y - Y * X)‖ ≤ 10 * s ^ 3 := by
-  sorry
+  have hs0 : 0 ≤ s := (norm_nonneg _).trans ha1
+  set x : Matrix n n ℂ := Complex.I • X with hx_def
+  set y : Matrix n n ℂ := Complex.I • Y with hy_def
+  set α := a - 1 - x
+  set β := b - 1 - y
+  have hx : ‖x‖ ≤ s := by rw [hx_def, norm_smul, Complex.norm_I, one_mul]; exact hX
+  have hy : ‖y‖ ≤ s := by rw [hy_def, norm_smul, Complex.norm_I, one_mul]; exact hY
+  have hm : ∀ {u v : Matrix n n ℂ} {p q : ℝ}, ‖u‖ ≤ p → ‖v‖ ≤ q → 0 ≤ p → ‖u * v‖ ≤ p * q :=
+    fun hu hv hp ↦ (norm_mul_le _ _).trans (mul_le_mul hu hv (norm_nonneg _) hp)
+  have hXY : X * Y = -(x * y) := by
+    rw [hx_def, hy_def, smul_mul_smul_comm, Complex.I_mul_I, neg_one_smul, neg_neg]
+  have hYX : Y * X = -(y * x) := by
+    rw [hx_def, hy_def, smul_mul_smul_comm, Complex.I_mul_I, neg_one_smul, neg_neg]
+  have key : groupComm a b - 1 + (X * Y - Y * X) =
+      (groupComm a b - 1 - ((a - 1) * (b - 1) - (b - 1) * (a - 1))) +
+        (x * β + α * y + α * β - (y * α + β * x + β * α)) := by
+    rw [hXY, hYX]
+    simp only [α, β]
+    noncomm_ring
+  have h1 : ‖groupComm a b - 1 - ((a - 1) * (b - 1) - (b - 1) * (a - 1))‖ ≤ 4 * s ^ 3 := by
+    refine (norm_groupComm_sub_one_sub_le ha hb).trans ?_
+    calc 2 * ‖a - 1‖ * ‖b - 1‖ * (‖a - 1‖ + ‖b - 1‖) ≤ 2 * s * s * (s + s) := by gcongr
+      _ = 4 * s ^ 3 := by ring
+  have h4 : s ^ 2 * s ^ 2 ≤ s ^ 3 := by
+    rw [← pow_add]
+    exact pow_le_pow_of_le_one hs0 hs (by norm_num)
+  have h2 : ‖x * β + α * y + α * β - (y * α + β * x + β * α)‖ ≤ 6 * s ^ 3 := by
+    have hs2 : 0 ≤ s ^ 2 := by positivity
+    calc _ ≤ ‖x * β‖ + ‖α * y‖ + ‖α * β‖ + (‖y * α‖ + ‖β * x‖ + ‖β * α‖) :=
+          (norm_sub_le _ _).trans (add_le_add (norm_add₃_le) (norm_add₃_le))
+      _ ≤ s * s ^ 2 + s ^ 2 * s + s ^ 2 * s ^ 2 + (s * s ^ 2 + s ^ 2 * s + s ^ 2 * s ^ 2) := by
+          gcongr
+          exacts [hm hx hbY hs0, hm haX hy hs2, hm haX hbY hs2, hm hy haX hs0, hm hbY hx hs2,
+            hm hbY haX hs2]
+      _ ≤ 6 * s ^ 3 := by nlinarith
+  rw [key]
+  calc _ ≤ _ := norm_add_le _ _
+    _ ≤ 4 * s ^ 3 + 6 * s ^ 3 := add_le_add h1 h2
+    _ = 10 * s ^ 3 := by ring
 
 end Lie
 
