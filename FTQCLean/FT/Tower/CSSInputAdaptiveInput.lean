@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.TowerOutCoef
 import FTQCLean.FT.Tower.CSSInputEncoded
+import FTQCLean.FT.Tower.CSSInputAdaptiveFault
 
 /-!
 # CSS circuits with inputs chosen on earlier records: the Born rule is normalized
@@ -29,13 +30,21 @@ below `t j` do not see the points of the slots `k` with `t j ≤ t k`. For each 
 the points is then the sum of a product of normalized kernels along an order of the slots, which
 is the product of the normalizations (`CSSInput.sum_prod_eq_prod_of_causal`).
 
+The same holds when the Pauli faults and the bases are also chosen causally on the record
+(`CSSInput.CausalF`, Gottesman's adversary of Section 2, l.95–125). The record of a run is then
+the fixed point `CSSInput.grs` of the adversary's choices, and its records of rank below `n` still
+do not see the points of the slots untouched below rank `n` (`CSSInput.grs_eq_of_untouched`, by
+induction on the rank).
+
 ## Main statements
 
 * `CSSInput.sum_prod_eq_prod_of_causal`: the chain rule for kernels ordered by a rank.
 * `CSSInput.grecord_eq_of_untouched`: the records of rank below `n` do not see the initial point
   on qubits untouched below rank `n`.
-* `CSSInput.sum_recDistI_outExt_adaptive`: the record distribution with inputs chosen causally
-  on the record sums to the product of the traces.
+* `CSSInput.grs_eq_of_untouched`: the same for the record consistent with a causal adversary.
+* `CSSInput.sum_recDistI_outExt_adaptive_causalFault`: the record distribution with inputs,
+  bases and Pauli faults chosen causally on the record sums to the product of the traces.
+* `CSSInput.sum_recDistI_outExt_adaptive`: its case of fixed bases and faults.
 -/
 
 open Matrix Finset CSSTower
@@ -210,6 +219,35 @@ theorem grecord_eq_of_untouched {Out : Type} (C : Circuit Out) (rk : C.L → ℕ
       (fun q hq => by rw [Pi.add_apply, hz q hq]; cases z' q <;> rfl) hl]
   cases grec C.basis F C.prog ω x' z' l <;> rfl
 
+/-- **The records below a rank do not see untouched qubits, under a causal adversary**: if no
+location of rank below `n` acts on `S`, the records of rank below `n` of the record consistent
+with a causal adversary (`CSSInput.grs`) do not depend on the initial point on `S`. -/
+theorem grs_eq_of_untouched {Out : Type} {C : Circuit Out} {bas : (C.L → Bool) → C.L → Bool}
+    {F : (C.L → Bool) → C.L → Fault} {rk : C.L → ℕ} (hc : CausalF C bas F rk) (n : ℕ)
+    {S : Set C.Q} (hS : ∀ x ∈ C.prog, rk x.1 < n → ∀ q ∈ x.2.supp, q ∉ S)
+    {x z x' z' : C.Q → Bool} (hx : ∀ q ∉ S, x q = x' q) (hz : ∀ q ∉ S, z q = z' q)
+    (ω : C.L → Bool) {l : C.L} (hl : rk l < n) :
+    grs bas F x z ω l = grs bas F x' z' ω l := by
+  set r := grs bas F x z ω
+  set r' := grs bas F x' z' ω
+  have e : grec (bas r) (F r) C.prog ω x z = r := (grec_eq_iff_grs hc x z ω r).2 rfl
+  have e' : grec (bas r') (F r') C.prog ω x' z' = r' := (grec_eq_iff_grs hc x' z' ω r').2 rfl
+  suffices H : ∀ m l, rk l < m → rk l < n → r l = r' l from H _ l (Nat.lt_succ_self _) hl
+  intro m
+  induction m with
+  | zero => intro l h; omega
+  | succ m ih =>
+    intro l hlm hln
+    have IH : ∀ j, rk j < rk l → r j = r' j := fun j hj => ih j (by omega) (by omega)
+    calc r l = grec (bas r) (F r) C.prog ω x z l := (congrFun e l).symm
+      _ = grec (bas r') (F r') C.prog ω x z l :=
+        grec_congr_causal rk hc.sorted ω x z l (hc.bas r r' l IH) fun y _ hle =>
+          ⟨hc.bas r r' y.1 fun i hi => IH i (by omega),
+            hc.fault r r' y.1 fun i hi => IH i (by omega)⟩
+      _ = grec (bas r') (F r') C.prog ω x' z' l :=
+        grecord_eq_of_untouched (rebase C (bas r')) rk hc.sorted n hS hx hz (F r') ω hln
+      _ = r' l := congrFun e' l
+
 end Local
 
 /-! ### Inputs chosen on the record -/
@@ -236,36 +274,39 @@ theorem sum_mul_lawOf {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] 
 
 variable {Out : Type} (C : Circuit Out)
 
-/-- **The Born rule with inputs chosen causally on the record is normalized** (Gottesman
-`arXiv:1310.2984v3`, Section 6, l.441: the state supplied for a correction depends on the result
-of an earlier logical Bell measurement). Let the program of `C` be sorted by the rank `rk`, let
-the qubits outside the slots `out ⟨j, ·⟩` be prepared before use, and let the state `ρ r j` of
-the slot `j` have trace `c j` and depend on the record `r` only through the labels of rank below
-`t j`, where no location of rank below `t j` acts on the slot `j`. Then the Born probabilities of
-the records on the inputs `⊗_j ρ r j ⊗ |0…0⟩⟨0…0|`, each computed with the input chosen on that
-record, sum to `Re ∏_j c j`, for every Pauli fault pattern. -/
-theorem sum_recDistI_outExt_adaptive (rk : C.L → ℕ)
-    (hsort : C.prog.Pairwise fun x y => rk x.1 ≤ rk y.1) {J : Type} [Fintype J]
-    {A : J → Type} [∀ j, Fintype (A j)] [∀ j, DecidableEq (A j)] (out : (Σ j, A j) ↪ C.Q)
-    (hP : PrepFirst (Set.range out) C.prog)
+variable {C} in
+/-- **The Born rule with inputs and Pauli faults chosen causally on the record is normalized**
+(Gottesman `arXiv:1310.2984v3`, Section 6, l.441: the state supplied for a correction depends on
+the result of an earlier logical Bell measurement; Section 2, l.95–125: the adversary of the
+local stochastic fault model). Let the bases `bas r` and the Pauli faults `F r` be chosen
+causally on the record along the rank `rk` (`CSSInput.CausalF`), let the qubits outside the slots
+`out ⟨j, ·⟩` be prepared before use, and let the state `ρ r j` of the slot `j` have trace `c j`
+and depend on the record `r` only through the labels of rank below `t j`, where no location of
+rank below `t j` acts on the slot `j`. Then the Born probabilities of the records on the inputs
+`⊗_j ρ r j ⊗ |0…0⟩⟨0…0|`, each computed with the bases, the faults and the input chosen on that
+record, sum to `Re ∏_j c j`. -/
+theorem sum_recDistI_outExt_adaptive_causalFault {bas : (C.L → Bool) → C.L → Bool}
+    {F : (C.L → Bool) → C.L → Fault} {rk : C.L → ℕ} (hc : CausalF C bas F rk) {J : Type}
+    [Fintype J] {A : J → Type} [∀ j, Fintype (A j)] [∀ j, DecidableEq (A j)]
+    (out : (Σ j, A j) ↪ C.Q) (hP : PrepFirst (Set.range out) C.prog)
     (ρ : (C.L → Bool) → ∀ j, Matrix (A j → F2) (A j → F2) ℂ) (c : J → ℂ)
     (htr : ∀ r j, trace (ρ r j) = c j) (t : J → ℕ)
     (hρ : ∀ r r' j, (∀ l, rk l < t j → r l = r' l) → ρ r j = ρ r' j)
-    (ht : ∀ j a, ∀ x ∈ C.prog, out ⟨j, a⟩ ∈ x.2.supp → t j ≤ rk x.1) (F : C.L → Fault) :
-    ∑ r, recDistI C (outExt out (sigmaTensor (ρ r))) F r = (∏ j, c j).re := by
+    (ht : ∀ j a, ∀ x ∈ C.prog, out ⟨j, a⟩ ∈ x.2.supp → t j ≤ rk x.1) :
+    ∑ r, recDistI (rebase C (bas r)) (outExt out (sigmaTensor (ρ r))) (F r) r =
+      (∏ j, c j).re := by
   classical
   -- the points of the slots, slot by slot
   let e : (∀ j, (A j → Bool) × (A j → Bool)) ≃ ((Σ j, A j) → Bool) × ((Σ j, A j) → Bool) :=
     ⟨fun p => (fun v => (p v.1).1 v.2, fun v => (p v.1).2 v.2),
       fun x => fun j => (fun q => x.1 ⟨j, q⟩, fun q => x.2 ⟨j, q⟩), fun _ => rfl, fun _ => rfl⟩
-  -- the record of the run from the points `p`, with the tape `ω`
+  -- the record consistent with the adversary from the points `p`, with the tape `ω`
   let R : (C.L → Bool) → (∀ j, (A j → Bool) × (A j → Bool)) → C.L → Bool := fun ω p =>
-    grecord C (Function.extend out (e p).1 0) (Function.extend out (e p).2 0) F ω
+    grs bas F (Function.extend out (e p).1 0) (Function.extend out (e p).2 0) ω
   -- the records below `n` see only the slots of rank below `n`
   have hR : ∀ ω n p p', (∀ k, t k < n → p k = p' k) → ∀ l, rk l < n → R ω p l = R ω p' l := by
     intro ω n p p' h l hl
-    refine grecord_eq_of_untouched C rk hsort n (S := {q | ∃ v, out v = q ∧ n ≤ t v.1})
-      ?_ ?_ ?_ F ω hl
+    refine grs_eq_of_untouched hc n (S := {q | ∃ v, out v = q ∧ n ≤ t v.1}) ?_ ?_ ?_ ω hl
     · rintro x hx hxn q hq ⟨v, rfl, hv⟩
       have := ht v.1 v.2 x hx hq
       omega
@@ -284,8 +325,8 @@ theorem sum_recDistI_outExt_adaptive (rk : C.L → ℕ)
       · rw [Function.extend_apply' _ _ _ fun ⟨v, hv⟩ => hr ⟨v, hv⟩,
           Function.extend_apply' _ _ _ fun ⟨v, hv⟩ => hr ⟨v, hv⟩]
   -- for each tape, the chain rule over the slots
-  have hω : ∀ ω, ∑ a, ∑ b, ppCoef (sigmaTensor (ρ (grecord C (Function.extend out a 0)
-      (Function.extend out b 0) F ω))) a b = ∏ j, c j := by
+  have hω : ∀ ω, ∑ a, ∑ b, ppCoef (sigmaTensor (ρ (grs bas F (Function.extend out a 0)
+      (Function.extend out b 0) ω))) a b = ∏ j, c j := by
     intro ω
     rw [← Fintype.sum_prod_type', ← Equiv.sum_comp e]
     simp only [ppCoef_sigmaTensor]
@@ -299,21 +340,29 @@ theorem sum_recDistI_outExt_adaptive (rk : C.L → ℕ)
         hρ _ _ j (hR ω (t j) _ _ fun k hk => Function.update_of_ne (by rintro rfl; omega) _ _)
       simp only [hu]
       rw [Fintype.sum_prod_type, ← trace_eq_sum_ppCoef, htr]
-  simp only [recDistI_outExt C out hP]
+  -- on the record `r`, the run with the choices made on `r` gives `r` exactly on the fixed point
+  have hlaw : ∀ (r : C.L → Bool) (x z : C.Q → Bool),
+      lawOf (fun ω => grecord (rebase C (bas r)) x z (F r) ω) r =
+        lawOf (fun ω => grs bas F x z ω) r := fun r x z => by
+    unfold lawOf
+    exact congrArg (fun s : Finset (C.L → Bool) => (#s : ℝ) / 2 ^ Fintype.card C.L)
+      (Finset.filter_congr fun ω _ => grec_eq_iff_grs hc x z ω r)
+  simp only [fun r => recDistI_outExt (rebase C (bas r)) out hP (sigmaTensor (ρ r)) (F r) r,
+    hlaw]
   rw [← Complex.re_sum]
   congr 1
-  calc ∑ r, ∑ a, ∑ b, ppCoef (sigmaTensor (ρ r)) a b * (lawOf (fun ω => grecord C
-        (Function.extend out a 0) (Function.extend out b 0) F ω) r : ℂ)
-      = ∑ a, ∑ b, ∑ r, ppCoef (sigmaTensor (ρ r)) a b * (lawOf (fun ω => grecord C
-        (Function.extend out a 0) (Function.extend out b 0) F ω) r : ℂ) := by
+  calc ∑ r, ∑ a, ∑ b, ppCoef (sigmaTensor (ρ r)) a b * (lawOf (fun ω => grs bas F
+        (Function.extend out a 0) (Function.extend out b 0) ω) r : ℂ)
+      = ∑ a, ∑ b, ∑ r, ppCoef (sigmaTensor (ρ r)) a b * (lawOf (fun ω => grs bas F
+        (Function.extend out a 0) (Function.extend out b 0) ω) r : ℂ) := by
         rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun _ _ => Finset.sum_comm
-    _ = ∑ a, ∑ b, ((2 : ℂ) ^ Fintype.card C.L)⁻¹ * ∑ ω, ppCoef (sigmaTensor (ρ (grecord C
-        (Function.extend out a 0) (Function.extend out b 0) F ω))) a b :=
+    _ = ∑ a, ∑ b, ((2 : ℂ) ^ Fintype.card C.L)⁻¹ * ∑ ω, ppCoef (sigmaTensor (ρ (grs bas F
+        (Function.extend out a 0) (Function.extend out b 0) ω))) a b :=
         Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ =>
           sum_mul_lawOf _ fun r => ppCoef (sigmaTensor (ρ r)) a b
-    _ = ((2 : ℂ) ^ Fintype.card C.L)⁻¹ * ∑ ω, ∑ a, ∑ b, ppCoef (sigmaTensor (ρ (grecord C
-        (Function.extend out a 0) (Function.extend out b 0) F ω))) a b := by
+    _ = ((2 : ℂ) ^ Fintype.card C.L)⁻¹ * ∑ ω, ∑ a, ∑ b, ppCoef (sigmaTensor (ρ (grs bas F
+        (Function.extend out a 0) (Function.extend out b 0) ω))) a b := by
         simp only [← Finset.mul_sum]
         congr 1
         exact (Finset.sum_congr rfl fun _ _ => Finset.sum_comm).trans Finset.sum_comm
@@ -322,6 +371,27 @@ theorem sum_recDistI_outExt_adaptive (rk : C.L → ℕ)
           nsmul_eq_mul]
         push_cast
         rw [← mul_assoc, inv_mul_cancel₀ (pow_ne_zero _ two_ne_zero), one_mul]
+
+/-- **The Born rule with inputs chosen causally on the record is normalized** (Gottesman
+`arXiv:1310.2984v3`, Section 6, l.441: the state supplied for a correction depends on the result
+of an earlier logical Bell measurement). Let the program of `C` be sorted by the rank `rk`, let
+the qubits outside the slots `out ⟨j, ·⟩` be prepared before use, and let the state `ρ r j` of
+the slot `j` have trace `c j` and depend on the record `r` only through the labels of rank below
+`t j`, where no location of rank below `t j` acts on the slot `j`. Then the Born probabilities of
+the records on the inputs `⊗_j ρ r j ⊗ |0…0⟩⟨0…0|`, each computed with the input chosen on that
+record, sum to `Re ∏_j c j`, for every Pauli fault pattern. This is the case of fixed bases and
+faults of `CSSInput.sum_recDistI_outExt_adaptive_causalFault`. -/
+theorem sum_recDistI_outExt_adaptive (rk : C.L → ℕ)
+    (hsort : C.prog.Pairwise fun x y => rk x.1 ≤ rk y.1) {J : Type} [Fintype J]
+    {A : J → Type} [∀ j, Fintype (A j)] [∀ j, DecidableEq (A j)] (out : (Σ j, A j) ↪ C.Q)
+    (hP : PrepFirst (Set.range out) C.prog)
+    (ρ : (C.L → Bool) → ∀ j, Matrix (A j → F2) (A j → F2) ℂ) (c : J → ℂ)
+    (htr : ∀ r j, trace (ρ r j) = c j) (t : J → ℕ)
+    (hρ : ∀ r r' j, (∀ l, rk l < t j → r l = r' l) → ρ r j = ρ r' j)
+    (ht : ∀ j a, ∀ x ∈ C.prog, out ⟨j, a⟩ ∈ x.2.supp → t j ≤ rk x.1) (F : C.L → Fault) :
+    ∑ r, recDistI C (outExt out (sigmaTensor (ρ r))) F r = (∏ j, c j).re :=
+  sum_recDistI_outExt_adaptive_causalFault (C := C) (bas := fun _ => C.basis) (F := fun _ => F)
+    ⟨⟨hsort, fun _ _ _ _ => rfl⟩, fun _ _ _ _ => rfl⟩ out hP ρ c htr t hρ ht
 
 end Adaptive
 

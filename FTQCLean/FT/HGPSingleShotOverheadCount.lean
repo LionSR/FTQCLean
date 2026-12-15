@@ -17,7 +17,9 @@ steps on `Np` pairs has `Nt = 2 |P| ≤ 16 n + 2` gates, `P` the compiled pairs
 (`CliffordWord.budget_compileCliff`, `CliffordWord.budget_ttPairs`), and `Ni = Np`. With the
 constants `C (⌊log₂ k⌋ + 1) ^ 13` and `C' k (⌊log₂ k⌋ + 1) ^ 13` of the end theorems, a circuit
 of `n` steps on `k` qubits runs in at most `C (16 n + Np + 3) (⌊log₂ k⌋ + 1) ^ 13` time steps
-on at most `C' k (16 n + Np + 3) (⌊log₂ k⌋ + 1) ^ 13` locations. Per step of the circuit the
+on at most `C' k (16 n + Np + 3) (⌊log₂ k⌋ + 1) ^ 13` locations, `n` the number of steps of the
+circuit compiled with the Hadamard gates of its `|+⟩` preparations and `X` read-outs, at most
+`|C| + 2 k` for a circuit `C`. Per step of the circuit the
 time is polylogarithmic in `k` and the number of locations is `k` times a polylogarithm: every
 one of the `B` blocks, holding together at most `η k / R` physical qubits, has its syndrome
 extracted in every round, and every data qubit has a location, a wait included, at every time
@@ -109,11 +111,13 @@ set_option synthInstance.maxSize 4096 in
 (Gottesman `arXiv:1310.2984v3`, Theorem 1, lines 150–152, for Clifford circuits).
 
 In words: with the parameters of `exists_protocol_of_cliffordCircuit_of_exactCard`, for every
-injection `e` and every circuit `Cl` of Hadamard, phase and controlled-NOT gates on `k` qubits
-with `16 |Cl| + 2 + Np ≤ k ^ βt`, the protocol `Pr` of `Cl` moved along `e` satisfies the
-guarantees `CSSProtocol.Guarantee` of that theorem, its horizon is at most
-`(16 |Cl| + Np + 3) C (⌊log₂ k⌋ + 1) ^ 13` and it has at most
-`(16 |Cl| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ 13` counted locations. The scope restrictions of the
+injection `e`, all preparations `inp` and read-out bases `bas` of the `k` qubits, and every circuit
+`Cl` of Hadamard, phase and controlled-NOT gates on `k` qubits with
+`16 (|Cl| + 2 k) + 2 + Np ≤ k ^ βt`, the protocol `Pr` of the compiled circuit `Cc`,
+`cliffBases inp bas Cl` moved along `e`, of `|Cc| ≤ |Cl| + 2 k` steps, satisfies the guarantees
+`CSSProtocol.Guarantee` of that theorem, its horizon is at most
+`(16 |Cc| + Np + 3) C (⌊log₂ k⌋ + 1) ^ 13` and it has at most
+`(16 |Cc| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ 13` counted locations. The scope restrictions of the
 module docstring apply. -/
 theorem exists_protocol_of_cliffordCircuit_of_exactCard_overhead
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
@@ -123,20 +127,22 @@ theorem exists_protocol_of_cliffordCircuit_of_exactCard_overhead
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
         ∀ (e : Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m)))
-          (Cl : List (CliffStep 1 (Fin k))),
-          16 * Cl.length + 2 + Np ≤ k ^ βt →
+          (inp bas : Fin 1 × Fin k → Bool) (Cl : List (CliffStep 1 (Fin k))),
+          16 * (Cl.length + 2 * k) + 2 + Np ≤ k ^ βt →
+          let Cc := (cliffBases inp bas Cl).map (CliffStep.emb e)
           let Pr := F.cliffCircuitProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
-            (fun _ _ => false) (Cl.map (CliffStep.emb e))
+            (fun _ _ => false) Cc
           Pr.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ 13)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
-          Pr.horizon ≤ (16 * Cl.length + Np + 3) * (C * (Nat.log 2 k + 1) ^ 13) ∧
+          Pr.horizon ≤ (16 * Cc.length + Np + 3) * (C * (Nat.log 2 k + 1) ^ 13) ∧
           (Fintype.card Pr.Loc : ℝ) ≤
-            ((16 * Cl.length + Np + 3 : ℕ) : ℝ) * (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) := by
+            ((16 * Cc.length + Np + 3 : ℕ) : ℝ) * (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) := by
   refine exists_exactCard_mono (F.exists_protocol_of_cliffordCircuit_of_exactCard hη) ?_
-  intro s hs pT βt ε C C' k W m B Np hNp hB h3 e Cl hbud Pr
-  obtain ⟨-, -, -, -, g, -⟩ := h3 e Cl hbud
-  have hn := (budget_compileCliff (by omega) (Cl.map (CliffStep.emb e)) Np).1
-  rw [List.length_map] at hn
+  intro s hs pT βt ε C C' k W m B Np hNp hB h3 e inp bas Cl hbud
+  dsimp only
+  obtain ⟨-, -, -, -, g, -⟩ := h3 e inp bas Cl hbud
+  have hn :=
+    (budget_compileCliff (by omega) ((cliffBases inp bas Cl).map (CliffStep.emb e)) Np).1
   exact ⟨g, g.overhead_le (by omega)⟩
 
 -- The location spaces are nested sums of products.
@@ -146,11 +152,13 @@ with correction pairs prepared by towers** (Gottesman `arXiv:1310.2984v3`, Theor
 lines 150–152, for Clifford+T circuits).
 
 In words: with the parameters of `exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard`,
-for every injection `e` and every Clifford+T circuit `Ct` on `k` qubits with
-`16 |Ct| + 2 + Np ≤ k ^ βt`, the protocol `Pr` of `Ct` moved along `e` and the protocol of
-every branch `c` of the correction bits each satisfy the guarantees `CSSProtocol.Guarantee` of
-that theorem, have horizon at most `(16 |Ct| + Np + 3) C (⌊log₂ k⌋ + 1) ^ 13` and have at most
-`(16 |Ct| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ 13` counted locations. The scope restrictions of the
+for every injection `e`, all preparations `inp` and read-out bases `bas` of the `k` qubits, and
+every Clifford+T circuit `Ct` on `k` qubits with `16 (|Ct| + 2 k) + 2 + Np ≤ k ^ βt`, the protocol
+`Pr` of the compiled circuit `Cc`, `ctBases inp bas Ct` moved along `e`, of `|Cc| ≤ |Ct| + 2 k`
+steps, and the protocol of every branch `c` of the correction bits each satisfy the guarantees
+`CSSProtocol.Guarantee` of that theorem, have horizon at most
+`(16 |Cc| + Np + 3) C (⌊log₂ k⌋ + 1) ^ 13` and have at most
+`(16 |Cc| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ 13` counted locations. The scope restrictions of the
 module docstring apply. -/
 theorem exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard_overhead
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
@@ -160,23 +168,26 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard_overhead
         k ≤ W ∧ Nonempty (Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m))) ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * k ∧
         ∀ (e : Fin 1 × Fin k ↪ Fin (2 * Np) × cssLogPiv (hgpEngineCode (F.H m)))
-          (Ct : List (CTStep 1 (Fin k))),
-          16 * Ct.length + 2 + Np ≤ k ^ βt →
+          (inp bas : Fin 1 × Fin k → Bool) (Ct : List (CTStep 1 (Fin k))),
+          16 * (Ct.length + 2 * k) + 2 + Np ≤ k ^ βt →
+          let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
           ∀ Pr ∈ insert (F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
-              (fun _ _ => false) (Ct.map (CTStep.emb e)))
+              (fun _ _ => false) Cc)
             (Set.range (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
-              (fun _ _ => false) (Ct.map (CTStep.emb e)))),
+              (fun _ _ => false) Cc)),
           Pr.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ 13)
             (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
-          Pr.horizon ≤ (16 * Ct.length + Np + 3) * (C * (Nat.log 2 k + 1) ^ 13) ∧
+          Pr.horizon ≤ (16 * Cc.length + Np + 3) * (C * (Nat.log 2 k + 1) ^ 13) ∧
           (Fintype.card Pr.Loc : ℝ) ≤
-            ((16 * Ct.length + Np + 3 : ℕ) : ℝ) * (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) := by
+            ((16 * Cc.length + Np + 3 : ℕ) : ℝ) * (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) := by
   refine exists_exactCard_mono
     (F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard hη) ?_
-  intro s hs pT βt ε C C' k W m B Np hNp hB h3 e Ct hbud Pr hPr
-  obtain ⟨-, -, -, -, -, g, gc, -⟩ := h3 e Ct hbud
-  have hn := (budget_ttPairs (by omega) (Ct.map (CTStep.emb e)) Np).1
-  rw [List.length_map] at hn
+  intro s hs pT βt ε C C' k W m B Np hNp hB h3 e inp bas Ct hbud
+  dsimp only
+  intro Pr hPr
+  obtain ⟨-, -, -, -, -, g, gc, -⟩ := h3 e inp bas Ct hbud
+  have hn :=
+    (budget_ttPairs (by omega) ((ctBases inp bas Ct).map (CTStep.emb e)) Np).1
   obtain rfl | ⟨c, rfl⟩ := hPr
   · exact ⟨g, g.overhead_le (by omega)⟩
   · exact ⟨gc c, (gc c).overhead_le (by omega)⟩

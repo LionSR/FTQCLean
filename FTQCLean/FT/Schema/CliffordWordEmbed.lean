@@ -7,31 +7,51 @@ import FTQCLean.FT.Schema.CliffordTCompile
 import FTQCLean.FT.Schema.Law
 
 /-!
-# A circuit on `k` qubits embedded in a larger register
+# A circuit on `k` qubits with per-qubit bases, embedded in a larger register
 
-Gottesman (arXiv:1310.2984, Theorem 1, l.139–154) simulates a circuit on `k` qubits. The
-simulations of this library run a circuit on a register of logical qubits that may be larger.
-This file places a circuit on the qubits `ι` into a register `J` along an injection
-`e : ι ↪ J`: every gate acts on the image qubits, and the qubits off the image start in `|0⟩`
-and are not touched. Read out in the `Z` basis, the law of the image qubits is the law of the
-original circuit, the idle qubits factoring out.
+Gottesman (arXiv:1310.2984, Theorem 1, l.139–154) simulates a circuit on `k` qubits, every qubit
+prepared in a state and read out in a basis of its own. The simulations of this library run a
+circuit on a register of logical qubits that may be larger, every logical qubit prepared in `|0⟩`
+and every block read in the `Z` basis. This file bridges the two.
+
+A circuit on the qubits `ι` is placed into a register `J` along an injection `e : ι ↪ J`: every
+gate acts on the image qubits, and the qubits off the image start in `|0⟩` and are not touched.
+Read out in the `Z` basis, the law of the image qubits is the law of the original circuit, the
+idle qubits factoring out. A preparation in `|+⟩` is a preparation in `|0⟩` followed by a
+Hadamard gate, and a read-out in the `X` basis is a Hadamard gate followed by a read-out in the
+`Z` basis: the circuit with Hadamard gates on the selected qubits before and after it, prepared
+in `|0⟩` and read in the `Z` basis, has the law of the circuit with the per-qubit preparations
+and read-outs.
 
 ## Main definitions
 
+* `CliffordWord.qubitVec bas x`: the product basis vector of the outcome `x`, qubit `q` in the
+  `Z` basis (`bas q = false`) or the `X` basis (`bas q = true`); `qubitVec inp 0` is the product
+  of `|0⟩` and `|+⟩` states.
+* `CliffordWord.qubitLaw inp bas U`: the Born law of a matrix `U` on the input `qubitVec inp 0`,
+  qubit `q` read in the basis `bas q`.
+* `CliffordWord.cliffBases inp bas C`, `CliffordWord.ctBases inp bas C`: the circuit `C` with
+  Hadamard gates on the qubits with `inp q = true` before it and on the qubits with
+  `bas q = true` after it.
 * `CliffordWord.embOp e U`: the matrix `U` on the image of `e`, the identity off it.
 * `CliffordWord.CliffStep.emb e`, `CliffordWord.CTStep.emb e`: a step of a Clifford or a
   Clifford+T circuit moved along `e`.
-* `CliffordWord.zRestrict e`: the outcome of the image blocks, all read in the `Z` basis.
+* `CliffordWord.zRestrict e`: the outcome of the image qubits, their blocks read in the `Z` basis.
 
 ## Main statements
 
+* `CliffordWord.qubitLaw_hadSteps`: the Hadamard conjugation identity, for every matrix `U`.
+* `CliffordWord.cliffLaw_eq_pushforward_qubitLaw`, `CliffordWord.ctLaw_eq_pushforward_qubitLaw`:
+  the laws `cliffLaw` and `ctLaw`, with per-qubit preparations and per-block read-out bases, are
+  the per-qubit laws `qubitLaw` read block by block.
 * `CliffordWord.pushforward_comp_embOp`: for every matrix `U` and injection `e` of finite types,
   the `Z`-basis law of `embOp e U` on `|0⟩`, restricted to the image of `e`, is the `Z`-basis law
   of `U` on `|0⟩`.
-* `CliffordWord.pushforward_zRestrict_mixedBorn`: the same for the Born law of blocks
-  `PhaseTeleport.mixedBorn`, every block read in the `Z` basis.
-* `CliffordWord.pushforward_zRestrict_cliffLaw`, `CliffordWord.pushforward_zRestrict_ctLaw`: its
-  instances for Clifford and Clifford+T circuits.
+* `CliffordWord.pushforward_zRestrict_cliffLaw`, `CliffordWord.pushforward_zRestrict_ctLaw`: a
+  Clifford or a Clifford+T circuit `C` with per-qubit preparations `inp` and read-out bases `bas`:
+  the circuit `cliffBases inp bas C` (or `ctBases inp bas C`) moved along `e`, every qubit
+  prepared in `|0⟩` and every block read in the `Z` basis, has on the image qubits the law
+  `qubitLaw inp bas` of `C`.
 -/
 
 open Finset Matrix CSSTower CSSInput PhaseTeleport ComposableFT
@@ -173,6 +193,87 @@ theorem pushforward_comp_embOp (e : ι ↪ J) (U : Matrix (ι → F2) (ι → F2
 
 end Embed
 
+/-! ### Per-qubit preparations and read-outs -/
+
+section Basis
+
+variable {Q : Type} [Fintype Q] [DecidableEq Q]
+
+/-- **The product basis vector of an outcome in per-qubit bases**: qubit `q` in the computational
+basis vector `|x q⟩` if `bas q = false` and in the Hadamard basis vector
+`(|0⟩ + (-1)^(x q) |1⟩) / √2` if `bas q = true`. Its amplitude at `u` is
+`2^(-n/2) (-1)^(∑_{bas q} x q u q)` if `u` agrees with `x` on the qubits with `bas q = false`,
+`n` the number of qubits with `bas q = true`, and `0` otherwise. The vector `qubitVec inp 0` is
+the input with qubit `q` prepared in `|0⟩` (`inp q = false`) or in `|+⟩` (`inp q = true`). -/
+noncomputable def qubitVec (bas : Q → Bool) (x : Q → F2) : (Q → F2) → ℂ :=
+  fun u => if ∀ q, bas q = false → u q = x q then
+    (((Real.sqrt ((2 : ℝ) ^ #(univ.filter fun q => bas q = true)))⁻¹ : ℝ) : ℂ) *
+      sg ((fun q => if bas q then x q else 0) ⬝ᵥ u)
+    else 0
+
+/-- **The Born law of a matrix with per-qubit preparations and read-outs** (Gottesman
+arXiv:1310.2984, Theorem 1, l.139–154: the output law of a circuit on `k` qubits): the
+probability `|⟨b_x|U|in⟩|²` of the outcome `x` for the input `|in⟩ = qubitVec inp 0`, qubit `q`
+prepared in `|0⟩` (`inp q = false`) or `|+⟩` (`inp q = true`), evolved by `U`, and qubit `q` read
+in the `Z` basis (`bas q = false`) or the `X` basis (`bas q = true`), `|b_x⟩ = qubitVec bas x`. -/
+noncomputable def qubitLaw (inp bas : Q → Bool) (U : Matrix (Q → F2) (Q → F2) ℂ) :
+    (Q → F2) → ℝ :=
+  fun x => ‖star (qubitVec bas x) ⬝ᵥ (U *ᵥ qubitVec inp 0)‖ ^ 2
+
+omit [DecidableEq Q] in
+/-- In the `Z` basis on every qubit, the basis vector of `x` is the computational basis vector. -/
+theorem qubitVec_false (x : Q → F2) : qubitVec (fun _ => false) x = Pi.single x 1 := by
+  funext u
+  simp [qubitVec, Pi.single_apply, funext_iff]
+
+/-- With every qubit prepared in `|0⟩` and read in the `Z` basis, the law of `U` is the law of the
+squared amplitudes of `U |0⟩`. -/
+theorem qubitLaw_false (U : Matrix (Q → F2) (Q → F2) ℂ) :
+    qubitLaw (fun _ => false) (fun _ => false) U = fun x => ‖(U *ᵥ Pi.single 0 1) x‖ ^ 2 := by
+  funext x
+  rw [qubitLaw, qubitVec_false, qubitVec_false, ← Pi.single_star, star_one,
+    single_one_dotProduct]
+
+/-- The entries of the Hadamard matrix: `H a b = (-1)^(a b) / √2`. -/
+theorem hadamard_apply_eq (a b : F2) :
+    Qubit.hadamard a b = ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sg (b * a) := by
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;>
+    rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [Qubit.hadamard, show (1 : F2).val = 1 from rfl]
+
+/-- The Hadamard matrix is Hermitian. -/
+theorem hadamard_conjTranspose : Qubit.hadamardᴴ = Qubit.hadamard := by
+  ext a b
+  rw [conjTranspose_apply, hadamard_apply_eq, hadamard_apply_eq, mul_comm b a]
+  rcases F2.eq_zero_or_eq_one (a * b) with h | h <;> simp [h, ← Complex.ofReal_inv]
+
+omit [DecidableEq Q] in
+/-- **The columns of the Hadamard gates on the qubits of `s`**: the entry at `(u, x)` of the
+Kronecker product with the Hadamard matrix at the qubits of `s` and the identity elsewhere is the
+amplitude at `u` of the basis vector `qubitVec s x`. -/
+theorem prod_hadamard_ite (s : Q → Bool) (x u : Q → F2) :
+    ∏ q, (if s q then Qubit.hadamard else 1 : Matrix F2 F2 ℂ) (u q) (x q) = qubitVec s x u := by
+  have h1 : ∀ q, (if s q then Qubit.hadamard else 1 : Matrix F2 F2 ℂ) (u q) (x q) =
+      if s q = true then ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * sg (x q * u q)
+      else if u q = x q then 1 else 0 := by
+    intro q
+    cases s q <;> simp [hadamard_apply_eq, Matrix.one_apply]
+  have h2 : (fun q => if s q then x q else 0) ⬝ᵥ u =
+      ∑ q ∈ univ.filter fun q => s q = true, x q * u q := by
+    rw [dotProduct, sum_filter]
+    exact sum_congr rfl fun q _ => by split_ifs <;> simp
+  have h3 : (((Real.sqrt ((2 : ℝ) ^ #(univ.filter fun q => s q = true)))⁻¹ : ℝ) : ℂ) =
+      ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ #(univ.filter fun q => s q = true) := by
+    rw [← Complex.ofReal_inv, ← Complex.ofReal_pow, inv_pow,
+      ← Real.sqrt_sq (pow_nonneg (Real.sqrt_nonneg 2) _), ← pow_mul, mul_comm, pow_mul,
+      Real.sq_sqrt (by norm_num)]
+  rw [prod_congr rfl fun q _ => h1 q, prod_ite, prod_mul_distrib, prod_const, ← sg_sum,
+    prod_boole, qubitVec, h2, h3]
+  simp only [mem_filter, mem_univ, true_and, Bool.not_eq_true]
+  split_ifs <;> ring
+
+end Basis
+
 /-! ### Circuits on blocks moved along an injection -/
 
 section Blocks
@@ -218,89 +319,253 @@ theorem ctWord_map_emb (e : Fin Bd × K ↪ Fin Bd' × K') (C : List (CTStep Bd 
     | cliff s => exact (cliffWord_map_emb e [s]).trans rfl
     | t q => exact (embOp_onSite e q _).symm
 
-/-- **The outcome of the image blocks**: the outcome on the blocks `Fin Bd` of qubits `K` read
-from an outcome of the register `Fin Bd' × K'` at the images of the qubits under `e`, every block
-read in the `Z` basis. -/
-def zRestrict (e : Fin Bd × K ↪ Fin Bd' × K') (y : Fin Bd' → (K' → F2) × (K' → F2)) :
-    Fin Bd → (K → F2) × (K → F2) :=
-  fun i => (fun q => (y (e (i, q)).1).1 (e (i, q)).2, 0)
+/-! ### Hadamard gates before and after a circuit -/
 
-/-- **The `Z`-basis Born law of a pure state on blocks** is the law of the squared amplitudes,
-the outcome of block `i` in its first component. -/
-theorem mixedBorn_vecMulVec_false (ψ : (Fin Bd × K → F2) → ℂ) :
-    mixedBorn (vecMulVec ψ (star ψ)) (fun _ => false) =
-      pushforward (fun u i => (fun q => u (i, q), (0 : K → F2))) fun u => ‖ψ u‖ ^ 2 := by
-  funext y
-  rw [mixedBorn_vecMulVec]
-  have hv : mixedVec (fun _ => false) y = Pi.single (fun p => (y p.1).1 p.2) 1 := by
-    have hr : readZ (fun _ => false) y = 0 := funext fun _ => rfl
-    funext u
-    simp [mixedVec, hr, sg, Pi.single_apply, funext_iff]
-  simp only [pushforward]
-  by_cases hy : ∀ i, (y i).2 = 0
-  · have hs : ∀ i, LogicalCSS.selPair false (y i) = y i := fun i =>
-      Prod.ext rfl (hy i).symm
-    rw [ite_eq_left hs, hv]
-    have hf : univ.filter (fun u : Fin Bd × K → F2 =>
-        (fun i => (fun q => u (i, q), (0 : K → F2))) = y) = {fun p => (y p.1).1 p.2} := by
-      ext u
-      simp only [mem_filter, mem_univ, true_and, mem_singleton, funext_iff, Prod.ext_iff, hy,
-        and_true, Prod.forall]
-    rw [hf, sum_singleton]
-    simp
-  · rw [ite_eq_right fun hs => hy fun i => (congrArg Prod.snd (hs i)).symm]
-    refine (sum_eq_zero fun u hu => absurd hu ?_).symm
-    simp only [mem_filter, mem_univ, true_and]
-    exact fun h => hy fun i => h ▸ rfl
+/-- **The Hadamard gates on the qubits of `s`**, one step per qubit `q` with `s q = true`. -/
+noncomputable def hadSteps (s : Fin Bd × K → Bool) : List (CliffStep Bd K) :=
+  (univ.filter fun q => s q = true).toList.map CliffStep.had
+
+/-- **A Clifford circuit with per-qubit preparations and read-out bases, compiled to `|0⟩`
+preparations and `Z` read-outs**: Hadamard gates on the qubits prepared in `|+⟩`
+(`inp q = true`), then `C`, then Hadamard gates on the qubits read in the `X` basis
+(`bas q = true`). -/
+noncomputable def cliffBases (inp bas : Fin Bd × K → Bool) (C : List (CliffStep Bd K)) :
+    List (CliffStep Bd K) :=
+  hadSteps inp ++ C ++ hadSteps bas
+
+/-- **A Clifford+T circuit with per-qubit preparations and read-out bases, compiled to `|0⟩`
+preparations and `Z` read-outs**, as `cliffBases`. -/
+noncomputable def ctBases (inp bas : Fin Bd × K → Bool) (C : List (CTStep Bd K)) :
+    List (CTStep Bd K) :=
+  (hadSteps inp).map CTStep.cliff ++ C ++ (hadSteps bas).map CTStep.cliff
 
 omit [DecidableEq K] in
-/-- The input with every qubit in `|0⟩` is the basis vector of `0`. -/
-theorem inputVec_false : inputVec (fun (_ : Fin Bd) (_ : K) => false) = Pi.single 0 1 := by
-  funext u
-  simp [inputVec, Pi.single_apply, funext_iff]
+theorem length_hadSteps_le (s : Fin Bd × K → Bool) :
+    (hadSteps s).length ≤ Bd * Fintype.card K := by
+  rw [hadSteps, List.length_map, length_toList]
+  exact (card_filter_le _ _).trans (by simp [Fintype.card_prod])
 
-/-- **The `Z`-basis law of a register matrix moved along `e`, restricted to the image blocks**:
-for every matrix `U` of the blocks `Fin Bd` of qubits `K`, the Born law of `embOp e U` on the
-input with every qubit in `|0⟩`, every block read in the `Z` basis, pushed forward along
-`zRestrict e`, is the Born law of `U` on that input. -/
-theorem pushforward_zRestrict_mixedBorn (e : Fin Bd × K ↪ Fin Bd' × K')
+omit [DecidableEq K] in
+/-- The compiled Clifford circuit has at most `2 Bd |K|` steps more than `C`. -/
+theorem length_cliffBases_le (inp bas : Fin Bd × K → Bool) (C : List (CliffStep Bd K)) :
+    (cliffBases inp bas C).length ≤ C.length + 2 * (Bd * Fintype.card K) := by
+  have h1 := length_hadSteps_le inp
+  have h2 := length_hadSteps_le bas
+  simp only [cliffBases, List.length_append]
+  omega
+
+omit [DecidableEq K] in
+/-- The compiled Clifford+T circuit has at most `2 Bd |K|` steps more than `C`. -/
+theorem length_ctBases_le (inp bas : Fin Bd × K → Bool) (C : List (CTStep Bd K)) :
+    (ctBases inp bas C).length ≤ C.length + 2 * (Bd * Fintype.card K) := by
+  have h1 := length_hadSteps_le inp
+  have h2 := length_hadSteps_le bas
+  simp only [ctBases, List.length_append, List.length_map]
+  omega
+
+/-- The unitary of Hadamard gates on distinct qubits `l` is the Kronecker product with the
+Hadamard matrix at the qubits of `l` and the identity elsewhere. -/
+theorem cliffWord_map_had {l : List (Fin Bd × K)} (hl : l.Nodup) :
+    cliffWord (l.map CliffStep.had) =
+      piKronecker fun q => if q ∈ l then Qubit.hadamard else 1 := by
+  induction l with
+  | nil => simp [cliffWord, CliffordCircuit.toMatrix]
+  | cons q l ih =>
+    rw [List.nodup_cons] at hl
+    have hq : cliffWord [CliffStep.had q] = Clifford.hadamard q := Matrix.one_mul _
+    rw [List.map_cons, cliffWord_cons, ih hl.2, hq, Clifford.hadamard,
+      Qubit.onSite_eq_piKronecker, piKronecker_mul]
+    congr 1
+    funext r
+    by_cases hr : r = q
+    · subst hr
+      simp [hl.1]
+    · simp [hr]
+
+/-- The Hadamard gates on the qubits of `s` form a Hermitian matrix. -/
+theorem conjTranspose_cliffWord_hadSteps (s : Fin Bd × K → Bool) :
+    (cliffWord (hadSteps s))ᴴ = cliffWord (hadSteps s) := by
+  rw [hadSteps, cliffWord_map_had (nodup_toList _), conjTranspose_piKronecker]
+  congr 1
+  funext q
+  split_ifs <;> simp [hadamard_conjTranspose]
+
+/-- **The Hadamard gates on the qubits of `s` map the computational basis vector of `x` to the
+basis vector of `x` in the bases `s`.** -/
+theorem cliffWord_hadSteps_mulVec_single (s : Fin Bd × K → Bool) (x : Fin Bd × K → F2) :
+    cliffWord (hadSteps s) *ᵥ Pi.single x 1 = qubitVec s x := by
+  funext u
+  rw [mulVec_single_one, col_apply, hadSteps, cliffWord_map_had (nodup_toList _),
+    piKronecker_apply]
+  simp only [mem_toList, mem_filter, mem_univ, true_and]
+  exact prod_hadamard_ite s x u
+
+/-- **The Hadamard conjugation identity**: for every matrix `U`, the law of `U` with per-qubit
+preparations `inp` and read-out bases `bas` is the law of `H^{bas} U H^{inp}`, every qubit
+prepared in `|0⟩` and read in the `Z` basis, `H^{s}` the Hadamard gates on the qubits of `s`. -/
+theorem qubitLaw_hadSteps (inp bas : Fin Bd × K → Bool)
     (U : Matrix (Fin Bd × K → F2) (Fin Bd × K → F2) ℂ) :
-    pushforward (zRestrict e) (mixedBorn
-      (vecMulVec (embOp e U *ᵥ inputVec fun _ _ => false)
-        (star (embOp e U *ᵥ inputVec fun _ _ => false))) fun _ => false) =
-      mixedBorn (vecMulVec (U *ᵥ inputVec fun _ _ => false)
-        (star (U *ᵥ inputVec fun _ _ => false))) fun _ => false := by
-  rw [inputVec_false, inputVec_false, mixedBorn_vecMulVec_false, mixedBorn_vecMulVec_false,
-    ← pushforward_comp, ← pushforward_comp_embOp e U, ← pushforward_comp]
+    qubitLaw (fun _ => false) (fun _ => false)
+        (cliffWord (hadSteps bas) * U * cliffWord (hadSteps inp)) = qubitLaw inp bas U := by
+  funext x
+  rw [qubitLaw, qubitLaw, qubitVec_false, qubitVec_false,
+    ← cliffWord_hadSteps_mulVec_single bas x, ← cliffWord_hadSteps_mulVec_single inp 0,
+    star_mulVec, conjTranspose_cliffWord_hadSteps, ← dotProduct_mulVec, mulVec_mulVec,
+    mulVec_mulVec, Matrix.mul_assoc]
+
+/-- **A Clifford circuit with per-qubit bases**: the law of the compiled circuit
+`cliffBases inp bas C`, every qubit prepared in `|0⟩` and read in the `Z` basis, is the law of
+`C` with preparations `inp` and read-out bases `bas`. -/
+theorem qubitLaw_cliffBases (inp bas : Fin Bd × K → Bool) (C : List (CliffStep Bd K)) :
+    qubitLaw (fun _ => false) (fun _ => false) (cliffWord (cliffBases inp bas C)) =
+      qubitLaw inp bas (cliffWord C) := by
+  rw [cliffBases, cliffWord_append, cliffWord_append, ← Matrix.mul_assoc, qubitLaw_hadSteps]
+
+/-- The unitary of a concatenation of Clifford+T circuits: the second after the first. -/
+theorem ctWord_append (C C' : List (CTStep Bd K)) :
+    ctWord (C ++ C') = ctWord C' * ctWord C := by
+  induction C with
+  | nil => exact (Matrix.mul_one _).symm
+  | cons s C ih => rw [List.cons_append, ctWord_cons, ctWord_cons, ih, Matrix.mul_assoc]
+
+/-- A Clifford circuit read as a Clifford+T circuit has the same unitary. -/
+theorem ctWord_map_cliff (C : List (CliffStep Bd K)) :
+    ctWord (C.map CTStep.cliff) = cliffWord C := by
+  induction C with
+  | nil => rfl
+  | cons s C ih => rw [List.map_cons, ctWord_cons, ih, cliffWord_cons]; rfl
+
+/-- **A Clifford+T circuit with per-qubit bases**: the law of the compiled circuit
+`ctBases inp bas C`, every qubit prepared in `|0⟩` and read in the `Z` basis, is the law of `C`
+with preparations `inp` and read-out bases `bas`. -/
+theorem qubitLaw_ctBases (inp bas : Fin Bd × K → Bool) (C : List (CTStep Bd K)) :
+    qubitLaw (fun _ => false) (fun _ => false) (ctWord (ctBases inp bas C)) =
+      qubitLaw inp bas (ctWord C) := by
+  rw [ctBases, ctWord_append, ctWord_append, ctWord_map_cliff, ctWord_map_cliff,
+    ← Matrix.mul_assoc, qubitLaw_hadSteps]
+
+/-! ### The block laws as per-qubit laws -/
+
+/-- **The block outcome of a per-qubit outcome**: block `i` read in the `Z` basis
+(`bas i = false`) carries the outcomes of its qubits in the first component, read in the `X`
+basis in the second. -/
+def blockOut (bas : Fin Bd → Bool) (x : Fin Bd × K → F2) : Fin Bd → (K → F2) × (K → F2) :=
+  fun i => LogicalCSS.selPair (bas i) (fun q => x (i, q), fun q => x (i, q))
+
+omit [DecidableEq K] in
+/-- The input `inputVec inp` is the per-qubit input `qubitVec inp 0`. -/
+theorem inputVec_eq_qubitVec (inp : Fin Bd → K → Bool) :
+    inputVec inp = qubitVec (fun p => inp p.1 p.2) 0 := by
+  funext u
+  simp [inputVec, qubitVec]
+
+/-- **The mixed-basis Born law of a pure state is a per-qubit law read block by block**: the law
+`PhaseTeleport.mixedBorn` of `|ψ⟩⟨ψ|`, block `i` read in the basis `bas i`, is the law of the
+squared amplitudes `|⟨b_x|ψ⟩|²`, qubit `(i, q)` read in the basis `bas i`, pushed forward along
+`blockOut bas`. -/
+theorem mixedBorn_vecMulVec_eq_pushforward (ψ : (Fin Bd × K → F2) → ℂ) (bas : Fin Bd → Bool) :
+    mixedBorn (vecMulVec ψ (star ψ)) bas = pushforward (blockOut bas)
+      fun x => ‖star (qubitVec (fun p => bas p.1) x) ⬝ᵥ ψ‖ ^ 2 := by
+  funext y
+  rw [mixedBorn_vecMulVec, pushforward]
+  by_cases hy : ∀ i, LogicalCSS.selPair (bas i) (y i) = y i
+  · set x₀ : Fin Bd × K → F2 := fun p => if bas p.1 then (y p.1).2 p.2 else (y p.1).1 p.2
+      with hx₀
+    have hx : ∀ x, blockOut bas x = y ↔ x = x₀ := by
+      intro x
+      constructor
+      · rintro rfl
+        funext p
+        cases h : bas p.1 <;> simp [hx₀, blockOut, LogicalCSS.selPair, h]
+      · rintro rfl
+        funext i
+        have hi := hy i
+        cases h : bas i <;> simp only [blockOut, LogicalCSS.selPair, h, hx₀] at hi ⊢ <;>
+          simp only [Bool.false_eq_true, ↓reduceIte] at hi ⊢ <;> rw [← hi]
+    have hv : mixedVec bas y = qubitVec (fun p => bas p.1) x₀ := by
+      funext u
+      have h1 : (fun q : Fin Bd × K => if bas q.1 then x₀ q else 0) = readZ bas y :=
+        funext fun q => by simp only [hx₀, readZ]; split_ifs <;> rfl
+      have h2 : (∀ q : Fin Bd × K, bas q.1 = false → u q = x₀ q) ↔
+          ∀ p : Fin Bd × K, bas p.1 = false → u p = (y p.1).1 p.2 :=
+        forall_congr' fun q => imp_congr_right fun h => by simp [hx₀, h]
+      rw [mixedVec, qubitVec, h1]
+      exact if_congr h2.symm rfl rfl
+    rw [ite_eq_left hy, sum_eq_single_of_mem x₀ (by simp [hx]) fun x hx' hne =>
+      absurd ((hx x).1 (by simpa using hx')) hne, hv]
+  · rw [ite_eq_right hy]
+    refine (sum_eq_zero fun x hx => absurd ?_ hy).symm
+    simp only [mem_filter, mem_univ, true_and] at hx
+    subst hx
+    intro i
+    cases h : bas i <;> simp [blockOut, LogicalCSS.selPair, h]
+
+/-- **The law `cliffLaw` as a per-qubit law** (Gottesman arXiv:1310.2984, Theorem 1,
+l.139–154): the law of a Clifford circuit with per-qubit preparations `inp` and per-block read-out
+bases `bas` is the law `qubitLaw` of its unitary, qubit `(i, q)` read in the basis `bas i`, read
+block by block. -/
+theorem cliffLaw_eq_pushforward_qubitLaw (inp : Fin Bd → K → Bool) (bas : Fin Bd → Bool)
+    (C : List (CliffStep Bd K)) :
+    cliffLaw inp bas C = pushforward (blockOut bas)
+      (qubitLaw (fun p => inp p.1 p.2) (fun p => bas p.1) (cliffWord C)) := by
+  rw [cliffLaw, mixedBorn_vecMulVec_eq_pushforward, inputVec_eq_qubitVec]
   rfl
 
-/-- **A Clifford circuit moved along `e`** (Gottesman arXiv:1310.2984, Theorem 1, l.139–154: a
-circuit on `k` qubits run on a larger register): started with every qubit in `|0⟩` and read in
-the `Z` basis, its law on the image blocks is the law of the circuit. -/
-theorem pushforward_zRestrict_cliffLaw (e : Fin Bd × K ↪ Fin Bd' × K')
-    (C : List (CliffStep Bd K)) :
-    pushforward (zRestrict e)
-        (cliffLaw (fun _ _ => false) (fun _ => false) (C.map (CliffStep.emb e))) =
-      cliffLaw (fun _ _ => false) (fun _ => false) C := by
-  rw [cliffLaw, cliffLaw, cliffWord_map_emb]
-  exact pushforward_zRestrict_mixedBorn e (cliffWord C)
-
-/-- **A Clifford+T circuit moved along `e`** (Gottesman arXiv:1310.2984, Theorem 1, l.139–154):
-started with every qubit in `|0⟩` and read in the `Z` basis, its law on the image blocks is the
-law of the circuit. -/
-theorem pushforward_zRestrict_ctLaw (e : Fin Bd × K ↪ Fin Bd' × K')
+/-- **The law `ctLaw` as a per-qubit law** (Gottesman arXiv:1310.2984, Theorem 1, l.139–154),
+as `cliffLaw_eq_pushforward_qubitLaw`. -/
+theorem ctLaw_eq_pushforward_qubitLaw (inp : Fin Bd → K → Bool) (bas : Fin Bd → Bool)
     (C : List (CTStep Bd K)) :
-    pushforward (zRestrict e)
-        (ctLaw (fun _ _ => false) (fun _ => false) (C.map (CTStep.emb e))) =
-      ctLaw (fun _ _ => false) (fun _ => false) C := by
-  have h : ∀ {B : ℕ} {Q : Type} [Fintype Q] [DecidableEq Q] (C : List (CTStep B Q)),
-      ctLaw (fun _ _ => false) (fun _ => false) C = mixedBorn
-        (vecMulVec (ctWord C *ᵥ inputVec fun _ _ => false)
-          (star (ctWord C *ᵥ inputVec fun _ _ => false))) fun _ => false := by
-    intro B Q _ _ C
-    rw [ctLaw, ctLawOn, mul_vecMulVec, vecMulVec_mul, ← star_mulVec]
-  rw [h, h, ctWord_map_emb]
-  exact pushforward_zRestrict_mixedBorn e (ctWord C)
+    ctLaw inp bas C = pushforward (blockOut bas)
+      (qubitLaw (fun p => inp p.1 p.2) (fun p => bas p.1) (ctWord C)) := by
+  rw [ctLaw, ctLawOn, mul_vecMulVec, vecMulVec_mul, ← star_mulVec,
+    mixedBorn_vecMulVec_eq_pushforward, inputVec_eq_qubitVec]
+  rfl
+
+/-! ### The read-outs of the image qubits -/
+
+/-- **The outcome of the image qubits**: the outcome of the qubits `Fin Bd × K` read from an
+outcome of the register `Fin Bd' × K'` at the images of the qubits under `e`, every block read in
+the `Z` basis. -/
+def zRestrict (e : Fin Bd × K ↪ Fin Bd' × K') (y : Fin Bd' → (K' → F2) × (K' → F2)) :
+    Fin Bd × K → F2 :=
+  fun p => (y (e p).1).1 (e p).2
+
+/-- **The `Z`-basis law of a register matrix moved along `e`, restricted to the image qubits**:
+for every matrix `U` on the qubits `Fin Bd × K`, the law of `embOp e U`, every qubit prepared in
+`|0⟩` and read in the `Z` basis, read block by block and pushed forward along `zRestrict e`, is
+the law of `U`, every qubit prepared in `|0⟩` and read in the `Z` basis. -/
+theorem pushforward_zRestrict_blockOut (e : Fin Bd × K ↪ Fin Bd' × K')
+    (U : Matrix (Fin Bd × K → F2) (Fin Bd × K → F2) ℂ) :
+    pushforward (zRestrict e) (pushforward (blockOut fun _ => false)
+      (qubitLaw (fun _ => false) (fun _ => false) (embOp e U))) =
+      qubitLaw (fun _ => false) (fun _ => false) U := by
+  rw [← pushforward_comp, qubitLaw_false, qubitLaw_false, ← pushforward_comp_embOp e U]
+  rfl
+
+/-- **A Clifford circuit with per-qubit bases, moved along `e`** (Gottesman arXiv:1310.2984,
+Theorem 1, l.139–154: a circuit on `k` qubits, every qubit prepared in `|0⟩` or `|+⟩` and read in
+the `Z` or the `X` basis, run on a larger register): the compiled circuit `cliffBases inp bas C`
+moved along `e`, every qubit started in `|0⟩` and every block read in the `Z` basis, has on the
+image qubits the law of `C` with preparations `inp` and read-out bases `bas`. -/
+theorem pushforward_zRestrict_cliffLaw (e : Fin Bd × K ↪ Fin Bd' × K')
+    (inp bas : Fin Bd × K → Bool) (C : List (CliffStep Bd K)) :
+    pushforward (zRestrict e) (cliffLaw (fun _ _ => false) (fun _ => false)
+        ((cliffBases inp bas C).map (CliffStep.emb e))) =
+      qubitLaw inp bas (cliffWord C) := by
+  rw [cliffLaw_eq_pushforward_qubitLaw, cliffWord_map_emb]
+  exact (pushforward_zRestrict_blockOut e _).trans (qubitLaw_cliffBases inp bas C)
+
+/-- **A Clifford+T circuit with per-qubit bases, moved along `e`** (Gottesman arXiv:1310.2984,
+Theorem 1, l.139–154): the compiled circuit `ctBases inp bas C` moved along `e`, every qubit
+started in `|0⟩` and every block read in the `Z` basis, has on the image qubits the law of `C`
+with preparations `inp` and read-out bases `bas`. -/
+theorem pushforward_zRestrict_ctLaw (e : Fin Bd × K ↪ Fin Bd' × K')
+    (inp bas : Fin Bd × K → Bool) (C : List (CTStep Bd K)) :
+    pushforward (zRestrict e) (ctLaw (fun _ _ => false) (fun _ => false)
+        ((ctBases inp bas C).map (CTStep.emb e))) =
+      qubitLaw inp bas (ctWord C) := by
+  rw [ctLaw_eq_pushforward_qubitLaw, ctWord_map_emb]
+  exact (pushforward_zRestrict_blockOut e _).trans (qubitLaw_ctBases inp bas C)
 
 end Blocks
 

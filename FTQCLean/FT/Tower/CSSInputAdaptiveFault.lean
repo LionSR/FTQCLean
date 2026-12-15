@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Tower.PhaseCodeCausal
+import FTQCLean.FT.Tower.CSSInputBorn
 
 /-!
 # CSS circuits with a causal adaptive Pauli adversary: the Born rule
@@ -34,6 +34,11 @@ record `r` is the one that is in force on the branches that produce `r`.
 * `CSSInput.sum_causalFault_recDistI`, `CSSInput.isProbDist_causalFault` (**normalization**): the
   Born probabilities sum to `Re tr ρ`; on a density matrix they form a probability distribution.
 
+The fixed point `CSSInput.grs` and its time-ordered reading (`CSSInput.grec_congr_causal`) are
+used in `FTQCLean.FT.Tower.CSSInputAdaptiveInput`, where the Born rule with inputs and Pauli
+faults both chosen causally on the record is shown normalized
+(`CSSInput.sum_recDistI_outExt_adaptive_causalFault`).
+
 Source: D. Gottesman, *Fault-tolerant quantum computation with constant overhead*,
 arXiv:1310.2984, Section 2, l.95–125 (the local stochastic fault model with an adversary).
 -/
@@ -52,20 +57,37 @@ variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
 
 /-- **The record of a run in one picture is read in time order**: along a program sorted by the
 rank `rk`, the record cell `j` depends only on the bases and faults of the locations of rank at
-most `rk j`. -/
-theorem run_r_congr (rk : L → ℕ) {P : List (L × Op Q)}
-    (hs : P.Pairwise fun x y => rk x.1 ≤ rk y.1) {β β' : L → Bool} {G G' : L → PF}
-    (ω : L → Bool) (s : PSt Q L) (j : L)
-    (h : ∀ x ∈ P, rk x.1 ≤ rk j → β x.1 = β' x.1 ∧ G x.1 = G' x.1) :
-    (run β P G ω s).r j = (run β' P G' ω s).r j := by
-  have hne : ∀ (β : L → Bool) (G : L → PF) (s : PSt Q L) (x : L × Op Q) (j : L), j ≠ x.1 →
-      (step (β x.1) x.1 x.2 (G x.1) (ω x.1) s).r j = s.r j := by
-    intro β G s x j hj
-    obtain ⟨l, op⟩ := x
-    rw [step_r]
-    cases op <;> split_ifs <;> simp [Function.update_of_ne hj]
-  exact PhaseCausal.foldl_causal rk Prod.fst PSt.r _ _ (hne β G) (hne β' G') j P hs
-    (fun x hx hle s => by obtain ⟨h1, h2⟩ := h x hx hle; rw [h1, h2]) s s (Or.inl rfl)
+most `rk j`. The two runs may start from different states that agree on the cell `j`, provided
+every location of the program has rank above `rk j`. -/
+theorem run_r_congr (rk : L → ℕ) {β β' : L → Bool} {G G' : L → PF} (ω : L → Bool) (j : L) :
+    ∀ {P : List (L × Op Q)}, P.Pairwise (fun x y => rk x.1 ≤ rk y.1) →
+      (∀ x ∈ P, rk x.1 ≤ rk j → β x.1 = β' x.1 ∧ G x.1 = G' x.1) → ∀ s s' : PSt Q L,
+      (s = s' ∨ (s.r j = s'.r j ∧ ∀ x ∈ P, rk j < rk x.1)) →
+      (run β P G ω s).r j = (run β' P G' ω s').r j
+  | [], _, _, s, s', hss => by
+    rcases hss with rfl | ⟨h, -⟩
+    · rfl
+    · exact h
+  | x :: P, hs, h, s, s', hss => by
+    rw [List.pairwise_cons] at hs
+    rw [run_cons, run_cons]
+    refine run_r_congr rk ω j hs.2 (fun y hy => h y (List.mem_cons_of_mem _ hy)) _ _ ?_
+    by_cases hx : rk x.1 ≤ rk j
+    · rcases hss with rfl | ⟨-, hlt⟩
+      · obtain ⟨h1, h2⟩ := h x List.mem_cons_self hx
+        rw [h1, h2]
+        exact Or.inl rfl
+      · exact absurd (hlt x List.mem_cons_self) (not_lt.2 hx)
+    · have hk : j ≠ x.1 := fun he => hx (he ▸ le_rfl)
+      refine Or.inr ⟨?_, fun y hy => lt_of_lt_of_le (not_le.1 hx) (hs.1 y hy)⟩
+      obtain ⟨l, op⟩ := x
+      have hne : ∀ (b : Bool) (f : PF) (w : Bool) (t : PSt Q L),
+          (step b l op f w t).r j = t.r j := fun b f w t => by
+        cases op <;> cases b <;> simp [step, hk]
+      rw [hne, hne]
+      rcases hss with rfl | ⟨h', -⟩
+      · rfl
+      · exact h'
 
 /-- **The record of the two-bit run is read in time order**: along a program sorted by the rank
 `rk`, the record at `j` depends only on the bases and faults of the locations of rank at most
@@ -77,14 +99,14 @@ theorem grec_congr_causal (rk : L → ℕ) {P : List (L × Op Q)}
     grec β F P ω x₀ z₀ j = grec β' F' P ω x₀ z₀ j := by
   unfold grec grun
   rw [hj]
-  have hX := run_r_congr rk hs (β := β) (β' := β') (G := fun l => (F l).1)
-    (G' := fun l => (F' l).1) ω ⟨x₀, 0⟩ j fun x hx hle => by
+  have hX := run_r_congr rk (β := β) (β' := β') (G := fun l => (F l).1)
+    (G' := fun l => (F' l).1) ω j hs (fun x hx hle => by
       obtain ⟨h1, h2⟩ := h x hx hle
-      exact ⟨h1, by rw [h2]⟩
-  have hZ := run_r_congr rk hs (β := fun l => !β l) (β' := fun l => !β' l)
-    (G := fun l => (F l).2) (G' := fun l => (F' l).2) ω ⟨z₀, 0⟩ j fun x hx hle => by
+      exact ⟨h1, by rw [h2]⟩) ⟨x₀, 0⟩ _ (Or.inl rfl)
+  have hZ := run_r_congr rk (β := fun l => !β l) (β' := fun l => !β' l)
+    (G := fun l => (F l).2) (G' := fun l => (F' l).2) ω j hs (fun x hx hle => by
       obtain ⟨h1, h2⟩ := h x hx hle
-      exact ⟨by rw [h1], by rw [h2]⟩
+      exact ⟨by rw [h1], by rw [h2]⟩) ⟨z₀, 0⟩ _ (Or.inl rfl)
   rw [hX, hZ]
 
 end Run

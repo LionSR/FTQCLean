@@ -1165,6 +1165,7 @@ import FTQCLean.FT.SingleShotLogicalReadout
 import FTQCLean.FT.SingleShotMeasure
 import FTQCLean.FT.SingleShotMemory
 import FTQCLean.FT.SingleShotNoisyMeasure
+import FTQCLean.FT.SingleShotPairTower
 import FTQCLean.FT.SingleShotPercolation
 import FTQCLean.FT.SingleShotPhysEff
 import FTQCLean.FT.SingleShotResidual

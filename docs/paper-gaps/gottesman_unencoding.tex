@@ -525,22 +525,28 @@ qubits on at most $\eta k/R$ physical qubits
 \leanid{SingleShotCSSFamily.exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply_of_card},
 \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_card},
 \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card}); the
-circuit acts on that register. For circuits started with every qubit in $|0\rangle$ and read with
-every qubit in the $Z$ basis there is also a form on exactly $k$ qubits. A circuit of Hadamard,
-phase, controlled-\textsc{not} (and, under the supply hypothesis, $T$) gates on $k$ qubits is
-moved along an injection of the $k$ qubits into the logical pivot qubits of the data blocks,
-which exists because these number at least $k$; every logical qubit of the data blocks is started
-in $|0\rangle$ and every data block is read in the $Z$ basis. The read-outs of the images of the
-$k$ qubits then have a law within $\varepsilon$ ($\varepsilon + \delta$ under the supply
-hypothesis) in total variation of the Born law of the circuit on $k$ qubits, since the other
-logical qubits stay in $|0\rangle$ and factor out
-(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_exactCard},
+circuit acts on that register. There is also a form on exactly $k$ qubits, every qubit prepared
+in $|0\rangle$ or $|+\rangle$ and read out at the end in the $Z$ or the $X$ basis, the choice made
+qubit by qubit. A circuit of Hadamard, phase, controlled-\textsc{not} (and, under the supply
+hypothesis, $T$) gates on $k$ qubits is compiled with a Hadamard gate before it on every qubit
+prepared in $|+\rangle$ and after it on every qubit read in the $X$ basis, at most $2k$ further
+gates (\leanid{CliffordWord.cliffBases}, \leanid{CliffordWord.ctBases}), and moved along an
+injection of the $k$ qubits into the logical pivot qubits of the data blocks, which exists
+because these number at least $k$; every logical qubit of the data blocks is started in
+$|0\rangle$ and every data block is read in the $Z$ basis. The read-outs of the images of the $k$
+qubits then have a law within $\varepsilon$ ($\varepsilon + \delta$ under the supply hypothesis)
+in total variation of the Born law of the circuit on $k$ qubits with its per-qubit preparations
+and read-outs (\leanid{CliffordWord.qubitLaw}), since the other logical qubits stay in
+$|0\rangle$ and factor out and the Hadamard gates turn preparations in $|0\rangle$ and read-outs
+in the $Z$ basis into the chosen ones (\leanid{CliffordWord.qubitLaw_hadSteps},
+\leanid{CliffordWord.pushforward_zRestrict_cliffLaw},
+\leanid{CliffordWord.pushforward_zRestrict_ctLaw};
+\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_exactCard},
 \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard},
 \leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard}).
 In the form with magic initial pairs the number $N_d$ of data pairs is admissible only when the
 $N_d+N_T$ pairs, the $N_T$ magic pairs included, fit in the $B$ blocks, $2(N_d+N_T)+2\le B$.
-Inputs $|+\rangle$ and read-outs of single qubits in the $X$ basis are not covered by the forms
-on exactly $k$ qubits. The statements of both forms for Clifford circuits and for the two
+The statements of both forms for Clifford circuits and for the two
 Clifford+T circuits hold for every single-shot CSS family; instantiated at the hypergraph
 products of Gallager codes (\leanid{SingleShotCSS.gallagerSSFamily}) and of random lifts of
 $K_{400,200}$ (\leanid{SingleShotCSS.liftSSFamily}), whose existence is proved, they give
@@ -584,7 +590,8 @@ branch, within the tower bound. The statement with both kinds of pairs supplied 
 corollary, since its noise lives on the towers of one protocol only; the two share their proof
 outside the supply. Its form indexed by $k$, on a register of at least $k$ logical qubits
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card}), and its
-form on exactly $k$ qubits, every qubit started in $|0\rangle$ and read in the $Z$ basis
+form on exactly $k$ qubits, every qubit prepared in $|0\rangle$ or $|+\rangle$ and read in the
+$Z$ or the $X$ basis
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard}),
 follow as for the statement with both kinds of pairs supplied, through the same choice of the
 register (\leanid{SingleShotCSS.exists_card_of_blocks},
@@ -666,12 +673,13 @@ on product inputs of logical $|0\rangle$ and $|+\rangle$ states, with $2N_p$ dat
 free blocks, every data block read out at the end in one basis; under the supply hypothesis, also
 these circuits on supplied states with adaptive final bases, and the circuits with $T$ gates. In
 the forms indexed by $k$ the circuit acts on a register of at least $k$ logical qubits, each data
-block read in one basis; in the forms on exactly $k$ qubits it acts on $k$ qubits, with every
-qubit started in $|0\rangle$ and read in the $Z$ basis.
+block read in one basis; in the forms on exactly $k$ qubits it acts on $k$ qubits, every qubit
+prepared in $|0\rangle$ or $|+\rangle$ and read in the $Z$ or the $X$ basis.
 
 \textbf{Scope restriction (time and location count).} Compared with Theorem~1 of~\cite{G14},
-line~152, and the count of lines 657--669: for a circuit of $n$ gates on exactly $k$ qubits with
-$16n+2+N_p\le k^{\beta_t}$, the protocol has at most
+line~152, and the count of lines 657--669: for a circuit of $n_0$ gates on exactly $k$ qubits with
+$16(n_0+2k)+2+N_p\le k^{\beta_t}$, compiled with the Hadamard gates of its preparations and
+read-outs into $n\le n_0+2k$ gates, the protocol has at most
 $(16n+N_p+3)\,C\,(\lfloor\log_2 k\rfloor+1)^{13}$ time steps and at most
 $(16n+N_p+3)\,C'k\,(\lfloor\log_2 k\rfloor+1)^{13}$ counted locations, for Clifford circuits and,
 under the supply hypothesis, for Clifford+$T$ circuits with correction pairs prepared by towers
