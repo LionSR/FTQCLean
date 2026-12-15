@@ -101,11 +101,10 @@ theorem eventually_slotFailBound_le (K₀ βt : ℕ) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ W : ℕ in atTop, ∀ N ≤ K₀ * (Nat.log 2 W + 1) ^ 2,
       (((2 * N + 15 ^ towerLevel βt W) + (2 * N + 15 ^ towerLevel βt W) ^ 2 + 1 : ℕ) : ℝ) / W
         ≤ δ := by
-  set C₁ := 2 * K₀ + (4 * (βt + 1)) ^ 4 + 1
+  set C₁ := 2 * K₀ + (4 * (βt + 1)) ^ 4 + 1 with hC₁
   filter_upwards [SingleShotCSS.eventually_mul_log_pow_le (3 * C₁ ^ 2) 8 hδ,
     eventually_ge_atTop 1] with W hW hW1 N hN
   set L := Nat.log 2 W
-  set m := 2 * N + 15 ^ towerLevel βt W
   have hs : 15 ^ towerLevel βt W ≤ (4 * (βt + 1)) ^ 4 * (L + 1) ^ 4 := by
     calc 15 ^ towerLevel βt W ≤ (2 ^ towerLevel βt W) ^ 4 := fifteen_pow_le _
       _ ≤ (4 * (βt + 1) * (L + 1)) ^ 4 :=
@@ -113,10 +112,18 @@ theorem eventually_slotFailBound_le (K₀ βt : ℕ) {δ : ℝ} (hδ : 0 < δ) :
       _ = _ := mul_pow _ _ _
   have hL2 : (L + 1) ^ 2 ≤ (L + 1) ^ 4 := Nat.pow_le_pow_right (Nat.succ_pos _) (by norm_num)
   have hL1 : 1 ≤ (L + 1) ^ 4 := Nat.one_le_pow _ _ (Nat.succ_pos _)
+  have hC : C₁ * (L + 1) ^ 4 =
+      2 * K₀ * (L + 1) ^ 4 + (4 * (βt + 1)) ^ 4 * (L + 1) ^ 4 + (L + 1) ^ 4 := by
+    rw [hC₁]
+    ring
+  have h2N : 2 * N ≤ 2 * K₀ * (L + 1) ^ 4 := by nlinarith
+  set m := 2 * N + 15 ^ towerLevel βt W with hm_def
   have hm : m ≤ C₁ * (L + 1) ^ 4 := by
-    have : 2 * N ≤ 2 * K₀ * (L + 1) ^ 4 := by nlinarith
-    nlinarith
-  have hA : 1 ≤ C₁ * (L + 1) ^ 4 := by nlinarith
+    rw [hC, hm_def]
+    linarith
+  have hA : 1 ≤ C₁ * (L + 1) ^ 4 := by
+    rw [hC]
+    linarith
   have hnat : m + m ^ 2 + 1 ≤ 3 * C₁ ^ 2 * (L + 1) ^ 8 := by
     have h8 : (C₁ * (L + 1) ^ 4) ^ 2 = C₁ ^ 2 * (L + 1) ^ 8 := by ring
     nlinarith
