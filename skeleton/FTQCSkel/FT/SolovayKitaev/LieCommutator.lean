@@ -90,11 +90,21 @@ variable {n : Type*} [Fintype n]
 noncomputable def levels (n : Type*) [Fintype n] (j : n) : ℝ :=
   ((Fintype.equivFin n j : ℕ) : ℝ) - ((Fintype.card n : ℝ) - 1) / 2
 
--- SKEL unit=g15.sk_lie size=S route=Fintype.sum_equiv to Fin D, Fin.sum_univ_eq_sum_range,
---   Finset.sum_range_id_mul_two
+/-- Twice the sum `∑_{i < m} i`, computed in `ℝ`. -/
+theorem sum_range_natCast_mul_two (m : ℕ) :
+    (∑ i ∈ Finset.range m, (i : ℝ)) * 2 = m * ((m : ℝ) - 1) := by
+  induction m with
+  | zero => simp
+  | succ m ih => rw [Finset.sum_range_succ, add_mul, ih]; push_cast; ring
+
 /-- The levels sum to zero. -/
 theorem sum_levels : ∑ j, levels n j = 0 := by
-  sorry
+  have h := sum_range_natCast_mul_two (Fintype.card n)
+  rw [← Fin.sum_univ_eq_sum_range (fun i => (i : ℝ)),
+    ← Fintype.sum_equiv (Fintype.equivFin n) (fun j => ((Fintype.equivFin n j : ℕ) : ℝ))
+      _ (fun _ => rfl)] at h
+  simp only [levels, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  linarith
 
 /-- `|λ_j| ≤ D`. -/
 theorem abs_levels_le (j : n) : |levels n j| ≤ Fintype.card n := by
@@ -128,10 +138,12 @@ theorem trace_levelDiag [DecidableEq n] (t : ℝ) : (levelDiag n t).trace = 0 :=
   rw [levelDiag, trace_diagonal, ← Complex.ofReal_sum, ← Finset.mul_sum, sum_levels, mul_zero]
   simp
 
--- SKEL unit=g15.sk_lie size=S route=l2_opNorm_diagonal, pi_norm_le_iff_of_nonneg, abs_levels_le
 /-- `‖t diag(λ)‖ ≤ |t| D`. -/
 theorem norm_levelDiag_le [DecidableEq n] (t : ℝ) : ‖levelDiag n t‖ ≤ |t| * Fintype.card n := by
-  sorry
+  rw [levelDiag, l2_opNorm_diagonal, pi_norm_le_iff_of_nonneg (by positivity)]
+  intro j
+  rw [Complex.norm_real, Real.norm_eq_abs, abs_mul]
+  exact mul_le_mul_of_nonneg_left (abs_levels_le j) (abs_nonneg t)
 
 /-- The partner `G_{jk} = -i Z_{jk} / (t (λ_j - λ_k))`; its diagonal is `0` (division by zero). -/
 noncomputable def commPartner (n : Type*) [Fintype n] (t : ℝ) (Z : Matrix n n ℂ) :
@@ -141,21 +153,31 @@ noncomputable def commPartner (n : Type*) [Fintype n] (t : ℝ) (Z : Matrix n n 
 theorem trace_commPartner (t : ℝ) (Z : Matrix n n ℂ) : (commPartner n t Z).trace = 0 := by
   simp [Matrix.trace, commPartner]
 
--- SKEL unit=g15.sk_lie size=S route=ext; conjTranspose_apply, hZ.apply, star of -I z / r for real
---   r is I z̄ / r, and λ_k - λ_j = -(λ_j - λ_k)
 /-- The partner of a Hermitian matrix is Hermitian. -/
 theorem commPartner_isHermitian {Z : Matrix n n ℂ} (hZ : Z.IsHermitian) (t : ℝ) :
     (commPartner n t Z).IsHermitian := by
-  sorry
+  ext j k
+  have h : t * (levels n k - levels n j) = -(t * (levels n j - levels n k)) := by ring
+  simp only [conjTranspose_apply, commPartner, Matrix.of_apply, star_div₀, star_mul',
+    hZ.apply, Complex.star_def, Complex.conj_I, Complex.conj_ofReal, h, Complex.ofReal_neg,
+    div_neg, neg_neg, neg_mul, neg_div]
 
--- SKEL unit=g15.sk_lie size=S route=ext j k; diagonal_mul, mul_diagonal; j ≠ k: λ_j ≠ λ_k
---   (one_le_abs_levels_sub), field_simp; j = k: both sides 0 by hZ
 /-- **The partner inverts `ad`**: if `t ≠ 0` and `Z` has zero diagonal, then
 `t diag(λ) G - G t diag(λ) = -i Z` for `G = commPartner n t Z`. -/
 theorem levelDiag_mul_commPartner_sub [DecidableEq n] {t : ℝ} (ht : t ≠ 0) {Z : Matrix n n ℂ}
     (hZ : ∀ j, Z j j = 0) :
     levelDiag n t * commPartner n t Z - commPartner n t Z * levelDiag n t = -Complex.I • Z := by
-  sorry
+  ext j k
+  simp only [levelDiag, commPartner, Matrix.sub_apply, diagonal_mul, mul_diagonal,
+    Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
+  rcases eq_or_ne j k with rfl | hjk
+  · simp [hZ]
+  · have hd : ((t * (levels n j - levels n k) : ℝ) : ℂ) ≠ 0 := by
+      have := one_le_abs_levels_sub (n := n) hjk
+      exact_mod_cast mul_ne_zero ht (abs_pos.1 (by linarith))
+    field_simp
+    push_cast
+    ring
 
 -- SKEL unit=g15.sk_lie size=M route=l2_opNorm_le_frobenius_norm, frobenius_norm_def; each entry
 --   has norm ≤ η / t (one_le_abs_levels_sub; the diagonal is 0), so the sum of the D² squares is
@@ -165,11 +187,9 @@ theorem norm_commPartner_le [DecidableEq n] {t : ℝ} (ht : 0 < t) {Z : Matrix n
     (hZ : ∀ j k, ‖Z j k‖ ≤ η) : ‖commPartner n t Z‖ ≤ Fintype.card n * η / t := by
   sorry
 
--- SKEL unit=g15.sk_lie size=S route=A j k = (A *ᵥ Pi.single k 1) j; norm_le_pi_norm, the
---   Euclidean norm dominates every coordinate, l2_opNorm_mulVec, ‖EuclideanSpace.single k 1‖ = 1
 /-- The entries of a matrix are bounded by its `L²` operator norm. -/
-theorem norm_apply_le_l2_opNorm [DecidableEq n] (A : Matrix n n ℂ) (j k : n) : ‖A j k‖ ≤ ‖A‖ := by
-  sorry
+theorem norm_apply_le_l2_opNorm [DecidableEq n] (A : Matrix n n ℂ) (j k : n) : ‖A j k‖ ≤ ‖A‖ :=
+  Matrix.norm_apply_le_l2_opNorm A j k
 
 -- SKEL unit=g15.sk_lie size=M route=n empty or η ≤ 0: θ = 0 (η ≥ |θ_j|), take F = G = 0.
 --   Else t = √η > 0, F = levelDiag n t, G = commPartner n t Z with Z = Φ diag(θ) Φ⋆: Z Hermitian
