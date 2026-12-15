@@ -386,16 +386,40 @@ theorem wsize_layerSched_le [Fintype ι] [DecidableEq ι] {w : ∀ g, List (RGat
   rw [h3]
   exact le_add_right (by omega)
 
--- SKEL unit=g10.lin_word size=L route=the proof of exists_word_approx (GateSet), gate by gate
---   in κ g instead of embedded: n = |c.flatten|, δ = min (ε / (n + 1)) (1 / 2) (degenerate
---   accuracy for n = 0); for every g (G finite) CompilingMultiQubit.exists_cliffordT_register_
---   approx on κ g and MagicRealize.exists_rgate_word give w g with |w g| ≤ K log (1 / δ) ^ 4
---   (log_rpow_skExponent_le) and ‖μ M(w g) - U g‖ < δ, |μ| = 1; mat_rmap and
---   CompilingEmbedded.embMat_mul move it onto the qubits of each gate (the product of the
---   moved word is embMat of the product, embMat_smul, embMat_sub, norm of embMat); the law
---   bound as in exists_word_approx (statDist_born_compiled_lt over c.flatten); then
---   wSched_layerSched, wsize_layerSched_le with L = max_g |w g|, A = max_g card (κ g), and
---   log (1 / δ) ≤ c log (2 + T / ε) since n ≤ T
+/-- **The matrix of the word of a circuit in time steps**, its last gate first: the product of
+the matrices of the words of the gates of the circuit, each moved onto the qubits of its gate,
+the last gate first. -/
+theorem prod_reverse_layerWord [Fintype ι] [DecidableEq ι] [∀ g, DecidableEq (κ g)]
+    (w : ∀ g, List (RGate (κ g))) (c : List (List (Σ g, κ g ↪ ι))) :
+    ((layerWord w c).reverse.map RGate.mat).prod = (c.flatten.reverse.map fun x =>
+      CompilingEmbedded.embMat x.2 ((w x.1).reverse.map RGate.mat).prod).prod := by
+  rw [layerWord, List.reverse_flatMap, List.map_flatMap, List.flatMap_def, List.prod_flatten,
+    List.map_map]
+  refine congrArg List.prod (List.map_congr_left fun x _ => ?_)
+  rw [Function.comp_apply, Function.comp_apply, CompilingEmbedded.embMat_list_prod x.2.injective]
+  simp only [List.map_reverse, List.map_map]
+  exact congrArg _ (congrArg _ (List.map_congr_left fun a _ => mat_rmap x.2 a))
+
+/-- The empty word in time steps has the size of its register. -/
+theorem wsize_nil [Fintype ι] [DecidableEq ι] (σ : Fin ([] : List (RGate ι)).length → ℕ) :
+    wsize ([] : List (RGate ι)) σ = Fintype.card ι := by
+  simp [wsize, wspan, gatesOn]
+
+/-- **The size bound is at least the number of locations** for a constant at least `16`. -/
+theorem le_polyBound {K : ℝ} (hK : 16 ≤ K) (T : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    (T : ℝ) ≤ polyBound K 4 T ε := by
+  unfold polyBound
+  have hT : (0 : ℝ) ≤ T := Nat.cast_nonneg T
+  have hΛ : 1 / 2 ≤ Real.log (2 + T / ε) := by
+    have h0 : (0 : ℝ) ≤ T / ε := by positivity
+    have h2 := Real.log_le_log (by norm_num) (show (2 : ℝ) ≤ 2 + T / ε by linarith)
+    linarith [Real.log_two_gt_d9]
+  have h4 : (1 / 2 : ℝ) ^ 4 ≤ Real.log (2 + T / ε) ^ 4 := pow_le_pow_left₀ (by norm_num) hΛ 4
+  have hK4 : 1 ≤ K * Real.log (2 + T / ε) ^ 4 := by nlinarith
+  calc (T : ℝ) ≤ T * (K * Real.log (2 + T / ε) ^ 4) := le_mul_of_one_le_right hT hK4
+    _ = K * T * Real.log (2 + T / ε) ^ 4 := by ring
+
+open scoped Matrix.Norms.L2Operator in
 /-- **Compilation of a circuit in time steps over a finite gate set** (Section 15.1.1): there is
 a constant `K` such that every circuit in time steps `c` of gates of the family `U` and every
 `ε > 0` have a Clifford + `T` word in time steps of size at most `K T log (2 + T / ε) ^ 4`,
@@ -407,7 +431,138 @@ theorem exists_word_sched [Finite G] [∀ g, DecidableEq (κ g)] [∀ g, Nonempt
       LayersDisj gFoot c → ∀ {ε : ℝ}, 0 < ε → ∃ (gl : List (RGate ι)) (σ : Fin gl.length → ℕ),
         WSched gl.get σ ∧ (wsize gl σ : ℝ) ≤ polyBound K 4 (sizeT gFoot c) ε ∧
         statDist (wordLaw gl) (gateSetLaw U c.flatten) ≤ ε := by
-  sorry
+  have := Fintype.ofFinite G
+  choose Kg hK using fun g => CompilingMultiQubit.exists_cliffordT_register_approx (κ g)
+  set K' : ℝ := ∑ g, max (Kg g) 0 with hK'
+  have hK'0 : 0 ≤ K' := Finset.sum_nonneg fun g _ => le_max_right _ _
+  have hKg : ∀ g, Kg g ≤ K' := fun g =>
+    (le_max_left _ _).trans (Finset.single_le_sum (f := fun g => max (Kg g) 0)
+      (fun g _ => le_max_right _ _) (Finset.mem_univ g))
+  set A : ℕ := ∑ g, Fintype.card (κ g) with hA'
+  have hA : ∀ g, Fintype.card (κ g) ≤ A := fun g =>
+    Finset.single_le_sum (f := fun g => Fintype.card (κ g)) (fun _ _ => Nat.zero_le _)
+      (Finset.mem_univ g)
+  set B : ℝ := 16 * Fintype.card G * K' + 16 with hB
+  have hB16 : 16 ≤ B := by
+    have := mul_nonneg (Nat.cast_nonneg (α := ℝ) (Fintype.card G)) hK'0
+    rw [hB]
+    linarith
+  have h16 : 16 ≤ B * (A + 1) :=
+    hB16.trans (le_mul_of_one_le_right (by linarith) (by simp))
+  refine ⟨B * (A + 1), by linarith, fun {ι} _ _ c hc {ε} hε => ?_⟩
+  have hnil : ∀ σ : Fin ([] : List (RGate ι)).length → ℕ, WSched ([] : List (RGate ι)).get σ ∧
+      (wsize [] σ : ℝ) ≤ polyBound (B * (A + 1)) 4 (sizeT gFoot c) ε := fun σ =>
+    ⟨fun i => i.elim0, by
+      rw [wsize_nil]
+      refine le_trans ?_ (le_polyBound h16 _ hε)
+      exact_mod_cast (show Fintype.card ι ≤ sizeT gFoot c by unfold sizeT; omega)⟩
+  rcases le_or_gt 1 ε with hε1 | hε1
+  · obtain ⟨h1, h2⟩ := hnil fun _ => 0
+    exact ⟨[], fun _ => 0, h1, h2,
+      (statDist_le_one (isProbDist_wordLaw _) (isProbDist_gateSetLaw _ _)).trans hε1⟩
+  rcases eq_or_ne c.flatten [] with hF | hF
+  · obtain ⟨h1, h2⟩ := hnil fun _ => 0
+    refine ⟨[], fun _ => 0, h1, h2, ?_⟩
+    rw [hF]
+    simp [wordLaw, gateSetLaw, gateSetMat, statDist_self, hε.le]
+  set F := c.flatten with hFdef
+  set n := F.reverse.length with hn'
+  have hn : 0 < n := by
+    rw [hn', List.length_reverse]
+    exact List.length_pos_of_ne_nil hF
+  have hnT : n ≤ sizeT gFoot c := by
+    rw [hn', List.length_reverse]
+    unfold sizeT
+    rw [← hFdef]
+    omega
+  obtain ⟨hδ, hδ2, hlog⟩ := CompilingEmbedded.div_two_mul_le_half hn hε hε1.le
+  set δ := ε / (2 * n) with hδdef
+  choose μ l hμ hl hd hlen using fun g => hK g (U g) δ hδ hδ2
+  choose w μ' hμ' hwlen hprod using fun g => exists_rgate_word (l g) (hl g)
+  set Lw := ∑ g, (w g).length with hLw
+  have hw : ∀ g, (w g).length ≤ Lw := fun g =>
+    Finset.single_le_sum (f := fun g => (w g).length) (fun _ _ => Nat.zero_le _)
+      (Finset.mem_univ g)
+  refine ⟨layerWord w c, layerSched w Lw c, wSched_layerSched hc hw, ?_, ?_⟩
+  · have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
+    have hnT' : (n : ℝ) ≤ sizeT gFoot c := by exact_mod_cast hnT
+    set T := sizeT gFoot c
+    set Λn := Real.log (2 + n / ε)
+    set Λ := Real.log (2 + T / ε)
+    have hnε : (n : ℝ) ≤ n / ε := le_div_self (by positivity) hε hε1.le
+    have hΛnΛ : Λn ≤ Λ := Real.log_le_log (by positivity)
+      (by linarith [div_le_div_of_nonneg_right hnT' hε.le])
+    have hΛ1 : 1 ≤ Λn := by
+      rw [Real.le_log_iff_exp_le (by positivity)]
+      linarith [Real.exp_one_lt_d9]
+    have hlen' : ∀ g, ((w g).length : ℝ) ≤ K' * (16 * Λn ^ 4) := fun g => by
+      have hl0 : 0 ≤ Real.log (1 / δ) := Real.log_nonneg (by
+        rw [le_div_iff₀ hδ]
+        linarith)
+      rw [hwlen g]
+      refine (hlen g).trans ((mul_le_mul_of_nonneg_right (hKg g)
+        (Real.rpow_nonneg hl0 _)).trans ?_)
+      rw [hlog]
+      exact mul_le_mul_of_nonneg_left (log_rpow_skExponent_le hn hε hε1) hK'0
+    have hLw : (Lw : ℝ) ≤ Fintype.card G * (K' * (16 * Λ ^ 4)) := by
+      have h4 : Λn ^ 4 ≤ Λ ^ 4 := pow_le_pow_left₀ (by linarith) hΛnΛ 4
+      calc (Lw : ℝ) = ∑ g, ((w g).length : ℝ) := by rw [hLw]; push_cast; rfl
+        _ ≤ ∑ _g : G, K' * (16 * Λ ^ 4) := Finset.sum_le_sum fun g _ =>
+            (hlen' g).trans (by gcongr)
+        _ = _ := by simp
+    have hΛ4 : 1 ≤ Λ ^ 4 := one_le_pow₀ (hΛ1.trans hΛnΛ)
+    have hsz : (wsize (layerWord w c) (layerSched w Lw c) : ℝ) ≤ (Lw + 1) * (A + 1) * T := by
+      exact_mod_cast wsize_layerSched_le c hw hA
+    calc (wsize (layerWord w c) (layerSched w Lw c) : ℝ) ≤ (Lw + 1) * (A + 1) * T := hsz
+      _ ≤ (B * Λ ^ 4) * (A + 1) * T := by
+          gcongr
+          rw [hB]
+          nlinarith
+      _ = polyBound (B * (A + 1)) 4 T ε := by unfold polyBound; ring
+  · set X : Fin n → Σ g, κ g ↪ ι := fun i => F.reverse.get i with hX
+    have he : ∀ i, Function.Injective (X i).2 := fun i => (X i).2.injective
+    set V : Fin n → Matrix.unitaryGroup (ι → F2) ℂ := fun i =>
+      CompilingEmbedded.embU (he i) (U (X i).1) with hV
+    set ll : Fin n → List (Matrix (ι → F2) (ι → F2) ℂ) := fun i =>
+      (l (X i).1).map (CompilingEmbedded.embMat (X i).2) with hll
+    have hreg : ∀ i, ∀ M ∈ ll i, M ∈ CompilingMultiQubit.cliffordTRegisterGates ι :=
+      fun i M hM => by
+        obtain ⟨M', hM', rfl⟩ := List.mem_map.mp hM
+        exact CompilingEmbedded.embMat_mem_cliffordTRegisterGates (he i) (hl _ M' hM')
+    have hdi : ∀ i, ‖μ (X i).1 • (ll i).prod - (V i : Matrix (ι → F2) (ι → F2) ℂ)‖ < δ :=
+      fun i => by
+        change ‖μ (X i).1 • ((l (X i).1).map (CompilingEmbedded.embMat (X i).2)).prod -
+          CompilingEmbedded.embMat (X i).2 (U (X i).1 : Matrix (κ (X i).1 → F2) _ ℂ)‖ < δ
+        rw [← CompilingEmbedded.embMat_list_prod (he i), ← CompilingEmbedded.embMat_smul,
+          ← CompilingEmbedded.embMat_sub]
+        exact (CompilingEmbedded.norm_embMat_le (he i) _).trans_lt (hd _)
+    have h0 : ‖(EuclideanSpace.single 0 1 : EuclideanSpace ℂ (ι → F2))‖ = 1 := by simp
+    have key := CompilingRegisterBudget.statDist_born_compiled_lt hn V (fun i => μ (X i).1) ll
+      (fun i => hμ _) hreg hdi h0
+    have hmat : gateSetMat U F =
+        (List.ofFn fun i => (V i : Matrix (ι → F2) (ι → F2) ℂ)).prod := by
+      rw [gateSetMat]
+      exact congrArg List.prod (List.ofFn_getElem_eq_map F.reverse fun x =>
+        ((CompilingEmbedded.embU x.snd.injective (U x.fst) : Matrix.unitaryGroup (ι → F2) ℂ) :
+          Matrix (ι → F2) (ι → F2) ℂ)).symm
+    have hword : (List.ofFn fun i => (ll i).prod).prod = (∏ i, μ' (X i).1) •
+        ((layerWord w c).reverse.map RGate.mat).prod := by
+      have h1 : ∀ i, (ll i).prod = μ' (X i).1 • CompilingEmbedded.embMat (X i).2
+          ((w (X i).1).reverse.map RGate.mat).prod := fun i => by
+        rw [← CompilingEmbedded.embMat_list_prod (he i), hprod, CompilingEmbedded.embMat_smul]
+      rw [congrArg List.ofFn (funext h1), CompilingMultiQubit.list_prod_ofFn_smul,
+        prod_reverse_layerWord]
+      exact congrArg _ (congrArg List.prod (List.ofFn_getElem_eq_map F.reverse fun x =>
+        CompilingEmbedded.embMat x.2 ((w x.1).reverse.map RGate.mat).prod))
+    have hph : ‖∏ i, μ' (X i).1‖ = 1 := by
+      rw [norm_prod]
+      exact Finset.prod_eq_one fun i _ => hμ' _
+    have hnδ : (n : ℝ) * δ = ε / 2 := by
+      rw [hδdef]
+      field_simp
+    rw [wordLaw, ← MagicRealize.born_circuitOut_smul hph
+      ((layerWord w c).reverse.map RGate.mat).prod, ← hword, gateSetLaw, hmat]
+    linarith
 
 end Compile
 
