@@ -19,7 +19,7 @@ the failure bound counts the noise of the towers, under one adversarial local st
 the locations of the engine, its read-out and the towers.
 
 The number of towers of a circuit is polynomial in the number `W` of logical qubits (at most
-`W ^ βt`), while the blocks have only polylogarithmically many qubits; the towers are therefore
+`2 W ^ βt`), while the blocks have only polylogarithmically many qubits; the towers are therefore
 run at the level `towerLevel βt W`, at which `W ^ βt (1/2) ^ (2 ^ ℓ - 1) ≤ 1 / W`
 (`Tower.pow_mul_half_pow_towerLevel_le`), and the tower of a pair ancilla on blocks of `N` qubits
 still has at most `(4 N + 4 N²) (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ 9` qubits, polylogarithmic in `W`.
@@ -33,7 +33,8 @@ still has at most `(4 N + 4 N²) (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ 9` qubits,
   enters only through the subspaces `Sp k`: for each `k`, either the `Z`-type input errors of
   `X k` propagate into `Sp k`, or the ancilla error of the tower `k` is supported in its bad
   region modulo `Sp k` on every sample of nonzero weight (a condition on the adversary); the CSS
-  states `cssState V` are one instance (`FTQCLean.Tower.cssState_isTowerPrep`).
+  states `cssState V` are one instance (`FTQCLean.Tower.cssState_isTowerPrep`). The failure
+  event allows any injected errors supported in the placed bad regions of the towers.
 
 ## Main statements
 
@@ -79,7 +80,10 @@ of rate `p`, every adversary `κ'` such that for each `k` either the `Z`-type in
 propagate into `Sp k` or, on every sample of nonzero weight, the ancilla error of the tower `k` is
 supported in its bad region modulo `Sp k`, and all placements of the pairs on the elementary
 locations of degree at most `Vd`: the probability that some tower fails or the block circuit
-fails on the run with the injected representatives is at most `ε`. -/
+fails on the run with some injected errors `uX`, `uZ` supported in the images of the bad regions
+of the towers under the placements (`towerInjReg`) is at most `ε`. One event serves every choice
+of the injected errors, such as the representatives `towerInjX`, `towerInjZ` of the ancilla
+errors modulo `Sp k`. -/
 def TeleTowerBound (H : Matrix κ ι F2) (S T B s K' Vd ℓ Nt : ℕ) (p ε : ℝ) : Prop :=
   ∀ (Ms : ℕ → Matrix (Fin B) (Fin B) F2), (∀ s, TeleStep (Ms s)) →
   ∀ (Meas : Finset (Fin (T + 1) × Fin B))
@@ -121,15 +125,13 @@ def TeleTowerBound (H : Matrix κ ι F2) (S T B s K' Vd ℓ Nt : ℕ) (p ε : �
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
         ((∃ k, ¬ IsSupportedMod (Sp k) (towerAnc X (fun _ => ℓ) ω k)
             (pairRegion (towerReg X (fun _ => ℓ) ω k))) ∨
-          BlockCircFail H τX τZ Ms Meas decS decS₁
-            (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
-              towerInjX plX Sp (towerAnc X (fun _ => ℓ) ω)
-                (towerReg X (fun _ => ℓ) ω),
-            readFlip ω.1.1.toLeft ω.1.2.1.1.2)
-            (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
-              towerInjZ plZ Sp (towerAnc X (fun _ => ℓ) ω)
-                (towerReg X (fun _ => ℓ) ω),
-            readFlip ω.1.1.toLeft ω.1.2.1.2.2)),
+          ∃ uX uZ, (∀ e, uX e ≠ 0 → e ∈ towerInjReg plX (towerReg X (fun _ => ℓ) ω)) ∧
+            (∀ e, uZ e ≠ 0 → e ∈ towerInjReg plZ (towerReg X (fun _ => ℓ) ω)) ∧
+            BlockCircFail H τX τZ Ms Meas decS decS₁
+              (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 + uX,
+                readFlip ω.1.1.toLeft ω.1.2.1.1.2)
+              (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 + uZ,
+                readFlip ω.1.1.toLeft ω.1.2.1.2.2)),
         jointWeight w κ' ω) ≤ ε
 
 /-- The tower failure of `Nt` towers of level `ℓ` of preparations fit for a tower, each on two
@@ -208,26 +210,26 @@ theorem eventually_towerW_le (K₀ β e : ℕ) {δ : ℝ} (hδ : 0 < δ) :
     _ ≤ δ * W := hW
 
 /-- **The failure of polynomially many towers at level `towerLevel βt W` is small**: if
-`8 (N + 1)² ≤ δ W` with `W ≥ 1`, `Nt ≤ W ^ βt` and `0 ≤ p ≤ 1`, then
+`16 (N + 1)² ≤ δ W` with `W ≥ 1`, `Nt ≤ 2 W ^ βt` and `0 ≤ p ≤ 1`, then
 `Nt (2 N + 4 N²) p (1/2) ^ (2 ^ ℓ - 1) ≤ δ` for `ℓ = towerLevel βt W`
 (`Tower.pow_mul_half_pow_towerLevel_le`). -/
-theorem towerFail_le {βt W N Nt : ℕ} {p δ : ℝ} (hW : 1 ≤ W) (hNt : Nt ≤ W ^ βt)
-    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hN : ((8 * (N + 1) ^ 2 : ℕ) : ℝ) ≤ δ * W) :
+theorem towerFail_le {βt W N Nt : ℕ} {p δ : ℝ} (hW : 1 ≤ W) (hNt : Nt ≤ 2 * W ^ βt)
+    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hN : ((16 * (N + 1) ^ 2 : ℕ) : ℝ) ≤ δ * W) :
     (Nt : ℝ) * ((2 * N + (2 * N) ^ 2 : ℕ) * (p * (1 / 2) ^ (2 ^ towerLevel βt W - 1))) ≤ δ := by
   have hW0 : (0 : ℝ) < W := by exact_mod_cast hW
   have hh : (0 : ℝ) ≤ (1 / 2) ^ (2 ^ towerLevel βt W - 1) := by positivity
   have hpow := FTQCLean.Tower.pow_mul_half_pow_towerLevel_le βt hW
-  have hM : ((2 * N + (2 * N) ^ 2 : ℕ) : ℝ) ≤ ((8 * (N + 1) ^ 2 : ℕ) : ℝ) := by
-    exact_mod_cast (by nlinarith : 2 * N + (2 * N) ^ 2 ≤ 8 * (N + 1) ^ 2)
-  have hNt' : (Nt : ℝ) ≤ ((W ^ βt : ℕ) : ℝ) := by exact_mod_cast hNt
+  have hM : ((2 * (2 * N + (2 * N) ^ 2) : ℕ) : ℝ) ≤ ((16 * (N + 1) ^ 2 : ℕ) : ℝ) := by
+    exact_mod_cast (by nlinarith : 2 * (2 * N + (2 * N) ^ 2) ≤ 16 * (N + 1) ^ 2)
+  have hNt' : (Nt : ℝ) ≤ 2 * ((W ^ βt : ℕ) : ℝ) := by exact_mod_cast hNt
   have hM0 : (0 : ℝ) ≤ ((2 * N + (2 * N) ^ 2 : ℕ) : ℝ) := Nat.cast_nonneg _
   calc (Nt : ℝ) * ((2 * N + (2 * N) ^ 2 : ℕ) * (p * (1 / 2) ^ (2 ^ towerLevel βt W - 1)))
-      ≤ ((W ^ βt : ℕ) : ℝ) * ((2 * N + (2 * N) ^ 2 : ℕ) * (1 * (1 / 2) ^
+      ≤ (2 * ((W ^ βt : ℕ) : ℝ)) * ((2 * N + (2 * N) ^ 2 : ℕ) * (1 * (1 / 2) ^
           (2 ^ towerLevel βt W - 1))) := by gcongr
-    _ = ((2 * N + (2 * N) ^ 2 : ℕ) : ℝ) *
-          (((W ^ βt : ℕ) : ℝ) * (1 / 2) ^ (2 ^ towerLevel βt W - 1)) := by ring
-    _ ≤ ((2 * N + (2 * N) ^ 2 : ℕ) : ℝ) * (1 / W) := by gcongr
-    _ ≤ ((8 * (N + 1) ^ 2 : ℕ) : ℝ) * (1 / W) := by gcongr
+    _ = ((2 * (2 * N + (2 * N) ^ 2) : ℕ) : ℝ) *
+          (((W ^ βt : ℕ) : ℝ) * (1 / 2) ^ (2 ^ towerLevel βt W - 1)) := by push_cast; ring
+    _ ≤ ((2 * (2 * N + (2 * N) ^ 2) : ℕ) : ℝ) * (1 / W) := by gcongr
+    _ ≤ ((16 * (N + 1) ^ 2 : ℕ) : ℝ) * (1 / W) := by gcongr
     _ ≤ δ := by
         rw [mul_one_div, div_le_iff₀ hW0]
         exact hN
@@ -258,10 +260,10 @@ that
   (`OutCirc.IsTowerPrep`, such as the CSS states `cssState V`) and their Steane unencoding towers
   at level `towerLevel βt W`, placed in pairwise disjoint windows, the protocol timeline has width
   at most `η / R · W`;
-* every teleportation circuit of `T ≤ A W^β` rounds with at most `W ^ βt` tower-prepared ancilla
-  pairs fails, under one adversarial local stochastic law of rate `p` on the locations of the
-  engine, its read-out and the towers, with probability at most `ε` (`TeleTowerBound`), the
-  failure of the towers included. -/
+* every teleportation circuit of `T ≤ A W^β` rounds with at most `2 W ^ βt` tower-prepared
+  ancilla pairs fails, under one adversarial local stochastic law of rate `p` on the locations
+  of the engine, its read-out and the towers, with probability at most `ε` (`TeleTowerBound`),
+  the failure of the towers included. -/
 theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
     (βt Vd : ℕ) (hVd : 2 ≤ Vd) :
     ∃ (s : ℕ) (hs : 0 < s),
@@ -279,7 +281,7 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
           (Pairwise fun k l => b k < a l ∨ b l < a k) →
           (((protocolTimeline (Fin B × Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) Dh T S₀ s
               (modSlot hs B) τT).width D' : ℕ) : ℝ) ≤ η / R * W) ∧
-        ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ W ^ βt →
+        ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ 2 * W ^ βt →
           TeleTowerBound (F.H m) (s * S₀) T B sc K' Vd (towerLevel βt W) Nt p ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead (η := (1 + η) / 2) (by linarith)
   refine ⟨s, hs, fun S₀ sc K' => injSteaneThreshold_pos (hpos S₀ sc (K' + 1) (by omega)) Vd, ?_⟩
@@ -291,7 +293,7 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
   obtain ⟨W₁, hW₁⟩ := eventually_atTop.1
     (eventually_towerW_le K₀ βt 9 (δ := (η - 1) / (2 * R)) (div_pos (by linarith) (by positivity)))
   obtain ⟨W₂, hW₂⟩ := eventually_atTop.1
-    (eventually_forall_le_polylog K₀ 2 8 2 (δ := ε / 2) (half_pos hε))
+    (eventually_forall_le_polylog K₀ 2 16 2 (δ := ε / 2) (half_pos hε))
   refine ⟨K₀, max (max W₀ W₁) (max W₂ 1), fun W hW' => ?_⟩
   have hW0 : W₀ ≤ W := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hW'
   have hW1 : W₁ ≤ W := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hW'

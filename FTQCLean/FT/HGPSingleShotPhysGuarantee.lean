@@ -1136,8 +1136,8 @@ theorem physBoundIn_of_towerBound {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, #(cn H 
     induction c using Fin.addCases with
     | left k => rw [Fin.append_left]; exact (Pr.prep _).fix
     | right j => rw [Fin.append_right]; exact (Pr.prep _).fix
-  exact (Pr.physSpec hs.1 d).tvDist_towerLawIn_le h (by norm_num) hε rfl rfl hd hL
-    (Pr.pairSynFree_physSpec hs.1 d hsyn) (ssfDecS H B) (ssfDecS_spec B)
+  exact (Pr.physSpec hs.1 d).tvDist_towerLawIn_le (h _ (by omega)) (by norm_num) hε rfl rfl hd
+    hL (Pr.pairSynFree_physSpec hs.1 d hsyn) (ssfDecS H B) (ssfDecS_spec B)
     (ssfDecS₁ H) ssfDecS₁_spec
     (Pr.card_effXE_le hD hcn hrn hs.1 d) (Pr.card_effZE_le hD hcn hrn hs.1 d)
     (fun e => (card_filter_univ_congr _ _ _ _ _).trans_le (Pr.mult_effXE_le hs.1 d e))

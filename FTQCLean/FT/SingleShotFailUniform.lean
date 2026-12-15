@@ -185,8 +185,8 @@ as in its statement. On a finite probability space `(Ω, μ)` let `Φ a` be the 
 locations (engine, read-out and towers), local stochastic of rate `p`, and let `x a` be the error
 vectors of the engine and the Pauli faults of the towers, any function of the sample `a`; the
 ideal records `r` of the towers are drawn independently of `a` with their law `recWeight`. Then
-the probability that some tower fails or the block circuit fails on the run with the injected
-representatives is at most `ε`.
+the probability that some tower fails or the block circuit fails on the run with some injected
+errors supported in the placed bad regions of the towers is at most `ε`.
 
 The choices `x a` may not depend on the ideal records `r`: the failure event involves `r`
 through the residual errors of the towers, and the adversary of `TeleTowerBound` sees only the
@@ -228,15 +228,13 @@ theorem TeleTowerBound.sum_fail_le_of_isLocalStochasticSet {H : Matrix κ ι F2}
           ((Φ a, x a), r)
         (∃ k, ¬ IsSupportedMod (Sp k) (towerAnc X (fun _ => ℓ) ω k)
             (pairRegion (towerReg X (fun _ => ℓ) ω k))) ∨
-          BlockCircFail H τX τZ Ms Meas decS decS₁
-            (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
-              towerInjX plX Sp (towerAnc X (fun _ => ℓ) ω)
-                (towerReg X (fun _ => ℓ) ω),
-            readFlip ω.1.1.toLeft ω.1.2.1.1.2)
-            (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
-              towerInjZ plZ Sp (towerAnc X (fun _ => ℓ) ω)
-                (towerReg X (fun _ => ℓ) ω),
-            readFlip ω.1.1.toLeft ω.1.2.1.2.2)),
+          ∃ uX uZ, (∀ e, uX e ≠ 0 → e ∈ towerInjReg plX (towerReg X (fun _ => ℓ) ω)) ∧
+            (∀ e, uZ e ≠ 0 → e ∈ towerInjReg plZ (towerReg X (fun _ => ℓ) ω)) ∧
+            BlockCircFail H τX τZ Ms Meas decS decS₁
+              (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 + uX,
+                readFlip ω.1.1.toLeft ω.1.2.1.1.2)
+              (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 + uZ,
+                readFlip ω.1.1.toLeft ω.1.2.1.2.2)),
       μ a * recWeight r ≤ ε := by
   set w : Finset (JointLoc (steaneTowers X fun _ => ℓ) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ :=
     fun Ψ => ∑ a with Φ a = Ψ, μ a with hw_def

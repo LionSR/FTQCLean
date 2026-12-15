@@ -1033,7 +1033,10 @@ theorem TeleTowerBound.teleFrameDefectBound {H : Matrix κ ι F2} {S T B s K' Vd
   exact hω.2 ⟨hmem, teleChain_frame_defect_of_not_fail H C fin τX τZ decS decS₁ Γ hΓS Sp hSp _ _ _
     _ (towerAnc X (fun _ => ℓ) ω)
     (fun k => supportedRep (Sp k) (towerAnc X (fun _ => ℓ) ω k)
-      (pairRegion (towerReg X (fun _ => ℓ) ω k))) hmem hf⟩
+      (pairRegion (towerReg X (fun _ => ℓ) ω k))) hmem fun hb => hf
+      ⟨towerInjX C.pl Sp (towerAnc X (fun _ => ℓ) ω) (towerReg X (fun _ => ℓ) ω),
+        towerInjZ C.pl Sp (towerAnc X (fun _ => ℓ) ω) (towerReg X (fun _ => ℓ) ω),
+        fun _ he => towerInjX_ne_zero he, fun _ he => towerInjZ_ne_zero he, hb⟩⟩
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -1112,6 +1115,7 @@ theorem staggered_overhead_tele_frame (F : SingleShotCSSFamily κ ι D R) {η : 
   refine ⟨K₀, W₀, fun W hW' => ?_⟩
   obtain ⟨m, B, h1, h2, h3, h4⟩ := hW W hW'
   exact ⟨m, B, h1, h2, h3, fun T hT Nt hNt =>
-    ((h4 T hT Nt hNt).teleFrameDefectBound (by omega)).teleFrameBound⟩
+    ((h4 T hT Nt (hNt.trans (Nat.le_mul_of_pos_left _ two_pos))).teleFrameDefectBound
+      (by omega)).teleFrameBound⟩
 
 end SingleShotCSSFamily

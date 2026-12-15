@@ -43,7 +43,6 @@ open FTQCLean.Tower SingleShotBlocks SingleShotBlocks.TeleChain SingleShotCSS.Cl
 
 variable {Bd : ℕ} {K : Type} [Fintype K] [DecidableEq K]
 
-omit [Fintype K] in
 /-- **The circuit of every step is at most one Hadamard, phase or CNOT gate**, for every choice
 of the correction bits `c`: at a Clifford pair or a `T` pair the circuit is that of the compiled
 pairs (`outPairGate_ttPairs`), at the correction pair of a `T` gate it is `S_q` or empty, and at
@@ -55,7 +54,7 @@ theorem ttCirc_isEnc (hBd : 0 < Bd) (Ct : List (CTStep Bd K)) (c : ℕ → Bool)
   rw [outPairGate_ttPairs] at hP
   unfold ttCirc at hP ⊢
   split_ifs at hP ⊢ with hk
-  · rcases hs : ttSlot Ct 0 (k / 2) with g' | ⟨i, q⟩ | ⟨i, q⟩ <;> rw [hs] at hP ⊢
+  · rcases hs : ttSlot Ct 0 (k / 2) with g' | ⟨i, q⟩ | ⟨i, q⟩ <;> rw [hs] at hP
     · exact hP
     · simp [slotCirc]
     · simp only [slotCirc]

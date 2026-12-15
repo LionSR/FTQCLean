@@ -921,9 +921,16 @@ theorem TeleTowerBound.teleChain_initAll {H : Matrix κ ι F2} {s K' Vd ℓ : �
   rw [mem_filter] at hω ⊢
   refine ⟨mem_univ _, ?_⟩
   by_contra hc
-  obtain ⟨ht, hf⟩ := not_or.1 hc
+  obtain ⟨ht, hf0⟩ := not_or.1 hc
   have hmem := fun k => add_supportedRep_mem (not_exists_not.1 ht k)
   refine hω.2 fun Γ hΓS => ⟨hmem, fun y hy => ?_⟩
+  -- the injected errors are the representatives of the ancilla errors
+  have hf := fun hb => hf0 ⟨towerInjX (Fin.append (fun k => C.pl k)
+      (fun j => initPl (C.initRound hNi) i₁ i₂ j)) (Fin.append Sp Sp0)
+      (towerAnc X (fun _ => ℓ) ω) (towerReg X (fun _ => ℓ) ω),
+    towerInjZ (Fin.append (fun k => C.pl k) (fun j => initPl (C.initRound hNi) i₁ i₂ j))
+      (Fin.append Sp Sp0) (towerAnc X (fun _ => ℓ) ω) (towerReg X (fun _ => ℓ) ω),
+    fun _ he => towerInjX_ne_zero he, fun _ he => towerInjZ_ne_zero he, hb⟩
   unfold towerInjX towerInjZ at hf
   rw [Fin.sum_univ_add, Fin.sum_univ_add] at hf
   simp only [Fin.append_left, Fin.append_right] at hf

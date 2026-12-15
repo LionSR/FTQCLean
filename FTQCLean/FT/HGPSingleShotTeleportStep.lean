@@ -931,7 +931,8 @@ degree `Vd ≥ 1`. For every chain `C` of `Nt` teleported gates on `B` blocks of
 and all schedules, stopped decoders, physical circuits, ancilla pairs prepared by circuits `X k`
 fit for a tower and unencoded in Steane towers, stabilizer subspaces `Sp k`, laws and
 adversaries as in `TeleTowerBound`: the probability that some tower fails or the chain fails on
-the run with the injected representatives is at most `ε`. The gate steps are those of the chain,
+the run with some injected errors supported in the placed bad regions of the towers is at most
+`ε`. The gate steps are those of the chain,
 the measurements those of the chain and `fin`, and the ancilla pair of step `k` is placed on the
 two ancilla blocks of step `k` right after their reset (`TeleChain.pl`). -/
 theorem TeleTowerBound.teleChain {H : Matrix κ ι F2} {S T B s K' Vd ℓ Nt : ℕ} {p ε : ℝ}
@@ -967,15 +968,13 @@ theorem TeleTowerBound.teleChain {H : Matrix κ ι F2} {S T B s K' Vd ℓ Nt : �
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
         ((∃ k, ¬ IsSupportedMod (Sp k) (towerAnc X (fun _ => ℓ) ω k)
             (pairRegion (towerReg X (fun _ => ℓ) ω k))) ∨
-          BlockCircFail H τX τZ (C.mat false) (C.meas ∪ fin) decS decS₁
-            (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
-              towerInjX C.pl Sp (towerAnc X (fun _ => ℓ) ω)
-                (towerReg X (fun _ => ℓ) ω),
-            readFlip ω.1.1.toLeft ω.1.2.1.1.2)
-            (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
-              towerInjZ C.pl Sp (towerAnc X (fun _ => ℓ) ω)
-                (towerReg X (fun _ => ℓ) ω),
-            readFlip ω.1.1.toLeft ω.1.2.1.2.2)),
+          ∃ uX uZ, (∀ e, uX e ≠ 0 → e ∈ towerInjReg C.pl (towerReg X (fun _ => ℓ) ω)) ∧
+            (∀ e, uZ e ≠ 0 → e ∈ towerInjReg C.pl (towerReg X (fun _ => ℓ) ω)) ∧
+            BlockCircFail H τX τZ (C.mat false) (C.meas ∪ fin) decS decS₁
+              (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 + uX,
+                readFlip ω.1.1.toLeft ω.1.2.1.1.2)
+              (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 + uZ,
+                readFlip ω.1.1.toLeft ω.1.2.1.2.2)),
         jointWeight w κ' ω) ≤ ε :=
   h (C.mat false) (C.teleStep_mat false) (C.meas ∪ fin) τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ
     hsX hsZ hKX hKZ X hX Sp w hw κ' hκ0 hκ1 (fun k => Or.inl (h0 k)) C.pl C.pl

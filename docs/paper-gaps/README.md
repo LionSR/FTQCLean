@@ -106,12 +106,15 @@ a registered key followed by `_` and a nonempty topic.
 | `cain24` | Cain et al., *Correlated decoding of logical algorithms with transversal gates*, arXiv:2403.03272v2 |
 | `cain25` | Cain et al., *Fast correlated decoding of transversal logical algorithms*, arXiv:2505.13587v2 |
 | `dklp02` | Dennis, Kitaev, Landahl and Preskill, *Topological quantum memory*, J. Math. Phys. 43 (2002), arXiv:quant-ph/0110143 |
+| `dn17` | Delfosse and Nickerson, *Almost-linear time decoding algorithm for topological codes*, arXiv:1709.06218v3 |
 | `fgl17` | Fawzi, Grospellier and Leverrier, *Efficient decoding of random errors for quantum expander codes*, arXiv:1711.08351v2 |
+| `fgl18` | Fawzi, Grospellier and Leverrier, *Constant overhead quantum fault-tolerance with quantum expander codes*, arXiv:1808.03821 |
 | `gsj24` | Gidney, Shutty and Jones, *Magic state cultivation*, arXiv:2409.17595 |
 | `hfdv12` | Horsman, Fowler, Devitt and Van Meter, *Surface code quantum computing by lattice surgery*, New J. Phys. 14 (2012), arXiv:1111.4022 |
 | `koh26` | Koh et al., *Entangling logical qubits without physical operations* (phantom codes), arXiv:2601.20927v1 |
 | `litinski19` | Litinski, *A Game of Surface Codes*, Quantum 3 (2019), arXiv:1808.02892v3 |
 | `menon25` | Menon et al., *Magic tricycles*, arXiv:2508.10714v2 |
+| `np24` | Nguyen and Pattison, *Quantum fault tolerance with constant-space and logarithmic-time overheads*, arXiv:2411.03632v2 |
 | `pattison24` | Pattison et al., *Fast quantum interconnects via constant-rate entanglement distillation*, arXiv:2408.15936 |
 | `trivedi` | Trivedi, course notes NAT3045 and NAT7038 (2025–2026) |
 | `xu24` | Xu et al., *Fast and parallelizable logical computation with homological product codes*, arXiv:2407.18490v1, with its companion arXiv:2308.08648v1 |

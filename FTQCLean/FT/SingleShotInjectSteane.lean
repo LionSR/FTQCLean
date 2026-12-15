@@ -24,7 +24,9 @@ the region (`CircuitMemory.supportedRep`) is placed on the elementary locations 
 `plX` (its `X` part, on the sector of `X` errors, checked by `hgpHX`) and `plZ` (its `Z` part).
 The faulty engine locations and the placed regions are jointly local stochastic
 (`ConstantOverheadJointNoise.isLocalStochasticSet_jointInj`), so the engine bound applies to the
-run with the injected representatives (`SingleShotCirc.CompositeFailBound.inject`).
+run with any injected errors supported in the placed regions
+(`SingleShotCirc.CompositeFailBound.inject`); the bad event is the existence of such errors on
+which the engine fails, so one event serves the representatives of every family of subspaces.
 
 ## Main definitions
 
@@ -39,7 +41,8 @@ run with the injected representatives (`SingleShotCirc.CompositeFailBound.inject
 * `SingleShotCirc.injSteaneThreshold_pos`: the threshold is positive for `p_e > 0`.
 * `SingleShotCirc.CompositeFailBound.inject_steane`: **the engine with Steane-tower ancillas
   under one noise law**. Below the threshold, the probability that some tower fails or the
-  engine fails on the run with the injected representatives is at most
+  engine fails on the run with some injected errors supported in the placed bad regions is at
+  most
   `ε + ∑ k, |X k| p (levelRatio 1 p) ^ (2 ^ (n k) - 1)`; outside the tower failure event every
   injected representative differs from the ancilla error by an element of `Sp k`.
 
@@ -174,14 +177,16 @@ elementary locations of the two sectors by `plX`, `plZ`, at most `V ≥ 2` tower
 elementary location. Let the fault path of **all** locations (engine, read-out and towers) have
 a law `w` local stochastic of rate `p` with `0 ≤ p ≤ injSteaneThreshold pe V`, and let the
 adversary choose the error vectors of the engine and the Pauli faults of the towers with any
-kernel `κ` given the fault path. The injected error of each sector is the representative of the
-ancilla error in its bad region (`towerInjX`, `towerInjZ`). For each tower `k`, either the
-images of the `Z`-type input errors of `X k` lie in `Sp k`, or on every sample of nonzero weight
-the ancilla error of the tower `k` is supported in its bad region modulo `Sp k`. Then
+kernel `κ` given the fault path. The injected region of each sector is the image of the bad
+regions of the towers under the placement (`towerInjReg`). For each tower `k`, either the images
+of the `Z`-type input errors of `X k` lie in `Sp k`, or on every sample of nonzero weight the
+ancilla error of the tower `k` is supported in its bad region modulo `Sp k`. Then
 
 * the probability that some tower fails (its ancilla error is not supported in its bad region
-  modulo `Sp k`) or the engine fails on the run with the injected representatives is at most
-  `ε + ∑ k, |X k| p (levelRatio 1 p) ^ (2 ^ (n k) - 1)`;
+  modulo `Sp k`) or the engine fails on the run with some injected errors `uX`, `uZ` supported
+  in the injected regions is at most `ε + ∑ k, |X k| p (levelRatio 1 p) ^ (2 ^ (n k) - 1)`; one
+  event serves every choice of the injected errors, such as the representatives of the ancilla
+  errors in their bad regions (`towerInjX`, `towerInjZ`);
 * outside the tower failure event every representative differs from the ancilla error of its
   tower by an element of `Sp k`.
 
@@ -221,12 +226,12 @@ theorem CompositeFailBound.inject_steane
     (∑ ω : JointSampleOf (steaneTowers X n) (Λ ⊕ RLoc β Q T)
           (SectorErr β Q C S T × SectorErr β Q C' S T) with
         ((∃ k, ¬ IsSupportedMod (Sp k) (towerAnc X n ω k) (pairRegion (towerReg X n ω k))) ∨
-          Fail (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
-              towerInjX plX Sp (towerAnc X n ω) (towerReg X n ω),
-            readFlip ω.1.1.toLeft ω.1.2.1.1.2)
-            (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
-              towerInjZ plZ Sp (towerAnc X n ω) (towerReg X n ω),
-            readFlip ω.1.1.toLeft ω.1.2.1.2.2)),
+          ∃ uX uZ, (∀ e, uX e ≠ 0 → e ∈ towerInjReg plX (towerReg X n ω)) ∧
+            (∀ e, uZ e ≠ 0 → e ∈ towerInjReg plZ (towerReg X n ω)) ∧
+            Fail (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 + uX,
+                readFlip ω.1.1.toLeft ω.1.2.1.1.2)
+              (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 + uZ,
+                readFlip ω.1.1.toLeft ω.1.2.1.2.2)),
         jointWeight w κ ω) ≤
       ε + ∑ k, Fintype.card (X k).circ.Loc * (p * steane.levelRatio 1 p ^ (2 ^ n k - 1)) ∧
     ∀ ω : JointSampleOf (steaneTowers X n) (Λ ⊕ RLoc β Q T)
@@ -263,24 +268,50 @@ theorem CompositeFailBound.inject_steane
     (fun k o => enumerator_unencodeGadget_bad_le (X k) (n k) o hp hc) plX plZ hV hVX hVZ
     hr0 hr1 h40
   have hLS := hLS0.mono_rate (by positivity) (two_pow_mul_min_le pe V)
-  -- the engine with the injected representatives
+  -- the injected errors: a failing pair of errors in the injected regions if there is one
+  have hu : ∀ ω : JointSampleOf (steaneTowers X n) (Λ ⊕ RLoc β Q T)
+      (SectorErr β Q C S T × SectorErr β Q C' S T), ∃ uX uZ,
+      (∀ e, uX e ≠ 0 → e ∈ towerInjReg plX (towerReg X n ω)) ∧
+      (∀ e, uZ e ≠ 0 → e ∈ towerInjReg plZ (towerReg X n ω)) ∧
+      ((∃ uX uZ, (∀ e, uX e ≠ 0 → e ∈ towerInjReg plX (towerReg X n ω)) ∧
+          (∀ e, uZ e ≠ 0 → e ∈ towerInjReg plZ (towerReg X n ω)) ∧
+          Fail (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 + uX,
+              readFlip ω.1.1.toLeft ω.1.2.1.1.2)
+            (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 + uZ,
+              readFlip ω.1.1.toLeft ω.1.2.1.2.2)) →
+        Fail (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 + uX,
+            readFlip ω.1.1.toLeft ω.1.2.1.1.2)
+          (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 + uZ,
+            readFlip ω.1.1.toLeft ω.1.2.1.2.2)) := by
+    intro ω
+    by_cases hω : ∃ uX uZ, (∀ e, uX e ≠ 0 → e ∈ towerInjReg plX (towerReg X n ω)) ∧
+        (∀ e, uZ e ≠ 0 → e ∈ towerInjReg plZ (towerReg X n ω)) ∧
+        Fail (restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 + uX,
+            readFlip ω.1.1.toLeft ω.1.2.1.1.2)
+          (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 + uZ,
+            readFlip ω.1.1.toLeft ω.1.2.1.2.2)
+    · obtain ⟨uX, uZ, h1, h2, h3⟩ := hω
+      exact ⟨uX, uZ, h1, h2, fun _ => h3⟩
+    · exact ⟨0, 0, fun e he => absurd rfl he, fun e he => absurd rfl he, fun h' => absurd h' hω⟩
+  choose uX uZ huX huZ huF using hu
+  -- the engine with the injected errors
   have hinj := h.inject hs effX effZ hsX hsZ hKX hKZ hμ0 hμ1 (fun ω => ω.1.1.toLeft)
     (fun ω => towerInjReg plX (towerReg X n ω)) (fun ω => towerInjReg plZ (towerReg X n ω)) hLS
     (E := Unit) (κ := fun _ _ => 1) (fun _ _ => zero_le_one) (fun _ => by simp)
-    (fun ω _ => ((restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 +
-              towerInjX plX Sp (towerAnc X n ω) (towerReg X n ω),
+    (fun ω _ => ((restrictTo (ω.1.1.toLeft.toLeft.biUnion effX) ω.1.2.1.1.1 + uX ω,
             readFlip ω.1.1.toLeft ω.1.2.1.1.2),
-          (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 +
-              towerInjZ plZ Sp (towerAnc X n ω) (towerReg X n ω),
+          (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 + uZ ω,
             readFlip ω.1.1.toLeft ω.1.2.1.2.2)))
     (fun _ => False)
-    (fun _ _ _ _ he => mem_of_restrictTo_add_ne_zero (fun _ he => towerInjX_ne_zero he) he)
-    (fun _ _ _ _ he => mem_of_restrictTo_add_ne_zero (fun _ he => towerInjZ_ne_zero he) he)
+    (fun ω _ _ _ he => mem_of_restrictTo_add_ne_zero (huX ω) he)
+    (fun ω _ _ _ he => mem_of_restrictTo_add_ne_zero (huZ ω) he)
     (fun _ _ _ _ he => mem_of_readFlip_ne_zero he) (fun _ _ _ _ he => mem_of_readFlip_ne_zero he)
     (δ := 0) (by simp only [filter_false]; exact sum_empty.le)
   simp only [Fintype.sum_unique, mul_one, add_zero] at hinj
   calc _ ≤ _ := SingleShotCSS.sum_filter_or_le hμ0 _ _
-    _ ≤ _ := add_le_add hfail ((sum_filter _ _).trans_le hinj)
+    _ ≤ _ := add_le_add hfail ((sum_le_sum_of_subset_of_nonneg
+          (fun ω hω => mem_filter.2 ⟨mem_univ _, huF ω (mem_filter.1 hω).2⟩)
+          fun ω _ _ => hμ0 ω).trans ((sum_filter _ _).trans_le hinj))
     _ = _ := add_comm _ _
 
 end Inject

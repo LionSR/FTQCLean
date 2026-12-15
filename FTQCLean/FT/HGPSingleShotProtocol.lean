@@ -658,13 +658,15 @@ theorem failBound_of_teleFrameBound {sc K' : ℕ} {p q ε : ℝ}
 
 /-- **The tower bound of the protocol** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and
 Sections 5–7): the failure bound `TeleTowerBound` of the teleportation circuits of the engine of
-the protocol with `Nt + Ni` tower-prepared pairs at the level of the protocol, placed with degree
-at most `2`. With the towers `code` of the protocol, the first `Nt` preparing the ancilla pairs
-of the gates and the last `Ni` the initial pairs injected at the rounds `period j`, it bounds the
-probability that the chain of the protocol is not correct up to the errors left by the towers on
-the initial blocks (`TeleTowerBound.teleChain_init`). -/
+the protocol with `N` tower-prepared pairs at the level of the protocol, placed with degree at
+most `2`, for every number `N ≤ 2 (Nt + Ni)` of towers. With `N = Nt + Ni` and the towers `code`
+of the protocol, the first `Nt` preparing the ancilla pairs of the gates and the last `Ni` the
+initial pairs injected at the rounds `period j`, it bounds the probability that the chain of the
+protocol is not correct up to the errors left by the towers on the initial blocks
+(`TeleTowerBound.teleChain_init`); up to `2 (Nt + Ni)` towers allow a second candidate tower for
+every slot. -/
 def TowerBound (sc K' : ℕ) (p ε : ℝ) : Prop :=
-  TeleTowerBound H (Pr.s * Pr.S₀) Pr.rounds B sc K' 2 Pr.level (Nt + Ni) p ε
+  ∀ N ≤ 2 * (Nt + Ni), TeleTowerBound H (Pr.s * Pr.S₀) Pr.rounds B sc K' 2 Pr.level N p ε
 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
@@ -672,9 +674,9 @@ open Classical in
 /-- The tower bound at a rate `q` holds at every rate `p ≤ q`. -/
 theorem towerBound_of_le {sc K' : ℕ} {p q ε : ℝ} (h : Pr.TowerBound sc K' q ε) (hpq : p ≤ q) :
     Pr.TowerBound sc K' p ε := by
-  intro Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ X hX Sp w
+  intro N hN Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ X hX Sp w
     hw κ' hκ0 hκ1 hres plX plZ hVX hVZ
-  exact h Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ X hX Sp w
+  exact h N hN Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ X hX Sp w
     (hw.mono fun _ => hpq) κ' hκ0 hκ1 hres plX plZ hVX hVZ
 
 /-- **The guarantees of a protocol**: width at most `space` at every time step, the clock serves
@@ -776,7 +778,7 @@ satisfies:
 * there are at most `(Ni + Nt + 1) C' W (⌊log₂ W⌋ + 1) ^ 13` counted locations, those of the
   `Ni + Nt` towers included;
 * at every rate `p ≤ pT`, the failure bound with perfect initial blocks (`CSSProtocol.FailBound`)
-  and the tower bound with the `Nt + Ni` towers (`CSSProtocol.TowerBound`) hold.
+  and the tower bound with up to `2 (Nt + Ni)` towers (`CSSProtocol.TowerBound`) hold.
 
 The number of rounds is not a free parameter: the chain has `P Nt ≤ W ^ (βt + 1)` rounds, and
 the bound of `staggered_overhead_tele_css_count` is used with `A = 1`, `β = βt + 1` and
@@ -869,10 +871,9 @@ theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : �
     ring
   · -- the failure bound with perfect initial blocks
     exact Pr.failBound_of_teleFrameBound ((hbound Pr.rounds hT' Nt
-      ((Nat.le_add_right _ _).trans hNi)).teleFrameDefectBound (by norm_num)).teleFrameBound hp
-      hSp
+      (by omega)).teleFrameDefectBound (by norm_num)).teleFrameBound hp hSp
   · -- the tower bound
-    exact Pr.towerBound_of_le (hbound Pr.rounds hT' (Nt + Ni) hNi) hp
+    exact Pr.towerBound_of_le (fun N hN => hbound Pr.rounds hT' N (by omega)) hp
 
 /-- **The constant-overhead protocol for sequences of logical CSS gates on tower-prepared initial
 blocks** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 5–8, eqs. (28)–(29), (34) and
