@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.DistillFactory
+import FTQCLean.FT.Universal.PlainComp
 import FTQCSkel.FT.Universal.LinProg
 
 /-!
@@ -223,17 +224,134 @@ theorem le_facTime_of_out (r : ℕ) {x : (Fac.depth (r + 1)).L × Op (Fac.depth 
     change 245 * r ≤ 245 * r + gT y.1
     omega
 
--- SKEL unit=g10.lin_fac size=M route=induction on r with S_{r+1} ≤ 15 S_r + 10265 (so
---   S_r ≤ 734 (15 ^ r - 1)). Qubits of depth r + 1 (DQ (Q15 × F.Q)): env (p, q), q ≠ out: the
---   span of q in the copy (steps unchanged); mag p: the output of copy p (steps in
---   [245 (r - 1), 245 r) by le_facTime_of_out and facTime_lt; none if r = 0, the leaf) and
---   tel p, mz p at 245 r + 100 + idx p, 245 r + 115 + idx p: span ≤ 245 + 129 = 374;
---   code p: prepC .. unfan, span ≤ 234; info i: prepI .. zc, span ≤ 229; the gadget alone gives
---   15 · 234 + 5 · 229 ≤ 4655. Fintype.sum over DQ via an equivalence (dqEquiv in PlainComp)
+/-! ### The spans -/
+
+/-- **A bound on the steps between any two locations on `q`** bounds the span of `q`. -/
+theorem opSpan_le_of_sub_le {L Q : Type} [DecidableEq L] [DecidableEq Q] (θ : L → ℕ)
+    {P : List (L × Op Q)} {q : Q} {c : ℕ}
+    (h : ∀ x ∈ P, ∀ y ∈ P, q ∈ x.2.supp → q ∈ y.2.supp → θ y.1 - θ x.1 ≤ c) :
+    opSpan θ P q ≤ c := by
+  refine Finset.sup_le fun l hl => ?_
+  obtain ⟨h1, h2⟩ := Finset.mem_product.mp hl
+  simp only [labelsOn, List.mem_toFinset, List.mem_map, List.mem_filter,
+    decide_eq_true_eq] at h1 h2
+  obtain ⟨x, ⟨hx, hqx⟩, ex⟩ := h1
+  obtain ⟨y, ⟨hy, hqy⟩, ey⟩ := h2
+  rw [← ex, ← ey]
+  exact h x hx y hy hqx hqy
+
+/-- **A window containing every step on `q`** bounds the span of `q`. -/
+theorem opSpan_le_of_window {L Q : Type} [DecidableEq L] [DecidableEq Q] (θ : L → ℕ)
+    {P : List (L × Op Q)} {q : Q} {a b : ℕ}
+    (h : ∀ x ∈ P, q ∈ x.2.supp → a ≤ θ x.1 ∧ θ x.1 ≤ b) : opSpan θ P q ≤ b - a :=
+  opSpan_le_of_sub_le θ fun x hx y hy hqx hqy => by
+    have := h x hx hqx
+    have := h y hy hqy
+    omega
+
+/-- **The spans of one more round**: with the copies at the steps `θ` before the step `T`, the
+output of the factory touched from the step `T - 245` on, and the gadget one location per step
+from the step `T`, the spans sum to at most fifteen times those of the factory plus `10490`: a
+qubit `env (p, q)` keeps the span of `q`, the magic input `p` spans at most `374` steps, a code
+or information qubit at most `244`. -/
+theorem sum_opSpan_step (F : Fac) {θ : F.L → ℕ} {T : ℕ} (hT : ∀ l, θ l < T)
+    (hout : ∀ y ∈ F.prog, F.out ∈ y.2.supp → T ≤ θ y.1 + 245) :
+    ∑ q, opSpan (Sum.elim (fun pl => θ pl.2) fun d => T + gT d) (stepProg F) q ≤
+      15 * ∑ q, opSpan θ F.prog q + 10490 := by
+  set θ' : Q15 × F.L ⊕ DL → ℕ := Sum.elim (fun pl => θ pl.2) fun d => T + gT d with hθ'
+  have hg : ∀ u : DQ (Q15 × F.Q), (∀ p q, u ≠ subQ F p q) →
+      opSpan θ' (stepProg F) u ≤ 244 := by
+    intro u hu
+    refine (opSpan_le_of_window θ' (a := T) (b := T + 244) fun x hx hux => ?_).trans
+      (by omega)
+    rcases mem_stepProg_supp F hx hux with ⟨p, y, -, q, -, -, e⟩ | ⟨y, -, hxy, -⟩
+    · exact absurd e (hu p q)
+    · rw [hxy]
+      have := gT_lt y.1
+      change T ≤ T + gT y.1 ∧ T + gT y.1 ≤ T + 244
+      omega
+  have hmag : ∀ p, opSpan θ' (stepProg F) (.mag p) ≤ 374 := by
+    intro p
+    refine (opSpan_le_of_window θ' (a := T - 245) (b := T + 129) fun x hx hux => ?_).trans
+      (by omega)
+    rcases mem_stepProg_supp F hx hux with ⟨p', y, hy, q, hq, hxy, e⟩ | ⟨y, hy, hxy, hu⟩
+    · unfold subQ at e
+      split_ifs at e with hqo
+      subst hqo
+      rw [hxy]
+      have := hT y.1
+      have := hout y hy hq
+      change T - 245 ≤ θ y.1 ∧ θ y.1 ≤ T + 129
+      omega
+    · rw [hxy]
+      have := gT_lt_of_mag_mem hy hu
+      change T - 245 ≤ T + gT y.1 ∧ T + gT y.1 ≤ T + 129
+      omega
+  have henv : ∀ e : Q15 × F.Q, opSpan θ' (stepProg F) (.env e) ≤ opSpan θ F.prog e.2 := by
+    rintro ⟨p, q⟩
+    have key : ∀ z ∈ stepProg F, DQ.env (p, q) ∈ z.2.supp →
+        ∃ w ∈ F.prog, q ∈ w.2.supp ∧ θ' z.1 = θ w.1 := by
+      intro z hz hqz
+      rcases mem_stepProg_supp F hz hqz with ⟨p', w, hw, q', hq', hzw, e⟩ | ⟨w, hw, -, hu⟩
+      · unfold subQ at e
+        split_ifs at e
+        cases e
+        exact ⟨w, hw, hq', by rw [hzw]; rfl⟩
+      · obtain ⟨i, hi⟩ := mem_stage_of_mem_prog hw
+        exact absurd rfl (supp_ne_env_stage i w hi _ hu (p, q))
+    refine opSpan_le_of_sub_le θ' fun x hx y hy hqx hqy => ?_
+    obtain ⟨x', hx', hqx', ex⟩ := key x hx hqx
+    obtain ⟨y', hy', hqy', ey⟩ := key y hy hqy
+    rw [ex, ey]
+    exact sub_le_opSpan θ hx' hy' hqx' hqy'
+  have hc : Fintype.card Q15 = 15 := by
+    rw [← Fintype.card_congr ptE, Fintype.card_fin]
+  have hsum : ∀ f : DQ (Q15 × F.Q) → ℕ, ∑ q, f q = (∑ p, f (.code p) + ∑ p, f (.mag p)) +
+      (∑ i, f (.info i) + ∑ e, f (.env e)) := fun f => by
+    rw [← Fintype.sum_equiv (dqEquiv _).symm _ _ fun _ => rfl, Fintype.sum_sum_type,
+      Fintype.sum_sum_type, Fintype.sum_sum_type]
+    rfl
+  calc ∑ q, opSpan θ' (stepProg F) q
+      ≤ (∑ _p : Q15, 244 + ∑ _p : Q15, 374) +
+          (∑ _i : Fin 5, 244 + ∑ e : Q15 × F.Q, opSpan θ F.prog e.2) := by
+        rw [hsum]
+        refine add_le_add (add_le_add (Finset.sum_le_sum fun p _ => hg _ fun p' q e => ?_)
+          (Finset.sum_le_sum fun p _ => hmag p)) (add_le_add
+            (Finset.sum_le_sum fun i _ => hg _ fun p' q e => ?_)
+            (Finset.sum_le_sum fun e _ => henv e))
+        · unfold subQ at e
+          split_ifs at e
+        · unfold subQ at e
+          split_ifs at e
+    _ = 15 * ∑ q, opSpan θ F.prog q + 10490 := by
+        rw [Fintype.sum_prod_type]
+        simp only [Finset.sum_const, Finset.card_univ, hc, Fintype.card_fin, smul_eq_mul]
+        ring
+
+/-- **The output qubit of the factory of depth `r`** is touched only from the step
+`245 (r - 1)` on. -/
+theorem le_facTime_add_of_out : ∀ (r : ℕ) {x : (Fac.depth r).L × Op (Fac.depth r).Q},
+    x ∈ (Fac.depth r).prog → (Fac.depth r).out ∈ x.2.supp → 245 * r ≤ facTime r x.1 + 245
+  | 0, _, hx, _ => absurd hx List.not_mem_nil
+  | r + 1, _, hx, hq => by
+    have := le_facTime_of_out r hx hq
+    omega
+
 /-- **The spans of the factory of depth `r`** sum to at most `750 (15 ^ r - 1)`. -/
 theorem sum_opSpan_facTime_le (r : ℕ) :
     ∑ q, opSpan (facTime r) (Fac.depth r).prog q + 750 ≤ 750 * 15 ^ r := by
-  sorry
+  induction r with
+  | zero =>
+    have h : ∀ q, opSpan (facTime 0) (Fac.depth 0).prog q = 0 := fun q =>
+      Nat.le_zero.mp (opSpan_le_of_sub_le _ fun x hx => absurd hx List.not_mem_nil)
+    simp [h]
+  | succ r ih =>
+    have h : ∑ q, opSpan (facTime (r + 1)) (Fac.depth (r + 1)).prog q ≤
+        15 * ∑ q, opSpan (facTime r) (Fac.depth r).prog q + 10490 :=
+      sum_opSpan_step (Fac.depth r) (facTime_lt r) fun y hy hq => le_facTime_add_of_out r hy hq
+    rw [pow_succ]
+    generalize 15 ^ r = t at ih
+    omega
 
 end FProg
 
