@@ -21,8 +21,6 @@ fields do not involve `ε`. This lets a protocol built for a smaller failure pro
   every larger one.
 -/
 
-open Finset
-
 namespace SingleShotCSS
 
 variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
