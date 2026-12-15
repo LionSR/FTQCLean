@@ -1739,6 +1739,7 @@ import FTQCLean.FT.Tower.Register.TableauCertificate
 import FTQCLean.FT.Tower.Register.Tower
 import FTQCLean.FT.Tower.Register.YKExRec
 import FTQCLean.FT.Tower.Repetition
+import FTQCLean.FT.Tower.Sched
 import FTQCLean.FT.Tower.SemanticMalignant
 import FTQCLean.FT.Tower.SemanticMalignantCount
 import FTQCLean.FT.Tower.SigCheck
