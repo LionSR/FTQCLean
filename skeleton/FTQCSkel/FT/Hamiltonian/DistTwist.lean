@@ -201,7 +201,78 @@ theorem heisR_live (κ' a : (compW A M F).C.L → Bool)
 
 variable {A M F}
 
--- SKEL unit=g15.dsup_fourier size=M route=QIn.mul_gB_live: hproj split, TwistSupp at eigenvectors
+/-- A Pauli matrix is unitary: `X^a Z^b (X^a Z^b)ᴴ = 1`. -/
+theorem pmat_mul_conjTranspose_self {Q : Type} [Fintype Q] [DecidableEq Q] (a b : Q → F2) :
+    pmat a b * (pmat a b)ᴴ = 1 := by
+  have h := Pauli.toMatrix_mem_unitaryGroup (⟨a, b, 0⟩ : Pauli Q)
+  rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose] at h
+  exact h
+
+/-- **Eigenvectors move along an intertwiner**: if `W' V = V W` and `W x = μ x`, then
+`W' (V x) = μ (V x)`. -/
+theorem mulVec_eigen_of_intertwine {X Y : Type} [Fintype X] [Fintype Y] {W' : Matrix X X ℂ}
+    {V : Matrix X Y ℂ} {W : Matrix Y Y ℂ} (h : W' * V = V * W) {x : Y → ℂ} {μ : ℂ}
+    (hx : W *ᵥ x = μ • x) : W' *ᵥ (V *ᵥ x) = μ • (V *ᵥ x) := by
+  rw [mulVec_mulVec, h, ← mulVec_mulVec, hx, mulVec_smul]
+
+/-- **An involution acts on a matrix by a sign once one spectral projector kills it**: if
+`W² = 1` and the projector `(1 + μ W) / 2` annihilates `G` for the sign `μ = -c`, then
+`W G = c G`. -/
+theorem mul_eq_smul_of_hproj {n : Type} [Fintype n] [DecidableEq n] {W G : Matrix n n ℂ}
+    (hWW : W * W = 1) {c : ℝ} (hc : c = 1 ∨ c = -1)
+    (kill : ∀ μ : ℝ, (μ = 1 ∨ μ = -1) → c = -μ → hproj W μ * G = 0) :
+    W * G = (c : ℂ) • G := by
+  have hsplit : W * G = hproj W 1 * G - hproj W (-1) * G := by
+    calc W * G = W * ((hproj W 1 + hproj W (-1)) * G) := by rw [hproj_add, Matrix.one_mul]
+      _ = (W * hproj W 1) * G + (W * hproj W (-1)) * G := by
+          rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, Matrix.mul_assoc]
+      _ = hproj W 1 * G - hproj W (-1) * G := by
+          rw [mul_hproj hWW (by norm_num), mul_hproj hWW (by norm_num), Matrix.smul_mul,
+            Matrix.smul_mul, one_smul, neg_one_smul, sub_eq_add_neg]
+  have hB : G = hproj W 1 * G + hproj W (-1) * G := by
+    rw [← Matrix.add_mul, hproj_add, Matrix.one_mul]
+  rcases hc with h | h
+  · have h1 : hproj W (-1) * G = 0 := by
+      have := kill (-1) (Or.inr rfl) (by rw [h]; norm_num)
+      simpa using this
+    rw [hsplit, h1, sub_zero, h, Complex.ofReal_one, one_smul]
+    conv_rhs => rw [hB, h1, add_zero]
+  · have h1 : hproj W 1 * G = 0 := by
+      have := kill 1 (Or.inl rfl) (by rw [h])
+      simpa using this
+    rw [hsplit, h1, zero_sub, h]
+    conv_rhs => rw [hB, h1, zero_add]
+    simp
+
+/-- The Gram form is conjugate symmetric. -/
+theorem star_gramQ {X Out : Type} [Fintype X] [DecidableEq Out] (f : X → Out) (ξ ξ' : X → ℂ)
+    (o : Out) : star (gramQ f ξ ξ' o) = gramQ f ξ' ξ o := by
+  unfold gramQ
+  rw [star_sum]
+  exact sum_congr rfl fun p _ => by rw [star_mul', star_star, mul_comm]
+
+/-- **The Gram matrices are conjugate symmetric** in the two runs. -/
+theorem gBW_conjTranspose (κ' : (compW A M F).C.L → Bool) (n : ℕ)
+    (N N' : (jlevelW (compMagic A M F) n).B.L → Bool →
+      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
+        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ)
+    (κ : (compW A M F).C.L → Bool) :
+    (gBW A M F κ' n N N' κ)ᴴ = gBW A M F κ' n N' N κ := by
+  ext y y'
+  rw [conjTranspose_apply]
+  exact star_gramQ _ _ _ _
+
+/-- **The twisted Gram matrices are conjugate symmetric** in the two runs and their frames. -/
+theorem gBT_conjTranspose (κ' : (compW A M F).C.L → Bool) (n : ℕ)
+    (N N' : (jlevelW (compMagic A M F) n).B.L → Bool →
+      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
+        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ)
+    (P P' : Fr (Rm × F.Lv)) (κ : (compW A M F).C.L → Bool) :
+    (gBT A M F κ' n N N' P P' κ)ᴴ = gBT A M F κ' n N' N P' P κ := by
+  unfold gBT
+  rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, gBW_conjTranspose,
+    Matrix.mul_assoc]
+
 /-- **Twisted live characters, left**: with twisted support of the first run, the raw Heisenberg
 operator of a live character multiplies the twisted Gram matrix by the character. -/
 theorem heisR_mul_gBT (κ' : (compW A M F).C.L → Bool) (n : ℕ)
@@ -212,9 +283,30 @@ theorem heisR_mul_gBT (κ' : (compW A M F).C.L → Bool) (n : ℕ)
     (ha : ((lv0 A M F).slice κ').heis 0 a ≠ none) (κ : (compW A M F).C.L → Bool) :
     heisR A M F κ' a * gBT A M F κ' n N N' P P' κ =
       (chiR a κ : ℂ) • gBT A M F κ' n N N' P P' κ := by
-  sorry
+  obtain ⟨hWi, hWh, hWW⟩ := heisR_live A M F κ' a ha
+  refine mul_eq_smul_of_hproj hWW (chiR_pm a κ) fun μ hμ hr => ?_
+  ext y y'
+  rw [Matrix.zero_apply, ← star_bv_dot_mulVec_bv
+    (hproj (heisR A M F κ' a) μ * gBT A M F κ' n N N' P P' κ) y y', ← mulVec_mulVec]
+  conv_lhs => rw [← hproj_herm hWh μ]
+  rw [← star_mulVec_dot]
+  set x := hproj (heisR A M F κ' a) μ *ᵥ bv y with hx
+  have hv : heisR A M F κ' a *ᵥ x = (μ : ℂ) • x := by
+    rw [hx, mulVec_mulVec, mul_hproj hWW (by rcases hμ with rfl | rfl <;> norm_num),
+      smul_mulVec]
+  have hPx : pmat P.1 P.2 *ᵥ ((pmat P.1 P.2)ᴴ *ᵥ x) = x := by
+    rw [mulVec_mulVec, pmat_mul_conjTranspose_self, one_mulVec]
+  have hk := hS ((pmat P.1 P.2)ᴴ *ᵥ x) κ fun m hm => by
+    rw [hPx]
+    exact kraus_eq_zero_of_eigen ((lv0 A M F).slice κ') a hμ
+      (mulVec_eigen_of_intertwine hWi hv) hr m hm
+  have e : ∀ z, star x ⬝ᵥ (pmat P.1 P.2 *ᵥ z) = star ((pmat P.1 P.2)ᴴ *ᵥ x) ⬝ᵥ z := fun z => by
+    rw [star_mulVec_dot ((pmat P.1 P.2)ᴴ) x z, conjTranspose_conjTranspose]
+  unfold gBT
+  rw [← mulVec_mulVec, ← mulVec_mulVec, e, ← gram_eq_gBW]
+  unfold gramQ
+  exact sum_eq_zero fun p hp => by rw [hk p (mem_filter.mp hp).2, star_zero, zero_mul]
 
--- SKEL unit=g15.dsup_fourier size=S route=heisR_mul_gBT for (N', N) and the conjugate symmetry
 /-- **Twisted live characters, right**: with twisted support of the second run, the raw
 Heisenberg operator of a live character multiplies the twisted Gram matrix on the right by the
 character. -/
@@ -226,7 +318,11 @@ theorem gBT_mul_heisR (κ' : (compW A M F).C.L → Bool) (n : ℕ)
     (ha : ((lv0 A M F).slice κ').heis 0 a ≠ none) (κ : (compW A M F).C.L → Bool) :
     gBT A M F κ' n N N' P P' κ * heisR A M F κ' a =
       (chiR a κ : ℂ) • gBT A M F κ' n N N' P P' κ := by
-  sorry
+  obtain ⟨-, hWh, -⟩ := heisR_live A M F κ' a ha
+  have h := congrArg conjTranspose (heisR_mul_gBT κ' n (N' := N) (P' := P) hS' a ha κ)
+  rw [← gBT_conjTranspose, conjTranspose_mul, conjTranspose_conjTranspose, hWh,
+    conjTranspose_smul, conjTranspose_conjTranspose] at h
+  rw [h, Complex.star_def, Complex.conj_ofReal]
 
 /-- **Dead characters of the twisted Gram matrices vanish**, as those of the Gram matrices. -/
 theorem sum_chiR_gBT_dead (κ' : (compW A M F).C.L → Bool) (n : ℕ)
