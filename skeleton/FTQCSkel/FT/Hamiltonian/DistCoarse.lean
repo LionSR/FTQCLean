@@ -54,7 +54,23 @@ noncomputable def gBW (κ' : (compW A M F).C.L → Bool) (n : ℕ)
   fun y y' => gramQ (readQ ((lvn A M F n).slice κ')) (runW A M F n N (bv y))
     (runW A M F n N' (bv y')) κ
 
--- SKEL unit=g15.dist_coarse size=S route=as QIn.gram_eq_gB: runF linear in the input
+/-- **A fault run of the level `n` is linear in the raw input.** -/
+theorem runW_comb (n : ℕ)
+    (N : (jlevelW (compMagic A M F) n).B.L → Bool →
+      Matrix ((jlevelW (compMagic A M F) n).B.Q → F2)
+        ((jlevelW (compMagic A M F) n).B.Q → F2) ℂ)
+    {ι : Type*} (s : Finset ι) (c : ι → ℂ) (f : ι → (Rm × F.Lv → F2) → ℂ) :
+    runW A M F n N (fun x => ∑ i ∈ s, c i * f i x) =
+      fun p => ∑ i ∈ s, c i * runW A M F n N (f i) p := by
+  have h : isoM (jlevelW (compMagic A M F) n).ι *ᵥ (fun x => ∑ i ∈ s, c i * f i x) =
+      fun y => ∑ i ∈ s, c i * (isoM (jlevelW (compMagic A M F) n).ι *ᵥ f i) y := by
+    funext y
+    simp only [mulVec, dotProduct, mul_sum]
+    rw [sum_comm]
+    exact sum_congr rfl fun i _ => sum_congr rfl fun x _ => by ring
+  unfold runW
+  rw [h, QRead.cfgOf_comb, QRead.runF_comb]
+
 /-- **The decoded Gram form is sesquilinear in the raw inputs**, with the matrix `gBW`. -/
 theorem gram_eq_gBW (κ' : (compW A M F).C.L → Bool) (n : ℕ)
     (N N' : (jlevelW (compMagic A M F) n).B.L → Bool →
@@ -63,7 +79,19 @@ theorem gram_eq_gBW (κ' : (compW A M F).C.L → Bool) (n : ℕ)
     (ψ φ : (Rm × F.Lv → F2) → ℂ) (κ : (compW A M F).C.L → Bool) :
     gramQ (readQ ((lvn A M F n).slice κ')) (runW A M F n N ψ) (runW A M F n N' φ) κ =
       star ψ ⬝ᵥ (gBW A M F κ' n N N' κ *ᵥ φ) := by
-  sorry
+  have e1 : runW A M F n N ψ = fun p => ∑ y, ψ y * runW A M F n N (bv y) p := by
+    conv_lhs => rw [eq_sum_bv ψ]
+    exact runW_comb A M F n N univ ψ bv
+  have e2 : runW A M F n N' φ = fun p => ∑ y, φ y * runW A M F n N' (bv y) p := by
+    conv_lhs => rw [eq_sum_bv φ]
+    exact runW_comb A M F n N' univ φ bv
+  rw [e1, e2]
+  refine (gramQ_comb2 (readQ ((lvn A M F n).slice κ')) ψ φ (fun y => runW A M F n N (bv y))
+    (fun y => runW A M F n N' (bv y)) κ).trans ?_
+  simp only [dotProduct, mulVec, Pi.star_apply, mul_sum]
+  refine sum_congr rfl fun y _ => sum_congr rfl fun y' _ => ?_
+  simp only [gBW]
+  ring
 
 -- SKEL unit=g15.dist_coarse size=M route=as QIn.gT_eq: gramW_pmat for X, Z off S; commuting off S
 /-- **The total Gram matrix is local on the bad leaves**: summed over the logical records, the
