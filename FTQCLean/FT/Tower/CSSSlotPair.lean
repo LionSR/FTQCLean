@@ -32,14 +32,16 @@ uniform superposition of the words `u ∈ V` with `w · u = y`:
   and the others leave `0` (`slotProj_cssRho`, `slotProj_cssRho_eq_zero`);
 * with a Pauli error `X^e Z^f` on the slots whose support contains no bad set of `A`, every
   outcome leaves a nonnegative multiple of the encoded state up to `Z^{(dec σ) w}`
-  (`slotProj_pauli_conj_cssRho`), and the outcomes of each decoded class have total weight
-  exactly `1/2` (`sum_slotProj_pauli_conj_cssRho`). The law of the outcomes inside a class is in
-  general not uniform. A Pauli operator on `R` is carried along as a conjugation.
+  (`slotProj_pauli_conj_cssRho`), and, when `w · ℓ = 1` for some `ℓ ∈ V`, the outcomes of each
+  decoded class have total weight exactly `1/2` (`sum_slotProj_pauli_conj_cssRho`). The law of
+  the outcomes inside a class is in general not uniform. A Pauli operator on `R` is carried
+  along as a conjugation.
 
-The proof expands the phase of an `X` error on a slot: `φ^{|c + e|} = φ^{|c|} ∑_u ĥ_e(u) (-1)^{u·c}`,
-where `ĥ_e(u)` vanishes unless the support of `u` lies in that of `e`. Every term with
-`σ + f + u` orthogonal to the codewords of class `0` then carries the logical bit
-`one · (σ + f + u)`, which is `dec σ` when the support of `e` and `f` avoids the bad sets.
+The proof expands the phase of an `X` error on a slot,
+`φ^{|c + e|} = φ^{|c|} ∑_u ĥ_e(u) (-1)^{u · c}`, where `ĥ_e(u)` vanishes unless the support
+of `u` lies in that of `e`. Every term with `σ + f + u` orthogonal to the codewords of class `0`
+then carries the logical bit `one · (σ + f + u)`, which is `dec σ` when the support of `e` and
+`f` avoids the bad sets.
 
 For the encoded Bell pairs of a CSS code, `V = bellXCode C` and `w = pairLogZ C q`, the encoded
 state is the encoded `T` pair `cssPairInRho C (teleState T_q)` (`cssPairInRho_teleState_tGate`).
@@ -63,6 +65,9 @@ the single measurement of `T† X T` on the extra qubit.
 * `FTQCLean.Tower.SlotCode.slotProj_pauli_conj_cssRho`,
   `FTQCLean.Tower.SlotCode.sum_slotProj_pauli_conj_cssRho`: a Pauli error whose support on the
   slots avoids the bad sets.
+* `FTQCLean.Tower.SlotCode.sum_slotProj_apply`: the outcomes sum to the partial trace.
+* `FTQCLean.Tower.SlotCode.slotProj_pmat_conj_zero`: a `Z` operator on the slots flips the
+  outcomes.
 * `FTQCLean.Tower.slotChoiCode_unit` and the specializations to the encoded `T` pair.
 -/
 
@@ -238,7 +243,8 @@ theorem sum_class_sg (A : SlotCode S) (y : F2) (v : S → F2) :
     by_cases hc : c ∈ A.classZeroCode
     · rw [ite_eq_left ⟨h1.2 hc.1, by rw [h2, hc.2, zero_add]⟩, ite_eq_left hc, dotProduct_add,
         dotProduct_smul, smul_eq_mul, sg_add, dotProduct_comm v A.one]
-    · rw [ite_eq_right fun h => hc ⟨h1.1 h.1, by rw [h2] at h; exact add_eq_right.1 h.2⟩,
+    · rw [ite_eq_right fun h => hc (mem_classZeroCode.2 ⟨h1.1 h.1, by
+          rw [h2] at h; exact add_eq_right.1 h.2⟩),
         ite_eq_right hc, zero_mul]
   refine (Fintype.sum_congr _ _ hterm).trans ?_
   rw [← sum_mul, sum_code_sg]
@@ -255,9 +261,10 @@ private theorem sum_sumElim {R S : Type} [Fintype R] [DecidableEq R] [Fintype S]
 
 open scoped Classical in
 /-- **The number of words of the CSS code of the pair and the slots**: `|V| |C₀|`. -/
-theorem natCard_slotChoiCode {R S : Type} [Fintype R] [DecidableEq R] [Fintype S]
-    [DecidableEq S] (V : LinearCode F2 R) (w : R → F2) (A : SlotCode S) :
+theorem natCard_slotChoiCode {R S : Type} [Fintype R] [Fintype S] (V : LinearCode F2 R)
+    (w : R → F2) (A : SlotCode S) :
     (Nat.card (slotChoiCode V w A) : ℂ) = Nat.card V * Nat.card A.classZeroCode := by
+  classical
   rw [natCard_code_eq_sum, sum_sumElim, natCard_code_eq_sum V, sum_mul]
   refine Fintype.sum_congr (M := ℂ) _ _ fun u => ?_
   by_cases hu : u ∈ V
@@ -345,10 +352,27 @@ theorem sum_slotProj_apply {R : Type} (A : SlotCode S) (ρ : Matrix (R ⊕ S →
   simp only [hinner, sum_ite_eq, mem_univ, ite_true, ← mul_sum]
   field_simp
 
+/-- **A `Z` operator on the slots flips the outcomes**: measuring the slots of `Z^f ρ Z^f` at the
+outcomes `σ` leaves what measuring the slots of `ρ` leaves at `σ + f`, since `Z` commutes with
+`D` and `Z D† Z^{σ_i}|+⟩ = D† Z^{σ_i + 1}|+⟩`. -/
+theorem slotProj_pmat_conj_zero {R : Type} [Fintype R] [DecidableEq R] (A : SlotCode S)
+    (σ f : S → F2) (ρ : Matrix (R ⊕ S → F2) (R ⊕ S → F2) ℂ) :
+    A.slotProj σ (pmat 0 (Sum.elim 0 f) * ρ * (pmat 0 (Sum.elim 0 f))ᴴ) = A.slotProj (σ + f) ρ := by
+  refine Matrix.ext fun u v => ?_
+  rw [slotProj_apply, slotProj_apply]
+  congr 1
+  refine sum_congr rfl fun c _ => sum_congr rfl fun c' _ => ?_
+  rw [mul_pmat_conjTranspose_apply, pmat_mul_apply, add_zero, add_zero, elim_dotProduct_elim_F2,
+    elim_dotProduct_elim_F2, zero_dotProduct, zero_dotProduct, zero_add, zero_add, slotAmp,
+    slotAmp, slotAmp, slotAmp, add_dotProduct, add_dotProduct, dotProduct_comm f c,
+    dotProduct_comm f c', sg_add, sg_add, star_mul', star_mul', star_mul', star_sg, star_sg]
+  ring
+
 /-! ### The phase of an `X` error on the slots -/
 
-/-- **The coefficients of the phase of an `X` error on one slot**: with `h_b(x) = φ^{x + b - x}`,
-`ĥ_b(y) = (h_b(0) + (-1)^y h_b(1)) / 2`. For `b = 0` this is `1` at `y = 0` and `0` at `y = 1`;
+/-- **The coefficients of the phase of an `X` error on one slot**: with
+`h_b(x) = φ^{|x + b| - |x|}`, `ĥ_b(y) = (h_b(0) + (-1)^y h_b(1)) / 2`, so that
+`h_b(x) = ∑_y ĥ_b(y) (-1)^{y x}`. For `b = 0` this is `1` at `y = 0` and `0` at `y = 1`;
 for `b = 1` it is `(φ ± φ⁻¹) / 2`. -/
 noncomputable def slotTwistCoef (A : SlotCode S) (b y : F2) : ℂ :=
   2⁻¹ * (A.slotPhase ^ b.val + sg y * (A.slotPhase ^ (1 + b).val * A.slotPhase⁻¹))
@@ -528,6 +552,294 @@ theorem slotProj_pauli_conj_cssRho_eq (V : LinearCode F2 R) (w : R → F2) (A : 
   linear_combination (A.slotScale (σ + fS) eS * star (A.slotScale (σ + fS) eS) *
     (Ψ u * star (Ψ v))) * hs
 
+omit [Fintype R] [DecidableEq R] [DecidableEq S] in
+/-- With no `X` error, `ĥ_0(u)` is `1` at `u = 0` and `0` elsewhere. -/
+private theorem prod_slotTwistCoef_zero (A : SlotCode S) (u : S → F2) :
+    ∏ i, A.slotTwistCoef ((0 : S → F2) i) (u i) = if u = 0 then 1 else 0 := by
+  by_cases hu : u = 0
+  · subst hu
+    simp [slotTwistCoef_zero]
+  · obtain ⟨i, hi⟩ : ∃ i, u i ≠ 0 := by
+      by_contra h
+      exact hu (funext fun i => not_not.1 fun hi => h ⟨i, hi⟩)
+    rw [ite_eq_right hu]
+    exact prod_eq_zero (mem_univ i) (by rw [Pi.zero_apply, slotTwistCoef_zero, ite_eq_right hi])
+
+omit [Fintype R] [DecidableEq R] in
+open scoped Classical in
+private theorem slotScale_zero (A : SlotCode S) (σ : S → F2) :
+    A.slotScale σ 0 =
+      if σ ∈ A.classZeroCode.dual then (Nat.card A.classZeroCode : ℂ) else 0 := by
+  rw [slotScale, Fintype.sum_eq_single 0 fun u hu => ?_]
+  · rw [prod_slotTwistCoef_zero, ite_eq_left rfl, add_zero]
+    split_ifs <;> simp
+  · rw [prod_slotTwistCoef_zero, ite_eq_right hu, ite_self]
+
+omit [Fintype R] [DecidableEq R] [DecidableEq S] in
+/-- With no error, the logical bit of every contributing term is `one · σ`. -/
+private theorem logical_bit_zero (A : SlotCode S) (u : S → F2)
+    (hu : ∏ i, A.slotTwistCoef ((0 : S → F2) i) (u i) ≠ 0) : u = 0 := by
+  rw [prod_slotTwistCoef_zero] at hu
+  by_contra h
+  exact hu (ite_eq_right h)
+
+open scoped Classical in
+/-- **The slot measurement of the CSS state, no error, a contributing outcome** (this library's
+preparation of the ancilla `(1 ⊗ T)|Φ⟩` of Gottesman `arXiv:1310.2984v3`, Section 6,
+lines 441–449, by a one-qubit measurement from a finite universal set, l.95): if `σ` is
+orthogonal to the codewords `C₀` of class `0`, the state left on `R` is `|C₀| / 2^{|S|}` times the
+encoded magic state `cosetRho V w magicRho` conjugated by the Pauli operator `Z^{(one · σ) w}`. -/
+theorem slotProj_cssRho (V : LinearCode F2 R) (w : R → F2) (A : SlotCode S) {σ : S → F2}
+    (hσ : σ ∈ A.classZeroCode.dual) :
+    A.slotProj σ (cssRho (slotChoiCode V w A)) =
+      ((Nat.card A.classZeroCode : ℂ) / 2 ^ Fintype.card S) •
+        (pmat 0 ((A.one ⬝ᵥ σ) • w) * cosetRho V w magicRho * (pmat 0 ((A.one ⬝ᵥ σ) • w))ᴴ) := by
+  have h := slotProj_pauli_conj_cssRho_eq V w A 0 0 0 0 σ (A.one ⬝ᵥ σ) fun u hu _ => by
+    rw [logical_bit_zero A u hu, add_zero, add_zero]
+  rw [Sum.elim_zero_zero, pmat_zero_zero, Matrix.one_mul, conjTranspose_one,
+    Matrix.mul_one, zero_add, add_zero, slotScale_zero, ite_eq_left hσ, Complex.normSq_natCast]
+    at h
+  rw [h]
+  congr 1
+  have hC := natCard_code_ne_zero A.classZeroCode
+  push_cast
+  field_simp
+
+omit [DecidableEq R] in
+open scoped Classical in
+/-- **The slot measurement of the CSS state, no error, other outcomes**: if `σ` is not
+orthogonal to the codewords of class `0`, the outcome `σ` has probability `0`. -/
+theorem slotProj_cssRho_eq_zero (V : LinearCode F2 R) (w : R → F2) (A : SlotCode S)
+    {σ : S → F2} (hσ : σ ∉ A.classZeroCode.dual) :
+    A.slotProj σ (cssRho (slotChoiCode V w A)) = 0 := by
+  classical
+  have h := slotProj_pauli_conj_cssRho_eq V w A 0 0 0 0 σ 0 fun u hu hdual => by
+    rw [logical_bit_zero A u hu, add_zero, add_zero] at hdual
+    exact absurd hdual hσ
+  rw [Sum.elim_zero_zero, pmat_zero_zero, Matrix.one_mul, conjTranspose_one,
+    Matrix.mul_one, add_zero, slotScale_zero, ite_eq_right hσ, map_zero, zero_div,
+    Complex.ofReal_zero, zero_smul] at h
+  exact h
+
+/-- **The slot measurement of the CSS state with a Pauli error** (this library's preparation of
+the ancilla `(1 ⊗ T)|Φ⟩` of Gottesman `arXiv:1310.2984v3`, Section 6, lines 441–449, by a
+one-qubit measurement from a finite universal set, l.95). Let the CSS state of
+`slotChoiCode V w A` carry the Pauli error `X^e Z^f`, `e = eR ⊕ eS`, `f = fR ⊕ fS`, such that the
+slots `i` with `eS i ≠ 0` or `fS i ≠ 0` contain no bad set of `A`. Then at every outcome `σ` the
+state left on `R` is a nonnegative multiple of the encoded magic state `cosetRho V w magicRho`
+conjugated by the Pauli operator `X^{eR} Z^{fR + (dec σ) w}`. -/
+theorem slotProj_pauli_conj_cssRho (V : LinearCode F2 R) (w : R → F2) (A : SlotCode S)
+    (eR fR : R → F2) (eS fS σ : S → F2)
+    (h : A.mal.Avoiding (univ.filter fun i => eS i ≠ 0 ∨ fS i ≠ 0)) :
+    ∃ c : ℝ, 0 ≤ c ∧
+      A.slotProj σ (pmat (Sum.elim eR eS) (Sum.elim fR fS) * cssRho (slotChoiCode V w A) *
+          (pmat (Sum.elim eR eS) (Sum.elim fR fS))ᴴ) =
+        (c : ℂ) • (pmat eR (fR + A.dec σ • w) * cosetRho V w magicRho *
+          (pmat eR (fR + A.dec σ • w))ᴴ) := by
+  refine ⟨_, div_nonneg (Complex.normSq_nonneg _) (by positivity),
+    slotProj_pauli_conj_cssRho_eq V w A eR fR eS fS σ (A.dec σ) fun u hu hdual => ?_⟩
+  have hsupp : ∀ i, u i ≠ 0 → eS i ≠ 0 := by
+    intro i hui hei
+    apply hu
+    refine prod_eq_zero (mem_univ i) ?_
+    rw [hei, slotTwistCoef_zero, ite_eq_right hui]
+  have hdec := A.dec_add (σ + fS + u)
+    (fun c hc hc0 => LinearCode.mem_dual.1 hdual c ⟨hc, hc0⟩) (fS + u) (h.mono fun i hi => ?_)
+  · have hσ' : σ + fS + u + (fS + u) = σ := by rw [add_assoc σ fS u, add_assoc, F2.vec_add_self,
+      add_zero]
+    rw [hσ'] at hdec
+    exact hdec.symm
+  · rw [mem_filter] at hi ⊢
+    refine ⟨mem_univ _, ?_⟩
+    by_cases hf : fS i = 0
+    · left
+      exact hsupp i (by simpa [hf] using hi.2)
+    · exact Or.inr hf
+
+open scoped Classical in
+/-- **Each decoded class of slot outcomes has weight `1/2`** (this library's preparation of the
+ancilla `(1 ⊗ T)|Φ⟩` of Gottesman `arXiv:1310.2984v3`, Section 6, lines 441–449, by a one-qubit
+measurement from a finite universal set, l.95). Let `ℓ ∈ V` with `w · ℓ = 1`, and let the CSS
+state of `slotChoiCode V w A` carry the Pauli error `X^e Z^f`, `e = eR ⊕ eS`, `f = fR ⊕ fS`, such
+that the slots `i` with `eS i ≠ 0` or `fS i ≠ 0` contain no bad set of `A`. The states left on `R`
+at the outcomes `σ` with `dec σ = j` sum to `1/2` times the encoded magic state
+`cosetRho V w magicRho` conjugated by `X^{eR} Z^{fR + j w}`. -/
+theorem sum_slotProj_pauli_conj_cssRho (V : LinearCode F2 R) (w : R → F2) (A : SlotCode S)
+    {ℓ : R → F2} (hℓ : ℓ ∈ V) (hwℓ : w ⬝ᵥ ℓ = 1) (eR fR : R → F2) (eS fS : S → F2)
+    (h : A.mal.Avoiding (univ.filter fun i => eS i ≠ 0 ∨ fS i ≠ 0)) (j : F2) :
+    ∑ σ with A.dec σ = j,
+        A.slotProj σ (pmat (Sum.elim eR eS) (Sum.elim fR fS) * cssRho (slotChoiCode V w A) *
+          (pmat (Sum.elim eR eS) (Sum.elim fR fS))ᴴ) =
+      (2⁻¹ : ℂ) • (pmat eR (fR + j • w) * cosetRho V w magicRho * (pmat eR (fR + j • w))ᴴ) := by
+  obtain ⟨ρ, hρ⟩ : ∃ ρ, ρ = pmat (Sum.elim eR eS) (Sum.elim fR fS) * cssRho (slotChoiCode V w A) *
+      (pmat (Sum.elim eR eS) (Sum.elim fR fS))ᴴ := ⟨_, rfl⟩
+  obtain ⟨T, hT⟩ : ∃ T : F2 → Matrix (R → F2) (R → F2) ℂ, T = fun j =>
+      pmat eR (fR + j • w) * cosetRho V w magicRho * (pmat eR (fR + j • w))ᴴ := ⟨_, rfl⟩
+  have hT' : ∀ j, pmat eR (fR + j • w) * cosetRho V w magicRho * (pmat eR (fR + j • w))ᴴ = T j :=
+    fun j => by rw [hT]
+  rw [← hρ, hT']
+  choose c _ hc using fun σ => slotProj_pauli_conj_cssRho V w A eR fR eS fS σ h
+  obtain ⟨s, hs⟩ : ∃ s : F2 → ℂ, s = fun j => ∑ σ with A.dec σ = j, (c σ : ℂ) := ⟨_, rfl⟩
+  have hcls : ∀ j, ∑ σ with A.dec σ = j, A.slotProj σ ρ = s j • T j := by
+    intro j
+    rw [hs, sum_smul]
+    refine sum_congr rfl fun σ hσ => ?_
+    rw [hρ, hc σ, (mem_filter.1 hσ).2, hT']
+  have htot : ∑ σ, A.slotProj σ ρ = s 0 • T 0 + s 1 • T 1 := by
+    rw [← sum_fiberwise univ A.dec, sum_F2_eq, hcls, hcls]
+  have hV := natCard_code_ne_zero V
+  have hC := natCard_code_ne_zero A.classZeroCode
+  have hK := natCard_slotChoiCode V w A
+  have hρe : ∀ x y, ρ x y = (Nat.card (slotChoiCode V w A) : ℂ)⁻¹ *
+      ((if x + Sum.elim eR eS ∈ slotChoiCode V w A then
+          sg (Sum.elim fR fS ⬝ᵥ (x + Sum.elim eR eS)) else 0) *
+        star (if y + Sum.elim eR eS ∈ slotChoiCode V w A then
+          sg (Sum.elim fR fS ⬝ᵥ (y + Sum.elim eR eS)) else 0)) :=
+    fun x y => by rw [hρ, pmat_conj_cssRho_apply]
+  have hℓ' : eR + ℓ + eR = ℓ := by rw [add_right_comm, F2.vec_add_self, zero_add]
+  -- the diagonal entry at `eR`
+  have e1 : (∑ σ, A.slotProj σ ρ) eR eR = (Nat.card V : ℂ)⁻¹ := by
+    rw [sum_slotProj_apply, ← Equiv.sum_comp (Equiv.addRight eS)]
+    have hterm : ∀ c : S → F2, ρ (Sum.elim eR ((Equiv.addRight eS) c))
+        (Sum.elim eR ((Equiv.addRight eS) c)) = (Nat.card (slotChoiCode V w A) : ℂ)⁻¹ *
+          (if c ∈ A.code ∧ A.cls ⬝ᵥ c = 0 then sg (0 ⬝ᵥ c) else 0) := by
+      intro c
+      have hc' : c + eS + eS = c := by rw [add_assoc, F2.vec_add_self, add_zero]
+      rw [hρe]
+      simp only [Equiv.coe_addRight, elim_add_elim_F2, hc', F2.vec_add_self]
+      by_cases hc : c ∈ A.code ∧ A.cls ⬝ᵥ c = 0
+      · rw [ite_eq_left (mem_slotChoiCode.2 ⟨zero_mem V, hc.1,
+          (dotProduct_zero w).trans hc.2.symm⟩),
+          ite_eq_left hc, star_sg, sg_mul_self, zero_dotProduct, sg_zero]
+      · rw [ite_eq_right fun h => hc ⟨(mem_slotChoiCode.1 h).2.1,
+          (mem_slotChoiCode.1 h).2.2.symm.trans (dotProduct_zero w)⟩, ite_eq_right hc,
+          zero_mul, mul_zero]
+    rw [Finset.sum_congr rfl fun c _ => hterm c, ← mul_sum, sum_class_sg, ite_eq_left (zero_mem _),
+      zero_mul, sg_zero, mul_one, hK]
+    field_simp
+  -- the entry at `(eR, eR + ℓ)`
+  have e2 : (∑ σ, A.slotProj σ ρ) eR (eR + ℓ) = 0 := by
+    rw [sum_slotProj_apply]
+    refine sum_eq_zero fun c _ => ?_
+    rw [hρe]
+    by_cases h1 : Sum.elim eR c + Sum.elim eR eS ∈ slotChoiCode V w A
+    · have h2 : Sum.elim (eR + ℓ) c + Sum.elim eR eS ∉ slotChoiCode V w A := by
+        intro h2
+        rw [elim_add_elim_F2] at h1 h2
+        have a := (mem_slotChoiCode.1 h1).2.2
+        have b := (mem_slotChoiCode.1 h2).2.2
+        simp only [Sum.elim_inl, Sum.elim_inr] at a b
+        rw [F2.vec_add_self, dotProduct_zero] at a
+        rw [hℓ', hwℓ, ← a] at b
+        exact absurd b (by decide)
+      rw [ite_eq_right h2, star_zero, mul_zero, mul_zero]
+    · rw [ite_eq_right h1, zero_mul, mul_zero]
+  -- the entries of the two encoded states
+  have hT1 : ∀ j, T j eR eR = (Nat.card V : ℂ)⁻¹ := by
+    intro j
+    rw [hT]
+    simp only
+    rw [pmat_conj_cosetRho_apply, F2.vec_add_self, ite_eq_left (zero_mem _), dotProduct_zero,
+      dotProduct_zero, sg_zero, ZMod.val_zero, pow_zero, one_mul, star_one, mul_one, mul_one]
+  have hT2 : ∀ j, T j eR (eR + ℓ) =
+      (Nat.card V : ℂ)⁻¹ * star (sg (fR ⬝ᵥ ℓ + j) * zeta8) := by
+    intro j
+    rw [hT]
+    simp only
+    rw [pmat_conj_cosetRho_apply, F2.vec_add_self, hℓ', ite_eq_left (zero_mem _),
+      ite_eq_left hℓ, dotProduct_zero, dotProduct_zero, sg_zero, ZMod.val_zero, pow_zero,
+      one_mul, one_mul, add_dotProduct, smul_dotProduct, hwℓ, smul_eq_mul, mul_one,
+      show (1 : F2).val = 1 from rfl, pow_one]
+  have E1 := congrArg (fun M => M eR eR) htot
+  have E2 := congrArg (fun M => M eR (eR + ℓ)) htot
+  simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, e1, e2, hT1, hT2] at E1 E2
+  have hζ : zeta8 ≠ 0 := Complex.exp_ne_zero _
+  have hsum : s 0 + s 1 = 1 := by
+    field_simp at E1
+    linear_combination -E1
+  have hne : (Nat.card V : ℂ)⁻¹ * star (sg (fR ⬝ᵥ ℓ) * zeta8) ≠ 0 :=
+    mul_ne_zero (inv_ne_zero hV) (star_ne_zero.2 (mul_ne_zero (sg_ne_zero _) hζ))
+  have hdiff : s 0 = s 1 := by
+    rw [add_zero, sg_add, sg_one, star_mul', star_mul', star_mul', star_neg, star_one] at E2
+    have : (s 0 - s 1) * ((Nat.card V : ℂ)⁻¹ * star (sg (fR ⬝ᵥ ℓ) * zeta8)) = 0 := by
+      rw [star_mul']
+      linear_combination -E2
+    exact sub_eq_zero.1 ((mul_eq_zero.1 this).resolve_right hne)
+  rw [hcls j]
+  congr 1
+  rcases F2.eq_zero_or_eq_one j with rfl | rfl
+  · linear_combination (2⁻¹ : ℂ) * hsum + (2⁻¹ : ℂ) * hdiff
+  · linear_combination (2⁻¹ : ℂ) * hsum - (2⁻¹ : ℂ) * hdiff
+
 end SlotCode
+
+/-! ### The one-slot code and the encoded `T` pair -/
+
+/-- **The one-slot code gives the Choi code**: for `SlotCode.unit` the CSS code of the pair and
+the slots is `choiCode V w`, and the slot measurement is the measurement of `T† X T` on the extra
+qubit of the Choi state. -/
+theorem slotChoiCode_unit {R : Type} [Fintype R] (V : LinearCode F2 R) (w : R → F2) :
+    slotChoiCode V w SlotCode.unit = choiCode V w := by
+  ext v
+  rw [mem_slotChoiCode, mem_choiCode]
+  have h1 : ((1 : Unit → F2) ⬝ᵥ fun s => v (Sum.inr s)) = v (Sum.inr ()) := by
+    simp [dotProduct]
+  simp only [SlotCode.unit, Submodule.mem_top, true_and, h1]
+  exact ⟨fun h => ⟨h.1, h.2.symm⟩, fun h => ⟨h.1, h.2.symm⟩⟩
+
+section Pair
+
+variable {Q S : Type} [Fintype Q] [DecidableEq Q] [Fintype S] [DecidableEq S] (C : CSSCode Q)
+  (q : cssLogPiv C) (A : SlotCode S)
+
+open scoped Classical in
+/-- **The slot measurement for the encoded `T` pair, no error** (this library's preparation of
+the ancilla `(1 ⊗ T_q)|Φ⟩` of Gottesman `arXiv:1310.2984v3`, Section 6, lines 441–449, by a
+one-qubit measurement from a finite universal set, l.95): for the encoded Bell pairs of `C` and
+the logical `Z` of the second block at `q`, an outcome `σ` orthogonal to the codewords `C₀` of
+class `0` leaves `|C₀| / 2^{|S|}` times the encoded `T` pair conjugated by `Z^{(one · σ) Z̄}`. -/
+theorem slotProj_cssRho_magicPair {σ : S → F2} (hσ : σ ∈ A.classZeroCode.dual) :
+    A.slotProj σ (cssRho (slotChoiCode (bellXCode C) (pairLogZ C q) A)) =
+      ((Nat.card A.classZeroCode : ℂ) / 2 ^ Fintype.card S) •
+        (pmat 0 ((A.one ⬝ᵥ σ) • pairLogZ C q) * cssPairInRho C (teleState (Clifford.tGate q)) *
+          (pmat 0 ((A.one ⬝ᵥ σ) • pairLogZ C q))ᴴ) := by
+  rw [cssPairInRho_teleState_tGate]
+  exact SlotCode.slotProj_cssRho _ _ A hσ
+
+/-- **The slot measurement for the encoded `T` pair with a Pauli error** (this library's
+preparation of the ancilla `(1 ⊗ T_q)|Φ⟩` of Gottesman `arXiv:1310.2984v3`, Section 6,
+lines 441–449): if the slots `i` with `eS i ≠ 0` or `fS i ≠ 0` contain no bad set of `A`, every
+outcome `σ` leaves a nonnegative multiple of the encoded `T` pair conjugated by
+`X^{eR} Z^{fR + (dec σ) Z̄}`. -/
+theorem slotProj_pauli_conj_cssRho_magicPair (eR fR : Q ⊕ Q → F2) (eS fS σ : S → F2)
+    (h : A.mal.Avoiding (univ.filter fun i => eS i ≠ 0 ∨ fS i ≠ 0)) :
+    ∃ c : ℝ, 0 ≤ c ∧
+      A.slotProj σ (pmat (Sum.elim eR eS) (Sum.elim fR fS) *
+          cssRho (slotChoiCode (bellXCode C) (pairLogZ C q) A) *
+          (pmat (Sum.elim eR eS) (Sum.elim fR fS))ᴴ) =
+        (c : ℂ) • (pmat eR (fR + A.dec σ • pairLogZ C q) *
+          cssPairInRho C (teleState (Clifford.tGate q)) *
+          (pmat eR (fR + A.dec σ • pairLogZ C q))ᴴ) := by
+  rw [cssPairInRho_teleState_tGate]
+  exact SlotCode.slotProj_pauli_conj_cssRho _ _ A eR fR eS fS σ h
+
+/-- **Each decoded class of slot outcomes for the encoded `T` pair has weight `1/2`** (this
+library's preparation of the ancilla `(1 ⊗ T_q)|Φ⟩` of Gottesman `arXiv:1310.2984v3`, Section 6,
+lines 441–449): if the slots `i` with `eS i ≠ 0` or `fS i ≠ 0` contain no bad set of `A`, the
+outcomes with `dec σ = j` leave in total `1/2` times the encoded `T` pair conjugated by
+`X^{eR} Z^{fR + j Z̄}`. -/
+theorem sum_slotProj_pauli_conj_cssRho_magicPair (eR fR : Q ⊕ Q → F2) (eS fS : S → F2)
+    (h : A.mal.Avoiding (univ.filter fun i => eS i ≠ 0 ∨ fS i ≠ 0)) (j : F2) :
+    ∑ σ with A.dec σ = j,
+        A.slotProj σ (pmat (Sum.elim eR eS) (Sum.elim fR fS) *
+          cssRho (slotChoiCode (bellXCode C) (pairLogZ C q) A) *
+          (pmat (Sum.elim eR eS) (Sum.elim fR fS))ᴴ) =
+      (2⁻¹ : ℂ) • (pmat eR (fR + j • pairLogZ C q) * cssPairInRho C (teleState (Clifford.tGate q)) *
+        (pmat eR (fR + j • pairLogZ C q))ᴴ) := by
+  rw [cssPairInRho_teleState_tGate]
+  exact SlotCode.sum_slotProj_pauli_conj_cssRho _ _ A (pairLogX_mem C q)
+    (pairLogZ_dotProduct_pairLogX C q) eR fR eS fS h j
+
+end Pair
 
 end FTQCLean.Tower
