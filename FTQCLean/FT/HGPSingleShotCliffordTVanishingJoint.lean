@@ -34,7 +34,12 @@ the engine faults that read earlier outcomes.
 
 **Scope restriction:** the restrictions of
 `FTQCLean/FT/HGPSingleShotCliffordTVanishing.lean` apply, except that the adversary is the
-non-adaptive one of the source (`docs/paper-gaps/gottesman_unencoding.tex`).
+non-adaptive one of the source (`docs/paper-gaps/gottesman_unencoding.tex`). The law
+`SingleShotBlocks.Phys.Spec.towerLawJoint` is by definition `Spec.towerLawM` at the marginal of
+`ν` and the kernel `Spec.constKernel`, so under the guarantees `MenuGuarantee` of the conclusion
+it is, on the clock of the protocol, a Born rule of time-ordered products of time-step operators
+(`SingleShotCSSFamily.ctTeleProtocol_towerLawM_eq_bornInterleaved`, in
+`FTQCLean/FT/HGPSingleShotCliffordTInterleaved.lean`).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Theorem 1, §2 and §§6–7.

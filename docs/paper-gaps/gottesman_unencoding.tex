@@ -1021,7 +1021,9 @@ the wait-complete schedules of the towers for their output qubits, the other qub
 being discarded at their last location.
 
 This reduces the restriction without removing it. There is no single circuit of the whole
-protocol, towers and engine together, with one schedule, and time does not enter the law; the clock orders the engine and the schedules order the towers. A layered circuit, of
+protocol, towers and engine together, with one schedule; the clock orders the engine and the
+schedules order the towers, and on the clock of the protocol the law is a Born rule of
+time-ordered products of time-step operators, as follows. A layered circuit, of
 a tower or of the engine, is a list of locations sorted by time step and read one location after
 the other; the locations of one time step act on disjoint qubits. The operator of a time step is
 the commuting product of the operators of its locations, defined without an order: for a tower
@@ -1055,8 +1057,11 @@ with its final error at $t_0$; that of a slot tower is the operator of the locat
 Steane head, with the slot measurement times the final error of the head at the time step
 $t_0-1$ of the slot measurements of its schedule
 (\leanid{SingleShotCSS.CSSProtocol.op_menuBranches_eq_prod}), and the law of the composite is
-the Born rule of these products
-(\leanid{SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_bornInterleaved}). The law itself is the Born rule, from
+the Born rule of these products, \leanid{SingleShotCSS.CSSProtocol.bornInterleavedLaw}
+(\leanid{SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_bornInterleaved}); for the law of the end
+theorem, at the horizon \leanid{SingleShotCSS.CSSProtocol.menuHorizon}, under the guarantees of
+the menu that its conclusion asserts
+(\leanid{SingleShotCSSFamily.ctTeleProtocol_towerLawM_eq_bornInterleaved}). The law itself is the Born rule, from
 $|0\cdots0\rangle$ on the qubits of the clock (the block register, the syndrome ancillas and
 the qubits of all the towers), of joint branch operators: the engine, folded onto the clock with
 the pair names on the output qubits of the towers of a branch and every other name on the qubit
@@ -1984,15 +1989,19 @@ be a schedule of its program, the engine sorted by clock time having the record 
 the sequential engine, and the operator of a time step is the commuting product of its locations,
 the faulted outputs of the Steane towers and the Born law of the engine being products of these
 over the time steps (paragraph on schedules as data), and in the joint branch operators the
-engine factor and, for Steane towers, the tower factor are products over time steps, but the two
-products are not interleaved, no statement combines the
-schedules of the
-towers and the clock of the engine into one layered circuit of the whole protocol with its output
-law, the interleaving of the towers with the engine remains data, the initial preparations of the
-data qubits stand uncounted at the time step $0$, and the slot measurements are projectors on the
-slot qubits only in the Born form of the law on one register, which has one family of joint
-branch operators per branch of the engine and is a mixture over the fault data, not time steps of
-a circuit; the
+engine factor and, for Steane towers, the tower factor are products over time steps, and on the
+clock of the protocol, under the guarantees of the menu that the end theorems assert, the two
+products are interleaved, so that the law of the end theorems is a Born rule of time-ordered
+products of time-step operators, the slot measurement an operator at the time step of the slot
+measurements of its tower
+(\leanid{SingleShotCSSFamily.ctTeleProtocol_towerLawM_eq_bornInterleaved}); no statement combines
+the schedules of the towers and the clock of the engine into one layered circuit of the whole
+protocol with its output law, the Born rule has one family of operators per branch of the engine,
+summed with the fixed-point filter of the selection, and is a mixture over the fault data, with
+the frame shift a classical function of the record, the towers and the engine are two circuit
+types glued as matrices, the faults of a tower enter through the flips of its record and its
+final error rather than as operators of its time steps, the towers not used by a branch run, and
+the initial preparations of the data qubits stand uncounted at the time step $0$; the
 qubits other than the outputs discarded at their last location; the output qubits of a tower
 used in place, under a premise on the locations of the tower which the end theorems assert,
 with the space bound in place as a conjunct of the end theorems, without a joint layout of

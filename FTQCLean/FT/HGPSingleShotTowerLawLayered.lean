@@ -25,10 +25,13 @@ nondecreasing time step of their schedules and the engine read in nondecreasing 
 clock (`Spec.towerLawML_withOrder`, `Spec.towerLawML_layered_towerOut`).
 
 What is not covered: there is no single circuit of the whole protocol, towers and engine
-together; the composite is a formula, and time does not enter it (the clock orders the engine
-program, the schedules order the towers). A time step is not one simultaneous operation: a
-layered circuit is still read one location at a time, its locations of one time step acting on
-disjoint qubits (for the engine when `0 < P₀`, `Spec.disjoint_of_mem_layeredJ`).
+together; the composite is defined as a formula without time steps (the clock orders the engine
+program, the schedules order the towers), and is a Born rule of time-ordered products of
+time-step operators only on the clock of a menu with slot towers, under its guarantees
+(`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_bornInterleaved`, in
+`FTQCLean/FT/HGPSingleShotTowerLawInterleave.lean`). A time step is not one simultaneous
+operation: a layered circuit is still read one location at a time, its locations of one time step
+acting on disjoint qubits (for the engine when `0 < P₀`, `Spec.disjoint_of_mem_layeredJ`).
 
 ## Main definitions
 

@@ -27,7 +27,11 @@ against `1 / ε`, as in the source, where `D / g(n_i) ≤ ε / (3 f(k))` is met 
 * `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure_explicit`: the end
   theorem with the slot towers at the scale `V = W`, above the explicit threshold.
 
-The scope restriction of `FTQCLean/FT/HGPSingleShotCliffordTVanishing.lean` applies.
+The scope restriction of `FTQCLean/FT/HGPSingleShotCliffordTVanishing.lean` applies. Under the
+guarantees `MenuGuarantee` of the conclusion, the law in the statement is, on the clock of the
+protocol, a Born rule of time-ordered products of time-step operators
+(`SingleShotCSSFamily.ctTeleProtocol_towerLawM_eq_bornInterleaved`, in
+`FTQCLean/FT/HGPSingleShotCliffordTInterleaved.lean`).
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Theorem 1 and §7.

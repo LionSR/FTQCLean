@@ -43,10 +43,12 @@ What remains:
   the clock as well is the law of the layered protocol
   (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_layeredProtocol`,
   `FTQCLean/FT/HGPSingleShotCliffordTLayeredEngine.lean`); there is no single layered circuit of
-  the whole protocol, towers and engine together, and time does not enter the law (in the Born
-  form of the law the engine is placed on the output qubits of the towers,
-  `SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`, and no order of time steps enters
-  it);
+  the whole protocol, towers and engine together; in the Born form of the law the engine is
+  placed on the output qubits of the towers
+  (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`), and under the guarantees of the
+  menu every joint branch operator is one product, in time order, over the time steps of the
+  clock (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_bornInterleaved`, in
+  `FTQCLean/FT/HGPSingleShotTowerLawInterleave.lean`);
 * the faults are fixed Pauli faults on the qubits of their own locations; the identities of the
   output states are false for arbitrary faults.
 

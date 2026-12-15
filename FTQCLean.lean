@@ -971,6 +971,7 @@ import FTQCLean.FT.HGPSingleShotCliffordTCompile
 import FTQCLean.FT.HGPSingleShotCliffordTComposite
 import FTQCLean.FT.HGPSingleShotCliffordTCompositeCard
 import FTQCLean.FT.HGPSingleShotCliffordTInPlace
+import FTQCLean.FT.HGPSingleShotCliffordTInterleaved
 import FTQCLean.FT.HGPSingleShotCliffordTJointBorn
 import FTQCLean.FT.HGPSingleShotCliffordTLayered
 import FTQCLean.FT.HGPSingleShotCliffordTLayeredEngine

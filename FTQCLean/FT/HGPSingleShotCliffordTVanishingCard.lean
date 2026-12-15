@@ -83,11 +83,18 @@ equals the law of the towers read in nondecreasing time step of their schedules
 (`SingleShotBlocks.Phys.Spec.towerLawM_withOrder`,
 `SingleShotBlocks.Phys.Spec.towerLawM_congr_outs`,
 `SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_layered`, `FTQCLean.Tower.slotOutRaw_withOrder`);
-a layered circuit is still read one location at a time (no semantics of parallel layers), the
-slot measurement is a projector on the slot qubits only in the Born form of the law on the
-qubits of the clock (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`), not a time
-step, the time steps of the engine and the interleaving of the towers with the engine remain
-data, and the faults are fixed Pauli faults on the qubits of their own locations. The constants
+a layered circuit is still read one location at a time (no semantics of parallel layers). The
+law is the Born rule of joint branch operators on the qubits of the clock, the slot measurement a
+projector on the slot qubits (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`), and,
+under the guarantees `MenuGuarantee` of the conclusion, it is, on the clock of the protocol, a
+Born rule of time-ordered products of time-step operators
+(`SingleShotCSSFamily.ctTeleProtocol_towerLawM_eq_bornInterleaved`, in
+`FTQCLean/FT/HGPSingleShotCliffordTInterleaved.lean`, at the protocol `ctTeleProtocol` of every
+statement here); there is one family of operators per branch, summed with the fixed-point filter
+of the selection, the law is a mixture over the fault data of the adversary, the towers and the
+engine are two circuit types glued as matrices, and the faults of a tower enter through the flips
+of its record and its final error, fixed Pauli faults on the qubits of their own locations. The
+constants
 `C`, `C'` of the time and location bounds do not depend on `ε`, and the bounds hold with them
 for every `k ≥ k₀(ε)`; this is not the form `polylog(k / ε)` of the last paragraph of Theorem 1
 (lines 150–153): the threshold `k₀(ε)` is not explicit, and the level of the towers is not

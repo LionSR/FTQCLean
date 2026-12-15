@@ -29,7 +29,9 @@ tower is read in nondecreasing time step of `menuLayout`
 (`SingleShotCSS.CSSProtocol.pairwise_menuLayout_time_layered`).
 
 What is not covered: there is no single circuit of the whole protocol, towers and engine
-together; the composite is a formula, and time does not enter it. A layered circuit is read one
+together; the composite is defined as a formula without time steps, and is a Born rule of
+time-ordered products of time-step operators on the clock of the menu, under its guarantees
+(`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_bornInterleaved`). A layered circuit is read one
 location at a time, its locations of one time step acting on disjoint qubits (for the engine when
 `0 < P₀`, `SingleShotBlocks.Phys.Spec.disjoint_of_mem_layeredJ`); the operator of a time step,
 the commuting product of its locations defined without an order, and the ingredients of the law

@@ -37,11 +37,13 @@ with both the towers and the engine layered is `Spec.towerLawML`, equal to `Spec
 `FTQCLean/FT/HGPSingleShotTowerLawLayered.lean`).
 
 What is not covered: there is no single layered circuit of the whole protocol, towers and engine
-together, and time does not enter the law; a layered circuit is a list sorted by time step, still
-read one location at a time, the locations of one time step acting on disjoint qubits (the
-library has no semantics of explicit parallel layers); the faults are fixed Pauli faults on the
-qubits of their own locations, and the identities of the output states are false for arbitrary
-faults.
+together, and the law is defined without time steps (on the clock of a menu with slot towers,
+under its guarantees, it is a Born rule of time-ordered products of time-step operators,
+`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_bornInterleaved`); a layered circuit is a list
+sorted by time step, still read one location at a time, the locations of one time step acting on
+disjoint qubits (the library has no semantics of explicit parallel layers); the faults are fixed
+Pauli faults on the qubits of their own locations, and the identities of the output states are
+false for arbitrary faults.
 
 ## Main statements
 

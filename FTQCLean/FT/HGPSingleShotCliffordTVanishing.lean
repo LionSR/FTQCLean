@@ -134,11 +134,9 @@ timeline with the engine used in place on every branch.
   another cell, and an idle cell on whose qubit nothing acts at its time step
   (`SingleShotBlocks.Phys.Spec.cell_trichotomy`,
   `SingleShotBlocks.Phys.Spec.existsUnique_progJ_of_partnerCell`,
-  `SingleShotBlocks.Phys.Spec.not_mem_supp_of_idleCell`). What remains: there is no single
-  circuit of the whole protocol, towers and engine together, and the law is not one product over
-  the time steps of the clock; the operator of a time step is the commuting product of its
-  locations, defined without an order, and the faulted outputs of the Steane towers and the Born
-  law of the engine are products of these over the time steps
+  `SingleShotBlocks.Phys.Spec.not_mem_supp_of_idleCell`). The operator of a time step is the
+  commuting product of its locations, defined without an order, and the faulted outputs of the
+  Steane towers and the Born law of the engine are products of these over the time steps
   (`FTQCLean.Tower.Frag.Sched.layerOp`, `SingleShotCSS.CSSProtocol.towerOut_menuPT_eq_layerOp`,
   `SingleShotBlocks.Phys.Spec.layerRun`,
   `SingleShotCSS.CSSProtocol.recDistI_physSpec_eq_layers`). In the joint branch operators below,
@@ -161,23 +159,29 @@ timeline with the engine used in place on every branch.
   slot tower (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_bornInterleaved`,
   `SingleShotCSS.CSSProtocol.jointOp_menuBranches_eq_prod`); the engine commutes with the later
   time steps of the towers because it acts on the qubits of a tower only after the last time
-  step of that tower (`SingleShotCSS.CSSProtocol.menu_time_pairName`). The law itself is the
-  Born rule, from `|0…0⟩` on the qubits of the clock (the block register, the syndrome ancillas
-  and the qubits of all the towers, the register of
-  `SingleShotCSS.CSSProtocol.inPlaceTimeline_serves`), of joint branch operators: the engine
-  folded onto the clock, the pair qubits on the output qubits of the towers of the branch, after
-  one branch operator per tower, the measurement of the slots a projector on the slot qubits of
-  its tower (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`,
+  step of that tower (`SingleShotCSS.CSSProtocol.menu_time_pairName`). The law is the Born rule,
+  from `|0…0⟩` on the qubits of the clock (the block register, the syndrome ancillas and the
+  qubits of all the towers, the register of `SingleShotCSS.CSSProtocol.inPlaceTimeline_serves`),
+  of joint branch operators: the engine folded onto the clock, the pair qubits on the output
+  qubits of the towers of the branch, after one branch operator per tower, the measurement of the
+  slots a projector on the slot qubits of its tower
+  (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`,
   `FTQCLean.Tower.realizes_slotRawBranches`, `SingleShotBlocks.Phys.Spec.supp_mapOp_placeQ`).
-  What remains of the composite: there is one family of operators per branch of the engine, the
-  output qubits on which the engine acts depending on the branch, summed with the
-  fixed-point filter of the selection, and no single adaptive circuit; the law is a mixture over
-  the fault data of the adversary, with the frame shift a classical function of the joint record
-  (line 125); the towers and the engine are two circuit types glued as matrices; the faults of a
-  tower enter through the flips of its record and its final error, fixed Pauli faults on the
-  qubits of their own locations; the towers not chosen on a branch still run; and the reordering
-  identity of the raw slot output (`FTQCLean.Tower.slotOutRaw_withOrder`) concerns the head
-  only;
+  So the law of the end theorem is, on the clock of the protocol, a Born rule of time-ordered
+  products of time-step operators: under the guarantees `MenuGuarantee` that the statement
+  asserts, it equals `SingleShotCSS.CSSProtocol.bornInterleavedLaw` at the horizon
+  `SingleShotCSS.CSSProtocol.menuHorizon`
+  (`SingleShotCSSFamily.ctTeleProtocol_towerLawM_eq_bornInterleaved`, a companion of the
+  statement in `FTQCLean/FT/HGPSingleShotCliffordTInterleaved.lean`). What remains of the
+  composite: there is one family of operators per branch of the engine, the output qubits on
+  which the engine acts depending on the branch, summed with the fixed-point filter of the
+  selection, and no single adaptive circuit; the law is a mixture over the fault data of the
+  adversary, with the frame shift a classical function of the joint record (line 125); the towers
+  and the engine are two circuit types glued as matrices; the faults of a tower enter through the
+  flips of its record and its final error, fixed Pauli faults on the qubits of their own
+  locations, and not as operators of its time steps; the towers not chosen on a branch still run;
+  the initial preparations of the register are at the time step `0`; and the reordering identity
+  of the raw slot output (`FTQCLean.Tower.slotOutRaw_withOrder`) concerns the head only;
 * faults are Pauli faults;
 * the adversary's law of the faults of the towers does not read the records of the towers; the
   kernel formulation generalises the source's model of one law of faults on all locations
@@ -226,7 +230,7 @@ each paid for in the bounds proved.
 The proof counts the failure of a tower twice (the factor `2` in the bound `ε / 2 + 2 |Ct| φ p`);
 this is a matter of constants in the proof and is not visible in the statement.
 
-Documented in `docs/paper-gaps/gottesman_unencoding.tex`.
+This is not Theorem 1 of the source. Documented in `docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Theorem 1 and §§6–7.
@@ -268,7 +272,10 @@ step of the timeline with the engine used in place, at most `η / R · W` qubits
 horizon is at most `(Ni + Nt + 1) C (⌊log₂ V⌋ + 1) ^ 38` time steps and there are at
 most `(Ni + Nt + 1) C' W (⌊log₂ V⌋ + 1) ^ 38` counted locations, for `Ni = Np` initial pairs and
 `Nt` gate slots, and at every rate `p ≤ pT` the law of the logical outcomes is within `ε` of the
-output law `ctLaw` of `Ct`.
+output law `ctLaw` of `Ct`. Under the guarantees `MenuGuarantee` of the conclusion, the law in
+the statement is, on the clock of the protocol, the Born rule of time-ordered products of
+time-step operators (`ctTeleProtocol_towerLawM_eq_bornInterleaved`, in
+`FTQCLean/FT/HGPSingleShotCliffordTInterleaved.lean`).
 
 So, for every `ε`, the bounds on space, on time per protocol step and on locations per protocol
 step hold with constants independent of `ε` at every scale `V` of the count `W`, the shape of the

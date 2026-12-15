@@ -46,12 +46,12 @@ whose engine factor and tower factor are two products over time steps
   measurement of the placeholder of the decoded class, which is classical.
 * **The law** (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_bornInterleaved`): on the menu
   of the end theorem, every branch `b` using the towers `menuPick Ni (uB b)`, the law
-  `Spec.towerLawM` is the Born rule of operators that are each one product, in time order, over
-  the time steps `0, …, N - 1` of the clock of the menu, of `engineLayer u * T u`
-  (`SingleShotCSS.CSSProtocol.menuClockStep`,
+  `Spec.towerLawM` is the Born rule `SingleShotCSS.CSSProtocol.bornInterleavedLaw` of operators
+  that are each one product, in time order, over the time steps `0, …, N - 1` of the clock of the
+  menu, of `engineLayer u * T u` (`SingleShotCSS.CSSProtocol.menuClockStep`,
   `SingleShotCSS.CSSProtocol.jointOp_menuBranches_eq_prod`), both factors defined without an
   order of the locations at `u` (`FTQCLean.Tower.layerProd`), for every `N` past the engine and
-  past the last time step of every tower.
+  past the last time step of every tower, such as `SingleShotCSS.CSSProtocol.menuHorizon`.
 
 ## Not covered
 
@@ -62,7 +62,8 @@ whose engine factor and tower factor are two products over time steps
 * The towers and the engine are two circuit types, glued here as matrices; the faults of a tower
   enter through the flip of its record and its final error, not as operators of its time steps;
   the slot measurement is one operator at the time step of the slot measurements of its tower.
-* Every tower runs, the towers not used by a branch included.
+* Every tower runs, the towers not used by a branch included; the initial preparations of the
+  register are at the time step `0`.
 
 This is not Theorem 1 of the source.
 
@@ -78,6 +79,9 @@ time step), l.111 (gates in parallel, no qubit in more than one gate at a time),
   theorem.
 * `SingleShotCSS.CSSProtocol.menuClockStep`: the operator of a time step of the clock of the menu
   of the end theorem.
+* `SingleShotCSS.CSSProtocol.bornInterleavedLaw`: the Born rule of the time-ordered products of
+  the operators `menuClockStep`.
+* `SingleShotCSS.CSSProtocol.menuHorizon`: a horizon past the engine and every tower.
 
 ## Main statements
 
@@ -490,6 +494,101 @@ noncomputable def menuClockStep (u : Fin Nt → Bool) (bas : (Pr.physSpec hinj d
     ManyBody.placeAlong (X := fun _ => F2) (Function.Embedding.inr.trans Function.Embedding.inr)
       (sigmaTensor fun t => Pr.menuStepOp alt tq A n t (towerFault Ψ tc t) (j t) v)
 
+-- The location spaces and the qubits of the clock are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+/-- **The Born rule of the time-ordered products of the clock of the menu of the end theorem**
+(Gottesman `arXiv:1310.2984v3`, l.95 and l.111; Section 2, lines 95–125; Sections 6–7), at the
+horizon `N`, for the controller `ctl`, the final bases `basb`, the selection `sel` of the branches,
+the branch of alternates `uB b` of every branch `b` (the towers `menuPick Ni (uB b)`), the law `w`
+of the fault sets and the adversary's kernel `κN`: the mixture, over the fault data `ω` of the
+adversary weighted by `w` and `κN`, of the sum over the branches `b` and the engine records `r`
+that pass the fixed-point filter of the selection (the branch chosen from `r` shifted by the
+frame of the joint record is `b`, and the controller of `b` reads `o`), over the branches `j` of
+the towers whose records are those of `ω` and the outcomes `m` that give the record `r`, of
+`Re tr (U ρ₀ Uᴴ)` with `ρ₀ = |0…0⟩⟨0…0|` on the qubits of the clock and `U` the product, in time
+order, of the operators `menuClockStep` of the time steps `0, …, N - 1`. -/
+noncomputable def bornInterleavedLaw (N : ℕ) {β Out : Type} [Fintype β] [DecidableEq β]
+    [DecidableEq Out]
+    (ctl : β → ((Pr.physSpec hinj d).Lab → Bool) → Out) (basb : β → Fin B → Bool)
+    (sel : ((Pr.physSpec hinj d).Lab → Bool) → β) (uB : β → Fin Nt → Bool)
+    (w : Finset (JointLoc (towerCircs
+      (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq)))
+      (Pr.physSpec hinj d).Cells) → ℝ)
+    (κN : Finset (JointLoc (towerCircs
+      (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq)))
+      (Pr.physSpec hinj d).Cells) →
+      TowerRec (towerCircs
+        (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))) →
+        (Pr.physSpec hinj d).Strategy × TowerChoice (towerCircs
+          (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))) → ℝ)
+    (o : Out) : ℝ :=
+  ∑ ω : JointSampleOf (towerCircs
+      (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq)))
+      (Pr.physSpec hinj d).Cells (Pr.physSpec hinj d).Strategy,
+    w ω.1.1 * κN ω.1.1 ω.2 ω.1.2 * ∑ b : β, ∑ r : (Pr.physSpec hinj d).labsJ → Bool,
+      if sel (CSSLine.ext r + (Pr.physSpec hinj d).frameRecM
+        (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
+            (basb b) (menuPick Ni (uB b)) ω.2) = b ∧
+          ctl b (CSSLine.ext r + (Pr.physSpec hinj d).frameRecM
+        (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
+            (basb b) (menuPick Ni (uB b)) ω.2) = o then
+        ∑ j : ∀ t, ((Pr.menuBranches alt tq (fun q => slotMagicPT (hgpEngineCode H) q A n)
+              fun q => slotRawBranches (hgpEngineCode H) q A n) t).J,
+          ∑ m : (Pr.physSpec hinj d).labsJ → Bool,
+          if (∀ t, ((Pr.menuBranches alt tq (fun q => slotMagicPT (hgpEngineCode H) q A n)
+              fun q => slotRawBranches (hgpEngineCode H) q A n) t).record
+                (towerFault ω.1.1 ω.1.2.2 t) (j t) = fun l => ω.2 t l) ∧
+              (fun l : (Pr.physSpec hinj d).labsJ =>
+                ((rebase ((Pr.physSpec hinj d).circJ (ctl b)) fun l =>
+                    ((Pr.physSpec hinj d).withFinal (basb b)).basis l.val).fold
+                  ((Pr.physSpec hinj d).placeQ (X := towerCircs
+      (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq)))
+                    fun c o => Spec.towerOutQ
+      (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
+                      (menuPick Ni (uB b)) ⟨c, o⟩)).qrecord
+                  (fun l => (Pr.physSpec hinj d).faultOf
+                  ((Pr.physSpec hinj d).cellFault ω.1.1
+                  (ω.1.2.1.val (CSSLine.ext r + (Pr.physSpec hinj d).frameRecM
+        (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
+                    (basb b) (menuPick Ni (uB b)) ω.2))) 0 l.val) m l) =
+                r then
+            (trace (((List.range N).map (Pr.menuClockStep hinj d alt tq A n (uB b)
+                (fun l => ((Pr.physSpec hinj d).withFinal (basb b)).basis l.val)
+                (fun l => (Pr.physSpec hinj d).faultOf
+                  ((Pr.physSpec hinj d).cellFault ω.1.1
+                  (ω.1.2.1.val (CSSLine.ext r + (Pr.physSpec hinj d).frameRecM
+        (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
+                    (basb b) (menuPick Ni (uB b)) ω.2))) 0 l.val)
+                m ω.1.1 ω.1.2.2 j)).reverse.prod *
+                Frag.ρ₀ *
+              (((List.range N).map (Pr.menuClockStep hinj d alt tq A n (uB b)
+                (fun l => ((Pr.physSpec hinj d).withFinal (basb b)).basis l.val)
+                (fun l => (Pr.physSpec hinj d).faultOf
+                  ((Pr.physSpec hinj d).cellFault ω.1.1
+                  (ω.1.2.1.val (CSSLine.ext r + (Pr.physSpec hinj d).frameRecM
+        (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
+                    (basb b) (menuPick Ni (uB b)) ω.2))) 0 l.val)
+                m ω.1.1 ω.1.2.2 j)).reverse.prod)ᴴ)).re
+          else 0
+      else 0
+
+/-- **A horizon of the clock of the menu**: the depth of the engine started at the round
+`period`, or one past the last time step `menuTowerLast t` of the latest tower, whichever is
+larger. -/
+noncomputable def menuHorizon : ℕ :=
+  max ((Pr.physSpec hinj d).engineDepth Pr.period) (univ.sup fun t => Pr.menuTowerLast t + 1)
+
+/-- The engine ends by the horizon `menuHorizon`. -/
+theorem engineDepth_le_menuHorizon :
+    (Pr.physSpec hinj d).engineDepth Pr.period ≤ Pr.menuHorizon hinj d :=
+  le_max_left _ _
+
+/-- Every tower ends before the horizon `menuHorizon`. -/
+theorem menuTowerLast_lt_menuHorizon (t : Fin (Nt + Ni + Nt)) :
+    Pr.menuTowerLast t < Pr.menuHorizon hinj d :=
+  (Nat.lt_succ_self _).trans_le
+    ((Finset.le_sup (f := fun t => Pr.menuTowerLast t + 1) (mem_univ t)).trans (le_max_right _ _))
+
 variable {alt tq A n}
 
 -- The location spaces and the qubits of the clock are nested sums of products of `Fin` types.
@@ -531,8 +630,8 @@ steps of the clock** (Gottesman `arXiv:1310.2984v3`, l.95 and l.111; Section 2, 
 Sections 6–7). Under the guarantees of the menu with the slot towers `slotMagicPT` of a slot code
 `A` at level `n`, with every branch `b` of the engine using the towers `menuPick Ni (uB b)`, and
 for every horizon `N` past the engine and past the last time step of every tower, the law of the
-end theorem, `Spec.towerLawM` with the outputs `menuOuts`, is the Born rule of
-`towerLawM_menuOuts_eq_jointBorn`, in which every joint branch operator is the product, in time
+end theorem, `Spec.towerLawM` with the outputs `menuOuts`, is `bornInterleavedLaw`: the Born rule
+of `towerLawM_menuOuts_eq_jointBorn`, in which every joint branch operator is the product, in time
 order, of the operators `menuClockStep` of the time steps `0, …, N - 1` of the clock of the menu:
 the Kraus operator of the time step of the engine after the placed tensor product of the step
 operators of the towers at that time step (`jointOp_menuBranches_eq_prod`). -/
@@ -559,56 +658,8 @@ theorem towerLawM_menuOuts_eq_bornInterleaved {C : ℕ} {C' : ℝ}
         (Pr.menuOuts alt tq (fun q => slotMagicPT (hgpEngineCode H) q A n)
           fun q => slotOutRaw (hgpEngineCode H) q A n) ctl basb sel
         (fun b => menuPick Ni (uB b)) w κN o =
-      ∑ ω : JointSampleOf (towerCircs
-          (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq)))
-          (Pr.physSpec hinj d).Cells (Pr.physSpec hinj d).Strategy,
-        w ω.1.1 * κN ω.1.1 ω.2 ω.1.2 * ∑ b : β, ∑ r : (Pr.physSpec hinj d).labsJ → Bool,
-          if sel (CSSLine.ext r + (Pr.physSpec hinj d).frameRecM
-            (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
-                (basb b) (menuPick Ni (uB b)) ω.2) = b ∧
-              ctl b (CSSLine.ext r + (Pr.physSpec hinj d).frameRecM
-            (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
-                (basb b) (menuPick Ni (uB b)) ω.2) = o then
-            ∑ j : ∀ t, ((Pr.menuBranches alt tq (fun q => slotMagicPT (hgpEngineCode H) q A n)
-                  fun q => slotRawBranches (hgpEngineCode H) q A n) t).J,
-              ∑ m : (Pr.physSpec hinj d).labsJ → Bool,
-              if (∀ t, ((Pr.menuBranches alt tq (fun q => slotMagicPT (hgpEngineCode H) q A n)
-                  fun q => slotRawBranches (hgpEngineCode H) q A n) t).record
-                    (towerFault ω.1.1 ω.1.2.2 t) (j t) = fun l => ω.2 t l) ∧
-                  (fun l : (Pr.physSpec hinj d).labsJ =>
-                    ((rebase ((Pr.physSpec hinj d).circJ (ctl b)) fun l =>
-                        ((Pr.physSpec hinj d).withFinal (basb b)).basis l.val).fold
-                      ((Pr.physSpec hinj d).placeQ (X := towerCircs
-          (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq)))
-                        fun c o => Spec.towerOutQ
-          (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
-                          (menuPick Ni (uB b)) ⟨c, o⟩)).qrecord
-                      (fun l => (Pr.physSpec hinj d).faultOf
-                      ((Pr.physSpec hinj d).cellFault ω.1.1
-                      (ω.1.2.1.val (CSSLine.ext r + (Pr.physSpec hinj d).frameRecM
-            (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
-                        (basb b) (menuPick Ni (uB b)) ω.2))) 0 l.val) m l) =
-                    r then
-                (trace (((List.range N).map (Pr.menuClockStep hinj d alt tq A n (uB b)
-                    (fun l => ((Pr.physSpec hinj d).withFinal (basb b)).basis l.val)
-                    (fun l => (Pr.physSpec hinj d).faultOf
-                      ((Pr.physSpec hinj d).cellFault ω.1.1
-                      (ω.1.2.1.val (CSSLine.ext r + (Pr.physSpec hinj d).frameRecM
-            (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
-                        (basb b) (menuPick Ni (uB b)) ω.2))) 0 l.val)
-                    m ω.1.1 ω.1.2.2 j)).reverse.prod *
-                    Frag.ρ₀ *
-                  (((List.range N).map (Pr.menuClockStep hinj d alt tq A n (uB b)
-                    (fun l => ((Pr.physSpec hinj d).withFinal (basb b)).basis l.val)
-                    (fun l => (Pr.physSpec hinj d).faultOf
-                      ((Pr.physSpec hinj d).cellFault ω.1.1
-                      (ω.1.2.1.val (CSSLine.ext r + (Pr.physSpec hinj d).frameRecM
-            (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
-                        (basb b) (menuPick Ni (uB b)) ω.2))) 0 l.val)
-                    m ω.1.1 ω.1.2.2 j)).reverse.prod)ᴴ)).re
-              else 0
-          else 0 := by
-  rw [towerLawM_menuOuts_eq_jointBorn]
+      Pr.bornInterleavedLaw hinj d alt tq A n N ctl basb sel uB w κN o := by
+  rw [towerLawM_menuOuts_eq_jointBorn, bornInterleavedLaw]
   simp only [Pr.jointOp_menuBranches_eq_prod hinj d h _ hN hNt]
 
 end Law
