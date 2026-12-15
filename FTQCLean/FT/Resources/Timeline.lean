@@ -37,6 +37,9 @@ disjoint qubits.
 * `FTQCLean.Timeline.width_sigma_le_sup`, `FTQCLean.Timeline.width_sigma_le_sup_card`:
   **sequential reuse**: for pieces whose time windows are pairwise disjoint the width of the
   union is at most the largest width (at most the largest number of qubits) of a piece.
+* `FTQCLean.Timeline.width_sigma_le_sup_sum`, `FTQCLean.Timeline.width_sigma_le_sup_fibre`:
+  **grouped reuse**: for groups of pieces whose time windows are pairwise disjoint the width of
+  the union is at most the largest sum of widths (of numbers of qubits) of the pieces of a group.
 * `FTQCLean.Timeline.Serves.sum_card_qubits_le_width`: the qubits acted on at one time step
   are at most the width.
 * `CircuitLayout.lifetime_serves`, `CircuitLayout.width_lifetime_le_qubitCount`,
@@ -142,6 +145,36 @@ theorem width_sigma_le_sum (τ : ∀ i, Timeline (P i)) (D : ℕ) :
     rw [card_alive_sigma]
     exact sum_le_sum fun i _ => (τ i).card_alive_le_width ht
 
+/-- **Grouped reuse**: if the pieces are grouped by `g`, every qubit of the piece `i` lives
+inside the time window `[a (g i), b (g i)]` of its group, and the windows of distinct groups are
+disjoint, then the width of the union is at most the largest sum of the widths of the pieces of
+one group. The pieces of one group may be alive together (Gottesman `arXiv:1310.2984v3`,
+lines 511 and 515: ancillas for upcoming gates prepared in parallel). -/
+theorem width_sigma_le_sup_sum {γ : Type*} [Fintype γ] [DecidableEq γ] (g : ι → γ)
+    (τ : ∀ i, Timeline (P i)) {a b : γ → ℕ}
+    (hwin : ∀ i q, a (g i) ≤ (τ i).birth q ∧ (τ i).death q ≤ b (g i))
+    (hdisj : Pairwise fun c c' => b c < a c' ∨ b c' < a c) (D : ℕ) :
+    (sigma τ).width D ≤ univ.sup fun c => ∑ i with g i = c, (τ i).width D := by
+  refine (sigma τ).width_le_iff.2 fun t ht => ?_
+  rw [card_alive_sigma]
+  by_cases hne : ∃ i, ((τ i).alive t).Nonempty
+  · obtain ⟨i, q, hq⟩ := hne
+    have hi : a (g i) ≤ t ∧ t ≤ b (g i) := by
+      have := (τ i).mem_alive.1 hq
+      exact ⟨(hwin i q).1.trans this.1, this.2.trans (hwin i q).2⟩
+    rw [← sum_filter_of_ne (p := fun j => g j = g i) fun j _ hj => ?_]
+    · exact (sum_le_sum fun j _ => (τ j).card_alive_le_width ht).trans
+        (le_sup (f := fun c => ∑ j with g j = c, (τ j).width D) (mem_univ (g i)))
+    · obtain ⟨q', hq'⟩ := card_pos.1 (Nat.pos_of_ne_zero hj)
+      have := (τ j).mem_alive.1 hq'
+      have hj' : a (g j) ≤ t ∧ t ≤ b (g j) :=
+        ⟨(hwin j q').1.trans this.1, this.2.trans (hwin j q').2⟩
+      by_contra hji
+      rcases hdisj hji with h | h <;> omega
+  · push Not at hne
+    rw [sum_eq_zero fun i _ => by rw [card_eq_zero]; exact hne i]
+    exact Nat.zero_le _
+
 /-- **Sequential reuse**: if every qubit of the piece `i` lives inside the time window
 `[a i, b i]` and the windows of distinct pieces are disjoint, the width of the union is at most
 the largest width of a piece (Gottesman `arXiv:1310.2984v3`, Section 6: the ancilla factories
@@ -151,25 +184,7 @@ theorem width_sigma_le_sup (τ : ∀ i, Timeline (P i)) {a b : ι → ℕ}
     (hdisj : Pairwise fun i j => b i < a j ∨ b j < a i) (D : ℕ) :
     (sigma τ).width D ≤ univ.sup fun i => (τ i).width D := by
   classical
-  refine (sigma τ).width_le_iff.2 fun t ht => ?_
-  rw [card_alive_sigma]
-  by_cases hne : ∃ i, ((τ i).alive t).Nonempty
-  · obtain ⟨i, q, hq⟩ := hne
-    have hi : a i ≤ t ∧ t ≤ b i := by
-      have := (τ i).mem_alive.1 hq
-      exact ⟨(hwin i q).1.trans this.1, this.2.trans (hwin i q).2⟩
-    rw [sum_eq_single i (fun j _ hji => ?_) (fun h => absurd (mem_univ i) h)]
-    · exact ((τ i).card_alive_le_width ht).trans
-        (le_sup (f := fun i => (τ i).width D) (mem_univ i))
-    · rw [card_eq_zero, eq_empty_iff_forall_notMem]
-      intro q' hq'
-      have := (τ j).mem_alive.1 hq'
-      have hj : a j ≤ t ∧ t ≤ b j :=
-        ⟨(hwin j q').1.trans this.1, this.2.trans (hwin j q').2⟩
-      rcases hdisj hji with h | h <;> omega
-  · push Not at hne
-    rw [sum_eq_zero fun i _ => by rw [card_eq_zero]; exact hne i]
-    exact Nat.zero_le _
+  simpa [sum_filter] using width_sigma_le_sup_sum id τ hwin hdisj D
 
 /-- **Sequential reuse, counted in qubits**: for pieces with pairwise disjoint time windows the
 width of the union is at most the largest number of qubits of a piece. -/
@@ -179,6 +194,19 @@ theorem width_sigma_le_sup_card (τ : ∀ i, Timeline (P i)) {a b : ι → ℕ}
     (sigma τ).width D ≤ univ.sup fun i => Fintype.card (P i) :=
   (width_sigma_le_sup τ hwin hdisj D).trans
     (Finset.sup_mono_fun fun i _ => (τ i).width_le_card D)
+
+/-- **Grouped reuse, counted in qubits**: if the pieces are grouped by `g`, every qubit of the
+piece `i` lives inside the time window `[a (g i), b (g i)]` of its group, and the windows of
+distinct groups are disjoint, then the width of the union is at most the largest number of qubits
+of the pieces of one group. With `g` injective this is sequential reuse
+(`FTQCLean.Timeline.width_sigma_le_sup_card`). -/
+theorem width_sigma_le_sup_fibre {γ : Type*} [Fintype γ] [DecidableEq γ] (g : ι → γ)
+    (τ : ∀ i, Timeline (P i)) {a b : γ → ℕ}
+    (hwin : ∀ i q, a (g i) ≤ (τ i).birth q ∧ (τ i).death q ≤ b (g i))
+    (hdisj : Pairwise fun c c' => b c < a c' ∨ b c' < a c) (D : ℕ) :
+    (sigma τ).width D ≤ univ.sup fun c => ∑ i with g i = c, Fintype.card (P i) :=
+  (width_sigma_le_sup_sum g τ hwin hdisj D).trans
+    (Finset.sup_mono_fun fun _ _ => sum_le_sum fun i _ => (τ i).width_le_card D)
 
 end Sigma
 

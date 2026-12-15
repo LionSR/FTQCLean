@@ -114,18 +114,6 @@ theorem Perm.foldl_eq_of_inversions {α β : Type*} {f : β → α → β} {l₁
       (hdc.trans ((sublist_cons_self a B).append_left A))), foldl_append,
       ← hmove A hA z, ← foldl_append, append_assoc, singleton_append]
 
-/-- Two distinct members of a list occur in it in one of the two orders. -/
-theorem pair_sublist_or_of_ne {α : Type*} {l : List α} {a b : α} (ha : a ∈ l) (hb : b ∈ l)
-    (hab : a ≠ b) : [a, b] <+ l ∨ [b, a] <+ l := by
-  induction l with
-  | nil => simp at ha
-  | cons c l ih =>
-    rcases mem_cons.1 ha with rfl | ha' <;> rcases mem_cons.1 hb with rfl | hb'
-    · exact absurd rfl hab
-    · exact .inl ((singleton_sublist.2 hb').cons_cons a)
-    · exact .inr ((singleton_sublist.2 ha').cons_cons b)
-    · exact (ih ha' hb').imp (·.cons c) (·.cons c)
-
 /-- The product of a list of factors, the first rightmost, as a fold of left multiplications. -/
 theorem prod_reverse_map_eq_foldl {α M : Type*} [Monoid M] (g : α → M) (L : List α) :
     (L.map g).reverse.prod = L.foldl (fun x a => g a * x) 1 := by

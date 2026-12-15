@@ -159,19 +159,6 @@ theorem card_ttMagic (hBd : 0 < Bd) (Ct : List (CTStep Bd K)) (Ni : ℕ) :
 
 end CliffordWord
 
-namespace FTQCLean.Tower.Frag.Sched
-
-variable {Q : Type} [DecidableEq Q] {P : Frag Q} {σ : P.Sched} {out : Finset Q}
-
-/-- **An output qubit has a location at every time step after its first one** until the depth,
-in a wait-complete schedule (`IsWaitComplete`, Gottesman `arXiv:1310.2984v3`, l.95). -/
-theorem IsWaitComplete.exists_time_eq_of_mem_out (h : σ.IsWaitComplete out) {q : Q}
-    (hq : q ∈ out) {l₀ : P.Loc} (hl₀ : q ∈ (P.op l₀).support) {t : ℕ} (h₁ : σ.time l₀ < t)
-    (h₂ : t < σ.depth) : ∃ l, q ∈ (P.op l).support ∧ σ.time l = t :=
-  h q t ⟨l₀, hl₀, h₁⟩ (Or.inr ⟨hq, h₂⟩)
-
-end FTQCLean.Tower.Frag.Sched
-
 namespace SingleShotCSS
 
 open SingleShotBlocks SingleShotBlocks.Phys HGPSSF CircuitMemory FTQCLean FTQCLean.Tower

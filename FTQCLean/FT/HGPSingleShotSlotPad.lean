@@ -22,8 +22,7 @@ states what the padding of the composite adds to it:
 * the schedule of the padded composite, `τ.wcSched`, is wait complete for the pair qubits
   (`Frag.Sched.isWaitComplete_wc`) and has depth `d + 2` (`depth_wcSched_slotTail`);
 * there are at most two waits per pair qubit (`card_wait_slotTail_le`), so the padded composite
-  has at most `2 |O|` more locations and the same qubits (`card_pad_slotTail_le`);
-* the padded composite is well formed (`wellFormed_wc_slotTail`).
+  has at most `2 |O|` more locations and the same qubits (`card_pad_slotTail_le`).
 
 Conventions, stated here once: all slot measurements are in one time step; the preparation of the
 placeholder of the decoded class is in the same time step and its measurement one step later; the
@@ -40,7 +39,6 @@ are never measured (`not_isMeas_own_slotTail`).
 * `FTQCLean.Tower.depth_wcSched_slotTail`: the depth of the padded schedule.
 * `FTQCLean.Tower.card_wait_slotTail_le`, `FTQCLean.Tower.card_pad_slotTail_le`: the number of
   waits and the size of the padded composite.
-* `FTQCLean.Tower.wellFormed_wc_slotTail`: the padded composite is well formed.
 -/
 
 open Finset
@@ -97,17 +95,5 @@ theorem card_pad_slotTail_le (hσ : σ.IsWaitComplete (univ.map X'.out)) :
     rfl
   have := card_wait_slotTail_le hσ
   omega
-
-/-- **The padded composite is well formed** (Gottesman, Definition 10.1), if `X'` is well formed,
-every slot is acted on in `X'`, and no slot and no pair qubit is measured in `X'`: the composite is
-well formed (`wellFormed_slotTail`) and no location on a pair qubit is a measurement. -/
-theorem wellFormed_wc_slotTail (hW : X'.circ.frag.WellFormed)
-    (hS : ∀ j, ∃ l, X'.out (.inr j) ∈ (X'.circ.frag.op l).support)
-    (hSm : ∀ j l, X'.out (.inr j) ∈ (X'.circ.frag.op l).support →
-      ¬ (X'.circ.frag.op l).kind.IsMeas)
-    (hO : ∀ o l, X'.out (.inl o) ∈ (X'.circ.frag.op l).support →
-      ¬ (X'.circ.frag.op l).kind.IsMeas) :
-    (σ.slotTail.wc (univ.map (slotTail X').out)).WellFormed :=
-  σ.slotTail.wellFormed_wc _ (wellFormed_slotTail hW hS hSm) (not_isMeas_slotTail_out hO)
 
 end FTQCLean.Tower

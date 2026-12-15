@@ -32,10 +32,6 @@ The qubits are of three kinds (`protocolTimeline`):
 `hgp H H` this is `B N + ⌈B / s⌉ (|κ × ι| + |ι × κ|) + max_k |P k|`
 (`hgp_width_protocolTimeline_le`), the count of Gottesman's eq. (39) with bare ancillas.
 
-The CNOTs of the staggered schedule are inside the windows (`mem_alive_ancTimeline_stagger`):
-the ancilla of a check of block `i` in round `t` is alive at the global time step
-`t · s S₀ + stagger slot τ₀ (i, j) q` of each of its CNOTs.
-
 **Scope restriction (bare ancillas, no time for preparation and gates between rounds):** one bare
 ancilla per check (not the cat states of eq. (37)); the preparation and measurement of an ancilla
 are taken inside its slot of `S₀` time steps (choose `S₀` one or two larger than the CNOT depth to
@@ -50,7 +46,7 @@ alive throughout.
 
 ## Main statements
 
-* `SingleShotSpace.mem_alive_ancTimeline`, `SingleShotSpace.mem_alive_ancTimeline_stagger`.
+* `SingleShotSpace.mem_alive_ancTimeline`.
 * `SingleShotSpace.card_alive_ancTimeline_le`.
 * `SingleShotSpace.width_protocolTimeline_le`, `SingleShotSpace.width_protocolTimeline_modSlot_le`,
   `SingleShotSpace.hgp_width_protocolTimeline_le`.
@@ -79,10 +75,6 @@ def dataTimeline (Qd : Type*) (D : ℕ) : Timeline Qd where
   birth _ := 0
   death _ := D
 
-theorem mem_alive_dataTimeline {Qd : Type*} [Fintype Qd] {D t : ℕ} (ht : t ≤ D) (q : Qd) :
-    q ∈ (dataTimeline Qd D).alive t :=
-  (dataTimeline Qd D).mem_alive.2 ⟨Nat.zero_le _, ht⟩
-
 variable {β A : Type*}
 
 /-- **The syndrome ancillas of the staggered extraction** (Gottesman, arXiv:1310.2984,
@@ -107,22 +99,6 @@ theorem mem_alive_ancTimeline [Fintype β] [Fintype A] {T S₀ s : ℕ} (hS₀ :
   · rintro rfl
     have h := Nat.lt_div_mul_add (a := u) hS₀
     exact ⟨Nat.div_mul_le_self u S₀, by omega⟩
-
-/-- **The CNOTs of the staggered schedule are inside the ancilla windows**: the ancilla of check
-`j` of block `i` in round `t` is alive at the global time step `t s S₀ + stagger slot τ₀ (i, j) q`
-of its CNOT with the data qubit `q`. -/
-theorem mem_alive_ancTimeline_stagger [Fintype β] {C Q : Type*} [Fintype C] {T S₀ s : ℕ}
-    (slot : β → Fin s) (τ₀ : C → Q → Fin S₀) (t : Fin T) (i : β) (j : C) (q : β × Q) :
-    ((t, i, j) : Fin T × β × C) ∈ (ancTimeline T S₀ s slot C).alive
-      (t * (s * S₀) + stagger slot τ₀ (i, j) q) := by
-  rw [Timeline.mem_alive]
-  simp only [ancTimeline, stagger_val]
-  have h := (τ₀ j q.2).isLt
-  constructor
-  · rw [add_mul, mul_assoc]
-    exact Nat.add_le_add_left (Nat.le_add_right _ _) _
-  · rw [add_mul, mul_assoc]
-    omega
 
 /-- **At most one slot of blocks carries ancillas at a time**: the ancillas alive at a time
 step are those of one round and of the blocks of one slot, at most

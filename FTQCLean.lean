@@ -967,6 +967,7 @@ import FTQCLean.FT.HGPSingleShotCliffordTCard
 import FTQCLean.FT.HGPSingleShotCliffordTCompile
 import FTQCLean.FT.HGPSingleShotCliffordTComposite
 import FTQCLean.FT.HGPSingleShotCliffordTCompositeCard
+import FTQCLean.FT.HGPSingleShotCliffordTLayered
 import FTQCLean.FT.HGPSingleShotCliffordTSlotTowers
 import FTQCLean.FT.HGPSingleShotCliffordTSlotTowersUpTo
 import FTQCLean.FT.HGPSingleShotCliffordTTeleport
@@ -1028,6 +1029,7 @@ import FTQCLean.FT.HGPSingleShotTowerLaw
 import FTQCLean.FT.HGPSingleShotTowerLawIn
 import FTQCLean.FT.HGPSingleShotTowerLawJoint
 import FTQCLean.FT.HGPSingleShotTowerLawMenu
+import FTQCLean.FT.HGPSingleShotTowerLawOrder
 import FTQCLean.FT.HGPSingleShotTowerLawRefine
 import FTQCLean.FT.HGPSingleShotTowerLawUpTo
 import FTQCLean.FT.HGPSingleShotTowerMenu

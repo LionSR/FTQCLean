@@ -38,8 +38,11 @@ qubit at every time step from its first location until the depth.
 Conventions, stated here once:
 
 * The semantics of a fragment (its flips, final error and record law) is sequential, along its
-  order. A schedule is extra data with the compatibility on every qubit; no statement here says
-  that the layered circuit of a schedule has the same law as the fragment.
+  order. A schedule is extra data with the compatibility on every qubit. The fragment read in
+  the order of its schedule has the same semantics (`FTQCLean/FT/Tower/SchedOrder.lean`:
+  `Frag.Sched.reorders_layered`, `Frag.recLaw_withOrder`, `Frag.flip_withOrder`,
+  `Frag.outFrame_withOrder`); the flips and the final error only for faults acting on the
+  qubits of their locations.
 * A qubit before its first location is not yet prepared and has no wait. A qubit that is not an
   output is discarded at its last location and has no wait after it. An output qubit waits until
   the depth, so that all outputs are delivered at the same time step.
@@ -58,6 +61,8 @@ Conventions, stated here once:
 
 ## Main statements
 
+* `List.pair_sublist_or_of_ne`: two distinct members of a list occur in it in one of the two
+  orders.
 * `FTQCLean.Tower.Frag.Sched.depth_seq_le`: the sequential schedule has depth at most the number
   of locations.
 * `FTQCLean.Tower.Frag.Sched.disjoint_of_time_eq`: two distinct locations at one time step act on
@@ -71,23 +76,25 @@ Conventions, stated here once:
   gaps after it on its qubits.
 -/
 
+namespace List
+
+/-- Two distinct members of a list occur in it in one of the two orders. -/
+theorem pair_sublist_or_of_ne {α : Type*} {l : List α} {a b : α} (ha : a ∈ l) (hb : b ∈ l)
+    (hab : a ≠ b) : [a, b] <+ l ∨ [b, a] <+ l := by
+  induction l with
+  | nil => simp at ha
+  | cons c l ih =>
+    rcases mem_cons.1 ha with rfl | ha' <;> rcases mem_cons.1 hb with rfl | hb'
+    · exact absurd rfl hab
+    · exact .inl ((singleton_sublist.2 hb').cons_cons a)
+    · exact .inr ((singleton_sublist.2 ha').cons_cons b)
+    · exact (ih ha' hb').imp (·.cons c) (·.cons c)
+
+end List
+
 open Finset
 
 namespace FTQCLean.Tower
-
-/-- Two distinct members of a list satisfying a relation pairwise are related in one of the two
-orders. -/
-private theorem rel_or_rel_of_pairwise {α : Type} {R : α → α → Prop} {L : List α}
-    (h : L.Pairwise R) {a b : α} (ha : a ∈ L) (hb : b ∈ L) (hab : a ≠ b) : R a b ∨ R b a := by
-  induction L with
-  | nil => simp at ha
-  | cons c L ih =>
-    rw [List.pairwise_cons] at h
-    rcases List.mem_cons.1 ha with rfl | ha' <;> rcases List.mem_cons.1 hb with rfl | hb'
-    · exact absurd rfl hab
-    · exact .inl (h.1 b hb')
-    · exact .inr (h.1 a ha')
-    · exact ih h.2 ha' hb'
 
 namespace Frag
 
@@ -225,9 +232,9 @@ theorem disjoint_of_time_eq {l l' : P.Loc} (hne : l ≠ l') (ht : σ.time l = σ
     Disjoint (P.op l).support (P.op l').support := by
   rw [Finset.disjoint_left]
   intro q hq hq'
-  rcases rel_or_rel_of_pairwise σ.compat (P.mem_order l) (P.mem_order l') hne with h | h
-  · exact (h q hq hq').ne ht
-  · exact (h q hq' hq).ne ht.symm
+  rcases List.pair_sublist_or_of_ne (P.mem_order l) (P.mem_order l') hne with h | h
+  · exact (List.pairwise_iff_forall_sublist.1 σ.compat h q hq hq').ne ht
+  · exact (List.pairwise_iff_forall_sublist.1 σ.compat h q hq' hq).ne ht.symm
 
 /-- **Wait completeness** (Gottesman, `arXiv:1310.2984v3`, l.95: a time step in which a qubit
 experiences nothing is a wait location): a qubit acted on before the time step `t` has a
@@ -239,6 +246,14 @@ def IsWaitComplete (out : Finset Q) : Prop :=
     ∃ l, q ∈ (P.op l).support ∧ σ.time l = t
 
 variable {σ} in
+/-- **An output qubit has a location at every time step after its first one** until the depth,
+in a wait-complete schedule (`IsWaitComplete`, Gottesman `arXiv:1310.2984v3`, l.95). -/
+theorem IsWaitComplete.exists_time_eq_of_mem_out {out : Finset Q} (h : σ.IsWaitComplete out)
+    {q : Q} (hq : q ∈ out) {l₀ : P.Loc} (hl₀ : q ∈ (P.op l₀).support) {t : ℕ}
+    (h₁ : σ.time l₀ < t) (h₂ : t < σ.depth) : ∃ l, q ∈ (P.op l).support ∧ σ.time l = t :=
+  h q t ⟨l₀, hl₀, h₁⟩ (Or.inr ⟨hq, h₂⟩)
+
+variable {σ} in
 /-- In a well-formed fragment, a location on a qubit followed by a later location on it may
 precede it: the later one is not a preparation and the earlier one is not a measurement. -/
 theorem mayPrecede_of_time_lt (hW : P.WellFormed) {q : Q} {l l' : P.Loc}
@@ -247,10 +262,10 @@ theorem mayPrecede_of_time_lt (hW : P.WellFormed) {q : Q} {l l' : P.Loc}
   have hne : l ≠ l' := by
     rintro rfl
     exact lt_irrefl _ h
-  rcases rel_or_rel_of_pairwise (σ.compat.and ((P.wellFormed_iff.1 hW q).2)) (P.mem_order l)
-    (P.mem_order l') hne with h' | h'
-  · exact h'.2 hl hl'
-  · exact absurd (h'.1 q hl' hl) (lt_asymm h)
+  rcases List.pair_sublist_or_of_ne (P.mem_order l) (P.mem_order l') hne with h' | h'
+  · exact (List.pairwise_iff_forall_sublist.1 (σ.compat.and ((P.wellFormed_iff.1 hW q).2)) h').2
+      hl hl'
+  · exact absurd ((List.pairwise_iff_forall_sublist.1 σ.compat h') q hl' hl) (lt_asymm h)
 
 section Idle
 
