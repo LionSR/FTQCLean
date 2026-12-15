@@ -208,7 +208,7 @@ def MenuSupply (alt : Fin Nt → PairPrep H) (Mg : Finset (Fin (Nt + Ni)))
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 open Relation SingleShot in
-/-- **The physical circuit of a protocol whose correction pairs are chosen from a menu, on
+/-- **The intermediate law of a protocol whose correction pairs are chosen from a menu, on
 supplied states, with adaptively chosen branches, is close to the signed logical law**
 (Gottesman `arXiv:1310.2984v3`, Theorem 1 and §§5–7, and §6, lines 441–449 and 573–583). The
 hypotheses on the protocol and the tower bound are those of

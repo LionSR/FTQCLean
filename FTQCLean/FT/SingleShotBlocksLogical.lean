@@ -124,11 +124,6 @@ theorem blin_blin_of_mul_eq_one [Fintype β] [DecidableEq β] {M N : Matrix β �
     (h : M * N = 1) (u : β × Q → F2) : blin M (blin N u) = u := by
   rw [← blin_mul, h, blin_one]
 
-/-- If `M * N = 1`, then `blin M ∘ blin N = id`. -/
-theorem blin_comp_of_mul_eq_one [Fintype β] [DecidableEq β] {M N : Matrix β β F2}
-    (h : M * N = 1) : (blin M ∘ blin N : (β × Q → F2) → _) = id :=
-  funext (blin_blin_of_mul_eq_one h)
-
 /-- The block-linear map of an invertible matrix as a linear equivalence. -/
 def blinEquiv [Fintype β] [DecidableEq β] {M N : Matrix β β F2} (h : M * N = 1) :
     (β × Q → F2) ≃ₗ[F2] (β × Q → F2) :=
@@ -204,14 +199,6 @@ theorem blin_mem_bker [Fintype β] [DecidableEq β] [Fintype Q] {HX : Matrix κ 
     blin M u ∈ bker β HX := by
   rw [mem_bker] at hu ⊢
   rw [bdiag_mulVec_blin, hu, blin_zero]
-
-/-- An invertible block-linear map preserves the code space in both directions. -/
-theorem blin_mem_bker_iff [Fintype β] [DecidableEq β] [Fintype Q] {HX : Matrix κ Q F2}
-    {M N : Matrix β β F2} (h : M * N = 1) {u : β × Q → F2} :
-    blin M u ∈ bker β HX ↔ u ∈ bker β HX := by
-  refine ⟨fun hu => ?_, blin_mem_bker M⟩
-  rw [← blin_blin_of_mul_eq_one (mul_eq_one_comm.1 h) u]
-  exact blin_mem_bker N hu
 
 /-- **An invertible block-linear map permutes the code space.** -/
 theorem bijOn_blin_bker [Fintype β] [DecidableEq β] [Fintype Q] {HX : Matrix κ Q F2}
@@ -302,21 +289,6 @@ theorem blin_sub_mem_bstab {S : Submodule F2 (Q → F2)} (M : Matrix β β F2)
     {u u' : β × Q → F2} (h : u - u' ∈ bstab S) : blin M u - blin M u' ∈ bstab S := by
   rw [← blin_sub]
   exact blin_mem_bstab M h
-
-omit [Fintype Q] in
-/-- An invertible block-linear map sends a nontrivial logical error (a code vector that is not a
-stabilizer) to a nontrivial logical error. -/
-theorem blin_not_mem_bstab {S : Submodule F2 (Q → F2)} {M N : Matrix β β F2} (h : M * N = 1)
-    {u : β × Q → F2} (hu : u ∉ bstab S) : blin M u ∉ bstab S :=
-  fun h' => hu ((blin_mem_bstab_iff h).1 h')
-
-omit [Fintype Q] in
-/-- An invertible block-linear map preserves the logical class: `u` and `u'` differ by a
-stabilizer if and only if their images do. -/
-theorem blin_sub_mem_bstab_iff {S : Submodule F2 (Q → F2)} {M N : Matrix β β F2}
-    (h : M * N = 1) {u u' : β × Q → F2} :
-    blin M u - blin M u' ∈ bstab S ↔ u - u' ∈ bstab S := by
-  rw [← blin_sub, blin_mem_bstab_iff h]
 
 /-- The restriction of `blin M` to the code space. -/
 def blinCode (HX : Matrix κ Q F2) (M : Matrix β β F2) : bker β HX →ₗ[F2] bker β HX :=

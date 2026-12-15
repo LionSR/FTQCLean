@@ -845,45 +845,6 @@ theorem re_sum_readOut_castAdd_compile {K : Type} [Fintype K] [DecidableEq K] {T
   simp only [Finset.mul_sum]
 
 set_option synthInstance.maxSize 4096 in
-/-- **The final logical readout of the logical coordinates is the Born law of the logical
-circuit** (Gottesman `arXiv:1310.2984v3`, Section 6, lines 441–449). Let the state of gate `k`
-be the encoded ancilla `cssPairRho` of its logical gates and the state of initial pair `j` the
-encoding `cssPairInRho` of any matrix `σin j` of the logical qubits of the pair. Pushing the
-tensor product of these states forward along the readout, in the bases `fb`, of the logical
-coordinates on the data blocks of the run `cliffRun` gives the mixed-basis Born law
-`cliffLawOn (pairTensor σin)` of the logical Clifford circuit `Cl` on the tensor product of the
-matrices of the pairs: `ppPush_pairFrame_readOut` with the carried frames summed out. No condition
-on the matrices `σin j` is needed: both sides are linear in each of them. -/
-theorem ppPush_readOut_cliffRun (hBd : 0 < 2 * Np)
-    (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode H))))
-    (σin : Fin Np → Matrix (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2)
-      (cssLogPiv (hgpEngineCode H) ⊕ cssLogPiv (hgpEngineCode H) → F2) ℂ)
-    (ρ : Fin (2 * (compileCliff hBd Cl).length + Np) →
-      Matrix (Qb κ ι ⊕ Qb κ ι → F2) (Qb κ ι ⊕ Qb κ ι → F2) ℂ)
-    (hρg : ∀ k, ρ (Fin.castAdd Np k) = cssPairRho (hgpEngineCode H)
-      (EncGate.encOfCirc (outPairGate (compileCliff hBd Cl) k)))
-    (hρin : ∀ j, ρ (Fin.natAdd _ j) = cssPairInRho (hgpEngineCode H) (σin j))
-    {T : ℕ} (Ch : TeleChain B T (2 * (compileCliff hBd Cl).length))
-    (hg : Ch.gate = tele hB (compileCliff hBd Cl)) (hl : Ch.link = link hB (compileCliff hBd Cl))
-    (fb : Fin B → Bool) :
-    ppPush (sigmaTensor ρ)
-      (fun x z => fun i => readOut fb (cliffRun hB (compileCliff hBd Cl) Ch fun c =>
-        netCoord (cssPrepBasis (hgpEngineCode H)).pair (cssStabBasis (hgpEngineCode H)).pair
-          (pairReg (cssLogPiv (hgpEngineCode H))) (fun q => x ⟨c, q⟩) fun q => z ⟨c, q⟩)
-        (dataBlock hB i)) =
-      cliffLawOn (pairTensor σin) (fun i => fb (dataBlock hB i)) Cl := by
-  funext y
-  rw [ppPush_eq_sum_ppPush_prod _ fun x z k => logReadEquiv H (pairFrame hB Ch
-    (fun k => CliffordCircuit.frameLin (outPairGate (compileCliff hBd Cl) k)) (fun c =>
-      netCoord (cssPrepBasis (hgpEngineCode H)).pair (cssStabBasis (hgpEngineCode H)).pair
-        (pairReg (cssLogPiv (hgpEngineCode H))) (fun q => x ⟨c, q⟩) fun q => z ⟨c, q⟩) k)]
-  refine (Finset.sum_congr rfl fun f _ => ppPush_pairFrame_readOut hB _ Ch hg hl _ σin ρ
-    (fun k => by rw [hρg, cssPairRho_eq_cssPairInRho, map_toCliff_encOfCirc_outPairGate])
-    hρin _ fb f y).trans ?_
-  rw [sum_re_sum_ite_and]
-  exact re_sum_readOut_castAdd_compile hBd Cl _ rfl rfl σin _ y
-
-set_option synthInstance.maxSize 4096 in
 /-- **The carried frames and the final logical readout of a protocol with the schedule of pairs**
 (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 6, lines 441–449). Let the protocol `Pr`
 have the schedule and the links of the pairs `P` on the embedded register and its initial pairs

@@ -332,17 +332,6 @@ theorem measDec_add_chainInj (decS₁ : (κ → F2) → (κ → F2) × (Q → F2
     C.dataG_chainInj rev g _ hm1]
   rfl
 
-/-- **The final error of one sector of the chain with the pairs injected** moves by the injected
-error after the last round. -/
-theorem circFinalG_add_chainInj (h₁ : ∀ j, Hm *ᵥ (fun q => g j (.inl q)) = 0)
-    (h₂ : ∀ j, Hm *ᵥ (fun q => g j (.inr q)) = 0) (x : ExtLoc (Fin B × Q) (Fin B × κ) S T → F2) :
-    circFinalG (bdiag Hm) τ (fun s => blin (C.mat rev s)) decS (x + C.chainInj g) =
-      circFinalG (bdiag Hm) τ (fun s => blin (C.mat rev s)) decS x +
-        C.injRun rev 0 (fun j q => g j (.inl q)) (fun j q => g j (.inr q)) T := by
-  rw [circFinalG_add_of (bdiag Hm) τ _ (fun t u v => blin_add _ u v) decS x _
-    (fun t => C.bdiag_mulVec_dataG_chainInj Hm rev g h₁ h₂ t.isLt) (C.bitVec_chainInj _ τ g)
-    (C.bdiag_mulVec_dataG_chainInj Hm rev g h₁ h₂ le_rfl), C.dataG_chainInj rev g _ le_rfl]
-
 end Sector
 
 end Inject

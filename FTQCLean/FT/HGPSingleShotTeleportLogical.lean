@@ -119,24 +119,6 @@ theorem matLogical_cnotMat_ne (HX : Matrix κ Q F2) (S : Submodule F2 (Q → F2)
   refine matLogical_cnotLayerMat_ne HX S (fun c' h => hi ?_) f
   exact congrArg Prod.snd (mem_singleton.1 h)
 
-/-- **The logical action of a transversal CNOT layer on the blocks**: the logical `X` class of
-each control is copied onto its target. -/
-theorem bLogicalEquiv_blinLogical_cnotLayerMat_target (HX : Matrix κ Q F2)
-    (S : Submodule F2 (Q → F2)) {P : Finset (β × β)} (hP : IsCnotLayer P) {c t : β}
-    (h : (c, t) ∈ P) (v : bker β HX ⧸ bstabIn β HX S) :
-    bLogicalEquiv β HX S (blinLogical HX S (cnotLayerMat P) v) t =
-      bLogicalEquiv β HX S v t + bLogicalEquiv β HX S v c := by
-  rw [bLogicalEquiv_blinLogical_eq]
-  exact matLogical_cnotLayerMat_target HX S hP h _
-
-/-- A transversal CNOT layer keeps the logical class of every block that is not a target. -/
-theorem bLogicalEquiv_blinLogical_cnotLayerMat_ne (HX : Matrix κ Q F2)
-    (S : Submodule F2 (Q → F2)) {P : Finset (β × β)} {i : β} (hi : ∀ c, (c, i) ∉ P)
-    (v : bker β HX ⧸ bstabIn β HX S) :
-    bLogicalEquiv β HX S (blinLogical HX S (cnotLayerMat P) v) i = bLogicalEquiv β HX S v i := by
-  rw [bLogicalEquiv_blinLogical_eq]
-  exact matLogical_cnotLayerMat_ne HX S hi _
-
 /-! ### CNOT layers on the logical `Z` classes -/
 
 /-- **The `Z` sector of a CNOT layer**: the `Z` logical classes (take for `HX` and `S` the `Z`
@@ -162,16 +144,6 @@ theorem matLogical_cnotLayerMat_transpose_ne (HX : Matrix κ Q F2) (S : Submodul
   obtain ⟨rfl, rfl⟩ := he'
   exact hi _ he
 
-/-- The `Z` classes under a transversal CNOT layer, on the blocks: the `Z` class of each target
-is added to its control. -/
-theorem bLogicalEquiv_blinLogical_cnotLayerMat_transpose_ctrl (HX : Matrix κ Q F2)
-    (S : Submodule F2 (Q → F2)) {P : Finset (β × β)} (hP : IsCnotLayer P) {c t : β}
-    (h : (c, t) ∈ P) (v : bker β HX ⧸ bstabIn β HX S) :
-    bLogicalEquiv β HX S (blinLogical HX S (cnotLayerMat P)ᵀ v) c =
-      bLogicalEquiv β HX S v c + bLogicalEquiv β HX S v t := by
-  rw [bLogicalEquiv_blinLogical_eq]
-  exact matLogical_cnotLayerMat_transpose_ctrl HX S hP h _
-
 /-- **A CNOT layer preserves the symplectic pairing** when the `X` parts are mapped by the layer
 and the `Z` parts by the layer with controls and targets swapped. -/
 theorem dotProduct_blin_cnotLayerMat {P : Finset (β × β)} (hP : IsCnotLayer P)
@@ -191,14 +163,6 @@ theorem matLogical_resetSetMat (HX : Matrix κ Q F2) (S : Submodule F2 (Q → F2
   · rw [resetSetMat, diagonal_apply_eq]
     split_ifs <;> simp
   · rw [resetSetMat, diagonal_apply_ne _ (Ne.symm hj), zero_smul]
-
-/-- A reset of the blocks `I`, on the logical space of the blocks. -/
-theorem bLogicalEquiv_blinLogical_resetSetMat (HX : Matrix κ Q F2) (S : Submodule F2 (Q → F2))
-    (I : Finset β) (v : bker β HX ⧸ bstabIn β HX S) (i : β) :
-    bLogicalEquiv β HX S (blinLogical HX S (resetSetMat I) v) i =
-      if i ∈ I then 0 else bLogicalEquiv β HX S v i := by
-  rw [bLogicalEquiv_blinLogical_eq]
-  exact matLogical_resetSetMat HX S I _ i
 
 /-! ### Teleportation moves -/
 
@@ -303,24 +267,5 @@ theorem bLogicalEquiv_blinLogical_teleportLayer_target (HX : Matrix κ Q F2)
       bLogicalEquiv β HX S v c := by
   rw [bLogicalEquiv_blinLogical_eq, matLogical_mul, LinearMap.comp_apply]
   exact matLogical_teleportLayer_target HX S hP h _ ht
-
-/-- After a layer of teleportation moves on the blocks every control is fresh. -/
-theorem bLogicalEquiv_blinLogical_teleportLayer_ctrl (HX : Matrix κ Q F2)
-    (S : Submodule F2 (Q → F2)) {P : Finset (β × β)} {c t : β} (h : (c, t) ∈ P)
-    (v : bker β HX ⧸ bstabIn β HX S) :
-    bLogicalEquiv β HX S
-        (blinLogical HX S (resetSetMat (P.image Prod.fst) * cnotLayerMat P) v) c = 0 := by
-  rw [bLogicalEquiv_blinLogical_eq, matLogical_mul, LinearMap.comp_apply]
-  exact matLogical_teleportLayer_ctrl HX S h _
-
-/-- A layer of teleportation moves on the blocks keeps every block outside the layer. -/
-theorem bLogicalEquiv_blinLogical_teleportLayer_ne (HX : Matrix κ Q F2)
-    (S : Submodule F2 (Q → F2)) {P : Finset (β × β)} {i : β} (hi : ∀ e ∈ P, i ≠ e.1 ∧ i ≠ e.2)
-    (v : bker β HX ⧸ bstabIn β HX S) :
-    bLogicalEquiv β HX S
-        (blinLogical HX S (resetSetMat (P.image Prod.fst) * cnotLayerMat P) v) i =
-      bLogicalEquiv β HX S v i := by
-  rw [bLogicalEquiv_blinLogical_eq, matLogical_mul, LinearMap.comp_apply]
-  exact matLogical_teleportLayer_ne HX S hi _
 
 end SingleShotBlocks

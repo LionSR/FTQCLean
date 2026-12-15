@@ -63,21 +63,7 @@ Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead
 
 open Finset Matrix
 
-/-! ### Density matrices conjugated by unitaries and tensor products of pairs -/
-
-namespace CSSInput
-
-open scoped ComplexOrder
-
-/-- **A unitary conjugate of a density matrix is a density matrix.** -/
-theorem isDensity_unitary_conj {n : Type} [Fintype n] [DecidableEq n] {U ρ : Matrix n n ℂ}
-    (hU : U ∈ unitaryGroup n ℂ) (hρ : MTower.IsDensity ρ) : MTower.IsDensity (U * ρ * Uᴴ) where
-  psd := hρ.psd.mul_mul_conjTranspose_same _
-  trace_eq := by
-    rw [trace_mul_cycle, ← star_eq_conjTranspose, mem_unitaryGroup_iff'.1 hU, Matrix.one_mul,
-      hρ.trace_eq]
-
-end CSSInput
+/-! ### Tensor products of pairs -/
 
 namespace CliffordWord
 
@@ -240,7 +226,7 @@ every adversary's kernel `κP` under the supply hypothesis
 supported, up to the stabilizers of the code on both blocks, in its bad region), and every rule `χ`
 of the bases of the data blocks on their logical outcomes, causal for some ranks `rk`
 (`CausalBlocks`): the law of the controller's read-outs of the data blocks at the end, read by
-`CliffCompile.readFin`, of the physical circuit on the delivered states
+`CliffCompile.readFin`, under the intermediate law `physAdaptLawIn` on the delivered states
 `suppliedRho (Mg.map (Fin.natAddEmb _)) (Fin.append 0 σ)` (the encoding of `σ j` at the initial pair
 `j ∈ Mg`) with the final bases chosen by the physical rule `CliffCompile.adaptRule χ d.finalBasis`,
 is within `ε` in total variation of the adaptive Born law `adaptBorn` of the output of `Cl` on the
@@ -394,11 +380,12 @@ The case of `exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply` for the 
 block `i` read in the final basis of its block. With the same constants, every protocol within the
 tower budget satisfies, at every rate `p ≤ pT`, for every `d`, `w`, `Mg`, `σ` and `κP` as there,
 under `MagicSupply (Mg.map (Fin.natAddEmb _)) w κP`: the law of the controller's read-outs of the
-data blocks at the end, read by `CliffCompile.readFin`, of the physical circuit on the delivered
-states `suppliedRho (Mg.map (Fin.natAddEmb _)) (Fin.append 0 σ)` is within `ε` in total variation of
-the Born law `cliffLawOn` of `Cl` on the tensor product of the logical states of the pairs (`σ j` at
-the pairs `j ∈ Mg`, the logical `|0⟩`/`|+⟩` product of `inp` at the other pairs), data block `i`
-measured in the final basis of its block. The scope restriction of the module docstring applies. -/
+data blocks at the end, read by `CliffCompile.readFin`, under the intermediate law `physLawIn` on
+the delivered states `suppliedRho (Mg.map (Fin.natAddEmb _)) (Fin.append 0 σ)` is within `ε` in
+total variation of the Born law `cliffLawOn` of `Cl` on the tensor product of the logical states of
+the pairs (`σ j` at the pairs `j ∈ Mg`, the logical `|0⟩`/`|+⟩` product of `inp` at the other
+pairs), data block `i` measured in the final basis of its block. The scope restriction of the module
+docstring applies. -/
 theorem exists_protocol_of_cliffordCircuit_of_magicSupply (F : SingleShotCSSFamily κ ι D R)
     {η : ℝ} (hη : 1 < η) (βt : ℕ) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →

@@ -54,7 +54,7 @@ sets meeting the towers of the supplied pairs, those towers leave no error
 * `SingleShotCSS.CSSProtocol.MagicSupply.of_quiet`: fault-free delivery satisfies the supply
   hypothesis.
 * `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawM_supplied_le`: under the tower bound, the
-  physical circuit fed by a menu of preparations, with supplied states at some towers and
+  intermediate law of a menu of preparations, with supplied states at some towers and
   adaptively chosen branches and towers (`Phys.Spec.physAdaptLawM`), is within `ε` of the signed
   logical law of the pair states of the chosen branch.
 * `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawG_suppliedRho_le`: the case of the preparations
@@ -62,9 +62,9 @@ sets meeting the towers of the supplied pairs, those towers leave no error
   adaptively chosen branches (final bases, frame maps and supplied states), for a rule fixing
   the branch chosen on every record and a normalized law.
 * `SingleShotCSS.CSSProtocol.tvDist_physAdaptLawIn_suppliedRho_le`: under the tower bound and the
-  supply hypothesis, the physical circuit on the delivered states, with final bases chosen by a
-  causal rule, is within `ε` of the signed logical law of the delivered states read in the chosen
-  bases.
+  supply hypothesis, the intermediate law `Phys.Spec.physAdaptLawIn` on the delivered states, with
+  final bases chosen by a causal rule, is within `ε` of the signed logical law of the delivered
+  states read in the chosen bases.
 
 **Scope restriction:** the supplied states are assumed, not produced. The hypothesis
 `MagicSupply` assumes that each supplied state `σ c` arrives encoded by the two networks of its

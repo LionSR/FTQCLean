@@ -79,12 +79,12 @@ every circuit `Cl` of logical Hadamard, phase and controlled-NOT gates on those 
   `κP` under the supply hypothesis `MagicSupply (Mg.map (Fin.natAddEmb _)) w κP` (the image of `Mg`
   among all pairs), and every rule `χ` of the bases of the data blocks on their logical outcomes,
   causal for some ranks `rk`: the law of the controller's read-outs of the data blocks at the end,
-  read by `CliffCompile.readFin`, of the physical circuit on the delivered states
-  `suppliedRho (Mg.map (Fin.natAddEmb _)) (Fin.append 0 σ)` (the encoding of `σ j` at the initial
-  pair `j ∈ Mg`) with the final bases chosen by `CliffCompile.adaptRule χ d.finalBasis`, is within
-  `ε` in total variation of the adaptive Born law `adaptBorn` of the output of `Cl` on the tensor
-  product of the logical states of the pairs (`σ j` at the pairs `j ∈ Mg`, the logical `|0⟩`/`|+⟩`
-  product of `inp` at the other pairs).
+  read by `CliffCompile.readFin`, under the intermediate law `physAdaptLawIn` on the delivered
+  states `suppliedRho (Mg.map (Fin.natAddEmb _)) (Fin.append 0 σ)` (the encoding of `σ j` at the
+  initial pair `j ∈ Mg`) with the final bases chosen by `CliffCompile.adaptRule χ d.finalBasis`, is
+  within `ε` in total variation of the adaptive Born law `adaptBorn` of the output of `Cl` on the
+  tensor product of the logical states of the pairs (`σ j` at the pairs `j ∈ Mg`, the logical
+  `|0⟩`/`|+⟩` product of `inp` at the other pairs).
 
 The scope restriction of the module docstring applies. -/
 theorem exists_protocol_of_adaptiveCliffordCircuit_of_magicSupply_of_card

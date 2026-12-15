@@ -629,17 +629,6 @@ noncomputable def protocolLocEquiv :
         RLoc (Fin B) (Qb κ ι) Pr.rounds) ≃ Pr.Loc :=
   jointLocEquiv _ finAddFlip _ _
 
-/-- **The locations of the noise model of the failure bound with perfect initial blocks** are the
-counted locations of the engine, the read-out and the `Nt` towers of the ancilla pairs of the
-gates. -/
-noncomputable def failLocEquiv :
-    JointLoc (steaneTowers Pr.ancPrep fun _ => Pr.level)
-      (EngineLoc (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Pr.rounds Pr.S₀ Pr.s ⊕
-        RLoc (Fin B) (Qb κ ι) Pr.rounds) ≃
-      ProtocolLoc (Qb κ ι) ((κ × ι) ⊕ (ι × κ)) B Pr.rounds Pr.S₀ Pr.s
-        (steaneTowers Pr.ancPrep fun _ => Pr.level) :=
-  jointLocEquiv _ (Equiv.refl _) _ _
-
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **A local stochastic law on the counted locations** is, read along `protocolLocEquiv`, a

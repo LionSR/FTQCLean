@@ -431,6 +431,17 @@ theorem natCard_code_eq_sum (V : LinearCode F2 Q) :
     (Nat.card V : ℂ) = ∑ u : Q → F2, if u ∈ V then 1 else 0 := by
   rw [Finset.sum_boole, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
+/-- **The trace of a CSS state is `1`.** -/
+theorem trace_cssRho (V : LinearCode F2 Q) : Matrix.trace (cssRho V) = 1 := by
+  classical
+  have hs : ∑ u, Matrix.diag (cssRho V) u =
+      (∑ u : Q → F2, if u ∈ V then (1 : ℂ) else 0) * (Nat.card V : ℂ)⁻¹ := by
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun u _ => by
+      rw [Matrix.diag_apply, cssRho_apply]
+      split_ifs <;> simp_all
+  rw [Matrix.trace, hs, ← natCard_code_eq_sum, mul_inv_cancel₀ (natCard_code_ne_zero V)]
+
 open scoped Classical in
 /-- **The character sum over a code**: `∑_{u ∈ V} (-1)^(w · u)` is `|V|` for `w ∈ V^⊥` and `0`
 otherwise. -/

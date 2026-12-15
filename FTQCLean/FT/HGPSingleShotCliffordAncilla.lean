@@ -87,7 +87,7 @@ theorem mem_cssPhase_of_mem_stateStab_cssRho {v : Symp R F2}
     by_contra h
     have h' : ∀ x z, CSSInput.ppCoef (CSSInput.cssRho V) x z = 0 := fun x z =>
       by_contra fun hc => h ⟨x, z, hc⟩
-    have htr := EncGateState.trace_cssRho V
+    have htr := CSSInput.trace_cssRho V
     rw [CSSInput.trace_eq_sum_ppCoef] at htr
     simp [h'] at htr
   have h2 := (CSSInput.ppCoef_add_of_mem_stateStab hv x z) ▸ hxz
@@ -465,7 +465,7 @@ theorem comap_logFst_pairCoord (w : Symp (Q ⊕ Q) F2) :
       cssLogCoord C (Symp.mk (fstBlock (Symp.x w)) (fstBlock (Symp.z w))) := by
   refine Symp.ext_xz (funext fun p => ?_) (funext fun p => ?_)
   · simp [cssLogCoord_apply, logFst, PivotBasis.pair_encX]
-  · simp [cssLogCoord_apply, logFst, PivotBasis.pair, dotProduct_eq_blocks, fstBlock_sumElim,
+  · simp [cssLogCoord_apply, logFst, PivotBasis.pair, CSSCode.dotProduct_blocks, fstBlock_sumElim,
       sndBlock_sumElim]
 
 variable (C) in
@@ -477,7 +477,7 @@ theorem comap_logSnd_pairCoord (w : Symp (Q ⊕ Q) F2) :
       cssLogCoord C (Symp.mk (sndBlock (Symp.x w)) (sndBlock (Symp.z w))) := by
   refine Symp.ext_xz (funext fun p => ?_) (funext fun p => ?_)
   · simp [cssLogCoord_apply, logSnd, PivotBasis.pair_encX]
-  · simp [cssLogCoord_apply, logSnd, PivotBasis.pair, dotProduct_eq_blocks, fstBlock_sumElim,
+  · simp [cssLogCoord_apply, logSnd, PivotBasis.pair, CSSCode.dotProduct_blocks, fstBlock_sumElim,
       sndBlock_sumElim]
 
 /-- **The frame map sends the stabilizers to `0`**, in particular into the stabilizers. -/

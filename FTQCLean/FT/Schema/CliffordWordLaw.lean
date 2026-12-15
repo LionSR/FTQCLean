@@ -33,7 +33,6 @@ state of a chain of teleported gates that teleports each gate out to a spare blo
 
 * `CliffordCircuit.toMatrix_mul_pmat`: the matrix of a circuit normalizes the Pauli operators
   with the frame map `frameLin`, with a phase of norm one.
-* `CliffordWord.cliffLaw_eq`: the law is the squared norm of the mixed-basis amplitude.
 * `CliffordWord.mixedBorn_vecMulVec`: the Born law of a pure state in the mixed basis.
 * `CliffordWord.moveState_moveState`: teleporting a block out and back clears the two ancillas.
 * `CliffordWord.idealState_outBack`: a chain that teleports every gate out to a spare block and
@@ -217,15 +216,6 @@ theorem mixedBorn_vecMulVec (ψ : (Fin B × K → F2) → ℂ) (bas : Fin B → 
       star_dotProduct, mul_comm, Complex.star_def, Complex.mul_conj, Complex.ofReal_re,
       Complex.normSq_eq_norm_sq]
   · rfl
-
-/-- **The output law of a logical Clifford circuit as squared amplitudes**: the probability of
-the outcome `y` is `|⟨b_y| U_C |in⟩|²`, `b_y = PhaseTeleport.mixedVec bas y`, for the outcomes
-with no component that the bases do not read, and `0` for the others. -/
-theorem cliffLaw_eq (inp : Fin B → K → Bool) (bas : Fin B → Bool) (C : List (CliffStep B K))
-    (y : Fin B → (K → F2) × (K → F2)) :
-    cliffLaw inp bas C y = if ∀ i, LogicalCSS.selPair (bas i) (y i) = y i then
-      ‖star (mixedVec bas y) ⬝ᵥ (cliffWord C *ᵥ inputVec inp)‖ ^ 2 else 0 :=
-  mixedBorn_vecMulVec _ bas y
 
 end Pure
 

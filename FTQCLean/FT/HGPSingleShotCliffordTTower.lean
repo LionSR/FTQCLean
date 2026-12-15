@@ -34,19 +34,17 @@ so the logical part of the proof is the one of that theorem.
 * `SingleShotCSSFamily.menuRho_ttAlt_eq_suppliedRho`: the pair states of a branch.
 * `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu`: the end theorem.
 
-**Scope restriction (supplied magic pairs, noise on both candidate towers, choice in zero
-time):** only the magic pairs `(I ⊗ T)|Φ⟩` are assumed (`CSSProtocol.MenuSupply`): each arrives
-encoded at the output of the scaffold tower of its slot, the tower of the identity ancilla, with
-a Pauli error supported, up to the stabilizers of the code on both blocks, in the bad region of
-that tower; no delivery failure probability and no production of magic states, in particular no
-distillation, is formalised. The compared law `physAdaptLawM` is an intermediate law in which the
-towers enter only through their residual errors, not the law of a composite circuit. The noise
-law and the adversary's kernel live on the locations of both candidate towers of every gate slot
-and do not depend on the branch; the tower not run on a branch has no effect on its law. The
-choice of the correction bits, of the towers, of the frame maps and of the final bases takes no
-time step, location or noise (Gottesman line 125). The faults are Pauli faults of a local
-stochastic fault-set law, and the statement is conditional on the tower bound as in
-`SingleShotCSSFamily.exists_protocol_of_cliffordCircuit`. Documented in
+**Scope restriction (supplied magic pairs, noise on both candidate towers, choice in zero time):**
+only the magic pairs `(I ⊗ T)|Φ⟩` are assumed (`CSSProtocol.MenuSupply`): each arrives encoded at
+the output of the scaffold tower of its slot, the tower of the identity ancilla, with a Pauli error
+supported, up to the stabilizers of the code on both blocks, in the bad region of that tower; no
+delivery failure probability and no production of magic states is formalised. The compared law
+`physAdaptLawM` is an intermediate law in which the towers enter only through their residual errors,
+not the law of a composite circuit. The noise law and the adversary's kernel live on the locations
+of both candidate towers of every gate slot and do not depend on the branch; the tower not run on a
+branch has no effect on its law. The choice of the correction bits, of the towers, of the frame maps
+and of the final bases takes no time step, location or noise (Gottesman line 125). The faults are
+Pauli faults of a local stochastic fault-set law. Documented in
 `docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
@@ -119,13 +117,13 @@ choice `d` of the data of the physical circuit, every fault-set law `w` on the l
 towers of the menu `Pr.menuPrep alt` (both candidate towers of every gate slot) and the counted
 cells, local stochastic of rate `p`, and every adversary's kernel `κP` under which the magic
 pairs of the gate slots `ttMagic Ct` of the `T` pairs are delivered (`MenuSupply`), the law of the
-logical outcomes `readFin` of the final read-outs of the data blocks, under the physical circuit
-with adaptively chosen branches, is within `ε` in total variation of the output law `ctLaw` of
-`Ct` in the final bases `d.finalBasis` of the data blocks. The branch is the history `f` of
-logical frames; on it the correction bits are `ttRule` of the history, the frame maps are
+logical outcomes `readFin` of the final read-outs of the data blocks, under the intermediate law
+`physAdaptLawM` with adaptively chosen branches, is within `ε` in total variation of the output
+law `ctLaw` of `Ct` in the final bases `d.finalBasis` of the data blocks. The branch is the history
+`f` of logical frames; on it the correction bits are `ttRule` of the history, the frame maps are
 `ttGamma`, gate slot `k` is prepared by the alternate tower when `ttUse` holds and by the tower of
-`Pr` otherwise (`menuPick`), and the pair states are `menuRho`: the supplied magic state at the
-`T` pairs and the state of the chosen preparation elsewhere.
+`Pr` otherwise (`menuPick`), and the pair states are `menuRho`: the supplied magic state at the `T`
+pairs and the state of the chosen preparation elsewhere.
 
 The scope restriction of the module docstring applies. The theorem with both the magic and the
 correction pairs supplied, `exists_protocol_of_cliffordTCircuit_of_pairSupply`, is not a

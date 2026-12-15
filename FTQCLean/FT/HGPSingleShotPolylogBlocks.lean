@@ -10,7 +10,9 @@ import FTQCLean.FT.SingleShotFamily
 # Gottesman's block architecture with single-shot decoding
 
 Gottesman's constant-overhead scheme stores `W` logical qubits in about `W / k` blocks of a code
-with `k` logical qubits, where the block size grows only polylogarithmically in `W`. This file
+with `k` logical qubits, of block size between `W^α` and `2 W^{α'}` for constants `α, α' < 1`
+(`arXiv:1310.2984v3`, §7, lines 633–651, where the number `W` of logical qubits of the computation
+is called `k`). This file takes blocks whose size grows only polylogarithmically in `W`, and
 proves that architecture with the hypergraph-product codes of `FTQCLean.FT.HGPSingleShotFamily`
 and single-shot decoding. For every large `W` we pick the block index `m = q (⌊log₂ W⌋ + 1)`,
 with `q = ⌈β⌉ + 2`, and `B = ⌊W / k_m⌋ + 1` blocks. Then:
@@ -55,20 +57,6 @@ open Finset Matrix Relation Filter SingleShot SingleShotPerc ConstantOverheadCir
   SingleShotBlocks HGPSSF
 
 namespace SingleShotCSS
-
-/-- The data qubits of block `m` grow quadratically in `m`. -/
-theorem famN_le_sq (c r m q L : ℕ) (hm : m ≤ q * (L + 1)) :
-    famN c r m ≤ (4 * 36 ^ r * r ^ 2 * (11 + 10 * r) * (q + 1)) ^ 2 * (r ^ 2 + c ^ 2) *
-      (L + 1) ^ 2 := by
-  have h1 : m + 1 ≤ (q + 1) * (L + 1) := by nlinarith
-  have h2 : famN c r m = (4 * 36 ^ r * r ^ 2 * (11 + 10 * r) * (m + 1)) ^ 2 * (r ^ 2 + c ^ 2) := by
-    unfold famN famB
-    ring
-  rw [h2]
-  calc (4 * 36 ^ r * r ^ 2 * (11 + 10 * r) * (m + 1)) ^ 2 * (r ^ 2 + c ^ 2)
-      ≤ (4 * 36 ^ r * r ^ 2 * (11 + 10 * r) * ((q + 1) * (L + 1))) ^ 2 * (r ^ 2 + c ^ 2) := by
-        gcongr
-    _ = _ := by ring
 
 /-- `(1/2)^(m+1) · 2^m = 1/2`. -/
 theorem half_pow_succ_mul (m : ℕ) : (1 / 2 : ℝ) ^ (m + 1) * 2 ^ m = 1 / 2 := by

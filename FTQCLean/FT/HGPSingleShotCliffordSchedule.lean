@@ -624,42 +624,6 @@ noncomputable def ctTeleProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (
   F.pairsProtocol s hs S₀ βt W m B hB inp _ (outPairGate _)
     fun k => ((isEncPairs_ttPairs _ Ct).gate_outPairGate k).1
 
-/-- **The chain of the protocol of a list of pairs** has the schedule and the links of the pairs
-on the embedded register, so `CliffCompile.blockRun_logChain` applies to it. -/
-theorem chain_pairsProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
-    (S₀ βt W m B : ℕ) {Np : ℕ} (hB : 2 * Np + 2 ≤ B)
-    (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
-    (P : List (OutPair (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
-    (g : Fin (2 * P.length) → CliffordCircuit (cssLogPiv (hgpEngineCode (F.H m))))
-    (hg : ∀ k, (g k).length ≤ 1) :
-    (F.pairsProtocol s hs S₀ βt W m B hB inp P g hg).chain.gate = CliffCompile.tele hB P ∧
-      (F.pairsProtocol s hs S₀ βt W m B hB inp P g hg).chain.link = CliffCompile.link hB P :=
-  ⟨rfl, rfl⟩
-
-/-- **The chain of the protocol of a compiled circuit** has the schedule and the links of the
-compiled pairs on the embedded register, so `CliffCompile.blockRun_logChain` applies to it. -/
-theorem chain_cliffCircuitProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
-    (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
-    (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
-    (Cl : List (CliffStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))) :
-    (F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).chain.gate =
-        CliffCompile.tele hB (compileCliff (by omega) Cl) ∧
-      (F.cliffCircuitProtocol s hs S₀ βt W m B hNp hB inp Cl).chain.link =
-        CliffCompile.link hB (compileCliff (by omega) Cl) :=
-  F.chain_pairsProtocol s hs S₀ βt W m B hB inp _ _ _
-
-/-- **The chain of the protocol of a compiled Clifford+T circuit** has the schedule and the links
-of the pairs `ttPairs Ct` on the embedded register. -/
-theorem chain_ctTeleProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
-    (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
-    (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
-    (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))) :
-    (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).chain.gate =
-        CliffCompile.tele hB (ttPairs (by omega) Ct) ∧
-      (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).chain.link =
-        CliffCompile.link hB (ttPairs (by omega) Ct) :=
-  F.chain_pairsProtocol s hs S₀ βt W m B hB inp _ _ _
-
 /-- **The protocol of a list of pairs is well scheduled.** -/
 theorem isWellScheduled_pairsProtocol (F : SingleShotCSSFamily κ ι D R) (s : ℕ) (hs : 0 < s)
     (S₀ βt W m B : ℕ) {Np : ℕ} (hB : 2 * Np + 2 ≤ B)

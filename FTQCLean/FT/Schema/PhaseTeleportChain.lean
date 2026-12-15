@@ -28,7 +28,8 @@ block (`PhaseTeleport.blkOf`):
   state, but it has trace one and reads `0` in both bases;
 * the Born probability of reading every block in the `Z` or `X` basis
   (`PhaseTeleport.mixedBorn`) is the total coefficient of the points with that read-out
-  (`PhaseTeleport.ppPush_readOut`), for every matrix `ρ`.
+  (`PhaseTeleport.ppPush_readOut`), for every matrix `ρ`; on a density matrix it is a
+  probability law (`PhaseTeleport.isProbDist_mixedBorn`).
 
 ## Main definitions
 
@@ -40,7 +41,7 @@ block (`PhaseTeleport.blkOf`):
 * `PhaseTeleport.ppCoef_submatrix`: the coefficients are covariant under relabelling the qubits.
 * `PhaseTeleport.sum_ppCoef_blockGate_conj_mul_eq`: the expansion of a gate on one block.
 * `PhaseTeleport.sum_ppCoef_blockGate_bell_mul`, `PhaseTeleport.sum_ppCoef_moveState_mul`,
-  `PhaseTeleport.ppPush_readOut`.
+  `PhaseTeleport.ppPush_readOut`, `PhaseTeleport.isProbDist_mixedBorn`.
 
 The transversal CNOT of a link and its action on the blocks are in
 `FTQCLean.FT.HGPSingleShotCliffordLaw` (`SingleShotBlocks.TeleChain.linkEquiv`).
@@ -499,6 +500,19 @@ theorem ppPush_readOut (ρ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ)
       ite_eq_right fun h => hy fun i => ?_)).trans Complex.zero_re
     rw [← h]
     exact selPair_readOut bas _ i
+
+open scoped ComplexOrder in
+/-- **On a density matrix the mixed-basis Born law is a probability law**: the probabilities
+`⟨b_y|ρ|b_y⟩` are nonnegative because `ρ` is positive semidefinite, and they sum to the trace one
+of `ρ` (`PhaseTeleport.ppPush_readOut`, `CSSInput.ppPush_sum`). -/
+theorem isProbDist_mixedBorn {ρ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ}
+    (hρ : MTower.IsDensity ρ) (bas : Fin B → Bool) : IsProbDist (mixedBorn ρ bas) where
+  nonneg y := by
+    unfold mixedBorn
+    split_ifs
+    · exact (Complex.nonneg_iff.mp (hρ.psd.dotProduct_mulVec_nonneg _)).1
+    · exact le_rfl
+  sum_eq_one := by rw [← ppPush_readOut, ppPush_sum, hρ.trace_eq, Complex.one_re]
 
 end Readout
 

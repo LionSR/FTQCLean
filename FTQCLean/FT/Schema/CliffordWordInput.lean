@@ -472,19 +472,9 @@ probabilities are nonnegative, and they sum to the trace of `U σ U†`, which i
 `σ` since `U` is unitary. -/
 theorem isProbDist_cliffLawOn {σ : Matrix (Fin B × K → F2) (Fin B × K → F2) ℂ}
     (hσ : MTower.IsDensity σ) (bas : Fin B → Bool) (C : List (CliffStep B K)) :
-    IsProbDist (cliffLawOn σ bas C) where
-  nonneg y := by
-    unfold cliffLawOn mixedBorn
-    split_ifs
-    · exact (Complex.nonneg_iff.mp
-        ((hσ.psd.mul_mul_conjTranspose_same (cliffWord C)).dotProduct_mulVec_nonneg _)).1
-    · exact le_rfl
-  sum_eq_one := by
-    unfold cliffLawOn
-    rw [← ppPush_readOut, ppPush_sum, trace_mul_cycle, ← star_eq_conjTranspose,
-      mem_unitaryGroup_iff'.1 (show cliffWord C ∈ unitaryGroup _ ℂ from
-        CliffordCircuit.toMatrix_mem_unitaryGroup _), Matrix.one_mul, hσ.trace_eq,
-      Complex.one_re]
+    IsProbDist (cliffLawOn σ bas C) :=
+  isProbDist_mixedBorn (isDensity_unitary_conj (CliffordCircuit.toMatrix_mem_unitaryGroup _) hσ)
+    bas
 
 /-- **The law of a logical Clifford circuit is a probability distribution** (Gottesman
 arXiv:1310.2984, Theorem 1): the input state `|in⟩⟨in|` is a density matrix, a CSS state. -/
@@ -492,7 +482,7 @@ theorem isProbDist_cliffLaw (inp : Fin B → K → Bool) (bas : Fin B → Bool)
     (C : List (CliffStep B K)) : IsProbDist (cliffLaw inp bas C) := by
   rw [cliffLaw_eq_cliffLawOn]
   refine isProbDist_cliffLawOn ⟨posSemidef_vecMulVec_self_star _, ?_⟩ bas C
-  rw [vecMulVec_inputVec, FTQCLean.Tower.EncGateState.trace_cssRho]
+  rw [vecMulVec_inputVec, CSSInput.trace_cssRho]
 
 end Prob
 

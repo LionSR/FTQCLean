@@ -24,7 +24,8 @@ state `CliffordWord.magicPair q₀`, the final bases of the data blocks are chos
 `ctBas` of the compiled circuit, and the logical outcomes are post-processed by `ctPost`.
 `CliffordWord.pushforward_ctPostPairs` identifies the post-processed adaptive Born law of the
 compiled circuit on the pair states with the output law `ctLaw` of `Ct`, and the end theorem of
-`FTQCLean/FT/HGPSingleShotAdaptiveCompile.lean` bounds the physical law against that Born law.
+`FTQCLean/FT/HGPSingleShotAdaptiveCompile.lean` bounds the intermediate law `physAdaptLawIn`
+against that Born law.
 
 ## Main statements
 
@@ -293,8 +294,9 @@ under which the magic states `magicPair q₀` arrive at the last `tCount Ct` ini
 image `Fin.natAddEmb` among all pairs is the supplied set) with an error supported, up to the
 stabilizers of the code on both blocks, in the bad region of the tower of their pair
 (`MagicSupply`), the law of `ctPostPairs` of the logical outcomes `readFin` of the final read-outs
-of the physical circuit, with the final bases chosen by the rule `ctBasPairs`, is within `ε` in
-total variation of the output law `ctLaw inp bas Ct` of the logical circuit.
+under the intermediate law `physAdaptLawIn` on the supplied pair states, with the final bases
+chosen by the rule `ctBasPairs`, is within `ε` in total variation of the output law
+`ctLaw inp bas Ct` of the logical circuit.
 The scope restriction of the module docstring applies. -/
 theorem exists_protocol_of_cliffordTCircuit_of_magicSupply
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) (βt : ℕ) :

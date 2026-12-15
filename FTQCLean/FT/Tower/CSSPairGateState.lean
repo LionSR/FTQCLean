@@ -208,7 +208,7 @@ theorem netRho_cssRho (D₀ : PivotBasis W) {D : PivotBasis V} {I : Finset R} (h
   · classical
     rw [netRho_apply, CSSInput.encRho_apply, CSSInput.cssRho_apply, hB, hB]
     by_cases hu : D₀.encX u ∈ V <;> by_cases hv : D₀.encX v ∈ V <;> simp [hu, hv]
-  · rw [trace_netRho D₀ V I hI, EncGateState.trace_cssRho]
+  · rw [trace_netRho D₀ V I hI, CSSInput.trace_cssRho]
 
 
 namespace NetSplit
@@ -868,11 +868,6 @@ theorem netRho_pair_mem_stateStab_x
       (pairReg (cssLogPiv C)) σ) :=
   ⟨⟨s, 0, 0⟩, rfl, (netSplit_cssPair C).pmat_conj_netRho _ (Submodule.mem_inf.2 ⟨h1, h2⟩)⟩
 
-omit [DecidableEq Q] in
-theorem dotProduct_eq_blocks (u v : Q ⊕ Q → F2) :
-    u ⬝ᵥ v = fstBlock u ⬝ᵥ fstBlock v + sndBlock u ⬝ᵥ sndBlock v := by
-  simp [dotProduct, Fintype.sum_sum_type, fstBlock_apply, sndBlock_apply]
-
 /-- **The `Z` stabilizers of the code on either block fix every matrix encoded by the two
 networks of the pair** (Gottesman, `arXiv:1310.2984v3`, Section 6, lines 441–449), whatever the
 logical matrix `σ`. -/
@@ -886,7 +881,7 @@ theorem netRho_pair_mem_stateStab_z
   rw [PivotBasis.pair_encX] at hu
   simp only [Submodule.mem_inf, Submodule.mem_comap, fstBlock_sumElim, sndBlock_sumElim,
     encX_mem_cssPrepCode_iff] at hu
-  rw [dotProduct_eq_blocks, LinearCode.mem_dual.1 hu.1 _ h1, LinearCode.mem_dual.1 hu.2 _ h2,
+  rw [CSSCode.dotProduct_blocks, LinearCode.mem_dual.1 hu.1 _ h1, LinearCode.mem_dual.1 hu.2 _ h2,
     add_zero]
 
 open CSSTower in
@@ -911,12 +906,12 @@ theorem netRho_pair_ppCoef_ne_zero
   · have h := LinearCode.mem_dual.1 hz (Sum.elim s 0) (Submodule.mem_inf.2
       ⟨by rw [Submodule.mem_comap, fstBlock_sumElim]; exact hs,
         by rw [Submodule.mem_comap, sndBlock_sumElim]; exact C.C_X.zero_mem⟩)
-    rwa [dotProduct_eq_blocks, fstBlock_sumElim, sndBlock_sumElim, zero_dotProduct,
+    rwa [CSSCode.dotProduct_blocks, fstBlock_sumElim, sndBlock_sumElim, zero_dotProduct,
       add_zero] at h
   · have h := LinearCode.mem_dual.1 hz (Sum.elim 0 s) (Submodule.mem_inf.2
       ⟨by rw [Submodule.mem_comap, fstBlock_sumElim]; exact C.C_X.zero_mem,
         by rw [Submodule.mem_comap, sndBlock_sumElim]; exact hs⟩)
-    rwa [dotProduct_eq_blocks, fstBlock_sumElim, sndBlock_sumElim, zero_dotProduct,
+    rwa [CSSCode.dotProduct_blocks, fstBlock_sumElim, sndBlock_sumElim, zero_dotProduct,
       zero_add] at h
 
 end CSSNet

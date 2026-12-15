@@ -22,9 +22,10 @@ This file proves that statement for logical Clifford+T circuits `Ct` on the `2 N
 slots of the `T` steps and of their correction steps (`CliffordWord.ttSupplied`) are supplied
 with the states `teleState (ttMat c Ct k)` (`CliffordWord.ttPairState`), the correction bits `c`
 read by `CliffordWord.ttRule` off the history of the logical frames of the earlier steps
-(`SingleShotCSS.ttHist`). The physical law runs with adaptively chosen branches, the branch being
-the history of frames, and with the frame maps `SingleShotCSS.ttGamma` of the circuit of each
-step on that branch. The proof matches the branches of the physical law with the histories of
+(`SingleShotCSS.ttHist`). The compared law is the intermediate law `physAdaptLawG` with
+adaptively chosen branches, the branch being the history of frames, and with the frame maps
+`SingleShotCSS.ttGamma` of the circuit of each step on that branch. The proof matches the branches
+of that law with the histories of
 Bell outcomes of the logical compile theorem `CliffordWord.sum_re_sum_readOut_ttCompile`: both
 sum over the fixed points of the rule, and these correspond one to one
 (`CliffordWord.sum_ite_fix_eq_of_rule`), because at the even steps the frame is the Bell outcome
@@ -55,13 +56,15 @@ the formalised towers: each is assumed to arrive encoded at the output of the sc
 its slot with a Pauli error supported, up to the stabilizers of the code on both blocks, in the
 bad region of that tower. The towers and the noise law are the same whichever state is
 requested; the adversary does not adapt to the branch. No production of magic states is
-formalised, and in particular no distillation. (b) The choice of the correction bits, of the
+formalised. (b) The choice of the correction bits, of the
 frame maps and of the final bases takes no time step, location or noise (the classical
 computation is assumed instantaneous, as in Gottesman line 125). (c) The faults are Pauli faults
-of a local stochastic fault-set law. (d) The statement is conditional on the tower bound in the
-same way as `SingleShotCSSFamily.exists_protocol_of_cliffordCircuit`, and the restrictions of
-`FTQCLean/FT/HGPSingleShotMagicSupply.lean` and `FTQCLean/FT/HGPSingleShotCliffordCompile.lean`
-otherwise apply. Documented in `docs/paper-gaps/gottesman_unencoding.tex`.
+of a local stochastic fault-set law. (d) The compared law `physAdaptLawG` is an intermediate
+law, the mixture over the joint noise of the engine's Born law on the pair states conjugated by
+the residual errors of the towers; no identity with the law of a circuit preparing the supplied
+states is formalised. The restrictions of `FTQCLean/FT/HGPSingleShotMagicSupply.lean` and
+`FTQCLean/FT/HGPSingleShotCliffordCompile.lean` otherwise apply. Documented in
+`docs/paper-gaps/gottesman_unencoding.tex`.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 `arXiv:1310.2984v3`, Theorem 1 and §6.
@@ -170,18 +173,8 @@ open scoped ComplexOrder in
 Born probabilities of the read-out of the evolved density matrix. -/
 theorem isProbDist_ctLawOn {σ : Matrix (Fin Bd × K → F2) (Fin Bd × K → F2) ℂ}
     (hσ : MTower.IsDensity σ) (bas : Fin Bd → Bool) (C : List (CTStep Bd K)) :
-    IsProbDist (ctLawOn σ bas C) where
-  nonneg y := by
-    unfold ctLawOn mixedBorn
-    split_ifs
-    · exact (Complex.nonneg_iff.mp
-        ((hσ.psd.mul_mul_conjTranspose_same (ctWord C)).dotProduct_mulVec_nonneg _)).1
-    · exact le_rfl
-  sum_eq_one := by
-    unfold ctLawOn
-    rw [← ppPush_readOut, ppPush_sum, trace_mul_cycle, ← star_eq_conjTranspose,
-      mem_unitaryGroup_iff'.1 (ctWord_mem_unitaryGroup C), Matrix.one_mul, hσ.trace_eq,
-      Complex.one_re]
+    IsProbDist (ctLawOn σ bas C) :=
+  isProbDist_mixedBorn (isDensity_unitary_conj (ctWord_mem_unitaryGroup C) hσ) bas
 
 open scoped ComplexOrder in
 /-- **The output law of a Clifford+T circuit on a computational basis input is a probability
@@ -189,7 +182,7 @@ law.** -/
 theorem isProbDist_ctLaw (inp : Fin Bd → K → Bool) (bas : Fin Bd → Bool)
     (C : List (CTStep Bd K)) : IsProbDist (ctLaw inp bas C) := by
   refine isProbDist_ctLawOn ⟨posSemidef_vecMulVec_self_star _, ?_⟩ bas C
-  rw [vecMulVec_inputVec, FTQCLean.Tower.EncGateState.trace_cssRho]
+  rw [vecMulVec_inputVec, CSSInput.trace_cssRho]
 
 /-- Reordering the sums of real parts of a mixture of signed laws over a branch index `f`. -/
 theorem re_sum_reorder {Fb X Z U : Type} [Fintype Fb] [Fintype X] [Fintype Z] [Fintype U]
@@ -365,7 +358,7 @@ end Logical
 
 end CliffordWord
 
-/-! ### The branches of the physical law -/
+/-! ### The branches of the intermediate law -/
 
 namespace SingleShotCSS
 
@@ -614,7 +607,8 @@ every rate `p ≤ pT`, for every choice `d` of the data of the physical circuit,
 `w` local stochastic of rate `p` and every adversary's kernel `κP` under which the states of the
 gate slots `ttSupplied Ct` of the `T` steps and correction steps are delivered (`MagicSupply`),
 the law of the logical outcomes `readFin` of the final read-outs of the data blocks, under the
-physical circuit with adaptively chosen branches (the branch is the history of logical frames;
+intermediate law `physAdaptLawG` with adaptively chosen branches (the branch is the history of
+logical frames;
 on it the correction bits are `ttRule` of the history, the frame maps are `ttGamma` and the gate
 slots carry `ttPairState`), is within `ε` in total variation of the output law `ctLaw` of `Ct` in
 the final bases `d.finalBasis` of the data blocks.
@@ -624,9 +618,9 @@ requested stabilizer pairs `(I ⊗ S^b)|Φ⟩` are both supplied by the hypothes
 a residual Pauli error supported, up to the stabilizers of the code on both blocks, in the bad
 region of the scaffold tower of the slot, with the same towers and the same noise law for either
 requested state, so the adversary does not adapt to the branch; the classical choices take zero
-time (Gottesman line 125); the faults are Pauli faults of a local stochastic law; the statement is
-conditional on the tower bound in the same way as `exists_protocol_of_cliffordCircuit`; no
-production of magic states, and in particular no distillation, is formalised.
+time (Gottesman line 125); the faults are Pauli faults of a local stochastic law; the compared
+law is the intermediate law `physAdaptLawG`, not identified with the law of a circuit preparing
+the supplied states; no production of magic states is formalised.
 `exists_protocol_of_cliffordTCircuit_of_magicSupply` assumes only magic initial pairs, one per
 `T` gate, and so is not a corollary of this theorem. Nor is
 `exists_protocol_of_cliffordTCircuit_of_towerMenu`, which supplies only the magic pairs and

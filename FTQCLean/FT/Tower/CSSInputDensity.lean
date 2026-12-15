@@ -16,8 +16,9 @@ the teleported gates are prepared by towers whose outputs are a state `ρ` up to
 error. To compare the Born law of the noisy circuit on such inputs with an ideal law, this file
 supplies the positivity facts and a signed pushforward of the phase-point coefficients:
 
-* a Pauli conjugate, a tensor product over blocks, and the extension by `|0⟩` of density
-  matrices are density matrices (`CSSInput.isDensity_pmat_conj`,
+* a unitary or Pauli conjugate, a tensor product over blocks, and the extension by `|0⟩` of
+  density matrices are density matrices (`CSSInput.isDensity_unitary_conj`,
+  `CSSInput.isDensity_pmat_conj`,
   `CSSInput.isDensity_sigmaTensor`, `CSSInput.isDensity_outExt`), so the Born laws on them are
   probability laws, and the CSS state of a code is a density matrix whose phase-space points are
   stabilizers (`CSSInput.isDensity_cssRho`, `CSSInput.mem_stateStab_cssRho`);
@@ -39,7 +40,8 @@ supplies the positivity facts and a signed pushforward of the phase-point coeffi
 
 ## Main statements
 
-* `CSSInput.isDensity_pmat_conj`, `CSSInput.isDensity_sigmaTensor`, `CSSInput.isDensity_outExt`,
+* `CSSInput.isDensity_unitary_conj`, `CSSInput.isDensity_pmat_conj`,
+  `CSSInput.isDensity_sigmaTensor`, `CSSInput.isDensity_outExt`,
   `CSSInput.isDensity_cssRho`, `CSSInput.mem_stateStab_cssRho`.
 * `CSSInput.ppCoef_add_of_mem_stateStab`, `CSSInput.ppPush_shift`,
   `CSSInput.ppPush_congr_support`, `CSSInput.ppPush_sum`,
@@ -60,16 +62,18 @@ section Density
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
-/-- **A Pauli conjugate of a density matrix is a density matrix.** -/
-theorem isDensity_pmat_conj {ρ : Matrix (Q → F2) (Q → F2) ℂ} (hρ : MTower.IsDensity ρ)
-    (a b : Q → F2) : MTower.IsDensity (pmat a b * ρ * (pmat a b)ᴴ) where
+/-- **A unitary conjugate of a density matrix is a density matrix.** -/
+theorem isDensity_unitary_conj {n : Type} [Fintype n] [DecidableEq n] {U ρ : Matrix n n ℂ}
+    (hU : U ∈ unitaryGroup n ℂ) (hρ : MTower.IsDensity ρ) : MTower.IsDensity (U * ρ * Uᴴ) where
   psd := hρ.psd.mul_mul_conjTranspose_same _
   trace_eq := by
-    have hu : (pmat a b)ᴴ * pmat a b = 1 := by
-      rw [← Matrix.star_eq_conjTranspose]
-      exact Matrix.mem_unitaryGroup_iff'.1
-        (Pauli.toMatrix_mem_unitaryGroup (GenPauli.ofSymp (Symp.mk a b)))
-    rw [Matrix.trace_mul_cycle, hu, Matrix.one_mul, hρ.trace_eq]
+    rw [trace_mul_cycle, ← star_eq_conjTranspose, mem_unitaryGroup_iff'.1 hU, Matrix.one_mul,
+      hρ.trace_eq]
+
+/-- **A Pauli conjugate of a density matrix is a density matrix.** -/
+theorem isDensity_pmat_conj {ρ : Matrix (Q → F2) (Q → F2) ℂ} (hρ : MTower.IsDensity ρ)
+    (a b : Q → F2) : MTower.IsDensity (pmat a b * ρ * (pmat a b)ᴴ) :=
+  isDensity_unitary_conj (Pauli.toMatrix_mem_unitaryGroup (GenPauli.ofSymp (Symp.mk a b))) hρ
 
 variable {O : Type} [Fintype O] [DecidableEq O] (out : O ↪ Q)
 
@@ -253,15 +257,7 @@ theorem isDensity_cssRho (V : LinearCode F2 O) : MTower.IsDensity (cssRho V) whe
       split_ifs <;> simp_all
     rw [e]
     exact (posSemidef_vecMulVec_self_star χ).smul (Complex.zero_le_real.2 (by positivity))
-  trace_eq := by
-    classical
-    have hs : ∑ u, diag (cssRho V) u =
-        (∑ u : O → F2, if u ∈ V then (1 : ℂ) else 0) * (Nat.card V : ℂ)⁻¹ := by
-      rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun u _ => ?_
-      rw [diag_apply, cssRho_apply]
-      split_ifs <;> simp_all
-    rw [Matrix.trace, hs, ← natCard_code_eq_sum, mul_inv_cancel₀ (natCard_code_ne_zero V)]
+  trace_eq := trace_cssRho V
 
 omit [DecidableEq O] in
 /-- **The phase-space points of a CSS state are `2^n` in number**: `|V| · |V^⊥| = 2^n`. -/

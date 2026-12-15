@@ -113,22 +113,6 @@ theorem blin_resetMat {β Q : Type*} [Fintype β] [DecidableEq β] (i : β) (u :
   rw [sum_eq_single j (fun k _ hk => by simp [Ne.symm hk]) (by simp)]
   by_cases h : j = i <;> simp [h]
 
-theorem resetMat_row_le {β : Type*} [Fintype β] [DecidableEq β] (i j : β) :
-    #(univ.filter fun k => resetMat i j k ≠ 0) ≤ 1 := by
-  refine (card_le_card (t := {j}) fun k hk => ?_).trans (card_singleton j).le
-  rw [mem_filter] at hk
-  rw [mem_singleton]
-  by_contra hne
-  exact hk.2 (by simp [resetMat, Ne.symm hne])
-
-theorem resetMat_col_le {β : Type*} [Fintype β] [DecidableEq β] (i k : β) :
-    #(univ.filter fun j => resetMat i j k ≠ 0) ≤ 1 := by
-  refine (card_le_card (t := {k}) fun j hj => ?_).trans (card_singleton k).le
-  rw [mem_filter] at hj
-  rw [mem_singleton]
-  by_contra hne
-  exact hj.2 (by simp [resetMat, hne])
-
 variable {β κ Q ι : Type*} [Fintype β] [DecidableEq β] [Fintype κ] [Fintype Q] [DecidableEq κ]
   [DecidableEq Q] {HX : Matrix κ Q F2} {G : ι → Finset Q} {K Δ : ℕ}
 

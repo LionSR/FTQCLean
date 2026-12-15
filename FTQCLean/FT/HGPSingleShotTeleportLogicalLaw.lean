@@ -701,12 +701,6 @@ theorem rd_frame_logicalCnot {xt zc : Qb κ ι → F2} (hxt : xt ∈ (hgpEngineC
   simp only [LinearMap.comp_apply, HGPCSSGate.frame, HGPCSSGate.logicalCnot, cssFrame_apply,
     Symp.x_mk, logicalCnotX_apply, map_add, map_smul, cnotLin_apply, hf _ hc]
 
-/-- The target vector of the logical controlled-NOT is not read by the control. -/
-theorem logicalCnot_hft {xt zc : Qb κ ι → F2} (hxt : xt ∈ (hgpEngineCode H).C_Z.dual)
-    (h : xt ⬝ᵥ zc = 0) (rdx : (Qb κ ι → F2) →ₗ[F2] O) (f : O →ₗ[F2] F2)
-    (hf : ∀ c ∈ (hgpEngineCode H).C_Z.dual, zc ⬝ᵥ c = f (rdx c)) : f (rdx xt) = 0 := by
-  rw [← hf _ hxt, dotProduct_comm, h]
-
 /-- **The read-out of the logical `Z` operators `lz`** on the `X` part:
 `c ↦ (lz j ⬝ᵥ c)_j`. -/
 def zReadoutX {K : Type*} (lz : K → Qb κ ι → F2) : (Qb κ ι → F2) →ₗ[F2] (K → F2) where
@@ -721,16 +715,6 @@ def zReadoutX {K : Type*} (lz : K → Qb κ ι → F2) : (Qb κ ι → F2) →�
 /-- **The `Z` read-out of a Pauli point**: `zReadoutX lz` of its `X` part. -/
 def zReadout {K : Type*} (lz : K → Qb κ ι → F2) : Symp (Qb κ ι) F2 →ₗ[F2] (K → F2) :=
   zReadoutX lz ∘ₗ Symp.x
-
-/-- The `Z` read-out of a logical basis vanishes on the stabilizers. -/
-theorem zReadout_stab {K : Type*} [Fintype K] (LB : (hgpEngineCode H).LogicalBasis K) :
-    ∀ s ∈ hgpSympStab H, zReadout LB.lz s = 0 := by
-  intro s hs
-  funext j
-  have hx := (CSSCode.mem_sympStab.1 (show s ∈ (hgpEngineCode H).sympStab from hs)).1
-  change LB.lz j ⬝ᵥ Symp.x s = 0
-  rw [dotProduct_comm]
-  exact LinearCode.mem_dual.1 (LB.lz_mem j) _ hx
 
 /-- **The logical controlled-NOT of a logical basis acts as the controlled-NOT of the logical
 bits** (Gottesman `arXiv:1310.2984v3`, Section 6, line 443): for the logical controlled-NOT with

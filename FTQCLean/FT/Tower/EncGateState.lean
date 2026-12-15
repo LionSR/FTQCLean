@@ -448,25 +448,12 @@ theorem encIso_mulVec (V : LinearCode F2 R) (I : Finset R) (φ : (I → F2) → 
   · simp [hu, ite_mul, zero_mul]
   · simp [hu]
 
-/-- The trace of a CSS state is `1`. -/
-theorem trace_cssRho {Q : Type} [Fintype Q] [DecidableEq Q] (W : LinearCode F2 Q) :
-    Matrix.trace (CSSInput.cssRho W) = 1 := by
-  classical
-  have hs : ∑ u, Matrix.diag (CSSInput.cssRho W) u =
-      (∑ u : Q → F2, if u ∈ W then (1 : ℂ) else 0) * (Nat.card W : ℂ)⁻¹ := by
-    rw [sum_mul]
-    exact sum_congr rfl fun u _ => by
-      rw [Matrix.diag_apply, CSSInput.cssRho_apply]
-      split_ifs <;> simp_all
-  unfold Matrix.trace
-  rw [hs, ← CSSInput.natCard_code_eq_sum, mul_inv_cancel₀ (CSSInput.natCard_code_ne_zero W)]
-
 omit [Fintype R] in
 /-- The trace of the logical stabilizer state is `1`. -/
 theorem trace_gateRho (gs : List (EncGate I)) : Matrix.trace (gateRho gs) = 1 := by
   rw [gateRho, Matrix.trace_mul_cycle, ← star_eq_conjTranspose,
     mem_unitaryGroup_iff'.1 (CliffordCircuit.toMatrix_mem_unitaryGroup _), Matrix.one_mul,
-    trace_cssRho]
+    CSSInput.trace_cssRho]
 
 /-- The outer product of the all-ones vector is a multiple of the CSS state of the full code. -/
 theorem vecMulVec_ones_eq_cssRho {Q : Type} [Finite Q] :
