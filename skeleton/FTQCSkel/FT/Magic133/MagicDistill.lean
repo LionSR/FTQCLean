@@ -234,10 +234,17 @@ def KTree.Uniform : ℕ → KTree K → Prop
   | n + 1, .node _ child => ∀ j, (child j).Uniform n
   | _, _ => False
 
--- SKEL unit=g13.mag_distill size=S route=induction; outFaults ≤ totalFaults of the last round
 /-- The claimed error weight of the output of a branch is at most its faults. -/
 theorem KTree.outFaults_le (T : KTree K) : T.toTree.outFaults ≤ T.faults := by
-  sorry
+  cases T with
+  | leaf ψ => exact Nat.zero_le _
+  | node b child =>
+    change b.toRound.outFaults ≤ b.toRound.totalFaults + ∑ j, (child j).faults
+    have h : ∑ j, b.toRound.dec.sEC j ≤
+        ∑ j, (b.toRound.sEC j + (b.toRound.slot j).faults + b.toRound.dec.sEC j) :=
+      Finset.sum_le_sum fun j _ => Nat.le_add_left _ _
+    unfold Round.outFaults Round.totalFaults
+    omega
 
 -- SKEL unit=g13.mag_distill size=M route=InBudget from faults ≤ t; badLeaves ≤ faults; iterate
 /-- **Protocol 13.4 with `n` rounds and arbitrary faults** (Section 13.5): an accepted branch of
@@ -314,13 +321,15 @@ noncomputable def VerNetBranch.faults {kd : KitData S t} {Cl : _root_.Clifford (
     (encodedGate kd.F₁₅ kd.z₁₅ ((Cl : Matrix.unitaryGroup (Fin 15 × Fin 1 → F2) ℂ) :
       Matrix (Fin 15 × Fin 1 → F2) (Fin 15 × Fin 1 → F2) ℂ)))) t
 
--- SKEL unit=g13.mag_distill size=S route=as Stab.netBranch_isFTBlockGate: reindex e15 of blocks
 /-- **A teleported network with an ancilla from verified cat states is a fault-tolerant gate on
 the 15 blocks.** -/
 theorem VerNetBranch.isFTBlockGate (kd : KitData S t) {M : Matrix Q15 Q15 F2}
     {Cl : _root_.Clifford (Fin 15 × Fin 1)} (hCl : Stab.onBlocks Cl = permMat M L1)
     (b : VerNetBranch kd Cl) : kd.dec.IsFTBlockGate (permMat M L1) b.op b.faults := by
-  sorry
+  rw [← hCl]
+  exact IsFTBlockGate.reindex Stab.e15 (verTele_blocks_isFTBlockGate S kd.hd 15 kd.F kd.z kd.hMin
+    kd.F₁₅ kd.z₁₅ kd.hMin₁₅ kd.hF₁₅ Cl b.1.r b.1.mx b.1.mz (A := fun _ => Unit)
+    (fun _ => b.2.isFault) _)
 
 /-- **The kit of gadgets with ancillas prepared from verified cat states** for a stabilizer code
 with one logical qubit: every gadget of Protocol 13.4 is a teleported or measured gadget whose
