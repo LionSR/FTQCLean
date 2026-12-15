@@ -146,11 +146,28 @@ theorem sback_pall (P : List (L × CSSTower.Op Q)) (τ : L → ℕ) (T : Set Q)
     rw [e]
     simp [wsgn, fsgn, addPh, sgn4]
 
+/-- **The Heisenberg evolution of the program with its prewaits** is, as a matrix, the
+evolution along the program followed by the evolution along all the prewaits. -/
+theorem pmatO_sback_pprog {P : List (L × CSSTower.Op Q)} {τ : L → ℕ} (hτ : IsSched P τ)
+    (hP : (P.map Prod.fst).Nodup) (T : Set Q) (β had ph dg a : L ⊕ PCell P τ T → Bool)
+    (G : L ⊕ PCell P τ T → Fault) (W : PW Q) :
+    pmatO (sback β had ph dg a G (pprog P τ T) W) =
+      pmatO (sback β had ph dg a G (pall P τ T)
+        (sback (fun l => β (.inl l)) (fun l => had (.inl l)) (fun l => ph (.inl l))
+          (fun l => dg (.inl l)) (fun l => a (.inl l)) (fun l => G (.inl l)) P W)) := by
+  have hN : ∀ y ∈ pall P τ T ++ pinl P, ptime P τ T y.1 < wsteps τ :=
+    fun y _ => ptime_lt _ _ _ _
+  have hnd : ((pall P τ T ++ pinl P).map Prod.fst).Nodup := by
+    have h := pprog_nodup P τ T hP
+    rw [pprog_eq_sortP] at h
+    exact ((sortP_perm _ hN).map _).nodup_iff.mp h
+  rw [pprog_eq_sortP, pmatO_sback_sortP β had ph dg a G _ (isSched_pall_append hτ T) hN hnd,
+    sback_append, sback_pinl]
+
 end Prog
 
 variable {Out : Type}
 
--- SKEL unit=g15.ap_record size=M route=pprog_eq_sortP, pmatO_sback_sortP, sback_fixP, sback_pall
 /-- **The Heisenberg evolution of the circuit with its prewaits** with a character `a` of the
 records of `D`: the evolution of `D` with the faults of its locations, if the locations of `D`
 act on prepared qubits and the qubits prepared initially are excluded. -/
@@ -161,9 +178,20 @@ theorem pmatO_sback_pfill (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D
         (Sum.elim a fun _ => false) G (pfill D σ T).prog (some (0, 0, 0))) =
       pmatO (sback D.basis D.had D.ph D.dg a (fun l => G (Sum.inl l)) D.prog
         (some (0, 0, 0))) := by
-  sorry
+  have e := pmatO_sback_pprog hσ D.nodup T (Sum.elim D.basis fun _ => false)
+    (Sum.elim D.had fun _ => false) (Sum.elim D.ph fun _ => false)
+    (Sum.elim D.dg fun _ => false) (Sum.elim a fun _ => false) G (some (0, 0, 0))
+  simp only [Sum.elim_inl] at e
+  refine e.trans ?_
+  cases hW : sback D.basis D.had D.ph D.dg a (fun l => G (Sum.inl l)) D.prog (some (0, 0, 0))
+    with
+  | none => exact congrArg pmatO (sback_none _ _ _ _ _ _ _)
+  | some w =>
+    refine congrArg pmatO (sback_pall D.prog σ T _ _ _ _ _ (fun _ => rfl) (fun _ => rfl)
+      (fun _ => rfl) (fun _ => rfl) G w fun q hq => ?_)
+    exact (sback_fixP D.basis D.had D.ph D.dg a _ D.prog S univ
+      (fun q _ => Finset.mem_coe.mpr (Finset.mem_univ q)) hD).2 w hW q fun h => hq (hST h)
 
--- SKEL unit=g15.ap_record size=S route=copy recDist_wfill; fhat_marg, pmatO_sback_pfill
 /-- **Pauli faults at the prewaits do not change the records of `D`**: for every Pauli fault
 pattern `G` of the circuit with its prewaits, the distribution of the records of the locations
 of `D` is that of `D` with the faults of `G` at its locations, if the locations of `D` act on
@@ -174,7 +202,17 @@ theorem recDist_pfill (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
     ∑ ρ : (pfill D σ T).L → Bool,
       (if (fun l => ρ (Sum.inl l)) = r then (pfill D σ T).recDist G ρ else 0) =
         D.recDist (fun l => G (Sum.inl l)) r := by
-  sorry
+  suffices h : (fun r : D.L → Bool => ∑ ρ : (pfill D σ T).L → Bool,
+      if (fun l => ρ (Sum.inl l)) = r then (pfill D σ T).recDist G ρ else 0) =
+        D.recDist (fun l => G (Sum.inl l)) from congrFun h r
+  refine eq_of_fhat_eq fun a => Complex.ofReal_injective ?_
+  have hm : fhat (fun r : D.L → Bool => ∑ ρ : (pfill D σ T).L → Bool,
+      if (fun l => ρ (Sum.inl l)) = r then (pfill D σ T).recDist G ρ else 0) a =
+        fhat ((pfill D σ T).recDist G) (Sum.elim a fun _ => false) := fhat_marg _ a
+  rw [hm]
+  refine ((pfill D σ T).fourier_recDist G (Sum.elim a fun _ => false)).trans
+    (Eq.trans ?_ (D.fourier_recDist _ a).symm)
+  exact congrArg (fun M => M 0 0) (pmatO_sback_pfill D σ T hσ hST hD a G)
 
 /-- **Pauli faults at the prewaits do not change the outcome distribution.** -/
 theorem bornLaw_pfill [DecidableEq Out] (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
@@ -202,7 +240,6 @@ theorem bornLaw_pfill [DecidableEq Out] (D : STower.Circuit Out) (σ : D.L → �
   simp only [Finset.mem_univ, ↓reduceIte]
   rfl
 
--- SKEL unit=g15.ap_record size=S route=copy recDistI_wfill (UnivSupport) with pmatO_sback_pfill
 /-- **Pauli faults at the prewaits do not change the records of `D`, on any input**: as
 `QHam.recDist_pfill`, from the input density matrix `ρ`. -/
 theorem recDistI_pfill (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
@@ -211,7 +248,18 @@ theorem recDistI_pfill (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
     ∑ ρ' : (pfill D σ T).L → Bool,
       (if (fun l => ρ' (Sum.inl l)) = r then recDistI (pfill D σ T) ρ G ρ' else 0) =
         recDistI D ρ (fun l => G (Sum.inl l)) r := by
-  sorry
+  suffices h : (fun r : D.L → Bool => ∑ ρ' : (pfill D σ T).L → Bool,
+      if (fun l => ρ' (Sum.inl l)) = r then recDistI (pfill D σ T) ρ G ρ' else 0) =
+        recDistI D ρ (fun l => G (Sum.inl l)) from congrFun h r
+  refine eq_of_fhat_eq fun a => ?_
+  have hm : fhat (fun r : D.L → Bool => ∑ ρ' : (pfill D σ T).L → Bool,
+      if (fun l => ρ' (Sum.inl l)) = r then recDistI (pfill D σ T) ρ G ρ' else 0) a =
+        fhat (recDistI (pfill D σ T) ρ G) (Sum.elim a fun _ => false) := fhat_marg _ a
+  rw [hm]
+  refine (fourier_recDistI (pfill D σ T) ρ G _).trans
+    (Eq.trans ?_ (fourier_recDistI D ρ _ a).symm)
+  exact congrArg (fun M : Matrix (D.Q → F2) (D.Q → F2) ℂ => (trace (ρ * M)).re)
+    (pmatO_sback_pfill D σ T hσ hST hD a G)
 
 /-- **Pauli faults at the prewaits do not change the outcome distribution, on any input.** -/
 theorem bornLawI_pfill [DecidableEq Out] (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
