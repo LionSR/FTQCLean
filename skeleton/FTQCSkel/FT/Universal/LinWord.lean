@@ -100,15 +100,16 @@ theorem gateQs_rmap {K : Type} (e : K ↪ ι) (a : RGate K) :
     gateQs (rmap e a) = (gateQs a).map e := by
   cases a <;> rfl
 
--- SKEL unit=g10.lin_word size=S route=cases on a: Clifford.hadamard and Clifford.rot are
---   Qubit.onSite of a 2 × 2 matrix (unfold), so CompilingEmbedded.embMat_onSite; the CNOT by
---   CompilingEmbedded.embMat_cnot
 omit [∀ g, Fintype (κ g)] in
 /-- **The matrix of a moved gate** is the matrix of the gate on the image of the embedding. -/
 theorem mat_rmap [Fintype ι] [DecidableEq ι] {K : Type} [Fintype K] [DecidableEq K] (e : K ↪ ι)
     (a : RGate K) :
     (rmap e a).mat = CompilingEmbedded.embMat e a.mat := by
-  sorry
+  cases a with
+  | had j => exact (CompilingEmbedded.embMat_onSite e.injective j _).symm
+  | t j => exact (CompilingEmbedded.embMat_onSite e.injective j _).symm
+  | tdg j => exact (CompilingEmbedded.embMat_onSite e.injective j _).symm
+  | cx c u _ => exact (CompilingEmbedded.embMat_cnot e.injective c u).symm
 
 /-- **The word of a circuit in time steps**: every gate replaced by the word `w g` of its gate,
 moved onto its qubits, in the order of the steps. -/
@@ -128,14 +129,15 @@ def layerSched (w : ∀ g, List (RGate (κ g))) (L : ℕ) (c : List (List (Σ g,
     Fin (layerWord w c).length → ℕ :=
   fun i => (layerSteps w L c).getD i.val 0
 
--- SKEL unit=g10.lin_word size=S route=List.length_flatMap, List.length_zipIdx; both are the
---   sum over the gates of c.flatten of (w x.1).length (List.flatten_eq_flatMap, sum_map)
 omit [∀ g, Fintype (κ g)] in
 /-- The steps of the word are as many as its gates. -/
 theorem length_layerSteps (w : ∀ g, List (RGate (κ g))) (L : ℕ)
     (c : List (List (Σ g, κ g ↪ ι))) :
     (layerSteps w L c).length = (layerWord w c).length := by
-  sorry
+  simp only [layerSteps, layerWord, List.length_flatMap, List.length_map, List.length_range,
+    List.map_flatten, List.sum_flatten, List.map_map]
+  conv_rhs => rw [← List.zipIdx_map_fst 0 c, List.map_map]
+  rfl
 
 -- SKEL unit=g10.lin_word size=M route=index the gates of the word by (t, gate x of step t,
 --   j < |w x.1|) in lexicographic order (positions via length_layerSteps). Two gates at
