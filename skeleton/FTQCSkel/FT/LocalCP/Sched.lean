@@ -158,6 +158,19 @@ theorem wr_of_mem_lblock {col : Q → ℕ} {a : QK Q} {c : QK (LQ Q R)} (hc : c 
     obtain rfl := List.mem_singleton.1 hc
     simp [QK.lift, QK.wr] at hx
 
+omit [DecidableEq Q] in
+/-- **The block of a reset is a reset.** -/
+theorem isReset_of_mem_lblock {col : Q → ℕ} {a : QK Q} (ha : a.IsReset) {c : QK (LQ Q R)}
+    (hc : c ∈ lblock col R a) : c.IsReset := by
+  cases a with
+  | prep q =>
+    obtain rfl := List.mem_singleton.1 hc
+    trivial
+  | inj q =>
+    obtain rfl := List.mem_singleton.1 hc
+    trivial
+  | _ => exact ha.elim
+
 variable [Fintype Q]
 
 /-- **A location of a block reads the data slots its location reads**, and no other slot. -/
@@ -353,14 +366,123 @@ theorem isSched_ltime {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (h : A.IsSc
       · obtain rfl := Fin.succ_injective _ he
         omega
 
--- SKEL unit=g15.lcp_sched size=M route=prev of (q,none) is in the block of A.prev j q or the same
+/-- **A qubit of the converted circuit is idle at most `(7 R + 1) (G + 2)` steps** before a
+location acting on it, if no qubit of `A` is idle more than `G` steps: an ancilla is prepared in
+the block before its use, and the previous location on a data qubit `(q, none)` is in the same
+block or in the block of the previous location on `q`. -/
+theorem gap_ltime_le {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (hS : A.IsSched τ) {G : ℕ}
+    (hG : ∀ j q, q ∈ A.blk j → A.gap τ j q ≤ G) (col : Q → ℕ) (R : ℕ)
+    (y : Fin (A.ln col R + 2)) {x : LQ Q R} (hx : x ∈ (A.lconv col R).blk y) :
+    (A.lconv col R).gap (A.ltime col R τ) y x ≤ (7 * R + 1) * (G + 2) := by
+  obtain ⟨⟨i, t⟩, rfl⟩ := (A.lEq col R).surjective y
+  unfold gap
+  split_ifs with hres
+  · exact Nat.zero_le _
+  rcases hp : (A.lconv col R).prev (A.lEq col R ⟨i, t⟩) x with _ | y'
+  · exact Nat.zero_le _
+  obtain ⟨⟨i', t'⟩, rfl⟩ := (A.lEq col R).surjective y'
+  simp only [Option.elim]
+  obtain ⟨hlt, hx', hmax⟩ := (A.lconv col R).prev_eq_some_iff.1 hp
+  have hK : 7 * R + 1 ≤ (7 * R + 1) * (G + 2) := Nat.le_mul_of_pos_right _ (by omega)
+  cases i using Fin.cases with
+  | zero =>
+    obtain ⟨q, l, he⟩ := A.lconv_kind_zero col R t
+    exact absurd (by rw [he]; trivial) hres
+  | succ j =>
+    have htK : t.val < 7 * R + 1 := t.isLt.trans_le (length_lblock_le col R (A.kind j))
+    rcases (A.lEq_lt_iff col R).1 hlt with hi | ⟨he, ht⟩
+    swap
+    · simp only at he ht
+      subst he
+      rw [ltime_lEq_succ, ltime_lEq_succ]
+      omega
+    simp only at hi
+    have hm := A.lconv_kind_mem_succ col R j t
+    obtain ⟨q, o⟩ := x
+    cases o with
+    | some l =>
+      exfalso
+      obtain ⟨a', b, hab⟩ := exists_cx_of_mem_lblock hm hx (by simp)
+      obtain ⟨P, M, hPM, hM⟩ := exists_walkKs_eq col R a' b
+      have hL : A.lblockI col R j.succ = P.map QK.prep ++ M := by
+        change lblock col R (A.kind j) = _
+        rw [hab]
+        exact hPM
+      have hx0 : (q, some l) ∈ (A.lblockI col R j.succ)[t.val].supp := by
+        rw [← lconv_kind]
+        exact hx
+      rcases prep_or_earlier_of_eq_append (S := fun x => x.2 ≠ none) hL hM (by simp) t.isLt hx0
+        with h | ⟨s, hs, hms⟩
+      · exact hres (by rw [lconv_kind, h]; trivial)
+      · have h1 : A.lEq col R ⟨j.succ, ⟨s, hs.trans t.isLt⟩⟩ < A.lEq col R ⟨j.succ, t⟩ :=
+          (A.lEq_lt_iff col R).2 (Or.inr ⟨rfl, hs⟩)
+        have h2 := hmax _ h1 (by
+          change _ ∈ ((A.lconv col R).kind _).supp
+          rw [lconv_kind]
+          exact hms)
+        have h3 : A.lEq col R ⟨i', t'⟩ < A.lEq col R ⟨j.succ, ⟨s, hs.trans t.isLt⟩⟩ :=
+          (A.lEq_lt_iff col R).2 (Or.inl hi)
+        exact absurd h2 (not_le.2 h3)
+    | none =>
+      cases i' using Fin.cases with
+      | zero =>
+        obtain ⟨q', l', he⟩ := A.lconv_kind_zero col R t'
+        change (q, none) ∈ ((A.lconv col R).kind _).supp at hx'
+        rw [he] at hx'
+        simp [QK.supp, QK.op, QOp.supp] at hx'
+      | succ j' =>
+        have hj : j' < j := Fin.succ_lt_succ_iff.1 hi
+        have hqj : q ∈ A.blk j := A.fst_mem_blk_of_lpar col R (A.lpar_lEq_succ col R j t) hx
+        have hqj' : q ∈ A.blk j' :=
+          A.fst_mem_blk_of_lpar col R (A.lpar_lEq_succ col R j' t') hx'
+        have hprev : A.prev j q = some j' := by
+          refine A.prev_eq_some_iff.2 ⟨hj, hqj', fun k hk hqk => ?_⟩
+          obtain ⟨y'', hy'', hq''⟩ := A.exists_lpar_mem_blk col R hqk
+          obtain ⟨⟨i'', t''⟩, rfl⟩ := (A.lEq col R).surjective y''
+          obtain rfl := (A.lpar_lEq_eq_some_iff col R).1 hy''
+          have h1 := hmax _ ((A.lEq_lt_iff col R).2 (Or.inl (Fin.succ_lt_succ_iff.2 hk))) hq''
+          rcases h1.lt_or_eq with h1 | h1
+          · rcases (A.lEq_lt_iff col R).1 h1 with h1 | ⟨h1, -⟩
+            · exact (Fin.succ_lt_succ_iff.1 h1).le
+            · exact (Fin.succ_injective _ h1).le
+          · exact (Fin.succ_injective _ (congrArg Sigma.fst ((A.lEq col R).injective h1))).le
+        have hnr : ¬ (A.kind j).IsReset := fun hr => hres (isReset_of_mem_lblock hr hm)
+        have hg := hG j q hqj
+        simp only [QSpec.gap, hnr, ite_false, hprev, Option.elim] at hg
+        have hτ : τ j' < τ j := lt_of_not_ge fun hle =>
+          disjoint_left.1 (hS j' j hj hle).1 hqj' hqj
+        obtain ⟨d, hd⟩ : ∃ d, τ j = τ j' + 1 + d := ⟨τ j - (τ j' + 1), by omega⟩
+        have h1 : (7 * R + 1) * τ j = (7 * R + 1) * τ j' + (7 * R + 1) * (1 + d) := by
+          rw [hd]
+          ring
+        have h2 : (7 * R + 1) * (1 + d) ≤ (7 * R + 1) * (G + 1) :=
+          Nat.mul_le_mul_left _ (by omega)
+        have h3 : (7 * R + 1) * (G + 2) = (7 * R + 1) * (G + 1) + (7 * R + 1) := by ring
+        rw [ltime_lEq_succ, ltime_lEq_succ]
+        omega
+
 /-- **The waits before a location of the converted circuit**: if no qubit of `A` is idle more
 than `G` steps, a location of the converted circuit has at most `2 (7 R + 1) (G + 2)` waits. -/
 theorem wlen_ltime_le {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (hS : A.IsSched τ) {G : ℕ}
     (hG : ∀ j q, q ∈ A.blk j → A.gap τ j q ≤ G) (col : Q → ℕ) (R : ℕ)
     (y : Fin (A.ln col R + 2)) :
     (A.lconv col R).wlen (A.ltime col R τ) y ≤ 2 * (7 * R + 1) * (G + 2) + 1 := by
-  sorry
+  unfold wlen wcells
+  rw [List.length_flatMap]
+  have hs := List.sum_le_length_nsmul
+    (((A.lconv col R).kind y).qs.map fun q =>
+      ((List.range ((A.lconv col R).gap (A.ltime col R τ) y q)).map fun s =>
+        (q, A.ltime col R τ y - (A.lconv col R).gap (A.ltime col R τ) y q + s)).length)
+    ((7 * R + 1) * (G + 2))
+    (fun g hg => by
+      obtain ⟨q, hq, rfl⟩ := List.mem_map.1 hg
+      rw [List.length_map, List.length_range]
+      exact gap_ltime_le hS hG col R y (QK.mem_supp_of_mem_qs hq))
+  have hl := Nat.mul_le_mul_right ((7 * R + 1) * (G + 2))
+    (QK.length_qs_le ((A.lconv col R).kind y))
+  rw [List.length_map, smul_eq_mul] at hs
+  rw [mul_assoc]
+  omega
 
 omit [DecidableEq Q] in
 /-- **The prefix has `2 R` preparations per qubit**, one for each lane qubit. -/
