@@ -36,9 +36,6 @@ read-outs (`Spec.adaptLawI`) is the marginal of the law with these branches
 
 ## Main results
 
-* `SingleShotBlocks.Phys.Spec.sum_jointWeightRec_filter_engSample`: the weight of the samples
-  whose induced engine sample has a property is the weight of the engine samples with that
-  property under the pushed kernel.
 * `SingleShotBlocks.Phys.Spec.adaptLawG_eq`: for a rule fixing the branch chosen on every record,
   the law with adaptively chosen branches at the read-outs `o` is the Born law of the branch
   `χ o`, with the faults chosen on each record; `Spec.adaptLawG_const_eq` is its case of faults
@@ -104,53 +101,6 @@ theorem sum_ppPush_prod_mk {O : Type} [Fintype O] [DecidableEq O] {α γ : Type}
   exact Finset.sum_congr rfl fun z _ => sum_ite_eq_prod_mk _ _ _
 
 end CSSInput
-
-namespace SingleShotBlocks.Phys.Spec
-
-open ComposableFT
-
-variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q] [Fintype CX]
-  [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] (E : Spec B T Nt Ni Q CX CZ)
-  {Ot : Type} {N : ℕ} {Y : Fin N → Circ Ot}
-
--- The location spaces are nested sums of products of `Fin` types.
-set_option synthInstance.maxSize 4096 in
-open Classical in
-/-- **The weight of an event of the induced engine sample** (Gottesman `arXiv:1310.2984v3`, §7):
-under the joint noise with the adversary's kernel `κP` on the cell faults, given the fault path
-and the ideal records of the towers, the weight of the samples whose induced engine sample lies
-in an event `P` is the weight of `P` under the joint noise with the kernel pushed to the engine
-(`Spec.engKernel`). -/
-theorem sum_jointWeightRec_filter_engSample (w : Finset (JointLoc Y E.Cells) → ℝ)
-    (κP : Finset (JointLoc Y E.Cells) → TowerRec Y → (E.Cells → Fault) × TowerChoice Y → ℝ)
-    (P : JointSampleOf Y E.Cells
-      (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) → Prop)
-    [DecidablePred P] :
-    ∑ ω : JointSampleOf Y E.Cells (E.Cells → Fault) with P (E.engSample ω),
-        jointWeightRec w κP ω =
-      ∑ ω with P ω, jointWeightRec w (E.engKernel κP) ω := by
-  refine (Finset.sum_filter _ _).trans (Eq.trans ?_ (Finset.sum_filter _ _).symm)
-  have e : ∀ ω : JointSampleOf Y E.Cells (E.Cells → Fault),
-      (if P (E.engSample ω) then jointWeightRec w κP ω else 0) = jointWeightRec w κP ω *
-        (fun ω' : JointSampleOf Y E.Cells
-          (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) =>
-            if P ω' then (1 : ℝ) else 0) ((ω.1.1, (E.engChoice ω.1.1 ω.1.2.1, ω.1.2.2)), ω.2) :=
-    fun ω => by
-      rw [E.engSample_eq]
-      dsimp only
-      rw [mul_ite, mul_one, mul_zero]
-  have e' : ∀ ω : JointSampleOf Y E.Cells
-      (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T),
-      (if P ω then jointWeightRec w (E.engKernel κP) ω else 0) =
-        jointWeightRec w (E.engKernel κP) ω * if P ω then 1 else 0 :=
-    fun ω => by rw [mul_ite, mul_one, mul_zero]
-  refine (sum_congr rfl fun ω _ => e ω).trans (Eq.trans ?_ (sum_congr rfl fun ω _ => e' ω).symm)
-  exact sum_kernel_map w κP recWeight (fun Ψ x => (E.engChoice Ψ x.1, x.2))
-    fun ω' : JointSampleOf Y E.Cells
-      (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) =>
-        if P ω' then 1 else 0
-
-end SingleShotBlocks.Phys.Spec
 
 namespace SingleShotBlocks.Phys
 

@@ -374,15 +374,16 @@ theorem magicPT_quality (n : ℕ) :
         hp (levelRatio_le_of_le_pairThreshold hθ))
   · classical
     have hc := levelRatio_le_of_le_pairThreshold hθ
+    set Ψ : Ω → Finset (X'.circ.Loc ⊕ Fin 4) := fun ω => Φ ω with hΨ
+    have hΨs : IsLocalStochasticSet μ Ψ p := hΦ
     set Φ₁ : Ω → Finset X'.circ.Loc :=
-      fun ω => (Φ ω).preimage Sum.inl Sum.inl_injective.injOn with hΦ₁
+      fun ω => (Ψ ω).preimage Sum.inl Sum.inl_injective.injOn with hΦ₁
     have hΦ₁s : IsLocalStochasticSet μ Φ₁ p := by
       intro A
-      refine le_of_eq_of_le (Finset.sum_congr ?_ fun _ _ => rfl)
-        (hΦ.comap hμ (Function.Embedding.inl (β := Fin 4)) A)
-      ext ω
-      simp only [mem_filter, mem_univ, true_and, hΦ₁, Finset.subset_iff, Finset.mem_preimage,
-        Function.Embedding.inl_apply]
+      refine le_of_eq_of_le (Finset.sum_congr (Finset.filter_congr fun ω _ =>
+        ⟨fun h _ hx => mem_filter.2 ⟨mem_univ _, Finset.mem_preimage.1 (h hx)⟩,
+          fun h _ hx => Finset.mem_preimage.2 (mem_filter.1 (h hx)).2⟩) fun _ _ => rfl)
+        (hΨs.comap hμ Function.Embedding.inl A)
     have hor : ∀ (P R : Ω → Prop) [DecidablePred P] [DecidablePred R],
         ∑ ω with P ω ∨ R ω, μ ω ≤ ∑ ω with P ω, μ ω + ∑ ω with R ω, μ ω := by
       intro P R _ _
@@ -391,32 +392,31 @@ theorem magicPT_quality (n : ℕ) :
     have h1 : ∑ ω with steaneUnenc.fail 1 (choiPrep C q) n (Φ₁ ω), μ ω ≤
         Fintype.card (choiPrep C q).circ.Loc * (p * steane.levelRatio 1 p ^ (2 ^ n - 1)) :=
       steaneUnenc.prob_fail_le 1 (choiPrep C q) hμ n hp hΦ₁s le_rfl (hc.trans (by norm_num))
-    have h2 : ∑ ω with ∃ j : Fin 4, (Sum.inr j : (magicPT C q n).out.circ.Loc) ∈ Φ ω, μ ω ≤
-        4 * p := by
-      calc ∑ ω with ∃ j : Fin 4, (Sum.inr j : (magicPT C q n).out.circ.Loc) ∈ Φ ω, μ ω
+    have h2 : ∑ ω with ∃ j : Fin 4, Sum.inr j ∈ Ψ ω, μ ω ≤ 4 * p := by
+      calc ∑ ω with ∃ j : Fin 4, Sum.inr j ∈ Ψ ω, μ ω
           ≤ ∑ ω ∈ (univ : Finset (Fin 4)).biUnion (fun j =>
-              univ.filter fun ω => (Sum.inr j : (magicPT C q n).out.circ.Loc) ∈ Φ ω), μ ω := by
+              univ.filter fun ω => Sum.inr j ∈ Ψ ω), μ ω := by
             refine sum_le_sum_of_subset_of_nonneg (fun ω hω => ?_) fun ω _ _ => hμ ω
             obtain ⟨j, hj⟩ := (mem_filter.1 hω).2
             exact mem_biUnion.2 ⟨j, mem_univ _, mem_filter.2 ⟨mem_univ _, hj⟩⟩
-        _ ≤ ∑ j : Fin 4, ∑ ω with (Sum.inr j : (magicPT C q n).out.circ.Loc) ∈ Φ ω, μ ω :=
-            sum_biUnion_le_sum_of_nonneg _ _ _ hμ
+        _ ≤ ∑ j : Fin 4, ∑ ω with Sum.inr j ∈ Ψ ω, μ ω := sum_biUnion_le_sum_of_nonneg _ _ _ hμ
         _ ≤ ∑ _j : Fin 4, p := sum_le_sum fun j _ => by
-            have h := hΦ {(Sum.inr j : (magicPT C q n).out.circ.Loc)}
-            simp only [singleton_subset_iff, card_singleton, pow_one] at h
-            exact h
+            have h := hΨs {Sum.inr j}
+            rw [card_singleton, pow_one] at h
+            exact le_of_eq_of_le (Finset.sum_congr (Finset.filter_congr fun _ _ =>
+              singleton_subset_iff.symm) fun _ _ => rfl) h
         _ = 4 * p := by rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]; norm_num
     have h3 : ∑ ω with ¬ (G.bad (Sum.inr ())).Avoiding (Φ₁ ω), μ ω ≤ 40 * p := by
       have h := G.isLocalStochasticSet_region hμ hp hΦ₁s
         (fun o => enumerator_unencodeGadget_bad_le (choiPrep C q) n o hp hc) {Sum.inr ()}
       rw [card_singleton, pow_one] at h
-      refine le_of_eq_of_le (Finset.sum_congr ?_ fun _ _ => rfl) h
-      ext ω
-      simp only [mem_filter, mem_univ, true_and, singleton_subset_iff, UnencodeGadget.region]
+      refine le_of_eq_of_le (Finset.sum_congr (Finset.filter_congr fun ω _ => ?_)
+        fun _ _ => rfl) h
+      rw [singleton_subset_iff, UnencodeGadget.region, mem_filter]
+      exact ⟨fun h => ⟨mem_univ _, h⟩, fun h => h.2⟩
     calc ∑ ω with magicFail C q n (Φ ω), μ ω
         ≤ ∑ ω with steaneUnenc.fail 1 (choiPrep C q) n (Φ₁ ω) ∨
-            ((∃ j : Fin 4, (Sum.inr j : (magicPT C q n).out.circ.Loc) ∈ Φ ω) ∨
-              ¬ (G.bad (Sum.inr ())).Avoiding (Φ₁ ω)), μ ω :=
+            ((∃ j : Fin 4, Sum.inr j ∈ Ψ ω) ∨ ¬ (G.bad (Sum.inr ())).Avoiding (Φ₁ ω)), μ ω :=
           sum_le_sum_of_subset_of_nonneg
             (fun ω hω => mem_filter.2 ⟨mem_univ _, (mem_filter.1 hω).2⟩) fun ω _ _ => hμ ω
       _ ≤ _ := (hor _ _).trans (add_le_add h1 ((hor _ _).trans (add_le_add h2 h3)))

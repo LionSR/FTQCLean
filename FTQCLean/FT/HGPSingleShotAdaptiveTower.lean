@@ -27,7 +27,10 @@ On a sample good for every branch, the law at the read-outs `o` is the logical l
 `χ o` (`Spec.adaptLawG_menu_eq_ppPush_of_good`): this is `Spec.adaptLawG_eq_ppPush_of_good`
 applied to the sample pulled to the towers of the branch `χ o`. When at most `Vd` menu towers are
 assigned to each slot, one failure event of the tower bound covers all branches
-(`SingleShotCSS.TeleTowerBound.teleChain_menu`). If the residual errors of a set of towers are
+(`SingleShotCSS.TeleTowerBound.teleChain_menu`), and all choices of the cell faults at once
+(`Spec.sum_exists_cellFault_not_good_le`): the event that some cell faults spoil some branch has
+small weight, so cell faults chosen from the records of the engine are covered. If the residual
+errors of a set of towers are
 supported in their bad regions outside an event of weight at most `δ`, the mixture is within
 `ε + δ` of the logical law (`Spec.tvDist_physAdaptLawM_le`).
 
@@ -35,6 +38,13 @@ supported in their bad regions outside an event of weight at most `δ`, the mixt
 
 * `SingleShotBlocks.Phys.Spec.engSample_pull`: the induced engine sample commutes with reading a
   sample on a subfamily of the towers.
+* `ConstantOverheadJointNoise.JointSampleOf.withChoice`: a sample with another choice of the
+  adversary at the circuit locations.
+* `SingleShotCSS.TeleTowerBound.teleChain_menu_exists`: the samples on which some engine errors
+  spoil some branch of a run fed by a menu weigh at most `ε`, for an adversary with values in any
+  finite type.
+* `SingleShotBlocks.Phys.Spec.sum_exists_cellFault_not_good_le`: the samples on which some cell
+  faults spoil some branch weigh at most `ε`.
 * `SingleShotBlocks.Phys.Spec.physAdaptLawM`: the intermediate law with adaptively chosen
   branches fed by a menu of towers.
 * `SingleShotBlocks.Phys.Spec.isProbDist_physAdaptLawM`: it is a probability law when the law
@@ -77,7 +87,135 @@ theorem JointSampleOf.pull_refl {N : ℕ} {Out : Type} {Y : Fin N → Circ Out} 
   exact (Finset.mem_preimage (hf := (pullLoc_injective _).injOn)).trans
     (by rcases x with x | ⟨k, l⟩ <;> rfl)
 
+/-- **A sample with another choice of the adversary at the circuit locations**: the fault path,
+the tower faults and the ideal records of `ω`, with the choice `x` at the circuit locations. -/
+def JointSampleOf.withChoice {N : ℕ} {Out : Type} {Y : Fin N → Circ Out} {α C C' : Type*}
+    (ω : JointSampleOf Y α C) (x : C') : JointSampleOf Y α C' :=
+  ((ω.1.1, (x, ω.1.2.2)), ω.2)
+
 end ConstantOverheadJointNoise
+
+namespace SingleShotCSS
+
+open Relation SingleShot SingleShotPerc SingleShotCirc SingleShotBlocks HGPSSF CircuitMemory
+  ConstantOverheadJointNoise SmallSetFlip FTQCLean FTQCLean.Tower ComposableFT
+  ConstantOverheadCircuit
+
+variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι] {S T B Nt Ni : ℕ}
+
+/-- **Pushing a kernel along a map of the choice, on events**: if a sample has the property `P`
+exactly when the sample with its choice `x` replaced by `f Ψ r x` has the property `Q`, the
+weight of `P` under the kernel `κ` is the weight of `Q` under the kernel pushed along `f Ψ r`. -/
+private theorem sum_filter_kernel_map {A X X' R : Type*} [Fintype A] [Fintype X] [Fintype X']
+    [DecidableEq X'] [Fintype R] (w : A → ℝ) (κ : A → R → X → ℝ) (ρ : R → ℝ)
+    (f : A → R → X → X') {P : (A × X) × R → Prop} {Q : (A × X') × R → Prop}
+    {_ : DecidablePred P} {_ : DecidablePred Q}
+    (hPQ : ∀ ω, P ω ↔ Q ((ω.1.1, f ω.1.1 ω.2 ω.1.2), ω.2)) :
+    ∑ ω with P ω, w ω.1.1 * κ ω.1.1 ω.2 ω.1.2 * ρ ω.2 =
+      ∑ ω with Q ω, w ω.1.1 * pushforward (f ω.1.1 ω.2) (κ ω.1.1 ω.2) ω.1.2 * ρ ω.2 := by
+  rw [Finset.sum_filter, Finset.sum_filter]
+  refine (Finset.sum_congr rfl fun ω _ => ?_).trans ((Phys.Spec.sum_kernel_map w κ ρ f
+    fun ω => if Q ω then (1 : ℝ) else 0).trans (Finset.sum_congr rfl fun ω _ => ?_))
+  · rw [mul_ite, mul_one, mul_zero]
+    exact if_congr (hPQ ω) rfl rfl
+  · rw [mul_ite, mul_one, mul_zero]
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+open Classical in
+/-- **The probability that some engine errors spoil some branch of a run fed by a menu of towers**
+(Gottesman `arXiv:1310.2984v3`, Theorem 1 and Section 5; Section 2, l.95–125). As
+`SingleShotCSS.TeleTowerBound.teleChain_menu`, for an adversary choosing a value in any finite
+type `Ch` and the Pauli faults of the towers with a kernel `κ'` that sees the fault path and the
+ideal records of the towers: the samples on which the residual error of every tower `t ∈ G` is
+supported in its bad region modulo `SpY t` and **some** error vectors `x` of the engine make the
+good event `TeleInitGoodAll` fail in some branch weigh at most `ε`. The event does not involve
+the value in `Ch`, so it bounds the failure for engine errors that are any function of the
+sample and of anything else, the records of the engine included. The proof applies the tower
+bound to the kernel that puts on every fault path, ideal records and tower faults a failing
+choice of the engine errors when there is one; that choice depends on the ideal records through
+the residual errors of the towers. -/
+theorem TeleTowerBound.teleChain_menu_exists {H : Matrix κ ι F2} {s K' Vd N : ℕ} {θ c p ε : ℝ}
+    {φ : ℝ → ℝ} (h : TeleTowerBound H S T B s K' Vd N θ c φ p ε) (C : TeleChain B T Nt)
+    (hNi : Ni ≤ C.off) (fin : Finset (Fin (T + 1) × Fin B))
+    (τX : Fin B × (κ × ι) → Fin B × Qb κ ι → Fin S)
+    (τZ : Fin B × (ι × κ) → Fin B × Qb κ ι → Fin S)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
+    (Λ : Type) [Fintype Λ] [DecidableEq Λ]
+    (effX : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T))
+    (effZ : Λ → Finset (ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T))
+    (hsX : ∀ l, #(effX l) ≤ s) (hsZ : ∀ l, #(effZ l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l : Λ => e ∈ effX l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l : Λ => e ∈ effZ l) ≤ K')
+    (Y : Fin N → PairTower Unit (Qb κ ι))
+    (SpY : Fin N → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
+    (hSpY : ∀ t, ∀ v ∈ SpY t,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
+    (i₁ i₂ : Fin Ni → Fin B) (hne : ∀ j, i₁ j ≠ i₂ j)
+    (slot : Fin N → Fin (Nt + Ni)) (hslot : ∀ c, #(univ.filter fun t => slot t = c) ≤ Vd)
+    {β : Type*} (pick : β → Fin (Nt + Ni) ↪ Fin N) (hpick : ∀ b c, slot (pick b c) = c)
+    (w : Finset (JointLoc (towerCircs Y) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) → ℝ)
+    (hw : IsLocalStochastic w (fun _ => p)) {Ch : Type} [Fintype Ch]
+    (κ' : Finset (JointLoc (towerCircs Y) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
+      TowerRec (towerCircs Y) → Ch × TowerChoice (towerCircs Y) → ℝ)
+    (hκ0 : ∀ Ψ r x, 0 ≤ κ' Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κ' Ψ r x = 1) (G : Finset (Fin N))
+    (fail : ∀ t, Finset (Y t).out.circ.Loc → Prop) [∀ t, DecidablePred (fail t)]
+    (hQ : ∀ t, (Y t).Quality (if t ∈ G then ⊤ else SpY t) (fail t) θ c φ) :
+    (∑ ω : JointSampleOf (towerCircs Y) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T) Ch with
+        (∀ t ∈ G, IsSupportedMod (SpY t) (pairTowerAnc Y ω t)
+          (pairRegion (pairTowerReg Y ω t))) ∧
+        ∃ x : SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T,
+          ¬ ∀ b, TeleInitGoodAll H C hNi fin τX τZ decS decS₁ effX effZ (fun c => Y (pick b c))
+            (fun k => SpY (pick b (Fin.castAdd Ni k)))
+            (fun j => SpY (pick b (Fin.natAdd Nt j))) i₁ i₂
+            ((ω.withChoice x).pull (pick b)),
+        jointWeightRec w κ' ω) ≤ ε := by
+  -- the event of the tower bound on a sample with engine errors
+  let Q : JointSampleOf (towerCircs Y) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
+      (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) →
+      Prop := fun ω =>
+    (∀ t ∈ G, IsSupportedMod (SpY t) (pairTowerAnc Y ω t) (pairRegion (pairTowerReg Y ω t))) ∧
+      ¬ ∀ b, TeleInitGoodAll H C hNi fin τX τZ decS decS₁ effX effZ (fun c => Y (pick b c))
+        (fun k => SpY (pick b (Fin.castAdd Ni k)))
+        (fun j => SpY (pick b (Fin.natAdd Nt j))) i₁ i₂ (ω.pull (pick b))
+  -- a failing choice of the engine errors, when there is one
+  let f : Finset (JointLoc (towerCircs Y) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)) →
+      TowerRec (towerCircs Y) → TowerChoice (towerCircs Y) →
+      SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T :=
+    fun Ψ r tc => if hx : ∃ x, Q ((Ψ, (x, tc)), r) then hx.choose else 0
+  have hf : ∀ ω : JointSampleOf (towerCircs Y) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T) Ch,
+      ((∀ t ∈ G, IsSupportedMod (SpY t) (pairTowerAnc Y ω t)
+          (pairRegion (pairTowerReg Y ω t))) ∧
+        ∃ x : SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T,
+          ¬ ∀ b, TeleInitGoodAll H C hNi fin τX τZ decS decS₁ effX effZ (fun c => Y (pick b c))
+            (fun k => SpY (pick b (Fin.castAdd Ni k)))
+            (fun j => SpY (pick b (Fin.natAdd Nt j))) i₁ i₂
+            ((ω.withChoice x).pull (pick b))) ↔
+        Q ((ω.1.1, (f ω.1.1 ω.2 ω.1.2.2, ω.1.2.2)), ω.2) := by
+    intro ω
+    constructor
+    · rintro ⟨hG, x, hx⟩
+      have hex : ∃ x, Q ((ω.1.1, (x, ω.1.2.2)), ω.2) := ⟨x, hG, hx⟩
+      simp only [f]
+      rw [dite_eq_left hex]
+      exact hex.choose_spec
+    · intro hq
+      exact ⟨hq.1, _, hq.2⟩
+  have key := h.teleChain_menu C hNi fin τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX
+    hKZ Y SpY hSpY i₁ i₂ hne slot hslot pick hpick w hw
+    (fun Ψ r => pushforward (fun y => (f Ψ r y.2, y.2)) (κ' Ψ r))
+    (fun Ψ r _ => sum_nonneg fun y _ => hκ0 Ψ r y)
+    (fun Ψ r => (isProbDist_pushforward _ ⟨hκ0 Ψ r, hκ1 Ψ r⟩).sum_eq_one) G fail hQ
+  refine le_of_eq_of_le (sum_filter_kernel_map w κ' recWeight (fun Ψ r y => (f Ψ r y.2, y.2))
+    ?_) key
+  exact hf
+
+end SingleShotCSS
 
 namespace SingleShotBlocks.Phys.Spec
 
@@ -260,6 +398,65 @@ theorem adaptLawG_menu_eq_ppPush_of_good (hHX : E.HX = hgpHX H H) (hHZ : E.HZ = 
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 open Classical Relation SingleShot CircuitMemory FTQCLean.Tower in
+/-- **The samples on which some cell faults spoil some branch weigh at most `ε`** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1 and §§5–7; §2, l.95–125). The noise is on the locations of a menu
+`Z` of `N` towers; tower `t` is assigned to the slot `slot t` of the `Nt + Ni` pair slots, at
+most `Vd` towers to each slot, and has residual subspace `SpY t` with halves of zero syndrome; a
+tower outside a set `Mg` has the quality of the tower bound modulo `SpY t`, a tower of `Mg` modulo
+the whole space. In branch `b` the pair of slot `c` is prepared by tower `pick b c`, assigned to
+slot `c`. Under the joint noise with any kernel `κP` on a choice in a finite type `Ch` (such as
+the cell faults, or a rule choosing them from the records) and on the tower faults, that sees
+the fault path and the ideal records of the towers, the samples on which the residual
+errors of the towers of `Mg` are supported in their bad regions modulo `SpY t` and **some** cell
+faults `Fe` make the good event `SingleShotCSS.TeleInitGoodAll` of the induced engine sample fail
+in some branch weigh at most `ε`. The event involves neither the choice in `Ch` nor the records
+of the engine, so one event serves cell faults chosen in any way, for instance from the records
+already measured. -/
+theorem sum_exists_cellFault_not_good_le {s K' Vd N : ℕ} {θ c p ε : ℝ} {φ : ℝ → ℝ}
+    (h : TeleTowerBound H (E.s * E.S₀) T B s K' Vd N θ c φ p ε)
+    (decS : (Fin B × (κ × ι) → F2) → (Fin B × (κ × ι) → F2) × (Fin B × Qb κ ι → F2))
+    (hdecS : ∀ σ, ReflTransGen (Step (bdiag (hgpHX H H)) (bgen (gen H)) 5) (σ, 0) (decS σ) ∧
+      Terminal (bdiag (hgpHX H H)) (bgen (gen H)) 5 (decS σ))
+    (decS₁ : (κ × ι → F2) → (κ × ι → F2) × (Qb κ ι → F2))
+    (hdecS₁ : ∀ σ, ReflTransGen (Step (hgpHX H H) (gen H) 5) (σ, 0) (decS₁ σ) ∧
+      Terminal (hgpHX H H) (gen H) 5 (decS₁ σ))
+    (hsX : ∀ l, #(E.effXE l) ≤ s) (hsZ : ∀ l, #(E.effZE l) ≤ s)
+    (hKX : ∀ e, #(univ.filter fun l => e ∈ E.effXE l) ≤ K')
+    (hKZ : ∀ e, #(univ.filter fun l => e ∈ E.effZE l) ≤ K')
+    (fin : Finset (Fin (T + 1) × Fin B)) (Z : Fin N → PairTower Unit (Qb κ ι))
+    (SpY : Fin N → Submodule F2 ((Qb κ ι ⊕ Qb κ ι) ⊕ (Qb κ ι ⊕ Qb κ ι) → F2))
+    (hSpY : ∀ t, ∀ v ∈ SpY t,
+      hgpSympCheck H *ᵥ fstBlock v = 0 ∧ hgpSympCheck H *ᵥ sndBlock v = 0)
+    (slot : Fin N → Fin (Nt + Ni)) (hslot : ∀ c, #(univ.filter fun t => slot t = c) ≤ Vd)
+    {β : Type} (pick : β → Fin (Nt + Ni) ↪ Fin N) (hpick : ∀ b c, slot (pick b c) = c)
+    (w : Finset (JointLoc (towerCircs Z) E.Cells) → ℝ) (hw : IsLocalStochastic w fun _ => p)
+    {Ch : Type} [Fintype Ch]
+    (κP : Finset (JointLoc (towerCircs Z) E.Cells) → TowerRec (towerCircs Z) →
+      Ch × TowerChoice (towerCircs Z) → ℝ)
+    (hκ0 : ∀ Ψ r x, 0 ≤ κP Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κP Ψ r x = 1) (Mg : Finset (Fin N))
+    (fail : ∀ t, Finset (Z t).out.circ.Loc → Prop) [∀ t, DecidablePred (fail t)]
+    (hQ : ∀ t, (Z t).Quality (if t ∈ Mg then ⊤ else SpY t) (fail t) θ c φ) :
+    ∑ ω : JointSampleOf (towerCircs Z) E.Cells Ch with
+        (∀ t ∈ Mg, SmallSetFlip.IsSupportedMod (SpY t) (pairTowerAnc Z ω t)
+          (pairRegion (pairTowerReg Z ω t))) ∧
+        ∃ Fe : E.Cells → Fault, ¬ ∀ b, TeleInitGoodAll H E.chain E.init_le fin
+          (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
+          (fun c => Z (pick b c)) (fun k => SpY (pick b (Fin.castAdd Ni k)))
+          (fun j => SpY (pick b (Fin.natAdd Nt j))) E.init₁ E.init₂
+          ((E.engSample (ω.withChoice Fe)).pull (pick b)),
+      jointWeightRec w κP ω ≤ ε :=
+  le_trans (sum_le_sum_of_subset_of_nonneg (fun ω hω => by
+      rw [mem_filter] at hω ⊢
+      obtain ⟨hG, Fe, hF⟩ := hω.2
+      exact ⟨mem_univ _, hG, E.engChoice ω.1.1 Fe, hF⟩)
+      fun ω _ _ => jointWeightRec_nonneg hw hκ0 ω)
+    (h.teleChain_menu_exists E.chain E.init_le fin (stagger E.slot E.τX) (stagger E.slot E.τZ)
+      decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ Z SpY hSpY E.init₁ E.init₂
+      E.init_ne slot hslot pick hpick w hw κP hκ0 hκ1 Mg fail hQ)
+
+-- The location spaces are nested sums of products of `Fin` types.
+set_option synthInstance.maxSize 4096 in
+open Classical Relation SingleShot CircuitMemory FTQCLean.Tower in
 /-- **The bound of the engine with adaptively chosen branches and towers** (Gottesman
 `arXiv:1310.2984v3`, Theorem 1 and §§5–7, and §6, l.441). The noise is on the locations of a
 menu `Y` of `N` towers fit for a tower; tower `t` is assigned to the slot `slot t` of the
@@ -273,7 +470,7 @@ states `ρb b c`, density matrices whose phase-point coefficients live on points
 zero syndrome (`hsupp`), and reads the pair of slot `c` from the menu tower `pick b c`, assigned
 to slot `c`. The branch `sel r` is chosen on every record `r`, and the rule `χ` on the read-outs
 of the controllers of the branches fixes it (`hχ`). One bad event, of weight at most `ε`
-(`SingleShotCSS.TeleTowerBound.teleChain_menu`), serves all branches on the samples where the
+(`Spec.sum_exists_cellFault_not_good_le`), serves all branches on the samples where the
 towers of `Mg` are supported; with the event of `hδ` the bad samples weigh at most `ε + δ < 1`.
 Suppose that on every
 sample of positive weight whose induced engine sample, pulled to the towers of every branch, is
@@ -366,17 +563,25 @@ theorem tvDist_physAdaptLawM_le {s K' Vd ℓ N : ℕ} {p ε δ : ℝ}
             fun m : fin => LogicalCSS.selPair (basb (χ o) m.val.2)
               (E.pairLogicalOut (Γb (χ o)) (rdx.prod rdz) lk (M (χ o)) (bitPairVec x z)
                 m.val.2))) o) ≤ ε + δ := by
-  have bound := h.teleChain_menu E.chain E.init_le fin (stagger E.slot E.τX)
-    (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ
-    (fun t => Steane.steanePT (Y t) ℓ) SpY hSpY E.init₁ E.init₂ E.init_ne slot hslot pick hpick w
-    hw (E.engKernel κP) (E.engKernel_nonneg hκ0) (E.sum_engKernel hκ0 hκ1) Mg
-    (fun t => Steane.steaneUnenc.fail 1 (Y t) ℓ)
-    fun t => quality_steanePT (hY t) ℓ fun v hv => by
-      split_ifs with ht
-      · exact Submodule.mem_top
-      · exact h0 t ht v hv
-  rw [← E.sum_jointWeightRec_filter_engSample w κP] at bound
-  simp only [pairTowerAnc_engSample, pairTowerReg_engSample] at bound
+  have bound : ∑ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells (E.Cells → Fault) with
+      (∀ t ∈ Mg, SmallSetFlip.IsSupportedMod (SpY t) (towerAnc Y (fun _ => ℓ) ω t)
+        (pairRegion (towerReg Y (fun _ => ℓ) ω t))) ∧
+      ¬ ∀ b, TeleInitGoodAll H E.chain E.init_le fin (stagger E.slot E.τX)
+        (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE (fun c => steanePT (Y (pick b c)) ℓ)
+        (fun k => SpY (pick b (Fin.castAdd Ni k))) (fun j => SpY (pick b (Fin.natAdd Nt j)))
+        E.init₁ E.init₂ ((E.engSample ω).pull (pick b)),
+      jointWeightRec w κP ω ≤ ε :=
+    le_trans (sum_le_sum_of_subset_of_nonneg (fun ω hω => by
+        rw [mem_filter] at hω ⊢
+        exact ⟨mem_univ _, hω.2.1, ω.1.2.1, hω.2.2⟩)
+        fun ω _ _ => jointWeightRec_nonneg hw hκ0 ω)
+      (E.sum_exists_cellFault_not_good_le h decS hdecS decS₁ hdecS₁ hsX hsZ hKX hKZ fin
+        (fun t => Steane.steanePT (Y t) ℓ) SpY hSpY slot hslot pick hpick w hw κP hκ0 hκ1 Mg
+        (fun t => Steane.steaneUnenc.fail 1 (Y t) ℓ)
+        fun t => quality_steanePT (hY t) ℓ fun v hv => by
+          split_ifs with ht
+          · exact Submodule.mem_top
+          · exact h0 t ht v hv)
   have hz : ∀ {α : Type} [Fintype α] (f : α → ℝ) (g : α → Prop)
       [DecidablePred fun a => ¬(f a ≠ 0 ∧ g a)] [DecidablePred fun a => ¬g a],
       ∑ a with ¬(f a ≠ 0 ∧ g a), f a = ∑ a with ¬g a, f a := fun f g _ _ => by

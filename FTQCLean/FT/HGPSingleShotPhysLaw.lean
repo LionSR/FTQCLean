@@ -15,8 +15,7 @@ For the physical circuit of one run of the single-shot engine on the hypergraph-
 classical controller `Spec.physOut`, this file reads the controller's output on every run as the
 corrected output of the engine (`SingleShotCSS.teleOut`, `Spec.physOut_record_eq_teleOut`). The
 engine's inputs are the noiseless Bell records and final points of the tape, and the error vectors
-of the fault pattern. It also pushes the adversary's kernel on the cell faults to the engine's
-choice of sector errors (`Spec.engKernel`), which reads the faults of the cells only. These are
+of the fault pattern, which read the faults of the cells only (`Spec.engChoice`). These are
 steps of the bound of Gottesman `arXiv:1310.2984v3`, Theorem 1, on the composite circuit in which
 the outputs of the faulted towers are the pairs (`Spec.tvDist_towerLawIn_le`,
 `FTQCLean.FT.HGPSingleShotTowerLawIn`).
@@ -25,7 +24,6 @@ the outputs of the faulted towers are the pairs (`Spec.tvDist_towerLawIn_le`,
 
 * `Spec.engErr`: the engine's sector errors of a fault pattern without its injected flips.
 * `Spec.engChoice`: the engine's choice of the adversary from its faults on the faulty cells.
-* `Spec.engKernel`: the adversary's kernel pushed to the engine.
 * `Spec.ctrl`: the controller's final read-outs at given points.
 * `Spec.ctrlF`: the controller's frames after the gates and its final read-outs.
 
@@ -39,8 +37,8 @@ the outputs of the faulted towers are the pairs (`Spec.tvDist_towerLawIn_le`,
   from the noiseless Bell records plus the engine's decoded Bell outcomes.
 * `Spec.engErr_congr`, `Spec.engSample_eq`: the engine's sector errors read only the faults of
   the cells. The tower residuals therefore do not enter the engine's choice.
-* `Spec.sum_kernel_map`, `Spec.sum_engKernel`: summing against the joint noise with the choice
-  replaced by the engine's choice is summing against the pushed kernel, a probability kernel.
+* `Spec.sum_kernel_map`: summing against the joint noise with the choice replaced by a function
+  of the sample is summing against the pushed kernel.
 
 Source: D. Gottesman, *Fault-Tolerant Quantum Computation with Constant Overhead*,
 Quantum Inf. Comput. 14, 1338–1372 (2014), `arXiv:1310.2984v3`, Theorem 1 and §§5–7.
@@ -434,22 +432,11 @@ theorem engSample_eq (ω : JointSampleOf Y E.Cells (E.Cells → Fault)) :
     E.engSample ω = ((ω.1.1, (E.engChoice ω.1.1 ω.1.2.1, ω.1.2.2)), ω.2) :=
   rfl
 
-set_option synthInstance.maxSize 4096 in
-open Classical in
-/-- **The adversary's kernel on the engine**: the kernel `κP` on the cell faults, given the fault
-path and the ideal records of the towers, pushed to the engine's choice. -/
-noncomputable def engKernel
-    (κP : Finset (JointLoc Y E.Cells) → TowerRec Y → (E.Cells → Fault) × TowerChoice Y → ℝ)
-    (Ψ : Finset (JointLoc Y E.Cells)) (r : TowerRec Y) :
-    (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T) ×
-      TowerChoice Y → ℝ :=
-  pushforward (fun x => (E.engChoice Ψ x.1, x.2)) (κP Ψ r)
-
 end Sample
 
 end SingleShotBlocks.Phys.Spec
 
-/-! ### Pushing the adversary's kernel to the engine -/
+/-! ### Pushing the adversary's kernel along a map of the choice -/
 
 namespace SingleShotBlocks.Phys.Spec
 
@@ -466,14 +453,15 @@ theorem sum_mul_comp_eq_sum_pushforward {α β : Type*} [Fintype α] [Fintype β
   rw [(mem_filter.1 hx).2]
 
 /-- **Pushing a kernel along a map of the choice**: summing against a weight
-`w Ψ κ(Ψ, r, x) ρ(r)` a function of the sample with the choice `x` replaced by `f Ψ x` is summing
-the function against the weight with the kernel pushed along `f Ψ`. -/
+`w Ψ κ(Ψ, r, x) ρ(r)` a function of the sample with the choice `x` replaced by `f Ψ r x` is
+summing the function against the weight with the kernel pushed along `f Ψ r`. -/
 theorem sum_kernel_map {A X X' R : Type*} [Fintype A] [Fintype X] [Fintype X'] [DecidableEq X']
-    [Fintype R] (w : A → ℝ) (κ : A → R → X → ℝ) (ρ : R → ℝ) (f : A → X → X')
+    [Fintype R] (w : A → ℝ) (κ : A → R → X → ℝ) (ρ : R → ℝ) (f : A → R → X → X')
     (g : (A × X') × R → ℝ) :
-    ∑ ω : (A × X) × R, w ω.1.1 * κ ω.1.1 ω.2 ω.1.2 * ρ ω.2 * g ((ω.1.1, f ω.1.1 ω.1.2), ω.2) =
+    ∑ ω : (A × X) × R,
+        w ω.1.1 * κ ω.1.1 ω.2 ω.1.2 * ρ ω.2 * g ((ω.1.1, f ω.1.1 ω.2 ω.1.2), ω.2) =
       ∑ ω : (A × X') × R,
-        w ω.1.1 * pushforward (f ω.1.1) (κ ω.1.1 ω.2) ω.1.2 * ρ ω.2 * g ω := by
+        w ω.1.1 * pushforward (f ω.1.1 ω.2) (κ ω.1.1 ω.2) ω.1.2 * ρ ω.2 * g ω := by
   simp only [Fintype.sum_prod_type]
   refine sum_congr rfl fun Ψ _ => ?_
   rw [sum_comm, sum_comm (s := (univ : Finset X'))]
@@ -481,28 +469,7 @@ theorem sum_kernel_map {A X X' R : Type*} [Fintype A] [Fintype X] [Fintype X'] [
   have e : ∀ (c : ℝ) (y : X'), w Ψ * c * ρ r * g ((Ψ, y), r) = c * (w Ψ * ρ r * g ((Ψ, y), r)) :=
     fun c y => by ring
   simp only [e]
-  exact sum_mul_comp_eq_sum_pushforward (f Ψ) (κ Ψ r) fun y => w Ψ * ρ r * g ((Ψ, y), r)
-
-variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q] [Fintype CX] [DecidableEq CX]
-  [Fintype CZ] [DecidableEq CZ] (E : Spec B T Nt Ni Q CX CZ)
-  {Ot : Type} {N : ℕ} {Y : Fin N → FTQCLean.Tower.Circ Ot}
-
-set_option synthInstance.maxSize 4096 in
-open Classical in
-/-- The pushed kernel is a probability kernel. -/
-theorem engKernel_nonneg
-    {κP : Finset (JointLoc Y E.Cells) → TowerRec Y → (E.Cells → Fault) × TowerChoice Y → ℝ}
-    (hκ0 : ∀ Ψ r x, 0 ≤ κP Ψ r x) : ∀ Ψ r x, 0 ≤ E.engKernel κP Ψ r x :=
-  fun Ψ r _ => sum_nonneg fun x _ => hκ0 Ψ r x
-
-set_option synthInstance.maxSize 4096 in
-open Classical in
-/-- The pushed kernel has total weight one. -/
-theorem sum_engKernel
-    {κP : Finset (JointLoc Y E.Cells) → TowerRec Y → (E.Cells → Fault) × TowerChoice Y → ℝ}
-    (hκ0 : ∀ Ψ r x, 0 ≤ κP Ψ r x) (hκ1 : ∀ Ψ r, ∑ x, κP Ψ r x = 1)
-    (Ψ : Finset (JointLoc Y E.Cells)) (r : TowerRec Y) : ∑ x, E.engKernel κP Ψ r x = 1 :=
-  (isProbDist_pushforward _ ⟨hκ0 Ψ r, hκ1 Ψ r⟩).sum_eq_one
+  exact sum_mul_comp_eq_sum_pushforward (f Ψ r) (κ Ψ r) fun y => w Ψ * ρ r * g ((Ψ, y), r)
 
 end SingleShotBlocks.Phys.Spec
 
