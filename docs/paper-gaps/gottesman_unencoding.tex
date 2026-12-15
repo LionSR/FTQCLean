@@ -728,12 +728,14 @@ theorem states the counts for every tower of the menu, at most
 $C(\lfloor\log_2 W\rfloor+1)^{26}$ qubits plus locations, bounds the locations of the menu, both
 candidate towers of every gate slot included, by
 $(N_p+N_t+1)\,C'W(\lfloor\log_2 W\rfloor+1)^{26}$, and places the menu on the clock of the
-protocol: the two candidate towers of a slot run in parallel, in the same window of the last $L$
-time steps of its protocol step, the clock serves the counted locations, every tower is dead
-before its pair is injected and its schedule ends at the first time step of the protocol step in
-which its pair is injected, every data qubit has a location at every time step from the start of
-the engine to the horizon, and at most the data qubits, the syndrome ancillas of the largest slot
-of blocks and the qubits of the towers of one protocol step are alive at a time step
+protocol: the two candidate towers of a slot run in parallel, in the same window of $L$ time
+steps, the last $L-1$ time steps of its protocol step and the first time step $t_0$ of the
+protocol step in which its pair is injected, the clock serves the counted locations, every tower
+is alive at most until $t_0$ and the last time step of its schedule is $t_0$, the first location
+of the engine on the pair being at $t_0+1$, every data qubit has a location at every time step
+from the start of the engine to the horizon, and at most the data qubits, the syndrome ancillas
+of the largest slot of blocks and the qubits of the towers of one protocol step are alive at a
+time step
 (\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee},
 \leanid{SingleShotCSS.CSSProtocol.menuGuarantee_tSlotPT}). The statement for a family of towers
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotTowers}) gives the same
@@ -793,20 +795,23 @@ paragraph on measured slots (\leanid{FTQCLean.Tower.isWaitComplete_slotMagicPT})
 the tower has a location at every time step between two of its locations, and every output qubit
 at every time step from its first location until the end of the schedule. The threshold of these
 towers is therefore proved with storage faults inside the towers. The protocol runs every tower
-on its schedule from a start time chosen so that the schedule ends at the first time step of the
-protocol step in which its pair is injected: its last location is at the time step before
+on its schedule from a start time chosen so that the last time step of the schedule is the first
+time step $t_0$ of the protocol step in which its pair is injected, for a tower of protocol step
+$c$ the time step $t_0=(c+1)P_t$ with $P_t$ the number of time steps of a protocol step; its
+start plus its depth is $t_0+1$, the time step of the first location of the engine on the pair
 (\leanid{SingleShotSpace.clockLayout}, \leanid{SingleShotCSS.CSSProtocol.towerStart},
 \leanid{SingleShotCSS.CSSProtocol.Guarantee.tower_end}; for a menu
 \leanid{SingleShotCSS.CSSProtocol.menuLayout}, \leanid{SingleShotCSS.CSSProtocol.menuTowerStart},
-\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.tower_end}). The clock serves the locations of a
+\leanid{SingleShotSpace.stepEnd}, \leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.tower_end}).
+The clock serves the locations of a
 family of towers each of which runs inside its window, the windows of distinct towers possibly
 overlapping since the towers act on distinct qubits (\leanid{SingleShotSpace.clockLayout_serves}),
 and the depths of the Steane towers and of the slot towers are within the tower budget
 (\leanid{SingleShotSpace.depth_towerSched_le_towerBudget},
 \leanid{FTQCLean.Tower.depth_slotMagicPT_rm15_le}). On the clock of a menu whose towers have
 schedules wait complete for their output qubits, every output qubit of a tower has a location at
-every time step from one of its locations in the tower up to the first time step of the protocol
-step in which its pair is injected (\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.out_located}),
+every time step from one of its locations in the tower up to $t_0$ included
+(\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.out_located}),
 and every data qubit has a location at every time step from the start of the engine to the
 horizon (\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.data_located},
 \leanid{SingleShotSpace.exists_clockLayout_data_time_eq}).
@@ -877,43 +882,63 @@ divided by $\mathrm{padConst}^2$ and the constant $40\cdot\mathrm{padConst}$ are
 discarded at its last location: it has no wait location after it, and a qubit before its first
 location has none either. The convention fixes where the life of such a qubit ends.
 
-\textbf{Scope restriction (transfer of the outputs).} The schedule of every tower ends at the first
-time step of the protocol step in which its pair is injected
+\textbf{Scope restriction (transfer of the outputs).} The last time step of the schedule of every
+tower is the first time step $t_0$ of the protocol step in which its pair is injected
 (\leanid{SingleShotCSS.CSSProtocol.Guarantee.tower_end},
-\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.tower_end}). From that time step on, the output
-qubits of the tower are identified with the qubits of its receiving blocks, with no location for
-the transfer. This is a convention of the clock, not a statement about the noise of a transfer:
-the errors of the injected pair are placed at the engine index $0$ of the injection round
-(\leanid{SingleShotBlocks.TeleChain.pl}, \leanid{SingleShotBlocks.initPl}), which is the gate
-step of that round; the clock puts the gate step at offset $1$ of the round and the extraction
-step $0$ at offset $2$ (\leanid{SingleShotSpace.dataOffset},
-\leanid{SingleShotCSS.CSSProtocol.layout_time_gateStep}), and the read-out at offset $0$ of that
-round acts on the qubits of the receiving blocks. The qubits of a receiving block are counted
-from the time step $0$ on and have locations from the start of the engine on, also before the
-injection of their pair, which over-counts them
-in the space and location bounds. The statement on the output qubits
+\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.tower_end}). From the time step $t_0+1$ on, the
+output qubits of the tower are identified with the qubits of its receiving blocks, with no
+location for the transfer. This is a convention of the clock, not a statement about the noise of
+a transfer: the errors of the injected pair are placed at the engine index $0$ of the injection
+round (\leanid{SingleShotBlocks.TeleChain.pl}, \leanid{SingleShotBlocks.initPl}), which is the
+gate step of that round; the clock puts the read-out of the round boundary at offset $0$ of the
+round, the time step $t_0$, the gate step at offset $1$, the time step $t_0+1$, and the
+extraction step $0$ at offset $2$ (\leanid{SingleShotSpace.dataOffset},
+\leanid{SingleShotCSS.CSSProtocol.layout_time_readout_pairRound},
+\leanid{SingleShotCSS.CSSProtocol.layout_time_gateStep}). The qubits of a receiving block are
+counted from the time step $0$ on and have locations from the start of the engine on, also
+before the injection of their pair, which over-counts them in the space and location bounds.
+The statement on the output qubits
 (\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.out_located}) starts at a location of the qubit
 in its tower, says nothing about an output qubit on which no location of its tower acts, and
 needs schedules that are wait complete for the output qubits, which the towers of the junction do
 not have.
 
-\textbf{Status (the first location of the engine on a pair qubit; provisional).} In the physical
-program of the engine with the pairs as inputs, the first location acting on a qubit of an
-injected pair is the wait of the gate step of its injection round, and no earlier location of
-that program acts on the qubit
+\textbf{Status (the first location of the engine on a pair qubit).} Write
+$P_t=\mathrm{period}\cdot(sS_0+2)$ for the number of time steps of a protocol step and
+$t_0=(c+1)P_t$ for the first time step of the injection round of the pair of the tower of
+protocol step $c$ (for a menu tower $t$, $t_0=(\mathrm{menuStep}(t)+1)P_t$). The tower occupies
+the time steps from $\mathrm{towerStart}(c)$ to $t_0$: its start plus its depth is $t_0+1$
+(\leanid{SingleShotCSS.CSSProtocol.towerWindow}, \leanid{SingleShotCSS.CSSProtocol.towerStart},
+\leanid{SingleShotCSS.CSSProtocol.Guarantee.tower_end}; for a menu
+\leanid{SingleShotSpace.stepEnd}, \leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.tower_end},
+and every tower of the menu is alive at most until $t_0$,
+\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.death_tower_le}). In the physical program of the
+engine with the pairs as inputs, the first location acting on a qubit of an injected pair is the
+wait of the gate step of its injection round, and no earlier location of that program acts on
+the qubit
 (\leanid{SingleShotBlocks.Phys.Spec.exists_progJ_eq_pairCell}); in both sectors its effect is the
 placement of the pair at the engine index $0$ of that round
 (\leanid{SingleShotBlocks.Phys.Spec.effXE_pairCell},
-\leanid{SingleShotBlocks.Phys.Spec.effZE_pairCell}). The schedule of the tower of the pair and
-this gate-step cell are tied on the clock of the protocol by
-\leanid{SingleShotCSS.CSSProtocol.time_pairName}, which bounds the time steps of the locations of
-the tower and of the locations of the engine on the pair qubit, and gives the time step of the
-gate-step cell; see that theorem for the exact time steps. The alignment of the end of the towers
-with the gate-step cell is being finalised
-(\texttt{FTQCLean/FT/Tower/PhysClockOrder.lean}).
+\leanid{SingleShotBlocks.Phys.Spec.effZE_pairCell}). On the clock of the protocol every location
+of the tower is at a time step at most $t_0$, every location of that program acting on the pair
+qubit is at a time step after $t_0$, and the gate-step cell is at $t_0+1$
+(\leanid{SingleShotCSS.CSSProtocol.time_pairName}). Some location of the tower acts on every
+output qubit, and that qubit is in a counted location at every time step from a location of the
+tower on it up to $t_0$ (\leanid{SingleShotCSS.CSSProtocol.located_pairName}); the same holds on
+the clock of a menu whose towers are wait complete for their output qubits, from a given location
+of the tower on the output qubit (\leanid{SingleShotCSS.CSSProtocol.menu_located_pairName},
+\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.out_located}). So the output qubit has a location
+at every time step from its location in the tower up to $t_0$, and the pair qubit has its first
+location of the engine at $t_0+1$. What remains is a convention: on the clock the output qubit of
+the tower and the data qubit of the receiving block are distinct qubits, matched by the index of
+the output map of the tower, and no location performs the transfer, so that the relabelling
+costs no location and no noise. The clock also counts at $t_0$ a read-out location on the data
+qubit of the receiving block that is not a location of the program
+(\leanid{SingleShotBlocks.Phys.Spec.lR_pairRound_notMem}); this only over-counts.
 
 \textbf{Scope restriction (both candidate towers).} Both candidate towers of a gate slot run, in
-parallel in the same window of the last $L$ time steps of the protocol step before the gate
+parallel in the same window of $L$ time steps, the last $L-1$ time steps of the protocol step
+before the gate and the first time step of the protocol step in which the pair is injected
 (\leanid{SingleShotCSS.CSSProtocol.menuTowerWindow}), whichever of them the branch uses: the
 source prepares up to two ancillas per logical location (line~655), two for a $\pi/8$ gate
 (line~597), and may prepare the ancillas for upcoming gates in parallel (line~511). A protocol
@@ -1039,8 +1064,9 @@ conclusion: \leanid{SingleShotCSSFamily.staggered_overhead} without towers,
 \leanid{SingleShotCSSFamily.staggered_overhead_tower_noise} with any further
 $L\le(\eta-1)W/(2R)$ qubits, and \leanid{SingleShotCSSFamily.staggered_overhead_tele_css_count}
 with the qubits of one tower window of the budget. On the clock of a menu the two candidate towers
-of a gate slot run in parallel, in the same window of the last $L$ time steps of its protocol
-step, and the windows of distinct protocol steps are disjoint
+of a gate slot run in parallel, in the same window of $L$ time steps, the last $L-1$ time steps
+of its protocol step and the first time step of the next one, and the windows of distinct
+protocol steps are disjoint
 (\leanid{SingleShotCSS.CSSProtocol.width_menuTimeline_le}), so at every time step at most the data
 qubits, the syndrome ancillas of the largest slot of blocks and the qubits of the towers of one
 protocol step are alive; the clock of the menu therefore has at most $\eta W/R$ qubits alive at
@@ -1298,7 +1324,8 @@ $(N_i+N_t+1)\,C(\lfloor\log_2V\rfloor+1)^{38}$ time steps and at most
 $(N_i+N_t+1)\,C'W(\lfloor\log_2V\rfloor+1)^{38}$ counted locations, the resource bounds of the
 menu, a schedule of every tower of the menu that is wait complete for its output qubits, on the
 clock of the menu a location of every output qubit of a tower at every time step from one of its
-locations up to the first time step of the protocol step in which its pair is injected
+locations up to the first time step $t_0$ of the protocol step in which its pair is injected,
+$t_0$ included and the last time step of the schedule of the tower
 (\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee.out_located}), and the bound $\eta W/R$ on the
 qubits alive at every time step of the clock of the menu, the slot towers included; and at every
 rate $p\le p_T$, for every local stochastic fault-set law of rate $p$ on the locations of the
@@ -1414,16 +1441,18 @@ measurements, of \texttt{FTQCLean/FT/Tower/SlotMeasureRaw.lean}, are the followi
   the raw outcomes in the record it is a function of the record, computed in zero time
   (line~125).
 \item Every tower of the menu runs on a schedule that is wait complete for its output qubits,
-  the pair qubits included during the slot measurements, which all take one time step, and ends
-  at the first time step of the protocol step in which its pair is injected; on the clock of the
-  menu every output qubit of a tower has a location at every time step from one of its locations
-  up to that time step, and every data qubit at every time step while the engine runs. The scope
+  the pair qubits included during the slot measurements, which all take one time step, and whose
+  last time step is the first time step $t_0$ of the protocol step in which its pair is injected;
+  on the clock of the menu every output qubit of a tower has a location at every time step from
+  one of its locations up to $t_0$, the first location of the engine on the pair is at $t_0+1$,
+  and every data qubit has a location at every time step while the engine runs. The scope
   restrictions above on schedules as data, sequential rectangles, discarded qubits and the
-  transfer of the outputs apply: from the injection on, an output qubit is identified with a
+  transfer of the outputs apply: from $t_0+1$ on, an output qubit is identified with a
   qubit of its receiving block, with no location for the transfer, by a convention of the clock;
   the receiving blocks are counted also before the injection of their pairs.
-\item Both candidate towers of every gate slot run, in parallel in the same window of the protocol
-  step before the gate, whichever of them the branch uses; a protocol step has
+\item Both candidate towers of every gate slot run, in parallel in the same window, which ends at
+  the first time step of the protocol step in which the pair is injected, whichever of them the
+  branch uses; a protocol step has
   $\mathrm{telePeriod}(2L)$ rounds.
 \item The faults are Pauli faults. The adversary's kernel is of the class of the composite
   statement: it sees the fault set and the noisy records of the towers, the raw slot outcomes
@@ -1535,9 +1564,10 @@ the composite circuit it sees the noisy records of the towers, with a law of the
 that does not depend on them, a class that contains one joint law of fault sets and Pauli faults,
 paragraph on one noise law); the Pauli frames of
 the towers are applied classically, as a shift of the record read by the controller; the outputs
-of the towers are the qubits of the blocks, with no transfer location, every tower ending at the
-first time step of the protocol step in which its pair is injected, a convention of the clock
-(scope restriction on the transfer of the outputs); only logical Clifford
+of the towers are the qubits of the blocks, with no transfer location, a convention of the clock
+(scope restriction on the transfer of the outputs: the last time step of the schedule of a tower
+is the first time step $t_0$ of the protocol step in which its pair is injected, and the first
+location of the engine on the pair is at $t_0+1$); only logical Clifford
 gates are covered without further hypothesis (logical CSS gates, and logical Hadamard, phase and
 controlled-\textsc{not} gates); the $\pi/8$ gate is covered under the supply hypothesis of
 the preceding restriction, with the towers of the junction, which consume a supplied raw magic
