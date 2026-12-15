@@ -43,7 +43,6 @@ together with the faulty slot measurements, avoids the bad sets of the slot code
 
 ## Main statements
 
-* `CircuitMemory.UnencodeGadget.region_mono`: the bad region grows with the fault path.
 * `FTQCLean.Tower.slotRes_spec`: outside the failure event the residual is `r + y` read on the
   pair, for a stabilizer `y` of the CSS state, with `r + y` in the bad region and its slot part
   avoiding the bad sets of the slot code.
@@ -53,12 +52,6 @@ together with the faulty slot measurements, avoids the bad sets of the slot code
 -/
 
 open Finset SmallSetFlip CircuitMemory CSSTower CSSInput PhaseTeleport
-
-/-- **The bad region of an unencoding gadget grows with the fault path.** -/
-theorem CircuitMemory.UnencodeGadget.region_mono {Λ O : Type*} [DecidableEq Λ] [Fintype O]
-    (U : UnencodeGadget Λ O) {Φ Ψ : Finset Λ} (h : Φ ⊆ Ψ) :
-    U.region Φ ⊆ U.region Ψ :=
-  fun _ ho => mem_filter.2 ⟨mem_univ _, fun hA => (mem_filter.1 ho).2 (hA.mono h)⟩
 
 namespace FTQCLean.Tower
 

@@ -7,6 +7,7 @@ import FTQCLean.FT.Tower.UnencodePrepares
 import FTQCLean.FT.Tower.Noiseless.OutJoint
 import FTQCLean.FT.Tower.UnencodeDecodeState
 import FTQCLean.FT.Tower.UnencodeRecords
+import FTQCLean.ForMathlib.Fintype.SumArrow
 
 /-!
 # One step of unencoding preserves the preparation property
@@ -51,6 +52,10 @@ The preparation property is pointwise in the record: no sum over records is need
 
 * `FTQCLean.Tower.Frag.locOp_glue`, `FTQCLean.Tower.Frag.locOp_par`: branch operators of glued and
   parallel fragments.
+* `FTQCLean.Tower.Frag.sum_recLaw_glue`, `FTQCLean.Tower.Frag.recLaw_inl_ne_zero_of_glue`: the
+  record law of the first fragment of a glued pair is a marginal of that of the pair.
+* `FTQCLean.Tower.Frag.adm_glue_inl`, `FTQCLean.Tower.Frag.adm_glue_inr`: faults of a glued pair
+  restricted to each fragment.
 * `FTQCLean.Tower.Gadgets.Unenc.exists_outTrace_recState_step`: the reduced output state of one
   step of unencoding.
 * `FTQCLean.Tower.Gadgets.Unenc.prepares_step`: one step of unencoding preserves the preparation
@@ -308,14 +313,9 @@ whatever the vector `ψ` of the other qubits. -/
 theorem nsq_measProj_hadamard_zeroExt (ψ : (Z₁ → F2) → ℂ) (r : Z₂) (b : F2) :
     nsq (Pauli.measProj (Pauli.Z (Sum.inr r : Z₁ ⊕ Z₂)) b *ᵥ
         (Clifford.hadamard (Sum.inr r : Z₁ ⊕ Z₂) *ᵥ (zeroExt (Z₂ := Z₂) *ᵥ ψ))) = 2⁻¹ * nsq ψ := by
-  have hs : ∀ f : (Z₁ ⊕ Z₂ → F2) → ℝ, ∑ σ, f σ = ∑ u : Z₁ → F2, ∑ v : Z₂ → F2, f (Sum.elim u v) :=
-    fun f => by
-      rw [← Fintype.sum_prod_type']
-      exact Fintype.sum_equiv (Equiv.sumArrowEquivProdArrow Z₁ Z₂ F2) _ _ fun σ => by
-        simp [Equiv.sumArrowEquivProdArrow]
   have hn : Complex.normSq ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 2⁻¹ := by
     rw [Complex.normSq_inv, Complex.normSq_ofReal, Real.mul_self_sqrt zero_le_two]
-  rw [GateTeleportation.measProj_Z_eq_diagonal, nsq, hs, nsq, mul_sum]
+  rw [GateTeleportation.measProj_Z_eq_diagonal, nsq, Fintype.sum_sumArrow, nsq, mul_sum]
   refine sum_congr rfl fun u _ => ?_
   simp only [mulVec_diagonal, hadamard_inr_mulVec_zeroExt, Sum.elim_inr, Sum.elim_inl]
   rw [Finset.sum_eq_single (Pi.single r b)]
@@ -429,6 +429,75 @@ theorem locOp_glue (P₁ : Frag Q₁) (P₂ : Frag Q₂) (ι₁ : I ↪ Q₁) (�
       (fun _ => rfl) s)
     (prod_map_embed P₁ Function.Embedding.inl (Sum.inl : P₁.Loc → (P₁.glue P₂ ι₁ ι₂).Loc) _
       (fun _ => rfl) s)
+
+variable (P₁ : Frag Q₁) (P₂ : Frag Q₂) (ι₁ : I ↪ Q₁) (ι₂ : I ↪ Q₂)
+
+/-- **The record law of the first fragment of a glued pair is a marginal**: the ideal
+probabilities of the records of the glued pair that restrict to `s₁` on the first fragment add
+up to the ideal probability of `s₁`. The branch operators of the second fragment form a complete
+set of Kraus operators (Gottesman, eq. (6.61)), so nothing is assumed about it. -/
+theorem sum_recLaw_glue (s₁ : P₁.Loc → F2) :
+    ∑ s₂ : P₂.Loc → F2, (P₁.glue P₂ ι₁ ι₂).recLaw (Sum.elim s₁ s₂) = P₁.recLaw s₁ := by
+  let P₂' : Frag (Q₁ ⊕ Q₂) :=
+    { Loc := P₂.Loc
+      op := fun l => (P₂.op l).map (glueMap ι₁ ι₂)
+      order := P₂.order
+      nodup := P₂.nodup
+      mem_order := P₂.mem_order }
+  have h₂ : ∀ s₂ : P₂.Loc → F2, ManyBody.placeAlong (X := fun _ : Q₁ ⊕ Q₂ => F2)
+      (glueMap ι₁ ι₂) (P₂.locOp s₂) = P₂'.locOp s₂ := fun s₂ => by
+    have h := prod_map_embed P₂ (glueMap ι₁ ι₂) id (fun l => (P₂.op l).map (glueMap ι₁ ι₂))
+      (fun _ => rfl) s₂
+    rw [List.map_id] at h
+    exact h.symm
+  have key : ∀ s₂ : P₂.Loc → F2, (P₁.glue P₂ ι₁ ι₂).recLaw (Sum.elim s₁ s₂) =
+      Noiseless.nsq (P₂'.locOp s₂ *ᵥ (ManyBody.placeAlong (X := fun _ : Q₁ ⊕ Q₂ => F2)
+        Function.Embedding.inl (P₁.locOp s₁) *ᵥ Pi.single 0 1)) := fun s₂ => by
+    refine ((P₁.glue P₂ ι₁ ι₂).recLaw_eq_nsq _).trans ?_
+    exact (congrArg (fun M => Noiseless.nsq (M *ᵥ Pi.single 0 1))
+      (locOp_glue P₁ P₂ ι₁ ι₂ (Sum.elim s₁ s₂))).trans (congrArg Noiseless.nsq
+        ((Matrix.mulVec_mulVec _ _ _).symm.trans (congrArg (· *ᵥ _) (h₂ s₂))))
+  refine (Finset.sum_congr rfl fun s₂ _ => key s₂).trans ?_
+  rw [Tableau.sum_nsq_locOp_mulVec P₂', Noiseless.placeAlong_inl_mulVec_vac,
+    Tableau.nsq_mulVec_of_isometry _ Noiseless.conjTranspose_zeroExt_mul, recLaw_eq_nsq]
+
+/-- **A record of a glued pair of nonzero probability restricts to a record of the first
+fragment of nonzero probability.** -/
+theorem recLaw_inl_ne_zero_of_glue {s : (P₁.glue P₂ ι₁ ι₂).Loc → F2}
+    (hs : (P₁.glue P₂ ι₁ ι₂).recLaw s ≠ 0) : P₁.recLaw (fun l => s (Sum.inl l)) ≠ 0 := by
+  intro h0
+  rw [← sum_recLaw_glue P₁ P₂ ι₁ ι₂] at h0
+  have h := (Finset.sum_eq_zero_iff_of_nonneg fun s₂ _ => le_of_le_of_eq
+    (Noiseless.nsq_nonneg _) ((P₁.glue P₂ ι₁ ι₂).recLaw_eq_nsq _).symm).1 h0
+      (fun l => s (Sum.inr l)) (mem_univ _)
+  have he : Sum.elim (fun l => s (Sum.inl l)) (fun l => s (Sum.inr l)) = s :=
+    Sum.elim_comp_inl_inr s
+  rw [he] at h
+  exact hs h
+
+variable {P₁ P₂ ι₁ ι₂}
+
+/-- **Faults of a glued pair restricted to the first fragment**: faults on the fault path `Φ`
+acting on the qubits of their locations restrict to faults of the first fragment on the part of
+`Φ` in it, acting on the qubits of their locations. -/
+theorem adm_glue_inl {Φ : Finset (P₁.glue P₂ ι₁ ι₂).Loc}
+    {F : (P₁.glue P₂ ι₁ ι₂).Loc → Symp (Q₁ ⊕ Q₂) F2} (h : (P₁.glue P₂ ι₁ ι₂).Adm Φ F) :
+    P₁.Adm (Φ.preimage Sum.inl Sum.inl_injective.injOn)
+      (fun l => Symp.comap Sum.inl (F (Sum.inl l))) :=
+  ⟨fun l hl => (congrArg (Symp.comap Sum.inl)
+      (h.1 (Sum.inl l) fun h' => hl (mem_preimage.2 h'))).trans (map_zero _),
+    fun l => Gadgets.support_comap_subset (P₁.op l) Function.Embedding.inl (h.2 (Sum.inl l))⟩
+
+/-- **Faults of a glued pair restricted to the second fragment**: faults on the fault path `Φ`
+acting on the qubits of their locations restrict to faults of the second fragment, read on its
+qubits, on the part of `Φ` in it, acting on the qubits of their locations. -/
+theorem adm_glue_inr {Φ : Finset (P₁.glue P₂ ι₁ ι₂).Loc}
+    {F : (P₁.glue P₂ ι₁ ι₂).Loc → Symp (Q₁ ⊕ Q₂) F2} (h : (P₁.glue P₂ ι₁ ι₂).Adm Φ F) :
+    P₂.Adm (Φ.preimage Sum.inr Sum.inr_injective.injOn)
+      (fun l => Symp.comap (glueMap ι₁ ι₂) (F (Sum.inr l))) :=
+  ⟨fun l hl => (congrArg (Symp.comap (glueMap ι₁ ι₂))
+      (h.1 (Sum.inr l) fun h' => hl (mem_preimage.2 h'))).trans (map_zero _),
+    fun l => Gadgets.support_comap_subset (P₂.op l) (glueMap ι₁ ι₂) (h.2 (Sum.inr l))⟩
 
 end Glue
 

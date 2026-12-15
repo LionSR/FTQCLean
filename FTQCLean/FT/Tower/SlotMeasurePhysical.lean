@@ -65,14 +65,6 @@ namespace FTQCLean.Tower
 
 section Aux
 
-/-- A sum over the functions on `α ⊕ β` is a double sum over their two parts. -/
-private theorem sum_sumElim {α β M : Type} [Fintype α] [DecidableEq α] [Fintype β]
-    [DecidableEq β] [AddCommMonoid M] (f : (α ⊕ β → F2) → M) :
-    ∑ s, f s = ∑ u : α → F2, ∑ v : β → F2, f (Sum.elim u v) := by
-  rw [← Fintype.sum_prod_type']
-  exact Fintype.sum_equiv (Equiv.sumArrowEquivProdArrow α β F2) _ _ fun σ => by
-    simp [Equiv.sumArrowEquivProdArrow]
-
 /-- A sum over the records of the tail that vanishes unless every wait and the preparation record
 `0` is a sum over the outcome of the placeholder. -/
 private theorem sum_tail_records {S M : Type} [Fintype S] [DecidableEq S] [AddCommMonoid M]
@@ -80,7 +72,7 @@ private theorem sum_tail_records {S M : Type} [Fintype S] [DecidableEq S] [AddCo
     ∑ v : S ⊕ Fin 2 → F2,
         (if (∀ j, v (Sum.inl j) = 0) ∧ v (Sum.inr 0) = 0 then K (v (Sum.inr 1)) else 0) =
       ∑ b, K b := by
-  refine ((sum_sumElim _).trans (rfl : _ = ∑ u : S → F2, ∑ w : Fin 2 → F2,
+  refine ((Fintype.sum_sumArrow _).trans (rfl : _ = ∑ u : S → F2, ∑ w : Fin 2 → F2,
     if (∀ j, u j = 0) ∧ w 0 = 0 then K (w 1) else 0)).trans ?_
   rw [Fintype.sum_eq_single 0 fun (a : S → F2) (ha : a ≠ 0) => sum_eq_zero fun c _ =>
     ite_eq_right_iff.2 fun h => absurd (funext h.1) ha]
@@ -231,7 +223,7 @@ theorem sum_trace_slotMeasured {fr : (X'.circ.Loc → F2) → Symp (O ⊕ S) F2}
         (X'.circ.frag.recLaw (s₁' + X'.circ.frag.flip (headFaults X' F)) : ℂ) := fun s₁' => by
     rw [sum_fiberwise, SlotCode.sum_trace_slotProjFr, conj_slotErr_towerOut h, trace_smul,
       trace_pauli_conj, hρ.trace_eq, smul_eq_mul, mul_one]
-  refine (sum_sumElim (α := X'.circ.Loc) (β := S ⊕ Fin 2) _).trans ?_
+  refine (Fintype.sum_sumArrow (α := X'.circ.Loc) (β := S ⊕ Fin 2) _).trans ?_
   refine (sum_congr rfl fun s₁' _ => ?_).trans
     (X'.circ.frag.sum_recLaw_add_right (X'.circ.frag.flip (headFaults X' F)))
   refine (sum_congr rfl fun v _ => ?_).trans ((sum_tail_records _).trans (ht s₁'))

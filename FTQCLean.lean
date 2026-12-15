@@ -1843,6 +1843,7 @@ import FTQCLean.ForMathlib.Combinatorics.Krawtchouk
 import FTQCLean.ForMathlib.Combinatorics.LeftRightCayley
 import FTQCLean.ForMathlib.Combinatorics.PermCount
 import FTQCLean.ForMathlib.FiniteField.GF4
+import FTQCLean.ForMathlib.Fintype.SumArrow
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
 import FTQCLean.ForMathlib.Matrix.EuclideanBridge
 import FTQCLean.ForMathlib.Matrix.FlatteningRank

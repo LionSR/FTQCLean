@@ -32,9 +32,13 @@ unencoding tower of `FT/Tower/Unencode*.lean` constructs it.
   different qubits are disjoint.
 * `CircuitMemory.UnencodeGadget.region`: the output qubits whose gadget contains a bad set of a
   fault set.
+* `CircuitMemory.UnencodeGadget.restrict`: an unencoding gadget carried along embeddings of the
+  locations and of the output qubits.
 
 ## Main statements
 
+* `CircuitMemory.UnencodeGadget.region_mono`: the bad region grows with the fault path.
+* `CircuitMemory.UnencodeGadget.mem_region_restrict`: the bad region of a carried gadget.
 * `CircuitMemory.UnencodeGadget.isLocalStochasticSet_region`: if the faults have a local
   stochastic law of rate `p ≥ 0` and the enumerator of the bad family of every qubit at rate `p`
   is at most `c p`, the bad region has a local stochastic law of rate `c p`. No independence is
@@ -140,6 +144,52 @@ theorem isLocalStochasticSet_region {Ω : Type*} [Fintype Ω] {w : Ω → ℝ}
     _ = ∏ q ∈ A, (U.bad q).enumerator fun _ ↦ p := BadFamily.enumerator_singleton _ _
     _ ≤ ∏ _ ∈ A, c * p := prod_le_prod₀ (fun q _ ↦ hen0 q) fun q _ ↦ henum q
     _ = (c * p) ^ #A := prod_const _
+
+end UnencodeGadget
+
+namespace UnencodeGadget
+
+/-! ### Monotonicity, and gadgets carried along embeddings -/
+
+variable {Λ Λ' O O' : Type*}
+
+/-- **The bad region of an unencoding gadget grows with the fault path.** -/
+theorem region_mono [DecidableEq Λ] [Fintype O] (U : UnencodeGadget Λ O) {Φ Ψ : Finset Λ}
+    (h : Φ ⊆ Ψ) : U.region Φ ⊆ U.region Ψ :=
+  fun _ ho => mem_filter.2 ⟨mem_univ _, fun hA => (mem_filter.1 ho).2 (hA.mono h)⟩
+
+/-- **An unencoding gadget carried along embeddings**: for an embedding `e` of the locations and
+an embedding `f` of the output qubits, the output qubit `o` gets the locations and the bad family
+of `f o`, carried along `e`. -/
+def restrict (U : UnencodeGadget Λ O) (e : Λ ↪ Λ') (f : O' ↪ O) : UnencodeGadget Λ' O' where
+  loc o := (U.loc (f o)).map e
+  bad o := (U.bad (f o)).map (Finset.mapEmbedding e).toEmbedding
+  bad_subset o g hg := by
+    obtain ⟨S, hS, rfl⟩ := Finset.mem_map.1 hg
+    exact Finset.map_subset_map.2 (U.bad_subset (f o) S hS)
+  disjoint o o' h := (Finset.disjoint_map e).2 (U.disjoint (f o) (f o') (f.injective.ne h))
+
+/-- The bad family of a carried gadget has the enumerator of the original one. -/
+theorem enumerator_bad_restrict (U : UnencodeGadget Λ O) (e : Λ ↪ Λ') (f : O' ↪ O) (o : O')
+    (p : Λ' → ℝ) : ((U.restrict e f).bad o).enumerator p = (U.bad (f o)).enumerator (p ∘ e) := by
+  simp only [restrict, BadFamily.enumerator, Finset.sum_map, RelEmbedding.coe_toEmbedding,
+    Finset.mapEmbedding_apply, Finset.prod_map, Function.comp_apply]
+
+/-- **The bad region of a carried gadget**: `o` is in it exactly when `f o` is in the bad region
+of the original gadget for the locations that `e` sends into the fault path. -/
+theorem mem_region_restrict [DecidableEq Λ] [DecidableEq Λ'] [Fintype O] [Fintype O']
+    (U : UnencodeGadget Λ O) (e : Λ ↪ Λ') (f : O' ↪ O)
+    (Φ : Finset Λ') (o : O') :
+    o ∈ (U.restrict e f).region Φ ↔ f o ∈ U.region (Φ.preimage e e.injective.injOn) := by
+  simp only [region, mem_filter, mem_univ, true_and, BadFamily.not_avoiding_iff]
+  constructor
+  · rintro ⟨g, hg, hgΦ⟩
+    obtain ⟨S, hS, rfl⟩ := Finset.mem_map.1 hg
+    exact ⟨S, hS, fun x hx => mem_preimage.2 (hgΦ (Finset.mem_map_of_mem e hx))⟩
+  · rintro ⟨S, hS, hSΦ⟩
+    refine ⟨S.map e, Finset.mem_map_of_mem _ hS, fun y hy => ?_⟩
+    obtain ⟨x, hx, rfl⟩ := Finset.mem_map.1 hy
+    exact mem_preimage.1 (hSΦ hx)
 
 end UnencodeGadget
 

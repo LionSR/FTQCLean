@@ -43,87 +43,12 @@ junction measurements caused by the junction faults alone.
 
 ## Main statements
 
-* `FTQCLean.Tower.Frag.flipIn_glue_inl`, `FTQCLean.Tower.Frag.flipIn_glue_inr`,
-  `FTQCLean.Tower.Frag.outFrame_glue`: flips and final error of a glued fragment.
 * `FTQCLean.Tower.residual_magicOut`: the residual of the composite.
 -/
 
 open Finset
 
 namespace FTQCLean.Tower
-
-namespace Frag
-
-section Glue
-
-variable {Q₁ Q₂ I : Type} [Fintype Q₁] [DecidableEq Q₁] [Fintype Q₂] [DecidableEq Q₂]
-  (P₁ : Frag Q₁) (P₂ : Frag Q₂) (ι₁ : I ↪ Q₁) (ι₂ : I ↪ Q₂)
-
-/-- **The flip at a location of the first fragment of a glued pair** is the flip of the first
-fragment, with the restricted input error and faults. -/
-theorem flipIn_glue_inl (v : Symp (Q₁ ⊕ Q₂) F2) (F : (P₁.glue P₂ ι₁ ι₂).Loc → Symp (Q₁ ⊕ Q₂) F2)
-    (l : P₁.Loc) :
-    (P₁.glue P₂ ι₁ ι₂).flipIn v F (Sum.inl l) =
-      P₁.flipIn (Symp.comap Sum.inl v) (fun l => Symp.comap Sum.inl (F (Sum.inl l))) l := by
-  obtain ⟨B, hB⟩ := List.eq_takeWhile_append_cons (P₁.mem_order l)
-  refine flipIn_embed (P₁.glue P₂ ι₁ ι₂) P₁ Function.Embedding.inl Sum.inl (fun _ => rfl) [] v F l
-    ?_
-  refine List.takeWhile_ne_of_eq_append (B := B.map Sum.inl ++ P₂.order.map Sum.inr) ?_ ?_
-  · have h : (P₁.order.map Sum.inl ++ P₂.order.map Sum.inr : List (P₁.Loc ⊕ P₂.Loc)) =
-        (P₁.order.takeWhile fun x => decide (x ≠ l)).map Sum.inl ++
-          Sum.inl l :: (B.map Sum.inl ++ P₂.order.map Sum.inr) := by
-      conv_lhs => rw [hB]
-      simp
-    exact h
-  · intro h
-    obtain ⟨x, hx, hxl⟩ := List.mem_map.1 h
-    exact List.not_mem_takeWhile_ne _ _ (Sum.inl_injective hxl ▸ hx)
-
-/-- **The flip at a location of the second fragment of a glued pair** is the flip of the second
-fragment, with input the error after the first fragment and the faults, both restricted to the
-qubits of the second fragment. -/
-theorem flipIn_glue_inr (v : Symp (Q₁ ⊕ Q₂) F2) (F : (P₁.glue P₂ ι₁ ι₂).Loc → Symp (Q₁ ⊕ Q₂) F2)
-    (l : P₂.Loc) :
-    (P₁.glue P₂ ι₁ ι₂).flipIn v F (Sum.inr l) =
-      P₂.flipIn (Symp.comap (glueMap ι₁ ι₂)
-          ((P₁.order.map Sum.inl).foldl (errStep (P₁.glue P₂ ι₁ ι₂).op F) v))
-        (fun l => Symp.comap (glueMap ι₁ ι₂) (F (Sum.inr l))) l := by
-  obtain ⟨B, hB⟩ := List.eq_takeWhile_append_cons (P₂.mem_order l)
-  refine flipIn_embed (P₁.glue P₂ ι₁ ι₂) P₂ (glueMap ι₁ ι₂) Sum.inr (fun _ => rfl)
-    (P₁.order.map Sum.inl) v F l ?_
-  refine List.takeWhile_ne_of_eq_append (B := B.map Sum.inr) ?_ ?_
-  · have h : (P₁.order.map Sum.inl ++ P₂.order.map Sum.inr : List (P₁.Loc ⊕ P₂.Loc)) =
-        (P₁.order.map Sum.inl ++ (P₂.order.takeWhile fun x => decide (x ≠ l)).map Sum.inr) ++
-          Sum.inr l :: B.map Sum.inr := by
-      conv_lhs => rw [hB]
-      simp
-    exact h
-  · intro h
-    rcases List.mem_append.1 h with h | h
-    · obtain ⟨x, -, hx⟩ := List.mem_map.1 h
-      exact Sum.inl_ne_inr hx
-    · obtain ⟨x, hx, hxl⟩ := List.mem_map.1 h
-      exact List.not_mem_takeWhile_ne _ _ (Sum.inr_injective hxl ▸ hx)
-
-/-- **The final error of a glued pair**: the propagation through the locations of the second
-fragment of the error after those of the first. -/
-theorem outFrame_glue (v : Symp (Q₁ ⊕ Q₂) F2)
-    (F : (P₁.glue P₂ ι₁ ι₂).Loc → Symp (Q₁ ⊕ Q₂) F2) :
-    (P₁.glue P₂ ι₁ ι₂).outFrame v F = (P₂.order.map Sum.inr).foldl
-      (errStep (P₁.glue P₂ ι₁ ι₂).op F)
-        ((P₁.order.map Sum.inl).foldl (errStep (P₁.glue P₂ ι₁ ι₂).op F) v) := by
-  rw [outFrame_eq]
-  exact List.foldl_append
-
-/-- The flip of the faults at a location of the first fragment of a glued pair. -/
-theorem flip_glue_inl (F : (P₁.glue P₂ ι₁ ι₂).Loc → Symp (Q₁ ⊕ Q₂) F2) (l : P₁.Loc) :
-    (P₁.glue P₂ ι₁ ι₂).flip F (Sum.inl l) =
-      P₁.flip (fun l => Symp.comap Sum.inl (F (Sum.inl l))) l := by
-  rw [← flipIn_zero, flipIn_glue_inl, map_zero, flipIn_zero]
-
-end Glue
-
-end Frag
 
 /-! ### The junction -/
 

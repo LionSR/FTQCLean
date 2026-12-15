@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.HilbertShorEC
 import FTQCLean.FT.HierarchyTeleportation
 import FTQCLean.FT.Gadget.BranchwiseEC
+import FTQCLean.ForMathlib.Fintype.SumArrow
 
 /-!
 # The Shor EC circuit as a gadget: trace preservation, (EC-A) and (EC-B)
@@ -401,12 +402,6 @@ theorem sum_conjTranspose_contractX :
     exact star_hadRow_mul_hadRow_sum _ _
   · simp only [h, ↓reduceIte, Matrix.one_apply, ht, false_and]
 
-/-- Sums over the basis states of data and ancilla. -/
-theorem sum_sumElim {α : Type*} [AddCommMonoid α] (F : (ι ⊕ κ → F2) → α) :
-    ∑ t, F t = ∑ d, ∑ c, F (Sum.elim d c) := by
-  rw [← (Equiv.sumArrowEquivProdArrow ι κ F2).symm.sum_comp, Fintype.sum_prod_type]
-  rfl
-
 theorem CtrlLayer.mat_apply (L : CtrlLayer ι κ) (d c d' c') :
     L.mat (Sum.elim d c) (Sum.elim d' c') =
       if c = c' then Pauli.toMatrix (L.word c) d d' else 0 := by
@@ -434,7 +429,7 @@ theorem CtrlLayer.conjTranspose_mat_mul (L : CtrlLayer ι κ) : (L.mat)ᴴ * L.m
   generalize (fun k => t (Sum.inr k)) = c
   generalize (fun i => t' (Sum.inl i)) = d'
   generalize (fun k => t' (Sum.inr k)) = c'
-  rw [Matrix.mul_apply, sum_sumElim, Finset.sum_comm]
+  rw [Matrix.mul_apply, Fintype.sum_sumArrow, Finset.sum_comm]
   simp only [conjTranspose_apply, CtrlLayer.mat_apply, apply_ite (star : ℂ → ℂ), star_zero,
     ite_mul, zero_mul, mul_ite, mul_zero, Finset.sum_ite_irrel, Finset.sum_const_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Matrix.one_apply, sumElim_eq_sumElim_iff]
@@ -460,7 +455,7 @@ theorem conjTranspose_embedX_mul (ζ : (κ → F2) → ℂ) :
       if x = d then (if x = d' then star (ζ b) * ζ b else 0) else 0 := fun x b => by
     rw [embedX_sumElim, embedX_sumElim]
     split_ifs <;> simp
-  rw [Matrix.mul_apply, sum_sumElim]
+  rw [Matrix.mul_apply, Fintype.sum_sumArrow]
   simp only [conjTranspose_apply, key, Finset.sum_ite_irrel, Finset.sum_const_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Matrix.smul_apply, Matrix.one_apply,
     smul_eq_mul, dotProduct, Pi.star_apply]

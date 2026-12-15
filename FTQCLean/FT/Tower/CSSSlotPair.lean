@@ -252,20 +252,13 @@ theorem sum_class_sg (A : SlotCode S) (y : F2) (v : S → F2) :
 
 end SlotCode
 
-/-- A sum over the words of `R ⊕ S` as a double sum over the blocks. -/
-private theorem sum_sumElim {R S : Type} [Fintype R] [DecidableEq R] [Fintype S]
-    [DecidableEq S] (g : (R ⊕ S → F2) → ℂ) :
-    ∑ x, g x = ∑ u : R → F2, ∑ c : S → F2, g (Sum.elim u c) := by
-  rw [← Fintype.sum_prod_type']
-  exact (Fintype.sum_equiv (Equiv.sumArrowEquivProdArrow R S F2).symm _ _ fun _ => rfl).symm
-
 open scoped Classical in
 /-- **The number of words of the CSS code of the pair and the slots**: `|V| |C₀|`. -/
 theorem natCard_slotChoiCode {R S : Type} [Fintype R] [Fintype S] (V : LinearCode F2 R)
     (w : R → F2) (A : SlotCode S) :
     (Nat.card (slotChoiCode V w A) : ℂ) = Nat.card V * Nat.card A.classZeroCode := by
   classical
-  rw [natCard_code_eq_sum, sum_sumElim, natCard_code_eq_sum V, sum_mul]
+  rw [natCard_code_eq_sum, Fintype.sum_sumArrow, natCard_code_eq_sum V, sum_mul]
   refine Fintype.sum_congr (M := ℂ) _ _ fun u => ?_
   by_cases hu : u ∈ V
   · rw [ite_eq_left hu, one_mul]

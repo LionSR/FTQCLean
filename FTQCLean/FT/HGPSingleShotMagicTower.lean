@@ -35,8 +35,6 @@ have zero syndrome on both blocks (`halves_of_mem_magicSp`).
 
 ## Main definitions
 
-* `CircuitMemory.UnencodeGadget.restrict`: an unencoding gadget carried along embeddings of the
-  locations and of the output qubits.
 * `FTQCLean.Tower.choiPrep`: the preparation of the Choi state.
 * `FTQCLean.Tower.magicPT`: the tower of the encoded magic pair.
 * `FTQCLean.Tower.magicFail`: its failure event.
@@ -57,45 +55,6 @@ have zero syndrome on both blocks (`halves_of_mem_magicSp`).
 -/
 
 open Finset Matrix SmallSetFlip CircuitMemory CSSTower CSSInput PhaseTeleport
-
-namespace CircuitMemory.UnencodeGadget
-
-variable {Λ Λ' O O' : Type*}
-
-/-- **An unencoding gadget carried along embeddings**: for an embedding `e` of the locations and
-an embedding `f` of the output qubits, the output qubit `o` gets the locations and the bad family
-of `f o`, carried along `e`. -/
-def restrict (U : UnencodeGadget Λ O) (e : Λ ↪ Λ') (f : O' ↪ O) : UnencodeGadget Λ' O' where
-  loc o := (U.loc (f o)).map e
-  bad o := (U.bad (f o)).map (Finset.mapEmbedding e).toEmbedding
-  bad_subset o g hg := by
-    obtain ⟨S, hS, rfl⟩ := Finset.mem_map.1 hg
-    exact Finset.map_subset_map.2 (U.bad_subset (f o) S hS)
-  disjoint o o' h := (Finset.disjoint_map e).2 (U.disjoint (f o) (f o') (f.injective.ne h))
-
-/-- The bad family of a carried gadget has the enumerator of the original one. -/
-theorem enumerator_bad_restrict (U : UnencodeGadget Λ O) (e : Λ ↪ Λ') (f : O' ↪ O) (o : O')
-    (p : Λ' → ℝ) : ((U.restrict e f).bad o).enumerator p = (U.bad (f o)).enumerator (p ∘ e) := by
-  simp only [restrict, BadFamily.enumerator, Finset.sum_map, RelEmbedding.coe_toEmbedding,
-    Finset.mapEmbedding_apply, Finset.prod_map, Function.comp_apply]
-
-/-- **The bad region of a carried gadget**: `o` is in it exactly when `f o` is in the bad region
-of the original gadget for the locations that `e` sends into the fault path. -/
-theorem mem_region_restrict [DecidableEq Λ] [DecidableEq Λ'] [Fintype O] [Fintype O']
-    (U : UnencodeGadget Λ O) (e : Λ ↪ Λ') (f : O' ↪ O)
-    (Φ : Finset Λ') (o : O') :
-    o ∈ (U.restrict e f).region Φ ↔ f o ∈ U.region (Φ.preimage e e.injective.injOn) := by
-  simp only [region, mem_filter, mem_univ, true_and, BadFamily.not_avoiding_iff]
-  constructor
-  · rintro ⟨g, hg, hgΦ⟩
-    obtain ⟨S, hS, rfl⟩ := Finset.mem_map.1 hg
-    exact ⟨S, hS, fun x hx => mem_preimage.2 (hgΦ (Finset.mem_map_of_mem e hx))⟩
-  · rintro ⟨S, hS, hSΦ⟩
-    refine ⟨S.map e, Finset.mem_map_of_mem _ hS, fun y hy => ?_⟩
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_map.1 hy
-    exact mem_preimage.1 (hSΦ hx)
-
-end CircuitMemory.UnencodeGadget
 
 namespace FTQCLean.Tower
 

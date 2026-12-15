@@ -16,7 +16,8 @@ encoded ancilla; `FTQCLean/FT/Tower/MagicJunction.lean` builds this library's pr
 magic ancilla, a circuit `X'` followed by a junction of four locations (`magicOut X'`). This
 file gives the record law and the faults of such a composite in terms of those of `X'`.
 
-For two fragments glued in sequence (`Frag.glue`):
+It uses two facts on two fragments glued in sequence (`Frag.glue`), from
+`FTQCLean/FT/Tower/UnencodePreparesStep.lean`:
 
 * summing the ideal record law of the glued pair over the records of the second fragment gives
   the ideal record law of the first (`Frag.sum_recLaw_glue`): the branch operators of every
@@ -34,8 +35,6 @@ and `Z` parts of `r` at the extra qubit `a'` (`residual_magicOut_of_notMem`).
 
 ## Main statements
 
-* `FTQCLean.Tower.Frag.sum_recLaw_glue`: the record law of the first fragment is a marginal.
-* `FTQCLean.Tower.Frag.adm_glue_inl`, `FTQCLean.Tower.Frag.adm_glue_inr`: restricted faults.
 * `FTQCLean.Tower.sum_recLaw_magicOut`, `FTQCLean.Tower.recLaw_magicOut_ne_zero`: the record law
   of `X'` is a marginal of that of the composite.
 * `FTQCLean.Tower.adm_choiFaults`, `FTQCLean.Tower.adm_junctionFaults`: restricted faults of the
@@ -48,84 +47,6 @@ and `Z` parts of `r` at the extra qubit `a'` (`residual_magicOut_of_notMem`).
 open Finset Matrix
 
 namespace FTQCLean.Tower
-
-namespace Frag
-
-section Glue
-
-variable {Q₁ Q₂ I : Type} [Fintype Q₁] [DecidableEq Q₁] [Fintype Q₂] [DecidableEq Q₂]
-  (P₁ : Frag Q₁) (P₂ : Frag Q₂) (ι₁ : I ↪ Q₁) (ι₂ : I ↪ Q₂)
-
-/-- **The record law of the first fragment of a glued pair is a marginal**: the ideal
-probabilities of the records of the glued pair that restrict to `s₁` on the first fragment add
-up to the ideal probability of `s₁`. The branch operators of the second fragment form a complete
-set of Kraus operators (Gottesman, eq. (6.61)), so nothing is assumed about it. -/
-theorem sum_recLaw_glue (s₁ : P₁.Loc → F2) :
-    ∑ s₂ : P₂.Loc → F2, (P₁.glue P₂ ι₁ ι₂).recLaw (Sum.elim s₁ s₂) = P₁.recLaw s₁ := by
-  let P₂' : Frag (Q₁ ⊕ Q₂) :=
-    { Loc := P₂.Loc
-      op := fun l => (P₂.op l).map (glueMap ι₁ ι₂)
-      order := P₂.order
-      nodup := P₂.nodup
-      mem_order := P₂.mem_order }
-  have h₂ : ∀ s₂ : P₂.Loc → F2, ManyBody.placeAlong (X := fun _ : Q₁ ⊕ Q₂ => F2)
-      (glueMap ι₁ ι₂) (P₂.locOp s₂) = P₂'.locOp s₂ := fun s₂ => by
-    have h := prod_map_embed P₂ (glueMap ι₁ ι₂) id (fun l => (P₂.op l).map (glueMap ι₁ ι₂))
-      (fun _ => rfl) s₂
-    rw [List.map_id] at h
-    exact h.symm
-  have key : ∀ s₂ : P₂.Loc → F2, (P₁.glue P₂ ι₁ ι₂).recLaw (Sum.elim s₁ s₂) =
-      Noiseless.nsq (P₂'.locOp s₂ *ᵥ (ManyBody.placeAlong (X := fun _ : Q₁ ⊕ Q₂ => F2)
-        Function.Embedding.inl (P₁.locOp s₁) *ᵥ Pi.single 0 1)) := fun s₂ => by
-    refine ((P₁.glue P₂ ι₁ ι₂).recLaw_eq_nsq _).trans ?_
-    exact (congrArg (fun M => Noiseless.nsq (M *ᵥ Pi.single 0 1))
-      (locOp_glue P₁ P₂ ι₁ ι₂ (Sum.elim s₁ s₂))).trans (congrArg Noiseless.nsq
-        ((Matrix.mulVec_mulVec _ _ _).symm.trans (congrArg (· *ᵥ _) (h₂ s₂))))
-  refine (Finset.sum_congr rfl fun s₂ _ => key s₂).trans ?_
-  rw [Tableau.sum_nsq_locOp_mulVec P₂', Noiseless.placeAlong_inl_mulVec_vac,
-    Tableau.nsq_mulVec_of_isometry _ Noiseless.conjTranspose_zeroExt_mul, recLaw_eq_nsq]
-
-/-- **A record of a glued pair of nonzero probability restricts to a record of the first
-fragment of nonzero probability.** -/
-theorem recLaw_inl_ne_zero_of_glue {s : (P₁.glue P₂ ι₁ ι₂).Loc → F2}
-    (hs : (P₁.glue P₂ ι₁ ι₂).recLaw s ≠ 0) : P₁.recLaw (fun l => s (Sum.inl l)) ≠ 0 := by
-  intro h0
-  rw [← sum_recLaw_glue P₁ P₂ ι₁ ι₂] at h0
-  have h := (Finset.sum_eq_zero_iff_of_nonneg fun s₂ _ => le_of_le_of_eq
-    (Noiseless.nsq_nonneg _) ((P₁.glue P₂ ι₁ ι₂).recLaw_eq_nsq _).symm).1 h0
-      (fun l => s (Sum.inr l)) (mem_univ _)
-  have he : Sum.elim (fun l => s (Sum.inl l)) (fun l => s (Sum.inr l)) = s :=
-    Sum.elim_comp_inl_inr s
-  rw [he] at h
-  exact hs h
-
-variable {P₁ P₂ ι₁ ι₂}
-
-/-- **Faults of a glued pair restricted to the first fragment**: faults on the fault path `Φ`
-acting on the qubits of their locations restrict to faults of the first fragment on the part of
-`Φ` in it, acting on the qubits of their locations. -/
-theorem adm_glue_inl {Φ : Finset (P₁.glue P₂ ι₁ ι₂).Loc}
-    {F : (P₁.glue P₂ ι₁ ι₂).Loc → Symp (Q₁ ⊕ Q₂) F2} (h : (P₁.glue P₂ ι₁ ι₂).Adm Φ F) :
-    P₁.Adm (Φ.preimage Sum.inl Sum.inl_injective.injOn)
-      (fun l => Symp.comap Sum.inl (F (Sum.inl l))) :=
-  ⟨fun l hl => (congrArg (Symp.comap Sum.inl)
-      (h.1 (Sum.inl l) fun h' => hl (mem_preimage.2 h'))).trans (map_zero _),
-    fun l => Gadgets.support_comap_subset (P₁.op l) Function.Embedding.inl (h.2 (Sum.inl l))⟩
-
-/-- **Faults of a glued pair restricted to the second fragment**: faults on the fault path `Φ`
-acting on the qubits of their locations restrict to faults of the second fragment, read on its
-qubits, on the part of `Φ` in it, acting on the qubits of their locations. -/
-theorem adm_glue_inr {Φ : Finset (P₁.glue P₂ ι₁ ι₂).Loc}
-    {F : (P₁.glue P₂ ι₁ ι₂).Loc → Symp (Q₁ ⊕ Q₂) F2} (h : (P₁.glue P₂ ι₁ ι₂).Adm Φ F) :
-    P₂.Adm (Φ.preimage Sum.inr Sum.inr_injective.injOn)
-      (fun l => Symp.comap (glueMap ι₁ ι₂) (F (Sum.inr l))) :=
-  ⟨fun l hl => (congrArg (Symp.comap (glueMap ι₁ ι₂))
-      (h.1 (Sum.inr l) fun h' => hl (mem_preimage.2 h'))).trans (map_zero _),
-    fun l => Gadgets.support_comap_subset (P₂.op l) (glueMap ι₁ ι₂) (h.2 (Sum.inr l))⟩
-
-end Glue
-
-end Frag
 
 /-! ### The composite circuit -/
 
