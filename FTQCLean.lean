@@ -1757,6 +1757,7 @@ import FTQCLean.FT.Tower.Steane.Code
 import FTQCLean.FT.Tower.Steane.EC
 import FTQCLean.FT.Tower.Steane.ECCheck
 import FTQCLean.FT.Tower.Steane.ECProof
+import FTQCLean.FT.Tower.Steane.ECTouch
 import FTQCLean.FT.Tower.Steane.Gadgets
 import FTQCLean.FT.Tower.Steane.Meas
 import FTQCLean.FT.Tower.Steane.Prep
