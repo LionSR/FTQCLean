@@ -133,8 +133,10 @@ operations at one time step act on disjoint physical qubits by
 transversal `CNOT` the partner cell is a gate-step cell of the target block, and it has no
 operation of its own (`Spec.existsUnique_progJ_of_partnerCell`, `Spec.cell_trichotomy`); for a
 `CNOT` of the extraction it is the cell of the data qubit at that step of the slot. Some cells host
-no operation at all (`Spec.not_mem_supp_of_idleCell`), among them the read-out cells of blocks
-waiting across a round boundary (`Spec.BoundaryWaitCell`).
+no operation at all (`Spec.not_mem_supp_of_idleCell`): the cells of blocks that are not live and
+the read-out cells of blocks neither measured, nor live at the end, nor waiting across the round
+boundary; the read-out cell of a block waiting across a boundary hosts its boundary wait
+(`Spec.WaitAt`, `Spec.exists_progJ_of_waitAt`).
 
 Statement (c) compares a tower with the engine through the names `Spec.pairName c o` of the pair
 qubits, `c = menuSlot t`, which the composite law feeds with the output qubits of the tower

@@ -21,8 +21,8 @@ Every counted cell is exactly one of the following (`Spec.cell_trichotomy`).
 * **An operation cell** (`Spec.OpCell`): the label of exactly one operation of `Spec.progJ`
   (`Spec.inl_mem_labsJ_iff`, `Spec.existsUnique_progJ_of_opCell`). These are the cells of live
   blocks, except the gate-step cells of the target block of a transversal `CNOT` and the cells of a
-  data qubit at a step of its slot at which a check acts on it, and the read-outs that are
-  performed.
+  data qubit at a step of its slot at which a check acts on it, and the read-outs that host an
+  operation: a transversal measurement, a final read-out, or a boundary wait.
 * **A partner cell** (`Spec.PartnerCell`): not a label, and acted on by exactly one counted
   operation at its time step, a `CNOT` labelled by another cell
   (`Spec.existsUnique_progJ_of_partnerCell`): the gate-step cells of the target block of a
@@ -30,33 +30,30 @@ Every counted cell is exactly one of the following (`Spec.cell_trichotomy`).
   at which a check acts on it.
 * **An idle cell** (`Spec.IdleCell`): not a label, and no counted operation at its time step acts
   on its qubit (`Spec.not_mem_supp_of_idleCell`). These are all cells of a block in a round in
-  which it is not live, and the read-outs that are not performed.
+  which it is not live, and the read-outs of a block that is at that boundary neither measured,
+  nor live at the end, nor carrying a code block across the boundary.
 
 A cell is determined by its qubit and its time step (`Spec.cell_eq_of_cellQ_clockTime`).
 
 ## The read-out time step of a block waiting across a boundary
 
-The read-out cells at the round boundary `b` (offset `0` of round `b`) of a block that holds a
-code block across the boundary and is not measured there are idle cells
-(`Spec.BoundaryWaitCell`, `Spec.idleCell_of_boundaryWaitCell`). They occur for every block that
-is live in round `b - 1`, is neither measured nor given a new pair at the boundary `b`, with
-`0 < b < T` (`Spec.boundaryWaitCell_iff`), and the qubit then holds one lifetime across that time
-step: one name of the qubit is acted on by a counted operation at the gate step of round `b - 1`
-(`s S₀ + 1` time steps before the read-out time step of the boundary) and by a counted operation
-at the gate step of round `b` (the next time step), while no counted operation acts on the qubit
-at the read-out time step itself (`Spec.exists_progJ_of_boundaryWaitCell`).
+A block waits at the round boundary `b` (`Spec.WaitAt`) when `0 < b`, it is live in round `b - 1`,
+and at `b` it is neither measured transversally (`Spec.KillAt`) nor given a new pair
+(`Spec.BornAt`). Its data qubits then hold a code block across the read-out time step of the
+boundary (offset `0` of round `b`), and for `b < T` the program has a wait on each of them there,
+labelled by the read-out location of the qubit (`Spec.bwSeg`, `Spec.bwait_mem_prog`): a counted
+faulty location, as every wait is a location in the source (Gottesman `arXiv:1310.2984v3`,
+line 95). Its read-out cell is an operation cell (`Spec.OpCell`, the disjunct `Spec.WaitAt`). The
+qubit holds one lifetime across that time step: one name of the qubit is acted on by a counted
+operation at the gate step of round `b - 1` (`s S₀ + 1` time steps before the read-out time step),
+by the boundary wait, and by a counted operation at the gate step of round `b` (the next time
+step) (`Spec.exists_progJ_of_waitAt`).
 
-They are not rare: at every boundary inside a step of a gate other than the boundary of the
-transversal measurements, every live block waits across it (`Spec.boundaryWaitCell_of_mul_add`),
-the data block of every gate among them (`Spec.boundaryWaitCell_gate_data`). Only for the
-receiving blocks at the boundary of an injection round is the read-out cell a mere over-count of
-cells: for a well-formed schedule those blocks are not live before it.
-
-At such a time step the program has no location on the qubit, so a fault counted at the cell has
-no effect on the run. The source counts a wait as a location (Gottesman `arXiv:1310.2984v3`,
-line 95), subject to the noise of every location; at these time steps the noise of the program is
-weaker than the model of the source. This deviation is in the protocol's favour and is not
-repaired here (`docs/paper-gaps/gottesman_unencoding.tex`).
+Boundary waits are not rare: at every boundary inside a step of a gate other than the boundary of
+the transversal measurements, every block live before it waits (`Spec.waitAt_of_mul_add`), the
+data block of every gate among them (`Spec.waitAt_gate_data`). The read-out cells of the receiving
+blocks at the boundary of an injection round host no operation, and for a well-formed schedule
+those blocks are not live before it, so these cells are a mere over-count of cells.
 
 The condition that no pair is injected at `b` is needed only for schedules that are not well
 formed. In general a gate may receive its ancilla pair on a block that is still live: the engine
@@ -65,7 +62,7 @@ ancilla blocks of a gate (`SingleShotBlocks.TeleGate.stepMat`), without measurin
 block (a measurement boundary is the third round of a step, an injection its first), so the old
 lifetime ends in round `b - 1` and nothing waits at the read-out time step. For a well-formed
 schedule (`SingleShotBlocks.IsWellScheduled`, a conclusion of the headline) this never happens
-(`Spec.liveN_pred_eq_false_of_bornAt`, `Spec.boundaryWaitCell_iff_of_isWellScheduled`).
+(`Spec.liveN_pred_eq_false_of_bornAt`, `Spec.waitAt_iff_of_isWellScheduled`).
 
 ## Main statements
 
@@ -75,9 +72,10 @@ schedule (`SingleShotBlocks.IsWellScheduled`, a conclusion of the headline) this
   `Spec.progJ`.
 * `SingleShotBlocks.Phys.Spec.existsUnique_progJ_of_partnerCell`,
   `SingleShotBlocks.Phys.Spec.not_mem_supp_of_idleCell`: the partner and the idle cells.
-* `SingleShotBlocks.Phys.Spec.exists_progJ_of_boundaryWaitCell`: a qubit waiting across a
-  boundary; `Spec.boundaryWaitCell_of_mul_add`, `Spec.boundaryWaitCell_gate_data`: such cells
-  occur in every step of a gate.
+* `SingleShotBlocks.Phys.Spec.exists_progJ_of_waitAt`: a qubit waiting across a boundary is
+  acted on by one lifetime at the gate step before, by the boundary wait, and at the gate step
+  after; `Spec.waitAt_of_mul_add`, `Spec.waitAt_gate_data`: boundary waits occur in every step of
+  a gate.
 * `SingleShotBlocks.Phys.Spec.liveN_pred_eq_false_of_bornAt`: for a well-formed schedule no pair
   is injected into a live block.
 * `SingleShotCSS.CSSProtocol.menu_opCell_iff`, `SingleShotCSS.CSSProtocol.menu_partnerCell`,
@@ -149,18 +147,6 @@ def IdleCell : EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T → P
   | .inl (t, i, _) => E.live t i = false
   | .inr (b, i, _) => ((b : ℕ) < T → ¬ E.ReadAt b i) ∧ ((b : ℕ) < T → ¬ E.WaitAt b i) ∧
       ((b : ℕ) = T → ¬ E.EndLive i)
-
-/-- **A read-out cell of a block waiting across a boundary**: the read-out of a data qubit of
-block `i` at a boundary `0 < b < T` such that block `i` is live in round `b - 1` and in round
-`b`, receives no new pair at `b`, and is not measured at `b`. The qubit holds a code block at that
-time step, and the program has a noisy wait on it there, labelled by the cell (Gottesman
-`arXiv:1310.2984v3`, line 95; `Spec.opCell_of_boundaryWaitCell`). The condition on new pairs
-matters only for a schedule that is not well formed
-(`Spec.boundaryWaitCell_iff_of_isWellScheduled`). -/
-def BoundaryWaitCell : EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T → Prop
-  | .inr (b, i, _) => 0 < (b : ℕ) ∧ (b : ℕ) < T ∧ E.liveN (b - 1) i = true ∧
-      E.liveN b i = true ∧ ¬ E.BornAt b i ∧ ¬ E.ReadAt b i
-  | .inl _ => False
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- **Every counted cell is exactly one of an operation cell, a partner cell and an idle
@@ -619,41 +605,7 @@ theorem not_mem_supp_of_idleCell (P₀ : ℕ)
     · obtain rfl := E.cell_eq_of_cellQ_clockTime P₀ (hr.symm.trans he) ((ht' P₀).trans ht)
       tauto
 
-/-! ### Read-out cells of a block waiting across a boundary -/
-
-omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
-/-- **The read-out cells of the blocks waiting across a boundary**: the read-out of a data qubit
-of block `i` at the boundary `b` is such a cell exactly when `0 < b < T`, block `i` is live in
-round `b - 1`, and it is neither measured transversally (`Spec.KillAt`) nor given a new pair
-(`Spec.BornAt`) at `b`. -/
-theorem boundaryWaitCell_iff (b : Fin (T + 1)) (i : Fin B) (q : Q) :
-    E.BoundaryWaitCell (.inr (b, i, q)) ↔ 0 < (b : ℕ) ∧ (b : ℕ) < T ∧
-      E.liveN (b - 1) i = true ∧ ¬ E.KillAt b i ∧ ¬ E.BornAt b i := by
-  obtain ⟨m, hm⟩ | hb0 : (∃ m, (b : ℕ) = m + 1) ∨ (b : ℕ) = 0 := by
-    rcases Nat.eq_zero_or_pos (b : ℕ) with h | h
-    · exact Or.inr h
-    · exact Or.inl ⟨b - 1, by omega⟩
-  · simp only [BoundaryWaitCell, hm, Nat.add_sub_cancel, liveN, Bool.or_eq_true,
-      decide_eq_true_eq, Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not]
-    constructor
-    · rintro ⟨h0, hT, hl, hl' | ⟨-, hk⟩, hborn, -⟩
-      · exact absurd hl' hborn
-      · exact ⟨h0, hT, hl, hk, hborn⟩
-    · rintro ⟨h0, hT, hl, hk, hborn⟩
-      exact ⟨h0, hT, hl, Or.inr ⟨hl, hk⟩, hborn, fun ⟨k, _, hk', hi⟩ => hk ⟨k, hk', hi⟩⟩
-  · simp [BoundaryWaitCell, hb0]
-
-omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
-/-- **A read-out cell of a block waiting across a boundary is an operation cell**: it labels the
-boundary wait on its qubit (`Spec.WaitAt`, `Spec.bwSeg`; Gottesman `arXiv:1310.2984v3`, line 95:
-every qubit is in some location at every time step). -/
-theorem opCell_of_boundaryWaitCell
-    {c : EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T} (h : E.BoundaryWaitCell c) :
-    E.OpCell c := by
-  rcases c with ⟨t, i, _⟩ | ⟨b, i, q⟩
-  · exact absurd h id
-  · obtain ⟨h0, hbT, hl, hk, hborn⟩ := (E.boundaryWaitCell_iff b i q).1 h
-    exact Or.inr (Or.inl ⟨hbT, h0, hl, hk, hborn⟩)
+/-! ### The boundary waits -/
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- **For a well-formed schedule no pair is injected into a live block**: if the schedule of the
@@ -700,38 +652,32 @@ theorem liveN_pred_eq_false_of_bornAt
     · exact ha h1
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
-/-- **The read-out cells of the blocks waiting across a boundary, for a well-formed schedule**:
-the read-out of a data qubit of block `i` at the boundary `b` is such a cell exactly when
-`0 < b < T`, block `i` is live in round `b - 1`, and it is not measured transversally at `b`
-(`Spec.KillAt`); that no pair is injected into it at `b` follows
+/-- **The boundary waits, for a well-formed schedule**: block `i` waits at the boundary `b`
+exactly when `0 < b`, block `i` is live in round `b - 1`, and it is not measured transversally at
+`b` (`Spec.KillAt`); that no pair is injected into it at `b` follows
 (`Spec.liveN_pred_eq_false_of_bornAt`). -/
-theorem boundaryWaitCell_iff_of_isWellScheduled
-    (hw : IsWellScheduled E.chain.gate E.chain.link E.init₁ E.init₂) (b : Fin (T + 1))
-    (i : Fin B) (q : Q) :
-    E.BoundaryWaitCell (.inr (b, i, q)) ↔
-      0 < (b : ℕ) ∧ (b : ℕ) < T ∧ E.liveN (b - 1) i = true ∧ ¬ E.KillAt b i := by
-  rw [boundaryWaitCell_iff]
+theorem waitAt_iff_of_isWellScheduled
+    (hw : IsWellScheduled E.chain.gate E.chain.link E.init₁ E.init₂) (b : ℕ) (i : Fin B) :
+    E.WaitAt b i ↔ 0 < b ∧ E.liveN (b - 1) i = true ∧ ¬ E.KillAt b i := by
   constructor
-  · exact fun ⟨h0, hT, hl, hk, _⟩ => ⟨h0, hT, hl, hk⟩
-  · refine fun ⟨h0, hT, hl, hk⟩ => ⟨h0, hT, hl, hk, fun hb => ?_⟩
+  · exact fun ⟨h0, hl, hk, _⟩ => ⟨h0, hl, hk⟩
+  · refine fun ⟨h0, hl, hk⟩ => ⟨h0, hl, hk, fun hb => ?_⟩
     rw [E.liveN_pred_eq_false_of_bornAt hw hb h0] at hl
     cases hl
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- **Boundary waits occur inside every step of a gate**: at a round boundary
 `b = start + period k + r` inside step `k` (`0 < r < period`) other than the boundary `r = 2` of
-the transversal measurements, the read-out cell of every data qubit of every block live in round
-`b - 1` is the read-out cell of a block waiting across the boundary. No pair is injected and no
-block is measured there (`Spec.not_bornAt_mul_add`, `Spec.killAt_mul_add_iff`). -/
-theorem boundaryWaitCell_of_mul_add {k : Fin Nt} {r : ℕ} (hr0 : 0 < r) (hr : r < E.chain.period)
-    (hr2 : r ≠ 2) (b : Fin (T + 1)) (hb : (b : ℕ) = E.chain.start + E.chain.period * k + r)
-    {i : Fin B} (hl : E.liveN (b - 1) i = true) (q : Q) :
-    E.BoundaryWaitCell (.inr (b, i, q)) := by
+the transversal measurements, `b < T` and every block live in round `b - 1` waits at `b`, so the
+program has a boundary wait on each of its data qubits (`Spec.bwait_mem_prog`). No pair is
+injected and no block is measured there (`Spec.not_bornAt_mul_add`, `Spec.killAt_mul_add_iff`). -/
+theorem waitAt_of_mul_add {k : Fin Nt} {r : ℕ} (hr0 : 0 < r) (hr : r < E.chain.period)
+    (hr2 : r ≠ 2) {b : ℕ} (hb : b = E.chain.start + E.chain.period * k + r) {i : Fin B}
+    (hl : E.liveN (b - 1) i = true) : b < T ∧ E.WaitAt b i := by
   have hk : E.chain.period * ((k : ℕ) + 1) ≤ E.chain.period * Nt :=
     Nat.mul_le_mul_left _ k.isLt
   have hT := E.chain.start_add_le
   rw [Nat.mul_succ] at hk
-  rw [boundaryWaitCell_iff]
   refine ⟨by omega, by omega, hl, fun h => hr2 ?_, ?_⟩
   · rw [hb] at h
     exact ((E.killAt_mul_add_iff k.isLt hr i).1 h).1
@@ -740,17 +686,17 @@ theorem boundaryWaitCell_of_mul_add {k : Fin Nt} {r : ℕ} (hr0 : 0 < r) (hr : r
 
 omit [Fintype CX] [DecidableEq CX] [Fintype CZ] [DecidableEq CZ] in
 /-- **The data block of every gate waits across a boundary**: for a well-formed schedule, the
-read-out cells of the data block of gate `k` at the boundary `start + period k + 1`, between the
-injection of the ancilla pair of the gate and its transversal `CNOT`, are read-out cells of a
-block waiting across the boundary (`Spec.boundaryWaitCell_of_mul_add`; the data block is live
-when the gate starts, `Spec.dataLive_of_schedOcc`). So every run with a gate has such cells. -/
-theorem boundaryWaitCell_gate_data
-    (hw : IsWellScheduled E.chain.gate E.chain.link E.init₁ E.init₂) (k : Fin Nt)
-    (b : Fin (T + 1)) (hb : (b : ℕ) = E.chain.start + E.chain.period * k + 1) (q : Q) :
-    E.BoundaryWaitCell (.inr (b, (E.chain.gate k).data, q)) := by
+data block of gate `k` waits at the boundary `start + period k + 1`, between the injection of the
+ancilla pair of the gate and its transversal `CNOT` (`Spec.waitAt_of_mul_add`; the data block is
+live when the gate starts, `Spec.dataLive_of_schedOcc`). So every run with a gate has boundary
+waits. -/
+theorem waitAt_gate_data
+    (hw : IsWellScheduled E.chain.gate E.chain.link E.init₁ E.init₂) (k : Fin Nt) :
+    E.chain.start + E.chain.period * k + 1 < T ∧
+      E.WaitAt (E.chain.start + E.chain.period * k + 1) (E.chain.gate k).data := by
   have hp := E.chain.four_le_period
-  refine E.boundaryWaitCell_of_mul_add one_pos (by omega) (by omega) b hb ?_ q
-  rw [hb, Nat.add_sub_cancel]
+  refine E.waitAt_of_mul_add one_pos (by omega) (by omega) rfl ?_
+  rw [Nat.add_sub_cancel]
   exact E.dataLive_of_schedOcc (fun k => (hw.2.1 k).1) k
 
 /-- **A counted operation at the gate step of a live block acts on each of its qubits**: the
@@ -777,27 +723,44 @@ theorem exists_gateStep_mem_progJ {t : Fin T} {i : Fin B} (hi : E.live t i = tru
     rcases hd with rfl | rfl <;> simp [Op.supp]
   exact ⟨_, E.gwait_mem_prog hi hc hl q, ⟨i, rfl⟩, by simp [Op.supp]⟩
 
+/-- **A later pair on a data qubit ends the lifetime of an earlier one**: if an operation of
+`Spec.progJ` acts on the fresh name of qubit `o'` of pair `c'`, and qubit `o` of pair `c` is the
+same data qubit, prepared by the encoding network of `c` before the operation in the order of the
+program (`Spec.fineRank`), then pair `c` is injected no later than pair `c'`. -/
+theorem pairRound_le_of_fineRank_lt {z : E.Lab × Op E.Name} (hz : z ∈ E.progJ)
+    {c c' : Fin (Nt + Ni)} {o o' : Q ⊕ Q} (hn : E.pairName c' o' ∈ z.2.supp)
+    (he : E.pairEmb c o = E.pairEmb c' o') (hlt : E.fineRank (E.lEP c o) < E.fineRank z.1) :
+    E.pairRound c ≤ E.pairRound c' := by
+  have hprep : (E.lEP c o, Op.prep (E.pairEmb c' o')) ∈ E.prog := he ▸ E.lEP_prep_mem_prog c o
+  rw [pairName_apply] at hn
+  obtain ⟨l, hl, hrk⟩ := exists_le_of_mem_supp_unfoldFrom_of_prep E.fineRank
+    E.pairwise_prog_fineRank (List.mem_filter.1 hz).1 hn hprep hlt
+  obtain rfl := Option.some.inj hl
+  simp only [fineRank, lEP, timeRank, labKind] at hrk
+  omega
+
 /-- **A qubit waiting across a boundary holds one lifetime, acted on at every time step around the
-boundary**: for a read-out cell `c` of a block waiting across the boundary `b`
-(`Spec.BoundaryWaitCell`), one name of its qubit is acted on by a counted operation of
-`Spec.progJ` at the gate step of round `b - 1` (`s S₀ + 1` time steps before the read-out time
-step of the boundary), by the boundary wait labelled by `c` at the read-out time step itself
-(`Spec.opCell_of_boundaryWaitCell`), and by a counted operation at the gate step of round `b` (the
-next time step); Gottesman `arXiv:1310.2984v3`, line 95. -/
-theorem exists_progJ_of_boundaryWaitCell (P₀ : ℕ)
-    {c : EngineLoc Q (CX ⊕ CZ) B T E.S₀ E.s ⊕ RLoc (Fin B) Q T} (h : E.BoundaryWaitCell c) :
-    ∃ n : E.Name, n.1 = E.cellQ c ∧
+boundary** (Gottesman `arXiv:1310.2984v3`, line 95: a time step in which a qubit experiences
+nothing but noise is a wait location): if block `i` waits at the boundary `b < T`
+(`Spec.WaitAt`), then for every data qubit `q` of the block one name `n` of the qubit `(i, q)` is
+acted on by a counted operation of `Spec.progJ` at the gate step of round `b - 1` (`s S₀ + 1` time
+steps before the read-out time step of the boundary), by the boundary wait on `n` labelled by the
+read-out location `Spec.lR b i q` at the read-out time step itself, and by a counted operation at
+the gate step of round `b` (the next time step). -/
+theorem exists_progJ_of_waitAt (P₀ : ℕ) {b : Fin (T + 1)} {i : Fin B} (hbT : (b : ℕ) < T)
+    (hw : E.WaitAt b i) (q : Q) :
+    ∃ n : E.Name, n.1 = .inl (i, q) ∧
       (∃ x ∈ E.progJ, E.Counted x.1 ∧ n ∈ x.2.supp ∧
-        E.clockTime P₀ x.1 + (E.s * E.S₀ + 1) = E.clockTime P₀ (.inl c)) ∧
-      (∃ w ∈ E.progJ, w.1 = .inl c ∧ n ∈ w.2.supp) ∧
+        E.clockTime P₀ x.1 + (E.s * E.S₀ + 1) = E.clockTime P₀ (E.lR b i q)) ∧
+      (E.lR b i q, Op.wait n) ∈ E.progJ ∧
       ∃ y ∈ E.progJ, E.Counted y.1 ∧ n ∈ y.2.supp ∧
-        E.clockTime P₀ y.1 = E.clockTime P₀ (.inl c) + 1 := by
-  rcases c with ⟨t, i, _⟩ | ⟨b, i, q⟩
-  · exact absurd h id
-  have hw : E.WaitAt b i := by
-    obtain ⟨h0, -, hl, hk, hb⟩ := (E.boundaryWaitCell_iff b i q).1 h
-    exact ⟨h0, hl, hk, hb⟩
-  obtain ⟨hb0, hbT, hl₁, hl₂, hborn, -⟩ := h
+        E.clockTime P₀ y.1 = E.clockTime P₀ (E.lR b i q) + 1 := by
+  obtain ⟨hb0, hl₁, hk, hborn⟩ := hw
+  have hl₂ : E.liveN b i = true := by
+    have h := E.liveN_succ hl₁ (show ¬ E.KillAt (b - 1 + 1) i by
+      rw [Nat.sub_add_cancel hb0]
+      exact hk)
+    rwa [Nat.sub_add_cancel hb0] at h
   obtain ⟨x, hx, ⟨i₁, hx₁⟩, n₁, hn₁, hq₁⟩ :=
     E.exists_gateStep_mem_progJ (t := ⟨b - 1, by omega⟩) hl₁ q
   obtain ⟨y, hy, ⟨i₂, hy₁⟩, n₂, hn₂, hq₂⟩ := E.exists_gateStep_mem_progJ (t := ⟨b, hbT⟩) hl₂ q
@@ -835,15 +798,8 @@ theorem exists_progJ_of_boundaryWaitCell (P₀ : ℕ)
   have hrank : ∀ {z : E.Lab × Op E.Name} {c c' o o'}, z ∈ E.progJ →
       E.pairName c' o' ∈ z.2.supp → E.pairEmb c o = .inl (i, q) →
       E.pairEmb c' o' = .inl (i, q) → E.fineRank (E.lEP c o) < E.fineRank z.1 →
-      E.pairRound c ≤ E.pairRound c' := by
-    intro z c c' o o' hz hn he he' hlt
-    have hprep : (E.lEP c o, Op.prep (.inl (i, q))) ∈ E.prog := he ▸ E.lEP_prep_mem_prog c o
-    rw [pairName_apply, he'] at hn
-    obtain ⟨l, hl, hrk⟩ := exists_le_of_mem_supp_unfoldFrom_of_prep E.fineRank
-      E.pairwise_prog_fineRank (List.mem_filter.1 hz).1 hn hprep hlt
-    obtain rfl := Option.some.inj hl
-    simp only [fineRank, lEP, timeRank, labKind] at hrk
-    omega
+      E.pairRound c ≤ E.pairRound c' := fun hz hn he he' hlt =>
+    E.pairRound_le_of_fineRank_lt hz hn (he.trans he'.symm) hlt
   have hgate : ∀ {c o} {t : Fin T} {i' : Fin B}, E.pairRound c ≤ t →
       E.fineRank (E.lEP c o) < E.fineRank (E.cellD t i' q E.gateJ) := by
     intro c o t i' hle
@@ -854,11 +810,15 @@ theorem exists_progJ_of_boundaryWaitCell (P₀ : ℕ)
   obtain rfl := E.pairRound_injective (le_antisymm h₁₂ h₂₁)
   obtain rfl := (E.pairEmb c₁).injective (he₁.trans he₂.symm)
   -- the boundary wait acts on the same lifetime
-  obtain ⟨g, hg⟩ := E.exists_tagged_mem_progJ (E.bwait_mem_prog hbT hw q) ⟨_, rfl⟩
+  obtain ⟨g, hg⟩ := E.exists_tagged_mem_progJ (E.bwait_mem_prog hbT ⟨hb0, hl₁, hk, hborn⟩ q)
+    ⟨_, rfl⟩
   have hn₃ : ((.inl (i, q) : Qubit B T Q CX CZ), g (.inl (i, q))) ∈
       ((Op.wait (.inl (i, q) : Qubit B T Q CX CZ)).tagged g).supp := by
     simp [Op.tagged, Op.supp]
   obtain ⟨c₃, o₃, hc₃, he₃⟩ := hpair hg ⟨_, rfl⟩ hn₃ rfl
+  have hw₃ : (Op.wait (.inl (i, q) : Qubit B T Q CX CZ)).tagged g = Op.wait (E.pairName c₃ o₃) :=
+    by rw [← hc₃]; rfl
+  rw [hw₃] at hg hn₃
   rw [hc₃] at hn₃
   have hr₃ : E.pairRound c₃ ≤ b - 1 := by
     rcases E.pairRound_le_of_mem_progJ c₃ hg hn₃ with ⟨l, hl, -⟩ | ⟨r, hr, hlt⟩
@@ -871,13 +831,12 @@ theorem exists_progJ_of_boundaryWaitCell (P₀ : ℕ)
   have h₃₁ := hrank hy hn₂ he₃ he₁ (hy₁ ▸ hgate (by simp only; omega))
   obtain rfl := E.pairRound_injective (le_antisymm h₃₁ h₁₃)
   obtain rfl := (E.pairEmb c₃).injective (he₃.trans he₁.symm)
-  refine ⟨_, hq₁, ⟨x, hx, ⟨_, hx₁⟩, hn₁, ?_⟩, ⟨_, hg, rfl, hn₃⟩, ⟨y, hy, ⟨_, hy₁⟩, hn₂, ?_⟩⟩
-  · rw [hx₁, clockTime_cellD_gateJ]
+  refine ⟨_, hq₁, ⟨x, hx, ⟨_, hx₁⟩, hn₁, ?_⟩, hg, ⟨y, hy, ⟨_, hy₁⟩, hn₂, ?_⟩⟩
+  · rw [hx₁, clockTime_cellD_gateJ, clockTime_lR]
     have hb : P₀ + (b : ℕ) = P₀ + (b - 1) + 1 := by omega
-    simp only [clockTime, hb, add_one_mul]
+    simp only [hb, add_one_mul]
     ring
-  · rw [hy₁, clockTime_cellD_gateJ]
-    rfl
+  · rw [hy₁, clockTime_cellD_gateJ, clockTime_lR]
 
 end SingleShotBlocks.Phys.Spec
 

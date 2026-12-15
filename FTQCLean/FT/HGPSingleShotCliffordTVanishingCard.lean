@@ -64,9 +64,10 @@ no qubit of the receiving blocks (`SingleShotCSS.CSSProtocol.menuLayout_inPlace`
 the tower on each output qubit is a premise there, and the space bound is not re-proved for this
 placement), and the faults of the pair are placed at the gate step of the injection round, at
 `t₀ + 1` (`SingleShotCSS.CSSProtocol.time_pairName`); the receiving blocks are counted while
-free; a block live across a round boundary and not measured there has no location at the
-read-out time step (`SingleShotBlocks.Phys.Spec.BoundaryWaitCell`), a wait without noise, weaker
-noise than the source's model (line 95), in the protocol's favour and not repaired; the initial
+free; a block live across a round boundary and not measured there has a boundary wait on each
+data qubit at the read-out time step, a counted faulty location whose fault acts on the data, as
+every wait is a location in the source's model (line 95; `SingleShotBlocks.Phys.Spec.WaitAt`,
+`SingleShotBlocks.Phys.Spec.exists_progJ_of_waitAt`); the initial
 preparations of the data qubits are uncounted, fault-free and inert, and faults there would not
 change the law (`SingleShotBlocks.Phys.Spec.towerLawPF_eq_towerLawP`); the protocol runs at the
 exponent `slotBudgetExp + 1` with towers within the budget of `slotBudgetExp`; faults are Pauli

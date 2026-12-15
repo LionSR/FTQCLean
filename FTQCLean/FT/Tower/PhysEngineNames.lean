@@ -28,8 +28,9 @@ on syndrome ancillas.
   of that qubit of smaller rank than the location: a later preparation of a qubit ends a lifetime.
 * `SingleShotBlocks.Phys.Spec.live_of_mem_supp_prog`: a counted operation of `Spec.prog` acting on
   a data qubit of block `i` forces block `i` to be live: in round `t` for an engine cell of round
-  `t`, in round `b - 1` for a read-out at the round boundary `b` (the read-outs at the boundary
-  `b < T` of `Spec.readSeg` and the final read-outs at `b = T` of `Spec.finalSeg`).
+  `t`, in round `b - 1` for a read-out location at the round boundary `b` (the transversal
+  measurements and the boundary waits at a boundary `b < T`, `Spec.readSeg`, and the final
+  read-outs at `b = T`, `Spec.finalSeg`).
 * `SingleShotBlocks.Phys.Spec.name_cases_of_mem_progJ`: every name an operation of `Spec.progJ`
   acts on is a fresh name of a pair, a syndrome ancilla, or the lifetime started by an initial
   preparation, and then the operation is that preparation.
@@ -131,13 +132,14 @@ variable {B T Nt Ni : ℕ} {Q CX CZ : Type} [Fintype Q] [DecidableEq Q]
 
 /-- **The order of the program inside a round**: `0` for the initial preparations, and
 `4 t + k + 1` for a label of round `t` (`Spec.timeRank`) in the segment `k` of its round
-(`Spec.labKind`: `0` read-outs, `1` labels of the pairs, `2` gate step, `3` extraction). -/
+(`Spec.labKind`: `0` read-out locations, that is transversal measurements and boundary waits,
+`1` labels of the pairs, `2` gate step, `3` extraction). -/
 def fineRank : E.Lab → ℕ
   | .inr (.inr (.inr (.inr _))) => 0
   | l => 4 * E.timeRank l + E.labKind l + 1
 
 omit [DecidableEq CX] [DecidableEq CZ] in
-/-- The order of round `t`: its read-outs, the labels of its pairs, its gate step and its
+/-- The order of round `t`: its read-out locations, the labels of its pairs, its gate step and its
 extraction are at `4 t + 1`, `4 t + 2`, `4 t + 3` and `4 t + 4`. -/
 theorem pairwise_roundProg_fineRank (t : Fin T) :
     (E.roundProg t).Pairwise (fun x y => E.fineRank x.1 ≤ E.fineRank y.1) ∧

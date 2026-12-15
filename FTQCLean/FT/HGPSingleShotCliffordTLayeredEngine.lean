@@ -34,10 +34,7 @@ simultaneous operation: a layered circuit is still read one location at a time, 
 one time step acting on disjoint qubits (for the engine when `0 < P₀`,
 `SingleShotBlocks.Phys.Spec.disjoint_of_mem_layeredJ`). The measurement of the slots of a slot
 tower is a formula on the output of its head, not an operation of its circuit. The faults are
-fixed Pauli faults on the qubits of their own locations. At the read-out time step of a round
-boundary, a block live across the boundary and not measured there has no location in the layered
-engine (`SingleShotBlocks.Phys.Spec.BoundaryWaitCell`): a wait without noise, weaker noise than
-the source's model (l.95), not repaired (`docs/paper-gaps/gottesman_unencoding.tex`).
+fixed Pauli faults on the qubits of their own locations.
 
 ## Main definitions
 

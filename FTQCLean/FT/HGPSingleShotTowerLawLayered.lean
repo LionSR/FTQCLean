@@ -28,10 +28,7 @@ What is not covered: there is no single circuit of the whole protocol, towers an
 together; the composite is a formula, and time does not enter it (the clock orders the engine
 program, the schedules order the towers). A time step is not one simultaneous operation: a
 layered circuit is still read one location at a time, its locations of one time step acting on
-disjoint qubits (for the engine when `0 < P₀`, `Spec.disjoint_of_mem_layeredJ`). At the read-out
-time step of a round boundary, a block live across the boundary and not measured there has no
-location in the layered engine (`Spec.BoundaryWaitCell`): a wait without noise, weaker noise than
-the source's model (l.95), not repaired (`docs/paper-gaps/gottesman_unencoding.tex`).
+disjoint qubits (for the engine when `0 < P₀`, `Spec.disjoint_of_mem_layeredJ`).
 
 ## Main definitions
 

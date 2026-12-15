@@ -21,9 +21,10 @@ engine with the pairs as inputs) does with the qubit `o` of pair `c` (its fresh 
 `Spec.pairName c o`) around that time step, and that the output qubit `o` of the tower, followed
 by the pair qubit `o` in the engine, has a location at every time step.
 
-* In the injection round `t = Spec.pairRound c` the program has no read-out, no transversal `CNOT`
-  of a gate and no transversal `CNOT` of a link (these act in rounds `2`, `1` and `3` modulo the
-  period, and `t` is `0` modulo the period).
+* In the injection round `t = Spec.pairRound c` the program has no transversal measurement, no
+  transversal `CNOT` of a gate and no transversal `CNOT` of a link (these act in rounds `2`, `1`
+  and `3` modulo the period, and `t` is `0` modulo the period), and no boundary wait on the blocks
+  of the pair, which start a code block at `t` (`Spec.not_waitAt_pairBlock`).
 * The first location of the program acting on the pair qubit is the wait of the gate step of round
   `t` on it (`Spec.pairCell c o`, the engine cell of index `s S₀`); nothing before it acts on the
   pair qubit (`Spec.exists_progJ_eq_pairCell`).
@@ -55,15 +56,13 @@ disjoint qubits (`SingleShotCSS.CSSProtocol.menuLayout_inPlace`, `Spec.placeQ_ne
 At the time step `t₀` the clock also has, on the qubit of the receiving block, the read-out
 location of the round boundary `t` (`SingleShotCSS.CSSProtocol.layout_time_readout_pairRound`);
 this read-out is counted among the locations of the protocol but is not a location of the program
-(`Spec.lR_pairRound_notMem`): no transversal measurement takes place at that boundary. For the
-receiving blocks of a well-formed schedule, which are not live before the injection
+(`Spec.lR_pairRound_notMem`): no transversal measurement takes place at that boundary, and the
+receiving block starts a code block there, so it has no boundary wait. For the receiving blocks of
+a well-formed schedule, which are not live before the injection
 (`Spec.liveN_pred_eq_false_of_bornAt`), it is an over-count of locations, harmless for upper
-bounds. It is not harmless at the other read-out cells of the boundary: a block that is live
-across a round boundary and not measured there has, at the read-out time step, no location of the
-program on its data qubits (`Spec.BoundaryWaitCell`, `Spec.exists_progJ_of_boundaryWaitCell`).
-Such a time step is a wait without noise, weaker noise than the source's model (line 95), in
-which every wait is a location; it is in the protocol's favour and is not repaired
-(`docs/paper-gaps/gottesman_unencoding.tex`). The placement of the errors of the pair at the
+bounds. The other blocks that carry a code block across the boundary `t` do have a location
+there: the boundary wait on each of their data qubits (`Spec.WaitAt`, `Spec.bwSeg`), as every
+wait is a location in the source (line 95). The placement of the errors of the pair at the
 engine index `0` is the gate step at offset `1`: the clock puts the engine index `0` (`ExtLoc`
 index `0`, the gate step) at offset `1` and the extraction step `0` (engine index `1`) at offset
 `2` (`SingleShotSpace.dataOffset`).

@@ -70,11 +70,12 @@ in the source, where no location moves a prepared qubit (Gottesman `arXiv:1310.2
 113, 124 and 441–449). The qubits of a receiving block are counted from the time step `0` on and
 have cells from `Pt` on, also before the injection of its pair, which over-counts them; at `t₀`
 the clock also counts a read-out cell on them that the engine does not perform. At every other
-round boundary the read-out cell of a block live across the boundary and not measured there
-hosts no operation either (`SingleShotBlocks.Phys.Spec.BoundaryWaitCell`): the data qubit waits
-there without a noisy wait location, which is weaker noise than the source's model (line 95) and
-is not repaired. Every round of the engine is a round of the chain, so the failure bounds cover
-every time step at which the engine acts on a data qubit.
+round boundary a block live across the boundary and not measured there has a boundary wait on
+each of its data qubits at the read-out time step, a counted faulty location whose fault acts on
+the data, as every wait is a location in the source's model (line 95;
+`SingleShotBlocks.Phys.Spec.WaitAt`, `SingleShotBlocks.Phys.Spec.exists_progJ_of_waitAt`).
+Every round of the engine is a round of the chain, so the failure bounds cover every time step at
+which the engine acts on a data qubit.
 
 An initial pair waits from its injection to the end of the engine as data blocks of the engine:
 in every round it is extracted and decoded like every other block, and its errors in these

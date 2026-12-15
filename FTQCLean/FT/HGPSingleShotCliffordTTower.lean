@@ -268,9 +268,9 @@ structure MenuGuarantee (alt : Fin Nt → PairPrep H) (Zs : Fin (Nt + Ni) → Pa
     ((menuStep Nt Ni t : ℕ) + 1) * (Pr.period * (Pr.s * Pr.S₀ + 2)) + 1
   /-- Every data qubit has a counted cell at every time step from the start of the engine to the
   horizon (`SingleShotSpace.exists_clockLayout_data_time_eq`). A cell need not host an operation
-  of the engine: partner cells are acted on by a `CNOT` labelled by another cell, and idle cells,
-  among them the read-out cells of blocks waiting across a round boundary, by none
-  (`SingleShotBlocks.Phys.Spec.cell_trichotomy`, `SingleShotBlocks.Phys.Spec.BoundaryWaitCell`). -/
+  of the engine: partner cells are acted on by a `CNOT` labelled by another cell, and idle cells
+  by none (`SingleShotBlocks.Phys.Spec.cell_trichotomy`); the read-out cell of a block waiting
+  across a round boundary hosts its boundary wait (`SingleShotBlocks.Phys.Spec.WaitAt`). -/
   data_located : ∀ (i : Fin B) (q : Qb κ ι) (u : ℕ), Pr.period * (Pr.s * Pr.S₀ + 2) ≤ u →
     u ≤ Pr.horizon → ∃ l, Sum.inl (i, q) ∈ (Pr.menuLayout alt Zs).qubits l ∧
       (Pr.menuLayout alt Zs).time l = u

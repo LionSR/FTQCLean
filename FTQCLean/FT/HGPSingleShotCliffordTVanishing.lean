@@ -82,14 +82,17 @@ alive at every time step (Theorem 1, line 150, and eq. (totalqubits), line 627).
   also counts a read-out cell on the receiving block at offset `0`, the time step `t₀`, which the
   engine does not perform at an injection round, an over-count since the receiving blocks are not
   live before it (`SingleShotBlocks.Phys.Spec.liveN_pred_eq_false_of_bornAt`);
-* at every other round boundary, a block live across the boundary and not measured there has no
-  location at the read-out time step (offset `0`): its read-out cell is counted but hosts no
-  operation (`SingleShotBlocks.Phys.Spec.BoundaryWaitCell`,
-  `SingleShotBlocks.Phys.Spec.exists_progJ_of_boundaryWaitCell`), and such cells occur in every
-  step of a gate (`SingleShotBlocks.Phys.Spec.boundaryWaitCell_gate_data`); the live data qubits
-  thus wait one time step in `s S₀ + 2` without a noisy wait location, weaker noise than the
-  source's model, in which every wait is a location (line 95); this is in the protocol's favour
-  and is not repaired;
+* at every other round boundary, a block live across the boundary and not measured there has a
+  boundary wait on each of its data qubits at the read-out time step (offset `0`), a counted
+  faulty location labelled by the read-out cell of the qubit, as every wait is a location in the
+  source's model (line 95) (`SingleShotBlocks.Phys.Spec.WaitAt`,
+  `SingleShotBlocks.Phys.Spec.bwait_mem_prog`, `SingleShotBlocks.Phys.Spec.exists_progJ_of_waitAt`);
+  its fault acts on the data as a flip at the last index of the previous round
+  (`SingleShotBlocks.Phys.Spec.bwFlip`, `SingleShotBlocks.Phys.Spec.bwEff`), and such waits occur
+  in every step of a gate (`SingleShotBlocks.Phys.Spec.waitAt_gate_data`); a counted operation of
+  the engine acts on every lifetime of a data qubit at every time step from its first location,
+  the gate-step wait of its injection round, to its last operation
+  (`SingleShotBlocks.Phys.Spec.exists_progJ_of_lt_of_le`);
 * the initial preparations of the data qubits are uncounted and fault-free; they are inert, the
   lifetime each starts being touched by no other operation
   (`SingleShotBlocks.Phys.Spec.eq_l0_of_mem_supp_progJ`), so Pauli faults there, chosen even from
