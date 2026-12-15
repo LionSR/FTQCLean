@@ -366,20 +366,20 @@ times the ideal output for the encoded `T` pair at the coarse record. -/
 noncomputable def slotIdealRaw
     (F : (slotMagicPT C q A n).out.circ.Loc → Symp (slotMagicPT C q A n).out.circ.Q F2)
     (s' : (slotMagicPT C q A n).out.circ.Loc → F2) : Matrix (Q ⊕ Q → F2) (Q ⊕ Q → F2) ℂ :=
-  (slotWeight _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A F s' : ℂ) •
+  (slotWeight _ (towerFr (slotPrep C q A) n) A F s' : ℂ) •
     (slotMagicPT C q A n).ideal (cssPairInRho C (teleState (Clifford.tGate q))) F
-      (slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s')
+      (slotCoarse (tower (slotPrep C q A) n) s')
 
 /-- **The raw physical outputs of the slot tower form a family of outputs**: they are positive
 semidefinite and their traces over the noisy records sum to `1`. -/
 theorem slotMagicPT_isOutput_raw :
     (slotMagicPT C q A n).IsOutput
-      (slotMeasuredRaw _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A) where
+      (slotMeasuredRaw _ (towerFr (slotPrep C q A) n) A) where
   psd F s' := posSemidef_slotMeasuredRaw
-    (Steane.steane_cssState_prepares_lev (slotChoiCode (bellXCode C) (pairLogZ C q) A) n)
+    (Steane.tower_cssState_prepares (slotChoiCode (bellXCode C) (pairLogZ C q) A) n)
     (isDensity_cssRho _) A F s'
   sum_trace F _ := sum_trace_slotMeasuredRaw
-    (Steane.steane_cssState_prepares_lev (slotChoiCode (bellXCode C) (pairLogZ C q) A) n)
+    (Steane.tower_cssState_prepares (slotChoiCode (bellXCode C) (pairLogZ C q) A) n)
     (isDensity_cssRho _) A F
 
 /-- **The ideal output of the slot tower vanishes at a record that is not coarse**: the slot
@@ -388,9 +388,9 @@ there with probability `1`. -/
 theorem slotMagicPT_ideal_eq_zero (ρ : Matrix (Q ⊕ Q → F2) (Q ⊕ Q → F2) ℂ)
     (F : (slotMagicPT C q A n).out.circ.Loc → Symp (slotMagicPT C q A n).out.circ.Q F2)
     {s : (slotMagicPT C q A n).out.circ.Loc → F2}
-    (hs : slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s ≠ s) :
+    (hs : slotCoarse (tower (slotPrep C q A) n) s ≠ s) :
     (slotMagicPT C q A n).ideal ρ F s = 0 := by
-  set X' := steaneUnenc.lev (slotPrep C q A) n
+  set X' := tower (slotPrep C q A) n
   obtain ⟨j, hj⟩ : ∃ j, s (Sum.inr (Sum.inl j)) ≠ 0 := by
     by_contra h
     push Not at h
@@ -419,30 +419,30 @@ theorem slotMeasuredRaw_eq_smul {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
     (hF : (slotMagicPT C q A n).out.circ.frag.Adm Φ F) (hf : ¬ slotFail C q A n Φ)
     (s' : (slotMagicPT C q A n).out.circ.Loc → F2) :
     ∃ c : ℝ, 0 ≤ c ∧
-      slotMeasuredRaw _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A F s' =
+      slotMeasuredRaw _ (towerFr (slotPrep C q A) n) A F s' =
         (c : ℂ) • (Pauli.toMatrix (GenPauli.ofSymp
-            ((slotMagicPT C q A n).fr (slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s') +
+            ((slotMagicPT C q A n).fr (slotCoarse (tower (slotPrep C q A) n) s') +
               (slotMagicPT C q A n).res F
-                (slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s' +
-                  (slotTail (steaneUnenc.lev (slotPrep C q A) n)).circ.frag.flip F)) :
+                (slotCoarse (tower (slotPrep C q A) n) s' +
+                  (slotTail (tower (slotPrep C q A) n)).circ.frag.flip F)) :
               Pauli (Q ⊕ Q)) *
           cssPairInRho C (teleState (Clifford.tGate q)) *
           (Pauli.toMatrix (GenPauli.ofSymp
-            ((slotMagicPT C q A n).fr (slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s') +
+            ((slotMagicPT C q A n).fr (slotCoarse (tower (slotPrep C q A) n) s') +
               (slotMagicPT C q A n).res F
-                (slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s' +
-                  (slotTail (steaneUnenc.lev (slotPrep C q A) n)).circ.frag.flip F)) :
+                (slotCoarse (tower (slotPrep C q A) n) s' +
+                  (slotTail (tower (slotPrep C q A) n)).circ.frag.flip F)) :
               Pauli (Q ⊕ Q)))ᴴ) := by
   unfold slotMeasuredRaw
-  set X' := steaneUnenc.lev (slotPrep C q A) n with hX'
-  set fr₁ := steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n with hfr₁
+  set X' := tower (slotPrep C q A) n with hX'
+  set fr₁ := towerFr (slotPrep C q A) n with hfr₁
   set V := slotChoiCode (bellXCode C) (pairLogZ C q) A with hV
   set G := headFaults X' F with hG
   set s := slotCoarse X' s' + (slotTail X').circ.frag.flip F with hsdef
   split_ifs with hc
   swap
   · exact ⟨0, le_rfl, by rw [Complex.ofReal_zero, zero_smul]⟩
-  have hP : X'.Prepares fr₁ (cssRho V) := steane_cssState_prepares_lev V n
+  have hP : X'.Prepares fr₁ (cssRho V) := tower_cssState_prepares V n
   have hs₁ : (fun l => s (Sum.inl l)) = (fun l => s' (Sum.inl l)) + X'.circ.frag.flip G :=
     funext fun l => congrArg (s' (Sum.inl l) + ·) (flip_slotTail_inl X' F l)
   set σ : S → F2 := fun j => s' (Sum.inr (Sum.inl j)) with hσ
@@ -544,24 +544,24 @@ theorem slotMeasuredRaw_eq_idealRaw {Φ : Finset (slotMagicPT C q A n).out.circ.
     {F : (slotMagicPT C q A n).out.circ.Loc → Symp (slotMagicPT C q A n).out.circ.Q F2}
     (hF : (slotMagicPT C q A n).out.circ.frag.Adm Φ F) (hf : ¬ slotFail C q A n Φ)
     (s' : (slotMagicPT C q A n).out.circ.Loc → F2) :
-    slotMeasuredRaw _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A F s' =
+    slotMeasuredRaw _ (towerFr (slotPrep C q A) n) A F s' =
       slotIdealRaw C q A n F s' := by
-  have hP := steane_cssState_prepares_lev (slotChoiCode (bellXCode C) (pairLogZ C q) A) n
+  have hP := tower_cssState_prepares (slotChoiCode (bellXCode C) (pairLogZ C q) A) n
   have hρ := isDensity_cssRho (slotChoiCode (bellXCode C) (pairLogZ C q) A)
   obtain ⟨c, -, hc⟩ := slotMeasuredRaw_eq_smul C q A n hF hf s'
   obtain ⟨r, N, hc, hid⟩ : ∃ (r : ℝ) (N : Matrix (Q ⊕ Q → F2) (Q ⊕ Q → F2) ℂ),
-      slotMeasuredRaw _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A F s' =
+      slotMeasuredRaw _ (towerFr (slotPrep C q A) n) A F s' =
         (c : ℂ) • N ∧
       (slotMagicPT C q A n).ideal (cssPairInRho C (teleState (Clifford.tGate q))) F
-        (slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s') = (r : ℂ) • N :=
+        (slotCoarse (tower (slotPrep C q A) n) s') = (r : ℂ) • N :=
     ⟨_, _, hc, rfl⟩
   have hsm := slotMeasured_eq_ideal C q A n hF hf
-    (slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s')
+    (slotCoarse (tower (slotPrep C q A) n) s')
   unfold slotIdealRaw slotWeight
   rw [hsm, hid]
   by_cases hD : ((r : ℂ) • N).trace.re = 0
-  · have hD' : (slotMeasured _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A F
-        (slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s')).trace.re = 0 := by
+  · have hD' : (slotMeasured _ (towerFr (slotPrep C q A) n) A F
+        (slotCoarse (tower (slotPrep C q A) n) s')).trace.re = 0 := by
       rw [hsm, hid]
       exact hD
     have h0 : (r : ℂ) • N = 0 := by
@@ -586,11 +586,11 @@ reads only the record of the Steane tower and the class bit. -/
 noncomputable def slotIdealRaw_refines :
     (slotMagicPT C q A n).Refines (slotIdealRaw C q A n)
       ((slotMagicPT C q A n).ideal (cssPairInRho C (teleState (Clifford.tGate q)))) where
-  coarse := slotCoarse (steaneUnenc.lev (slotPrep C q A) n)
+  coarse := slotCoarse (tower (slotPrep C q A) n)
   coarse_coarse := slotCoarse_slotCoarse
-  q := slotWeight _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A
+  q := slotWeight _ (towerFr (slotPrep C q A) n) A
   q_nonneg := slotWeight_nonneg
-    (steane_cssState_prepares_lev (slotChoiCode (bellXCode C) (pairLogZ C q) A) n)
+    (tower_cssState_prepares (slotChoiCode (bellXCode C) (pairLogZ C q) A) n)
     (isDensity_cssRho _) A
   sum_q F _ hs := sum_slotWeight _ A F hs
   out_eq _ _ := rfl

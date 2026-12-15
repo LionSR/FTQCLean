@@ -41,7 +41,7 @@ serves the representatives of every family of subspaces and every choice of the 
   tower and its bad region on a sample of the joint noise.
 * `SingleShotCirc.steaneTowers`, `SingleShotCirc.towerAnc`, `SingleShotCirc.towerReg`: the same
   for the family of Steane towers `k ↦ steanePT (X k) (n k)` (abbreviations).
-* `SingleShotCirc.injSteaneThreshold`: the threshold, `min (1 / (2 C(A, 2))) (r ^ V / 40)` with
+* `SingleShotCirc.injSteaneThreshold`: the threshold, `min pairThreshold (r ^ V / badConst)` with
   `r = min 1 (p_e / 2 ^ V)`, for an engine bound at rate `p_e` and placements of degree `V`.
 
 ## Main statements
@@ -56,7 +56,7 @@ serves the representatives of every family of subspaces and every choice of the 
   ancilla error by an element of `Sp k`.
 * `SingleShotCirc.CompositeFailBound.inject_steane`: **the engine with Steane-tower ancillas
   under one noise law**, with failure probability at most
-  `ε + ∑ k, |X k| p (levelRatio 1 p) ^ (2 ^ (n k) - 1)`.
+  `ε + ∑ k, |X k| p r(p) ^ (2 ^ (n k) - 1)`, `r` the contraction ratio of the Steane tower.
 
 **Scope restriction (frame level; representative modulo `Sp`; Pauli tower faults):** the
 injected errors are the representatives of the tower residuals modulo the subspaces `Sp k`;
@@ -76,26 +76,30 @@ namespace SingleShotCirc
 
 /-- **The threshold of the engine with Steane-tower ancillas**, for an engine bound at rate
 `pe` and placements putting at most `V` tower qubits on an elementary location. With
-`r = min 1 (pe / 2 ^ V)` it is the smaller of the threshold `1 / (2 C(A, 2))` of the Steane tower
-(`levelRatio 1 p ≤ 1/2`; Gottesman `1310.2984v3`, Theorem 10.4 at `t = 1`) and `r ^ V / 40`, at
-which the regions of the unencoding gadgets (enumerators at most `40 p`) spread to rate
-`2 ^ V r ≤ pe`. -/
+`r = min 1 (pe / 2 ^ V)` it is the smaller of the threshold `pairThreshold` of the towers of a
+menu (below it the Steane tower contracts, `towerRatio p ≤ 1/2`; Gottesman `1310.2984v3`,
+Theorem 10.4 at `t = 1`) and `r ^ V / badConst`, at which the regions of the unencoding gadgets
+(enumerators at most `badConst p`) spread to rate `2 ^ V r ≤ pe`. -/
 noncomputable def injSteaneThreshold (pe : ℝ) (V : ℕ) : ℝ :=
-  min pairThreshold (min 1 (pe / 2 ^ V) ^ V / 40)
+  min pairThreshold (min 1 (pe / 2 ^ V) ^ V / badConst)
 
 /-- The threshold is positive. -/
 theorem injSteaneThreshold_pos {pe : ℝ} (hpe : 0 < pe) (V : ℕ) : 0 < injSteaneThreshold pe V := by
-  unfold injSteaneThreshold pairThreshold
-  rw [cast_choose_exRecBound]
   have : 0 < min 1 (pe / 2 ^ V) := lt_min one_pos (by positivity)
-  exact lt_min (by norm_num) (by positivity)
+  exact lt_min pairThreshold_pos (div_pos (pow_pos this V) (Nat.cast_pos.2 badConst_pos))
 
 /-- Below the threshold the regions of the unencoding gadgets are within `r ^ V`. -/
-theorem forty_mul_le_of_le_injSteaneThreshold {pe p : ℝ} {V : ℕ}
-    (hp : p ≤ injSteaneThreshold pe V) : 40 * p ≤ min 1 (pe / 2 ^ V) ^ V := by
+theorem badConst_mul_le_of_le_injSteaneThreshold {pe p : ℝ} {V : ℕ}
+    (hp : p ≤ injSteaneThreshold pe V) : badConst * p ≤ min 1 (pe / 2 ^ V) ^ V := by
   have h := hp.trans (min_le_right _ _)
-  rw [le_div_iff₀ (by norm_num)] at h
+  rw [le_div_iff₀ (Nat.cast_pos.2 badConst_pos)] at h
   linarith
+
+/-- Below the threshold the regions of the unencoding gadgets are within `r ^ V`, with the value
+of `badConst` (`badConst_mul_le_of_le_injSteaneThreshold`). -/
+theorem forty_mul_le_of_le_injSteaneThreshold {pe p : ℝ} {V : ℕ}
+    (hp : p ≤ injSteaneThreshold pe V) : 40 * p ≤ min 1 (pe / 2 ^ V) ^ V :=
+  badConst_mul_le_of_le_injSteaneThreshold hp
 
 /-- The spread rate `2 ^ V r` is at most the rate `pe` of the engine bound. -/
 theorem two_pow_mul_min_le (pe : ℝ) (V : ℕ) : 2 ^ V * min 1 (pe / 2 ^ V) ≤ pe := by
@@ -410,13 +414,15 @@ under the placement (`towerInjReg`). Then
 
 * the probability that some tower fails (its ancilla error is not supported in its bad region
   modulo `Sp k`) or the engine fails on the run with some injected errors `uX`, `uZ` supported
-  in the injected regions is at most `ε + ∑ k, |X k| p (levelRatio 1 p) ^ (2 ^ (n k) - 1)`; one
+  in the injected regions is at most `ε + ∑ k, |X k| p r(p) ^ (2 ^ (n k) - 1)`, with `r` the
+  contraction ratio of the Steane tower; one
   event serves every choice of the injected errors, such as the representatives of the ancilla
   errors in their bad regions (`towerInjX`, `towerInjZ`);
 * outside the tower failure event every representative differs from the ancilla error of its
   tower by an element of `Sp k`.
 
-This is `CompositeFailBound.inject_towers` for the Steane towers (`Steane.steanePT_quality`).
+This is `CompositeFailBound.inject_towers` for the Steane towers (`Steane.steanePT_quality`, at
+the threshold `pairThreshold` and the constant `badConst` of a menu).
 
 **Scope restriction (representative modulo `Sp`):** see the module docstring. -/
 theorem CompositeFailBound.inject_steane
@@ -457,18 +463,20 @@ theorem CompositeFailBound.inject_steane
               (restrictTo (ω.1.1.toLeft.toLeft.biUnion effZ) ω.1.2.1.2.1 + uZ,
                 readFlip ω.1.1.toLeft ω.1.2.1.2.2)),
         jointWeightRec w κ ω) ≤
-      ε + ∑ k, Fintype.card (X k).circ.Loc * (p * steane.levelRatio 1 p ^ (2 ^ n k - 1)) ∧
+      ε + ∑ k, towerBase (X k) * (p * towerRatio p ^ (2 ^ n k - 1)) ∧
     ∀ ω : JointSampleOf (steaneTowers X n) (Λ ⊕ RLoc β Q T)
         (SectorErr β Q C S T × SectorErr β Q C' S T),
       (∀ k, IsSupportedMod (Sp k) (towerAnc X n ω k) (pairRegion (towerReg X n ω k))) →
       ∀ k, towerAnc X n ω k +
         supportedRep (Sp k) (towerAnc X n ω k) (pairRegion (towerReg X n ω k)) ∈ Sp k :=
   h.inject_towers hs effX effZ hsX hsZ hKX hKZ (Z := fun k => steanePT (X k) (n k))
-    (fail := fun k => steaneUnenc.fail 1 (X k) (n k))
-    (φ := fun k p => Fintype.card (X k).circ.Loc * (p * steane.levelRatio 1 p ^ (2 ^ n k - 1)))
-    (fun k => steanePT_quality (hX k) (hXout k) (hmeas k) (n k) (h0 k)) hw hp
-    (hthr.trans (min_le_left _ _)) hκ0 hκ1 plX plZ hV hVX hVZ hpe (by norm_num)
-    (forty_mul_le_of_le_injSteaneThreshold hthr)
+    (fail := fun k => towerFail (X k) (n k))
+    (φ := fun k p => towerBase (X k) * (p * towerRatio p ^ (2 ^ n k - 1)))
+    (fun k => (steanePT_quality (hX k) (hXout k) (hmeas k) (n k) (h0 k)).mono le_rfl
+      pairThreshold_le_steaneThreshold (Nat.cast_le.2 steaneBadConst_le_badConst)
+      fun _ _ _ => le_rfl) hw hp
+    (hthr.trans (min_le_left _ _)) hκ0 hκ1 plX plZ hV hVX hVZ hpe
+    (Nat.one_le_cast.2 badConst_pos) (badConst_mul_le_of_le_injSteaneThreshold hthr)
 
 end Inject
 

@@ -5,7 +5,6 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HGPSingleShotSlotMagicTower
 import FTQCLean.FT.Tower.CSSSlotFrame
-import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
 import FTQCLean.FT.Tower.CSSInputDensity
 
 /-!
@@ -241,15 +240,15 @@ theorem slotMeasured_eq_ideal {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
     {F : (slotMagicPT C q A n).out.circ.Loc → Symp (slotMagicPT C q A n).out.circ.Q F2}
     (hF : (slotMagicPT C q A n).out.circ.frag.Adm Φ F) (hf : ¬ slotFail C q A n Φ)
     (s' : (slotMagicPT C q A n).out.circ.Loc → F2) :
-    slotMeasured _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A F s' =
+    slotMeasured _ (towerFr (slotPrep C q A) n) A F s' =
       (slotMagicPT C q A n).ideal (cssPairInRho C (teleState (Clifford.tGate q))) F s' := by
   unfold slotMeasured PairTower.ideal
-  set X' := steaneUnenc.lev (slotPrep C q A) n with hX'
-  set fr₁ := steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n with hfr₁
+  set X' := tower (slotPrep C q A) n with hX'
+  set fr₁ := towerFr (slotPrep C q A) n with hfr₁
   set V := slotChoiCode (bellXCode C) (pairLogZ C q) A with hV
   set G := headFaults X' F with hG
   set s := s' + (slotMagicPT C q A n).out.circ.frag.flip F with hsdef
-  have hP : X'.Prepares fr₁ (cssRho V) := steane_cssState_prepares_lev V n
+  have hP : X'.Prepares fr₁ (cssRho V) := tower_cssState_prepares V n
   have hs₁ : (fun l => s (Sum.inl l)) = (fun l => s' (Sum.inl l)) + X'.circ.frag.flip G :=
     funext fun l => congrArg (s' (Sum.inl l) + ·) (flip_slotTail_inl X' F l)
   have hw : ∀ j, s (Sum.inr (Sum.inl j)) = s' (Sum.inr (Sum.inl j)) := fun j =>

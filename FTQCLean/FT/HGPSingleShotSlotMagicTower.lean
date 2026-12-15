@@ -119,15 +119,14 @@ noncomputable abbrev slotPrep : OutCirc Unit ((Q ⊕ Q) ⊕ S) :=
   cssState (slotChoiCode (bellXCode C) (pairLogZ C q) A)
 
 /-- **The residual of the Steane tower** inside the slot tower, with faults `F` at the ideal
-record `s`: the residual of `steaneUnenc.lev (slotPrep C q A) n` for the faults and the record on
-its locations, on the two blocks and the slots. -/
+record `s`: the residual of `tower (slotPrep C q A) n` for the faults and the record on its
+locations, on the two blocks and the slots. -/
 noncomputable def slotBaseRes
-    (F : (slotTail (steaneUnenc.lev (slotPrep C q A) n)).circ.Loc →
-      Symp (slotTail (steaneUnenc.lev (slotPrep C q A) n)).circ.Q F2)
-    (s : (slotTail (steaneUnenc.lev (slotPrep C q A) n)).circ.Loc → F2) :
+    (F : (slotTail (tower (slotPrep C q A) n)).circ.Loc →
+      Symp (slotTail (tower (slotPrep C q A) n)).circ.Q F2)
+    (s : (slotTail (tower (slotPrep C q A) n)).circ.Loc → F2) :
     Symp ((Q ⊕ Q) ⊕ S) F2 :=
-  (steaneUnenc.lev (slotPrep C q A) n).residual
-    (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n)
+  (tower (slotPrep C q A) n).residual (towerFr (slotPrep C q A) n)
     (headFaults _ F) fun l => s (Sum.inl l)
 
 open Classical in
@@ -137,12 +136,12 @@ of the Steane tower plus a stabilizer `y` of the CSS state such that `r + y` lie
 region of the unencoding gadget for the faulty locations of the Steane tower, read on the pair;
 `0` if no such `y` exists. -/
 noncomputable def slotRes
-    (F : (slotTail (steaneUnenc.lev (slotPrep C q A) n)).circ.Loc →
-      Symp (slotTail (steaneUnenc.lev (slotPrep C q A) n)).circ.Q F2)
-    (s : (slotTail (steaneUnenc.lev (slotPrep C q A) n)).circ.Loc → F2) : Symp (Q ⊕ Q) F2 :=
+    (F : (slotTail (tower (slotPrep C q A) n)).circ.Loc →
+      Symp (slotTail (tower (slotPrep C q A) n)).circ.Q F2)
+    (s : (slotTail (tower (slotPrep C q A) n)).circ.Loc → F2) : Symp (Q ⊕ Q) F2 :=
   if h : ∃ y ∈ cssPhase (slotChoiCode (bellXCode C) (pairLogZ C q) A),
       ∀ i, (slotBaseRes C q A n F s + y) i ≠ 0 →
-        i ∈ sympRegion ((steaneUnenc.unencodeGadget 1 (slotPrep C q A) n).region
+        i ∈ sympRegion ((towerGadget (slotPrep C q A) n).region
           (univ.filter fun l => headFaults _ F l ≠ 0))
   then Symp.comap Sum.inl (slotBaseRes C q A n F s + h.choose) else 0
 
@@ -153,19 +152,17 @@ the decoded class is kept (`slotTail`). The frame is `decFr` with the logical `Z
 block, the gadget of each output qubit is that of the Steane tower, and the residual is
 `slotRes`. -/
 noncomputable def slotMagicPT : PairTower Unit Q where
-  out := slotTail (steaneUnenc.lev (slotPrep C q A) n)
-  fr := decFr _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) (pairLogZ C q)
-  gadget := (steaneUnenc.unencodeGadget 1 (slotPrep C q A) n).restrict Function.Embedding.inl
+  out := slotTail (tower (slotPrep C q A) n)
+  fr := decFr _ (towerFr (slotPrep C q A) n) (pairLogZ C q)
+  gadget := (towerGadget (slotPrep C q A) n).restrict Function.Embedding.inl
     Function.Embedding.inl
   res := slotRes C q A n
 
 /-- **The failure event of the slot tower**: the part of the fault path in the Steane tower
-contains a member of the bad family of some logical location of `slotPrep C q A`, or the bad
-region of the slots contains a bad set of the slot code (`slotTailFail`). It is monotone in the
-fault path. -/
+contains a member of the bad family of its failure event (`towerBad`), or the bad region of the
+slots contains a bad set of the slot code (`slotTailFail`). It is monotone in the fault path. -/
 def slotFail (Φ : Finset (slotMagicPT C q A n).out.circ.Loc) : Prop :=
-  slotTailFail _ (steaneUnenc.unencodeGadget 1 (slotPrep C q A) n)
-    (univ.biUnion (steaneUnenc.failFam 1 (slotPrep C q A) n)) A Φ
+  slotTailFail _ (towerGadget (slotPrep C q A) n) (towerBad (slotPrep C q A) n) A Φ
 
 /-- The failure event is decidable (classically). -/
 noncomputable instance instDecidablePredSlotFail : DecidablePred (slotFail C q A n) :=
@@ -185,26 +182,26 @@ theorem slotRes_spec {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
     {F : (slotMagicPT C q A n).out.circ.Loc → Symp (slotMagicPT C q A n).out.circ.Q F2}
     (hF : (slotMagicPT C q A n).out.circ.frag.Adm Φ F) (hf : ¬ slotFail C q A n Φ)
     {s : (slotMagicPT C q A n).out.circ.Loc → F2}
-    (hs : (steaneUnenc.lev (slotPrep C q A) n).circ.frag.recLaw (fun l => s (Sum.inl l)) ≠ 0) :
+    (hs : (tower (slotPrep C q A) n).circ.frag.recLaw (fun l => s (Sum.inl l)) ≠ 0) :
     ∃ y ∈ cssPhase (slotChoiCode (bellXCode C) (pairLogZ C q) A),
       slotRes C q A n F s = Symp.comap Sum.inl (slotBaseRes C q A n F s + y) ∧
       (∀ i, (slotBaseRes C q A n F s + y) i ≠ 0 →
-        i ∈ sympRegion ((steaneUnenc.unencodeGadget 1 (slotPrep C q A) n).region
+        i ∈ sympRegion ((towerGadget (slotPrep C q A) n).region
           (Φ.preimage Sum.inl Sum.inl_injective.injOn))) ∧
       A.mal.Avoiding (univ.filter fun j => (slotBaseRes C q A n F s + y) (.inl (.inr j)) ≠ 0 ∨
         (slotBaseRes C q A n F s + y) (.inr (.inr j)) ≠ 0 ∨
         (Sum.inr (Sum.inl j) : (slotMagicPT C q A n).out.circ.Loc) ∈ Φ) := by
-  set X' := steaneUnenc.lev (slotPrep C q A) n
-  set G := steaneUnenc.unencodeGadget 1 (slotPrep C q A) n
+  set X' := tower (slotPrep C q A) n
+  set G := towerGadget (slotPrep C q A) n
   have hsub := filter_headFaults_subset (X' := X') hF
   simp only [slotFail, slotTailFail, not_or, not_not] at hf
   obtain ⟨h𝒮, hmal⟩ := hf
-  have hfail : ¬ steaneUnenc.fail 1 (slotPrep C q A) n
+  have hfail : ¬ towerFail (slotPrep C q A) n
       (univ.filter fun l => headFaults X' F l ≠ 0) := fun h => by
-    obtain ⟨L, hL⟩ := steaneUnenc.exists_not_avoiding_failFam 1 n _ h
-    obtain ⟨f, hf, hfΦ⟩ := (BadFamily.not_avoiding_iff _ _).1 hL
-    exact h𝒮 f (mem_biUnion.2 ⟨L, mem_univ _, hf⟩) (hfΦ.trans hsub)
-  have hex := steane_cssState_isUnencodingSound (slotChoiCode (bellXCode C) (pairLogZ C q) A) n
+    obtain ⟨f, hf, hfΦ⟩ :=
+      (BadFamily.not_avoiding_iff _ _).1 (not_avoiding_towerBad_of_fail _ n h)
+    exact h𝒮 f hf (hfΦ.trans hsub)
+  have hex := tower_cssState_isUnencodingSound (slotChoiCode (bellXCode C) (pairLogZ C q) A) n
     _ _ (adm_filter_headFaults hF) hfail _ hs
   have hreg : ∀ i, i ∈ sympRegion (G.region (univ.filter fun l => headFaults X' F l ≠ 0)) →
       i ∈ sympRegion (G.region (Φ.preimage Sum.inl Sum.inl_injective.injOn)) := fun i hi =>
@@ -216,32 +213,33 @@ theorem slotRes_spec {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
   · exact mem_slotGadget_region_of_mem_region G (mem_sympRegion_iff.1 (hreg _ (hP _ h)))
   · exact mem_slotGadget_region_of_mem G h
 
-/-- **The bad family of an output qubit of the slot tower** has enumerator at most `40 x` at rate
-`0 ≤ x ≤ pairThreshold`: it is that of the Steane tower. -/
+/-- **The bad family of an output qubit of the slot tower** has enumerator at most
+`steaneBadConst x` at rate `0 ≤ x ≤ steaneThreshold`: it is that of the Steane tower. -/
 theorem enumerator_slotMagicPT_bad_le (o : Q ⊕ Q) {x : ℝ} (hx : 0 ≤ x)
-    (hθ : x ≤ pairThreshold) :
-    ((slotMagicPT C q A n).gadget.bad o).enumerator (fun _ => x) ≤ 40 * x :=
+    (hθ : x ≤ steaneThreshold) :
+    ((slotMagicPT C q A n).gadget.bad o).enumerator (fun _ => x) ≤ steaneBadConst * x :=
   le_of_eq_of_le (UnencodeGadget.enumerator_bad_restrict _ Function.Embedding.inl
-    Function.Embedding.inl o _) (enumerator_unencodeGadget_bad_le (slotPrep C q A) n (Sum.inl o)
-      hx (levelRatio_le_of_le_pairThreshold hθ))
+    Function.Embedding.inl o _) (enumerator_towerGadget_bad_le (slotPrep C q A) n (Sum.inl o)
+      hx hθ)
 
 /-- **The tower of the encoded `T` pair through measured slots** (this library's construction;
 Gottesman `arXiv:1310.2984v3`, Section 6, l.441–449, and Section 7, l.573: "a small probability
 of complete failure of the ancilla, plus local stochastic noise"). Let `b` bound the enumerator of
 the bad sets of the slot code at every rate `x ≥ 0`. The slot tower has quality modulo
-`magicSp C q` for the failure event `slotFail C q A n`, with the threshold `pairThreshold` and
-constant `40` of the Steane towers, and failure probability
-`|X| p (C(A, 2) p) ^ (2 ^ n - 1) + b (41 p)`, with `|X|` the number of locations of
-`slotPrep C q A`: the first term bounds the failure of the Steane tower, the second a bad set of
-the slot code in the bad region of the slots, whose gadget has enumerator at most `41 p` (`40 p`
-for the unencoding of the slot and `p` for its measurement). The residual lies in the bad region
-of the pair with representative `0`, whatever the faults. -/
+`magicSp C q` for the failure event `slotFail C q A n`, with the threshold `steaneThreshold` and
+constant `steaneBadConst` of the Steane towers, and failure probability
+`|X| p r(p) ^ (2 ^ n - 1) + b ((steaneBadConst + 1) p)`, with `|X|` the number of locations of
+`slotPrep C q A` and `r` the contraction ratio of the Steane tower: the first term bounds the
+failure of the Steane tower, the second a bad set of the slot code in the bad region of the slots,
+whose gadget has enumerator at most `(steaneBadConst + 1) p` (`steaneBadConst p` for the
+unencoding of the slot and `p` for its measurement). The residual lies in the bad region of the
+pair with representative `0`, whatever the faults. -/
 theorem slotMagicPT_quality {b : ℝ → ℝ} (hb : ∀ x, 0 ≤ x → A.mal.enumerator (fun _ => x) ≤ b x) :
-    (slotMagicPT C q A n).Quality (magicSp C q) (slotFail C q A n) pairThreshold 40
-      (fun p => Fintype.card (slotPrep C q A).circ.Loc *
-        (p * steane.levelRatio 1 p ^ (2 ^ n - 1)) + b (41 * p)) := by
-  set X' := steaneUnenc.lev (slotPrep C q A) n
-  set G := steaneUnenc.unencodeGadget 1 (slotPrep C q A) n
+    (slotMagicPT C q A n).Quality (magicSp C q) (slotFail C q A n) steaneThreshold steaneBadConst
+      (fun p => towerBase (slotPrep C q A) * (p * towerRatio p ^ (2 ^ n - 1)) +
+        b (((steaneBadConst + 1 : ℕ) : ℝ) * p)) := by
+  set X' := tower (slotPrep C q A) n
+  set G := towerGadget (slotPrep C q A) n
   refine ⟨fun Φ F hF _ s _ => ⟨0, zero_mem _, fun i hi => ?_⟩,
     fun o p hp hθ => enumerator_slotMagicPT_bad_le C q A n o hp hθ,
     fun {Ω} _ {μ} {Φ} {p} hμ hp hθ hΦ => ?_⟩
@@ -258,21 +256,15 @@ theorem slotMagicPT_quality {b : ℝ → ℝ} (hb : ∀ x, 0 ≤ x → A.mal.enu
       · exact (UnencodeGadget.mem_region_restrict _ _ _ _ _).2 (UnencodeGadget.region_mono G hsub
           (mem_sympRegion_iff.1 (hP (.inr (.inl o)) hi)))
     · exact absurd rfl hi
-  · have hc := levelRatio_le_of_le_pairThreshold hθ
-    classical
-    have h := sum_slotTailFail_le X' G (univ.biUnion (steaneUnenc.failFam 1 (slotPrep C q A) n))
-      A hμ hp hΦ (c := 40) fun o => enumerator_unencodeGadget_bad_le (slotPrep C q A) n o hp hc
-    have h𝒮 : BadFamily.enumerator (univ.biUnion (steaneUnenc.failFam 1 (slotPrep C q A) n))
-        (fun _ => p) ≤
-        Fintype.card (slotPrep C q A).circ.Loc * (p * steane.levelRatio 1 p ^ (2 ^ n - 1)) := by
-      refine (BadFamily.enumerator_biUnion_le _ _ fun _ => hp).trans ?_
-      refine (sum_le_sum fun L _ => steaneUnenc.enumerator_failFam_le 1 (slotPrep C q A) le_rfl
-        n L hp (hc.trans (by norm_num))).trans (le_of_eq ?_)
-      rw [sum_const, card_univ, nsmul_eq_mul]
-    have h41 : A.mal.enumerator (fun _ => (40 + 1) * p) ≤ b (41 * p) := by
-      rw [show (40 + 1 : ℝ) = 41 by norm_num]
+  · classical
+    have h := sum_slotTailFail_le X' G (towerBad (slotPrep C q A) n) A hμ hp hΦ
+      (c := steaneBadConst) fun o => enumerator_towerGadget_bad_le (slotPrep C q A) n o hp hθ
+    have hS := enumerator_towerBad_le (slotPrep C q A) n hp hθ
+    have hm : A.mal.enumerator (fun _ => ((steaneBadConst : ℝ) + 1) * p) ≤
+        b (((steaneBadConst + 1 : ℕ) : ℝ) * p) := by
+      rw [Nat.cast_succ]
       exact hb _ (by positivity)
-    convert h.trans (add_le_add h𝒮 h41) using 3
+    convert h.trans (add_le_add hS hm) using 3
     exact Iff.rfl
 
 end Tower
@@ -285,27 +277,27 @@ variable {Q S : Type} [Fintype Q] [DecidableEq Q] [Fintype S] [DecidableEq S]
   (C : CSSCode Q) (q : cssLogPiv C) (A : SlotCode S) (n : ℕ)
 
 /-- **The size of the slot tower** at the level `towerLevel β N`: at most
-`(2 m + m²) (2 ((β + 1) ⌈log₂ N⌉ + 1)) ^ 9 + (2 |S| + 3)` qubits plus locations, with
-`m = 2 |Q| + |S|` the number of qubits of the CSS state: the bound of a Steane tower of a
-preparation on `m` qubits (`Steane.card_lev_le_of_isTowerPrep`), plus the `|S| + 1` qubits and
+`towerBaseSize m (2 ((β + 1) ⌈log₂ N⌉ + 1)) ^ towerGrowthLog + (2 |S| + 3)` qubits plus
+locations, with `m = 2 |Q| + |S|` the number of qubits of the CSS state: the bound of a Steane
+tower of a preparation on `m` qubits (`Steane.card_tower_le`), plus the `|S| + 1` qubits and
 `|S| + 2` locations of the slot measurements and of the decoded class. -/
 theorem card_slotMagicPT_le (β N : ℕ) :
     Fintype.card (slotMagicPT C q A (towerLevel β N)).out.circ.Q +
         Fintype.card (slotMagicPT C q A (towerLevel β N)).out.circ.Loc ≤
-      (2 * (2 * Fintype.card Q + Fintype.card S) + (2 * Fintype.card Q + Fintype.card S) ^ 2) *
-        (2 * ((β + 1) * Nat.clog 2 N + 1)) ^ 9 + (2 * Fintype.card S + 3) := by
-  have h := Steane.card_lev_le_of_isTowerPrep (X := slotPrep C q A)
+      towerBaseSize (2 * Fintype.card Q + Fintype.card S) *
+        (2 * ((β + 1) * Nat.clog 2 N + 1)) ^ towerGrowthLog + (2 * Fintype.card S + 3) := by
+  have h := Steane.card_tower_le (X := slotPrep C q A)
     (cssState_isTowerPrep (slotChoiCode (bellXCode C) (pairLogZ C q) A)) β N
   rw [Fintype.card_sum, Fintype.card_sum, ← two_mul] at h
   have hQ : Fintype.card (slotMagicPT C q A (towerLevel β N)).out.circ.Q =
-      Fintype.card (steaneUnenc.lev (slotPrep C q A) (towerLevel β N)).circ.Q +
+      Fintype.card (Steane.tower (slotPrep C q A) (towerLevel β N)).circ.Q +
         (Fintype.card S + 1) :=
-    (Fintype.card_congr' (β := (steaneUnenc.lev (slotPrep C q A) (towerLevel β N)).circ.Q ⊕
+    (Fintype.card_congr' (β := (Steane.tower (slotPrep C q A) (towerLevel β N)).circ.Q ⊕
       (S ⊕ Unit)) rfl).trans (by rw [Fintype.card_sum, Fintype.card_sum, Fintype.card_unit])
   have hL : Fintype.card (slotMagicPT C q A (towerLevel β N)).out.circ.Loc =
-      Fintype.card (steaneUnenc.lev (slotPrep C q A) (towerLevel β N)).circ.Loc +
+      Fintype.card (Steane.tower (slotPrep C q A) (towerLevel β N)).circ.Loc +
         (Fintype.card S + 2) :=
-    (Fintype.card_congr' (β := (steaneUnenc.lev (slotPrep C q A) (towerLevel β N)).circ.Loc ⊕
+    (Fintype.card_congr' (β := (Steane.tower (slotPrep C q A) (towerLevel β N)).circ.Loc ⊕
       (S ⊕ Fin 2)) rfl).trans (by rw [Fintype.card_sum, Fintype.card_sum, Fintype.card_fin])
   rw [hQ, hL]
   omega

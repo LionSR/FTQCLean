@@ -29,15 +29,34 @@ quality statement, so that the single-shot engine can take ancilla pairs from an
   in the bad region of the gadget modulo `Sp`; below the threshold `θ` the bad family of every
   output qubit has enumerator at most `c p` at rate `p`, and under local stochastic fault paths of
   rate `p` the failure event has probability at most `φ p`.
-* `FTQCLean.Tower.Steane.pairThreshold`: the threshold `1 / (2 C(A, 2))` of the Steane towers.
-* `FTQCLean.Tower.Steane.steanePT`: the Steane tower of level `n` over a preparation `X`.
+* `FTQCLean.Tower.Steane.tower`, `FTQCLean.Tower.Steane.towerFr`,
+  `FTQCLean.Tower.Steane.towerFail`, `FTQCLean.Tower.Steane.towerGadget`,
+  `FTQCLean.Tower.Steane.towerBad`: the Steane tower of level `n` over a preparation `X`, its
+  tracking rule, its failure event, its unencoding gadget and the bad family of its failure event.
+  Every consumer refers to the Steane tower through these names and the theorems below.
+* `FTQCLean.Tower.Steane.towerRatio`, `FTQCLean.Tower.Steane.towerBase`,
+  `FTQCLean.Tower.Steane.towerBaseSize`: the contraction ratio, the prefactor of the failure bound
+  and the size factor.
+* `FTQCLean.Tower.Steane.steaneThreshold`, `FTQCLean.Tower.Steane.steaneBadConst`: the threshold
+  `1 / (2 C(A, 2))` and the constant of the bad families of the Steane towers;
+  `FTQCLean.Tower.Steane.pairThreshold`, `FTQCLean.Tower.Steane.badConst`: the threshold and the
+  constant shared by the towers of a menu, related to them by `slotPadConst`;
+  `FTQCLean.Tower.Steane.towerGrowthLog`, `FTQCLean.Tower.Steane.pairBudgetExp`,
+  `FTQCLean.Tower.Steane.slotBudgetExp`: the exponents of the size bounds.
+* `FTQCLean.Tower.Steane.steanePT`: the Steane tower as a tower of pairs.
 
 ## Main statements
 
 * `FTQCLean.Tower.PairTower.Quality.mono`: the quality is monotone in its parameters.
+* `FTQCLean.Tower.Steane.tower_isUnencodingSound`, `FTQCLean.Tower.Steane.sum_towerFail_le`,
+  `FTQCLean.Tower.Steane.enumerator_towerBad_le`,
+  `FTQCLean.Tower.Steane.enumerator_towerGadget_bad_le`, `FTQCLean.Tower.Steane.tower_prepares`,
+  `FTQCLean.Tower.Steane.card_tower_le`: soundness, failure probability, enumerators, preparation
+  and size of the Steane tower.
 * `FTQCLean.Tower.Steane.steanePT_quality`: the Steane tower has this quality with threshold
-  `1 / (2 C(A, 2))`, constant `40` and failure probability `|X| p (C(A, 2) p) ^ (2 ^ n - 1)`,
-  modulo every subspace `Sp` that contains the images of the `Z`-type input errors of `X`.
+  `steaneThreshold`, constant `steaneBadConst` and failure probability
+  `|X| p r(p) ^ (2 ^ n - 1)`, `r` the contraction ratio, modulo every subspace `Sp` that contains
+  the images of the `Z`-type input errors of `X`.
 -/
 
 open Finset SmallSetFlip CircuitMemory
@@ -358,7 +377,8 @@ theorem tower_prepares {X : OutCirc Out O} (hX : X.circ.frag.WellFormed)
 (`tower_prepares` with `cssState_prepares`). -/
 theorem tower_cssState_prepares {R : Type} [Fintype R] [DecidableEq R] (V : LinearCode F2 R)
     (n : ℕ) : (tower (cssState V) n).Prepares (towerFr (cssState V) n) (CSSInput.cssRho V) :=
-  steane_cssState_prepares_lev V n
+  tower_prepares (cssState_wellFormed V) (cssState_out_mem V) (cssState_not_isMeas V)
+    (cssState_prepares V) n
 
 /-- **The size of the Steane tower of a preparation fit for a tower** at the level
 `towerLevel β N`: for a preparation on `m` output qubits, at most
@@ -388,8 +408,8 @@ lines 441–502; FGL `arXiv:1808.03821`, Lemma 5). Let the preparation `X` be we
 every output qubit and never measure one, and let `Sp` contain the images of the `Z`-type input
 errors of `X`. Then the Steane tower of level `n` has quality modulo `Sp` for its failure event
 `towerFail X n`, with threshold `steaneThreshold = 1 / (2 C(A, 2))` (`A` the size of an extended
-rectangle of the Steane gadgets; below it `C(A, 2) p ≤ 1/2`), constant `steaneBadConst = 40`
-(the decoding gadget has `20` locations), and failure probability
+rectangle of the Steane gadgets; below it `C(A, 2) p ≤ 1/2`), constant `steaneBadConst`
+(twice the `20` locations of the decoding gadget), and failure probability
 `|X| p (C(A, 2) p) ^ (2 ^ n - 1)`, `|X|` the number of locations of `X`. -/
 theorem steanePT_quality {X : OutCirc Out (P ⊕ P)} (hX : X.circ.frag.WellFormed)
     (hXout : ∀ o, ∃ L, X.out o ∈ (X.circ.frag.op L).support)

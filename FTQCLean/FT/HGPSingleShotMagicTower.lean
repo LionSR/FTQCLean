@@ -26,11 +26,11 @@ The quality of this tower (`magicPT_quality`) is the quality of the Steane tower
 state on the two blocks, plus two further failure events: a fault at one of the four junction
 locations, and a bad unencoding of the extra qubit `a'`. Both put a logical Pauli operator on the
 pair, which is not a stabilizer of the encoded magic pair, so they are counted as failure; each
-has probability `O(p)`: at most `4 p` and `steaneBadConst p`. Outside the failure event, the residual is
-supported in the bad region of the two blocks modulo the subspace `magicSp C q` of the Pauli
-operators with `X` part a word of the encoded Bell pairs with even pairing with the logical `Z`
-of the second block, and `Z` part in the dual of the encoded Bell pairs. These operators fix the
-encoded magic pair (`mem_stateStab_of_mem_magicSp`), and for the hypergraph product code they
+has probability `O(p)`: at most `4 p` and `steaneBadConst p`. Outside the failure event, the
+residual is supported in the bad region of the two blocks modulo the subspace `magicSp C q` of the
+Pauli operators with `X` part a word of the encoded Bell pairs with even pairing with the logical
+`Z` of the second block, and `Z` part in the dual of the encoded Bell pairs. These operators fix
+the encoded magic pair (`mem_stateStab_of_mem_magicSp`), and for the hypergraph product code they
 have zero syndrome on both blocks (`halves_of_mem_magicSp`).
 
 ## Main definitions
