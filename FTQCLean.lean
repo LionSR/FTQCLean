@@ -1025,6 +1025,7 @@ import FTQCLean.FT.HGPSingleShotTeleportStep
 import FTQCLean.FT.HGPSingleShotThreshold
 import FTQCLean.FT.HGPSingleShotTowerLaw
 import FTQCLean.FT.HGPSingleShotTowerLawIn
+import FTQCLean.FT.HGPSingleShotTowerLawJoint
 import FTQCLean.FT.HGPSingleShotTowerLawMenu
 import FTQCLean.FT.HGPSingleShotTowerLawRefine
 import FTQCLean.FT.HGPSingleShotTowerLawUpTo
