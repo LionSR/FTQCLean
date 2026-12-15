@@ -52,6 +52,144 @@ namespace MemTower
 
 open HilbertStrip MemEC
 
+/-! ### The locations of a block -/
+
+section Blocks
+
+/-- **Preparations followed by locations on prepared qubits**: in a list of preparations of the
+qubits `P` followed by locations whose qubits with the property `S` are in `P`, a location acting
+on a qubit `x` with `S x` is the preparation of `x` or comes after a location acting on `x`. -/
+theorem prep_or_earlier_of_eq_append {β : Type} [DecidableEq β] {S : β → Prop}
+    {L M : List (QK β)} {P : List β} (hL : L = P.map QK.prep ++ M)
+    (hM : ∀ c ∈ M, ∀ x ∈ c.supp, S x → x ∈ P) {x : β} (hx : S x) {t : ℕ}
+    (ht : t < L.length) (hm : x ∈ L[t].supp) :
+    L[t] = .prep x ∨ ∃ s, ∃ hs : s < t, x ∈ (L[s]'(hs.trans ht)).supp := by
+  subst hL
+  rcases lt_or_ge t (P.map QK.prep).length with h | h
+  · left
+    rw [List.getElem_append_left h] at hm ⊢
+    simp only [List.getElem_map, QK.supp, QK.op, QOp.supp, Finset.mem_singleton] at hm ⊢
+    rw [hm]
+  · right
+    rw [List.getElem_append_right h] at hm
+    obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.1 (hM _ (List.getElem_mem _) x hm hx)
+    have hk' : k < (P.map QK.prep).length := by simpa using hk
+    refine ⟨k, by omega, ?_⟩
+    rw [List.getElem_append_left hk']
+    simp [QK.supp, QK.op, QOp.supp]
+
+variable {Q : Type} [DecidableEq Q] {R : ℕ}
+
+/-- **A walk prepares its lane first**: it is the preparations of the ancillas of its lane,
+followed by locations whose ancillas are those of the lane. -/
+theorem exists_walkKs_eq (col : Q → ℕ) (R : ℕ) (a b : Q) :
+    ∃ (P : List (LQ Q R)) (M : List (QK (LQ Q R))), walkKs col R a b = P.map QK.prep ++ M ∧
+      ∀ c ∈ M, ∀ x ∈ c.supp, x.2 ≠ none → x ∈ P := by
+  have htail : ∀ y ∈ walkPath R (decide (col b < col a)) (walkDist col a b + 1) b,
+      y.2 ≠ none → y ∈ (walkPath R (decide (col b < col a)) (walkDist col a b + 1) b).tail := by
+    rintro y hy h
+    simp only [walkPath, List.mem_cons, List.tail_cons] at hy ⊢
+    rcases hy with rfl | hy
+    · exact absurd rfl h
+    · exact hy
+  unfold walkKs
+  generalize walkPath R (decide (col b < col a)) (walkDist col a b + 1) b = p at htail ⊢
+  refine ⟨p.tail, (p.zip p.tail).flatMap (fun x => swapKs x.1 x.2) ++
+    ([.cx (a, none) (p.getLast?.getD (b, none))] ++
+      (p.zip p.tail).reverse.flatMap fun x => swapKs x.1 x.2),
+    by simp only [List.append_assoc], ?_⟩
+  intro c hc x hx hx2
+  have hsw : ∀ e ∈ p.zip p.tail, c ∈ swapKs e.1 e.2 → x ∈ p.tail := by
+    rintro ⟨e₁, e₂⟩ he hce
+    have h1 := (List.of_mem_zip he).1
+    have h2 := (List.of_mem_zip he).2
+    simp only [swapKs, List.mem_cons, List.not_mem_nil, or_false] at hce
+    rcases hce with rfl | rfl | rfl <;>
+      simp only [QK.supp, QK.op, QOp.supp, Finset.mem_insert, Finset.mem_singleton] at hx <;>
+      rcases hx with rfl | rfl
+    all_goals first | exact htail _ h1 hx2 | exact h2
+  simp only [List.mem_append, List.mem_flatMap, List.mem_reverse, List.mem_singleton] at hc
+  rcases hc with ⟨e, he, hce⟩ | rfl | ⟨e, he, hce⟩
+  · exact hsw e he hce
+  · simp only [QK.supp, QK.op, QOp.supp, Finset.mem_insert, Finset.mem_singleton] at hx
+    rcases hx with rfl | rfl
+    · exact absurd rfl hx2
+    · cases h : p.getLast? with
+      | none =>
+        rw [h] at hx2
+        exact absurd rfl hx2
+      | some y =>
+        rw [h] at hx2
+        exact htail y (List.mem_of_getLast? h) hx2
+  · exact hsw e he hce
+
+/-- **A block acting on an ancilla is a walk**: the lifted locations act on data qubits only. -/
+theorem exists_cx_of_mem_lblock {col : Q → ℕ} {a : QK Q} {c : QK (LQ Q R)}
+    (hc : c ∈ lblock col R a) {x : LQ Q R} (hx : x ∈ c.supp) (hx2 : x.2 ≠ none) :
+    ∃ a' b, a = .cx a' b := by
+  cases a with
+  | cx a' b => exact ⟨a', b, rfl⟩
+  | _ =>
+    obtain rfl := List.mem_singleton.1 hc
+    rw [← QK.mem_qs, qs_lift] at hx
+    obtain ⟨q, -, rfl⟩ := List.mem_map.1 hx
+    exact absurd rfl hx2
+
+omit [DecidableEq Q] in
+/-- **The slots written by a location of a block** are the data slots written by its
+location. -/
+theorem wr_of_mem_lblock {col : Q → ℕ} {a : QK Q} {c : QK (LQ Q R)} (hc : c ∈ lblock col R a)
+    {x : LQ Q R} (hx : x ∈ c.wr) : x.1 ∈ a.wr ∧ x.2 = none := by
+  cases a with
+  | cx a b =>
+    rcases walkKs_cases hc with ⟨y, -, rfl⟩ | ⟨y, y', -, -, -, rfl⟩ | ⟨y, -, rfl⟩ <;>
+      simp [QK.wr] at hx
+  | measZ q =>
+    obtain rfl := List.mem_singleton.1 hc
+    simp only [QK.lift, QK.wr, Finset.mem_singleton] at hx
+    subst hx
+    simp [QK.wr]
+  | measX q =>
+    obtain rfl := List.mem_singleton.1 hc
+    simp only [QK.lift, QK.wr, Finset.mem_singleton] at hx
+    subst hx
+    simp [QK.wr]
+  | _ =>
+    obtain rfl := List.mem_singleton.1 hc
+    simp [QK.lift, QK.wr] at hx
+
+variable [Fintype Q]
+
+/-- **A location of a block reads the data slots its location reads**, and no other slot. -/
+theorem readsOn_of_mem_lblock {col : Q → ℕ} {a : QK Q} {c : QK (LQ Q R)}
+    (hc : c ∈ lblock col R a) {S : Set Q} (ha : a.ReadsOn S) :
+    c.ReadsOn {x | x.1 ∈ S ∧ x.2 = none} := by
+  have hres : ∀ m m' : LQ Q R → F2, (∀ x ∈ {x : LQ Q R | x.1 ∈ S ∧ x.2 = none}, m x = m' x) →
+      ∀ x ∈ S, lres m x = lres m' x := fun m m' hm x hx => hm (x, none) ⟨hx, rfl⟩
+  cases a with
+  | cx a b =>
+    rcases walkKs_cases hc with ⟨y, -, rfl⟩ | ⟨y, y', -, -, -, rfl⟩ | ⟨y, -, rfl⟩
+    · exact QK.readsOn_prep _ _
+    · exact QK.readsOn_cx _ _ _
+    · exact QK.readsOn_cx _ _ _
+  | pauli q f =>
+    obtain rfl := List.mem_singleton.1 hc
+    exact QK.readsOn_pauli _ fun m m' hm => pauli_eq_of_gate_eq rfl (ha _ _ (hres m m' hm))
+  | phase q f =>
+    obtain rfl := List.mem_singleton.1 hc
+    exact QK.readsOn_phase _ fun m m' hm => phase_eq_of_gate_eq rfl (ha _ _ (hres m m' hm))
+  | _ =>
+    obtain rfl := List.mem_singleton.1 hc
+    exact fun _ _ _ => rfl
+
+/-- **Two blocks read no slot the other writes** if their locations do. -/
+theorem readsOn_lblock_compl {col : Q → ℕ} {a b : QK Q} {c d : QK (LQ Q R)}
+    (hc : c ∈ lblock col R a) (hd : d ∈ lblock col R b) (h : a.ReadsOn {x | x ∉ b.wr}) :
+    c.ReadsOn {x | x ∉ d.wr} :=
+  (readsOn_of_mem_lblock hc h).mono fun _ hx hxw => hx.1 (wr_of_mem_lblock hd hxw).1
+
+end Blocks
+
 namespace QSpec
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type}
@@ -161,12 +299,59 @@ noncomputable def ltime (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) (τ : Fi
   else (lanePrefix Q R).length + (7 * R + 1) * τ (((A.lEq col R).symm y).1.pred h) +
     ((A.lEq col R).symm y).2.val
 
--- SKEL unit=g15.lcp_sched size=M route=blocks of steps τ₁ ≥ τ₂ are disjoint in A; lres reads
+/-- The preparation `t` of the prefix runs at the step `t`. -/
+theorem ltime_lEq_zero (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) (τ : Fin (n + 2) → ℕ)
+    (t : Fin (A.lblockI col R 0).length) : A.ltime col R τ (A.lEq col R ⟨0, t⟩) = t.val := by
+  unfold ltime
+  rw [Equiv.symm_apply_apply, dite_eq_left rfl]
+
+/-- The location `t` of the block of `j` runs at the step `P + (7 R + 1) τ j + t`. -/
+theorem ltime_lEq_succ (A : QSpec Q n Out) (col : Q → ℕ) (R : ℕ) (τ : Fin (n + 2) → ℕ)
+    (j : Fin (n + 2)) (t : Fin (A.lblockI col R j.succ).length) :
+    A.ltime col R τ (A.lEq col R ⟨j.succ, t⟩) =
+      (lanePrefix Q R).length + (7 * R + 1) * τ j + t.val := by
+  unfold ltime
+  rw [Equiv.symm_apply_apply, dite_eq_right (Fin.succ_ne_zero j), Fin.pred_succ]
+
 /-- **The schedule of the converted circuit is valid** if that of `A` is: blocks run at the same
 time come from locations of `A` on disjoint qubits, and act on these qubits and their lanes. -/
 theorem isSched_ltime {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ} (h : A.IsSched τ)
     (col : Q → ℕ) (R : ℕ) : (A.lconv col R).IsSched (A.ltime col R τ) := by
-  sorry
+  intro y₁ y₂ hlt hle
+  obtain ⟨⟨i₁, t₁⟩, rfl⟩ := (A.lEq col R).surjective y₁
+  obtain ⟨⟨i₂, t₂⟩, rfl⟩ := (A.lEq col R).surjective y₂
+  have hi := (A.lEq_lt_iff col R).1 hlt
+  simp only at hi
+  cases i₂ using Fin.cases with
+  | zero =>
+    rcases hi with hi | ⟨rfl, ht⟩
+    · exact absurd hi (Fin.not_lt_zero _)
+    · rw [ltime_lEq_zero, ltime_lEq_zero] at hle
+      omega
+  | succ j₂ =>
+    cases i₁ using Fin.cases with
+    | zero =>
+      rw [ltime_lEq_zero, ltime_lEq_succ] at hle
+      have : t₁.val < (lanePrefix Q R).length := t₁.isLt
+      omega
+    | succ j₁ =>
+      rw [ltime_lEq_succ, ltime_lEq_succ] at hle
+      have hb₁ : t₁.val < 7 * R + 1 := t₁.isLt.trans_le (length_lblock_le col R (A.kind j₁))
+      rcases hi with hi | ⟨he, ht⟩
+      · have hj : j₁ < j₂ := Fin.succ_lt_succ_iff.1 hi
+        have hτ : τ j₂ ≤ τ j₁ := by
+          by_contra hc
+          have := Nat.mul_le_mul_left (7 * R + 1) (Nat.succ_le_of_lt (lt_of_not_ge hc))
+          rw [Nat.mul_succ] at this
+          omega
+        obtain ⟨hd, hr₁, hr₂⟩ := h j₁ j₂ hj hτ
+        have hm₁ := A.lconv_kind_mem_succ col R j₁ t₁
+        have hm₂ := A.lconv_kind_mem_succ col R j₂ t₂
+        exact ⟨disjoint_left.2 fun x hx₁ hx₂ => disjoint_left.1 hd
+          (fst_mem_supp_of_mem_lblock hm₁ hx₁) (fst_mem_supp_of_mem_lblock hm₂ hx₂),
+          readsOn_lblock_compl hm₁ hm₂ hr₁, readsOn_lblock_compl hm₂ hm₁ hr₂⟩
+      · obtain rfl := Fin.succ_injective _ he
+        omega
 
 -- SKEL unit=g15.lcp_sched size=M route=prev of (q,none) is in the block of A.prev j q or the same
 /-- **The waits before a location of the converted circuit**: if no qubit of `A` is idle more
