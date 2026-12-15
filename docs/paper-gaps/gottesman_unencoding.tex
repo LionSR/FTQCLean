@@ -761,8 +761,25 @@ every tower with a tracking rule has such outputs, the ideal delivered outputs
 \leanid{FTQCLean.Tower.OutCirc.delivers_idealDelivered}). The bound is
 $\varepsilon + n_T\,\varphi(p)$ at every rate $p\le\min(p_T,\theta)$. For every family whose
 towers fit the tower budget it also bounds by $\eta W/R$ the number of qubits alive at every time
-step of the clock of the menu, the towers included (next paragraph). The counts of the towers of
+step of the clock of the menu, the towers included (paragraph on the qubit bound). The counts of the towers of
 the family are not stated; its instances state them.
+
+\textbf{Scope restriction (conditional on the ancilla factory).} In this statement the towers of
+the encoded $T$ pairs, their quality and their delivered outputs are hypotheses. They are the black
+box of the source: an ancilla made by the fault-tolerant simulation of a circuit for it in a
+concatenated code with a universal set of gates below a threshold, decoded level by level, with a
+residual error rate per qubit bounded by a constant (line 449), at a logical error $\varepsilon_0$
+for the whole preparation with $O(n\,\mathrm{polylog}(n/\varepsilon_0))$ qubits (line 507), and
+leaving a small probability of complete failure of the ancilla plus local stochastic noise of rate
+$Bp$ per physical qubit (line 573). The source takes this preparation from the literature on
+concatenated codes and does not make it a hypothesis of Theorem~1; the conditional statement is
+therefore not Theorem~1 of~\cite{G14}. The unconditional statements are its instances: the
+statement with the towers of the junction
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_compositeLaw}), under the
+restrictions of the paragraph on magic pairs from a junction, and, through the statement up to
+failure of the paragraph on outputs that agree up to failure, the statement with measured slots
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure}), under the
+restrictions of the paragraph on magic pairs from measured slots.
 
 \paragraph{The qubit bound.} Theorem~1 of~\cite{G14} asserts a simulation that ``uses at most
 $\eta k/R$ physical qubits'' (line 150); eq.~(totalqubits) (lines 626--629) counts the data
@@ -784,23 +801,6 @@ that fit the tower budget (\leanid{SingleShotCSS.CSSProtocol.menu_width_le_tSlot
 statement for a family of towers, the statement up to failure, the statements for the law of the
 composite circuit with the towers of the junction and the statement with measured slots state
 this bound for the clock of their menu, $\eta k/R$ in their forms indexed by $k$.
-
-\textbf{Scope restriction (conditional on the ancilla factory).} In this statement the towers of
-the encoded $T$ pairs, their quality and their delivered outputs are hypotheses. They are the black
-box of the source: an ancilla made by the fault-tolerant simulation of a circuit for it in a
-concatenated code with a universal set of gates below a threshold, decoded level by level, with a
-residual error rate per qubit bounded by a constant (line 449), at a logical error $\varepsilon_0$
-for the whole preparation with $O(n\,\mathrm{polylog}(n/\varepsilon_0))$ qubits (line 507), and
-leaving a small probability of complete failure of the ancilla plus local stochastic noise of rate
-$Bp$ per physical qubit (line 573). The source takes this preparation from the literature on
-concatenated codes and does not make it a hypothesis of Theorem~1; the conditional statement is
-therefore not Theorem~1 of~\cite{G14}. The unconditional statements are its instances: the
-statement with the towers of the junction
-(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_compositeLaw}), under the
-restrictions of the paragraph on magic pairs from a junction, and, through the statement up to
-failure of the next paragraph, the statement with measured slots
-(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_slotMeasure}), under the
-restrictions of the paragraph on magic pairs from measured slots.
 
 \paragraph{Outputs that agree up to failure.} The statement for a family of towers asks that the
 outputs deliver the encoded pair exactly, at every fault and every record. An ancilla with ``a
@@ -832,12 +832,13 @@ $\psi$; the ideal family itself is such an intermediate family
 towers to the ideal families, passes to the intermediate families by the refinement, and compares
 the composite laws of the intermediate families and of the outputs, with one $\psi(p)$ for each
 of the $n_T$ slots of the $T$ pairs (\leanid{SingleShotCSS.CSSProtocol.agreeUpTo_menuOuts},
-\leanid{SingleShotCSS.CSSProtocol.menuOutsRefines}). The bound is $\varepsilon+n_T\big(\varphi(p)+\psi(p)\big)$ at every rate $p\le\min(p_T,\theta)$, with
-no assumption on the outputs where they disagree with the ideal ones. The failure of a tower is
-thus counted twice: once in $\varphi$, for the model in which the outputs are the ideal ones,
-and once in $\psi$, for the comparison of the actual outputs with the ideal ones. The resource
-bounds of the menu, the bound $\eta W/R$ on its clock included, are stated for every family whose
-towers fit the tower budget of an exponent $e\ge13$.
+\leanid{SingleShotCSS.CSSProtocol.menuOutsRefines}). The bound is
+$\varepsilon+n_T\big(\varphi(p)+\psi(p)\big)$ at every rate $p\le\min(p_T,\theta)$, with
+no assumption on the outputs where they disagree with the intermediate ones. The failure of a
+tower is thus counted twice: once in $\varphi$, for the model in which the outputs are the ideal
+ones, and once in $\psi$, for the comparison of the actual outputs with the intermediate ones. The
+resource bounds of the menu, the bound $\eta W/R$ on its clock included, are stated for every
+family whose towers fit the tower budget of an exponent $e\ge13$.
 
 \paragraph{Refinement of the records.} A tower may record more outcomes than the ideal model of
 its output keeps, such as the raw outcomes of the slot measurements of the next paragraphs. A
@@ -959,9 +960,9 @@ is the ideal output of the encoded $T$ pair (\leanid{FTQCLean.Tower.slotMeasured
 the output at a raw record is the weight of that record inside its class
 (\leanid{FTQCLean.Tower.slotWeight}) times the ideal output at the coarse record, the record with
 the slot outcomes set to $0$ (\leanid{FTQCLean.Tower.slotCoarse},
-\leanid{FTQCLean.Tower.slotMeasuredRaw_eq_idealRaw}). This
-spread family \leanid{FTQCLean.Tower.slotIdealRaw} refines the ideal family, with the coarse
-record and these weights (\leanid{FTQCLean.Tower.slotIdealRaw_refines}). The failure event is
+\leanid{FTQCLean.Tower.slotMeasuredRaw_eq_idealRaw}). This spread family
+\leanid{FTQCLean.Tower.slotIdealRaw} refines the ideal family, with the coarse record and these
+weights (\leanid{FTQCLean.Tower.slotIdealRaw_refines}). The failure event is
 that the part of the fault path in the Steane tower contains a bad family of some location of the
 preparation, or that the bad region of the slots, given for each slot by its unencoding ($40p$)
 and its measurement ($p$), contains a bad set of the slot code. The tower has the quality of the
@@ -992,7 +993,8 @@ $\varepsilon/2$, with $\psi=\varphi$ and one failure bound for every logical qub
 with $N$ the number of qubits of a block and $m+m^2$ bounding the locations of the preparation of
 a CSS state on $m$ qubits; the failure of a slot tower is therefore counted twice, and the bound
 is $\varepsilon/2+2n_T\varphi(p)$; the guarantees of the protocol, obtained at $\varepsilon/2$,
-hold at $\varepsilon$ (\leanid{SingleShotCSS.CSSProtocol.Guarantee.mono_eps}). A circuit within the budget has $n_T\le|C_t|\le W^{\beta_t}$
+hold at $\varepsilon$ (\leanid{SingleShotCSS.CSSProtocol.Guarantee.mono_eps}). A circuit within the
+budget has $n_T\le|C_t|\le W^{\beta_t}$
 gates $T$ (\leanid{CliffordWord.tCount_le_length}). Below $\min(p_{\mathrm{pair}},1/8610)$, where
 $8610=2\cdot105\cdot41$ makes $105\cdot41\,p\le1/2$, $W^{\beta_t}\varphi(p)\le(M+1)/W$
 (\leanid{FTQCLean.Tower.slotFailBound_le}), and $(M+1)/W\le\varepsilon/4$ for $W$ large, since
