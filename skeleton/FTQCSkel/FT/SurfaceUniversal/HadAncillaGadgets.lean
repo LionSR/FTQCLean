@@ -38,8 +38,6 @@ namespace MergeRecords
 
 variable {d : ℕ} (R : MergeRecords d) {κ : Type} [Fintype κ] [DecidableEq κ]
 
--- SKEL unit=g17.had_ancilla size=S route=copy of `act_zz` with `ancPatch`, `ancEnc_mem`,
---   `mulVec_ancEnc` and `ZL_ancPatch_ancBasis` in place of the `regEnc` lemmas
 /-- The smooth merge of the patch of `x` with the ancilla patch acts on encoded states as the
 measurement of `Z_x Z_a` with the decoded outcome. -/
 theorem act_anc_zz (alg : Selection) (x : κ) (θ : Finset (MergeSlot d) × R.Rec)
@@ -47,10 +45,20 @@ theorem act_anc_zz (alg : Selection) (x : κ) (θ : Finset (MergeSlot d) × R.Re
     (⟨ancPatch (some x), ancPatch none, ancPatch_ne (Option.some_ne_none x), R.step false alg⟩ :
         PairStep _ (nPatch κ) (d - 1)).lift.ideal θ *ᵥ ancEnc (d - 1) Ψ =
       ancEnc (d - 1) ((LInstr.mzz (some x) none).kraus (alg.label (R.o θ.2)) *ᵥ Ψ) := by
-  sorry
+  change lift (ancPatch (some x)) (ancPatch none)
+    (Split.parityProj (d - 1) (alg.label (R.o θ.2))) *ᵥ ancEnc (d - 1) Ψ = _
+  rw [SurfaceCNOT.lift_parityProj_mulVec (ancPatch_ne (Option.some_ne_none x)) _
+    (ancEnc_mem _ Ψ)]
+  simp only [Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, ← Matrix.mulVec_mulVec]
+  rw [mulVec_ancEnc _ (Equiv.refl _) (ZL_ancPatch_ancBasis (d - 1) none),
+    mulVec_ancEnc _ (Equiv.refl _) (ZL_ancPatch_ancBasis (d - 1) (some x)),
+    ← map_smul, ← map_add, ← map_smul]
+  congr 1
+  funext u
+  simp only [LInstr.kraus, zProj_mulVec, sum_single_add_single_mul, Pi.smul_apply,
+    Pi.add_apply, smul_eq_mul, Equiv.refl_symm, Equiv.refl_apply, ite_mul, one_mul, zero_mul]
+  exact half_sgn_mul _ _ _ _
 
--- SKEL unit=g17.had_ancilla size=S route=copy of `act_xx` with `XL_ancPatch_ancBasis` and
---   `mulVec_ancEnc` (the equivalences `Equiv.addRight (Pi.single a 1)`)
 /-- The rough merge of the patch of `x` with the ancilla patch acts on encoded states as the
 measurement of `X_x X_a` with the decoded outcome. -/
 theorem act_anc_xx (alg : Selection) (x : κ) (θ : Finset (MergeSlot d) × R.Rec)
@@ -58,10 +66,24 @@ theorem act_anc_xx (alg : Selection) (x : κ) (θ : Finset (MergeSlot d) × R.Re
     (⟨ancPatch (some x), ancPatch none, ancPatch_ne (Option.some_ne_none x), R.step true alg⟩ :
         PairStep _ (nPatch κ) (d - 1)).lift.ideal θ *ᵥ ancEnc (d - 1) Ψ =
       ancEnc (d - 1) ((LInstr.mxx (some x) none).kraus (alg.label (R.o θ.2)) *ᵥ Ψ) := by
-  sorry
+  have hI : (R.step true alg).ideal θ =
+      Pauli.measProj (Pauli.ofX (SurfaceDual.dualMask (d - 1))) (alg.label (R.o θ.2)) :=
+    roughMergeSplitStep_ideal ..
+  change lift (ancPatch (some x)) (ancPatch none) ((R.step true alg).ideal θ) *ᵥ
+    ancEnc (d - 1) Ψ = _
+  rw [hI, SurfaceCNOT.lift_roughProj_mulVec (ancPatch_ne (Option.some_ne_none x)) _
+    (ancEnc_mem _ Ψ)]
+  simp only [Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, ← Matrix.mulVec_mulVec]
+  rw [mulVec_ancEnc _ _ (XL_ancPatch_ancBasis (d - 1) none),
+    mulVec_ancEnc _ _ (XL_ancPatch_ancBasis (d - 1) (some x)),
+    ← map_smul, ← map_add, ← map_smul]
+  congr 1
+  funext u
+  simp only [LInstr.kraus, xProj_mulVec, Pi.smul_apply, Pi.add_apply, smul_eq_mul, one_mul]
+  have hneg : ∀ v : Option κ → F2, -v = v := fun v => funext fun k => ZMod.neg_eq_self_mod_two _
+  simp only [Equiv.addRight_symm, Equiv.coe_addRight, hneg, one_div, add_assoc]
+  rfl
 
--- SKEL unit=g17.had_ancilla size=S route=copy of `act_x` with `XL_ancPatch_ancBasis none`,
---   `XL_sparePlus_ancBasis` and `mulVec_ancEnc`
 /-- The rough merge of the ancilla patch with the spare `|+̄⟩` acts on encoded states as the
 measurement of `X_a` with the decoded outcome. -/
 theorem act_anc_x (alg : Selection) (θ : Finset (MergeSlot d) × R.Rec)
@@ -69,17 +91,38 @@ theorem act_anc_x (alg : Selection) (θ : Finset (MergeSlot d) × R.Rec)
     (⟨ancPatch none, sparePlus, ancPatch_ne_sparePlus none, R.step true alg⟩ :
         PairStep _ (nPatch κ) (d - 1)).lift.ideal θ *ᵥ ancEnc (d - 1) Ψ =
       ancEnc (d - 1) ((LInstr.mx (none : Option κ)).kraus (alg.label (R.o θ.2)) *ᵥ Ψ) := by
-  sorry
+  have hI : (R.step true alg).ideal θ =
+      Pauli.measProj (Pauli.ofX (SurfaceDual.dualMask (d - 1))) (alg.label (R.o θ.2)) :=
+    roughMergeSplitStep_ideal ..
+  change lift (ancPatch none) sparePlus ((R.step true alg).ideal θ) *ᵥ ancEnc (d - 1) Ψ = _
+  rw [hI, SurfaceCNOT.lift_roughProj_mulVec (ancPatch_ne_sparePlus none) _ (ancEnc_mem _ Ψ)]
+  simp only [Matrix.smul_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, ← Matrix.mulVec_mulVec]
+  rw [mulVec_ancEnc _ _ (XL_sparePlus_ancBasis (d - 1)),
+    mulVec_ancEnc _ _ (XL_ancPatch_ancBasis (d - 1) none),
+    ← map_smul, ← map_add, ← map_smul]
+  congr 1
+  funext u
+  simp only [LInstr.kraus, xProj_mulVec, Pi.smul_apply, Pi.add_apply, smul_eq_mul, one_mul]
+  have hneg : ∀ v : Option κ → F2, -v = v := fun v => funext fun k => ZMod.neg_eq_self_mod_two _
+  simp only [Equiv.addRight_symm, Equiv.coe_addRight, Equiv.refl_symm, Equiv.refl_apply, hneg,
+    one_div]
+  rfl
 
 end MergeRecords
+
+/-- The reset of the qubit `i` to `φ` after the outcome `b` is the one-qubit matrix `|φ⟩⟨b|` on
+the qubit `i`. -/
+theorem resetOp_eq_onSite {ι : Type} [Fintype ι] [DecidableEq ι] (i : ι) (φ : F2 → ℂ)
+    (b : F2) : resetOp i φ b = Qubit.onSite i (vecMulVec φ (Pi.single b 1)) := by
+  ext u w
+  rw [CompilingEmbedded.onSite_apply_entry']
+  simp only [resetOp, vecMulVec_apply, Pi.single_apply, mul_ite, mul_one, mul_zero]
+  by_cases h1 : w i = b <;> by_cases h2 : ∀ k, k ≠ i → u k = w k <;> simp [h1, h2]
 
 namespace PrepRecords
 
 variable {d : ℕ} (R : PrepRecords d) {κ : Type} [Fintype κ] [DecidableEq κ]
 
--- SKEL unit=g17.had_ancilla size=S route=copy of `act_zero` with the reset on `ancPatch none`
---   (spectator `sparePlus`): `onPatch_mul_ancMat_of_ket` with
---   `K = vecMulVec ketZero (Pi.single (R.bit θ.2) 1)` and the scalar `(nX (d - 1))⁻¹`
 /-- The reset of the ancilla patch acts on encoded states as a multiple of the reset of the
 ancilla to `|0⟩` with the decoded outcome. -/
 theorem act_anc_zero (θ : Finset (PrepSlot d) × R.Rec) :
@@ -88,7 +131,24 @@ theorem act_anc_zero (θ : Finset (PrepSlot d) × R.Rec) :
           PairStep _ (nPatch κ) (d - 1)).lift.ideal θ *ᵥ ancEnc (d - 1) Ψ =
         c • ancEnc (d - 1)
           ((LInstr.prep (none : Option κ) PrepState.zero).kraus (R.bit θ.2) *ᵥ Ψ) := by
-  sorry
+  refine ⟨(SurfaceUniversal.nX (d - 1))⁻¹, fun Ψ => ?_⟩
+  have hI : (⟨ancPatch none, sparePlus, ancPatch_ne_sparePlus none, R.step false⟩ :
+      PairStep _ (nPatch κ) (d - 1)).lift.ideal θ = onPatch (ancPatch none)
+        (vecMulVec ((surfaceLogicalBlock (d - 1)).ket 0)
+          (Pi.single (R.bit θ.2 • surfaceXLog (d - 1)) 1)) := by
+    rw [onPatch_left (ancPatch_ne_sparePlus none)]
+    rfl
+  have hB (y : F2) : vecMulVec ((surfaceLogicalBlock (d - 1)).ket 0)
+      (Pi.single (R.bit θ.2 • surfaceXLog (d - 1)) 1) *ᵥ (surfaceLogicalBlock (d - 1)).ket y =
+      (SurfaceUniversal.nX (d - 1))⁻¹ • ∑ b,
+        vecMulVec GateTeleportation.ketZero (Pi.single (R.bit θ.2) 1) b y •
+          (surfaceLogicalBlock (d - 1)).ket b := by
+    rw [SurfaceUniversal.vecMulVec_single_mulVec, SurfaceUniversal.ket_apply_smul]
+    by_cases hy : y = R.bit θ.2 <;>
+      simp [hy, vecMulVec_apply, GateTeleportation.ketZero, Pi.single_apply]
+  simp only [hI, ancEnc, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec,
+    onPatch_mul_ancMat_of_ket _ _ _ _ _ hB, Matrix.smul_mulVec, LInstr.kraus, PrepState.vec,
+    resetOp_eq_onSite]
 
 end PrepRecords
 
