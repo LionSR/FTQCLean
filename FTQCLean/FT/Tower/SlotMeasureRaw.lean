@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.SlotMeasurePhysical
--- TMPimport FTQCLean.FT.HGPSingleShotTowerLawRefine
+import FTQCLean.FT.HGPSingleShotTowerLawRefine
 
 /-!
 # The raw slot outcomes in the record of the slot tower
@@ -348,11 +348,9 @@ theorem slotWeight_nonneg {fr : (X'.circ.Loc → F2) → Symp (O ⊕ S) F2}
   · exact div_nonneg (PosSemidef.trace_re_nonneg (posSemidef_slotMeasuredRaw h hρ A F s'))
       (PosSemidef.trace_re_nonneg (posSemidef_slotMeasured h hρ A F _))
 
-/-- **The weights of a class sum to `1`** when `X'` prepares a density matrix, for all faults:
-over the records whose coarse record is a coarse record `s`. -/
-theorem sum_slotWeight {fr : (X'.circ.Loc → F2) → Symp (O ⊕ S) F2}
-    {ρ : Matrix (O ⊕ S → F2) (O ⊕ S → F2) ℂ} (h : X'.Prepares fr ρ) (hρ : MTower.IsDensity ρ)
-    (A : SlotCode S) (F : (slotTail X').circ.Loc → Symp (slotTail X').circ.Q F2)
+/-- **The weights of a class sum to `1`**, for all faults: over the records whose coarse record is
+a coarse record `s`. -/
+theorem sum_slotWeight (fr : (X'.circ.Loc → F2) → Symp (O ⊕ S) F2) (A : SlotCode S) (F : (slotTail X').circ.Loc → Symp (slotTail X').circ.Q F2)
     {s : (slotTail X').circ.Loc → F2} (hs : slotCoarse X' s = s) :
     ∑ s' with slotCoarse X' s' = s, slotWeight X' fr A F s' = 1 := by
   have e : ∀ s' ∈ univ.filter fun s' => slotCoarse X' s' = s, slotWeight X' fr A F s' =
@@ -365,8 +363,9 @@ theorem sum_slotWeight {fr : (X'.circ.Loc → F2) → Symp (O ⊕ S) F2}
       exact if_congr Iff.rfl (if_congr eq_comm rfl rfl) rfl
   rw [sum_congr rfl e]
   split_ifs with hD
-  · rw [sum_ite_eq' _ s]
-    exact ite_eq_left (mem_filter.2 ⟨mem_univ _, hs⟩)
+  · have hmem : s ∈ univ.filter fun s' => slotCoarse X' s' = s := mem_filter.2 ⟨mem_univ _, hs⟩
+    rw [sum_eq_single_of_mem s hmem fun b _ hb => ite_eq_right hb]
+    exact ite_eq_left rfl
   · rw [← sum_div, ← Complex.re_sum, ← trace_sum, sum_slotMeasuredRaw_fibre, div_self hD]
 
 end Physical
@@ -443,22 +442,22 @@ theorem slotMeasuredRaw_eq_smul {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
         (c : ℂ) • (Pauli.toMatrix (GenPauli.ofSymp
             ((slotMagicPT C q A n).fr (slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s') +
               (slotMagicPT C q A n).res F
-                ((slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s' :
-                  (slotMagicPT C q A n).out.circ.Loc → F2) +
-                (slotMagicPT C q A n).out.circ.frag.flip F)) : Pauli (Q ⊕ Q)) *
+                (slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s' +
+                  (slotTail (steaneUnenc.lev (slotPrep C q A) n)).circ.frag.flip F)) :
+              Pauli (Q ⊕ Q)) *
           cssPairInRho C (teleState (Clifford.tGate q)) *
           (Pauli.toMatrix (GenPauli.ofSymp
             ((slotMagicPT C q A n).fr (slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s') +
               (slotMagicPT C q A n).res F
-                ((slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s' :
-                  (slotMagicPT C q A n).out.circ.Loc → F2) +
-                (slotMagicPT C q A n).out.circ.frag.flip F)) : Pauli (Q ⊕ Q)))ᴴ) := by
+                (slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s' +
+                  (slotTail (steaneUnenc.lev (slotPrep C q A) n)).circ.frag.flip F)) :
+              Pauli (Q ⊕ Q)))ᴴ) := by
   unfold slotMeasuredRaw
   set X' := steaneUnenc.lev (slotPrep C q A) n with hX'
   set fr₁ := steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n with hfr₁
   set V := slotChoiCode (bellXCode C) (pairLogZ C q) A with hV
   set G := headFaults X' F with hG
-  set s := slotCoarse X' s' + (slotMagicPT C q A n).out.circ.frag.flip F with hsdef
+  set s := slotCoarse X' s' + (slotTail X').circ.frag.flip F with hsdef
   split_ifs with hc
   swap
   · exact ⟨0, le_rfl, by rw [Complex.ofReal_zero, zero_smul]⟩
@@ -468,8 +467,8 @@ theorem slotMeasuredRaw_eq_smul {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
   set σ : S → F2 := fun j => s' (Sum.inr (Sum.inl j)) with hσ
   by_cases hs : X'.circ.frag.recLaw ((fun l => s' (Sum.inl l)) + X'.circ.frag.flip G) = 0
   · refine ⟨0, le_rfl, ?_⟩
-    rw [conj_slotErr_towerOut hP F, hs, Complex.ofReal_zero, zero_smul,
-      SlotCode.slotProjFr_smul', zero_smul, zero_smul]
+    rw [conj_slotErr_towerOut hP F, hs, Complex.ofReal_zero, SlotCode.slotProjFr_smul',
+      zero_smul, zero_smul]
   obtain ⟨y, hy, hres, -, hav⟩ := slotRes_spec C q A n hF hf (s := s) (by rwa [hs₁])
   set r := slotBaseRes C q A n F s with hrdef
   set e := r + y + slotErr X' F with he
@@ -503,7 +502,57 @@ theorem slotMeasuredRaw_eq_smul {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
       rw [he]
       abel_nf
     rw [← hr, pauli_conj_add_stab' _ (mem_stateStab_cssRho hy), hv, SlotCode.slotProjFr_smul']
-  sorry
+  rw [hterm]
+  set eR : Q ⊕ Q → F2 := fun r => (f + e) (.inl (.inl r)) with heR
+  set fR : Q ⊕ Q → F2 := fun r => (f + e) (.inr (.inl r)) with hfR
+  set eS : S → F2 := fun i => e (.inl (.inr i)) with heS
+  set fS : S → F2 := fun i => e (.inr (.inr i)) with hfS
+  set zS : S → F2 := fun i => Symp.z f (.inr i) with hzS
+  have hsplit : A.slotProjFr (fun j => Symp.x f (Sum.inr j)) σ
+      (Pauli.toMatrix (GenPauli.ofSymp (f + e) : Pauli ((Q ⊕ Q) ⊕ S)) * cssRho V *
+        (Pauli.toMatrix (GenPauli.ofSymp (f + e) : Pauli ((Q ⊕ Q) ⊕ S)))ᴴ) =
+      A.slotProj (σ + zS) (pmat (Sum.elim eR eS) (Sum.elim fR fS) * cssRho V *
+        (pmat (Sum.elim eR eS) (Sum.elim fR fS))ᴴ) := by
+    have hg : pmat (Sum.elim 0 fun j => Symp.x f (Sum.inr j)) 0 = Pauli.toMatrix
+        (GenPauli.ofSymp (Symp.mk (Sum.elim 0 fun j => Symp.x f (Sum.inr j)) 0) :
+          Pauli ((Q ⊕ Q) ⊕ S)) := by
+      rw [toMatrix_ofSymp, Symp.x_mk, Symp.z_mk]
+    have hz : pmat 0 (Sum.elim 0 zS) = Pauli.toMatrix
+        (GenPauli.ofSymp (Symp.mk 0 (Sum.elim 0 zS)) : Pauli ((Q ⊕ Q) ⊕ S)) := by
+      rw [toMatrix_ofSymp, Symp.x_mk, Symp.z_mk]
+    have he' : pmat (Sum.elim eR eS) (Sum.elim fR fS) = Pauli.toMatrix
+        (GenPauli.ofSymp (Symp.mk (Sum.elim eR eS) (Sum.elim fR fS)) : Pauli ((Q ⊕ Q) ⊕ S)) := by
+      rw [toMatrix_ofSymp, Symp.x_mk, Symp.z_mk]
+    rw [SlotCode.slotProjFr_eq_slotProj_pmat_conj, ← SlotCode.slotProj_pmat_conj_zero, hg, hz,
+      he', pauli_conj_conj, pauli_conj_conj]
+    refine congrArg (A.slotProj σ) (pauli_conj_eq_of_toSymp_eq ?_ _)
+    rw [GenPauli.toSymp_mul, GenPauli.toSymp_mul, GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp,
+      GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp]
+    funext t
+    rcases t with (r | i) | (r | i)
+    · simp [heR]
+    · simp only [Pi.add_apply, Symp.mk_inl, Sum.elim_inr, Symp.x_apply, Pi.zero_apply, zero_add,
+        heS]
+      rw [← add_assoc, F2.add_self, zero_add]
+    · simp [hfR]
+    · simp [hzS, hfS]
+  obtain ⟨c, hc0, hcσ⟩ :=
+    slotProj_pauli_conj_cssRho_magicPair C q A eR fR eS fS (σ + zS) hav'
+  have hrec0 : 0 ≤ X'.circ.frag.recLaw ((fun l => s' (Sum.inl l)) + X'.circ.frag.flip G) := by
+    rw [X'.circ.frag.recLaw_eq_nsq]
+    exact Noiseless.nsq_nonneg _
+  refine ⟨_ * c, mul_nonneg hrec0 hc0, ?_⟩
+  rw [hsplit, hcσ, hc.2, smul_smul, ← Complex.ofReal_mul]
+  have hres' : (slotMagicPT C q A n).res F s = Symp.comap Sum.inl (r + y) := hres
+  have hfr : (slotMagicPT C q A n).fr (slotCoarse X' s') = Symp.comap Sum.inl f +
+      Symp.mk 0 (decBit X' s' • pairLogZ C q) := rfl
+  have hP' : pmat eR (fR + decBit X' s' • pairLogZ C q) = Pauli.toMatrix (GenPauli.ofSymp
+      ((slotMagicPT C q A n).fr (slotCoarse X' s') + (slotMagicPT C q A n).res F s) :
+        Pauli (Q ⊕ Q)) := by
+    rw [hres', hfr, toMatrix_ofSymp]
+    congr 1 <;> funext t <;> simp [heR, hfR, he, slotErr]
+    abel
+  rw [hP']
 
 end Tower
 

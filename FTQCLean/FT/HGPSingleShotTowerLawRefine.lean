@@ -24,7 +24,8 @@ is the law with the coarse families and the pushed kernel
 over the fine records of its fibre, each with its weight, given the faults of the towers
 (`SingleShotBlocks.Phys.Spec.towerLawM_refine`). When `κN` is nonnegative, a probability law for
 every record, and its law of the tower faults does not read the records, the pushed kernel has
-the same three properties, so every bound on the law of the composite proved for kernels with these properties applies to the finer families.
+the same three properties, so every bound on the law of the composite proved for kernels with
+these properties applies to the finer families.
 
 ## Main definitions
 
