@@ -216,17 +216,6 @@ theorem brRun_loads_smul (k : K) (e : κ k ↪ ι) (f : (R → F2) → A k)
   rw [hprod ρ _ (Finset.nodup_toList _), ite_eq_left (Finset.mem_toList.mpr (Finset.mem_univ _)),
     embMat_loadMat]
 
--- SKEL unit=g10.cr_claw size=M route=every letter of loads is a unit (ALetter.toB of a gate or
---   of sc); brRun_append_units; the four letters of loadL q b multiply to H S^b S^b H = X^b on
---   q (STower.sgate false squared is Z, H Z H = X, as single-qubit matrices through
---   CompilingEmbedded.embMat_onSite); q = ce k e (.inr a); the X on distinct control qubits
---   commute and b is true for a = f ρ only, so the product is embMat (ce k e) (loadMat k (f ρ))
-/-- **The loads of an instruction are one step**: `X` on the control qubit of `f ρ`. -/
-theorem brRun_loads (k : K) (e : κ k ↪ ι) (f : (R → F2) → A k) (c c' : List (BStep (CQ A ι) R)) :
-    brRun (c ++ (loads k e f).map ALetter.toB ++ c') =
-      brRun (c ++ [.unit fun ρ => CompilingEmbedded.embMat (ce k e) (loadMat k (f ρ))] ++ c') := by
-  sorry
-
 /-- **The word of a controlled unitary is one step.** -/
 theorem brRun_wordGates (k : K) (e : κ k ↪ ι) (w : ∀ k, List (RGate (κ k ⊕ A k)))
     (c c' : List (BStep (CQ A ι) R)) :
@@ -301,15 +290,6 @@ theorem brLaw_cword {Out : Type} [DecidableEq Out] (rd : (CQ A ι → F2) → (R
     brLaw rd (wordB (cword c w).get) = brLaw rd (c.layers.flatten.map (cWordB w)) := by
   obtain ⟨z, hz, h⟩ := exists_brRun_cword c w
   exact brLaw_eq_of_brRun_eq_smul rd hz h
-
--- SKEL unit=g10.cr_claw size=M route=wordB l.get = l.map ALetter.toB (List.finRange_map_get);
---   cword is a flatMap, so induct on the instructions with brRun_append; for a gate,
---   brRun_loads twice and brRun_wordGates, then brRun_append_units on the three units and
---   CompilingEmbedded.embMat_mul (ce k e).injective
-/-- **The compiled word runs as its instructions, one step each.** -/
-theorem brRun_cword (c : ACircuit κ A ι R) (w : ∀ k, List (RGate (κ k ⊕ A k))) :
-    brRun (wordB (cword c w).get) = brRun (c.layers.flatten.map (cWordB w)) := by
-  sorry
 
 omit [Fintype K] [DecidableEq K] [∀ k, Fintype (A k)] [∀ k, Nonempty (κ k)] in
 /-- **The controlled unitary of a kind on the basis vector of `a`** is `V k a`. -/
