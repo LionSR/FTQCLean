@@ -34,9 +34,13 @@ inject the initial pairs, with `2 Np + 2 ≤ B`.
   exactly `k` qubits implies another one at the same parameters.
 * `SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_exactCard_overhead`: Clifford
   circuits on `k` qubits.
-* `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard_overhead`:
-  Clifford+T circuits on `k` qubits, by gate teleportation with supplied magic pairs and
-  correction pairs prepared by towers, for the protocol and for the protocol of every branch.
+* `SingleShotCSS.CSSProtocol.MenuGuarantee.card_loc_le_of_le`: the location bound of the menu
+  at a bound `n ≥ Ni + Nt + 1`.
+* `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard_overhead`:
+  Clifford+T circuits on `k` qubits, by gate teleportation with magic pairs and correction pairs
+  prepared by towers, for the protocol and for the protocol of every branch, with the locations
+  of the menu of towers, both candidate towers of every gate slot and the towers `magicPT`
+  included, at most `C' k (16 n + Np + 3) (⌊log₂ k⌋ + 1) ^ 13`.
 
 The source charges every logical location, waits included (line 95), with
 `O(s T(n_i) n_i + n_i polylog(n_i f(k) / ε))` locations for blocks of `n_i < 2 k ^ α'` qubits
@@ -69,6 +73,17 @@ theorem Guarantee.overhead_le {space : ℝ} {C : ℕ} {C' : ℝ} {sc K' : ℕ} {
     exact nonneg_of_mul_nonneg_right h0 hpos
   refine ⟨h.horizon_le.trans (Nat.mul_le_mul_right C hn), h.card_loc_le.trans ?_⟩
   exact mul_le_mul_of_nonneg_right (by exact_mod_cast hn) hC'
+
+/-- **The menu locations at a bound on the steps**: if `Ni + Nt + 1 ≤ n`, the locations of the
+menu noise number at most `n C'`. -/
+theorem MenuGuarantee.card_loc_le_of_le {alt : Fin Nt → PairPrep H}
+    {Zs : Fin (Nt + Ni) → FTQCLean.Tower.PairTower Unit (HGPSSF.Qb κ ι)} {C : ℕ} {C' : ℝ}
+    (h : Pr.MenuGuarantee alt Zs C C') {n : ℕ} (hn : Ni + Nt + 1 ≤ n) :
+    (Fintype.card (Pr.MenuLoc alt Zs) : ℝ) ≤ n * C' := by
+  have hC' : 0 ≤ C' := by
+    have hpos : (0 : ℝ) < Ni + Nt + 1 := by positivity
+    exact nonneg_of_mul_nonneg_right ((Nat.cast_nonneg _).trans h.card_loc_le) hpos
+  exact h.card_loc_le.trans (mul_le_mul_of_nonneg_right (by exact_mod_cast hn) hC')
 
 end SingleShotCSS.CSSProtocol
 
@@ -148,19 +163,24 @@ theorem exists_protocol_of_cliffordCircuit_of_exactCard_overhead
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
 /-- **Time and location overhead of the simulation of Clifford+T circuits on exactly `k` qubits,
-with correction pairs prepared by towers** (Gottesman `arXiv:1310.2984v3`, Theorem 1,
-lines 150–152, for Clifford+T circuits).
+with the magic pairs produced by towers of encoded `T` pairs** (Gottesman `arXiv:1310.2984v3`,
+Theorem 1, lines 150–152, for Clifford+T circuits).
 
-In words: with the parameters of `exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard`,
+In words: with the parameters of `exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard`,
 for every injection `e`, all preparations `inp` and read-out bases `bas` of the `k` qubits, and
 every Clifford+T circuit `Ct` on `k` qubits with `16 (|Ct| + 2 k) + 2 + Np ≤ k ^ βt`, the protocol
 `Pr` of the compiled circuit `Cc`, `ctBases inp bas Ct` moved along `e`, of `|Cc| ≤ |Ct| + 2 k`
 steps, and the protocol of every branch `c` of the correction bits each satisfy the guarantees
 `CSSProtocol.Guarantee` of that theorem, have horizon at most
 `(16 |Cc| + Np + 3) C (⌊log₂ k⌋ + 1) ^ 13` and have at most
-`(16 |Cc| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ 13` counted locations. The scope restrictions of the
-module docstring apply. -/
-theorem exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard_overhead
+`(16 |Cc| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ 13` counted locations, each with a Steane tower at every
+slot; the menu actually run, with both candidate towers at every gate slot and the tower `magicPT`
+of an encoded `T` pair at the gate slot of every `T` pair, has the resource bounds
+`CSSProtocol.MenuGuarantee` of that theorem (every tower at most `C (⌊log₂ k⌋ + 1) ^ 13` qubits
+plus locations), and its noise lives on at most `(16 |Cc| + Np + 3) C' k (⌊log₂ k⌋ + 1) ^ 13`
+locations. No clock for the menu is given: the time and width bounds are those of `Pr`. The scope
+restrictions of the module docstring apply. -/
+theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard_overhead
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
@@ -171,24 +191,33 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard_overhead
           (inp bas : Fin 1 × Fin k → Bool) (Ct : List (CTStep 1 (Fin k))),
           16 * (Ct.length + 2 * k) + 2 + Np ≤ k ^ βt →
           let Cc := (ctBases inp bas Ct).map (CTStep.emb e)
-          ∀ Pr ∈ insert (F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
-              (fun _ _ => false) Cc)
+          let Pr := F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
+            (fun _ _ => false) Cc
+          let alt := F.ttAlt m (by omega) Cc
+          let Zt := Pr.tSlotPT (ttTQubit (by omega) Cc Np)
+          (∀ P ∈ insert Pr
             (Set.range (F.ctBranchProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
               (fun _ _ => false) Cc)),
-          Pr.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ 13)
-            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT ε ∧
-          Pr.horizon ≤ (16 * Cc.length + Np + 3) * (C * (Nat.log 2 k + 1) ^ 13) ∧
-          (Fintype.card Pr.Loc : ℝ) ≤
+            P.Guarantee (η / R * k) (C * (Nat.log 2 k + 1) ^ 13)
+              (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT
+              ε ∧
+            P.horizon ≤ (16 * Cc.length + Np + 3) * (C * (Nat.log 2 k + 1) ^ 13) ∧
+            (Fintype.card P.Loc : ℝ) ≤
+              ((16 * Cc.length + Np + 3 : ℕ) : ℝ) *
+                (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13)) ∧
+          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ 13)
+            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) ∧
+          (Fintype.card (Pr.MenuLoc alt Zt) : ℝ) ≤
             ((16 * Cc.length + Np + 3 : ℕ) : ℝ) * (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) := by
   refine exists_exactCard_mono
-    (F.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard hη) ?_
+    (F.exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard hη) ?_
   intro s hs pT βt ε C C' k W m B Np hNp hB h3 e inp bas Ct hbud
   dsimp only
-  intro Pr hPr
-  obtain ⟨-, -, -, -, -, g, gc, -⟩ := h3 e inp bas Ct hbud
+  obtain ⟨-, -, -, -, -, g, gc, hM, -⟩ := h3 e inp bas Ct hbud
   have hn :=
     (budget_ttPairs (by omega) ((ctBases inp bas Ct).map (CTStep.emb e)) Np).1
-  obtain rfl | ⟨c, rfl⟩ := hPr
+  refine ⟨fun P hP => ?_, hM, hM.card_loc_le_of_le (by omega)⟩
+  obtain rfl | ⟨c, rfl⟩ := hP
   · exact ⟨g, g.overhead_le (by omega)⟩
   · exact ⟨gc c, (gc c).overhead_le (by omega)⟩
 

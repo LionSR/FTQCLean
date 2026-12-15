@@ -590,19 +590,8 @@ location bounds are stated for the protocol of every branch
 (\leanid{SingleShotCSSFamily.ctBranchProtocol}); the menu has at most twice as many towers as a
 branch, within the tower bound. The statement with both kinds of pairs supplied is not a
 corollary, since its noise lives on the towers of one protocol only; the two share their proof
-outside the supply. Its form indexed by $k$, on a register of at least $k$ logical qubits
-(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card}), and its
-form on exactly $k$ qubits, every qubit prepared in $|0\rangle$ or $|+\rangle$ and read in the
-$Z$ or the $X$ basis
-(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard}),
-follow as for the statement with both kinds of pairs supplied, through the same choice of the
-register (\leanid{SingleShotCSS.exists_card_of_blocks},
-\leanid{SingleShotCSSFamily.exists_exactCard_of_card}); so do their instances at the two
-constructed code families
-(\leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card},
-\leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card},
-\leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard},
-\leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard}).
+outside the supply. The forms indexed by $k$ and the instances at the two constructed code
+families are stated with the supply proved, in the next paragraph.
 
 \paragraph{Magic pairs from a junction.} The tower of an encoded $T$ pair
 (\leanid{FTQCLean.Tower.magicPT}) is a Steane tower of the level of the protocol that prepares a
@@ -616,14 +605,35 @@ $|X|$ the number of locations of the preparation of the Choi state, at most $m+m
 $m = 2N+1$ and $N$ qubits per block (\leanid{FTQCLean.Tower.card_choiPrep_loc_le}): the first
 term is the failure of the Steane tower, $4p$ bounds a fault at a junction location and $40p$ a
 bad unencoding of the extra qubit. From this quality the supply hypothesis of the menu is proved
-(\leanid{SingleShotCSS.TowerSupply.of_quality}, \leanid{SingleShotCSS.CSSProtocol.menuSupply_tSlotPT}),
-and the end theorem for Clifford+T circuits holds without it, with the bound $\varepsilon$ plus
-the sum of these failure bounds over the $T$ gates, at every rate $0\le p\le p_T$ below the
-threshold of the Steane towers
+(\leanid{SingleShotCSS.TowerSupply.of_quality}, \leanid{SingleShotCSS.CSSProtocol.menuSupply_tSlotPT}).
+The slots of the $T$ pairs are as many as the $T$ gates (\leanid{CliffordWord.card_ttMagic}), so
+the failure bounds sum to at most $n_T\big((m+m^2)\,p\,r(p)^{2^\ell-1}+44p\big)$ for $n_T$ gates
+$T$ (\leanid{SingleShotCSS.CSSProtocol.sum_tPairFail_le}). The end theorem for Clifford+T
+circuits then holds without the supply hypothesis, with the bound
+$\varepsilon + n_T\big((m+m^2)\,p\,r(p)^{2^\ell-1}+44p\big)$ at every rate $p\le p_T$, the
+threshold $p_T$ of the theorem being at most the threshold of the Steane towers
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicTower}). The junction
 adds $2$ qubits and $4$ locations to the Steane tower of the Choi state
 (\leanid{FTQCLean.Tower.card_magicPT_q}, \leanid{FTQCLean.Tower.card_magicPT_loc},
-\leanid{FTQCLean.Tower.card_magicPT_le}).
+\leanid{FTQCLean.Tower.card_magicPT_le}), so that at the level of the protocol the tower has at
+most $C(\lfloor\log_2 W\rfloor+1)^{13}$ qubits plus locations
+(\leanid{FTQCLean.Tower.card_magicPT_le_towerConst}). The theorem states these counts for every
+tower of the menu, and bounds the locations of the menu, both candidate towers of every gate
+slot included, by $(N_p+N_t+1)\,C'W(\lfloor\log_2 W\rfloor+1)^{13}$
+(\leanid{SingleShotCSS.CSSProtocol.MenuGuarantee},
+\leanid{SingleShotCSS.CSSProtocol.menuGuarantee_tSlotPT}). Its form indexed by $k$, on a register
+of at least $k$ logical qubits
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicTower_of_card}), and its
+form on exactly $k$ qubits, every qubit prepared in $|0\rangle$ or $|+\rangle$ and read in the
+$Z$ or the $X$ basis
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard}),
+follow through the same choice of the register (\leanid{SingleShotCSS.exists_card_of_blocks},
+\leanid{SingleShotCSSFamily.exists_exactCard_of_card}); so do their instances at the two
+constructed code families
+(\leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card},
+\leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_card},
+\leanid{SingleShotCSS.gallager_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard},
+\leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard}).
 
 \textbf{Scope restriction (magic pairs from a junction).} This construction differs from the
 source in two load-bearing ways. First, the raw one-qubit magic state $T|{+}\rangle$ consumed by
@@ -637,9 +647,21 @@ of every ancilla is made to fail with probability below a target $\varepsilon_0$
 with the size of the circuit (line 597), so that the total error stays below $\varepsilon$ for
 circuits of every size. The pair qubits have no wait locations during the two junction steps.
 The space, time and location bounds of the end theorem are those of the protocol whose tower at
-a $T$ pair is the Steane tower of the identity ancilla; the size of the tower of an encoded $T$
-pair is bounded separately and not combined into them. The other restrictions of the statement
-with a menu of towers apply.
+a $T$ pair is the Steane tower of the identity ancilla; the towers of the menu are counted only
+in qubits and locations, not placed in the clock of the protocol, so neither the number of qubits
+alive at a time step while they run nor their fit in the time window of a protocol step is
+stated. The other restrictions of the statement with a menu of towers apply.
+
+Against Theorem~1 of~\cite{G14} (lines 139--154), these statements give the order of its
+quantifiers (a threshold depending on $\eta$ and the code family only, the constants and the size
+$k_0$ chosen after $\varepsilon$ and the polynomial budget of the circuit), at most $\eta k/R$
+physical qubits in the blocks, every Clifford+$T$ circuit on a register of at least $k$ logical
+qubits or on exactly $k$ qubits with $|0\rangle$ or $|+\rangle$ inputs and $Z$ or $X$ read-outs,
+and a location count of $k$ times a polylogarithm per gate. They do not give the distance
+$\varepsilon$: the failure of the magic pairs, of order $p$ per $T$ gate, is added to
+$\varepsilon$ and not made smaller than it. The raw magic state is supplied, the compared law is
+the intermediate law of the engine, the faults are Pauli faults, the codes are hypergraph
+products with the single-shot small-set-flip decoder, and the classical depth is not formalised.
 
 The same bound holds for the law of the composite circuit
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_compositeLaw}): the engine
@@ -745,10 +767,11 @@ $16(n_0+2k)+2+N_p\le k^{\beta_t}$, compiled with the Hadamard gates of its prepa
 read-outs into $n\le n_0+2k$ gates, the protocol has at most
 $(16n+N_p+3)\,C\,(\lfloor\log_2 k\rfloor+1)^{13}$ time steps and at most
 $(16n+N_p+3)\,C'k\,(\lfloor\log_2 k\rfloor+1)^{13}$ counted locations, for Clifford circuits and,
-under the supply hypothesis, for Clifford+$T$ circuits with correction pairs prepared by towers
-(for the protocol of every branch)
+for Clifford+$T$ circuits with magic pairs and correction pairs prepared by towers (for the
+protocol of every branch, and at most $(16n+N_p+3)\,C'k\,(\lfloor\log_2 k\rfloor+1)^{13}$
+locations for the menu of towers)
 (\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordCircuit_of_exactCard_overhead},
-\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_exactCard_overhead},
+\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicTower_of_exactCard_overhead},
 from \leanid{SingleShotCSS.CSSProtocol.Guarantee.overhead_le} with $N_t\le 16n+2$ and
 $N_i=N_p$). Per gate the time is polylogarithmic in $k$ and the number of locations is $k$ times a
 polylogarithm, since every block has its syndrome extracted in every round and every data qubit

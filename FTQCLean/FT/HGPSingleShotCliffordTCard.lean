@@ -18,13 +18,14 @@ theorems for logical Clifford+T circuits,
 `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicSupply` (supplied magic initial
 pairs, one per `T` gate), `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply`
 (gate teleportation through supplied pairs, with no bound on the number of `T` gates) and
-`SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu` (gate teleportation with
-supplied magic pairs and correction pairs prepared by towers), are indexed by a parameter `W`
+`SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicTower` (gate teleportation with
+magic pairs and correction pairs prepared by towers), are indexed by a parameter `W`
 with `W ≤ B k_m` logical qubits in the `B` blocks. This file restates them in terms of the number
 `k` of logical qubits of the register, as `FTQCLean/FT/HGPSingleShotAdaptiveCard.lean` does for
 logical Clifford circuits: the theorem at `(1 + η) / 2` and at `W = ⌊2 η / (1 + η) · k⌋`
 (`SingleShotCSS.exists_register_of_blocks`), with the guarantees moved from `W` to `k`
-(`SingleShotCSS.CSSProtocol.Guarantee.mono_log`). For the last two theorems the choice of `W`,
+(`SingleShotCSS.CSSProtocol.Guarantee.mono_log`, and `MenuGuarantee.mono_log` for the counts of
+the towers of the menu). For the last two theorems the choice of `W`,
 `m`, `B` and of `⌊(B - 2) / 2⌋` pairs is made once, in `SingleShotCSS.exists_card_of_blocks`.
 
 ## Main statements
@@ -33,8 +34,10 @@ logical Clifford circuits: the theorem at `(1 + η) / 2` and at `W = ⌊2 η / (
   theorem with supplied magic initial pairs, quantified over the number `k` of logical qubits.
 * `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card`: the end
   theorem by gate teleportation through supplied pairs, quantified over `k`.
-* `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card`: the end
-  theorem with supplied magic pairs and correction pairs prepared by towers, quantified over `k`.
+* `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_magicTower_of_card`: the end
+  theorem with magic pairs and correction pairs prepared by towers, quantified over `k`.
+* `SingleShotCSS.CSSProtocol.MenuGuarantee.mono_log`: the counts of the menu moved from `W` to
+  `k`.
 * `SingleShotCSS.exists_card_of_blocks`: the passage from `W` to `k` for statements over a
   register of pairs, shared by the last two.
 
@@ -96,6 +99,50 @@ theorem exists_card_of_blocks {η R : ℝ} (hη : 1 < η) (hR : 0 < R) {n n' N :
   exact ⟨W, m, B, (B - 2) / 2, by omega, by omega, hkW,
     hreg.trans (Nat.mul_le_mul_left _ (hn m)), hBN,
     htr s hs pT βt ε C C' k W m B (by omega) hkW hW2 hlog hsp h3 _ _ _⟩
+
+namespace CSSProtocol
+
+open HGPSSF FTQCLean.Tower
+
+variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
+  {H : Matrix κ ι F2} {B Nt Ni : ℕ} {Pr : CSSProtocol H B Nt Ni}
+
+/-- Resource bounds of a menu with the constants `C (⌊log₂ W⌋ + 1) ^ 13` and
+`C' W (⌊log₂ W⌋ + 1) ^ 13` give the same bounds in `k` with the constants `2 ^ 13 C` and
+`2 ^ 14 C'`, when `0 < W ≤ 2 k` and `⌊log₂ W⌋ ≤ ⌊log₂ k⌋ + 1` (as `Guarantee.mono_log`). -/
+theorem MenuGuarantee.mono_log {alt : Fin Nt → PairPrep H}
+    {Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι)} {C W k : ℕ} {C' : ℝ}
+    (h : Pr.MenuGuarantee alt Zs (C * (Nat.log 2 W + 1) ^ 13)
+      (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13))
+    (hW0 : 0 < W) (hW : W ≤ 2 * k) (hlog : Nat.log 2 W ≤ Nat.log 2 k + 1) :
+    Pr.MenuGuarantee alt Zs (C * 2 ^ 13 * (Nat.log 2 k + 1) ^ 13)
+      (C' * 2 ^ 14 * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) := by
+  have hL : Nat.log 2 W + 1 ≤ 2 * (Nat.log 2 k + 1) := by omega
+  refine ⟨fun t => (h.card_tower_le t).trans ?_, h.card_loc_le.trans ?_⟩
+  · calc C * (Nat.log 2 W + 1) ^ 13 ≤ C * (2 * (Nat.log 2 k + 1)) ^ 13 :=
+          Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hL 13)
+      _ = C * 2 ^ 13 * (Nat.log 2 k + 1) ^ 13 := by ring
+  · have hpos : (0 : ℝ) < W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13 := by
+      have : (0 : ℝ) < W := by exact_mod_cast hW0
+      positivity
+    have h0 : (0 : ℝ) ≤ (Ni + Nt + 1) * (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) :=
+      (Nat.cast_nonneg _).trans h.card_loc_le
+    have hC' : 0 ≤ C' := by
+      refine nonneg_of_mul_nonneg_left ?_ hpos
+      rw [← mul_assoc]
+      exact nonneg_of_mul_nonneg_right h0 (by positivity)
+    have hW' : (W : ℝ) ≤ 2 * k := by exact_mod_cast hW
+    have hL' : ((Nat.log 2 W + 1 : ℕ) : ℝ) ≤ 2 * ((Nat.log 2 k + 1 : ℕ) : ℝ) := by
+      exact_mod_cast hL
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    calc C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13
+        ≤ C' * (2 * k) * (2 * ((Nat.log 2 k + 1 : ℕ) : ℝ)) ^ 13 :=
+          mul_le_mul (mul_le_mul_of_nonneg_left hW' hC')
+            (pow_le_pow_left₀ (by positivity) hL' 13) (by positivity)
+            (mul_nonneg hC' (by positivity))
+      _ = C' * 2 ^ 14 * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13 := by ring
+
+end CSSProtocol
 
 end SingleShotCSS
 
@@ -268,14 +315,14 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
 
 -- The location spaces are nested sums of products.
 set_option synthInstance.maxSize 4096 in
-/-- **Simulation of logical Clifford+T circuits by gate teleportation with supplied magic pairs
-and correction pairs prepared by towers, on `k` logical qubits with at most `η k / R` physical
+/-- **Simulation of logical Clifford+T circuits by gate teleportation with the magic pairs
+produced by towers of encoded `T` pairs, on `k` logical qubits with at most `η k / R` physical
 qubits** (Gottesman `arXiv:1310.2984v3`, Theorem 1, lines 139–154, for logical Clifford+T
 circuits; the `π/8` gate teleported through `(I ⊗ T)|Φ⟩` and its Clifford correction `S^b`
-teleported through `(I ⊗ S^b)|Φ⟩`, `b` chosen from the earlier outcome, the ancilla prepared by
-a fault-tolerant circuit, lines 573–580).
+teleported through `(I ⊗ S^b)|Φ⟩`, `b` chosen from the earlier outcome, lines 441–449 and
+573–580).
 
-In words: `exists_protocol_of_cliffordTCircuit_of_towerMenu` with the tower parameter chosen from
+In words: `exists_protocol_of_cliffordTCircuit_of_magicTower` with the tower parameter chosen from
 `k`. There are a stagger period `s` and a threshold `pT > 0` such that for every exponent `βt` and
 every `ε > 0` there are constants `C`, `C'` and `k₀` such that for every `k ≥ k₀` there are `W ≥ k`,
 a member `m` of the family, a number `B` of blocks holding at most `η k / R` physical qubits and a
@@ -286,21 +333,16 @@ blocks with `16 |Ct| + 2 + Np ≤ k ^ βt` (no bound on the number of `T` gates)
 the structural properties of the parent theorem, `Pr` and the protocol `ctBranchProtocol c` of every
 branch `c` of the correction bits satisfy the guarantees, tower bound included, with width
 `η k / R`, horizon constant `C (⌊log₂ k⌋ + 1) ^ 13` and location constant
-`C' k (⌊log₂ k⌋ + 1) ^ 13`, and at every rate `p ≤ pT`, for every fault-set law `w` on the locations
-of both candidate towers of every gate slot and the counted cells, local stochastic of rate `p`, and
-every adversary's kernel `κP`, which sees the ideal records of the towers and chooses a causal
-strategy of the cell faults (each cell's fault a function of the engine outcomes of strictly earlier
-rounds only), under which the magic pairs of the gate slots `ttMagic Ct` of the `T` pairs are
-delivered (`MenuSupply`, failure probability at most `δ`), the law `physAdaptLawM` with adaptively
-chosen branches, pushed to the final read-outs of the data blocks, is within `ε + δ` in total
-variation of the output law `ctLaw` of `Ct` in the final bases `d.finalBasis` of the data blocks.
+`C' k (⌊log₂ k⌋ + 1) ^ 13`, the menu with the towers `magicPT` at the `T` pairs has the resource
+bounds `MenuGuarantee` with the same constants, and at every rate `p ≤ pT`, for every fault-set law
+`w` on the locations of the menu noise, local stochastic of rate `p`, and every adversary's kernel
+`κP`, the law `physAdaptLawM` with adaptively chosen branches, pushed to the final read-outs of the
+data blocks, is within `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + 44 p)` in total variation of the
+output law `ctLaw` of `Ct`, `n_T` the number of `T` gates of `Ct`, `m = 2 N + 1` for blocks of
+`N` qubits, `r = levelRatio 1` and `ℓ = towerLevel βt W`.
 
-Only the magic pairs `(I ⊗ T)|Φ⟩` are assumed, through `MenuSupply`; their production is not
-formalised. The correction pairs `(I ⊗ S^b)|Φ⟩` are the states of the towers chosen on the
-branch. The compared law `physAdaptLawM` is an intermediate law in which the towers enter
-through their residual errors, not the law of a composite physical circuit. The scope
-restriction of the module docstring applies. -/
-theorem exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
+The scope restriction of the module docstring applies. -/
+theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
     (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
@@ -326,14 +368,14 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
               (η / R * k) (C * (Nat.log 2 k + 1) ^ 13)
               (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT
               ε) ∧
+          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 k + 1) ^ 13)
+            (C' * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) ∧
           ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κP : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
             (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
               TowerChoice (Pr.menuTowers alt Zt) → ℝ),
-            (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) → ∀ δ : ℝ,
-            Pr.MenuSupply alt Zt (CSSProtocol.tSlotSp (ttTQubit (by omega) Ct Np))
-              (ttMagic (by omega) Ct Np) w κP δ →
+            (∀ Ψ r x, 0 ≤ κP Ψ r x) → (∀ Ψ r, ∑ x, κP Ψ r x = 1) →
             tvDist
               (pushforward (fun o => CliffCompile.readFin hB Pr.rounds o.2)
                 ((Pr.physSpec (CnotCompile.injective_init hB) d).physAdaptLawM
@@ -350,16 +392,19 @@ theorem exists_protocol_of_cliffordTCircuit_of_towerMenu_of_card
                     (ttPairState (by omega) (ttRule (by omega) Ct (ttHist f)) Ct Np)
                     fun j => ttUse (ttRule (by omega) Ct (ttHist f)) Ct j)
                   w κP))
-              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ := by
+              (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤
+              ε + tCount Ct * (((2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
+                (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2 : ℕ) : ℝ) *
+                  (p * Steane.steane.levelRatio 1 p ^ (2 ^ towerLevel βt W - 1)) + 44 * p) := by
   refine exists_card_of_blocks hη F.rate_pos
     (n := fun m => (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical)
     (N := fun m => Fintype.card (Qb (κ m) (ι m))) (fun m => Nat.sub_le _ _)
     (fun m => (F.card_cssLogPiv_eq m).ge)
-    (F.exists_protocol_of_cliffordTCircuit_of_towerMenu (η := (1 + η) / 2) (by linarith)) ?_
+    (F.exists_protocol_of_cliffordTCircuit_of_magicTower (η := (1 + η) / 2) (by linarith)) ?_
   intro s hs pT βt ε C C' k W m B hW0 hkW hW2 hlog hsp h3 Np hNp hB inp Ct hbud
-  obtain ⟨hsch, hsyn, halt, hd, hocc, g, gc, hlaw⟩ :=
+  obtain ⟨hsch, hsyn, halt, hd, hocc, g, gc, hM, hlaw⟩ :=
     h3 Np hNp hB inp Ct (hbud.trans (Nat.pow_le_pow_left hkW _))
   exact ⟨hsch, hsyn, halt, hd, hocc, g.mono_log hsp hW0 hW2 hlog,
-    fun c => (gc c).mono_log hsp hW0 hW2 hlog, hlaw⟩
+    fun c => (gc c).mono_log hsp hW0 hW2 hlog, hM.mono_log hW0 hW2 hlog, hlaw⟩
 
 end SingleShotCSSFamily

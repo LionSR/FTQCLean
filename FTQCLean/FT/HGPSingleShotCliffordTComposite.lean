@@ -253,13 +253,14 @@ gate teleported through `(I ⊗ T)|Φ⟩` and its correction through `(I ⊗ S^b
 441–449, line 573 and line 580).
 
 In words: with the parameters, the protocol `Pr`, the alternates `alt` and the slot towers `Zt`
-of `exists_protocol_of_cliffordTCircuit_of_magicTower`, and the same guarantees, at every rate
-`0 ≤ p ≤ pT` with `p ≤ pairThreshold`, for every choice `d` of the data of the physical circuit,
-every local stochastic fault-set law `w` of rate `p` on the locations of all towers of the menu
-and the counted cells, and every adversary's kernel `κN`, the composite law `towerLawM` is a
-probability law, and its law of the logical outcomes `readFin` is within
-`ε + ∑_c tPairFail q_c p` in total variation of the output law `ctLaw` of `Ct`, the sum over the
-gate slots `ttMagic Ct` of the `T` pairs.
+of `exists_protocol_of_cliffordTCircuit_of_magicTower`, and the same guarantees (the resource
+bounds `MenuGuarantee` of the towers of the menu included), at every rate `p ≤ pT`, for every
+choice `d` of the data of the physical circuit, every local stochastic fault-set law `w` of rate
+`p` on the locations of all towers of the menu and the counted cells, and every adversary's kernel
+`κN`, the composite law `towerLawM` is a probability law, and its law of the logical outcomes
+`readFin` is within `ε + n_T ((m + m²) p r(p) ^ (2 ^ ℓ - 1) + 44 p)` in total variation of the
+output law `ctLaw` of `Ct`, where `n_T = tCount Ct` is the number of `T` gates, `m = 2 N + 1` for
+blocks of `N` qubits, `r = levelRatio 1` and `ℓ = towerLevel βt W`.
 
 The composite: every tower of the menu runs with its faults on the fault set and leaves its
 output at its noisy record (`Pr.menuOuts`): a Steane tower the output state of its circuit, the
@@ -309,8 +310,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw (F : SingleShotCSSFa
               (η / R * W) (C * (Nat.log 2 W + 1) ^ 13)
               (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT
               ε) ∧
-          ∀ p, 0 ≤ p → p ≤ pT → p ≤ Steane.pairThreshold →
-          ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
+          Pr.MenuGuarantee alt Zt (C * (Nat.log 2 W + 1) ^ 13)
+            (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) ∧
+          ∀ p, p ≤ pT → ∀ (d : Pr.PhysData) (w : Finset (Pr.MenuLoc alt Zt) → ℝ),
             IsLocalStochastic w (fun _ => p) →
           ∀ (κN : Finset (Pr.MenuLoc alt Zt) → TowerRec (Pr.menuTowers alt Zt) →
             (Pr.physSpec (CnotCompile.injective_init hB) d).Strategy ×
@@ -347,8 +349,9 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw (F : SingleShotCSSFa
                   (fun f => menuPick Np fun k => ttUse (ttRule (by omega) Ct (ttHist f)) Ct k)
                   w κN))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤
-              ε + ∑ c ∈ ttMagic (by omega) Ct Np,
-                (ttTQubit (by omega) Ct Np c).elim 0 fun q => Pr.tPairFail q p := by
+              ε + tCount Ct * (((2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
+                (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2 : ℕ) : ℝ) *
+                  (p * Steane.steane.levelRatio 1 p ^ (2 ^ towerLevel βt W - 1)) + 44 * p) := by
   obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_protocol_of_cliffordTCircuit_of_magicTower hη
   refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
   obtain ⟨C, C', K₀, W₀, h2⟩ := h βt ε hε
@@ -357,8 +360,8 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw (F : SingleShotCSSFa
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩
   intro Pr alt Zt
   have hBd : 0 < 2 * Np := by omega
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := h3 Np hNp hB inp Ct hbud
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, fun p hp0 hp hθ d w hw κN hκ0 hκ1 hκT => ?_⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h9, h8⟩ := h3 Np hNp hB inp Ct hbud
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h9, fun p hp d w hw κN hκ0 hκ1 hκT => ?_⟩
   have hκ1' : ∀ Ψ (s : TowerRec (Pr.menuTowers alt Zt)),
       ∑ x, κN Ψ ((Pr.physSpec (CnotCompile.injective_init hB) d).noisyRec Ψ x.2 s) x = 1 := by
     intro Ψ s
@@ -401,7 +404,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_compositeLaw (F : SingleShotCSSFa
           congrArg _ (hff k' hk')]
   refine ⟨heq ▸ (Pr.physSpec (CnotCompile.injective_init hB) d).isProbDist_physAdaptLawM _ _ _
     _ _ _ _ _ _ (fun f c => (hρ f).symm ▸ Pr.isDensity_suppliedRho (hσ f) c) hw
-    (fun Ψ s x => hκ0 Ψ _ x) hκ1' fun ω => ?_, heq ▸ h8 p hp0 hp hθ d w hw _
+    (fun Ψ s x => hκ0 Ψ _ x) hκ1' fun ω => ?_, heq ▸ h8 p hp d w hw _
     (fun Ψ s x => hκ0 Ψ _ x) hκ1'⟩
   simp only [hρ]
   exact (Pr.physSpec (CnotCompile.injective_init hB) d).sum_adaptLawG_adaptFrames_conj
