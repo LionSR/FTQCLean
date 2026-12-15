@@ -1037,15 +1037,21 @@ over the time steps is the run of the engine and gives the Born law of its recor
 \leanid{SingleShotCSS.CSSProtocol.recDistI_physSpec_eq_layers}). The time steps of the engine act
 on the states of the two pictures of its run, not as Kraus operators on its qubits, and the
 measurements of the slots of a slot tower are outside them. The law itself is the Born rule, from
-$|0\cdots0\rangle$ on one register of the qubits of all the towers and the names of the engine,
-of joint branch operators: the engine, placed with the pair names on the output qubits of the
-towers of a branch, after one branch operator per tower
+$|0\cdots0\rangle$ on the qubits of the clock (the block register, the syndrome ancillas and
+the qubits of all the towers), of joint branch operators: the engine, folded onto the clock with
+the pair names on the output qubits of the towers of a branch and every other name on the qubit
+of its cell, after one branch operator per tower
 (\leanid{SingleShotBlocks.Phys.Spec.towerLawM_eq_jointBorn},
 \leanid{SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn}); the definition through
-the input \leanid{SingleShotBlocks.Phys.Spec.towerInM} is a formula with the same value. What
-remains of the composite: the register keeps the lifetimes of the engine as qubits of their own,
-not folded onto the qubits of the clock; there is one family of operators per branch of the
-engine, summed with the fixed-point filter of the selection, and no single adaptive circuit; the
+the input \leanid{SingleShotBlocks.Phys.Spec.towerInM} is a formula with the same value. The
+folding is not injective on all lifetimes, but it is injective on the lifetimes that the engine
+acts on (\leanid{SingleShotBlocks.Phys.Spec.injOn_placeQ}), so the folded engine acts on the
+occupants of the qubits of the clock and sees only the reduced state on the placed pair qubits
+(\leanid{CSSInput.recDistI_fold}), and its operations act on the placed qubits on which the
+timeline in place is stated (\leanid{SingleShotBlocks.Phys.Spec.supp_mapOp_placeQ},
+\leanid{SingleShotCSS.CSSProtocol.inPlaceTimeline_serves}). What remains of the composite: there
+is one family of operators per branch of the engine, the output qubits on which the engine acts
+depending on the branch, summed with the fixed-point filter of the selection, and no single adaptive circuit; the
 law is a mixture over the fault data of the adversary, the frame shift being a classical function
 of the joint record (line~125); the towers and the engine are two circuit types glued as
 matrices; the faults of a tower enter through the flip of its record and its final error; the

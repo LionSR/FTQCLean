@@ -26,8 +26,8 @@ Pauli frames of the towers of the branch, read from their noisy records (`Spec.f
 branch must be consistent: it is the branch `sel` chooses on the shifted record that it reads.
 The input `Spec.towerInM` is a formula in the outputs; when the outputs are partial traces of the
 states of branch operators of the towers, the same law is the Born rule of joint branch operators
-on one register of the qubits of the towers and the names of the engine
-(`Spec.towerLawM_eq_jointBorn`, in `FTQCLean/FT/HGPSingleShotTowerLawInPlace.lean`).
+on the qubits of the clock, the engine folded onto them (`Spec.towerLawM_eq_jointBorn`, in
+`FTQCLean/FT/HGPSingleShotTowerLawInPlace.lean`).
 
 The adversary sees the fault set and the noisy records of the towers, and chooses the Pauli faults
 of the towers and a causal strategy of the cell faults (`Spec.Strategy`). On a record of the

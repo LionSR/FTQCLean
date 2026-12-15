@@ -84,12 +84,12 @@ equals the law of the towers read in nondecreasing time step of their schedules
 `SingleShotBlocks.Phys.Spec.towerLawM_congr_outs`,
 `SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_layered`, `FTQCLean.Tower.slotOutRaw_withOrder`);
 a layered circuit is still read one location at a time (no semantics of parallel layers), the
-slot measurement is a projector on the slot qubits only in the Born form of the law on one
-register (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`), not a time step, the time
-steps of the engine and the interleaving of the towers with the engine remain data, and the
-faults are fixed Pauli faults on the qubits of their own locations. The constants `C`, `C'` of
-the time and location bounds do not depend on `ε`, and the bounds hold with them for every
-`k ≥ k₀(ε)`; this is not the form `polylog(k / ε)` of the last paragraph of Theorem 1
+slot measurement is a projector on the slot qubits only in the Born form of the law on the
+qubits of the clock (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`), not a time
+step, the time steps of the engine and the interleaving of the towers with the engine remain
+data, and the faults are fixed Pauli faults on the qubits of their own locations. The constants
+`C`, `C'` of the time and location bounds do not depend on `ε`, and the bounds hold with them
+for every `k ≥ k₀(ε)`; this is not the form `polylog(k / ε)` of the last paragraph of Theorem 1
 (lines 150–153): the threshold `k₀(ε)` is not explicit, and the level of the towers is not
 adapted to `ε`.
 The statements `_of_card` act on a register of at least `k` logical qubits, each data block read

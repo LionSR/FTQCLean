@@ -14,11 +14,14 @@ In Gottesman (`arXiv:1310.2984v3`, Section 2, lines 95–125; Sections 6–7) th
 engine are one circuit on one register. This file writes the composite law of the end theorem,
 `SingleShotBlocks.Phys.Spec.towerLawM` of the towers of the menu with the outputs
 `SingleShotCSS.CSSProtocol.menuOuts`, at the slot towers `FTQCLean.Tower.slotMagicPT` with their
-raw outputs `FTQCLean.Tower.slotOutRaw`, as the Born rule, from `|0…0⟩` on the register of the
-qubits of all the towers and the names of the engine, of the joint branch operators
-`SingleShotBlocks.Phys.Spec.jointOp`: the placed engine after the tensor product of one branch
-operator per tower. The branches of a tower are those of its noisy circuit
-(`FTQCLean.Tower.OutCirc.Branches.ofCirc`) for a Steane tower, and those of
+raw outputs `FTQCLean.Tower.slotOutRaw`, as the Born rule, from `|0…0⟩` on the qubits of the
+clock (the block register, the syndrome ancillas and the qubits of all the towers), of the joint
+branch operators `SingleShotBlocks.Phys.Spec.jointOp`: the engine folded onto the clock
+(`SingleShotBlocks.Phys.Spec.placeQ`) after the tensor product of one branch operator per tower.
+The clock is the register on which the layout of the menu and the timeline in place are stated
+(`SingleShotCSS.CSSProtocol.menuLayout_inPlace`,
+`SingleShotCSS.CSSProtocol.inPlaceTimeline_serves`). The branches of a tower are those of its
+noisy circuit (`FTQCLean.Tower.OutCirc.Branches.ofCirc`) for a Steane tower, and those of
 `FTQCLean.Tower.slotRawBranches` (the slot measurement as projectors on the slot qubits) for a
 slot tower (`SingleShotCSS.CSSProtocol.menuBranches`).
 
@@ -34,10 +37,9 @@ slot tower (`SingleShotCSS.CSSProtocol.menuBranches`).
 * `SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`: the composite law of the menu with
   slot towers is the Born rule of the joint branch operators.
 
-**Scope restriction (one operator family per branch, mixture over fault data):** the register is
-the qubits of the towers and the lifetimes of the engine, not the physical register of the clock;
-the law sums, for each branch `b` of the engine with the fixed-point filter of the selection, the
-Born probability of the operators of that branch, so there is no single adaptive circuit; it is a
+**Scope restriction (one operator family per branch, mixture over fault data):** the law sums,
+for each branch `b` of the engine with the fixed-point filter of the selection, the Born
+probability of the operators of that branch, so there is no single adaptive circuit; it is a
 mixture over the fault data of the adversary, with the frame shift a classical function of the
 joint record; tower faults enter through the flips of the records and the final errors; every
 tower runs. Documented in `docs/paper-gaps/gottesman_unencoding.tex`.
@@ -126,17 +128,19 @@ theorem realizes_menuBranches
 -- The location spaces are nested sums of products of `Fin` types.
 set_option synthInstance.maxSize 4096 in
 /-- **The composite law of the menu with slot towers is the Born rule of joint branch operators on
-one register** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 6–7; Section 2, lines
-95–125). For the towers of the menu with the slot towers `slotMagicPT` of a slot code `A` at level
-`n` and their raw outputs `slotOutRaw`, the law of the end theorem,
-`Spec.towerLawM` with the outputs `menuOuts`, is, for every fault sample `ω` of the adversary and
+the qubits of the clock** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 6–7; Section 2,
+lines 95–125). For the towers of the menu with the slot towers `slotMagicPT` of a slot code `A` at
+level `n` and their raw outputs `slotOutRaw`, the law of the end theorem, `Spec.towerLawM` with
+the outputs `menuOuts`, is, for every fault sample `ω` of the adversary and
 every branch `b` of the engine consistent with the shifted record, the sum over the joint branches
 `j` of the towers (`menuBranches`: the noisy circuit of each Steane tower, and for each slot tower
 the noisy Steane tower followed by the projectors of the slot outcomes, `slotRawBranches`) and the
 outcomes `m` of the engine with the given records of the Born probability
-`tr (J ρ₀ J†)` of the joint operator `J = Spec.jointOp` from `|0…0⟩` on the register of the qubits
-of the towers and the names of the engine (`Spec.towerLawM_eq_jointBorn`,
-`realizes_menuBranches`, `FTQCLean.Tower.realizes_slotRawBranches`). -/
+`tr (J ρ₀ J†)` of the joint operator `J = Spec.jointOp` from `|0…0⟩` on the qubits of the clock:
+the block register, the syndrome ancillas and the qubits of all the towers, the engine folded onto
+them along `Spec.placeQ` with qubit `o` of pair `c` on the output qubit `o` of the tower `pick b c`
+(`Spec.towerLawM_eq_jointBorn`, `realizes_menuBranches`,
+`FTQCLean.Tower.realizes_slotRawBranches`). -/
 theorem towerLawM_menuOuts_eq_jointBorn {T : ℕ} (E : Spec B T Nt Ni (Qb κ ι) (κ × ι) (ι × κ))
     {S : Type} [Fintype S] [DecidableEq S] (A : SlotCode S) (n : ℕ)
     {β Out : Type} [Fintype β] [DecidableEq β] [DecidableEq Out]
@@ -172,10 +176,12 @@ theorem towerLawM_menuOuts_eq_jointBorn {T : ℕ} (E : Spec B T Nt Ni (Qb κ ι)
                       fun q => slotRawBranches (hgpEngineCode H) q A n) t).record
                     (towerFault ω.1.1 ω.1.2.2 t) (j t) = fun l => ω.2 t l) ∧
                   (fun l : E.labsJ =>
-                    ((rebase (E.circJ (ctl b)) fun l => (E.withFinal (basb b)).basis l.val).relabel
-                      (E.inPlaceEmb (Spec.towerOutQ
+                    ((rebase (E.circJ (ctl b)) fun l => (E.withFinal (basb b)).basis l.val).fold
+                      (E.placeQ (X := towerCircs
+          (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq)))
+                        fun c o => Spec.towerOutQ
           (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))
-                        (pick b)))).qrecord
+                          (pick b) ⟨c, o⟩)).qrecord
                       (fun l => E.faultOf (E.cellFault ω.1.1 (ω.1.2.1.val
                         (CSSLine.ext r + E.frameRecM
             (Pr.menuPT alt (Pr.tSlotPT (fun q => slotMagicPT (hgpEngineCode H) q A n) tq))

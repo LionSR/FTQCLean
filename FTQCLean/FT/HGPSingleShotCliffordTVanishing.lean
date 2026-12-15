@@ -144,13 +144,14 @@ timeline with the engine used in place on every branch.
   `SingleShotCSS.CSSProtocol.recDistI_physSpec_eq_layers`), but the time steps of the engine act
   on the two picture runs of its record, not as Kraus operators on its qubits, and the
   measurements of the slots are outside them. The law itself is the Born rule, from `|0…0⟩` on
-  one register of the qubits of all the towers and the names of the engine, of joint branch
-  operators: the placed engine after one branch operator per tower, the measurement of the slots
-  a projector on the slot qubits of its tower
-  (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`,
-  `FTQCLean.Tower.realizes_slotRawBranches`). What remains of the composite: the register keeps
-  the lifetimes of the engine (`SingleShotBlocks.Phys.Spec.Name`) as qubits of their own, not the
-  qubits of the clock; there is one family of operators per branch of the engine, summed with the
+  the qubits of the clock (the block register, the syndrome ancillas and the qubits of all the
+  towers, the register of `SingleShotCSS.CSSProtocol.inPlaceTimeline_serves`), of joint branch
+  operators: the engine folded onto the clock, the pair qubits on the output qubits of the towers
+  of the branch, after one branch operator per tower, the measurement of the slots a projector on
+  the slot qubits of its tower (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`,
+  `FTQCLean.Tower.realizes_slotRawBranches`, `SingleShotBlocks.Phys.Spec.supp_mapOp_placeQ`).
+  What remains of the composite: there is one family of operators per branch of the engine, the
+  output qubits on which the engine acts depending on the branch, summed with the
   fixed-point filter of the selection, and no single adaptive circuit; the law is a mixture over
   the fault data of the adversary, with the frame shift a classical function of the joint record
   (line 125); the towers and the engine are two circuit types glued as matrices; the faults of a

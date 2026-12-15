@@ -1676,6 +1676,7 @@ import FTQCLean.FT.Tower.PhysCircuit
 import FTQCLean.FT.Tower.PhysCircuitLaw
 import FTQCLean.FT.Tower.PhysClockCells
 import FTQCLean.FT.Tower.PhysClockComplete
+import FTQCLean.FT.Tower.PhysClockFold
 import FTQCLean.FT.Tower.PhysClockInPlace
 import FTQCLean.FT.Tower.PhysClockInPlaceWidth
 import FTQCLean.FT.Tower.PhysClockLayered

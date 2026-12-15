@@ -44,8 +44,8 @@ order. What it does not give: the time steps of the engine act on the two-bit st
 pictures of its run, which determine the Born law (`CSSInput.recDistI_eq`), not as Kraus operators
 on its qubits; the measurement of the slots of the towers of `T` qubits is not a time step; the
 faults are fixed Pauli faults, entering through the flips and the final error. The law is the
-Born rule of joint branch operators on one register of the qubits of the towers and the names of
-the engine, the measurement of the slots a projector on the slot qubits
+Born rule of joint branch operators on the qubits of the clock, with the engine folded onto them,
+the measurement of the slots a projector on the slot qubits
 (`SingleShotCSS.CSSProtocol.towerLawM_menuOuts_eq_jointBorn`), but with one family of operators
 per branch of the engine and no order of time steps: the products over time steps here are not
 assembled into those operators.
