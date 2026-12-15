@@ -114,10 +114,6 @@ noncomputable def srcLibraryH (alg : Selection) {p : ℝ} (hp : 0 < p) (hpth : p
       (lt_pthSrc hp.le hpth).1))
     (lt_pthSrc hp.le hpth).2.1 r
 
--- SKEL unit=g17.had_compose size=S route=`surface_threshold_numbers30` gives `a, b`; take
---   `a' = max a 0`, `b' = b + max a 0 * log k`; for `N` apply it at `k * N` (`1 ≤ k N`):
---   `a log (k N / ε) + b ≤ a' log (N / ε) + b'` in both cases `0 ≤ a` (`Real.log_mul`) and
---   `a < 0` (`0 ≤ log (N / ε)`, `0 ≤ log k`); the bound is the one at `k N` after `push_cast; ring`
 /-- **The arithmetic of the threshold at `k N` locations**: as `surface_threshold_numbers30`, with
 the failure bound multiplied by a fixed `k ≥ 1` and the same logarithmic growth in `N / ε`. -/
 theorem surface_threshold_numbers30_mul {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε₀ p : ℝ} (hc : 0 ≤ c)
@@ -128,14 +124,28 @@ theorem surface_threshold_numbers30_mul {Δ : ℕ} (hΔ : 1 ≤ Δ) {c cG cR ε�
         (3 : ℝ) ^ r ≤ a * Real.log (N / ε) + b ∧
         k * (cG * N * uniformBound c Δ p (K + 2) +
           N * factoryBound 30 3 3 ε₀ (cR * uniformBound c Δ p (K + 2)) r) ≤ ε := by
-  sorry
+  obtain ⟨a, b, h⟩ := surface_threshold_numbers30 hΔ hc hcG hcR hp hr hε₀ hq
+  refine ⟨max a 0, b + max a 0 * Real.log k, fun N ε hN hε hε1 => ?_⟩
+  obtain ⟨K, r, hK, hr3, hb⟩ := h (k * N) ε (one_le_mul hk hN) hε hε1
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
+  have hNε : 0 < (N : ℝ) / ε := by positivity
+  have hlog : a * Real.log ((k * N : ℕ) / ε) + b ≤
+      max a 0 * Real.log (N / ε) + (b + max a 0 * Real.log k) := by
+    have hkN : Real.log ((k * N : ℕ) / ε) = Real.log k + Real.log (N / ε) := by
+      rw [Nat.cast_mul, mul_div_assoc, Real.log_mul hk0.ne' hNε.ne']
+    have hl1 : 0 ≤ Real.log k := Real.log_nonneg (by exact_mod_cast hk)
+    have hl2 : 0 ≤ Real.log (N / ε) :=
+      Real.log_nonneg ((one_le_div hε).mpr (hε1.trans hN1))
+    rw [hkN]
+    rcases le_or_gt 0 a with ha | ha
+    · rw [max_eq_left ha]; linarith
+    · rw [max_eq_right ha.le]; nlinarith
+  refine ⟨K, r, hK.trans hlog, hr3.trans hlog, le_of_eq_of_le ?_ hb⟩
+  push_cast
+  ring
 
 open Classical in
--- SKEL unit=g17.had_compose size=M route=copy of the proof of
---   `Src.surface_threshold_words_realized` with `srcLibraryH alg hp hpth K r`, using
---   `surface_threshold_numbers30_mul (k := 8) (cG := 1)
---   (cR := (round15.prog.length : ℝ) + round7.prog.length)`; the last step unfolds
---   `SrcFactory.weightH`, `SrcFactory.F`, `SrcFactory.δR` and closes by `push_cast; ring`
 /-- **The threshold for surface-code computation, for words over `{H, T, T†, CNOT}`, with every
 gadget constructed** (Section 17.3.5, in the form of Theorem 10.4). For every selection rule
 `alg` and every `p` below the explicit threshold `pthSrc` there are `a`, `b` such that for every
@@ -172,6 +182,43 @@ theorem Src.surface_threshold_words_had (alg : Selection) {p : ℝ} (hp : 0 < p)
                 (LogicalCompile.outFn gl) φ)
               (CompilingBudget.born (CompilingBudget.circuitOut
                 (gl.reverse.map MagicRealize.RGate.mat).prod (EuclideanSpace.single 0 1))) ≤ ε := by
-  sorry
+  have hε₀ : 0 < SurfaceDelivery.injWeight 0 p := by
+    unfold SurfaceDelivery.injWeight
+    positivity
+  obtain ⟨h40, -, hq⟩ := lt_pthSrc hp.le hpth
+  obtain ⟨a, b, h⟩ := surface_threshold_numbers30_mul (Δ := 40) (c := 36) (cG := 1)
+    (cR := (round15.prog.length : ℝ) + round7.prog.length) (k := 8) (by norm_num) (by norm_num)
+    zero_le_one (by positivity) hp h40 hε₀ hq (by norm_num)
+  refine ⟨a, b, fun N ε hN hε hε1 => ?_⟩
+  obtain ⟨K, r, hKa, hra, hbound⟩ := h N ε hN hε hε1
+  refine ⟨K, r, hKa, hra, fun {ι} _ _ gl hgl ν φ hν hν1 hφ noise => ?_⟩
+  have hborn : progLaw (LogicalCompile.prog gl) (LogicalCompile.outFn gl) φ =
+      CompilingBudget.born (CompilingBudget.circuitOut
+        (gl.reverse.map MagicRealize.RGate.mat).prod (EuclideanSpace.single 0 1)) :=
+    funext fun x => by
+      rw [LogicalCompile.progLaw_prog gl φ hφ x, LogicalCompile.wordMat, List.take_length]
+      simp [CompilingBudget.born, CompilingBudget.circuitOut, Complex.normSq_eq_norm_sq]
+  rw [← hborn]
+  refine (Realization.statDist_le _ ν hν hν1 _ φ hφ).trans <| (Realization.prob_not_good_le _
+    hp.le (fun t => univ.map ⟨Sigma.mk t, sigma_mk_injective⟩)
+    (Run.witnessed_not_good fun t =>
+      (srcLibraryH alg hp hpth K r).gadgetOf ((LogicalCompile.prog gl).get t).instr) _
+    (fun ω => mul_nonneg (hν _) (sum_nonneg fun _ _ => Complex.normSq_nonneg _)) noise).trans ?_
+  have hW : 0 ≤ SrcFactory.weightH round15 round7 (SurfaceDelivery.injWeight 0 p)
+      (uniformBound 36 40 p (K + 2)) r :=
+    (srcLibraryH alg hp hpth K r (κ := Option ι)).weight_nonneg
+  have hPN : ((LogicalCompile.prog gl).length : ℝ) ≤ N := by
+    rw [LogicalCompile.length_prog]
+    exact_mod_cast (by omega : _ ≤ _).trans hgl
+  calc ((LogicalCompile.prog gl).length : ℝ) * SrcFactory.weightH round15 round7
+        (SurfaceDelivery.injWeight 0 p) (uniformBound 36 40 p (K + 2)) r
+      ≤ N * SrcFactory.weightH round15 round7
+        (SurfaceDelivery.injWeight 0 p) (uniformBound 36 40 p (K + 2)) r :=
+        mul_le_mul_of_nonneg_right hPN hW
+    _ ≤ ε := by
+      refine le_of_eq_of_le ?_ hbound
+      simp only [SrcFactory.weightH, SrcFactory.F, SrcFactory.δR]
+      push_cast
+      ring
 
 end SurfaceComputation
