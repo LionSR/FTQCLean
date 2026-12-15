@@ -147,16 +147,56 @@ theorem ratio_le_ratio (hM : ∀ r, 0 ≤ M r) {p q : ℝ} (hq : 0 < q) (hqp : q
 
 /-! ### The two rates along the tower -/
 
--- SKEL unit=g14.u147_twotype size=M route=induction on l; poly_mul_pow_le at x false
+/-- The ordinary rate after `l` levels is the `l`-th iterate of the polynomial of (14.61) at the
+initial ordinary rate: it does not depend on the injection rate. -/
+theorem iterate_twoStep_false (x : Bool → ℝ) (l : ℕ) :
+    (twoStep M t A N)^[l] x false = (poly M t A)^[l] (x false) := by
+  induction l with
+  | zero => rfl
+  | succ l ih => rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ← ih]; rfl
+
+/-- One more level adds to the injection rate `N` times the ordinary rate of the level below and
+the ordinary rate of the new level. -/
+theorem iterate_twoStep_succ_true (x : Bool → ℝ) (l : ℕ) :
+    (twoStep M t A N)^[l + 1] x true = (twoStep M t A N)^[l] x true +
+      N * (twoStep M t A N)^[l] x false + (twoStep M t A N)^[l + 1] x false := by
+  rw [Function.iterate_succ_apply']
+  rfl
+
 /-- **The ordinary rate after `l` levels** (Theorem 14.7, eq. (14.57) with the enumerator of
 (14.61)): below the threshold of (14.61), starting from an ordinary rate at most `p`, the ordinary
 rate after `l` levels is at most `p θ ^ (∑_{j < l} (t + 1) ^ j)`, `θ = ratio M t A p`. -/
 theorem iterate_twoStep_false_le (hM : ∀ r, 0 ≤ M r) (ht : 1 ≤ t) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < fixedThreshold M t A) {x : Bool → ℝ} (hx0 : 0 ≤ x) (hx : x false ≤ p) (l : ℕ) :
     (twoStep M t A N)^[l] x false ≤ p * ratio M t A p ^ ∑ j ∈ range l, (t + 1) ^ j := by
-  sorry
+  have hmaps : Set.MapsTo (poly M t A) {x | 0 ≤ x} {x | 0 ≤ x} := fun _ h => poly_nonneg hM h
+  rw [iterate_twoStep_false]
+  rcases hp0.eq_or_lt with rfl | hpos
+  · have h00 : poly M t A 0 = 0 :=
+      le_antisymm ((poly_le_sum_mul_pow hM le_rfl zero_le_one).trans_eq (by simp))
+        (poly_nonneg hM le_rfl)
+    rw [le_antisymm hx (hx0 false), Function.iterate_fixed h00, zero_mul]
+  set θ := ratio M t A p
+  have hθ0 : 0 ≤ θ := ratio_nonneg hM hp0
+  have hθ1 : θ < 1 := ratio_lt_one hM ht hp0 hp
+  have hpoly : poly M t A p = θ * p := (div_mul_cancel₀ _ hpos.ne').symm
+  induction l with
+  | zero => simpa using hx
+  | succ l ih =>
+    set S := ∑ j ∈ range l, (t + 1) ^ j
+    set q := (poly M t A)^[l] (x false)
+    have hq0 : 0 ≤ q := hmaps.iterate l (hx0 false)
+    have hqp : q ≤ p := ih.trans (mul_le_of_le_one_right hp0 (pow_le_one₀ hθ0 hθ1.le))
+    have hS : ∑ j ∈ range (l + 1), (t + 1) ^ j = S * (t + 1) + 1 := by
+      rw [sum_range_succ', sum_mul]
+      simp [pow_succ]
+    rw [Function.iterate_succ_apply', hS, pow_succ, pow_mul]
+    refine le_of_mul_le_mul_right ?_ (pow_pos hpos (t + 1))
+    calc poly M t A q * p ^ (t + 1) ≤ poly M t A p * q ^ (t + 1) := poly_mul_pow_le hM hq0 hqp
+      _ ≤ poly M t A p * (p * θ ^ S) ^ (t + 1) :=
+          mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hq0 ih _) (poly_nonneg hM hp0)
+      _ = p * ((θ ^ S) ^ (t + 1) * θ) * p ^ (t + 1) := by rw [hpoly]; ring
 
--- SKEL unit=g14.u147_twotype size=M route=telescope; q_i ≤ p θ^i; geometric sum
 /-- **The injection rate stays bounded** (Section 13.5 with Theorem 14.6): below the threshold of
 (14.61), starting from rates at most `p`, the injection rate after any number of levels is at
 most `injLimit M t A N p = p (1 + (N + 1) / (1 - θ))`. -/
@@ -164,7 +204,31 @@ theorem iterate_twoStep_true_le (hM : ∀ r, 0 ≤ M r) (ht : 1 ≤ t) (hN : 0 �
     (hp0 : 0 ≤ p) (hp : p < fixedThreshold M t A) {x : Bool → ℝ} (hx0 : 0 ≤ x)
     (hxf : x false ≤ p) (hxt : x true ≤ p) (l : ℕ) :
     (twoStep M t A N)^[l] x true ≤ injLimit M t A N p := by
-  sorry
+  set θ := ratio M t A p
+  have hθ0 : 0 ≤ θ := ratio_nonneg hM hp0
+  have hθ1 : θ < 1 := ratio_lt_one hM ht hp0 hp
+  have hle : ∀ i : ℕ, i ≤ ∑ j ∈ range i, (t + 1) ^ j := fun i =>
+    calc i = ∑ _j ∈ range i, 1 := by simp
+      _ ≤ _ := sum_le_sum fun j _ => Nat.one_le_pow _ _ (Nat.succ_pos t)
+  have hq : ∀ i, (twoStep M t A N)^[i] x false ≤ p * θ ^ i := fun i =>
+    (iterate_twoStep_false_le hM ht hp0 hp hx0 hxf i).trans
+      (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hθ0 hθ1.le (hle i)) hp0)
+  have key : ∀ l, (twoStep M t A N)^[l] x true ≤ p + (N + 1) * p * ∑ i ∈ range l, θ ^ i := by
+    intro l
+    induction l with
+    | zero => simpa using hxt
+    | succ l ih =>
+      rw [iterate_twoStep_succ_true, sum_range_succ]
+      have h1 := mul_le_mul_of_nonneg_left (hq l) hN
+      have h2 := (hq (l + 1)).trans
+        (mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hθ0 hθ1.le (Nat.le_succ l)) hp0)
+      linarith
+  have hgeom : ∑ i ∈ range l, θ ^ i ≤ 1 / (1 - θ) := by
+    have h := geom_sum_Ico_le_of_lt_one (m := 0) (n := l) hθ0 hθ1
+    rwa [← range_eq_Ico, pow_zero] at h
+  calc (twoStep M t A N)^[l] x true ≤ p + (N + 1) * p * ∑ i ∈ range l, θ ^ i := key l
+    _ ≤ p + (N + 1) * p * (1 / (1 - θ)) := by gcongr
+    _ = injLimit M t A N p := by unfold injLimit; ring
 
 /-- **Theorem 14.7 for a tower with injections, level reductions** (Gottesman, Theorem 14.7 with
 Section 13.5). If every level of a tower maps the rates `r` of the two kinds of location to

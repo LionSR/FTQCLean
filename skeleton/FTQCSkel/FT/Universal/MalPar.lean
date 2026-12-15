@@ -144,7 +144,63 @@ noncomputable def lbWm (p ε : ℝ) (k m : ℕ) : ℝ := 840 * yWm p ε k ^ 4 * 
 noncomputable def xWm (p ε L : ℝ) : ℝ :=
   max 1 (Real.log ((wMal : ℝ) * ε / (4 * L ^ 2)) / Real.log ((wMal : ℝ) * p))
 
--- SKEL unit=g14.u147_book size=M route=exists_rl_wChoice with W_mal p < 1, 105 injW p < 1
+/-- The number `y` of distillation rounds below the threshold of eq. (14.61) is at least `1`. -/
+theorem one_le_yWm (p ε : ℝ) (k : ℕ) : 1 ≤ yWm p ε k := le_max_left _ _
+
+/-- The number `x` of levels below the threshold of eq. (14.61) is at least `1`. -/
+theorem one_le_xWm (p ε L : ℝ) : 1 ≤ xWm p ε L := le_max_left _ _
+
+/-- The bound `840 y⁴ k + 7 m + 3` on the locations is positive. -/
+theorem lbWm_pos (p ε : ℝ) (k m : ℕ) : 0 < lbWm p ε k m := by
+  unfold lbWm
+  have := one_le_yWm p ε k
+  positivity
+
+/-- The bound on the injection rate is positive for `0 < p < 1 / W_mal`. -/
+theorem injW_pos {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / (wMal : ℝ)) : 0 < injW p := by
+  have hw : (0 : ℝ) < wMal := by rw [wMal_eq]; norm_num
+  have h : 0 < 1 - (wMal : ℝ) * p := by
+    rw [lt_div_iff₀ hw] at hp
+    linarith
+  rw [injW_eq]
+  positivity
+
+/-- **A logarithmic quotient bounded linearly**: for `v < 0`, `c ≥ 0`, `Λ ≥ 1` and
+`u ≥ -c Λ`, `max 1 (u / v) ≤ (1 + c / (-v)) Λ`. -/
+theorem max_one_div_le_mul {u v c Λ : ℝ} (hv : v < 0) (hc : 0 ≤ c) (hΛ : 1 ≤ Λ)
+    (hu : -(c * Λ) ≤ u) : max 1 (u / v) ≤ (1 + c / -v) * Λ := by
+  have hcv : 0 ≤ c / -v := div_nonneg hc (by linarith)
+  refine max_le (by nlinarith) ?_
+  rw [div_le_iff_of_neg hv]
+  have h : c / -v * v = -c := by
+    have hv' : v ≠ 0 := hv.ne
+    field_simp
+  calc (1 + c / -v) * Λ * v = Λ * v + c / -v * v * Λ := by ring
+    _ = Λ * v - c * Λ := by rw [h]; ring
+    _ ≤ u := by nlinarith
+
+/-- **The number of levels below the threshold of eq. (14.61), bounded linearly in `Λ`**: if
+`4 L ² / (W_mal ε) ≤ S ² (c Λ) ^ 8` with `log S ≤ Λ`, `Λ ≥ 1` and `c ≥ 1`, then
+`xWm p ε L ≤ (1 + (2 + 8 c) / (-log (W_mal p))) Λ` for `W_mal p < 1`. -/
+theorem xWm_le_mul {p ε L S Λ c : ℝ} (hb : Real.log ((wMal : ℝ) * p) < 0) (hc : 1 ≤ c)
+    (hΛ : 1 ≤ Λ) (hS0 : 0 < S) (hS : Real.log S ≤ Λ) (hL : 0 < L) (hε : 0 < ε)
+    (hq : 4 * L ^ 2 / ((wMal : ℝ) * ε) ≤ S ^ 2 * (c * Λ) ^ 8) :
+    xWm p ε L ≤ (1 + (2 + 8 * c) / -Real.log ((wMal : ℝ) * p)) * Λ := by
+  have hC : (0 : ℝ) < wMal := by rw [wMal_eq]; norm_num
+  have hcΛ : 0 < c * Λ := by nlinarith
+  have hlog : Real.log (4 * L ^ 2 / ((wMal : ℝ) * ε)) ≤ 2 * Λ + 8 * (c * Λ) := by
+    calc _ ≤ Real.log (S ^ 2 * (c * Λ) ^ 8) := Real.log_le_log (by positivity) hq
+      _ = 2 * Real.log S + 8 * Real.log (c * Λ) := by
+          rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow]
+          push_cast
+          ring
+      _ ≤ 2 * Λ + 8 * (c * Λ) := by
+          have := Real.log_le_sub_one_of_pos hcΛ
+          linarith
+  refine max_one_div_le_mul hb (by linarith) hΛ ?_
+  rw [← inv_div, Real.log_inv]
+  nlinarith
+
 /-- **The choice of the rounds and the level below the threshold of eq. (14.61)**: as
 `exists_rl_wChoice`, for `0 < p < thrW`, with the contraction `W_mal p < 1` of the ordinary
 rate and `105 injW p < 1` of the distillation (`lt_of_lt_thrW`). -/
@@ -153,7 +209,75 @@ theorem exists_rl_wChoice_mal (k m : ℕ) {p ε : ℝ} (hp0 : 0 < p) (hp : p < t
     ∃ r l : ℕ, errWm p r l k m ≤ ε ∧
       (1836 * 459 : ℝ) ^ l * (locU r k m : ℝ) ^ 2 ≤
         842724 * xWm p ε (lbWm p ε k m) ^ 20 * lbWm p ε k m ^ 2 := by
-  sorry
+  obtain ⟨hp1, hq1⟩ := lt_of_lt_thrW hp0.le hp
+  have hC : (0 : ℝ) < wMal := by rw [wMal_eq]; norm_num
+  have hy1 := one_le_yWm p ε k
+  have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  have hLb := lbWm_pos p ε k m
+  have hx1 := one_le_xWm p ε (lbWm p ε k m)
+  -- the rounds of distillation
+  have hi0 := injW_pos hp0 hp1
+  have hq0 : 0 < 105 * injW p := by positivity
+  have hk1 : (0 : ℝ) < k + 1 := by positivity
+  set δ := min 1 (ε ^ 2 / 16) with hδ
+  have hδ0 : 0 < δ := lt_min one_pos (by positivity)
+  obtain ⟨r, hr1, hr2⟩ := DRec.exists_pow_two_pow_le hq0 hq1 (by positivity : 0 < δ / (k + 1))
+    (by norm_num : (1 : ℝ) ≤ 15)
+  change (15 : ℝ) ^ r ≤ 15 * yWm p ε k ^ Real.logb 2 15 at hr2
+  have h15 : (15 : ℝ) ^ r ≤ 15 * yWm p ε k ^ 4 := by
+    refine hr2.trans (mul_le_mul_of_nonneg_left ?_ (by norm_num))
+    rw [← Real.rpow_natCast]
+    exact Real.rpow_le_rpow_of_exponent_le hy1 (by exact_mod_cast DRec.logb_two_fifteen_le_four)
+  have hloc : (locU r k m : ℝ) ≤ lbWm p ε k m := by
+    unfold locU lbWm
+    push_cast
+    nlinarith [mul_le_mul_of_nonneg_left h15 hk]
+  -- the levels
+  set Lb := lbWm p ε k m
+  have hc0 : 0 < (wMal : ℝ) * p := by positivity
+  have hc1 : (wMal : ℝ) * p < 1 := by
+    rw [lt_div_iff₀ hC] at hp1
+    linarith
+  obtain ⟨l, hl1, hl2⟩ := DRec.exists_pow_two_pow_le hc0 hc1
+    (by positivity : 0 < (wMal : ℝ) * ε / (4 * Lb ^ 2)) (by norm_num : (1 : ℝ) ≤ 842724)
+  change (842724 : ℝ) ^ l ≤ 842724 * xWm p ε Lb ^ Real.logb 2 842724 at hl2
+  have hB : (842724 : ℝ) ^ l ≤ 842724 * xWm p ε Lb ^ 20 := by
+    refine hl2.trans (mul_le_mul_of_nonneg_left ?_ (by norm_num))
+    rw [← Real.rpow_natCast]
+    exact Real.rpow_le_rpow_of_exponent_le hx1 (by exact_mod_cast logb_two_842724_le)
+  have hloc0 : (0 : ℝ) ≤ locU r k m := Nat.cast_nonneg _
+  have hloc2 : (locU r k m : ℝ) ^ 2 ≤ Lb ^ 2 := pow_le_pow_left₀ hloc0 hloc 2
+  refine ⟨r, l, ?_, ?_⟩
+  · have t1 : 2 * (locU r k m : ℝ) ^ 2 * (1 / (wMal : ℝ) * ((wMal : ℝ) * p) ^ 2 ^ l) ≤
+        ε / 2 := by
+      calc 2 * (locU r k m : ℝ) ^ 2 * (1 / (wMal : ℝ) * ((wMal : ℝ) * p) ^ 2 ^ l)
+          ≤ 2 * Lb ^ 2 * (1 / (wMal : ℝ) * ((wMal : ℝ) * ε / (4 * Lb ^ 2))) := by gcongr
+        _ = ε / 2 := by field_simp; ring
+    set X := (k : ℝ) * (105 ^ (2 ^ r - 1) * injW p ^ 2 ^ r)
+    have hX0 : 0 ≤ X := by positivity
+    have hXδ : X ≤ δ := by
+      have hle : (105 : ℝ) ^ (2 ^ r - 1) * injW p ^ 2 ^ r ≤ (105 * injW p) ^ 2 ^ r := by
+        calc (105 : ℝ) ^ (2 ^ r - 1) * injW p ^ 2 ^ r
+            ≤ 105 ^ 2 ^ r * injW p ^ 2 ^ r :=
+              mul_le_mul_of_nonneg_right
+                (pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 105) (Nat.sub_le _ _))
+                (by positivity)
+          _ = (105 * injW p) ^ 2 ^ r := (mul_pow _ _ _).symm
+      calc X ≤ k * (δ / (k + 1)) := mul_le_mul_of_nonneg_left (hle.trans hr1) hk
+        _ ≤ δ := by
+            rw [mul_div_assoc', div_le_iff₀ hk1]
+            nlinarith
+    have hX1 : X ≤ 1 := hXδ.trans (min_le_left _ _)
+    have hsq : √X ≤ ε / 4 := by
+      rw [Real.sqrt_le_left (by positivity)]
+      nlinarith [hXδ.trans (min_le_right _ _)]
+    have hXs : X ≤ √X := by
+      nlinarith [Real.sq_sqrt hX0, Real.sqrt_nonneg X, Real.sqrt_le_one.mpr hX1]
+    unfold errWm
+    linarith
+  · calc (1836 * 459 : ℝ) ^ l * (locU r k m : ℝ) ^ 2
+        = (842724 : ℝ) ^ l * (locU r k m : ℝ) ^ 2 := by norm_num
+      _ ≤ (842724 * xWm p ε Lb ^ 20) * Lb ^ 2 := by gcongr
 
 -- SKEL unit=g14.u147_book size=L route=exists_rl_wChoice_mal; x, y ≤ c(p) log (2 + T / ε)
 /-- **The choice of the rounds and the level below the threshold of eq. (14.61)**: for a rate
