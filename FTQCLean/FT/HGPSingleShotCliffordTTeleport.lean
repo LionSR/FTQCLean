@@ -42,6 +42,10 @@ and the correction rule reads only the even steps.
   signed law of the frames and the final read-out of the data blocks is the law of `Ct`.
 * `SingleShotCSSFamily.pushforward_readFin_ttFrames`: the same for the signed logical law of the
   protocol, read out on the data blocks.
+* `SingleShotCSSFamily.tvDist_readFin_le_of_ttFrames`,
+  `SingleShotCSSFamily.exists_ctTeleProtocol_guarantee`: the steps shared with the end theorem of
+  `FTQCLean/FT/HGPSingleShotCliffordTTower.lean`, in which the correction pairs are prepared by
+  towers.
 * `SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_pairSupply`: the end theorem.
 
 **Scope restriction (supplied magic and correction pairs, classical choice in zero time):**
@@ -335,6 +339,15 @@ theorem natAdd_notMem_ttSupplied (hBd : 0 < Bd) (Ct : List (CTStep Bd K)) {Ni : 
   simp only [Fin.val_castAdd, Fin.val_natAdd] at this
   omega
 
+/-- **The supplied states are density matrices**: at a supplied slot the state is the
+vectorization state of a unitary (`isDensity_teleState`). -/
+theorem isDensity_ttPairState (hBd : 0 < Bd) (c : ℕ → Bool) (Ct : List (CTStep Bd K)) (Ni : ℕ) :
+    ∀ x ∈ ttSupplied hBd Ct Ni, MTower.IsDensity (ttPairState hBd c Ct Ni x) := by
+  intro x hx
+  obtain ⟨k, -, rfl⟩ := Finset.mem_map.1 hx
+  rw [Fin.castAddEmb_apply, ttPairState, Fin.append_left]
+  exact isDensity_teleState (ttMat_mem_unitaryGroup _ Ct k)
+
 /-- At a step that is not supplied, the gate does not depend on the correction bits and is the
 matrix of the circuit of the step. -/
 theorem toMatrix_ttCirc_of_notMem (c c' : ℕ → Bool) (Ct : List (CTStep Bd K)) (k : ℕ)
@@ -373,6 +386,37 @@ noncomputable def ttGamma (H : Matrix κ ι F2) {Bd : ℕ} (hBd : 0 < Bd)
     (f : Fin (2 * (ttPairs hBd Ct).length) → LogX H × LogZ H)
     (k : Fin (2 * (ttPairs hBd Ct).length)) : Symp (Qb κ ι) F2 →ₗ[F2] Symp (Qb κ ι) F2 :=
   cssCliffFrame (hgpEngineCode H) (EncGate.encOfCirc (ttCirc (ttRule hBd Ct (ttHist f)) Ct k))
+
+/-- **The frame maps are chosen causally**: the frame map of step `k` depends only on the frames
+of the steps before `k` (`ttCirc_ttRule_congr`). -/
+theorem causalSteps_ttGamma (H : Matrix κ ι F2) {Bd : ℕ} (hBd : 0 < Bd)
+    (Ct : List (CTStep Bd (cssLogPiv (hgpEngineCode H)))) :
+    SingleShotBlocks.Phys.CausalSteps (ttGamma H hBd Ct) := fun f f' k hff => by
+  unfold ttGamma
+  rw [ttCirc_ttRule_congr hBd Ct (hist := ttHist f) (hist' := ttHist f') k fun k' hk' =>
+    congrArg _ (hff k' hk')]
+
+/-- **The supplied states of the gate slots are chosen causally**: on the correction bits read
+off a history of frames, the state at gate slot `k` depends only on the frames of the steps
+before `k` (`ttMat_ttRule_congr`). -/
+theorem causalSteps_suppliedRho_ttPairState {H : Matrix κ ι F2} {B Ni Bd : ℕ} (hBd : 0 < Bd)
+    (Ct : List (CTStep Bd (cssLogPiv (hgpEngineCode H))))
+    (Pr : CSSProtocol H B (2 * (ttPairs hBd Ct).length) Ni) :
+    SingleShotBlocks.Phys.CausalSteps fun (f : Fin (2 * (ttPairs hBd Ct).length) →
+        LogX H × LogZ H) k =>
+      Pr.suppliedRho (ttSupplied hBd Ct Ni) (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Ni)
+        (Fin.castAdd Ni k) := fun f f' k hff => by
+  simp only [CSSProtocol.suppliedRho, ttPairState, Fin.append_left]
+  rw [ttMat_ttRule_congr hBd Ct (hist := ttHist f) (hist' := ttHist f') k fun k' hk' =>
+    congrArg _ (hff k' hk')]
+
+/-- **The states of the initial pairs do not depend on the correction bits.** -/
+theorem suppliedRho_ttPairState_natAdd {H : Matrix κ ι F2} {B Ni Bd : ℕ} (hBd : 0 < Bd)
+    (Ct : List (CTStep Bd (cssLogPiv (hgpEngineCode H))))
+    (Pr : CSSProtocol H B (2 * (ttPairs hBd Ct).length) Ni) (c c' : ℕ → Bool) (j : Fin Ni) :
+    Pr.suppliedRho (ttSupplied hBd Ct Ni) (ttPairState hBd c Ct Ni) (Fin.natAdd _ j) =
+      Pr.suppliedRho (ttSupplied hBd Ct Ni) (ttPairState hBd c' Ct Ni) (Fin.natAdd _ j) := by
+  simp only [CSSProtocol.suppliedRho, ttPairState, Fin.append_right]
 
 end SingleShotCSS
 
@@ -447,6 +491,107 @@ theorem pushforward_readFin_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : �
   · rw [CSSProtocol.suppliedRho, ite_eq_right (natAdd_notMem_ttSupplied hBd Ct j)]
   · exact sum_re_sum_frames_ttCompile hBd Ct _ rfl rfl _ (trace_ppoB 0 0) _ (logReadEquiv (F.H m)) y
 
+-- The location spaces are nested sums of products.
+set_option synthInstance.maxSize 4096 in
+/-- **From the signed logical law to the law of the circuit** (Gottesman `arXiv:1310.2984v3`,
+Theorem 1 and §6, lines 441–449). Let `L` be a probability law on the frames and the final
+read-outs of the protocol `ctTeleProtocol` of `Ct` that, for a target `ε < 1`, is within `ε` in
+total variation of the signed logical law of `pushforward_readFin_ttFrames`. Then the law of the
+logical outcomes `readFin` of the final read-outs of the data blocks under `L` is within `ε` of
+the output law `ctLaw` of `Ct`; for `ε ≥ 1` this holds because both are probability laws. -/
+theorem tvDist_readFin_le_of_ttFrames (F : SingleShotCSSFamily κ ι D R) (s : ℕ)
+    (hs : 0 < s) (S₀ βt W m B : ℕ) {Np : ℕ} (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
+    (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
+    (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m)))))
+    (d : (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).PhysData)
+    {L : (Fin (2 * (ttPairs (by omega) Ct).length) → LogX (F.H m) × LogZ (F.H m)) ×
+      (CnotCompile.finData hB (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).rounds →
+        LogX (F.H m) × LogZ (F.H m)) → ℝ} (hL : IsProbDist L) {ε : ℝ}
+    (h : ε < 1 → tvDist L
+      (fun o => ppPush (sigmaTensor ((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).suppliedRho
+          (ttSupplied (by omega) Ct Np) (ttPairState (by omega) (ttRule (by omega) Ct (ttHist o.1))
+            Ct Np))) (fun x z =>
+        ((fun k => ((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).physSpec
+            (CnotCompile.injective_init hB) d).pairFrameOut (ttGamma (F.H m) (by omega) Ct o.1)
+            ((logRead (F.H m)).prod (logReadZ (F.H m))) (bitPairVec x z) k),
+          fun m' : CnotCompile.finData hB
+              (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).rounds =>
+            LogicalCSS.selPair (d.finalBasis m'.val.2)
+              (((F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).physSpec
+                (CnotCompile.injective_init hB) d).pairLogicalOut
+                (ttGamma (F.H m) (by omega) Ct o.1)
+                ((logRead (F.H m)).prod (logReadZ (F.H m))) TeleChain.linkXZ
+                (fun k => cliffLogAct (F.H m)
+                  (EncGate.encOfCirc (ttCirc (ttRule (by omega) Ct (ttHist o.1)) Ct k)))
+                (bitPairVec x z) m'.val.2))) o) ≤ ε) :
+    tvDist (pushforward (fun o => readFin hB
+        (F.ctTeleProtocol s hs S₀ βt W m B hNp hB inp Ct).rounds o.2) L)
+      (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε := by
+  by_cases hε1 : ε < 1
+  · rw [← F.pushforward_readFin_ttFrames s hs S₀ βt W m B hNp hB inp Ct d]
+    exact (tvDist_pushforward_le _ _ _).trans (h hε1)
+  · exact (tvDist_le_one (isProbDist_pushforward _ hL) (isProbDist_ctLaw _ _ _)).trans
+      (not_lt.1 hε1)
+
+/-- **The common part of the end theorems for Clifford+T circuits** (Gottesman
+`arXiv:1310.2984v3`, Theorem 1, lines 139–154): the stagger period, the threshold, the constants,
+the code member and the block count of `constant_overhead_cliffProtocol_physIn`, with at least
+`4` blocks, such that for every circuit `Ct` within the budget the protocol `ctTeleProtocol` has
+physical data and the protocol `pairsProtocol` of the pairs `ttPairs Ct` with any circuits of at
+most one gate at the steps satisfies the space, time and location bounds and the tower bound of
+`Guarantee`. -/
+theorem exists_ctTeleProtocol_guarantee (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
+    (βt : ℕ) :
+    ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
+      ∃ (C : ℕ) (C' : ℝ) (K₀ W₀ : ℕ), ∀ W ≥ W₀, ∃ m B : ℕ,
+        W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
+        ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ η / R * W ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧ 4 ≤ B ∧
+        ∀ (Np : ℕ) (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B)
+          (inp : Fin (2 * Np) → cssLogPiv (hgpEngineCode (F.H m)) → Bool)
+          (Ct : List (CTStep (2 * Np) (cssLogPiv (hgpEngineCode (F.H m))))),
+          16 * Ct.length + 2 + Np ≤ W ^ βt →
+          Nonempty (F.ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp
+            Ct).PhysData ∧
+          ∀ (g : Fin (2 * (ttPairs (by omega) Ct).length) →
+              CliffordCircuit (cssLogPiv (hgpEngineCode (F.H m)))) (hg : ∀ k, (g k).length ≤ 1),
+            (F.pairsProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hB inp
+              (ttPairs (by omega) Ct) g hg).Guarantee (η / R * W) (C * (Nat.log 2 W + 1) ^ 13)
+              (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) (2 * D) (2 * (D + D + D - 1) + 2) pT
+              ε := by
+  obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_cliffProtocol_physIn hη βt
+  refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
+  obtain ⟨C, C', K₀, W₀, h2⟩ := h ε hε
+  obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
+    (eventually_mul_log_sq_le (3 * K₀) (δ := 1 / 2) (by norm_num))
+  refine ⟨C, C', K₀, max W₀ (max W₁ 2), fun W hW => ?_⟩
+  have hW0 : W₀ ≤ W := le_of_max_le_left hW
+  have hW1 : W₁ ≤ W := le_of_max_le_left (le_of_max_le_right hW)
+  have hW2 : 2 ≤ W := le_of_max_le_right (le_of_max_le_right hW)
+  obtain ⟨m, B, hk, hN, hBN, h3⟩ := h2 W hW0
+  have hB4 : 4 ≤ B := by
+    by_contra hB
+    have hkN : (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ≤
+        Fintype.card (Qb (κ m) (ι m)) := Nat.sub_le _ _
+    have h1 : W ≤ 3 * (K₀ * (Nat.log 2 W + 1) ^ 2) :=
+      hk.trans (Nat.mul_le_mul (by omega) (hkN.trans hN))
+    have h1' : (W : ℝ) ≤ ((3 * (K₀ * (Nat.log 2 W + 1) ^ 2) : ℕ) : ℝ) := by exact_mod_cast h1
+    have h4 := hW₁ W hW1
+    have hW2' : (2 : ℝ) ≤ W := by exact_mod_cast hW2
+    push_cast at h1' h4
+    linarith
+  refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩
+  have hBd : 0 < 2 * Np := by omega
+  have hb := (budget_ttPairs hBd Ct Np).1.trans hbud
+  refine ⟨(h3 _ Np hb (CliffCompile.tele hB (ttPairs hBd Ct)) (CliffCompile.link hB _)
+    (CliffCompile.link_ne hB _) (fun k => EncGate.encOfCirc (outPairGate (ttPairs hBd Ct) k))
+    (F.hgs_ttPairs m hBd Ct) (CnotCompile.initL hB) (CnotCompile.initR hB)
+    (CliffCompile.initCode inp)).1, fun g hg => ?_⟩
+  exact (h3 _ Np hb (CliffCompile.tele hB (ttPairs hBd Ct)) (CliffCompile.link hB _)
+    (CliffCompile.link_ne hB _) (fun k => EncGate.encOfCirc (g k))
+    (fun k => F.hgs_of_length_le_one m (hg k)) (CnotCompile.initL hB) (CnotCompile.initR hB)
+    (CliffCompile.initCode inp)).2.1
+
 open SingleShotBlocks.Phys ConstantOverheadJointNoise CSSTower ExtractionSchedule SingleShotSpace
   SingleShotCirc ConstantOverheadCircuit CSSInput PhaseTeleport FTQCLean in
 -- The location spaces are nested sums of products.
@@ -483,7 +628,10 @@ time (Gottesman line 125); the faults are Pauli faults of a local stochastic law
 conditional on the tower bound in the same way as `exists_protocol_of_cliffordCircuit`; no
 production of magic states, and in particular no distillation, is formalised.
 `exists_protocol_of_cliffordTCircuit_of_magicSupply` assumes only magic initial pairs, one per
-`T` gate, and so is not a corollary of this theorem. -/
+`T` gate, and so is not a corollary of this theorem. Nor is
+`exists_protocol_of_cliffordTCircuit_of_towerMenu`, which supplies only the magic pairs and
+prepares the correction pairs by towers: its noise lives on the locations of two candidate towers
+at every gate slot. -/
 theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFamily κ ι D R)
     {η : ℝ} (hη : 1 < η) (βt : ℕ) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ ε : ℝ, 0 < ε →
@@ -525,97 +673,51 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply (F : SingleShotCSSFami
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε := by
-  obtain ⟨s, hs, pT, hpT, h⟩ := F.constant_overhead_cliffProtocol_physIn hη βt
+  obtain ⟨s, hs, pT, hpT, h⟩ := F.exists_ctTeleProtocol_guarantee hη βt
   refine ⟨s, hs, pT, hpT, fun ε hε => ?_⟩
   obtain ⟨C, C', K₀, W₀, h2⟩ := h ε hε
-  obtain ⟨W₁, hW₁⟩ := Filter.eventually_atTop.1
-    (eventually_mul_log_sq_le (3 * K₀) (δ := 1 / 2) (by norm_num))
-  refine ⟨C, C', K₀, max W₀ (max W₁ 2), fun W hW => ?_⟩
-  have hW0 : W₀ ≤ W := le_of_max_le_left hW
-  have hW1 : W₁ ≤ W := le_of_max_le_left (le_of_max_le_right hW)
-  have hW2 : 2 ≤ W := le_of_max_le_right (le_of_max_le_right hW)
-  obtain ⟨m, B, hk, hN, hBN, h3⟩ := h2 W hW0
-  have hB4 : 4 ≤ B := by
-    by_contra hB
-    have hkN : (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ≤
-        Fintype.card (Qb (κ m) (ι m)) := Nat.sub_le _ _
-    have h1 : W ≤ 3 * (K₀ * (Nat.log 2 W + 1) ^ 2) :=
-      hk.trans (Nat.mul_le_mul (by omega) (hkN.trans hN))
-    have h1' : (W : ℝ) ≤ ((3 * (K₀ * (Nat.log 2 W + 1) ^ 2) : ℕ) : ℝ) := by exact_mod_cast h1
-    have h4 := hW₁ W hW1
-    have hW2' : (2 : ℝ) ≤ W := by exact_mod_cast hW2
-    push_cast at h1' h4
-    linarith
+  refine ⟨C, C', K₀, W₀, fun W hW => ?_⟩
+  obtain ⟨m, B, hk, hBN, hN, hB4, h3⟩ := h2 W hW
   refine ⟨m, B, hk, hBN, hN, hB4, fun Np hNp hB inp Ct hbud => ?_⟩
   intro Pr
   have hBd : 0 < 2 * Np := by omega
-  obtain ⟨hb1, hb2⟩ := budget_ttPairs hBd Ct Np
-  obtain ⟨hd, g, -⟩ := h3 _ Np (hb1.trans hbud) (CliffCompile.tele hB (ttPairs hBd Ct))
-    (CliffCompile.link hB _) (CliffCompile.link_ne hB _)
-    (fun k => EncGate.encOfCirc (outPairGate (ttPairs hBd Ct) k))
-    (F.hgs_ttPairs m hBd Ct) (CnotCompile.initL hB) (CnotCompile.initR hB)
-    (CliffCompile.initCode inp)
+  obtain ⟨hd, g⟩ := h3 Np hNp hB inp Ct hbud
+  have gPr := g (outPairGate (ttPairs hBd Ct)) fun k =>
+    ((isEncPairs_ttPairs hBd Ct).gate_outPairGate k).1
   have hsyn := F.synFree_ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Ct
   have hsch := F.isWellScheduled_ctTeleProtocol s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB
     inp Ct
-  refine ⟨hsch, hsyn, hd, CliffCompile.finData_occ hB _ _, g,
+  refine ⟨hsch, hsyn, hd, CliffCompile.finData_occ hB _ _, gPr,
     fun p hp d w hw κP hκ0 hκ1 hq => ?_⟩
-  have hΓc : CausalSteps (ttGamma (F.H m) hBd Ct) := fun f f' k hff => by
-    unfold ttGamma
-    rw [ttCirc_ttRule_congr hBd Ct (hist := ttHist f) (hist' := ttHist f') k fun k' hk' =>
-      congrArg _ (hff k' hk')]
-  have hσ : ∀ f, ∀ c ∈ ttSupplied hBd Ct Np,
-      MTower.IsDensity (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np c) := by
-    intro f c hc
-    obtain ⟨k, -, rfl⟩ := Finset.mem_map.1 hc
-    rw [Fin.castAddEmb_apply, ttPairState, Fin.append_left]
-    exact isDensity_teleState (ttMat_mem_unitaryGroup _ Ct k)
-  have hρc : CausalSteps fun f k => Pr.suppliedRho (ttSupplied hBd Ct Np)
-      (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np) (Fin.castAdd Np k) :=
-    fun f f' k hff => by
-      simp only [CSSProtocol.suppliedRho, ttPairState, Fin.append_left]
-      rw [ttMat_ttRule_congr hBd Ct (hist := ttHist f) (hist' := ttHist f') k fun k' hk' =>
-        congrArg _ (hff k' hk')]
-  have hρ0 : ∀ f f' j, Pr.suppliedRho (ttSupplied hBd Ct Np)
-      (ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np) (Fin.natAdd _ j) =
-      Pr.suppliedRho (ttSupplied hBd Ct Np)
-        (ttPairState hBd (ttRule hBd Ct (ttHist f')) Ct Np) (Fin.natAdd _ j) := by
-    intro f f' j
-    simp only [CSSProtocol.suppliedRho, ttPairState, Fin.append_right]
+  have hσ := fun f => isDensity_ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np
   have hnorm := fun ω : JointSampleOf Pr.jointTowers Pr.Cells (Pr.Cells → Fault) =>
     (Pr.physSpec (CnotCompile.injective_init hB) d).sum_adaptLawG_adaptFrames (ssfDecS (F.H m) B)
       (ssfDecS₁ (F.H m))
-      ((logRead (F.H m)).prod (logReadZ (F.H m))) (CnotCompile.finData hB Pr.rounds) hΓc
-      (fun f c => Pr.isDensity_suppliedRho (hσ f) c) hρc hρ0
+      ((logRead (F.H m)).prod (logReadZ (F.H m))) (CnotCompile.finData hB Pr.rounds)
+      (causalSteps_ttGamma (F.H m) hBd Ct) (fun f c => Pr.isDensity_suppliedRho (hσ f) c)
+      (causalSteps_suppliedRho_ttPairState hBd Ct Pr)
+      (fun f f' j => suppliedRho_ttPairState_natAdd hBd Ct Pr _ _ j)
       ((Pr.physSpec (CnotCompile.injective_init hB) d).towerRes (fun k => (Pr.prep k).X)
         (fun _ => Pr.level) ω.1.1 ω.1.2.2 ω.2)
       (fun l => (Pr.physSpec (CnotCompile.injective_init hB) d).faultOf
         ((Pr.physSpec (CnotCompile.injective_init hB) d).cellFault (fun k => (Pr.prep k).X)
           (fun _ => Pr.level) ω.1.1 ω.1.2.1) 0 l.val)
-  by_cases hε1 : ε < 1
-  · have hb := (Pr.tvDist_physAdaptLawG_suppliedRho_le F.one_le_deg (F.card_cn_le m)
-      (F.card_rn_le m) (g.towerBound p hp) hε1 hsch hb2 hsyn d
-      (CnotCompile.finData hB Pr.rounds) (CliffCompile.finData_occ hB _ _)
-      (fun _ => d.finalBasis) (ttGamma (F.H m) hBd Ct)
-      (fun _ _ => cssCliffFrame_mem_hgpSympStab _) (fun _ _ => hgpSympCheck_cssCliffFrame _)
-      (fun f k => cliffLogAct (F.H m)
-        (EncGate.encOfCirc (ttCirc (ttRule hBd Ct (ttHist f)) Ct k)))
-      (fun _ _ _ hv => logRead_prod_cssCliffFrame _ hv) (χ := Prod.fst)
-      ((Pr.physSpec (CnotCompile.injective_init hB) d).isRuleFix_adaptFrames (ssfDecS (F.H m) B)
-        (ssfDecS₁ (F.H m)) ((logRead (F.H m)).prod (logReadZ (F.H m))) hΓc)
-      (ttSupplied hBd Ct Np) (fun f => ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np) hσ
-      w hw κP hκ0 hκ1 hq hnorm).2
-    rw [← F.pushforward_readFin_ttFrames s hs (2 * (D + D + D - 1) + 2) βt W m B hNp hB inp Ct d]
-    exact (tvDist_pushforward_le _ _ _).trans hb
-  · refine (tvDist_le_one (isProbDist_pushforward _ ?_) (isProbDist_ctLaw _ _ _)).trans
-      (not_lt.1 hε1)
-    unfold Spec.physAdaptLawG Spec.physAdaptLawM
-    refine isProbDist_mixture ⟨?_, ?_⟩ fun ω => ⟨fun o => ?_, ?_⟩
-    · exact jointWeight_nonneg (Pr.isLocalStochastic_protocolLoc hw) (fun Ψ x => hκ0 _ x)
-    · exact sum_jointWeight (Pr.isLocalStochastic_protocolLoc hw) (fun Ψ => hκ1 _)
-    · exact (Pr.physSpec (CnotCompile.injective_init hB) d).adaptLawG_nonneg _ _ _
-        (fun f => (isDensity_outExt _ (isDensity_conjSigma _
-          (Pr.isDensity_suppliedRho (hσ f)))).psd) _ o
-    · exact hnorm ω
+  refine F.tvDist_readFin_le_of_ttFrames s hs _ βt W m B hNp hB inp Ct d ?_ fun hε1 => ?_
+  · exact (Pr.physSpec (CnotCompile.injective_init hB) d).isProbDist_physAdaptLawM _ _ _ _ _ _ _
+      _ _ _ (fun f => Pr.isDensity_suppliedRho (hσ f)) (Pr.isLocalStochastic_protocolLoc hw)
+      (fun Ψ x => hκ0 _ x) (fun Ψ => hκ1 _) hnorm
+  exact (Pr.tvDist_physAdaptLawG_suppliedRho_le F.one_le_deg (F.card_cn_le m)
+    (F.card_rn_le m) (gPr.towerBound p hp) hε1 hsch (budget_ttPairs hBd Ct Np).2 hsyn d
+    (CnotCompile.finData hB Pr.rounds) (CliffCompile.finData_occ hB _ _)
+    (fun _ => d.finalBasis) (ttGamma (F.H m) hBd Ct)
+    (fun _ _ => cssCliffFrame_mem_hgpSympStab _) (fun _ _ => hgpSympCheck_cssCliffFrame _)
+    (fun f k => cliffLogAct (F.H m)
+      (EncGate.encOfCirc (ttCirc (ttRule hBd Ct (ttHist f)) Ct k)))
+    (fun _ _ _ hv => logRead_prod_cssCliffFrame _ hv) (χ := Prod.fst)
+    ((Pr.physSpec (CnotCompile.injective_init hB) d).isRuleFix_adaptFrames (ssfDecS (F.H m) B)
+      (ssfDecS₁ (F.H m)) ((logRead (F.H m)).prod (logReadZ (F.H m)))
+      (causalSteps_ttGamma (F.H m) hBd Ct))
+    (ttSupplied hBd Ct Np) (fun f => ttPairState hBd (ttRule hBd Ct (ttHist f)) Ct Np) hσ
+    w hw κP hκ0 hκ1 hq hnorm).2
 
 end SingleShotCSSFamily

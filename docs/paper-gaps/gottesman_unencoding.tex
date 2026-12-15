@@ -555,6 +555,32 @@ statements with no hypothesis on the code family
 \leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_magicSupply_of_exactCard},
 \leanid{SingleShotCSS.lift_exists_protocol_of_cliffordTCircuit_of_pairSupply_of_exactCard}).
 
+In a further statement only the magic pairs $(I\otimes T)|\Phi\rangle$ are supplied
+(\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_towerMenu}). Every gate slot
+has two candidate towers: the tower of its own preparation and an alternate tower preparing the
+encoded ancilla of $S_q$ (\leanid{SingleShotCSSFamily.ttAlt}). On a branch, the correction pair
+of a $T$ gate whose bit is $1$ is prepared by its alternate tower and every other pair by its own
+tower (\leanid{CliffordWord.ttUse}, \leanid{SingleShotCSS.menuPick}); the tower of a gate slot
+depends only on the frames of the earlier steps (\leanid{CliffordWord.ttUse_ttRule_congr}). The
+stabilizer pairs $(I\otimes S^b)|\Phi\rangle$ are thus the states of the towers that run on the
+branch, treated as every pair that is not supplied, and need no supply hypothesis. The magic
+pairs are assumed delivered at the output of the scaffold tower of their slot, the tower of the
+identity ancilla, with a residual error supported, up to the stabilizers of the code on both
+blocks, in the bad region of that tower (\leanid{SingleShotCSS.CSSProtocol.MenuSupply}); no
+failure probability of the delivery and no production of magic states is formalised. The noise
+law and the adversary's kernel live on the locations of both candidate towers of every gate slot
+and do not depend on the branch; the tower not run on a branch has no effect on its law. The
+compared law is again an intermediate law (\leanid{SingleShotBlocks.Phys.Spec.physAdaptLawM}),
+in which the towers enter only through their residual errors. Choosing the tower takes no time
+step, no location and no noise; that the chosen tower starts after the measurement that
+determines it is not stated as a theorem about the clock of the protocol. The space, time and
+location bounds are stated for the protocol of every branch
+(\leanid{SingleShotCSSFamily.ctBranchProtocol}); the menu has at most twice as many towers as a
+branch, within the tower bound. The statement with both kinds of pairs supplied is not a
+corollary, since its noise lives on the towers of one protocol only; the two share their proof
+outside the supply. The forms indexed by $k$ and on exactly $k$ qubits are not formalised for
+this statement.
+
 \textbf{Scope restriction (supplied magic states).} The statement for Clifford+T circuits is
 conditional on the supply hypothesis; it is not the universality at constant overhead of
 Theorem~1 of~\cite{G14}.
@@ -581,7 +607,9 @@ Theorem~1 of~\cite{G14}.
   magic pairs, not prepared by the formalised towers; the towers and the noise law are the same
   whichever state is requested, so the adversary does not adapt to the branch. That statement
   assumes these supplied correction pairs, and the bounded statement assumes only magic initial
-  pairs; neither is a corollary of the other.
+  pairs; neither is a corollary of the other. In the statement with a menu of towers only the
+  magic pairs are supplied, and the correction pairs are prepared by the towers chosen on the
+  branch; the noise then acts on both candidate towers of every gate slot, whichever runs.
 \item Only the bases of the final read-outs are adaptive: every block is read once, after the
   last round, and choosing the bases takes no time step, no location and no noise, so no storage
   noise acts while the rule is computed. In the bounded statement the Clifford correction of the
@@ -591,7 +619,8 @@ Theorem~1 of~\cite{G14}.
   noise either (line 125).
 \item In the supplied-state statements the compared law is the intermediate law on the supplied
   pair states (\leanid{SingleShotBlocks.Phys.Spec.physAdaptLawIn},
-  \leanid{SingleShotBlocks.Phys.Spec.physAdaptLawG}); no identity with the law of a circuit that
+  \leanid{SingleShotBlocks.Phys.Spec.physAdaptLawG},
+  \leanid{SingleShotBlocks.Phys.Spec.physAdaptLawM}); no identity with the law of a circuit that
   prepares those states is formalised.
 \item Every restriction of the physical circuit listed next applies.
 \end{enumerate}
