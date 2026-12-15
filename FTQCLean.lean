@@ -1036,6 +1036,7 @@ import FTQCLean.FT.HGPSingleShotTeleportStep
 import FTQCLean.FT.HGPSingleShotThreshold
 import FTQCLean.FT.HGPSingleShotTowerLaw
 import FTQCLean.FT.HGPSingleShotTowerLawIn
+import FTQCLean.FT.HGPSingleShotTowerLawInPlace
 import FTQCLean.FT.HGPSingleShotTowerLawInitPrep
 import FTQCLean.FT.HGPSingleShotTowerLawJoint
 import FTQCLean.FT.HGPSingleShotTowerLawLayered
@@ -1448,6 +1449,7 @@ import FTQCLean.FT.Tower.CSSInputBorn
 import FTQCLean.FT.Tower.CSSInputDensity
 import FTQCLean.FT.Tower.CSSInputEncoded
 import FTQCLean.FT.Tower.CSSInputPauli
+import FTQCLean.FT.Tower.CSSInputRelabel
 import FTQCLean.FT.Tower.CSSLine
 import FTQCLean.FT.Tower.CSSPairGateState
 import FTQCLean.FT.Tower.CSSPairTeleState
@@ -1783,6 +1785,7 @@ import FTQCLean.FT.Tower.SemanticMalignant
 import FTQCLean.FT.Tower.SemanticMalignantCount
 import FTQCLean.FT.Tower.SigCheck
 import FTQCLean.FT.Tower.SigSweep
+import FTQCLean.FT.Tower.SigmaTensorOutTrace
 import FTQCLean.FT.Tower.SingleFault
 import FTQCLean.FT.Tower.SlotCode
 import FTQCLean.FT.Tower.SlotCodeRM15
