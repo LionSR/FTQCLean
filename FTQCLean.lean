@@ -979,6 +979,7 @@ import FTQCLean.FT.HGPSingleShotFamily
 import FTQCLean.FT.HGPSingleShotGallagerProtocol
 import FTQCLean.FT.HGPSingleShotGates
 import FTQCLean.FT.HGPSingleShotGatesCSS
+import FTQCLean.FT.HGPSingleShotGuaranteeMono
 import FTQCLean.FT.HGPSingleShotLiftOverhead
 import FTQCLean.FT.HGPSingleShotMagicSupply
 import FTQCLean.FT.HGPSingleShotMagicTower
@@ -1742,6 +1743,7 @@ import FTQCLean.FT.Tower.SlotCode
 import FTQCLean.FT.Tower.SlotCodeRM15
 import FTQCLean.FT.Tower.SlotMeasure
 import FTQCLean.FT.Tower.SlotMeasurePhysical
+import FTQCLean.FT.Tower.SlotMeasureRaw
 import FTQCLean.FT.Tower.Steane
 import FTQCLean.FT.Tower.Steane.CSSTowerPrepares
 import FTQCLean.FT.Tower.Steane.Cert

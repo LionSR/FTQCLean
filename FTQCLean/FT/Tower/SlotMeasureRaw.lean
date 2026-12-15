@@ -58,6 +58,8 @@ spread family refines the ideal family (`slotIdealRaw_refines`).
 * `FTQCLean.Tower.sum_slotMeasuredRaw_fibre`: summing over the raw outcomes gives `slotMeasured`.
 * `FTQCLean.Tower.slotMeasuredRaw_of_slotErr_eq_add`: a `Z` fault on a slot flips its outcome.
 * `FTQCLean.Tower.slotMagicPT_isOutput_raw`: the raw outputs form a family of outputs.
+* `FTQCLean.Tower.slotMeasuredRaw_eq_smul`: outside the failure event every raw outcome leaves a
+  nonnegative multiple of the Pauli conjugate of the encoded `T` pair in the ideal output.
 * `FTQCLean.Tower.slotMeasuredRaw_eq_idealRaw`, `FTQCLean.Tower.slotMagicPT_agreeUpTo_raw`: outside
   the failure event the raw output is the spread ideal output, and the two families agree up to
   the failure bound of the slot tower.
@@ -68,7 +70,7 @@ open scoped ComplexOrder
 
 namespace FTQCLean.Tower
 
-/-! ### Two facts on matrices -/
+/-! ### Auxiliary facts on matrices -/
 
 section Aux
 
@@ -206,7 +208,8 @@ noncomputable def slotWeight (fr : (X'.circ.Loc → F2) → Symp (O ⊕ S) F2) (
     (s' : (slotTail X').circ.Loc → F2) : ℝ :=
   if (slotMeasured X' fr A F (slotCoarse X' s')).trace.re = 0 then
     if slotCoarse X' s' = s' then 1 else 0
-  else (slotMeasuredRaw X' fr A F s').trace.re / (slotMeasured X' fr A F (slotCoarse X' s')).trace.re
+  else (slotMeasuredRaw X' fr A F s').trace.re /
+    (slotMeasured X' fr A F (slotCoarse X' s')).trace.re
 
 variable {X'}
 
@@ -350,7 +353,8 @@ theorem slotWeight_nonneg {fr : (X'.circ.Loc → F2) → Symp (O ⊕ S) F2}
 
 /-- **The weights of a class sum to `1`**, for all faults: over the records whose coarse record is
 a coarse record `s`. -/
-theorem sum_slotWeight (fr : (X'.circ.Loc → F2) → Symp (O ⊕ S) F2) (A : SlotCode S) (F : (slotTail X').circ.Loc → Symp (slotTail X').circ.Q F2)
+theorem sum_slotWeight (fr : (X'.circ.Loc → F2) → Symp (O ⊕ S) F2) (A : SlotCode S)
+    (F : (slotTail X').circ.Loc → Symp (slotTail X').circ.Q F2)
     {s : (slotTail X').circ.Loc → F2} (hs : slotCoarse X' s = s) :
     ∑ s' with slotCoarse X' s' = s, slotWeight X' fr A F s' = 1 := by
   have e : ∀ s' ∈ univ.filter fun s' => slotCoarse X' s' = s, slotWeight X' fr A F s' =
@@ -553,6 +557,85 @@ theorem slotMeasuredRaw_eq_smul {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
     congr 1 <;> funext t <;> simp [heR, hfR, he, slotErr]
     abel
   rw [hP']
+
+/-- **Outside the failure event the raw output is the spread ideal output** (Gottesman
+`arXiv:1310.2984v3`, Section 6, l.441–449, and Section 7, l.573). For faults `F` on a fault path
+`Φ` outside `slotFail C q A n`, at every raw record `s'`, the raw physical output of the slot
+tower is its weight `slotWeight` inside its class times the ideal output for the encoded `T` pair
+at the coarse record. -/
+theorem slotMeasuredRaw_eq_idealRaw {Φ : Finset (slotMagicPT C q A n).out.circ.Loc}
+    {F : (slotMagicPT C q A n).out.circ.Loc → Symp (slotMagicPT C q A n).out.circ.Q F2}
+    (hF : (slotMagicPT C q A n).out.circ.frag.Adm Φ F) (hf : ¬ slotFail C q A n Φ)
+    (s' : (slotMagicPT C q A n).out.circ.Loc → F2) :
+    slotMeasuredRaw _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A F s' =
+      slotIdealRaw C q A n F s' := by
+  have hP := steane_cssState_prepares_lev (slotChoiCode (bellXCode C) (pairLogZ C q) A) n
+  have hρ := isDensity_cssRho (slotChoiCode (bellXCode C) (pairLogZ C q) A)
+  obtain ⟨c, -, hc⟩ := slotMeasuredRaw_eq_smul C q A n hF hf s'
+  obtain ⟨r, N, hc, hid⟩ : ∃ (r : ℝ) (N : Matrix (Q ⊕ Q → F2) (Q ⊕ Q → F2) ℂ),
+      slotMeasuredRaw _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A F s' =
+        (c : ℂ) • N ∧
+      (slotMagicPT C q A n).ideal (cssPairInRho C (teleState (Clifford.tGate q))) F
+        (slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s') = (r : ℂ) • N :=
+    ⟨_, _, hc, rfl⟩
+  have hsm := slotMeasured_eq_ideal C q A n hF hf
+    (slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s')
+  unfold slotIdealRaw slotWeight
+  rw [hsm, hid]
+  by_cases hD : ((r : ℂ) • N).trace.re = 0
+  · have hD' : (slotMeasured _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A F
+        (slotCoarse (steaneUnenc.lev (slotPrep C q A) n) s')).trace.re = 0 := by
+      rw [hsm, hid]
+      exact hD
+    have h0 : (r : ℂ) • N = 0 := by
+      rw [← hid, ← hsm]
+      exact PosSemidef.eq_zero_of_trace_re (posSemidef_slotMeasured hP hρ A F _) hD'
+    rw [h0, smul_zero]
+    exact slotMeasuredRaw_eq_zero_of_trace hP hρ A F hD'
+  · rw [ite_eq_right hD]
+    rw [trace_smul, smul_eq_mul, Complex.re_ofReal_mul] at hD
+    obtain ⟨hr, hτ⟩ := mul_ne_zero_iff.1 hD
+    rw [hc, trace_smul, trace_smul, smul_eq_mul, smul_eq_mul, Complex.re_ofReal_mul,
+      Complex.re_ofReal_mul, smul_smul]
+    congr 1
+    push_cast
+    field_simp
+
+/-- **The raw physical outputs of the slot tower agree with the spread ideal outputs up to the
+failure bound** (Gottesman `arXiv:1310.2984v3`, Section 7, l.573: "a small probability of
+complete failure of the ancilla, plus local stochastic noise"). Let `b` bound the enumerator of
+the bad sets of the slot code at every rate `x ≥ 0`. Below `pairThreshold`, the fault paths on
+which the two families differ have probability at most the failure bound of
+`slotMagicPT_quality`, the bound of `slotMagicPT_agreeUpTo`. -/
+theorem slotMagicPT_agreeUpTo_raw {b : ℝ → ℝ}
+    (hb : ∀ x, 0 ≤ x → A.mal.enumerator (fun _ => x) ≤ b x) :
+    (slotMagicPT C q A n).AgreeUpTo
+      (slotMeasuredRaw _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A)
+      (slotIdealRaw C q A n)
+      pairThreshold (fun p => Fintype.card (slotPrep C q A).circ.Loc *
+        (p * steane.levelRatio 1 p ^ (2 ^ n - 1)) + b (41 * p)) :=
+  PairTower.AgreeUpTo.of_fail (fail := slotFail C q A n)
+    (fun _ _ hF hf s' => slotMeasuredRaw_eq_idealRaw C q A n hF hf s')
+    (slotMagicPT_quality C q A n hb).fail_le
+
+/-- **The spread ideal family refines the ideal family of the slot tower** (Gottesman
+`arXiv:1310.2984v3`, l.95, l.125 and l.573): the coarse record sets the slot coordinates to `0`,
+the weights are `slotWeight`, nonnegative and summing to `1` over every class for all faults; the
+ideal output vanishes at a record that is not coarse (`slotMagicPT_ideal_eq_zero`), and the frame
+reads only the record of the Steane tower and the class bit. -/
+noncomputable def slotIdealRaw_refines :
+    (slotMagicPT C q A n).Refines (slotIdealRaw C q A n)
+      ((slotMagicPT C q A n).ideal (cssPairInRho C (teleState (Clifford.tGate q)))) where
+  coarse := slotCoarse (steaneUnenc.lev (slotPrep C q A) n)
+  coarse_coarse := slotCoarse_slotCoarse
+  q := slotWeight _ (steaneUnenc.frLev (slotPrep C q A) decTrX decTrZ n) A
+  q_nonneg := slotWeight_nonneg
+    (steane_cssState_prepares_lev (slotChoiCode (bellXCode C) (pairLogZ C q) A) n)
+    (isDensity_cssRho _) A
+  sum_q F _ hs := sum_slotWeight _ A F hs
+  out_eq _ _ := rfl
+  out₀_eq_zero F _ hs := slotMagicPT_ideal_eq_zero C q A n _ F hs
+  fr_coarse _ := rfl
 
 end Tower
 
