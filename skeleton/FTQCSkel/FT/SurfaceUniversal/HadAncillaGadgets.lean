@@ -176,16 +176,47 @@ theorem ancResetOp_complete (S : PatchSource m v p β) (κ : Type) [Fintype κ]
     mul_one, SurfaceUniversal.toMatrix_ofX_mulVec_apply]
   exact Fintype.sum_equiv (Equiv.addRight _) _ _ fun _ => rfl
 
--- SKEL unit=g17.had_ancilla size=M route=copy of `resetOp_law` with `onPatch_mul_ancMat_of_ket`
---   (patch `ancPatch none`) in place of `onPatch_mul_regMat_of_ket`; the Kraus operator is
---   `Qubit.onSite none (vecMulVec s.vec (Pi.single (S.resetBit r) 1))` as `hK` there
+open SurfaceUniversal in
+/-- **The one-patch operator of the reset from a source on the encoded basis.** Unless the
+reset fails, the readout flips, the projection on the readout word and the delivered state send
+every encoded basis state `|ā⟩` of the patch to `c ⟨b₀|a⟩ v̄`, with `b₀` the decoded outcome. -/
+theorem exists_mulVec_ket_of_not_resetFails (S : PatchSource m v p β) (F : Finset S.ResetSlot)
+    (r : S.ResetRec) (h : ¬ S.resetFails (F, r)) :
+    ∃ c : ℂ, ∀ a, (vecMulVec (S.out (S.srcSlots F) r.2) (Pi.single r.1 1) *
+      Pauli.toMatrix (Pauli.ofX (F2.indicator (S.readFlips F)))) *ᵥ
+        (surfaceLogicalBlock m).ket a =
+      c • ∑ b, vecMulVec v (Pi.single (S.resetBit r) 1) b a • (surfaceLogicalBlock m).ket b := by
+  obtain ⟨hgood, hsrc⟩ := not_or.mp h
+  obtain ⟨κ₀, hκ⟩ := S.law _ _ hsrc
+  have hb : S.resetBit r = readOutcome (readProblem m).minWeightDecoder r.1 := rfl
+  by_cases hs : hgpHZ (openRepCheck m) (openRepCheck m) *ᵥ
+      (r.1 + F2.indicator (S.readFlips F)) = 0
+  · refine ⟨κ₀ * (nX m)⁻¹, fun a => ?_⟩
+    rw [← Matrix.mulVec_mulVec, vecMulVec_single_mulVec, toMatrix_ofX_mulVec_apply,
+      read_apply (readProblem_minWeight_consistent m)
+        ((surfaceLogicalBlock m).ket_mem_codeSpace a) r.1 _ (not_not.mp hgood) hs,
+      ← hb, ket_apply_smul, hκ]
+    by_cases ha : a = S.resetBit r
+    · simp only [ha, ite_true, patchState, vecMulVec_apply, Pi.single_eq_same, mul_one,
+        Finset.smul_sum, smul_smul]
+      exact sum_congr rfl fun _ _ => by ring_nf
+    · simp [ha, vecMulVec_apply]
+  · refine ⟨0, fun a => ?_⟩
+    rw [← Matrix.mulVec_mulVec, vecMulVec_single_mulVec, toMatrix_ofX_mulVec_apply,
+      apply_eq_zero_of_not_mem ((surfaceLogicalBlock m).ket_mem_codeSpace a)
+        fun hd => hs ((mem_dual_iff_hgpHZ _).1 hd), zero_smul, zero_smul]
+
 /-- **The law of the reset of the ancilla from a source**: unless it fails, a multiple of the
 encoded reset of the ancilla to `s.vec` with the decoded outcome. -/
 theorem ancResetOp_law (s : PrepState) (S : PatchSource m s.vec p β) (κ : Type) [Fintype κ]
     [DecidableEq κ] (F : Finset S.ResetSlot) (r : S.ResetRec) (h : ¬ S.resetFails (F, r)) :
     ∃ c : ℂ, ∀ Ψ : (Option κ → F2) → ℂ, S.ancResetOp κ F r *ᵥ ancEnc m Ψ =
       c • ancEnc m ((LInstr.prep (none : Option κ) s).kraus (S.resetBit r) *ᵥ Ψ) := by
-  sorry
+  obtain ⟨c, hB⟩ := S.exists_mulVec_ket_of_not_resetFails F r h
+  refine ⟨c, fun Ψ => ?_⟩
+  simp only [ancResetOp, ancEnc, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec]
+  rw [onPatch_mul_ancMat_of_ket m none _ _ _ hB, Matrix.smul_mulVec, LInstr.kraus,
+    resetOp_eq_onSite]
 
 /-- **The gadget of the reset of the ancilla to `s.vec` from a source of `s.vec`.** -/
 noncomputable def toAncGadget (s : PrepState) (S : PatchSource m s.vec p β) (κ : Type)

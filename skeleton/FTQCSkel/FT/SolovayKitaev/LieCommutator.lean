@@ -48,6 +48,40 @@ section Fourier
 
 variable {n : Type*} [Fintype n]
 
+/-- A sum over `n` of a function of the number `Fintype.equivFin n k` is the sum over the
+numbers `m < card n`. -/
+theorem sum_equivFin {M : Type*} [AddCommMonoid M] (f : ℕ → M) :
+    ∑ k : n, f (Fintype.equivFin n k) = ∑ m ∈ Finset.range (Fintype.card n), f m := by
+  rw [← Fin.sum_univ_eq_sum_range]
+  exact Fintype.sum_equiv (Fintype.equivFin n) _ _ fun _ => rfl
+
+/-- The sum of the powers `w ^ m`, `m < D`, of `w = e^{2πi d / D}` for an integer `d` with
+`|d| < D`: it is `D` if `d = 0`, and `0` otherwise. -/
+theorem sum_range_exp_pow (D : ℕ) {d : ℤ} (hd : |d| < D) :
+    ∑ m ∈ Finset.range D, Complex.exp (2 * Real.pi * Complex.I * (d : ℂ) / D) ^ m =
+      if d = 0 then (D : ℂ) else 0 := by
+  split_ifs with h
+  · simp [h]
+  have hD : D ≠ 0 := by
+    rintro rfl
+    exact h (abs_nonpos_iff.1 (by exact_mod_cast hd.le))
+  have hζ := Complex.isPrimitiveRoot_exp D hD
+  have hw : Complex.exp (2 * Real.pi * Complex.I * (d : ℂ) / D) =
+      Complex.exp (2 * Real.pi * Complex.I / D) ^ d := by
+    rw [← Complex.exp_intCast_mul]
+    congr 1
+    ring
+  rw [hw]
+  set w := Complex.exp (2 * Real.pi * Complex.I / D) ^ d
+  have hne : w ≠ 1 := fun h1 =>
+    h (Int.eq_zero_of_abs_lt_dvd ((hζ.zpow_eq_one_iff_dvd d).1 h1) hd)
+  have hpow : w ^ D = 1 := by
+    rw [← zpow_natCast, ← _root_.zpow_mul, mul_comm d, _root_.zpow_mul, zpow_natCast,
+      hζ.pow_eq_one, _root_.one_zpow]
+  have key := geom_sum_mul w D
+  rw [hpow, sub_self] at key
+  exact (mul_eq_zero.1 key).resolve_right (sub_ne_zero.2 hne)
+
 /-- The discrete Fourier matrix `Φ_{jk} = D^{-1/2} e^{2πi j k / D}` on `n`, `D = card n`, with
 `n` numbered by `Fintype.equivFin n`. -/
 noncomputable def fourierOn (n : Type*) [Fintype n] : Matrix n n ℂ :=
@@ -56,27 +90,65 @@ noncomputable def fourierOn (n : Type*) [Fintype n] : Matrix n n ℂ :=
       (((Fintype.equivFin n j : ℕ) : ℂ) * ((Fintype.equivFin n k : ℕ) : ℂ)) /
         (Fintype.card n : ℂ))
 
--- SKEL unit=g15.sk_lie size=S route=entry (j, l) of Φ Φ⋆ is D⁻¹ ∑_{k < D} ω^{(a - b) k},
---   ω = e^{2πi/D}, a = e j, b = e l (Fintype.sum_equiv (Fintype.equivFin n)); geometric sum
---   (geom_sum_eq, or QICLean `sum_pow_val_eq_ite` in Channel/Twirl/WeylTwirl) is D or 0
+/-- Two entries of the Fourier matrix in the same column: `Φ_{jk} conj(Φ_{lk}) = D⁻¹ w ^ m`,
+where `w = e^{2πi (a - b) / D}` and `a`, `b`, `m` are the numbers of `j`, `l`, `k`. -/
+theorem fourierOn_mul_star_apply (j l k : n) :
+    fourierOn n j k * star (fourierOn n l k) = (Fintype.card n : ℂ)⁻¹ *
+      Complex.exp (2 * Real.pi * Complex.I *
+        ((((Fintype.equivFin n j : ℕ) : ℤ) - ((Fintype.equivFin n l : ℕ) : ℤ) : ℤ) : ℂ) /
+          (Fintype.card n : ℂ)) ^ (Fintype.equivFin n k : ℕ) := by
+  have hc : ((√(Fintype.card n : ℝ) : ℝ) : ℂ)⁻¹ * ((√(Fintype.card n : ℝ) : ℝ) : ℂ)⁻¹ =
+      (Fintype.card n : ℂ)⁻¹ := by
+    rw [← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt (Nat.cast_nonneg _),
+      Complex.ofReal_natCast]
+  rw [← Complex.exp_natCast_mul, ← hc]
+  simp only [fourierOn, Matrix.of_apply, star_mul', star_inv₀, Complex.star_def,
+    Complex.conj_ofReal, ← Complex.exp_conj]
+  rw [mul_mul_mul_comm, ← Complex.exp_add]
+  congr 2
+  simp only [map_div₀, map_mul, Complex.conj_ofReal, Complex.conj_I, map_natCast, map_ofNat]
+  push_cast
+  ring
+
 /-- The discrete Fourier matrix is unitary. -/
 theorem fourierOn_mem_unitary [DecidableEq n] : fourierOn n ∈ unitary (Matrix n n ℂ) := by
-  sorry
+  refine Matrix.mem_unitaryGroup_iff.2 ?_
+  ext j l
+  rw [Matrix.mul_apply, Matrix.one_apply]
+  simp only [Matrix.star_apply, fourierOn_mul_star_apply, ← Finset.mul_sum]
+  have hj := (Fintype.equivFin n j).isLt
+  have hl := (Fintype.equivFin n l).isLt
+  rw [sum_equivFin (fun m => Complex.exp _ ^ m), sum_range_exp_pow _ (by rw [abs_lt]; omega)]
+  rcases eq_or_ne j l with rfl | hjl
+  · have : (Fintype.card n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Fintype.card_pos_iff.2 ⟨j⟩).ne'
+    simp [this]
+  · have : (((Fintype.equivFin n j : ℕ) : ℤ) - ((Fintype.equivFin n l : ℕ) : ℤ)) ≠ 0 := by
+      intro h
+      exact hjl ((Fintype.equivFin n).injective (Fin.ext (by omega)))
+    simp [this, hjl]
 
--- SKEL unit=g15.sk_lie size=S route=norm_mul, Complex.norm_exp (real part of the exponent is 0),
---   norm of the real cast
 /-- Every entry of the Fourier matrix has modulus `D^{-1/2}`. -/
 theorem norm_fourierOn_apply (j k : n) :
     ‖fourierOn n j k‖ = (√(Fintype.card n : ℝ))⁻¹ := by
-  sorry
+  rw [fourierOn, Matrix.of_apply, norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_nonneg (Real.sqrt_nonneg _)]
+  have h : 2 * Real.pi * Complex.I *
+      (((Fintype.equivFin n j : ℕ) : ℂ) * ((Fintype.equivFin n k : ℕ) : ℂ)) /
+        (Fintype.card n : ℂ) = ((2 * Real.pi * (((Fintype.equivFin n j : ℕ) : ℝ) *
+          ((Fintype.equivFin n k : ℕ) : ℝ)) / Fintype.card n : ℝ) : ℂ) * Complex.I := by
+    push_cast
+    ring
+  rw [h, Complex.norm_exp_ofReal_mul_I, mul_one]
 
--- SKEL unit=g15.sk_lie size=S route=mul_apply, diagonal; entry = ∑_k |Φ_jk|² v_k
---   = D⁻¹ ∑_k v_k (Complex.mul_conj, norm_fourierOn_apply, Real.sq_sqrt)
 /-- **Fourier conjugates have zero diagonal**: if `∑ v_j = 0`, every diagonal entry of
 `Φ diag(v) Φ⋆` vanishes. -/
 theorem fourierOn_conj_diagonal_apply_self [DecidableEq n] (v : n → ℂ) (hv : ∑ j, v j = 0) (j : n) :
     (fourierOn n * diagonal v * star (fourierOn n)) j j = 0 := by
-  sorry
+  have h k : fourierOn n j k * v k * star (fourierOn n j k) = (Fintype.card n : ℂ)⁻¹ * v k := by
+    rw [mul_right_comm, fourierOn_mul_star_apply]
+    simp [mul_comm]
+  rw [Matrix.mul_apply]
+  simp only [Matrix.mul_diagonal, Matrix.star_apply, h, ← Finset.mul_sum, hv, mul_zero]
 
 end Fourier
 
