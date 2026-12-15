@@ -817,10 +817,6 @@ theorem TeleFrameGoodDefect.teleFrameGood {H : Matrix κ ι F2} {C : TeleChain B
 
 /-! ### Logical CSS gates -/
 
-theorem hgpHZ_mul_hgpHX_transpose (H : Matrix κ ι F2) : hgpHZ H H * (hgpHX H H)ᵀ = 0 := by
-  have := congrArg transpose (hgpHX_mul_hgpHZ_transpose H H)
-  rwa [transpose_mul, transpose_transpose, transpose_zero] at this
-
 /-- **The CSS code of `hgp H H` in the naming of the sectors of the engine**: its `X` stabilizers
 are `stab H` (the rows of `hgpHZ H H`, the stabilizers of the sector of `X` errors) and its `Z`
 stabilizers `stabZ H` (the rows of `hgpHX H H`). Its symplectic checks and stabilizers are

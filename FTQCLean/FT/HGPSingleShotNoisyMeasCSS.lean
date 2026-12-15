@@ -198,10 +198,9 @@ theorem hgp_css_blocks_gates_noisy_meas_threshold {κ ι : Type*} [Fintype κ] [
           (Real.exp 1 * (degG r : ℝ)) * (1 / 2) ^ t)) := by
   have hdist' := hdist
   simp only [CSSCode.hgp, CSSCode.zDistGE_ofCheck_iff] at hdist'
-  have hcomm : hgpHZ H H * (hgpHX H H)ᵀ = 0 := by
-    simpa using congrArg transpose (hgpHX_mul_hgpHZ_transpose H H)
   -- The phase-flip sector is the bit-flip sector relabelled by the swap of the two factors.
-  refine (css_blocks_gates_noisy_meas_threshold hcomm hr (card_nbr_hgpHX_le hcn hrn)
+  refine (css_blocks_gates_noisy_meas_threshold (hgpHZ_mul_hgpHX_transpose H) hr
+    (card_nbr_hgpHX_le hcn hrn)
     (fun k => (card_row_hgpHX_le hcn hrn k).trans_eq (two_mul r).symm)
     (hammingNorm_col_hgpHZ_le hcn hrn)
     (fun k => (hammingNorm_row_hgpHZ_le hcn hrn k).trans_eq (two_mul r).symm) hdist'

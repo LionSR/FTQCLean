@@ -21,6 +21,7 @@ instantiated on `hgp H H` through these lemmas.
 * `SingleShotCSS.key_submatrix`, `SingleShotCSS.mem_stabR_of_dist`,
   `SingleShotCSS.stopped_decR`: the single-shot key, the distance and stopped decoder runs are
   invariant under relabelling the checks, the qubits and the generators.
+* `SingleShotCSS.hgpHZ_mul_hgpHX_transpose`: the two sectors of `hgp H H` commute.
 * `SingleShotCSS.hgp_keyZ`, `SingleShotCSS.hgp_distZ`, `SingleShotCSS.hgp_stopped_decR`,
   `SingleShotCSS.hgp_stopped_decR_blocks`: the key, the distance and the relabelled stopped
   decoders of the phase-flip sector of `hgp H H`, from those of its bit-flip sector.
@@ -152,6 +153,12 @@ theorem hgp_mem_rowX_iff (k : κ × ι) (q : Qb κ ι) :
   simp only [gen, mem_filter, mem_univ, true_and]
   rw [hgpHX_eq_submatrix_hgpHZ]
   rfl
+
+/-- **The two sectors of `hgp H H` commute**: `hgpHZ H H (hgpHX H H)ᵀ = 0`, the hypothesis `hcomm`
+of the threshold theorems for a pair of CSS check matrices. -/
+theorem hgpHZ_mul_hgpHX_transpose : hgpHZ H H * (hgpHX H H)ᵀ = 0 := by
+  have := congrArg transpose (hgpHX_mul_hgpHZ_transpose H H)
+  rwa [transpose_mul, transpose_transpose, transpose_zero] at this
 
 variable {H}
 

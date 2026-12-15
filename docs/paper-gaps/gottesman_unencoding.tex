@@ -1762,20 +1762,32 @@ than from the scale, the explicit threshold for the forms indexed by $k$ and for
 statements, which are stated for every $W\ge W_0(\varepsilon)$, and a count of the classical
 depth.
 
-\paragraph{Open: families of codes other than hypergraph products.} The first step is done: the
-threshold theorem for CNOT circuits on blocks with noisy transversal measurements under composite
-circuit noise in both sectors is stated for any commuting pair of CSS check matrices $H_X$, $H_Z$
-with $H_ZH_X^{T}=0$, bounded degrees, the distance bound and the single-shot good-flip property
-on both sectors (\leanid{SingleShotCSS.css_circuit_blocks_gates_noisy_meas_threshold},
-\texttt{FTQCLean/FT/CSSCircuitNoisyMeas.lean}). The hypergraph product is its instance
-(\leanid{SingleShotCSS.hgp_css_circuit_blocks_gates_noisy_meas_threshold}): its phase-flip sector
-is its bit-flip sector relabelled, and the good-flip property, the distance and the stopped
-decoder runs are carried along the relabelling (\leanid{SingleShotCSS.key_submatrix},
-\leanid{SingleShotCSS.mem_stabR_of_dist}, \leanid{SingleShotCSS.stopped_decR}). The rest of the
-chain, from the block architecture to the statements for logical circuits, is still stated for
-hypergraph products $\mathrm{hgp}(H,H)$ of a family of classical codes, whose product structure
+\paragraph{Open: families of codes other than hypergraph products.} The first step is done: every
+threshold statement of the single-shot chain (the memory, CNOT circuits on blocks, transversal
+measurements and noisy read-out, under phenomenological and under composite circuit noise, in both
+sectors) is stated for any commuting pair of CSS check matrices $H_X$, $H_Z$ with $H_ZH_X^{T}=0$,
+bounded degrees, the distance bound and the single-shot good-flip property on both sectors
+(\leanid{SingleShotCSS.css_memory_threshold}, \leanid{SingleShotCSS.css_circuit_memory_threshold},
+\leanid{SingleShotCSS.css_blocks_gates_threshold},
+\leanid{SingleShotCSS.css_circuit_blocks_gates_threshold},
+\leanid{SingleShotCSS.css_blocks_gates_meas_threshold},
+\leanid{SingleShotCSS.css_circuit_blocks_gates_meas_threshold},
+\leanid{SingleShotCSS.css_blocks_gates_noisy_meas_threshold},
+\leanid{SingleShotCSS.css_circuit_blocks_gates_noisy_meas_threshold}), each from the corresponding
+statement for one sector of any checks with the good-flip property
+(\leanid{HGPSSF.memory_threshold}, \leanid{HGPSSF.blocks_gates_threshold},
+\leanid{HGPSSF.blocks_gates_meas_threshold}, \leanid{HGPSSF.blocks_gates_noisy_meas_threshold}).
+The hypergraph product is the instance of each
+(\leanid{SingleShotCSS.hgp_css_circuit_blocks_gates_noisy_meas_threshold} and its companions,
+\texttt{FTQCLean/FT/HGPSingleShotSwapTransport.lean}): its phase-flip sector is its bit-flip
+sector relabelled, and the good-flip property, the distance and the stopped decoder runs are
+carried along the relabelling (\leanid{SingleShotCSS.key_submatrix},
+\leanid{SingleShotCSS.mem_stabR_of_dist}, \leanid{SingleShotCSS.stopped_decR},
+\leanid{SingleShotCSS.hgp_keyZ}, \leanid{SingleShotCSS.hgp_distZ}). The protocol chain above the
+thresholds, from the block architecture to the statements for logical circuits, is still stated
+for hypergraph products $\mathrm{hgp}(H,H)$ of a family of classical codes, whose product structure
 it uses to bound the number of checks by the number of qubits and the degrees through the
-factors. The general theorem does not have the hypotheses of item~4 of Theorem~1 (line~147)
+factors. The general theorems do not have the hypotheses of item~4 of Theorem~1 (line~147)
 either: the source assumes ``error correction is done by measuring the error syndrome a
 polynomial number of times $T(n_i)$, followed by classical syndrome decoding which has depth
 $h(n_i)$'', while the library decodes after every round of syndrome measurement, and the codes

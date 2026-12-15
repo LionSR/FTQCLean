@@ -32,13 +32,19 @@ the layout uses.
 
 What remains:
 
-* a layered circuit is still read one location at a time; the locations of one time step act on
-  disjoint qubits, but the library has no semantics of parallel layers;
+* a layered circuit, of a tower or of the engine, is a list sorted by time step and is still
+  read one location at a time; the locations of one time step act on disjoint qubits, but the
+  library has no semantics of explicit parallel layers;
 * the measurement of the slots of a slot tower is a formula on the output of its head, not an
   operation of its circuit, and the identity for the raw slot output concerns the head only;
-* the time steps of the engine (the clock of the protocol) versus the sequential semantics of the
-  engine remain data, as does the interleaving of the towers with the engine, which meets a tower
-  only through its output at the injection;
+* the engine is ordered separately: its clock is a schedule of the engine program
+  (`SingleShotBlocks.Phys.Spec.pairwise_progJ_clockTime`), and the engine circuit sorted by clock
+  time, `SingleShotBlocks.Phys.Spec.layeredJ`, has the same record, outcome and Born-rule outcome
+  distribution as `SingleShotBlocks.Phys.Spec.circJ` (`FTQCLean.FT.Tower.PhysClockSched`,
+  `FTQCLean.FT.Tower.PhysClockSchedProtocol`, `FTQCLean.FT.Tower.PhysClockLayered`); but the
+  composite law `SingleShotBlocks.Phys.Spec.towerLawM` is not restated with the layered engine,
+  and there is no single layered circuit of the whole protocol, towers and engine together (the
+  engine meets a tower only through its output at the injection);
 * the faults are fixed Pauli faults on the qubits of their own locations; the identities of the
   output states are false for arbitrary faults.
 

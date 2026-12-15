@@ -26,11 +26,18 @@ of the layered menu with the faulted output states of the layered circuits
 (`Spec.towerLawM_layered_towerOut`): the composite law is the law of the towers read in
 nondecreasing time step of their schedules, with the time steps the schedules carry.
 
-What is not covered: a layered circuit is still read one location at a time, the locations of one
-time step acting on disjoint qubits (the library has no semantics of parallel layers); the faults
-are fixed Pauli faults on the qubits of their own locations, and the identities of the output
-states are false for arbitrary faults; the statements concern the towers only, not the order of
-the engine that consumes their outputs.
+The statements here concern the towers. The order of the engine that consumes their outputs is
+treated in `FTQCLean.FT.Tower.PhysClockSched`, `FTQCLean.FT.Tower.PhysClockSchedProtocol` and
+`FTQCLean.FT.Tower.PhysClockLayered`: the clock of the protocol is a schedule of the engine
+program, and the engine circuit sorted by clock time (`Spec.layeredJ`) has the same record,
+outcome and Born-rule outcome distribution as the engine circuit `Spec.circJ`.
+
+What is not covered: the law `Spec.towerLawM` is not restated with the layered engine
+`Spec.layeredJ`, and there is no single layered circuit of the whole protocol, towers and engine
+together; a layered circuit is a list sorted by time step, still read one location at a time, the
+locations of one time step acting on disjoint qubits (the library has no semantics of explicit
+parallel layers); the faults are fixed Pauli faults on the qubits of their own locations, and the
+identities of the output states are false for arbitrary faults.
 
 ## Main statements
 
