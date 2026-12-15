@@ -407,7 +407,7 @@ theorem tvDist_physAdaptLawM_supplied_le {D : ℕ} (hD : 1 ≤ D) (hcn : ∀ j, 
     (fun t => (Y t).X) (fun t => (Y t).isTowerPrep) SpY hSpY slot hslot pick hpick ρb hρ hsupp
     w hw κP hκ0 hκ1 Mg (fun t ht => ?_) ?_ ?_ hnorm
   · simp only [SpY, ht, ↓reduceIte]
-    exact Or.inl (Y t).h0
+    exact (Y t).h0
   · have hS : ∀ t ∈ Mg, SpY t = pairCodeStab H := fun t ht => ite_eq_left ht
     refine Eq.trans_le (sum_congr (filter_congr ?_) fun _ _ => rfl) hq
     exact fun ω _ => not_congr (forall₂_congr fun t ht => by rw [hS t ht]; exact Iff.rfl)

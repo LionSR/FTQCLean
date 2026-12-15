@@ -25,8 +25,7 @@ turns the first into the second:
   `CircuitMemory.pairSymp`, placed along a map `pl` of the qubits of the pair to the elementary
   locations of one sector of the memory; supported in the image of the region under `pl`;
 * the injected errors of a family of pairs `k : Fin N` (`towerInjX`, `towerInjZ`) and the union
-  bound on their failure events (`supply_of_fail_le`), and the instance for the Steane
-  tower (`Steane.steane_supply`).
+  bound on their failure events (`supply_of_fail_le`).
 
 The joint law of the injected regions with the faults of the circuit is the subject of
 `FTQCLean/FT/Noise/JointLaw.lean`; for it the enumerator bound of the bad families of the Steane
@@ -233,59 +232,5 @@ theorem enumerator_unencodeGadget_bad_le {Out O : Type} [Fintype O] [DecidableEq
   have h := steaneUnenc.enumerator_regFam_le_two_mul 1 X n o hp hc
   rw [card_steaneUnenc_loc] at h
   exact h.trans_eq (by norm_num)
-
-open Classical in
-/-- **The Steane tower supplies injected errors** (Gottesman `arXiv:1310.2984v3`, Section 6,
-lines 441–502; FGL `arXiv:1808.03821`, Lemma 5). For a family of logical preparations `X k` of
-pairs of blocks, prepared and unencoded at levels `n k` of the Steane tower, under the hypotheses
-of `steane_ancillaQuality_lev` for every `k`, except that for each `k` the level-zero hypothesis
-on `Sp k` may be replaced by the residual of the tower `k` being supported in its bad region
-modulo `Sp k` on every sample of nonzero weight: outside an event of probability at most
-`∑ k, |X k| p (levelRatio 1 p) ^ (2 ^ (n k) - 1)` the representative of every residual differs
-from it by an element of `Sp k`, and the injected errors of both sectors, placed along `pl`, are
-always supported in the image of the bad regions of the unencoding gadgets.
-
-**Scope restriction (frame level; representative modulo `Sp`):** see the module docstring. -/
-theorem steane_supply {Out Q : Type} [Fintype Q] [DecidableEq Q] {N : ℕ}
-    {X : Fin N → OutCirc Out (Q ⊕ Q)} (hX : ∀ k, (X k).circ.frag.WellFormed)
-    (hXout : ∀ k o, ∃ L, (X k).out o ∈ ((X k).circ.frag.op L).support)
-    (hmeas : ∀ k o L, (X k).out o ∈ ((X k).circ.frag.op L).support →
-      ¬ ((X k).circ.frag.op L).kind.IsMeas)
-    (n : Fin N → ℕ) {Sp : Fin N → Submodule F2 ((Q ⊕ Q) ⊕ (Q ⊕ Q) → F2)}
-    {Ω : Type*} [Fintype Ω] {μ : Ω → ℝ} (hμ0 : ∀ ω, 0 ≤ μ ω)
-    {Φ : ∀ k, Ω → Finset (steaneUnenc.lev (X k) (n k)).circ.Loc}
-    {F : ∀ k, Ω → (steaneUnenc.lev (X k) (n k)).circ.Loc →
-      Symp (steaneUnenc.lev (X k) (n k)).circ.Q F2}
-    {s : ∀ k, Ω → (steaneUnenc.lev (X k) (n k)).circ.Loc → F2}
-    (hadm : ∀ k ω, (steaneUnenc.lev (X k) (n k)).circ.frag.Adm (Φ k ω) (F k ω))
-    (hs0 : ∀ k ω, (steaneUnenc.lev (X k) (n k)).circ.frag.recLaw (s k ω) = 0 → μ ω = 0)
-    (hres : ∀ k, (∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈ Sp k) ∨
-      ∀ ω, μ ω ≠ 0 → IsSupportedMod (Sp k)
-        (pairSymp ((steaneUnenc.lev (X k) (n k)).residual
-          (steaneUnenc.frLev (X k) decTrX decTrZ (n k)) (F k ω) (s k ω)))
-        (pairRegion ((steaneUnenc.unencodeGadget 1 (X k) (n k)).region (Φ k ω))))
-    {p : ℝ} (hp : 0 ≤ p) (hΦ : ∀ k, IsLocalStochasticSet μ (Φ k) p)
-    (hc : steane.levelRatio 1 p ≤ 1 / 2) (hp1 : 2 * Fintype.card steaneUnenc.frag.Loc * p ≤ 1)
-    {E : Type*} [DecidableEq E] (pl : Fin N → Q ⊕ Q → E) :
-    let A := fun k ω => pairSymp ((steaneUnenc.lev (X k) (n k)).residual
-      (steaneUnenc.frLev (X k) decTrX decTrZ (n k)) (F k ω) (s k ω))
-    let R := fun k ω => (steaneUnenc.unencodeGadget 1 (X k) (n k)).region (Φ k ω)
-    ∑ ω with (∃ k, ¬ IsSupportedMod (Sp k) (A k ω) (pairRegion (R k ω))), μ ω ≤
-        ∑ k, Fintype.card (X k).circ.Loc * (p * steane.levelRatio 1 p ^ (2 ^ n k - 1)) ∧
-      (∀ ω, (∀ k, IsSupportedMod (Sp k) (A k ω) (pairRegion (R k ω))) →
-        ∀ k, A k ω + supportedRep (Sp k) (A k ω) (pairRegion (R k ω)) ∈ Sp k) ∧
-      (∀ ω e, towerInjX pl Sp (fun k => A k ω) (fun k => R k ω) e ≠ 0 →
-        e ∈ towerInjReg pl fun k => R k ω) ∧
-      (∀ ω e, towerInjZ pl Sp (fun k => A k ω) (fun k => R k ω) e ≠ 0 →
-        e ∈ towerInjReg pl fun k => R k ω) :=
-  supply_of_fail_le hμ0 (fun k => (hres k).elim
-    (fun h0 => (steane_ancillaQuality_lev (hX k) (hXout k) (hmeas k) (n k) h0 hμ0 (hadm k)
-      (hs0 k) hp (hΦ k) hc hp1).fail_le)
-    (fun hr => (sum_eq_zero fun ω hω => by
-        by_contra hne
-        exact (mem_filter.1 hω).2 (hr ω hne)).trans_le
-      (mul_nonneg (Nat.cast_nonneg _)
-        (mul_nonneg hp (pow_nonneg (steane.levelRatio_nonneg 1 hp) _))))) pl
 
 end FTQCLean.Tower.Steane

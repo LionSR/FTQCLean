@@ -113,12 +113,8 @@ theorem TeleTowerBound.teleChain_menu {H : Matrix κ ι F2} {s K' Vd ℓ N : ℕ
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
         TowerChoice (steaneTowers Y fun _ => ℓ) → ℝ)
     (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1) (G : Finset (Fin N))
-    (h0 : ∀ t ∉ G, (∀ v : Symp (Y t).circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (Y t).out ((Y t).circ.frag.outFrame v 0)) ∈ SpY t) ∨
-      ∀ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
-          (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T),
-        jointWeight w κ' ω ≠ 0 → IsSupportedMod (SpY t) (towerAnc Y (fun _ => ℓ) ω t)
-          (pairRegion (towerReg Y (fun _ => ℓ) ω t))) :
+    (h0 : ∀ t ∉ G, ∀ v : Symp (Y t).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (Y t).out ((Y t).circ.frag.outFrame v 0)) ∈ SpY t) :
     (∑ ω : JointSampleOf (steaneTowers Y fun _ => ℓ)
           (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
@@ -132,7 +128,7 @@ theorem TeleTowerBound.teleChain_menu {H : Matrix κ ι F2} {s K' Vd ℓ N : ℕ
     (h (C.mat false) (C.teleStep_mat false) (C.meas ∪ fin) τX τZ decS hdecS decS₁ hdecS₁ Λ effX
       effZ hsX hsZ hKX hKZ Y hY (fun t => if t ∈ G then ⊤ else SpY t) w hw κ' hκ0 hκ1
       (fun t => if ht : t ∈ G then
-          Or.inl fun _ _ => by simp only [ht, ↓reduceIte, Submodule.mem_top]
+          fun _ _ => by simp only [ht, ↓reduceIte, Submodule.mem_top]
         else by simp only [ht, ↓reduceIte]; exact h0 t ht)
       (fun t => Fin.append (fun k => C.pl k) (fun j => initPl (C.initRound hNi) i₁ i₂ j) (slot t))
       (fun t => Fin.append (fun k => C.pl k) (fun j => initPl (C.initRound hNi) i₁ i₂ j) (slot t))

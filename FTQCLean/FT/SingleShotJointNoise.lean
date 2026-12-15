@@ -37,10 +37,10 @@ of degree at most `V` (`V ≥ 2`) gives rate `2 ^ V s` for `c p ≤ s ^ V`
 * `ConstantOverheadJointNoise.isLocalStochasticSet_jointRegion`: its tail bound `c p`.
 * `ConstantOverheadJointNoise.isLocalStochasticSet_jointInj`: the faulty memory locations and the
   placed tower regions are jointly local stochastic of rate `2 ^ V s` under the joint weight.
-* `ConstantOverheadJointNoise.jointWeight_eq_zero_of_rec`,
-  `ConstantOverheadJointNoise.isLocalStochasticSet_towerPath_jointWeight`: with
-  `ConstantOverheadJointNoise.adm_towerFault`, the tower hypotheses of `Steane.steane_supply`
-  on the joint sample.
+* `ConstantOverheadJointNoise.jointWeightRec_eq_zero_of_rec`,
+  `ConstantOverheadJointNoise.isLocalStochasticSet_towerPath_jointWeightRec`: a record of zero
+  ideal probability has weight zero, and the fault path of a tower is local stochastic, under
+  the joint weight.
 
 **Scope restriction (frame level; representative modulo `Sp`; Pauli tower faults):** the
 injected errors are the representatives of the tower residuals modulo the stabilizer subspaces
@@ -197,7 +197,8 @@ omit [DecidableEq Q] [Fintype EX] [Fintype EZ] in
 /-- **The faulty memory locations and the placed tower regions are jointly local stochastic**
 (Gottesman `arXiv:1310.2984v3`, Theorem `thm:main` and Section 6; FGL `arXiv:1808.03821`,
 Lemma 5). Let the fault paths of all locations have a law `w` local stochastic of rate `p ≥ 0`,
-let the adversary choose with a probability kernel `κ`, let the gadgets `U k` of the towers have
+let the adversary choose with a probability kernel `κ` given the fault path and the ideal records
+of the towers, let the gadgets `U k` of the towers have
 enumerators at most `c p` with `c ≥ 1`, and let the placements `plX`, `plZ` put at most `V ≥ 2`
 tower qubits on any elementary location. If `0 ≤ s ≤ 1` and `c p ≤ s ^ V`, then under the joint
 weight the disjoint union of the faulty memory locations and the injected regions of both
@@ -207,14 +208,14 @@ elementary locations of the extraction circuit this is the joint hypothesis of
 theorem isLocalStochasticSet_jointInj [Fintype α] [DecidableEq α] [Finite EX] [Finite EZ]
     {C : Type*} [Fintype C]
     {w : Finset (JointLoc Y α) → ℝ} {p c s : ℝ} (hw : IsLocalStochastic w fun _ => p)
-    (hp : 0 ≤ p) (hc : 1 ≤ c) {κ : Finset (JointLoc Y α) → C × TowerChoice Y → ℝ}
-    (hκ1 : ∀ Ψ, ∑ x, κ Ψ x = 1) (U : ∀ k, UnencodeGadget (Y k).Loc (Q ⊕ Q))
+    (hp : 0 ≤ p) (hc : 1 ≤ c) {κ : Finset (JointLoc Y α) → TowerRec Y → C × TowerChoice Y → ℝ}
+    (hκ1 : ∀ Ψ r, ∑ x, κ Ψ r x = 1) (U : ∀ k, UnencodeGadget (Y k).Loc (Q ⊕ Q))
     (henum : ∀ k o, ((U k).bad o).enumerator (fun _ => p) ≤ c * p)
     (plX : Fin N → Q ⊕ Q → EX) (plZ : Fin N → Q ⊕ Q → EZ) {V : ℕ} (hV : 2 ≤ V)
     (hVX : ∀ e, #(univ.filter fun ko : Σ _ : Fin N, Q ⊕ Q => plX ko.1 ko.2 = e) ≤ V)
     (hVZ : ∀ e, #(univ.filter fun ko : Σ _ : Fin N, Q ⊕ Q => plZ ko.1 ko.2 = e) ≤ V)
     (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (hcs : c * p ≤ s ^ V) :
-    IsLocalStochasticSet (jointWeight w κ) (fun ω : JointSampleOf Y α C =>
+    IsLocalStochasticSet (jointWeightRec w κ) (fun ω : JointSampleOf Y α C =>
       ω.1.1.toLeft.disjSum
         ((towerInjReg plX fun k => (U k).region (towerPath ω.1.1 k)).disjSum
           (towerInjReg plZ fun k => (U k).region (towerPath ω.1.1 k)))) (2 ^ V * s) := by
@@ -224,7 +225,7 @@ theorem isLocalStochasticSet_jointInj [Fintype α] [DecidableEq α] [Finite EX] 
   have hR := isLocalStochasticSet_jointRegion hw hp hc U henum
   have hB := hR.biUnion hw.nonneg hw.sum_eq_one (placeRel plX plZ) (by omega) (fun b => ?_)
     (fun x => ?_) hs0 hs1 hcs
-  · have h2 := IsLocalStochasticSet.jointWeight (κ := κ) hκ1 hB
+  · have h2 := IsLocalStochasticSet.jointWeightRec (κR := κ) hκ1 hB
     have e : ∀ Ψ : Finset (JointLoc Y α), (Ψ.toLeft.disjSum
         (univ.sigma fun k => (U k).region (towerPath Ψ k))).biUnion (placeRel plX plZ) =
         Ψ.toLeft.disjSum ((towerInjReg plX fun k => (U k).region (towerPath Ψ k)).disjSum
@@ -272,23 +273,21 @@ end Place
 section Towers
 
 variable [Fintype α] [DecidableEq α] {C : Type*} [Fintype C]
-  {w : Finset (JointLoc Y α) → ℝ} {κ : Finset (JointLoc Y α) → C × TowerChoice Y → ℝ}
+  {w : Finset (JointLoc Y α) → ℝ} {κ : Finset (JointLoc Y α) → TowerRec Y → C × TowerChoice Y → ℝ}
 
 omit [Fintype α] [DecidableEq α] [Fintype C] in
-/-- **`hs0` for the tower `k`**: a record of zero ideal probability has joint weight zero. -/
-theorem jointWeight_eq_zero_of_rec (k : Fin N) (ω : JointSampleOf Y α C)
-    (h : (Y k).frag.recLaw (ω.2 k) = 0) : jointWeight w κ ω = 0 := by
-  unfold jointWeight recWeight
+/-- A record of zero ideal probability for the tower `k` has joint weight zero. -/
+theorem jointWeightRec_eq_zero_of_rec (k : Fin N) (ω : JointSampleOf Y α C)
+    (h : (Y k).frag.recLaw (ω.2 k) = 0) : jointWeightRec w κ ω = 0 := by
+  unfold jointWeightRec recWeight
   rw [prod_eq_zero (mem_univ k) h, mul_zero]
 
-/-- **`hΦ` for the tower `k`**: its fault path is local stochastic of rate `p` under the joint
-weight. -/
-theorem isLocalStochasticSet_towerPath_jointWeight {p : ℝ} (hw : IsLocalStochastic w fun _ => p)
-    (hκ1 : ∀ Ψ, ∑ x, κ Ψ x = 1) (k : Fin N) :
-    IsLocalStochasticSet (jointWeight w κ) (fun ω => towerPath ω.1.1 k) p := by
-  have h1 := isLocalStochasticSet_towerPath hw k
-  have h2 := IsLocalStochasticSet.jointWeight (κ := κ) hκ1 h1
-  exact h2
+/-- The fault path of the tower `k` is local stochastic of rate `p` under the joint weight. -/
+theorem isLocalStochasticSet_towerPath_jointWeightRec {p : ℝ}
+    (hw : IsLocalStochastic w fun _ => p) (hκ1 : ∀ Ψ r, ∑ x, κ Ψ r x = 1) (k : Fin N) :
+    IsLocalStochasticSet (jointWeightRec w κ) (fun ω => towerPath ω.1.1 k) p := by
+  have h := IsLocalStochasticSet.jointWeightRec (κR := κ) hκ1 (isLocalStochasticSet_towerPath hw k)
+  exact h
 
 end Towers
 

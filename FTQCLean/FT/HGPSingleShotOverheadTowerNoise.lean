@@ -30,11 +30,9 @@ still has at most `(4 N + 4 N²) (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ 9` qubits,
   whose ancilla pairs are prepared by any circuits `X k` fit for a tower
   (`FTQCLean.Tower.OutCirc.IsTowerPrep`) and unencoded in Steane towers of level `ℓ`, injected
   by placements of degree at most `Vd`, under one noise law on all locations. The prepared state
-  enters only through the subspaces `Sp k`: for each `k`, either the `Z`-type input errors of
-  `X k` propagate into `Sp k`, or the ancilla error of the tower `k` is supported in its bad
-  region modulo `Sp k` on every sample of nonzero weight (a condition on the adversary); the CSS
-  states `cssState V` are one instance (`FTQCLean.Tower.cssState_isTowerPrep`). The failure
-  event allows any injected errors supported in the placed bad regions of the towers.
+  enters only through the subspaces `Sp k`, which contain the images of the `Z`-type input errors
+  of `X k`; the CSS states `cssState V` are one instance (`FTQCLean.Tower.cssState_isTowerPrep`).
+  The failure event allows any injected errors supported in the placed bad regions of the towers.
 
 ## Main statements
 
@@ -76,9 +74,8 @@ with spreads of sizes at most `s` and multiplicities at most `K'`, every family 
 pairs on two blocks, prepared by circuits `X k` fit for a tower (well formed, outputs acted on and
 not measured, at most `4 N + 4 N²` qubits plus locations on blocks of `N` qubits) and unencoded
 in Steane towers of level `ℓ`, every law `w` of the fault path of all locations local stochastic
-of rate `p`, every adversary `κ'` such that for each `k` either the `Z`-type input errors of `X k`
-propagate into `Sp k` or, on every sample of nonzero weight, the ancilla error of the tower `k` is
-supported in its bad region modulo `Sp k`, and all placements of the pairs on the elementary
+of rate `p`, all subspaces `Sp k` containing the images of the `Z`-type input errors of `X k`,
+every adversary `κ'` given the fault path, and all placements of the pairs on the elementary
 locations of degree at most `Vd`: the probability that some tower fails or the block circuit
 fails on the run with some injected errors `uX`, `uZ` supported in the images of the bad regions
 of the towers under the placements (`towerInjReg`) is at most `ε`. One event serves every choice
@@ -110,12 +107,8 @@ def TeleTowerBound (H : Matrix κ ι F2) (S T B s K' Vd ℓ Nt : ℕ) (p ε : �
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
         TowerChoice (steaneTowers X fun _ => ℓ) → ℝ),
     (∀ Ψ x, 0 ≤ κ' Ψ x) → (∀ Ψ, ∑ x, κ' Ψ x = 1) →
-    (∀ k, (∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
-          pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈ Sp k) ∨
-        ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
-            (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T),
-          jointWeight w κ' ω ≠ 0 → IsSupportedMod (Sp k) (towerAnc X (fun _ => ℓ) ω k)
-            (pairRegion (towerReg X (fun _ => ℓ) ω k))) →
+    (∀ k, ∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈ Sp k) →
   ∀ (plX : Fin Nt → Qb κ ι ⊕ Qb κ ι → ExtLoc (Fin B × Qb κ ι) (Fin B × (κ × ι)) S T)
     (plZ : Fin Nt → Qb κ ι ⊕ Qb κ ι → ExtLoc (Fin B × Qb κ ι) (Fin B × (ι × κ)) S T),
     (∀ e, #(univ.filter fun ko : Σ _ : Fin Nt, Qb κ ι ⊕ Qb κ ι => plX ko.1 ko.2 = e) ≤ Vd) →
@@ -171,10 +164,10 @@ theorem TeleMeasBound.teleTowerBound {H : Matrix κ ι F2} {S T B s K' Vd ℓ Nt
       (p * (1 / 2) ^ (2 ^ ℓ - 1))) ≤ ε') :
     TeleTowerBound H S T B s K' Vd ℓ Nt p (ε + ε') := by
   intro Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ _ _ effX effZ hsX hsZ hKX hKZ X hX Sp w
-    hw κ' hκ0 hκ1 hres plX plZ hVX hVZ
+    hw κ' hκ0 hκ1 h0 plX plZ hVX hVZ
   obtain ⟨h1, -⟩ := (h.compositeFailBound Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁).inject_steane
     hs effX effZ hsX hsZ hKX hKZ (X := X) (fun k => (hX k).wellFormed) (fun k => (hX k).out_mem)
-    (fun k => (hX k).not_isMeas) (fun _ => ℓ) hw hp hκ0 hκ1 hres plX plZ hVd
+    (fun k => (hX k).not_isMeas) (fun _ => ℓ) hw hp hκ0 hκ1 h0 plX plZ hVd
     hVX hVZ hpe hthr
   refine h1.trans (add_le_add_right (le_trans ?_ htow) ε)
   exact sum_card_towerPrep_le hX hp (levelRatio_le_of_le_injSteaneThreshold hthr)

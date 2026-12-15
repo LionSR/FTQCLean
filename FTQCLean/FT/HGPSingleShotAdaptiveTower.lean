@@ -325,12 +325,8 @@ theorem tvDist_physAdaptLawM_le {s K' Vd ℓ N : ℕ} {p ε δ : ℝ}
     (κP : Finset (JointLoc (steaneTowers Y fun _ => ℓ) E.Cells) →
       (E.Cells → Fault) × TowerChoice (steaneTowers Y fun _ => ℓ) → ℝ)
     (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1) (Mg : Finset (Fin N))
-    (h0 : ∀ t ∉ Mg, (∀ v : Symp (Y t).circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (Y t).out ((Y t).circ.frag.outFrame v 0)) ∈ SpY t) ∨
-      ∀ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells (E.Cells → Fault),
-        jointWeight w κP ω ≠ 0 →
-          SmallSetFlip.IsSupportedMod (SpY t) (towerAnc Y (fun _ => ℓ) ω t)
-            (pairRegion (towerReg Y (fun _ => ℓ) ω t)))
+    (h0 : ∀ t ∉ Mg, ∀ v : Symp (Y t).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (Y t).out ((Y t).circ.frag.outFrame v 0)) ∈ SpY t)
     (hδ : ∑ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells (E.Cells → Fault) with
         ¬ ∀ t ∈ Mg, SmallSetFlip.IsSupportedMod (SpY t) (towerAnc Y (fun _ => ℓ) ω t)
           (pairRegion (towerReg Y (fun _ => ℓ) ω t)),
@@ -364,10 +360,7 @@ theorem tvDist_physAdaptLawM_le {s K' Vd ℓ N : ℕ} {p ε δ : ℝ}
   have bound := h.teleChain_menu E.chain E.init_le fin (stagger E.slot E.τX)
     (stagger E.slot E.τZ) decS hdecS decS₁ hdecS₁ _ E.effXE E.effZE hsX hsZ hKX hKZ Y hY
     SpY hSpY E.init₁ E.init₂ E.init_ne slot hslot pick hpick w hw (E.engKernel Y _ κP)
-    (E.engKernel_nonneg _ _ hκ0) (E.sum_engKernel _ _ hκ0 hκ1) Mg
-    (fun t ht => (h0 t ht).imp id fun h' _ hω' => by
-      obtain ⟨ω, hω, rfl⟩ := E.exists_of_jointWeight_engKernel_ne_zero Y _ hω'
-      exact h' ω hω)
+    (E.engKernel_nonneg _ _ hκ0) (E.sum_engKernel _ _ hκ0 hκ1) Mg h0
   rw [← E.sum_jointWeight_filter_engSample Y _ w κP] at bound
   simp only [towerAnc_engSample, towerReg_engSample] at bound
   have hz : ∀ {α : Type} [Fintype α] (f : α → ℝ) (g : α → Prop)
@@ -516,20 +509,12 @@ theorem tvDist_physAdaptLawG_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (κP : Finset (JointLoc (steaneTowers X fun _ => ℓ) E.Cells) →
       (E.Cells → Fault) × TowerChoice (steaneTowers X fun _ => ℓ) → ℝ)
     (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1)
-    (h0 : ∀ k, (∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
-          ((X (Fin.castAdd Ni k)).circ.frag.outFrame v 0)) ∈ Sp k) ∨
-      ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
-        jointWeight w κP ω ≠ 0 →
-          SmallSetFlip.IsSupportedMod (Sp k) (towerAnc X (fun _ => ℓ) ω (Fin.castAdd Ni k))
-            (pairRegion (towerReg X (fun _ => ℓ) ω (Fin.castAdd Ni k))))
-    (h00 : ∀ j, (∀ v : Symp (X (Fin.natAdd Nt j)).circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
-          ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j) ∨
-      ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
-        jointWeight w κP ω ≠ 0 →
-          SmallSetFlip.IsSupportedMod (Sp0 j) (towerAnc X (fun _ => ℓ) ω (Fin.natAdd Nt j))
-            (pairRegion (towerReg X (fun _ => ℓ) ω (Fin.natAdd Nt j))))
+    (h0 : ∀ k, ∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
+        ((X (Fin.castAdd Ni k)).circ.frag.outFrame v 0)) ∈ Sp k)
+    (h00 : ∀ j, ∀ v : Symp (X (Fin.natAdd Nt j)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
+        ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j)
     (hfix : ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
       jointWeight w κP ω ≠ 0 → TeleInitGoodAll H E.chain E.init_le fin (stagger E.slot E.τX)
         (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE X (fun _ => ℓ) Sp Sp0 E.init₁ E.init₂
@@ -644,9 +629,8 @@ subspaces `Sp k` of the ancilla pairs and `Sp0 j` of the initial pairs have halv
 syndrome, and let the phase-point coefficients of every `ρ c` live on points with halves of zero
 syndrome (`hsupp`). Let the fault-set law `w` be local stochastic of rate `p`, let the adversary's
 kernel `κP` choose Pauli faults on the faulty locations from the fault set, and let the
-tower-and-extraction bound `TeleTowerBound` hold with `ε < 1`. For every tower, either its
-subspace receives the `Z`-type input errors of its preparation, or on every sample of nonzero
-weight its ancilla error is supported in its bad region modulo the subspace (`h0`, `h00`).
+tower-and-extraction bound `TeleTowerBound` hold with `ε < 1`. For every tower, its subspace
+receives the `Z`-type input errors of its preparation (`h0`, `h00`).
 Suppose that on every sample of positive weight whose induced engine sample is good
 (`SingleShotCSS.TeleInitGood`), the error of every tower `c` plus its representative on the
 region of the tower stabilizes `ρ c` (`hfix`). Let the final basis of every
@@ -705,20 +689,12 @@ theorem tvDist_physAdaptLawIn_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (κP : Finset (JointLoc (steaneTowers X fun _ => ℓ) E.Cells) →
       (E.Cells → Fault) × TowerChoice (steaneTowers X fun _ => ℓ) → ℝ)
     (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1)
-    (h0 : ∀ k, (∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
-          ((X (Fin.castAdd Ni k)).circ.frag.outFrame v 0)) ∈ Sp k) ∨
-      ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
-        jointWeight w κP ω ≠ 0 →
-          SmallSetFlip.IsSupportedMod (Sp k) (towerAnc X (fun _ => ℓ) ω (Fin.castAdd Ni k))
-            (pairRegion (towerReg X (fun _ => ℓ) ω (Fin.castAdd Ni k))))
-    (h00 : ∀ j, (∀ v : Symp (X (Fin.natAdd Nt j)).circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
-          ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j) ∨
-      ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
-        jointWeight w κP ω ≠ 0 →
-          SmallSetFlip.IsSupportedMod (Sp0 j) (towerAnc X (fun _ => ℓ) ω (Fin.natAdd Nt j))
-            (pairRegion (towerReg X (fun _ => ℓ) ω (Fin.natAdd Nt j))))
+    (h0 : ∀ k, ∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
+        ((X (Fin.castAdd Ni k)).circ.frag.outFrame v 0)) ∈ Sp k)
+    (h00 : ∀ j, ∀ v : Symp (X (Fin.natAdd Nt j)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
+        ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j)
     (hfix : ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
       jointWeight w κP ω ≠ 0 → TeleInitGood H E.chain E.init_le fin (stagger E.slot E.τX)
         (stagger E.slot E.τZ) decS decS₁ Γ E.effXE E.effZE X (fun _ => ℓ) Sp Sp0 E.init₁ E.init₂

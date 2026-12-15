@@ -507,28 +507,6 @@ theorem sum_engKernel
     ∑ x, E.engKernel X n κP Ψ x = 1 :=
   (isProbDist_pushforward _ ⟨hκ0 Ψ, hκ1 Ψ⟩).sum_eq_one
 
-set_option synthInstance.maxSize 4096 in
-open Classical in
-/-- **A sample of the engine of nonzero weight under the pushed kernel is induced by a sample of
-nonzero weight**: it is the engine sample `Spec.engSample` of a sample of the joint noise of
-nonzero weight under `κP`. -/
-theorem exists_of_jointWeight_engKernel_ne_zero
-    {w : Finset (JointLoc (steaneTowers X n) E.Cells) → ℝ}
-    {κP : Finset (JointLoc (steaneTowers X n) E.Cells) →
-      (E.Cells → Fault) × TowerChoice (steaneTowers X n) → ℝ}
-    {ω' : JointSampleOf (steaneTowers X n) E.Cells
-      (SectorErr (Fin B) Q CX (E.s * E.S₀) T × SectorErr (Fin B) Q CZ (E.s * E.S₀) T)}
-    (h : jointWeight w (E.engKernel X n κP) ω' ≠ 0) :
-    ∃ ω : JointSampleOf (steaneTowers X n) E.Cells (E.Cells → Fault),
-      jointWeight w κP ω ≠ 0 ∧ E.engSample X n ω = ω' := by
-  have hw : w ω'.1.1 ≠ 0 := fun h0 => h (by simp [jointWeight, h0])
-  have hr : recWeight ω'.2 ≠ 0 := fun h0 => h (by simp [jointWeight, h0])
-  have hk : E.engKernel X n κP ω'.1.1 ω'.1.2 ≠ 0 := fun h0 => h (by simp [jointWeight, h0])
-  obtain ⟨x, hx, hκ⟩ := Finset.exists_ne_zero_of_sum_ne_zero hk
-  refine ⟨((ω'.1.1, x), ω'.2), mul_ne_zero (mul_ne_zero hw hκ) hr, ?_⟩
-  have hx' : (E.engChoice X n ω'.1.1 x.1, x.2) = ω'.1.2 := (mem_filter.1 hx).2
-  exact (E.engSample_eq X n _).trans (congrArg (fun y => ((ω'.1.1, y), ω'.2)) hx')
-
 end SingleShotBlocks.Phys.Spec
 
 /-! ### The controller's final read-outs -/

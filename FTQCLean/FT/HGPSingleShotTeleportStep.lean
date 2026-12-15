@@ -977,7 +977,7 @@ theorem TeleTowerBound.teleChain {H : Matrix κ ι F2} {S T B s K' Vd ℓ Nt : �
                 readFlip ω.1.1.toLeft ω.1.2.1.2.2)),
         jointWeight w κ' ω) ≤ ε :=
   h (C.mat false) (C.teleStep_mat false) (C.meas ∪ fin) τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ
-    hsX hsZ hKX hKZ X hX Sp w hw κ' hκ0 hκ1 (fun k => Or.inl (h0 k)) C.pl C.pl
+    hsX hsZ hKX hKZ X hX Sp w hw κ' hκ0 hκ1 h0 C.pl C.pl
     (fun e => (C.card_filter_pl_le e).trans hVd) (fun e => (C.card_filter_pl_le e).trans hVd)
 
 end SingleShotCSS

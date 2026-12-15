@@ -26,7 +26,9 @@ they bound the worst case:
 
 The second statement does not let the fault values depend on the ideal records of the towers: the
 failure event of `SingleShotCSS.TeleTowerBound` involves the ideal records through the residual
-errors of the towers, and its adversary sees only the fault path.
+errors of the towers, and its adversary sees only the fault path. For the engine with ancillas from
+towers, `SingleShotCirc.CompositeFailBound.sum_exists_engine_fail_le` bounds the samples on which
+some engine values fail, under a kernel that sees the ideal records.
 
 ## Main statements
 
@@ -247,6 +249,6 @@ theorem TeleTowerBound.sum_fail_le_of_isLocalStochasticSet {H : Matrix κ ι F2}
     ⟨(0, fun _ _ => ⟨0, by simp [Symp.support]⟩)⟩
   exact sum_fun_le_of_forall_kernel _
     (fun κ' hκ0 hκ1 => h Ms hMs Meas τX τZ decS hdecS decS₁ hdecS₁ Λ effX effZ hsX hsZ hKX hKZ
-      X hX Sp w hw κ' hκ0 hκ1 (fun k => Or.inl (h0 k)) plX plZ hVX hVZ) hμ0 Φ (fun _ => rfl) x
+      X hX Sp w hw κ' hκ0 hκ1 h0 plX plZ hVX hVZ) hμ0 Φ (fun _ => rfl) x
 
 end SingleShotCSS

@@ -318,12 +318,8 @@ theorem tvDist_physAdaptFramesM_le {s K' Vd ℓ N : ℕ} {p ε : ℝ}
     (κP : Finset (JointLoc (steaneTowers Y fun _ => ℓ) E.Cells) →
       (E.Cells → Fault) × TowerChoice (steaneTowers Y fun _ => ℓ) → ℝ)
     (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1)
-    (h0 : ∀ t, (∀ v : Symp (Y t).circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (Y t).out ((Y t).circ.frag.outFrame v 0)) ∈ SpY t) ∨
-      ∀ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells (E.Cells → Fault),
-        jointWeight w κP ω ≠ 0 →
-          SmallSetFlip.IsSupportedMod (SpY t) (towerAnc Y (fun _ => ℓ) ω t)
-            (pairRegion (towerReg Y (fun _ => ℓ) ω t)))
+    (h0 : ∀ t, ∀ v : Symp (Y t).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (Y t).out ((Y t).circ.frag.outFrame v 0)) ∈ SpY t)
     (hfix : ∀ ω : JointSampleOf (steaneTowers Y fun _ => ℓ) E.Cells (E.Cells → Fault),
       jointWeight w κP ω ≠ 0 → (∀ b, TeleInitGoodAll H E.chain E.init_le fin
         (stagger E.slot E.τX) (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE
@@ -425,20 +421,12 @@ theorem tvDist_physAdaptFrames_le {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (κP : Finset (JointLoc (steaneTowers X fun _ => ℓ) E.Cells) →
       (E.Cells → Fault) × TowerChoice (steaneTowers X fun _ => ℓ) → ℝ)
     (hκ0 : ∀ Ψ x, 0 ≤ κP Ψ x) (hκ1 : ∀ Ψ, ∑ x, κP Ψ x = 1)
-    (h0 : ∀ k, (∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
-          ((X (Fin.castAdd Ni k)).circ.frag.outFrame v 0)) ∈ Sp k) ∨
-      ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
-        jointWeight w κP ω ≠ 0 →
-          SmallSetFlip.IsSupportedMod (Sp k) (towerAnc X (fun _ => ℓ) ω (Fin.castAdd Ni k))
-            (pairRegion (towerReg X (fun _ => ℓ) ω (Fin.castAdd Ni k))))
-    (h00 : ∀ j, (∀ v : Symp (X (Fin.natAdd Nt j)).circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
-          ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j) ∨
-      ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
-        jointWeight w κP ω ≠ 0 →
-          SmallSetFlip.IsSupportedMod (Sp0 j) (towerAnc X (fun _ => ℓ) ω (Fin.natAdd Nt j))
-            (pairRegion (towerReg X (fun _ => ℓ) ω (Fin.natAdd Nt j))))
+    (h0 : ∀ k, ∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
+        ((X (Fin.castAdd Ni k)).circ.frag.outFrame v 0)) ∈ Sp k)
+    (h00 : ∀ j, ∀ v : Symp (X (Fin.natAdd Nt j)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
+        ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j)
     (hfix : ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) E.Cells (E.Cells → Fault),
       jointWeight w κP ω ≠ 0 → TeleInitGoodAll H E.chain E.init_le fin (stagger E.slot E.τX)
         (stagger E.slot E.τZ) decS decS₁ E.effXE E.effZE X (fun _ => ℓ) Sp Sp0 E.init₁ E.init₂

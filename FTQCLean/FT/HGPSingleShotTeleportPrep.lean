@@ -902,9 +902,8 @@ point `y` of the pairs with halves of zero syndrome, the run with `y` added to t
 is not correct up to carried defects, with initial errors
 `initErr i₁ i₂` of the errors of the initial pairs. The run of the sample is the case `y = 0`.
 For each tower, the hypothesis on its subspace (`Sp k` for a step, `Sp0 j` for an initial pair)
-is that of `TeleTowerBound`: either the `Z`-type input errors of its preparation propagate into
-the subspace, or on every sample of nonzero weight its ancilla error is supported in its bad
-region modulo the subspace. -/
+is that of `TeleTowerBound`: the `Z`-type input errors of its preparation propagate into the
+subspace. -/
 theorem TeleTowerBound.teleChain_initAll {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ} {p ε : ℝ}
     (h : TeleTowerBound H S T B s K' Vd ℓ (Nt + Ni) p ε) (hVd : 1 ≤ Vd) (C : TeleChain B T Nt)
     (hNi : Ni ≤ C.off) (fin : Finset (Fin (T + 1) × Fin B))
@@ -938,33 +937,19 @@ theorem TeleTowerBound.teleChain_initAll {H : Matrix κ ι F2} {s K' Vd ℓ : �
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
         TowerChoice (steaneTowers X fun _ => ℓ) → ℝ)
     (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1)
-    (h0 : ∀ k, (∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
-          ((X (Fin.castAdd Ni k)).circ.frag.outFrame v 0)) ∈ Sp k) ∨
-      ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
-          (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T),
-        jointWeight w κ' ω ≠ 0 →
-          IsSupportedMod (Sp k) (towerAnc X (fun _ => ℓ) ω (Fin.castAdd Ni k))
-            (pairRegion (towerReg X (fun _ => ℓ) ω (Fin.castAdd Ni k))))
-    (h00 : ∀ j, (∀ v : Symp (X (Fin.natAdd Nt j)).circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
-          ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j) ∨
-      ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
-          (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T),
-        jointWeight w κ' ω ≠ 0 →
-          IsSupportedMod (Sp0 j) (towerAnc X (fun _ => ℓ) ω (Fin.natAdd Nt j))
-            (pairRegion (towerReg X (fun _ => ℓ) ω (Fin.natAdd Nt j)))) :
+    (h0 : ∀ k, ∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
+        ((X (Fin.castAdd Ni k)).circ.frag.outFrame v 0)) ∈ Sp k)
+    (h00 : ∀ j, ∀ v : Symp (X (Fin.natAdd Nt j)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
+        ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j) :
     (∑ ω : JointSampleOf (steaneTowers X fun _ => ℓ)
           (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with
         ¬ TeleInitGoodAll H C hNi fin τX τZ decS decS₁ effX effZ X (fun _ => ℓ) Sp Sp0 i₁ i₂ ω,
         jointWeight w κ' ω) ≤ ε := by
-  have h0' : ∀ k, (∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈ Fin.append Sp Sp0 k) ∨
-      ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
-          (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T),
-        jointWeight w κ' ω ≠ 0 → IsSupportedMod (Fin.append Sp Sp0 k)
-          (towerAnc X (fun _ => ℓ) ω k) (pairRegion (towerReg X (fun _ => ℓ) ω k)) := by
+  have h0' : ∀ k, ∀ v : Symp (X k).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X k).out ((X k).circ.frag.outFrame v 0)) ∈ Fin.append Sp Sp0 k := by
     intro k
     induction k using Fin.addCases with
     | left i =>
@@ -1040,22 +1025,12 @@ theorem TeleTowerBound.teleChain_init {H : Matrix κ ι F2} {s K' Vd ℓ : ℕ} 
       (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) ×
         TowerChoice (steaneTowers X fun _ => ℓ) → ℝ)
     (hκ0 : ∀ Ψ x, 0 ≤ κ' Ψ x) (hκ1 : ∀ Ψ, ∑ x, κ' Ψ x = 1)
-    (h0 : ∀ k, (∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
-          ((X (Fin.castAdd Ni k)).circ.frag.outFrame v 0)) ∈ Sp k) ∨
-      ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
-          (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T),
-        jointWeight w κ' ω ≠ 0 →
-          IsSupportedMod (Sp k) (towerAnc X (fun _ => ℓ) ω (Fin.castAdd Ni k))
-            (pairRegion (towerReg X (fun _ => ℓ) ω (Fin.castAdd Ni k))))
-    (h00 : ∀ j, (∀ v : Symp (X (Fin.natAdd Nt j)).circ.Q F2, Symp.x v = 0 →
-        pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
-          ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j) ∨
-      ∀ ω : JointSampleOf (steaneTowers X fun _ => ℓ) (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
-          (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T),
-        jointWeight w κ' ω ≠ 0 →
-          IsSupportedMod (Sp0 j) (towerAnc X (fun _ => ℓ) ω (Fin.natAdd Nt j))
-            (pairRegion (towerReg X (fun _ => ℓ) ω (Fin.natAdd Nt j)))) :
+    (h0 : ∀ k, ∀ v : Symp (X (Fin.castAdd Ni k)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X (Fin.castAdd Ni k)).out
+        ((X (Fin.castAdd Ni k)).circ.frag.outFrame v 0)) ∈ Sp k)
+    (h00 : ∀ j, ∀ v : Symp (X (Fin.natAdd Nt j)).circ.Q F2, Symp.x v = 0 →
+      pairSymp (Symp.comap (X (Fin.natAdd Nt j)).out
+        ((X (Fin.natAdd Nt j)).circ.frag.outFrame v 0)) ∈ Sp0 j) :
     (∑ ω : JointSampleOf (steaneTowers X fun _ => ℓ)
           (Λ ⊕ RLoc (Fin B) (Qb κ ι) T)
           (SectorErr (Fin B) (Qb κ ι) (κ × ι) S T × SectorErr (Fin B) (Qb κ ι) (ι × κ) S T) with

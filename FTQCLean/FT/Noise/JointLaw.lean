@@ -24,7 +24,8 @@ locations of `N` circuits `Y k` that prepare its ancillas (`JointLoc`). A sample
   plus the flip of `F` (`FTQCLean.Tower.Circ.out_eq`), so sampling the ideal record
   independently of the faults gives the outcome law of the noisy tower.
 
-The weight of a sample is `jointWeight w κ`. The fault path of a tower is the restriction of the
+The weight of a sample is `jointWeight w κ`, or `jointWeightRec w κ` for a kernel `κ` that also
+sees the ideal records of the towers. The fault path of a tower is the restriction of the
 global fault path to its locations (`towerPath`), local stochastic of rate `p`, and its faults
 are the adversary's Pauli choices there, admissible by construction (`adm_towerFault`). The
 single-shot line instantiates this law in `FT/SingleShotJointNoise.lean`.
@@ -37,14 +38,19 @@ single-shot line instantiates this law in `FT/SingleShotJointNoise.lean`.
   path and the faults of a tower.
 * `ConstantOverheadJointNoise.recWeight`, `ConstantOverheadJointNoise.jointWeight`: the law of
   the ideal records and the weight of a sample.
+* `ConstantOverheadJointNoise.jointWeightRec`: the weight of a sample for a kernel that sees the
+  ideal records.
 
 ## Main statements
 
 * `ConstantOverheadJointNoise.isLocalStochasticSet_towerPath`,
   `ConstantOverheadJointNoise.adm_towerFault`: the fault path of a tower is local stochastic and
   its faults are admissible.
-* `ConstantOverheadJointNoise.sum_jointWeight`: the joint weight is a probability law.
-* `ConstantOverheadJointNoise.IsLocalStochasticSet.jointWeight`: a random set of the fault path
+* `ConstantOverheadJointNoise.sum_jointWeight`, `ConstantOverheadJointNoise.sum_jointWeightRec`:
+  the joint weights are probability laws.
+* `ConstantOverheadJointNoise.sum_jointWeightRec_filter`: the fault path has law `w` under the
+  joint weight, whatever the kernel.
+* `ConstantOverheadJointNoise.IsLocalStochasticSet.jointWeightRec`: a random set of the fault path
   keeps its local stochastic law under the joint weight.
 -/
 
@@ -167,21 +173,56 @@ theorem sum_jointWeight [DecidableEq α] {π : JointLoc Y α → ℝ} (hw : IsLo
   simp_rw [← mul_sum, hκ1, mul_one]
   exact hw.sum_eq_one
 
-/-- A random set of the fault path and the choices that is local stochastic under the law of
-the pair is local stochastic under the joint weight. -/
-theorem IsLocalStochasticSet.jointWeight_of_pair {γ : Type*} [DecidableEq γ]
-    {Z : Finset (JointLoc Y α) × X → Finset γ} {p : ℝ}
-    (hZ : IsLocalStochasticSet (fun a : Finset (JointLoc Y α) × X => w a.1 * κ a.1 a.2) Z p) :
-    IsLocalStochasticSet (jointWeight w κ) (fun ω => Z ω.1) p :=
-  hZ.kernel (ν := fun _ s => recWeight s) fun _ => sum_recWeight
+omit [Fintype X] in
+/-- **The weight of a sample of the joint noise for a kernel that sees the ideal records**: the
+law `w` of the fault path, the kernel `κ` of the adversary's choices given the fault path and the
+ideal records of the towers, and the independent law of the ideal records. A kernel that does not
+look at the records gives `jointWeight`. -/
+noncomputable def jointWeightRec (w : Finset (JointLoc Y α) → ℝ)
+    (κ : Finset (JointLoc Y α) → TowerRec Y → X → ℝ)
+    (ω : (Finset (JointLoc Y α) × X) × TowerRec Y) : ℝ :=
+  w ω.1.1 * κ ω.1.1 ω.2 ω.1.2 * recWeight ω.2
+
+variable {κR : Finset (JointLoc Y α) → TowerRec Y → X → ℝ}
+
+omit [Fintype X] in
+theorem jointWeightRec_nonneg [DecidableEq α] {π : JointLoc Y α → ℝ}
+    (hw : IsLocalStochastic w π) (hκ0 : ∀ Ψ r x, 0 ≤ κR Ψ r x)
+    (ω : (Finset (JointLoc Y α) × X) × TowerRec Y) : 0 ≤ jointWeightRec w κR ω :=
+  mul_nonneg (mul_nonneg (hw.nonneg _) (hκ0 _ _ _)) (recWeight_nonneg _)
+
+/-- **The fault path has law `w` under the joint weight**, for every kernel normalized at every
+fault path and every record: the samples whose fault path has a property `P` weigh the
+`w`-probability of `P`. -/
+theorem sum_jointWeightRec_filter (P : Finset (JointLoc Y α) → Prop)
+    [DecidablePred P] (hκ1 : ∀ Ψ r, ∑ x, κR Ψ r x = 1) :
+    ∑ ω : (Finset (JointLoc Y α) × X) × TowerRec Y with P ω.1.1, jointWeightRec w κR ω =
+      ∑ Ψ with P Ψ, w Ψ := by
+  rw [sum_filter, sum_filter, Fintype.sum_prod_type, Fintype.sum_prod_type]
+  refine sum_congr rfl fun Ψ _ => ?_
+  by_cases hP : P Ψ
+  · simp only [hP, ↓reduceIte, jointWeightRec]
+    rw [Finset.sum_comm]
+    calc ∑ r, ∑ x, w Ψ * κR Ψ r x * recWeight r = ∑ r, w Ψ * recWeight r * ∑ x, κR Ψ r x :=
+          sum_congr rfl fun r _ => by rw [mul_sum]; exact sum_congr rfl fun x _ => by ring
+      _ = w Ψ := by simp_rw [hκ1, mul_one, ← mul_sum, sum_recWeight, mul_one]
+  · simp only [hP, ↓reduceIte, sum_const_zero]
+
+theorem sum_jointWeightRec [DecidableEq α] {π : JointLoc Y α → ℝ} (hw : IsLocalStochastic w π)
+    (hκ1 : ∀ Ψ r, ∑ x, κR Ψ r x = 1) :
+    ∑ ω : (Finset (JointLoc Y α) × X) × TowerRec Y, jointWeightRec w κR ω = 1 := by
+  have h := sum_jointWeightRec_filter (w := w) (fun _ => True) hκ1
+  rw [filter_true, filter_true] at h
+  rw [h]
+  exact hw.sum_eq_one
 
 /-- A random set of the fault path that is local stochastic under `w` is local stochastic
-under the joint weight. -/
-theorem IsLocalStochasticSet.jointWeight {γ : Type*} [DecidableEq γ]
-    {Z : Finset (JointLoc Y α) → Finset γ} {p : ℝ} (hκ1 : ∀ Ψ, ∑ x, κ Ψ x = 1)
+under the joint weight, for every kernel normalized at every fault path and every record. -/
+theorem IsLocalStochasticSet.jointWeightRec {γ : Type*} [DecidableEq γ]
+    {Z : Finset (JointLoc Y α) → Finset γ} {p : ℝ} (hκ1 : ∀ Ψ r, ∑ x, κR Ψ r x = 1)
     (hZ : IsLocalStochasticSet w Z p) :
-    IsLocalStochasticSet (jointWeight w κ) (fun ω => Z ω.1.1) p :=
-  IsLocalStochasticSet.jointWeight_of_pair (Z := fun a => Z a.1) (hZ.kernel (ν := κ) hκ1)
+    IsLocalStochasticSet (jointWeightRec w κR) (fun ω => Z ω.1.1) p := fun A =>
+  (sum_jointWeightRec_filter (fun Ψ => A ⊆ Z Ψ) hκ1).trans_le (hZ A)
 
 end Joint
 
