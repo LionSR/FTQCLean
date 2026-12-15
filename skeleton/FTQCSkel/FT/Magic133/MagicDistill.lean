@@ -61,27 +61,35 @@ logical `Z` (to the residual system `O`). -/
 structure Kit where
   /-- The preparation of `|0⟩`. -/
   zero : BranchGadget ((∀ i, X i) → ℂ)
+  /-- The preparation of `|0⟩` is fault-tolerant. -/
   zero_ft : ∀ b, D.IsFTPrep (Pi.single 0 1) (zero.op b) (zero.faults b)
   /-- The Hadamard gate. -/
   had : BranchGadget (Matrix (∀ i, X i) (∀ i, X i) ℂ)
+  /-- The Hadamard is fault-tolerant. -/
   had_ft : ∀ b, D.IsFTGate hL (had.op b) (had.faults b)
   /-- The phase correction after the outcome `0`. -/
   sdg : BranchGadget (Matrix (∀ i, X i) (∀ i, X i) ℂ)
+  /-- The phase correction is fault-tolerant. -/
   sdg_ft : ∀ b, D.IsFTGate (phL (corrS 0 ^ 3)) (sdg.op b) (sdg.faults b)
   /-- The `CNOT` from the data block to the magic block. -/
   cx : BranchGadget (Matrix (Fin 2 → ∀ i, X i) (Fin 2 → ∀ i, X i) ℂ)
+  /-- The `CNOT` is fault-tolerant. -/
   cx_ft : ∀ b, D.IsFTBlockGate (blkCX (0 : Fin 2) 1 L1) (cx.op b) (cx.faults b)
   /-- The encoding network of step 3. -/
   netP : BranchGadget (Matrix (Q15 → ∀ i, X i) (Q15 → ∀ i, X i) ℂ)
+  /-- The encoding network is fault-tolerant. -/
   netP_ft : ∀ b, D.IsFTBlockGate (permMat Amat L1) (netP.op b) (netP.faults b)
   /-- The unencoding network of step 6. -/
   netD : BranchGadget (Matrix (Q15 → ∀ i, X i) (Q15 → ∀ i, X i) ℂ)
+  /-- The unencoding network is fault-tolerant. -/
   netD_ft : ∀ b, D.IsFTBlockGate (permMat Dmat L1) (netD.op b) (netD.faults b)
   /-- Error correction. -/
   ec : BranchGadget (Matrix (∀ i, X i) (∀ i, X i) ℂ)
+  /-- Error correction is fault-tolerant. -/
   ec_ft : ∀ b, D.IsFTEC (ec.op b) (ec.faults b)
   /-- The measurement of the logical `Z`. -/
   meas : MeasBranchGadget O (∀ i, X i) F2
+  /-- The measurement is fault-tolerant. -/
   meas_ft : ∀ b, D.IsFTMeas (Matrix.single (fun _ => meas.outcome b) (fun _ => meas.outcome b) 1)
     (meas.op b) (meas.faults b)
 
@@ -276,27 +284,35 @@ structure KitData where
   F : S.Frame (Fin 1) (Fin S.rank)
   /-- The encoded zero state. -/
   z : F.toLogicalFrame.ZeroState
+  /-- The frame has least weight. -/
   hMin : F.IsMinWeight
   /-- The sign of the logical `Z`. -/
   f : F2
+  /-- The logical `Z` is a signed product of single-qubit operators. -/
   hf : Pauli.toMatrix (F.zbar 0) = sgn f • Matrix.piKron (StabProtocol.zW F)
   /-- The frame of two blocks. -/
   F₂ : (S.blockPower (Fin 2)).Frame (Fin 2 × Fin 1) (Fin (S.blockPower (Fin 2)).rank)
   /-- Its encoded zero state. -/
   z₂ : F₂.toLogicalFrame.ZeroState
+  /-- The frame of two blocks has least weight. -/
   hMin₂ : F₂.IsMinWeight
+  /-- The frame of two blocks extends the frame. -/
   hF₂ : F₂.toLogicalFrame = F.toLogicalFrame.blockPower (Fin 2)
   /-- The frame of 15 blocks. -/
   F₁₅ : (S.blockPower (Fin 15)).Frame (Fin 15 × Fin 1) (Fin (S.blockPower (Fin 15)).rank)
   /-- Its encoded zero state. -/
   z₁₅ : F₁₅.toLogicalFrame.ZeroState
+  /-- The frame of 15 blocks has least weight. -/
   hMin₁₅ : F₁₅.IsMinWeight
+  /-- The frame of 15 blocks extends the frame. -/
   hF₁₅ : F₁₅.toLogicalFrame = F.toLogicalFrame.blockPower (Fin 15)
   /-- The Clifford gate of the encoding network. -/
   ClP : _root_.Clifford (Fin 15 × Fin 1)
   /-- The Clifford gate of the unencoding network. -/
   ClD : _root_.Clifford (Fin 15 × Fin 1)
+  /-- The encoding network acts on the blocks as the permutation of `Amat`. -/
   hP : Stab.onBlocks ClP = permMat Amat L1
+  /-- The unencoding network acts on the blocks as the permutation of `Dmat`. -/
   hD : Stab.onBlocks ClD = permMat Dmat L1
 
 /-- The ideal decoder of the frame of the data. -/
@@ -397,7 +413,9 @@ structure MagicData (F : S.Frame (Fin k) κ) (z : F.toLogicalFrame.ZeroState) (j
   kd : KitData (magicCode F z j) t
   /-- The factor of the encoded `T|+⟩`. -/
   c : ℂ
+  /-- The factor is nonzero. -/
   hc0 : c ≠ 0
+  /-- The frame encodes `T|+⟩` as `c` times the magic ancilla. -/
   hc : kd.F.encoderMatrix kd.z *ᵥ magicL = c • magicAnc F z j
 
 omit [Nonempty ι] in

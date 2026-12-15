@@ -1,0 +1,170 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCSkel.FT.Universal.CrCirc
+
+/-!
+# The Born rule of the circuit of an adaptive word
+
+Gottesman, *Surviving as a Quantum Computer in a Classical World*, Definition 10.1 (item 5),
+Theorem 10.4 (L8775) and Sections 13.2 and 14.7 (`T` by injection of a magic state).
+
+The ideal outcome distribution of the consumer of an adaptive word, on perfect magic states on
+its magic qubits and `|0⟩` elsewhere, is the outcome law of the word on the branches of its
+records (`CRec.awLaw`). As for plain words (`MagicRealize.adaptLaw_circ`), a branch of the
+circuit maps the product input to the product of the amplitude factors of the gadgets times
+the register vector of the word on the outcomes of its measurement letters (`CRec.wvec`), the
+ancillas left in product states. On the side of the word, the branch of the records `ρ` is the
+register vector of the outcomes `u` whose records are `ρ`; there is at most one such `u` when
+every slot is written once.
+
+## Main definitions
+
+* `CRec.ALetter.act`, `CRec.wvec`: the register vector of a word on given outcomes.
+* `CRec.ALetter.cf`, `CRec.ALetter.gk`: amplitude factors and Kraus operators of the gadgets.
+
+## Main statements
+
+* `CRec.adaptLaw_acircR`: the Born rule of the circuit of an adaptive word.
+* `CRec.adaptLaw_accirc`: the ideal law of the consumer on perfect magic states.
+-/
+
+open Matrix Finset
+
+namespace CRec
+
+open CSSTower HTower STower ATower MTower MInj DistillTower MagicRealize CDist
+  HilbertMB.MemTower.FProg
+
+variable {ι R : Type} {k : ℕ}
+
+namespace ALetter
+
+variable [Fintype ι] [DecidableEq ι]
+
+/-- **A letter on the register vector**, with the records `ρ` before it and the outcome `b` of a
+measurement: a gate acts by its matrix; a measurement projects on the outcome `b`; a
+controlled phase gate is `S` when `f ρ` is true. -/
+noncomputable def act (ρ : R → F2) (b : Bool) : ALetter ι R → ((ι → F2) → ℂ) → (ι → F2) → ℂ
+  | gate a, φ => a.mat *ᵥ φ
+  | meas q _, φ => fun x => if x q = bf b then φ x else 0
+  | sc q f, φ => (if f ρ then STower.sgate false q else 1) *ᵥ φ
+
+/-- The amplitude factor of the location `j` of the gadget of a letter with the outcome bit `a`:
+that of a gate; `1` at a measurement; otherwise `1` for the outcome `0` and `0` for `1`. -/
+noncomputable def cf (j : Fin 3) (a : Bool) : ALetter ι R → ℂ
+  | gate G => G.cf j a
+  | meas _ _ => if j == 0 then 1 else if a then 0 else 1
+  | sc _ _ => if a then 0 else 1
+
+/-- The Kraus operator of the location `j` of the gadget of a letter with the ancilla `i`, the
+outcome bit `a`, the recorded outcome `b` of an injection and the records `ρ` before the
+letter. -/
+noncomputable def gk {α : Type} [Fintype α] [DecidableEq α] (G : ALetter ι R) (i : α) (b : Bool)
+    (ρ : R → F2) (j : Fin 3) (a : Bool) : Matrix (ι ⊕ α → F2) (ι ⊕ α → F2) ℂ :=
+  skraus false (G.isHad && j == 0) (G.flag j b ρ) (j == 2 && G.isTdg) (G.ops i j) 0 a
+
+-- SKEL unit=g10.cr_born size=M route=cases on the letter; a gate is RGate.gadget; for meas
+--   and sc: skraus_meas, skraus_wait, liftR_mulVec_pst and onSite_inl as in RGate.gadget, with
+--   generalize and cases on the three outcome bits
+/-- **The gadget of a letter on a product state**: its three Kraus operators with the outcome
+bits `a` (and the recorded outcome `b = a 1` of an injection) map `φ ⊗ ν`, the ancilla `i` in the
+magic state for an injection, to `∏ⱼ cf (a j) • (G φ) ⊗ ν'`, `G` acting with the records `ρ` and
+the outcome `a 0` of a measurement. -/
+theorem gadget {α : Type} [Fintype α] [DecidableEq α] (G : ALetter ι R) (i : α) (b : Bool)
+    (ρ : R → F2) (a : Fin 3 → Bool) (hb : G.shape.isT → b = a 1) (φ : (ι → F2) → ℂ)
+    (ν : α → F2 → ℂ) (hν : G.shape.isT → ν i = magA) :
+    G.gk i b ρ 2 (a 2) *ᵥ (G.gk i b ρ 1 (a 1) *ᵥ (G.gk i b ρ 0 (a 0) *ᵥ pst φ ν)) =
+      (∏ j, G.cf j (a j)) • pst (G.act ρ (a 0) φ) (G.shape.upd i (a 1) ν) := by
+  sorry
+
+end ALetter
+
+variable [Fintype ι] [DecidableEq ι] [DecidableEq R]
+
+/-- **The register vector of an adaptive word on the outcomes `u`** of its measurements: the
+letters act in order on `ψ`, the letter `i` with the records written before it and the outcome
+`u i`. -/
+noncomputable def wvec (g : Fin k → ALetter ι R) (u : Fin k → Bool) (ψ : (ι → F2) → ℂ) :
+    (ι → F2) → ℂ :=
+  (List.finRange k).foldl (fun φ i => (g i).act (recU g i u) (u i) φ) ψ
+
+/-- The Kraus operator of the branch `m` of the circuit of an adaptive word with the flags
+chosen on the record `r`. -/
+noncomputable def KA (g : Fin k → ALetter ι R) (r m : Fin k × Fin 3 ⊕ ι → Bool) :
+    Matrix (ι ⊕ Fin k → F2) (ι ⊕ Fin k → F2) ℂ :=
+  skprod (fun _ => false) (hadA g) (phA g r) (dgA g) 0 (progA g ++ progM) m
+
+-- SKEL unit=g10.cr_born size=M route=as MagicRealize.KL_mulVec_psi0: skprod_mulVec, foldl over
+--   the gadgets (the analog of foldl_progG and foldl_gadgets with ALetter.gadget; the records
+--   recA g i r equal recU g i of the outcomes since r = m at the measurement letters), then
+--   foldl_progM for the final measurements
+/-- **The final state of a branch**: the branch `m` of the circuit of an adaptive word, its flags
+chosen on a record `r` agreeing with `m` on the measurements of the injections and of the
+measurement letters, maps the input `|0…0⟩ ⊗ |A⟩…` to the projection on the register record
+of `m` of the product of the amplitude factors times the register vector of the word on the
+outcomes of its measurement letters, the ancillas in product states. -/
+theorem KA_mulVec_psi0 (g : Fin k → ALetter ι R) (r m : Fin k × Fin 3 ⊕ ι → Bool)
+    (hr : ∀ i, ((sh g i).isT = true → r (.inl (i, 1)) = m (.inl (i, 1))) ∧
+      ((g i).isMeas = true → r (.inl (i, 0)) = m (.inl (i, 0)))) :
+    KA g r m *ᵥ psi0 (sh g) ket0 = fun s => if ∀ q, s (.inl q) = bf (m (.inr q)) then
+      ((∏ p : Fin k × Fin 3, (g p.1).cf p.2 (m (.inl p))) •
+        pst (wvec g (fun i => m (.inl (i, 0))) ket0)
+          ((List.finRange k).foldl (fun ν i => (sh g i).upd i (m (.inl (i, 1))) ν)
+            (nu0 (sh g)))) s
+      else 0 := by
+  sorry
+
+-- SKEL unit=g10.cr_born size=M route=induction along the word (List.finRange k = prefixes,
+--   brRun_append_singleton) with the invariant: after the letters before i, the branch ρ is the
+--   sum over the outcomes u of the earlier measurement letters (u j = false elsewhere) with
+--   recU g i u = ρ of the partial register vector; a measurement into s splits the branch
+--   ρ with ρ s = 0 (s unwritten by SlotsInj) between the outcomes of u i
+variable [Fintype R] in
+/-- **The branches of an adaptive word**: on the branch of the records `ρ` the register vector
+is the register vector of the word on the outcomes `u` of its measurements whose records are
+`ρ` (outcomes of the other letters set to `0`); there is at most one such `u` when every slot
+is written once. -/
+theorem brRun_wordB (g : Fin k → ALetter ι R) (hg : SlotsInj g) (ρ : R → F2) (x : ι → F2) :
+    brRun (wordB g) ρ x = ∑ u : Fin k → Bool,
+      if (∀ j, (g j).isMeas = false → u j = false) ∧ recAllU g u = ρ then wvec g u ket0 x
+      else 0 := by
+  sorry
+
+variable [Fintype R] {Out : Type} [DecidableEq Out]
+
+-- SKEL unit=g10.cr_born size=L route=as MagicRealize.adaptLaw_circ: the adaptive law is the sum
+--   over branches m of qA-records (qrec_meas at the measurement locations, sum_record_swap); on
+--   each branch re_trace_pure and KA_mulVec_psi0 with sum_norm_proj_pst, the ancillas of norm
+--   one (foldl_upd_norm, norm_nu0); sum the amplitude factors of the locations other than the
+--   measurement letters to 1 (sum_norm_cf for gates; the waits force outcome 0); on the side of
+--   the word brLaw with brRun_wordB, the sum over u having one term per ρ by SlotsInj
+/-- **The Born rule of the circuit of an adaptive word**: on the input `|0…0⟩ ⊗ |A⟩…` (magic
+states on the ancillas of the injections) the adaptive law of `acircR g rd` is the outcome law
+of the word, when every record slot is written at most once. -/
+theorem adaptLaw_acircR (g : Fin k → ALetter ι R) (hg : SlotsInj g)
+    (rd : (ι → F2) → (R → F2) → Out) :
+    (acircR g rd).adaptLaw (inp (sh g) ket0) = awLaw g rd := by
+  sorry
+
+/-- **The ideal law of the consumer of an adaptive word**: on perfect magic states `|T⟩` on its
+magic qubits and `|0⟩` elsewhere, the consumer (preparations, input waits, `acircR g rd`) has
+the outcome law of the word, when every record slot is written at most once. -/
+theorem adaptLaw_accirc (g : Fin k → ALetter ι R) (hg : SlotsInj g)
+    (rd : (ι → F2) → (R → F2) → Out) :
+    (accirc g rd).adaptLaw (embed (tQ (sh g)) sigmaT) = awLaw g rd := by
+  have h1 := adaptLaw_withWaits (apcirc g rd) (tQ (sh g)) (embed (tQ (sh g)) sigmaT)
+  have e : (embed (tQ (sh g)) sigmaT : Matrix ((acircR g rd).C.Q → F2)
+      ((acircR g rd).C.Q → F2) ℂ) = vecMulVec (phiT (tQ (sh g))) (star (phiT (tQ (sh g)))) :=
+    embed_sigmaT (tQ_injective (sh g))
+  have h2 := adaptLaw_withPre (acircR g rd) (prepPre (pQ (sh g))) (embed (tQ (sh g)) sigmaT)
+    fun W => by
+      rw [e]
+      exact congrArg Complex.re
+        (trace_back_prepPre (Q := (acircR g rd).C.Q) _ (zeroAt_phiT (sh g)) W)
+  exact h1.trans (h2.trans ((congrArg (acircR g rd).adaptLaw (embed_tQ (sh g))).trans
+    (adaptLaw_acircR g hg rd)))
+
+end CRec
