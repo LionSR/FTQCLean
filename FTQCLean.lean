@@ -959,6 +959,7 @@ import FTQCLean.FT.HGPSingleShotCliffordCompile
 import FTQCLean.FT.HGPSingleShotCliffordLaw
 import FTQCLean.FT.HGPSingleShotCliffordRead
 import FTQCLean.FT.HGPSingleShotCliffordSchedule
+import FTQCLean.FT.HGPSingleShotCliffordTBranch
 import FTQCLean.FT.HGPSingleShotCliffordTBridge
 import FTQCLean.FT.HGPSingleShotCliffordTCard
 import FTQCLean.FT.HGPSingleShotCliffordTCompile
@@ -966,6 +967,7 @@ import FTQCLean.FT.HGPSingleShotCliffordTTeleport
 import FTQCLean.FT.HGPSingleShotCompile
 import FTQCLean.FT.HGPSingleShotCount
 import FTQCLean.FT.HGPSingleShotFamily
+import FTQCLean.FT.HGPSingleShotGallagerProtocol
 import FTQCLean.FT.HGPSingleShotGates
 import FTQCLean.FT.HGPSingleShotGatesCSS
 import FTQCLean.FT.HGPSingleShotLiftOverhead
@@ -999,6 +1001,7 @@ import FTQCLean.FT.HGPSingleShotTeleportIdeal
 import FTQCLean.FT.HGPSingleShotTeleportLaw
 import FTQCLean.FT.HGPSingleShotTeleportLogical
 import FTQCLean.FT.HGPSingleShotTeleportLogicalLaw
+import FTQCLean.FT.HGPSingleShotTeleportMenu
 import FTQCLean.FT.HGPSingleShotTeleportPrep
 import FTQCLean.FT.HGPSingleShotTeleportStep
 import FTQCLean.FT.HGPSingleShotThreshold
@@ -1151,6 +1154,7 @@ import FTQCLean.FT.SingleShotGates
 import FTQCLean.FT.SingleShotInject
 import FTQCLean.FT.SingleShotInjectSteane
 import FTQCLean.FT.SingleShotJointNoise
+import FTQCLean.FT.SingleShotJointPull
 import FTQCLean.FT.SingleShotLogicalReadout
 import FTQCLean.FT.SingleShotMeasure
 import FTQCLean.FT.SingleShotMemory
