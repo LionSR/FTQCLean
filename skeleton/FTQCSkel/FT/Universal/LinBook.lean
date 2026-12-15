@@ -137,32 +137,66 @@ noncomputable def errL (p : ℝ) (r l k N : ℕ) : ℝ :=
     (√(k * (105 ^ (2 ^ r - 1) * ((wInj : ℝ) * p) ^ 2 ^ r)) +
       k * (105 ^ (2 ^ r - 1) * ((wInj : ℝ) * p) ^ 2 ^ r) / 2)
 
--- SKEL unit=g10.lin_book size=M route=(uProg gl r).wn τ + 2 = wtot ≤ (progKs.length + 2) +
---   (Σ_{q} (2 opSpan q + 2) + 2 card L + 2) by wtot_prog_le (opSched_wordLabTime hσ r);
---   progKs.length + 2 ≤ locU r k m (length_uProg_le); Σ opSpan by sum_opSpan_wordLabTime_le;
---   card Q of wordCirc = m + k + |TIdx| card (Fac.depth r).Q (card_Q_depth), card L =
---   |TIdx| card (Fac.depth r).L + 4 k + 2 m (card_L_depth, card_TIdx_le); total
---   ≤ 1598 k 15^r + 490 k r + 22 k + 21 m + 6 Σ wspan + 5 ≤ 10⁴ 15 ^ r (k + m + Σ wspan)
---   using r < 15 ^ r and m ≥ 1
+/-- **The locations and the spans of the program of a word in time steps**: the bound
+`56 · 15 ^ r k + 7 m + 3` on its locations plus the spans of its qubits, record qubits and spare
+qubit is at most `10⁴ 15 ^ r W`. -/
+theorem locU_add_span_le [Nonempty ι] (gl : List (RGate ι)) (σ : Fin gl.length → ℕ) (r : ℕ) :
+    locU r gl.length (Fintype.card ι) +
+      (∑ q : (wordCirc gl r).C.Q, (2 * opSpan (wordLabTime gl σ r) (wordCirc gl r).C.prog q + 2) +
+        2 * Fintype.card (wordCirc gl r).C.L + 2) ≤ linN r (wsize gl σ) := by
+  have hS := sum_opSpan_wordLabTime_le gl σ r
+  have hQ : Fintype.card (wordCirc gl r).C.Q = Fintype.card ι + gl.length +
+      Fintype.card (TIdx gl.get) * Fintype.card (Fac.depth r).Q := by
+    change Fintype.card ((ι ⊕ Fin gl.length) ⊕ (TIdx gl.get × (Fac.depth r).Q)) = _
+    simp only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+  have hL : Fintype.card (wordCirc gl r).C.L =
+      Fintype.card (TIdx gl.get) * Fintype.card (Fac.depth r).L +
+        (4 * gl.length + 2 * Fintype.card ι) := by
+    change Fintype.card ((TIdx gl.get × (Fac.depth r).L) ⊕ (ccirc gl.get).C.L) = _
+    rw [Fintype.card_sum, Fintype.card_prod, card_ccirc_L]
+  have ht := card_TIdx_le gl.get
+  have h1 := card_Q_depth r
+  have h2 := card_L_depth r
+  have hr : r < 15 ^ r := Nat.lt_pow_self (by norm_num)
+  have hm : 0 < Fintype.card ι := Fintype.card_pos
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_univ, smul_eq_mul,
+    hQ, hL]
+  unfold locU linN wsize
+  have hX : 0 < 15 ^ r := by positivity
+  have e1 : 2 * (Fintype.card (TIdx gl.get) * Fintype.card (Fac.depth r).Q) ≤
+      7 * (gl.length * 15 ^ r) := by nlinarith
+  have e2 : 2 * (Fintype.card (TIdx gl.get) * Fintype.card (Fac.depth r).L) ≤
+      35 * (gl.length * 15 ^ r) := by nlinarith
+  have e3 : gl.length * r ≤ gl.length * 15 ^ r := Nat.mul_le_mul_left _ hr.le
+  have e4 : gl.length ≤ gl.length * 15 ^ r := Nat.le_mul_of_pos_right _ hX
+  have e5 : Fintype.card ι ≤ Fintype.card ι * 15 ^ r := Nat.le_mul_of_pos_right _ hX
+  have e6 : ∑ j, wspan gl.get σ j ≤ (∑ j, wspan gl.get σ j) * 15 ^ r :=
+    Nat.le_mul_of_pos_right _ hX
+  have e7 : 1 ≤ Fintype.card ι * 15 ^ r := Nat.one_le_iff_ne_zero.mpr (by positivity)
+  generalize ∑ q, opSpan (wordLabTime gl σ r) (wordCirc gl r).C.prog q = O at hS ⊢
+  generalize ∑ j, wspan gl.get σ j = W at hS e6 ⊢
+  generalize Fintype.card (TIdx gl.get) * Fintype.card (Fac.depth r).Q = a at e1 ⊢
+  generalize Fintype.card (TIdx gl.get) * Fintype.card (Fac.depth r).L = b at e2 ⊢
+  generalize 15 ^ r = X at *
+  linarith
+
 /-- **The scheduled program of a word in time steps** has at most `10⁴ 15 ^ r W` locations,
 wait locations included. -/
 theorem wn_wordTime_le [Nonempty ι] {gl : List (RGate ι)} {σ : Fin gl.length → ℕ}
     (hσ : WSched gl.get σ) (r : ℕ) :
     (uProg gl r).wn (wordTime gl σ r) + 2 ≤ linN r (wsize gl σ) := by
-  sorry
+  rw [QSpec.wn_add_two]
+  exact (wtot_prog_le _ _ (opSched_wordLabTime hσ r)).trans
+    ((Nat.add_le_add_right (length_uProg_le gl r) _).trans (locU_add_span_le gl σ r))
 
--- SKEL unit=g10.lin_book size=S route=wlen_prog_le and the same count as wn_wordTime_le
---   (without the term progKs.length + 2, which is absent)
 /-- **At most `10⁴ 15 ^ r W` locations are attributed to one location** of the program. -/
 theorem wlen_wordTime_le [Nonempty ι] (gl : List (RGate ι)) (σ : Fin gl.length → ℕ) (r : ℕ)
     (j : Fin ((progKs (wordCirc gl r)
       (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))).length + 2)) :
-    (uProg gl r).wlen (wordTime gl σ r) j ≤ linN r (wsize gl σ) := by
-  sorry
+    (uProg gl r).wlen (wordTime gl σ r) j ≤ linN r (wsize gl σ) :=
+  (wlen_prog_le _ _ _ j).trans ((Nat.add_le_add_right (by unfold locU; omega) _).trans
+    (locU_add_span_le gl σ r))
 
--- SKEL unit=g10.lin_book size=M route=the proof of statDist_ftNoisyW_le with linSched for
---   uSched (isSched_linSched hσ, isFull_linSched hσ) and hD := wlen_wordTime_le (D = linN);
---   then N₀ ≤ locU ≤ linN (length_uProg_le, wn bound) so N₀ (D δ) ≤ linN ^ 2 δ
 /-- **The error at `r` rounds and the level `l`**: below the threshold rate, adversarial noise of
 rate at most `p` on the fault-tolerant circuit of a word in time steps, wait locations included,
 gives the measurement distribution of the word on `|0…0⟩` within `errL`. -/
@@ -170,7 +204,45 @@ theorem statDist_ftNoisyL_le [Nonempty ι] (gl : List (RGate ι)) (σ : Fin gl.l
     (hσ : WSched gl.get σ) (r l : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp : p < wThreshold) {I : Type}
     [Fintype I] (ν : AdvNoise (ftNoisyL gl σ r l) I) (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out (wordLaw gl) ≤ errL p r l gl.length (linN r (wsize gl σ)) := by
-  sorry
+  obtain ⟨ν', ho, hr⟩ := QSpec.exists_advNoise_joint (resetFirst_ftL gl σ r l) ν
+  obtain ⟨ν₀, ho₀, hr₀⟩ := exists_advNoise_wtower (linSched gl σ r) (isSched_linSched hσ r)
+    (isFull_linSched hσ r) hp0 (wC_mul_le_half hp) l ν' fun L => by rw [hr]; exact hν L
+  set N := linN r (wsize gl σ) with hN
+  set q : ℝ := (wInj : ℝ) * p with hq
+  set δ : ℝ := 1 / (wC : ℝ) * ((wC : ℝ) * p) ^ 2 ^ l with hδ
+  have hq0 : 0 ≤ q := by positivity
+  have hδ0 : 0 ≤ δ := by positivity
+  have hrr : (0 : Bool → ℝ) ≤ fun b => if b then q else δ := fun b => by
+    cases b <;> simp [hq0, hδ0]
+  obtain ⟨ν₁, ho₁, hr₁⟩ := QSpec.profileReduces_wfill (uProg gl r) (wordTime gl σ r)
+    (wlen_wordTime_le gl σ r) I hrr ν₀ hr₀
+  have h := statDist_prog_comp_le (ccirc gl.get) (cmag gl.get) (Fac.depth r)
+    (plain_wordCirc gl r) hq0 (by positivity : (0 : ℝ) ≤ N * δ) ν₁ fun L => by
+      refine (hr₁ L).trans (le_of_eq ?_)
+      change (fun b => if b then q else (N : ℝ) * δ) ((uProg gl r).injKind L) =
+        if (uProg gl r).injKind L = true then q else N * δ
+      cases (uProg gl r).injKind L <;> simp
+  have hw : wordLaw gl = (ccirc gl.get).adaptLaw (embed (cmag gl.get).ι sigmaT) :=
+    (adaptLaw_ccirc_word gl).symm
+  rw [Fac.dep_depth, ← hw] at h
+  refine le_of_eq_of_le (congrArg (fun d => statDist d (wordLaw gl))
+    (ho₁.trans (ho₀.trans ho)).symm) ?_
+  have hk : (Fintype.card (TIdx gl.get) : ℝ) ≤ gl.length := by
+    exact_mod_cast card_TIdx_le gl.get
+  have hc : (0 : ℝ) ≤ 105 ^ (2 ^ r - 1) * q ^ 2 ^ r := by positivity
+  have hN₀ : (((progKs (wordCirc gl r)
+      (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))).length + 2 : ℕ) : ℝ) ≤ N := by
+    exact_mod_cast (length_uProg_le gl r).trans ((Nat.le_add_right _ _).trans
+      (locU_add_span_le gl σ r))
+  have hN' : (((progKs (wordCirc gl r)
+      (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))).length + 2 : ℕ) : ℝ) * (N * δ) ≤
+      (N : ℝ) ^ 2 * δ := by
+    rw [sq, mul_assoc]
+    exact mul_le_mul_of_nonneg_right hN₀ (by positivity)
+  unfold errL
+  refine le_trans h (add_le_add hN'
+    (add_le_add (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk hc)) ?_))
+  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk hc) zero_le_two
 
 /-- **The size at `r` rounds and the level `l`**: at most `(1836 · 459) ^ l 10⁴ 15 ^ r W`. -/
 theorem ftSizeL_le [Nonempty ι] {gl : List (RGate ι)} {σ : Fin gl.length → ℕ}
