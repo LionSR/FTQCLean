@@ -40,6 +40,22 @@ open CSSTower HTower STower ATower MTower MInj DistillTower MagicRealize CDist
 
 variable {ι R : Type} {k : ℕ}
 
+/-- **The `Z` measurement of a register qubit on a product state** projects the register
+vector. -/
+theorem measZ_inl_mulVec_pst [Fintype ι] [DecidableEq ι] {α : Type} [Fintype α]
+    [DecidableEq α] (q : ι) (y : F2) (φ : (ι → F2) → ℂ) (ν : α → F2 → ℂ) :
+    Pauli.measProj (Pauli.Z (Sum.inl q : ι ⊕ α)) y *ᵥ pst φ ν =
+      pst (fun x => if x q = y then φ x else 0) ν := by
+  funext s
+  rw [measZ_mulVec]
+  simp only [MagicRealize.pst]
+  split_ifs <;> simp
+
+/-- **The phase gate on a register qubit** acts on the register only. -/
+theorem sgate_inl [Fintype ι] [DecidableEq ι] {α : Type} [Fintype α] [DecidableEq α] (d : Bool)
+    (q : ι) : sgate d (Sum.inl q : ι ⊕ α) = liftR (sgate d q) := by
+  rw [sgate_eq, sgate_eq, onSite_inl]
+
 namespace ALetter
 
 variable [Fintype ι] [DecidableEq ι]
@@ -65,22 +81,6 @@ letter. -/
 noncomputable def gk {α : Type} [Fintype α] [DecidableEq α] (G : ALetter ι R) (i : α) (b : Bool)
     (ρ : R → F2) (j : Fin 3) (a : Bool) : Matrix (ι ⊕ α → F2) (ι ⊕ α → F2) ℂ :=
   skraus false (G.isHad && j == 0) (G.flag j b ρ) (j == 2 && G.isTdg) (G.ops i j) 0 a
-
-/-- **The `Z` measurement of a register qubit on a product state** projects the register
-vector. -/
-theorem measZ_inl_mulVec_pst {α : Type} [Fintype α] [DecidableEq α] (q : ι) (y : F2)
-    (φ : (ι → F2) → ℂ) (ν : α → F2 → ℂ) :
-    Pauli.measProj (Pauli.Z (Sum.inl q : ι ⊕ α)) y *ᵥ pst φ ν =
-      pst (fun x => if x q = y then φ x else 0) ν := by
-  funext s
-  rw [measZ_mulVec]
-  simp only [MagicRealize.pst]
-  split_ifs <;> simp
-
-/-- **The phase gate on a register qubit** acts on the register only. -/
-theorem sgate_inl {α : Type} [Fintype α] [DecidableEq α] (d : Bool) (q : ι) :
-    sgate d (Sum.inl q : ι ⊕ α) = liftR (sgate d q) := by
-  rw [sgate_eq, sgate_eq, onSite_inl]
 
 /-- **The gadget of a letter on a product state**: its three Kraus operators with the outcome
 bits `a` (and the recorded outcome `b = a 1` of an injection) map `φ ⊗ ν`, the ancilla `i` in the
@@ -288,9 +288,8 @@ theorem recU_eq_recAllU (g : Fin k → ALetter ι R) (i : Fin k) {u : Fin k → 
   rw [h j (not_lt.mp hji)] at hj
   exact Bool.false_ne_true hj
 
-omit [DecidableEq R] in
 /-- **The register vector of a prefix of a word depends only on the outcomes of its letters.** -/
-theorem foldl_take_act_congr [DecidableEq R] (g : Fin k → ALetter ι R) (n : ℕ)
+theorem foldl_take_act_congr (g : Fin k → ALetter ι R) (n : ℕ)
     {u u' : Fin k → Bool} (h : ∀ j : Fin k, j.val < n → u j = u' j) (ψ : (ι → F2) → ℂ) :
     ((List.finRange k).take n).foldl (fun φ i => (g i).act (recU g i u) (u i) φ) ψ =
       ((List.finRange k).take n).foldl (fun φ i => (g i).act (recU g i u') (u' i) φ) ψ := by
@@ -632,7 +631,7 @@ theorem adaptLaw_acircR (g : Fin k → ALetter ι R) (hg : SlotsInj g)
           (if rd (fun q => bf (m (.inr q))) (recAllU g fun j => m (.inl (j, 0))) = o then
             ‖wvec g (fun i => m (.inl (i, 0))) ket0 (fun q => bf (m (.inr q)))‖ ^ 2 else 0) := by
       intro m
-      set r := qrec (fun _ => false) 0 (progA g ++ progM) m with hr_def
+      set r := qrec (fun _ => false) 0 (progA g ++ progM) m
       have hinr : ∀ q, r (.inr q) = m (.inr q) := fun q =>
         qrec_meas (fun _ => false) m (.inr q) (.inl q) _ 0 (nodup_progA g)
           (List.mem_append_right _ (List.mem_map.mpr ⟨q, by simp, rfl⟩))
