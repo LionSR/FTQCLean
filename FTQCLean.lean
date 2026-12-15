@@ -1405,6 +1405,7 @@ import FTQCLean.FT.Tower.CSS.NumCert
 import FTQCLean.FT.Tower.CSS.NumCertW
 import FTQCLean.FT.Tower.CSS.NumData
 import FTQCLean.FT.Tower.CSSBellPrep
+import FTQCLean.FT.Tower.CSSChoiPair
 import FTQCLean.FT.Tower.CSSGateState
 import FTQCLean.FT.Tower.CSSInputAdaptiveFault
 import FTQCLean.FT.Tower.CSSInputAdaptiveInput
