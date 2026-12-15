@@ -122,6 +122,38 @@ theorem corr_syndrome {T : ℕ} (B : Matrix Q P F2) (old : Q → Bool) (lo : P �
 
 end Decoding
 
+section Joint
+
+variable {P : Type} [Fintype P] [DecidableEq P] {QX QZ : Type} [Fintype QX] [DecidableEq QX]
+  [Fintype QZ] [DecidableEq QZ]
+
+/-- A Pauli operator `X^a Z^b` annihilates no nonzero vector: its square is a sign. -/
+theorem W_mulVec_ne_zero (a b : P → F2) {χ : (P → F2) → ℂ} (hχ : χ ≠ 0) : W a b *ᵥ χ ≠ 0 := by
+  intro h
+  apply hχ
+  have h2 : W a b * W a b = bitSign (b ⬝ᵥ a) • (1 : Matrix (P → F2) (P → F2) ℂ) := by
+    rw [W_mul_W, F2.vec_add_self, F2.vec_add_self, W_zero]
+  have h3 := congrArg (W a b *ᵥ ·) h
+  simp only [Matrix.mulVec_mulVec, h2, Matrix.mulVec_zero, Matrix.smul_mulVec,
+    Matrix.one_mulVec] at h3
+  exact (smul_eq_zero.mp h3).resolve_left (left_ne_zero_of_mul_eq_one (ZFrame.sign_sq _))
+
+omit [DecidableEq QZ] in
+/-- **Some outcome of a joint check measurement does not annihilate a nonzero vector**: the
+projectors of all outcomes sum to the identity. -/
+theorem exists_M_mulVec_ne_zero (HZ : Matrix QZ P F2) (HX : Matrix QX P F2)
+    {χ : (P → F2) → ℂ} (hχ : χ ≠ 0) : ∃ r r', M HZ HX r r' *ᵥ χ ≠ 0 := by
+  classical
+  by_contra h
+  push Not at h
+  apply hχ
+  have hsum := congrArg (· *ᵥ χ) (sum_M HZ HX)
+  simp only [Matrix.one_mulVec, Matrix.sum_mulVec] at hsum
+  rw [← hsum]
+  exact Finset.sum_eq_zero fun r _ => Finset.sum_eq_zero fun r' _ => h r r'
+
+end Joint
+
 namespace Growth
 
 variable {P : Type} [Fintype P] [DecidableEq P] {QX QZ : Type} [Fintype QX] [DecidableEq QX]
@@ -176,6 +208,66 @@ theorem kraus_mem_space (decX : Decoder (prob G.HZ G.oldZ G.zL T))
     G.M_mulVec_Sin hψ, ite_eq_left hold, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec,
     W_mul_W, smul_mul_assoc, W_mul_W, smul_smul, Matrix.smul_mulVec, smul_smul]
   exact G.space.smul_mem _ (G.W_mulVec_mem hrX hrZ (G.proj_mem ψ))
+
+omit [DecidableEq QZ] in
+/-- `a + b + c + c + b = a` for binary vectors. -/
+theorem add_add_add_add_self {κ : Type*} (a b c : κ → F2) : a + b + c + c + b = a := by
+  rw [add_assoc (a + b) c c, F2.vec_add_self, add_zero, add_assoc, F2.vec_add_self, add_zero]
+
+omit [DecidableEq QZ] in
+/-- **Reports matching a fault history.** If the report of every round is the outcome `sZ`,
+`sX` shifted by the syndrome of the accumulated errors and by the flips, the noisy rounds are a
+nonzero multiple of the accumulated errors after the measurement with outcomes `sZ`, `sX`. -/
+theorem rounds_eq_of_reports (fX : FrameDem.Fault P QZ T → F2)
+    (fZ : FrameDem.Fault P QX T → F2) {oZ : Fin (T + 1) → QZ → F2} {oX : Fin (T + 1) → QX → F2}
+    {sZ : QZ → F2} {sX : QX → F2}
+    (hoZ : ∀ j, oZ j = sZ + G.HZ *ᵥ FrameDem.acc fX j.castSucc + FrameDem.flip fX j)
+    (hoX : ∀ j, oX j = sX + G.HX *ᵥ FrameDem.acc fZ j.castSucc + FrameDem.flip fZ j)
+    (i : Fin (T + 1)) :
+    ∃ ε : ℂ, ε ≠ 0 ∧ G.rounds fX fZ oZ oX i =
+      ε • (W (FrameDem.acc fX i.castSucc) (FrameDem.acc fZ i.castSucc) * M G.HZ G.HX sZ sX) := by
+  induction i using Fin.induction with
+  | zero =>
+    refine ⟨1, one_ne_zero, ?_⟩
+    simp only [rounds, Fin.induction_zero, round, one_smul, Fin.castSucc_zero, FrameDem.acc_zero,
+      hoZ, hoX]
+    rw [M_mul_W, add_add_add_add_self, add_add_add_add_self]
+  | succ j ih =>
+    obtain ⟨ε, hε, hR⟩ := ih
+    have hstep : G.rounds fX fZ oZ oX j.succ = G.round fX fZ oZ oX j.succ *
+        G.rounds fX fZ oZ oX j.castSucc := by
+      simp only [rounds, Fin.induction_succ]
+    refine ⟨ε * bitSign (FrameDem.data fZ j.succ.castSucc ⬝ᵥ
+      FrameDem.acc fX j.castSucc.castSucc), mul_ne_zero hε
+      (left_ne_zero_of_mul_eq_one (ZFrame.sign_sq _)), ?_⟩
+    rw [hstep, hR, round, Matrix.mul_smul, mul_assoc, ← mul_assoc (W _ _), W_mul_W,
+      smul_mul_assoc, Matrix.mul_smul, ← mul_assoc, M_mul_W, mul_assoc, M_mul_M G.orth,
+      ← acc_succ, ← acc_succ, hoZ, hoX, add_add_add_add_self, add_add_add_add_self,
+      ite_eq_left ⟨rfl, rfl⟩, smul_smul]
+
+/-- **Some record of a noisy growth step does not annihilate a nonzero vector**, whatever the
+faults: reports matching the faults after an outcome of the first round that does not
+annihilate the vector, then a readout that does not annihilate the result. -/
+theorem exists_kraus_mulVec_ne_zero (decX : Decoder (prob G.HZ G.oldZ G.zL T))
+    (decZ : Decoder (prob G.HX G.oldX G.xL T)) (fX : FrameDem.Fault P QZ T → F2)
+    (fZ : FrameDem.Fault P QX T → F2) {χ : (P → F2) → ℂ} (hχ : χ ≠ 0) :
+    ∃ (oZ : Fin (T + 1) → QZ → F2) (oX : Fin (T + 1) → QX → F2) (wZ : QZ → F2) (wX : QX → F2),
+      G.kraus decX decZ fX fZ oZ oX wZ wX *ᵥ χ ≠ 0 := by
+  obtain ⟨sZ, sX, hs⟩ := exists_M_mulVec_ne_zero G.HZ G.HX hχ
+  set oZ : Fin (T + 1) → QZ → F2 := fun j =>
+    sZ + G.HZ *ᵥ FrameDem.acc fX j.castSucc + FrameDem.flip fX j
+  set oX : Fin (T + 1) → QX → F2 := fun j =>
+    sX + G.HX *ᵥ FrameDem.acc fZ j.castSucc + FrameDem.flip fZ j
+  obtain ⟨ε, hε, hR⟩ := G.rounds_eq_of_reports fX fZ (oZ := oZ) (oX := oX) (fun _ => rfl)
+    (fun _ => rfl) (Fin.last T)
+  have hχ₁ : W (FrameDem.data fX (Fin.last (T + 1))) (FrameDem.data fZ (Fin.last (T + 1))) *ᵥ
+      (G.rounds fX fZ oZ oX (Fin.last T) *ᵥ χ) ≠ 0 := by
+    rw [hR, Matrix.smul_mulVec, ← Matrix.mulVec_mulVec, Matrix.mulVec_smul]
+    exact smul_ne_zero hε (W_mulVec_ne_zero _ _ (W_mulVec_ne_zero _ _ hs))
+  obtain ⟨wZ, wX, hw⟩ := exists_M_mulVec_ne_zero G.HZ G.HX hχ₁
+  refine ⟨oZ, oX, wZ, wX, ?_⟩
+  rw [kraus, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
+  exact W_mulVec_ne_zero _ _ hw
 
 end Growth
 
@@ -312,12 +404,95 @@ noncomputable def leafVec (K : ℕ) (α β : ℂ) (F : Finset (LeafSlot K)) (r :
 noncomputable def leafNorm (K : ℕ) (α β : ℂ) (F : Finset (LeafSlot K)) : ℝ :=
   ∑ r, vecNormSq (leafVec K α β F r)
 
--- SKEL unit=g17.src_leaf size=L route=each merge complete over its records (sum_vecNormSq_prep)
+/-- **Stage `k` of the growth on its own**, with minimum-weight decoders: its fault locations
+and records are read off a fault set and a record of this stage only. -/
+noncomputable def soloStage (k : ℕ) :
+    Stage (Finset (StageSlot k) × StageRec k) (k + 1) (k + 2) (k + 1) (by omega) :=
+  Stage.minWeight (by omega)
+    (fun θ => univ.filter fun s => Sum.inl s ∈ θ.1)
+    (fun θ => univ.filter fun s => Sum.inr (Sum.inl s) ∈ θ.1)
+    (fun θ => univ.filter fun s => Sum.inr (Sum.inr (Sum.inl s)) ∈ θ.1)
+    (fun θ => univ.filter fun s => Sum.inr (Sum.inr (Sum.inr s)) ∈ θ.1)
+    (fun θ => θ.2.1.1) (fun θ => θ.2.1.2.1) (fun θ => θ.2.1.2.2.1) (fun θ => θ.2.1.2.2.2)
+    (fun θ => θ.2.2.1) (fun θ => θ.2.2.2.1) (fun θ => θ.2.2.2.2.1) (fun θ => θ.2.2.2.2.2)
+
+/-- Stage `k < K` of the growth acts as stage `k` on its own, on the faulty slots and the record
+of stage `k`. -/
+theorem leafStage_op {K k : ℕ} (h : k < K) (F : Finset (LeafSlot K)) (r : LeafRec K) :
+    (leafStage K k).gadget.op (F, r) =
+      (soloStage k).gadget.op (stageFaults ⟨k, h⟩ F, r ⟨k, h⟩) := by
+  rw [leafStage, dite_eq_left h]
+  rfl
+
+/-- **Some record of a stage does not annihilate a nonzero vector**, whatever its faults: a
+record of the first merge that does not annihilate the prepared vector, then one of the second
+merge. -/
+theorem exists_soloStage_op_ne_zero (k : ℕ) (G : Finset (StageSlot k))
+    {χ : (RQ (k + 1) (k + 1) → F2) → ℂ} (hχ : χ ≠ 0) :
+    ∃ s : StageRec k, (soloStage k).gadget.op (G, s) *ᵥ χ ≠ 0 := by
+  have hk : k + 1 ≤ k + 2 := by omega
+  obtain ⟨oZ₁, oX₁, wZ₁, wX₁, h₁⟩ := (G₁ hk).exists_kraus_mulVec_ne_zero
+    (DistProblem.minWeightDecoder _) (DistProblem.minWeightDecoder _)
+    (F2.indicator (univ.filter fun s => Sum.inl s ∈ G))
+    (F2.indicator (univ.filter fun s => Sum.inr (Sum.inl s) ∈ G))
+    (prep_ne_zero (emb₁ hk) false hχ)
+  obtain ⟨oZ₂, oX₂, wZ₂, wX₂, h₂⟩ := (G₂ hk).exists_kraus_mulVec_ne_zero
+    (DistProblem.minWeightDecoder _) (DistProblem.minWeightDecoder _)
+    (F2.indicator (univ.filter fun s => Sum.inr (Sum.inr (Sum.inl s)) ∈ G))
+    (F2.indicator (univ.filter fun s => Sum.inr (Sum.inr (Sum.inr s)) ∈ G))
+    (prep_ne_zero (emb₂ hk) true h₁)
+  refine ⟨((oZ₁, oX₁, wZ₁, wX₁), (oZ₂, oX₂, wZ₂, wX₂)), ?_⟩
+  simp only [soloStage, Stage.minWeight, Stage.gadget, Gadget.comp, Gadget.ofIdeal, Growth.step,
+    ← Matrix.mulVec_mulVec]
+  exact h₂
+
+/-- **The first `j` stages of the growth depend only on the records of stages `< j`.** -/
+theorem leafGrowth_op_congr {K : ℕ} (F : Finset (LeafSlot K)) :
+    ∀ j ≤ K, ∀ r r' : LeafRec K, (∀ k : Fin K, k.val < j → r k = r' k) →
+      (leafGrowth K).op j (F, r) = (leafGrowth K).op j (F, r')
+  | 0, _, _, _, _ => rfl
+  | j + 1, hj, r, r', h => by
+    have hk : j < K := by omega
+    have e : ((leafGrowth K).stage j).gadget.op (F, r) =
+        ((leafGrowth K).stage j).gadget.op (F, r') := by
+      change (leafStage K j).gadget.op (F, r) = (leafStage K j).gadget.op (F, r')
+      rw [leafStage_op hk, leafStage_op hk, h ⟨j, hk⟩ (by simp)]
+    change ((leafGrowth K).stage j).gadget.op (F, r) * (leafGrowth K).op j (F, r) =
+      ((leafGrowth K).stage j).gadget.op (F, r') * (leafGrowth K).op j (F, r')
+    rw [e, leafGrowth_op_congr F j (by omega) r r' fun k hk' => h k (by omega)]
+
+/-- **Some record of the first `j` stages of the growth does not annihilate a nonzero
+vector**, whatever the faults: the records are chosen stage by stage. -/
+theorem exists_leafGrowth_op_ne_zero {K : ℕ} (F : Finset (LeafSlot K))
+    {ψ : (RQ ((leafGrowth K).m 0) ((leafGrowth K).m 0) → F2) → ℂ} (hψ : ψ ≠ 0) :
+    ∀ j ≤ K, ∃ r : LeafRec K, (leafGrowth K).op j (F, r) *ᵥ ψ ≠ 0
+  | 0, _ => ⟨0, by simpa [NoisyGrowth.op] using hψ⟩
+  | j + 1, hj => by
+    have hk : j < K := by omega
+    obtain ⟨r, hr⟩ := exists_leafGrowth_op_ne_zero F hψ j (by omega)
+    obtain ⟨s, hs⟩ := exists_soloStage_op_ne_zero j (stageFaults ⟨j, hk⟩ F) hr
+    refine ⟨Function.update r ⟨j, hk⟩ s, ?_⟩
+    have e : ((leafGrowth K).stage j).gadget.op (F, Function.update r ⟨j, hk⟩ s) =
+        (soloStage j).gadget.op (stageFaults ⟨j, hk⟩ F, s) := by
+      change (leafStage K j).gadget.op _ = _
+      rw [leafStage_op hk, Function.update_self]
+    change (((leafGrowth K).stage j).gadget.op _ * (leafGrowth K).op j _) *ᵥ ψ ≠ 0
+    rw [← Matrix.mulVec_mulVec, e, leafGrowth_op_congr F j (by omega) _ r fun k hk' =>
+      Function.update_of_ne (fun e => by simp [e] at hk') _ _]
+    exact hs
+
+/-- A nonzero vector has positive squared norm. -/
+theorem vecNormSq_pos {V : Type*} [Fintype V] {ψ : V → ℂ} (h : ψ ≠ 0) : 0 < vecNormSq ψ := by
+  obtain ⟨v, hv⟩ := Function.ne_iff.mp h
+  exact Finset.sum_pos' (fun v _ => Complex.normSq_nonneg _)
+    ⟨v, mem_univ _, Complex.normSq_pos.mpr hv⟩
+
 /-- **The growth is a complete instrument up to a positive mass**: the total squared norm of
 the grown states does not vanish, for any fault set, as soon as the raw state does not. -/
 theorem leafNorm_pos (K : ℕ) {α β : ℂ} (hαβ : (α, β) ≠ (0, 0)) (F : Finset (LeafSlot K)) :
     0 < leafNorm K α β F := by
-  sorry
+  obtain ⟨r, hr⟩ := exists_leafGrowth_op_ne_zero F ((rect 1 1).magic_ne_zero hαβ) K le_rfl
+  exact Finset.sum_pos' (fun r _ => vecNormSq_nonneg _) ⟨r, mem_univ _, vecNormSq_pos hr⟩
 
 /-- **The grown states are code states**: every merge ends with perfect readouts of both check
 types and the corrections of consistent decoders. -/
