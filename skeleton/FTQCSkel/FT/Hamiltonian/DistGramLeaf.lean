@@ -31,6 +31,8 @@ Lemma 14.5 and Theorem 14.6 (level reduction), Section 15.8.3, Lemma 15.7 (p. 31
 
 open Matrix Finset
 
+open scoped ComplexOrder
+
 namespace QHam
 
 open QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarkovianLimit
@@ -107,6 +109,25 @@ theorem isLocalMat_leafP (κ' : (compW A M F).C.L → Bool) (n : ℕ)
   · simp only [leafP, leafP0, h0 r hr, faultZ_zero]
     rfl
 
+/-- **A vanishing Gram norm kills the vector**: if `∑_{p ↦ o} |ξ_p|² = 0`, then `ξ` vanishes on
+every configuration with the outcome `o`. -/
+theorem eq_zero_of_gramQ_self {X R : Type} [Fintype X] [DecidableEq R] {f : X → R}
+    {ξ : X → ℂ} {o : R} (h : gramQ f ξ ξ o = 0) {p : X} (hp : f p = o) : ξ p = 0 := by
+  unfold gramQ at h
+  exact star_mul_self_eq_zero.mp ((sum_eq_zero_iff_of_nonneg fun p _ =>
+    star_mul_self_nonneg (ξ p)).mp h p (mem_filter.mpr ⟨mem_univ _, hp⟩))
+
+/-- The ideal effect of a record annihilates a vector killed by every ideal Kraus operator of
+that record. -/
+theorem gE_mulVec_eq_zero (C : STower.Circuit Out) {r : C.L → Bool} {y : (C.Q → F2) → ℂ}
+    (h : ∀ m, C.qrecord 0 m = r → C.krausOf 0 m *ᵥ y = 0) : gE C r *ᵥ y = 0 := by
+  unfold gE
+  rw [Matrix.sum_mulVec]
+  refine sum_eq_zero fun m _ => ?_
+  split_ifs with hm
+  · rw [← mulVec_mulVec, h m hm, mulVec_zero]
+  · exact zero_mulVec _
+
 -- SKEL unit=g15.dtw_leaf size=S route=gramW_pmat at n = 0 with Φ = Φ' = ∅, exists_gram_zero
 /-- **Covariance of the ideal level-`0` effect**: for a path of the slice `κ'` of the level `0`
 from the raw frame `u`, with record flip `t`, conjugating `gR_κ` by `X^{u.1} Z^{u.2}` gives
@@ -122,7 +143,6 @@ theorem gR_pmat (κ' : (compW A M F).C.L → Bool) {u : Fr (Rm × F.Lv)}
         (gR A M F κ' (κ + (regRec (lv0 A M F).B.prog Fl : (compW A M F).C.L → Bool)) *ᵥ b) := by
   sorry
 
--- SKEL unit=g15.dtw_leaf size=S route=exists_gram_leaf with Φ' = Φ: a vanishing sum of squares
 /-- **The leaf Pauli has twisted support**: the run with the Pauli instruments `g` on `Φ`
 vanishes on the logical records that the ideal level-`0` circuit cannot produce from
 `P ψ`, `P` the leaf Pauli. -/
@@ -131,9 +151,17 @@ theorem twistSupp_leafP (κ' : (compW A M F).C.L → Bool) (n : ℕ)
     (hΦ : jbadToW (compMagic A M F) n Φ ⊆ leafW A M F)
     (g : (jlevelW (compMagic A M F) n).B.L → Fault × Bool × Bool) :
     TwistSupp A M F κ' n (pinstM ((lvn A M F n).slice κ') Φ g) (leafP A M F κ' n Φ g) := by
-  sorry
+  obtain ⟨c, hc⟩ := exists_gram_leaf κ' n hΦ hΦ g g
+  intro v κ hk p hp
+  have hg : gR A M F κ' κ *ᵥ (pmat (leafP A M F κ' n Φ g).1 (leafP A M F κ' n Φ g).2 *ᵥ v) =
+      0 := by
+    unfold gR
+    rw [← mulVec_mulVec, ← mulVec_mulVec]
+    exact (congrArg _ (gE_mulVec_eq_zero _ hk)).trans (mulVec_zero _)
+  have h0 := hc v v κ
+  rw [hg, dotProduct_zero, mul_zero] at h0
+  exact eq_zero_of_gramQ_self h0 hp
 
--- SKEL unit=g15.dtw_leaf size=S route=exists_gram_leaf, pmat commutation sign sgnFr, gR_pmat
 /-- **The leaf Paulis have twisted covariance**, off any set of raw qubits: the Gram form of
 the runs from `X^{u.1} Z^{u.2} ψ` and `X^{u.1} Z^{u.2} φ` at `κ` is the Gram form at `κ + t`
 times the commutation signs of `u` with the two leaf Paulis. -/
@@ -146,7 +174,14 @@ theorem twistCov_leafP (κ' : (compW A M F).C.L → Bool) (n : ℕ)
     TwistCov A M F κ' n T (pinstM ((lvn A M F n).slice κ') Φ g)
       (pinstM ((lvn A M F n).slice κ') Φ' g') (leafP A M F κ' n Φ g)
       (leafP A M F κ' n Φ' g') := by
-  sorry
+  obtain ⟨c, hc⟩ := exists_gram_leaf κ' n hΦ hΦ' g g'
+  intro u _ wf Fl hs ψ φ κ
+  have hm : ∀ (v : Fr (Rm × F.Lv)) (x : (Rm × F.Lv → F2) → ℂ), pmat v.1 v.2 *ᵥ
+      (pmat u.1 u.2 *ᵥ x) = sgnFr u v • (pmat u.1 u.2 *ᵥ (pmat v.1 v.2 *ᵥ x)) := fun v x => by
+    rw [mulVec_mulVec, pmat_mul_pmat_comm, smul_mulVec, mulVec_mulVec]
+  rw [hc, hc, hm, hm, star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul, gR_pmat κ' hs,
+    sgnFr, star_sg, smul_eq_mul, smul_eq_mul]
+  ring
 
 /-- **A leaf Pauli with twisted support.** A Pauli-instrument run on a fault path whose
 level-`0` bad set consists of leaves has twisted support with a Pauli frame on its bad leaves:

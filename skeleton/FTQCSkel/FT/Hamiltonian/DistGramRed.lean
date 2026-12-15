@@ -66,6 +66,78 @@ theorem pinstF_of_notMem {Ψ : Finset L} (g : L → Fault × Bool × Bool) {l : 
 
 end Gen
 
+section Push
+
+variable {L Q : Type} [Fintype L] [DecidableEq L] [Fintype Q] [DecidableEq Q]
+
+open PFrame
+
+/-- **The frame push through a location with a change of operators**: if the frame is clean at
+the cell `l` and `K b π = ν b (π' K' (b + a))` for both outcomes `b`, then the location with the
+operators `K` applied after the frame is the frame flipping the cell by `a`, with the phase `ν`
+on it and the Pauli operator `π'`, applied after the location with the operators `K'`. -/
+theorem slotC_act_of_mul {U : PFrame L Q} {l : L} (hU : U.Clean l)
+    (K K' : Bool → Matrix (Q → F2) (Q → F2) ℂ) (a : Bool) (ν : Bool → ℂ) (π' : Pauli Q)
+    (h : ∀ b, K b * Pauli.toMatrix U.pauli = ν b • (Pauli.toMatrix π' * K' (b + a)))
+    (ξ : Cfg L Q → ℂ) : slotC l K (U.act ξ) = (U.next l a ν π').act (slotC l K' ξ) := by
+  funext p
+  obtain ⟨s, x⟩ := p
+  rw [slotC_eq_mulVec, act, ph_next hU.2]
+  simp only [act, slotC_eq_mulVec]
+  rw [ph_update_of_clean hU.2]
+  have e1 : (fun y => U.ph s * (Pauli.toMatrix U.pauli *ᵥ fun y' =>
+      ξ (Function.update s l false + U.flip, y')) y) =
+      U.ph s • (Pauli.toMatrix U.pauli *ᵥ fun y' => ξ (Function.update (s + U.flip) l false, y'))
+      := by
+    funext y
+    rw [update_add_of_false hU.1]
+    rfl
+  have e2 : (fun y => (K' ((s + (U.next l a ν π').flip) l) *ᵥ fun y' =>
+      ξ (Function.update (s + (U.next l a ν π').flip) l false, y')) y) =
+      (K' (s l + a) *ᵥ fun y' => ξ (Function.update (s + U.flip) l false, y')) := by
+    have h1 : (s + (U.next l a ν π').flip) l = s l + a := by
+      simp [next]
+    have h2 : Function.update (s + (U.next l a ν π').flip) l false =
+        Function.update (s + U.flip) l false := by
+      funext l'
+      by_cases h : l' = l
+      · subst h
+        simp
+      · simp [next, Function.update_of_ne h]
+    rw [h1, h2]
+  rw [e1, e2, mulVec_smul, mulVec_mulVec, mulVec_mulVec, h (s l), smul_mulVec, Pi.smul_apply,
+    Pi.smul_apply, smul_eq_mul, smul_eq_mul]
+  ring_nf
+  rfl
+
+omit [DecidableEq L] in
+/-- The trivial frame acts as the identity. -/
+theorem act_one (ξ : Cfg L Q → ℂ) : (⟨0, fun _ _ => 1, 1⟩ : PFrame L Q).act ξ = ξ := by
+  funext p
+  simp [act, ph]
+
+end Push
+
+section SStep
+
+variable {Q : Type} [DecidableEq Q]
+
+/-- **Every location has a symplectic step** from any bits: the bits after a preparation are
+cleared on its qubit, a measurement keeps them, gates conjugate them. -/
+theorem exists_sstep (β h p : Bool) (op : Op Q) (w : (Q → F2) × (Q → F2)) :
+    ∃ w' a, SStep β h p op w w' a := by
+  cases op with
+  | prep q =>
+    refine ⟨(if β then w.1 else Function.update w.1 q 0,
+      if β then Function.update w.2 q 0 else w.2), _, rfl, fun j hj => ?_, ?_⟩
+    · cases β <;> simp [Function.update_of_ne hj]
+    · cases β <;> simp
+  | meas q => exact ⟨w, _, rfl, fun j _ => ⟨rfl, rfl⟩, by cases β <;> rfl⟩
+  | cnot c t _ => exact ⟨_, false, rfl, rfl⟩
+  | wait q => exact ⟨_, false, rfl, rfl⟩
+
+end SStep
+
 section Fill
 
 variable {Out : Type}
@@ -182,6 +254,96 @@ theorem bornLawI_redW (lv : JLevel A R) (hg : JGood A lv) {τ : lv.B.L → ℕ}
 
 end Level
 
+section Inst
+
+variable {Out : Type}
+
+open PFrame
+
+/-- **The frame step of a Pauli instrument over an ideal step**: if a frame clean at the cell of
+`x` steps through the ideal location `x` with the flip `a`, the phase `ν` and the Pauli operator
+`π'`, then the Pauli instrument `(f, d, e)` at `x` after the frame is the frame with the flip
+`d + a`, the phase `b ↦ (-1)^{e b} ν (b + d)` and the Pauli operator `P_f π'` after the ideal
+location. -/
+theorem slotC_pinstOp_act (D : STower.Circuit Out) {x : D.L × Op D.Q} (hx : x ∈ D.prog)
+    (g₀ : Fault × Bool × Bool) {U : PFrame D.L D.Q} (hc : U.Clean x.1) {a : Bool}
+    {ν : Bool → ℂ} {π' : Pauli D.Q}
+    (hK : ∀ b, idealK D x b * Pauli.toMatrix U.pauli =
+      ν b • (Pauli.toMatrix π' * idealK D x (b + a))) (ξ : Cfg D.L D.Q → ℂ) :
+    slotC x.1 (pinstOp D x.1 g₀) (U.act ξ) =
+      (U.next x.1 (g₀.2.1 + a) (fun b => (if g₀.2.2 && b then (-1 : ℂ) else 1) * ν (b + g₀.2.1))
+        (⟨toF (faultX x.2 g₀.1), toF (faultZ x.2 g₀.1), 0⟩ * π')).act
+        (slotC x.1 (idealM D x.1) ξ) := by
+  obtain ⟨f, d, e⟩ := g₀
+  set Pf : Pauli D.Q := ⟨toF (faultX x.2 f), toF (faultZ x.2 f), 0⟩
+  have hpin : ∀ b, pinstOp D x.1 (f, d, e) b =
+      (if e && b then (-1 : ℂ) else 1) • (Pauli.toMatrix Pf * idealK D x (b + d)) := by
+    intro b
+    unfold pinstOp
+    rw [opOf_eq' D hx, skraus_eq_pmat_mul]
+    rfl
+  refine slotC_act_of_mul hc _ _ _ _ _ (fun b => ?_) ξ
+  rw [hpin, idealM_eq D hx, Matrix.smul_mul, Matrix.mul_assoc, hK, Matrix.mul_smul, smul_smul,
+    map_mul, ← Matrix.mul_assoc, add_assoc]
+
+/-- **A Pauli-instrument run along a program is a frame of the ideal run**: from a frame of
+unit phases clean at the cells of the program, pushing the Pauli instruments on `Φ` through the
+program gives one frame of unit phases after the ideal run. -/
+theorem exists_pframe_foldl (D : STower.Circuit Out) (Φ : Finset D.L)
+    (g : D.L → Fault × Bool × Bool) :
+    ∀ (P : List (D.L × Op D.Q)) (U : PFrame D.L D.Q), (∀ x ∈ P, x ∈ D.prog) →
+      (P.map Prod.fst).Nodup → (∀ y ∈ P, U.Clean y.1) →
+      (∀ l b, star (U.cph l b) * U.cph l b = 1) →
+      ∃ V : PFrame D.L D.Q, (∀ l b, star (V.cph l b) * V.cph l b = 1) ∧ ∀ ξ,
+        P.foldl (fun ξ x => slotC x.1 (pinstM D Φ g x.1) ξ) (U.act ξ) =
+          V.act (P.foldl (fun ξ x => slotC x.1 (idealM D x.1) ξ) ξ)
+  | [], U, _, _, _, hU => ⟨U, hU, fun _ => rfl⟩
+  | x :: P, U, hsub, hnd, hcl, hU => by
+    rw [List.map_cons, List.nodup_cons] at hnd
+    have hne : ∀ y ∈ P, y.1 ≠ x.1 := fun y hy e => hnd.1 (e ▸ List.mem_map_of_mem hy)
+    have hx := hsub x List.mem_cons_self
+    have hc := hcl x List.mem_cons_self
+    obtain ⟨w', a, hs⟩ := exists_sstep (D.basis x.1) (D.had x.1) (D.ph x.1) x.2
+      (U.pauli.x, U.pauli.z)
+    obtain ⟨ν, π', ⟨a', ν', π'', -, hν, hK, hW⟩, -⟩ := exists_fstep_of_sstep (d := D.dg x.1) hc hs
+    obtain ⟨W, hWc, hWu, hstep⟩ : ∃ W : PFrame D.L D.Q, (∀ y ∈ P, W.Clean y.1) ∧
+        (∀ l b, star (W.cph l b) * W.cph l b = 1) ∧ ∀ ξ,
+          slotC x.1 (pinstM D Φ g x.1) (U.act ξ) = W.act (slotC x.1 (idealM D x.1) ξ) := by
+      have hcl' : ∀ (a₀ : Bool) (ν₀ : Bool → ℂ) (π₀ : Pauli D.Q), ∀ y ∈ P,
+          (U.next x.1 a₀ ν₀ π₀).Clean y.1 := fun _ _ _ y hy =>
+        clean_next U (hne y hy) _ _ _ (hcl y (List.mem_cons_of_mem _ hy))
+      have hun : ∀ (a₀ : Bool) (ν₀ : Bool → ℂ) (π₀ : Pauli D.Q),
+          (∀ b, star (ν₀ b) * ν₀ b = 1) →
+            ∀ l b, star ((U.next x.1 a₀ ν₀ π₀).cph l b) * (U.next x.1 a₀ ν₀ π₀).cph l b = 1 :=
+        fun _ ν₀ _ hν₀ l b => by
+          by_cases hl : l = x.1
+          · subst hl
+            simp only [next, Function.update_self]
+            exact hν₀ b
+          · simp only [next, Function.update_of_ne hl]
+            exact hU l b
+      have hK' : ∀ b, idealK D x b * Pauli.toMatrix U.pauli =
+          ν' b • (Pauli.toMatrix π'' * idealK D x (b + a')) := hK
+      by_cases hxΦ : x.1 ∈ Φ
+      · have e : pinstM D Φ g x.1 = pinstOp D x.1 (g x.1) := ite_eq_left hxΦ
+        refine ⟨_, hcl' _ _ _, hun _ _ _ fun b => ?_, fun ξ =>
+          (congrArg (fun K => slotC x.1 K (U.act ξ)) e).trans
+            (slotC_pinstOp_act D hx (g x.1) hc hK' ξ)⟩
+        rw [star_mul', mul_mul_mul_comm, hν]
+        split_ifs <;> simp
+      · have e : pinstM D Φ g x.1 = idealM D x.1 := ite_eq_right hxΦ
+        refine ⟨_, hcl' a' ν' π'', hun _ _ _ hν, fun ξ => ?_⟩
+        rw [e]
+        exact slotC_act_of_mul hc _ _ a' ν' π'' (fun b => by rw [idealM_eq D hx]; exact hK' b) ξ
+    obtain ⟨V, hV, e⟩ := exists_pframe_foldl D Φ g P W
+      (fun y hy => hsub y (List.mem_cons_of_mem _ hy)) hnd.2 hWc hWu
+    refine ⟨V, hV, fun ξ => ?_⟩
+    simp only [List.foldl_cons]
+    rw [hstep]
+    exact e _
+
+end Inst
+
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MagicIn A Rm)
   (F : Fac)
 
@@ -226,7 +388,6 @@ noncomputable def leafP (κ' : (compW A M F).C.L → Bool) (n : ℕ)
 
 variable {A M F}
 
--- SKEL unit=g15.dtw_gram size=M route=push the instruments forward through the ideal locations
 /-- **A Pauli-instrument run is a monomial frame of the ideal run**: pushing the Pauli operators,
 record flips and outcome signs of the instruments forward through the ideal locations gives one
 frame `V` with unit cell phases mapping the ideal run from `ψ` to the run with the
@@ -238,7 +399,16 @@ theorem exists_pframe_pinst (κ' : (compW A M F).C.L → Bool) (n : ℕ)
       (∀ l b, star (V.cph l b) * V.cph l b = 1) ∧ ∀ ψ,
         runW A M F n (pinstM ((lvn A M F n).slice κ') Φ g) ψ =
           V.act (runW A M F n (pinstM ((lvn A M F n).slice κ') ∅ g) ψ) := by
-  sorry
+  set D := (lvn A M F n).slice κ'
+  obtain ⟨V, hV, e⟩ := exists_pframe_foldl D Φ g D.prog ⟨0, fun _ _ => 1, 1⟩ (fun _ h => h)
+    D.nodup (fun _ _ => ⟨rfl, rfl⟩) fun _ _ => by simp
+  have hid : pinstM D ∅ g = idealM D := funext fun l => by simp [pinstM]
+  refine ⟨V, hV, fun ψ => ?_⟩
+  have h := e (QRead.cfgOf (isoM (jlevelW (compMagic A M F) n).ι *ᵥ ψ))
+  rw [act_one] at h
+  unfold runW QRead.runF
+  rw [hid]
+  exact h
 
 -- SKEL unit=g15.dtw_gram size=L route=frames of the two runs, decoder per rectangle; unit file
 /-- **The coherent level reduction of a pair of Pauli-instrument runs** (Lemma 14.5 in Gram
