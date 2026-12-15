@@ -1009,6 +1009,7 @@ import FTQCLean.FT.HGPSingleShotPhysProtocol
 import FTQCLean.FT.HGPSingleShotPolylogBlocks
 import FTQCLean.FT.HGPSingleShotProtocol
 import FTQCLean.FT.HGPSingleShotRandom
+import FTQCLean.FT.HGPSingleShotScale
 import FTQCLean.FT.HGPSingleShotSlotMagicLevel
 import FTQCLean.FT.HGPSingleShotSlotMagicTower
 import FTQCLean.FT.HGPSingleShotSlotPad

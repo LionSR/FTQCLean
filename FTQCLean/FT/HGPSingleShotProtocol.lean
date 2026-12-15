@@ -862,12 +862,12 @@ theorem constant_overhead_protocolIn (F : SingleShotCSSFamily κ ι D R) {η : �
             ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tele_css_count hη 2 le_rfl
   refine ⟨s, hs, fun S₀ sc K' hS₀ hsc => ⟨_, hpos S₀ sc K', fun βt eT heT => ?_⟩⟩
-  obtain ⟨K₀, hK₀⟩ := hmain βt eT S₀ sc K' (A := 1) (β := (βt : ℝ) + 1) heT hS₀ hsc
+  obtain ⟨K₀, c₀, e₀, hK₀⟩ := hmain βt eT S₀ sc K' (A := 1) (β := (βt : ℝ) + 1) heT hS₀ hsc
     (hpos S₀ sc K').le le_rfl zero_le_one
   refine ⟨2 * budgetConst eT K₀ βt + 4 * (s * S₀ + 2),
     ((8 * budgetConst eT K₀ βt + 16 * s * S₀ + 1 : ℕ) : ℝ) * (η / R) + budgetConst eT K₀ βt, K₀,
     fun ε hε => ?_⟩
-  obtain ⟨W₀, hW⟩ := hK₀ ε hε
+  obtain ⟨W₀, hW⟩ := SingleShotCSS.exists_threshold_of_scale hK₀ ε hε
   refine ⟨W₀, fun W hW' => ?_⟩
   obtain ⟨m, B, hk, hN, hBN, hspace, hPW, hrun, hbound⟩ := hW W hW'
   refine ⟨m, B, hk, hN, hBN, fun Nt Ni hNi tele link hlink Γ hΓS hΓ0 prep i₁ i₂ hSp => ?_⟩

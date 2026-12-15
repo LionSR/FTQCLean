@@ -20,12 +20,13 @@ the failure bound counts the noise of towers of a given quality
 of the engine, its read-out and the towers; the Steane towers over preparations fit for a tower
 have that quality (`SingleShotCSS.quality_steanePT`).
 
-The number of towers of a circuit is polynomial in the number `W` of logical qubits (at most
-`2 W ^ βt`), while the blocks have only polylogarithmically many qubits; the towers are therefore
-run at the level `towerLevel βt W`, at which `W ^ βt (1/2) ^ (2 ^ ℓ - 1) ≤ 1 / W`
+The number of towers of a circuit is polynomial in the scale `V` of the computation (at most
+`2 V ^ βt`), while the blocks have only polylogarithmically many qubits; the towers are therefore
+run at the level `towerLevel βt V`, at which `V ^ βt (1/2) ^ (2 ^ ℓ - 1) ≤ 1 / V`
 (`Tower.pow_mul_half_pow_towerLevel_le`), and the tower of a pair ancilla on blocks of `N` qubits
-still has at most `towerBaseSize (2 N) (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ towerGrowthLog` qubits
-(`Steane.card_tower_le`), polylogarithmic in `W`.
+still has at most `towerBaseSize (2 N) (2 ((βt + 1) ⌈log₂ V⌉ + 1)) ^ towerGrowthLog` qubits
+(`Steane.card_tower_le`), polylogarithmic in `V`. The scale `V` and the count `W` of logical
+qubits are related by `SingleShotCSS.Scale` (`FTQCLean.FT.HGPSingleShotScale`).
 
 ## Main definitions
 
@@ -48,18 +49,18 @@ still has at most `towerBaseSize (2 N) (2 ((βt + 1) ⌈log₂ W⌉ + 1)) ^ towe
 * `SingleShotCSS.TeleMeasBound.teleTowerBound`: a `TeleMeasBound` at multiplicity `K' + 1` and
   rate `pe` gives `TeleTowerBound` at rates `p ≤ θ` with `c p ≤ min 1 (pe / 2 ^ Vd) ^ Vd`, with
   the tower failure added.
-* `SingleShotCSS.eventually_towerW_le`: the towers at level `towerLevel βt W` on polylogarithmic
-  blocks are `o(W)`.
+* `SingleShotCSS.towerW_le`: the towers at level `towerLevel βt V` on polylogarithmic blocks are
+  polylogarithmic in `V`.
 * `SingleShotCSSFamily.staggered_overhead_tower_noise`: width at most `η / R · W` and failure
   probability at most `ε`, tower noise included.
 
-**Scope restriction (representative modulo `Sp`; placements as data; tower level in `W`):** the
+**Scope restriction (representative modulo `Sp`; placements as data; tower level in `V`):** the
 injected errors are the representatives of the tower residuals modulo the subspaces `Sp k`
 (`FTQCLean/FT/SingleShotInjectSteane.lean`, `docs/paper-gaps/gottesman_unencoding.tex`); the
 placements of the ancilla pairs on the elementary locations are data, not derived from the
 teleportation circuit; the faults of the tower locations are Pauli operators. The towers are at
-level `towerLevel βt W`, not at the level `towerLevel βt N` of the block size `N`: polynomially
-many towers in `W` need the level in `W`.
+level `towerLevel βt V`, not at the level `towerLevel βt N` of the block size `N`: polynomially
+many towers in `V` need the level in `V`.
 -/
 
 open Finset Matrix Relation Filter SingleShot SingleShotPerc ConstantOverheadCircuit SingleShotCirc
@@ -201,39 +202,29 @@ theorem TeleMeasBound.teleTowerBound {H : Matrix κ ι F2} {S T B s K' Vd Nt : �
   refine h1.trans (add_le_add_right (le_of_eq_of_le ?_ htow) ε)
   rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
 
-/-- **The Steane tower of a pair ancilla at level `towerLevel β W` on polylogarithmic blocks is
-`o(W)`**: for constants `K₀ β e` and `δ > 0`, eventually in `W`, every block size
-`N ≤ K₀ (⌊log₂ W⌋ + 1)²` has `towerBaseSize (2 N) (2 ((β + 1) ⌈log₂ W⌉ + 1)) ^ e ≤ δ W`
-(Gottesman, arXiv:1310.2984, Section 7, eqs. (34) and (39); with `e = towerGrowthLog` the bound
-of `Steane.card_tower_le` at level `towerLevel β W`). -/
-theorem eventually_towerW_le (K₀ β e : ℕ) {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᶠ W : ℕ in atTop, ∀ N : ℕ, N ≤ K₀ * (Nat.log 2 W + 1) ^ 2 →
-      ((towerBaseSize (2 * N) * (2 * ((β + 1) * Nat.clog 2 W + 1)) ^ e : ℕ) : ℝ) ≤ δ * W := by
+/-- **The Steane tower of a pair ancilla at level `towerLevel β V` on polylogarithmic blocks is
+polylogarithmic**: for constants `K₀ β e`, every block size `N ≤ K₀ (⌊log₂ V⌋ + 1)²` has
+`towerBaseSize (2 N) (2 ((β + 1) ⌈log₂ V⌉ + 1)) ^ e ≤ 8 (K₀ + 1)³ (4 (β + 1)) ^ e
+(⌊log₂ V⌋ + 1) ^ (6 + e)` (Gottesman, arXiv:1310.2984, Section 7, eqs. (34) and (39); with
+`e = towerGrowthLog` the bound of `Steane.card_tower_le` at level `towerLevel β V`). -/
+theorem towerW_le {K₀ β e N V : ℕ} (hN : N ≤ K₀ * (Nat.log 2 V + 1) ^ 2) :
+    towerBaseSize (2 * N) * (2 * ((β + 1) * Nat.clog 2 V + 1)) ^ e ≤
+      8 * (K₀ + 1) ^ 3 * (4 * (β + 1)) ^ e * (Nat.log 2 V + 1) ^ (6 + e) := by
   simp only [towerBaseSize_eq]
-  filter_upwards [eventually_mul_log_pow_le (8 * (K₀ + 1) ^ 3 * (4 * (β + 1)) ^ e) (6 + e) hδ]
-    with W hW N hN
-  set L := Nat.log 2 W
-  have hc : Nat.clog 2 W ≤ L + 1 :=
-    Nat.clog_le_of_le_pow (Nat.lt_pow_succ_log_self one_lt_two W).le
+  set L := Nat.log 2 V
+  have hc : Nat.clog 2 V ≤ L + 1 :=
+    Nat.clog_le_of_le_pow (Nat.lt_pow_succ_log_self one_lt_two V).le
   have hX : 1 ≤ (L + 1) ^ 2 := Nat.one_le_pow _ _ (Nat.succ_pos _)
   have hN1 : N + 1 ≤ (K₀ + 1) * (L + 1) ^ 2 := by nlinarith
   have h1 : (2 * N + 1) ^ 3 ≤ 8 * ((K₀ + 1) * (L + 1) ^ 2) ^ 3 := by
     calc (2 * N + 1) ^ 3 ≤ (2 * ((K₀ + 1) * (L + 1) ^ 2)) ^ 3 :=
           Nat.pow_le_pow_left (by nlinarith) 3
       _ = 8 * ((K₀ + 1) * (L + 1) ^ 2) ^ 3 := by ring
-  have h2 : 2 * ((β + 1) * Nat.clog 2 W + 1) ≤ 4 * (β + 1) * (L + 1) := by nlinarith
-  have hnat : (2 * N + 1) ^ 3 * (2 * ((β + 1) * Nat.clog 2 W + 1)) ^ e ≤
-      8 * (K₀ + 1) ^ 3 * (4 * (β + 1)) ^ e * (L + 1) ^ (6 + e) := by
-    calc (2 * N + 1) ^ 3 * (2 * ((β + 1) * Nat.clog 2 W + 1)) ^ e
-        ≤ 8 * ((K₀ + 1) * (L + 1) ^ 2) ^ 3 * (4 * (β + 1) * (L + 1)) ^ e := by gcongr
-      _ = 8 * (K₀ + 1) ^ 3 * (4 * (β + 1)) ^ e * (L + 1) ^ (6 + e) := by
-        rw [mul_pow, mul_pow, mul_pow, ← pow_mul, pow_add]; ring
-  calc (((2 * N + 1) ^ 3 * (2 * ((β + 1) * Nat.clog 2 W + 1)) ^ e : ℕ) : ℝ)
-      ≤ ((8 * (K₀ + 1) ^ 3 * (4 * (β + 1)) ^ e * (L + 1) ^ (6 + e) : ℕ) : ℝ) := by
-        exact_mod_cast hnat
-    _ = ((8 * (K₀ + 1) ^ 3 * (4 * (β + 1)) ^ e : ℕ) : ℝ) * ((L : ℝ) + 1) ^ (6 + e) := by
-        push_cast; ring
-    _ ≤ δ * W := hW
+  have h2 : 2 * ((β + 1) * Nat.clog 2 V + 1) ≤ 4 * (β + 1) * (L + 1) := by nlinarith
+  calc (2 * N + 1) ^ 3 * (2 * ((β + 1) * Nat.clog 2 V + 1)) ^ e
+      ≤ 8 * ((K₀ + 1) * (L + 1) ^ 2) ^ 3 * (4 * (β + 1) * (L + 1)) ^ e := by gcongr
+    _ = 8 * (K₀ + 1) ^ 3 * (4 * (β + 1)) ^ e * (L + 1) ^ (6 + e) := by
+      rw [mul_pow, mul_pow, mul_pow, ← pow_mul, pow_add]; ring
 
 /-- **The failure of polynomially many towers at level `towerLevel βt W` is small**: if
 `16 (N + 1)³ ≤ δ W` with `W ≥ 1`, `Nt ≤ 2 W ^ βt` and `0 ≤ p ≤ 1`, then
@@ -284,66 +275,68 @@ and Lemma 5).
 For a `SingleShotCSSFamily` `F` with rate bound `R`, `η > 1` and a placement degree
 `Vd ≥ 2`, there is a stagger period `s ≥ 1` with, for all `S₀ sc K'`, the positive threshold
 `injSteaneThreshold (pcompGate D 2 2 (s S₀) sc (K' + 1)) Vd`; neither depends on the tower
-exponent `βt`. Below the threshold, for every `βt` there is a constant `K₀`, which does not depend
-on the target `ε`, such that for every `ε > 0` and every large `W ≥ W₀(ε)` there are `m, B` with
-`W ≤ B k_m` and block size `N ≤ K₀ (⌊log₂ W⌋ + 1)²` such that
+exponent `βt`. Below the threshold, for every `βt` there are constants `K₀, c₀, e₀`, which do not
+depend on the target `ε`, such that for every `ε > 0`, every scale `V` and every count `W` with
+`Scale c₀ e₀ ε V W` (`W ≤ V`, `c₀ (⌊log₂ V⌋ + 1) ^ e₀ ≤ W` and `c₀ (⌊log₂ V⌋ + 1) ^ e₀ ≤ ε V`)
+there are `m, B` with `W ≤ B k_m` and block size `N ≤ K₀ (⌊log₂ V⌋ + 1)²` such that
 
 * the data qubits, the syndrome ancillas of the largest slot of blocks and any further `L` qubits
   with `L ≤ (η - 1) / (2 R) · W` number at most `η / R · W` (eq. (totalqubits), line 627 of the
   source);
 * for every family of pair ancillas on two blocks prepared by circuits `X k` fit for a tower
-  (`OutCirc.IsTowerPrep`, such as the CSS states `cssState V`) and their Steane unencoding towers
-  at level `towerLevel βt W`, placed in pairwise disjoint windows, the protocol timeline has width
+  (`OutCirc.IsTowerPrep`, such as the CSS states `cssState V'`) and their Steane unencoding towers
+  at level `towerLevel βt V`, placed in pairwise disjoint windows, the protocol timeline has width
   at most `η / R · W`;
-* every teleportation circuit of `T ≤ A W^β` rounds with at most `2 W ^ βt` ancilla pairs
-  delivered by towers of the quality of the Steane towers at level `towerLevel βt W`
+* every teleportation circuit of `T ≤ A V^β` rounds with at most `2 V ^ βt` ancilla pairs
+  delivered by towers of the quality of the Steane towers at level `towerLevel βt V`
   (threshold `Steane.pairThreshold`, constant `Steane.badConst`, failure bound `steaneTowerFail`;
   `quality_steanePT`) fails, under one adversarial local stochastic law of rate `p` on the
   locations of the engine, its read-out and the towers, with probability at most `ε`
-  (`TeleTowerBound`), the failure of the towers included. -/
+  (`TeleTowerBound`), the failure of the towers included.
+
+The count `W` measures the logical qubits and the space; the scale `V` fixes the block size, the
+tower level and the numbers of rounds and towers. As in the source, the block size does not depend
+on `ε`, which enters only through the threshold computation size (arXiv:1310.2984, Section 7,
+lines 597–602 and eq. (choosei)). -/
 theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
     (Vd : ℕ) (hVd : 2 ≤ Vd) :
     ∃ (s : ℕ) (hs : 0 < s),
       (∀ S₀ sc K' : ℕ, 0 < injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd) ∧
       ∀ (βt S₀ sc K' : ℕ) {p A β : ℝ}, 0 < S₀ → 1 ≤ sc → 0 ≤ p →
         p ≤ injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd → 0 ≤ A →
-      ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ K₀ c₀ e₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∀ V W : ℕ, Scale c₀ e₀ ε V W → ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
-        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 V + 1) ^ 2 ∧
         (∀ L : ℕ, (L : ℝ) ≤ (η - 1) / (2 * R) * W →
           ((B * Fintype.card (Qb (κ m) (ι m)) +
               (univ.sup fun σ => #(univ.filter fun i => modSlot hs B i = σ)) *
                 Fintype.card ((κ m × ι m) ⊕ (ι m × κ m)) + L : ℕ) : ℝ) ≤ η / R * W) ∧
         (∀ (Dh T D' : ℕ) {ιT : Type} [Fintype ιT]
           (X : ιT → OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))), (∀ k, (X k).IsTowerPrep) →
-          ∀ (τT : ∀ k, Timeline (tower (X k) (towerLevel βt W)).circ.Q)
+          ∀ (τT : ∀ k, Timeline (tower (X k) (towerLevel βt V)).circ.Q)
           {a b : ιT → ℕ},
           (∀ k q, a k ≤ (τT k).birth q ∧ (τT k).death q ≤ b k) →
           (Pairwise fun k l => b k < a l ∨ b l < a k) →
           (((protocolTimeline (Fin B × Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) Dh T S₀ s
               (modSlot hs B) τT).width D' : ℕ) : ℝ) ≤ η / R * W) ∧
-        ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ 2 * W ^ βt →
+        ∀ T : ℕ, (T : ℝ) ≤ A * (V : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ 2 * V ^ βt →
           TeleTowerBound (F.H m) (s * S₀) T B sc K' Vd Nt pairThreshold badConst
-            (steaneTowerFail (Fintype.card (Qb (κ m) (ι m))) (towerLevel βt W)) p ε := by
+            (steaneTowerFail (Fintype.card (Qb (κ m) (ι m))) (towerLevel βt V)) p ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead (η := (1 + η) / 2) (by linarith)
   refine ⟨s, hs, fun S₀ sc K' => injSteaneThreshold_pos (hpos S₀ sc (K' + 1) (by omega)) Vd, ?_⟩
   intro βt S₀ sc K' p A β hS₀ hsc hp0 hp hA
   have hpe : 0 < pcompGate D 2 2 (s * S₀) sc (K' + 1) := hpos _ _ _ (by omega)
-  obtain ⟨K₀, hK₀⟩ := hmain S₀ sc (K' + 1) (A := A) (β := β) hS₀ hsc (by omega) hpe.le le_rfl hA
+  obtain ⟨K₀, c₁, e₁, hK₀⟩ := hmain S₀ sc (K' + 1) (A := A) (β := β) hS₀ hsc (by omega) hpe.le
+    le_rfl hA
   have hR := F.rate_pos
-  obtain ⟨W₁, hW₁⟩ := eventually_atTop.1
-    (eventually_towerW_le K₀ βt towerGrowthLog (δ := (η - 1) / (2 * R))
-      (div_pos (by linarith) (by positivity)))
-  refine ⟨K₀, fun ε hε => ?_⟩
-  obtain ⟨W₀, hW⟩ := hK₀ (ε / 2) (half_pos hε)
-  obtain ⟨W₂, hW₂⟩ := eventually_atTop.1
-    (eventually_forall_le_polylog K₀ 2 16 3 (δ := ε / 2) (half_pos hε))
-  refine ⟨max (max W₀ W₁) (max W₂ 1), fun W hW' => ?_⟩
-  have hW0 : W₀ ≤ W := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hW'
-  have hW1 : W₁ ≤ W := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hW'
-  have hW2 : W₂ ≤ W := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hW'
-  have hW3 : 1 ≤ W := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hW'
-  obtain ⟨m, B, hk, hblock, hanc, hwidth, hfail⟩ := hW W hW0
+  have hδ : 0 < (η - 1) / (2 * R) := div_pos (by linarith) (by positivity)
+  refine ⟨K₀, 2 * c₁ + ⌈((8 * (K₀ + 1) ^ 3 * (4 * (βt + 1)) ^ towerGrowthLog : ℕ) : ℝ) /
+      ((η - 1) / (2 * R))⌉₊ + 32 * (K₀ + 1) ^ 3, max e₁ (6 + towerGrowthLog),
+    fun ε hε V W hVW => ?_⟩
+  obtain ⟨m, B, hk, hblock, hanc, hwidth, hfail⟩ := hK₀ (ε / 2) (half_pos hε) V W
+    (hVW.mono (c' := 2 * c₁) (le_trans (Nat.le_add_right _ _) (Nat.le_add_right _ _))
+      (le_max_left _ _) le_rfl).half
+  have hW3 : 1 ≤ V := (hVW.one_le (by positivity)).trans hVW.le
   have he : (1 + η) / 2 / R * W + (η - 1) / (2 * R) * W = η / R * W := by
     field_simp
     ring
@@ -353,14 +346,20 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
     linarith
   · have h1 := hwidth Dh T D' τT hwin hdisj
     set N := Fintype.card (Qb (κ m) (ι m))
-    have hnat : (univ.sup fun k => Fintype.card (tower (X k) (towerLevel βt W)).circ.Q) ≤
-        towerBaseSize (2 * N) * (2 * ((βt + 1) * Nat.clog 2 W + 1)) ^ towerGrowthLog := by
+    have hnat : (univ.sup fun k => Fintype.card (tower (X k) (towerLevel βt V)).circ.Q) ≤
+        8 * (K₀ + 1) ^ 3 * (4 * (βt + 1)) ^ towerGrowthLog *
+          (Nat.log 2 V + 1) ^ (6 + towerGrowthLog) := by
       refine Finset.sup_le fun k _ => ?_
-      have h := (Nat.le_add_right _ _).trans (card_tower_le (hX k) βt W)
-      rwa [Fintype.card_sum, ← two_mul] at h
+      have h := (Nat.le_add_right _ _).trans (card_tower_le (hX k) βt V)
+      rw [Fintype.card_sum, ← two_mul] at h
+      exact h.trans (towerW_le hblock)
+    have hpoly := hVW.le_count (a := 6 + towerGrowthLog) (le_max_right _ _) hδ.le
+      (le_trans (Nat.le_add_left _ _) (Nat.le_add_right _ _)) (le_mul_ceil_div _ hδ)
     have hsup : (((univ.sup fun k => Fintype.card (tower (X k)
-        (towerLevel βt W)).circ.Q) : ℕ) : ℝ) ≤ (η - 1) / (2 * R) * W :=
-      (Nat.cast_le.2 hnat).trans (hW₁ W hW1 N hblock)
+        (towerLevel βt V)).circ.Q) : ℕ) : ℝ) ≤ (η - 1) / (2 * R) * W := by
+      refine (Nat.cast_le.2 hnat).trans (le_of_eq_of_le ?_ hpoly)
+      push_cast
+      ring
     linarith
   · have hp1 : p ≤ 1 := by
       have hc := badConst_mul_le_of_le_injSteaneThreshold hp
@@ -370,10 +369,20 @@ theorem staggered_overhead_tower_noise (F : SingleShotCSSFamily κ ι D R) {η :
       have h1 : p ≤ (badConst : ℝ) * p :=
         le_mul_of_one_le_left hp0 (Nat.one_le_cast.2 badConst_pos)
       linarith
-    have htow := towerFail_le (βt := βt) hW3 hNt hp0 hp1 (hW₂ W hW2 _ hblock)
+    have h16 : ((16 * (Fintype.card (Qb (κ m) (ι m)) + 1) ^ 3 : ℕ) : ℝ) ≤ ε / 2 * V := by
+      have h1 := mul_succ_pow_le_polylog (C := 16) (b := 3) hblock
+      have h2 := hVW.le_scale (C := ((16 * (K₀ + 1) ^ 3 : ℕ) : ℝ)) (δ := 1 / 2) (a := 2 * 3)
+        (le_max_of_le_right (by omega)) (by norm_num) (Nat.le_add_left _ _)
+        (by push_cast; linarith)
+      calc ((16 * (Fintype.card (Qb (κ m) (ι m)) + 1) ^ 3 : ℕ) : ℝ)
+          ≤ ((16 * (K₀ + 1) ^ 3 * (Nat.log 2 V + 1) ^ (2 * 3) : ℕ) : ℝ) := Nat.cast_le.2 h1
+        _ = ((16 * (K₀ + 1) ^ 3 : ℕ) : ℝ) * ((Nat.log 2 V : ℝ) + 1) ^ (2 * 3) := by push_cast; ring
+        _ ≤ 1 / 2 * (ε * V) := h2
+        _ = ε / 2 * V := by ring
+    have htow := towerFail_le (βt := βt) hW3 hNt hp0 hp1 h16
     have h := (hfail T hT).teleTowerBound (by omega) hVd hpe.le hp0 (hp.trans (min_le_left _ _))
       (Nat.one_le_cast.2 badConst_pos) (badConst_mul_le_of_le_injSteaneThreshold hp)
-      (φ := steaneTowerFail (Fintype.card (Qb (κ m) (ι m))) (towerLevel βt W)) htow
+      (φ := steaneTowerFail (Fintype.card (Qb (κ m) (ι m))) (towerLevel βt V)) htow
     rwa [add_halves] at h
 
 end SingleShotCSSFamily

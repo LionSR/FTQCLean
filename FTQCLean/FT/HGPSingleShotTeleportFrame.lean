@@ -1079,40 +1079,41 @@ set_option synthInstance.maxSize 4096 in
 `η / R` for every `η > 1`** (Gottesman `arXiv:1310.2984v3`, Theorem 1 and Sections 6–7,
 eqs. (28)–(29), (34) and (39); the code family in the single-shot form of
 Fawzi–Grospellier–Leverrier `arXiv:1808.03821`, Theorem 1 and Lemma 5). The statement of
-`staggered_overhead_tower_noise` with its last conclusion replaced: every chain of teleported
-gates of `T ≤ A W^β` rounds with at most `W ^ βt` steps, whose ancilla pairs are placed by the
-chain, is correct at the level of Pauli frames except with probability at most `ε`
-(`TeleFrameBound`).
+`staggered_overhead_tower_noise` with its last conclusion replaced: for every `ε > 0` and every
+scale `V` of a count `W` (`Scale c₀ e₀ ε V W`, with `K₀, c₀, e₀` chosen before `ε`), every chain
+of teleported gates of `T ≤ A V^β` rounds with at most `V ^ βt` steps, whose ancilla pairs are
+placed by the chain, is correct at the level of Pauli frames except with probability at most `ε`
+(`TeleFrameBound`). The count `W` measures the logical qubits and the space, the scale `V` the
+block size, the tower level and the rounds (arXiv:1310.2984, Section 7, lines 597–602 and
+eq. (choosei): the block size does not depend on `ε`).
 
 **Scope restriction (sequential steps; graph-subspace pairs; representative modulo `Sp`; tower
-level in `W`):** see the module docstring and `docs/paper-gaps/gottesman_unencoding.tex`. -/
+level in `V`):** see the module docstring and `docs/paper-gaps/gottesman_unencoding.tex`. -/
 theorem staggered_overhead_tele_frame (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η)
     (Vd : ℕ) (hVd : 2 ≤ Vd) :
     ∃ (s : ℕ) (hs : 0 < s),
       (∀ S₀ sc K' : ℕ, 0 < injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd) ∧
       ∀ (βt S₀ sc K' : ℕ) {p A β : ℝ}, 0 < S₀ → 1 ≤ sc → 0 ≤ p →
         p ≤ injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd → 0 ≤ A →
-      ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ K₀ c₀ e₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∀ V W : ℕ, Scale c₀ e₀ ε V W → ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
-        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 V + 1) ^ 2 ∧
         (∀ (Dh T D' : ℕ) {ιT : Type} [Fintype ιT]
           (X : ιT → OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))), (∀ k, (X k).IsTowerPrep) →
-          ∀ (τT : ∀ k, Timeline (tower (X k) (towerLevel βt W)).circ.Q)
+          ∀ (τT : ∀ k, Timeline (tower (X k) (towerLevel βt V)).circ.Q)
           {a b : ιT → ℕ},
           (∀ k q, a k ≤ (τT k).birth q ∧ (τT k).death q ≤ b k) →
           (Pairwise fun k l => b k < a l ∨ b l < a k) →
           (((protocolTimeline (Fin B × Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) Dh T S₀ s
               (modSlot hs B) τT).width D' : ℕ) : ℝ) ≤ η / R * W) ∧
-        ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ W ^ βt →
+        ∀ T : ℕ, (T : ℝ) ≤ A * (V : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ V ^ βt →
           TeleFrameBound (F.H m) (s * S₀) T B sc K' Nt pairThreshold badConst
-            (steaneTowerFail (Fintype.card (Qb (κ m) (ι m))) (towerLevel βt W)) p ε := by
+            (steaneTowerFail (Fintype.card (Qb (κ m) (ι m))) (towerLevel βt V)) p ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tower_noise hη Vd hVd
   refine ⟨s, hs, hpos, fun βt S₀ sc K' p A β hS₀ hsc hp0 hp hA => ?_⟩
-  obtain ⟨K₀, hK₀⟩ := hmain βt S₀ sc K' (A := A) (β := β) hS₀ hsc hp0 hp hA
-  refine ⟨K₀, fun ε hε => ?_⟩
-  obtain ⟨W₀, hW⟩ := hK₀ ε hε
-  refine ⟨W₀, fun W hW' => ?_⟩
-  obtain ⟨m, B, h1, h2, -, h3, h4⟩ := hW W hW'
+  obtain ⟨K₀, c₀, e₀, hK₀⟩ := hmain βt S₀ sc K' (A := A) (β := β) hS₀ hsc hp0 hp hA
+  refine ⟨K₀, c₀, e₀, fun ε hε V W hVW => ?_⟩
+  obtain ⟨m, B, h1, h2, -, h3, h4⟩ := hK₀ ε hε V W hVW
   exact ⟨m, B, h1, h2, h3, fun T hT Nt hNt =>
     ((h4 T hT Nt (hNt.trans (Nat.le_mul_of_pos_left _ two_pos))).teleFrameDefectBound
       (by omega)).teleFrameBound⟩

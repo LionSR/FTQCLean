@@ -446,29 +446,30 @@ set_option synthInstance.maxSize 4096 in
 /-- **Gottesman's block architecture runs teleportation circuits, for any family.** Let `F` be a
 `SingleShotCSSFamily` with degree bound `D`, rate `R` and overhead constant `Ω`. Fix a schedule
 depth `S`, a composite-fault structure `(s, K')`, a rate `0 ≤ p ≤ p_comp(D, 2, 2, S, s, K')` and
-a polynomial `A W^β`, and let `η > 0`. Then there is a constant `K₀`, which does not depend on the
-target `ε`, such that for every `ε > 0` every large number `W ≥ W₀(ε)` of logical qubits fits in
-`B` blocks of some member `hgp (H m) (H m)`,
+a polynomial `A V^β`, and let `η > 0`. Then there are constants `K₀, c₀, e₀`, which do not depend
+on the target `ε`, such that for every `ε > 0` and every scale `V` of a count `W`
+(`Scale c₀ e₀ ε V W`: `W ≤ V`, `c₀ (⌊log₂ V⌋ + 1) ^ e₀ ≤ W` and `c₀ (⌊log₂ V⌋ + 1) ^ e₀ ≤ ε V`)
+the `W` logical qubits fit in `B` blocks of some member `hgp (H m) (H m)`,
 `W ≤ B k_m`, with at most `(1 + η) / R · W` data qubits, at most `(1 + η) Ω W` qubits in all and
-at most `K₀ (⌊log₂ W⌋ + 1)²` data qubits per block, and for every number `T ≤ A W^β` of rounds
+at most `K₀ (⌊log₂ V⌋ + 1)²` data qubits per block, and for every number `T ≤ A V^β` of rounds
 every circuit whose gate steps are CNOT layers and resets, with noisy transversal measurements,
 fails with probability at most `ε` (`TeleMeasBound`) (Gottesman, arXiv:1310.2984, Sections 5–6;
-Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1). -/
+Fawzi–Grospellier–Leverrier, arXiv:1808.03821, Theorem 1). The count `W` measures the logical
+qubits and the space, the scale `V` the block size and the rounds; as in the source, the block
+size does not depend on `ε` (arXiv:1310.2984, Section 7, lines 597–602 and eq. (choosei)). -/
 theorem polylog_blocks_teleport (F : SingleShotCSSFamily κ ι D R) (S s K' : ℕ) {p A β η : ℝ}
     (hs1 : 1 ≤ s) (hK1 : 1 ≤ K') (hp0 : 0 ≤ p) (hp : p ≤ pcompGate D 2 2 S s K') (hA : 0 ≤ A)
     (hη : 0 < η) :
-    ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+    ∃ K₀ c₀ e₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∀ V W : ℕ, Scale c₀ e₀ ε V W → ∃ m B : ℕ,
       W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
       ((B * Fintype.card (Qb (κ m) (ι m)) : ℕ) : ℝ) ≤ (1 + η) / R * W ∧
       ((B * (Fintype.card (Qb (κ m) (ι m)) + Fintype.card (κ m × ι m) +
           Fintype.card (ι m × κ m)) : ℕ) : ℝ) ≤ (1 + η) * F.overhead * W ∧
-      Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
-      ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → TeleMeasBound (F.H m) S T B s K' p ε := by
-  obtain ⟨K₀, hK₀⟩ := F.polylog_blocks_gates_meas (β := β) S s K' 2 2 hs1 hK1 (by norm_num)
-    (by norm_num) hp0 hp hp hA hη
-  refine ⟨K₀, fun ε hε => ?_⟩
-  obtain ⟨W₀, hW⟩ := hK₀ ε hε
-  exact ⟨W₀, fun W hW' => (hW W hW').imp fun m => Exists.imp fun B h =>
+      Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 V + 1) ^ 2 ∧
+      ∀ T : ℕ, (T : ℝ) ≤ A * (V : ℝ) ^ β → TeleMeasBound (F.H m) S T B s K' p ε := by
+  obtain ⟨K₀, c₀, e₀, hK₀⟩ := F.polylog_blocks_gates_meas (β := β) S s K' 2 2 hs1 hK1
+    (by norm_num) (by norm_num) hp0 hp hp hA hη
+  exact ⟨K₀, c₀, e₀, fun ε hε V W hVW => (hK₀ ε hε V W hVW).imp fun m => Exists.imp fun B h =>
     ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, fun T hT => (h.2.2.2.2 T hT).teleMeasBound⟩⟩
 
 end SingleShotCSSFamily
@@ -482,11 +483,13 @@ Gallager codes `H m` whose hypergraph products have at least `k_m` logical qubit
 distances greater than `A_m`, such that the following holds (the Gallager instance of
 `SingleShotCSSFamily.polylog_blocks_teleport`). Fix a schedule depth `S`, a
 composite-fault structure `(s, K')`, a rate `0 ≤ p ≤ p_comp(r, 2, 2, S, s, K')`, a polynomial
-`A W^β`, and let `η > 0`. Then there is a constant `K₀`, which does not depend on the target `ε`,
-such that for every `ε > 0` every large number `W ≥ W₀(ε)` of logical qubits fits in `B` blocks
+`A V^β`, and let `η > 0`. Then there are constants `K₀, c₀, e₀`, which do not depend on the
+target `ε`, such that for every `ε > 0` and every scale `V` of a count `W` (`Scale c₀ e₀ ε V W`;
+`W` the logical qubits, `V` the scale of the block size and the rounds, arXiv:1310.2984,
+Section 7, lines 597–602 and eq. (choosei)) the `W` logical qubits fit in `B` blocks
 of some `hgp (H m) (H m)`, `W ≤ B k_m`, with at
-most `(1 + η) (r² + c²) / (r - c)² · W` data qubits in all and at most `K₀ (⌊log₂ W⌋ + 1)²` data
-qubits per block, and for every number `T ≤ A W^β` of rounds every circuit whose gate steps are
+most `(1 + η) (r² + c²) / (r - c)² · W` data qubits in all and at most `K₀ (⌊log₂ V⌋ + 1)²` data
+qubits per block, and for every number `T ≤ A V^β` of rounds every circuit whose gate steps are
 CNOT layers and resets (a teleportation being a CNOT layer followed by a reset), with noisy
 transversal measurements, fails with probability at most `ε` (`TeleMeasBound`). -/
 theorem exists_css_polylog_blocks_teleport {c r : ℕ} (hc121 : 121 ≤ c) (hcr : c < r) :
@@ -497,17 +500,15 @@ theorem exists_css_polylog_blocks_teleport {c r : ℕ} (hc121 : 121 ≤ c) (hcr 
         (CSSCode.hgp (H m) (H m)).ZDistGE (famA r m + 1)) ∧
       ∀ (S s K' : ℕ) {p A β η : ℝ}, 1 ≤ s → 1 ≤ K' → 0 ≤ p → p ≤ pcompGate r 2 2 S s K' →
         0 ≤ A → 0 ≤ β → 0 < η →
-      ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ K₀ c₀ e₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∀ V W : ℕ, Scale c₀ e₀ ε V W → ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (H m) (H m)).toStabCode.numLogical ∧
         ((B * famN c r m : ℕ) : ℝ) ≤ (1 + η) * ((r : ℝ) ^ 2 + (c : ℝ) ^ 2) / ((r : ℝ) - c) ^ 2 * W ∧
-        famN c r m ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
-        ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → TeleMeasBound (H m) S T B s K' p ε := by
+        famN c r m ≤ K₀ * (Nat.log 2 V + 1) ^ 2 ∧
+        ∀ T : ℕ, (T : ℝ) ≤ A * (V : ℝ) ^ β → TeleMeasBound (H m) S T B s K' p ε := by
   obtain ⟨H, hdeg, hk, hd, hu⟩ := exists_gallager_ss hc121 hcr
   refine ⟨H, hdeg, hk, hd, fun S s K' p A β η hs hK hp0 hp hA _ hη => ?_⟩
-  obtain ⟨K₀, hK₀⟩ := (gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2)
+  obtain ⟨K₀, c₀, e₀, hK₀⟩ := (gallagerSSFamily hcr H hdeg hk (fun m => (hd m).2)
     hu).polylog_blocks_teleport (β := β) S s K' hs hK hp0 hp hA hη
-  refine ⟨K₀, fun ε hε => ?_⟩
-  obtain ⟨W₀, hW⟩ := hK₀ ε hε
-  exact ⟨W₀, fun W hW' => (hW W hW').imp fun m => Exists.imp fun B h =>
+  exact ⟨K₀, c₀, e₀, fun ε hε V W hVW => (hK₀ ε hε V W hVW).imp fun m => Exists.imp fun B h =>
     ⟨h.1, gallager_data_le h.2.1, gallager_block_le h.2.2.2.1, h.2.2.2.2⟩⟩
 end SingleShotCSS

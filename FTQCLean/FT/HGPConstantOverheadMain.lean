@@ -108,7 +108,8 @@ theorem constant_overhead_main (F : SingleShotCSSFamily κ ι D R) :
       ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → TeleMeasBound (F.H m) S T B s K' p ε :=
   ⟨fun S s _ hK' => pcompGate_two_two_pos F.one_le_deg S s hK',
     fun S s K' _ _ β _ hs hK hp0 hp hA hη =>
-      F.polylog_blocks_teleport (β := β) S s K' hs hK hp0 hp hA hη⟩
+      have ⟨K₀, _, _, h⟩ := F.polylog_blocks_teleport (β := β) S s K' hs hK hp0 hp hA hη
+      ⟨K₀, exists_threshold_of_scale h⟩⟩
 
 end SingleShotCSSFamily
 

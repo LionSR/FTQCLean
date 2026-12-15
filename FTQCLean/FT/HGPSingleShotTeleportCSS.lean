@@ -263,17 +263,19 @@ In words: let `F` be a single-shot CSS family with rate bound `R`, let `η > 1`,
 tower exponent and `Vd ≥ 2` a placement degree. There is a stagger period `s ≥ 1` such that, for
 every schedule depth `S₀ ≥ 1`, spread `sc ≥ 1` and multiplicity `K'`, the threshold
 `injSteaneThreshold (pcompGate D 2 2 (s S₀) sc (K' + 1)) Vd` is positive, and for every physical
-error rate `p` below it, every `A ≥ 0` and `β`, there is a constant `K₀`, which does not depend on
-the target `ε`, such that for every `ε > 0` there is `W₀` such that for every number `W ≥ W₀` of
-logical qubits there are a code `hgp H_m H_m` of the family and a number `B` of blocks with
+error rate `p` below it, every `A ≥ 0` and `β`, there are constants `K₀, c₀, e₀`, which do not
+depend on the target `ε`, such that for every `ε > 0`, every scale `V` and every count `W` of
+logical qubits with `Scale c₀ e₀ ε V W` (`W ≤ V`, `c₀ (⌊log₂ V⌋ + 1) ^ e₀ ≤ W` and
+`c₀ (⌊log₂ V⌋ + 1) ^ e₀ ≤ ε V`) there are a code `hgp H_m H_m` of the family and a number `B` of
+blocks with
 
 * `W ≤ B k_m`: the blocks hold the `W` logical qubits;
-* block size `N ≤ K₀ (⌊log₂ W⌋ + 1)²`;
+* block size `N ≤ K₀ (⌊log₂ V⌋ + 1)²`;
 * for all ancilla pairs prepared by circuits `X k` fit for a tower (`OutCirc.IsTowerPrep`, such as
-  the CSS states of the gates) in their Steane towers of level `towerLevel βt W` and run in
+  the CSS states of the gates) in their Steane towers of level `towerLevel βt V` and run in
   pairwise disjoint time windows, the protocol occupies at most `η / R · W` qubits at any time;
-* every chain of `Nt ≤ W ^ βt` teleported logical CSS gates `G k` on the blocks, of
-  `T ≤ A W ^ β` single-shot rounds, whose step `k` teleports through the ancilla pair of `G k`
+* every chain of `Nt ≤ V ^ βt` teleported logical CSS gates `G k` on the blocks, of
+  `T ≤ A V ^ β` single-shot rounds, whose step `k` teleports through the ancilla pair of `G k`
   prepared in its Steane tower, fails to be correct at the level of Pauli frames
   (`TeleFrameGood`) with probability at most `ε` under every adversarial local stochastic law of
   rate `p` on the locations of the engine, the read-out and the towers, with an adversary that
@@ -281,6 +283,10 @@ logical qubits there are a code `hgp H_m H_m` of the family and a number `B` of 
 
 No hypothesis on the corrections, the ancilla codes or the pair subspaces remains: they are those
 of the gates `G k` (`TeleFrameBound.teleCSSBound`).
+
+The count `W` measures the logical qubits and the space, the scale `V` the block size, the tower
+level and the rounds; as in the source, the block size does not depend on `ε` (arXiv:1310.2984,
+Section 7, lines 597–602 and eq. (choosei)).
 
 The time windows of the towers are a hypothesis here; `FTQCLean/FT/HGPSingleShotCount.lean`
 constructs them. -/
@@ -290,26 +296,24 @@ theorem staggered_overhead_tele_css (F : SingleShotCSSFamily κ ι D R) {η : �
       (∀ S₀ sc K' : ℕ, 0 < injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd) ∧
       ∀ (βt S₀ sc K' : ℕ) {p A β : ℝ}, 0 < S₀ → 1 ≤ sc → 0 ≤ p →
         p ≤ injSteaneThreshold (pcompGate D 2 2 (s * S₀) sc (K' + 1)) Vd → 0 ≤ A →
-      ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ K₀ c₀ e₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∀ V W : ℕ, Scale c₀ e₀ ε V W → ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
-        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 V + 1) ^ 2 ∧
         (∀ (Dh T D' : ℕ) {ιT : Type} [Fintype ιT]
           (X : ιT → OutCirc Unit (Qb (κ m) (ι m) ⊕ Qb (κ m) (ι m))), (∀ k, (X k).IsTowerPrep) →
-          ∀ (τT : ∀ k, Timeline (tower (X k) (towerLevel βt W)).circ.Q)
+          ∀ (τT : ∀ k, Timeline (tower (X k) (towerLevel βt V)).circ.Q)
           {a b : ιT → ℕ},
           (∀ k q, a k ≤ (τT k).birth q ∧ (τT k).death q ≤ b k) →
           (Pairwise fun k l => b k < a l ∨ b l < a k) →
           (((protocolTimeline (Fin B × Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) Dh T S₀ s
               (modSlot hs B) τT).width D' : ℕ) : ℝ) ≤ η / R * W) ∧
-        ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ W ^ βt →
-          TeleCSSBound (F.H m) (s * S₀) T B sc K' (towerLevel βt W) Nt p ε := by
+        ∀ T : ℕ, (T : ℝ) ≤ A * (V : ℝ) ^ β → ∀ Nt : ℕ, Nt ≤ V ^ βt →
+          TeleCSSBound (F.H m) (s * S₀) T B sc K' (towerLevel βt V) Nt p ε := by
   obtain ⟨s, hs, hpos, hmain⟩ := F.staggered_overhead_tele_frame hη Vd hVd
   refine ⟨s, hs, hpos, fun βt S₀ sc K' p A β hS₀ hsc hp0 hp hA => ?_⟩
-  obtain ⟨K₀, hK₀⟩ := hmain βt S₀ sc K' (A := A) (β := β) hS₀ hsc hp0 hp hA
-  refine ⟨K₀, fun ε hε => ?_⟩
-  obtain ⟨W₀, hW⟩ := hK₀ ε hε
-  refine ⟨W₀, fun W hW' => ?_⟩
-  obtain ⟨m, B, h1, h2, h3, h4⟩ := hW W hW'
+  obtain ⟨K₀, c₀, e₀, hK₀⟩ := hmain βt S₀ sc K' (A := A) (β := β) hS₀ hsc hp0 hp hA
+  refine ⟨K₀, c₀, e₀, fun ε hε V W hVW => ?_⟩
+  obtain ⟨m, B, h1, h2, h3, h4⟩ := hK₀ ε hε V W hVW
   exact ⟨m, B, h1, h2, h3, fun T hT Nt hNt => (h4 T hT Nt hNt).teleCSSBound⟩
 
 end SingleShotCSSFamily

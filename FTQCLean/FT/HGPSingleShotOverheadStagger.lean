@@ -17,10 +17,10 @@ syndrome ancillas of all blocks at once, giving the larger constant `(1 + η) Ω
 
 This file proves the memory part of the source statement for any `SingleShotCSSFamily`
 (`SingleShotCSSFamily.staggered_overhead`): for every `η > 1` there is a stagger period `s`
-such that, below the positive threshold `p_comp(D, 2, 2, s S₀, s', K')`, there is a constant
-`K₀` (the block size is at most `K₀ (⌊log₂ W⌋ + 1)²`), which does not depend on the target `ε`,
-and for every `ε > 0` every large number `W ≥ W₀(ε)` of logical qubits fits in `B` blocks of a
-member of the family with
+such that, below the positive threshold `p_comp(D, 2, 2, s S₀, s', K')`, there are constants
+`K₀, c₀, e₀` (the block size is at most `K₀ (⌊log₂ V⌋ + 1)²`), which do not depend on the target
+`ε`, and for every `ε > 0` and every scale `V` of a count `W` (`SingleShotCSS.Scale c₀ e₀ ε V W`)
+the `W` logical qubits fit in `B` blocks of a member of the family with
 
 * `W ≤ B k_m`;
 * the data qubits and the syndrome ancillas of the largest slot of blocks number at most
@@ -28,9 +28,12 @@ member of the family with
 * the protocol's timeline, with data qubits always alive, the syndrome ancillas of block `i`
   alive only in slot `i mod s` of each round (`SingleShotSpace.protocolTimeline`), and any tower
   pieces with pairwise disjoint windows, has width at most `η / R · W + max_k |P k|`;
-* every teleportation circuit of `T ≤ A W^β` rounds on these blocks with the schedules of depth
+* every teleportation circuit of `T ≤ A V^β` rounds on these blocks with the schedules of depth
   `s S₀`, in particular the staggered ones (`TeleMeasBound` quantifies over every schedule of
   that depth), fails with probability at most `ε`.
+
+The count `W` is the number of logical qubits and measures the space; the scale `V` fixes the
+block size and the number of rounds (`FTQCLean.FT.HGPSingleShotScale`).
 
 **What `R` is.** `R` is the rate lower bound carried by the family, `R N_m ≤ k_m` for every
 member (`SingleShotCSSFamily.rate_le`), not the limit `lim k_i / n_i` of the source; for the
@@ -96,27 +99,32 @@ Let `F` be a `SingleShotCSSFamily` with degree bound `D` and rate bound `R` (`R 
 let `η > 1`. There is a stagger period `s ≥ 1` such that the following holds. For a per-block
 schedule depth `S₀ ≥ 1` and a composite-fault structure `(sc, K')` with `K' ≥ 1`, the threshold
 `p_comp(D, 2, 2, s S₀, sc, K')` is positive. Fix a rate `0 ≤ p` below it and a polynomial
-`A W^β`. Then there is `K₀`, which does not depend on the target `ε`, such that for every `ε > 0`
-there is `W₀` such that every `W ≥ W₀` logical qubits fit in `B` blocks of a member
-`hgp (H m) (H m)` with
+`A V^β`. Then there are `K₀, c₀, e₀`, which do not depend on the target `ε`, such that for every
+`ε > 0`, every scale `V` and every count `W` with `Scale c₀ e₀ ε V W` (`W ≤ V`,
+`c₀ (⌊log₂ V⌋ + 1) ^ e₀ ≤ W` and `c₀ (⌊log₂ V⌋ + 1) ^ e₀ ≤ ε V`) the `W` logical qubits fit in
+`B` blocks of a member `hgp (H m) (H m)` with
 
-* `W ≤ B k_m`, and at most `K₀ (⌊log₂ W⌋ + 1)²` data qubits per block;
+* `W ≤ B k_m`, and at most `K₀ (⌊log₂ V⌋ + 1)²` data qubits per block;
 * the `B N` data qubits and the syndrome ancillas of both types of the largest slot of blocks
   number at most `η / R · W` (eq. (totalqubits), line 627 of the source);
 * for any horizon, any number `T` of rounds and any tower pieces `P k` with timelines inside
   pairwise disjoint windows, the protocol's timeline (data qubits always alive, the syndrome
   ancillas of both types of block `i` alive only in slot `i mod s` of each round) has width at
   most `η / R · W + max_k |P k|`;
-* every teleportation circuit of `T ≤ A W^β` rounds with extraction schedules of depth `s S₀`, in
-  particular the staggered schedules, fails with probability at most `ε` (`TeleMeasBound`). -/
+* every teleportation circuit of `T ≤ A V^β` rounds with extraction schedules of depth `s S₀`, in
+  particular the staggered schedules, fails with probability at most `ε` (`TeleMeasBound`).
+
+The count `W` measures the logical qubits and the space, the scale `V` the block size and the
+rounds. As in the source, the block size does not depend on `ε`, which enters only through the
+threshold computation size (arXiv:1310.2984, Section 7, lines 597–602 and eq. (choosei)). -/
 theorem staggered_overhead (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη : 1 < η) :
     ∃ (s : ℕ) (hs : 0 < s),
       (∀ S₀ sc K' : ℕ, 1 ≤ K' → 0 < pcompGate D 2 2 (s * S₀) sc K') ∧
       ∀ (S₀ sc K' : ℕ) {p A β : ℝ}, 0 < S₀ → 1 ≤ sc → 1 ≤ K' → 0 ≤ p →
         p ≤ pcompGate D 2 2 (s * S₀) sc K' → 0 ≤ A →
-      ∃ K₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∃ W₀ : ℕ, ∀ W ≥ W₀, ∃ m B : ℕ,
+      ∃ K₀ c₀ e₀ : ℕ, ∀ ε : ℝ, 0 < ε → ∀ V W : ℕ, Scale c₀ e₀ ε V W → ∃ m B : ℕ,
         W ≤ B * (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical ∧
-        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 W + 1) ^ 2 ∧
+        Fintype.card (Qb (κ m) (ι m)) ≤ K₀ * (Nat.log 2 V + 1) ^ 2 ∧
         ((B * Fintype.card (Qb (κ m) (ι m)) +
             (univ.sup fun σ => #(univ.filter fun i => modSlot hs B i = σ)) *
               Fintype.card ((κ m × ι m) ⊕ (ι m × κ m)) : ℕ) : ℝ) ≤ η / R * W ∧
@@ -127,7 +135,7 @@ theorem staggered_overhead (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη :
           (((protocolTimeline (Fin B × Qb (κ m) (ι m)) ((κ m × ι m) ⊕ (ι m × κ m)) Dh T S₀ s
               (modSlot hs B) τT).width D' : ℕ) : ℝ) ≤
             η / R * W + ((univ.sup fun k => Fintype.card (P k) : ℕ) : ℝ)) ∧
-        ∀ T : ℕ, (T : ℝ) ≤ A * (W : ℝ) ^ β → TeleMeasBound (F.H m) (s * S₀) T B sc K' p ε := by
+        ∀ T : ℕ, (T : ℝ) ≤ A * (V : ℝ) ^ β → TeleMeasBound (F.H m) (s * S₀) T B sc K' p ε := by
   set θ := η - 1 with hθdef
   have hθ : 0 < θ := by linarith
   refine ⟨⌈4 / θ⌉₊ + 1, Nat.succ_pos _, fun S₀ sc K' hK' =>
@@ -141,14 +149,12 @@ theorem staggered_overhead (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη :
     push_cast
     nlinarith
   have hs0 : (0 : ℝ) < s := by positivity
-  obtain ⟨K₀, hK₀⟩ := F.polylog_blocks_teleport (β := β) (s * S₀) sc K' hsc hK' hp0 hp hA
-    (η := θ / 4) (by positivity)
-  obtain ⟨W₁, hW₁⟩ := eventually_atTop.1 (eventually_mul_log_sq_le (2 * K₀) (δ := θ / 4)
-    (by positivity))
-  refine ⟨K₀, fun ε hε => ?_⟩
-  obtain ⟨W₀, hW⟩ := hK₀ ε hε
-  refine ⟨max W₀ W₁, fun W hW' => ?_⟩
-  obtain ⟨m, B, hk, hdata, -, hblock, hfail⟩ := hW W (le_of_max_le_left hW')
+  obtain ⟨K₀, c₁, e₁, hK₀⟩ := F.polylog_blocks_teleport (β := β) (s * S₀) sc K' hsc hK' hp0 hp
+    hA (η := θ / 4) (by positivity)
+  have hθ4 : 0 < θ / 4 := by positivity
+  refine ⟨K₀, c₁ + ⌈2 * (K₀ : ℝ) / (θ / 4)⌉₊, max e₁ 2, fun ε hε V W hVW => ?_⟩
+  obtain ⟨m, B, hk, hdata, -, hblock, hfail⟩ := hK₀ ε hε V W
+    (hVW.mono (Nat.le_add_right _ _) (le_max_left _ _) le_rfl)
   set N := Fintype.card (Qb (κ m) (ι m))
   set q := (B + s - 1) / s
   -- The counts in `ℕ`.
@@ -168,12 +174,12 @@ theorem staggered_overhead (F : SingleShotCSSFamily κ ι D R) {η : ℝ} (hη :
       2 * ((B * N : ℕ) : ℝ) + 2 * (N : ℝ) * s := by exact_mod_cast hY
   -- The block size is small.
   have hNW : 2 * (N : ℝ) ≤ θ / 4 * W := by
-    have h1 := hW₁ W (le_of_max_le_right hW')
-    have h2 : (N : ℝ) ≤ K₀ * ((Nat.log 2 W : ℝ) + 1) ^ 2 := by
-      have : N ≤ K₀ * (Nat.log 2 W + 1) ^ 2 := hblock
+    have h1 := hVW.le_count (C := 2 * (K₀ : ℝ)) (a := 2) (le_max_right _ _) hθ4.le
+      (Nat.le_add_left _ _) (le_mul_ceil_div _ hθ4)
+    have h2 : (N : ℝ) ≤ K₀ * ((Nat.log 2 V : ℝ) + 1) ^ 2 := by
+      have : N ≤ K₀ * (Nat.log 2 V + 1) ^ 2 := hblock
       exact_mod_cast this
-    push_cast at h1
-    nlinarith
+    linarith
   have hR := F.rate_pos
   have hX : R * ((B * N : ℕ) : ℝ) ≤ (1 + θ / 4) * W := by
     rw [div_mul_eq_mul_div, le_div_iff₀ hR] at hdata
