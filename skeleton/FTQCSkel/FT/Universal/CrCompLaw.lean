@@ -14,8 +14,10 @@ classical computation on earlier outcomes chooses later gates) and Theorem 10.4 
 Section 15.1.1 (approximating a finite gate set by Clifford + `T` words).
 
 A gate `k` on the qubits `e` controlled by `f` becomes in the compiled word the load `X` of the
-control qubit of `f ρ`, the word `w k`, and the unload. On the branches of the records these
-letters are one unitary (`CRec.cWordB`); with the exact controlled unitary
+control qubit of `f ρ`, the word `w k`, and the unload. With `S = R_{π/4}` the letters
+`H S S H` of a load multiply to `-i X`, so on the branches of the records the letters of an
+instruction are one unitary (`CRec.cWordB`) up to a global phase, which leaves the outcome law
+unchanged; with the exact controlled unitary
 `∑_a V k a ⊗ |e_a⟩⟨e_a|` in place of the word (`CRec.cIdealB`) the control qubits return to `0`
 after every instruction, and the outcome law is that of the ideal adaptive circuit. A word within
 `δ` of the controlled unitary up to a phase moves the outcome law by at most `δ` per instruction.
@@ -28,7 +30,9 @@ after every instruction, and the outcome law is that of the ideal adaptive circu
 
 ## Main statements
 
-* `CRec.brRun_cword`: the compiled word runs as its instructions, one step each.
+* `CRec.brRun_loads_smul`: the loads of an instruction are `-i X` on a control qubit.
+* `CRec.exists_brRun_cword`, `CRec.brLaw_cword`: the compiled word runs as its instructions, one
+  step each, up to a global phase, with the same outcome law.
 * `CRec.brLaw_cIdealB`: the exact controlled unitaries give the outcome law of the circuit.
 * `CRec.statDist_cword_le`: words within `δ` give an outcome law within `N δ`.
 -/
