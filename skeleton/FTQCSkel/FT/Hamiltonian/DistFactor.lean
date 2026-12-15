@@ -651,7 +651,6 @@ theorem leaf_factor (κ' : (compW A M F).C.L → Bool) {S₁ S₂ : Finset (Rm �
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
--- SKEL unit=g15.dist_factor size=M route=W_mem_runSpanF; factor_of_gram_on; gram_leaf_jlevelW
 /-- **The factorization of the good slices** (Lemma 15.7 with the factories). For a model with
 feed-forward of the level `n` and a bath state `h₀`, consider the good part of every slice `κ'`,
 started from perfect `|T⟩` states. On the logical records with the factory part of `κ'`, its
@@ -661,7 +660,29 @@ theorem exists_qlaw_factor (n : ℕ) {k : ℕ} (Mh : FFHamModel (lvn A M F n) H 
     ∃ a : ℝ, ∀ κ, fac A M F κ = fac A M F κ' →
       qlaw Mh (goodW A M F n) (vec 0 (isoM (jlevelW (compMagic A M F) n).ι *ᵥ tT) h₀) κ' κ =
         pA A M (cons A M F κ') (cons A M F κ) * a := by
-  sorry
+  set D := (lvn A M F n).slice κ'
+  set φ := isoM (jlevelW (compMagic A M F) n).ι *ᵥ tT
+  let S : Set (Cfg D.L D.Q → ℂ) := {ξ | ∃ Ω, goodW A M F n Ω ∧ ∃ N ∈ Frames D Ω,
+    ξ = QRead.runF (QRead.cfgOf φ) D.prog N}
+  have hv : (∑ Ω with goodW A M F n Ω, (Mh.slice κ').W Ω) (vec 0 φ h₀) ∈
+      Submodule.span ℂ {w | ∃ ξ ∈ S, ∃ h : H, w = tensV ξ h} := by
+    rw [_root_.sum_apply]
+    refine Submodule.sum_mem _ fun Ω hΩ => Submodule.span_mono ?_
+      (HamModel.W_mem_runSpanF (Mh.slice κ') Ω φ h₀)
+    rintro w ⟨ξ, ⟨N, hN, rfl⟩, h, rfl⟩
+    exact ⟨_, ⟨Ω, (mem_filter.mp hΩ).2, N, hN, rfl⟩, h, rfl⟩
+  have hS : ∀ ξ ∈ S, ∀ ξ' ∈ S, ∃ c : ℂ, ∀ κ ∈ {κ | fac A M F κ = fac A M F κ'},
+      gramQ (readQ D) ξ ξ' κ = c * (pA A M (cons A M F κ') (cons A M F κ) : ℂ) := by
+    rintro ξ ⟨Ω, hΩ, N, hN, rfl⟩ ξ' ⟨Ω', hΩ', N', hN', rfl⟩
+    obtain ⟨m, X, Y, hX, hY, hg⟩ := gram_leaf_jlevelW A M F κ' n (jbadToW_subset_leafW A M F hΩ)
+      (jbadToW_subset_leafW A M F hΩ') hN hN'
+    choose c hc using fun i => leaf_factor A M F κ' (noMal_leafBad A M F hΩ)
+      (noMal_leafBad A M F hΩ') (hX i) (hY i)
+    refine ⟨∑ i, c i, fun κ hκ => ?_⟩
+    rw [sum_mul]
+    exact (hg tT tT κ).trans (sum_congr rfl fun i _ => hc i κ hκ)
+  obtain ⟨a, ha⟩ := factor_of_gram_on (readQ D) {κ | fac A M F κ = fac A M F κ'} hS hv
+  exact ⟨a, fun κ hκ => (ha κ hκ).trans (mul_comm _ _)⟩
 
 end Factor
 

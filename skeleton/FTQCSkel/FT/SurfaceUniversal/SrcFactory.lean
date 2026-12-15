@@ -692,7 +692,7 @@ noncomputable def tFactory : (k : ℕ) → PatchSource (K + 1) PrepState.magicT.
 reset) and the factory of level `r`. -/
 noncomputable def weight (cH ε₀ U : ℝ) (r : ℕ) : ℝ := (cH + 1) * U + F R15 R7 ε₀ U r
 
--- SKEL unit=g17.src_factory size=S route=readout_le, F_nonneg, 0 ≤ cH
+include C in
 /-- The weights of the sources are at most the weight of the library. -/
 theorem weight_ge {cH : ℝ} (hcH : 0 ≤ cH) (r : ℕ) :
     cH * uniformBound c Δ p (K + 2) ≤
@@ -704,7 +704,11 @@ theorem weight_ge {cH : ℝ} (hcH : 0 ≤ cH) (r : ℕ) :
       uniformBound c Δ p (K + 2) ≤
         weight R15 R7 cH (SurfaceDelivery.injWeight 0 p)
         (uniformBound c Δ p (K + 2)) r := by
-  sorry
+  have hU := C.uniformBound_nonneg
+  have hF := F_nonneg R15 R7 C r
+  have hR := C.readout_le
+  unfold weight
+  exact ⟨by nlinarith, by nlinarith, by nlinarith⟩
 
 variable {cH : ℝ} (H : PatchHad (K + 1) p (cH * uniformBound c Δ p (K + 2)))
 
@@ -714,11 +718,11 @@ noncomputable def sources (hcH : 0 ≤ cH) (r : ℕ) {κ : Type} [Fintype κ] [D
     Sources κ (K + 2) p
       (weight R15 R7 cH (SurfaceDelivery.injWeight 0 p)
         (uniformBound c Δ p (K + 2)) r) where
-  had x := (H.toGadget x).weaken (weight_ge R15 R7 hcH r).1
+  had x := (H.toGadget x).weaken (weight_ge R15 R7 C hcH r).1
   magicT x := ((tFactory R15 R7 C hr20 r).toGadget .magicT x C.hp C.hr6).weaken
-    (weight_ge R15 R7 hcH r).2.1
+    (weight_ge R15 R7 C hcH r).2.1
   stateY x := ((yFactory R15 R7 C hr20 r).toGadget .stateY x C.hp C.hr6).weaken
-    (weight_ge R15 R7 hcH r).2.1
+    (weight_ge R15 R7 C hcH r).2.1
 
 /-- **The library with its sources constructed**, except the Hadamard gadget `H`. -/
 noncomputable def library (hcH : 0 ≤ cH) (r : ℕ) {κ : Type} [Fintype κ] [DecidableEq κ] :
@@ -740,7 +744,7 @@ noncomputable def library (hcH : 0 ≤ cH) (r : ℕ) {κ : Type} [Fintype κ] [D
   hc := C.hc
   hp := C.hp
   hr := C.hr
-  hβ := (weight_ge R15 R7 hcH r).2.2
+  hβ := (weight_ge R15 R7 C hcH r).2.2
 
 end SrcFactory
 

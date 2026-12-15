@@ -318,7 +318,7 @@ section Logical
 variable {A : Type} [Fintype A] [DecidableEq A]
 
 /-- The action of `pauliAt o a b`: the state read at `u + a e_o`, with the sign of `Z^b`. -/
-theorem pauliAt_mulVec (o : A) (a b : F2) (Φ : (A → F2) → ℂ) (u : A → F2) :
+theorem pauliAt_mulVec_pow (o : A) (a b : F2) (Φ : (A → F2) → ℂ) (u : A → F2) :
     (pauliAt o a b *ᵥ Φ) u =
       (-1 : ℂ) ^ (b.val * ((u + Pi.single o a : A → F2) o).val) * Φ (u + Pi.single o a) := by
   simp only [mulVec, dotProduct, pauliAt, of_apply, ite_mul, zero_mul]
@@ -645,7 +645,7 @@ theorem onPatch_patchPauli_regEnc {κ : Type} [Fintype κ] [DecidableEq κ] (o :
   rw [MergeRecords.mulVec_regEnc (fun u => (-1 : ℂ) ^ (b.val * (u o).val))
     ⟨fun u => u + (Pi.single o a : κ → F2), fun u => u + (Pi.single o a : κ → F2), hinv, hinv⟩
     (onPatch_patchPauli_regBasis o a b) Φ]
-  exact congrArg _ (funext fun u => (pauliAt_mulVec o a b Φ u).symm)
+  exact congrArg _ (funext fun u => (pauliAt_mulVec_pow o a b Φ u).symm)
 
 /-- **The physical round is complete**: its outputs have the total squared norm of the
 inputs. -/
