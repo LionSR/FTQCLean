@@ -66,13 +66,13 @@ physical qubits). Let `η > 1` and `R > 0`. Suppose that, at `(1 + η) / 2`, the
 and, for every `ε > 0`, constants such that every `W ≥ W₀` is served by an index `m` and a number
 `B ≥ 4` of blocks with `W ≤ B n_m`, `B N_m ≤ (1 + η) / 2 · W / R`,
 `n_m ≤ N_m ≤ K₀ (⌊log₂ W⌋ + 1) ^ 2` and a property `Pw` of the constants, `W`, `m` and `B`. Suppose
-also that `Pw` gives a property `Pk` in `k`, with the constants `2 ^ 13 C` and `2 ^ 14 C'`, for
-every number `Np ≥ 1` of pairs with `2 Np + 2 ≤ B`, whenever `0 < k ≤ W ≤ 2 k`,
+also that `Pw` gives a property `Pk` in `k`, with the constants `2 ^ e C` and `2 ^ (e + 1) C'`,
+for every number `Np ≥ 1` of pairs with `2 Np + 2 ≤ B`, whenever `0 < k ≤ W ≤ 2 k`,
 `⌊log₂ W⌋ ≤ ⌊log₂ k⌋ + 1` and `(1 + η) / 2 · W / R ≤ η k / R`. Then for every large enough `k`
 there are `W ≥ k`, `m`, `B` with `B N_m ≤ η k / R` and `Np ≥ 1` pairs with `2 Np + 2 ≤ B` whose
 `2 Np` blocks hold at least `k` of `n'_m ≥ n_m` qubits each, with `Pk`
 (`exists_register_of_blocks`, with `Np = ⌊(B - 2) / 2⌋`). -/
-theorem exists_card_of_blocks {η R : ℝ} (hη : 1 < η) (hR : 0 < R) {n n' N : ℕ → ℕ}
+theorem exists_card_of_blocks {η R : ℝ} (hη : 1 < η) (hR : 0 < R) {n n' N : ℕ → ℕ} {e : ℕ}
     (hnN : ∀ m, n m ≤ N m) (hn : ∀ m, n m ≤ n' m)
     {Pw : (s : ℕ) → 0 < s → ℝ → ℕ → ℝ → ℕ → ℝ → ℕ → ℕ → ℕ → Prop}
     {Pk : (s : ℕ) → 0 < s → ℝ → ℕ → ℝ → ℕ → ℝ → ℕ → ℕ → ℕ → (B Np : ℕ) → 0 < Np →
@@ -85,7 +85,7 @@ theorem exists_card_of_blocks {η R : ℝ} (hη : 1 < η) (hR : 0 < R) {n n' N :
       0 < W → k ≤ W → W ≤ 2 * k → Nat.log 2 W ≤ Nat.log 2 k + 1 →
       (1 + η) / 2 / R * W ≤ η / R * k →
       Pw s hs pT βt ε C C' W m B → ∀ (Np : ℕ) (hNp : 0 < Np) (hB : 2 * Np + 2 ≤ B),
-        Pk s hs pT βt ε (C * 2 ^ 13) (C' * 2 ^ 14) k W m B Np hNp hB) :
+        Pk s hs pT βt ε (C * 2 ^ e) (C' * 2 ^ (e + 1)) k W m B Np hNp hB) :
     ∃ (s : ℕ) (hs : 0 < s) (pT : ℝ), 0 < pT ∧ ∀ βt : ℕ, ∀ ε : ℝ, 0 < ε →
       ∃ (C : ℕ) (C' : ℝ) (k₀ : ℕ), ∀ k ≥ k₀, ∃ (W m B Np : ℕ) (hNp : 0 < Np)
         (hB : 2 * Np + 2 ≤ B), k ≤ W ∧ k ≤ 2 * Np * n' m ∧
@@ -94,7 +94,7 @@ theorem exists_card_of_blocks {η R : ℝ} (hη : 1 < η) (hR : 0 < R) {n n' N :
   refine ⟨s, hs, pT, hpT, fun βt ε hε => ?_⟩
   obtain ⟨C, C', K₀, W₀, h2⟩ := h βt ε hε
   obtain ⟨k₀, hk₀⟩ := exists_register_of_blocks hη hR hnN h2
-  refine ⟨C * 2 ^ 13, C' * 2 ^ 14, k₀, fun k hk => ?_⟩
+  refine ⟨C * 2 ^ e, C' * 2 ^ (e + 1), k₀, fun k hk => ?_⟩
   obtain ⟨W, m, B, hk0, hkW, hW2, hlog, hsp, hreg, hBN, hB4, h3⟩ := hk₀ k hk
   exact ⟨W, m, B, (B - 2) / 2, by omega, by omega, hkW,
     hreg.trans (Nat.mul_le_mul_left _ (hn m)), hBN,
@@ -107,28 +107,28 @@ open HGPSSF FTQCLean.Tower
 variable {κ ι : Type} [Fintype κ] [Fintype ι] [DecidableEq κ] [DecidableEq ι]
   {H : Matrix κ ι F2} {B Nt Ni : ℕ} {Pr : CSSProtocol H B Nt Ni}
 
-/-- Resource bounds of a menu with the constants `C (⌊log₂ W⌋ + 1) ^ 13` and
-`C' W (⌊log₂ W⌋ + 1) ^ 13` give the same bounds in `k` with the constants `2 ^ 13 C` and
-`2 ^ 14 C'`, when `0 < W ≤ 2 k` and `⌊log₂ W⌋ ≤ ⌊log₂ k⌋ + 1` (as `Guarantee.mono_log`). -/
+/-- Resource bounds of a menu with the constants `C (⌊log₂ W⌋ + 1) ^ e` and
+`C' W (⌊log₂ W⌋ + 1) ^ e` give the same bounds in `k` with the constants `2 ^ e C` and
+`2 ^ (e + 1) C'`, when `0 < W ≤ 2 k` and `⌊log₂ W⌋ ≤ ⌊log₂ k⌋ + 1` (as `Guarantee.mono_log`). -/
 theorem MenuGuarantee.mono_log {alt : Fin Nt → PairPrep H}
-    {Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι)} {C W k : ℕ} {C' : ℝ}
-    (h : Pr.MenuGuarantee alt Zs (C * (Nat.log 2 W + 1) ^ 13)
-      (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13))
+    {Zs : Fin (Nt + Ni) → PairTower Unit (Qb κ ι)} {C W k e : ℕ} {C' : ℝ}
+    (h : Pr.MenuGuarantee alt Zs (C * (Nat.log 2 W + 1) ^ e)
+      (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ e))
     (hW0 : 0 < W) (hW : W ≤ 2 * k) (hlog : Nat.log 2 W ≤ Nat.log 2 k + 1) :
-    Pr.MenuGuarantee alt Zs (C * 2 ^ 13 * (Nat.log 2 k + 1) ^ 13)
-      (C' * 2 ^ 14 * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) := by
+    Pr.MenuGuarantee alt Zs (C * 2 ^ e * (Nat.log 2 k + 1) ^ e)
+      (C' * 2 ^ (e + 1) * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ e) := by
   have hL : Nat.log 2 W + 1 ≤ 2 * (Nat.log 2 k + 1) := by omega
-  have hCk : C * (Nat.log 2 W + 1) ^ 13 ≤ C * 2 ^ 13 * (Nat.log 2 k + 1) ^ 13 :=
-    calc C * (Nat.log 2 W + 1) ^ 13 ≤ C * (2 * (Nat.log 2 k + 1)) ^ 13 :=
-          Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hL 13)
-      _ = C * 2 ^ 13 * (Nat.log 2 k + 1) ^ 13 := by ring
+  have hCk : C * (Nat.log 2 W + 1) ^ e ≤ C * 2 ^ e * (Nat.log 2 k + 1) ^ e :=
+    calc C * (Nat.log 2 W + 1) ^ e ≤ C * (2 * (Nat.log 2 k + 1)) ^ e :=
+          Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hL e)
+      _ = C * 2 ^ e * (Nat.log 2 k + 1) ^ e := by rw [mul_pow]; ring
   refine ⟨fun t => (h.card_tower_le t).trans hCk, h.card_loc_le.trans ?_,
     fun D' => (h.width_le D').trans (Nat.add_le_add_left hCk _), h.serves, h.death_le,
     h.death_tower_lt⟩
-  · have hpos : (0 : ℝ) < W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13 := by
+  · have hpos : (0 : ℝ) < W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ e := by
       have : (0 : ℝ) < W := by exact_mod_cast hW0
       positivity
-    have h0 : (0 : ℝ) ≤ (Ni + Nt + 1) * (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) :=
+    have h0 : (0 : ℝ) ≤ (Ni + Nt + 1) * (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ e) :=
       (Nat.cast_nonneg _).trans h.card_loc_le
     have hC' : 0 ≤ C' := by
       refine nonneg_of_mul_nonneg_left ?_ hpos
@@ -138,12 +138,12 @@ theorem MenuGuarantee.mono_log {alt : Fin Nt → PairPrep H}
     have hL' : ((Nat.log 2 W + 1 : ℕ) : ℝ) ≤ 2 * ((Nat.log 2 k + 1 : ℕ) : ℝ) := by
       exact_mod_cast hL
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    calc C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13
-        ≤ C' * (2 * k) * (2 * ((Nat.log 2 k + 1 : ℕ) : ℝ)) ^ 13 :=
+    calc C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ e
+        ≤ C' * (2 * k) * (2 * ((Nat.log 2 k + 1 : ℕ) : ℝ)) ^ e :=
           mul_le_mul (mul_le_mul_of_nonneg_left hW' hC')
-            (pow_le_pow_left₀ (by positivity) hL' 13) (by positivity)
+            (pow_le_pow_left₀ (by positivity) hL' e) (by positivity)
             (mul_nonneg hC' (by positivity))
-      _ = C' * 2 ^ 14 * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13 := by ring
+      _ = C' * 2 ^ (e + 1) * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ e := by ring
 
 end CSSProtocol
 
@@ -305,7 +305,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_pairSupply_of_card
                   (fun Φ => w (Pr.protocolLocEquiv.finsetCongr Φ))
                   (fun Φ => κP (Pr.protocolLocEquiv.finsetCongr Φ))))
               (ctLaw inp (fun i => d.finalBasis (CnotCompile.dataBlock hB i)) Ct) ≤ ε + δ := by
-  refine exists_card_of_blocks hη F.rate_pos
+  refine exists_card_of_blocks (e := 13) hη F.rate_pos
     (n := fun m => (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical)
     (N := fun m => Fintype.card (Qb (κ m) (ι m))) (fun m => Nat.sub_le _ _)
     (fun m => (F.card_cssLogPiv_eq m).ge)
@@ -400,7 +400,7 @@ theorem exists_protocol_of_cliffordTCircuit_of_magicTower_of_card
               ε + tCount Ct * (((2 * Fintype.card (Qb (κ m) (ι m)) + 1 +
                 (2 * Fintype.card (Qb (κ m) (ι m)) + 1) ^ 2 : ℕ) : ℝ) *
                   (p * Steane.steane.levelRatio 1 p ^ (2 ^ towerLevel βt W - 1)) + 44 * p) := by
-  refine exists_card_of_blocks hη F.rate_pos
+  refine exists_card_of_blocks (e := 13) hη F.rate_pos
     (n := fun m => (CSSCode.hgp (F.H m) (F.H m)).toStabCode.numLogical)
     (N := fun m => Fintype.card (Qb (κ m) (ι m))) (fun m => Nat.sub_le _ _)
     (fun m => (F.card_cssLogPiv_eq m).ge)

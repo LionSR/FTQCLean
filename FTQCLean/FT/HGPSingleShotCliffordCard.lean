@@ -56,25 +56,25 @@ theorem Guarantee.mono {space space' : ℝ} {C C₁ : ℕ} {C' C₁' : ℝ} {sc 
   failBound := h.failBound
   towerBound := h.towerBound
 
-/-- Guarantees with bounds `C (⌊log₂ W⌋ + 1) ^ 13` on the horizon constant and
-`C' W (⌊log₂ W⌋ + 1) ^ 13` on the location constant give the same guarantees in `k` with the
-constants `2 ^ 13 C` and `2 ^ 14 C'`, when `0 < W ≤ 2 k` and `⌊log₂ W⌋ ≤ ⌊log₂ k⌋ + 1`. -/
-theorem Guarantee.mono_log {space space' : ℝ} {C W k : ℕ} {C' : ℝ} {sc K' : ℕ} {pT ε : ℝ}
-    (h : Pr.Guarantee space (C * (Nat.log 2 W + 1) ^ 13)
-      (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) sc K' pT ε)
+/-- Guarantees with bounds `C (⌊log₂ W⌋ + 1) ^ e` on the horizon constant and
+`C' W (⌊log₂ W⌋ + 1) ^ e` on the location constant give the same guarantees in `k` with the
+constants `2 ^ e C` and `2 ^ (e + 1) C'`, when `0 < W ≤ 2 k` and `⌊log₂ W⌋ ≤ ⌊log₂ k⌋ + 1`. -/
+theorem Guarantee.mono_log {space space' : ℝ} {C W k e : ℕ} {C' : ℝ} {sc K' : ℕ} {pT ε : ℝ}
+    (h : Pr.Guarantee space (C * (Nat.log 2 W + 1) ^ e)
+      (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ e) sc K' pT ε)
     (hs : space ≤ space') (hW0 : 0 < W) (hW : W ≤ 2 * k)
     (hlog : Nat.log 2 W ≤ Nat.log 2 k + 1) :
-    Pr.Guarantee space' (C * 2 ^ 13 * (Nat.log 2 k + 1) ^ 13)
-      (C' * 2 ^ 14 * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13) sc K' pT ε := by
+    Pr.Guarantee space' (C * 2 ^ e * (Nat.log 2 k + 1) ^ e)
+      (C' * 2 ^ (e + 1) * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ e) sc K' pT ε := by
   have hL : Nat.log 2 W + 1 ≤ 2 * (Nat.log 2 k + 1) := by omega
   refine h.mono hs ?_ ?_
-  · calc C * (Nat.log 2 W + 1) ^ 13 ≤ C * (2 * (Nat.log 2 k + 1)) ^ 13 :=
-          Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hL 13)
-      _ = C * 2 ^ 13 * (Nat.log 2 k + 1) ^ 13 := by ring
-  · have hpos : (0 : ℝ) < W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13 := by
+  · calc C * (Nat.log 2 W + 1) ^ e ≤ C * (2 * (Nat.log 2 k + 1)) ^ e :=
+          Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hL e)
+      _ = C * 2 ^ e * (Nat.log 2 k + 1) ^ e := by rw [mul_pow]; ring
+  · have hpos : (0 : ℝ) < W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ e := by
       have : (0 : ℝ) < W := by exact_mod_cast hW0
       positivity
-    have h0 : (0 : ℝ) ≤ (Ni + Nt + 1) * (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13) :=
+    have h0 : (0 : ℝ) ≤ (Ni + Nt + 1) * (C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ e) :=
       (Nat.cast_nonneg _).trans h.card_loc_le
     have hC' : 0 ≤ C' := by
       refine nonneg_of_mul_nonneg_left ?_ hpos
@@ -83,12 +83,12 @@ theorem Guarantee.mono_log {space space' : ℝ} {C W k : ℕ} {C' : ℝ} {sc K' 
     have hW' : (W : ℝ) ≤ 2 * k := by exact_mod_cast hW
     have hL' : ((Nat.log 2 W + 1 : ℕ) : ℝ) ≤ 2 * ((Nat.log 2 k + 1 : ℕ) : ℝ) := by
       exact_mod_cast hL
-    calc C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ 13
-        ≤ C' * (2 * k) * (2 * ((Nat.log 2 k + 1 : ℕ) : ℝ)) ^ 13 :=
+    calc C' * W * ((Nat.log 2 W + 1 : ℕ) : ℝ) ^ e
+        ≤ C' * (2 * k) * (2 * ((Nat.log 2 k + 1 : ℕ) : ℝ)) ^ e :=
           mul_le_mul (mul_le_mul_of_nonneg_left hW' hC')
-            (pow_le_pow_left₀ (by positivity) hL' 13) (by positivity)
+            (pow_le_pow_left₀ (by positivity) hL' e) (by positivity)
             (mul_nonneg hC' (by positivity))
-      _ = C' * 2 ^ 14 * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ 13 := by ring
+      _ = C' * 2 ^ (e + 1) * k * ((Nat.log 2 k + 1 : ℕ) : ℝ) ^ e := by ring
 
 end CSSProtocol
 
