@@ -22,8 +22,12 @@ preparation (`cmVer_mem_placed`) hold **inside every realization of the compiled
 
 `QK Q`: the locations on the qubits `Q` with the memory `Q → F2` (one classical slot per qubit,
 holding the last outcome measured on it): preparation of `|0⟩`, Hadamard, `CNOT` (distinct
-qubits), `Z` and `X` measurements (the qubit left in `|o⟩`, the outcome written into its slot), and
-the Pauli `X^a Z^b` with `(a, b)` an arbitrary function of the memory. `QSpec Q n Out`: `n + 2`
+qubits), `Z` and `X` measurements (the qubit left in `|o⟩`, the outcome written into its slot),
+the Pauli `X^a Z^b` with `(a, b)` an arbitrary function of the memory, the one-qubit gate `u m`
+chosen by the memory `m` among the gates with a transversal implementation (`ColGate`: the
+transversal `ū^⊗7` of the entrywise conjugate implements the logical `u`, Gottesman,
+Section 11.3), and the `CNOT` applied or not according to a function of the memory
+(Definition 10.1, item 5). `QK.Valid` collects the conditions. `QSpec Q n Out`: `n + 2`
 such locations, any input state, any readout map of the final memory and readout;
 `QSpec.circuit` is the `CMCircuit` (every ideal location is a projective instrument,
 `QK.isProj_gateK`).
@@ -38,9 +42,10 @@ decoding of the seven data slots of every block). Every location becomes a **seg
 
 * `prep q`: the verified preparation `vOp` on the data block (copies: the two ancilla blocks),
   then the EC gadget `ecOp` on the block (`318` locations);
-* `had q`, `pauli q f`: the seven column gates (the Pauli chosen by `f ∘ memDecQ`), then
-  `ecOp` (`233`);
-* `cx q q'`: the seven column `CNOT`s, then `ecOp` on `q` and on `q'` (`459`);
+* `had q`, `pauli q f`, `u1 q u`: the seven column gates (the Pauli chosen by `f ∘ memDecQ`, the
+  gate `ū` for `u ∘ memDecQ`), then `ecOp` (`233`);
+* `cx q q'`, `ccx q q' c`: the seven column `CNOT`s (applied if `c ∘ memDecQ`), then `ecOp` on
+  `q` and on `q'` (`459`);
 * `measZ q`, `measX q`: the seven column measurements, then the re-preparation of the data block
   in `|0̄⟩` (`vOp`), the transversal `X̄^o` with `o` the Hamming decoding of the seven raw outcomes,
   then `ecOp` (`332`): the block leaves the gadget in the code state `|ō⟩`, as the ideal
@@ -55,6 +60,8 @@ placed `QOp`s converted by `conv`, their measurements writing the slots of the m
 ## Main results
 
 * `QK.isProj_gateK`: the ideal locations are projective instruments.
+* `ColGate`, `ColGate.map_star`: the one-qubit gates of the family, closed under the compilation
+  step `u ↦ ū` (instances: `FTQCLean.FT.ExRec.HilbertMemoryColGates`).
 * `QSpec.compile`, `towerSpec`: **the family is closed under compilation**.
 * `QK.shape` (**the shape of a segment**: the length `gLen` of its gadget, the blocks of its one
   or two trailing EC gadgets, and its gadget) with `QK.len_eq`, `segOp_eq`, `ecPos_eq`,
@@ -206,7 +213,60 @@ theorem cxQ_unitary {Q : Type} [Fintype Q] [DecidableEq Q] {q q' : Q} (h : q ≠
     have := congrArg (cxMap q q') h'
     rwa [cxMap_cxMap h, cxMap_cxMap h] at this
 
+theorem ite_cxQ_unitary {Q : Type} [Fintype Q] [DecidableEq Q] {q q' : Q} (h : q ≠ q') (b : Bool) :
+    (if b then cxQ q q' else 1)ᴴ * (if b then cxQ q q' else 1) = 1 := by
+  cases b
+  · simp
+  · exact cxQ_unitary h
+
 end OneQubit
+
+/-! ### One-qubit gates with a transversal implementation -/
+
+section ColGate
+
+/-- **`w^⊗7` acts on the Steane encoder as the logical `v`**, the logical qubit `Fin 1 → F2` read
+as `F2`. -/
+def EncInt (w v : Matrix F2 F2 ℂ) : Prop :=
+  piKronecker (fun _ : Fin 7 => w) * DepthOne.sFrame.encoderMatrix DepthOne.sZero =
+    DepthOne.sFrame.encoderMatrix DepthOne.sZero *
+      v.submatrix (Equiv.funUnique (Fin 1) F2) (Equiv.funUnique (Fin 1) F2)
+
+/-- **A one-qubit gate of the family**: a unitary `v` whose logical version on the Steane code is
+implemented by the transversal gate of its entrywise conjugate `v̄`, and `v̄` by the transversal
+`v`. The transversal `U^⊗7` of a one-qubit Clifford `U` implements the logical `U*` (Gottesman,
+Section 11.3, lines 9300–9307 of `pdftotext -layout References/Gottesman/QECCbook-2026.pdf`:
+"The transversal `U` does not always give us the logical `U` — instead it gives us the complex
+conjugate `U*`"); the second condition makes the class closed under compilation
+(`ColGate.map_star`). -/
+structure ColGate (v : Matrix F2 F2 ℂ) : Prop where
+  /-- `v` is unitary. -/
+  unitary : vᴴ * v = 1
+  /-- The transversal `v̄` implements the logical `v`. -/
+  col : EncInt (v.map star) v
+  /-- The transversal `v` implements the logical `v̄`. -/
+  col' : EncInt v (v.map star)
+
+theorem map_star_map_star (v : Matrix F2 F2 ℂ) : (v.map star).map star = v := by
+  ext a b
+  simp
+
+/-- **The column gate of a one-qubit gate of the family is again one.** -/
+theorem ColGate.map_star {v : Matrix F2 F2 ℂ} (h : ColGate v) : ColGate (v.map star) where
+  unitary := by
+    have h1 := congrArg Matrix.transpose h.unitary
+    rw [Matrix.transpose_mul, Matrix.transpose_one] at h1
+    rw [← h1]
+    ext a b
+    simp [Matrix.mul_apply, Matrix.conjTranspose_apply]
+  col := by
+    rw [map_star_map_star]
+    exact h.col'
+  col' := by
+    rw [map_star_map_star]
+    exact h.col
+
+end ColGate
 
 /-! ### The locations -/
 
@@ -226,6 +286,14 @@ inductive QK (Q : Type)
   | measX (q : Q)
   /-- The Pauli `X^a Z^b`, `(a, b) = f m` for the memory `m`. -/
   | pauli (q : Q) (f : (Q → F2) → F2 × F2)
+  /-- The one-qubit gate `u m` chosen by the memory `m` (a gate location controlled by a
+  classical computation on the outcomes, Gottesman, Definition 10.1, items 2 and 5, lines
+  8054–8082 of `pdftotext -layout References/Gottesman/QECCbook-2026.pdf`); valid when every
+  `u m` is a `ColGate`. -/
+  | u1 (q : Q) (u : (Q → F2) → Matrix F2 F2 ℂ)
+  /-- The `CNOT` from `q` to `q'` if `c m` holds for the memory `m`, nothing otherwise
+  (Definition 10.1, items 2 and 5). -/
+  | ccx (q q' : Q) (c : (Q → F2) → Bool)
 
 namespace QK
 
@@ -239,36 +307,64 @@ def op : QK Q → QOp Q (Q → F2)
   | measZ q => .meas q fun m o => Function.update m q o
   | measX q => .measX q fun m o => Function.update m q o
   | pauli q f => .pauli q f
+  | u1 q u => .u1 q u
+  | ccx q q' c => .ccx q q' c
 
-/-- The `CNOT`s act on two distinct qubits. -/
-def Valid (a : QK Q) : Prop :=
-  ∀ q q', a = cx q q' → q ≠ q'
+/-- **The valid locations**: the (controlled) `CNOT`s act on two distinct qubits, the
+memory-controlled one-qubit gates are `ColGate`s. Irreducible, so that elaborating against it
+never evaluates a location given by a long case distinction; use the lemmas below. -/
+@[irreducible] def Valid : QK Q → Prop
+  | cx q q' => q ≠ q'
+  | ccx q q' _ => q ≠ q'
+  | u1 _ u => ∀ m, ColGate (u m)
+  | _ => True
 
 omit [DecidableEq Q] in
-theorem Valid.ne {q q' : Q} (h : (cx q q').Valid) : q ≠ q' :=
-  h q q' rfl
+theorem Valid.ne {q q' : Q} (h : (cx q q').Valid) : q ≠ q' := by
+  rwa [Valid] at h
+
+omit [DecidableEq Q] in
+theorem Valid.ccx_ne {q q' : Q} {c : (Q → F2) → Bool} (h : (ccx q q' c).Valid) : q ≠ q' := by
+  rwa [Valid] at h
+
+omit [DecidableEq Q] in
+theorem Valid.colGate {q : Q} {u : (Q → F2) → Matrix F2 F2 ℂ} (h : (u1 q u).Valid) (m : Q → F2) :
+    ColGate (u m) := by
+  rw [Valid] at h
+  exact h m
 
 omit [DecidableEq Q] in
 theorem valid_cx {q q' : Q} (h : q ≠ q') : (cx q q').Valid := by
-  intro a b e
-  cases e
-  exact h
+  rwa [Valid]
 
 omit [DecidableEq Q] in
-theorem valid_prep (q : Q) : (prep q).Valid := fun _ _ e => by cases e
+theorem valid_ccx {q q' : Q} (h : q ≠ q') (c : (Q → F2) → Bool) : (ccx q q' c).Valid := by
+  rwa [Valid]
 
 omit [DecidableEq Q] in
-theorem valid_had (q : Q) : (had q).Valid := fun _ _ e => by cases e
+theorem valid_u1 (q : Q) {u : (Q → F2) → Matrix F2 F2 ℂ} (h : ∀ m, ColGate (u m)) :
+    (u1 q u).Valid := by
+  rwa [Valid]
 
 omit [DecidableEq Q] in
-theorem valid_measZ (q : Q) : (measZ q).Valid := fun _ _ e => by cases e
+theorem valid_prep (q : Q) : (prep q).Valid := by
+  simp [Valid]
 
 omit [DecidableEq Q] in
-theorem valid_measX (q : Q) : (measX q).Valid := fun _ _ e => by cases e
+theorem valid_had (q : Q) : (had q).Valid := by
+  simp [Valid]
 
 omit [DecidableEq Q] in
-theorem valid_pauli (q : Q) (f : (Q → F2) → F2 × F2) : (pauli q f).Valid :=
-  fun _ _ e => by cases e
+theorem valid_measZ (q : Q) : (measZ q).Valid := by
+  simp [Valid]
+
+omit [DecidableEq Q] in
+theorem valid_measX (q : Q) : (measX q).Valid := by
+  simp [Valid]
+
+omit [DecidableEq Q] in
+theorem valid_pauli (q : Q) (f : (Q → F2) → F2 × F2) : (pauli q f).Valid := by
+  simp [Valid]
 
 /-- The qubits of a location. -/
 def supp (a : QK Q) : Finset Q :=
@@ -289,64 +385,63 @@ theorem isProj_gateK : ∀ (a : QK Q), a.Valid → ∀ m, (a.op.gateK m).IsProj
   | measZ q, _, _ => isProj_placeFam1 q isProj_hZ
   | measX q, _, _ => isProj_placeFam1 q isProj_hX
   | pauli q f, _, m => isProj_placeFam1 q (KFam.isProj_unitFam (pauliM_unitary (f m).1 (f m).2))
+  | u1 q _, h, m => isProj_placeFam1 q (KFam.isProj_unitFam (h.colGate m).unitary)
+  | ccx _ _ c, h, m => KFam.isProj_unitFam (ite_cxQ_unitary h.ccx_ne (c m))
 
 end QK
 
-/-! ### `CNOT`s on distinct qubits in the gadgets -/
+/-! ### Valid gadget locations -/
 
-/-- A `QOp` whose `CNOT` (if any) acts on two distinct qubits. -/
-def CxNe {α R : Type} (a : QOp α R) : Prop :=
-  ∀ x y, a = .cx x y → x ≠ y
+/-- **A valid gadget location**: its (controlled) `CNOT` acts on two distinct qubits, its
+memory-controlled one-qubit gate is a `ColGate` for every memory. Irreducible, as `QK.Valid`. -/
+@[irreducible] def _root_.HilbertMB.MemEC.QOp.Valid {α R : Type} : QOp α R → Prop
+  | .cx x y => x ≠ y
+  | .ccx x y _ => x ≠ y
+  | .u1 _ u => ∀ r, ColGate (u r)
+  | _ => True
 
-theorem cxNe_map {α β R : Type} {j : α → β} (hj : Function.Injective j) (a : QOp α R)
-    (h : CxNe a) : CxNe (a.map j) := by
-  intro x y e
-  cases a with
-  | cx a a' =>
-    simp only [QOp.map, QOp.cx.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
-    exact fun h' => h a a' rfl (hj h')
-  | _ => cases e
+theorem _root_.HilbertMB.MemEC.QOp.valid_map {α β R : Type} {j : α → β}
+    (hj : Function.Injective j) :
+    ∀ a : QOp α R, a.Valid → (a.map j).Valid := by
+  intro a h
+  cases a <;> simp only [QOp.Valid, QOp.map] at h ⊢ <;>
+    first | exact h | exact fun h' => h (hj h')
 
-theorem cxNe_mapMem {α R R' : Type} (get : R' → R) (set : R' → R → R') (a : QOp α R)
-    (h : CxNe a) : CxNe (a.mapMem get set) := by
-  intro x y e
-  cases a with
-  | cx a a' =>
-    simp only [QOp.mapMem, QOp.cx.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
-    exact h a a' rfl
-  | _ => cases e
+theorem _root_.HilbertMB.MemEC.QOp.valid_mapMem {α R R' : Type} (get : R' → R) (set : R' → R → R') :
+    ∀ a : QOp α R, a.Valid → (a.mapMem get set).Valid := by
+  intro a h
+  cases a <;> simp only [QOp.Valid, QOp.mapMem] at h ⊢ <;>
+    first | exact h | exact fun r => h (get r)
 
-theorem cxNe_encOp {R : Type} (t : ℕ) : CxNe (encOp t : QOp (Fin 7) R) := by
+theorem valid_encOp {R : Type} (t : ℕ) : (encOp t : QOp (Fin 7) R).Valid := by
   unfold encOp
-  split <;> intro x y e <;> cases e <;> decide
+  split <;> simp [QOp.Valid]
 
-theorem cxNe_vOp (t : ℕ) : CxNe (vOp t) := by
+theorem valid_vOp (t : ℕ) : (vOp t).Valid := by
   unfold vOp
   split_ifs
-  · exact cxNe_map (blkQ_injective _) _ (cxNe_encOp _)
+  · exact QOp.valid_map (blkQ_injective _) _ (valid_encOp _)
   · unfold vTail
-    split_ifs <;> intro x y e <;> cases e <;> simp
+    split_ifs <;> simp [QOp.Valid]
 
-theorem cxNe_eTail (t : ℕ) : CxNe (eTail t) := by
+theorem valid_eTail (t : ℕ) : (eTail t).Valid := by
   rw [eTail]
-  split_ifs <;> intro x y e <;> cases e <;> simp
+  split_ifs <;> simp [QOp.Valid]
 
-theorem cxNe_ecOp (t : ℕ) : CxNe (ecOp t) := by
+theorem valid_ecOp (t : ℕ) : (ecOp t).Valid := by
   rw [ecOp]
   split_ifs
-  · apply cxNe_mapMem
-    apply cxNe_map (jV_injective _)
-    exact cxNe_vOp _
+  · apply QOp.valid_mapMem
+    apply QOp.valid_map (jV_injective _)
+    exact valid_vOp _
   · generalize t - 92 = u
-    apply cxNe_mapMem
-    apply cxNe_map (jV_injective _)
-    exact cxNe_vOp _
+    apply QOp.valid_mapMem
+    apply QOp.valid_map (jV_injective _)
+    exact valid_vOp _
   · generalize t - 184 = u
-    apply cxNe_mapMem
-    apply cxNe_map Sum.inl_injective
-    exact cxNe_eTail _
+    apply QOp.valid_mapMem
+    apply QOp.valid_map Sum.inl_injective
+    exact valid_eTail _
 
 /-! ### Circuits of the family -/
 
@@ -413,15 +508,14 @@ def conv {α R Q' : Type} (ι : α → Q') (rd : (Q' → F2) → R) : QOp α R �
   | .meas a _ => .measZ (ι a)
   | .measX a _ => .measX (ι a)
   | .pauli a f => .pauli (ι a) (f ∘ rd)
+  | .u1 a u => .u1 (ι a) (u ∘ rd)
+  | .ccx a a' c => .ccx (ι a) (ι a') (c ∘ rd)
 
 theorem conv_valid {α R Q' : Type} {ι : α → Q'} (hι : Function.Injective ι)
-    (rd : (Q' → F2) → R) : ∀ a : QOp α R, CxNe a → (conv ι rd a).Valid
-  | .prep _, _ => QK.valid_prep _
-  | .had _, _ => QK.valid_had _
-  | .cx a a', h => QK.valid_cx fun h' => h a a' rfl (hι h')
-  | .meas _ _, _ => QK.valid_measZ _
-  | .measX _ _, _ => QK.valid_measX _
-  | .pauli _ _, _ => QK.valid_pauli _ _
+    (rd : (Q' → F2) → R) : ∀ a : QOp α R, a.Valid → (conv ι rd a).Valid := by
+  intro a h
+  cases a <;> simp only [QOp.Valid, QK.Valid, conv] at h ⊢ <;>
+    first | exact fun h' => h (hι h') | exact fun m => h (rd m)
 
 /-- The memory slot of the record `p` of the part `c` of the EC gadget (`c = 0, 1`: the two
 verifications, `c = 2`: the syndrome extraction): the qubit whose measurement writes it. -/
@@ -460,10 +554,10 @@ def vK (q : Q) (t : ℕ) : QK (Q × MQ) :=
   conv (ιP q) (vRd q) (vOp t)
 
 theorem ecK_valid (q : Q) (t : ℕ) : (ecK q t).Valid :=
-  conv_valid (ιB_injective q) _ _ (cxNe_ecOp t)
+  conv_valid (ιB_injective q) _ _ (valid_ecOp t)
 
 theorem vK_valid (q : Q) (t : ℕ) : (vK q t).Valid :=
-  conv_valid (ιP_injective q) _ _ (cxNe_vOp t)
+  conv_valid (ιP_injective q) _ _ (valid_vOp t)
 
 /-- **The length of the segment of a location.** -/
 def QK.len : QK Q → ℕ
@@ -473,6 +567,8 @@ def QK.len : QK Q → ℕ
   | .measZ _ => 332
   | .measX _ => 332
   | .pauli _ _ => 233
+  | .u1 _ _ => 233
+  | .ccx _ _ _ => 459
 
 theorem QK.len_pos (a : QK Q) : 2 ≤ a.len := by
   cases a <;> simp [QK.len]
@@ -500,7 +596,15 @@ noncomputable def segCx (q q' : Q) (t : ℕ) : QK (Q × MQ) :=
   if t < 7 then .cx (q, dq (fin7 t)) (q', dq (fin7 t))
   else if t < 233 then ecK q (t - 7) else ecK q' (t - 233)
 
-/-- **The segment of a location**: the location `t` of its gadget, then of its EC gadgets. -/
+/-- The segment of a memory-controlled `CNOT`: the seven column `CNOT`s, each controlled by `c`
+of the decoded memory, then the EC gadgets of both blocks. -/
+noncomputable def segCcx (c : (Q → F2) → Bool) (q q' : Q) (t : ℕ) : QK (Q × MQ) :=
+  if t < 7 then .ccx (q, dq (fin7 t)) (q', dq (fin7 t)) (c ∘ memDecQ)
+  else if t < 233 then ecK q (t - 7) else ecK q' (t - 233)
+
+/-- **The segment of a location**: the location `t` of its gadget, then of its EC gadgets. The
+memory-controlled one-qubit gate `u` is compiled into the seven column gates `ū` of the decoded
+memory (`ColGate`). -/
 noncomputable def segOp : QK Q → ℕ → QK (Q × MQ)
   | .prep q => segPrep q
   | .had q => seg1 .had q
@@ -508,6 +612,8 @@ noncomputable def segOp : QK Q → ℕ → QK (Q × MQ)
   | .measZ q => segMeas .measZ q
   | .measX q => segMeas .measX q
   | .pauli q f => seg1 (fun x => .pauli x (f ∘ memDecQ)) q
+  | .u1 q u => seg1 (fun x => .u1 x fun m => (u (memDecQ m)).map star) q
+  | .ccx q q' c => segCcx c q q'
 
 theorem segOp_had (q : Q) : segOp (.had q) = seg1 QK.had q := rfl
 
@@ -521,6 +627,11 @@ theorem segOp_pauli (q : Q) (f : (Q → F2) → F2 × F2) :
 theorem segOp_prep (q : Q) : segOp (.prep q) = segPrep q := rfl
 
 theorem segOp_cx (q q' : Q) : segOp (.cx q q') = segCx q q' := rfl
+
+theorem segOp_u1 (q : Q) (u : (Q → F2) → Matrix F2 F2 ℂ) :
+    segOp (.u1 q u) = seg1 (fun x => .u1 x fun m => (u (memDecQ m)).map star) q := rfl
+
+theorem segOp_ccx (c : (Q → F2) → Bool) (q q' : Q) : segOp (.ccx q q' c) = segCcx c q q' := rfl
 
 theorem segMeas_valid {mk : Q × MQ → QK (Q × MQ)} (hmk : ∀ x, (mk x).Valid) (q : Q) (t : ℕ) :
     (segMeas mk q t).Valid := by
@@ -564,6 +675,16 @@ theorem segOp_valid : ∀ (a : QK Q), a.Valid → ∀ t, (segOp a t).Valid
   | .pauli q f, _, t => by
     rw [segOp_pauli]
     exact seg1_valid (gk := fun x => .pauli x (f ∘ memDecQ)) (fun x => QK.valid_pauli x _) q t
+  | .u1 q u, h, t => by
+    rw [segOp_u1]
+    exact seg1_valid (fun x => QK.valid_u1 x fun m => (h.colGate (memDecQ m)).map_star) q t
+  | .ccx q q' c, h, t => by
+    change (segCcx c q q' t).Valid
+    unfold segCcx
+    split_ifs
+    · exact QK.valid_ccx (fun h' => h.ccx_ne (congrArg Prod.fst h')) _
+    · exact ecK_valid q (t - 7)
+    · exact ecK_valid q' (t - 233)
 
 end Compile
 
@@ -712,6 +833,9 @@ def ecPos : QK Q → ℕ → Option (Q × Fin 226)
   | .measZ q, t => if h : 106 ≤ t ∧ t < 332 then some (q, ⟨t - 106, by omega⟩) else none
   | .measX q, t => if h : 106 ≤ t ∧ t < 332 then some (q, ⟨t - 106, by omega⟩) else none
   | .pauli q _, t => if h : 7 ≤ t ∧ t < 233 then some (q, ⟨t - 7, by omega⟩) else none
+  | .u1 q _, t => if h : 7 ≤ t ∧ t < 233 then some (q, ⟨t - 7, by omega⟩) else none
+  | .ccx q q' _, t => if h : 7 ≤ t ∧ t < 233 then some (q, ⟨t - 7, by omega⟩)
+      else if h' : 233 ≤ t ∧ t < 459 then some (q', ⟨t - 233, by omega⟩) else none
 
 end Sites
 
@@ -745,6 +869,8 @@ def QK.shape : QK Q → QK.Shape Q
       else if t < 99 then vK q (t - 7)
       else .pauli (q, dq (fin7 (t - 99))) fun m => (memDecQ m q, 0)⟩
   | .pauli q f => ⟨7, q, none, fun t => .pauli (q, dq (fin7 t)) (f ∘ memDecQ)⟩
+  | .u1 q u => ⟨7, q, none, fun t => .u1 (q, dq (fin7 t)) fun m => (u (memDecQ m)).map star⟩
+  | .ccx q q' c => ⟨7, q, some q', fun t => .ccx (q, dq (fin7 t)) (q', dq (fin7 t)) (c ∘ memDecQ)⟩
 
 /-- **The length of the gadget of a segment**: the positions before its first EC gadget. -/
 def gLen (a : QK Q) : ℕ :=
@@ -779,6 +905,10 @@ theorem segOp_eq (a : QK Q) (t : ℕ) :
   | cx q q' =>
     rw [show gLen (QK.cx q q') = 7 from rfl]
     simp only [segOp, segCx, QK.shape, QK.Shape.ec]
+    split_ifs <;> first | omega | rw [Nat.sub_sub] | rfl
+  | ccx q q' c =>
+    rw [show gLen (QK.ccx q q' c) = 7 from rfl]
+    simp only [segOp, segCcx, QK.shape, QK.Shape.ec]
     split_ifs <;> first | omega | rw [Nat.sub_sub] | rfl
   | measZ q =>
     rw [show gLen (QK.measZ q) = 106 from rfl]
@@ -855,9 +985,9 @@ theorem segOp_of_ecPos {a : QK Q} {t : ℕ} {x : Q × Fin 226} (h : ecPos a t = 
 
 theorem QK.shape_b1_ne {a : QK Q} (ha : a.Valid) {q' : Q} (h : a.shape.b2 = some q') :
     a.shape.b1 ≠ q' := by
-  cases a <;> simp only [QK.shape, reduceCtorEq, Option.some.injEq] at h
-  subst h
-  exact ha.ne
+  cases a <;> simp only [QK.shape, reduceCtorEq, Option.some.injEq] at h <;> subst h
+  · exact ha.ne
+  · exact ha.ccx_ne
 
 theorem ecPos_inj {a : QK Q} (ha : a.Valid) {t t' : ℕ} {x : Q × Fin 226}
     (h : ecPos a t = some x) (h' : ecPos a t' = some x) : t = t' := by
@@ -952,6 +1082,8 @@ def convO : (a : QOp α R) → (conv ι rd a).op.O → a.O
   | .meas _ _, o => o
   | .measX _ _, o => o
   | .pauli _ _, o => o
+  | .u1 _ _, o => o
+  | .ccx _ _ _, o => o
 
 /-- Its inverse. -/
 def convI : (a : QOp α R) → a.O → (conv ι rd a).op.O
@@ -961,6 +1093,8 @@ def convI : (a : QOp α R) → a.O → (conv ι rd a).op.O
   | .meas _ _, o => o
   | .measX _ _, o => o
   | .pauli _ _, o => o
+  | .u1 _ _, o => o
+  | .ccx _ _ _, o => o
 
 theorem convO_eq_iff : ∀ (a : QOp α R) (o : (conv ι rd a).op.O) (o' : a.O),
     convO ι rd a o = o' ↔ o = convI ι rd a o'
@@ -970,6 +1104,8 @@ theorem convO_eq_iff : ∀ (a : QOp α R) (o : (conv ι rd a).op.O) (o' : a.O),
   | .meas _ _, _, _ => Iff.rfl
   | .measX _ _, _, _ => Iff.rfl
   | .pauli _ _, _, _ => Iff.rfl
+  | .u1 _ _, _, _ => Iff.rfl
+  | .ccx _ _ _, _, _ => Iff.rfl
 
 /-- A default outcome. -/
 def defO : (a : QOp α R) → a.O
@@ -979,6 +1115,8 @@ def defO : (a : QOp α R) → a.O
   | .meas _ _ => (0 : F2)
   | .measX _ _ => (0 : F2)
   | .pauli _ _ => ()
+  | .u1 _ _ => ()
+  | .ccx _ _ _ => ()
 
 /-- **The measurements of a gadget location write the slot read at their record** through the
 lens `rd`. -/
@@ -997,6 +1135,8 @@ theorem conv_gate [Fintype Q'] [Fintype α] [DecidableEq α] (hι : Function.Inj
   | .meas x _, _, _ => (liftI_place1 hι x _).symm
   | .measX x _, _, _ => (liftI_place1 hι x _).symm
   | .pauli x _, _, _ => (liftI_place1 hι x _).symm
+  | .u1 x _, _, _ => (liftI_place1 hι x _).symm
+  | .ccx x x' c, m, _ => (liftI_ite_cxQ hι x x' (c (rd m))).symm
 
 theorem conv_upd : ∀ (a : QOp α R), LensOK ι rd a → ∀ (m : Q' → F2) (o : (conv ι rd a).op.O),
       rd ((conv ι rd a).op.upd m o) = a.upd (rd m) (convO ι rd a o)
@@ -1006,6 +1146,8 @@ theorem conv_upd : ∀ (a : QOp α R), LensOK ι rd a → ∀ (m : Q' → F2) (o
   | .meas x w, h, m, o => h x w (Or.inl rfl) m o
   | .measX x w, h, m, o => h x w (Or.inr rfl) m o
   | .pauli _ _, _, _, _ => rfl
+  | .u1 _ _, _, _, _ => rfl
+  | .ccx _ _ _, _, _, _ => rfl
 
 theorem conv_supp [DecidableEq α] (hι : Function.Injective ι) :
     ∀ a : QOp α R, (conv ι rd a).supp = a.supp.map ⟨ι, hι⟩
@@ -1015,6 +1157,8 @@ theorem conv_supp [DecidableEq α] (hι : Function.Injective ι) :
   | .meas _ _ => by simp [conv, QK.supp, QK.op, QOp.supp]
   | .measX _ _ => by simp [conv, QK.supp, QK.op, QOp.supp]
   | .pauli _ _ => by simp [conv, QK.supp, QK.op, QOp.supp]
+  | .u1 _ _ => by simp [conv, QK.supp, QK.op, QOp.supp]
+  | .ccx _ _ _ => by simp [conv, QK.supp, QK.op, QOp.supp]
 
 variable {rd}
 
@@ -1411,6 +1555,8 @@ def ecStarts : QK Q → List (Q × ℕ)
   | .measZ q => [(q, 106)]
   | .measX q => [(q, 106)]
   | .pauli q _ => [(q, 7)]
+  | .u1 q _ => [(q, 7)]
+  | .ccx q q' _ => [(q, 7), (q', 233)]
 
 /-- The positions of the verified preparations of a segment. -/
 def vStarts : QK Q → List (Q × ℕ)
@@ -1457,6 +1603,8 @@ theorem vStarts_spec : ∀ (a : QK Q) (x : Q × ℕ), x ∈ vStarts a →
   | .had _, _, hx => by simp [vStarts] at hx
   | .cx _ _, _, hx => by simp [vStarts] at hx
   | .pauli _ _, _, hx => by simp [vStarts] at hx
+  | .u1 _ _, _, hx => by simp [vStarts] at hx
+  | .ccx _ _ _, _, hx => by simp [vStarts] at hx
 
 end Stretches
 

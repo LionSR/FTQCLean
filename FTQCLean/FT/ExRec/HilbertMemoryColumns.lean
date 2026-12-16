@@ -11,7 +11,8 @@ import FTQCLean.FT.Lemma135General
 # The good transversal rectangles of the compiler are correct
 
 This file proves `QSpec.RectsOK` (Gottesman, Theorem 14.1 in decoded coordinates) at every
-Hadamard, `CNOT` and classically controlled Pauli location of a circuit of the family `QSpec`, for
+Hadamard, `CNOT`, classically controlled Pauli, memory-controlled one-qubit gate (`ColGate`) and
+memory-controlled `CNOT` location of a circuit of the family `QSpec`, for
 every realization of its Steane compilation with block-local CP faults seeing the selected gate
 (environments of any type, faults depending on the selected gate), in the decoded coordinates of
 all the blocks with their workspaces and environments (`Wd`, the code `cB`).
@@ -39,6 +40,8 @@ kept trailing EC gadgets.
   unchanged along the column Paulis): every Kraus operator of the decoded rectangle of a good
   location acts on the inputs passing the leading-EC filters as the ideal gate times a syndrome
   operator.
+* `QSpec.rect_u1`, `QSpec.rect_ccx`: the same for the memory-controlled one-qubit gates (the
+  column gates `ū` implementing the logical `u`, `ColGate`) and the memory-controlled `CNOT`s.
 * `QSpec.rectsOKAt_of_unitary`: `RectsOKAt` at every such location.
 * The logical gates: `cxL_submatrix`, `hadamard_submatrix_eF`, `pauliL_submatrix_eF`, `hU_hadM`,
   `hU_pauliM` (the transversal `H`, `X^x Z^z` and `CNOT` of the Steane code on the encoder).
@@ -1067,15 +1070,143 @@ theorem rect_pauli (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q 
     rw [hm, liftI_place1 (colιM_injective _ i)]
     rfl
 
+omit [Fintype Q] [DecidableEq Q] in
+theorem segOp_u1_col (q : Q) (u : (Q → F2) → Matrix F2 F2 ℂ) (i : Fin 7) :
+    segOp (QK.u1 q u) i.val = QK.u1 (q, dq i) fun m => (u (memDecQ m)).map star := by
+  have h : fin7 i.val = i := Fin.ext (fin7_val_of_lt i.isLt)
+  rw [segOp_u1, seg1, ite_eq_left_iff.2 fun h' => absurd i.isLt h', h]
+
+omit [Fintype Q] [DecidableEq Q] in
+theorem segOp_ccx_col (q q' : Q) (c : (Q → F2) → Bool) (i : Fin 7) :
+    segOp (QK.ccx q q' c) i.val = QK.ccx (q, dq i) (q', dq i) (c ∘ memDecQ) := by
+  have h : fin7 i.val = i := Fin.ext (fin7_val_of_lt i.isLt)
+  rw [segOp_ccx, segCcx, ite_eq_left_iff.2 fun h' => absurd i.isLt h', h]
+
+omit [Fintype Q] [DecidableEq Q] in
+/-- The memory update of a location writing no slot. -/
+theorem upd_eq_of_wr [DecidableEq Q] {a : QK Q} (ha : a.wr = ∅) (m : Q → F2) :
+    ∀ (b : QK Q), b = a → ∀ o : b.op.O, b.op.upd m o = m := by
+  rintro b rfl o
+  rw [QK.upd_eq, ha]
+  simp
+
+set_option synthInstance.maxSize 256 in
+/-- **The good rectangles of the memory-controlled one-qubit gates are correct**: the column gates
+`ū` of the decoded memory implement the logical `u` (`ColGate`), the controls reading the decoded
+memory, unchanged along the seven column gates. -/
+theorem rect_u1 (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q : Q}
+    {u : (Q → F2) → Matrix F2 F2 ℂ} (hk : A.kind j = .u1 q u) (d : Q → F2)
+    (p : (A.decRect e₀ r (A.procCut F')).P j) :
+    ∃ A' : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ,
+      (A.decRect e₀ r (A.procCut F')).op j d p *
+        ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j)) =
+        place1 q (u d) ⊗ₖ A' := by
+  set c0 : {c // c ∈ ({q} : Finset Q)} := ⟨q, Finset.mem_singleton_self q⟩
+  have hv : ∀ d', ColGate (u d') := fun d' => (hk ▸ A.valid j).colGate d'
+  have hkind : ∀ i : Fin 7, A.compile.kind (A.segLoc j i.val) =
+      QK.u1 (q, dq i) fun m => (u (memDecQ m)).map star := fun i => by
+    have hlen : i.val < (A.kind j).len := by rw [hk]; simp only [QK.len]; omega
+    rw [kind_segLoc A hlen, hk, segOp_u1_col]
+  refine A.rect_of_colGad r e₀ hj {q} (by rw [blk, hk]; rfl) (by rw [hk]; rfl)
+    (fun d' _ => place1 c0 ((u d').map star))
+    (fun d' _ => unitary_place1 c0 (hv d').map_star.unitary)
+    (fun d' => place1 c0 ((u d').submatrix (Equiv.funUnique (Fin 1) F2)
+      (Equiv.funUnique (Fin 1) F2)))
+    (fun d' => hU_single q _ _ (hv d').col) (fun d' => place1 q (u d'))
+    (fun _ => by
+      rw [placeOn_single, place1_submatrix_eFQ, submatrix_submatrix,
+        show ⇑(Equiv.funUnique (Fin 1) F2) ∘ ⇑eF = id from
+          (Equiv.funUnique (Fin 1) F2).self_comp_symm, submatrix_id_id])
+    (fun d' m => memDecQ m = d') (fun d' => memDecQ_canon d') (fun d' y hy1 hy2 m k hm => ?_)
+    (fun d' i m hm => ?_) d p
+  · have ht : y.val - A.off j < 7 := by omega
+    have hy : y = A.segLoc j (y.val - A.off j) :=
+      Fin.ext (by rw [segLoc_val A (by rw [hk]; simp only [QK.len]; omega)]; omega)
+    have hk' := hkind ⟨y.val - A.off j, ht⟩
+    rw [← hy] at hk'
+    exact (congrArg memDecQ (upd_eq_of_wr rfl m _ hk' _)).trans hm
+  · refine ⟨supp_col_single q i (by rw [hkind i]; rfl),
+      gate_eq_of_kind' (a := QK.u1 (q, dq i) fun m => (u (memDecQ m)).map star) m
+        (fun o => ?_) _ (hkind i)⟩
+    change place1 (q, dq i) ((u (memDecQ m)).map star) = _
+    rw [hm, liftI_place1 (colιM_injective _ i)]
+    rfl
+
+set_option synthInstance.maxSize 256 in
+/-- **The good rectangles of the memory-controlled `CNOT`s are correct**: the seven column
+`CNOT`s, applied or not according to the control read from the decoded memory, unchanged along
+them. -/
+theorem rect_ccx (e₀ : EM Eb) {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {q q' : Q}
+    {c : (Q → F2) → Bool} (hk : A.kind j = .ccx q q' c) (d : Q → F2)
+    (p : (A.decRect e₀ r (A.procCut F')).P j) :
+    ∃ A' : Matrix (Q → Sb Eb) (Q → Sb Eb) ℂ,
+      (A.decRect e₀ r (A.procCut F')).op j d p *
+        ((1 : Matrix (Q → F2) (Q → F2) ℂ) ⊗ₖ (cB Eb e₀).gFilt (A.blk j) (A.sLead F' j)) =
+        (if c d then cxQ q q' else 1) ⊗ₖ A' := by
+  have hqq : q ≠ q' := (hk ▸ A.valid j).ccx_ne
+  set a : {c // c ∈ Stab.pairBlocks q q'} := ⟨q, Stab.mem_pairBlocks_left q q'⟩
+  set b : {c // c ∈ Stab.pairBlocks q q'} := ⟨q', Stab.mem_pairBlocks_right q q'⟩
+  have hab : a ≠ b := fun h => hqq (congrArg Subtype.val h)
+  have hkind : ∀ i : Fin 7, A.compile.kind (A.segLoc j i.val) =
+      QK.ccx (q, dq i) (q', dq i) (c ∘ memDecQ) := fun i => by
+    have hlen : i.val < (A.kind j).len := by rw [hk]; simp only [QK.len]; omega
+    rw [kind_segLoc A hlen, hk, segOp_ccx_col]
+  refine A.rect_of_colGad r e₀ hj (Stab.pairBlocks q q') (by rw [blk, hk]; rfl)
+    (by rw [hk]; rfl) (fun d' _ => if c d' then Stab.blkCX a b F2 else 1)
+    (fun d' _ => by
+      cases c d'
+      · simp
+      · exact Stab.blkCX_unitary PauliFrame.f2_add_self hab)
+    (fun d' => if c d' then Stab.blkCX a b (Fin 1 → F2) else 1)
+    (fun d' => by
+      cases c d'
+      · simp only [Bool.false_eq_true, ite_false]
+        rw [QCode.transversalOp_one, Matrix.one_mul, Matrix.mul_one]
+      · exact Stab.blkCX_mul_encoder DepthOne.sFrame DepthOne.sFrame_zbar DepthOne.sFrame_xbar
+          DepthOne.sZero hab)
+    (fun d' => if c d' then cxQ q q' else 1)
+    (fun d' => by
+      cases c d'
+      · simp only [Bool.false_eq_true, ite_false]
+        rw [ManyBody.place_one, submatrix_one_equiv]
+      · exact cxL_submatrix hqq)
+    (fun d' m => memDecQ m = d') (fun d' => memDecQ_canon d') (fun d' y hy1 hy2 m k hm => ?_)
+    (fun d' i m hm => ?_) d p
+  · have ht : y.val - A.off j < 7 := by omega
+    have hy : y = A.segLoc j (y.val - A.off j) :=
+      Fin.ext (by rw [segLoc_val A (by rw [hk]; simp only [QK.len]; omega)]; omega)
+    have hk' := hkind ⟨y.val - A.off j, ht⟩
+    rw [← hy] at hk'
+    exact (congrArg memDecQ (upd_eq_of_wr rfl m _ hk' _)).trans hm
+  · refine ⟨?_, gate_eq_of_kind' (a := QK.ccx (q, dq i) (q', dq i) (c ∘ memDecQ)) m
+      (fun o => ?_) _ (hkind i)⟩
+    · rw [hkind i]
+      intro x hx
+      simp only [QK.supp, QK.op, QOp.supp, mem_insert, mem_singleton] at hx
+      rw [mem_product, mem_singleton]
+      rcases hx with rfl | rfl
+      · exact ⟨Stab.mem_pairBlocks_left q q', rfl⟩
+      · exact ⟨Stab.mem_pairBlocks_right q q', rfl⟩
+    · change (if c (memDecQ m) then cxQ (q, dq i) (q', dq i) else 1) = _
+      rw [hm]
+      cases c d'
+      · simp only [Bool.false_eq_true, ite_false]
+        exact (liftI_one _).symm
+      · simp only [ite_true]
+        rw [← cxQ_eq_blkCX, liftI_cxQ (colιM_injective _ i)]
+        rfl
+
 /-- **Theorem 14.1 for the transversal locations of the compiler**: the good rectangles of every
-Hadamard, `CNOT` and classically controlled Pauli location are correct, for every realization
-of the compiled circuit with block-local faults seeing the selected gate. -/
+Hadamard, `CNOT`, classically controlled Pauli, memory-controlled one-qubit gate and
+memory-controlled `CNOT` location are correct, for every realization of the compiled circuit
+with block-local faults seeing the selected gate. -/
 theorem rectsOKAt_of_unitary (j : Fin (n + 2))
     (hk : (∃ q, A.kind j = .had q) ∨ (∃ q q', A.kind j = .cx q q') ∨
-      (∃ q f, A.kind j = .pauli q f)) : A.RectsOKAt j := by
+      (∃ q f, A.kind j = .pauli q f) ∨ (∃ q u, A.kind j = .u1 q u) ∨
+      (∃ q q' c, A.kind j = .ccx q q' c)) : A.RectsOKAt j := by
   refine A.rectsOKAt_of j fun Eb _ _ e₀ F' r hj => ⟨(A.decRect e₀ r (A.procCut F')).lab j,
     fun _ _ => rfl, fun d p => ?_⟩
-  rcases hk with ⟨q, hq⟩ | ⟨q, q', hq⟩ | ⟨q, f, hq⟩
+  rcases hk with ⟨q, hq⟩ | ⟨q, q', hq⟩ | ⟨q, f, hq⟩ | ⟨q, u, hq⟩ | ⟨q, q', c, hq⟩
   · obtain ⟨A', hA'⟩ := A.rect_had r e₀ hj hq d p
     refine ⟨A', hA'.trans ?_⟩
     exact congrArg (· ⊗ₖ A') (gate_eq_of_kind (a := QK.had q) (G := place1 q hadM)
@@ -1088,6 +1219,14 @@ theorem rectsOKAt_of_unitary (j : Fin (n + 2))
     refine ⟨A', hA'.trans ?_⟩
     exact congrArg (· ⊗ₖ A') (gate_eq_of_kind' (a := QK.pauli q f)
       (G := place1 q (pauliM (f d).1 (f d).2)) d (fun _ => rfl) _ hq _).symm
+  · obtain ⟨A', hA'⟩ := A.rect_u1 r e₀ hj hq d p
+    refine ⟨A', hA'.trans ?_⟩
+    exact congrArg (· ⊗ₖ A') (gate_eq_of_kind' (a := QK.u1 q u) (G := place1 q (u d)) d
+      (fun _ => rfl) _ hq _).symm
+  · obtain ⟨A', hA'⟩ := A.rect_ccx r e₀ hj hq d p
+    refine ⟨A', hA'.trans ?_⟩
+    exact congrArg (· ⊗ₖ A') (gate_eq_of_kind' (a := QK.ccx q q' c)
+      (G := if c d then cxQ q q' else 1) d (fun _ => rfl) _ hq _).symm
 
 end QSpec
 

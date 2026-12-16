@@ -30,9 +30,15 @@ is universal, and qubits that wait are storage locations ($p_S$).
 \section{The statement formalized}
 Let $A$ be a circuit of the family $\mathcal Q$ of the library: a sequence of
 $n + 2$ locations, one per time step, each a preparation of $\ket 0$, a Hadamard
-gate, a controlled-NOT, a measurement in the $Z$ or the $X$ basis, or a Pauli
+gate, a controlled-NOT, a measurement in the $Z$ or the $X$ basis, a Pauli
 operator chosen by a function of a noiseless classical memory that records the
-measurement outcomes; the input state is arbitrary and the output is a classical
+measurement outcomes, a one-qubit gate chosen by a function of the memory among
+the gates $u$ whose logical version on the Steane code is implemented by the
+transversal $\bar u^{\otimes 7}$ of the entrywise conjugate (and conversely), such
+as $H$, the Paulis, $S$ and $S^\dagger$ (Section~11.3, lines 9264--9312), or a
+controlled-NOT applied or not according to a function of the memory (classically
+controlled locations, Definition~10.1, item~5, lines 8054--8082); the input state
+is arbitrary and the output is a classical
 function of the final memory and of a final read-out. Let $A_l$ be the circuit
 compiled $l$ times into the Steane code, with verified preparations and
 error-correction gadgets on every link ($t = 1$, extended rectangles of at most
@@ -60,10 +66,14 @@ The formal statement is a special case of the printed one in the following
 respects; the module carries the marker \textbf{Scope restriction (\ldots)}
 citing this note.
 \begin{enumerate}
-  \item \emph{Gate set.} The family $\mathcal Q$ is not universal: it has no
-  phase gate, no $\pi/8$ gate and no source of magic states, and it is not
-  universal with magic inputs either, since state injection needs a
-  classically controlled phase gate.
+  \item \emph{Gate set.} The family $\mathcal Q$ is not universal: its gates are
+  Clifford gates (the classically controlled one-qubit gates are restricted to
+  gates with a transversal implementation, which on the Steane code are
+  Clifford), and it has no $\pi/8$ gate and no preparation of a state other
+  than $\ket 0$, so no source of magic states. With the classically controlled
+  phase gate it would be universal with magic inputs (state injection), but the
+  raw preparation of a magic state, whose faults cannot be corrected, is not a
+  location of the family.
   \item \emph{Time order.} One location per time step. Idle qubits have no wait
   locations, so storage faults ($p_S$) are not charged, and the depth of the
   simulation is its number of locations.
@@ -83,9 +93,9 @@ The overhead clause holds in the printed form: for fixed $p$,
 $459\, x^{\log_2 459}$ is $O(\operatorname{polylog}((n + 2)/\epsilon))$.
 
 \section{Elimination}
-A universal version needs a location alphabet with the phase gate and
-classically controlled Clifford gates, a raw preparation of magic states, a
-level reduction with two rates (protected locations reduced to
+A universal version needs, besides the classically controlled one-qubit
+Clifford gates and controlled-NOTs already in the family, a raw preparation of
+magic states, a level reduction with two rates (protected locations reduced to
 $c q^{2}$, injected states kept at rate $O(p)$), and the distillation of magic
 states inside the tower. Charging storage faults needs a layout with wait
 locations for idle qubits. Neither is attempted in the module.

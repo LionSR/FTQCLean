@@ -26,8 +26,10 @@ gate) then gives `HilbertMB.exists_level_cmTowerV_overhead`, and `QSpec` is its 
 
 **Scope restriction (Gottesman, Theorem 10.4, Hilbert-space concatenated tower):** the instance
 is not Theorem 10.4 of the source. Its circuits are those of the non-universal family `QSpec`
-(preparations of `|0⟩`, Hadamards, `CNOT`s, `Z` and `X` measurements, Paulis controlled by a
-noiseless classical memory), with one location per time step (idle qubits have no wait
+(preparations of `|0⟩`, Hadamards, `CNOT`s, `Z` and `X` measurements, Paulis, one-qubit gates
+with a transversal implementation (`ColGate`: Cliffords such as `S`, `S†`) and `CNOT`s chosen by
+a noiseless classical memory; no `T` gate, no preparation of other states), with one location
+per time step (idle qubits have no wait
 locations, so storage faults are not charged), concatenated in the Steane code with `t = 1`;
 the input state is encoded exactly at every level. Documented in
 `docs/paper-gaps/gottesman_hilbert_tower_scope.tex`.

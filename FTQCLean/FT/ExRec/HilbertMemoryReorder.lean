@@ -261,6 +261,8 @@ def wv : (a : QK Q) → a.op.O → F2
   | measZ _, o => o
   | measX _, o => o
   | pauli _ _, _ => 0
+  | u1 _ _, _ => 0
+  | ccx _ _ _, _ => 0
 
 theorem wr_subset_supp : ∀ a : QK Q, a.wr ⊆ a.supp
   | prep _ => empty_subset _
@@ -269,6 +271,8 @@ theorem wr_subset_supp : ∀ a : QK Q, a.wr ⊆ a.supp
   | measZ _ => subset_rfl
   | measX _ => subset_rfl
   | pauli _ _ => empty_subset _
+  | u1 _ _ => empty_subset _
+  | ccx _ _ _ => empty_subset _
 
 /-- **The memory update of a location overwrites its slots only.** -/
 theorem upd_eq : ∀ (a : QK Q) (m : Q → F2) (o : a.op.O),
@@ -285,6 +289,8 @@ theorem upd_eq : ∀ (a : QK Q) (m : Q → F2) (o : a.op.O),
     simp only [wr, mem_singleton, wv]
     exact Function.update_apply m q o x
   | pauli _ _, _, _ => by simp [wr]; rfl
+  | u1 _ _, _, _ => by simp [wr]; rfl
+  | ccx _ _ _, _, _ => by simp [wr]; rfl
 
 theorem upd_apply_of_notMem (a : QK Q) (m : Q → F2) (o : a.op.O) {x : Q} (hx : x ∉ a.wr) :
     a.op.upd m o x = m x := by
@@ -328,6 +334,20 @@ theorem readsOn_pauli (q : Q) {f : (Q → F2) → F2 × F2} {S : Set Q}
     funext o
     change place1 q (pauliM (f m).1 (f m).2) = place1 q (pauliM (f m').1 (f m').2)
     rw [hf m m' hm]
+
+theorem readsOn_u1 (q : Q) {u : (Q → F2) → Matrix F2 F2 ℂ} {S : Set Q}
+    (hu : ∀ m m' : Q → F2, (∀ x ∈ S, m x = m' x) → u m = u m') : (u1 q u).ReadsOn S :=
+  fun m m' hm => by
+    funext o
+    change place1 q (u m) = place1 q (u m')
+    rw [hu m m' hm]
+
+theorem readsOn_ccx (q q' : Q) {c : (Q → F2) → Bool} {S : Set Q}
+    (hc : ∀ m m' : Q → F2, (∀ x ∈ S, m x = m' x) → c m = c m') : (ccx q q' c).ReadsOn S :=
+  fun m m' hm => by
+    funext o
+    change (if c m then cxQ q q' else 1) = if c m' then cxQ q q' else 1
+    rw [hc m m' hm]
 
 end QK
 
@@ -392,6 +412,8 @@ theorem conv_wr (ι : α → Q') (rd : (Q' → F2) → R) :
   | .had _, _, hx => by simp [conv, QK.wr] at hx
   | .cx _ _, _, hx => by simp [conv, QK.wr] at hx
   | .pauli _ _, _, hx => by simp [conv, QK.wr] at hx
+  | .u1 _ _, _, hx => by simp [conv, QK.wr] at hx
+  | .ccx _ _ _, _, hx => by simp [conv, QK.wr] at hx
 
 theorem conv_reads [Fintype Q'] [DecidableEq Q'] (ι : α → Q') {rd : (Q' → F2) → R} {S : Set Q'}
     (hrd : ∀ m m' : Q' → F2, (∀ x ∈ S, m x = m' x) → rd m = rd m') :
@@ -403,6 +425,12 @@ theorem conv_reads [Fintype Q'] [DecidableEq Q'] (ι : α → Q') {rd : (Q' → 
   | .measX _ _ => QK.readsOn_measX _ _
   | .pauli _ f => QK.readsOn_pauli _ fun m m' h => by
       change f (rd m) = f (rd m')
+      rw [hrd m m' h]
+  | .u1 _ u => QK.readsOn_u1 _ fun m m' h => by
+      change u (rd m) = u (rd m')
+      rw [hrd m m' h]
+  | .ccx _ _ c => QK.readsOn_ccx _ _ fun m m' h => by
+      change c (rd m) = c (rd m')
       rw [hrd m m' h]
 
 variable {Q : Type}
@@ -504,6 +532,25 @@ theorem segOp_supp [DecidableEq Q] (a : QK Q) (t : ℕ) : ∀ x ∈ (segOp a t).
     · simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at hx
       rw [hx]
     · exact ecK_supp q _ x hx
+  | u1 q u =>
+    simp only [segOp, seg1] at hx
+    simp only [QK.supp, QK.op, QOp.supp, mem_singleton]
+    split_ifs at hx
+    · simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at hx
+      rw [hx]
+    · exact ecK_supp q _ x hx
+  | ccx q q' c =>
+    simp only [segOp, segCcx] at hx
+    simp only [QK.supp, QK.op, QOp.supp, mem_insert, mem_singleton]
+    split_ifs at hx
+    · simp only [QK.supp, QK.op, QOp.supp, mem_insert, mem_singleton] at hx
+      rcases hx with rfl | rfl
+      · exact Or.inl rfl
+      · exact Or.inr rfl
+    · exact Or.inl (ecK_supp q _ x hx)
+    · right
+      generalize t - 233 = u at hx
+      exact ecK_supp q' u x hx
 
 /-- **The locations of the segment of `a` read the data slots of all blocks (through the decoded
 memory) and the slots of the blocks of `a` only.** -/
@@ -556,6 +603,20 @@ theorem segOp_reads [Fintype Q] [DecidableEq Q] (a : QK Q) (t : ℕ) :
         change f (memDecQ m) = f (memDecQ m')
         rw [hdec m m' h]
     · exact hec q (hq1 q rfl) _
+  | u1 q u =>
+    simp only [segOp, seg1]
+    split_ifs
+    · exact QK.readsOn_u1 _ fun m m' h => by
+        rw [hdec m m' h]
+    · exact hec q (hq1 q rfl) _
+  | ccx q q' c =>
+    simp only [segOp, segCcx]
+    split_ifs
+    · exact QK.readsOn_ccx _ _ fun m m' h => by
+        change c (memDecQ m) = c (memDecQ m')
+        rw [hdec m m' h]
+    · exact hec q (by simp [QK.supp, QK.op, QOp.supp]) _
+    · exact hec q' (by simp [QK.supp, QK.op, QOp.supp]) _
 
 /-- **The EC gadgets end the segments**: every position of a segment after an EC position is an
 EC position. -/

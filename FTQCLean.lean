@@ -825,6 +825,7 @@ import FTQCLean.FT.ExRec.HilbertDepthOneTower
 import FTQCLean.FT.ExRec.HilbertEnvCode
 import FTQCLean.FT.ExRec.HilbertLevelReduction
 import FTQCLean.FT.ExRec.HilbertLocalNoise
+import FTQCLean.FT.ExRec.HilbertMemoryColGates
 import FTQCLean.FT.ExRec.HilbertMemoryColumns
 import FTQCLean.FT.ExRec.HilbertMemoryCompile
 import FTQCLean.FT.ExRec.HilbertMemoryDecode

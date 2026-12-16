@@ -360,6 +360,8 @@ def ov : (a : QK X) → a.op.O → F2
   | .had _, _ => 0
   | .cx _ _, _ => 0
   | .pauli _ _, _ => 0
+  | .u1 _ _, _ => 0
+  | .ccx _ _ _, _ => 0
 
 /-- The column locations: a reset or a `Z` measurement read directly, an `X` measurement through
 a Hadamard. -/
@@ -1190,6 +1192,8 @@ theorem rectsOKAt_mp (j : Fin (n + 2)) (h : (A.kind j).IsMP) : A.RectsOKAt j := 
   | had q => rw [hk] at h; exact h.elim
   | cx q q' => rw [hk] at h; exact h.elim
   | pauli q f => rw [hk] at h; exact h.elim
+  | u1 q u => rw [hk] at h; exact h.elim
+  | ccx q q' c => rw [hk] at h; exact h.elim
 
 /-- **Theorem 14.1 for the Steane compilation, unconditionally**: every good rectangle of every
 circuit of the family is correct, for every realization of its compilation with block-local CP
@@ -1213,11 +1217,12 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type} [Fintype 
   [DecidableEq Out]
 
 /-- **The multi-level threshold theorem with EC between the levels, unconditionally** (Gottesman,
-Theorem 10.4 with Theorems 14.1, 14.6, 14.7): for every circuit of the family (preparations,
-Hadamards, `CNOT`s, `Z` and `X` measurements, classically controlled Paulis, noiseless classical
-memory), its tower of Steane compilations, with verified preparations and EC gadgets on every
-link, tolerates every rate of block-local CP faults seeing the selected gate below
-`thresholdRate (C(1363, 2)) 1`. -/
+Theorem 10.4 with Theorems 14.1, 14.6, 14.7): for every circuit of the family (preparations of
+`|0⟩`, Hadamards, `CNOT`s, `Z` and `X` measurements, classically controlled Paulis,
+memory-controlled one-qubit gates with a transversal implementation (`ColGate`: for instance `S`,
+`S†`), memory-controlled `CNOT`s, noiseless classical memory), its tower of Steane
+compilations, with verified preparations and EC gadgets on every link, tolerates every rate of
+block-local CP faults seeing the selected gate below `thresholdRate (C(1363, 2)) 1`. -/
 theorem toleratesRate_towerSpec_ec [Nonempty Q] (A : QSpec Q n Out) (I : Type) [Fintype I] {p : ℝ}
     (hp0 : 0 ≤ p) (hp : p < thresholdRate ((1363).choose 2) 1) :
     ToleratesRate I (fun k => (towerSpec A k).2.circuit.noisyViewAny

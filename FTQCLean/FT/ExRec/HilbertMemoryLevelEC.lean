@@ -659,6 +659,8 @@ def ecOff {Q : Type} [DecidableEq Q] : QK Q → Q → ℕ
   | .measZ _, _ => 106
   | .measX _, _ => 106
   | .pauli _ _, _ => 7
+  | .u1 _ _, _ => 7
+  | .ccx q _ _, b => if b = q then 7 else 233
 
 theorem ecOff_eq {Q : Type} [DecidableEq Q] (a : QK Q) (b : Q) :
     ecOff a b = if b = a.shape.b1 ∨ a.shape.b2 = none then gLen a else gLen a + 226 := by
