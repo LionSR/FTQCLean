@@ -833,6 +833,7 @@ import FTQCLean.FT.ExRec.HilbertMemoryFibre
 import FTQCLean.FT.ExRec.HilbertMemoryLevelEC
 import FTQCLean.FT.ExRec.HilbertMemoryMPAlgebra
 import FTQCLean.FT.ExRec.HilbertMemoryMPRects
+import FTQCLean.FT.ExRec.HilbertMemoryOverhead
 import FTQCLean.FT.ExRec.HilbertMemoryRectPath
 import FTQCLean.FT.ExRec.HilbertMemoryRectsMeas
 import FTQCLean.FT.ExRec.HilbertMemoryReorder
@@ -1887,6 +1888,7 @@ import FTQCLean.FT.Tower.ZInput
 import FTQCLean.FT.Tower.ZInputFault
 import FTQCLean.FT.Transversal
 import FTQCLean.FT.TransversalExtras
+import FTQCLean.FT.TransversalPiEighth
 import FTQCLean.FT.TransversalPower
 import FTQCLean.FT.TransversalV
 import FTQCLean.FT.TriorthogonalColumnPairs
