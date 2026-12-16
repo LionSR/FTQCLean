@@ -275,6 +275,7 @@ import FTQCLean.FT.AharonovBenOr.CoherentReadoutSupport
 import FTQCLean.FT.AharonovBenOr.NativeTerminalReadout
 import FTQCLean.FT.AharonovBenOr.NativePipelineReadout
 import FTQCLean.FT.AharonovBenOr.OwnedRecoveryChainReadout
+import FTQCLean.FT.AharonovBenOr.LiveRecoveryContinuation
 import FTQCLean.FT.AharonovBenOr.ReadoutOccurrenceLedger
 import FTQCLean.FT.AharonovBenOr.ReadoutCQOutput
 import FTQCLean.FT.AharonovBenOr.RecursivePolynomialReadout
