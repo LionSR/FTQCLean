@@ -70,6 +70,16 @@ import FTQCLean.Clifford.PauliAut
 import FTQCLean.Clifford.QuditClifford
 import FTQCLean.Clifford.QuditGeneration
 import FTQCLean.Clifford.Tableau
+import FTQCLean.Codes.Bosonic.GKPConcat
+import FTQCLean.Codes.Bosonic.GKPDistance
+import FTQCLean.Codes.Bosonic.GKPExamples
+import FTQCLean.Codes.Bosonic.GKPHexagonal
+import FTQCLean.Codes.Bosonic.GKPLattice
+import FTQCLean.Codes.Bosonic.GKPLevels
+import FTQCLean.Codes.Bosonic.GKPOptimal
+import FTQCLean.Codes.Bosonic.GKPQudit
+import FTQCLean.Codes.Bosonic.GKPSingleMode
+import FTQCLean.Codes.Bosonic.GKPStabilizer
 import FTQCLean.Codes.Classical.Hamming743
 import FTQCLean.Codes.Classical.HammingGF4
 import FTQCLean.Codes.Classical.Small
