@@ -124,6 +124,173 @@ theorem recordedRecoveryChain_apply
     exact pairRecoveryOperator_onPair _ _ _ _ _ u w
   rw [h]
 
+omit [DecidableEq I] [Fintype I] in
+/-- Contract the logical reference of a coefficient probe against an
+arbitrary referenced input, without conjugating or measuring any data. -/
+def contractLiveProbe (ψ : R × Q → ℂ) : (Q × W → ℂ) →ₗ[ℂ] (R × W → ℂ) where
+  toFun f y := ∑ q : Q, ψ (y.1, q) * f (q, y.2)
+  map_add' f g := by
+    funext y
+    simp only [Pi.add_apply, mul_add, sum_add_distrib]
+  map_smul' c f := by
+    funext y
+    change (∑ q : Q, ψ (y.1, q) * (c * f (q, y.2))) =
+      c * ∑ q : Q, ψ (y.1, q) * f (q, y.2)
+    rw [mul_sum]
+    exact sum_congr rfl fun _ _ => mul_left_comm _ _ _
+
+theorem contractLiveProbe_onPair (ψ : R × Q → ℂ) (M : Matrix W W ℂ)
+    (f : Q × W → ℂ) :
+    contractLiveProbe ψ (onPair M f) = onPair M (contractLiveProbe ψ f) := by
+  funext y
+  change (∑ q : Q, ψ (y.1, q) * ∑ z : W, M y.2 z * f (q, z)) =
+    ∑ z : W, M y.2 z * ∑ q : Q, ψ (y.1, q) * f (q, z)
+  simp only [mul_sum]
+  rw [sum_comm]
+  exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => mul_left_comm _ _ _
+
+omit [DecidableEq I] [Fintype I] in
+theorem contractLiveProbe_encoded (α : U) (hα : ∀ i, α i ≠ 0) (d : ℕ)
+    (ψ : R × Q → ℂ) :
+    contractLiveProbe ψ (encodedPair α hα d (identityProbe p)) = encodedPair α hα d ψ := by
+  funext ⟨r, w⟩
+  simp only [contractLiveProbe, encodedPair, polynomialPairKet, identityProbe, LinearMap.coe_mk,
+    AddHom.coe_mk, mul_sum, ite_mul, one_mul, zero_mul]
+  rw [sum_comm]
+  simp only [mul_ite, mul_zero, sum_ite_eq', mem_univ, ite_true]
+
+/-- Every input, including a coherent external reference, inherits the
+same coherent support certificate from the full coefficient probe. -/
+theorem contractLiveProbe_mem {D : Finset I} {f : Q × W → ℂ}
+    (α : U) (hα : ∀ i, α i ≠ 0) (d : ℕ) (ψ : R × Q → ℂ)
+    (h : f ∈ pairSpan D (encodedPair α hα d (identityProbe p))) :
+    contractLiveProbe ψ f ∈ pairSpan D (encodedPair α hα d ψ) := by
+  change f ∈ (pairSpan D (encodedPair α hα d ψ)).comap (contractLiveProbe ψ)
+  refine (Submodule.span_le.mpr ?_) h
+  rintro _ ⟨P, hP, rfl⟩
+  change contractLiveProbe ψ (onPair (QuditPauli.toMatrix P)
+    (encodedPair α hα d (identityProbe p))) ∈ pairSpan D (encodedPair α hα d ψ)
+  rw [contractLiveProbe_onPair, contractLiveProbe_encoded]
+  exact generator_mem _ P hP
+
+omit [DecidableEq I] [Fintype I] in
+/-- Restores the actual incoming code amplitudes from the output-labelled
+columns of `preSUMCode`; the inverse permutation belongs on the input. -/
+theorem contractLiveProbe_preSUM (α : U) (hα : ∀ i, α i ≠ 0) (d : ℕ)
+    (ψ : R × Q → ℂ) :
+    contractLiveProbe ψ (fun y : Q × W => preSUMCode α hα d y.2 y.1) =
+      encodedPair α hα d (fun y => ψ (y.1, (y.2.1, y.2.2 + y.2.1))) := by
+  rw [preSUMCode_probe]
+  funext ⟨r, w⟩
+  simp only [contractLiveProbe, encodedPair, polynomialPairKet, identityProbe, LinearMap.coe_mk,
+    AddHom.coe_mk, mul_sum, ite_mul, one_mul, zero_mul]
+  rw [sum_comm]
+  simp only [mul_ite, mul_zero, sum_ite_eq', mem_univ, ite_true]
+
+/-- A single rectangular response at the live cut acts correctly modulo
+the certified support on arbitrary coherent inputs. There is no terminal
+measurement, averaging, or normalization by a chosen record. -/
+theorem liveSpan_onPair_preSUM {D : Finset I} (α : U) (hα : ∀ i, α i ≠ 0) (d : ℕ)
+    (C : Matrix W W ℂ) (ψ : R × Q → ℂ)
+    (h : (fun y : Q × W => (C * preSUMCode α hα d) y.2 y.1) ∈
+      pairSpan D (encodedPair α hα d (identityProbe p))) :
+    onPair C (encodedPair α hα d (fun y => ψ (y.1, (y.2.1, y.2.2 + y.2.1)))) ∈
+      pairSpan D (encodedPair α hα d ψ) := by
+  have he : (fun y : Q × W => (C * preSUMCode α hα d) y.2 y.1) =
+      onPair C (fun y : Q × W => preSUMCode α hα d y.2 y.1) := rfl
+  have hc := contractLiveProbe_mem α hα d ψ h
+  rw [he, contractLiveProbe_onPair, contractLiveProbe_preSUM] at hc
+  exact hc
+
+/-- Use ordinary input labels at the interface seen by the next rectangle.
+The ideal output ket carries the inverse SUM on its coefficient labels. -/
+theorem liveSpan_onPair_logicalSUM {D : Finset I} (α : U) (hα : ∀ i, α i ≠ 0) (d : ℕ)
+    (C : Matrix W W ℂ) (ψ : R × Q → ℂ)
+    (h : (fun y : Q × W => (C * preSUMCode α hα d) y.2 y.1) ∈
+      pairSpan D (encodedPair α hα d (identityProbe p))) :
+    onPair C (encodedPair α hα d ψ) ∈ pairSpan D
+      (encodedPair α hα d (fun y => ψ (y.1, (y.2.1, y.2.2 - y.2.1)))) := by
+  simpa only [add_sub_cancel_right] using
+    liveSpan_onPair_preSUM α hα d C (fun y => ψ (y.1, (y.2.1, y.2.2 - y.2.1))) h
+
+set_option maxHeartbeats 2600000 in
+-- Elaborates both physical recovery schedules and the conditional outcome family.
+/-- Before measuring the output, each actual record of the two owned recovery
+rounds and the conditional native SUM differs from the intended encoded
+logical output by a coherent span of Paulis on the charged successor columns.
+The probe shares a logical reference and retains all branch work indices. -/
+theorem ownedRecoveryChain_liveSpan
+    (clock : Clock ↪ A)
+    (M : ∀ j, OwnedRecoveryInstrument (b j) A Ω H T₀ J V)
+    (N : ∀ j, OwnedRecoveryInstrument (s j) A Ω H T₀ J V)
+    (hM : ∀ j, (M j).MatchesDraw b (incomingEmbedding (pipePre clock)) j)
+    (hN : ∀ j, (N j).MatchesDraw s (incomingEmbedding (pipePost clock)) j)
+    (w₀ w₁ : Bool → I → (ZMod p)ˣ) (e z bX bZ uX uZ : Bool → U)
+    (he : ∀ j, wordSupport (e j) ⊆ (b j).ditInput)
+    (hz : ∀ j, wordSupport (z j) ⊆ (b j).phaseInput)
+    (α : U) (hα : ∀ i, α i ≠ 0) {d : ℕ}
+    (h₀X : ∀ j, ((2 * (b j).ditRadius + 1 : ℕ) : ℕ∞) ≤
+      ClassicalCode.minDist ((b j).ditCode : Set U))
+    (h₀Z : ∀ j, ((2 * (b j).phaseRadius + 1 : ℕ) : ℕ∞) ≤
+      ClassicalCode.minDist ((b j).phaseCode : Set U))
+    (h₁X : ∀ j, ((2 * (s j).ditRadius + 1 : ℕ) : ℕ∞) ≤
+      ClassicalCode.minDist ((s j).ditCode : Set U))
+    (h₁Z : ∀ j, ((2 * (s j).phaseRadius + 1 : ℕ) : ℕ∞) ≤
+      ClassicalCode.minDist ((s j).phaseCode : Set U))
+    (h₀C : ∀ j (y : ZMod p × U), polynomialLabelKet α hα d y.1 y.2 ≠ 0 →
+      y.2 ∈ (b j).ditCode)
+    (h₀F : ∀ j (y : ZMod p × U),
+      wordAction (weightedFourierCircuit p (w₀ j)).op
+        (fun a => polynomialLabelKet α hα d a.1 a.2) y ≠ 0 → y.2 ∈ (b j).phaseCode)
+    (h₁C : ∀ j (y : ZMod p × U), polynomialLabelKet α hα d y.1 y.2 ≠ 0 →
+      y.2 ∈ (s j).ditCode)
+    (h₁F : ∀ j (y : ZMod p × U),
+      wordAction (weightedFourierCircuit p (w₁ j)).op
+        (fun a => polynomialLabelKet α hα d a.1 a.2) y ≠ 0 → y.2 ∈ (s j).phaseCode)
+    (hn : pre.Nodup) (hall : ∀ i, i ∈ pre)
+    (x : Finset A × Ω) (hx : ¬ PipeBad clock x.1)
+    (P : Label → Label → NativeKrausPattern (addressedSUM (p := p) pre) K)
+    (hP : ∀ j l k, (P j l).marked k = true ↔ sumEmbedding (pipePre clock) k ∈ x.1)
+    (branch : Sigma (chainLaterRecords P)) :
+    let m j := ownedSelectedFamily (M j) (w₀ j) (e j) (z j) (bX j) (bZ j) x
+    let n j := ownedSelectedFamily (N j) (w₁ j) 0 0 (uX j) (uZ j) x
+    (fun y : Q × W =>
+      (recordedRecoveryChain P m n branch * preSUMCode α hα d) y.2 y.1) ∈
+        pairSpan (successorColumns (pipePost clock) x.1)
+          (encodedPair α hα d (identityProbe p)) := by
+  intro m n
+  let φ : Q × Q → ℂ := fun y => identityProbe p (y.1, (y.2.1, y.2.2 + y.2.1))
+  let v : Q × W → ℂ := encodedPair α hα d φ
+  have hφ : (fun y : Q × Q => φ (y.1, (y.2.1, y.2.2 - y.2.1))) = identityProbe p := by
+    funext y
+    simp [φ]
+  have hpre : ¬ PairedBad (pipePre clock) (Fintype.card I) x.1 :=
+    fun h => hx (Or.inl h)
+  have hc₀ (j : Bool) (l : Label) :=
+    ownedSelectedFamily_response (pipePre clock) j (M j) (hM j) (w₀ j) (e j) (z j)
+      (bX j) (bZ j) (he j) (hz j) (h₀X j) (h₀Z j) (polynomialLabelKet α hα d)
+      (h₀C j) (h₀F j) hpre l
+  rcases branch with ⟨a, t⟩
+  let w := applyLocalPair (m false a.1) (m true a.2.1) v
+  have hw : RecordedPairSpan (successorColumns (pipePre clock) x.1) v w :=
+    pairedSpan_of_ownedResponses α hα d (hc₀ false a.1) (hc₀ true a.2.1) φ
+  have hs := pipeGood_encodedHandoff clock N hN w₁ uX uZ α hα d
+    h₁X h₁Z h₁C h₁F hn hall φ hx hw (P a.1 a.2.1) (hP a.1 a.2.1)
+    t.1 t.2.1 t.2.2.1
+  rw [hφ] at hs
+  have heq :
+      (fun y : Q × W =>
+        (recordedRecoveryChain P m n ⟨a, t⟩ * preSUMCode α hα d) y.2 y.1) =
+      (fun y : Q × W => appendPairRecovery (n false t.2.1) (n true t.2.2.1)
+        (onPair ((P a.1 a.2.1).operator t.1) w)
+        ((y.1, ((a.2.2.1, a.2.2.2), t.2.2.2.1, t.2.2.2.2)), y.2)) := by
+    funext ⟨r, raw⟩
+    change onPair (recordedRecoveryChain P m n ⟨a, t⟩)
+      (fun y : Q × W => preSUMCode α hα d y.2 y.1) (r, raw) = _
+    rw [preSUMCode_probe α hα d, recordedRecoveryChain_apply]
+  rw [heq]
+  exact hs ((a.2.2.1, a.2.2.2), t.2.2.2.1, t.2.2.2.2)
+
 set_option maxHeartbeats 2600000 in
 -- Elaborates both physical recovery schedules and the conditional outcome family.
 /-- One located draw runs both noisy recovery rounds, the conditional
@@ -194,45 +361,16 @@ theorem ownedRecoveryChainReadout_eq
         simp only [Matrix.conjTranspose_mul, Matrix.mul_assoc]
       _ = 1 := by rw [hc, Matrix.mul_one, preSUMCode_isometry α hi hα hd]
   apply nativeSuffix_of_recordedResponse B α hi hα hd k hg hf hcard _ hCF
-  let φ : Q × Q → ℂ := fun y => identityProbe p (y.1, (y.2.1, y.2.2 + y.2.1))
-  let v : Q × W → ℂ := encodedPair α hα d φ
-  have hφ : (fun y : Q × Q => φ (y.1, (y.2.1, y.2.2 - y.2.1))) = identityProbe p := by
-    funext y
-    simp [φ]
-  have hpre : ¬ PairedBad (pipePre clock) (Fintype.card I) x.1 :=
-    fun h => hx (Or.inl h)
-  have hc₀ (j : Bool) (l : Label) :=
-    ownedSelectedFamily_response (pipePre clock) j (M j) (hM j) (w₀ j) (e j) (z j)
-      (bX j) (bZ j) (he j) (hz j) (h₀X j) (h₀Z j) (polynomialLabelKet α hα d)
-      (h₀C j) (h₀F j) hpre l
-  rintro ⟨a, t⟩
-  let w := applyLocalPair (m false a.1) (m true a.2.1) v
-  have hw : RecordedPairSpan (successorColumns (pipePre clock) x.1) v w :=
-    pairedSpan_of_ownedResponses α hα d (hc₀ false a.1) (hc₀ true a.2.1) φ
-  have hs := pipeGood_encodedHandoff clock N hN w₁ uX uZ α hα d
-    h₁X h₁Z h₁C h₁F hn hall φ hx hw (P a.1 a.2.1) (hP a.1 a.2.1)
-    t.1 t.2.1 t.2.2.1
-  rw [hφ] at hs
-  have heq : (fun y : Q × W =>
-      applyReadoutResponse (fun j => C j * F) (identityProbe p)
-        ((y.1, ⟨a, t⟩), y.2)) =
-      (fun y : Q × W => appendPairRecovery (n false t.2.1) (n true t.2.2.1)
-        (onPair ((P a.1 a.2.1).operator t.1) w)
-        ((y.1, ((a.2.2.1, a.2.2.2), t.2.2.2.1, t.2.2.2.2)), y.2)) := by
+  intro branch
+  have heq :
+      (fun y : Q × W => applyReadoutResponse (fun j => C j * F) (identityProbe p)
+        ((y.1, branch), y.2)) =
+      (fun y : Q × W => (C branch * F) y.2 y.1) := by
     funext ⟨r, raw⟩
-    calc
-      _ = (C ⟨a, t⟩ * F) raw r :=
-        applyReadoutResponse_probe (fun j raw q => (C j * F) raw q) r ⟨a, t⟩ raw
-      _ = onPair (C ⟨a, t⟩) (fun y : Q × W => F y.2 y.1) (r, raw) := rfl
-      _ = _ := by
-        change onPair (recordedRecoveryChain P m n ⟨a, t⟩)
-          (fun y : Q × W => preSUMCode α hα d y.2 y.1) (r, raw) = _
-        rw [preSUMCode_probe α hα d, recordedRecoveryChain_apply]
-  change (fun y : Q × W => applyReadoutResponse (fun j => C j * F) (identityProbe p)
-    ((y.1, ⟨a, t⟩), y.2)) ∈
-      pairSpan (successorColumns (pipePost clock) x.1) (encodedPair α hα d (identityProbe p))
+    exact applyReadoutResponse_probe (fun j raw q => (C j * F) raw q) r branch raw
   rw [heq]
-  exact hs ((a.2.2.1, a.2.2.2), t.2.2.2.1, t.2.2.2.2)
+  exact ownedRecoveryChain_liveSpan clock M N hM hN w₀ w₁ e z bX bZ uX uZ he hz α hα
+    h₀X h₀Z h₁X h₁Z h₀C h₀F h₁C h₁F hn hall x hx P hP branch
 
 end
 
