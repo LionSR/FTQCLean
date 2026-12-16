@@ -5,10 +5,10 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.Codes.Quantum.BoundedSurfaceCodes
 import FTQCLean.Binary.PeelingML
-import FTQCLean.Binary.UnionFind
+import FTQCLean.Binary.ClusterParity
 
 /-!
-# Peeling and union-find decoding of surface codes with boundaries
+# Peeling decoding of surface codes with boundaries
 
 Delfosse–Zémor's "Surfaces with boundaries" (arXiv:1703.01517v1, Algorithm 2, Theorem 2) treat
 a surface code whose open boundary vertices carry no `X_v` check. In the library this is
@@ -25,16 +25,15 @@ therefore `R`, and the syndrome of a `Z` error is its relative boundary with `O 
 * `surface_peeling_isML`: **Theorem 2 of Delfosse–Zémor** for every surface code with
   boundaries, `Z` part: peeling a spanning relative forest of the erasure is a
   maximum-likelihood erasure decoder.
-* `surface_uf_corrects_erasure`: **Theorem 1 of Delfosse–Nickerson with `s = 0`** for every
-  surface code with boundaries: the union-find decoder corrects every `Z` error inside an
-  erasure of fewer than `d_Z` edges.
+* `surface_peeling_isML_X`: the `X` part, from the dual cellulation `K.dual.code S R`, which is
+  the original code with `X` and `Z` exchanged (`Cellulation.code_dual`): the syndrome of an `X`
+  error is its relative boundary in the graph `K.sides`, with the smooth boundaries `S` open.
+* `surface_peeling_isML_pauli`: the two parts together, for Pauli errors `(x, z)` supported in
+  the erasure.
 
-* `surface_peeling_isML_X`, `surface_uf_corrects_erasure_X`: the `X` part, from the dual
-  cellulation `K.dual.code S R`, which is the original code with `X` and `Z` exchanged
-  (`Cellulation.code_dual`): the syndrome of an `X` error is its relative boundary in the graph
-  `K.sides`, with the smooth boundaries `S` open.
-* `surface_peeling_isML_pauli`, `surface_uf_corrects_pauli_erasure`: the two parts together, for
-  Pauli errors `(x, z)` supported in the erasure.
+Union-find decoding (Delfosse–Nickerson, Theorem 1) is `surface_uf_corrects`,
+`surface_uf_corrects_X`, `surface_uf_corrects_pauli` in
+`FTQCLean/Codes/Quantum/UnionFindInstances.lean`.
 
 Sources: N. Delfosse and G. Zémor, arXiv:1703.01517v1, Algorithm 2, Theorem 2; N. Delfosse and
 N. H. Nickerson, arXiv:1709.06218v3, Theorem 1; Gottesman (2026 draft), §17.1.4.
@@ -101,22 +100,6 @@ theorem surface_peeling_isML [DecidableEq E] {ε F₀ : Finset E}
       (relBd K.ends (· ∈ R)).toAddMonoidHom D₀ :=
   peeling_isML hF hs (K.C_Z_le_ker R S) hD₀ D
 
-/-- **Theorem 1 of Delfosse–Nickerson with `s = 0` for surface codes with boundaries.** If the
-`Z` error `z` lies inside an erasure `ε` with fewer than `d` edges, where `d ≤ d_Z`, the
-union-find decoder corrects it: the residual is a `Z` stabilizer. -/
-theorem surface_uf_corrects_erasure [DecidableEq E] {d : ℕ}
-    (hd : (d : ℕ∞) ≤ (K.code R S).zDistance) {z : E → F2} {ε F₀ : Finset E}
-    (hz : z ∈ supp ε) (ht : ε.card < d)
-    (hF : IsForest K.ends (· ∈ R) F₀)
-    (hs : Spans K.ends (· ∈ R)
-      (UnionFind.ufErasure K.ends (· ∈ R) (relBd K.ends (· ∈ R) z) ε) F₀)
-    {σ' : V → F2} {C : E → F2}
-    (hrun : Run K.ends (· ∈ R) (F₀, relBd K.ends (· ∈ R) z, 0) (∅, σ', C)) :
-    z + C ∈ (K.code R S).C_Z := by
-  have hD := CSSCode.le_zDistance_iff.mp hd
-  exact UnionFind.uf_corrects_erasure
-    (fun w hw0 hw => hD w ((K.mem_C_X_dual_iff_relBd R S w).2 hw0) hw) hz ht hF hs hrun
-
 /-! ### The `X` part and Pauli errors, through the dual cellulation -/
 
 /-- **Theorem 2 of Delfosse–Zémor for surface codes with boundaries, `X` part.** The syndrome
@@ -174,40 +157,5 @@ theorem surface_peeling_isML_pauli [DecidableEq E] {ε Fx Fz : Finset E}
     obtain ⟨-, hAx, hσx⟩ := (peeling_decoder hFx hsx hxz.1).2.1 σx _ hrx
     obtain ⟨-, hAz, hσz⟩ := (peeling_decoder hFz hsz hxz.2).2.1 σz _ hrz
     exact ⟨AddSubgroup.mem_prod.2 ⟨hAx, hAz⟩, Prod.ext hσx hσz⟩
-
-/-- **Theorem 1 of Delfosse–Nickerson with `s = 0` for surface codes with boundaries, `X`
-part.** If the `X` error `x` lies inside an erasure `ε` with fewer than `d` edges, where
-`d ≤ d_X`, union-find on the dual cellulation corrects it. -/
-theorem surface_uf_corrects_erasure_X [DecidableEq E] {d : ℕ}
-    (hd : (d : ℕ∞) ≤ (K.code R S).xDistance) {x : E → F2} {ε F₀ : Finset E}
-    (hx : x ∈ supp ε) (ht : ε.card < d)
-    (hF : IsForest K.sides (· ∈ S) F₀)
-    (hs : Spans K.sides (· ∈ S)
-      (UnionFind.ufErasure K.sides (· ∈ S) (relBd K.sides (· ∈ S) x) ε) F₀)
-    {σ' : F → F2} {C : E → F2}
-    (hrun : Run K.sides (· ∈ S) (F₀, relBd K.sides (· ∈ S) x, 0) (∅, σ', C)) :
-    x + C ∈ (K.code R S).C_X :=
-  K.dual.surface_uf_corrects_erasure S R hd hx ht hF hs hrun
-
-/-- **Theorem 1 of Delfosse–Nickerson with `s = 0` for surface codes with boundaries, Pauli
-errors.** If both parts of a Pauli error lie inside an erasure with fewer than `d` edges, where
-`d` is at most the distance, union-find on the dual cellulation and on the cellulation corrects
-it up to stabilizers. -/
-theorem surface_uf_corrects_pauli_erasure [DecidableEq E] {d : ℕ}
-    (hd : (d : ℕ∞) ≤ (K.code R S).toStabCode.distance) {x z : E → F2} {ε Fx Fz : Finset E}
-    (hx : x ∈ supp ε) (hz : z ∈ supp ε) (ht : ε.card < d)
-    (hFx : IsForest K.sides (· ∈ S) Fx)
-    (hsx : Spans K.sides (· ∈ S)
-      (UnionFind.ufErasure K.sides (· ∈ S) (relBd K.sides (· ∈ S) x) ε) Fx)
-    (hFz : IsForest K.ends (· ∈ R) Fz)
-    (hsz : Spans K.ends (· ∈ R)
-      (UnionFind.ufErasure K.ends (· ∈ R) (relBd K.ends (· ∈ R) z) ε) Fz)
-    {σx : F → F2} {σz : V → F2} {Cx Cz : E → F2}
-    (hrx : Run K.sides (· ∈ S) (Fx, relBd K.sides (· ∈ S) x, 0) (∅, σx, Cx))
-    (hrz : Run K.ends (· ∈ R) (Fz, relBd K.ends (· ∈ R) z, 0) (∅, σz, Cz)) :
-    x + Cx ∈ (K.code R S).C_X ∧ z + Cz ∈ (K.code R S).C_Z := by
-  rw [CSSCode.distance_toStabCode] at hd
-  exact ⟨K.surface_uf_corrects_erasure_X R S (hd.trans (min_le_left _ _)) hx ht hFx hsx hrx,
-    K.surface_uf_corrects_erasure R S (hd.trans (min_le_right _ _)) hz ht hFz hsz hrz⟩
 
 end BoundedSurface.Cellulation

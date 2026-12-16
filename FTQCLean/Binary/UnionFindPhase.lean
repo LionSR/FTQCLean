@@ -367,7 +367,7 @@ omit [DecidableEq E] in
 /-- **An odd cluster grows a half-edge of the error at one of its own nodes.** If the syndrome
 is the relative boundary of `z` and the cluster of `p` is odd, some half-edge of an edge of the
 support of `z` is not yet grown and lies at a node of that cluster; it is grown in this round.
-This strengthens `UnionFind.exists_grow_of_isOdd` by the location of the half-edge. -/
+-/
 theorem exists_incident_of_isOdd {σ : V → F2} {z : E → F2} (hσ : relBd ends O z = σ)
     {H : Finset (E × Bool)} {p : V ⊕ E} (hodd : IsOdd ends O H σ p) :
     ∃ h : E × Bool, z h.1 ≠ 0 ∧ h ∉ H ∧

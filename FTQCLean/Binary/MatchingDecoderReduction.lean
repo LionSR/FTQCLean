@@ -29,8 +29,8 @@ every maximum-weight matching then gives a chain of minimum weight with the meas
 * `chainOf_pullPairing_minimum`: **the corrected reduction**, on any finite graph with open
   vertices, for `C > m (|E| + 1)` with `m` the number of defects.
 * `chainOf_minimum_of_isMaxWeight_complete`: without open vertices, the virtual nodes can be
-  dropped: every maximum-weight matching of the complete defect graph with weights `C - d` and
-  `C > |E| + 1` gives a chain of minimum weight.
+  dropped: every maximum-weight matching of the complete defect graph with weights `C - d`, `C`
+  larger than every distance between defects, gives a chain of minimum weight.
 * `chainOf_blossom_minimum`: every terminal run of Edmonds' algorithm (`Blossom.algorithm_correct`)
   on the corrected graph gives a chain of minimum weight.
 * `printedBoundaryGraph_fails`: the counterexample to the printed graph.
@@ -116,11 +116,13 @@ theorem isPerfect_of_pairingCost_lt (hO : ∀ v, ¬ O v) {σ : V → F2}
 
 omit [DecidableEq E] in
 /-- **The reduction of §17.2.1 without open vertices** (closed surfaces such as the torus). Let
-`σ` be the syndrome of some chain and `C > |E| + 1`. Every maximum-weight matching of the complete
-graph on the defects with weights `C - d` gives, routed along shortest paths, a chain with
-syndrome `σ` of minimum weight among all chains with syndrome `σ`. -/
+`σ` be the syndrome of some chain and `C` larger than every distance between defects. Every
+maximum-weight matching of the complete graph on the defects with weights `C - d` gives, routed
+along shortest paths, a chain with syndrome `σ` of minimum weight among all chains with syndrome
+`σ`. -/
 theorem chainOf_minimum_of_isMaxWeight_complete (hO : ∀ v, ¬ O v) {σ : V → F2} {w₀ : E → F2}
-    (hw₀ : relBd ends O w₀ = σ) {C : ℚ} (hC : (Fintype.card E : ℚ) + 1 < C)
+    (hw₀ : relBd ends O w₀ = σ) {C : ℚ}
+    (hC : ∀ e ∈ (completeEdges : Finset (Sym2 (Defect σ))), defectDist ends σ e < C)
     {M : Finset (Sym2 (Defect σ))}
     (hM : IsMaxWeight completeEdges (fun e => C - defectDist ends σ e) M) :
     relBd ends O (chainOf ends O M) = σ ∧
@@ -136,8 +138,7 @@ theorem chainOf_minimum_of_isMaxWeight_complete (hO : ∀ v, ¬ O v) {σ : V →
   have heven : Even (Fintype.card (Defect σ)) := by
     rw [← (cover_eq_univ_iff completeEdges_loopless hP₀.1).1 hP₀.2]
     exact even_two_mul _
-  obtain ⟨hMP, hmin⟩ := (isMaxWeight_complete_iff_minCost heven
-    (fun e _ => (defectDist_le σ e).trans_lt hC) M).1 hM
+  obtain ⟨hMP, hmin⟩ := (isMaxWeight_complete_iff_minCost heven hC M).1 hM
   have hcost : pairingCost (defectDist ends σ) (defectBdist ends O σ) M =
       weight (defectDist ends σ) M := by
     rw [pairingCost, hMP.2, sdiff_self, bot_eq_empty, sum_empty, add_zero]

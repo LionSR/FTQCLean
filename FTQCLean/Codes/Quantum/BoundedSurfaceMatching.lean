@@ -23,9 +23,11 @@ toric code (no open vertices).
   matching of the corrected boundary graph, the chain routed along it returns `z` to the
   stabilizer.
 * `BoundedSurface.Cellulation.matching_corrects_X`: the `X` part, on the dual cellulation.
-* `Toric.boundary_eq_bd`, `Toric.decode_via_maxWeight_graph`: on the torus, every maximum-weight
-  matching of the complete defect graph, with weights `C` minus the graph distance, gives a chain
-  of minimum weight with the measured syndrome, which corrects every error with `2|e| < L`.
+* `Toric.boundary_eq_bd`, `Toric.pairCost_eq_pairDist`: on the torus, the vertex syndrome is the
+  boundary in the graph of the lattice, and the toric distance is the graph distance.
+* `Toric.decode_via_maxWeight`: on the torus, every maximum-weight matching of the complete defect
+  graph, with weights `C > 2 L²` minus the distance, gives a chain of minimum weight with the
+  measured syndrome, which corrects every error with `2|e| < L`.
 
 **Corrected (false-source, boundary graph):** the boundary graph of the reduction is the
 corrected one (`Edmonds.boundaryGraph`, virtual nodes pairwise joined), not the printed one,
@@ -94,21 +96,42 @@ theorem boundary_eq_bd : (boundary : (Edge L → F2) →ₗ[F2] (Site L → F2))
   · rw [boundary_single_edge, bd_single]
     rfl
 
-/-- **Decoding the toric code by maximum-weight matching, with graph distances** (§17.2.1 without
-boundaries). For a `Z` error `e` and `C > 2 L² + 1`, every maximum-weight matching of the complete
-graph on the defects of `boundary e`, with weights `C` minus the distance in the torus, gives a
+/-- **The toric distance is the graph distance.** The weight `pairCost a b` of a shortest chain
+with boundary `{a, b}` on the torus is the distance from `a` to `b` in the graph of the lattice
+(`edgeEnds`). -/
+theorem pairCost_eq_pairDist (hL : 2 ≤ L) (a b : Site L) :
+    pairCost a b = pairDist edgeEnds a b := by
+  have hb : ∀ w : Edge L → F2, bd edgeEnds w = boundary w := fun w => by rw [boundary_eq_bd]
+  have hle : pairDist edgeEnds a b ≤ pairCost a b :=
+    pairDist_le_hammingNorm ((hb _).trans (boundary_pairCorrection a b))
+  have hr := reachable_of_pairDist_lt
+    (hle.trans_lt (Nat.lt_succ_of_le (hammingNorm_le_card_fintype (x := pairCorrection a b))))
+  exact le_antisymm ((pairCorrection_minimal hL a b ((hb _).symm.trans (bd_pathVec hr))).trans
+    (hammingNorm_pathVec_le a b)) hle
+
+/-- **Decoding the toric code by maximum-weight matching** (§17.2.1 without boundaries). For a `Z`
+error `e` and `C > 2 L²`, every maximum-weight matching of the complete graph on the defects of
+`boundary e`, with weights `C` minus the distance in the torus (`pairCost_eq_pairDist`), gives a
 chain routed along shortest paths with syndrome `boundary e` and minimum weight among all chains
 with that syndrome. If `2|e| < L` it corrects `e`. This is
 `MatchingDecoder.chainOf_minimum_of_isMaxWeight_complete` on the torus. -/
-theorem decode_via_maxWeight_graph (hL : 2 ≤ L) (e : Edge L → F2) {C : ℚ}
-    (hC : (Fintype.card (Edge L) : ℚ) + 1 < C) {M : Finset (Sym2 (Defect (boundary e)))}
+theorem decode_via_maxWeight (hL : 2 ≤ L) (e : Edge L → F2) {C : ℚ}
+    (hC : (2 * L ^ 2 : ℚ) < C) {M : Finset (Sym2 (Defect (boundary e)))}
     (hM : IsMaxWeight completeEdges (fun f => C - defectDist edgeEnds (boundary e) f) M) :
     boundary (chainOf edgeEnds (fun _ => False) M) = boundary e ∧
       (∀ e', boundary e' = boundary e →
         hammingNorm (chainOf edgeEnds (fun _ => False) M) ≤ hammingNorm e') ∧
       (2 * hammingNorm e < L → e + chainOf edgeEnds (fun _ => False) M ∈ (toricCode L hL).C_Z) := by
+  have hd : ∀ f ∈ (completeEdges : Finset (Sym2 (Defect (boundary e)))),
+      defectDist edgeEnds (boundary e) f < C := fun f _ => by
+    induction f using Sym2.ind with
+    | mk a b =>
+      have hc : Fintype.card (Edge L) = 2 * L ^ 2 := by simp [Edge, Site]; ring
+      have h : pairCost a.val b.val ≤ 2 * L ^ 2 := hc ▸ hammingNorm_le_card_fintype
+      rw [defectDist_mk, ← pairCost_eq_pairDist hL]
+      exact (Nat.cast_le.2 h).trans_lt (by exact_mod_cast hC)
   have h := chainOf_minimum_of_isMaxWeight_complete (ends := edgeEnds) (O := fun _ => False)
-    (fun _ h => h) (w₀ := e) (by rw [boundary_eq_bd]) hC hM
+    (fun _ h => h) (w₀ := e) (by rw [boundary_eq_bd]) hd hM
   have hb : ∀ z : Edge L → F2, relBd edgeEnds (fun _ => False) z = boundary z := fun z => by
     rw [boundary_eq_bd]
   simp only [hb] at h

@@ -23,7 +23,6 @@ import FTQCLean.Binary.SpanningForest
 import FTQCLean.Binary.UnionFind
 import FTQCLean.Binary.UnionFindClusterRadius
 import FTQCLean.Binary.UnionFindPhase
-import FTQCLean.Binary.UnionFindRadius
 import FTQCLean.Binary.UnionFindRounds
 import FTQCLean.Binary.UnionFindSubdivision
 import FTQCLean.Binary.UnionFindTheorem
@@ -278,7 +277,6 @@ import FTQCLean.Codes.Quantum.ToricLattice
 import FTQCLean.Codes.Quantum.ToricLocationFault
 import FTQCLean.Codes.Quantum.ToricMatching
 import FTQCLean.Codes.Quantum.ToricMatchingCertificate
-import FTQCLean.Codes.Quantum.ToricMatchingReduction
 import FTQCLean.Codes.Quantum.ToricPairDecoding
 import FTQCLean.Codes.Quantum.ToricPauliDecoding
 import FTQCLean.Codes.Quantum.ToricPlaquetteMatching

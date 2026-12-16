@@ -70,10 +70,7 @@ matched to its own defect, so the unique perfect matching sends every defect to
 the boundary.
 
 The counterexample is \leanid{MatchingDecoder.printedBoundaryGraph_fails} in
-\texttt{FTQCLean/Binary/MatchingDecoderReduction.lean}, for every $C>1$; an
-abstract version with weights $1$ and $5$ and $C=20$ is
-\leanid{Edmonds.book_boundary_graph_fails} in
-\texttt{FTQCLean/Binary/EdmondsMatching.lean}.
+\texttt{FTQCLean/Binary/MatchingDecoderReduction.lean}, for every $C>1$.
 
 \section{The corrected statement}
 Join the virtual nodes pairwise, with weight $C$ (cost $0$). A matching of this
@@ -97,8 +94,11 @@ rough boundaries, are in \texttt{FTQCLean/Binary/MatchingDecoder.lean} and
   \leanid{MatchingDecoder.hammingNorm_chainOf_le};
 \item the corrected reduction, \leanid{MatchingDecoder.chainOf_pullPairing_minimum},
   and through Edmonds' algorithm, \leanid{MatchingDecoder.chainOf_blossom_minimum};
-\item without open vertices the virtual nodes are dropped and $C>|E|+1$ suffices,
-  \leanid{MatchingDecoder.chainOf_minimum_of_isMaxWeight_complete}.
+\item without open vertices the virtual nodes are dropped and $C$ larger than every
+  distance between defects suffices,
+  \leanid{MatchingDecoder.chainOf_minimum_of_isMaxWeight_complete}; on the torus the
+  distance is the toric distance, \leanid{Toric.pairCost_eq_pairDist}, and $C>2L^2$
+  suffices, \leanid{Toric.decode_via_maxWeight}.
 \end{itemize}
 For the surface code with boundaries of \S17.1.4, the decoder corrects every $Z$
 error $z$ with $2|z|<d\le d_Z$ and every $X$ error $x$ with $2|x|<d\le d_X$

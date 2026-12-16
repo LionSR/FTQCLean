@@ -23,7 +23,8 @@ The algorithm is Edmonds' blossom algorithm in the form of Gottesman's
 Algorithm~17.6, formalized as a step relation whose runs terminate in a
 maximum-weight matching (\leanid{Edmonds.Blossom.algorithm_correct}); the
 reduction of minimum-weight pairing to maximum-weight matching is
-\leanid{ToricMatchingReduction.decode_via_maxWeight}.
+\leanid{MatchingDecoder.chainOf_minimum_of_isMaxWeight_complete}, on the torus
+\leanid{Toric.decode_via_maxWeight}.
 
 Every step decreases a lexicographic measure of five natural numbers: the
 unmatched vertices of positive weight ($\le n$), a flag for the root ($\le1$),
