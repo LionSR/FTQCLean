@@ -104,14 +104,13 @@ theorem commute_target (visits : List (I × I))
     eval (addressedExtraction visits) * ManyBody.placeAt (some j, i) (digitWeyl a z) =
       QuditPauli.toMatrix (pushed j i a z) * eval (addressedExtraction visits) := by
   classical
-  ext y x
-  rw [addressedExtraction, eval_addressed]
   let f : Equiv.Perm In := schedulePerm (extractionSchedule visits)
-  change (Qudit.permMatrix f * ManyBody.placeAt (some j, i) (digitWeyl a z) :
-      Matrix In In ℂ) y x =
-    (QuditPauli.toMatrix (pushed j i a z) * Qudit.permMatrix f : Matrix In In ℂ) y x
-  rw [Qudit.permMatrix_mul_apply, Qudit.mul_permMatrix_apply, placed_entry,
-    QuditPauli.toMatrix_apply]
+  have heval : eval (addressedExtraction visits) = Qudit.permMatrix f :=
+    eval_addressed (extractionSchedule visits)
+  rw [heval]
+  refine Matrix.ext fun y x => ?_
+  rw [Qudit.permMatrix_mul_apply f _ y x, Qudit.mul_permMatrix_apply f _ y x,
+    placed_entry j i a z, QuditPauli.toMatrix_apply]
   have hp : (pushed j i a z).z ⬝ᵥ f x = z * x (some j, i) :=
     schedule_phase visits hn hall j i a z x
   have hs : f (x + Pi.single (some j, i) a) = f x + (pushed j i a z).x :=
