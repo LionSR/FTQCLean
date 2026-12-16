@@ -25,3 +25,16 @@ an independent noise law for the resulting rectangle events.
 Clean resources and the terminal clean correction remain outside
 the four lists. Recursive ownership, physical factory correctness,
 and a decoded error bound for the full noisy hierarchy remain open.
+
+\paragraph{Trace-norm contractivity with the full live record.}
+Fix the actual prior record, then treat the native SUM and both
+outgoing recoveries as the complete Kraus family already supplied by
+\texttt{successorOperator\_complete}.  Tensoring with identity on the
+reference and reindexing does not change completeness.  For a
+Hermitian input, Jordan decomposition bounds the sum of outcome trace
+norms by the input trace norm.  The same bound applies to the whole
+dependent prefix and successor record; when starting at the live cut,
+do not execute the prefix again.  A truly ideal wait lifts to identity,
+not a rule for a noisy wait.  The estimate supplies the contraction
+of the actual family, not a small signed norm for the difference between
+distinct native families or the witness-free output identity.
