@@ -279,6 +279,7 @@ import FTQCLean.FT.AharonovBenOr.OwnedRecoveryChainReadout
 import FTQCLean.FT.AharonovBenOr.LiveRecoveryContinuation
 import FTQCLean.FT.AharonovBenOr.LiveRecoveryTraceNorm
 import FTQCLean.FT.AharonovBenOr.LiveRecoveryDeviation
+import FTQCLean.FT.AharonovBenOr.AddressedFlaggedWait
 import FTQCLean.FT.AharonovBenOr.CoarsenedRecoveryDraw
 import FTQCLean.FT.Location.SignedWitnessUnion
 import FTQCLean.FT.Location.SignedDecodedBound
@@ -286,6 +287,7 @@ import FTQCLean.FT.Location.RecordColumnNorm
 import FTQCLean.FT.Location.TerminalReportNorm
 import FTQCLean.FT.Location.KrausRecordTraceNorm
 import FTQCLean.FT.Location.KrausRecordDeviation
+import FTQCLean.FT.Location.FlaggedWaitDeviation
 import FTQCLean.FT.AharonovBenOr.ReadoutOccurrenceLedger
 import FTQCLean.FT.AharonovBenOr.ReadoutCQOutput
 import FTQCLean.FT.AharonovBenOr.RecursivePolynomialReadout

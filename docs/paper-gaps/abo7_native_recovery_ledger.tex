@@ -53,3 +53,26 @@ sums the actual retained prefix contributions with their own budgets.
 This does not prove a small Gram for the paper's noise, or assign a
 common raw record to different outcome spaces. Identical channels
 after erasing their records can still differ as recorded operations.
+
+\paragraph{One addressed wait, with a square-root no-jump factor.}
+Suppose the jump effects sum to \(E\leq p I\), \(0\leq p\leq1\),
+and the actual no-jump operator is \(K=\sqrt{I-E}\).
+Place each operator at the physical idle site, leaving other ports
+and the external reference untouched. The signed difference from
+the ideal wait is at most \(2p\|X\|_1\) for the full kept record;
+summing hidden jump labels gives the same upper bound for the
+unrecorded superoperator. For \(s=\sqrt{1-p}\), let
+\(A=I-sK\), \(B=K-sI\); then
+\[
+  p(X-KXK)=AXA^\dagger-BXB^\dagger,\qquad
+  B^2\leq p(K^2-s^2I).
+\]
+On a positive input the jump terms have total trace
+\(\operatorname{tr}(EX)\), which cancels out of the combined
+estimate. Jordan decomposition handles signed inputs. For a scalar
+jump probability, kept jump labels attain the bound. A coherent
+rotation in the no-jump label does not satisfy this model.
+The single-location signed term is bounded also after an actual
+complete prefix and history-selected complete continuation, keeping
+both records. Multiple marked locations in overlapping rectangles
+still require the recursive good-path and level-reduction proof.
