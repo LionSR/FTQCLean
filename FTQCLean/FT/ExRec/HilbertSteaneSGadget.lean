@@ -19,8 +19,6 @@ is transversal `S†` up to a global phase, is the logical `R_{π/4}`.
 
 ## Main definitions
 
-* `HilbertMB.Stab.transCircuit V`: the transversal gadget of the physical operator `V` on one
-  block, with one fault location after it on each qubit.
 * `HilbertMB.Stab.steaneSbar`: the encoded phase gate of the Steane code, the diagonal operator
   with the phase of `R_{π/4}` at the parity of each word.
 
@@ -28,7 +26,8 @@ is transversal `S†` up to a global phase, is the logical `R_{π/4}`.
 
 * `HilbertMB.Stab.transCircuit_isGaMB` (**a transversal gadget whose Pauli conjugation realizes
   the encoded gate is a multi-block gate gadget**, Definitions 10.10, 10.11 with Corollary 10.2,
-  for every stabilizer code).
+  for every stabilizer code), for the transversal gadget `HilbertStrip.CodeSim.transCircuit V`
+  of the physical operator `V` on one block.
 * `HilbertMB.Stab.steaneSbar_mul_encoderMatrix`: `steaneSbar` is the logical `R_{π/4}`
   (`Clifford.phaseGate`) for every frame with `X̄ = X^⊗7`, `Z̄ = Z^⊗7`.
 * `HilbertMB.Stab.sdagMat_mulVec_eq`: on the code space the transversal `S†` is `e^{iπ/4}`
@@ -64,46 +63,6 @@ section Transversal
 
 variable {ι lam κ : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
   [Fintype κ] [DecidableEq κ]
-
-/-- **The transversal gadget of a physical operator** `V` on one block: `V` followed by a fault
-location on each qubit (Gottesman, Section 11.2, with the locations of Definition 10.2). -/
-noncomputable def transCircuit (V : Matrix (ι → F2) (ι → F2) ℂ) :
-    LocGadget ι ι (Matrix (ι → F2) (ι → F2) ℂ) where
-  supp i := {i}
-  eval := (LinearMap.mulRight ℂ V).compMultilinearMap (prodML ι _)
-
-theorem transCircuit_pauliBranch (V : Matrix (ι → F2) (ι → F2) ℂ) (Pf : ι → Pauli ι) :
-    (transCircuit V).pauliBranch Pf = Pauli.toMatrix (lprod Pf) * V := by
-  change prodML ι _ (fun i => Pauli.toMatrix (Pf i)) * V = _
-  rw [prodML_toMatrix_lprod]
-
-/-- **The Pauli branches of a transversal gadget realize the encoded gate up to Pauli errors**:
-if conjugation by `V` sends every Pauli operator `P` to a Pauli operator `conj P` of no larger
-weight, up to a scalar, with the encoded gate `Ubar` on the code space, the Pauli faults after
-`V` add at most `#Ψ` to the weight of the error. -/
-theorem transCircuit_realizesGatePauli {S : StabCode ι}
-    {V Ubar : Matrix (ι → F2) (ι → F2) ℂ} {conj : Pauli ι → Pauli ι}
-    (hw : ∀ P, (conj P).weight ≤ P.weight)
-    (hV : ∀ P : Pauli ι, ∃ c : ℂ, ∀ χ ∈ S.codeSpace,
-      V *ᵥ (Pauli.toMatrix P *ᵥ χ) = c • (Pauli.toMatrix (conj P) *ᵥ (Ubar *ᵥ χ)))
-    {Ψ : Finset ι} {Pf : ι → Pauli ι} (hPf : (transCircuit V).IsPauliFault Ψ Pf) (t : ℕ) :
-    RealizesGatePauli S Ubar t Ψ.card ((transCircuit V).pauliBranch Pf) := by
-  intro E _
-  have hsupp : (lprod Pf).support ⊆ Ψ := by
-    intro q hq
-    obtain ⟨l, hl, hql⟩ := mem_support_lprod (supp := fun q => {q}) hPf.1 hPf.2 hq
-    rw [Finset.mem_singleton.1 hql]
-    exact hl
-  obtain ⟨c, hc⟩ := hV E
-  refine ⟨lprod Pf * conj E, ?_, c, fun χ hχ => ?_⟩
-  · calc (lprod Pf * conj E).weight ≤ (lprod Pf).weight + (conj E).weight :=
-          GenPauli.weight_mul_le _ _
-      _ ≤ Ψ.card + E.weight := by
-          rw [GenPauli.weight_eq_card_support (lprod Pf)]
-          exact Nat.add_le_add (Finset.card_le_card hsupp) (hw E)
-      _ = E.weight + Ψ.card := by ring
-  · rw [transCircuit_pauliBranch, ← Matrix.mulVec_mulVec, hc χ hχ, Matrix.mulVec_smul,
-      Matrix.mulVec_mulVec, ← map_mul]
 
 /-- **A transversal gadget whose Pauli conjugation realizes the encoded gate is a multi-block
 gate gadget** (Gottesman, Definitions 10.10, 10.11 with Corollary 10.2 and Proposition 11.1, in

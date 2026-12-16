@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.GenericThreshold
+import FTQCLean.FT.Schema.Law
 import FTQCLean.FT.Threshold.ThresholdSurface
 
 /-!
@@ -103,13 +104,6 @@ theorem profileReduces_twoClassRate_false_iff {q r q' r' : ℝ} :
       (twoClassRate q' r') ↔ LevelReduces I N₁ N₀ q q' :=
   Iff.rfl
 
-/-- A product of numbers in `[0, 1]` is at most each of its factors. -/
-private theorem prod_le_of_mem {α : Type*} {S : Finset α} {f : α → ℝ}
-    (h0 : ∀ x, 0 ≤ f x) (h1 : ∀ x, f x ≤ 1) {a : α} (ha : a ∈ S) : ∏ x ∈ S, f x ≤ f a := by
-  classical
-  rw [← mul_prod_erase S f ha]
-  exact mul_le_of_le_one_right (h0 a) (prod_le_one₀ (fun x _ => h0 x) fun x _ => h1 x)
-
 /-- **One level with protected and raw locations** (Gottesman, Theorem 14.6, with the rates of
 the two classes; see the module docstring for the role of the raw class). Let `R` be a level
 reduction of `N₀` by `N₁`, with raw locations `raw₁`, `raw₀`.
@@ -162,11 +156,13 @@ theorem LevelReduction.profileReduces_twoClassRate [Finite Loc₁] (R : LevelRed
         ∏ l ∈ S, p l ≤ r := fun S hS => by
       obtain ⟨hSm, hSr⟩ := mem_filter.mp hS
       obtain ⟨a, ha⟩ := ne_empty_iff_nonempty.mp fun h => hempty L hL (h ▸ hSm)
-      exact (prod_le_of_mem h0 h1 ha).trans_eq (by simp [hp, hSr a ha])
+      exact (prod_le_prod_of_subset_of_le_one₀ (singleton_subset_iff.2 ha) (fun x _ => h0 x)
+        fun x _ _ => h1 x).trans_eq (by simp [hp, hSr a ha])
     have hB : ∀ S ∈ (R.malignant L).filter fun S => ¬ ∀ l ∈ S, raw₁ l = true,
         ∏ l ∈ S, p l ≤ q := fun S hS => by
       obtain ⟨a, ha, har⟩ := not_forall₂.mp (mem_filter.mp hS).2
-      exact (prod_le_of_mem h0 h1 ha).trans_eq (by simp [hp, har])
+      exact (prod_le_prod_of_subset_of_le_one₀ (singleton_subset_iff.2 ha) (fun x _ => h0 x)
+        fun x _ _ => h1 x).trans_eq (by simp [hp, har])
     have hA' := sum_le_sum hA
     have hB' := sum_le_sum hB
     rw [sum_const, nsmul_eq_mul] at hA' hB'
@@ -343,41 +339,6 @@ theorem rawPart_path_raw (ν : AdvNoise N I) (raw : Loc → Bool) (e : N.Real �
     ∀ L ∈ (ν.rawPart raw e).path i, raw L = true :=
   fun _ hL => ν.raw_of_mem_rawSel raw e hL
 
-/-- Two mixtures with the same weights whose components agree outside a set of bad indices are
-within the weight of the bad indices in total variation distance. -/
-private theorem totalVariationDistance_mixture_mixture_le {α ι : Type*} [Fintype α] [Fintype ι]
-    {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) {d d' : ι → α → ℝ} (hd : ∀ i, IsProbDist (d i))
-    (hd' : ∀ i, IsProbDist (d' i)) (bad : ι → Prop) [DecidablePred bad]
-    (hgood : ∀ i, ¬ bad i → d i = d' i) :
-    totalVariationDistance (fun x => ∑ i, w i * d i x) (fun x => ∑ i, w i * d' i x) ≤
-      ∑ i with bad i, w i := by
-  have hdiff : ∀ x, ∑ i, w i * d i x - ∑ i, w i * d' i x =
-      ∑ i with bad i, w i * (d i x - d' i x) := by
-    intro x
-    rw [← sum_sub_distrib, sum_filter]
-    refine sum_congr rfl fun i _ => ?_
-    by_cases h : bad i
-    · simp [h, mul_sub]
-    · simp [h, hgood i h]
-  rw [totalVariationDistance_eq_half_mul]
-  calc (1 / 2) * ∑ x, |∑ i, w i * d i x - ∑ i, w i * d' i x|
-      ≤ (1 / 2) * ∑ x, ∑ i with bad i, w i * |d i x - d' i x| := by
-        gcongr with x
-        rw [hdiff x]
-        refine (abs_sum_le_sum_abs _ _).trans (le_of_eq ?_)
-        refine sum_congr rfl fun i _ => ?_
-        rw [abs_mul, abs_of_nonneg (hw i)]
-    _ = (1 / 2) * ∑ i with bad i, w i * ∑ x, |d i x - d' i x| := by
-        rw [sum_comm]
-        simp_rw [mul_sum]
-    _ ≤ (1 / 2) * ∑ i with bad i, w i * 2 := by
-        gcongr with i
-        · exact hw i
-        · exact sum_abs_sub_le_two (hd i) (hd' i)
-    _ = ∑ i with bad i, w i := by
-        rw [← sum_mul]
-        ring
-
 /-- **Protected faults cost their rates.** If the circuit is within `δ` of its ideal outcome
 distribution under every noise confined to raw locations with raw rates at most `r₀`, then under a
 noise `ν` with raw rates at most `r₀` it is within the sum of the rates of the protected locations
@@ -396,7 +357,7 @@ theorem totalVariationDistance_out_ideal_le_of_rawPart [Fintype Loc] (ν : AdvNo
       simpa [hL] using hν L hL
   have h1 : totalVariationDistance ν.out (ν.rawPart raw e).out ≤
       ∑ i with ¬ ∀ L ∈ ν.path i, raw L = true, ν.w i :=
-    totalVariationDistance_mixture_mixture_le ν.w_nonneg (fun i => N.isProbDist_out (ν.real i))
+    ComposableFT.tvDist_mixture_mixture_le ν.w_nonneg (fun i => N.isProbDist_out (ν.real i))
       (fun i => N.isProbDist_out ((ν.rawPart raw e).real i)) _ fun i hi => by
         change N.out (ν.real i) = N.out (ν.rawSel raw e i).2
         rw [rawSel, ite_eq_left (not_not.mp hi)]

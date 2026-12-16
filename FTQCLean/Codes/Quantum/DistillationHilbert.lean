@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.Codes.Quantum.Distillation
 import FTQCLean.FT.LogicalClifford
 import FTQCLean.FT.HierarchyTeleportation
+import FTQCLean.FT.TransversalPiEighth
 
 /-!
 # 15-to-1 magic-state distillation in Hilbert space
@@ -494,32 +495,24 @@ open MagicTwirl GateTeleportation DistillationHilbert
 
 local notation "Q15" => {x : Fin 4 → ZMod 2 // x ≠ 0}
 
-private theorem exp_sub_two_pi (z : ℂ) :
-    Complex.exp (z - 2 * Real.pi * Complex.I) = Complex.exp z := by
-  rw [Complex.exp_sub, Complex.exp_two_pi_mul_I, div_one]
+/-- The encoder of the 15-qubit code is the encoder with logical representative `1` of the
+general CSS construction, since `|C_X|^{-1/2} = 1/4`. -/
+theorem encoder_eq_encoderOne : encoder = QRM15.encoderOne 1 := by
+  ext y a
+  have h4 : Real.sqrt 16 = 4 := by
+    rw [show (16 : ℝ) = 4 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  rw [encoder, CSSCode.encoderOne, Matrix.of_apply, Matrix.of_apply, logicalKet, natCard_C_X,
+    Pi.smul_apply, smul_eq_mul, Nat.cast_ofNat, h4]
+  norm_num
 
 /-- **Transversal `R_{π/8}` is the logical `R_{-π/8}`, exactly** (Gottesman, eq. (13.22)):
-`R_{π/8}^{⊗ 15} E = E R_{-π/8}`, with no global phase. This is the exact form of
-`QRM15.transversalT_mulVec_cosetState_zero` and `QRM15.transversalT_mulVec_cosetState_one`. -/
+`R_{π/8}^{⊗ 15} E = E R_{-π/8}`, with no global phase. The case `n = 15` of
+`CSSCode.transversalT_mul_encoderOne_one_of_mod_sixteen_eq_fifteen`. -/
 theorem transversalT_mul_encoder :
     Clifford.transversalT Q15 * encoder = encoder * Qubit.rot (-(Real.pi / 8)) := by
-  ext y a
-  rw [mul_encoder_apply, Qubit.rot, encoder_mul_diagonal_apply]
-  rcases F2.eq_zero_or_eq_one a with rfl | rfl
-  · rw [logicalKet_zero, Matrix.mulVec_smul, transversalT_mulVec_cosetState_zero, smul_comm,
-      Pi.smul_apply, smul_eq_mul]
-    congr 1
-    rw [show (-(15 : ℂ) * (Real.pi / 8) * Complex.I) =
-      ((-1 : ℂ) ^ ((0 : F2).val + 1) * ((-(Real.pi / 8) : ℝ) : ℂ) * Complex.I) -
-        2 * Real.pi * Complex.I by
-          simp only [show (0 : F2).val = 0 from rfl]; push_cast; ring, exp_sub_two_pi]
-  · rw [logicalKet_one, Matrix.mulVec_smul, transversalT_mulVec_cosetState_one, smul_comm,
-      Pi.smul_apply, smul_eq_mul, ← Complex.exp_add]
-    congr 1
-    rw [show (-(15 : ℂ) * (Real.pi / 8) * Complex.I + -(Real.pi / 4) * Complex.I) =
-      ((-1 : ℂ) ^ ((1 : F2).val + 1) * ((-(Real.pi / 8) : ℝ) : ℂ) * Complex.I) -
-        2 * Real.pi * Complex.I by
-          simp only [show (1 : F2).val = 1 from rfl]; push_cast; ring, exp_sub_two_pi]
+  rw [encoder_eq_encoderOne]
+  exact CSSCode.transversalT_mul_encoderOne_one_of_mod_sixteen_eq_fifteen QRM15
+    QRM15.eight_dvd_hammingNorm_C_X (by rw [QRM15.card])
 
 /-- `R_{-π/8}^{⊗ 15} E = E R_{π/8}`: derived from `transversalT_mul_encoder` and unitarity. -/
 theorem conjTranspose_transversalT_mul_encoder :

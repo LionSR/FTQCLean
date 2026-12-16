@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.Malignant
 import FTQCLean.FT.Threshold.Threshold
+import FTQCLean.ForMathlib.Probability.ProfiledRecursion
 
 /-!
 # The threshold theorem from generic gadget properties
@@ -54,7 +55,8 @@ Theorem 13.3 (`PauliFrame.FTProtocol`).
   `T * p_th * (p / p_th) ^ ((t + 1) ^ l)` of the ideal outcome.
 * `tvDist_le_of_pow_ge`, `exists_level_tvDist_le_and_card_le`: the number of levels reaching
   accuracy `ε` and the polylogarithmic overhead (Trivedi, NAT3045 (2026), Part 3, §1.3, in
-  corrected form).
+  corrected form), at the explicit level `⌈log_{t+1} x⌉` (`tvDist_le_at_natCeil_logb`,
+  `card_le_at_natCeil_logb`).
 * `toleratesRate_of_lt_thresholdRate` (**Theorem 10.4**): a tower whose levels are level
   reductions with malignant sets of `t + 1` locations in exRecs of at most `A` locations tolerates
   every `p < A.choose (t + 1) ^ (-1 / t)`.
@@ -174,6 +176,40 @@ theorem tvDist_le_of_pow_ge [Fintype (Loc 0)] (N : ∀ k, NoisyCircuit (Loc k) O
       ≤ Fintype.card (Loc 0) * (pth * (ε / (Fintype.card (Loc 0) * pth))) := by gcongr
     _ = ε := by field_simp
 
+/-- **The level `⌈log_{t+1} x⌉` is accurate** (Gottesman, Theorem 14.7, eq. (14.58)): if every
+level of a tower reduces the rate `q ≤ p` to `c q ^ (t + 1)`, `t ≥ 1`, `0 < p < p_th`, and
+`x ≥ 1` is at least `log (T p_th / ε) / log (p_th / p)` (`T` the number of original locations),
+then the level `⌈log_{t+1} x⌉` is within `ε` of the ideal outcome distribution under every noise
+of rate `p`. -/
+theorem tvDist_le_at_natCeil_logb [Fintype (Loc 0)] (N : ∀ k, NoisyCircuit (Loc k) Out)
+    (hc : 0 < c) (ht : 1 ≤ t) {p : ℝ} (hp : 0 < p) (hpp : p < thresholdRate c t)
+    (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ (t + 1)))
+    {ε : ℝ} (hε : 0 < ε) {x : ℝ} (hx1 : 1 ≤ x)
+    (hx : Real.log (Fintype.card (Loc 0) * thresholdRate c t / ε) /
+      Real.log (thresholdRate c t / p) ≤ x)
+    (ν : AdvNoise (N ⌈Real.logb (t + 1) x⌉₊) I) (hν : ∀ L, ν.rate L ≤ p) :
+    totalVariationDistance ν.out (N 0).ideal ≤ ε := by
+  have hb : (1 : ℝ) < t + 1 := by
+    have : (1 : ℝ) ≤ t := by exact_mod_cast ht
+    linarith
+  refine tvDist_le_of_pow_ge N hc (by omega) hp hpp hred hε ?_ ν hν
+  refine hx.trans ((FTQCLean.le_pow_natCeil_logb hb hx1).trans_eq ?_)
+  push_cast
+  ring
+
+/-- **The size at the level `⌈log_b x⌉`** (Gottesman, eq. (14.60)): a family of finite types
+growing by a factor at most `G ≥ 1` per level has, at the level `⌈log_b x⌉` (`b > 1`, `x ≥ 1`),
+at most `G x ^ (log_b G)` times the elements of the level `0`. -/
+theorem card_le_at_natCeil_logb {S : ℕ → Type*} [∀ k, Fintype (S k)] {G : ℕ} (hG1 : 1 ≤ G)
+    (hG : ∀ k, Fintype.card (S (k + 1)) ≤ G * Fintype.card (S k)) {b x : ℝ} (hb : 1 < b)
+    (hx1 : 1 ≤ x) :
+    (Fintype.card (S ⌈Real.logb b x⌉₊) : ℝ) ≤ G * x ^ Real.logb b G * Fintype.card (S 0) := by
+  have h1 : (Fintype.card (S ⌈Real.logb b x⌉₊) : ℝ) ≤ (G : ℝ) ^ ⌈Real.logb b x⌉₊ *
+      Fintype.card (S 0) := by
+    exact_mod_cast card_loc_le_pow_mul hG _
+  exact h1.trans (mul_le_mul_of_nonneg_right
+    (pow_natCeil_logb_le hb (by exact_mod_cast hG1) hx1) (Nat.cast_nonneg _))
+
 /-- **Accuracy `ε` with polylogarithmic overhead** (Trivedi, NAT3045 (2026), Part 3, §1.3, in
 corrected form). Let every level of a tower reduce the rate `q ≤ p` to `c q ^ (t + 1)`, with
 `t ≥ 1` and `0 < p < p_th = c ^ (-1 / t)`, and multiply the number of locations by at most
@@ -200,24 +236,11 @@ theorem exists_level_tvDist_le_and_card_le [∀ k, Fintype (Loc k)]
       Real.log (thresholdRate c t / p)) := ⟨_, rfl⟩
   rw [← hx]
   have hx1 : 1 ≤ x := hx ▸ le_max_left _ _
-  have hx0 : 0 < x := lt_of_lt_of_le one_pos hx1
   have hb : (1 : ℝ) < t + 1 := by
     have : (1 : ℝ) ≤ t := by exact_mod_cast ht
     linarith
-  refine ⟨⌈Real.logb (t + 1) x⌉₊, fun ν hν => ?_, ?_⟩
-  · refine tvDist_le_of_pow_ge N hc (by omega) hp hpp hred hε ?_ ν hν
-    calc Real.log (Fintype.card (Loc 0) * thresholdRate c t / ε) /
-          Real.log (thresholdRate c t / p) ≤ x := hx ▸ le_max_right _ _
-      _ = ((t : ℝ) + 1) ^ Real.logb (t + 1) x := (Real.rpow_logb (by linarith) hb.ne' hx0).symm
-      _ ≤ ((t : ℝ) + 1) ^ ((⌈Real.logb (t + 1) x⌉₊ : ℕ) : ℝ) :=
-          Real.rpow_le_rpow_of_exponent_le hb.le (Nat.le_ceil _)
-      _ = (((t + 1) ^ ⌈Real.logb (t + 1) x⌉₊ : ℕ) : ℝ) := by
-          rw [Real.rpow_natCast]; push_cast; ring
-  · have h1 : (Fintype.card (Loc ⌈Real.logb (t + 1) x⌉₊) : ℝ)
-        ≤ (B : ℝ) ^ ⌈Real.logb (t + 1) x⌉₊ * Fintype.card (Loc 0) := by
-      exact_mod_cast card_loc_le_pow_mul hB ⌈Real.logb (t + 1) x⌉₊
-    refine h1.trans (mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _))
-    exact pow_natCeil_logb_le hb (by exact_mod_cast hB1) hx1
+  exact ⟨⌈Real.logb (t + 1) x⌉₊, fun ν hν => tvDist_le_at_natCeil_logb N hc ht hp hpp hred hε hx1
+    (hx ▸ le_max_right _ _) ν hν, card_le_at_natCeil_logb hB1 hB hb hx1⟩
 
 /-- **Theorem 10.4** (Gottesman, p. 173) for towers of exRec level reductions. Let every level of
 a tower be a level reduction whose malignant sets are sets of `t + 1` locations of extended

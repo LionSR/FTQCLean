@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertMemoryMPRects
-import FTQCLean.ForMathlib.Probability.ProfiledRecursion
 
 /-!
 # Accuracy with polylogarithmic overhead for the Hilbert-space tower with EC
@@ -18,8 +17,9 @@ of the family `QSpec`.
 The generic layer is proved once. The abstract statement (a tower of noisy circuits whose levels
 reduce the rate `q` to `c q ^ (t + 1)`) is `exists_level_tvDist_le_and_card_le`
 (`FTQCLean.FT.GenericThreshold`); here the level is made explicit,
-`⌈log_{t+1} x⌉` with `x = max 1 (log (T p_th / ε) / log (p_th / p))`, so that several growth
-bounds (locations and qubits) apply at the same level. The layer of one-level data
+`⌈log_{t+1} x⌉` with `x = max 1 (log (T p_th / ε) / log (p_th / p))`
+(`tvDist_le_at_natCeil_logb`, `card_le_at_natCeil_logb`), so that several growth bounds
+(locations and qubits) apply at the same level. The layer of one-level data
 `HilbertMB.CMLevelV` (Lemma 14.5 with Procedure 14.1 in the class of faults seeing the selected
 gate) then gives `HilbertMB.exists_level_cmTowerV_overhead`, and `QSpec` is its instance
 (`HilbertMB.MemTower.exists_level_towerSpec_overhead`).
@@ -34,9 +34,6 @@ the input state is encoded exactly at every level. Documented in
 
 ## Main statements
 
-* `tvDist_le_at_natCeil_logb`: the level `⌈log_{t+1} x⌉` of an abstract tower is `ε`-accurate.
-* `card_le_at_natCeil_logb`: at that level, a family growing by at most `G` per level has at
-  most `G x ^ (log_{t+1} G)` times its initial size.
 * `HilbertMB.exists_level_cmTowerV_overhead`: accuracy `ε` with polylogarithmic overhead in
   locations and qubits for a tower of one-level data `CMLevelV`.
 * `HilbertMB.MemTower.exists_level_towerSpec_overhead`: the instance `towerSpec` of `QSpec`.
@@ -46,47 +43,6 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 -/
 
 open Finset
-
-section Abstract
-
-variable {Out : Type*} [Fintype Out] {Loc : ℕ → Type*} [∀ k, DecidableEq (Loc k)]
-  {I : Type*} [Fintype I] {c : ℝ} {t : ℕ}
-
-/-- **The level `⌈log_{t+1} x⌉` is accurate** (Gottesman, Theorem 14.7, eq. (14.58)): if every
-level of a tower reduces the rate `q ≤ p` to `c q ^ (t + 1)`, `t ≥ 1`, `0 < p < p_th`, and
-`x ≥ 1` is at least `log (T p_th / ε) / log (p_th / p)` (`T` the number of original locations),
-then the level `⌈log_{t+1} x⌉` is within `ε` of the ideal outcome distribution under every noise
-of rate `p`. -/
-theorem tvDist_le_at_natCeil_logb [Fintype (Loc 0)] (N : ∀ k, NoisyCircuit (Loc k) Out)
-    (hc : 0 < c) (ht : 1 ≤ t) {p : ℝ} (hp : 0 < p) (hpp : p < thresholdRate c t)
-    (hred : ∀ k q, 0 ≤ q → q ≤ p → LevelReduces I (N (k + 1)) (N k) q (c * q ^ (t + 1)))
-    {ε : ℝ} (hε : 0 < ε) {x : ℝ} (hx1 : 1 ≤ x)
-    (hx : Real.log (Fintype.card (Loc 0) * thresholdRate c t / ε) /
-      Real.log (thresholdRate c t / p) ≤ x)
-    (ν : AdvNoise (N ⌈Real.logb (t + 1) x⌉₊) I) (hν : ∀ L, ν.rate L ≤ p) :
-    totalVariationDistance ν.out (N 0).ideal ≤ ε := by
-  have hb : (1 : ℝ) < t + 1 := by
-    have : (1 : ℝ) ≤ t := by exact_mod_cast ht
-    linarith
-  refine tvDist_le_of_pow_ge N hc (by omega) hp hpp hred hε ?_ ν hν
-  refine hx.trans ((FTQCLean.le_pow_natCeil_logb hb hx1).trans_eq ?_)
-  push_cast
-  ring
-
-/-- **The size at the level `⌈log_b x⌉`** (Gottesman, eq. (14.60)): a family of finite types
-growing by a factor at most `G ≥ 1` per level has, at the level `⌈log_b x⌉` (`b > 1`, `x ≥ 1`),
-at most `G x ^ (log_b G)` times the elements of the level `0`. -/
-theorem card_le_at_natCeil_logb {S : ℕ → Type*} [∀ k, Fintype (S k)] {G : ℕ} (hG1 : 1 ≤ G)
-    (hG : ∀ k, Fintype.card (S (k + 1)) ≤ G * Fintype.card (S k)) {b x : ℝ} (hb : 1 < b)
-    (hx1 : 1 ≤ x) :
-    (Fintype.card (S ⌈Real.logb b x⌉₊) : ℝ) ≤ G * x ^ Real.logb b G * Fintype.card (S 0) := by
-  have h1 : (Fintype.card (S ⌈Real.logb b x⌉₊) : ℝ) ≤ (G : ℝ) ^ ⌈Real.logb b x⌉₊ *
-      Fintype.card (S 0) := by
-    exact_mod_cast card_loc_le_pow_mul hG _
-  exact h1.trans (mul_le_mul_of_nonneg_right
-    (pow_natCeil_logb_le hb (by exact_mod_cast hG1) hx1) (Nat.cast_nonneg _))
-
-end Abstract
 
 namespace HilbertMB
 
