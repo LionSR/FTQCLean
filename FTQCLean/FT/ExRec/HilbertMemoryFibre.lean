@@ -617,28 +617,10 @@ theorem segOp_wr_data {a : QK Q} {t : ℕ} {x : Q × MQ} (hx : x ∈ (segOp a t)
 the position `t` of the location `l` is at the position `t - (l - l')`. -/
 theorem ecPos_shift {a : QK Q} {t : ℕ} {x : Q × Fin 226} (h : ecPos a t = some x) {l' : ℕ}
     (hl : l' ≤ x.2.val) : ecPos a (t - (x.2.val - l')) = some (x.1, ⟨l', by omega⟩) := by
-  cases a with
-  | cx q q' =>
-    simp only [ecPos] at h ⊢
-    split_ifs at h with hh hh'
-    · cases h
-      simp only at hl ⊢
-      rw [dite_eq_left ⟨by omega, by omega⟩]
-      simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]
-      omega
-    · cases h
-      simp only at hl ⊢
-      rw [dite_eq_right (by omega), dite_eq_left ⟨by omega, by omega⟩]
-      simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]
-      omega
-  | _ =>
-    simp only [ecPos] at h ⊢
-    split_ifs at h with hh
-    cases h
-    simp only at hl ⊢
-    rw [dite_eq_left ⟨by omega, by omega⟩]
-    simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]
-    omega
+  rw [ecPos_eq_some_iff]
+  rcases (ecPos_eq_some_iff a t x).1 h with ⟨h1, rfl⟩ | ⟨h1, rfl⟩
+  · exact Or.inl ⟨h1, by dsimp only; omega⟩
+  · exact Or.inr ⟨h1, by dsimp only; omega⟩
 
 theorem ecPos_none_of_le {a : QK Q} {t t' : ℕ} (h : ecPos a t = none) (ht : t' ≤ t)
     (hlen : t < a.len) : ecPos a t' = none := by
@@ -822,20 +804,6 @@ theorem segOp_gate_of_rel {a : QK Q} {t : ℕ} (ht : t < a.len) (hnone : ecPos a
     change place1 (q, dq (fin7 t)) (pauliM (f (memDecQ m)).1 (f (memDecQ m)).2) =
       place1 (q, dq (fin7 t)) (pauliM (f (memDecQ m')).1 (f (memDecQ m')).2)
     rw [hE _ _ (h.2 hWd)]
-
-omit [DecidableEq Q] [Fintype Q] in
-theorem ecPos_val_le {a : QK Q} {t : ℕ} {x : Q × Fin 226} (h : ecPos a t = some x) :
-    x.2.val ≤ t := by
-  cases a with
-  | cx q q' =>
-    simp only [ecPos] at h
-    split_ifs at h with hh hh' <;> cases h <;> simp only <;> omega
-  | _ =>
-    simp only [ecPos] at h
-    split_ifs at h with hh
-    cases h
-    simp only
-    omega
 
 omit [DecidableEq Q] [Fintype Q] in
 theorem ecPos_none_of_meas {a : QK Q} {q : Q} (h : a = .measZ q ∨ a = .measX q) {t : ℕ}

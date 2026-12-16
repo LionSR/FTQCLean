@@ -56,6 +56,10 @@ placed `QOp`s converted by `conv`, their measurements writing the slots of the m
 
 * `QK.isProj_gateK`: the ideal locations are projective instruments.
 * `QSpec.compile`, `towerSpec`: **the family is closed under compilation**.
+* `QK.shape` (**the shape of a segment**: the length `gLen` of its gadget, the blocks of its one
+  or two trailing EC gadgets, and its gadget) with `QK.len_eq`, `segOp_eq`, `ecPos_eq`,
+  `ecPos_eq_some_iff`, `ecPos_eq_none_iff`, `ecStarts_eq`: the positions of the EC gadgets in a
+  segment, proved from these for every kind of location at once.
 * `QSpec.layout` (`Layout.ofUses`: a link from each location to the next one on each of its
   qubits), `QSpec.siteE` (the locations of the compiled circuit as sites of `FT(C)`: the EC
   gadget of a link, or the gadget of a location), `QSpec.siteOf_injective`, and
@@ -709,31 +713,174 @@ def ecPos : QK Q → ℕ → Option (Q × Fin 226)
   | .measX q, t => if h : 106 ≤ t ∧ t < 332 then some (q, ⟨t - 106, by omega⟩) else none
   | .pauli q _, t => if h : 7 ≤ t ∧ t < 233 then some (q, ⟨t - 7, by omega⟩) else none
 
-theorem ecPos_mem {a : QK Q} {t : ℕ} {x : Q × Fin 226} (h : ecPos a t = some x) :
-    x.1 ∈ a.supp := by
-  cases a <;> simp only [ecPos] at h <;> split_ifs at h <;> cases h <;>
-    simp [QK.supp, QK.op, QOp.supp]
+end Sites
 
-omit [DecidableEq Q] in
-theorem ecPos_inj {a : QK Q} (ha : a.Valid) {t t' : ℕ} {x : Q × Fin 226}
-    (h : ecPos a t = some x) (h' : ecPos a t' = some x) : t = t' := by
+/-! ### The shape of a segment -/
+
+section Shape
+
+variable {Q : Type}
+
+/-- **The shape of a segment**: the length of its gadget, the blocks of its trailing EC gadgets
+(a second one for a two-block location), and the locations of its gadget. -/
+structure QK.Shape (Q : Type) where
+  /-- The length of the gadget: the positions before the first EC gadget. -/
+  gLen : ℕ
+  /-- The block of the first trailing EC gadget. -/
+  b1 : Q
+  /-- The block of the second trailing EC gadget, if any. -/
+  b2 : Option Q
+  /-- The location `t < gLen` of the gadget. -/
+  gad : ℕ → QK (Q × MQ)
+
+/-- The shape of the segment of a location. -/
+def QK.shape : QK Q → QK.Shape Q
+  | .prep q => ⟨92, q, none, vK q⟩
+  | .had q => ⟨7, q, none, fun t => .had (q, dq (fin7 t))⟩
+  | .cx q q' => ⟨7, q, some q', fun t => .cx (q, dq (fin7 t)) (q', dq (fin7 t))⟩
+  | .measZ q => ⟨106, q, none, fun t => if t < 7 then .measZ (q, dq (fin7 t))
+      else if t < 99 then vK q (t - 7)
+      else .pauli (q, dq (fin7 (t - 99))) fun m => (memDecQ m q, 0)⟩
+  | .measX q => ⟨106, q, none, fun t => if t < 7 then .measX (q, dq (fin7 t))
+      else if t < 99 then vK q (t - 7)
+      else .pauli (q, dq (fin7 (t - 99))) fun m => (memDecQ m q, 0)⟩
+  | .pauli q f => ⟨7, q, none, fun t => .pauli (q, dq (fin7 t)) (f ∘ memDecQ)⟩
+
+/-- **The length of the gadget of a segment**: the positions before its first EC gadget. -/
+def gLen (a : QK Q) : ℕ :=
+  a.shape.gLen
+
+/-- The location `t` of the trailing EC gadgets of a segment of shape `s`. -/
+noncomputable def QK.Shape.ec (s : QK.Shape Q) (t : ℕ) : QK (Q × MQ) :=
+  match s.b2 with
+  | none => ecK s.b1 t
+  | some q' => if t < 226 then ecK s.b1 t else ecK q' (t - 226)
+
+theorem QK.Shape.ec_of_lt (s : QK.Shape Q) {t : ℕ} (ht : t < 226) : s.ec t = ecK s.b1 t := by
+  unfold QK.Shape.ec
+  split
+  · rfl
+  · exact ite_eq_left ht
+
+theorem QK.Shape.ec_of_le (s : QK.Shape Q) {q' : Q} (hq : s.b2 = some q') {t : ℕ}
+    (ht : 226 ≤ t) : s.ec t = ecK q' (t - 226) := by
+  rw [QK.Shape.ec, hq]
+  exact ite_eq_right (by omega)
+
+/-- The segment length: the gadget, then one or two EC gadgets of `226` locations. -/
+theorem QK.len_eq (a : QK Q) :
+    a.len = gLen a + 226 + if a.shape.b2.isSome then 226 else 0 := by
+  cases a <;> rfl
+
+/-- **The segment of a location**: its gadget, then its trailing EC gadgets. -/
+theorem segOp_eq (a : QK Q) (t : ℕ) :
+    segOp a t = if t < gLen a then a.shape.gad t else a.shape.ec (t - gLen a) := by
   cases a with
   | cx q q' =>
-    have hq := ha.ne
-    simp only [ecPos] at h h'
-    split_ifs at h h' <;> cases h <;>
-      simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq] at h' <;> first
-      | omega
-      | exact absurd h'.1 hq
-      | exact absurd h'.1.symm hq
-  | _ =>
-    simp only [ecPos] at h h'
-    split_ifs at h h'
-    cases h
-    simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq] at h'
-    omega
+    rw [show gLen (QK.cx q q') = 7 from rfl]
+    simp only [segOp, segCx, QK.shape, QK.Shape.ec]
+    split_ifs <;> first | omega | rw [Nat.sub_sub] | rfl
+  | measZ q =>
+    rw [show gLen (QK.measZ q) = 106 from rfl]
+    simp only [segOp, segMeas, QK.shape]
+    split_ifs <;> first | rfl | omega
+  | measX q =>
+    rw [show gLen (QK.measX q) = 106 from rfl]
+    simp only [segOp, segMeas, QK.shape]
+    split_ifs <;> first | rfl | omega
+  | _ => rfl
 
-end Sites
+/-- **The EC position of a segment**: the location `t - gLen` of the EC gadget of the first
+block, then the location `t - gLen - 226` of the EC gadget of the second block. -/
+theorem ecPos_eq (a : QK Q) (t : ℕ) : ecPos a t =
+    if h : gLen a ≤ t ∧ t < gLen a + 226 then some (a.shape.b1, ⟨t - gLen a, by omega⟩)
+    else match a.shape.b2 with
+      | none => none
+      | some q' => if h' : gLen a + 226 ≤ t ∧ t < gLen a + 452 then
+          some (q', ⟨t - gLen a - 226, by omega⟩) else none := by
+  cases a
+  all_goals rfl
+
+theorem ecPos_eq_some_iff (a : QK Q) (t : ℕ) (x : Q × Fin 226) : ecPos a t = some x ↔
+    x.1 = a.shape.b1 ∧ t = gLen a + x.2 ∨ a.shape.b2 = some x.1 ∧ t = gLen a + 226 + x.2 := by
+  rcases x with ⟨b, l, hl⟩
+  rw [ecPos_eq]
+  split_ifs with h1 h2
+  · simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq]
+    constructor
+    · rintro ⟨rfl, rfl⟩
+      exact Or.inl ⟨rfl, by omega⟩
+    · rintro (⟨rfl, rfl⟩ | ⟨-, rfl⟩)
+      · exact ⟨rfl, by omega⟩
+      · omega
+  · rcases a.shape.b2 with _ | q'
+    · simp only [reduceCtorEq, false_and, or_false, false_iff, not_and]
+      omega
+    · simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq]
+      constructor
+      · rintro ⟨rfl, rfl⟩
+        exact Or.inr ⟨rfl, by omega⟩
+      · rintro (⟨-, rfl⟩ | ⟨rfl, rfl⟩)
+        · omega
+        · exact ⟨rfl, by omega⟩
+  · rcases a.shape.b2 with _ | q' <;> simp only [reduceCtorEq, false_iff, not_or, not_and] <;>
+      exact ⟨fun _ => by omega, fun _ => by omega⟩
+
+theorem ecPos_eq_none_iff (a : QK Q) (t : ℕ) : ecPos a t = none ↔ t < gLen a ∨ a.len ≤ t := by
+  have hl := QK.len_eq a
+  rw [ecPos_eq]
+  split_ifs with h1 h2 <;> rcases hb : a.shape.b2 with _ | q' <;>
+    simp only [hb, Option.isSome_none, Option.isSome_some, Bool.false_eq_true, ite_false,
+      ite_true, reduceCtorEq, false_iff, true_iff] at hl ⊢ <;> omega
+
+theorem gLen_le (a : QK Q) : gLen a ≤ a.len := by
+  rw [QK.len_eq]
+  omega
+
+theorem ecPos_of_lt_gLen (a : QK Q) {t : ℕ} (h : t < gLen a) : ecPos a t = none :=
+  (ecPos_eq_none_iff a t).2 (Or.inl h)
+
+theorem ecPos_val_le {a : QK Q} {t : ℕ} {x : Q × Fin 226} (h : ecPos a t = some x) :
+    x.2.val ≤ t := by
+  rcases (ecPos_eq_some_iff a t x).1 h with ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> omega
+
+/-- **The EC position of a segment is an EC location.** -/
+theorem segOp_of_ecPos {a : QK Q} {t : ℕ} {x : Q × Fin 226} (h : ecPos a t = some x) :
+    segOp a t = ecK x.1 x.2.val := by
+  rcases (ecPos_eq_some_iff a t x).1 h with ⟨h1, rfl⟩ | ⟨h1, rfl⟩
+  · rw [segOp_eq, ite_eq_right (by omega), Nat.add_sub_cancel_left,
+      QK.Shape.ec_of_lt _ x.2.isLt, h1]
+  · rw [segOp_eq, ite_eq_right (by omega), QK.Shape.ec_of_le _ h1 (by omega),
+      show gLen a + 226 + x.2.val - gLen a - 226 = x.2.val by omega]
+
+theorem QK.shape_b1_ne {a : QK Q} (ha : a.Valid) {q' : Q} (h : a.shape.b2 = some q') :
+    a.shape.b1 ≠ q' := by
+  cases a <;> simp only [QK.shape, reduceCtorEq, Option.some.injEq] at h
+  subst h
+  exact ha.ne
+
+theorem ecPos_inj {a : QK Q} (ha : a.Valid) {t t' : ℕ} {x : Q × Fin 226}
+    (h : ecPos a t = some x) (h' : ecPos a t' = some x) : t = t' := by
+  rcases (ecPos_eq_some_iff a t x).1 h with ⟨h1, rfl⟩ | ⟨h1, rfl⟩ <;>
+    rcases (ecPos_eq_some_iff a t' x).1 h' with ⟨h2, rfl⟩ | ⟨h2, rfl⟩
+  · rfl
+  · exact absurd h1.symm (QK.shape_b1_ne ha h2)
+  · exact absurd h2.symm (QK.shape_b1_ne ha h1)
+  · rfl
+
+variable [DecidableEq Q]
+
+theorem QK.mem_supp_iff (a : QK Q) (b : Q) :
+    b ∈ a.supp ↔ b = a.shape.b1 ∨ a.shape.b2 = some b := by
+  cases a <;> simp [QK.supp, QK.op, QOp.supp, QK.shape, eq_comm]
+
+theorem ecPos_mem {a : QK Q} {t : ℕ} {x : Q × Fin 226} (h : ecPos a t = some x) :
+    x.1 ∈ a.supp := by
+  rcases (ecPos_eq_some_iff a t x).1 h with ⟨h1, -⟩ | ⟨h1, -⟩
+  · exact (QK.mem_supp_iff a _).2 (Or.inl h1)
+  · exact (QK.mem_supp_iff a _).2 (Or.inr h1)
+
+end Shape
 
 namespace QSpec
 
@@ -1248,29 +1395,8 @@ section Stretches
 
 variable {Q : Type}
 
-theorem segOp_prep_ec (q : Q) {l : ℕ} : segOp (.prep q) (92 + l) = ecK q l := by
-  rw [segOp_prep, segPrep, ite_eq_right (by omega), Nat.add_sub_cancel_left]
-
 theorem segOp_prep_v (q : Q) {l : ℕ} (hl : l < 92) : segOp (.prep q) (0 + l) = vK q l := by
   rw [segOp_prep, segPrep, ite_eq_left (by omega), Nat.zero_add]
-
-theorem segOp_had_ec (q : Q) {l : ℕ} : segOp (.had q) (7 + l) = ecK q l := by
-  rw [segOp_had, seg1, ite_eq_right (by omega), Nat.add_sub_cancel_left]
-
-theorem segOp_pauli_ec (q : Q) (f : (Q → F2) → F2 × F2) {l : ℕ} :
-    segOp (.pauli q f) (7 + l) = ecK q l := by
-  rw [segOp_pauli, seg1, ite_eq_right (by omega), Nat.add_sub_cancel_left]
-
-theorem segOp_cx_ec (q q' : Q) {l : ℕ} (hl : l < 226) : segOp (.cx q q') (7 + l) = ecK q l := by
-  rw [segOp_cx, segCx, ite_eq_right (by omega), ite_eq_left (by omega), Nat.add_sub_cancel_left]
-
-theorem segOp_cx_ec' (q q' : Q) {l : ℕ} : segOp (.cx q q') (233 + l) = ecK q' l := by
-  rw [segOp_cx, segCx, ite_eq_right (by omega), ite_eq_right (by omega), Nat.add_sub_cancel_left]
-
-theorem segMeas_ec (mk : Q × MQ → QK (Q × MQ)) (q : Q) {l : ℕ} :
-    segMeas mk q (106 + l) = ecK q l := by
-  rw [segMeas, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega),
-    Nat.add_sub_cancel_left]
 
 theorem segMeas_v (mk : Q × MQ → QK (Q × MQ)) (q : Q) {l : ℕ} (hl : l < 92) :
     segMeas mk q (7 + l) = vK q l := by
@@ -1293,33 +1419,26 @@ def vStarts : QK Q → List (Q × ℕ)
   | .measX q => [(q, 7)]
   | _ => []
 
+theorem ecStarts_eq (a : QK Q) :
+    ecStarts a = (a.shape.b1, gLen a) :: a.shape.b2.toList.map fun q' => (q', gLen a + 226) := by
+  cases a
+  all_goals rfl
+
+theorem ecPos_of_mem_ecStarts {a : QK Q} {x : Q × ℕ} (hx : x ∈ ecStarts a) (l : ℕ)
+    (hl : l < 226) : ecPos a (x.2 + l) = some (x.1, ⟨l, hl⟩) := by
+  rw [ecPos_eq_some_iff]
+  rw [ecStarts_eq, List.mem_cons] at hx
+  rcases hx with rfl | hx
+  · exact Or.inl ⟨rfl, rfl⟩
+  · obtain ⟨q', hq', rfl⟩ := List.mem_map.1 hx
+    exact Or.inr ⟨Option.mem_toList.1 hq', rfl⟩
+
 theorem ecStarts_spec : ∀ (a : QK Q) (x : Q × ℕ), x ∈ ecStarts a →
-    x.2 + 226 ≤ a.len ∧ ∀ l < 226, segOp a (x.2 + l) = ecK x.1 l
-  | .prep q, x, hx => by
-    simp only [ecStarts, List.mem_singleton] at hx
-    subst hx
-    exact ⟨by simp [QK.len], fun l _ => segOp_prep_ec q⟩
-  | .had q, x, hx => by
-    simp only [ecStarts, List.mem_singleton] at hx
-    subst hx
-    exact ⟨by simp [QK.len], fun l _ => segOp_had_ec q⟩
-  | .cx q q', x, hx => by
-    simp only [ecStarts, List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl
-    · exact ⟨by simp [QK.len], fun l hl => segOp_cx_ec q q' hl⟩
-    · exact ⟨by simp [QK.len], fun l _ => segOp_cx_ec' q q'⟩
-  | .measZ q, x, hx => by
-    simp only [ecStarts, List.mem_singleton] at hx
-    subst hx
-    exact ⟨by simp [QK.len], fun l _ => by rw [segOp_measZ]; exact segMeas_ec _ q⟩
-  | .measX q, x, hx => by
-    simp only [ecStarts, List.mem_singleton] at hx
-    subst hx
-    exact ⟨by simp [QK.len], fun l _ => by rw [segOp_measX]; exact segMeas_ec _ q⟩
-  | .pauli q f, x, hx => by
-    simp only [ecStarts, List.mem_singleton] at hx
-    subst hx
-    exact ⟨by simp [QK.len], fun l _ => segOp_pauli_ec q f⟩
+    x.2 + 226 ≤ a.len ∧ ∀ l < 226, segOp a (x.2 + l) = ecK x.1 l := fun a x hx => by
+  refine ⟨by_contra fun hc => ?_, fun l hl => segOp_of_ecPos (ecPos_of_mem_ecStarts hx l hl)⟩
+  have h := (ecPos_eq_none_iff a (x.2 + 225)).2 (Or.inr (by omega))
+  rw [ecPos_of_mem_ecStarts hx 225 (by norm_num)] at h
+  cases h
 
 theorem vStarts_spec : ∀ (a : QK Q) (x : Q × ℕ), x ∈ vStarts a →
     x.2 + 92 ≤ a.len ∧ ∀ l < 92, segOp a (x.2 + l) = vK x.1 l

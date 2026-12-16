@@ -21,8 +21,8 @@ satisfying the GPP and GCP (`QSpec.eccp_decoded`).
 ## Main definitions
 
 * `finRng K a N`: the locations `a, …, a + N - 1`; `QSpec.ecL`: the EC gadget of a block at the
-  end of a segment unless Procedure 14.1 cuts it; `gLen`: the length of the gadget of a segment
-  (before its first EC gadget).
+  end of a segment unless Procedure 14.1 cuts it (the length `gLen` of the gadget of a segment,
+  before its first EC gadget, is part of its shape `QK.shape`).
 * `QSpec.stretchSet`, `QSpec.leadSet`: the locations of a stretch of a segment and of the
   leading EC gadget of a block.
 * `QSpec.RectsOKAt j`: `QSpec.RectsOK` at the location `j`.
@@ -192,33 +192,6 @@ theorem pathOp_transport {l1 l2 : List (Fin (n + 2))} (h : l1 = l2) (p : A.PathI
 
 end QSpec
 
-/-! ### The rectangle of a good location -/
-
-section Gadget
-
-variable {Q : Type}
-
-/-- **The length of the gadget of a segment**: the positions before its first EC gadget. -/
-def gLen : QK Q → ℕ
-  | .prep _ => 92
-  | .had _ => 7
-  | .cx _ _ => 7
-  | .measZ _ => 106
-  | .measX _ => 106
-  | .pauli _ _ => 7
-
-theorem ecPos_of_lt_gLen : ∀ (a : QK Q) {t : ℕ}, t < gLen a → ecPos a t = none
-  | .prep _, t, h => by simp only [gLen] at h; simp only [ecPos]; exact dite_eq_right (by omega)
-  | .had _, t, h => by simp only [gLen] at h; simp only [ecPos]; exact dite_eq_right (by omega)
-  | .cx _ _, t, h => by
-    simp only [gLen] at h
-    simp only [ecPos]
-    rw [dite_eq_right (by omega), dite_eq_right (by omega)]
-  | .measZ _, t, h => by simp only [gLen] at h; simp only [ecPos]; exact dite_eq_right (by omega)
-  | .measX _, t, h => by simp only [gLen] at h; simp only [ecPos]; exact dite_eq_right (by omega)
-  | .pauli _ _, t, h => by simp only [gLen] at h; simp only [ecPos]; exact dite_eq_right (by omega)
-
-end Gadget
 
 namespace QSpec
 
@@ -383,11 +356,6 @@ theorem filter_ec {j : Fin (n + 2)} {b : Q} (hb : b ∈ A.blk j) :
     cases hx
     exact hc hc'
 
-omit [Fintype Q] [DecidableEq Q] in
-theorem gLen_le : ∀ a : QK Q, gLen a ≤ a.len := by
-  intro a
-  cases a <;> simp [gLen, QK.len]
-
 /-- **The rectangle of a good location, stretch by stretch**: its gadget, then its EC gadgets
 not cut by Procedure 14.1. -/
 theorem rectL_good {j : Fin (n + 2)} (hj : j ∉ A.badSet F') :
@@ -397,51 +365,20 @@ theorem rectL_good {j : Fin (n + 2)} (hj : j ∉ A.badSet F') :
   have hgad := A.filter_gad F' (j := j) (s := 0) (N := gLen (A.kind j)) (by
     have := gLen_le (A.kind j); omega) fun l hl => ecPos_of_lt_gLen _ (by omega)
   rw [add_zero] at hgad
-  have hv := A.valid j
-  have hsupp : A.blk j = (A.kind j).supp := rfl
-  have hec := fun b (hb : b ∈ A.blk j) => A.filter_ec F' (j := j) hb
-  generalize A.kind j = a at hgad hec hv hsupp ⊢
-  cases a with
-  | prep q =>
-    have h := hec q (by simp [hsupp, QK.supp, QK.op, QOp.supp])
-    simp only [ecOff] at h
-    simp only [gLen] at hgad ⊢
-    rw [show QK.len (QK.prep q) = 92 + 226 from rfl, finRng_add, List.filter_append, hgad, h]
-    simp [ecStarts]
-  | had q =>
-    have h := hec q (by simp [hsupp, QK.supp, QK.op, QOp.supp])
-    simp only [ecOff] at h
-    simp only [gLen] at hgad ⊢
-    rw [show QK.len (QK.had q) = 7 + 226 from rfl, finRng_add, List.filter_append, hgad, h]
-    simp [ecStarts]
-  | cx q q' =>
-    have hne := hv.ne
-    have h := hec q (by simp [hsupp, QK.supp, QK.op, QOp.supp])
-    have h' := hec q' (by simp [hsupp, QK.supp, QK.op, QOp.supp])
-    simp only [ecOff, ite_true] at h
-    simp only [ecOff, Ne.symm hne, ite_false] at h'
-    simp only [gLen] at hgad ⊢
-    rw [show QK.len (QK.cx q q') = 7 + (226 + 226) from rfl, finRng_add, finRng_add,
-      List.filter_append, List.filter_append, hgad, h, Nat.add_assoc, h']
-    simp [ecStarts]
-  | measZ q =>
-    have h := hec q (by simp [hsupp, QK.supp, QK.op, QOp.supp])
-    simp only [ecOff] at h
-    simp only [gLen] at hgad ⊢
-    rw [show QK.len (QK.measZ q) = 106 + 226 from rfl, finRng_add, List.filter_append, hgad, h]
-    simp [ecStarts]
-  | measX q =>
-    have h := hec q (by simp [hsupp, QK.supp, QK.op, QOp.supp])
-    simp only [ecOff] at h
-    simp only [gLen] at hgad ⊢
-    rw [show QK.len (QK.measX q) = 106 + 226 from rfl, finRng_add, List.filter_append, hgad, h]
-    simp [ecStarts]
-  | pauli q f =>
-    have h := hec q (by simp [hsupp, QK.supp, QK.op, QOp.supp])
-    simp only [ecOff] at h
-    simp only [gLen] at hgad ⊢
-    rw [show QK.len (QK.pauli q f) = 7 + 226 from rfl, finRng_add, List.filter_append, hgad, h]
-    simp [ecStarts]
+  have hl := QK.len_eq (A.kind j)
+  have h1 := A.filter_ec F' (j := j) ((QK.mem_supp_iff _ _).2 (Or.inl rfl))
+  rw [ecOff_eq, ite_eq_left (Or.inl rfl)] at h1
+  rw [ecStarts_eq]
+  rcases hb : (A.kind j).shape.b2 with _ | q'
+  · simp only [hb, Option.isSome_none, Bool.false_eq_true, ite_false, add_zero] at hl
+    rw [hl, finRng_add, List.filter_append, hgad, h1]
+    simp
+  · simp only [hb, Option.isSome_some, ite_true] at hl
+    have h2 := A.filter_ec F' (j := j) ((QK.mem_supp_iff _ _).2 (Or.inr hb))
+    rw [ecOff_eq, ite_eq_right (by simp [hb, Ne.symm (QK.shape_b1_ne (A.valid j) hb)])] at h2
+    rw [hl, Nat.add_assoc, finRng_add, finRng_add, List.filter_append, List.filter_append, hgad,
+      h1, Nat.add_assoc, h2]
+    simp
 
 /-! ### The fault budget of a good location -/
 
@@ -610,41 +547,23 @@ theorem budget {j : Fin (n + 2)} (hj : j ∉ A.badSet F') (E : Finset (Fin (A.nc
 
 omit [Fintype Q] in
 theorem ecStarts_ecOff : ∀ (a : QK Q), a.Valid → ∀ x ∈ ecStarts a,
-    x.1 ∈ a.supp ∧ ecOff a x.1 = x.2 ∧ gLen a ≤ x.2
-  | .prep q, _, x, hx => by
-    simp only [ecStarts, List.mem_singleton] at hx
-    subst hx
-    simp [QK.supp, QK.op, QOp.supp, ecOff, gLen]
-  | .had q, _, x, hx => by
-    simp only [ecStarts, List.mem_singleton] at hx
-    subst hx
-    simp [QK.supp, QK.op, QOp.supp, ecOff, gLen]
-  | .cx q q', hv, x, hx => by
-    simp only [ecStarts, List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl
-    · simp [QK.supp, QK.op, QOp.supp, ecOff, gLen]
-    · simp [QK.supp, QK.op, QOp.supp, ecOff, gLen, Ne.symm hv.ne]
-  | .measZ q, _, x, hx => by
-    simp only [ecStarts, List.mem_singleton] at hx
-    subst hx
-    simp [QK.supp, QK.op, QOp.supp, ecOff, gLen]
-  | .measX q, _, x, hx => by
-    simp only [ecStarts, List.mem_singleton] at hx
-    subst hx
-    simp [QK.supp, QK.op, QOp.supp, ecOff, gLen]
-  | .pauli q f, _, x, hx => by
-    simp only [ecStarts, List.mem_singleton] at hx
-    subst hx
-    simp [QK.supp, QK.op, QOp.supp, ecOff, gLen]
+    x.1 ∈ a.supp ∧ ecOff a x.1 = x.2 ∧ gLen a ≤ x.2 := by
+  intro a hv x hx
+  rw [ecStarts_eq, List.mem_cons] at hx
+  rcases hx with rfl | hx
+  · exact ⟨(QK.mem_supp_iff a _).2 (Or.inl rfl), by rw [ecOff_eq, ite_eq_left (Or.inl rfl)],
+      le_rfl⟩
+  · obtain ⟨q', hq', rfl⟩ := List.mem_map.1 hx
+    have hb := Option.mem_toList.1 hq'
+    refine ⟨(QK.mem_supp_iff a _).2 (Or.inr hb), ?_, Nat.le_add_right _ _⟩
+    rw [ecOff_eq, ite_eq_right (by simp [hb, Ne.symm (QK.shape_b1_ne hv hb)])]
 
 omit [Fintype Q] [DecidableEq Q] in
-theorem ecStarts_nodup : ∀ (a : QK Q), a.Valid → ((ecStarts a).map Prod.fst).Nodup
-  | .prep _, _ => by simp [ecStarts]
-  | .had _, _ => by simp [ecStarts]
-  | .cx _ _, hv => by simp [ecStarts, hv.ne]
-  | .measZ _, _ => by simp [ecStarts]
-  | .measX _, _ => by simp [ecStarts]
-  | .pauli _ _, _ => by simp [ecStarts]
+theorem ecStarts_nodup (a : QK Q) (hv : a.Valid) : ((ecStarts a).map Prod.fst).Nodup := by
+  rw [ecStarts_eq]
+  rcases hb : a.shape.b2 with _ | q'
+  · simp
+  · simp [QK.shape_b1_ne hv hb]
 
 /-- **The fault budget of a kept EC gadget**: the leading EC gadgets, the gadget and the EC gadget
 of `x` have at most one fault in all. -/

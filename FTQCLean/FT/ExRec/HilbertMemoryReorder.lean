@@ -557,68 +557,14 @@ theorem segOp_reads [Fintype Q] [DecidableEq Q] (a : QK Q) (t : ℕ) :
         rw [hdec m m' h]
     · exact hec q (hq1 q rfl) _
 
-/-- **The EC position of a segment is an EC location.** -/
-theorem segOp_of_ecPos {a : QK Q} {t : ℕ} {x : Q × Fin 226} (h : ecPos a t = some x) :
-    segOp a t = ecK x.1 x.2.val := by
-  cases a with
-  | prep q =>
-    simp only [ecPos] at h
-    split_ifs at h with hh
-    cases h
-    simp only [segOp, segPrep]
-    rw [ite_eq_right (by omega)]
-  | had q =>
-    simp only [ecPos] at h
-    split_ifs at h with hh
-    cases h
-    simp only [segOp, seg1]
-    rw [ite_eq_right (by omega)]
-  | cx q q' =>
-    simp only [ecPos] at h
-    split_ifs at h with hh hh'
-    · cases h
-      simp only [segOp, segCx]
-      rw [ite_eq_right (by omega), ite_eq_left hh.2]
-    · cases h
-      simp only [segOp, segCx]
-      rw [ite_eq_right (by omega), ite_eq_right (by omega)]
-  | measZ q =>
-    simp only [ecPos] at h
-    split_ifs at h with hh
-    cases h
-    simp only [segOp, segMeas]
-    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
-  | measX q =>
-    simp only [ecPos] at h
-    split_ifs at h with hh
-    cases h
-    simp only [segOp, segMeas]
-    rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
-  | pauli q f =>
-    simp only [ecPos] at h
-    split_ifs at h with hh
-    cases h
-    simp only [segOp, seg1]
-    rw [ite_eq_right (by omega)]
-
 /-- **The EC gadgets end the segments**: every position of a segment after an EC position is an
 EC position. -/
 theorem ecPos_some_of_le {a : QK Q} {t t' : ℕ} {x : Q × Fin 226} (h : ecPos a t = some x)
     (ht : t ≤ t') (ht' : t' < a.len) : ∃ x', ecPos a t' = some x' := by
-  cases a with
-  | cx q q' =>
-    simp only [ecPos, QK.len] at h ht' ⊢
-    split_ifs at h with hh hh'
-    · by_cases h2 : t' < 233
-      · exact ⟨_, dite_eq_left ⟨by omega, h2⟩⟩
-      · rw [dite_eq_right (by omega), dite_eq_left ⟨by omega, ht'⟩]
-        exact ⟨_, rfl⟩
-    · rw [dite_eq_right (by omega), dite_eq_left ⟨by omega, ht'⟩]
-      exact ⟨_, rfl⟩
-  | _ =>
-    simp only [ecPos, QK.len] at h ht' ⊢
-    split_ifs at h with hh
-    exact ⟨_, dite_eq_left ⟨by omega, ht'⟩⟩
+  rcases hx : ecPos a t' with _ | x'
+  · have h1 := (ecPos_eq_none_iff a t').1 hx
+    rcases (ecPos_eq_some_iff a t x).1 h with ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> omega
+  · exact ⟨x', rfl⟩
 
 end Footprints
 

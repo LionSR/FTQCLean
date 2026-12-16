@@ -660,37 +660,20 @@ def ecOff {Q : Type} [DecidableEq Q] : QK Q → Q → ℕ
   | .measX _, _ => 106
   | .pauli _ _, _ => 7
 
+theorem ecOff_eq {Q : Type} [DecidableEq Q] (a : QK Q) (b : Q) :
+    ecOff a b = if b = a.shape.b1 ∨ a.shape.b2 = none then gLen a else gLen a + 226 := by
+  cases a <;> simp [ecOff, QK.shape, gLen]
+
 theorem mem_ecStarts_ecOff {Q : Type} [DecidableEq Q] :
-    ∀ (a : QK Q) {b : Q}, b ∈ a.supp → (b, ecOff a b) ∈ ecStarts a
-  | .prep q, b, h => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp [ecStarts, ecOff]
-  | .had q, b, h => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp [ecStarts, ecOff]
-  | .cx q q', b, h => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_insert, mem_singleton] at h
-    by_cases hb : b = q
-    · subst hb
-      simp [ecStarts, ecOff]
-    · rcases h with h | h
-      · exact absurd h hb
-      · subst h
-        simp [ecStarts, ecOff, hb]
-  | .measZ q, b, h => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp [ecStarts, ecOff]
-  | .measX q, b, h => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp [ecStarts, ecOff]
-  | .pauli q f, b, h => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp [ecStarts, ecOff]
+    ∀ (a : QK Q) {b : Q}, b ∈ a.supp → (b, ecOff a b) ∈ ecStarts a := by
+  intro a b h
+  rw [ecOff_eq, ecStarts_eq, List.mem_cons]
+  by_cases h1 : b = a.shape.b1
+  · subst h1
+    exact Or.inl (by rw [ite_eq_left (Or.inl rfl)])
+  · have hb := ((QK.mem_supp_iff a b).1 h).resolve_left h1
+    rw [ite_eq_right (by simp [h1, hb])]
+    exact Or.inr (List.mem_map.2 ⟨b, Option.mem_toList.2 hb, rfl⟩)
 
 theorem isBlockLocal_one' {B Lb E : Type} [Fintype B] [DecidableEq Lb]
     [DecidableEq E] (T : Finset B) :
@@ -712,101 +695,27 @@ theorem isBlockLocal_chainOp {B Lb E M : Type} [Fintype B] [DecidableEq B] [Fint
 
 theorem ecPos_ecOff {Q : Type} [DecidableEq Q] :
     ∀ (a : QK Q), a.Valid → ∀ {b : Q}, b ∈ a.supp → ∀ (l : ℕ) (hl : l < 226),
-      ecPos a (ecOff a b + l) = some (b, ⟨l, hl⟩)
-  | .prep q, _, b, h, l, hl => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    change ecPos (QK.prep b) (92 + l) = _
-    simp only [ecPos]
-    split_ifs <;> first | omega |
-      (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
-  | .had q, _, b, h, l, hl => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    change ecPos (QK.had b) (7 + l) = _
-    simp only [ecPos]
-    split_ifs <;> first | omega |
-      (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
-  | .cx q q', hv, b, h, l, hl => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_insert, mem_singleton] at h
-    by_cases hb : b = q
-    · subst hb
-      rw [show ecOff (QK.cx b q') b = 7 by simp [ecOff]]
-      simp only [ecPos]
-      split_ifs <;> first | omega |
-        (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
-    · have hb' : b = q' := h.resolve_left hb
-      subst hb'
-      rw [show ecOff (QK.cx q b) b = 233 by simp [ecOff, hb]]
-      simp only [ecPos]
-      split_ifs <;> first | omega |
-        (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
-  | .measZ q, _, b, h, l, hl => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    change ecPos (QK.measZ b) (106 + l) = _
-    simp only [ecPos]
-    split_ifs <;> first | omega |
-      (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
-  | .measX q, _, b, h, l, hl => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    change ecPos (QK.measX b) (106 + l) = _
-    simp only [ecPos]
-    split_ifs <;> first | omega |
-      (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
-  | .pauli q f, _, b, h, l, hl => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    change ecPos (QK.pauli b f) (7 + l) = _
-    simp only [ecPos]
-    split_ifs <;> first | omega |
-      (simp only [Option.some.injEq, Prod.mk.injEq, Fin.mk.injEq, true_and]; omega)
+      ecPos a (ecOff a b + l) = some (b, ⟨l, hl⟩) := fun _ _ _ h l hl =>
+  ecPos_of_mem_ecStarts (mem_ecStarts_ecOff _ h) l hl
 
 set_option maxRecDepth 8000 in
 /-- **After the EC gadget of `b`, a segment acts on other blocks only** (the EC gadget of the
 second block of a `CNOT`). -/
 theorem segOp_supp_late {Q : Type} [DecidableEq Q] :
     ∀ (a : QK Q), a.Valid → ∀ {b : Q}, b ∈ a.supp → ∀ t, ecOff a b + 226 ≤ t → t < a.len →
-      ∀ x ∈ (segOp a t).supp, x.1 ≠ b
-  | .prep q, _, b, h, t, h1, h2, _, _ => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp only [ecOff, QK.len] at h1 h2
+      ∀ x ∈ (segOp a t).supp, x.1 ≠ b := by
+  intro a hv b _ t h1 h2 x hx
+  have hl := QK.len_eq a
+  rw [ecOff_eq] at h1
+  rcases hb : a.shape.b2 with _ | q'
+  · simp only [hb, Option.isSome_none, Bool.false_eq_true, ite_false, or_true, ite_true] at hl h1
     omega
-  | .had q, _, b, h, t, h1, h2, _, _ => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp only [ecOff, QK.len] at h1 h2
-    omega
-  | .cx q q', hv, b, h, t, h1, h2, x, hx => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_insert, mem_singleton] at h
-    by_cases hb : b = q
-    · subst hb
-      simp only [ecOff, ite_true] at h1
-      have e1 : segOp (QK.cx b q') t = ecK q' (t - 233) := by
-        rw [segOp_cx, segCx, ite_eq_right_of_eq_false _ _ (eq_false (show ¬ t < 7 by omega)),
-          ite_eq_right_of_eq_false _ _ (eq_false (show ¬ t < 233 by omega))]
-      rw [e1] at hx
-      have hq : x.1 = q' := ecK_supp q' (t - 233) x hx
-      exact fun h' => hv.ne (hq.symm.trans h').symm
-    · simp only [ecOff, hb, ite_false, QK.len] at h1 h2
-      omega
-  | .measZ q, _, b, h, t, h1, h2, _, _ => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp only [ecOff, QK.len] at h1 h2
-    omega
-  | .measX q, _, b, h, t, h1, h2, _, _ => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp only [ecOff, QK.len] at h1 h2
-    omega
-  | .pauli q f, _, b, h, t, h1, h2, _, _ => by
-    simp only [QK.supp, QK.op, QOp.supp, mem_singleton] at h
-    subst h
-    simp only [ecOff, QK.len] at h1 h2
-    omega
+  · simp only [hb, Option.isSome_some, ite_true, reduceCtorEq, or_false] at hl h1
+    split_ifs at h1 with h3
+    · rw [segOp_eq, ite_eq_right (by omega), QK.Shape.ec_of_le _ hb (by omega)] at hx
+      rw [ecK_supp q' _ x hx, h3]
+      exact (QK.shape_b1_ne hv hb).symm
+    · omega
 
 namespace QSpec
 
