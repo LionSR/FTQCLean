@@ -50,8 +50,8 @@ decomposition of Proposition `error_qubits_syn` does not give; the parameter `β
 Source: O. Fawzi, A. Grospellier, A. Leverrier, *Constant overhead quantum fault-tolerance with
 quantum expander codes*, arXiv:1808.03821 (`References/arXiv/1808.03821/src/main.tex`),
 Proposition `error_qubits_syn` (lines 583–595), Lemma `partition` (lines 994–1006), Algorithm 3
-(lines 1011–1035), Lemma `pn synd decrease` (lines 1066–1126), Lemma `np small witness`
-(lines 1130–1180), the constants `η`, `f₀` (lines 534–545).
+(lines 1011–1035), Lemma `pn synd decrease` (lines 1066–1122), Lemma `np small witness`
+(lines 1126–1178), the constants `η`, `f₀` (lines 534–545).
 -/
 
 open Finset Matrix
@@ -312,7 +312,7 @@ theorem ov_le_hammingNorm_left {α : Type*} [Fintype α] (s d : α → F2) :
   simp only [mem_filter, mem_univ, true_and] at hk ⊢
   exact hk.1
 
-/-- **Lemma `pn synd decrease`** (FGL, lines 1066–1126). Assume the colouring of Lemma
+/-- **Lemma `pn synd decrease`** (FGL, lines 1066–1122). Assume the colouring of Lemma
 `partition` with sets `N i` of at most `b` checks, and the mass hypothesis. Let the observed
 syndrome be `σ = HX x + D` with `|x| < W` and `|σ| ≥ c |D|`. Then a sweep of the maximal rule
 through all colours leaves a syndrome of weight at most `η |σ|`, with
@@ -362,7 +362,7 @@ theorem MaxRun.contract {N : ι → Finset κ} (hc : IsParColoring HX G colour N
 /-! ### The number of sweeps -/
 
 /-- **The syndrome decreases geometrically until it is `c |D|`-small** (FGL, Lemma
-`pn synd decrease` iterated, as in the proof of Lemma `np small witness`, lines 1150–1158). Let
+`pn synd decrease` iterated, as in the proof of Lemma `np small witness`, lines 1150–1160). Let
 `cyc` list every colour, and run `n` sweeps of the maximal rule along `cyc` from the syndrome
 `HX e + D`, with `|e| + 2 K |HX e + D| < W`. If `η` is at least the factor of
 `MaxRun.contract` and `0 ≤ η ≤ 1`, the final syndrome weight is at most
@@ -433,7 +433,7 @@ theorem pow_mul_lt_one_of_logb_lt {η : ℝ} (hη0 : 0 < η) (hη1 : η < 1) {s 
     _ = 1 := mul_inv_cancel₀ hηn.ne'
 
 /-- **Single-shot decoding by the parallel decoder after `O(log |σ₀|)` sweeps** (FGL, the case of
-Lemma `np small witness` for the whole residual error, lines 1130–1180, from Lemma
+Lemma `np small witness` for the whole residual error, lines 1126–1178, from Lemma
 `pn synd decrease` and Lemma `robust`). Under `Key` (which gives robustness, `robust`), the
 colouring of Lemma `partition` and the mass hypothesis, let `0 < η < 1` be at least the factor
 of `MaxRun.contract`. Run `n > log_{1/η} |σ₀|` sweeps of the maximal rule through all colours

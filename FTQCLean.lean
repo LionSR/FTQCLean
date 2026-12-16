@@ -74,6 +74,7 @@ import FTQCLean.Classical.LDPC.GallagerLinear
 import FTQCLean.Classical.LDPC.SingleShot
 import FTQCLean.Classical.LDPC.SingleShotLocal
 import FTQCLean.Classical.LDPC.SingleShotParallel
+import FTQCLean.Classical.LDPC.SingleShotRounds
 import FTQCLean.Classical.LDPC.SingleShotRuntime
 import FTQCLean.Classical.LDPC.SmallSetFlip
 import FTQCLean.Classical.Linear
