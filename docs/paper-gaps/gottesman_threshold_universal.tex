@@ -1,0 +1,134 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\title{The threshold theorem for Clifford+T circuits from the constant-overhead simulation}
+\author{}
+\date{}
+
+\input{command}
+\begin{document}
+\maketitle
+\gapnote{scope-restriction}{open}
+
+\section{The printed statements}
+Theorem~10.4 of~\cite{Gbook} (line 8775 of the text extracted by
+\texttt{pdftotext -layout}) states: suppose a system satisfies a basic model for
+fault tolerance with $p_P = p_G = p_S = p_M = p$. Then there exist a family of
+fault-tolerant protocols $\mathcal F_l$ and a threshold $p_T$ such that, if
+$p < p_T$, then for every ideal circuit $C$ which starts with preparation
+locations and ends with measurement locations and every $\epsilon > 0$ there is
+an $l$ such that the output distribution of the noisy simulation of $C$ by
+$\mathcal F_l$ has statistical distance at most $\epsilon$ from the output of
+$C$; when $C$ has $T$ locations, the simulation has
+$O(T \operatorname{polylog}(T/\epsilon))$ locations. The basic model
+(Definitions~10.2 and~10.3, lines 8096--8145) is an independent stochastic error
+model: each location fails independently with probability $p$, and a faulty
+location performs an arbitrary channel with the same input and output
+dimensions.
+
+Theorem~1 of~\cite{AGP} states the same for independent stochastic faults of
+rate $\varepsilon < \varepsilon_0$ and concatenated codes, with
+$L^* = O(L (\log L)^{\log_2 \ell})$ locations and depth
+$D^* = O(D (\log L)^{\log_2 d})$. Part~3, \S1.3 of~\cite{T} (lines 416--500)
+derives the same conclusion for the concatenated circuits
+$C \to E(C) \to \dots \to E^L(C)$ under adversarial stochastic noise, with
+$\delta_{TV} \le p_L T$.
+
+\section{The statement formalized}
+Let $F$ be a single-shot CSS family (or the Gallager family, with no further
+hypothesis). The formal theorem states: there are a stagger period $s$ and a
+threshold $p_T > 0$ such that for every number $k'$ of qubits, every sequential
+circuit $C$ of Hadamard, phase, controlled-NOT and $\pi/8$ gates on $k'$ qubits,
+every choice of preparations ($|0\rangle$ or $|+\rangle$ on each qubit) and
+read-out bases ($Z$ or $X$ on each qubit), and every $\epsilon > 0$, there are
+protocol parameters and an injection of the $k'$ qubits into the logical qubits
+of the protocol such that, for every $p \le p_T$ and every joint law $\nu$ of a
+fault set on all locations and a Pauli operator at each location whose marginal
+law on fault sets is local stochastic of rate $p$,
+\[
+  \bigl\| \text{law of the read-outs of the } k' \text{ qubits} -
+  \text{Born law of } C \bigr\|_{TV} \le \epsilon .
+\]
+The threshold is chosen before the circuit and before $\epsilon$. The
+declarations are \leanid{SingleShotCSSFamily.exists_threshold_of_cliffordTCircuit}
+and \leanid{SingleShotCSS.gallager_exists_threshold_of_cliffordTCircuit}; the
+resource form is
+\leanid{SingleShotCSSFamily.exists_protocol_of_cliffordTCircuit_of_le_card}, all in
+\texttt{FTQCLean/FT/ThresholdUniversal.lean}.
+
+The proof pads the circuit. The constant-overhead simulation serves registers of
+$k \ge k_0(\epsilon)$ logical qubits and circuits whose compiled form, of at
+most $T + 2k'$ steps, meets the tower budget
+$16 (T + 2k') + 2 + N_p \le k^{\beta}$, where $N_p \le \lceil \eta/R\rceil k$ is
+the number of data pairs. Any $k \ge \max(k_0(\epsilon), k',
+2(\lceil \eta/R \rceil + 32))$ with $32T + 4 \le k^{\beta}$, $\beta \ge 2$,
+meets it. The qubits off the image of the injection start in $|0\rangle$ and
+factor out of the read-out law.
+
+\section{Scope restriction}
+The formal statement is a special case of the printed ones in the following
+respects; the module carries the marker \textbf{Scope restriction (\ldots)}
+citing this note.
+\begin{enumerate}
+  \item \emph{Circuits.} Sequential Clifford+T circuits, each qubit prepared once
+  at the start in $|0\rangle$ or $|+\rangle$ and read once at the end in the $Z$
+  or the $X$ basis; no intermediate measurement.
+  \item \emph{Faults.} Pauli faults only. The adversary class is one joint law of
+  fault sets and Pauli operators whose fault-set marginal is local stochastic,
+  which contains the independent stochastic Pauli model but not the arbitrary
+  channels of Definition~10.2 of~\cite{Gbook}. The rate condition $p \le p_T$ is
+  weaker than $p < p_T$.
+  \item \emph{The compared law.} The law is the composite law of the simulation
+  of~\cite{Gconst}, with the encoded $\pi/8$ pairs prepared by slot towers of the
+  concatenated 15-bit code, under the restrictions listed in
+  \texttt{gottesman\_unencoding.tex}: classical computation free and noiseless,
+  the magic ancillas by the library's slot construction, the towers and the
+  engine glued as matrices.
+  \item \emph{Overhead.} Not $O(T \operatorname{polylog}(T/\epsilon))$. The number
+  $k$ of logical qubits must satisfy $k \ge k_0(\epsilon)$, with $k_0$ not
+  explicit, $k \ge k'$ and $32 T + 4 \le k^{\beta}$; the horizon and the number
+  of locations are at most $(16(T + 2k') + N_p + 3)$ times
+  $C(\lfloor \log_2 k \rfloor + 1)^e$ and $C' k (\lfloor \log_2 k\rfloor + 1)^e$,
+  with $N_p \le \lceil \eta/R \rceil k$. For $T$ large against $k_0(\epsilon)$ and
+  $k'$ this is $T^{1 + 1/\beta}$ times a polylogarithm, for any fixed
+  $\beta \ge 2$. The extra factor $k \approx T^{1/\beta}$ is the price of
+  padding: the protocol is sized by the number of logical qubits, and a long
+  circuit on few qubits must be run on a register large enough for its towers.
+  The threshold form states the existence of parameters only; the resource bounds
+  are those of the resource form.
+\end{enumerate}
+
+\section{Elimination}
+The circuit and fault restrictions are those of the constant-overhead
+simulation and are lifted only with it (a Hilbert-space model with arbitrary
+channels and intermediate measurements). The overhead $T \operatorname{polylog}$
+needs a simulation whose tower budget is decoupled from the register size, for
+instance towers of a level chosen from $T/\epsilon$ as in~\cite{AGP}, or the
+concatenated Steane tower of the library extended to universal circuits.
+
+\begin{thebibliography}{1}
+\bibitem{Gbook}
+D. Gottesman.
+\emph{Surviving as a Quantum Computer in a Classical World}. Draft of 31 March
+2026, Theorem~10.4; local copy \texttt{References/Gottesman/QECCbook-2026.pdf}.
+
+\bibitem{Gconst}
+D. Gottesman.
+\emph{Fault-Tolerant Quantum Computation with Constant Overhead}. Quantum Inf.
+Comput. \textbf{14} (2014) 1338--1372, arXiv:1310.2984v3, Theorem~1.
+
+\bibitem{AGP}
+P. Aliferis, D. Gottesman and J. Preskill.
+\emph{Quantum accuracy threshold for concatenated distance-3 codes}. Quantum
+Inf. Comput. \textbf{6} (2006) 97--165, arXiv:quant-ph/0504218, Theorem~1; local
+copy \texttt{References/arXiv/quant-ph-0504218/threshold\_v3.tex}.
+
+\bibitem{T}
+R. Trivedi.
+\emph{NAT3045: Quantum error correction and fault tolerance}, lecture notes,
+Summer 2026, Part~3, \S1.3; local copy
+\texttt{References/Trivedi/NAT3045-2026/Part\_3\_Encoded\_computation\_and\_Fault\_tolerance.pdf}.
+\end{thebibliography}
+\end{document}

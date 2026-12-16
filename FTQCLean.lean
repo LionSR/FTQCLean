@@ -1410,6 +1410,7 @@ import FTQCLean.FT.Threshold.ThresholdValue
 import FTQCLean.FT.Threshold.VerifiedRestart
 import FTQCLean.FT.Threshold.WitnessOverlap
 import FTQCLean.FT.ThresholdTheorem
+import FTQCLean.FT.ThresholdUniversal
 import FTQCLean.FT.Tower.AdaptiveBorn
 import FTQCLean.FT.Tower.AdaptiveDecoder
 import FTQCLean.FT.Tower.AdaptiveLocal

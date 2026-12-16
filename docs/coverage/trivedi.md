@@ -291,7 +291,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | L200–300, level reduction: the encoded circuit simulates the circuit with rate `A p^{t+1}` | **done** | `FT.LevelReduction.ofExRec`, `FT.levelReduces_ofExRec`, `FT.EncodedChain.levelReduces`; for `t = 1` on chains of transversal gates `FT.distThree_levelReduces`, `Steane713.levelReduces` |
 | L300–400, the threshold: concatenation drives the error rate to zero below `p_th` | **done** | `thresholdRate`, `tvDist_le_of_pow_ge` |
 | L400–503, number of levels and overhead | **done** | `exists_level_tvDist_le_and_card_le` (corrected count, `docs/paper-gaps/trivedi_concatenation_levels.tex`) |
-| L420, the threshold theorem for every circuit at every level | **restricted** | Proved for `t = 1` with the Steane gadgets (`FTQCLean.Tower.Steane.steane_toleratesRate`); for general `t` and other codes only the generic level reduction above |
+| L420, the threshold theorem for every circuit at every level | **restricted** | By concatenation proved for `t = 1` with the Steane gadgets (`FTQCLean.Tower.Steane.steane_toleratesRate`); for general `t` and other codes only the generic level reduction above. For every Clifford+T circuit, with one threshold for all circuits and all `ε`, through the constant-overhead simulation instead of concatenation: `SingleShotCSSFamily.exists_threshold_of_cliffordTCircuit`, `SingleShotCSS.gallager_exists_threshold_of_cliffordTCircuit` (`FT/ThresholdUniversal.lean`; Pauli faults, end-of-circuit `Z`/`X` read-outs, overhead `T ^ {1 + 1/βt}` polylog, `docs/paper-gaps/gottesman_threshold_universal.tex`) |
 
 ### Part 3, §2 Designing fault-tolerant gadgets
 
@@ -391,4 +391,4 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 |---|---|
 | Part 2 §4.2 | the minimum-weight matching formulation of the decoder |
 | Part 2 §5.5 Examples | only one hole and the two planar examples |
-| Part 3 §1.3, threshold for every circuit | `t = 1`, Steane gadgets |
+| Part 3 §1.3, threshold for every circuit | by concatenation `t = 1`, Steane gadgets; Clifford+T circuits with Pauli faults through the constant-overhead simulation |
