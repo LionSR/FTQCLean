@@ -76,3 +76,26 @@ by itself establish a product bound on the coarse fault law. The native
 child-operation certificates, physical correctness for arbitrary bad
 child inputs, and a valid signed fault-path bound across levels are still
 needed for the Aharonov--Ben-Or theorem.
+
+\section*{Signed union of microscopic witnesses}
+
+For a fixed chronological clock and a certified finite witness family,
+\texttt{SignedWitnessUnion.lean} combines the coefficients of equal
+physical unions. Evaluating the resulting polynomial on each exact
+mask gives the indicator of the witness event, even with repeated or
+overlapping witnesses. Interchanging the finite sums expresses the
+signed bad operator in inclusive terms. Every unforced multilinear
+slot recombines to its full physical operation without permuting slots.
+For a chronological product of contractions, a forced slot costs its
+deviation norm. The resulting bound is the sum of absolute merged
+coefficients times products of deviation bounds over distinct addresses.
+
+This is not a stochastic union bound. The integer regression with
+witnesses $abc$ and $bcd$ in the same four-location clock has inclusive
+values $10,10,-1$ at $abc,bcd,abcd$ in units of $10^{-4}$. It obeys the
+inclusive scalar bounds at $\epsilon=0.1$, but its bad sum is $21$ rather
+than at most $20$. These scalars are an interface control, not a physical
+noise counterexample. The record-controlled native schedule must still
+be embedded in a fixed chronological interface and its contractions
+and deviations proved, including noisy waits and overlapping ownership.
+The arbitrary-child recovery and complete recursive threshold remain open.
