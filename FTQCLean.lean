@@ -13,14 +13,20 @@ import FTQCLean.Binary.F2
 import FTQCLean.Binary.LabelledCycleWalks
 import FTQCLean.Binary.LabelledCycles
 import FTQCLean.Binary.MatchingCertificate
+import FTQCLean.Binary.MatchingDecoder
+import FTQCLean.Binary.MatchingDecoderReduction
 import FTQCLean.Binary.MatchingDual
 import FTQCLean.Binary.Peeling
 import FTQCLean.Binary.PeelingML
 import FTQCLean.Binary.PlantedTreeShape
 import FTQCLean.Binary.SpanningForest
 import FTQCLean.Binary.UnionFind
+import FTQCLean.Binary.UnionFindClusterRadius
+import FTQCLean.Binary.UnionFindPhase
 import FTQCLean.Binary.UnionFindRadius
 import FTQCLean.Binary.UnionFindRounds
+import FTQCLean.Binary.UnionFindSubdivision
+import FTQCLean.Binary.UnionFindTheorem
 import FTQCLean.Cert.Checker
 import FTQCLean.Circuit.AddressedFaultBudget
 import FTQCLean.Circuit.AddressedFaultHistory
@@ -152,6 +158,7 @@ import FTQCLean.Codes.Quantum.BinaryHamming
 import FTQCLean.Codes.Quantum.BinaryHammingPhase
 import FTQCLean.Codes.Quantum.BoundedSurfaceCodes
 import FTQCLean.Codes.Quantum.BoundedSurfaceErasure
+import FTQCLean.Codes.Quantum.BoundedSurfaceMatching
 import FTQCLean.Codes.Quantum.BravyiHaahAlternativeSubroutine
 import FTQCLean.Codes.Quantum.BravyiHaahOutputErrors
 import FTQCLean.Codes.Quantum.BravyiHaahSubroutine
@@ -294,6 +301,7 @@ import FTQCLean.Codes.Quantum.Triorthogonal
 import FTQCLean.Codes.Quantum.TriorthogonalClifford
 import FTQCLean.Codes.Quantum.TwistedToric
 import FTQCLean.Codes.Quantum.TwistedToricBundle
+import FTQCLean.Codes.Quantum.UnionFindInstances
 import FTQCLean.Codes.Relations.Classical
 import FTQCLean.Codes.Relations.Gottesman833
 import FTQCLean.Codes.Relations.GroupAlgebra
@@ -1910,6 +1918,7 @@ import FTQCLean.ForMathlib.Combinatorics.GreedyColoring
 import FTQCLean.ForMathlib.Combinatorics.Krawtchouk
 import FTQCLean.ForMathlib.Combinatorics.LeftRightCayley
 import FTQCLean.ForMathlib.Combinatorics.PermCount
+import FTQCLean.ForMathlib.Combinatorics.SimpleGraph.Radius
 import FTQCLean.ForMathlib.FiniteField.GF4
 import FTQCLean.ForMathlib.Fintype.SumArrow
 import FTQCLean.ForMathlib.LinearAlgebra.ScalarOfForallSmul
