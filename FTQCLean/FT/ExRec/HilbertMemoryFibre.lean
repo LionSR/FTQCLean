@@ -399,6 +399,7 @@ theorem conv_reads_of_noCtl (ι : α → Q') (rd : (Q' → F2) → R) {a : QOp �
   | cx _ _ => exact QK.readsOn_cx _ _ _
   | meas _ _ => exact QK.readsOn_measZ _ _
   | measX _ _ => exact QK.readsOn_measX _ _
+  | prepS _ _ => exact QK.readsOn_raw _ _ _
   | pauli _ _ | u1 _ _ | ccx _ _ _ => exact absurd h (by simp [NoCtl, isCtl])
 
 /-- A gadget location reading its memory through a lens reads the memory of the circuit through
@@ -421,6 +422,7 @@ theorem conv_mapMem_reads (ι : α → Q') (rd : (Q' → F2) → R') (get : R' �
   | .ccx _ _ c => QK.readsOn_ccx _ _ fun m m' hm => by
       change c (get (rd m)) = c (get (rd m'))
       rw [h m m' hm]
+  | .prepS _ _ => QK.readsOn_raw _ _ _
 
 theorem vOp_meas_pos {u : ℕ} (hu : u < 14) :
     vOp (71 + u) = .meas (sV u) fun r o => Function.update r (vSlot u) o := by
@@ -573,6 +575,18 @@ theorem vK_wr (q : Q) (l : ℕ) : ∀ x ∈ (vK q l).wr, x.1 = q ∧ ∀ i, x.2 
   simp only [ιP, dq, Sum.inl.injEq] at h
   exact congrArg Prod.fst h
 
+/-- The injection of a raw preparation writes no slot. -/
+theorem injK_wr (ψ : F2 → ℂ) (q : Q) (t : ℕ) : (injK ψ q t).wr = ∅ := by
+  unfold injK injOp
+  split_ifs
+  · rfl
+  · unfold encOp
+    split <;> rfl
+  · rfl
+  · rfl
+  · unfold encOp
+    split <;> rfl
+
 /-- **Only the column measurements of a measurement segment write data slots.** -/
 theorem segOp_wr_data {a : QK Q} {t : ℕ} {x : Q × MQ} (hx : x ∈ (segOp a t).wr) {i : Fin 7}
     (hi : x.2 = dq i) : t < 7 ∧ (a = .measZ x.1 ∨ a = .measX x.1) := by
@@ -631,6 +645,12 @@ theorem segOp_wr_data {a : QK Q} {t : ℕ} {x : Q × MQ} (hx : x ∈ (segOp a t)
     · exact (hec q _ hx).elim
     · generalize t - 233 = u at hx
       exact (hec q' u hx).elim
+  | raw q ψ =>
+    simp only [segOp, segRaw] at hx
+    split_ifs at hx
+    · rw [injK_wr] at hx
+      exact absurd hx (notMem_empty _)
+    · exact (hec q _ hx).elim
 
 /-- **The positions of an EC gadget in a segment**: the location `l' ≤ l` of the EC gadget at
 the position `t` of the location `l` is at the position `t - (l - l')`. -/
@@ -658,6 +678,7 @@ theorem eq_meas_of_mem_wr : ∀ {a : QK Q} {q : Q}, q ∈ a.wr → a = .measZ q 
   | .pauli _ _, _, h => absurd h (notMem_empty _)
   | .u1 _ _, _, h => absurd h (notMem_empty _)
   | .ccx _ _ _, _, h => absurd h (notMem_empty _)
+  | .raw _ _, _, h => absurd h (notMem_empty _)
 
 variable [DecidableEq Q]
 
@@ -671,6 +692,7 @@ def decOut : (a : QK Q) → (Q × MQ → F2) → a.op.O
   | .pauli _ _, _ => ()
   | .u1 _ _, _ => ()
   | .ccx _ _ _, _ => ()
+  | .raw _ _, _ => (0 : F2)
 
 theorem wv_decOut : ∀ (a : QK Q) (M : Q × MQ → F2) {q : Q}, q ∈ a.wr →
     a.wv (decOut a M) = memDecQ M q
@@ -682,6 +704,7 @@ theorem wv_decOut : ∀ (a : QK Q) (M : Q × MQ → F2) {q : Q}, q ∈ a.wr →
   | .pauli _ _, _, _, h => absurd h (notMem_empty _)
   | .u1 _ _, _, _, h => absurd h (notMem_empty _)
   | .ccx _ _ _, _, _, h => absurd h (notMem_empty _)
+  | .raw _ _, _, _, h => absurd h (notMem_empty _)
 
 variable [Fintype Q]
 
@@ -872,6 +895,16 @@ theorem segOp_gate_of_rel {a : QK Q} {t : ℕ} (ht : t < a.len) (hnone : ecPos a
     change (if c (memDecQ m) then cxQ (q, dq (fin7 t)) (q', dq (fin7 t)) else 1) =
       if c (memDecQ m') then cxQ (q, dq (fin7 t)) (q', dq (fin7 t)) else 1
     rw [ccx_eq_of_gate_eq (hE _ _ (h.2 hWd))]
+  | raw q ψ =>
+    simp only [ecPos, QK.len] at hnone ht
+    have h21 : t < 21 := by
+      by_contra hc
+      rw [dite_eq_left ⟨by omega, ht⟩] at hnone
+      cases hnone
+    change (segRaw ψ q t).op.gate m = (segRaw ψ q t).op.gate m'
+    rw [segRaw, ite_eq_left h21]
+    exact conv_reads (ιD q) (S := ∅) (fun _ _ _ => rfl) (injOp ψ t) m m'
+      fun x hx => absurd hx (Set.notMem_empty x)
 
 omit [DecidableEq Q] [Fintype Q] in
 theorem ecPos_none_of_meas {a : QK Q} {q : Q} (h : a = .measZ q ∨ a = .measX q) {t : ℕ}
@@ -1244,14 +1277,21 @@ theorem out_eq_rect [DecidableEq Out] {Eb : Type} [Fintype Eb] [DecidableEq Eb]
 
 /-! ### The truncation of Procedure 14.1 -/
 
-/-- **The truncation of Procedure 14.1** for the faults `F'` of the compiled circuit (at most one
-fault per good exRec): the trailing EC gadget of `j` on the block `q` is cut when the next
-location acting on `q` is bad. -/
+/-- **The criterion of Procedure 14.1 at the location `j`** (Gottesman, Definition 14.4, with the
+number of faults tolerated at each location): its exRec is bad when it contains more faults than
+it tolerates, `(A.kind j).shape.tol` (one for the fault-tolerant gadgets, none for the injection
+of a raw preparation). -/
+abbrev crit (j : Fin (n + 2)) (_ : Layout.ULink A.blk → Bool)
+    (S : Finset (Site n (Layout.ULink A.blk) (Fin 226) (Fin 459))) : Prop :=
+  (A.kind j).shape.tol + 1 ≤ S.card
+
+/-- **The truncation of Procedure 14.1** for the faults `F'` of the compiled circuit (with the
+criterion `crit`): the trailing EC gadget of `j` on the block `q` is cut when the next location
+acting on `q` is bad. -/
 def procCut (F' : Finset (Fin (A.nc + 2))) (j : Fin (n + 2)) (q : Q) : Prop :=
   ∃ h : Layout.HasNext A.blk j.val q,
     (⟨Layout.nextUse A.blk j.val q h, Layout.nextUse_lt A.blk _ _ h⟩ : Fin (n + 2)) ∈
-      A.layout.W.badBy (DagExRec.Wiring.countBad (Le := Fin 226) (Lg := fun _ => Fin 459) 1)
-        (F'.map A.siteE)
+      A.layout.W.badBy A.crit (F'.map A.siteE)
 
 noncomputable instance (F' : Finset (Fin (A.nc + 2))) (j : Fin (n + 2)) (q : Q) :
     Decidable (A.procCut F' j q) := by
@@ -1262,8 +1302,7 @@ noncomputable instance (F' : Finset (Fin (A.nc + 2))) (j : Fin (n + 2)) (q : Q) 
 the layout. -/
 theorem procCut_iff (F' : Finset (Fin (A.nc + 2))) (j : Fin (n + 2)) (q : Q)
     (hq : q ∈ A.blk j) (h : Layout.HasNext A.blk j.val q) :
-    A.procCut F' j q ↔ A.layout.W.cutBy (DagExRec.Wiring.countBad (Le := Fin 226)
-      (Lg := fun _ => Fin 459) 1) (F'.map A.siteE) j ⟨(j, q), hq, h⟩ = true := by
+    A.procCut F' j q ↔ A.layout.W.cutBy A.crit (F'.map A.siteE) j ⟨(j, q), hq, h⟩ = true := by
   rw [DagExRec.Wiring.cutBy_eq_true_iff]
   exact ⟨fun ⟨_, hb⟩ => ⟨rfl, hb⟩, fun ⟨_, hb⟩ => ⟨h, hb⟩⟩
 

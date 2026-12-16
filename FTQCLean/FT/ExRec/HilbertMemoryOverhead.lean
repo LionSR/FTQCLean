@@ -28,8 +28,9 @@ gate) then gives `HilbertMB.exists_level_cmTowerV_overhead`, and `QSpec` is its 
 is not Theorem 10.4 of the source. Its circuits are those of the non-universal family `QSpec`
 (preparations of `|0⟩`, Hadamards, `CNOT`s, `Z` and `X` measurements, Paulis, one-qubit gates
 with a transversal implementation (`ColGate`: Cliffords such as `S`, `S†`) and `CNOT`s chosen by
-a noiseless classical memory; no `T` gate, no preparation of other states), with one location
-per time step (idle qubits have no wait
+a noiseless classical memory; no `T` gate), restricted to specifications without raw
+preparations (`QSpec.NoRaw`: the raw preparation of a state is not reduced at a single rate),
+with one location per time step (idle qubits have no wait
 locations, so storage faults are not charged), concatenated in the Steane code with `t = 1`;
 the input state is encoded exactly at every level. Documented in
 `docs/paper-gaps/gottesman_hilbert_tower_scope.tex`.
@@ -145,14 +146,15 @@ theorem card_towerQ (l : ℕ) : Fintype.card (towerQ Q l) = Fintype.card Q * 49 
 `References/Gottesman/QECCbook-2026.pdf`, with Theorem 14.7 and eq. (14.60)). This is not
 Theorem 10.4 of the source. For every circuit `A` of the family (preparations of `|0⟩`,
 Hadamards, `CNOT`s, `Z` and `X` measurements, Paulis controlled by a noiseless classical memory,
-one location per time step and no wait locations), every rate `0 < p` below
+no raw preparation, one location per time step and no wait locations), every rate `0 < p` below
 `p_th = 1 / C(1363, 2)` and every `ε > 0`, some level `l` of its tower of Steane compilations
 (`t = 1`, verified preparations and EC gadgets on every link) is within `ε` of the ideal outcome
 distribution under every block-local CP noise seeing the selected gate of rate at most `p`; the
 level has at most `459 x ^ (log₂ 459)` times the `n + 2` locations of `A`, and `card Q * 49 ^ l`
 qubits, at most `49 x ^ (log₂ 49)` times those of `A`, where
 `x = max 1 (log ((n + 2) p_th / ε) / log (p_th / p))`. -/
-theorem exists_level_towerSpec_overhead [Nonempty Q] (A : QSpec Q n Out) (I : Type) [Fintype I]
+theorem exists_level_towerSpec_overhead [Nonempty Q] (A : QSpec Q n Out) (hN : A.NoRaw)
+    (I : Type) [Fintype I]
     {p : ℝ} (hp : 0 < p) (hpp : p < thresholdRate ((1363).choose 2) 1) {ε : ℝ} (hε : 0 < ε) :
     ∃ l : ℕ,
       (∀ ν : AdvNoise ((towerSpec A l).2.circuit.noisyViewAny (towerSpec A l).2.layout.blk) I,
@@ -168,7 +170,8 @@ theorem exists_level_towerSpec_overhead [Nonempty Q] (A : QSpec Q n Out) (I : Ty
   obtain ⟨l, hacc, hloc, hq⟩ := exists_level_cmTowerV_overhead (Lb := fun _ => F2)
     (Le := fun _ => Fin 226) (Lg := fun _ => Fin 459)
     (fun k => (towerSpec A k).2.circuit) (fun k => (towerSpec A k).2.layout)
-    (fun k => (towerSpec A k).2.cmLevelV (towerSpec A k).2.rectsOK) le_rfl (by norm_num)
+    (fun k => (towerSpec A k).2.cmLevelV (towerSpec_noRaw hN k)
+      ((towerSpec A k).2.rectsOK (towerSpec_noRaw hN k))) le_rfl (by norm_num)
     (card_exRec_towerSpec_le A) I hp hpp hε (G := 459) (by norm_num)
     (fun k => (towerSpec A k).2.nc_add_two_le) (D := 49) (by norm_num)
     (fun k => by

@@ -69,11 +69,19 @@ citing this note.
   \item \emph{Gate set.} The family $\mathcal Q$ is not universal: its gates are
   Clifford gates (the classically controlled one-qubit gates are restricted to
   gates with a transversal implementation, which on the Steane code are
-  Clifford), and it has no $\pi/8$ gate and no preparation of a state other
-  than $\ket 0$, so no source of magic states. With the classically controlled
-  phase gate it would be universal with magic inputs (state injection), but the
-  raw preparation of a magic state, whose faults cannot be corrected, is not a
-  location of the family.
+  Clifford), and it has no $\pi/8$ gate. The family has a raw preparation of an
+  arbitrary normalised one-qubit state $\ket\psi$, compiled as in Section~13.5.1
+  (Protocol~13.4, step~1) by a circuit that is not fault tolerant: the encoder
+  of $\ket{\bar 0}$ with one qubit prepared in $\ket\psi$ and two
+  controlled-NOTs spreading it along a weight-three logical $\bar X$, followed
+  by an EC gadget. This exRec tolerates no fault: a location of the compiled
+  circuit is bad when its exRec holds more faults than its gadgets tolerate
+  (one for the fault-tolerant gadgets, none for the injection gadget). The
+  single-rate threshold theorems of the module carry the hypothesis that the
+  specification has no raw preparation; they are false without it, since a
+  raw preparation fails at a rate linear in $p$ at every level. No statement
+  of the module claims universality, and the family with raw preparations
+  is not reduced at a single rate.
   \item \emph{Time order.} One location per time step. Idle qubits have no wait
   locations, so storage faults ($p_S$) are not charged, and the depth of the
   simulation is its number of locations.
@@ -94,17 +102,20 @@ $459\, x^{\log_2 459}$ is $O(\operatorname{polylog}((n + 2)/\epsilon))$.
 
 \section{Elimination}
 A universal version needs, besides the classically controlled one-qubit
-Clifford gates and controlled-NOTs already in the family, a raw preparation of
-magic states, a level reduction with two rates (protected locations reduced to
-$c q^{2}$, injected states kept at rate $O(p)$), and the distillation of magic
-states inside the tower. Charging storage faults needs a layout with wait
+Clifford gates, controlled-NOTs and raw preparations already in the family, a
+level reduction with two rates (protected locations reduced to $c q^{2}$, raw
+preparations kept at rate $r + c' p$; Section~15.3 encodes the injected states
+one level at a time so that the total logical error rate of a raw preparation
+stays constant), and a circuit purifying the magic states inside the tower
+(Protocol~13.4). Charging storage faults needs a layout with wait
 locations for idle qubits. Neither is attempted in the module.
 
 \begin{thebibliography}{1}
 \bibitem{Gbook}
 D. Gottesman.
 \emph{Surviving as a Quantum Computer in a Classical World}. Draft of 31 March
-2026, Theorem~10.4, Theorem~14.7, Section~14.7.5; local copy
+2026, Theorem~10.4, Protocol~13.4, Section~13.5.1, Theorem~14.7,
+Section~14.7.5, Section~15.3; local copy
 \texttt{References/Gottesman/QECCbook-2026.pdf}.
 \end{thebibliography}
 \end{document}

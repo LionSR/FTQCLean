@@ -426,7 +426,7 @@ theorem sLead_eq_card (j : Fin (n + 2)) (b : Q) :
 theorem inExRec_segLoc_self {j : Fin (n + 2)} {t : ℕ} (ht : t < (A.kind j).len)
     (hk : ¬ ∃ x, ecPos (A.kind j) t = some x ∧ A.procCut F' j x.1) :
     A.layout.W.inExRec (Le := Fin 226) (Lg := fun _ => Fin 459) j
-      (A.layout.W.cutBy (DagExRec.Wiring.countBad (Le := Fin 226) (Lg := fun _ => Fin 459) 1)
+      (A.layout.W.cutBy A.crit
         (F'.map A.siteE) j) (A.siteE (A.segLoc j t)) = true := by
   have hloc : A.locEq.symm (A.segLoc j t) = ⟨j, ⟨t, ht⟩⟩ := by
     rw [segLoc, Equiv.symm_apply_apply]
@@ -446,13 +446,14 @@ theorem inExRec_segLoc_self {j : Fin (n + 2)} {t : ℕ} (ht : t < (A.kind j).len
     exact hk ⟨_, hex.choose_spec.1, hex.choose_spec.2, hc.2⟩
   · rw [DagExRec.Wiring.inExRec_gad]
 
-/-- **The fault budget of a good location**: at most one fault in the leading EC gadgets of its
-blocks, its gadget and one of its kept EC gadgets, together. -/
+/-- **The fault budget of a good location**: at most `(A.kind j).shape.tol` faults (one, none
+for a raw preparation) in the leading EC gadgets of its blocks, its gadget and one of its kept EC
+gadgets, together. -/
 theorem budget {j : Fin (n + 2)} (hj : j ∉ A.badSet F') (E : Finset (Fin (A.nc + 2)))
     (hE : ∀ y ∈ E, ∃ t, ∃ _ : t < (A.kind j).len, y = A.segLoc j t ∧ gLen (A.kind j) ≤ t ∧
       ¬ ∃ x, ecPos (A.kind j) t = some x ∧ A.procCut F' j x.1) :
     ∑ b ∈ A.blk j, A.sLead F' j b + (A.stretchFaults F' j 0 (gLen (A.kind j))).card +
-      (E.filter (· ∈ F')).card ≤ 1 := by
+      (E.filter (· ∈ F')).card ≤ (A.kind j).shape.tol := by
   set Y := ((A.blk j).biUnion fun b => A.leadSet j b) ∪ A.stretchSet j 0 (gLen (A.kind j)) ∪ E
   have hgl := gLen_le (A.kind j)
   -- the locations of the leading EC gadgets lie in earlier segments
@@ -483,7 +484,7 @@ theorem budget {j : Fin (n + 2)} (hj : j ∉ A.badSet F') (E : Finset (Fin (A.nc
     · exact absurd hy (Finset.notMem_empty _)
   -- every location of `Y` is a site of the exRec of `j`
   have hin : ∀ y ∈ Y, A.layout.W.inExRec (Le := Fin 226) (Lg := fun _ => Fin 459) j
-      (A.layout.W.cutBy (DagExRec.Wiring.countBad (Le := Fin 226) (Lg := fun _ => Fin 459) 1)
+      (A.layout.W.cutBy A.crit
         (F'.map A.siteE) j) (A.siteE y) = true := by
     intro y hy
     rcases Finset.mem_union.1 hy with hy | hy
@@ -501,12 +502,12 @@ theorem budget {j : Fin (n + 2)} (hj : j ∉ A.badSet F') (E : Finset (Fin (A.nc
         simp
     · obtain ⟨t, ht, rfl, -, hk⟩ := hE y hy
       exact A.inExRec_segLoc_self F' ht hk
-  have hbad : ¬ (1 + 1 ≤ (A.layout.W.faultsIn (F'.map A.siteE) j
-      (A.layout.W.cutBy (DagExRec.Wiring.countBad (Le := Fin 226) (Lg := fun _ => Fin 459) 1)
+  have hbad : ¬ ((A.kind j).shape.tol + 1 ≤ (A.layout.W.faultsIn (F'.map A.siteE) j
+      (A.layout.W.cutBy A.crit
         (F'.map A.siteE) j)).card) := fun h => hj (A.layout.W.mem_badBy_iff.2 h)
-  have hY : (Y.filter (· ∈ F')).card ≤ 1 := by
+  have hY : (Y.filter (· ∈ F')).card ≤ (A.kind j).shape.tol := by
     refine le_trans (Finset.card_le_card_of_injOn (t := A.layout.W.faultsIn (F'.map A.siteE) j
-      (A.layout.W.cutBy (DagExRec.Wiring.countBad (Le := Fin 226) (Lg := fun _ => Fin 459) 1)
+      (A.layout.W.cutBy A.crit
         (F'.map A.siteE) j)) (fun y => A.siteE y) (fun y hy => ?_)
       (fun y _ y' _ h => A.siteE.injective h)) (by omega)
     have hy' := Finset.mem_filter.1 (Finset.mem_coe.1 hy)
@@ -574,7 +575,7 @@ theorem budget_ec {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {x : Q × ℕ}
   obtain ⟨hb, he, hg⟩ := ecStarts_ecOff (A.kind j) (A.valid j) x hx
   have hst := ecStarts_spec (A.kind j) x hx
   rw [A.card_stretchFaults_eq F' hst.1]
-  refine A.budget F' hj _ fun y hy => ?_
+  refine (A.budget F' hj _ fun y hy => ?_).trans (QK.tol_le_one _)
   obtain ⟨l, hl, rfl⟩ := Finset.mem_image.1 hy
   rw [Finset.mem_range] at hl
   refine ⟨x.2 + l, by omega, rfl, by omega, ?_⟩
@@ -585,7 +586,8 @@ theorem budget_ec {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {x : Q × ℕ}
 
 theorem budget_gad {j : Fin (n + 2)} (hj : j ∉ A.badSet F') :
     ∑ b ∈ A.blk j, A.sLead F' j b + (A.stretchFaults F' j 0 (gLen (A.kind j))).card ≤ 1 := by
-  have h := A.budget F' hj ∅ (fun y hy => absurd hy (Finset.notMem_empty y))
+  have h := (A.budget F' hj ∅ (fun y hy => absurd hy (Finset.notMem_empty y))).trans
+    (QK.tol_le_one _)
   simpa using h
 
 /-! ### Composing the gadget with the trailing EC gadgets -/

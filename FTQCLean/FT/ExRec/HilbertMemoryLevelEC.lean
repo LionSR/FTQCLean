@@ -17,7 +17,9 @@ Theorem 14.1 for the six gadgets of the compiler).
 
 ## Main definitions
 
-* `QSpec.badSet`, `QSpec.before`, `QSpec.sLead`: the bad locations of Procedure 14.1, the earlier
+* `QSpec.badSet`, `QSpec.before`, `QSpec.sLead`: the bad locations of Procedure 14.1 (more faults
+  in the exRec than its gadgets tolerate, `QSpec.crit`: one for the fault-tolerant gadgets, none
+  for the injection gadget of a raw preparation), the earlier
   locations acting on a block, and the number of faults of the leading EC gadget of a block.
 * `rawFilt s b`: the `s`-filter of the Steane code on the data qubits of the block `b`, the
   identity on everything else (raw coordinates); `psiB`: the coordinates of `QSpec.ec_isECb`.
@@ -50,10 +52,13 @@ Theorem 14.1 for the six gadgets of the compiler).
 * `QSpec.exists_sim` (**Lemma 14.5 for the compiler**): with `RectsOK`, every realization of the
   compiled circuit has the outcome distribution of a realization of `A` with block-local faults
   seeing the selected gate, confined to the bad locations of Procedure 14.1.
-* `QSpec.cmLevelV`: one level of the tower in the class (`HilbertMB.CMLevelV`).
+* `QSpec.cmLevelV`: one level of the tower in the class (`HilbertMB.CMLevelV`), for a
+  specification without raw preparations (`QSpec.NoRaw`), whose bad locations are those with at
+  least two faults in the exRec (`QSpec.crit_eq_of_noRaw`).
 * `toleratesRate_towerSpec_of`, `statDist_le_towerSpec_of` (**the multi-level threshold with EC
-  between the levels**, Theorem 10.4 with eqs. (14.50), (14.57)): with `RectsOK` at every level,
-  the tower `towerSpec A` tolerates every rate below `thresholdRate (C(1363, 2)) 1`;
+  between the levels**, Theorem 10.4 with eqs. (14.50), (14.57)): with `RectsOK` at every level
+  and no raw preparation in `A`, the tower `towerSpec A` tolerates every rate below
+  `thresholdRate (C(1363, 2)) 1`;
   `toleratesRate_feedTower_of`: the instance `feedTower`.
 * Non-vacuity: `QSpec.badSet_empty` (without faults every location is good), `leadInv_feedQ`
   (the invariant on the fault-free realization of the compiled `feedQ`).
@@ -661,6 +666,7 @@ def ecOff {Q : Type} [DecidableEq Q] : QK Q → Q → ℕ
   | .pauli _ _, _ => 7
   | .u1 _ _, _ => 7
   | .ccx q _ _, b => if b = q then 7 else 233
+  | .raw _ _, _ => 21
 
 theorem ecOff_eq {Q : Type} [DecidableEq Q] (a : QK Q) (b : Q) :
     ecOff a b = if b = a.shape.b1 ∨ a.shape.b2 = none then gLen a else gLen a + 226 := by
@@ -725,11 +731,11 @@ set_option synthInstance.maxSize 256
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type} (A : QSpec Q n Out)
 
-/-- **The bad locations of Procedure 14.1** for the faults `F'` of the compiled circuit (at most
-one fault per good exRec). -/
+/-- **The bad locations of Procedure 14.1** for the faults `F'` of the compiled circuit (the
+criterion `crit`: at most one fault per good exRec, none in the good exRec of a raw
+preparation). -/
 noncomputable abbrev badSet (F' : Finset (Fin (A.nc + 2))) : Finset (Fin (n + 2)) :=
-  A.layout.W.badBy (DagExRec.Wiring.countBad (Le := Fin 226) (Lg := fun _ => Fin 459) 1)
-    (F'.map A.siteE)
+  A.layout.W.badBy A.crit (F'.map A.siteE)
 
 /-- **Without faults every location is good.** -/
 theorem badSet_empty : A.badSet ∅ = ∅ := by
@@ -740,9 +746,8 @@ theorem badSet_empty : A.badSet ∅ = ∅ := by
   have h3 : ∀ c, (A.layout.W.faultsIn (Le := Fin 226) (Lg := fun _ => Fin 459)
       (Finset.map A.siteE ∅) j c).card = 0 := fun c => Finset.card_eq_zero.2
     (Finset.subset_empty.1 (by simpa using A.layout.W.faultsIn_subset (Finset.map A.siteE ∅) j c))
-  have h4 : 1 + 1 ≤ (A.layout.W.faultsIn (Le := Fin 226) (Lg := fun _ => Fin 459)
-      (Finset.map A.siteE ∅) j (A.layout.W.cutBy (DagExRec.Wiring.countBad (Le := Fin 226)
-        (Lg := fun _ => Fin 459) 1) (Finset.map A.siteE ∅) j)).card := h'
+  have h4 : (A.kind j).shape.tol + 1 ≤ (A.layout.W.faultsIn (Le := Fin 226) (Lg := fun _ => Fin 459)
+      (Finset.map A.siteE ∅) j (A.layout.W.cutBy A.crit (Finset.map A.siteE ∅) j)).card := h'
   rw [h3] at h4
   omega
 
@@ -862,13 +867,14 @@ theorem card_stretchFaults_le {j : Fin (n + 2)} (hj : j ∉ A.badSet F') {b : Q}
     (A.stretchFaults F' ((A.before j b).max' hne)
       (ecOff (A.kind ((A.before j b).max' hne)) b) 226).card ≤ 1 := by
   set u := (A.before j b).max' hne
-  have hbad : ¬ (1 + 1 ≤ (A.layout.W.faultsIn (F'.map A.siteE) j
-      (A.layout.W.cutBy (DagExRec.Wiring.countBad (Le := Fin 226) (Lg := fun _ => Fin 459) 1)
-        (F'.map A.siteE) j)).card) := fun h => hj (A.layout.W.mem_badBy_iff.2 h)
+  have hbad : ¬ ((A.kind j).shape.tol + 1 ≤ (A.layout.W.faultsIn (F'.map A.siteE) j
+      (A.layout.W.cutBy A.crit (F'.map A.siteE) j)).card) :=
+    fun h => hj (A.layout.W.mem_badBy_iff.2 h)
+  have htol := QK.tol_le_one (A.kind j)
   obtain ⟨-, hbu⟩ := A.before_max_lt hne
   have hst := ecStarts_spec (A.kind u) _ (mem_ecStarts_ecOff (A.kind u) hbu)
   refine le_trans (card_le_card_of_injOn (t := A.layout.W.faultsIn (F'.map A.siteE) j
-    (A.layout.W.cutBy (DagExRec.Wiring.countBad (Le := Fin 226) (Lg := fun _ => Fin 459) 1)
+    (A.layout.W.cutBy A.crit
       (F'.map A.siteE) j)) (fun l => A.siteE (A.segLoc u (ecOff (A.kind u) b + l)))
     (fun l hl => ?_) (fun l hl l' hl' h => ?_)) (by omega)
   · simp only [Finset.mem_coe, stretchFaults, filtF, mem_filter, mem_range] at hl
@@ -1312,17 +1318,35 @@ theorem exists_sim [DecidableEq Out] (hR : A.RectsOK) {Eb : Type} [Fintype Eb]
     A.out_eq_decRect e₀ r (A.procCut F') o]
   rfl
 
+/-- **Without raw preparations the criterion is that of Definition 14.4 with `t = 1`**: every
+exRec tolerates one fault. -/
+theorem crit_eq_of_noRaw (h : A.NoRaw) :
+    A.crit = DagExRec.Wiring.countBad (Le := Fin 226) (Lg := fun _ => Fin 459) 1 := by
+  funext j c S
+  simp only [crit, DagExRec.Wiring.countBad, QK.tol_eq_one (h j)]
+
 /-- **One level of the tower with EC between the levels, in the class of faults seeing the
 selected gate** (`HilbertMB.CMLevelV`, Lemma 14.5 with Procedure 14.1, `t = 1`), from the
-correctness of the good rectangles. -/
-noncomputable def cmLevelV [Nonempty Q] [Fintype Out] [DecidableEq Out] (hR : A.RectsOK) :
+correctness of the good rectangles, for a circuit without raw preparations (whose exRecs
+tolerate no fault, so that `t = 1` does not hold at them). -/
+noncomputable def cmLevelV [Nonempty Q] [Fintype Out] [DecidableEq Out] (hN : A.NoRaw)
+    (hR : A.RectsOK) :
     CMLevelV A.compile.circuit A.compile.blk A.circuit A.layout 1 (Fin 226) (Fin 459) where
   e := A.siteE
   sim {F'} r := by
     obtain ⟨f⟩ := DepthOne.nonempty_of_trace_eq_one r.real.toViewRealization.env_trace
     obtain ⟨q₀⟩ := ‹Nonempty Q›
     let e₀ : EM r.Eb := (0, fun _ => f (q₀, dq 0))
-    obtain ⟨r0, h0⟩ := A.exists_sim hR e₀ r.real
+    have key : ∀ B : Finset (Fin (n + 2)), B = A.badSet F' →
+        ∃ r0 : A.circuit.ViewLocalRealization A.blk (Sb r.Eb) B,
+          r0.toViewRealization.out = r.real.toViewRealization.out := by
+      rintro B rfl
+      exact A.exists_sim hR e₀ r.real
+    obtain ⟨r0, h0⟩ := key (A.layout.W.badBy (DagExRec.Wiring.countBad (Le := Fin 226)
+      (Lg := fun _ => Fin 459) 1) (F'.map A.siteE)) (by
+        change _ = A.layout.W.badBy A.crit (F'.map A.siteE)
+        congr 1
+        exact (A.crit_eq_of_noRaw hN).symm)
     exact ⟨⟨Sb r.Eb, r0⟩, h0⟩
 
 end QSpec
@@ -1348,22 +1372,23 @@ theorem card_exRec_towerSpec_le (A : QSpec Q n Out) (k : ℕ) (j : Fin ((towerSp
 (Gottesman, Theorem 10.4 with Definition 10.1 item 5, Definitions 10.2, 10.3, 10.6,
 Theorems 14.6, 14.7, eq. (14.50), `t = 1`, exRecs of at most `1363` locations): if the good
 rectangles of every level are correct (`RectsOK`, Theorem 14.1 for the gadgets of the compiler),
-the tower of Steane compilations `towerSpec A`, with verified preparations and EC gadgets on every
-link, under block-local CP faults seeing the selected gate, tolerates every rate below
-`thresholdRate (C(1363, 2)) 1`. -/
-theorem toleratesRate_towerSpec_of [Nonempty Q] (A : QSpec Q n Out)
+the tower of Steane compilations `towerSpec A` of a circuit without raw preparations, with
+verified preparations and EC gadgets on every link, under block-local CP faults seeing the
+selected gate, tolerates every rate below `thresholdRate (C(1363, 2)) 1`. -/
+theorem toleratesRate_towerSpec_of [Nonempty Q] (A : QSpec Q n Out) (hN : A.NoRaw)
     (hR : ∀ k, (towerSpec A k).2.RectsOK) (I : Type) [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < thresholdRate ((1363).choose 2) 1) :
     ToleratesRate I (fun k => (towerSpec A k).2.circuit.noisyViewAny
       (towerSpec A k).2.layout.blk) p :=
   toleratesRate_cmTowerV (Lb := fun _ => F2) (Le := fun _ => Fin 226) (Lg := fun _ => Fin 459)
     (fun k => (towerSpec A k).2.circuit) (fun k => (towerSpec A k).2.layout)
-    (fun k => (towerSpec A k).2.cmLevelV (hR k)) one_ne_zero (by norm_num)
-    (card_exRec_towerSpec_le A) I hp0 hp
+    (fun k => (towerSpec A k).2.cmLevelV (towerSpec_noRaw hN k) (hR k)) one_ne_zero
+    (by norm_num) (card_exRec_towerSpec_le A) I hp0 hp
 
 /-- **The accuracy of the level `l` of the tower** (Gottesman, Theorem 14.7, eq. (14.57)), from
-the correctness of the good rectangles of every level. -/
-theorem statDist_le_towerSpec_of [Nonempty Q] (A : QSpec Q n Out)
+the correctness of the good rectangles of every level, for a circuit without raw
+preparations. -/
+theorem statDist_le_towerSpec_of [Nonempty Q] (A : QSpec Q n Out) (hN : A.NoRaw)
     (hR : ∀ k, (towerSpec A k).2.RectsOK) {I : Type} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p ≤ thresholdRate ((1363).choose 2) 1) (l : ℕ)
     (ν : AdvNoise ((towerSpec A l).2.circuit.noisyViewAny (towerSpec A l).2.layout.blk) I)
@@ -1373,8 +1398,8 @@ theorem statDist_le_towerSpec_of [Nonempty Q] (A : QSpec Q n Out)
       (p / thresholdRate ((1363).choose 2) 1) ^ ((1 + 1) ^ l)) :=
   statDist_le_cmTowerV (Lb := fun _ => F2) (Le := fun _ => Fin 226) (Lg := fun _ => Fin 459)
     (fun k => (towerSpec A k).2.circuit) (fun k => (towerSpec A k).2.layout)
-    (fun k => (towerSpec A k).2.cmLevelV (hR k)) one_ne_zero (by norm_num)
-    (card_exRec_towerSpec_le A) hp0 hp l ν hν
+    (fun k => (towerSpec A k).2.cmLevelV (towerSpec_noRaw hN k) (hR k)) one_ne_zero
+    (by norm_num) (card_exRec_towerSpec_le A) hp0 hp l ν hν
 
 /-- **The instance**: the tower of compilations of the measurement-controlled Pauli `feedQ`,
 with EC gadgets and verified preparations at every level, tolerates every rate below
@@ -1382,7 +1407,7 @@ with EC gadgets and verified preparations at every level, tolerates every rate b
 theorem toleratesRate_feedTower_of (hR : ∀ k, (feedTower k).2.RectsOK) (I : Type) [Fintype I]
     {p : ℝ} (hp0 : 0 ≤ p) (hp : p < thresholdRate ((1363).choose 2) 1) :
     ToleratesRate I (fun k => (feedTower k).2.circuit.noisyViewAny (feedTower k).2.layout.blk) p :=
-  toleratesRate_towerSpec_of feedQ hR I hp0 hp
+  toleratesRate_towerSpec_of feedQ feedQ_noRaw hR I hp0 hp
 
 omit [Fintype Out] [DecidableEq Out] in
 set_option synthInstance.maxSize 256 in

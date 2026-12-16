@@ -147,12 +147,13 @@ end Block
 
 /-! ### The good rectangles of the compiler: what is proved and what remains -/
 
-/-- **The measurement and preparation locations**, whose good rectangles are not covered by
-`QSpec.rectsOKAt_of_unitary`. -/
+/-- **The measurement and preparation locations** (raw preparations included), whose good
+rectangles are not covered by `QSpec.rectsOKAt_of_unitary`. -/
 def QK.IsMP {Q : Type} : QK Q → Prop
   | .prep _ => True
   | .measZ _ => True
   | .measX _ => True
+  | .raw _ _ => True
   | _ => False
 
 /-- The unitary locations: Hadamard, `CNOT`, classically controlled Pauli, memory-controlled
@@ -182,6 +183,7 @@ theorem rectsOKAt_of_isUnitary {j : Fin (n + 2)} (hk : (A.kind j).IsUnitary) :
   | prep _ => exact fun h => h.elim
   | measZ _ => exact fun h => h.elim
   | measX _ => exact fun h => h.elim
+  | raw _ _ => exact fun h => h.elim
 
 /-- **`RectsOK` reduced to the measurement and preparation locations**: the good rectangles of
 every unitary location (`QK.IsUnitary`) are correct
@@ -200,6 +202,12 @@ rectangles** (unconditionally). -/
 theorem rectsOK_of_isUnitary (h : ∀ j, (A.kind j).IsUnitary) : A.RectsOK :=
   A.rectsOK_of_forall fun j => A.rectsOKAt_of_isUnitary (h j)
 
+/-- The circuits of unitary locations have no raw preparation. -/
+theorem noRaw_of_isUnitary (h : ∀ j, (A.kind j).IsUnitary) : A.NoRaw := fun j => by
+  have hj := h j
+  revert hj
+  cases A.kind j <;> simp [QK.IsUnitary, QK.isRaw]
+
 /-- **One level of Theorem 10.4 with EC between the locations, unconditionally, for circuits of
 unitary locations (`QK.IsUnitary`)** (Gottesman, Theorems 14.1, 14.6, eq. (14.49), `t = 1`):
 under block-local CP faults seeing the selected gate (environments of any type), noise of rate
@@ -210,7 +218,8 @@ theorem levelReduces_of_isUnitary [Nonempty Q] [Fintype Out] [DecidableEq Out]
     (h : ∀ j, (A.kind j).IsUnitary) (I : Type*) [Fintype I] {q : ℝ} (hq : 0 ≤ q) :
     LevelReduces I (A.compile.circuit.noisyViewAny A.compile.blk)
       (A.circuit.noisyViewAny A.layout.blk) q ((1363).choose (1 + 1) * q ^ (1 + 1)) :=
-  (A.cmLevelV (A.rectsOK_of_isUnitary h)).levelReduces (fun j => A.card_exRec_le j _) I hq
+  (A.cmLevelV (A.noRaw_of_isUnitary h) (A.rectsOK_of_isUnitary h)).levelReduces
+    (fun j => A.card_exRec_le j _) I hq
 
 end QSpec
 
@@ -219,17 +228,19 @@ variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type} [Fintype 
 
 /-- **The multi-level threshold with EC between the levels, from the correctness of the good
 measurement and preparation rectangles only** (`toleratesRate_towerSpec_of` with the
-transversal rectangles discharged by `QSpec.rectsOKAt_of_unitary`). -/
-theorem toleratesRate_towerSpec_of_mp [Nonempty Q] (A : QSpec Q n Out)
+transversal rectangles discharged by `QSpec.rectsOKAt_of_unitary`), for a circuit without raw
+preparations. -/
+theorem toleratesRate_towerSpec_of_mp [Nonempty Q] (A : QSpec Q n Out) (hN : A.NoRaw)
     (hR : ∀ k j, ((towerSpec A k).2.kind j).IsMP → (towerSpec A k).2.RectsOKAt j) (I : Type)
     [Fintype I] {p : ℝ} (hp0 : 0 ≤ p) (hp : p < thresholdRate ((1363).choose 2) 1) :
     ToleratesRate I (fun k => (towerSpec A k).2.circuit.noisyViewAny
       (towerSpec A k).2.layout.blk) p :=
-  toleratesRate_towerSpec_of A (fun k => (towerSpec A k).2.rectsOK_of_mp (hR k)) I hp0 hp
+  toleratesRate_towerSpec_of A hN (fun k => (towerSpec A k).2.rectsOK_of_mp (hR k)) I hp0 hp
 
 /-- **The accuracy of the level `l` of the tower** (Theorem 14.7, eq. (14.57)) from the
-correctness of the good measurement and preparation rectangles only. -/
-theorem statDist_le_towerSpec_of_mp [Nonempty Q] (A : QSpec Q n Out)
+correctness of the good measurement and preparation rectangles only, for a circuit without raw
+preparations. -/
+theorem statDist_le_towerSpec_of_mp [Nonempty Q] (A : QSpec Q n Out) (hN : A.NoRaw)
     (hR : ∀ k j, ((towerSpec A k).2.kind j).IsMP → (towerSpec A k).2.RectsOKAt j) {I : Type}
     [Fintype I] {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ thresholdRate ((1363).choose 2) 1) (l : ℕ)
     (ν : AdvNoise ((towerSpec A l).2.circuit.noisyViewAny (towerSpec A l).2.layout.blk) I)
@@ -237,7 +248,7 @@ theorem statDist_le_towerSpec_of_mp [Nonempty Q] (A : QSpec Q n Out)
     totalVariationDistance ν.out A.circuit.ideal ≤ (n + 2 : ℕ) * (thresholdRate ((1363).choose 2) 1
         *
       (p / thresholdRate ((1363).choose 2) 1) ^ ((1 + 1) ^ l)) :=
-  statDist_le_towerSpec_of A (fun k => (towerSpec A k).2.rectsOK_of_mp (hR k)) hp0 hp l ν hν
+  statDist_le_towerSpec_of A hN (fun k => (towerSpec A k).2.rectsOK_of_mp (hR k)) hp0 hp l ν hν
 
 /-- **The instance**: the tower of the measurement-controlled Pauli `feedQ` tolerates every rate
 below `thresholdRate (C(1363, 2)) 1` if its good measurement and preparation rectangles are
@@ -246,7 +257,7 @@ theorem toleratesRate_feedTower_of_mp
     (hR : ∀ k j, ((feedTower k).2.kind j).IsMP → (feedTower k).2.RectsOKAt j) (I : Type)
     [Fintype I] {p : ℝ} (hp0 : 0 ≤ p) (hp : p < thresholdRate ((1363).choose 2) 1) :
     ToleratesRate I (fun k => (feedTower k).2.circuit.noisyViewAny (feedTower k).2.layout.blk) p :=
-  toleratesRate_towerSpec_of_mp feedQ hR I hp0 hp
+  toleratesRate_towerSpec_of_mp feedQ feedQ_noRaw hR I hp0 hp
 
 /-! ### A concrete unitary instance -/
 

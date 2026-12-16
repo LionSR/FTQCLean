@@ -26,8 +26,9 @@ qubits), `Z` and `X` measurements (the qubit left in `|o⟩`, the outcome writte
 the Pauli `X^a Z^b` with `(a, b)` an arbitrary function of the memory, the one-qubit gate `u m`
 chosen by the memory `m` among the gates with a transversal implementation (`ColGate`: the
 transversal `ū^⊗7` of the entrywise conjugate implements the logical `u`, Gottesman,
-Section 11.3), and the `CNOT` applied or not according to a function of the memory
-(Definition 10.1, item 5). `QK.Valid` collects the conditions. `QSpec Q n Out`: `n + 2`
+Section 11.3), the `CNOT` applied or not according to a function of the memory
+(Definition 10.1, item 5), and the raw preparation `raw q ψ` of an arbitrary normalised one-qubit
+state `ψ` (for instance a magic state). `QK.Valid` collects the conditions. `QSpec Q n Out`: `n + 2`
 such locations, any input state, any readout map of the final memory and readout;
 `QSpec.circuit` is the `CMCircuit` (every ideal location is a projective instrument,
 `QK.isProj_gateK`).
@@ -46,6 +47,10 @@ decoding of the seven data slots of every block). Every location becomes a **seg
   gate `ū` for `u ∘ memDecQ`), then `ecOp` (`233`);
 * `cx q q'`, `ccx q q' c`: the seven column `CNOT`s (applied if `c ∘ memDecQ`), then `ecOp` on
   `q` and on `q'` (`459`);
+* `raw q ψ`: the **non-fault-tolerant** injection `injOp ψ` on the data block (the encoder of
+  `|0̄⟩` with one data qubit prepared raw in `ψ`, `21` locations, one of them `raw`), then `ecOp`
+  (`247`). A single fault in it can cause a logical error, so its exRec tolerates no fault
+  (`QK.Shape.tol`);
 * `measZ q`, `measX q`: the seven column measurements, then the re-preparation of the data block
   in `|0̄⟩` (`vOp`), the transversal `X̄^o` with `o` the Hamming decoding of the seven raw outcomes,
   then `ecOp` (`332`): the block leaves the gadget in the code state `|ō⟩`, as the ideal
@@ -59,14 +64,17 @@ placed `QOp`s converted by `conv`, their measurements writing the slots of the m
 
 ## Main results
 
-* `QK.isProj_gateK`: the ideal locations are projective instruments.
+* `QK.isProj_gateK`: the ideal locations are projective instruments (for `raw q ψ`, the Kraus
+  operators `|ψ⟩⟨x|`, `isProj_rawBra`).
 * `ColGate`, `ColGate.map_star`: the one-qubit gates of the family, closed under the compilation
   step `u ↦ ū` (instances: `FTQCLean.FT.ExRec.HilbertMemoryColGates`).
-* `QSpec.compile`, `towerSpec`: **the family is closed under compilation**.
+* `QSpec.compile`, `towerSpec`: **the family is closed under compilation**; `QSpec.NoRaw`,
+  `towerSpec_noRaw`: the circuits without raw preparations, closed under compilation as well.
 * `QK.shape` (**the shape of a segment**: the length `gLen` of its gadget, the blocks of its one
-  or two trailing EC gadgets, and its gadget) with `QK.len_eq`, `segOp_eq`, `ecPos_eq`,
-  `ecPos_eq_some_iff`, `ecPos_eq_none_iff`, `ecStarts_eq`: the positions of the EC gadgets in a
-  segment, proved from these for every kind of location at once.
+  or two trailing EC gadgets, its gadget, and the number `tol` of faults its exRec tolerates)
+  with `QK.len_eq`, `segOp_eq`, `ecPos_eq`, `ecPos_eq_some_iff`, `ecPos_eq_none_iff`,
+  `ecStarts_eq`: the positions of the EC gadgets in a segment, proved from these for every kind
+  of location at once.
 * `QSpec.layout` (`Layout.ofUses`: a link from each location to the next one on each of its
   qubits), `QSpec.siteE` (the locations of the compiled circuit as sites of `FT(C)`: the EC
   gadget of a link, or the gadget of a location), `QSpec.siteOf_injective`, and
@@ -172,6 +180,27 @@ theorem isProj_hX : (KFam.mk F2 hX).IsProj := by
     exact hX_eq o
   rw [he]
   exact h
+
+theorem rawBra_conj_mul {ψ : F2 → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (x : F2) :
+    (rawBra ψ x)ᴴ * rawBra ψ x = Matrix.diagonal fun a => if a = x then 1 else 0 := by
+  ext a b
+  rw [Matrix.mul_apply, Matrix.diagonal_apply]
+  simp only [conjTranspose_apply, rawBra, Matrix.of_apply]
+  by_cases ha : a = x <;> by_cases hb : b = x
+  · subst ha hb
+    simp only [ite_true]
+    rw [← hψ]
+    simp [dotProduct]
+  · subst ha
+    simp [hb, Ne.symm hb]
+  · simp [ha]
+  · simp [ha]
+
+/-- **The preparation of a normalised state `ψ` is a projective instrument**: its Kraus
+operators `|ψ⟩⟨x|` satisfy `(|ψ⟩⟨x|)† |ψ⟩⟨x| = |x⟩⟨x|`. -/
+theorem isProj_rawBra {ψ : F2 → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) : (KFam.mk F2 (rawBra ψ)).IsProj :=
+  isProj_of_diag _ (fun x a => a = x) (fun x => rawBra_conj_mul hψ x)
+    (fun a => ⟨a, rfl, fun _ h => h.symm⟩) (fun x => ⟨x, rfl⟩)
 
 theorem place1_ne_zero' {Q Y : Type} [Fintype Q] [DecidableEq Q] [DecidableEq Y] (b : Q)
     {N : Matrix Y Y ℂ} (hN : N ≠ 0) : place1 b N ≠ 0 := fun h => hN (by
@@ -294,6 +323,10 @@ inductive QK (Q : Type)
   /-- The `CNOT` from `q` to `q'` if `c m` holds for the memory `m`, nothing otherwise
   (Definition 10.1, items 2 and 5). -/
   | ccx (q q' : Q) (c : (Q → F2) → Bool)
+  /-- **The raw preparation of the one-qubit state `ψ`** (valid when `ψ` is normalised), for
+  instance the magic state `T|+⟩`; the outcome is the bit found on the qubit and is not written
+  into the memory. Its compilation is not fault tolerant (`injOp`). -/
+  | raw (q : Q) (ψ : F2 → ℂ)
 
 namespace QK
 
@@ -309,14 +342,22 @@ def op : QK Q → QOp Q (Q → F2)
   | pauli q f => .pauli q f
   | u1 q u => .u1 q u
   | ccx q q' c => .ccx q q' c
+  | raw q ψ => .prepS q ψ
+
+/-- A raw preparation. -/
+def isRaw : QK Q → Bool
+  | raw _ _ => true
+  | _ => false
 
 /-- **The valid locations**: the (controlled) `CNOT`s act on two distinct qubits, the
-memory-controlled one-qubit gates are `ColGate`s. Irreducible, so that elaborating against it
+memory-controlled one-qubit gates are `ColGate`s, the raw preparations prepare normalised states.
+Irreducible, so that elaborating against it
 never evaluates a location given by a long case distinction; use the lemmas below. -/
 @[irreducible] def Valid : QK Q → Prop
   | cx q q' => q ≠ q'
   | ccx q q' _ => q ≠ q'
   | u1 _ u => ∀ m, ColGate (u m)
+  | raw _ ψ => star ψ ⬝ᵥ ψ = 1
   | _ => True
 
 omit [DecidableEq Q] in
@@ -332,6 +373,14 @@ theorem Valid.colGate {q : Q} {u : (Q → F2) → Matrix F2 F2 ℂ} (h : (u1 q u
     ColGate (u m) := by
   rw [Valid] at h
   exact h m
+
+omit [DecidableEq Q] in
+theorem Valid.norm {q : Q} {ψ : F2 → ℂ} (h : (raw q ψ).Valid) : star ψ ⬝ᵥ ψ = 1 := by
+  rwa [Valid] at h
+
+omit [DecidableEq Q] in
+theorem valid_raw (q : Q) {ψ : F2 → ℂ} (h : star ψ ⬝ᵥ ψ = 1) : (raw q ψ).Valid := by
+  rwa [Valid]
 
 omit [DecidableEq Q] in
 theorem valid_cx {q q' : Q} (h : q ≠ q') : (cx q q').Valid := by
@@ -387,17 +436,20 @@ theorem isProj_gateK : ∀ (a : QK Q), a.Valid → ∀ m, (a.op.gateK m).IsProj
   | pauli q f, _, m => isProj_placeFam1 q (KFam.isProj_unitFam (pauliM_unitary (f m).1 (f m).2))
   | u1 q _, h, m => isProj_placeFam1 q (KFam.isProj_unitFam (h.colGate m).unitary)
   | ccx _ _ c, h, m => KFam.isProj_unitFam (ite_cxQ_unitary h.ccx_ne (c m))
+  | raw q _, h, _ => isProj_placeFam1 q (isProj_rawBra h.norm)
 
 end QK
 
 /-! ### Valid gadget locations -/
 
 /-- **A valid gadget location**: its (controlled) `CNOT` acts on two distinct qubits, its
-memory-controlled one-qubit gate is a `ColGate` for every memory. Irreducible, as `QK.Valid`. -/
+memory-controlled one-qubit gate is a `ColGate` for every memory, its prepared state is
+normalised. Irreducible, as `QK.Valid`. -/
 @[irreducible] def _root_.HilbertMB.MemEC.QOp.Valid {α R : Type} : QOp α R → Prop
   | .cx x y => x ≠ y
   | .ccx x y _ => x ≠ y
   | .u1 _ u => ∀ r, ColGate (u r)
+  | .prepS _ ψ => star ψ ⬝ᵥ ψ = 1
   | _ => True
 
 theorem _root_.HilbertMB.MemEC.QOp.valid_map {α β R : Type} {j : α → β}
@@ -443,6 +495,51 @@ theorem valid_ecOp (t : ℕ) : (ecOp t).Valid := by
     apply QOp.valid_map Sum.inl_injective
     exact valid_eTail _
 
+theorem valid_injOp {R : Type} {ψ : F2 → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (t : ℕ) :
+    (injOp ψ t : QOp (Fin 7) R).Valid := by
+  unfold injOp
+  split_ifs
+  · rwa [QOp.Valid]
+  · exact valid_encOp _
+  · simp [QOp.Valid]
+  · simp [QOp.Valid]
+  · exact valid_encOp _
+
+/-! ### Raw preparations -/
+
+/-- A raw preparation among the gadget locations. -/
+def _root_.HilbertMB.MemEC.QOp.isRaw {α R : Type} : QOp α R → Bool
+  | .prepS _ _ => true
+  | _ => false
+
+theorem _root_.HilbertMB.MemEC.QOp.isRaw_map {α β R : Type} (j : α → β) (a : QOp α R) :
+    (a.map j).isRaw = a.isRaw := by
+  cases a <;> rfl
+
+theorem _root_.HilbertMB.MemEC.QOp.isRaw_mapMem {α R R' : Type} (get : R' → R)
+    (set : R' → R → R') (a : QOp α R) : (a.mapMem get set).isRaw = a.isRaw := by
+  cases a <;> rfl
+
+theorem encOp_isRaw {R : Type} (t : ℕ) : (encOp t : QOp (Fin 7) R).isRaw = false := by
+  unfold encOp
+  split <;> rfl
+
+theorem vOp_isRaw (t : ℕ) : (vOp t).isRaw = false := by
+  unfold vOp
+  split_ifs
+  · rw [QOp.isRaw_map]
+    exact encOp_isRaw _
+  · unfold vTail
+    split_ifs <;> rfl
+
+theorem ecOp_isRaw (t : ℕ) : (ecOp t).isRaw = false := by
+  rw [ecOp]
+  split_ifs <;> rw [QOp.isRaw_mapMem, QOp.isRaw_map]
+  · exact vOp_isRaw _
+  · exact vOp_isRaw _
+  · rw [eTail]
+    split_ifs <;> rfl
+
 /-! ### Circuits of the family -/
 
 /-- **A circuit of the family** on the qubits `Q`: `n + 2` locations of `QK Q` in time order, any
@@ -461,6 +558,11 @@ structure QSpec (Q : Type) [Fintype Q] [DecidableEq Q] (n : ℕ) (Out : Type) wh
 namespace QSpec
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type}
+
+/-- **A circuit without raw preparations**: every location is fault tolerantly compiled, and its
+exRec tolerates one fault (`QK.Shape.tol`). -/
+def NoRaw (A : QSpec Q n Out) : Prop :=
+  ∀ j, (A.kind j).isRaw = false
 
 /-- The qubits of each location. -/
 def blk (A : QSpec Q n Out) (j : Fin (n + 2)) : Finset Q :=
@@ -510,12 +612,17 @@ def conv {α R Q' : Type} (ι : α → Q') (rd : (Q' → F2) → R) : QOp α R �
   | .pauli a f => .pauli (ι a) (f ∘ rd)
   | .u1 a u => .u1 (ι a) (u ∘ rd)
   | .ccx a a' c => .ccx (ι a) (ι a') (c ∘ rd)
+  | .prepS a ψ => .raw (ι a) ψ
+
+theorem conv_isRaw {α R Q' : Type} (ι : α → Q') (rd : (Q' → F2) → R) (a : QOp α R) :
+    (conv ι rd a).isRaw = a.isRaw := by
+  cases a <;> rfl
 
 theorem conv_valid {α R Q' : Type} {ι : α → Q'} (hι : Function.Injective ι)
     (rd : (Q' → F2) → R) : ∀ a : QOp α R, a.Valid → (conv ι rd a).Valid := by
   intro a h
   cases a <;> simp only [QOp.Valid, QK.Valid, conv] at h ⊢ <;>
-    first | exact fun h' => h (hι h') | exact fun m => h (rd m)
+    first | exact h | exact fun h' => h (hι h') | exact fun m => h (rd m)
 
 /-- The memory slot of the record `p` of the part `c` of the EC gadget (`c = 0, 1`: the two
 verifications, `c = 2`: the syndrome extraction): the qubit whose measurement writes it. -/
@@ -559,6 +666,28 @@ theorem ecK_valid (q : Q) (t : ℕ) : (ecK q t).Valid :=
 theorem vK_valid (q : Q) (t : ℕ) : (vK q t).Valid :=
   conv_valid (ιP_injective q) _ _ (valid_vOp t)
 
+theorem ecK_isRaw (q : Q) (t : ℕ) : (ecK q t).isRaw = false := by
+  rw [ecK, conv_isRaw]
+  exact ecOp_isRaw t
+
+theorem vK_isRaw (q : Q) (t : ℕ) : (vK q t).isRaw = false := by
+  rw [vK, conv_isRaw]
+  exact vOp_isRaw t
+
+/-- The data qubits of the block `q`. -/
+def ιD (q : Q) : Fin 7 → Q × MQ := fun i => (q, dq i)
+
+theorem ιD_injective (q : Q) : Function.Injective (ιD q) := fun _ _ h =>
+  dq_injective (Prod.ext_iff.1 h).2
+
+/-- **The location `t` of the injection of `ψ` into the data block of `q`** (`injOp`, not fault
+tolerant; it reads no memory). -/
+def injK (ψ : F2 → ℂ) (q : Q) (t : ℕ) : QK (Q × MQ) :=
+  conv (ιD q) (fun _ => ()) (injOp ψ t)
+
+theorem injK_valid {ψ : F2 → ℂ} (hψ : star ψ ⬝ᵥ ψ = 1) (q : Q) (t : ℕ) : (injK ψ q t).Valid :=
+  conv_valid (ιD_injective q) _ _ (valid_injOp hψ t)
+
 /-- **The length of the segment of a location.** -/
 def QK.len : QK Q → ℕ
   | .prep _ => 318
@@ -569,6 +698,7 @@ def QK.len : QK Q → ℕ
   | .pauli _ _ => 233
   | .u1 _ _ => 233
   | .ccx _ _ _ => 459
+  | .raw _ _ => 247
 
 theorem QK.len_pos (a : QK Q) : 2 ≤ a.len := by
   cases a <;> simp [QK.len]
@@ -602,9 +732,14 @@ noncomputable def segCcx (c : (Q → F2) → Bool) (q q' : Q) (t : ℕ) : QK (Q 
   if t < 7 then .ccx (q, dq (fin7 t)) (q', dq (fin7 t)) (c ∘ memDecQ)
   else if t < 233 then ecK q (t - 7) else ecK q' (t - 233)
 
+/-- The segment of a raw preparation: the injection of `ψ` into the data block (`injK`), then
+the EC gadget. -/
+noncomputable def segRaw (ψ : F2 → ℂ) (q : Q) (t : ℕ) : QK (Q × MQ) :=
+  if t < 21 then injK ψ q t else ecK q (t - 21)
+
 /-- **The segment of a location**: the location `t` of its gadget, then of its EC gadgets. The
 memory-controlled one-qubit gate `u` is compiled into the seven column gates `ū` of the decoded
-memory (`ColGate`). -/
+memory (`ColGate`), the raw preparation into the non-fault-tolerant injection (`segRaw`). -/
 noncomputable def segOp : QK Q → ℕ → QK (Q × MQ)
   | .prep q => segPrep q
   | .had q => seg1 .had q
@@ -614,6 +749,7 @@ noncomputable def segOp : QK Q → ℕ → QK (Q × MQ)
   | .pauli q f => seg1 (fun x => .pauli x (f ∘ memDecQ)) q
   | .u1 q u => seg1 (fun x => .u1 x fun m => (u (memDecQ m)).map star) q
   | .ccx q q' c => segCcx c q q'
+  | .raw q ψ => segRaw ψ q
 
 theorem segOp_had (q : Q) : segOp (.had q) = seg1 QK.had q := rfl
 
@@ -632,6 +768,8 @@ theorem segOp_u1 (q : Q) (u : (Q → F2) → Matrix F2 F2 ℂ) :
     segOp (.u1 q u) = seg1 (fun x => .u1 x fun m => (u (memDecQ m)).map star) q := rfl
 
 theorem segOp_ccx (c : (Q → F2) → Bool) (q q' : Q) : segOp (.ccx q q' c) = segCcx c q q' := rfl
+
+theorem segOp_raw (q : Q) (ψ : F2 → ℂ) : segOp (.raw q ψ) = segRaw ψ q := rfl
 
 theorem segMeas_valid {mk : Q × MQ → QK (Q × MQ)} (hmk : ∀ x, (mk x).Valid) (q : Q) (t : ℕ) :
     (segMeas mk q t).Valid := by
@@ -685,6 +823,19 @@ theorem segOp_valid : ∀ (a : QK Q), a.Valid → ∀ t, (segOp a t).Valid
     · exact QK.valid_ccx (fun h' => h.ccx_ne (congrArg Prod.fst h')) _
     · exact ecK_valid q (t - 7)
     · exact ecK_valid q' (t - 233)
+  | .raw q ψ, h, t => by
+    rw [segOp_raw, segRaw]
+    split_ifs
+    · exact injK_valid h.norm q t
+    · exact ecK_valid q _
+
+/-- **The compilation of a location other than a raw preparation contains no raw preparation.** -/
+theorem segOp_isRaw : ∀ (a : QK Q), a.isRaw = false → ∀ t, (segOp a t).isRaw = false := by
+  intro a ha t
+  cases a
+  case raw => cases ha
+  all_goals simp only [segOp, segPrep, seg1, segCx, segCcx, segMeas]; split_ifs <;>
+    first | exact ecK_isRaw _ _ | exact vK_isRaw _ _ | rfl
 
 end Compile
 
@@ -836,6 +987,7 @@ def ecPos : QK Q → ℕ → Option (Q × Fin 226)
   | .u1 q _, t => if h : 7 ≤ t ∧ t < 233 then some (q, ⟨t - 7, by omega⟩) else none
   | .ccx q q' _, t => if h : 7 ≤ t ∧ t < 233 then some (q, ⟨t - 7, by omega⟩)
       else if h' : 233 ≤ t ∧ t < 459 then some (q', ⟨t - 233, by omega⟩) else none
+  | .raw q _, t => if h : 21 ≤ t ∧ t < 247 then some (q, ⟨t - 21, by omega⟩) else none
 
 end Sites
 
@@ -846,7 +998,8 @@ section Shape
 variable {Q : Type}
 
 /-- **The shape of a segment**: the length of its gadget, the blocks of its trailing EC gadgets
-(a second one for a two-block location), and the locations of its gadget. -/
+(a second one for a two-block location), the locations of its gadget, and the number of faults
+its exRec tolerates. -/
 structure QK.Shape (Q : Type) where
   /-- The length of the gadget: the positions before the first EC gadget. -/
   gLen : ℕ
@@ -856,21 +1009,27 @@ structure QK.Shape (Q : Type) where
   b2 : Option Q
   /-- The location `t < gLen` of the gadget. -/
   gad : ℕ → QK (Q × MQ)
+  /-- **The number of faults the exRec tolerates**: `1` for a fault-tolerant gadget (the Steane
+  code corrects one error), `0` for the non-fault-tolerant injection of a raw preparation. It is
+  the criterion of Procedure 14.1 at the location (`QSpec.crit`). -/
+  tol : ℕ
 
 /-- The shape of the segment of a location. -/
 def QK.shape : QK Q → QK.Shape Q
-  | .prep q => ⟨92, q, none, vK q⟩
-  | .had q => ⟨7, q, none, fun t => .had (q, dq (fin7 t))⟩
-  | .cx q q' => ⟨7, q, some q', fun t => .cx (q, dq (fin7 t)) (q', dq (fin7 t))⟩
+  | .prep q => ⟨92, q, none, vK q, 1⟩
+  | .had q => ⟨7, q, none, fun t => .had (q, dq (fin7 t)), 1⟩
+  | .cx q q' => ⟨7, q, some q', fun t => .cx (q, dq (fin7 t)) (q', dq (fin7 t)), 1⟩
   | .measZ q => ⟨106, q, none, fun t => if t < 7 then .measZ (q, dq (fin7 t))
       else if t < 99 then vK q (t - 7)
-      else .pauli (q, dq (fin7 (t - 99))) fun m => (memDecQ m q, 0)⟩
+      else .pauli (q, dq (fin7 (t - 99))) fun m => (memDecQ m q, 0), 1⟩
   | .measX q => ⟨106, q, none, fun t => if t < 7 then .measX (q, dq (fin7 t))
       else if t < 99 then vK q (t - 7)
-      else .pauli (q, dq (fin7 (t - 99))) fun m => (memDecQ m q, 0)⟩
-  | .pauli q f => ⟨7, q, none, fun t => .pauli (q, dq (fin7 t)) (f ∘ memDecQ)⟩
-  | .u1 q u => ⟨7, q, none, fun t => .u1 (q, dq (fin7 t)) fun m => (u (memDecQ m)).map star⟩
-  | .ccx q q' c => ⟨7, q, some q', fun t => .ccx (q, dq (fin7 t)) (q', dq (fin7 t)) (c ∘ memDecQ)⟩
+      else .pauli (q, dq (fin7 (t - 99))) fun m => (memDecQ m q, 0), 1⟩
+  | .pauli q f => ⟨7, q, none, fun t => .pauli (q, dq (fin7 t)) (f ∘ memDecQ), 1⟩
+  | .u1 q u => ⟨7, q, none, fun t => .u1 (q, dq (fin7 t)) fun m => (u (memDecQ m)).map star, 1⟩
+  | .ccx q q' c =>
+    ⟨7, q, some q', fun t => .ccx (q, dq (fin7 t)) (q', dq (fin7 t)) (c ∘ memDecQ), 1⟩
+  | .raw q ψ => ⟨21, q, none, injK ψ q, 0⟩
 
 /-- **The length of the gadget of a segment**: the positions before its first EC gadget. -/
 def gLen (a : QK Q) : ℕ :=
@@ -1004,6 +1163,18 @@ theorem QK.mem_supp_iff (a : QK Q) (b : Q) :
     b ∈ a.supp ↔ b = a.shape.b1 ∨ a.shape.b2 = some b := by
   cases a <;> simp [QK.supp, QK.op, QOp.supp, QK.shape, eq_comm]
 
+omit [DecidableEq Q] in
+/-- **The exRec of a location tolerates at most one fault**, exactly one unless it is a raw
+preparation. -/
+theorem QK.tol_le_one (a : QK Q) : a.shape.tol ≤ 1 := by
+  cases a <;> simp [QK.shape]
+
+omit [DecidableEq Q] in
+theorem QK.tol_eq_one {a : QK Q} (h : a.isRaw = false) : a.shape.tol = 1 := by
+  cases a
+  case raw => cases h
+  all_goals rfl
+
 theorem ecPos_mem {a : QK Q} {t : ℕ} {x : Q × Fin 226} (h : ecPos a t = some x) :
     x.1 ∈ a.supp := by
   rcases (ecPos_eq_some_iff a t x).1 h with ⟨h1, -⟩ | ⟨h1, -⟩
@@ -1084,6 +1255,7 @@ def convO : (a : QOp α R) → (conv ι rd a).op.O → a.O
   | .pauli _ _, o => o
   | .u1 _ _, o => o
   | .ccx _ _ _, o => o
+  | .prepS _ _, o => o
 
 /-- Its inverse. -/
 def convI : (a : QOp α R) → a.O → (conv ι rd a).op.O
@@ -1095,6 +1267,7 @@ def convI : (a : QOp α R) → a.O → (conv ι rd a).op.O
   | .pauli _ _, o => o
   | .u1 _ _, o => o
   | .ccx _ _ _, o => o
+  | .prepS _ _, o => o
 
 theorem convO_eq_iff : ∀ (a : QOp α R) (o : (conv ι rd a).op.O) (o' : a.O),
     convO ι rd a o = o' ↔ o = convI ι rd a o'
@@ -1106,6 +1279,7 @@ theorem convO_eq_iff : ∀ (a : QOp α R) (o : (conv ι rd a).op.O) (o' : a.O),
   | .pauli _ _, _, _ => Iff.rfl
   | .u1 _ _, _, _ => Iff.rfl
   | .ccx _ _ _, _, _ => Iff.rfl
+  | .prepS _ _, _, _ => Iff.rfl
 
 /-- A default outcome. -/
 def defO : (a : QOp α R) → a.O
@@ -1117,6 +1291,7 @@ def defO : (a : QOp α R) → a.O
   | .pauli _ _ => ()
   | .u1 _ _ => ()
   | .ccx _ _ _ => ()
+  | .prepS _ _ => (0 : F2)
 
 /-- **The measurements of a gadget location write the slot read at their record** through the
 lens `rd`. -/
@@ -1137,6 +1312,7 @@ theorem conv_gate [Fintype Q'] [Fintype α] [DecidableEq α] (hι : Function.Inj
   | .pauli x _, _, _ => (liftI_place1 hι x _).symm
   | .u1 x _, _, _ => (liftI_place1 hι x _).symm
   | .ccx x x' c, m, _ => (liftI_ite_cxQ hι x x' (c (rd m))).symm
+  | .prepS x _, _, _ => (liftI_place1 hι x _).symm
 
 theorem conv_upd : ∀ (a : QOp α R), LensOK ι rd a → ∀ (m : Q' → F2) (o : (conv ι rd a).op.O),
       rd ((conv ι rd a).op.upd m o) = a.upd (rd m) (convO ι rd a o)
@@ -1148,6 +1324,7 @@ theorem conv_upd : ∀ (a : QOp α R), LensOK ι rd a → ∀ (m : Q' → F2) (o
   | .pauli _ _, _, _, _ => rfl
   | .u1 _ _, _, _, _ => rfl
   | .ccx _ _ _, _, _, _ => rfl
+  | .prepS _ _, _, _, _ => rfl
 
 theorem conv_supp [DecidableEq α] (hι : Function.Injective ι) :
     ∀ a : QOp α R, (conv ι rd a).supp = a.supp.map ⟨ι, hι⟩
@@ -1159,6 +1336,7 @@ theorem conv_supp [DecidableEq α] (hι : Function.Injective ι) :
   | .pauli _ _ => by simp [conv, QK.supp, QK.op, QOp.supp]
   | .u1 _ _ => by simp [conv, QK.supp, QK.op, QOp.supp]
   | .ccx _ _ _ => by simp [conv, QK.supp, QK.op, QOp.supp]
+  | .prepS _ _ => by simp [conv, QK.supp, QK.op, QOp.supp]
 
 variable {rd}
 
@@ -1557,6 +1735,7 @@ def ecStarts : QK Q → List (Q × ℕ)
   | .pauli q _ => [(q, 7)]
   | .u1 q _ => [(q, 7)]
   | .ccx q q' _ => [(q, 7), (q', 233)]
+  | .raw q _ => [(q, 21)]
 
 /-- The positions of the verified preparations of a segment. -/
 def vStarts : QK Q → List (Q × ℕ)
@@ -1605,6 +1784,7 @@ theorem vStarts_spec : ∀ (a : QK Q) (x : Q × ℕ), x ∈ vStarts a →
   | .pauli _ _, _, hx => by simp [vStarts] at hx
   | .u1 _ _, _, hx => by simp [vStarts] at hx
   | .ccx _ _ _, _, hx => by simp [vStarts] at hx
+  | .raw _ _, _, hx => by simp [vStarts] at hx
 
 end Stretches
 
@@ -1658,6 +1838,10 @@ noncomputable def feedQ : QSpec (Fin 2) 2 F2 where
   input_norm := by simp [dotProduct, Pi.single_apply]
   read _ x := x 1
 
+theorem feedQ_noRaw : feedQ.NoRaw := by
+  intro j
+  fin_cases j <;> rfl
+
 /-! ### The tower -/
 
 /-- The qubits of the level `k`. -/
@@ -1683,6 +1867,17 @@ noncomputable def towerSpec {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Ou
     (A : QSpec Q n Out) : ∀ k, (N : ℕ) × QSpec (towerQ Q k) N Out
   | 0 => ⟨n, A⟩
   | k + 1 => ⟨_, (towerSpec A k).2.compile⟩
+
+/-- **Compilation preserves the absence of raw preparations.** -/
+theorem QSpec.noRaw_compile {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type}
+    {A : QSpec Q n Out} (h : A.NoRaw) : A.compile.NoRaw :=
+  fun _ => segOp_isRaw _ (h _) _
+
+/-- **Every level of the tower of a circuit without raw preparations has none.** -/
+theorem towerSpec_noRaw {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type}
+    {A : QSpec Q n Out} (h : A.NoRaw) : ∀ k, (towerSpec A k).2.NoRaw
+  | 0 => h
+  | k + 1 => QSpec.noRaw_compile (towerSpec_noRaw h k)
 
 /-- **The tower of the instance**: the circuit compiled `k` times, every level a circuit of the
 family with its EC gadgets and verified preparations in the memory model. -/
