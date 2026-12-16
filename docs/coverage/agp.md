@@ -69,7 +69,7 @@ gives an alternative proof for distance ≥ 5. Every place where AGP restricts t
 |---|---|---|
 | Truncation and nonindependent pairs (l.803) | **done**, general `t` | `FT.truncBad` |
 | *-decoder; `D M D⁻¹ = M_ideal ⊗ M_syn` (l.846–882) | **done** for one exRec; Book Proposition 14.3 / Corollary 14.4 | `HilbertExRec.exists_starIsometry_of_partialTraceRight_eq`, `Gadget.exRec_exists_starIsometry_of_good` (`FT/ExRec/StarPurification.lean`) |
-| A bad exRec acts as a faulty 0-Ga, `F = D N D⁻¹` (l.928) | **restricted**. Frame model: multi-block, `t = 1` (tower) and any `t` (bit circuits). Hilbert space: one-block only, with correctness of good exRecs as a hypothesis | `LevelReduction.sim`; `HilbertStrip.StripSim.Realization.simReal` |
+| A bad exRec acts as a faulty 0-Ga, `F = D N D⁻¹` (l.928) | **restricted**. Frame model: multi-block, `t = 1` (tower) and any `t` (bit circuits). Hilbert space: one block with correctness of good exRecs as a hypothesis; several blocks with that correctness proved, for a code with a unitary \*-decoder and unitary locations (general `t`), and for the Steane code (`t = 1`) with Clifford+`T` locations or with preparations, measurements and Pauli feed-forward controlled by a noiseless classical memory | `LevelReduction.sim`; `HilbertStrip.StripSim.Realization.simReal`; `HilbertMB.BlockCode.mbSimP_simReal_out` with `mbSimP_correct'` (`FT/ExRec/HilbertPerBlockCode.lean`); `HilbertMB.Stab.steaneMBP_universal` (`FT/ExRec/HilbertPerBlockProtocol.lean`); `HilbertMB.CMLevelV.sim`, discharged by `HilbertMB.MemTower.QSpec.levelReduces_compile` (`FT/ExRec/HilbertMemoryMPRects.lean`) |
 | Remark that the argument works at distance `2t+1` with "≤ t independent bad exRecs" (l.1069) | **restricted**: as in §9 below | — |
 
 ### §6 Benign and malignant sets (l.1077–l.1135)
@@ -89,7 +89,7 @@ gives an alternative proof for distance ≥ 5. Every place where AGP restricts t
 | Cat-state preparation and verification | **done**, *not opened* | `FT/CatState.lean`, `FT/VerifiedCatProtocol.lean`, `FT/HilbertCatPreparation.lean` |
 | Knill EC | *not opened* | `FT/HilbertKnillCircuit.lean`, `FT/KnillPostselection.lean` |
 | Argument for property 0′ ("s faults ⇒ weight s", any `t`, l.1302–1318) | **done** for transversal gates and any `t` | `Frag.IsTransversal.weight_blockFrame_le_nFaults`, `isBlockGPP_GCP_of_transversal … t` (`FT/Tower/Transversal.lean`) |
-| T-gadget / `|A_{π/4}⟩` | **restricted** (Hilbert, one-block), *not opened* | `FT/MagicM.lean`, `FT/ExRec/Magic.lean`, `FT/GateTeleportation.lean` |
+| T-gadget / `|A_{π/4}⟩` | **restricted** (Hilbert space, Steane code, `t = 1`, arbitrary CP faults; the encoded magic ancilla ideal, followed by a fault location per qubit, its fault-tolerant preparation not constructed). The gadget satisfies GPP and GCP, its exRec (truncated or not) is correct, and it is a location of the multi-block simulation | `PauliFrame.TInjection.steaneT_isGa`, `tExRec_rectCorrect`, `truncTExRec_rectCorrect` (`FT/ExRec/HilbertTInjection.lean`); `HilbertMB.Stab.steaneT_isGaMB` (`FT/ExRec/HilbertSteaneMB.lean`); frame model `FT/MagicM.lean`, `FT/ExRec/Magic.lean`, `FT/GateTeleportation.lean` |
 | CSS preparation | *not opened* | `FT/VerifiedCSSPrep.lean` |
 
 ### §8 The [[7,1,3]] numbers (l.1430–l.1680), AGP: t = 1

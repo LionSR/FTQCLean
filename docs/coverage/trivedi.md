@@ -29,8 +29,8 @@ is **done** with the correction named, when the paper-gap note listed in
 `docs/trivedi_coverage.md` records it; a degenerate case (zero code, empty family) excluded by a
 library convention is not a restriction.
 
-Status count (recounted by script on 2026-12-09): 257 rows of the tables under
-"Section-by-section status", one status per row; **done** 237, **restricted** 3, **open** 0,
+Status count (recounted by script on 2026-12-16): 257 rows of the tables under
+"Section-by-section status", one status per row; **done** 238, **restricted** 2, **open** 0,
 **excluded** 17.
 
 ## Section-by-section status
@@ -229,7 +229,7 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 | Def 4.2 (L753), the toric code | **done** | `ToricLattice.toricLatticeCode`, `ToricLattice.toricLatticeCode_eq_reindex` |
 | Thm 4.3 (L790), `[[2L², 2, L]]` | **done** | `ToricLattice.card_edge`, `ToricLattice.numLogical_toricLatticeCode`, `ToricLattice.distance_toricLatticeCode` |
 | L800–827, codewords and logical operators as loops | **done** | `ToricLattice.xDistance_toricLatticeCode`, `ToricLattice.zDistance_toricLatticeCode` (logical operators enter through the distance proofs) |
-| §4.2 (L828), matching decoder succeeds for errors of weight `< L/2` | **restricted** | Stated for the minimum-weight correction: `CSSCode.exists_toMatrix_cssCorrection_mulVec_eq` with `ToricLattice.distance_toricLatticeCode`; the identification of the minimum-weight correction with a minimum-weight matching of the syndrome vertices is not formalized |
+| §4.2 (L828), matching decoder succeeds for errors of weight `< L/2` | **done** | `Toric.decodeMatching_corrects` (`Codes/Quantum/ToricMatching.lean`): for a `Z` error with `2\|e\| < L`, the decoder that routes a minimum-cost perfect pairing of the violated vertices (`minimumMatching_spec`, `IsMinimumPairing`) returns `c` with `e + c` a `Z` stabilizer; the cost of a pair is the least weight of a chain joining it (`pairCost`, `pairCorrection_minimal`, `Codes/Quantum/ToricPairDecoding.lean`). For every optimal matching, with graph distances: `Toric.decode_via_maxWeight` (`Codes/Quantum/BoundedSurfaceMatching.lean`), from `MatchingDecoder.chainOf_minimum_of_isMaxWeight_complete`, with `Toric.pairCost_eq_pairDist`. The `Z` case, as in the notes; `L ≥ 2`; the code is `Toric.toricCode`, of which `ToricLattice.toricLatticeCode` is the reindexing |
 
 ### Part 2, §5 Surface codes
 
@@ -389,6 +389,5 @@ Declarations are in `FTQCLean/` unless marked (QICLean), which means
 
 | Row | State |
 |---|---|
-| Part 2 §4.2 | the minimum-weight matching formulation of the decoder |
 | Part 2 §5.5 Examples | only one hole and the two planar examples |
 | Part 3 §1.3, threshold for every circuit | by concatenation `t = 1`, Steane gadgets; Clifford+T circuits with Pauli faults through the constant-overhead simulation |
