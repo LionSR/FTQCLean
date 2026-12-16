@@ -54,10 +54,10 @@ private theorem exp_nat_mul_pi_div_four_I_mod (k : ℕ) :
   push_cast
   ring
 
+omit [DecidableEq ι] in
 /-- The weight computation before Gottesman's eq. (11.38): if `wt v = 0 mod 8`, then
 `wt (u + v) = wt u mod 8` exactly when `wt (u · v) = 0 mod 4`, since
 `wt (u + v) = wt u + wt v - 2 wt (u · v)`. -/
-omit [DecidableEq ι] in
 theorem hammingNorm_add_mod_eight_iff {u v : ι → F2} (hv : 8 ∣ hammingNorm v) :
     hammingNorm (u + v) % 8 = hammingNorm u % 8 ↔ 4 ∣ hammingNorm (fun i => u i * v i) := by
   have hsum := hammingNorm_add_add_two_mul u v
@@ -186,9 +186,9 @@ theorem transversalT_mul_encoderOne (C : CSSCode ι) (u : ι → F2)
     rw [hp]
     ring
 
+omit [DecidableEq ι] in
 /-- For codes whose words all have weight `0 mod 8`, any two words `x, y` of `C_X` satisfy
 `wt (x · y) = 0 mod 4`, from `wt (x + y) = wt x + wt y - 2 wt (x · y)`. -/
-omit [DecidableEq ι] in
 private theorem four_dvd_hammingNorm_mul_of_mem (C : CSSCode ι)
     (h8 : ∀ v ∈ C.C_X, 8 ∣ hammingNorm v) {x y : ι → F2} (hx : x ∈ C.C_X) (hy : y ∈ C.C_X) :
     4 ∣ hammingNorm (fun i => x i * y i) := by

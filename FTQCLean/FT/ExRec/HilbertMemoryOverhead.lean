@@ -168,6 +168,11 @@ theorem QSpec.nc_add_two_le (A : QSpec Q n Out) : A.nc + 2 ≤ 459 * (n + 2) := 
   unfold QSpec.nc
   omega
 
+/-- One qubit of a level becomes `49` qubits of the next: the data block and two ancilla blocks
+of the Steane code, and two copies of the verification of each ancilla block. -/
+theorem card_MQ : Fintype.card MQ = 49 := by
+  simp [MQ]
+
 omit [DecidableEq Q] in
 /-- The level `l` of the tower has `49 ^ l` physical qubits per original qubit. -/
 theorem card_towerQ (l : ℕ) : Fintype.card (towerQ Q l) = Fintype.card Q * 49 ^ l := by
@@ -175,8 +180,7 @@ theorem card_towerQ (l : ℕ) : Fintype.card (towerQ Q l) = Fintype.card Q * 49 
   | zero => simp only [pow_zero, mul_one]; rfl
   | succ l ih =>
     change Fintype.card (towerQ Q l × MQ) = _
-    rw [Fintype.card_prod, ih, pow_succ, mul_assoc]
-    rfl
+    rw [Fintype.card_prod, ih, card_MQ, pow_succ, mul_assoc]
 
 /-- **Accuracy `ε` with polylogarithmic overhead for the Steane tower of the family `QSpec`**
 (after Gottesman, Theorem 10.4, p. 173, line 8775 of the `pdftotext -layout` text of
@@ -203,7 +207,6 @@ theorem exists_level_towerSpec_overhead [Nonempty Q] (A : QSpec Q n Out) (I : Ty
         max 1 (Real.log ((n + 2 : ℕ) * thresholdRate ((1363).choose 2) 1 / ε) /
           Real.log (thresholdRate ((1363).choose 2) 1 / p)) ^ Real.logb 2 49 *
         Fintype.card Q := by
-  have hMQ : Fintype.card MQ = 49 := by simp [MQ]
   obtain ⟨l, hacc, hloc, hq⟩ := exists_level_cmTowerV_overhead (Lb := fun _ => F2)
     (Le := fun _ => Fin 226) (Lg := fun _ => Fin 459)
     (fun k => (towerSpec A k).2.circuit) (fun k => (towerSpec A k).2.layout)
@@ -212,7 +215,7 @@ theorem exists_level_towerSpec_overhead [Nonempty Q] (A : QSpec Q n Out) (I : Ty
     (fun k => (towerSpec A k).2.nc_add_two_le) (D := 49) (by norm_num)
     (fun k => by
       change Fintype.card (towerQ Q k × MQ) ≤ _
-      rw [Fintype.card_prod, hMQ, mul_comm])
+      rw [Fintype.card_prod, card_MQ, mul_comm])
   have h2 : ((1 : ℕ) : ℝ) + 1 = 2 := by norm_num
   rw [h2] at hloc hq
   exact ⟨l, hacc, hloc, card_towerQ l, hq⟩
