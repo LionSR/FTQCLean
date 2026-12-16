@@ -1416,6 +1416,7 @@ import FTQCLean.FT.Threshold.SteaneZeroEncoder
 import FTQCLean.FT.Threshold.Threshold
 import FTQCLean.FT.Threshold.ThresholdSurface
 import FTQCLean.FT.Threshold.ThresholdValue
+import FTQCLean.FT.Threshold.TwoRateLevelReduction
 import FTQCLean.FT.Threshold.VerifiedRestart
 import FTQCLean.FT.Threshold.WitnessOverlap
 import FTQCLean.FT.ThresholdTheorem

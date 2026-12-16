@@ -104,8 +104,9 @@ theorem profileReduces_twoClassRate_false_iff {q r q' r' : ℝ} :
   Iff.rfl
 
 /-- A product of numbers in `[0, 1]` is at most each of its factors. -/
-private theorem prod_le_of_mem {α : Type*} [DecidableEq α] {S : Finset α} {f : α → ℝ}
+private theorem prod_le_of_mem {α : Type*} {S : Finset α} {f : α → ℝ}
     (h0 : ∀ x, 0 ≤ f x) (h1 : ∀ x, f x ≤ 1) {a : α} (ha : a ∈ S) : ∏ x ∈ S, f x ≤ f a := by
+  classical
   rw [← mul_prod_erase S f ha]
   exact mul_le_of_le_one_right (h0 a) (prod_le_one₀ (fun x _ => h0 x) fun x _ => h1 x)
 
@@ -160,7 +161,7 @@ theorem LevelReduction.profileReduces_twoClassRate [Finite Loc₁] (R : LevelRed
     have hA : ∀ S ∈ (R.malignant L).filter fun S => ∀ l ∈ S, raw₁ l = true,
         ∏ l ∈ S, p l ≤ r := fun S hS => by
       obtain ⟨hSm, hSr⟩ := mem_filter.mp hS
-      obtain ⟨a, ha⟩ := nonempty_iff_ne_empty.mpr fun h => hempty L hL (h ▸ hSm)
+      obtain ⟨a, ha⟩ := ne_empty_iff_nonempty.mp fun h => hempty L hL (h ▸ hSm)
       exact (prod_le_of_mem h0 h1 ha).trans_eq (by simp [hp, hSr a ha])
     have hB : ∀ S ∈ (R.malignant L).filter fun S => ¬ ∀ l ∈ S, raw₁ l = true,
         ∏ l ∈ S, p l ≤ q := fun S hS => by
@@ -277,7 +278,7 @@ theorem exists_advNoise_zero_of_twoClass_lt_thresholdRate {c c' ρ : ℝ} {t : �
   rw [iterate_mul_pow, mul_pow_sum_eq_thresholdRate hc ht]
   cases raw 0 L
   · exact le_rfl
-  · simpa using hgeom.trans_eq (by rw [hθdef])
+  · exact add_le_add le_rfl (mul_le_mul_of_nonneg_left hgeom hc')
 
 end Tower
 
@@ -332,9 +333,9 @@ def rawPart (ν : AdvNoise N I) (raw : Loc → Bool) (e : N.Real ∅) : AdvNoise
             · exact le_rfl
         _ ≤ ∏ l ∈ S, ν.rate l := ν.sum_superset_le S
         _ = ∏ l ∈ S, if raw l = true then ν.rate l else 0 :=
-            prod_congr rfl fun l hl => by rw [if_pos (hS l hl)]
+            prod_congr rfl fun l hl => by simp [hS l hl]
     · obtain ⟨a, ha, har⟩ := not_forall₂.mp hS
-      rw [prod_eq_zero ha (if_neg har)]
+      rw [prod_eq_zero ha (by simp [har])]
       refine (sum_eq_zero fun i hi => ?_).le
       exact absurd (ν.raw_of_mem_rawSel raw e ((mem_filter.mp hi).2 ha)) har
 
@@ -392,15 +393,13 @@ theorem totalVariationDistance_out_ideal_le_of_rawPart [Fintype Loc] (ν : AdvNo
   have h2 : totalVariationDistance (ν.rawPart raw e).out N.ideal ≤ δ :=
     hlog _ (ν.rawPart_path_raw raw e) fun L hL => by
       change (if raw L = true then ν.rate L else 0) ≤ r₀
-      rw [if_pos hL]
-      exact hν L hL
+      simpa [hL] using hν L hL
   have h1 : totalVariationDistance ν.out (ν.rawPart raw e).out ≤
       ∑ i with ¬ ∀ L ∈ ν.path i, raw L = true, ν.w i :=
     totalVariationDistance_mixture_mixture_le ν.w_nonneg (fun i => N.isProbDist_out (ν.real i))
       (fun i => N.isProbDist_out ((ν.rawPart raw e).real i)) _ fun i hi => by
         change N.out (ν.real i) = N.out (ν.rawSel raw e i).2
-        unfold rawSel
-        rw [if_pos (not_not.mp hi)]
+        rw [rawSel, ite_eq_left (not_not.mp hi)]
   have h3 : ∑ i with ¬ ∀ L ∈ ν.path i, raw L = true, ν.w i ≤ ∑ L with raw L = false, ν.rate L := by
     rw [← ν.sum_pathWeight fun Φ => ¬ ∀ L ∈ Φ, raw L = true]
     have h := ν.isLocalStochastic_pathWeight.sum_le_sum_of_exists_subset
@@ -449,10 +448,10 @@ theorem tvDist_le_of_twoClass [Fintype (Loc 0)] {c c' ρ : ℝ} {t : ℕ} (hc : 
     exists_advNoise_zero_of_twoClass N raw hc hc' l hp0 hθ hr hρ hred ν hν
   rw [← hout]
   refine (ν₀.totalVariationDistance_out_ideal_le_of_rawPart (raw 0) e hlog fun L hL => by
-    simpa [hL] using hrate L).trans (add_le_add_right ?_ δ)
+    simpa [hL] using hrate L).trans (add_le_add ?_ le_rfl)
   rw [← iterate_mul_pow]
   calc ∑ L with raw 0 L = false, ν₀.rate L
-      ≤ ∑ _L with raw 0 L = false, (fun q : ℝ => c * q ^ (t + 1))^[l] p :=
+      ≤ ∑ L with raw 0 L = false, (fun q : ℝ => c * q ^ (t + 1))^[l] p :=
         sum_le_sum fun L hL => by simpa [(mem_filter.mp hL).2] using hrate L
     _ = _ := by rw [sum_const, nsmul_eq_mul]
 
@@ -478,9 +477,9 @@ theorem tvDist_le_of_twoClass_lt_thresholdRate [Fintype (Loc 0)] {c c' ρ : ℝ}
     exists_advNoise_zero_of_twoClass_lt_thresholdRate N raw hc hc' ht hp0 hp hr hρ hred l ν hν
   rw [← hout]
   refine (ν₀.totalVariationDistance_out_ideal_le_of_rawPart (raw 0) e hlog fun L hL => by
-    simpa [hL] using hrate L).trans (add_le_add_right ?_ δ)
+    simpa [hL] using hrate L).trans (add_le_add ?_ le_rfl)
   calc ∑ L with raw 0 L = false, ν₀.rate L
-      ≤ ∑ _L with raw 0 L = false, thresholdRate c t * (p / thresholdRate c t) ^ ((t + 1) ^ l) :=
+      ≤ ∑ L with raw 0 L = false, thresholdRate c t * (p / thresholdRate c t) ^ ((t + 1) ^ l) :=
         sum_le_sum fun L hL => by simpa [(mem_filter.mp hL).2] using hrate L
     _ = _ := by rw [sum_const, nsmul_eq_mul]
 
@@ -490,7 +489,7 @@ theorem tvDist_le_of_twoClass_lt_thresholdRate [Fintype (Loc 0)] {c c' ρ : ℝ}
 at protected and `r` at raw locations: the protected faults disappear in the limit and the raw
 ones leave the accuracy `δ` of the logical circuit at raw rate `r + c' p / (1 - c p ^ t)`
 (the form of `ToleratesRate`, Gottesman, Definition 14.10, with the floor `δ`). -/
-theorem exists_level_tvDist_le_add_of_twoClass [Fintype (Loc 0)] {c c' ρ : ℝ} {t : ℕ}
+theorem exists_level_tvDist_le_add_of_twoClass [Finite (Loc 0)] {c c' ρ : ℝ} {t : ℕ}
     (hc : 0 < c) (hc' : 0 ≤ c') (ht : t ≠ 0) {p r : ℝ} (hp0 : 0 ≤ p)
     (hp : p < thresholdRate c t) (hr : 0 ≤ r) (hρ : r + c' * (p / (1 - c * p ^ t)) ≤ ρ)
     (hred : ∀ k q s, 0 ≤ q → q ≤ p → 0 ≤ s → s ≤ ρ →
@@ -504,6 +503,7 @@ theorem exists_level_tvDist_le_add_of_twoClass [Fintype (Loc 0)] {c c' ρ : ℝ}
     ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (N l) I,
       (∀ L, ν.rate L ≤ twoClassRate p r (raw l L)) →
       totalVariationDistance ν.out (N 0).ideal ≤ ε + δ := by
+  cases nonempty_fintype (Loc 0)
   have hθ1 : c * p ^ t < 1 := (lt_thresholdRate_iff hc ht hp0).mp hp
   have hθ0 : 0 ≤ c * p ^ t := mul_nonneg hc.le (pow_nonneg hp0 t)
   have hlim : Filter.Tendsto (fun l : ℕ => (#(univ.filter (raw 0 · = false)) : ℝ) *
@@ -514,6 +514,6 @@ theorem exists_level_tvDist_le_add_of_twoClass [Fintype (Loc 0)] {c c' ρ : ℝ}
   obtain ⟨l₀, hl₀⟩ := Filter.eventually_atTop.mp (hlim.eventually (gt_mem_nhds hε))
   exact ⟨l₀, fun l hl ν hν =>
     (tvDist_le_of_twoClass_lt_thresholdRate N raw hc hc' ht hp0 hp hr hρ hred e hlog l ν
-      hν).trans (add_le_add_right (hl₀ l hl).le δ)⟩
+      hν).trans (add_le_add (hl₀ l hl).le le_rfl)⟩
 
 end Composition
