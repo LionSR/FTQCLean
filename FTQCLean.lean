@@ -853,6 +853,7 @@ import FTQCLean.FT.ExRec.HilbertSteaneFTEC
 import FTQCLean.FT.ExRec.HilbertSteaneFTECProj
 import FTQCLean.FT.ExRec.HilbertSteaneMB
 import FTQCLean.FT.ExRec.HilbertSteaneReadout
+import FTQCLean.FT.ExRec.HilbertSteaneSGadget
 import FTQCLean.FT.ExRec.HilbertSteaneVerifiedPrep
 import FTQCLean.FT.ExRec.HilbertTInjection
 import FTQCLean.FT.ExRec.Located
