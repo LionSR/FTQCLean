@@ -270,6 +270,7 @@ import FTQCLean.FT.AharonovBenOr.PairedPhysicalChoi
 import FTQCLean.FT.AharonovBenOr.NoisySuccessorTerminal
 import FTQCLean.FT.AharonovBenOr.OwnedPipelineOutput
 import FTQCLean.FT.AharonovBenOr.PairedFaultyReadout
+import FTQCLean.FT.AharonovBenOr.PairedReportSignedNorm
 import FTQCLean.FT.AharonovBenOr.PairedReadoutInstrument
 import FTQCLean.FT.AharonovBenOr.CoherentReadoutSupport
 import FTQCLean.FT.AharonovBenOr.NativeTerminalReadout
@@ -280,6 +281,7 @@ import FTQCLean.FT.AharonovBenOr.CoarsenedRecoveryDraw
 import FTQCLean.FT.Location.SignedWitnessUnion
 import FTQCLean.FT.Location.SignedDecodedBound
 import FTQCLean.FT.Location.RecordColumnNorm
+import FTQCLean.FT.Location.TerminalReportNorm
 import FTQCLean.FT.AharonovBenOr.ReadoutOccurrenceLedger
 import FTQCLean.FT.AharonovBenOr.ReadoutCQOutput
 import FTQCLean.FT.AharonovBenOr.RecursivePolynomialReadout
