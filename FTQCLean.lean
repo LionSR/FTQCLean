@@ -291,6 +291,7 @@ import FTQCLean.FT.Location.FlaggedWaitDeviation
 import FTQCLean.FT.Location.RecordChronology
 import FTQCLean.FT.Location.HermitianRecordChronology
 import FTQCLean.FT.Location.PhysicalRecordWitness
+import FTQCLean.FT.Location.DecodedCutSpan
 import FTQCLean.FT.AharonovBenOr.ReadoutOccurrenceLedger
 import FTQCLean.FT.AharonovBenOr.ReadoutCQOutput
 import FTQCLean.FT.AharonovBenOr.RecursivePolynomialReadout

@@ -98,3 +98,19 @@ outputs for all witness-free hybrids under the same decoder. Nothing
 here supplies that identity, a recursive physical occurrence map,
 or overlapping-rectangle level reduction for the Aharonov--Ben-Or
 simulation.
+
+\paragraph{Fixed-decoder observation at a native cut.}
+For a fixed pure logical and reference input, suppose each admitted
+physical error generator decodes to an unnormalized state supported on
+the same intended logical-reference ray. The Gram identity for the
+reduced state forces each decoded column to factor as that ray tensored
+with an environment vector. The common linear decoder therefore sends
+the full coherent error span to the ray, without requiring identical
+raw transcripts or normalizing individual histories. Completeness of
+the stacked columns makes the sum of branch masses one.
+\texttt{DecodedCutSpan.complete\_cut\_decodes} formalizes this implication.
+The native input remains open: instantiate the same clean addressed
+decoder on each successor Pauli generator from the live SUM span,
+including code-space support, phase invariance, and the uniform
+successor radius for all witness-free histories. This is an observation
+after the schedule, not an added recovery within either hybrid.
