@@ -50,3 +50,26 @@ its code, Fourier, and strict radius premises. This does not validate
 all needed circuit templates, nor does it give inclusive signed
 record-column norm bounds, a physical noisy factory, overlapping
 recursive level reduction, or a threshold theorem.
+
+
+\paragraph{Trace-norm observation on the signed record.}
+The file \texttt{NativeSUMSignedCut.lean} converts a fixed
+retained-amplitude decoder into Kraus columns. Testing trace preservation
+on basis cross dyads proves the Gram completeness identity. The
+resulting linear decoder contracts the whole trace-norm sum on arbitrary
+signed Hermitian blocks, including an untouched reference, and sends
+pure history blocks to exactly the native sum of reduced Grams.
+Two referenced operations routed to the full paired record agree
+with the slicewise product of their matrices on every leaf. Thus
+native equality of the reduced Grams is sufficient for equality
+under the very decoder used in the signed witness bound, without
+a separate contraction assumption or history matching between different
+native representations.
+
+The signed estimate still needs the whole raw-outcome deviation budget
+at every physical slot and a witness-free representation of each chosen
+hybrid on its actual clock. A grouped pure-history block is not available
+after routing collisions without retaining an additional label or proving
+a more general mixed-block identity. This does not certify physical gate
+families beyond the given matrices, noisy factory correctness, or
+overlapping recursive level reduction.
