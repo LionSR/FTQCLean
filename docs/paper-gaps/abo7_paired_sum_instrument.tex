@@ -32,3 +32,21 @@ use the joint footprint predicate for both input and terminal budgets,
 and bound the total bad mass. The good-state result assumes a
 certified incoming span and a normalized ideal ket. No noisy terminal circuit, native resource factory
 validation, or recursive threshold is asserted.
+
+
+\paragraph{Composing native SUMs without an inserted correction.}
+The file \texttt{NativeSUMPrefix.lean} composes two addressed native SUM
+instruments. Both patterns match restrictions of the same draw, and the
+second can depend on the first outcome. It proves Kraus completeness over
+the dependent histories and derives the physical residual as the union of
+incoming columns and the two marked SUM column sets. The ideal comparison
+subtracts the first logical input twice from the second in coefficient
+coordinates. No extra correction or branch normalization is used. Each passed gate list is
+executed once; matching marks is not a proof that two aliased calls are one
+physical operation, or that an arbitrary clock assignment is faithful.
+Comparing two subdraws with one fixed decoder works whenever its common
+outer span is admitted; the native pair stack gives this condition under
+its code, Fourier, and strict radius premises. This does not validate
+all needed circuit templates, nor does it give inclusive signed
+record-column norm bounds, a physical noisy factory, overlapping
+recursive level reduction, or a threshold theorem.
