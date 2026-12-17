@@ -119,3 +119,25 @@ and small jump probability does not establish the residual-support
 conditions of a good hybrid. The recursive circuit, shared physical
 occurrence ledger, and noisy auxiliary factories remain separate
 proof obligations.
+
+
+\paragraph{The same addressed Kraus columns in the physical clock.}
+The module \texttt{NativeFlaggedPattern.lean} builds the complete native
+replacement family from port-supported jumps with scalar total effect
+\(pI\). It includes weighted supported unitaries such as local Paulis.
+The no-jump replacement is exactly \(\sqrt{1-p}\) times the addressed
+ideal gate, so support on the declared ports is proved for every
+label. Reindexing this family gives exactly the matrices used in the
+signed \(2p\) bound with a reference. A marked no-jump branch retains
+its physical mark in the support ledger.
+
+For this noise model the unmarked and marked no-jump labels are
+intentionally aligned. This is different from the earlier disjoint
+padding construction. The aligned chronological products agree with
+the native operators on every realized history and vanish on
+unrealized histories. The budget is zero at unmarked slots and
+\(2p\) at marked slots. A common adaptive route and the native
+output-span proof for all hybrid subdraws remain to be joined with
+this slot-wise budget. No such conclusion is inferred for arbitrary
+non-scalar jump effects, native resource factories, or the overlapping
+recursive level reduction.
