@@ -112,7 +112,7 @@ the stacked columns makes the sum of branch masses one.
 The native input is partially supplied below: an admitted Pauli
 generator is corrected under a sufficient column budget. The uniform
 successor radius for all witness-free histories and completeness of
-the single stacked clean decoder remain to be established. This is an observation
+the two-block stacked clean decoder remain to be established. This is an observation
 after the schedule, not an added recovery within either hybrid.
 
 \paragraph{Fixed Weyl generators on the actual pair code.}
@@ -169,3 +169,19 @@ the cross-Gram trace if both stages are complete. To obtain the full
 decoder used in the witness-free argument, instantiate this composition
 with the addressed Fourier gates and the swap of the active block, then
 apply the coherent-span argument to the resulting single stack.
+
+
+\paragraph{Exact one-word clean decoder with retained records.}
+Compose the dit report stack, addressed weighted Fourier circuit, phase
+report stack, and the actual adjoint Fourier circuit in that order. Each
+Fourier layer uses a unit record and acts identically on the spectator.
+Both extraction layers retain the original raw extract and discarded
+word. Distributing the independent cross inputs through the finite
+Fourier sums reproduces addressed conjugation; composing the resulting
+linear observations gives exactly \texttt{NativeEncodedCut.cleanWordObservation}.
+\texttt{NativeCleanStack.wordStack\_native} proves this identification.
+\texttt{NativeCleanStack.wordStack\_weighted\_trace} uses the circuit's
+unitarity and the normalized extraction targets and reserves to verify
+preservation of the entire cross Gram trace. No branch is renormalized.
+The two-block reindex and composition, its coherent error-span
+factorization, and the physical witness-free column bound remain open.
