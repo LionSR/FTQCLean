@@ -214,6 +214,7 @@ import FTQCLean.FT.AharonovBenOr.NativeEncodedCut
 import FTQCLean.FT.AharonovBenOr.NativeCutPauli
 import FTQCLean.FT.AharonovBenOr.NativeCleanStack
 import FTQCLean.FT.AharonovBenOr.NativeCleanDecoder
+import FTQCLean.FT.AharonovBenOr.NativePairDecoder
 import FTQCLean.FT.AharonovBenOr.ShiftedExtraction
 import FTQCLean.FT.AharonovBenOr.RecoveryPreparedAttachment
 import FTQCLean.FT.AharonovBenOr.RecoveryTargetPhaseWitness

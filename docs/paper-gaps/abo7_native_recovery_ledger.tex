@@ -185,3 +185,25 @@ unitarity and the normalized extraction targets and reserves to verify
 preservation of the entire cross Gram trace. No branch is renormalized.
 The two-block reindex and composition, its coherent error-span
 factorization, and the physical witness-free column bound remain open.
+
+
+\paragraph{One actual two-block decoder for coherent Pauli successors.}
+Use the exact addressed coordinate bijection into the first active word,
+then the first native clean word stack, the active-cut swap, and the
+second native clean word stack. The swap changes neither the reference
+nor either record alphabet. The full reduced cross operator is the
+previously proved pair observation in the second active-word convention.
+The trace of every cross operator is preserved, without discarding
+rejected branches. For a fixed logical-reference input and column set
+within the supplied dit and phase bounds, each admitted Pauli generator
+has the same rank-one encoded output. The common linear stack therefore
+maps the full coherent physical error span into the encoded ray times
+the retained environment, with no termwise cross-generator cancellation.
+For two inputs in that ray the reduced cross dyad is weighted by their
+actual input Gram coefficient. See
+\texttt{NativeCleanStack.pairStack\_coherent\_ray} and
+\texttt{NativeCleanStack.pairStack\_reduced\_on\_ray}.
+This is a decoder at the cut, not extra recovery inserted inside a
+compared hybrid. The uniform physical witness-free column bound,
+synthesis of the noisy factory and gate-family premises, and the
+recursive level reduction remain to be supplied.
