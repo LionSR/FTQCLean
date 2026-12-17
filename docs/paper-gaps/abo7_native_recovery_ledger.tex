@@ -114,3 +114,21 @@ decoder on each successor Pauli generator from the live SUM span,
 including code-space support, phase invariance, and the uniform
 successor radius for all witness-free histories. This is an observation
 after the schedule, not an added recovery within either hybrid.
+
+\paragraph{Fixed Weyl generators on the actual pair code.}
+The addressed two-block code, viewed with either block active and the
+other a spectator, has dit-code support and separate left and right
+zero-label translation invariance. This is true for cross dyads of any
+two joint logical-reference kets, not just basis projectors. An
+arbitrary spectator operator preserves these two premises. The
+second block Weyl is already present on that spectator during the
+first clean correction; swapping the active word transfers that
+remaining error to the second correction in the same phase convention.
+\texttt{NativeEncodedCut.clean\_two\_words\_correct\_pair\_dyad}
+proves exact restoration of the encoded logical-reference dyad after
+the two actual clean observations, for fixed block Weyls within the
+supplied dit and phase radii. This is generator correctness, not yet
+the identity for a whole noisy history. The remaining interface must
+identify the native successor Pauli generators with these physical
+Weyls, prove their uniform radii for every good history, and connect
+the same stacked decoder and completeness to the full coherent span.
