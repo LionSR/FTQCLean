@@ -109,10 +109,10 @@ the full coherent error span to the ray, without requiring identical
 raw transcripts or normalizing individual histories. Completeness of
 the stacked columns makes the sum of branch masses one.
 \texttt{DecodedCutSpan.complete\_cut\_decodes} formalizes this implication.
-The native input remains open: instantiate the same clean addressed
-decoder on each successor Pauli generator from the live SUM span,
-including code-space support, phase invariance, and the uniform
-successor radius for all witness-free histories. This is an observation
+The native input is partially supplied below: an admitted Pauli
+generator is corrected under a sufficient column budget. The uniform
+successor radius for all witness-free histories and completeness of
+the single stacked clean decoder remain to be established. This is an observation
 after the schedule, not an added recovery within either hybrid.
 
 \paragraph{Fixed Weyl generators on the actual pair code.}
@@ -132,3 +132,20 @@ the identity for a whole noisy history. The remaining interface must
 identify the native successor Pauli generators with these physical
 Weyls, prove their uniform radii for every good history, and connect
 the same stacked decoder and completeness to the full coherent span.
+
+
+\paragraph{Addressed Pauli generators in the clean Fourier coordinates.}
+At a given output word, each Pauli has a unique input word obtained
+by subtracting its translation. Split the phase on the two disjoint
+sets of physical wires, and divide each physical phase exponent by the
+corresponding nonzero Fourier weight. This does not enlarge either
+support. A global phase is retained in the ket statement and cancels
+only between the two legs carrying the same Pauli. If both decoding
+radii accommodate the column set and the strict distance inequalities
+hold, \texttt{NativeCutPauli.clean\_pair\_generator} proves that the
+actual two clean observations restore its encoded dyad with the
+external reference intact. The observation does not depend on the
+chosen Pauli or column set. This is not yet a full coherent-history
+identity: apply the fixed-decoder span and completeness argument to
+the actual clean record family, and derive the required radius from
+the witness-free physical chronology.
