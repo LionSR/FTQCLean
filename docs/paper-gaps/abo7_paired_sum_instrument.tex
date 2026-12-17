@@ -73,3 +73,26 @@ after routing collisions without retaining an additional label or proving
 a more general mixed-block identity. This does not certify physical gate
 families beyond the given matrices, noisy factory correctness, or
 overlapping recursive level reduction.
+
+
+\paragraph{Common raw outcomes for the two native slots.}
+The file \texttt{NativeSUMRawAlphabet.lean} embeds each mark-dependent
+history in the same raw product alphabet and sets absent columns to zero.
+The second pattern is selected from the first actual record. Padding
+commutes with the sequential Kraus product, so a full raw record has
+exactly the corresponding native pair amplitude with its reference fixed.
+Every second slot remains complete even on unreachable first records:
+there it uses a complete fallback, which contributes zero to the
+composed column. Native equality of decoded cross Grams survives this
+embedding of either hybrid.
+
+This construction aligns labels but does not prove a small raw-column
+deviation. In particular, disjoint clean and replacement labels can give
+distance two even when they carry the same normalized output. A physical
+weak-noise model or an aligned Gram estimate, and the expansion over
+individual addressed occurrences rather than the two composite slots,
+are still required for the signed threshold chain. A fallback invisible
+for one standalone instrument may be reached by another hybrid. The
+chronological schedule must therefore fix and justify its continuation
+on every raw history, rather than choose fallbacks independently to
+improve a bound.
