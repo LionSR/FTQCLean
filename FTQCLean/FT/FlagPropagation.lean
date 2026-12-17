@@ -3,16 +3,16 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.FlagCircuit
+import FTQCLean.FT.LocationFlagCircuit
 
 /-!
 # The flagged measurement circuit, gate by gate
 
-`FTQCLean.FT.FlagCircuit` describes the flagged measurement circuit by the summed effects of its
-single location faults (`FlagCircuit.dataEff`, `bitEff`, `flagEff`). This file derives these
+`FTQCLean.FT.LocationFlagCircuit` describes the flagged measurement circuit by the summed effects of its
+single location faults (`LocationFlagCircuit.dataEff`, `bitEff`, `flagEff`). This file derives these
 effects from the circuit itself: it runs the circuit gate by gate on a Pauli frame of the data,
 the ancilla and the flag, inserting the fault of each location right after it, and shows that the
-final frame is the one of `FlagCircuit.gadget`.
+final frame is the one of `LocationFlagCircuit.gadget`.
 
 ## The model
 
@@ -20,30 +20,30 @@ A frame (`PauliFrame.FFrame`) is a Pauli error on the data together with the `X`
 on the ancilla `a` and on the flag `f`. The gates act by conjugation:
 
 * the controlled Pauli `C(a → P)` with `P` on one data qubit maps `X_a` to `X_a P` and a data
-  error `Q` to `Q Z_a^{ω(Q, P)}`, and fixes `Z_a` (`FlagCircuit.act`, `.ctrl`);
+  error `Q` to `Q Z_a^{ω(Q, P)}`, and fixes `Z_a` (`LocationFlagCircuit.act`, `.ctrl`);
 * the flag gate `CNOT(a → f)` maps `X_a` to `X_a X_f` and `Z_f` to `Z_a Z_f`, and fixes `Z_a` and
   `X_f` (`.flag`).
 
 The circuit is the schedule `FLoc.events`: the two preparations, the controlled gates in
 order with the first flag gate after gate `0` and the second after gate `w - 2`, and the two
-measurements. A fault at a location is a frame on its qubits (`FlagCircuit.faultFrame`), added
+measurements. A fault at a location is a frame on its qubits (`LocationFlagCircuit.faultFrame`), added
 after the gate of the location; a measurement fault is a Pauli operator right before the
 measurement. The `X` measurement of `a` reports the `Z` part of the final frame on `a`, the `Z`
 measurement of `f` its `X` part on `f`.
 
 All gates are controlled by `a`, so `X_a` and `Z_f` are invariants and the effect of a list of
-gates depends only on how often each gate occurs (`FlagCircuit.run_eq`). The run of the noisy
+gates depends only on how often each gate occurs (`LocationFlagCircuit.run_eq`). The run of the noisy
 circuit is the run of the ideal circuit on the input plus the run of the gates after each location
-on its fault (`FlagCircuit.noisy_eq`). The facts about the schedule that remain (which gates come
+on its fault (`LocationFlagCircuit.noisy_eq`). The facts about the schedule that remain (which gates come
 after which location) are finite and checked by `decide` for the widths used by the codes of the
 library.
 
 ## Main statements
 
-* `PauliFrame.FlagCircuit.run_eq`: the closed form of the action of a list of gates.
-* `PauliFrame.FlagCircuit.noisyRun_eq_gadget`: for a schedule with the expected order of gates,
-  the noisy run gives the data error, the outcome and the flag of `FlagCircuit.gadget`.
-* `PauliFrame.FlagCircuit.scheduleOK_four`, `scheduleOK_six`, `scheduleOK_eight`: the schedule of
+* `PauliFrame.LocationFlagCircuit.run_eq`: the closed form of the action of a list of gates.
+* `PauliFrame.LocationFlagCircuit.noisyRun_eq_gadget`: for a schedule with the expected order of gates,
+  the noisy run gives the data error, the outcome and the flag of `LocationFlagCircuit.gadget`.
+* `PauliFrame.LocationFlagCircuit.scheduleOK_four`, `scheduleOK_six`, `scheduleOK_eight`: the schedule of
   the circuits of widths `4`, `6` and `8` has the expected order.
 
 Source: R. Chao and B. W. Reichardt, *Quantum error correction with only two extra qubits*,
@@ -169,9 +169,9 @@ theorem FGate.ind_nil : FGate.ind ([] : List (FGate w)) = 0 := by
   funext k
   simp [FGate.ind]
 
-namespace FlagCircuit
+namespace LocationFlagCircuit
 
-variable (C : FlagCircuit ι w)
+variable (C : LocationFlagCircuit ι w)
 
 /-- The Pauli of the controlled gate `k` on the data. -/
 def gateOp (k : Fin w) : Symp ι F2 := push C.pos (mask (Pi.single k 1) C.ctrl)
@@ -266,7 +266,7 @@ theorem run_add (gs : List (FGate w)) (F G : FFrame ι) :
   rw [run_eq, run_eq, run_eq]
   ext1 <;> simp [add_smul, map_add] <;> ring_nf
 
-end FlagCircuit
+end LocationFlagCircuit
 
 /-! ### The schedule and the noisy run -/
 
@@ -333,9 +333,9 @@ theorem scheduleOK_six : ScheduleOK 6 := ⟨by decide, by decide, by decide, by 
 theorem scheduleOK_eight : ScheduleOK 8 := ⟨by decide, by decide, by decide, by decide,
   by decide, by decide, by decide, by decide⟩
 
-namespace FlagCircuit
+namespace LocationFlagCircuit
 
-variable (C : FlagCircuit ι w)
+variable (C : LocationFlagCircuit ι w)
 
 /-- The frame of a fault at a location, on the qubits of the location. A measurement fault is a
 Pauli operator right before the measurement: its component `0` is the part that flips the outcome
@@ -424,7 +424,7 @@ theorem form_single1_sufN (j : Fin w) (u v : F2) :
   · simp [single1, hk]
 
 /-- **The effect of a single location fault**, derived from the gates after the location: the
-data error, the outcome flip and the flag of `FlagCircuit.dataEff`, `bitEff` and `flagEff`. -/
+data error, the outcome flip and the flag of `LocationFlagCircuit.dataEff`, `bitEff` and `flagEff`. -/
 theorem run_faultFrame (hS : ScheduleOK w) (L : FLoc w) (v : LocFault) :
     (C.run (FLoc.gates (L.after (FLoc.events w))) (C.faultFrame L v)).data = C.dataEff L v ∧
     (C.run (FLoc.gates (L.after (FLoc.events w))) (C.faultFrame L v)).za = bitEff L v ∧
@@ -454,7 +454,7 @@ theorem run_faultFrame (hS : ScheduleOK w) (L : FLoc w) (v : LocFault) :
 
 /-- **The noisy circuit is the flag gadget.** For a schedule with the expected order, the run of
 the circuit with the fault `φ L` after each location `L` (before it for a measurement) from the
-input error `e` ends with the data error of `FlagCircuit.gadget`; the `X` measurement of the
+input error `e` ends with the data error of `LocationFlagCircuit.gadget`; the `X` measurement of the
 ancilla, which reads the `Z` part on `a`, gives its outcome; and the `Z` measurement of the flag,
 which reads the `X` part on `f`, gives its flag. -/
 theorem noisyRun_eq_gadget (hS : ScheduleOK w) (e : Symp ι F2) (φ : FLoc w → LocFault) :
@@ -484,7 +484,7 @@ theorem noisyRun_eq_gadget (hS : ScheduleOK w) (e : Symp ι F2) (φ : FLoc w →
     exact (zero_add _).trans
       (Finset.sum_congr rfl fun L _ => (C.run_faultFrame hS L (φ L)).2.2)
 
-end FlagCircuit
+end LocationFlagCircuit
 
 end FlagPropagation
 

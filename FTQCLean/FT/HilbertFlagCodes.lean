@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.HilbertFlagEC
-import FTQCLean.FT.FlagSteane
+import FTQCLean.FT.LocationFlagSteane
 import FTQCLean.FT.FlagFive
 
 /-!
@@ -22,7 +22,7 @@ supplies such circuits and the distance hypothesis:
   (`FlagHilbert.distGE_three_of_decoder`).
 
 For the Steane code and the five-qubit code with the flagged circuits of Chao and Reichardt
-(`FTQCLean.FT.FlagSteane`, `FTQCLean.FT.FlagFive`), every stabilizer with the stabilizer space
+(`FTQCLean.FT.LocationFlagSteane`, `FTQCLean.FT.FlagFive`), every stabilizer with the stabilizer space
 of the code, with any signs, has such circuits, and the Kraus operators of flag error correction
 with arbitrary CP faults satisfy the Hilbert ECRP and ECCP for one fault.
 
@@ -57,23 +57,23 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
 
 /-- The controlled operator of gate `k` of the frame circuit `C`: the Hermitian Pauli of its
 vector, with the sign flipped at the gate `k₀` if any. -/
-noncomputable def signedGateOp (C : FlagCircuit ι w) (k₀ : Option (Fin w)) (k : Fin w) :
+noncomputable def signedGateOp (C : LocationFlagCircuit ι w) (k₀ : Option (Fin w)) (k : Fin w) :
     Pauli ι :=
   if k₀ = some k then -Pauli.herm (C.gateOp k) else Pauli.herm (C.gateOp k)
 
-theorem toSymp_signedGateOp (C : FlagCircuit ι w) (k₀ : Option (Fin w)) (k : Fin w) :
+theorem toSymp_signedGateOp (C : LocationFlagCircuit ι w) (k₀ : Option (Fin w)) (k : Fin w) :
     (signedGateOp C k₀ k).toSymp = C.gateOp k := by
   unfold signedGateOp
   split_ifs <;> simp
 
-theorem isHermitian_signedGateOp (C : FlagCircuit ι w) (k₀ : Option (Fin w)) (k : Fin w) :
+theorem isHermitian_signedGateOp (C : LocationFlagCircuit ι w) (k₀ : Option (Fin w)) (k : Fin w) :
     (signedGateOp C k₀ k).IsHermitian := by
   rw [Pauli.isHermitian_iff_eq_herm, toSymp_signedGateOp]
   unfold signedGateOp
   split_ifs <;> simp
 
 /-- **The controlled layer of a flagged circuit** with an optional sign flip. -/
-noncomputable def gateLayer (C : FlagCircuit ι w) (k₀ : Option (Fin w)) : CtrlLayer ι (Fin w) where
+noncomputable def gateLayer (C : LocationFlagCircuit ι w) (k₀ : Option (Fin w)) : CtrlLayer ι (Fin w) where
   op := signedGateOp C k₀
   isHermitian := isHermitian_signedGateOp C k₀
   commute k l := Pauli.commute_iff.2 (by
@@ -81,24 +81,24 @@ noncomputable def gateLayer (C : FlagCircuit ι w) (k₀ : Option (Fin w)) : Ctr
     exact C.form_push_mask _ _)
 
 /-- **The flagged Hilbert circuit** of the frame circuit `C` with an optional sign flip. -/
-noncomputable def toH (C : FlagCircuit ι w) (k₀ : Option (Fin w)) : FlagHCircuit ι w :=
+noncomputable def toH (C : LocationFlagCircuit ι w) (k₀ : Option (Fin w)) : FlagHCircuit ι w :=
   ⟨C, gateLayer C k₀, toSymp_signedGateOp C k₀⟩
 
-theorem gateLayer_word_one (C : FlagCircuit ι w) (k₀ : Option (Fin w)) :
+theorem gateLayer_word_one (C : LocationFlagCircuit ι w) (k₀ : Option (Fin w)) :
     (gateLayer C k₀).word (fun _ => 1) = univ.noncommProd (signedGateOp C k₀)
       (fun k _ l _ _ => (gateLayer C k₀).commute k l) :=
   Finset.noncommProd_congr rfl (fun k _ => by simp [CtrlLayer.factor, gateLayer]) _
 
 /-- **The measured operator of a flagged circuit is any Hermitian Pauli `g` of the stabilizer
 above its measured vector**, for a suitable sign. -/
-theorem exists_toH_measOp {S : StabCode ι} {g : Pauli ι} (hg : g ∈ S) (C : FlagCircuit ι w)
+theorem exists_toH_measOp {S : StabCode ι} {g : Pauli ι} (hg : g ∈ S) (C : LocationFlagCircuit ι w)
     (hC : C.pauli = g.toSymp) : ∃ k₀ : Option (Fin w), (toH C k₀).measOp = g := by
   have hgh := S.isHermitian hg
   rw [Pauli.isHermitian_iff_eq_herm] at hgh
   set W := (gateLayer C none).word fun _ => 1
   have hWs : W.toSymp = g.toSymp := by
     rw [CtrlLayer.toSymp_word, ← hC]
-    simp only [gateLayer, toSymp_signedGateOp, FlagCircuit.gateOp]
+    simp only [gateLayer, toSymp_signedGateOp, LocationFlagCircuit.gateOp]
     rw [sum_smul_push_mask, mask_const, one_smul]
     rfl
   have hWh : W.IsHermitian := by
@@ -156,7 +156,7 @@ theorem exists_toH_measOp {S : StabCode ι} {g : Pauli ι} (hg : g ∈ S) (C : F
 
 /-- **Flagged Hilbert circuits above frame circuits** whose measured vectors lie in the
 stabilizer space of a code: the measured operators are elements of the stabilizer. -/
-theorem exists_flagHCircuits {S : StabCode ι} (C : ℕ → FlagCircuit ι w)
+theorem exists_flagHCircuits {S : StabCode ι} (C : ℕ → LocationFlagCircuit ι w)
     (hC : ∀ j, (C j).pauli ∈ S.hat) :
     ∃ H : ℕ → FlagHCircuit ι w, (∀ j, (H j).C = C j) ∧ ∀ j, (H j).measOp ∈ S := by
   have key : ∀ j, ∃ k₀, (toH (C j) k₀).measOp ∈ S := by

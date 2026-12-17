@@ -350,6 +350,11 @@ theorem cosetProb_vB : cosetProb mlCode.hat.toAddSubgroup mlChannel vB = 32 / 24
   simp [xWeight, Fin.prod_univ_five]
   norm_num
 
+/- Mathlib's `Real.lt` is an unfoldable pattern-matching definition, so checking a strict
+inequality between real numbers that are sums over the `1024` Pauli operators can make Lean
+evaluate those sums. Keep `<` on `ℝ` opaque in the proofs below. -/
+attribute [local irreducible] Real.instLT
+
 /-- **Maximum-likelihood decoding is strictly better than minimum-weight decoding** (Gottesman,
 Section 3.4.3: the two decoders "frequently, but not always, give the same answer"). For the
 code `mlCode` and independent bit flips with probability `1/3`, every minimum-weight decoder

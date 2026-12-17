@@ -62,7 +62,7 @@ variable {Loc : Type} [Fintype Loc] [DecidableEq Loc]
 argument. The concrete program still must supply physical good-path
 correctness and a bound on the signed bad operator sum. -/
 theorem statDist_le_observed_bad_sum
-    (eval : MultilinearMap ℝ Slot W) (observe : W →ₗ[ℝ] (Out → ℝ))
+    (eval : MultilinearMap (RingHom.id ℝ) Slot W) (observe : W →ₗ[ℝ] (Out → ℝ))
     (scale : Loc → ℝ) (ideal actual : ∀ l, Slot l)
     (good : Finset (Finset Loc)) (p : Out → ℝ)
     (hp : IsProbDist p) (htotal : ∑ o, observe (eval actual) o = 1)

@@ -8,7 +8,7 @@ import FTQCLean.FT.FlagLookup
 import FTQCLean.FT.FlagHamming
 import FTQCLean.FT.FlagRotatedSurface
 import FTQCLean.FT.FlagShor
-import FTQCLean.FT.FlagSurface
+import FTQCLean.FT.LocationFlagSurface
 import FTQCLean.FT.FlagQRM15
 import FTQCLean.FT.FlagSteaneProtocol
 import FTQCLean.FT.FlagReedMuller
@@ -69,7 +69,7 @@ variable {V : Submodule F2 (Symp ι F2)} {Ψ : ℕ → Type*}
 
 /-- **Repeated flag error correction with the lookup decoder is fault tolerant for one fault**,
 under the hypotheses of `PauliFrame.flagFTEC_flagLookup_isFTEC`, with at least four rounds. -/
-theorem flagRepLookup_isFTEC {G : (j : ℕ) → FlagGadget ι (Ψ j)} {M : ℕ → Symp ι F2} {m : ℕ}
+theorem flagRepLookup_isFTEC {G : (j : ℕ) → LocationFlagGadget ι (Ψ j)} {M : ℕ → Symp ι F2} {m : ℕ}
     {H : ℕ → Set (Symp ι F2)}
     (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     (hspan : ∀ x, syn (fun j : Fin m => M j) x = 0 → x ∈ Symp.dual V)
@@ -95,7 +95,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
 
 /-- Repeated flag error correction for the code measured by the flagged circuits `circ j`,
 `j < r`, with the lookup decoder, at most `N` rounds. -/
-noncomputable def flagRepCircuitsEC (circ : ℕ → FlagCircuit ι w) (r N : ℕ) :
+noncomputable def flagRepCircuitsEC (circ : ℕ → LocationFlagCircuit ι w) (r N : ℕ) :
     ECGadget ι (FlagRepRounds ι fun _ => FLoc w → LocFault) :=
   flagRepEC (fun j => (circ j).gadget) r
     (flagRepLookup (fun j => (circ j).pauli) r fun j => (circ j).hookSet) 1 N
@@ -103,7 +103,7 @@ noncomputable def flagRepCircuitsEC (circ : ℕ → FlagCircuit ι w) (r N : ℕ
 /-- **Repeated flag error correction for a code measured by flagged circuits is fault tolerant
 for one fault**, under the hypotheses of `PauliFrame.flagCircuits_isFTEC`, with at least four
 rounds. -/
-theorem flagRepCircuits_isFTEC (hw : 2 ≤ w) (circ : ℕ → FlagCircuit ι w) (r : ℕ)
+theorem flagRepCircuits_isFTEC (hw : 2 ≤ w) (circ : ℕ → LocationFlagCircuit ι w) (r : ℕ)
     (hcomm : ∀ i j : Fin r, Symp.form (circ i).pauli (circ j).pauli = 0)
     (cs : List (Fin r → F2))
     (hD0 : ∀ (q q' : ι) (a b a' b' : F2),

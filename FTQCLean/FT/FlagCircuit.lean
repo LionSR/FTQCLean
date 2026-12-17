@@ -6,119 +6,109 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.FlagEC
 
 /-!
-# The flagged measurement circuit of one Pauli operator
+# The two-qubit flagged measurement circuit
 
-Chao and Reichardt measure a Pauli operator `M = P_0 ⊗ ⋯ ⊗ P_{w-1}` of weight `w` with one
-ancilla `a` and one flag qubit `f`:
+The circuit of Chao and Reichardt for measuring a Pauli operator `M = P₀ ⊗ ⋯ ⊗ P_{w-1}`
+(supported on the data qubits `pos 0, …, pos (w - 1)`): a syndrome ancilla prepared in `|+⟩`
+controls `P₀, …, P_{w-1}` in this order and is measured in the `X` basis; a flag ancilla
+prepared in `|0⟩` is the target of two `CNOT` gates from the syndrome ancilla, one right after the
+first and one right before the last controlled gate, and is measured in the `Z` basis.
 
-* prepare `a` in `|+⟩` and `f` in `|0⟩`;
-* apply the controlled Paulis `C(a → P_k)` on the data qubits `pos k`, `k = 0, …, w - 1`, and the
-  two flag gates `CNOT(a → f)` right after gate `0` and right after gate `w - 2`;
-* measure `a` in the `X` basis (the outcome) and `f` in the `Z` basis (the flag).
-
-A single `X` fault on the ancilla between the two flag gates spreads to a data error of weight up
-to `w - 2` (a hook), but it also reaches exactly one of the flag gates and flips the flag. An `X`
-fault before the first or after the second flag gate reaches both or neither of them, leaves the
-flag unchanged, and spreads to a data error that equals `M` times an error of weight at most one.
-
-This file sets up the circuit in the Pauli-frame model of `FTQCLean.FT.FrameGadgets` and proves
-the *flag property* `PauliFrame.FlagGadget.IsFlagStep` of `FTQCLean.FT.FlagEC` for it: with at most
-one fault the data error modulo `M` has weight at most one unless the flag is raised, and a
-flagged error is a suffix `P_{j+1} ⋯ P_{w-1}` (or none) together with a single-qubit error on the
-data qubit of gate `j` (`FlagCircuit.hookSet`).
-
-## The fault model
-
-The fault locations (`PauliFrame.FLoc`) are the two preparations, the `w` controlled gates, the
-two flag gates and the two measurements. A location fault (`PauliFrame.LocFault`) has an ancilla
-part (`X` and `Z` components `0`, `1`; for a measurement, component `0` is the outcome flip) and a
-part on the second qubit of the location (`X` and `Z` components `2`, `3`: the data qubit of a
-controlled gate, the flag qubit of a flag gate or of the flag preparation). Pauli faults propagate
-linearly through Clifford circuits, so the data error, the outcome flip and the flag of a fault
-path are the sums over its locations of the effects of the single location faults (`dataEff`,
-`bitEff`, `flagEff`). The effect of a single fault follows from the propagation rules: `X` on `a`
-is copied to `P_k` on the data by every later controlled gate and to `X` on `f` by every later flag
-gate; `Z` on `f` is copied to `Z` on `a` by every later flag gate; `Z` on `a` flips the outcome; and
-a data error at `pos k` met by gate `k` flips the outcome when it anticommutes with `P_k`. The
-number of faults is the number of locations with a nontrivial fault.
-
-## Main definitions
-
-* `PauliFrame.FlagCircuit`: the flagged measurement circuit of `push pos ctrl`.
-* `PauliFrame.FlagCircuit.gadget`: the circuit as a flagged measurement gadget.
-* `PauliFrame.FlagCircuit.hookSet`: the flagged errors.
+An `X` fault on the syndrome ancilla after controlled gate `k` spreads to the *tail*
+`P_{k+1} ⋯ P_{w-1}` of `M` on the data. Between the two flag gates it also flips the flag; before
+the first flag gate its tail is `M P₀`, after the second it is `P_{w-1}`, both of weight one up
+to `M`.
 
 ## Main statements
 
-* `PauliFrame.FlagCircuit.isFlagStep`: the flag property, for every weight `w ≥ 2`.
+* `PauliFrame.FlagCircuit.dataOut`, `bit`, `PauliFrame.FlagFaults.flag`: the frame propagation
+  of the circuit.
+* `PauliFrame.FlagCircuit.gadget_isFlagStep`: the circuit is a flag step of `C.pauli`
+  (`FlagStepGadget.IsFlagStep`), the flagged errors being the tail of `M` after some gate times
+  a Pauli on the data qubit of that gate (`C.hooks`).
+* `PauliFrame.flagCircuitEC_isECCP`: the Chao–Reichardt protocol with these circuits corrects
+  one error, for every stabilizer code of distance at least three whose hooks are
+  distinguishable.
 
-Source: R. Chao and B. W. Reichardt, *Quantum error correction with only two extra qubits*,
-Phys. Rev. Lett. 121, 050502 (2018), arXiv:1705.02329, Figure 1.
+Source: R. Chao, B. W. Reichardt, arXiv:1705.02329v1 (flagged syndrome
+extraction and hook errors).
 -/
 
 open Finset
 
 namespace PauliFrame
 
-section FlagCircuit
-
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
 
-/-- The fault locations of the flagged circuit of a weight-`w` operator. -/
-inductive FLoc (w : ℕ) where
-  /-- The preparation of the ancilla in `|+⟩`. -/
-  | prepA
-  /-- The preparation of the flag in `|0⟩`. -/
-  | prepF
-  /-- The controlled Pauli `k` on the data. -/
-  | gate (k : Fin w)
-  /-- Flag gate `i` (after gate `0` for `i = 0`, after gate `w - 2` for `i = 1`). -/
-  | cnot (i : Fin 2)
-  /-- The `X`-basis measurement of the ancilla. -/
-  | measA
-  /-- The `Z`-basis measurement of the flag. -/
-  | measF
-  deriving DecidableEq, Fintype
-
-/-- A local fault: components `0`, `1` are the `X`, `Z` parts on the ancilla (component `0` is the
-flip of a measurement outcome); components `2`, `3` are the `X`, `Z` parts on the second qubit of
-the location. -/
-abbrev LocFault := Fin 4 → F2
-
-/-- The flag gate `i` comes right after controlled gate `cnotAfter w i`. -/
-def cnotAfter (w : ℕ) : Fin 2 → ℕ := ![0, w - 2]
-
-/-- The controlled gates after gate `n`: the indicator of `{k | n < k}`. -/
-def sufN (n : ℕ) : Fin w → F2 := fun k => if n < k.val then 1 else 0
-
-/-- The single-qubit Pauli `X^u Z^v` on gate qubit `j`. -/
-def single1 (j : Fin w) (u v : F2) : Symp (Fin w) F2 := Symp.mk (Pi.single j u) (Pi.single j v)
-
-/-- The flag flip of a single location fault. -/
-def flagEff : FLoc w → LocFault → F2
-  | .prepF, v => v 2
-  | .gate j, v => if 0 < j.val ∧ j.val ≤ w - 2 then v 0 else 0
-  | .cnot i, v => v 2 + if i = 0 then v 0 else 0
-  | .measF, v => v 0
-  | _, _ => 0
-
-/-- The outcome flip of a single location fault. -/
-def bitEff : FLoc w → LocFault → F2
-  | .prepA, v => v 1
-  | .gate _, v => v 1
-  | .cnot i, v => v 1 + if i = 0 then v 3 else 0
-  | .measA, v => v 0
-  | _, _ => 0
-
-/-- **The flagged measurement circuit** of the Pauli operator `push pos ctrl`: the controlled
-gate `k` applies the single-qubit Pauli `ctrl` restricted to `k` on the data qubit `pos k`. -/
-structure FlagCircuit (ι : Type*) (w : ℕ) where
-  /-- The data qubit of each controlled gate. -/
+/-- The flagged measurement circuit of one Pauli operator of weight `w`: controlled gate `k`
+applies the single-qubit Pauli `ctrl` at `k` to the data qubit `pos k`. The measured operator is
+`push pos ctrl`. -/
+structure FlagCircuit (ι : Type*) [Fintype ι] (w : ℕ) where
+  /-- The data qubit of each controlled gate, in the order of the gates. -/
   pos : Fin w → ι
-  /-- Each data qubit is touched by at most one gate. -/
+  /-- Each data qubit is touched once. -/
   pos_injective : Function.Injective pos
-  /-- The single-qubit Pauli applied by each controlled gate. -/
+  /-- The single-qubit Paulis applied by the controlled gates. -/
   ctrl : Symp (Fin w) F2
+
+/-- The faults of one flagged measurement: the nontrivial component of each preparation, Pauli
+faults after every controlled gate (ancilla part and data part) and after both flag `CNOT`s
+(syndrome ancilla part and flag part), and flips of both outcomes. -/
+structure FlagFaults (w : ℕ) where
+  /-- `Z` fault on the syndrome ancilla after its preparation in `|+⟩`. -/
+  prepA : F2
+  /-- `X` fault on the flag ancilla after its preparation in `|0⟩`. -/
+  prepF : F2
+  /-- Syndrome-ancilla part of the fault after controlled gate `k`. -/
+  gateA : Symp (Fin w) F2
+  /-- Data part of the fault after controlled gate `k`. -/
+  gateData : Symp (Fin w) F2
+  /-- Syndrome-ancilla part of the fault after flag gate `c`. -/
+  cnotA : Symp (Fin 2) F2
+  /-- Flag-ancilla part of the fault after flag gate `c`. -/
+  cnotF : Symp (Fin 2) F2
+  /-- Flip of the syndrome outcome. -/
+  flipA : F2
+  /-- Flip of the flag outcome. -/
+  flipF : F2
+
+/-- The number of faulty locations. -/
+def FlagFaults.count (φ : FlagFaults w) : ℕ :=
+  hammingNorm ![φ.prepA, φ.prepF, φ.flipA, φ.flipF] +
+    (Symp.support φ.gateA ∪ Symp.support φ.gateData).card +
+    (Symp.support φ.cnotA ∪ Symp.support φ.cnotF).card
+
+/-- The gates strictly after position `n`. -/
+def tailPat (w n : ℕ) : Fin w → F2 := fun j => if n < j.val then 1 else 0
+
+/-- The flag bit: an `X` fault on the syndrome ancilla between the two flag gates (after gate `k`
+with `1 ≤ k ≤ w - 2`, or after the first flag gate), every `X` fault on the flag and the outcome
+flip. -/
+def FlagFaults.flag (φ : FlagFaults w) : F2 :=
+  φ.prepF + ∑ k : Fin w, (if 1 ≤ k.val ∧ k.val + 2 ≤ w then Symp.x φ.gateA k else 0) +
+    Symp.x φ.cnotA 0 + Symp.x φ.cnotF 0 + Symp.x φ.cnotF 1 + φ.flipF
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem x_z_eq_zero_of_support_subset {κ : Type*} [Fintype κ] {v : Symp κ F2} {k j : κ}
+    (h : Symp.support v ⊆ {k}) (hj : j ≠ k) : Symp.x v j = 0 ∧ Symp.z v j = 0 :=
+  x_z_eq_zero_of_notMem fun hm => hj (Finset.mem_singleton.1 (h hm))
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem eq_zero_of_card_union_support_eq_zero {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {u v : Symp κ F2} (h0 : (Symp.support u ∪ Symp.support v).card = 0) : u = 0 ∧ v = 0 := by
+  rw [Finset.card_eq_zero, Finset.union_eq_empty] at h0
+  exact ⟨Symp.support_eq_empty.1 h0.1, Symp.support_eq_empty.1 h0.2⟩
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem exists_of_card_union_support_eq_one {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {u v : Symp κ F2} (h1 : (Symp.support u ∪ Symp.support v).card = 1) : ∃ k,
+      (∀ j ≠ k, Symp.x u j = 0 ∧ Symp.z u j = 0) ∧
+      (∀ j ≠ k, Symp.x v j = 0 ∧ Symp.z v j = 0) := by
+  obtain ⟨k, hk⟩ := Finset.card_eq_one.1 h1
+  refine ⟨k, fun j hj => x_z_eq_zero_of_support_subset ?_ hj,
+    fun j hj => x_z_eq_zero_of_support_subset ?_ hj⟩
+  · rw [← hk]; exact Finset.subset_union_left
+  · rw [← hk]; exact Finset.subset_union_right
 
 namespace FlagCircuit
 
@@ -127,257 +117,287 @@ variable (C : FlagCircuit ι w)
 /-- The measured Pauli operator. -/
 def pauli : Symp ι F2 := push C.pos C.ctrl
 
-/-- The data error of a single location fault. -/
-def dataEff : FLoc w → LocFault → Symp ι F2
-  | .prepA, v => v 0 • C.pauli
-  | .gate j, v =>
-      v 0 • push C.pos (mask (sufN j.val) C.ctrl) + push C.pos (single1 j (v 2) (v 3))
-  | .cnot i, v => v 0 • push C.pos (mask (sufN (cnotAfter w i)) C.ctrl)
-  | _, _ => 0
+/-- The tail of `M` after gate `n`: the controlled Paulis of the gates after `n`. -/
+def tail (n : ℕ) : Symp ι F2 := push C.pos (mask (tailPat w n) C.ctrl)
 
-/-- The flagged circuit as a flagged measurement gadget: a branch assigns a local fault to every
-location. -/
-def gadget : FlagGadget ι (FLoc w → LocFault) where
-  out e φ := e + ∑ L, C.dataEff L (φ L)
-  bit e φ := Symp.form e C.pauli + ∑ L, bitEff L (φ L)
-  flag φ := ∑ L, flagEff L (φ L)
-  faults φ := (univ.filter fun L => φ L ≠ 0).card
+/-- The hook pattern: gate `j` copies its Pauli to the data once for every `X` fault on the
+syndrome ancilla before it. The first flag gate sits after gate `0`, the second after gate
+`w - 2`. -/
+def hookPat (φ : FlagFaults w) : Fin w → F2 :=
+  ∑ k : Fin w, Symp.x φ.gateA k • tailPat w k + Symp.x φ.cnotA 0 • tailPat w 0 +
+    Symp.x φ.cnotA 1 • tailPat w (w - 2)
 
-/-- The flagged errors: none; the suffix `P_1 ⋯ P_{w-1}` (an `X` fault on the ancilla right after
-the first flag gate); or, for `0 < j ≤ w - 2`, the suffix `P_{j+1} ⋯ P_{w-1}` together with a
-single-qubit error on the data qubit `pos j` (a fault on gate `j` whose ancilla part spreads). -/
-def hookSet : Set (Symp ι F2) :=
-  {g | g = 0 ∨ g = push C.pos (mask (sufN 0) C.ctrl) ∨
-    ∃ (j : Fin w) (u v : F2), 0 < j.val ∧ j.val ≤ w - 2 ∧
-      g = push C.pos (mask (sufN j.val) C.ctrl) + push C.pos (single1 j u v)}
+/-- The data frame after the circuit: the incoming frame, the hook errors and the data parts of
+the gate faults. -/
+def dataOut (e : Symp ι F2) (φ : FlagFaults w) : Symp ι F2 :=
+  e + push C.pos (mask (hookPat φ) C.ctrl + φ.gateData)
 
-omit [Fintype ι] in
-theorem dataEff_zero (L : FLoc w) : C.dataEff L 0 = 0 := by
-  cases L <;> simp [dataEff, single1]
+/-- The syndrome bit relative to the ideal outcome: the commutation bit of the incoming frame,
+every `Z` fault on the syndrome ancilla, a `Z` fault on the flag before the second flag gate
+(copied back to the syndrome ancilla) and the outcome flip. -/
+def bit (e : Symp ι F2) (φ : FlagFaults w) : F2 :=
+  Symp.form e C.pauli + φ.prepA + ∑ k, Symp.z φ.gateA k + Symp.z φ.cnotA 0 +
+    Symp.z φ.cnotA 1 + Symp.z φ.cnotF 0 + φ.flipA
 
-theorem flagEff_zero (L : FLoc w) : flagEff L 0 = 0 := by
-  cases L <;> simp [flagEff]
+/-- The flagged errors: the tail of `M` after gate `n` times a Pauli on the data qubit of gate
+`n`, where the Pauli is the identity unless gate `n` lies between the two flag gates
+(`1 ≤ n ≤ w - 2`). -/
+def hooks : Set (Symp ι F2) :=
+  {h | ∃ (n : ℕ) (v : Symp (Fin w) F2),
+    (∀ j : Fin w, j.val ≠ n → Symp.x v j = 0 ∧ Symp.z v j = 0) ∧
+      (v ≠ 0 → 1 ≤ n ∧ n + 2 ≤ w) ∧ h = C.tail n + push C.pos v}
 
-theorem bitEff_zero (L : FLoc w) : bitEff L 0 = 0 := by
-  cases L <;> simp [bitEff]
 
-/-- With at most one fault, a fault path is trivial or a single location fault. -/
-theorem eq_zero_or_single {φ : FLoc w → LocFault}
-    (h : (univ.filter fun L => φ L ≠ 0).card ≤ 1) :
-    (∀ L, φ L = 0) ∨ ∃ L₀, φ L₀ ≠ 0 ∧ ∀ L, L ≠ L₀ → φ L = 0 := by
-  by_cases h0 : ∀ L, φ L = 0
-  · exact Or.inl h0
-  · push Not at h0
-    obtain ⟨L₀, hL₀⟩ := h0
-    refine Or.inr ⟨L₀, hL₀, fun L hL => ?_⟩
-    by_contra hne
-    exact hL (Finset.card_le_one.1 h L (by simp [hne]) L₀ (by simp [hL₀]))
+/-- The circuit as a flagged measurement gadget. -/
+def gadget : FlagStepGadget ι (FlagFaults w) where
+  out := C.dataOut
+  bit := C.bit
+  flag _ φ := φ.flag
+  faults := FlagFaults.count
 
-/-- A sum over locations of effects vanishing at the trivial fault reduces to one location. -/
-theorem sum_single {α : Type*} [AddCommMonoid α] (f : FLoc w → LocFault → α)
-    (hf : ∀ L, f L 0 = 0) {φ : FLoc w → LocFault} {L₀ : FLoc w}
-    (hz : ∀ L, L ≠ L₀ → φ L = 0) : ∑ L, f L (φ L) = f L₀ (φ L₀) :=
-  Finset.sum_eq_single L₀ (fun L _ hL => by rw [hz L hL, hf]) (fun h => absurd (mem_univ _) h)
+/-! #### Patterns -/
 
-theorem sum_zero {α : Type*} [AddCommMonoid α] (f : FLoc w → LocFault → α)
-    (hf : ∀ L, f L 0 = 0) {φ : FLoc w → LocFault} (hz : ∀ L, φ L = 0) :
-    ∑ L, f L (φ L) = 0 :=
-  Finset.sum_eq_zero fun L _ => by rw [hz L, hf]
+theorem tail_self : C.tail w = 0 := by
+  have : tailPat w w = 0 := funext fun j => by simp [tailPat, not_lt.2 j.isLt.le]
+  simp [tail, this, mask]
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem x_mask (a : Fin w → F2) (v : Symp (Fin w) F2) (k : Fin w) :
-    Symp.x (mask a v) k = a k * Symp.x v k := rfl
+theorem zero_mem_hooks : (0 : Symp ι F2) ∈ C.hooks :=
+  ⟨w, 0, fun _ _ => by simp, fun h => absurd rfl h, by simp [C.tail_self]⟩
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem z_mask (a : Fin w → F2) (v : Symp (Fin w) F2) (k : Fin w) :
-    Symp.z (mask a v) k = a k * Symp.z v k := rfl
+theorem tail_mem_hooks (n : ℕ) : C.tail n ∈ C.hooks :=
+  ⟨n, 0, fun _ _ => by simp, fun h => absurd rfl h, by simp⟩
+
+theorem tailPat_of_le {n : ℕ} (h : w ≤ n + 1) : tailPat w n = 0 := by
+  funext j
+  simp only [tailPat, Pi.zero_apply]
+  exact ite_eq_right_iff.2 fun _ => by omega
+
+theorem tailPat_zero :
+    tailPat w 0 = 1 + fun j : Fin w => if j.val = 0 then 1 else 0 := by
+  funext j
+  simp only [tailPat, Pi.add_apply, Pi.one_apply]
+  split_ifs <;> first | (exfalso; omega) | decide
 
 omit [Fintype ι] [DecidableEq ι] in
-theorem mask_inl (a : Fin w → F2) (v : Symp (Fin w) F2) (k : Fin w) :
-    mask a v (Sum.inl k) = a k * v (Sum.inl k) := rfl
+theorem mask_one (v : Symp (Fin w) F2) : mask 1 v = v := by
+  rw [show (1 : Fin w → F2) = fun _ => 1 from rfl, mask_const, one_smul]
 
-omit [Fintype ι] [DecidableEq ι] in
-theorem mask_inr (a : Fin w → F2) (v : Symp (Fin w) F2) (k : Fin w) :
-    mask a v (Sum.inr k) = a k * v (Sum.inr k) := rfl
+/-- A vector supported on the gate with index `n` is pushed to a Pauli of weight at most
+one. -/
+theorem weight_push_le_one {v : Symp (Fin w) F2} (n : ℕ)
+    (h : ∀ j : Fin w, j.val ≠ n → Symp.x v j = 0 ∧ Symp.z v j = 0) :
+    Symp.weight (push C.pos v) ≤ 1 := by
+  refine (weight_push_le _ _).trans ?_
+  refine (Finset.card_le_card (t := univ.filter fun j : Fin w => j.val = n) fun j hj => ?_).trans
+    (Finset.card_le_one.2 fun a ha b hb => Fin.ext (by
+      rw [(Finset.mem_filter.1 ha).2, (Finset.mem_filter.1 hb).2]))
+  refine Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩
+  by_contra hjn
+  obtain ⟨hx, hz⟩ := h j hjn
+  exact Symp.notMem_support.2 ⟨hx, hz⟩ hj
 
-/-- A Pauli on the gate qubits supported on gate `j` lands on at most one data qubit. -/
-theorem weight_push_le_one {s : Symp (Fin w) F2} (j : Fin w)
-    (h : ∀ k, k ≠ j → Symp.x s k = 0 ∧ Symp.z s k = 0) : Symp.weight (push C.pos s) ≤ 1 :=
-  (weight_push_le _ _).trans ((weight_le_card_of_forall {j} fun k hk =>
-    h k (by simpa using hk)).trans (by simp))
+/-! #### Single-location faults -/
 
-omit [Fintype ι] in
-/-- The suffix after gate `0` is `M` times the gate-`0` part. -/
-theorem push_mask_sufN_zero (hw : 0 < w) :
-    push C.pos (mask (sufN 0) C.ctrl) =
-      C.pauli + push C.pos (mask (Pi.single (⟨0, hw⟩ : Fin w) 1) C.ctrl) := by
-  have h : sufN (w := w) 0 = (fun _ => 1) + Pi.single (⟨0, hw⟩ : Fin w) 1 := by
-    funext k
-    by_cases hk : k = ⟨0, hw⟩
-    · subst hk
-      simp [sufN]
-      rfl
-    · have hk' : 0 < k.val := by
-        rcases Nat.eq_zero_or_pos k.val with h0 | h0
-        · exact absurd (Fin.ext h0) hk
-        · exact h0
-      simp [sufN, hk', hk]
-  rw [h, mask_add_left, mask_const, one_smul, map_add, pauli]
+/-- With at most one fault, the faults sit on one location: none on the gates, one controlled
+gate, or one flag gate. -/
+theorem FlagFaults.cases {φ : FlagFaults w} (h : φ.count ≤ 1) :
+    (φ.gateA = 0 ∧ φ.gateData = 0 ∧ φ.cnotA = 0 ∧ φ.cnotF = 0) ∨
+    (∃ k : Fin w, (∀ j ≠ k, Symp.x φ.gateA j = 0 ∧ Symp.z φ.gateA j = 0) ∧
+      (∀ j ≠ k, Symp.x φ.gateData j = 0 ∧ Symp.z φ.gateData j = 0) ∧
+      φ.cnotA = 0 ∧ φ.cnotF = 0 ∧ φ.prepF = 0 ∧ φ.flipF = 0) ∨
+    (∃ c : Fin 2, (∀ j ≠ c, Symp.x φ.cnotA j = 0 ∧ Symp.z φ.cnotA j = 0) ∧
+      (∀ j ≠ c, Symp.x φ.cnotF j = 0 ∧ Symp.z φ.cnotF j = 0) ∧
+      φ.gateA = 0 ∧ φ.gateData = 0 ∧ φ.prepF = 0 ∧ φ.flipF = 0) := by
+  unfold FlagFaults.count at h
+  set A := hammingNorm ![φ.prepA, φ.prepF, φ.flipA, φ.flipF]
+  set Sg := Symp.support φ.gateA ∪ Symp.support φ.gateData
+  set Sc := Symp.support φ.cnotA ∪ Symp.support φ.cnotF
+  have hscal : A = 0 → φ.prepF = 0 ∧ φ.flipF = 0 := fun hA => by
+    have h0 := hammingNorm_eq_zero.1 hA
+    exact ⟨by simpa using congrFun h0 1, by simpa using congrFun h0 3⟩
+  rcases Nat.lt_or_ge Sg.card 1 with hg | hg
+  · obtain ⟨hgA, hgD⟩ := eq_zero_of_card_union_support_eq_zero (show Sg.card = 0 by omega)
+    rcases Nat.lt_or_ge Sc.card 1 with hc | hc
+    · obtain ⟨hcA, hcF⟩ := eq_zero_of_card_union_support_eq_zero (show Sc.card = 0 by omega)
+      exact Or.inl ⟨hgA, hgD, hcA, hcF⟩
+    · obtain ⟨c, hcA, hcF⟩ := exists_of_card_union_support_eq_one (show Sc.card = 1 by omega)
+      exact Or.inr (Or.inr ⟨c, hcA, hcF, hgA, hgD, hscal (by omega)⟩)
+  · obtain ⟨k, hgA, hgD⟩ := exists_of_card_union_support_eq_one (show Sg.card = 1 by omega)
+    obtain ⟨hcA, hcF⟩ := eq_zero_of_card_union_support_eq_zero (show Sc.card = 0 by omega)
+    exact Or.inr (Or.inl ⟨k, hgA, hgD, hcA, hcF, hscal (by omega)⟩)
 
-/-- After the last gate no gate follows. -/
-theorem sufN_last {n : ℕ} (hn : w ≤ n + 1) : sufN (w := w) n = 0 := by
-  funext k
-  have : ¬ n < k.val := by omega
-  simp [sufN, this]
+theorem FlagFaults.eq_zero_of_count {φ : FlagFaults w} (h : φ.count = 0) :
+    φ.prepA = 0 ∧ φ.prepF = 0 ∧ φ.flipA = 0 ∧ φ.flipF = 0 ∧ φ.gateA = 0 ∧ φ.gateData = 0 ∧
+      φ.cnotA = 0 ∧ φ.cnotF = 0 := by
+  unfold FlagFaults.count at h
+  have h0 := hammingNorm_eq_zero.1 (show hammingNorm ![φ.prepA, φ.prepF, φ.flipA, φ.flipF] = 0
+    by omega)
+  have hg : (Symp.support φ.gateA ∪ Symp.support φ.gateData) = ∅ :=
+    Finset.card_eq_zero.1 (by omega)
+  have hc : (Symp.support φ.cnotA ∪ Symp.support φ.cnotF) = ∅ :=
+    Finset.card_eq_zero.1 (by omega)
+  rw [Finset.union_eq_empty] at hg hc
+  exact ⟨by simpa using congrFun h0 0, by simpa using congrFun h0 1, by simpa using congrFun h0 2,
+    by simpa using congrFun h0 3, Symp.support_eq_empty.1 hg.1, Symp.support_eq_empty.1 hg.2,
+    Symp.support_eq_empty.1 hc.1, Symp.support_eq_empty.1 hc.2⟩
 
-theorem single1_supp (j : Fin w) (u v : F2) :
-    ∀ k, k ≠ j → Symp.x (single1 j u v) k = 0 ∧ Symp.z (single1 j u v) k = 0 := by
-  intro k hk
-  simp [single1, hk]
+/-! #### The flag-step property -/
 
-omit [Fintype ι] in
-theorem push_single1_zero (j : Fin w) : push C.pos (single1 j 0 0) = 0 := by
-  simp [single1]
+theorem dataOut_eq (e : Symp ι F2) (φ : FlagFaults w) :
+    C.dataOut e φ = e + push C.pos (mask (hookPat φ) C.ctrl) + push C.pos φ.gateData := by
+  rw [dataOut, map_add, add_assoc]
 
-omit [Fintype ι] in
-/-- The trivial error is a flagged error. -/
-theorem zero_mem_hookSet : (0 : Symp ι F2) ∈ C.hookSet := Or.inl rfl
+/-- Unflagged hook patterns that cover every gate after the first are `M` up to weight one. -/
+theorem out_tailPat_zero (e : Symp ι F2) (g : Symp (Fin w) F2)
+    (hg : ∀ j : Fin w, j.val ≠ 0 → Symp.x g j = 0 ∧ Symp.z g j = 0) :
+    ∃ (a : F2) (g' : Symp ι F2), Symp.weight g' ≤ 1 ∧
+      e + push C.pos (mask (tailPat w 0) C.ctrl + g) = e + a • C.pauli + g' := by
+  refine ⟨1, push C.pos (mask (fun j : Fin w => if j.val = 0 then 1 else 0) C.ctrl + g),
+    C.weight_push_le_one 0 fun j hj => ?_, ?_⟩
+  · simpa [mask, hj] using hg j hj
+  · rw [tailPat_zero, mask_add_left, mask_one, pauli, one_smul, map_add, map_add, map_add]
+    f2_abel
 
-omit [Fintype ι] in
-/-- Every flagged error is a multiple of a suffix plus a single-qubit error on the data qubit
-before the suffix. -/
-theorem exists_of_mem_hookSet (hw : 0 < w) {g : Symp ι F2} (hg : g ∈ C.hookSet) :
-    ∃ (j : Fin w) (c u v : F2),
-      g = c • push C.pos (mask (sufN j.val) C.ctrl) + push C.pos (single1 j u v) := by
-  rcases hg with rfl | rfl | ⟨j, u, v, -, -, rfl⟩
-  · exact ⟨⟨0, hw⟩, 0, 0, 0, by rw [zero_smul, push_single1_zero, add_zero]⟩
-  · exact ⟨⟨0, hw⟩, 1, 0, 0, by rw [one_smul, push_single1_zero, add_zero]⟩
-  · exact ⟨j, 1, u, v, by rw [one_smul]⟩
-
-theorem f2_eq_one_of_ne_zero : ∀ x : F2, x ≠ 0 → x = 1 := by decide
-
-/-- **The flag property of the flagged circuit** (Chao–Reichardt): a fault-free run measures `M`
-without disturbing the data and without a flag; with one fault the data error is `M` times an
-error of weight at most one unless the flag is raised, and a flagged error lies in `hookSet`. -/
-theorem isFlagStep (hw : 2 ≤ w) : C.gadget.IsFlagStep C.pauli C.hookSet := by
-  have hw0 : 0 < w := by omega
-  refine ⟨fun e φ h0 => ?_, fun e φ h1 => ?_⟩
-  · have hz : ∀ L, φ L = 0 := by
-      intro L
-      by_contra hL
-      have : L ∈ univ.filter fun L => φ L ≠ 0 := by simp [hL]
-      have h0' : (univ.filter fun L => φ L ≠ 0).card = 0 := h0
-      rw [Finset.card_eq_zero] at h0'
-      rw [h0'] at this
-      exact absurd this (Finset.notMem_empty _)
+/-- **The flagged circuit is a flag step** of its measured Pauli, with the hooks as flagged
+errors (Chao–Reichardt). -/
+theorem gadget_isFlagStep : C.gadget.IsFlagStep C.pauli C.hooks where
+  zero e φ h0 := by
+    obtain ⟨hpA, hpF, hfA, hfF, hgA, hgD, hcA, hcF⟩ := FlagFaults.eq_zero_of_count h0
     refine ⟨⟨0, ?_⟩, ?_, ?_⟩
-    · change e + ∑ L, C.dataEff L (φ L) = _
-      rw [sum_zero _ C.dataEff_zero hz, zero_smul]
-    · change Symp.form e C.pauli + ∑ L, bitEff L (φ L) = _
-      rw [sum_zero _ bitEff_zero hz, add_zero]
-    · exact sum_zero _ flagEff_zero hz
-  · rcases eq_zero_or_single h1 with hz | ⟨L₀, hL₀, hz⟩
-    · refine ⟨0, 0, ?_, fun _ => by simp, fun hf => ?_⟩
-      · change e + ∑ L, C.dataEff L (φ L) = _
-        rw [sum_zero _ C.dataEff_zero hz, zero_smul, add_zero, add_zero]
-      · exact absurd (sum_zero _ flagEff_zero hz) hf
-    · have hout : C.gadget.out e φ = e + C.dataEff L₀ (φ L₀) := by
-        change e + ∑ L, C.dataEff L (φ L) = _
-        rw [sum_single _ C.dataEff_zero hz]
-      have hfl : C.gadget.flag φ = flagEff L₀ (φ L₀) := sum_single _ flagEff_zero hz
-      have hfa : C.gadget.faults φ = 1 := by
-        refine le_antisymm h1 ?_
-        change 0 < (univ.filter fun L => φ L ≠ 0).card
-        exact Finset.card_pos.2 ⟨L₀, by simp [hL₀]⟩
-      rw [hout, hfl, hfa]
-      set v := φ L₀
-      -- the trivial data error, for faults that do not touch the data
-      have triv : ∀ (a : F2), C.dataEff L₀ v = a • C.pauli →
-          ∃ (a : F2) (g : Symp ι F2), e + C.dataEff L₀ v = e + a • C.pauli + g ∧
-            (flagEff L₀ v = 0 → Symp.weight g ≤ 1) ∧ (flagEff L₀ v ≠ 0 → g ∈ C.hookSet) :=
-        fun a ha => ⟨a, 0, by rw [ha, add_zero], fun _ => by simp,
-          fun _ => C.zero_mem_hookSet⟩
-      cases L₀ with
-      | prepA => exact triv (v 0) rfl
-      | prepF => exact triv 0 (by simp [dataEff])
-      | measA => exact triv 0 (by simp [dataEff])
-      | measF => exact triv 0 (by simp [dataEff])
-      | gate j =>
-        by_cases hc : 0 < j.val ∧ j.val ≤ w - 2
-        · have hfj : flagEff (FLoc.gate (w := w) j) v = v 0 := by simp [flagEff, hc]
-          refine ⟨0, C.dataEff (FLoc.gate j) v, by rw [zero_smul, add_zero], fun hf => ?_,
-            fun hf => Or.inr (Or.inr ⟨j, v 2, v 3, hc.1, hc.2, ?_⟩)⟩
-          swap
-          · rw [hfj] at hf
-            change v 0 • push C.pos (mask (sufN j.val) C.ctrl) +
-              push C.pos (single1 j (v 2) (v 3)) = _
-            rw [f2_eq_one_of_ne_zero _ hf, one_smul]
-          rw [hfj] at hf
-          change Symp.weight (v 0 • push C.pos (mask (sufN j.val) C.ctrl) +
-            push C.pos (single1 j (v 2) (v 3))) ≤ 1
-          rw [hf, zero_smul, zero_add]
-          exact C.weight_push_le_one j (single1_supp j _ _)
-        · have hfj : flagEff (FLoc.gate (w := w) j) v = 0 := by simp [flagEff, hc]
-          refine (?_ : ∃ (a : F2) (g : Symp ι F2), _ ∧ Symp.weight g ≤ 1).elim
-            fun a ⟨g, hg, hw'⟩ => ⟨a, g, hg, fun _ => hw', fun hf => absurd hfj hf⟩
-          rcases Nat.eq_zero_or_pos j.val with hj0 | hj0
-          · have hj : j = ⟨0, hw0⟩ := Fin.ext hj0
-            subst hj
-            refine ⟨v 0, push C.pos (v 0 • mask (Pi.single (⟨0, hw0⟩ : Fin w) 1) C.ctrl +
-              single1 ⟨0, hw0⟩ (v 2) (v 3)), ?_, ?_⟩
-            · change e + (v 0 • push C.pos (mask (sufN 0) C.ctrl) +
-                push C.pos (single1 ⟨0, hw0⟩ (v 2) (v 3))) = _
-              rw [C.push_mask_sufN_zero hw0, map_add, map_smul, smul_add]
-              abel
-            · refine C.weight_push_le_one ⟨0, hw0⟩ fun k hk => ?_
-              have h1 := single1_supp (⟨0, hw0⟩ : Fin w) (v 2) (v 3) k hk
-              simp only [map_add, map_smul, Pi.add_apply, Pi.smul_apply, x_mask, z_mask,
-                Pi.single_apply, hk, ite_false, zero_mul, smul_zero, h1.1, h1.2, add_zero,
-                and_self]
-          · have hlast : w ≤ j.val + 1 := by omega
-            refine ⟨0, push C.pos (single1 j (v 2) (v 3)), ?_,
-              C.weight_push_le_one j (single1_supp j _ _)⟩
-            change e + (v 0 • push C.pos (mask (sufN j.val) C.ctrl) +
-              push C.pos (single1 j (v 2) (v 3))) = _
-            rw [sufN_last hlast]
-            simp [mask]
-      | cnot i =>
-        have hw1 : w - 2 < w := by omega
-        by_cases hfi : flagEff (FLoc.cnot (w := w) i) v = 0
-        · refine (?_ : ∃ (a : F2) (g : Symp ι F2), _ ∧ Symp.weight g ≤ 1).elim
-            fun a ⟨g, hg, hw'⟩ => ⟨a, g, hg, fun _ => hw', fun hf => absurd hfi hf⟩
-          fin_cases i
-          · refine ⟨v 0, v 0 • push C.pos (mask (Pi.single (⟨0, hw0⟩ : Fin w) 1) C.ctrl), ?_, ?_⟩
-            · change e + v 0 • push C.pos (mask (sufN (cnotAfter w 0)) C.ctrl) = _
-              rw [show cnotAfter w 0 = 0 from rfl, C.push_mask_sufN_zero hw0, smul_add]
-              f2_abel
-            · rw [← map_smul]
-              refine C.weight_push_le_one ⟨0, hw0⟩ fun k hk => ?_
-              simp [mask_inl, mask_inr, hk]
-          · refine ⟨0, v 0 • push C.pos (mask (sufN (w - 2)) C.ctrl), ?_, ?_⟩
-            · change e + v 0 • push C.pos (mask (sufN (cnotAfter w 1)) C.ctrl) = _
-              rw [zero_smul, add_zero]
-              rfl
-            · rw [← map_smul]
-              refine C.weight_push_le_one ⟨w - 2 + 1, by omega⟩ fun k hk => ?_
-              have hk' : ¬ w - 2 < k.val := by
-                intro hlt
-                exact hk (Fin.ext (by have := k.2; simp; omega))
-              simp [mask_inl, mask_inr, sufN, hk']
-        · refine ⟨0, v 0 • push C.pos (mask (sufN (cnotAfter w i)) C.ctrl), by
-            rw [zero_smul, add_zero]; rfl, fun hf => absurd hf hfi, fun _ => ?_⟩
-          by_cases hv : v 0 = 0
-          · exact Or.inl (by rw [hv, zero_smul])
-          rw [f2_eq_one_of_ne_zero _ hv, one_smul]
-          fin_cases i
-          · exact Or.inr (Or.inl rfl)
-          · by_cases hw2 : w - 2 = 0
-            · exact Or.inr (Or.inl (by simp only [cnotAfter]; rw [hw2]; rfl))
-            · exact Or.inr (Or.inr ⟨⟨w - 2, hw1⟩, 0, 0, by simp; omega, le_rfl,
-                by rw [push_single1_zero, add_zero]; rfl⟩)
+    · change C.dataOut e φ = _
+      simp [dataOut, hookPat, hgA, hgD, hcA, mask]
+    · change C.bit e φ = _
+      simp [bit, hpA, hgA, hcA, hcF, hfA]
+    · change φ.flag = _
+      simp [FlagFaults.flag, hpF, hgA, hcA, hcF, hfF]
+  unflagged e φ h1 hfl := by
+    change φ.flag = 0 at hfl
+    change ∃ a g, Symp.weight g ≤ 1 ∧ C.dataOut e φ = e + a • C.pauli + g
+    rcases FlagFaults.cases h1 with ⟨hgA, hgD, hcA, hcF⟩ | ⟨k, hgA, hgD, hcA, hcF, hpF, hfF⟩ |
+        ⟨c, hcA, hcF, hgA, hgD, hpF, hfF⟩
+    · exact ⟨0, 0, by simp, by simp [dataOut, hookPat, hgA, hgD, hcA, mask]⟩
+    · have hpat : hookPat φ = Symp.x φ.gateA k • tailPat w k := by
+        rw [hookPat, Finset.sum_eq_single k (fun j _ hj => by rw [(hgA j hj).1, zero_smul])
+          (by simp)]
+        simp [hcA]
+      have hfl' : φ.flag = if 1 ≤ k.val ∧ k.val + 2 ≤ w then Symp.x φ.gateA k else 0 := by
+        rw [FlagFaults.flag,
+          Finset.sum_eq_single k (fun j _ hj => by split_ifs <;> simp [(hgA j hj).1])
+          (by simp)]
+        simp [hcA, hcF, hpF, hfF]
+      have hgD' : ∀ j : Fin w, j.val ≠ k.val →
+          Symp.x φ.gateData j = 0 ∧ Symp.z φ.gateData j = 0 :=
+        fun j hj => hgD j fun e => hj (e ▸ rfl)
+      rcases F2.eq_zero_or_eq_one (Symp.x φ.gateA k) with hx | hx
+      · refine ⟨0, push C.pos φ.gateData, C.weight_push_le_one k.val hgD', ?_⟩
+        rw [dataOut, hpat, hx]
+        simp [mask]
+      · rw [hfl', hx] at hfl
+        have hk : k.val = 0 ∨ w ≤ k.val + 1 := by
+          by_contra hcon
+          simp [show 1 ≤ k.val by omega, show k.val + 2 ≤ w by omega] at hfl
+        rcases hk with hk | hk
+        · rw [dataOut, hpat, hx, one_smul, hk]
+          exact C.out_tailPat_zero e _ fun j hj => hgD j fun e => hj (by rw [e, hk])
+        · refine ⟨0, push C.pos φ.gateData, C.weight_push_le_one k.val hgD', ?_⟩
+          rw [dataOut, hpat, hx, one_smul, tailPat_of_le hk]
+          simp [mask]
+    · have hpat : hookPat φ =
+          Symp.x φ.cnotA 0 • tailPat w 0 + Symp.x φ.cnotA 1 • tailPat w (w - 2) := by
+        simp [hookPat, hgA]
+      fin_cases c
+      · have h1' : Symp.x φ.cnotA 1 = 0 := (hcA 1 (by decide)).1
+        rcases F2.eq_zero_or_eq_one (Symp.x φ.cnotA 0) with hx | hx
+        · exact ⟨0, 0, by simp, by simp [dataOut, hpat, hx, h1', hgD, mask]⟩
+        · rw [dataOut, hpat, hx, h1', one_smul, zero_smul, add_zero]
+          exact C.out_tailPat_zero e _ fun j _ => by simp [hgD]
+      · have h0' : Symp.x φ.cnotA 0 = 0 := (hcA 0 (by decide)).1
+        refine ⟨0, push C.pos (mask (Symp.x φ.cnotA 1 • tailPat w (w - 2)) C.ctrl),
+          C.weight_push_le_one (w - 1) fun j hj => ?_, ?_⟩
+        · have : ¬ w - 2 < j.val := fun h => hj (by omega)
+          simp [mask, tailPat, this]
+        · simp [dataOut, hpat, h0', hgD]
+  flagged e φ h1 hfl := by
+    change φ.flag ≠ 0 at hfl
+    change ∃ h ∈ C.hooks, C.dataOut e φ = e + h
+    rcases FlagFaults.cases h1 with ⟨hgA, hgD, hcA, hcF⟩ | ⟨k, hgA, hgD, hcA, hcF, hpF, hfF⟩ |
+        ⟨c, hcA, hcF, hgA, hgD, hpF, hfF⟩
+    · exact ⟨0, C.zero_mem_hooks, by simp [dataOut, hookPat, hgA, hgD, hcA, mask]⟩
+    · have hpat : hookPat φ = Symp.x φ.gateA k • tailPat w k := by
+        rw [hookPat, Finset.sum_eq_single k (fun j _ hj => by rw [(hgA j hj).1, zero_smul])
+          (by simp)]
+        simp [hcA]
+      have hfl' : φ.flag = if 1 ≤ k.val ∧ k.val + 2 ≤ w then Symp.x φ.gateA k else 0 := by
+        rw [FlagFaults.flag,
+          Finset.sum_eq_single k (fun j _ hj => by split_ifs <;> simp [(hgA j hj).1])
+          (by simp)]
+        simp [hcA, hcF, hpF, hfF]
+      have hx : Symp.x φ.gateA k = 1 := by
+        rcases F2.eq_zero_or_eq_one (Symp.x φ.gateA k) with hx | hx
+        · exact absurd (by rw [hfl', hx]; split_ifs <;> rfl) hfl
+        · exact hx
+      refine ⟨C.tail k + push C.pos φ.gateData,
+        ⟨k, φ.gateData, fun j hj => hgD j fun e => hj (e ▸ rfl), fun _ => ?_, rfl⟩, ?_⟩
+      · by_contra hc
+        exact hfl (by simp [hfl', hc])
+      rw [dataOut, hpat, map_add, tail, hx, one_smul]
+    · have hpat : hookPat φ =
+          Symp.x φ.cnotA 0 • tailPat w 0 + Symp.x φ.cnotA 1 • tailPat w (w - 2) := by
+        simp [hookPat, hgA]
+      have hdata : C.dataOut e φ =
+          e + (Symp.x φ.cnotA 0 • C.tail 0 + Symp.x φ.cnotA 1 • C.tail (w - 2)) := by
+        rw [dataOut, hpat, hgD, add_zero, mask_add_left, map_add, tail, tail]
+        rcases F2.eq_zero_or_eq_one (Symp.x φ.cnotA 0) with h0 | h0 <;>
+        rcases F2.eq_zero_or_eq_one (Symp.x φ.cnotA 1) with h1 | h1 <;>
+          simp only [h0, h1, zero_smul, one_smul] <;> simp [mask]
+      rw [hdata]
+      refine ⟨_, ?_, rfl⟩
+      fin_cases c
+      · have h1' : Symp.x φ.cnotA 1 = 0 := (hcA 1 (by decide)).1
+        rcases F2.eq_zero_or_eq_one (Symp.x φ.cnotA 0) with hx | hx
+        · simpa [hx, h1'] using C.zero_mem_hooks
+        · simpa [hx, h1'] using C.tail_mem_hooks 0
+      · have h0' : Symp.x φ.cnotA 0 = 0 := (hcA 0 (by decide)).1
+        rcases F2.eq_zero_or_eq_one (Symp.x φ.cnotA 1) with hx | hx
+        · simpa [hx, h0'] using C.zero_mem_hooks
+        · simpa [hx, h0'] using C.tail_mem_hooks (w - 2)
+
+/-- The circuit with its flag ignored, as an unflagged measurement step (the extraction used
+after a trigger). -/
+def toStepGadget : StepGadget ι (FlagFaults w) where
+  out := C.dataOut
+  bit := C.bit
+  faults := FlagFaults.count
+
+/-- Without faults, the circuit is an ideal measurement of its Pauli. -/
+theorem toStepGadget_isMeasStep : C.toStepGadget.IsMeasStep C.pauli 0 := by
+  intro e φ h0
+  obtain ⟨⟨a, ha⟩, hb, -⟩ := C.gadget_isFlagStep.zero e φ (Nat.le_zero.1 h0)
+  exact ⟨⟨a, 0, by simp, by rw [add_zero]; exact ha⟩, fun _ => hb⟩
 
 end FlagCircuit
 
-end FlagCircuit
+/-! ### The protocol with flagged circuits -/
+
+section Protocol
+
+variable {V : Submodule F2 (Symp ι F2)} {m : ℕ} {wd : ℕ → ℕ} {Φ : ℕ → Type*}
+
+/-- **Chao–Reichardt flag error correction with two ancillas** (ECCP, `t = 1`). For a
+stabilizer code of distance at least three, generated by the Paulis measured by the flagged
+circuits `C 0, …, C (m - 1)`, whose hooks are distinguishable, the flag protocol with these
+circuits, any fault-free-ideal unflagged extraction, a weight-one decoder and the canonical flag
+decoders corrects every combination of input errors and faults of total number at most one. -/
+theorem flagCircuitEC_isECCP (hV : V ≤ Symp.dual V) (C : (j : ℕ) → FlagCircuit ι (wd j))
+    (hM : Submodule.span F2 (Set.range fun j : Fin m => (C j).pauli) = V) (hd : DistGE V 3)
+    (hH : ∀ i < m, Distinguishable (fun j : Fin m => (C j).pauli) V (C i).hooks)
+    {P : (j : ℕ) → StepGadget ι (Φ j)} (hP : ∀ j, (P j).IsMeasStep (C j).pauli 0)
+    {δ : (Fin m → F2) → Symp ι F2} (hδ : IsSympDecoder (fun j : Fin m => (C j).pauli) 1 δ) :
+    (flagEC m (fun j => (C j).gadget) P δ
+      (fun i => flagDecoder (fun j : Fin m => (C j).pauli) (C i).hooks)).IsECCP V 1 :=
+  flagEC_isECCP (M := fun j => (C j).pauli) (H := fun j => (C j).hooks) hV hM hd
+    (fun j => (C j).gadget_isFlagStep) hP hδ fun i hi _ hh => flagDecoder_spec (hH i hi) hh
+
+end Protocol
 
 end PauliFrame

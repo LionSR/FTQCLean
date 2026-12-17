@@ -6,486 +6,417 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.FTErrorCorrection
 
 /-!
-# Flag error correction for distance-three codes
+# Flag fault-tolerant error correction for distance-three codes
 
-Measuring a stabilizer of weight `w` with a single bare ancilla lets one fault on the ancilla
-spread to a data error of weight up to `⌊w / 2⌋` (a *hook*); for a distance-three code with checks
-of weight four this already breaks fault tolerance (`FTQCLean.FT.CircuitTV.SteaneFlags`).
-Chao and Reichardt replace the bare ancilla by an ancilla with one extra *flag* qubit, which is
-triggered by every single fault that can spread to a data error of weight two or more. Their
-error-correction protocol for distance-three codes is:
+Chao and Reichardt measure each stabilizer generator with a single syndrome ancilla and a
+single *flag* ancilla. A fault on the syndrome ancilla in the middle of the measurement spreads
+to a data error of high weight (a *hook* error), but such a fault also flips the flag. When a
+flag or a nontrivial syndrome bit is seen, the protocol stops, extracts the full syndrome once
+with unflagged circuits, and decodes with a lookup table adapted to the flagged generator.
 
-1. measure the generators `M 0, …, M (m - 1)` one after another with flagged circuits, and stop at
-   the first measurement that is flagged or returns a nontrivial outcome;
-2. if no measurement stopped the round, do nothing; otherwise measure all generators once more
-   with bare circuits and correct with a decoder that knows which measurement, if any, was
-   flagged.
+This file formalizes the protocol in the Pauli-frame model of `FTQCLean.FT.FrameGadgets` in two
+layers.
 
-This file states and proves the protocol in the Pauli-frame model of
-`FTQCLean.FT.FrameGadgets`, for an arbitrary stabilizer code and arbitrary flagged gadgets
-satisfying the *flag property* `FlagGadget.IsFlagStep`: a fault-free run measures the generator
-without disturbing the data, and with at most one fault the data error (modulo the measured
-generator) has weight at most one unless the flag is raised, in which case it lies in a
-prescribed set `H` (the flagged errors of that circuit).
-
-## Main definitions
-
-* `PauliFrame.FlagGadget`, `PauliFrame.FlagGadget.IsFlagStep`: flagged measurement gadgets and
-  the flag property.
-* `PauliFrame.flagTraj`, `PauliFrame.flagStop`: the data frames of the flagged round and the index
-  of the measurement that stops it.
-* `PauliFrame.flagEC`: the flag error-correction gadget.
+* **Abstract protocol.** A `FlagStepGadget` measures one Pauli operator `M` and reports a bit
+  and a flag. `FlagStepGadget.IsFlagStep M H` says: without faults the gadget is an ideal
+  measurement; with one fault and no flag the data error has weight at most one up to `M`; with
+  one fault and a raised flag the data error lies in the set `H` of flagged errors. The
+  protocol `flagEC` runs the flagged measurements of generators `0, …, m - 1` in order, stops at
+  the first nontrivial bit or flag, runs one round of (unflagged) syndrome extraction and
+  corrects with a standard decoder `δ`, or with the flag decoder `δF i` when the flag of
+  generator `i` was raised.
+* **The flagged circuit.** `FlagCircuit` is the circuit of Chao and Reichardt (arXiv:1705.02329):
+  the syndrome ancilla in `|+⟩` controls the single-qubit Paulis of `M`
+  on the data qubits in a fixed order, and two `CNOT` gates from the syndrome ancilla to the flag
+  ancilla (in `|0⟩`) are placed after the first and before the last controlled gate. Every
+  single fault that is not flagged leaves a data error of weight at most one up to `M`; a flagged
+  fault leaves a *tail* of `M` (the controlled Paulis after some gate) times a Pauli on the
+  data qubit of that gate.
 
 ## Main statements
 
-* `PauliFrame.flagEC_decodes`: with `r` input errors and `s` faults, `r + s ≤ 1`, the output is
-  at most `r + s` errors away from the input logical frame.
-* `PauliFrame.flagEC_isECCP`: the protocol satisfies the error-correction correctness property
-  (ECCP, Gottesman, Definition 10.18) for `t = 1`, provided the decoder corrects every error of
-  weight at most one and, after a flag of measurement `j`, every flagged error of `H j`.
-* `PauliFrame.flagEC_isECRP_zero`: without faults every input is returned to the code space.
+* `PauliFrame.flagEC_isECCP`: the **Chao–Reichardt theorem** in Gottesman's form (ECCP with
+  `t = 1`): for every stabilizer code of distance at least `3`, flagged steps satisfying
+  `IsFlagStep`, unflagged steps that are ideal when fault-free, a matching decoder correcting
+  weight one and flag decoders correcting the flagged error sets, the protocol corrects every
+  combination of input errors and faults of total number at most one.
+* `PauliFrame.flagEC_isECRP_zero`, `PauliFrame.flagEC_isFTEC`: the recovery property without
+  faults, and the full ECRP and ECCP when every frame passes the `1`-filter (perfect codes, such
+  as the five-qubit code, every syndrome of which is the syndrome of a weight-one error).
+* `PauliFrame.FlagCircuit.gadget_isFlagStep`: the flagged circuit is a flag step for its
+  measured Pauli, with the tails of `M` as the flagged errors.
+* `PauliFrame.flagDecoder_spec`: when the flagged errors are *distinguishable* (two flagged
+  errors with the same syndrome differ by a stabilizer), a flag decoder exists.
+* `PauliFrame.flagCircuitEC_isECCP`: the two layers combined, for any choice of supports and
+  orderings of the generators.
 
-## Fault counting
+## Fault model and scope
 
-The fault count of a branch counts the faults of *all* gadgets of the branch, including those
-of measurements the protocol skips because it stopped early (the second round, the flagged
-measurements after the stop). These gadgets do not act on the output, so every physical branch is
-represented by a branch with the same output and no faults in skipped gadgets, and the properties
-proved here hold for physical branches with their actual fault count.
+Pauli faults after every controlled gate (on the syndrome ancilla and the data qubit) and after
+each flag `CNOT` (on both ancillas), the nontrivial component of each ancilla preparation (`Z` on
+`|+⟩`, `X` on `|0⟩`) and flips of both measurement outcomes. Idle locations are not modelled, as
+in the source. Faults of locations that are never executed (after the protocol has stopped) are
+counted, as in `PauliFrame.shorEC_isFTEC`. The unflagged extraction is any round of step gadgets
+that are ideal when fault-free; with at most one fault in total it is only executed fault-free.
 
-Source: R. Chao and B. W. Reichardt, *Quantum error correction with only two extra qubits*,
-Phys. Rev. Lett. 121, 050502 (2018), arXiv:1705.02329, Section "Flagged syndrome extraction"
-and the error-correction procedure for distance-three codes.
+Source: R. Chao, B. W. Reichardt, *Quantum error correction with only two extra qubits*,
+Phys. Rev. Lett. 121, 050502 (2018), arXiv:1705.02329v1 (distance-three codes, one
+fault). The ECRP and ECCP properties are those of
+Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 31 March 2026),
+Definitions 10.17 and 10.18.
 -/
 
 open Finset
 
 namespace PauliFrame
 
-section FlagEC
+/-! ### Flag steps -/
 
-variable {ι : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)}
+section FlagStep
 
-/-- A flagged measurement gadget of one Pauli operator in the frame model: the output data frame,
-the reported outcome bit (relative to the ideal outcome), the flag bit and the number of faults of
-each branch. -/
-structure FlagGadget (ι Φ : Type*) [Fintype ι] where
+variable {ι : Type*} [Fintype ι] {Ψ : Type*}
+
+/-- A flagged measurement gadget of one Pauli operator in the frame model: the output frame,
+the reported syndrome bit (relative to the ideal outcome), the flag bit and the number of faulty
+locations of each branch. -/
+structure FlagStepGadget (ι Ψ : Type*) [Fintype ι] where
   /-- The data frame after the measurement. -/
-  out : Symp ι F2 → Φ → Symp ι F2
-  /-- The reported outcome bit. -/
-  bit : Symp ι F2 → Φ → F2
+  out : Symp ι F2 → Ψ → Symp ι F2
+  /-- The reported syndrome bit. -/
+  bit : Symp ι F2 → Ψ → F2
   /-- The flag bit. -/
-  flag : Φ → F2
+  flag : Symp ι F2 → Ψ → F2
   /-- The number of faulty locations. -/
-  faults : Φ → ℕ
+  faults : Ψ → ℕ
 
-/-- **The flag property** of a measurement gadget for the Pauli operator `M` with flagged-error
-set `H`: a fault-free branch changes the data only by a multiple of `M`, reports the commutation
-bit of the incoming frame with `M` and raises no flag; a branch with at most one fault changes the
-data by a multiple of `M` and an error `g` with `wt g ≤ s` (`s` the number of faults) when the
-flag is not raised, and with `g ∈ H` when it is. -/
-structure FlagGadget.IsFlagStep {Φ : Type*} (G : FlagGadget ι Φ) (M : Symp ι F2)
+/-- **Flag step** (Chao–Reichardt): the gadget measures `M`; with one fault and no flag the
+data error has weight at most one up to `M`, with one fault and a flag it lies in `H`. -/
+structure FlagStepGadget.IsFlagStep (G : FlagStepGadget ι Ψ) (M : Symp ι F2)
     (H : Set (Symp ι F2)) : Prop where
-  clean : ∀ e φ, G.faults φ = 0 →
-    (∃ a : F2, G.out e φ = e + a • M) ∧ G.bit e φ = Symp.form e M ∧ G.flag φ = 0
-  single : ∀ e φ, G.faults φ ≤ 1 → ∃ (a : F2) (g : Symp ι F2), G.out e φ = e + a • M + g ∧
-    (G.flag φ = 0 → Symp.weight g ≤ G.faults φ) ∧ (G.flag φ ≠ 0 → g ∈ H)
+  /-- Without faults: an ideal measurement of `M`, no flag. -/
+  zero : ∀ e ψ, G.faults ψ = 0 →
+    (∃ a : F2, G.out e ψ = e + a • M) ∧ G.bit e ψ = Symp.form e M ∧ G.flag e ψ = 0
+  /-- One fault, no flag: a data error of weight at most one up to `M`. -/
+  unflagged : ∀ e ψ, G.faults ψ ≤ 1 → G.flag e ψ = 0 →
+    ∃ (a : F2) (g : Symp ι F2), Symp.weight g ≤ 1 ∧ G.out e ψ = e + a • M + g
+  /-- One fault and a flag: a data error in `H`. -/
+  flagged : ∀ e ψ, G.faults ψ ≤ 1 → G.flag e ψ ≠ 0 → ∃ h ∈ H, G.out e ψ = e + h
 
-variable {Ψ Ψ' : ℕ → Type*}
+end FlagStep
 
-/-- The data frames during the flagged round: step `j` measures generator `j` with the flagged
-gadget `G j` in branch `ψ j`. -/
-def flagTraj (G : (j : ℕ) → FlagGadget ι (Ψ j)) (e : Symp ι F2) (ψ : (j : ℕ) → Ψ j) :
+/-! ### The protocol -/
+
+section Protocol
+
+variable {ι : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)} {Ψ Φ : ℕ → Type*} {m : ℕ}
+
+/-- The data frames during the flagged measurements: step `j` measures generator `j` with the
+flagged gadget `F j` in branch `ψ j`. -/
+def flagTraj (F : (j : ℕ) → FlagStepGadget ι (Ψ j)) (e : Symp ι F2) (ψ : (j : ℕ) → Ψ j) :
     ℕ → Symp ι F2
   | 0 => e
-  | j + 1 => (G j).out (flagTraj G e ψ j) (ψ j)
+  | j + 1 => (F j).out (flagTraj F e ψ j) (ψ j)
 
-/-- Measurement `j` of the flagged round is flagged or reports a nontrivial outcome. -/
-def Trig (G : (j : ℕ) → FlagGadget ι (Ψ j)) (e : Symp ι F2) (ψ : (j : ℕ) → Ψ j) (j : ℕ) :
-    Prop :=
-  (G j).bit (flagTraj G e ψ j) (ψ j) ≠ 0 ∨ (G j).flag (ψ j) ≠ 0
+/-- The flagged measurement of generator `j` triggers the full syndrome extraction: its bit or
+its flag is nontrivial. -/
+def Triggers (F : (j : ℕ) → FlagStepGadget ι (Ψ j)) (e : Symp ι F2) (ψ : (j : ℕ) → Ψ j)
+    (j : ℕ) : Prop :=
+  (F j).bit (flagTraj F e ψ j) (ψ j) ≠ 0 ∨ (F j).flag (flagTraj F e ψ j) (ψ j) ≠ 0
 
-instance (G : (j : ℕ) → FlagGadget ι (Ψ j)) (e : Symp ι F2) (ψ : (j : ℕ) → Ψ j) (j : ℕ) :
-    Decidable (Trig G e ψ j) :=
-  inferInstanceAs (Decidable (_ ∨ _))
-
-open Classical in
-/-- The measurement that stops the flagged round of `m` measurements: the first one that is
-flagged or reports a nontrivial outcome, if any. -/
-noncomputable def flagStop (G : (j : ℕ) → FlagGadget ι (Ψ j)) (m : ℕ) (e : Symp ι F2)
-    (ψ : (j : ℕ) → Ψ j) : Option ℕ :=
-  if h : ∃ j, j < m ∧ Trig G e ψ j then some (Nat.find h) else none
-
-theorem flagStop_eq_none {G : (j : ℕ) → FlagGadget ι (Ψ j)} {m : ℕ} {e : Symp ι F2}
-    {ψ : (j : ℕ) → Ψ j} (h : flagStop G m e ψ = none) : ∀ j < m, ¬ Trig G e ψ j := by
-  classical
-  intro j hj ht
-  have hex : ∃ j, j < m ∧ Trig G e ψ j := ⟨j, hj, ht⟩
-  simp [flagStop, hex] at h
-
-theorem flagStop_eq_some {G : (j : ℕ) → FlagGadget ι (Ψ j)} {m j : ℕ} {e : Symp ι F2}
-    {ψ : (j : ℕ) → Ψ j} (h : flagStop G m e ψ = some j) :
-    j < m ∧ Trig G e ψ j ∧ ∀ i < j, ¬ Trig G e ψ i := by
-  classical
-  unfold flagStop at h
-  split_ifs at h with hex
-  · obtain rfl := Option.some.inj h
-    exact ⟨(Nat.find_spec hex).1, (Nat.find_spec hex).2,
-      fun i hi ht => Nat.find_min hex hi ⟨lt_trans hi (Nat.find_spec hex).1, ht⟩⟩
-
-theorem flagStop_eq_some_of {G : (j : ℕ) → FlagGadget ι (Ψ j)} {m j : ℕ} {e : Symp ι F2}
-    {ψ : (j : ℕ) → Ψ j} (hj : j < m) (ht : Trig G e ψ j) (hmin : ∀ i < j, ¬ Trig G e ψ i) :
-    flagStop G m e ψ = some j := by
-  classical
-  have hex : ∃ j, j < m ∧ Trig G e ψ j := ⟨j, hj, ht⟩
-  unfold flagStop
-  rw [dite_eq_left hex]
-  congr 1
-  refine (Nat.find_eq_iff hex).2 ⟨⟨hj, ht⟩, fun i hi h => hmin i hi h.2⟩
-
-/-- The branch of a flag error-correction gadget: the branches of the flagged measurements, of
-the bare measurements of the second round, and the faults of the final transversal correction. -/
-structure FlagFaults (ι : Type*) [Fintype ι] (Ψ Ψ' : ℕ → Type*) where
-  /-- The branch of flagged measurement `j`. -/
+/-- A branch of the flag protocol: the branches of all flagged measurements and of all
+unflagged measurements of the full syndrome extraction. -/
+structure FlagBranch (Ψ Φ : ℕ → Type*) where
+  /-- The branches of the flagged measurements. -/
   flagged : (j : ℕ) → Ψ j
-  /-- The branch of bare measurement `j` of the second round. -/
-  bare : (j : ℕ) → Ψ' j
-  /-- The Pauli faults of the final transversal correction. -/
-  corr : Symp ι F2
+  /-- The branches of the unflagged syndrome extraction. -/
+  plain : (j : ℕ) → Φ j
 
-/-- The flag information passed to the decoder when measurement `j` stopped the flagged round:
-`some j` if it was flagged, `none` otherwise. -/
-noncomputable def flagInfo (G : (j : ℕ) → FlagGadget ι (Ψ j)) (ψ : (j : ℕ) → Ψ j) (j : ℕ) :
-    Option ℕ :=
-  if (G j).flag (ψ j) = 0 then none else some j
+/-- **The Chao–Reichardt flag error-correction protocol** for `m` generators. The flagged
+measurements run in order until the first one that triggers; then one round of unflagged
+extraction gives a syndrome `b`, corrected by `δF i b` if generator `i` raised its flag and by
+`δ b` otherwise. If nothing triggers, nothing is done. -/
+noncomputable def flagEC (m : ℕ) (F : (j : ℕ) → FlagStepGadget ι (Ψ j))
+    (P : (j : ℕ) → StepGadget ι (Φ j)) (δ : (Fin m → F2) → Symp ι F2)
+    (δF : ℕ → (Fin m → F2) → Symp ι F2) : ECGadget ι (FlagBranch Ψ Φ) where
+  out e φ := by
+    classical
+    exact if h : ∃ j, j < m ∧ Triggers F e φ.flagged j then
+      roundTraj P (flagTraj F e φ.flagged (Nat.find h + 1)) φ.plain m +
+        (if (F (Nat.find h)).flag (flagTraj F e φ.flagged (Nat.find h))
+            (φ.flagged (Nat.find h)) ≠ 0 then
+          δF (Nat.find h) (roundBits P m (flagTraj F e φ.flagged (Nat.find h + 1)) φ.plain)
+        else δ (roundBits P m (flagTraj F e φ.flagged (Nat.find h + 1)) φ.plain))
+    else flagTraj F e φ.flagged m
+  faults φ := ∑ j ∈ range m, (F j).faults (φ.flagged j) + roundFaults P m φ.plain
 
-/-- The data frame before the final correction faults: the output of the flagged round if no
-measurement stopped it; otherwise the output of the second (bare) round corrected by the decoder
-`δ` from the flag information and the syndrome of the second round. -/
-noncomputable def flagCore (G : (j : ℕ) → FlagGadget ι (Ψ j)) (B : (j : ℕ) → StepGadget ι (Ψ' j))
-    (m : ℕ) (δ : Option ℕ → (Fin m → F2) → Symp ι F2) (e : Symp ι F2)
-    (φ : FlagFaults ι Ψ Ψ') : Symp ι F2 :=
-  match flagStop G m e φ.flagged with
-  | none => flagTraj G e φ.flagged m
-  | some j => roundTraj B (flagTraj G e φ.flagged (j + 1)) φ.bare m +
-      δ (flagInfo G φ.flagged j) (roundBits B m (flagTraj G e φ.flagged (j + 1)) φ.bare)
+variable {M : ℕ → Symp ι F2} {H : ℕ → Set (Symp ι F2)}
+  {F : (j : ℕ) → FlagStepGadget ι (Ψ j)} {P : (j : ℕ) → StepGadget ι (Φ j)}
 
-/-- **The flag error-correction gadget** (Chao–Reichardt): a flagged round of the `m` generator
-measurements `G j`, stopped at the first flag or nontrivial outcome; after a stop, a bare round
-`B j` and the correction by the decoder `δ`; then the final correction faults. -/
-noncomputable def flagEC (G : (j : ℕ) → FlagGadget ι (Ψ j)) (B : (j : ℕ) → StepGadget ι (Ψ' j))
-    (m : ℕ) (δ : Option ℕ → (Fin m → F2) → Symp ι F2) : ECGadget ι (FlagFaults ι Ψ Ψ') where
-  out e φ := flagCore G B m δ e φ + φ.corr
-  faults φ := (∑ j ∈ range m, (G j).faults (φ.flagged j)) + roundFaults B m φ.bare +
-    Symp.weight φ.corr
+/-- One unflagged flag step with at most one fault keeps the frame within `faults` errors of
+the logical frame (up to a multiple of the measured stabilizer). -/
+theorem FlagStepGadget.IsFlagStep.decodes {Ψ₀ : Type*} {G : FlagStepGadget ι Ψ₀} {Mj : Symp ι F2}
+    {Hj : Set (Symp ι F2)} (hG : G.IsFlagStep Mj Hj) (hMj : Mj ∈ V) {e l : Symp ι F2} {r : ℕ}
+    {ψ : Ψ₀} (he : Decodes V r e l) (h1 : G.faults ψ ≤ 1) (hf : G.flag e ψ = 0) :
+    Decodes V (r + G.faults ψ) (G.out e ψ) l := by
+  obtain ⟨f, hf', hm⟩ := he
+  rcases Nat.eq_zero_or_pos (G.faults ψ) with h0 | hpos
+  · obtain ⟨⟨a, ha⟩, -, -⟩ := hG.zero e ψ h0
+    refine ⟨f, by omega, ?_⟩
+    have : G.out e ψ + f + l = (e + f + l) + a • Mj := by rw [ha]; f2_abel
+    rw [this]
+    exact V.add_mem hm (V.smul_mem a hMj)
+  · obtain ⟨a, g, hg, ho⟩ := hG.unflagged e ψ h1 hf
+    refine ⟨f + g, (Symp.weight_add_le _ _).trans (by omega), ?_⟩
+    have : G.out e ψ + (f + g) + l = (e + f + l) + a • Mj := by rw [ho]; f2_abel
+    rw [this]
+    exact V.add_mem hm (V.smul_mem a hMj)
 
-variable {M : ℕ → Symp ι F2} {m : ℕ} {H : ℕ → Set (Symp ι F2)}
-  {G : (j : ℕ) → FlagGadget ι (Ψ j)} {B : (j : ℕ) → StepGadget ι (Ψ' j)}
-
-/-- A stretch of fault-free flagged measurements changes the data only by stabilizers. -/
-theorem flagTraj_clean (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsFlagStep (M j) (H j))
-    (e : Symp ι F2) (ψ : (j : ℕ) → Ψ j) {k₀ : ℕ} :
-    ∀ k, k₀ ≤ k → k ≤ m → (∀ j, k₀ ≤ j → j < k → (G j).faults (ψ j) = 0) →
-      flagTraj G e ψ k + flagTraj G e ψ k₀ ∈ V := by
+/-- Before the first flag, the frame of the flagged measurements stays within the input errors
+plus the faults so far of the logical frame. -/
+theorem flagTraj_decodes (hMV : ∀ j < m, M j ∈ V) (hF : ∀ j, (F j).IsFlagStep (M j) (H j))
+    {e l : Symp ι F2} {r : ℕ} (ψ : (j : ℕ) → Ψ j) (he : Decodes V r e l)
+    (h1 : r + ∑ j ∈ range m, (F j).faults (ψ j) ≤ 1) :
+    ∀ k ≤ m, (∀ j < k, (F j).flag (flagTraj F e ψ j) (ψ j) = 0) →
+      Decodes V (r + ∑ j ∈ range k, (F j).faults (ψ j)) (flagTraj F e ψ k) l := by
   intro k
   induction k with
-  | zero =>
-    intro h0 _ _
-    rw [Nat.le_zero.1 h0, f2_add_self]
-    exact V.zero_mem
+  | zero => intro _ _; simpa [flagTraj] using he
   | succ k ih =>
-    intro hk hkm hz
-    rcases Nat.lt_or_ge k k₀ with hlt | hge
-    · rw [show k₀ = k + 1 by omega, f2_add_self]
-      exact V.zero_mem
-    · have ih' := ih hge (by omega) fun j hj1 hj2 => hz j hj1 (by omega)
-      obtain ⟨⟨a, ha⟩, -, -⟩ :=
-        (hG k).clean (flagTraj G e ψ k) (ψ k) (hz k hge (by omega))
-      have : flagTraj G e ψ (k + 1) + flagTraj G e ψ k₀ =
-          (flagTraj G e ψ k + flagTraj G e ψ k₀) + a • M k := by
-        change (G k).out _ _ + _ = _
-        rw [ha]
-        f2_abel
+    intro hk hfl
+    have hle : ∑ j ∈ range (k + 1), (F j).faults (ψ j) ≤ ∑ j ∈ range m, (F j).faults (ψ j) :=
+      Finset.sum_le_sum_of_subset (Finset.range_subset_range.2 hk)
+    have hkk : (F k).faults (ψ k) ≤ 1 := by
+      rw [Finset.sum_range_succ] at hle
+      omega
+    have := (hF k).decodes (hMV k (by omega)) (ih (by omega) fun j hj => hfl j (by omega)) hkk
+      (hfl k (by omega))
+    rw [Finset.sum_range_succ, ← add_assoc]
+    exact this
+
+/-- A fault-free flagged measurement of an error-free state does not trigger. -/
+theorem not_triggers_of_decodes_zero (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
+    (hF : ∀ j, (F j).IsFlagStep (M j) (H j)) {e l : Symp ι F2} (hl : l ∈ Symp.dual V)
+    {ψ : (j : ℕ) → Ψ j} {j : ℕ} (hj : j < m) (h0 : (F j).faults (ψ j) = 0)
+    (hd : Decodes V 0 (flagTraj F e ψ j) l) : ¬ Triggers F e ψ j := by
+  obtain ⟨-, hb, hfl⟩ := (hF j).zero (flagTraj F e ψ j) (ψ j) h0
+  have hm := decodes_zero_iff.1 hd
+  have hform : Symp.form (flagTraj F e ψ j) (M j) = 0 := by
+    rw [form_eq_of_add_mem (hV (hMV j hj)) hm]
+    exact (Symp.mem_dual'.1 hl) _ (hMV j hj)
+  rintro (h | h)
+  · exact h (by rw [hb, hform])
+  · exact h hfl
+
+/-- A fault-free unflagged round of extraction changes the frame only by stabilizers. -/
+theorem roundTraj_add_mem_of_zero (hMV : ∀ j < m, M j ∈ V)
+    (hP : ∀ j, (P j).IsMeasStep (M j) 0) (e : Symp ι F2) {ψ : (j : ℕ) → Φ j}
+    (h0 : roundFaults P m ψ = 0) : roundTraj P e ψ m + e ∈ V := by
+  obtain ⟨g, hg, hm⟩ := roundTraj_out hMV hP e ψ h0.le
+  rw [h0] at hg
+  rwa [Symp.weight_eq_zero.1 (Nat.le_zero.1 hg), add_zero] at hm
+
+/-- **Chao–Reichardt theorem (ECCP, `t = 1`).** For a stabilizer space `V` of distance at
+least `3` generated by `M 0, …, M (m - 1)`, flagged steps with flagged error sets `H j`, fault-free
+ideal unflagged steps, a decoder correcting weight-one errors and flag decoders correcting the
+flagged errors, the flag protocol satisfies the FT error-correction correctness property for one
+error: an input at most `r` errors away from the logical frame `l`, with `s` faults and
+`r + s ≤ 1`, leaves the protocol decoding to `l`. -/
+theorem flagEC_isECCP (hV : V ≤ Symp.dual V)
+    (hM : Submodule.span F2 (Set.range fun j : Fin m => M j) = V) (hd : DistGE V 3)
+    (hF : ∀ j, (F j).IsFlagStep (M j) (H j)) (hP : ∀ j, (P j).IsMeasStep (M j) 0)
+    {δ : (Fin m → F2) → Symp ι F2} (hδ : IsSympDecoder (fun j : Fin m => M j) 1 δ)
+    {δF : ℕ → (Fin m → F2) → Symp ι F2}
+    (hδF : ∀ i < m, ∀ h ∈ H i, h + δF i (syn (fun j : Fin m => M j) h) ∈ V) :
+    (flagEC m F P δ δF).IsECCP V 1 := by
+  classical
+  have hMV : ∀ j < m, M j ∈ V := fun j hj => generators_mem hM ⟨j, hj⟩
+  intro r e l φ hl he hrs
+  simp only [flagEC] at hrs ⊢
+  set sF := ∑ j ∈ range m, (F j).faults (φ.flagged j)
+  have h1 : r + sF ≤ 1 := by omega
+  split_ifs with htr hflag
+  · -- triggered by a raised flag at the first trigger `i`
+    set i := Nat.find htr
+    obtain ⟨hi, -⟩ := Nat.find_spec htr
+    have hmin : ∀ j < i, ¬ Triggers F e φ.flagged j := fun j hj htj =>
+      Nat.find_min htr hj ⟨by omega, htj⟩
+    have hnf : ∀ j < i, (F j).flag (flagTraj F e φ.flagged j) (φ.flagged j) = 0 :=
+      fun j hj => by_contra fun hne => hmin j hj (Or.inr hne)
+    have hsub : ∑ j ∈ range (i + 1), (F j).faults (φ.flagged j) ≤ sF :=
+      Finset.sum_le_sum_of_subset (Finset.range_subset_range.2 (by omega))
+    rw [Finset.sum_range_succ] at hsub
+    -- the flag forces a fault at step `i`, so everything else is fault-free
+    have hfi : (F i).faults (φ.flagged i) ≠ 0 := fun h0 =>
+      hflag ((hF i).zero _ _ h0).2.2
+    have hr : r = 0 := by omega
+    have hbefore : ∑ j ∈ range i, (F j).faults (φ.flagged j) = 0 := by omega
+    have hplain : roundFaults P m φ.plain = 0 := by omega
+    have hdi := flagTraj_decodes hMV hF φ.flagged he h1 i hi.le hnf
+    rw [hr, hbefore] at hdi
+    have hxi := decodes_zero_iff.1 hdi
+    obtain ⟨h, hh, hout⟩ := (hF i).flagged _ _ (by omega) hflag
+    set e₁ := flagTraj F e φ.flagged (i + 1)
+    have he₁ : e₁ = flagTraj F e φ.flagged i + h := hout
+    have hb := roundBits_eq_syn hV hMV hP e₁ φ.plain hplain
+    have hsyn : syn (fun j : Fin m => M j) e₁ = syn (fun j : Fin m => M j) h := by
+      refine (syn_eq_syn_iff hM).2 ?_
+      have : e₁ + h = (flagTraj F e φ.flagged i + l) + l := by rw [he₁]; f2_abel
       rw [this]
-      exact V.add_mem ih' (V.smul_mem a (hMV k (by omega)))
+      exact (Symp.dual V).add_mem (hV hxi) hl
+    rw [hb, hsyn]
+    refine (decodes_zero_iff.2 ?_).mono (Nat.zero_le _)
+    have hround := roundTraj_add_mem_of_zero hMV hP e₁ hplain
+    have : roundTraj P e₁ φ.plain m + δF i (syn (fun j : Fin m => M j) h) + l =
+        (roundTraj P e₁ φ.plain m + e₁) + (flagTraj F e φ.flagged i + l) +
+          (h + δF i (syn (fun j : Fin m => M j) h)) := by rw [he₁]; f2_abel
+    rw [this]
+    exact V.add_mem (V.add_mem hround hxi) (hδF i hi h hh)
+  · -- triggered by a nontrivial bit with no flag at the first trigger `i`
+    set i := Nat.find htr
+    obtain ⟨hi, htri⟩ := Nat.find_spec htr
+    have hmin : ∀ j < i, ¬ Triggers F e φ.flagged j := fun j hj htj =>
+      Nat.find_min htr hj ⟨by omega, htj⟩
+    have hnf : ∀ j < i + 1, (F j).flag (flagTraj F e φ.flagged j) (φ.flagged j) = 0 := by
+      intro j hj
+      rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
+      · exact by_contra fun hne => hmin j hj (Or.inr hne)
+      · exact not_not.1 hflag
+    have hsub : ∑ j ∈ range (i + 1), (F j).faults (φ.flagged j) ≤ sF :=
+      Finset.sum_le_sum_of_subset (Finset.range_subset_range.2 (by omega))
+    have hd1 := flagTraj_decodes hMV hF φ.flagged he h1 (i + 1) (by omega) hnf
+    -- something must have gone wrong before or at step `i`
+    have hpos : 1 ≤ r + ∑ j ∈ range (i + 1), (F j).faults (φ.flagged j) := by
+      by_contra hcon
+      have hr : r = 0 := by omega
+      have hs : ∑ j ∈ range (i + 1), (F j).faults (φ.flagged j) = 0 := by omega
+      rw [Finset.sum_range_succ] at hs
+      have hdi := flagTraj_decodes hMV hF φ.flagged he h1 i hi.le
+        (fun j hj => hnf j (by omega))
+      rw [hr, (Nat.add_eq_zero_iff.1 hs).1] at hdi
+      exact not_triggers_of_decodes_zero hV hMV hF hl hi (Nat.add_eq_zero_iff.1 hs).2 hdi htri
+    have hplain : roundFaults P m φ.plain = 0 := by omega
+    set e₁ := flagTraj F e φ.flagged (i + 1)
+    obtain ⟨f, hf, hm⟩ := hd1.mono (show _ ≤ 1 by omega)
+    have hb := roundBits_eq_syn hV hMV hP e₁ φ.plain hplain
+    have hsyn : syn (fun j : Fin m => M j) e₁ = syn (fun j : Fin m => M j) f := by
+      refine (syn_eq_syn_iff hM).2 ?_
+      have : e₁ + f = (e₁ + f + l) + l := by f2_abel
+      rw [this]
+      exact (Symp.dual V).add_mem (hV hm) hl
+    rw [hb, hsyn]
+    refine (decodes_zero_iff.2 ?_).mono (Nat.zero_le _)
+    have hround := roundTraj_add_mem_of_zero hMV hP e₁ hplain
+    have : roundTraj P e₁ φ.plain m + δ (syn (fun j : Fin m => M j) f) + l =
+        (roundTraj P e₁ φ.plain m + e₁) + (e₁ + f + l) +
+          (f + δ (syn (fun j : Fin m => M j) f)) := by f2_abel
+    rw [this]
+    exact V.add_mem (V.add_mem hround hm) (hδ.add_mem hM (by simpa using hd) hf)
+  · -- nothing triggers
+    have hnf : ∀ j < m, (F j).flag (flagTraj F e φ.flagged j) (φ.flagged j) = 0 :=
+      fun j hj => by_contra fun hne => htr ⟨j, hj, Or.inr hne⟩
+    exact (flagTraj_decodes hMV hF φ.flagged he h1 m le_rfl hnf).mono (by omega)
 
-/-- Frames that agree modulo `V` have the same syndrome. -/
-theorem syn_eq_of_add_mem (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V) {x y : Symp ι F2}
-    (h : x + y ∈ V) : syn (fun j : Fin m => M j) x = syn (fun j : Fin m => M j) y := by
-  funext j
-  exact form_eq_of_add_mem (hV (hMV j j.2)) h
-
-/-- Elements of the normalizer have trivial syndrome. -/
-theorem syn_eq_zero_of_dual (hMV : ∀ j < m, M j ∈ V) {x : Symp ι F2} (h : x ∈ Symp.dual V) :
-    syn (fun j : Fin m => M j) x = 0 := by
-  funext j
-  exact (Symp.mem_dual'.1 h) _ (hMV j j.2)
-
-/-- A fault-free bare round reports the syndrome of its input and changes it only by
-stabilizers. -/
-theorem round_clean (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
-    (hB : ∀ j, (B j).IsMeasStep (M j) 0) (x : Symp ι F2) (ψ : (j : ℕ) → Ψ' j)
-    (h0 : roundFaults B m ψ = 0) :
-    roundBits B m x ψ = syn (fun j : Fin m => M j) x ∧ roundTraj B x ψ m + x ∈ V := by
-  refine ⟨roundBits_eq_syn hV hMV hB x ψ h0, ?_⟩
-  obtain ⟨g, hg, hm⟩ := roundTraj_out hMV hB x ψ (by omega)
-  rwa [Symp.weight_eq_zero.1 (Nat.le_zero.1 (hg.trans (le_of_eq h0))), add_zero] at hm
-
-/-- At a fault-free flagged measurement whose input agrees with `y` modulo `V`, the measurement
-reports the commutation bit of `y` and is not flagged. -/
-theorem trig_clean (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
-    (hG : ∀ j, (G j).IsFlagStep (M j) (H j)) {e y : Symp ι F2} {ψ : (j : ℕ) → Ψ j} {j : ℕ}
-    (hj : j < m) (h0 : (G j).faults (ψ j) = 0) (hy : flagTraj G e ψ j + y ∈ V) :
-    (Trig G e ψ j ↔ Symp.form y (M j) ≠ 0) ∧ (G j).flag (ψ j) = 0 := by
-  obtain ⟨-, hb, hf⟩ := (hG j).clean (flagTraj G e ψ j) (ψ j) h0
-  refine ⟨?_, hf⟩
-  rw [Trig, hb, hf, form_eq_of_add_mem (hV (hMV j hj)) hy]
-  simp
-
-/-- Two faults on distinct flagged measurements are bounded by the total. -/
-theorem faults_pair_le {f : ℕ → ℕ} {i j : ℕ} (hi : i < m) (hj : j < m) (hij : i ≠ j) :
-    f i + f j ≤ ∑ k ∈ range m, f k := by
-  rw [← Finset.sum_pair (f := f) hij]
-  exact Finset.sum_le_sum_of_subset fun k hk => by
-    rcases Finset.mem_insert.1 hk with rfl | hk
-    · exact Finset.mem_range.2 hi
-    · rw [Finset.mem_singleton.1 hk]
-      exact Finset.mem_range.2 hj
-
-/-- **Flag error correction, sharp form.** With `r` input errors and `s` faults, `r + s ≤ 1`, the
-output of the flag error-correction gadget is at most `r + s` errors away from the input logical
-frame, provided the decoder corrects every error of weight at most one without flag information
-and every flagged error of `H j` after a flag of measurement `j`. -/
-theorem flagEC_decodes (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
-    (hG : ∀ j, (G j).IsFlagStep (M j) (H j)) (hB : ∀ j, (B j).IsMeasStep (M j) 0)
-    {δ : Option ℕ → (Fin m → F2) → Symp ι F2}
-    (hδ0 : ∀ g, Symp.weight g ≤ 1 → g + δ none (syn (fun j : Fin m => M j) g) ∈ V)
-    (hδF : ∀ j < m, ∀ g ∈ H j, g + δ (some j) (syn (fun j : Fin m => M j) g) ∈ V)
-    {r : ℕ} {e l : Symp ι F2} (φ : FlagFaults ι Ψ Ψ') (hl : l ∈ Symp.dual V)
-    (hd : Decodes V r e l) (hs : r + (flagEC G B m δ).faults φ ≤ 1) :
-    Decodes V (r + (flagEC G B m δ).faults φ) ((flagEC G B m δ).out e φ) l := by
-  set Mm : Fin m → Symp ι F2 := fun j => M j with hMm
-  set s1 := ∑ j ∈ range m, (G j).faults (φ.flagged j) with hs1
-  set s2 := roundFaults B m φ.bare with hs2
-  have hfa : (flagEC G B m δ).faults φ = s1 + s2 + Symp.weight φ.corr := rfl
-  rw [hfa] at hs ⊢
-  suffices hcore : Decodes V (r + s1 + s2) (flagCore G B m δ e φ) l by
-    exact (hcore.add_weight le_rfl).mono (by omega)
-  -- the decoded logical frame is unchanged by a frame `y` with `x + y ∈ V`
-  have hfin : ∀ {x : Symp ι F2} {o : Option ℕ} {g : Symp ι F2} {j : ℕ},
-      flagStop G m e φ.flagged = some j → s2 = 0 →
-      flagTraj G e φ.flagged (j + 1) + x ∈ V → x + g + l ∈ V →
-      flagInfo G φ.flagged j = o → g + δ o (syn Mm g) ∈ V →
-      syn Mm x = syn Mm g → Decodes V 0 (flagCore G B m δ e φ) l := by
-    intro x o g j hst h2 hx hgl ho hδ hxg
-    obtain ⟨hb, ht⟩ := round_clean hV hMV hB (flagTraj G e φ.flagged (j + 1)) φ.bare h2
-    have hsyn : roundBits B m (flagTraj G e φ.flagged (j + 1)) φ.bare = syn Mm g := by
-      rw [hb, syn_eq_of_add_mem hV hMV hx, hxg]
-    refine decodes_zero_iff.2 ?_
-    have : flagCore G B m δ e φ + l =
-        (roundTraj B (flagTraj G e φ.flagged (j + 1)) φ.bare m +
-          flagTraj G e φ.flagged (j + 1)) + (flagTraj G e φ.flagged (j + 1) + x) +
-          (x + g + l) + (g + δ o (syn Mm g)) := by
-      simp only [flagCore, hst, ho, hsyn]
+/-- **ECRP without faults.** A fault-free run of the flag protocol returns a frame in the
+normalizer, whatever the input. -/
+theorem flagEC_isECRP_zero (hV : V ≤ Symp.dual V)
+    (hM : Submodule.span F2 (Set.range fun j : Fin m => M j) = V)
+    (hF : ∀ j, (F j).IsFlagStep (M j) (H j)) (hP : ∀ j, (P j).IsMeasStep (M j) 0)
+    {δ : (Fin m → F2) → Symp ι F2} (hδ : IsSympDecoder (fun j : Fin m => M j) 1 δ)
+    (δF : ℕ → (Fin m → F2) → Symp ι F2) (e : Symp ι F2) (φ : FlagBranch Ψ Φ)
+    (h0 : (flagEC m F P δ δF).faults φ = 0) :
+    PassesFilter V 0 ((flagEC m F P δ δF).out e φ) := by
+  classical
+  have hMV : ∀ j < m, M j ∈ V := fun j hj => generators_mem hM ⟨j, hj⟩
+  simp only [flagEC] at h0 ⊢
+  have hzero : ∀ j < m, (F j).faults (φ.flagged j) = 0 := fun j hj =>
+    Finset.sum_eq_zero_iff.1 (Nat.add_eq_zero_iff.1 h0).1 j (Finset.mem_range.2 hj)
+  have hplain : roundFaults P m φ.plain = 0 := (Nat.add_eq_zero_iff.1 h0).2
+  -- fault-free flagged steps change the frame only by stabilizers
+  have htraj : ∀ k ≤ m, flagTraj F e φ.flagged k + e ∈ V := by
+    intro k
+    induction k with
+    | zero => intro _; simp [flagTraj, f2_add_self]
+    | succ k ih =>
+      intro hk
+      obtain ⟨⟨a, ha⟩, -, -⟩ := (hF k).zero (flagTraj F e φ.flagged k) _ (hzero k (by omega))
+      have : flagTraj F e φ.flagged (k + 1) + e = (flagTraj F e φ.flagged k + e) + a • M k := by
+        change (F k).out _ _ + e = _
+        rw [ha]; f2_abel
+      rw [this]
+      exact V.add_mem (ih (by omega)) (V.smul_mem a (hMV k (by omega)))
+  refine ⟨0, by simp, ?_⟩
+  rw [add_zero]
+  split_ifs with htr hflag
+  · exact absurd ((hF _).zero _ _ (hzero _ (Nat.find_spec htr).1)).2.2 hflag
+  · set e₁ := flagTraj F e φ.flagged (Nat.find htr + 1)
+    rw [roundBits_eq_syn hV hMV hP e₁ φ.plain hplain]
+    have : roundTraj P e₁ φ.plain m + δ (syn (fun j : Fin m => M j) e₁) =
+        (roundTraj P e₁ φ.plain m + e₁) + (e₁ + δ (syn (fun j : Fin m => M j) e₁)) := by
       f2_abel
     rw [this]
-    exact V.add_mem (V.add_mem (V.add_mem ht hx) hgl) hδ
-  by_cases h1 : s1 = 0
-  · -- a fault-free flagged round
-    have hz : ∀ j < m, (G j).faults (φ.flagged j) = 0 := fun j hj =>
-      (Finset.sum_eq_zero_iff.1 h1) j (Finset.mem_range.2 hj)
-    have htr : ∀ k ≤ m, flagTraj G e φ.flagged k + e ∈ V := fun k hk =>
-      flagTraj_clean (k₀ := 0) hMV hG e φ.flagged k (Nat.zero_le _) hk
-        fun j _ hj => hz j (by omega)
-    obtain ⟨f, hf, hm⟩ := hd
-    cases hst : flagStop G m e φ.flagged with
-    | none =>
-      have h : Decodes V r (flagTraj G e φ.flagged m) l := by
-        refine ⟨f, hf, ?_⟩
-        have : flagTraj G e φ.flagged m + f + l = (flagTraj G e φ.flagged m + e) + (e + f + l) := by
-          f2_abel
-        rw [this]
-        exact V.add_mem (htr m le_rfl) hm
-      have hc : flagCore G B m δ e φ = flagTraj G e φ.flagged m := by
-        simp only [flagCore, hst]
-      rw [hc]
-      exact h.mono (by omega)
-    | some j =>
-      obtain ⟨hj, ht, -⟩ := flagStop_eq_some hst
-      obtain ⟨hti, hfl⟩ := trig_clean hV hMV hG hj (hz j hj) (htr j hj.le)
-      have hne : Symp.form e (M j) ≠ 0 := hti.1 ht
-      have hef : e + f ∈ Symp.dual V := by
-        have : e + f = (e + f + l) + l := by f2_abel
-        rw [this]
-        exact (Symp.dual V).add_mem (hV hm) hl
-      have hr : r ≠ 0 := by
-        rintro rfl
-        rw [Symp.weight_eq_zero.1 (Nat.le_zero.1 hf), add_zero] at hef
-        exact hne ((Symp.mem_dual'.1 hef) _ (hMV j hj))
-      have h2 : s2 = 0 := by omega
-      have hsyn : syn Mm e = syn Mm f := by
-        have h0 := syn_eq_zero_of_dual hMV hef
-        rw [syn_add] at h0
-        rw [← sub_eq_zero, f2_sub]
-        exact h0
-      have ho : flagInfo G φ.flagged j = none := by
-        simp [flagInfo, hfl]
-      exact (hfin hst h2 (htr (j + 1) hj) hm ho (hδ0 f (hf.trans (by omega))) hsyn).mono
-        (Nat.zero_le _)
-  · -- exactly one faulty flagged measurement, no input errors
-    obtain ⟨j0, hj0m, hj0⟩ : ∃ j0 ∈ range m, (G j0).faults (φ.flagged j0) ≠ 0 := by
-      by_contra hcon
-      push Not at hcon
-      exact h1 (Finset.sum_eq_zero hcon)
-    have hj0m' := Finset.mem_range.1 hj0m
-    have hr : r = 0 := by
-      have := Finset.single_le_sum (f := fun j => (G j).faults (φ.flagged j))
-        (fun _ _ => Nat.zero_le _) hj0m
-      omega
-    have h2 : s2 = 0 := by
-      have := Finset.single_le_sum (f := fun j => (G j).faults (φ.flagged j))
-        (fun _ _ => Nat.zero_le _) hj0m
-      omega
-    have hone : (G j0).faults (φ.flagged j0) ≤ 1 := by
-      have := Finset.single_le_sum (f := fun j => (G j).faults (φ.flagged j))
-        (fun _ _ => Nat.zero_le _) hj0m
-      omega
-    have hz : ∀ j < m, j ≠ j0 → (G j).faults (φ.flagged j) = 0 := by
-      intro j hj hne
-      have := faults_pair_le (f := fun j => (G j).faults (φ.flagged j)) hj hj0m' hne
-      omega
-    subst hr
-    have hel : e + l ∈ V := decodes_zero_iff.1 hd
-    have he : e ∈ Symp.dual V := by
-      have : e = (e + l) + l := by f2_abel
-      rw [this]
-      exact (Symp.dual V).add_mem (hV hel) hl
-    have hpre : ∀ k ≤ j0, flagTraj G e φ.flagged k + e ∈ V := fun k hk =>
-      flagTraj_clean (k₀ := 0) hMV hG e φ.flagged k (Nat.zero_le _) (by omega)
-        fun j _ hj => hz j (by omega) (by omega)
-    obtain ⟨a, g, hout, hg0, hgH⟩ := (hG j0).single (flagTraj G e φ.flagged j0) (φ.flagged j0) hone
-    have hpost : ∀ k, j0 + 1 ≤ k → k ≤ m → flagTraj G e φ.flagged k + (e + g) ∈ V := by
-      intro k hk hkm
-      have h := flagTraj_clean (k₀ := j0 + 1) hMV hG e φ.flagged k hk hkm
-        fun j hj1 hj2 => hz j (by omega) (by omega)
-      have : flagTraj G e φ.flagged k + (e + g) = (flagTraj G e φ.flagged k +
-          flagTraj G e φ.flagged (j0 + 1)) + (flagTraj G e φ.flagged j0 + e) + a • M j0 := by
-        change _ = _ + ((G j0).out _ _) + _ + _
-        rw [hout]
-        f2_abel
-      rw [this]
-      exact V.add_mem (V.add_mem h (hpre j0 le_rfl)) (V.smul_mem a (hMV j0 hj0m'))
-    have hsyng : syn Mm (e + g) = syn Mm g := by
-      rw [syn_add, syn_eq_zero_of_dual hMV he, zero_add]
-    have hgl : e + g + g + l ∈ V := by
-      rwa [show e + g + g + l = e + l by f2_abel]
-    cases hst : flagStop G m e φ.flagged with
-    | none =>
-      have hnt := flagStop_eq_none hst j0 hj0m'
-      have hf0 : (G j0).flag (φ.flagged j0) = 0 := by
-        by_contra h
-        exact hnt (Or.inr h)
-      have hw : Symp.weight g ≤ 1 := (hg0 hf0).trans hone
-      have hc : flagCore G B m δ e φ = flagTraj G e φ.flagged m := by
-        simp only [flagCore, hst]
-      rw [hc]
-      refine ⟨g, hw.trans (by omega), ?_⟩
-      have : flagTraj G e φ.flagged m + g + l =
-          (flagTraj G e φ.flagged m + (e + g)) + (e + l) := by f2_abel
-      rw [this]
-      exact V.add_mem (hpost m (by omega) le_rfl) hel
-    | some j =>
-      obtain ⟨hj, ht, hmin⟩ := flagStop_eq_some hst
-      have hjj0 : j0 ≤ j := by
-        by_contra hlt
-        push Not at hlt
-        have hc := trig_clean hV hMV hG (hlt.trans hj0m') (hz j (by omega) (by omega))
-          (hpre j hlt.le)
-        exact hc.1.1 ht ((Symp.mem_dual'.1 he) _ (hMV j (by omega)))
-      have hx := hpost (j + 1) (by omega) (by omega)
-      by_cases hfl : (G j0).flag (φ.flagged j0) = 0
-      · have hw : Symp.weight g ≤ 1 := (hg0 hfl).trans hone
-        have ho : flagInfo G φ.flagged j = none := by
-          rcases Nat.eq_or_lt_of_le hjj0 with rfl | hlt
-          · simp [flagInfo, hfl]
-          · have hc := trig_clean hV hMV hG hj (hz j hj (by omega)) (hpost j hlt (by omega))
-            simp [flagInfo, hc.2]
-        exact (hfin hst h2 hx hgl ho (hδ0 g hw) hsyng).mono (Nat.zero_le _)
-      · have hjeq : j = j0 := by
-          by_contra hne
-          exact hmin j0 (lt_of_le_of_ne hjj0 (Ne.symm hne)) (Or.inr hfl)
-        subst hjeq
-        have ho : flagInfo G φ.flagged j = some j := by
-          simp [flagInfo, hfl]
-        exact (hfin hst h2 hx hgl ho (hδF j hj g (hgH hfl)) hsyng).mono (Nat.zero_le _)
+    exact (Symp.dual V).add_mem (hV (roundTraj_add_mem_of_zero hMV hP e₁ hplain))
+      (hδ.add_mem_dual hM e₁)
+  · have he : e ∈ Symp.dual V := by
+      refine mem_dual_of_syn_eq_zero hM (funext fun j => ?_)
+      have hnt : ¬ Triggers F e φ.flagged j := fun h => htr ⟨j, j.isLt, h⟩
+      have hb := ((hF j).zero (flagTraj F e φ.flagged j) _ (hzero j j.isLt)).2.1
+      have hform : Symp.form (flagTraj F e φ.flagged j) (M j) = Symp.form e (M j) :=
+        form_eq_of_add_mem (hV (hMV j j.isLt)) (htraj j j.isLt.le)
+      simp only [syn_apply, Pi.zero_apply]
+      rw [← hform, ← hb]
+      exact not_not.1 fun hne => hnt (Or.inl hne)
+    have : flagTraj F e φ.flagged m = (flagTraj F e φ.flagged m + e) + e := by f2_abel
+    rw [this]
+    exact (Symp.dual V).add_mem (hV (htraj m le_rfl)) he
 
-/-- **Flag error correction satisfies ECCP for one fault** (Chao–Reichardt; Gottesman,
-Definition 10.18 with `t = 1`). -/
-theorem flagEC_isECCP (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
-    (hG : ∀ j, (G j).IsFlagStep (M j) (H j)) (hB : ∀ j, (B j).IsMeasStep (M j) 0)
-    {δ : Option ℕ → (Fin m → F2) → Symp ι F2}
-    (hδ0 : ∀ g, Symp.weight g ≤ 1 → g + δ none (syn (fun j : Fin m => M j) g) ∈ V)
-    (hδF : ∀ j < m, ∀ g ∈ H j, g + δ (some j) (syn (fun j : Fin m => M j) g) ∈ V) :
-    (flagEC G B m δ).IsECCP V 1 := fun _ _ _ φ hl hd hs =>
-  (flagEC_decodes hV hMV hG hB hδ0 hδF φ hl hd hs).mono hs
+/-- **The flag protocol is an FT error-correction gadget for `t = 1`** (ECRP and ECCP) when
+every frame passes the `1`-filter, as for perfect distance-three codes. -/
+theorem flagEC_isFTEC (hV : V ≤ Symp.dual V)
+    (hM : Submodule.span F2 (Set.range fun j : Fin m => M j) = V) (hd : DistGE V 3)
+    (hperf : ∀ e, PassesFilter V 1 e)
+    (hF : ∀ j, (F j).IsFlagStep (M j) (H j)) (hP : ∀ j, (P j).IsMeasStep (M j) 0)
+    {δ : (Fin m → F2) → Symp ι F2} (hδ : IsSympDecoder (fun j : Fin m => M j) 1 δ)
+    {δF : ℕ → (Fin m → F2) → Symp ι F2}
+    (hδF : ∀ i < m, ∀ h ∈ H i, h + δF i (syn (fun j : Fin m => M j) h) ∈ V) :
+    (flagEC m F P δ δF).IsFTEC V 1 where
+  ecrp e φ hφ := by
+    rcases Nat.lt_or_ge ((flagEC m F P δ δF).faults φ) 1 with h0 | h1
+    · have h0' : (flagEC m F P δ δF).faults φ = 0 := by omega
+      rw [h0']
+      exact flagEC_isECRP_zero hV hM hF hP hδ δF e φ h0'
+    · rw [show (flagEC m F P δ δF).faults φ = 1 by omega]
+      exact hperf _
+  eccp := flagEC_isECCP hV hM hd hF hP hδ hδF
 
-/-- **Without faults, flag error correction returns every input to the code space** (ECRP with
-`t = 0`), for a decoder whose correction has the syndrome it is given. -/
-theorem flagEC_isECRP_zero (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
-    (hspan : ∀ x, syn (fun j : Fin m => M j) x = 0 → x ∈ Symp.dual V)
-    (hG : ∀ j, (G j).IsFlagStep (M j) (H j)) (hB : ∀ j, (B j).IsMeasStep (M j) 0)
-    {δ : Option ℕ → (Fin m → F2) → Symp ι F2}
-    (hδ : ∀ x, syn (fun j : Fin m => M j) (δ none (syn (fun j : Fin m => M j) x)) =
-      syn (fun j : Fin m => M j) x) :
-    (flagEC G B m δ).IsECRP V 0 := by
-  intro e φ hφ
-  set Mm : Fin m → Symp ι F2 := fun j => M j with hMm
-  have hfa : (flagEC G B m δ).faults φ = (∑ j ∈ range m, (G j).faults (φ.flagged j)) +
-      roundFaults B m φ.bare + Symp.weight φ.corr := rfl
-  have hφ0 : (flagEC G B m δ).faults φ = 0 := Nat.le_zero.1 hφ
-  rw [hfa] at hφ0
-  have hc0 : φ.corr = 0 := Symp.weight_eq_zero.1 (by omega)
-  have h2 : roundFaults B m φ.bare = 0 := by omega
-  have hz : ∀ j < m, (G j).faults (φ.flagged j) = 0 := fun j hj =>
-    (Finset.sum_eq_zero_iff.1 (by omega : (∑ j ∈ range m, (G j).faults (φ.flagged j)) = 0)) j
-      (Finset.mem_range.2 hj)
-  have htr : ∀ k ≤ m, flagTraj G e φ.flagged k + e ∈ V := fun k hk =>
-    flagTraj_clean (k₀ := 0) hMV hG e φ.flagged k (Nat.zero_le _) hk fun j _ hj => hz j (by omega)
-  refine ⟨0, by simp, ?_⟩
-  change flagCore G B m δ e φ + φ.corr + 0 ∈ Symp.dual V
-  rw [hc0, add_zero, add_zero]
-  refine hspan _ ?_
-  cases hst : flagStop G m e φ.flagged with
-  | none =>
-    have hnt := flagStop_eq_none hst
-    have hsyn : syn Mm e = 0 := by
-      funext j
-      have hc := trig_clean hV hMV hG j.2 (hz j j.2) (htr j j.2.le)
-      by_contra hne
-      exact hnt j j.2 (hc.1.2 hne)
-    have hc : flagCore G B m δ e φ = flagTraj G e φ.flagged m := by
-      simp only [flagCore, hst]
-    rw [hc, syn_eq_of_add_mem hV hMV (htr m le_rfl), hsyn]
-  | some j =>
-    obtain ⟨hj, -, -⟩ := flagStop_eq_some hst
-    have hfl := (trig_clean hV hMV hG hj (hz j hj) (htr j hj.le)).2
-    obtain ⟨hb, ht⟩ := round_clean hV hMV hB (flagTraj G e φ.flagged (j + 1)) φ.bare h2
-    have hx := htr (j + 1) hj
-    have hsyn : roundBits B m (flagTraj G e φ.flagged (j + 1)) φ.bare = syn Mm e := by
-      rw [hb, syn_eq_of_add_mem hV hMV hx]
-    have ho : flagInfo G φ.flagged j = none := by
-      simp [flagInfo, hfl]
-    have hc : flagCore G B m δ e φ = roundTraj B (flagTraj G e φ.flagged (j + 1)) φ.bare m +
-        δ none (syn Mm e) := by
-      simp only [flagCore, hst, ho, hsyn]
-    have hre : roundTraj B (flagTraj G e φ.flagged (j + 1)) φ.bare m + e ∈ V := by
-      have : roundTraj B (flagTraj G e φ.flagged (j + 1)) φ.bare m + e =
-          (roundTraj B (flagTraj G e φ.flagged (j + 1)) φ.bare m +
-            flagTraj G e φ.flagged (j + 1)) + (flagTraj G e φ.flagged (j + 1) + e) := by f2_abel
-      rw [this]
-      exact V.add_mem ht hx
-    rw [hc, syn_add, syn_eq_of_add_mem hV hMV hre, hδ, f2_add_self]
+end Protocol
 
-end FlagEC
+/-! ### Flag decoders -/
+
+section FlagDecoder
+
+variable {ι κ : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)}
+
+/-- The flagged errors `H` are **distinguishable** (Chao–Reichardt): two of them with the same
+syndrome differ by a stabilizer. -/
+def Distinguishable (M : κ → Symp ι F2) (V : Submodule F2 (Symp ι F2)) (H : Set (Symp ι F2)) :
+    Prop :=
+  ∀ h ∈ H, ∀ h' ∈ H, syn M h = syn M h' → h + h' ∈ V
+
+open Classical in
+/-- The flag decoder: a flagged error with the given syndrome, if there is one. -/
+noncomputable def flagDecoder (M : κ → Symp ι F2) (H : Set (Symp ι F2)) (σ : κ → F2) :
+    Symp ι F2 :=
+  if hs : ∃ h ∈ H, syn M h = σ then hs.choose else 0
+
+/-- With distinguishable flagged errors, the flag decoder corrects every flagged error. -/
+theorem flagDecoder_spec {M : κ → Symp ι F2} {H : Set (Symp ι F2)}
+    (hH : Distinguishable M V H) {h : Symp ι F2} (hh : h ∈ H) :
+    h + flagDecoder M H (syn M h) ∈ V := by
+  classical
+  have hs : ∃ h' ∈ H, syn M h' = syn M h := ⟨h, hh, rfl⟩
+  rw [flagDecoder, dite_eq_left_of_eq_true (eq_true hs)]
+  exact hH h hh _ hs.choose_spec.1 hs.choose_spec.2.symm
+
+end FlagDecoder
 
 end PauliFrame

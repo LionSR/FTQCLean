@@ -104,11 +104,11 @@ end RepRecords
 
 section Match
 
-variable {ι : Type*} [Fintype ι] {β : Type*} {G : ℕ → FlagGadget ι β} {m : ℕ}
+variable {ι : Type*} [Fintype ι] {β : Type*} {G : ℕ → LocationFlagGadget ι β} {m : ℕ}
   {o r : ℕ → ℕ → F2} {e : Symp ι F2} {ρ : ℕ → ℕ → β}
 
 /-- A round reports the records `o i`, `r i`. -/
-def RoundOK (G : ℕ → FlagGadget ι β) (m : ℕ) (o r : ℕ → ℕ → F2) (i : ℕ) (x : Symp ι F2)
+def RoundOK (G : ℕ → LocationFlagGadget ι β) (m : ℕ) (o r : ℕ → ℕ → F2) (i : ℕ) (x : Symp ι F2)
     (ψ : ℕ → β) : Prop :=
   (∀ j : Fin m, flagBits G m x ψ j = o i j) ∧ ∀ j < m, (G j).flag (ψ j) = r i j
 
@@ -148,7 +148,7 @@ theorem frTraj_congr {ρ' : ℕ → ℕ → β} :
     ∀ k, (∀ i < k, ρ i = ρ' i) → frTraj G m e ρ k = frTraj G m e ρ' k
   | 0, _ => rfl
   | k + 1, h => by
-    change flagTraj G (frTraj G m e ρ k) (ρ k) m = flagTraj G (frTraj G m e ρ' k) (ρ' k) m
+    change locationFlagTraj G (frTraj G m e ρ k) (ρ k) m = locationFlagTraj G (frTraj G m e ρ' k) (ρ' k) m
     rw [frTraj_congr k fun i hi => h i (by omega), h k (by omega)]
 
 /-- **A branch that reports the records stops after the same round.** -/
@@ -204,12 +204,12 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
 
 omit [DecidableEq ι] in
 /-- The trajectory through the rounds is `frTraj`. -/
-theorem genTraj_eq_frTraj {β : Type*} (G : ℕ → FlagGadget ι β) (m : ℕ) (e : Symp ι F2)
+theorem genTraj_eq_frTraj {β : Type*} (G : ℕ → LocationFlagGadget ι β) (m : ℕ) (e : Symp ι F2)
     (ρ : ℕ → ℕ → β) :
-    ∀ n, genTraj (fun _ x ψ => flagTraj G x ψ m) e ρ n = frTraj G m e ρ n
+    ∀ n, genTraj (fun _ x ψ => locationFlagTraj G x ψ m) e ρ n = frTraj G m e ρ n
   | 0 => rfl
   | n + 1 => by
-    change flagTraj G (genTraj _ e ρ n) (ρ n) m = flagTraj G (frTraj G m e ρ n) (ρ n) m
+    change locationFlagTraj G (genTraj _ e ρ n) (ρ n) m = locationFlagTraj G (frTraj G m e ρ n) (ρ n) m
     rw [genTraj_eq_frTraj G m e ρ n]
 
 /-- **Repeated flag error correction** in Hilbert space, for the records `o`, `r`: the flagged
@@ -231,13 +231,13 @@ theorem repCircuit_realizesEC (S : StabCode ι) (H : ℕ → FlagHCircuit ι w) 
     (hP : (repCircuit H hS m t N δ o r).IsPauliFault Φ P) :
     RealizesEC S (flagRepEC (fun j => (H j).C.gadget) m δ t N) Φ.card
       ((repCircuit H hS m t N δ o r).pauliBranch P) := by
-  set G : ℕ → FlagGadget ι (FLoc w → LocFault) := fun j => (H j).C.gadget with hG
+  set G : ℕ → LocationFlagGadget ι (FLoc w → LocFault) := fun j => (H j).C.gadget with hG
   have hX : ∀ j, ∀ χ ∈ S.codeSpace, Pauli.toMatrix (H j).measOp *ᵥ χ = χ := fun j χ hχ =>
     StabCode.mem_codeSpace.1 hχ _ (hM j)
   have : Nonempty (ℕ → FLoc w → LocFault) := ⟨fun _ _ => 0⟩
   have hfull := thenGadget_realizes (X := S.codeSpace)
     (fun _ _ h => seqGadget_realizesTr S.codeSpace (fun i => roundCircuit H hS m (o i) (r i))
-      (fun _ x ψ => flagTraj G x ψ m) (fun i x ψ => RoundOK G m o r i x ψ)
+      (fun _ x ψ => locationFlagTraj G x ψ m) (fun i x ψ => RoundOK G m o r i x ψ)
       (fun _ => flagFaults G m) (fun i _ _ h' => roundCircuit_realizes H hS hX m (o i) (r i) h')
       (recRounds m o r t N) h)
     (fun _ _ h => corrGadget_realizes S.codeSpace _ h) hP
@@ -272,12 +272,12 @@ theorem repCircuit_realizesEC (S : StabCode ι) (H : ℕ → FlagHCircuit ι w) 
         frTraj_congr k fun i hi => hρρ' i (by omega)
       have hok' : ∀ i < n, RoundOK G m o r i (frTraj G m E.toSymp ρ' i) (ρ' i) := by
         intro i hi
-        have h1 : RoundOK G m o r i (genTraj (fun _ x ψ => flagTraj G x ψ m) E.toSymp ρ i)
+        have h1 : RoundOK G m o r i (genTraj (fun _ x ψ => locationFlagTraj G x ψ m) E.toSymp ρ i)
             (ρ i) := hrounds i (hn ▸ hi)
         rw [genTraj_eq_frTraj, htr i hi.le, hρρ' i hi] at h1
         exact h1
       congr 2
-      change genTraj (fun _ x ψ => flagTraj G x ψ m) E.toSymp ρ (recRounds m o r t N) +
+      change genTraj (fun _ x ψ => locationFlagTraj G x ψ m) E.toSymp ρ (recRounds m o r t N) +
         recCorr m δ o r t N + wc = flagRepCore G m δ t N E.toSymp ρ' + wc
       rw [flagRepCore_eq hok' δ hn.symm, genTraj_eq_frTraj, hn, htr n le_rfl]
 

@@ -90,9 +90,9 @@ theorem binomial_tail_le_exp (n t : ℕ) {ε : ℝ} (h0 : 0 ≤ ε)
     calc (ε + 1) ^ (n - (t + 1)) ≤ Real.exp ε ^ (n - (t + 1)) := by
           gcongr; exact Real.add_one_le_exp ε
       _ = Real.exp (ε * ((n : ℝ) - t - 1)) := by
-          rw [← Real.exp_nat_mul, hcast, mul_comm]
+          rw [← Real.exp_natCast_mul, hcast, mul_comm]
       _ ≤ Real.exp (t + 1) := Real.exp_le_exp.2 h
       _ = Real.exp 1 ^ (t + 1) := by
-          rw [← Real.exp_nat_mul]; push_cast; ring_nf
+          rw [← Real.exp_natCast_mul]; push_cast; ring_nf
   rw [mul_pow, mul_assoc, mul_comm (Real.exp 1 ^ (t + 1))]
   gcongr

@@ -94,7 +94,7 @@ def FlagRounds.round {Ψ : ℕ → Type} (φ : FlagRounds ι Ψ) : Fin 3 → (j 
 
 /-- **The locations of flag error correction**: on every branch, the faulty locations are
 exactly as many as its faults. -/
-noncomputable def flagFTECLocated (circ : ℕ → FlagCircuit ι w) (r : ℕ)
+noncomputable def flagFTECLocated (circ : ℕ → LocationFlagCircuit ι w) (r : ℕ)
     (δ : Option ℕ → (Fin r → F2) → Symp ι F2) :
     Located (flagFTEC (fun j => (circ j).gadget) r δ).faults (FlagLe ι r w) where
   supp φ := (univ.filter fun p : Fin 3 × Fin r × FLoc w => φ.round p.1 p.2.1 p.2.2 ≠ 0).disjSum
@@ -123,7 +123,7 @@ section FlagProtocol
 
 variable {ι lam : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam] [Nonempty ι]
   {S : StabCode ι} (L : S.LogicalFrame lam) (hd : S.DistGE (2 * 1 + 1)) (j₀ : lam)
-  {w : ℕ} (hw : 2 ≤ w) (circ : ℕ → FlagCircuit ι w) (r : ℕ)
+  {w : ℕ} (hw : 2 ≤ w) (circ : ℕ → LocationFlagCircuit ι w) (r : ℕ)
   (hS : circSpan circ r = S.hat) (cs : List (Fin r → F2))
   (hD0 : ∀ (q q' : ι) (a b a' b' : F2),
     syn (fun j : Fin r => (circ j).pauli) (sgl q a b) =

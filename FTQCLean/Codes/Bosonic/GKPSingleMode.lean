@@ -108,7 +108,7 @@ noncomputable def synMod :
   map_zero' := by
     simp [syn]
   map_add' x y := by
-    simp only [AddSubgroup.coe_add, C.syn_add x.2 y.2, Int.cast_add, Prod.mk_add_mk]
+    simp only [AddSubgroup.coe_add, C.syn_add x.property y.property, Int.cast_add, Prod.mk_add_mk]
 
 /-- `d` divides an integer exactly when `Δ = ±d` does. -/
 theorem numLevels_dvd_iff (k : ℤ) :

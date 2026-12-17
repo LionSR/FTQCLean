@@ -127,8 +127,8 @@ def p134Blocks (P : PrepGadget ι Φm) (Ec : ECGadget ι Φec) (φ : P134Faults 
 block, then steps 3–7, post-selected on acceptance. -/
 def protocol134 (P : PrepGadget ι Φm) (Ec : ECGadget ι Φec) (G : DistillGadget κ ι Ψ) :
     PrepGadget ι {φ : P134Faults κ Φm Φec Ψ // G.Accept (p134Blocks P Ec φ) φ.distill} where
-  out φ := G.out (p134Blocks P Ec φ.1) φ.1.distill
-  faults φ := ∑ j, (P.faults (φ.1.prep j) + Ec.faults (φ.1.ec j)) + G.faults φ.1.distill
+  out φ := G.out (p134Blocks P Ec φ.val) φ.val.distill
+  faults φ := ∑ j, (P.faults (φ.val.prep j) + Ec.faults (φ.val.ec j)) + G.faults φ.val.distill
 
 /-- The faults of steps 2–7. -/
 def P134Faults.laterFaults (Ec : ECGadget ι Φec) (G : DistillGadget κ ι Ψ)
@@ -154,8 +154,8 @@ theorem protocol134_decodes (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t + 1))
     {D : CSSCode κ} {G : DistillGadget κ ι Ψ} (hG : G.IsEncodedDistill D V t Zbar) {d : ℕ}
     (hD : D.ZDistGE d)
     (φ : {φ : P134Faults κ Φm Φec Ψ // G.Accept (p134Blocks P Ec φ) φ.distill})
-    (hlate : φ.1.laterFaults Ec G ≤ t) (hbad : (φ.1.faultyPreps P).card < d) :
-    Decodes V (φ.1.laterFaults Ec G) ((protocol134 P Ec G).out φ) 0 := by
+    (hlate : φ.val.laterFaults Ec G ≤ t) (hbad : (φ.val.faultyPreps P).card < d) :
+    Decodes V (φ.val.laterFaults Ec G) ((protocol134 P Ec G).out φ) 0 := by
   obtain ⟨φ, hacc⟩ := φ
   change ∑ j, Ec.faults (φ.ec j) + G.faults φ.distill ≤ t at hlate
   have hec : ∀ j, Ec.faults (φ.ec j) ≤ t := fun j =>
@@ -195,11 +195,11 @@ theorem protocol134_decodes_of_le (hV : V ≤ Symp.dual V) (hd : DistGE V (2 * t
     (hφ : (protocol134 P Ec G).faults φ ≤ t) :
     Decodes V ((protocol134 P Ec G).faults φ) ((protocol134 P Ec G).out φ) 0 := by
   have htot : (protocol134 P Ec G).faults φ =
-      ∑ j, P.faults (φ.1.prep j) + φ.1.laterFaults Ec G := by
-    change ∑ j, (P.faults (φ.1.prep j) + Ec.faults (φ.1.ec j)) + G.faults φ.1.distill = _
+      ∑ j, P.faults (φ.val.prep j) + φ.val.laterFaults Ec G := by
+    change ∑ j, (P.faults (φ.val.prep j) + Ec.faults (φ.val.ec j)) + G.faults φ.val.distill = _
     rw [Finset.sum_add_distrib, P134Faults.laterFaults]
     ring
-  have hcard := φ.1.card_faultyPreps_le P
+  have hcard := φ.val.card_faultyPreps_le P
   refine (protocol134_decodes hV hd hZ hZV hP hEc htwirl hG hD φ (by omega) (by omega)).mono ?_
   omega
 

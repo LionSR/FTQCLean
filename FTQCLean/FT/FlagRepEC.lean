@@ -63,15 +63,15 @@ sets `Hf v` (Chamberland–Beverland, Definitions 6 and 9): a fault-free branch 
 only by a multiple of `M`, reports the commutation bit of the incoming frame and raises no flag;
 a branch with `v ≤ t` faults changes the data by a multiple of `M` and an error `g` with
 `wt g ≤ v` when the flag is not raised, and with `g ∈ Hf v` when it is. -/
-structure FlagGadget.IsTFlagStep {Φ : Type*} (G : FlagGadget ι Φ) (M : Symp ι F2)
+structure LocationFlagGadget.IsTFlagStep {Φ : Type*} (G : LocationFlagGadget ι Φ) (M : Symp ι F2)
     (Hf : ℕ → Set (Symp ι F2)) (t : ℕ) : Prop where
   clean : ∀ e φ, G.faults φ = 0 →
     (∃ a : F2, G.out e φ = e + a • M) ∧ G.bit e φ = Symp.form e M ∧ G.flag φ = 0
   step : ∀ e φ, G.faults φ ≤ t → ∃ (a : F2) (g : Symp ι F2), G.out e φ = e + a • M + g ∧
     (G.flag φ = 0 → Symp.weight g ≤ G.faults φ) ∧ (G.flag φ ≠ 0 → g ∈ Hf (G.faults φ))
 
-/-- The flag property of `FTQCLean.FT.FlagEC` is the `1`-flag property. -/
-theorem FlagGadget.IsFlagStep.isTFlagStep {Φ : Type*} {G : FlagGadget ι Φ} {M : Symp ι F2}
+/-- The flag property of `FTQCLean.FT.LocationFlagEC` is the `1`-flag property. -/
+theorem LocationFlagGadget.IsFlagStep.isTFlagStep {Φ : Type*} {G : LocationFlagGadget ι Φ} {M : Symp ι F2}
     {H : Set (Symp ι F2)} (h : G.IsFlagStep M H) : G.IsTFlagStep M (fun _ => H) 1 :=
   ⟨h.clean, h.single⟩
 
@@ -155,13 +155,13 @@ section Round
 variable {ι : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)} {Ψ : ℕ → Type*}
 
 /-- The flagged measurements among the first `n` measurements of a round, in order. -/
-def roundFlagList (G : (j : ℕ) → FlagGadget ι (Ψ j)) (n : ℕ) (ψ : (j : ℕ) → Ψ j) : List ℕ :=
+def roundFlagList (G : (j : ℕ) → LocationFlagGadget ι (Ψ j)) (n : ℕ) (ψ : (j : ℕ) → Ψ j) : List ℕ :=
   (List.range n).filter fun j => (G j).flag (ψ j) ≠ 0
 
-theorem roundFlagList_zero (G : (j : ℕ) → FlagGadget ι (Ψ j)) (ψ : (j : ℕ) → Ψ j) :
+theorem roundFlagList_zero (G : (j : ℕ) → LocationFlagGadget ι (Ψ j)) (ψ : (j : ℕ) → Ψ j) :
     roundFlagList G 0 ψ = [] := rfl
 
-theorem roundFlagList_succ (G : (j : ℕ) → FlagGadget ι (Ψ j)) (n : ℕ) (ψ : (j : ℕ) → Ψ j) :
+theorem roundFlagList_succ (G : (j : ℕ) → LocationFlagGadget ι (Ψ j)) (n : ℕ) (ψ : (j : ℕ) → Ψ j) :
     roundFlagList G (n + 1) ψ =
       roundFlagList G n ψ ++ if (G n).flag (ψ n) ≠ 0 then [n] else [] := by
   unfold roundFlagList
@@ -169,7 +169,7 @@ theorem roundFlagList_succ (G : (j : ℕ) → FlagGadget ι (Ψ j)) (n : ℕ) (�
   by_cases h : (G n).flag (ψ n) = 0 <;> simp [h]
 
 variable {M : ℕ → Symp ι F2} {m t : ℕ} {Hf : ℕ → ℕ → Set (Symp ι F2)}
-  {G : (j : ℕ) → FlagGadget ι (Ψ j)}
+  {G : (j : ℕ) → LocationFlagGadget ι (Ψ j)}
 
 /-- **The error of a flagged round**: after the first `n` measurements of a round with at most
 `t` faults, the data changed by stabilizers and an error that adds the flagged measurements of
@@ -177,7 +177,7 @@ the round to any earlier error set, with the faults of the round. -/
 theorem flagTraj_err (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsTFlagStep (M j) (Hf j) t)
     (x : Symp ι F2) (ψ : (j : ℕ) → Ψ j) {P : List ℕ} {k : ℕ} {g₀ : Symp ι F2}
     (h₀ : InFlagErr Hf P k g₀) :
-    ∀ n ≤ m, ∑ j ∈ range n, (G j).faults (ψ j) ≤ t → ∃ g, flagTraj G x ψ n + x + g ∈ V ∧
+    ∀ n ≤ m, ∑ j ∈ range n, (G j).faults (ψ j) ≤ t → ∃ g, locationFlagTraj G x ψ n + x + g ∈ V ∧
       InFlagErr Hf (P ++ roundFlagList G n ψ) (k + ∑ j ∈ range n, (G j).faults (ψ j))
         (g₀ + g) := by
   intro n
@@ -185,16 +185,16 @@ theorem flagTraj_err (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsTFlagStep
   | zero =>
     intro _ _
     refine ⟨0, ?_, ?_⟩
-    · rw [show flagTraj G x ψ 0 = x from rfl, f2_add_self, add_zero]
+    · rw [show locationFlagTraj G x ψ 0 = x from rfl, f2_add_self, add_zero]
       exact V.zero_mem
     · simpa [roundFlagList_zero] using h₀
   | succ n ih =>
     intro hn hs
     rw [Finset.sum_range_succ] at hs ⊢
     obtain ⟨g, hgV, hgE⟩ := ih (by omega) (by omega)
-    obtain ⟨a, h, hout, h0, hF⟩ := (hG n).step (flagTraj G x ψ n) (ψ n) (by omega)
+    obtain ⟨a, h, hout, h0, hF⟩ := (hG n).step (locationFlagTraj G x ψ n) (ψ n) (by omega)
     refine ⟨g + h, ?_, ?_⟩
-    · have : flagTraj G x ψ (n + 1) + x + (g + h) = (flagTraj G x ψ n + x + g) + a • M n := by
+    · have : locationFlagTraj G x ψ (n + 1) + x + (g + h) = (locationFlagTraj G x ψ n + x + g) + a • M n := by
         change (G n).out _ _ + _ + _ = _
         rw [hout]
         f2_abel
@@ -206,7 +206,7 @@ theorem flagTraj_err (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsTFlagStep
         exact hgE.add (h0 hf)
       · have hv1 : 1 ≤ (G n).faults (ψ n) := by
           by_contra hc
-          exact hf ((hG n).clean (flagTraj G x ψ n) (ψ n) (by omega)).2.2
+          exact hf ((hG n).clean (locationFlagTraj G x ψ n) (ψ n) (by omega)).2.2
         simp only [hf, ne_eq, not_false_eq_true, ↓reduceIte, ← List.append_assoc]
         exact hgE.flag hv1 (hF hf)
 
@@ -215,7 +215,7 @@ stabilizers and raises no flag. -/
 theorem flagRound_clean' (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     (hG : ∀ j, (G j).IsTFlagStep (M j) (Hf j) t) (x : Symp ι F2) (ψ : (j : ℕ) → Ψ j)
     (h0 : flagFaults G m ψ = 0) :
-    flagBits G m x ψ = syn (fun j : Fin m => M j) x ∧ flagTraj G x ψ m + x ∈ V ∧
+    flagBits G m x ψ = syn (fun j : Fin m => M j) x ∧ locationFlagTraj G x ψ m + x ∈ V ∧
       roundFlagList G m ψ = [] := by
   have hz : ∀ j < m, (G j).faults (ψ j) = 0 := fun j hj =>
     (Finset.sum_eq_zero_iff.1 h0) j (Finset.mem_range.2 hj)
@@ -225,7 +225,7 @@ theorem flagRound_clean' (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     intro j hj
     have hjm : j < m := lt_of_lt_of_le (List.mem_range.1 hj) hn
     simp [((hG j).clean x (ψ j) (hz j hjm)).2.2]
-  have htr : ∀ n ≤ m, flagTraj G x ψ n + x ∈ V := by
+  have htr : ∀ n ≤ m, locationFlagTraj G x ψ n + x ∈ V := by
     intro n hn
     have hs : ∑ j ∈ range n, (G j).faults (ψ j) = 0 :=
       Finset.sum_eq_zero fun j hj => hz j (lt_of_lt_of_le (Finset.mem_range.1 hj) hn)
@@ -247,12 +247,12 @@ section Rep
 
 variable {ι : Type*} [Fintype ι] {V : Submodule F2 (Symp ι F2)} {Ψ : ℕ → Type*}
 
-variable (G : (j : ℕ) → FlagGadget ι (Ψ j)) (m : ℕ)
+variable (G : (j : ℕ) → LocationFlagGadget ι (Ψ j)) (m : ℕ)
 
 /-- The data frame before round `i` of the repeated flagged rounds with branches `ρ`. -/
 def frTraj (e : Symp ι F2) (ρ : ℕ → (j : ℕ) → Ψ j) : ℕ → Symp ι F2
   | 0 => e
-  | i + 1 => flagTraj G (frTraj e ρ i) (ρ i) m
+  | i + 1 => locationFlagTraj G (frTraj e ρ i) (ρ i) m
 
 /-- The syndrome reported by round `i`. -/
 def frSyn (e : Symp ι F2) (ρ : ℕ → (j : ℕ) → Ψ j) (i : ℕ) : Fin m → F2 :=
@@ -349,9 +349,9 @@ theorem frTraj_err (hMV : ∀ j < m, M j ∈ V) (hG : ∀ j, (G j).IsTFlagStep (
       le_rfl (by unfold flagFaults at hs; omega)
     refine ⟨g + g', ?_, ?_⟩
     · have : frTraj G m e ρ (a + (n + 1)) + frTraj G m e ρ a + (g + g') =
-          (flagTraj G (frTraj G m e ρ (a + n)) (ρ (a + n)) m + frTraj G m e ρ (a + n) + g') +
+          (locationFlagTraj G (frTraj G m e ρ (a + n)) (ρ (a + n)) m + frTraj G m e ρ (a + n) + g') +
             (frTraj G m e ρ (a + n) + frTraj G m e ρ a + g) := by
-        change flagTraj G (frTraj G m e ρ (a + n)) (ρ (a + n)) m + _ + _ = _
+        change locationFlagTraj G (frTraj G m e ρ (a + n)) (ρ (a + n)) m + _ + _ = _
         f2_abel
       rw [this]
       exact V.add_mem hg'V hgV
@@ -369,9 +369,9 @@ theorem frTraj_clean (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     obtain ⟨-, hc, -⟩ := flagRound_clean' hV hMV hG (frTraj G m e ρ (b + n)) (ρ (b + n))
       (h _ (by omega) (by omega))
     have : frTraj G m e ρ (b + (n + 1)) + frTraj G m e ρ b =
-        (flagTraj G (frTraj G m e ρ (b + n)) (ρ (b + n)) m + frTraj G m e ρ (b + n)) +
+        (locationFlagTraj G (frTraj G m e ρ (b + n)) (ρ (b + n)) m + frTraj G m e ρ (b + n)) +
           (frTraj G m e ρ (b + n) + frTraj G m e ρ b) := by
-      change flagTraj G (frTraj G m e ρ (b + n)) (ρ (b + n)) m + _ = _
+      change locationFlagTraj G (frTraj G m e ρ (b + n)) (ρ (b + n)) m + _ = _
       f2_abel
     rw [this]
     exact V.add_mem hc ih

@@ -682,45 +682,45 @@ theorem concat_toSubgroup_eq_closure [DecidableEq ι₁] :
 `N ∈ S₁` and `M i ∈ S₂`. -/
 noncomputable def concatEquiv : S₁ × (ι₁ → S₂) ≃ S₁.concat S₂ L where
   toFun p :=
-    ⟨L.encodeTop p.1.1 * blockProd (fun i => (p.2 i).1),
-      ⟨p.1.1, fun i => (p.2 i).1, p.1.2, fun i => (p.2 i).2, rfl⟩⟩
+    ⟨L.encodeTop p.1.val * blockProd (fun i => (p.2 i).val),
+      ⟨p.1.val, fun i => (p.2 i).val, p.1.property, fun i => (p.2 i).property, rfl⟩⟩
   invFun Q :=
-    let h := (mem_concat_iff S₁ S₂ L).1 Q.2
+    let h := (mem_concat_iff S₁ S₂ L).1 Q.property
     (⟨h.choose, h.choose_spec.choose_spec.1⟩,
       fun i => ⟨h.choose_spec.choose i, h.choose_spec.choose_spec.2.1 i⟩)
   left_inv p := by
     dsimp only
     generalize_proofs h
     let M₀ : ι₁ → Pauli ι₂ := h.choose_spec.choose
-    let Mp : ι₁ → Pauli ι₂ := fun i => (p.2 i).1
+    let Mp : ι₁ → Pauli ι₂ := fun i => (p.2 i).val
     have hM₀ : ∀ i, M₀ i ∈ S₂ := h.choose_spec.choose_spec.2.1
-    have heq : L.encodeTop h.choose * blockProd M₀ = L.encodeTop p.1.1 * blockProd Mp :=
+    have heq : L.encodeTop h.choose * blockProd M₀ = L.encodeTop p.1.val * blockProd Mp :=
       h.choose_spec.choose_spec.2.2.symm
-    have hmul : L.encodeTop (h.choose⁻¹ * p.1.1) * blockProd (M₀⁻¹ * Mp) = 1 := by
-      have hc1 : Commute (L.encodeTop p.1.1) (blockProd M₀)⁻¹ :=
-        (L.commute_encodeTop_blockProd p.1.1 hM₀).inv_right
+    have hmul : L.encodeTop (h.choose⁻¹ * p.1.val) * blockProd (M₀⁻¹ * Mp) = 1 := by
+      have hc1 : Commute (L.encodeTop p.1.val) (blockProd M₀)⁻¹ :=
+        (L.commute_encodeTop_blockProd p.1.val hM₀).inv_right
       have hc2 : Commute (L.encodeTop h.choose)⁻¹ (blockProd M₀)⁻¹ :=
         (L.commute_encodeTop_blockProd h.choose hM₀).inv_left.inv_right
-      calc L.encodeTop (h.choose⁻¹ * p.1.1) * blockProd (M₀⁻¹ * Mp)
-          = (L.encodeTop h.choose)⁻¹ * L.encodeTop p.1.1 *
+      calc L.encodeTop (h.choose⁻¹ * p.1.val) * blockProd (M₀⁻¹ * Mp)
+          = (L.encodeTop h.choose)⁻¹ * L.encodeTop p.1.val *
               ((blockProd M₀)⁻¹ * blockProd Mp) := by
             rw [map_mul, map_inv, map_mul, map_inv]
-        _ = (L.encodeTop h.choose)⁻¹ * (L.encodeTop p.1.1 * (blockProd M₀)⁻¹) *
+        _ = (L.encodeTop h.choose)⁻¹ * (L.encodeTop p.1.val * (blockProd M₀)⁻¹) *
               blockProd Mp := by simp only [mul_assoc]
-        _ = (L.encodeTop h.choose)⁻¹ * ((blockProd M₀)⁻¹ * L.encodeTop p.1.1) *
+        _ = (L.encodeTop h.choose)⁻¹ * ((blockProd M₀)⁻¹ * L.encodeTop p.1.val) *
               blockProd Mp := by rw [hc1.eq]
         _ = ((L.encodeTop h.choose)⁻¹ * (blockProd M₀)⁻¹) *
-              (L.encodeTop p.1.1 * blockProd Mp) := by simp only [mul_assoc]
+              (L.encodeTop p.1.val * blockProd Mp) := by simp only [mul_assoc]
         _ = (blockProd M₀)⁻¹ * (L.encodeTop h.choose)⁻¹ *
-              (L.encodeTop p.1.1 * blockProd Mp) := by rw [hc2.eq]
+              (L.encodeTop p.1.val * blockProd Mp) := by rw [hc2.eq]
         _ = (L.encodeTop h.choose * blockProd M₀)⁻¹ *
-              (L.encodeTop p.1.1 * blockProd Mp) := by rw [_root_.mul_inv_rev]
+              (L.encodeTop p.1.val * blockProd Mp) := by rw [_root_.mul_inv_rev]
         _ = 1 := by rw [heq, inv_mul_cancel]
-    have h0 : (L.encodeTop (h.choose⁻¹ * p.1.1) * blockProd (M₀⁻¹ * Mp)).toSymp = 0 := by
+    have h0 : (L.encodeTop (h.choose⁻¹ * p.1.val) * blockProd (M₀⁻¹ * Mp)).toSymp = 0 := by
       rw [hmul, GenPauli.toSymp_one]
     obtain ⟨hN, hM⟩ := eq_one_of_toSymp_encodeTop_mul_blockProd_eq_zero S₁ S₂ L
-      (mul_mem (inv_mem h.choose_spec.choose_spec.1) p.1.2)
-      (fun i => mul_mem (inv_mem (hM₀ i)) (p.2 i).2) h0
+      (mul_mem (inv_mem h.choose_spec.choose_spec.1) p.1.property)
+      (fun i => mul_mem (inv_mem (hM₀ i)) (p.2 i).property) h0
     refine Prod.ext (Subtype.ext (inv_mul_eq_one.1 hN)) (funext fun i => Subtype.ext ?_)
     exact inv_mul_eq_one.1 (congrFun hM i)
   right_inv Q := by
@@ -1212,6 +1212,8 @@ theorem toMatrix_encodeTop_mul_blockPower (z : L.ZeroState) (P : Pauli ι₁) :
         rw [show qMat (site P i) (t i) (s i) = toMatrix (site P i) (e (t i)) (e (s i)) from rfl,
           GenPauli.toMatrix_apply, ite_eq_right hne]
       rw [hprod, mul_zero]
+  have hE : L.encodeTop P = scalar P.phase * blockProd fun i => L.toHom (site P i) := rfl
+  rw [hE]
   change toMatrix (scalar P.phase * blockProd fun i => L.toHom (site P i)) *
       Matrix.blockPower V' = Matrix.blockPower V' * toMatrix P
   rw [map_mul, GenPauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mul,

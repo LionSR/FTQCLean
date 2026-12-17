@@ -134,7 +134,7 @@ theorem exists_conjTranspose_mul_eq_smul_one_span [Nonempty k] {ι : Type} [Fint
         simp only [conjTranspose_apply, mul_comm]
       simp only [G', Finset.smul_sum, smul_smul]
       rw [Finset.sum_comm]
-      simp only [← Finset.sum_smul, h, one_apply, ite_smul, one_smul, zero_smul,
+      simp only [← Finset.sum_smul, h, Matrix.one_apply, ite_smul, one_smul, zero_smul,
         Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     rw [hsum]
     refine Submodule.sum_mem _ fun c _ ↦ Submodule.smul_mem _ _ ?_
@@ -202,7 +202,7 @@ theorem QCode.Corrects.isQECC [Nonempty k] {U : Matrix n k ℂ} (hU : Uᴴ * U =
   let b := Module.finBasis ℂ (Submodule.span ℂ 𝓔)
   let G : Fin _ → Matrix m k ℂ := fun i ↦ (b i : Matrix m n ℂ) * U
   have hs : ∀ i j, ∃ c : ℂ, (G i)ᴴ * G j = c • 1 := fun i j ↦ by
-    obtain ⟨c, hc⟩ := hC _ (b i).2 _ (b j).2
+    obtain ⟨c, hc⟩ := hC _ (b i).property _ (b j).property
     exact ⟨c, by simpa [G, conjTranspose_mul, Matrix.mul_assoc] using hc⟩
   obtain ⟨V, hVs, hVP, hGV⟩ := exists_conjTranspose_mul_eq_smul_one_span G hs
   refine isQECC_of_conjTranspose_mul_eq_smul_one V hVs hVP fun E hE ↦ ?_

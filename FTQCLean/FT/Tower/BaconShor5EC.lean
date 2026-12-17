@@ -602,12 +602,12 @@ theorem bw_add (s s' : PSt (BQ P) (Site P)) (q : Q) : bw (s + s') q = bw s q + b
 variable (P) in
 /-- The program of the round `r` of the EC gadget of `k`. -/
 def rProg (k : Lnk P) (r : Fin 9) : List (Site P × Op (BQ P)) :=
-  (roundOps r).map fun x => (es P k x.1, x.2.map (ιE P k.1.2 k) (ιE_injective P k.1.2 k))
+  (roundOps r).map fun x => (es P k x.1, x.2.map (ιE P k.val.2 k) (ιE_injective P k.val.2 k))
 
 variable (P) in
 /-- The first `n` rounds of the EC gadget of `k`. -/
 def ecPre (k : Lnk P) (n : ℕ) : List (Site P × Op (BQ P)) :=
-  (ecUpTo n).map fun x => (es P k x.1, x.2.map (ιE P k.1.2 k) (ιE_injective P k.1.2 k))
+  (ecUpTo n).map fun x => (es P k x.1, x.2.map (ιE P k.val.2 k) (ιE_injective P k.val.2 k))
 
 theorem ecPre_succ (k : Lnk P) (n : ℕ) : ecPre P k (n + 1) = ecPre P k n ++ rProg P k (rd n) := by
   simp only [ecPre, ecUpTo, List.map_append, rProg]
@@ -625,30 +625,30 @@ its block move by the error of the faults of the round; without fault in the rou
 give the syndrome of the input; it acts on its block and its own records only. -/
 theorem round_x (o : Bool) (k : Lnk P) (r : Fin 9) (hβ : ∀ e, βf (es P k e) = ecBasisL o e)
     (s : PSt (BQ P) (Site P)) :
-    lp o (bw (run βf (rProg P k r) F ω s) k.1.2) = lp o (bw s k.1.2) + eRd o r (F ∘ es P k) ∧
+    lp o (bw (run βf (rProg P k r) F ω s) k.val.2) = lp o (bw s k.val.2) + eRd o r (F ∘ es P k) ∧
     ((∀ e : ELab, e.1.1 = r → F (es P k e) = 0) →
       rSyn o r (fun e => (run βf (rProg P k r) F ω s).r (es P k e)) =
-        synW5 (lp o (bw s k.1.2))) ∧
-    (∀ q, q ≠ k.1.2 → bw (run βf (rProg P k r) F ω s) q = bw s q) ∧
+        synW5 (lp o (bw s k.val.2))) ∧
+    (∀ q, q ≠ k.val.2 → bw (run βf (rProg P k r) F ω s) q = bw s q) ∧
     (∀ l', (∀ e : ELab, e.1.1 = r → l' ≠ es P k e) →
       (run βf (rProg P k r) F ω s).r l' = s.r l') := by
   have hb : βf ∘ es P k = ecBasisL o := funext hβ
-  have hv : bw (run βf (rProg P k r) F ω s) k.1.2 = dw (run (ecBasisL o) (roundOps r)
-      (F ∘ es P k) (ω ∘ es P k) ⟨s.v ∘ ιE P k.1.2 k, s.r ∘ es P k⟩) := funext fun p => by
-    have := run_loc_v (ιE P k.1.2 k) (ιE_injective P k.1.2 k) (es P k) (es_injective P k) βf
+  have hv : bw (run βf (rProg P k r) F ω s) k.val.2 = dw (run (ecBasisL o) (roundOps r)
+      (F ∘ es P k) (ω ∘ es P k) ⟨s.v ∘ ιE P k.val.2 k, s.r ∘ es P k⟩) := funext fun p => by
+    have := run_loc_v (ιE P k.val.2 k) (ιE_injective P k.val.2 k) (es P k) (es_injective P k) βf
       (roundOps r) F ω s (.inl p)
     rw [hb] at this
     exact this
   have hr : (fun e => (run βf (rProg P k r) F ω s).r (es P k e)) = (run (ecBasisL o) (roundOps r)
-      (F ∘ es P k) (ω ∘ es P k) ⟨s.v ∘ ιE P k.1.2 k, s.r ∘ es P k⟩).r := funext fun e => by
-    have := run_loc_r (ιE P k.1.2 k) (ιE_injective P k.1.2 k) (es P k) (es_injective P k) βf
+      (F ∘ es P k) (ω ∘ es P k) ⟨s.v ∘ ιE P k.val.2 k, s.r ∘ es P k⟩).r := funext fun e => by
+    have := run_loc_r (ιE P k.val.2 k) (ιE_injective P k.val.2 k) (es P k) (es_injective P k) βf
       (roundOps r) F ω s e
     rw [hb] at this
     exact this
-  obtain ⟨h1, h2⟩ := roundL o r (F ∘ es P k) (ω ∘ es P k) ⟨s.v ∘ ιE P k.1.2 k, s.r ∘ es P k⟩
+  obtain ⟨h1, h2⟩ := roundL o r (F ∘ es P k) (ω ∘ es P k) ⟨s.v ∘ ιE P k.val.2 k, s.r ∘ es P k⟩
   refine ⟨by rw [hv, h1]; rfl, fun hc => by rw [hr, h2 hc]; rfl, fun q hq => funext fun p => ?_,
     fun l' hl' => ?_⟩
-  · refine run_loc_v_of_notMem (ιE P k.1.2 k) (ιE_injective P k.1.2 k) (es P k) βf _ F ω s ?_
+  · refine run_loc_v_of_notMem (ιE P k.val.2 k) (ιE_injective P k.val.2 k) (es P k) βf _ F ω s ?_
     rintro (j | j) he <;> simp_all [ιE]
   · refine run_r_of_notMem (fun hm => ?_) s
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hm
@@ -660,14 +660,14 @@ parities have moved by the errors of their faults, and the syndrome recorded by 
 round is that of the data at that round. -/
 theorem ec_rounds (o : Bool) (k : Lnk P) (hβ : ∀ e, βf (es P k e) = ecBasisL o e)
     (s : PSt (BQ P) (Site P)) : ∀ n ≤ 9,
-    lp o (bw (run βf (ecPre P k n) F ω s) k.1.2) =
-        lp o (bw s k.1.2) + ∑ i ∈ range n, eRd o (rd i) (F ∘ es P k) ∧
-    (∀ q, q ≠ k.1.2 → bw (run βf (ecPre P k n) F ω s) q = bw s q) ∧
+    lp o (bw (run βf (ecPre P k n) F ω s) k.val.2) =
+        lp o (bw s k.val.2) + ∑ i ∈ range n, eRd o (rd i) (F ∘ es P k) ∧
+    (∀ q, q ≠ k.val.2 → bw (run βf (ecPre P k n) F ω s) q = bw s q) ∧
     (∀ l', (∀ e : ELab, (e.1.1 : ℕ) < n → l' ≠ es P k e) →
       (run βf (ecPre P k n) F ω s).r l' = s.r l') ∧
     (∀ i < n, (∀ e : ELab, e.1.1 = rd i → F (es P k e) = 0) →
       rSyn o (rd i) (fun e => (run βf (ecPre P k n) F ω s).r (es P k e)) =
-        synW5 (lp o (bw (run βf (ecPre P k i) F ω s) k.1.2)))
+        synW5 (lp o (bw (run βf (ecPre P k i) F ω s) k.val.2)))
   | 0, _ => ⟨by simp [ecPre, ecUpTo], fun _ _ => rfl, fun _ _ => rfl,
       fun i hi => absurd hi (Nat.not_lt_zero _)⟩
   | n + 1, hn => by
@@ -720,19 +720,19 @@ the gadget and its decoder), acts on its data block, its ancillas and its record
 theorem ec_x {β : L → Bool} {o : Bool} (anch : Bool) (k : Lnk P) (s : PSt (BQ P) (Site P))
     (tr : Tr5 Q L) (r' : Site P → Bool)
     (hr : ∀ e, r' (es P k e) = (run (ftBasis P β o) (ecProg P k) F ω s).r (es P k e)) :
-    (∀ q', q' ≠ k.1.2 → bw (run (ftBasis P β o) (ecProg P k) F ω s) q' = bw s q') ∧
-    (∀ q', q' ≠ k.1.2 → (trEC P anch o k r' tr).est q' = tr.est q') ∧
+    (∀ q', q' ≠ k.val.2 → bw (run (ftBasis P β o) (ecProg P k) F ω s) q' = bw s q') ∧
+    (∀ q', q' ≠ k.val.2 → (trEC P anch o k r' tr).est q' = tr.est q') ∧
     (trEC P anch o k r' tr).reg = tr.reg ∧
     (∀ l', (∀ e, l' ≠ es P k e) → (run (ftBasis P β o) (ecProg P k) F ω s).r l' = s.r l') ∧
-    ECSpec anch (cw o s tr k.1.2)
-      (cw o (run (ftBasis P β o) (ecProg P k) F ω s) (trEC P anch o k r' tr) k.1.2) (nE F k)
-      (fun i => eSyn P o k i r' + synW5 (tr.est k.1.2)) := by
+    ECSpec anch (cw o s tr k.val.2)
+      (cw o (run (ftBasis P β o) (ecProg P k) F ω s) (trEC P anch o k r' tr) k.val.2) (nE F k)
+      (fun i => eSyn P o k i r' + synW5 (tr.est k.val.2)) := by
   have hβ : ∀ e, ftBasis P β o (es P k e) = ecBasisL o e := fun _ => rfl
   rw [ecProg_eq_ecPre] at hr ⊢
   obtain ⟨a1, a2, a3, a4⟩ := ec_rounds (F := F) (ω := ω) o k hβ s 9 le_rfl
   refine ⟨a2, fun q' hq' => by simp [trEC, Function.update_of_ne hq'], rfl,
     fun l' hl' => a3 l' fun e _ => hl' e, ?_⟩
-  set q := k.1.2
+  set q := k.val.2
   set u := cw o s tr q
   set e : ℕ → W5 := fun i => eRd o (rd i) (F ∘ es P k)
   set n : ℕ → ℕ := fun i => #{e : ELab | e.1.1 = rd i ∧ F (es P k e) ≠ 0}
@@ -768,20 +768,20 @@ theorem ec_x {β : L → Bool} {o : Bool} (anch : Bool) (k : Lnk P) (s : PSt (BQ
   rw [hout, hN]
   exact ec_core anch u e n σ he hσ
 
-theorem ec_ne_of_snd_ne {k k' : Lnk P} (h : k.1.2 ≠ k'.1.2) (e e' : ELab) :
+theorem ec_ne_of_snd_ne {k k' : Lnk P} (h : k.val.2 ≠ k'.val.2) (e e' : ELab) :
     es P k e ≠ es P k' e' := fun he => h (by rw [(DagExRec.Site.ec_injective2 he).1])
 
 /-- **The EC gadgets of the outgoing links of `l`**, on its qubits `qs`: each satisfies the
 specification of an EC gadget on its block, and nothing else changes. -/
 theorem ecs_x {β : L → Bool} {o : Bool} (anch : Bool) (l : L) : ∀ (qs : List Q), qs.Nodup →
     ∀ (s : PSt (BQ P) (Site P)) (tr : Tr5 Q L) (r' : Site P → Bool),
-    (∀ (k : Lnk P) e, k.1.1 = l → k.1.2 ∈ qs →
+    (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ qs →
       r' (es P k e) = (run (ftBasis P β o) (ecsOf P l qs) F ω s).r (es P k e)) →
     (∀ q, (q ∉ qs ∨ ¬BitTower.IsLink (skel P) (l, q)) →
       bw (run (ftBasis P β o) (ecsOf P l qs) F ω s) q = bw s q ∧
         (trEcs P anch o l r' tr qs).est q = tr.est q) ∧
     (trEcs P anch o l r' tr qs).reg = tr.reg ∧
-    (∀ l', (∀ (k : Lnk P) e, k.1.1 = l → k.1.2 ∈ qs → l' ≠ es P k e) →
+    (∀ l', (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 ∈ qs → l' ≠ es P k e) →
       (run (ftBasis P β o) (ecsOf P l qs) F ω s).r l' = s.r l') ∧
     ∀ q ∈ qs, ∀ hk : BitTower.IsLink (skel P) (l, q),
       ECSpec anch (cw o s tr q)
@@ -806,7 +806,7 @@ theorem ecs_x {β : L → Bool} {o : Bool} (anch : Bool) (l : L) : ∀ (qs : Lis
     obtain ⟨i1, i2, i3, i4⟩ := ecs_x anch l qs hnd.2 s1 tr1 r' fun k e hk hq => by
       rw [hr k e hk (List.mem_cons_of_mem _ hq), hrun]
     have hfirst : (∀ q, q ≠ q₀ → bw s1 q = bw s q ∧ tr1.est q = tr.est q) ∧ tr1.reg = tr.reg ∧
-        (∀ l', (∀ (k : Lnk P) e, k.1.1 = l → k.1.2 = q₀ → l' ≠ es P k e) →
+        (∀ l', (∀ (k : Lnk P) e, k.val.1 = l → k.val.2 = q₀ → l' ≠ es P k e) →
           s1.r l' = s.r l') := by
       by_cases hl : BitTower.IsLink (skel P) (l, q₀)
       · have e1 : s1 = run (ftBasis P β o) (ecProg P ⟨(l, q₀), hl⟩) F ω s := by
@@ -816,7 +816,7 @@ theorem ecs_x {β : L → Bool} {o : Bool} (anch : Bool) (l : L) : ∀ (qs : Lis
           ⟨(l, q₀), hl⟩ s tr r' fun e => by
             rw [hr _ e rfl List.mem_cons_self, hrun, ← e1]
             exact (i3 _ fun k e' hk hq => ec_ne_of_snd_ne (k := ⟨(l, q₀), hl⟩) (k' := k)
-              (fun he => hnd.1 (by rw [show q₀ = k.1.2 from he]; exact hq)) e e').trans rfl
+              (fun he => hnd.1 (by rw [show q₀ = k.val.2 from he]; exact hq)) e e').trans rfl
         rw [e1, e2]
         exact ⟨fun q hq => ⟨c1 q hq, c2 q hq⟩, c3, fun l' hl' => c4 l' fun e => hl' _ e rfl rfl⟩
       · have e1 : s1 = s := by simp only [s1, dite_eq_right hl]; rfl
@@ -855,7 +855,7 @@ theorem ecs_x {β : L → Bool} {o : Bool} (anch : Bool) (l : L) : ∀ (qs : Lis
           s tr r' fun e => by
             rw [hr _ e rfl List.mem_cons_self, hrun, ← e1]
             exact (i3 _ fun k e' hk' hq' => ec_ne_of_snd_ne (k := ⟨(l, q), hk⟩) (k' := k)
-              (fun he => hnd.1 (by rw [show q = k.1.2 from he]; exact hq')) e e').trans rfl
+              (fun he => hnd.1 (by rw [show q = k.val.2 from he]; exact hq')) e e').trans rfl
         rw [e1, e2]
         exact c5
       · have hne : q ≠ q₀ := fun he => hnd.1 (he ▸ hq)

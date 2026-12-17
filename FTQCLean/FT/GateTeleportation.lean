@@ -567,7 +567,7 @@ theorem onData_mem_unitaryGroup {U : Matrix (ι → F2) (ι → F2) ℂ}
 /-- Placement of a unitary on the data block as a group homomorphism into the unitary group. -/
 noncomputable def onDataUnitary :
     Matrix.unitaryGroup (ι → F2) ℂ →* Matrix.unitaryGroup (Bool × ι → F2) ℂ where
-  toFun U := ⟨onData (U : Matrix (ι → F2) (ι → F2) ℂ), onData_mem_unitaryGroup U.2⟩
+  toFun U := ⟨onData (U : Matrix (ι → F2) (ι → F2) ℂ), onData_mem_unitaryGroup U.property⟩
   map_one' := Subtype.ext onData_one
   map_mul' U V := Subtype.ext (onData_mul (U : Matrix (ι → F2) (ι → F2) ℂ)
     (V : Matrix (ι → F2) (ι → F2) ℂ))
@@ -803,10 +803,10 @@ measurement outcome `b : ι → F2`, the adaptive correction `diagCorr U b = U X
 to level `C_k`. -/
 theorem diagCorr_mem_hierarchy {k : ℕ} {U : Matrix.unitaryGroup (ι → F2) ℂ}
     (hU : U ∈ Clifford.hierarchy ι (k + 1)) (b : ι → F2) :
-    (⟨diagCorr U b, diagCorr_mem_unitaryGroup U.2 b⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈
+    (⟨diagCorr U b, diagCorr_mem_unitaryGroup U.property b⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈
       Clifford.hierarchy ι k := by
   have heq :
-      (⟨diagCorr U b, diagCorr_mem_unitaryGroup U.2 b⟩ : Matrix.unitaryGroup (ι → F2) ℂ) =
+      (⟨diagCorr U b, diagCorr_mem_unitaryGroup U.property b⟩ : Matrix.unitaryGroup (ι → F2) ℂ) =
         U * Pauli.toUnitary (Pauli.ofX b) * U⁻¹ * (Pauli.toUnitary (Pauli.ofX b))⁻¹ := by
     apply Subtype.ext
     rw [← map_inv, ofX_inv]
@@ -818,7 +818,7 @@ theorem diagCorr_mem_hierarchy {k : ℕ} {U : Matrix.unitaryGroup (ι → F2) �
 teleportation correction `diagCorr U b` is a Clifford unitary. -/
 theorem diagCorr_mem_clifford {U : Matrix.unitaryGroup (ι → F2) ℂ}
     (hU : U ∈ Clifford.hierarchy ι 3) (b : ι → F2) :
-    (⟨diagCorr U b, diagCorr_mem_unitaryGroup U.2 b⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈
+    (⟨diagCorr U b, diagCorr_mem_unitaryGroup U.property b⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈
       Clifford ι :=
   Clifford.mem_hierarchy_two_iff.mp (diagCorr_mem_hierarchy hU b)
 
@@ -827,7 +827,7 @@ theorem diagCorr_mem_clifford {U : Matrix.unitaryGroup (ι → F2) ℂ}
 theorem onData_diagCorr_mem_clifford {U : Matrix.unitaryGroup (ι → F2) ℂ}
     (hU : U ∈ Clifford.hierarchy ι 3) (b : ι → F2) :
     onDataUnitary
-        (⟨diagCorr (U : Matrix (ι → F2) (ι → F2) ℂ) b, diagCorr_mem_unitaryGroup U.2 b⟩ :
+        (⟨diagCorr (U : Matrix (ι → F2) (ι → F2) ℂ) b, diagCorr_mem_unitaryGroup U.property b⟩ :
           Matrix.unitaryGroup (ι → F2) ℂ) ∈ Clifford (Bool × ι) :=
   onData_mem_clifford (diagCorr_mem_clifford hU b)
 
@@ -1177,9 +1177,9 @@ theorem cczCorr_mem_clifford (b : Fin 3 → F2) :
   · exact ite_mem_clifford _ _ (Clifford.cz_mem_clifford (by decide))
   · exact ite_mem_clifford _ _ (Clifford.cz_mem_clifford (by decide))
   · exact ite_mem_clifford _ _ (Clifford.cz_mem_clifford (by decide))
-  · exact ite_mem_clifford _ _ (Clifford.ofPauli (Pauli.Z (false, 0))).2
-  · exact ite_mem_clifford _ _ (Clifford.ofPauli (Pauli.Z (false, 1))).2
-  · exact ite_mem_clifford _ _ (Clifford.ofPauli (Pauli.Z (false, 2))).2
+  · exact ite_mem_clifford _ _ (Clifford.ofPauli (Pauli.Z (false, 0))).property
+  · exact ite_mem_clifford _ _ (Clifford.ofPauli (Pauli.Z (false, 1))).property
+  · exact ite_mem_clifford _ _ (Clifford.ofPauli (Pauli.Z (false, 2))).property
 
 private theorem toMatrix_Z_eq_diagonal {κ : Type*} [Fintype κ] [DecidableEq κ] (j : κ) :
     Pauli.toMatrix (Pauli.Z j) = Matrix.diagonal fun s : κ → F2 => (-1 : ℂ) ^ (s j).val := by

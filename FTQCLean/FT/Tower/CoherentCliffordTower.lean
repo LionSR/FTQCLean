@@ -207,10 +207,10 @@ theorem norm_sum_cbadS_ne_le (C : STower.Circuit Out) {q₀ : ℝ} (hq₀ : 0 �
   by_cases h : Ω.Nonempty
   · rw [ite_eq_left h]
     refine sum_congr rfl fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_left (nonempty_iff_ne_empty.mp h)]
+    rw [(mem_filter.mp hΦ).2, ite_eq_left (ne_empty_iff_nonempty.mpr h)]
   · rw [ite_eq_right h]
     refine sum_eq_zero fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (nonempty_iff_ne_empty.mpr h')]
+    rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (ne_empty_iff_nonempty.mp h')]
 
 end Tower
 
@@ -468,8 +468,8 @@ theorem sum_norm_sq_mulVec {M : Bool → Matrix (Q → F2) (Q → F2) ℂ} {c : 
   have hent : ∀ y y', ∑ b, ∑ x, star (M b x y) * M b x y' = if y = y' then (c : ℂ) else 0 := by
     intro y y'
     have := congrFun (congrFun hM y) y'
-    simp only [Matrix.sum_apply, mul_apply, conjTranspose_apply, Matrix.smul_apply, one_apply,
-      smul_eq_mul, mul_ite, mul_one, mul_zero] at this
+    simp only [Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, Matrix.smul_apply,
+      Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero] at this
     exact this
   have hswap : ∀ f : Bool → (Q → F2) → (Q → F2) → (Q → F2) → ℂ,
       ∑ b, ∑ x, ∑ y, ∑ y', f b x y y' = ∑ y, ∑ y', ∑ b, ∑ x, f b x y y' := by

@@ -122,9 +122,9 @@ theorem mapsErrorSpace_iff_projMatrix {S : StabCode ι} {r s : ℕ}
         op * (S.errorSpace r).projMatrix := by
   constructor
   · intro h
-    apply Matrix.toLin'.injective
+    apply Matrix.mulVecLin_injective
     refine LinearMap.ext fun φ => ?_
-    simp only [Matrix.toLin'_apply, ← Matrix.mulVec_mulVec]
+    simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec]
     exact (S.errorSpace s).projMatrix_mulVec_of_mem
       (h _ ((S.errorSpace r).projMatrix_mulVec_mem φ))
   · intro h ψ hψ
@@ -614,8 +614,12 @@ theorem siteErrors_mul_transversal1_isGa {S : StabCode ι} {F : S.Frame lam κ}
                   F.embed z d (x, s_in) := by rw [Matrix.mul_apply]
             _ = ∑ d, (F.decodeKraus z s_out * (E_fault * FT.transversal1 u)) y d *
                   (Pauli.toMatrix (F.dec s_in) * F.encoderMatrix z) d x := by
-                  refine Finset.sum_congr rfl fun d _ => ?_
-                  congr 1
+                  have hsub : (F.embed z).submatrix id (fun x : lam → F2 => (x, s_in)) =
+                      Pauli.toMatrix (F.dec s_in) * F.encoderMatrix z := by
+                    ext c x
+                    rfl
+                  refine Finset.sum_congr rfl fun d _ => congrArg₂ (· * ·) ?_
+                    (congrFun (congrFun hsub d) x)
                   rw [Matrix.mul_apply, Matrix.mul_apply]
                   refine Finset.sum_congr rfl fun e _ => ?_
                   rw [F.decodeKraus_eq_submatrix z s_out, Matrix.submatrix_apply, id_eq]

@@ -48,6 +48,40 @@ theorem oneTargetBank_factor (C : LinearCode (ZMod p) I) (j : I) (f : W → ℂ)
   congr 2
   exact Finset.prod_congr rfl (fun i hi => ite_eq_right (Finset.mem_erase.mp hi).1)
 
+/-- Relocate a one-site action on the marked prepared word to the
+actual named target input port of the compiled half. -/
+theorem loadedHalf_oneTarget_local (s : Schedule I) (C : LinearCode (ZMod p) I)
+    (j i : I) (β : W → ℂ) (K : Matrix (ZMod p) (ZMod p) ℂ)
+    (hK : β = ManyBody.placeAt i K *ᵥ syndromeTarget C.toAddSubgroup)
+    (q : ℕ) (b : W) (ψ : R × W → ℂ) :
+    loadedHalf s C q b 1 1 (oneTargetBank C j β) ψ =
+      loadedHalf s C q b (LoadFault.target j i K).inputOp 1 (uniformBank C) ψ := by
+  classical
+  let S := syndromeTarget C.toAddSubgroup
+  apply loadedHalf_move_target
+  intro r
+  funext w
+  obtain ⟨⟨x, t⟩, rfl⟩ :=
+    (RepeatedExtraction.wordBasis (I := I) (J := I) (p := p)).symm.surjective w
+  rw [targetLoad_apply, loadTargets, Equiv.apply_symm_apply]
+  let rest := ∏ l ∈ Finset.univ.erase j, S (t l)
+  have hleft : oneTargetBank C j β t = β (t j) * rest := by
+    rw [oneTargetBank, ← Finset.mul_prod_erase _ _ (Finset.mem_univ j), ite_eq_left rfl]
+    congr 1
+    exact Finset.prod_congr rfl fun l hl => ite_eq_right (Finset.mem_erase.mp hl).1
+  have hright (v : ZMod p) :
+      uniformBank C (Function.update t j (Function.update (t j) i v)) =
+        S (Function.update (t j) i v) * rest := by
+    rw [uniformBank, ← Finset.mul_prod_erase _ _ (Finset.mem_univ j), Function.update_self]
+    congr 1
+    exact Finset.prod_congr rfl fun l hl =>
+      congrArg S (Function.update_of_ne (Finset.mem_erase.mp hl).1 _ _)
+  change ψ (r, x) * oneTargetBank C j β t =
+    ψ (r, x) * ∑ v, K (t j i) v * uniformBank C (Function.update t j (Function.update (t j) i v))
+  rw [hleft, hK, ManyBody.placeAt_mulVec_apply, Finset.sum_mul]
+  apply congrArg (ψ (r, x) * ·)
+  exact Finset.sum_congr rfl fun v _ => by rw [hright, mul_assoc]
+
 /-- Report j directly drives the jth correction or reserve exchange.
 There is no report-majority step in this compiled circuit. -/
 theorem terminal_data_apply (s : Schedule I) (C : LinearCode (ZMod p) I) (q : ℕ)

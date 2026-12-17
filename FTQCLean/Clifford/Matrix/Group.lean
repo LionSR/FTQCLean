@@ -131,13 +131,13 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- An element of the unitary group times its conjugate transpose is the identity. -/
 theorem mul_conjTranspose_self (U : Matrix.unitaryGroup (ι → F2) ℂ) :
     (U : Matrix (ι → F2) (ι → F2) ℂ) * (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ = 1 :=
-  Unitary.mul_star_self_of_mem U.2
+  Unitary.mul_star_self_of_mem U.property
 
 /-- The conjugate transpose of an element of the unitary group times the element is the
 identity. -/
 theorem conjTranspose_mul_self (U : Matrix.unitaryGroup (ι → F2) ℂ) :
     (U : Matrix (ι → F2) (ι → F2) ℂ)ᴴ * (U : Matrix (ι → F2) (ι → F2) ℂ) = 1 :=
-  Unitary.star_mul_self_of_mem U.2
+  Unitary.star_mul_self_of_mem U.property
 
 /-- Two unitaries with the same action by conjugation on the Pauli group differ by a phase
 (Gottesman, Theorem 6.1, p. 90). The unitaries need not be in the Clifford group. -/
@@ -247,7 +247,7 @@ theorem mem_ker_conjAut {U : Clifford ι} :
   rw [MonoidHom.mem_ker]
   constructor
   · intro hU
-    obtain ⟨c, -, hc⟩ := exists_smul_eq_of_forall_conj_eq (U : Matrix.unitaryGroup _ ℂ).2
+    obtain ⟨c, -, hc⟩ := exists_smul_eq_of_forall_conj_eq (U : Matrix.unitaryGroup _ ℂ).property
       (Matrix.unitaryGroup (ι → F2) ℂ).one_mem fun P => by
         rw [← toMatrix_conjAut, hU, PauliAut.one_apply, Matrix.conjTranspose_one,
           Matrix.one_mul, Matrix.mul_one]

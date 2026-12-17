@@ -85,11 +85,11 @@ theorem reedMullerMonomial_notMem_reedMuller {r m : ℕ} {S : Finset (Fin m)} (h
       sum_ite_eq', mem_univ, ↓reduceIte]
     have h1 : (∑ T : Finset (Fin m),
         (if hT : #T ≤ r then c ⟨T, hT⟩ else 0) • reedMullerMonomial T) =
-        ∑ T : {T : Finset (Fin m) // #T ≤ r}, c T • reedMullerMonomial T.1 := by
+        ∑ T : {T : Finset (Fin m) // #T ≤ r}, c T • reedMullerMonomial T.val := by
       rw [← Finset.sum_subset (Finset.filter_subset (fun T : Finset (Fin m) => #T ≤ r) univ)]
       · refine Finset.sum_bij (fun T hT => ⟨T, (mem_filter.1 hT).2⟩) (fun _ _ => mem_univ _)
           (fun _ _ _ _ hEq => Subtype.mk.inj hEq)
-          (fun T _ => ⟨T.1, mem_filter.2 ⟨mem_univ _, T.2⟩, rfl⟩)
+          (fun T _ => ⟨T.val, mem_filter.2 ⟨mem_univ _, T.property⟩, rfl⟩)
           (fun T hT => by simp [(mem_filter.1 hT).2])
       · intro T _ hT
         have hnot : ¬ #T ≤ r := by simpa using hT
@@ -242,7 +242,7 @@ theorem xDistance_quantumReedMuller (r₁ r₂ m : ℕ) (h : r₁ + r₂ + 1 < m
       (hammingNorm (reedMullerMonomial S) : ℕ∞) :=
     iInf_le (fun x : {x : (Fin m → ZMod 2) → F2 //
       x ∈ (quantumReedMuller r₁ r₂ m (by omega)).C_Z.dual ∧
-      x ∉ (quantumReedMuller r₁ r₂ m (by omega)).C_X} => (hammingNorm x.1 : ℕ∞))
+      x ∉ (quantumReedMuller r₁ r₂ m (by omega)).C_X} => (hammingNorm x.val : ℕ∞))
       ⟨reedMullerMonomial S, hmem, hnot⟩
   simpa [hw'] using hle
 
@@ -354,11 +354,11 @@ theorem card_ne_zero_fin_fun (m : ℕ) :
 /-- A Reed-Muller monomial restricted to the nonzero points `{x : Fin m → ZMod 2 // x ≠ 0}`. -/
 def puncturedMonomial {m : ℕ} (S : Finset (Fin m)) :
     {x : Fin m → ZMod 2 // x ≠ 0} → ZMod 2 :=
-  fun x => reedMullerMonomial S x.1
+  fun x => reedMullerMonomial S x.val
 
 @[simp] theorem puncturedMonomial_apply {m : ℕ} (S : Finset (Fin m))
     (x : {x : Fin m → ZMod 2 // x ≠ 0}) :
-    puncturedMonomial S x = ∏ i ∈ S, x.1 i :=
+    puncturedMonomial S x = ∏ i ∈ S, x.val i :=
   rfl
 
 @[simp] theorem puncturedMonomial_empty {m : ℕ} :
@@ -367,7 +367,7 @@ def puncturedMonomial {m : ℕ} (S : Finset (Fin m)) :
   simp
 
 @[simp] theorem puncturedMonomial_singleton {m : ℕ} (i : Fin m) :
-    puncturedMonomial {i} = fun x : {x : Fin m → ZMod 2 // x ≠ 0} => x.1 i := by
+    puncturedMonomial {i} = fun x : {x : Fin m → ZMod 2 // x ≠ 0} => x.val i := by
   ext x
   simp
 
@@ -411,20 +411,20 @@ theorem sum_reedMullerMonomial_eq_indicator_zero {m : ℕ} (x : Fin m → ZMod 2
 /-- Punctured Reed-Muller monomials of degree strictly less than `m` are linearly independent. -/
 theorem linearIndependent_puncturedMonomial_lt (m : ℕ) :
     LinearIndependent (ZMod 2)
-      (fun S : {S : Finset (Fin m) // #S < m} => puncturedMonomial S.1) := by
+      (fun S : {S : Finset (Fin m) // #S < m} => puncturedMonomial S.val) := by
   classical
   rw [Fintype.linearIndependent_iff]
   intro g hg
   let g' : Finset (Fin m) → ZMod 2 := fun T => if hT : #T < m then g ⟨T, hT⟩ else 0
   let f : (Fin m → ZMod 2) → ZMod 2 := ∑ T : Finset (Fin m), g' T • reedMullerMonomial T
   have hf_eq : ∀ x : Fin m → ZMod 2,
-      f x = ∑ S : {S : Finset (Fin m) // #S < m}, g S • reedMullerMonomial S.1 x := by
+      f x = ∑ S : {S : Finset (Fin m) // #S < m}, g S • reedMullerMonomial S.val x := by
     intro x
     simp only [f, Finset.sum_apply, Pi.smul_apply]
     rw [← Finset.sum_subset (Finset.filter_subset (fun T : Finset (Fin m) => #T < m) univ)]
     · refine Finset.sum_bij (fun T hT => ⟨T, (mem_filter.1 hT).2⟩) (fun _ _ => mem_univ _)
         (fun _ _ _ _ hEq => Subtype.mk.inj hEq)
-        (fun T _ => ⟨T.1, mem_filter.2 ⟨mem_univ _, T.2⟩, rfl⟩)
+        (fun T _ => ⟨T.val, mem_filter.2 ⟨mem_univ _, T.property⟩, rfl⟩)
         (fun T hT => by simp [g', (mem_filter.1 hT).2])
     · intro T _ hT
       have hnot : ¬ #T < m := by simpa using hT
@@ -453,9 +453,9 @@ theorem linearIndependent_puncturedMonomial_lt (m : ℕ) :
     rw [huniv, zero_sub, neg_eq_zero] at hu
     exact hu
   intro S
-  have hS := hli S.1
+  have hS := hli S.val
   rw [hf0, sub_zero] at hS
-  simpa [g', S.2] using hS
+  simpa [g', S.property] using hS
 
 /-- Two punctured monomials whose union is nonempty and has size strictly less than `m` are
 orthogonal. -/
@@ -469,12 +469,12 @@ theorem dotProduct_puncturedMonomial {m : ℕ} {S T : Finset (Fin m)}
   have hmul : ∀ x : Fin m → ZMod 2,
       reedMullerMonomial S x * reedMullerMonomial T x = reedMullerMonomial (S ∪ T) x :=
     fun x => congrFun (reedMullerMonomial_mul S T) x
-  have hsum : (∑ x : {x : Fin m → ZMod 2 // x ≠ 0}, reedMullerMonomial (S ∪ T) x.1) =
+  have hsum : (∑ x : {x : Fin m → ZMod 2 // x ≠ 0}, reedMullerMonomial (S ∪ T) x.val) =
       ∑ x : Fin m → ZMod 2, reedMullerMonomial (S ∪ T) x := by
     rw [← Finset.sum_subtype (univ.filter fun x : Fin m → ZMod 2 => x ≠ 0) (fun _ => by simp)]
     rw [filter_ne', sum_erase_eq_sub (mem_univ 0), h0, sub_zero]
   change ∑ x : {x : Fin m → ZMod 2 // x ≠ 0},
-    reedMullerMonomial S x.1 * reedMullerMonomial T x.1 = 0
+    reedMullerMonomial S x.val * reedMullerMonomial T x.val = 0
   simp only [hmul]
   rw [hsum]
   have hd := dotProduct_reedMullerMonomial h
@@ -529,14 +529,14 @@ theorem finrank_puncturedReedMuller {r m : ℕ} (h : r < m) :
     finrank (ZMod 2) (puncturedReedMuller r m) = ∑ j ∈ range (r + 1), m.choose j := by
   classical
   let emb : {S : Finset (Fin m) // #S ≤ r} → {S : Finset (Fin m) // #S < m} :=
-    fun S => ⟨S.1, S.2.trans_lt h⟩
+    fun S => ⟨S.val, S.property.trans_lt h⟩
   have hemb : Function.Injective emb := fun S₁ S₂ hEq =>
     Subtype.ext (Subtype.mk.inj hEq)
   have hli : LinearIndependent (ZMod 2)
-      (fun S : {S : Finset (Fin m) // #S ≤ r} => puncturedMonomial S.1) :=
+      (fun S : {S : Finset (Fin m) // #S ≤ r} => puncturedMonomial S.val) :=
     (linearIndependent_puncturedMonomial_lt m).comp emb hemb
   have hspan : puncturedReedMuller r m = Submodule.span (ZMod 2)
-      (Set.range (fun S : {S : Finset (Fin m) // #S ≤ r} => puncturedMonomial S.1)) := by
+      (Set.range (fun S : {S : Finset (Fin m) // #S ≤ r} => puncturedMonomial S.val)) := by
     rw [puncturedReedMuller_eq_span, ← Subtype.range_coe_subtype (p := fun S : Finset (Fin m) =>
       #S ≤ r), ← Set.range_comp]
     rfl
@@ -548,15 +548,15 @@ theorem finrank_puncturedReedMullerEven_add_one {r m : ℕ} (h : r < m) :
     finrank (ZMod 2) (puncturedReedMullerEven r m) + 1 = ∑ j ∈ range (r + 1), m.choose j := by
   classical
   let emb : {S : Finset (Fin m) // 1 ≤ #S ∧ #S ≤ r} → {S : Finset (Fin m) // #S < m} :=
-    fun S => ⟨S.1, S.2.2.trans_lt h⟩
+    fun S => ⟨S.val, S.property.2.trans_lt h⟩
   have hemb : Function.Injective emb := fun S₁ S₂ hEq =>
     Subtype.ext (Subtype.mk.inj hEq)
   have hli : LinearIndependent (ZMod 2)
-      (fun S : {S : Finset (Fin m) // 1 ≤ #S ∧ #S ≤ r} => puncturedMonomial S.1) :=
+      (fun S : {S : Finset (Fin m) // 1 ≤ #S ∧ #S ≤ r} => puncturedMonomial S.val) :=
     (linearIndependent_puncturedMonomial_lt m).comp emb hemb
   have hspan : puncturedReedMullerEven r m = Submodule.span (ZMod 2)
       (Set.range (fun S : {S : Finset (Fin m) // 1 ≤ #S ∧ #S ≤ r} =>
-        puncturedMonomial S.1)) := by
+        puncturedMonomial S.val)) := by
     rw [puncturedReedMullerEven, ← Subtype.range_coe_subtype
       (p := fun S : Finset (Fin m) => 1 ≤ #S ∧ #S ≤ r), ← Set.range_comp]
     rfl
@@ -569,7 +569,7 @@ theorem finrank_puncturedReedMullerEven_add_one {r m : ℕ} (h : r < m) :
     · rintro ⟨h1, hr⟩
       exact ⟨(Finset.card_pos.1 (by omega)).ne_empty, hr⟩
     · rintro ⟨hne, hr⟩
-      exact ⟨Finset.card_pos.2 (Finset.nonempty_iff_ne_empty.2 hne), hr⟩
+      exact ⟨Finset.card_pos.2 (Finset.ne_empty_iff_nonempty.1 hne), hr⟩
   have hempty : (∅ : Finset (Fin m)) ∈ ({S : Finset (Fin m) | #S ≤ r} : Finset _) := by
     simp
   rw [hfilt, card_erase_of_mem hempty, Nat.sub_add_cancel (card_pos.2 ⟨∅, hempty⟩),
@@ -689,7 +689,7 @@ theorem pow_dvd_hammingNorm_prod_of_mem_dual_binaryHammingCode {m k : ℕ} (hk :
     rw [binaryHammingCode, LinearCode.dual_ofCheck, LinearCode.mem_ofGenerator] at hi
     exact hi
   let A : Matrix (Fin k) (Fin m) (ZMod 2) := fun i => Classical.choose (hex i)
-  have hA : ∀ (i : Fin k) (q : {x : Fin m → ZMod 2 // x ≠ 0}), f i q = A i ⬝ᵥ q.1 := by
+  have hA : ∀ (i : Fin k) (q : {x : Fin m → ZMod 2 // x ≠ 0}), f i q = A i ⬝ᵥ q.val := by
     intro i q
     have hci := congrFun (Classical.choose_spec (hex i)) q
     simpa [A, Matrix.vecMul] using hci.symm
@@ -701,7 +701,7 @@ theorem pow_dvd_hammingNorm_prod_of_mem_dual_binaryHammingCode {m k : ℕ} (hk :
   have hcard : hammingNorm (fun q => ∏ i : Fin k, f i q) =
       #{v : Fin m → ZMod 2 | A *ᵥ v = 1} := by
     rw [hammingNorm]
-    refine card_bij (fun q _ => q.1) ?_ ?_ ?_
+    refine card_bij (fun q _ => q.val) ?_ ?_ ?_
     · intro q hq
       simp only [mem_filter, mem_univ, true_and, hA, prod_ne_zero_iff,
         ZMod.two_ne_zero_iff_eq_one] at hq ⊢
@@ -941,7 +941,7 @@ theorem xDistance_eq : QRM15.xDistance = 7 := by
       omega
     have hle : QRM15.xDistance ≤ (hammingNorm (1 + x₀) : ℕ∞) :=
       iInf_le (fun u : {u : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 //
-        u ∈ QRM15.C_Z.dual ∧ u ∉ QRM15.C_X} => (hammingNorm u.1 : ℕ∞))
+        u ∈ QRM15.C_Z.dual ∧ u ∉ QRM15.C_X} => (hammingNorm u.val : ℕ∞))
         ⟨1 + x₀, hmem, hnot⟩
     simpa [hw7] using hle
   · rw [show (7 : ℕ∞) = ((7 : ℕ) : ℕ∞) from rfl, CSSCode.le_xDistance_iff]
@@ -975,7 +975,7 @@ theorem zDistance_eq : QRM15.zDistance = 3 := by
       omega
     have hle : QRM15.zDistance ≤ (hammingNorm z : ℕ∞) :=
       iInf_le (fun w : {w : {x : Fin 4 → ZMod 2 // x ≠ 0} → F2 //
-        w ∈ QRM15.C_X.dual ∧ w ∉ QRM15.C_Z} => (hammingNorm w.1 : ℕ∞))
+        w ∈ QRM15.C_X.dual ∧ w ∉ QRM15.C_Z} => (hammingNorm w.val : ℕ∞))
         ⟨z, hz_mem, hz_not⟩
     simpa [hzw3] using hle
   · have h1 := QRM15.minDist_dual_le_zDistance

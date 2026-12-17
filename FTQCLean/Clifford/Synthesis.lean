@@ -750,7 +750,7 @@ theorem realizes_of_mem {U : Matrix (ι ⊕ ι) (ι ⊕ ι) F2}
     (hU : U ∈ Matrix.symplecticGroup ι F2) :
     Realizes (Fintype.card ι * (5 * Fintype.card ι + 6)) U := by
   have hUinv : U⁻¹ ∈ Matrix.symplecticGroup ι F2 := by
-    have h := (⟨U, hU⟩ : Matrix.symplecticGroup ι F2)⁻¹.2
+    have h := (⟨U, hU⟩ : Matrix.symplecticGroup ι F2)⁻¹.property
     rwa [SymplecticGroup.coe_inv'] at h
   obtain ⟨L, hLG, hfix⟩ := exists_fixes_mul (Finset.univ : Finset ι) hUinv
   have hLU : L * U⁻¹ = 1 := by

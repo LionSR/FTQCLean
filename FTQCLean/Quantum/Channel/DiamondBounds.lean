@@ -105,9 +105,9 @@ theorem sum_choose_mul_pow_le (n t : ℕ) {ε : ℝ} (hε : 0 ≤ ε)
       calc (1 + ε) ^ m ≤ Real.exp ε ^ m := by
             gcongr
             linarith [Real.add_one_le_exp ε]
-        _ = Real.exp (m * ε) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp (m * ε) := by rw [← Real.exp_natCast_mul]
         _ ≤ Real.exp (t + 1) := Real.exp_le_exp.2 hm'
-        _ = Real.exp 1 ^ (t + 1) := by rw [← Real.exp_nat_mul]; push_cast; ring_nf
+        _ = Real.exp 1 ^ (t + 1) := by rw [← Real.exp_natCast_mul]; push_cast; ring_nf
     rw [mul_pow]
     have hc : 0 ≤ (n.choose (t + 1) : ℝ) * ε ^ (t + 1) := by positivity
     nlinarith

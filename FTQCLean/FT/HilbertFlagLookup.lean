@@ -79,7 +79,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
 
 /-- The hypotheses of `flagCircuits_isFTEC` give distance at least three for every stabilizer with
 the stabilizer space spanned by the measured vectors. -/
-theorem lookup_distGE (hw : 2 ≤ w) (circ : ℕ → FlagCircuit ι w) (r : ℕ)
+theorem lookup_distGE (hw : 2 ≤ w) (circ : ℕ → LocationFlagCircuit ι w) (r : ℕ)
     (cs : List (Fin r → F2))
     (hD0 : ∀ (q q' : ι) (a b a' b' : F2),
       syn (fun j : Fin r => (circ j).pauli) (sgl q a b) =
@@ -104,7 +104,7 @@ arbitrary CP maps at its locations, the Kraus operator of the noisy two-round ci
 Hilbert ECRP and ECCP with `#Φ` faults, for every frame of least weight of the code. -/
 theorem lookupFlag2_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs] {lam : Type*}
     [Fintype lam] [DecidableEq lam] (hw : 2 ≤ w) (hS : ScheduleOK w)
-    (circ : ℕ → FlagCircuit ι w) (r : ℕ)
+    (circ : ℕ → LocationFlagCircuit ι w) (r : ℕ)
     (hcomm : ∀ i j : Fin r, Symp.form (circ i).pauli (circ j).pauli = 0)
     (cs : List (Fin r → F2))
     (hD0 : ∀ (q q' : ι) (a b a' b' : F2),
@@ -136,7 +136,7 @@ theorem lookupFlag2_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs
 `lookupFlag2_hilbert_isFTECH`, for the records that do not skip round 3. -/
 theorem lookupFlag3_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs] {lam : Type*}
     [Fintype lam] [DecidableEq lam] (hw : 2 ≤ w) (hS : ScheduleOK w)
-    (circ : ℕ → FlagCircuit ι w) (r : ℕ)
+    (circ : ℕ → LocationFlagCircuit ι w) (r : ℕ)
     (hcomm : ∀ i j : Fin r, Symp.form (circ i).pauli (circ j).pauli = 0)
     (cs : List (Fin r → F2))
     (hD0 : ∀ (q q' : ι) (a b a' b' : F2),

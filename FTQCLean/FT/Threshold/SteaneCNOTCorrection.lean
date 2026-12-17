@@ -105,12 +105,13 @@ theorem Boundary.clean_scalar (b : Boundary) : ∃ k : ℂ, ∀ d ∈ Encoded, b
 
 theorem Boundary.corrects (b : Boundary) {d v : State} (hd : d ∈ Encoded) (hv : v ∈ near d) :
     b.ideal v ∈ ℂ ∙ d := by
-  change v ∈ (ℂ ∙ d).comap b.ideal
+  refine Submodule.mem_comap.1 (?_ : v ∈ (ℂ ∙ d).comap b.ideal)
   apply (Submodule.span_le.mpr ?_ : near d ≤ (ℂ ∙ d).comap b.ideal) hv
   rintro _ ⟨P, Q, hp, hq, rfl⟩
   obtain ⟨k, hk⟩ := b.correct_product (errorOp P Q) (Pauli.toMatrix P).mulVecLin
     (Pauli.toMatrix Q).mulVecLin (error_product P Q)
     (fun _ _ => act_mem hp _) (fun _ _ => act_mem hq _)
+  rw [SetLike.mem_coe, Submodule.mem_comap]
   exact Submodule.mem_span_singleton.mpr ⟨k, (hk d hd).symm⟩
 
 /-- The two ECs correct an arbitrary pair-gate matrix, retaining all sixteen

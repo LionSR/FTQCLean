@@ -315,9 +315,9 @@ noncomputable def compDual : AddSubgroup (Symp ι ℝ) := (concat B p ⊤).toAdd
 variable (B p) in
 /-- The class vector, as an additive map on `compDual B p`. -/
 noncomputable def classHom : compDual (ι := ι) B p →+ Symp ι (ZMod p) where
-  toFun y := classVec B p y.1
+  toFun y := classVec B p y.val
   map_zero' := classVec_zero
-  map_add' x y := classVec_add x.2.1 y.2.1
+  map_add' x y := classVec_add x.property.1 y.property.1
 
 omit [Fintype ι] in
 theorem classHom_surjective : Function.Surjective (classHom (ι := ι) B p) := by
@@ -340,7 +340,7 @@ theorem toAddSubgroup_concat (V : Submodule (ZMod p) (Symp ι (ZMod p))) :
   · intro hy
     exact ⟨⟨y, hy.1, Submodule.mem_top⟩, hy.2, rfl⟩
   · rintro ⟨z, hz, rfl⟩
-    exact ⟨z.2.1, hz⟩
+    exact ⟨z.property.1, hz⟩
 
 omit [Fintype ι] in
 /-- **Index.** For `V ≤ W`, `[Λ_B(W) : Λ_B(V)] = p^{dim W - dim V}`. In particular, for a

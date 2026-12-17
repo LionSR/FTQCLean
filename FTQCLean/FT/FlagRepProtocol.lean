@@ -58,7 +58,7 @@ instance instDecidableEqFlagRepLe (N r w : ℕ) : DecidableEq (FlagRepLe ι N r 
 
 /-- **The locations of repeated flag error correction**: on every branch, the faulty locations
 are exactly as many as its faults. -/
-noncomputable def flagRepECLocated (circ : ℕ → FlagCircuit ι w) (r : ℕ)
+noncomputable def flagRepECLocated (circ : ℕ → LocationFlagCircuit ι w) (r : ℕ)
     (δ : List ℕ → (Fin r → F2) → Symp ι F2) (t N : ℕ) :
     Located (flagRepEC (fun j => (circ j).gadget) r δ t N).faults (FlagRepLe ι N r w) where
   supp φ := (univ.filter fun p : Fin N × Fin r × FLoc w => φ.rounds p.1 p.2.1 p.2.2 ≠ 0).disjSum
@@ -86,7 +86,7 @@ section FlagRepProtocol
 
 variable {ι lam : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam] [Nonempty ι]
   {S : StabCode ι} (L : S.LogicalFrame lam) {t : ℕ} (hd : S.DistGE (2 * t + 1)) (j₀ : lam)
-  {w : ℕ} (circ : ℕ → FlagCircuit ι w) (r : ℕ) (δ : List ℕ → (Fin r → F2) → Symp ι F2) (N : ℕ)
+  {w : ℕ} (circ : ℕ → LocationFlagCircuit ι w) (r : ℕ) (δ : List ℕ → (Fin r → F2) → Symp ι F2) (N : ℕ)
   (hFT : (flagRepEC (fun j => (circ j).gadget) r δ t N).IsFTEC S.hat t)
 
 /-- **The protocol of Theorem 13.3 with repeated flag error correction**: the verified protocol
@@ -194,7 +194,7 @@ variable {ι : Type} [Fintype ι] [DecidableEq ι]
 /-- The frame hypotheses of the protocol with repeated flag error correction for weight-four
 flagged circuits: the flag `t`-FTEC condition gives the fault tolerance of the EC gadget with the
 canonical decoder and the distance `2 t + 1`. -/
-theorem flagRep4_hyps (circ : ℕ → FlagCircuit ι 4) (r t : ℕ) {S : StabCode ι}
+theorem flagRep4_hyps (circ : ℕ → LocationFlagCircuit ι 4) (r t : ℕ) {S : StabCode ι}
     (hSV : S.hat = circSpan circ r)
     (hdist : ∀ P E E', (∀ j ∈ P, j < r) → InFlagErr (fun j v => (circ j).flagErr v) P t E →
       InFlagErr (fun j v => (circ j).flagErr v) P t E' →

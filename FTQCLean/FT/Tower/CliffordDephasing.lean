@@ -75,13 +75,13 @@ theorem exists_advNoise_coins (C : Circuit Out) (ν : AdvNoise (snoisy C) I)
     (φ : C.L → Γ → Fault) (q : C.L → ℝ) (hq : ∀ l, ∑ γ with φ l γ ≠ 0, μ l γ ≤ q l) :
     ∃ ν' : AdvNoise (snoisy C) (I × (C.L → Γ)),
       (∀ l, ν'.rate l = ν.rate l + q l) ∧ (∀ x, ν'.w x = ν.w x.1 * ∏ l, μ l (x.2 l)) ∧
-        ∀ x, (ν'.real x).1 = (ν.real x.1).1 + fun l => φ l (x.2 l) := by
+        ∀ x, (ν'.real x).val = (ν.real x.1).val + fun l => φ l (x.2 l) := by
   set B : (C.L → Γ) → Finset C.L := fun c => univ.filter fun l => φ l (c l) ≠ 0
   have hconf : ∀ x : I × (C.L → Γ), ∀ l, l ∉ ν.path x.1 ∪ B x.2 →
-      ((ν.real x.1).1 + fun l => φ l (x.2 l)) l = 0 := by
+      ((ν.real x.1).val + fun l => φ l (x.2 l)) l = 0 := by
     intro x l hl
     rw [mem_union, not_or] at hl
-    have h1 : (ν.real x.1).1 l = 0 := (ν.real x.1).2 l hl.1
+    have h1 : (ν.real x.1).val l = 0 := (ν.real x.1).property l hl.1
     have h2 : φ l (x.2 l) = 0 := by
       by_contra h
       exact hl.2 (by simp [B, h])
@@ -104,9 +104,9 @@ theorem exists_advNoise_coins (C : Circuit Out) (ν : AdvNoise (snoisy C) I)
 theorem advNoise_coins_out (C : Circuit Out) (ν : AdvNoise (snoisy C) I) (μ : C.L → Γ → ℝ)
     (φ : C.L → Γ → Fault) (ν' : AdvNoise (snoisy C) (I × (C.L → Γ)))
     (hw : ∀ x, ν'.w x = ν.w x.1 * ∏ l, μ l (x.2 l))
-    (hr : ∀ x, (ν'.real x).1 = (ν.real x.1).1 + fun l => φ l (x.2 l)) :
+    (hr : ∀ x, (ν'.real x).val = (ν.real x.1).val + fun l => φ l (x.2 l)) :
     ν'.out = fun o => ∑ i, ∑ c : C.L → Γ, ν.w i * (∏ l, μ l (c l)) *
-      C.bornLaw ((ν.real i).1 + fun l => φ l (c l)) o := by
+      C.bornLaw ((ν.real i).val + fun l => φ l (c l)) o := by
   funext o
   simp only [AdvNoise.out, Fintype.sum_prod_type, snoisy_out, hw, hr]
 
@@ -138,7 +138,7 @@ outcome distribution with the `Z` Kraus operators of the dephasing as Pauli faul
 noncomputable def dephOutS (C : Circuit Out) (pz : ℝ) (ν : AdvNoise (snoisy C) I) (o : Out) :
     ℝ :=
   ∑ i, ∑ c : C.L → Bool × Bool, ν.w i * (∏ l, zCoin pz (c l)) *
-    C.bornLaw ((ν.real i).1 + fun l => zFault (c l)) o
+    C.bornLaw ((ν.real i).val + fun l => zFault (c l)) o
 
 /-- **Dephasing adds `2 p_z` to the rates** of an adversarial local stochastic Pauli noise of the
 Clifford circuit `C`. -/
@@ -276,7 +276,7 @@ on every qubit of every location; the controller decodes the logical record in t
 noncomputable def dephPhysLaw (lv : Level A) (pz : ℝ) (ν : AdvNoise (snoisy lv.B) I) (o : Out) :
     ℝ :=
   ∑ i, ∑ c : lv.B.L → Bool × Bool, ν.w i * (∏ l, zCoin pz (c l)) *
-    lv.physLaw ((ν.real i).1 + fun l => zFault (c l)) o
+    lv.physLaw ((ν.real i).val + fun l => zFault (c l)) o
 
 /-- **The dephasing threshold for Clifford circuits with classical feed-forward** (Gottesman,
 Section 15.4.3, p. 295): with dephasing `p_z` on every qubit of every location of the level `l`

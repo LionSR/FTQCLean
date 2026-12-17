@@ -262,7 +262,7 @@ theorem finish_goodH (hF : ∀ s, s ∉ Φ → F s = 0) {Gf : Site P → PF}
       (Clean Gf (gs P l) → (∀ q', LeadClean Gf l q') →
         Exact (bw sG q + trG.est q) (sC'.v q)))
     (hideal : Φ = ∅ → ∀ q ∈ op.supp, trG.est q = 0)
-    (hr : ∀ (k : Lnk P) a, k.1.1 = l → k.1.2 ∈ op.supp → r' (DagExRec.Site.ec k a) =
+    (hr : ∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ op.supp → r' (DagExRec.Site.ec k a) =
       (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG).r (DagExRec.Site.ec k a)) :
     Inv hP β Φ F rest sC' (run (ftBasis P β o) (ecsOf P l op.supp) F ω sG)
         (trEcs P o l r' trG op.supp) := by
@@ -383,17 +383,17 @@ theorem inv_step_had (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest : List (L × O
     rw [blockProg, frun_append, frun_ecs]
     rfl
   obtain ⟨g1, g2, g3, g4, g5⟩ := frun_gadH β had F l q hH sF
-  have hmemE : ∀ (k : Lnk P) a, k.1.1 = l → k.1.2 ∈ [q] →
+  have hmemE : ∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ [q] →
       (DagExRec.Site.ec k a : Site P) ∈ (blockProg P (l, .wait q)).map Prod.fst := by
     intro k a hk hq
     rw [blockProg_fst, List.mem_append]
     exact Or.inr (mem_ecsOf_of hk hq a)
-  have hrx : ∀ (k : Lnk P) a, k.1.1 = l → k.1.2 ∈ (Op.wait q).supp →
+  have hrx : ∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ (Op.wait q).supp →
       rX (DagExRec.Site.ec k a) = (run (ftBasis P β false) (ecsOf P l (Op.wait q).supp) FX 0
         sG.1).r (DagExRec.Site.ec k a) := fun k a hk hq => by
     rw [hrX _ (hmemE k a hk hq), hblock]
     rfl
-  have hrz : ∀ (k : Lnk P) a, k.1.1 = l → k.1.2 ∈ (Op.wait q).supp →
+  have hrz : ∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ (Op.wait q).supp →
       rZ (DagExRec.Site.ec k a) = (run (ftBasis P (fun l => !β l) true)
         (ecsOf P l (Op.wait q).supp) FZ 0 sG.2).r (DagExRec.Site.ec k a) := fun k a hk hq => by
     rw [hrZ _ (hmemE k a hk hq), hblock]
@@ -1703,9 +1703,9 @@ noncomputable def levelReductionH (D : Circuit Out) (hD : PrepFirstH D.had ∅ D
   malignant := (CSSTower.levelReduction false D.fixC.toCircuit).malignant
   sim {Φ} F := by
     obtain ⟨G, hG, h⟩ := bornLaw_ft D.fixC
-      (CSSTower.prepFirstS_fixC D.toCircuit hD.prepFirst) (Φ := Φ) F.2
+      (CSSTower.prepFirstS_fixC D.toCircuit hD.prepFirst) (Φ := Φ) F.property
     refine ⟨⟨G, hG⟩, ?_⟩
-    change D.bornLaw G = (ft D.fixC).bornLaw F.1
+    change D.bornLaw G = (ft D.fixC).bornLaw F.val
     rw [← h]
     exact (D.bornLaw_fixC hD G).symm
   exists_disjoint_witness :=

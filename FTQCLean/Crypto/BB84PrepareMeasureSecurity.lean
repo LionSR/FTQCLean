@@ -156,8 +156,8 @@ theorem extendEve_conj [Fintype P] [Fintype E] (A : Matrix Q P ℂ) (ρ : Matrix
     extendEve (fun X => A * X * Aᴴ) ρ =
       (A ⊗ₖ (1 : Matrix E E ℂ)) * ρ * (A ⊗ₖ (1 : Matrix E E ℂ))ᴴ := by
   ext ⟨q, e⟩ ⟨q', e'⟩
-  simp only [extendEve, eveBlock, mul_apply, conjTranspose_apply, kroneckerMap_apply, one_apply,
-    Fintype.sum_prod_type, apply_ite star, star_zero, mul_ite, mul_one, mul_zero,
+  simp only [extendEve, eveBlock, Matrix.mul_apply, conjTranspose_apply, kroneckerMap_apply,
+    Matrix.one_apply, Fintype.sum_prod_type, apply_ite star, star_zero, mul_ite, mul_one, mul_zero,
     ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
     Finset.sum_mul]
 
@@ -866,13 +866,13 @@ theorem aliceMeasure_map_apply_self {ι Q : Type} [Fintype ι] [DecidableEq ι] 
   change ∑ a : ι → F2, ((vecMulVec (Pi.single a 1) (bbState β a) ⊗ₖ (1 : Matrix Q Q ℂ)) * X *
     (vecMulVec (Pi.single a 1) (bbState β a) ⊗ₖ (1 : Matrix Q Q ℂ))ᴴ) (u, c) (u, c') = _
   rw [Finset.sum_eq_single u]
-  · simp only [mul_apply, conjTranspose_apply, kroneckerMap_apply, vecMulVec_apply,
-      Pi.single_eq_same, one_mul, one_apply, Fintype.sum_prod_type]
+  · simp only [Matrix.mul_apply, conjTranspose_apply, kroneckerMap_apply, vecMulVec_apply,
+      Pi.single_eq_same, one_mul, Matrix.one_apply, Fintype.sum_prod_type]
     simp only [mul_ite, mul_one, mul_zero, ite_mul, zero_mul, Finset.sum_ite_eq,
       Finset.mem_univ, ↓reduceIte, apply_ite star, star_zero, hs, Finset.sum_mul]
     rw [Finset.sum_comm]
   · intro a _ ha
-    simp [mul_apply, kroneckerMap_apply, vecMulVec_apply, Ne.symm ha]
+    simp [Matrix.mul_apply, kroneckerMap_apply, vecMulVec_apply, Ne.symm ha]
   · simp
 
 variable {G : Type} [Fintype G] [DecidableEq G] {E : Type}
@@ -1088,8 +1088,7 @@ theorem bb84_prepareMeasure_security [Fintype E] [DecidableEq E] [Nonempty E]
       KrausFamily.trace_map isTP_keyMeasurement, ← trace_partialTraceRight,
       (isCPMap_finalKeyState s t ω M RX RZ).partialTraceRight_extendEve, finalKeyState,
       trace_keyPairs, trace_hashingOutput]
-  congr 1
-  refine Finset.sum_congr rfl fun ω _ => Finset.sum_congr rfl fun M _ => ?_
+  refine congrArg _ (Finset.sum_congr rfl fun ω _ => Finset.sum_congr rfl fun M _ => ?_)
   rw [hp, ← keyMeasurement_extendEve_sourceState s t ω M h Att, ← map_smul]
 
 /-- **The hypotheses are satisfiable**: the attack that leaves the qubits alone (Eve's system is
@@ -1099,7 +1098,8 @@ theorem isTP_trivialAttack {B : Type} [Fintype B] [DecidableEq B] :
       if p.1 = b then (1 : ℂ) else 0)).IsTP := by
   rw [KrausFamily.isTP_iff_effect_eq_one, KrausFamily.effect_single]
   ext b b'
-  simp only [mul_apply, conjTranspose_apply, of_apply, one_apply, Fintype.sum_prod_type,
+  simp only [Matrix.mul_apply, conjTranspose_apply, of_apply, Matrix.one_apply,
+    Fintype.sum_prod_type,
     Fintype.univ_unit, Finset.sum_singleton, apply_ite star, star_one, star_zero, mul_ite,
     mul_one, mul_zero]
   by_cases h : b = b'

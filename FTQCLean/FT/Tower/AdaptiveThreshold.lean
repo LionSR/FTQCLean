@@ -325,22 +325,22 @@ confined to `Φ` that may depend on the logical record (those that do not are th
 noncomputable def anoisy (lv : Level A) (hg : Good A lv) : NoisyCircuit lv.B.L Out where
   Real Φ := {G : (A.C.L → Bool) → lv.B.L → Fault //
     (∀ κ l, l ∉ Φ → G κ l = 0) ∧ IsProbDist (lv.lawG G)}
-  out G := lv.lawG G.1
+  out G := lv.lawG G.val
   ideal := lv.lawG fun _ => 0
-  isProbDist_out G := G.2.2
+  isProbDist_out G := G.property.2
   isProbDist_ideal := by
     rw [Level.lawG_const hg]
     exact Level.isProbDist_physLaw hg 0
   out_empty G := by
-    have : G.1 = fun _ => 0 :=
-      funext fun κ => funext fun l => G.2.1 κ l (Finset.notMem_empty l)
-    change lv.lawG G.1 = _
+    have : G.val = fun _ => 0 :=
+      funext fun κ => funext fun l => G.property.1 κ l (Finset.notMem_empty l)
+    change lv.lawG G.val = _
     rw [this]
 
 theorem anoisy_out_const (lv : Level A) (hg : Good A lv) {Φ : Finset lv.B.L}
-    (G : (anoisy lv hg).Real Φ) (F : lv.B.L → Fault) (hG : G.1 = fun _ => F) :
+    (G : (anoisy lv hg).Real Φ) (F : lv.B.L → Fault) (hG : G.val = fun _ => F) :
     (anoisy lv hg).out G = lv.physLaw F := by
-  change lv.lawG G.1 = _
+  change lv.lawG G.val = _
   rw [hG, Level.lawG_const hg]
 
 /-- **Level reduction with feed-forward** (Lemma 14.5 and Theorem 14.6 for the Born rule): the
@@ -353,21 +353,21 @@ noncomputable def levelReductionA (lv : Level A) (hg : Good A lv) :
   malignant := (CSSTower.levelReduction false lv.B.fixC.toHCircuit.toCircuit).malignant
   sim {Φ} G := by
     have hS : ∀ κ, ∃ G' : lv.B.L → Fault, (∀ l, l ∉ badX lv.B.fixC.nodup Φ → G' l = 0) ∧
-        (lv.slice κ).bornLaw G' = (lv.next.slice κ).bornLaw (G.1 κ) := by
+        (lv.slice κ).bornLaw G' = (lv.next.slice κ).bornLaw (G.val κ) := by
       intro κ
       obtain ⟨G', hG', h⟩ := bornLaw_sft (lv.slice κ).fixC
         (CSSTower.prepFirstS_fixC (lv.slice κ).toHCircuit.toCircuit (hg.prep κ).prepFirst)
-        (Φ := Φ) (G.2.1 κ)
+        (Φ := Φ) (G.property.1 κ)
       refine ⟨G', hG', ?_⟩
-      change (lv.slice κ).bornLaw G' = (sft (lv.slice κ).fixC).bornLaw (G.1 κ)
+      change (lv.slice κ).bornLaw G' = (sft (lv.slice κ).fixC).bornLaw (G.val κ)
       rw [← h]
       exact ((lv.slice κ).bornLaw_fixC (hg.prep κ) G').symm
     choose G' hG' hlaw using hS
-    have he : lv.lawG G' = lv.next.lawG G.1 := by
+    have he : lv.lawG G' = lv.next.lawG G.val := by
       funext x
       simp only [Level.lawG, hlaw]
-    refine ⟨⟨G', fun κ => hG' κ, he ▸ G.2.2⟩, ?_⟩
-    change lv.lawG G' = lv.next.lawG G.1
+    refine ⟨⟨G', fun κ => hG' κ, he ▸ G.property.2⟩, ?_⟩
+    change lv.lawG G' = lv.next.lawG G.val
     exact he
   exists_disjoint_witness :=
     (CSSTower.levelReduction false lv.B.fixC.toHCircuit.toCircuit).exists_disjoint_witness
@@ -416,7 +416,7 @@ order and applying the gates chosen on the decoded record) is within
 levels. -/
 theorem adaptive_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshold) (l : ℕ)
     (ν : AdvNoise (snoisy (level A l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (level A l).physLaw (ν.real i).1 x) A.bornLaw ≤
+    statDist (fun x => ∑ i, ν.w i * (level A l).physLaw (ν.real i).val x) A.bornLaw ≤
       Fintype.card A.C.L * (towerThreshold * (p / towerThreshold) ^ (2 ^ l)) := by
   have hg := good_level (A := A) l
   let ν' : AdvNoise (anoisy (level A l) hg) I :=
@@ -424,7 +424,7 @@ theorem adaptive_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshol
       w_nonneg := ν.w_nonneg
       w_sum := ν.w_sum
       path := ν.path
-      real := fun i => ⟨fun _ => (ν.real i).1, fun _ => (ν.real i).2, by
+      real := fun i => ⟨fun _ => (ν.real i).val, fun _ => (ν.real i).property, by
         rw [Level.lawG_const hg]; exact Level.isProbDist_physLaw hg _⟩
       rate := ν.rate
       sum_superset_le := ν.sum_superset_le }
@@ -432,7 +432,7 @@ theorem adaptive_statDist_le {p : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ towerThreshol
   convert h using 2
   funext x
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [anoisy_out_const (level A l) hg (ν'.real i) (ν.real i).1 rfl]
+  rw [anoisy_out_const (level A l) hg (ν'.real i) (ν.real i).val rfl]
 
 /-- **Theorem 10.4 for Clifford circuits with classical feed-forward**: every rate below
 `p_th = 1 / 327645` is tolerated by the tower. -/
@@ -594,7 +594,7 @@ the level `l`, its controller applying the correction decoded in time order, is 
 `9 * (1 / 327645) * (327645 p) ^ (2 ^ l)` in statistical distance. -/
 theorem ffZ_statDist_le (p : ℝ) (hp0 : 0 ≤ p) (hp : p ≤ 1 / 327645) (l : ℕ)
     (ν : AdvNoise (snoisy (level ffZ l).B) I) (hν : ∀ L, ν.rate L ≤ p) :
-    statDist (fun x => ∑ i, ν.w i * (level ffZ l).physLaw (ν.real i).1 x)
+    statDist (fun x => ∑ i, ν.w i * (level ffZ l).physLaw (ν.real i).val x)
         (fun x : Bool => if x then 0 else 1) ≤
       9 * (1 / 327645 * (327645 * p) ^ (2 ^ l)) := by
   have h := adaptive_statDist_le hp0 (towerThreshold_eq ▸ hp) l ν hν

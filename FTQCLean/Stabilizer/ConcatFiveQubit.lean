@@ -102,7 +102,7 @@ theorem distance_le_weight {S : StabCode ι} {P : Pauli ι} (hP : P ∈ S.normal
     (hP' : P.toSymp ∉ S.hat) : S.distance ≤ P.weight := by
   rw [GenPauli.weight_def]
   exact iInf_le (fun v : {v : Symp ι F2 // v ∈ Symp.dual S.hat ∧ v ∉ S.hat} =>
-    (Symp.weight v.1 : ℕ∞)) ⟨P.toSymp, mem_normalizer_iff_toSymp.1 hP, hP'⟩
+    (Symp.weight v.val : ℕ∞)) ⟨P.toSymp, mem_normalizer_iff_toSymp.1 hP, hP'⟩
 
 end DistanceUpper
 

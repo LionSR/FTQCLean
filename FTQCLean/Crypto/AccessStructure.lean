@@ -616,7 +616,7 @@ variable {P : Type} [DecidableEq P] in
 /-- The shares held by `B` when the sites `A ⊕ Fin m` go to the players of `A` and the sites of
 `Fin m` are discarded are as many as the players of `A` in `B`. -/
 theorem card_heldBy_sumElim (A : Finset P) (m : ℕ) (B : Finset P) :
-    (heldBy (Sum.elim (fun a : {x // x ∈ A} ↦ some a.1) fun _ : Fin m ↦ none) B).card =
+    (heldBy (Sum.elim (fun a : {x // x ∈ A} ↦ some a.val) fun _ : Fin m ↦ none) B).card =
       (A ∩ B).card := by
   rw [heldBy, Finset.card_filter, Fintype.sum_sum_type]
   simp only [Sum.elim_inl, Sum.elim_inr, Option.some.injEq, exists_eq_right', reduceCtorEq,
@@ -657,10 +657,10 @@ theorem exists_scheme_threshold (A : Finset P) {t m : ℕ} (ht : A.card + m + 1 
     (O := {x // x ∈ A} ⊕ Fin m) (t := t)
     (by simp only [Fintype.card_sum, Fintype.card_coe, Fintype.card_fin]; omega)
     (by simp only [Fintype.card_sum, Fintype.card_coe, Fintype.card_fin]; omega)
-  refine ⟨⟨{x // x ∈ A} ⊕ Fin m, Q, U, Sum.elim (fun a ↦ some a.1) fun _ ↦ none⟩, ?_, ?_, ?_⟩
+  refine ⟨⟨{x // x ∈ A} ⊕ Fin m, Q, U, Sum.elim (fun a ↦ some a.val) fun _ ↦ none⟩, ?_, ?_, ?_⟩
   · rintro (a | j) q h
     · simp only [Sum.elim_inl, Option.some.injEq] at h
-      exact h ▸ a.2
+      exact h ▸ a.property
     · simp at h
   · intro B hB
     exact hU.canRecover _ (by rw [card_heldBy_sumElim]; exact hB)
@@ -758,7 +758,7 @@ theorem exists_scheme_realizes_of_support [Finite P] (N : Finset P) :
       rw [h𝒜e] at hmem
       exact Finset.notMem_empty _ hmem
     set r := 𝒜.card with hr
-    have hr1 : 1 ≤ r := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr h𝒜e)
+    have hr1 : 1 ≤ r := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp h𝒜e)
     have hr2 : r ≤ 2 ^ (insert x N').card :=
       (Finset.card_filter_le _ _).trans (Finset.card_powerset _).le
     have hpow : 2 ^ ((insert x N').card + 1) = 2 * 2 ^ (insert x N').card := by
@@ -774,18 +774,18 @@ theorem exists_scheme_realizes_of_support [Finite P] (N : Finset P) :
         fun W hW ↦ hU.learnsNothing _ (by rw [heldBy_some]; omega)⟩
     -- the inner `((|A|, |A|))` schemes
     have hA : ∀ a : {A // A ∈ 𝒜}, ∃ S : SharingScheme F F P,
-        (∀ i q, S.assign i = some q → q ∈ insert x N') ∧ S.Realizes fun B ↦ a.1 ⊆ B := by
+        (∀ i q, S.assign i = some q → q ∈ insert x N') ∧ S.Realizes fun B ↦ a.val ⊆ B := by
       intro a
-      obtain ⟨haN, haΓ⟩ := Finset.mem_filter.mp a.2
+      obtain ⟨haN, haΓ⟩ := Finset.mem_filter.mp a.property
       have haN' := Finset.mem_powerset.mp haN
-      have hpos : 1 ≤ a.1.card := by
+      have hpos : 1 ≤ a.val.card := by
         by_contra h0
-        have he : a.1 = ∅ := Finset.card_eq_zero.mp (by omega)
+        have he : a.val = ∅ := Finset.card_eq_zero.mp (by omega)
         rw [he] at haΓ
         exact hΓ.not_disjoint haΓ haΓ (Finset.disjoint_empty_left _)
       have hcard := Finset.card_le_card haN'
-      obtain ⟨S, hS, hR⟩ := exists_scheme_threshold (F := F) p a.1 (t := a.1.card)
-        (m := a.1.card - 1) (by omega) (by omega)
+      obtain ⟨S, hS, hR⟩ := exists_scheme_threshold (F := F) p a.val (t := a.val.card)
+        (m := a.val.card - 1) (by omega) (by omega)
       refine ⟨S, fun i q h ↦ haN' (hS i q h), hR.congr fun B ↦ ?_⟩
       constructor
       · intro h
@@ -796,7 +796,7 @@ theorem exists_scheme_realizes_of_support [Finite P] (N : Finset P) :
     choose SA hSA_assign hSA using hA
     let inner : {A // A ∈ 𝒜} ⊕ Fin (r - 1) → SharingScheme F F P := Sum.elim SA fun _ ↦ S₂
     let Γo : {A // A ∈ 𝒜} ⊕ Fin (r - 1) → AccessStructure P :=
-      Sum.elim (fun a B ↦ a.1 ⊆ B) fun _ ↦ purify Γ' x
+      Sum.elim (fun a B ↦ a.val ⊆ B) fun _ ↦ purify Γ' x
     have hinner : ∀ o, (inner o).Realizes (Γo o) := by
       rintro (a | j)
       exacts [hSA a, hR₂]
@@ -812,7 +812,7 @@ theorem exists_scheme_realizes_of_support [Finite P] (N : Finset P) :
           intro o ho
           rcases o with a | j
           · exact absurd
-              (hΓ.mono (Finset.mem_filter.mp a.2).2 (Finset.mem_filter.mp ho).2) hB
+              (hΓ.mono (Finset.mem_filter.mp a.property).2 (Finset.mem_filter.mp ho).2) hB
           · exact Finset.mem_map_of_mem _ (Finset.mem_univ j)
         have hc := Finset.card_le_card hsub
         rw [Finset.card_map, Finset.card_univ, Fintype.card_fin] at hc

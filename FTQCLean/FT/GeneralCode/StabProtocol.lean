@@ -973,8 +973,8 @@ noncomputable def hadC (j : Fin k) : _root_.Clifford (Fin k) :=
 
 /-- The logical `CNOT_{j j'}` (`j ≠ j'`) inside a block as a Clifford operator. -/
 noncomputable def cnotC (p : {p : Fin k × Fin k // p.1 ≠ p.2}) : _root_.Clifford (Fin k) :=
-  ⟨⟨Clifford.cnot p.1.1 p.1.2, Clifford.cnot_mem_unitaryGroup p.2⟩,
-    GateTeleportation.cnot_mem_clifford p.2⟩
+  ⟨⟨Clifford.cnot p.val.1 p.val.2, Clifford.cnot_mem_unitaryGroup p.property⟩,
+    GateTeleportation.cnot_mem_clifford p.property⟩
 
 /-! ### Fault tolerance of the gadgets -/
 

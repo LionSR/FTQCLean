@@ -115,7 +115,7 @@ variable [Fintype L]
 before `rest`** (through the leading EC gadgets of the first uses in `rest`). -/
 theorem inv_congr_F {β : L → Bool} {Φ : Finset (Site P)} (hP : (P.map Prod.fst).Nodup)
     {F F' : Site P → PF} {pre rest : List (L × Op Q)} (hpre : pre ++ rest = P)
-    (hF : ∀ k : Lnk P, k.1.1 ∈ pre.map Prod.fst →
+    (hF : ∀ k : Lnk P, k.val.1 ∈ pre.map Prod.fst →
       ∀ a, F (DagExRec.Site.ec k a) = F' (DagExRec.Site.ec k a))
     {sC : PSt Q L} {sF : PSt (FQ P) (Site P)} {tr : TrSt Q L} :
     CSSTower.Inv hP β Φ F rest sC sF tr ↔ CSSTower.Inv hP β Φ F' rest sC sF tr := by
@@ -123,12 +123,12 @@ theorem inv_congr_F {β : L → Bool} {Φ : Finset (Site P)} (hP : (P.map Prod.f
       (LeadClean F j q ↔ LeadClean F' j q) := by
     intro q j hj
     refine forall_congr' fun k => imp_congr_right fun hc => imp_congr_right fun hq => ?_
-    have hm : k.1.1 ∈ pre.map Prod.fst := by
+    have hm : k.val.1 ∈ pre.map Prod.fst := by
       refine prod_mem_pre hP hpre (q := q) (j := j) ?_ ?_ hj
       · rw [← hq, ← hc]
         exact k.nextUse_eq
       · rw [← hq]
-        exact k.2.1
+        exact k.property.1
     exact forall_congr' fun a => by rw [hF k hm a]
   unfold CSSTower.Inv
   refine and_congr Iff.rfl (and_congr ?_ Iff.rfl)
@@ -201,6 +201,7 @@ theorem simRun_notMem (rX rZ : Site P → Bool) {l : L} :
     rw [Function.update_of_ne hl.1]
     exact simRun_notMem rX rZ rest _ _ _ hl.2
 
+set_option linter.longDeclaration false in
 /-- **Lemma 14.5 on the Pauli frames, deterministic form**: the conclusion of
 `STower.exists_run_s` holds for the faults of the deterministic run `CFrame.simRun`. -/
 theorem simRun_spec (hF : ∀ s, s ∉ Φ → F s = 0) (rX rZ : Site P → Bool) :
@@ -439,11 +440,11 @@ theorem simRun_local {had' ph' : L → Bool} {F' : Site P → Fault}
     have ht' : trStepS P had ph β false rX rZ tr (x.1, x.2) =
         trStepS P had' ph' β false rX' rZ' tr (x.1, x.2) := ht
     have hpre2 : (pre ++ [x]) ++ (A' ++ B) = P := by rw [← hAB, ← hpre]; simp
-    have hsub : ∀ k : Lnk P, k.1.1 ∈ (pre ++ [x]).map Prod.fst →
+    have hsub : ∀ k : Lnk P, k.val.1 ∈ (pre ++ [x]).map Prod.fst →
         ∀ a, F (DagExRec.Site.ec k a) = F' (DagExRec.Site.ec k a) := by
       intro k hk a
       refine hF _ ?_
-      change k.1.1 ∈ A.map Prod.fst
+      change k.val.1 ∈ A.map Prod.fst
       rw [← hpre]
       simp only [List.map_append, List.mem_append, List.map_cons, List.mem_cons, List.map_nil,
         List.not_mem_nil, or_false] at hk ⊢

@@ -64,9 +64,9 @@ theorem exists_forall_form_eq [Fintype ι] (P : m → GenPauli ι φ) (hP : IsIn
 the pairs of a vector satisfying `p` and a phase. -/
 def subtypeEquivProd {R B : Type*} [CommRing R] [AddCommGroup B] {ψ : R →+ B}
     (p : Symp ι R → Prop) : {Q : GenPauli ι ψ // p Q.toSymp} ≃ {v // p v} × B where
-  toFun Q := (⟨Q.1.toSymp, Q.2⟩, Q.1.phase)
-  invFun va := ⟨⟨Symp.x va.1.1, Symp.z va.1.1, va.2⟩, by
-    simpa [GenPauli.toSymp] using va.1.2⟩
+  toFun Q := (⟨Q.val.toSymp, Q.property⟩, Q.val.phase)
+  invFun va := ⟨⟨Symp.x va.1.val, Symp.z va.1.val, va.2⟩, by
+    simpa [GenPauli.toSymp] using va.1.property⟩
   left_inv Q := by ext <;> rfl
   right_inv va := by ext1 <;> simp [GenPauli.toSymp]
 

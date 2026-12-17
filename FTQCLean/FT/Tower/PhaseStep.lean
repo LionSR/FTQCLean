@@ -76,10 +76,10 @@ theorem jinv_step (β : L → Bool) (hF : ∀ s, s ∉ Φ → F s = 0) {pre rest
     {rX rZ : Site P → Bool} (hj : JInv hP Φ ((l, op) :: rest) sF trx trz)
     (hloc : ∀ q, q ∉ op.supp → bw sG.1 q = bw sF.1 q ∧ bw sG.2 q = bw sF.2 q ∧
       trGx.est q = trx.est q ∧ trGz.est q = trz.est q)
-    (hrx : ∀ (k : Lnk P) a, k.1.1 = l → k.1.2 ∈ op.supp → rX (DagExRec.Site.ec k a) =
+    (hrx : ∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ op.supp → rX (DagExRec.Site.ec k a) =
       (run (ftBasis P β false) (ecsOf P l op.supp) (fun s => (F s).1) 0 sG.1).r
         (DagExRec.Site.ec k a))
-    (hrz : ∀ (k : Lnk P) a, k.1.1 = l → k.1.2 ∈ op.supp → rZ (DagExRec.Site.ec k a) =
+    (hrz : ∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ op.supp → rZ (DagExRec.Site.ec k a) =
       (run (ftBasis P (fun l => !β l) true) (ecsOf P l op.supp) (fun s => (F s).2) 0 sG.2).r
         (DagExRec.Site.ec k a)) :
     JInv hP Φ rest (run (ftBasis P β false) (ecsOf P l op.supp) (fun s => (F s).1) 0 sG.1,
@@ -200,17 +200,17 @@ theorem inv_step_s {β had ph : L → Bool} {F : Site P → Fault} (hF : ∀ s, 
     rw [blockProg, STower.frun_append, frun_noPh _ _ _ _ _ (ftHad_ecs ph l _), frun_ecs]
     rfl
   obtain ⟨g1, g2, g3, -, -⟩ := frun_gadS β had ph F l q hS sF
-  have hmemE : ∀ (k : Lnk P) a, k.1.1 = l → k.1.2 ∈ [q] →
+  have hmemE : ∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ [q] →
       (DagExRec.Site.ec k a : Site P) ∈ (blockProg P (l, .wait q)).map Prod.fst := by
     intro k a hk hq
     rw [blockProg_fst, List.mem_append]
     exact Or.inr (mem_ecsOf_of hk hq a)
-  have hrx : ∀ (k : Lnk P) a, k.1.1 = l → k.1.2 ∈ (Op.wait q).supp →
+  have hrx : ∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ (Op.wait q).supp →
       rX (DagExRec.Site.ec k a) = (run (ftBasis P β false) (ecsOf P l (Op.wait q).supp) FX 0
         sG.1).r (DagExRec.Site.ec k a) := fun k a hk hq => by
     rw [hrX _ (hmemE k a hk hq), hblock]
     rfl
-  have hrz : ∀ (k : Lnk P) a, k.1.1 = l → k.1.2 ∈ (Op.wait q).supp →
+  have hrz : ∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ (Op.wait q).supp →
       rZ (DagExRec.Site.ec k a) = (run (ftBasis P (fun l => !β l) true)
         (ecsOf P l (Op.wait q).supp) FZ 0 sG.2).r (DagExRec.Site.ec k a) := fun k a hk hq => by
     rw [hrZ _ (hmemE k a hk hq), hblock]
@@ -345,7 +345,7 @@ theorem jinv_css (β : L → Bool) {F : Site P → Fault} (hF : ∀ s, s ∉ Φ 
       sF.2 = run (ftBasis P (fun l => !β l) true) (ecsOf P l op.supp) (fun s => (F s).2) 0
         sG.2 := by
     rw [blockProg, run_append]
-  have hmemE : ∀ (k : Lnk P) a, k.1.1 = l → k.1.2 ∈ op.supp →
+  have hmemE : ∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ op.supp →
       (DagExRec.Site.ec k a : Site P) ∈ (blockProg P (l, op)).map Prod.fst := by
     intro k a hk hq
     rw [blockProg_fst, List.mem_append]
@@ -377,7 +377,7 @@ theorem jinv_had (β had : L → Bool) {F : Site P → Fault} (hF : ∀ s, s ∉
     rw [blockProg, HTower.frun_append, frun_ecs]
     rfl
   obtain ⟨g1, -⟩ := frun_gadH β had F l q hH sF
-  have hmemE : ∀ (k : Lnk P) a, k.1.1 = l → k.1.2 ∈ [q] →
+  have hmemE : ∀ (k : Lnk P) a, k.val.1 = l → k.val.2 ∈ [q] →
       (DagExRec.Site.ec k a : Site P) ∈ (blockProg P (l, .wait q)).map Prod.fst := by
     intro k a hk hq
     rw [blockProg_fst, List.mem_append]

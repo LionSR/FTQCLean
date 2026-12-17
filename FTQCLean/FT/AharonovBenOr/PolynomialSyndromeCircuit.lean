@@ -138,7 +138,7 @@ theorem syndromeSumCircuit_op (y x : I × Bool → ZMod p) :
   let i : L.Index := (fun _ => (), fun _ => ())
   let same (j : I) := y (j, false) = x (j, false) ∧
     y (j, true) = x (j, true) + x (j, false)
-  let : IsEmpty L.Free := ⟨fun s => s.2 (Finset.mem_biUnion.mpr
+  let : IsEmpty L.Free := ⟨fun s => s.property (Finset.mem_biUnion.mpr
     ⟨s.val.1, Finset.mem_univ _, (syndromeGeometry_mem s.val.1 s.val).mpr rfl⟩)⟩
   rw [syndromeSumCircuit, UnitaryCircuit.op_ofLayer _ _ i, Layer.kraus_apply]
   simp only [Finset.univ_eq_empty, Finset.prod_empty, mul_one]

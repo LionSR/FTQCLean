@@ -175,7 +175,7 @@ theorem exists_unitary_diagonal_of_norm_sub_one_lt {U : Matrix n n ℂ}
   have hspec := hH.spectral_theorem
   rw [Unitary.conjStarAlgAut_apply] at hspec
   set Q : Matrix n n ℂ := (hH.eigenvectorUnitary : Matrix n n ℂ)
-  have hQ : Q ∈ unitary (Matrix n n ℂ) := hH.eigenvectorUnitary.2
+  have hQ : Q ∈ unitary (Matrix n n ℂ) := hH.eigenvectorUnitary.property
   have hQQ : star Q * Q = 1 := Unitary.star_mul_self_of_mem hQ
   have hQQ' : Q * star Q = 1 := Unitary.mul_star_self_of_mem hQ
   set e : n → ℂ := RCLike.ofReal ∘ hH.eigenvalues
@@ -187,7 +187,7 @@ theorem exists_unitary_diagonal_of_norm_sub_one_lt {U : Matrix n n ℂ}
   refine ⟨Q, d, hQ, ?_⟩
   have hI : (Complex.I • 1 : Matrix n n ℂ) = Q * diagonal (fun _ => Complex.I) * star Q := by
     rw [show diagonal (fun _ : n => Complex.I) = Complex.I • (1 : Matrix n n ℂ) by
-      ext i j; simp [diagonal, one_apply]]
+      ext i j; simp [diagonal, Matrix.one_apply]]
     rw [mul_smul_comm, mul_one, smul_mul_assoc, hQQ']
   have hH' : H + Complex.I • 1 = Q * diagonal (fun j => e j + Complex.I) * star Q := by
     rw [hspec, hI, ← add_mul, ← mul_add, diagonal_add]
@@ -237,19 +237,19 @@ theorem exists_diagonal_specialUnitary (U : SU[n]) (h : ‖(U : Matrix n n ℂ) 
     ∃ (Q : Matrix n n ℂ) (d : n → ℂ), Q ∈ unitary (Matrix n n ℂ) ∧
       (U : Matrix n n ℂ) = Q * diagonal d * star Q ∧ ∏ j, d j = 1 ∧
       (∀ j, star (d j) * d j = 1) ∧ ∀ j, ‖d j - 1‖ ≤ ‖(U : Matrix n n ℂ) - 1‖ := by
-  obtain ⟨Q, d, hQ, hUQ⟩ := exists_unitary_diagonal_of_norm_sub_one_lt U.2.1 h
+  obtain ⟨Q, d, hQ, hUQ⟩ := exists_unitary_diagonal_of_norm_sub_one_lt U.property.1 h
   have hQQ : star Q * Q = 1 := Unitary.star_mul_self_of_mem hQ
   have hdiag : diagonal d = star Q * (U : Matrix n n ℂ) * Q := by
     rw [hUQ]
     calc diagonal d = (star Q * Q) * diagonal d * (star Q * Q) := by rw [hQQ, one_mul, mul_one]
       _ = star Q * (Q * diagonal d * star Q) * Q := by simp only [mul_assoc]
   refine ⟨Q, d, hQ, hUQ, ?_, ?_, ?_⟩
-  · have hdet := (Matrix.mem_specialUnitaryGroup_iff.mp U.2).2
+  · have hdet := (Matrix.mem_specialUnitaryGroup_iff.mp U.property).2
     rw [← det_diagonal, hdiag, det_mul, det_mul, mul_comm (star Q).det, mul_assoc, ← det_mul,
       hQQ, det_one, mul_one, hdet]
   · have hu : diagonal d ∈ unitary (Matrix n n ℂ) := by
       rw [hdiag]
-      exact mul_mem (mul_mem (Unitary.star_mem hQ) U.2.1) hQ
+      exact mul_mem (mul_mem (Unitary.star_mem hQ) U.property.1) hQ
     have h1 := Unitary.star_mul_self_of_mem hu
     rw [star_eq_conjTranspose, diagonal_conjTranspose, diagonal_mul_diagonal,
       ← diagonal_one] at h1
@@ -315,7 +315,7 @@ theorem norm_twoLevel_sub_one_le {a b : n} (hab : a ≠ b) (g : Matrix (Fin 2) (
 def pairSU {a b : n} (hab : a ≠ b) : SU[F2] →* SU[n] where
   toFun g := ⟨twoLevel a b (g : Matrix F2 F2 ℂ), by
     rw [Matrix.mem_specialUnitaryGroup_iff]
-    exact ⟨twoLevel_mem_unitary hab g.2.1, (det_twoLevel hab _).trans g.2.2⟩⟩
+    exact ⟨twoLevel_mem_unitary hab g.property.1, (det_twoLevel hab _).trans g.property.2⟩⟩
   map_one' := Subtype.ext (twoLevel_one a b)
   map_mul' g h := Subtype.ext (twoLevel_mul hab _ _).symm
 
@@ -347,10 +347,10 @@ theorem twoLevel_diagonal {a b : n} (hab : a ≠ b) (v : Fin 2 → ℂ) :
 def conjSU {Q : Matrix n n ℂ} (hQ : Q ∈ unitary (Matrix n n ℂ)) : SU[n] →* SU[n] where
   toFun A := ⟨Q * (A : Matrix n n ℂ) * star Q, by
     rw [Matrix.mem_specialUnitaryGroup_iff]
-    refine ⟨mul_mem (mul_mem hQ A.2.1) (Unitary.star_mem hQ), ?_⟩
+    refine ⟨mul_mem (mul_mem hQ A.property.1) (Unitary.star_mem hQ), ?_⟩
     rw [det_mul, det_mul, mul_comm Q.det, mul_assoc, ← det_mul,
       Unitary.mul_star_self_of_mem hQ, det_one, mul_one]
-    exact (Matrix.mem_specialUnitaryGroup_iff.mp A.2).2⟩
+    exact (Matrix.mem_specialUnitaryGroup_iff.mp A.property).2⟩
   map_one' := Subtype.ext (by simp [Unitary.mul_star_self_of_mem hQ])
   map_mul' A B := Subtype.ext (by
     change Q * ((A : Matrix n n ℂ) * B) * star Q =
@@ -455,7 +455,7 @@ theorem hasCommProducts_specialUnitary :
   intro U hU
   rcases isEmpty_or_nonempty n with hn | ⟨⟨i₀⟩⟩
   · have hcard : Fintype.card n - 1 = 0 := by simp
-    refine ⟨fun _ => 1, fun _ => 1, ?_, fun i => absurd i.2 (by omega)⟩
+    refine ⟨fun _ => 1, fun _ => 1, ?_, fun i => absurd i.isLt (by omega)⟩
     apply Subtype.ext
     exact Subsingleton.elim _ _
   obtain ⟨Q, d, hQ, hUQ, hprod, hunit, hd⟩ :=
@@ -468,31 +468,31 @@ theorem hasCommProducts_specialUnitary :
   have hdec := fun k => su2_exists_balanced_groupComm (g k)
   choose V' W' hVW' hV' hW' using hdec
   set φ : Fin (Fintype.card n - 1) → SU[F2] →* SU[n] := fun k =>
-    (conjSU hQ).comp (pairSU (e k).2)
+    (conjSU hQ).comp (pairSU (e k).property)
   refine ⟨fun k => φ k (V' k), fun k => φ k (W' k), ?_, fun k => ?_⟩
   · have hcomm : ∀ k, φ k (V' k) * φ k (W' k) * (φ k (V' k))⁻¹ * (φ k (W' k))⁻¹ =
-        conjSU hQ (pairSU (e k).2 (g k)) := by
+        conjSU hQ (pairSU (e k).property (g k)) := by
       intro k
       rw [hVW' k]
       simp only [map_mul, map_inv, φ, MonoidHom.comp_apply]
     simp_rw [hcomm]
-    have hmap : (List.ofFn fun k => conjSU hQ (pairSU (e k).2 (g k))) =
-        (List.ofFn fun k => pairSU (e k).2 (g k)).map (conjSU hQ) := by
+    have hmap : (List.ofFn fun k => conjSU hQ (pairSU (e k).property (g k))) =
+        (List.ofFn fun k => pairSU (e k).property (g k)).map (conjSU hQ) := by
       rw [List.map_ofFn]; rfl
     rw [hmap, ← map_list_prod]
     apply Subtype.ext
     rw [coe_conjSU, hUQ]
     congr 2
     -- the product of the two-level diagonal factors is `diag(d)`
-    rw [show ((List.ofFn fun k => pairSU (e k).2 (g k)).prod : Matrix n n ℂ) =
-        (List.ofFn fun k => ((pairSU (e k).2 (g k) : SU[n]) : Matrix n n ℂ)).prod from by
+    rw [show ((List.ofFn fun k => pairSU (e k).property (g k)).prod : Matrix n n ℂ) =
+        (List.ofFn fun k => ((pairSU (e k).property (g k) : SU[n]) : Matrix n n ℂ)).prod from by
       rw [coe_list_prod_specialUnitary, List.map_ofFn]; rfl]
-    have hfac : ∀ k, ((pairSU (e k).2 (g k) : SU[n]) : Matrix n n ℂ) =
+    have hfac : ∀ k, ((pairSU (e k).property (g k) : SU[n]) : Matrix n n ℂ) =
         diagonal fun x => if x = (e k : n) then d (e k) else if x = i₀ then star (d (e k))
           else 1 := by
       intro k
       rw [coe_pairSU]
-      exact twoLevel_diagonal (e k).2 _
+      exact twoLevel_diagonal (e k).property _
     simp_rw [hfac]
     rw [list_prod_ofFn_diagonal]
     congr 1
@@ -501,7 +501,7 @@ theorem hasCommProducts_specialUnitary :
       if x = (j : n) then d j else if x = i₀ then star (d j) else 1)]
     by_cases hx : x = i₀
     · subst hx
-      have hne : ∀ j : {j // j ≠ x}, x ≠ (j : n) := fun j h => j.2 h.symm
+      have hne : ∀ j : {j // j ≠ x}, x ≠ (j : n) := fun j h => j.property h.symm
       simp only [hne, ↓reduceIte]
       have hsplit : d x * ∏ j : {j // j ≠ x}, d j = 1 := by
         rw [← hprod, Fintype.prod_eq_mul_prod_compl x d]

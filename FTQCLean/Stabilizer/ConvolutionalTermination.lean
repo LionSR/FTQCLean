@@ -390,7 +390,7 @@ theorem distance_eq_of_distGE {ν : Type*} [Fintype ν] {S : StabCode ν} {d : �
     (hd : S.DistGE d) {v : Symp ν F2} (hv : v ∈ Symp.dual S.hat) (hv' : v ∉ S.hat)
     (hw : Symp.weight v = d) : S.distance = d :=
   le_antisymm (hw ▸ iInf_le (fun v : {v : Symp ν F2 // v ∈ Symp.dual S.hat ∧ v ∉ S.hat} =>
-    (Symp.weight v.1 : ℕ∞)) ⟨v, hv, hv'⟩) (StabCode.le_distance_iff.2 hd)
+    (Symp.weight v.val : ℕ∞)) ⟨v, hv, hv'⟩) (StabCode.le_distance_iff.2 hd)
 
 /-! ### The normalizer and the distance of tail-biting codes -/
 
@@ -972,7 +972,7 @@ theorem supportedIn_closedPoly {W : ℕ} (hW : 0 < W) (i : Option (Fin W × Fin 
   rcases i with _ | p
   · exact supportedIn_M0.mono hW
   · simp only [closedPoly]
-    have ht := p.1.2
+    have ht := p.1.isLt
     split_ifs with h
     · rcases h with h | h
       · exact ((supportedIn_gen_one h).delay_smul _).widen (by simp) (by simp)
@@ -1031,7 +1031,7 @@ theorem linearIndependent_closedGen {W : ℕ} (hW : 0 < W) :
     · exact blk_rightTerm p.2
   have hnf : ∀ p : Fin W × Fin 4, ¬Fits W p → p.2 = 2 ∨ p.2 = 3 := fun p h => by
     simp only [Fits, not_or, not_lt] at h
-    have := p.2.2
+    have := p.2.isLt
     rcases p with ⟨t, j⟩
     fin_cases j <;> simp_all
   refine linearIndependent_windowSymp (R := 10) qrank (fun c => by
@@ -1134,12 +1134,12 @@ theorem numLogical_closedCode (W : ℕ) (hW : 0 < W) : (closedCode W hW).numLogi
 /-- A generator of the infinite code fitting in the window `[0, W)` is one of the generators of
 the closed code. -/
 theorem exists_fits_of_fitsIn {W : ℕ} (q : code.FitsIn 0 W) :
-    ∃ t : Fin W, (t : ℤ) = q.1.1 ∧ Fits W (t, q.1.2) := by
+    ∃ t : Fin W, (t : ℤ) = q.val.1 ∧ Fits W (t, q.val.2) := by
   have h0 := nonneg_of_fitsIn q
-  have hnz : ∀ (d : ℤ) (u : Fin 5 ⊕ Fin 5), (gen q.1.2 u).coeff d ≠ 0 → q.1.1 + d < W :=
+  have hnz : ∀ (d : ℤ) (u : Fin 5 ⊕ Fin 5), (gen q.val.2 u).coeff d ≠ 0 → q.val.1 + d < W :=
     fun d u hu => by
-      have := q.2 u (q.1.1 + d) (by
-        change (delay q.1.1 * code.gen q.1.2 u).coeff (q.1.1 + d) ≠ 0
+      have := q.property u (q.val.1 + d) (by
+        change (delay q.val.1 * code.gen q.val.2 u).coeff (q.val.1 + d) ≠ 0
         rwa [coeff_delay_mul, add_sub_cancel_left])
       omega
   have hb0 : ∀ j, ∃ u, (gen j u).coeff 0 ≠ 0 := fun j => by
@@ -1155,12 +1155,12 @@ theorem exists_fits_of_fitsIn {W : ℕ} (q : code.FitsIn 0 W) :
     · simp at hj
     · exact ⟨Sum.inl 0, by simp [gen]⟩
     · exact ⟨Sum.inl 1, by simp [gen]⟩
-  obtain ⟨u, hu⟩ := hb0 q.1.2
+  obtain ⟨u, hu⟩ := hb0 q.val.2
   have hlt := hnz 0 u hu
-  refine ⟨⟨q.1.1.toNat, by omega⟩, by simp [h0], ?_⟩
-  by_cases hj : (q.1.2 : ℕ) < 2
+  refine ⟨⟨q.val.1.toNat, by omega⟩, by simp [h0], ?_⟩
+  by_cases hj : (q.val.2 : ℕ) < 2
   · exact Or.inl hj
-  · obtain ⟨u', hu'⟩ := hb1 q.1.2 (by omega)
+  · obtain ⟨u', hu'⟩ := hb1 q.val.2 (by omega)
     have := hnz 1 u' hu'
     exact Or.inr (by simp only; omega)
 
@@ -1190,13 +1190,13 @@ theorem hat_closedCode_eq (W : ℕ) (hW : 0 < W) :
           rfl
       · have ht : ((p.1 : ℕ) : ℤ) = (W : ℤ) - 1 := by
           simp only [Fits, not_or, not_lt] at h
-          have := p.1.2
+          have := p.1.isLt
           omega
         have hc : closedGen W (some p) = rightTermGen W p.2 := by
           simp only [closedGen, closedPoly, h, ite_false, rightTermGen, ht]
         refine Submodule.mem_sup_right (Submodule.subset_span ?_)
         rw [hc]
-        have hp := p.2.2
+        have hp := p.2.isLt
         rcases p with ⟨t, j⟩
         simp only [Fits, not_or, not_lt] at h
         fin_cases j
@@ -1209,7 +1209,7 @@ theorem hat_closedCode_eq (W : ℕ) (hW : 0 < W) :
       rcases q with _ | q
       · exact Submodule.subset_span ⟨none, rfl⟩
       · obtain ⟨t, ht, hfit⟩ := exists_fits_of_fitsIn q
-        refine Submodule.subset_span ⟨some (t, q.1.2), ?_⟩
+        refine Submodule.subset_span ⟨some (t, q.val.2), ?_⟩
         simp only [closedGen, closedPoly, hfit, ite_true, termGen, QConvCode.truncGen, ht]
         rfl
     · have hlast : ∀ j : Fin 4, 2 ≤ (j : ℕ) →
@@ -1252,7 +1252,7 @@ theorem pairing_closedPoly_logical {W : ℕ} {t : ℕ} (ht : t + 2 ≤ W) {L : S
     split_ifs with h
     · rw [hgen]; rfl
     · have hp : (p.1 : ℕ) + 1 = W := by
-        simp only [Fits, not_or, not_lt] at h; have := p.1.2; omega
+        simp only [Fits, not_or, not_lt] at h; have := p.1.isLt; omega
       have hk : (t : ℤ) - (p.1 : ℕ) ≠ 0 := by omega
       rcases hL with rfl | rfl
       · rw [polyForm_rightTerm_logX]; exact coeff_ite_one_zero hk _
@@ -1357,7 +1357,7 @@ theorem pairing_closedPoly {W : ℕ} (hW : 0 < W) (i i' : Fin 2 ⊕ (Fin (W + 1)
     · exact code.pairing_delay_gen _ _ _ _
     · exact hgr p p' h h'
     · rw [pairing_comm]; exact hgr p' p h' h
-    · have ht : (p.1 : ℕ) = p'.1 := by have := p.1.2; have := p'.1.2; omega
+    · have ht : (p.1 : ℕ) = p'.1 := by have := p.1.isLt; have := p'.1.isLt; omega
       rw [pairing_delay_smul, ht, sub_self, ← coeff_polyForm, polyForm_rightTerm_rightTerm]
       rfl
 
@@ -1394,7 +1394,7 @@ theorem supportedIn_closedPoly {W : ℕ} (hW : 0 < W) (i : Fin 2 ⊕ (Fin (W + 1
     · exact supportedIn_M0.mono (by omega)
     · exact supportedIn_M0'.mono (by omega)
   · simp only [closedPoly]
-    have ht := p.1.2
+    have ht := p.1.isLt
     split_ifs with h
     · exact ((supportedIn_gen p.2).delay_smul _).widen (by simp only [zero_add]; omega)
         (by simp only [zero_add]; omega)
@@ -1469,7 +1469,7 @@ theorem linearIndependent_closedGen {W : ℕ} (hW : 0 < W) :
     (fun i => ?_) (fun i k hk => ?_) (fun i => ?_) (fun i c' hc' => ?_) ?_
   · rcases i with a | p
     · simp only [start]; omega
-    · have := p.1.2
+    · have := p.1.isLt
       simp only [start]
       omega
   · rcases i with a | p
@@ -1555,11 +1555,11 @@ theorem numLogical_closedCode (W : ℕ) (hW : 0 < W) : (closedCode W hW).numLogi
 /-- A generator of the infinite code fitting in the window `[-1, W)` is one of the generators of
 the closed code: it is `D^k M_j` with `-1 ≤ k ≤ W - 2`. -/
 theorem exists_of_fitsIn {W : ℕ} (q : code.FitsIn (-1) (W + 1)) :
-    ∃ t : Fin (W + 1), (t : ℤ) - 1 = q.1.1 ∧ (t : ℕ) < W := by
-  have hnz : ∀ (d : ℤ) (u : Fin 3 ⊕ Fin 3), (gen q.1.2 u).coeff d ≠ 0 →
-      -1 ≤ q.1.1 + d ∧ q.1.1 + d < W := fun d u hu => by
-    have := q.2 u (q.1.1 + d) (by
-      change (delay q.1.1 * code.gen q.1.2 u).coeff (q.1.1 + d) ≠ 0
+    ∃ t : Fin (W + 1), (t : ℤ) - 1 = q.val.1 ∧ (t : ℕ) < W := by
+  have hnz : ∀ (d : ℤ) (u : Fin 3 ⊕ Fin 3), (gen q.val.2 u).coeff d ≠ 0 →
+      -1 ≤ q.val.1 + d ∧ q.val.1 + d < W := fun d u hu => by
+    have := q.property u (q.val.1 + d) (by
+      change (delay q.val.1 * code.gen q.val.2 u).coeff (q.val.1 + d) ≠ 0
       rwa [coeff_delay_mul, add_sub_cancel_left])
     push_cast at this
     omega
@@ -1570,11 +1570,11 @@ theorem exists_of_fitsIn {W : ℕ} (q : code.FitsIn (-1) (W + 1)) :
     have h0 : half j d = 0 := by rw [← this]; funext u; exact h u
     revert h0
     fin_cases j <;> fin_cases d <;> decide
-  obtain ⟨u, hu⟩ := hb q.1.2 0
-  obtain ⟨u', hu'⟩ := hb q.1.2 1
+  obtain ⟨u, hu⟩ := hb q.val.2 0
+  obtain ⟨u', hu'⟩ := hb q.val.2 1
   have h0 := hnz 0 u (by simpa using hu)
   have h1 := hnz 1 u' (by simpa using hu')
-  exact ⟨⟨(q.1.1 + 1).toNat, by omega⟩, by simp; omega, by simp; omega⟩
+  exact ⟨⟨(q.val.1 + 1).toNat, by omega⟩, by simp; omega, by simp; omega⟩
 
 /-- The left terminators on the window `[-1, W)`. -/
 def leftTermGen (W : ℕ) (i : Fin 2) : Symp (Fin (W + 1) × Fin 3) F2 :=
@@ -1603,13 +1603,13 @@ theorem hat_closedCode_eq (W : ℕ) (hW : 0 < W) :
             SupportedIn (delay ((p.1 : ℤ) - 1) • gen p.2) (-1) (W + 1))
         · simp only [QConvCode.truncGen, closedGen, closedPoly, h, ite_true]
           rfl
-      · have ht : ((p.1 : ℕ) : ℤ) = W := by have := p.1.2; omega
+      · have ht : ((p.1 : ℕ) : ℤ) = W := by have := p.1.isLt; omega
         refine Submodule.mem_sup_right (Submodule.subset_span (Or.inr ⟨p.2, ?_⟩))
         simp only [closedGen, closedPoly, h, ite_false, rightTermGen, ht]
   · refine sup_le (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
     · rintro _ ⟨q, rfl⟩
       obtain ⟨t, ht, hlt⟩ := exists_of_fitsIn q
-      refine Submodule.subset_span ⟨.inr (t, q.1.2), ?_⟩
+      refine Submodule.subset_span ⟨.inr (t, q.val.2), ?_⟩
       simp only [closedGen, closedPoly, hlt, ite_true, QConvCode.truncGen, ht]
       rfl
     · rintro _ (⟨i, rfl⟩ | ⟨j, rfl⟩)
@@ -1644,7 +1644,7 @@ theorem pairing_closedPoly_logical {W : ℕ} {t : ℕ} (ht : t + 2 ≤ W) {L : S
     rw [pairing_delay_smul, ← coeff_polyForm]
     split_ifs with h
     · rw [hgen]; rfl
-    · have hp : (p.1 : ℕ) = W := by have := p.1.2; omega
+    · have hp : (p.1 : ℕ) = W := by have := p.1.isLt; omega
       have hk : (t : ℤ) - ((p.1 : ℕ) - 1) ≠ 0 := by omega
       rcases hL with rfl | rfl
       · rw [polyForm_rightTerm_logX]; rfl

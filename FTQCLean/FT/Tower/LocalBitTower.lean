@@ -511,7 +511,7 @@ def conv [Fintype P] (D : BitCircuit Out) (home : D.Q ↪ P) (path : D.Q → D.Q
     convert nodup_rawProg home path D.nodup using 1
     simp [List.map_pmap]
   complete l := by
-    obtain ⟨y, hy, hyl⟩ := List.mem_map.mp (List.mem_toFinset.mp l.2)
+    obtain ⟨y, hy, hyl⟩ := List.mem_map.mp (List.mem_toFinset.mp l.property)
     refine List.mem_map.mpr ⟨(l, y.2), List.mem_pmap.mpr ⟨y, hy, ?_⟩, rfl⟩
     congr 1
     exact Subtype.ext hyl
@@ -642,11 +642,11 @@ a fault in it acts as a fault of that location. The field `sim` is proved. -/
 noncomputable def refinement [Fintype P] (D : BitCircuit Out) (home : D.Q ↪ P)
     (path : D.Q → D.Q → List P) (hsafe : SafeFor home path D.prog) :
     LocationRefinement (noisy (conv D home path)) (noisy D) where
-  parent y := y.1.1
+  parent y := y.val.1
   sim {Φ} F := by
     classical
     obtain ⟨Fc, hFc, -, hr⟩ := exists_coarse home path D.prog D.nodup hsafe
-      (fun y => if h : y ∈ Lab D home path then F.1 ⟨y, h⟩ else none) St.init St.init
+      (fun y => if h : y ∈ Lab D home path then F.val ⟨y, h⟩ else none) St.init St.init
       (fun _ => rfl) rfl
     refine ⟨⟨Fc, fun l hl => ?_⟩, ?_⟩
     · by_contra hne
@@ -655,12 +655,12 @@ noncomputable def refinement [Fintype P] (D : BitCircuit Out) (home : D.Q ↪ P)
       · rw [dite_eq_left hmem] at hy
         by_cases hΦ : (⟨(l, y), hmem⟩ : (conv D home path).L) ∈ Φ
         · exact hl (mem_image.mpr ⟨_, hΦ, rfl⟩)
-        · exact hy (F.2 _ hΦ)
+        · exact hy (F.property _ hΦ)
       · rw [dite_eq_right hmem] at hy
         exact hy rfl
-    · have h1 := run_conv D home path F.1 St.init
+    · have h1 := run_conv D home path F.val St.init
       change PauliFrame.pointDistOn (D.readout (run D.prog Fc St.init).r) =
-        PauliFrame.pointDistOn (D.readout (run (conv D home path).prog F.1 St.init).r)
+        PauliFrame.pointDistOn (D.readout (run (conv D home path).prog F.val St.init).r)
       rw [← hr]
       exact congrArg (fun s => PauliFrame.pointDistOn (D.readout s.r)) h1.symm
 
@@ -675,25 +675,25 @@ theorem card_fiber_refinement_le [Fintype P] (D : BitCircuit Out) (home : D.Q �
   simp only at hl'
   subst hl'
   let T := ((labBlock (blockOf home path ins) 0).map Prod.fst).toFinset
-  refine (card_le_card_of_injOn (fun y : (conv D home path).L => y.1.2) (t := T)
+  refine (card_le_card_of_injOn (fun y : (conv D home path).L => y.val.2) (t := T)
     (fun y hy => ?_) (fun y hy y' hy' he => ?_)).trans ?_
   · have hpar := LocationRefinement.mem_fiber.mp (mem_coe.mp hy)
-    have hy0 := List.mem_map.mp (List.mem_toFinset.mp y.2)
+    have hy0 := List.mem_map.mp (List.mem_toFinset.mp y.property)
     obtain ⟨x, hx, z, hz, he⟩ := mem_rawProg hy0.choose_spec.1
     have hy1 := hy0.choose_spec.2
     have hxl : x.1 = l' := by
-      change y.1.1 = l' at hpar
+      change y.val.1 = l' at hpar
       rw [← hpar, ← hy1, he]
     have hxi : x = (l', ins) := List.inj_on_of_nodup_map D.nodup hx hmem hxl
     subst hxi
     rw [Finset.mem_coe, List.mem_toFinset]
     refine List.mem_map.mpr ⟨z, hz, ?_⟩
-    change z.1 = y.1.2
+    change z.1 = y.val.2
     rw [← hy1, he]
   · have hpar := LocationRefinement.mem_fiber.mp (mem_coe.mp hy)
     have hpar' := LocationRefinement.mem_fiber.mp (mem_coe.mp hy')
-    change y.1.1 = l' at hpar
-    change y'.1.1 = l' at hpar'
+    change y.val.1 = l' at hpar
+    change y'.val.1 = l' at hpar'
     exact Subtype.ext (Prod.ext (hpar.trans hpar'.symm) he)
   · refine (List.toFinset_card_le _).trans ?_
     rw [List.length_map, length_labBlock]
@@ -730,7 +730,7 @@ def stripPath (pos : Q ↪ Fin N) (a b : Q) : List (Fin N × Bool) :=
 theorem lt_of_mem_steps {u v : Fin N} {x : ℕ} (h : x ∈ (u : ℕ) :: LocalFrame.steps u v) :
     x < N := by
   rcases List.mem_cons.mp h with rfl | h
-  · exact u.2
+  · exact u.isLt
   · have := LineSpread.mem_steps h
     omega
 
@@ -767,7 +767,7 @@ theorem walkEnd_stripPath (pos : Q ↪ Fin N) (a b : Q) :
     LocalFrame.walkEnd (stripHome pos b) (stripPath pos a b) = (pos a, true) := by
   rw [stripPath, List.map_cons, LocalFrame.walkEnd,
     LocalFrame.walkEnd_map (fun x : ℕ => (wrap (pos a) x, true)), LocalFrame.walkEnd_steps]
-  exact Prod.ext (Fin.ext (val_wrap (pos a) (pos a).2)) rfl
+  exact Prod.ext (Fin.ext (val_wrap (pos a) (pos a).isLt)) rfl
 
 /-- **Nearest neighbours on two lines**: a vertical pair `(j, false)`, `(j, true)`, or two
 neighbours `(j, true)`, `(j ± 1, true)` of the top line. -/
@@ -827,7 +827,7 @@ theorem walk_stripPath (pos : Q ↪ Fin N) (a b : Q) :
   rw [stripPath, List.map_cons]
   refine ⟨Or.inl ⟨?_, by simp [stripHome]⟩, key _ _ (LocalFrame.walk_steps _ _)
     fun x hx => lt_of_mem_steps hx⟩
-  exact Fin.ext (val_wrap (pos a) (pos b).2).symm
+  exact Fin.ext (val_wrap (pos a) (pos b).isLt).symm
 
 variable {Out : Type}
 

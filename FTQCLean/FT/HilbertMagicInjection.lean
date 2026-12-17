@@ -289,7 +289,7 @@ theorem magicCircuit_realizesGatePauli {M : κ' → Symp ι F2} {t : ℕ}
     have hEE : (F.encoderMatrix z)ᴴ * F.encoderMatrix z = 1 :=
       F.toLogicalFrame.conjTranspose_encoderMatrix_mul_self z
     have hUU : (U : Matrix (lam → F2) (lam → F2) ℂ)ᴴ * (U : Matrix (lam → F2) (lam → F2) ℂ) =
-        1 := Matrix.mem_unitaryGroup_iff'.1 U.2
+        1 := Matrix.mem_unitaryGroup_iff'.1 U.property
     -- the injection leaves `U ℓ y` encoded, with the Pauli frame of the output block
     have key1 : encodedGate F z (U : Matrix (lam → F2) (lam → F2) ℂ) *
         Pauli.toMatrix (GenPauli.ofSymp (knillRecord mx mz T)) * F.encoderMatrix z =
@@ -328,8 +328,7 @@ theorem magicCircuit_realizesGatePauli {M : κ' → Symp ι F2} {t : ℕ}
     rw [magicCircuit, thenGadget_pauliBranch, ← Matrix.mulVec_mulVec, hbr, hinj,
       Matrix.mulVec_smul, hc₂ _ hmem, hcorrect, frameState, Matrix.mulVec_smul,
       hPE' _ (encodedGate_mulVec_mem F z _ _), smul_smul, smul_smul, smul_smul]
-    congr 1
-    ring
+    exact congrArg (· • _) (by ring)
   · refine ⟨1, by simp, 0, fun χ hχ => ?_⟩
     rw [magicCircuit, thenGadget_pauliBranch, ← Matrix.mulVec_mulVec, hbr,
       projector_mulVec_toMatrix_of_notMem S hχ hρ, Matrix.mulVec_zero, Matrix.mulVec_zero,

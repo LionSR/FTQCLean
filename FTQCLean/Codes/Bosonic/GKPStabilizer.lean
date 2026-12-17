@@ -82,7 +82,7 @@ theorem embedHalf_injective : Function.Injective (embedHalf (ι := ι)) := by
   funext i
   have := congrFun h i
   simp only [embedHalf_apply] at this
-  exact_mod_cast (div_left_inj' sqrt_two_pos.ne').1 this
+  exact_mod_cast (div_left_inj₀ sqrt_two_pos.ne').1 this
 
 /-! ## Construction A -/
 

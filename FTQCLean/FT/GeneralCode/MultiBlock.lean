@@ -76,7 +76,8 @@ variable {ι : Type*} [Fintype ι] {X Y : ι → Type*}
 
 /-- The product operator `⨂ i, K i` as a multilinear function of the factors. -/
 def Matrix.piKronML (X Y : ι → Type*) :
-    MultilinearMap ℂ (fun i => Matrix (X i) (Y i) ℂ) (Matrix (∀ i, X i) (∀ i, Y i) ℂ) where
+    MultilinearMap (RingHom.id ℂ) (fun i => Matrix (X i) (Y i) ℂ)
+      (Matrix (∀ i, X i) (∀ i, Y i) ℂ) where
   toFun K := Matrix.piKron K
   map_update_add' K i M N := Matrix.piKron_update_add K i M N
   map_update_smul' K i c M := Matrix.piKron_update_smul K i c M
@@ -104,7 +105,7 @@ theorem blockVec_apply {Y : Type*} (ψ : B → Y → ℂ) (σ : B → Y) :
 
 /-- The product state as a multilinear function of the states of the blocks. -/
 def blockVecML (B Y : Type*) [Fintype B] :
-    MultilinearMap ℂ (fun _ : B => Y → ℂ) ((B → Y) → ℂ) :=
+    MultilinearMap (RingHom.id ℂ) (fun _ : B => Y → ℂ) ((B → Y) → ℂ) :=
   MultilinearMap.pi fun σ : B → Y =>
     (MultilinearMap.mkPiAlgebra ℂ B ℂ).compLinearMap fun a => LinearMap.proj (σ a)
 
@@ -626,7 +627,7 @@ theorem transversalOp_one [Fintype B] [∀ i, DecidableEq (X i)] :
 
 /-- The transversal operator as a multilinear function of its factors. -/
 def transversalOpML (B : Type) (X : ι → Type) :
-    MultilinearMap ℂ (fun i => Matrix (B → X i) (B → X i) ℂ)
+    MultilinearMap (RingHom.id ℂ) (fun i => Matrix (B → X i) (B → X i) ℂ)
       (Matrix (B → ∀ i, X i) (B → ∀ i, X i) ℂ) :=
   (Matrix.reindexLinearEquiv ℂ ℂ (colEquiv B X).symm
     (colEquiv B X).symm).toLinearMap.compMultilinearMap (Matrix.piKronML _ _)
@@ -710,7 +711,7 @@ theorem mem_span_piKron_of_mem_siteErrors {r : ℕ} {E : Matrix (∀ i, X i) (�
       M = Matrix.piKron fun i => if i ∈ S then b i else 1} := by
   refine (iSup_le fun S => ?_ : siteErrors X r ≤ _) hE
   rw [supportedOperators_eq_span_piKron]
-  exact Submodule.span_mono fun _ ⟨b, hb⟩ => ⟨S.1, S.2, b, hb.symm⟩
+  exact Submodule.span_mono fun _ ⟨b, hb⟩ => ⟨S.val, S.property, b, hb.symm⟩
 
 omit [DecidableEq B] in
 /-- **Reduction to product errors** (the step "we can also assume `E_j` is a tensor product" of

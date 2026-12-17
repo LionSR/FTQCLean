@@ -7,7 +7,7 @@ import FTQCLean.FT.HilbertFlagLookup
 import FTQCLean.FT.FlagHamming
 import FTQCLean.FT.FlagReedMuller
 import FTQCLean.FT.FlagShor
-import FTQCLean.FT.FlagSurface
+import FTQCLean.FT.LocationFlagSurface
 import FTQCLean.FT.FlagSteaneProtocol
 
 /-!

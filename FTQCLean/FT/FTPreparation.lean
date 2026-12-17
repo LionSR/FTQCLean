@@ -107,7 +107,7 @@ theorem exists_generators [Finite ι] (T : Submodule F2 (Symp ι F2)) :
   refine ⟨m, fun j => if h : j < m then s ⟨j, h⟩ else 0, ?_⟩
   have : (fun j : Fin m => if h : (j : ℕ) < m then s ⟨j, h⟩ else 0) = s := by
     funext j
-    simp [j.2]
+    simp [j.isLt]
   rw [this, hs]
 
 end StateHat
@@ -188,8 +188,8 @@ state is kept only when every round reports the trivial syndrome. Post-selection
 restricting the branches to the accepted ones. -/
 def detectPrep (E : PrepGadget ι Φe) (G : (j : ℕ) → StepGadget ι (Ψ j)) (m t : ℕ) :
     PrepGadget ι {φ : DetectFaults Φe Ψ // φ.Accepted E G m t} where
-  out φ := shorTraj G m (E.out φ.1.enc) φ.1.rounds t
-  faults φ := E.faults φ.1.enc + ∑ i ∈ range t, roundFaults G m (φ.1.rounds i)
+  out φ := shorTraj G m (E.out φ.val.enc) φ.val.rounds t
+  faults φ := E.faults φ.val.enc + ∑ i ∈ range t, roundFaults G m (φ.val.rounds i)
 
 variable {T : Submodule F2 (Symp ι F2)} {M : ℕ → Symp ι F2} {m t : ℕ}
   {G : (j : ℕ) → StepGadget ι (Ψ j)}
@@ -218,11 +218,11 @@ theorem detectPrep_decodes (hT : IsStateHat T)
     (hE : ∀ φ, E.faults φ = 0 → E.out φ ∈ T)
     (φ : {φ : DetectFaults Φe Ψ // φ.Accepted E G m t})
     (hφ : (detectPrep E G m t).faults φ ≤ t) :
-    Decodes T (∑ i ∈ range t, roundFaults G m (φ.1.rounds i)) ((detectPrep E G m t).out φ) 0 := by
-  change E.faults φ.1.enc + ∑ i ∈ range t, roundFaults G m (φ.1.rounds i) ≤ t at hφ
+    Decodes T (∑ i ∈ range t, roundFaults G m (φ.val.rounds i)) ((detectPrep E G m t).out φ) 0 := by
+  change E.faults φ.val.enc + ∑ i ∈ range t, roundFaults G m (φ.val.rounds i) ≤ t at hφ
   have hMV : ∀ j < m, M j ∈ T := fun j hj => generators_mem hM ⟨j, hj⟩
-  set e₀ := E.out φ.1.enc
-  set ψ := φ.1.rounds
+  set e₀ := E.out φ.val.enc
+  set ψ := φ.val.rounds
   have hψt : ∀ i < t, roundFaults G m (ψ i) ≤ t := fun i hi =>
     le_trans (Finset.single_le_sum (f := fun i => roundFaults G m (ψ i))
       (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 hi)) (by omega)
@@ -232,7 +232,7 @@ theorem detectPrep_decodes (hT : IsStateHat T)
     · exact ⟨0, Nat.zero_le _, hE _ h0⟩
     · refine ⟨j, hj.le, ?_⟩
       have hsyn := roundBits_eq_syn hT.le_dual hMV hG (shorTraj G m e₀ ψ j) (ψ j) hfj
-      have hacc : shorSynd G m e₀ ψ j = 0 := φ.2 j hj
+      have hacc : shorSynd G m e₀ ψ j = 0 := φ.property j hj
       rw [shorSynd] at hacc
       rw [hacc] at hsyn
       exact hT.dual_le (mem_dual_of_syn_eq_zero hM hsyn.symm)
@@ -255,7 +255,7 @@ theorem detectPrep_isPPP_isPCP {V : Submodule F2 (Symp ι F2)} (hTV : T ≤ Symp
   · exact (passesFilter_of_decodes hTV (detectPrep_decodes hT hM hG hE φ hφ)).mono
       (Nat.le_add_left _ _)
   · have hφ' := hφ
-    change E.faults φ.1.enc + ∑ i ∈ range t, roundFaults G m (φ.1.rounds i) ≤ t at hφ'
+    change E.faults φ.val.enc + ∑ i ∈ range t, roundFaults G m (φ.val.rounds i) ≤ t at hφ'
     exact (detectPrep_decodes hT hM hG hE φ hφ).mono (by omega)
 
 end Detect
@@ -288,9 +288,9 @@ syndrome. -/
 def agreePrep (E : PrepGadget ι Φe) (G : (j : ℕ) → StepGadget ι (Ψ j)) (m : ℕ)
     (δ : (Fin m → F2) → Symp ι F2) (t : ℕ) :
     PrepGadget ι {φ : AgreeFaults ι Φe Ψ // φ.Accepted E G m t} where
-  out φ := shorTraj G m (E.out φ.1.enc) φ.1.rounds (t + 1) +
-    δ (shorSynd G m (E.out φ.1.enc) φ.1.rounds 0) + φ.1.corr
-  faults φ := (∑ i ∈ range (t + 1), roundFaults G m (φ.1.rounds i)) + Symp.weight φ.1.corr
+  out φ := shorTraj G m (E.out φ.val.enc) φ.val.rounds (t + 1) +
+    δ (shorSynd G m (E.out φ.val.enc) φ.val.rounds 0) + φ.val.corr
+  faults φ := (∑ i ∈ range (t + 1), roundFaults G m (φ.val.rounds i)) + Symp.weight φ.val.corr
 
 variable {T : Submodule F2 (Symp ι F2)} {M : ℕ → Symp ι F2} {m t : ℕ}
   {G : (j : ℕ) → StepGadget ι (Ψ j)} {δ : (Fin m → F2) → Symp ι F2}
@@ -304,10 +304,10 @@ theorem agreePrep_decodes (hT : IsStateHat T)
     (E : PrepGadget ι Φe) (φ : {φ : AgreeFaults ι Φe Ψ // φ.Accepted E G m t})
     (hφ : (agreePrep E G m δ t).faults φ ≤ t) :
     Decodes T ((agreePrep E G m δ t).faults φ) ((agreePrep E G m δ t).out φ) 0 := by
-  change (∑ i ∈ range (t + 1), roundFaults G m (φ.1.rounds i)) + Symp.weight φ.1.corr ≤ t at hφ
+  change (∑ i ∈ range (t + 1), roundFaults G m (φ.val.rounds i)) + Symp.weight φ.val.corr ≤ t at hφ
   have hMV : ∀ j < m, M j ∈ T := fun j hj => generators_mem hM ⟨j, hj⟩
-  set e₀ := E.out φ.1.enc
-  set ψ := φ.1.rounds
+  set e₀ := E.out φ.val.enc
+  set ψ := φ.val.rounds
   have hψt : ∀ i < t + 1, roundFaults G m (ψ i) ≤ t := fun i hi =>
     le_trans (Finset.single_le_sum (f := fun i => roundFaults G m (ψ i))
       (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 hi)) (by omega)
@@ -315,23 +315,24 @@ theorem agreePrep_decodes (hT : IsStateHat T)
     (t := t) (j := 0) (N := t + 1) (by omega) (by omega)
   rw [zero_add] at hfk
   have hsyn := roundBits_eq_syn hT.le_dual hMV hG (shorTraj G m e₀ ψ k) (ψ k) hfk
-  have hagr : shorSynd G m e₀ ψ k = shorSynd G m e₀ ψ 0 := φ.2 k hkt
+  have hagr : shorSynd G m e₀ ψ k = shorSynd G m e₀ ψ 0 := φ.property k hkt
   rw [shorSynd] at hagr
   rw [hagr] at hsyn
   have hcorr : shorTraj G m e₀ ψ k + δ (shorSynd G m e₀ ψ 0) ∈ T := by
     rw [hsyn]
     exact hT.dual_le (hδ.add_mem_dual hM _)
   obtain ⟨g, hg, hm⟩ := shorTraj_spec hMV hG e₀ ψ hψt k (t + 1) (by omega) le_rfl
-  refine ⟨g + φ.1.corr, ?_, ?_⟩
-  · have h1 := Symp.weight_add_le g φ.1.corr
+  refine ⟨g + φ.val.corr, ?_, ?_⟩
+  · have h1 := Symp.weight_add_le g φ.val.corr
     have h2 : ∑ i ∈ Ico k (t + 1), roundFaults G m (ψ i) ≤
         ∑ i ∈ range (t + 1), roundFaults G m (ψ i) :=
       Finset.sum_le_sum_of_subset fun i hi => Finset.mem_range.2 (Finset.mem_Ico.1 hi).2
-    change Symp.weight (g + φ.1.corr) ≤
-      (∑ i ∈ range (t + 1), roundFaults G m (ψ i)) + Symp.weight φ.1.corr
+    change Symp.weight (g + φ.val.corr) ≤
+      (∑ i ∈ range (t + 1), roundFaults G m (ψ i)) + Symp.weight φ.val.corr
     omega
-  · change shorTraj G m e₀ ψ (t + 1) + δ (shorSynd G m e₀ ψ 0) + φ.1.corr + (g + φ.1.corr) + 0 ∈ T
-    have : shorTraj G m e₀ ψ (t + 1) + δ (shorSynd G m e₀ ψ 0) + φ.1.corr + (g + φ.1.corr) + 0 =
+  · change shorTraj G m e₀ ψ (t + 1) + δ (shorSynd G m e₀ ψ 0) + φ.val.corr + (g + φ.val.corr) + 0
+      ∈ T
+    have : shorTraj G m e₀ ψ (t + 1) + δ (shorSynd G m e₀ ψ 0) + φ.val.corr + (g + φ.val.corr) + 0 =
         (shorTraj G m e₀ ψ (t + 1) + shorTraj G m e₀ ψ k + g) +
           (shorTraj G m e₀ ψ k + δ (shorSynd G m e₀ ψ 0)) := by f2_abel
     rw [this]

@@ -159,18 +159,18 @@ theorem encode_apply (ρ : Matrix (Q → F2) (Q → F2) ℂ) (y y' : PQ P → F2
 /-- The valid basis states of a given logical value, block by block. -/
 def fibEquiv (z : Q → F2) :
     {y : PQ P → F2 // Valid y ∧ lval y = z} ≃ ∀ q, {w : W3 // bf (par3 w) = z q} where
-  toFun y q := ⟨pblk y.1 q, congrFun y.2.2 q⟩
-  invFun f := ⟨fun p => Sum.elim (fun x => bf ((f x.1).1 x.2)) (fun _ => 0) p,
+  toFun y q := ⟨pblk y.val q, congrFun y.property.2 q⟩
+  invFun f := ⟨fun p => Sum.elim (fun x => bf ((f x.1).val x.2)) (fun _ => 0) p,
     ⟨fun _ => rfl, funext fun q => by
-      have e : pblk (P := P) (fun p => Sum.elim (fun x => bf ((f x.1).1 x.2)) (fun _ => 0) p) q =
-          (f q).1 := funext fun i => MTower.tb_bf _
-      rw [lval, e]; exact (f q).2⟩⟩
+      have e : pblk (P := P) (fun p => Sum.elim (fun x => bf ((f x.1).val x.2)) (fun _ => 0) p) q =
+          (f q).val := funext fun i => MTower.tb_bf _
+      rw [lval, e]; exact (f q).property⟩⟩
   left_inv y := Subtype.ext (funext fun p => by
     rcases p with ⟨q, i⟩ | b
     · exact MTower.bf_tb _
-    · exact (y.2.1 b).symm)
+    · exact (y.property.1 b).symm)
   right_inv f := funext fun q => Subtype.ext (funext fun i => by
-    change MTower.tb (bf ((f q).1 i)) = (f q).1 i
+    change MTower.tb (bf ((f q).val i)) = (f q).val i
     exact MTower.tb_bf _)
 
 /-- **`4 ^ |Q|` valid basis states of each logical value.** -/
@@ -645,19 +645,19 @@ the lift of the same operator of `D`. -/
 theorem lift_ec (c : PSite P → Bool) (hc : Adm P c) (k : Lnk P) {w : HV Q} {x : HV (PQ P)}
     (hL : LiftP w x) : LiftO (some w)
       (hback (PhaseTower.ftBasis P β) (fun _ => false) c 0 (PhaseTower.ecProg P k) (some x)) := by
-  have hι := ιE_injective P k.1.2 k
+  have hι := ιE_injective P k.val.2 k
   rw [PhaseTower.ecProg, hback_place' hι]
   have hb : PhaseTower.ftBasis P β ∘ pe P k = ecBasisL := rfl
   have hm : hback ecBasisL ((fun _ => false) ∘ pe P k) (c ∘ pe P k) 0 (progL ecOpL)
-      (some (restr (ιE P k.1.2 k) x)) = hback ecBasisL (fun _ => false) (ecCh (ecRec P k c)) 0
-        (progL ecOpL) (some (restr (ιE P k.1.2 k) x)) := by
+      (some (restr (ιE P k.val.2 k) x)) = hback ecBasisL (fun _ => false) (ecCh (ecRec P k c)) 0
+        (progL ecOpL) (some (restr (ιE P k.val.2 k) x)) := by
     refine hback_mask _ _ 0 (fun y hy hmeas => ?_) _
     obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
-    fin_cases g <;> (try simp [ecOpL, isMeas] at hmeas) <;> rfl
+    fin_cases g <;> simp [ecOpL, isMeas] at hmeas <;> rfl
   rw [hb, hm, restr_ιE hL, ec_local, hc k]
   simp only [Bool.false_eq_true, ↓reduceIte, Option.map_some]
-  have h := liftP_placeE hL k.1.2 k w.1 (bU x k.1.2 + ecRec P k c) (w.2.2 k.1.2)
-  rwa [update_par3_add (hL.2.1 k.1.2).1 (hc k), Function.update_eq_self] at h
+  have h := liftP_placeE hL k.val.2 k w.1 (bU x k.val.2 + ecRec P k c) (w.2.2 k.val.2)
+  rwa [update_par3_add (hL.2.1 k.val.2).1 (hc k), Function.update_eq_self] at h
 
 /-- The EC gadgets of the outgoing links of `l` keep lifts. -/
 theorem lift_ecs (c : PSite P → Bool) (hc : Adm P c) (l : L) :
@@ -743,7 +743,7 @@ theorem lift_gad (c : PSite P → Bool) (l : L) (op : Op Q) {w : HV Q} {x : HV (
       refine hback_mask _ _ 0 (fun y hy hmeas => ?_) _
       obtain ⟨g, -, rfl⟩ := List.mem_map.mp hy
       cases hβ : β l <;> simp only [hβ] at hmeas <;> fin_cases g <;>
-        (try simp [measOpL, isMeas] at hmeas) <;> rfl
+        simp [measOpL, isMeas] at hmeas <;> rfl
     rw [hm, restr_ι1 hL]
     dsimp only
     rw [meas_local]
@@ -1440,13 +1440,13 @@ Born-rule outcome distribution on `ρ`. -/
 noncomputable def ibiased (C : STower.Circuit Out) (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ)
     (hρ : MTower.IsDensity ρ) : NoisyCircuit (C.L ⊕ C.L) Out where
   Real Φ := (CSSTower.biased C.toHCircuit.toCircuit).Real Φ
-  out F := MTower.bornLawI C ρ F.1
+  out F := MTower.bornLawI C ρ F.val
   ideal := MTower.bornLawI C ρ 0
-  isProbDist_out F := MTower.isProbDist_bornLawI C hρ F.1
+  isProbDist_out F := MTower.isProbDist_bornLawI C hρ F.val
   isProbDist_ideal := MTower.isProbDist_bornLawI C hρ 0
   out_empty F := by
-    have : F.1 = 0 := funext fun l => (F.2 l).2 (notMem_empty _) (notMem_empty _)
-    change MTower.bornLawI C ρ F.1 = _
+    have : F.val = 0 := funext fun l => (F.property l).2 (notMem_empty _) (notMem_empty _)
+    change MTower.bornLawI C ρ F.val = _
     rw [this]
 
 /-- **Biased noise on `PFT(D)` on the encoded input reduces to Pauli noise on `D` on the input**

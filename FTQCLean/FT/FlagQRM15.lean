@@ -93,7 +93,7 @@ def ctrlL : Fin 14 → Symp (Fin 8) F2 :=
     Symp.mk 0 ![1, 1, 1, 1, 0, 0, 0, 0]]
 
 /-- The flagged circuit of generator `j mod 14`. -/
-def circ (j : ℕ) : FlagCircuit Q 8 :=
+def circ (j : ℕ) : LocationFlagCircuit Q 8 :=
   ⟨qb ∘ posN ⟨j % 14, Nat.mod_lt _ (by norm_num)⟩, qb_injective.comp (posN_injective _),
     ctrlL ⟨j % 14, Nat.mod_lt _ (by norm_num)⟩⟩
 

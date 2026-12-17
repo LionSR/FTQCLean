@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.FlagFTEC
-import FTQCLean.FT.FlagCircuit
+import FTQCLean.FT.LocationFlagCircuit
 
 /-!
 # Lookup decoders for flag error correction
@@ -19,7 +19,7 @@ flag error correction for a code given by flagged circuits to a finite check.
 
 * `PauliFrame.lookup`: a decoder returning an error of a given set with the given syndrome.
 * `PauliFrame.flagLookup`: the flag-aware lookup decoder.
-* `PauliFrame.FlagCircuit.hookList`: the flagged errors of a flagged circuit, as a list.
+* `PauliFrame.LocationFlagCircuit.hookList`: the flagged errors of a flagged circuit, as a list.
 * `PauliFrame.circSpan`: the stabilizer space spanned by the measured operators of the circuits.
 
 ## Main statements
@@ -93,7 +93,7 @@ theorem syn_flagLookup (M : ℕ → Symp ι F2) (m : ℕ) (H : ℕ → Set (Symp
 of weight at most one with the same syndrome differ by a stabilizer, and so do the flagged errors
 of each generator. -/
 theorem flagFTEC_flagLookup_isFTEC {V : Submodule F2 (Symp ι F2)}
-    {G : (j : ℕ) → FlagGadget ι (Ψ j)} {M : ℕ → Symp ι F2} {m : ℕ} {H : ℕ → Set (Symp ι F2)}
+    {G : (j : ℕ) → LocationFlagGadget ι (Ψ j)} {M : ℕ → Symp ι F2} {m : ℕ} {H : ℕ → Set (Symp ι F2)}
     (hV : V ≤ Symp.dual V) (hMV : ∀ j < m, M j ∈ V)
     (hspan : ∀ x, syn (fun j : Fin m => M j) x = 0 → x ∈ Symp.dual V)
     (hG : ∀ j, (G j).IsFlagStep (M j) (H j))
@@ -128,9 +128,9 @@ theorem exists_sgl_of_weight_le_one [Nonempty ι] {g : Symp ι F2} (hg : Symp.we
   · have := x_z_eq_zero_of_notMem (v := g) (i := i) fun h => hi (by simpa using hq h)
     simp [sgl, hi, this.2]
 
-namespace FlagCircuit
+namespace LocationFlagCircuit
 
-variable (C : FlagCircuit ι w)
+variable (C : LocationFlagCircuit ι w)
 
 /-- The flagged error with suffix after gate `j` and the Pauli `(u, v)` on the qubit of gate
 `j`. -/
@@ -159,10 +159,10 @@ theorem mem_hookList {g : Symp ι F2} (hg : g ∈ C.hookSet) : g ∈ C.hookList 
     · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         List.mem_cons_self))
 
-end FlagCircuit
+end LocationFlagCircuit
 
 /-- The stabilizer space spanned by the measured operators of the first `r` circuits. -/
-def circSpan (circ : ℕ → FlagCircuit ι w) (r : ℕ) : Submodule F2 (Symp ι F2) :=
+def circSpan (circ : ℕ → LocationFlagCircuit ι w) (r : ℕ) : Submodule F2 (Symp ι F2) :=
   Submodule.span F2 (Set.range fun j : Fin r => (circ j).pauli)
 
 omit [DecidableEq ι] in
@@ -182,7 +182,7 @@ theorem span_le_dual_of_form {κ : Type*} {S : κ → Symp ι F2}
   | smul c v _ hv => rw [map_smul, LinearMap.smul_apply, hv, smul_zero]
 
 omit [Fintype ι] in
-theorem sum_smul_mem_circSpan (circ : ℕ → FlagCircuit ι w) {r : ℕ} (c : Fin r → F2) :
+theorem sum_smul_mem_circSpan (circ : ℕ → LocationFlagCircuit ι w) {r : ℕ} (c : Fin r → F2) :
     ∑ i, c i • (circ i).pauli ∈ circSpan circ r :=
   Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
 
@@ -191,7 +191,7 @@ fault**, given that the generators commute and that single-qubit errors, and for
 flagged errors, with the same syndrome differ by one of the listed stabilizers `cs`. The hypotheses
 are stated with lists and Boolean searches so that `decide` checks them over the listed errors
 only. -/
-theorem flagCircuits_isFTEC (hw : 2 ≤ w) (circ : ℕ → FlagCircuit ι w) (r : ℕ)
+theorem flagCircuits_isFTEC (hw : 2 ≤ w) (circ : ℕ → LocationFlagCircuit ι w) (r : ℕ)
     (hcomm : ∀ i j : Fin r, Symp.form (circ i).pauli (circ j).pauli = 0)
     (cs : List (Fin r → F2))
     (hD0 : ∀ (q q' : ι) (a b a' b' : F2),

@@ -166,7 +166,7 @@ noncomputable def terminalColumns (t : FactoryTerminalClock.Tick I) (K : DitOp)
     readPart p (is.drop (j.val + 1)) f *
       (readPart p [i] f * portOp p (i, some .reject) K) * readPart p (is.take j.val) f
 
-private theorem readout_columns (j : Fin (coordinates I).length) (K : DitOp) (f : W) :
+theorem readout_columns (j : Fin (coordinates I).length) (K : DitOp) (f : W) :
     terminalColumns (R := R) p (.flagReadout j) K f =
       projectReport p f * portOp p ((coordinates I)[j.val], some .reject) K := by
   let is := coordinates I
@@ -190,7 +190,7 @@ private theorem readout_columns (j : Fin (coordinates I).length) (K : DitOp) (f 
     ← Matrix.mul_assoc (readPart p post f), FactoryTerminalClock.readPart_append, hsplit,
     FactoryTerminalClock.readPart_complete]
 
-private theorem selected_columns (j : Fin (coordinates I).length) (K : DitOp) (f : W) :
+theorem selected_columns (j : Fin (coordinates I).length) (K : DitOp) (f : W) :
     terminalColumns (R := R) p (.selectedIdle j) K f =
       portOp p ((coordinates I)[j.val], some .data) K * projectReport p f := by
   have h := FactoryTerminalClock.Wire.commutes_readPart (R := R) p

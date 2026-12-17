@@ -114,8 +114,8 @@ noncomputable def ofSigns (hV : Symp.IsIsotropic V) (s : Fin (finrank F2 V) → 
   ofGenerators (signedGen V s) (isHermitian_signedGen s)
     (fun i j => by
       rw [Pauli.commute_iff, toSymp_signedGen, toSymp_signedGen]
-      exact Symp.isIsotropic_iff.1 hV _ (Module.finBasis F2 V i).2 _
-        (Module.finBasis F2 V j).2)
+      exact Symp.isIsotropic_iff.1 hV _ (Module.finBasis F2 V i).property _
+        (Module.finBasis F2 V j).property)
     (by
       rw [GenPauli.isIndependent_iff]
       have hfun : (fun i => (signedGen V s i).toSymp) = V.subtype ∘ Module.finBasis F2 V :=
@@ -136,7 +136,7 @@ open scoped Classical in
 of signs of the generators above a basis of `V`. -/
 noncomputable def hatEquivSigns (hV : Symp.IsIsotropic V) :
     {S : StabCode ι // S.hat = V} ≃ (Fin (finrank F2 V) → Bool) where
-  toFun S i := decide (Pauli.herm (Module.finBasis F2 V i : Symp ι F2) ∈ S.1)
+  toFun S i := decide (Pauli.herm (Module.finBasis F2 V i : Symp ι F2) ∈ S.val)
   invFun s := ⟨ofSigns hV s, hat_ofSigns hV s⟩
   left_inv S := by
     obtain ⟨S, hS⟩ := S
@@ -147,7 +147,8 @@ noncomputable def hatEquivSigns (hV : Symp.IsIsotropic V) :
       unfold signedGen
       by_cases h : Pauli.herm (Module.finBasis F2 V i : Symp ι F2) ∈ S
       · simp [h]
-      · have h' : (Module.finBasis F2 V i : Symp ι F2) ∈ S.hat := hS ▸ (Module.finBasis F2 V i).2
+      · have h' : (Module.finBasis F2 V i : Symp ι F2) ∈ S.hat :=
+          hS ▸ (Module.finBasis F2 V i).property
         have := mem_or_neg_mem_of_isHermitian (S := S)
           (Pauli.isHermitian_herm (Module.finBasis F2 V i : Symp ι F2))
           (by rwa [Pauli.toSymp_herm])
@@ -203,14 +204,15 @@ theorem card_rank_eq_and (r : ℕ) (p : Submodule F2 (Symp ι F2) → Prop) :
       Symp.IsIsotropic V ∧ finrank F2 V = r ∧ p V} := Fintype.ofFinite _
   let f : {S : StabCode ι // S.rank = r ∧ p S.hat} →
       {V : Submodule F2 (Symp ι F2) // Symp.IsIsotropic V ∧ finrank F2 V = r ∧ p V} :=
-    fun S => ⟨S.1.hat, S.1.isIsotropic_hat, S.2.1, S.2.2⟩
+    fun S => ⟨S.val.hat, S.val.isIsotropic_hat, S.property.1, S.property.2⟩
   have hfib : ∀ V, Nat.card {S // f S = V} = 2 ^ r := by
     intro V
-    rw [show 2 ^ r = 2 ^ finrank F2 V.1 by rw [V.2.2.1], ← card_hat_eq V.2.1]
+    rw [show 2 ^ r = 2 ^ finrank F2 V.val by rw [V.property.2.1], ← card_hat_eq V.property.1]
     exact Nat.card_congr
-      { toFun := fun S => ⟨S.1.1, congrArg Subtype.val S.2⟩
-        invFun := fun S => ⟨⟨S.1, by rw [rank, S.2]; exact V.2.2.1, by rw [S.2]; exact V.2.2.2⟩,
-          Subtype.ext S.2⟩
+      { toFun := fun S => ⟨S.val.val, congrArg Subtype.val S.property⟩
+        invFun := fun S => ⟨⟨S.val, by rw [rank, S.property]; exact V.property.2.1,
+            by rw [S.property]; exact V.property.2.2⟩,
+          Subtype.ext S.property⟩
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl }
   rw [LinearMap.BilinForm.card_eq_sum_card_fiber f, sum_congr rfl fun V _ => hfib V, sum_const,
@@ -357,17 +359,17 @@ theorem card_fixer_mul_card_rank_eq (S : StabCode ι) :
     fun φ => ⟨S.mapAut φ, rank_mapAut φ S⟩
   have hfib : ∀ T, Nat.card {φ // f φ = T} = Nat.card {φ : PauliAut ι // S.mapAut φ = S} := by
     intro T
-    obtain ⟨ψ, hψ⟩ := exists_mapAut_eq T.2.symm
+    obtain ⟨ψ, hψ⟩ := exists_mapAut_eq T.property.symm
     exact Nat.card_congr
-      { toFun := fun φ => ⟨ψ⁻¹ * φ.1, by
+      { toFun := fun φ => ⟨ψ⁻¹ * φ.val, by
           rw [mapAut_mul_eq_mapAut_mapAut,
-            show S.mapAut φ.1 = T.1 from congrArg Subtype.val φ.2, ← hψ,
+            show S.mapAut φ.val = T.val from congrArg Subtype.val φ.property, ← hψ,
             ← mapAut_mul_eq_mapAut_mapAut, inv_mul_cancel, mapAut_one_eq_self]⟩
-        invFun := fun φ => ⟨ψ * φ.1, Subtype.ext (by
-          change S.mapAut (ψ * φ.1) = T.1
-          rw [mapAut_mul_eq_mapAut_mapAut, φ.2, hψ])⟩
-        left_inv := fun φ => Subtype.ext (mul_inv_cancel_left ψ φ.1)
-        right_inv := fun φ => Subtype.ext (inv_mul_cancel_left ψ φ.1) }
+        invFun := fun φ => ⟨ψ * φ.val, Subtype.ext (by
+          change S.mapAut (ψ * φ.val) = T.val
+          rw [mapAut_mul_eq_mapAut_mapAut, φ.property, hψ])⟩
+        left_inv := fun φ => Subtype.ext (mul_inv_cancel_left ψ φ.val)
+        right_inv := fun φ => Subtype.ext (inv_mul_cancel_left ψ φ.val) }
   rw [LinearMap.BilinForm.card_eq_sum_card_fiber f, sum_congr rfl fun T _ => hfib T, sum_const,
     card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card, mul_comm]
 

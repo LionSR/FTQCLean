@@ -334,13 +334,13 @@ variable {Wb Hb : ℕ}
 /-- The checks of type `t` at the check sites of `S`, each acting on its neighbours in `R`, as
 operators on the qubits of the universe `U`. -/
 def hmS (U S R : Region) (t : Bool) : Matrix (cs Wb Hb S t) (qs Wb Hb U) F2 :=
-  fun c q => if R q.1.1 q.1.2 = true then ind (adj q.1 c.1) else 0
+  fun c q => if R q.val.1 q.val.2 = true then ind (adj q.val c.val) else 0
 
 /-- The observable of a string `P` on the qubits of the universe `U`. -/
-def strRow (U P : Region) : Matrix Unit (qs Wb Hb U) F2 := fun _ q => ind (P q.1.1 q.1.2)
+def strRow (U P : Region) : Matrix Unit (qs Wb Hb U) F2 := fun _ q => ind (P q.val.1 q.val.2)
 
 private theorem hmS_ne_zero {U S R : Region} {t : Bool} {c : cs Wb Hb S t} {q : qs Wb Hb U}
-    (h : hmS U S R t c q ≠ 0) : adj q.1 c.1 = true := by
+    (h : hmS U S R t c q ≠ 0) : adj q.val c.val = true := by
   by_contra hn
   apply h
   simp only [Bool.not_eq_true] at hn
@@ -350,7 +350,7 @@ theorem hmS_rowWeightLe (U S R : Region) (t : Bool) :
     (hmS (Wb := Wb) (Hb := Hb) U S R t).RowWeightLe 4 := by
   intro c
   unfold hammingNorm
-  refine (card_le_card ?_).trans (card_adj_le (qs Wb Hb U) c.1)
+  refine (card_le_card ?_).trans (card_adj_le (qs Wb Hb U) c.val)
   intro q hq
   exact mem_filter.2 ⟨mem_univ _, hmS_ne_zero (mem_filter.1 hq).2⟩
 
@@ -358,7 +358,7 @@ theorem hmS_colWeightLe (U S R : Region) (t : Bool) :
     (hmS (Wb := Wb) (Hb := Hb) U S R t).ColWeightLe 4 := by
   intro q
   unfold hammingNorm
-  refine (card_le_card ?_).trans (card_adj_le (cs Wb Hb S t) q.1)
+  refine (card_le_card ?_).trans (card_adj_le (cs Wb Hb S t) q.val)
   intro c hc
   refine mem_filter.2 ⟨mem_univ _, ?_⟩
   rw [adj_comm]
@@ -373,7 +373,7 @@ theorem qs_mono (hRU : ∀ x y, R x y = true → U x y = true) {p : Site} (hp : 
 
 /-- The qubits of `R` among those of `U`. -/
 def incl (hRU : ∀ x y, R x y = true → U x y = true) : qs Wb Hb R → qs Wb Hb U :=
-  fun q => ⟨q.1, qs_mono hRU q.2⟩
+  fun q => ⟨q.val, qs_mono hRU q.property⟩
 
 theorem incl_injective (hRU : ∀ x y, R x y = true → U x y = true) :
     Function.Injective (incl (Wb := Wb) (Hb := Hb) hRU) := fun a b h =>
@@ -384,7 +384,7 @@ def res (hRU : ∀ x y, R x y = true → U x y = true) (v : qs Wb Hb U → F2) :
   fun q => v (incl hRU q)
 
 theorem sum_res (hRU : ∀ x y, R x y = true → U x y = true) (g : qs Wb Hb U → F2)
-    (hg : ∀ q : qs Wb Hb U, R q.1.1 q.1.2 = false → g q = 0) :
+    (hg : ∀ q : qs Wb Hb U, R q.val.1 q.val.2 = false → g q = 0) :
     ∑ q, g q = ∑ q : qs Wb Hb R, g (incl hRU q) := by
   symm
   refine Fintype.sum_of_injective (incl hRU) (incl_injective hRU) _ _ ?_ (fun _ => rfl)
@@ -392,8 +392,8 @@ theorem sum_res (hRU : ∀ x y, R x y = true → U x y = true) (g : qs Wb Hb U �
   apply hg
   by_contra hR
   simp only [Bool.not_eq_false] at hR
-  obtain ⟨h1, h2, -, h4⟩ := mem_qs.1 q.2
-  exact hq ⟨⟨q.1, mem_qs.2 ⟨h1, h2, hR, h4⟩⟩, rfl⟩
+  obtain ⟨h1, h2, -, h4⟩ := mem_qs.1 q.property
+  exact hq ⟨⟨q.val, mem_qs.2 ⟨h1, h2, hR, h4⟩⟩, rfl⟩
 
 theorem norm_res_le (hRU : ∀ x y, R x y = true → U x y = true) (v : qs Wb Hb U → F2) :
     hammingNorm (res hRU v) ≤ hammingNorm v := by
@@ -408,7 +408,7 @@ theorem hmS_mulVec (hRU : ∀ x y, R x y = true → U x y = true) {t : Bool} (v 
   simp only [mulVec, dotProduct]
   rw [sum_res hRU _ (fun q hq => by simp [hmS, hq])]
   refine sum_congr rfl fun q _ => ?_
-  have hq : R q.1.1 q.1.2 = true := (mem_qs.1 q.2).2.2.1
+  have hq : R q.val.1 q.val.2 = true := (mem_qs.1 q.property).2.2.1
   simp [hmS, hm, incl, res, hq]
 
 /-- **A logical string protected by the distance of a region.** If `R` encodes one qubit with
@@ -431,7 +431,7 @@ theorem protectsE (hRU : ∀ x y, R x y = true → U x y = true) (hR : Inside Wb
     funext u
     simp only [mulVec, dotProduct, strRow]
     rw [sum_res hRU _ (fun q hq => by
-      have : P q.1.1 q.1.2 = false := by
+      have : P q.val.1 q.val.2 = false := by
         by_contra hP
         simp only [Bool.not_eq_false] at hP
         rw [hPR _ _ hP] at hq
@@ -460,7 +460,7 @@ before the step (the cut qubits of a split are measured once); the observable is
 `P`. The universe is the set of qubits of the cross `merged4 L`. -/
 noncomputable abbrev trProblem (S R0 : Region) (t : Bool) (old : Site → Bool) (P : Region) :=
   DeformDem.problem (hmS (Wb := W L) (Hb := H L) (merged4 L) S R0 t)
-    (hmS (merged4 L) S S t) (fun c => old c.1 = true) (strRow (merged4 L) P) T
+    (hmS (merged4 L) S S t) (fun c => old c.val = true) (strRow (merged4 L) P) T
 
 variable {L T}
 
@@ -479,7 +479,7 @@ theorem trProblem_distGE {S R0 R P : Region} {t : Bool} {old : Site → Bool} {d
     (h2 : ∀ u v, cutS (u, v) → S u v = false) (h3 : ∀ u v, cutS (u, v) → P u v = false) :
     (trProblem L T S R0 t old P).DistGE d := by
   have hR : Inside (W L) (H L) R := fun x y h => merged4_bounds (hRU x y h)
-  refine DeformDem.distGE (cut := fun q : qs (W L) (H L) (merged4 L) => cutS q.1) ?_ ?_ ?_ ?_
+  refine DeformDem.distGE (cut := fun q : qs (W L) (H L) (merged4 L) => cutS q.val) ?_ ?_ ?_ ?_
   · refine DeformDem.protects_of_rows (A := hmS (merged4 L) R R t) ?_
       (protectsE hRU hR hE hPR hpar)
     rintro ⟨⟨x, y⟩, ha⟩

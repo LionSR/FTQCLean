@@ -335,7 +335,8 @@ theorem diagProj_data_mul_onPhaseAncilla (Q : (ι → F) → Prop) [DecidablePre
     diagProj (fun ω : Registers2 F ι E => Q ω.1.1) * onPhaseAncilla P =
       onPhaseAncilla P * diagProj (fun ω : Registers2 F ι E => Q ω.1.1) := by
   ext ⟨⟨x, b⟩, ⟨a, e⟩⟩ ⟨⟨x', b'⟩, ⟨a', e'⟩⟩
-  simp only [diagProj, diagonal_mul, mul_diagonal, onPhaseAncilla, kroneckerMap_apply, one_apply]
+  simp only [diagProj, diagonal_mul, mul_diagonal, onPhaseAncilla, kroneckerMap_apply,
+    Matrix.one_apply]
   by_cases hx : x = x'
   · subst hx
     ring
@@ -445,7 +446,7 @@ theorem star_addChar [Finite F] (ψ : AddChar F ℂ) (t : F) : star (ψ t) = ψ 
 theorem fourierMat_mul_conjTranspose {ψ : AddChar F ℂ} (hψ : ψ ≠ 1) :
     fourierMat (ι := ι) ψ * (fourierMat ψ)ᴴ = 1 := by
   ext y y'
-  simp only [mul_apply, conjTranspose_apply, fourierMat, star_mul', BellPair.star_amp,
+  simp only [Matrix.mul_apply, conjTranspose_apply, fourierMat, star_mul', BellPair.star_amp,
     star_addChar]
   have h : ∀ x : ι → F, BellPair.amp (ι → F) * ψ (y ⬝ᵥ x) *
       (BellPair.amp (ι → F) * ψ (-(y' ⬝ᵥ x))) =
@@ -453,7 +454,7 @@ theorem fourierMat_mul_conjTranspose {ψ : AddChar F ℂ} (hψ : ψ ≠ 1) :
     rw [sub_dotProduct, sub_eq_add_neg, AddChar.map_add_eq_mul]
     ring
   simp only [h, ← Finset.mul_sum, sum_addChar_dotProduct hψ, BellPair.amp_mul_amp, sub_eq_zero,
-    one_apply]
+    Matrix.one_apply]
   split_ifs
   · exact inv_mul_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
   · exact mul_zero _
@@ -461,7 +462,7 @@ theorem fourierMat_mul_conjTranspose {ψ : AddChar F ℂ} (hψ : ψ ≠ 1) :
 theorem conjTranspose_fourierMat_mul {ψ : AddChar F ℂ} (hψ : ψ ≠ 1) :
     (fourierMat (ι := ι) ψ)ᴴ * fourierMat ψ = 1 := by
   ext x x'
-  simp only [mul_apply, conjTranspose_apply, fourierMat, star_mul', BellPair.star_amp,
+  simp only [Matrix.mul_apply, conjTranspose_apply, fourierMat, star_mul', BellPair.star_amp,
     star_addChar]
   have h : ∀ y : ι → F, BellPair.amp (ι → F) * ψ (-(y ⬝ᵥ x)) *
       (BellPair.amp (ι → F) * ψ (y ⬝ᵥ x')) =
@@ -470,7 +471,7 @@ theorem conjTranspose_fourierMat_mul {ψ : AddChar F ℂ} (hψ : ψ ≠ 1) :
       AddChar.map_add_eq_mul]
     ring
   simp only [h, ← Finset.mul_sum, sum_addChar_dotProduct hψ, BellPair.amp_mul_amp, sub_eq_zero,
-    one_apply]
+    Matrix.one_apply]
   split_ifs with h1 h2 h2
   · exact inv_mul_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
   · exact absurd h1.symm h2
@@ -521,7 +522,7 @@ theorem fourierFrame_mul_submatrix_phaseShift (ψ : AddChar F ℂ) (s : F)
       (fourierFrame ψ * Y * (fourierFrame ψ)ᴴ).submatrix (fourierShift s).symm
         (fourierShift s).symm := by
   ext i j
-  simp only [mul_apply, submatrix_apply, conjTranspose_apply]
+  simp only [Matrix.mul_apply, submatrix_apply, conjTranspose_apply]
   rw [← (phaseShift s).sum_comp]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [← (phaseShift s).sum_comp]
@@ -549,7 +550,7 @@ theorem diagProj_snd_eq_kronecker (Q : (ι → F) → Prop) [DecidablePred Q]
       ((1 : Matrix (ι → F) (ι → F) ℂ) ⊗ₖ diagProj Q) ⊗ₖ
         (1 : Matrix ((ι → F) × E) ((ι → F) × E) ℂ) := by
   ext ⟨⟨x, b⟩, q⟩ ⟨⟨x', b'⟩, q'⟩
-  simp only [diagProj, diagonal_apply, kroneckerMap_apply, one_apply, Prod.mk.injEq]
+  simp only [diagProj, diagonal_apply, kroneckerMap_apply, Matrix.one_apply, Prod.mk.injEq]
   by_cases hx : x = x' <;> by_cases hb : b = b' <;> by_cases hq : q = q' <;> simp [hx, hb, hq]
 
 open Classical in
@@ -667,7 +668,7 @@ theorem average_afterChecks_fourierBad_le {ψ : AddChar F ℂ} (hψ : ψ ≠ 1)
       _ = (diagProj (fun ω : Registers2 F ι E => ¬ AgreesOn CZ H ω.1.1) *
             (T * σ r * Tᴴ)).trace.re := by
           rw [fourierBadData]
-          congr 1
+          refine congrArg _ ?_
           calc (Tᴴ * diagProj (fun ω : Registers2 F ι E => ¬ AgreesOn CZ H ω.1.1) * T *
                 σ r).trace
               = (Tᴴ * (diagProj (fun ω : Registers2 F ι E => ¬ AgreesOn CZ H ω.1.1) * T *
@@ -728,7 +729,7 @@ theorem stdAddChar_ne_one (p : ℕ) [Fact p.Prime] :
     (ZMod.stdAddChar : AddChar (ZMod p) ℂ) ≠ 1 := by
   intro h
   have h1 : ZMod.stdAddChar (1 : ZMod p) = ZMod.stdAddChar (0 : ZMod p) := by
-    rw [h, AddChar.one_apply, AddChar.map_zero_eq_one]
+    rw [h, one_apply, AddChar.map_zero_eq_one]
   exact one_ne_zero (ZMod.injective_stdAddChar h1)
 
 end Both

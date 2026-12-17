@@ -210,13 +210,13 @@ path, the Born rule on `ρ`. -/
 noncomputable def inoisy [Fintype Out] (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (hρ : IsDensity ρ) :
     NoisyCircuit C.L Out where
   Real Φ := {F : C.L → Fault // ∀ l, l ∉ Φ → F l = 0}
-  out F := bornLawI C ρ F.1
+  out F := bornLawI C ρ F.val
   ideal := bornLawI C ρ 0
-  isProbDist_out F := isProbDist_bornLawI C hρ F.1
+  isProbDist_out F := isProbDist_bornLawI C hρ F.val
   isProbDist_ideal := isProbDist_bornLawI C hρ 0
   out_empty F := by
-    have : F.1 = 0 := funext fun l => F.2 l (Finset.notMem_empty l)
-    change bornLawI C ρ F.1 = _
+    have : F.val = 0 := funext fun l => F.property l (Finset.notMem_empty l)
+    change bornLawI C ρ F.val = _
     rw [this]
 
 end Born

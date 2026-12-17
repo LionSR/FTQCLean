@@ -295,22 +295,24 @@ theorem finrank_ofCheck_transpose_inf_eq_of_submatrix {A B : Matrix ι ι F2} (e
       exact ⟨funext fun i => by simp [h1], funext fun i => by simp [h2]⟩
   let φ : (LinearCode.ofCheck A ⊓ LinearCode.ofCheck B : LinearCode F2 ι) ≃ₗ[F2]
       (LinearCode.ofCheck Aᵀ ⊓ LinearCode.ofCheck Bᵀ : LinearCode F2 ι) :=
-    { toFun := fun v => ⟨v.1 ∘ e, (hiff v.1).2 v.2⟩
+    { toFun := fun v => ⟨v.val ∘ e, (hiff v.val).2 v.property⟩
       map_add' := fun _ _ => Subtype.ext rfl
       map_smul' := fun _ _ => Subtype.ext rfl
-      invFun := fun w => ⟨w.1 ∘ e.symm, (hiff (w.1 ∘ e.symm)).1 (by
-        have hcomp : (w.1 ∘ e.symm) ∘ e = w.1 := funext fun i => by simp
+      invFun := fun w => ⟨w.val ∘ e.symm, (hiff (w.val ∘ e.symm)).1 (by
+        have hcomp : (w.val ∘ e.symm) ∘ e = w.val := funext fun i => by simp
         rw [hcomp]
-        exact w.2)⟩
+        exact w.property)⟩
       left_inv := fun v => Subtype.ext (funext fun i => by simp)
       right_inv := fun w => Subtype.ext (funext fun i => by simp) }
   exact φ.finrank_eq.symm
 
+omit [Fintype ι] in
 /-- If `e : ι ≃ ι` conjugates `A` to `Aᵀ` and `B` to `Bᵀ`, then `twoBlockMatrixHX A B` and
 `twoBlockMatrixHZ A B` have the same rank. -/
-theorem rank_twoBlockMatrixHZ_eq_rank_twoBlockMatrixHX_of_submatrix {A B : Matrix ι ι F2}
-    (e : ι ≃ ι) (hA : Aᵀ = A.submatrix e e) (hB : Bᵀ = B.submatrix e e) :
+theorem rank_twoBlockMatrixHZ_eq_rank_twoBlockMatrixHX_of_submatrix [Finite ι]
+    {A B : Matrix ι ι F2} (e : ι ≃ ι) (hA : Aᵀ = A.submatrix e e) (hB : Bᵀ = B.submatrix e e) :
     (twoBlockMatrixHZ A B).rank = (twoBlockMatrixHX A B).rank := by
+  have := Fintype.ofFinite ι
   have hX := LinearCode.finrank_ofCheck_add_rank (twoBlockMatrixHX A B)ᵀ
   rw [ofCheck_twoBlockMatrixHX_transpose, Matrix.rank_transpose] at hX
   have hZ := LinearCode.finrank_ofCheck_add_rank (twoBlockMatrixHZ A B)ᵀ
@@ -658,8 +660,9 @@ theorem rightRegMatrix_transpose_eq_submatrix_inv (b : G → F2) :
 
 variable [Fintype G]
 
+omit [Fintype G] in
 /-- Over a finite abelian group, `twoBlockHZ a b` and `twoBlockHX a b` have equal rank. -/
-theorem rank_twoBlockHZ_eq_rank_twoBlockHX_comm (a b : G → F2) :
+theorem rank_twoBlockHZ_eq_rank_twoBlockHX_comm [Finite G] (a b : G → F2) :
     (twoBlockHZ a b).rank = (twoBlockHX a b).rank :=
   rank_twoBlockMatrixHZ_eq_rank_twoBlockMatrixHX_of_submatrix (Equiv.inv G)
     (leftRegMatrix_transpose_eq_submatrix_inv a) (rightRegMatrix_transpose_eq_submatrix_inv b)
@@ -1180,7 +1183,7 @@ theorem CSSCode.xDistance_le_of_anticomm {ρX ρZ ι : Type*} [Fintype ρX] [Fin
     rw [hdot] at h0
     exact one_ne_zero h0
   exact iInf_le (fun y : {y : ι → F2 // y ∈ (CSSCode.ofCheck HX HZ h).C_Z.dual ∧
-      y ∉ (CSSCode.ofCheck HX HZ h).C_X} => (hammingNorm y.1 : ℕ∞)) ⟨x, hxmem, hxnot⟩
+      y ∉ (CSSCode.ofCheck HX HZ h).C_X} => (hammingNorm y.val : ℕ∞)) ⟨x, hxmem, hxnot⟩
 
 /-- Row-major coordinate equivalence `(ZMod ℓ × ZMod m) ≃ Fin (ℓ * m)`. -/
 def gridEquiv (ℓ m : ℕ) [NeZero ℓ] [NeZero m] : (ZMod ℓ × ZMod m) ≃ Fin (ℓ * m) where
@@ -1205,7 +1208,7 @@ def gridEquiv (ℓ m : ℕ) [NeZero ℓ] [NeZero m] : (ZMod ℓ × ZMod m) ≃ F
       rw [hmod, ZMod.natCast_zmod_val]
   right_inv u := by
     have hm : 0 < m := Nat.pos_of_ne_zero (NeZero.ne m)
-    have hlt : u.val < m * ℓ := lt_of_lt_of_eq u.2 (Nat.mul_comm ℓ m)
+    have hlt : u.val < m * ℓ := lt_of_lt_of_eq u.isLt (Nat.mul_comm ℓ m)
     have hdiv : u.val / m < ℓ := Nat.div_lt_of_lt_mul hlt
     have hmod : u.val % m < m := Nat.mod_lt u.val hm
     apply Fin.ext

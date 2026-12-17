@@ -85,7 +85,7 @@ theorem embedSqrt_injective : Function.Injective (embedSqrt (ι := ι) p) := by
   funext i
   have := congrFun h i
   simp only [embedSqrt_apply] at this
-  exact_mod_cast (div_left_inj' (sqrt_prime_pos p).ne').1 this
+  exact_mod_cast (div_left_inj₀ (sqrt_prime_pos p).ne').1 this
 
 /-! ## Construction A over `ZMod p` -/
 

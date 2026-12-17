@@ -128,7 +128,7 @@ theorem exists_reconstruct [Nonempty L] {r : ℕ} (hr : r ≤ t) :
         funext k
         simp [Matrix.mul_smul] }
   have hcY : ∀ Y : M, ∀ k, D.dec.op k * (Y : Matrix (∀ i, X i) L ℂ) =
-      c Y k • (1 : Matrix L L ℂ) := fun Y k => hM Y Y.2 k
+      c Y k • (1 : Matrix L L ℂ) := fun Y k => hM Y Y.property k
   have hTP : ∑ k, (D.dec.op k)ᴴ * D.dec.op k = 1 := D.isTP
   have hinj : LinearMap.ker c = ⊥ := by
     refine LinearMap.ker_eq_bot'.mpr fun Y hY => ?_
@@ -144,7 +144,7 @@ theorem exists_reconstruct [Nonempty L] {r : ℕ} (hr : r ≤ t) :
   obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective c hinj
   have hgc : ∀ Y : M, g (c Y) = Y := fun Y => LinearMap.congr_fun hg Y
   refine ⟨fun k => (g (Pi.single k 1) : Matrix (∀ i, X i) L ℂ), fun k => ?_, fun w hw => ?_⟩
-  · obtain ⟨E, hE, hEg⟩ := (g (Pi.single k 1)).2
+  · obtain ⟨E, hE, hEg⟩ := (g (Pi.single k 1)).property
     exact ⟨E, hE, hEg.symm⟩
   · have hY : ∀ Y : M, (Y : Matrix (∀ i, X i) L ℂ) =
         ∑ k, c Y k • (g (Pi.single k 1) : Matrix (∀ i, X i) L ℂ) := by
@@ -682,17 +682,17 @@ theorem piKron_conj_mem_siteErrors {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W 
     refine iSup_le fun S => ?_
     rw [supportedOperators_eq_span_piKron, Submodule.span_le]
     rintro _ ⟨B, rfl⟩
-    change Matrix.piKron W * Matrix.piKron (fun i => if i ∈ S.1 then B i else 1) *
+    change Matrix.piKron W * Matrix.piKron (fun i => if i ∈ S.val then B i else 1) *
       Matrix.piKron W ∈ siteErrors (fun _ : ι => F2) r
     rw [Matrix.piKron_mul, Matrix.piKron_mul]
-    have he : (fun i => W i * (if i ∈ S.1 then B i else 1) * W i) =
-        fun i => if i ∈ S.1 then W i * B i * W i else 1 := by
+    have he : (fun i => W i * (if i ∈ S.val then B i else 1) * W i) =
+        fun i => if i ∈ S.val then W i * B i * W i else 1 := by
       funext i
       split_ifs
       · rfl
       · rw [Matrix.mul_one, hW]
     rw [he]
-    exact (Matrix.isSupportedOn_piKron_ite S.1 _).mem_siteErrors S.2
+    exact (Matrix.isSupportedOn_piKron_ite S.val _).mem_siteErrors S.property
   exact h hE
 
 /-- **A transversal involution implementing a logical operator is a logical involution** for the
@@ -936,9 +936,9 @@ theorem round_isCliffRound {W : ι → Matrix F2 F2 ℂ} (hW : ∀ i, W i * W i 
     refine iSup_le fun S => ?_
     rw [supportedOperators_eq_span_piKron, Submodule.span_le]
     rintro _ ⟨B, rfl⟩
-    have h1 := (round_piKron_catVec hW m (S := S.1) (fun i => if i ∈ S.1 then B i else 1)
+    have h1 := (round_piKron_catVec hW m (S := S.val) (fun i => if i ∈ S.val then B i else 1)
       (fun i hi => by simp [hi]) hG hM).mono (s' := s + T.card + T'.card)
-      (by have := S.2; omega)
+      (by have := S.property; omega)
     exact h1
   have hle : filterSpace (X := fun _ : ι => F2) (catCode ι) s ≤ P := by
     refine Submodule.span_le.mpr ?_

@@ -71,7 +71,7 @@ noncomputable def recFirst (m : ℕ) (r : ℕ → F2) : Option ℕ :=
 variable {ι : Type*} [Fintype ι] {β : Type*}
 
 /-- The first flag of a round whose branches report the flag records `r`. -/
-theorem firstFlag_eq_recFirst {G : ℕ → FlagGadget ι β} {m : ℕ} {ψ : ℕ → β} {r : ℕ → F2}
+theorem firstFlag_eq_recFirst {G : ℕ → LocationFlagGadget ι β} {m : ℕ} {ψ : ℕ → β} {r : ℕ → F2}
     (h : ∀ j < m, (G j).flag (ψ j) = r j) : firstFlag G m ψ = recFirst m r := by
   classical
   have hiff : ∀ j, (j < m ∧ (G j).flag (ψ j) ≠ 0) ↔ (j < m ∧ r j ≠ 0) := fun j =>
@@ -91,7 +91,7 @@ a flag and their syndromes agree. -/
 def FlagSkip (m : ℕ) (o r : ℕ → ℕ → F2) : Prop :=
   recFirst m (r 0) ≠ none ∨ (recFirst m (r 1) = none ∧ ∀ j < m, o 0 j = o 1 j)
 
-variable {m : ℕ} {G : ℕ → FlagGadget ι β} {δ : Option ℕ → (Fin m → F2) → Symp ι F2}
+variable {m : ℕ} {G : ℕ → LocationFlagGadget ι β} {δ : Option ℕ → (Fin m → F2) → Symp ι F2}
   {e : Symp ι F2} {ψ₁ ψ₂ ψ₃ : ℕ → β} {o r : ℕ → ℕ → F2}
 
 /-- **The frame gadget with round 3 skipped** applies the correction by the first flag of
@@ -99,17 +99,17 @@ round 1 and the syndrome of round 2 after rounds 1 and 2, when its branches repo
 -/
 theorem flagFTECCore_of_skip (hb₁ : ∀ j : Fin m, flagBits G m e ψ₁ j = o 0 j)
     (hf₁ : ∀ j < m, (G j).flag (ψ₁ j) = r 0 j)
-    (hb₂ : ∀ j : Fin m, flagBits G m (flagTraj G e ψ₁ m) ψ₂ j = o 1 j)
+    (hb₂ : ∀ j : Fin m, flagBits G m (locationFlagTraj G e ψ₁ m) ψ₂ j = o 1 j)
     (hf₂ : ∀ j < m, (G j).flag (ψ₂ j) = r 1 j) (hskip : FlagSkip m o r) (w : Symp ι F2) :
     flagFTECCore G m δ e ⟨ψ₁, ψ₂, ψ₃, w⟩ =
-      flagTraj G (flagTraj G e ψ₁ m) ψ₂ m + δ (recFirst m (r 0)) (fun j => o 1 j) := by
-  have hbits₂ : flagBits G m (flagTraj G e ψ₁ m) ψ₂ = fun j : Fin m => o 1 j := funext hb₂
+      locationFlagTraj G (locationFlagTraj G e ψ₁ m) ψ₂ m + δ (recFirst m (r 0)) (fun j => o 1 j) := by
+  have hbits₂ : flagBits G m (locationFlagTraj G e ψ₁ m) ψ₂ = fun j : Fin m => o 1 j := funext hb₂
   cases h0 : recFirst m (r 0) with
   | some j =>
     simp only [flagFTECCore, firstFlag_eq_recFirst hf₁, h0, hbits₂]
   | none =>
     obtain ⟨h1, ho⟩ := hskip.resolve_left (by simp [h0])
-    have hbits : flagBits G m e ψ₁ = flagBits G m (flagTraj G e ψ₁ m) ψ₂ :=
+    have hbits : flagBits G m e ψ₁ = flagBits G m (locationFlagTraj G e ψ₁ m) ψ₂ :=
       funext fun j => by rw [hb₁, hb₂, ho j j.2]
     simp only [flagFTECCore, firstFlag_eq_recFirst hf₁, firstFlag_eq_recFirst hf₂, h0, h1,
       hbits, ↓reduceIte, hbits₂]
@@ -118,14 +118,14 @@ theorem flagFTECCore_of_skip (hb₁ : ∀ j : Fin m, flagBits G m e ψ₁ j = o 
 and the syndrome of round 3 after all three rounds, when its branches report the records. -/
 theorem flagFTECCore_of_run (hb₁ : ∀ j : Fin m, flagBits G m e ψ₁ j = o 0 j)
     (hf₁ : ∀ j < m, (G j).flag (ψ₁ j) = r 0 j)
-    (hb₂ : ∀ j : Fin m, flagBits G m (flagTraj G e ψ₁ m) ψ₂ j = o 1 j)
+    (hb₂ : ∀ j : Fin m, flagBits G m (locationFlagTraj G e ψ₁ m) ψ₂ j = o 1 j)
     (hf₂ : ∀ j < m, (G j).flag (ψ₂ j) = r 1 j)
-    (hb₃ : ∀ j : Fin m, flagBits G m (flagTraj G (flagTraj G e ψ₁ m) ψ₂ m) ψ₃ j = o 2 j)
+    (hb₃ : ∀ j : Fin m, flagBits G m (locationFlagTraj G (locationFlagTraj G e ψ₁ m) ψ₂ m) ψ₃ j = o 2 j)
     (hrun : ¬ FlagSkip m o r) (w : Symp ι F2) :
     flagFTECCore G m δ e ⟨ψ₁, ψ₂, ψ₃, w⟩ =
-      flagTraj G (flagTraj G (flagTraj G e ψ₁ m) ψ₂ m) ψ₃ m +
+      locationFlagTraj G (locationFlagTraj G (locationFlagTraj G e ψ₁ m) ψ₂ m) ψ₃ m +
         δ (recFirst m (r 1)) (fun j => o 2 j) := by
-  have hbits₃ : flagBits G m (flagTraj G (flagTraj G e ψ₁ m) ψ₂ m) ψ₃ = fun j : Fin m => o 2 j :=
+  have hbits₃ : flagBits G m (locationFlagTraj G (locationFlagTraj G e ψ₁ m) ψ₂ m) ψ₃ = fun j : Fin m => o 2 j :=
     funext hb₃
   simp only [FlagSkip, not_or, not_and, ne_eq, not_not] at hrun
   obtain ⟨h0, hne⟩ := hrun
@@ -134,7 +134,7 @@ theorem flagFTECCore_of_run (hb₁ : ∀ j : Fin m, flagBits G m e ψ₁ j = o 0
     simp only [flagFTECCore, firstFlag_eq_recFirst hf₁, firstFlag_eq_recFirst hf₂, h0, h1,
       hbits₃]
   | none =>
-    have hbits : flagBits G m e ψ₁ ≠ flagBits G m (flagTraj G e ψ₁ m) ψ₂ := fun h =>
+    have hbits : flagBits G m e ψ₁ ≠ flagBits G m (locationFlagTraj G e ψ₁ m) ψ₂ := fun h =>
       hne h1 fun j hj => by rw [← hb₁ ⟨j, hj⟩, ← hb₂ ⟨j, hj⟩, h]
     simp only [flagFTECCore, firstFlag_eq_recFirst hf₁, firstFlag_eq_recFirst hf₂, h0, h1,
       hbits, ↓reduceIte, hbits₃]
@@ -148,12 +148,12 @@ section Round
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {w : ℕ}
 
 omit [DecidableEq ι] in
-/-- The trajectory through the frame transitions of flagged gadgets is `flagTraj`. -/
-theorem genTraj_eq_flagTraj {β : Type*} (G : ℕ → FlagGadget ι β) (e : Symp ι F2) (ψ : ℕ → β) :
-    ∀ n, genTraj (fun j => (G j).out) e ψ n = flagTraj G e ψ n
+/-- The trajectory through the frame transitions of flagged gadgets is `locationFlagTraj`. -/
+theorem genTraj_eq_flagTraj {β : Type*} (G : ℕ → LocationFlagGadget ι β) (e : Symp ι F2) (ψ : ℕ → β) :
+    ∀ n, genTraj (fun j => (G j).out) e ψ n = locationFlagTraj G e ψ n
   | 0 => rfl
   | n + 1 => by
-    change (G n).out (genTraj _ e ψ n) (ψ n) = (G n).out (flagTraj G e ψ n) (ψ n)
+    change (G n).out (genTraj _ e ψ n) (ψ n) = (G n).out (locationFlagTraj G e ψ n) (ψ n)
     rw [genTraj_eq_flagTraj G e ψ n]
 
 /-- **A flagged round** in Hilbert space: the flagged measurement circuits of the generators
@@ -163,14 +163,14 @@ noncomputable def roundCircuit (H : ℕ → FlagHCircuit ι w) (hS : ScheduleOK 
     LocGadget (ι ⊕ Fin 2) (SeqLoc (FLoc w) m) (Matrix (ι → F2) (ι → F2) ℂ) :=
   seqGadget (fun j => (H j).flagMeasCircuit hS (o j) (r j)) m
 
-/-- **The Pauli branches of a flagged round realize the frame trajectory** `flagTraj` of the
+/-- **The Pauli branches of a flagged round realize the frame trajectory** `locationFlagTraj` of the
 gadgets `(H j).C.gadget` on states fixed by the measured operators, consistently with the records:
 a nonzero branch reports the outcomes `o` and the flags `r`. -/
 theorem roundCircuit_realizes (H : ℕ → FlagHCircuit ι w) (hS : ScheduleOK w)
     {X : Set ((ι → F2) → ℂ)} (hX : ∀ j, ∀ χ ∈ X, Pauli.toMatrix (H j).measOp *ᵥ χ = χ) (m : ℕ)
     (o r : ℕ → F2) {Φ : Finset (SeqLoc (FLoc w) m)} {P : SeqLoc (FLoc w) m → Pauli (ι ⊕ Fin 2)}
     (hP : (roundCircuit H hS m o r).IsPauliFault Φ P) :
-    RealizesTr X (fun e ψ => flagTraj (fun j => (H j).C.gadget) e ψ m)
+    RealizesTr X (fun e ψ => locationFlagTraj (fun j => (H j).C.gadget) e ψ m)
       (fun e ψ => (∀ j : Fin m, flagBits (fun j => (H j).C.gadget) m e ψ j = o j) ∧
         ∀ j < m, (H j).C.gadget.flag (ψ j) = r j)
       (flagFaults (fun j => (H j).C.gadget) m) Φ.card
@@ -194,7 +194,7 @@ theorem roundCircuit_realizes (H : ℕ → FlagHCircuit ι w) (hS : ScheduleOK w
 /-- A fault-free round has no faults. -/
 theorem flagFaults_zero (H : ℕ → FlagHCircuit ι w) (m : ℕ) :
     flagFaults (fun j => (H j).C.gadget) m (fun _ => 0) = 0 := by
-  simp [flagFaults, FlagCircuit.gadget]
+  simp [flagFaults, LocationFlagCircuit.gadget]
 
 end Round
 

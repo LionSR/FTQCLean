@@ -601,7 +601,7 @@ noncomputable def levelReductionQ (D : Circuit Out) (hD : PrepFirst ∅ D.prog) 
     obtain ⟨r', h⟩ := (levelReduction false (fixC D)).sim r
     refine ⟨r', ?_⟩
     rw [← h]
-    change lawOf (D.outcome r'.1) = lawOf ((fixC D).outcome r'.1)
+    change lawOf (D.outcome r'.val) = lawOf ((fixC D).outcome r'.val)
     rw [outcome_fixC D hD]
     rfl
   exists_disjoint_witness := (levelReduction false (fixC D)).exists_disjoint_witness
@@ -627,17 +627,17 @@ distribution of the quantum circuit with these faults on `|0…0⟩` (`Circuit.b
 ideal outcome distribution is the Born rule of the ideal quantum circuit. -/
 noncomputable def qnoisy (C : Circuit Out) : NoisyCircuit C.L Out where
   Real Φ := {F : C.L → Fault // ∀ l, l ∉ Φ → F l = 0}
-  out F := C.bornLaw F.1
+  out F := C.bornLaw F.val
   ideal := C.bornLaw 0
   isProbDist_out _ := C.isProbDist_bornLaw _
   isProbDist_ideal := C.isProbDist_bornLaw _
   out_empty F := by
-    have : F.1 = 0 := funext fun l => F.2 l (Finset.notMem_empty l)
-    change C.bornLaw F.1 = _
+    have : F.val = 0 := funext fun l => F.property l (Finset.notMem_empty l)
+    change C.bornLaw F.val = _
     rw [this]
 
 theorem qnoisy_out (C : Circuit Out) {Φ : Finset C.L} (F : (qnoisy C).Real Φ) :
-    (qnoisy C).out F = C.bornLaw F.1 := rfl
+    (qnoisy C).out F = C.bornLaw F.val := rfl
 
 theorem qnoisy_ideal (C : Circuit Out) : (qnoisy C).ideal = C.bornLaw 0 := rfl
 

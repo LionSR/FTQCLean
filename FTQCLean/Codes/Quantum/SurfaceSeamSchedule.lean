@@ -85,7 +85,7 @@ def layer (m : ℕ) (d : Phase) : Layer (geometry m) KrausGate (System m) (Syste
   cells := active d
   pairwiseDisjoint a ha b hb ne := by
     exact cell_disjoint ((mem_phase ha).trans (mem_phase hb).symm) ne
-  gate b := cnot b.1
+  gate b := cnot b.val
   onsite _ := .single 1
 
 def increment (d : Phase) (x : Data m → F2) : Row m → F2 :=
@@ -123,7 +123,7 @@ private theorem step_iff (d : Phase) (x y : Wire m → F2) :
       (∀ w : (layer m d).Free, y w = x w) := by
   constructor
   · rintro rfl
-    exact ⟨fun b => ⟨congrArg (_ + ·) (increment_at d _ _ b.2),rfl⟩,step_free d x⟩
+    exact ⟨fun b => ⟨congrArg (_ + ·) (increment_at d _ _ b.property),rfl⟩,step_free d x⟩
   · rintro ⟨g,f⟩
     funext w
     by_cases h : w ∈ (layer m d).cells.biUnion (geometry m).cell

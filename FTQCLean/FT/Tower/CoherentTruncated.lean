@@ -1028,10 +1028,10 @@ theorem norm_sum_tcbad_ne_le (C : BitCircuit Out) (ht : 1 ≤ t) {q₀ : ℝ} (h
   by_cases h : Ω.Nonempty
   · rw [ite_eq_left h]
     refine sum_congr rfl fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_left (nonempty_iff_ne_empty.mp h)]
+    rw [(mem_filter.mp hΦ).2, ite_eq_left (ne_empty_iff_nonempty.mpr h)]
   · rw [ite_eq_right h]
     refine sum_eq_zero fun Φ hΦ => ?_
-    rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (nonempty_iff_ne_empty.mpr h')]
+    rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (ne_empty_iff_nonempty.mp h')]
 
 end BitTower
 

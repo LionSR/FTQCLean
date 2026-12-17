@@ -133,7 +133,7 @@ theorem map_complementaryFamily [Fintype α] [Fintype β] (K : KrausFamily α β
   ext a b
   rw [map_apply, complementary_apply, Matrix.sum_apply, trace]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  simp only [mul_apply, conjTranspose_apply]
+  simp only [Matrix.mul_apply, conjTranspose_apply]
   rfl
 
 /-- The complementary channel of a quantum channel is a quantum channel. -/
@@ -142,7 +142,7 @@ theorem IsTP.complementaryFamily [Fintype β] [DecidableEq α] {K : KrausFamily 
   rw [isTP_iff_effect_eq_one] at h ⊢
   rw [← h]
   ext x x'
-  simp only [effect, Matrix.sum_apply, mul_apply, conjTranspose_apply]
+  simp only [effect, Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply]
   exact Finset.sum_comm
 
 /-- The complementary channel of a quantum channel preserves the trace. -/
@@ -166,7 +166,7 @@ theorem stinespring_apply (K : KrausFamily α β) (y : β) (a : K.Index) (x : α
 theorem conjTranspose_stinespring_mul [Fintype β] (K : KrausFamily α β) :
     K.stinespringᴴ * K.stinespring = K.effect := by
   ext x x'
-  simp only [effect, Matrix.sum_apply, mul_apply, conjTranspose_apply, stinespring_apply,
+  simp only [effect, Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, stinespring_apply,
     Fintype.sum_prod_type]
   exact Finset.sum_comm
 
@@ -181,7 +181,7 @@ theorem stinespring_conj_apply [Fintype α] (K : KrausFamily α β) (ρ : Matrix
     (a b : K.Index) :
     (K.stinespring * ρ * K.stinespringᴴ) (y, a) (y', b) =
       (K.op a * ρ * (K.op b)ᴴ) y y' := by
-  simp only [mul_apply, conjTranspose_apply, stinespring_apply]
+  simp only [Matrix.mul_apply, conjTranspose_apply, stinespring_apply]
 
 /-- **Discarding the environment** of the Stinespring dilation gives back the channel:
 `tr_E (V ρ Vᴴ) = ∑_a K_a ρ K_aᴴ`. -/
@@ -211,7 +211,7 @@ theorem eq_smul_one_of_forall_trace_mul (M : Matrix α α ℂ) (c : ℂ)
   ext i j
   have hij := h (Matrix.single j i 1)
   simp only [trace_mul_single, MulOpposite.op_one, one_smul] at hij
-  rw [hij, Matrix.smul_apply, one_apply, smul_eq_mul]
+  rw [hij, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
   by_cases hji : i = j
   · subst hji
     rw [trace_single_eq_same, ite_eq_left rfl]
@@ -427,7 +427,7 @@ theorem refEnvState_apply (F : KrausFamily k m) (ψ : R × k → ℂ) (r r' : R)
       ∑ x, ∑ x', ψ (r, x) * star (ψ (r', x')) * ((F.op b)ᴴ * F.op a) x' x := by
   simp only [refEnvState, partialTraceRight_apply, vecMulVec_apply, Pi.star_apply,
     outputPurification, star_sum, star_mul']
-  simp only [Finset.sum_mul, Finset.mul_sum, mul_apply, conjTranspose_apply]
+  simp only [Finset.sum_mul, Finset.mul_sum, Matrix.mul_apply, conjTranspose_apply]
   conv_rhs => rw [Finset.sum_comm]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
@@ -445,7 +445,7 @@ theorem partialTraceLeft_outputPurification [Fintype R] (F : KrausFamily k m)
   ext y y'
   simp only [partialTraceLeft_apply, vecMulVec_apply, Pi.star_apply, outputPurification,
     star_sum, star_mul', map_apply, Matrix.sum_apply, Fintype.sum_prod_type]
-  simp only [Finset.sum_mul, Finset.mul_sum, mul_apply, conjTranspose_apply,
+  simp only [Finset.sum_mul, Finset.mul_sum, Matrix.mul_apply, conjTranspose_apply,
     partialTraceLeft_apply, vecMulVec_apply, Pi.star_apply]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -466,8 +466,8 @@ theorem partialTraceRight_refEnvState [DecidableEq k] {F : KrausFamily k m} (hF 
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [Finset.sum_comm]
-  simp only [← Finset.mul_sum, ← Matrix.sum_apply, hF', one_apply, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  simp only [← Finset.mul_sum, ← Matrix.sum_apply, hF', Matrix.one_apply, mul_ite, mul_one,
+    mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
 /-- **The environment receives the complementary channel**: the reduced state of `σ_{RE}` on
 `E` is `F̂ (ψ_L)`. -/
@@ -477,7 +477,7 @@ theorem partialTraceLeft_refEnvState [Fintype R] (F : KrausFamily k m) (ψ : R �
   ext a b
   rw [complementary_apply_eq_trace_mul, trace_mul_comm]
   simp only [partialTraceLeft_apply, refEnvState_apply, trace, diag_apply,
-    mul_apply (M := partialTraceLeft (vecMulVec ψ (star ψ))), vecMulVec_apply, Pi.star_apply,
+    Matrix.mul_apply (M := partialTraceLeft (vecMulVec ψ (star ψ))), vecMulVec_apply, Pi.star_apply,
     Finset.sum_mul]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
@@ -498,7 +498,7 @@ theorem refEnvState_eq_kronecker_of_forall (F : KrausFamily k m) [DecidableEq k]
   ext ⟨r, a⟩ ⟨r', b⟩
   rw [refEnvState_apply, kroneckerMap_apply, partialTraceRight_apply, Finset.sum_mul]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  simp only [hω, Matrix.smul_apply, one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
+  simp only [hω, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true, vecMulVec_apply, Pi.star_apply]
 
 /-- **Decoupling of the reference and the environment** (Gottesman, proof of Theorem 9.5,
@@ -560,7 +560,7 @@ theorem partialTraceLeft_maxEntangled [Fintype R] [DecidableEq R] [DecidableEq k
       ((Fintype.card k : ℂ))⁻¹ • 1 := by
   ext x x'
   simp only [partialTraceLeft_apply, vecMulVec_apply, Pi.star_apply, maxEntangled_mul_star,
-    Matrix.smul_apply, one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+    Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
   by_cases hxx : x = x'
   · subst hxx
     simp
@@ -623,7 +623,7 @@ theorem forall_exists_smul_one_of_refEnvState_maxEntangled [Fintype R] [Decidabl
   rw [refEnvState_maxEntangled_apply, kroneckerMap_apply, partialTraceRight_maxEntangled_apply,
     complementary_apply_eq_trace_mul, Matrix.mul_smul, Matrix.mul_one, trace_smul,
     smul_eq_mul] at hx
-  rw [Matrix.smul_apply, one_apply, smul_eq_mul]
+  rw [Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
   by_cases hxx : x' = x
   · subst hxx
     rw [ite_eq_left rfl] at hx ⊢
@@ -808,7 +808,7 @@ theorem traceOut_op_mul_mul_apply (S : Finset ι) (a b : ∀ i : {i // i ∈ S},
     (ρ : Matrix (∀ i, X i) (∀ i, X i) ℂ) (y y' : ∀ i : {i // i ∉ S}, X i) :
     ((traceOut (X := X) S).op a * ρ * ((traceOut (X := X) S).op b)ᴴ) y y' =
       ρ ((Register.cut X S).symm (a, y)) ((Register.cut X S).symm (b, y')) := by
-  simp only [mul_apply, conjTranspose_apply]
+  simp only [Matrix.mul_apply, conjTranspose_apply]
   change ∑ j, (∑ j₁, (if j₁ = (Register.cut X S).symm (a, y) then (1 : ℂ) else 0) * ρ j₁ j) *
     star (if j = (Register.cut X S).symm (b, y') then (1 : ℂ) else 0) = _
   simp only [star_ite_one_zero, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq',
@@ -829,12 +829,12 @@ theorem isTP_traceOut (S : Finset ι) : (traceOut (X := X) S).IsTP := by
   ext σ τ
   obtain ⟨⟨a₁, y₁⟩, rfl⟩ := (Register.cut X S).symm.surjective σ
   obtain ⟨⟨a₂, y₂⟩, rfl⟩ := (Register.cut X S).symm.surjective τ
-  simp only [effect, Matrix.sum_apply, mul_apply, conjTranspose_apply]
+  simp only [effect, Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply]
   change ∑ a : (∀ i : {i // i ∈ S}, X i), ∑ y,
     star (if (Register.cut X S).symm (a₁, y₁) = (Register.cut X S).symm (a, y) then (1 : ℂ)
       else 0) *
     (if (Register.cut X S).symm (a₂, y₂) = (Register.cut X S).symm (a, y) then 1 else 0) = _
-  simp only [star_ite_one_zero, Equiv.apply_eq_iff_eq, Prod.mk.injEq, one_apply]
+  simp only [star_ite_one_zero, Equiv.apply_eq_iff_eq, Prod.mk.injEq, Matrix.one_apply]
   rw [Finset.sum_eq_single a₁ (fun a _ ha ↦ Finset.sum_eq_zero fun y _ ↦ by simp [Ne.symm ha])
     (by simp), Finset.sum_eq_single y₁ (fun y _ hy ↦ by simp [Ne.symm hy]) (by simp)]
   simp [eq_comm]

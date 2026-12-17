@@ -251,7 +251,7 @@ theorem eq_of_inner_mul_transversal1_eq {P P' : Pauli (Fin 4)} {V V' : PauliAut 
       rw [Pi.mulSingle_eq_same] at this
       exact this
   obtain ⟨q, hq⟩ := exists_eq_inner_mul_of_toSymp (φ := W) (ψ := 1)
-    (fun j => by rw [hgen, one_apply]) (fun j => by rw [hgen, one_apply])
+    (fun j => by rw [hgen, PauliAut.one_apply]) (fun j => by rw [hgen, PauliAut.one_apply])
   rw [mul_one] at hq
   refine ⟨?_, ?_⟩
   · have : V' = W * V := by rw [inv_mul_cancel_right]
@@ -579,7 +579,8 @@ theorem tensorPow_mul_encoderMatrix (U : Clifford β) (z : (blockFrame β).ZeroS
       (blockFrame β).autLogical_congr (Clifford.conjAut_tensorPow _ U) hU hφ,
       autLogical_transversalPow]
   obtain ⟨c, hc, hVc⟩ := Clifford.exists_smul_eq_of_forall_conj_eq
-    (V : Matrix.unitaryGroup (β → F2) ℂ).2 (Clifford.conj U : Matrix.unitaryGroup (β → F2) ℂ).2
+    (V : Matrix.unitaryGroup (β → F2) ℂ).property
+    (Clifford.conj U : Matrix.unitaryGroup (β → F2) ℂ).property
     fun P => by rw [← Clifford.toMatrix_conjAut, ← Clifford.toMatrix_conjAut, hVconj]
   refine ⟨c, hc, ?_⟩
   rw [hUE, hVc, Matrix.mul_smul]
@@ -655,14 +656,14 @@ theorem omega_closed_iff (S : StabCode ι) :
     obtain ⟨Q, hQ, rfl⟩ := mem_hat.1 hv
     rw [mem_mapAut] at hQ
     have hP := h _ (Submodule.mem_map_of_mem (toSymp_mem_hat hQ))
-    rw [LinearEquiv.coe_coe, ← Symp.gf4Equiv_toSymp_transversal1_omegaGate,
+    rw [LinearEquiv.coe_toLinearMap, ← Symp.gf4Equiv_toSymp_transversal1_omegaGate,
       PauliAut.apply_inv_apply] at hP
     obtain ⟨w, hw, hwv⟩ := hP
-    rw [LinearEquiv.coe_coe] at hwv
+    rw [LinearEquiv.coe_toLinearMap] at hwv
     rwa [(Symp.gf4Equiv ι).injective hwv] at hw
   · rintro h u ⟨v, hv, rfl⟩
     obtain ⟨P, hP, rfl⟩ := mem_hat.1 hv
-    rw [LinearEquiv.coe_coe, ← Symp.gf4Equiv_toSymp_transversal1_omegaGate]
+    rw [LinearEquiv.coe_toLinearMap, ← Symp.gf4Equiv_toSymp_transversal1_omegaGate]
     refine Submodule.mem_map_of_mem (h (mem_hat.2 ⟨_, ?_, rfl⟩))
     rw [mem_mapAut, PauliAut.inv_apply_apply]
     exact hP
@@ -790,9 +791,9 @@ theorem not_omega_closed :
     revert a
     decide
   have hmem := h _ (Submodule.mem_map_of_mem hv)
-  rw [LinearEquiv.coe_coe, hω] at hmem
+  rw [LinearEquiv.coe_toLinearMap, hω] at hmem
   obtain ⟨w, hw, hwv⟩ := hmem
-  rw [LinearEquiv.coe_coe] at hwv
+  rw [LinearEquiv.coe_toLinearMap] at hwv
   rw [(Symp.gf4Equiv _).injective hwv, SetLike.mem_coe, code, CSSCode.mem_hat_toStabCode,
     Symp.x_mk] at hw
   have hd := LinearCode.mem_dual.1 (css.orth hw.1) (HZ.row (0, 1))

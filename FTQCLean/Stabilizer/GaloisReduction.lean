@@ -72,8 +72,8 @@ on `A` is at most the least weight on `B`. -/
 private theorem iInf_le_iInf_of_equiv {A : Set α} {B : Set β} (e : α ≃ β)
     (hAB : ∀ a, a ∈ A ↔ e a ∈ B) (wα : α → ℕ) (wβ : β → ℕ) (h : ∀ a, wα a ≤ wβ (e a)) :
     ⨅ a : A, (wα a : ℕ∞) ≤ ⨅ b : B, (wβ b : ℕ∞) := by
-  refine le_iInf fun b => iInf_le_of_le ⟨e.symm b.1, (hAB _).2 (by simp)⟩ ?_
-  have := h (e.symm b.1)
+  refine le_iInf fun b => iInf_le_of_le ⟨e.symm b.val, (hAB _).2 (by simp)⟩ ?_
+  have := h (e.symm b.val)
   rw [e.apply_symm_apply] at this
   exact_mod_cast this
 
@@ -84,8 +84,8 @@ private theorem iInf_le_mul_iInf_of_equiv {A : Set α} {B : Set β} (e : α ≃ 
     (h : ∀ a, wβ (e a) ≤ m * wα a) :
     ⨅ b : B, (wβ b : ℕ∞) ≤ m * ⨅ a : A, (wα a : ℕ∞) := by
   rw [ENat.mul_iInf_of_ne (by exact_mod_cast hm)]
-  refine le_iInf fun a => iInf_le_of_le ⟨e a.1, (hAB _).1 a.2⟩ ?_
-  exact_mod_cast h a.1
+  refine le_iInf fun a => iInf_le_of_le ⟨e a.val, (hAB _).1 a.property⟩ ?_
+  exact_mod_cast h a.val
 
 end Infima
 
@@ -504,6 +504,6 @@ theorem not_distGE_two_naiveCode [Finite F] [DecidableEq F] (hp : Odd p)
     refine lt_of_le_of_lt (Finset.card_le_card (t := {i}) fun k hk => ?_) (by simp)
     rw [Finset.mem_singleton]
     by_contra hki
-    simp [Pi.single_eq_of_ne hki] at hk
+    simp [hki] at hk
 
 end FieldStabCode

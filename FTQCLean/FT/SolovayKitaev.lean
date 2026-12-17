@@ -101,7 +101,7 @@ local notation "SU[" n "]" => Matrix.specialUnitaryGroup n ℂ
 
 /-- The coercion of an element of `SU(n)` is unitary. -/
 theorem coe_mem_unitary (U : SU[n]) : (U : Matrix n n ℂ) ∈ unitary (Matrix n n ℂ) :=
-  U.2.1
+  U.property.1
 
 @[simp] theorem coe_inv_specialUnitary (U : SU[n]) :
     ((U⁻¹ : SU[n]) : Matrix n n ℂ) = star (U : Matrix n n ℂ) := rfl
@@ -796,7 +796,7 @@ theorem exists_phase_mem_specialUnitaryGroup {n : Type*} [Fintype n] [DecidableE
     ∃ μ : ℂ, ‖μ‖ = 1 ∧ μ⁻¹ • (U : Matrix n n ℂ) ∈ Matrix.specialUnitaryGroup n ℂ := by
   have hpos : 0 < Fintype.card n := Fintype.card_pos
   have hdet_norm : ‖(U : Matrix n n ℂ).det‖ = 1 := by
-    have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp U.2)
+    have h := congrArg Matrix.det (Matrix.mem_unitaryGroup_iff'.mp U.property)
     rw [Matrix.det_mul, Matrix.det_one, Matrix.star_eq_conjTranspose,
       Matrix.det_conjTranspose, Complex.star_def, Complex.conj_mul'] at h
     exact_mod_cast (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).mp
@@ -813,7 +813,7 @@ theorem exists_phase_mem_specialUnitaryGroup {n : Type*} [Fintype n] [DecidableE
       show star μ⁻¹ * μ⁻¹ = 1 by
         rw [star_inv₀, ← mul_inv, Complex.star_def, Complex.conj_mul', hμn]; simp,
       one_smul]
-    exact Matrix.mem_unitaryGroup_iff'.mp U.2
+    exact Matrix.mem_unitaryGroup_iff'.mp U.property
   · rw [Matrix.det_smul, inv_pow, hμ, inv_mul_cancel₀]
     intro h
     rw [h] at hdet_norm

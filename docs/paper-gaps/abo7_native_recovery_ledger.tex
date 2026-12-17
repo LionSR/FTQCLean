@@ -1,0 +1,27 @@
+\section{Native occurrence ledger for the polynomial-code correction pair}
+\paragraph{Source.}
+Aharonov--Ben-Or, SIAM J. Comput. 38(4),
+DOI 10.1137/S0097539799359385, sections 7.3 and 7.5.
+
+\paragraph{Verified interface.}
+The two addressed extraction lists and the two private tail lists
+use a tagged sum of their original chronological locations. Each tail
+keeps explicitly scheduled waits. A global draw restricts to each
+local list before any Kraus label is sampled. The union of the
+declared marked port sets, using the corresponding physical
+projection, is exactly the mask of the executed history for every
+conditional Kraus label. This is the schedule-declared support,
+not the minimal support of any chosen replacement operator. Consequently the certified-pattern tests
+imply all three physical support budgets for all branches. A
+repeated gate remains a distinct occurrence even when the derived
+coordinate was present already.
+
+\paragraph{Remaining gap.}
+This ledger identifies locations of one correction pair, not
+locations of an entire recursively simulated circuit. It does not
+assert disjointness between overlapping extended rectangles,
+responsibility for shared physical gates at different levels, or
+an independent noise law for the resulting rectangle events.
+Clean resources and the terminal clean correction remain outside
+the four lists. Recursive ownership, physical factory correctness,
+and a decoded error bound for the full noisy hierarchy remain open.

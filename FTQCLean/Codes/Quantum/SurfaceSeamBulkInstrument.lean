@@ -105,10 +105,10 @@ theorem instrument_branch (u : Q → F2) (i : (instrument u).Index) :
   rfl
 
 private def ready (Q : Type) [DecidableEq Q] : (startLayer Q).Index :=
-  ⟨fun b => False.elim (notMem_empty _ b.2),fun w => by rcases w with ⟨_|_,_⟩ <;> exact ()⟩
+  ⟨fun b => False.elim (notMem_empty _ b.property),fun w => by rcases w with ⟨_|_,_⟩ <;> exact ()⟩
 
 private def atRead (b : F2) : (endLayer Q).Index :=
-  ⟨fun c => False.elim (notMem_empty _ c.2),fun w => by
+  ⟨fun c => False.elim (notMem_empty _ c.property),fun w => by
     rcases w with ⟨_|_,_⟩
     · exact b
     · exact ()⟩
@@ -137,7 +137,7 @@ noncomputable def outcomeEquiv (u : Q → F2) : (instrument u).Index ≃ F2 wher
     obtain ⟨j,k⟩ := i
     have hj : ready Q = j := by
       apply Prod.ext
-      · exact funext fun b => False.elim (notMem_empty _ b.2)
+      · exact funext fun b => False.elim (notMem_empty _ b.property)
       · funext ⟨w,hw⟩
         cases w <;> rfl
     apply Sigma.ext hj
@@ -148,7 +148,7 @@ noncomputable def outcomeEquiv (u : Q → F2) : (instrument u).Index ≃ F2 wher
     · apply unique_couplings
     · apply Sigma.ext
       · apply Prod.ext
-        · exact funext fun b => False.elim (notMem_empty _ b.2)
+        · exact funext fun b => False.elim (notMem_empty _ b.property)
         · funext ⟨w,hw⟩
           cases w <;> rfl
       · exact heq_of_eq rfl

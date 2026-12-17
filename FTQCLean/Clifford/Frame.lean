@@ -183,14 +183,14 @@ theorem two_mul_card_commute_coset (S : Subgroup (Pauli ι)) (P Q : Pauli ι)
       rw [hc] <;> decide
   let e : {N : S // Commute (Q * (N : Pauli ι)) P} ≃
       {N : S // ¬ Commute (Q * (N : Pauli ι)) P} :=
-    { toFun := fun N => ⟨N.1 * m, fun hc => (hflip N.1).1 hc N.2⟩
-      invFun := fun N => ⟨N.1 * m⁻¹, by
+    { toFun := fun N => ⟨N.val * m, fun hc => (hflip N.val).1 hc N.property⟩
+      invFun := fun N => ⟨N.val * m⁻¹, by
         by_contra hc
-        have h' := (hflip (N.1 * m⁻¹)).2 hc
+        have h' := (hflip (N.val * m⁻¹)).2 hc
         rw [inv_mul_cancel_right] at h'
-        exact N.2 h'⟩
-      left_inv := fun N => Subtype.ext (mul_inv_cancel_right N.1 m)
-      right_inv := fun N => Subtype.ext (inv_mul_cancel_right N.1 m) }
+        exact N.property h'⟩
+      left_inv := fun N => Subtype.ext (mul_inv_cancel_right N.val m)
+      right_inv := fun N => Subtype.ext (inv_mul_cancel_right N.val m) }
   have hsum := Nat.card_congr (Equiv.sumCompl fun N : S => Commute (Q * (N : Pauli ι)) P)
   rw [Nat.card_sum, ← Nat.card_congr e, ← two_mul] at hsum
   exact hsum
@@ -225,23 +225,23 @@ theorem card_measureSubgroup {S : Subgroup (Pauli ι)} (hS : (-1 : Pauli ι) ∉
     rwa [mul_inv_cancel_right] at this
   let e₁ : S₀ ⊕ S₀ ≃ measureSubgroup S P b :=
     { toFun := fun x => match x with
-        | Sum.inl a => ⟨a.1, (mem_measureSubgroup_iff hP b).2 (Or.inl a.2)⟩
-        | Sum.inr a => ⟨P' * a.1, (mem_measureSubgroup_iff hP b).2
-            (Or.inr (by rw [← mul_assoc, hP', one_mul]; exact a.2))⟩
+        | Sum.inl a => ⟨a.val, (mem_measureSubgroup_iff hP b).2 (Or.inl a.property)⟩
+        | Sum.inr a => ⟨P' * a.val, (mem_measureSubgroup_iff hP b).2
+            (Or.inr (by rw [← mul_assoc, hP', one_mul]; exact a.property))⟩
       invFun := fun x =>
-        if hx : x.1 ∈ S₀ then Sum.inl ⟨x.1, hx⟩
-        else Sum.inr ⟨P' * x.1, ((mem_measureSubgroup_iff hP b).1 x.2).resolve_left hx⟩
+        if hx : x.val ∈ S₀ then Sum.inl ⟨x.val, hx⟩
+        else Sum.inr ⟨P' * x.val, ((mem_measureSubgroup_iff hP b).1 x.property).resolve_left hx⟩
       left_inv := by
         rintro (a | a)
-        · simp [a.2]
-        · simp [hdisj a.1 a.2, ← mul_assoc, hP']
+        · simp [a.property]
+        · simp [hdisj a.val a.property, ← mul_assoc, hP']
       right_inv := fun x => by
-        by_cases hx : x.1 ∈ S₀
+        by_cases hx : x.val ∈ S₀
         · simp [hx]
         · simp [hx, ← mul_assoc, hP'] }
   let e₂ : S₀ ≃ {N : S // Commute (N : Pauli ι) P} :=
-    { toFun := fun a => ⟨⟨a.1, a.2.1⟩, a.2.2⟩
-      invFun := fun N => ⟨N.1.1, N.1.2, N.2⟩
+    { toFun := fun a => ⟨⟨a.val, a.property.1⟩, a.property.2⟩
+      invFun := fun N => ⟨N.val.val, N.val.property, N.property⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   rw [← Nat.card_congr e₁, Nat.card_sum, ← two_mul, Nat.card_congr e₂]

@@ -319,14 +319,14 @@ outcome distribution is the ideal distribution `D` shifted by the outcome flips 
 A realization without faults has the ideal distribution by Theorem 14.2. -/
 noncomputable def ftCircuitDist : NoisyCircuit (Sites op Le Lp Lm Lg₁ Lg₂) (Fin m → F2) where
   Real Φ := {br : P.Branches op // br.Confined Φ}
-  out br := shiftDist D br.1.flip
+  out br := shiftDist D br.val.flip
   ideal := D
   isProbDist_out _ := isProbDist_shiftDist hD.isProbDist _
   isProbDist_ideal := hD.isProbDist
   out_empty br := by
-    obtain ⟨τ, hτ, h⟩ := exists_flip_eq_idealShift br.2 fun j => by simp [Wiring.faultsIn]
+    obtain ⟨τ, hτ, h⟩ := exists_flip_eq_idealShift br.property fun j => by simp [Wiring.faultsIn]
     funext x
-    change D (x + br.1.flip) = D x
+    change D (x + br.val.flip) = D x
     rw [h, hD.shift_eq τ hτ]
 
 /-- **The noisy logical circuit `C` with outcome distributions**: a realization confined to `B` is
@@ -348,9 +348,9 @@ theorem ftCircuitDist_out_eq_of_good {Φ : Finset (Sites op Le Lp Lm Lg₁ Lg₂
     (r : (P.ftCircuitDist op D hD).Real Φ)
     (hgood : ∀ j, ((wiring op).faultsIn Φ j fun _ => false).card ≤ t) :
     (P.ftCircuitDist op D hD).out r = D := by
-  obtain ⟨τ, hτ, h⟩ := exists_flip_eq_idealShift r.2 hgood
+  obtain ⟨τ, hτ, h⟩ := exists_flip_eq_idealShift r.property hgood
   funext x
-  change D (x + r.1.flip) = D x
+  change D (x + r.val.flip) = D x
   rw [h, hD.shift_eq τ hτ]
 
 /-- For a deterministic circuit and the point distribution at `0`, the outcome distribution of a
@@ -361,11 +361,11 @@ theorem ftCircuitDist_pointDistOn_out (hdet : P.IsDeterministic op)
     (r : (P.ftCircuitDist op (pointDistOn 0) ((P.isIdealDist_pointDistOn_iff op 0).mpr hdet)).Real
       Φ) :
     (P.ftCircuitDist op (pointDistOn 0) ((P.isIdealDist_pointDistOn_iff op 0).mpr hdet)).out r =
-      pointDistOn r.1.flip := by
+      pointDistOn r.val.flip := by
   funext x
-  change pointDistOn 0 (x + r.1.flip) = pointDistOn r.1.flip x
+  change pointDistOn 0 (x + r.val.flip) = pointDistOn r.val.flip x
   unfold pointDistOn
-  have : x + r.1.flip = 0 ↔ x = r.1.flip := by
+  have : x + r.val.flip = 0 ↔ x = r.val.flip := by
     rw [← sub_eq_zero (a := x), f2_sub]
   simp only [this]
 
@@ -388,10 +388,10 @@ noncomputable def levelReductionDistOf
   bad := (wiring op).badBy Bad
   malignant := fam
   sim r := by
-    obtain ⟨o, ho⟩ := exists_logFlip_eq_add (hok _ _ r.2)
+    obtain ⟨o, ho⟩ := exists_logFlip_eq_add (hok _ _ r.property)
     refine ⟨o, funext fun x => ?_⟩
-    change D (x + P.logFlip op _ o) = D (x + r.1.flip)
-    rw [ho, ← add_assoc, hD.shift_eq _ (tauBy_mem (hok _ _ r.2))]
+    change D (x + P.logFlip op _ o) = D (x + r.val.flip)
+    rw [ho, ← add_assoc, hD.shift_eq _ (tauBy_mem (hok _ _ r.property))]
   exists_disjoint_witness := hwit
 
 /-- Disjoint witnesses from a family containing a subset of every set of faults that satisfies

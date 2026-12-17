@@ -45,7 +45,7 @@ variable {R : Type*} [CommSemiring R] {ι : Type*} {M : ι → Type*}
 /-- A multilinear map sends a family of vectors into a subspace `P` as soon as it does so for
 all families taken from generating sets: if `f N ∈ P` whenever `N i ∈ B i` for all `i`, then
 `f N ∈ P` whenever `N i` lies in the span of `B i` for all `i`. -/
-theorem MultilinearMap.mem_of_forall_mem_span [Finite ι] (f : MultilinearMap R M W)
+theorem MultilinearMap.mem_of_forall_mem_span [Finite ι] (f : MultilinearMap (RingHom.id R) M W)
     (P : Submodule R W) (B : ∀ i, Set (M i))
     (h : ∀ N : ∀ i, M i, (∀ i, N i ∈ B i) → f N ∈ P) (N : ∀ i, M i)
     (hN : ∀ i, N i ∈ Submodule.span R (B i)) : f N ∈ P := by
@@ -91,7 +91,7 @@ and `g` elsewhere (Gottesman, Definition 10.2, p. 161). A complex multilinear ma
 through `MultilinearMap.restrictScalars`. -/
 theorem MultilinearMap.map_mixture_eq_sum_faultWeight {Loc : Type*} [Fintype Loc]
     [DecidableEq Loc] {M : Loc → Type*} [∀ l, AddCommMonoid (M l)] [∀ l, Module ℝ (M l)]
-    {W : Type*} [AddCommMonoid W] [Module ℝ W] (f : MultilinearMap ℝ M W) (p : Loc → ℝ)
+    {W : Type*} [AddCommMonoid W] [Module ℝ W] (f : MultilinearMap (RingHom.id ℝ) M W) (p : Loc → ℝ)
     (g N : ∀ l, M l) :
     f (fun l => (1 - p l) • g l + p l • N l)
       = ∑ Φ : Finset Loc, faultWeight p Φ • f (Φ.piecewise N g) := by
@@ -106,6 +106,7 @@ theorem MultilinearMap.map_mixture_eq_sum_faultWeight {Loc : Type*} [Fintype Loc
     funext l
     by_cases hl : l ∈ Φ <;> simp [piecewise, hl]
   rw [h2, f.map_smul_univ]
+  simp only [RingHom.id_apply]
   congr 1
   rw [faultWeight, prod_ite, filter_mem_eq_inter, univ_inter]
   congr 2

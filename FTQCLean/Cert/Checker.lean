@@ -1646,7 +1646,7 @@ namespace CSSBridge
 variable {ρX ρZ ι : Type*} [Fintype ρX] [Fintype ρZ] [Fintype ι]
 variable {HX₀ : Matrix ρX ι F2} {HZ₀ : Matrix ρZ ι F2} {mX mZ n : ℕ}
 
-private theorem rank_eq_of_equiv {α β α' β' : Type*} [Fintype β] [Fintype β']
+private theorem rank_eq_of_equiv {α β α' β' : Type*} [Finite β] [Finite β']
     (M : Matrix α β F2) (N : Matrix α' β' F2) (e₁ : α ≃ α') (e₂ : β ≃ β')
     (heq : ∀ r c, M r c = N (e₁ r) (e₂ c)) : M.rank = N.rank := by
   have hsub : M = N.submatrix e₁ e₂ := Matrix.ext fun r c => heq r c
@@ -1802,7 +1802,7 @@ theorem certify_css_params (B : CSSBridge HX₀ HZ₀ mX mZ n) (h₀ : HX₀ * H
       exact hgX
     have hinf := iInf_le
       (fun y : {y : ι → F2 // y ∈ (CSSCode.ofCheck HX₀ HZ₀ h₀).C_Z.dual ∧
-        y ∉ (CSSCode.ofCheck HX₀ HZ₀ h₀).C_X} => (hammingNorm y.1 : ℕ∞)) ⟨g ∘ B.eQ, hxZ, hxX⟩
+        y ∉ (CSSCode.ofCheck HX₀ HZ₀ h₀).C_X} => (hammingNorm y.val : ℕ∞)) ⟨g ∘ B.eQ, hxZ, hxX⟩
     have hnorm : hammingNorm (g ∘ B.eQ) ≤ dX := by rwa [hammingNorm_comp_equiv]
     exact hinf.trans (Nat.cast_le.2 hnorm)
   have hzLe : (CSSCode.ofCheck HX₀ HZ₀ h₀).zDistance ≤ dZ := by
@@ -1820,7 +1820,7 @@ theorem certify_css_params (B : CSSBridge HX₀ HZ₀ mX mZ n) (h₀ : HX₀ * H
       exact hgZ
     have hinf := iInf_le
       (fun y : {y : ι → F2 // y ∈ (CSSCode.ofCheck HX₀ HZ₀ h₀).C_X.dual ∧
-        y ∉ (CSSCode.ofCheck HX₀ HZ₀ h₀).C_Z} => (hammingNorm y.1 : ℕ∞)) ⟨g ∘ B.eQ, hzX, hzZ⟩
+        y ∉ (CSSCode.ofCheck HX₀ HZ₀ h₀).C_Z} => (hammingNorm y.val : ℕ∞)) ⟨g ∘ B.eQ, hzX, hzZ⟩
     have hnorm : hammingNorm (g ∘ B.eQ) ≤ dZ := by rwa [hammingNorm_comp_equiv]
     exact hinf.trans (Nat.cast_le.2 hnorm)
   have hxEq : (CSSCode.ofCheck HX₀ HZ₀ h₀).xDistance = dX :=

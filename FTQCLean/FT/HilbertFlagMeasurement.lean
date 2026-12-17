@@ -10,11 +10,11 @@ import FTQCLean.FT.HilbertCatMeasurement
 /-!
 # The flagged measurement circuit in Hilbert space
 
-`FTQCLean.FT.FlagCircuit` describes the flagged measurement circuit of Chao and Reichardt by the
+`FTQCLean.FT.LocationFlagCircuit` describes the flagged measurement circuit of Chao and Reichardt by the
 effects of its single location faults, and `FTQCLean.FT.FlagPropagation` derives these effects
 from its gates in the Pauli-frame model. This file builds the circuit as a concrete Hilbert-space
 circuit with locations and proves that its Pauli branches realize the frame gadget
-`FlagCircuit.gadget`, so that its fault-tolerance properties hold under arbitrary faults at the
+`LocationFlagCircuit.gadget`, so that its fault-tolerance properties hold under arbitrary faults at the
 locations of a fault path (Theorem 10.1, Corollary 10.2 of Gottesman,
 `LocGadget.krausOp_mem_of_forall_pauli`).
 
@@ -40,7 +40,7 @@ locations of a fault path (Theorem 10.1, Corollary 10.2 of Gottesman,
 The proof pushes all Pauli operators of a Pauli branch through the gates to the measurements
 (`FlagHilbert.opProd_mul_sympMat`): the resulting frame is the noisy run of the frame model
 (`FlagHilbert.foldV_emb`), whose data error, outcome flip and flag are those of
-`FlagCircuit.gadget` (`FlagCircuit.noisyRun_eq_gadget`). The ideal circuit maps `χ ⊗ |+⟩ ⊗ |0⟩`
+`LocationFlagCircuit.gadget` (`LocationFlagCircuit.noisyRun_eq_gadget`). The ideal circuit maps `χ ⊗ |+⟩ ⊗ |0⟩`
 to `χ ⊗ |00⟩ + M χ ⊗ |10⟩` with `M` the measured operator, the product of the controlled
 operators (`FlagHilbert.idealProd_mulVec_inState`), and the measurements return the projection of
 `χ` onto an eigenspace of `M`.
@@ -144,7 +144,7 @@ theorem emb_data (F : FFrame ι) :
 controlled operators whose vectors are its controlled Paulis. -/
 structure FlagHCircuit (ι : Type*) [Fintype ι] [DecidableEq ι] (w : ℕ) where
   /-- The frame circuit. -/
-  C : FlagCircuit ι w
+  C : LocationFlagCircuit ι w
   /-- The controlled operators. -/
   L : CtrlLayer ι (Fin w)
   /-- The controlled operator of gate `k` has the vector of the controlled Pauli of gate `k`. -/
@@ -191,7 +191,7 @@ theorem gateOp_eq (k : Fin w) :
     H.C.gateOp k = Symp.mk (Pi.single (H.C.pos k) (Symp.x H.C.ctrl k))
       (Pi.single (H.C.pos k) (Symp.z H.C.ctrl k)) := by
   apply Symp.ext_xz <;> funext i
-  · rw [FlagCircuit.gateOp, x_push]
+  · rw [LocationFlagCircuit.gateOp, x_push]
     by_cases hi : ∃ k', H.C.pos k' = i
     · obtain ⟨k', rfl⟩ := hi
       rw [show (univ.filter fun k'' => H.C.pos k'' = H.C.pos k') = {k'} by
@@ -204,7 +204,7 @@ theorem gateOp_eq (k : Fin w) :
       rw [show (univ.filter fun k'' => H.C.pos k'' = i) = ∅ by
         ext k''; simp [hi k''], sum_empty]
       rw [Symp.x_mk, Pi.single_eq_of_ne fun h => hi k h.symm]
-  · rw [FlagCircuit.gateOp, z_push]
+  · rw [LocationFlagCircuit.gateOp, z_push]
     by_cases hi : ∃ k', H.C.pos k' = i
     · obtain ⟨k', rfl⟩ := hi
       rw [show (univ.filter fun k'' => H.C.pos k'' = H.C.pos k') = {k'} by
@@ -225,17 +225,17 @@ theorem emb_act (g : FGate w) (F : FFrame ι) :
   | ctrl k =>
     rw [gateH, ctrlH_apply, form_zA, emb_x_inr_zero, form_liftD, emb_data, H.toSymp_op]
     apply Symp.ext_xz <;> funext q <;> rcases q with i | j
-    · simp [emb, FlagCircuit.act, toSymp_liftD, H.toSymp_op, zA]
-    · fin_cases j <;> simp [emb, FlagCircuit.act, toSymp_liftD, H.toSymp_op, zA]
-    · simp [emb, FlagCircuit.act, toSymp_liftD, H.toSymp_op, zA]
-    · fin_cases j <;> simp [emb, FlagCircuit.act, toSymp_liftD, H.toSymp_op, zA, add_comm]
+    · simp [emb, LocationFlagCircuit.act, toSymp_liftD, H.toSymp_op, zA]
+    · fin_cases j <;> simp [emb, LocationFlagCircuit.act, toSymp_liftD, H.toSymp_op, zA]
+    · simp [emb, LocationFlagCircuit.act, toSymp_liftD, H.toSymp_op, zA]
+    · fin_cases j <;> simp [emb, LocationFlagCircuit.act, toSymp_liftD, H.toSymp_op, zA, add_comm]
   | flag =>
     rw [gateH, ctrlH_apply, form_zA, form_xF, emb_x_inr_zero, emb_z_inr_one]
     apply Symp.ext_xz <;> funext q <;> rcases q with i | j
-    · simp [emb, FlagCircuit.act, zA, xF]
-    · fin_cases j <;> simp [emb, FlagCircuit.act, zA, xF]
-    · simp [emb, FlagCircuit.act, zA, xF]
-    · fin_cases j <;> simp [emb, FlagCircuit.act, zA, xF, add_comm]
+    · simp [emb, LocationFlagCircuit.act, zA, xF]
+    · fin_cases j <;> simp [emb, LocationFlagCircuit.act, zA, xF]
+    · simp [emb, LocationFlagCircuit.act, zA, xF]
+    · fin_cases j <;> simp [emb, LocationFlagCircuit.act, zA, xF, add_comm]
 
 end FlagHCircuit
 
@@ -274,7 +274,7 @@ theorem locMat_pushes (L : FLoc w) : Pushes (H.locMat L) (H.locH L) := by
 by its fault. -/
 theorem emb_stepLoc (φ : FLoc w → LocFault) (F : FFrame ι) (L : FLoc w) :
     emb (H.C.stepLoc φ F L) = emb F + H.locH L (emb F) + emb (H.C.faultFrame L (φ L)) := by
-  cases L <;> rw [FlagCircuit.stepLoc, emb_add] <;>
+  cases L <;> rw [LocationFlagCircuit.stepLoc, emb_add] <;>
     simp only [FLoc.gate?, locH, H.emb_act, LinearMap.zero_apply, add_zero]
 
 /-- **The operator of a list of locations** with the fault operators `N`: each location's
@@ -559,8 +559,8 @@ theorem measOp_isHermitian : H.measOp.IsHermitian := by
 
 theorem toSymp_measOp : H.measOp.toSymp = H.C.pauli := by
   rw [measOp, CtrlLayer.toSymp_word]
-  simp only [Pi.one_apply, one_smul, H.toSymp_op, FlagCircuit.gateOp, ← map_sum]
-  rw [FlagCircuit.pauli]
+  simp only [Pi.one_apply, one_smul, H.toSymp_op, LocationFlagCircuit.gateOp, ← map_sum]
+  rw [LocationFlagCircuit.pauli]
   congr 1
   apply Symp.ext_xz <;> funext j <;> simp [mask, Finset.sum_apply, Pi.single_apply]
 
@@ -750,7 +750,7 @@ theorem emb_faultFrame_locFault (L : FLoc w) {P : Pauli (ι ⊕ Fin 2)}
     (pauli_eq_zero_of_support fun h => hq (hP h)).2.symm
   apply Symp.ext_xz <;> funext q <;> rcases q with i | j
   · rcases L with _ | _ | k | i' | _ | _ <;>
-      simp only [emb, FlagCircuit.faultFrame, locFault, Symp.x_mk, Sum.elim_inl, map_zero,
+      simp only [emb, LocationFlagCircuit.faultFrame, locFault, Symp.x_mk, Sum.elim_inl, map_zero,
         Pi.zero_apply, GenPauli.x_toSymp]
     all_goals try (apply hx; simp [locSupp])
     rw [push_single1, Symp.x_mk]
@@ -762,7 +762,7 @@ theorem emb_faultFrame_locFault (L : FLoc w) {P : Pauli (ι ⊕ Fin 2)}
   · rcases L with _ | _ | k | i' | _ | _ <;> fin_cases j <;>
       first | rfl | (apply hx; simp [locSupp])
   · rcases L with _ | _ | k | i' | _ | _ <;>
-      simp only [emb, FlagCircuit.faultFrame, locFault, Symp.z_mk, Sum.elim_inl, map_zero,
+      simp only [emb, LocationFlagCircuit.faultFrame, locFault, Symp.z_mk, Sum.elim_inl, map_zero,
         Pi.zero_apply, GenPauli.z_toSymp]
     all_goals try (apply hz; simp [locSupp])
     rw [push_single1, Symp.z_mk]
@@ -818,7 +818,7 @@ variable (H : FlagHCircuit ι w)
 omit [DecidableEq ι] in
 /-- The input frame on the register is the data frame. -/
 theorem toSymp_liftD_ofSymp (e : Symp ι F2) :
-    (liftD (GenPauli.ofSymp e : Pauli ι)).toSymp = emb (FlagCircuit.input e) := by
+    (liftD (GenPauli.ofSymp e : Pauli ι)).toSymp = emb (LocationFlagCircuit.input e) := by
   rw [toSymp_liftD, GenPauli.toSymp_ofSymp]
   apply Symp.ext_xz <;> funext q <;> rcases q with i | j
   · rfl
@@ -838,7 +838,7 @@ theorem flagMeas_chain (hS : ScheduleOK w) (o r : F2) {Φ : Finset (FLoc w)}
             (if o + H.C.gadget.bit e (fun L => H.locFault L (P L)) = 0 then 1 else 0)) •
           frameState (H.C.gadget.out e fun L => H.locFault L (P L)) χ := by
   set φ : FLoc w → LocFault := fun L => H.locFault L (P L) with hφ
-  set Vf := H.C.noisy φ (FLoc.events w) (FlagCircuit.input e) with hVf
+  set Vf := H.C.noisy φ (FLoc.events w) (LocationFlagCircuit.input e) with hVf
   have hrun := H.C.noisyRun_eq_gadget hS e φ
   have hp : ∀ L ∈ FLoc.events w, emb (H.C.faultFrame L (φ L)) = (P L).toSymp := by
     intro L _
@@ -849,15 +849,15 @@ theorem flagMeas_chain (hS : ScheduleOK w) (o r : F2) {Φ : Finset (FLoc w)}
       intro q hq
       rw [GenPauli.mem_support] at hq
       simp at hq
-  have hfold := H.foldV_emb (FLoc.events w) hp (FlagCircuit.input e)
+  have hfold := H.foldV_emb (FLoc.events w) hp (LocationFlagCircuit.input e)
   obtain ⟨c₀, hc₀⟩ := toMatrix_eq_smul_ofSymp (liftD (GenPauli.ofSymp e : Pauli ι))
-  obtain ⟨c₁, hc₁⟩ := H.opProd_mul_sympMat P (FLoc.events w) (emb (FlagCircuit.input e))
+  obtain ⟨c₁, hc₁⟩ := H.opProd_mul_sympMat P (FLoc.events w) (emb (LocationFlagCircuit.input e))
   set Q : Pauli (ι ⊕ Fin 2) := GenPauli.ofSymp (emb Vf) with hQ
   refine ⟨c₀ * c₁ * (Pauli.phaseChar Q.phase * sgn (o * Q.x (Sum.inr 0)) *
     sgn (Q.z (Sum.inr 1) * (r + Q.x (Sum.inr 1)))) * (2 * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹),
     fun χ hχ => ?_⟩
   have hin : embed2 inState *ᵥ frameState e χ =
-      c₀ • (sympMat (emb (FlagCircuit.input e)) *ᵥ tens χ inState) := by
+      c₀ • (sympMat (emb (LocationFlagCircuit.input e)) *ᵥ tens χ inState) := by
     have h := toMatrix_glueP_mulVec_tensor (Equiv.refl (ι ⊕ Fin 2)) (GenPauli.ofSymp e : Pauli ι)
       (P₂ := (1 : Pauli (Fin 2))) rfl χ inState
     rw [map_one, Matrix.one_mulVec] at h

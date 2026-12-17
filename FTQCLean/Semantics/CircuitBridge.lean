@@ -104,7 +104,7 @@ configurations `ManyBody.Config X`. -/
 def fullConfigEquiv {Q : Type} {D : Finset Q} (hD : ∀ q : Q, q ∈ D) (X : Q → Type) :
     RegionConfig X D ≃ Config X where
   toFun σ q := σ ⟨q, hD q⟩
-  invFun σ q := σ q.1
+  invFun σ q := σ q.val
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -114,7 +114,7 @@ def fullConfigEquiv {Q : Type} {D : Finset Q} (hD : ∀ q : Q, q ∈ D) (X : Q �
 
 @[simp] theorem fullConfigEquiv_symm_apply {Q : Type} {D : Finset Q} (hD : ∀ q : Q, q ∈ D)
     (X : Q → Type) (σ : Config X) (q : {q : Q // q ∈ D}) :
-    (fullConfigEquiv hD X).symm σ q = σ q.1 := rfl
+    (fullConfigEquiv hD X).symm σ q = σ q.val := rfl
 
 /-- Placing a global matrix on a full region `D` (`∀ q, q ∈ D`) via `fullConfigEquiv` recovers the
 matrix identically. -/
@@ -389,13 +389,13 @@ instance instUniqueCliffLayerIndex (g : CliffordGate Q) : Unique (cliffLayer g).
       rcases x with ⟨D, hD⟩
       obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
       exact (),
-     fun s => False.elim (s.2 (by simp [cliffLayer, Layer.single])))
+     fun s => False.elim (s.property (by simp [cliffLayer, Layer.single])))
   uniq i := by
     refine Prod.ext (funext fun x => ?_) (funext fun s => ?_)
     · rcases x with ⟨D, hD⟩
       obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
       rfl
-    · exact False.elim (s.2 (by simp [cliffLayer, Layer.single]))
+    · exact False.elim (s.property (by simp [cliffLayer, Layer.single]))
 
 /-- Bijection between layer indices of `mppLayer P` and binary measurement outcomes `F2`. -/
 def mppLayerIndexEquiv (P : Pauli Q) : (mppLayer P).Index ≃ F2 where
@@ -405,13 +405,13 @@ def mppLayerIndexEquiv (P : Pauli Q) : (mppLayer P).Index ≃ F2 where
       rcases x with ⟨D, hD⟩
       obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
       exact b,
-     fun s => False.elim (s.2 (by simp [mppLayer, Layer.single])))
+     fun s => False.elim (s.property (by simp [mppLayer, Layer.single])))
   left_inv i := by
     refine Prod.ext (funext fun x => ?_) (funext fun s => ?_)
     · rcases x with ⟨D, hD⟩
       obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
       rfl
-    · exact False.elim (s.2 (by simp [mppLayer, Layer.single]))
+    · exact False.elim (s.property (by simp [mppLayer, Layer.single]))
   right_inv _ := rfl
 
 @[simp] theorem mppLayerIndexEquiv_apply (P : Pauli Q) (i : (mppLayer P).Index) :
@@ -436,14 +436,14 @@ theorem mppOutcome_injective (P : Pauli Q) : Function.Injective (mppOutcome P) :
 
 theorem forall_isTP_cliffLayer (g : CliffordGate Q) :
     (cliffLayer g).Forall ev KrausFamily.IsTP := by
-  refine ⟨fun b => ?_, fun s => False.elim (s.2 (by simp [cliffLayer, Layer.single]))⟩
+  refine ⟨fun b => ?_, fun s => False.elim (s.property (by simp [cliffLayer, Layer.single]))⟩
   rcases b with ⟨D, hD⟩
   obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
   exact isTP_cliff g Finset.mem_univ
 
 theorem forall_isTP_mppLayer {P : Pauli Q} (hP : P.IsHermitian) :
     (mppLayer P).Forall ev KrausFamily.IsTP := by
-  refine ⟨fun b => ?_, fun s => False.elim (s.2 (by simp [mppLayer, Layer.single]))⟩
+  refine ⟨fun b => ?_, fun s => False.elim (s.property (by simp [mppLayer, Layer.single]))⟩
   rcases b with ⟨D, hD⟩
   obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
   exact isTP_mpp hP Finset.mem_univ
@@ -1754,7 +1754,7 @@ theorem localCZGate_eq_ofMatrix_pairEquiv {Q : Type} [DecidableEq Q] {a b : Q} (
         (ManyBody.pairEquiv (QubitSystem Q) hab y).1.val *
           (ManyBody.pairEquiv (QubitSystem Q) hab y).2.val := by
       let e : {v // v ∈ ({a} ∪ {b} : Finset Q)} ≃ Bool :=
-        { toFun := fun v => if v.1 = a then false else true
+        { toFun := fun v => if v.val = a then false else true
           invFun := fun t => if t then ⟨b, by simp⟩ else ⟨a, by simp⟩
           left_inv := fun ⟨v, hv⟩ => by
             simp only [Finset.mem_union, Finset.mem_singleton] at hv
@@ -1792,13 +1792,13 @@ def toQICLayer (cfg : RydbergConfig Q) :
     intro q hq₁ hq₂
     exact cfg.disjoint_pairs e₁ he₁ e₂ he₂ hene q
       ⟨mem_sym2ToFinset.1 hq₁, mem_sym2ToFinset.1 hq₂⟩
-  gate b := localCZGate b.1
+  gate b := localCZGate b.val
   onsite _ := KrausFamily.single 1
 
 /-- Every local gate and onsite family in `cfg.toQICLayer` is unitary. -/
 theorem toQICLayer_forall_isUnitary (cfg : RydbergConfig Q) :
     cfg.toQICLayer.Forall KrausGate.ev KrausFamily.IsUnitary :=
-  ⟨fun b => localCZGate_isUnitary b.1, fun _ => KrausFamily.isUnitary_single (one_mem _)⟩
+  ⟨fun b => localCZGate_isUnitary b.val, fun _ => KrausFamily.isUnitary_single (one_mem _)⟩
 
 /-- Every local gate and onsite family in `cfg.toQICLayer` is trace-preserving. -/
 theorem toQICLayer_forall_isTP (cfg : RydbergConfig Q) :
@@ -1825,14 +1825,14 @@ theorem toQICLayer_kraus_eq_toMatrix (cfg : RydbergConfig Q) (i : cfg.toQICLayer
     have hcells : (∏ b : cfg.toQICLayer.cells,
         KrausGate.ev (cfg.toQICLayer.gate b) (i.1 b) (fun v => y v) (fun v => y v)) =
         ∏ D ∈ cfg.pairs.image sym2ToFinset,
-          (-1 : ℂ) ^ (∏ v : {v // v ∈ D}, (y v.1).val) := by
+          (-1 : ℂ) ^ (∏ v : {v // v ∈ D}, (y v.val).val) := by
       have hterm : ∀ b : cfg.toQICLayer.cells,
           KrausGate.ev (cfg.toQICLayer.gate b) (i.1 b) (fun v => y v) (fun v => y v) =
-            (-1 : ℂ) ^ (∏ v : {v // v ∈ b.1}, (y v.1).val) := fun b => by
+            (-1 : ℂ) ^ (∏ v : {v // v ∈ b.val}, (y v.val).val) := fun b => by
         simp [toQICLayer, localCZGate, localCZMatrix]
       simp_rw [hterm]
       exact Finset.prod_coe_sort cfg.toQICLayer.cells
-        (fun D => (-1 : ℂ) ^ (∏ v : {v // v ∈ D}, (y v.1).val))
+        (fun D => (-1 : ℂ) ^ (∏ v : {v // v ∈ D}, (y v.val).val))
     rw [hcells, Finset.prod_image (fun e₁ _ e₂ _ h => sym2ToFinset_injective h)]
     refine Finset.prod_congr rfl fun e he => ?_
     induction e using Sym2.ind with
@@ -1841,7 +1841,7 @@ theorem toQICLayer_kraus_eq_toMatrix (cfg : RydbergConfig Q) (i : cfg.toQICLayer
       rw [czPhase_mk]
       congr 1
       let eqv : {v // v ∈ sym2ToFinset s(a, b)} ≃ Bool :=
-        { toFun := fun v => if v.1 = a then false else true
+        { toFun := fun v => if v.val = a then false else true
           invFun := fun t => if t then ⟨b, by simp⟩ else ⟨a, by simp⟩
           left_inv := fun ⟨v, hv⟩ => by
             simp only [sym2ToFinset_mk, Finset.mem_insert, Finset.mem_singleton] at hv
@@ -1849,7 +1849,7 @@ theorem toQICLayer_kraus_eq_toMatrix (cfg : RydbergConfig Q) (i : cfg.toQICLayer
             · simp
             · simp [hab.symm]
           right_inv := fun t => by cases t <;> simp [hab.symm] }
-      rw [Fintype.prod_equiv eqv _ (fun t => (y (eqv.symm t).1).val)
+      rw [Fintype.prod_equiv eqv _ (fun t => (y (eqv.symm t).val).val)
           (fun v => by rw [eqv.symm_apply_apply]),
         Fintype.prod_bool, mul_comm]
       rfl
@@ -1862,7 +1862,7 @@ theorem toQICLayer_kraus_eq_toMatrix (cfg : RydbergConfig Q) (i : cfg.toQICLayer
     · obtain ⟨D, hD, hqD⟩ := Finset.mem_biUnion.1 hmem
       refine mul_eq_zero_of_left ?_ _
       refine Finset.prod_eq_zero (Finset.mem_univ ⟨D, hD⟩) ?_
-      have hne : (fun v : {v // v ∈ D} => y v.1) ≠ (fun v : {v // v ∈ D} => x v.1) :=
+      have hne : (fun v : {v // v ∈ D} => y v.val) ≠ (fun v : {v // v ∈ D} => x v.val) :=
         fun h => hq (congrFun h ⟨q, hqD⟩)
       simp [toQICLayer, localCZGate, localCZMatrix, Matrix.diagonal_apply_ne _ hne]
     · refine mul_eq_zero_of_right _ ?_
@@ -2163,13 +2163,13 @@ instance instUniqueCliffLayerIndex (g : CliffordGate Q) : Unique (cliffLayer g).
       rcases x with ⟨D, hD⟩
       obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
       exact (),
-     fun s => False.elim (s.2 (by simp [cliffLayer, Layer.single])))
+     fun s => False.elim (s.property (by simp [cliffLayer, Layer.single])))
   uniq i := by
     refine Prod.ext (funext fun x => ?_) (funext fun s => ?_)
     · rcases x with ⟨D, hD⟩
       obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
       rfl
-    · exact False.elim (s.2 (by simp [cliffLayer, Layer.single]))
+    · exact False.elim (s.property (by simp [cliffLayer, Layer.single]))
 
 /-- Bijection between layer indices of `StabGate3.mppLayer P` and outcomes `Option F2`. -/
 def mppLayerIndexEquiv (P : Pauli Q) : (mppLayer P).Index ≃ Option F2 where
@@ -2179,13 +2179,13 @@ def mppLayerIndexEquiv (P : Pauli Q) : (mppLayer P).Index ≃ Option F2 where
       rcases x with ⟨D, hD⟩
       obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
       exact o,
-     fun s => False.elim (s.2 (by simp [mppLayer, Layer.single])))
+     fun s => False.elim (s.property (by simp [mppLayer, Layer.single])))
   left_inv i := by
     refine Prod.ext (funext fun x => ?_) (funext fun s => ?_)
     · rcases x with ⟨D, hD⟩
       obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
       rfl
-    · exact False.elim (s.2 (by simp [mppLayer, Layer.single]))
+    · exact False.elim (s.property (by simp [mppLayer, Layer.single]))
   right_inv _ := rfl
 
 @[simp] theorem mppLayerIndexEquiv_apply (P : Pauli Q) (i : (mppLayer P).Index) :
@@ -2207,14 +2207,14 @@ def mppLayerIndexEquiv (P : Pauli Q) : (mppLayer P).Index ≃ Option F2 where
 
 theorem forall_isTP_cliffLayer (g : CliffordGate Q) :
     (cliffLayer g).Forall ev KrausFamily.IsTP := by
-  refine ⟨fun b => ?_, fun s => False.elim (s.2 (by simp [cliffLayer, Layer.single]))⟩
+  refine ⟨fun b => ?_, fun s => False.elim (s.property (by simp [cliffLayer, Layer.single]))⟩
   rcases b with ⟨D, hD⟩
   obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
   exact isTP_cliff g Finset.mem_univ
 
 theorem forall_isTP_mppLayer {P : Pauli Q} (hP : P.IsHermitian) :
     (mppLayer P).Forall ev KrausFamily.IsTP := by
-  refine ⟨fun b => ?_, fun s => False.elim (s.2 (by simp [mppLayer, Layer.single]))⟩
+  refine ⟨fun b => ?_, fun s => False.elim (s.property (by simp [mppLayer, Layer.single]))⟩
   rcases b with ⟨D, hD⟩
   obtain rfl : D = Finset.univ := Finset.mem_singleton.1 hD
   exact isTP_mpp hP Finset.mem_univ

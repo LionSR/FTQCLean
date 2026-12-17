@@ -60,14 +60,14 @@ def appendZero (live : T → Prop) [DecidablePred live] [Zero A] : ({t // live t
   inj' := by
     intro x y h
     funext t
-    simpa [t.2] using congrFun h t.1
+    simpa [t.property] using congrFun h t.val
 
 omit [Fintype T] [Fintype A] [DecidableEq T] [DecidableEq A] in
 /-- Restricting the expanded word to a live site returns its original value. -/
 theorem appendZero_at (live : T → Prop) [DecidablePred live] [Zero A]
     (x : {t // live t} → A) (s : {t // live t}) : appendZero live x s.val = x s := by
   change (if h : live s.val then x ⟨s.val, h⟩ else 0) = x s
-  rw [dite_eq_left s.2]
+  rw [dite_eq_left s.property]
 
 omit [Fintype T] [Fintype A] [DecidableEq A] in
 /-- A one-site update commutes with allocating the other sites. -/

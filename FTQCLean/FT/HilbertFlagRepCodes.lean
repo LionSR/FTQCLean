@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.HilbertFlagRep
 import FTQCLean.FT.HilbertFlagLookup
 import FTQCLean.FT.FlagRepLookup
-import FTQCLean.FT.FlagWeightFour
+import FTQCLean.FT.LocationFlagWeightFour
 
 /-!
 # Repeated flag error correction in Hilbert space: instances
@@ -18,7 +18,7 @@ supplies the frame statements:
 * for one fault, the lookup decoder of `FTQCLean.FT.FlagRepLookup` under the hypotheses of
   `PauliFrame.flagCircuits_isFTEC` (`FlagHilbert.lookupRep_hilbert_isFTECH`), with instances for
   the distance-three rotated surface code and the `[[15, 1, 3]]` quantum Reed–Muller code;
-* for `t` faults and weight-four generators, the canonical decoder of `FTQCLean.FT.FlagWeightFour`
+* for `t` faults and weight-four generators, the canonical decoder of `FTQCLean.FT.LocationFlagWeightFour`
   under the flag `t`-FTEC condition (`FlagHilbert.weight4Rep_hilbert_isFTECH`). The condition for
   unflagged errors already gives distance at least `2 t + 1` (`FlagHilbert.distGE_of_weight_le`).
 -/
@@ -72,7 +72,7 @@ satisfies the Hilbert ECRP and ECCP for one fault with `#Φ` faults, for every f
 of the code. -/
 theorem lookupRep_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs] {lam : Type*}
     [Fintype lam] [DecidableEq lam] (hw : 2 ≤ w) (hS : ScheduleOK w)
-    (circ : ℕ → FlagCircuit ι w) (r : ℕ)
+    (circ : ℕ → LocationFlagCircuit ι w) (r : ℕ)
     (hcomm : ∀ i j : Fin r, Symp.form (circ i).pauli (circ j).pauli = 0)
     (cs : List (Fin r → F2))
     (hD0 : ∀ (q q' : ι) (a b a' b' : F2),
@@ -119,7 +119,7 @@ and every choice of Kraus operators of arbitrary CP maps at its locations, the K
 the noisy executed circuit with the canonical decoder satisfies the Hilbert ECRP and ECCP for `t`
 faults with `#Φ` faults, for every frame of least weight of the code. -/
 theorem weight4Rep_hilbert_isFTECH {κs : Type*} [Fintype κs] [DecidableEq κs] {lam : Type*}
-    [Fintype lam] [DecidableEq lam] (hS : ScheduleOK 4) (circ : ℕ → FlagCircuit ι 4) (r t : ℕ)
+    [Fintype lam] [DecidableEq lam] (hS : ScheduleOK 4) (circ : ℕ → LocationFlagCircuit ι 4) (r t : ℕ)
     (hcomm : ∀ i j : Fin r, Symp.form (circ i).pauli (circ j).pauli = 0)
     (hdist : ∀ P E E', (∀ j ∈ P, j < r) → InFlagErr (fun j v => (circ j).flagErr v) P t E →
       InFlagErr (fun j v => (circ j).flagErr v) P t E' →

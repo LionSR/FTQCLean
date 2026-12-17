@@ -288,9 +288,9 @@ theorem toMatrix_mul_encoderMatrix (z : L.ZeroState) (N : S.normalizer) :
   let Q : Pauli ι := (L.toHom (L.logicalHom N))⁻¹ * (N : Pauli ι)
   have hQ : Q ∈ S := L.toHom_logicalHom_inv_mul_mem N
   have hQU : toMatrix Q * L.encoderMatrix z = L.encoderMatrix z := by
-    apply Matrix.toLin'.injective
+    apply Matrix.mulVecLin_injective
     refine LinearMap.ext fun ψ => ?_
-    simp only [Matrix.toLin'_apply, ← Matrix.mulVec_mulVec]
+    simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec]
     have hmem : L.encoderMatrix z *ᵥ ψ ∈ S.codeSpace :=
       L.range_encoderMatrix z ▸ LinearMap.mem_range_self (L.encoderMatrix z).mulVecLin ψ
     exact hmem Q hQ

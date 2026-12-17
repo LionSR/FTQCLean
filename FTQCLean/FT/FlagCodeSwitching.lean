@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.FlagCircuit
+import FTQCLean.FT.LocationFlagCircuit
 import FTQCLean.Codes.Quantum.CodeSwitching
 
 /-!
@@ -13,7 +13,7 @@ The switch from a CSS code `A` to a CSS code `B` by gauge fixing
 (`FTQCLean.Codes.Quantum.CodeSwitching`) measures the `X`-gauges `g_j = X^{a_j}` one after
 another and applies the partner `h_j = Z^{b_j}` when the outcome is `-1`. In the Pauli-frame
 model the outcome of `g_j` is random, the reported bit is relative to it, and a wrong bit leaves
-the error `h_j`. Measuring the gauges with flagged circuits (`PauliFrame.FlagGadget`) makes the
+the error `h_j`. Measuring the gauges with flagged circuits (`PauliFrame.LocationFlagGadget`) makes the
 switch fault tolerant for distance-three codes: with `r` input errors and `s` faults, `r + s ≤ 1`,
 the output differs from the input error by a measured gauge, a combination of the `h_j`, and an
 error `g` of weight at most one, or, if gauge `j` raised its flag, an error of its flagged set
@@ -54,21 +54,21 @@ variable {ι : Type*} [Fintype ι] {Ψ : ℕ → Type*}
 
 /-- The data frames of the switch: step `j` measures gauge `j` with the gadget `G j` in branch
 `ψ j` and applies the partner `h j` when the reported bit is `1`. -/
-def switchTraj (G : (j : ℕ) → FlagGadget ι (Ψ j)) (h : ℕ → Symp ι F2) (e : Symp ι F2)
+def switchTraj (G : (j : ℕ) → LocationFlagGadget ι (Ψ j)) (h : ℕ → Symp ι F2) (e : Symp ι F2)
     (ψ : (j : ℕ) → Ψ j) : ℕ → Symp ι F2
   | 0 => e
   | j + 1 => (G j).out (switchTraj G h e ψ j) (ψ j) +
       (G j).bit (switchTraj G h e ψ j) (ψ j) • h j
 
 /-- The number of faults of the first `m` gauge measurements. -/
-def switchFaults (G : (j : ℕ) → FlagGadget ι (Ψ j)) (ψ : (j : ℕ) → Ψ j) (m : ℕ) : ℕ :=
+def switchFaults (G : (j : ℕ) → LocationFlagGadget ι (Ψ j)) (ψ : (j : ℕ) → Ψ j) (m : ℕ) : ℕ :=
   ∑ j ∈ range m, (G j).faults (ψ j)
 
 /-- The span of the first `m` measured gauges `M j` and of their partners `h j`. -/
 def gaugeSpan (M h : ℕ → Symp ι F2) (m : ℕ) : Submodule F2 (Symp ι F2) :=
   Submodule.span F2 {u | ∃ j < m, u = M j ∨ u = h j}
 
-variable {G : (j : ℕ) → FlagGadget ι (Ψ j)} {M h : ℕ → Symp ι F2} {H : ℕ → Set (Symp ι F2)}
+variable {G : (j : ℕ) → LocationFlagGadget ι (Ψ j)} {M h : ℕ → Symp ι F2} {H : ℕ → Set (Symp ι F2)}
   {e : Symp ι F2} {ψ : (j : ℕ) → Ψ j}
 
 omit [Fintype ι] in
@@ -171,7 +171,7 @@ theorem mem_gaugeSpan_x_z {a b : ℕ → ι → F2} {m : ℕ} {u : Symp ι F2}
     simpa only [map_smul] using ⟨Submodule.smul_mem _ c hu.1, Submodule.smul_mem _ c hu.2⟩
 
 variable {A B : CSSCode ι} {a b : ℕ → ι → F2} {m : ℕ}
-  {G : (j : ℕ) → FlagGadget ι (Ψ j)} {H : ℕ → Set (Symp ι F2)}
+  {G : (j : ℕ) → LocationFlagGadget ι (Ψ j)} {H : ℕ → Set (Symp ι F2)}
 
 omit [Fintype ι] in
 theorem setOf_range_map_snd :
@@ -305,9 +305,9 @@ theorem x_push_single1 (pos : Fin w → ι) (k : Fin w) (u v : F2) :
   rw [x_push, x_push]
   rfl
 
-namespace FlagCircuit
+namespace LocationFlagCircuit
 
-variable (C : FlagCircuit ι w)
+variable (C : LocationFlagCircuit ι w)
 
 /-- The `X`-parts of the flagged errors: none, the suffix after gate `0`, and for
 `0 < k ≤ w - 2` the suffix after gate `k` with or without an `X` on the data qubit of gate
@@ -349,7 +349,7 @@ theorem pauli_eq_mk_of_ctrlX (hC : C.ctrl = Symp.mk 1 0) :
     rw [Symp.z_mk, pauli, hC, z_push]
     exact Finset.sum_eq_zero fun k _ => by simp
 
-end FlagCircuit
+end LocationFlagCircuit
 
 end XCircuit
 
@@ -376,7 +376,7 @@ def pos₂ : Fin 4 → Q15 := ![⟨![0, 0, 1, 1], by decide⟩, ⟨![1, 0, 1, 1]
   ⟨![0, 1, 1, 1], by decide⟩, ⟨![1, 1, 1, 1], by decide⟩]
 
 /-- The flagged circuits of the three `X`-gauges. -/
-def circ (j : ℕ) : FlagCircuit Q15 4 :=
+def circ (j : ℕ) : LocationFlagCircuit Q15 4 :=
   if j = 0 then ⟨pos₀, by decide, Symp.mk 1 0⟩
   else if j = 1 then ⟨pos₁, by decide, Symp.mk 1 0⟩ else ⟨pos₂, by decide, Symp.mk 1 0⟩
 
