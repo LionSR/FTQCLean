@@ -265,3 +265,29 @@ the available slot bounds use the specified scalar-effect flag family.
 What remains is connecting this prefix to actual intervening recoveries
 and noisy factories and proving recursive level reduction on their
 common physical occurrence ledger.
+
+
+\paragraph{Addressed weighted syndrome row.}
+In the published correction procedure (extended preprint
+quant-ph/9906129, Section 5.1.3), the check row $h$ adds $h_i x_i$
+from data site $i$ into its corresponding ancilla site. The updated
+\texttt{PolynomialSyndromeCircuit.lean} evaluates the actual disjoint
+one-cell-per-coordinate layer to this permutation, at arbitrary
+weights including zero. The zero coefficient acts as identity on that
+cell; the slot count counts cells, not nontrivial hardware gates. The analysis
+has not replaced a weighted cell by an elementary-gate schedule with
+its own microscopic fault locations.
+The all-one case specializes to the existing SUM circuit operation.
+
+For a fresh uniform subgroup target $C$, the full reference-preserving
+operator and each raw leaf agree with the weighted circuit. On an
+unchanged joint basis index $(r,x)$, the leaf at word $y$ has amplitude
+$\langle y-h\odot x\mid C\rangle$; distinct joint basis indices do not
+mix. For the zero-sum subgroup, the support condition is exactly
+$\sum_i y_i=\sum_i h_i x_i$. This restriction is on the raw leaf, not
+an identification of distinct raw words with their shared sum.
+A physical output translation $\delta$ replaces the raw target by
+$y-\delta$ without moving or normalizing the projected data block.
+This proves the SUM row with a specified fresh target. It does not
+yet derive the actual noisy post-Fourier cat amplitudes, characterize
+the coherent pre-Fourier faults or verify a noisy cat factory.
