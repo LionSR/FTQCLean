@@ -179,3 +179,22 @@ estimates must use the same address ownership as the circuit. In
 particular, if two rectangle descriptions share a physical occurrence,
 the evaluator must not execute it twice and charge it only once.
 Factories and recursive level reduction remain open.
+
+
+\paragraph{Signed difference of the two addressed SUM tapes.}
+The module \texttt{NativeSUMTapeBudget.lean} telescopes the actual
+referenced Kraus instruments slot by slot. It sums over all retained raw
+labels and bounds the difference on arbitrary Hermitian input. The first
+record can change the second operation, but the latter's slot bounds
+must hold on every first record, including those unreachable under the
+ideal. No independent sampling or intermediate normalization is used.
+The bound consumes the scalar-jump family estimates on the original
+system coordinates, with the same external reference throughout.
+
+If the two execution lists have disjoint physical address images, the
+slot sum equals the sum of costs over the marked addresses of their
+union. Without disjointness the result is only a slot sum: identifying
+two copies of an address does not turn two executions into one.
+This is a first-order signed deviation bound for two native SUMs, not an
+inclusive bad-witness bound for the full recovery/gate schedule.
+Factories and recursive level reduction remain separate gaps.

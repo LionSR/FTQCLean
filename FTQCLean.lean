@@ -387,6 +387,7 @@ import FTQCLean.FT.Location.FlaggedGate
 import FTQCLean.FT.AharonovBenOr.NativeFlaggedPattern
 import FTQCLean.FT.AharonovBenOr.NativeFlaggedSUM
 import FTQCLean.FT.AharonovBenOr.NativeSUMRecordedTape
+import FTQCLean.FT.AharonovBenOr.NativeSUMTapeBudget
 import FTQCLean.FT.AharonovBenOr.ShiftedExtraction
 import FTQCLean.FT.AharonovBenOr.RecoveryPreparedAttachment
 import FTQCLean.FT.AharonovBenOr.RecoveryTargetPhaseWitness
