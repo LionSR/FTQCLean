@@ -160,3 +160,22 @@ span. Flattening across both addressed lists into the signed
 per-occurrence schedule, including shared occurrence ownership and
 interleaved recovery, is still required. The argument does not certify
 the noisy factories or recursive threshold.
+
+
+\paragraph{Address-by-address evaluation on the full raw tapes.}
+The module \texttt{NativeSUMRecordedTape.lean} applies one Kraus sandwich
+at each addressed slot, leaving the reference unchanged. The first full
+tape selects the second list. Its theorem \texttt{runRecord\_eq\_rawPair}
+identifies the result for every signed Hermitian input and every raw
+record with the common two-SUM product. Native histories give exactly
+their original unnormalized blocks; other labels give zero. Append
+routing by the whole tapes has the same output and therefore introduces
+no hidden summation, reweighting, or loss of reference coherence.
+The entire actual instrument contracts the summed trace norm.
+
+This does not bound the signed difference between two schedules by a
+per-physical-location budget. For that next step the local column
+estimates must use the same address ownership as the circuit. In
+particular, if two rectangle descriptions share a physical occurrence,
+the evaluator must not execute it twice and charge it only once.
+Factories and recursive level reduction remain open.
