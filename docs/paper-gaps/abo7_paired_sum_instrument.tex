@@ -319,3 +319,24 @@ the phases. The slice is not an intermediate measurement requirement.
 The source's verification circuit, fanout fault spread, actual
 microscopic noise ledger and recursive level reduction remain separate
 obligations.
+
+
+\paragraph{Ideal pre-Fourier verification with a coherent comparison tape.}
+\texttt{CatVerification.lean} models an ideal reversible modular-difference
+comparison against one distinguished leg, with a retained scratch word.
+Starting with zero scratch and selecting the zero tape applies the
+constant-word projector, not a readout of the common symbol.
+For each translated cat line the entire Pauli history has exactly one
+comparison tape, independent of the original constant coordinate.
+A nonuniform translation is rejected at the zero tape. For a common
+translation $c$, the accepted vector is the untranslated phase-faulted
+cat times $\omega^{-c\sum_i v_i}$. This scalar is retained for coherent
+sums of fault histories. Summing the cross Gram over all raw comparison
+tapes recovers the input Gram, not just the norm of equal vectors.
+
+This is an ideal equality comparison interface, not a decomposition or
+fault-tolerance proof for the source's physical comparator, repeated
+check bits, fanout, or reserve and delivery operations. The accepted
+slice alone is not trace preserving. A faulty check circuit can conceal a
+nonuniform translation; the noisy verification and rejection semantics
+must be proved on the same ledger as the remainder of the rectangle.
