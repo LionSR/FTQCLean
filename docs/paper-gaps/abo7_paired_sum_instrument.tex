@@ -198,3 +198,24 @@ two copies of an address does not turn two executions into one.
 This is a first-order signed deviation bound for two native SUMs, not an
 inclusive bad-witness bound for the full recovery/gate schedule.
 Factories and recursive level reduction remain separate gaps.
+
+
+\paragraph{Appending one physical raw outcome.}
+The module \texttt{NativeSUMAddressAppend.lean} installs the native local
+families in a typed recorded chronology. Both hybrids use the same
+coordinate update and the same feedback table. On an input supported
+on records with the next coordinate still blank, the routed leaf has
+one predecessor, obtained by clearing that coordinate. A different
+blank coordinate remains blank on the support. These identities are
+linear on all signed Hermitian blocks and do not interpret a no-jump
+label as an unmarked physical location.
+
+A mixed schedule equals the same evaluator with its marks restricted to
+the selected physical slot tags, by injectivity of the address map.
+The slot schedule is complete and satisfies the physical raw-column
+budget. The signed decoded bound therefore applies if every
+witness-free microstep hybrid agrees after one fixed decoder. The
+remaining bridge is to identify that full routed evaluation with
+\texttt{FeedbackPlan.runRecord} for each hybrid and prove its decoder
+equality on the actual incoming span. This does not certify interleaved
+recovery, factory circuits, or recursive level reduction.
