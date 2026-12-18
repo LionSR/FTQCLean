@@ -214,8 +214,27 @@ A mixed schedule equals the same evaluator with its marks restricted to
 the selected physical slot tags, by injectivity of the address map.
 The slot schedule is complete and satisfies the physical raw-column
 budget. The signed decoded bound therefore applies if every
-witness-free microstep hybrid agrees after one fixed decoder. The
-remaining bridge is to identify that full routed evaluation with
-\texttt{FeedbackPlan.runRecord} for each hybrid and prove its decoder
-equality on the actual incoming span. This does not certify interleaved
-recovery, factory circuits, or recursive level reduction.
+witness-free microstep hybrid agrees after one fixed decoder.
+
+
+\paragraph{Exact native evaluation and signed two-SUM estimate.}
+The module \texttt{NativeSUMAddressEval.lean} splits chronology at the
+actual list boundary and identifies each full routed leaf with
+\texttt{FeedbackPlan.runRecord}, for every mark restriction and every
+signed Hermitian input initialized at the blank tape. For the second
+list, the complete first tape remains fixed during predecessor
+selection. All raw outcomes remain in the record and their blocks are
+not renormalized.
+
+For disjoint physical address images, a selected mask is exactly the
+intersection of the original draw with the physical image of those
+slots. If that subdraw is covered by a certified outer draw and the
+fixed decoder maps the corresponding output span to the target ray,
+\texttt{decode\_hybrid\_of\_outer} proves equality with the ideal decoded
+output. \texttt{signed\_decode\_twoSUM\_le} uses this equality in the
+signed bad-witness estimate for the actual recorded pair. It still
+requires a cover and ray certificate for each witness-free selection,
+the native per-column scalar-effect budgets, and an admitted incoming
+span. It does not derive these geometric hypotheses for the
+interleaved recovery/factory network, handle repeated execution of
+one physical ID, or prove recursive level reduction.
