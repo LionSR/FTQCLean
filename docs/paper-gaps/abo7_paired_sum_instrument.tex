@@ -238,3 +238,30 @@ the native per-column scalar-effect budgets, and an admitted incoming
 span. It does not derive these geometric hypotheses for the
 interleaved recovery/factory network, handle repeated execution of
 one physical ID, or prove recursive level reduction.
+
+
+\paragraph{Exact column overflow for the fixed decoded two-SUM prefix.}
+For a selected chronological mask $G$, \texttt{NativeSUMWitness.lean}
+uses the actual original physical subdraw, intersected with the addressed
+image of $G$. Each marked SUM gate has both its ports in one data column.
+Removing the admitted incoming support $D$ gives a footprint of at
+most one new column per selected slot. The footprint union is exact
+for this conservative accounting, including when a column occurs in
+both gate lists. If $|D|\le m$, exceeding the outgoing budget $m$ is
+equivalent to containing a witness of $m-|D|+1$ slots, one for each
+new distinct column. All smaller coefficients of the signed union
+polynomial are zero. This is a sufficient good-path certificate:
+overflow is not an assertion of logical failure of the actual circuit.
+
+The polynomial decoder's two minimum distances are $2d+1$ and $d+1$
+at block length $3d+1$. The physical union, the strict radius bounds,
+and the fixed native two-word stack now prove the good-hybrid condition
+of the signed estimate. No per-mask cover or ray is a hypothesis.
+This holds for the actual recorded two-SUM prefix with an admitted input
+span, matched disjoint physical tags, complete flagged instruments, and
+a uniform bound on the full raw column at every feedback history.
+It is not a uniform bound for arbitrary coherent local replacements:
+the available slot bounds use the specified scalar-effect flag family.
+What remains is connecting this prefix to actual intervening recoveries
+and noisy factories and proving recursive level reduction on their
+common physical occurrence ledger.
