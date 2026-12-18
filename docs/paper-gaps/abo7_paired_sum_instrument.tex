@@ -360,3 +360,20 @@ still requires the phase-sensitive check and retained-record calculation,
 the physical occurrence ownership and the noisy factory's preparation,
 rejection, reserve, and delivery analysis. The modular comparison is
 not identified with the paper's adjacent equality circuit.
+
+\paragraph{Coherent multi-occurrence Pauli propagation.}
+\texttt{CatEqualityPauliLedger.lean} moves the accumulated Pauli through
+each addressed SUM or inverse SUM and then multiplies the actual
+post-gate error on the left. The result is an operator identity between
+the full physical history and the ideal native comparison followed by
+one Pauli, including its central Weyl phase. Weighted sums over histories
+with the same schedule factor without dephasing. The cat X shifts add
+only direct cat shifts, while verifier Z can return to a cat endpoint.
+A fixed cat/edge mask bounds this propagation for every admitted term.
+Identical X and Z coordinates can hide distinct central phases.
+
+This is not a bound on accepted output error, and it does not identify
+the original paper's comparator with this modular circuit. Remaining
+obligations include physical preparation, comparator check-bit
+ownership, projection and report timing on the common ledger,
+rejection/reserve delivery, and the complete recursive reduction.

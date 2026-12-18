@@ -264,6 +264,7 @@ import FTQCLean.FT.AharonovBenOr.AlphabetReadout
 import FTQCLean.FT.AharonovBenOr.CatAcceptedCoupling
 import FTQCLean.FT.AharonovBenOr.CatEqualityFaultSupport
 import FTQCLean.FT.AharonovBenOr.CatEqualityShiftLedger
+import FTQCLean.FT.AharonovBenOr.CatEqualityPauliLedger
 import FTQCLean.FT.AharonovBenOr.CatProbeVerification
 import FTQCLean.FT.AharonovBenOr.CatReadoutRecovery
 import FTQCLean.FT.AharonovBenOr.CatVerification
