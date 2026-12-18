@@ -291,3 +291,31 @@ $y-\delta$ without moving or normalizing the projected data block.
 This proves the SUM row with a specified fresh target. It does not
 yet derive the actual noisy post-Fourier cat amplitudes, characterize
 the coherent pre-Fourier faults or verify a noisy cat factory.
+
+
+\paragraph{Coherent Fourier-cat row before feedback.}
+The paper's starting cat in the computational basis is uniform on the
+constant words (extended preprint quant-ph/9906129, Eq.~(5.3)), not
+on the zero-sum subspace. \texttt{FourierSyndromeCat.lean} starts with that
+cat, applies a specified Pauli phase and translation in that order, and
+evaluates the tensor product of the native positive-exponent one-dit
+Fourier matrices. The Fourier image at word $k$ has support
+$\sum_i k_i + \sum_i v_i=0$; its phase on that support is
+$\omega^{\sum_i u_i k_i}$ for the pre-Fourier Pauli $X(u)Z(v)$.
+The amplitude is obtained from the native Fourier normalizations and the
+sum over the diagonal line. A split at any distinguished leg proves that
+this amplitude is exactly the normalized zero-sum target amplitude.
+The clean coherent row therefore agrees with the existing subgroup-target
+syndrome isometry, not merely after measuring the target.
+
+The calculation composes with the addressed weighted row before any
+target dephasing. With a post-row translation $\delta$, the coefficient
+at raw word $y$ pulls back to $k=y-\delta-h\odot x$ on data word $x$.
+This factorizes into a report phase and an induced data phase. The
+external reference stays in the unchanged basis index, and a raw
+basis slice has the same amplitude. Different allowed Pauli histories
+can interfere; equal raw probabilities alone do not justify removing
+the phases. The slice is not an intermediate measurement requirement.
+The source's verification circuit, fanout fault spread, actual
+microscopic noise ledger and recursive level reduction remain separate
+obligations.

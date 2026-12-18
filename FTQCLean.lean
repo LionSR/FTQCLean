@@ -483,6 +483,7 @@ import FTQCLean.FT.AharonovBenOr.DitOccurrenceBudget
 import FTQCLean.FT.AharonovBenOr.DualExtractionFaultSets
 import FTQCLean.FT.AharonovBenOr.PolynomialFourierDual
 import FTQCLean.FT.AharonovBenOr.PolynomialSyndromeCircuit
+import FTQCLean.FT.AharonovBenOr.FourierSyndromeCat
 import FTQCLean.FT.AharonovBenOr.PolynomialToffoli
 import FTQCLean.FT.AharonovBenOr.ProbabilisticSimulation
 import FTQCLean.FT.AharonovBenOr.SpreadBudget
