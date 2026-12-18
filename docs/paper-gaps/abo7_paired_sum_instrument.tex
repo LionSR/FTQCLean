@@ -377,3 +377,20 @@ the original paper's comparator with this modular circuit. Remaining
 obligations include physical preparation, comparator check-bit
 ownership, projection and report timing on the common ledger,
 rejection/reserve delivery, and the complete recursive reduction.
+
+\paragraph{Coherent raw-record pullback.}
+\texttt{CatEqualityPauliReadout.lean} evaluates the native noisy
+comparison at a fixed cat output and retained verifier tape, without
+measuring any earlier cut. The Pauli translation pulls the entire
+packet back before the phase is evaluated; the ideal inverse
+comparison then acts on that pulled-back packet. An external reference
+index is unchanged. For fresh scratch the displayed record is the
+ideal difference on the pulled-back cat plus the folded scratch shift.
+For populated scratch the exact input-preimage formula is used instead.
+A left/right history pair at the same reported tape retains a relative
+phase and can evaluate the input at different preimages.
+
+This calculation does not justify identifying distinct fault histories
+by their report or running a separate fault draw after selection.
+It does not prove a noisy preparation or delivery bound, or identify
+the original paper's check-bit logic with this modular comparison.
