@@ -340,3 +340,23 @@ check bits, fanout, or reserve and delivery operations. The accepted
 slice alone is not trace preserving. A faulty check circuit can conceal a
 nonuniform translation; the noisy verification and rejection semantics
 must be proved on the same ledger as the remainder of the rectangle.
+
+\paragraph{Exact X-shift ledger for native comparison occurrences.}
+\texttt{CatEqualityShiftLedger.lean} reuses the addressed SUM and inverse
+SUM basis permutations from the existing native comparison. It folds a
+sequence with an explicit post-gate cat and scratch translation at each
+occurrence. Packing the folded word and tape produces exactly the native
+packet at the cut. For every cat leg the output shift is the sum of
+translations at occurrences which control that leg. Removing all scratch
+translations leaves the cat unchanged and subtracts from each raw tape
+entry exactly the sum of scratch translations at occurrences targeting it.
+The formulas permit repeated addresses, arbitrary chronology and already
+populated tape registers.
+
+These are X-coordinate statements, not bounds on coherent Kraus
+amplitudes. In particular two scratch shifts can hide both nonzero
+differences of a three-leg, nonconstant word. Complete verification
+still requires the phase-sensitive check and retained-record calculation,
+the physical occurrence ownership and the noisy factory's preparation,
+rejection, reserve, and delivery analysis. The modular comparison is
+not identified with the paper's adjacent equality circuit.
