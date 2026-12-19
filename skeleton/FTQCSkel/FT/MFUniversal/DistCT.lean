@@ -168,7 +168,8 @@ magic states. -/
 theorem ctSeg_mem_mfDomT {bit : W → Bool} {k : CTLoc W} (hk : k.Ok bit) (s : ℕ) :
     ctSeg k s ∈ mfDomT (ctBit bit) := by
   have hidle : (WLoc.idle ∅ : WLoc (W × Fin 3)) ∈ mfDomT (ctBit bit) :=
-    mem_mfDomT_of_mem_mfDom ⟨fun w hw => absurd hw (Finset.notMem_empty w), fun _ _ e => nomatch e⟩
+    mem_mfDomT_of_mem_mfDom
+      ⟨fun w hw => absurd hw (Finset.notMem_empty w), fun _ _ e => nomatch e⟩
   cases k with
   | cl k =>
     by_cases hs : s = 0
@@ -244,6 +245,151 @@ theorem ctSeg_mem_tFr_iff {bit : W → Bool} {k : CTLoc W} (hk : k.Ok bit) {s : 
   | t q =>
     simp only [CTLoc.isT, true_and]
     interval_cases s <;> simp [ctSeg, tInjL, injL, tFr, prepT]
+
+/-- A transition of a Kraus operator of a location changes only wires of the location. -/
+theorem CTLoc.apply_off_supp (k : CTLoc W) (a : k.fam.idx) {x y : W → F2}
+    (h : k.fam.op a y x ≠ 0) {w : W} (hw : w ∉ k.supp) : y w = x w := by
+  cases k with
+  | cl k => exact WLoc.apply_off_supp k a h hw
+  | t q =>
+    have h1 := (labFam_op_ne_zero (U := on1 q tM) (D := ∅) h).2
+    rw [on1_eq_ctl1] at h1
+    exact eq_of_ctl1_ne_zero h1 w fun e => hw (Finset.mem_singleton.2 e)
+
+/-- **The Kraus operators of a well-typed location are injective on the values of the
+bits.** -/
+theorem CTLoc.cfg_inj {bit : W → Bool} {k : CTLoc W} (h : k.Ok bit) (a : k.fam.idx)
+    {x y x' y' : W → F2} (hy : k.fam.op a y x ≠ 0) (hy' : k.fam.op a y' x' ≠ 0)
+    (hc : bcfg bit y = bcfg bit y') : bcfg bit x = bcfg bit x' := by
+  cases k with
+  | cl k => exact WLoc.cfg_inj h.1 a hy hy' hc
+  | t q =>
+    funext w
+    by_cases hb : bit w = true
+    · have hw : w ∉ (CTLoc.t q).supp := fun hw => by
+        rw [CTLoc.supp, Finset.mem_singleton] at hw
+        subst hw
+        exact Bool.false_ne_true (h.symm.trans hb)
+      simp only [bcfg, hb, ite_true]
+      rw [← CTLoc.apply_off_supp _ a hy hw, ← CTLoc.apply_off_supp _ a hy' hw]
+      simpa [bcfg, hb] using congrFun hc w
+    · simp [bcfg, hb]
+
+/-- **Two labels of a well-typed location with orthogonal ranges lead to different values of
+the bits**, for a copy provided its bit holds `0` before. -/
+theorem CTLoc.cfg_sep {bit : W → Bool} {k : CTLoc W} (h : k.Ok bit) {a b : k.fam.idx}
+    (hab : a ≠ b) (horth : (k.fam.op a)ᴴ * k.fam.op b = 0) {x y x' y' : W → F2}
+    (hx : ∀ q c, k = CTLoc.cl (WLoc.copy q c) → x c = 0)
+    (hx' : ∀ q c, k = CTLoc.cl (WLoc.copy q c) → x' c = 0)
+    (hy : k.fam.op a y x ≠ 0) (hy' : k.fam.op b y' x' ≠ 0) : bcfg bit y ≠ bcfg bit y' := by
+  cases k with
+  | cl k =>
+    exact WLoc.cfg_sep h.1 hab horth (fun q c e => hx q c (congrArg CTLoc.cl e))
+      (fun q c e => hx' q c (congrArg CTLoc.cl e)) hy hy'
+  | t q =>
+    refine absurd (Subtype.ext (funext fun w => ?_)) hab
+    exact (a.property w (Finset.notMem_empty w)).trans (b.property w (Finset.notMem_empty w)).symm
+
+omit [Fintype W] in
+/-- The values of the bits that can occur before the location `m` of a Clifford+`T` circuit:
+the fresh bits hold `0`. -/
+def CTSpec.inv (X : CTSpec W n Out) (m : ℕ) (t : W → F2) : Prop :=
+  ∀ c, (∃ i : Fin (n + 2), i.val < m ∧ X.kind i = CTLoc.cl (WLoc.reset c) ∧
+    ∀ l : Fin (n + 2), i.val < l.val → l.val < m → c ∉ (X.kind l).supp) → t c = 0
+
+/-- **The values of the bits are a classical record of a Clifford+`T` circuit.** -/
+theorem CTSpec.isClassical (X : CTSpec W n Out) :
+    X.circuit.IsClassical (bcfg X.bit) X.inv where
+  inv_input x _ c hc := by
+    obtain ⟨i, hi, -⟩ := hc
+    exact absurd hi (Nat.not_lt_zero _)
+  inv_step j a x y hx h := by
+    intro c hc
+    obtain ⟨i, hi, hk, hl⟩ := hc
+    simp only [bcfg]
+    split_ifs with hb
+    · rcases lt_or_eq_of_le (Nat.lt_add_one_iff.1 hi) with hij | hij
+      · rw [CTLoc.apply_off_supp (X.kind j) a h (hl j hij (Nat.lt_add_one _))]
+        have := hx c ⟨i, hij, hk, fun l h1 h2 => hl l h1 (h2.trans (Nat.lt_add_one _))⟩
+        simpa [bcfg, hb] using this
+      · obtain rfl : i = j := Fin.ext hij
+        have key : ∀ (k : CTLoc W) (a : k.fam.idx), k = CTLoc.cl (WLoc.reset c) →
+            k.fam.op a y x ≠ 0 → y c = 0 := by
+          rintro k a rfl h
+          exact WLoc.reset_out c a h
+        exact key _ a hk h
+    · rfl
+  inj j a x y x' y' hy hy' hc := CTLoc.cfg_inj (X.ok j) a hy hy' hc
+  sep j a b hab horth x y x' y' hx hx' hy hy' := by
+    have key : ∀ z : W → F2, X.inv j (bcfg X.bit z) →
+        ∀ q c, X.kind j = CTLoc.cl (WLoc.copy q c) → z c = 0 := by
+      intro z hz q c hk
+      have hb : X.bit c = true := by
+        have := X.ok j
+        rw [hk] at this
+        exact this.1.2
+      have h0 := hz c (X.fresh j q c hk)
+      simpa [bcfg, hb] using h0
+    exact CTLoc.cfg_sep (X.ok j) hab horth (key x hx) (key x' hx') hy hy'
+
+/-- **A segment without fault acts as its location**: every product of one Kraus operator
+per location of the segment of `k` is a sum over the labels `a` of `k` of the Kraus operator
+`a` on the wires `(w, 0)` times an operator on the other wires. For the gate `T` this is
+magic state injection without measurement. -/
+theorem exists_prodUpTo_ctSeg (k : CTLoc W)
+    (Y : ℕ → Matrix (W × Fin 3 → F2) (W × Fin 3 → F2) ℂ)
+    (hY : ∀ s : Fin 5, Y s.val ∈ Set.range (ctSeg k s.val).fam.op) :
+    ∃ R : k.fam.idx → Matrix (W × Fin 3 → F2) (W × Fin 3 → F2) ℂ,
+      (∀ a, Matrix.IsSupportedOn (X := fun _ : W × Fin 3 => F2) (R a)
+        (univ.filter fun x : W × Fin 3 => x.2 ≠ 0)) ∧
+      prodUpTo Y 5 = ∑ a, liftI (fun w : W => (w, (0 : Fin 3))) (k.fam.op a) * R a := by
+  cases k with
+  | cl k =>
+    have key : ∀ L : WLoc (W × Fin 3), L = WLoc.idle ∅ → ∀ t : L.fam.idx,
+        L.fam.op t = 1 := by
+      rintro L rfl t
+      exact (Matrix.one_mul _).trans (projOn_empty _)
+    have hidle : ∀ s, 1 ≤ s → s < 5 → Y s = 1 := by
+      intro s h1 hs
+      obtain ⟨t, ht⟩ : Y s ∈ Set.range (ctSeg (CTLoc.cl k) s).fam.op := hY ⟨s, hs⟩
+      rw [← ht]
+      exact key _ (by rw [ctSeg, ite_eq_right (by omega)]) t
+    obtain ⟨b, hb⟩ :
+        Y 0 ∈ Set.range (k.map (Function.Embedding.sectL W (0 : Fin 3))).fam.op := hY 0
+    obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).1
+      (WLoc.spanLE_map_liftK (Function.Embedding.sectL W (0 : Fin 3)) k b)
+    refine ⟨fun a => c a • 1, fun a => IsSupportedOn.smul (c a) (isSupportedOn_one _), ?_⟩
+    have h5 : prodUpTo Y 5 = Y 0 := by
+      rw [show prodUpTo Y 5 = Y 4 * (Y 3 * (Y 2 * (Y 1 * (Y 0 * 1)))) from rfl,
+        hidle 4 (by norm_num) (by norm_num), hidle 3 (by norm_num) (by norm_num),
+        hidle 2 (by norm_num) (by norm_num), hidle 1 le_rfl (by norm_num)]
+      simp only [Matrix.one_mul, Matrix.mul_one]
+    rw [h5, ← hb, ← hc]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [Matrix.mul_smul, Matrix.mul_one]
+    rfl
+  | t q =>
+    have hP : prodUpTo Y 5 ∈ listProds (tInjL (q, (0 : Fin 3)) (q, 1) (q, 2)) ∅ := by
+      refine ⟨Y, fun l hl => ?_, rfl⟩
+      beta_reduce
+      rw [locSet, ite_eq_right (Finset.notMem_empty l)]
+      exact hY ⟨l, hl⟩
+    obtain ⟨R, hR, hPR⟩ := listProds_tInjL (by simp) (by simp) (by simp) hP
+    have hU : liftI (fun w : W => (w, (0 : Fin 3))) (on1 q tM) = on1 (q, 0) tM := by
+      rw [on1_eq_ctl1, on1_eq_ctl1]
+      exact liftI_ctl1 (Function.Embedding.sectL W (0 : Fin 3)) (Finset.map_empty _) q
+        fun _ => rfl
+    have h0 : ∀ b : Lab (∅ : Finset W), b = ⟨0, fun _ _ => rfl⟩ := fun b =>
+      Subtype.ext (funext fun w => b.property w (Finset.notMem_empty w))
+    refine ⟨fun _ => R, fun _ => hR.mono fun x hx => ?_, ?_⟩
+    · simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      rcases hx with rfl | rfl <;> simp
+    · rw [hPR]
+      refine Eq.trans ?_ (Fintype.sum_eq_single (⟨0, fun _ _ => rfl⟩ : Lab (∅ : Finset W))
+        fun b hb => absurd (h0 b) hb).symm
+      change on1 (q, 0) tM * R = liftI _ (on1 q tM * projOn ∅ _) * R
+      rw [projOn_empty, Matrix.mul_one, hU]
 
 /-- The locations of the compilation are well typed. -/
 theorem CTSpec.comp_ok (X : CTSpec W n Out) (p : Fin (slotN n 5 + 2)) :
@@ -326,13 +472,29 @@ noncomputable def CTSpec.comp (X : CTSpec W n Out) : LvlT Out where
   Ws := X.compWs
   hdom := X.comp_mem_dom
 
--- SKEL unit=g15.md_ct size=L route=exists_cohReal_merge, F' = F = ∅; listProds_tInjL; out_eq_ideal
 /-- **The compilation to magic state injections has the ideal outcome distribution of the
 Clifford+`T` circuit** (Gottesman, Sections 13.3, 15.3.1): an injection without measurement
 is the gate `T` on the data qubit whatever the copy of the magic qubit reads. -/
 theorem CTSpec.ideal_comp (X : CTSpec W n Out) :
     X.comp.Ws.circuit.ideal = X.circuit.ideal := by
-  sorry
+  obtain ⟨r⟩ := X.comp.Ws.nonempty_real
+  have hblk : ∀ (j : Fin (n + 2)) (s : Fin 5), ∀ x ∈ X.compWs.supp (slotIx n 5 (j, s)),
+      x.1 ∈ X.supp j := by
+    intro j s x hx
+    change x ∈ (slotKind (fun j => ctSeg (X.kind j)) (slotIx n 5 (j, s))).supp at hx
+    rw [slotKind_slotIx] at hx
+    exact fst_mem_supp_of_mem_ctSeg hx
+  obtain ⟨r0, hr0⟩ := exists_cohReal_merge X.circuit X.supp X.compWs (0 : Fin 3) rfl
+    (fun _ => rfl) hblk ∅ ∅ (fun j _ Y hY => exists_prodUpTo_ctSeg (X.kind j) Y fun s => by
+      have h := hY s
+      rw [locSet, ite_eq_right (Finset.notMem_empty _)] at h
+      change Y s.val ∈ Set.range
+        (slotKind (fun j => ctSeg (X.kind j)) (slotIx n 5 (j, s))).fam.op at h
+      rwa [slotKind_slotIx] at h) r
+  calc X.comp.Ws.circuit.ideal = X.comp.Ws.noisy.out r := (X.comp.Ws.noisy.out_empty r).symm
+    _ = r0.real.toCohRealization.out := hr0.symm
+    _ = X.circuit.ideal :=
+      ChCircuit.CohRealization.out_eq_ideal X.isClassical r0.real.toCohRealization
 
 /-- If every location of a Clifford+`T` circuit acts on at most `m` wires, every location of
 its compilation acts on at most `max m 15` wires. -/
