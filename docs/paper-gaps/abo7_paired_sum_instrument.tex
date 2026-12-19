@@ -444,3 +444,16 @@ noninjective report can map different raw records to the same value,
 but those raw records remain distinct in the trace. No result here
 covers a coherent report transformation before measurement or charges
 controller faults to physical locations in the original factory.
+
+\paragraph{Dedicated check bits in the binary verifier.}
+\texttt{CatLocalCheckCopies.lean} proves the adjacent-pair equality
+truth table using positive and negative Toffoli controls, the even/odd
+comparison schedule with unique scratch addresses, and the fresh
+dedicated check register at every data site. A change to one copy's
+comparison tape cannot change another site's controlled-X action.
+Broadcasting a single corrupted check to every site fails that
+property. This is a basis-map proof of the binary construction in
+arXiv Sec.~4.6, not a proof of the published polynomial-code factory:
+shared cat-wire faults, their spread during comparisons, physical
+faults in the AND and controlled operations, fresh cat preparation,
+and recursive occurrence ownership remain open.
