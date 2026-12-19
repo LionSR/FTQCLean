@@ -243,6 +243,12 @@ noncomputable def hitS (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (facF 
     (Ω : Finset (lineU g r e).C.L) : Finset (facF g r).S :=
   univ.filter fun s => (Sum.inr ((facF g r).sq s) : (lineU g r e).C.L) ∈ Ω
 
+/-- A raw input is hit by a fault path when its first wait is on the path. -/
+theorem mem_hitS (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (facF g r).Q ≃ Fin N)
+    (Ω : Finset (lineU g r e).C.L) (s : (facF g r).S) :
+    s ∈ hitS g r e Ω ↔ (Sum.inr ((facF g r).sq s) : (lineU g r e).C.L) ∈ Ω := by
+  simp only [hitS, mem_filter, mem_univ, true_and]
+
 /-- **The ideal circuit computes the word**: the outcome `y` has the probability
 `|⟨y| g_k ⋯ g_1 |0…0⟩|²`. -/
 theorem bornLaw_lineU (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (facF g r).Q ≃ Fin N)
@@ -270,7 +276,7 @@ theorem faultLaw_lineU (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (facF 
     (facF g r).w0
   have hw0 : ∀ s, s ∉ hitS g r e Ω → w s = magZ ((facF g r).kind s) false := fun s hs => by
     have h0 : G (.inr ((facF g r).sq s)) = 0 :=
-      hG _ fun h => hs (by simp only [hitS, mem_filter, mem_univ, true_and]; exact h)
+      hG _ fun h => hs ((mem_hitS g r e Ω s).mpr h)
     refine (FCirc.pauliW_of_eq_false _ _ ?_ ?_).trans rfl
     · change (G (.inr ((facF g r).sq s))).1.1.1 = false
       rw [h0]
@@ -302,7 +308,80 @@ theorem faultLaw_lineU (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (facF 
     (fun q hq => hW.fresh q (hq.elim (FCirc.notMem_of_offSlots _) (FCirc.notMem_of_offSlots _)))
     ((facF g r).inVec w) κ
 
--- SKEL unit=g15.lf_tol size=L route=isTolerant_of_bad on slots ⊕ locations; isLocallyBounded_sumBad
+/-! ### The amplitude of the fault paths that the factories do not correct -/
+
+/-- The input waits of a circuit with input waits have the amplitude `ω`. -/
+theorem regRate_waits_inr {Out : Type} (A : UCirc Out) (c ω : ℝ) (q : A.C.Q) :
+    regRate ((MagicU.waits A).R.image (MagicU.waits A).wl) c ω (Sum.inr q) = ω :=
+  ite_eq_left (mem_image.mpr ⟨q, mem_univ _, rfl⟩)
+
+/-- The other locations of a circuit with input waits have the amplitude `c`. -/
+theorem regRate_waits_inl {Out : Type} (A : UCirc Out) (c ω : ℝ) (l : A.C.L) :
+    regRate ((MagicU.waits A).R.image (MagicU.waits A).wl) c ω (Sum.inl l) = c :=
+  ite_eq_right fun h => by
+    obtain ⟨q, -, hq⟩ := mem_image.mp h
+    exact Sum.inr_ne_inl hq
+
+/-- **The raw inputs and the other locations of a fault path** on the line: the slots of the
+outermost rounds whose first wait is on the path, and the locations of the path that are not
+input waits. The input waits of the qubits that are not slots are dropped. -/
+noncomputable def liftPath (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (facF g r).Q ≃ Fin N)
+    (Ω : Finset (lineU g r e).C.L) :
+    Finset ((FCirc.rounds r (wordF g)).S ⊕ ((facU g r).loc e).C.L) :=
+  Finset.disjSum (α := (FCirc.rounds r (wordF g)).S) (hitS g r e Ω)
+    (Finset.toLeft (α := ((facU g r).loc e).C.L) (β := (facF g r).Q) Ω)
+
+/-- The raw inputs of the lift of a fault path are those whose first wait is on the path. -/
+theorem toLeft_liftPath (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (facF g r).Q ≃ Fin N)
+    (Ω : Finset (lineU g r e).C.L) : (liftPath g r e Ω).toLeft = hitS g r e Ω :=
+  Finset.toLeft_disjSum
+
+/-- The other locations of the lift of a fault path are its locations that are not input
+waits. -/
+theorem toRight_liftPath (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (facF g r).Q ≃ Fin N)
+    (Ω : Finset (lineU g r e).C.L) :
+    (liftPath g r e Ω).toRight =
+      Finset.toLeft (α := ((facU g r).loc e).C.L) (β := (facF g r).Q) Ω :=
+  Finset.toRight_disjSum
+
+/-- **Moving locally bounded operators along a lift of fault paths.** Let the fault paths be
+sets of locations `L` and input waits of the qubits `Q`, and let `lift` send a path to the
+slots `S` whose qubit's input wait is on it and to its locations of `L`. If the operators are
+locally bounded with the rate `c` on `L` and `ω` on the input waits, their sums over the fibres
+of `lift` are locally bounded with the rate `ω` on the slots and `c` on `L`. -/
+theorem isLocallyBounded_lift {L Q S : Type} [Fintype L] [DecidableEq L] [Fintype Q]
+    [DecidableEq Q] [Fintype S] [DecidableEq S] {sq : S → Q} (hsq : Function.Injective sq)
+    (lift : Finset (L ⊕ Q) → Finset (S ⊕ L))
+    (hl : ∀ Ω s, Sum.inl s ∈ lift Ω ↔ Sum.inr (sq s) ∈ Ω)
+    (hr : ∀ Ω l, Sum.inr l ∈ lift Ω ↔ Sum.inl l ∈ Ω) {E : Type*} [SeminormedAddCommGroup E]
+    {ρ : L ⊕ Q → ℝ} {c ω : ℝ} (hρl : ∀ l, ρ (.inl l) = c) (hρr : ∀ q, ρ (.inr q) = ω)
+    {W : Finset (L ⊕ Q) → E} (hW : IsLocallyBounded W ρ) :
+    IsLocallyBounded (fun Ψ => ∑ Ω with lift Ω = Ψ, W Ω) (Sum.elim (fun _ => ω) fun _ => c) := by
+  intro T
+  have hsub : ∀ Ω, T ⊆ lift Ω ↔ T.toRight.disjSum (T.toLeft.image sq) ⊆ Ω := fun Ω => by
+    rw [disjSum_subset, image_subset_iff]
+    constructor
+    · intro h
+      exact ⟨fun l hl' => mem_toLeft.mpr ((hr Ω l).mp (h (mem_toRight.mp hl'))),
+        fun s hs => mem_toRight.mpr ((hl Ω s).mp (h (mem_toLeft.mp hs)))⟩
+    · rintro h (s | l) hx
+      · exact (hl Ω s).mpr (mem_toRight.mp (h.2 s (mem_toLeft.mpr hx)))
+      · exact (hr Ω l).mpr (mem_toLeft.mp (h.1 (mem_toRight.mpr hx)))
+  have hp : ∏ x ∈ T, Sum.elim (fun _ => ω) (fun _ => c) x =
+      (∏ _l ∈ T.toRight, c) * ∏ _s ∈ T.toLeft, ω := by
+    conv_lhs => rw [← toLeft_disjSum_toRight (u := T)]
+    rw [prod_disjSum, mul_comm]
+    simp only [Sum.elim_inl, Sum.elim_inr]
+  have h := hW (T.toRight.disjSum (T.toLeft.image sq))
+  rw [prod_disjSum, prod_image fun a _ b _ h => hsq h] at h
+  simp only [hρl, hρr] at h
+  rw [sum_fiberwise_eq_sum_filter, hp]
+  refine le_trans (le_of_eq ?_) h
+  congr 1
+  refine sum_congr (filter_congr fun Ω _ => ?_) fun _ _ => rfl
+  rw [mem_filter, ← hsub]
+  exact and_iff_right (mem_univ _)
+
 /-- **The factories on the line are tolerant** (Gottesman, Section 13.4 with eq. (15.67)): for
 the amplitude `ω` on the first waits and `c` on the other locations, the fault paths that the
 `r` rounds of distillation do not correct have total amplitude at most
@@ -315,6 +394,37 @@ theorem isTolerant_lineU (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (fac
         c ω)
       ((1 + facRate r ω) ^ Fintype.card (wordF g).S *
         (1 + c) ^ Fintype.card ((facU g r).loc e).C.L - 1) := by
-  sorry
+  have hloc : ∀ (E : Type u) [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+      (W : Finset (lineU g r e).C.L → E),
+      IsLocallyBounded W
+        (regRate ((MagicU.waits ((facU g r).loc e)).R.image
+          (MagicU.waits ((facU g r).loc e)).wl) c ω) →
+      IsLocallyBounded (fun Ω' => ∑ Ω with sumBad r (wordF g) (liftPath g r e Ω) = Ω', W Ω)
+        (Sum.elim (fun _ => facRate r ω) fun _ => c) := by
+    intro E _ _ W hW
+    have h := isLocallyBounded_sumBad r (wordF g) hω (fun _ => hc)
+      (isLocallyBounded_lift (facF g r).sq_inj (liftPath g r e)
+        (fun Ω s => Finset.inl_mem_disjSum.trans (mem_hitS g r e Ω s))
+        (fun Ω l => Finset.inr_mem_disjSum.trans Finset.mem_toLeft)
+        (regRate_waits_inl ((facU g r).loc e) c ω) (regRate_waits_inr ((facU g r).loc e) c ω) hW)
+    refine fun S => le_trans (le_of_eq ?_) (h S)
+    congr 1
+    exact sum_congr rfl fun Ω' _ =>
+      QCoh.sum_filter_comp_eq (liftPath g r e) (sumBad r (wordF g)) W Ω'
+  have hsem : ∀ Ω, sumBad r (wordF g) (liftPath g r e Ω) = ∅ →
+      ∀ G : (lineU g r e).C.L → Fault, (∀ l, l ∉ Ω → G l = 0) →
+        ∀ x, (lineU g r e).bornLaw x = 0 → (lineU g r e).faultLaw G x = 0 := by
+    intro Ω hb G hG x hx
+    rw [sumBad, disjSum_eq_empty, toLeft_liftPath, toRight_liftPath] at hb
+    have h1 : ∀ l, (Sum.inl l : (lineU g r e).C.L) ∉ Ω := fun l hl => by
+      have hl' : l ∈ Finset.toLeft (α := ((facU g r).loc e).C.L) (β := (facF g r).Q) Ω :=
+        Finset.mem_toLeft.mpr hl
+      rw [hb.2] at hl'
+      exact notMem_empty _ hl'
+    rw [faultLaw_lineU g r e Ω h1 hb.1 G hG]
+    exact hx
+  have h := UCirc.isTolerant_of_bad.{u} (lineU g r e)
+    (fun Ω => sumBad r (wordF g) (liftPath g r e Ω)) hloc hsem
+  simpa only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, prod_const, card_univ] using h
 
 end BS5Fac
