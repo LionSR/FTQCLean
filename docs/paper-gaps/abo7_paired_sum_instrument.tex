@@ -484,3 +484,15 @@ changed endpoint. The events are basis shifts, not the paper's full
 native occurrence ledger: the physical gate and phase-error spread,
 noisy check logic, accepted factory delivery and recursive threshold
 are not derived here.
+
+\paragraph{Cut placement within the binary comparator.}
+\texttt{CatComparatorSplitX.lean} realizes the positive and negative
+Toffoli comparison as six gates, including the individual NOTs, and
+classifies the seven possible placements of one three-wire X packet.
+The middle placement cannot in general be replaced by an input or
+output packet: the two Toffolis see different control words. With
+fresh tape, a single middle control shift is accepted on input
+\(\lvert 11\rangle\) but not on \(\lvert 00\rangle\), despite the same
+relative change to the final controls. This is a basis-map fault
+identity, not a phase-error expansion, occurrence bound for the
+full noisy verifier, or proof of the polynomial threshold.
