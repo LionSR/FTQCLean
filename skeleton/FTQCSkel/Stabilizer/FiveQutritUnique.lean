@@ -57,13 +57,29 @@ theorem eq_of_sum_mul_localForm_eq_zero {K : Type*} [Field K] {c : Fin 5 → K}
   fin_cases j
   exacts [rfl, e1, e2, e3, e4]
 
--- SKEL unit=g8.fu_qutrit size=S route=images of the four generators are combinations of them
 /-- Over `GF(3)` the map `(x | z) ↦ (z | x - z)` on every register, of determinant `-1`,
 preserves the subspace of Table 8.1. -/
 theorem map_localMap_neg_subspace :
     (subspace (ZMod 3)).map (Symp.localMap (Equiv.refl _) fun _ => !![0, 1; 1, -1]) =
       subspace (ZMod 3) := by
-  sorry
+  have hdet : ∀ j : Fin 5,
+      ((fun _ => !![0, 1; 1, -1]) j : Matrix (Fin 2) (Fin 2) (ZMod 3)).det ≠ 0 := fun _ => by
+    rw [Matrix.det_fin_two_of]; decide
+  refine Submodule.eq_of_le_of_finrank_eq ?_ (Symp.finrank_map_localMap hdet _)
+  have hg : ∀ k, gen4 (ZMod 3) k ∈ subspace (ZMod 3) := fun k => Submodule.subset_span ⟨k, rfl⟩
+  have e : ∀ k, Symp.localMap (Equiv.refl _) (fun _ => !![0, 1; 1, -1]) (gen4 (ZMod 3) k) =
+      ![2 • gen4 _ 0 + 2 • gen4 _ 2 + 2 • gen4 _ 3, gen4 _ 0 + gen4 _ 2, gen4 _ 1 + gen4 _ 3,
+        2 • gen4 _ 0 + 2 • gen4 _ 1 + 2 • gen4 _ 3] k := by
+    intro k
+    fin_cases k <;> apply Symp.ext_xz <;> funext i <;> fin_cases i <;> decide
+  rw [subspace, Submodule.map_span, Submodule.span_le, ← subspace]
+  rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩
+  rw [e]
+  fin_cases k
+  · exact add_mem (add_mem (nsmul_mem (hg 0) _) (nsmul_mem (hg 2) _)) (nsmul_mem (hg 3) _)
+  · exact add_mem (hg 0) (hg 2)
+  · exact add_mem (hg 1) (hg 3)
+  · exact add_mem (add_mem (nsmul_mem (hg 0) _) (nsmul_mem (hg 1) _)) (nsmul_mem (hg 3) _)
 
 -- SKEL unit=g8.fu_qutrit size=L route=conjugate `C` to a companion matrix; six explicit cases
 /-- **Every normal form over `GF(3)` is locally equivalent to Table 8.1**: a normal form

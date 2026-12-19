@@ -200,31 +200,115 @@ namespace CPReal
 
 variable {C : MCircuit Out} [Fintype C.K] {Φ : Finset C.L} [DecidableEq Out]
 
--- SKEL unit=g15.mfc_tower size=S route=`suppOn_evolve`, `marg_eq_zero`, `exists_confined_of_reach`
+omit [DecidableEq Out] in
+/-- **The support of the final state**: a configuration that is not the final state of a run of
+the classical fault model with faulty values confined to `Φ` has weight zero. -/
+theorem marg_state_eq_zero (r : C.CPReal Φ) {s : C.Cfg}
+    (h : ∀ F : C.L → Option MFault, C.Confined Φ F → C.final F ≠ C.toSt s) :
+    marg r.state s = 0 := by
+  refine marg_eq_zero (suppOn_evolve (fun x hx k => r.along x hx k) (suppOn_initState _ _)) ?_
+  rintro ⟨s₀, hs₀, hr⟩
+  rw [Set.mem_singleton_iff] at hs₀
+  subst hs₀
+  obtain ⟨F, hF, hrun⟩ := exists_confined_of_reach C Φ C.nodup hr
+  exact h F hF hrun
+
+omit [DecidableEq Out] in
+/-- The final state is positive semidefinite. -/
+theorem posSemidef_state (r : C.CPReal Φ) : r.state.PosSemidef :=
+  posSemidef_evolve _ _ (posSemidef_initState _ r.posSemidef)
+
+omit [DecidableEq Out] in
+/-- The weights of the configurations in the final state sum to one. -/
+theorem sum_marg_state (r : C.CPReal Φ) : ∑ s, marg r.state s = 1 := by
+  rw [sum_marg, state, trace_evolve (op := fun x : C.L × MInstr C.Q C.K => r.op x.1)
+    (P := C.prog) (fun x _ => r.tp x.1), trace_initState, r.trace_eq, Complex.one_re]
+
 /-- **The outcomes of a realization with CP faults are outcomes of the classical fault model**:
 an outcome that no run with faulty values confined to `Φ` produces has probability zero. -/
 theorem out_eq_zero (r : C.CPReal Φ) {o : Out}
     (h : ∀ F : C.L → Option MFault, C.Confined Φ F → C.outcome F ≠ o) : r.out o = 0 := by
-  sorry
+  refine sum_eq_zero fun s _ => ?_
+  split_ifs with hs
+  · refine r.marg_state_eq_zero fun F hF he => h F hF ?_
+    change C.readout (C.final F).r = o
+    rw [he]
+    exact hs
+  · rfl
 
--- SKEL unit=g15.mfc_tower size=S route=`marg_nonneg`, `sum_marg`, `trace_evolve`, `trace_initState`
 /-- The outcome distribution is a probability distribution. -/
-theorem isProbDist_out [Fintype Out] (r : C.CPReal Φ) : IsProbDist r.out := by
-  sorry
+theorem isProbDist_out [Fintype Out] (r : C.CPReal Φ) : IsProbDist r.out where
+  nonneg o := sum_nonneg fun s _ => by
+    split_ifs
+    · exact marg_nonneg r.posSemidef_state s
+    · exact le_rfl
+  sum_eq_one := by
+    unfold out
+    rw [sum_comm]
+    simp only [sum_ite_eq, mem_univ, ite_true]
+    exact r.sum_marg_state
 
--- SKEL unit=g15.mfc_tower size=S route=the state is supported on the ideal final configuration
 /-- Without faults the outcome is the ideal outcome. -/
 theorem out_of_empty (r : C.CPReal ∅) :
     r.out = PauliFrame.pointDistOn (C.outcome fun _ => none) := by
-  sorry
+  funext o
+  have hterm : ∀ s : C.Cfg, (if C.readout s.2 = o then marg r.state s else 0) =
+      if o = C.outcome (fun _ => none) then marg r.state s else 0 := by
+    intro s
+    by_cases hs : C.toSt s = C.final fun _ => none
+    · have : C.readout s.2 = C.outcome fun _ => none := by
+        change C.readout (C.toSt s).r = _
+        rw [hs]
+        rfl
+      rw [this]
+      exact if_congr eq_comm rfl rfl
+    · have hF : ∀ F : C.L → Option MFault, C.Confined ∅ F → F = fun _ => none :=
+        fun F hF => funext fun l => hF l (notMem_empty l)
+      rw [r.marg_state_eq_zero fun F hF' he => hs ((hF F hF') ▸ he).symm, ite_self, ite_self]
+  rw [out, sum_congr rfl fun s _ => hterm s, PauliFrame.pointDistOn]
+  split_ifs
+  · exact r.sum_marg_state
+  · exact sum_const_zero
 
 end CPReal
 
--- SKEL unit=g15.mfc_tower size=S route=`E = Unit`, `I = C.Cfg`, operators `single (act k) k 1`
 /-- Realizations exist for every fault path. -/
 theorem nonempty_cpReal (C : MCircuit Out) [Fintype C.K] (Φ : Finset C.L) :
     Nonempty (C.CPReal Φ) := by
-  sorry
+  choose y hy hyl using fun l => List.mem_map.mp (C.complete l)
+  let act : C.L → C.Cfg → C.Cfg := fun l k =>
+    (((y l).2.apply none (C.toSt k)).x, ((y l).2.apply none (C.toSt k)).r)
+  refine ⟨{
+    E := Unit
+    ρ := 1
+    posSemidef := PosSemidef.one
+    trace_eq := by simp
+    I := C.Cfg
+    op := fun l k => Matrix.single (act l k, ()) (k, ()) 1
+    tp := ?_
+    along := ?_ }⟩
+  · intro l
+    simp only [conjTranspose_single, star_one, single_mul_single_same, mul_one]
+    ext ⟨a, ⟨⟩⟩ ⟨b, ⟨⟩⟩
+    simp only [Matrix.sum_apply, Matrix.single_apply, Prod.mk.injEq, and_true, sum_boole,
+      Matrix.one_apply]
+    split_ifs with hab
+    · subst hab
+      simp [filter_eq']
+    · simp only [Nat.cast_eq_zero, card_eq_zero, filter_eq_empty_iff]
+      rintro x - ⟨rfl, rfl⟩
+      exact hab rfl
+  · intro x hx k s s' e e' hne
+    have hyx : y x.1 = x := List.inj_on_of_nodup_map C.nodup (hy x.1) hx (hyl x.1)
+    rw [Matrix.single_apply] at hne
+    split_ifs at hne with hh
+    · obtain ⟨hs', hs⟩ := hh
+      rw [Prod.mk.injEq] at hs hs'
+      rw [← hs'.1, ← hs.1]
+      refine ⟨none, fun _ => rfl, ?_⟩
+      simp only [act, hyx]
+      rfl
+    · exact absurd rfl hne
 
 end MCircuit
 
