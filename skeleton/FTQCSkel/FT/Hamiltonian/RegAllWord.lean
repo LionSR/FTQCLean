@@ -305,7 +305,29 @@ theorem thm155GateSetDistance_mixed_reg : ∃ pT : ℝ, 0 < pT ∧
 
 end GateSet
 
--- SKEL unit=g15.ra_word size=S route=as ffSimulates_wlev_of_one_le, Noise.evolution_mem_unitary
+/-- **The excess factor of the bounds on the distilled tower is at most `3 ε`.** Let `b > 0`
+and `η, c ≥ 0` with `3360 b (4 η) ≤ 1` and `840 b c ≤ 1`, and let `9 ε ≤ 1`. If
+`(1 + c) ^ N ≤ 1 + ε` and `(1 + (1 / 2) ^ 2 ^ r / 210) ^ k ≤ 1 + ε`, then the factor
+`P = (1 + c) ^ N (1 + malCost r (b (4 η + c))) ^ k` satisfies `0 ≤ P - 1 ≤ 3 ε`. -/
+theorem pow_mul_malCost_sub_one_le {b η c ε : ℝ} {r N k : ℕ} (hb : 0 < b) (hη : 0 ≤ η)
+    (hηb : 3360 * (b * (4 * η)) ≤ 1) (hc : 0 ≤ c) (hbc : b * c ≤ 1 / 840) (hε : 9 * ε ≤ 1)
+    (hN : (1 + c) ^ N ≤ 1 + ε) (hk : (1 + (1 / 2 : ℝ) ^ 2 ^ r / 210) ^ k ≤ 1 + ε) :
+    0 ≤ (1 + c) ^ N * (1 + malCost r (b * (4 * η + c))) ^ k - 1 ∧
+      (1 + c) ^ N * (1 + malCost r (b * (4 * η + c))) ^ k - 1 ≤ 3 * ε := by
+  have hω0 : 0 ≤ b * (4 * η + c) := by positivity
+  have hω : 210 * (b * (4 * η + c)) ≤ 1 / 2 := by nlinarith
+  have hmal0 := malCost_nonneg r hω0
+  have hmal : malCost r (b * (4 * η + c)) ≤ (1 / 2) ^ 2 ^ r / 210 :=
+    (malCost_le r hω0 (by linarith)).trans (div_le_div_of_nonneg_right
+      (pow_le_pow_left₀ (by positivity) hω _) (by norm_num))
+  have hQ : (1 + malCost r (b * (4 * η + c))) ^ k ≤ 1 + ε :=
+    (pow_le_pow_left₀ (by linarith) (by linarith) _).trans hk
+  have hP1 : 1 ≤ (1 + c) ^ N := one_le_pow₀ (by linarith)
+  have hQ1 : 1 ≤ (1 + malCost r (b * (4 * η + c))) ^ k := one_le_pow₀ (by linarith)
+  refine ⟨by nlinarith, ?_⟩
+  have := mul_le_mul hN hQ (by linarith) (by linarith)
+  nlinarith
+
 /-- **Every level of the scheduled tower of a word simulates the word within statistical
 distance `ε ≥ 1`** in the Hamiltonian model with no regularity in time: the model with its
 noise exists at every coupling strength, the evolution preserves the norm, and two probability
@@ -315,9 +337,17 @@ theorem ffSimulatesReg_wlev_of_one_le (H : Type u) [NormedAddCommGroup H]
     (gl : List (RGate ι)) (r n : ℕ) {η ε : ℝ} (hη : 0 ≤ η) (hε : 1 ≤ ε) :
     FFSimulatesReg H ((wlev gl r n).toI sigmaT) (wtim gl r n) (isoM (wlev gl r n).ι *ᵥ tT)
       (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1))) η ε := by
-  sorry
+  set F := compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r)
+  obtain ⟨Mh, h1, -, hN⟩ := exists_ffHamModelW_noise (H := H) F isDensity_sigmaT n
+  refine ⟨Mh, h1, fun HB hB hBm hBi g hgs hgm hgi hgη => ?_⟩
+  obtain ⟨Nz, hNB, -, hNsum⟩ := hN HB hB hBm hBi g hgs hgm hgi hη hgη
+  refine ⟨Nz, hNB, hNsum, fun h₀ hh₀ => ?_⟩
+  have hE : ‖Nz.evolution (vec 0 (isoM (jlevelW F n).ι *ᵥ tT) h₀)‖ = 1 := by
+    rw [ContinuousLinearMap.norm_map_of_mem_unitary
+      (Nz.evolution_mem_unitary ((jgood_levelW F n).igood isDensity_sigmaT)),
+      norm_vec_isoM_tT F n hh₀]
+  exact (statDist_le_one (isProbDist_outDistQ _ hE) (FProg.isProbDist_wordLaw gl)).trans hε
 
--- SKEL unit=g15.ra_word size=M route=copy thm155WordDistance_overhead, transfer lemma
 /-- **Theorem 15.5 for words of Clifford and `T` gates, with the statistical distance, an
 explicit size and no regularity in time of the bath and of the coupling** (Gottesman,
 Theorem 15.5, p. 309, in the model of Definition 15.2). As `QHam.thm155WordDistance_overhead`,
@@ -338,7 +368,60 @@ theorem thm155WordDistance_overhead_reg : ∃ pT : ℝ, 0 < pT ∧ ∃ K : ℝ, 
           (isoM (wlev gl r n).ι *ᵥ tT)
           (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1)))
           η ε := by
-  sorry
+  obtain ⟨a, b, ha, hb, hab⟩ := exists_statDist_distillW_le_rw.{u}
+  obtain ⟨K, hK, hrn⟩ := exists_rounds_level_le hb
+  refine ⟨1 / (13440 * a * b), by positivity, K, hK,
+    fun H _ _ _ ι _ _ gl η hη0 hηT δ hδ => ?_⟩
+  obtain ⟨r, n, hsz, hacc⟩ := hrn gl.length (Fintype.card ι) hδ
+  set F := compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r)
+  have hBL : Fintype.card (compW (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L ≤
+      locB r gl.length (Fintype.card ι) := by
+    have := card_compW_ccirc_le gl.get r
+    omega
+  refine ⟨r, n, le_trans ?_ hsz, ?_⟩
+  · exact_mod_cast (card_jlevelW_le F n).trans
+      (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hBL 2)))
+  rcases lt_or_ge 1 δ with hδ1 | hδ1
+  · exact ffSimulatesReg_wlev_of_one_le H gl r n hη0 hδ1.le
+  obtain ⟨hr, hlev⟩ := hacc hδ1
+  have hηa : 2 * (a * (2 * η)) ≤ 1 := by
+    rw [lt_div_iff₀ (by positivity)] at hηT
+    nlinarith
+  have hηb : 3360 * (b * (4 * η)) ≤ 1 := by
+    rw [lt_div_iff₀ (by positivity)] at hηT
+    nlinarith
+  have hb0 : 0 < b := by linarith
+  have hN₀ : (Fintype.card (jlevelW F 0).B.L : ℝ) ≤
+      3 * (locB r gl.length (Fintype.card ι) : ℝ) ^ 2 := by
+    have h := card_jlevelW_le F 0
+    rw [pow_zero, one_mul] at h
+    exact_mod_cast h.trans (Nat.mul_le_mul_left 3 (Nat.pow_le_pow_left hBL 2))
+  set N₀ : ℝ := (Fintype.card (jlevelW F 0).B.L : ℝ)
+  set N := Fintype.card (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L
+  have hN : N ≤ locB r gl.length (Fintype.card ι) := by
+    have := QCohU.card_comp_ccirc_le gl r
+    unfold locB
+    exact_mod_cast this
+  obtain ⟨hn1, hn2, hn3⟩ := hlev N₀ (a * (2 * η)) N (by positivity) (by linarith)
+    (by positivity) hN₀ hN
+  have hr' := hr _ (card_TIdx_le gl.get)
+  set ε : ℝ := δ / 9 with hε
+  have hε1 : 9 * ε ≤ 1 := by rw [hε]; linarith
+  have hεδ : 9 * ε ≤ δ := by rw [hε]; linarith
+  obtain ⟨Mh, h1, h4, hNz⟩ := exists_ffHamModelW_noise (H := H) F isDensity_sigmaT n
+  refine ffSimulatesReg_of_forall_model Mh h1
+    (fun HB hB hBm hBi g hgs hgm hgi hgη => hNz HB hB hBm hBi g hgs hgm hgi hη0 hgη)
+    fun M' hst hcl hη' h₀ hh₀ => ?_
+  rw [← adaptLaw_ccirc_word]
+  refine (hab (ccirc gl.get) (cmag gl.get) r n M' hη' (fun l => by rw [hcl, hst]; exact h4 l)
+    (by nlinarith) (by linarith) hn3 h₀ hh₀).trans ?_
+  set c := N₀ * (a * (2 * η)) ^ 2 ^ n
+  have hc0 : 0 ≤ c := by positivity
+  have hbc : b * c ≤ 1 / 840 := by
+    rw [le_div_iff₀ (by positivity)] at hn2
+    linarith
+  obtain ⟨hPQ0, hPQ⟩ := pow_mul_malCost_sub_one_le hb0 hη0 hηb hc0 hbc hε1 hn1 hr'
+  nlinarith
 
 /-- **Theorem 15.5 for words, with the statistical distance, a mixed initial state of the bath,
 an explicit size and no regularity in time**: `QHam.thm155WordDistance_overhead_reg` with the
@@ -497,7 +580,6 @@ theorem thm155GateSetDistance_mixed_linear_reg : ∃ pT : ℝ, 0 < pT ∧
 
 end GateSet
 
--- SKEL unit=g15.ra_word size=M route=exists_threshold_word_hamiltonian, noise model, closedness
 /-- **Theorem 15.5 in the Hamiltonian model for words of Clifford and `T` gates, with the
 simulation, its schedule and the model constructed, and no regularity in time of the bath and
 of the coupling** (Gottesman, Theorem 15.5, p. 309, in the model of Definition 15.2). As
@@ -520,7 +602,59 @@ theorem exists_threshold_word_hamiltonian_reg : ∃ pT : ℝ, 0 < pT ∧
           (isoM (wlev gl r n).ι *ᵥ tT)
           (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1)))
           η δ := by
-  sorry
+  obtain ⟨a, b, ha, hb, hab⟩ := exists_wrongProbFF_distillW_le.{u}
+  refine ⟨1 / (13440 * a * b), by positivity, fun H _ _ _ ι _ _ gl η hη0 hηT δ hδ => ?_⟩
+  have hηa : 2 * (a * (2 * η)) ≤ 1 := by
+    rw [lt_div_iff₀ (by positivity)] at hηT
+    nlinarith
+  have hηb : 3360 * (b * (4 * η)) ≤ 1 := by
+    rw [lt_div_iff₀ (by positivity)] at hηT
+    nlinarith
+  have hb0 : 0 < b := by linarith
+  set ε : ℝ := min 1 δ / 9 with hε
+  have hε0 : 0 < ε := by positivity
+  have hε1 : 9 * ε ≤ 1 := by rw [hε]; linarith [min_le_left 1 δ]
+  have hεδ : 9 * ε ≤ δ := by rw [hε]; linarith [min_le_right 1 δ]
+  obtain ⟨r, hr⟩ := exists_one_add_pow_two_pow_le (x := 1 / 2) (a := 210) (by norm_num)
+    (by norm_num) (Fintype.card (TIdx gl.get)) hε0
+  set F := compMagic (ccirc gl.get) (cmag gl.get) (Fac.depth r)
+  set N₀ : ℝ := (Fintype.card (jlevelW F 0).B.L : ℝ)
+  set N := Fintype.card (comp (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L
+  have hx0 : 0 ≤ a * (2 * η) := by positivity
+  have hlim : Filter.Tendsto (fun n : ℕ => N₀ * (a * (2 * η)) ^ 2 ^ n) Filter.atTop
+      (nhds 0) := by
+    have h1 : Filter.Tendsto (fun n : ℕ => (a * (2 * η)) ^ 2 ^ n) Filter.atTop (nhds 0) :=
+      (tendsto_pow_atTop_nhds_zero_of_lt_one hx0 (by linarith)).comp
+        (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℕ) < 2))
+    simpa using h1.const_mul N₀
+  have hpow : Filter.Tendsto (fun n : ℕ => (1 + N₀ * (a * (2 * η)) ^ 2 ^ n) ^ N)
+      Filter.atTop (nhds 1) := by
+    simpa using (hlim.const_add 1).pow N
+  obtain ⟨n, ⟨hn1, hn2⟩, hn3⟩ := (((hpow.eventually (ge_mem_nhds (by linarith : 1 < 1 + ε))).and
+    (hlim.eventually (ge_mem_nhds (by positivity : (0 : ℝ) < 1 / (840 * b))))).and
+    (hlim.eventually (ge_mem_nhds (by norm_num : (0 : ℝ) < 1)))).exists
+  refine ⟨r, n, ?_, ?_⟩
+  · refine (card_jlevelW_le F n).trans (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ ?_))
+    have h : Fintype.card (compW (ccirc gl.get) (cmag gl.get) (Fac.depth r)).C.L ≤
+        locB r gl.length (Fintype.card ι) := by
+      have := card_compW_ccirc_le gl.get r
+      omega
+    exact Nat.pow_le_pow_left h 2
+  obtain ⟨Mh, h1, h4, hNz⟩ := exists_ffHamModelW_noise (H := H) F isDensity_sigmaT n
+  refine ffSimulatesWrongReg_of_forall_model Mh h1
+    (fun HB hB hBm hBi g hgs hgm hgi hgη => hNz HB hB hBm hBi g hgs hgm hgi hη0 hgη)
+    fun M' hst hcl hη' h₀ hh₀ => ?_
+  rw [← adaptLaw_ccirc_word]
+  refine (hab (ccirc gl.get) (cmag gl.get) r n M' hη' (fun l => by rw [hcl, hst]; exact h4 l)
+    (by nlinarith) (by linarith) hn3 h₀).trans ?_
+  set c := N₀ * (a * (2 * η)) ^ 2 ^ n
+  have hc0 : 0 ≤ c := by positivity
+  have hbc : b * c ≤ 1 / 840 := by
+    rw [le_div_iff₀ (by positivity)] at hn2
+    linarith
+  obtain ⟨hPQ0, hPQ⟩ := pow_mul_malCost_sub_one_le hb0 hη0 hηb hc0 hbc hε1 hn1 hr
+  rw [hh₀, mul_one]
+  nlinarith
 
 /-- **Theorem 15.5 in the Hamiltonian model for words of Clifford and `T` gates, with a mixed
 initial state of the bath and no regularity in time**:
