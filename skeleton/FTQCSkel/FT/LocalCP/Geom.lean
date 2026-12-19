@@ -39,6 +39,10 @@ preparation; the lane ancillas of a walk are prepared at its start and are free 
 * `QSpec.ladderAdj_lconv`: the `CNOT`s of the conversion act on neighbours when the lanes are
   long enough.
 * `QSpec.live_of_live_wfill`: wait locations do not extend the steps a qubit is in use.
+* `QSpec.live_of_live_lconv`, `QSpec.live_of_live_compile`: a data qubit in use in the converted
+  circuit, or a qubit in use in the compiled circuit, comes from a qubit in use one level below.
+* `exists_sIdx_range`, `ncol_mem_segOp`: the qubits of a segment occupy a window of `147`
+  columns, whose position modulo `3` blocks is the phase of the segment.
 * `placed_lbase`, `LSpec.placed_next`, `placed_ltower`: every level is placed on two lines.
 -/
 
@@ -536,6 +540,92 @@ theorem exists_walks_of_live_lconv {A : QSpec Q n Out} {col : Q → ℕ} {R : �
     rw [he] at hmem
     exact lsite_injOn_walkPath col hmem hmem' hs
 
+/-- **A data qubit in use in the converted circuit is in use in `A`**: at a step `t`, which comes
+after the prefix, `(q, none)` in use means `q` in use at the step of `A` whose blocks run at `t`,
+since the block of a reset of `q` is the lifted reset alone. -/
+theorem live_of_live_lconv {A : QSpec Q n Out} {col : Q → ℕ} {R : ℕ} {τ : Fin (n + 2) → ℕ}
+    {q : Q} {t : ℕ} (hl : (A.lconv col R).Live (A.ltime col R τ) (q, none) t) :
+    (lanePrefix Q R).length ≤ t ∧
+      A.Live τ q ((t - (lanePrefix Q R).length) / (7 * R + 1)) := by
+  obtain ⟨y₁, y₂, hle, h₁, h₂, ht₁, ht₂, hnr⟩ := hl
+  obtain ⟨⟨i₁, s₁⟩, rfl⟩ := (A.lEq col R).surjective y₁
+  obtain ⟨⟨i₂, s₂⟩, rfl⟩ := (A.lEq col R).surjective y₂
+  have hdata : ∀ {i : Fin (n + 3)} {s : Fin (A.lblockI col R i).length},
+      (q, none) ∈ (A.lconv col R).blk (A.lEq col R ⟨i, s⟩) → ∃ j : Fin (n + 2), i = j.succ := by
+    intro i s hs
+    cases i using Fin.cases with
+    | zero =>
+      obtain ⟨q', l, he⟩ := A.lconv_kind_zero col R s
+      change (q, none) ∈ ((A.lconv col R).kind _).supp at hs
+      rw [he] at hs
+      simp [QK.supp, QK.op, QOp.supp] at hs
+    | succ j => exact ⟨j, rfl⟩
+  obtain ⟨j₁, rfl⟩ := hdata h₁
+  obtain ⟨j₂, rfl⟩ := hdata h₂
+  have hs₁ : s₁.val < 7 * R + 1 := s₁.isLt.trans_le (length_lblock_le col R (A.kind j₁))
+  have hs₂ : s₂.val < 7 * R + 1 := s₂.isLt.trans_le (length_lblock_le col R (A.kind j₂))
+  rw [ltime_lEq_succ] at ht₁ ht₂
+  have hj : j₁ ≤ j₂ := by
+    rcases (A.lEq_le_iff col R).1 hle with h | ⟨h, -⟩
+    · exact (Fin.succ_lt_succ_iff.1 h).le
+    · exact (Fin.succ_injective _ h).le
+  refine ⟨by omega, j₁, j₂, hj, A.fst_mem_blk_of_lpar col R (A.lpar_lEq_succ col R j₁ s₁) h₁,
+    A.fst_mem_blk_of_lpar col R (A.lpar_lEq_succ col R j₂ s₂) h₂,
+    (Nat.le_div_iff_mul_le (by omega)).2 (by rw [Nat.mul_comm]; omega), ?_,
+    fun k hk hk₂ hqk hr => ?_⟩
+  · have h := (Nat.div_lt_iff_lt_mul (k := 7 * R + 1) (x := t - (lanePrefix Q R).length)
+      (y := τ j₂ + 1) (by omega)).2 (by rw [Nat.mul_comm, Nat.mul_succ]; omega)
+    omega
+  obtain ⟨y, hy, hqy⟩ := A.exists_lpar_mem_blk col R hqk
+  obtain ⟨⟨i, s⟩, rfl⟩ := (A.lEq col R).surjective y
+  obtain rfl := (A.lpar_lEq_eq_some_iff col R).1 hy
+  refine hnr _ ((A.lEq_lt_iff col R).2 (Or.inl (Fin.succ_lt_succ_iff.2 hk)))
+    ((A.lEq_le_iff col R).2 ?_) hqy (isReset_of_mem_lblock hr (A.lconv_kind_mem_succ col R k s))
+  rcases hk₂.lt_or_eq with hk₂ | rfl
+  · exact Or.inl (Fin.succ_lt_succ_iff.2 hk₂)
+  · refine Or.inr ⟨rfl, ?_⟩
+    have h1 : (lblock col R (A.kind k)).length = 1 := by
+      rcases QK.eq_reset_of_mem_supp hr hqk with h | h <;> rw [h] <;> rfl
+    have h2 : s.val < (lblock col R (A.kind k)).length := s.isLt
+    change s.val ≤ s₂.val
+    omega
+
+/-- **A qubit in use in the phased compiled circuit is in use in `A`**: `(q, μ)` in use at the
+step `u` means `q` in use at the step `u / 1377` of `A`, since the segment of a reset of `q`
+resets `(q, μ)` before any other location on it. -/
+theorem live_of_live_compile {A : QSpec Q n Out} {τ : Fin (n + 2) → ℕ}
+    {ph : Fin (n + 2) → Fin 3} {q : Q} {μ : MQ} {u : ℕ}
+    (hl : A.compile.Live (A.pctime τ ph) (q, μ) u) : A.Live τ q (u / 1377) := by
+  obtain ⟨y₁, y₂, hle, h₁, h₂, ht₁, ht₂, hnr⟩ := hl
+  obtain ⟨⟨j₁, s₁⟩, rfl⟩ := A.locEq.surjective y₁
+  obtain ⟨⟨j₂, s₂⟩, rfl⟩ := A.locEq.surjective y₂
+  simp only [QSpec.blk, compile_kind] at h₁ h₂
+  rw [pctime_locEq] at ht₁ ht₂
+  have hs₁ : s₁.val < 459 := s₁.isLt.trans_le (QK.len_le _)
+  have hs₂ : s₂.val < 459 := s₂.isLt.trans_le (QK.len_le _)
+  have hp₁ := (ph j₁).isLt
+  have hp₂ := (ph j₂).isLt
+  have hj : j₁ ≤ j₂ := by
+    rcases hle.lt_or_eq with h | h
+    · exact (A.locEq_lt h).1
+    · exact (congrArg Sigma.fst (A.locEq.injective h)).le
+  refine ⟨j₁, j₂, hj, segOp_supp_fst _ _ h₁, segOp_supp_fst _ _ h₂,
+    (Nat.le_div_iff_mul_le (by norm_num)).2 (by omega), ?_, fun k hk hk₂ hqk hr => ?_⟩
+  · have h := (Nat.div_lt_iff_lt_mul (k := 1377) (x := u) (y := τ j₂ + 1) (by norm_num)).2
+      (by omega)
+    omega
+  obtain ⟨t₀, ht₀, hk₀, hs₀⟩ := segOp_first_reset (QK.eq_reset_of_mem_supp hr hqk) μ
+  refine hnr (A.locEq ⟨k, ⟨t₀, ht₀⟩⟩) (A.locEq_lt_of_lt _ _ hk) ?_ ?_ ?_
+  · rcases hk₂.lt_or_eq with hk₂ | rfl
+    · exact (A.locEq_lt_of_lt _ _ hk₂).le
+    · have h : t₀ ≤ s₂.val := le_of_not_gt fun h => hs₀ _ h h₂
+      rw [Fin.le_def, A.locEq_val, A.locEq_val]
+      exact Nat.add_le_add_left h _
+  · simp only [QSpec.blk, compile_kind]
+    rcases hk₀ with h | h <;> rw [h] <;> simp [QK.supp, QK.op, QOp.supp]
+  · rw [compile_kind]
+    rcases hk₀ with h | h <;> rw [h] <;> trivial
+
 end QSpec
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {Out : Type}
@@ -569,7 +659,45 @@ theorem placed_lbase {n : ℕ} (A : QSpec Q n Out) (col : Q → ℕ) (hcol : Fun
       QSpec.exists_walks_of_live_lconv hne (by simp) (by simp) hX hX' hs
     exact hjj (Fin.ext hτ)
 
--- SKEL unit=g15.lcp_geom size=L route=(i) dist ≤ 146; (ii) phases and live projection
+omit [Fintype Q] in
+/-- **The sites of a location span at most three numbers**: if its `CNOT` acts on neighbours of
+two lines, the numbers `sIdx` of the sites of its qubits lie between their smallest value `m`,
+whose residue modulo `3` is the phase of the location, and `m + 2`. -/
+theorem exists_sIdx_range (site : Q → ℕ × Bool) {a : QK Q}
+    (ha : ∀ q q', a = .cx q q' → LadderAdj (site q) (site q')) :
+    ∃ m, (lphase site a).val = m % 3 ∧ (∃ q ∈ a.supp, sIdx (site q) = m) ∧
+      ∀ q ∈ a.supp, m ≤ sIdx (site q) ∧ sIdx (site q) ≤ m + 2 := by
+  have single : ∀ q, a.qs = [q] → ∃ m, (lphase site a).val = m % 3 ∧
+      (∃ q ∈ a.supp, sIdx (site q) = m) ∧
+        ∀ q ∈ a.supp, m ≤ sIdx (site q) ∧ sIdx (site q) ≤ m + 2 := by
+    intro q h
+    refine ⟨sIdx (site q), by simp [lphase, h], ⟨q, QK.mem_qs.1 (by simp [h]), rfl⟩,
+      fun r hr => ?_⟩
+    rw [← QK.mem_qs, h, List.mem_singleton] at hr
+    subst hr
+    omega
+  cases a with
+  | cx q q' =>
+    have h := (ha q q' rfl).sIdx_le
+    refine ⟨min (sIdx (site q)) (sIdx (site q')), by simp [lphase, QK.qs], ?_, fun r hr => ?_⟩
+    · rcases min_choice (sIdx (site q)) (sIdx (site q')) with h' | h'
+      · exact ⟨q, by simp [QK.supp, QK.op, QOp.supp], h'.symm⟩
+      · exact ⟨q', by simp [QK.supp, QK.op, QOp.supp], h'.symm⟩
+    · simp only [QK.supp, QK.op, QOp.supp, mem_insert, mem_singleton] at hr
+      rcases hr with rfl | rfl <;> omega
+  | _ => exact single _ rfl
+
+omit [Fintype Q] in
+/-- **The columns of a segment lie in a window of `147` columns**: those of the blocks of
+qubits whose sites have numbers between `m` and `m + 2`. -/
+theorem ncol_mem_segOp {site : Q → ℕ × Bool} {a : QK Q} {m : ℕ}
+    (hm : ∀ q ∈ a.supp, m ≤ sIdx (site q) ∧ sIdx (site q) ≤ m + 2) {t : ℕ} {x : Q × MQ}
+    (hx : x ∈ (segOp a t).supp) : 49 * m ≤ ncol site x ∧ ncol site x ≤ 49 * m + 146 := by
+  have h := hm x.1 (segOp_supp_fst a t hx)
+  have := mqIdx_lt x.2
+  unfold ncol
+  omega
+
 /-- **One level keeps the circuit placed on two lines.** `CNOT`s: the qubits of a segment are
 blocks of neighbouring sites, so the columns of a compiled `CNOT` differ by at most `146` and the
 lanes of `147` ancillas suffice. Sites: a compiled data qubit in use is in a block of a qubit in
@@ -578,7 +706,79 @@ use within one walk only; walks run at the same time belong to segments of the s
 sites are three apart at the level below, so that their columns do not meet. -/
 theorem LSpec.placed_next {T : LSpec Q Out} (hS : T.spec.IsSched T.time)
     (hF : T.spec.IsFull T.time) (hP : T.Placed) : T.next.Placed := by
-  sorry
+  have _ := hF
+  have hcol : ∀ (J : Fin (T.n + 2)) (s : Fin (T.spec.kind J).len) (a b : Q × MQ),
+      T.spec.compile.kind (T.spec.locEq ⟨J, s⟩) = .cx a b →
+      ∃ m, (lphase T.site (T.spec.kind J)).val = m % 3 ∧
+        (∃ q ∈ T.spec.blk J, sIdx (T.site q) = m) ∧
+        49 * m ≤ ncol T.site a ∧ ncol T.site a ≤ 49 * m + 146 ∧
+        49 * m ≤ ncol T.site b ∧ ncol T.site b ≤ 49 * m + 146 := by
+    intro J s a b h
+    rw [QSpec.compile_kind] at h
+    obtain ⟨m, hm, hq, hr⟩ := exists_sIdx_range T.site fun q q' h => hP.1 J q q' h
+    have ha := ncol_mem_segOp hr (t := s) (x := a) (by rw [h]; simp [QK.supp, QK.op, QOp.supp])
+    have hb := ncol_mem_segOp hr (t := s) (x := b) (by rw [h]; simp [QK.supp, QK.op, QOp.supp])
+    exact ⟨m, hm, hq, ha.1, ha.2, hb.1, hb.2⟩
+  have hR : ∀ y a b, T.spec.compile.kind y = .cx a b →
+      walkDist (ncol T.site) a b + 1 ≤ 147 := by
+    intro y a b hy
+    obtain ⟨⟨J, s⟩, rfl⟩ := T.spec.locEq.surjective y
+    obtain ⟨m, -, -, h⟩ := hcol J s a b hy
+    unfold walkDist
+    split_ifs <;> omega
+  have hS' := QSpec.isSched_ltime (τ := T.ptime)
+    (QSpec.isSched_pctime hS fun j => lphase T.site (T.spec.kind j)) (ncol T.site) 147
+  refine ⟨fun y x x' hy => ?_, fun X X' t hne hX hX' hs => ?_⟩
+  · obtain ⟨j, hj⟩ := QSpec.exists_kind_eq_cx_of_wfill hy
+    exact QSpec.ladderAdj_lconv _ _ 147 hR j x x' hj
+  dsimp only [LSpec.next] at hX hX' hs
+  replace hX := QSpec.live_of_live_wfill hS' hX
+  replace hX' := QSpec.live_of_live_wfill hS' hX'
+  rcases X with ⟨⟨q, μ⟩, _ | ⟨d, i⟩⟩ <;> rcases X' with ⟨⟨q', μ'⟩, _ | ⟨d', i'⟩⟩
+  · simp only [lsite, ncol, Prod.mk.injEq, and_true] at hs
+    have h1 := mqIdx_lt μ
+    have h2 := mqIdx_lt μ'
+    obtain rfl : μ = μ' := mqIdx_injective (by omega)
+    have hq : q ≠ q' := fun h => hne (by rw [h])
+    obtain ⟨-, hl⟩ := QSpec.live_of_live_lconv hX
+    obtain ⟨-, hl'⟩ := QSpec.live_of_live_lconv hX'
+    exact hP.2 q q' _ hq (QSpec.live_of_live_compile hl) (QSpec.live_of_live_compile hl')
+      (sIdx_injective (by omega))
+  · rw [lsite_some] at hs
+    simp [lsite] at hs
+  · rw [lsite_some] at hs
+    simp [lsite] at hs
+  obtain ⟨j, j', a, a', hjj, hτ, hj, hj', hm, hm'⟩ :=
+    QSpec.exists_walks_of_live_lconv hne (by simp) (by simp) hX hX' hs
+  obtain ⟨⟨J, s⟩, rfl⟩ := T.spec.locEq.surjective j
+  obtain ⟨⟨J', s'⟩, rfl⟩ := T.spec.locEq.surjective j'
+  unfold LSpec.ptime at hτ
+  rw [QSpec.pctime_locEq, QSpec.pctime_locEq] at hτ
+  have hs₁ : s.val < 459 := s.isLt.trans_le (QK.len_le _)
+  have hs₂ : s'.val < 459 := s'.isLt.trans_le (QK.len_le _)
+  have hp₁ := (lphase T.site (T.spec.kind J)).isLt
+  have hp₂ := (lphase T.site (T.spec.kind J')).isLt
+  have hT : T.time J = T.time J' := by omega
+  have hJ : J ≠ J' := by
+    rintro rfl
+    exact hjj (by rw [show s = s' from Fin.ext (by omega)])
+  have hdis : Disjoint (T.spec.blk J) (T.spec.blk J') := by
+    rcases lt_or_gt_of_ne hJ with h | h
+    · exact (hS J J' h hT.ge).1
+    · exact (hS J' J h hT.le).1.symm
+  obtain ⟨m, hm₃, ⟨r, hr, hrm⟩, ha₁, ha₂, hx₁, hx₂⟩ := hcol J s a _ hj
+  obtain ⟨m', hm₃', ⟨r', hr', hrm'⟩, ha₁', ha₂', hx₁', hx₂'⟩ := hcol J' s' a' _ hj'
+  have hlive : ∀ {J₀ : Fin (T.n + 2)} {r₀ : Q}, r₀ ∈ T.spec.blk J₀ →
+      T.spec.Live T.time r₀ (T.time J₀) := fun h =>
+    ⟨_, _, le_rfl, h, h, le_rfl, le_rfl, fun _ h₁ h₂ => absurd (h₁.trans_le h₂) (lt_irrefl _)⟩
+  have hmm : m ≠ m' := by
+    intro he
+    refine hP.2 r r' _ (fun h => disjoint_left.1 hdis hr (h ▸ hr')) (hlive hr)
+      (by rw [hT]; exact hlive hr') (sIdx_injective (by omega))
+  have hc := lsite_mem_walkPath_le (ncol T.site) hm
+  have hc' := lsite_mem_walkPath_le (ncol T.site) hm'
+  rw [hs] at hc
+  omega
 
 /-- **Every level of the tower on two lines is placed on two lines**, if the level `0` is. -/
 theorem placed_ltower {T : LSpec Q Out} (hS : T.spec.IsSched T.time)
