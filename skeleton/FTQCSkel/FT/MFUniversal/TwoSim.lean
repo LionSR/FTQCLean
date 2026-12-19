@@ -66,7 +66,6 @@ theorem goodFamCoh_cohIdealOn [Fintype R] [DecidableEq R] (G : KFam L) (P : Matr
     simp only [↓reduceIte]
     rfl
 
--- SKEL unit=g15.mt_sim size=M route=as goodFamCh_spec, without projectivity: K' k = D K D†(1⊗P)
 /-- **The step at a good location, up to the labels** (Gottesman, Theorem 14.2 and Lemma 14.5,
 with Section 15.3.1). Let every Kraus operator `k` of the trace-preserving rectangle `K`, in
 decoded coordinates, act on the inputs filtered by `1 ⊗ P` as the sum over the labels
@@ -81,7 +80,49 @@ theorem goodFamCoh_spec [Fintype L] [DecidableEq L] [Fintype R] [DecidableEq R] 
     (goodFamCoh G P A).IsTP ∧ ∀ σ : Matrix (L × R) (L × R) ℂ,
       ((1 : Matrix L L ℂ) ⊗ₖ P) * σ = σ → σ * ((1 : Matrix L L ℂ) ⊗ₖ P) = σ →
       (goodFamCoh G P A).app σ = (K.conj D).app σ := by
-  sorry
+  classical
+  have h𝒬 : ((1 : Matrix L L ℂ) ⊗ₖ P).IsHermitian := by
+    rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one, hP.eq]
+  have h𝒬𝒬 : ((1 : Matrix L L ℂ) ⊗ₖ P) * ((1 : Matrix L L ℂ) ⊗ₖ P) = (1 : Matrix L L ℂ) ⊗ₖ P := by
+    rw [← mul_kronecker_mul, Matrix.one_mul, hPP]
+  -- the good Kraus operators are the decoded rectangle restricted to the filter
+  have hW : ∀ k, ∑ a, G.op a ⊗ₖ (A k a * P) = D * K.op k * Dᴴ * ((1 : Matrix L L ℂ) ⊗ₖ P) := by
+    intro k
+    rw [← h𝒬𝒬, ← Matrix.mul_assoc, hA k, Matrix.sum_mul]
+    exact Finset.sum_congr rfl fun a _ => by rw [← mul_kronecker_mul, Matrix.mul_one]
+  have hQ : (1 - P)ᴴ * (1 - P) = 1 - P := by
+    rw [conjTranspose_sub, conjTranspose_one, hP.eq, Matrix.sub_mul, Matrix.one_mul,
+      Matrix.mul_sub, Matrix.mul_one, hPP, sub_self, sub_zero]
+  refine ⟨?_, fun σ h1 h2 => ?_⟩
+  · have hTP : ∑ k, (D * K.op k * Dᴴ)ᴴ * (D * K.op k * Dᴴ) = 1 := KFam.IsTP.conj hD hD' hK
+    change ∑ o : K.idx ⊕ G.idx, (Sum.elim (fun k => ∑ a, G.op a ⊗ₖ (A k a * P))
+      (fun a => G.op a ⊗ₖ (1 - P)) o)ᴴ * Sum.elim (fun k => ∑ a, G.op a ⊗ₖ (A k a * P))
+        (fun a => G.op a ⊗ₖ (1 - P)) o = 1
+    rw [Fintype.sum_sum_type]
+    simp only [Sum.elim_inl, Sum.elim_inr, hW]
+    have e1 : ∀ k, (D * K.op k * Dᴴ * ((1 : Matrix L L ℂ) ⊗ₖ P))ᴴ *
+        (D * K.op k * Dᴴ * ((1 : Matrix L L ℂ) ⊗ₖ P)) = ((1 : Matrix L L ℂ) ⊗ₖ P) *
+          ((D * K.op k * Dᴴ)ᴴ * (D * K.op k * Dᴴ)) * ((1 : Matrix L L ℂ) ⊗ₖ P) := fun k => by
+      rw [conjTranspose_mul (D * K.op k * Dᴴ), h𝒬.eq]
+      simp only [Matrix.mul_assoc]
+    have e2 : ∀ a, (G.op a ⊗ₖ (1 - P))ᴴ * (G.op a ⊗ₖ (1 - P)) =
+        ((G.op a)ᴴ * G.op a) ⊗ₖ (1 - P) := fun a => by
+      rw [conjTranspose_kronecker, ← mul_kronecker_mul, hQ]
+    simp only [e1, e2]
+    rw [← Finset.sum_mul, ← Finset.mul_sum, hTP, Matrix.mul_one, h𝒬𝒬,
+      ← KFam.sum_kronecker_left, hG, ← kronecker_add, add_sub_cancel, one_kronecker_one]
+  · have hfil := mul_mul_conjTranspose_eq_of_filter h𝒬 h1 h2
+    change ∑ o : K.idx ⊕ G.idx, Sum.elim (fun k => ∑ a, G.op a ⊗ₖ (A k a * P))
+        (fun a => G.op a ⊗ₖ (1 - P)) o * σ * (Sum.elim (fun k => ∑ a, G.op a ⊗ₖ (A k a * P))
+          (fun a => G.op a ⊗ₖ (1 - P)) o)ᴴ = ∑ k, (D * K.op k * Dᴴ) * σ * (D * K.op k * Dᴴ)ᴴ
+    rw [Fintype.sum_sum_type]
+    simp only [Sum.elim_inl, Sum.elim_inr, hW]
+    have hz : ∑ a : G.idx, (G.op a ⊗ₖ (1 - P)) * σ * (G.op a ⊗ₖ (1 - P))ᴴ = 0 :=
+      Finset.sum_eq_zero fun a _ => by
+        rw [hfil, ← mul_kronecker_mul, Matrix.sub_mul, Matrix.one_mul, hPP, sub_self,
+          kronecker_zero, Matrix.zero_mul, Matrix.zero_mul]
+    rw [hz, add_zero]
+    exact Finset.sum_congr rfl fun k _ => (hfil _).symm
 
 end Algebra
 
