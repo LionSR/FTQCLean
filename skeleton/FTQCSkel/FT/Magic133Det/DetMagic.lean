@@ -107,13 +107,43 @@ noncomputable def faults (tv : ℕ) (b : DetPrepBranch dd n) : ℕ :=
     (fun _ i => (b.ecs i).faults) t 1 + b.eb.s)
 
 omit [Fintype κ] [DecidableEq κ] in
--- SKEL unit=g13.td_magic size=M route=measBlocks_correct_isFTPrep_of_isMeasRound, k = 1
 /-- **Lemma 13.5, deterministic form, for the magic ancilla of `T_j` of any stabilizer code**:
 every branch of the preparation is a fault-tolerant preparation, in the code of the magic
 ancilla, of `T|+⟩`, whatever the outcomes. -/
 theorem isFTPrep (e : Fin (n + 1) ≃ SelLoc (Fin 2 × ι) ⊕ CorrLoc (Fin 2 × ι)) (tv : ℕ)
     (b : DetPrepBranch dd n) : dd.td.dec.IsFTPrep magicL (b.state e tv) (b.faults tv) := by
-  sorry
+  have hpow : dd.td.UL ^ 2 = 1 := by
+    have h := congrArg (fun x : Clifford (Fin 1) =>
+      ((x : Matrix.unitaryGroup (Fin 1 → F2) ℂ) : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ)) dd.td.hCC
+    simpa [TeleData.UL, sq] using h
+  have hC : dd.td.dec.IsFTGate (if b.outcome = 0 then 1 else dd.Lc)
+      (b.eb.E * FT.transversal1 (if b.outcome = 0 then fun _ => 1 else dd.Wc)) b.eb.s := by
+    unfold TeleData.dec
+    split_ifs
+    · exact dd.td.F.transversal1_isFTGate dd.td.z dd.td.hMin dd.td.hd
+        (fun _ => SteaneFTProtocol.one_unitary)
+        (by rw [FT.transversal1, Matrix.piKron_one, Matrix.one_mul, Matrix.mul_one]) b.eb.hE
+    · exact dd.td.F.transversal1_isFTGate dd.td.z dd.td.hMin dd.td.hd dd.hWc
+        (by rw [FT.transversal1]; exact dd.hWL) b.eb.hE
+  have hv : ∀ y, ∃ a : ℂ, (if b.outcome = 0 then 1 else dd.Lc) *ᵥ
+      (IdealDecoder.blockProjQ (fun _ i => (b.rounds i).outcome) (fun _ => dd.td.UL) t 1 *ᵥ y) =
+        a • magicL := by
+    intro y
+    have hP : IdealDecoder.blockProjQ (fun _ i => (b.rounds i).outcome) (fun _ => dd.td.UL) t 1 =
+        eigProj dd.td.UL b.outcome := by
+      simp [IdealDecoder.blockProjQ, VerifiedCatChain.descProd, outcome]
+    rw [hP]
+    rcases F2.eq_zero_or_eq_one b.outcome with h | h
+    · rw [ite_eq_left h, Matrix.one_mulVec, h]
+      exact dd.hfix y
+    · rw [ite_eq_right (by rw [h]; exact one_ne_zero), h]
+      exact dd.hcorr y
+  have hB : ∀ B : VerKnillBranch (magicCode F z j) t, dd.td.dec.IsFTEC B.2.op B.faults :=
+    fun B => VerKnillBranch.isFTEC dd.td.F dd.td.z dd.td.hMin dd.td.hd B
+  exact IdealDecoder.measBlocks_correct_isFTPrep_of_isMeasRound (k := 1)
+    (Ubar := fun _ => dd.td.UL) (oA := fun _ i => (b.rounds i).outcome) (fun _ _ => hpow)
+    (fun _ _ i _ => (b.rounds i).isMeasRound e tv) (fun _ _ j _ => hB (b.ecs j)) hC
+    (hB b.ec₀) hv b.ψ
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- **The deterministic preparation prepares the magic ancilla**: a branch with at most `t`
