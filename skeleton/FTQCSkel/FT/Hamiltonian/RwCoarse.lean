@@ -148,6 +148,170 @@ theorem conj_eq_neg_of_ne {X : Type} [Fintype X] [DecidableEq X] {U M : Matrix X
       Matrix.neg_mul] at e
     exact neg_eq_iff_eq_neg.mp e
 
+/-- **The Pauli average on `S` as a Gram form** (the algebraic core of Lemma 15.7 with operators
+on `S`). Let `W_a` be a family of operators indexed by the characters of the records, each
+either `0` (dead) or an involution (live), multiplicative from a live character, and multiplied
+by a sign `χ_a(t_u)` under conjugation by every Pauli frame `u`. Let `B̂_a` vanish at the dead
+characters, let `B̂_a W_a` act on `S` for the live ones, and let `B̂_{a + c} = W_c B̂_a` whenever
+`W_c` is live and commutes with the Pauli frames on `S`. Then
+`B̂_a = ∑_i X_iᴴ W_a Y_i` for every character `a`, with all `X_i` and `Y_i` on `S`. -/
+theorem exists_sum_conj_eq {L : Type} [Fintype L] {S : Finset Q}
+    {W Bh : (L → Bool) → Matrix (Q → F2) (Q → F2) ℂ}
+    (hadd : ∀ a b, W a ≠ 0 → W (a + b) = W a * W b) (hinv : ∀ a, W a ≠ 0 → W a * W a = 1)
+    (hdead : ∀ a, W a = 0 → Bh a = 0) (hloc : ∀ a, W a ≠ 0 → IsLocalMat S (Bh a * W a))
+    (hconj : ∀ u : Fr Q, ∃ t : L → Bool, ∀ a,
+      (pmat u.1 u.2)ᴴ * W a * pmat u.1 u.2 = (chiR a t : ℂ) • W a)
+    (hleft : ∀ a c, W c ≠ 0 → (∀ P : Fr Q, (∀ r ∉ S, P.1 r = 0 ∧ P.2 r = 0) →
+      W c * pmat P.1 P.2 = pmat P.1 P.2 * W c) → Bh (a + c) = W c * Bh a) :
+    ∃ (m : ℕ) (X Y : Fin m → Matrix (Q → F2) (Q → F2) ℂ), (∀ i, IsLocalMat S (X i)) ∧
+      (∀ i, IsLocalMat S (Y i)) ∧ ∀ a, ∑ i, (X i)ᴴ * W a * Y i = Bh a := by
+  classical
+  obtain ⟨LS, hLS⟩ : ∃ LS : Finset (L → Bool), ∀ c, c ∈ LS ↔ W c ≠ 0 ∧
+      ∀ P : Fr Q, (∀ r ∉ S, P.1 r = 0 ∧ P.2 r = 0) →
+        W c * pmat P.1 P.2 = pmat P.1 P.2 * W c :=
+    ⟨univ.filter fun c => W c ≠ 0 ∧ ∀ P : Fr Q, (∀ r ∉ S, P.1 r = 0 ∧ P.2 r = 0) →
+      W c * pmat P.1 P.2 = pmat P.1 P.2 * W c, fun c => by rw [mem_filter, and_iff_right
+        (mem_univ c)]⟩
+  set U := univ.filter fun u : Fr Q => ∀ r ∉ S, u.1 r = 0 ∧ u.2 r = 0 with hU
+  have hcancel : ∀ a b : L → Bool, b + (a + b) = a := fun a b => by
+    rw [add_comm a b, ← add_assoc, bvec_add_self, zero_add]
+  have hne : ∀ a c, W a ≠ 0 → W c ≠ 0 → W (a + c) ≠ 0 := fun a c ha hc h => by
+    have h1 : W a * W c * (W c * W a) = 1 := by
+      rw [Matrix.mul_assoc, ← Matrix.mul_assoc (W c), hinv c hc, Matrix.one_mul, hinv a ha]
+    rw [← hadd a c ha, h, Matrix.zero_mul] at h1
+    exact zero_ne_one h1
+  -- `B̂_b W_b` is constant on the classes of the characters off `S`
+  have hZ : ∀ b c, W b ≠ 0 → c ∈ LS → Bh (b + c) * W (b + c) = Bh b * W b := by
+    intro b c hb hc
+    obtain ⟨hc0, hcomm⟩ := (hLS c).mp hc
+    have hWc : IsLocalMat (univ \ S) (W c) := isLocalMat_of_conj fun u hu => by
+      rw [Matrix.mul_assoc, hcomm u fun r hr => hu r (mem_sdiff.mpr ⟨mem_univ r, hr⟩),
+        ← Matrix.mul_assoc, pmat_conjTranspose_mul_self, Matrix.one_mul]
+    have hcm := (hloc b hb).commute hWc disjoint_sdiff
+    rw [hleft b c hc0 hcomm, hadd b c hb]
+    calc W c * Bh b * (W b * W c) = W c * (Bh b * W b * W c) := by
+          simp only [Matrix.mul_assoc]
+      _ = Bh b * W b := by rw [hcm, ← Matrix.mul_assoc, hinv c hc0, Matrix.one_mul]
+  -- the Pauli average on `S` keeps the characters off `S` and kills the others
+  have hA : ∀ c, ∑ u : Fr Q, (if ∀ r ∉ S, u.1 r = 0 ∧ u.2 r = 0 then
+      pmat u.1 u.2 * W c * (pmat u.1 u.2)ᴴ else 0) =
+        if c ∈ LS then (U.card : ℂ) • W c else 0 := by
+    intro c
+    split_ifs with hc
+    · exact sum_pmat_conj_of_commute ((hLS c).mp hc).2
+    · by_cases hc0 : W c = 0
+      · simp [hc0]
+      · have h : ¬ ∀ P : Fr Q, (∀ r ∉ S, P.1 r = 0 ∧ P.2 r = 0) →
+            W c * pmat P.1 P.2 = pmat P.1 P.2 * W c := fun h => hc ((hLS c).mpr ⟨hc0, h⟩)
+        simp only [not_forall] at h
+        obtain ⟨u₀, hu₀, hne₀⟩ := h
+        obtain ⟨t, ht⟩ := hconj u₀
+        exact sum_pmat_conj_eq_zero hu₀ (conj_eq_neg_of_ne (pmat_mul_conjTranspose_self _ _)
+          (chiR_pm c t) (ht c) hne₀)
+  -- one term of the map, at the live character `b`
+  have hT : ∀ b, W b ≠ 0 → ∀ a₀, ∑ u : Fr Q, (if ∀ r ∉ S, u.1 r = 0 ∧ u.2 r = 0 then
+      Bh a₀ * W a₀ * (W a₀ * pmat u.1 u.2 * W a₀) * W b * (pmat u.1 u.2)ᴴ else 0) =
+        if a₀ + b ∈ LS then (U.card : ℂ) • Bh b else 0 := by
+    intro b hb a₀
+    have e : ∑ u : Fr Q, (if ∀ r ∉ S, u.1 r = 0 ∧ u.2 r = 0 then
+        Bh a₀ * W a₀ * (W a₀ * pmat u.1 u.2 * W a₀) * W b * (pmat u.1 u.2)ᴴ else 0) =
+          Bh a₀ * W a₀ * W a₀ * ∑ u : Fr Q, (if ∀ r ∉ S, u.1 r = 0 ∧ u.2 r = 0 then
+            pmat u.1 u.2 * (W a₀ * W b) * (pmat u.1 u.2)ᴴ else 0) := by
+      rw [Matrix.mul_sum]
+      refine sum_congr rfl fun u _ => ?_
+      split_ifs
+      · simp only [Matrix.mul_assoc]
+      · rw [Matrix.mul_zero]
+    by_cases ha₀ : W a₀ = 0
+    · have hn : a₀ + b ∉ LS := fun h => by
+        have h1 := hne b (a₀ + b) hb ((hLS _).mp h).1
+        rw [hcancel, ha₀] at h1
+        exact h1 rfl
+      rw [e, ite_eq_right hn, ha₀, Matrix.mul_zero, Matrix.zero_mul]
+    · rw [e, ← hadd a₀ b ha₀, hA]
+      split_ifs with h
+      · have hz := hZ b (a₀ + b) hb h
+        rw [hcancel] at hz
+        rw [Matrix.mul_smul, Matrix.mul_assoc (Bh a₀ * W a₀), hadd a₀ b ha₀,
+          ← Matrix.mul_assoc (W a₀), hinv a₀ ha₀, Matrix.one_mul, hz, Matrix.mul_assoc,
+          hinv b hb, Matrix.mul_one]
+      · rw [Matrix.mul_zero]
+  -- the whole map, at the live character `b`
+  have hS : ∀ b, W b ≠ 0 → ∑ a₀, ∑ u : Fr Q, (if ∀ r ∉ S, u.1 r = 0 ∧ u.2 r = 0 then
+      Bh a₀ * W a₀ * (W a₀ * pmat u.1 u.2 * W a₀) * W b * (pmat u.1 u.2)ᴴ else 0) =
+        ((LS.card : ℂ) * U.card) • Bh b := by
+    intro b hb
+    rw [sum_congr rfl fun a₀ _ => hT b hb a₀,
+      Fintype.sum_equiv (Equiv.addRight b)
+        (fun a₀ => if a₀ + b ∈ LS then (U.card : ℂ) • Bh b else 0)
+        (fun c => if c ∈ LS then (U.card : ℂ) • Bh b else 0) fun _ => rfl,
+      ← sum_filter, filter_mem_eq_inter, univ_inter, sum_const, ← Nat.cast_smul_eq_nsmul ℂ,
+      smul_smul]
+  have hpos : ∀ b, W b ≠ 0 → (LS.card : ℂ) * U.card ≠ 0 := by
+    intro b hb
+    have h0 : W 0 = 1 := by rw [← bvec_add_self b, hadd b b hb, hinv b hb]
+    have hLS0 : (0 : L → Bool) ∈ LS := (hLS 0).mpr ⟨by rw [h0]; exact one_ne_zero,
+      fun P _ => by rw [h0, Matrix.one_mul, Matrix.mul_one]⟩
+    have hU0 : (0 : Fr Q) ∈ U := mem_filter.mpr ⟨mem_univ _, fun r _ => ⟨rfl, rfl⟩⟩
+    exact mul_ne_zero (Nat.cast_ne_zero.mpr (card_ne_zero_of_mem hLS0))
+      (Nat.cast_ne_zero.mpr (card_ne_zero_of_mem hU0))
+  -- the operators, indexed by a character and a Pauli frame
+  set X' : (L → Bool) × Fr Q → Matrix (Q → F2) (Q → F2) ℂ := fun i =>
+    if ∀ r ∉ S, i.2.1 r = 0 ∧ i.2.2 r = 0 then
+      (Bh i.1 * W i.1 * (W i.1 * pmat i.2.1 i.2.2 * W i.1))ᴴ else 0 with hX'
+  set Y' : (L → Bool) × Fr Q → Matrix (Q → F2) (Q → F2) ℂ := fun i =>
+    if ∀ r ∉ S, i.2.1 r = 0 ∧ i.2.2 r = 0 then
+      ((LS.card : ℂ) * U.card)⁻¹ • (pmat i.2.1 i.2.2)ᴴ else 0 with hY'
+  have hXY : ∀ a, ∑ i, (X' i)ᴴ * W a * Y' i = Bh a := by
+    intro a
+    by_cases ha : W a = 0
+    · rw [hdead a ha, ha]
+      simp
+    · rw [Fintype.sum_prod_type]
+      calc ∑ a₀, ∑ u, (X' (a₀, u))ᴴ * W a * Y' (a₀, u) =
+            ((LS.card : ℂ) * U.card)⁻¹ • ∑ a₀, ∑ u : Fr Q,
+              (if ∀ r ∉ S, u.1 r = 0 ∧ u.2 r = 0 then Bh a₀ * W a₀ *
+                (W a₀ * pmat u.1 u.2 * W a₀) * W a * (pmat u.1 u.2)ᴴ else 0) := by
+            simp only [smul_sum]
+            refine sum_congr rfl fun a₀ _ => sum_congr rfl fun u _ => ?_
+            simp only [hX', hY']
+            split_ifs
+            · rw [conjTranspose_conjTranspose, Matrix.mul_smul]
+            · rw [conjTranspose_zero, Matrix.zero_mul, Matrix.zero_mul, smul_zero]
+        _ = Bh a := by rw [hS a ha, smul_smul, inv_mul_cancel₀ (hpos a ha), one_smul]
+  have hX : ∀ i, IsLocalMat S (X' i) := by
+    rintro ⟨a₀, u⟩
+    simp only [hX']
+    split_ifs with hu
+    · refine IsLocalMat.conjTranspose ?_
+      by_cases ha₀ : W a₀ = 0
+      · rw [ha₀, Matrix.mul_zero, Matrix.zero_mul]
+        exact isLocalMat_zero S
+      · obtain ⟨t, ht⟩ := hconj u
+        have hpu : IsLocalMat S (pmat u.1 u.2) := isLocalMat_pmat
+          (mem_supF.mpr fun q hq => (hu q hq).1) (mem_supF.mpr fun q hq => (hu q hq).2)
+        have h1 : W a₀ * pmat u.1 u.2 = pmat u.1 u.2 * ((chiR a₀ t : ℂ) • W a₀) := by
+          rw [← ht a₀, ← Matrix.mul_assoc, ← Matrix.mul_assoc, pmat_mul_conjTranspose_self,
+            Matrix.one_mul]
+        have e : W a₀ * pmat u.1 u.2 * W a₀ = (chiR a₀ t : ℂ) • pmat u.1 u.2 := by
+          rw [h1, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc, hinv a₀ ha₀,
+            Matrix.mul_one]
+        rw [e]
+        exact (hloc a₀ ha₀).mul (hpu.smul _)
+    · exact isLocalMat_zero S
+  have hY : ∀ i, IsLocalMat S (Y' i) := by
+    rintro ⟨a₀, u⟩
+    simp only [hY']
+    split_ifs with hu
+    · exact (isLocalMat_pmat (mem_supF.mpr fun q hq => (hu q hq).1)
+        (mem_supF.mpr fun q hq => (hu q hq).2)).conjTranspose.smul _
+    · exact isLocalMat_zero S
+  set e := Fintype.equivFin ((L → Bool) × Fr Q)
+  refine ⟨Fintype.card ((L → Bool) × Fr Q), fun j => X' (e.symm j), fun j => Y' (e.symm j),
+    fun j => hX _, fun j => hY _, fun a => ?_⟩
+  rw [← hXY a]
+  exact Equiv.sum_comp e.symm fun i => (X' i)ᴴ * W a * Y' i
+
 end Average
 
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MagicIn A Rm)
@@ -280,8 +444,6 @@ theorem isLocalMat_sum_chiR_gBW_mul_heisR (κ' : (compW A M F).C.L → Bool) (n 
         rw [hB, hW, Matrix.smul_mul, Matrix.mul_smul, smul_smul, ← Complex.ofReal_mul,
           chiR_mul_self, Complex.ofReal_one, one_smul]
 
--- SKEL unit=g15.rw_coarse size=L route=Z_a constant on the classes of the characters off S
--- (heisR_mul_gBW_of_commute), the Pauli average on S, Fourier inversion eq_of_chiR_smul
 /-- **Lemma 15.7 in Gram form for leaf-faulty runs** (operators on the union of the bad
 leaves). For two fault paths of the level `n` whose level-`0` bad sets are leaves, there are
 operators `X_i`, `Y_i` on the raw qubits of the union of their bad leaves such that, for all raw
@@ -302,6 +464,34 @@ theorem gram_coarse_rw (κ' : (compW A M F).C.L → Bool) (n : ℕ)
       ∀ (ψ φ : (Rm × F.Lv → F2) → ℂ) (κ : (compW A M F).C.L → Bool),
         gramQ (readQ ((lvn A M F n).slice κ')) (runW A M F n N ψ) (runW A M F n N' φ) κ =
           ∑ i, star (X i *ᵥ ψ) ⬝ᵥ (gR A M F κ' κ *ᵥ (Y i *ᵥ φ)) := by
-  sorry
+  obtain ⟨m, X, Y, hX, hY, hXY⟩ := exists_sum_conj_eq (W := heisR A M F κ')
+    (Bh := fun a => ∑ κ, (chiR a κ : ℂ) • gBW A M F κ' n N N' κ)
+    (fun a b ha => heisR_add A M F κ' a b fun h => ha (heisR_eq_zero A M F κ' a h))
+    (fun a ha => (heisR_live A M F κ' a fun h => ha (heisR_eq_zero A M F κ' a h)).2.2)
+    (fun a ha => sum_chiR_gBW_dead A M F κ' n hΦ hΦ' hN hN' a
+      (by_contra fun h => heisR_ne_zero A M F κ' a h ha))
+    (fun a ha => isLocalMat_sum_chiR_gBW_mul_heisR A M F κ' n hΦ hΦ' hN hN' a
+      fun h => ha (heisR_eq_zero A M F κ' a h))
+    (fun u => by
+      obtain ⟨wf, Fl, hs⟩ := exists_spath ((lv0 A M F).slice κ')
+        (ext (jlevel (compMagic A M F) 0).ι u.1, ext (jlevel (compMagic A M F) 0).ι u.2)
+      exact ⟨_, conj_heisR A M F κ' hs⟩)
+    (fun a c hc hcomm => by
+      rw [Matrix.mul_sum]
+      refine sum_congr rfl fun κ _ => ?_
+      rw [Matrix.mul_smul, heisR_mul_gBW_of_commute A M F κ' n hΦ hN c
+        (fun h => hc (heisR_eq_zero A M F κ' c h))
+        (fun P hP => hcomm P fun r hr => hP r fun h => hr (mem_union_left _ h)) κ, smul_smul,
+        chiR_comm (a + c), chiR_add, chiR_comm κ a, chiR_comm κ c, Complex.ofReal_mul])
+  have hG : ∀ κ, gBW A M F κ' n N N' κ = ∑ i, (X i)ᴴ * gR A M F κ' κ * Y i := by
+    refine congrFun (eq_of_chiR_smul fun a => ?_)
+    rw [← hXY a, ← sum_chiR_gR A M F κ' a]
+    simp only [Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_smul, Matrix.smul_mul, smul_sum]
+    exact sum_comm
+  refine ⟨m, X, Y, hX, hY, fun ψ φ κ => ?_⟩
+  rw [gram_eq_gBW, hG κ, Matrix.sum_mulVec, dotProduct_sum]
+  refine sum_congr rfl fun i _ => ?_
+  rw [← mulVec_mulVec, ← mulVec_mulVec, star_mulVec_dot]
+
 
 end QHam
