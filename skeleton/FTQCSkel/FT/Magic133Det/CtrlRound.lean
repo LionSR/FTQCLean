@@ -91,15 +91,17 @@ noncomputable def corr (mx mz : ι → F2) (p : CorrLoc ι) (a : ZMod 2) : Op3 �
   corrGate (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val) d.w
     (d.corrPhase mx mz) mx mz p a
 
--- SKEL unit=g13.td_ctrl size=S route=exists_corrPhase with Classical.epsilon_spec
 /-- The phase of the selected correction is a phase with which the two fault-free circuits act
 on the code as the same multiple of the identity and of the measured operator. -/
 theorem corrPhase_spec (mx mz : ι → F2) :
     ‖d.corrPhase mx mz‖ = 1 ∧ ∃ c : ℂ, ∀ a : ZMod 2,
       teleBil mx mz (fun _ => 1) (selAnc S d.Ubar a)
           (prodML (CorrLoc ι) (Op3 ι) fun p => d.corr mx mz p a) *
-        d.F.encoderMatrix d.z = c • (d.F.encoderMatrix d.z * if a = 0 then 1 else d.UL) := by
-  sorry
+        d.F.encoderMatrix d.z = c • (d.F.encoderMatrix d.z * if a = 0 then 1 else d.UL) :=
+  Classical.epsilon_spec (exists_corrPhase (span_range_subtype_val S.hat)
+    (isSympDecoder_minWeightSympDecoder _ t) (implementsAction_encodedGate d.F d.z d.C)
+    (isFrameAction_cliffordAction _ d.C) d.F d.z (encodedGate_mul_encoderMatrix d.F d.z _)
+    (d.C : Matrix.unitaryGroup (lam → F2) ℂ).property mx mz)
 
 -- SKEL unit=g13.td_ctrl size=L route=faultProp: selLin_mem_nearSpace, teleBil_isGa; clean: spec
 /-- **The teleported gadget with selected gates is fault-tolerant**: with ancilla pairs within

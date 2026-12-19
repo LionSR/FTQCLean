@@ -37,11 +37,12 @@ open QCoh CSSTower HTower STower CoherentTower
 
 variable {Out : Type}
 
--- SKEL unit=g15.lc_support size=S route=D.complete, regRec_of_mem twice
 /-- The record of a record is the record. -/
 theorem regRec_regRec (D : STower.Circuit Out) (s : D.L → Bool) :
     regRec D.prog (regRec D.prog s) = regRec D.prog s := by
-  sorry
+  funext l
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (D.complete l)
+  rw [regRec_of_mem D.nodup _ hx, regRec_of_mem D.nodup _ hx, ← Bool.and_assoc, Bool.and_self]
 
 -- SKEL unit=g15.lc_support size=M route=M l b = skraus (G l) (b + flip); runC = kcol
 /-- **A Pauli fault pattern is a fault run**: a record of positive probability under Pauli
@@ -52,7 +53,6 @@ theorem exists_frames_of_recDist_pos (D : STower.Circuit Out) {Ω : Finset D.L}
     ∃ M ∈ Frames D Ω, ∃ q : Cfg D.L D.Q, regRec D.prog q.1 = r ∧ runC D.prog M q ≠ 0 := by
   sorry
 
--- SKEL unit=g15.lc_support size=S route=recDist_badW, as recDist_pos_of_goodRun
 /-- **Lemma 14.5 on the support of a fault run**: the decoded record of a configuration on which
 a fault run of the simulation does not vanish has positive probability in `E` under some Pauli
 faults confined to the bad locations. -/
@@ -62,7 +62,16 @@ theorem recDist_decP_pos (E : STower.Circuit Out) (σ : E.L → ℕ)
     (hM : M ∈ Frames (ftW E σ) Φ) {p : Cfg (ftW E σ).L (ftW E σ).Q}
     (hp : runC (ftW E σ).prog M p ≠ 0) :
     ∃ G : E.L → Fault, (∀ l, l ∉ badW E σ Φ → G l = 0) ∧ 0 < E.recDist G (decP E σ p) := by
-  sorry
+  obtain ⟨F, hF, h⟩ := exists_recDist_pos_of_runC_ne_zero (ftW E σ) hM hp
+  obtain ⟨G, hG, hlaw⟩ := recDist_badW E σ hE hσ hF
+  refine ⟨G, hG, ?_⟩
+  rw [← hlaw (decP E σ p)]
+  refine lt_of_lt_of_le h ?_
+  refine le_trans ?_ (single_le_sum (fun ρ _ => ?_) (mem_univ (regRec (ftW E σ).prog p.1)))
+  · exact le_of_eq (ite_eq_left rfl).symm
+  · split_ifs
+    · exact (ftW E σ).recDist_nonneg F ρ
+    · exact le_rfl
 
 /-- **The decoded record of a fault run is reached by the fixed vectors**: a configuration on
 which a fault run with bad locations in `Ω` does not vanish decodes to the record of a
