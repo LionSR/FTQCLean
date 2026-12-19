@@ -517,3 +517,14 @@ comparison of those endpoints, even if other samples or other
 controls are corrupt. This does not bound physical fault counts:
 it accepts one basis packet per slot and does not model phase,
 readout or routing faults, or postselected factory delivery.
+
+\paragraph{Location-supported X histories and complementary raw records.}
+\texttt{CatComparatorNativeX.lean} assigns a separate X insertion
+after each of the six primitive gates. The one-wire NOT locations
+can only shift their own wire. Final controls translate by the
+total parity and the tape uses the actual intermediate controls.
+For complementary input words with equal scratch, the two output
+records differ precisely when the control-shift parity inserted
+between the Toffolis is odd. This basis result does not yet analyze
+coherent Z phases, record erasure, acceptance or factory delivery,
+or count faults in the full noisy polynomial circuit.
