@@ -87,18 +87,30 @@ noncomputable def tower (L : Lvl Out) : ℕ → Lvl Out
   | 0 => L
   | k + 1 => (tower L k).next
 
--- SKEL unit=g15.mg_tower size=M route=induction on k; exists_pos; card_supp_gad_le, _ec_le, map
+/-- If every location of a circuit acts on at most `max m 15` wires, so does every location of
+its compilation. -/
+theorem card_supp_next_le (L : Lvl Out) {m : ℕ} (hm : ∀ j, (L.Ws.supp j).card ≤ max m 15)
+    (j : Fin (L.next.n + 2)) : (L.next.Ws.supp j).card ≤ max m 15 := by
+  obtain ⟨⟨v, s⟩, rfl⟩ := FTIx.exists_pos L.Ws.supp (mfGad L.W).N (mfGad L.W).M j
+  change (L.Ws.ftKind (mfGad L.W) _).supp.card ≤ _
+  rw [WSpec.ftKind_pos]
+  rcases s with i | ⟨k, l⟩
+  · exact (card_supp_gad_le (L.hdom v) i).trans (max_le (hm v) (le_max_right _ _))
+  · rw [WSpec.slotKind, WLoc.supp_map, Finset.card_map]
+    exact (card_supp_ec_le _ l).trans (le_max_right _ _)
+
 /-- Every location of the tower acts on at most `max m 15` wires. -/
 theorem card_supp_tower_le (L : Lvl Out) {m : ℕ} (hm : ∀ j, (L.Ws.supp j).card ≤ m) (k : ℕ)
     (j : Fin ((tower L k).n + 2)) : ((tower L k).Ws.supp j).card ≤ max m 15 := by
-  sorry
+  induction k with
+  | zero => exact (hm j).trans (le_max_left _ _)
+  | succ k ih => exact card_supp_next_le (tower L k) ih j
 
 /-- The numbers of locations of the gadgets are the same at every level. -/
 theorem mfGad_N_M (W W' : Type) :
     (mfGad W).N = (mfGad W').N ∧ (mfGad W).M = (mfGad W').M :=
   ⟨rfl, rfl⟩
 
--- SKEL unit=g15.mg_tower size=L route=toleratesRate_cohTower, H k = cohLevelD mfGad_correctD
 /-- **A threshold for measurement-free circuits with classical wires** (Gottesman,
 Section 15.3.1 with Theorems 10.4, 14.7, eq. (14.50); restricted to distance 3, the gates
 `CNOT`, `H`, reversible gates on bits, copies and Pauli gates controlled by bits, preparations
@@ -111,8 +123,20 @@ theorem toleratesRate_mfTower (L : Lvl Out) {m : ℕ} (hm : ∀ j, (L.Ws.supp j)
     (I : Type*) [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < thresholdRate
       ((2 * max m 15 * (mfGad L.W).N + ((mfGad L.W).M + 1)).choose (1 + 1)) 1) :
-    ToleratesRate I (fun k => (tower L k).Ws.noisy) p := by
-  sorry
+    ToleratesRate I (fun k => (tower L k).Ws.noisy) p :=
+  toleratesRate_cohTower (n := fun k => (tower L k).n) (B := fun k => (tower L k).W)
+    (Lb := fun _ => F2) (Lk := fun k => (tower L k).Ws.Lk)
+    (Le := fun k => Fin (mfGad (tower L k).W).N)
+    (Lg := fun k => Fin ((mfGad (tower L k).W).M + 1))
+    (fun k => (tower L k).Ws.circuit) (fun k => (tower L k).Ws.lay)
+    (fun k => (tower L k).Ws.isClassical)
+    (fun k => (tower L k).Ws.cohLevelD (mfGad (tower L k).W) mfCode
+      (mfGad_wf (tower L k).Ws.bit) (tower L k).hdom (mfGad_correctD _))
+    one_ne_zero (by
+      have : 112 ≤ (mfGad L.W).M := Nat.le_add_left _ _
+      omega)
+    (fun k => (tower L k).Ws.card_exRec_ft_le (mfGad (tower L k).W) (card_supp_tower_le L hm k))
+    I hp0 hp
 
 end MFGad
 

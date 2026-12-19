@@ -96,25 +96,167 @@ theorem cellHad_apply (C : Finset L) (ξ : Cfg L Q → ℂ) (p : Cfg L Q) :
         if ∀ l, l ∉ C → s l = p.1 l then cellSign C s p.1 * ξ (s, p.2) else 0 :=
   rfl
 
--- SKEL unit=g15.ls_basis size=M route=induction on C: one cell is the 2x2 Hadamard matrix
-/-- **The Hadamard transform of a set of cells preserves the inner product.** -/
-theorem cellHad_inner [Fintype Q] [DecidableEq Q] (C : Finset L) (ξ ξ' : Cfg L Q → ℂ) :
-    ∑ p, star (cellHad C ξ p) * cellHad C ξ' p = ∑ p, star (ξ p) * ξ' p :=
-  sorry
+/-- **A sum over the registers that agree with `r` outside `C`** of a product over the cells of
+`C` is the product, over the cells of `C`, of the sums over the two values of the cell. -/
+theorem sum_ite_agree_prod (C : Finset L) (r : L → Bool) (g : L → Bool → ℂ) :
+    ∑ s : L → Bool, (if ∀ l, l ∉ C → s l = r l then ∏ l ∈ C, g l (s l) else 0) =
+      ∏ l ∈ C, ∑ b, g l b := by
+  have h := prod_univ_sum (fun l => if l ∈ C then (univ : Finset Bool) else {r l})
+    (fun l b => if l ∈ C then g l b else 1)
+  have hl : ∀ l, (∑ b ∈ (if l ∈ C then (univ : Finset Bool) else {r l}),
+      if l ∈ C then g l b else 1) = if l ∈ C then ∑ b, g l b else 1 := by
+    intro l
+    split_ifs <;> simp
+  simp only [hl, Fintype.prod_ite_mem] at h
+  rw [h, ← sum_filter]
+  refine sum_congr ?_ fun s _ => rfl
+  ext s
+  simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset]
+  refine forall_congr' fun l => ?_
+  by_cases hl : l ∈ C <;> simp [hl]
 
--- SKEL unit=g15.ls_basis size=S route=the sum has one term, which vanishes unless the two agree
+omit [Fintype L] [DecidableEq L] in
+/-- The sign of two registers on a set of cells is symmetric. -/
+theorem cellSign_comm (C : Finset L) (s s' : L → Bool) : cellSign C s s' = cellSign C s' s := by
+  simp only [cellSign, Bool.and_comm]
+
+omit [Fintype L] [DecidableEq L] in
+/-- The sign of two registers on a set of cells is real. -/
+theorem star_cellSign (C : Finset L) (s s' : L → Bool) :
+    star (cellSign C s s') = cellSign C s s' := by
+  rw [cellSign, star_prod]
+  refine prod_congr rfl fun l _ => ?_
+  split_ifs <;> simp
+
+/-- **The sum of the signs over the middle register**: the sum, over the registers `s` that agree
+with `r` outside `C`, of the sign of `s` and `r` times the sign of `s'` and `s`, is `2` to the
+number of cells of `C` if `s' = r` and `0` otherwise. -/
+theorem sum_cellSign_mul_cellSign (C : Finset L) (r s' : L → Bool) :
+    (∑ s : L → Bool, if ∀ l, l ∉ C → s l = r l then
+        (if ∀ l, l ∉ C → s' l = s l then cellSign C s r * cellSign C s' s else 0) else 0) =
+      if s' = r then 2 ^ C.card else 0 := by
+  by_cases hs' : ∀ l, l ∉ C → s' l = r l
+  · have e : ∀ s : L → Bool, (if ∀ l, l ∉ C → s l = r l then
+        (if ∀ l, l ∉ C → s' l = s l then cellSign C s r * cellSign C s' s else 0) else 0) =
+        if ∀ l, l ∉ C → s l = r l then ∏ l ∈ C, ((if s l && r l then -1 else 1) *
+          (if s' l && s l then -1 else 1)) else 0 := by
+      intro s
+      split_ifs with hs hss
+      · rw [cellSign, cellSign, prod_mul_distrib]
+      · exact absurd (fun l hl => (hs' l hl).trans (hs l hl).symm) hss
+      · rfl
+    rw [sum_congr rfl fun s _ => e s, sum_ite_agree_prod C r fun l b =>
+      (if b && r l then -1 else 1) * (if s' l && b then -1 else 1)]
+    have hb : ∀ l, (∑ b : Bool, (if b && r l then (-1 : ℂ) else 1) *
+        (if s' l && b then -1 else 1)) = if s' l = r l then 2 else 0 := by
+      intro l
+      cases r l <;> cases s' l <;> norm_num
+    simp only [hb, prod_ite_zero, prod_const]
+    refine if_congr ⟨fun h => funext fun l => ?_, fun h l _ => congrFun h l⟩ rfl rfl
+    by_cases hl : l ∈ C
+    · exact h l hl
+    · exact hs' l hl
+  · have hne : s' ≠ r := fun h => hs' fun l _ => congrFun h l
+    simp only [hne, ite_false]
+    refine sum_eq_zero fun s _ => ?_
+    split_ifs with hs hss
+    · exact absurd (fun l hl => (hss l hl).trans (hs l hl)) hs'
+    · rfl
+    · rfl
+
+/-- `(1/√2)^n · (1/√2)^n · 2^n = 1`. -/
+theorem inv_sqrt_two_pow_mul_self_mul (n : ℕ) :
+    ((Real.sqrt 2 : ℂ)⁻¹) ^ n * ((Real.sqrt 2 : ℂ)⁻¹) ^ n * 2 ^ n = 1 := by
+  rw [← mul_pow, ← mul_pow, ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt zero_le_two]
+  simp
+
 /-- **The Hadamard transform of a set of cells changes only these cells**: the transform of a
 configuration is supported on the configurations with the same qubits and the same cells
 outside the set. -/
 theorem cellHad_single_ne_zero [Fintype Q] (C : Finset L) {p p' : Cfg L Q}
-    (h : cellHad C (Pi.single p 1) p' ≠ 0) : p'.2 = p.2 ∧ ∀ l, l ∉ C → p'.1 l = p.1 l :=
-  sorry
+    (h : cellHad C (Pi.single p 1) p' ≠ 0) : p'.2 = p.2 ∧ ∀ l, l ∉ C → p'.1 l = p.1 l := by
+  classical
+  rw [cellHad_apply] at h
+  obtain ⟨s, -, hs⟩ := exists_ne_zero_of_sum_ne_zero (right_ne_zero_of_mul h)
+  split_ifs at hs with hA
+  · have hp : ((s, p'.2) : Cfg L Q) = p := by
+      by_contra hne
+      exact hs (by rw [Pi.single_eq_of_ne hne, mul_zero])
+    subst hp
+    exact ⟨rfl, fun l hl => (hA l hl).symm⟩
+  · exact absurd rfl hs
 
--- SKEL unit=g15.ls_basis size=M route=apply twice; the sum of the signs over the middle register
 /-- **The Hadamard transform of a set of cells is an involution.** -/
 theorem cellHad_comp_self (C : Finset L) :
-    cellHad (Q := Q) C ∘ₗ cellHad C = LinearMap.id :=
-  sorry
+    cellHad (Q := Q) C ∘ₗ cellHad C = LinearMap.id := by
+  refine LinearMap.ext fun ξ => funext fun p => ?_
+  rw [LinearMap.comp_apply, LinearMap.id_apply, cellHad_apply]
+  simp only [cellHad_apply]
+  set c : ℂ := ((Real.sqrt 2 : ℂ)⁻¹) ^ C.card
+  have e : ∀ s : L → Bool, (if ∀ l, l ∉ C → s l = p.1 l then cellSign C s p.1 *
+      (c * ∑ s' : L → Bool, if ∀ l, l ∉ C → s' l = s l then
+        cellSign C s' s * ξ (s', p.2) else 0) else 0) =
+      c * ∑ s' : L → Bool, ξ (s', p.2) * (if ∀ l, l ∉ C → s l = p.1 l then
+        (if ∀ l, l ∉ C → s' l = s l then cellSign C s p.1 * cellSign C s' s else 0) else 0) := by
+    intro s
+    split_ifs with hs
+    · rw [mul_sum, mul_sum, mul_sum]
+      refine sum_congr rfl fun s' _ => ?_
+      split_ifs <;> ring
+    · simp
+  rw [sum_congr rfl fun s _ => e s, ← mul_sum, sum_comm]
+  simp only [← mul_sum]
+  simp only [sum_cellSign_mul_cellSign, mul_ite, mul_zero, sum_ite_eq', mem_univ, ite_true,
+    Prod.mk.eta]
+  have hc : c * c * 2 ^ C.card = 1 := inv_sqrt_two_pow_mul_self_mul C.card
+  linear_combination ξ p * hc
+
+/-- **The Hadamard transform of a set of cells commutes with complex conjugation**, the signs
+being real. -/
+theorem star_cellHad (C : Finset L) (ξ : Cfg L Q → ℂ) (p : Cfg L Q) :
+    star (cellHad C ξ p) = cellHad C (star ξ) p := by
+  have h2 : star ((Real.sqrt 2 : ℝ) : ℂ) = (Real.sqrt 2 : ℂ) := Complex.conj_ofReal _
+  rw [cellHad_apply, cellHad_apply, star_mul', star_pow, star_inv₀, h2, star_sum]
+  refine congrArg _ (sum_congr rfl fun s _ => ?_)
+  split_ifs
+  · rw [star_mul', star_cellSign, Pi.star_apply]
+  · exact star_zero _
+
+/-- The pairing of the Hadamard transform of `η` with `ζ`, as a sum over the two registers and
+the qubits. -/
+theorem sum_cellHad_mul_eq [Fintype Q] [DecidableEq Q] (C : Finset L) (η ζ : Cfg L Q → ℂ) :
+    ∑ p, cellHad C η p * ζ p = ((Real.sqrt 2 : ℂ)⁻¹) ^ C.card *
+      ∑ r : L → Bool, ∑ s : L → Bool, ∑ q : Q → F2,
+        if ∀ l, l ∉ C → s l = r l then cellSign C s r * (η (s, q) * ζ (r, q)) else 0 := by
+  rw [Fintype.sum_prod_type, mul_sum]
+  refine sum_congr rfl fun r _ => ?_
+  conv_rhs => rw [sum_comm]
+  rw [mul_sum]
+  refine sum_congr rfl fun q _ => ?_
+  rw [cellHad_apply, mul_assoc, sum_mul]
+  refine congrArg _ (sum_congr rfl fun s _ => ?_)
+  split_ifs
+  · ring
+  · rw [zero_mul]
+
+/-- **The Hadamard transform of a set of cells is symmetric** for the bilinear pairing of
+amplitude vectors. -/
+theorem sum_cellHad_mul [Fintype Q] [DecidableEq Q] (C : Finset L) (η ζ : Cfg L Q → ℂ) :
+    ∑ p, cellHad C η p * ζ p = ∑ p, η p * cellHad C ζ p := by
+  simp_rw [mul_comm (η _) (cellHad C ζ _)]
+  rw [sum_cellHad_mul_eq, sum_cellHad_mul_eq, sum_comm]
+  refine congrArg _ (sum_congr rfl fun r _ => sum_congr rfl fun s _ => sum_congr rfl
+    fun q _ => ?_)
+  simp only [eq_comm (a := s _), cellSign_comm C s r, mul_comm (η _)]
+
+/-- **The Hadamard transform of a set of cells preserves the inner product.** -/
+theorem cellHad_inner [Fintype Q] [DecidableEq Q] (C : Finset L) (ξ ξ' : Cfg L Q → ℂ) :
+    ∑ p, star (cellHad C ξ p) * cellHad C ξ' p = ∑ p, star (ξ p) * ξ' p := by
+  simp only [star_cellHad]
+  have h := LinearMap.congr_fun (cellHad_comp_self (Q := Q) C) ξ'
+  rw [LinearMap.comp_apply, LinearMap.id_apply] at h
+  rw [sum_cellHad_mul, h]
+  rfl
 
 end CellHad
 

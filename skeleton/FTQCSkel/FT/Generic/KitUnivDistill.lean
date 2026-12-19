@@ -80,8 +80,6 @@ theorem KSpec.fragTol_ideal (s : KSpec A Out) {fr : A.Sh → Bool}
     have := ν.statDist_out_ideal_le_card_mul (q := q) fun L => by simpa [h L] using hν L
     simpa using this
 
--- SKEL unit=g14.ku_tower size=M route=AdvNoise.exists_confined on the fragile locations,
--- with the trivialViewLocalRealization of Kit.gateLocal; statDist_triangle
 /-- **It suffices to tolerate faults confined to the fragile locations** (Gottesman,
 eq. (14.59)): if the outcome distribution of `s` is within `η` of `τ` under every block-local
 CP noise whose fault paths consist of locations of fragile shape, of rate at most `x`, then
@@ -92,7 +90,23 @@ theorem KSpec.fragTol_of_confined (s : KSpec A Out) {fr : A.Sh → Bool} {x η :
       (∀ i, ∀ L ∈ ν.path i, fr (s.circ.prog.sh L) = true) →
       (∀ L, fr (s.circ.prog.sh L) = true → ν.rate L ≤ x) → statDist ν.out τ ≤ η) :
     s.FragTol fr x η τ := by
-  sorry
+  intro I _ q hq ν hν
+  let S : Finset (Fin (s.n + 2)) := univ.filter fun L => fr (s.circ.prog.sh L) = true
+  let r₀ : s.noisy.Real ∅ :=
+    ⟨Unit, CMCircuit.trivialViewLocalRealization (Kit.gateLocal s.circ) Unit fun _ => ()⟩
+  obtain ⟨ν', hpath, hrate, hd⟩ := ν.exists_confined S r₀
+  have h1 : statDist ν'.out τ ≤ η :=
+    h I ν' (fun i L hL => by simpa [S] using hpath i hL) fun L hL => by
+      simpa [hrate, hL] using hν L
+  have h2 : ∑ L ∈ Sᶜ, ν.rate L ≤ ((s.n + 2 : ℕ) : ℝ) * q := by
+    calc ∑ L ∈ Sᶜ, ν.rate L ≤ ∑ _L ∈ Sᶜ, q := sum_le_sum fun L hL => by
+          have hL' : fr (s.circ.prog.sh L) ≠ true := by simpa [S] using hL
+          simpa [hL'] using hν L
+      _ ≤ ∑ _L : Fin (s.n + 2), q :=
+          sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => hq
+      _ = _ := by simp
+  calc statDist ν.out τ ≤ statDist ν.out ν'.out + statDist ν'.out τ := statDist_triangle _ _ _
+    _ ≤ _ := add_le_add (hd.trans h2) h1
 
 /-- **Distillation programs for the target distribution `τ` at the fragile rate `x`**
 (Gottesman, Section 13.5): for every number `r` of rounds a circuit over the alphabet
@@ -139,8 +153,6 @@ theorem statDist_towerF_le {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t fr)
   rw [← ho]
   exact hs I _ (mul_nonneg hp0 (pow_nonneg (K.fragRatio_nonneg t hp0) _)) ν₀ hr
 
--- SKEL unit=g14.ku_tower size=S route=statDist_towerF_le; fragRatio_lt_one, l ≤ ∑_{j<l} (t+1)^j,
--- tendsto_pow_atTop_nhds_zero_of_lt_one
 /-- **High levels of the tower reach the error of the circuit**: below the threshold of the
 kit, for every `ε > 0` all sufficiently high levels of the tower of a circuit tolerating
 fragile faults up to the error `η` have an outcome distribution within `η + ε` of the target. -/
@@ -150,9 +162,25 @@ theorem exists_level_statDist_le {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t 
     {ε : ℝ} (hε : 0 < ε) :
     ∃ l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (I : Type) [Fintype I] (ν : AdvNoise (K.towerF s l).noisy I),
       (∀ L, ν.rate L ≤ p) → statDist ν.out τ ≤ η + ε := by
-  sorry
+  have hθ0 := K.fragRatio_nonneg t hp0
+  have hθ1 := K.fragRatio_lt_one ht hp0 hp
+  set c : ℝ := ((s.n + 2 : ℕ) : ℝ) * p with hc
+  have hlim : Tendsto (fun l : ℕ => c * K.fragRatio t p ^ l) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hθ0 hθ1).const_mul c
+  obtain ⟨l₀, hl₀⟩ := eventually_atTop.mp ((tendsto_order.mp hlim).2 ε hε)
+  refine ⟨l₀, fun l hl I _ ν hν => ?_⟩
+  have hG : l ≤ ∑ j ∈ range l, (t + 1) ^ j :=
+    calc l = ∑ _j ∈ range l, 1 := by simp
+      _ ≤ _ := sum_le_sum fun j _ => Nat.one_le_pow _ _ (Nat.succ_pos t)
+  have hpow := pow_le_pow_of_le_one hθ0 hθ1.le hG
+  calc statDist ν.out τ
+      ≤ ((s.n + 2 : ℕ) : ℝ) * (p * K.fragRatio t p ^ ∑ j ∈ range l, (t + 1) ^ j) + η :=
+        K.statDist_towerF_le hK hF ht hp0 hp hs l ν hν
+    _ ≤ c * K.fragRatio t p ^ l + η := by
+        rw [hc, mul_assoc]
+        gcongr
+    _ ≤ η + ε := by linarith [(hl₀ l hl).le]
 
--- SKEL unit=g14.ku_tower size=S route=r with err r ≤ ε / 2 (err_lim); exists_level_statDist_le
 /-- **Theorem 14.7 for a kit with a universal gate set by injection, given distillation
 programs** (Gottesman, Theorems 10.4 and 14.7 with Section 13.5): let the kit be fault
 tolerant with fragile shapes used only in the gadgets of fragile shapes, at most once, for a
@@ -167,7 +195,9 @@ theorem threshold_of_distills {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t fr)
     ∃ r l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ (I : Type) [Fintype I]
       (ν : AdvNoise (K.towerF (D.spec r) l).noisy I),
       (∀ L, ν.rate L ≤ p) → statDist ν.out τ ≤ ε := by
-  sorry
+  obtain ⟨r, hr⟩ := ((tendsto_order.mp D.err_lim).2 (ε / 2) (half_pos hε)).exists
+  obtain ⟨l₀, h⟩ := K.exists_level_statDist_le hK hF ht hp0 hp (D.tol r) (half_pos hε)
+  exact ⟨r, l₀, fun l hl I _ ν hν => (h l hl I ν hν).trans (by linarith)⟩
 
 /-! ### The threshold -/
 
@@ -180,22 +210,49 @@ noncomputable def univThreshold (t : ℕ) (xD : ℝ) : ℝ :=
 
 omit [Fintype Out] [DecidableEq Out] [Inhabited Lb] [Nonempty W] [Fintype Sc]
   [DecidableEq Sc] in
--- SKEL unit=g14.ku_tower size=S route=exists_lt_of_lt_csSup, injLimit_le_injLimit; p = 0 apart
 /-- **The rates below the threshold of a kit with fragile shapes** are below the threshold of
 eq. (14.61) of the kit, and their bound on the rate of the fragile locations is less than
 `xD`. -/
 theorem lt_univThreshold {t : ℕ} (ht : 1 ≤ t) {xD p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < K.univThreshold t xD) : p < K.fragThreshold t ∧ K.injRate t p < xD := by
-  sorry
+  rw [univThreshold] at hp
+  rcases Set.eq_empty_or_nonempty {p | 0 < p ∧ p < K.fragThreshold t ∧ K.injRate t p < xD}
+    with h | hne
+  · rw [h, Real.sSup_empty] at hp
+    exact absurd hp hp0.not_gt
+  obtain ⟨q, ⟨hq0, hqT, hqx⟩, hpq⟩ := exists_lt_of_lt_csSup hne hp
+  refine ⟨hpq.trans hqT, ?_⟩
+  rcases hp0.eq_or_lt with rfl | hp0'
+  · have hθ := K.fragRatio_lt_one ht hq0.le hqT
+    have hq : 0 ≤ K.injRate t q := by
+      change 0 ≤ q * (1 + ((K.glen : ℝ) + 1) / (1 - K.fragRatio t q))
+      exact mul_nonneg hq0.le (add_nonneg zero_le_one (div_nonneg (by positivity) (by linarith)))
+    have h0 : K.injRate t 0 = 0 := by simp [injRate, injLimit]
+    linarith
+  · exact (injLimit_le_injLimit (fun _ => K.exC_nonneg t) ht (Nat.cast_nonneg _) hp0' hpq.le
+      hqT).trans_lt hqx
 
 omit [Fintype Out] [DecidableEq Out] [Inhabited Lb] [Nonempty W] [Fintype Sc]
   [DecidableEq Sc] in
--- SKEL unit=g14.ku_tower size=S route=as twoThreshold_pos, with an explicit small rate
 /-- **The threshold of a kit with fragile shapes is positive** for a code correcting at least
 one error and distillation tolerating a positive rate. -/
 theorem univThreshold_pos {t : ℕ} (ht : 1 ≤ t) {xD : ℝ} (hxD : 0 < xD) :
     0 < K.univThreshold t xD := by
-  sorry
+  have hcont : ContinuousAt (fun p : ℝ => p * (1 + ((K.glen : ℝ) + 1) / (1 - K.exC t * p ^ t)))
+      0 :=
+    continuousAt_id.mul (continuousAt_const.add (continuousAt_const.div
+      (continuousAt_const.sub (continuousAt_const.mul (continuousAt_id.pow t)))
+      (show (1 : ℝ) - K.exC t * 0 ^ t ≠ 0 by
+        rw [zero_pow (by omega), mul_zero, sub_zero]
+        exact one_ne_zero)))
+  have h1 : ∀ᶠ p in 𝓝 (0 : ℝ), p < K.fragThreshold t :=
+    eventually_lt_nhds (K.fragThreshold_pos ht)
+  have h2 : ∀ᶠ p in 𝓝 (0 : ℝ), K.injRate t p < xD :=
+    (hcont.eventually_lt continuousAt_const (by simpa using hxD)).mono fun p hp => by
+      rwa [K.injRate_eq ht]
+  obtain ⟨p, ⟨hpT, hpx⟩, hp0⟩ := (((h1.and h2).filter_mono nhdsWithin_le_nhds).and
+    (self_mem_nhdsWithin (s := Set.Ioi (0 : ℝ)))).exists
+  exact hp0.trans_le (le_csSup ⟨K.fragThreshold t, fun q hq => hq.2.1.le⟩ ⟨hp0, hpT, hpx⟩)
 
 /-- **Theorem 14.7 for a kit with a universal gate set by injection, the threshold**
 (Gottesman, Theorems 10.4 and 14.7 with Section 13.5): given distillation programs for `τ` at
