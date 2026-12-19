@@ -7,6 +7,7 @@ import FTQCSkel.FT.Generic.KitSteaneKit
 import FTQCSkel.FT.Generic.KitSteaneBridge
 import FTQCLean.FT.ExRec.HilbertMemoryRectsMeas
 import FTQCLean.FT.ExRec.HilbertMemoryVPrepOutput
+import FTQCLean.FT.ExRec.HilbertMemoryReaderColumns
 
 /-!
 # The preparation and measurement gadgets of the Steane kit are fault tolerant
@@ -410,17 +411,6 @@ theorem gdec_raw {R : Type} [Fintype R] [DecidableEq R]
   change ((gd1 ⊗ₖ (1 : Matrix R R ℂ)) * (A ⊗ₖ (1 : Matrix R R ℂ)) *
     (gd1 ⊗ₖ (1 : Matrix R R ℂ))ᴴ).submatrix _ _ = _
   rw [key]
-
-/-- The projector of one qubit on `a`, as an operator on the logical qubit. -/
-theorem hZ_submatrix_eF (a : F2) : (hZ a).submatrix eF.symm eF.symm = AdaptiveCM.projL a := by
-  ext x x'
-  have hx : x = x' ↔ x 0 = x' 0 := ⟨fun h => h ▸ rfl, fun h => funext fun i => by
-    rw [Fin.fin_one_eq_zero i, h]⟩
-  rw [AdaptiveCM.projL_apply, submatrix_apply, hZ, of_apply]
-  change (if x 0 = x' 0 ∧ x' 0 = a then (1 : ℂ) else 0) = if x = x' ∧ x 0 = a then 1 else 0
-  by_cases h : x 0 = x' 0
-  · simp [hx.2 h]
-  · simp [h, mt hx.1 h]
 
 /-- Reassociating `(1 ⊗ G) ⊗ 1`. -/
 theorem one_kron_kron_one_assoc {A B C : Type} [DecidableEq A] [DecidableEq C]
@@ -1169,25 +1159,29 @@ section MeasPath
 def vFaults (F' : Finset ℕ) : Finset ℕ :=
   (range 92).filter fun i => 7 + i ∈ F'
 
+/-- The verified preparation has at most as many faulty locations as the whole gadget. -/
 theorem card_vFaults_le (F' : Finset ℕ) : (vFaults F').card ≤ F'.card :=
   Finset.card_le_card_of_injOn (fun i => 7 + i) (fun i hi => (Finset.mem_filter.1 hi).2)
     (fun a _ b _ h => by simpa using h)
 
-/-- **The operators allowed at the location `t` of the gadget of a measurement in the basis
-`Z`**, the data slots and the records of the verified preparation being `a` before and `a'`
-after it, the location reporting `o`: the measurements of the data qubits write their outcome in
-the slot of the qubit, the verified preparation keeps the data slots, and the last seven locations
-apply `X` to a data qubit, controlled by the decoded data slots, unless faulty. -/
-def mzSet (F' : Finset ℕ) (t : ℕ) (a a' : (Fin 7 → F2) × R1) (o : F2) : Set (Matrix V V ℂ) :=
-  if t < 7 then {Y | Y ∈ headSet F' t o ∧ a'.1 = Function.update a.1 (fin7 t) o}
+/-- **The operators allowed at the location `t` of the gadget of a measurement**, the
+measurements of the data qubits being allowed in `hd`, the data slots and the records of the
+verified preparation being `a` before and `a'` after the location, the location reporting `o`:
+the measurements of the data qubits write their outcome in the slot of the qubit, the verified
+preparation keeps the data slots, and the last seven locations apply `X` to a data qubit,
+controlled by the decoded data slots, unless faulty. -/
+def mzSet (hd : ℕ → F2 → Set (Matrix V V ℂ)) (F' : Finset ℕ) (t : ℕ) (a a' : (Fin 7 → F2) × R1)
+    (o : F2) : Set (Matrix V V ℂ) :=
+  if t < 7 then {Y | Y ∈ hd t o ∧ a'.1 = Function.update a.1 (fin7 t) o}
   else if t < 99 then {Y | Y ∈ mLocSet vOp (vFaults F') (t - 7) a.2 a'.2 ∧ a'.1 = a.1}
   else {Y | (∃ K, Y = place1 ((0 : Fin 3), fin7 t) K ∧
     (t ∉ F' → K = pauliM (decodeBit a.1) 0)) ∧ a'.1 = a.1}
 
 /-- **The data slots along the gadget of a measurement**: after the seven measurements of the
 data qubits they hold the reported outcomes, and the later locations keep them. -/
-theorem mz_traj {F' : Finset ℕ} {rs : ℕ → (Fin 7 → F2) × R1} {Y : ℕ → Matrix V V ℂ}
-    {os : ℕ → F2} (hY : ∀ t < 106, Y t ∈ mzSet F' t (rs t) (rs (t + 1)) (os t)) :
+theorem mz_traj {hd : ℕ → F2 → Set (Matrix V V ℂ)} {F' : Finset ℕ}
+    {rs : ℕ → (Fin 7 → F2) × R1} {Y : ℕ → Matrix V V ℂ} {os : ℕ → F2}
+    (hY : ∀ t < 106, Y t ∈ mzSet hd F' t (rs t) (rs (t + 1)) (os t)) :
     ∀ t, 7 ≤ t → t ≤ 106 → (rs t).1 = fun j => os j.val := by
   have h1 : ∀ t ≤ 7, ∀ j : Fin 7, (rs t).1 j = if j.val < t then os j.val else (rs 0).1 j := by
     intro t
@@ -1221,7 +1215,8 @@ input**: on the inputs passing the `r`-filter, `r + #F' ≤ 1`, a product along 
 the gadget sees only their logical component, the decoding of the outcomes of the seven
 measurements of the data qubits. -/
 theorem mz_in {F' : Finset ℕ} {rs : ℕ → (Fin 7 → F2) × R1} {Y : ℕ → Matrix V V ℂ}
-    {os : ℕ → F2} (hY : ∀ t < 106, Y t ∈ mzSet F' t (rs t) (rs (t + 1)) (os t)) {r : ℕ}
+    {os : ℕ → F2} (hY : ∀ t < 106, Y t ∈ mzSet (headSet F') F' t (rs t) (rs (t + 1)) (os t))
+    {r : ℕ}
     (hr : r + F'.card ≤ 1) :
     prodUpTo Y 106 * lift0 (phiF r) *
         lift0 (phiL (AdaptiveCM.projL (decodeBit fun j : Fin 7 => os j.val))) =
@@ -1234,11 +1229,14 @@ theorem mz_in {F' : Finset ℕ} {rs : ℕ → (Fin 7 → F2) × R1} {Y : ℕ →
   simp only [Matrix.mul_assoc] at h7 ⊢
   rw [h7]
 
-/-- **The output of the gadget of a measurement in the basis `Z`**: the slices of a product along
-a trajectory of the gadget have their columns in the code states of decoded parity the decoded
-outcome with at most `s₁` errors, `#F' ≤ s₁ ≤ 1`. -/
-theorem mz_out {F' : Finset ℕ} {rs : ℕ → (Fin 7 → F2) × R1} {Y : ℕ → Matrix V V ℂ}
-    {os : ℕ → F2} (hY : ∀ t < 106, Y t ∈ mzSet F' t (rs t) (rs (t + 1)) (os t)) {s₁ : ℕ}
+/-- **The output of the gadget of a measurement**: when the measurements of the data qubits act
+on the measured qubit, the slices of a product along a trajectory of the gadget have their columns
+in the code states of decoded parity the decoded outcome with at most `s₁` errors,
+`#F' ≤ s₁ ≤ 1`. -/
+theorem mz_out {hd : ℕ → F2 → Set (Matrix V V ℂ)}
+    (hhd : ∀ t o, ∀ Y ∈ hd t o, ∃ K, Y = place1 ((0 : Fin 3), fin7 t) K) {F' : Finset ℕ}
+    {rs : ℕ → (Fin 7 → F2) × R1} {Y : ℕ → Matrix V V ℂ} {os : ℕ → F2}
+    (hY : ∀ t < 106, Y t ∈ mzSet hd F' t (rs t) (rs (t + 1)) (os t)) {s₁ : ℕ}
     (h1 : F'.card ≤ s₁) (h2 : s₁ ≤ 1) (b c b' c' : Fin 7 → F2) :
     vsl b c b' c' (prodUpTo Y 106) ∈ colSub (Steane713.code.errorSpace s₁ ⊓
       decSet (decodeBit fun j : Fin 7 => os j.val)) := by
@@ -1248,8 +1246,7 @@ theorem mz_out {F' : Finset ℕ} {rs : ℕ → (Fin 7 → F2) × R1} {Y : ℕ �
   have hM : ∀ t < 7, ∃ K, Y t = place1 ((0 : Fin 3), fin7 t) K := fun t ht => by
     have h := hY t (by omega)
     rw [mzSet, ite_eq_left ht] at h
-    obtain ⟨K, hK, -⟩ := h.1
-    exact ⟨K, hK⟩
+    exact hhd t _ _ h.1
   choose! KM hKM using hM
   have eM := prodUpTo_place1 (Y := Y) (K := KM) (g := fin7) (h := fun q => q.val)
     (fun q => q.isLt) (fun q => Fin.ext (fin7_val_of_lt q.isLt)) (fun t ht => fin7_val_of_lt ht)
@@ -1304,6 +1301,53 @@ theorem mz_out {F' : Finset ℕ} {rs : ℕ → (Fin 7 → F2) × R1} {Y : ℕ �
       rw [Finset.card_eq_zero.1 (Nat.le_zero.1 h1)] at hm
       simp [vFaults] at hm
     · exact piKron_mul_mem_of_sxV1 l hV'.1
+
+/-- The operators allowed at the location `t` of the measurement of the data qubits in the basis
+`X`: an operator `K` on the data qubit `t` such that `K H` reads the bit `o` when the location is
+not faulty. -/
+def headSetX (F' : Finset ℕ) (t : ℕ) (o : F2) : Set (Matrix V V ℂ) :=
+  {Y | ∃ K, Y = place1 ((0 : Fin 3), fin7 t) K ∧
+    (t ∉ F' → ∀ z z', (K * hadM) z z' ≠ 0 → z' = o)}
+
+/-- **The measurement of the data qubits in the basis `X`, in raw coordinates**: a product of
+operators allowed at the seven locations measuring the data qubits sees, on the inputs passing the
+`r`-filter, `r + #F' ≤ 1`, only their logical component in the basis `X`, `H |l⟩⟨l| H` for `l` the
+decoding of the reported bits. -/
+theorem prodUpTo_headX {Y : ℕ → Matrix V V ℂ} {os : ℕ → F2} {F' : Finset ℕ} {r : ℕ}
+    (hr : r + F'.card ≤ 1) (hY : ∀ t < 7, Y t ∈ headSetX F' t (os t)) :
+    prodUpTo Y 7 * lift0 (phiF r) * lift0 (phiL (Clifford.hadamard (0 : Fin 1) *
+        AdaptiveCM.projL (decodeBit fun j : Fin 7 => os j.val) *
+        Clifford.hadamard (0 : Fin 1))) =
+      prodUpTo Y 7 * lift0 (phiF r) := by
+  choose! K hK hK' using hY
+  have e := prodUpTo_place1 (Y := Y) (K := K) (g := fin7) (h := fun q => q.val)
+    (fun q => q.isLt) (fun q => Fin.ext (fin7_val_of_lt q.isLt)) (fun t ht => fin7_val_of_lt ht)
+    hK
+  have hc : (univ.filter fun j : Fin 7 => j.val ∈ F').card ≤ F'.card :=
+    Finset.card_le_card_of_injOn (fun j : Fin 7 => j.val) (fun j hj => by simpa using hj)
+      (fun a _ b _ h => Fin.ext h)
+  rw [e, lift0_mul, lift0_mul, ← piKron_mul_phiF_eq_had
+    (Fs := univ.filter fun j : Fin 7 => j.val ∈ F') (by omega)
+    fun i hi z z' hz => hK' i.val i.isLt (by simpa using hi) z z' hz]
+
+/-- **The gadget of a measurement in the basis `X` sees only the logical component of its input
+in the basis `X`**: on the inputs passing the `r`-filter, `r + #F' ≤ 1`, a product along a
+trajectory of the gadget sees only `H |l⟩⟨l| H`, for `l` the decoding of the outcomes of the seven
+measurements of the data qubits. -/
+theorem mx_in {F' : Finset ℕ} {rs : ℕ → (Fin 7 → F2) × R1} {Y : ℕ → Matrix V V ℂ}
+    {os : ℕ → F2} (hY : ∀ t < 106, Y t ∈ mzSet (headSetX F') F' t (rs t) (rs (t + 1)) (os t))
+    {r : ℕ} (hr : r + F'.card ≤ 1) :
+    prodUpTo Y 106 * lift0 (phiF r) * lift0 (phiL (Clifford.hadamard (0 : Fin 1) *
+        AdaptiveCM.projL (decodeBit fun j : Fin 7 => os j.val) *
+        Clifford.hadamard (0 : Fin 1))) =
+      prodUpTo Y 106 * lift0 (phiF r) := by
+  have h7 := prodUpTo_headX (Y := Y) hr fun t ht => by
+    have h := hY t (by omega)
+    rw [mzSet, ite_eq_left ht] at h
+    exact h.1
+  rw [prodUpTo_add Y 7 99]
+  simp only [Matrix.mul_assoc] at h7 ⊢
+  rw [h7]
 
 end MeasPath
 
@@ -1463,7 +1507,7 @@ theorem sl_mz_mem {R : Type} [Fintype R] [DecidableEq R]
     (hF : x ∈ F ↔ t ∈ F') (m : Fin 1 → MQ → F2) (k : r.I x)
     (e e' : (Compl (ιP (0 : Fin 1)) → F2) × R) :
     sl e e' (r.op x (((steaneKit u).gadC SSh.measZ p).gate x m) k) ∈ Submodule.span ℂ
-      (mzSet F' t (mrd m) (mrd (((steaneKit u).gadC SSh.measZ p).upd x m
+      (mzSet (headSet F') F' t (mrd m) (mrd (((steaneKit u).gadC SSh.measZ p).upd x m
         (r.outc x (((steaneKit u).gadC SSh.measZ p).gate x m) k)))
         (obit (gshS SSh.measZ x.val)
           (r.outc x (((steaneKit u).gadC SSh.measZ p).gate x m) k))) := by
@@ -1540,13 +1584,14 @@ theorem sl_mz_pOp {R : Type} [Fintype R] [DecidableEq R]
     (s : Fin 1 → MQ → F2) (pth : r.PIdx (List.finRange ((steaneKit u).ng SSh.measZ + 2)))
     (e e' : (Compl (ιP (0 : Fin 1)) → F2) × R) :
     sl e e' (r.pOp (List.finRange ((steaneKit u).ng SSh.measZ + 2)) s pth) ∈
-      Submodule.span ℂ (pathSetO (mzSet (F.image Fin.val)) 106 (mrd s)
+      Submodule.span ℂ (pathSetO (mzSet (headSet (F.image Fin.val)) (F.image Fin.val)) 106 (mrd s)
         (mrd (r.pNxt (List.finRange ((steaneKit u).ng SSh.measZ + 2)) s pth))
         (obs (fun x o => obit (gshS SSh.measZ x.val) o) 0
           (List.finRange ((steaneKit u).ng SSh.measZ + 2))
           (r.pOut (List.finRange ((steaneKit u).ng SSh.measZ + 2)) s pth))) :=
   sl_pOp_mem r sl sl_mul sl_one_mem mrd (fun x o => obit (gshS SSh.measZ x.val) o) 0
-    (List.finRange ((steaneKit u).ng SSh.measZ + 2)) (mzSet (F.image Fin.val))
+    (List.finRange ((steaneKit u).ng SSh.measZ + 2))
+    (mzSet (headSet (F.image Fin.val)) (F.image Fin.val))
     (fun i hi m k e e' => sl_mz_mem p r hr _ _ i (by simp) (by
       simp only [List.getElem_finRange, Finset.mem_image]
       exact ⟨fun h => ⟨_, h, rfl⟩, fun ⟨a, ha, h⟩ => by subst h; exact ha⟩) m k e e')
@@ -1613,7 +1658,8 @@ theorem mz_fix_N {R : Type} [Fintype R] [DecidableEq R]
         have hd : mdat (r.pNxt (List.finRange ((steaneKit u).ng SSh.measZ + 2)) s pth) =
             (rs 106).1 := ((congrArg Prod.fst hN').trans (mrd_fst _)).symm
         rw [hd, mz_traj hY 106 (by omega) le_rfl]
-        exact mz_out hY hc h2 b c b' c'
+        exact mz_out (hd := headSet (F.image Fin.val)) (fun _ _ _ ⟨K, hK, _⟩ => ⟨K, hK⟩) hY hc h2
+          b c b' c'
   exact ⟨lift0_kron_mul_eq (fun v hv => (phiL_phiF_mulVec_of_mem hv).1) hcol,
     lift0_kron_mul_eq (fun v hv => (phiL_phiF_mulVec_of_mem hv).2) hcol⟩
 
@@ -1657,13 +1703,373 @@ theorem steane_measZ (p : (alphabet u).P (SSh.measZ : SSh u)) :
   · intro o
     rfl
 
--- SKEL unit=g14.ks_prep size=L route=as steane_measZ; the measurement of a qubit in the basis
---   X is |o⟩⟨o| H, so the column is the column of measZ after the transversal Hadamard, which
---   is the logical Hadamard (steane_had): the decoded operator is |l⟩⟨l| H ⊗ X
+section MeasX
+
+set_option synthInstance.maxSize 256
+
+/-- **A measurement in the basis `X` writing the slot of the measured qubit, in the memory of a
+gadget**: its Kraus operators are `|o⟩⟨o| H` on the qubit, it acts on that qubit alone, and it
+writes the reported bit `o` in the slot of the qubit. -/
+theorem wrap_measX {P : Type} (a : QOp (Fin 1 × MQ) (P × (Fin 1 × MQ → F2))) (q : Fin 1 × MQ)
+    (ha : a = wrap (.measX q fun m o => Function.update m q o)) (h : InjOK u a)
+    (s : P × (Fin 1 × MQ → F2)) (o : SSh.O (shOf a h)) :
+    a.gate s (toO a h o) = place1 q (hX (obit _ o)) ∧ a.supp = {q} ∧
+      (a.upd s (toO a h o)).2 = Function.update s.2 q (obit _ o) := by
+  subst ha
+  exact ⟨rfl, rfl, rfl⟩
+
+/-- **A gadget on one block reading its input in the basis `X`, from raw identities**: if a raw
+operator outputs the logical `|l⟩` with syndromes passing the `s₁`-filter and, on inputs passing
+the `ρ`-filter, sees only their logical component `H |l⟩⟨l| H`, its decoded form on inputs passing
+the filter is `|l⟩⟨l| H` times an operator on the syndromes, with outputs passing the
+`s₁`-filter. -/
+theorem kraus_of_rawX {R : Type} [Fintype R] [DecidableEq R]
+    (N : Matrix ((Fin 1 × MQ → F2) × R) ((Fin 1 × MQ → F2) × R) ℂ) (ρ : Fin 1 → ℕ) (s1 : ℕ)
+    (l : F2)
+    (hout : (liftI (ιP (0 : Fin 1)) (lift0 (phiL (AdaptiveCM.projL l))) ⊗ₖ
+      (1 : Matrix R R ℂ)) * N = N)
+    (hfo : (liftI (ιP (0 : Fin 1)) (lift0 (phiF s1)) ⊗ₖ (1 : Matrix R R ℂ)) * N = N)
+    (hin : N * (liftI (ιP (0 : Fin 1)) (lift0 (phiF (ρ 0))) ⊗ₖ (1 : Matrix R R ℂ)) *
+        (liftI (ιP (0 : Fin 1)) (lift0 (phiL (Clifford.hadamard (0 : Fin 1) *
+          AdaptiveCM.projL l * Clifford.hadamard (0 : Fin 1)))) ⊗ₖ (1 : Matrix R R ℂ)) =
+      N * (liftI (ιP (0 : Fin 1)) (lift0 (phiF (ρ 0))) ⊗ₖ (1 : Matrix R R ℂ))) :
+    ∃ X, (steaneKit u).gdec (a := 1) N * ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ
+        (steaneCode.gFilt univ ρ ⊗ₖ (1 : Matrix R R ℂ))) = place1 (0 : Fin 1) (hX l) ⊗ₖ X ∧
+      ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ
+          (steaneCode.gFilt univ (fun _ => s1) ⊗ₖ (1 : Matrix R R ℂ))) *
+        ((steaneKit u).gdec (a := 1) N * ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ
+          (steaneCode.gFilt univ ρ ⊗ₖ (1 : Matrix R R ℂ)))) =
+      (steaneKit u).gdec (a := 1) N * ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ
+          (steaneCode.gFilt univ ρ ⊗ₖ (1 : Matrix R R ℂ))) := by
+  have dF : ∀ ρ' : Fin 1 → ℕ, (1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ
+      (steaneCode.gFilt univ ρ' ⊗ₖ (1 : Matrix R R ℂ)) = (steaneKit u).gdec (a := 1)
+        (liftI (ιP (0 : Fin 1)) (lift0 (phiF (ρ' 0))) ⊗ₖ (1 : Matrix R R ℂ)) := fun ρ' => by
+    rw [gdec_raw (gd1_filt ρ'), one_kron_kron_one_assoc]
+  have dG : ∀ L : Matrix F2 F2 ℂ, place1 (0 : Fin 1) L ⊗ₖ
+      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ) =
+      (steaneKit u).gdec (a := 1) (liftI (ιP (0 : Fin 1))
+        (lift0 (phiL (L.submatrix eF.symm eF.symm))) ⊗ₖ (1 : Matrix R R ℂ)) := fun L => by
+    rw [gdec_raw (gd1_log L), kron_one_one_assoc]
+  have hpk : ∀ M M' : Matrix F2 F2 ℂ, (place1 (0 : Fin 1) M ⊗ₖ
+      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) *
+      (place1 (0 : Fin 1) M' ⊗ₖ
+        (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) =
+      place1 (0 : Fin 1) (M * M') ⊗ₖ
+        (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ) :=
+    fun M M' => by rw [← mul_kronecker_mul, place1_mul, Matrix.mul_one]
+  have hY : (steaneKit u).gdec (a := 1) N * ((1 : Matrix (Fin 1 → F2) (Fin 1 → F2) ℂ) ⊗ₖ
+      (steaneCode.gFilt univ ρ ⊗ₖ (1 : Matrix R R ℂ))) = (steaneKit u).gdec (a := 1)
+        (N * (liftI (ιP (0 : Fin 1)) (lift0 (phiF (ρ 0))) ⊗ₖ (1 : Matrix R R ℂ))) := by
+    rw [dF, ← Kit.gdec_mul]
+  rw [hY]
+  set Y := (steaneKit u).gdec (a := 1)
+    (N * (liftI (ιP (0 : Fin 1)) (lift0 (phiF (ρ 0))) ⊗ₖ (1 : Matrix R R ℂ))) with hYdef
+  have h1 : (place1 (0 : Fin 1) (hZ l) ⊗ₖ
+      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) * Y = Y := by
+    rw [hYdef, dG (hZ l), hZ_submatrix_eF, ← Kit.gdec_mul, ← Matrix.mul_assoc, hout]
+  have h2 : Y * (place1 (0 : Fin 1) (hadM * hZ l * hadM) ⊗ₖ
+      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) = Y := by
+    rw [hYdef, dG (hadM * hZ l * hadM), MemTower.QSpec.hadZhad_submatrix_eF, ← Kit.gdec_mul, hin]
+  set Y' := Y * (place1 (0 : Fin 1) hadM ⊗ₖ
+    (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) with hY'
+  have h1' : (place1 (0 : Fin 1) (hZ l) ⊗ₖ
+      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) * Y' =
+      Y' := by
+    rw [hY', ← Matrix.mul_assoc, h1]
+  have h2' : Y' * (place1 (0 : Fin 1) (hZ l) ⊗ₖ
+      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) = Y' := by
+    have e : hadM * hZ l = hadM * hZ l * hadM * hadM := by
+      rw [Matrix.mul_assoc (hadM * hZ l), hadM_mul_self, Matrix.mul_one]
+    rw [hY', Matrix.mul_assoc, hpk, e, ← hpk, ← Matrix.mul_assoc, h2]
+  have hYY : Y = Y' * (place1 (0 : Fin 1) hadM ⊗ₖ
+      (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) := by
+    rw [hY', Matrix.mul_assoc, hpk, hadM_mul_self, place1_one, one_kronecker_one,
+      Matrix.mul_one]
+  refine ⟨Matrix.of fun s t => Y' (fun _ => l, s) (fun _ => l, t), ?_, ?_⟩
+  · calc Y = Y' * (place1 (0 : Fin 1) hadM ⊗ₖ
+          (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) := hYY
+      _ = (place1 (0 : Fin 1) (hZ l) ⊗ₖ
+            (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) *
+          Y' * (place1 (0 : Fin 1) (hZ l) ⊗ₖ
+            (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) *
+          (place1 (0 : Fin 1) hadM ⊗ₖ
+            (1 : Matrix ((Fin 1 → (κS → F2) × WS) × R) ((Fin 1 → (κS → F2) × WS) × R) ℂ)) := by
+        rw [Matrix.mul_assoc _ Y', h2', h1']
+      _ = _ := by
+        rw [place1_hZ_mul_mul, ← mul_kronecker_mul, place1_mul, Matrix.mul_one, of_eq_hZ,
+          MemTower.hX_eq]
+  · rw [dF (fun _ => s1), hYdef, ← Kit.gdec_mul, ← Matrix.mul_assoc, hfo]
+
+variable (p : (SSh.measX : SSh u).P)
+
+/-- **The measurements of the data qubits in the gadget of a measurement in the basis `X`.** -/
+theorem mx_head (x : Fin ((steaneKit u).ng SSh.measX + 2)) (hx : x.val < 7)
+    (m : Fin 1 → MQ → F2) (o : ((steaneKit u).gadC SSh.measX p).O x) :
+    ((steaneKit u).gadC SSh.measX p).gate x m o = liftI (ιP (0 : Fin 1))
+        (place1 ((0 : Fin 3), fin7 x.val) (hX (obit (gshS SSh.measX x.val) o))) ∧
+      ((steaneKit u).gadAt SSh.measX p).blk x = {ιP (0 : Fin 1) ((0 : Fin 3), fin7 x.val)} ∧
+      mdat (((steaneKit u).gadC SSh.measX p).upd x m o) =
+        Function.update (mdat m) (fin7 x.val) (obit (gshS SSh.measX x.val) o) := by
+  have ha : gq (SSh.measX : SSh u) x.val = wrap (.measX ((0 : Fin 1), dq (fin7 x.val))
+      fun m o => Function.update m ((0 : Fin 1), dq (fin7 x.val)) o) := by
+    change measG true x.val = _
+    rw [measG, ite_eq_left hx]
+    rfl
+  have h := wrap_measX _ _ ha (injOK_gq (SSh.measX : SSh u) x.val) (p, unc m) o
+  refine ⟨(gadC_gate _ p x m o).trans (h.1.trans
+    (liftI_place1 (ιP_injective 0) ((0 : Fin 3), fin7 x.val) _).symm),
+    (gadAt_blk _ p x).trans h.2.1, funext fun j => ?_⟩
+  have e := congrFun ((unc_gadC_upd (SSh.measX : SSh u) p x m o).trans h.2.2) ((0 : Fin 1), dq j)
+  refine e.trans ?_
+  by_cases hj : j = fin7 x.val
+  · subst hj
+    exact (Function.update_self _ _ _).trans
+      (Function.update_self (fin7 x.val) (obit (gshS SSh.measX x.val) o) (mdat m)).symm
+  · have hne : ((0 : Fin 1), dq j) ≠ ((0 : Fin 1), dq (fin7 x.val)) :=
+      fun e => hj (dq_injective (Prod.ext_iff.1 e).2)
+    rw [Function.update_of_ne hj]
+    exact Function.update_of_ne hne _ _
+
+/-- **The logical `X` in the gadget of a measurement in the basis `X`.** -/
+theorem mx_pauli (x : Fin ((steaneKit u).ng SSh.measX + 2)) (hx : 99 ≤ x.val)
+    (m : Fin 1 → MQ → F2) (o : ((steaneKit u).gadC SSh.measX p).O x) :
+    ((steaneKit u).gadC SSh.measX p).gate x m o = liftI (ιP (0 : Fin 1))
+        (place1 ((0 : Fin 3), fin7 x.val) (pauliM (decodeBit (mdat m)) 0)) ∧
+      ((steaneKit u).gadAt SSh.measX p).blk x = {ιP (0 : Fin 1) ((0 : Fin 3), fin7 x.val)} ∧
+      ((steaneKit u).gadC SSh.measX p).upd x m o = m := by
+  have ha : gq (SSh.measX : SSh u) x.val = .pauli ((0 : Fin 1), dq (fin7 x.val))
+      fun r => (decodeBit fun j => r.2 ((0 : Fin 1), dq j), 0) := by
+    change measG true x.val = _
+    rw [measG, ite_eq_right (by omega), ite_eq_right (by omega)]
+    rfl
+  have h := pauli_loc _ _ _ ha (injOK_gq (SSh.measX : SSh u) x.val) (p, unc m) o
+  refine ⟨(gadC_gate _ p x m o).trans (h.1.trans
+    (liftI_place1 (ιP_injective 0) ((0 : Fin 3), fin7 x.val) _).symm),
+    (gadAt_blk _ p x).trans h.2.1, ?_⟩
+  have e := (unc_gadC_upd (SSh.measX : SSh u) p x m o).trans (congrArg Prod.snd h.2.2)
+  funext c w
+  rw [Fin.fin_one_eq_zero c]
+  exact congrFun e ((0 : Fin 1), w)
+
+/-- **The verified preparation in the gadget of a measurement in the basis `X`.** -/
+theorem mx_vprep (x : Fin ((steaneKit u).ng SSh.measX + 2)) (t : ℕ) (ht : x.val = 7 + t)
+    (h92 : t < 92) (m : Fin 1 → MQ → F2) (o : ((steaneKit u).gadC SSh.measX p).O x) :
+    (∃ o' : (vOp t).O, ((steaneKit u).gadC SSh.measX p).gate x m o =
+        liftI (ιP (0 : Fin 1)) ((vOp t).gate (vrd m) o') ∧
+      vrd (((steaneKit u).gadC SSh.measX p).upd x m o) = (vOp t).upd (vrd m) o') ∧
+      ((steaneKit u).gadAt SSh.measX p).blk x =
+        (vOp t).supp.map ⟨ιP (0 : Fin 1), ιP_injective (0 : Fin 1)⟩ ∧
+      mdat (((steaneKit u).gadC SSh.measX p).upd x m o) = mdat m := by
+  have ha : gq (SSh.measX : SSh u) x.val =
+      wrap (slotOp (ιP (0 : Fin 1)) (vRd 0) (vOp t)) := by
+    change measG true x.val = _
+    rw [measG, ite_eq_right (by omega), ite_eq_left (by omega), ht, Nat.add_sub_cancel_left]
+    rfl
+  obtain ⟨⟨o', h1, h2⟩, h3, h4⟩ := wrap_vprep_loc _ t ha (injOK_gq (SSh.measX : SSh u) x.val)
+    (p, unc m) o
+  have hu := unc_gadC_upd (SSh.measX : SSh u) p x m o
+  refine ⟨⟨o', (gadC_gate _ p x m o).trans h1, (congrArg (vRd (0 : Fin 1)) hu).trans h2⟩,
+    (gadAt_blk _ p x).trans h3, funext fun j => (congrFun hu ((0 : Fin 1), dq j)).trans (h4 j)⟩
+
+/-- **A location of the gadget of a measurement in the basis `X`**: its slices are allowed at its
+place `t` in the gadget. -/
+theorem sl_mx_mem {R : Type} [Fintype R] [DecidableEq R]
+    {F : Finset (Fin ((steaneKit u).ng SSh.measX + 2))}
+    (r : ((steaneKit u).gadC SSh.measX p).ViewRealization R F)
+    (hr : ∀ i m k, RegLocal (r.op i (((steaneKit u).gadC SSh.measX p).gate i m) k)
+      (((steaneKit u).gadAt SSh.measX p).blk i))
+    (F' : Finset ℕ) (x : Fin ((steaneKit u).ng SSh.measX + 2)) (t : ℕ) (ht : x.val = t)
+    (hF : x ∈ F ↔ t ∈ F') (m : Fin 1 → MQ → F2) (k : r.I x)
+    (e e' : (Compl (ιP (0 : Fin 1)) → F2) × R) :
+    sl e e' (r.op x (((steaneKit u).gadC SSh.measX p).gate x m) k) ∈ Submodule.span ℂ
+      (mzSet (headSetX F') F' t (mrd m) (mrd (((steaneKit u).gadC SSh.measX p).upd x m
+        (r.outc x (((steaneKit u).gadC SSh.measX p).gate x m) k)))
+        (obit (gshS SSh.measX x.val)
+          (r.outc x (((steaneKit u).gadC SSh.measX p).gate x m) k))) := by
+  subst ht
+  set o := r.outc x (((steaneKit u).gadC SSh.measX p).gate x m) k with ho
+  have hsupp : ∀ (S : Finset (Fin 1 × MQ)) (q : Fin 3 × Fin 7),
+      ((steaneKit u).gadAt SSh.measX p).blk x = S → S = {ιP (0 : Fin 1) q} →
+      ∃ K, sl e e' (r.op x (((steaneKit u).gadC SSh.measX p).gate x m) k) = place1 q K := by
+    rintro S q hS rfl
+    refine ⟨_, CompiledEC.eq_place1_res ?_ 0⟩
+    refine sl_isSupportedOn (fun v v' => ?_) e e'
+    have h := hr x m k v v'
+    rw [hS] at h
+    rwa [Finset.map_singleton]
+  by_cases h7 : x.val < 7
+  · obtain ⟨hg, hb, hu⟩ := mx_head p x h7 m o
+    rw [mzSet, ite_eq_left h7]
+    have hmem : sl e e' (r.op x (((steaneKit u).gadC SSh.measX p).gate x m) k) ∈
+        Submodule.span ℂ (headSetX F' x.val (obit (gshS SSh.measX x.val) o)) := by
+      by_cases hxF : x ∈ F
+      · obtain ⟨K, hK⟩ := hsupp _ _ hb rfl
+        exact Submodule.subset_span ⟨K, hK, fun h => absurd (hF.1 hxF) h⟩
+      · obtain ⟨A, hA, -⟩ := r.ideal x hxF m
+        have hk : r.op x (((steaneKit u).gadC SSh.measX p).gate x m) k =
+            ((steaneKit u).gadC SSh.measX p).gate x m o ⊗ₖ A k := hA k
+        rw [hk, hg]
+        refine Submodule.span_mono ?_ (sl_liftI_kron e e' _ (A k))
+        rintro _ rfl
+        refine ⟨_, rfl, fun _ z z' hz => ?_⟩
+        rw [MemTower.hX_eq, Matrix.mul_assoc, hadM_mul_self, Matrix.mul_one] at hz
+        by_contra h
+        exact hz (by simp [hZ, h])
+    refine Submodule.span_mono ?_ hmem
+    intro Y hY
+    exact ⟨hY, hu⟩
+  by_cases h99 : x.val < 99
+  · obtain ⟨hg, hb, hu⟩ := mx_vprep p x (x.val - 7) (by omega) (by omega) m o
+    rw [mzSet, ite_eq_right h7, ite_eq_left h99]
+    have hmem := sl_op_mem_mLocSet r x (x.val - 7) (vFaults F') (by
+        rw [hF, vFaults, Finset.mem_filter, Finset.mem_range]
+        constructor
+        · intro h
+          exact ⟨by omega, by rwa [show 7 + (x.val - 7) = x.val by omega]⟩
+        · intro h
+          rw [show 7 + (x.val - 7) = x.val by omega] at h
+          exact h.2)
+      (fun m' o' => (mx_vprep p x (x.val - 7) (by omega) (by omega) m' o').1)
+      (fun _ m' k' v v' => by
+        have h := hr x m' k' v v'
+        rwa [(mx_vprep p x (x.val - 7) (by omega) (by omega) m'
+          (r.outc x (((steaneKit u).gadC SSh.measX p).gate x m') k')).2.1] at h) m k e e'
+    refine Submodule.span_mono ?_ hmem
+    intro Y hY
+    exact ⟨hY, hu⟩
+  · obtain ⟨hg, hb, hu⟩ := mx_pauli p x (by omega) m o
+    rw [mzSet, ite_eq_right h7, ite_eq_right h99, hu]
+    by_cases hxF : x ∈ F
+    · obtain ⟨K, hK⟩ := hsupp _ _ hb rfl
+      exact Submodule.subset_span ⟨⟨K, hK, fun h => absurd (hF.1 hxF) h⟩, rfl⟩
+    · obtain ⟨A, hA, -⟩ := r.ideal x hxF m
+      have hk : r.op x (((steaneKit u).gadC SSh.measX p).gate x m) k =
+          ((steaneKit u).gadC SSh.measX p).gate x m o ⊗ₖ A k := hA k
+      rw [hk, hg]
+      refine Submodule.span_mono ?_ (sl_liftI_kron e e' _ (A k))
+      rintro _ rfl
+      exact ⟨⟨_, rfl, fun _ => rfl⟩, rfl⟩
+
+/-- **The slices of the operator of a path through the gadget of a measurement in the basis
+`Z`** are combinations of products along trajectories of the gadget. -/
+theorem sl_mx_pOp {R : Type} [Fintype R] [DecidableEq R]
+    {F : Finset (Fin ((steaneKit u).ng SSh.measX + 2))}
+    (r : ((steaneKit u).gadC SSh.measX p).ViewRealization R F)
+    (hr : ∀ i m k, RegLocal (r.op i (((steaneKit u).gadC SSh.measX p).gate i m) k)
+      (((steaneKit u).gadAt SSh.measX p).blk i))
+    (s : Fin 1 → MQ → F2) (pth : r.PIdx (List.finRange ((steaneKit u).ng SSh.measX + 2)))
+    (e e' : (Compl (ιP (0 : Fin 1)) → F2) × R) :
+    sl e e' (r.pOp (List.finRange ((steaneKit u).ng SSh.measX + 2)) s pth) ∈
+      Submodule.span ℂ (pathSetO (mzSet (headSetX (F.image Fin.val)) (F.image Fin.val)) 106 (mrd s)
+        (mrd (r.pNxt (List.finRange ((steaneKit u).ng SSh.measX + 2)) s pth))
+        (obs (fun x o => obit (gshS SSh.measX x.val) o) 0
+          (List.finRange ((steaneKit u).ng SSh.measX + 2))
+          (r.pOut (List.finRange ((steaneKit u).ng SSh.measX + 2)) s pth))) :=
+  sl_pOp_mem r sl sl_mul sl_one_mem mrd (fun x o => obit (gshS SSh.measX x.val) o) 0
+    (List.finRange ((steaneKit u).ng SSh.measX + 2))
+    (mzSet (headSetX (F.image Fin.val)) (F.image Fin.val))
+    (fun i hi m k e e' => sl_mx_mem p r hr _ _ i (by simp) (by
+      simp only [List.getElem_finRange, Finset.mem_image]
+      exact ⟨fun h => ⟨_, h, rfl⟩, fun ⟨a, ha, h⟩ => by subst h; exact ha⟩) m k e e')
+    s pth e e'
+
+/-- **The input of the gadget of a measurement in the basis `X`**: on the inputs passing the
+`ρ₀`-filter, `ρ₀ + #F ≤ 1`, the operator of a path sees only their logical component
+`H |l⟩⟨l| H`, for `l` the decoding of the data slots after the path. -/
+theorem mx_in_N {R : Type} [Fintype R] [DecidableEq R]
+    {F : Finset (Fin ((steaneKit u).ng SSh.measX + 2))}
+    (r : ((steaneKit u).gadC SSh.measX p).ViewRealization R F)
+    (hr : ∀ i m k, RegLocal (r.op i (((steaneKit u).gadC SSh.measX p).gate i m) k)
+      (((steaneKit u).gadAt SSh.measX p).blk i)) (ρ₀ : ℕ) (hρ : ρ₀ + F.card ≤ 1)
+    (s : Fin 1 → MQ → F2) (pth : r.PIdx (List.finRange ((steaneKit u).ng SSh.measX + 2)))
+    (N : Matrix ((Fin 1 × MQ → F2) × R) ((Fin 1 × MQ → F2) × R) ℂ)
+    (hN : N = r.pOp (List.finRange ((steaneKit u).ng SSh.measX + 2)) s pth) :
+    N * (liftI (ιP (0 : Fin 1)) (lift0 (phiF ρ₀)) ⊗ₖ (1 : Matrix R R ℂ)) *
+        (liftI (ιP (0 : Fin 1)) (lift0 (phiL (Clifford.hadamard (0 : Fin 1) *
+          AdaptiveCM.projL (decodeBit (mdat
+            (r.pNxt (List.finRange ((steaneKit u).ng SSh.measX + 2)) s pth))) *
+          Clifford.hadamard (0 : Fin 1)))) ⊗ₖ (1 : Matrix R R ℂ)) =
+      N * (liftI (ιP (0 : Fin 1)) (lift0 (phiF ρ₀)) ⊗ₖ (1 : Matrix R R ℂ)) := by
+  refine sl_ext fun e e' => ?_
+  rw [sl_mul_liftI, sl_mul_liftI]
+  have h := hN ▸ sl_mx_pOp p r hr s pth e e'
+  have hc : ρ₀ + (F.image Fin.val).card ≤ 1 := by
+    have := Finset.card_image_le (s := F) (f := Fin.val)
+    omega
+  have h0 := mem_of_span_of_linear (T := ⊥) (fun M : Matrix V V ℂ =>
+      M * lift0 (phiF ρ₀) * lift0 (phiL (Clifford.hadamard (0 : Fin 1) *
+        AdaptiveCM.projL (decodeBit (mdat
+          (r.pNxt (List.finRange ((steaneKit u).ng SSh.measX + 2)) s pth))) *
+        Clifford.hadamard (0 : Fin 1))) -
+        M * lift0 (phiF ρ₀))
+    (fun a b => by simp only [Matrix.add_mul]; abel)
+    (fun c a => by simp only [Matrix.smul_mul, smul_sub]) h (fun M hM => ?_)
+  · rw [Submodule.mem_bot, sub_eq_zero] at h0
+    exact h0
+  · obtain ⟨rs, Y, -, hN', hY, rfl⟩ := hM
+    have hd : mdat (r.pNxt (List.finRange ((steaneKit u).ng SSh.measX + 2)) s pth) =
+        (rs 106).1 := ((congrArg Prod.fst hN').trans (mrd_fst _)).symm
+    rw [Submodule.mem_bot, sub_eq_zero, hd, mz_traj hY 106 (by omega) le_rfl]
+    exact mx_in hY hc
+
+/-- **The output of the gadget of a measurement in the basis `X`** decodes to the decoded data
+slots after the path, with syndromes passing the `s₁`-filter for `#F ≤ s₁ ≤ 1`. -/
+theorem mx_fix_N {R : Type} [Fintype R] [DecidableEq R]
+    {F : Finset (Fin ((steaneKit u).ng SSh.measX + 2))}
+    (r : ((steaneKit u).gadC SSh.measX p).ViewRealization R F)
+    (hr : ∀ i m k, RegLocal (r.op i (((steaneKit u).gadC SSh.measX p).gate i m) k)
+      (((steaneKit u).gadAt SSh.measX p).blk i))
+    (s : Fin 1 → MQ → F2) (pth : r.PIdx (List.finRange ((steaneKit u).ng SSh.measX + 2)))
+    (N : Matrix ((Fin 1 × MQ → F2) × R) ((Fin 1 × MQ → F2) × R) ℂ)
+    (hN : N = r.pOp (List.finRange ((steaneKit u).ng SSh.measX + 2)) s pth) (s₁ : ℕ)
+    (h1 : F.card ≤ s₁) (h2 : s₁ ≤ 1) :
+    (liftI (ιP (0 : Fin 1)) (lift0 (phiL (AdaptiveCM.projL (decodeBit (mdat
+        (r.pNxt (List.finRange ((steaneKit u).ng SSh.measX + 2)) s pth)))))) ⊗ₖ
+        (1 : Matrix R R ℂ)) * N = N ∧
+      (liftI (ιP (0 : Fin 1)) (lift0 (phiF s₁)) ⊗ₖ (1 : Matrix R R ℂ)) * N = N := by
+  have hc : (F.image Fin.val).card ≤ s₁ := Finset.card_image_le.trans h1
+  have hcol : ∀ e e' b c b' c', vsl b c b' c' (sl e e' N) ∈
+      colSub (Steane713.code.errorSpace s₁ ⊓ decSet (decodeBit (mdat
+        (r.pNxt (List.finRange ((steaneKit u).ng SSh.measX + 2)) s pth)))) :=
+    fun e e' b c b' c' => mem_of_span_of_linear (vsl b c b' c') (vsl_add b c b' c')
+      (vsl_smul b c b' c') (hN ▸ sl_mx_pOp p r hr s pth e e') fun M hM => by
+        obtain ⟨rs, Y, -, hN', hY, rfl⟩ := hM
+        have hd : mdat (r.pNxt (List.finRange ((steaneKit u).ng SSh.measX + 2)) s pth) =
+            (rs 106).1 := ((congrArg Prod.fst hN').trans (mrd_fst _)).symm
+        rw [hd, mz_traj hY 106 (by omega) le_rfl]
+        exact mz_out (hd := headSetX (F.image Fin.val)) (fun _ _ _ ⟨K, hK, _⟩ => ⟨K, hK⟩) hY hc h2
+          b c b' c'
+  exact ⟨lift0_kron_mul_eq (fun v hv => (phiL_phiF_mulVec_of_mem hv).1) hcol,
+    lift0_kron_mul_eq (fun v hv => (phiL_phiF_mulVec_of_mem hv).2) hcol⟩
+
+end MeasX
+
 /-- **The gadget of a measurement in the basis `X` is fault tolerant.** -/
 theorem steane_measX (p : (alphabet u).P (SSh.measX : SSh u)) :
     (steaneKit u).GadFTAt 1 (SSh.measX : SSh u) p := by
-  sorry
+  refine gadFTAt_of_kraus _ _ _ fun {R} _ _ {F} r hr s ρ hρ => ?_
+  obtain ⟨ρ, rfl⟩ : ∃ ρ' : Fin 1 → ℕ, ρ' = ρ := ⟨ρ, rfl⟩
+  obtain ⟨s, rfl⟩ : ∃ s' : Fin 1 → MQ → F2, s' = s := ⟨s, rfl⟩
+  have hρ' : ρ 0 + F.card ≤ 1 := by
+    rw [← Fin.sum_univ_one ρ]
+    exact hρ
+  have key := fun pth => kraus_of_rawX (u := u)
+    (r.pOp (List.finRange ((steaneKit u).ng SSh.measX + 2)) s pth) ρ (∑ c, ρ c + F.card)
+    (decodeBit (mdat (r.pNxt (List.finRange ((steaneKit u).ng SSh.measX + 2)) s pth)))
+    (mx_fix_N p r hr s pth _ rfl F.card le_rfl (by omega)).1
+    (mx_fix_N p r hr s pth _ rfl _ (by omega) (by rw [Fin.sum_univ_one]; omega)).2
+    (mx_in_N p r hr (ρ 0) hρ' s pth _ rfl)
+  refine ⟨fun o => decodeBit (mdat (((steaneKit u).gadC SSh.measX p).runMem
+      (List.finRange ((steaneKit u).ng SSh.measX + 2)) s o)),
+    fun pth => Classical.choose (key pth), ?_, ?_, ?_⟩
+  · intro pth
+    refine (Classical.choose_spec (key pth)).1.trans ?_
+    change _ = place1 (0 : Fin 1) (hX _) ⊗ₖ _
+    rfl
+  · intro pth
+    exact (Classical.choose_spec (key pth)).2
+  · intro o
+    rfl
 
 end SteaneKit
 

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Hamiltonian.Uniform157Weights
-import FTQCSkel.FT.Hamiltonian.Uniform157Basis
+import FTQCSkel.FT.Hamiltonian.Uniform157Frames
+
 /-!
 # Lemma 15.7: the \*-decoder of the Steane gadgets
 
@@ -25,11 +25,13 @@ configuration as its ideal location (Section 14.4.2, the proof of Theorem 14.4 r
 rectangle).
 
 Without the change of basis the statement is false for the circuits that prepare a qubit used
-before (see `FTQCSkel.FT.Hamiltonian.Uniform157Basis`).
+before (see `FTQCLean.FT.Hamiltonian.Uniform157Basis`).
 
 ## Main statements
 
-* `QHam.exists_starShiftB`: the \*-decoder data of one level, in the changed basis.
+* `QHam.starShiftB`, `QHam.exists_starShiftB`: the \*-decoder data of one level, in the
+  changed basis, from the blocks of `QHam.starFam` and the lift of
+  `QHam.exists_lift_gpM`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Lemma 15.7 (p. 312), eqs. (15.63) and (15.67); Section 14.4.2.
@@ -43,7 +45,44 @@ open QCoh CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLim
 
 variable {Out : Type}
 
--- SKEL unit=g15.ls_assemble size=L route=blocks of seven bits (Uniform157Shifts); Lemma 14.5
+/-- **The \*-decoder data of one level from the blocks of the decoder**: the Hadamard transform
+of the cells of the preparations of the data blocks, the decoded configuration and the logical
+shifts of the blocks of `QHam.starFam`. -/
+noncomputable def starShiftB (E : STower.Circuit Out) (σ : E.L → ℕ)
+    (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) : StarShiftB E σ where
+  B := cellHad (prepCells E σ)
+  B_inner := cellHad_inner (prepCells E σ)
+  B_rec _ _ h := decR_of_cellHad_prepCells_ne_zero E σ h
+  T := cfgT (IsLive E)
+  dC := (starFam E σ).dCfg (IsLive E)
+  sh := (starFam E σ).shCfg (IsLive E)
+  dC_mem := (starFam E σ).dCfg_mem (IsLive E)
+  sh_add t _ t' _ := BlockFam.shCfg_add (IsLive E) (starFam_isOk E σ) t t'
+  sh_inner t _ := BlockFam.shCfg_inner (IsLive E) (starFam_isOk E σ) t
+  sh_fibre _ ht _ _ h := BlockFam.shCfg_fibre (IsLive E) (starFam_isOk E σ) ht h
+  rec_dC := regRec_dCfg_starFam E σ
+  stab_mem := stab_flip_mem_cfgT E
+  fix Ω V hV Φ hΦ M hM := by
+    let Λ : (Cfg (ftW E σ).L (ftW E σ).Q → ℂ) →ₗ[ℂ] (Cfg (ftW E σ).L (ftW E σ).Q → ℂ) :=
+      { toFun := fun ξ p => V.mono ((starFam E σ).dCfg (IsLive E) p) *
+          (starFam E σ).shCfg (IsLive E) (V.flip, V.pauli.x) (cellHad (prepCells E σ) ξ) p -
+            cellHad (prepCells E σ) ξ p
+        map_add' := fun ξ ξ' => by
+          funext p
+          simp only [map_add, Pi.add_apply]
+          ring
+        map_smul' := fun c ξ => by
+          funext p
+          simp only [map_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+          ring }
+    have hmem : runC (ftW E σ).prog M ∈ LinearMap.ker Λ := by
+      refine (Submodule.span_le.mpr ?_) (runC_mem_span_gpM (ftW E σ) Φ hM)
+      rintro _ ⟨G, hG, rfl⟩
+      refine LinearMap.mem_ker.mpr (funext fun p => ?_)
+      exact sub_eq_zero.mpr (fix_gpM E σ hE hσ hV hΦ hG p)
+    funext p
+    exact sub_eq_zero.mp (congrFun (LinearMap.mem_ker.mp hmem) p)
+
 /-- **The \*-decoder of one level** (Lemma 15.7, eq. (15.67); Section 14.4.2): one level of the
 Steane simulation with its waiting steps has, after the Hadamard transform of the cells of the
 preparations of its data blocks, decoded configurations and logical shifts for which the
@@ -52,6 +91,6 @@ every `Ω`. -/
 theorem exists_starShiftB (E : STower.Circuit Out) (σ : E.L → ℕ)
     (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) :
     ∃ S : StarShiftB E σ, S.B = cellHad (prepCells E σ) :=
-  sorry
+  ⟨starShiftB E σ hE hσ, rfl⟩
 
 end QHam

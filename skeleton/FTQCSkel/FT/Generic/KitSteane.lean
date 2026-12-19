@@ -4,11 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Generic.KitProtocol
-import FTQCSkel.FT.Generic.KitSteaneEC
-import FTQCSkel.FT.Generic.KitSteaneGate
+import FTQCLean.FT.Generic.KitSteaneEC
+import FTQCLean.FT.Generic.KitSteaneGate
 import FTQCSkel.FT.Generic.KitSteanePrep
-import FTQCSkel.FT.Generic.KitSteaneInj
-
+import FTQCLean.FT.Generic.KitSteaneInj
 /-!
 # Theorem 14.7 for the Steane code, through the gadget kit
 

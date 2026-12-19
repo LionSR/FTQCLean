@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.LineCP5.FactoryTolerant
-import FTQCSkel.FT.LineCP5.MagicChannel
+import FTQCLean.FT.LineCP5.MagicChannel
 /-!
 # The threshold on a single line with magic states distilled on the line
 

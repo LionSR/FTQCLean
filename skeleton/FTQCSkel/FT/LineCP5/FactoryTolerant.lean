@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.LineCP5.FactoryWord
-import FTQCSkel.FT.LineCP5.FactoryRate
-import FTQCSkel.FT.LineCP5.FactoryInput
-import FTQCSkel.FT.LineCP5.MagicAmplitude
+import FTQCLean.FT.LineCP5.FactoryRate
+import FTQCLean.FT.LineCP5.FactoryInput
+import FTQCLean.FT.LineCP5.MagicAmplitude
 /-!
 # The distillation factories on the line tolerate the faults of the raw states
 

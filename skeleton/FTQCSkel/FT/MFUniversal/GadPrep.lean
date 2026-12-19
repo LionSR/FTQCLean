@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.MFUniversal.GadSpec
-
+import FTQCLean.FT.MFUniversal.GadSpec
 /-!
 # The preparation gadget is correct (Sections 13.1, 15.3.1)
 
