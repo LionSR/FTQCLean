@@ -224,7 +224,54 @@ theorem state_eq_zero (r : A.MFReal F) (t : ℕ) (p p' : r.Sp) (i : Fin (n + 2))
       · rw [conjTranspose_apply, kraus_apply_eq_zero r k hne hs', star_zero, mul_zero]
     · rw [kraus_apply_eq_zero r k hne hs, zero_mul, zero_mul]
 
--- SKEL unit=g15.mf_transfer size=M route=expand; state_eq_zero forces both cells t to 0; ph_norm
+/-- A sum over pairs whose terms vanish away from the second coordinate `d₀`. -/
+theorem sum_prod_eq_of_ne {α β M : Type*} [Fintype α] [Fintype β] [AddCommMonoid M] (f : α × β → M) (d₀ : β) (h : ∀ a b, b ≠ d₀ → f (a, b) = 0) :
+    ∑ s, f s = ∑ a, f (a, d₀) := by
+  rw [Fintype.sum_prod_type]
+  exact Finset.sum_congr rfl fun a _ => Fintype.sum_eq_single d₀ fun b hb => h a b hb
+
+/-- **A Kraus operator of the location `t` onto the cells `c` from the cells `c` with the cell
+`t` in `|0⟩`**: the phase times the Kraus operator of the location with measurement finding the
+cell in `c t`. -/
+theorem kraus_apply_update_zero (r : A.MFReal F) {t : ℕ} (ht : t < n + 2) (k : r.I ⟨t, ht⟩)
+    (c : Fin (n + 2) → F2) (p q : (Q → F2) × (Q → r.Eb)) :
+    r.kraus ⟨t, ht⟩ k (p, c) (q, Function.update c ⟨t, ht⟩ 0) =
+      r.ph ⟨t, ht⟩ k (Function.update c ⟨t, ht⟩ 0) *
+        r.vOp ⟨t, ht⟩ (A.circuit.gate ⟨t, ht⟩ (A.cellMem t c)) (k, c ⟨t, ht⟩) p q := by
+  simp only [kraus, of_apply]
+  rw [ite_eq_left fun i hi => (Function.update_of_ne hi _ _).symm, Function.update_idem,
+    Function.update_self]
+  change _ * r.op _ (A.circuit.gate _ (A.cellMem t _)) _ _ _ = _
+  rw [cellMem_update_of_le A t ⟨t, ht⟩ le_rfl]
+  rfl
+
+/-- Only the cells that agree with `c` away from the cell `t` and have the cell `t` in `|0⟩`
+are sent to `c` by a Kraus operator of the location `t` from the state before it. -/
+theorem kraus_mul_state_eq_zero (r : A.MFReal F) {t : ℕ} (ht : t < n + 2) (k : r.I ⟨t, ht⟩)
+    (p : (Q → F2) × (Q → r.Eb)) (c : Fin (n + 2) → F2) (s s' : r.Sp)
+    (hs : s.2 ≠ Function.update c ⟨t, ht⟩ 0) :
+    r.kraus ⟨t, ht⟩ k (p, c) s * r.state t s s' = 0 := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hs
+  by_cases hit : i = ⟨t, ht⟩
+  · subst hit
+    rw [Function.update_self] at hi
+    rw [r.state_eq_zero t s s' _ le_rfl (Or.inl hi), mul_zero]
+  · rw [Function.update_of_ne hit] at hi
+    rw [r.kraus_apply_eq_zero k hit (Ne.symm hi), zero_mul]
+
+/-- The adjoint form of `kraus_mul_state_eq_zero`. -/
+theorem state_mul_star_kraus_eq_zero (r : A.MFReal F) {t : ℕ} (ht : t < n + 2)
+    (k : r.I ⟨t, ht⟩) (p : (Q → F2) × (Q → r.Eb)) (c : Fin (n + 2) → F2) (s s' : r.Sp)
+    (hs : s'.2 ≠ Function.update c ⟨t, ht⟩ 0) :
+    r.state t s s' * star (r.kraus ⟨t, ht⟩ k (p, c) s') = 0 := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hs
+  by_cases hit : i = ⟨t, ht⟩
+  · subst hit
+    rw [Function.update_self] at hi
+    rw [r.state_eq_zero t s s' _ le_rfl (Or.inr hi), zero_mul]
+  · rw [Function.update_of_ne hit] at hi
+    rw [r.kraus_apply_eq_zero k hit (Ne.symm hi), star_zero, mul_zero]
+
 /-- **One location on the diagonal cell blocks**: the block at `c` after the location `t` is the
 block at `c` with the cell `t` in `|0⟩`, acted on by the Kraus operators of the location with
 measurement that find the cell in `c t`, for the instrument selected by the memory `c` encodes;
@@ -234,7 +281,28 @@ theorem cellBlock_state_succ (r : A.MFReal F) {t : ℕ} (ht : t < n + 2) (c : Fi
       ∑ k, r.vOp ⟨t, ht⟩ (A.circuit.gate ⟨t, ht⟩ (A.cellMem t c)) (k, c ⟨t, ht⟩) *
         r.cellBlock (r.state t) (Function.update c ⟨t, ht⟩ 0) *
         (r.vOp ⟨t, ht⟩ (A.circuit.gate ⟨t, ht⟩ (A.cellMem t c)) (k, c ⟨t, ht⟩))ᴴ := by
-  sorry
+  ext p p'
+  simp only [cellBlock, submatrix_apply]
+  rw [state, dite_eq_left ht]
+  simp only [Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, Finset.sum_mul,
+    submatrix_apply]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [sum_prod_eq_of_ne _ (Function.update c ⟨t, ht⟩ 0) fun q' d hd =>
+    Finset.sum_eq_zero fun s _ => by
+      rw [mul_assoc, r.state_mul_star_kraus_eq_zero ht k p' c s (q', d) hd, mul_zero]]
+  refine Finset.sum_congr rfl fun q' _ => ?_
+  rw [sum_prod_eq_of_ne _ (Function.update c ⟨t, ht⟩ 0) fun q d hd => by
+    rw [r.kraus_mul_state_eq_zero ht k p c (q, d) _ hd, zero_mul]]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  have hph : r.ph ⟨t, ht⟩ k (Function.update c ⟨t, ht⟩ 0) *
+      star (r.ph ⟨t, ht⟩ k (Function.update c ⟨t, ht⟩ 0)) = 1 := by
+    rw [RCLike.star_def, RCLike.mul_conj, r.ph_norm]
+    simp
+  rw [kraus_apply_update_zero, kraus_apply_update_zero, star_mul']
+  linear_combination
+    (r.vOp ⟨t, ht⟩ (A.circuit.gate ⟨t, ht⟩ (A.cellMem t c)) (k, c ⟨t, ht⟩) p q *
+      r.state t (q, Function.update c ⟨t, ht⟩ 0) (q', Function.update c ⟨t, ht⟩ 0) *
+      star (r.vOp ⟨t, ht⟩ (A.circuit.gate ⟨t, ht⟩ (A.cellMem t c)) (k, c ⟨t, ht⟩) p' q')) * hph
 
 -- SKEL unit=g15.mf_transfer size=L route=induction on t; stateFrom_succ_of_lt, upd_outOf
 /-- **Deferred measurement on states**: the classical-quantum state of the circuit with
