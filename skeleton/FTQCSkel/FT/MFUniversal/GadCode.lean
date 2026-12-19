@@ -96,16 +96,44 @@ def maj7 (y : Fin 7 → F2) : F2 := if 4 ≤ hammingNorm y then 1 else 0
 /-- **The majority and the syndrome of a word of seven bits**: the syndrome is `(yᵢ + y₀)ᵢ`. -/
 def repMap (y : Fin 7 → F2) : F2 × (Fin 6 → F2) := (maj7 y, fun i => y i.succ + y 0)
 
--- SKEL unit=g15.mg_code size=S route=injective: equal syndromes give y' = y or y + 1; maj; card
+/-- Complementing a word of seven bits complements its support: the weights of `y + 1` and `y`
+add up to seven. -/
+theorem hammingNorm_add_one_add_hammingNorm (y : Fin 7 → F2) :
+    hammingNorm (y + 1) + hammingNorm y = 7 := by
+  have h : ∀ a : F2, (a + 1 ≠ 0 ↔ ¬a ≠ 0) := by decide
+  unfold hammingNorm
+  simp only [Pi.add_apply, Pi.one_apply, h]
+  rw [add_comm, Finset.card_filter_add_card_filter_not, Finset.card_univ, Fintype.card_fin]
+
+/-- Complementing a word of seven bits changes its majority. -/
+theorem maj7_add_one_ne (y : Fin 7 → F2) : maj7 (y + 1) ≠ maj7 y := by
+  have h := hammingNorm_add_one_add_hammingNorm y
+  unfold maj7
+  split_ifs <;> first | omega | decide
+
 /-- A word of seven bits is determined by its majority and its syndrome, and all occur. -/
 theorem repMap_bijective : Function.Bijective repMap := by
-  sorry
+  refine (Fintype.bijective_iff_injective_and_card repMap).2 ⟨fun y y' h => ?_, by simp⟩
+  simp only [repMap, Prod.mk.injEq, funext_iff] at h
+  obtain ⟨hm, hs⟩ := h
+  have k0 : ∀ a c : F2, c = a + (a + c) := by decide
+  have k1 : ∀ a b c d : F2, a + b = c + d → c = a + (b + d) := by decide
+  have hy : y' = y + fun _ => y 0 + y' 0 := by
+    funext j
+    refine Fin.cases ?_ (fun i => ?_) j
+    · exact k0 _ _
+    · exact k1 _ _ _ _ (hs i)
+  rcases (show ∀ c : F2, c = 0 ∨ c = 1 by decide) (y 0 + y' 0) with hc | hc
+  · rw [hy, hc]
+    funext j
+    simp
+  · rw [hc] at hy
+    exact absurd hm.symm (hy ▸ maj7_add_one_ne y)
 
--- SKEL unit=g15.mg_code size=S route=Fintype.card_pi; Steane713.code.rank = 6 (find or prove)
 /-- The syndromes of the repetition code of seven bits are as many as those of the Steane
 code. -/
 theorem card_synE : Fintype.card (Fin 6 → F2) = Fintype.card (κS → F2) := by
-  sorry
+  simp [Steane713.rank_code]
 
 /-- The syndromes of the repetition code as the syndrome register of the Steane code. -/
 noncomputable def synE : (Fin 6 → F2) ≃ (κS → F2) := Fintype.equivOfCardEq card_synE
@@ -161,12 +189,23 @@ block of a bit, the Hamming decoding of the data wires of a block of a qubit. -/
 def mfRd (b : Bool) (y : Reg2) : F2 :=
   if b then maj7 fun i => y (dW i) else decodeBit fun i => y (dW i)
 
--- SKEL unit=g15.mg_code size=M route=repCode: D is a permutation; sCodeF: Stab.embed_apply_eq_zero
 /-- **Decoding a basis state gives the logical basis state of its classical decoding**, for
 both codes. -/
 theorem mfRd_of_ne_zero (b : Bool) (l : F2) (r : MRb) (y : Reg2)
     (h : (mfCodeOf b).D (l, r) y ≠ 0) : mfRd b y = l := by
-  sorry
+  obtain ⟨s, w⟩ := r
+  have e : (mfCodeOf b).D (l, (s, w)) y =
+      (if b then repCode else sCodeF).D (l, s) (fun i => y (dW i)) *
+        (1 : Matrix Wk Wk ℂ) w (wkEquiv.symm y).2 := rfl
+  have hz := left_ne_zero_of_mul (e ▸ h)
+  by_contra hne
+  apply hz
+  cases b
+  · change star (DepthOne.sFrame.embed DepthOne.sZero (fun i => y (dW i)) (eF l, s)) = 0
+    rw [star_eq_zero]
+    exact Stab.embed_apply_eq_zero DepthOne.sFrame_zbar DepthOne.sFrame_xbar DepthOne.sFrame_dec
+      DepthOne.sZero s hne
+  · exact Matrix.one_apply_ne fun he => hne (congrArg Prod.fst he).symm
 
 /-- **The codes of one level of the measurement-free tower** (Gottesman, Section 15.3.1,
 p. 287): the 7-qubit code for the qubits, the repetition code of seven bits for the bits. -/
