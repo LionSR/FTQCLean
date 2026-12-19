@@ -87,14 +87,111 @@ theorem teleBil_apply (mx mz : ι → F2) (Nb : TeleLoc ι → Op3 ι) (Γ : (Fi
     teleBil mx mz Nb Γ R = contract (knillEquiv ι) mz mx * (R * bodyOp Nb) * embedLin Γ :=
   rfl
 
--- SKEL unit=g13.td_tele size=S route=supportedOperators contains Paulis of that support; span
+/-! ### Products of commuting factors -/
+
+/-- Over a list without repetition, the product of the factors `N x * P x` is the product of the
+`N x` times the product of the `P x`, when each `P x` commutes with the `N y` of the other
+entries. -/
+theorem list_prod_map_mul {L A : Type*} [Monoid A] {N P : L → A} {l : List L} (hl : l.Nodup)
+    (h : ∀ x y, x ≠ y → Commute (P x) (N y)) :
+    (l.map fun x => N x * P x).prod = (l.map N).prod * (l.map P).prod := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [List.nodup_cons] at hl
+    have hc : Commute (P a) (l.map N).prod :=
+      Commute.list_prod_right _ _ fun y hy => by
+        obtain ⟨b, hb, rfl⟩ := List.mem_map.1 hy
+        exact h a b fun hab => hl.1 (hab ▸ hb)
+    simp only [List.map_cons, List.prod_cons, ih hl.2, mul_assoc]
+    rw [← mul_assoc (P a), hc.eq, mul_assoc]
+
+/-- The ordered product of the factors `N x * P x` is the product of the `N x` times the product
+of the `P x`, when each `P x` commutes with the `N y` at the other locations. -/
+theorem prodML_mul {L A : Type*} [Fintype L] [Ring A] [Algebra ℂ A] {N P : L → A}
+    (h : ∀ x y, x ≠ y → Commute (P x) (N y)) :
+    prodML L A (fun x => N x * P x) = prodML L A N * prodML L A P := by
+  simp only [prodML_eq_list_prod]
+  exact list_prod_map_mul (List.nodup_ofFn.2 (Fintype.equivFin L).symm.injective) h
+
+/-- The ordered product of pairwise commuting operators is their product in the order of any
+list that enumerates the locations once. -/
+theorem prodML_eq_list_prod_of_nodup {L A : Type*} [Fintype L] [Ring A] [Algebra ℂ A]
+    {N : L → A} (hN : Pairwise fun x y => Commute (N x) (N y)) {l : List L} (hl : l.Nodup)
+    (hall : ∀ x, x ∈ l) : prodML L A N = (l.map N).prod := by
+  have h1 : (List.ofFn (Fintype.equivFin L).symm).Nodup :=
+    List.nodup_ofFn.2 (Fintype.equivFin L).symm.injective
+  rw [prodML_eq_list_prod]
+  refine List.Perm.prod_eq' (((List.perm_ext_iff_of_nodup h1 hl).2 fun x => ?_).map N) ?_
+  · simp only [List.mem_ofFn, hall x, iff_true]
+    exact (Fintype.equivFin L).symm.surjective x
+  · exact List.pairwise_map.2 (h1.imp fun hne => hN hne)
+
+/-- The ordered product of pairwise commuting operators at the locations `L ⊕ Unit` is the
+product over `L` followed by the operator at the extra location. -/
+theorem prodML_sum_unit {L A : Type*} [Fintype L] [Ring A] [Algebra ℂ A] {N : L ⊕ Unit → A}
+    (hN : Pairwise fun x y => Commute (N x) (N y)) :
+    prodML (L ⊕ Unit) A N = prodML L A (fun i => N (Sum.inl i)) * N (Sum.inr ()) := by
+  have h1 : (List.ofFn (Fintype.equivFin L).symm).Nodup :=
+    List.nodup_ofFn.2 (Fintype.equivFin L).symm.injective
+  rw [prodML_eq_list_prod_of_nodup hN
+    (l := (List.ofFn (Fintype.equivFin L).symm).map Sum.inl ++ [Sum.inr ()]) ?_ ?_,
+    prodML_eq_list_prod, List.map_append, List.prod_append, List.map_map]
+  · simp only [List.map_cons, List.map_nil, List.prod_singleton]
+    rfl
+  · refine List.Nodup.append (h1.map Sum.inl_injective) (List.nodup_singleton _) ?_
+    simp
+  · rintro (x | u)
+    · simp only [List.mem_append, List.mem_map, List.mem_ofFn]
+      exact Or.inl ⟨x, (Fintype.equivFin L).symm.surjective x, rfl⟩
+    · simp
+
+/-! ### The selected correction -/
+
+/-- The factor of a Pauli operator on the qubit `q` acts on `q` only. -/
+theorem support_siteP_subset {Q : Type} [Fintype Q] [DecidableEq Q] (E : Pauli Q) (q : Q) :
+    (siteP E q).support ⊆ {q} := by
+  intro a ha
+  rw [GenPauli.mem_support] at ha
+  rw [Finset.mem_singleton]
+  by_contra hne
+  simp [siteP, hne] at ha
+
+/-- Operators on two distinct qubits commute. -/
+theorem commute_of_isSupportedOn_singleton {A B : Op3 ι} {q q' : Fin 3 × ι} (hq : q ≠ q')
+    (hA : A.IsSupportedOn {q}) (hB : B.IsSupportedOn {q'}) : Commute A B :=
+  ManyBody.commute_of_mem_supportedOperators_of_disjoint (X := fun _ : Fin 3 × ι => F2) hA hB
+    (Finset.disjoint_singleton.2 hq)
+
+/-- The Pauli correction of gate teleportation is a phase times the product of its factors on
+the qubits of the output block. -/
+theorem exists_toMatrix_lprod_siteP_teleCorr (M : κ' → Symp ι F2) (δ : (κ' → F2) → Symp ι F2)
+    (w : Symp ι F2 →+ Symp ι F2) (mx mz : ι → F2) :
+    ∃ c : ℂ, ‖c‖ = 1 ∧
+      Pauli.toMatrix (lprod fun i => siteP (teleCorr M δ w mx mz) ((2 : Fin 3), i)) =
+        c • Pauli.toMatrix (teleCorr M δ w mx mz) := by
+  have h : (lprod fun i => siteP (teleCorr M δ w mx mz) ((2 : Fin 3), i)).toSymp =
+      (teleCorr M δ w mx mz).toSymp := by
+    rw [toSymp_lprod_eq_sum]
+    ext (⟨b, j⟩ | ⟨b, j⟩) <;> by_cases hb : b = 2 <;>
+      simp [GenPauli.toSymp, Symp.mk, siteP, teleCorr, blockPauli, Finset.sum_apply,
+        Pi.single_apply, hb]
+  obtain ⟨k, hk⟩ := exists_eq_scalar_mul_of_toSymp_eq h
+  refine ⟨Complex.I ^ k.val, by simp, ?_⟩
+  conv_lhs => rw [hk]
+  rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
+
 /-- Every selected correction gate is an operator of its location. -/
 theorem corrGate_mem_corrLoc (M : κ' → Symp ι F2) (δ : (κ' → F2) → Symp ι F2)
     (w : Symp ι F2 →+ Symp ι F2) (φ : ℂ) (mx mz : ι → F2) (p : CorrLoc ι) (a : ZMod 2) :
     corrGate M δ w φ mx mz p a ∈ corrLoc p := by
-  sorry
+  rcases p with i | u
+  · exact (Pauli.isSupportedOn_toMatrix _).mono (support_siteP_subset _ _)
+  · change (if a = 0 then (1 : Op3 ι) else φ • 1) ∈ Submodule.span ℂ {1}
+    split_ifs
+    · exact Submodule.mem_span_singleton_self _
+    · exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
 
--- SKEL unit=g13.td_tele size=M route=exists_toMatrix_eq_smul_lprod_siteP; sites commute
 /-- **The correction with faults is the Pauli correction with faults**: the product of the
 operators of the correction locations, those of `A` arbitrary, is a multiple (the phase and the
 phases of the factors) of a product of operators on the qubits of `A` of the output block times
@@ -108,7 +205,50 @@ theorem exists_prodML_corr_eq (M : κ' → Symp ι F2) (δ : (κ' → F2) → Sy
       (∀ i, Sum.inl i ∉ A → N i = 1) ∧
       prodML (CorrLoc ι) (Op3 ι) R =
         c • (prodML ι (Op3 ι) N * Pauli.toMatrix (teleCorr M δ (selAction w a) mx mz)) := by
-  sorry
+  set C := teleCorr M δ (selAction w a) mx mz
+  set P : ι → Op3 ι := fun i => Pauli.toMatrix (siteP C ((2 : Fin 3), i))
+  have hR' : ∀ p, R p ∈ corrLoc p := fun p => by
+    by_cases hp : p ∈ A
+    · exact hRA p hp
+    · rw [hR p hp]
+      exact corrGate_mem_corrLoc M δ w φ mx mz p a
+  have hRi : ∀ i, (R (Sum.inl i)).IsSupportedOn {((2 : Fin 3), i)} := fun i => hR' (Sum.inl i)
+  obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.1 (hR' (Sum.inr ()))
+  have hPi : ∀ i, (P i).IsSupportedOn {((2 : Fin 3), i)} := fun i =>
+    (Pauli.isSupportedOn_toMatrix _).mono (support_siteP_subset _ _)
+  have hne : ∀ {i j : ι}, i ≠ j → ((2 : Fin 3), i) ≠ (2, j) := fun h h' => h (Prod.ext_iff.1 h').2
+  set N : ι → Op3 ι := fun i => if Sum.inl i ∈ A then R (Sum.inl i) * (P i)ᴴ else 1
+  have hN : ∀ i, (N i).IsSupportedOn {((2 : Fin 3), i)} := fun i => by
+    by_cases hi : Sum.inl i ∈ A
+    · simp only [N, hi, ite_true]
+      exact (hRi i).mul (hPi i).conjTranspose
+    · simp only [N, hi, ite_false]
+      exact Matrix.isSupportedOn_one _
+  have hNP : ∀ i, R (Sum.inl i) = N i * P i := fun i => by
+    by_cases hi : Sum.inl i ∈ A
+    · simp only [N, hi, ite_true]
+      rw [Matrix.mul_assoc, ← Matrix.star_eq_conjTranspose,
+        Matrix.mem_unitaryGroup_iff'.1 (Pauli.toMatrix_mem_unitaryGroup _), Matrix.mul_one]
+    · simp only [N, hi, ite_false, Matrix.one_mul]
+      exact hR _ hi
+  obtain ⟨c, -, hc⟩ := exists_toMatrix_lprod_siteP_teleCorr M δ (selAction w a) mx mz
+  refine ⟨r * c, N, fun i _ => hN i, fun i hi => by simp [N, hi], ?_⟩
+  have hcomm : Pairwise fun x y : CorrLoc ι => Commute (R x) (R y) := by
+    rintro (i | u) (j | v) hxy
+    · exact commute_of_isSupportedOn_singleton (hne fun h => hxy (congrArg Sum.inl h)) (hRi i)
+        (hRi j)
+    · rw [← hr]
+      exact (Commute.one_right _).smul_right r
+    · rw [← hr]
+      exact (Commute.one_left _).smul_left r
+    · exact absurd rfl hxy
+  rw [prodML_sum_unit hcomm, ← hr]
+  simp only [hNP]
+  rw [prodML_mul fun i j hij => commute_of_isSupportedOn_singleton (hne hij) (hPi i) (hN j)]
+  change prodML ι (Op3 ι) N * prodML ι _ (fun i => Pauli.toMatrix (siteP C ((2 : Fin 3), i))) *
+    _ = _
+  rw [prodML_toMatrix_lprod, hc, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_one, smul_smul,
+    mul_comm]
 
 variable [Fintype κ] [DecidableEq κ]
 
