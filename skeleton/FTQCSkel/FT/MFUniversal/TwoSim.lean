@@ -215,16 +215,47 @@ theorem Realization.simLocCoh_ideal (hP : P.CorrectCohL Bad) {j : Fin (n + 2)}
   rw [r.simLocCoh_of_not_bad hP hj]
   exact goodFamCoh_cohIdealOn _ _ _
 
--- SKEL unit=g15.mt_sim size=M route=as simLocCh_spec with dstate_filterCh for CohGoodData
+/-- **The decoded state before a good location is filtered** by `1 ⊗ Pf`, for the data of an
+exRec correct up to the labels. -/
+theorem Realization.dstate_filterCoh {j : Fin (n + 2)} (hj : j ∉ Λ.W.badBy Bad Φ)
+    (d : CohGoodData P r j (Λ.W.cutBy Bad Φ j)) :
+    ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf) * r.dstate (Bad := Bad) j.val =
+        r.dstate (Bad := Bad) j.val ∧
+      r.dstate (Bad := Bad) j.val * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf) =
+        r.dstate (Bad := Bad) j.val := by
+  have hQP : ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf).IsHermitian := by
+    rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one, d.Pf_herm.eq]
+  have hherm : (r.dstate (Bad := Bad) j.val).IsHermitian := by
+    have hpsd := (r.posSemidef_simState (Λ.W.badBy Bad Φ) j.val).conjTranspose_mul_mul_same
+      P.decᴴ
+    rw [conjTranspose_conjTranspose] at hpsd
+    exact hpsd.isHermitian
+  have hleft : ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf) * r.dstate (Bad := Bad) j.val =
+      r.dstate (Bad := Bad) j.val :=
+    d.filt _ (fun k hk => (r.simState_filter _ hj hk (d.lead k hk).1 (d.lead k hk).2.1
+      (d.lead k hk).2.2).1) fun b hb hfr => (r.simState_fresh _ hfr (d.fresh b hb hfr).1
+        (d.fresh b hb hfr).2.1 (d.fresh b hb hfr).2.2 j.val le_rfl).1
+  refine ⟨hleft, ?_⟩
+  have := congrArg conjTranspose hleft
+  rwa [conjTranspose_mul, hQP.eq, hherm.eq] at this
+
 /-- The simulated location is trace preserving and acts on the decoded state of the simulation
 as the piece of `FT(C)` assigned to it. -/
 theorem Realization.simLocCoh_spec (hP : P.CorrectCohL Bad) (j : Fin (n + 2)) :
     (r.simLocCoh Bad hP j).IsTP ∧
       (r.simLocCoh Bad hP j).app (r.dstate (Bad := Bad) j.val) =
         r.dstate (Bad := Bad) (j.val + 1) := by
-  sorry
+  rw [r.dstate_succ j.val j.isLt]
+  by_cases hj : j ∈ Λ.W.badBy Bad Φ
+  · rw [r.simLocCoh_of_bad hP hj]
+    exact ⟨KFam.IsTP.conj P.dec_isometry P.dec_unitary (r.isTP_pieceK _ j), rfl⟩
+  · set d := r.cohGoodData hP hj
+    have hspec := goodFamCoh_spec P.dec_isometry P.dec_unitary (C.gate_proj j).tp d.Pf_herm
+      d.Pf_idem ((r.isTP_listK _).comp (r.gad_tp j)) d.rect
+    obtain ⟨hf1, hf2⟩ := r.dstate_filterCoh hj d
+    rw [r.simLocCoh_of_not_bad hP hj, r.pieceK_of_not_bad hj]
+    exact ⟨hspec.1, hspec.2 _ hf1 hf2⟩
 
--- SKEL unit=g15.mt_sim size=M route=as simLocCh_local; the sum by IsSupportedOn of each term
 /-- **The simulated faults are block-local**: if decoding keeps operators on the blocks they act
 on, and the ideal channels act on the blocks of their locations, every location of the
 simulation acts on its blocks and their syndrome registers only. -/
@@ -234,7 +265,31 @@ theorem Realization.simLocCoh_local
     (hgate : C.GateLocal Λ.blk) (hP : P.CorrectCohL Bad) (j : Fin (n + 2))
     (k : (r.simLocCoh Bad hP j).idx) :
     IsBlockLocal ((r.simLocCoh Bad hP j).op k) (Λ.blk j) := by
-  sorry
+  revert k
+  by_cases hj : j ∈ Λ.W.badBy Bad Φ
+  · rw [r.simLocCoh_of_bad hP hj]
+    exact fun k => hdec _ _ (r.suppOn_pieceK _ j k)
+  · rw [r.simLocCoh_of_not_bad hP hj]
+    set d := r.cohGoodData hP hj
+    rintro (k | a)
+    · change IsBlockLocal (∑ g, (C.gate j).op g ⊗ₖ (d.A k g * d.Pf)) (Λ.blk j)
+      -- the sum over the labels is the decoded rectangle on the filtered inputs
+      have hW : P.dec * (r.rectK j (Λ.W.cutBy Bad Φ j)).op k * P.decᴴ *
+          ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf) =
+          ∑ g, (C.gate j).op g ⊗ₖ (d.A k g * d.Pf) := by
+        have hPP : ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf) *
+            ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf) =
+            (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ d.Pf := by
+          rw [← mul_kronecker_mul, Matrix.one_mul, d.Pf_idem]
+        rw [← hPP, ← Matrix.mul_assoc, d.rect k, Matrix.sum_mul]
+        exact Finset.sum_congr rfl fun g _ => by rw [← mul_kronecker_mul, Matrix.mul_one]
+      rw [← hW]
+      refine IsBlockLocal.mul (hdec _ _ ?_)
+        (isBlockLocal_kronecker (Matrix.isSupportedOn_one _) d.Pf_local)
+      have h := r.suppOn_pieceK (Λ.W.badBy Bad Φ) j
+      rw [r.pieceK_of_not_bad hj] at h
+      exact h k
+    · exact isBlockLocal_kronecker (hgate j a) ((Matrix.isSupportedOn_one _).sub d.Pf_local)
 
 variable (Bad) in
 /-- **The realization of the noisy `C` with block-local faults and coherently ideal locations
@@ -253,7 +308,31 @@ noncomputable def Realization.simRealCoh
   loc_ideal _ hj := r.simLocCoh_ideal hP hj
   loc_local := r.simLocCoh_local hdec hgate hP
 
--- SKEL unit=g15.mt_sim size=M route=as simRealCh_state and simRealCh_out: induction, simState_last
+/-- **The simulating realization follows the decoded states of the simulation**: after the
+first `m` locations its state is the decoded state of the noisy `FT(C)`. -/
+theorem Realization.simRealCoh_state
+    (hdec : ∀ (S : Finset B) (M : Matrix (B → Y) (B → Y) ℂ),
+      Matrix.IsSupportedOn (X := fun _ : B => Y) M S → IsBlockLocal (P.dec * M * P.decᴴ) S)
+    (hgate : C.GateLocal Λ.blk) (hP : P.CorrectCohL Bad) :
+    ∀ m, m ≤ n + 2 →
+      (r.simRealCoh Bad hdec hgate hP).toCohRealization.state m = r.dstate (Bad := Bad) m
+  | 0, _ => by
+    rw [ChCircuit.CohRealization.state, StripCircuit.Realization.state, HilbertStrip.KFam.chain,
+      KFam.app_one, Realization.dstate]
+    change _ = P.dec * P.initState * P.decᴴ
+    rw [P.dec_initState]
+    rfl
+  | m + 1, hm => by
+    have ih := Realization.simRealCoh_state hdec hgate hP m (by omega)
+    rw [ChCircuit.CohRealization.state] at ih ⊢
+    rw [StripCircuit.Realization.state_succ, ih]
+    have hloc : (r.simRealCoh Bad hdec hgate hP).toCohRealization.toShadow.locN m =
+        r.simLocCoh Bad hP ⟨m, by omega⟩ := by
+      simp only [StripCircuit.Realization.locN, show m < n + 2 by omega, dite_true]
+      rfl
+    rw [hloc]
+    exact (r.simLocCoh_spec hP ⟨m, by omega⟩).2
+
 /-- **Lemma 14.5 into block-local noise with coherently ideal locations** (Gottesman, p. 266,
 with Procedure 14.1 and Section 15.3.1): the simulating realization of the noisy `C` has the
 outcome distribution of the noisy `FT(C)`. -/
@@ -262,7 +341,10 @@ theorem Realization.simRealCoh_out [DecidableEq Out]
       Matrix.IsSupportedOn (X := fun _ : B => Y) M S → IsBlockLocal (P.dec * M * P.decᴴ) S)
     (hgate : C.GateLocal Λ.blk) (hP : P.CorrectCohL Bad) :
     (r.simRealCoh Bad hdec hgate hP).toCohRealization.out = r.out := by
-  sorry
+  funext o
+  rw [ChCircuit.CohRealization.out, r.simRealCoh_state hdec hgate hP (n + 2) le_rfl,
+    Realization.dstate, r.simState_last]
+  rfl
 
 end Simulation
 
