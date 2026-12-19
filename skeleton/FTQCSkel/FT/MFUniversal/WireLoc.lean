@@ -125,17 +125,149 @@ def cnotMap (a b : W) (σ : W → F2) : W → F2 :=
 def bgMap (S : Finset W) (g : Equiv.Perm (Lab S)) (σ : W → F2) : W → F2 :=
   fun w => if w ∈ S then (g (labOf S σ)).val w else σ w
 
--- SKEL unit=g15.mw_loc size=M route=(U P_s)† U P_s = P_s; the P_s are orthogonal and sum to 1
+/-! ### Values of wires -/
+
+omit [Fintype W] in
+/-- The value of the wires of `D` in `σ` is `s` exactly when `σ` agrees with `s` on `D`. -/
+theorem labOf_eq_iff {D : Finset W} {σ : W → F2} {s : Lab D} :
+    labOf D σ = s ↔ ∀ w ∈ D, σ w = s.val w := by
+  refine ⟨fun h w hw => ?_, fun h => Subtype.ext (funext fun w => ?_)⟩
+  · rw [← h]
+    exact (ite_eq_left hw).symm
+  · by_cases hw : w ∈ D
+    · exact (ite_eq_left hw).trans (h w hw)
+    · exact (ite_eq_right hw).trans (s.property w hw).symm
+
+omit [Fintype W] in
+/-- The value of the wires of `D` in a value `s` of these wires is `s`. -/
+theorem labOf_val (D : Finset W) (s : Lab D) : labOf D s.val = s :=
+  labOf_eq_iff.2 fun _ _ => rfl
+
+omit [Fintype W] in
+/-- Two configurations have the same value on the wires of `D` exactly when they agree on `D`. -/
+theorem labOf_eq_labOf_iff {D : Finset W} {σ τ : W → F2} :
+    labOf D σ = labOf D τ ↔ ∀ w ∈ D, σ w = τ w := by
+  rw [labOf_eq_iff]
+  exact forall₂_congr fun w hw => by rw [show (labOf D τ).val w = τ w from ite_eq_left hw]
+
+/-! ### Projectors on values of wires -/
+
+/-- The projector on a value of the wires of `D` is self-adjoint. -/
+theorem conjTranspose_projOn (D : Finset W) (s : Lab D) : (projOn D s)ᴴ = projOn D s := by
+  rw [projOn, diagonal_conjTranspose]
+  congr 1
+  funext σ
+  simp only [Pi.star_apply]
+  split_ifs <;> simp
+
+/-- The projectors on two values of the wires of `D` are orthogonal. -/
+theorem projOn_mul_projOn (D : Finset W) (s s' : Lab D) :
+    projOn D s * projOn D s' = if s = s' then projOn D s else 0 := by
+  rw [projOn, projOn, diagonal_mul_diagonal]
+  split_ifs with h
+  · subst h
+    congr 1
+    funext σ
+    split_ifs <;> simp
+  · rw [← diagonal_zero]
+    congr 1
+    funext σ
+    split_ifs with h1 h2 <;> simp_all
+
+/-- The projectors on the values of the wires of `D` sum to the identity. -/
+theorem sum_projOn (D : Finset W) : ∑ s, projOn D s = 1 := by
+  ext σ τ
+  rw [Matrix.sum_apply, Matrix.one_apply]
+  simp only [projOn, diagonal_apply]
+  split_ifs with h
+  · simp
+  · simp
+
+/-- The projector on a value of the wires of `D` is nonzero. -/
+theorem projOn_ne_zero (D : Finset W) (s : Lab D) : projOn D s ≠ 0 := fun h => by
+  have := congrFun (congrFun h s.val) s.val
+  rw [projOn, diagonal_apply_eq, labOf_val, ite_eq_left rfl] at this
+  exact one_ne_zero this
+
+/-- **A family whose initial projections are the projectors on the values of wires is a
+projective instrument**: here the initial projection of the Kraus operator `a` is `P_{e a}`, for
+a relabelling `e` of the values of the wires of `D`. -/
+theorem isProj_of_gram {G : KFam (W → F2)} (D : Finset W) (e : G.idx ≃ Lab D)
+    (h : ∀ a, (G.op a)ᴴ * G.op a = projOn D (e a)) : G.IsProj where
+  tp := by
+    rw [KFam.IsTP]
+    simp only [h]
+    rw [e.sum_comp (projOn D), sum_projOn]
+  ne a h0 := projOn_ne_zero D (e a) (by rw [← h a, h0, Matrix.mul_zero])
+  orth a b hab := by
+    rw [h, h, projOn_mul_projOn, ite_eq_right (e.injective.ne hab)]
+
 /-- **A unitary gate reading wires is a projective instrument.** -/
 theorem isProj_labFam {U : Matrix (W → F2) (W → F2) ℂ} (hU : Uᴴ * U = 1) (D : Finset W) :
-    (labFam U D).IsProj := by
-  sorry
+    (labFam U D).IsProj :=
+  isProj_of_gram D (Equiv.refl _) fun (s : Lab D) => by
+    change (U * projOn D s)ᴴ * (U * projOn D s) = projOn D s
+    rw [conjTranspose_mul, conjTranspose_projOn, Matrix.mul_assoc, ← Matrix.mul_assoc Uᴴ, hU,
+      Matrix.one_mul, projOn_mul_projOn, ite_eq_left rfl]
 
--- SKEL unit=g15.mw_loc size=M route=entrywise: G_x† G_x' = ‖ζ‖² |x⟩⟨x'| on S, identity elsewhere
+/-- A sum over the configurations agreeing with `τ` outside `S` is a sum over the values of the
+wires of `S`. -/
+theorem sum_agreeOff (S : Finset W) (τ : W → F2) (f : Lab S → ℂ) :
+    ∑ σ, (if ∀ w, w ∉ S → σ w = τ w then f (labOf S σ) else 0) = ∑ s, f s := by
+  rw [← Finset.sum_filter]
+  refine Finset.sum_nbij' (labOf S) (fun s w => if w ∈ S then s.val w else τ w) (by simp)
+    (fun s _ => ?_) (fun σ hσ => ?_) (fun s _ => labOf_eq_iff.2 fun w hw => ite_eq_left hw)
+    fun _ _ => rfl
+  · simp only [mem_filter, mem_univ, true_and]
+    intro w hw
+    rw [ite_eq_right hw]
+  · simp only [mem_filter, mem_univ, true_and] at hσ
+    funext w
+    by_cases hw : w ∈ S
+    · exact (ite_eq_left hw).trans (ite_eq_left hw)
+    · exact (ite_eq_right hw).trans (hσ w hw).symm
+
+/-- **The initial projection of the Kraus operator `|ζ⟩⟨x|`** is the projector on the value `x`
+of the wires of `S`, for a normalized state `ζ`. -/
+theorem conjTranspose_eraseOp_mul_self (S : Finset W) {ζ : Lab S → ℂ}
+    (hζ : ∑ s, Complex.normSq (ζ s) = 1) (x : Lab S) :
+    (eraseOp S ζ x)ᴴ * eraseOp S ζ x = projOn S x := by
+  ext τ τ'
+  simp only [Matrix.mul_apply, conjTranspose_apply, eraseOp, of_apply, projOn, diagonal_apply]
+  have key : ∀ σ : W → F2,
+      star (if (∀ w, w ∉ S → σ w = τ w) ∧ labOf S τ = x then ζ (labOf S σ) else 0) *
+        (if (∀ w, w ∉ S → σ w = τ' w) ∧ labOf S τ' = x then ζ (labOf S σ) else 0) =
+      if ∀ w, w ∉ S → σ w = τ w then
+        (if τ = τ' ∧ labOf S τ = x then (Complex.normSq (ζ (labOf S σ)) : ℂ) else 0) else 0 := by
+    intro σ
+    by_cases h1 : ∀ w, w ∉ S → σ w = τ w
+    · rw [ite_eq_left h1]
+      by_cases h2 : τ = τ' ∧ labOf S τ = x
+      · obtain ⟨rfl, hx⟩ := h2
+        rw [ite_eq_left (show (∀ w, w ∉ S → σ w = τ w) ∧ labOf S τ = x from ⟨h1, hx⟩),
+          ite_eq_left (show τ = τ ∧ labOf S τ = x from ⟨rfl, hx⟩),
+          Complex.normSq_eq_conj_mul_self]
+        rfl
+      · rw [ite_eq_right h2]
+        by_cases hx : labOf S τ = x
+        · have hτ' : ¬((∀ w, w ∉ S → σ w = τ' w) ∧ labOf S τ' = x) := fun ⟨h3, hx'⟩ =>
+            h2 ⟨funext fun w => by
+              by_cases hw : w ∈ S
+              · exact labOf_eq_labOf_iff.1 (hx.trans hx'.symm) w hw
+              · exact (h1 w hw).symm.trans (h3 w hw), hx⟩
+          rw [ite_eq_right hτ', mul_zero]
+        · rw [ite_eq_right fun h => hx h.2, star_zero, zero_mul]
+    · rw [ite_eq_right h1, ite_eq_right fun h => h1 h.1, star_zero, zero_mul]
+  rw [Finset.sum_congr rfl fun σ _ => key σ, sum_agreeOff S τ fun s =>
+    if τ = τ' ∧ labOf S τ = x then (Complex.normSq (ζ s) : ℂ) else 0, Finset.sum_ite_irrel,
+    Finset.sum_const_zero, ite_and]
+  have h1 : ∑ s, (Complex.normSq (ζ s) : ℂ) = 1 := by exact_mod_cast hζ
+  rw [h1]
+
 /-- **The preparation of wires in a normalized state is a projective instrument.** -/
 theorem isProj_eraseFam (S : Finset W) {ζ : Lab S → ℂ} (hζ : ∑ s, Complex.normSq (ζ s) = 1) :
-    (eraseFam S ζ).IsProj := by
-  sorry
+    (eraseFam S ζ).IsProj :=
+  isProj_of_gram S (Equiv.refl _) (conjTranspose_eraseOp_mul_self S hζ)
 
 end Wire
 
@@ -246,12 +378,26 @@ theorem supp_map [DecidableEq W'] (ι : W ↪ W') (k : WLoc W) :
 
 variable [Fintype W'] [DecidableEq W']
 
--- SKEL unit=g15.mw_loc size=S route=cases; membership in S.map ι; the sum over labEquiv ι S
 /-- A well-typed location placed on other wires is well typed, if `ι` maps qubits to qubits
 and bits to bits. -/
 theorem ok_map (ι : W ↪ W') {bit : W → Bool} {bit' : W' → Bool} (hb : ∀ w, bit' (ι w) = bit w)
     {k : WLoc W} (h : k.Ok bit) : (k.map ι).Ok bit' := by
-  sorry
+  have hS : ∀ {S : Finset W} {v : Bool}, (∀ w ∈ S, bit w = v) → ∀ w ∈ S.map ι, bit' w = v := by
+    intro S v h w hw
+    obtain ⟨u, hu, rfl⟩ := Finset.mem_map.1 hw
+    rw [hb]
+    exact h u hu
+  cases k with
+  | idle S => exact hS h
+  | hold S => exact hS h
+  | cnot a b => exact ⟨ι.injective.ne h.1, (hb a).trans h.2.1, (hb b).trans h.2.2⟩
+  | had a => exact (hb a).trans h
+  | prep S ζ =>
+    exact ⟨hS h.1, ((labEquiv ι S).symm.sum_comp fun s => Complex.normSq (ζ s)).trans h.2⟩
+  | reset c => exact (hb c).trans h
+  | copy q c => exact ⟨(hb q).trans h.1, (hb c).trans h.2⟩
+  | bgate S g => exact hS h
+  | cpauli S q a b => exact ⟨hS h.1, (hb q).trans h.2⟩
 
 -- SKEL unit=g15.mw_loc size=L route=cases; liftI of each gate and of P_s, labels through labEquiv
 /-- **The ideal channel of a location placed on other wires**: every Kraus operator of the
