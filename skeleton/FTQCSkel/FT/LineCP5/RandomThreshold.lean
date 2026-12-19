@@ -174,11 +174,66 @@ theorem noAtt_subset_ancZ (C : Circuit Out) (e : C.Q ≃ Fin N) (hNN : LineNN e 
 
 end Occupant
 
+section Conv
+
+variable {Q L : Type} [DecidableEq Q] [DecidableEq L]
+
+/-- **The further trivial qubits can be reduced at the locations of the program**: as
+`QCoh.SPathZ.mono`, with the inclusion required only before the locations of the program. -/
+theorem _root_.QCoh.SPathZ.mono_of_mem {β h p : L → Bool} {A : Finset L}
+    {Z Z' : L × Op Q → Finset Q} :
+    ∀ {P : List (L × Op Q)} {w w' : (Q → F2) × (Q → F2)} {F : L → Bool},
+      (∀ y ∈ P, Z' y ⊆ Z y) → SPathZ β h p A Z P w w' F → SPathZ β h p A Z' P w w' F
+  | [], _, _, _, _, h1 => h1
+  | y :: P, w, w', F, hZ, h1 => by
+    have hZ' : ∀ z ∈ P, Z' z ⊆ Z z := fun z hz => hZ z (List.mem_cons_of_mem _ hz)
+    unfold SPathZ at h1 ⊢
+    refine ⟨fun q hq => h1.1 q (hZ y List.mem_cons_self hq), ?_⟩
+    by_cases hy : y.1 ∈ A
+    · simp only [hy, ↓reduceIte] at h1 ⊢
+      exact ⟨h1.2.1, h1.2.2.1, QCoh.SPathZ.mono_of_mem hZ' h1.2.2.2⟩
+    · simp only [hy, ↓reduceIte] at h1 ⊢
+      obtain ⟨-, w₁, hs, hP⟩ := h1
+      exact ⟨w₁, hs, QCoh.SPathZ.mono_of_mem hZ' hP⟩
+
+omit [DecidableEq L] in
+/-- **A location of the block of `op` measures exactly when `op` does**: a routed `CNOT` has no
+measurement, and every other block is the location itself. -/
+theorem isMeas_of_mem_blockOf {path : Q → Q → List Q} {op o : Op Q} {w : Option Q}
+    (h : (o, w) ∈ blockOf path op) : HTower.isMeas o = HTower.isMeas op := by
+  cases op with
+  | cnot a b hab =>
+    have hn : NoMeas o := noMeas_routed (qs := path a b) (p := b) (y := (o, w)) h
+    cases o with
+    | meas q => exact hn.elim
+    | _ => rfl
+  | _ =>
+    simp only [blockOf, List.mem_singleton, Prod.mk.injEq] at h
+    rw [h.1]
+
+variable {Out : Type}
+
+/-- **The record of a converted circuit at a main location** is the record of the original
+circuit for the flips of the main locations: the SWAP locations are no measurements. -/
+theorem regRec_conv_main (D : Circuit Out) (path : D.Q → D.Q → List D.Q)
+    (G : (conv D path).L → Bool) (l : D.L) :
+    regRec (conv D path).prog G (main D path l) =
+      regRec D.prog (fun l => G (main D path l)) l := by
+  obtain ⟨y, hy, hyl⟩ := List.mem_map.mp ((conv D path).complete (main D path l))
+  obtain ⟨x₀, hx₀, hb, hx₀l⟩ := mem_conv_prog hy
+  have hl : x₀.1 = l := by rw [← hx₀l, hyl]; rfl
+  have hy' : (main D path l, y.2) ∈ (conv D path).prog := by rw [← hyl]; exact hy
+  have hx' : (l, x₀.2) ∈ D.prog := by rw [← hl]; exact hx₀
+  have hb' : (y.2, none) ∈ blockOf path x₀.2 := by rw [hyl] at hb; exact hb
+  rw [regRec_of_mem (conv D path).nodup G hy', regRec_of_mem D.nodup _ hx']
+  exact congrArg (fun b => b && G (main D path l)) (isMeas_of_mem_blockOf hb')
+
+end Conv
+
 section Lift
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out] {N : ℕ}
 
--- SKEL unit=g15.lr_thm size=M route=spath_of_achain, spath_ftC, spath_conv, exists_achain_of_spath
 /-- **Lemma 15.7 in Gram form, one level of the line tower.** Let `C` be a CSS circuit whose
 qubits are prepared first and whose `CNOT`s act on neighbours of the line. Every spacetime
 stabilizer of `C` avoiding a set `Ψ` of locations lifts, for any two fault paths of the line
@@ -194,7 +249,52 @@ theorem liftStab_line (C : Circuit Out) (e : C.Q ≃ Fin N) (hNN : LineNN e C.pr
         ∀ r : (lineConv (ftC false C) (e26 e)).L → Bool,
           decStep C e (r + regRec (lineConv (ftC false C) (e26 e)).prog V'.flip) =
             decStep C e r + regRec C.prog V.flip := by
-  sorry
+  obtain ⟨U, h0, hu, hch⟩ := hV
+  have hs := spath_of_achain (toS C) (toS C).nodup hch
+  rw [pauli_x_eq_zero_of_act hu h0] at hs
+  obtain ⟨w', F', hs', hbare⟩ := spath_ftC C hC Ψ
+    (Φ.biUnion fun y => parents (ftC false C).prog SameCell y.val)
+    (Φ'.biUnion fun y => parents (ftC false C).prog SameCell y.val) h hs
+  have hA : ∀ y ∈ Φ ∪ Φ', parents (ftC false C).prog SameCell y.val ⊆
+      (Φ.biUnion fun y => parents (ftC false C).prog SameCell y.val) ∪
+        Φ'.biUnion fun y => parents (ftC false C).prog SameCell y.val := by
+    intro y hy
+    rcases (mem_union (s := Φ) (t := Φ')).mp hy with hy | hy
+    · exact (subset_biUnion_of_mem (fun y => parents (ftC false C).prog SameCell y.val)
+        hy).trans subset_union_left
+    · exact (subset_biUnion_of_mem (fun y => parents (ftC false C).prog SameCell y.val)
+        hy).trans subset_union_right
+  obtain ⟨F'', hconv, hmain, -⟩ := spath_conv (ftC false C) SameCell
+    (pathOK_linePath (e26 e) _) (Φ ∪ Φ') _ hA
+    (hs'.mono_of_mem fun y hy => noAtt_subset_ancZ C e hNN y hy)
+  obtain ⟨V', hV', -, -, hfl⟩ := exists_achain_of_spath (toS (lineConv (ftC false C) (e26 e)))
+    _ PFrame.idF w' F'' (toS (lineConv (ftC false C) (e26 e))).nodup (fun _ _ => ⟨rfl, rfl⟩)
+    hconv
+  refine ⟨V', ⟨PFrame.idF, idF_act _, fun _ _ => by simp [PFrame.idF], hV'⟩, fun r => ?_⟩
+  have hτ : ∀ x ∈ C.prog, (∀ q, x.2 ≠ .meas q) → regRec C.prog V.flip x.1 = false := by
+    rintro ⟨l, op⟩ hx hop
+    rw [regRec_of_mem C.nodup _ hx]
+    cases op with
+    | meas q => exact absurd rfl (hop q)
+    | _ => rfl
+  have hrec : ∀ s, regRec (lineConv (ftC false C) (e26 e)).prog V'.flip
+      (main (ftC false C) (LineBitTower.linePath (e26 e)) s) = regRec (ftC false C).prog F' s := by
+    intro s
+    have h1 := regRec_conv_main (ftC false C) (LineBitTower.linePath (e26 e)) V'.flip s
+    refine h1.trans (congrFun (regRec_congr _ fun y _ => ?_) s)
+    obtain ⟨z, hz, hzl⟩ := List.mem_map.mp ((lineConv (ftC false C) (e26 e)).complete
+      (main (ftC false C) (LineBitTower.linePath (e26 e)) y.1))
+    rw [← hzl, hfl z hz, hzl]
+    exact hmain y.1
+  have e1 : decStep C e (r + regRec (lineConv (ftC false C) (e26 e)).prog V'.flip) =
+      decFT C ((fun s => r (main (ftC false C) (LineBitTower.linePath (e26 e)) s)) +
+        regRec (ftC false C).prog F') := by
+    unfold decStep
+    congr 1
+    funext s
+    exact congrArg (fun b => r (main (ftC false C) (LineBitTower.linePath (e26 e)) s) + b)
+      (hrec s)
+  exact e1.trans (decFT_add C hbare hτ _)
 
 /-- **Spacetime stabilizers of the line tower**: for two fault paths of the level `m` whose
 level-`0` fault paths are empty and every period `t` of the ideal record distribution of the
