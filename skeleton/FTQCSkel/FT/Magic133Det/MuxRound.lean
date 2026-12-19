@@ -91,15 +91,22 @@ variable {D : IdealDecoder C t L} {Ubar : Matrix L L ℂ}
   {Γs : Ls → ZMod r → Vs} {Γc : Lc → ZMod r → Vc}
   {locS : Ls → Submodule ℂ Vs} {locC : Lc → Submodule ℂ Vc} {s₀ : ℕ}
 
--- SKEL unit=g13.td_round size=S route=as CtrlGadget.sum_prod_qAmp_mul_ω, with Fintype.card
 /-- **The character sum of a fault-free round**: the readout amplitudes `∏_p ⟨m_p|F†|a⟩` of the
 cat value `a`, weighted by the eigenvalue `ω^{a c}`, sum to zero over `a` unless `c = ∑ m`. -/
 theorem sum_prod_qAmp_mul_ω {P : Type} [Fintype P] (m : P → ZMod r) {c : ZMod r}
     (hc : ∑ p, m p ≠ c) : ∑ a : ZMod r, (∏ p, QuditCat.qAmp (m p) a) * ω (a * c) = 0 := by
-  sorry
+  have h : ∀ a : ZMod r, (∏ p, QuditCat.qAmp (m p) a) * ω (a * c) =
+      ((Real.sqrt r : ℝ) : ℂ)⁻¹ ^ Fintype.card P * ω (a * (c - ∑ p, m p)) := by
+    intro a
+    simp only [QuditCat.qAmp, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
+      ← CliffordMeasurement.addChar_sum, mul_assoc, ← AddChar.map_add_eq_mul]
+    congr 2
+    rw [Finset.sum_neg_distrib, ← Finset.sum_mul]
+    ring
+  rw [Finset.sum_congr rfl fun a _ => h a, ← Finset.mul_sum, CliffordMeasurement.sum_mulShift_ω,
+    ite_eq_right_iff.2 fun h => absurd (sub_eq_zero.1 h).symm hc, mul_zero]
 
 omit [DecidableEq ι] [∀ i, DecidableEq (X i)] [Fintype ι] [∀ i, Fintype (X i)] in
--- SKEL unit=g13.td_round size=M route=catVec = ∑_a blockVec; split c over Ls ⊕ Lc; map_sum
 /-- **A round with errors `⨂ N p` on the cat qudits, cat value by cat value**: the round is the
 sum over the cat values `a` of the gadget with the operator `∑_y N_p(y, a) ∑_x ⟨m_p|F†|x⟩ Λ p x y`
 at location `p`. -/
@@ -114,7 +121,33 @@ theorem round₂_piKron_catVec (B : Ws →ₗ[ℂ] Wc →ₗ[ℂ] Matrix (∀ i,
             ∑ x, QuditCat.qAmp (m (Sum.inl p)) x • Λs p x y)
           (Ψc fun p => ∑ y, N (Sum.inr p) y a •
             ∑ x, QuditCat.qAmp (m (Sum.inr p)) x • Λc p x y) := by
-  sorry
+  have hγ : ∀ c, (Matrix.piKron N *ᵥ QuditCat.catVec r (Ls ⊕ Lc)) c =
+      ∑ a, ∏ p, N p (c p) a := by
+    intro c
+    rw [QuditCat.catVec_eq_sum_blockVec, Matrix.mulVec_sum, Finset.sum_apply]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [piKron_mulVec_blockVec, blockVec_apply]
+    refine Finset.prod_congr rfl fun p _ => ?_
+    simp [Matrix.mulVec, dotProduct, Pi.single_apply]
+  have key : ∀ (Fs : Ls → ZMod r → Vs) (Fc : Lc → ZMod r → Vc),
+      ∑ c : Ls ⊕ Lc → ZMod r, (∑ a, ∏ p, N p (c p) a) •
+          B (Ψs fun p => Fs p (c (Sum.inl p))) (Ψc fun p => Fc p (c (Sum.inr p))) =
+        ∑ a, B (Ψs fun p => ∑ y, N (Sum.inl p) y a • Fs p y)
+          (Ψc fun p => ∑ y, N (Sum.inr p) y a • Fc p y) := by
+    intro Fs Fc
+    simp only [Finset.sum_smul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    simp only [MultilinearMap.map_sum, MultilinearMap.map_smul_univ, map_sum, map_smul,
+      LinearMap.sum_apply, LinearMap.smul_apply, Finset.smul_sum, smul_smul, RingHom.id_apply]
+    rw [← (Equiv.sumArrowEquivProdArrow Ls Lc (ZMod r)).symm.sum_comp, Fintype.sum_prod_type,
+      Finset.sum_comm]
+    refine Finset.sum_congr rfl fun yc _ => Finset.sum_congr rfl fun ys _ => ?_
+    rw [Fintype.prod_sum_type, mul_comm]
+    rfl
+  simp only [round₂, hγ]
+  exact key (fun p y => ∑ x, QuditCat.qAmp (m (Sum.inl p)) x • Λs p x y)
+    (fun p y => ∑ x, QuditCat.qAmp (m (Sum.inr p)) x • Λc p x y)
 
 -- SKEL unit=g13.td_round size=M route=as IsFTCtrl.round_piKron_catVec_isMeasRound; kill by clean
 /-- **A round of a fault-tolerant gadget with selected gates, with errors `⨂ N p` on the cat

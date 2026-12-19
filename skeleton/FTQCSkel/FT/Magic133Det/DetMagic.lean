@@ -160,12 +160,75 @@ noncomputable def DetTBranch.faults {dd : DetData F z j t} (b : DetTBranch e tv 
 
 variable (F z) (hMin : F.IsMinWeight) (hd : S.DistGE (2 * t + 1))
 
--- SKEL unit=g13.td_magic size=S route=as VerTBranch.isFTGate with state_mem_nearSpace
 /-- **The `T_j` gadget with a deterministically prepared magic ancilla is fault-tolerant**
 (Protocol 13.1, Definitions 10.10 and 10.11), with no post-selection. -/
 theorem DetTBranch.isFTGate (dd : DetData F z j t) (b : DetTBranch e tv dd) :
     (F.toIdealDecoder z hMin hd).IsFTGate (Clifford.tGate j) b.2.op (DetTBranch.faults e tv b) := by
-  sorry
+  by_cases h : b.1.prep.faults tv ≤ t
+  · exact (Gadget.isGa_iff_isFTGate F z hMin hd).mp
+      (verMagic_hilbert_isGa S hd F z hMin (Clifford.tGate_mem_hierarchy_three j)
+        (b.1.prep.state_mem_nearSpace e tv h) b.1.corr.r b.1.mx b.1.mz b.1.corr.mx b.1.corr.mz
+        (A := fun _ => Unit) (fun _ => b.2.isFault) _)
+  · have hgt : t < DetTBranch.faults e tv b := by unfold DetTBranch.faults; omega
+    exact ⟨fun _ hr => absurd hr (by omega), fun _ hr => absurd hr (by omega)⟩
+
+variable {κ' : Type} [NeZero k]
+
+/-- **Theorem 13.3 for a stabilizer code with `k ≥ 1` logical qubits per block, with the magic
+ancilla prepared by the deterministic Lemma 13.5** (Definition 10.5): the gadgets of
+`StabProtocol.Multi.Magic133.protocol`, except that `T_j` is teleported through a magic ancilla
+prepared by the measurement of a logical Clifford involution (`DetTBranch`).
+
+**Scope restriction:** see the module docstring. -/
+noncomputable def protocolDet [Finite κ'] {f : Fin k → F2}
+    (hf : ∀ j, Pauli.toMatrix (F.zbar j) = sgn (f j) • Matrix.piKron (zWj F j))
+    (F₂ : (S.blockPower (Fin 2)).Frame (Fin 2 × Fin k) κ') (z₂ : F₂.toLogicalFrame.ZeroState)
+    (hMin₂ : F₂.IsMinWeight) (hF₂ : F₂.toLogicalFrame = F.toLogicalFrame.blockPower (Fin 2))
+    (dd : ∀ j, DetData F z j t) :
+    FTProtocol S.codeSpace t (Fin k → F2) where
+  dec := F.toIdealDecoder z hMin hd
+  prepState := Pi.single 0 1
+  prepState_ne_zero h := by
+    have h0 := congrFun h 0
+    simp at h0
+  prep := ⟨VerZeroBranch F z t, fun b => b.2.op, VerZeroBranch.faults⟩
+  prep_ft b := VerZeroBranch.isFTPrep F z hMin hd b
+  Outcome := Fin k → F2
+  measProj o := Matrix.single o o 1
+  measProj_isHermitian o := by
+    rw [Matrix.IsHermitian, Matrix.conjTranspose_single, star_one]
+  measProj_mul_self o := by rw [Matrix.single_mul_single_same, mul_one]
+  sum_measProj := QCode.sum_single_self
+  Residual := ι → F2
+  meas := ⟨VerMeasBranch S t, VerMeasBranch.outcome f, VerMeasBranch.op k (zWs F),
+    VerMeasBranch.faults k⟩
+  meas_ft b := VerMeasBranch.isFTMeas F z hMin hd hf b
+  Gate₁ := Fin k ⊕ Fin k ⊕ {p : Fin k × Fin k // p.1 ≠ p.2}
+  gate₁Logical := blockGate₁
+  gate₁ g := match g with
+    | Sum.inl j => ⟨VerCliffBranch F z (hadC j) t, fun b => b.2.op, VerCliffBranch.faults⟩
+    | Sum.inr (Sum.inl j) => ⟨DetTBranch e tv (dd j), fun b => b.2.op, DetTBranch.faults e tv⟩
+    | Sum.inr (Sum.inr p) => ⟨VerCliffBranch F z (cnotC p) t, fun b => b.2.op,
+        VerCliffBranch.faults⟩
+  gate₁_ft g b := match g, b with
+    | Sum.inl _, b => VerCliffBranch.isFTGate F z hMin hd b
+    | Sum.inr (Sum.inl j), b => DetTBranch.isFTGate F z e tv hMin hd (dd j) b
+    | Sum.inr (Sum.inr _), b => VerCliffBranch.isFTGate F z hMin hd b
+  Gate := Fin k × Fin k
+  arity _ := 2
+  gateLogical g := crossCNOTBlocks g.1 g.2
+  gate g := ⟨VerCXBranch F₂ z₂ g.1 g.2 t,
+    fun b => b.2.op.submatrix (qubitBlocks (Fin 2) ι).symm (qubitBlocks (Fin 2) ι).symm,
+    VerCXBranch.faults⟩
+  gate_ft _ b := VerCXBranch.isFTBlockGate F z hMin hd F₂ z₂ hMin₂ hF₂ b
+  universal := isUniversal_blocks
+  storage := ⟨CSSProtocol.ErrBranch ι, fun b => b.E * FT.transversal1 (fun _ => 1),
+    CSSProtocol.ErrBranch.s⟩
+  storage_ft b := F.transversal1_isFTGate z hMin hd (fun _ => SteaneFTProtocol.one_unitary)
+    (by rw [FT.transversal1, Matrix.piKron_one, Matrix.one_mul, Matrix.mul_one]) b.hE
+  ec := ⟨VerKnillBranch S t, fun b => b.2.op, VerKnillBranch.faults⟩
+  ec_ft b := VerKnillBranch.isFTEC F z hMin hd b
+  switch := none
 
 end Gadgets
 
@@ -175,7 +238,6 @@ section Existence
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
 
--- SKEL unit=g13.td_magic size=M route=Magic133.protocol with gate₁ of T_j by DetTBranch
 /-- **Theorem 13.3 (Gottesman) for every stabilizer code with `k ≥ 1` logical qubits, with the
 magic ancilla prepared by the deterministic Lemma 13.5**: for a code of distance at least
 `2 t + 1` there is a universal fault-tolerant protocol whose preparation, error correction,
@@ -194,7 +256,20 @@ theorem exists_protocol_det (S : StabCode ι) {k : ℕ} [NeZero k] (hk : S.numLo
           ∃ (n : ℕ) (e : Fin (n + 1) ≃ SelLoc (Fin 2 × ι) ⊕ CorrLoc (Fin 2 × ι)) (tv : ℕ)
             (dd : DetData F z j t),
             P.gate₁ (g j) = ⟨DetTBranch e tv dd, fun b => b.2.op, DetTBranch.faults e tv⟩ := by
-  sorry
+  have hι := nonempty_of_numLogical S hk
+  obtain ⟨F, hMin⟩ := exists_frame_fin S hk
+  obtain ⟨z⟩ := StabCode.LogicalFrame.nonempty_zeroState F.toLogicalFrame
+  obtain ⟨f, hf⟩ := exists_zbar_eq F
+  obtain ⟨F₂, hF₂, hMin₂⟩ := StabCode.Frame.exists_blockPower_frame F.toLogicalFrame (Fin 2)
+  obtain ⟨z₂⟩ := StabCode.LogicalFrame.nonempty_zeroState F₂.toLogicalFrame
+  have hcard : Fintype.card (SelLoc (Fin 2 × ι) ⊕ CorrLoc (Fin 2 × ι)) - 1 + 1 =
+      Fintype.card (SelLoc (Fin 2 × ι) ⊕ CorrLoc (Fin 2 × ι)) :=
+    Nat.sub_add_cancel Fintype.card_pos
+  let e := (finCongr hcard).trans (Fintype.equivFin _).symm
+  let dd := fun j => Classical.choice (nonempty_detData F z j hd)
+  exact ⟨hι, F, z, hMin, protocolDet F z e 0 hMin hd hf F₂ z₂ hMin₂ hF₂ dd,
+    fun j => Sum.inr (Sum.inl j), rfl, rfl, rfl,
+    fun j => ⟨rfl, _, e, 0, dd j, rfl⟩⟩
 
 end Existence
 
