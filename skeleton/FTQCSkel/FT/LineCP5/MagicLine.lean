@@ -48,7 +48,7 @@ section Conv
 
 variable {Out : Type} [DecidableEq Out]
 
--- SKEL unit=g15.lm5_line size=M route=conv_simE at the phase points of ρ, as bornLawI_line
+open CSSInput CSSTower in
 /-- **The conversion along safe walks, in the Born rule, on every input**: for Pauli faults `F`
 of the converted circuit confined to `Φ` there are Pauli faults `G` of `D` confined to the
 parents of `Φ` such that the converted circuit has, on every input, the Born law of `D`. -/
@@ -57,7 +57,31 @@ theorem bornLawI_conv (D : Circuit Out) {path : D.Q → D.Q → List D.Q} {ok : 
     {F : (conv D path).L → Fault} (hF : ∀ y, y ∉ Φ → F y = 0) :
     ∃ G : D.L → Fault, (∀ l, l ∉ Φ.biUnion (fun y => parents D.prog ok y.val) → G l = 0) ∧
       ∀ ρ, bornLawI (conv D path) ρ F = bornLawI D ρ G := by
-  sorry
+  obtain ⟨G, hG, hsim⟩ := conv_simE D hpath hatt hF
+  refine ⟨G, hG, fun ρ => funext fun out => ?_⟩
+  refine (bornLawI_eq_wtr _ _ _ _).trans (Eq.trans ?_ (bornLawI_eq_wtr D ρ G out).symm)
+  congr 1
+  have hpt : ∀ x z : D.Q → Bool,
+      wtr (conv D path) F (fun r => if (conv D path).readout r = out then 1 else 0)
+        (ppoB x z) = wtr D G (fun r => if D.readout r = out then 1 else 0) (ppoB x z) := by
+    intro x z
+    refine (wtr_ppoB (conv D path) F _ x z).trans (Eq.trans ?_ (wtr_ppoB D G _ x z).symm)
+    refine (lawOf_eq_avg (fun ω => (conv D path).readout (grecord (conv D path) x z F ω))
+      out).symm.trans (Eq.trans ?_ (lawOf_eq_avg (fun τ => D.readout (grecord D x z G τ)) out))
+    refine congrArg Complex.ofReal ?_
+    have e : (fun ω => (conv D path).readout (grecord (conv D path) x z F ω)) =
+        fun ω => D.readout (grecord D x z G (tapeHom D path ω + 0)) :=
+      funext fun ω => by rw [add_zero]; exact hsim x z ω
+    rw [e]
+    exact congrFun (lawOf_comp_add (tapeHom D path) (tapeHom_surjective D path) 0
+      fun τ => D.readout (grecord D x z G τ)) out
+  have hρ := sum_ppCoef_smul ρ
+  refine (congrArg (wtr (conv D path) F _) hρ.symm).trans
+    (Eq.trans ?_ (congrArg (wtr D G (fun r => if D.readout r = out then 1 else 0)) hρ))
+  refine (wtr_finsum _ _ _ _ _).trans (Eq.trans ?_ (wtr_finsum _ _ _ _ _).symm)
+  refine Finset.sum_congr rfl fun x _ => ?_
+  refine (wtr_sum _ _ _ _ _ _).trans (Eq.trans ?_ (wtr_sum _ _ _ _ _ _).symm)
+  exact Finset.sum_congr rfl fun z _ => congrArg (ppCoef ρ x z * ·) (hpt x z)
 
 end Conv
 
@@ -126,7 +150,6 @@ theorem attOKJ (C : Circuit Out) (R : Finset C.Q) (e : C.Q ≃ Fin N) (hNN : Lin
     AttOK (LineBitTower.linePath (e26 e)) (injCc C R).prog (okJ C R) := by
   sorry
 
--- SKEL unit=g15.lm5_line size=S route=bornLawI_conv with attOKJ, then bornLawI_injCc
 /-- **Lemma 14.5 and Theorem 14.6 for the line level with noisy encoders, on every input, in
 the Born rule**: for Pauli faults `F` of the line circuit with injection confined to `Φ` there
 are Pauli faults `G` of `C` confined to the bad locations `badJ Φ` such that, for every input
@@ -137,7 +160,10 @@ theorem bornLawI_lineJ [DecidableEq Out] (C : Circuit Out) (R : Finset C.Q) {wl 
     {Φ : Finset (lineRJ C R e).L} {F : (lineRJ C R e).L → Fault} (hF : ∀ y, y ∉ Φ → F y = 0) :
     ∃ G : C.L → Fault, (∀ l, l ∉ badJ C R wl e Φ → G l = 0) ∧
       ∀ ρ, bornLawI (lineRJ C R e) (liftMc ρ) F = bornLawI C ρ G := by
-  sorry
+  obtain ⟨G1, hG1, hconv⟩ := bornLawI_conv (injCc C R) (pathOK_linePath (e26 e) _)
+    (attOKJ C R e hNN) (Φ := Φ) hF
+  obtain ⟨G, hG, hinj⟩ := bornLawI_injCc C R hok (Φ := lparJ C R e Φ) (F := G1) hG1
+  exact ⟨G, hG, fun ρ => (hconv (liftMc ρ)).trans (hinj ρ)⟩
 
 /-- **The line level with noisy encoders on a circuit with new bases and readout**, its bad
 locations stated for the circuit itself (they do not depend on the bases). -/

@@ -517,10 +517,22 @@ theorem ft_fresh (hG : G.WF Ws.bit dom) (hdom : ∀ j, Ws.kind j ∈ dom) (p : F
     rw [slotKind, WLoc.supp_map, Finset.mem_map']
     exact hmid l' (by omega) (by omega)
 
--- SKEL unit=g15.mt_ft size=M route=fDec_unitary; the sum over σ is the sum over W → X → F2
 /-- The encoded input is normalized. -/
 theorem ftInput_norm : star (Ws.ftInput Wc) ⬝ᵥ Ws.ftInput Wc = 1 := by
-  sorry
+  set z : W → Rb := fun w => (Ws.codes Wc w).zero
+  set v : (W → F2) × (W → Rb) → ℂ := fun p => Ws.input p.1 * if p.2 = z then 1 else 0
+  set U := BlockCode.fDec (Ws.codes Wc)
+  have h1 : star (Ws.ftInput Wc) ⬝ᵥ Ws.ftInput Wc = star (Uᴴ *ᵥ v) ⬝ᵥ (Uᴴ *ᵥ v) :=
+    Fintype.sum_equiv (Equiv.curry W X F2) _ _ fun _ => rfl
+  have h2 : star (Uᴴ *ᵥ v) ⬝ᵥ (Uᴴ *ᵥ v) = star v ⬝ᵥ v := by
+    rw [Matrix.star_mulVec, conjTranspose_conjTranspose, ← Matrix.dotProduct_mulVec,
+      Matrix.mulVec_mulVec, BlockCode.fDec_unitary, Matrix.one_mulVec]
+  have h3 : star v ⬝ᵥ v = star Ws.input ⬝ᵥ Ws.input := by
+    simp only [dotProduct, Fintype.sum_prod_type, Pi.star_apply, v]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [Fintype.sum_eq_single z fun r hr => by simp [hr]]
+    simp
+  rw [h1, h2, h3, Ws.input_norm]
 
 /-- **The compiled circuit `FT(C)` of a circuit with classical wires, with two codes**
 (Gottesman, Definition 10.6 with Section 15.3.1): every wire `w` becomes the wires `(w, x)` of

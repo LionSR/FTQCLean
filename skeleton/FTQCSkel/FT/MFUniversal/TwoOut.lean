@@ -69,7 +69,63 @@ theorem ftState_simRealW (hC : G.Correct Wc Ws.bit dom t) (e : W × X → Eb) :
   sorry
 
 variable (Ws Wc) in
--- SKEL unit=g15.mt_out size=M route=entries of fDec are products; reads per block; D† D = 1
+/-- **The decoder of the blocks with environments** is the decoder of the blocks without
+environments times the identity on the environments of all blocks. -/
+theorem fDec_codeE (e : W × X → Eb) :
+    BlockCode.fDec (Wc.codeE Ws.bit e) =
+      (BlockCode.fDec (Ws.codes Wc) ⊗ₖ (1 : Matrix (W → X → Eb) (W → X → Eb) ℂ)).submatrix
+        (EnvCode.eD W (X → Eb) F2 Rb) (EnvCode.eP W (X → F2) (X → Eb)) := by
+  ext ⟨x, q⟩ f
+  change ∏ w, ((Wc.code (Ws.bit w)).D ⊗ₖ (1 : Matrix (X → Eb) (X → Eb) ℂ))
+    ((x w, (q w).1), (q w).2) (f w) = _
+  simp only [submatrix_apply, kroneckerMap_apply, EnvCode.one_apply_pi, Finset.prod_mul_distrib]
+  rfl
+
+variable (Ws Wc) in
+/-- A basis state of the blocks with a nonzero entry of the decoder at the logical basis state
+`x` reads `x`: every block decodes classically to its logical bit. -/
+theorem rd_eq_of_fDec_codeE_ne_zero (e : W × X → Eb) {x : W → F2} {q : W → Rb × (X → Eb)}
+    {y : W → (X → F2) × (X → Eb)} (h : BlockCode.fDec (Wc.codeE Ws.bit e) (x, q) y ≠ 0) :
+    (fun w => Wc.rd (Ws.bit w) (y w).1) = x := by
+  funext w
+  have hw : (Wc.code (Ws.bit w)).D (x w, (q w).1) (y w).1 *
+      (1 : Matrix (X → Eb) (X → Eb) ℂ) (q w).2 (y w).2 ≠ 0 :=
+    Finset.prod_ne_zero_iff.1 h w (mem_univ w)
+  exact Wc.reads _ _ _ _ (left_ne_zero_of_mul hw)
+
+variable (Ws Wc) in
+/-- **The decoder against itself at one logical basis state**: summed over the syndromes and
+environments, the entries of the decoder at `x` pair two basis states to `1` if they are equal
+and read `x`, and to `0` otherwise. -/
+theorem sum_fDec_codeE_mul_star (e : W × X → Eb) (x : W → F2)
+    (y y' : W → (X → F2) × (X → Eb)) :
+    ∑ q, BlockCode.fDec (Wc.codeE Ws.bit e) (x, q) y *
+        star (BlockCode.fDec (Wc.codeE Ws.bit e) (x, q) y') =
+      if (fun w => Wc.rd (Ws.bit w) (y w).1) = x ∧ y = y' then 1 else 0 := by
+  by_cases hx : (fun w => Wc.rd (Ws.bit w) (y w).1) = x
+  · have h := congrFun (congrFun (BlockCode.fDec_isometry (Wc.codeE Ws.bit e)) y') y
+    rw [Matrix.mul_apply, Fintype.sum_prod_type, Finset.sum_eq_single x] at h
+    · simp only [conjTranspose_apply, Matrix.one_apply] at h
+      simp only [hx, true_and]
+      refine (Finset.sum_congr rfl fun q _ => mul_comm _ _).trans (h.trans ?_)
+      by_cases hy : y = y'
+      · simp [hy]
+      · simp [hy, Ne.symm hy]
+    · intro x'' _ hne
+      refine Finset.sum_eq_zero fun q _ => ?_
+      have h0 : BlockCode.fDec (Wc.codeE Ws.bit e) (x'', q) y = 0 := by
+        by_contra h0
+        exact hne ((rd_eq_of_fDec_codeE_ne_zero Ws Wc e h0).symm.trans hx)
+      rw [h0, mul_zero]
+    · simp
+  · simp only [hx, false_and, ↓reduceIte]
+    refine Finset.sum_eq_zero fun q _ => ?_
+    have h0 : BlockCode.fDec (Wc.codeE Ws.bit e) (x, q) y = 0 := by
+      by_contra h0
+      exact hx (rd_eq_of_fDec_codeE_ne_zero Ws Wc e h0)
+    rw [h0, zero_mul]
+
+variable (Ws Wc) in
 /-- **The logical readout of a decoded state**: the diagonal of a decoded operator at the
 logical basis state `x`, summed over the syndromes and environments, is the diagonal of the
 operator summed over the basis states whose blocks decode classically to `x`. -/
@@ -78,7 +134,28 @@ theorem sum_fDec_codeE_conj_apply (e : W × X → Eb)
     ∑ q, (BlockCode.fDec (Wc.codeE Ws.bit e) * N * (BlockCode.fDec (Wc.codeE Ws.bit e))ᴴ)
         (x, q) (x, q) =
       ∑ y with (fun w => Wc.rd (Ws.bit w) (y w).1) = x, N y y := by
-  sorry
+  have h1 : ∀ q, (BlockCode.fDec (Wc.codeE Ws.bit e) * N *
+      (BlockCode.fDec (Wc.codeE Ws.bit e))ᴴ) (x, q) (x, q) =
+      ∑ y, ∑ y', BlockCode.fDec (Wc.codeE Ws.bit e) (x, q) y *
+        star (BlockCode.fDec (Wc.codeE Ws.bit e) (x, q) y') * N y y' := by
+    intro q
+    simp only [Matrix.mul_apply, conjTranspose_apply, Finset.sum_mul]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun y _ => Finset.sum_congr rfl fun y' _ => by ring
+  calc ∑ q, (BlockCode.fDec (Wc.codeE Ws.bit e) * N * (BlockCode.fDec (Wc.codeE Ws.bit e))ᴴ)
+        (x, q) (x, q)
+      = ∑ y, ∑ y', (∑ q, BlockCode.fDec (Wc.codeE Ws.bit e) (x, q) y *
+          star (BlockCode.fDec (Wc.codeE Ws.bit e) (x, q) y')) * N y y' := by
+        simp only [h1, Finset.sum_mul]
+        rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun y _ => Finset.sum_comm
+    _ = ∑ y, if (fun w => Wc.rd (Ws.bit w) (y w).1) = x then N y y else 0 := by
+        refine Finset.sum_congr rfl fun y _ => ?_
+        simp only [sum_fDec_codeE_mul_star, ite_mul, one_mul, zero_mul]
+        by_cases hy : (fun w => Wc.rd (Ws.bit w) (y w).1) = x
+        · simp [hy]
+        · simp [hy]
+    _ = _ := (Finset.sum_filter _ _).symm
 
 -- SKEL unit=g15.mt_out size=M route=as out_simRealG: ftState at n + 2, start_last, the readout sum
 /-- **The outcome distribution of the noisy `FT(C)` is that of the compiled circuit**:

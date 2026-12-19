@@ -75,16 +75,83 @@ theorem liftMc_vecMulVec (v : (Q → F2) → ℂ) :
   simp only [liftMc, liftVc, Matrix.of_apply, vecMulVec_apply, Pi.star_apply]
   by_cases hU : offC U = 0 <;> by_cases hV : offC V = 0 <;> simp [hU, hV]
 
--- SKEL unit=g15.lm5_compact size=S route=bijection of Q → F2 with the support of liftVc
+omit [Fintype Q] [DecidableEq Q] in
+/-- A configuration of the input sites placed at the input sites, `0` elsewhere. -/
+def placeC (u : Q → F2) : Q × Fin 26 → F2 := fun x => if x.2 = inS then u x.1 else 0
+
+omit [Fintype Q] [DecidableEq Q] in
+/-- A configuration vanishes off the input sites and carries `u` on them iff it is the placed
+configuration of `u`. -/
+theorem placeC_spec (u : Q → F2) (U : Q × Fin 26 → F2) :
+    (offC U = 0 ∧ atC U = u) ↔ U = placeC u := by
+  constructor
+  · rintro ⟨h1, rfl⟩
+    funext ⟨q, i⟩
+    by_cases hi : i = inS
+    · subst hi
+      simp [placeC, atC]
+    · have := congrFun h1 (q, i)
+      simp only [offC, hi, ↓reduceIte, Pi.zero_apply] at this
+      simp [placeC, hi, this]
+  · rintro rfl
+    refine ⟨funext fun x => ?_, funext fun q => by simp [atC, placeC]⟩
+    by_cases hi : x.2 = inS <;> simp [offC, placeC, hi]
+
 /-- **Placing a vector at the input sites preserves its norm.** -/
 theorem sum_norm_liftVc (v : (Q → F2) → ℂ) : ∑ U, ‖liftVc v U‖ ^ 2 = ∑ u, ‖v u‖ ^ 2 := by
-  sorry
+  have e : ∀ U, ‖liftVc v U‖ ^ 2 = ∑ u, if U = placeC u then ‖v u‖ ^ 2 else 0 := by
+    intro U
+    simp only [← placeC_spec, liftVc, ite_and]
+    by_cases h : offC U = 0 <;> simp [h]
+  rw [Finset.sum_congr rfl fun U _ => e U, Finset.sum_comm]
+  simp
 
--- SKEL unit=g15.lm5_compact size=S route=liftMc M = J M Jᴴ, J an isometry, as isDensity_liftM
+/-- The isometry placing a state of the input sites at the input sites, `|0⟩` elsewhere. -/
+noncomputable def liftJc : Matrix (Q × Fin 26 → F2) (Q → F2) ℂ :=
+  Matrix.of fun U u => if offC U = 0 ∧ atC U = u then 1 else 0
+
+/-- The placing map `liftJc` is an isometry. -/
+theorem liftJc_isometry : (liftJc (Q := Q))ᴴ * liftJc (Q := Q) = 1 := by
+  ext u v
+  simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, liftJc, Matrix.of_apply, placeC_spec]
+  rw [Finset.sum_eq_single (placeC u)]
+  · by_cases huv : u = v
+    · subst huv
+      simp
+    · have : placeC u ≠ placeC v := fun h => huv (funext fun q => by
+        simpa [placeC] using congrFun h (q, inS))
+      simp [this, huv]
+  · intro U _ hU
+    simp [hU]
+  · simp
+
+/-- The physical input is the conjugation of the input by the placing isometry. -/
+theorem liftMc_eq_conj (ρ : Matrix (Q → F2) (Q → F2) ℂ) : liftMc ρ = liftJc * ρ * liftJcᴴ := by
+  ext U V
+  simp only [liftMc, Matrix.of_apply, Matrix.mul_apply, Matrix.conjTranspose_apply, liftJc]
+  by_cases hU : offC U = 0 <;> by_cases hV : offC V = 0
+  · simp only [hU, hV, true_and, and_self, ↓reduceIte]
+    rw [Finset.sum_eq_single (atC V)]
+    · rw [Finset.sum_eq_single (atC U)]
+      · simp
+      · intro b _ hb
+        simp [Ne.symm hb]
+      · simp
+    · intro v _ hv
+      simp [Ne.symm hv]
+    · simp
+  all_goals simp [hU, hV]
+
+open scoped ComplexOrder in
 /-- **The physical input of a density matrix is a density matrix.** -/
 theorem isDensity_liftMc {ρ : Matrix (Q → F2) (Q → F2) ℂ} (hρ : MTower.IsDensity ρ) :
-    MTower.IsDensity (liftMc ρ) := by
-  sorry
+    MTower.IsDensity (liftMc ρ) where
+  psd := by
+    rw [liftMc_eq_conj]
+    exact hρ.psd.mul_mul_conjTranspose_same _
+  trace_eq := by
+    rw [liftMc_eq_conj, Matrix.trace_mul_comm, ← Matrix.mul_assoc, liftJc_isometry,
+      Matrix.one_mul, hρ.trace_eq]
 
 end Input
 
