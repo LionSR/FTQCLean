@@ -21,6 +21,9 @@ and readout are decoded block by block, the environment blocks with trivial synd
   environment blocks.
 * `SegLevel.envDlab`: the decoded outcome of a gadget.
 * `SegLevel.envSyn0`: the syndromes of the encoded input, trivial on the environment blocks.
+* `HilbertMB.envSplit`: the decoded registers of the blocks `B ⊕ X` split into those of `B` and
+  of `X`; the \*-decoder of the level with environment blocks is the Kronecker product of the
+  \*-decoders of the level and of the environment blocks (`SegLevel.gd_envEb`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definitions 10.5, 10.6, 14.1, Section 14.4.2.
