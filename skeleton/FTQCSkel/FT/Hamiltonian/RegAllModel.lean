@@ -1,0 +1,251 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCSkel.FT.Hamiltonian.RegAllGenerator
+
+/-!
+# The Hamiltonian model with no regularity in time
+
+Definition 15.2 (p. 308) lets every term of the Hamiltonian `H = H_S + H_B + H_SB` vary in time
+and states no regularity. `QHam.HamModel` asks every term to be continuous during each time step.
+This file states the model with the weakest hypothesis under which the evolution of bounded
+terms is defined: the terms of the system Hamiltonian have integrable entries during their step,
+the Hamiltonian of the bath and the coupling terms are Bochner integrable over the computation,
+and the evolution is the Dyson series (`NonMarkovianModel.dysonExp`).
+
+## Main definitions
+
+* `QHam.HamModelReg D H r`: a Hamiltonian model of the circuit `D` with integrable terms.
+* `QHam.HamModelReg.HS`, `QHam.HamModelReg.evolution`.
+* `QHam.HamModel.toReg`, `QHam.HamModel.Noise.toReg`: a model continuous during each step, and
+  such a model with an integrable bath Hamiltonian and coupling, are models with integrable
+  terms, with the same evolution.
+
+## Main statements
+
+* `QHam.HamModelReg.evolution_mem_unitary`: the evolution is unitary.
+* `QHam.HamModelReg.exists_tendsto_noise`: the evolution is a limit of evolutions of models
+  whose system Hamiltonian is continuous during each step, with the bath Hamiltonian and the
+  coupling of the model.
+* `QHam.HamModelReg.evolution_mem_of_isClosed`: a closed condition on the evolution that holds
+  for all models continuous during each step holds for all models with integrable terms.
+
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
+Section 15.8.3, Definition 15.2 (p. 308), Theorem 15.5 and Lemma 15.6 (p. 309).
+-/
+
+open Matrix Finset MeasureTheory
+
+namespace QHam
+
+open QCoh CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLimit
+
+variable {Out : Type} {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- **A Hamiltonian model of a circuit with a schedule, with no regularity in time**
+(Definition 15.2), with bath `H` and `r + 1` coupling terms. As `QHam.HamModel`, with the terms
+of the system Hamiltonian integrable during their time step and the Hamiltonian of the bath and
+the coupling terms integrable over the computation, instead of continuous during each step. -/
+structure HamModelReg (D : STower.Circuit Out) (H : Type*) [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] (r : ℕ) where
+  /-- The number of time steps. -/
+  steps : ℕ
+  /-- There is at least one time step. -/
+  one_le_steps : 1 ≤ steps
+  /-- The time step of every location. -/
+  time : D.L → ℕ
+  /-- Every location is performed during the computation. -/
+  time_lt : ∀ l, time l < steps
+  /-- The schedule respects the order of the program. -/
+  time_sorted : D.prog.Pairwise fun x y => time x.1 ≤ time y.1
+  /-- The locations of one time step act on disjoint qubits. -/
+  disjoint : D.prog.Pairwise fun x y => time x.1 = time y.1 → Disjoint (opSupp x.2) (opSupp y.2)
+  /-- The term of the system Hamiltonian of every location, a matrix on the cell of the location
+  and the qubits, as a function of the time since the beginning of its step. -/
+  k : D.L → ℝ → Matrix (Bool × (D.Q → F2)) (Bool × (D.Q → F2)) ℂ
+  /-- The terms of the system Hamiltonian are Hermitian. -/
+  k_isHermitian : ∀ l s, (k l s).IsHermitian
+  /-- Their entries are integrable during the step. -/
+  k_integrable : ∀ l a b, IntegrableOn (fun s => k l s a b) (Set.Icc 0 1)
+  /-- The term of a location acts only on the qubits of the location (and its cell). -/
+  k_local : ∀ x ∈ D.prog, ∀ s b b', IsLocalMat (opSupp x.2) (cellBlock (k x.1 s) b b')
+  /-- **The system Hamiltonian performs the ideal circuit**: on the states whose cell of the
+  location is clear, the evolution of its term over the step is the ideal location, written
+  coherently into the cell. -/
+  k_ideal : ∀ x ∈ D.prog, ∀ Ψ : StateSp (Cfg D.L D.Q) H,
+    (∀ p : Cfg D.L D.Q, p.1 x.1 = true → Ψ p = 0) →
+      dysonExp (fun s => (cellMat x.1 (k x.1 s) : CoherentTower.Op (Cfg D.L D.Q) H)) 1 Ψ =
+        slotOp x.1 (idealK D x) (fun _ => ContinuousLinearMap.id ℂ H) Ψ
+  /-- The Hamiltonian of the bath. -/
+  HB : ℝ → CoherentTower.Op (Cfg D.L D.Q) H
+  /-- The Hamiltonian of the bath is self-adjoint. -/
+  HB_isSelfAdjoint : ∀ s, IsSelfAdjoint (HB s)
+  /-- It acts on the bath only. -/
+  HB_mem : ∀ s, HB s ∈ qloc D.L H (∅ : Finset D.Q)
+  /-- It is integrable over the computation. -/
+  HB_integrable : IntegrableOn HB (Set.Icc 0 (steps : ℝ))
+  /-- The terms of the coupling of system and bath. -/
+  hSB : Fin (r + 1) → ℝ → CoherentTower.Op (Cfg D.L D.Q) H
+  /-- The coupling terms are self-adjoint. -/
+  hSB_isSelfAdjoint : ∀ a s, IsSelfAdjoint (hSB a s)
+  /-- They are integrable over the computation. -/
+  hSB_integrable : ∀ a, IntegrableOn (hSB a) (Set.Icc 0 (steps : ℝ))
+  /-- The location to which a coupling term belongs during a time step, if any. -/
+  cloc : ℕ → Fin (r + 1) → Option D.L
+  /-- **The coupling is local**: during a time step a coupling term with a location acts on the
+  qubits of this location, performed in this step, and the bath. -/
+  cloc_some : ∀ j < steps, ∀ a l, cloc j a = some l →
+    ∃ x ∈ D.prog, x.1 = l ∧ time l = j ∧
+      ∀ s ∈ Set.Ico (0 : ℝ) 1, hSB a (j + s) ∈ qloc D.L H (opSupp x.2)
+  /-- A coupling term without a location vanishes during the time step. -/
+  cloc_none : ∀ j < steps, ∀ a, cloc j a = none → ∀ s ∈ Set.Ico (0 : ℝ) 1, hSB a (j + s) = 0
+
+namespace HamModelReg
+
+variable {D : STower.Circuit Out} {r : ℕ} (M : HamModelReg D H r)
+
+/-- **The system Hamiltonian**: at a time of the step `j`, the sum of the terms of the locations
+of the step. -/
+noncomputable def HS (s : ℝ) : CoherentTower.Op (Cfg D.L D.Q) H :=
+  ∑ l with M.time l = ⌊s⌋₊, cellMat l (M.k l (Int.fract s))
+
+/-- **The evolution of computer and bath**: the Dyson series of `H_S + H_B + H_SB` over the
+`steps` time steps. -/
+noncomputable def evolution : CoherentTower.Op (Cfg D.L D.Q) H :=
+  dysonExp (fun s => M.HS s + M.HB s + ∑ a, M.hSB a s) M.steps
+
+/-- The system Hamiltonian is self-adjoint. -/
+theorem HS_isSelfAdjoint (s : ℝ) : IsSelfAdjoint (M.HS s) :=
+  isSelfAdjoint_sum _ fun l _ => isSelfAdjoint_cellMat l (M.k_isHermitian l _)
+
+-- SKEL unit=g15.ra_model size=M route=on each step a finite sum of integrableOn_cellMat
+/-- **The system Hamiltonian is integrable over the computation.** -/
+theorem intervalIntegrable_HS : IntervalIntegrable M.HS volume 0 M.steps := by
+  sorry
+
+/-- The generator `H_S + H_B + H_SB` of the evolution is integrable over the computation. -/
+theorem intervalIntegrable_generator :
+    IntervalIntegrable (fun s => M.HS s + M.HB s + ∑ a, M.hSB a s) volume 0 M.steps := by
+  have hII : ∀ {f : ℝ → CoherentTower.Op (Cfg D.L D.Q) H},
+      IntegrableOn f (Set.Icc 0 (M.steps : ℝ)) → IntervalIntegrable f volume 0 M.steps :=
+    fun hf => (intervalIntegrable_iff_integrableOn_Icc_of_le (Nat.cast_nonneg _)).2 hf
+  exact (M.intervalIntegrable_HS.add (hII M.HB_integrable)).add
+    (intervalIntegrable_sum fun a => hII (M.hSB_integrable a))
+
+/-- **The evolution is unitary.** -/
+theorem evolution_mem_unitary :
+    M.evolution ∈ unitary (CoherentTower.Op (Cfg D.L D.Q) H) :=
+  dysonExp_mem_unitary M.steps M.intervalIntegrable_generator fun s _ =>
+    ((M.HS_isSelfAdjoint s).add (M.HB_isSelfAdjoint s)).add
+      (isSelfAdjoint_sum _ fun a _ => M.hSB_isSelfAdjoint a s)
+
+end HamModelReg
+
+namespace HamModel
+
+variable {D : STower.Circuit Out} {r : ℕ} (M : HamModel D H r)
+
+/-- The entries of the terms of the system Hamiltonian of a model continuous during each step
+are integrable during the step. -/
+theorem k_integrable (l : D.L) (a b : Bool × (D.Q → F2)) :
+    IntegrableOn (fun s => M.k l s a b) (Set.Icc 0 1) :=
+  ((continuous_apply_apply a b).comp_continuousOn (M.k_continuousOn l)).integrableOn_Icc
+
+/-- The ideal action of the terms of the system Hamiltonian of a model continuous during each
+step, with the Dyson series for the time-ordered exponential. -/
+theorem k_ideal_dysonExp (x : D.L × CSSTower.Op D.Q) (hx : x ∈ D.prog)
+    (Ψ : StateSp (Cfg D.L D.Q) H) (hΨ : ∀ p : Cfg D.L D.Q, p.1 x.1 = true → Ψ p = 0) :
+    dysonExp (fun s => (cellMat x.1 (M.k x.1 s) : CoherentTower.Op (Cfg D.L D.Q) H)) 1 Ψ =
+      slotOp x.1 (idealK D x) (fun _ => ContinuousLinearMap.id ℂ H) Ψ := by
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · ext p
+    exact Subsingleton.elim _ _
+  rw [dysonExp_eq_timeOrderedExp zero_le_one
+    ((continuous_cellMat x.1).comp_continuousOn (M.k_continuousOn x.1))]
+  exact M.k_ideal x hx Ψ hΨ
+
+namespace Noise
+
+variable {M} (N : M.Noise)
+
+/-- **A model continuous during each step with an integrable bath Hamiltonian and coupling is a
+model with integrable terms.** -/
+noncomputable def toReg : HamModelReg D H r where
+  steps := M.steps
+  one_le_steps := M.one_le_steps
+  time := M.time
+  time_lt := M.time_lt
+  time_sorted := M.time_sorted
+  disjoint := M.disjoint
+  k := M.k
+  k_isHermitian := M.k_isHermitian
+  k_integrable := M.k_integrable
+  k_local := M.k_local
+  k_ideal := M.k_ideal_dysonExp
+  HB := N.HB
+  HB_isSelfAdjoint := N.HB_isSelfAdjoint
+  HB_mem := N.HB_mem
+  HB_integrable := N.HB_integrable
+  hSB := N.hSB
+  hSB_isSelfAdjoint := N.hSB_isSelfAdjoint
+  hSB_integrable := N.hSB_integrable
+  cloc := M.cloc
+  cloc_some := N.cloc_some
+  cloc_none := N.cloc_none
+
+/-- The model with integrable terms of an integrable bath Hamiltonian and coupling has the same
+evolution. -/
+theorem evolution_toReg : N.toReg.evolution = N.evolution :=
+  rfl
+
+end Noise
+
+/-- **A Hamiltonian model continuous during each time step is a model with integrable terms.** -/
+noncomputable def toReg : HamModelReg D H r :=
+  (Classical.choose M.exists_noise_eq).toReg
+
+/-- The model with integrable terms of a model continuous during each step has the same
+evolution. -/
+theorem evolution_toReg : M.toReg.evolution = M.evolution :=
+  (Classical.choose_spec M.exists_noise_eq).2.2
+
+end HamModel
+
+namespace HamModelReg
+
+variable {D : STower.Circuit Out} {r : ℕ} (M : HamModelReg D H r)
+
+-- SKEL unit=g15.ra_model size=L route=exists_continuous_generator_tendsto for every location
+/-- **The evolution of a model with integrable terms is a limit of evolutions of models whose
+system Hamiltonian is continuous during each step**, with the same schedule, the same locations
+of the coupling terms and, as integrable noise, the bath Hamiltonian and the coupling of the
+model. -/
+theorem exists_tendsto_noise :
+    ∃ (M₀ : ℕ → HamModel D H r) (N : ∀ n, (M₀ n).Noise),
+      (∀ n, (M₀ n).steps = M.steps ∧ (M₀ n).time = M.time ∧ (M₀ n).cloc = M.cloc ∧
+        (N n).HB = M.HB ∧ (N n).hSB = M.hSB) ∧
+      Filter.Tendsto (fun n => (N n).evolution) Filter.atTop (nhds M.evolution) := by
+  sorry
+
+/-- **A closed condition on the evolution that holds for all Hamiltonian models continuous
+during each time step, with the schedule and the locations of the coupling terms of `M` and
+coupling terms of norm at most `η`, holds for `M`.** -/
+theorem evolution_mem_of_isClosed {η : ℝ}
+    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η)
+    {S : Set (CoherentTower.Op (Cfg D.L D.Q) H)} (hS : IsClosed S)
+    (h : ∀ M' : HamModel D H r, M'.steps = M.steps → M'.time = M.time → M'.cloc = M.cloc →
+      (∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M'.steps, ‖M'.hSB a s‖ ≤ η) → M'.evolution ∈ S) :
+    M.evolution ∈ S := by
+  obtain ⟨M₀, N, h1, h2⟩ := M.exists_tendsto_noise
+  refine hS.mem_of_tendsto h2 (Filter.Eventually.of_forall fun n => ?_)
+  obtain ⟨hs, ht, hc, hB, hh⟩ := h1 n
+  refine (N n).evolution_mem_of_isClosed (η := η) (fun a s hs' => ?_) hS
+    fun M' hs' ht' _ hc' hη' => h M' (hs'.trans hs) (ht'.trans ht) (hc'.trans hc) hη'
+  rw [hh]
+  exact hη a s (by rwa [hs] at hs')
+
+end HamModelReg
+
+end QHam
