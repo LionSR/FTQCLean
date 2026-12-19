@@ -284,19 +284,72 @@ theorem starFam_isOk (E : STower.Circuit Out) (σ : E.L → ℕ) : (starFam E σ
 
 /-! ### The decoded configuration -/
 
--- SKEL unit=g15.ls_tracker size=S route=regRec_congr_of_meas; a measurement of E is one of E.fixC
+/-- A preparation or a measurement of a program is a location of the program with its waits on
+unprepared qubits turned into preparations. -/
+theorem mem_fixP_of_live {Q L : Type} [DecidableEq Q] :
+    ∀ (T : Finset Q) (P : List (L × Op Q)) {x : L × Op Q}, x ∈ P →
+      ((∃ q, x.2 = Op.prep q) ∨ ∃ q, x.2 = Op.meas q) → x ∈ fixP T P
+  | _, [], _, h, _ => absurd h List.not_mem_nil
+  | T, y :: P, x, h, hx => by
+    obtain ⟨l, op⟩ := y
+    rcases List.mem_cons.mp h with rfl | hP
+    · rcases hx with ⟨q, hq⟩ | ⟨q, hq⟩ <;> simp only at hq <;> subst hq <;>
+        exact List.mem_cons_self
+    · cases op with
+      | prep q => exact List.mem_cons_of_mem _ (mem_fixP_of_live _ P hP hx)
+      | cnot a c hac => exact List.mem_cons_of_mem _ (mem_fixP_of_live _ P hP hx)
+      | meas q => exact List.mem_cons_of_mem _ (mem_fixP_of_live _ P hP hx)
+      | wait q =>
+        simp only [fixP]
+        split_ifs
+        · exact List.mem_cons_of_mem _ (mem_fixP_of_live _ P hP hx)
+        · exact List.mem_cons_of_mem _ (mem_fixP_of_live _ P hP hx)
+
 /-- **The decoded configuration carries the decoded record.** -/
 theorem regRec_dCfg_starFam (E : STower.Circuit Out) (σ : E.L → ℕ)
     (p : Cfg (ftW E σ).L (ftW E σ).Q) :
-    regRec E.prog ((starFam E σ).dCfg (IsLive E) p).1 = decR E σ p :=
-  sorry
+    regRec E.prog ((starFam E σ).dCfg (IsLive E) p).1 = decR E σ p := by
+  refine regRec_congr_of_meas E.prog fun x hx q hq => ?_
+  have hx' : x ∈ E.fixC.prog := mem_fixP_of_live ∅ E.prog hx (Or.inr ⟨q, hq⟩)
+  have hl : IsLive E x.1 := ⟨x, hx', rfl, Or.inr ⟨q, hq⟩⟩
+  have hop : opOf E.fixC x.1 = Op.meas q := (opOf_eq' E.fixC hx').trans hq
+  change (if h : IsLive E x.1 then liveDec E σ x.1 p else false) = decP E σ p x.1
+  rw [dite_eq_left hl, liveDec, hop]
 
--- SKEL unit=g15.ls_tracker size=M route=the frame fixing cfg0 flips nothing; K 1 = 0 at a gate
+/-- **A binary symplectic path flips no cell of a `CNOT` or of a wait.** -/
+theorem spath_flip_eq_false {Q L : Type} [DecidableEq Q] [DecidableEq L]
+    {β h p : L → Bool} {A : Finset L} {F : L → Bool} :
+    ∀ {P : List (L × Op Q)} {w w' : (Q → F2) × (Q → F2)}, SPath β h p A P w w' F →
+      ∀ y ∈ P, (∀ q, y.2 ≠ Op.prep q) → (∀ q, y.2 ≠ Op.meas q) → F y.1 = false
+  | [], _, _, _, y, hy, _, _ => absurd hy List.not_mem_nil
+  | x :: P, w, w', hP, y, hy, hprep, hmeas => by
+    unfold SPath at hP
+    rcases List.mem_cons.mp hy with rfl | hy
+    · split_ifs at hP with hA
+      · exact hP.1
+      · obtain ⟨w₁, hs, -⟩ := hP
+        obtain ⟨l, op⟩ := y
+        cases op with
+        | prep q => exact absurd rfl (hprep q)
+        | meas q => exact absurd rfl (hmeas q)
+        | cnot a c hac => exact hs.1
+        | wait q => exact hs.1
+    · split_ifs at hP with hA
+      · exact spath_flip_eq_false hP.2.2 y hy hprep hmeas
+      · obtain ⟨w₁, -, hP⟩ := hP
+        exact spath_flip_eq_false hP y hy hprep hmeas
+
 /-- **The shifts of the spacetime stabilizers flip live cells only**: the frame fixing the
 initial state flips no cell, and a frame step through a gate or a wait does not flip its cell,
 because the operator of the bit `1` is `0` and that of the bit `0` is not. -/
 theorem stab_flip_mem_cfgT (E : STower.Circuit Out) (Ω : Finset E.L) (V : PFrame E.L E.Q)
-    (hV : Stab E Ω V) : (V.flip, V.pauli.x) ∈ cfgT (IsLive E) :=
-  sorry
+    (hV : Stab E Ω V) : (V.flip, V.pauli.x) ∈ cfgT (IsLive E) := by
+  obtain ⟨U, -, -, hch⟩ := hV
+  have hs := spath_of_achain E E.nodup hch
+  refine (mem_cfgT _).2 fun l hl => ?_
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (E.complete l)
+  refine spath_flip_eq_false hs x hx (fun q hq => hl ?_) fun q hq => hl ?_
+  · exact ⟨x, mem_fixP_of_live ∅ E.prog hx (Or.inl ⟨q, hq⟩), rfl, Or.inl ⟨q, hq⟩⟩
+  · exact ⟨x, mem_fixP_of_live ∅ E.prog hx (Or.inr ⟨q, hq⟩), rfl, Or.inr ⟨q, hq⟩⟩
 
 end QHam
