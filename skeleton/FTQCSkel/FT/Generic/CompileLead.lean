@@ -33,11 +33,99 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 open Finset Matrix
 open scoped Kronecker ComplexOrder
 
+namespace HilbertStrip
+
+namespace CMCircuit.ViewRealization
+
+variable {n : ℕ} {L M Out : Type} [Fintype L] [DecidableEq L] {C : CMCircuit n L M Out}
+  {R : Type} [Fintype R] [DecidableEq R] {F : Finset (Fin (n + 2))} (r : C.ViewRealization R F)
+
+/-- **The Kraus operator of a path through two lists of locations in sequence** is the product of
+the Kraus operators of a path through the first list and of a path through the second, from
+some memory. -/
+theorem exists_pOp_append : ∀ (l₁ l₂ : List (Fin (n + 2))) (m : M) (p : r.PIdx (l₁ ++ l₂)),
+    ∃ (m' : M) (p₁ : r.PIdx l₁) (p₂ : r.PIdx l₂),
+      r.pOp (l₁ ++ l₂) m p = r.pOp l₂ m' p₂ * r.pOp l₁ m p₁
+  | [], _, m, p => ⟨m, (), p, (Matrix.mul_one _).symm⟩
+  | x :: l₁, l₂, m, p => by
+    obtain ⟨m', p₁, p₂, h⟩ := exists_pOp_append l₁ l₂ _ p.2
+    refine ⟨m', (p.1, p₁), p₂, ?_⟩
+    change r.pOp (l₁ ++ l₂) _ p.2 * _ = _
+    rw [h, Matrix.mul_assoc]
+    rfl
+
+end CMCircuit.ViewRealization
+
+end HilbertStrip
+
 namespace HilbertMB
 
 open HilbertStrip Compile
 
 namespace Compile
+
+/-- **Splitting a filtered increasing list around a convex part.** In a strictly increasing list,
+let `q` imply `p`, and let every element satisfying `p` between two elements satisfying `q`
+satisfy `q`. Then the elements satisfying `p` are some elements below every element satisfying
+`q`, then the elements satisfying `q`, then elements satisfying `p` but not `q`, each above some
+element satisfying `q`. -/
+theorem exists_filter_eq_append {α : Type*} [Preorder α] {p q : α → Bool} :
+    ∀ {l : List α}, l.Pairwise (· < ·) → (∀ x ∈ l, q x = true → p x = true) →
+      (∀ x ∈ l, ∀ y ∈ l, ∀ z ∈ l, q x = true → p y = true → q z = true → x < y → y < z →
+        q y = true) →
+      ∃ l₁ l₂, l.filter p = l₁ ++ l.filter q ++ l₂ ∧
+        (∀ y ∈ l₁, ∀ x ∈ l, q x = true → y < x) ∧
+        ∀ y ∈ l₂, p y = true ∧ q y = false ∧ ∃ x ∈ l, q x = true ∧ x < y
+  | [], _, _, _ => ⟨[], [], rfl, by simp, by simp⟩
+  | a :: l, hl, hqp, hconv => by
+    rw [List.pairwise_cons] at hl
+    obtain ⟨l₁, l₂, heq, h₁, h₂⟩ := exists_filter_eq_append hl.2
+      (fun x hx => hqp x (List.mem_cons_of_mem _ hx))
+      (fun x hx y hy z hz => hconv x (List.mem_cons_of_mem _ hx) y (List.mem_cons_of_mem _ hy) z
+        (List.mem_cons_of_mem _ hz))
+    have h₂' : ∀ y ∈ l₂, p y = true ∧ q y = false ∧ ∃ x ∈ a :: l, q x = true ∧ x < y :=
+      fun y hy => by
+        obtain ⟨hpy, hqy, x, hx, hqx, hxy⟩ := h₂ y hy
+        exact ⟨hpy, hqy, x, List.mem_cons_of_mem _ hx, hqx, hxy⟩
+    by_cases hqa : q a = true
+    · rw [List.filter_cons_of_pos (hqp a List.mem_cons_self hqa), List.filter_cons_of_pos hqa]
+      by_cases hnil : l.filter q = []
+      · refine ⟨[], l₁ ++ l₂, by rw [heq, hnil]; simp, by simp, fun y hy => ?_⟩
+        have hyl : y ∈ l.filter p := by
+          rw [heq, hnil]
+          simpa using hy
+        obtain ⟨hyl, hpy⟩ := List.mem_filter.mp hyl
+        exact ⟨hpy, Bool.eq_false_iff.mpr (List.filter_eq_nil_iff.mp hnil y hyl), a,
+          List.mem_cons_self, hqa, hl.1 y hyl⟩
+      · obtain ⟨z, hz⟩ := List.exists_mem_of_ne_nil _ hnil
+        obtain ⟨hzl, hqz⟩ := List.mem_filter.mp hz
+        have hl₁ : l₁ = [] := by
+          refine List.eq_nil_iff_forall_not_mem.mpr fun y hy => ?_
+          have hyl : y ∈ l.filter p := by
+            rw [heq]
+            exact List.mem_append_left _ (List.mem_append_left _ hy)
+          obtain ⟨hyl, hpy⟩ := List.mem_filter.mp hyl
+          have hqy := hconv a List.mem_cons_self y (List.mem_cons_of_mem _ hyl) z
+            (List.mem_cons_of_mem _ hzl) hqa hpy hqz (hl.1 y hyl) (h₁ y hy z hzl hqz)
+          exact lt_irrefl y (h₁ y hy y hyl hqy)
+        subst hl₁
+        exact ⟨[], l₂, by rw [heq]; simp, by simp, h₂'⟩
+    · have h₁' : ∀ y ∈ l₁, ∀ x ∈ a :: l, q x = true → y < x := by
+        intro y hy x hx hqx
+        rcases List.mem_cons.mp hx with rfl | hx
+        · exact absurd hqx hqa
+        · exact h₁ y hy x hx hqx
+      rw [List.filter_cons_of_neg hqa]
+      by_cases hpa : p a = true
+      · rw [List.filter_cons_of_pos hpa]
+        refine ⟨a :: l₁, l₂, by rw [heq]; simp, fun y hy x hx hqx => ?_, h₂'⟩
+        rcases List.mem_cons.mp hy with rfl | hy
+        · rcases List.mem_cons.mp hx with rfl | hx
+          · exact absurd hqx hqa
+          · exact hl.1 x hx
+        · exact h₁' y hy x hx hqx
+      · rw [List.filter_cons_of_neg hpa]
+        exact ⟨l₁, l₂, heq, h₁', h₂'⟩
 
 section Lists
 
@@ -173,12 +261,31 @@ theorem nFaults_exRec_le {j : Fin (n + 2)} (hj : j ∉ H.bad t F') :
     exact ((mem_ecList _).mp (mem_filter.mp hx).2).not_isGad
       ((mem_gadList _).mp (mem_filter.mp hx').2)
 
--- SKEL unit=g14.tc_lead size=L route=the EC of k is in keptList of prod k; split the path of
---   the rectangle at the locations of this EC: by ec_last and ec_sep the later locations of
---   the rectangle act on other blocks, and by mem_comm the path operator is (operators on
---   other blocks) * (a path of ecList k) * (earlier operators); the filter of the block of k
---   commutes with the first factor (commute_of_isBlockLocal after isBlockLocal_dconj);
---   IsFTF.ec gives the ECRP for every memory and path
+omit [Fintype Out] [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
+/-- **An operator on the syndrome register of one block commutes with the decoded path through
+locations acting on other blocks.** -/
+theorem commute_dconj_pOp {b : B} (X : Matrix (Rb × (W → Eb)) (Rb × (W → Eb)) ℂ) :
+    ∀ (l : List (Fin (n' + 2))), (∀ y ∈ l, b ∉ H.fb y) → ∀ m p,
+      ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 b X) *
+          dconj H.code H.eb e₀ (r.toViewRealization.pOp l m p) =
+        dconj H.code H.eb e₀ (r.toViewRealization.pOp l m p) *
+          ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 b X)
+  | [], _, _, _ => by
+    rw [CMCircuit.ViewRealization.pOp, dconj, Matrix.mul_one, wd_mul_conjTranspose,
+      Matrix.mul_one, Matrix.one_mul]
+  | y :: l, hl, m, p => by
+    have hy : ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 b X) *
+        dconj H.code H.eb e₀ (r.op y (C'.gate y m) p.1) =
+        dconj H.code H.eb e₀ (r.op y (C'.gate y m) p.1) *
+          ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 b X) :=
+      MemTower.QSpec.commute_of_isBlockLocal
+        (isBlockLocal_kronecker (Matrix.isSupportedOn_one _) (BlockCode.isSupportedOn_place1 b _))
+        (isBlockLocal_dconj H.code H.eb e₀ (H.blk_sub y) (r.loc_local y m p.1))
+        (disjoint_singleton_left.mpr (hl y List.mem_cons_self))
+    rw [CMCircuit.ViewRealization.pOp, dconj_mul, ← Matrix.mul_assoc,
+      commute_dconj_pOp X l (fun z hz => hl z (List.mem_cons_of_mem _ hz)), Matrix.mul_assoc,
+      hy, Matrix.mul_assoc]
+
 omit [Fintype Out] [Fintype M] [Fintype M'] [DecidableEq M'] in
 /-- **The ECRP in the rectangle of the producer of a link** (Gottesman, Definition 10.17): if
 the EC gadget of the link `k` stays with its producer and has at most `t` faults, every Kraus
@@ -190,7 +297,38 @@ theorem rectOp_filt_of_link (hft : H.IsFTF t frag) (Bd : Finset (Fin (n + 2))) (
     ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
         ((H.code.envExt (W → Eb) e₀).filt (nFaults F' (ecList H.e k)))) *
       H.rectOp r e₀ Bd (Λ.W.prod k) d q = H.rectOp r e₀ Bd (Λ.W.prod k) d q := by
-  sorry
+  unfold rectOp
+  split_ifs
+  swap
+  · exact Matrix.mul_zero _
+  obtain ⟨K₁, K₂, hkept, -, hK₂⟩ := exists_filter_eq_append (l := List.finRange (n' + 2))
+    (p := fun x => decide (∃ k', IsEC H.e x k' ∧ Λ.W.prod k' = Λ.W.prod k ∧ Λ.W.cons k' ∉ Bd))
+    (q := fun x => decide (IsEC H.e x k)) (List.sortedLT_finRange _).pairwise
+    (fun x _ hx => decide_eq_true ⟨k, of_decide_eq_true hx, rfl, hk⟩)
+    (fun x _ y _ z _ hx hy hz hxy hyz => by
+      obtain ⟨k', hk', hp, -⟩ := of_decide_eq_true hy
+      obtain rfl := H.ec_sep x y z k k' (of_decide_eq_true hx) hk' (of_decide_eq_true hz) hp.symm
+        hxy hyz
+      exact decide_eq_true hk')
+  have hkept' : keptList H.e Λ Bd (Λ.W.prod k) = K₁ ++ ecList H.e k ++ K₂ := hkept
+  have hoff : ∀ y ∈ K₂, Λ.lblk k ∉ H.fb y := fun y hy => by
+    obtain ⟨hpy, hqy, x, -, hqx, hxy⟩ := hK₂ y hy
+    obtain ⟨k', hk', hp, -⟩ := of_decide_eq_true hpy
+    exact H.ec_last x y k (of_decide_eq_true hqx) hxy ((hk'.segOf_eq Λ).trans hp)
+      fun h => by simp [h] at hqy
+  have key : ∀ l : List (Fin (n' + 2)), l = movedList H.e Λ Bd (Λ.W.prod k) ++
+      gadList H.e (Λ.W.prod k) ++ K₁ ++ ecList H.e k ++ K₂ → ∀ m p,
+      ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
+          ((H.code.envExt (W → Eb) e₀).filt (nFaults F' (ecList H.e k)))) *
+        dconj H.code H.eb e₀ (r.toViewRealization.pOp l m p) =
+      dconj H.code H.eb e₀ (r.toViewRealization.pOp l m p) := by
+    rintro l rfl m p
+    obtain ⟨m₂, p₁, p₂, h₁⟩ := r.toViewRealization.exists_pOp_append _ _ m p
+    obtain ⟨m₁, p₃, p₄, h₂⟩ := r.toViewRealization.exists_pOp_append _ _ m p₁
+    rw [h₁, h₂, dconj_mul, dconj_mul, ← Matrix.mul_assoc,
+      H.commute_dconj_pOp r e₀ _ K₂ hoff, Matrix.mul_assoc, ← Matrix.mul_assoc _ (dconj _ _ _ _),
+      (hft.ec r e₀ k m₁ p₄).1 hs]
+  exact key _ (by rw [rectList, hkept']; simp only [List.append_assoc]) _ _
 
 omit [Fintype Out] [Fintype M'] [DecidableEq M'] in
 /-- **The decoded state before a good location passes the filters of its leading EC gadgets**

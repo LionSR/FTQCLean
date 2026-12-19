@@ -41,6 +41,15 @@ namespace LateMagic
 
 open CSSTower HTower STower ATower MTower MInj QCoh QHam DistillTower CDist MagicRealize
 
+/-- A program in which every label occurs exactly once has as many locations as labels. -/
+theorem length_eq_card {L Q : Type} [Fintype L] {P : List (L × Op Q)}
+    (hn : (P.map Prod.fst).Nodup) (hc : ∀ l, l ∈ P.map Prod.fst) :
+    P.length = Fintype.card L := by
+  classical
+  have h1 := List.toFinset_card_of_nodup hn
+  rw [List.length_map] at h1
+  rw [← h1, eq_univ_of_forall fun l => List.mem_toFinset.mpr (hc l), card_univ]
+
 section Composite
 
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out)
@@ -284,12 +293,105 @@ theorem le_wordT : 4 * k + 2 * Fintype.card ι ≤ wordT g := by
   exact Fintype.card_le_of_injective (Sum.inl : (ccirc g).C.L → (wfill (ccirc g).C _).L)
     Sum.inl_injective
 
--- SKEL unit=g15.lm_sched size=M route=register qubit alive ≤ 4 k + 2 steps, ancilla ≤ 4
+/-- The locations of the circuit of a word: the gadgets of the gates and the final
+measurements. -/
+theorem mem_circ_prog {y : (Fin k × Fin 3 ⊕ ι) × Op (ι ⊕ Fin k)} (hy : y ∈ (circ g).C.prog) :
+    (∃ i jj, y = (.inl (i, jj), (g i).ops i jj)) ∨ ∃ q, y = (.inr q, .meas (.inl q)) := by
+  rcases List.mem_append.mp hy with hy | hy
+  · obtain ⟨⟨i, jj⟩, -, rfl⟩ := List.mem_map.mp hy
+    exact Or.inl ⟨i, jj, rfl⟩
+  · obtain ⟨q, -, rfl⟩ := List.mem_map.mp hy
+    exact Or.inr ⟨q, rfl⟩
+
+omit [Fintype ι] in
+/-- A location of the gadget of the gate `i'` on the ancilla `i` is one of the gate `i`. -/
+theorem eq_of_inr_mem_ops {i i' : Fin k} {jj : Fin 3} (h : Sum.inr i ∈ opSupp ((g i').ops i' jj)) :
+    i = i' :=
+  HilbertMB.MemTower.FProg.inr_mem_ops ((mem_opSupp_iff_mem_supp _ _).mp h)
+
+/-- **The window of an ancilla in the circuit of a word**: the locations on the ancilla of the
+gate `i` are at the steps `4 i + 1`, …, `4 i + 3`. -/
+theorem mainTime_window {i : Fin k} {y : (Fin k × Fin 3 ⊕ ι) × Op (ι ⊕ Fin k)}
+    (hy : y ∈ (circ g).C.prog) (hi : Sum.inr i ∈ opSupp y.2) :
+    4 * i.val + 1 ≤ mainTime y.1 ∧ mainTime y.1 ≤ 4 * i.val + 3 := by
+  rcases mem_circ_prog g hy with ⟨i', jj, rfl⟩ | ⟨q, rfl⟩
+  · obtain rfl := eq_of_inr_mem_ops g hi
+    have := jj.isLt
+    simp only [mainTime, Sum.elim_inl]
+    omega
+  · simp [opSupp] at hi
+
+/-- **The preparation or input wait of the ancilla of the gate `i`** is at one of the steps
+`4 i`, …, `4 i + 2`. -/
+theorem preTime_inr (i : Fin k) :
+    4 * i.val ≤ preTime g (.inr i) ∧ preTime g (.inr i) ≤ 4 * i.val + 2 := by
+  have hx : ((.inl (i, 1), (g i).ops i 1) : (Fin k × Fin 3 ⊕ ι) × Op (ι ⊕ Fin k)) ∈
+      (circ g).C.prog :=
+    List.mem_append_left _ (List.mem_map.mpr ⟨(i, 1), List.mem_product.mpr
+      ⟨List.mem_finRange i, List.mem_finRange 1⟩, rfl⟩)
+  have hz : (Sum.inr i : ι ⊕ Fin k) ∈ opSupp ((g i).ops i 1) := by
+    cases g i <;> simp [RGate.ops, opSupp]
+  obtain ⟨y, hy, hzy, he⟩ := exists_preTime_add_one g hx hz
+  have := mainTime_window g hy hzy
+  omega
+
+/-- **The window of an ancilla in the consumer of a word**: the locations on the ancilla of the
+gate `i` are at the steps `4 i`, …, `4 i + 3`. -/
+theorem wordTime_window {i : Fin k} {x : (ccirc g).C.L × Op (ccirc g).C.Q}
+    (hx : x ∈ (ccirc g).C.prog) (hi : Sum.inr i ∈ opSupp x.2) :
+    4 * i.val ≤ wordTime g x.1 ∧ wordTime g x.1 ≤ 4 * i.val + 3 := by
+  rw [HilbertMB.MemTower.FProg.prog_ccirc] at hx
+  rcases HilbertMB.MemTower.FProg.mem_consProg hx with ⟨r, rfl⟩ | ⟨p, rfl⟩ | ⟨i', jj, rfl⟩ |
+    ⟨q, rfl⟩
+  · have e : tQ g r = .inr i := (Finset.mem_singleton.mp hi).symm
+    have := preTime_inr g i
+    change 4 * i.val ≤ preTime g (tQ g r) ∧ preTime g (tQ g r) ≤ 4 * i.val + 3
+    rw [e]
+    omega
+  · have e : pQ g p = .inr i := (Finset.mem_singleton.mp hi).symm
+    have := preTime_inr g i
+    change 4 * i.val ≤ preTime g (pQ g p) ∧ preTime g (pQ g p) ≤ 4 * i.val + 3
+    rw [e]
+    omega
+  · obtain rfl := eq_of_inr_mem_ops g hi
+    have := jj.isLt
+    change 4 * i.val ≤ 4 * i.val + jj.val + 1 ∧ 4 * i.val + jj.val + 1 ≤ 4 * i.val + 3
+    omega
+  · exact absurd (Finset.mem_singleton.mp hi) Sum.inr_ne_inl
+
 /-- **The size of the word circuit along its schedule**: at most `(4 k + 2) (m + 2) + 4 k + 2 m`
 locations; linear in the number of gates for a register of bounded size. -/
 theorem wordT_le :
     wordT g ≤ (4 * k + 2) * (Fintype.card ι + 2) + 4 * k + 2 * Fintype.card ι := by
-  sorry
+  set S : Finset (ℕ × (ι ⊕ Fin k)) := (range (4 * k + 2) ×ˢ (univ : Finset ι).image Sum.inl) ∪
+    (univ : Finset (Fin k)).biUnion fun i => Icc (4 * i.val) (4 * i.val + 3) ×ˢ {Sum.inr i}
+  have hS : #S ≤ (4 * k + 2) * Fintype.card ι + 4 * k := by
+    refine (card_union_le _ _).trans (Nat.add_le_add ?_ ?_)
+    · rw [card_product, card_range]
+      exact Nat.mul_le_mul_left _ (card_image_le.trans_eq (card_univ))
+    · refine card_biUnion_le.trans (le_of_eq ?_)
+      rw [sum_congr rfl fun i _ => show #(Icc (4 * i.val) (4 * i.val + 3) ×ˢ
+          {(Sum.inr i : ι ⊕ Fin k)}) = 4 by rw [card_product, Nat.card_Icc, card_singleton]; omega,
+        sum_const, card_univ, Fintype.card_fin, smul_eq_mul, mul_comm]
+  have hW : Fintype.card (WCell (ccirc g).C.prog (wordTime g)) ≤ #S := by
+    rw [← card_univ]
+    refine card_le_card_of_injOn (fun c => ((c.val.1 : ℕ), c.val.2))
+      (fun ⟨⟨j, q⟩, ⟨⟨x, hx, hq, hxj⟩, y, hy, hq', hyj⟩, _⟩ _ => ?_) (fun c _ c' _ h => ?_)
+    · dsimp only at hxj hyj hq hq' ⊢
+      rcases q with q | i
+      · have := wordTime_le g y.1
+        exact mem_union_left _ (mem_product.mpr ⟨mem_range.mpr (by omega),
+          mem_image_of_mem _ (mem_univ q)⟩)
+      · have h1 := wordTime_window g hx hq
+        have h2 := wordTime_window g hy hq'
+        exact mem_union_right _ (mem_biUnion.mpr ⟨i, mem_univ i, mem_product.mpr
+          ⟨mem_Icc.mpr ⟨by omega, by omega⟩, mem_singleton_self _⟩⟩)
+    · have h1 : (c.val.1 : ℕ) = c'.val.1 := congrArg Prod.fst h
+      have h2 := congrArg Prod.snd h
+      exact Subtype.ext (Prod.ext (Fin.ext h1) h2)
+  change Fintype.card ((ccirc g).C.L ⊕ WCell (ccirc g).C.prog (wordTime g)) ≤ _
+  rw [Fintype.card_sum, card_ccirc_L]
+  nlinarith
 
 /-- The size bound of the level `0` with `r` rounds of distillation, for a word circuit of `V`
 locations along its schedule. -/
@@ -300,13 +402,36 @@ noncomputable def wsched (r : ℕ) :
     Sched (DistillTower.compW (ccirc g) (cmag g) (Fac.depth r)) :=
   compSched (ccirc g) (cmag g) (Fac.depth r) (wordSched g)
 
--- SKEL unit=g15.lm_sched size=M route=card_level0_le, card_L_depth, card_Lv_depth, le_wordT
 /-- **The size of the level `0` of a word**: at most `800 · 15 ^ (2 r)` locations per location
 of the word circuit along its schedule. -/
 theorem card_wlev_zero_le (r : ℕ) :
     Fintype.card (jlevelW (compMagic (ccirc g) (cmag g) (Fac.depth r) (wsched g r)) 0).B.L ≤
       lateB r (wordT g) := by
-  sorry
+  have h := card_level0_le (ccirc g) (cmag g) (Fac.depth r) (wordSched g)
+  have hV : Fintype.card (wfill (ccirc g).C (wordSched g).t).L = wordT g := rfl
+  rw [length_eq_card (Fac.depth r).nodup (Fac.depth r).complete, card_Lv_depth, hV] at h
+  have hL := card_L_depth r
+  have hK : 4 * Fintype.card (TIdx g) ≤ wordT g :=
+    le_trans (by have := card_TIdx_le g; omega) (le_wordT g)
+  refine h.trans ?_
+  unfold lateB
+  rw [mul_comm 2 r, pow_mul]
+  set a := Fintype.card (Fac.depth r).L
+  set u := 15 ^ r
+  set V := wordT g
+  set K := Fintype.card (TIdx g)
+  have hu : 1 ≤ u := Nat.one_le_pow _ _ (by norm_num)
+  have h1 : 2 * (a + 1) + 3 ≤ 35 * u ^ 2 := by nlinarith
+  have h2 : (a + 2) * (2 * a + u) ≤ 648 * u ^ 2 := by
+    have : a + 2 ≤ 18 * u := by omega
+    have : 2 * a + u ≤ 36 * u := by omega
+    nlinarith
+  have h3 : K * ((a + 2) * (2 * a + u)) ≤ 162 * u ^ 2 * V := by
+    calc K * ((a + 2) * (2 * a + u)) ≤ K * (648 * u ^ 2) := Nat.mul_le_mul_left _ h2
+      _ = 162 * u ^ 2 * (4 * K) := by ring
+      _ ≤ 162 * u ^ 2 * V := Nat.mul_le_mul_left _ hK
+  have h4 : (2 * (a + 1) + 3) * V ≤ 35 * u ^ 2 * V := Nat.mul_le_mul_right _ h1
+  nlinarith
 
 end Word
 
