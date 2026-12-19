@@ -39,13 +39,20 @@ namespace CMCircuit
 variable {n : ℕ} {L M Out : Type} [Fintype L] [DecidableEq L] [Fintype M] [DecidableEq M]
   {C : CMCircuit n L M Out}
 
--- SKEL unit=g14.tc_reorder size=S route=induction on the list; one step is CKFam.step of r.loc x,
---   reindex the sum over r.I x × PIdx l
 /-- **The locations of a list compose to the instrument of its paths.** -/
 theorem ViewRealization.listComp_loc_eq_uni {R : Type} [Fintype R] [DecidableEq R]
     {F : Finset (Fin (n + 2))} (r : C.ViewRealization R F) (l : List (Fin (n + 2))) :
     listComp (fun y => (r.loc y).step) l = (CKFam.uni (r.PIdx l) (r.pOp l) (r.pNxt l)).step := by
-  sorry
+  induction l with
+  | nil =>
+    funext ρ
+    exact (CKFam.step_one ρ).symm
+  | cons x l ih =>
+    funext ρ m'
+    rw [listComp_cons, ih, Function.comp_apply, ← CKFam.step_comp]
+    simp only [CKFam.step]
+    refine Finset.sum_congr rfl fun m _ => ?_
+    exact Fintype.sum_equiv (Equiv.sigmaEquivProd _ _) _ _ fun _ => rfl
 
 end CMCircuit
 
@@ -54,15 +61,24 @@ namespace CMCircuit
 variable {n : ℕ} {B Lb M Out : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
   [Fintype M] [DecidableEq M] {C : CMCircuit n (B → Lb) M Out} {blk : Fin (n + 2) → Finset B}
 
--- SKEL unit=g14.tc_reorder size=M route=CKFam.commute_step_uni with r.loc as CKFam.uni; operators
---   commute by HilbertMB.commute_of_isBlockLocal on disjoint blocks, memory by MemIndep
 /-- **Two locations on disjoint systems, independent through the memory, commute** in every
 realization with block-local faults seeing the selected gate. -/
 theorem ViewLocalRealization.commute_loc_step {Eb : Type} [Fintype Eb] [DecidableEq Eb]
     {F : Finset (Fin (n + 2))} (r : C.ViewLocalRealization blk Eb F) {x y : Fin (n + 2)}
     (hm : C.MemIndep x y) (hd : Disjoint (blk x) (blk y)) :
     Function.Commute (r.toViewRealization.loc x).step (r.toViewRealization.loc y).step := by
-  sorry
+  refine CKFam.commute_step_uni (I := r.I x) (J := r.I y)
+    (opF := fun m => r.op x (C.gate x m))
+    (nxtF := fun m k => C.upd x m (r.outc x (C.gate x m) k))
+    (opG := fun m => r.op y (C.gate y m))
+    (nxtG := fun m k => C.upd y m (r.outc y (C.gate y m) k))
+    (fun m b => ?_) (fun m a => ?_) (fun m a b => ?_) fun m a b => ?_
+  · exact congrArg (r.op x) ((hm m).2.1 _)
+  · exact congrArg (r.op y) ((hm m).1 _)
+  · simp only [(hm m).1, (hm m).2.1]
+    exact ((hm m).2.2 _ _).symm
+  · exact HilbertMB.AdaptiveCM.isBlockLocal_commute (r.loc_local y m b) (r.loc_local x m a)
+      hd.symm
 
 end CMCircuit
 
