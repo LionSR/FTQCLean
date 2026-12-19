@@ -10,7 +10,7 @@ import FTQCSkel.FT.MFUniversal.GadDef
 
 The clause of `WGad.CorrectD` for one location (`MFGad.GadOK`) and for one EC gadget, for the
 gadgets `MFGad.mfGad` and the codes `MFGad.mfCode`, with at most one fault. The files
-`GadTransQ`, `GadTransB`, `GadEC`, `GadPrep`, `GadCopy` prove them kind by kind.
+`GadTransQ`, `GadTransB`, `GadPrep`, `GadCopy` prove them kind by kind.
 
 ## Main definitions
 

@@ -5,7 +5,8 @@ Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.MFUniversal.GadTransQ
 import FTQCSkel.FT.MFUniversal.GadTransB
-import FTQCSkel.FT.MFUniversal.GadEC
+import FTQCSkel.FT.MFUniversal.GadECQ
+import FTQCSkel.FT.MFUniversal.GadECB
 import FTQCSkel.FT.MFUniversal.GadPrep
 import FTQCSkel.FT.MFUniversal.GadCopy
 
