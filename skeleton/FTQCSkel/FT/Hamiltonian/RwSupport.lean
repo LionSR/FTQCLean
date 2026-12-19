@@ -60,8 +60,6 @@ theorem exists_leaf_of_runW_ne_zero (κ' : (compW A M F).C.L → Bool) (n : ℕ)
           (isoM (jlevel (compMagic A M F) 0).ι *ᵥ (pmat P.1 P.2 *ᵥ v)) ≠ 0 := by
   sorry
 
--- SKEL unit=g15.rw_support size=S route=as heisR_mul_gBT with P = 1: an eigenvector of W_a
--- stays one under the leaf Pauli, then kraus_eq_zero_of_eigen
 /-- **Live characters off the bad leaves, left**: a live record character whose raw Heisenberg
 operator commutes with every Pauli operator on the bad leaves of the first run multiplies the
 Gram matrix of the two runs by its value. -/
@@ -77,9 +75,28 @@ theorem heisR_mul_gBW_of_commute (κ' : (compW A M F).C.L → Bool) (n : ℕ)
       heisR A M F κ' a * pmat P.1 P.2 = pmat P.1 P.2 * heisR A M F κ' a)
     (κ : (compW A M F).C.L → Bool) :
     heisR A M F κ' a * gBW A M F κ' n N N' κ = (chiR a κ : ℂ) • gBW A M F κ' n N N' κ := by
-  sorry
+  obtain ⟨hWi, hWh, hWW⟩ := heisR_live A M F κ' a ha
+  refine mul_eq_smul_of_hproj hWW (chiR_pm a κ) fun μ hμ hr => ?_
+  ext y y'
+  rw [Matrix.zero_apply, ← star_bv_dot_mulVec_bv
+    (hproj (heisR A M F κ' a) μ * gBW A M F κ' n N N' κ) y y', ← mulVec_mulVec]
+  conv_lhs => rw [← hproj_herm hWh μ]
+  rw [← star_mulVec_dot]
+  set x := hproj (heisR A M F κ' a) μ *ᵥ bv y with hx
+  have hv : heisR A M F κ' a *ᵥ x = (μ : ℂ) • x := by
+    rw [hx, mulVec_mulVec, mul_hproj hWW (by rcases hμ with rfl | rfl <;> norm_num),
+      smul_mulVec]
+  have hk : ∀ p, readQ ((lvn A M F n).slice κ') p = κ → runW A M F n N x p = 0 := by
+    intro p hpκ
+    by_contra hp
+    obtain ⟨P, hP, m, hm, hne⟩ := exists_leaf_of_runW_ne_zero A M F κ' n hΦ hN x p hp
+    exact hne (kraus_eq_zero_of_eigen ((lv0 A M F).slice κ') a hμ
+      (mulVec_eigen_of_intertwine hWi (mulVec_eigen_of_intertwine (hc P hP) hv)) hr m
+      (hm.trans hpκ))
+  rw [← gram_eq_gBW]
+  unfold gramQ
+  exact sum_eq_zero fun p hp => by rw [hk p (mem_filter.mp hp).2, star_zero, zero_mul]
 
--- SKEL unit=g15.rw_support size=S route=conjugate transpose of the left version
 /-- **Live characters off the bad leaves, right**: a live record character whose raw Heisenberg
 operator commutes with every Pauli operator on the bad leaves of the second run multiplies the
 Gram matrix of the two runs on the right by its value. -/
@@ -95,6 +112,10 @@ theorem gBW_mul_heisR_of_commute (κ' : (compW A M F).C.L → Bool) (n : ℕ)
       heisR A M F κ' a * pmat P.1 P.2 = pmat P.1 P.2 * heisR A M F κ' a)
     (κ : (compW A M F).C.L → Bool) :
     gBW A M F κ' n N N' κ * heisR A M F κ' a = (chiR a κ : ℂ) • gBW A M F κ' n N N' κ := by
-  sorry
+  obtain ⟨-, hWh, -⟩ := heisR_live A M F κ' a ha
+  have h := congrArg conjTranspose
+    (heisR_mul_gBW_of_commute A M F κ' n hΦ' (N' := N) hN' a ha hc κ)
+  rw [conjTranspose_mul, gBW_conjTranspose, hWh, conjTranspose_smul, gBW_conjTranspose] at h
+  rw [h, Complex.star_def, Complex.conj_ofReal]
 
 end QHam

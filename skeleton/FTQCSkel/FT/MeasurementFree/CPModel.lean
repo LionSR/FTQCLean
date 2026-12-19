@@ -293,20 +293,52 @@ theorem sum_kraus (r : A.MFReal F) (j : Fin (n + 2)) :
     ∑ k, (r.kraus j k)ᴴ * r.kraus j k = 1 := by
   sorry
 
--- SKEL unit=g15.mf_model size=S route=induction on t; conjugations and sums are psd
+/-- The initial state is the initial state of the qubits and the environments beside the cells
+in `|0⟩`. -/
+theorem state_zero (r : A.MFReal F) :
+    r.state 0 = r.init ⊗ₖ vecMulVec (Pi.single 0 1 : (Fin (n + 2) → F2) → ℂ)
+      (star (Pi.single 0 1)) := by
+  ext p p'
+  simp only [state, of_apply, kroneckerMap_apply, vecMulVec_apply, Pi.star_apply,
+    Pi.single_apply]
+  split_ifs <;> simp_all
+
 /-- The state is positive semidefinite. -/
 theorem state_psd (r : A.MFReal F) (t : ℕ) : (r.state t).PosSemidef := by
-  sorry
+  induction t with
+  | zero =>
+    rw [state_zero]
+    exact r.init_psd.kronecker (posSemidef_vecMulVec_self_star _)
+  | succ t ih =>
+    rw [state]
+    split_ifs
+    · exact posSemidef_sum _ fun k _ => ih.mul_mul_conjTranspose_same _
+    · exact ih
 
--- SKEL unit=g15.mf_model size=S route=induction on t with trace_mul_cycle and sum_kraus
 /-- The state has trace one. -/
 theorem state_trace (r : A.MFReal F) (t : ℕ) : (r.state t).trace = 1 := by
-  sorry
+  induction t with
+  | zero =>
+    rw [state_zero, trace_kronecker, r.init_trace, one_mul, trace]
+    simp [vecMulVec_apply, Pi.single_apply]
+  | succ t ih =>
+    rw [state]
+    split_ifs with h
+    · rw [trace_sum]
+      simp_rw [trace_mul_cycle (r.kraus _ _), ← trace_sum, ← Finset.sum_mul, r.sum_kraus,
+        Matrix.one_mul, ih]
+    · exact ih
 
--- SKEL unit=g15.mf_model size=S route=state_psd (diagonal nonnegative), state_trace, fibers
 /-- **The outcome distribution is a probability distribution.** -/
-theorem isProbDist_out [Fintype Out] [DecidableEq Out] (r : A.MFReal F) : IsProbDist r.out := by
-  sorry
+theorem isProbDist_out [Fintype Out] [DecidableEq Out] (r : A.MFReal F) : IsProbDist r.out where
+  nonneg o := sum_nonneg fun p _ =>
+    (Complex.le_def.mp ((r.state_psd (n + 2)).diag_nonneg (i := p))).1
+  sum_eq_one := by
+    unfold out
+    rw [Finset.sum_fiberwise_of_maps_to (g := fun p : r.Sp => A.read (A.cellMem (n + 2) p.2)
+      p.1.1) (fun _ _ => mem_univ _), ← Complex.re_sum]
+    change (r.state (n + 2)).trace.re = 1
+    rw [r.state_trace, Complex.one_re]
 
 end MFReal
 
