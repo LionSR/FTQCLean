@@ -51,7 +51,7 @@ theorem toMatrix_eq_phaseChar_smul {π ρ : Pauli Q} (hx : π.x = ρ.x) (hz : π
   rw [map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul, Pauli.phaseChar_apply]
 
 /-- A Pauli matrix times a nonzero matrix is nonzero. -/
-theorem toMatrix_mul_ne_zero (π : Pauli Q) {M : Matrix (Q → F2) (Q → F2) ℂ} (hM : M ≠ 0) :
+private theorem toMatrix_mul_ne_zero (π : Pauli Q) {M : Matrix (Q → F2) (Q → F2) ℂ} (hM : M ≠ 0) :
     Pauli.toMatrix π * M ≠ 0 := fun h => hM <| by
   have e := congrArg (Pauli.toMatrix π⁻¹ * ·) h
   simpa only [← Matrix.mul_assoc, ← map_mul, inv_mul_cancel, map_one, Matrix.one_mul,
@@ -79,14 +79,14 @@ theorem eq_phaseChar_mul_of_push {K : Bool → Matrix (Q → F2) (Q → F2) ℂ}
   linear_combination -e
 
 /-- A matrix with a right inverse `Uᴴ` is not zero. -/
-theorem ne_zero_of_mul_conjTranspose {U : Matrix (Q → F2) (Q → F2) ℂ}
+private theorem ne_zero_of_mul_conjTranspose {U : Matrix (Q → F2) (Q → F2) ℂ}
     (hU : U * U.conjTranspose = 1) : U ≠ 0 := fun h0 => by
   rw [h0, Matrix.zero_mul] at hU
   exact zero_ne_one hU
 
 /-- **The ideal operators of a location are nonzero** at the outcome `0`, and at both outcomes
 of a preparation or a measurement. -/
-theorem skraus_ne_zero (β h p d : Bool) (op : Op Q) {c : Bool}
+theorem skraus_ne_zero_of_false_or_isPM (β h p d : Bool) (op : Op Q) {c : Bool}
     (hc : c = false ∨ isPM op = true) : skraus β h p d op 0 c ≠ 0 := by
   cases op with
   | prep q =>
@@ -129,7 +129,7 @@ theorem add_eq_false_or_isPM {β h p : Bool} {op : Op Q} {w w' : (Q → F2) × (
 
 /-- **Every symplectic step is the binary shadow of an exact step**, for one value of the source
 bit. -/
-theorem exists_src_bits {β h p : Bool} (d : Bool) {op : Op Q} {ρ : Pauli Q}
+theorem exists_xStep_of_sstep {β h p : Bool} (d : Bool) {op : Op Q} {ρ : Pauli Q}
     {w' : (Q → F2) × (Q → F2)} {a : Bool} (hs : SStep β h p op (ρ.x, ρ.z) w' a) :
     ∃ γ, a = (xStep β h p d γ op ρ).2.1 ∧ (xStep β h p d γ op ρ).1.x = w'.1 ∧
       (xStep β h p d γ op ρ).1.z = w'.2 := by
@@ -153,7 +153,7 @@ theorem exists_src_bits {β h p : Bool} (d : Bool) {op : Op Q} {ρ : Pauli Q}
 /-- **A frame step is an exact step up to a phase**: the flip and the bits are those of the
 exact step for one value of the source bit, and the phases of the outcomes whose operator is
 nonzero are those of the exact step times the ratio of the phases of the operators. -/
-theorem exists_src {β h p d : Bool} {op : Op Q} {π ρ π' : Pauli Q} {a : Bool}
+theorem exists_xStep_of_fstep {β h p d : Bool} {op : Op Q} {π ρ π' : Pauli Q} {a : Bool}
     {ν : Bool → ℂ} (hs : SStep β h p op (π.x, π.z) (π'.x, π'.z) a)
     (hK : ∀ b, skraus β h p d op 0 b * Pauli.toMatrix π =
       ν b • (Pauli.toMatrix π' * skraus β h p d op 0 (b + a)))
@@ -164,12 +164,12 @@ theorem exists_src {β h p d : Bool} {op : Op Q} {π ρ π' : Pauli Q} {a : Bool
           sg (bf ((xStep β h p d γ op ρ).2.2.1 && (b + (xStep β h p d γ op ρ).2.2.2))) := by
   have hs' := hs
   rw [hx, hz] at hs'
-  obtain ⟨γ, ha, hx', hz'⟩ := exists_src_bits d hs'
+  obtain ⟨γ, ha, hx', hz'⟩ := exists_xStep_of_sstep d hs'
   refine ⟨γ, ha, hx'.symm, hz'.symm, fun b hb => ?_⟩
   have hW := skraus_xpush β h p d γ op ρ b
   rw [← ha] at hW
   exact eq_phaseChar_mul_of_push hx hz hx'.symm hz'.symm (hK b) hW
-    (skraus_ne_zero β h p d op (add_eq_false_or_isPM hs hb))
+    (skraus_ne_zero_of_false_or_isPM β h p d op (add_eq_false_or_isPM hs hb))
 
 /-- **An avoided location is the exact step without source**: the operator, trivial on the
 qubits of the location, passes unchanged, with no flip, no sign and no constant. -/
@@ -213,12 +213,13 @@ def xNext (β h p d : L → Bool) (γ : Bool) (y : L × Op Q) (W : XFr L Q) : XF
     (xStep (β y.1) (h y.1) (p y.1) (d y.1) γ y.2 W.π).1⟩
 
 /-- The exact frame along `y :: P` is the run along `P` from the frame after `y`. -/
-theorem xRun_cons (β h p d g : L → Bool) (y : L × Op Q) (P : List (L × Op Q)) (W : XFr L Q) :
+private theorem xRun_cons (β h p d g : L → Bool) (y : L × Op Q) (P : List (L × Op Q))
+    (W : XFr L Q) :
     xRun β h p d g (y :: P) W = xRun β h p d g P (xNext β h p d (g y.1) y W) :=
   rfl
 
 /-- The exact frame along a program depends on the source bits of its locations only. -/
-theorem xRun_congr (β h p d : L → Bool) {g g' : L → Bool} :
+private theorem xRun_congr (β h p d : L → Bool) {g g' : L → Bool} :
     ∀ {P : List (L × Op Q)}, (∀ y ∈ P, g y.1 = g' y.1) → ∀ W : XFr L Q,
       xRun β h p d g P W = xRun β h p d g' P W
   | [], _, _ => rfl
@@ -233,7 +234,7 @@ end Run
 section Invariant
 
 /-- Updating at `i` a family whose value at `i` is `1` multiplies its product by the new value. -/
-theorem prod_update_of_eq_one {ι : Type} [Fintype ι] [DecidableEq ι] {c : ι → ℂ} {i : ι}
+private theorem prod_update_of_eq_one {ι : Type} [Fintype ι] [DecidableEq ι] {c : ι → ℂ} {i : ι}
     (h : c i = 1) (κ : ℂ) : ∏ j, Function.update c i κ j = κ * ∏ j, c j := by
   rw [prod_update_of_mem (mem_univ i), ← mul_prod_erase univ c (mem_univ i), h, one_mul,
     sdiff_singleton_eq_erase]
@@ -306,7 +307,7 @@ theorem nInv_step (D : STower.Circuit Out) (A : Finset D.L) {x : D.L × Op D.Q}
   · have hs := sstep_of_fstep (hst.2 hA)
     obtain ⟨a, ν, π', -, -, hK, rfl⟩ := hst.2 hA
     simp only [PFrame.next, Function.update_self] at hs
-    obtain ⟨γ, ha1, hx1, hz1, hν⟩ := exists_src hs hK hX hZ
+    obtain ⟨γ, ha1, hx1, hz1, hν⟩ := exists_xStep_of_fstep hs hK hX hZ
     refine ⟨γ, Function.update c x.1 (Pauli.phaseChar (U.pauli.phase - W.π.phase -
       (π'.phase - (xStep (D.basis x.1) (D.had x.1) (D.ph x.1) (D.dg x.1) γ x.2 W.π).1.phase))),
       ?_⟩
@@ -366,7 +367,7 @@ section Normal
 
 /-- A frame with phases of modulus one fixing the initial state does not flip the register, and
 its phase at the initial configuration is `1`. -/
-theorem flip_eq_zero_of_act {L Q : Type} [Fintype L] [Fintype Q] [DecidableEq Q]
+theorem flip_eq_zero_and_mono_of_act {L Q : Type} [Fintype L] [Fintype Q] [DecidableEq Q]
     {U : PFrame L Q} (hu : ∀ l b, star (U.cph l b) * U.cph l b = 1)
     (h0 : U.act cfg0 = cfg0) : U.flip = 0 ∧ U.mono ((0 : L → Bool), (0 : Q → F2)) = 1 := by
   have hx := pauli_x_eq_zero_of_act hu h0
@@ -397,7 +398,7 @@ the cells as constants. -/
 theorem nInv_init (D : STower.Circuit Out) {U : PFrame D.L D.Q}
     (hu : ∀ l b, star (U.cph l b) * U.cph l b = 1) (h0 : U.act cfg0 = cfg0) :
     NInv D D.prog U ⟨0, 0, 0, ⟨0, U.pauli.z, 0⟩⟩ (fun l => U.cph l false) := by
-  obtain ⟨hf, hm⟩ := flip_eq_zero_of_act hu h0
+  obtain ⟨hf, hm⟩ := flip_eq_zero_and_mono_of_act hu h0
   have hx := pauli_x_eq_zero_of_act hu h0
   refine ⟨hf, hx, rfl, fun _ _ => rfl, fun l b hb => ?_, ?_⟩
   · rcases hb with rfl | ⟨hl, y, hy, hyl, -⟩

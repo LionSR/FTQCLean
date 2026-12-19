@@ -188,14 +188,78 @@ noncomputable def awLocs (g : Fin k → ALetter Q R) : List (CTLoc (AW Q R)) :=
 
 variable [Fintype Q]
 
--- SKEL unit=g15.me_adapt size=M route=rgLocs_ok for a gate; the bits of xorSet are bits
 /-- The locations of a letter are well typed. -/
 theorem alLocs_ok (a : ALetter Q R) {l : CTLoc (AW Q R)} (hl : l ∈ alLocs a) :
     l.Ok awBit := by
-  sorry
+  cases a with
+  | gate a =>
+    refine rgLocs_ok (fun w hw => ?_) hl
+    rw [gateQs_rmap] at hw
+    obtain ⟨v, -, rfl⟩ := List.mem_map.1 hw
+    rfl
+  | meas q s =>
+    simp only [alLocs, List.mem_cons, List.not_mem_nil, or_false] at hl
+    rcases hl with rfl | rfl
+    · exact ⟨rfl, fun _ _ h => nomatch h⟩
+    · exact ⟨⟨rfl, rfl⟩, fun _ _ h => nomatch h⟩
+  | sc q f =>
+    have hb : ∀ w ∈ xorSet (Q := Q) f, awBit w = true := by
+      intro w hw
+      rcases mem_insert.1 hw with rfl | hw
+      · rfl
+      · obtain ⟨r, -, rfl⟩ := mem_map.1 hw
+        rfl
+    simp only [alLocs, List.mem_cons, List.not_mem_nil, or_false] at hl
+    rcases hl with rfl | rfl | rfl
+    · exact ⟨hb, fun _ _ h => nomatch h⟩
+    · refine ⟨⟨fun w hw => ?_, rfl⟩, fun _ _ h => nomatch h⟩
+      rw [Option.mem_toFinset, Option.mem_some_iff] at hw
+      subst hw
+      rfl
+    · exact ⟨hb, fun _ _ h => nomatch h⟩
+
+omit [Fintype Q] [DecidableEq Q] [DecidableEq R] [Fintype R] in
+/-- If every copy of the list `L` and every copy of the list `M` is preceded by the reset of its
+bit, so is every copy of `L ++ M`. -/
+theorem copy_prev_append {W : Type} {L M : List (CTLoc W)}
+    (hL : ∀ (j : ℕ) (q c : W), L[j]? = some (CTLoc.cl (WLoc.copy q c)) →
+      0 < j ∧ L[j - 1]? = some (CTLoc.cl (WLoc.reset c)))
+    (hM : ∀ (j : ℕ) (q c : W), M[j]? = some (CTLoc.cl (WLoc.copy q c)) →
+      0 < j ∧ M[j - 1]? = some (CTLoc.cl (WLoc.reset c)))
+    (j : ℕ) (q c : W) (h : (L ++ M)[j]? = some (CTLoc.cl (WLoc.copy q c))) :
+    0 < j ∧ (L ++ M)[j - 1]? = some (CTLoc.cl (WLoc.reset c)) := by
+  rcases lt_or_ge j L.length with hj | hj
+  · rw [List.getElem?_append_left hj] at h
+    obtain ⟨h0, h1⟩ := hL j q c h
+    exact ⟨h0, by rw [List.getElem?_append_left (by omega), h1]⟩
+  · rw [List.getElem?_append_right hj] at h
+    obtain ⟨h0, h1⟩ := hM _ q c h
+    refine ⟨by omega, ?_⟩
+    rw [List.getElem?_append_right (by omega), ← h1]
+    congr 1
+    omega
 
 omit [Fintype Q] in
--- SKEL unit=g15.me_adapt size=M route=a copy is the second location of a measurement
+/-- Every copy among the locations of a letter is preceded by the reset of its bit. -/
+theorem alLocs_copy_prev (a : ALetter Q R) (j : ℕ) (q c : AW Q R)
+    (h : (alLocs a)[j]? = some (CTLoc.cl (WLoc.copy q c))) :
+    0 < j ∧ (alLocs a)[j - 1]? = some (CTLoc.cl (WLoc.reset c)) := by
+  cases a with
+  | gate a => exact absurd rfl (rgLocs_ne_copy (List.mem_of_getElem? h) q c)
+  | meas q' s =>
+    match j, h with
+    | 1, h =>
+      simp only [alLocs, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq,
+        CTLoc.cl.injEq, WLoc.copy.injEq] at h
+      rw [← h.2]
+      exact ⟨Nat.one_pos, rfl⟩
+    | 0, h => simp [alLocs] at h
+    | j + 2, h => simp [alLocs] at h
+  | sc q' f =>
+    have hm := List.mem_of_getElem? h
+    simp [alLocs] at hm
+
+omit [Fintype Q] in
 /-- Every copy of the circuit of an adaptive word writes onto a bit reset by the location
 before it. -/
 theorem awLocs_fresh (g : Fin k → ALetter Q R) (j : Fin ((awLocs g).length + 2))
@@ -204,7 +268,27 @@ theorem awLocs_fresh (g : Fin k → ALetter Q R) (j : Fin ((awLocs g).length + 2
       kindOf (awLocs g) i = CTLoc.cl (WLoc.reset c) ∧
       ∀ l : Fin ((awLocs g).length + 2), i.val < l.val → l.val < j.val →
         c ∉ (kindOf (awLocs g) l).supp := by
-  sorry
+  have key : ∀ (l : List (Fin k)) (j : ℕ) (q c : AW Q R),
+      (l.flatMap fun i => alLocs (g i))[j]? = some (CTLoc.cl (WLoc.copy q c)) →
+      0 < j ∧ (l.flatMap fun i => alLocs (g i))[j - 1]? = some (CTLoc.cl (WLoc.reset c)) := by
+    intro l
+    induction l with
+    | nil => intro j q c h; simp at h
+    | cons i l ih =>
+      rw [List.flatMap_cons]
+      exact copy_prev_append (alLocs_copy_prev (g i)) ih
+  have hj : (awLocs g)[j.val]? = some (CTLoc.cl (WLoc.copy q c)) := by
+    rw [kindOf, List.getD_eq_getElem?_getD] at h
+    cases hx : (awLocs g)[j.val]? with
+    | none => rw [hx] at h; simp at h
+    | some x => rw [hx] at h; simpa using h
+  obtain ⟨h0, h1⟩ := key _ j.val q c hj
+  refine ⟨⟨j.val - 1, by omega⟩, by simp only; omega, ?_, fun l hl hl' => by simp at hl; omega⟩
+  have h1' : (awLocs g)[j.val - 1]? = some (CTLoc.cl (WLoc.reset c)) := h1
+  rw [kindOf, List.getD_eq_getElem?_getD]
+  change ((awLocs g)[j.val - 1]?).getD _ = _
+  rw [h1']
+  rfl
 
 /-- **The circuit without measurement of an adaptive word** (Gottesman, Section 15.3.1): the
 wires are the qubits of the word, the bits of the record slots and the scratch bit, started
@@ -227,13 +311,37 @@ noncomputable def awCT {Out : Type} (g : Fin k → ALetter Q R)
     simp [dotProduct, Pi.star_apply]
   read σ := rd (fun q => σ (Sum.inl q)) fun s => σ (recBit s)
 
--- SKEL unit=g15.me_adapt size=S route=gates ≤ 2 (card_supp_rgLocs_le); xorSet has card ≤ d + 1
 /-- **The locations of the circuit of an adaptive word act on at most `max 2 (d + 1)`
 wires**, when every controlled phase gate of the word reads at most `d` record slots. -/
 theorem card_supp_awCT_le {Out : Type} (g : Fin k → ALetter Q R)
     (rd : (Q → F2) → (R → F2) → Out) {d : ℕ} (hd : ∀ i, alFan (g i) ≤ d)
     (j : Fin ((awLocs g).length + 2)) : ((awCT g rd).supp j).card ≤ max 2 (d + 1) := by
-  sorry
+  change (kindOf (awLocs g) j).supp.card ≤ max 2 (d + 1)
+  rcases kindOf_mem_or (awLocs g) j with h | h
+  · obtain ⟨i, -, hl⟩ := List.mem_flatMap.1 h
+    generalize kindOf (awLocs g) j = l at hl
+    have hdi := hd i
+    cases hgi : g i with
+    | gate a =>
+      rw [hgi] at hl
+      exact (card_supp_rgLocs_le hl).trans (le_max_left _ _)
+    | meas q s =>
+      rw [hgi] at hl
+      simp only [alLocs, List.mem_cons, List.not_mem_nil, or_false] at hl
+      refine le_trans ?_ (le_max_left _ _)
+      rcases hl with rfl | rfl <;> simp [CTLoc.supp, WLoc.supp, Finset.card_le_two]
+    | sc q f =>
+      rw [hgi] at hl hdi
+      simp only [alLocs, List.mem_cons, List.not_mem_nil, or_false] at hl
+      have hx : (xorSet (Q := Q) f).card ≤ d + 1 :=
+        (card_insert_le _ _).trans (by rw [card_map]; exact Nat.add_le_add_right hdi 1)
+      rcases hl with rfl | rfl | rfl
+      · exact hx.trans (le_max_right _ _)
+      · refine le_trans ?_ (le_max_left _ _)
+        simp [CTLoc.supp, WLoc.supp, Finset.card_le_two]
+      · exact hx.trans (le_max_right _ _)
+  · rw [h]
+    simp [CTLoc.supp, WLoc.supp]
 
 -- SKEL unit=g15.me_adapt size=L route=induction on the letters: state = mixture over records
 /-- **The ideal state of the circuit of an adaptive word**: after all locations, the
@@ -273,14 +381,35 @@ noncomputable def aiFan : AInstr κ A ι R → ℕ
   | .meas _ _ => 0
 
 omit [DecidableEq R] in
--- SKEL unit=g15.me_adapt size=M route=letters of iword: loads read decide (f ρ = a); comp_le
 /-- **The compiled word of an ideal adaptive circuit reads at most as many record slots as
 the circuit**: if the gate of every instruction is chosen by a function of at most `d`
 slots, every controlled phase gate of the compiled word reads at most `d` slots. -/
 theorem alFan_cword_le (c : ACircuit κ A ι R) (w : ∀ k, List (RGate (κ k ⊕ A k))) {d : ℕ}
     (hd : ∀ a ∈ c.layers.flatten, aiFan a ≤ d) (i : Fin (cword c w).length) :
     alFan ((cword c w).get i) ≤ d := by
-  sorry
+  obtain ⟨a, ha, hl⟩ := List.mem_flatMap.1 (List.get_mem (cword c w) i)
+  generalize (cword c w).get i = l at hl
+  have hda := hd a ha
+  cases a with
+  | meas q s =>
+    obtain rfl := List.mem_singleton.1 hl
+    exact Nat.zero_le _
+  | gate k e f =>
+    have hload : ∀ l ∈ loads k e f, alFan l ≤ d := by
+      intro l hl
+      obtain ⟨a', -, hl⟩ := List.mem_flatMap.1 hl
+      simp only [loadL, List.mem_cons, List.not_mem_nil, or_false] at hl
+      rcases hl with rfl | rfl | rfl | rfl
+      · exact Nat.zero_le _
+      · exact (card_readSet_comp_le f fun x => decide (x = a')).trans hda
+      · exact (card_readSet_comp_le f fun x => decide (x = a')).trans hda
+      · exact Nat.zero_le _
+    simp only [iword, List.mem_append] at hl
+    rcases hl with (hl | hl) | hl
+    · exact hload l hl
+    · obtain ⟨b, -, rfl⟩ := List.mem_map.1 hl
+      exact Nat.zero_le _
+    · exact hload l hl
 
 end Circuit
 
