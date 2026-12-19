@@ -92,7 +92,8 @@ theorem rgLocs_ok {bit : W → Bool} {a : RGate W}
     · exact ha j (by simp [MemTower.FProg.gateQs])
   | cx c u h =>
     obtain rfl := List.mem_singleton.1 hk
-    exact ⟨⟨h, ha c (by simp [MemTower.FProg.gateQs]), ha u (by simp [MemTower.FProg.gateQs])⟩,
+    exact ⟨⟨h, ha c (by simp [MemTower.FProg.gateQs]),
+      ha u (by simp [MemTower.FProg.gateQs])⟩,
       fun _ _ h => nomatch h⟩
 
 omit [Fintype W] in
@@ -148,7 +149,8 @@ is a gate reading no wire (`labFam (U i) ∅` for the member `i`), the ideal sta
 locations of `kindOf L` is the input state moved by the product of the `U i`, the first
 location acting first. -/
 theorem idealState_kindOf {n : ℕ} {Out : Type} (X : CTSpec W n Out) (L : List (CTLoc W))
-    (hn : n = L.length) (hk : ∀ j : Fin (n + 2), X.kind j = L.getD j.val (CTLoc.cl (WLoc.idle ∅)))
+    (hn : n = L.length)
+    (hk : ∀ j : Fin (n + 2), X.kind j = L.getD j.val (CTLoc.cl (WLoc.idle ∅)))
     (U : Fin L.length → Matrix (W → F2) (W → F2) ℂ)
     (hU : ∀ i, (L.get i).fam = labFam (U i) ∅) :
     X.circuit.idealState (n + 2) =

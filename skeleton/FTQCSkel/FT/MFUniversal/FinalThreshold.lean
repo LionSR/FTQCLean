@@ -129,7 +129,8 @@ theorem threshold_gateSet_mfT {G : Type} [Finite G] {κ : G → Type} [∀ g, Fi
   linarith [statDist_triangle ν.out (wordLaw gl) (gateSetLaw U c)]
 
 variable {K : Type} [Fintype K] [DecidableEq K] {κ A : K → Type} [∀ k, Fintype (κ k)]
-  [∀ k, DecidableEq (κ k)] [∀ k, Nonempty (κ k)] [∀ k, Fintype (A k)] [∀ k, DecidableEq (A k)]
+  [∀ k, DecidableEq (κ k)] [∀ k, Nonempty (κ k)] [∀ k, Fintype (A k)]
+  [∀ k, DecidableEq (A k)]
 
 /-- **The threshold theorem for universal computation without measurement, ideal adaptive
 circuits** (Gottesman, Section 15.3.1, pp. 286–291, with Section 15.1.1; restricted to
@@ -145,7 +146,8 @@ reversible gates on bits, compiled to magic state injections, distilled `k` time
 concatenated `l` times), under every adversarial noise of rate at most `p` at every
 location, gives the final outcomes and the records of `c` within `ε`. Nothing is measured
 before the final readout. -/
-theorem threshold_adaptive_mfT (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ) (d : ℕ) :
+theorem threshold_adaptive_mfT (V : ∀ k, A k → Matrix.unitaryGroup (κ k → F2) ℂ)
+    (d : ℕ) :
     ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {p : ℝ}, 0 ≤ p → p ≤ mfThreshold (max 2 (d + 1)) →
       ∀ {ι R : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] [Fintype R] [DecidableEq R]
         (c : ACircuit κ A ι R), (∀ a ∈ c.layers.flatten, aiFan a ≤ d) →
