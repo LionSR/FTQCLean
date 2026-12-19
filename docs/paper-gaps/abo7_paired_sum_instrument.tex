@@ -457,3 +457,16 @@ arXiv Sec.~4.6, not a proof of the published polynomial-code factory:
 shared cat-wire faults, their spread during comparisons, physical
 faults in the AND and controlled operations, fresh cat preparation,
 and recursive occurrence ownership remain open.
+
+\paragraph{Shared cat-control shifts across a comparison cut.}
+\texttt{CatLocalCheckCut.lean} evaluates the exact chronological scratch
+tape for one comparison sweep with a shared cat bit shift between
+its prefix and suffix. Only suffix comparisons use the new word,
+and each such check changes by the parity of the shifts on its two
+controls. A single flipped cat control in a formerly constant word
+is undetected exactly when the remaining suffix does not compare
+either of its incident edges. With two flipped controls, parity
+cancellation can also leave a recorded pass on a nonconstant final
+word. This is a basis-map proof with an imposed control-shift cut,
+not a bound for phase errors, errors internal to a comparator or AND,
+or a complete fault budget for the polynomial-code factory.
