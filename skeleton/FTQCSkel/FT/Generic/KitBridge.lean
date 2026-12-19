@@ -37,10 +37,6 @@ open HilbertStrip Compile
 
 namespace Kit
 
--- SKEL unit=g14.tk_bridge size=M route=as Compile.chanIdeal_of_kraus without the locality
---   clauses: G i (1 ⊗ Fi) = g (lab (gbr i)) ⊗ (A i Fi); the ideal family is indexed by I ⊕ O
---   with the operators g (lab (gbr i)) ⊗ (A i Fi) in the branch of i and g o ⊗ (1 - Fi) in no
---   branch; the fibre sums of (A i Fi)ᴴ (A i Fi) are Fi by htp and orthogonality of the g o
 /-- **The gadget hypothesis from correctness of every Kraus operator** (Gottesman,
 Definitions 10.10–10.15 at the level of Kraus operators): a trace-preserving family whose
 operators act, on the inputs passing a filter `Fi`, as the Kraus operator of the outcome of
@@ -55,7 +51,82 @@ theorem gadIdeal_of_kraus {L S O Ov I X : Type} [Fintype L] [DecidableEq L] [Fin
     (hout : ∀ i, ((1 : Matrix L L ℂ) ⊗ₖ Fo) * (G i * ((1 : Matrix L L ℂ) ⊗ₖ Fi)) =
       G i * ((1 : Matrix L L ℂ) ⊗ₖ Fi)) :
     GadIdeal g vis Fi Fo G gbr fun x => vis (lab x) := by
-  sorry
+  classical
+  set Q := (1 : Matrix L L ℂ) ⊗ₖ Fi with hQdef
+  have hQ : Q.IsHermitian := by
+    rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one, hFi.eq]
+  have hQQ : Q * Q = Q := by
+    rw [← mul_kronecker_mul, Matrix.one_mul, hFF]
+  have hW : ∀ i, G i * Q = g (lab (gbr i)) ⊗ₖ (A i * Fi) := fun i => by
+    rw [← hQQ, ← Matrix.mul_assoc, hA, ← mul_kronecker_mul, Matrix.mul_one]
+  have hfib : ∀ a, ∑ i with lab (gbr i) = a, (A i * Fi)ᴴ * (A i * Fi) = Fi := by
+    intro a
+    have hsum : ∑ i, ((g (lab (gbr i)))ᴴ * g (lab (gbr i))) ⊗ₖ
+        ((A i * Fi)ᴴ * (A i * Fi)) = Q := by
+      have h1 : Q * (∑ i, (G i)ᴴ * G i) * Q = Q := by
+        rw [htp, Matrix.mul_one, hQQ]
+      rw [Matrix.mul_sum, Matrix.sum_mul] at h1
+      rw [← h1]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      have e : Q * ((G i)ᴴ * G i) * Q = (G i * Q)ᴴ * (G i * Q) := by
+        rw [conjTranspose_mul, hQ.eq]
+        simp only [Matrix.mul_assoc]
+      rw [e, hW, conjTranspose_kronecker, ← mul_kronecker_mul]
+    have hs : ∑ a, ((g a)ᴴ * g a) ⊗ₖ
+        (∑ i with lab (gbr i) = a, (A i * Fi)ᴴ * (A i * Fi)) = Q := by
+      rw [← hsum, ← Finset.sum_fiberwise univ fun i => lab (gbr i)]
+      refine Finset.sum_congr rfl fun a _ => ?_
+      rw [HilbertExRec.kronecker_sum]
+      exact Finset.sum_congr rfl fun i hi => by rw [(Finset.mem_filter.1 hi).2]
+    exact hg.eq_of_sum_kronecker (G := ⟨O, g⟩) hs a
+  have hz : ∀ a, g a ⊗ₖ (1 - Fi) * Q = 0 := fun a => by
+    rw [← mul_kronecker_mul, Matrix.mul_one, Matrix.sub_mul, Matrix.one_mul, hFF, sub_self,
+      kronecker_zero]
+  refine ⟨hout, I ⊕ O, inferInstance, inferInstance,
+    Sum.elim (fun i => G i * Q) fun a => g a ⊗ₖ (1 - Fi),
+    Sum.elim (fun i => lab (gbr i)) id, Sum.elim (fun i => some (gbr i)) fun _ => none,
+    ⟨Sum.elim (fun i => A i * Fi) fun _ => 1 - Fi, fun k => ?_, fun a => ?_⟩,
+    fun k => ?_, fun k hk => ?_, fun k x hk => ?_, fun x σ h1 h2 => ?_⟩
+  · rcases k with i | a
+    · exact hW i
+    · rfl
+  · rw [Finset.sum_filter, Fintype.sum_sum_type]
+    simp only [Sum.elim_inl, Sum.elim_inr, id]
+    have h1 := hfib a
+    rw [Finset.sum_filter] at h1
+    have h2 : ∀ a' : O, ∑ b : O, (if b = a' then (1 - Fi)ᴴ * (1 - Fi) else 0) = 1 - Fi := by
+      intro a'
+      simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+      rw [conjTranspose_sub, conjTranspose_one, hFi.eq, Matrix.sub_mul, Matrix.one_mul,
+        Matrix.mul_sub, Matrix.mul_one, hFF, sub_self, sub_zero]
+    have h3 : Fi + (1 - Fi) = (1 : Matrix S S ℂ) := by abel
+    refine (congrArg₂ (· + ·) ?_ ?_).trans h3
+    · convert h1 using 1
+      exact Finset.sum_congr rfl fun x _ => by congr
+    · convert h2 a using 1
+      exact Finset.sum_congr rfl fun x _ => by congr
+  · rcases k with i | a
+    · change (1 ⊗ₖ Fo) * (G i * Q * Q) = G i * Q * Q
+      rw [Matrix.mul_assoc (G i), hQQ, hout]
+    · change (1 ⊗ₖ Fo) * (g a ⊗ₖ (1 - Fi) * Q) = g a ⊗ₖ (1 - Fi) * Q
+      rw [hz, Matrix.mul_zero]
+  · rcases k with i | a
+    · simp at hk
+    · exact hz a
+  · rcases k with i | a
+    · simp only [Sum.elim_inl, Option.some.injEq] at hk
+      rw [← hk]
+      rfl
+    · simp at hk
+  · have h2' : σ * Q = σ := by
+      have := congrArg conjTranspose h1
+      rwa [conjTranspose_mul, hQ.eq, h2.eq] at this
+    rw [Finset.sum_filter, Fintype.sum_sum_type]
+    simp only [Sum.elim_inl, Sum.elim_inr, reduceCtorEq, ite_false, Finset.sum_const_zero,
+      add_zero, Option.some.injEq]
+    rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun i _ => ite_congr rfl (fun _ => ?_) fun _ => rfl
+    rw [mul_mul_conjTranspose_eq_of_filter hQ h1 h2' (G i)]
 
 variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : Type}
   [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A W Sc Rb)
