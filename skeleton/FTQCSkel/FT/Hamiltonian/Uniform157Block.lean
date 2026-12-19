@@ -70,6 +70,7 @@ noncomputable def blockShift [Fintype X] (fl : W7 → X → X) (e : X → W7) :
     simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_sum]
     exact sum_congr rfl fun o _ => mul_left_comm _ _ _
 
+/-- The value of the logical shift of a block at a configuration. -/
 theorem blockShift_apply [Fintype X] (fl : W7 → X → X) (e : X → W7) (ξ : X → ℂ) (p : X) :
     blockShift fl e ξ p = ∑ o, shiftCoef o (e p) * ξ (fl (oddRep o) p) :=
   rfl
@@ -101,21 +102,25 @@ theorem blockShift_inner [Fintype X] {fl : W7 → X → X} {e : X → W7} (hfl :
     ∑ p, star (blockShift fl e ξ p) * blockShift fl e ξ' p = ∑ p, star (ξ p) * ξ' p :=
   sorry
 
--- SKEL unit=g15.ls_decoded size=S route=a nonzero sum has a nonzero term
 /-- **The logical shift of a block moves a configuration by a representative.** -/
 theorem blockShift_single_ne_zero [Fintype X] [DecidableEq X] {fl : W7 → X → X} {e : X → W7}
     {p p' : X} (h : blockShift fl e (Pi.single p 1) p' ≠ 0) :
-    ∃ o, fl (oddRep o) p' = p :=
-  sorry
+    ∃ o, fl (oddRep o) p' = p := by
+  rw [blockShift_apply] at h
+  obtain ⟨o, -, ho⟩ := exists_ne_zero_of_sum_ne_zero h
+  refine ⟨o, by_contra fun hne => ho ?_⟩
+  rw [Pi.single_eq_of_ne hne, mul_zero]
 
--- SKEL unit=g15.ls_decoded size=S route=exchange the two sums
 /-- **The logical shifts of two blocks commute** when the flips of the two blocks commute and
 neither changes the frame estimate of the other. -/
 theorem blockShift_comm [Fintype X] {fl fl' : W7 → X → X} {e e' : X → W7}
     (hc : ∀ u v p, fl u (fl' v p) = fl' v (fl u p)) (he : ∀ v p, e (fl' v p) = e p)
     (he' : ∀ u p, e' (fl u p) = e' p) :
-    blockShift fl e ∘ₗ blockShift fl' e' = blockShift fl' e' ∘ₗ blockShift fl e :=
-  sorry
+    blockShift fl e ∘ₗ blockShift fl' e' = blockShift fl' e' ∘ₗ blockShift fl e := by
+  refine LinearMap.ext fun ξ => funext fun p => ?_
+  simp only [LinearMap.comp_apply, blockShift_apply, he, he', mul_sum, hc]
+  rw [sum_comm]
+  exact sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => mul_left_comm _ _ _
 
 /-- **The logical shift of a block commutes with the functions its flips do not change.** -/
 theorem blockShift_mul [Fintype X] (fl : W7 → X → X) (e : X → W7) {φ : X → ℂ}
