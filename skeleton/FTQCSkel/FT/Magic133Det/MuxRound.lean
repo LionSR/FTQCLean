@@ -149,7 +149,47 @@ theorem round₂_piKron_catVec (B : Ws →ₗ[ℂ] Wc →ₗ[ℂ] Matrix (∀ i,
   exact key (fun p y => ∑ x, QuditCat.qAmp (m (Sum.inl p)) x • Λs p x y)
     (fun p y => ∑ x, QuditCat.qAmp (m (Sum.inr p)) x • Λc p x y)
 
--- SKEL unit=g13.td_round size=M route=as IsFTCtrl.round_piKron_catVec_isMeasRound; kill by clean
+/-- **One group of locations at the cat value `a`**: when the cat errors `N p` are trivial off
+`A` and the location operators `Λ p` are fault-free off `A` (and operators of the locations on
+`A`), the argument `p ↦ ∑_y N_p(y, a) ∑_x ⟨μ_p|F†|x⟩ Λ p x y` of the multilinear map `Ψ` gives
+`∏_{p ∉ A} ⟨μ_p|F†|a⟩` times the value of `Ψ` at an argument equal to the selected operator
+`Γ p a` off `A` and lying in the space of operators of location `p` on `A`. -/
+theorem exists_map_readout_eq_smul {P V W : Type} [Fintype P] [DecidableEq P] [AddCommGroup V]
+    [Module ℂ V] [AddCommGroup W] [Module ℂ W]
+    (Ψ : MultilinearMap (RingHom.id ℂ) (fun _ : P => V) W) {Γ : P → ZMod r → V}
+    {loc : P → Submodule ℂ V} (hΓ : ∀ p a, Γ p a ∈ loc p) (μ : P → ZMod r) {A : Finset P}
+    {N : P → Matrix (ZMod r) (ZMod r) ℂ} (hN : ∀ p ∉ A, N p = 1)
+    {Λ : P → ZMod r → ZMod r → V}
+    (hΛ : ∀ p, IsCleanAt (Γ p) (Λ p) ∨ p ∈ A ∧ ∀ x y, Λ p x y ∈ loc p) (a : ZMod r) :
+    ∃ R : P → V, Ψ (fun p => ∑ y, N p y a • ∑ x, QuditCat.qAmp (μ p) x • Λ p x y) =
+        (∏ p, if p ∈ A then 1 else QuditCat.qAmp (μ p) a) • Ψ R ∧
+      (∀ p ∉ A, R p = Γ p a) ∧ ∀ p ∈ A, R p ∈ loc p := by
+  have hclean : ∀ p, IsCleanAt (Γ p) (Λ p) → ∀ y,
+      ∑ x, QuditCat.qAmp (μ p) x • Λ p x y = QuditCat.qAmp (μ p) y • Γ p y := by
+    intro p hp y
+    simp only [hp _ y, smul_ite, smul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+  have hmem : ∀ p ∈ A, ∀ y, ∑ x, QuditCat.qAmp (μ p) x • Λ p x y ∈ loc p := by
+    intro p _ y
+    rcases hΛ p with hp | ⟨-, hp⟩
+    · rw [hclean p hp]
+      exact Submodule.smul_mem _ _ (hΓ p y)
+    · exact Submodule.sum_mem _ fun x _ => Submodule.smul_mem _ _ (hp x y)
+  refine ⟨fun p => if p ∈ A then ∑ y, N p y a • ∑ x, QuditCat.qAmp (μ p) x • Λ p x y
+    else Γ p a, ?_, fun p hp => by simp [hp], fun p hp => ?_⟩
+  · have h := Ψ.map_smul_univ (fun p => if p ∈ A then 1 else QuditCat.qAmp (μ p) a)
+      (fun p => if p ∈ A then ∑ y, N p y a • ∑ x, QuditCat.qAmp (μ p) x • Λ p x y else Γ p a)
+    simp only [RingHom.id_apply] at h
+    rw [← h]
+    refine congrArg Ψ (funext fun p => ?_)
+    split_ifs with hp
+    · rw [one_smul]
+    · obtain hc | ⟨hpA, -⟩ := hΛ p
+      · simp only [hN p hp, Matrix.one_apply, ite_smul, one_smul, zero_smul,
+          Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, hclean p hc]
+      · exact absurd hpA hp
+  · simp only [hp, ↓reduceIte]
+    exact Submodule.sum_mem _ fun y _ => Submodule.smul_mem _ _ (hmem p hp y)
+
 /-- **A round of a fault-tolerant gadget with selected gates, with errors `⨂ N p` on the cat
 qudits of `S`** and faults at `T`, is a round of the measurement of `Ū` with `s₀ + #S + #T`
 faults reporting `∑ m`. -/
@@ -163,9 +203,64 @@ theorem IsMuxFT.round₂_piKron_catVec_isMeasRound [Nonempty L]
     (hΛcT : ∀ p, Sum.inr p ∈ T → ∀ x y, Λc p x y ∈ locC p) :
     D.IsMeasRound Ubar (s₀ + S.card + T.card) (∑ p, m p)
       (round₂ B Ψs Ψc Λs Λc (Matrix.piKron N *ᵥ QuditCat.catVec r (Ls ⊕ Lc)) m) := by
-  sorry
+  set As := (S ∪ T).toLeft
+  set Ac := (S ∪ T).toRight
+  have hNs : ∀ p ∉ As, N (Sum.inl p) = 1 := fun p hp =>
+    hN _ fun h => hp (Finset.mem_toLeft.2 (Finset.mem_union_left _ h))
+  have hNc : ∀ p ∉ Ac, N (Sum.inr p) = 1 := fun p hp =>
+    hN _ fun h => hp (Finset.mem_toRight.2 (Finset.mem_union_left _ h))
+  have hΛs' : ∀ p, IsCleanAt (Γs p) (Λs p) ∨ p ∈ As ∧ ∀ x y, Λs p x y ∈ locS p := fun p =>
+    if h : Sum.inl p ∈ T then Or.inr ⟨Finset.mem_toLeft.2 (Finset.mem_union_right _ h), hΛsT p h⟩
+    else Or.inl (hΛs p h)
+  have hΛc' : ∀ p, IsCleanAt (Γc p) (Λc p) ∨ p ∈ Ac ∧ ∀ x y, Λc p x y ∈ locC p := fun p =>
+    if h : Sum.inr p ∈ T then Or.inr ⟨Finset.mem_toRight.2 (Finset.mem_union_right _ h), hΛcT p h⟩
+    else Or.inl (hΛc p h)
+  choose Rs hRs hRsoff hRson using
+    exists_map_readout_eq_smul Ψs hI.mem_s (fun p => m (Sum.inl p)) hNs hΛs'
+  choose Rc hRc hRcoff hRcon using
+    exists_map_readout_eq_smul Ψc hI.mem_c (fun p => m (Sum.inr p)) hNc hΛc'
+  set cs : ZMod r → ℂ := fun a => ∏ p, if p ∈ As then 1 else QuditCat.qAmp (m (Sum.inl p)) a
+  set cc : ZMod r → ℂ := fun a => ∏ p, if p ∈ Ac then 1 else QuditCat.qAmp (m (Sum.inr p)) a
+  have hK : round₂ B Ψs Ψc Λs Λc (Matrix.piKron N *ᵥ QuditCat.catVec r (Ls ⊕ Lc)) m =
+      ∑ a, (cs a * cc a) • B (Ψs (Rs a)) (Ψc (Rc a)) := by
+    rw [round₂_piKron_catVec]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [hRs a, hRc a, map_smul, map_smul, LinearMap.smul_apply, smul_smul, mul_comm]
+  have hP : ∀ a c : ZMod r, zpowMod Ubar a * eigProj Ubar c = ω (a * c) • eigProj Ubar c :=
+    CliffordMeasurement.zpowMod_mul_eigProj hI.pow_eq_one
+  have hcard : As.card + Ac.card ≤ S.card + T.card :=
+    (Finset.card_toLeft_add_card_toRight).trans_le (Finset.card_union_le _ _)
+  refine ⟨fun w hw G hG c => ?_, fun hs c hc => ?_⟩
+  · choose G' hG' hGR using fun a : ZMod r =>
+      (hI.faultProp As Ac a (Rs a) (Rc a) (hRsoff a) (hRson a) (hRcoff a)
+        (hRcon a)).exists_mul_enc D (by omega) hG
+    refine ⟨∑ a, (cs a * cc a * ω (a * c)) • G' a, Submodule.sum_mem _ fun a _ =>
+      Submodule.smul_mem _ _ (siteErrors_mono (by omega) (hG' a)), ?_⟩
+    rw [hK]
+    simp only [Matrix.sum_mul, Matrix.smul_mul]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [hGR a, Matrix.mul_assoc, hP, Matrix.mul_smul, smul_smul]
+  · obtain ⟨lam, hlam⟩ := hI.clean (by omega)
+    have hA : S ∪ T = ∅ := by
+      rw [← Finset.card_eq_zero]
+      have := Finset.card_union_le S T
+      omega
+    have hRs0 : ∀ a, Rs a = fun p => Γs p a := fun a => funext fun p =>
+      hRsoff a p (by simp [As, hA])
+    have hRc0 : ∀ a, Rc a = fun p => Γc p a := fun a => funext fun p =>
+      hRcoff a p (by simp [Ac, hA])
+    have hterm : ∀ a, (cs a * cc a) • B (Ψs (Rs a)) (Ψc (Rc a)) * D.enc.toMatrix *
+        eigProj Ubar c = (lam * ((∏ p, QuditCat.qAmp (m p) a) * ω (a * c))) •
+          (D.enc.toMatrix * eigProj Ubar c) := by
+      intro a
+      rw [hRs0, hRc0, Matrix.smul_mul, Matrix.smul_mul, hlam, Matrix.smul_mul, Matrix.mul_assoc,
+        hP, Matrix.mul_smul, smul_smul, smul_smul, Fintype.prod_sum_type]
+      simp only [cs, cc, As, Ac, hA, mem_toLeft, mem_toRight, notMem_empty, ↓reduceIte]
+      refine congrArg (· • (D.enc.toMatrix * eigProj Ubar c)) ?_
+      ring
+    rw [hK, Matrix.sum_mul, Matrix.sum_mul, Finset.sum_congr rfl fun a _ => hterm a,
+      ← Finset.sum_smul, ← Finset.mul_sum, sum_prod_qAmp_mul_ω m hc, mul_zero, zero_smul]
 
--- SKEL unit=g13.td_round size=S route=as IsFTCtrl.round_isMeasRound, linear in γ
 /-- **One round of a fault-tolerant gadget with selected gates, with a cat state passing the
 `s`-filter of the qudit cat code** (for example a verified cat with `s` faults) and faults at the
 locations `T`, is a round of the measurement of `Ū` with `s₀ + s + #T` faults reporting `∑ m`:
@@ -181,6 +276,32 @@ theorem IsMuxFT.round₂_isMeasRound [Nonempty L]
     (hΛc : ∀ p, Sum.inr p ∉ T → IsCleanAt (Γc p) (Λc p))
     (hΛcT : ∀ p, Sum.inr p ∈ T → ∀ x y, Λc p x y ∈ locC p) :
     D.IsMeasRound Ubar (s₀ + s + T.card) (∑ p, m p) (round₂ B Ψs Ψc Λs Λc γ m) := by
-  sorry
+  let K : ((Ls ⊕ Lc → ZMod r) → ℂ) →ₗ[ℂ] Matrix (∀ i, X i) (∀ i, X i) ℂ :=
+    { toFun := fun γ => round₂ B Ψs Ψc Λs Λc γ m
+      map_add' := fun γ γ' => by
+        simp only [round₂, Pi.add_apply, add_smul, Finset.sum_add_distrib]
+      map_smul' := fun c γ => by
+        simp only [round₂, Pi.smul_apply, smul_eq_mul, smul_smul, Finset.smul_sum,
+          RingHom.id_apply] }
+  set P := (D.measRoundSpace Ubar (s₀ + s + T.card) (∑ p, m p)).comap K
+  let ev : Matrix (Ls ⊕ Lc → ZMod r) (Ls ⊕ Lc → ZMod r) ℂ →ₗ[ℂ] ((Ls ⊕ Lc → ZMod r) → ℂ) :=
+    { toFun := fun E => E *ᵥ QuditCat.catVec r (Ls ⊕ Lc)
+      map_add' := fun E E' => Matrix.add_mulVec E E' _
+      map_smul' := fun c E => Matrix.smul_mulVec c E _ }
+  have hgen : siteErrors (fun _ : Ls ⊕ Lc => ZMod r) s ≤ P.comap ev := by
+    refine iSup_le fun S => ?_
+    rw [supportedOperators_eq_span_piKron, Submodule.span_le]
+    rintro _ ⟨N, rfl⟩
+    exact (hI.round₂_piKron_catVec_isMeasRound m (S := S.val)
+      (fun p => if p ∈ S.val then N p else 1) (fun p hp => by simp [hp]) hΛs hΛsT hΛc
+      hΛcT).mono (by have := S.property; omega)
+  have hle : filterSpace (X := fun _ : Ls ⊕ Lc => ZMod r)
+      (QuditCat.catCode r (Ls ⊕ Lc)) s ≤ P := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨E, hE, ψ, hψ, rfl⟩
+    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hψ
+    rw [Matrix.mulVec_smul]
+    exact P.smul_mem a (hgen hE)
+  exact hle hγ
 
 end MuxRound
