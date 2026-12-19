@@ -35,6 +35,89 @@ proof (eqs. (14.43)–(14.48)).
 open Finset Matrix
 open scoped Kronecker ComplexOrder
 
+namespace HilbertStrip
+
+namespace KFam
+
+variable {X : Type} [Fintype X] [DecidableEq X] {ι : Type*}
+
+/-- **Composing along a concatenation of lists.** Every product of a Kraus operator of the
+composition of the maps `f k` along `l₁` with one of their composition along `l₂` is a Kraus
+operator of their composition along `l₁ ++ l₂`. -/
+theorem exists_listComp_append_op (f : ι → KFam X) (l₁ l₂ : List ι) :
+    ∀ (b₁ : (listComp (l₁.map f)).idx) (b₂ : (listComp (l₂.map f)).idx),
+      ∃ a : (listComp ((l₁ ++ l₂).map f)).idx,
+        (listComp ((l₁ ++ l₂).map f)).op a = (listComp (l₁.map f)).op b₁ *
+          (listComp (l₂.map f)).op b₂ := by
+  induction l₁ with
+  | nil => exact fun _ b₂ => ⟨b₂, (Matrix.one_mul _).symm⟩
+  | cons x l ih =>
+    intro b₁ b₂
+    obtain ⟨a, ha⟩ := ih b₁.1 b₂
+    refine ⟨(a, b₁.2), ?_⟩
+    change (f x).op b₁.2 * (listComp ((l ++ l₂).map f)).op a =
+      (f x).op b₁.2 * (listComp (l.map f)).op b₁.1 * _
+    rw [ha, Matrix.mul_assoc]
+
+/-- **Composing maps with commuting Kraus operators in another order.** If the Kraus operators of
+`f k` and `f k'` commute for distinct members `k, k'` of a list without repetition, every Kraus
+operator of the composition of the maps along the list is a Kraus operator of their composition
+along any permutation of the list. -/
+theorem exists_listComp_perm_op (f : ι → KFam X) {l₁ l₂ : List ι} (hp : l₁.Perm l₂) :
+    l₁.Nodup → (∀ k ∈ l₁, ∀ k' ∈ l₁, k ≠ k' →
+      ∀ a b, (f k).op a * (f k').op b = (f k').op b * (f k).op a) →
+    ∀ a : (listComp (l₁.map f)).idx, ∃ a' : (listComp (l₂.map f)).idx,
+      (listComp (l₂.map f)).op a' = (listComp (l₁.map f)).op a := by
+  induction hp with
+  | nil => exact fun _ _ a => ⟨a, rfl⟩
+  | cons x _ ih =>
+    intro hn hc a
+    obtain ⟨a', ha'⟩ := ih hn.of_cons (fun k hk k' hk' => hc k (List.mem_cons_of_mem _ hk) k'
+      (List.mem_cons_of_mem _ hk')) a.1
+    refine ⟨(a', a.2), ?_⟩
+    change (f x).op a.2 * _ = (f x).op a.2 * _
+    rw [ha']
+  | swap x y l =>
+    intro hn hc a
+    have hyx : y ≠ x := fun h => (List.nodup_cons.1 hn).1 (h ▸ List.mem_cons_self)
+    refine ⟨((a.1.1, a.2), a.1.2), ?_⟩
+    change (f x).op a.1.2 * ((f y).op a.2 * _) = (f y).op a.2 * ((f x).op a.1.2 * _)
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hc y List.mem_cons_self x
+      (List.mem_cons_of_mem _ List.mem_cons_self) hyx]
+  | trans h₁₂ _ ih₁₂ ih₂₃ =>
+    intro hn hc a
+    obtain ⟨b, hb⟩ := ih₁₂ hn hc a
+    obtain ⟨c, hc'⟩ := ih₂₃ (h₁₂.nodup_iff.1 hn)
+      (fun k hk k' hk' => hc k (h₁₂.mem_iff.2 hk) k' (h₁₂.mem_iff.2 hk')) b
+    exact ⟨c, hc'.trans hb⟩
+
+/-- **Composing commuting maps along a disjoint union.** Let `u` be the disjoint union of the
+finite sets `s` and `t`, and let the Kraus operators of `f k` and `f k'` commute for distinct
+`k, k' ∈ u`. Every product of a Kraus operator of the composition of the maps along `s` with one
+of their composition along `t` is a Kraus operator of their composition along `u`. -/
+theorem exists_listComp_toList_op (f : ι → KFam X) {s t u : Finset ι} (hst : Disjoint s t)
+    (hu : ∀ k, k ∈ u ↔ k ∈ s ∨ k ∈ t)
+    (hc : ∀ k ∈ u, ∀ k' ∈ u, k ≠ k' →
+      ∀ a b, (f k).op a * (f k').op b = (f k').op b * (f k).op a)
+    (b₁ : (listComp (s.toList.map f)).idx) (b₂ : (listComp (t.toList.map f)).idx) :
+    ∃ a : (listComp (u.toList.map f)).idx, (listComp (u.toList.map f)).op a =
+      (listComp (s.toList.map f)).op b₁ * (listComp (t.toList.map f)).op b₂ := by
+  obtain ⟨e, he⟩ := exists_listComp_append_op f s.toList t.toList b₁ b₂
+  have hmem : ∀ k, k ∈ s.toList ++ t.toList ↔ k ∈ u.toList := fun k => by
+    rw [List.mem_append, Finset.mem_toList, Finset.mem_toList, Finset.mem_toList, hu]
+  have hn : (s.toList ++ t.toList).Nodup :=
+    s.nodup_toList.append t.nodup_toList fun k hs ht =>
+      Finset.disjoint_left.1 hst (Finset.mem_toList.1 hs) (Finset.mem_toList.1 ht)
+  obtain ⟨a, ha⟩ := exists_listComp_perm_op f
+    ((List.perm_ext_iff_of_nodup hn u.nodup_toList).2 hmem) hn
+    (fun k hk k' hk' => hc k (Finset.mem_toList.1 ((hmem k).1 hk)) k'
+      (Finset.mem_toList.1 ((hmem k').1 hk'))) e
+  exact ⟨a, ha.trans he⟩
+
+end KFam
+
+end HilbertStrip
+
 namespace HilbertMB
 
 namespace MBSim
@@ -207,11 +290,17 @@ variable {n : ℕ} {B : Type} [Fintype B] [DecidableEq B] {Lb : B → Type} [∀
   [∀ b, DecidableEq (Lb b)] {Out : Type} (C : StripCircuit n (∀ b, Lb b) Out) {Lk : Type}
   (Λ : Layout n B Lk) (Le Lg : Type)
 
--- SKEL unit=g14.hm_untrunc size=S route=K := the single Kraus operator 1, E := 1
 /-- **The bare simulation satisfies eq. (14.15)**: its fault-free wait locations are the
 identity. -/
-theorem bareSim_hasIdealFaultFreeEC : (bareSim C Λ Le Lg).HasIdealFaultFreeEC := by
-  sorry
+theorem bareSim_hasIdealFaultFreeEC : (bareSim C Λ Le Lg).HasIdealFaultFreeEC := fun k =>
+  ⟨⟨Unit, fun _ => 1⟩, fun _ => 1,
+    ⟨by
+      change ∑ _a : Unit, (1 : Matrix (∀ b, Lb b) (∀ b, Lb b) ℂ)ᴴ * 1 = 1
+      simp,
+    fun _ => Matrix.isSupportedOn_one _, fun _ _ => ⟨1, (one_smul _ _).symm⟩⟩,
+    fun _ => by
+      change bareDec * 1 = ((1 : Matrix (∀ b, Lb b) (∀ b, Lb b) ℂ) ⊗ₖ 1) * bareDec
+      rw [one_kronecker_one, Matrix.mul_one, Matrix.one_mul]⟩
 
 end BareMB
 
