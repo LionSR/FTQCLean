@@ -177,10 +177,147 @@ noncomputable def wordF : FCirc (ι → F2) where
 /-- The register state `|0…0⟩`. -/
 def ket0 (s : ι → F2) : ℂ := if s = 0 then 1 else 0
 
--- SKEL unit=g15.lf_word size=M route=sorted_prog, frN g (tau f r) n = frF f r n, bs_congr; wprep
+/-! ### The circuit is well formed -/
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The corrected record of a gate at a measurement reads the record at the measurements
+only. -/
+theorem gcorr_congr (G : CTGate ι) (F : (ι → F2) × (ι → F2)) (fa : Fin 3 → Bool)
+    {rr rr' : Fin 6 → Bool} (h : ∀ j, G.isMeas j → rr j = rr' j) (j : Fin 6)
+    (hj : G.isMeas j) : gcorr G F fa rr j = gcorr G F fa rr' j := by
+  cases G with
+  | tg q => simp only [gcorr, h j hj, h 1 rfl]
+  | cx a b _ => exact h j hj
+  | _ => simp only [gcorr, h j hj]
+
+omit [Fintype ι] in
+/-- **The frame with the frame bits is causal**: the frame before the gate `n` reads the records
+of the measurements of the gates before `n` only. -/
+theorem frF_congr (f : Fin k × Fin 3 → Bool) {r r' : Fin k × Fin 6 ⊕ ι → Bool} (n : ℕ)
+    (h : ∀ i : Fin k, i.val < n → ∀ j, (g i).isMeas j → r (.inl (i, j)) = r' (.inl (i, j))) :
+    frF g f r n = frF g f r' n := by
+  unfold frF
+  refine CSSTower.foldl_congr_mem (fun i hi F => BS5Compile.gupd_congr _ _ fun j hj =>
+    gcorr_congr _ _ _ (fun j' hj' => h i ?_ j' hj') j hj) _
+  rw [List.mem_iff_getElem] at hi
+  obtain ⟨t, ht, rfl⟩ := hi
+  simp only [List.length_take, List.length_finRange, lt_min_iff] at ht
+  simp [ht.1]
+
+omit [Fintype ι] in
+/-- The frame before the gate `n + 1` with the frame bits. -/
+theorem frF_succ (f : Fin k × Fin 3 → Bool) (r : Fin k × Fin 6 ⊕ ι → Bool) {n : ℕ} (hn : n < k) :
+    frF g f r (n + 1) = (g ⟨n, hn⟩).gupd (frF g f r n)
+      (gcorr (g ⟨n, hn⟩) (frF g f r n) (fun a => f (⟨n, hn⟩, a)) (grec r ⟨n, hn⟩)) := by
+  rw [frF, BS5Compile.take_finRange_succ hn, List.foldl_append]
+  rfl
+
+omit [Fintype ι] in
+/-- **The frame of `BS5Compile` on the corrected record** is the frame with the frame bits. -/
+theorem frN_tau (f : Fin k × Fin 3 → Bool) (r : Fin k × Fin 6 ⊕ ι → Bool) :
+    ∀ n, BS5Compile.frN g (tau g f r) n = frF g f r n
+  | 0 => rfl
+  | n + 1 => by
+    by_cases hn : n < k
+    · have h1 : BS5Compile.frN g (tau g f r) (n + 1) =
+          (g ⟨n, hn⟩).gupd (BS5Compile.frN g (tau g f r) n) (grec (tau g f r) ⟨n, hn⟩) := by
+        rw [BS5Compile.frN, BS5Compile.take_finRange_succ hn, List.foldl_append]
+        rfl
+      rw [h1, frF_succ g f r hn, frN_tau f r n]
+      rfl
+    · have e : (List.finRange k).take (n + 1) = (List.finRange k).take n := by
+        rw [List.take_of_length_le (by simp only [List.length_finRange]; omega),
+          List.take_of_length_le (by simp only [List.length_finRange]; omega)]
+      have h := frN_tau f r n
+      unfold BS5Compile.frN frF at h ⊢
+      rw [e]
+      exact h
+
+omit [Fintype ι] in
+/-- The corrected record of the gadget of a gate. -/
+theorem grec_tau (f : Fin k × Fin 3 → Bool) (r : Fin k × Fin 6 ⊕ ι → Bool) (i : Fin k) :
+    grec (tau g f r) i = gcorr (g i) (frF g f r i.val) (fun a => f (i, a)) (grec r i) :=
+  rfl
+
+omit [Fintype ι] in
+/-- **The bases of the word on the corrected record are causal.** -/
+theorem bas_tau_congr (f : Fin k × Fin 3 → Bool) {r r' : Fin k × Fin 6 ⊕ ι → Bool}
+    (l : Fin k × Fin 6 ⊕ ι) (h : ∀ j, rkL j < rkL l → r j = r' j) :
+    BS5Compile.bas g (tau g f r) l = BS5Compile.bas g (tau g f r') l := by
+  rcases l with ⟨i, j⟩ | q
+  · simp only [BS5Compile.bas]
+    refine BS5Compile.bs_congr _ j fun hj => ?_
+    subst hj
+    have hF : frF g f r i.val = frF g f r' i.val := frF_congr g f _ fun i' hi' j' _ =>
+      h _ (by simp only [rkL]; omega)
+    have h1 : r (.inl (i, 1)) = r' (.inl (i, 1)) := h _ (by simp [rkL])
+    rw [frN_tau, frN_tau, hF, grec_tau, grec_tau]
+    cases g i with
+    | tg q => simp [CTGate.xb, gcorr, BS5Compile.grec, h1]
+    | _ => rfl
+  · rfl
+
+/-- The first location on `q` of a list of one-qubit locations, one per qubit of a list
+containing `q`, is the location of `q`. -/
+theorem firstPrep_map {Q L : Type} [DecidableEq Q] (h : Q → L × Op Q)
+    (hs : ∀ q', (h q').2.supp = [q']) {q : Q} (hq : (h q).2 = .prep q) :
+    ∀ l : List Q, q ∈ l → BS5Inj.FirstPrep (l.map h) q
+  | [], hl => absurd hl List.not_mem_nil
+  | q' :: l, hl => by
+    simp only [List.map_cons, BS5Inj.FirstPrep, hs, List.mem_singleton]
+    by_cases e : q = q'
+    · subst e
+      rw [ite_eq_left rfl]
+      exact hq
+    · rw [ite_eq_right e]
+      exact firstPrep_map h hs hq l ((List.mem_cons.mp hl).resolve_left e)
+
+/-- The first location on a qubit that is not a slot prepares it. -/
+theorem firstPrep_wprog (q : ι ⊕ Fin k × Fin 3) (hq : q ∉ Set.range (wsq g)) :
+    BS5Inj.FirstPrep (wprog g) q := by
+  have hs : ∀ q' : ι ⊕ Fin k × Fin 3, (match q' with
+      | .inl _ => Op.prep q'
+      | .inr p => if isY (g p.1) p.2 || isA (g p.1) p.2 then Op.wait q' else Op.prep q').supp =
+      [q'] := by
+    rintro (q' | p)
+    · rfl
+    · simp only
+      split <;> rfl
+  have hp : ∀ q' : ι ⊕ Fin k × Fin 3, q' ∉ Set.range (wsq g) → (match q' with
+      | .inl _ => Op.prep q'
+      | .inr p => if isY (g p.1) p.2 || isA (g p.1) p.2 then Op.wait q' else Op.prep q') =
+      Op.prep q' := by
+    rintro (q' | p) hq'
+    · rfl
+    · simp only
+      refine ite_eq_right ?_
+      rw [Bool.or_eq_true, not_or]
+      exact ⟨fun hY => hq' ⟨.inl ⟨p, hY⟩, rfl⟩, fun hA => hq' ⟨.inr ⟨p, hA⟩, rfl⟩⟩
+  have hmem : q ∈ (Finset.univ : Finset (ι ⊕ Fin k × Fin 3)).toList :=
+    Finset.mem_toList.mpr (Finset.mem_univ q)
+  refine BS5Inj.firstPrep_append_of_first (firstPrep_map _ hs (hp q hq) _ hmem)
+    ⟨_, List.mem_map.mpr ⟨q, hmem, rfl⟩, ?_⟩
+  dsimp only
+  rw [hs]
+  exact List.mem_singleton_self q
+
 /-- **The circuit of a word is well formed.** -/
-theorem wf_wordF : (wordF g).WF := by
-  sorry
+theorem wf_wordF : (wordF g).WF where
+  sorted := by
+    change (wprog g).Pairwise fun x y => Sum.elim (fun _ => 0) (fun l => rkL l + 1) x.1 ≤
+      Sum.elim (fun _ => 0) (fun l => rkL l + 1) y.1
+    rw [wprog, List.pairwise_append, List.pairwise_map]
+    refine ⟨?_, (BS5Compile.sorted_prog g).imp fun h => Nat.succ_le_succ h, ?_⟩
+    · rw [wprep, List.pairwise_map]
+      exact List.pairwise_of_forall fun _ _ => le_rfl
+    · intro x hx y _
+      obtain ⟨q, -, rfl⟩ := List.mem_map.mp hx
+      exact Nat.zero_le _
+  causal f r r' s h := by
+    rcases s with q | l
+    · rfl
+    · exact bas_tau_congr g _ l fun j hj => h (.inr j) (Nat.succ_lt_succ hj)
+  fresh q hq := firstPrep_wprog g q hq
 
 -- SKEL unit=g15.lf_word size=L route=gate_step, kfold_spec, bornLaw_aux with framed ancillas
 /-- **A word on exact magic states with frame bits** (Gottesman, Section 13.2): when every
