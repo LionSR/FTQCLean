@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.MeasurementFree.CPModel
+import FTQCLean.FT.MeasurementFree.CPModel
 
 /-!
 # Circuits without intermediate measurements under CP faults: deferred measurement

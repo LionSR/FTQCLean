@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Universal.CrFinal
 import FTQCLean.FT.Universal.ParBook
-import FTQCSkel.FT.MeasurementFree.CPTransfer
+import FTQCLean.FT.MeasurementFree.CPTransfer
 
 /-!
 # The threshold theorem without intermediate measurements, with CP faults

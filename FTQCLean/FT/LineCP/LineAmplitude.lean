@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.BaconShor5Line
 import FTQCLean.FT.Tower.CoherentCliffordTower
-import FTQCSkel.FT.LineCP.SpreadAmplitude
+import FTQCLean.FT.LineCP.SpreadAmplitude
 
 /-!
 # The `[[25, 1, 5]]` tower on a single line: the fault-path operators of coherent noise
