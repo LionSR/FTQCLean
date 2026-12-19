@@ -66,6 +66,34 @@ inductive SSh (u : Prop) : Type
   /-- The preparation of the magic state `|A⟩`. -/
   | inj (h : u)
 
+/-- Two Paulis `X^x Z^z` and `X^x' Z^z'` that are equal as matrices have the same exponents. -/
+theorem pauliM_injective {x z x' z' : F2} (h : pauliM x z = pauliM x' z') :
+    x = x' ∧ z = z' := by
+  have h1 := congrFun (congrFun h x) 0
+  simp only [pauliM, Matrix.of_apply, zero_add, mul_zero, ZMod.val_zero, pow_zero,
+    ite_true] at h1
+  obtain rfl : x = x' := by_contra fun hne => by simp [hne] at h1
+  have h2 := congrFun (congrFun h (1 + x)) 1
+  simp only [pauliM, Matrix.of_apply, mul_one, ite_true] at h2
+  refine ⟨rfl, ZMod.val_injective _ ?_⟩
+  have hz := ZMod.val_lt z
+  have hz' := ZMod.val_lt z'
+  generalize z.val = a at *
+  generalize z'.val = b at *
+  interval_cases a <;> interval_cases b <;> norm_num at h2 <;> rfl
+
+/-- Two phase gates `diag(1, i^c)` and `diag(1, i^c')` that are equal as matrices have the same
+exponent. -/
+theorem phaseM_injective {c c' : ZMod 4} (h : phaseM c = phaseM c') : c = c' := by
+  have h1 := congrFun (congrFun h 1) 1
+  simp only [phaseM, Matrix.diagonal_apply_eq, one_ne_zero, ite_false] at h1
+  refine ZMod.val_injective _ ?_
+  have hc := ZMod.val_lt c
+  have hc' := ZMod.val_lt c'
+  generalize c.val = a at *
+  generalize c'.val = b at *
+  interval_cases a <;> interval_cases b <;> norm_num [pow_succ, Complex.ext_iff] at h1 <;> rfl
+
 namespace SSh
 
 variable {u : Prop}
@@ -188,14 +216,17 @@ theorem gate_proj : ∀ (σ : SSh u) (p : σ.P), (KFam.mk σ.O (gate σ p)).IsPr
   | phase, c => isProj_placeFam1 (0 : Fin 1) (KFam.isProj_unitFam (phaseM_unitary c))
   | inj _, _ => isProj_placeFam1 (0 : Fin 1) isProj_ketAbra
 
--- SKEL unit=g14.ks_alpha size=S route=cases on the shape; the parameters are Unit except for
---   pauli and phase: place1 0 is injective (evaluate at constant configurations), the entry
---   (x, 0) of pauliM x z is 1 exactly for the first component and the entry (1 + x, 1) is
---   (-1)^z; the entry (1, 1) of phaseM c is I ^ c.val, injective on ZMod 4 (decide the four
---   values after Complex.ext_iff)
 /-- Different parameters give different instruments. -/
 theorem gate_inj (σ : SSh u) : Function.Injective (gate σ) := by
-  sorry
+  cases σ with
+  | pauli =>
+    intro p p' h
+    have h' := CompiledEC.place1_injective (0 : Fin 1) (congrFun h ())
+    exact Prod.ext_iff.2 (pauliM_injective h')
+  | phase =>
+    intro c c' h
+    exact phaseM_injective (CompiledEC.place1_injective (0 : Fin 1) (congrFun h ()))
+  | _ => exact fun _ _ _ => rfl
 
 end SSh
 
@@ -213,6 +244,25 @@ noncomputable def alphabet (u : Prop) : Kit.Alphabet F2 where
   vis := SSh.vis
   rep := SSh.rep
   vis_rep := SSh.vis_rep
+
+/-! ### Placing qubit operators along embeddings -/
+
+section Lift
+
+variable {α β : Type} [Fintype β] [DecidableEq β]
+
+/-- Placing a qubit operator along an embedding is placing it along the underlying injective
+map. -/
+theorem lift_eq_liftI [Fintype α] (ι : α ↪ β) (N : Matrix (α → F2) (α → F2) ℂ) :
+    Kit.lift ι N = liftI ι N :=
+  rfl
+
+/-- A single-qubit operator placed at the qubit `q` along the constant map of `Fin 1`. -/
+theorem liftI_const_place1 (q : β) (N : Matrix F2 F2 ℂ) :
+    liftI (fun _ : Fin 1 => q) (place1 0 N) = place1 q N :=
+  liftI_place1 (fun x y _ => Fin.ext (by omega)) 0 N
+
+end Lift
 
 /-! ### The locations `QOp` as locations of the alphabet -/
 
@@ -347,25 +397,31 @@ theorem updOf_vis : ∀ (a : QOp α R) (h : InjOK u a) (r : R) (o : (shOf a h).O
 
 variable [DecidableEq α]
 
--- SKEL unit=g14.ks_alpha size=S route=cases on the location; univ.map of a constant embedding
---   of Fin 1 is a singleton, of ![q, q'] the pair
 /-- The systems of the location of the alphabet are the qubits of the `QOp`. -/
 theorem map_posOf (a : QOp α R) (h : InjOK u a) (hc : CxNe a) :
     (univ : Finset (Fin (shOf a h).ar)).map (posOf a h hc) = a.supp := by
-  sorry
+  rw [Finset.map_eq_image]
+  change univ.image (posF a h) = a.supp
+  cases a with
+  | cx q q' =>
+    change (univ : Finset (Fin 2)).image ![q, q'] = {q, q'}
+    ext b
+    simp [Fin.exists_fin_two, eq_comm]
+  | _ =>
+    change (univ : Finset (Fin 1)).image (fun _ => _) = {_}
+    ext b
+    simp [posF, eq_comm]
 
 variable [Fintype α]
 
--- SKEL unit=g14.ks_alpha size=M route=cases on the location. One qubit: Kit.lift along the
---   embedding of Fin 1 at q of place1 0 N is place1 q N, entrywise from Kit.lift_apply and
---   CompiledEC.place1_apply (the condition "equal off the image" is "equal off q", and
---   place1 0 N on Fin 1 → F2 evaluates N at the values at 0). CNOT: lift of cxQ 0 1 along
---   ![q, q'] is cxQ q q' (DepthOne.permM_apply, cxMap; compare with liftI_cxQ)
 /-- **The instrument of the location of the alphabet, placed, is that of the `QOp`.** -/
 theorem lift_gate_shOf (a : QOp α R) (h : InjOK u a) (hc : CxNe a) (r : R)
     (o : (shOf a h).O) :
     Kit.lift (posOf a h hc) (SSh.gate (shOf a h) (selOf a h r) o) = a.gate r (toO a h o) := by
-  sorry
+  rw [lift_eq_liftI]
+  cases a with
+  | cx q q' => exact liftI_cxQ (ι := ![q, q']) (posF_injective _ h hc) 0 1
+  | _ => exact liftI_const_place1 _ _
 
 end OfQOp
 
