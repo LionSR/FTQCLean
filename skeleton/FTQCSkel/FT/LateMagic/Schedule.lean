@@ -50,6 +50,46 @@ theorem length_eq_card {L Q : Type} [Fintype L] {P : List (L × Op Q)}
   rw [List.length_map] at h1
   rw [← h1, eq_univ_of_forall fun l => List.mem_toFinset.mpr (hc l), card_univ]
 
+/-- A qubit of a location moved along an injective map is the image of a qubit of the
+location. -/
+theorem exists_of_mem_opSupp_map {Q₁ Q₂ : Type} [DecidableEq Q₁] [DecidableEq Q₂]
+    {f : Q₁ → Q₂} (hf : Function.Injective f) {op : Op Q₁} {q' : Q₂}
+    (h : q' ∈ opSupp (op.map f hf)) : ∃ q ∈ opSupp op, f q = q' := by
+  cases op <;> simp only [Op.map, opSupp, Finset.mem_insert, Finset.mem_singleton] at h ⊢ <;>
+    aesop
+
+/-- The positions of the labels of a factory increase along its program. -/
+theorem pairwise_idxOf (F : Fac) : F.prog.Pairwise fun e e' =>
+    (F.prog.map Prod.fst).idxOf e.1 < (F.prog.map Prod.fst).idxOf e'.1 := by
+  have h : (F.prog.map Prod.fst).Pairwise fun a b =>
+      (F.prog.map Prod.fst).idxOf a < (F.prog.map Prod.fst).idxOf b :=
+    List.pairwise_iff_getElem.mpr fun i j hi hj hij => by
+      rw [F.nodup.idxOf_getElem, F.nodup.idxOf_getElem]
+      exact hij
+  rw [List.pairwise_map] at h
+  exact h
+
+/-- The position of a label of a factory is smaller than the length of its program. -/
+theorem idxOf_lt_length (F : Fac) (l : F.L) : (F.prog.map Prod.fst).idxOf l < F.prog.length := by
+  simpa using List.idxOf_lt_length_of_mem (F.complete l)
+
+/-- **In a factory, a label of smaller rank is listed earlier.** -/
+theorem idxOf_lt_of_rk_lt (F : Fac) {j l : F.L} (h : F.rk j < F.rk l) :
+    (F.prog.map Prod.fst).idxOf j < (F.prog.map Prod.fst).idxOf l := by
+  have hs : (F.prog.map Prod.fst).Pairwise fun a b => F.rk a ≤ F.rk b :=
+    List.pairwise_map.mpr F.sorted
+  have hj := List.idxOf_lt_length_of_mem (F.complete j)
+  have hl := List.idxOf_lt_length_of_mem (F.complete l)
+  rcases lt_trichotomy ((F.prog.map Prod.fst).idxOf j) ((F.prog.map Prod.fst).idxOf l) with
+    h' | h' | h'
+  · exact h'
+  · rw [List.idxOf_inj (F.complete j)] at h'
+    subst h'
+    exact absurd h (lt_irrefl _)
+  · have := List.pairwise_iff_getElem.mp hs _ _ hl hj h'
+    rw [List.getElem_idxOf, List.getElem_idxOf] at this
+    omega
+
 section Composite
 
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out)
@@ -66,21 +106,154 @@ noncomputable def compTime (t : A.C.L → ℕ) : (DistillTower.compW A M F).C.L 
         (F.prog.length + 2) * t (M.wl x.1) + 1 + (F.prog.map Prod.fst).idxOf x.2)
       fun l : A.C.L => (F.prog.length + 2) * t l + (F.prog.length + 1))
 
--- SKEL unit=g15.lm_sched size=M route=cases on the blocks of compProg; M.first, S.sched
+omit [Fintype Rm] [DecidableEq Rm] in
+/-- A qubit of the factory of `r` on the consumer is its output, the magic qubit `M.ι r`. -/
+theorem gr_eq_inl {r : Rm} {q : F.Q} {q' : A.C.Q} (h : gr A M F r q = .inl q') :
+    q = F.out ∧ q' = M.ι r := by
+  unfold gr at h
+  split_ifs at h with hq
+  exact ⟨hq, (Sum.inl_injective h).symm⟩
+
+omit [Fintype Rm] [DecidableEq Rm] in
+/-- A qubit of the factory of `r` outside the consumer is a qubit of that factory. -/
+theorem gr_eq_inr {r r' : Rm} {q q' : F.Q} (h : gr A M F r q = .inr (r', q')) :
+    r' = r ∧ q' = q := by
+  unfold gr at h
+  split_ifs at h with hq
+  obtain ⟨h1, h2⟩ := Prod.mk.inj (Sum.inr_injective h)
+  exact ⟨h1.symm, h2.symm⟩
+
+omit [Fintype Rm] [DecidableEq Rm] in
+variable {A M} in
+/-- **The first location on a magic qubit precedes every location on it** along a schedule. -/
+theorem time_wl_le (S : Sched A) {r : Rm} {e : A.C.L × Op A.C.Q} (he : e ∈ A.C.prog)
+    (hq : M.ι r ∈ opSupp e.2) : S.t (M.wl r) ≤ S.t e.1 := by
+  obtain ⟨P1, P2, hP, h1⟩ := M.first r
+  have hs : IsSched A.C.prog S.t := S.sched
+  unfold IsSched at hs
+  rw [hP] at he hs
+  rcases List.mem_append.mp he with he | he
+  · exact absurd ((mem_opSupp_iff_mem_supp _ _).mp hq) (h1 e he)
+  · rcases List.mem_cons.mp he with rfl | he
+    · exact le_rfl
+    · have h2 := List.pairwise_cons.mp (List.pairwise_append.mp hs).2.1
+      exact (h2.1 e he (Finset.not_disjoint_iff.mpr ⟨M.ι r, Finset.mem_singleton_self _, hq⟩)).le
+
+omit [DecidableEq Rm] in
+/-- The locations of the composite program: a location of the factory of a magic qubit, or a
+location of the consumer. -/
+theorem mem_compProg {x : ((Rm × F.L) ⊕ A.C.L) × Op (A.C.Q ⊕ (Rm × F.Q))}
+    (hx : x ∈ compProg A M F) :
+    (∃ r, ∃ e ∈ F.prog, x = (.inl (r, e.1), e.2.map (gr A M F r) (gr_injective A M F r))) ∨
+      ∃ e ∈ A.C.prog, x = (.inr e.1, e.2.map Sum.inl Sum.inl_injective) := by
+  rcases List.mem_append.mp hx with hx | hx
+  · obtain ⟨k, -, hx⟩ := List.mem_flatMap.mp hx
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
+    exact Or.inl ⟨_, e, he, rfl⟩
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
+    exact Or.inr ⟨e, he, rfl⟩
+
+/-- **A factory precedes the locations of the consumer on its output.** -/
+theorem compTime_fac_lt_cons (S : Sched A) {r : Rm} {e : F.L × Op F.Q}
+    {e' : A.C.L × Op A.C.Q} (he' : e' ∈ A.C.prog)
+    (hd : ¬ Disjoint (opSupp (e.2.map (gr A M F r) (gr_injective A M F r)))
+      (opSupp (e'.2.map Sum.inl Sum.inl_injective))) :
+    compTime A M F S.t (.inr (.inl (r, e.1))) < compTime A M F S.t (.inr (.inr e'.1)) := by
+  obtain ⟨q', h1, h2⟩ := Finset.not_disjoint_iff.mp hd
+  obtain ⟨q, -, rfl⟩ := exists_of_mem_opSupp_map _ h1
+  obtain ⟨q₁, hq₁, e1⟩ := exists_of_mem_opSupp_map _ h2
+  obtain ⟨-, rfl⟩ := gr_eq_inl A M F e1.symm
+  have ht := Nat.mul_le_mul_left (F.prog.length + 2) (time_wl_le S he' hq₁)
+  have hi := idxOf_lt_length F e.1
+  change (F.prog.length + 2) * S.t (M.wl r) + 1 + (F.prog.map Prod.fst).idxOf e.1 <
+    (F.prog.length + 2) * S.t e'.1 + (F.prog.length + 1)
+  omega
+
+/-- The composite program, without its input waits, is scheduled. -/
+theorem isSched_compProg (S : Sched A) : (compProg A M F).Pairwise fun x y =>
+    ¬ Disjoint (opSupp x.2) (opSupp y.2) →
+      compTime A M F S.t (.inr x.1) < compTime A M F S.t (.inr y.1) := by
+  rw [compProg, List.pairwise_append]
+  refine ⟨List.pairwise_flatMap.mpr ⟨fun k _ => ?_, ?_⟩, ?_, ?_⟩
+  · rw [facBlk, List.pairwise_map]
+    refine (pairwise_idxOf F).imp fun {e e'} h _ => ?_
+    change (F.prog.length + 2) * S.t (M.wl (eR.symm k)) + 1 + (F.prog.map Prod.fst).idxOf e.1 <
+      (F.prog.length + 2) * S.t (M.wl (eR.symm k)) + 1 + (F.prog.map Prod.fst).idxOf e'.1
+    omega
+  · refine (List.pairwise_lt_finRange _).imp fun {k k'} hkk x hx y hy hd => absurd ?_ hd
+    obtain ⟨e, -, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨e', -, rfl⟩ := List.mem_map.mp hy
+    refine Finset.disjoint_left.mpr fun q h1 h2 => hkk.ne ?_
+    obtain ⟨q₁, -, rfl⟩ := exists_of_mem_opSupp_map (gr_injective A M F _) h1
+    obtain ⟨q₂, -, e2⟩ := exists_of_mem_opSupp_map (gr_injective A M F _) h2
+    exact (eR (Rm := Rm)).symm.injective (gr_eq_imp A M F e2).symm
+  · rw [consBlk, List.pairwise_map]
+    refine List.Pairwise.imp (fun {e e'} h hd => ?_) S.sched
+    have h' : S.t e.1 < S.t e'.1 := h fun hd' => hd (Finset.disjoint_left.mpr fun q h1 h2 => by
+      obtain ⟨q₁, hq₁, rfl⟩ := exists_of_mem_opSupp_map Sum.inl_injective h1
+      obtain ⟨q₂, hq₂, e2⟩ := exists_of_mem_opSupp_map Sum.inl_injective h2
+      obtain rfl := Sum.inl_injective e2
+      exact Finset.disjoint_left.mp hd' hq₁ hq₂)
+    have := Nat.mul_lt_mul_of_pos_left h' (show 0 < F.prog.length + 2 by omega)
+    change (F.prog.length + 2) * S.t e.1 + (F.prog.length + 1) <
+      (F.prog.length + 2) * S.t e'.1 + (F.prog.length + 1)
+    omega
+  · intro x hx y hy hd
+    obtain ⟨k, -, hx⟩ := List.mem_flatMap.mp hx
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨e', he', rfl⟩ := List.mem_map.mp hy
+    exact compTime_fac_lt_cons A M F S he' hd
+
 /-- **The composite is scheduled** if the consumer is: an input wait precedes its factory, a
 factory the first location of the consumer on its output, which precedes the others. -/
 theorem isSched_compTime (S : Sched A) :
     IsSched (DistillTower.compW A M F).C.prog (compTime A M F S.t) := by
-  sorry
+  unfold IsSched
+  refine List.pairwise_append.mpr ⟨List.pairwise_map.mpr ?_,
+    List.pairwise_map.mpr (isSched_compProg A M F S), ?_⟩
+  · change ((univ : Finset (Rm × F.Lv)).toList.map fun y => (y, Op.wait (leafQ A M F y))).Pairwise _
+    refine List.pairwise_map.mpr ((Finset.nodup_toList _).imp fun {y y'} hne hd => absurd ?_ hd)
+    exact Finset.disjoint_singleton.mpr fun h => hne (leafQ_injective A M F h)
+  · intro x hx z hz hd
+    obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨y, -, rfl⟩ := List.mem_map.mp hw
+    obtain ⟨x, hx', rfl⟩ := List.mem_map.mp hz
+    obtain ⟨q', h1, h2⟩ := Finset.not_disjoint_iff.mp hd
+    rw [Finset.mem_singleton.mp h1] at h2
+    rcases mem_compProg A M F hx' with ⟨r, e, he, rfl⟩ | ⟨e', he', rfl⟩
+    · obtain ⟨q, -, e2⟩ := exists_of_mem_opSupp_map (gr_injective A M F r) h2
+      obtain rfl := gr_eq_imp A M F e2
+      change (F.prog.length + 2) * S.t (M.wl y.1) <
+        (F.prog.length + 2) * S.t (M.wl y.1) + 1 + (F.prog.map Prod.fst).idxOf e.1
+      omega
+    · obtain ⟨q₁, hq₁, e1⟩ := exists_of_mem_opSupp_map Sum.inl_injective h2
+      obtain ⟨-, rfl⟩ := gr_eq_inl A M F e1.symm
+      have ht := Nat.mul_le_mul_left (F.prog.length + 2) (time_wl_le S he' hq₁)
+      change (F.prog.length + 2) * S.t (M.wl y.1) <
+        (F.prog.length + 2) * S.t e'.1 + (F.prog.length + 1)
+      omega
 
--- SKEL unit=g15.lm_sched size=M route=factory: F.sorted and its causal flags; consumer: S.flags
 /-- **The flags of the composite depend on the records of the earlier steps only.** -/
 theorem flags_compTime (S : Sched A) (κ κ' : (DistillTower.compW A M F).C.L → Bool)
     (s : (DistillTower.compW A M F).C.L)
     (h : ∀ j, compTime A M F S.t j < compTime A M F S.t s → κ j = κ' j) :
     (DistillTower.compW A M F).had κ s = (DistillTower.compW A M F).had κ' s ∧
       (DistillTower.compW A M F).ph κ s = (DistillTower.compW A M F).ph κ' s := by
-  sorry
+  rcases s with y | ⟨r, l⟩ | l
+  · exact ⟨rfl, rfl⟩
+  · refine ⟨rfl, ?_⟩
+    change F.ph (fun l' => κ (.inr (.inl (r, l')))) l = F.ph (fun l' => κ' (.inr (.inl (r, l')))) l
+    refine F.flags _ _ l fun j hj => h (.inr (.inl (r, j))) ?_
+    have := idxOf_lt_of_rk_lt F hj
+    change (F.prog.length + 2) * S.t (M.wl r) + 1 + (F.prog.map Prod.fst).idxOf j <
+      (F.prog.length + 2) * S.t (M.wl r) + 1 + (F.prog.map Prod.fst).idxOf l
+    omega
+  · refine S.flags (fun j => κ (.inr (.inr j))) (fun j => κ' (.inr (.inr j))) l fun j hj =>
+      h (.inr (.inr j)) ?_
+    have := Nat.mul_lt_mul_of_pos_left hj (show 0 < F.prog.length + 2 by omega)
+    change (F.prog.length + 2) * S.t j + (F.prog.length + 1) <
+      (F.prog.length + 2) * S.t l + (F.prog.length + 1)
+    omega
 
 /-- **The schedule of the composite** from a schedule of the consumer. -/
 noncomputable def compSched (S : Sched A) : Sched (DistillTower.compW A M F) where
