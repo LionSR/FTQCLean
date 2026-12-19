@@ -525,6 +525,28 @@ private theorem sum_cutE {ι : V ↪ V'} {κ : Z ↪ V'} (hd : ∀ a z, ι a ≠
   ext e e'
   simp only [cutE, submatrix_apply, Matrix.sum_apply]
 
+omit [Fintype Lb] [DecidableEq V] [DecidableEq Z] [Fintype E] in
+/-- **With no shared systems, placement with a shared environment is placement**, along any
+map forgetting the environment of the shared systems. -/
+private theorem placeEnv_of_isEmpty [IsEmpty Z] (ι : V ↪ V') (κ : Z ↪ V')
+    (f : (V → Lb) × (V → E) → (V → Lb) × ((V → E) × (Z → E)))
+    (hf : ∀ x, (f x).1 = x.1 ∧ (f x).2.1 = x.2)
+    (N : Matrix ((V → Lb) × ((V → E) × (Z → E))) ((V → Lb) × ((V → E) × (Z → E))) ℂ) :
+    placeEnv ι κ N = place ι (N.submatrix f f) := by
+  ext p q
+  have hres : ∀ r : (V' → Lb) × (V' → E), envRes ι κ r = f (r.1 ∘ ι, r.2 ∘ ι) := fun r =>
+    Prod.ext (hf (r.1 ∘ ι, r.2 ∘ ι)).1.symm
+      (Prod.ext (hf (r.1 ∘ ι, r.2 ∘ ι)).2.symm (Subsingleton.elim _ _))
+  by_cases hpq : OffEq ι κ p q
+  · rw [placeEnv_of_offEq hpq, hres, hres]
+    simp only [place, lift_apply, submatrix_apply]
+    rw [ite_eq_left fun b hb => Prod.ext (hpq.1 b hb) (hpq.2 b hb fun z => isEmptyElim z)]
+    rfl
+  · rw [placeEnv_of_not_offEq hpq]
+    simp only [place, lift_apply, submatrix_apply]
+    rw [ite_eq_right fun h => hpq ⟨fun b hb => congrArg Prod.fst (h b hb),
+      fun b hb _ => congrArg Prod.snd (h b hb)⟩]
+
 end PlaceEnv
 
 section LiftLemmas
@@ -818,6 +840,69 @@ end CopyE
 
 end CopyEnv
 
+/-! ### Relabelling the environment of a realization -/
+
+section MapEnv
+
+variable {n : ℕ} {L M O : Type} [Fintype L] [DecidableEq L] {G : CMCircuit n L M O}
+  {R R' : Type} [Fintype R] [DecidableEq R] [Fintype R'] [DecidableEq R']
+  {F : Finset (Fin (n + 2))}
+
+/-- A finite sum of matrices restricted along two maps is the sum of the restrictions. -/
+private theorem sum_submatrix {I m m' : Type} (s : Finset I) (f : I → Matrix m m ℂ)
+    (u v : m' → m) : (∑ k ∈ s, f k).submatrix u v = ∑ k ∈ s, (f k).submatrix u v := by
+  ext x y
+  simp only [submatrix_apply, Matrix.sum_apply]
+
+/-- **A realization with its environment relabelled along `e`.** -/
+private noncomputable def realMapEnv (r : G.ViewRealization R F) (e : R ≃ R') :
+    G.ViewRealization R' F where
+  env := r.env.submatrix e.symm e.symm
+  env_psd := r.env_psd.submatrix e.symm
+  env_trace := by
+    rw [← r.env_trace]
+    exact e.symm.sum_comp fun i => r.env i i
+  I := r.I
+  op j ins k := (r.op j ins k).submatrix (Equiv.prodCongr (Equiv.refl L) e).symm
+    (Equiv.prodCongr (Equiv.refl L) e).symm
+  outc := r.outc
+  tp j m := by
+    simp only [conjTranspose_submatrix, submatrix_mul_equiv, ← sum_submatrix, r.tp j m,
+      submatrix_one_equiv]
+  ideal j hj m := by
+    obtain ⟨A, hA, hsum⟩ := r.ideal j hj m
+    have hA₁ : ∀ k, r.op j (G.gate j m) k = G.gate j m (r.outc j (G.gate j m) k) ⊗ₖ A k := hA
+    refine ⟨fun k => (A k).submatrix e.symm e.symm, fun k => ?_, fun a => ?_⟩
+    · change (r.op j (G.gate j m) k).submatrix _ _ = _
+      rw [hA₁ k]
+      ext ⟨x, u⟩ ⟨y, u'⟩
+      rfl
+    · simp only [conjTranspose_submatrix, submatrix_mul_equiv, ← sum_submatrix, hsum a,
+        submatrix_one_equiv]
+
+/-- The paths of a realization as paths of the relabelled realization. -/
+private def pidxMapEnv (r : G.ViewRealization R F) (e : R ≃ R') :
+    ∀ l : List (Fin (n + 2)), r.PIdx l ≃ (realMapEnv r e).PIdx l
+  | [] => Equiv.refl _
+  | _ :: l => Equiv.prodCongr (Equiv.refl _) (pidxMapEnv r e l)
+
+/-- The Kraus operators of a path of the relabelled realization are those of the realization,
+relabelled. -/
+private theorem pOp_realMapEnv (r : G.ViewRealization R F) (e : R ≃ R') :
+    ∀ (l : List (Fin (n + 2))) (m : M) (p : r.PIdx l),
+      (realMapEnv r e).pOp l m (pidxMapEnv r e l p) =
+        (r.pOp l m p).submatrix (Equiv.prodCongr (Equiv.refl L) e).symm
+          (Equiv.prodCongr (Equiv.refl L) e).symm
+  | [], _, _ => (submatrix_one_equiv _).symm
+  | x :: l, m, p => by
+    change (realMapEnv r e).pOp l (G.upd x m (r.outc x (G.gate x m) p.1))
+        (pidxMapEnv r e l p.2) * (r.op x (G.gate x m) p.1).submatrix _ _ =
+      (r.pOp l (G.upd x m (r.outc x (G.gate x m) p.1)) p.2 * r.op x (G.gate x m) p.1).submatrix
+        _ _
+    rw [pOp_realMapEnv r e l, submatrix_mul_equiv]
+
+end MapEnv
+
 variable {A : Alphabet Lb} {W Sc Rb : Type} [Fintype W] [DecidableEq W] [Fintype Rb]
   [DecidableEq Rb] (K : Kit A W Sc Rb) [Inhabited Lb]
   {n : ℕ} {B M Out : Type} [Fintype B] [DecidableEq B] (C : ACircuit A n B M Out)
@@ -1085,6 +1170,119 @@ private theorem fin_runMem_copyGad (m₁ m₁' : M) (b₀ b₀' : B → Sc)
 
 end GadEnv
 
+/-! ### The EC gadget of a link inside the compiled circuit with idle systems -/
+
+section ECEnv
+
+variable (φ hφ) (k : Layout.ULink C.blk)
+
+/-- The location of the compiled circuit of the `i`-th location of the EC gadget of `k`. -/
+private noncomputable def eLoc (i : Fin (K.ne + 2)) : Fin (K.nc C + 2) :=
+  (K.locE C).symm (.inr (k, i))
+
+omit [Inhabited Lb] in
+/-- The `i`-th location of the EC gadget of `k` is that location of the compiled circuit. -/
+private theorem locE_eLoc (i : Fin (K.ne + 2)) : K.locE C (K.eLoc C k i) = .inr (k, i) :=
+  (K.locE C).apply_symm_apply _
+
+omit [Inhabited Lb] in
+/-- The locations of the EC gadget of `k` run in their order. -/
+private theorem eLoc_strictMono : StrictMono (K.eLoc C k) :=
+  fun i i' h => (K.locE_symm_inr_lt_iff C k i i').2 h
+
+omit [Inhabited Lb] in
+/-- **The locations of the EC gadget of `k` in the compiled circuit**, in time order. -/
+private theorem ecList_eq_eLoc :
+    ecList (K.ce C) k = (List.finRange (K.ne + 2)).map (K.eLoc C k) := by
+  refine List.Pairwise.eq_of_mem_iff (r := (· < ·)) ((List.pairwise_lt_finRange _).filter _)
+    (List.pairwise_map.2 ((List.pairwise_lt_finRange _).imp fun h => K.eLoc_strictMono C k h))
+    fun x => ?_
+  simp only [ecList, List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq,
+    List.mem_map, K.isEC_ce_iff C x k, eLoc, Equiv.symm_apply_eq]
+  exact exists_congr fun i => eq_comm
+
+/-- The outcomes of a location of the EC gadget of `k` in the compiled circuit as those of the
+location of the EC gadget. -/
+private noncomputable def eEO (i : Fin (K.ne + 2)) :
+    (K.compile C).cm.O (K.eLoc C k i) ≃ A.O (K.ec.sh i) :=
+  Equiv.cast (congrArg (fun l => A.O (K.csh C l)) (K.locE_eLoc C k i))
+
+omit [Inhabited Lb] in
+/-- The systems of a location of the EC gadget of `k` in the compiled circuit are those of the
+location in the EC gadget alone, placed on the block of `k`. -/
+private theorem blk_eLoc (i : Fin (K.ne + 2)) :
+    (K.compile C).blk (K.eLoc C k i) =
+      (K.ec.blk i).map ⟨fun w => (k.val.2, w), Prod.mk_right_injective _⟩ := by
+  have key : ∀ l : K.CLoc C, l = .inr (k, i) →
+      univ.map (K.cpos C l) = (univ.map (K.ec.pos i)).map
+        ⟨fun w => (k.val.2, w), Prod.mk_right_injective _⟩ := by
+    rintro l rfl
+    rw [Finset.map_map]
+    rfl
+  exact key _ (K.locE_eLoc C k i)
+
+omit [Inhabited Lb] in
+/-- **The instrument of a location of the EC gadget of `k` in the compiled circuit with idle
+systems** is that of the location in the EC gadget alone, placed on the block of `k`. -/
+private theorem gate_eLoc (i : Fin (K.ne + 2)) (m₁ : M) (b : B → Sc) (s : Sc)
+    (o : (K.compile C).cm.O (K.eLoc C k i)) :
+    ((K.compile C).cm.addEnv Y φ hφ).gate (K.eLoc C k i) (m₁, Function.update b k.val.2 s) o =
+      lift (ecEmb (Y := Y) C k)
+        (lift (K.ec.pos i) (A.gate (K.ec.sh i) (K.ec.sel i s) (K.eEO C k i o))) := by
+  have key : ∀ (l : K.CLoc C) (hl : l = .inr (k, i)) (o : A.O (K.csh C l)),
+      lift (K.cpos C l) (A.gate (K.csh C l) (K.csel C l (m₁, Function.update b k.val.2 s)) o) =
+        lift ⟨fun w => (k.val.2, w), Prod.mk_right_injective _⟩
+          (lift (K.ec.pos i) (A.gate (K.ec.sh i) (K.ec.sel i s)
+            (cast (congrArg (fun l => A.O (K.csh C l)) hl) o))) := by
+    rintro l rfl o
+    rw [← lift_trans]
+    simp only [cpos, csel, Function.update_self]
+    rfl
+  rw [ecEmb, lift_trans]
+  exact congrArg (lift Function.Embedding.inl) (key _ (K.locE_eLoc C k i) o)
+
+omit [Inhabited Lb] in
+/-- **The update of the memory by a location of the EC gadget of `k` in the compiled circuit
+with idle systems**: the scratch of the block of `k` as in the EC gadget alone. -/
+private theorem upd_eLoc (i : Fin (K.ne + 2)) (m₁ : M) (b : B → Sc) (s : Sc)
+    (o : (K.compile C).cm.O (K.eLoc C k i)) :
+    ((K.compile C).cm.addEnv Y φ hφ).upd (K.eLoc C k i) (m₁, Function.update b k.val.2 s) o =
+      (m₁, Function.update b k.val.2 (K.ec.upd i s (A.vis _ (K.eEO C k i o)))) := by
+  have key : ∀ (l : K.CLoc C) (hl : l = .inr (k, i)) (o : A.O (K.csh C l)),
+      K.cupd C l (m₁, Function.update b k.val.2 s) (A.vis _ o) =
+        (m₁, Function.update b k.val.2 (K.ec.upd i s
+          (A.vis _ (cast (congrArg (fun l => A.O (K.csh C l)) hl) o)))) := by
+    rintro l rfl o
+    simp only [cupd, Function.update_self, Function.update_idem]
+    rfl
+  exact key _ (K.locE_eLoc C k i) o
+
+/-- **The EC gadget alone is a copy inside the compiled circuit with idle systems** on the block
+of `k`, sharing no environment, for the memory `m₁` of `C` and the scratch `b` of the other
+blocks. -/
+private noncomputable def copyECE
+    (hblk : ∀ x ∈ ecList (K.ce C) k, blk₁ x ⊆ ((K.compile C).blk x).map Function.Embedding.inl)
+    (m₁ : M) (b : B → Sc) :
+    CopyE ((K.compile C).cm.addEnv Y φ hφ) K.ecC blk₁ K.ec.blk Empty where
+  ι := ecEmb C k
+  κ := Function.Embedding.ofIsEmpty
+  disj _ z := isEmptyElim z
+  g := K.eLoc C k
+  g_mono := K.eLoc_strictMono C k
+  eO := K.eEO C k
+  ext s := (m₁, Function.update b k.val.2 s)
+  blk_sub i := by
+    refine (hblk _ ?_).trans ?_
+    · rw [K.ecList_eq_eLoc C k]
+      exact List.mem_map_of_mem (List.mem_finRange i)
+    · rw [K.blk_eLoc C k i, Finset.map_map]
+      exact subset_union_left
+  gate_eq i s o := K.gate_eLoc C φ hφ k i m₁ b s o
+  upd_eq i s o _ := K.upd_eLoc C φ hφ k i m₁ b s o
+
+end ECEnv
+
+
 /-- **The gadget of `j` inside a realization of the compiled circuit with a shared environment
 is the gadget alone, placed** (Gottesman, Definitions 10.2, 10.5, 14.1): if the locations of
 the gadget of `j` act on their systems and on idle systems of `S`, and the realization reaches
@@ -1147,7 +1345,6 @@ theorem exists_alone_gad_env {En : Finset (B × W ⊕ Y)}
     rw [runMem_opathOfEnv, h0, K.runMem_gad C φ hφ j hblk]
     exact K.fin_runMem_copyGad C φ hφ j hblk _ _ _ _ _ _ o
 
--- SKEL unit=g14.s6_kcut size=L route=as Kit.exists_alone_ec, with ecEmb
 /-- **The EC gadget of a link inside a realization of the compiled circuit with idle systems is
 the EC gadget alone, placed on the block of the link**, when the locations of the EC gadget
 act on their systems only: its environment is that of the systems of its block. -/
@@ -1164,7 +1361,27 @@ theorem exists_alone_ec_env
       ∀ pth, r.toViewRealization.pOp (ecList (K.ce C) k) m pth =
         place (ecEmb (Y := Y) C k)
           (rs.pOp (List.finRange (K.ne + 2)) (m.2 k.val.2) (f pth)) := by
-  sorry
+  have : Nonempty Sc := ⟨K.s0⟩
+  obtain ⟨e⟩ := nonempty_of_trace_eq_one r.env_trace
+  let D := K.copyECE C φ hφ k hblk m.1 m.2
+  let d : (B × W ⊕ Y → Lb) × (B × W ⊕ Y → Eb) := (fun _ => default, e)
+  have hoff : ∀ i s k', RegOff (r.op (D.g i)
+      (((K.compile C).cm.addEnv Y φ hφ).gate (D.g i) (D.ext s)) k') (univ.map D.κ) := by
+    intro i s k' ε ε'
+    rw [univ_eq_empty, map_empty, compl_empty]
+    exact Matrix.isSupportedOn_univ _
+  let e₀ : (W → Eb) × (Empty → Eb) := (fun w => e (D.ι w), isEmptyElim)
+  let eU := Equiv.prodUnique (W → Eb) (Empty → Eb)
+  have hm : D.ext (m.2 k.val.2) = m := Prod.ext rfl (Function.update_eq_self _ _)
+  rw [K.ecList_eq_eLoc C k]
+  refine ⟨_, realMapEnv (D.real d hoff e₀) eU,
+    (D.pidxEquiv d hoff e₀ _).trans (pidxMapEnv _ eU _), D.card_filter,
+    fun i s k' u u' => D.regLocal_real d hoff e₀ i s k' (eU.symm u) (eU.symm u'), fun pth => ?_⟩
+  have h := D.pOp_map d hoff e₀ _ (List.pairwise_lt_finRange _) (m.2 k.val.2) pth
+  rw [hm] at h
+  refine h.trans ((placeEnv_of_isEmpty _ _ (Equiv.prodCongr (Equiv.refl (W → Lb)) eU).symm
+    (fun x => ⟨rfl, eU.apply_symm_apply x.2⟩) _).trans ?_)
+  exact congrArg (place _) (pOp_realMapEnv _ eU _ _ _).symm
 
 end Kit
 
