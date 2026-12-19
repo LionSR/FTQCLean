@@ -406,3 +406,17 @@ sides. This identity applies at a cut where the record is no longer
 needed by a downstream operation, not before feedback. It is not a
 factory acceptance-probability bound, a specification of reserve
 delivery, or a proof of the original comparator's routing.
+
+\paragraph{Record-controlled reserve routing.}
+\texttt{CatEqualityReserve.lean} uses an ideal controlled exchange of the
+tested cat and an arbitrary reserve. The original joint ket may correlate
+both registers and an external reference. The selected output and the
+unused cat are both retained. After routing, summing over the full raw
+record splits into accepted and rejected terms, each requiring equality
+of the two underlying raw records, not merely equality of their
+acceptance bits. On rejection the pulled-back comparison amplitude
+belongs to the unused cat and the reserve is delivered without a redraw.
+This implements the routing identity for ideal control and exchange.
+It does not establish that the reserve is clean, that routing faults
+have bounded physical spread, or that the paper's factory implements
+this exchange with the same occurrence budget.

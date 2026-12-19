@@ -267,6 +267,7 @@ import FTQCLean.FT.AharonovBenOr.CatEqualityShiftLedger
 import FTQCLean.FT.AharonovBenOr.CatEqualityPauliLedger
 import FTQCLean.FT.AharonovBenOr.CatEqualityPauliReadout
 import FTQCLean.FT.AharonovBenOr.CatEqualityPauliErase
+import FTQCLean.FT.AharonovBenOr.CatEqualityReserve
 import FTQCLean.FT.AharonovBenOr.CatProbeVerification
 import FTQCLean.FT.AharonovBenOr.CatReadoutRecovery
 import FTQCLean.FT.AharonovBenOr.CatVerification
