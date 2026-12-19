@@ -132,10 +132,122 @@ theorem cellRate_nonneg (cell : Cell → Finset L) (t : Cell → ℕ) {r : L →
     (c : Cell) : 0 ≤ cellRate cell t r c :=
   sum_nonneg fun _ _ => mul_nonneg (Nat.cast_nonneg _) (prod_nonneg fun l _ => hr l)
 
+/-- The coefficient of a set of `m` elements in the expansion of the indicator of having more
+than `t` elements over subsets: `(-1) ^ (m - t - 1) C(m - 1, t)` if `t < m`, and `0`
+otherwise. -/
+private def gtCoeff (t m : ℕ) : ℤ :=
+  if t < m then (-1) ^ (m - t - 1) * ((m - 1).choose t : ℤ) else 0
+
+/-- Pascal's rule for the coefficients `gtCoeff`. -/
+private theorem gtCoeff_succ_succ (s m : ℕ) :
+    gtCoeff (s + 1) (m + 1) = gtCoeff s m - gtCoeff (s + 1) m := by
+  unfold gtCoeff
+  rcases lt_trichotomy m (s + 1) with h | rfl | h
+  · simp [show ¬s + 1 < m + 1 by omega, show ¬s < m by omega, show ¬s + 1 < m by omega]
+  · simp
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt h
+    simp only [show s + 1 < s + 1 + j + 1 + 1 by omega, show s < s + 1 + j + 1 by omega,
+      show s + 1 < s + 1 + j + 1 by omega, ↓reduceIte,
+      show s + 1 + j + 1 + 1 - (s + 1) - 1 = j + 1 by omega,
+      show s + 1 + j + 1 - s - 1 = j + 1 by omega, show s + 1 + j + 1 - (s + 1) - 1 = j by omega,
+      show s + 1 + j + 1 + 1 - 1 = s + j + 1 + 1 by omega,
+      show s + 1 + j + 1 - 1 = s + j + 1 by omega, Nat.choose_succ_succ (s + j + 1) s]
+    push_cast
+    ring
+
+/-- The coefficient `gtCoeff 0 (m + 1)` is `(-1) ^ m`. -/
+private theorem gtCoeff_zero_succ (m : ℕ) : gtCoeff 0 (m + 1) = (-1) ^ m := by
+  simp [gtCoeff]
+
+/-- **The indicator of having more than `t` elements, expanded over subsets**: the coefficients
+`gtCoeff t` sum over the subsets of `X` to `1` if `X` has more than `t` elements and to `0`
+otherwise. -/
+private theorem sum_powerset_gtCoeff {α : Type*} (X : Finset α) (t : ℕ) :
+    ∑ T ∈ X.powerset, gtCoeff t #T = if t < #X then 1 else 0 := by
+  classical
+  induction X using Finset.induction_on generalizing t with
+  | empty => simp [gtCoeff]
+  | insert x X hx ih =>
+    have hc : ∀ T ∈ X.powerset, #(insert x T) = #T + 1 := fun T hT =>
+      card_insert_of_notMem fun h => hx (mem_powerset.mp hT h)
+    rw [sum_powerset_insert hx, sum_congr rfl fun T hT => congrArg (gtCoeff t) (hc T hT), ih,
+      card_insert_of_notMem hx]
+    cases t with
+    | zero =>
+      simp only [gtCoeff_zero_succ, sum_powerset_neg_one_pow_card]
+      by_cases h : X = ∅
+      · simp [h]
+      · simp [h, card_pos.mpr (nonempty_of_ne_empty h)]
+    | succ s =>
+      simp only [gtCoeff_succ_succ, sum_sub_distrib, ih, Nat.add_lt_add_iff_right]
+      ring
+
+/-- The absolute value of the coefficient `gtCoeff t m` is `C(m - 1, t)` if `t < m`. -/
+private theorem norm_gtCoeff (t m : ℕ) :
+    ‖(gtCoeff t m : ℝ)‖ = if t < m then ((m - 1).choose t : ℝ) else 0 := by
+  unfold gtCoeff
+  split_ifs <;> simp
+
 variable [Fintype L] [DecidableEq L] [Fintype Cell] [DecidableEq Cell] {E : Type*}
   [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
--- SKEL unit=g15.lm5_tol size=M route=1[t<|X|] = ∑_{T⊆X, t<|T|} ± C(|T|-1, t); cells disjoint
+/-- The inductive form of `isLocallyBounded_cellBad`: the fault paths containing `U` with more
+than `t c` faults in every cell `c ∈ S` sum to at most `(∏ c ∈ S, cellRate c) ∏ l ∈ U, r l` in
+norm, when `U` meets none of these cells. -/
+private theorem norm_sum_cellBad_le (cell : Cell → Finset L)
+    (hd : ∀ a b, a ≠ b → Disjoint (cell a) (cell b)) (t : Cell → ℕ) {r : L → ℝ}
+    {W : Finset L → E} (hW : IsLocallyBounded W r) (S : Finset Cell) :
+    ∀ U : Finset L, (∀ c ∈ S, Disjoint U (cell c)) →
+      ‖∑ Ω with U ⊆ Ω ∧ ∀ c ∈ S, t c < #(Ω ∩ cell c), W Ω‖ ≤
+        (∏ c ∈ S, cellRate cell t r c) * ∏ l ∈ U, r l := by
+  induction S using Finset.induction_on with
+  | empty =>
+    intro U _
+    simpa using hW U
+  | insert c S hc ih =>
+    intro U hU
+    have hexp : ∑ Ω with U ⊆ Ω ∧ ∀ c' ∈ insert c S, t c' < #(Ω ∩ cell c'), W Ω =
+        ∑ T ∈ (cell c).powerset, gtCoeff (t c) #T •
+          ∑ Ω with U ∪ T ⊆ Ω ∧ ∀ c' ∈ S, t c' < #(Ω ∩ cell c'), W Ω := by
+      calc _ = ∑ Ω with U ⊆ Ω ∧ ∀ c' ∈ S, t c' < #(Ω ∩ cell c'),
+            (if t c < #(Ω ∩ cell c) then (1 : ℤ) else 0) • W Ω := by
+            simp only [ite_smul, one_smul, zero_smul]
+            rw [← sum_filter, filter_filter]
+            refine sum_congr (filter_congr fun Ω _ => ?_) fun _ _ => rfl
+            simp only [forall_mem_insert]
+            tauto
+        _ = ∑ Ω with U ⊆ Ω ∧ ∀ c' ∈ S, t c' < #(Ω ∩ cell c'),
+            ∑ T ∈ (Ω ∩ cell c).powerset, gtCoeff (t c) #T • W Ω := by
+            refine sum_congr rfl fun Ω _ => ?_
+            rw [← sum_powerset_gtCoeff, sum_smul]
+        _ = ∑ T ∈ (cell c).powerset, ∑ Ω with U ∪ T ⊆ Ω ∧ ∀ c' ∈ S, t c' < #(Ω ∩ cell c'),
+            gtCoeff (t c) #T • W Ω := by
+            refine sum_comm' fun Ω T => ?_
+            simp only [mem_filter, mem_univ, true_and, mem_powerset, subset_inter_iff,
+              union_subset_iff]
+            tauto
+        _ = _ := sum_congr rfl fun T _ => (smul_sum ..).symm
+    rw [hexp]
+    calc _ ≤ ∑ T ∈ (cell c).powerset, ‖gtCoeff (t c) #T •
+            ∑ Ω with U ∪ T ⊆ Ω ∧ ∀ c' ∈ S, t c' < #(Ω ∩ cell c'), W Ω‖ := norm_sum_le _ _
+      _ ≤ ∑ T ∈ (cell c).powerset, if t c < #T then ((#T - 1).choose (t c) : ℝ) *
+            ((∏ c ∈ S, cellRate cell t r c) * ∏ l ∈ U ∪ T, r l) else 0 := by
+          refine sum_le_sum fun T hT => ?_
+          rw [norm_zsmul ℝ, norm_gtCoeff]
+          split_ifs
+          · refine mul_le_mul_of_nonneg_left (ih _ fun c' hc' => ?_) (Nat.cast_nonneg _)
+            exact disjoint_union_left.mpr ⟨hU c' (mem_insert_of_mem hc'),
+              (hd c' c (ne_of_mem_of_not_mem hc' hc)).symm.mono_left (mem_powerset.mp hT)⟩
+          · rw [zero_mul]
+      _ = (∏ c ∈ insert c S, cellRate cell t r c) * ∏ l ∈ U, r l := by
+          rw [← sum_filter, prod_insert hc, cellRate, mul_assoc, sum_mul]
+          refine sum_congr rfl fun T hT => ?_
+          rw [prod_union ((hU c (mem_insert_self c S)).mono_right
+            (mem_powerset.mp (mem_filter.mp hT).1))]
+          ring
+
+-- The bound holds for rates of any sign: only the norms of the superset sums are bounded.
+set_option linter.unusedVariables false in
 /-- **Cells with more than `t` faults are locally bounded** (the counting of eq. (15.67) for
 arbitrary disjoint cells and rates): if the fault-path operators are locally bounded with the
 rates `r` and the cells are pairwise disjoint, the operators of the sets of bad cells are
@@ -145,7 +257,14 @@ theorem isLocallyBounded_cellBad (cell : Cell → Finset L)
     (hd : ∀ a b, a ≠ b → Disjoint (cell a) (cell b)) (t : Cell → ℕ) {r : L → ℝ}
     (hr : ∀ l, 0 ≤ r l) {W : Finset L → E} (hW : IsLocallyBounded W r) :
     IsLocallyBounded (fun Ω' => ∑ Ω with cellBad cell t Ω = Ω', W Ω) (cellRate cell t r) := by
-  sorry
+  intro S
+  rw [sum_fiberwise_eq_sum_filter]
+  have h := norm_sum_cellBad_le cell hd t hW S ∅ fun _ _ => disjoint_empty_left _
+  rw [prod_empty, mul_one] at h
+  refine le_trans (le_of_eq ?_) h
+  congr 1
+  refine sum_congr (filter_congr fun Ω _ => ?_) fun _ _ => rfl
+  simp [cellBad, subset_iff]
 
 end Cells
 
