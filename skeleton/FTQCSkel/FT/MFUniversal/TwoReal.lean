@@ -76,9 +76,11 @@ noncomputable def ecKW (k : Ws.Lk) : KFam (W → (X → F2) × (X → Eb)) :=
   DepthOne.kReindex (CompiledEC.grp W X Eb).symm
     (KFam.chain (locRW r) (FTIx.ecStart Ws.supp G.N G.M k) G.N)
 
+/-- The gadget of a location is trace preserving. -/
 theorem isTP_gadKW (j : Fin (n + 2)) : (gadKW r j).IsTP :=
   DepthOne.isTP_kReindex _ (KFam.isTP_chain r.toCohRealization.toShadow.isTP_locN _ _)
 
+/-- The EC gadget of a link is trace preserving. -/
 theorem isTP_ecKW (k : Ws.Lk) : (ecKW r k).IsTP :=
   DepthOne.isTP_kReindex _ (KFam.isTP_chain r.toCohRealization.toShadow.isTP_locN _ _)
 
@@ -129,7 +131,52 @@ theorem gadKW_adm (hC : G.Correct Wc Ws.bit dom t) (e : W × X → Eb) (j : Fin 
       rwa [FTIx.emb_pos] at h) a
   rwa [card_map] at h
 
--- SKEL unit=g15.mt_real size=L route=as ecKG_adm: res_chain, resK, spanLE_map_liftK, hC.ec
+omit [Fintype X] [DecidableEq X] [Fintype Rb] [DecidableEq Rb] in
+/-- The location `l` of the EC gadget of the link `k` in the compiled circuit is the location
+`l` of the EC gadget of `k` in `FT(C)`. -/
+theorem emb_pos_ecW (k : Ws.Lk) (l : Fin G.N) :
+    FTIx.emb Ws.supp G.N G.M (FTIx.pos Ws.supp G.N G.M (Ws.lay.W.prod k)
+      (Sum.inr (FTIx.segIdx Ws.supp k, l))) = DagExRec.Site.ec k l := by
+  rw [FTIx.emb_pos]
+  change DagExRec.Site.ec (FTIx.seg Ws.supp (Ws.lay.W.prod k) (FTIx.segIdx Ws.supp k)) l = _
+  rw [FTIx.seg_segIdx]
+
+omit [Fintype X] [DecidableEq X] [Fintype Rb] [DecidableEq Rb] in
+/-- The location `l` of the EC gadget of the link `k` is the location `l` of the EC gadget of
+the code of the wire of `k`, placed on the block of the wire. -/
+theorem slotKind_ecW (k : Ws.Lk) (l : Fin G.N) :
+    Ws.slotKind G (Ws.lay.W.prod k) (Sum.inr (FTIx.segIdx Ws.supp k, l)) =
+      (G.ec (Ws.bit (Ws.lay.lblk k)) l).map (Function.Embedding.sectR (Ws.lay.lblk k) X) := by
+  change (G.ec (Ws.bit (Ws.lay.lblk (FTIx.seg Ws.supp _ (FTIx.segIdx Ws.supp k)))) l).map
+    (Function.Embedding.sectR (Ws.lay.lblk (FTIx.seg Ws.supp _ (FTIx.segIdx Ws.supp k))) X) = _
+  rw [FTIx.seg_segIdx]
+
+omit [Fintype W] [Fintype X] [DecidableEq X] [Fintype Rb] [DecidableEq Rb] [Fintype Eb]
+  [DecidableEq Eb] in
+/-- The restriction to the block `w` of a sum of operators of the next level is the sum of the
+restrictions. -/
+theorem res_gOp_sum {ι : Type} (s : Finset ι) (w : W) (g0 : W → (X → F2) × (X → Eb))
+    (M : ι → Matrix ((W × X → F2) × (W × X → Eb)) ((W × X → F2) × (W × X → Eb)) ℂ) :
+    CompiledEC.res w g0 (CompiledEC.gOp (∑ a ∈ s, M a)) =
+      ∑ a ∈ s, CompiledEC.res w g0 (CompiledEC.gOp (M a)) := by
+  ext z z'
+  simp only [CompiledEC.res, CompiledEC.gOp, of_apply, submatrix_apply, Matrix.sum_apply]
+
+omit [Fintype Rb] [DecidableEq Rb] [Fintype Eb] [DecidableEq Eb] in
+/-- **The restriction to the block `w` of a coherently ideal location of a channel placed on
+the wires of the block** is a coherently ideal location of the channel. -/
+theorem cohIdealOn_resK (w : W) (g0 : W → (X → F2) × (X → Eb)) {Gq : KFam (X → F2)}
+    {K : KFam ((W × X → F2) × (W × X → Eb))}
+    (h : KFam.CohIdealOn (liftK (Function.Embedding.sectR w X) Gq) K) :
+    KFam.CohIdealOn Gq (CompiledEC.resK w g0 K) := by
+  intro x
+  obtain ⟨A, hA⟩ := h x
+  refine ⟨fun a => Matrix.of fun u u' =>
+    A a (CompiledEC.envLift w g0 u) (CompiledEC.envLift w g0 u'), ?_⟩
+  change CompiledEC.res w g0 (CompiledEC.gOp (K.op x)) = _
+  rw [hA, res_gOp_sum]
+  exact Finset.sum_congr rfl fun a _ => CompiledEC.res_gOp_liftI_kron w g0 (Gq.op a) (A a)
+
 /-- **The EC gadget of every link acts on the block of its wire and satisfies the ECRP and
 ECCP** of the code of the wire with the environments in the syndrome register, with as many
 faults as faulty locations of the gadget. -/
@@ -138,7 +185,37 @@ theorem ecKW_adm (hC : G.Correct Wc Ws.bit dom t) (e : W × X → Eb) (k : Ws.Lk
     ∃ N', (ecKW r k).op a = BlockCode.place1 (Ws.lay.lblk k) N' ∧
       (Wc.codeE Ws.bit e (Ws.lay.lblk k)).IsECb t N'
         (ecFaults (F'.map (FTIx.emb Ws.supp G.N G.M)) k).card := by
-  sorry
+  have hpos : ∀ l (hl : l < G.N), locRW r (FTIx.ecStart Ws.supp G.N G.M k + l) =
+      r.loc (FTIx.pos Ws.supp G.N G.M (Ws.lay.W.prod k)
+        (Sum.inr (FTIx.segIdx Ws.supp k, ⟨l, hl⟩))) :=
+    fun l hl => locRW_pos r _ _ (by rw [FTIx.slotE_inr, FTIx.ecStart]; ring)
+  set w := Ws.lay.lblk k
+  set a0 := FTIx.ecStart Ws.supp G.N G.M k
+  set g0 : W → (X → F2) × (X → Eb) := fun c => (0, fun x => e (c, x))
+  set Fs := ecFaults (F'.map (FTIx.emb Ws.supp G.N G.M)) k
+  have hloc : ∀ l (hl : l < G.N) x,
+      IsBlockLocal ((locRW r (a0 + l)).op x) ({w} ×ˢ (G.ec (Ws.bit w) l).supp) := by
+    intro l hl
+    rw [hpos l hl]
+    intro x
+    have h := isBlockLocal_loc_posW r _ _ x
+    rwa [slotKind_ecW, WLoc.supp_map, ← Finset.singleton_product] at h
+  have hsupp : ∀ i < G.N, ∀ x, Matrix.IsSupportedOn (X := fun _ : W => (X → F2) × (X → Eb))
+      (CompiledEC.gOp ((locRW r (a0 + i)).op x)) {w} := fun i hi x =>
+    CompiledEC.isSupportedOn_gOp (hloc i hi x) fun y hy => (mem_product.1 hy).1
+  obtain ⟨hs, p', hres⟩ := CompiledEC.res_chain w g0 (locRW r) a0 G.N hsupp G.N le_rfl a
+  have hEC := hC.ec (Ws.bit w) (fun x => e (w, x)) (fun l => CompiledEC.resK w g0 (locRW r l))
+    a0 (Fs.map Fin.valEmbedding) (fun l hl x => CompiledEC.isBlockLocal_res_gOp (hloc l hl x) g0)
+    (fun l hl hF => by
+      rw [hpos l hl]
+      refine cohIdealOn_resK w g0 (KFam.CohIdealOn.of_spanLE ?_ (WLoc.spanLE_map_liftK _ _))
+      have h := cohIdealOn_loc_posW r _ _ fun hp => hF (Finset.mem_map.2 ⟨⟨l, hl⟩, by
+        simp only [Fs, ecFaults, mem_filter, mem_univ, true_and]
+        rw [← emb_pos_ecW]
+        exact Finset.mem_map_of_mem _ hp, rfl⟩)
+      rwa [slotKind_ecW] at h) p'
+  rw [card_map] at hEC
+  exact ⟨_, (CompiledEC.eq_place1_res hs g0).trans (congrArg (BlockCode.place1 w) hres), hEC⟩
 
 variable (W X Rb Eb) in
 /-- The syndromes and environments of the blocks as the syndromes of all blocks and the

@@ -40,6 +40,22 @@ theorem FTIx.start_last {n : ℕ} {B : Type} [Fintype B] [DecidableEq B]
   refine Finset.sum_congr rfl fun v _ => ?_
   simp [FTIx.lenN, v.isLt]
 
+/-- The position of the `m`-th link leaving `v` among the links leaving its producer is `m`. -/
+theorem FTIx.segIdx_seg {n : ℕ} {B : Type} [Fintype B] [DecidableEq B]
+    (blk : Fin (n + 2) → Finset B) (v : Fin (n + 2)) (m : Fin (FTIx.cnt blk v)) :
+    (FTIx.segIdx blk (FTIx.seg blk v m) : ℕ) = m := by
+  change (FTIx.segL blk ((Layout.ofUses blk).W.prod (FTIx.seg blk v m))).idxOf
+    (FTIx.seg blk v m) = m
+  rw [FTIx.prod_seg]
+  exact (List.nodup_reverse.2 (Finset.nodup_toList _)).idxOf_getElem _ _
+
+/-- The first location of the EC gadget of the `m`-th link leaving `v` comes after the gadget
+of `v` and the EC gadgets of the `m` links leaving `v` before it. -/
+theorem FTIx.ecStart_seg {n : ℕ} {B : Type} [Fintype B] [DecidableEq B]
+    (blk : Fin (n + 2) → Finset B) (N M : ℕ) (v : Fin (n + 2)) (m : Fin (FTIx.cnt blk v)) :
+    FTIx.ecStart blk N M (FTIx.seg blk v m) = FTIx.start blk N M v + (M + 1) + N * m := by
+  rw [FTIx.ecStart, FTIx.segIdx_seg, FTIx.prod_seg]
+
 namespace WSpec
 
 variable {W X Rb : Type} [Fintype W] [DecidableEq W] [Fintype X] [DecidableEq X] [Fintype Rb]
@@ -48,25 +64,6 @@ variable {W X Rb : Type} [Fintype W] [DecidableEq W] [Fintype X] [DecidableEq X]
   {F' : Finset (Fin (Ws.ftN G + 2))} {Eb : Type} [Fintype Eb] [DecidableEq Eb]
   (r : (Ws.ft G Wc hG hdom).circuit.CohLocalRealization (Ws.ft G Wc hG hdom).supp Eb F')
   {t : ℕ}
-
--- SKEL unit=g15.mt_out size=L route=as initState_simPG: fDec of envExt codes, entrywise by grp
-/-- **The encoded initial state of `FT(C)` is the initial state of the compiled circuit**,
-grouped by block: the encoded input with trivial syndromes, the environments as in the
-realization. -/
-theorem initState_simPW (e : W × X → Eb) (t : ℕ) :
-    (simPW r e t).initState =
-      r.toCohRealization.toShadow.initState.submatrix (CompiledEC.grp W X Eb).symm
-        (CompiledEC.grp W X Eb).symm := by
-  sorry
-
--- SKEL unit=g15.mt_out size=L route=as ftState_simRealG: induction on v, chan_listK, app_chain_add
-/-- **The state of `FT(C)` after the first `v` locations of the circuit is the state of the
-compiled circuit after its locations for them**, grouped by block. -/
-theorem ftState_simRealW (hC : G.Correct Wc Ws.bit dom t) (e : W × X → Eb) :
-    ∀ v ≤ n + 2, (simRealW r hC e).ftState v =
-      (r.toCohRealization.toShadow.state (FTIx.start Ws.supp G.N G.M v)).submatrix
-        (CompiledEC.grp W X Eb).symm (CompiledEC.grp W X Eb).symm := by
-  sorry
 
 variable (Ws Wc) in
 /-- **The decoder of the blocks with environments** is the decoder of the blocks without
@@ -80,6 +77,116 @@ theorem fDec_codeE (e : W × X → Eb) :
     ((x w, (q w).1), (q w).2) (f w) = _
   simp only [submatrix_apply, kroneckerMap_apply, EnvCode.one_apply_pi, Finset.prod_mul_distrib]
   rfl
+
+/-- **The encoded initial state of `FT(C)` is the initial state of the compiled circuit**,
+grouped by block: the encoded input with trivial syndromes, the environments as in the
+realization. -/
+theorem initState_simPW (e : W × X → Eb) (t : ℕ) :
+    (simPW r e t).initState =
+      r.toCohRealization.toShadow.initState.submatrix (CompiledEC.grp W X Eb).symm
+        (CompiledEC.grp W X Eb).symm := by
+  set v : (W → F2) × (W → Rb) → ℂ := fun p =>
+    Ws.input p.1 * if p.2 = (fun w => (Ws.codes Wc w).zero) then 1 else 0 with hv
+  set envC : Matrix (W → X → Eb) (W → X → Eb) ℂ :=
+    Matrix.of fun u u' => r.env (fun p => u p.1 p.2) (fun p => u' p.1 p.2) with henvC
+  have h1 : vecMulVec Ws.input (star Ws.input) ⊗ₖ sigma0W r =
+      (vecMulVec v (star v) ⊗ₖ envC).submatrix (EnvCode.eD W (X → Eb) F2 Rb)
+        (EnvCode.eD W (X → Eb) F2 Rb) := by
+    have e1 : ∀ (x : W → F2) (q : W → Rb × (X → Eb)), EnvCode.eD W (X → Eb) F2 Rb (x, q) =
+        ((x, fun w => (q w).1), fun w => (q w).2) := fun _ _ => rfl
+    have e2 : ∀ q : W → Rb × (X → Eb),
+        synEnvW W X Rb Eb q = (fun w => (q w).1, fun p => (q p.1).2 p.2) := fun _ => rfl
+    ext ⟨x, q⟩ ⟨x', q'⟩
+    simp only [sigma0W, kroneckerMap_apply, submatrix_apply, vecMulVec_apply, Pi.star_apply,
+      star_mul', hv, henvC, Pi.single_apply, of_apply, e1, e2]
+    split_ifs <;> simp [mul_comm]
+  have h2 : (BlockCode.fDec (Ws.codes Wc))ᴴ * vecMulVec v (star v) *
+      BlockCode.fDec (Ws.codes Wc) =
+      vecMulVec ((BlockCode.fDec (Ws.codes Wc))ᴴ *ᵥ v)
+        (star ((BlockCode.fDec (Ws.codes Wc))ᴴ *ᵥ v)) := by
+    rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, Matrix.star_mulVec,
+      conjTranspose_conjTranspose]
+  change (BlockCode.fDec (Wc.codeE Ws.bit e))ᴴ *
+    (vecMulVec Ws.input (star Ws.input) ⊗ₖ sigma0W r) * BlockCode.fDec (Wc.codeE Ws.bit e) = _
+  rw [h1, fDec_codeE, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
+    conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, ← mul_kronecker_mul,
+    Matrix.one_mul, Matrix.mul_one, h2]
+  rfl
+
+/-- The state after `a + m` locations is the chain of the `m` locations after `a` applied to the
+state after `a` locations. -/
+theorem state_addW (a m : ℕ) :
+    r.toCohRealization.toShadow.state (a + m) =
+      (KFam.chain (locRW r) a m).app (r.toCohRealization.toShadow.state a) := by
+  rw [StripCircuit.Realization.state, StripCircuit.Realization.state, KFam.app_chain_add,
+    zero_add]
+
+/-- The gadget of `j` acts as the stretch of the compiled circuit of its locations. -/
+theorem gadKW_app (j : Fin (n + 2))
+    (Y : Matrix ((W × X → F2) × (W × X → Eb)) ((W × X → F2) × (W × X → Eb)) ℂ) :
+    (gadKW r j).app (Y.submatrix (CompiledEC.grp W X Eb).symm (CompiledEC.grp W X Eb).symm) =
+      ((KFam.chain (locRW r) (FTIx.start Ws.supp G.N G.M j) (G.M + 1)).app Y).submatrix
+        (CompiledEC.grp W X Eb).symm (CompiledEC.grp W X Eb).symm :=
+  DepthOne.app_kReindex _ _ _
+
+/-- The EC gadget of `k` acts as the stretch of the compiled circuit of its locations. -/
+theorem ecKW_app (k : Ws.Lk)
+    (Y : Matrix ((W × X → F2) × (W × X → Eb)) ((W × X → F2) × (W × X → Eb)) ℂ) :
+    (ecKW r k).app (Y.submatrix (CompiledEC.grp W X Eb).symm (CompiledEC.grp W X Eb).symm) =
+      ((KFam.chain (locRW r) (FTIx.ecStart Ws.supp G.N G.M k) G.N).app Y).submatrix
+        (CompiledEC.grp W X Eb).symm (CompiledEC.grp W X Eb).symm :=
+  DepthOne.app_kReindex _ _ _
+
+/-- **The EC gadgets of the links leaving `v`, in the order of the compiled circuit**, act as the
+corresponding stretch of the compiled circuit. -/
+theorem app_listComp_segLW (v : Fin (n + 2))
+    (Y : Matrix ((W × X → F2) × (W × X → Eb)) ((W × X → F2) × (W × X → Eb)) ℂ) :
+    ∀ m ≤ FTIx.cnt Ws.supp v,
+      (KFam.listComp (((FTIx.segL Ws.supp v).take m).reverse.map (ecKW r))).app
+        (Y.submatrix (CompiledEC.grp W X Eb).symm (CompiledEC.grp W X Eb).symm) =
+      ((KFam.chain (locRW r) (FTIx.start Ws.supp G.N G.M v + (G.M + 1)) (G.N * m)).app
+        Y).submatrix (CompiledEC.grp W X Eb).symm (CompiledEC.grp W X Eb).symm
+  | 0, _ => by
+    simp [KFam.listComp, KFam.chain, KFam.app_one]
+  | m + 1, hm => by
+    have hlt : m < (FTIx.segL Ws.supp v).length := by rw [FTIx.length_segL]; omega
+    rw [List.take_add_one, List.getElem?_eq_getElem hlt, Option.toList_some, List.reverse_append,
+      List.reverse_singleton, List.singleton_append, List.map_cons, KFam.listComp,
+      KFam.app_comp, app_listComp_segLW v Y m (by omega)]
+    have hseg : (FTIx.segL Ws.supp v)[m] = FTIx.seg Ws.supp v ⟨m, by omega⟩ := rfl
+    rw [hseg, ecKW_app, FTIx.ecStart_seg, show G.N * (m + 1) = G.N * m + G.N by ring,
+      KFam.app_chain_add]
+
+/-- **The state of `FT(C)` after the first `v` locations of the circuit is the state of the
+compiled circuit after its locations for them**, grouped by block. -/
+theorem ftState_simRealW (hC : G.Correct Wc Ws.bit dom t) (e : W × X → Eb) :
+    ∀ v ≤ n + 2, (simRealW r hC e).ftState v =
+      (r.toCohRealization.toShadow.state (FTIx.start Ws.supp G.N G.M v)).submatrix
+        (CompiledEC.grp W X Eb).symm (CompiledEC.grp W X Eb).symm
+  | 0, _ => by
+    rw [MBSim.Realization.ftState, initState_simPW]
+    simp [FTIx.start, StripCircuit.Realization.state, KFam.chain, KFam.app_one]
+  | v + 1, hv => by
+    have hlt : v < n + 2 := by omega
+    rw [MBSim.Realization.ftState, dite_eq_left hlt, ftState_simRealW hC e v (by omega)]
+    have hcomm : (simRealW r hC e).Comm (MBSim.outL Ws.lay ⟨v, hlt⟩) :=
+      (simRealW r hC e).comm_of_live (v := v + 1) fun k hk =>
+        Ws.lay.live_of_prod_eq (mem_filter.1 hk).2
+    rw [← (simRealW r hC e).chan_listK hcomm, KFam.chan_apply, KFam.chan_apply]
+    change (KFam.listComp ((FTIx.outs Ws.supp ⟨v, hlt⟩).toList.map (ecKW r))).app
+      ((gadKW r ⟨v, hlt⟩).app _) = _
+    rw [gadKW_app]
+    have hl := app_listComp_segLW r ⟨v, hlt⟩
+      ((KFam.chain (locRW r) (FTIx.start Ws.supp G.N G.M v) (G.M + 1)).app
+        (r.toCohRealization.toShadow.state (FTIx.start Ws.supp G.N G.M v)))
+      (FTIx.cnt Ws.supp ⟨v, hlt⟩) le_rfl
+    rw [List.take_of_length_le (by rw [FTIx.length_segL]), FTIx.segL, List.reverse_reverse]
+      at hl
+    rw [hl, FTIx.start_succ]
+    have hlen : FTIx.lenN Ws.supp G.N G.M v = (G.M + 1) + G.N * FTIx.cnt Ws.supp ⟨v, hlt⟩ := by
+      simp [FTIx.lenN, hlt, FTIx.len, mul_comm]
+    rw [hlen, state_addW, KFam.app_chain_add (locRW r) (FTIx.start Ws.supp G.N G.M v) (G.M + 1)
+      _ (G.N * FTIx.cnt Ws.supp ⟨v, hlt⟩)]
 
 variable (Ws Wc) in
 /-- A basis state of the blocks with a nonzero entry of the decoder at the logical basis state
