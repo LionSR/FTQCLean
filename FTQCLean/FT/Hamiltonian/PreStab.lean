@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.WaitStab
 import FTQCLean.FT.Tower.CoherentCliffordLiftPieces
-import FTQCSkel.FT.Hamiltonian.PreRecord
+import FTQCLean.FT.Hamiltonian.PreRecord
 
 /-!
 # Spacetime stabilizers of a circuit with its prewaits

@@ -28,7 +28,7 @@ which every `CNOT` acts on neighbours of two lines (`LadderAdj`):
 
 The ancillas belong to the target qubit: the walk for a `CNOT` on `a, b` acts on `a`, `b` and the
 lanes of `b` only. This is what makes the conversion a refinement of block-local noise
-(`FTQCSkel.FT.LocalCP.WalkReal`): the environment of a lane is part of the environment of its
+(`FTQCLean.FT.LocalCP.WalkReal`): the environment of a lane is part of the environment of its
 owner. Ancillas shared between data qubits would let a fault carry quantum information from one
 block to another, which no block-local fault of the original circuit can do (compare
 `FTQCLean.FT.ExRec.HilbertSharedEnv`).

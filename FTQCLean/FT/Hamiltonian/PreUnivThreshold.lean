@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.UnivThreshold
-import FTQCSkel.FT.Hamiltonian.PreRecord
-import FTQCSkel.FT.Hamiltonian.PreUnivLevel
+import FTQCLean.FT.Hamiltonian.PreRecord
+import FTQCLean.FT.Hamiltonian.PreUnivLevel
 
 /-!
 # Theorem 15.5 for Clifford + `T` words with every qubit coupled before its first location

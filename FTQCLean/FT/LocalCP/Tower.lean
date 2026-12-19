@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.LocalCP.Sched
-import FTQCSkel.FT.LocalCP.WalkReal
+import FTQCLean.FT.LocalCP.Sched
+import FTQCLean.FT.LocalCP.WalkReal
 
 /-!
 # The level reduction of the tower on two lines with CP faults
@@ -27,7 +27,7 @@ noise on the level below with the rates `fragStep lC (20 · 1030 · lD) 1 r`
 
 **Scope restriction (class of noise):** block-local CP faults seeing the selected gate, every
 qubit with its own environment, the lanes of a data qubit its own (see
-`FTQCSkel.FT.LocalCP.WalkReal`).
+`FTQCLean.FT.LocalCP.WalkReal`).
 
 ## Main definitions
 

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.PreThreshold
+import FTQCLean.FT.Hamiltonian.PreThreshold
 
 /-!
 # Theorem 15.5 on the Clifford tower with the schedule in the model, qubits coupled early
@@ -17,9 +17,9 @@ required at the locations of the tower only.
 
 **Remaining restrictions.** A coupling term still belongs to a location acting on its qubits
 during its step: a qubit is not coupled after its last location (the bath could read a measured
-outcome, see the module docstring of `FTQCSkel.FT.Hamiltonian.PreThreshold`), nor at the steps
+outcome, see the module docstring of `FTQCLean.FT.Hamiltonian.PreThreshold`), nor at the steps
 between two of its locations at which no location acts on it (the circuits of `QHam.towerS` have
-no waiting steps; `FTQCSkel.FT.Hamiltonian.PreThreshold` has the tower in which they are
+no waiting steps; `FTQCLean.FT.Hamiltonian.PreThreshold` has the tower in which they are
 locations).
 
 ## Main statements

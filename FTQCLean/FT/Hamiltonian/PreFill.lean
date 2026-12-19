@@ -27,8 +27,8 @@ A fault at a prewait acts on a qubit that the next location on it prepares, and 
 absorbs it. The book (p. 312, L15808) lets a qubit prepared late wait error-free from the start;
 here these waits are coupled to the bath like any other location. The record distribution, the
 spacetime stabilizers and the Gram form of Lemma 15.7 of `D` carry over to `QHam.pfill` with
-every fault path of the prewaits declared good (`FTQCSkel.FT.Hamiltonian.PreRecord`,
-`FTQCSkel.FT.Hamiltonian.PreStab`).
+every fault path of the prewaits declared good (`FTQCLean.FT.Hamiltonian.PreRecord`,
+`FTQCLean.FT.Hamiltonian.PreStab`).
 
 The coupling after the last location of a qubit, typically a measurement, is not added: the bath
 could then read the outcome of the measurement (see the docstring of `QHam.HamSimulatesPre`).

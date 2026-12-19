@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Universal.ParAbsorb
-import FTQCSkel.FT.LocalCP.Walk
+import FTQCLean.FT.LocalCP.Walk
 
 /-!
 # Noise on the circuit on two lines is noise on the original circuit
@@ -15,7 +15,7 @@ like any other, and a fault in them counts as a fault of the gate they serve. Wi
 Definitions 10.2, 10.3 (faults are CP maps with an environment) and Lemma 14.5 (block-local
 faults).
 
-The conversion to two lines `QSpec.lconv` (`FTQCSkel.FT.LocalCP.Walk`) is a refinement of
+The conversion to two lines `QSpec.lconv` (`FTQCLean.FT.LocalCP.Walk`) is a refinement of
 block-local noise: a realization of the converted circuit with block-local faults seeing the
 selected gate is a realization of the original circuit, the location `j` being the composite of
 its block, with the same outcome distribution (`QSpec.exists_real_lconv`). The data qubit `q`

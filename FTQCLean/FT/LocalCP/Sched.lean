@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Universal.ParTower
-import FTQCSkel.FT.LocalCP.Walk
+import FTQCLean.FT.LocalCP.Walk
 
 /-!
 # The tower on two lines: schedules, levels and sizes
@@ -19,7 +19,7 @@ One level of the tower on two lines (`LSpec.next`) is
    windows of `3 · 459` steps (`QSpec.pctime`): the segment of a location `j` runs in the third
    `lphase j` of the window of its step, `lphase j` being the smallest site of its qubits
    modulo `3`, so that segments run at the same time are three sites apart;
-2. the conversion to two lines `lconv` (`FTQCSkel.FT.LocalCP.Walk`), the qubit `(q, x)` of a
+2. the conversion to two lines `lconv` (`FTQCLean.FT.LocalCP.Walk`), the qubit `(q, x)` of a
    block at the column `49 sIdx (site q) + mqIdx x` and lanes of `147` ancillas, every block of
    `1030` steps run in the time of one step of the compiled circuit (`QSpec.ltime`);
 3. the filling of the idle steps with wait locations (`wfill`).

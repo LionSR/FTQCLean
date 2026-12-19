@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.UnivModel
-import FTQCSkel.FT.Hamiltonian.PreModel
+import FTQCLean.FT.Hamiltonian.PreModel
 
 /-!
 # The scheduled tower with magic states, with its prewaits

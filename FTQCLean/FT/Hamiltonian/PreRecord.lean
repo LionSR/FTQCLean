@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.InputBorn
-import FTQCSkel.FT.Hamiltonian.PreFill
+import FTQCLean.FT.Hamiltonian.PreFill
 
 /-!
 # Pauli faults before the preparation of a qubit

@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Universal.ParBook
-import FTQCSkel.FT.LocalCP.Geom
-import FTQCSkel.FT.LocalCP.Tower
+import FTQCLean.FT.LocalCP.Geom
+import FTQCLean.FT.LocalCP.Tower
 
 /-!
 # The threshold theorem on two lines with nearest-neighbour gates and CP faults
@@ -28,7 +28,7 @@ at a time.
 
 * `FProg.colW`, `FProg.lftW`, `FProg.lftNoisyW`, `FProg.lftSizeW`: the fault-tolerant circuit on
   two lines, under noise, and its number of locations.
-* `FProg.lThreshold`, `FProg.errL`, `FProg.lBound`: the threshold rate `1 / (2 lC)`, the error at
+* `FProg.lThreshold`, `FProg.errLoc`, `FProg.lBound`: the threshold rate `1 / (2 lC)`, the error at
   `r` rounds and level `l`, and the size bound `K T ^ 4 log (2 + T / ε) ^ a`.
 
 ## Main statements
@@ -44,7 +44,7 @@ at a time.
 
 * the faults are block-local CP maps seeing the gate selected by the controller, every qubit
   with its own environment, the ancillas used to move a qubit its own
-  (`FTQCSkel.FT.LocalCP.WalkReal`); an environment attached to a site and passed from one qubit
+  (`FTQCLean.FT.LocalCP.WalkReal`); an environment attached to a site and passed from one qubit
   to the next one placed there is not covered;
 * the size is `K T ^ 4 log (2 + T / ε) ^ 80`, not `T polylog`: the logical program runs one
   location at a time on one line, its `CNOT`s on qubits up to the size of the register apart;
@@ -144,7 +144,7 @@ on `m` qubits at the rate `p`: `300 U ^ 4 (lC p) ^ (2 ^ l) / lC` for the `U = lo
 locations of the program, each standing for at most `203 U ^ 3` locations of the level `0`
 (walks and waits), and the error `√X + X / 2` of the distilled magic states,
 `X = k 105 ^ (2 ^ r - 1) (lInj p) ^ (2 ^ r)`. -/
-noncomputable def errL (p : ℝ) (r l k m : ℕ) : ℝ :=
+noncomputable def errLoc (p : ℝ) (r l k m : ℕ) : ℝ :=
   300 * (locU r k m : ℝ) ^ 4 * (1 / (lC : ℝ) * ((lC : ℝ) * p) ^ 2 ^ l) +
     (√(k * (105 ^ (2 ^ r - 1) * ((lInj : ℝ) * p) ^ 2 ^ r)) +
       k * (105 ^ (2 ^ r - 1) * ((lInj : ℝ) * p) ^ 2 ^ r) / 2)
@@ -163,11 +163,11 @@ theorem card_WQ_add_two_le (gl : List (RGate ι)) (r : ℕ) :
 /-- **The error on two lines at `r` rounds and the level `l`**: below the threshold rate,
 adversarial noise of rate at most `p` on the fault-tolerant circuit on two lines, started in an
 arbitrary joint state, gives the measurement distribution of the word on `|0…0⟩` within
-`errL`. -/
+`errLoc`. -/
 theorem statDist_lftNoisyW_le (gl : List (RGate ι)) (r l : ℕ) {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < lThreshold) {I : Type} [Fintype I] (ν : AdvNoise (lftNoisyW gl r l) I)
     (hν : ∀ L, ν.rate L ≤ p) :
-    statDist ν.out (wordLaw gl) ≤ errL p r l gl.length (Fintype.card ι) := by
+    statDist ν.out (wordLaw gl) ≤ errLoc p r l gl.length (Fintype.card ι) := by
   obtain ⟨ν', ho, hr⟩ := QSpec.exists_advNoise_joint (resetFirst_lftW gl r l) ν
   have hC : (0 : ℝ) < lC :=
     Nat.cast_pos.2 (Nat.mul_pos (Nat.choose_pos (by norm_num)) (by norm_num [lD]))
@@ -229,7 +229,7 @@ theorem statDist_lftNoisyW_le (gl : List (RGate ι)) (r l : ℕ) {p : ℝ} (hp0 
     have : (((N₀ + 2 : ℕ) : ℝ)) * (((7 * W + 1 : ℕ) : ℝ) * D₀) ≤ 300 * (U : ℝ) ^ 4 := by
       exact_mod_cast hcoef
     nlinarith
-  unfold errL
+  unfold errLoc
   refine le_trans h (add_le_add hcoef'
     (add_le_add (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk hc)) ?_))
   exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk hc) zero_le_two
@@ -339,11 +339,11 @@ theorem lbL_pos (p ε : ℝ) (k m : ℕ) : 0 < lbL p ε k m := by
   positivity
 
 /-- **The choice of the rounds and the level on two lines**: for `0 < p` below the threshold and
-`ε > 0` there are `r` and `l` with `errL p r l k m ≤ ε` and size `lF ^ l · 300 U ^ 4` at most
+`ε > 0` there are `r` and `l` with `errLoc p r l k m ≤ ε` and size `lF ^ l · 300 U ^ 4` at most
 `lF x ^ 42 · 300 L ^ 4`, `U = locU r k m`, `L = lbL`, `x = xL`. -/
 theorem exists_rl_lChoice (k m : ℕ) {p ε : ℝ} (hp0 : 0 < p) (hp : p < lThreshold)
     (hε : 0 < ε) :
-    ∃ r l : ℕ, errL p r l k m ≤ ε ∧
+    ∃ r l : ℕ, errLoc p r l k m ≤ ε ∧
       (lF : ℝ) ^ l * (300 * (locU r k m : ℝ) ^ 4) ≤
         lF * xL p ε (lbL p ε k m) ^ 42 * (300 * lbL p ε k m ^ 4) := by
   have hCp := lC_mul_le_half hp
@@ -414,7 +414,7 @@ theorem exists_rl_lChoice (k m : ℕ) {p ε : ℝ} (hp0 : 0 < p) (hp : p < lThre
       nlinarith [hXδ.trans (min_le_right _ _)]
     have hXs : X ≤ √X := by
       nlinarith [Real.sq_sqrt hX0, Real.sqrt_nonneg X, Real.sqrt_le_one.mpr hX1]
-    unfold errL
+    unfold errLoc
     linarith
   · calc (lF : ℝ) ^ l * (300 * (locU r k m : ℝ) ^ 4)
         ≤ (lF * xL p ε Lb ^ 42) * (300 * Lb ^ 4) := by gcongr
@@ -422,11 +422,11 @@ theorem exists_rl_lChoice (k m : ℕ) {p ε : ℝ} (hp0 : 0 < p) (hp : p < lThre
 /-- **The choice of the rounds and the level on two lines**: there is a constant `K` such that,
 for every rate `p` below the threshold, every word of `k` gates on `m ≥ 1` qubits and every
 `ε > 0`, there are `r` and `l` with size bound at most `K T ^ 4 log (2 + T / ε) ^ 64`,
-`T = k + 2 m`, and, when `ε < 1`, with `errL` at most `ε`. -/
+`T = k + 2 m`, and, when `ε < 1`, with `errLoc` at most `ε`. -/
 theorem exists_rl_lBound :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {p : ℝ}, 0 ≤ p → p < lThreshold → ∀ (k m : ℕ), 0 < m →
       ∀ {ε : ℝ}, 0 < ε → ∃ r l : ℕ,
-        (ε < 1 → errL p r l k m ≤ ε) ∧
+        (ε < 1 → errLoc p r l k m ≤ ε) ∧
         (lF : ℝ) ^ l * (300 * (locU r k m : ℝ) ^ 4) ≤ lBound K 64 (k + 2 * m) ε := by
   have hl2 := Real.log_two_gt_d9
   refine ⟨lF * 29 ^ 42 * 300 * 840 ^ 4, by positivity, ?_⟩
@@ -466,7 +466,7 @@ theorem exists_rl_lBound :
   · exact ⟨0, 0, fun h => absurd h1 (not_le.mpr h), hbase⟩
   rcases hp0.eq_or_lt with rfl | hp0
   · refine ⟨0, 0, fun _ => ?_, hbase⟩
-    unfold errL
+    unfold errLoc
     simp only [mul_zero, pow_zero, pow_one, Real.sqrt_zero, zero_div, add_zero]
     exact hε.le
   obtain ⟨r, l, he, hs⟩ := exists_rl_lChoice k m hp0 hp hε

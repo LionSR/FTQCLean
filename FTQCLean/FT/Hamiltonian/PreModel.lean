@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.WaitModel
-import FTQCSkel.FT.Hamiltonian.PreFill
+import FTQCLean.FT.Hamiltonian.PreFill
 
 /-!
 # The Hamiltonian model of a circuit with its prewaits

@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.WaitThreshold
-import FTQCSkel.FT.Hamiltonian.PreModel
-import FTQCSkel.FT.Hamiltonian.PreStab
+import FTQCLean.FT.Hamiltonian.PreModel
+import FTQCLean.FT.Hamiltonian.PreStab
 
 /-!
 # Theorem 15.5 in the Hamiltonian model, with the qubits coupled before their preparation
