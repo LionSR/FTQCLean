@@ -172,18 +172,68 @@ the fault path `F`. -/
 noncomputable def mfLocSet (F : Finset ℕ) (p : ℕ) : Set (Matrix Reg2 Reg2 ℂ) :=
   if p ∈ F then faultSet2 (mfSupp p) else Set.range (mfGate p).op
 
--- SKEL unit=g15.mu_gadget size=S route=getD of a flatMap over List.range, induction on groups
+/-- The total length of the first `l` lists of a sequence is at most that of the first `n`, for
+`l ≤ n`. -/
+theorem sum_map_range_mono (g : ℕ → ℕ) {l n : ℕ} (h : l ≤ n) :
+    ((List.range l).map g).sum ≤ ((List.range n).map g).sum := by
+  induction n, h using Nat.le_induction with
+  | base => exact le_rfl
+  | succ n _ ih => rw [List.sum_range_succ]; omega
+
+/-- The entry `start l + i` of the concatenation of the lists `f 0, …, f (n - 1)` is the entry
+`i` of `f l`, where `start l` is the total length of `f 0, …, f (l - 1)`. -/
+theorem getD_flatMap_range {α : Type*} (f : ℕ → List α) (d : α) {n l i : ℕ} (hl : l < n)
+    (hi : i < (f l).length) :
+    ((List.range n).flatMap f).getD (((List.range l).map fun j => (f j).length).sum + i) d =
+      (f l).getD i d := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    rw [List.range_succ, List.flatMap_append]
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hl with hl | rfl
+    · have h1 := sum_map_range_mono (fun j => (f j).length) (Nat.succ_le_of_lt hl)
+      rw [List.sum_range_succ] at h1
+      rw [List.getD_append _ _ _ _ (by rw [List.length_flatMap]; omega), ih hl]
+    · rw [List.getD_append_right _ _ _ _ (by rw [List.length_flatMap]; omega),
+        List.length_flatMap]
+      simp
+
+/-- Every position before the end of the concatenation of lists of lengths `g 0, …, g (n - 1)`
+lies in one of the lists. -/
+theorem exists_lt_sum_map_range (g : ℕ → ℕ) {n p : ℕ} (hp : p < ((List.range n).map g).sum) :
+    ∃ l i, l < n ∧ i < g l ∧ p = ((List.range l).map g).sum + i := by
+  induction n with
+  | zero => simp at hp
+  | succ n ih =>
+    rw [List.sum_range_succ] at hp
+    by_cases h : p < ((List.range n).map g).sum
+    · obtain ⟨l, i, hl, hi, rfl⟩ := ih h
+      exact ⟨l, i, by omega, hi, rfl⟩
+    · exact ⟨n, p - ((List.range n).map g).sum, by omega, by omega, by omega⟩
+
 /-- The locations of the group `l` are the locations `mfStart l + i`, `i < mlen l`. -/
 theorem getD_mfList {l i : ℕ} (hl : l < 118) (hi : i < mlen l) :
     mfList.getD (mfStart l + i) (KFam.one, ∅) = (mfSub l).getD i (KFam.one, ∅) ∧
       mfGrp (mfStart l + i) = l := by
-  sorry
+  constructor
+  · have h := getD_flatMap_range mfSub (KFam.one, ∅) hl (i := i) (by rwa [length_mfSub])
+    simp only [length_mfSub] at h
+    exact h
+  · have h := getD_flatMap_range (fun l => List.replicate (mlen l) l) 0 hl (i := i)
+      (by rwa [List.length_replicate])
+    simp only [List.length_replicate, List.getD_replicate _ hi] at h
+    exact h
 
--- SKEL unit=g15.mu_gadget size=S route=mfStart 118 = mfN; the groups partition the positions
+/-- The groups of the `118` locations fill the `mfN` locations of the gadget. -/
+theorem mfStart_118 : mfStart 118 = mfN := by
+  rw [mfN_eq]
+  decide
+
 /-- Every location of the measurement-free gadget lies in a group. -/
 theorem exists_mfStart_add {p : ℕ} (hp : p < mfN) :
     ∃ l i, l < 118 ∧ i < mlen l ∧ p = mfStart l + i := by
-  sorry
+  rw [← mfStart_118] at hp
+  exact exists_lt_sum_map_range mlen hp
 
 -- SKEL unit=g15.mu_gadget size=S route=cases of mfSub; ftSupp_ver0, ftSupp_ver1, ftSupp_ec
 /-- **The locations replacing a location act on qubits of that location.** -/

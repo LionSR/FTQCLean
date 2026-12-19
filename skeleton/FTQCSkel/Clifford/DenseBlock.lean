@@ -34,6 +34,8 @@ Section 6.5, Theorem 6.9, p. 107 (stated without proof).
 * `CliffordDense.glue`: a basis state of the register with the qubits `e k` overwritten.
 * `CliffordDense.IsBlockDiag`: matrices that leave the qubits outside the range of `e` alone.
 * `CliffordDense.blockAt`: the block of a matrix at a basis state.
+* `CliffordDense.blockSubgroup`: the blocks at a basis state of the block diagonal elements of a
+  group of unitaries.
 
 ## Main statements
 
@@ -338,11 +340,25 @@ theorem exists_clifford_blockAt_eq {e : κ → ι} (he : Function.Injective e)
   rw [blockAt_smul, hs]
   exact hCV.symm
 
--- SKEL unit=g6.cd_block size=M route=`H` is the image of the subgroup `{g ∈ G | IsBlockDiag e
---   g}` under the homomorphism `g ↦ blockAt e s g` (`blockAt_mul`, `blockAt_one`,
---   `blockAt_mem_unitaryGroup`); it contains `Clifford κ` by `exists_clifford_blockAt_eq`; if `F`
---   covers `G` modulo phases, the blocks of the block diagonal members of `F` cover `H` (if `g = c
---   • h` with `g` unitary then `c ≠ 0` and `h = c⁻¹ • g` is block diagonal, `blockAt_smul`)
+/-- The blocks at the basis state `s` of the block diagonal elements of a group `G` of unitaries
+of the register, as a group of unitaries of the sub-register. -/
+def blockSubgroup {e : κ → ι} (he : Function.Injective e)
+    (G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)) (s : ι → F2) :
+    Subgroup (Matrix.unitaryGroup (κ → F2) ℂ) where
+  carrier := {V | ∃ g ∈ G, IsBlockDiag e (g : Matrix (ι → F2) (ι → F2) ℂ) ∧
+    (V : Matrix (κ → F2) (κ → F2) ℂ) = blockAt e s (g : Matrix (ι → F2) (ι → F2) ℂ)}
+  mul_mem' := by
+    rintro V₁ V₂ ⟨g₁, hg₁, hb₁, hV₁⟩ ⟨g₂, hg₂, hb₂, hV₂⟩
+    refine ⟨g₁ * g₂, mul_mem hg₁ hg₂, hb₁.mul hb₂, ?_⟩
+    rw [Matrix.UnitaryGroup.mul_val, Matrix.UnitaryGroup.mul_val, hV₁, hV₂,
+      blockAt_mul he s _ hb₂]
+  one_mem' := ⟨1, one_mem G, isBlockDiag_one e, (blockAt_one he s).symm⟩
+  inv_mem' := by
+    rintro V ⟨g, hg, hb, hV⟩
+    refine ⟨g⁻¹, inv_mem hg, hb.conjTranspose, ?_⟩
+    change star V.val = blockAt e s (star g.val)
+    rw [Matrix.star_eq_conjTranspose, Matrix.star_eq_conjTranspose, hV, blockAt_conjTranspose]
+
 /-- **The induced group on a sub-register.** Let `G` contain the Clifford group of the register
 and be finite modulo phases, and let `U ∈ G` be block diagonal along the injective map `e`.
 Then, for every basis state `s`, some subgroup of the unitary group of the sub-register
@@ -356,7 +372,30 @@ theorem exists_subgroup_blockAt_mem {e : κ → ι} (he : Function.Injective e)
       FiniteModPhases (H : Set (Matrix.unitaryGroup (κ → F2) ℂ)) ∧
       ∃ V ∈ H, (V : Matrix (κ → F2) (κ → F2) ℂ) =
         blockAt e s (U : Matrix (ι → F2) (ι → F2) ℂ) := by
-  sorry
+  classical
+  refine ⟨blockSubgroup he G s, fun C hC => ?_, ?_,
+    ⟨_, blockAt_mem_unitaryGroup he s U.property hb⟩, ⟨U, hU, hb, rfl⟩, rfl⟩
+  · obtain ⟨W, hW, hbW, hsW⟩ := exists_clifford_blockAt_eq he hC
+    exact ⟨W, hCG hW, hbW, (hsW s).symm⟩
+  obtain ⟨F, hF⟩ := hG
+  let f : Matrix.unitaryGroup (ι → F2) ℂ → Matrix.unitaryGroup (κ → F2) ℂ := fun h =>
+    if hh : IsBlockDiag e (h : Matrix (ι → F2) (ι → F2) ℂ) then
+      ⟨blockAt e s h, blockAt_mem_unitaryGroup he s h.property hh⟩ else 1
+  refine ⟨F.image f, ?_⟩
+  rintro V ⟨g, hg, hb, hV⟩
+  obtain ⟨h, hhF, c, hgc⟩ := hF g hg
+  have hc : c ≠ 0 := by
+    rintro rfl
+    have h1 := Matrix.UnitaryGroup.star_mul_self g
+    rw [hgc, zero_smul, Matrix.mul_zero] at h1
+    exact zero_ne_one h1
+  have hbh : IsBlockDiag e (h : Matrix (ι → F2) (ι → F2) ℂ) := by
+    have : (h : Matrix (ι → F2) (ι → F2) ℂ) = c⁻¹ • (g : Matrix (ι → F2) (ι → F2) ℂ) := by
+      rw [hgc, smul_smul, inv_mul_cancel₀ hc, one_smul]
+    exact this ▸ hb.smul c⁻¹
+  refine ⟨f h, Finset.mem_image_of_mem f hhF, c, ?_⟩
+  simp only [f, dite_eq_left hbh]
+  rw [hV, hgc, blockAt_smul]
 
 /-- **Theorem 6.9 for an extra gate with a block that forces infinitely many elements.** Let
 `G` contain the Clifford group of the register and a unitary `U` that is block diagonal along

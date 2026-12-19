@@ -98,7 +98,7 @@ theorem prodSet_flatMap_subset (N : ℕ) (sub : ℕ → List (Set (Matrix L L �
         omega)
       rwa [List.getD_append _ _ _ _ hp] at hp'
 
-/-- The total lengths of the first `a` and of the first `b ≥ a` groups. -/
+/-- The total length of the first `a` groups is at most that of the first `b ≥ a` groups. -/
 theorem sum_map_range_le (g : ℕ → ℕ) {a b : ℕ} (h : a ≤ b) :
     ((List.range a).map g).sum ≤ ((List.range b).map g).sum := by
   induction b, h using Nat.le_induction with
@@ -168,9 +168,8 @@ theorem mfStart_eq_mfN : mfStart 118 = mfN := by
 /-- The locations of the group of the location `l < 118` are locations of the measurement-free
 gadget. -/
 theorem mfStart_add_lt {l i : ℕ} (hl : l < 118) (hi : i < mlen l) : mfStart l + i < mfN := by
-  have h := sum_map_range_le mlen (Nat.succ_le_of_lt hl)
-  rw [List.sum_range_succ] at h
-  change mfStart l + mlen l ≤ mfStart 118 at h
+  have h : mfStart (l + 1) ≤ mfStart 118 := sum_map_range_le mlen (Nat.succ_le_of_lt hl)
+  rw [mfStart_succ] at h
   rw [← mfStart_eq_mfN]
   omega
 
@@ -211,19 +210,44 @@ theorem prodUpTo_group_mem (F : Finset ℕ) {l : ℕ} (hl : l < 118) (Y : ℕ �
     rwa [mfLocSet, ite_eq_right (hnot i hi'), mfGate, (getD_mfList hl hi').1,
       List.getD_eq_getElem _ _ hi] at hYi
 
--- SKEL unit=g15.mu_refine size=M route=prodSet_flatMap_subset with the groups of mfLocSet F
 /-- **The measurement-free gadget against the gadget with measurements**: every product of one
 operator per location of the measurement-free gadget, ideal outside `F` and arbitrary on the
 qubits of the locations of `F`, is a combination of such products for the Steane EC gadget with
 verified ancillas and the fault path `F.image mfGrp`. -/
 theorem prodSet_mfLocSet_subset (F : Finset ℕ) :
     prodSet (mfLocSet F) mfN ⊆ Submodule.span ℂ (prodSet (ftLocSet (F.image mfGrp)) 118) := by
-  sorry
+  let sub : ℕ → List (Set (Matrix Reg2 Reg2 ℂ)) := fun l =>
+    (List.range (mlen l)).map fun i => mfLocSet F (mfStart l + i)
+  have hlen : ∀ l, (sub l).length = mlen l := fun l => by simp [sub]
+  have hflatLen : ((List.range 118).flatMap sub).length = mfN := by
+    rw [List.length_flatMap, ← mfStart_eq_mfN]
+    simp only [hlen]
+    rfl
+  have hflat : ∀ p < mfN, ((List.range 118).flatMap sub).getD p ∅ = mfLocSet F p := by
+    intro p hp
+    obtain ⟨l, i, hl, hi, rfl⟩ := exists_mfStart_add hp
+    rw [show mfStart l = ((List.range l).map mlen).sum from rfl,
+      getD_flatMap_range sub mlen hlen ∅ 118 l hl i hi,
+      List.getD_eq_getElem _ _ (by rwa [hlen])]
+    simp only [sub, List.getElem_map, List.getElem_range]
+    rfl
+  have key := prodSet_flatMap_subset 118 sub (ftLocSet (F.image mfGrp)) fun l hl Y hY => by
+    rw [hlen]
+    refine prodUpTo_group_mem F hl Y fun i hi => ?_
+    have h := hY i (by rwa [hlen])
+    simpa [sub] using h
+  rintro _ ⟨Y, hY, rfl⟩
+  refine key ⟨Y, fun p hp => ?_, by rw [hflatLen]⟩
+  rw [hflatLen] at hp
+  dsimp only
+  rw [hflat p hp]
+  exact hY p hp
 
+/-- The fault path of the gadget with measurements has at most as many locations as the fault
+path of the measurement-free gadget. -/
 theorem card_image_mfGrp_le (F : Finset ℕ) : (F.image mfGrp).card ≤ F.card :=
   Finset.card_image_le
 
--- SKEL unit=g15.mu_refine size=M route=as CompiledEC.isECb_chain: esl_chain_mem, ftSl_mem, mono
 /-- **Theorem 12.5 for the measurement-free Steane EC gadget, as any chain of maps on the qubits
 of one block** (Gottesman, Section 15.3.1, Figure 15.5; Definitions 10.17, 10.18, `t = 1`, plain
 location count): if the maps at the faulty locations `F` act on the qubits of their locations
@@ -237,7 +261,42 @@ theorem isECb_mfChain {Eb : Type} [Fintype Eb] [DecidableEq Eb] (e₀ : EnvE2 Eb
     (hid : ∀ l < mfN, l ∉ F → ∀ k, ∃ g A, (f (a0 + l)).op k = (mfGate l).op g ⊗ₖ A)
     (p : (KFam.chain f a0 mfN).idx) :
     (sCode.envExt (EnvE2 Eb) e₀).IsECb 1 (blkOp2 ((KFam.chain f a0 mfN).op p)) F.card := by
-  sorry
+  by_cases hF1 : F.card ≤ 1
+  · have hG1 : (F.image mfGrp).card ≤ 1 := (card_image_mfGrp_le F).trans hF1
+    refine steaneEC_envExt_isECb sFrame_isMinWeight e₀ fun u u' => ?_
+    have hmem : ∀ e e' : ECQ2 → Eb, esl e e' ((KFam.chain f a0 mfN).op p) ∈
+        Submodule.span ℂ (prodSet (ftLocSet (F.image mfGrp)) 118) := by
+      intro e e'
+      refine Submodule.span_le.2 (prodSet_mfLocSet_subset F) ?_
+      refine esl_chain_mem f a0 (mfLocSet F) mfN (fun l hl k e e' => ?_) mfN le_rfl p e e'
+      by_cases hF : l ∈ F
+      · rw [mfLocSet, ite_eq_left hF, faultSet2, ← supportedOperators_eq_span_piKron]
+        exact DepthOne.isSupportedOn_esl (hloc l hl hF k) e e'
+      · rw [mfLocSet, ite_eq_right hF]
+        obtain ⟨g, A, hK⟩ := hid l hl hF k
+        rw [hK, esl_kron]
+        exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨g, rfl⟩)
+    obtain ⟨⟨a, b, r, x⟩, e⟩ := u
+    obtain ⟨⟨a', b', r', x'⟩, e'⟩ := u'
+    rw [esl_blkOp2]
+    have h := hmem e e'
+    generalize esl e e' ((KFam.chain f a0 mfN).op p) = M at h
+    induction h using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨Y, hY, rfl⟩ := hy
+      exact Submodule.span_mono (steaneECOps_mono (card_image_mfGrp_le F))
+        (ftSl_mem hG1 hY a b a' b' r r' x x')
+    | zero =>
+      have : vsl a b a' b' (rslR r r' (xsl x x' 0)) = 0 := by ext; rfl
+      rw [this]
+      exact Submodule.zero_mem _
+    | add y z _ _ hy hz =>
+      rw [xsl_add, rslR_add, vsl_add]
+      exact Submodule.add_mem _ hy hz
+    | smul c y _ hy =>
+      rw [xsl_smul, rslR_smul, vsl_smul]
+      exact Submodule.smul_mem _ c hy
+  · exact isECb_of_lt _ (t := 1) (by omega) _
 
 end MFSteane
 
