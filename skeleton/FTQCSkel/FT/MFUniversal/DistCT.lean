@@ -155,9 +155,8 @@ omit [Fintype W] [DecidableEq W] in
 theorem ctBit_two (bit : W → Bool) (w : W) : ctBit bit (w, 2) = true := by
   simp [ctBit]
 
-omit [DecidableEq W] in
 /-- A location with a gadget in the table with magic states is well typed. -/
-theorem ok_of_mem_mfDomT [DecidableEq W] {bit : W → Bool} {k : WLoc W}
+theorem ok_of_mem_mfDomT {bit : W → Bool} {k : WLoc W}
     (hk : k ∈ mfDomT bit) : k.Ok bit := by
   rcases hk with hk | ⟨a, ha, rfl⟩
   · exact hk.1
