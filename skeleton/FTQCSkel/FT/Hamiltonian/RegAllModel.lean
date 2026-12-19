@@ -81,7 +81,47 @@ theorem intervalIntegrable_of_steps {f : ℝ → E} {D : ℕ} {g : ℕ → ℝ �
   exact sum_congr rfl fun j hj =>
     (intervalIntegrable_step (hg j (mem_range.1 hj)) (hfg j (mem_range.1 hj))).2
 
+omit [NormedSpace ℝ E] in
+/-- **`L¹` convergence from the time steps**: if during each of the `D` time steps `F n - G` is
+a finite sum of functions whose integrals of norms over `[0, 1]` tend to zero, then
+`∫₀ᴰ ‖F n - G‖ → 0`. -/
+theorem tendsto_integral_norm_sub_of_steps {ι : Type*} {F : ℕ → ℝ → E} {G : ℝ → E} {D : ℕ}
+    (I : ℕ → Finset ι) {φ : ℕ → ι → ℝ → E} (hφ : ∀ n i, IntervalIntegrable (φ n i) volume 0 1)
+    (hFG : ∀ n, ∀ j < D, ∀ s ∈ Set.Ico (0 : ℝ) 1,
+      F n (j + s) - G (j + s) = ∑ i ∈ I j, φ n i s)
+    (hlim : ∀ i, Filter.Tendsto (fun n => ∫ s in (0 : ℝ)..1, ‖φ n i s‖) Filter.atTop (nhds 0)) :
+    Filter.Tendsto (fun n => ∫ t in (0 : ℝ)..D, ‖F n t - G t‖) Filter.atTop (nhds 0) := by
+  have hsum : ∀ n (s : Finset ι), IntervalIntegrable (fun t => ∑ i ∈ s, φ n i t) volume 0 1 :=
+    fun n s => by simpa only [Finset.sum_fn] using IntervalIntegrable.sum s fun i _ => hφ n i
+  have hnorm : ∀ n (s : Finset ι),
+      IntervalIntegrable (fun t => ∑ i ∈ s, ‖φ n i t‖) volume 0 1 :=
+    fun n s => by simpa only [Finset.sum_fn] using IntervalIntegrable.sum s fun i _ => (hφ n i).norm
+  refine squeeze_zero (fun n => intervalIntegral.integral_nonneg (Nat.cast_nonneg D)
+    fun _ _ => norm_nonneg _) (fun n => ?_)
+    (by simpa using tendsto_finsetSum (range D) fun j _ => tendsto_finsetSum (I j) fun i _ =>
+      hlim i : Filter.Tendsto (fun n => ∑ j ∈ range D, ∑ i ∈ I j,
+        ∫ s in (0 : ℝ)..1, ‖φ n i s‖) Filter.atTop (nhds 0))
+  rw [(intervalIntegrable_of_steps (f := fun t => ‖F n t - G t‖)
+    (g := fun j s => ‖∑ i ∈ I j, φ n i s‖) (fun j _ => (hsum n (I j)).norm)
+    fun j hj s hs => by rw [hFG n j hj s hs]).2]
+  refine sum_le_sum fun j _ => ?_
+  rw [← intervalIntegral.integral_finsetSum fun i _ => (hφ n i).norm]
+  exact intervalIntegral.integral_mono_on zero_le_one (hsum n (I j)).norm (hnorm n (I j))
+    fun s _ => norm_sum_le _ _
+
 end NonMarkovianModel
+
+namespace QHam
+
+/-- The time step of the time `j + s` is `j`, and the time since its beginning is `s`, for
+`s ∈ [0, 1)`. -/
+theorem floor_fract_natCast_add (j : ℕ) {s : ℝ} (hs : s ∈ Set.Ico (0 : ℝ) 1) :
+    ⌊(j : ℝ) + s⌋₊ = j ∧ Int.fract ((j : ℝ) + s) = s := by
+  refine ⟨?_, by rw [Int.fract_natCast_add, Int.fract_eq_self.mpr hs]⟩
+  rw [Nat.floor_eq_iff (by linarith [hs.1, (Nat.cast_nonneg j : (0 : ℝ) ≤ j)])]
+  constructor <;> linarith [hs.1, hs.2]
+
+end QHam
 
 namespace QHam
 
@@ -168,12 +208,7 @@ theorem HS_isSelfAdjoint (s : ℝ) : IsSelfAdjoint (M.HS s) :=
 /-- The system Hamiltonian during the time step `j`: the sum of the terms of its locations. -/
 theorem HS_add (j : ℕ) {s : ℝ} (hs : s ∈ Set.Ico (0 : ℝ) 1) :
     M.HS (j + s) = ∑ l with M.time l = j, cellMat l (M.k l s) := by
-  have hfl : ⌊(j : ℝ) + s⌋₊ = j := by
-    rw [Nat.floor_eq_iff (by linarith [hs.1, (Nat.cast_nonneg j : (0 : ℝ) ≤ j)])]
-    constructor <;> linarith [hs.1, hs.2]
-  have hfr : Int.fract ((j : ℝ) + s) = s := by
-    rw [Int.fract_natCast_add, Int.fract_eq_self.mpr hs]
-  rw [HS, hfl, hfr]
+  rw [HS, (floor_fract_natCast_add j hs).1, (floor_fract_natCast_add j hs).2]
 
 /-- The term of a location, as an operator, is integrable during its step. -/
 theorem intervalIntegrable_cellMat_k (l : D.L) :
@@ -281,7 +316,6 @@ namespace HamModelReg
 
 variable {D : STower.Circuit Out} {r : ℕ} (M : HamModelReg D H r)
 
--- SKEL unit=g15.ra_model size=L route=exists_continuous_generator_tendsto for every location
 /-- **The evolution of a model with integrable terms is a limit of evolutions of models whose
 system Hamiltonian is continuous during each step**, with the same schedule, the same locations
 of the coupling terms and, as integrable noise, the bath Hamiltonian and the coupling of the
@@ -291,7 +325,66 @@ theorem exists_tendsto_noise :
       (∀ n, (M₀ n).steps = M.steps ∧ (M₀ n).time = M.time ∧ (M₀ n).cloc = M.cloc ∧
         (N n).HB = M.HB ∧ (N n).hSB = M.hSB) ∧
       Filter.Tendsto (fun n => (N n).evolution) Filter.atTop (nhds M.evolution) := by
-  sorry
+  choose x hxm hxl using fun l => List.mem_map.1 (D.complete l)
+  have hx : ∀ y ∈ D.prog, x y.1 = y := fun y hy =>
+    List.inj_on_of_nodup_map D.nodup (hxm y.1) hy (hxl y.1)
+  choose kn hkH hkc hkl hke hkt using fun l => exists_continuous_generator_tendsto (H := H) l
+    (opSupp (x l).2) (M.k_isHermitian l) (M.k_integrable l) fun s b b' => by
+      simpa only [hxl] using M.k_local (x l) (hxm l) s b b'
+  let M₀ : ℕ → HamModel D H r := fun n =>
+    { steps := M.steps
+      one_le_steps := M.one_le_steps
+      time := M.time
+      time_lt := M.time_lt
+      time_sorted := M.time_sorted
+      disjoint := M.disjoint
+      k := fun l => kn l n
+      k_isHermitian := fun l => hkH l n
+      k_continuousOn := fun l => hkc l n
+      k_local := fun y hy => by simpa only [hx y hy] using hkl y.1 n
+      k_ideal := fun y hy Ψ hΨ => (congrArg (· Ψ) (hke y.1 n)).trans (M.k_ideal y hy Ψ hΨ)
+      HB := 0
+      HB_isSelfAdjoint := fun _ => IsSelfAdjoint.zero _
+      HB_mem := fun _ => zero_mem _
+      HB_stepwise := fun _ _ => ⟨0, continuousOn_const, fun _ _ => rfl⟩
+      hSB := 0
+      hSB_isSelfAdjoint := fun _ _ => IsSelfAdjoint.zero _
+      hSB_stepwise := fun _ _ _ => ⟨0, continuousOn_const, fun _ _ => rfl⟩
+      cloc := M.cloc
+      cloc_some := fun j hj a l hl => by
+        obtain ⟨y, hy, hyl, ht, -⟩ := M.cloc_some j hj a l hl
+        exact ⟨y, hy, hyl, ht, fun _ _ => zero_mem _⟩
+      cloc_none := fun _ _ _ _ _ _ => rfl }
+  let N : ∀ n, (M₀ n).Noise := fun n =>
+    { HB := M.HB
+      HB_isSelfAdjoint := M.HB_isSelfAdjoint
+      HB_mem := M.HB_mem
+      HB_integrable := M.HB_integrable
+      hSB := M.hSB
+      hSB_isSelfAdjoint := M.hSB_isSelfAdjoint
+      hSB_integrable := M.hSB_integrable
+      cloc_some := M.cloc_some
+      cloc_none := M.cloc_none }
+  refine ⟨M₀, N, fun n => ⟨rfl, rfl, rfl, rfl, rfl⟩, ?_⟩
+  rcases subsingleton_or_nontrivial (CoherentTower.Op (Cfg D.L D.Q) H) with hA | hA
+  · simp only [Subsingleton.elim _ M.evolution]
+    exact tendsto_const_nhds
+  have hII : ∀ {f : ℝ → CoherentTower.Op (Cfg D.L D.Q) H},
+      IntegrableOn f (Set.Icc 0 (M.steps : ℝ)) → IntervalIntegrable f volume 0 M.steps :=
+    fun hf => (intervalIntegrable_iff_integrableOn_Icc_of_le (Nat.cast_nonneg _)).2 hf
+  have hev : ∀ n, (N n).evolution =
+      dysonExp (fun s => (M₀ n).HS s + M.HB s + ∑ a, M.hSB a s) M.steps := fun n => rfl
+  simp only [hev]
+  refine tendsto_dysonExp_of_tendsto_integral (Nat.cast_nonneg _) (fun n =>
+    (((M₀ n).HS_stepwise.intervalIntegrable.add (hII M.HB_integrable)).add
+      (intervalIntegrable_sum fun a => hII (M.hSB_integrable a)))) M.intervalIntegrable_generator ?_
+  simp only [add_sub_add_right_eq_sub]
+  refine tendsto_integral_norm_sub_of_steps (fun j => univ.filter fun l => M.time l = j)
+    (φ := fun n l s => cellMat l (kn l n s) - cellMat l (M.k l s)) (fun n l =>
+      (((continuous_cellMat l).comp_continuousOn (hkc l n)).intervalIntegrable_of_Icc
+        zero_le_one).sub (M.intervalIntegrable_cellMat_k l)) (fun n j _ s hs => ?_) hkt
+  rw [sum_sub_distrib, ← M.HS_add j hs, HamModel.HS, (floor_fract_natCast_add j hs).1,
+    (floor_fract_natCast_add j hs).2]
 
 /-- **A closed condition on the evolution that holds for all Hamiltonian models continuous
 during each time step, with the schedule and the locations of the coupling terms of `M` and

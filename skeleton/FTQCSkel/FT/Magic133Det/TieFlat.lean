@@ -28,14 +28,42 @@ open PauliFrame PauliFrame.Ancilla
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
--- SKEL unit=g13.tt_flat size=M route=coordinates on which the x-parts project bijectively
 omit [DecidableEq Q] in
 /-- **A set of qubits for the Hadamard gates.** For an isotropic space `T` of Pauli classes there
 is a set `H` of qubits such that no nonzero element of `T` has only `X` factors on `H` and only
 `Z` factors off `H`. -/
 theorem exists_hadamardSet {T : Submodule F2 (Symp Q F2)} (hT : T ≤ Symp.dual T) :
     ∃ H : Finset Q, ∀ v ∈ T, (∀ q ∈ H, Symp.z v q = 0) → (∀ q ∉ H, Symp.x v q = 0) → v = 0 := by
-  sorry
+  classical
+  let p : Finset Q → Prop := fun P => ∀ v ∈ T, (∀ q ∈ P, Symp.x v q = 0) → Symp.x v = 0
+  obtain ⟨P, hP, hmin⟩ := Finset.exists_min_image (univ.filter p) Finset.card
+    ⟨univ, Finset.mem_filter.2 ⟨Finset.mem_univ _, fun v _ h => funext fun q => h q (mem_univ q)⟩⟩
+  have hPp : p P := (Finset.mem_filter.1 hP).2
+  refine ⟨Pᶜ, fun v hv hz hx => ?_⟩
+  have hx' : Symp.x v = 0 := hPp v hv fun q hq => hx q (by simpa using hq)
+  refine Symp.ext_xz (by rw [hx', map_zero]) (funext fun q₀ => ?_)
+  rw [map_zero, Pi.zero_apply]
+  by_cases hq₀ : q₀ ∈ P
+  swap
+  · exact hz q₀ (by simpa using hq₀)
+  have hnot : ¬ p (P.erase q₀) := fun h =>
+    absurd (hmin _ (Finset.mem_filter.2 ⟨mem_univ _, h⟩)) (not_le.2 (card_erase_lt_of_mem hq₀))
+  simp only [p, not_forall] at hnot
+  obtain ⟨w, hw, hw0, hwne⟩ := hnot
+  have hwq : ∀ q ∈ P, q ≠ q₀ → Symp.x w q = 0 := fun q hq hne => hw0 q (mem_erase.2 ⟨hne, hq⟩)
+  have hwq₀ : Symp.x w q₀ = 1 := by
+    by_contra h
+    exact hwne (hPp w hw fun q hq => if hne : q = q₀ then
+      hne ▸ (F2.eq_zero_or_eq_one _).resolve_right h else hwq q hq hne)
+  have hform : Symp.form w v = 0 := hT hv w hw
+  rw [Symp.form_apply, hx', dotProduct_zero, zero_sub, neg_eq_zero, dotProduct,
+    Finset.sum_eq_single q₀, hwq₀, one_mul] at hform
+  · exact hform
+  · intro q _ hne
+    by_cases hq : q ∈ P
+    · rw [hwq q hq hne, zero_mul]
+    · rw [hz q (by simpa using hq), mul_zero]
+  · exact fun h => absurd (mem_univ q₀) h
 
 -- SKEL unit=g13.tt_flat size=M route=expectations of Z-type Paulis outside the stabilizer vanish
 /-- **A stabilizer state without stabilizer elements of `Z` type has amplitudes of constant

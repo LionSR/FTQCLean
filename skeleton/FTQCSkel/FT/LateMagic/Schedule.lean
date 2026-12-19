@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Tower.CompiledDistilled
 import FTQCLean.FT.Hamiltonian.OverheadRounds
+import FTQCLean.FT.Universal.LinCons
 import FTQCLean.FT.Universal.Polylog
 import FTQCSkel.FT.LateMagic.Composite
 
@@ -113,17 +114,158 @@ noncomputable def wordTime : (ccirc g).C.L → ℕ :=
   Sum.elim (fun i : TIdx g => preTime g (tQ g i))
     (Sum.elim (fun x : ι ⊕ CIdx g => preTime g (pQ g x)) mainTime)
 
--- SKEL unit=g15.lm_sched size=M route=prefix locations on distinct qubits, before the gates
+omit [Fintype ι] [DecidableEq ι] in
+/-- A gate or final measurement is at the step `1` or later. -/
+theorem one_le_mainTime (y : Fin k × Fin 3 ⊕ ι) : 1 ≤ mainTime (ι := ι) (k := k) y := by
+  rcases y with ⟨i, j⟩ | q <;> simp [mainTime]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The gates and the final measurements are at the step `4 k + 1` or before. -/
+theorem mainTime_le (y : Fin k × Fin 3 ⊕ ι) : mainTime (ι := ι) (k := k) y ≤ 4 * k + 1 := by
+  rcases y with ⟨i, j⟩ | q
+  · have := i.isLt
+    have := j.isLt
+    simp only [mainTime, Sum.elim_inl]
+    omega
+  · simp [mainTime]
+
+/-- The steps of the locations on the qubit `z` have a least element if there is one. -/
+theorem exists_min?_eq {z : ι ⊕ Fin k} {x : (Fin k × Fin 3 ⊕ ι) × Op (ι ⊕ Fin k)}
+    (hx : x ∈ (circ g).C.prog) (hz : z ∈ opSupp x.2) :
+    ∃ m, ((circ g).C.prog.filterMap fun x =>
+      if z ∈ opSupp x.2 then some (mainTime x.1) else none).min? = some m ∧ m ≤ mainTime x.1 := by
+  have hm : mainTime x.1 ∈ (circ g).C.prog.filterMap fun x =>
+      if z ∈ opSupp x.2 then some (mainTime x.1) else none :=
+    List.mem_filterMap.mpr ⟨x, hx, by simp [hz]⟩
+  obtain ⟨m, hm'⟩ := Option.isSome_iff_exists.mp (List.isSome_min?_of_mem hm)
+  exact ⟨m, hm', (List.min?_eq_some_iff.mp hm').2 _ hm⟩
+
+/-- **The step before the first location on a qubit precedes every location on it.** -/
+theorem preTime_lt {z : ι ⊕ Fin k} {x : (Fin k × Fin 3 ⊕ ι) × Op (ι ⊕ Fin k)}
+    (hx : x ∈ (circ g).C.prog) (hz : z ∈ opSupp x.2) : preTime g z < mainTime x.1 := by
+  obtain ⟨m, hm, hle⟩ := exists_min?_eq g hx hz
+  rw [preTime, hm, Option.getD_some]
+  have := one_le_mainTime x.1
+  omega
+
+/-- The step before the first location on a qubit is one step before a location on it. -/
+theorem exists_preTime_add_one {z : ι ⊕ Fin k} {x : (Fin k × Fin 3 ⊕ ι) × Op (ι ⊕ Fin k)}
+    (hx : x ∈ (circ g).C.prog) (hz : z ∈ opSupp x.2) :
+    ∃ y ∈ (circ g).C.prog, z ∈ opSupp y.2 ∧ preTime g z + 1 = mainTime y.1 := by
+  obtain ⟨m, hm, -⟩ := exists_min?_eq g hx hz
+  obtain ⟨y, hy, hye⟩ := List.mem_filterMap.mp (List.min?_mem hm)
+  simp only [Option.ite_none_right_eq_some, Option.some.injEq] at hye
+  obtain ⟨hzy, hye⟩ := hye
+  refine ⟨y, hy, hzy, ?_⟩
+  rw [preTime, hm, Option.getD_some, ← hye]
+  have := one_le_mainTime y.1
+  omega
+
+/-- The step before the first location on a qubit is at most `4 k + 1`. -/
+theorem preTime_le (z : ι ⊕ Fin k) : preTime g z ≤ 4 * k + 1 := by
+  unfold preTime
+  cases hm : ((circ g).C.prog.filterMap fun x =>
+      if z ∈ opSupp x.2 then some (mainTime x.1) else none).min? with
+  | none => simp
+  | some m =>
+    obtain ⟨y, -, hye⟩ := List.mem_filterMap.mp (List.min?_mem hm)
+    split_ifs at hye
+    rw [Option.some.injEq] at hye
+    rw [Option.getD_some, ← hye]
+    have := mainTime_le y.1
+    omega
+
+/-- The locations of the consumer are at the step `4 k + 1` or before. -/
+theorem wordTime_le (l : (ccirc g).C.L) : wordTime g l ≤ 4 * k + 1 := by
+  rcases l with r | p | y
+  · exact preTime_le g _
+  · exact preTime_le g _
+  · exact mainTime_le y
+
+/-- The gates and the final measurements of the consumer are those of the circuit of the
+word. -/
+theorem exists_mem_circ {y : (TIdx g ⊕ ((ι ⊕ CIdx g) ⊕ (Fin k × Fin 3 ⊕ ι))) × Op (ι ⊕ Fin k)}
+    (hy : y ∈ (List.finRange k ×ˢ List.finRange 3).map
+        (fun p => (.inr (.inr (.inl p)), (g p.1).ops p.1 p.2)) ++
+      (univ : Finset ι).toList.map (fun q => (.inr (.inr (.inr q)), .meas (.inl q)))) :
+    ∃ e ∈ (circ g).C.prog, y = (.inr (.inr e.1), e.2) := by
+  rcases List.mem_append.mp hy with hy | hy
+  · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hy
+    exact ⟨(.inl p, (g p.1).ops p.1 p.2), List.mem_append_left _ (List.mem_map_of_mem hp), rfl⟩
+  · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hy
+    exact ⟨(.inr q, .meas (.inl q)), List.mem_append_right _ (List.mem_map_of_mem hq), rfl⟩
+
+/-- The step of a gate or final measurement of the consumer. -/
+theorem wordTime_main (y : Fin k × Fin 3 ⊕ ι) :
+    wordTime g (.inr (.inr y) : TIdx g ⊕ ((ι ⊕ CIdx g) ⊕ (Fin k × Fin 3 ⊕ ι))) = mainTime y :=
+  rfl
+
+/-- The written-out program of the consumer of a word is scheduled. -/
+theorem isSched_consProg : (HilbertMB.MemTower.FProg.consProg g).Pairwise fun x y =>
+    ¬ Disjoint (opSupp x.2) (opSupp y.2) → wordTime g x.1 < wordTime g y.1 := by
+  unfold HilbertMB.MemTower.FProg.consProg
+  refine List.pairwise_append.mpr ⟨?_, List.pairwise_append.mpr ⟨?_,
+    List.pairwise_append.mpr ⟨?_, ?_, ?_⟩, ?_⟩, ?_⟩
+  · rw [List.pairwise_map]
+    refine (Finset.nodup_toList _).imp fun {r r'} hne hd => absurd ?_ hd
+    exact Finset.disjoint_singleton.mpr fun h => hne (tQ_injective g h)
+  · rw [List.pairwise_map]
+    refine (Finset.nodup_toList _).imp fun {p p'} hne hd => absurd ?_ hd
+    exact Finset.disjoint_singleton.mpr fun h => hne (HilbertMB.MemTower.FProg.pQ_injective g h)
+  · rw [List.pairwise_map]
+    refine (HilbertMB.MemTower.FProg.pairwise_finRange_product k).imp fun {p p'} h _ => ?_
+    obtain ⟨i, jj⟩ := p
+    obtain ⟨i', jj'⟩ := p'
+    have := jj.isLt
+    simp only [wordTime_main, mainTime, Sum.elim_inl]
+    simp only [Fin.lt_def, Fin.ext_iff] at h
+    omega
+  · rw [List.pairwise_map]
+    refine (Finset.nodup_toList _).imp fun {q q'} hne hd => absurd ?_ hd
+    exact Finset.disjoint_singleton.mpr fun h => hne (Sum.inl_injective h)
+  · intro x hx y hy _
+    obtain ⟨⟨i, jj⟩, -, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨q, -, rfl⟩ := List.mem_map.mp hy
+    have := i.isLt
+    have := jj.isLt
+    simp only [wordTime_main, mainTime, Sum.elim_inl, Sum.elim_inr]
+    omega
+  · intro x hx y hy hd
+    obtain ⟨p, -, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨e, he, rfl⟩ := exists_mem_circ g hy
+    obtain ⟨z, hz1, hz2⟩ := Finset.not_disjoint_iff.mp hd
+    rw [Finset.mem_singleton.mp hz1] at hz2
+    exact preTime_lt g he hz2
+  · intro x hx y hy hd
+    obtain ⟨r, -, rfl⟩ := List.mem_map.mp hx
+    rcases List.mem_append.mp hy with hy | hy
+    · obtain ⟨p, -, rfl⟩ := List.mem_map.mp hy
+      exact absurd (Finset.disjoint_singleton.mpr (pQ_notMem g p r)) hd
+    · obtain ⟨e, he, rfl⟩ := exists_mem_circ g hy
+      obtain ⟨z, hz1, hz2⟩ := Finset.not_disjoint_iff.mp hd
+      rw [Finset.mem_singleton.mp hz1] at hz2
+      exact preTime_lt g he hz2
+
 /-- **The consumer of a word is scheduled.** -/
 theorem isSched_wordTime : IsSched (ccirc g).C.prog (wordTime g) := by
-  sorry
+  unfold IsSched
+  rw [HilbertMB.MemTower.FProg.prog_ccirc]
+  exact isSched_consProg g
 
--- SKEL unit=g15.lm_sched size=M route=phL at (i, 2) reads the record of (i, 1) only
 /-- **The flags of the consumer of a word depend on the records of the earlier steps only.** -/
 theorem flags_wordTime (κ κ' : (ccirc g).C.L → Bool) (s : (ccirc g).C.L)
     (h : ∀ j, wordTime g j < wordTime g s → κ j = κ' j) :
     (ccirc g).had κ s = (ccirc g).had κ' s ∧ (ccirc g).ph κ s = (ccirc g).ph κ' s := by
-  sorry
+  rcases s with r | p | ⟨i, jj⟩ | q
+  · exact ⟨rfl, rfl⟩
+  · exact ⟨rfl, rfl⟩
+  · refine ⟨rfl, ?_⟩
+    change (jj == 2 && (g i).ff (κ (.inr (.inr (.inl (i, 1)))))) =
+      (jj == 2 && (g i).ff (κ' (.inr (.inr (.inl (i, 1))))))
+    rcases eq_or_ne jj 2 with rfl | hj
+    · rw [h (.inr (.inr (.inl (i, 1)))) (show 4 * i.val + 1 + 1 < 4 * i.val + 2 + 1 by omega)]
+    · rw [beq_false_of_ne hj, Bool.false_and, Bool.false_and]
+  · exact ⟨rfl, rfl⟩
 
 /-- **The schedule of the consumer of a word.** -/
 noncomputable def wordSched : Sched (ccirc g) where
