@@ -35,12 +35,12 @@ open MagicRealize (magA)
 
 namespace BS5Fac
 
--- SKEL unit=g15.lf_ablock size=S route=decide over the 32 pairs (b, t)
 /-- The words of the `[15, 4, 8]` simplex code have weight `0` modulo `8`, those of its coset by
 the all-ones word weight `7` modulo `8`: the transversal `T†` acts on the code as `T`. -/
 theorem card_gen_coset_a (b : Bool) (t : Fin 4 → Bool) :
     #{i : Fin 15 | cw b t i = true} % 8 = if b then 7 else 0 := by
-  sorry
+  revert b t
+  decide
 
 /-! ### Fifteen to one, `|A⟩` -/
 
