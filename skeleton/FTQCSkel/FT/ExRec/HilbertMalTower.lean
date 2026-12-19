@@ -98,13 +98,16 @@ theorem correctFL_famBad_iff {mal : Fin (n + 2) → Finset (Finset (Site n Lk Le
     by_contra hc
     exact hb (h j cut _ ⟨Φ, r, rfl, hc⟩)
 
--- SKEL unit=g14.hm_tower size=S route=t + 1 faults of an exRec contain a set of t + 1 of them
 /-- **The criterion of Definition 14.4 as a family**: if the exRecs with at most `t` faults are
 correct, so are the exRecs whose faults contain no set of `t + 1` locations of the exRec. -/
 theorem CorrectFL.famBad_powersetCard {t : ℕ}
     (hP : P.CorrectFL (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)) :
     P.CorrectFL (famBad fun j => (Λ.W.exRec j fun _ => false).powersetCard (t + 1)) := by
-  sorry
+  intro Φ r j cut hb
+  refine hP Φ r j cut fun hc => hb ?_
+  obtain ⟨M, hM, hcard⟩ := exists_subset_card_eq hc
+  refine ⟨M, mem_powersetCard.2 ⟨fun x hx => ?_, hcard⟩, hM⟩
+  exact Λ.W.mem_exRec.2 (Λ.W.inExRec_mono (mem_filter.1 (hM hx)).2)
 
 end MBSim
 
@@ -195,7 +198,6 @@ theorem mem_malPre {H : HilbertLevelMal C' blk' C Λ mal} {j : Fin (n + 2)}
     {T : Finset (Fin (n' + 2))} : T ∈ H.malPre j ↔ T.map H.e ∈ mal j := by
   simp [malPre]
 
--- SKEL unit=g14.hm_tower size=M route=exists_disjoint_witnessBy on F'.map e, pulled back by e
 omit [Fintype Out] in
 /-- **Disjoint witnesses** (Procedure 14.1, Section 14.4.1): the bad locations of a fault path of
 `C'` have pairwise disjoint witnesses in it, each a member of the family of its location. -/
@@ -205,7 +207,21 @@ theorem exists_disjoint_witness (H : HilbertLevelMal C' blk' C Λ mal)
       (∀ j ∈ Λ.W.badBy (MBSim.famBad mal) (F'.map H.e), g j ∈ H.malPre j ∧ g j ⊆ F') ∧
       ∀ j ∈ Λ.W.badBy (MBSim.famBad mal) (F'.map H.e),
         ∀ j' ∈ Λ.W.badBy (MBSim.famBad mal) (F'.map H.e), j ≠ j' → Disjoint (g j) (g j') := by
-  sorry
+  obtain ⟨g, hg, hd⟩ := Λ.W.exists_disjoint_witnessBy (Bad := MBSim.famBad mal) (fam := mal)
+    (fun _ _ _ h => h) (F'.map H.e)
+  refine ⟨fun j => F'.filter fun x => H.e x ∈ g j, fun j hj => ⟨?_, filter_subset _ _⟩,
+    fun j hj j' hj' hne => ?_⟩
+  · obtain ⟨hgm, hgs⟩ := hg j hj
+    have hmap : (F'.filter fun x => H.e x ∈ g j).map H.e = g j := by
+      ext y
+      simp only [mem_map, mem_filter]
+      refine ⟨fun ⟨x, ⟨_, hx⟩, hxy⟩ => hxy ▸ hx, fun hy => ?_⟩
+      obtain ⟨x, hx, rfl⟩ := mem_map.1 (Λ.W.faultsIn_subset _ _ _ (hgs hy))
+      exact ⟨x, ⟨hx, hy⟩, rfl⟩
+    exact mem_malPre.2 (hmap ▸ hgm)
+  · rw [disjoint_left]
+    intro x hx hx'
+    exact disjoint_left.1 (hd j hj j' hj' hne) (mem_filter.1 hx).2 (mem_filter.1 hx').2
 
 /-- **The level reduction of one level of a Hilbert-space tower with a malignant family**
 (Gottesman, Lemma 14.5, Theorem 14.6, Procedure 14.1): the noisy `C'` with block-local faults
@@ -222,11 +238,14 @@ noncomputable def levelReduction (H : HilbertLevelMal C' blk' C Λ mal) :
       (w.real.simRealLocal_out w.Q w.dec_eq H.gate_local w.correct).trans w.out_eq⟩
   exists_disjoint_witness F' := H.exists_disjoint_witness F'
 
--- SKEL unit=g14.hm_tower size=S route=T ↦ T.map e injects malPre j into mal j, same cardinals
 /-- The enumerator of the level reduction is at most the enumerator of the family. -/
 theorem enumerator_le (H : HilbertLevelMal C' blk' C Λ mal) (j : Fin (n + 2)) {q : ℝ}
     (hq : 0 ≤ q) : H.levelReduction.enumerator j q ≤ ∑ M ∈ mal j, q ^ #M := by
-  sorry
+  unfold LevelReduction.enumerator
+  refine sum_le_sum_of_injOn (fun T => T.map H.e) (map_injective H.e).injOn
+    (fun M hM => ?_) (fun T _ => by rw [card_map]) fun _ _ _ => pow_nonneg hq _
+  obtain ⟨T, hT, rfl⟩ := mem_image.1 hM
+  exact mem_malPre.1 hT
 
 theorem lt_card_of_mem_malignant (H : HilbertLevelMal C' blk' C Λ mal) {t : ℕ}
     (hmal : ∀ j, ∀ M ∈ mal j, t + 1 ≤ #M) (j : Fin (n + 2))
@@ -247,7 +266,6 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out] {n : ℕ → ℕ} {B Lb Lk
   [∀ k, Fintype (Lk k)] [∀ k, DecidableEq (Lk k)] [∀ k, Fintype (Le k)] [∀ k, DecidableEq (Le k)]
   [∀ k, Fintype (Lg k)] [∀ k, DecidableEq (Lg k)]
 
--- SKEL unit=g14.hm_tower size=S route=toleratesRate_of_lt_fixedThreshold with enumerator_le
 /-- **Theorem 14.7 with the threshold of eq. (14.61) under arbitrary block-local CP faults,
 multi-level** (Gottesman, p. 273, with Theorem 10.4 and Definitions 10.2, 10.3). Let `C k` be
 circuits laid out in blocks `Λ k`, each level `C (k + 1)` with block-local faults a compiled
@@ -267,8 +285,11 @@ theorem toleratesRate_hilbertTower_mal (C : ∀ k, StripCircuit (n k) (B k → L
       ∑ S ∈ mal k j, q ^ #S ≤ MalignantEnumerator.poly (M i) t A q)
     (I : Type*) [Fintype I] {p : ℝ} (hp0 : 0 < p)
     (hp : ∀ i, p < MalignantEnumerator.fixedThreshold (M i) t A) :
-    ToleratesRate I (fun k => (C k).noisyLocalAny (Λ k).blk) p := by
-  sorry
+    ToleratesRate I (fun k => (C k).noisyLocalAny (Λ k).blk) p :=
+  MalignantEnumerator.toleratesRate_of_lt_fixedThreshold _ (fun k => (H k).levelReduction) M hM
+    ht (fun k j _ hS => (H k).lt_card_of_mem_malignant (hmal k) j hS)
+    (fun k j => (htype k j).imp fun _ hi q hq => ((H k).enumerator_le j hq).trans (hi q hq))
+    hp0 hp
 
 end Tower
 
