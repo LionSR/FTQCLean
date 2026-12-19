@@ -1,0 +1,134 @@
+import FTQCLean.FT.Ancilla.VectorAncilla
+
+/-!
+# Selecting one of two prepared ancillas by a cat state (skeleton)
+
+Gottesman, *Surviving as a Quantum Computer in a Classical World*, §13.3 (Lemma 13.5 for a code
+without transversal Clifford gates) and §13.1.3 (teleportation through an ancilla). The
+controlled logical Clifford gate `Ū^a` is obtained by teleporting through an ancilla chosen by
+the cat value `a`: two ancilla pairs are prepared, the encoded Bell pair `|Φ̄⟩` (pair `0`, the
+one teleported through) and `(I ⊗ Ū)|Φ̄⟩` (pair `1`, the spare). For `a = 1` the two pairs are
+exchanged by transversal swaps, one location per ancilla qubit, and the spare is reset by a
+unitary `V` with `V|Φ̄⟩ = (I ⊗ Ū)|Φ̄⟩`, so that the spare is left in the same state for both
+values of `a` and carries no information on the cat value. The spare is then read out.
+
+**Scope restriction (reset as one location):** the reset of the spare pair is one location
+acting on the whole spare pair; a fault there never reaches the pair teleported through.
+
+Unit `g13.td_select`.
+-/
+
+open Finset Matrix
+
+namespace Magic133Det
+
+open PauliFrame PauliFrame.ECCircuit PauliFrame.Ancilla
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+
+/-- The operators on the two ancilla pairs: pair `0` is teleported through, pair `1` is spare. -/
+abbrev Op4 (ι : Type) [Fintype ι] [DecidableEq ι] : Type :=
+  Matrix (Fin 2 × (Fin 2 × ι) → F2) (Fin 2 × (Fin 2 × ι) → F2) ℂ
+
+/-- The locations of the selection: one swap for each ancilla qubit, then the reset. -/
+abbrev SelLoc (ι : Type) : Type := (Fin 2 × ι) ⊕ Unit
+
+/-- The two ancilla pairs side by side. -/
+def pairVec (Γ₀ Γ₁ : (Fin 2 × ι → F2) → ℂ) : (Fin 2 × (Fin 2 × ι) → F2) → ℂ :=
+  fun u => Γ₀ (fun q => u (0, q)) * Γ₁ (fun q => u (1, q))
+
+/-- The swap of the qubit `q` of the two ancilla pairs. -/
+def swapPairs (q : Fin 2 × ι) : Op4 ι :=
+  Matrix.of fun x y => if x = y ∘ Equiv.swap ((0 : Fin 2), q) (1, q) then 1 else 0
+
+/-- The operator `V` on the spare pair. -/
+def spareOp (V : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ) : Op4 ι :=
+  Matrix.of fun x y => if (fun q => x (0, q)) = fun q => y (0, q) then
+    V (fun q => x (1, q)) (fun q => y (1, q)) else 0
+
+/-- The readout `b` of the spare pair: the amplitude of the pair teleported through. -/
+def takePair (b : Fin 2 × ι → F2) :
+    ((Fin 2 × (Fin 2 × ι) → F2) → ℂ) →ₗ[ℂ] ((Fin 2 × ι → F2) → ℂ) :=
+  LinearMap.funLeft ℂ ℂ fun u p => if p.1 = 0 then u p.2 else b p.2
+
+/-- The selection as a function of the operators of its locations: the swaps, then the reset. -/
+noncomputable def selML (ι : Type) [Fintype ι] [DecidableEq ι] :
+    MultilinearMap (RingHom.id ℂ) (fun _ : SelLoc ι => Op4 ι) (Op4 ι) :=
+  mlSumElim (LinearMap.mul ℂ (Op4 ι)).flip (prodML (Fin 2 × ι) (Op4 ι))
+    (prodML Unit (Op4 ι))
+
+/-- The gate of a location selected by the cat value `a`: nothing for `a = 0`; the swap, or the
+reset `V` of the spare pair, for `a = 1`. -/
+def selGate (V : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ) (p : SelLoc ι) (a : ZMod 2) :
+    Op4 ι :=
+  if a = 0 then 1 else Sum.elim swapPairs (fun _ => spareOp V) p
+
+/-- The operators allowed at a faulty location: any operator on the two swapped qubits, or any
+operator on the spare pair. -/
+def selLoc (p : SelLoc ι) : Submodule ℂ (Op4 ι) :=
+  Subalgebra.toSubmodule (supportedOperators (fun _ : Fin 2 × (Fin 2 × ι) => F2)
+    (Sum.elim (fun q => {((0 : Fin 2), q), (1, q)}) (fun _ => univ.filter fun x => x.1 = 1)
+      p)).toSubalgebra
+
+/-- The selected ancilla, as a linear function of the selection operator: the selection applied
+to the two pairs, with the readout `b` of the spare. -/
+noncomputable def selLin (Γ₀ Γ₁ : (Fin 2 × ι → F2) → ℂ) (b : Fin 2 × ι → F2) :
+    Op4 ι →ₗ[ℂ] ((Fin 2 × ι → F2) → ℂ) where
+  toFun N := takePair b (N *ᵥ pairVec Γ₀ Γ₁)
+  map_add' N N' := by rw [Matrix.add_mulVec, map_add]
+  map_smul' c N := by rw [Matrix.smul_mulVec, map_smul, RingHom.id_apply]
+
+/-- The ancilla required by the cat value `a`: the Bell pair for `a = 0`, the ancilla of `Ū`
+for `a = 1`. -/
+noncomputable def selAnc (S : StabCode ι) (Ubar : Matrix (ι → F2) (ι → F2) ℂ) (a : ZMod 2) :
+    (Fin 2 × ι → F2) → ℂ :=
+  cliffordAncState S (if a = 0 then 1 else Ubar)
+
+-- SKEL unit=g13.td_select size=S route=permutation matrix of an involution; mulVec = comp
+/-- A swap exchanges the two pairs at one qubit: on a state it permutes the coordinates. -/
+theorem swapPairs_mulVec (q : Fin 2 × ι) (Ξ : (Fin 2 × (Fin 2 × ι) → F2) → ℂ) :
+    swapPairs q *ᵥ Ξ = fun u => Ξ (u ∘ Equiv.swap ((0 : Fin 2), q) (1, q)) := by
+  sorry
+
+-- SKEL unit=g13.td_select size=S route=entries: both conditions are on disjoint coordinates
+/-- Every selected gate is an operator of its location. -/
+theorem selGate_mem_selLoc (V : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ) (p : SelLoc ι)
+    (a : ZMod 2) : selGate V p a ∈ selLoc p := by
+  sorry
+
+-- SKEL unit=g13.td_select size=M route=vectors of equal norm; extend to orthonormal bases
+/-- **The reset gate exists**: when `Ū` acts on the code space as a unitary logical gate `U_L`,
+some unitary of the pair maps the encoded Bell pair to the ancilla of `Ū`. -/
+theorem exists_resetGate {lam κ : Type} [Fintype lam] [DecidableEq lam] {S : StabCode ι}
+    (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState)
+    {Ubar : Matrix (ι → F2) (ι → F2) ℂ} {U_L : Matrix (lam → F2) (lam → F2) ℂ}
+    (hU : U_L ∈ Matrix.unitaryGroup (lam → F2) ℂ)
+    (hUL : Ubar * F.encoderMatrix z = F.encoderMatrix z * U_L) :
+    ∃ V ∈ Matrix.unitaryGroup (Fin 2 × ι → F2) ℂ,
+      V *ᵥ bellState S = cliffordAncState S Ubar := by
+  sorry
+
+-- SKEL unit=g13.td_select size=M route=swaps are a permutation of coordinates; funLeft
+/-- **The fault-free selection**: for both cat values the spare is left in the ancilla of `Ū`,
+so the selected ancilla is the required one with the same amplitude `⟨b|(I ⊗ Ū)|Φ̄⟩`. -/
+theorem selLin_selGate {S : StabCode ι} {Ubar : Matrix (ι → F2) (ι → F2) ℂ}
+    {V : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ}
+    (hV : V *ᵥ bellState S = cliffordAncState S Ubar) (b : Fin 2 × ι → F2) (a : ZMod 2) :
+    selLin (bellState S) (cliffordAncState S Ubar) b (selML ι fun p => selGate V p a) =
+      cliffordAncState S Ubar b • selAnc S Ubar a := by
+  sorry
+
+-- SKEL unit=g13.td_select size=L route=span induction on both ancillas; faulty swaps into Paulis
+/-- **The selection with faults**: with the two pairs within `s₀` and `s₁` Pauli errors of the
+Bell pair and of the ancilla of `Ū`, and arbitrary operators of the locations `A` in place of
+their gates, the selected ancilla is within `s₀ + s₁ + #A` Pauli errors of the required one. -/
+theorem selLin_mem_nearSpace {S : StabCode ι} {Ubar : Matrix (ι → F2) (ι → F2) ℂ}
+    (V : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ) {Γ₀ Γ₁ : (Fin 2 × ι → F2) → ℂ}
+    {s₀ s₁ : ℕ} (hΓ₀ : Γ₀ ∈ nearSpace (bellState S) s₀)
+    (hΓ₁ : Γ₁ ∈ nearSpace (cliffordAncState S Ubar) s₁) (b : Fin 2 × ι → F2) (a : ZMod 2)
+    {A : Finset (SelLoc ι)} {R : SelLoc ι → Op4 ι} (hR : ∀ p ∉ A, R p = selGate V p a)
+    (hRA : ∀ p ∈ A, R p ∈ selLoc p) :
+    selLin Γ₀ Γ₁ b (selML ι R) ∈ nearSpace (selAnc S Ubar a) (s₀ + s₁ + A.card) := by
+  sorry
+
+end Magic133Det
