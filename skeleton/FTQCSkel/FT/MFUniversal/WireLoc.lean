@@ -436,6 +436,182 @@ theorem isSupportedOn_bgMap (S : Finset W) (g : Equiv.Perm (Lab S)) :
   isSupportedOn_permM _ _ (fun _ _ hq => ite_eq_right hq) fun τ τ' h q hq => by
     simp only [bgMap, ite_eq_left hq, labOf_eq_labOf_iff.2 h]
 
+/-! ### Gates placed on other wires -/
+
+omit [Fintype W] [DecidableEq W] in
+/-- Two configurations agreeing off the image of `ι` and on it are equal. -/
+theorem eq_of_offImg {ι : W → W'} {σ τ : W' → F2} (h : OffImg ι σ τ) (h' : σ ∘ ι = τ ∘ ι) :
+    σ = τ := by
+  funext b
+  by_cases hb : ∃ a, ι a = b
+  · obtain ⟨a, rfl⟩ := hb
+    exact congrFun h' a
+  · exact h b fun a ha => hb ⟨a, ha⟩
+
+variable [DecidableEq W']
+
+omit [Fintype W] in
+/-- The value of the wires `ι '' D` is the value of the wires `D` pushed along `ι`. -/
+theorem labOf_map (ι : W ↪ W') (D : Finset W) (σ : W' → F2) :
+    labOf (D.map ι) σ = labPush ι D (labOf D (σ ∘ ι)) := by
+  refine Subtype.ext (funext fun w' => ?_)
+  by_cases h : ∃ w, ι w = w'
+  · obtain ⟨w, rfl⟩ := h
+    change (if ι w ∈ D.map ι then σ (ι w) else 0) =
+      Function.extend ι (labOf D (σ ∘ ι)).val 0 (ι w)
+    rw [ι.injective.extend_apply]
+    by_cases hw : w ∈ D
+    · rw [ite_eq_left ((Finset.mem_map' ι).2 hw)]
+      exact (ite_eq_left hw).symm
+    · rw [ite_eq_right (mt (Finset.mem_map' ι).1 hw)]
+      exact (ite_eq_right hw).symm
+  · change (if w' ∈ D.map ι then σ w' else 0) = Function.extend ι _ 0 w'
+    rw [Function.extend_apply' _ _ _ h, ite_eq_right fun hw => ?_]
+    · rfl
+    · obtain ⟨w, -, hw⟩ := Finset.mem_map.1 hw
+      exact h ⟨w, hw⟩
+
+omit [Fintype W] in
+/-- The value of the wires `D` read off the wires `ι '' D`. -/
+theorem labPull_labOf_map (ι : W ↪ W') (D : Finset W) (σ : W' → F2) :
+    labPull ι D (labOf (D.map ι) σ) = labOf D (σ ∘ ι) := by
+  rw [labOf_map]
+  exact (labEquiv ι D).left_inv _
+
+omit [Fintype W] in
+/-- The wires `ι '' D` have the value pushed from `s` exactly when the wires `D` have the value
+`s` in the configuration read along `ι`. -/
+theorem labOf_map_eq_labPush_iff (ι : W ↪ W') (D : Finset W) (σ : W' → F2) (s : Lab D) :
+    labOf (D.map ι) σ = labPush ι D s ↔ labOf D (σ ∘ ι) = s := by
+  rw [labOf_map]
+  exact (labEquiv ι D).injective.eq_iff
+
+variable [Fintype W']
+
+/-- **The projector on a value of wires, placed on other wires.** -/
+theorem liftI_projOn (ι : W ↪ W') (D : Finset W) (s : Lab D) :
+    liftI ι (projOn D s) = projOn (D.map ι) (labPush ι D s) := by
+  ext σ τ
+  simp only [liftI, projOn, of_apply, diagonal_apply, labOf_map_eq_labPush_iff]
+  by_cases h : σ = τ
+  · subst h
+    have ho : OffImg ι σ σ := fun _ _ => rfl
+    rw [ite_eq_left ho, ite_eq_left rfl, ite_eq_left rfl]
+  · rw [ite_eq_right h]
+    split_ifs with h1 h2 <;> first | rfl | exact absurd (eq_of_offImg h1 h2) h
+
+/-- **A gate reading wires, placed on other wires**, is the placed gate reading the placed
+wires. -/
+theorem liftI_mul_projOn (ι : W ↪ W') {U : Matrix (W → F2) (W → F2) ℂ}
+    {U' : Matrix (W' → F2) (W' → F2) ℂ} (hU : liftI ι U = U') {D : Finset W} {D' : Finset W'}
+    (hD : D.map ι = D') (s : Lab D) :
+    liftI ι (U * projOn D s) = U' * projOn D' (labOf D' (Function.extend ι s.val 0)) := by
+  subst hU hD
+  rw [liftI_mul ι.injective, liftI_projOn]
+  exact congrArg (liftI ι U * projOn (D.map ι) ·) (labOf_val _ (labPush ι D s)).symm
+
+omit [DecidableEq W] in
+/-- **A basis-state permutation placed on other wires** is the basis-state permutation that
+acts as `f` on the wires `ι w` and leaves the other wires unchanged. -/
+theorem liftI_permM (ι : W ↪ W') {f : (W → F2) → W → F2} {g : (W' → F2) → W' → F2}
+    (h1 : ∀ σ, g σ ∘ ι = f (σ ∘ ι)) (h2 : ∀ σ, OffImg ι (g σ) σ) :
+    liftI ι (DepthOne.permM f) = DepthOne.permM g := by
+  ext σ τ
+  simp only [liftI, DepthOne.permM_apply, of_apply]
+  by_cases h : σ = g τ
+  · subst h
+    rw [ite_eq_left (h2 τ), ite_eq_left (h1 τ), ite_eq_left rfl]
+  · rw [ite_eq_right h]
+    split_ifs with h3 h4
+    · exact absurd (eq_of_offImg (offImg_trans h3 (offImg_symm (h2 τ)))
+        (h4.trans (h1 τ).symm)) h
+    · rfl
+    · rfl
+
+/-- **A controlled single-wire operator placed on other wires.** -/
+theorem liftI_ctl1 (ι : W ↪ W') {S : Finset W} {S' : Finset W'} (hS : S.map ι = S') (q : W)
+    {P : Lab S → Matrix F2 F2 ℂ} {P' : Lab S' → Matrix F2 F2 ℂ}
+    (hP : ∀ σ, P' (labOf S' σ) = P (labOf S (σ ∘ ι))) :
+    liftI ι (ctl1 S q P) = ctl1 S' (ι q) P' := by
+  subst hS
+  ext σ τ
+  simp only [liftI, ctl1, of_apply, Function.comp_apply, hP]
+  have hc : (OffImg ι σ τ ∧ ∀ w, w ≠ q → σ (ι w) = τ (ι w)) ↔
+      ∀ w', w' ≠ ι q → σ w' = τ w' := by
+    refine ⟨fun ⟨ho, hw⟩ w' hw' => ?_, fun h =>
+      ⟨fun b hb => h b fun e => hb q e.symm, fun w hw => h (ι w) (ι.injective.ne hw)⟩⟩
+    by_cases hb : ∃ w, ι w = w'
+    · obtain ⟨w, rfl⟩ := hb
+      exact hw w fun e => hw' (congrArg ι e)
+    · exact ho w' fun a ha => hb ⟨a, ha⟩
+  by_cases h : ∀ w', w' ≠ ι q → σ w' = τ w'
+  · rw [ite_eq_left (hc.2 h).1, ite_eq_left (hc.2 h).2, ite_eq_left h]
+  · rw [ite_eq_right h]
+    split_ifs with h3 h4
+    · exact absurd (hc.1 ⟨h3, h4⟩) h
+    · rfl
+    · rfl
+
+/-- **The Kraus operator `|ζ⟩⟨x|` placed on other wires.** -/
+theorem liftI_eraseOp (ι : W ↪ W') {S : Finset W} {S' : Finset W'} (hS : S.map ι = S')
+    {ζ : Lab S → ℂ} {ζ' : Lab S' → ℂ} (hζ : ∀ σ, ζ' (labOf S' σ) = ζ (labOf S (σ ∘ ι)))
+    (x : Lab S) :
+    liftI ι (eraseOp S ζ x) = eraseOp S' ζ' (labOf S' (Function.extend ι x.val 0)) := by
+  subst hS
+  rw [show labOf (S.map ι) (Function.extend ι x.val 0) = labPush ι S x from
+    labOf_val (S.map ι) (labPush ι S x)]
+  ext σ τ
+  simp only [liftI, eraseOp, of_apply, Function.comp_apply, hζ, labOf_map_eq_labPush_iff]
+  have hc : (∀ w', w' ∉ S.map ι → σ w' = τ w') ↔
+      OffImg ι σ τ ∧ ∀ w, w ∉ S → σ (ι w) = τ (ι w) := by
+    refine ⟨fun h => ⟨fun b hb => h b fun hm => ?_, fun w hw => h (ι w) fun hm =>
+      hw ((Finset.mem_map' ι).1 hm)⟩, fun ⟨ho, hS⟩ w' hw' => ?_⟩
+    · obtain ⟨w, -, rfl⟩ := Finset.mem_map.1 hm
+      exact hb w rfl
+    · by_cases hb : ∃ w, ι w = w'
+      · obtain ⟨w, rfl⟩ := hb
+        exact hS w fun hw => hw' (Finset.mem_map_of_mem ι hw)
+      · exact ho w' fun a ha => hb ⟨a, ha⟩
+  by_cases h : (∀ w', w' ∉ S.map ι → σ w' = τ w') ∧ labOf S (τ ∘ ι) = x
+  · rw [ite_eq_left h, ite_eq_left (hc.1 h.1).1, ite_eq_left ⟨(hc.1 h.1).2, h.2⟩]
+  · rw [ite_eq_right h]
+    split_ifs with h3 h4
+    · exact absurd ⟨hc.2 ⟨h3, h4.1⟩, h4.2⟩ h
+    · rfl
+    · rfl
+
+omit [Fintype W] [Fintype W'] in
+/-- The `CNOT` between placed wires, read on the placed wires. -/
+theorem cnotMap_comp (ι : W ↪ W') (a b : W) (σ : W' → F2) :
+    cnotMap (ι a) (ι b) σ ∘ ι = cnotMap a b (σ ∘ ι) :=
+  Function.update_comp_eq_of_injective σ ι.injective b _
+
+omit [Fintype W] [DecidableEq W] [Fintype W'] in
+/-- The `CNOT` between placed wires leaves the other wires unchanged. -/
+theorem offImg_cnotMap (ι : W ↪ W') (a b : W) (σ : W' → F2) :
+    OffImg ι (cnotMap (ι a) (ι b) σ) σ :=
+  fun _ hw => Function.update_of_ne (fun e => hw b e.symm) _ _
+
+omit [Fintype W] [Fintype W'] in
+/-- The placed reversible gate, read on the placed wires. -/
+theorem bgMap_comp (ι : W ↪ W') (S : Finset W) (g : Equiv.Perm (Lab S)) (σ : W' → F2) :
+    bgMap (S.map ι) ((labEquiv ι S).permCongr g) σ ∘ ι = bgMap S g (σ ∘ ι) := by
+  funext w
+  simp only [Function.comp_apply, bgMap, Finset.mem_map', Equiv.permCongr_apply]
+  split_ifs with hw
+  · change (labPush ι S (g (labPull ι S (labOf (S.map ι) σ)))).val (ι w) = _
+    rw [labPull_labOf_map]
+    exact ι.injective.extend_apply _ _ _
+  · rfl
+
+omit [Fintype W] [DecidableEq W] [Fintype W'] in
+/-- The placed reversible gate leaves the other wires unchanged. -/
+theorem offImg_bgMap (ι : W ↪ W') (S : Finset W) (g : Equiv.Perm (Lab (S.map ι)))
+    (σ : W' → F2) : OffImg ι (bgMap (S.map ι) g σ) σ := fun _ hw =>
+  ite_eq_right fun hm => by
+    obtain ⟨w, -, rfl⟩ := Finset.mem_map.1 hm
+    exact hw w rfl
+
 end Wire
 
 open Wire
@@ -606,13 +782,43 @@ theorem ok_map (ι : W ↪ W') {bit : W → Bool} {bit' : W' → Bool} (hb : ∀
   | bgate S g => exact hS h
   | cpauli S q a b => exact ⟨hS h.1, (hb q).trans h.2⟩
 
--- SKEL unit=g15.mw_loc size=L route=cases; liftI of each gate and of P_s, labels through labEquiv
 /-- **The ideal channel of a location placed on other wires**: every Kraus operator of the
 channel of the location, placed on the wires `ι w`, is a Kraus operator of the channel of the
 placed location. -/
 theorem spanLE_liftK_map (ι : W ↪ W') (k : WLoc W) :
     KFam.SpanLE (liftK ι k.fam) (k.map ι).fam := by
-  sorry
+  suffices h : ∀ a, ∃ b, (k.map ι).fam.op b = liftI ι (k.fam.op a) from fun a => by
+    obtain ⟨b, hb⟩ := h a
+    change liftI ι (k.fam.op a) ∈ _
+    rw [← hb]
+    exact Submodule.subset_span ⟨b, rfl⟩
+  cases k with
+  | idle S => exact fun s => ⟨_, (liftI_mul_projOn ι (liftI_one _) (Finset.map_empty ι) s).symm⟩
+  | hold S => exact fun s => ⟨_, (liftI_mul_projOn ι (liftI_one _) rfl s).symm⟩
+  | cnot x y =>
+    exact fun s => ⟨_, (liftI_mul_projOn ι (liftI_permM ι (cnotMap_comp ι x y)
+      (offImg_cnotMap ι x y)) (Finset.map_empty ι) s).symm⟩
+  | had x =>
+    have hU : liftI ι (on1 x hadM) = on1 (ι x) hadM := by
+      rw [on1_eq_ctl1, on1_eq_ctl1]
+      exact liftI_ctl1 ι (Finset.map_empty ι) x fun _ => rfl
+    exact fun s => ⟨_, (liftI_mul_projOn ι hU (Finset.map_empty ι) s).symm⟩
+  | prep S ζ =>
+    exact fun x => ⟨_, (liftI_eraseOp ι rfl (ζ := ζ) (ζ' := fun s => ζ (labPull ι S s))
+      (fun σ => by simp only [labPull_labOf_map]) x).symm⟩
+  | reset c =>
+    exact fun x => ⟨_, (liftI_eraseOp ι (Finset.map_singleton ι c)
+      (ζ := fun s => if s.val c = 0 then 1 else 0)
+      (ζ' := fun s => if s.val (ι c) = 0 then 1 else 0) (fun σ => by simp [labOf]) x).symm⟩
+  | copy q c =>
+    exact fun s => ⟨_, (liftI_mul_projOn ι (liftI_permM ι (cnotMap_comp ι q c)
+      (offImg_cnotMap ι q c)) (by rw [Finset.map_insert, Finset.map_singleton]) s).symm⟩
+  | bgate S g =>
+    exact fun s => ⟨_, (liftI_mul_projOn ι (liftI_permM ι (bgMap_comp ι S g)
+      (offImg_bgMap ι S _)) rfl s).symm⟩
+  | cpauli S q x y =>
+    exact fun s => ⟨_, (liftI_mul_projOn ι (liftI_ctl1 ι rfl q fun σ => by
+      simp only [labPull_labOf_map]) rfl s).symm⟩
 
 end WLoc
 
