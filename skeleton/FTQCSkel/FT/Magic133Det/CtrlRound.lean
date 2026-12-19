@@ -34,6 +34,56 @@ open PauliFrame PauliFrame.ECCircuit PauliFrame.Ancilla
 variable {ι lam κ : Type} [Fintype ι] [DecidableEq ι] [Fintype lam] [DecidableEq lam]
   [Fintype κ] [DecidableEq κ]
 
+/-- A state within no Pauli error of `ζ` is a multiple of `ζ`: the Pauli operators of weight zero
+are phases. -/
+theorem exists_eq_smul_of_mem_nearSpace_zero {Q : Type*} [Fintype Q] [DecidableEq Q]
+    {ζ Γ : (Q → F2) → ℂ} (h : Γ ∈ nearSpace ζ 0) : ∃ α : ℂ, Γ = α • ζ := by
+  have hle : nearSpace ζ 0 ≤ Submodule.span ℂ {ζ} := by
+    refine Submodule.span_le.2 ?_
+    rintro _ ⟨E, hE, rfl⟩
+    rw [GenPauli.weight_eq_zero.1 (Nat.le_zero.1 hE), Pauli.toMatrix_scalar, Matrix.smul_mulVec,
+      Matrix.one_mulVec]
+    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self ζ)
+  obtain ⟨α, hα⟩ := Submodule.mem_span_singleton.1 (hle h)
+  exact ⟨α, hα.symm⟩
+
+/-- Rescaling the two ancilla pairs rescales the selected ancilla by the product of the
+factors. -/
+theorem selLin_smul_smul (α β : ℂ) (Γ₀ Γ₁ : (Fin 2 × ι → F2) → ℂ) (b : Fin 2 × ι → F2)
+    (N : Op4 ι) : selLin (α • Γ₀) (β • Γ₁) b N = (α * β) • selLin Γ₀ Γ₁ b N := by
+  have h : pairVec (α • Γ₀) (β • Γ₁) = (α * β) • pairVec Γ₀ Γ₁ := by
+    funext u
+    simp only [pairVec, Pi.smul_apply, smul_eq_mul]
+    ring
+  change takePair b (N *ᵥ pairVec _ _) = (α * β) • takePair b (N *ᵥ pairVec _ _)
+  rw [h, Matrix.mulVec_smul, map_smul]
+
+/-- Without faults in the body, the teleportation is a multiple of the teleportation with the
+identity at every location of the body. -/
+theorem exists_teleBil_eq_smul {Nb : TeleLoc ι → Op3 ι} (h : IsBodyFault ∅ Nb) :
+    ∃ c : ℂ, ∀ (mx mz : ι → F2) (Γ : (Fin 2 × ι → F2) → ℂ) (R : Op3 ι),
+      teleBil mx mz Nb Γ R = c • teleBil mx mz (fun _ => 1) Γ R := by
+  choose c hc using fun l => h.2 l (Finset.notMem_empty l)
+  set g : ι ⊕ (ι ⊕ (ι ⊕ ι)) → ℂ := Sum.elim (fun i => c (Sum.inl i))
+    (Sum.elim (fun i => c (Sum.inr (Sum.inl i))) (Sum.elim (fun i => c (Sum.inr (Sum.inr i)))
+      fun _ => 1))
+  have hb : bodyOp Nb = (∏ j, g j) • bodyOp (ι := ι) fun _ => 1 := by
+    have h1 := (knillBody (ι := ι) 1).map_smul_univ g (Sum.elim (fun _ => (1 : Op3 ι))
+      (Sum.elim (fun _ => 1) (Sum.elim (fun _ => 1) fun _ => 1)))
+    simp only [RingHom.id_apply] at h1
+    rw [bodyOp, bodyOp, ← h1]
+    refine congrArg _ (funext fun j => ?_)
+    rcases j with i | i | i | i <;> simp [g, hc]
+  refine ⟨∏ j, g j, fun mx mz Γ R => ?_⟩
+  rw [teleBil_apply, teleBil_apply, hb, Matrix.mul_smul, Matrix.mul_smul, Matrix.smul_mul]
+
+/-- For a cat value `a ∈ ℤ/2` the power `U^a` is `1` for `a = 0` and `U` for `a = 1`. -/
+theorem zpowMod_two {n : Type*} [Fintype n] [DecidableEq n] (U : Matrix n n ℂ) (a : ZMod 2) :
+    CliffordMeasurement.zpowMod U a = if a = 0 then 1 else U := by
+  fin_cases a
+  · exact pow_zero U
+  · exact pow_one U
+
 /-- **The data of the teleported measurement of a logical Clifford involution** `C` of a
 stabilizer code of distance at least `2 t + 1`: a frame of least weight and a reset gate of the
 spare ancilla pair (which exists by `exists_resetGate`). -/
@@ -103,7 +153,6 @@ theorem corrPhase_spec (mx mz : ι → F2) :
     (isFrameAction_cliffordAction _ d.C) d.F d.z (encodedGate_mul_encoderMatrix d.F d.z _)
     (d.C : Matrix.unitaryGroup (lam → F2) ℂ).property mx mz)
 
--- SKEL unit=g13.td_ctrl size=L route=faultProp: selLin_mem_nearSpace, teleBil_isGa; clean: spec
 /-- **The teleported gadget with selected gates is fault-tolerant**: with ancilla pairs within
 `s₀` and `s₁` Pauli errors of the ideal ones and faults of the body on `Φ`, the selection and
 the correction form a gadget with selected gates for the measured operator
@@ -115,7 +164,33 @@ theorem isMuxFT {Γ₀ Γ₁ : (Fin 2 × ι → F2) → ℂ} {s₀ s₁ : ℕ}
     MuxRound.IsMuxFT (r := 2) d.dec d.UL (teleBil mx mz Nb)
       ((selLin Γ₀ Γ₁ b).compMultilinearMap (selML ι)) (prodML (CorrLoc ι) (Op3 ι))
       (selGate d.V) (d.corr mx mz) selLoc corrLoc (s₀ + s₁ + Φ.card) := by
-  sorry
+  have hU2 : d.UL ^ 2 = 1 := by
+    simpa [UL, sq] using congrArg
+      (fun g : Clifford lam => ((g : Matrix.unitaryGroup (lam → F2) ℂ) :
+        Matrix (lam → F2) (lam → F2) ℂ)) d.hCC
+  refine ⟨hU2, selGate_mem_selLoc d.V, fun p a => corrGate_mem_corrLoc _ _ _ _ _ _ p a,
+    fun h0 => ?_, fun As Ac a Rs Rc hRs hRsA hRc hRcA => ?_⟩
+  · obtain rfl : s₀ = 0 := by omega
+    obtain rfl : s₁ = 0 := by omega
+    obtain rfl : Φ = ∅ := Finset.card_eq_zero.1 (by omega)
+    obtain ⟨α, rfl⟩ := exists_eq_smul_of_mem_nearSpace_zero hΓ₀
+    obtain ⟨β, rfl⟩ := exists_eq_smul_of_mem_nearSpace_zero hΓ₁
+    obtain ⟨μ, hμ⟩ := exists_teleBil_eq_smul hNb
+    obtain ⟨-, c, hc⟩ := d.corrPhase_spec mx mz
+    refine ⟨μ * (α * β * cliffordAncState S d.Ubar b) * c, fun a => ?_⟩
+    rw [show d.dec.enc.toMatrix = d.F.encoderMatrix d.z from rfl,
+      LinearMap.compMultilinearMap_apply, selLin_smul_smul,
+      selLin_selGate (Ubar := d.Ubar) d.hV, hμ, smul_smul, map_smul, LinearMap.smul_apply,
+      smul_smul, Matrix.smul_mul, hc a, smul_smul, zpowMod_two]
+  · have key := teleBil_isGa (span_range_subtype_val S.hat) d.hd
+      (isSympDecoder_minWeightSympDecoder _ t) (implementsAction_encodedGate d.F d.z d.C)
+      (isFrameAction_cliffordAction _ d.C) d.F d.z d.hMin
+      (encodedGate_mul_encoderMatrix d.F d.z _) (d.corrPhase mx mz) mx mz a
+      (selLin_mem_nearSpace d.V hΓ₀ hΓ₁ b a hRs hRsA) hNb hRc hRcA
+    rw [zpowMod_two]
+    have h := (Gadget.isGa_iff_isFTGate d.F d.z d.hMin d.hd).1 key
+    rwa [show s₀ + s₁ + As.card + Φ.card + Ac.card = s₀ + s₁ + Φ.card + As.card + Ac.card by
+      ring] at h
 
 end TeleData
 
