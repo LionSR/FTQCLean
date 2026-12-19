@@ -1,0 +1,265 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.UniversalityInfinite
+
+/-!
+# Theorem 6.9 through blocks on a sub-register
+
+Gottesman's Theorem 6.9 (the Clifford group together with any gate outside it is dense) is
+proved in the library for one qubit and, on any register, for the groups that are infinite
+modulo phases. This file transports the statement from a sub-register to the register.
+
+Let `e : κ → ι` be an injective map of qubits. A matrix on the register `ι` is *block diagonal
+along `e`* if it does not change the qubits outside the range of `e`; for every basis state `s`
+of the register its *block at `s`* is the matrix on the register `κ` obtained by freezing the
+qubits outside the range of `e` at their values in `s`. Blocks are multiplicative on block
+diagonal matrices, every Clifford unitary of `κ` is the block of a block diagonal Clifford
+unitary of `ι`, and finiteness modulo phases passes to blocks. Hence a group `G ≥ C_ι` that is
+finite modulo phases induces, at every `s`, a group `H ≥ C_κ` that is finite modulo phases and
+contains the blocks of the block diagonal elements of `G`
+(`CliffordDense.exists_subgroup_blockAt_mem`). Consequently an extra gate that is block
+diagonal along `e` makes `G` dense as soon as one of its blocks makes every group containing
+`C_κ` infinite modulo phases: for instance a block outside `C_κ` when `κ` is one qubit
+(`CliffordDense.dense_of_clifford_le_of_blockAt_unique`), which covers every multiplexed
+one-qubit gate with a non-Clifford block.
+
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (2026 draft),
+Section 6.5, Theorem 6.9, p. 107 (stated without proof).
+
+## Main definitions
+
+* `CliffordDense.glue`: a basis state of the register with the qubits `e k` overwritten.
+* `CliffordDense.IsBlockDiag`: matrices that leave the qubits outside the range of `e` alone.
+* `CliffordDense.blockAt`: the block of a matrix at a basis state.
+
+## Main statements
+
+* `CliffordDense.blockAt_mul`: blocks are multiplicative.
+* `CliffordDense.exists_clifford_blockAt_eq`: Clifford unitaries of the sub-register are blocks
+  of Clifford unitaries of the register.
+* `CliffordDense.exists_subgroup_blockAt_mem`: the induced group on the sub-register.
+* `CliffordDense.dense_of_clifford_le_of_blockAt`,
+  `CliffordDense.dense_of_clifford_le_of_blockAt_notMem`,
+  `CliffordDense.dense_of_clifford_le_of_blockAt_unique`: Theorem 6.9 for an extra gate with a
+  suitable block.
+-/
+
+open Matrix ClosedSubgroupTangent UniversalityInfinite
+
+namespace CliffordDense
+
+variable {ι κ : Type*}
+
+open Classical in
+/-- The basis state of the register `ι` that agrees with `x` on the qubits `e k` and with `s`
+on the other qubits. -/
+noncomputable def glue (e : κ → ι) (s : ι → F2) (x : κ → F2) : ι → F2 := fun i =>
+  if h : ∃ k, e k = i then x h.choose else s i
+
+theorem glue_apply {e : κ → ι} (he : Function.Injective e) (s : ι → F2) (x : κ → F2) (k : κ) :
+    glue e s x (e k) = x k := by
+  have h : ∃ k', e k' = e k := ⟨k, rfl⟩
+  simp only [glue, dite_eq_left h]
+  exact congrArg x (he h.choose_spec)
+
+theorem glue_apply_of_forall_ne {e : κ → ι} (s : ι → F2) (x : κ → F2) {i : ι}
+    (hi : ∀ k, e k ≠ i) : glue e s x i = s i := by
+  have h : ¬ ∃ k, e k = i := fun ⟨k, hk⟩ => hi k hk
+  simp only [glue, dite_eq_right h]
+
+/-- Gluing the values of `s` into `s` gives `s`. -/
+theorem glue_comp_self {e : κ → ι} (he : Function.Injective e) (s : ι → F2) :
+    glue e s (s ∘ e) = s := by
+  funext i
+  by_cases h : ∃ k, e k = i
+  · obtain ⟨k, rfl⟩ := h
+    exact glue_apply he s _ k
+  · exact glue_apply_of_forall_ne s _ fun k hk => h ⟨k, hk⟩
+
+theorem glue_injective {e : κ → ι} (he : Function.Injective e) (s : ι → F2) :
+    Function.Injective (glue e s) := fun x y h => by
+  funext k
+  rw [← glue_apply he s x k, ← glue_apply he s y k, h]
+
+/-- Flipping the qubit `k` of the sub-register before gluing flips the qubit `e k` of the
+register. -/
+theorem glue_add_single [DecidableEq ι] [DecidableEq κ] {e : κ → ι} (he : Function.Injective e)
+    (s : ι → F2) (x : κ → F2) (k : κ) :
+    glue e s (x + Pi.single k 1) = glue e s x + Pi.single (e k) 1 := by
+  funext i
+  by_cases h : ∃ k', e k' = i
+  · obtain ⟨k', rfl⟩ := h
+    rw [Pi.add_apply, glue_apply he, glue_apply he, Pi.add_apply]
+    by_cases hk : k' = k
+    · subst hk
+      rw [Pi.single_eq_same, Pi.single_eq_same]
+    · rw [Pi.single_eq_of_ne hk, Pi.single_eq_of_ne (he.ne hk)]
+  · have hi : ∀ k', e k' ≠ i := fun k' hk' => h ⟨k', hk'⟩
+    rw [Pi.add_apply, glue_apply_of_forall_ne s _ hi, glue_apply_of_forall_ne s _ hi,
+      Pi.single_eq_of_ne (fun hik => hi k hik.symm), add_zero]
+
+/-- A matrix on the register `ι` is block diagonal along `e` if its nonzero entries relate
+basis states that agree on the qubits outside the range of `e`. -/
+def IsBlockDiag (e : κ → ι) (U : Matrix (ι → F2) (ι → F2) ℂ) : Prop :=
+  ∀ s t, U s t ≠ 0 → ∀ i, (∀ k, e k ≠ i) → s i = t i
+
+/-- The block of `U` at the basis state `s`: the matrix on the register `κ` obtained by
+freezing the qubits outside the range of `e` at their values in `s`. -/
+noncomputable def blockAt (e : κ → ι) (s : ι → F2) (U : Matrix (ι → F2) (ι → F2) ℂ) :
+    Matrix (κ → F2) (κ → F2) ℂ :=
+  U.submatrix (glue e s) (glue e s)
+
+theorem blockAt_apply (e : κ → ι) (s : ι → F2) (U : Matrix (ι → F2) (ι → F2) ℂ)
+    (x y : κ → F2) : blockAt e s U x y = U (glue e s x) (glue e s y) := rfl
+
+theorem blockAt_conjTranspose (e : κ → ι) (s : ι → F2) (U : Matrix (ι → F2) (ι → F2) ℂ) :
+    blockAt e s Uᴴ = (blockAt e s U)ᴴ := rfl
+
+theorem blockAt_smul (e : κ → ι) (s : ι → F2) (c : ℂ) (U : Matrix (ι → F2) (ι → F2) ℂ) :
+    blockAt e s (c • U) = c • blockAt e s U := rfl
+
+theorem IsBlockDiag.conjTranspose {e : κ → ι} {U : Matrix (ι → F2) (ι → F2) ℂ}
+    (hU : IsBlockDiag e U) : IsBlockDiag e Uᴴ := fun s t hst i hi =>
+  (hU t s (by simpa [Matrix.conjTranspose_apply] using hst) i hi).symm
+
+theorem IsBlockDiag.smul {e : κ → ι} {U : Matrix (ι → F2) (ι → F2) ℂ} (hU : IsBlockDiag e U)
+    (c : ℂ) : IsBlockDiag e (c • U) := fun s t hst i hi =>
+  hU s t (fun h => hst (by simp [h])) i hi
+
+section Fin
+
+variable [Fintype ι] [DecidableEq ι]
+
+omit [DecidableEq ι] in
+theorem isBlockDiag_diagonal (e : κ → ι) (d : (ι → F2) → ℂ) :
+    IsBlockDiag e (Matrix.diagonal d) := fun s t hst i _ => by
+  by_cases h : s = t
+  · rw [h]
+  · exact absurd (Matrix.diagonal_apply_ne d h) hst
+
+theorem IsBlockDiag.mul {e : κ → ι} {U V : Matrix (ι → F2) (ι → F2) ℂ} (hU : IsBlockDiag e U)
+    (hV : IsBlockDiag e V) : IsBlockDiag e (U * V) := fun s t hst i hi => by
+  rw [Matrix.mul_apply] at hst
+  obtain ⟨u, -, hu⟩ := Finset.exists_ne_zero_of_sum_ne_zero hst
+  exact (hU s u (left_ne_zero_of_mul hu) i hi).trans (hV u t (right_ne_zero_of_mul hu) i hi)
+
+variable [Fintype κ] [DecidableEq κ]
+
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- The block of a diagonal matrix is diagonal. -/
+theorem blockAt_diagonal {e : κ → ι} (he : Function.Injective e) (s : ι → F2)
+    (d : (ι → F2) → ℂ) :
+    blockAt e s (Matrix.diagonal d) = Matrix.diagonal fun x => d (glue e s x) := by
+  ext x y
+  rw [blockAt_apply, Matrix.diagonal_apply, Matrix.diagonal_apply]
+  simp only [(glue_injective he s).eq_iff]
+
+omit [DecidableEq ι] [DecidableEq κ] in
+theorem blockAt_one {e : κ → ι} (he : Function.Injective e) (s : ι → F2) :
+    blockAt e s (1 : Matrix (ι → F2) (ι → F2) ℂ) = 1 := by
+  rw [← Matrix.diagonal_one, blockAt_diagonal he, Matrix.diagonal_one]
+
+-- SKEL unit=g6.cd_block size=S route=entrywise: in the sum over the intermediate basis state `u`
+--   of the register, `V u (glue e s y) ≠ 0` forces `u` to agree with `s` outside the range of `e`,
+--   so `u = glue e s (u ∘ e)`; reindex the sum by `glue e s` (injective) and discard the other
+--   terms
+/-- Blocks are multiplicative when the right factor is block diagonal. -/
+theorem blockAt_mul {e : κ → ι} (he : Function.Injective e) (s : ι → F2)
+    (U : Matrix (ι → F2) (ι → F2) ℂ) {V : Matrix (ι → F2) (ι → F2) ℂ} (hV : IsBlockDiag e V) :
+    blockAt e s (U * V) = blockAt e s U * blockAt e s V := by
+  sorry
+
+/-- The blocks of a block diagonal unitary are unitary. -/
+theorem blockAt_mem_unitaryGroup {e : κ → ι} (he : Function.Injective e) (s : ι → F2)
+    {U : Matrix (ι → F2) (ι → F2) ℂ} (hU : U ∈ Matrix.unitaryGroup (ι → F2) ℂ)
+    (hb : IsBlockDiag e U) : blockAt e s U ∈ Matrix.unitaryGroup (κ → F2) ℂ := by
+  rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, ← blockAt_conjTranspose,
+    ← blockAt_mul he s U hb.conjTranspose, ← Matrix.star_eq_conjTranspose,
+    Matrix.mem_unitaryGroup_iff.mp hU, blockAt_one he]
+
+-- SKEL unit=g6.cd_block size=M route=write `C = c • V` with `V` in the closure of the gate set
+--   of `κ` (`Clifford.exists_smul_mem_closure_gateSet`) and prove by `Subgroup.closure_induction`
+--   that every such `V` is the common block of a block diagonal element of `Subgroup.closure
+--   (Clifford.gateSet ι)`: the Hadamard, phase and controlled-NOT gates on `k`, `(c, t)` are the
+--   blocks of the same gates on `e k`, `(e c, e t)` (entrywise, with `glue_apply`, `Qubit.onSite`
+--   through `Matrix.piKron_update_apply`), products by `blockAt_mul` and `IsBlockDiag.mul`,
+--   inverses by `blockAt_conjTranspose`; then `Clifford.closure_gateSet_le` and
+--   `Universality.smul_mem_clifford` for the phase
+/-- Every Clifford unitary of the sub-register is the block, at every basis state, of a block
+diagonal Clifford unitary of the register. -/
+theorem exists_clifford_blockAt_eq {e : κ → ι} (he : Function.Injective e)
+    {C : Matrix.unitaryGroup (κ → F2) ℂ} (hC : C ∈ Clifford κ) :
+    ∃ U ∈ Clifford ι, IsBlockDiag e (U : Matrix (ι → F2) (ι → F2) ℂ) ∧
+      ∀ s, blockAt e s (U : Matrix (ι → F2) (ι → F2) ℂ) = (C : Matrix (κ → F2) (κ → F2) ℂ) := by
+  sorry
+
+-- SKEL unit=g6.cd_block size=M route=`H` is the image of the subgroup `{g ∈ G | IsBlockDiag e
+--   g}` under the homomorphism `g ↦ blockAt e s g` (`blockAt_mul`, `blockAt_one`,
+--   `blockAt_mem_unitaryGroup`); it contains `Clifford κ` by `exists_clifford_blockAt_eq`; if `F`
+--   covers `G` modulo phases, the blocks of the block diagonal members of `F` cover `H` (if `g = c
+--   • h` with `g` unitary then `c ≠ 0` and `h = c⁻¹ • g` is block diagonal, `blockAt_smul`)
+/-- **The induced group on a sub-register.** Let `G` contain the Clifford group of the register
+and be finite modulo phases, and let `U ∈ G` be block diagonal along the injective map `e`.
+Then, for every basis state `s`, some subgroup of the unitary group of the sub-register
+contains its Clifford group, is finite modulo phases and contains the block of `U` at `s`. -/
+theorem exists_subgroup_blockAt_mem {e : κ → ι} (he : Function.Injective e)
+    {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)} (hCG : Clifford ι ≤ G)
+    (hG : FiniteModPhases (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)))
+    {U : Matrix.unitaryGroup (ι → F2) ℂ} (hU : U ∈ G)
+    (hb : IsBlockDiag e (U : Matrix (ι → F2) (ι → F2) ℂ)) (s : ι → F2) :
+    ∃ H : Subgroup (Matrix.unitaryGroup (κ → F2) ℂ), Clifford κ ≤ H ∧
+      FiniteModPhases (H : Set (Matrix.unitaryGroup (κ → F2) ℂ)) ∧
+      ∃ V ∈ H, (V : Matrix (κ → F2) (κ → F2) ℂ) =
+        blockAt e s (U : Matrix (ι → F2) (ι → F2) ℂ) := by
+  sorry
+
+/-- **Theorem 6.9 for an extra gate with a block that forces infinitely many elements.** Let
+`G` contain the Clifford group of the register and a unitary `U` that is block diagonal along
+the injective map `e`. If every group containing the Clifford group of the sub-register and the
+block of `U` at some basis state `s` is infinite modulo phases, then `G` is dense. -/
+theorem dense_of_clifford_le_of_blockAt {e : κ → ι} (he : Function.Injective e)
+    {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)} (hCG : Clifford ι ≤ G)
+    {U : Matrix.unitaryGroup (ι → F2) ℂ} (hU : U ∈ G)
+    (hb : IsBlockDiag e (U : Matrix (ι → F2) (ι → F2) ℂ)) (s : ι → F2)
+    (hκ : ∀ H : Subgroup (Matrix.unitaryGroup (κ → F2) ℂ), Clifford κ ≤ H →
+      (∃ V ∈ H, (V : Matrix (κ → F2) (κ → F2) ℂ) =
+        blockAt e s (U : Matrix (ι → F2) (ι → F2) ℂ)) →
+      ¬ FiniteModPhases (H : Set (Matrix.unitaryGroup (κ → F2) ℂ))) :
+    Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)) := by
+  refine dense_of_clifford_le_of_not_finiteModPhases hCG fun hG => ?_
+  obtain ⟨H, hCH, hH, hV⟩ := exists_subgroup_blockAt_mem he hCG hG hU hb s
+  exact hκ H hCH hV hH
+
+/-- **Theorem 6.9 for an extra gate with a non-Clifford block**, on a sub-register whose
+Clifford group is maximal among the groups that are finite modulo phases. -/
+theorem dense_of_clifford_le_of_blockAt_notMem {e : κ → ι} (he : Function.Injective e)
+    (hmax : CliffordMaximal κ) {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)}
+    (hCG : Clifford ι ≤ G) {U : Matrix.unitaryGroup (ι → F2) ℂ} (hU : U ∈ G)
+    (hb : IsBlockDiag e (U : Matrix (ι → F2) (ι → F2) ℂ)) (s : ι → F2)
+    {V : Matrix.unitaryGroup (κ → F2) ℂ}
+    (hV : (V : Matrix (κ → F2) (κ → F2) ℂ) = blockAt e s (U : Matrix (ι → F2) (ι → F2) ℂ))
+    (hVC : V ∉ Clifford κ) : Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)) := by
+  refine dense_of_clifford_le_of_blockAt he hCG hU hb s fun H hCH ⟨W, hW, hWe⟩ hH => hVC ?_
+  have hVW : V = W := Subtype.ext (hV.trans hWe.symm)
+  exact hVW ▸ hmax H hCH hH hW
+
+/-- **Theorem 6.9 for a multiplexed one-qubit gate with a non-Clifford block.** Let `G`
+contain the Clifford group of the register and a unitary `U` that leaves all qubits but one
+alone (`κ` has one element, `e` names the qubit). If the block of `U` at some basis state is
+not a one-qubit Clifford unitary, then `G` is dense. -/
+theorem dense_of_clifford_le_of_blockAt_unique [Unique κ] {e : κ → ι}
+    {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)}
+    (hCG : Clifford ι ≤ G) {U : Matrix.unitaryGroup (ι → F2) ℂ} (hU : U ∈ G)
+    (hb : IsBlockDiag e (U : Matrix (ι → F2) (ι → F2) ℂ)) (s : ι → F2)
+    {V : Matrix.unitaryGroup (κ → F2) ℂ}
+    (hV : (V : Matrix (κ → F2) (κ → F2) ℂ) = blockAt e s (U : Matrix (ι → F2) (ι → F2) ℂ))
+    (hVC : V ∉ Clifford κ) : Dense (G : Set (Matrix.unitaryGroup (ι → F2) ℂ)) :=
+  dense_of_clifford_le_of_blockAt_notMem (Function.injective_of_subsingleton e)
+    cliffordMaximal_unique hCG hU hb s hV hVC
+
+end Fin
+
+end CliffordDense
