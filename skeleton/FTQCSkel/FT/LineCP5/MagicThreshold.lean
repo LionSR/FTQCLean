@@ -1,0 +1,134 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCSkel.FT.LineCP5.MagicAmplitude
+import FTQCSkel.FT.LineCP5.MagicTolerant
+import FTQCSkel.FT.LineCP5.UnivThreshold
+
+/-!
+# Universal circuits on a single line with magic states prepared on the line
+
+Gottesman, Section 15.2.2 (p. 284) with Section 13.4 and Theorem 15.5: a fault-tolerant
+universal quantum computer on a single line of qubits with a distance-5 code, under coherent
+non-Markovian noise with a shared bath and feed-forward, in which no encoded state is given:
+the input is a pure product-like state of the line holding the raw non-Clifford states on some
+sites and `|0⟩` elsewhere, and the raw states are encoded level by level by unprotected
+circuits on the line (`BS5Inj.jltower`). The faults of the encoders reach the first waits of
+the magic register of the logical circuit with an amplitude `K q` that does not vanish with the
+level; the logical circuit removes them by distillation, which enters through
+`BS5Tower.UCirc.IsTolerant`.
+
+## Main statements
+
+* `BS5Inj.exists_wrongProbJ_le` (**Theorem 15.5 with magic states prepared on the line, the
+  bound at one level**): if the logical circuit tolerates fault paths up to `η` for the rates
+  `cohRate q m` off the register waits and `K q` on them, an outcome that the ideal circuit
+  never produces has probability at most `(η ‖h₀‖) ^ 2`.
+* `BS5Inj.exists_wrongProbJ_inject_le`: without distillation, `η = ∏ (1 + rate) - 1`, of the
+  order of `K q |R|` at high levels.
+* `BS5Inj.exists_level_wrongProbJ` (**the threshold**): if the circuit tolerates fault paths
+  up to `η₀` for all small enough rates off the register waits, the bound `(η₀ ‖h₀‖) ^ 2` holds
+  from some level on.
+
+## Restrictions
+
+The statement is on impossible outcomes, as in `FTQCSkel.FT.LineCP5.UnivThreshold`. The
+constant `K` is absolute but not explicit. The distillation circuits themselves (their
+tolerance for `K q` on the register waits) are not in this file.
+
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
+Section 15.2.2 (p. 284), Section 13.4, Theorem 15.5, Section 15.8.3.
+-/
+
+open Finset Matrix QCoh CoherentTower BS5Tower BS5Line CSSLine
+open CSSTower (Circuit Op Fault)
+open CSSInput (recDistI bornLawI rebase)
+
+set_option synthInstance.maxSize 1024
+
+universe u
+
+namespace BS5Inj
+
+variable {Out : Type}
+
+/-- The Born law of the level `0` on the branch `κ` with Pauli faults is the Born probability
+of the records in the circuit with the bases chosen on `κ`. -/
+theorem bornLawI_slice_zero_fault (A : UCirc Out) (κ κ' : A.C.L → Bool) (G : A.C.L → Fault) :
+    bornLawI ((ulevel0 A).slice κ) A.ρ G κ' = recDistI (rebase A.C (A.bas κ)) A.ρ G κ' := by
+  change (∑ r, if r = κ' then recDistI (rebase A.C (A.bas κ)) A.ρ G r else 0) = _
+  rw [Finset.sum_ite_eq' univ κ', ite_eq_left (mem_univ _)]
+
+/-- A logical record of positive probability with Pauli faults gives its outcome a positive
+probability with these faults. -/
+theorem faultLaw_pos_of_recDistI_pos [DecidableEq Out] (A : UCirc Out) (G : A.C.L → Fault)
+    (κ : A.C.L → Bool) (h : 0 < recDistI (rebase A.C (A.bas κ)) A.ρ G κ) :
+    0 < A.faultLaw G (A.C.readout κ) := by
+  refine sum_pos' (fun κ' _ => ?_) ⟨κ, mem_univ κ, by rwa [ite_eq_left rfl]⟩
+  split_ifs
+  · exact CSSInput.recDistI_nonneg (rebase A.C (A.bas κ')) A.hρ.psd G κ'
+  · exact le_rfl
+
+-- SKEL unit=g15.lm5_thm size=M route=as wrongRecU_le: good paths cbadJ Φ ∈ 𝒯, exists_fault_of_cbadJ
+/-- **Theorem 15.5 for universal circuits on a single line with magic states prepared on the
+line, the bound** (Gottesman, Section 15.2.2 with Section 13.4 and Theorem 15.5). There is an
+absolute constant `K` such that the following holds. Let `A` be a universal circuit whose
+`CNOT`s act on neighbours of a line, with a magic register `M`, on the pure input `ψ`, and let
+the level `m` of its `[[25, 1, 5]]` line tower with the register encoded on the line undergo
+coherent non-Markovian noise with a shared bath and feed-forward, of amplitude `q ≤ 10⁻⁶⁰` per
+location. If `A` tolerates fault paths up to `η` for the rates `cohRate q m` off the first
+waits of the register and `K q` on them, then from `|0⟩ ⊗ jinV ψ ⊗ h₀` (the raw states on their
+sites, `|0⟩` on every other site) an outcome that the ideal circuit never produces has
+probability at most `(η ‖h₀‖) ^ 2`. -/
+theorem exists_wrongProbJ_le : ∃ K : ℝ, 1 ≤ K ∧
+    ∀ {Out : Type} [DecidableEq Out] {A : UCirc Out} (M : MagicU A) {N₀ : ℕ}
+      (e₀ : A.C.Q ≃ Fin N₀) (_ : LineNN e₀ A.C.prog) {ψ : (A.C.Q → F2) → ℂ}
+      (_ : A.ρ = vecMulVec ψ (star ψ)) (m : ℕ) {q : ℝ} (_ : 0 ≤ q) (_ : q ≤ 1 / 10 ^ 60)
+      {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
+      (N : UNoise (jltower M e₀ m).X.lv H q) (h₀ : H) {η : ℝ}
+      (_ : A.IsTolerant.{u} (regRate (M.R.image M.wl) (cohRate q m) (K * q)) η),
+      ∑ p with A.bornLaw ((jltower M e₀ m).X.lv.readU p) = 0,
+          ‖N.evolution (vec 0 (jinV M e₀ m ψ) h₀) p‖ ^ 2 ≤ (η * ‖h₀‖) ^ 2 := by
+  sorry
+
+/-- **The same without distillation**: every universal circuit with a magic register, run on
+the line with its raw states, gives an outcome that the ideal circuit never produces with
+probability at most `((∏ (1 + rate) - 1) ‖h₀‖) ^ 2`, the rates being `cohRate q m` off the
+first waits of the register and `K q` on them. -/
+theorem exists_wrongProbJ_inject_le : ∃ K : ℝ, 1 ≤ K ∧
+    ∀ {Out : Type} [DecidableEq Out] {A : UCirc Out} (M : MagicU A) {N₀ : ℕ}
+      (e₀ : A.C.Q ≃ Fin N₀) (_ : LineNN e₀ A.C.prog) {ψ : (A.C.Q → F2) → ℂ}
+      (_ : A.ρ = vecMulVec ψ (star ψ)) (m : ℕ) {q : ℝ} (_ : 0 ≤ q) (_ : q ≤ 1 / 10 ^ 60)
+      {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Nontrivial H]
+      (N : UNoise (jltower M e₀ m).X.lv H q) (h₀ : H),
+      ∑ p with A.bornLaw ((jltower M e₀ m).X.lv.readU p) = 0,
+          ‖N.evolution (vec 0 (jinV M e₀ m ψ) h₀) p‖ ^ 2 ≤
+        ((∏ l, (1 + regRate (M.R.image M.wl) (cohRate q m) (K * q) l) - 1) * ‖h₀‖) ^ 2 := by
+  obtain ⟨K, hK, h⟩ := exists_wrongProbJ_le.{u}
+  refine ⟨K, hK, ?_⟩
+  intro Out _ A M N₀ e₀ h0 ψ hψ m q hq hq' H _ _ _ N h₀
+  exact h M e₀ h0 hψ m hq hq' N h₀ (A.isTolerant_empty _)
+
+-- SKEL unit=g15.lm5_thm size=S route=exists_wrongProbJ_le; cohRate q m ≤ q / 2 ^ m ≤ c₀
+/-- **Theorem 15.5 for universal circuits on a single line with magic states prepared on the
+line, the threshold.** With the absolute constant `K`: if the universal circuit `A` tolerates
+fault paths up to `η₀` for the rates `K q` on the first waits of its register and every small
+enough rate `c ≤ c₀` on the other locations, then for every amplitude `q ≤ 10⁻⁶⁰`, from some
+level on, the line tower with the register encoded on the line, under every coherent
+non-Markovian noise with feed-forward of amplitude `q`, gives an outcome that the ideal circuit
+never produces with probability at most `(η₀ ‖h₀‖) ^ 2`. -/
+theorem exists_level_wrongProbJ : ∃ K : ℝ, 1 ≤ K ∧
+    ∀ {Out : Type} [DecidableEq Out] {A : UCirc Out} (M : MagicU A) {N₀ : ℕ}
+      (e₀ : A.C.Q ≃ Fin N₀) (_ : LineNN e₀ A.C.prog) {ψ : (A.C.Q → F2) → ℂ}
+      (_ : A.ρ = vecMulVec ψ (star ψ)) {q : ℝ} (_ : 0 ≤ q) (_ : q ≤ 1 / 10 ^ 60)
+      {c₀ η₀ : ℝ} (_ : 0 < c₀)
+      (_ : ∀ c, 0 ≤ c → c ≤ c₀ → A.IsTolerant.{u} (regRate (M.R.image M.wl) c (K * q)) η₀),
+      ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+        [Nontrivial H] (N : UNoise (jltower M e₀ m).X.lv H q) (h₀ : H),
+        ∑ p with A.bornLaw ((jltower M e₀ m).X.lv.readU p) = 0,
+            ‖N.evolution (vec 0 (jinV M e₀ m ψ) h₀) p‖ ^ 2 ≤ (η₀ * ‖h₀‖) ^ 2 := by
+  sorry
+
+end BS5Inj
