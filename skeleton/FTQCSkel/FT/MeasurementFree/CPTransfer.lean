@@ -43,6 +43,49 @@ open HilbertStrip MemEC
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {n : ℕ} {Out : Type}
 
+namespace QK
+
+omit [Fintype Q] in
+/-- For a measurement the outcome determines the bit of the cell. -/
+theorem outOf_bijective_of_isMeas : ∀ (a : QK Q), a.isMeas = true → ∀ i : a.MI,
+    Function.Bijective (a.outOf i)
+  | measZ _, _, _ => Function.bijective_id
+  | measX _, _, _ => Function.bijective_id
+
+omit [Fintype Q] [DecidableEq Q] in
+/-- A measurement has a single Kraus index. -/
+theorem exists_forall_eq_of_isMeas : ∀ (a : QK Q), a.isMeas = true → ∃ i₀ : a.MI, ∀ i, i = i₀
+  | measZ _, _ => ⟨(), fun _ => rfl⟩
+  | measX _, _ => ⟨(), fun _ => rfl⟩
+
+omit [Fintype Q] in
+/-- Away from measurements the outcome, read with the cell in `|0⟩`, determines the Kraus
+index. -/
+theorem outOf_zero_bijective : ∀ (a : QK Q), a.isMeas = false →
+    Function.Bijective fun i : a.MI => a.outOf i 0
+  | prep _, _ => Function.bijective_id
+  | had _, _ => ⟨fun _ _ _ => rfl, fun _ => ⟨(), rfl⟩⟩
+  | cx _ _, _ => ⟨fun _ _ _ => rfl, fun _ => ⟨(), rfl⟩⟩
+  | pauli _ _, _ => ⟨fun _ _ _ => rfl, fun _ => ⟨(), rfl⟩⟩
+  | phase _ _, _ => ⟨fun _ _ _ => rfl, fun _ => ⟨(), rfl⟩⟩
+  | inj _, _ => Function.bijective_id
+
+omit [Fintype Q] in
+/-- **The entries of the measurement-free form of a location from a cell in `|0⟩`**: for a
+measurement the cell found in `b` selects the outcome `b`; otherwise the cell stays in `|0⟩`. -/
+theorem mfOp_apply_zero (a : QK Q) (g : a.op.O → Matrix (Q → F2) (Q → F2) ℂ) (i : a.MI)
+    (y x : Q → F2) (b : F2) :
+    a.mfOp g i (y, b) (x, 0) = if a.isMeas = true ∨ b = 0 then g (a.outOf i b) y x else 0 := by
+  unfold mfOp
+  cases h : a.isMeas
+  · by_cases hb : b = 0
+    · subst hb
+      simp [kroneckerMap_apply]
+    · simp [kroneckerMap_apply, hb]
+  · simp [Matrix.sum_apply, kroneckerMap_apply, pauliM]
+
+end QK
+
 namespace QSpec
 
 namespace MFReal
@@ -63,11 +106,17 @@ def vOutc (r : A.MFReal F) (j : Fin (n + 2))
     (A.kind j).op.O :=
   (A.kind j).outOf (r.lab j g kb.1) kb.2
 
--- SKEL unit=g15.mf_transfer size=S route=the (cell 0, cell 0) block of r.tp, entrywise
 /-- The locations with measurement are trace preserving. -/
 theorem vOp_tp (r : A.MFReal F) (j : Fin (n + 2)) (m : Q → F2) :
     ∑ kb, (r.vOp j (A.circuit.gate j m) kb)ᴴ * r.vOp j (A.circuit.gate j m) kb = 1 := by
-  sorry
+  ext ⟨x, e⟩ ⟨x', e'⟩
+  have h := congrFun (congrFun (r.tp j m) ((x, 0), e)) ((x', 0), e')
+  simp only [Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, Fintype.sum_prod_type,
+    Matrix.one_apply, Prod.mk.injEq, and_true] at h
+  simp only [Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, Fintype.sum_prod_type,
+    Matrix.one_apply, Prod.mk.injEq, vOp, submatrix_apply]
+  rw [← h]
+  exact Finset.sum_congr rfl fun k _ => Finset.sum_comm
 
 -- SKEL unit=g15.mf_transfer size=M route=r.ideal and cases on isMeas; env operator 0 at b ≠ 0
 /-- Outside the fault path the locations with measurement are ideal. -/
@@ -103,11 +152,38 @@ def cellBlock (r : A.MFReal F) (ρ : Matrix r.Sp r.Sp ℂ) (c : Fin (n + 2) → 
     Matrix ((Q → F2) × (Q → r.Eb)) ((Q → F2) × (Q → r.Eb)) ℂ :=
   ρ.submatrix (fun p => (p, c)) (fun p => (p, c))
 
--- SKEL unit=g15.mf_transfer size=S route=induction on t; kraus changes the cell t only
+/-- The Kraus operators of the location `j` do not change the cells other than the cell `j`. -/
+theorem kraus_apply_eq_zero (r : A.MFReal F) {i j : Fin (n + 2)} (k : r.I j) {p p' : r.Sp}
+    (hij : i ≠ j) (h : p.2 i ≠ p'.2 i) : r.kraus j k p p' = 0 := by
+  simp only [kraus, of_apply]
+  exact ite_eq_right fun h' => h (h' i hij)
+
 /-- **The cells of the locations not yet reached are in `|0⟩`.** -/
 theorem state_eq_zero (r : A.MFReal F) (t : ℕ) (p p' : r.Sp) (i : Fin (n + 2))
     (hi : t ≤ i.val) (h : p.2 i ≠ 0 ∨ p'.2 i ≠ 0) : r.state t p p' = 0 := by
-  sorry
+  induction t generalizing p p' with
+  | zero =>
+    simp only [state, of_apply]
+    refine ite_eq_right fun h' => ?_
+    rcases h with h | h
+    · exact h (by rw [h'.1]; rfl)
+    · exact h (by rw [h'.2]; rfl)
+  | succ t ih =>
+    have ht : t < n + 2 := by omega
+    have hne : i ≠ ⟨t, ht⟩ := fun e => by
+      rw [e] at hi
+      exact absurd hi (by simp)
+    rw [state, dite_eq_left ht, Matrix.sum_apply]
+    refine Finset.sum_eq_zero fun k _ => ?_
+    rw [Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun s' _ => ?_
+    rw [Matrix.mul_apply, Finset.sum_mul]
+    refine Finset.sum_eq_zero fun s _ => ?_
+    by_cases hs : p.2 i = s.2 i
+    · by_cases hs' : p'.2 i = s'.2 i
+      · rw [ih s s' (by omega) (by rwa [← hs, ← hs']), mul_zero, zero_mul]
+      · rw [conjTranspose_apply, kraus_apply_eq_zero r k hne hs', star_zero, mul_zero]
+    · rw [kraus_apply_eq_zero r k hne hs, zero_mul, zero_mul]
 
 -- SKEL unit=g15.mf_transfer size=M route=expand; state_eq_zero forces both cells t to 0; ph_norm
 /-- **One location on the diagonal cell blocks**: the block at `c` after the location `t` is the

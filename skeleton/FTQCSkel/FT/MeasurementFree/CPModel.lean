@@ -166,13 +166,63 @@ noncomputable def mfFam (a : QK Q) (g : a.op.O → Matrix (Q → F2) (Q → F2) 
     KFam ((Q → F2) × F2) :=
   ⟨a.MI, a.mfOp g⟩
 
--- SKEL unit=g15.mf_model size=S route=cases on a; QK.isProj_gateK (orthogonal ranges, tp)
+omit [Fintype Q] [DecidableEq Q] in
+/-- The `Z`-measurement operators of two different outcomes have orthogonal ranges. -/
+theorem hZ_conjTranspose_mul_of_ne {b b' : F2} (h : b ≠ b') :
+    (SteaneCh.hZ b)ᴴ * SteaneCh.hZ b' = 0 := by
+  ext a c
+  rcases SteaneCh.f2_cases a with rfl | rfl <;> rcases SteaneCh.f2_cases c with rfl | rfl <;>
+    rcases SteaneCh.f2_cases b with rfl | rfl <;> rcases SteaneCh.f2_cases b' with rfl | rfl <;>
+    simp_all [Matrix.mul_apply, conjTranspose_apply, SteaneCh.hZ]
+
+omit [Fintype Q] [DecidableEq Q] in
+/-- The `X`-measurement operators of two different outcomes have orthogonal ranges. -/
+theorem hX_conjTranspose_mul_of_ne {b b' : F2} (h : b ≠ b') :
+    (SteaneCh.hX b)ᴴ * SteaneCh.hX b' = 0 := by
+  rw [hX_eq, hX_eq, conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (SteaneCh.hZ b)ᴴ,
+    hZ_conjTranspose_mul_of_ne h, Matrix.zero_mul, Matrix.mul_zero]
+
+/-- An operator on one qubit with orthogonal ranges placed on a register keeps them. -/
+theorem place1_conjTranspose_mul_eq_zero (q : Q) {N N' : Matrix F2 F2 ℂ} (h : Nᴴ * N' = 0) :
+    (BlockCode.place1 q N)ᴴ * BlockCode.place1 q N' = 0 := by
+  rw [BlockCode.place1_conjTranspose, BlockCode.place1_mul, h,
+    ← zero_smul ℂ (1 : Matrix F2 F2 ℂ), BlockCode.place1_smul, zero_smul]
+
+omit [Fintype Q] [DecidableEq Q] in
+/-- **A measurement writing its outcome into a cell is unitary**: for a family `g` with
+orthogonal ranges and `∑ b, g b† g b = 1`, the operator `∑ b, g b ⊗ X^b` is unitary. -/
+theorem conjTranspose_mul_sum_kronecker_pauliM {X : Type} [Fintype X] [DecidableEq X]
+    (g : F2 → Matrix X X ℂ) (htp : ∑ b, (g b)ᴴ * g b = 1)
+    (horth : ∀ b b', b ≠ b' → (g b)ᴴ * g b' = 0) :
+    (∑ b, g b ⊗ₖ pauliM b 0)ᴴ * ∑ b, g b ⊗ₖ pauliM b 0 = 1 := by
+  rw [conjTranspose_sum, Finset.sum_mul]
+  simp_rw [Finset.mul_sum, conjTranspose_kronecker, ← mul_kronecker_mul]
+  rw [Finset.sum_congr rfl fun b _ => Finset.sum_eq_single b (fun b' _ hb' => by
+    rw [horth b b' (Ne.symm hb'), zero_kronecker]) (by simp)]
+  simp_rw [pauliM_unitary, ← KFam.sum_kronecker_left, htp, one_kronecker_one]
+
+omit [Fintype Q] [DecidableEq Q] in
+/-- A trace-preserving family beside an untouched cell is trace preserving. -/
+theorem sum_conjTranspose_mul_kronecker_one {X O : Type} [Fintype X] [DecidableEq X] [Fintype O]
+    (g : O → Matrix X X ℂ) (htp : ∑ o, (g o)ᴴ * g o = 1) :
+    ∑ o, (g o ⊗ₖ (1 : Matrix F2 F2 ℂ))ᴴ * (g o ⊗ₖ (1 : Matrix F2 F2 ℂ)) = 1 := by
+  simp_rw [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, Matrix.mul_one,
+    ← KFam.sum_kronecker_left, htp, one_kronecker_one]
+
 /-- **The measurement-free form of a location is trace preserving**; for a measurement, a gate
 controlled by the memory, a Hadamard and a `CNOT` it is one unitary (`Valid` excludes a `CNOT`
 of a qubit with itself). -/
 theorem mfFam_tp (a : QK Q) (ha : a.Valid) (m : Q → F2) :
     ∑ i, ((mfFam a (a.op.gate m)).op i)ᴴ * (mfFam a (a.op.gate m)).op i = 1 := by
-  sorry
+  have htp : ∑ o, (a.op.gate m o)ᴴ * a.op.gate m o = 1 := (QK.isProj_gateK a ha m).tp
+  cases a with
+  | measZ q =>
+    refine (Fintype.sum_unique (ι := Unit) _).trans (conjTranspose_mul_sum_kronecker_pauliM _ htp
+      fun b b' h => place1_conjTranspose_mul_eq_zero q (hZ_conjTranspose_mul_of_ne h))
+  | measX q =>
+    refine (Fintype.sum_unique (ι := Unit) _).trans (conjTranspose_mul_sum_kronecker_pauliM _ htp
+      fun b b' h => place1_conjTranspose_mul_eq_zero q (hX_conjTranspose_mul_of_ne h))
+  | _ => exact sum_conjTranspose_mul_kronecker_one _ htp
 
 namespace QSpec
 
