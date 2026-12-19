@@ -84,17 +84,80 @@ noncomputable def selAnc (S : StabCode ι) (Ubar : Matrix (ι → F2) (ι → F2
     (Fin 2 × ι → F2) → ℂ :=
   cliffordAncState S (if a = 0 then 1 else Ubar)
 
--- SKEL unit=g13.td_select size=S route=permutation matrix of an involution; mulVec = comp
 /-- A swap exchanges the two pairs at one qubit: on a state it permutes the coordinates. -/
 theorem swapPairs_mulVec (q : Fin 2 × ι) (Ξ : (Fin 2 × (Fin 2 × ι) → F2) → ℂ) :
     swapPairs q *ᵥ Ξ = fun u => Ξ (u ∘ Equiv.swap ((0 : Fin 2), q) (1, q)) := by
-  sorry
+  funext u
+  have h : ∀ y : Fin 2 × (Fin 2 × ι) → F2,
+      u = y ∘ Equiv.swap ((0 : Fin 2), q) (1, q) ↔ y = u ∘ Equiv.swap ((0 : Fin 2), q) (1, q) :=
+    fun y => by
+      constructor <;> rintro rfl <;> funext x <;> simp
+  simp only [Matrix.mulVec, dotProduct, swapPairs, Matrix.of_apply, h, ite_mul, one_mul,
+    zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
--- SKEL unit=g13.td_select size=S route=entries: both conditions are on disjoint coordinates
+/-- The membership in the operators of a location is support on its qubits. -/
+theorem mem_selLoc_iff {p : SelLoc ι} {N : Op4 ι} :
+    N ∈ selLoc p ↔ N.IsSupportedOn (Sum.elim (fun q => {((0 : Fin 2), q), (1, q)})
+      (fun _ => univ.filter fun x => x.1 = 1) p) :=
+  Iff.rfl
+
+/-- The swap of the qubit `q` of the two pairs acts on the two copies of `q` only. -/
+theorem isSupportedOn_swapPairs (q : Fin 2 × ι) :
+    (swapPairs q).IsSupportedOn {((0 : Fin 2), q), (1, q)} := by
+  set σ := Equiv.swap ((0 : Fin 2), q) (1, q)
+  have hfix : ∀ v ∉ ({((0 : Fin 2), q), (1, q)} : Finset (Fin 2 × (Fin 2 × ι))), σ v = v :=
+    fun v hv => by
+      simp only [mem_insert, mem_singleton, not_or] at hv
+      exact Equiv.swap_apply_of_ne_of_ne hv.1 hv.2
+  have hmem : ∀ v ∈ ({((0 : Fin 2), q), (1, q)} : Finset (Fin 2 × (Fin 2 × ι))),
+      σ v ∈ ({((0 : Fin 2), q), (1, q)} : Finset (Fin 2 × (Fin 2 × ι))) := fun v hv => by
+    simp only [mem_insert, mem_singleton] at hv
+    rcases hv with rfl | rfl <;> simp [σ]
+  have hiff : ∀ x y : Fin 2 × (Fin 2 × ι) → F2,
+      (∀ v ∉ ({((0 : Fin 2), q), (1, q)} : Finset _), x v = y v) →
+      (x = y ∘ σ ↔ ∀ v ∈ ({((0 : Fin 2), q), (1, q)} : Finset _), x v = y (σ v)) :=
+    fun x y hxy => ⟨fun h v _ => by rw [h]; rfl, fun h => funext fun v => by
+      by_cases hv : v ∈ ({((0 : Fin 2), q), (1, q)} : Finset _)
+      · exact h v hv
+      · simp only [Function.comp_apply, hfix v hv]
+        exact hxy v hv⟩
+  refine ⟨fun x y ⟨v, hv, hne⟩ => ?_, fun x y x' y' h1 h2 h3 h4 => ?_⟩
+  · refine ite_eq_right fun h => hne ?_
+    rw [h, Function.comp_apply, hfix v hv]
+  · simp only [swapPairs, Matrix.of_apply]
+    refine if_congr ?_ rfl rfl
+    rw [hiff x y h3, hiff x' y' h4]
+    exact forall₂_congr fun v hv => by rw [h1 v hv, h2 _ (hmem v hv)]
+
+/-- The operator `V` on the spare pair acts on the spare pair only. -/
+theorem isSupportedOn_spareOp (V : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ) :
+    (spareOp V).IsSupportedOn (univ.filter fun x : Fin 2 × (Fin 2 × ι) => x.1 = 1) := by
+  have h0 : ∀ q : Fin 2 × ι, ((0 : Fin 2), q) ∉ univ.filter fun x : Fin 2 × (Fin 2 × ι) =>
+      x.1 = 1 := fun q => by simp
+  have h1 : ∀ q : Fin 2 × ι, ((1 : Fin 2), q) ∈ univ.filter fun x : Fin 2 × (Fin 2 × ι) =>
+      x.1 = 1 := fun q => by simp
+  refine ⟨fun x y ⟨⟨k, q⟩, hv, hne⟩ => ?_, fun x y x' y' e1 e2 e3 e4 => ?_⟩
+  · have hk : k = 0 := by
+      fin_cases k
+      · rfl
+      · exact absurd (h1 q) hv
+    subst hk
+    exact ite_eq_right fun h => hne (congrFun h q)
+  · simp only [spareOp, Matrix.of_apply]
+    rw [ite_eq_left (funext fun q => e3 _ (h0 q)), ite_eq_left (funext fun q => e4 _ (h0 q))]
+    congr 1
+    · exact funext fun q => e1 _ (h1 q)
+    · exact funext fun q => e2 _ (h1 q)
+
 /-- Every selected gate is an operator of its location. -/
 theorem selGate_mem_selLoc (V : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ) (p : SelLoc ι)
     (a : ZMod 2) : selGate V p a ∈ selLoc p := by
-  sorry
+  unfold selGate
+  split_ifs
+  · exact (Subalgebra.mem_toSubmodule _).2 (one_mem _)
+  · rcases p with q | u
+    · exact isSupportedOn_swapPairs q
+    · exact isSupportedOn_spareOp V
 
 -- SKEL unit=g13.td_select size=M route=vectors of equal norm; extend to orthonormal bases
 /-- **The reset gate exists**: when `Ū` acts on the code space as a unitary logical gate `U_L`,

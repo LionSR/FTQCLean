@@ -89,7 +89,24 @@ def level (s : P.Spec) (k : ℕ) : P.Spec := P.ft^[k] s
 lemma level_succ (s : P.Spec) (k : ℕ) : P.level s (k + 1) = P.ft (P.level s k) :=
   Function.iterate_succ_apply' _ _ _
 
--- SKEL unit=g14.tg_tower size=S route=toleratesRate_decTower_minMal, casts along level_succ
+/-- The decoded level of `ft y` over `y`, as a level of a circuit `x` equal to `ft y`. -/
+def simOf {x y : P.Spec} (h : P.ft y = x) :
+    DecSim (P.circuit x) (P.layout x).blk (P.circuit y) (P.layout y) (P.Le y) (P.Lg y) := by
+  subst h
+  exact P.sim y
+
+/-- The exRecs of `simOf` with at most `t` faults are correct. -/
+theorem correctBy_simOf {x y : P.Spec} (h : P.ft y = x) :
+    (P.simOf h).CorrectBy (DagExRec.Wiring.countBad (Le := P.Le y) (Lg := fun _ => P.Lg y) t) := by
+  subst h
+  exact P.correct y
+
+/-- The minimal malignant sets of `simOf` are those of the decoded level of `ft y`. -/
+theorem minMal_simOf {x y : P.Spec} (h : P.ft y = x) (t' : ℕ) (j : Fin (P.n y + 2)) :
+    (P.simOf h).minMal t' j = (P.sim y).minMal t' j := by
+  subst h
+  rfl
+
 /-- **Theorem 14.7** (Gottesman, p. 273): a concatenated protocol from a code correcting
 `t ≥ 1` errors, with exRecs of at most `A` locations and finitely many types of exRec with
 `Mc i r` minimal malignant sets of `r` locations, tolerates block-local CP noise of every rate
@@ -104,7 +121,11 @@ theorem toleratesRate (ht : 1 ≤ t) {ι : Type*} [Finite ι] [Nonempty ι] (Mc 
     (hp : ∀ i, p < MalignantEnumerator.fixedThreshold (Mc i) t A) :
     ToleratesRate I
       (fun k => (P.circuit (P.level s k)).noisyViewAny (P.layout (P.level s k)).blk) p := by
-  sorry
+  have h : ∀ k, P.ft (P.level s k) = P.level s (k + 1) := fun k => (P.level_succ s k).symm
+  exact toleratesRate_decTower_minMal (fun k => P.circuit (P.level s k))
+    (fun k => P.layout (P.level s k)) (fun k => P.simOf (h k)) ht
+    (fun k => P.correctBy_simOf (h k)) Mc hM (fun _ j => hA _ j)
+    (fun k j => by simpa only [minMal_simOf] using htype (P.level s k) j) I hp0 hp
 
 end ConcatProtocol
 
