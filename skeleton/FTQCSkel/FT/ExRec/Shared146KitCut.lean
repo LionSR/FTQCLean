@@ -37,6 +37,103 @@ open HilbertStrip Compile
 
 namespace Kit
 
+section EnvConfig
+
+variable {L V Z V' E : Type} {ι : V ↪ V'} {κ : Z ↪ V'}
+
+/-- **Two configurations agree outside the part read by `placeEnv ι κ`**: their registers off
+the systems `ι V`, their environments off the systems `ι V` and `κ Z`. -/
+private def OffEq (ι : V ↪ V') (κ : Z ↪ V') (p q : (V' → L) × (V' → E)) : Prop :=
+  (∀ b, (∀ a, ι a ≠ b) → p.1 b = q.1 b) ∧ (∀ b, (∀ a, ι a ≠ b) → (∀ z, κ z ≠ b) → p.2 b = q.2 b)
+
+/-- The part of a configuration read by `placeEnv ι κ`: the registers and environments of the
+systems `ι V` and the environments of the systems `κ Z`. -/
+private def envRes (ι : V ↪ V') (κ : Z ↪ V') (p : (V' → L) × (V' → E)) :
+    (V → L) × ((V → E) × (Z → E)) :=
+  (p.1 ∘ ι, (p.2 ∘ ι, p.2 ∘ κ))
+
+/-- A configuration of the part read by `placeEnv ι κ`, completed by `d` elsewhere. -/
+private noncomputable def envExt (ι : V ↪ V') (κ : Z ↪ V') (d : (V' → L) × (V' → E))
+    (x : (V → L) × ((V → E) × (Z → E))) : (V' → L) × (V' → E) :=
+  (Function.extend ι x.1 d.1, Function.extend ι x.2.1 (Function.extend κ x.2.2 d.2))
+
+/-- Agreement outside the read part is symmetric. -/
+private theorem OffEq.symm {p q : (V' → L) × (V' → E)} (h : OffEq ι κ p q) : OffEq ι κ q p :=
+  ⟨fun b hb => (h.1 b hb).symm, fun b hb hb' => (h.2 b hb hb').symm⟩
+
+/-- Agreement outside the read part is transitive. -/
+private theorem OffEq.trans {p q r : (V' → L) × (V' → E)} (h : OffEq ι κ p q)
+    (h' : OffEq ι κ q r) : OffEq ι κ p r :=
+  ⟨fun b hb => (h.1 b hb).trans (h'.1 b hb),
+    fun b hb hb' => (h.2 b hb hb').trans (h'.2 b hb hb')⟩
+
+/-- The register of a completed configuration on the systems `ι V`. -/
+private theorem envExt_fst_ι (d : (V' → L) × (V' → E)) (x : (V → L) × ((V → E) × (Z → E)))
+    (a : V) : (envExt ι κ d x).1 (ι a) = x.1 a :=
+  ι.injective.extend_apply _ _ a
+
+/-- The environment of a completed configuration on the systems `ι V`. -/
+private theorem envExt_snd_ι (d : (V' → L) × (V' → E)) (x : (V → L) × ((V → E) × (Z → E)))
+    (a : V) : (envExt ι κ d x).2 (ι a) = x.2.1 a :=
+  ι.injective.extend_apply _ _ a
+
+/-- The register of a completed configuration off the systems `ι V`. -/
+private theorem envExt_fst_of {d : (V' → L) × (V' → E)} (x : (V → L) × ((V → E) × (Z → E)))
+    {b : V'} (hb : ∀ a, ι a ≠ b) : (envExt ι κ d x).1 b = d.1 b :=
+  Function.extend_apply' _ _ _ fun ⟨a, ha⟩ => hb a ha
+
+/-- The environment of a completed configuration on the systems `κ Z`. -/
+private theorem envExt_snd_κ (hd : ∀ a z, ι a ≠ κ z) (d : (V' → L) × (V' → E))
+    (x : (V → L) × ((V → E) × (Z → E))) (z : Z) : (envExt ι κ d x).2 (κ z) = x.2.2 z := by
+  change Function.extend ι x.2.1 (Function.extend κ x.2.2 d.2) (κ z) = _
+  rw [Function.extend_apply' _ _ _ fun ⟨a, ha⟩ => hd a z ha, κ.injective.extend_apply]
+
+/-- The environment of a completed configuration off the systems `ι V` and `κ Z`. -/
+private theorem envExt_snd_of {d : (V' → L) × (V' → E)} (x : (V → L) × ((V → E) × (Z → E)))
+    {b : V'} (hb : ∀ a, ι a ≠ b) (hb' : ∀ z, κ z ≠ b) : (envExt ι κ d x).2 b = d.2 b := by
+  change Function.extend ι x.2.1 (Function.extend κ x.2.2 d.2) b = _
+  rw [Function.extend_apply' _ _ _ fun ⟨a, ha⟩ => hb a ha,
+    Function.extend_apply' _ _ _ fun ⟨z, hz⟩ => hb' z hz]
+
+/-- A system of `V'` is in `ι V`, in `κ Z`, or in neither. -/
+private theorem site_cases (b : V') :
+    (∃ a, ι a = b) ∨ (∃ z, κ z = b) ∨ ((∀ a, ι a ≠ b) ∧ ∀ z, κ z ≠ b) := by
+  by_cases h : ∃ a, ι a = b
+  · exact .inl h
+  · by_cases h' : ∃ z, κ z = b
+    · exact .inr (.inl h')
+    · push Not at h h'
+      exact .inr (.inr ⟨h, h'⟩)
+
+/-- The completed configuration restricts to the given part. -/
+private theorem envRes_envExt (hd : ∀ a z, ι a ≠ κ z) (d : (V' → L) × (V' → E))
+    (x : (V → L) × ((V → E) × (Z → E))) : envRes ι κ (envExt ι κ d x) = x :=
+  Prod.ext (funext (envExt_fst_ι (κ := κ) d x))
+    (Prod.ext (funext (envExt_snd_ι (κ := κ) d x)) (funext (envExt_snd_κ hd d x)))
+
+/-- The completed configuration agrees with `d` outside the read part. -/
+private theorem offEq_envExt (d : (V' → L) × (V' → E)) (x : (V → L) × ((V → E) × (Z → E))) :
+    OffEq ι κ d (envExt ι κ d x) :=
+  ⟨fun _ hb => (envExt_fst_of x hb).symm, fun _ hb hb' => (envExt_snd_of x hb hb').symm⟩
+
+/-- A configuration agreeing with `d` outside the read part is the completion of its part. -/
+private theorem envExt_envRes (hd : ∀ a z, ι a ≠ κ z) {d p : (V' → L) × (V' → E)}
+    (h : OffEq ι κ d p) : envExt ι κ d (envRes ι κ p) = p := by
+  refine Prod.ext (funext fun b => ?_) (funext fun b => ?_)
+  · rcases site_cases (ι := ι) (κ := κ) b with ⟨a, rfl⟩ | ⟨z, rfl⟩ | ⟨hb, -⟩
+    · exact envExt_fst_ι d _ a
+    · rw [envExt_fst_of _ fun a => hd a z]
+      exact h.1 _ fun a => hd a z
+    · rw [envExt_fst_of _ hb]
+      exact h.1 b hb
+  · rcases site_cases (ι := ι) (κ := κ) b with ⟨a, rfl⟩ | ⟨z, rfl⟩ | ⟨hb, hb'⟩
+    · exact envExt_snd_ι d _ a
+    · exact envExt_snd_κ hd d _ z
+    · rw [envExt_snd_of _ hb hb']
+      exact h.2 b hb hb'
+
+end EnvConfig
+
 variable {Lb : Type} [Fintype Lb] [DecidableEq Lb]
 
 section PlaceEnv
@@ -67,22 +164,73 @@ theorem placeEnv_apply (ι : V ↪ V') (κ : Z ↪ V')
       else 0 :=
   rfl
 
--- SKEL unit=g14.s6_kcut size=S route=entrywise, placeEnv_apply; funext on the systems
+omit [Fintype Lb] in
+/-- Entries of a placed operator between configurations agreeing outside the read part. -/
+private theorem placeEnv_of_offEq {ι : V ↪ V'} {κ : Z ↪ V'}
+    {N : Matrix ((V → Lb) × ((V → E) × (Z → E))) ((V → Lb) × ((V → E) × (Z → E))) ℂ}
+    {p q : (V' → Lb) × (V' → E)} (h : OffEq ι κ p q) :
+    placeEnv ι κ N p q = N (envRes ι κ p) (envRes ι κ q) :=
+  ite_eq_left h
+
+omit [Fintype Lb] in
+/-- Entries of a placed operator between configurations differing outside the read part. -/
+private theorem placeEnv_of_not_offEq {ι : V ↪ V'} {κ : Z ↪ V'}
+    {N : Matrix ((V → Lb) × ((V → E) × (Z → E))) ((V → Lb) × ((V → E) × (Z → E))) ℂ}
+    {p q : (V' → Lb) × (V' → E)} (h : ¬ OffEq ι κ p q) : placeEnv ι κ N p q = 0 :=
+  ite_eq_right h
+
 omit [Fintype Lb] in
 /-- Placement with a shared environment preserves the identity. -/
 theorem placeEnv_one (ι : V ↪ V') (κ : Z ↪ V') :
     placeEnv ι κ (1 : Matrix ((V → Lb) × ((V → E) × (Z → E))) _ ℂ) = 1 := by
-  sorry
+  ext p q
+  by_cases hpq : OffEq ι κ p q
+  · rw [placeEnv_of_offEq hpq, Matrix.one_apply, Matrix.one_apply]
+    refine if_congr ⟨fun h => ?_, fun h => h ▸ rfl⟩ rfl rfl
+    simp only [envRes, Prod.mk.injEq] at h
+    refine Prod.ext (funext fun b => ?_) (funext fun b => ?_)
+    · by_cases hb : ∃ a, ι a = b
+      · obtain ⟨a, rfl⟩ := hb
+        exact congrFun h.1 a
+      · exact hpq.1 b fun a ha => hb ⟨a, ha⟩
+    · rcases site_cases (ι := ι) (κ := κ) b with ⟨a, rfl⟩ | ⟨z, rfl⟩ | ⟨hb, hb'⟩
+      · exact congrFun h.2.1 a
+      · exact congrFun h.2.2 z
+      · exact hpq.2 b hb hb'
+  · rw [placeEnv_of_not_offEq hpq, Matrix.one_apply_ne]
+    rintro rfl
+    exact hpq ⟨fun _ _ => rfl, fun _ _ _ => rfl⟩
 
 variable [DecidableEq V] [DecidableEq Z] [Fintype E]
 
--- SKEL unit=g14.s6_kcut size=M route=sum over the configurations with given values off ι V, κ Z
 /-- Placement with a shared environment is multiplicative, the systems `ι V` and `κ Z` being
 distinct. -/
 theorem placeEnv_mul (ι : V ↪ V') (κ : Z ↪ V') (h : ∀ a z, ι a ≠ κ z)
     (N N' : Matrix ((V → Lb) × ((V → E) × (Z → E))) ((V → Lb) × ((V → E) × (Z → E))) ℂ) :
     placeEnv ι κ (N * N') = placeEnv ι κ N * placeEnv ι κ N' := by
-  sorry
+  classical
+  ext p q
+  rw [Matrix.mul_apply]
+  by_cases hpq : OffEq ι κ p q
+  · have hterm : ∀ r, placeEnv ι κ N p r * placeEnv ι κ N' r q =
+        if OffEq ι κ p r then N (envRes ι κ p) (envRes ι κ r) * N' (envRes ι κ r) (envRes ι κ q)
+        else 0 := by
+      intro r
+      by_cases hr : OffEq ι κ p r
+      · rw [ite_eq_left hr, placeEnv_of_offEq hr, placeEnv_of_offEq (hr.symm.trans hpq)]
+      · rw [ite_eq_right hr, placeEnv_of_not_offEq hr, zero_mul]
+    rw [placeEnv_of_offEq hpq, Matrix.mul_apply, Finset.sum_congr rfl fun r _ => hterm r,
+      ← Finset.sum_filter]
+    refine Finset.sum_nbij' (envExt ι κ p) (envRes ι κ)
+      (fun x _ => Finset.mem_filter.2 ⟨mem_univ _, offEq_envExt p x⟩) (fun _ _ => mem_univ _)
+      (fun x _ => envRes_envExt h p x)
+      (fun r hr => envExt_envRes h (Finset.mem_filter.1 hr).2) fun x _ => ?_
+    rw [envRes_envExt h p x]
+  · rw [placeEnv_of_not_offEq hpq]
+    refine (Finset.sum_eq_zero fun r _ => ?_).symm
+    by_cases hr : OffEq ι κ p r
+    · rw [placeEnv_of_not_offEq fun hrq => hpq (hr.trans hrq), mul_zero]
+    · rw [placeEnv_of_not_offEq hr, zero_mul]
 
 end PlaceEnv
 
