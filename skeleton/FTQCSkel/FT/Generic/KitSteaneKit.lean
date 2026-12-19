@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.Generic.KitSteaneAlphabet
 import FTQCSkel.FT.Generic.KitSteaneCode
+import FTQCLean.FT.Generic.KitMemory
 
 /-!
 # The Steane code as a gadget kit
@@ -198,16 +199,211 @@ def gadProg (σ : SSh u) (p : σ.P) :
   ⟨fun i => gshS σ i.val, fun i => posOf (gq σ i.val) (injOK_gq σ i.val) (cxNe_gq σ i.val),
     fun i => gselS σ i.val p, fun i => gupdS σ i.val p⟩
 
--- SKEL unit=g14.ks_kit size=M route=the controls of ecOp read, through ecRd1, only the slots
---   ecSlot c p of the measurements of the ancilla blocks and of the copies, each measured at
---   an earlier location of the gadget (MemEC.ecOp_meas, the lens statements ecK_lens); by
---   induction on the prefix, runTo s o k and runTo s' o k agree on every slot written before k
---   (updOf of slotOp is Function.update at the measured qubit, the identity otherwise)
+/-! ### Memories agreeing on the records written so far -/
+
+/-- A relation between memories that holds initially and is carried by every location with the
+same outcome holds between the memories reached from two initial memories. -/
+theorem runTo_rel {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Kit.Alphabet Lb} {V Mm : Type}
+    {n : ℕ} (P : Prog A V Mm n) (R : ℕ → Mm → Mm → Prop) {s s' : Mm} (h0 : R 0 s s')
+    (hs : ∀ (i : Fin (n + 2)) m m' v, R i m m' → R (i.val + 1) (P.upd i m v) (P.upd i m' v))
+    (o : ∀ i, A.Ov (P.sh i)) : ∀ k ≤ n + 2, R k (P.runTo s o k) (P.runTo s' o k)
+  | 0, _ => h0
+  | k + 1, hk => by
+    have e := fun m => P.runTo_succ m o ⟨k, by omega⟩
+    simp only at e
+    rw [e, e]
+    exact hs ⟨k, by omega⟩ _ _ _ (runTo_rel P R h0 hs o k (by omega))
+
+/-- The qubit whose memory slot a location writes: the measured qubit. -/
+def wq {α R : Type} : QOp α R → Option α
+  | .meas x _ => some x
+  | .measX x _ => some x
+  | _ => none
+
+theorem wq_map {α β R : Type} (j : α → β) (a : QOp α R) : wq (a.map j) = (wq a).map j := by
+  cases a <;> rfl
+
+theorem wq_mapMem {α R R' : Type} (get : R' → R) (set : R' → R → R') (a : QOp α R) :
+    wq (a.mapMem get set) = wq a := by
+  cases a <;> rfl
+
+theorem wq_slotOp {α R V : Type} [DecidableEq V] (ι : α → V) (rd : (V → F2) → R)
+    (a : QOp α R) : wq (slotOp ι rd a) = (wq a).map ι := by
+  cases a <;> rfl
+
+/-- **The measurements of a location write their outcome into the slot of the measured qubit**,
+the slots being read off the memory through `get`. -/
+def SlotW {α R : Type} [DecidableEq α] (get : R → α → F2) (a : QOp α R) : Prop :=
+  ∀ x w, (a = .meas x w ∨ a = .measX x w) → ∀ r o, get (w r o) = Function.update (get r) x o
+
+theorem slotW_slotOp {α R V : Type} [DecidableEq V] (ι : α → V) (rd : (V → F2) → R)
+    (a : QOp α R) : SlotW id (slotOp ι rd a) := by
+  intro x w h r o
+  cases a <;> rcases h with h | h <;> cases h <;> rfl
+
+theorem SlotW.wrap {α P : Type} [DecidableEq α] {a : QOp α (α → F2)} (h : SlotW id a) :
+    SlotW Prod.snd (wrap (P := P) a) := by
+  intro x w hx r o
+  obtain ⟨w', hw', rfl⟩ := mapMem_eq_meas hx
+  exact h x w' hw' r.2 o
+
+/-- **A location carries the agreement of two memories** on a set of slots, extended by the slot
+it writes. -/
+theorem upd_agree {α R : Type} [DecidableEq α] {get : R → α → F2} {a : QOp α R}
+    (ha : SlotW get a) (h : InjOK u a) {S : Set α} {r r' : R}
+    (hr : ∀ y ∈ S, get r y = get r' y) (v : (shOf a h).Ov) {y : α}
+    (hy : y ∈ S ∨ wq a = some y) : get (updOf a h r v) y = get (updOf a h r' v) y := by
+  cases a with
+  | meas x w =>
+    revert v
+    change ∀ v : F2, get (w r v) y = get (w r' v) y
+    intro v
+    rw [ha x w (Or.inl rfl), ha x w (Or.inl rfl)]
+    by_cases hxy : y = x
+    · subst hxy
+      simp
+    · rw [Function.update_of_ne hxy, Function.update_of_ne hxy]
+      exact hr y (hy.resolve_right fun e => hxy (Option.some_injective _ e).symm)
+  | measX x w =>
+    revert v
+    change ∀ v : F2, get (w r v) y = get (w r' v) y
+    intro v
+    rw [ha x w (Or.inr rfl), ha x w (Or.inr rfl)]
+    by_cases hxy : y = x
+    · subst hxy
+      simp
+    · rw [Function.update_of_ne hxy, Function.update_of_ne hxy]
+      exact hr y (hy.resolve_right fun e => hxy (Option.some_injective _ e).symm)
+  | _ => exact hr y (hy.resolve_right nofun)
+
+/-! ### The controls of the gadgets -/
+
+/-- Two memories give a location the same control. -/
+def SelEq {α R : Type} : QOp α R → R → R → Prop
+  | .pauli _ f, r, r' => f r = f r'
+  | .phase _ f, r, r' => f r = f r'
+  | _, _, _ => True
+
+theorem selOf_eq_of_selEq {α R : Type} {a : QOp α R} (h : InjOK u a) {r r' : R}
+    (he : SelEq a r r') : selOf a h r = selOf a h r' := by
+  cases a <;> first | exact he | rfl
+
+theorem selEq_slotOp {α R V : Type} [DecidableEq V] (ι : α → V) (rd : (V → F2) → R)
+    (a : QOp α R) (m m' : V → F2) : SelEq (slotOp ι rd a) m m' ↔ SelEq a (rd m) (rd m') := by
+  cases a <;> exact Iff.rfl
+
+theorem selEq_mapMem {α R R' : Type} (get : R' → R) (set : R' → R → R') (a : QOp α R)
+    (r r' : R') : SelEq (a.mapMem get set) r r' ↔ SelEq a (get r) (get r') := by
+  cases a <;> exact Iff.rfl
+
+theorem selEq_map {α β R : Type} (j : α → β) (a : QOp α R) (r r' : R) :
+    SelEq (a.map j) r r' ↔ SelEq a r r' := by
+  cases a <;> exact Iff.rfl
+
+theorem selEq_of_noCtl {α R : Type} {a : QOp α R} (h : NoCtl a) (r r' : R) : SelEq a r r' := by
+  cases a with
+  | pauli x f => exact absurd rfl (h.1 x f)
+  | phase x f => exact absurd rfl (h.2 x f)
+  | _ => trivial
+
+theorem selEq_of_eq {α R : Type} (a : QOp α R) {r r' : R} (h : r = r') : SelEq a r r' := by
+  subst h
+  cases a <;> trivial
+
+/-- The controls of the verified preparation read all its records, from its location `85` on. -/
+theorem selEq_vOp {j : ℕ} {r r' : R1} (h : 85 ≤ j → r = r') : SelEq (vOp j) r r' := by
+  by_cases hj : j < 85
+  · exact selEq_of_noCtl (vOp_noCtl hj) r r'
+  · exact selEq_of_eq _ (h (by omega))
+
+/-- The controls of the syndrome extraction read all its records, from its location `35` on. -/
+theorem selEq_eTail {j : ℕ} {r r' : R1} (h : 35 ≤ j → r = r') : SelEq (eTail j) r r' := by
+  by_cases hj : j < 35
+  · exact selEq_of_noCtl (eTail_noCtl hj) r r'
+  · exact selEq_of_eq _ (h (by omega))
+
+/-- The record `q` of the verified preparation is written by its location `71 + 7 q₁ + q₂`, on
+the copy `q₁ + 1`. -/
+theorem wq_vOp (q : Fin 2 × Fin 7) :
+    wq (vOp (71 + (7 * q.1.val + q.2.val))) = some (q.1.succ, q.2) := by
+  rw [vOp_meas_pos (lt_14 q)]
+  change some (sV _) = _
+  rw [sV_eq, vSlot_surj]
+
+/-- The record `q` of the syndrome extraction is written by its location `21 + 7 q₁ + q₂`. -/
+theorem wq_eTail (q : Fin 2 × Fin 7) :
+    wq (eTail (21 + (7 * q.1.val + q.2.val))) = some (q.1.succ, q.2) := by
+  obtain ⟨w, hw | hw⟩ := eTail_meas_pos (lt_14 q) <;>
+  · rw [hw]
+    change some (sV _) = _
+    rw [sV_eq, vSlot_surj]
+
+/-! ### The EC gadget -/
+
+/-- **The EC gadget keeps the agreement of two memories** on the slots written by its earlier
+locations. -/
+theorem ec_agree (s s' : MQ → F2) (o : ∀ i, (alphabet u).Ov ((ecProg u).sh i)) (k : ℕ)
+    (hk : k ≤ 224 + 2) {y : MQ} (hy : ∃ t < k, wq (ecQ t) = some y) :
+    (ecProg u).runTo s o k y = (ecProg u).runTo s' o k y := by
+  refine runTo_rel (ecProg u) (fun k m m' => ∀ y, (∃ t < k, wq (ecQ t) = some y) → m y = m' y)
+    (fun y ⟨t, ht, _⟩ => absurd ht (Nat.not_lt_zero t)) (fun i m m' v hm y ⟨t, ht, hty⟩ => ?_)
+    o k hk y hy
+  refine upd_agree (get := id) (slotW_slotOp _ _ _) _ (S := {y | ∃ t < i.val, wq (ecQ t) = some y})
+    hm v ?_
+  rcases Nat.lt_succ_iff_lt_or_eq.1 ht with ht | rfl
+  · exact Or.inl ⟨t, ht, hty⟩
+  · exact Or.inr hty
+
+/-- The location `92 κ + j` of the EC gadget is the location `j` of the verification `κ`. -/
+theorem ecOp_ver {κ : Fin 2} {j : ℕ} (hj : j < 92) :
+    ecOp (92 * κ.val + j) = ((vOp j).map (jV κ)).mapMem (fun r => r κ.castSucc)
+      (fun r s => Function.update r κ.castSucc s) := by
+  fin_cases κ
+  · exact ecOp_ver0 hj
+  · exact ecOp_ver1 hj
+
+/-- The record `q` of the verification `κ` is written by the location `92 κ + 71 + 7 q₁ + q₂` of
+the EC gadget. -/
+theorem wq_ecQ_ver (κ : Fin 2) (q : Fin 2 × Fin 7) :
+    wq (ecQ (92 * κ.val + (71 + (7 * q.1.val + q.2.val)))) = some (ecSlot κ.castSucc q) := by
+  rw [ecQ, wq_slotOp, ecOp_ver (by have := lt_14 q; omega), wq_mapMem, wq_map, wq_vOp]
+  simp only [Option.map_some, id]
+  fin_cases κ <;> rfl
+
+/-- The record `q` of the syndrome extraction is written by the location `205 + 7 q₁ + q₂` of
+the EC gadget. -/
+theorem wq_ecQ_ext (q : Fin 2 × Fin 7) :
+    wq (ecQ (184 + (21 + (7 * q.1.val + q.2.val)))) = some (ecSlot 2 q) := by
+  rw [ecQ, wq_slotOp, ecOp_ec (by have := lt_14 q; omega), wq_mapMem, wq_map, wq_eTail]
+  rfl
+
+/-- **The controls of the EC gadget read only records written earlier in the gadget.** -/
+theorem selEq_ecQ {i : ℕ} {m m' : MQ → F2}
+    (hm : ∀ y, (∃ t < i, wq (ecQ t) = some y) → m y = m' y) : SelEq (ecQ i) m m' := by
+  rw [ecQ, selEq_slotOp]
+  by_cases h1 : i < 184
+  · obtain ⟨κ, j, rfl, hj⟩ : ∃ (κ : Fin 2) (j : ℕ), i = 92 * κ.val + j ∧ j < 92 := by
+      by_cases h2 : i < 92
+      · exact ⟨0, i, by simp, h2⟩
+      · exact ⟨1, i - 92, by simp; omega, by omega⟩
+    rw [ecOp_ver hj, selEq_mapMem, selEq_map]
+    refine selEq_vOp fun h85 => funext fun q => hm (ecSlot κ.castSucc q)
+      ⟨92 * κ.val + (71 + (7 * q.1.val + q.2.val)), ?_, wq_ecQ_ver κ q⟩
+    have := lt_14 q
+    omega
+  · obtain ⟨j, rfl⟩ : ∃ j, i = 184 + j := ⟨i - 184, by omega⟩
+    rw [ecOp, ite_eq_right (by omega), ite_eq_right (by omega), Nat.add_sub_cancel_left,
+      selEq_mapMem, selEq_map]
+    refine selEq_eTail fun h35 => funext fun q => hm (ecSlot 2 q)
+      ⟨184 + (21 + (7 * q.1.val + q.2.val)), ?_, wq_ecQ_ext q⟩
+    have := lt_14 q
+    omega
+
 /-- **The EC gadget reads only records it wrote.** -/
 theorem ec_self (s s' : MQ → F2) (o : ∀ i, (alphabet u).Ov ((ecProg u).sh i))
     (i : Fin (224 + 2)) :
-    (ecProg u).sel i ((ecProg u).runTo s o i) = (ecProg u).sel i ((ecProg u).runTo s' o i) := by
-  sorry
+    (ecProg u).sel i ((ecProg u).runTo s o i) = (ecProg u).sel i ((ecProg u).runTo s' o i) :=
+  selOf_eq_of_selEq _ (selEq_ecQ fun _ hy => ec_agree s s' o i.val i.isLt.le hy)
 
 -- SKEL unit=g14.ks_kit size=M route=cases on the shape. Transversal gadgets: selOf reads only
 --   the parameter, which no update changes (updOf is the identity; induction on the prefix for
