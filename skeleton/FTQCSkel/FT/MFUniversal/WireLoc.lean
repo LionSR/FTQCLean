@@ -179,9 +179,7 @@ theorem sum_projOn (D : Finset W) : ∑ s, projOn D s = 1 := by
   ext σ τ
   rw [Matrix.sum_apply, Matrix.one_apply]
   simp only [projOn, diagonal_apply]
-  split_ifs with h
-  · simp
-  · simp
+  split_ifs <;> simp
 
 /-- The projector on a value of the wires of `D` is nonzero. -/
 theorem projOn_ne_zero (D : Finset W) (s : Lab D) : projOn D s ≠ 0 := fun h => by
@@ -755,6 +753,7 @@ theorem apply_off_supp (k : WLoc W) (a : k.fam.idx) {x y : W → F2} (h : k.fam.
   exact h ((k.fam_local a).1 y x ⟨w, hw, hne⟩)
 
 omit [Fintype W] in
+/-- The wires of a location placed on other wires are the placed wires of the location. -/
 theorem supp_map [DecidableEq W'] (ι : W ↪ W') (k : WLoc W) :
     (k.map ι).supp = k.supp.map ι := by
   cases k <;> simp [map, supp, Finset.map_insert]
