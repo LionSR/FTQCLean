@@ -213,23 +213,117 @@ theorem jgood_fillW (hg : JPre A lv) (hτ : IsSched lv.B.prog τ)
   wlf κ r := hg.wlf κ r
   wlinj := Sum.inl_injective.comp hg.wlinj
 
--- SKEL unit=g15.lm_tower size=S route=windows of 468 steps: the owners' steps differ
+/-- **The step of an encoder location**: the step `k` of the window of the first location on its
+register qubit. -/
+theorem linjTime_inl (r : R) (k : Fin 18) :
+    lv.linjTime τ (Sum.inl (r, k)) = 468 * τ (lv.wl r) + k.val := by
+  change τ (lv.wl r) * 468 + k.val = _
+  rw [Nat.mul_comm]
+
+/-- **The step of a simulated location**: its step in the simulation, which lies in the steps
+`450 j`, …, `450 j + 449` for the step `j` of its owner, shifted by `18` steps per window. -/
+theorem linjTime_inr (s : (sft (fixT lv.B lv.regT)).L) :
+    lv.linjTime τ (Sum.inr s) =
+        sftTime (fixT lv.B lv.regT) τ s + 18 * τ (owner lv.fP s) + 18 ∧
+      450 * τ (owner lv.fP s) ≤ sftTime (fixT lv.B lv.regT) τ s ∧
+      sftTime (fixT lv.B lv.regT) τ s < 450 * τ (owner lv.fP s) + 450 := by
+  have hw := sftTime_window_owner (fixT lv.B lv.regT) τ s
+  rw [Nat.mul_comm] at hw
+  exact ⟨rfl, hw⟩
+
+/-- Two simulated locations are performed in the same order in the next level as in the
+simulation. -/
+theorem linjTime_inr_lt_inr {s s' : (sft (fixT lv.B lv.regT)).L} :
+    lv.linjTime τ (Sum.inr s) < lv.linjTime τ (Sum.inr s') ↔
+      sftTime (fixT lv.B lv.regT) τ s < sftTime (fixT lv.B lv.regT) τ s' := by
+  obtain ⟨e, h1, h2⟩ := linjTime_inr (lv := lv) (τ := τ) s
+  obtain ⟨e', h1', h2'⟩ := linjTime_inr (lv := lv) (τ := τ) s'
+  constructor <;> intro h <;> omega
+
 /-- **The rank of the owner is monotone in the time step** in the next level, if it is in the
 level. -/
 theorem linjTime_lt_of_rk_lt
     (hrk : ∀ l l', A.rk (lv.own l) < A.rk (lv.own l') → τ l < τ l')
     (x y : lv.next.B.L) (h : A.rk (lv.next.own x) < A.rk (lv.next.own y)) :
     lv.linjTime τ x < lv.linjTime τ y := by
-  sorry
+  rcases x with ⟨r, k⟩ | s <;> rcases y with ⟨r', k'⟩ | s'
+  · have h1 : τ (lv.wl r) < τ (lv.wl r') := hrk _ _ h
+    rw [linjTime_inl, linjTime_inl]
+    omega
+  · have h1 : τ (lv.wl r) < τ (owner lv.fP s') := hrk _ _ h
+    obtain ⟨e, h2, -⟩ := linjTime_inr (lv := lv) (τ := τ) s'
+    rw [linjTime_inl, e]
+    omega
+  · have h1 : τ (owner lv.fP s) < τ (lv.wl r') := hrk _ _ h
+    obtain ⟨e, -, h2⟩ := linjTime_inr (lv := lv) (τ := τ) s
+    rw [linjTime_inl, e]
+    omega
+  · have h1 : τ (owner lv.fP s) < τ (owner lv.fP s') := hrk _ _ h
+    obtain ⟨e, -, h2⟩ := linjTime_inr (lv := lv) (τ := τ) s
+    obtain ⟨e', h3, -⟩ := linjTime_inr (lv := lv) (τ := τ) s'
+    rw [e, e']
+    omega
 
--- SKEL unit=g15.lm_tower size=M route=port of QHam.isSched_next and QHam.injTime_enc_lt
+/-- **An encoder location precedes the simulation locations sharing a qubit with it**: the
+simulation acts on a register block only from the window of the first location on its qubit,
+after the encoders of that window. -/
+theorem linjTime_enc_lt (hg : JGood A lv) (hτ : IsSched lv.B.prog τ)
+    {a : (R × Fin 18) × CSSTower.Op (sft (fixT lv.B lv.regT)).Q}
+    (ha : a ∈ (injPre (fixT lv.B lv.regT) lv.ι).prog)
+    {z : (sft (fixT lv.B lv.regT)).L × CSSTower.Op (sft (fixT lv.B lv.regT)).Q}
+    (hz : z ∈ (sft (fixT lv.B lv.regT)).prog) {qb : (sft (fixT lv.B lv.regT)).Q}
+    (hq : qb ∈ opSupp a.2) (hq' : qb ∈ opSupp z.2) :
+    lv.linjTime τ (Sum.inl a.1) < lv.linjTime τ (Sum.inr z.1) := by
+  obtain ⟨r, x, -, rfl⟩ := mem_epre_prog ha
+  have hb := supp_mapOp7 _ _ ((mem_opSupp_iff_mem_supp _ _).mp hq)
+  obtain ⟨y, hy, hzy⟩ := List.mem_flatMap.mp hz
+  have hB := blkQ_of_mem_blockProg hzy hq'
+  rw [hb] at hB
+  have hy1 : τ (lv.wl r) ≤ τ y.1 := by
+    rcases hB with ⟨a, ha, he⟩ | ⟨c, he⟩ | ⟨k, h, c, -, he⟩
+    · have he' : lv.ι r = a := Sum.inl_injective he
+      subst he'
+      exact le_of_firstOn (isSched_fixP lv.regT hτ)
+        (firstOn_fixP (lv.mem_regT r) (hg.first r)) hy ((mem_opSupp_iff_mem_supp _ _).mpr ha)
+    · simp [gb] at he
+    · simp [eb] at he
+  have hw := sftTime_window (fixT lv.B lv.regT) τ hy hzy
+  rw [Nat.mul_comm] at hw
+  obtain ⟨e, h1, h2⟩ := linjTime_inr (lv := lv) (τ := τ) z.1
+  have hk := x.1.isLt
+  rw [linjTime_inl, e]
+  omega
+
 /-- **The next level is scheduled** if the level is: an encoder location precedes, in its
 window, the simulation of the first location on its register qubit. -/
 theorem isSched_lnext (hg : JGood A lv) (hτ : IsSched lv.B.prog τ) :
     IsSched lv.next.B.prog (lv.linjTime τ) := by
-  sorry
+  have hS := isSched_sftTime (fixT lv.B lv.regT) τ (isSched_fixP lv.regT hτ)
+  refine List.pairwise_append.mpr ⟨?_, ?_, ?_⟩
+  · refine List.pairwise_map.mpr ?_
+    change ((Finset.univ : Finset R).toList.flatMap (eblock _)).Pairwise _
+    refine List.pairwise_flatMap.mpr ⟨fun r _ => ?_, ?_⟩
+    · refine List.pairwise_map.mpr (List.pairwise_map.mpr
+        (encProg_pairwise_lt.imp fun {x y} hxy _ => ?_))
+      have : x.1.val < y.1.val := hxy
+      change lv.linjTime τ (Sum.inl (r, x.1)) < lv.linjTime τ (Sum.inl (r, y.1))
+      rw [linjTime_inl, linjTime_inl]
+      omega
+    · refine (Finset.nodup_toList _).imp fun {r r'} hne a ha b hb hd => ?_
+      exfalso
+      obtain ⟨qb, hq, hq'⟩ := Finset.not_disjoint_iff.mp hd
+      obtain ⟨x, -, rfl⟩ := mem_eblock ha
+      obtain ⟨y, -, rfl⟩ := mem_eblock hb
+      have h1 := supp_mapOp7 _ _ ((mem_opSupp_iff_mem_supp _ _).mp hq)
+      have h2 := supp_mapOp7 _ _ ((mem_opSupp_iff_mem_supp _ _).mp hq')
+      exact hne (hg.inj (Sum.inl_injective (h1.symm.trans h2)))
+  · exact List.pairwise_map.mpr (hS.imp fun h hd => linjTime_inr_lt_inr.mpr (h hd))
+  · intro a ha b hb hd
+    obtain ⟨a', ha', rfl⟩ := List.mem_map.mp ha
+    obtain ⟨b', hb', rfl⟩ := List.mem_map.mp hb
+    obtain ⟨qb, hq, hq'⟩ := Finset.not_disjoint_iff.mp hd
+    exact linjTime_enc_lt hg hτ ha' hb' hq hq'
 
--- SKEL unit=g15.lm_tower size=M route=port of QHam.exists_next_lt_injTime with 936 for 900
 /-- **No qubit of the next level waits long**: a qubit of a location of the next level that is
 acted on later is acted on within `936` steps. -/
 theorem exists_lnext_lt_linjTime (hg : JGood A lv) (hτ : IsSched lv.B.prog τ)
@@ -238,13 +332,67 @@ theorem exists_lnext_lt_linjTime (hg : JGood A lv) (hτ : IsSched lv.B.prog τ)
       lv.linjTime τ z.1 < lv.linjTime τ y₁.1 → ∃ y ∈ lv.next.B.prog, qb ∈ opSupp y.2 ∧
         lv.linjTime τ z.1 < lv.linjTime τ y.1 ∧
           lv.linjTime τ y.1 < lv.linjTime τ z.1 + 936 := by
-  sorry
+  intro z hz y₁ hy₁ qb hq hq₁ hlt
+  rcases List.mem_append.mp hz with hz | hz
+  · obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hz
+    obtain ⟨r, x, -, rfl⟩ := mem_epre_prog ha
+    have hb := supp_mapOp7 _ _ ((mem_opSupp_iff_mem_supp _ _).mp hq)
+    have hy0 : (lv.wl r, CSSTower.Op.wait (lv.ι r)) ∈ lv.fP := by
+      have hf : FirstOn (lv.ι r) (lv.wl r) lv.fP := firstOn_fixP (lv.mem_regT r) (hg.first r)
+      obtain ⟨P1, P2, he, -⟩ := hf
+      rw [he]
+      exact List.mem_append_right _ List.mem_cons_self
+    obtain ⟨g, hgq⟩ := exists_gadOp_inl (Lk := Lnk lv.fP) (lv.wl r)
+      (op := CSSTower.Op.wait (lv.ι r)) (a := lv.ι r) (by simp [Op.supp]) qb.2
+    have hw : (gs lv.fP (lv.wl r) g, gadOp (lv.wl r) (CSSTower.Op.wait (lv.ι r)) g) ∈
+        blockProg lv.fP (lv.wl r, CSSTower.Op.wait (lv.ι r)) :=
+      List.mem_append_left _ (List.mem_map.mpr ⟨g, mem_hLabels g, rfl⟩)
+    have hwin := sftTime_window (fixT lv.B lv.regT) τ hy0 hw
+    dsimp only at hwin
+    rw [Nat.mul_comm] at hwin
+    obtain ⟨e, h1, h2⟩ := linjTime_inr (lv := lv) (τ := τ) (gs lv.fP (lv.wl r) g)
+    have hk := x.1.isLt
+    refine ⟨(Sum.inr (gs lv.fP (lv.wl r) g), gadOp (lv.wl r) (CSSTower.Op.wait (lv.ι r)) g),
+      List.mem_append_right _ (List.mem_map.mpr ⟨_, List.mem_flatMap.mpr ⟨_, hy0, hw⟩, rfl⟩),
+      ?_, ?_, ?_⟩
+    · have he : qb = (Sum.inl (lv.ι r), qb.2) := Prod.ext hb rfl
+      rw [he]
+      exact hgq
+    · change lv.linjTime τ (Sum.inl (r, x.1)) < lv.linjTime τ (Sum.inr (gs lv.fP (lv.wl r) g))
+      rw [linjTime_inl, e]
+      omega
+    · change lv.linjTime τ (Sum.inr (gs lv.fP (lv.wl r) g)) <
+        lv.linjTime τ (Sum.inl (r, x.1)) + 936
+      rw [linjTime_inl, e]
+      omega
+  · obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hz
+    rcases List.mem_append.mp hy₁ with hy₁ | hy₁
+    · obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hy₁
+      exact absurd hlt (not_lt.mpr (linjTime_enc_lt hg hτ ha hb hq₁ hq).le)
+    · obtain ⟨b', hb', rfl⟩ := List.mem_map.mp hy₁
+      obtain ⟨y, hy, hqy, h1, h2⟩ := exists_next_lt (fixT lv.B lv.regT) τ
+        (isSched_fixP lv.regT hτ) (isFull_fixP lv.regT hfull) hb hb' hq hq₁
+        (linjTime_inr_lt_inr.mp hlt)
+      refine ⟨(Sum.inr y.1, y.2), List.mem_append_right _ (List.mem_map.mpr ⟨y, hy, rfl⟩), hqy,
+        linjTime_inr_lt_inr.mpr h1, ?_⟩
+      obtain ⟨e, h3, h4⟩ := linjTime_inr (lv := lv) (τ := τ) b.1
+      obtain ⟨e', h5, h6⟩ := linjTime_inr (lv := lv) (τ := τ) y.1
+      change lv.linjTime τ (Sum.inr y.1) < lv.linjTime τ (Sum.inr b.1) + 936
+      rw [e, e']
+      omega
 
--- SKEL unit=g15.lm_tower size=S route=port of QHam.card_next_le (uses wlinj only)
-/-- **The size of the next level**: at most `468` locations per location of the level. -/
+/-- **The size of the next level**: at most `468` locations per location of the level, the `18`
+locations of the encoder of every register qubit and at most `450` of the simulation. -/
 theorem card_next_le (hg : JGood A lv) :
     Fintype.card lv.next.B.L ≤ 468 * Fintype.card lv.B.L := by
-  sorry
+  have h1 : Fintype.card R ≤ Fintype.card lv.B.L := Fintype.card_le_of_injective _ hg.wlinj
+  have h2 : Fintype.card (sft (fixT lv.B lv.regT)).L ≤ 450 * Fintype.card lv.B.L :=
+    card_sft_le (fixT lv.B lv.regT)
+  have h3 : Fintype.card lv.next.B.L =
+      Fintype.card (R × Fin 18) + Fintype.card (sft (fixT lv.B lv.regT)).L :=
+    Fintype.card_sum
+  rw [h3, Fintype.card_prod, Fintype.card_fin]
+  omega
 
 end Next
 
@@ -323,22 +471,46 @@ theorem rank_jtimeW (M : MagicIn A R) (n : ℕ) (l l' : (jlevelW M n).B.L)
     jtimeW M n l < jtimeW M n l' :=
   (jlevelW_invariants M n).2.2 l l' h
 
--- SKEL unit=g15.lm_tower size=S route=port of QHam.card_fibre_nextW_le; 2 * 936 + 1 ≤ fillJ
 open scoped Classical in
 /-- **No qubit waits long**: at most `QHam.fillJ` locations of the next level with its waits
 are attributed to one location of the next level. -/
 theorem card_fibre_lnextW_le (M : MagicIn A R) (n : ℕ) (s : (jlevelW M n).next.B.L) :
     #{x : (jlevelW M (n + 1)).B.L |
       wattr (jlevelW M n).next.B.prog ((jlevelW M n).linjTime (jtimeW M n)) x = s} ≤ fillJ := by
-  sorry
+  obtain ⟨hg, hτ, -⟩ := jlevelW_invariants M n
+  convert (card_wattr_fibre_le_of_gap (jlevelW M n).next.B.nodup (jlevelW M n).next.B.complete
+    936 (exists_lnext_lt_linjTime hg hτ (isFull_jtimeW M n)) s).trans
+      (show 2 * 936 + 1 ≤ fillJ by norm_num [fillJ]) using 1
+  exact card_bij (fun a _ => a) (fun a ha => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp ha).2⟩)
+    (fun _ _ _ _ h => h) fun b hb => ⟨b, mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hb).2⟩, rfl⟩
 
--- SKEL unit=g15.lm_tower size=S route=port of QHam.card_jlevelW_le; the level 0 is rfl
 /-- **The size of the levels**: the level `n` has at most `(468 · fillJ) ^ n` locations per
 location of the circuit with its waiting steps. -/
 theorem card_jlevelW_le (M : MagicIn A R) (n : ℕ) :
     Fintype.card (jlevelW M n).B.L ≤
       (468 * fillJ) ^ n * Fintype.card (wfill A.C A.rk).L := by
-  sorry
+  induction n with
+  | zero =>
+    rw [pow_zero, one_mul]
+    exact le_of_eq rfl
+  | succ n ih =>
+    have h1 : Fintype.card (jlevelW M (n + 1)).B.L ≤
+        fillJ * Fintype.card (jlevelW M n).next.B.L := by
+      classical
+      have h := card_eq_sum_card_fiberwise (s := (univ : Finset (jlevelW M (n + 1)).B.L))
+        (t := univ) (f := fun x : (jlevelW M (n + 1)).B.L =>
+          wattr (jlevelW M n).next.B.prog ((jlevelW M n).linjTime (jtimeW M n)) x)
+        fun _ _ => mem_univ _
+      rw [card_univ] at h
+      rw [h]
+      calc _ ≤ ∑ _s : (jlevelW M n).next.B.L, fillJ :=
+            sum_le_sum fun s _ => by convert card_fibre_lnextW_le M n s
+        _ = fillJ * Fintype.card (jlevelW M n).next.B.L := by
+          rw [sum_const, card_univ, smul_eq_mul, mul_comm]
+    have h2 := card_next_le (jgood_levelW M n)
+    calc _ ≤ fillJ * (468 * ((468 * fillJ) ^ n * Fintype.card (wfill A.C A.rk).L)) :=
+          h1.trans (Nat.mul_le_mul_left _ (h2.trans (Nat.mul_le_mul_left _ ih)))
+      _ = (468 * fillJ) ^ (n + 1) * Fintype.card (wfill A.C A.rk).L := by ring
 
 /-- **The bad locations of a level** for a set `Φ` of faulty locations of the next level with
 its waits (as `QHam.jbadW`). -/
