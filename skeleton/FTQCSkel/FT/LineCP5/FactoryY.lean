@@ -64,12 +64,12 @@ def pvA : Fin 4 → Fin 15 := ![0, 1, 3, 7]
 def cw {k n : ℕ} (b : Bool) (t : Fin k → Bool) (i : Fin n) : Bool :=
   xor b (decide (Odd #{j : Fin k | t j = true ∧ gen j i = true}))
 
--- SKEL unit=g15.lf_yblock size=S route=decide over the 16 pairs (b, t)
 /-- The words of the `[7, 3, 4]` simplex code have weight `0` modulo `4`, those of its coset by
 the all-ones word weight `3` modulo `4`: the transversal phase gate acts on the code as `S†`. -/
 theorem card_gen_coset_y (b : Bool) (t : Fin 3 → Bool) :
     #{i : Fin 7 | cw b t i = true} % 4 = if b then 3 else 0 := by
-  sorry
+  revert b t
+  decide
 
 /-- **The magic state with a frame bit**: `Z^f |Y⟩` (`kind = false`) or `Z^f |A⟩`
 (`kind = true`). -/
