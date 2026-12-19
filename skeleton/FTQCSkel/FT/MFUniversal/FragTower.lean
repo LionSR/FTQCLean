@@ -115,26 +115,97 @@ theorem LvlT.level_frag_of_isT_eq_false (L : LvlT Out) {j : Fin (L.n + 2)}
     (h : L.isT j = false) : L.level.frag j = ∅ :=
   WSpec.fragOf_of_notMem (by simpa [LvlT.isT] using h)
 
--- SKEL unit=g15.mx_tower size=M route=EC: mfGadT_ec_notMem_tFr; gadget: mfGadT_gad_mem_tFr_iff
+/-- The location of the compiled circuit at a location of the gadget of `v` is a preparation
+of a magic state exactly when `v` is one and the location is the first of its gadget. -/
+theorem LvlT.next_isT_inl (L : LvlT Out) (v : Fin (L.n + 2)) (i : Fin ((mfGadT L.W).M + 1)) :
+    L.next.isT (FTIx.pos L.Ws.supp (mfGadT L.W).N (mfGadT L.W).M v (Sum.inl i)) = true ↔
+      L.isT v = true ∧ (i : ℕ) = 0 := by
+  have h := mfGadT_gad_mem_tFr_iff (L.hdom v) i
+  rw [← WSpec.slotKind, ← WSpec.ftKind_pos] at h
+  simp only [LvlT.isT, decide_eq_true_eq]
+  exact h
+
+/-- No location of the compiled circuit in an EC gadget is a preparation of a magic state. -/
+theorem LvlT.next_isT_inr (L : LvlT Out) (v : Fin (L.n + 2))
+    (s : Fin (FTIx.cnt L.Ws.supp v) × Fin (mfGadT L.W).N) :
+    L.next.isT (FTIx.pos L.Ws.supp (mfGadT L.W).N (mfGadT L.W).M v (Sum.inr s)) = false := by
+  have h := mfGadT_ec_notMem_tFr (L.Ws.bit (L.Ws.lay.lblk (FTIx.seg L.Ws.supp v s.1)))
+    (L.Ws.lay.lblk (FTIx.seg L.Ws.supp v s.1)) s.2
+  rw [← WSpec.slotKind, ← WSpec.ftKind_pos] at h
+  simp only [LvlT.isT, decide_eq_false_iff_not]
+  exact h
+
+/-- The fragile locations of `j` are the locations of its gadget, when `j` is the preparation
+of a magic state. -/
+theorem LvlT.mem_fragPre_iff (L : LvlT Out) (j : Fin (L.n + 2)) (x : Fin (L.next.n + 2)) :
+    x ∈ L.level.fragPre j ↔ L.isT j = true ∧
+      ∃ i, x = FTIx.pos L.Ws.supp (mfGadT L.W).N (mfGadT L.W).M j (Sum.inl i) := by
+  have he := FTIx.emb_pos L.Ws.supp (mfGadT L.W).N (mfGadT L.W).M
+  simp only [CohLevelF.fragPre, mem_filter, mem_univ, true_and]
+  by_cases hT : L.isT j = true
+  · have hf : L.level.frag j = univ :=
+      WSpec.fragOf_of_mem (by simpa [LvlT.isT] using hT)
+    simp only [hf, mem_univ, true_and, hT]
+    constructor
+    · rintro ⟨a, hxa⟩
+      obtain ⟨⟨v, s⟩, rfl⟩ := FTIx.exists_pos L.Ws.supp (mfGadT L.W).N (mfGadT L.W).M x
+      change FTIx.emb _ _ _ _ = _ at hxa
+      rw [he] at hxa
+      rcases s with i | ⟨m, l⟩
+      · simp only [FTIx.slotSite, DagExRec.Site.gad, Sum.inr.injEq, Sigma.mk.inj_iff,
+          heq_eq_eq] at hxa
+        obtain ⟨rfl, rfl⟩ := hxa
+        exact ⟨_, rfl⟩
+      · exact absurd hxa (DagExRec.Site.ec_ne_gad _ _ _ _)
+    · rintro ⟨i, rfl⟩
+      exact ⟨i, he _ _⟩
+  · rw [Bool.not_eq_true] at hT
+    simp only [L.level_frag_of_isT_eq_false hT, notMem_empty, false_and, exists_false, hT,
+      Bool.false_eq_true]
+
 /-- The locations of an extended rectangle outside the gadget of a preparation of a magic
 state are not preparations of magic states. -/
 theorem LvlT.level_isT_eq_false (L : LvlT Out) (j : Fin (L.n + 2))
     (x : Fin (L.next.n + 2)) (hx : x ∈ L.level.exRecPre j) (hf : x ∉ L.level.fragPre j) :
     L.next.isT x = false := by
-  sorry
+  obtain ⟨⟨v, s⟩, rfl⟩ := FTIx.exists_pos L.Ws.supp (mfGadT L.W).N (mfGadT L.W).M x
+  rcases s with i | s
+  · rw [Bool.eq_false_iff]
+    intro hT
+    have hx' := (mem_filter.1 hx).2
+    change FTIx.emb _ _ _ _ ∈ _ at hx'
+    rw [FTIx.emb_pos] at hx'
+    have hvj : v = j := by simpa [FTIx.slotSite] using hx'
+    subst hvj
+    exact hf ((L.mem_fragPre_iff v _).2 ⟨((L.next_isT_inl v i).1 hT).1, i, rfl⟩)
+  · exact L.next_isT_inr v s
 
--- SKEL unit=g15.mx_tower size=M route=only the first location of tPrepG (mfGadT_gad_mem_tFr_iff)
 /-- The gadget of a preparation of a magic state has at most one preparation of a magic
 state. -/
 theorem LvlT.card_fragPre_isT_le (L : LvlT Out) (j : Fin (L.n + 2)) :
     #((L.level.fragPre j).filter fun x => L.next.isT x = true) ≤ 1 := by
-  sorry
+  refine card_le_one.2 fun x hx y hy => ?_
+  obtain ⟨hx, hxT⟩ := mem_filter.1 hx
+  obtain ⟨hy, hyT⟩ := mem_filter.1 hy
+  obtain ⟨-, i, rfl⟩ := (L.mem_fragPre_iff j x).1 hx
+  obtain ⟨-, i', rfl⟩ := (L.mem_fragPre_iff j y).1 hy
+  rw [Fin.ext (((L.next_isT_inl j i).1 hxT).2.trans ((L.next_isT_inl j i').1 hyT).2.symm)]
 
--- SKEL unit=g15.mx_tower size=M route=fragPre j injects into the M + 1 slots; slot 0 is fragile
 /-- The gadget of a preparation of a magic state has at most `M` other locations. -/
 theorem LvlT.card_fragPre_not_isT_le (L : LvlT Out) (j : Fin (L.n + 2)) :
     #((L.level.fragPre j).filter fun x => L.next.isT x = false) ≤ (mfGadT L.W).M := by
-  sorry
+  calc #((L.level.fragPre j).filter fun x => L.next.isT x = false)
+      ≤ #((univ.erase (0 : Fin ((mfGadT L.W).M + 1))).image fun i =>
+          FTIx.pos L.Ws.supp (mfGadT L.W).N (mfGadT L.W).M j (Sum.inl i)) := by
+        refine card_le_card fun x hx => ?_
+        obtain ⟨hx, hxT⟩ := mem_filter.1 hx
+        obtain ⟨hj, i, rfl⟩ := (L.mem_fragPre_iff j x).1 hx
+        refine mem_image.2 ⟨i, mem_erase.2 ⟨fun h0 => ?_, mem_univ _⟩, rfl⟩
+        have h := (L.next_isT_inl j i).2 ⟨hj, by simp [h0]⟩
+        rw [hxT] at h
+        exact Bool.false_ne_true h
+    _ ≤ #(univ.erase (0 : Fin ((mfGadT L.W).M + 1))) := card_image_le
+    _ = (mfGadT L.W).M := by simp
 
 /-- If every location of a circuit acts on at most `max m 15` wires, so does every location of
 its compilation. -/
@@ -196,7 +267,6 @@ theorem exists_advNoise_zero_towerT (L : LvlT Out) {m : ℕ} (hm : ∀ j, (L.Ws.
       (card_supp_towerT_le L hm k))
     hp0 hp l ν hν
 
--- SKEL unit=g15.mx_tower size=S route=statDist_out_ideal_le_sum_rate; split the sum by isT
 /-- **The accuracy of the level `l` of the measurement-free tower with noisy encoded magic
 states** (Gottesman, Section 15.3.1, pp. 290–291; magic states not distilled): under noise of
 rate `p` with `C p ≤ 1 / 2`, the outcome distribution is within
@@ -213,7 +283,20 @@ theorem statDist_towerT_le (L : LvlT Out) {m : ℕ} (hm : ∀ j, (L.Ws.supp j).c
           (1 / (((2 * max m 15 * (mfGadT L.W).N + ((mfGadT L.W).M + 1)).choose 2 : ℕ) : ℝ) *
             ((((2 * max m 15 * (mfGadT L.W).N + ((mfGadT L.W).M + 1)).choose 2 : ℕ) : ℝ) * p) ^
               2 ^ l) := by
-  sorry
+  obtain ⟨ν₀, hout, hrate⟩ := exists_advNoise_zero_towerT L hm hp0 hp l ν hν
+  rw [← hout]
+  set C := (((2 * max m 15 * (mfGadT L.W).N + ((mfGadT L.W).M + 1)).choose 2 : ℕ) : ℝ)
+  set a := (2 * ((mfGadT L.W).M : ℝ) + 3) * p
+  set b := 1 / C * (C * p) ^ 2 ^ l
+  have hb : 0 ≤ b := by positivity
+  have hcard : (#(univ.filter fun j => ¬ L.isT j = true) : ℝ) ≤ L.n + 2 := by
+    exact_mod_cast (card_filter_le _ _).trans (by simp)
+  calc statDist ν₀.out L.Ws.circuit.ideal ≤ ∑ j, ν₀.rate j := ν₀.statDist_out_ideal_le_sum_rate
+    _ ≤ ∑ j, if L.isT j = true then a else b := sum_le_sum fun j _ => hrate j
+    _ = #(univ.filter fun j => L.isT j = true) * a +
+          #(univ.filter fun j => ¬ L.isT j = true) * b := by
+        rw [sum_ite, sum_const, sum_const, nsmul_eq_mul, nsmul_eq_mul]
+    _ ≤ #(univ.filter fun j => L.isT j = true) * a + (L.n + 2) * b := by gcongr
 
 end MFGad
 
