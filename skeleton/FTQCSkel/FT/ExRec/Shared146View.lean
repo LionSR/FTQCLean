@@ -20,6 +20,9 @@ these blocks.
 
 * `HilbertMB.regOff_one`, `HilbertMB.regOff_zero`, `HilbertMB.RegOff.mul`: the operators leaving
   the registers of some blocks alone are closed under products.
+* `HilbertMB.regOff_kronecker`, `HilbertMB.IsBlockLocal.regOff`: a Kronecker product with a
+  logical factor supported off the blocks, and an operator acting on the other blocks and their
+  environments.
 * `CMCircuit.EnvRealization.regOff_pOp`: the Kraus operators of the paths of a realization of
   the class.
 * `Compile.regOff_dconj`: decoding keeps the registers of the environment blocks alone.
@@ -33,6 +36,12 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 open Finset Matrix
 open scoped Kronecker ComplexOrder
 
+/-- An operator equal to an operator supported on `S` is supported on `S`. -/
+theorem Matrix.IsSupportedOn.of_eq {ι : Type*} {X : ι → Type*}
+    {A A' : Matrix (∀ i, X i) (∀ i, X i) ℂ} {S : Finset ι} (hA : A.IsSupportedOn S) (h : A = A') :
+    A'.IsSupportedOn S :=
+  h ▸ hA
+
 namespace HilbertMB
 
 open HilbertStrip
@@ -43,11 +52,18 @@ variable {B Lb Eb : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq 
   [DecidableEq Eb]
 
 omit [Fintype Lb] [Fintype Eb] in
--- SKEL unit=g14.s6_view size=S route=the slice of 1 is 1 or 0; Matrix.isSupportedOn_one
 /-- The identity leaves every register alone. -/
 theorem regOff_one (T : Finset B) :
     RegOff (1 : Matrix ((B → Lb) × (B → Eb)) ((B → Lb) × (B → Eb)) ℂ) T := by
-  sorry
+  intro ε ε'
+  by_cases h : ε = ε'
+  · subst h
+    refine (Matrix.isSupportedOn_one (X := fun _ : B => Lb) Tᶜ).of_eq ?_
+    funext σ τ
+    simp only [Matrix.one_apply, Prod.mk.injEq, and_true]
+  · refine (Matrix.IsSupportedOn.zero (X := fun _ : B => Lb) Tᶜ).of_eq ?_
+    funext σ τ
+    rw [Matrix.zero_apply, Matrix.one_apply_ne fun he => h (congrArg Prod.snd he)]
 
 omit [Fintype Lb] [DecidableEq Lb] [Fintype Eb] [DecidableEq Eb] in
 /-- The zero operator leaves every register alone. -/
@@ -56,11 +72,48 @@ theorem regOff_zero (T : Finset B) :
   fun _ _ => ⟨fun _ _ _ => rfl, fun _ _ _ _ _ _ _ _ => rfl⟩
 
 omit [DecidableEq Lb] [DecidableEq Eb] in
--- SKEL unit=g14.s6_view size=S route=a slice of M * N is a sum of products of slices
 /-- The operators leaving the registers of the blocks of `T` alone are closed under products. -/
 theorem RegOff.mul {M N : Matrix ((B → Lb) × (B → Eb)) ((B → Lb) × (B → Eb)) ℂ} {T : Finset B}
     (hM : RegOff M T) (hN : RegOff N T) : RegOff (M * N) T := by
-  sorry
+  intro ε ε'
+  have h : (Matrix.of fun σ τ => (M * N) (σ, ε) (τ, ε') : Matrix (B → Lb) (B → Lb) ℂ) =
+      ∑ δ : B → Eb, Matrix.of (fun σ τ => M (σ, ε) (τ, δ)) *
+        Matrix.of fun σ τ => N (σ, δ) (τ, ε') := by
+    ext σ τ
+    simp only [Matrix.of_apply, Matrix.mul_apply, Fintype.sum_prod_type, Matrix.sum_apply]
+    exact Finset.sum_comm
+  have key := Finset.sum_induction (s := univ)
+    (fun δ : B → Eb => Matrix.of (fun σ τ => M (σ, ε) (τ, δ)) *
+      Matrix.of fun σ τ => N (σ, δ) (τ, ε'))
+    (fun A => Matrix.IsSupportedOn (X := fun _ : B => Lb) A Tᶜ)
+    (fun _ _ => Matrix.IsSupportedOn.add) (Matrix.IsSupportedOn.zero _)
+    fun δ _ => (hM ε δ).mul (hN δ ε')
+  exact key.of_eq h.symm
+
+omit [Fintype Lb] [DecidableEq Lb] [Fintype Eb] [DecidableEq Eb] in
+/-- **A Kronecker product `X ⊗ A` with `X` supported off `T`** leaves the registers of the blocks
+of `T` alone. -/
+theorem regOff_kronecker {X : Matrix (B → Lb) (B → Lb) ℂ} {T : Finset B}
+    (hX : Matrix.IsSupportedOn (X := fun _ : B => Lb) X Tᶜ) (A : Matrix (B → Eb) (B → Eb) ℂ) :
+    RegOff (X ⊗ₖ A) T := by
+  intro ε ε'
+  refine (hX.smul (A ε ε')).of_eq ?_
+  funext σ τ
+  simp only [kroneckerMap_apply, Matrix.smul_apply, smul_eq_mul, mul_comm]
+
+omit [Fintype Lb] [DecidableEq Lb] [Fintype Eb] [DecidableEq Eb] in
+/-- **An operator acting on the blocks outside `T` and their environments** leaves the registers
+of the blocks of `T` alone. -/
+theorem IsBlockLocal.regOff {M : Matrix ((B → Lb) × (B → Eb)) ((B → Lb) × (B → Eb)) ℂ}
+    {T : Finset B} (h : IsBlockLocal M Tᶜ) : RegOff M T := by
+  intro ε ε'
+  refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
+  · exact h.1 (fun b => (σ b, ε b)) (fun b => (τ b, ε' b))
+      ⟨v, hv, fun hc => hne (congrArg Prod.fst hc)⟩
+  · exact h.apply_eq (σ := fun b => (σ b, ε b)) (τ := fun b => (τ b, ε' b))
+      (σ' := fun b => (σ' b, ε b)) (τ' := fun b => (τ' b, ε' b))
+      (fun v hv => by simp only [h1 v hv]) (fun v hv => by simp only [h2 v hv])
+      fun v hv => by simp only [Prod.mk.injEq, h3 v hv, h4 v hv, true_and]
 
 end RegOff
 
@@ -73,16 +126,16 @@ namespace CMCircuit
 variable {n : ℕ} {B Lb M Out : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
   {C : CMCircuit n (B → Lb) M Out} {blk : Fin (n + 2) → Finset B}
 
--- SKEL unit=g14.s6_view size=S route=induction on the list; regOff_one, RegOff.mul, reg_off
 /-- **The Kraus operators of the paths of a realization of the class leave the registers of the
 environment blocks alone.** -/
 theorem EnvRealization.regOff_pOp {En : Finset B} {Eb : Type} [Fintype Eb] [DecidableEq Eb]
     {F : Finset (Fin (n + 2))} (r : C.EnvRealization blk En Eb F) (l : List (Fin (n + 2)))
     (m : M) (p : r.toViewRealization.PIdx l) :
     HilbertMB.RegOff (r.toViewRealization.pOp l m p) En := by
-  sorry
+  induction l generalizing m with
+  | nil => exact HilbertMB.regOff_one En
+  | cons x l ih => exact (ih _ p.2).mul (r.reg_off x m p.1)
 
--- SKEL unit=g14.s6_view size=M route=simView; bad location: hop; good one: gate ⊗ A and hgate
 /-- **Lemma 14.5 into the class with environment blocks**: if the decoded rectangles leave the
 registers of the blocks of `En` alone, the ideal instruments of the circuit do not act on these
 blocks, and the rectangles outside `Bd` are correct, the distribution `out` is the outcome
@@ -93,7 +146,22 @@ theorem DecWitness.exists_envView [Fintype M] [DecidableEq M] [DecidableEq Out]
     (hgate : C.GateLocal fun j => blk j \ En)
     (hop : ∀ j m p, HilbertMB.RegOff (w.R.op j m p) En) (h : ∀ j, j ∉ Bd → w.CorrectAt j) :
     ∃ r0 : C.AnyEnvRealization blk En Bd, r0.real.toViewRealization.out = out := by
-  sorry
+  classical
+  let G : ∀ j, j ∉ Bd → GoodLoc w.R j := fun j hj => (h j hj).choose
+  refine ⟨⟨w.S, ⟨simView w.R Bd G w.env0 w.env0_psd w.env0_trace, fun j m k => ?_⟩⟩, ?_⟩
+  · rcases k with p | y
+    · change HilbertMB.RegOff (if j ∈ Bd then w.R.op j (C.rep j (C.gate j m)) p else 0) En
+      split_ifs
+      · exact hop _ _ _
+      · exact HilbertMB.regOff_zero _
+    · obtain ⟨A, hA, -⟩ := (G j y.1).ideal m
+      change HilbertMB.RegOff ((G j y.1).K (C.gate j m) y.2) En
+      rw [show (G j y.1).K (C.gate j m) y.2 = _ from hA y.2]
+      exact HilbertMB.regOff_kronecker ((hgate j m _).mono fun b hb =>
+        Finset.mem_compl.mpr (Finset.mem_sdiff.mp hb).2) _
+  · funext o
+    rw [← w.out_eq o]
+    exact simView_out w.R Bd G rfl (fun j hj m => (h j hj).choose_spec m) o
 
 end CMCircuit
 
@@ -110,7 +178,6 @@ variable {B B' W Lb Lb' Rb Eb : Type} [Fintype B] [DecidableEq B] [Fintype B'] [
   [Fintype Rb] [DecidableEq Rb] [Fintype Eb] [DecidableEq Eb]
   (Q : BlockCode (W → Lb') Lb Rb) (eb : B' ≃ B × W) (e₀ : W → Eb)
 
--- SKEL unit=g14.s6_view size=L route=dconj_eq_conj_gDec; the decoder of a block is D ⊗ 1
 /-- **Decoding keeps the registers of the environment blocks alone**: an operator on the
 physical systems and their environments that does not act on the registers of the systems of
 the blocks of `T` is, in decoded coordinates, an operator that does not act on the logical
@@ -118,7 +185,17 @@ registers of the blocks of `T`. -/
 theorem regOff_dconj {X : Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ}
     {T : Finset B} (hX : RegOff X (univ.filter fun p => (eb p).1 ∈ T)) :
     RegOff (dconj Q eb e₀ X) T := by
-  sorry
+  intro ε ε'
+  have hN := isSupportedOn_submatrix_group eb id Function.injective_id
+    (T := Tᶜ) (fun p hp => by simpa using hp)
+    (hX (cur eb Eb fun b => (ε b).2) (cur eb Eb fun b => (ε' b).2))
+  refine ((isBlockLocal_gDec_conj Q hN).regOff (fun b => (ε b).1) (fun b => (ε' b).1)).of_eq ?_
+  funext σ τ
+  rw [dconj_eq_conj_gDec, BlockCode.conj_gDec_envExt, submatrix_apply]
+  change _ = EnvSlice.esl (fun b => (ε b).2) (fun b => (ε' b).2) (_ * _ * _)
+    (σ, fun b => (ε b).1) (τ, fun b => (ε' b).1)
+  rw [EnvSlice.esl_mul_kron_one, EnvSlice.esl_kron_one_mul]
+  rfl
 
 end Compile
 
