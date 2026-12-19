@@ -80,11 +80,12 @@ theorem runF_pfill (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
 -- SKEL unit=g15.pw_gram size=M route=runF_pfill, expand the moved inputs, exists_gram_shift
 /-- **The Gram form of two fault runs with prewaits is a combination of Gram forms of `D`**
 (the prewaits in Lemma 15.7). Let `σ` be a schedule of the program of `D`, let the locations
-of `D` act on prepared qubits, the qubits `S` prepared initially having no prewait (`S ⊆ T`),
-and let the input `φ` be `|0⟩` on every qubit outside `T`. For two fault runs of the circuit with its prewaits from `φ`, on the fault paths
-`Φ` and `Φ'`, there are finitely many constants `c i` and fault runs of `D` on the parts
-`Φ.toLeft`, `Φ'.toLeft` of the fault paths in `D` such that the Gram form of the two runs on
-the records of `D` is `∑ i, c i` times the Gram form of the `i`-th runs of `D` from `φ`. -/
+of `D` act on prepared qubits, the qubits `S` prepared initially having no prewait
+(`S ⊆ T`), and let the input `φ` be `|0⟩` on every qubit outside `T`. For two fault runs of
+the circuit with its prewaits from `φ`, on the fault paths `Φ` and `Φ'`, there are finitely
+many constants `c i` and fault runs of `D` on the parts `Φ.toLeft`, `Φ'.toLeft` of the fault
+paths in `D` such that the Gram form of the two runs on the records of `D` is `∑ i, c i` times
+the Gram form of the `i`-th runs of `D` from `φ`. -/
 theorem exists_gram_pfill (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
     (hσ : IsSched D.prog σ) {S : Set D.Q} (hST : S ⊆ T) (hD : PrepFirstH D.gates S D.prog)
     (φ : (D.Q → F2) → ℂ) (hφ : ∀ q ∉ T, ZeroAt φ q) {Φ Φ' : Finset (pfill D σ T).L}
