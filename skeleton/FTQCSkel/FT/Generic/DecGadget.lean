@@ -76,7 +76,6 @@ theorem correctAt_of_kraus (w : DecWitness C blk out) (hgate : C.GateLocal blk)
 
 variable {Y : Type} [Fintype Y] [DecidableEq Y]
 
--- SKEL unit=g14.tg_decsim size=M route=gFilt_mul_eq, DecRect.mul_state_eq, commute_of_isBlockLocal
 /-- **The filter invariant** (Gottesman, proof of Theorem 14.1, from the ECRP of the leading EC
 gadgets): let every block `b` of the location `j` either be acted on by no earlier location, the
 initial state passing its `s b`-filter, or be last acted on by an earlier location `j₀` all of
@@ -94,9 +93,21 @@ theorem mul_state_of_lead (w : DecWitness C blk out) (Q : HilbertMB.BlockCode Y 
     (m : M) :
     ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt (blk j) s) *
         w.R.state (C.inState ⊗ₖ w.env0) j.val m = w.R.state (C.inState ⊗ₖ w.env0) j.val m := by
-  sorry
+  refine HilbertMB.MemTower.gFilt_mul_eq Q (blk j) s _ fun b hb => ?_
+  set P := (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ HilbertMB.BlockCode.place1 b (Q.filt (s b))
+  have hPl : HilbertMB.IsBlockLocal P {b} := HilbertMB.isBlockLocal_kronecker
+    (Matrix.isSupportedOn_one _) (HilbertMB.BlockCode.isSupportedOn_place1 b _)
+  have hcomm : ∀ t, (∀ ht : t < n + 2, b ∉ blk ⟨t, ht⟩) → ∀ (h : t < n + 2) m p,
+      P * w.R.op ⟨t, h⟩ m p = w.R.op ⟨t, h⟩ m p * P := fun t ht h m p =>
+    HilbertMB.MemTower.QSpec.commute_of_isBlockLocal hPl (w.R.loc_local ⟨t, h⟩ m p)
+      (disjoint_singleton_left.2 (ht h))
+  rcases hlead b hb with ⟨hfresh, h0⟩ | ⟨j₀, hj₀, hbet, hran⟩
+  · exact w.R.mul_state_eq _ (j₀ := 0) (Nat.zero_le _)
+      (fun t _ h2 => hcomm t fun ht => hfresh ⟨t, ht⟩ h2) (Or.inl ⟨rfl, h0⟩) m
+  · exact w.R.mul_state_eq _ (j₀ := j₀.val + 1) hj₀
+      (fun t h1 h2 => hcomm t fun ht => hbet ⟨t, ht⟩ h1 h2)
+      (Or.inr ⟨j₀.val, j₀.isLt, rfl, fun ρ m' => CKFam.mul_step_of_range _ ρ hran m'⟩) m
 
--- SKEL unit=g14.tg_decsim size=S route=correctAt_of_kraus with P = gFilt, mul_state_of_lead
 /-- **Theorem 14.1 in decoded coordinates, for any block code** (Gottesman, Theorem 14.1 with
 Definitions 10.7, 14.5, 14.6): if the blocks of `j` enter its rectangle through the filters
 `s b` (as in `mul_state_of_lead`) and every Kraus operator of the rectangle acts on the inputs
@@ -114,8 +125,9 @@ theorem correctAt_of_blockCode (w : DecWitness C blk out) (hgate : C.GateLocal b
     (A : M → w.R.P j → Matrix (B → w.S) (B → w.S) ℂ)
     (hA : ∀ m p, w.R.op j m p * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Q.gFilt (blk j) s) =
       C.gate j m (w.R.lab j p) ⊗ₖ A m p) :
-    w.CorrectAt j := by
-  sorry
+    w.CorrectAt j :=
+  w.correctAt_of_kraus hgate j (Q.gFilt_isHermitian _ _) (Q.gFilt_mul_self _ _)
+    (Matrix.isSupportedOn_piKron_ite _ _) A hA (w.mul_state_of_lead Q j s hlead)
 
 end DecWitness
 
