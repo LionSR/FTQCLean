@@ -86,6 +86,64 @@ theorem toQNoise_causal (N : UKNoise lv K q) (hq : 0 ≤ q) (κ κ' : A.C.L → 
       ((N.N κ).toQNoise hq).G l = ((N.N κ').toQNoise hq).G l := by
   sorry
 
+/-- The ideal location of a slice depends on the logical record only through the basis that
+the level chooses at the location. -/
+theorem idealK_sliceS (lv : ULevel A) {κ κ' : A.C.L → Bool} {l : lv.B.L}
+    (h : lv.basK κ l = lv.basK κ' l) :
+    idealK (lv.sliceS κ) (l, opOf (lv.sliceS κ) l) =
+      idealK (lv.sliceS κ') (l, opOf (lv.sliceS κ') l) := by
+  funext b
+  change STower.skraus (lv.basK κ l) false false false (opOf (lv.sliceS κ) l) 0 b =
+    STower.skraus (lv.basK κ' l) false false false (opOf (lv.sliceS κ') l) 0 b
+  rw [h]
+  rfl
+
+/-- **Causality passes to the purification on a level with causal bases**: the purified
+location `l` depends only on the outcomes decided before `l` when the Kraus operators, the
+amplitudes and the basis of `l` do. -/
+theorem toQNoise_causal_of_uGood (N : UKNoise lv K q) (hq : 0 ≤ q) (hg : UGood A lv)
+    (κ κ' : A.C.L → Bool) (l : lv.B.L) (h : ∀ i, A.rk i < A.rk (lv.own l) → κ i = κ' i) :
+    ((N.N κ).toQNoise hq).V l = ((N.N κ').toQNoise hq).V l ∧
+      ((N.N κ).toQNoise hq).G l = ((N.N κ').toQNoise hq).G l := by
+  obtain ⟨hM, hc⟩ := N.causal κ κ' l h
+  refine ⟨?_, ?_⟩
+  · change slotSum l ((N.N κ).M l) bathS = slotSum l ((N.N κ').M l) bathS
+    rw [hM]
+  · change slotOp l (idealK (lv.sliceS κ) (l, opOf (lv.sliceS κ) l))
+        (fun b => ∑ k, (N.N κ).c l k b • (bathS k).toContinuousLinearMap) =
+      slotOp l (idealK (lv.sliceS κ') (l, opOf (lv.sliceS κ') l))
+        (fun b => ∑ k, (N.N κ').c l k b • (bathS k).toContinuousLinearMap)
+    rw [hc, idealK_sliceS lv (hg.bas κ κ' l h)]
+
+/-- **The purification of independent noise with feed-forward on a level with causal bases**:
+coherent noise with feed-forward on the bath of the Kraus labels, with the noise of
+`BS5Tower.UKNoise.toUNoise`. -/
+noncomputable def toUNoiseOfUGood (N : UKNoise lv K q) (hq : 0 ≤ q) (hg : UGood A lv) :
+    UNoise lv (Bath K) q where
+  N κ := (N.N κ).toQNoise hq
+  causal κ κ' l := N.toQNoise_causal_of_uGood hq hg κ κ' l
+
+/-- **The outcome distribution of the purified noise is the outcome law**, on every input and
+for every bath vector of norm `1`. -/
+theorem outDistQ_toUNoiseOfUGood [DecidableEq Out] (N : UKNoise lv K q) (hq : 0 ≤ q)
+    (hg : UGood A lv) (φ : (lv.B.Q → F2) → ℂ) {h₀ : Bath K} (hn : ‖h₀‖ = 1) :
+    outDistQ lv.readU ((N.toUNoiseOfUGood hq hg).evolution (vec 0 φ h₀)) = N.law φ := by
+  funext o
+  have e : ∀ p : Cfg lv.B.L lv.B.Q,
+      ‖(N.toUNoiseOfUGood hq hg).evolution (vec 0 φ h₀) p‖ ^ 2 =
+        ∑ k, Complex.normSq (((N.N (lv.dec (regRec lv.B.prog p.1))).kraus k p.1 *ᵥ φ) p.2) := by
+    intro p
+    rw [UNoise.evolution_apply _ hg]
+    exact (N.N _).norm_sq_toQNoise_evolution_apply hq φ hn p
+  rw [outDistQ, law]
+  simp only [e]
+  rw [sum_filter, sum_filter, Fintype.sum_prod_type]
+  refine sum_congr rfl fun s _ => ?_
+  by_cases h : A.C.readout (lv.dec (regRec lv.B.prog s)) = o
+  · simp only [ULevel.readU, h, ite_true]
+    rw [sum_comm]
+  · simp only [ULevel.readU, h, ite_false, sum_const_zero]
+
 /-- **The purification of independent noise with feed-forward**: coherent noise with
 feed-forward on the bath of the Kraus labels. -/
 noncomputable def toUNoise (N : UKNoise lv K q) (hq : 0 ≤ q) : UNoise lv (Bath K) q where
@@ -96,12 +154,11 @@ theorem toUNoise_isIsometric (N : UKNoise lv K q) (hq : 0 ≤ q) (κ : A.C.L →
     ((N.toUNoise hq).N κ).IsIsometric :=
   (N.N κ).toQNoise_isIsometric hq
 
--- SKEL unit=g15.lu5_chan size=M route=UNoise.evolution_apply, norm_sq_toQNoise_evolution_apply
 /-- **The outcome distribution of the purified noise is the outcome law.** -/
 theorem outDistQ_toUNoise [DecidableEq Out] (N : UKNoise lv K q) (hq : 0 ≤ q) (hg : UGood A lv)
     (φ : (lv.B.Q → F2) → ℂ) {h₀ : Bath K} (hn : ‖h₀‖ = 1) :
-    outDistQ lv.readU ((N.toUNoise hq).evolution (vec 0 φ h₀)) = N.law φ := by
-  sorry
+    outDistQ lv.readU ((N.toUNoise hq).evolution (vec 0 φ h₀)) = N.law φ :=
+  N.outDistQ_toUNoiseOfUGood hq hg φ hn
 
 end UKNoise
 
