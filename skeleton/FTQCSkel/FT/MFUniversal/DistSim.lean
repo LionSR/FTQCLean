@@ -83,7 +83,6 @@ theorem LvlT.exists_sim_dist (X : LvlT Out) {F' : Finset (Fin (slotN X.n facK + 
     ∃ r0 : X.Ws.noisy.Real (X.distBad F'), X.Ws.noisy.out r0 = X.dist.Ws.noisy.out r := by
   sorry
 
--- SKEL unit=g15.md_sim size=M route=g j = a faulty slot outside tol j, or two faulty slots of tol j
 /-- The bad locations have pairwise disjoint malignant witnesses in the fault path: the
 segments of different locations are disjoint. -/
 theorem LvlT.exists_disjoint_witness_dist (X : LvlT Out)
@@ -91,7 +90,33 @@ theorem LvlT.exists_disjoint_witness_dist (X : LvlT Out)
     ∃ g : Fin (X.n + 2) → Finset (Fin (slotN X.n facK + 2)),
       (∀ j ∈ X.distBad F', g j ∈ X.distMal j ∧ g j ⊆ F') ∧
         ∀ j ∈ X.distBad F', ∀ j' ∈ X.distBad F', j ≠ j' → Disjoint (g j) (g j') := by
-  sorry
+  classical
+  have key : ∀ j, ∃ S : Finset (Fin (slotN X.n facK + 2)),
+      (j ∈ X.distBad F' → S ∈ X.distMal j ∧ S ⊆ F') ∧
+        ∀ x ∈ S, ∃ s, x = slotIx X.n facK (j, s) := by
+    intro j
+    by_cases h1 : ∃ s ∉ X.tol j, slotIx X.n facK (j, s) ∈ F'
+    · obtain ⟨s, hs, hsF⟩ := h1
+      refine ⟨{slotIx X.n facK (j, s)}, fun _ => ⟨?_, by simpa using hsF⟩,
+        fun x hx => ⟨s, by simpa using hx⟩⟩
+      exact mem_union_left _ (mem_image.2 ⟨s, by simpa using hs, rfl⟩)
+    by_cases h2 : 2 ≤ #((X.tol j).filter fun s => slotIx X.n facK (j, s) ∈ F')
+    · obtain ⟨T, hT, hTc⟩ := exists_subset_card_eq h2
+      refine ⟨T.image fun s => slotIx X.n facK (j, s), fun _ => ⟨?_, ?_⟩, ?_⟩
+      · exact mem_union_right _ (mem_image.2
+          ⟨T, mem_powersetCard.2 ⟨hT.trans (filter_subset _ _), hTc⟩, rfl⟩)
+      · intro x hx
+        obtain ⟨s, hs, rfl⟩ := mem_image.1 hx
+        exact (mem_filter.1 (hT hs)).2
+      · intro x hx
+        obtain ⟨s, -, rfl⟩ := mem_image.1 hx
+        exact ⟨s, rfl⟩
+    · exact ⟨∅, fun hj => ((mem_filter.1 hj).2.elim h1 h2).elim, by simp⟩
+  choose g hg hgs using key
+  refine ⟨g, fun j hj => hg j hj, fun j _ j' _ hne => disjoint_left.2 fun x hx hx' => ?_⟩
+  obtain ⟨s, rfl⟩ := hgs j x hx
+  obtain ⟨s', hs'⟩ := hgs j' _ hx'
+  exact hne (congrArg Prod.fst ((slotIx X.n facK).injective hs'))
 
 /-- **One round of magic state distillation without measurement as a level reduction**
 (Gottesman, Sections 13.5, 15.3.1 with Lemma 14.5 and Procedure 14.1). -/
@@ -102,7 +127,6 @@ noncomputable def LvlT.distRed (X : LvlT Out) :
   sim r := X.exists_sim_dist r
   exists_disjoint_witness := X.exists_disjoint_witness_dist
 
--- SKEL unit=g15.md_sim size=M route=193 singletons, or 178 and C(15,2) = 105 pairs; isT_dist
 /-- **The rate of a location after a round of distillation** (Gottesman, Section 13.5,
 Theorem 14.6): if the preparations of magic states of the circuit of factories have rates at
 most `q` and its other locations rates at most `e`, a preparation of a magic state of the
@@ -111,7 +135,62 @@ theorem LvlT.distRed_rate_le (X : LvlT Out) {p : Fin (slotN X.n facK + 2) → �
     (hp0 : ∀ x, 0 ≤ p x) (hq : ∀ x, X.dist.isT x = true → p x ≤ q)
     (he : ∀ x, X.dist.isT x = false → p x ≤ e) (j : Fin (X.n + 2)) :
     X.distRed.rate p j ≤ if X.isT j = true then 105 * q ^ 2 + 178 * e else 193 * e := by
-  sorry
+  classical
+  set f : Finset (Fin (slotN X.n facK + 2)) → ℝ := fun S => ∏ l ∈ S, p l with hf
+  have hf0 : ∀ S, 0 ≤ f S := fun S => prod_nonneg fun l _ => hp0 l
+  have hA : ∀ s ∉ X.tol j, X.dist.isT (slotIx X.n facK (j, s)) = false := by
+    intro s hs
+    rw [X.isT_dist]
+    cases hj : X.isT j
+    · rfl
+    · simp only [LvlT.tol, hj, ↓reduceIte] at hs
+      simp [hs]
+  have hB : ∀ s ∈ X.tol j, X.dist.isT (slotIx X.n facK (j, s)) = true := by
+    intro s hs
+    rw [X.isT_dist]
+    cases hj : X.isT j
+    · simp [LvlT.tol, hj] at hs
+    · simp only [LvlT.tol, hj, ↓reduceIte] at hs
+      simp [hs]
+  have hsumA : ∑ S ∈ (univ \ X.tol j).image (fun s => {slotIx X.n facK (j, s)}), f S ≤
+      #(univ \ X.tol j) * e := by
+    refine (sum_image_le_of_nonneg fun S _ => hf0 S).trans ?_
+    rw [← nsmul_eq_mul, ← sum_const]
+    refine sum_le_sum fun s hs => ?_
+    simp only [hf, prod_singleton]
+    exact he _ (hA s (mem_sdiff.1 hs).2)
+  have hsumB : ∑ S ∈ ((X.tol j).powersetCard 2).image
+      (fun T => T.image fun s => slotIx X.n facK (j, s)), f S ≤
+      #((X.tol j).powersetCard 2) * q ^ 2 := by
+    refine (sum_image_le_of_nonneg fun S _ => hf0 S).trans ?_
+    rw [← nsmul_eq_mul, ← sum_const]
+    refine sum_le_sum fun T hT => ?_
+    obtain ⟨hTs, hTc⟩ := mem_powersetCard.1 hT
+    simp only [hf]
+    rw [prod_image fun s _ s' _ h => (Prod.ext_iff.1 ((slotIx X.n facK).injective h)).2]
+    exact (prod_le_prod₀ (fun s _ => hp0 _) fun s hs => hq _ (hB s (hTs hs))).trans
+      (by rw [prod_const, hTc])
+  have hsum : X.distRed.rate p j ≤ #(univ \ X.tol j) * e +
+      #((X.tol j).powersetCard 2) * q ^ 2 := by
+    have h := sum_union_inter (s₁ := (univ \ X.tol j).image fun s => {slotIx X.n facK (j, s)})
+      (s₂ := ((X.tol j).powersetCard 2).image fun T => T.image fun s => slotIx X.n facK (j, s))
+      (f := f)
+    have h0 := sum_nonneg (s := ((univ \ X.tol j).image fun s => {slotIx X.n facK (j, s)}) ∩
+      ((X.tol j).powersetCard 2).image fun T => T.image fun s => slotIx X.n facK (j, s))
+      fun S _ => hf0 S
+    change ∑ S ∈ X.distMal j, f S ≤ _
+    rw [LvlT.distMal]
+    linarith
+  cases hj : X.isT j
+  · have ht : X.tol j = ∅ := by simp [LvlT.tol, hj]
+    rw [ht, sdiff_empty, card_univ, Fintype.card_fin, card_powersetCard, card_empty] at hsum
+    simpa [facK] using hsum
+  · have ht : X.tol j = tSlots := by simp [LvlT.tol, hj]
+    rw [ht, card_sdiff_of_subset (subset_univ _), card_powersetCard, card_tSlots, card_univ,
+      Fintype.card_fin] at hsum
+    simp only [↓reduceIte]
+    norm_num [facK, Nat.choose] at hsum
+    linarith
 
 /-- **The two rates after a round of distillation**: `105 q² + 178 e` for the magic states
 (`true`) and `193 e` for the other locations (`false`). -/
