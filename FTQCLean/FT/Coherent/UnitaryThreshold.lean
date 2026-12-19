@@ -47,10 +47,10 @@ The versions with a polylogarithmic overhead are in `FTQCLean.FT.Coherent.Unitar
 
 ## Restrictions (in the names: `encRaw`)
 
-* The raw magic states enter the tower encoded noiselessly (`encN`). The in-tower injection under
-  coherent noise is not proved here; the Hamiltonian route handles injected factories through the
-  Gram form on the union of the bad leaves and record-conditional factory correctness
-  (`FTQCLean.FT.Hamiltonian.RwFactor`), not yet carried over to this noise model.
+* The raw magic states enter the tower encoded noiselessly (`encN`). The thresholds with the
+  magic states injected and distilled inside the tower under the same coherent noise are
+  `QCohU.threshold_word_inject` and `QCohU.threshold_gateSet_inject`
+  (`FTQCLean.FT.Coherent.InjectThreshold`), without the polylogarithmic size bound.
 * Pure locations in the amplitude form (15.33) (`QCohU.UNoise`); not the diamond form (15.31)
   and not general channels with feed-forward.
 * The Steane tower with its constant `10484640`, a noiseless classical controller, and no wait

@@ -1240,3 +1240,5 @@ import FTQCLean.FT.Hamiltonian.RwFactory
 import FTQCLean.FT.Hamiltonian.RwGadget
 import FTQCLean.FT.Hamiltonian.RwSupport
 import FTQCLean.FT.Hamiltonian.RwThreshold
+import FTQCLean.FT.Coherent.InjectGlue
+import FTQCLean.FT.Coherent.InjectThreshold
