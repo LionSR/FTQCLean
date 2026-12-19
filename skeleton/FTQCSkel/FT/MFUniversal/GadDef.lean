@@ -67,11 +67,24 @@ def addAtFun (S : Finset W) (c : W) (f : (W → F2) → F2) (s : Lab S) : Lab S 
       have hn : ¬(w = c ∧ c ∈ S) := fun h => hw (h.1 ▸ h.2)
       simpa only [hn, ite_false] using s.property w hw⟩
 
--- SKEL unit=g15.mg_wf size=S route=Subtype.ext, funext; update of the image at c is update of s
 /-- Adding twice a function of the other bits to a bit changes nothing. -/
 theorem addAtFun_involutive (S : Finset W) (c : W) (f : (W → F2) → F2) :
     Function.Involutive (addAtFun S c f) := by
-  sorry
+  intro s
+  have hval : ∀ w, (addAtFun S c f s).val w =
+      if w = c ∧ c ∈ S then s.val c + f (Function.update s.val c 0) else s.val w := fun _ => rfl
+  have hu : Function.update (addAtFun S c f s).val c 0 = Function.update s.val c 0 := by
+    funext w
+    by_cases hw : w = c
+    · rw [hw, Function.update_self, Function.update_self]
+    · rw [Function.update_of_ne hw, Function.update_of_ne hw, hval, ite_eq_right fun h => hw h.1]
+  refine Subtype.ext (funext fun w => ?_)
+  change (if w = c ∧ c ∈ S then (addAtFun S c f s).val c +
+    f (Function.update (addAtFun S c f s).val c 0) else (addAtFun S c f s).val w) = s.val w
+  by_cases hw : w = c ∧ c ∈ S
+  · rw [ite_eq_left hw, hu, hval, ite_eq_left ⟨rfl, hw.2⟩, add_assoc, CharTwo.add_self_eq_zero,
+      add_zero, hw.1]
+  · rw [ite_eq_right hw, hval, ite_eq_right hw]
 
 /-- **The reversible gate on the bits `S` adding `f` of the other bits to the bit `c`.** -/
 def addAt (S : Finset W) (c : W) (f : (W → F2) → F2) : Equiv.Perm (Lab S) :=
