@@ -37,6 +37,56 @@ namespace HilbertMB
 
 open HilbertStrip Compile
 
+namespace Compile
+
+section Lists
+
+variable {n n' : ℕ} {B Lk Le Lg : Type} (e : Fin (n' + 2) → Site n Lk Le Lg) (Λ : Layout n B Lk)
+
+/-- A location is in the list of the EC gadget of `k` exactly when it belongs to this gadget. -/
+theorem mem_ecList [DecidableEq Lk] [Fintype Le] [DecidableEq Le] [DecidableEq Lg] {k : Lk}
+    {x : Fin (n' + 2)} : x ∈ ecList e k ↔ IsEC e x k := by
+  simp [ecList]
+
+/-- A location is in the list of the gadget of `j` exactly when it belongs to this gadget. -/
+theorem mem_gadList [DecidableEq Lk] [DecidableEq Le] [DecidableEq Lg] [Fintype Lg]
+    {j : Fin (n + 2)} {x : Fin (n' + 2)} : x ∈ gadList e j ↔ IsGad e x j := by
+  simp [gadList]
+
+/-- The kept trailing EC gadgets of `j`: the EC gadgets of the links leaving `j` whose consumer
+is not in `Bd`. -/
+theorem mem_keptList [DecidableEq Lk] [Fintype Le] [DecidableEq Le] [DecidableEq Lg]
+    [Fintype Lk] {Bd : Finset (Fin (n + 2))} {j : Fin (n + 2)} {x : Fin (n' + 2)} :
+    x ∈ keptList e Λ Bd j ↔ ∃ k, IsEC e x k ∧ Λ.W.prod k = j ∧ Λ.W.cons k ∉ Bd := by
+  simp [keptList]
+
+variable {e}
+
+/-- A location belongs to the EC gadget of at most one link. -/
+theorem IsEC.unique {x : Fin (n' + 2)} {k k' : Lk} (h : IsEC e x k) (h' : IsEC e x k') :
+    k = k' := by
+  obtain ⟨a, ha⟩ := h
+  obtain ⟨a', ha'⟩ := h'
+  exact (DagExRec.Site.ec_injective2 (ha.symm.trans ha')).1
+
+/-- No location belongs both to an EC gadget and to the gadget of a location. -/
+theorem IsEC.not_isGad [Fintype Lg] {x : Fin (n' + 2)} {k : Lk} {j : Fin (n + 2)}
+    (h : IsEC e x k) : ¬ IsGad e x j := by
+  rintro ⟨b, hb⟩
+  obtain ⟨a, ha⟩ := h
+  exact DagExRec.Site.ec_ne_gad (Lg := fun _ => Lg) k a j b (ha.symm.trans hb)
+
+/-- A location of the EC gadget of `k` runs in the segment of the producer of `k`. -/
+theorem IsEC.segOf_eq {x : Fin (n' + 2)} {k : Lk} (h : IsEC e x k) :
+    segOf e Λ x = Λ.W.prod k := by
+  obtain ⟨a, ha⟩ := h
+  rw [segOf, ha]
+  rfl
+
+end Lists
+
+end Compile
+
 namespace SegLevel
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out]
@@ -61,10 +111,6 @@ abbrev bad (t : ℕ) (F' : Finset (Fin (n' + 2))) : Finset (Fin (n + 2)) :=
 def leadRho (F' : Finset (Fin (n' + 2))) (j : Fin (n + 2)) (b : B) : ℕ :=
   ∑ k with Λ.W.cons k = j ∧ Λ.lblk k = b, nFaults F' (ecList H.e k)
 
--- SKEL unit=g14.tc_lead size=M route=Wiring.mem_badBy_iff: a good j has at most t faults in
---   exRec j (cutBy ..); the sites of the leading EC gadgets, of the gadget and of the trailing
---   EC gadgets with a good consumer are disjoint parts of it; nFaults of a list is the number
---   of faults mapped by e into the corresponding sites (e injective); lblk_cons for the sum
 omit [Fintype Out] [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
 /-- **The faults of a good truncated exRec** (Gottesman, Definition 14.4, Procedure 14.1): the
 leading EC gadgets, the gadget and the kept trailing EC gadgets of a location that the procedure
@@ -72,7 +118,60 @@ leaves good have at most `t` faults in all. -/
 theorem nFaults_exRec_le {j : Fin (n + 2)} (hj : j ∉ H.bad t F') :
     ∑ b ∈ Λ.blk j, H.leadRho F' j b + nFaults F' (gadList H.e j) +
       nFaults F' (keptList H.e Λ (H.bad t F') j) ≤ t := by
-  sorry
+  set cut := Λ.W.cutBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t)
+    (F'.map H.e) j
+  have hcard : #(F'.filter fun x => Λ.W.inExRec j cut (H.e x) = true) ≤ t := by
+    have h : ¬ t + 1 ≤ #(Λ.W.faultsIn (F'.map H.e) j cut) := Λ.W.mem_badBy_iff.not.mp hj
+    rw [DagExRec.Wiring.faultsIn, filter_map, card_map] at h
+    exact Nat.le_of_lt_succ (Nat.lt_of_not_le h)
+  have hlead : ∑ b ∈ Λ.blk j, H.leadRho F' j b =
+      ∑ k with Λ.W.cons k = j, nFaults F' (ecList H.e k) := by
+    rw [← sum_fiberwise_of_maps_to (s := univ.filter fun k => Λ.W.cons k = j) (g := Λ.lblk)
+      (t := Λ.blk j) fun k hk => by rw [← (mem_filter.mp hk).2]; exact Λ.lblk_cons k]
+    refine sum_congr rfl fun b _ => ?_
+    rw [leadRho, filter_filter]
+  have hS1 : ∑ k with Λ.W.cons k = j, #(F'.filter fun x => x ∈ ecList H.e k) =
+      #((univ.filter fun k => Λ.W.cons k = j).biUnion
+        fun k => F'.filter fun x => x ∈ ecList H.e k) := by
+    refine (card_biUnion ?_).symm
+    intro k _ k' _ hkk'
+    refine disjoint_filter.mpr fun x _ hx hx' => hkk' ?_
+    exact ((mem_ecList _).mp hx).unique ((mem_ecList _).mp hx')
+  rw [hlead]
+  unfold nFaults
+  rw [hS1, ← card_union_of_disjoint, ← card_union_of_disjoint]
+  · refine (card_le_card fun x hx => ?_).trans hcard
+    rw [mem_filter]
+    rcases mem_union.mp hx with hx | hx
+    · rcases mem_union.mp hx with hx | hx
+      · obtain ⟨k, hk, hx⟩ := mem_biUnion.mp hx
+        obtain ⟨hxF, hxk⟩ := mem_filter.mp hx
+        obtain ⟨a, ha⟩ := (mem_ecList _).mp hxk
+        refine ⟨hxF, ?_⟩
+        rw [ha, DagExRec.Wiring.inExRec_ec]
+        exact Or.inl (mem_filter.mp hk).2
+      · obtain ⟨hxF, hxj⟩ := mem_filter.mp hx
+        obtain ⟨a, ha⟩ := (mem_gadList _).mp hxj
+        refine ⟨hxF, ?_⟩
+        rw [ha, DagExRec.Wiring.inExRec_gad]
+    · obtain ⟨hxF, hxk⟩ := mem_filter.mp hx
+      obtain ⟨k, ⟨a, ha⟩, hp, hc⟩ := (mem_keptList _ _).mp hxk
+      refine ⟨hxF, ?_⟩
+      rw [ha, DagExRec.Wiring.inExRec_ec]
+      exact Or.inr ⟨hp, Bool.eq_false_iff.mpr fun h => hc (Λ.W.cutBy_eq_true_iff.mp h).2⟩
+  · refine disjoint_left.mpr fun x hx hx' => ?_
+    obtain ⟨k', hk', hp, -⟩ := (mem_keptList _ _).mp (mem_filter.mp hx').2
+    rcases mem_union.mp hx with hx | hx
+    · obtain ⟨k, hk, hx⟩ := mem_biUnion.mp hx
+      obtain rfl := ((mem_ecList _).mp (mem_filter.mp hx).2).unique hk'
+      have := Λ.prod_lt_cons k
+      rw [hp, (mem_filter.mp hk).2] at this
+      exact lt_irrefl _ this
+    · exact hk'.not_isGad ((mem_gadList _).mp (mem_filter.mp hx).2)
+  · refine disjoint_left.mpr fun x hx hx' => ?_
+    obtain ⟨k, -, hx⟩ := mem_biUnion.mp hx
+    exact ((mem_ecList _).mp (mem_filter.mp hx).2).not_isGad
+      ((mem_gadList _).mp (mem_filter.mp hx').2)
 
 -- SKEL unit=g14.tc_lead size=L route=the EC of k is in keptList of prod k; split the path of
 --   the rectangle at the locations of this EC: by ec_last and ec_sep the later locations of

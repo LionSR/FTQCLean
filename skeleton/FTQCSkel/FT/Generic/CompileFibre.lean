@@ -101,6 +101,57 @@ theorem Compile.nonempty_of_trace_pi {X E : Type} [Fintype X] [Fintype E] [Decid
   have hX : IsEmpty (X → E) := ⟨fun f => hE.false (f (Classical.arbitrary X))⟩
   simp [Matrix.trace] at h
 
+namespace Compile
+
+section Decode
+
+variable {B B' W Lb Lb' Rb Eb : Type} [Fintype B] [DecidableEq B] [Fintype B'] [DecidableEq B']
+  [Fintype W] [DecidableEq W] [Fintype Lb] [DecidableEq Lb] [Fintype Lb'] [DecidableEq Lb']
+  [Fintype Rb] [DecidableEq Rb] [Fintype Eb] [DecidableEq Eb]
+  (Q : BlockCode (W → Lb') Lb Rb) (eb : B' ≃ B × W) (e₀ : W → Eb)
+
+omit [DecidableEq B] in
+/-- Decoding commutes with the conjugate transpose. -/
+theorem dconj_conjTranspose (X : Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ) :
+    dconj Q eb e₀ Xᴴ = (dconj Q eb e₀ X)ᴴ := by
+  simp only [dconj, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
+
+omit [DecidableEq B] in
+/-- Decoding is additive over finite sums. -/
+theorem dconj_sum {ι : Type*} (s : Finset ι)
+    (X : ι → Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ) :
+    dconj Q eb e₀ (∑ i ∈ s, X i) = ∑ i ∈ s, dconj Q eb e₀ (X i) := by
+  simp only [dconj, Matrix.mul_sum, Matrix.sum_mul]
+
+omit [DecidableEq B] in
+/-- Decoding sends zero to zero. -/
+theorem dconj_zero : dconj Q eb e₀ 0 = 0 := by
+  simp only [dconj, Matrix.mul_zero, Matrix.zero_mul]
+
+/-- **Decoding commutes with a memory-controlled instrument**: the decoded state after the
+instrument is the state after the decoded instrument applied to the decoded state. -/
+theorem dconj_step_uni {M I : Type} [Fintype M] [DecidableEq M] [Fintype I]
+    (op : M → I → Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ)
+    (nxt : M → I → M) (ρ : M → Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ)
+    (m' : M) :
+    dconj Q eb e₀ ((CKFam.uni I op nxt).step ρ m') =
+      (CKFam.uni I (fun m p => dconj Q eb e₀ (op m p)) nxt).step
+        (fun m => dconj Q eb e₀ (ρ m)) m' := by
+  change dconj Q eb e₀ (∑ m, ∑ i : I, if nxt m i = m' then op m i * ρ m * (op m i)ᴴ else 0) =
+    ∑ m, ∑ i : I, if nxt m i = m' then
+      dconj Q eb e₀ (op m i) * dconj Q eb e₀ (ρ m) * (dconj Q eb e₀ (op m i))ᴴ else 0
+  rw [dconj_sum]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  rw [dconj_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  split_ifs
+  · rw [dconj_mul, dconj_mul, dconj_conjTranspose]
+  · exact dconj_zero Q eb e₀
+
+end Decode
+
+end Compile
+
 namespace SegLevel
 
 variable {Out : Type} [DecidableEq Out]
@@ -165,10 +216,36 @@ theorem mdec_pNxt_rect (j : Fin (n + 2)) (m' : M')
       H.mdec_runMem_of_isEC _ hmv]
   exact key _
 
--- SKEL unit=g14.tc_fibre size=M route=unfold CKFam.step; on the right only q.1 = rep of the
---   gate of d contributes; exchange the sums over m' and the paths; pOp_rect_congr,
---   mdec_pNxt_rect; dconj is linear and multiplicative (dconj_mul and its
---   adjoint form from wd unitary)
+omit [Fintype M'] [DecidableEq M'] in
+/-- **The decoded rectangle of `j` as an instrument on the decoded memory**: given the memory
+`d`, the decoded paths through the rectangle from the memory chosen for the instrument that `d`
+selects at `j`, updating the memory as `j` with the label of the path. -/
+theorem decRect_loc_step (j : Fin (n + 2))
+    (σ : M → Matrix ((B → Lb) × (B → Rb × (W → Eb))) ((B → Lb) × (B → Rb × (W → Eb))) ℂ) :
+    ((H.decRect r e₀ Bd).loc j).step σ =
+      (CKFam.uni (r.toViewRealization.PIdx (rectList H.e Λ Bd j))
+        (fun d p => dconj H.code H.eb e₀ (r.toViewRealization.pOp (rectList H.e Λ Bd j)
+          (H.canon (C.rep j (C.gate j d))) p))
+        fun d p => C.upd j d (H.rectLab r Bd j (C.rep j (C.gate j d), p))).step σ := by
+  funext d
+  refine Finset.sum_congr rfl fun d' _ => ?_
+  change ∑ q : M × r.toViewRealization.PIdx (rectList H.e Λ Bd j),
+      (if C.upd j d' (H.rectLab r Bd j q) = d then
+        H.rectOp r e₀ Bd j d' q * σ d' * (H.rectOp r e₀ Bd j d' q)ᴴ else 0) =
+    ∑ p : r.toViewRealization.PIdx (rectList H.e Λ Bd j),
+      (if C.upd j d' (H.rectLab r Bd j (C.rep j (C.gate j d'), p)) = d then
+        dconj H.code H.eb e₀ (r.toViewRealization.pOp (rectList H.e Λ Bd j)
+          (H.canon (C.rep j (C.gate j d'))) p) * σ d' *
+        (dconj H.code H.eb e₀ (r.toViewRealization.pOp (rectList H.e Λ Bd j)
+          (H.canon (C.rep j (C.gate j d'))) p))ᴴ else 0)
+  rw [Fintype.sum_prod_type, Finset.sum_eq_single (C.rep j (C.gate j d'))]
+  · refine Finset.sum_congr rfl fun p _ => ?_
+    simp only [rectOp, ↓reduceIte]
+  · intro m _ hm
+    refine Finset.sum_eq_zero fun p _ => ?_
+    simp only [rectOp, hm, ↓reduceIte, Matrix.zero_mul, ite_self]
+  · exact fun h => absurd (Finset.mem_univ _) h
+
 /-- **One rectangle on the decoded memory**: summing the decoded states over the memories
 decoding to `d` intertwines the paths through the rectangle of `j` with the decoded rectangle
 of `j`. -/
@@ -180,11 +257,23 @@ theorem fibre_step_rect (j : Fin (n + 2))
         (r.toViewRealization.pNxt (rectList H.e Λ Bd j))).step ρ m')) =
       ((H.decRect r e₀ Bd).loc j).step
         fun d => ∑ m' with H.mdec m' = d, dconj H.code H.eb e₀ (ρ m') := by
-  sorry
+  have hop : ∀ m', (fun p => dconj H.code H.eb e₀
+      (r.toViewRealization.pOp (rectList H.e Λ Bd j) m' p)) = fun p => dconj H.code H.eb e₀
+      (r.toViewRealization.pOp (rectList H.e Λ Bd j)
+        (H.canon (C.rep j (C.gate j (H.mdec m')))) p) :=
+    fun m' => funext fun p => by
+      rw [H.pOp_rect_congr r Bd j (by rw [H.mdec_canon, C.gate_rep]) p]
+  have h1 := MemTower.fibreSum_step_uni H.mdec
+    (op := fun m' p => dconj H.code H.eb e₀ (r.toViewRealization.pOp (rectList H.e Λ Bd j) m' p))
+    (nxt := r.toViewRealization.pNxt (rectList H.e Λ Bd j))
+    (opD := fun d p => dconj H.code H.eb e₀
+      (r.toViewRealization.pOp (rectList H.e Λ Bd j) (H.canon (C.rep j (C.gate j d))) p))
+    (nxtD := fun d p => C.upd j d (H.rectLab r Bd j (C.rep j (C.gate j d), p))) hop
+    (H.mdec_pNxt_rect r Bd j) fun m' => dconj H.code H.eb e₀ (ρ m')
+  rw [decRect_loc_step]
+  refine Eq.trans (funext fun d => Finset.sum_congr rfl fun m' _ => ?_) h1
+  exact dconj_step_uni H.code H.eb e₀ _ _ ρ m'
 
--- SKEL unit=g14.tc_fibre size=M route=induction on k: DecRect.state_succ and locN_of_lt on the
---   left, List.take_succ of finRange and listComp of an append on the right, then
---   listComp_loc_eq_uni and fibre_step_rect; base case dconj_initState and mdec_m0
 /-- **The state of the decoded rectangles** after the first `k` of them: for the memory `d`, the
 sum over the memories decoding to `d` of the decoded states of the realization after the
 rectangles of the first `k` locations. -/
@@ -194,7 +283,34 @@ theorem decRect_state_eq (k : ℕ) (hk : k ≤ n + 2) (d : M) :
         (listComp (fun j => listComp (fun y => (r.toViewRealization.loc y).step)
             (rectList H.e Λ Bd j)) ((List.finRange (n + 2)).take k)
           (Pi.single C'.m0 r.toViewRealization.toRealization.initState) m') := by
-  sorry
+  induction k generalizing d with
+  | zero =>
+    rw [CMCircuit.DecRect.state_zero]
+    simp only [List.take_zero, listComp_nil, id]
+    by_cases hd : d = C.m0
+    · subst hd
+      rw [Pi.single_eq_same, Finset.sum_eq_single C'.m0]
+      · rw [Pi.single_eq_same, H.dconj_initState]
+      · intro m' _ hm'
+        rw [Pi.single_eq_of_ne hm', dconj_zero]
+      · exact fun h => (h (Finset.mem_filter.2 ⟨Finset.mem_univ _, H.mdec_m0⟩)).elim
+    · rw [Pi.single_eq_of_ne hd]
+      refine (Finset.sum_eq_zero fun m' hm' => ?_).symm
+      have hm : m' ≠ C'.m0 := by
+        rintro rfl
+        exact hd ((Finset.mem_filter.1 hm').2.symm.trans H.mdec_m0)
+      rw [Pi.single_eq_of_ne hm, dconj_zero]
+  | succ k ih =>
+    have hlt : k < n + 2 := by omega
+    have htake : (List.finRange (n + 2)).take (k + 1) =
+        (List.finRange (n + 2)).take k ++ [⟨k, hlt⟩] := by
+      rw [List.take_add_one, List.getElem?_eq_getElem (by simpa using hlt),
+        List.getElem_finRange]
+      rfl
+    rw [CMCircuit.DecRect.state_succ, CMCircuit.DecRect.locN_of_lt _ hlt, funext (ih (by omega)),
+      htake, listComp_append, listComp_cons, listComp_nil, Function.id_comp,
+      r.toViewRealization.listComp_loc_eq_uni]
+    exact (congrFun (H.fibre_step_rect r e₀ Bd ⟨k, hlt⟩ _) d).symm
 
 -- SKEL unit=g14.tc_fibre size=M route=decRect_state_eq at k = n + 2 and state_eq_listComp_rect;
 --   the diagonal of dconj X summed over the syndromes with the logical readout is the trace

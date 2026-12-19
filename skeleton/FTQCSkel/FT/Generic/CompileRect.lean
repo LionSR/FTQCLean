@@ -40,10 +40,6 @@ namespace Compile
 variable {n : ℕ} {B Lb M Out Lk S : Type} [Fintype B] [DecidableEq B] [Fintype Lb]
   [DecidableEq Lb] [Fintype S] [DecidableEq S]
 
--- SKEL unit=g14.tc_rect size=M route=as CMCircuit.goodLoc_ofKraus: K = the operators
---   gate (lab (gbr i)) ⊗ A i * Fi in the branch gbr i, completed by gate a ⊗ (1 - Fi) in no
---   branch; completeness per outcome from htp, hA and gate_proj (eq_of_sum_kronecker);
---   on σ = (1 ⊗ Fi) σ (1 ⊗ Fi) the operators K and G agree term by term
 /-- **The gadget hypothesis from correctness of every Kraus operator** (Gottesman, Definitions
 10.10–10.15 at the level of Kraus operators): a trace-preserving block-local family whose
 operators act, on the inputs passing a filter `Fi` on the blocks of `j`, as the Kraus operator
@@ -63,7 +59,87 @@ theorem chanIdeal_of_kraus {C : CMCircuit n (B → Lb) M Out} {Λ : Layout n B L
         (G i * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fi)) =
       G i * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fi)) :
     ChanIdeal C Λ j d Fi Fo G gbr lab := by
-  sorry
+  classical
+  set Q := (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fi with hQdef
+  have hQ : Q.IsHermitian := by
+    rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one, hFi.eq]
+  have hQQ : Q * Q = Q := by
+    rw [← mul_kronecker_mul, Matrix.one_mul, hFF]
+  have hW : ∀ i, G i * Q = C.gate j d (lab (gbr i)) ⊗ₖ (A i * Fi) := fun i => by
+    rw [← hQQ, ← Matrix.mul_assoc, hA, ← mul_kronecker_mul, Matrix.mul_one]
+  have hfib : ∀ a, ∑ i with lab (gbr i) = a, (A i * Fi)ᴴ * (A i * Fi) = Fi := by
+    intro a
+    have hsum : ∑ i, ((C.gate j d (lab (gbr i)))ᴴ * C.gate j d (lab (gbr i))) ⊗ₖ
+        ((A i * Fi)ᴴ * (A i * Fi)) = Q := by
+      have h1 : Q * (∑ i, (G i)ᴴ * G i) * Q = Q := by
+        rw [htp, Matrix.mul_one, hQQ]
+      rw [Matrix.mul_sum, Matrix.sum_mul] at h1
+      rw [← h1]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      have e : Q * ((G i)ᴴ * G i) * Q = (G i * Q)ᴴ * (G i * Q) := by
+        rw [conjTranspose_mul, hQ.eq]
+        simp only [Matrix.mul_assoc]
+      rw [e, hW, conjTranspose_kronecker, ← mul_kronecker_mul]
+    have hs : ∑ a, ((C.gate j d a)ᴴ * C.gate j d a) ⊗ₖ
+        (∑ i with lab (gbr i) = a, (A i * Fi)ᴴ * (A i * Fi)) = Q := by
+      rw [← hsum, ← Finset.sum_fiberwise univ fun i => lab (gbr i)]
+      refine Finset.sum_congr rfl fun a _ => ?_
+      rw [HilbertExRec.kronecker_sum]
+      exact Finset.sum_congr rfl fun i hi => by rw [(Finset.mem_filter.1 hi).2]
+    exact (C.gate_proj j d).eq_of_sum_kronecker (G := ⟨C.O j, C.gate j d⟩) hs a
+  have hz : ∀ a, C.gate j d a ⊗ₖ (1 - Fi) * Q = 0 := fun a => by
+    rw [← mul_kronecker_mul, Matrix.mul_one, Matrix.sub_mul, Matrix.one_mul, hFF, sub_self,
+      kronecker_zero]
+  refine ⟨hout, I ⊕ C.O j, inferInstance, inferInstance,
+    Sum.elim (fun i => G i * Q) fun a => C.gate j d a ⊗ₖ (1 - Fi),
+    Sum.elim (fun i => lab (gbr i)) id, Sum.elim (fun i => some (gbr i)) fun _ => none,
+    ⟨Sum.elim (fun i => A i * Fi) fun _ => 1 - Fi, fun k => ?_, fun a => ?_⟩, fun k => ?_,
+    fun k => ?_, fun k hk => ?_, fun k x hk d₂ _ => ?_, fun x σ h1 h2 => ?_⟩
+  · rcases k with i | a
+    · exact hW i
+    · rfl
+  · rw [Finset.sum_filter, Fintype.sum_sum_type]
+    simp only [Sum.elim_inl, Sum.elim_inr, id]
+    have h1 := hfib a
+    rw [Finset.sum_filter] at h1
+    have h2 : ∀ a' : C.O j, ∑ b : C.O j, (if b = a' then (1 - Fi)ᴴ * (1 - Fi) else 0) =
+        1 - Fi := by
+      intro a'
+      simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+      rw [conjTranspose_sub, conjTranspose_one, hFi.eq, Matrix.sub_mul, Matrix.one_mul,
+        Matrix.mul_sub, Matrix.mul_one, hFF, sub_self, sub_zero]
+    have h3 : Fi + (1 - Fi) = (1 : Matrix (B → S) (B → S) ℂ) := by abel
+    refine (congrArg₂ (· + ·) ?_ ?_).trans h3
+    · convert h1 using 1
+      exact Finset.sum_congr rfl fun x _ => by congr
+    · convert h2 a using 1
+      exact Finset.sum_congr rfl fun x _ => by congr
+  · rcases k with i | a
+    · exact (hloc i).mul
+        (HilbertMB.isBlockLocal_kronecker (Matrix.isSupportedOn_one _) hFl)
+    · exact HilbertMB.isBlockLocal_kronecker (hgate j d a) ((Matrix.isSupportedOn_one _).sub hFl)
+  · rcases k with i | a
+    · change (1 ⊗ₖ Fo) * (G i * Q * Q) = G i * Q * Q
+      rw [Matrix.mul_assoc (G i), hQQ, hout]
+    · change (1 ⊗ₖ Fo) * (C.gate j d a ⊗ₖ (1 - Fi) * Q) = C.gate j d a ⊗ₖ (1 - Fi) * Q
+      rw [hz, Matrix.mul_zero]
+  · rcases k with i | a
+    · simp at hk
+    · exact hz a
+  · rcases k with i | a
+    · simp only [Sum.elim_inl, Option.some.injEq] at hk
+      rw [← hk]
+      rfl
+    · simp at hk
+  · have h2' : σ * Q = σ := by
+      have := congrArg conjTranspose h1
+      rwa [conjTranspose_mul, hQ.eq, h2.eq] at this
+    rw [Finset.sum_filter, Fintype.sum_sum_type]
+    simp only [Sum.elim_inl, Sum.elim_inr, reduceCtorEq, ite_false, Finset.sum_const_zero,
+      add_zero, Option.some.injEq]
+    rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun i _ => ite_congr rfl (fun _ => ?_) fun _ => rfl
+    rw [mul_mul_conjTranspose_eq_of_filter hQ h1 h2' (G i)]
 
 end Compile
 
