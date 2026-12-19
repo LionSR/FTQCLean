@@ -94,6 +94,89 @@ theorem sum_norm_inVec_w0_sq (F : FCirc Out) : ∑ σ, ‖F.inVec F.w0 σ‖ ^ 2
   · exact MagicRealize.sum_norm_magA_sq
   · exact BS5Compile.sum_norm_magY_sq
 
+/-! ### Pauli operators on the input of a circuit with slots -/
+
+open Classical in
+/-- **The bits of `x` off the slots**: `x` on the qubits that are not slots, `false` on the
+qubits of the slots. -/
+noncomputable def offSlots (F : FCirc Out) (x : F.Q → Bool) (q : F.Q) : Bool :=
+  if q ∈ Set.range F.sq then false else x q
+
+/-- **The slot vectors acted on by the Pauli operator `X^x Z^z`** of the qubits of the slots. -/
+noncomputable def pauliW (F : FCirc Out) (x z : F.Q → Bool) (w : F.S → F2 → ℂ) (s : F.S)
+    (u : F2) : ℂ :=
+  sg (bf (z (F.sq s)) * (u + bf (x (F.sq s)))) * w s (u + bf (x (F.sq s)))
+
+@[simp]
+theorem offSlots_sq (F : FCirc Out) (x : F.Q → Bool) (s : F.S) : F.offSlots x (F.sq s) = false :=
+  by simp [offSlots]
+
+theorem offSlots_of_notMem (F : FCirc Out) (x : F.Q → Bool) {q : F.Q}
+    (hq : q ∉ Set.range F.sq) : F.offSlots x q = x q := by
+  simp [offSlots, hq]
+
+theorem notMem_of_offSlots (F : FCirc Out) {x : F.Q → Bool} {q : F.Q}
+    (hq : F.offSlots x q = true) : q ∉ Set.range F.sq := fun h => by
+  simp [offSlots, h] at hq
+
+open Classical in
+/-- A sum over the qubits is the sum over the qubits of the slots plus the sum over the other
+qubits. -/
+theorem sum_eq_sum_sq_add {M : Type*} [AddCommMonoid M] (F : FCirc Out) (f : F.Q → M) :
+    ∑ q, f q = ∑ s, f (F.sq s) + ∑ q, if q ∈ Set.range F.sq then 0 else f q := by
+  rw [← sum_image fun a _ b _ h => F.sq_inj h, ← sum_add_sum_compl (univ.image F.sq) f, sum_ite,
+    sum_const_zero, zero_add]
+  congr 1
+  refine sum_congr (Finset.ext fun q => ?_) fun _ _ => rfl
+  simp
+
+/-- The sign of a sum is the product of the signs. -/
+theorem sg_finset_sum {α : Type} (s : Finset α) (f : α → F2) :
+    sg (∑ a ∈ s, f a) = ∏ a ∈ s, sg (f a) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => rw [sum_insert ha, prod_insert ha, CSSTower.sg_add, ih]
+
+/-- **A Pauli operator on the input of a circuit with slots** acts on the slots through their
+vectors: `X^x Z^z` on the input with the slot vectors `w` is `X^x Z^z` off the slots on the
+input with the slot vectors `pauliW x z w`. -/
+theorem pmat_mulVec_inVec (F : FCirc Out) (x z : F.Q → Bool) (w : F.S → F2 → ℂ) :
+    pmat (toF x) (toF z) *ᵥ F.inVec w =
+      pmat (toF (F.offSlots x)) (toF (F.offSlots z)) *ᵥ F.inVec (F.pauliW x z w) := by
+  funext t
+  have hd : toF z ⬝ᵥ (t + toF x) = ∑ s, bf (z (F.sq s)) * (t (F.sq s) + bf (x (F.sq s))) +
+      toF (F.offSlots z) ⬝ᵥ (t + toF (F.offSlots x)) := by
+    rw [dotProduct, F.sum_eq_sum_sq_add, dotProduct]
+    congr 1
+    refine sum_congr rfl fun q _ => ?_
+    by_cases hq : q ∈ Set.range F.sq
+    · simp [offSlots, hq]
+    · simp [offSlots_of_notMem _ _ hq, hq]
+  have hc : (∀ q, q ∉ Set.range F.sq → (t + toF (F.offSlots x)) q = 0) ↔
+      ∀ q, q ∉ Set.range F.sq → (t + toF x) q = 0 :=
+    forall_congr' fun q => imp_congr_right fun hq => by
+      simp only [Pi.add_apply, CSSTower.toF_apply, offSlots_of_notMem _ _ hq]
+  rw [DistillTower.pmat_mulVec_apply, DistillTower.pmat_mulVec_apply, hd, CSSTower.sg_add,
+    sg_finset_sum]
+  unfold inVec
+  simp only [hc]
+  simp only [pauliW, Pi.add_apply, CSSTower.toF_apply, offSlots_sq, CSSTower.bf_false, add_zero,
+    prod_mul_distrib]
+  ring
+
+/-- The Pauli operators keep the squared norms of the slot vectors. -/
+theorem sum_norm_pauliW_sq (F : FCirc Out) (x z : F.Q → Bool) (w : F.S → F2 → ℂ) (s : F.S) :
+    ∑ u, ‖F.pauliW x z w s u‖ ^ 2 = ∑ u, ‖w s u‖ ^ 2 := by
+  simp only [pauliW, norm_mul, BS5Compile.norm_sg, one_mul]
+  exact Fintype.sum_equiv (Equiv.addRight (bf (x (F.sq s)))) _ _ fun u => rfl
+
+/-- A slot whose qubit carries no Pauli operator keeps its vector. -/
+theorem pauliW_of_eq_false (F : FCirc Out) {x z : F.Q → Bool} (w : F.S → F2 → ℂ) {s : F.S}
+    (hx : x (F.sq s) = false) (hz : z (F.sq s) = false) : F.pauliW x z w s = w s := by
+  funext u
+  simp [pauliW, hx, hz]
+
 end FCirc
 
 /-- **The layout on the line keeps the law of the records on every input**: the outcome
@@ -174,7 +257,6 @@ theorem bornLaw_lineU (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (facF g
     _ = (facF g r).lawOn (fun _ => false) (facF g r).w0 y := FCirc.bornLaw_toU _ _ y
     _ = _ := by rw [hT, FCirc.sum_norm_inVec_w0_sq, mul_one]
 
--- SKEL unit=g15.lf_tol size=L route=faultLaw_withWaits; Pauli on slots into w, others harmless
 /-- **Faults of the encoders that the factories correct** (Gottesman, Section 13.4): Pauli
 faults confined to a path of first waits that leaves no bad slot of the consumer, every round
 having at most one bad input, do not change the outcome distribution. -/
@@ -182,7 +264,43 @@ theorem faultLaw_lineU (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (facF 
     (Ω : Finset (lineU g r e).C.L) (h1 : ∀ l, (Sum.inl l : (lineU g r e).C.L) ∉ Ω)
     (h2 : FCirc.badR r (wordF g) (hitS g r e Ω) = ∅) (G : (lineU g r e).C.L → Fault)
     (hG : ∀ l, l ∉ Ω → G l = 0) : (lineU g r e).faultLaw G = (lineU g r e).bornLaw := by
-  sorry
+  funext x
+  have hW : (facF g r).WF := FCirc.WF.rounds r (wf_wordF g)
+  set w := (facF g r).pauliW (waitX ((facU g r).loc e) G) (waitZ ((facU g r).loc e) G)
+    (facF g r).w0
+  have hw0 : ∀ s, s ∉ hitS g r e Ω → w s = magZ ((facF g r).kind s) false := fun s hs => by
+    have h0 : G (.inr ((facF g r).sq s)) = 0 :=
+      hG _ fun h => hs (by simp only [hitS, mem_filter, mem_univ, true_and]; exact h)
+    refine (FCirc.pauliW_of_eq_false _ _ ?_ ?_).trans rfl
+    · change (G (.inr ((facF g r).sq s))).1.1.1 = false
+      rw [h0]
+      rfl
+    · change (G (.inr ((facF g r).sq s))).2.1.1 = false
+      rw [h0]
+      rfl
+  have hT : (facF g r).lawOn (fun _ => false) w x =
+      ‖word g ket0 x‖ ^ 2 * ∑ σ, ‖(facF g r).inVec w σ‖ ^ 2 :=
+    FCirc.Tol.rounds r (tol_wordF g) (hitS g r e Ω) h2 (fun _ => false) w hw0 x
+  have hn : ∑ σ, ‖(facF g r).inVec w σ‖ ^ 2 = 1 := by
+    rw [FCirc.sum_norm_inVec_sq, ← FCirc.sum_norm_inVec_w0_sq (facF g r),
+      FCirc.sum_norm_inVec_sq]
+    exact prod_congr rfl fun s _ => FCirc.sum_norm_pauliW_sq _ _ _ _ s
+  have h1 := faultLaw_withWaits ((facU g r).loc e) (ψ := linePsi g r) rfl G
+    (fun l => hG _ (h1 l)) x
+  set P := pmat (toF (waitX ((facU g r).loc e) G)) (toF (waitZ ((facU g r).loc e) G))
+  refine ((h1.trans (sum_recDistI_loc (facU g r) e
+    (vecMulVec (P *ᵥ linePsi g r) (star (P *ᵥ linePsi g r))) x)).trans ?_).trans
+    ((hT.trans (by rw [hn, mul_one])).trans (bornLaw_lineU g r e x).symm)
+  rw [← FCirc.sum_recDistI_toU (facF g r) hW]
+  refine sum_congr rfl fun κ _ => if_congr Iff.rfl ?_ rfl
+  refine (congrArg (fun v => recDistI (rebase (facU g r).C ((facU g r).bas κ))
+    (vecMulVec v (star v)) 0 κ) (FCirc.pmat_mulVec_inVec (facF g r) (waitX ((facU g r).loc e) G)
+      (waitZ ((facU g r).loc e) G) (facF g r).w0)).trans ?_
+  exact recDistI_pauli_firstPrep (rebase (facU g r).C ((facU g r).bas κ))
+    ((facF g r).offSlots (waitX ((facU g r).loc e) G))
+    ((facF g r).offSlots (waitZ ((facU g r).loc e) G))
+    (fun q hq => hW.fresh q (hq.elim (FCirc.notMem_of_offSlots _) (FCirc.notMem_of_offSlots _)))
+    ((facF g r).inVec w) κ
 
 -- SKEL unit=g15.lf_tol size=L route=isTolerant_of_bad on slots ⊕ locations; isLocallyBounded_sumBad
 /-- **The factories on the line are tolerant** (Gottesman, Section 13.4 with eq. (15.67)): for
