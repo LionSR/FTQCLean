@@ -179,6 +179,15 @@ theorem complete_dprog (l : DL ι k d) : l ∈ (dprog g d).map Prod.fst := by
   · exact Or.inr (by simp [progM])
   · exact Or.inl ⟨i, List.mem_finRange i, by simp [gadB, waitsB]⟩
 
+/-- **A word on an empty register has no location**: every gate acts on a register qubit, so
+there is no gate, and there is no qubit to measure. -/
+theorem dprog_eq_nil [IsEmpty ι] : dprog g d = [] := by
+  have hk : k = 0 := by
+    by_contra hk
+    rcases g ⟨0, Nat.pos_of_ne_zero hk⟩ with j | j | j | ⟨j, -, -⟩ <;> exact isEmptyElim j
+  subst hk
+  simp [dprog, progM]
+
 /-- **The waiting time of the gate `i` spans `d` time steps**: its round `t` is at the time
 `(d + 3) i + 2 + t` (a round is nonempty when the register is). -/
 theorem span_waitsB [Nonempty ι] (i : Fin k) :

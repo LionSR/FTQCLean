@@ -82,6 +82,27 @@ noncomputable def towerRate (m : ℕ) (p : ℝ) (l : ℕ) : Bool → ℝ
   | true => (2 * (mfM : ℝ) + 3) * p
   | false => 1 / (thrC m : ℝ) * ((thrC m : ℝ) * p) ^ 2 ^ l
 
+/-- The two rates below `l` levels of the tower are nonnegative. -/
+theorem towerRate_nonneg (m : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (l : ℕ) : 0 ≤ towerRate m p l := by
+  intro b
+  cases b
+  · exact mul_nonneg (by positivity) (pow_nonneg (mul_nonneg (by positivity) hp0) _)
+  · exact mul_nonneg (by positivity) hp0
+
+/-- Below the threshold `C p ≤ 1 / 2`, the rate of the locations other than preparations of
+magic states below `l` levels of the tower is at most `(1 / 2) ^ l`. -/
+theorem towerRate_false_le (m : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp : (thrC m : ℝ) * p ≤ 1 / 2)
+    (l : ℕ) : towerRate m p l false ≤ (1 / 2) ^ l := by
+  calc towerRate m p l false = (thrC m : ℝ)⁻¹ * ((thrC m : ℝ) * p) ^ 2 ^ l := by
+        simp only [towerRate, one_div]
+    _ ≤ 1 * (1 / 2) ^ 2 ^ l :=
+        mul_le_mul (Nat.cast_inv_le_one _)
+          (pow_le_pow_left₀ (mul_nonneg (Nat.cast_nonneg _) hp0) hp _)
+          (pow_nonneg (mul_nonneg (Nat.cast_nonneg _) hp0) _) zero_le_one
+    _ ≤ (1 / 2) ^ l := by
+        rw [one_mul]
+        exact pow_le_pow_of_le_one (by norm_num) (by norm_num) Nat.lt_two_pow_self.le
+
 /-- The rate of the locations other than preparations of magic states after `k` rounds. -/
 theorem dStep_iterate_false (k : ℕ) (r : Bool → ℝ) :
     (dStep^[k] r) false = 193 ^ k * r false := by
@@ -185,7 +206,6 @@ theorem statDist_distTower_le (X : LvlT Out) {m : ℕ} (hm : ∀ j, (X.Ws.supp j
         push_cast
         ring
 
--- SKEL unit=g15.md_thr size=M route=k with T (1/4)^(2^k) small, then l: 193^k (1/2)^(2^l) → 0
 /-- **A threshold for measurement-free circuits with magic states made by distillation**
 (Gottesman, Section 15.3.1, pp. 286–291, with Section 13.5; restricted to distance 3, phase
 gates controlled by at most one bit and an ideal final readout): for a circuit with
@@ -199,7 +219,40 @@ theorem exists_distTower_statDist_le (X : LvlT Out) {m : ℕ}
     (hε : 0 < ε) :
     ∃ k l₀ : ℕ, ∀ l, l₀ ≤ l → ∀ ν : AdvNoise (towerT (distN X k) l).Ws.noisy I,
       (∀ x, ν.rate x ≤ p) → statDist ν.out X.Ws.circuit.ideal ≤ ε := by
-  sorry
+  set T : ℝ := (#(univ.filter fun j => X.isT j = true) : ℝ)
+  have hT0 : 0 ≤ T := Nat.cast_nonneg _
+  have hN0 : 0 ≤ (X.n + 2 : ℝ) := by positivity
+  obtain ⟨k, hk⟩ : ∃ k : ℕ, (1 / 4 : ℝ) ^ k < ε / (2 * (T + 1)) :=
+    exists_pow_lt_of_lt_one (by positivity) (by norm_num)
+  have hK0 : 0 < (4 * T + (X.n + 2 : ℝ) + 105) * 193 ^ k := by positivity
+  obtain ⟨l₀, hl₀⟩ : ∃ l₀ : ℕ,
+      (1 / 2 : ℝ) ^ l₀ < min (1 / 16) (ε / 2) / ((4 * T + (X.n + 2 : ℝ) + 105) * 193 ^ k) :=
+    exists_pow_lt_of_lt_one (div_pos (lt_min (by norm_num) (by positivity)) hK0) (by norm_num)
+  refine ⟨k, l₀, fun l hl ν hν => ?_⟩
+  have h0r := towerRate_nonneg m hp0 l
+  have hE : (4 * T + (X.n + 2 : ℝ) + 105) * 193 ^ k * towerRate m p l false ≤
+      min (1 / 16) (ε / 2) := by
+    have h := ((towerRate_false_le m hp0 hp l).trans
+      (pow_le_pow_of_le_one (by norm_num) (by norm_num) hl)).trans hl₀.le
+    rw [le_div_iff₀ hK0] at h
+    linarith
+  have hmin1 := min_le_left (1 / 16 : ℝ) (ε / 2)
+  have hmin2 := min_le_right (1 / 16 : ℝ) (ε / 2)
+  have hE0 : 0 ≤ 193 ^ k * towerRate m p l false := mul_nonneg (by positivity) (h0r false)
+  have hq : 105 * towerRate m p l true ≤ 1 / 4 := by
+    simp only [towerRate]
+    linarith
+  have h1 := dStep_iterate_true_le k h0r hq (by nlinarith)
+  have h2 := statDist_distTower_le X hm hp0 hp k l ν hν
+  rw [dStep_iterate_false] at h2
+  have hx : (105 * towerRate m p l true) ^ 2 ^ k ≤ (1 / 4) ^ k :=
+    (pow_le_pow_left₀ (mul_nonneg (by norm_num) (h0r true)) hq _).trans
+      (pow_le_pow_of_le_one (by norm_num) (by norm_num) Nat.lt_two_pow_self.le)
+  have hx0 : 0 ≤ (105 * towerRate m p l true) ^ 2 ^ k :=
+    pow_nonneg (mul_nonneg (by norm_num) (h0r true)) _
+  rw [lt_div_iff₀ (by positivity)] at hk
+  nlinarith [mul_le_mul_of_nonneg_left h1 hT0, mul_le_mul_of_nonneg_left hx hT0,
+    mul_nonneg hT0 hx0, mul_nonneg hT0 hE0]
 
 /-- **A threshold for measurement-free Clifford+`T` circuits** (Gottesman, Section 15.3.1,
 pp. 286–291; restricted to distance 3, phase gates controlled by at most one bit and an ideal

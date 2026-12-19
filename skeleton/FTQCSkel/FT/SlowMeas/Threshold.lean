@@ -89,6 +89,22 @@ theorem fStamped_withPre {B : FCircuit Out} (h : FStamped B)
     rw [h0 y0 hy0]
     exact ⟨Nat.zero_le _, le_rfl⟩
 
+/-- **A measurement-free prefix starts at the time `0`**, if it has a location or the circuit has
+none. -/
+theorem head_withPre {B : FCircuit Out} (E : Pre B.C.Q)
+    (h : E.prog ≠ [] ∨ B.C.prog = []) :
+    ∀ y ∈ (withPre B E).C.prog.head?, (withPre B E).rk y.1 = 0 := by
+  intro y hy
+  change y ∈ (E.prog.map (fun x => ((Sum.inl x.1 : E.Lp ⊕ B.C.L), x.2)) ++
+    B.C.prog.map (fun x => ((Sum.inr x.1 : E.Lp ⊕ B.C.L), x.2))).head? at hy
+  rcases h with h | h
+  · rw [List.head?_append_of_ne_nil _ (by simpa using h)] at hy
+    obtain ⟨y0, -, rfl⟩ := mem_head?_map _ _ hy
+    rfl
+  · rw [h, List.map_nil, List.append_nil] at hy
+    obtain ⟨y0, -, rfl⟩ := mem_head?_map _ _ hy
+    rfl
+
 end Prefix
 
 /-! ### The consumer of a word with slow measurements -/
@@ -139,11 +155,13 @@ noncomputable def scmag : MagicIn (sccirc g d) (TIdx g) :=
 theorem fLatent_sccirc : FLatent (sccirc g d) (d + 1) :=
   fLatent_withWaits (fLatent_withPre (fLatent_dcirc g d) _) _
 
--- SKEL unit=g15.sm_word size=S route=nonempty register: head is a preparation; else no location
 /-- The prepared word starts at the time `0`: its first location, if any, is a preparation (an
 empty register has no gate and no location). -/
 theorem head_spcirc : ∀ y ∈ (spcirc g d).C.prog.head?, (spcirc g d).rk y.1 = 0 := by
-  sorry
+  refine head_withPre _ ?_
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · exact Or.inr (dprog_eq_nil g d)
+  · exact Or.inl (by simp [prepPre])
 
 /-- **The consumer is time stamped.** -/
 theorem fStamped_sccirc : FStamped (sccirc g d) :=
@@ -177,13 +195,26 @@ end Consumer
 
 section Tower
 
--- SKEL unit=g15.sm_word size=S route=no factory, no leaf: the program is the consumer, rank + 1
 /-- **Without magic qubits the composite is the consumer**: it is time stamped if the consumer
 is, wherever the consumer starts. -/
 theorem fStamped_compW_of_isEmpty {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] [IsEmpty Rm]
     (A : FCircuit Out) (M : MagicIn A Rm) (F : Fac) (hT : FStamped A) :
     FStamped (compW A M F) := by
-  sorry
+  have hP : (compW A M F).C.prog =
+      (consBlk (Rm := Rm) A F).map (fun x => (Sum.inr x.1, x.2)) := by
+    have e : (compW A M F).C.prog = (waitPre (leafQ A M F)).prog.map
+        (fun x => (Sum.inl x.1, x.2)) ++ (compProg A M F).map (fun x => (Sum.inr x.1, x.2)) :=
+      rfl
+    have h1 : (waitPre (leafQ A M F)).prog = [] := by simp [waitPre]
+    rw [e, h1, compProg, List.finRange_eq_nil_iff.mpr Fintype.card_eq_zero]
+    rfl
+  unfold FStamped
+  rw [hP]
+  refine (List.isChain_map _).mpr ((List.isChain_map _).mpr (hT.imp fun x y hxy => ?_))
+  obtain ⟨h1, h2⟩ := hxy
+  change Fintype.card Rm * F.D + A.rk x.1 + 1 ≤ Fintype.card Rm * F.D + A.rk y.1 + 1 ∧
+    Fintype.card Rm * F.D + A.rk y.1 + 1 ≤ Fintype.card Rm * F.D + A.rk x.1 + 1 + 1
+  omega
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {k : ℕ} (g : Fin k → RGate ι) (d : ℕ)
 
