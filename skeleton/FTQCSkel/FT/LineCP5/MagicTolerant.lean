@@ -91,7 +91,6 @@ theorem UCirc.isTolerant_empty [DecidableEq Out] (A : UCirc Out) (r : A.C.L → 
     simp only [mem_compl, mem_singleton, mem_filter, mem_univ, true_and]
     exact ne_empty_iff_nonempty
 
--- SKEL unit=g15.lm5_tol size=S route=𝒯 := {Ω | b Ω = ∅}; fiberwise sum, norm_sum_nonempty_le
 /-- **A circuit tolerates the fault paths without bad cells.** Let `b` send a fault path to its
 set of bad cells. If the operators of the bad cells are locally bounded with the rates `r'`
 whenever the fault-path operators are with the rates `r`, and Pauli faults confined to a path
@@ -104,7 +103,14 @@ theorem UCirc.isTolerant_of_bad [DecidableEq Out] (A : UCirc Out) {Cell : Type} 
     (hsem : ∀ Ω, b Ω = ∅ → ∀ G : A.C.L → Fault, (∀ l, l ∉ Ω → G l = 0) →
       ∀ x, A.bornLaw x = 0 → A.faultLaw G x = 0) :
     A.IsTolerant.{u} r (∏ c, (1 + r' c) - 1) := by
-  sorry
+  refine ⟨univ.filter fun Ω => b Ω = ∅, fun Ω hΩ => hsem Ω (mem_filter.mp hΩ).2,
+    fun E _ _ W hW => ?_⟩
+  have h := NonMarkovianThreshold.norm_sum_nonempty_le (hloc E W hW)
+  rw [sum_fiberwise_eq_sum_filter] at h
+  refine le_trans (le_of_eq ?_) h
+  congr 1
+  refine sum_congr (Finset.ext fun Ω => ?_) fun _ _ => rfl
+  simp
 
 /-! ### Cells with more faults than a threshold -/
 
