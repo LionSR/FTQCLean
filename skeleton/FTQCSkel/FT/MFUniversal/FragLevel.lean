@@ -77,6 +77,23 @@ theorem fragCount_empty (t : ℕ) (j : Fin (n + 2)) (cut : Lk → Bool)
     fragCount (fun _ => (∅ : Finset Lg)) t j cut S ↔ t + 1 ≤ S.card := by
   simp [fragCount]
 
+/-- **The criterion `fragCount` has the malignant sets of `FT(C)`**: a set of faults satisfying
+it contains `t + 1` faults none of which is a fragile location of `j`, or one fragile location
+of `j`. -/
+theorem fragCount_exists_mem_fam (frag : Fin (n + 2) → Finset Lg) (t : ℕ) (j : Fin (n + 2))
+    (cut : Lk → Bool) (S : Finset (Site n Lk Le Lg)) (hS : fragCount frag t j cut S) :
+    ∃ U ∈ (univ \ (frag j).image (DagExRec.Site.gad (Lg := fun _ => Lg) j)).powersetCard
+        (t + 1) ∪ ((frag j).image (DagExRec.Site.gad (Lg := fun _ => Lg) j)).image
+          (fun y => {y}), U ⊆ S := by
+  by_cases hf : ∃ y ∈ S, y ∈ (frag j).image (DagExRec.Site.gad (Lg := fun _ => Lg) j)
+  · obtain ⟨y, hyS, hy⟩ := hf
+    exact ⟨{y}, mem_union_right _ (mem_image_of_mem _ hy), singleton_subset_iff.2 hyS⟩
+  · rcases hS with hc | ⟨a, ha, haS⟩
+    · obtain ⟨U, hUS, hU⟩ := exists_subset_card_eq hc
+      refine ⟨U, mem_union_left _ (mem_powersetCard.2 ⟨fun y hy => ?_, hU⟩), hUS⟩
+      exact mem_sdiff.2 ⟨mem_univ _, fun hy' => hf ⟨y, hUS hy, hy'⟩⟩
+    · exact absurd ⟨_, haS, mem_image_of_mem _ ha⟩ hf
+
 /-- **One level of a tower with fragile gadget locations and coherently ideal locations**
 (Gottesman, Sections 13.5, 14.3, 15.3.1): as `CohLevel`, with a set `frag j` of gadget
 locations of every location `j` of `C`, the simulation being confined to the bad locations of
@@ -131,8 +148,17 @@ def malignant (H : CohLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
     Finset (Finset (Fin (n' + 2))) :=
   (H.exRecPre j \ H.fragPre j).powersetCard (t + 1) ∪ (H.fragPre j).image fun x => {x}
 
+omit [Fintype Out] [Fintype Lk] in
+/-- A location of `FT(C)` at a fragile location of `j` is the image of a location of `C'` at a
+fragile location of `j`. -/
+theorem mem_fragPre_of_mem_image (H : CohLevelF C' blk' C Λ t Le Lg) {j : Fin (n + 2)}
+    {x : Fin (n' + 2)}
+    (hx : H.e x ∈ (H.frag j).image (DagExRec.Site.gad (Lg := fun _ => Lg) j)) :
+    x ∈ H.fragPre j := by
+  obtain ⟨a, ha, hax⟩ := mem_image.1 hx
+  exact mem_filter.2 ⟨mem_univ _, a, ha, hax.symm⟩
+
 omit [Fintype Out] in
--- SKEL unit=g15.mx_level size=M route=Wiring.exists_disjoint_witnessBy for fragCount, pull back
 /-- **The bad locations have pairwise disjoint malignant witnesses in the fault path**
 (Procedure 14.1 with fragile locations): a bad location has a faulty fragile location, or
 `t + 1` faults in its truncated exRec none of which is fragile. -/
@@ -144,7 +170,39 @@ theorem exists_disjoint_witness (H : CohLevelF C' blk' C Λ t Le Lg)
         ∀ j ∈ Λ.W.badBy (fragCount H.frag t) (F'.map H.e),
           ∀ j' ∈ Λ.W.badBy (fragCount H.frag t) (F'.map H.e), j ≠ j' →
             Disjoint (g j) (g j') := by
-  sorry
+  obtain ⟨g0, hg0, hd0⟩ := Λ.W.exists_disjoint_witnessBy (Bad := fragCount H.frag t)
+    (fragCount_exists_mem_fam H.frag t) (F'.map H.e)
+  refine ⟨fun j => F'.filter fun x => H.e x ∈ g0 j, fun j hj => ⟨?_, filter_subset _ _⟩,
+    fun j hj j' hj' hne => disjoint_left.2 fun x hx hx' =>
+      disjoint_left.1 (hd0 j hj j' hj' hne) (mem_filter.1 hx).2 (mem_filter.1 hx').2⟩
+  obtain ⟨hm, hs⟩ := hg0 j hj
+  have hpre : ∀ y ∈ g0 j, ∃ x ∈ F', H.e x = y := fun y hy =>
+    mem_map.1 (Λ.W.faultsIn_subset _ _ _ (hs hy))
+  have hex : ∀ x, H.e x ∈ g0 j → x ∈ H.exRecPre j := fun x hx =>
+    mem_filter.2 ⟨mem_univ _, Λ.W.mem_exRec.2 (Λ.W.inExRec_mono (mem_filter.1 (hs hx)).2)⟩
+  rcases mem_union.1 hm with hm | hm
+  · obtain ⟨hU, hc⟩ := mem_powersetCard.1 hm
+    have hmap : (F'.filter fun x => H.e x ∈ g0 j).map H.e = g0 j := by
+      ext y
+      simp only [mem_map, mem_filter]
+      constructor
+      · rintro ⟨x, ⟨-, hx⟩, rfl⟩
+        exact hx
+      · intro hy
+        obtain ⟨x, hx, rfl⟩ := hpre y hy
+        exact ⟨x, ⟨hx, hy⟩, rfl⟩
+    refine mem_union_left _ (mem_powersetCard.2 ⟨fun x hx => ?_, ?_⟩)
+    · have hx := (mem_filter.1 hx).2
+      refine mem_sdiff.2 ⟨hex x hx, fun hf => (mem_sdiff.1 (hU hx)).2 ?_⟩
+      obtain ⟨a, ha, hax⟩ := (mem_filter.1 hf).2
+      exact hax ▸ mem_image_of_mem _ ha
+    · rw [← card_map H.e, hmap, hc]
+  · obtain ⟨y, hy, hgy⟩ := mem_image.1 hm
+    obtain ⟨x, hxF, rfl⟩ := hpre y (hgy ▸ mem_singleton_self y)
+    refine mem_union_right _ (mem_image.2 ⟨x, H.mem_fragPre_of_mem_image hy, ?_⟩)
+    ext z
+    simp only [mem_singleton, mem_filter, ← hgy, H.e.injective.eq_iff]
+    exact ⟨by rintro rfl; exact ⟨hxF, rfl⟩, And.right⟩
 
 /-- **The level reduction of one level with fragile locations and coherently ideal
 locations** (Gottesman, Lemma 14.5, Theorem 14.6, Procedure 14.1, Sections 13.5, 15.3.1). -/
@@ -156,7 +214,6 @@ noncomputable def levelReduction (H : CohLevelF C' blk' C Λ t Le Lg)
   sim r := H.sim r
   exists_disjoint_witness := H.exists_disjoint_witness
 
--- SKEL unit=g15.mx_level size=M route=port of CMLevelF.rate_le (same malignant sets)
 /-- **The rate of a simulated location** (Gottesman, Theorem 14.6): at most
 `C(A, t + 1) q ^ (t + 1)` plus the rates of its fragile locations, `q` a bound of the rates of
 the non-fragile locations of its exRec, of at most `A` locations. -/
@@ -167,9 +224,35 @@ theorem rate_le (H : CohLevelF C' blk' C Λ t Le Lg) (hC' : C'.IsClassical cfg' 
     (hq : ∀ x ∈ H.exRecPre j, x ∉ H.fragPre j → p x ≤ q) :
     (H.levelReduction hC' hC).rate p j ≤
       A.choose (t + 1) * q ^ (t + 1) + ∑ x ∈ H.fragPre j, p x := by
-  sorry
+  set P := (H.exRecPre j \ H.fragPre j).powersetCard (t + 1)
+  set Q := (H.fragPre j).image fun x => ({x} : Finset (Fin (n' + 2)))
+  have hnn : ∀ S : Finset (Fin (n' + 2)), 0 ≤ ∏ x ∈ S, p x :=
+    fun S => prod_nonneg fun x _ => hp0 x
+  have hsplit : (H.levelReduction hC' hC).rate p j ≤
+      (∑ S ∈ P, ∏ x ∈ S, p x) + ∑ S ∈ Q, ∏ x ∈ S, p x := by
+    have h := sum_union_inter (s₁ := P) (s₂ := Q) (f := fun S => ∏ x ∈ S, p x)
+    have h0 : 0 ≤ ∑ S ∈ P ∩ Q, ∏ x ∈ S, p x := sum_nonneg fun S _ => hnn S
+    change ∑ S ∈ P ∪ Q, ∏ x ∈ S, p x ≤ _
+    linarith
+  have hP : ∑ S ∈ P, ∏ x ∈ S, p x ≤ A.choose (t + 1) * q ^ (t + 1) := by
+    calc ∑ S ∈ P, ∏ x ∈ S, p x ≤ ∑ _S ∈ P, q ^ (t + 1) := by
+          refine sum_le_sum fun S hS => ?_
+          obtain ⟨hS, hc⟩ := mem_powersetCard.1 hS
+          rw [← hc, ← prod_const]
+          refine prod_le_prod₀ (fun x _ => hp0 x) fun x hx => ?_
+          obtain ⟨h1, h2⟩ := mem_sdiff.1 (hS hx)
+          exact hq x h1 h2
+      _ = #P * q ^ (t + 1) := by rw [sum_const, nsmul_eq_mul]
+      _ ≤ A.choose (t + 1) * q ^ (t + 1) := by
+          gcongr
+          calc #P = (#(H.exRecPre j \ H.fragPre j)).choose (t + 1) := card_powersetCard _ _
+            _ ≤ A.choose (t + 1) := Nat.choose_le_choose _
+              ((card_le_card sdiff_subset).trans ((H.card_exRecPre_le j).trans (hA j)))
+  have hQ : ∑ S ∈ Q, ∏ x ∈ S, p x = ∑ x ∈ H.fragPre j, p x := by
+    rw [sum_image fun x _ y _ h => singleton_injective h]
+    simp only [prod_singleton]
+  linarith
 
--- SKEL unit=g15.mx_level size=M route=port of CMLevelF.profileReduces from rate_le
 /-- **One level maps the two rates by `fragStep`** (Gottesman, Theorem 14.6 with two kinds of
 locations): when the locations without fragile part are the ordinary ones, the non-fragile
 locations of every exRec are ordinary, and the fragile locations of a location are at most one
@@ -185,7 +268,32 @@ theorem profileReduces (H : CohLevelF C' blk' C Λ t Le Lg) (hC' : C'.IsClassica
     (I : Type*) [Fintype I] {r : Bool → ℝ} (hr : 0 ≤ r) :
     ProfileReduces I (C'.noisyCoh blk' hC') (C.noisyCoh Λ.blk hC) kind' kind r
       (fragStep (A.choose (t + 1)) N t r) := by
-  sorry
+  refine (H.levelReduction hC' hC).profileReduces fun j => ?_
+  refine (H.rate_le hC' hC hA (fun x => hr _) (hr false) j fun x hx hx' => by
+    rw [hord j x hx hx']).trans ?_
+  cases hk : kind j
+  · simp [fragPre, hfrag j hk, fragStep]
+  · rw [← sum_filter_add_sum_filter_not (H.fragPre j) fun x => kind' x = true]
+    have h1 : ∑ x ∈ (H.fragPre j).filter (fun x => kind' x = true), r (kind' x) ≤ r true := by
+      calc _ = ∑ _x ∈ (H.fragPre j).filter (fun x => kind' x = true), r true :=
+            sum_congr rfl fun x hx => by rw [(mem_filter.1 hx).2]
+        _ = #((H.fragPre j).filter fun x => kind' x = true) * r true := by
+            rw [sum_const, nsmul_eq_mul]
+        _ ≤ 1 * r true := by gcongr; exacts [hr true, by exact_mod_cast hone j]
+        _ = r true := one_mul _
+    have h2 : ∑ x ∈ (H.fragPre j).filter (fun x => ¬ kind' x = true), r (kind' x) ≤
+        N * r false := by
+      calc _ = ∑ _x ∈ (H.fragPre j).filter (fun x => ¬ kind' x = true), r false :=
+            sum_congr rfl fun x hx => by
+              rw [Bool.eq_false_iff.2 (mem_filter.1 hx).2]
+        _ = #((H.fragPre j).filter fun x => ¬ kind' x = true) * r false := by
+            rw [sum_const, nsmul_eq_mul]
+        _ ≤ N * r false := by
+            gcongr
+            · exact hr false
+            · simpa using hN j
+    simp only [fragStep]
+    linarith
 
 end CohLevelF
 
@@ -253,7 +361,6 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out] {n : ℕ → ℕ}
   [∀ k, Fintype (Lg k)] [∀ k, DecidableEq (Lg k)]
   [∀ k, DecidableEq (Lk k)]
 
--- SKEL unit=g15.mx_level size=M route=port of exists_advNoise_zero_cmTowerF with profileReduces
 /-- **`l` levels of a tower with fragile locations and coherently ideal locations**
 (Gottesman, Theorem 10.4 with Theorems 14.6, 14.7 and Sections 13.5, 15.3.1, `t = 1`): noise of
 rate `p` with `C(A, 2) p ≤ 1 / 2` on the level `l` is simulated by noise on the level `0`
@@ -276,7 +383,19 @@ theorem exists_advNoise_zero_cohTowerF (C : ∀ k, ChCircuit (n k) (B k → Lb k
     ∃ ν₀ : AdvNoise ((C 0).noisyCoh (Λ 0).blk (hC 0)) I, ν₀.out = ν.out ∧
       ∀ L, ν₀.rate L ≤ if kind 0 L = true then (2 * N + 3) * p
         else 1 / (A.choose 2 : ℝ) * ((A.choose 2 : ℝ) * p) ^ 2 ^ l := by
-  sorry
+  have hA0 : (0 : ℝ) < A.choose 2 := by exact_mod_cast Nat.choose_pos hA2
+  have hx : (0 : Bool → ℝ) ≤ fun _ => p := fun _ => hp0
+  obtain ⟨ν₀, hout, hrate⟩ := exists_advNoise_zero_of_profileReduces
+    (N := fun k => (C k).noisyCoh (Λ k).blk (hC k)) (I := I) (kind := kind)
+    (F := fragStep (A.choose 2) N 1) (mapsTo_fragStep hA0.le (Nat.cast_nonneg N) 1)
+    (fun k r hr => (H k).profileReduces (hC (k + 1)) (hC k) (hA k) (kind (k + 1)) (kind k)
+      (hfrag k) (hord k) (hone k) (hN k) I hr) l (fun _ => p) hx ν hν
+  refine ⟨ν₀, hout, fun L => (hrate L).trans ?_⟩
+  split_ifs with hk
+  · rw [hk]
+    refine (iterate_fragStep_true_le hA0 (Nat.cast_nonneg N) hx hp l).trans (le_of_eq ?_)
+    ring
+  · rw [Bool.eq_false_iff.2 hk, iterate_fragStep_false hA0.ne']
 
 end Tower
 

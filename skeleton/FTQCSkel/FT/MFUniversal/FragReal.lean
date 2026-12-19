@@ -221,14 +221,95 @@ noncomputable def simRealWXF {fr : Set (WLoc W)} (hC : G.CorrectDF Wc Ws.bit dom
   ec_adm k := ⟨isTP_ecKW r k, ecKW_admXF r hC e k⟩
   gad_adm j := ⟨isTP_gadKW r j, suppOn_gadKW r j, gadKW_admF r hC e j⟩
 
--- SKEL unit=g15.mx_real size=M route=copy of initState_simPWX, ftState_simRealWX, out_simRealWX
+/-- **The encoded initial state of `FT(C)` with fragile locations is the initial state of the
+compiled circuit**, grouped by block. -/
+theorem initState_simPWXF (fr : Set (WLoc W)) (e : W × X → Eb) (t : ℕ) :
+    (simPWXF r fr e t).initState =
+      r.toCohRealization.toShadow.initState.submatrix (CompiledEC.grp W X Eb).symm
+        (CompiledEC.grp W X Eb).symm :=
+  initState_simPWX r e t
+
+/-- **The state of `FT(C)` with fragile locations after the first `v` locations of the circuit
+is the state of the compiled circuit after its locations for them**, grouped by block. -/
+theorem ftState_simRealWXF {fr : Set (WLoc W)} (hC : G.CorrectDF Wc Ws.bit dom fr t)
+    (e : W × X → Eb) :
+    ∀ v ≤ n + 2, (simRealWXF r hC e).ftState v =
+      (r.toCohRealization.toShadow.state (FTIx.start Ws.supp G.N G.M v)).submatrix
+        (CompiledEC.grp W X Eb).symm (CompiledEC.grp W X Eb).symm
+  | 0, _ => by
+    rw [MBSim.Realization.ftState, initState_simPWXF]
+    simp [FTIx.start, StripCircuit.Realization.state, KFam.chain, KFam.app_one]
+  | v + 1, hv => by
+    have hlt : v < n + 2 := by omega
+    rw [MBSim.Realization.ftState, dite_eq_left hlt, ftState_simRealWXF hC e v (by omega)]
+    have hcomm : (simRealWXF r hC e).Comm (MBSim.outL Ws.lay ⟨v, hlt⟩) :=
+      (simRealWXF r hC e).comm_of_live (v := v + 1) fun k hk =>
+        Ws.lay.live_of_prod_eq (mem_filter.1 hk).2
+    rw [← (simRealWXF r hC e).chan_listK hcomm, KFam.chan_apply, KFam.chan_apply]
+    change (KFam.listComp ((FTIx.outs Ws.supp ⟨v, hlt⟩).toList.map (ecKW r))).app
+      ((gadKW r ⟨v, hlt⟩).app _) = _
+    rw [gadKW_app]
+    have hl := app_listComp_segLW r ⟨v, hlt⟩
+      ((KFam.chain (locRW r) (FTIx.start Ws.supp G.N G.M v) (G.M + 1)).app
+        (r.toCohRealization.toShadow.state (FTIx.start Ws.supp G.N G.M v)))
+      (FTIx.cnt Ws.supp ⟨v, hlt⟩) le_rfl
+    rw [List.take_of_length_le (by rw [FTIx.length_segL]), FTIx.segL, List.reverse_reverse]
+      at hl
+    rw [hl, FTIx.start_succ]
+    have hlen : FTIx.lenN Ws.supp G.N G.M v = (G.M + 1) + G.N * FTIx.cnt Ws.supp ⟨v, hlt⟩ := by
+      simp [FTIx.lenN, hlt, FTIx.len, mul_comm]
+    rw [hlen, state_addW, KFam.app_chain_add (locRW r) (FTIx.start Ws.supp G.N G.M v) (G.M + 1)
+      _ (G.N * FTIx.cnt Ws.supp ⟨v, hlt⟩)]
+
 /-- **The outcome distribution of the noisy `FT(C)` with fragile locations is that of the
 compiled circuit**: decoding the final state of `FT(C)` and reading out the logical wires is
 reading out the wires of the next level and decoding every block classically. -/
 theorem out_simRealWXF [DecidableEq Out] {fr : Set (WLoc W)}
     (hC : G.CorrectDF Wc Ws.bit dom fr t) (e : W × X → Eb) :
     (simRealWXF r hC e).out = r.toCohRealization.out := by
-  sorry
+  funext o
+  have hst := ftState_simRealWXF r hC e (n + 2) le_rfl
+  rw [FTIx.start_last] at hst
+  set N := r.toCohRealization.toShadow.state (Ws.ftN G + 2)
+  set g := CompiledEC.grp W X Eb
+  set rdy : (W → (X → F2) × (X → Eb)) → W → F2 := fun y w => Wc.rd (Ws.bit w) (y w).1 with hrdy
+  set f : (W → (X → F2) × (X → Eb)) → ℝ := fun y => (N (g.symm y) (g.symm y)).re with hf
+  change ∑ x with Ws.read x = o, ∑ q, ((BlockCode.fDec (Wc.codeE Ws.bit e) *
+      (simRealWXF r hC e).ftState (n + 2) * (BlockCode.fDec (Wc.codeE Ws.bit e))ᴴ) (x, q)
+      (x, q)).re =
+    ∑ σ with Ws.read (fun w => Wc.rd (Ws.bit w) fun x => σ (w, x)) = o,
+      ∑ e', (N (σ, e') (σ, e')).re
+  rw [hst]
+  have step1 : ∀ x, ∑ q, ((BlockCode.fDec (Wc.codeE Ws.bit e) * N.submatrix g.symm g.symm *
+      (BlockCode.fDec (Wc.codeE Ws.bit e))ᴴ) (x, q) (x, q)).re =
+      ∑ y with rdy y = x, f y := by
+    intro x
+    rw [← Complex.re_sum, sum_fDec_codeE_conj_apply, Complex.re_sum]
+    rfl
+  calc ∑ x with Ws.read x = o, ∑ q, ((BlockCode.fDec (Wc.codeE Ws.bit e) *
+        N.submatrix g.symm g.symm * (BlockCode.fDec (Wc.codeE Ws.bit e))ᴴ) (x, q) (x, q)).re
+      = ∑ x with Ws.read x = o, ∑ y with rdy y = x, f y :=
+        Finset.sum_congr rfl fun x _ => step1 x
+    _ = ∑ y with Ws.read (rdy y) = o, f y := by
+        rw [← Finset.sum_fiberwise_of_maps_to (s := univ.filter fun y => Ws.read (rdy y) = o)
+          (t := univ.filter fun x => Ws.read x = o) (g := rdy)
+          (fun y hy => by simpa using hy)]
+        refine Finset.sum_congr rfl fun x hx => ?_
+        rw [Finset.filter_filter]
+        refine Finset.sum_congr (Finset.filter_congr fun y _ => ?_) fun _ _ => rfl
+        have hx' := (mem_filter.1 hx).2
+        exact ⟨fun h => ⟨h ▸ hx', h⟩, fun h => h.2⟩
+    _ = ∑ p : (W × X → F2) × (W × X → Eb),
+          if Ws.read (fun w => Wc.rd (Ws.bit w) fun x => p.1 (w, x)) = o then
+            (N p p).re else 0 := by
+        rw [Finset.sum_filter, ← g.sum_comp]
+        refine Finset.sum_congr rfl fun p _ => ?_
+        simp only [hf, hrdy, Equiv.symm_apply_apply]
+        rfl
+    _ = _ := by
+        rw [Fintype.sum_prod_type, Finset.sum_filter]
+        refine Finset.sum_congr rfl fun σ _ => ?_
+        split_ifs <;> simp
 
 end Real
 
