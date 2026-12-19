@@ -219,17 +219,77 @@ end FTIx
 
 /-! ### Locations placed on other wires -/
 
+namespace Wire
+
+variable {W W' : Type} [DecidableEq W] [DecidableEq W']
+
+/-- **A value of the wires `ι '' D` is recovered from its values on the wires `D`**, read
+along `ι`. -/
+theorem labOf_extend_labOf_comp (ι : W ↪ W') {D : Finset W} {D' : Finset W'}
+    (hD : D.map ι = D') (b : Lab D') :
+    labOf D' (Function.extend ι (labOf D (b.val ∘ ι)).val 0) = b := by
+  subst hD
+  rw [show labOf D (b.val ∘ ι) = labPull ι D b from labOf_val D (labPull ι D b)]
+  exact (labOf_val _ (labPush ι D (labPull ι D b))).trans ((labEquiv ι D).right_inv b)
+
+variable [Fintype W] [Fintype W']
+
+/-- Every Kraus operator `U' P_b` of a gate reading the wires `ι '' D` is a Kraus operator
+`U P_a` of the gate reading the wires `D`, placed on the wires `ι w`. -/
+theorem exists_liftI_mul_projOn (ι : W ↪ W') {U : Matrix (W → F2) (W → F2) ℂ}
+    {U' : Matrix (W' → F2) (W' → F2) ℂ} (hU : liftI ι U = U') {D : Finset W} {D' : Finset W'}
+    (hD : D.map ι = D') (b : Lab D') :
+    ∃ a : Lab D, liftI ι (U * projOn D a) = U' * projOn D' b :=
+  ⟨_, (liftI_mul_projOn ι hU hD _).trans (by rw [labOf_extend_labOf_comp ι hD b])⟩
+
+/-- Every Kraus operator `|ζ'⟩⟨b|` on the wires `ι '' S` is a Kraus operator `|ζ⟩⟨a|` on the
+wires `S`, placed on the wires `ι w`. -/
+theorem exists_liftI_eraseOp (ι : W ↪ W') {S : Finset W} {S' : Finset W'} (hS : S.map ι = S')
+    {ζ : Lab S → ℂ} {ζ' : Lab S' → ℂ} (hζ : ∀ σ, ζ' (labOf S' σ) = ζ (labOf S (σ ∘ ι)))
+    (b : Lab S') : ∃ a : Lab S, liftI ι (eraseOp S ζ a) = eraseOp S' ζ' b :=
+  ⟨_, (liftI_eraseOp ι hS hζ _).trans (by rw [labOf_extend_labOf_comp ι hS b])⟩
+
+end Wire
+
 namespace WLoc
 
 variable {W W' : Type} [Fintype W] [DecidableEq W] [Fintype W'] [DecidableEq W']
 
--- SKEL unit=g15.mt_ft size=L route=cases, as spanLE_liftK_map read backwards: labels by labEquiv
 /-- **The ideal channel of a location placed on other wires**, converse of
 `WLoc.spanLE_liftK_map`: every labelled Kraus operator of the placed location is a combination
 of the Kraus operators of the location placed on the wires `ι w`. -/
 theorem spanLE_map_liftK (ι : W ↪ W') (k : WLoc W) :
     KFam.SpanLE (k.map ι).fam (liftK ι k.fam) := by
-  sorry
+  suffices h : ∀ b, ∃ a, liftI ι (k.fam.op a) = (k.map ι).fam.op b from fun b => by
+    obtain ⟨a, ha⟩ := h b
+    rw [← ha]
+    exact Submodule.subset_span ⟨a, rfl⟩
+  cases k with
+  | idle S => exact exists_liftI_mul_projOn ι (liftI_one _) (Finset.map_empty ι)
+  | hold S => exact exists_liftI_mul_projOn ι (liftI_one _) rfl
+  | cnot x y =>
+    exact exists_liftI_mul_projOn ι (liftI_permM ι (cnotMap_comp ι x y) (offImg_cnotMap ι x y))
+      (Finset.map_empty ι)
+  | had x =>
+    have hU : liftI ι (on1 x hadM) = on1 (ι x) hadM := by
+      rw [on1_eq_ctl1, on1_eq_ctl1]
+      exact liftI_ctl1 ι (Finset.map_empty ι) x fun _ => rfl
+    exact exists_liftI_mul_projOn ι hU (Finset.map_empty ι)
+  | prep S ζ =>
+    exact exists_liftI_eraseOp ι rfl (ζ := ζ) (ζ' := fun s => ζ (labPull ι S s))
+      fun σ => by simp only [labPull_labOf_map]
+  | reset c =>
+    exact exists_liftI_eraseOp ι (Finset.map_singleton ι c)
+      (ζ := fun s => if s.val c = 0 then 1 else 0)
+      (ζ' := fun s => if s.val (ι c) = 0 then 1 else 0) fun σ => by simp [labOf]
+  | copy q c =>
+    exact exists_liftI_mul_projOn ι (liftI_permM ι (cnotMap_comp ι q c) (offImg_cnotMap ι q c))
+      (by rw [Finset.map_insert, Finset.map_singleton])
+  | bgate S g =>
+    exact exists_liftI_mul_projOn ι (liftI_permM ι (bgMap_comp ι S g) (offImg_bgMap ι S _)) rfl
+  | cpauli S q x y =>
+    exact exists_liftI_mul_projOn ι
+      (liftI_ctl1 ι rfl q fun σ => by simp only [labPull_labOf_map]) rfl
 
 end WLoc
 

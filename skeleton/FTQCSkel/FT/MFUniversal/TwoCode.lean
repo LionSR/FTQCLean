@@ -168,23 +168,74 @@ theorem IsGaCoh.of_spanLE {t : ℕ} {S : Finset B} {G G' : KFam (B → Lb)}
 
 variable (Q)
 
--- SKEL unit=g15.mt_code size=M route=as isBlockLocal_gDec_conj; piKron_placeOn_conj per block
+/-- **An operator on one block, in decoded coordinates of blocks with different codes**:
+`(⨂ c, D_c) (N on b) (⨂ c, D_c)† = (D_b N D_b†) on b`. -/
+theorem piKron_D_place1_conj (b : B) (N : Matrix Y Y ℂ) :
+    piKron (fun c => (Q c).D) * place1 b N * (piKron fun c => (Q c).D)ᴴ =
+      place1 b ((Q b).D * N * (Q b).Dᴴ) := by
+  rw [place1, piKron_mul, piKron_conjTranspose, piKron_mul, place1]
+  congr 1
+  funext c
+  by_cases hc : c = b
+  · subst hc
+    simp
+  · simp [hc, (Q c).D_unitary]
+
+/-- **An operator on a set of blocks, in decoded coordinates of blocks with different codes**:
+`(⨂ c, D_c) (M ⊗ 1) (⨂ c, D_c)† = ((⨂_{c ∈ S} D_c) M (⨂_{c ∈ S} D_c)†) ⊗ 1`. -/
+theorem piKron_D_placeOn_conj (S : Finset B)
+    (M : Matrix ({c // c ∈ S} → Y) ({c // c ∈ S} → Y) ℂ) :
+    piKron (fun c => (Q c).D) * placeOn (X := fun _ => Y) S M * (piKron fun c => (Q c).D)ᴴ =
+      placeOn (X := fun _ => Lb × Rb) S (piKron (fun c : {c // c ∈ S} => (Q c).D) * M *
+        (piKron fun c : {c // c ∈ S} => (Q c).D)ᴴ) := by
+  have hc : (piKron fun c : {c // c ∉ S} => (Q c).D) *
+      (piKron fun c : {c // c ∉ S} => (Q c).D)ᴴ = 1 := by
+    rw [piKron_conjTranspose, piKron_mul]
+    simp only [(Q _).D_unitary, piKron_one]
+  rw [piKron_eq_cut S (fun c => (Q c).D), placeOn_eq_submatrix, placeOn_eq_submatrix,
+    conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, conjTranspose_kronecker,
+    ← mul_kronecker_mul, ← mul_kronecker_mul, Matrix.mul_one, hc]
+
+/-- The identity on the logical register times the filters, block by block. -/
+theorem one_kronecker_fFilt (S : Finset B) (r : B → ℕ) :
+    (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ fFilt Q S r =
+      (piKron fun b => (1 : Matrix Lb Lb ℂ) ⊗ₖ (if b ∈ S then (Q b).filt (r b) else 1)).submatrix
+        (pairEquiv B Lb Rb).symm (pairEquiv B Lb Rb).symm :=
+  one_kronecker_piKron _
+
+omit [DecidableEq Y] [Fintype Lb] [Fintype Rb] in
+/-- Placing an operator on a set of blocks commutes with finite sums. -/
+theorem placeOn_sum {ι : Type} (s : Finset ι) (S : Finset B)
+    (M : ι → Matrix ({c // c ∈ S} → Lb × Rb) ({c // c ∈ S} → Lb × Rb) ℂ) :
+    placeOn (X := fun _ => Lb × Rb) S (∑ i ∈ s, M i) =
+      ∑ i ∈ s, placeOn (X := fun _ => Lb × Rb) S (M i) :=
+  map_sum (AddMonoidHom.mk' (placeOn (X := fun _ => Lb × Rb) S)
+    (placeOn_add (X := fun _ => Lb × Rb) S)) M s
+
 /-- **An operator on the blocks of `S`, in decoded coordinates of blocks with different codes,
 acts on the logical blocks of `S` and their syndromes only.** -/
 theorem isBlockLocal_fDec_conj {M : Matrix (B → Y) (B → Y) ℂ} {S : Finset B}
     (hM : Matrix.IsSupportedOn (X := fun _ : B => Y) M S) :
     IsBlockLocal (fDec Q * M * (fDec Q)ᴴ) S := by
-  sorry
+  unfold IsBlockLocal regroupOp
+  rw [fDec_conj, submatrix_submatrix]
+  simp only [Equiv.symm_comp_self, submatrix_id_id]
+  obtain ⟨K, rfl⟩ := Matrix.isSupportedOn_iff_exists_placeOn.1 hM
+  rw [piKron_D_placeOn_conj]
+  exact Matrix.isSupportedOn_placeOn S _
 
--- SKEL unit=g15.mt_code size=M route=as gDec_conj_place1_inFilter; piKron_place1_conj per block
 /-- **The filter of one block in decoded coordinates of all blocks.** -/
 theorem fDec_conj_place1_filter (b : B) (m : ℕ) :
     fDec Q * place1 b ((Q b).Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ (Q b).filt m) * (Q b).D) *
         (fDec Q)ᴴ =
       place1 b (1 : Matrix Lb Lb ℂ) ⊗ₖ place1 b ((Q b).filt m) := by
-  sorry
+  rw [fDec_conj, piKron_D_place1_conj, place1_kronecker_place1]
+  have hD : (Q b).D * ((Q b).Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ (Q b).filt m) * (Q b).D) *
+      (Q b).Dᴴ = (1 : Matrix Lb Lb ℂ) ⊗ₖ (Q b).filt m := by
+    simp only [← Matrix.mul_assoc, (Q b).D_unitary, Matrix.one_mul]
+    rw [Matrix.mul_assoc, (Q b).D_unitary, Matrix.mul_one]
+  rw [hD]
 
--- SKEL unit=g15.mt_code size=M route=as ecLayer_correct: eccp block by block, piKron_mul
 /-- **A layer of EC gadgets on distinct blocks with different codes is ideal on filtered
 inputs** (Definition 10.18 for several blocks): if every factor of `⨂ c, K c` is the identity
 or an EC gadget of the code of a block of `S` with `s'` faults and `m + s' ≤ t`, then on the
@@ -194,9 +245,21 @@ theorem ecLayerF_correct {t : ℕ} {S : Finset B} {m : ℕ} (K : B → Matrix Y 
     (hK : ∀ c, K c = 1 ∨ (c ∈ S ∧ ∃ s', m + s' ≤ t ∧ (Q c).IsECb t (K c) s')) :
     ∃ A : Matrix (B → Rb) (B → Rb) ℂ, fDec Q * piKron K * (fDec Q)ᴴ *
       ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ fFilt Q S fun _ => m) = 1 ⊗ₖ A := by
-  sorry
+  have hc : ∀ c, ∃ A : Matrix Rb Rb ℂ, (Q c).D * K c * (Q c).Dᴴ * ((1 : Matrix Lb Lb ℂ) ⊗ₖ
+      (if c ∈ S then (Q c).filt m else 1)) = 1 ⊗ₖ A := by
+    intro c
+    rcases hK c with h1 | ⟨hcS, s', hs', hEC⟩
+    · refine ⟨if c ∈ S then (Q c).filt m else 1, ?_⟩
+      rw [h1, Matrix.mul_one, (Q c).D_unitary, Matrix.one_mul]
+    · rw [ite_eq_left hcS]
+      exact hEC.eccp m hs'
+  choose A hA using hc
+  refine ⟨piKron A, ?_⟩
+  rw [fDec_conj, one_kronecker_fFilt, submatrix_mul_equiv, piKron_conjTranspose, piKron_mul,
+    piKron_mul, piKron_mul]
+  simp only [hA]
+  rw [piKron_kronecker_submatrix, piKron_one]
 
--- SKEL unit=g15.mt_code size=S route=as rect_correct: gpp, ecLayerF_correct, gcp; Finset.mul_sum
 /-- **Theorem 14.1 for a rectangle of several blocks with different codes, up to the labels**
 (Gottesman, Theorem 14.1, eqs. (14.9)–(14.14), with Section 15.3.1): let the gadget `G₁` on
 the blocks `S` satisfy the GPP and the GCP up to the labels for the channel `G` with `s`
@@ -210,9 +273,14 @@ theorem rectF_correct {t : ℕ} {S : Finset B} {G : KFam (B → Lb)}
     (hK : ∀ c, K c = 1 ∨ (c ∈ S ∧ ∃ s', ∑ b ∈ S, r b + s + s' ≤ t ∧ (Q c).IsECb t (K c) s')) :
     ∃ A : G.idx → Matrix (B → Rb) (B → Rb) ℂ, fDec Q * (piKron K * G₁) * (fDec Q)ᴴ *
       ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ fFilt Q S r) = ∑ g, G.op g ⊗ₖ A g := by
-  sorry
+  obtain ⟨A, hA⟩ := hG.gcp r hr
+  obtain ⟨A', hA'⟩ := ecLayerF_correct Q (S := S) (m := ∑ b ∈ S, r b + s) K hK
+  refine ⟨fun g => A' * A g, ?_⟩
+  rw [fDec_conj_mul, Matrix.mul_assoc, ← hG.gpp r hr, ← Matrix.mul_assoc,
+    ← Matrix.mul_assoc, hA', Matrix.mul_assoc, hA, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun g _ => ?_
+  rw [← mul_kronecker_mul, Matrix.one_mul]
 
--- SKEL unit=g15.mt_code size=M route=IsGaMB.place per block code: placeOn, piKron_placeOn_conj
 /-- **A gadget on the blocks of `S` alone is a gadget among all blocks**: if `op` on the
 register of the blocks of `S`, with the codes of these blocks, has the gadget properties up to
 the labels for the channel `G` on the logical register of `S`, then `op` placed among all
@@ -222,7 +290,51 @@ theorem IsGaCoh.place {t : ℕ} {S : Finset B} {G : KFam ({c // c ∈ S} → Lb)
     (h : IsGaCoh (fun c : {c // c ∈ S} => Q c.val) t univ G op s) :
     IsGaCoh Q t S ⟨G.idx, fun g => Matrix.placeOn (X := fun _ : B => Lb) S (G.op g)⟩
       (Matrix.placeOn (X := fun _ : B => Y) S op) s := by
-  sorry
+  have hsum : ∀ r : B → ℕ, ∑ c : {c // c ∈ S}, r c = ∑ b ∈ S, r b :=
+    fun r => Finset.sum_coe_sort S r
+  have hF : ∀ r : B → ℕ, (piKron fun b => (1 : Matrix Lb Lb ℂ) ⊗ₖ
+      (if b ∈ S then (Q b).filt (r b) else 1)) = Matrix.placeOn (X := fun _ => Lb × Rb) S
+        (piKron fun c : {c // c ∈ S} => (1 : Matrix Lb Lb ℂ) ⊗ₖ (Q c).filt (r c)) := by
+    intro r
+    rw [placeOn_piKron]
+    congr 1
+    funext b
+    by_cases hb : b ∈ S
+    · simp [hb]
+    · simp [hb]
+  have hL : ∀ ρ : {c // c ∈ S} → ℕ, (1 : Matrix ({c // c ∈ S} → Lb) ({c // c ∈ S} → Lb) ℂ) ⊗ₖ
+      fFilt (fun c : {c // c ∈ S} => Q c.val) univ ρ = (piKron fun c : {c // c ∈ S} =>
+        (1 : Matrix Lb Lb ℂ) ⊗ₖ (Q c).filt (ρ c)).submatrix (pairEquiv _ Lb Rb).symm
+          (pairEquiv _ Lb Rb).symm := by
+    intro ρ
+    rw [one_kronecker_fFilt]
+    simp only [Finset.mem_univ, ↓reduceIte]
+  set X := piKron (fun c : {c // c ∈ S} => (Q c).D) * op *
+    (piKron fun c : {c // c ∈ S} => (Q c).D)ᴴ
+  have hX : fDec (fun c : {c // c ∈ S} => Q c.val) * op *
+      (fDec fun c : {c // c ∈ S} => Q c.val)ᴴ =
+        X.submatrix (pairEquiv _ Lb Rb).symm (pairEquiv _ Lb Rb).symm :=
+    fDec_conj _ op
+  refine ⟨Matrix.isSupportedOn_placeOn (X := fun _ => Y) S op, fun r hr => ?_, fun r hr => ?_⟩
+  · have hloc := h.gpp (fun c => r c) (by rw [hsum]; exact hr)
+    rw [hsum, hX, hL, hL, submatrix_mul_equiv, submatrix_mul_equiv, submatrix_mul_equiv] at hloc
+    have hloc' := congrArg (fun Z => Z.submatrix (pairEquiv {c // c ∈ S} Lb Rb)
+      (pairEquiv {c // c ∈ S} Lb Rb)) hloc
+    simp only [submatrix_submatrix, Equiv.symm_comp_self, submatrix_id_id] at hloc'
+    rw [fDec_conj, one_kronecker_fFilt, one_kronecker_fFilt, piKron_D_placeOn_conj, hF, hF,
+      submatrix_mul_equiv, submatrix_mul_equiv, submatrix_mul_equiv, ← placeOn_mul,
+      ← placeOn_mul, ← placeOn_mul]
+    exact congrArg (fun Z => (Matrix.placeOn (X := fun _ => Lb × Rb) S Z).submatrix
+      (pairEquiv B Lb Rb).symm (pairEquiv B Lb Rb).symm) hloc'
+  · obtain ⟨A, hA⟩ := h.gcp (fun c => r c) (by rw [hsum]; exact hr)
+    rw [hX, hL, submatrix_mul_equiv] at hA
+    have hA' := congrArg (fun Z => Z.submatrix (pairEquiv {c // c ∈ S} Lb Rb)
+      (pairEquiv {c // c ∈ S} Lb Rb)) hA
+    simp only [submatrix_submatrix, Equiv.symm_comp_self, submatrix_id_id] at hA'
+    refine ⟨fun g => placeOn (X := fun _ => Rb) S (A g), ?_⟩
+    rw [fDec_conj, one_kronecker_fFilt, piKron_D_placeOn_conj, hF, submatrix_mul_equiv,
+      ← placeOn_mul, hA', submatrix_sum, placeOn_sum, submatrix_sum]
+    exact Finset.sum_congr rfl fun g _ => placeOn_submatrix_kronecker S _ _
 
 end BlockCode
 
