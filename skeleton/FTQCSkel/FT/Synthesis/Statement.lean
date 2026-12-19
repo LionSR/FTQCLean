@@ -197,7 +197,6 @@ theorem hasDenom_eighth_pow_smul_prod {l : List SU[F2]} (hl : IsWord cliffordTGa
     rw [he, pow_add, List.prod_cons, MulMemClass.coe_mul, ← smul_mul_smul_comm, ofF2_mul]
     exact (hD.mul (ih hl')).mono (by simp only [List.length_cons]; omega)
 
--- SKEL unit=g15.sy_statement size=M route=induction on the word, tracking the phase
 /-- The product of a word over `{H', H'†, R_{π/8}, R_{π/8}†}` in which the letters `R_{π/8}`
 and `R_{π/8}†` occur an even number of times in total has all entries in `(1/√2^k) ℤ[ω]`,
 `k` the length of the word. -/
@@ -214,11 +213,161 @@ theorem hasDenom_prod_of_even {l : List SU[F2]} (hl : IsWord cliffordTGateSet l)
     ((l.prod : SU[F2]) : Matrix F2 F2 ℂ)) l.length at h
   rwa [smul_smul, hc, one_smul] at h
 
--- SKEL unit=g15.sy_statement size=M route=parity argument, exists_normEquationHyp_iff
+/-! ### The converse: clause (i) gives exact nets -/
+
+/-- Inverting a word preserves the number of letters `R_{π/8}^{±1}`. -/
+theorem count_wordInv (l : List SU[F2]) :
+    (wordInv l).count su2TSU + (wordInv l).count su2TSU⁻¹ =
+      l.count su2TSU + l.count su2TSU⁻¹ := by
+  have h1 := List.count_map_of_injective l Inv.inv inv_injective su2TSU
+  have h2 := List.count_map_of_injective l Inv.inv inv_injective su2TSU⁻¹
+  rw [inv_inv] at h2
+  rw [wordInv, List.count_reverse, List.count_reverse, h1, h2, add_comm]
+
+/-- Inversion in `SU(n)` is an isometry for the operator norm. -/
+theorem norm_coe_inv_sub_coe_inv (A B : SU[F2]) :
+    ‖((A⁻¹ : SU[F2]) : Matrix F2 F2 ℂ) - ((B⁻¹ : SU[F2]) : Matrix F2 F2 ℂ)‖ =
+      ‖(A : Matrix F2 F2 ℂ) - B‖ := by
+  rw [coe_inv_specialUnitary, coe_inv_specialUnitary, ← star_sub, norm_star]
+
+/-- `R_z(π/8) = R_{π/8}`. -/
+theorem rotAxisSU_ez_pi_div_eight : rotAxisSU ez normSq3_ez (Real.pi / 8) = su2TSU :=
+  Subtype.ext (rot_eq_rotAxis_ez _).symm
+
+/-- **An odd word near the identity.** If every element of `SU(2)` is within `δ` of the product
+of a word of length at most `L` over `{H', H'†, R_{π/8}, R_{π/8}†}`, then some such word with an
+odd number of letters `R_{π/8}^{±1}` and length at most `2L + 2` is within `3δ` of the
+identity. Along the path `R_z(s)` from `1` to `R_{π/8}`, cut into steps shorter than `δ`, the
+parity of the approximating words changes between two neighbouring points. -/
+theorem exists_odd_word_near_one {δ L : ℝ} (hδ : 0 < δ) (hL : 0 ≤ L)
+    (h : ∀ V : SU[F2], ∃ l : List SU[F2], IsWord cliffordTGateSet l ∧
+      ‖((l.prod : SU[F2]) : Matrix F2 F2 ℂ) - V‖ ≤ δ ∧ (l.length : ℝ) ≤ L) :
+    ∃ o : List SU[F2], IsWord cliffordTGateSet o ∧ Odd (o.count su2TSU + o.count su2TSU⁻¹) ∧
+      ‖((o.prod : SU[F2]) : Matrix F2 F2 ℂ) - 1‖ ≤ 3 * δ ∧ (o.length : ℝ) ≤ 2 * L + 2 := by
+  classical
+  choose w hwS hwd hwl using h
+  set R := rotAxisSU ez normSq3_ez with hR
+  obtain ⟨η, hη, hηR⟩ := Metric.continuous_iff.1 (continuous_rotAxisSU ez normSq3_ez) 0 δ hδ
+  obtain ⟨N, hN⟩ := exists_nat_gt (Real.pi / 8 / η)
+  have hπ : 0 < Real.pi / 8 / η := by positivity
+  have hN0 : (0 : ℝ) < N := hπ.trans hN
+  set t := Real.pi / 8 / N with ht
+  have ht0 : 0 < t := by positivity
+  have htη : t < η := by
+    rw [ht, div_lt_iff₀ hN0]
+    rw [div_lt_iff₀ hη] at hN
+    linarith
+  -- consecutive points of the path are within `δ`
+  have hstep : ∀ s : ℝ, ‖(R (s + t) : Matrix F2 F2 ℂ) - R s‖ ≤ δ := by
+    intro s
+    have h1 := norm_coe_mul_sub_le (R s) (R s) (R t) 1
+    rw [mul_one, sub_self, norm_zero, zero_add, hR, rotAxisSU_add] at h1
+    have h2 := hηR t (by rw [Real.dist_eq, sub_zero, abs_of_pos ht0]; exact htη)
+    rw [dist_specialUnitary, rotAxisSU_zero] at h2
+    exact h1.trans h2.le
+  -- a word for each point of the path, exact at the two ends
+  let f : ℕ → List SU[F2] := fun j =>
+    if j = 0 then [] else if j = N then [su2TSU] else w (R (j * t))
+  have hf : ∀ j : ℕ, IsWord cliffordTGateSet (f j) ∧
+      ‖(((f j).prod : SU[F2]) : Matrix F2 F2 ℂ) - R (j * t)‖ ≤ δ ∧
+      ((f j).length : ℝ) ≤ L + 1 := by
+    intro j
+    by_cases hj0 : j = 0
+    · subst hj0
+      simp only [f, ↓reduceIte, List.prod_nil, List.length_nil, Nat.cast_zero, zero_mul, hR,
+        rotAxisSU_zero, sub_self, norm_zero]
+      exact ⟨IsWord.nil _, hδ.le, by linarith⟩
+    by_cases hjN : j = N
+    · subst hjN
+      have hNt : (j : ℝ) * t = Real.pi / 8 := by rw [ht]; field_simp
+      simp only [f, hj0, ↓reduceIte, List.prod_cons, List.prod_nil, mul_one,
+        List.length_cons, List.length_nil, hNt, hR, rotAxisSU_ez_pi_div_eight, sub_self,
+        norm_zero]
+      refine ⟨fun g hg => ?_, hδ.le, by push_cast; linarith⟩
+      rw [List.mem_singleton.1 hg]
+      simp [cliffordTGateSet]
+    · simp only [f, hj0, hjN, ↓reduceIte]
+      exact ⟨hwS _, hwd _, by linarith [hwl (R (j * t))]⟩
+  -- the parity of the words changes between two neighbouring points
+  have hP0 : Even ((f 0).count su2TSU + (f 0).count su2TSU⁻¹) := by simp [f]
+  have hPN : ¬ Even ((f N).count su2TSU + (f N).count su2TSU⁻¹) := by
+    have hN' : N ≠ 0 := by rintro rfl; simp at hN0
+    have hc : [su2TSU].count su2TSU⁻¹ = 0 :=
+      List.count_eq_zero.2 (by simpa using Ne.symm su2TSU_ne_inv)
+    simp [f, hN', hc]
+  obtain ⟨j, hj, hj1⟩ : ∃ j : ℕ, Even ((f j).count su2TSU + (f j).count su2TSU⁻¹) ∧
+      ¬ Even ((f (j + 1)).count su2TSU + (f (j + 1)).count su2TSU⁻¹) := by
+    by_contra hcon
+    push Not at hcon
+    have hall : ∀ j : ℕ, Even ((f j).count su2TSU + (f j).count su2TSU⁻¹) := by
+      intro j
+      induction j with
+      | zero => exact hP0
+      | succ j ih => exact hcon j ih
+    exact hPN (hall N)
+  obtain ⟨hS0, hd0, hl0⟩ := hf j
+  obtain ⟨hS1, hd1, hl1⟩ := hf (j + 1)
+  refine ⟨f (j + 1) ++ wordInv (f j), hS1.append (hS0.wordInv isInvClosed_cliffordTGateSet),
+    ?_, ?_, ?_⟩
+  · rw [List.count_append, List.count_append, add_add_add_comm, count_wordInv]
+    exact (Nat.not_even_iff_odd.1 hj1).add_even hj
+  · rw [List.prod_append, prod_wordInv]
+    have e := norm_coe_mul_sub_le (f (j + 1)).prod (f j).prod (f j).prod⁻¹ (f j).prod⁻¹
+    rw [mul_inv_cancel, OneMemClass.coe_one, sub_self, norm_zero, add_zero] at e
+    have hR1 : R ((j + 1 : ℕ) * t) = R (j * t + t) := by push_cast; ring_nf
+    rw [hR1] at hd1
+    have t1 := norm_sub_le_norm_sub_add_norm_sub (((f (j + 1)).prod : SU[F2]) : Matrix F2 F2 ℂ)
+      (R (j * t + t) : Matrix F2 F2 ℂ) (((f j).prod : SU[F2]) : Matrix F2 F2 ℂ)
+    have t2 := norm_sub_le_norm_sub_add_norm_sub (R (j * t + t) : Matrix F2 F2 ℂ)
+      (R (j * t) : Matrix F2 F2 ℂ) (((f j).prod : SU[F2]) : Matrix F2 F2 ℂ)
+    rw [norm_sub_rev] at hd0
+    linarith [hstep (j * t)]
+  · rw [List.length_append, length_wordInv]
+    push_cast
+    linarith
+
 /-- Clause (i) of Theorem 15.2 implies the norm-equation hypothesis for some constants. -/
 theorem exists_normEquationHyp_of_cliffordTLogApprox (h : CliffordTLogApprox) :
     ∃ A B : ℝ, NormEquationHyp A B := by
-  sorry
+  obtain ⟨K, hK⟩ := h
+  refine exists_normEquationHyp_iff.2 ⟨3 * K, 3 * K * Real.log 4 + 2, fun ε hε hε2 => ?_⟩
+  have hδ : 0 < ε / 4 := by positivity
+  set L := K * Real.log (1 / (ε / 4)) with hL
+  have hw : ∀ V : SU[F2], ∃ l : List SU[F2], IsWord cliffordTGateSet l ∧
+      ‖((l.prod : SU[F2]) : Matrix F2 F2 ℂ) - V‖ ≤ ε / 4 ∧ (l.length : ℝ) ≤ L := by
+    intro V
+    obtain ⟨l, hl, hd, hlen⟩ := hK V (ε / 4) hδ (by linarith)
+    exact ⟨l, hl, hd.le, hlen⟩
+  choose w hwS hwd hwl using hw
+  have hL0 : 0 ≤ L := (Nat.cast_nonneg _).trans (hwl 1)
+  obtain ⟨o, hoS, hoodd, hod, hol⟩ :=
+    exists_odd_word_near_one hδ hL0 fun V => ⟨w V, hwS V, hwd V, hwl V⟩
+  refine ⟨⌊3 * L + 2⌋₊, ?_, fun V => ?_⟩
+  · have hfl := Nat.floor_le (show 0 ≤ 3 * L + 2 by linarith)
+    have hlog : Real.log (1 / (ε / 4)) = Real.log 4 + Real.log (1 / ε) := by
+      rw [show 1 / (ε / 4) = 4 * (1 / ε) by field_simp,
+        Real.log_mul (by norm_num) (by positivity)]
+    have e : 3 * L + 2 = 3 * K * Real.log (1 / ε) + (3 * K * Real.log 4 + 2) := by
+      rw [hL, hlog]
+      ring
+    linarith
+  by_cases hpar : Even ((w V).count su2TSU + (w V).count su2TSU⁻¹)
+  · refine ⟨(w V).prod, (hasDenom_prod_of_even (hwS V) hpar).mono
+      (Nat.le_floor (by linarith [hwl V])), (hwd V).trans (by linarith)⟩
+  set l := w V ++ wordInv o with hl
+  have hlS : IsWord cliffordTGateSet l :=
+    (hwS V).append (hoS.wordInv isInvClosed_cliffordTGateSet)
+  have hlE : Even (l.count su2TSU + l.count su2TSU⁻¹) := by
+    rw [hl, List.count_append, List.count_append, add_add_add_comm, count_wordInv]
+    exact (Nat.not_even_iff_odd.1 hpar).add_odd hoodd
+  refine ⟨l.prod, (hasDenom_prod_of_even hlS hlE).mono (Nat.le_floor ?_), ?_⟩
+  · rw [hl, List.length_append, length_wordInv]
+    push_cast
+    linarith [hwl V]
+  · have e := norm_coe_mul_sub_le (w V).prod V o.prod⁻¹ 1
+    rw [mul_one, ← inv_one, norm_coe_inv_sub_coe_inv, OneMemClass.coe_one] at e
+    rw [hl, List.prod_append, prod_wordInv]
+    linarith [hwd V]
 
 /-- **Clause (i) of Theorem 15.2 is equivalent to the solvability of the norm equation** for
 candidates at exponents `O(log 1/ε)`. -/
