@@ -58,6 +58,53 @@ noncomputable def reindexY (Q : BlockCode Y Lb Rb) (e : Y' ≃ Y) : BlockCode Y'
   zero := Q.zero
   filt_zero := Q.filt_zero
 
+/-- The relabelling of the register of the blocks `B` by a relabelling of the register of one
+block. -/
+abbrev blkRel (B : Type) (e : Y' ≃ Y) : (B → Y') ≃ (B → Y) :=
+  Equiv.piCongrRight fun _ => e
+
+theorem reindexY_gDec (Q : BlockCode Y Lb Rb) (e : Y' ≃ Y) (B : Type) [Fintype B] :
+    (Q.reindexY e).gDec B = (Q.gDec B).submatrix id (blkRel B e) :=
+  rfl
+
+/-- **The decoded operator of a relabelled code** on the blocks `B` is the decoded operator of
+the code for the relabelled operator. -/
+theorem reindexY_gDec_conj (Q : BlockCode Y Lb Rb) (e : Y' ≃ Y) {B : Type} [Fintype B]
+    [DecidableEq B] (M : Matrix (B → Y') (B → Y') ℂ) :
+    (Q.reindexY e).gDec B * M * ((Q.reindexY e).gDec B)ᴴ =
+      Q.gDec B * M.submatrix (blkRel B e).symm (blkRel B e).symm * (Q.gDec B)ᴴ := by
+  have hM : M = (M.submatrix (blkRel B e).symm (blkRel B e).symm).submatrix (blkRel B e)
+      (blkRel B e) := by
+    simp [submatrix_submatrix]
+  conv_lhs => rw [hM]
+  rw [reindexY_gDec, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
+    submatrix_id_id]
+
+omit [Fintype Y] [DecidableEq Y] [Fintype Y'] [DecidableEq Y'] in
+/-- An operator supported on the blocks `S` stays supported on `S` when the register of every
+block is relabelled. -/
+theorem isSupportedOn_submatrix_blkRel {B : Type} {S : Finset B} {M : Matrix (B → Y') (B → Y') ℂ}
+    (hM : Matrix.IsSupportedOn (X := fun _ : B => Y') M S) (e : Y' ≃ Y) :
+    Matrix.IsSupportedOn (X := fun _ : B => Y)
+      (M.submatrix (blkRel B e).symm (blkRel B e).symm) S :=
+  ⟨fun _ _ ⟨v, hv, hne⟩ => hM.1 _ _ ⟨v, hv, fun h => hne (e.symm.injective h)⟩,
+    fun _ _ _ _ h1 h2 h3 h4 => hM.2 _ _ _ _ (fun v hv => congrArg e.symm (h1 v hv))
+      (fun v hv => congrArg e.symm (h2 v hv)) (fun v hv => congrArg e.symm (h3 v hv))
+      (fun v hv => congrArg e.symm (h4 v hv))⟩
+
+/-- **The multi-block GPP and GCP of a relabelled code** from those of the code for the
+relabelled operator. -/
+theorem isGaMB_reindexY (Q : BlockCode Y Lb Rb) (e : Y' ≃ Y) {B : Type} [Fintype B]
+    [DecidableEq B] {t s : ℕ} {S : Finset B} {U : Matrix (B → Lb) (B → Lb) ℂ}
+    {M : Matrix (B → Y') (B → Y') ℂ} (hM : Matrix.IsSupportedOn (X := fun _ : B => Y') M S)
+    (h : Q.IsGaMB t S U (M.submatrix (blkRel B e).symm (blkRel B e).symm) s) :
+    (Q.reindexY e).IsGaMB t S U M s := by
+  refine ⟨hM, fun r hr => ?_, fun r hr => ?_⟩
+  · rw [reindexY_gDec_conj]
+    exact h.gpp r hr
+  · rw [reindexY_gDec_conj]
+    exact h.gcp r hr
+
 end BlockCode
 
 namespace SteaneKit
@@ -120,10 +167,6 @@ theorem isECb_of_blkOpM {R : Type} [Fintype R] [DecidableEq R] (e₁ : EME R) (e
     (steaneCode.envExt R e₀).IsECb t N s := by
   sorry
 
--- SKEL unit=g14.ks_code size=M route=gDec of steaneCode on the blocks B is gDec of
---   sCodeF.envExt WS reindexed by eqW on every block; BlockCode.isGaMB_envExt for the
---   operator reindexed to B → (Fin 7 → F2) × WS, whose slices are the matrices of the
---   hypothesis and whose support is that of N
 /-- **The GPP and GCP for the code of the blocks `B`** from those of the Steane code on the
 data qubits for every slice between configurations of the workspaces. -/
 theorem isGaMB_steaneCode {B : Type} [Fintype B] [DecidableEq B] {t s : ℕ} {S : Finset B}
@@ -133,7 +176,9 @@ theorem isGaMB_steaneCode {B : Type} [Fintype B] [DecidableEq B] {t s : ℕ} {S 
       (Matrix.of fun d d' : B → Fin 7 → F2 =>
         N (fun b => eqW.symm (d b, w b)) (fun b => eqW.symm (d' b, w' b))) s) :
     steaneCode.IsGaMB t S U N s := by
-  sorry
+  refine isGaMB_reindexY _ eqW hN
+    (isGaMB_envExt sCodeF 0 (isSupportedOn_submatrix_blkRel hN eqW) fun w w' => ?_)
+  exact h w w'
 
 end SteaneKit
 

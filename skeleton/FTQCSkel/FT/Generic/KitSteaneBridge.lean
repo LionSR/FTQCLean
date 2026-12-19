@@ -38,24 +38,15 @@ variable {Lb : Type} [Fintype Lb] [DecidableEq Lb] {A : Alphabet Lb} {W Sc Rb : 
   [Fintype W] [DecidableEq W] [Fintype Rb] [DecidableEq Rb] (K : Kit A W Sc Rb)
   [Inhabited Lb] {t : ℕ}
 
--- SKEL unit=g14.ks_bridge size=S route=induction on the list with ViewRealization.tp (the
---   statement of Compile.sum_pOp_conjTranspose_mul of FTQCLean/FT/Generic/CompileRect.lean,
---   which may be used directly if its hypotheses are those here), then gdec is a conjugation
---   by a unitary (gd_mul_conjTranspose and its transpose) and a relabelling
 /-- **The decoded Kraus operators of the paths of a gadget are trace preserving.** -/
 theorem sum_gdec_pOp_conjTranspose_mul (σ : A.Sh) (p : A.P σ) {R : Type} [Fintype R]
     [DecidableEq R] {F : Finset (Fin (K.ng σ + 2))} (r : (K.gadC σ p).ViewRealization R F)
     (s : Fin (A.ar σ) → Sc) :
     ∑ pth, (K.gdec (r.pOp (List.finRange (K.ng σ + 2)) s pth))ᴴ *
-      K.gdec (r.pOp (List.finRange (K.ng σ + 2)) s pth) = 1 := by
-  sorry
+      K.gdec (r.pOp (List.finRange (K.ng σ + 2)) s pth) = 1 :=
+  K.sum_conjTranspose_gdec_mul _ (r.sum_pOp_conjTranspose_mul _ s)
 
 open scoped Classical in
--- SKEL unit=g14.ks_bridge size=M route=unfold GadFTAt; gadIdeal_of_kraus with hg the
---   projectivity A.gate_proj, Fi the product of the filters with the identity of the
---   environment (Hermitian and idempotent: BlockCode.gFilt is a projector), htp from
---   sum_gdec_pOp_conjTranspose_mul; the label of GadIdeal is vis ∘ lab, equal to the label of
---   GadFTAt by hfin (funext)
 /-- **The gadget of a shape is fault tolerant when its Kraus operators act as Kraus operators
 of the shape** (Gottesman, Definitions 10.10–10.15 at the level of Kraus operators): if, in
 every realization of the gadget alone with locations acting on their systems and the
@@ -86,14 +77,16 @@ theorem gadFTAt_of_kraus (σ : A.Sh) (p : A.P σ)
         ∀ o, A.vis σ (lab o) =
           K.fin σ ((K.gadC σ p).runMem (List.finRange (K.ng σ + 2)) s o)) :
     K.GadFTAt t σ p := by
-  sorry
+  intro R _ _ F r hloc s ρ hρ
+  obtain ⟨lab, X, hA, hout, hfin⟩ := h r hloc s ρ hρ
+  rw [show (fun o => K.fin σ ((K.gadC σ p).runMem (List.finRange (K.ng σ + 2)) s o)) =
+      fun o => A.vis σ (lab o) from funext fun o => (hfin o).symm]
+  refine gadIdeal_of_kraus (A.gate_proj σ p) (A.vis σ) ?_ ?_
+    (K.sum_gdec_pOp_conjTranspose_mul σ p r s) X hA hout
+  · rw [IsHermitian, conjTranspose_kronecker, (K.code.gFilt_isHermitian _ _).eq,
+      conjTranspose_one]
+  · rw [← mul_kronecker_mul, K.code.gFilt_mul_self, Matrix.one_mul]
 
--- SKEL unit=g14.ks_bridge size=L route=gadFTAt_of_kraus with lab constant (Unique (A.O σ);
---   Ov σ is a subsingleton by vis_rep, which gives the clause on fin). gd of Equiv.refl is
---   gDec reindexed by Equiv.curry, so by BlockCode.isGaMB_envExt (or directly from gpp and gcp
---   slice by slice, as in its proof) gdec N (1 ⊗ (gFilt ρ ⊗ 1)) is U ⊗ X with the slices of X
---   those given by the GCP of the slices, and the GPP gives the output filter; this is the
---   proof of gadFTAt_of_isFTBlockGate without its first step IsStarDecoderOf.isGaMB_of_...
 /-- **The gadget of a gate is fault tolerant when its Kraus operators satisfy the GPP and GCP
 of the block code** (Gottesman, Definitions 10.10, 10.11 with eqs. (10.12), (10.14)): for a
 shape with one outcome, if, in every realization of the gadget alone with locations acting on
@@ -110,7 +103,40 @@ theorem gadFTAt_of_isGaMB (σ : A.Sh) (p : A.P σ) [Unique (A.O σ)]
             (Equiv.curry (Fin (A.ar σ)) W Lb).symm (Equiv.curry (Fin (A.ar σ)) W Lb).symm)
           #F) :
     K.GadFTAt t σ p := by
-  sorry
+  classical
+  refine K.gadFTAt_of_kraus σ p fun {R} _ _ {F} r hloc s ρ hρ => ?_
+  have : Subsingleton (A.Ov σ) := ⟨fun v v' => by
+    rw [← A.vis_rep σ v, ← A.vis_rep σ v', Subsingleton.elim (A.rep σ v) (A.rep σ v')]⟩
+  set α := (Equiv.prodAssoc (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Rb) R).symm
+  set V := gd K.code (Equiv.refl (Fin (A.ar σ) × W)) ⊗ₖ (1 : Matrix R R ℂ)
+  set N := fun pth => r.pOp (List.finRange (K.ng σ + 2)) s pth
+  set Pin := (1 : Matrix (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Lb) ℂ) ⊗ₖ
+    K.code.gFilt (univ : Finset (Fin (A.ar σ))) ρ
+  set Pout := (1 : Matrix (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Lb) ℂ) ⊗ₖ
+    K.code.gFilt (univ : Finset (Fin (A.ar σ))) (fun _ => ∑ c, ρ c + #F)
+  have hG := h r hloc
+  have hgdec : ∀ pth, K.gdec (N pth) = (V * N pth * Vᴴ).submatrix α α := fun _ => rfl
+  have hPin : (1 : Matrix (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Lb) ℂ) ⊗ₖ
+      (K.code.gFilt univ ρ ⊗ₖ (1 : Matrix R R ℂ)) =
+      (Pin ⊗ₖ (1 : Matrix R R ℂ)).submatrix α α :=
+    (kronecker_assoc' _ _ _).symm
+  have hPout : (1 : Matrix (Fin (A.ar σ) → Lb) (Fin (A.ar σ) → Lb) ℂ) ⊗ₖ
+      (K.code.gFilt univ (fun _ => ∑ c, ρ c + #F) ⊗ₖ (1 : Matrix R R ℂ)) =
+      (Pout ⊗ₖ (1 : Matrix R R ℂ)).submatrix α α :=
+    (kronecker_assoc' _ _ _).symm
+  have hc : ∀ pth (u u' : R), ∃ Y, EnvSlice.esl u u' (V * N pth * Vᴴ * (Pin ⊗ₖ 1)) =
+      A.gate σ p default ⊗ₖ Y := fun pth u u' => by
+    rw [EnvSlice.esl_mul_kron_one, esl_gd_conj]
+    exact (hG u u' s pth).gcp ρ hρ
+  choose Y hY using hc
+  refine ⟨fun _ => default, fun pth => Matrix.of fun x y => Y pth x.2 y.2 x.1 y.1,
+    fun pth => ?_, fun pth => ?_, fun _ => Subsingleton.elim _ _⟩
+  · rw [hgdec, hPin, submatrix_mul_equiv]
+    exact submatrix_prodAssoc_eq_kronecker (hY pth)
+  · rw [hgdec, hPin, hPout, submatrix_mul_equiv, submatrix_mul_equiv]
+    refine congrArg (fun M => M.submatrix α α) (EnvSlice.esl_ext fun u u' => ?_)
+    rw [EnvSlice.esl_kron_one_mul, EnvSlice.esl_mul_kron_one, esl_gd_conj, ← Matrix.mul_assoc]
+    exact (hG u u' s pth).gpp ρ hρ
 
 end Kit
 
