@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.MFUniversal.DistCode
-import FTQCSkel.FT.MFUniversal.FragTower
-
+import FTQCLean.FT.MFUniversal.FragTower
 /-!
 # One round of magic state distillation without measurement, as a circuit (Section 15.3.1)
 

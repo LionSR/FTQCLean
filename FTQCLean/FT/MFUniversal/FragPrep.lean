@@ -5,8 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertMemoryInjRect
 import FTQCLean.FT.MFUniversal.GadPrep
-import FTQCSkel.FT.MFUniversal.PhaseInject
-
+import FTQCLean.FT.MFUniversal.PhaseInject
 /-!
 # The encoded magic state from a non-fault-tolerant encoder (Sections 13.5, 15.3.1)
 

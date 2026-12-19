@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.MFUniversal.GadTable
-import FTQCSkel.FT.MFUniversal.FragPrep
+import FTQCLean.FT.MFUniversal.GadTable
+import FTQCLean.FT.MFUniversal.FragPrep
 import FTQCLean.FT.MFUniversal.FragReal
 /-!
 # The measurement-free gadgets with the preparation of magic states (Section 15.3.1)

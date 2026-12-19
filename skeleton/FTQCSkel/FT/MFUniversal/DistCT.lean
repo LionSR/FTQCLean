@@ -5,8 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.MFUniversal.DistMerge
 import FTQCSkel.FT.MFUniversal.DistInj
-import FTQCSkel.FT.MFUniversal.FragTower
-
+import FTQCLean.FT.MFUniversal.FragTower
 /-!
 # Clifford+`T` circuits without measurement, compiled to magic state injections (§15.3.1)
 

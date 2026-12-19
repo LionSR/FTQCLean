@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.MFUniversal.FragGad
-
+import FTQCLean.FT.MFUniversal.FragGad
 /-!
 # Noisy encoded magic states in the measurement-free tower (Section 15.3.1)
 
@@ -13,7 +12,7 @@ Gottesman, Section 15.3.1 (pp. 290–291) with Section 13.5: a magic state encod
 circuits that are not fault tolerant; its logical error rate is higher than that of a
 level-`l` Clifford gate, but it is a constant multiple of the physical rate.
 
-Here this is proved for the measurement-free tower of `FTQCSkel.FT.MFUniversal.PhaseTower`:
+Here this is proved for the measurement-free tower of `FTQCLean.FT.MFUniversal.PhaseTower`:
 circuits with classical wires whose locations are `CNOT`, `H`, powers of the phase gate `S`,
 reversible gates on bits, copies of qubits onto fresh bits, Pauli gates and powers of `S`
 controlled by bits, preparations of `|0⟩`, and preparations of the magic state `T|+⟩`

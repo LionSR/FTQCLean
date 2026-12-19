@@ -9,8 +9,7 @@ import FTQCLean.FT.MFUniversal.GadECQ
 import FTQCLean.FT.MFUniversal.GadECB
 import FTQCLean.FT.MFUniversal.GadPrep
 import FTQCLean.FT.MFUniversal.GadCopy
-import FTQCSkel.FT.MFUniversal.PhaseTrans
-
+import FTQCLean.FT.MFUniversal.PhaseTrans
 /-!
 # The measurement-free gadgets are correct (Section 15.3.1)
 

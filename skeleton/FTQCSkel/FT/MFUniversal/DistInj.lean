@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.MFUniversal.DistSlot
-import FTQCSkel.FT.MFUniversal.PhaseInject
-
+import FTQCLean.FT.MFUniversal.PhaseInject
 /-!
 # Magic state injection without measurement from a faulty magic state (Section 15.3.1)
 

@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.MFUniversal.DistInj
-import FTQCSkel.FT.MFUniversal.FragGad
-
+import FTQCLean.FT.MFUniversal.FragGad
 /-!
 # A magic state factory without measurement (Sections 13.5, 15.3.1)
 
