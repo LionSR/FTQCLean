@@ -232,3 +232,31 @@ the prefix span, matched physical supports, recovery code validity and
 the outgoing radius must still be established for every required hybrid.
 The signed full-column norm, noisy factories, overlapping hierarchy
 and threshold are not consequences of the normalized one-draw identity.
+
+
+\paragraph{Exact physical witnesses for the fixed decoded SUM cut.}
+A late recovery occurrence contributes at most one outgoing physical
+column. The two terminal masks are the column cover of one restricted
+injective clock. A threshold of more than \(m\) outgoing columns holds
+exactly when the original draw contains an \(m+1\)-location subset
+whose cover already exceeds \(m\). Choose one marked representative
+for each of \(m+1\) distinct columns; singleton spread forces the
+resulting location set to have exactly that size. Multiple hits on
+one column are not counted twice. The preexisting early pipe witness
+family and the late-column family are joined by ordinary union.
+
+For any matched native subdraw of a draw containing no such combined
+witness, the same prefix-residual containment certifies both actual
+input fits; the late cover is within \(m\). The fixed decoder additionally
+requires \(m\le q_X,q_Z\) and \(m+q_X<D_X,\ m+q_Z<D_Z\).
+With the numerical Reed--Solomon bounds \(D_X=2d+1,\ D_Z=d+1\),
+these sufficient inequalities are available precisely for
+\(m\le\lfloor d/2\rfloor\). They do not prove failure beyond that range.
+\texttt{NativeCleanStack.continuedLiveOperator\_decoded\_of\_subdraw}
+uses these physical tests, not an assumed decoded identity, to supply
+the two missing radius conditions of the actual continuation theorem.
+
+The initial prefix span and actual matching/completeness for each
+native hybrid are still premises. This is one SUM/recovery cut, not
+yet the signed full-column norm for arbitrary adaptive histories,
+all noisy factories, overlapping level reduction, or the threshold.
