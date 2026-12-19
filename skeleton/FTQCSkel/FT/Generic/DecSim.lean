@@ -177,7 +177,38 @@ theorem mem_pre {fam : Finset (Finset (Site n Lk Le Lg))} {T : Finset (Fin (n' +
     T ∈ D.pre fam ↔ T.map D.e ∈ fam := by
   simp [pre]
 
--- SKEL unit=g14.tg_decsim size=S route=exists_disjoint_witnessBy on F'.map e, pulled back by e
+omit [Fintype Out] [Fintype Lk] [Fintype Le] [Fintype Lg] in
+/-- **Disjoint witnesses pulled back to `C'`**: if every location of a set `T` of bad locations of
+the image of a fault path of `C'` (Procedure 14.1 with the criterion `Bad`) has a member of its
+family among the faults of its exRec as truncated by the procedure, these members are the images
+of pairwise disjoint sets of faults of the fault path. -/
+theorem exists_disjoint_pullback
+    {Bad : Fin (n + 2) → (Lk → Bool) → Finset (Site n Lk Le Lg) → Prop}
+    [∀ j cut S, Decidable (Bad j cut S)] {fam : Fin (n + 2) → Finset (Finset (Site n Lk Le Lg))}
+    (F' : Finset (Fin (n' + 2))) {T : Finset (Fin (n + 2))}
+    (hT : T ⊆ Λ.W.badBy Bad (F'.map D.e))
+    (hex : ∀ j ∈ T, ∃ U ∈ fam j,
+      U ⊆ Λ.W.faultsIn (F'.map D.e) j (Λ.W.cutBy Bad (F'.map D.e) j)) :
+    ∃ g : Fin (n + 2) → Finset (Fin (n' + 2)),
+      (∀ j ∈ T, g j ∈ D.pre (fam j) ∧ g j ⊆ F') ∧
+      ∀ j ∈ T, ∀ j' ∈ T, j ≠ j' → Disjoint (g j) (g j') := by
+  classical
+  let u : Fin (n + 2) → Finset (Site n Lk Le Lg) := fun j =>
+    if hj : j ∈ T then (hex j hj).choose else ∅
+  have hu : ∀ j (hj : j ∈ T), u j ∈ fam j ∧
+      u j ⊆ Λ.W.faultsIn (F'.map D.e) j (Λ.W.cutBy Bad (F'.map D.e) j) :=
+    fun j hj => by simpa only [u, dite_eq_left hj] using (hex j hj).choose_spec
+  refine ⟨fun j => F'.filter fun x => D.e x ∈ u j,
+    fun j hj => ⟨D.mem_pre.mpr ?_, filter_subset _ _⟩, fun j hj j' hj' hne => ?_⟩
+  · have h : (F'.filter fun x => D.e x ∈ u j).map D.e = (F'.map D.e).filter (· ∈ u j) := by
+      rw [filter_map]
+      rfl
+    rw [h, filter_mem_eq_inter, inter_eq_right.mpr ((hu j hj).2.trans (Λ.W.faultsIn_subset _ _ _))]
+    exact (hu j hj).1
+  · refine disjoint_left.mpr fun x hx hx' => disjoint_left.mp
+      ((Λ.W.disjoint_faultsIn_of_mem_badBy (hT hj) (hT hj') hne).mono (hu j hj).2 (hu j' hj').2)
+      (mem_filter.mp hx).2 (mem_filter.mp hx').2
+
 omit [Fintype Out] [Fintype Lk] [Fintype Le] [Fintype Lg] in
 /-- **Disjoint witnesses** (Procedure 14.1, Section 14.4.1): if every set satisfying the
 criterion contains a member of the family of its location, the bad locations of a fault path of
@@ -189,8 +220,8 @@ theorem exists_disjoint_witnessBy
     ∃ g : Fin (n + 2) → Finset (Fin (n' + 2)),
       (∀ j ∈ Λ.W.badBy Bad (F'.map D.e), g j ∈ D.pre (fam j) ∧ g j ⊆ F') ∧
       ∀ j ∈ Λ.W.badBy Bad (F'.map D.e), ∀ j' ∈ Λ.W.badBy Bad (F'.map D.e), j ≠ j' →
-        Disjoint (g j) (g j') := by
-  sorry
+        Disjoint (g j) (g j') :=
+  D.exists_disjoint_pullback F' subset_rfl fun j hj => hfam j _ _ (Λ.W.mem_badBy_iff.mp hj)
 
 /-- **The level reduction of a criterion** (Gottesman, Lemma 14.5, Procedure 14.1): if the exRecs
 that Procedure 14.1 with the criterion `Bad` leaves good are correct, and every set satisfying
@@ -207,7 +238,6 @@ noncomputable def levelReductionBy
   sim r := (D.dec r _).exists_view _ fun j hj => hc r j hj
   exists_disjoint_witness F' := D.exists_disjoint_witnessBy hfam F'
 
--- SKEL unit=g14.tg_decsim size=S route=T ↦ T.map e injects pre (fam j) into fam j, same cardinals
 omit [Fintype Lk] [Fintype Le] [Fintype Lg] in
 /-- The enumerator of the level reduction of a criterion is at most that of the family. -/
 theorem levelReductionBy_enumerator_le
@@ -217,7 +247,14 @@ theorem levelReductionBy_enumerator_le
     (hfam : ∀ j cut S, Bad j cut S → ∃ U ∈ fam j, U ⊆ S) (j : Fin (n + 2)) {q : ℝ}
     (hq : 0 ≤ q) :
     (D.levelReductionBy Bad hc fam hfam).enumerator j q ≤ ∑ U ∈ fam j, q ^ #U := by
-  sorry
+  change ∑ T ∈ D.pre (fam j), q ^ #T ≤ _
+  calc ∑ T ∈ D.pre (fam j), q ^ #T
+      = ∑ U ∈ (D.pre (fam j)).map (mapEmbedding D.e).toEmbedding, q ^ #U := by
+        simp only [sum_map, RelEmbedding.coe_toEmbedding, mapEmbedding_apply, card_map]
+    _ ≤ ∑ U ∈ fam j, q ^ #U := by
+      refine sum_le_sum_of_subset_of_nonneg (fun U hU => ?_) fun _ _ _ => pow_nonneg hq _
+      obtain ⟨T, hT, rfl⟩ := mem_map.mp hU
+      exact D.mem_pre.mp hT
 
 /-! ### Malignant sets (Definition 14.7) -/
 
@@ -290,7 +327,6 @@ theorem correctAt_of_notMem_badMal {t : ℕ}
   · exact hj (mem_filter.mpr ⟨hb, F', r, rfl, rfl, h⟩)
   · exact h (hc r j hb)
 
--- SKEL unit=g14.tg_decsim size=S route=the fault path of MalAt marks j bad, mem_badBy_iff
 omit [DecidableEq Lk] [DecidableEq Le] [DecidableEq Lg] [Fintype Out] [Fintype Lk]
   [Fintype Le] [Fintype Lg] in
 /-- **Malignant sets have more than `t` locations** when the good exRecs are correct
@@ -299,23 +335,30 @@ theorem MalAt.lt_card {t : ℕ}
     (hc : D.CorrectBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t))
     {j : Fin (n + 2)} {cut : Lk → Bool} {S : Finset (Site n Lk Le Lg)}
     (h : D.MalAt t j cut S) : t + 1 ≤ #S := by
-  sorry
+  obtain ⟨F', r, hcut, hS, hn⟩ := h
+  by_contra hlt
+  refine hn (hc r j fun hj => hlt ?_)
+  have h := Λ.W.mem_badBy_iff.mp hj
+  rwa [hcut, hS] at h
 
--- SKEL unit=g14.tg_decsim size=S route=faultsIn ⊆ truncated exRec ⊆ exRec (inExRec_mono)
 omit [DecidableEq Lk] [DecidableEq Le] [DecidableEq Lg] [Fintype Out] in
 /-- A malignant set lies in the untruncated exRec of its location, and in the image of the
 locations of `C'`. -/
 theorem MalAt.subset {t : ℕ} {j : Fin (n + 2)} {cut : Lk → Bool}
     {S : Finset (Site n Lk Le Lg)} (h : D.MalAt t j cut S) :
     S ⊆ (Λ.W.exRec j fun _ => false) ∧ ∀ x ∈ S, x ∈ Set.range D.e := by
-  sorry
+  obtain ⟨F', r, -, rfl, -⟩ := h
+  refine ⟨fun x hx => Λ.W.mem_exRec.mpr (Λ.W.inExRec_mono (mem_filter.mp hx).2), fun x hx => ?_⟩
+  obtain ⟨y, -, rfl⟩ := mem_map.mp (Λ.W.faultsIn_subset _ _ _ hx)
+  exact Set.mem_range_self y
 
--- SKEL unit=g14.tg_decsim size=S route=PauliFrame.LocatedProtocol.exists_minimal_subset on AnyMal
 omit [Fintype Out] in
 /-- Every malignant set contains a minimal malignant set of the exRec. -/
 theorem exists_minMal_subset {t : ℕ} {j : Fin (n + 2)} {cut : Lk → Bool}
     {S : Finset (Site n Lk Le Lg)} (h : D.MalAt t j cut S) : ∃ U ∈ D.minMal t j, U ⊆ S := by
-  sorry
+  obtain ⟨U, hUS, hU, hmin⟩ :=
+    PauliFrame.LocatedProtocol.exists_minimal_subset (D.AnyMal t j) ⟨cut, h⟩
+  exact ⟨U, mem_minMal.mpr ⟨hUS.trans h.subset.1, hU, hmin⟩, hUS⟩
 
 omit [Fintype Out] in
 /-- **Minimal malignant sets have more than `t` locations** when the good exRecs are correct. -/
@@ -325,7 +368,6 @@ theorem lt_card_of_mem_minMal {t : ℕ}
   obtain ⟨cut, h⟩ := (mem_minMal.mp hU).2.1
   exact h.lt_card hc
 
--- SKEL unit=g14.tg_decsim size=M route=badMal ⊆ badBy countBad, disjoint truncated exRecs
 omit [Fintype Out] in
 /-- **Disjoint minimal malignant witnesses** (Procedure 14.1, Section 14.4.1, with
 Definition 14.7): the locations of `badMal` have pairwise disjoint witnesses in the fault path,
@@ -335,7 +377,9 @@ theorem exists_disjoint_witness_minMal (D : DecSim C' blk' C Λ Le Lg) (t : ℕ)
     ∃ g : Fin (n + 2) → Finset (Fin (n' + 2)),
       (∀ j ∈ D.badMal t F', g j ∈ D.pre (D.minMal t j) ∧ g j ⊆ F') ∧
       ∀ j ∈ D.badMal t F', ∀ j' ∈ D.badMal t F', j ≠ j' → Disjoint (g j) (g j') := by
-  sorry
+  classical
+  exact D.exists_disjoint_pullback F' (filter_subset _ _) fun j hj =>
+    exists_minMal_subset (mem_filter.mp hj).2
 
 variable (D)
 
@@ -361,16 +405,21 @@ theorem lt_card_of_mem_malLevelReduction {t : ℕ}
   have h := lt_card_of_mem_minMal hc (D.mem_pre.mp hT)
   rwa [card_map] at h
 
--- SKEL unit=g14.tg_decsim size=S route=T ↦ T.map e is a bijection onto minMal j (MalAt.subset)
 /-- **The enumerator of a location is the enumerator of its minimal malignant sets**: every
 minimal malignant set consists of locations of `C'`. -/
 theorem malLevelReduction_enumerator {t : ℕ}
     (hc : D.CorrectBy (DagExRec.Wiring.countBad (Le := Le) (Lg := fun _ => Lg) t))
     (j : Fin (n + 2)) (q : ℝ) :
     (D.malLevelReduction t hc).enumerator j q = ∑ U ∈ D.minMal t j, q ^ #U := by
-  sorry
+  change ∑ T ∈ D.pre (D.minMal t j), q ^ #T = _
+  refine sum_bij (fun T _ => T.map D.e) (fun T hT => D.mem_pre.mp hT)
+    (fun _ _ _ _ h => map_injective D.e h) (fun U hU => ?_) fun T _ => by rw [card_map]
+  obtain ⟨cut, h⟩ := (mem_minMal.mp hU).2.1
+  obtain ⟨T, -, rfl⟩ := (subset_map_iff (t := univ)).mp fun x hx => by
+    obtain ⟨y, rfl⟩ := h.subset.2 x hx
+    exact mem_map_of_mem _ (mem_univ y)
+  exact ⟨T, D.mem_pre.mpr hU, rfl⟩
 
--- SKEL unit=g14.tg_decsim size=S route=sum_fiberwise_of_maps_to, lt_card_of_mem_minMal
 omit [Fintype Out] in
 /-- **The enumerator of the minimal malignant sets is the polynomial of eq. (14.61)**
 (Gottesman, Theorem 14.7): if the good exRecs are correct and the exRec of `j` has at most `A`
@@ -383,9 +432,12 @@ theorem sum_minMal_eq_poly {t A : ℕ}
     ∑ U ∈ D.minMal t j, q ^ #U =
       MalignantEnumerator.poly (fun r => (#((D.minMal t j).filter fun U => #U = r) : ℝ)) t A
         q := by
-  sorry
+  rw [MalignantEnumerator.poly, ← sum_fiberwise_of_maps_to (t := Icc (t + 1) A) (g := card)
+    fun U hU => mem_Icc.mpr ⟨lt_card_of_mem_minMal hc hU,
+      (card_le_card (minMal_subset_exRec hU)).trans hA⟩]
+  refine sum_congr rfl fun r _ => ?_
+  rw [sum_congr rfl fun U hU => by rw [(mem_filter.mp hU).2], sum_const, nsmul_eq_mul]
 
--- SKEL unit=g14.tg_decsim size=S route=minMal j ⊆ sets of the exRec with at least t + 1 elements
 omit [Fintype Out] in
 /-- The number of minimal malignant sets of `r` locations is at most the number of sets of `r`
 locations of the exRec (Gottesman, eq. (14.31)), and vanishes for `r ≤ t`. -/
@@ -395,7 +447,12 @@ theorem card_minMal_filter_le {t : ℕ}
     #((D.minMal t j).filter fun U => #U = r) ≤
         (#(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false)).choose r ∧
       (r ≤ t → #((D.minMal t j).filter fun U => #U = r) = 0) := by
-  sorry
+  refine ⟨?_, fun hr => card_eq_zero.mpr (filter_eq_empty_iff.mpr fun U hU hUr => ?_)⟩
+  · rw [← card_powersetCard]
+    exact card_le_card fun U hU => mem_powersetCard.mpr
+      ⟨minMal_subset_exRec (mem_filter.mp hU).1, (mem_filter.mp hU).2⟩
+  · have := lt_card_of_mem_minMal hc hU
+    omega
 
 end DecSim
 
