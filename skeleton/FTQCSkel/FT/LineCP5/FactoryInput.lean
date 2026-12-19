@@ -21,6 +21,8 @@ circuit prepares before using them.
 * `BS5Fac.recDistI_pauli_firstPrep`: a Pauli operator on qubits that are prepared before
   being used does not change the distribution of the records.
 * `BS5Fac.lineNN_withWaits`: the input waits keep the `CNOT`s on neighbours of the line.
+* `BS5Fac.recDistI_waitC_fault`, `BS5Fac.recDistI_pmat_conj_of_firstPrep`: the same two facts
+  for every input density matrix and every record.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 13.4, Section 15.2.2.
@@ -80,7 +82,7 @@ theorem pmat_conj_pmat_conj (a b a' b' : Q → F2) (ρ : Matrix (Q → F2) (Q �
     Matrix.mul_smul, smul_smul, star_sg, sg_mul_self, one_smul]
 
 /-- Conjugating a pure state by a matrix applies the matrix to its vector. -/
-theorem mul_vecMulVec_mul_conjTranspose (M : Matrix (Q → F2) (Q → F2) ℂ) (v : (Q → F2) → ℂ) :
+theorem mul_vecMulVec_mul_conjTranspose {n : Type} [Fintype n] (M : Matrix n n ℂ) (v : n → ℂ) :
     M * vecMulVec v (star v) * Mᴴ = vecMulVec (M *ᵥ v) (star (M *ᵥ v)) := by
   rw [mul_vecMulVec, vecMulVec_mul, star_mulVec]
 
@@ -103,12 +105,8 @@ noncomputable def waitPauli (G : C.L ⊕ C.Q → Fault) (xs : List C.Q) :
 
 /-- Without faults the input waits have the trivial Pauli operator. -/
 theorem waitPauli_zero (xs : List C.Q) : waitPauli C 0 xs = 1 := by
-  have h : ∀ q : C.Q, toF (Pi.single q ((0 : C.L ⊕ C.Q → Fault) (.inr q)).1.1.1) = 0 ∧
-      toF (Pi.single q ((0 : C.L ⊕ C.Q → Fault) (.inr q)).2.1.1) = 0 := fun q =>
-    ⟨by rw [show ((0 : C.L ⊕ C.Q → Fault) (.inr q)).1.1.1 = 0 from rfl, Pi.single_zero, toF_zero],
-      by rw [show ((0 : C.L ⊕ C.Q → Fault) (.inr q)).2.1.1 = 0 from rfl, Pi.single_zero,
-        toF_zero]⟩
-  simp only [waitPauli, h, List.map_const', List.sum_replicate, smul_zero]
+  simp only [waitPauli, Pi.zero_apply, Prod.fst_zero, Prod.snd_zero, Pi.single_zero, toF_zero,
+    List.map_const', List.sum_replicate, smul_zero]
   exact map_one _
 
 /-- **Faulty input waits act by the Pauli operator of their faults**: the input waits of the
@@ -282,7 +280,55 @@ theorem faultLaw_withWaits [DecidableEq Out] (A : UCirc Out) {ψ : (A.C.Q → F2
   refine (sum_recDistI_withWaits A _ x).trans ?_
   rw [waitPauli_univ, hψ, mul_vecMulVec_mul_conjTranspose]
 
--- SKEL unit=g15.lf_input size=M route=one qubit at a time; commute the Pauli to the preparation
+/-- **Two-bit runs from points differing on prepared qubits have the same records**: if every
+qubit on which `a` or `b` is `1` is prepared by its first location (or never used), the record of
+the two-bit run from `(x + a, z + b)` is that from `(x, z)`. -/
+theorem grecord_add_of_firstPrep (C : Circuit Out) {a b : C.Q → Bool}
+    (h : ∀ q, a q = true ∨ b q = true → BS5Inj.FirstPrep C.prog q) (F : C.L → Fault)
+    (x z : C.Q → Bool) (ω : C.L → Bool) :
+    CSSInput.grecord C (x + a) (z + b) F ω = CSSInput.grecord C x z F ω := by
+  have hfa : ∀ (y c : C.Q → Bool), (∀ q, c q = true → BS5Inj.FirstPrep C.prog q) →
+      ∀ q, (y + c) q ≠ y q → BS5Inj.FirstPrep C.prog q := fun y c hc q hq =>
+    hc q (by cases hcq : c q <;> simp_all)
+  funext l
+  simp only [CSSInput.grecord, CSSInput.grec, CSSInput.grun]
+  rw [BS5Inj.run_fresh _ C.prog _ ω ⟨x + a, 0⟩ ⟨x, 0⟩ rfl
+      (hfa x a fun q hq => h q (Or.inl hq)),
+    BS5Inj.run_fresh _ C.prog _ ω ⟨z + b, 0⟩ ⟨z, 0⟩ rfl
+      (hfa z b fun q hq => h q (Or.inr hq))]
+
+/-- **Conjugating the input by a Pauli operator on prepared qubits does not change the records**:
+if every qubit on which `X^a Z^b` acts is prepared by its first location (or never used), the
+record distribution on `X^a Z^b ρ (X^a Z^b)†` is that on `ρ`, for all Pauli faults. -/
+theorem recDistI_pmat_conj_of_firstPrep (C : Circuit Out) {a b : C.Q → Bool}
+    (h : ∀ q, a q = true ∨ b q = true → BS5Inj.FirstPrep C.prog q)
+    (ρ : Matrix (C.Q → F2) (C.Q → F2) ℂ) (F : C.L → Fault) (r : C.L → Bool) :
+    recDistI C (pmat (toF a) (toF b) * ρ * (pmat (toF a) (toF b))ᴴ) F r = recDistI C ρ F r := by
+  have hw : ∀ σ, recDistI C σ F r =
+      (CSSInput.wtr C F (fun r' => if r' = r then 1 else 0) σ).re := by
+    intro σ
+    unfold recDistI CSSInput.wtr
+    refine congrArg Complex.re (congrArg trace (Finset.sum_congr rfl fun m _ => ?_))
+    by_cases hm : C.qrecord F m = r <;> simp [hm]
+  have hpt : ∀ x z : C.Q → Bool,
+      CSSInput.wtr C F (fun r' => if r' = r then 1 else 0) (CSSTower.ppoB (x + a) (z + b)) =
+        CSSInput.wtr C F (fun r' => if r' = r then 1 else 0) (CSSTower.ppoB x z) := by
+    intro x z
+    simp only [CSSInput.wtr_ppoB, grecord_add_of_firstPrep C h]
+  have hsum : pmat (toF a) (toF b) * ρ * (pmat (toF a) (toF b))ᴴ =
+      ∑ x : C.Q → Bool, ∑ z : C.Q → Bool,
+        CSSInput.ppCoef ρ x z • CSSTower.ppoB (x + a) (z + b) := by
+    conv_lhs => rw [← CSSInput.sum_ppCoef_smul ρ]
+    simp only [Finset.mul_sum, Finset.sum_mul, Matrix.mul_smul, Matrix.smul_mul,
+      CSSTower.pmat_conj_ppoB]
+  rw [hw, hw, hsum]
+  refine congrArg Complex.re ?_
+  conv_rhs => rw [← CSSInput.sum_ppCoef_smul ρ]
+  rw [CSSInput.wtr_finsum, CSSInput.wtr_finsum]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [CSSInput.wtr_sum, CSSInput.wtr_sum]
+  exact Finset.sum_congr rfl fun z _ => by rw [hpt]
+
 /-- **A Pauli operator on prepared qubits is harmless**: if every qubit on which `X^x Z^z` acts
 is prepared by its first location (or never used), the distribution of the records on the
 input `X^x Z^z v` is that on `v`. -/
@@ -291,7 +337,8 @@ theorem recDistI_pauli_firstPrep (C : Circuit Out) (x z : C.Q → Bool)
     (r : C.L → Bool) :
     recDistI C (vecMulVec (pmat (toF x) (toF z) *ᵥ v) (star (pmat (toF x) (toF z) *ᵥ v))) 0 r =
       recDistI C (vecMulVec v (star v)) 0 r := by
-  sorry
+  rw [← mul_vecMulVec_mul_conjTranspose]
+  exact recDistI_pmat_conj_of_firstPrep C h _ 0 r
 
 /-- The input waits keep the `CNOT`s on neighbours of the line. -/
 theorem lineNN_withWaits (A : UCirc Out) {N : ℕ} (e : A.C.Q ≃ Fin N)
