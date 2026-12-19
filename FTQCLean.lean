@@ -272,6 +272,7 @@ import FTQCLean.FT.AharonovBenOr.CatEqualityReservePauli
 import FTQCLean.FT.AharonovBenOr.CatEqualityReserveReport
 import FTQCLean.FT.AharonovBenOr.CatLocalCheckCopies
 import FTQCLean.FT.AharonovBenOr.CatLocalCheckCut
+import FTQCLean.FT.AharonovBenOr.CatLocalCheckHistory
 import FTQCLean.FT.AharonovBenOr.CatProbeVerification
 import FTQCLean.FT.AharonovBenOr.CatReadoutRecovery
 import FTQCLean.FT.AharonovBenOr.CatVerification

@@ -470,3 +470,17 @@ cancellation can also leave a recorded pass on a nonconstant final
 word. This is a basis-map proof with an imposed control-shift cut,
 not a bound for phase errors, errors internal to a comparator or AND,
 or a complete fault budget for the polynomial-code factory.
+
+\paragraph{One shared cat history across all comparison copies.}
+\texttt{CatLocalCheckHistory.lean} folds a single ordered list of cat
+shifts, scratch shifts and comparisons with copy/edge addresses.
+A tape bit sampled once and untouched otherwise records the two cat
+bits at its own sampling time. If both endpoints were untouched and
+the cell was initially zero, a recorded pass certifies equality on
+the final cat. Different copies can certify successive edges of a
+connected interval; a wholly clean copy is not necessary for this
+local conclusion. A pass at an earlier time cannot certify a later
+changed endpoint. The events are basis shifts, not the paper's full
+native occurrence ledger: the physical gate and phase-error spread,
+noisy check logic, accepted factory delivery and recursive threshold
+are not derived here.
