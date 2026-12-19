@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.RegularityUniv
-import FTQCSkel.FT.Hamiltonian.RegAllGenerator
+import FTQCSkel.FT.Hamiltonian.RegAllModel
 
 /-!
 # The Hamiltonian model with feed-forward and no regularity in time
@@ -132,10 +132,35 @@ theorem HS_isSelfAdjoint (hg : IGood A lv) (s : ℝ) : IsSelfAdjoint (M.HS s) :=
   isSelfAdjoint_sum _ fun l _ =>
     isSelfAdjoint_selOp_cellMat (cellInv_sel hg l) fun κ => M.k_isHermitian κ l _
 
--- SKEL unit=g15.ra_model size=M route=on each step, selOp_eq_sum and integrableOn_cellMat
+/-- The system Hamiltonian with feed-forward during the time step `j`: the sum over the
+locations of the step of their terms on every logical record, each followed by the projection
+onto the registers of this record. -/
+theorem HS_add (j : ℕ) {s : ℝ} (hs : s ∈ Set.Ico (0 : ℝ) 1) :
+    M.HS (j + s) = ∑ l with M.time l = j, ∑ κ,
+      selOp (sel lv l) (fun κ' => if κ' = κ then 1 else 0) * cellMat l (M.k κ l s) := by
+  have hfl : ⌊(j : ℝ) + s⌋₊ = j := by
+    rw [Nat.floor_eq_iff (by linarith [hs.1, (Nat.cast_nonneg j : (0 : ℝ) ≤ j)])]
+    constructor <;> linarith [hs.1, hs.2]
+  have hfr : Int.fract ((j : ℝ) + s) = s := by
+    rw [Int.fract_natCast_add, Int.fract_eq_self.mpr hs]
+  simp only [HS, hfl, hfr]
+  exact sum_congr rfl fun l _ => selOp_eq_sum _ _
+
+/-- The term of a location on a logical record, as an operator, is integrable during its
+step. -/
+theorem intervalIntegrable_cellMat_k (κ : A.C.L → Bool) (l : lv.B.L) :
+    IntervalIntegrable
+      (fun s => (cellMat l (M.k κ l s) : CoherentTower.Op (Cfg lv.B.L lv.B.Q) H)) volume 0 1 :=
+  (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).2
+    (integrableOn_cellMat l (M.k_integrable κ l))
+
 /-- **The system Hamiltonian with feed-forward is integrable over the computation.** -/
-theorem intervalIntegrable_HS : IntervalIntegrable M.HS volume 0 M.steps := by
-  sorry
+theorem intervalIntegrable_HS : IntervalIntegrable M.HS volume 0 M.steps :=
+  (intervalIntegrable_of_steps (g := fun j s => ∑ l with M.time l = j, ∑ κ,
+      selOp (sel lv l) (fun κ' => if κ' = κ then 1 else 0) * cellMat l (M.k κ l s))
+    (fun j _ => by simpa only [Finset.sum_fn] using IntervalIntegrable.sum _ fun l _ =>
+      IntervalIntegrable.sum _ fun κ _ => (M.intervalIntegrable_cellMat_k κ l).const_mul _)
+    fun j _ _ hs => M.HS_add j hs).1
 
 /-- The generator `H_S + H_B + H_SB` of the evolution is integrable over the computation. -/
 theorem intervalIntegrable_generator :
