@@ -337,11 +337,91 @@ theorem cellMem_update_of_le (A : QSpec Q n Out) (t : ℕ) (j : Fin (n + 2)) (ht
       omega
     simp only [cellMem, dite_eq_left hlt, ih (by omega), Function.update_of_ne hne]
 
--- SKEL unit=g15.mf_model size=M route=entrywise; cellMem_update_of_le, r.tp, ph_norm
+omit [Fintype Q] [DecidableEq Q] in
+/-- **A sum over the cell configurations supported on those agreeing with `c₀` off the cell
+`j`** is a sum over the value of the cell `j`. -/
+theorem sum_cells_eq_sum_update {M : Type*} [AddCommMonoid M] (j : Fin (n + 2))
+    (c₀ : Fin (n + 2) → F2) (f : (Fin (n + 2) → F2) → M)
+    (hf : ∀ c, ¬ (∀ i, i ≠ j → c i = c₀ i) → f c = 0) :
+    ∑ c, f c = ∑ b : F2, f (Function.update c₀ j b) := by
+  refine (Fintype.sum_of_injective (Function.update c₀ j) (Function.update_injective c₀ j) _ f
+    (fun c hc => hf c fun h => hc ⟨c j, funext fun i => ?_⟩) fun _ => rfl).symm
+  by_cases hi : i = j
+  · subst hi
+    rw [Function.update_self]
+  · rw [Function.update_of_ne hi, h i hi]
+
+/-- Two cell configurations agreeing off the cell `j` encode the same memory before `j`. -/
+theorem cellMem_eq_of_agree (j : Fin (n + 2)) {c c' : Fin (n + 2) → F2}
+    (h : ∀ i, i ≠ j → c i = c' i) : A.cellMem j c' = A.cellMem j c := by
+  have hc : c' = Function.update c j (c' j) := funext fun i => by
+    by_cases hi : i = j
+    · subst hi
+      rw [Function.update_self]
+    · rw [Function.update_of_ne hi, h i hi]
+  rw [hc, cellMem_update_of_le A j j le_rfl]
+
+/-- **The Gram entries of a location on all cells**: between configurations of the cells
+agreeing off the cell `j`, those of the location on the qubits, the cell `j` and the
+environments; zero otherwise. -/
+theorem conjTranspose_kraus_mul_kraus_apply (r : A.MFReal F) (j : Fin (n + 2)) (k : r.I j)
+    (p p' : r.Sp) :
+    ((r.kraus j k)ᴴ * r.kraus j k) p p' = if ∀ i, i ≠ j → p.2 i = p'.2 i then
+      ((r.op j (A.circuit.gate j (A.cellMem j p.2)) k)ᴴ *
+        r.op j (A.circuit.gate j (A.cellMem j p.2)) k) ((p.1.1, p.2 j), p.1.2)
+          ((p'.1.1, p'.2 j), p'.1.2)
+    else 0 := by
+  rw [Matrix.mul_apply]
+  split_ifs with hpp
+  · have hc : Function.update p'.2 j 0 = Function.update p.2 j 0 := funext fun i => by
+      by_cases hi : i = j
+      · subst hi
+        rw [Function.update_self, Function.update_self]
+      · rw [Function.update_of_ne hi, Function.update_of_ne hi, hpp i hi]
+    have hph : star (r.ph j k (Function.update p.2 j 0)) * r.ph j k (Function.update p.2 j 0) =
+        1 := by
+      rw [Complex.star_def, Complex.conj_mul', r.ph_norm, Complex.ofReal_one, one_pow]
+    have hR : ∀ g : ((Q → F2) × F2) × (Q → r.Eb) → ℂ,
+        ∑ y, g y = ∑ a : (Q → F2) × (Q → r.Eb), ∑ b : F2, g ((a.1, b), a.2) := fun g => by
+      simp only [Fintype.sum_prod_type]
+      exact Finset.sum_congr rfl fun x _ => Finset.sum_comm
+    rw [Fintype.sum_prod_type, Matrix.mul_apply, hR]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [sum_cells_eq_sum_update j p.2 _ fun c hc => by
+      simp only [conjTranspose_apply, kraus, of_apply, ite_eq_right hc, star_zero, zero_mul]]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    have h1 : ∀ i, i ≠ j → Function.update p.2 j b i = p.2 i := fun i hi =>
+      Function.update_of_ne hi _ _
+    have h2 : ∀ i, i ≠ j → Function.update p.2 j b i = p'.2 i := fun i hi =>
+      (h1 i hi).trans (hpp i hi)
+    simp only [conjTranspose_apply, kraus, of_apply, ite_eq_left h1, ite_eq_left h2,
+      Function.update_self, hc, cellMem_eq_of_agree j hpp, star_mul']
+    rw [mul_mul_mul_comm, hph, one_mul]
+  · refine Finset.sum_eq_zero fun s _ => ?_
+    simp only [conjTranspose_apply, kraus, of_apply]
+    split_ifs with h1 h2
+    · exact absurd (fun i hi => (h1 i hi).symm.trans (h2 i hi)) hpp
+    · rw [mul_zero]
+    · rw [star_zero, zero_mul]
+    · rw [star_zero, zero_mul]
+
 /-- **Every location is trace preserving on the qubits, the environments and the cells.** -/
 theorem sum_kraus (r : A.MFReal F) (j : Fin (n + 2)) :
     ∑ k, (r.kraus j k)ᴴ * r.kraus j k = 1 := by
-  sorry
+  ext p p'
+  rw [Matrix.sum_apply]
+  simp_rw [conjTranspose_kraus_mul_kraus_apply]
+  split_ifs with hpp
+  · rw [← Matrix.sum_apply, r.tp j (A.cellMem j p.2), Matrix.one_apply, Matrix.one_apply]
+    refine if_congr ⟨fun h => ?_, fun h => by rw [h]⟩ rfl rfl
+    simp only [Prod.mk.injEq] at h
+    obtain ⟨⟨h1, h2⟩, h3⟩ := h
+    refine Prod.ext (Prod.ext h1 h3) (funext fun i => ?_)
+    by_cases hi : i = j
+    · subst hi
+      exact h2
+    · exact hpp i hi
+  · rw [Finset.sum_const_zero, Matrix.one_apply_ne fun h => hpp fun i _ => by rw [h]]
 
 /-- The initial state is the initial state of the qubits and the environments beside the cells
 in `|0⟩`. -/

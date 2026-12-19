@@ -51,6 +51,33 @@ eqs. (15.63)-(15.102)), Procedure 14.1.
 open Finset BS5Tower CSSLine
 open CSSTower hiding Input Inv Site TrRel ValidBlock ValidEC ValidGad bell_tower blockProg
 
+namespace LineCP
+
+/-- For `2 B q ≤ 1 / 2` the rate of the parents is at most `2 B √(2 q)`. -/
+theorem spreadRate_le_two_mul (B : ℕ) {q : ℝ} (hq : 0 ≤ q) (hq1 : 2 * q ≤ 1)
+    (h : (B : ℝ) * (2 * q) ≤ 1 / 2) : spreadRate B q ≤ 2 * B * Real.sqrt (2 * q) := by
+  have h2 := QCoh.one_add_pow_le_two B (by positivity) hq1 h
+  calc spreadRate B q ≤ B * Real.sqrt (2 * q) * 2 :=
+        mul_le_mul_of_nonneg_left h2 (by positivity)
+    _ = 2 * B * Real.sqrt (2 * q) := by ring
+
+/-- For `6 B q ≤ 1 / 2` the cube of the rate of the parents is at most
+`2 B ^ 3 (2 q) √(2 q)`: the order `q ^ (3 / 2)`. -/
+theorem spreadRate_pow_three_le (B : ℕ) {q : ℝ} (hq : 0 ≤ q) (hq1 : 2 * q ≤ 1)
+    (h : 3 * (B : ℝ) * (2 * q) ≤ 1 / 2) :
+    spreadRate B q ^ 3 ≤ 2 * B ^ 3 * (2 * q) * Real.sqrt (2 * q) := by
+  have h2 := QCoh.one_add_pow_le_two (B * 3) (by positivity) hq1 (by push_cast; linarith)
+  have hs : Real.sqrt (2 * q) ^ 3 = 2 * q * Real.sqrt (2 * q) := by
+    rw [pow_succ, Real.sq_sqrt (by positivity)]
+  calc spreadRate B q ^ 3
+      = (B : ℝ) ^ 3 * (2 * q * Real.sqrt (2 * q)) * (1 + 2 * q) ^ (B * 3) := by
+        rw [spreadRate, mul_pow, mul_pow, ← pow_mul, hs]
+    _ ≤ (B : ℝ) ^ 3 * (2 * q * Real.sqrt (2 * q)) * 2 :=
+        mul_le_mul_of_nonneg_left h2 (by positivity)
+    _ = 2 * B ^ 3 * (2 * q) * Real.sqrt (2 * q) := by ring
+
+end LineCP
+
 namespace BS5Line
 
 /-! ### The level map -/
@@ -72,16 +99,42 @@ theorem cohRate_succ (q : ℝ) (m : ℕ) : cohRate q (m + 1) = cohRate (cohStep 
 theorem cohStep_nonneg {q : ℝ} (hq : 0 ≤ q) : 0 ≤ cohStep q :=
   CoherentTower.truncRate_nonneg _ _ (LineCP.spreadRate_nonneg _ hq)
 
--- SKEL unit=g15.line_amp size=S route=B √(2q) ≤ 217440 · 1.5e-30, then one_add_pow_le_two
+/-- Below `10⁻⁶⁰`, `√(2 q) ≤ 3 / 2 · 10⁻³⁰`. -/
+theorem sqrt_two_mul_le {q : ℝ} (hq' : q ≤ 1 / 10 ^ 60) :
+    Real.sqrt (2 * q) ≤ 3 / 2 / 10 ^ 30 :=
+  Real.sqrt_le_iff.mpr ⟨by positivity, by norm_num at hq' ⊢; linarith⟩
+
 /-- Below `10⁻⁶⁰` the parents satisfy the smallness condition of Lemma 15.7. -/
 theorem small_line {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) :
     (1 + 4 * LineCP.spreadRate (1440 * 151) q) ^ 5785 ≤ 2 := by
-  sorry
+  have hs := sqrt_two_mul_le hq'
+  have hρ := LineCP.spreadRate_le_two_mul (1440 * 151) hq (by norm_num at hq' ⊢; linarith)
+    (by norm_num at hq' ⊢; linarith)
+  have hρ0 := LineCP.spreadRate_nonneg (1440 * 151) hq
+  generalize LineCP.spreadRate (1440 * 151) q = ρ at hρ hρ0 ⊢
+  generalize Real.sqrt (2 * q) = s at hs hρ
+  push_cast at hρ
+  refine QCoh.one_add_pow_le_two 5785 (by positivity) ?_ ?_ <;> norm_num at hs ⊢ <;> linarith
 
--- SKEL unit=g15.line_amp size=M route=truncRate_le, √(2q) ≤ 1.5e-30 and √(2q)^2 = 2q
 /-- **Below `10⁻⁶⁰` the level map at least halves the amplitude.** -/
 theorem cohStep_le_half {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) : cohStep q ≤ q / 2 := by
-  sorry
+  have hs := sqrt_two_mul_le hq'
+  have h3 := LineCP.spreadRate_pow_three_le (1440 * 151) hq (by norm_num at hq' ⊢; linarith)
+    (by norm_num at hq' ⊢; linarith)
+  have ht := CoherentTower.truncRate_le (t := 2) (LineCP.spreadRate_nonneg _ hq)
+    (small_line hq hq')
+  have hc : CoherentTower.truncConst 5785 2 = 4128036789760 := by
+    rw [CoherentTower.truncConst, show 2 + 1 = 3 from rfl, choose_5785]
+    norm_num
+  rw [hc] at ht
+  unfold cohStep
+  generalize CoherentTower.truncRate 5785 2 (LineCP.spreadRate (1440 * 151) q) = r at ht ⊢
+  generalize LineCP.spreadRate (1440 * 151) q = ρ at h3 ht
+  generalize Real.sqrt (2 * q) = s at hs h3
+  push_cast at h3
+  have hqs := mul_le_mul_of_nonneg_left hs hq
+  norm_num at ht h3 hqs ⊢
+  nlinarith
 
 theorem cohRate_nonneg {q : ℝ} (hq : 0 ≤ q) (m : ℕ) : 0 ≤ cohRate q m := by
   induction m generalizing q with
@@ -234,7 +287,6 @@ theorem norm_sum_cbadLine_ne_le (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog) 
     refine sum_eq_zero fun Φ hΦ => ?_
     rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (ne_empty_iff_nonempty.mp h')]
 
--- SKEL unit=g15.line_amp size=S route=norm_sum_cbadLine_ne_le, cohRate_le, (1 + q / 2 ^ m) ^ T → 1
 /-- **The threshold of the line tower for fault-path operators** (Gottesman, Section 15.2.2 with
 Theorem 15.5): for every amplitude `q ≤ 10⁻⁶⁰` and every `ε > 0`, from some level on the fault
 paths with a nonempty level-`0` fault path contribute at most `ε`, whatever the locally bounded
@@ -243,7 +295,19 @@ theorem exists_level_norm_sum_cbadLine_le (X : LinePlaced Out) (h0 : LineNN X.e 
     {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ Wt : Finset (lineTower X m).C.L → E,
       IsLocallyBounded Wt (fun _ => q) → ‖∑ Φ with cbadLine X h0 m Φ ≠ ∅, Wt Φ‖ ≤ ε := by
-  sorry
+  have h0' : Filter.Tendsto (fun m : ℕ => q / 2 ^ m) Filter.atTop (nhds 0) := by
+    simpa [div_eq_mul_inv] using
+      (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
+        (by norm_num)).const_mul q
+  have hlim : Filter.Tendsto (fun m : ℕ => (1 + q / 2 ^ m) ^ Fintype.card X.C.L)
+      Filter.atTop (nhds 1) := by
+    simpa using (tendsto_const_nhds (x := (1 : ℝ))).add h0' |>.pow (Fintype.card X.C.L)
+  obtain ⟨m₀, hm₀⟩ :=
+    Filter.eventually_atTop.mp ((tendsto_order.mp hlim).2 (1 + ε) (by linarith))
+  refine ⟨m₀, fun m hm Wt hW => (norm_sum_cbadLine_ne_le X h0 hq hq' m Wt hW).trans ?_⟩
+  have h1 : (1 + cohRate q m) ^ Fintype.card X.C.L ≤ (1 + q / 2 ^ m) ^ Fintype.card X.C.L :=
+    pow_le_pow_left₀ (by linarith [cohRate_nonneg hq m]) (by linarith [cohRate_le hq hq' m]) _
+  linarith [hm₀ m hm]
 
 end Tower
 
