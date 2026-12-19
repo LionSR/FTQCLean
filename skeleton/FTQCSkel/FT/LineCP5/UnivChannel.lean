@@ -164,9 +164,119 @@ end UKNoise
 
 section KrausThreshold
 
+/-- **The probability of a set of outcomes of a readout** is the weight of the configurations
+read out in that set. -/
+theorem sum_outDistQ_filter {X O : Type} [Fintype X] [Fintype O] [DecidableEq O] {H : Type*}
+    [NormedAddCommGroup H] (f : X → O) (Ψ : StateSp X H) (P : O → Prop) [DecidablePred P] :
+    ∑ o with P o, outDistQ f Ψ o = ∑ p with P (f p), ‖Ψ p‖ ^ 2 := by
+  unfold outDistQ
+  rw [← sum_fiberwise_of_maps_to (s := {p | P (f p)}) (t := {o | P o}) (g := f)
+    fun p hp => by simpa using hp]
+  refine sum_congr rfl fun o ho => sum_congr (Finset.ext fun p => ?_) fun _ _ => rfl
+  simp only [mem_filter, mem_univ, true_and] at ho ⊢
+  exact ⟨fun h => ⟨by rw [h]; exact ho, h⟩, And.right⟩
+
+/-- **The statistical distance to a deterministic distribution**: if `b` is a probability
+distribution vanishing outside `o`, the statistical distance of a probability distribution `d`
+to `b` is the weight that `d` gives to the zeros of `b`. -/
+theorem statDist_eq_sum_of_det {O : Type} [Fintype O] {d b : O → ℝ} (hd : IsProbDist d)
+    (hb : IsProbDist b) {o : O} (hdet : ∀ o', o' ≠ o → b o' = 0) :
+    statDist d b = ∑ o' with b o' = 0, d o' := by
+  classical
+  have hb1 : b o = 1 := by
+    have h := hb.sum_eq_one
+    rw [Fintype.sum_eq_add_sum_compl o, sum_eq_zero fun o' ho' => hdet o' (by simpa using ho'),
+      add_zero] at h
+    exact h
+  have hpt : b = PauliFrame.pointDistOn o := by
+    funext o'
+    unfold PauliFrame.pointDistOn
+    split_ifs with h
+    · rw [h, hb1]
+    · exact hdet o' h
+  have hfil : ({o' | b o' = 0} : Finset O) = {o}ᶜ := by
+    ext o'
+    simp only [mem_filter, mem_univ, true_and, mem_compl, mem_singleton]
+    exact ⟨fun h h' => one_ne_zero ((hb1.symm.trans (congrArg b h'.symm)).trans h), hdet o'⟩
+  have h := hd.sum_eq_one
+  rw [Fintype.sum_eq_add_sum_compl o] at h
+  rw [hfil, hpt, BitTower.statDist_pointDistOn_eq hd]
+  linarith
+
+/-- **The ideal outcome distribution of a universal circuit is a probability distribution**:
+the Born probabilities with causal adaptive bases sum to `1`. -/
+theorem UCirc.isProbDist_bornLaw [Fintype Out] [DecidableEq Out] (A : UCirc Out) :
+    IsProbDist A.bornLaw where
+  nonneg o := sum_nonneg fun r _ => by
+    split_ifs
+    · exact CSSInput.recDistI_nonneg (CSSInput.rebase A.C (A.bas r)) A.hρ.psd 0 r
+    · exact le_rfl
+  sum_eq_one := by
+    unfold UCirc.bornLaw
+    rw [sum_comm]
+    simp only [sum_ite_eq, mem_univ, ↓reduceIte]
+    have h := CSSInput.sum_adaptive_recDistI A.causal A.ρ 0
+    rw [A.hρ.trace_eq, Complex.one_re] at h
+    exact h
+
+/-- **The bound of the universal line tower vanishes with the level**: for every amplitude
+`q ≤ 10⁻⁶⁰`, every number `T` of locations and every `ε > 0`, the bound
+`((1 + q_m) ^ T - 1) ^ 2` of the level `m` is at most `ε` from some level on. -/
+theorem exists_level_cohRate_le (T : ℕ) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) {ε : ℝ}
+    (hε : 0 < ε) : ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ((1 + BS5Line.cohRate q m) ^ T - 1) ^ 2 ≤ ε := by
+  have h0 : Filter.Tendsto (fun m : ℕ => q / 2 ^ m) Filter.atTop (nhds 0) := by
+    simpa [div_eq_mul_inv] using
+      (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
+        (by norm_num)).const_mul q
+  have hlim : Filter.Tendsto (fun m : ℕ => (1 + q / 2 ^ m) ^ T) Filter.atTop (nhds 1) := by
+    simpa using (tendsto_const_nhds (x := (1 : ℝ))).add h0 |>.pow T
+  have hs := Real.sqrt_pos.mpr hε
+  obtain ⟨m₀, hm₀⟩ :=
+    Filter.eventually_atTop.mp ((tendsto_order.mp hlim).2 (1 + Real.sqrt ε) (by linarith))
+  refine ⟨m₀, fun m hm => ?_⟩
+  have hc := BS5Line.cohRate_nonneg hq m
+  have h1 : (1 + BS5Line.cohRate q m) ^ T ≤ (1 + q / 2 ^ m) ^ T :=
+    pow_le_pow_left₀ (by linarith) (by linarith [BS5Line.cohRate_le hq hq' m]) _
+  have h2 : 1 ≤ (1 + BS5Line.cohRate q m) ^ T := one_le_pow₀ (by linarith)
+  calc ((1 + BS5Line.cohRate q m) ^ T - 1) ^ 2 ≤ Real.sqrt ε ^ 2 :=
+        pow_le_pow_left₀ (by linarith) (by linarith [hm₀ m hm]) 2
+    _ = ε := Real.sq_sqrt hε.le
+
 variable [Fintype Out] [DecidableEq Out] {K : Type} [Fintype K] {N₀ : ℕ}
 
--- SKEL unit=g15.lu5_chan size=M route=exists_level_wrongProbU on toUNoise, outDistQ_toUNoise
+/-- **Universal circuits on a single line under independent noise in Kraus form, the bound at
+one level** (Gottesman, Section 15.2.2 with eq. (15.33) and Theorem 15.5): at the level `m` of
+the universal `[[25, 1, 5]]` line tower on the encoded pure input, every independent noise in
+Kraus form with feed-forward of amplitude `q ≤ 10⁻⁶⁰` gives an outcome that the ideal circuit
+never produces with probability at most `((1 + q_m) ^ T - 1) ^ 2`. -/
+theorem wrongProb_uk_le (A : UCirc Out) (e₀ : A.C.Q ≃ Fin N₀) (h0 : LineNN e₀ A.C.prog)
+    {ψ : (A.C.Q → F2) → ℂ} (hψ : A.ρ = vecMulVec ψ (star ψ)) (m : ℕ) {q : ℝ} (hq : 0 ≤ q)
+    (hq' : q ≤ 1 / 10 ^ 60) (N : UKNoise (ultower A e₀ m).lv K q) :
+    ∑ o with A.bornLaw o = 0, N.law (encU A e₀ m ψ) o ≤
+      ((1 + BS5Line.cohRate q m) ^ Fintype.card A.C.L - 1) ^ 2 := by
+  classical
+  have hg := ugood_ultower e₀ m
+  have h := wrongProbU_le (H := Bath K) A e₀ h0 hψ m hq hq' (N.toUNoiseOfUGood hq hg)
+    (bathVac K)
+  rw [norm_bathVac, mul_one] at h
+  rw [← N.outDistQ_toUNoiseOfUGood hq hg _ (norm_bathVac K), sum_outDistQ_filter]
+  exact h
+
+/-- **The outcome law of independent noise in Kraus form on the encoded pure input is a
+probability distribution.** -/
+theorem isProbDist_law_uk (A : UCirc Out) (e₀ : A.C.Q ≃ Fin N₀) {ψ : (A.C.Q → F2) → ℂ}
+    (hψ : A.ρ = vecMulVec ψ (star ψ)) (m : ℕ) {q : ℝ} (hq : 0 ≤ q)
+    (N : UKNoise (ultower A e₀ m).lv K q) : IsProbDist (N.law (encU A e₀ m ψ)) := by
+  classical
+  have hg := ugood_ultower e₀ m
+  rw [← N.outDistQ_toUNoiseOfUGood hq hg _ (norm_bathVac K)]
+  refine isProbDist_outDistQ _ ?_
+  rw [UNoise.norm_evolution (N.toUNoiseOfUGood hq hg) hg
+    (fun κ => (N.N κ).toQNoise_isIsometric hq) (QRead.vec_zero_clearOff _ _)]
+  have h := QRead.norm_vec_zero (L := (ultower A e₀ m).lv.B.L) (encU A e₀ m ψ) (bathVac K)
+  rw [sum_norm_encU, UCirc.sum_norm_of_pure hψ, norm_bathVac, one_pow, one_mul] at h
+  exact (pow_left_inj₀ (norm_nonneg _) zero_le_one two_ne_zero).mp (h.trans (one_pow 2).symm)
+
 /-- **Universal circuits on a single line under independent noise in Kraus form** (Gottesman,
 Section 15.2.2 with eq. (15.33)): for every amplitude `q ≤ 10⁻⁶⁰` and every `ε > 0`, from some
 level on, the universal `[[25, 1, 5]]` line tower on the encoded pure input, with every
@@ -177,9 +287,9 @@ theorem exists_level_wrongProb_uk (A : UCirc Out) (e₀ : A.C.Q ≃ Fin N₀)
     {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : UKNoise (ultower A e₀ m).lv K q,
       ∑ o with A.bornLaw o = 0, N.law (encU A e₀ m ψ) o ≤ ε := by
-  sorry
+  obtain ⟨m₀, hm₀⟩ := exists_level_cohRate_le (Fintype.card A.C.L) hq hq' hε
+  exact ⟨m₀, fun m hm N => (wrongProb_uk_le A e₀ h0 hψ m hq hq' N).trans (hm₀ m hm)⟩
 
--- SKEL unit=g15.lu5_chan size=S route=exists_level_statDistU_det on toUNoise, outDistQ_toUNoise
 /-- **The same as a statistical distance, for a deterministic outcome.** -/
 theorem exists_level_statDist_uk_det (A : UCirc Out) (e₀ : A.C.Q ≃ Fin N₀)
     (h0 : LineNN e₀ A.C.prog) {ψ : (A.C.Q → F2) → ℂ} (hψ : A.ρ = vecMulVec ψ (star ψ))
@@ -187,7 +297,10 @@ theorem exists_level_statDist_uk_det (A : UCirc Out) (e₀ : A.C.Q ≃ Fin N₀)
     (hdet : ∀ o', o' ≠ o → A.bornLaw o' = 0) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : UKNoise (ultower A e₀ m).lv K q,
       statDist (N.law (encU A e₀ m ψ)) A.bornLaw ≤ ε := by
-  sorry
+  obtain ⟨m₀, hm₀⟩ := exists_level_cohRate_le (Fintype.card A.C.L) hq hq' hε
+  refine ⟨m₀, fun m hm N => ?_⟩
+  rw [statDist_eq_sum_of_det (isProbDist_law_uk A e₀ hψ m hq N) A.isProbDist_bornLaw hdet]
+  exact (wrongProb_uk_le A e₀ h0 hψ m hq hq' N).trans (hm₀ m hm)
 
 end KrausThreshold
 

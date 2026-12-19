@@ -777,6 +777,122 @@ private theorem fin_runMem_copyGad (m₁ m₁' : M) (b₀ b₀' : B → Sc)
 
 end Gad
 
+/-! ### The EC gadget of a link inside the compiled circuit -/
+
+section EC
+
+variable (k : Layout.ULink C.blk)
+
+/-- The location of the compiled circuit of the `i`-th location of the EC gadget of `k`. -/
+private noncomputable def ecLoc (i : Fin (K.ne + 2)) : Fin (K.nc C + 2) :=
+  (K.locE C).symm (.inr (k, i))
+
+omit [Inhabited Lb] in
+/-- The `i`-th location of the EC gadget of `k` is that location of the compiled circuit. -/
+private theorem locE_ecLoc (i : Fin (K.ne + 2)) : K.locE C (K.ecLoc C k i) = .inr (k, i) :=
+  (K.locE C).apply_symm_apply _
+
+omit [Inhabited Lb] in
+/-- The locations of the EC gadget of `k` run in their order. -/
+private theorem ecLoc_strictMono : StrictMono (K.ecLoc C k) := by
+  intro i i' h
+  rw [← K.ckey_locE_lt C, locE_ecLoc, locE_ecLoc]
+  simp [ckey, Prod.Lex.toLex_lt_toLex, h]
+
+omit [Inhabited Lb] in
+/-- **The locations of the EC gadget of `k` in the compiled circuit**, in time order. -/
+private theorem ecList_eq :
+    ecList (K.ce C) k = (List.finRange (K.ne + 2)).map (K.ecLoc C k) := by
+  refine List.Pairwise.eq_of_mem_iff ((List.pairwise_lt_finRange _).filter _)
+    (List.pairwise_map.2 ((List.pairwise_lt_finRange _).imp fun h => K.ecLoc_strictMono C k h))
+    fun x => ?_
+  simp only [ecList, List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq,
+    List.mem_map]
+  constructor
+  · rintro ⟨a, ha⟩
+    have h1 : K.csite C (K.locE C x) = DagExRec.Site.ec k a := ha
+    rcases hx : K.locE C x with ⟨j', i⟩ | ⟨k', i⟩
+    · rw [hx] at h1
+      exact absurd h1.symm (DagExRec.Site.ec_ne_gad _ _ _ _)
+    · rw [hx] at h1
+      obtain ⟨rfl, rfl⟩ := DagExRec.Site.ec_injective2 h1
+      exact ⟨i, (Equiv.symm_apply_eq _).2 hx.symm⟩
+  · rintro ⟨i, rfl⟩
+    exact ⟨i, by
+      change K.csite C (K.locE C (K.ecLoc C k i)) = _
+      rw [locE_ecLoc]
+      rfl⟩
+
+/-- The outcomes of a location of the EC gadget of `k` in the compiled circuit as those of the
+location of the EC gadget. -/
+private noncomputable def ecEO (i : Fin (K.ne + 2)) :
+    (K.compile C).cm.O (K.ecLoc C k i) ≃ A.O (K.ec.sh i) :=
+  Equiv.cast (congrArg (fun l => A.O (K.csh C l)) (K.locE_ecLoc C k i))
+
+omit [Inhabited Lb] in
+/-- The systems of a location of the EC gadget of `k` in the compiled circuit are those of the
+location in the EC gadget alone, placed on the block of `k`. -/
+private theorem blk_ecLoc (i : Fin (K.ne + 2)) :
+    (K.compile C).blk (K.ecLoc C k i) =
+      (K.ec.blk i).map ⟨fun w => (k.val.2, w), Prod.mk_right_injective _⟩ := by
+  have key : ∀ l : K.CLoc C, l = .inr (k, i) →
+      univ.map (K.cpos C l) = (univ.map (K.ec.pos i)).map
+        ⟨fun w => (k.val.2, w), Prod.mk_right_injective _⟩ := by
+    rintro l rfl
+    rw [Finset.map_map]
+    rfl
+  exact key _ (K.locE_ecLoc C k i)
+
+omit [Inhabited Lb] in
+/-- **The instrument of a location of the EC gadget of `k` in the compiled circuit** is that of
+the location in the EC gadget alone, placed on the block of `k`. -/
+private theorem gate_ecLoc (i : Fin (K.ne + 2)) (m₁ : M) (b : B → Sc) (s : Sc)
+    (o : (K.compile C).cm.O (K.ecLoc C k i)) :
+    (K.compile C).cm.gate (K.ecLoc C k i) (m₁, Function.update b k.val.2 s) o =
+      lift ⟨fun w => (k.val.2, w), Prod.mk_right_injective _⟩
+        (lift (K.ec.pos i) (A.gate (K.ec.sh i) (K.ec.sel i s) (K.ecEO C k i o))) := by
+  have key : ∀ (l : K.CLoc C) (hl : l = .inr (k, i)) (o : A.O (K.csh C l)),
+      lift (K.cpos C l) (A.gate (K.csh C l) (K.csel C l (m₁, Function.update b k.val.2 s)) o) =
+        lift ⟨fun w => (k.val.2, w), Prod.mk_right_injective _⟩
+          (lift (K.ec.pos i) (A.gate (K.ec.sh i) (K.ec.sel i s)
+            (cast (congrArg (fun l => A.O (K.csh C l)) hl) o))) := by
+    rintro l rfl o
+    rw [← lift_trans]
+    simp only [cpos, csel, Function.update_self]
+    rfl
+  exact key _ (K.locE_ecLoc C k i) o
+
+omit [Inhabited Lb] in
+/-- **The update of the memory by a location of the EC gadget of `k` in the compiled circuit**:
+the scratch of the block of `k` as in the EC gadget alone. -/
+private theorem upd_ecLoc (i : Fin (K.ne + 2)) (m₁ : M) (b : B → Sc) (s : Sc)
+    (o : (K.compile C).cm.O (K.ecLoc C k i)) :
+    (K.compile C).cm.upd (K.ecLoc C k i) (m₁, Function.update b k.val.2 s) o =
+      (m₁, Function.update b k.val.2 (K.ec.upd i s (A.vis _ (K.ecEO C k i o)))) := by
+  have key : ∀ (l : K.CLoc C) (hl : l = .inr (k, i)) (o : A.O (K.csh C l)),
+      K.cupd C l (m₁, Function.update b k.val.2 s) (A.vis _ o) =
+        (m₁, Function.update b k.val.2 (K.ec.upd i s
+          (A.vis _ (cast (congrArg (fun l => A.O (K.csh C l)) hl) o)))) := by
+    rintro l rfl o
+    simp only [cupd, Function.update_self, Function.update_idem]
+    rfl
+  exact key _ (K.locE_ecLoc C k i) o
+
+/-- **The EC gadget alone is a copy inside the compiled circuit** on the block of `k`, for the
+memory `m₁` of `C` and the scratch `b` of the other blocks. -/
+private noncomputable def copyEC (m₁ : M) (b : B → Sc) :
+    Copy (K.compile C).cm K.ecC (K.compile C).blk K.ec.blk where
+  ι := ⟨fun w => (k.val.2, w), Prod.mk_right_injective _⟩
+  g := K.ecLoc C k
+  g_mono := K.ecLoc_strictMono C k
+  eO := K.ecEO C k
+  ext s := (m₁, Function.update b k.val.2 s)
+  blk_sub i := (K.blk_ecLoc C k i).le
+  gate_eq i s o := K.gate_ecLoc C k i m₁ b s o
+  upd_eq i s o _ := K.upd_ecLoc C k i m₁ b s o
+
+end EC
+
 /-- **The gadget of `j` inside a realization of the compiled circuit is the gadget alone,
 placed** (Gottesman, Definitions 10.2, 10.5): there is a realization of the gadget of the shape
 of `j` alone, for the parameter selected by the memory, with the environments of its systems,
@@ -825,8 +941,6 @@ theorem exists_alone_gad (j : Fin (n + 2)) (m : M × (B → Sc)) :
     rw [h0, K.runMem_gad C j]
     exact K.fin_runMem_copyGad C j _ _ _ _ _ _ o
 
--- SKEL unit=g14.tk_cut size=L route=as exists_alone_gad for the list of locE.symm (inr (k, i)),
---   the instruments read the scratch of the block of k only
 /-- **The EC gadget of a link inside a realization of the compiled circuit is the EC gadget
 alone, placed on the block of the link.** -/
 theorem exists_alone_ec (k : Layout.ULink C.blk) (m : M × (B → Sc)) :
@@ -838,7 +952,15 @@ theorem exists_alone_ec (k : Layout.ULink C.blk) (m : M × (B → Sc)) :
       ∀ pth, r.toViewRealization.pOp (ecList (K.ce C) k) m pth =
         place ⟨fun w => (k.val.2, w), Prod.mk_right_injective _⟩
           (rs.pOp (List.finRange (K.ne + 2)) (m.2 k.val.2) (φ pth)) := by
-  sorry
+  have : Nonempty Sc := ⟨K.s0⟩
+  obtain ⟨e⟩ := nonempty_of_trace_eq_one r.env_trace
+  let D := K.copyEC C k m.1 m.2
+  have hm : D.ext (m.2 k.val.2) = m := Prod.ext rfl (Function.update_eq_self _ _)
+  rw [K.ecList_eq C k]
+  refine ⟨_, D.real r fun w => e (D.ι w), D.pidxEquiv r _ _, D.card_filter,
+    fun i s k' => D.regLocal_real r _ i s k', fun pth => ?_⟩
+  have h := D.pOp_map r (fun w => e (D.ι w)) _ (List.pairwise_lt_finRange _) (m.2 k.val.2) pth
+  rwa [hm] at h
 
 end Kit
 

@@ -72,12 +72,12 @@ section LiftSkel
 variable {α β X : Type} [Fintype α] [Fintype β] [DecidableEq β] [DecidableEq X]
 
 /-- The configuration of the systems `α` read off a configuration of the systems `ι α`. -/
-def liftRestr (ι : α ↪ β) (c : ∀ _ : {b // b ∈ univ.map ι}, X) : α → X :=
+private def liftRestr (ι : α ↪ β) (c : ∀ _ : {b // b ∈ univ.map ι}, X) : α → X :=
   fun a => c ⟨ι a, mem_map_of_mem ι (mem_univ a)⟩
 
 omit [Fintype β] [DecidableEq β] [DecidableEq X] in
 /-- Reading a configuration of the systems `ι α` as a configuration of `α` is bijective. -/
-theorem liftRestr_bijective (ι : α ↪ β) : Function.Bijective (liftRestr (X := X) ι) := by
+private theorem liftRestr_bijective (ι : α ↪ β) : Function.Bijective (liftRestr (X := X) ι) := by
   refine ⟨fun c c' h => funext fun b => ?_, fun g => ?_⟩
   · obtain ⟨a, -, ha⟩ := mem_map.1 b.property
     have hb : b = ⟨ι a, mem_map_of_mem ι (mem_univ a)⟩ := Subtype.ext ha.symm
@@ -89,7 +89,7 @@ theorem liftRestr_bijective (ι : α ↪ β) : Function.Bijective (liftRestr (X 
 
 /-- **A placed operator is the operator `N ⊗ 1`** on the systems `ι α`, with `N` read on the
 configurations of these systems. -/
-theorem lift_eq_placeOn (ι : α ↪ β) (N : Matrix (α → X) (α → X) ℂ) :
+private theorem lift_eq_placeOn (ι : α ↪ β) (N : Matrix (α → X) (α → X) ℂ) :
     lift ι N = Matrix.placeOn (X := fun _ : β => X) (univ.map ι)
       (N.submatrix (liftRestr ι) (liftRestr ι)) := by
   ext σ τ
@@ -98,29 +98,29 @@ theorem lift_eq_placeOn (ι : α ↪ β) (N : Matrix (α → X) (α → X) ℂ) 
   simp only [mem_map, mem_univ, true_and, not_exists]
 
 /-- Placement is multiplicative. -/
-theorem lift_mul [DecidableEq α] [Fintype X] (ι : α ↪ β) (N N' : Matrix (α → X) (α → X) ℂ) :
+private theorem lift_mul [DecidableEq α] [Fintype X] (ι : α ↪ β) (N N' : Matrix (α → X) (α → X) ℂ) :
     lift ι (N * N') = lift ι N * lift ι N' := by
   rw [lift_eq_placeOn, lift_eq_placeOn, lift_eq_placeOn, ← Matrix.placeOn_mul,
     Matrix.submatrix_mul _ _ _ _ _ (liftRestr_bijective ι)]
 
 /-- Placement preserves the identity. -/
-theorem lift_one (ι : α ↪ β) : lift ι (1 : Matrix (α → X) (α → X) ℂ) = 1 := by
+private theorem lift_one (ι : α ↪ β) : lift ι (1 : Matrix (α → X) (α → X) ℂ) = 1 := by
   rw [lift_eq_placeOn, Matrix.submatrix_one _ (liftRestr_bijective ι).injective,
     Matrix.placeOn_one]
 
 /-- Placement commutes with the adjoint. -/
-theorem lift_conjTranspose (ι : α ↪ β) (N : Matrix (α → X) (α → X) ℂ) :
+private theorem lift_conjTranspose (ι : α ↪ β) (N : Matrix (α → X) (α → X) ℂ) :
     (lift ι N)ᴴ = lift ι Nᴴ := by
   rw [lift_eq_placeOn, lift_eq_placeOn, Matrix.placeOn_conjTranspose,
     Matrix.conjTranspose_submatrix]
 
 /-- Placement of the zero operator. -/
-theorem lift_zero (ι : α ↪ β) : lift ι (0 : Matrix (α → X) (α → X) ℂ) = 0 := by
+private theorem lift_zero (ι : α ↪ β) : lift ι (0 : Matrix (α → X) (α → X) ℂ) = 0 := by
   ext σ τ
   simp [lift_apply]
 
 /-- Placement is additive over finite sums. -/
-theorem lift_sum (ι : α ↪ β) {I : Type} (s : Finset I) (N : I → Matrix (α → X) (α → X) ℂ) :
+private theorem lift_sum (ι : α ↪ β) {I : Type} (s : Finset I) (N : I → Matrix (α → X) (α → X) ℂ) :
     lift ι (∑ o ∈ s, N o) = ∑ o ∈ s, lift ι (N o) := by
   ext σ τ
   simp only [lift_apply, Matrix.sum_apply]
@@ -489,9 +489,8 @@ noncomputable def encIn (ψ : (B → Lb) → ℂ) : (B × W → Lb) → ℂ :=
   (Compile.gd K.code (Equiv.refl (B × W)))ᴴ *ᵥ
     fun x : (B → Lb) × (B → Rb) => ψ x.1 * if x.2 = fun _ => K.code.zero then 1 else 0
 
-omit [Fintype B] [DecidableEq B] in
 /-- The \*-decoder of the blocks of the compiled circuit is unitary. -/
-theorem gd_mul_conjTranspose [Fintype B] [DecidableEq B] :
+theorem gd_mul_conjTranspose :
     Compile.gd K.code (Equiv.refl (B × W)) * (Compile.gd K.code (Equiv.refl (B × W)))ᴴ = 1 := by
   rw [Compile.gd, conjTranspose_submatrix, submatrix_mul_equiv, BlockCode.gDec_unitary,
     submatrix_id_id]

@@ -45,10 +45,9 @@ theorem syn0_filt (b : B) :
     · simp [hb]
   rw [h, BlockCode.synZeroG, Matrix.mul_vecMulVec, BlockCode.gFilt_mulVec_single]
 
-omit [DecidableEq W] [Fintype B] [DecidableEq B] in
-/-- The pure state of a vector moved by the adjoint of a matrix `M` is the pure state of the
-vector conjugated by `M`. -/
-theorem vecMulVec_conjTranspose_mulVec {m p : Type} [Fintype m] (U : Matrix m p ℂ)
+/-- The pure state of a vector moved by the adjoint of a matrix `U` is the pure state of the
+vector conjugated by `U`. -/
+private theorem vecMulVec_conjTranspose_mulVec {m p : Type} [Fintype m] (U : Matrix m p ℂ)
     (v : m → ℂ) : vecMulVec (Uᴴ *ᵥ v) (star (Uᴴ *ᵥ v)) = Uᴴ * vecMulVec v (star v) * U := by
   rw [Matrix.mul_assoc, vecMulVec_mul, mul_vecMulVec, star_mulVec, conjTranspose_conjTranspose]
 
@@ -65,10 +64,9 @@ theorem input_eq :
     Pi.star_apply, Pi.single_apply, star_mul', ACircuit.cm, Prog.cm]
   split_ifs <;> simp
 
-omit [DecidableEq W] [Fintype B] [DecidableEq B] in
 /-- A diagonal operator whose entries factor through `r` is the combination of the diagonal
 projectors on the fibres of `r`. -/
-theorem diagonal_comp_eq_sum {Y Z : Type} [DecidableEq Y] [Fintype Z] [DecidableEq Z]
+private theorem diagonal_comp_eq_sum {Y Z : Type} [DecidableEq Y] [Fintype Z] [DecidableEq Z]
     (r : Y → Z) (f : Z → ℂ) :
     diagonal (fun y => f (r y)) =
       ∑ z, f z • diagonal (fun y => if r y = z then (1 : ℂ) else 0) := by
@@ -76,9 +74,8 @@ theorem diagonal_comp_eq_sum {Y Z : Type} [DecidableEq Y] [Fintype Z] [Decidable
   simp only [Matrix.sum_apply, Matrix.smul_apply, diagonal_apply, smul_eq_mul]
   by_cases h : y = y' <;> simp [h]
 
-omit [DecidableEq W] [Fintype B] [DecidableEq B] in
 /-- A product operator of diagonal operators is diagonal, with the products of the entries. -/
-theorem piKron_diagonal {ι : Type} [Fintype ι] {X : ι → Type} [∀ i, DecidableEq (X i)]
+private theorem piKron_diagonal {ι : Type} [Fintype ι] {X : ι → Type} [∀ i, DecidableEq (X i)]
     (d : ∀ i, X i → ℂ) :
     piKron (fun i => diagonal (d i)) = diagonal fun x => ∏ i, d i (x i) := by
   ext x y
