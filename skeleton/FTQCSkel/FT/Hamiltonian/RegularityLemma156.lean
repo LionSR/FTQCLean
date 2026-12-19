@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.Hamiltonian.RegularityTimeOrdered
+import Mathlib.MeasureTheory.Function.Floor
 
 /-!
 # Lemma 15.6 for Hamiltonians with no regularity in time
@@ -54,6 +55,68 @@ namespace NonMarkovianLimit
 
 open NonMarkovianModel FaultPathExpansion
 
+section Moebius
+
+variable {α G : Type*} [AddCommGroup G]
+
+/-- **Möbius inversion on the subsets of a set**, the inverse composition of
+`NonMarkovianLimit.sum_powerset_neg_one_pow_smul_sum`: for a function `f` on finite sets,
+`∑_{Ξ ⊆ Ω} ∑_{Υ ⊆ Ξ} (-1) ^ (|Ξ| - |Υ|) f Υ = f Ω`. -/
+theorem sum_powerset_sum_neg_one_pow_smul (f : Finset α → G) (Ω : Finset α) :
+    ∑ Ξ ∈ Ω.powerset, ∑ Υ ∈ Ξ.powerset, (-1 : ℤ) ^ (#Ξ - #Υ) • f Υ = f Ω := by
+  classical
+  rw [sum_comm' (t' := Ω.powerset) (s' := fun Υ => Icc Υ Ω) fun Ξ Υ => by
+    simp only [mem_powerset, mem_Icc]
+    constructor
+    · rintro ⟨h1, h2⟩; exact ⟨⟨h2, h1⟩, h2.trans h1⟩
+    · rintro ⟨⟨h1, h2⟩, -⟩; exact ⟨h2, h1⟩]
+  simp_rw [← sum_smul]
+  rw [sum_eq_single Ω (fun Υ hΥ hne => ?_) fun h => absurd (mem_powerset_self Ω) h]
+  · simp
+  have hsub := mem_powerset.mp hΥ
+  have hd : ∀ V ∈ (Ω \ Υ).powerset, Disjoint Υ V := fun V hV =>
+    disjoint_left.mpr fun x hx hxV => (mem_sdiff.mp (mem_powerset.mp hV hxV)).2 hx
+  rw [Icc_eq_image_powerset hsub, sum_image fun V hV V' hV' h => ?_]
+  · rw [sum_congr rfl fun V hV => by rw [card_union_of_disjoint (hd V hV), Nat.add_sub_cancel_left],
+      sum_powerset_neg_one_pow_card_of_nonempty, zero_smul]
+    exact sdiff_nonempty.mpr fun h => hne (Subset.antisymm hsub h)
+  · have h' := congrArg (· \ Υ) h
+    simpa [union_sdiff_cancel_left (hd V (mem_coe.mp hV)),
+      union_sdiff_cancel_left (hd V' (mem_coe.mp hV'))] using h'
+
+end Moebius
+
+section Dyson
+
+variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [NormOneClass A] [CompleteSpace A]
+
+/-- **The evolution is continuous in the generator for the `L¹` norm**: if the generators `G n`
+converge to `H` in `L¹` on `[0, T]`, the evolutions over `[0, T]` converge. -/
+theorem tendsto_dysonExp_of_tendsto_integral {G : ℕ → ℝ → A} {H : ℝ → A} {T : ℝ} (hT : 0 ≤ T)
+    (hG : ∀ n, IntervalIntegrable (G n) volume 0 T) (hH : IntervalIntegrable H volume 0 T)
+    (hlim : Filter.Tendsto (fun n => ∫ s in (0 : ℝ)..T, ‖G n s - H s‖) Filter.atTop (nhds 0)) :
+    Filter.Tendsto (fun n => dysonExp (G n) T) Filter.atTop (nhds (dysonExp H T)) := by
+  set I := ∫ s in (0 : ℝ)..T, ‖H s‖
+  set ε := fun n => ∫ s in (0 : ℝ)..T, ‖G n s - H s‖ with hε
+  have hε0 : ∀ n, 0 ≤ ε n := fun n => intervalIntegral.integral_nonneg hT fun s _ => norm_nonneg _
+  have hbound : ∀ n, ∫ s in (0 : ℝ)..T, ‖G n s‖ ≤ I + ε n := by
+    intro n
+    rw [hε, ← intervalIntegral.integral_add hH.norm ((hG n).sub hH).norm]
+    refine intervalIntegral.integral_mono_on hT (hG n).norm (hH.norm.add ((hG n).sub hH).norm)
+      fun s _ => ?_
+    calc ‖G n s‖ = ‖H s + (G n s - H s)‖ := by rw [add_sub_cancel]
+      _ ≤ _ := norm_add_le _ _
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero (fun n => norm_nonneg _)
+    (fun n => (norm_dysonExp_sub_le hT (hG n) hH).trans ?_)
+    (g := fun n => ε n * Real.exp (I + ε n + I)) ?_
+  · exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by linarith [hbound n])) (hε0 n)
+  · have h := hlim.mul (Real.continuous_exp.tendsto _ |>.comp
+      ((tendsto_const_nhds (x := I)).add hlim |>.add (tendsto_const_nhds (x := I))))
+    simpa using h
+
+end Dyson
+
 section Hamiltonian
 
 variable {A : Type*} [CStarAlgebra A] {r : ℕ} (HS HB : ℝ → A) (h : Fin (r + 1) → ℝ → A)
@@ -70,41 +133,113 @@ integrable terms. -/
 noncomputable def regW (D : ℕ) (Ω : Finset Loc) : A :=
   ∑ Ξ ∈ Ω.powerset, (-1 : ℤ) ^ (#Ω - #Ξ) • regEvolution HS HB h cloc D Ξ
 
--- SKEL unit=g15.rg_lemma156 size=S route=Möbius inversion on the powerset
 /-- **`W_Ω` performs the ideal operation outside `Ω`** (Lemma 15.6): `∑_{Ξ ⊆ Ω} W_Ξ = U^Ω`, the
 evolution with the interaction switched off outside `Ω`. No hypothesis is needed. -/
 theorem sum_subset_regW (D : ℕ) (Ω : Finset Loc) :
-    ∑ Ξ ∈ Ω.powerset, regW HS HB h cloc D Ξ = regEvolution HS HB h cloc D Ω := by
-  sorry
+    ∑ Ξ ∈ Ω.powerset, regW HS HB h cloc D Ξ = regEvolution HS HB h cloc D Ω :=
+  sum_powerset_sum_neg_one_pow_smul _ Ω
 
--- SKEL unit=g15.rg_lemma156 size=S route=sum_subset_regW at univ; switchOff at univ is h
 /-- **Eq. (15.39)**: `∑_Ω W_Ω` is the evolution `𝒯 exp (-i ∫₀ᴰ (H_S + H_B + ∑_a H_a))` of the
 model. No hypothesis is needed. -/
 theorem sum_regW [Fintype Loc] (D : ℕ) :
     ∑ Ω, regW HS HB h cloc D Ω = dysonExp (fun s => HS s + HB s + ∑ a, h a s) D := by
-  sorry
+  have h1 := sum_subset_regW HS HB h cloc D univ
+  rw [powerset_univ] at h1
+  rw [h1]
+  simp only [regEvolution, switchOff, mem_univ, ite_true]
 
 variable {HS HB h cloc}
 
--- SKEL unit=g15.rg_lemma156 size=S route=dysonExp_congr_Ico for every Ξ ⊆ Ω
 /-- **`W_Ω` depends only on the interaction at the locations of `Ω`** (Lemma 15.6, "performs the
 correct ideal operation at locations `L ∉ Ω`"): two models whose interaction terms agree at all
 the (time step, term) pairs belonging to locations of `Ω` have the same operator `W_Ω`. -/
 theorem regW_congr {h' : Fin (r + 1) → ℝ → A} {D : ℕ} {Ω : Finset Loc}
     (hh : ∀ j < D, ∀ a, cloc j a ∈ Ω → ∀ s ∈ Set.Ico (0 : ℝ) 1, h a (j + s) = h' a (j + s)) :
     regW HS HB h cloc D Ω = regW HS HB h' cloc D Ω := by
-  sorry
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · exact Subsingleton.elim _ _
+  refine sum_congr rfl fun Ξ hΞ => congrArg _ (dysonExp_congr_Ico (Nat.cast_nonneg D)
+    fun s hs => congrArg _ (sum_congr rfl fun a _ => ?_))
+  have hjD : ⌊s⌋₊ < D := (Nat.floor_lt hs.1).mpr hs.2
+  have hsj : s - ⌊s⌋₊ ∈ Set.Ico (0 : ℝ) 1 :=
+    ⟨sub_nonneg.mpr (Nat.floor_le hs.1), by linarith [Nat.lt_floor_add_one s]⟩
+  unfold switchOff
+  split_ifs with ha
+  · simpa using hh _ hjD a (mem_powerset.mp hΞ ha) _ hsj
+  · rfl
+
+/-- Switching a term off on the time steps of some locations is integrable when the term is. -/
+theorem intervalIntegrable_switchOff {D : ℕ} {a : Fin (r + 1)}
+    (hi : IntervalIntegrable (h a) volume 0 D) (Ξ : Finset Loc) :
+    IntervalIntegrable (switchOff h cloc Ξ a) volume 0 D := by
+  have heq : switchOff h cloc Ξ a = (Nat.floor ⁻¹' {j | cloc j a ∈ Ξ}).indicator (h a) := by
+    funext s
+    by_cases hs : cloc ⌊s⌋₊ a ∈ Ξ
+    · rw [Set.indicator_of_mem (by exact hs)]
+      simp [switchOff, hs]
+    · rw [Set.indicator_of_notMem (by exact hs)]
+      simp [switchOff, hs]
+  rw [heq, intervalIntegrable_iff_integrableOn_Ioc_of_le (Nat.cast_nonneg D)] at *
+  exact hi.indicator (Nat.measurable_floor MeasurableSet.of_discrete)
+
+/-- Switching two families of terms off at the same places does not increase their distance. -/
+theorem norm_switchOff_sub_le (h' : Fin (r + 1) → ℝ → A) (Ξ : Finset Loc)
+    (a : Fin (r + 1)) (s : ℝ) :
+    ‖switchOff h cloc Ξ a s - switchOff h' cloc Ξ a s‖ ≤ ‖h a s - h' a s‖ := by
+  unfold switchOff
+  split_ifs <;> simp
+
+/-- The generator of the evolution with the interaction switched off outside `Ξ` is integrable
+when the terms are. -/
+theorem intervalIntegrable_regGen {D : ℕ} (hS : IntervalIntegrable HS volume 0 D)
+    (hB : IntervalIntegrable HB volume 0 D) (hi : ∀ a, IntervalIntegrable (h a) volume 0 D)
+    (Ξ : Finset Loc) :
+    IntervalIntegrable (fun s => HS s + HB s + ∑ a, switchOff h cloc Ξ a s) volume 0 D := by
+  have hsum := IntervalIntegrable.sum univ fun a _ => intervalIntegrable_switchOff (cloc := cloc)
+    (hi a) Ξ
+  rw [Finset.sum_fn] at hsum
+  exact (hS.add hB).add hsum
+
+/-- If the evolutions with the interaction switched off converge for every set of locations, the
+operators `W_Ω` converge. -/
+theorem tendsto_regW {HSn HBn : ℕ → ℝ → A} {hn : ℕ → Fin (r + 1) → ℝ → A} {D : ℕ}
+    (hlim : ∀ Ξ : Finset Loc, Filter.Tendsto
+      (fun n => regEvolution (HSn n) (HBn n) (hn n) cloc D Ξ) Filter.atTop
+      (nhds (regEvolution HS HB h cloc D Ξ))) (Ω : Finset Loc) :
+    Filter.Tendsto (fun n => regW (HSn n) (HBn n) (hn n) cloc D Ω) Filter.atTop
+      (nhds (regW HS HB h cloc D Ω)) :=
+  tendsto_finsetSum _ fun Ξ _ => (hlim Ξ).const_smul _
 
 variable [Nontrivial A]
 
--- SKEL unit=g15.rg_lemma156 size=M route=dysonExp_eq_tprod_timeOrderedExp, exists_blockTerms_eqOn
+/-- **For terms continuous on each time step, the evolution with the interaction switched off
+outside `Ξ` is the time-ordered product of the time-ordered exponentials of the steps**
+(`NonMarkovianLimit.switchedEvolution`). -/
+theorem regEvolution_eq_switchedEvolution {D : ℕ} (hcS : IsStepwiseContinuous HS D)
+    (hcB : IsStepwiseContinuous HB D) (hch : ∀ a, IsStepwiseContinuous (h a) D)
+    (Ξ : Finset Loc) : regEvolution HS HB h cloc D Ξ = switchedEvolution HS HB h cloc D Ξ := by
+  have heq : ∀ j : ℕ, Set.EqOn
+      (fun s => HS (j + s) + HB (j + s) + ∑ a, switchOff h cloc Ξ a (j + s))
+      (fun s => ∑ i, blockTerms HS HB h cloc Ξ j i s) (Set.Ico 0 1) := by
+    intro j s hs
+    have hfl : ⌊(j : ℝ) + s⌋₊ = j := by
+      rw [Nat.floor_eq_iff (by linarith [hs.1])]
+      constructor <;> linarith [hs.1, hs.2]
+    simp only [blockTerms, sum_fullTerms, switchOff, hfl]
+  unfold regEvolution switchedEvolution
+  rw [dysonExp_eq_tprod_timeOrderedExp fun j hj => ?_]
+  · exact tprod_congr fun j _ => timeOrderedExp_congr_Ico (heq j)
+  · obtain ⟨G, hG, hFG⟩ := exists_blockTerms_eqOn (cloc := cloc) hcS hcB hch Ξ hj
+    refine ⟨fun s => ∑ i, G i s, continuousOn_finsetSum _ fun i _ => hG i, fun s hs => ?_⟩
+    exact (heq j hs).trans (sum_congr rfl fun i _ => hFG i hs)
+
 /-- **For terms continuous on each time step the operators `W_Ω` are the limits `Δ → 0` of the
 fault-path operators of the book** (`NonMarkovianLimit.limitW`,
 `NonMarkovianLimit.tendsto_fineW_of_stepwise`). -/
 theorem regW_eq_limitW {D : ℕ} (hcS : IsStepwiseContinuous HS D)
     (hcB : IsStepwiseContinuous HB D) (hch : ∀ a, IsStepwiseContinuous (h a) D)
-    (Ω : Finset Loc) : regW HS HB h cloc D Ω = limitW HS HB h cloc D Ω := by
-  sorry
+    (Ω : Finset Loc) : regW HS HB h cloc D Ω = limitW HS HB h cloc D Ω :=
+  sum_congr rfl fun Ξ _ => congrArg _ (regEvolution_eq_switchedEvolution hcS hcB hch Ξ)
 
 -- SKEL unit=g15.rg_lemma156 size=M route=stepAverage of all terms; regW_eq_limitW; L¹ stability
 /-- **The operators `W_Ω` of integrable terms are limits of those of terms continuous on each
