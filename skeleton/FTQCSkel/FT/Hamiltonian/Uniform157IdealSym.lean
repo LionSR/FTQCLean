@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.Uniform157PauliB
-
+import FTQCLean.FT.Hamiltonian.Uniform157PauliB
 /-!
 # Lemma 15.7: the symmetry of the ideal run under the stabilizers of the code
 

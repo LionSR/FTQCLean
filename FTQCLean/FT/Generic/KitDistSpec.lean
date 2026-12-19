@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertMemoryInjRect
-import FTQCSkel.FT.Generic.KitUnivSteane
-
+import FTQCLean.FT.Generic.KitUnivSteane
 /-!
 # Circuits of the qubit family as circuits over the qubit alphabet
 

@@ -6,8 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Universal.Bridge
 import FTQCLean.FT.Universal.GateSet
 import FTQCLean.FT.Universal.PlainComp
-import FTQCSkel.FT.Generic.KitDistSpec
-
+import FTQCLean.FT.Generic.KitDistSpec
 /-!
 # Distillation programs over the qubit alphabet for Clifford + `T` words
 

@@ -6,7 +6,7 @@ Authors: FTQCLean contributors
 import FTQCLean.FT.Generic.KitProtocol
 import FTQCLean.FT.Generic.KitSteaneEC
 import FTQCLean.FT.Generic.KitSteaneGate
-import FTQCSkel.FT.Generic.KitSteanePrep
+import FTQCLean.FT.Generic.KitSteanePrep
 import FTQCLean.FT.Generic.KitSteaneInj
 /-!
 # Theorem 14.7 for the Steane code, through the gadget kit

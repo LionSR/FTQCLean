@@ -3,13 +3,12 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.ExRec.Shared146Ext
-
+import FTQCLean.FT.ExRec.Shared146Ext
 /-!
 # A level with environment blocks: locations and layout
 
 For a level compiled from gadgets (`HilbertMB.SegLevel`) and environment blocks `X` reached by
-the locations of a set `T` of the simulated circuit (`FTQCSkel.FT.ExRec.Shared146Ext`), the
+the locations of a set `T` of the simulated circuit (`FTQCLean.FT.ExRec.Shared146Ext`), the
 compiled circuit gets the physical systems `X × W` of the environment blocks, reached by the
 locations of the gadgets of the locations of `T`; the EC gadgets reach none of them. This file
 gives the locations of the extended level and proves the layout fields of `SegLevel` for it.

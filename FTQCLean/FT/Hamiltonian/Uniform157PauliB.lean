@@ -3,9 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.Uniform157Uncopy
-import FTQCSkel.FT.Hamiltonian.Uniform157Pauli
-
+import FTQCLean.FT.Hamiltonian.Uniform157Uncopy
+import FTQCLean.FT.Hamiltonian.Uniform157Pauli
 /-!
 # Lemma 15.7: the Pauli frame of a run in the basis of the \*-decoder
 

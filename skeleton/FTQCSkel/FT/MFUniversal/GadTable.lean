@@ -3,11 +3,11 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.MFUniversal.GadTransQ
-import FTQCSkel.FT.MFUniversal.GadTransB
+import FTQCLean.FT.MFUniversal.GadTransQ
+import FTQCLean.FT.MFUniversal.GadTransB
 import FTQCLean.FT.MFUniversal.GadECQ
 import FTQCLean.FT.MFUniversal.GadECB
-import FTQCSkel.FT.MFUniversal.GadPrep
+import FTQCLean.FT.MFUniversal.GadPrep
 import FTQCSkel.FT.MFUniversal.GadCopy
 
 /-!

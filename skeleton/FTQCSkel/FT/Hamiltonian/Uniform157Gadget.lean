@@ -28,7 +28,7 @@ rectangle).
 Without the Hadamard transform the statement is false for the circuits that prepare a qubit
 used before (see `FTQCLean.FT.Hamiltonian.Uniform157Basis`); without the change of basis of the
 measured ancillas it is false for every circuit with a measurement whose cell a spacetime
-stabilizer flips (see `FTQCSkel.FT.Hamiltonian.Uniform157Uncopy`).
+stabilizer flips (see `FTQCLean.FT.Hamiltonian.Uniform157Uncopy`).
 
 ## Main statements
 

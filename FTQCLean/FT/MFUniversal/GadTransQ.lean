@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertMemoryColumns
-import FTQCSkel.FT.MFUniversal.GadSpec
-
+import FTQCLean.FT.MFUniversal.GadSpec
+import FTQCLean.FT.MFUniversal.GadECQ
 /-!
 # The transversal gates on qubits are correct (Section 15.3.1)
 
@@ -379,14 +379,6 @@ theorem gad_eq_of_gadL {k : WLoc W}
   · change (gadL k).getD l (WLoc.idle ∅) = _
     rw [hk]
     exact List.getD_eq_default _ _ (by simpa using hl)
-
-/-- The projector on the value of no wire is the identity. -/
-theorem projOn_empty (s : Lab (∅ : Finset W)) : projOn ∅ s = 1 := by
-  ext σ τ
-  have h : labOf ∅ σ = s := Subtype.ext (funext fun w =>
-    ((labOf ∅ σ).property w (Finset.notMem_empty w)).trans
-      (s.property w (Finset.notMem_empty w)).symm)
-  simp only [projOn, diagonal_apply, h, ite_true, Matrix.one_apply]
 
 /-- The single-qubit operator on a wire is the operator placed on that wire. -/
 theorem on1_eq_place1 (q : W) (u : Matrix F2 F2 ℂ) : on1 q u = BlockCode.place1 q u := by

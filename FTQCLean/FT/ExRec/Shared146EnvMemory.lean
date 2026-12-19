@@ -3,13 +3,12 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.ExRec.Shared146EnvLayout
-
+import FTQCLean.FT.ExRec.Shared146EnvLayout
 /-!
 # A level with environment blocks: memory, input and readout
 
 For a level compiled from gadgets and environment blocks `X` in the state `φ`
-(`FTQCSkel.FT.ExRec.Shared146EnvLayout`), the compiled circuit with the physical systems of the
+(`FTQCLean.FT.ExRec.Shared146EnvLayout`), the compiled circuit with the physical systems of the
 environment blocks is `C'.addEnv (X × W)` on the encoded state of the environment blocks. Its
 memory is that of `C'`, so the memory fields of `SegLevel` are those of the level; its input
 and readout are decoded block by block, the environment blocks with trivial syndromes.

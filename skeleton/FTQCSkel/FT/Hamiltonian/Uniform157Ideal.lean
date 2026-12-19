@@ -3,9 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.Uniform157PauliB
-import FTQCSkel.FT.Hamiltonian.Uniform157Lift
-
+import FTQCLean.FT.Hamiltonian.Uniform157PauliB
+import FTQCLean.FT.Hamiltonian.Uniform157Lift
 /-!
 # Lemma 15.7: the lift of a spacetime stabilizer on the ideal run
 

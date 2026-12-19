@@ -10,7 +10,7 @@ import FTQCLean.FT.Generic.KitBase
 # Environment blocks added to a circuit and to its layout
 
 Gottesman's Definition 14.1 lets the faulty locations interact with one persistent environment.
-In the framework of `FTQCSkel.FT.ExRec.Shared146Base` a shared environment is a set of
+In the framework of `FTQCLean.FT.ExRec.Shared146Base` a shared environment is a set of
 environment blocks of the circuit. This file adds environment blocks `X` to a circuit on the
 blocks `B`: the circuit on the blocks `B ⊕ X` whose instruments act on the blocks of `B` as
 before, and the layout in which the locations of a set `T` also act on every block of `X`, the

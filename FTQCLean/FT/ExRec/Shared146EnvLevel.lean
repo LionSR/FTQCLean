@@ -3,13 +3,12 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.ExRec.Shared146EnvMemory
-
+import FTQCLean.FT.ExRec.Shared146EnvMemory
 /-!
 # A level with environment blocks
 
 Every level compiled from gadgets (`HilbertMB.SegLevel`) extends to a level with environment
-blocks `X` (`FTQCSkel.FT.ExRec.Shared146Base`): the simulated circuit gets the idle blocks `X`,
+blocks `X` (`FTQCLean.FT.ExRec.Shared146Base`): the simulated circuit gets the idle blocks `X`,
 reached by its locations of a set `T`; the compiled circuit gets their physical systems
 `X × W`, reached by the locations of the gadgets of the locations of `T`. The EC gadgets reach
 no environment block, and no EC gadget stands on an environment block.

@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Generic.KitSteaneKit
-import FTQCSkel.FT.Generic.KitSteaneBridge
+import FTQCLean.FT.Generic.KitSteaneKit
+import FTQCLean.FT.Generic.KitSteaneBridge
 import FTQCLean.FT.ExRec.HilbertMemoryRectsMeas
 import FTQCLean.FT.ExRec.HilbertMemoryVPrepOutput
 import FTQCLean.FT.ExRec.HilbertMemoryReaderColumns
