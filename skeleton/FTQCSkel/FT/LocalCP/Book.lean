@@ -153,11 +153,12 @@ noncomputable def errL (p : ℝ) (r l k m : ℕ) : ℝ :=
 noncomputable def lBound (K : ℝ) (a T : ℕ) (ε : ℝ) : ℝ :=
   K * (T : ℝ) ^ 4 * Real.log (2 + T / ε) ^ a
 
--- SKEL unit=g15.lcp_book size=S route=progKs = resetKs ++ _, length_resetKs, length_uProg_le
 /-- The program has at least as many locations as qubits. -/
 theorem card_WQ_add_two_le (gl : List (RGate ι)) (r : ℕ) :
     Fintype.card (WQ gl r) + 2 ≤ locU r gl.length (Fintype.card ι) := by
-  sorry
+  refine le_trans ?_ (length_uProg_le gl r)
+  rw [progKs, List.length_append, length_resetKs]
+  exact Nat.add_le_add_right (Nat.le_add_right _ _) 2
 
 -- SKEL unit=g15.lcp_book size=M route=joint, ltower, wfill, lconv, statDist_prog_comp_le
 /-- **The error on two lines at `r` rounds and the level `l`**: below the threshold rate,
@@ -170,13 +171,41 @@ theorem statDist_lftNoisyW_le (gl : List (RGate ι)) (r l : ℕ) {p : ℝ} (hp0 
     statDist ν.out (wordLaw gl) ≤ errL p r l gl.length (Fintype.card ι) := by
   sorry
 
--- SKEL unit=g15.lcp_book size=S route=ltower_card_le; level 0 by wlen_ltime_le, ln_add_two_le
 /-- **The size on two lines at `r` rounds and the level `l`**: at most
 `lF ^ l · 300 U ^ 4` locations, `U = locU r k m`. -/
 theorem lftSizeW_le (gl : List (RGate ι)) (r l : ℕ) :
     (lftSizeW gl r l : ℝ) ≤
       (lF : ℝ) ^ l * (300 * (locU r gl.length (Fintype.card ι) : ℝ) ^ 4) := by
-  sorry
+  set U := locU r gl.length (Fintype.card ι) with hU
+  set W := Fintype.card (WQ gl r) with hW
+  have h1 := ltower_card_le (isSched_lbase (uProg gl r) (colW gl r) W)
+    (isFull_lbase (uProg gl r) (colW gl r) W) l
+  have h2 : (lbase (uProg gl r) (colW gl r) W).n + 2 + Fintype.card (LQ (WQ gl r) W) ≤
+      300 * U ^ 4 := by
+    change ((uProg gl r).lconv (colW gl r) W).wn
+      ((uProg gl r).ltime (colW gl r) W fun j => j.val) + 2 + _ ≤ _
+    rw [QSpec.wn_add_two]
+    set n := (progKs (wordCirc gl r) (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))).length
+    have hn : n + 2 ≤ U := length_uProg_le gl r
+    have hWU : W + 2 ≤ U := card_WQ_add_two_le gl r
+    have hD := QSpec.wlen_ltime_le (uProg gl r).isSched_val (G := n + 1)
+      (fun j q _ => ((uProg gl r).gap_le _ j q).trans (by have := j.isLt; omega)) (colW gl r) W
+    have hs := Finset.sum_le_card_nsmul Finset.univ _ _ fun y _ => hD y
+    have hln := (uProg gl r).ln_add_two_le (colW gl r) W
+    have hc : Fintype.card (LQ (WQ gl r) W) = W * (2 * W + 1) := by
+      simp only [LQ, Lane, Fintype.card_prod, Fintype.card_option, Fintype.card_bool,
+        Fintype.card_fin]
+      ring
+    simp only [Finset.card_univ, Fintype.card_fin, smul_eq_mul] at hs
+    rw [hc]
+    have hL : (uProg gl r).ln (colW gl r) W + 2 ≤ 9 * U ^ 2 := by nlinarith
+    have hD' : 2 * (7 * W + 1) * (n + 1 + 2) + 1 ≤ 19 * U ^ 2 := by nlinarith
+    have hm := Nat.mul_le_mul hL hD'
+    nlinarith
+  have h3 : lftSizeW gl r l ≤ lF ^ l * (300 * U ^ 4) := by
+    unfold lftSizeW lftW
+    exact (Nat.le_of_add_right_le h1).trans (Nat.mul_le_mul_left _ h2)
+  exact_mod_cast h3
 
 -- SKEL unit=g15.lcp_book size=L route=as exists_rl_wBound: logb 2 lF ≤ 42, U ^ 4 gives 16
 /-- **The choice of the rounds and the level on two lines**: there is a constant `K` such that,
@@ -190,7 +219,6 @@ theorem exists_rl_lBound :
         (lF : ℝ) ^ l * (300 * (locU r k m : ℝ) ^ 4) ≤ lBound K 64 (k + 2 * m) ε := by
   sorry
 
--- SKEL unit=g15.lcp_book size=M route=as wBound_comp, the fourth power adding 16 to the exponent
 /-- **The size bound of a compiled circuit on two lines**: a bound
 `K₁ T' ^ 4 log (2 + T' / (ε / 2)) ^ 64` in `T' = N + 2 m`, for a word of
 `N ≤ K₂ n log (2 + n / (ε / 2)) ^ 4` gates, is a bound `K T ^ 4 log (2 + T / ε) ^ 80` in
@@ -199,7 +227,72 @@ theorem lBound_comp {K₁ K₂ : ℝ} (h₁ : 0 ≤ K₁) (h₂ : 0 ≤ K₂) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (n N m : ℕ) {ε : ℝ}, 0 < m → 0 < ε →
       (N : ℝ) ≤ polyBound K₂ 4 n (ε / 2) →
       lBound K₁ 64 (N + 2 * m) (ε / 2) ≤ lBound K 80 (n + 2 * m) ε := by
-  sorry
+  set c : ℝ := 5 + 2 * Real.log (32 * (K₂ + 1)) with hc
+  have hlc : 0 ≤ Real.log (32 * (K₂ + 1)) := Real.log_nonneg (by linarith)
+  have hc0 : 0 ≤ c := by positivity
+  refine ⟨K₁ * (16 * (K₂ + 1)) ^ 4 * c ^ 64, by positivity, ?_⟩
+  intro n N m ε hm hε hN
+  unfold polyBound at hN
+  unfold lBound
+  push_cast at hN ⊢
+  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  set T : ℝ := n + 2 * m with hT
+  set Λ := Real.log (2 + T / ε) with hΛ
+  have hTε : 0 ≤ T / ε := by positivity
+  have hΛ2 : Real.log 2 ≤ Λ := Real.log_le_log (by norm_num) (by linarith)
+  have hl2 := Real.log_two_gt_d9
+  have hΛh : 1 / 2 ≤ Λ := by linarith
+  have hΛ0 : 0 < Λ := by linarith
+  have hΛ4 : 1 ≤ 16 * Λ ^ 4 := by
+    have := pow_le_pow_left₀ (by norm_num) hΛh 4
+    norm_num at this
+    linarith
+  have h1 : Real.log (2 + n / (ε / 2)) ≤ 2 * Λ := by
+    have hle : 2 + n / (ε / 2) ≤ 2 * (2 + T / ε) := by
+      have : (n : ℝ) / (ε / 2) = 2 * (n / ε) := by field_simp
+      have : (n : ℝ) / ε ≤ T / ε := div_le_div_of_nonneg_right (by linarith) hε.le
+      linarith
+    calc _ ≤ Real.log (2 * (2 + T / ε)) := Real.log_le_log (by positivity) hle
+      _ = Real.log 2 + Λ := Real.log_mul (by norm_num) (by positivity)
+      _ ≤ 2 * Λ := by linarith
+  have hn2 : 0 ≤ (n : ℝ) / (ε / 2) := by positivity
+  have h1' : Real.log (2 + n / (ε / 2)) ^ 4 ≤ (2 * Λ) ^ 4 :=
+    pow_le_pow_left₀ (Real.log_nonneg (by linarith)) h1 4
+  have hN' : (N : ℝ) ≤ 16 * K₂ * n * Λ ^ 4 := by
+    have := mul_le_mul_of_nonneg_left h1' (show 0 ≤ K₂ * n by positivity)
+    linarith
+  have hNm : (N : ℝ) + 2 * m ≤ 16 * (K₂ + 1) * T * Λ ^ 4 := by
+    have : 2 * (m : ℝ) ≤ 2 * m * (16 * Λ ^ 4) := le_mul_of_one_le_right (by positivity) hΛ4
+    nlinarith [mul_nonneg (mul_nonneg h₂ (show (0 : ℝ) ≤ m by positivity)) (pow_pos hΛ0 4).le,
+      mul_nonneg hn (pow_pos hΛ0 4).le]
+  have hB : 1 ≤ 16 * (K₂ + 1) * Λ ^ 4 := by nlinarith
+  have h2 : 2 + (N + 2 * m) / (ε / 2) ≤ 32 * (K₂ + 1) * Λ ^ 4 * (2 + T / ε) := by
+    have e1 : ((N : ℝ) + 2 * m) / (ε / 2) = 2 * ((N + 2 * m) / ε) := by field_simp
+    have e2 : ((N : ℝ) + 2 * m) / ε ≤ 16 * (K₂ + 1) * Λ ^ 4 * (T / ε) := by
+      rw [mul_div_assoc']
+      exact div_le_div_of_nonneg_right (by linarith) hε.le
+    nlinarith
+  have hpos : 0 < 2 + ((N : ℝ) + 2 * m) / (ε / 2) := by positivity
+  have h3 : Real.log (2 + (N + 2 * m) / (ε / 2)) ≤ c * Λ := by
+    have hlΛ := Real.log_le_sub_one_of_pos hΛ0
+    calc _ ≤ Real.log (32 * (K₂ + 1) * Λ ^ 4 * (2 + T / ε)) := Real.log_le_log hpos h2
+      _ = Real.log (32 * (K₂ + 1)) + 4 * Real.log Λ + Λ := by
+        rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity)
+          (by positivity), Real.log_pow]
+        push_cast
+        ring
+      _ ≤ c * Λ := by nlinarith
+  have hN2 : 0 ≤ ((N : ℝ) + 2 * m) / (ε / 2) := by positivity
+  have hL0 : 0 ≤ Real.log (2 + (N + 2 * m) / (ε / 2)) := Real.log_nonneg (by linarith)
+  have h4 : Real.log (2 + (N + 2 * m) / (ε / 2)) ^ 64 ≤ (c * Λ) ^ 64 :=
+    pow_le_pow_left₀ hL0 h3 64
+  have h5 : ((N : ℝ) + 2 * m) ^ 4 ≤ (16 * (K₂ + 1) * T * Λ ^ 4) ^ 4 :=
+    pow_le_pow_left₀ (by positivity) hNm 4
+  calc K₁ * (N + 2 * m) ^ 4 * Real.log (2 + (N + 2 * m) / (ε / 2)) ^ 64
+      ≤ K₁ * (16 * (K₂ + 1) * T * Λ ^ 4) ^ 4 * (c * Λ) ^ 64 :=
+        mul_le_mul (mul_le_mul_of_nonneg_left h5 h₁) h4 (pow_nonneg hL0 64) (by positivity)
+    _ = _ := by ring
 
 /-- **The threshold theorem on two lines for Clifford + `T` words** (Section 15.2.2 with
 Theorem 10.4). There is a constant `K` such that, for every rate `p` below
