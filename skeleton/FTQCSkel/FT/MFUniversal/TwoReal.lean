@@ -84,7 +84,29 @@ theorem isTP_ecKW (k : Ws.Lk) : (ecKW r k).IsTP :=
 
 variable {t : ℕ}
 
--- SKEL unit=g15.mt_real size=L route=hC.gad at a0 = start j, F the faulty slots; emb_pos
+omit [Fintype X] [DecidableEq X] [Fintype Rb] [DecidableEq Rb] in
+/-- The location of the compiled circuit of a slot is the location of the slot. -/
+theorem ftKind_posW (v : Fin (n + 2)) (s : FTIx.Slot Ws.supp G.N G.M v) :
+    Ws.ftKind G (FTIx.pos Ws.supp G.N G.M v s) = Ws.slotKind G v s := by
+  change Ws.slotKind G (FTIx.locEq Ws.supp G.N G.M (FTIx.pos Ws.supp G.N G.M v s)).1
+    (FTIx.locEq Ws.supp G.N G.M (FTIx.pos Ws.supp G.N G.M v s)).2 = _
+  rw [FTIx.locEq_pos]
+
+/-- The location of the realization at a slot acts on the wires of the location of the slot. -/
+theorem isBlockLocal_loc_posW (v : Fin (n + 2)) (s : FTIx.Slot Ws.supp G.N G.M v)
+    (x : (r.loc (FTIx.pos Ws.supp G.N G.M v s)).idx) :
+    IsBlockLocal ((r.loc (FTIx.pos Ws.supp G.N G.M v s)).op x) (Ws.slotKind G v s).supp := by
+  rw [← ftKind_posW]
+  exact r.loc_local _ x
+
+/-- The location of the realization at a slot outside the fault path is a coherently ideal
+location of the location of the slot. -/
+theorem cohIdealOn_loc_posW (v : Fin (n + 2)) (s : FTIx.Slot Ws.supp G.N G.M v)
+    (hs : FTIx.pos Ws.supp G.N G.M v s ∉ F') :
+    KFam.CohIdealOn (Ws.slotKind G v s).fam (r.loc (FTIx.pos Ws.supp G.N G.M v s)) := by
+  rw [← ftKind_posW]
+  exact r.loc_ideal _ hs
+
 /-- **The gadget of every location satisfies the GPP and the GCP up to the labels** for the
 codes of the wires with the environments in the syndrome registers, with as many faults as
 faulty locations of the gadget. -/
@@ -92,7 +114,20 @@ theorem gadKW_adm (hC : G.Correct Wc Ws.bit dom t) (e : W × X → Eb) (j : Fin 
     (a : (gadKW r j).idx) :
     BlockCode.IsGaCoh (Wc.codeE Ws.bit e) t (Ws.supp j) (Ws.circuit.gate j) ((gadKW r j).op a)
       (gadFaults (F'.map (FTIx.emb Ws.supp G.N G.M)) j).card := by
-  sorry
+  set Fs := gadFaults (F'.map (FTIx.emb Ws.supp G.N G.M)) j
+  have hpos : ∀ l (hl : l ≤ G.M), locRW r (FTIx.start Ws.supp G.N G.M j + l) =
+      r.loc (FTIx.pos Ws.supp G.N G.M j (Sum.inl ⟨l, Nat.lt_succ_of_le hl⟩)) :=
+    fun l hl => locRW_pos r j _ (by rw [FTIx.slotE_inl])
+  have h := hC.gad (Ws.kind j) (hdom j) e (locRW r) (FTIx.start Ws.supp G.N G.M j)
+    (Fs.map Fin.valEmbedding) (fun l hl => by
+      rw [hpos l hl]
+      exact isBlockLocal_loc_posW r j _) (fun l hl hF => by
+      rw [hpos l hl]
+      refine cohIdealOn_loc_posW r j _ fun hp => hF (Finset.mem_map.2 ⟨⟨l, by omega⟩, ?_, rfl⟩)
+      simp only [Fs, gadFaults, mem_filter, mem_univ, true_and]
+      have h := Finset.mem_map_of_mem (FTIx.emb Ws.supp G.N G.M) hp
+      rwa [FTIx.emb_pos] at h) a
+  rwa [card_map] at h
 
 -- SKEL unit=g15.mt_real size=L route=as ecKG_adm: res_chain, resK, spanLE_map_liftK, hC.ec
 /-- **The EC gadget of every link acts on the block of its wire and satisfies the ECRP and
