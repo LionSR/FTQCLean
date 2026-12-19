@@ -36,14 +36,26 @@ open Module
 
 namespace FiveRegister
 
--- SKEL unit=g8.fu_qutrit size=S route=evaluate on the six pairs of `gen4`: differences of weights
 /-- **The forms of the registers enter the isotropy of Table 8.1 with equal weights only**: if
 a weighted sum `∑ j, c j * ω_j` of the symplectic forms of the registers vanishes on the
 subspace of Table 8.1, over any field, then the weights are equal. -/
 theorem eq_of_sum_mul_localForm_eq_zero {K : Type*} [Field K] {c : Fin 5 → K}
     (h : ∀ u ∈ subspace K, ∀ w ∈ subspace K, ∑ j, c j * Symp.localForm j u w = 0) (j : Fin 5) :
     c j = c 0 := by
-  sorry
+  have hg : ∀ k, gen4 K k ∈ subspace K := fun k => Submodule.subset_span ⟨k, rfl⟩
+  have e : ∀ a b, ∑ j, c j * Symp.localForm j (gen4 K a) (gen4 K b) = 0 :=
+    fun a b => h _ (hg a) _ (hg b)
+  simp only [Fin.sum_univ_five, Symp.localForm, gen4, genSymp] at e
+  have h01 : c 1 + -c 3 = 0 := by simpa using e 0 1
+  have h02 : -c 2 + c 3 = 0 := by simpa using e 0 2
+  have h03 : c 0 + -c 1 = 0 := by simpa using e 0 3
+  have h12 : c 2 + -c 4 = 0 := by simpa using e 1 2
+  have e1 : c 1 = c 0 := by linear_combination -h03
+  have e2 : c 2 = c 0 := by linear_combination -h03 - h01 - h02
+  have e3 : c 3 = c 0 := by linear_combination -h03 - h01
+  have e4 : c 4 = c 0 := by linear_combination -h03 - h01 - h02 - h12
+  fin_cases j
+  exacts [rfl, e1, e2, e3, e4]
 
 -- SKEL unit=g8.fu_qutrit size=S route=images of the four generators are combinations of them
 /-- Over `GF(3)` the map `(x | z) ↦ (z | x - z)` on every register, of determinant `-1`,
