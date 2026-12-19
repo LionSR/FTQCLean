@@ -68,6 +68,16 @@ theorem piKron_update_one (w : W) (e : Matrix F2 F2 ℂ) :
 
 end Wire
 
+/-- **A placed location is a copy only if it is the placement of a copy**, onto the image of
+the bit. -/
+theorem WLoc.eq_copy_of_map_eq_copy {W W' : Type} (ι : W ↪ W') {k : WLoc W} {q c : W'}
+    (h : k.map ι = WLoc.copy q c) : ∃ q₀ c₀, k = WLoc.copy q₀ c₀ ∧ c = ι c₀ := by
+  cases k with
+  | copy q₀ c₀ =>
+    simp only [WLoc.map, WLoc.copy.injEq] at h
+    exact ⟨q₀, c₀, rfl, h.2.symm⟩
+  | _ => simp [WLoc.map] at h
+
 namespace MFSteane
 
 open PauliFrame.ECCircuit PauliFrame.TInjection Steane713 Hamming743 EnvSlice SteaneCh
@@ -870,7 +880,16 @@ theorem exists_wloc_col (g : DGate B) (i : Fin 7) : ∃ k : WLoc (B × ECQ2),
       rw [e]
       exact mem_span_labFam _ ∅
 
--- SKEL unit=g15.mw_mf size=L route=kinds by slots (locEqG); freshness inside one EC segment
+/-- **The locations with classical wires of the slots of the measurement-free compiled
+circuit**, from locations `kc` of the columns and `κ` of the measurement-free gadget: the
+column `i` of the gadget of `v`, or the location `l` of the gadget on the block of the `m`-th
+link leaving `v`. -/
+noncomputable def slotK (κ : ℕ → WLoc ECQ2) (kc : DGate B → Fin 7 → WLoc (B × ECQ2)) :
+    (Σ v, D.SlotG ECGad.mf v) → WLoc (B × ECQ2)
+  | ⟨v, Sum.inl i⟩ => kc (D.kind v) i
+  | ⟨v, Sum.inr (m, l)⟩ =>
+    (κ l.val).map ⟨fun q => (D.lay.lblk (D.seg v m), q), fun _ _ h => (Prod.mk.inj h).2⟩
+
 /-- **The measurement-free compiled circuit is a circuit with classical wires** (Gottesman,
 Section 15.3.1): there is a circuit with classical wires on the qubits of `compileMF`, with the
 record bits as bits, the same input and readout, locations acting on qubits of the locations of
@@ -879,21 +898,84 @@ theorem exists_wspec_compileMF : ∃ Ws : WSpec (B × ECQ2) (D.n1G ECGad.mf) Out
     (∀ x, Ws.bit x = mfBit x.2) ∧ Ws.input = D.compileMF.input ∧ Ws.read = D.compileMF.read ∧
       (∀ p, Ws.supp p ⊆ D.blk1MF p) ∧
         ∀ p, KFam.SpanLE (D.compileMF.gate p) (Ws.kind p).fam := by
-  sorry
+  obtain ⟨κ, hκ, hfr⟩ := exists_wloc_mfGate
+  choose kc hkc using exists_wloc_col (B := B)
+  have hK : ∀ x : Σ v, D.SlotG ECGad.mf v, (D.slotK κ kc x).Ok (fun x => mfBit x.2) ∧
+      (D.slotK κ kc x).supp ⊆ D.slotBlkG ECGad.mf x.1 x.2 ∧
+      KFam.SpanLE (D.slotGateG ECGad.mf x.1 x.2) (D.slotK κ kc x).fam := by
+    rintro ⟨v, i | ⟨m, l⟩⟩
+    · exact hkc (D.kind v) i
+    obtain ⟨h1, h2, h3⟩ := hκ l l.isLt
+    simp only [slotK, slotBlkG, slotGateG]
+    refine ⟨WLoc.ok_map _ (fun _ => rfl) h1, ?_, KFam.SpanLE.trans
+      (spanLE_liftK (fun q : ECQ2 => (D.lay.lblk (D.seg v m), q)) h3)
+      (WLoc.spanLE_liftK_map _ _)⟩
+    rw [WLoc.supp_map]
+    intro x hx
+    obtain ⟨w, hw, rfl⟩ := Finset.mem_map.1 hx
+    exact Finset.mem_product.2 ⟨Finset.mem_singleton_self _, h2 hw⟩
+  have hfresh : ∀ (j : Fin (D.n1G ECGad.mf + 2)) (q c : B × ECQ2),
+      D.slotK κ kc (D.locEqG ECGad.mf j) = WLoc.copy q c →
+        FreshAt (fun p => D.slotK κ kc (D.locEqG ECGad.mf p)) j.val c := by
+    intro j q c hj
+    obtain ⟨⟨v, s⟩, rfl⟩ := (D.locEqG ECGad.mf).symm.surjective j
+    rw [Equiv.apply_symm_apply] at hj
+    rcases s with i | ⟨m, l⟩
+    · obtain ⟨h1, h2, -⟩ := hkc (D.kind v) i
+      change kc (D.kind v) i = WLoc.copy q c at hj
+      rw [hj] at h1 h2
+      have hc := h2 (by simp [WLoc.supp] : c ∈ (WLoc.copy q c).supp)
+      rw [Finset.mem_product, Finset.mem_singleton] at hc
+      have h3 : mfBit c.2 = true := h1.2
+      rw [hc.2] at h3
+      exact absurd h3 Bool.false_ne_true
+    have hl := l.isLt
+    obtain ⟨q₀, c₀, hk, rfl⟩ := WLoc.eq_copy_of_map_eq_copy _ hj
+    obtain ⟨i, hi, hr, hn⟩ := hfr l l.isLt q₀ c₀ hk
+    obtain ⟨i', hi'⟩ : ∃ i' : Fin ECGad.mf.N, i'.val = i := ⟨⟨i, by omega⟩, rfl⟩
+    refine ⟨(D.locEqG ECGad.mf).symm ⟨v, Sum.inr (m, i')⟩, ?_, ?_, fun l' h1 h2 => ?_⟩
+    · rw [locEqG_symm_val, locEqG_symm_val, slotEG_inr, slotEG_inr]
+      omega
+    · simp only [Equiv.apply_symm_apply, slotK, hi', hr]
+      rfl
+    rw [locEqG_symm_val, slotEG_inr] at h1 h2
+    obtain ⟨l'', hl''⟩ : ∃ l'' : Fin ECGad.mf.N,
+        l''.val = l'.val - (D.startG ECGad.mf v + 7 + ECGad.mf.N * m) :=
+      ⟨⟨_, by omega⟩, rfl⟩
+    have e : l' = (D.locEqG ECGad.mf).symm ⟨v, Sum.inr (m, l'')⟩ := by
+      ext
+      rw [locEqG_symm_val, slotEG_inr]
+      omega
+    rw [e]
+    simp only [Equiv.apply_symm_apply, slotK, WLoc.supp_map, Finset.mem_map']
+    exact hn _ (by omega) (by omega)
+  exact ⟨{ bit := fun x => mfBit x.2
+           kind := fun p => D.slotK κ kc (D.locEqG ECGad.mf p)
+           ok := fun p => (hK _).1
+           fresh := hfresh
+           input := D.compileMF.input
+           input_norm := D.compileMF.input_norm
+           read := D.compileMF.read },
+    fun _ => rfl, rfl, rfl, fun p => (hK _).2.1, fun p => (hK _).2.2⟩
 
 /-- **The measurement-free compiled circuit as a circuit with classical wires.** -/
 noncomputable def wMF : WSpec (B × ECQ2) (D.n1G ECGad.mf) Out :=
   Classical.choose D.exists_wspec_compileMF
 
+/-- The bits of the circuit with classical wires are the record bits. -/
 theorem wMF_bit (x : B × ECQ2) : D.wMF.bit x = mfBit x.2 :=
   (Classical.choose_spec D.exists_wspec_compileMF).1 x
 
+/-- The circuit with classical wires has the input of the compiled circuit. -/
 theorem wMF_input : D.wMF.input = D.compileMF.input :=
   (Classical.choose_spec D.exists_wspec_compileMF).2.1
 
+/-- The circuit with classical wires has the readout of the compiled circuit. -/
 theorem wMF_read : D.wMF.read = D.compileMF.read :=
   (Classical.choose_spec D.exists_wspec_compileMF).2.2.1
 
+/-- Every location of the circuit with classical wires acts on qubits of the location of the
+compiled circuit. -/
 theorem wMF_supp_subset (p : Fin (D.n1G ECGad.mf + 2)) : D.wMF.supp p ⊆ D.blk1MF p :=
   (Classical.choose_spec D.exists_wspec_compileMF).2.2.2.1 p
 
