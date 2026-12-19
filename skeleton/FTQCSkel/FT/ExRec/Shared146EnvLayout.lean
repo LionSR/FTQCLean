@@ -53,7 +53,7 @@ def envSite {n : ℕ} {Lk Le Lg : Type} (T : Finset (Fin (n + 2))) (X : Type) :
 
 section Site
 
-variable {n : ℕ} {Lk Le Lg : Type} {T : Finset (Fin (n + 2))} {X : Type}
+variable {n : ℕ} {B Lk Le Lg : Type} {T : Finset (Fin (n + 2))} {X : Type}
 
 @[simp]
 theorem envSite_ec (k : Lk) (a : Le) :
@@ -64,6 +64,15 @@ theorem envSite_ec (k : Lk) (a : Le) :
 theorem envSite_gad (j : Fin (n + 2)) (a : Lg) :
     envSite (Lk := Lk) (Le := Le) T X (DagExRec.Site.gad (Lg := fun _ => Lg) j a) =
       DagExRec.Site.gad (Lg := fun _ => Lg) j a := rfl
+
+variable [DecidableEq B] [Fintype X] [DecidableEq X]
+
+/-- **Membership in an exRec of the layout with environment links** of a location of `FT(C)`
+for the layout is its membership in the exRec of the layout, truncated at the same links. -/
+theorem inExRec_envSite (Λ : Layout n B Lk) (j : Fin (n + 2)) (cut : Lk ⊕ EnvLink T X → Bool)
+    (s : Site n Lk Le Lg) :
+    (Λ.addEnv X T).W.inExRec j cut (envSite T X s) = Λ.W.inExRec j (cut ∘ Sum.inl) s := by
+  rcases s with ⟨k, a⟩ | ⟨j', a⟩ <;> rfl
 
 end Site
 
@@ -157,11 +166,26 @@ theorem segOf_envE (x : Fin (n' + 2)) :
   generalize H.e x = s
   rcases s with ⟨k, a⟩ | ⟨j, a⟩ <;> rfl
 
--- SKEL unit=g14.s6_ext size=S route=movedList, keptList: only inl links carry EC locations
+/-- The EC gadgets moved into the rectangle of a location are the same list of locations. -/
+theorem movedList_envE (Bd : Finset (Fin (n + 2))) (j : Fin (n + 2)) :
+    movedList (H.envE X T) (Λ.addEnv X T) Bd j = movedList H.e Λ Bd j := by
+  unfold movedList
+  refine List.filter_congr fun x _ => decide_eq_decide.mpr (and_congr_right fun _ => ?_)
+  simp only [Sum.exists, H.isEC_envE_inl, Layout.addEnv_cons_inl, H.not_isEC_envE_inr,
+    false_and, exists_false, or_false]
+
+/-- The EC gadgets kept in the rectangle of a location are the same list of locations. -/
+theorem keptList_envE (Bd : Finset (Fin (n + 2))) (j : Fin (n + 2)) :
+    keptList (H.envE X T) (Λ.addEnv X T) Bd j = keptList H.e Λ Bd j := by
+  unfold keptList
+  refine List.filter_congr fun x _ => decide_eq_decide.mpr ?_
+  simp only [Sum.exists, H.isEC_envE_inl, Layout.addEnv_cons_inl, Layout.addEnv_prod_inl,
+    H.not_isEC_envE_inr, false_and, exists_false, or_false]
+
 /-- The rectangle of a location for a truncation is the same list of locations. -/
 theorem rectList_envE (Bd : Finset (Fin (n + 2))) (j : Fin (n + 2)) :
     rectList (H.envE X T) (Λ.addEnv X T) Bd j = rectList H.e Λ Bd j := by
-  sorry
+  rw [rectList, rectList, movedList_envE, keptList_envE, gadList_envE]
 
 /-! ### The layout fields of the level with environment blocks -/
 
@@ -230,14 +254,16 @@ theorem envE_ec_sep (x y z : Fin (n' + 2)) (k k' : Lk ⊕ EnvLink T X)
     · exact absurd hy H.not_isEC_envE_inr
   · exact absurd hx H.not_isEC_envE_inr
 
--- SKEL unit=g14.s6_ext size=M route=inExRec of Λ.addEnv at envSite s is inExRec of Λ at s
 /-- **The locations of the compiled circuit in an exRec of the layout with environment links
 are those of the exRec of the layout**: the environment links carry no EC location. -/
 theorem card_filter_envE_exRec_le (j : Fin (n + 2)) :
     #(univ.filter fun x =>
         (Λ.addEnv X T).W.inExRec j (fun _ => false) (H.envE X T x) = true) ≤
       #(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) := by
-  sorry
+  refine card_le_card_of_injOn H.e (fun x hx => ?_) H.e.injective.injOn
+  rw [coe_filter] at hx
+  rw [mem_coe, DagExRec.Wiring.mem_exRec]
+  exact (inExRec_envSite Λ j (fun _ => false) (H.e x)).symm.trans hx.2
 
 end SegLevel
 
