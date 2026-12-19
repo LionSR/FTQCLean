@@ -1,0 +1,98 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.Stabilizer.FiveQuditTable
+
+/-!
+# Five-register codes of distance three are pure, and local equivalence is an equivalence
+
+Gottesman (Section 8.2.2, p. 134-135) compares the `[[5, 1, 3]]_p` codes up to equivalence.
+This file collects what the comparison needs over an arbitrary field `K`.
+
+* Local maps compose and invert, so `Symp.LocallyEquivalent` is reflexive, symmetric and
+  transitive.
+* For a subspace `V` of the symplectic space and a set `s` of registers, the vectors of the
+  dual of `V` supported on `s` and the vectors of `V` supported off `s` have dimensions related
+  by `dim (V^⊥ ∩ F_s) + dim V = 2 |s| + dim (V ∩ F_{sᶜ})`.
+* An isotropic subspace of rank four on five registers whose dual has no vector of weight
+  below three outside it (the stabilizer of a `[[5, 1, 3]]_q` code) has no nonzero vector of
+  weight at most three: the code is pure and its stabilizer is a maximum distance separable
+  code.
+
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 31 March
+2026), Section 8.2.2, p. 134-135.
+-/
+
+open Module
+
+namespace Symp
+
+variable {K : Type*} [Field K] {ι : Type*}
+
+/-- The composition of two local maps is the local map of the composed permutation and the
+products of the blocks. -/
+theorem localMap_comp (π π' : ι ≃ ι) (M M' : ι → Matrix (Fin 2) (Fin 2) K) :
+    localMap π M ∘ₗ localMap π' M' = localMap (π.trans π') fun j => M j * M' (π j) := by
+  refine LinearMap.ext fun v => ext_xz (funext fun j => ?_) (funext fun j => ?_)
+  · simp only [LinearMap.comp_apply, x_localMap, z_localMap, Matrix.mul_apply, Fin.sum_univ_two,
+      Equiv.trans_apply]
+    ring
+  · simp only [LinearMap.comp_apply, x_localMap, z_localMap, Matrix.mul_apply, Fin.sum_univ_two,
+      Equiv.trans_apply]
+    ring
+
+/-- Local equivalence is reflexive. -/
+theorem LocallyEquivalent.refl (V : Submodule K (Symp ι K)) : LocallyEquivalent V V := by
+  refine ⟨Equiv.refl ι, fun _ => 1, fun j => by simp, ?_⟩
+  have h : localMap (Equiv.refl ι) (fun _ => (1 : Matrix (Fin 2) (Fin 2) K)) = LinearMap.id :=
+    LinearMap.ext fun v => ext_xz (funext fun j => by rw [x_localMap]; simp)
+      (funext fun j => by rw [z_localMap]; simp)
+  rw [h, Submodule.map_id]
+
+/-- Local equivalence is transitive. -/
+theorem LocallyEquivalent.trans {U V W : Submodule K (Symp ι K)} (h : LocallyEquivalent U V)
+    (h' : LocallyEquivalent V W) : LocallyEquivalent U W := by
+  obtain ⟨π, M, hM, rfl⟩ := h
+  obtain ⟨π', M', hM', rfl⟩ := h'
+  refine ⟨π'.trans π, fun j => M' j * M (π' j), fun j => ?_, ?_⟩
+  · rw [Matrix.det_mul]
+    exact mul_ne_zero (hM' j) (hM _)
+  · rw [← localMap_comp, Submodule.map_comp]
+
+-- SKEL unit=g8.fu_normal size=S route=the inverse local map has blocks `(M (π.symm j))⁻¹`
+/-- Local equivalence is symmetric. -/
+theorem LocallyEquivalent.symm {V W : Submodule K (Symp ι K)} (h : LocallyEquivalent V W) :
+    LocallyEquivalent W V := by
+  sorry
+
+variable [Fintype ι] [DecidableEq ι]
+
+-- SKEL unit=g8.fu_normal size=M route=`dual (supported s) = supported sᶜ`, dimension count
+/-- **Dimension of the dual vectors supported on a set of registers**: for a subspace `V` and
+a set `s` of registers, `dim (V^⊥ ∩ F_s) + dim V = 2 |s| + dim (V ∩ F_{sᶜ})`, where `F_s` is
+the space of vectors supported on `s`. -/
+theorem finrank_dual_inf_supported_add (V : Submodule K (Symp ι K)) (s : Finset ι) :
+    finrank K ↥(dual V ⊓ supported (s : Set ι)) + finrank K V =
+      2 * s.card + finrank K ↥(V ⊓ supported ((sᶜ : Finset ι) : Set ι)) := by
+  sorry
+
+end Symp
+
+namespace FiveRegister
+
+variable {K : Type*} [Field K] [DecidableEq K]
+
+-- SKEL unit=g8.fu_normal size=M route=`finrank V_t = finrank V_{tᶜ}` for all pairs `t`
+/-- **The stabilizer of a five-register code of distance three with one logical register is
+pure**: an isotropic subspace of rank four on five registers, whose dual has no vector of weight
+below three outside it, has no nonzero vector of weight at most three. So any two registers
+determine a vector of the stabilizer. -/
+theorem eq_zero_of_mem_of_weight_le_three {V : Submodule K (Symp (Fin 5) K)}
+    (hV : Symp.IsIsotropic V) (hr : finrank K V = 4)
+    (hd : ∀ v ∈ Symp.dual V, Symp.weight v < 3 → v ∈ V) {v : Symp (Fin 5) K} (hv : v ∈ V)
+    (hw : Symp.weight v ≤ 3) : v = 0 := by
+  sorry
+
+end FiveRegister

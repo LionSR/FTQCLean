@@ -1,0 +1,241 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.MeasurementFree.CoherentTower
+import FTQCSkel.FT.MeasurementFree.ClassicalSupport
+
+/-!
+# The threshold theorem for classical processing without measurement, with CP faults
+
+Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 31 March 2026),
+Section 15.3.1, p. 287: the classical processing of a protocol without intermediate
+measurements is a quantum circuit acting on classical data, made fault tolerant with the
+repetition code; phase errors on the classical data do not matter.
+
+`FTQCLean.FT.MeasurementFree.CoherentTower` proves the threshold theorem for circuits of
+resets, reversible gates on at most three bits and terminal readouts, concatenated with the
+3-bit repetition code and coherent majority error correction (`MFTower.tower_statDist_le`), in
+the model where a faulty location writes arbitrary values on its bits. This file states it for
+the same circuits as quantum circuits under **CP faults**:
+
+* the bits and the cells of the output register are qubits, starting in `|0…0⟩`, next to an
+  environment in an arbitrary state;
+* every location is a trace-preserving family of Kraus operators on the qubits and the
+  environment. A location outside the fault path maps every basis state of the qubits to the
+  basis state given by its classical action, and acts on the environment by operators that may
+  depend on the basis state (the reversible gate, the gate with a phase error on every
+  configuration, the dephased gate are examples). A faulty location is arbitrary on its qubits
+  and on the environment (`MFTower.MCircuit.CPReal`, `MFTower.MCircuit.faultRel_of_agree`);
+* the cells of the output register are measured at the end.
+
+The outcome distribution of such a realization is carried by the outcomes of the runs of the
+classical fault model with the same fault path (`CPReal.out_eq_zero`), so adversarial noise with
+CP faults is adversarial noise of the classical model with the same rates
+(`exists_advNoise_of_cp`) and the threshold `1 / 16653` and the bound of
+`MFTower.tower_statDist_le` hold (`tower_statDist_le_cp`, `cpTower_toleratesRate`).
+
+**Scope restriction (relative to Section 15.3.1):** this is the classical part alone: a
+circuit of classical gates on bits that start in `|0⟩`. The conversion of the outcomes of the
+quantum gadgets to the repetition code and the control of quantum gates by encoded bits
+(Figures 15.4 and 15.5 inside a concatenated quantum protocol) are not part of this statement.
+
+## Main definitions
+
+* `MFTower.MCircuit.Cfg`, `MFTower.MCircuit.FaultRel`, `MFTower.MCircuit.CPReal`,
+  `MFTower.MCircuit.CPReal.state`, `MFTower.MCircuit.CPReal.out`.
+* `MFTower.cpNoisy`, `MFTower.towerFintypeK`, `MFTower.cpTower`.
+
+## Main statements
+
+* `MFTower.MCircuit.exists_confined_of_reach`, `MFTower.MCircuit.CPReal.out_eq_zero`.
+* `MFTower.exists_advNoise_of_cp`.
+* `MFTower.tower_statDist_le_cp`, `MFTower.cpTower_toleratesRate`.
+-/
+
+open Finset Matrix ClassicalCP
+open scoped ComplexOrder
+
+namespace MFTower
+
+open BitTower (St)
+
+variable {Out : Type}
+
+namespace MCircuit
+
+/-- The configurations of the bits and of the output register of a circuit. -/
+abbrev Cfg (C : MCircuit Out) : Type :=
+  (C.Q → Bool) × (C.K → Bool)
+
+/-- The initial configuration: all bits and all cells `0`. -/
+def cfgInit (C : MCircuit Out) : C.Cfg :=
+  (fun _ => false, fun _ => false)
+
+/-- The configuration as a state of the classical model. -/
+def toSt (C : MCircuit Out) (s : C.Cfg) : St C.Q C.K :=
+  ⟨s.1, s.2⟩
+
+/-- **The transitions of a location under the fault path `Φ`**: the classical action of the
+location, or, when its label is in `Φ`, arbitrary values on its bits (and its cell). -/
+def FaultRel (C : MCircuit Out) (Φ : Finset C.L) (x : C.L × MInstr C.Q C.K) (s s' : C.Cfg) :
+    Prop :=
+  ∃ o : Option MFault, (x.1 ∉ Φ → o = none) ∧ C.toSt s' = x.2.apply o (C.toSt s)
+
+/-- **A realization with CP faults confined to `Φ`** of a measurement-free bit circuit read as
+a quantum circuit: an environment `E` in the state `ρ`, and at every location a
+trace-preserving family of Kraus operators on the configurations and the environment whose
+blocks between configurations vanish outside the transitions `FaultRel` of the location. So a
+location outside `Φ` moves every configuration as the classical gate does, with any operator
+on the environment for each configuration, and a location of `Φ` is arbitrary on its qubits
+and the environment. -/
+structure CPReal (C : MCircuit Out) [Fintype C.K] (Φ : Finset C.L) : Type 1 where
+  /-- The environment. -/
+  E : Type
+  [fintypeE : Fintype E]
+  [decEqE : DecidableEq E]
+  /-- The initial state of the environment. -/
+  ρ : Matrix E E ℂ
+  posSemidef : ρ.PosSemidef
+  trace_eq : ρ.trace = 1
+  /-- The labels of the Kraus operators. -/
+  I : Type
+  [fintypeI : Fintype I]
+  /-- The Kraus operators of the locations. -/
+  op : C.L → I → Op C.Cfg E
+  tp : ∀ l, ∑ k, (op l k)ᴴ * op l k = 1
+  along : ∀ x ∈ C.prog, ∀ k, Along (C.FaultRel Φ x) (op x.1 k)
+
+attribute [instance] CPReal.fintypeE CPReal.decEqE CPReal.fintypeI
+
+namespace CPReal
+
+variable {C : MCircuit Out} [Fintype C.K] {Φ : Finset C.L}
+
+/-- The final state of the qubits and the environment. -/
+noncomputable def state (r : C.CPReal Φ) : Op C.Cfg r.E :=
+  evolve (fun x : C.L × MInstr C.Q C.K => r.op x.1) C.prog (initState C.cfgInit r.ρ)
+
+/-- **The outcome distribution**: the cells of the output register are measured at the end and
+the readout of the circuit is applied. -/
+noncomputable def out [DecidableEq Out] (r : C.CPReal Φ) (o : Out) : ℝ :=
+  ∑ s : C.Cfg, if C.readout s.2 = o then marg r.state s else 0
+
+end CPReal
+
+-- SKEL unit=g15.mfc_tower size=S route=cases on the location; the fault value is read off `s'`
+/-- A transition that changes only the bits of a location and the cell it writes is a
+transition of the faulty location: a Kraus operator acting on the qubits of a faulty location
+and the environment is admissible. -/
+theorem faultRel_of_agree (C : MCircuit Out) {Φ : Finset C.L} {x : C.L × MInstr C.Q C.K}
+    (hx : x.1 ∈ Φ) {s s' : C.Cfg} (hQ : ∀ q, q ∉ x.2.supp → s'.1 q = s.1 q)
+    (hK : ∀ c, (∀ q, x.2 ≠ .meas q c) → s'.2 c = s.2 c) : C.FaultRel Φ x s s' := by
+  sorry
+
+-- SKEL unit=g15.mfc_tower size=S route=induction on the list, `Function.update`, `mrun_congr`
+/-- **Reachable configurations are final states of faulty runs**: along a list of locations
+with distinct labels, a chain of transitions is the run of the classical fault model for a
+choice of faulty values confined to `Φ`. -/
+theorem exists_confined_of_reach (C : MCircuit Out) (Φ : Finset C.L)
+    {P : List (C.L × MInstr C.Q C.K)} (hP : (P.map Prod.fst).Nodup) {s s' : C.Cfg}
+    (h : Reach (C.FaultRel Φ) P s s') :
+    ∃ F : C.L → Option MFault, (∀ l, l ∉ Φ → F l = none) ∧
+      mrun P F (C.toSt s) = C.toSt s' := by
+  sorry
+
+namespace CPReal
+
+variable {C : MCircuit Out} [Fintype C.K] {Φ : Finset C.L} [DecidableEq Out]
+
+-- SKEL unit=g15.mfc_tower size=S route=`suppOn_evolve`, `marg_eq_zero`, `exists_confined_of_reach`
+/-- **The outcomes of a realization with CP faults are outcomes of the classical fault model**:
+an outcome that no run with faulty values confined to `Φ` produces has probability zero. -/
+theorem out_eq_zero (r : C.CPReal Φ) {o : Out}
+    (h : ∀ F : C.L → Option MFault, C.Confined Φ F → C.outcome F ≠ o) : r.out o = 0 := by
+  sorry
+
+-- SKEL unit=g15.mfc_tower size=S route=`marg_nonneg`, `sum_marg`, `trace_evolve`, `trace_initState`
+/-- The outcome distribution is a probability distribution. -/
+theorem isProbDist_out [Fintype Out] (r : C.CPReal Φ) : IsProbDist r.out := by
+  sorry
+
+-- SKEL unit=g15.mfc_tower size=S route=the state is supported on the ideal final configuration
+/-- Without faults the outcome is the ideal outcome. -/
+theorem out_of_empty (r : C.CPReal ∅) :
+    r.out = PauliFrame.pointDistOn (C.outcome fun _ => none) := by
+  sorry
+
+end CPReal
+
+-- SKEL unit=g15.mfc_tower size=S route=`E = Unit`, `I = C.Cfg`, operators `single (act k) k 1`
+/-- Realizations exist for every fault path. -/
+theorem nonempty_cpReal (C : MCircuit Out) [Fintype C.K] (Φ : Finset C.L) :
+    Nonempty (C.CPReal Φ) := by
+  sorry
+
+end MCircuit
+
+variable [Fintype Out] [DecidableEq Out]
+
+/-- **A measurement-free bit circuit as a quantum circuit under CP faults**: the realizations
+confined to `Φ` are those of `MCircuit.CPReal`. -/
+noncomputable def cpNoisy (C : MCircuit Out) [Fintype C.K] : NoisyCircuit.{0, 0, 1} C.L Out where
+  Real Φ := C.CPReal Φ
+  out r := r.out
+  ideal := (noisy C).ideal
+  isProbDist_out r := r.isProbDist_out
+  isProbDist_ideal := (noisy C).isProbDist_ideal
+  out_empty r := r.out_of_empty
+
+-- SKEL unit=g15.mfc_tower size=M route=index `(i, o)`, weight `w i * out_i o`, run by `out_eq_zero`
+/-- **Adversarial noise with CP faults is adversarial noise of the classical fault model**, with
+the same outcome distribution and the same rates (Section 15.3.1: phase errors and coherence of
+the classical data do not matter). -/
+theorem exists_advNoise_of_cp (C : MCircuit Out) [Fintype C.K] {I : Type} [Fintype I]
+    (ν : AdvNoise (cpNoisy C) I) :
+    ∃ ν' : AdvNoise (noisy C) (I × Out), ν'.out = ν.out ∧ ν'.rate = ν.rate := by
+  sorry
+
+/-- The output register of every level of the tower is finite. -/
+@[instance_reducible]
+noncomputable def towerFintypeK (C : MCircuit Out) [Fintype C.K] : ∀ l, Fintype (tower C l).K
+  | 0 => inferInstanceAs (Fintype C.K)
+  | l + 1 => @instFintypeProd _ _ (towerFintypeK C l) _
+
+/-- The level `l` of the tower of a measurement-free bit circuit as a quantum circuit under CP
+faults. -/
+noncomputable def cpTower (C : MCircuit Out) [Fintype C.K] (l : ℕ) :
+    NoisyCircuit.{0, 0, 1} (tower C l).L Out :=
+  @cpNoisy Out _ _ (tower C l) (towerFintypeK C l)
+
+/-- **The threshold theorem for classical processing without measurement, with CP faults**
+(Gottesman, Section 15.3.1 with Theorem 14.7). Let `C` be a measurement-free bit circuit with
+`T` locations and `p ≤ 1 / 16653`. Read the level `l` of its tower (3-bit repetition code,
+coherent majority error correction, bounded gates) as a quantum circuit: under every
+adversarial noise of rate at most `p` whose faulty locations are arbitrary CP maps on their
+qubits and a shared environment, and whose other locations act classically on the
+configurations with arbitrary phases, the distribution of the final readout is within
+`T * p_th * (p / p_th) ^ (2 ^ l)` of the ideal outcome of `C`. -/
+theorem tower_statDist_le_cp (C : MCircuit Out) [Fintype C.K] {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p ≤ towerThreshold) (l : ℕ) {I : Type} [Fintype I] (ν : AdvNoise (cpTower C l) I)
+    (hν : ∀ L, ν.rate L ≤ p) :
+    statDist ν.out (noisy C).ideal ≤
+      Fintype.card C.L * (towerThreshold * (p / towerThreshold) ^ ((1 + 1) ^ l)) := by
+  obtain ⟨ν', ho, hr⟩ := @exists_advNoise_of_cp Out _ _ (tower C l) (towerFintypeK C l) I _ ν
+  exact le_of_eq_of_le (congrArg (fun d => statDist d _) ho.symm)
+    (tower_statDist_le C hp0 hp l ν' fun L => by rw [hr]; exact hν L)
+
+/-- **Theorem 10.4 for classical processing without measurement, with CP faults**: every rate
+below `1 / 16653` is tolerated by the tower. -/
+theorem cpTower_toleratesRate (C : MCircuit Out) [Fintype C.K] {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : p < towerThreshold) {I : Type} [Fintype I] :
+    ToleratesRate (Loc := fun k => (tower C k).L) I (fun k => cpTower C k) p := by
+  intro ε hε
+  obtain ⟨l₀, h⟩ := tower_toleratesRate (I := I × Out) C hp0 hp ε hε
+  refine ⟨l₀, fun l hl ν hν => ?_⟩
+  obtain ⟨ν', ho, hr⟩ := @exists_advNoise_of_cp Out _ _ (tower C l) (towerFintypeK C l) I _ ν
+  exact le_of_eq_of_le (congrArg (fun d => statDist d _) ho.symm)
+    (h l hl ν' fun L => by rw [hr]; exact hν L)
+
+end MFTower
