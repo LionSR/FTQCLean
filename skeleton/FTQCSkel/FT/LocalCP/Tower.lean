@@ -59,7 +59,6 @@ def lInj : ℕ := 2 * (20 * (1030 * lD) + 1) + 1
 
 variable {Q : Type} [Fintype Q] [DecidableEq Q] {Out : Type} [Fintype Out] [DecidableEq Out]
 
--- SKEL unit=g15.lcp_book size=M route=profileReduces_wfill (lD), _lconv (147), cmLevelF as ParTower
 /-- **One level on two lines maps the two rates by `fragStep`** (Theorem 14.6 on two lines):
 noise with the rates `r` on the next level is noise on the level with the rate
 `lC (r false) ^ 2` at the ordinary locations and
@@ -70,7 +69,38 @@ theorem LSpec.profileReduces_next [Nonempty Q] (T : LSpec Q Out)
     ProfileReduces I (T.next.spec.circuit.noisyViewAny T.next.spec.layout.blk)
       (T.spec.circuit.noisyViewAny T.spec.layout.blk) T.next.spec.injKind T.spec.injKind r
       (fragStep (lC : ℝ) (20 * (1030 * lD)) 1 r) := by
-  sorry
+  intro ν hν
+  have hr₁ : (0 : Bool → ℝ) ≤ fun b => if b then r true else (lD : ℕ) * r false := by
+    intro b
+    cases b
+    · exact mul_nonneg (by positivity) (hr false)
+    · exact hr true
+  have hr₂ : (0 : Bool → ℝ) ≤ fun b => if b then r true else (1030 * lD : ℕ) * r false := by
+    intro b
+    cases b
+    · exact mul_nonneg (by positivity) (hr false)
+    · exact hr true
+  obtain ⟨ν₂, h2, hν₂⟩ := (T.spec.compile.lconv (ncol T.site) 147).profileReduces_wfill
+    (T.spec.compile.ltime (ncol T.site) 147 T.ptime) (D := lD) (LSpec.wlen_next_le hS hF) I hr
+    ν hν
+  obtain ⟨ν₁, h1, hν₁⟩ := T.spec.compile.profileReduces_lconv (ncol T.site) 147 I hr₁ ν₂ hν₂
+  have hν₁' : ∀ L, ν₁.rate L ≤ (fun b => if b then r true else (1030 * lD : ℕ) * r false)
+      (T.spec.compile.injKind L) := by
+    intro L
+    refine (hν₁ L).trans_eq ?_
+    cases T.spec.compile.injKind L
+    · simp only [Bool.false_eq_true, ite_false, Nat.cast_mul, Nat.cast_ofNat]
+      ring
+    · simp only [ite_true]
+  obtain ⟨ν₀, h0, hν₀⟩ := T.spec.cmLevelF.profileReduces (A := 1363) (N := 20)
+    (fun j => T.spec.card_exRec_le j _) T.spec.compile.injKind T.spec.injKind
+    (fun _ hj => T.spec.cmLevelF_frag_eq_empty hj) (fun _ _ hx hxf => T.spec.cmLevelF_ord hx hxf)
+    T.spec.card_fragPre_inj_le T.spec.card_fragPre_ord_le I hr₂ ν₁ hν₁'
+  refine ⟨ν₀, h0.trans (h1.trans h2), fun L => (hν₀ L).trans_eq ?_⟩
+  unfold lC
+  generalize (1363).choose (1 + 1) = c
+  cases T.spec.injKind L <;> simp only [fragStep, Bool.false_eq_true, ite_false, ite_true,
+    Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] <;> ring
 
 /-- **Theorem 10.4 on two lines, level reduction.** If the level `0` is a valid schedule
 without idle steps and `lC p ≤ 1 / 2`, noise of rate `p` on the level `l`, wait locations and
