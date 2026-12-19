@@ -49,7 +49,7 @@ from the gadgets of a fault-tolerant protocol of Definition 10.5 (`FTSpec.ftSim`
 
 The book sums over the minimal malignant sets of the untruncated exRec. As in
 `FTQCLean.FT.ExRec.Malignant`, the family here contains the minimal sets malignant for any
-truncation; `FTQCSkel.FT.ExRec.HilbertMalignantUntrunc` proves that the two families coincide
+truncation; `FTQCLean.FT.ExRec.HilbertMalignantUntrunc` proves that the two families coincide
 when a fault-free EC gadget followed by the \*-decoder is the \*-decoder (eq. (14.15)).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of

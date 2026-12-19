@@ -1250,3 +1250,5 @@ import FTQCLean.Stabilizer.FiveRegisterNormal
 import FTQCLean.Stabilizer.FiveRegisterPure
 import FTQCLean.FT.Hamiltonian.LevelReduction
 import FTQCLean.FT.Lemma135.DerivedCorrection
+import FTQCLean.FT.ExRec.HilbertMalignantF
+import FTQCLean.FT.Hamiltonian.GateSetThreshold
