@@ -270,6 +270,7 @@ import FTQCLean.FT.AharonovBenOr.CatEqualityPauliErase
 import FTQCLean.FT.AharonovBenOr.CatEqualityReserve
 import FTQCLean.FT.AharonovBenOr.CatEqualityReservePauli
 import FTQCLean.FT.AharonovBenOr.CatEqualityReserveReport
+import FTQCLean.FT.AharonovBenOr.CatComparatorAddressed
 import FTQCLean.FT.AharonovBenOr.CatComparatorSplitX
 import FTQCLean.FT.AharonovBenOr.CatLocalCheckCopies
 import FTQCLean.FT.AharonovBenOr.CatLocalCheckCut
