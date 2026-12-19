@@ -3,9 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.ExRec.Meas146Lead
-import FTQCSkel.FT.ExRec.Meas146Rect
-
+import FTQCLean.FT.ExRec.Meas146Lead
+import FTQCLean.FT.ExRec.Meas146Rect
 /-!
 # Theorem 14.6 with measurement gadgets
 

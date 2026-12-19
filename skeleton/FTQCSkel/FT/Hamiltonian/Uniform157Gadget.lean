@@ -3,9 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.Uniform157Star
-import FTQCSkel.FT.Hamiltonian.Uniform157Weights
-
+import FTQCLean.FT.Hamiltonian.Uniform157Star
+import FTQCLean.FT.Hamiltonian.Uniform157Weights
 /-!
 # Lemma 15.7: the \*-decoder of the Steane gadgets
 

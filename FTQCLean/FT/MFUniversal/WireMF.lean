@@ -3,13 +3,12 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.MFUniversal.Level
-import FTQCSkel.FT.MFUniversal.WireSpec
-
+import FTQCLean.FT.MFUniversal.Level
+import FTQCLean.FT.MFUniversal.WireSpec
 /-!
 # The measurement-free `FT(C)` as a circuit with classical wires (Section 15.3.1)
 
-The measurement-free compiled circuit `GSpec.compileMF` of `FTQCSkel.FT.MFUniversal.Level` is a
+The measurement-free compiled circuit `GSpec.compileMF` of `FTQCLean.FT.MFUniversal.Level` is a
 circuit with classical wires (`WSpec`): its wires are the qubits `(b, q)` of the blocks, the
 record bits of the EC gadgets and of the verifications being the bits; its locations are
 transversal `CNOT`s and idles, preparations of ancilla blocks, `CNOT`s, Hadamard gates, resets

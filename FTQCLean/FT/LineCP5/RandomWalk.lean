@@ -3,11 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.LineCP5.RandomEC
-import FTQCSkel.FT.LineCP5.RandomChoice
-import FTQCSkel.FT.LineCP5.RandomConv
-import FTQCSkel.FT.LineCP5.RandomRecord
-
+import FTQCLean.FT.LineCP5.RandomEC
+import FTQCLean.FT.LineCP5.RandomChoice
+import FTQCLean.FT.LineCP5.RandomConv
+import FTQCLean.FT.LineCP5.RandomRecord
 /-!
 # The lift of a spacetime stabilizer to the compact `FT(C)` of the `[[25, 1, 5]]` code
 

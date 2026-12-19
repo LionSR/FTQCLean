@@ -5,8 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.LineCP5.MagicAmplitude
 import FTQCSkel.FT.LineCP5.MagicTolerant
-import FTQCSkel.FT.LineCP5.UnivThreshold
-
+import FTQCLean.FT.LineCP5.UnivThreshold
 /-!
 # Universal circuits on a single line with magic states prepared on the line
 
@@ -34,7 +33,7 @@ level; the logical circuit removes them by distillation, which enters through
 
 ## Restrictions
 
-The statement is on impossible outcomes, as in `FTQCSkel.FT.LineCP5.UnivThreshold`. The
+The statement is on impossible outcomes, as in `FTQCLean.FT.LineCP5.UnivThreshold`. The
 constant `K` is absolute but not explicit. The distillation circuits themselves (their
 tolerance for `K q` on the register waits) are not in this file.
 

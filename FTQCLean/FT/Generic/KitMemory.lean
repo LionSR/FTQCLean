@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Generic.KitBase
-
+import FTQCLean.FT.Generic.KitBase
 /-!
 # The classical memory of the circuit compiled from a kit
 

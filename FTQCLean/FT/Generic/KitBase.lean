@@ -10,7 +10,7 @@ import FTQCLean.FT.Generic.CompileBase
 Gottesman's Definition 10.5 gives a fault-tolerant protocol as a set of gadgets (error
 correction, gates, preparation, measurement) for a code, and Definition 10.6 replaces every
 location of a circuit by its gadget followed by error correction. This file states this for an
-abstract gate alphabet and builds the compiled circuit; `FTQCSkel.FT.Generic.KitLevel` shows that
+abstract gate alphabet and builds the compiled circuit; `FTQCLean.FT.Generic.KitLevel` shows that
 the result is a level in the sense of `HilbertMB.SegLevel`.
 
 ## Main definitions

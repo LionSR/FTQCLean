@@ -3,9 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.LineCP5.UnivThreshold
-import FTQCSkel.FT.LineCP5.DiamondLine
-
+import FTQCLean.FT.LineCP5.UnivThreshold
+import FTQCLean.FT.LineCP5.DiamondLine
 /-!
 # Universal circuits on a single line under independent quantum operations
 
@@ -40,7 +39,7 @@ Kraus labels, which for the diamond norm are those of the level.
 
 ## Restrictions
 
-As in `FTQCSkel.FT.LineCP5.UnivThreshold`: the non-Clifford resources are a noiseless pure
+As in `FTQCLean.FT.LineCP5.UnivThreshold`: the non-Clifford resources are a noiseless pure
 input encoded once more per level; the general statement is on impossible outcomes, the
 statistical distance for deterministic outcomes.
 

@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertChannelLevel
-import FTQCSkel.FT.MFUniversal.WireLevel
-
+import FTQCLean.FT.MFUniversal.WireLevel
 /-!
 # Lemma 14.5 into noise with coherently ideal locations (Section 15.3.1)
 

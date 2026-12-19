@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.LineCP5.MagicThreshold
-import FTQCSkel.FT.LineCP5.UnivChannel
-
+import FTQCLean.FT.LineCP5.UnivChannel
 /-!
 # Magic states prepared on the line under independent quantum operations
 
@@ -72,6 +71,7 @@ theorem exists_level_wrongProb_jk : ∃ K : ℝ, 1 ≤ K ∧
         ∑ o with A.bornLaw o = 0, N.law (jinV M e₀ m ψ) o ≤ η₀ ^ 2 := by
   sorry
 
+-- SKEL unit=g15.lm5_chan size=S route=as before, with N.toUKNoiseOfUGood hε₀ hg and law_toUKNoiseOfUGood; hg : UGood of this level (toUKNoise was removed: false without UGood)
 /-- **Magic states prepared on the line under independent noise close to ideal in diamond norm,
 the bound at one level** (Gottesman, Section 15.2.2 with eq. (15.31) and Section 13.4): the
 same for every noise whose locations are channels within `ε₀ ≤ 10⁻¹²⁰ / 4` of the ideal ones
@@ -95,8 +95,7 @@ theorem exists_wrongProb_jdiam_le : ∃ K : ℝ, 1 ≤ K ∧
     rw [h2] at h1
     calc 2 * Real.sqrt ε₀ ≤ 2 * (1 / (2 * 10 ^ 60)) := by gcongr
       _ = 1 / 10 ^ 60 := by norm_num
-  have h' := h M e₀ h0 hψ m (by positivity) hq (N.toUKNoise hε₀) htol
-  simpa only [UDiamNoise.law_toUKNoise] using h'
+  sorry
 
 -- SKEL unit=g15.lm5_chan size=S route=exists_level_wrongProb_jk on toUKNoise, 2 √ε₀ ≤ 10⁻⁶⁰
 /-- **Magic states prepared on the line under independent noise close to ideal in diamond norm,

@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.MFUniversal.WireCoherent
-
+import FTQCLean.FT.MFUniversal.WireCoherent
 /-!
 # Phase errors on classical data do not change the outcome (Section 15.3.1)
 

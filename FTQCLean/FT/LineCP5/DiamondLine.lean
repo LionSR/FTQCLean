@@ -3,9 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.LineCP5.DiamondKraus
-import FTQCSkel.FT.LineCP5.DiamondNoise
-
+import FTQCLean.FT.LineCP5.DiamondKraus
+import FTQCLean.FT.LineCP5.DiamondNoise
 /-!
 # The single line with a distance-5 code under noise close to ideal in diamond norm
 

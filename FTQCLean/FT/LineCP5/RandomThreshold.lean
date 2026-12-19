@@ -3,9 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.LineCP5.RandomGram
-import FTQCSkel.FT.LineCP5.RandomWalk
-
+import FTQCLean.FT.LineCP5.RandomGram
+import FTQCLean.FT.LineCP5.RandomWalk
 /-!
 # The statistical-distance threshold on a single line, for random outcomes
 

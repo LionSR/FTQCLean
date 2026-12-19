@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertSteaneFTECProj
-import FTQCSkel.FT.MFUniversal.WireCoherent
-
+import FTQCLean.FT.MFUniversal.WireCoherent
 /-!
 # Locations of circuits with classical wires (Section 15.3.1)
 

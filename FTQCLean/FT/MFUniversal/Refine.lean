@@ -4,12 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertCompiledECLevel
-import FTQCSkel.FT.MFUniversal.Gadget
-
+import FTQCLean.FT.MFUniversal.Gadget
 /-!
 # Theorem 12.5 for the measurement-free Steane EC gadget (Section 15.3.1, Figure 15.5)
 
-The measurement-free gadget of `FTQCSkel.FT.MFUniversal.Gadget` refines the Steane EC gadget with
+The measurement-free gadget of `FTQCLean.FT.MFUniversal.Gadget` refines the Steane EC gadget with
 verified ancillas location by location: the locations replacing a location act on its qubits and
 compose to combinations of its Kraus operators. Products of one operator per location of the
 refined gadget, ideal outside a fault path `F` and arbitrary on the qubits of the faulty
@@ -110,7 +109,7 @@ theorem sum_map_range_le (g : ℕ → ℕ) {a b : ℕ} (h : a ≤ b) :
 /-- **The entries of a concatenation of groups**: the entry `start l + i` of the concatenation of
 the groups `sub 0, …, sub (N - 1)` is the entry `i` of the group `sub l`, where `start l` is the
 total length of the groups before `l`. -/
-theorem getD_flatMap_range {α : Type} (sub : ℕ → List α) (len : ℕ → ℕ)
+theorem getD_flatMap_range_sum {α : Type} (sub : ℕ → List α) (len : ℕ → ℕ)
     (hlen : ∀ l, (sub l).length = len l) (d : α) :
     ∀ N, ∀ l < N, ∀ i < len l,
       ((List.range N).flatMap sub).getD (((List.range l).map len).sum + i) d = (sub l).getD i d
@@ -124,7 +123,7 @@ theorem getD_flatMap_range {α : Type} (sub : ℕ → List α) (len : ℕ → �
     · have hle := sum_map_range_le len (Nat.succ_le_of_lt hl)
       rw [List.sum_range_succ] at hle
       rw [List.getD_append _ _ _ _ (by omega)]
-      exact getD_flatMap_range sub len hlen d N l hl i hi
+      exact getD_flatMap_range_sum sub len hlen d N l hl i hi
     · rw [List.getD_append_right _ _ _ _ (by omega), hflat, Nat.add_sub_cancel_left]
 
 end Generic
@@ -227,7 +226,7 @@ theorem prodSet_mfLocSet_subset (F : Finset ℕ) :
     intro p hp
     obtain ⟨l, i, hl, hi, rfl⟩ := exists_mfStart_add hp
     rw [show mfStart l = ((List.range l).map mlen).sum from rfl,
-      getD_flatMap_range sub mlen hlen ∅ 118 l hl i hi,
+      getD_flatMap_range_sum sub mlen hlen ∅ 118 l hl i hi,
       List.getD_eq_getElem _ _ (by rwa [hlen])]
     simp only [sub, List.getElem_map, List.getElem_range]
     rfl

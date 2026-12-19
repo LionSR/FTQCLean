@@ -3,9 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Generic.KitFT
-import FTQCSkel.FT.Generic.KitLevel
-
+import FTQCLean.FT.Generic.KitFT
+import FTQCLean.FT.Generic.KitLevel
 /-!
 # The gadgets inside the circuit compiled from a kit are the gadgets alone, placed
 

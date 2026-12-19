@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.MFUniversal.Refine
+import FTQCLean.FT.MFUniversal.Refine
 import FTQCLean.FT.MFUniversal.CompileLevel
 /-!
 # One level of measurement-free fault tolerance under arbitrary block-local CP faults
@@ -12,7 +12,7 @@ Gottesman's Section 15.3.1: the measurements and the classical processing of the
 replaced by circuits without measurement acting on classical data kept in a repetition code, and
 there is still a threshold. This file states the first level for the Steane code. The compiled
 circuit `GSpec.compileMF` of a circuit of idles and `CNOT`s of any depth has, on every link, the
-measurement-free Steane EC gadget of `FTQCSkel.FT.MFUniversal.Gadget` (`671` locations): every
+measurement-free Steane EC gadget of `FTQCLean.FT.MFUniversal.Gadget` (`671` locations): every
 record is written by `CNOT`s into seven bits (the repetition code of the record), the syndrome is
 decoded and the correction applied by Pauli gates controlled bitwise by the copies, and the
 verification of the ancillas is decided in the same way. No location is a measurement

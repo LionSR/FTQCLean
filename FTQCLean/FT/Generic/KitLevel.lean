@@ -3,10 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Generic.KitLayout
-import FTQCSkel.FT.Generic.KitMemory
-import FTQCSkel.FT.Generic.KitCode
-
+import FTQCLean.FT.Generic.KitLayout
+import FTQCLean.FT.Generic.KitMemory
+import FTQCLean.FT.Generic.KitCode
 /-!
 # The circuit compiled from a kit is a level compiled from gadgets
 

@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.LineCP5.MagicPaths
-import FTQCSkel.FT.LineCP5.UnivPaths
-
+import FTQCLean.FT.LineCP5.UnivPaths
 /-!
 # Fault-path amplitudes of the line tower with magic states prepared on the line
 

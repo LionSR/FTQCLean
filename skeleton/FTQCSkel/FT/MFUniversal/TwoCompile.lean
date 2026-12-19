@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.HilbertCompiledECLevel
-import FTQCSkel.FT.MFUniversal.WireSpec
+import FTQCLean.FT.MFUniversal.WireSpec
 import FTQCSkel.FT.MFUniversal.TwoCode
 
 /-!

@@ -18,7 +18,7 @@ from the corresponding facts of the simulation only because `𝒟` is one isomet
 `FTQCLean.FT.Hamiltonian.Coherent157Bath` chooses the decoder after `Ω`.
 
 This file derives the existence of a decoder that serves all `Ω` (`QHam.IsUniformDecoder`,
-defined in `FTQCSkel.FT.Hamiltonian.Uniform157Star`) from the \*-decoder data of the gadgets
+defined in `FTQCLean.FT.Hamiltonian.Uniform157Star`) from the \*-decoder data of the gadgets
 for one level of the Steane simulation with its waiting steps (`QHam.exists_uniformDecoder`),
 and derives from it Lemma 15.7 for one family `W'` (`QHam.HamModel.uniformReduction`). The junk
 space is existentially quantified: the junk of the book's decoder consists of the syndrome

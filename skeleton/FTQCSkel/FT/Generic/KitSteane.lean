@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Generic.KitProtocol
+import FTQCLean.FT.Generic.KitProtocol
 import FTQCSkel.FT.Generic.KitSteaneEC
 import FTQCSkel.FT.Generic.KitSteaneGate
 import FTQCSkel.FT.Generic.KitSteanePrep
