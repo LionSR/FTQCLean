@@ -50,43 +50,239 @@ def IsQuadraticPhase (d : (κ → F2) → ℂ) : Prop :=
       d (x + Pi.single j 1) * d (x + Pi.single k 1) * d (x + Pi.single l 1) *
         d (x + Pi.single j 1 + Pi.single k 1 + Pi.single l 1)
 
--- SKEL unit=g6.cd_quad size=M route=by `Clifford.mem_iff`, `V X_j Vᴴ` is the matrix of a Pauli
---   operator `Q_j`; its entry at `(x + e_j, x)` is `d (x + e_j) / d x` (`|d x| = 1` from
---   unitarity), and the entries of a Pauli matrix on its support are `i^a (-1)^{z · x}` with `a`,
---   `z` fixed: fourth powers give the first condition, the ratio of the entries at `x + e_k` and
---   `x` is `(-1)^{z k}`, which gives the second, and its independence of `x` gives the third
+/-! ### Signs, unit vectors and diagonal unitaries -/
+
+/-- The sign `(-1)^(a + b)` of a sum of bits is the product of the two signs. -/
+private theorem neg_one_pow_val_add (a b : F2) :
+    (-1 : ℂ) ^ (a + b).val = (-1) ^ a.val * (-1) ^ b.val := by
+  simp only [← Pauli.phaseChar_toPhase, map_add, AddChar.map_add_eq_mul]
+
+/-- The square of a sign is one. -/
+private theorem neg_one_pow_sq (n : ℕ) : ((-1 : ℂ) ^ n) ^ 2 = 1 := by
+  rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
+
+/-- The fourth power of a sign is one. -/
+private theorem neg_one_pow_pow_four (n : ℕ) : ((-1 : ℂ) ^ n) ^ 4 = 1 := by
+  rw [show 4 = 2 * 2 from rfl, pow_mul, neg_one_pow_sq, one_pow]
+
+/-- Every fourth root of unity is a qubit phase `i^k`. -/
+private theorem exists_phaseChar_eq {c : ℂ} (hc : c ^ 4 = 1) :
+    ∃ k : ZMod 4, Pauli.phaseChar k = c := by
+  obtain ⟨i, hi, rfl⟩ := Complex.isPrimitiveRoot_I.eq_pow_of_pow_eq_one hc
+  exact ⟨i, by rw [Pauli.phaseChar_apply, ZMod.val_natCast, Nat.mod_eq_of_lt hi]⟩
+
+omit [Fintype κ] in
+/-- A property of binary vectors that holds at zero, is preserved by sums and holds at every
+unit vector holds at every binary vector. -/
+private theorem vec_induction [Finite κ] {p : (κ → F2) → Prop} (h0 : p 0)
+    (hadd : ∀ a b, p a → p b → p (a + b)) (hs : ∀ j, p (Pi.single j 1)) (a : κ → F2) : p a := by
+  have := Fintype.ofFinite κ
+  rw [← Finset.univ_sum_single a]
+  refine Finset.sum_induction _ p hadd h0 fun j _ => ?_
+  rcases F2.eq_zero_or_eq_one (a j) with h | h <;> rw [h]
+  · rwa [Pi.single_zero]
+  · exact hs j
+
+omit [Fintype κ] in
+/-- A function on binary vectors that does not change when one bit is flipped is constant. -/
+private theorem apply_eq_of_forall_add_single [Finite κ] {β : Type*} {f : (κ → F2) → β}
+    (hf : ∀ x j, f (x + Pi.single j 1) = f x) (x : κ → F2) : f x = f 0 := by
+  have key : ∀ a y, f (y + a) = f y :=
+    vec_induction (p := fun a => ∀ y, f (y + a) = f y) (fun y => by rw [add_zero])
+      (fun a b ha hb y => by rw [← add_assoc, hb, ha]) fun j y => hf y j
+  simpa using key x 0
+
+omit [Fintype κ] in
+/-- Flipping the same bit twice changes nothing. -/
+private theorem add_single_add_single_self (x : κ → F2) (j : κ) :
+    x + Pi.single j 1 + Pi.single j 1 = x := by
+  rw [add_assoc, F2.vec_add_self, add_zero]
+
+/-- The entries of a diagonal unitary have modulus one. -/
+theorem mul_star_self_of_diagonal {V : Matrix.unitaryGroup (κ → F2) ℂ} {d : (κ → F2) → ℂ}
+    (hV : (V : Matrix (κ → F2) (κ → F2) ℂ) = Matrix.diagonal d) (x : κ → F2) :
+    d x * star (d x) = 1 := by
+  have h := congrFun (congrFun (Clifford.mul_conjTranspose_self V) x) x
+  rwa [hV, Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_eq,
+    Matrix.one_apply_eq] at h
+
+/-- The entries of the conjugate `diag(d) M diag(d)†` of a matrix `M`. -/
+theorem diagonal_mul_mul_conjTranspose_apply (d : (κ → F2) → ℂ)
+    (M : Matrix (κ → F2) (κ → F2) ℂ) (t s : κ → F2) :
+    (Matrix.diagonal d * M * (Matrix.diagonal d)ᴴ) t s = d t * M t s * star (d s) := by
+  rw [Matrix.diagonal_conjTranspose, Matrix.mul_diagonal, Matrix.diagonal_mul]
+  rfl
+
+/-! ### Diagonal Clifford unitaries are quadratic phases -/
+
+/-- If conjugation by a diagonal unitary `diag(d)` sends `X^a` to a Pauli matrix, then the
+translate of `d` by `a` is `d` times a fourth root of unity and a sign character. -/
+theorem exists_translate_of_mem_clifford {V : Matrix.unitaryGroup (κ → F2) ℂ}
+    {d : (κ → F2) → ℂ} (hV : (V : Matrix (κ → F2) (κ → F2) ℂ) = Matrix.diagonal d)
+    (hVC : V ∈ Clifford κ) (a : κ → F2) :
+    ∃ c : ℂ, ∃ z : κ → F2, c ^ 4 = 1 ∧
+      ∀ x, d (x + a) = c * (-1 : ℂ) ^ (z ⬝ᵥ x).val * d x := by
+  have hu := mul_star_self_of_diagonal hV
+  obtain ⟨Q, hQ⟩ := Clifford.mem_iff.mp hVC (GenPauli.ofX a)
+  refine ⟨Complex.I ^ Q.phase.val, Q.z, ?_, fun x => ?_⟩
+  · rw [← pow_mul, mul_comm, pow_mul, Complex.I_pow_four, one_pow]
+  have h := congrFun (congrFun hQ (x + a)) x
+  rw [hV, diagonal_mul_mul_conjTranspose_apply, Pauli.toMatrix_apply, Pauli.toMatrix_apply] at h
+  simp only [GenPauli.ofX_x, GenPauli.ofX_z, GenPauli.ofX_phase, ZMod.val_zero, pow_zero,
+    zero_dotProduct, mul_one, ↓reduceIte] at h
+  split_ifs at h
+  · linear_combination d x * h - d (x + a) * hu x
+  · have : (1 : ℂ) = 0 := by
+      linear_combination -(d x * star (d x)) * hu (x + a) - hu x + (star (d (x + a)) * d x) * h
+    exact absurd this one_ne_zero
+
+/-- A function whose translates by unit vectors are the function times a fourth root of unity
+and a sign character is a quadratic phase. -/
+theorem isQuadraticPhase_of_forall_translate {d : (κ → F2) → ℂ}
+    (h : ∀ j, ∃ c : ℂ, ∃ z : κ → F2, c ^ 4 = 1 ∧
+      ∀ x, d (x + Pi.single j 1) = c * (-1 : ℂ) ^ (z ⬝ᵥ x).val * d x) :
+    IsQuadraticPhase d := by
+  refine ⟨fun x j => ?_, fun x j k _ => ?_, fun x j k l _ _ _ => ?_⟩ <;>
+    obtain ⟨c, z, hc, hj⟩ := h j
+  · rw [hj, mul_pow, mul_pow, hc, neg_one_pow_pow_four, one_mul, one_mul]
+  · rw [add_right_comm x (Pi.single j 1), hj, hj]
+    linear_combination (c * d x * d (x + Pi.single k 1)) ^ 2 *
+      (neg_one_pow_sq (z ⬝ᵥ (x + Pi.single k 1)).val - neg_one_pow_sq (z ⬝ᵥ x).val)
+  · rw [show x + Pi.single j 1 + Pi.single k 1 + Pi.single l 1 =
+        x + Pi.single k 1 + Pi.single l 1 + Pi.single j 1 by abel,
+      add_right_comm x (Pi.single j 1) (Pi.single k 1),
+      add_right_comm x (Pi.single j 1) (Pi.single l 1), hj, hj, hj, hj]
+    simp only [dotProduct_add, neg_one_pow_val_add]
+    ring
+
 /-- The entries of a diagonal Clifford unitary form a quadratic phase. -/
 theorem isQuadraticPhase_of_mem_clifford {V : Matrix.unitaryGroup (κ → F2) ℂ}
     {d : (κ → F2) → ℂ} (hV : (V : Matrix (κ → F2) (κ → F2) ℂ) = Matrix.diagonal d)
-    (hVC : V ∈ Clifford κ) : IsQuadraticPhase d := by
-  sorry
+    (hVC : V ∈ Clifford κ) : IsQuadraticPhase d :=
+  isQuadraticPhase_of_forall_translate fun j =>
+    exists_translate_of_mem_clifford hV hVC (Pi.single j 1)
 
--- SKEL unit=g6.cd_quad size=M route=if `d` vanishes somewhere it vanishes everywhere (first
---   condition, the cube of basis states is connected) and any `c`, `z` work. Otherwise put `r_j x
---   = d (x + e_j) / d x`. The three conditions give `r_j (x + e_k) = ε_{jk} r_j x` with a sign
---   `ε_{jk}` independent of `x` (for `k = j`: `r_j (x + e_j) = (r_j x)⁻¹ = (r_j x)^2 * r_j x`, and
---   `(r_j x)^2 = ±1` is independent of `x`), so `r_j x = r_j 0 * (-1)^{z_j · x}` with `(r_j 0)^4 =
---   1`; then induction on the support of `a` (`Finset.induction_on` over the set of `j` with `a j
---   = 1`), using `d (x + a + e_j) = r_j (x + a) * d (x + a)`
+/-! ### Quadratic phases have translates of the same form -/
+
+omit [Fintype κ] in
+/-- The three conditions of a quadratic phase in one: for all qubits `j`, `k`, `l`, distinct or
+not, the alternating product of `d` around the cube spanned by the three unit vectors is one. -/
+theorem IsQuadraticPhase.cube {d : (κ → F2) → ℂ} (hd : IsQuadraticPhase d) (x : κ → F2)
+    (j k l : κ) :
+    d x * d (x + Pi.single j 1 + Pi.single k 1) * d (x + Pi.single j 1 + Pi.single l 1) *
+        d (x + Pi.single k 1 + Pi.single l 1) =
+      d (x + Pi.single j 1) * d (x + Pi.single k 1) * d (x + Pi.single l 1) *
+        d (x + Pi.single j 1 + Pi.single k 1 + Pi.single l 1) := by
+  obtain ⟨h1, h2, h3⟩ := hd
+  rcases eq_or_ne j k with rfl | hjk
+  · rcases eq_or_ne j l with rfl | hjl
+    · simp only [add_single_add_single_self]
+      linear_combination -h1 x j
+    · simp only [add_single_add_single_self]
+      linear_combination h2 x j l hjl
+  rcases eq_or_ne j l with rfl | hjl
+  · rw [add_right_comm (x + Pi.single j 1) (Pi.single k 1), add_single_add_single_self,
+      add_right_comm x (Pi.single k 1)]
+    linear_combination h2 x j k hjk
+  rcases eq_or_ne k l with rfl | hkl
+  · simp only [add_single_add_single_self]
+    linear_combination h2 x j k hjk
+  exact h3 x j k l hjk hjl hkl
+
+/-- For a nowhere vanishing quadratic phase `d` and a qubit `j`, the translate of `d` by the
+unit vector `e_j` is `d` times a fourth root of unity and a sign character. -/
+theorem exists_translate_single_of_isQuadraticPhase {d : (κ → F2) → ℂ}
+    (hd : IsQuadraticPhase d) (hne : ∀ x, d x ≠ 0) (j : κ) :
+    ∃ c : ℂ, ∃ z : κ → F2, c ^ 4 = 1 ∧
+      ∀ x, d (x + Pi.single j 1) = c * (-1 : ℂ) ^ (z ⬝ᵥ x).val * d x := by
+  obtain ⟨r, hr⟩ : ∃ r : (κ → F2) → ℂ, ∀ x, r x = d (x + Pi.single j 1) / d x :=
+    ⟨_, fun _ => rfl⟩
+  have hr0 : ∀ x, r x ≠ 0 := fun x => by rw [hr]; exact div_ne_zero (hne _) (hne x)
+  have hcube : ∀ x k l, r (x + Pi.single k 1 + Pi.single l 1) * r x =
+      r (x + Pi.single k 1) * r (x + Pi.single l 1) := by
+    intro x k l
+    rw [hr, hr, hr, hr, div_mul_div_comm, div_mul_div_comm,
+      div_eq_div_iff (mul_ne_zero (hne _) (hne _)) (mul_ne_zero (hne _) (hne _)),
+      show x + Pi.single k 1 + Pi.single l 1 + Pi.single j 1 =
+        x + Pi.single j 1 + Pi.single k 1 + Pi.single l 1 by abel,
+      add_right_comm x (Pi.single k 1), add_right_comm x (Pi.single l 1)]
+    linear_combination -hd.cube x j k l
+  have hsign : ∀ k, ∃ b : F2, ∀ x, r (x + Pi.single k 1) = (-1 : ℂ) ^ b.val * r x := by
+    intro k
+    have hs : ∀ x, r (x + Pi.single k 1) / r x = r (0 + Pi.single k 1) / r 0 :=
+      apply_eq_of_forall_add_single (f := fun x => r (x + Pi.single k 1) / r x) fun x l => by
+        rw [div_eq_div_iff (hr0 _) (hr0 _), add_right_comm x (Pi.single l 1)]
+        exact hcube x k l
+    have hsq : r (0 + Pi.single k 1) / r 0 * (r (0 + Pi.single k 1) / r 0) = 1 := by
+      have := hcube 0 k k
+      rw [add_single_add_single_self] at this
+      rw [div_mul_div_comm, div_eq_one_iff_eq (mul_ne_zero (hr0 0) (hr0 0)), ← this]
+    rcases mul_self_eq_one_iff.mp hsq with h | h
+    · refine ⟨0, fun x => ?_⟩
+      rw [ZMod.val_zero, pow_zero, one_mul, ← div_eq_one_iff_eq (hr0 x), hs, h]
+    · refine ⟨1, fun x => ?_⟩
+      rw [ZMod.val_one, pow_one, ← div_eq_iff (hr0 x), hs, h]
+  choose z hz using hsign
+  have hchar : ∀ a x, r (x + a) = (-1 : ℂ) ^ (z ⬝ᵥ a).val * r x :=
+    vec_induction (p := fun a => ∀ x, r (x + a) = (-1 : ℂ) ^ (z ⬝ᵥ a).val * r x)
+      (fun x => by simp)
+      (fun a b ha hb x => by
+        rw [← add_assoc, hb, ha, dotProduct_add, neg_one_pow_val_add]
+        ring)
+      fun k x => by rw [hz, dotProduct_single, mul_one]
+  refine ⟨r 0, z, ?_, fun x => ?_⟩
+  · rw [hr, div_pow, hd.1, div_self (pow_ne_zero 4 (hne 0))]
+  · have hx := hchar x 0
+    rw [zero_add, hr x, div_eq_iff (hne x)] at hx
+    rw [hx]
+    ring
+
 /-- For a quadratic phase `d`, the translate of `d` by any `a` is `d` times a fourth root of
 unity and a sign character. -/
 theorem exists_translate_of_isQuadraticPhase {d : (κ → F2) → ℂ} (hd : IsQuadraticPhase d)
     (a : κ → F2) :
     ∃ c : ℂ, ∃ z : κ → F2, c ^ 4 = 1 ∧
       ∀ x, d (x + a) = c * (-1 : ℂ) ^ (z ⬝ᵥ x).val * d x := by
-  sorry
+  have h4 : ∀ x, d x ^ 4 = d 0 ^ 4 :=
+    apply_eq_of_forall_add_single (f := fun x => d x ^ 4) hd.1
+  by_cases h0 : d 0 = 0
+  · have hz : ∀ x, d x = 0 := fun x => pow_eq_zero_iff (n := 4) (by norm_num) |>.mp
+      (by rw [h4, h0, zero_pow (by norm_num)])
+    exact ⟨1, 0, one_pow 4, fun x => by rw [hz, hz, mul_zero]⟩
+  have hne : ∀ x, d x ≠ 0 := fun x hx => h0 <| pow_eq_zero_iff (n := 4) (by norm_num) |>.mp
+    (by rw [← h4 x, hx, zero_pow (by norm_num)])
+  refine vec_induction
+    (p := fun a => ∃ c : ℂ, ∃ z : κ → F2, c ^ 4 = 1 ∧
+      ∀ x, d (x + a) = c * (-1 : ℂ) ^ (z ⬝ᵥ x).val * d x)
+    ⟨1, 0, one_pow 4, fun x => by simp⟩ ?_
+    (exists_translate_single_of_isQuadraticPhase hd hne) a
+  rintro a b ⟨ca, za, hca, ha⟩ ⟨cb, zb, hcb, hb⟩
+  refine ⟨ca * cb * (-1 : ℂ) ^ (zb ⬝ᵥ a).val, za + zb, ?_, fun x => ?_⟩
+  · rw [mul_pow, mul_pow, hca, hcb, neg_one_pow_pow_four, one_mul, one_mul]
+  · rw [← add_assoc, hb, ha, dotProduct_add, add_dotProduct, neg_one_pow_val_add,
+      neg_one_pow_val_add]
+    ring
 
--- SKEL unit=g6.cd_quad size=M route=`|d x| = 1` by unitarity. For a Pauli operator `P` with
---   `X`-part `a`, the matrix of `P` is supported on the pairs `(x + a, x)` with entries a power of
---   `i` times a sign character of `x` (`Pauli.toMatrix_apply`), and the entry of `V P Vᴴ` there is
---   `d (x + a) / d x` times it; by `exists_translate_of_isQuadraticPhase` this is again a power of
---   `i` times a sign character, so `V P Vᴴ` is the matrix of a Pauli operator with the same
---   `X`-part and `Z`-part shifted by `z`; conclude with `Clifford.mem_iff`
+/-! ### Quadratic phases are diagonal Clifford unitaries -/
+
 /-- A diagonal unitary whose entries form a quadratic phase is a Clifford unitary. -/
 theorem mem_clifford_of_isQuadraticPhase {V : Matrix.unitaryGroup (κ → F2) ℂ}
     {d : (κ → F2) → ℂ} (hV : (V : Matrix (κ → F2) (κ → F2) ℂ) = Matrix.diagonal d)
     (hd : IsQuadraticPhase d) : V ∈ Clifford κ := by
-  sorry
+  have hu := mul_star_self_of_diagonal hV
+  refine Clifford.mem_iff.mpr fun P => ?_
+  obtain ⟨c, z, hc, h⟩ := exists_translate_of_isQuadraticPhase hd P.x
+  obtain ⟨m, rfl⟩ := exists_phaseChar_eq hc
+  refine ⟨⟨P.x, P.z + z, P.phase + m⟩, ?_⟩
+  ext t s
+  rw [hV, diagonal_mul_mul_conjTranspose_apply, Pauli.toMatrix_apply, Pauli.toMatrix_apply]
+  split_ifs with hts
+  · subst hts
+    rw [h s, ← Pauli.phaseChar_apply, ← Pauli.phaseChar_apply, AddChar.map_add_eq_mul,
+      add_dotProduct, neg_one_pow_val_add]
+    linear_combination (Pauli.phaseChar m * (-1 : ℂ) ^ (z ⬝ᵥ s).val * Pauli.phaseChar P.phase *
+      (-1 : ℂ) ^ (P.z ⬝ᵥ s).val) * hu s
+  · rw [mul_zero, zero_mul]
 
 /-- **Diagonal Clifford unitaries.** A diagonal unitary is in the Clifford group exactly when
 its entries form a quadratic phase. -/
