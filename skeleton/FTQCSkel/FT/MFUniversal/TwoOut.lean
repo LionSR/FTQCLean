@@ -17,6 +17,8 @@ the next level and decoding every block classically (`WCode.reads`).
 ## Main statements
 
 * `FTIx.start_last`.
+* `WSpec.fDec_codeE`: the decoder of the blocks with environments is that of the blocks
+  without environments times the identity on the environments.
 * `WSpec.initState_simPW`, `WSpec.ftState_simRealW`.
 * `WSpec.sum_fDec_codeE_conj_apply`: the logical readout of a decoded state.
 * `WSpec.out_simRealW`.
@@ -264,13 +266,54 @@ theorem sum_fDec_codeE_conj_apply (e : W × X → Eb)
         · simp [hy]
     _ = _ := (Finset.sum_filter _ _).symm
 
--- SKEL unit=g15.mt_out size=M route=as out_simRealG: ftState at n + 2, start_last, the readout sum
 /-- **The outcome distribution of the noisy `FT(C)` is that of the compiled circuit**:
 decoding the final state of `FT(C)` and reading out the logical wires is reading out the wires
 of the next level and decoding every block classically. -/
 theorem out_simRealW [DecidableEq Out] (hC : G.Correct Wc Ws.bit dom t) (e : W × X → Eb) :
     (simRealW r hC e).out = r.toCohRealization.out := by
-  sorry
+  funext o
+  have hst := ftState_simRealW r hC e (n + 2) le_rfl
+  rw [FTIx.start_last] at hst
+  set N := r.toCohRealization.toShadow.state (Ws.ftN G + 2)
+  set g := CompiledEC.grp W X Eb
+  set rdy : (W → (X → F2) × (X → Eb)) → W → F2 := fun y w => Wc.rd (Ws.bit w) (y w).1 with hrdy
+  set f : (W → (X → F2) × (X → Eb)) → ℝ := fun y => (N (g.symm y) (g.symm y)).re with hf
+  change ∑ x with Ws.read x = o, ∑ q, ((BlockCode.fDec (Wc.codeE Ws.bit e) *
+      (simRealW r hC e).ftState (n + 2) * (BlockCode.fDec (Wc.codeE Ws.bit e))ᴴ) (x, q)
+      (x, q)).re =
+    ∑ σ with Ws.read (fun w => Wc.rd (Ws.bit w) fun x => σ (w, x)) = o,
+      ∑ e', (N (σ, e') (σ, e')).re
+  rw [hst]
+  have step1 : ∀ x, ∑ q, ((BlockCode.fDec (Wc.codeE Ws.bit e) * N.submatrix g.symm g.symm *
+      (BlockCode.fDec (Wc.codeE Ws.bit e))ᴴ) (x, q) (x, q)).re =
+      ∑ y with rdy y = x, f y := by
+    intro x
+    rw [← Complex.re_sum, sum_fDec_codeE_conj_apply, Complex.re_sum]
+    rfl
+  calc ∑ x with Ws.read x = o, ∑ q, ((BlockCode.fDec (Wc.codeE Ws.bit e) *
+        N.submatrix g.symm g.symm * (BlockCode.fDec (Wc.codeE Ws.bit e))ᴴ) (x, q) (x, q)).re
+      = ∑ x with Ws.read x = o, ∑ y with rdy y = x, f y :=
+        Finset.sum_congr rfl fun x _ => step1 x
+    _ = ∑ y with Ws.read (rdy y) = o, f y := by
+        rw [← Finset.sum_fiberwise_of_maps_to (s := univ.filter fun y => Ws.read (rdy y) = o)
+          (t := univ.filter fun x => Ws.read x = o) (g := rdy)
+          (fun y hy => by simpa using hy)]
+        refine Finset.sum_congr rfl fun x hx => ?_
+        rw [Finset.filter_filter]
+        refine Finset.sum_congr (Finset.filter_congr fun y _ => ?_) fun _ _ => rfl
+        have hx' := (mem_filter.1 hx).2
+        exact ⟨fun h => ⟨h ▸ hx', h⟩, fun h => h.2⟩
+    _ = ∑ p : (W × X → F2) × (W × X → Eb),
+          if Ws.read (fun w => Wc.rd (Ws.bit w) fun x => p.1 (w, x)) = o then
+            (N p p).re else 0 := by
+        rw [Finset.sum_filter, ← g.sum_comp]
+        refine Finset.sum_congr rfl fun p _ => ?_
+        simp only [hf, hrdy, Equiv.symm_apply_apply]
+        rfl
+    _ = _ := by
+        rw [Fintype.sum_prod_type, Finset.sum_filter]
+        refine Finset.sum_congr rfl fun σ _ => ?_
+        split_ifs <;> simp
 
 end WSpec
 

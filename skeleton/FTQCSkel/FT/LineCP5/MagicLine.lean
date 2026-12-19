@@ -85,6 +85,50 @@ theorem bornLawI_conv (D : Circuit Out) {path : D.Q → D.Q → List D.Q} {ok : 
 
 end Conv
 
+/-! ### Charging walks under a prefix and a relabelling -/
+
+section Relab
+
+variable {Q L L' : Type} [DecidableEq Q]
+
+/-- **Relabelling the locations keeps an error erased.** -/
+theorem kills_relab (f : L → L') (w : Q) :
+    ∀ P : List (L × Op Q), Kills w (P.map fun x => (f x.1, x.2)) ↔ Kills w P
+  | [] => Iff.rfl
+  | y :: P => by
+    simp only [List.map_cons, Kills]
+    split_ifs
+    · exact Iff.rfl
+    · exact kills_relab f w P
+
+/-- **A walk charged in a program stays charged after a prefix and a relabelling of the
+locations**, when the relabelling carries the charging relation `ok` into `ok'`. -/
+theorem attOK_relab (f : L → L') (E : List (L' × Op Q)) {path : Q → Q → List Q}
+    {P : List (L × Op Q)} {ok : L → L → Prop} {ok' : L' → L' → Prop}
+    (hok : ∀ l l', ok l l' → ok' (f l) (f l')) (hatt : AttOK path P ok) {x : L × Op Q}
+    (hx : x ∈ P) {a b : Q} {h : a ≠ b} (hc : x.2 = .cnot a b h) {w : Q} (hw : w ∈ path a b) :
+    (∃ y ∈ E ++ P.map (fun x => (f x.1, x.2)), ok' (f x.1) y.1 ∧
+      (AdjA (E ++ P.map (fun x => (f x.1, x.2))) (f x.1) y w ∨
+        AdjB (E ++ P.map (fun x => (f x.1, x.2))) (f x.1) y w)) ∨
+      Erased (E ++ P.map (fun x => (f x.1, x.2))) (f x.1) w := by
+  set g : L × Op Q → L' × Op Q := fun x => (f x.1, x.2)
+  rcases hatt x hx a b h hc w hw with ⟨y, hy, hxy, hadj⟩ | ⟨pre, z, post, hz, hP, hk⟩
+  · refine Or.inl ⟨g y, List.mem_append_right _ (List.mem_map_of_mem hy), hok _ _ hxy, ?_⟩
+    rcases hadj with ⟨pre, z, mid, post, hz, hP, hwy, hmid⟩ |
+      ⟨pre, z, mid, post, hz, hP, hwy, hmid⟩
+    · refine Or.inl ⟨E ++ pre.map g, g z, mid.map g, post.map g, congrArg f hz,
+        by rw [hP]; simp, hwy, fun u hu => ?_⟩
+      obtain ⟨u', hu', rfl⟩ := List.mem_map.mp hu
+      exact hmid u' hu'
+    · refine Or.inr ⟨E ++ pre.map g, g z, mid.map g, post.map g, congrArg f hz,
+        by rw [hP]; simp, hwy, fun u hu => ?_⟩
+      obtain ⟨u', hu', rfl⟩ := List.mem_map.mp hu
+      exact hmid u' hu'
+  · exact Or.inr ⟨E ++ pre.map g, g z, post.map g, congrArg f hz, by rw [hP]; simp,
+      (kills_relab f w post).mpr hk⟩
+
+end Relab
+
 /-! ### The line level with injection -/
 
 section Level
@@ -142,13 +186,78 @@ theorem lineNN_lineRJ (C : Circuit Out) (R : Finset C.Q) (e : C.Q ≃ Fin N) :
     LineNN (e26 e) (lineRJ C R e).prog :=
   isNN_lineConv (injCc C R) (e26 e)
 
--- SKEL unit=g15.lm5_line size=M route=gadgets: attOK under the encoder prefix; encoders: AdjB
 /-- **Every walk of the line level with injection can be charged within its encoder or cell**:
 the walk of a `CNOT` of an encoder passes data sites of its block, last used by the same
 encoder; the walks of the gadgets are charged as in `BS5Line.attOK`. -/
 theorem attOKJ (C : Circuit Out) (R : Finset C.Q) (e : C.Q ≃ Fin N) (hNN : LineNN e C.prog) :
     AttOK (LineBitTower.linePath (e26 e)) (injCc C R).prog (okJ C R) := by
-  sorry
+  classical
+  set h₁ : (RQ C R × EL) × Op (BQ C.prog) → IL C R × Op (C.Q × Fin 26) :=
+    fun x => (.inl x.1, cmap (σB C.prog) x.2) with hh₁
+  have hprog : (injCc C R).prog = (encAll C R).map h₁ ++
+      ((BS5Tower.ftProg C.prog).map (gC C.prog)).map fun x => ((.inr x.1 : IL C R), x.2) := by
+    simp [injCc, injProg, hh₁, List.map_map, Function.comp_def]
+  intro x hx a b h hc w hw
+  rw [hprog] at hx ⊢
+  rcases List.mem_append.mp hx with hx | hx
+  · obtain ⟨x₂, hx₂, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨r, hr, hx₂⟩ := List.mem_flatMap.mp hx₂
+    have hxS : h₁ x₂ ∈ (encR C R r).map h₁ := List.mem_map_of_mem hx₂
+    have hsite : ∀ y ∈ (encR C R r).map h₁, ∀ s ∈ y.2.supp, ∃ u : Pos,
+        s = (r.val, (idx u).succ) := by
+      intro y hy s hs
+      obtain ⟨y', hy', rfl⟩ := List.mem_map.mp hy
+      obtain ⟨q, hq, rfl⟩ := supp_cmap_subset (σB C.prog) hs
+      obtain ⟨p, rfl⟩ := encR_supp C R r y' hy' q hq
+      exact ⟨p, rfl⟩
+    obtain ⟨u, rfl⟩ := hsite _ hxS a (by rw [hc]; simp [Op.supp])
+    obtain ⟨v, rfl⟩ := hsite _ hxS b (by rw [hc]; simp [Op.supp])
+    have hm := LineBitTower.mem_linePath (e := e26 e) h hw
+    rw [val_e26, val_e26, val_e26] at hm
+    simp only [Fin.val_succ] at hm
+    have hu := (idx u).isLt
+    have hv := (idx v).isLt
+    have hw1 : w.1 = r.val := fst_eq_of_between e (i := idx u + 1) (j := idx v + 1)
+      hm.1 hm.2 (by omega) (by omega)
+    have hw0 : w.2 ≠ 0 := by
+      intro h0
+      have := hm.1
+      rw [hw1, h0] at this
+      simp at this
+    obtain ⟨j, hj⟩ := Fin.exists_succ_eq.mpr hw0
+    have hw' : w = (r.val, (idx (idx.symm j)).succ) := Prod.ext hw1 (by simp [hj])
+    set y := h₁ ((r, .inl (idx.symm j)), (st1 (idx.symm j)).map (blk C r.val) (blk_inj C r.val))
+    have hyS : y ∈ (encR C R r).map h₁ := List.mem_map_of_mem (List.mem_map.mpr
+      ⟨(.inl (idx.symm j), st1 (idx.symm j)), List.mem_append_left _
+        (List.mem_map.mpr ⟨_, mem_posList _, rfl⟩), rfl⟩)
+    have hwy : w ∈ y.2.supp := by
+      rw [hw']
+      refine mem_supp_cmap (σB C.prog) (mem_supp_map (hι := blk_inj C r.val) ?_)
+      unfold st1
+      split_ifs <;> simp [Op.supp]
+    have hne : y ≠ h₁ x₂ := by
+      intro he
+      have := (congrArg Prod.snd he).trans hc
+      simp only [y, hh₁, st1] at this
+      split_ifs at this <;> simp [Op.map, cmap] at this
+    obtain ⟨L1, L2, hL⟩ := List.append_of_mem hr
+    have hP : (encAll C R).map h₁ ++
+        ((BS5Tower.ftProg C.prog).map (gC C.prog)).map (fun x => ((.inr x.1 : IL C R), x.2)) =
+        (L1.flatMap (encR C R)).map h₁ ++ (encR C R r).map h₁ ++
+          ((L2.flatMap (encR C R)).map h₁ ++ ((BS5Tower.ftProg C.prog).map (gC C.prog)).map
+            (fun x => ((.inr x.1 : IL C R), x.2))) := by
+      rw [encAll, hL, List.flatMap_append, List.flatMap_cons]
+      simp only [List.map_append, List.append_assoc]
+    obtain ⟨y', hy'S, hadj⟩ := exists_adj_of_seg hP hxS hyS hne hwy
+    refine Or.inl ⟨y', ?_, ?_, hadj⟩
+    · rw [hP]
+      exact List.mem_append_left _ (List.mem_append_right _ hy'S)
+    · obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hy'S
+      obtain ⟨z', -, rfl⟩ := List.mem_map.mp hz
+      obtain ⟨x₃, -, rfl⟩ := List.mem_map.mp hx₂
+      exact rfl
+  · obtain ⟨x', hx', rfl⟩ := List.mem_map.mp hx
+    exact attOK_relab Sum.inr _ (fun _ _ h => h) (attOK e hNN) hx' hc hw
 
 /-- **Lemma 14.5 and Theorem 14.6 for the line level with noisy encoders, on every input, in
 the Born rule**: for Pauli faults `F` of the line circuit with injection confined to `Φ` there
