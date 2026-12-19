@@ -314,27 +314,34 @@ theorem list_prod_swapPairs_mulVec (T : Finset (Fin 2 × ι)) {l : List (Fin 2 �
         simp [exch, hl.1, hq]
       · simp [exch, hr]
 
+/-- The product of the swaps at the qubits of `T` exchanges the two pairs there. -/
+theorem prodML_swapPairs_mulVec (T : Finset (Fin 2 × ι)) (Ξ : (Fin 2 × (Fin 2 × ι) → F2) → ℂ) :
+    prodML (Fin 2 × ι) (Op4 ι) (fun q => if q ∈ T then swapPairs q else 1) *ᵥ Ξ =
+      fun u => Ξ (exch T u) := by
+  rw [prodML_eq_list_prod,
+    list_prod_swapPairs_mulVec _ (List.nodup_ofFn.2 (Fintype.equivFin _).symm.injective)]
+  have hT : (List.ofFn (Fintype.equivFin (Fin 2 × ι)).symm).toFinset ∩ T = T := by
+    ext q
+    simp only [mem_inter, List.mem_toFinset, List.mem_ofFn, and_iff_right_iff_imp]
+    exact fun _ => (Fintype.equivFin _).symm.surjective q
+  rw [hT]
+
 /-- Without faults, the swaps exchange the two pairs for `a = 1` and do nothing for `a = 0`. -/
 theorem prodML_selGate_mulVec_pairVec (V : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ)
     (a : ZMod 2) (Γ₀ Γ₁ : (Fin 2 × ι → F2) → ℂ) :
     prodML (Fin 2 × ι) (Op4 ι) (fun q => selGate V (Sum.inl q) a) *ᵥ pairVec Γ₀ Γ₁ =
       if a = 0 then pairVec Γ₀ Γ₁ else pairVec Γ₁ Γ₀ := by
-  rw [prodML_eq_list_prod]
   split_ifs with ha
   · have h : (fun q => selGate V (Sum.inl q) a) = fun _ => (1 : Op4 ι) :=
       funext fun q => by simp [selGate, ha]
-    rw [h, List.map_const', List.prod_replicate, one_pow, Matrix.one_mulVec]
+    rw [h, prodML_eq_list_prod, List.map_const', List.prod_replicate, one_pow,
+      Matrix.one_mulVec]
   · have h : (fun q => selGate V (Sum.inl q) a) =
         fun q => if q ∈ (univ : Finset (Fin 2 × ι)) then swapPairs q else 1 := by
       funext q
       simp [selGate, ha]
-    rw [h, list_prod_swapPairs_mulVec _ (List.nodup_ofFn.2 (Fintype.equivFin _).symm.injective)]
+    rw [h, prodML_swapPairs_mulVec]
     funext u
-    have hT : (List.ofFn (Fintype.equivFin (Fin 2 × ι)).symm).toFinset ∩ univ = univ := by
-      ext q
-      simp only [mem_inter, List.mem_toFinset, List.mem_ofFn, mem_univ, and_true, iff_true]
-      exact (Fintype.equivFin _).symm.surjective q
-    rw [hT]
     simp only [pairVec, exch, mem_univ, ite_true]
     rw [mul_comm]
     rfl
@@ -369,7 +376,116 @@ theorem selLin_selGate {S : StabCode ι} {Ubar : Matrix (ι → F2) (ι → F2) 
   · simp only [ha, ite_false, selGate, Sum.elim_inr, spareOp_mulVec_pairVec, hV,
       takePair_pairVec, selAnc]
 
--- SKEL unit=g13.td_select size=L route=span induction on both ancillas; faulty swaps into Paulis
+/-- An operator supported on `T` moves a state within `s` Pauli errors of `ζ` to a state within
+`s + #T` Pauli errors of `ζ`. -/
+theorem mulVec_mem_nearSpace_of_isSupportedOn {Q : Type*} [Fintype Q] [DecidableEq Q]
+    {K : Matrix (Q → F2) (Q → F2) ℂ} {T : Finset Q} (hK : K.IsSupportedOn T)
+    {ζ Γ : (Q → F2) → ℂ} {s : ℕ} (hΓ : Γ ∈ nearSpace ζ s) :
+    K *ᵥ Γ ∈ nearSpace ζ (s + T.card) := by
+  have hK' := LocGadget.isSupportedOn_mem_span_pauli hK
+  clear hK
+  induction hΓ using Submodule.span_induction with
+  | mem φ hφ =>
+    obtain ⟨E, hE, rfl⟩ := hφ
+    induction hK' using Submodule.span_induction with
+    | mem K hP =>
+      obtain ⟨P, hP, rfl⟩ := hP
+      rw [Matrix.mulVec_mulVec, ← map_mul]
+      refine toMatrix_mulVec_mem_nearSpace ((GenPauli.weight_mul_le P E).trans ?_) ζ
+      rw [add_comm, GenPauli.weight_eq_card_support P]
+      exact Nat.add_le_add hE (card_le_card hP)
+    | zero => rw [Matrix.zero_mulVec]; exact zero_mem _
+    | add K K' _ _ h h' => rw [Matrix.add_mulVec]; exact add_mem h h'
+    | smul c K _ h => rw [Matrix.smul_mulVec]; exact Submodule.smul_mem _ c h
+  | zero => rw [Matrix.mulVec_zero]; exact zero_mem _
+  | add x y _ _ hx hy => rw [Matrix.mulVec_add]; exact add_mem hx hy
+  | smul c x _ hx => rw [Matrix.mulVec_smul]; exact Submodule.smul_mem _ c hx
+
+/-- The block of an operator on the two pairs between the readouts `y` and `v` of the spare
+pair, as an operator on the pair teleported through. -/
+def sliceOp (K : Op4 ι) (y v : Fin 2 × ι → F2) : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ :=
+  Matrix.of fun u w => K ((splitEquiv _).symm (u, y)) ((splitEquiv _).symm (w, v))
+
+/-- Reading the spare pair after an operator `K` sums the blocks of `K` applied to the readouts
+of the state before. -/
+theorem takePair_mulVec (K : Op4 ι) (Ξ : (Fin 2 × (Fin 2 × ι) → F2) → ℂ)
+    (y : Fin 2 × ι → F2) : takePair y (K *ᵥ Ξ) = ∑ v, sliceOp K y v *ᵥ takePair v Ξ := by
+  funext u
+  rw [takePair_apply, Finset.sum_apply]
+  simp only [Matrix.mulVec, dotProduct, sliceOp, Matrix.of_apply, takePair_apply]
+  rw [← (splitEquiv _).symm.sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
+
+/-- The blocks of an operator supported on `D` are supported on the qubits of the pair teleported
+through that lie in `D`. -/
+theorem isSupportedOn_sliceOp {K : Op4 ι} {D : Finset (Fin 2 × (Fin 2 × ι))}
+    (hK : K.IsSupportedOn D) (y v : Fin 2 × ι → F2) :
+    (sliceOp K y v).IsSupportedOn (univ.filter fun q => ((0 : Fin 2), q) ∈ D) := by
+  refine ⟨fun σ τ ⟨q, hq, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
+  · refine hK.1 _ _ ⟨(0, q), by simpa using hq, ?_⟩
+    rwa [splitEquiv_symm_apply_zero, splitEquiv_symm_apply_zero]
+  · simp only [sliceOp, Matrix.of_apply]
+    refine hK.apply_eq (fun ⟨k, q⟩ hp => ?_) (fun ⟨k, q⟩ hp => ?_) (fun ⟨k, q⟩ hp => ?_)
+    · fin_cases k
+      · simp only [Fin.zero_eta, splitEquiv_symm_apply_zero]
+        exact h1 q (by simpa using hp)
+      · simp only [Fin.mk_one, splitEquiv_symm_apply_one]
+    · fin_cases k
+      · simp only [Fin.zero_eta, splitEquiv_symm_apply_zero]
+        exact h2 q (by simpa using hp)
+      · simp only [Fin.mk_one, splitEquiv_symm_apply_one]
+    · fin_cases k
+      · simp only [Fin.zero_eta, splitEquiv_symm_apply_zero]
+        have hq : q ∉ univ.filter fun q => ((0 : Fin 2), q) ∈ D := by simpa using hp
+        exact iff_of_true (h3 q hq) (h4 q hq)
+      · simp only [Fin.mk_one, splitEquiv_symm_apply_one]
+
+/-- After an operator supported on `D`, every readout of the spare pair gains at most one Pauli
+error for each qubit of the pair teleported through that lies in `D`. -/
+theorem takePair_mulVec_mem_nearSpace {K : Op4 ι} {D : Finset (Fin 2 × (Fin 2 × ι))}
+    (hK : K.IsSupportedOn D) {Ξ : (Fin 2 × (Fin 2 × ι) → F2) → ℂ} {ζ : (Fin 2 × ι → F2) → ℂ}
+    {s : ℕ} (hΞ : ∀ v, takePair v Ξ ∈ nearSpace ζ s) (y : Fin 2 × ι → F2) :
+    takePair y (K *ᵥ Ξ) ∈
+      nearSpace ζ (s + (univ.filter fun q => ((0 : Fin 2), q) ∈ D).card) := by
+  rw [takePair_mulVec]
+  exact Submodule.sum_mem _ fun v _ =>
+    mulVec_mem_nearSpace_of_isSupportedOn (isSupportedOn_sliceOp hK y v) (hΞ v)
+
+/-- A product of factors `f i * g i` splits into the product of the `f i` and the product of the
+`g i` when every `g i` commutes with every `f j`. -/
+theorem list_prod_map_mul_of_commute {α M : Type*} [Monoid M] (l : List α) {f g : α → M}
+    (h : ∀ i j, Commute (g i) (f j)) :
+    (l.map fun i => f i * g i).prod = (l.map f).prod * (l.map g).prod := by
+  induction l with
+  | nil => simp
+  | cons i l ih =>
+    simp only [List.map_cons, List.prod_cons, ih]
+    have hc : Commute (g i) (l.map f).prod :=
+      Commute.list_prod_right _ _ fun x hx => by
+        obtain ⟨j, _, rfl⟩ := List.mem_map.1 hx
+        exact h i j
+    rw [mul_assoc, ← mul_assoc (g i), hc.eq]
+    simp only [mul_assoc]
+
+/-- The product of operators supported on `D` is supported on `D`. -/
+theorem isSupportedOn_prodML {D : Finset (Fin 2 × (Fin 2 × ι))} {N : Fin 2 × ι → Op4 ι}
+    (hN : ∀ q, (N q).IsSupportedOn D) : (prodML (Fin 2 × ι) (Op4 ι) N).IsSupportedOn D := by
+  rw [prodML_eq_list_prod]
+  exact list_prod_mem (S := supportedOperators (fun _ : Fin 2 × (Fin 2 × ι) => F2) D)
+    fun x hx => by
+      obtain ⟨q, _, rfl⟩ := List.mem_map.1 hx
+      exact hN q
+
+omit [Fintype ι] in
+/-- The two copies of distinct qubits are disjoint. -/
+theorem disjoint_pair {i j : Fin 2 × ι} (hij : i ≠ j) :
+    Disjoint ({((0 : Fin 2), i), (1, i)} : Finset (Fin 2 × (Fin 2 × ι))) {(0, j), (1, j)} := by
+  simp [Finset.disjoint_left, hij]
+
+/-- Two operators supported on disjoint sets of qubits commute. -/
+theorem commute_of_isSupportedOn_of_disjoint {M N : Op4 ι} {D D' : Finset (Fin 2 × (Fin 2 × ι))}
+    (hM : M.IsSupportedOn D) (hN : N.IsSupportedOn D') (h : Disjoint D D') : Commute M N :=
+  ManyBody.commute_of_mem_supportedOperators_of_disjoint hM hN h
+
 /-- **The selection with faults**: with the two pairs within `s₀` and `s₁` Pauli errors of the
 Bell pair and of the ancilla of `Ū`, and arbitrary operators of the locations `A` in place of
 their gates, the selected ancilla is within `s₀ + s₁ + #A` Pauli errors of the required one. -/
@@ -380,6 +496,99 @@ theorem selLin_mem_nearSpace {S : StabCode ι} {Ubar : Matrix (ι → F2) (ι �
     {A : Finset (SelLoc ι)} {R : SelLoc ι → Op4 ι} (hR : ∀ p ∉ A, R p = selGate V p a)
     (hRA : ∀ p ∈ A, R p ∈ selLoc p) :
     selLin Γ₀ Γ₁ b (selML ι R) ∈ nearSpace (selAnc S Ubar a) (s₀ + s₁ + A.card) := by
-  sorry
+  have hRp : ∀ p, R p ∈ selLoc p := fun p => by
+    by_cases hp : p ∈ A
+    · exact hRA p hp
+    · rw [hR p hp]
+      exact selGate_mem_selLoc V p a
+  set T : Finset (Fin 2 × ι) := univ.filter fun q => Sum.inl q ∈ A with hT
+  set D : Finset (Fin 2 × (Fin 2 × ι)) := univ.filter fun x => x.2 ∈ T with hD
+  have hTA : T.card ≤ A.card :=
+    card_le_card_of_injOn Sum.inl (fun q hq => (mem_filter.1 hq).2) Sum.inl_injective.injOn
+  have hDT : (univ.filter fun q : Fin 2 × ι => ((0 : Fin 2), q) ∈ D) = T := by
+    ext q
+    simp [hD]
+  have hsub : ∀ q ∈ T, ({((0 : Fin 2), q), (1, q)} : Finset (Fin 2 × (Fin 2 × ι))) ⊆ D :=
+    fun q hq x hx => by
+      simp only [mem_insert, mem_singleton] at hx
+      rcases hx with rfl | rfl <;> simpa [hD] using hq
+  -- the faulty swaps, and the gates at the other qubits
+  let f : Fin 2 × ι → Op4 ι := fun q => if q ∈ T then R (Sum.inl q) else 1
+  let g : Fin 2 × ι → Op4 ι := fun q => if q ∈ T then 1 else selGate V (Sum.inl q) a
+  have hfg : (fun q => R (Sum.inl q)) = fun q => f q * g q := funext fun q => by
+    by_cases hq : q ∈ T
+    · simp [f, g, hq]
+    · have hqA : Sum.inl q ∉ A := fun h => hq (mem_filter.2 ⟨mem_univ _, h⟩)
+      simp [f, g, hq, hR _ hqA]
+  have hcomm : ∀ i j, Commute (g i) (f j) := fun i j => by
+    by_cases hi : i ∈ T
+    · simp [g, hi]
+    by_cases hj : j ∈ T
+    · have hij : i ≠ j := fun h => hi (h ▸ hj)
+      simp only [g, f, hi, hj, ite_false, ite_true]
+      exact commute_of_isSupportedOn_of_disjoint (selGate_mem_selLoc V (Sum.inl i) a)
+        (hRp (Sum.inl j)) (disjoint_pair hij)
+    · simp [f, hj]
+  have hM : prodML (Fin 2 × ι) (Op4 ι) (fun q => R (Sum.inl q)) =
+      prodML (Fin 2 × ι) (Op4 ι) f * prodML (Fin 2 × ι) (Op4 ι) g := by
+    rw [hfg, prodML_eq_list_prod, prodML_eq_list_prod, prodML_eq_list_prod,
+      list_prod_map_mul_of_commute _ hcomm]
+  have hf : (prodML (Fin 2 × ι) (Op4 ι) f).IsSupportedOn D := isSupportedOn_prodML fun q => by
+    by_cases hq : q ∈ T
+    · simp only [f, hq, ite_true]
+      exact (hRp (Sum.inl q) : (R (Sum.inl q)).IsSupportedOn _).mono (hsub q hq)
+    · simp only [f, hq, ite_false]
+      exact one_mem (supportedOperators (fun _ : Fin 2 × (Fin 2 × ι) => F2) D)
+  -- the swaps without faults exchange the two pairs, up to an operator on `D`
+  have hswap : ∃ (K : Op4 ι) (Γ Γ' : (Fin 2 × ι → F2) → ℂ) (s : ℕ), K.IsSupportedOn D ∧
+      prodML (Fin 2 × ι) (Op4 ι) g *ᵥ pairVec Γ₀ Γ₁ = K *ᵥ pairVec Γ Γ' ∧
+      Γ ∈ nearSpace (selAnc S Ubar a) s ∧ s ≤ s₀ + s₁ := by
+    rcases (show ∀ x : ZMod 2, x = 0 ∨ x = 1 by decide) a with rfl | rfl
+    · have hg : g = fun _ => 1 := funext fun q => by simp [g, selGate]
+      refine ⟨1, Γ₀, Γ₁, s₀, one_mem (supportedOperators (fun _ => F2) D), ?_, ?_,
+        Nat.le_add_right _ _⟩
+      · rw [hg, prodML_eq_list_prod, List.map_const', List.prod_replicate, one_pow]
+      · simpa [selAnc, cliffordAncState_one] using hΓ₀
+    · have hg : g = fun q => if q ∈ Tᶜ then swapPairs q else 1 := funext fun q => by
+        by_cases hq : q ∈ T <;> simp [g, selGate, hq]
+      refine ⟨prodML (Fin 2 × ι) (Op4 ι) (fun q => if q ∈ T then swapPairs q else 1), Γ₁, Γ₀,
+        s₁, isSupportedOn_prodML fun q => ?_, ?_, ?_, Nat.le_add_left _ _⟩
+      · by_cases hq : q ∈ T
+        · simp only [hq, ite_true]
+          exact (isSupportedOn_swapPairs q).mono (hsub q hq)
+        · simp only [hq, ite_false]
+          exact one_mem (supportedOperators (fun _ : Fin 2 × (Fin 2 × ι) => F2) D)
+      · rw [hg, prodML_swapPairs_mulVec, prodML_swapPairs_mulVec]
+        funext u
+        simp only [pairVec, exch, mem_compl]
+        rw [mul_comm]
+        congr 1
+        · congr 1
+          funext q
+          by_cases hq : q ∈ T <;> simp [hq]
+        · congr 1
+          funext q
+          by_cases hq : q ∈ T <;> simp [hq]
+      · simpa [selAnc] using hΓ₁
+  obtain ⟨K, Γ, Γ', s, hK, hKeq, hΓ, hs⟩ := hswap
+  have key : ∀ v, takePair v (prodML (Fin 2 × ι) (Op4 ι) (fun q => R (Sum.inl q)) *ᵥ
+      pairVec Γ₀ Γ₁) ∈ nearSpace (selAnc S Ubar a) (s₀ + s₁ + A.card) := fun v => by
+    rw [hM, ← Matrix.mulVec_mulVec, hKeq, Matrix.mulVec_mulVec]
+    have hFK : (prodML (Fin 2 × ι) (Op4 ι) f * K).IsSupportedOn D :=
+      Matrix.IsSupportedOn.mul hf hK
+    refine nearSpace_mono _ ?_ (takePair_mulVec_mem_nearSpace (s := s) hFK (fun w => ?_) v)
+    · rw [hDT]
+      omega
+    · rw [takePair_pairVec]
+      exact Submodule.smul_mem _ _ hΓ
+  have hR1 : (R (Sum.inr ())).IsSupportedOn
+      (univ.filter fun x : Fin 2 × (Fin 2 × ι) => x.1 = 1) := hRp (Sum.inr ())
+  have h0 : (univ.filter fun q : Fin 2 × ι => ((0 : Fin 2), q) ∈
+      univ.filter fun x : Fin 2 × (Fin 2 × ι) => x.1 = 1) = ∅ := by
+    ext q
+    simp
+  have h := takePair_mulVec_mem_nearSpace hR1 key b
+  rw [h0, card_empty, add_zero, Matrix.mulVec_mulVec, ← selML_apply] at h
+  exact h
 
 end Magic133Det

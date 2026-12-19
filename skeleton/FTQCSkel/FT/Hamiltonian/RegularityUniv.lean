@@ -56,12 +56,41 @@ namespace FFHamModel
 
 variable {A : FCircuit Out} {lv : ILevel A} {r : ℕ} (M : FFHamModel lv H r)
 
--- SKEL unit=g15.rg_univ size=S route=dysonExp_eq_tprod_timeOrderedExp with the stepwise fields
 /-- **The evolution of a Hamiltonian model with feed-forward is the Dyson series** of
 `H_S + H_B + H_SB` over the `steps` time steps. -/
 theorem evolution_eq_dysonExp :
     M.evolution = dysonExp (fun s => M.HS s + M.HB s + ∑ a, M.hSB a s) M.steps := by
-  sorry
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · ext Ψ p
+    exact Subsingleton.elim _ _
+  rw [dysonExp_eq_tprod_timeOrderedExp fun j hj => ?_]
+  · rfl
+  obtain ⟨gS, hgS, hS⟩ := M.HS_stepwise j hj
+  obtain ⟨gB, hgB, hB⟩ := M.HB_stepwise j hj
+  choose g hg hh using fun a => M.hSB_stepwise a j hj
+  exact ⟨fun s => gS s + gB s + ∑ a, g a s,
+    (hgS.add hgB).add (continuousOn_finsetSum _ fun a _ => hg a), fun s hs => by
+      simp only [hS hs, hB hs, fun a => hh a hs]⟩
+
+/-- **The system Hamiltonian with feed-forward is integrable over the computation**: on each
+time step it agrees with a function continuous on the closed step. -/
+theorem intervalIntegrable_HS : IntervalIntegrable M.HS volume 0 M.steps := by
+  have h := IntervalIntegrable.trans_iterate (a := fun k : ℕ => (k : ℝ)) (n := M.steps)
+    (f := M.HS) (μ := volume) fun k hk => ?_
+  · simpa using h
+  obtain ⟨g, hg, hgS⟩ := M.HS_stepwise k hk
+  have hk0 : (k : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := by push_cast; linarith
+  rw [intervalIntegrable_iff_integrableOn_Ico_of_le hk0]
+  have hc : ContinuousOn (fun t => g (t - k)) (Set.Icc (k : ℝ) ((k + 1 : ℕ) : ℝ)) :=
+    hg.comp (continuous_id.sub continuous_const).continuousOn fun t ht => by
+      push_cast at ht
+      exact ⟨by linarith [ht.1], by linarith [ht.2]⟩
+  refine (hc.integrableOn_Icc.mono_set Set.Ico_subset_Icc_self).congr_fun (fun t ht => ?_)
+    measurableSet_Ico
+  push_cast at ht
+  have h := hgS (show t - k ∈ Set.Ico (0 : ℝ) 1 from ⟨by linarith [ht.1], by linarith [ht.2]⟩)
+  simp only [add_sub_cancel] at h
+  exact h.symm
 
 /-- **An integrable bath Hamiltonian and coupling on the schedule of a model with feed-forward**
 (Definition 15.2 with no regularity in time): the Hamiltonian of the bath and the coupling terms
@@ -98,13 +127,25 @@ Dyson series of `H_S + H_B + H_SB` over the `steps` time steps. -/
 noncomputable def evolution : CoherentTower.Op (Cfg lv.B.L lv.B.Q) H :=
   dysonExp (fun s => M.HS s + N.HB s + ∑ a, N.hSB a s) M.steps
 
--- SKEL unit=g15.rg_univ size=S route=dysonExp_mem_unitary, HS_isSelfAdjoint
+/-- The generator `H_S + H_B + H_SB` of the evolution with an integrable bath Hamiltonian and
+coupling is integrable over the computation. -/
+theorem intervalIntegrable_generator :
+    IntervalIntegrable (fun s => M.HS s + N.HB s + ∑ a, N.hSB a s) volume 0 M.steps := by
+  have hII : ∀ {f : ℝ → CoherentTower.Op (Cfg lv.B.L lv.B.Q) H},
+      IntegrableOn f (Set.Icc 0 (M.steps : ℝ)) → IntervalIntegrable f volume 0 M.steps :=
+    fun hf => (intervalIntegrable_iff_integrableOn_Ioc_of_le (Nat.cast_nonneg _)).mpr
+      (hf.mono_set Set.Ioc_subset_Icc_self)
+  have hsum := IntervalIntegrable.sum univ fun a _ => hII (N.hSB_integrable a)
+  rw [Finset.sum_fn] at hsum
+  exact (M.intervalIntegrable_HS.add (hII N.HB_integrable)).add hsum
+
 /-- **The evolution is unitary.** -/
 theorem evolution_mem_unitary (hg : IGood A lv) :
-    N.evolution ∈ unitary (CoherentTower.Op (Cfg lv.B.L lv.B.Q) H) := by
-  sorry
+    N.evolution ∈ unitary (CoherentTower.Op (Cfg lv.B.L lv.B.Q) H) :=
+  dysonExp_mem_unitary M.steps N.intervalIntegrable_generator fun s _ =>
+    ((M.HS_isSelfAdjoint hg s).add (N.HB_isSelfAdjoint s)).add
+      (isSelfAdjoint_sum _ fun a _ => N.hSB_isSelfAdjoint a s)
 
--- SKEL unit=g15.rg_univ size=M route=M with HB, hSB replaced by stepAverage; norm_dysonExp_sub_le
 /-- **The evolution with an integrable bath Hamiltonian and coupling is a limit of evolutions of
 models with feed-forward** with the same schedule, the same terms of the system Hamiltonian, the
 same locations of the coupling terms and the same bound `η` on the coupling terms. -/
@@ -114,7 +155,81 @@ theorem exists_tendsto_evolution {η : ℝ}
       (∀ n, (M' n).steps = M.steps ∧ (M' n).time = M.time ∧ (M' n).k = M.k ∧
         (M' n).cloc = M.cloc ∧ ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) (M' n).steps, ‖(M' n).hSB a s‖ ≤ η) ∧
       Filter.Tendsto (fun n => (M' n).evolution) Filter.atTop (nhds N.evolution) := by
-  sorry
+  have hD0 : (0 : ℝ) ≤ M.steps := Nat.cast_nonneg _
+  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0 0 ⟨le_rfl, hD0⟩)
+  have hK : ∀ S : Finset lv.B.Q,
+      IsClosed (((qloc lv.B.L H S).toSubmodule.restrictScalars ℝ :
+        Submodule ℝ (CoherentTower.Op (Cfg lv.B.L lv.B.Q) H)) :
+          Set (CoherentTower.Op (Cfg lv.B.L lv.B.Q) H)) := fun S => isClosed_qloc S
+  have h0 : IsClosed ((⊥ : Submodule ℝ (CoherentTower.Op (Cfg lv.B.L lv.B.Q) H)) :
+      Set (CoherentTower.Op (Cfg lv.B.L lv.B.Q) H)) := by
+    rw [Submodule.bot_coe]
+    exact isClosed_singleton
+  let M' : ℕ → FFHamModel lv H r := fun n => { M with
+    HB := stepAverage N.HB M.steps n
+    HB_isSelfAdjoint := isSelfAdjoint_stepAverage n fun s _ => N.HB_isSelfAdjoint s
+    HB_mem := stepAverage_mem (hK ∅) n fun s _ => N.HB_mem s
+    HB_stepwise := isStepwiseContinuous_stepAverage N.HB_integrable n
+    hSB := fun a => stepAverage (N.hSB a) M.steps n
+    hSB_isSelfAdjoint := fun a => isSelfAdjoint_stepAverage n fun s _ => N.hSB_isSelfAdjoint a s
+    hSB_stepwise := fun a => isStepwiseContinuous_stepAverage (N.hSB_integrable a) n
+    cloc_some := fun j hj a l h => by
+      obtain ⟨x, hx, hxl, ht, hloc⟩ := N.cloc_some j hj a l h
+      exact ⟨x, hx, hxl, ht, fun s hs => stepAverage_mem_step (hK _) n hloc hs⟩
+    cloc_none := fun j hj a h s hs => by
+      have h1 := stepAverage_mem_step (f := N.hSB a) (D := M.steps) h0 n (j := j) (fun s hs => by
+        rw [N.cloc_none j hj a h s hs]
+        exact zero_mem _) hs
+      rwa [Submodule.mem_bot] at h1 }
+  refine ⟨M', fun n => ⟨rfl, rfl, rfl, rfl, fun a s _ =>
+    norm_stepAverage_le n hη0 (fun s hs => hη a s (Set.Ico_subset_Icc_self hs)) s⟩, ?_⟩
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · refine tendsto_nhds_of_eventually_eq (Filter.Eventually.of_forall fun n => ?_)
+    ext Ψ p
+    exact Subsingleton.elim _ _
+  have hII : ∀ {f : ℝ → CoherentTower.Op (Cfg lv.B.L lv.B.Q) H},
+      IntegrableOn f (Set.Icc 0 (M.steps : ℝ)) → IntervalIntegrable f volume 0 M.steps :=
+    fun hf => (intervalIntegrable_iff_integrableOn_Ioc_of_le hD0).mpr
+      (hf.mono_set Set.Ioc_subset_Icc_self)
+  have hie : ∀ {f : ℝ → CoherentTower.Op (Cfg lv.B.L lv.B.Q) H},
+      IntegrableOn f (Set.Icc 0 (M.steps : ℝ)) → ∀ n, IntervalIntegrable
+        (fun s => ‖stepAverage f M.steps n s - f s‖) volume 0 M.steps := fun hf n =>
+    ((intervalIntegrable_stepAverage hf n).sub (hII hf)).norm
+  have hGn : ∀ n, IntervalIntegrable (fun s => M.HS s + stepAverage N.HB M.steps n s +
+      ∑ a, stepAverage (N.hSB a) M.steps n s) volume 0 M.steps := fun n => by
+    have hsum := IntervalIntegrable.sum univ fun a _ =>
+      intervalIntegrable_stepAverage (N.hSB_integrable a) n
+    rw [Finset.sum_fn] at hsum
+    exact (M.intervalIntegrable_HS.add (intervalIntegrable_stepAverage N.HB_integrable n)).add
+      hsum
+  have hev : ∀ n, (M' n).evolution = dysonExp (fun s => M.HS s + stepAverage N.HB M.steps n s +
+      ∑ a, stepAverage (N.hSB a) M.steps n s) M.steps := fun n =>
+    (M' n).evolution_eq_dysonExp
+  simp only [hev]
+  refine tendsto_dysonExp_of_tendsto_integral hD0 hGn N.intervalIntegrable_generator
+    (squeeze_zero (fun n => intervalIntegral.integral_nonneg hD0 fun s _ => norm_nonneg _)
+      (fun n => ?_) (g := fun n => (∫ s in (0 : ℝ)..M.steps, ‖stepAverage N.HB M.steps n s -
+        N.HB s‖) + ∑ a, ∫ s in (0 : ℝ)..M.steps, ‖stepAverage (N.hSB a) M.steps n s -
+          N.hSB a s‖) ?_)
+  · have hsum : IntervalIntegrable
+        (fun s => ∑ a, ‖stepAverage (N.hSB a) M.steps n s - N.hSB a s‖) volume 0 M.steps := by
+      have h1 := IntervalIntegrable.sum univ fun a _ => hie (N.hSB_integrable a) n
+      rwa [Finset.sum_fn] at h1
+    rw [← intervalIntegral.integral_finsetSum fun a _ => hie (N.hSB_integrable a) n,
+      ← intervalIntegral.integral_add (hie N.HB_integrable n) hsum]
+    refine intervalIntegral.integral_mono_on hD0 ((hGn n).sub N.intervalIntegrable_generator).norm
+      ((hie N.HB_integrable n).add hsum) fun s _ => ?_
+    have heq : M.HS s + stepAverage N.HB M.steps n s + ∑ a, stepAverage (N.hSB a) M.steps n s -
+        (M.HS s + N.HB s + ∑ a, N.hSB a s) = (stepAverage N.HB M.steps n s - N.HB s) +
+          ∑ a, (stepAverage (N.hSB a) M.steps n s - N.hSB a s) := by
+      rw [sum_sub_distrib]
+      abel
+    rw [heq]
+    exact (norm_add_le _ _).trans (add_le_add le_rfl (norm_sum_le _ _))
+  · have h1 := (tendsto_integral_norm_stepAverage_sub N.HB_integrable).add
+      (tendsto_finsetSum univ fun a _ => tendsto_integral_norm_stepAverage_sub (N.hSB_integrable a))
+    simp only [add_zero, sum_const_zero] at h1
+    exact h1
 
 /-- **A closed condition on the evolution that holds for all models with feed-forward with the
 schedule, the system Hamiltonian and the locations of the coupling terms of `M` and coupling
