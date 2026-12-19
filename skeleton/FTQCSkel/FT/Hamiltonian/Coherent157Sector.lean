@@ -83,6 +83,11 @@ theorem inner_euclideanSpace_eq_sum (a b : EuclideanSpace ℂ X) :
   rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
   exact sum_congr rfl fun j _ => mul_comm _ _
 
+open scoped ComplexOrder in
+/-- A complex vector whose squared norm `∑ j, star (v j) * v j` vanishes is zero. -/
+theorem eq_zero_of_sum_star_mul_self {v : X → ℂ} (h : ∑ j, star (v j) * v j = 0) : v = 0 :=
+  dotProduct_star_self_eq_zero.mp h
+
 omit [Fintype X] [AddCommGroup Rc] in
 /-- **The sector `r`** of an amplitude vector: its restriction to the points of record `r`. -/
 def recSector (f : X → Rc) (r : Rc) : (X → ℂ) →ₗ[ℂ] (X → ℂ) where
@@ -212,7 +217,6 @@ theorem exists_sector_reference (g : Y → Rc) (T : AddSubgroup Rc) (F : Submodu
     have e := hF _ hF' _ ht r₁
     rwa [add_sub_cancel, hn] at e
 
--- SKEL unit=g15.lc_sector size=M route=D ξ (q, j) = ψ (g q) q * L (g q) ξ j
 /-- **A record-respecting decoder from two periodic Gram forms.** Under the hypotheses of the
 module docstring there is an isometry from the amplitude vectors on `X` to those on `Y × X`
 that respects the records and sends `R` into the vectors whose slices lie in `F`. -/
@@ -224,6 +228,90 @@ theorem exists_recDecoder_of_gram [DecidableEq X] (f : X → Rc) (g : Y → Rc) 
     (hsupp : ∀ ξ ∈ R, ∀ p, ξ p ≠ 0 → ∃ η ∈ F, ∃ q, g q = f p ∧ η q ≠ 0)
     (hrange : ∀ p, ∃ q, g q = f p) :
     ∃ D : (X → ℂ) →ₗ[ℂ] (Y × X → ℂ), IsRecDecoder f g D ∧ ∀ ξ ∈ R, D ξ ∈ slices X F := by
-  sorry
+  classical
+  obtain ⟨L, hLg, hLT⟩ := exists_sector_isometries f T R hR
+  have hL0 : ∀ r ξ, gramQ f ξ ξ r = 0 → L r ξ = 0 := fun r ξ h =>
+    eq_zero_of_sum_star_mul_self ((hLg r ξ ξ).trans h)
+  set S : Set Rc := {r | ∃ ξ ∈ R, gramQ f ξ ξ r ≠ 0}
+  have hS : ∀ r ∈ S, ∃ η ∈ F, ∃ q, g q = r ∧ η q ≠ 0 := by
+    rintro r ⟨ξ, hξ, h⟩
+    obtain ⟨p, hp, hξp⟩ : ∃ p, f p = r ∧ ξ p ≠ 0 := by
+      by_contra hc
+      push Not at hc
+      refine h (sum_eq_zero fun p hp => ?_)
+      rw [hc p (mem_filter.mp hp).2, star_zero, zero_mul]
+    obtain ⟨η, hη, q, hq, hηq⟩ := hsupp ξ hξ p hξp
+    exact ⟨η, hη, q, hq.trans hp, hηq⟩
+  obtain ⟨φ, hφF, hφT, hφs, hφn⟩ := exists_sector_reference g T F hF hres S hS
+  let ψ : Rc → Y → ℂ := fun r => if r ∈ S then φ r else
+    if h : ∃ q, g q = r then Pi.single h.choose 1 else 0
+  have hψ : ∀ p, gramQ g (ψ (f p)) (ψ (f p)) (f p) = 1 := fun p => by
+    by_cases hp : f p ∈ S
+    · simp only [ψ, ite_eq_left hp]
+      exact hφn _ hp
+    · have h : ∃ q, g q = f p := hrange p
+      simp only [ψ, ite_eq_right hp, dite_eq_left h]
+      rw [gramQ_eq_sum_ite, sum_eq_single h.choose]
+      · simp [h.choose_spec]
+      · intro q _ hq
+        simp [hq]
+      · simp
+  let D : (X → ℂ) →ₗ[ℂ] (Y × X → ℂ) :=
+    { toFun := fun ξ x => ψ (g x.1) x.1 * L (g x.1) ξ x.2
+      map_add' := fun ξ ξ' => funext fun x => by simp only [map_add, Pi.add_apply, mul_add]
+      map_smul' := fun c ξ => funext fun x => by
+        simp only [map_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+        ring }
+  have hD : ∀ ξ x, D ξ x = ψ (g x.1) x.1 * L (g x.1) ξ x.2 := fun _ _ => rfl
+  refine ⟨D, ⟨fun ξ ξ' => ?_, fun p x hx => ?_⟩, fun ξ hξ j => ?_⟩
+  · calc ∑ x, star (D ξ x) * D ξ' x
+        = ∑ q, ∑ j, star (ψ (g q) q) * ψ (g q) q * (star (L (g q) ξ j) * L (g q) ξ' j) := by
+          rw [Fintype.sum_prod_type]
+          refine sum_congr rfl fun q _ => sum_congr rfl fun j _ => ?_
+          rw [hD, hD, star_mul']
+          ring
+      _ = ∑ q, star (ψ (g q) q) * ψ (g q) q * gramQ f ξ ξ' (g q) := by
+          simp only [← mul_sum, hLg]
+      _ = ∑ p, gramQ g (ψ (f p)) (ψ (f p)) (f p) * (star (ξ p) * ξ' p) := by
+          simp only [gramQ_eq_sum_ite, mul_sum, sum_mul]
+          rw [sum_comm]
+          refine sum_congr rfl fun p _ => sum_congr rfl fun q _ => ?_
+          by_cases h : g q = f p
+          · simp [h]
+          · simp [h, Ne.symm h]
+      _ = ∑ p, star (ξ p) * ξ' p := by simp only [hψ, one_mul]
+  · by_contra hne
+    refine hx ?_
+    rw [hD, hL0 _ _ ?_, Pi.zero_apply, mul_zero]
+    rw [gramQ_eq_sum_ite]
+    refine sum_eq_zero fun p' _ => ?_
+    split_ifs with h
+    · have : p' ≠ p := fun e => hne (e ▸ h).symm
+      simp [this]
+    · rfl
+  · obtain ⟨rep, hrep, hrepT⟩ := exists_classRep T
+    have hrep2 : ∀ r, rep (rep r) = rep r := fun r => by
+      conv_rhs => rw [← hrepT r _ (hrep r), add_sub_cancel]
+    have e : (fun q => D ξ (q, j)) =
+        ∑ c ∈ univ.image fun q => rep (g q), L c ξ j • φ c := by
+      funext q
+      simp only [hD, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+      rw [sum_eq_single (rep (g q))]
+      · have hs : g q + (rep (g q) - g q) = rep (g q) := add_sub_cancel _ _
+        rw [← hs, hLT ξ hξ _ (hrep _), hφT _ _ (hrep _), mul_comm]
+        by_cases h : g q ∈ S
+        · simp only [ψ, ite_eq_left h]
+        · have h0 : L (g q) ξ = 0 := hL0 _ _ (by_contra fun h' => h ⟨ξ, hξ, h'⟩)
+          simp [h0]
+      · intro c hc hne
+        obtain ⟨q', -, rfl⟩ := mem_image.mp hc
+        refine mul_eq_zero_of_right _ (by_contra fun hz => hne ?_)
+        have ht := hφs _ _ hz
+        calc rep (g q') = rep (rep (g q') + (g q - rep (g q'))) := by
+              rw [hrepT _ _ ht, hrep2]
+          _ = rep (g q) := by rw [add_sub_cancel]
+      · exact fun h => absurd (mem_image_of_mem _ (mem_univ q)) h
+    rw [e]
+    exact F.sum_mem fun c _ => F.smul_mem _ (hφF c)
 
 end QHam
