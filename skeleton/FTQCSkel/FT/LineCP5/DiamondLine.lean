@@ -83,7 +83,86 @@ theorem posSemidef_smul_one_sub_liftLoc {S : Finset Q} {A : Matrix (S → F2) (S
   exact posSemidef_liftLoc
     ((PosSemidef.one.smul (Complex.zero_le_real.mpr (sub_nonneg.mpr hcr))).add hA)
 
+/-- The entries of a lifted matrix times a matrix: `((M ⊗ 1) Y)_{x z}` sums over the
+configurations of `S` glued with `x` off `S`. -/
+theorem liftLoc_mul_apply {S : Finset Q} (M : Matrix (S → F2) (S → F2) ℂ)
+    (Y : Matrix (Q → F2) (Q → F2) ℂ) (x z : Q → F2) :
+    (liftLoc S M * Y) x z = ∑ a, M (fun s => x s) a * Y (glue S a x) z := by
+  rw [Matrix.mul_apply]
+  have h : ∀ w, liftLoc S M x w * Y w z =
+      if ∀ q, q ∉ S → w q = x q then M (fun s => x s) (fun s => w s) * Y w z else 0 := by
+    intro w
+    simp only [liftLoc, of_apply]
+    by_cases hw : ∀ q, q ∉ S → w q = x q
+    · rw [ite_eq_left fun q hq => (hw q hq).symm, ite_eq_left hw]
+    · rw [ite_eq_right fun h => hw fun q hq => (h q hq).symm, ite_eq_right hw, zero_mul]
+  rw [sum_congr rfl fun w _ => h w, sum_ite_agree]
+  simp only [restrict_glue]
+
+/-- The entries of a matrix times the adjoint of a lifted matrix: `(Y (M ⊗ 1)ᴴ)_{z x'}` sums
+over the configurations of `S` glued with `x'` off `S`. -/
+theorem mul_conjTranspose_liftLoc_apply {S : Finset Q} (M : Matrix (S → F2) (S → F2) ℂ)
+    (Y : Matrix (Q → F2) (Q → F2) ℂ) (z x' : Q → F2) :
+    (Y * (liftLoc S M)ᴴ) z x' = ∑ a, Y z (glue S a x') * star (M (fun s => x' s) a) := by
+  rw [Matrix.mul_apply]
+  have h : ∀ w, Y z w * (liftLoc S M)ᴴ w x' =
+      if ∀ q, q ∉ S → w q = x' q then Y z w * star (M (fun s => x' s) (fun s => w s))
+      else 0 := by
+    intro w
+    simp only [conjTranspose_apply, liftLoc, of_apply]
+    by_cases hw : ∀ q, q ∉ S → w q = x' q
+    · rw [ite_eq_left fun q hq => (hw q hq).symm, ite_eq_left hw]
+    · rw [ite_eq_right fun h => hw fun q hq => (h q hq).symm, ite_eq_right hw, star_zero, mul_zero]
+  rw [sum_congr rfl fun w _ => h w, sum_ite_agree]
+  simp only [restrict_glue]
+
+/-- **A lifted conjugation acts block by block**: the entry `(x, x')` of `(M ⊗ 1) X (M ⊗ 1)ᴴ` is
+the entry on `S` of `M X_{x x'} Mᴴ`, where `X_{x x'}` is the block of `X` at the configurations
+of `x` and `x'` off `S`. -/
+theorem liftLoc_conj_apply {S : Finset Q} (M : Matrix (S → F2) (S → F2) ℂ)
+    (X : Matrix (Q → F2) (Q → F2) ℂ) (x x' : Q → F2) :
+    (liftLoc S M * X * (liftLoc S M)ᴴ) x x' =
+      (M * Matrix.of (fun a a' => X (glue S a x) (glue S a' x')) * Mᴴ)
+        (fun s => x s) (fun s => x' s) := by
+  rw [Matrix.mul_assoc, Matrix.mul_assoc, liftLoc_mul_apply, Matrix.mul_apply]
+  refine sum_congr rfl fun a _ => ?_
+  rw [mul_conjTranspose_liftLoc_apply, Matrix.mul_apply]
+  simp only [of_apply, conjTranspose_apply]
+
 end Lift
+
+section Conj
+
+variable {n : Type} [Fintype n] [DecidableEq n]
+
+/-- **Conjugation** `X ↦ M X Mᴴ` by a square matrix, a monoid homomorphism into the linear
+maps of the matrices. -/
+noncomputable def conjHom : Matrix n n ℂ →* Module.End ℂ (Matrix n n ℂ) where
+  toFun M :=
+    { toFun := fun X => M * X * Mᴴ
+      map_add' := fun X Y => by rw [Matrix.mul_add, Matrix.add_mul]
+      map_smul' := fun c X => by rw [Matrix.mul_smul, Matrix.smul_mul]; rfl }
+  map_one' := LinearMap.ext fun X => by
+    change 1 * X * 1ᴴ = X
+    rw [conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
+  map_mul' M N := LinearMap.ext fun X => by
+    change M * N * X * (M * N)ᴴ = M * (N * X * Nᴴ) * Mᴴ
+    simp only [conjTranspose_mul, Matrix.mul_assoc]
+
+/-- Conjugation by `M` sends `X` to `M X Mᴴ`. -/
+theorem conjHom_apply (M X : Matrix n n ℂ) : conjHom M X = M * X * Mᴴ := rfl
+
+/-- **The Born weight of a vector after an operator** is the trace of the conjugated projector:
+`∑_y |(K φ)_y|² = tr (K |φ⟩⟨φ| Kᴴ)`. -/
+theorem ofReal_sum_normSq_mulVec (K : Matrix n n ℂ) (φ : n → ℂ) :
+    ((∑ y, Complex.normSq ((K *ᵥ φ) y) : ℝ) : ℂ) =
+      (conjHom K (vecMulVec φ (star φ))).trace := by
+  rw [conjHom_apply, mul_vecMulVec, vecMulVec_mul, ← star_mulVec, Complex.ofReal_sum,
+    Matrix.trace]
+  refine sum_congr rfl fun y _ => ?_
+  rw [diag_apply, vecMulVec_apply, Pi.star_apply, Complex.star_def, Complex.mul_conj]
+
+end Conj
 
 variable {Out : Type}
 
@@ -95,6 +174,18 @@ abbrev DLabel (Q : Type) : Type := ((Q → F2) × Bool) × (Q → F2)
 noncomputable def idealLoc (D : STower.Circuit Out) (l : D.L) (b : Bool) :
     Matrix (opSupp (opOf D l) → F2) (opSupp (opOf D l) → F2) ℂ :=
   restrLoc (opSupp (opOf D l)) (idealK D (l, opOf D l) b)
+
+/-- **The conjugations by the Kraus operators of the runs, summed over the labels**, compose
+the summed conjugations of the locations in the order of the program. -/
+theorem sum_conjHom_prog_prod {D : STower.Circuit Out} {α : D.L → Type} [∀ l, Fintype (α l)]
+    (A : (l : D.L) → α l → Matrix (D.Q → F2) (D.Q → F2) ℂ) :
+    ∑ ι : (l : D.L) → α l, conjHom (D.prog.map fun x => A x.1 (ι x.1)).reverse.prod =
+      evolS D (Module.End ℂ (Matrix (D.Q → F2) (D.Q → F2) ℂ)) fun l =>
+        ∑ i, conjHom (A l i) := by
+  rw [MultilinearMap.map_sum]
+  refine sum_congr rfl fun ι _ => ?_
+  rw [evolS_apply, map_list_prod, List.map_reverse, List.map_map]
+  rfl
 
 /-- **Independent noise close to ideal in diamond norm** (Gottesman §15.8.2, eq. (15.31)):
 every location `l` performs a quantum operation of its own, a trace-preserving channel `T l`
@@ -227,14 +318,42 @@ noncomputable def toKNoise (N : DiamNoise D ε) (hε : 0 ≤ ε) :
   norm_c := sum_norm_amp D
   close := N.close_M hε
 
--- SKEL unit=g15.lu5_dline size=L route=both are tr of the composed instruments; instrKraus_spec
+/-- **The Kraus form and the channel have the same map at every location**, for every
+recorded bit: `∑_k M_k X M_kᴴ = ∑_i T_i X T_iᴴ`. -/
+theorem sum_conjHom_M (N : DiamNoise D ε) (l : D.L) (b : Bool) :
+    ∑ k, conjHom (N.M l k b) = ∑ i, conjHom (N.locK l i b) := by
+  have h : ∀ k, conjHom (N.M l k b) = (locLabel (opSupp (opOf D l)) k).elim 0
+      fun e => conjHom (liftLoc _ (instrKraus (N.T l) e b)) := by
+    intro k
+    simp only [M]
+    cases locLabel (opSupp (opOf D l)) k with
+    | none => exact LinearMap.ext fun X => by simp [conjHom_apply]
+    | some e => rfl
+  rw [sum_congr rfl fun k _ => h k, sum_locLabel]
+  refine LinearMap.ext fun X => Matrix.ext fun x x' => ?_
+  simp only [LinearMap.sum_apply, Matrix.sum_apply, conjHom_apply, liftLoc_conj_apply, locK]
+  rw [← instrKraus_spec, KrausFamily.map_apply, Matrix.sum_apply]
+  rfl
+
 /-- **The Kraus form has the weights of the channels at every register**: the Born weight of
 the register `s` depends on the channels of the locations only. -/
 theorem sum_kraus_toKNoise (N : DiamNoise D ε) (hε : 0 ≤ ε) (φ : (D.Q → F2) → ℂ)
     (s : D.L → Bool) :
     ∑ κ : D.L → DLabel D.Q, ∑ y, Complex.normSq (((N.toKNoise hε).kraus κ s *ᵥ φ) y) =
       ∑ ι : (l : D.L) → (N.T l).Index, ∑ y, Complex.normSq ((N.kraus ι s *ᵥ φ) y) := by
-  sorry
+  have hL : ∑ κ : D.L → DLabel D.Q, conjHom ((N.toKNoise hε).kraus κ s) =
+      evolS D _ fun l => ∑ k, conjHom (N.M l k (s l)) :=
+    sum_conjHom_prog_prod fun l k => N.M l k (s l)
+  have hR : ∑ ι : (l : D.L) → (N.T l).Index, conjHom (N.kraus ι s) =
+      evolS D _ fun l => ∑ i, conjHom (N.locK l i (s l)) :=
+    sum_conjHom_prog_prod fun l i => N.locK l i (s l)
+  have hM : (fun l => ∑ k, conjHom (N.M l k (s l))) =
+      fun l => ∑ i, conjHom (N.locK l i (s l)) :=
+    funext fun l => N.sum_conjHom_M l (s l)
+  apply Complex.ofReal_injective
+  rw [Complex.ofReal_sum, Complex.ofReal_sum]
+  simp only [ofReal_sum_normSq_mulVec]
+  rw [← trace_sum, ← trace_sum, ← LinearMap.sum_apply, ← LinearMap.sum_apply, hL, hR, hM]
 
 /-- **The Kraus form has the outcome distribution of the channels**, on every input and for
 every readout. -/
@@ -246,6 +365,7 @@ theorem lawOn_toKNoise [DecidableEq Out] (N : DiamNoise D ε) (hε : 0 ≤ ε)
   rw [Finset.sum_comm, Finset.sum_comm (s := univ)]
   exact Finset.sum_congr rfl fun s _ => N.sum_kraus_toKNoise hε φ s
 
+/-- **The Kraus form has the outcome distribution of the channels**, from `|0…0⟩`. -/
 theorem law_toKNoise [DecidableEq Out] (N : DiamNoise D ε) (hε : 0 ≤ ε) :
     (N.toKNoise hε).law = N.law :=
   N.lawOn_toKNoise hε _ _

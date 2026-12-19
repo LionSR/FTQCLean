@@ -71,28 +71,95 @@ section LiftSkel
 
 variable {α β X : Type} [Fintype α] [Fintype β] [DecidableEq β] [DecidableEq X]
 
--- SKEL unit=g14.tk_base size=S route=lift ι N = Matrix.placeOn (univ.map ι) of N reindexed by
---   σ ↦ σ ∘ ι (entrywise from Matrix.placeOn_apply); then placeOn_mul, placeOn_one,
---   placeOn_conjTranspose give tp and orth, and placeOn_injective gives ne
+/-- The configuration of the systems `α` read off a configuration of the systems `ι α`. -/
+def liftRestr (ι : α ↪ β) (c : ∀ _ : {b // b ∈ univ.map ι}, X) : α → X :=
+  fun a => c ⟨ι a, mem_map_of_mem ι (mem_univ a)⟩
+
+omit [Fintype β] [DecidableEq β] [DecidableEq X] in
+/-- Reading a configuration of the systems `ι α` as a configuration of `α` is bijective. -/
+theorem liftRestr_bijective (ι : α ↪ β) : Function.Bijective (liftRestr (X := X) ι) := by
+  refine ⟨fun c c' h => funext fun b => ?_, fun g => ?_⟩
+  · obtain ⟨a, -, ha⟩ := mem_map.1 b.property
+    have hb : b = ⟨ι a, mem_map_of_mem ι (mem_univ a)⟩ := Subtype.ext ha.symm
+    rw [hb]
+    exact congrFun h a
+  · refine ⟨fun b => g (Classical.choose (mem_map.1 b.property)), funext fun a => ?_⟩
+    have h := Classical.choose_spec (mem_map.1 (mem_map_of_mem ι (mem_univ a)))
+    exact congrArg g (ι.injective h.2)
+
+/-- **A placed operator is the operator `N ⊗ 1`** on the systems `ι α`, with `N` read on the
+configurations of these systems. -/
+theorem lift_eq_placeOn (ι : α ↪ β) (N : Matrix (α → X) (α → X) ℂ) :
+    lift ι N = Matrix.placeOn (X := fun _ : β => X) (univ.map ι)
+      (N.submatrix (liftRestr ι) (liftRestr ι)) := by
+  ext σ τ
+  rw [lift_apply, Matrix.placeOn_apply]
+  refine if_congr ?_ rfl rfl
+  simp only [mem_map, mem_univ, true_and, not_exists]
+
+/-- Placement is multiplicative. -/
+theorem lift_mul [DecidableEq α] [Fintype X] (ι : α ↪ β) (N N' : Matrix (α → X) (α → X) ℂ) :
+    lift ι (N * N') = lift ι N * lift ι N' := by
+  rw [lift_eq_placeOn, lift_eq_placeOn, lift_eq_placeOn, ← Matrix.placeOn_mul,
+    Matrix.submatrix_mul _ _ _ _ _ (liftRestr_bijective ι)]
+
+/-- Placement preserves the identity. -/
+theorem lift_one (ι : α ↪ β) : lift ι (1 : Matrix (α → X) (α → X) ℂ) = 1 := by
+  rw [lift_eq_placeOn, Matrix.submatrix_one _ (liftRestr_bijective ι).injective,
+    Matrix.placeOn_one]
+
+/-- Placement commutes with the adjoint. -/
+theorem lift_conjTranspose (ι : α ↪ β) (N : Matrix (α → X) (α → X) ℂ) :
+    (lift ι N)ᴴ = lift ι Nᴴ := by
+  rw [lift_eq_placeOn, lift_eq_placeOn, Matrix.placeOn_conjTranspose,
+    Matrix.conjTranspose_submatrix]
+
+/-- Placement of the zero operator. -/
+theorem lift_zero (ι : α ↪ β) : lift ι (0 : Matrix (α → X) (α → X) ℂ) = 0 := by
+  ext σ τ
+  simp [lift_apply]
+
+/-- Placement is additive over finite sums. -/
+theorem lift_sum (ι : α ↪ β) {I : Type} (s : Finset I) (N : I → Matrix (α → X) (α → X) ℂ) :
+    lift ι (∑ o ∈ s, N o) = ∑ o ∈ s, lift ι (N o) := by
+  ext σ τ
+  simp only [lift_apply, Matrix.sum_apply]
+  split_ifs <;> simp
+
+/-- Placement is injective. -/
+theorem lift_injective [Nonempty (β → X)] (ι : α ↪ β) :
+    Function.Injective (lift (X := X) ι) := by
+  intro N N' h
+  obtain ⟨x₀⟩ := ‹Nonempty (β → X)›
+  have hc : ∀ a : α → X, Function.extend ι a x₀ ∘ ι = a := fun a =>
+    funext fun a' => ι.injective.extend_apply a x₀ a'
+  have hoff : ∀ (a a' : α → X) (b : β), (∀ a'', ι a'' ≠ b) →
+      Function.extend ι a x₀ b = Function.extend ι a' x₀ b := fun a a' b hb => by
+    rw [Function.extend_apply' _ _ _ fun ⟨a'', h''⟩ => hb a'' h'',
+      Function.extend_apply' _ _ _ fun ⟨a'', h''⟩ => hb a'' h'']
+  ext a a'
+  have h1 := congrFun (congrFun h (Function.extend ι a x₀)) (Function.extend ι a' x₀)
+  rwa [lift_apply, lift_apply, ite_eq_left (hoff a a'), ite_eq_left (hoff a a'), hc, hc] at h1
+
 /-- **A placed projective instrument is a projective instrument.** -/
 theorem isProj_lift [DecidableEq α] [Fintype X] [Nonempty (β → X)] (ι : α ↪ β) {I : Type}
     [Fintype I]
     {G : I → Matrix (α → X) (α → X) ℂ} (hG : (KFam.mk I G).IsProj) :
     (KFam.mk I fun o => lift ι (G o)).IsProj := by
-  sorry
+  refine ⟨?_, fun o h0 => hG.ne o (lift_injective ι (h0.trans (lift_zero ι).symm)),
+    fun o o' h => ?_⟩
+  · change ∑ o, (lift ι (G o))ᴴ * lift ι (G o) = 1
+    simp only [lift_conjTranspose, ← lift_mul, ← lift_sum]
+    rw [show ∑ o, (G o)ᴴ * G o = 1 from hG.tp, lift_one]
+  · change (lift ι (G o))ᴴ * lift ι (G o) * ((lift ι (G o'))ᴴ * lift ι (G o')) = 0
+    rw [lift_conjTranspose, lift_conjTranspose, ← lift_mul, ← lift_mul, ← lift_mul,
+      show (G o)ᴴ * G o * ((G o')ᴴ * G o') = 0 from hG.orth o o' h, lift_zero]
 
--- SKEL unit=g14.tk_base size=S route=from the two clauses of Matrix.IsSupportedOn and lift_apply
 /-- A placed operator acts on the systems it is placed on. -/
 theorem isSupportedOn_lift (ι : α ↪ β) (N : Matrix (α → X) (α → X) ℂ) :
     Matrix.IsSupportedOn (X := fun _ : β => X) (lift ι N) (univ.map ι) := by
-  sorry
-
--- SKEL unit=g14.tk_base size=S route=evaluate at the extensions of two configurations of α by
---   a fixed configuration of β (Function.extend or a dite on the range of ι)
-/-- Placement is injective. -/
-theorem lift_injective [Nonempty (β → X)] (ι : α ↪ β) :
-    Function.Injective (lift (X := X) ι) := by
-  sorry
+  rw [lift_eq_placeOn]
+  exact Matrix.isSupportedOn_placeOn _ _
 
 end LiftSkel
 
@@ -322,12 +389,30 @@ def ckey : K.CLoc C → ℕ ×ₗ ℕ ×ₗ ℕ
   | .inl ⟨j, i⟩ => toLex (j.val, toLex (0, i.val))
   | .inr (k, i) => toLex (k.val.1.val, toLex (bidx C k.val.1 k.val.2 + 1, i.val))
 
--- SKEL unit=g14.tk_base size=S route=cases on the two locations; for two EC locations the
---   links have the same producer j and blocks of j with the same bidx, and the blocks are
---   pos j of their indices (blk j = univ.map (pos j)), the filter of bidx being a singleton
+/-- The position of a block among the blocks of a location is its index. -/
+theorem bidx_pos (j : Fin (n + 2)) (c : Fin (A.ar (C.prog.sh j))) :
+    bidx C j (C.prog.pos j c) = c.val := by
+  simp only [bidx, (C.prog.pos j).injective.eq_iff, Finset.filter_eq', mem_univ, ite_true,
+    sum_singleton]
+
 /-- Different locations of the compiled circuit run at different times. -/
 theorem ckey_injective : Function.Injective (K.ckey C) := by
-  sorry
+  rintro (⟨j, i⟩ | ⟨⟨⟨j, b⟩, hk⟩, i⟩) (⟨j', i'⟩ | ⟨⟨⟨j', b'⟩, hk'⟩, i'⟩) h <;>
+    simp only [ckey, toLex_inj, Prod.mk.injEq] at h
+  · obtain ⟨hj, -, hi⟩ := h
+    obtain rfl := Fin.ext hj
+    obtain rfl := Fin.ext hi
+    rfl
+  · exact absurd h.2.1 (Nat.succ_ne_zero _).symm
+  · exact absurd h.2.1 (Nat.succ_ne_zero _)
+  · obtain ⟨hj, hb, hi⟩ := h
+    obtain rfl := Fin.ext hj
+    obtain rfl := Fin.ext hi
+    obtain ⟨c, -, rfl⟩ : ∃ c ∈ univ, C.prog.pos j c = b := mem_map.1 hk.1
+    obtain ⟨c', -, rfl⟩ : ∃ c ∈ univ, C.prog.pos j c = b' := mem_map.1 hk'.1
+    rw [bidx_pos, bidx_pos, add_left_inj] at hb
+    obtain rfl := Fin.ext hb
+    rfl
 
 /-- The compiled circuit has at least two locations. -/
 theorem two_le_card_cLoc : 2 ≤ Fintype.card (K.CLoc C) := by
@@ -348,12 +433,14 @@ noncomputable def locE : Fin (K.nc C + 2) ≃ K.CLoc C :=
     unfold nc
     omega)).toEquiv
 
--- SKEL unit=g14.tk_base size=S route=locE is the order isomorphism of Fintype.orderIsoFinOfCardEq
---   for the order lifted along ckey: OrderIso.lt_iff_lt
 /-- The enumeration of the locations of the compiled circuit follows their times. -/
 theorem ckey_locE_lt (x y : Fin (K.nc C + 2)) :
     K.ckey C (K.locE C x) < K.ckey C (K.locE C y) ↔ x < y := by
-  sorry
+  let _ : LinearOrder (K.CLoc C) := LinearOrder.lift' (K.ckey C) (K.ckey_injective C)
+  exact (Fintype.orderIsoFinOfCardEq (K.CLoc C) (by
+    have := K.two_le_card_cLoc C
+    unfold nc
+    omega)).lt_iff_lt
 
 /-- The shape of a location of the compiled circuit. -/
 def csh : K.CLoc C → A.Sh
@@ -402,12 +489,20 @@ noncomputable def encIn (ψ : (B → Lb) → ℂ) : (B × W → Lb) → ℂ :=
   (Compile.gd K.code (Equiv.refl (B × W)))ᴴ *ᵥ
     fun x : (B → Lb) × (B → Rb) => ψ x.1 * if x.2 = fun _ => K.code.zero then 1 else 0
 
--- SKEL unit=g14.tk_base size=S route=the vector is ψ ⊗ |zero⟩, of norm 1; the decoder of the
---   blocks is unitary (BlockCode.gDec_unitary, gd is gDec reindexed by Compile.cur)
+omit [Fintype B] [DecidableEq B] in
+/-- The \*-decoder of the blocks of the compiled circuit is unitary. -/
+theorem gd_mul_conjTranspose [Fintype B] [DecidableEq B] :
+    Compile.gd K.code (Equiv.refl (B × W)) * (Compile.gd K.code (Equiv.refl (B × W)))ᴴ = 1 := by
+  rw [Compile.gd, conjTranspose_submatrix, submatrix_mul_equiv, BlockCode.gDec_unitary,
+    submatrix_id_id]
+
 /-- The encoded input is normalized. -/
 theorem encIn_norm {ψ : (B → Lb) → ℂ} (h : star ψ ⬝ᵥ ψ = 1) :
     star (K.encIn ψ) ⬝ᵥ K.encIn ψ = 1 := by
-  sorry
+  rw [encIn, star_mulVec, conjTranspose_conjTranspose, ← dotProduct_mulVec, mulVec_mulVec,
+    gd_mul_conjTranspose, one_mulVec]
+  refine Eq.trans ?_ h
+  simp [dotProduct, Fintype.sum_prod_type]
 
 /-- **The compiled circuit** `FT(C)` (Gottesman, Definition 10.6): the gadget of every location
 followed by the EC gadgets of the links leaving it, on the encoded input, with the scratch of
