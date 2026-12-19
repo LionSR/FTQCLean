@@ -223,7 +223,49 @@ theorem exists_freeTrail (h : P.HasIdealFaultFreeEC) (r : P.Realization Φ) (j :
     rw [hecut k ⟨hp, hc⟩]
     exact ⟨E k, hE k⟩
 
--- SKEL unit=g14.hm_untrunc size=L route=factor the full rectangle through the cut ECs; sum E†E
+/-- **The untruncated rectangle of `r'` contains the truncated rectangle of `r`**: a Kraus
+operator of the composition of the EC gadgets of `r'` on the cut output links of `j`, times a
+Kraus operator of the rectangle of `r` truncated by `cut`, is a Kraus operator of the untruncated
+rectangle of `r'` (EC gadgets of distinct output links of `j` act on distinct blocks and
+commute). -/
+theorem IsFreeTrail.exists_rectK_op {r' : P.Realization Φ'} {r : P.Realization Φ}
+    {j : Fin (n + 2)} {cut : Lk → Bool} (hft : r'.IsFreeTrail r j cut)
+    (c : (r'.listK (univ.filter fun k => Λ.W.prod k = j ∧ cut k = true)).idx)
+    (a : (r.rectK j cut).idx) :
+    ∃ a' : (r'.rectK j fun _ => false).idx, (r'.rectK j fun _ => false).op a' =
+      (r'.listK (univ.filter fun k => Λ.W.prod k = j ∧ cut k = true)).op c *
+        (r.rectK j cut).op a := by
+  obtain ⟨g, hg⟩ : ∃ g : (r'.gad j).idx, (r'.gad j).op g = (r.gad j).op a.1 := by
+    have : ∀ g : (r.gad j).idx, ∃ g' : (r'.gad j).idx, (r'.gad j).op g' = (r.gad j).op g := by
+      rw [hft.1]
+      exact fun g => ⟨g, rfl⟩
+    exact this a.1
+  have hmap : (univ.filter fun k => Λ.W.prod k = j ∧ cut k = false).toList.map r.ec =
+      (univ.filter fun k => Λ.W.prod k = j ∧ cut k = false).toList.map r'.ec :=
+    List.map_congr_left fun k hk => (hft.2.1 k fun h => by
+      have := (mem_filter.1 (mem_toList.1 hk)).2.2
+      rw [h.2] at this
+      exact Bool.noConfusion this).symm
+  obtain ⟨b, hb⟩ : ∃ b : (KFam.listComp ((univ.filter fun k =>
+      Λ.W.prod k = j ∧ cut k = false).toList.map r'.ec)).idx,
+      (KFam.listComp ((univ.filter fun k => Λ.W.prod k = j ∧ cut k = false).toList.map
+        r'.ec)).op b = (r.listK (univ.filter fun k => Λ.W.prod k = j ∧ cut k = false)).op a.2 := by
+    unfold listK
+    rw [← hmap]
+    exact ⟨a.2, rfl⟩
+  obtain ⟨e, he⟩ := KFam.exists_listComp_toList_op r'.ec
+    (u := univ.filter fun k => Λ.W.prod k = j ∧ (fun _ => false) k = false)
+    (Finset.disjoint_filter.2 fun k _ h h' => by rw [h.2] at h'; exact Bool.noConfusion h'.2)
+    (fun k => by cases hk : cut k <;> simp [hk])
+    (fun k hk k' hk' hne a b => (r'.ec_supp k a).commute_of_disjoint (r'.ec_supp k' b)
+      (Finset.disjoint_singleton.2 fun hb => hne (Λ.lblk_inj k k'
+        (((mem_filter.1 hk).2.1).trans ((mem_filter.1 hk').2.1).symm) hb))) c b
+  refine ⟨(g, e), ?_⟩
+  change (KFam.listComp _).op e * (r'.gad j).op g =
+    (r'.listK _).op c * ((r.listK _).op a.2 * (r.gad j).op a.1)
+  rw [he, hb, hg, Matrix.mul_assoc]
+  rfl
+
 /-- **A correct untruncated rectangle with ideal trailing EC gadgets is correct truncated.** If
 every Kraus operator of the untruncated rectangle of `r'`, in decoded coordinates and on the
 inputs filtered by `M₀`, acts as `G` on the logical register, so does every Kraus operator of the
@@ -234,7 +276,51 @@ theorem IsFreeTrail.decoded_rect {r' : P.Realization Φ'} {r : P.Realization Φ}
     (h : ∀ a', ∃ A' : Matrix R R ℂ,
       P.dec * (r'.rectK j fun _ => false).op a' * P.decᴴ * M₀ = G ⊗ₖ A') :
     ∀ a, ∃ A : Matrix R R ℂ, P.dec * (r.rectK j cut).op a * P.decᴴ * M₀ = G ⊗ₖ A := by
-  sorry
+  intro a
+  set W := r'.listK (univ.filter fun k => Λ.W.prod k = j ∧ cut k = true)
+  have hE : ∀ c, ∃ E : Matrix R R ℂ, P.dec * W.op c = ((1 : Matrix L L ℂ) ⊗ₖ E) * P.dec :=
+    KFam.listComp_op_induction
+      (fun A => ∃ E : Matrix R R ℂ, P.dec * A = ((1 : Matrix L L ℂ) ⊗ₖ E) * P.dec)
+      ⟨1, by rw [one_kronecker_one, Matrix.mul_one, Matrix.one_mul]⟩
+      (fun A B ⟨E, hA⟩ ⟨F, hB⟩ => ⟨E * F, by
+        rw [← Matrix.mul_assoc, hA, Matrix.mul_assoc, hB, ← Matrix.mul_assoc,
+          ← mul_kronecker_mul, Matrix.one_mul]⟩)
+      fun F hF => by
+        obtain ⟨k, hk, rfl⟩ := List.mem_map.1 hF
+        obtain ⟨hkj, hkc⟩ := (mem_filter.1 (mem_toList.1 hk)).2
+        obtain ⟨E, hE⟩ := hft.2.2 k hkj hkc
+        exact fun b => ⟨E b, hE b⟩
+  choose E hE using hE
+  have hfac : ∀ c, ∃ a' : (r'.rectK j fun _ => false).idx,
+      (r'.rectK j fun _ => false).op a' = W.op c * (r.rectK j cut).op a :=
+    fun c => hft.exists_rectK_op c a
+  choose a' ha' using hfac
+  choose A' hA' using h
+  refine ⟨∑ c, (E c)ᴴ * A' (a' c), ?_⟩
+  have hEc : ∀ c, ((1 : Matrix L L ℂ) ⊗ₖ E c) = P.dec * W.op c * P.decᴴ := fun c => by
+    rw [hE c, Matrix.mul_assoc, P.dec_unitary, Matrix.mul_one]
+  have hsum : ∑ c, ((1 : Matrix L L ℂ) ⊗ₖ E c)ᴴ * ((1 : Matrix L L ℂ) ⊗ₖ E c) = 1 := by
+    have hTP : ∑ c, (W.op c)ᴴ * W.op c = 1 := r'.isTP_listK _
+    calc ∑ c, ((1 : Matrix L L ℂ) ⊗ₖ E c)ᴴ * ((1 : Matrix L L ℂ) ⊗ₖ E c)
+        = ∑ c, P.dec * ((W.op c)ᴴ * W.op c) * P.decᴴ := by
+          refine Finset.sum_congr rfl fun c _ => ?_
+          rw [hEc c]
+          simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
+          rw [← Matrix.mul_assoc P.decᴴ P.dec, P.dec_isometry, Matrix.one_mul]
+      _ = 1 := by rw [← Matrix.sum_mul, ← Matrix.mul_sum, hTP, Matrix.mul_one, P.dec_unitary]
+  have hstep : ∀ c, ((1 : Matrix L L ℂ) ⊗ₖ E c) * (P.dec * (r.rectK j cut).op a * P.decᴴ * M₀) =
+      G ⊗ₖ A' (a' c) := fun c => by
+    rw [← hA' (a' c), ha' c, ← Matrix.mul_assoc P.dec, hE c]
+    simp only [Matrix.mul_assoc]
+  calc P.dec * (r.rectK j cut).op a * P.decᴴ * M₀
+      = (∑ c, ((1 : Matrix L L ℂ) ⊗ₖ E c)ᴴ * ((1 : Matrix L L ℂ) ⊗ₖ E c)) *
+        (P.dec * (r.rectK j cut).op a * P.decᴴ * M₀) := by rw [hsum, Matrix.one_mul]
+    _ = ∑ c, ((1 : Matrix L L ℂ) ⊗ₖ E c)ᴴ * (G ⊗ₖ A' (a' c)) := by
+      rw [Finset.sum_mul]
+      exact Finset.sum_congr rfl fun c _ => by rw [Matrix.mul_assoc, hstep c]
+    _ = ∑ c, G ⊗ₖ ((E c)ᴴ * A' (a' c)) := by
+      simp only [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, Matrix.one_mul]
+    _ = G ⊗ₖ ∑ c, (E c)ᴴ * A' (a' c) := (map_sum (kroneckerBilinear (R := ℂ) G) _ _).symm
 
 /-- Under the relation `IsFreeTrail`, correctness of the untruncated exRec of `r'` gives
 correctness of the truncated exRec of `r` (per-block preparation). -/
