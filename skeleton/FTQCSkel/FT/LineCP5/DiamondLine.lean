@@ -51,6 +51,40 @@ open CSSTower HTower STower CoherentTower
 
 section Model
 
+section Lift
+
+variable {Q : Type} [Fintype Q] [DecidableEq Q]
+
+omit [Fintype Q] in
+/-- A location acts on at most two qubits. -/
+theorem card_opSupp_le (op : Op Q) : (opSupp op).card ≤ 2 := by
+  cases op with
+  | cnot a c _ => exact (card_insert_le _ _).trans (by simp)
+  | _ => simp [opSupp]
+
+omit [Fintype Q] in
+/-- The qubits of a location have at most four configurations. -/
+theorem card_opSupp_fun_le (op : Op Q) : Fintype.card (opSupp op → F2) ≤ 4 := by
+  rw [Fintype.card_fun, ZMod.card, Fintype.card_coe]
+  calc 2 ^ (opSupp op).card ≤ 2 ^ 2 := Nat.pow_le_pow_right (by norm_num) (card_opSupp_le op)
+    _ = 4 := by norm_num
+
+/-- **A bound on the qubits of `S` lifts to the register**: if `c 1 - A ≥ 0` on the qubits of
+`S` and `c ≤ r`, then `r 1 - A ⊗ 1 ≥ 0` on the register. -/
+theorem posSemidef_smul_one_sub_liftLoc {S : Finset Q} {A : Matrix (S → F2) (S → F2) ℂ}
+    {c r : ℝ} (hA : ((c : ℂ) • (1 : Matrix (S → F2) (S → F2) ℂ) - A).PosSemidef) (hcr : c ≤ r) :
+    ((r : ℂ) • (1 : Matrix (Q → F2) (Q → F2) ℂ) - liftLoc S A).PosSemidef := by
+  have h : (r : ℂ) • (1 : Matrix (Q → F2) (Q → F2) ℂ) - liftLoc S A =
+      liftLoc S (((r - c : ℝ) : ℂ) • 1 + ((c : ℂ) • 1 - A)) := by
+    rw [liftLoc_add, liftLoc_sub, liftLoc_smul, liftLoc_smul, liftLoc_one, Complex.ofReal_sub,
+      sub_smul]
+    abel
+  rw [h]
+  exact posSemidef_liftLoc
+    ((PosSemidef.one.smul (Complex.zero_le_real.mpr (sub_nonneg.mpr hcr))).add hA)
+
+end Lift
+
 variable {Out : Type}
 
 /-- The labels of the environment of the Kraus form: a pair of configurations of the register
@@ -148,7 +182,6 @@ theorem sum_norm_amp (D : STower.Circuit Out) (l : D.L) (b : Bool) :
     | some e => rfl
   rw [sum_congr rfl fun k _ => h k, sum_locLabel, sum_norm_instrAmp]
 
--- SKEL unit=g15.lu5_dline size=L route=instrKraus_close lifted, liftLoc_restrLoc, dimension ≤ 4
 /-- **Eq. (15.33) from eq. (15.31) at a location**: the Kraus operators of a location within
 `ε` of the ideal one in diamond norm are within `2 √ε` of the ideal ones (a location acts on
 at most two qubits). -/
@@ -156,7 +189,33 @@ theorem close_M (N : DiamNoise D ε) (hε : 0 ≤ ε) : ∀ x ∈ D.prog,
     ((((2 * Real.sqrt ε) ^ 2 : ℝ) : ℂ) • (1 : Matrix (D.Q → F2) (D.Q → F2) ℂ) -
       ∑ k, ∑ b, (N.M x.1 k b - amp D x.1 k b • idealK D x b)ᴴ *
         (N.M x.1 k b - amp D x.1 k b • idealK D x b)).PosSemidef := by
-  sorry
+  intro x hx
+  have hK : ∀ b, idealK D x b = liftLoc (opSupp (opOf D x.1)) (idealLoc D x.1 b) := by
+    intro b
+    have hloc : IsLocalMat (opSupp (opOf D x.1)) (idealK D x b) := by
+      rw [opOf_eq' D hx]
+      exact isLocalMat_skraus _ _ _ _ _ _
+    rw [idealLoc, opOf_eq D hx, liftLoc_restrLoc hloc]
+  have hterm : ∀ k, ∑ b, (N.M x.1 k b - amp D x.1 k b • idealK D x b)ᴴ *
+      (N.M x.1 k b - amp D x.1 k b • idealK D x b) =
+      (locLabel (opSupp (opOf D x.1)) k).elim 0 fun e => liftLoc _
+        (∑ b, (instrKraus (N.T x.1) e b - instrAmp (idealLoc D x.1) e b • idealLoc D x.1 b)ᴴ *
+          (instrKraus (N.T x.1) e b - instrAmp (idealLoc D x.1) e b • idealLoc D x.1 b)) := by
+    intro k
+    simp only [M, amp, hK]
+    cases locLabel (opSupp (opOf D x.1)) k with
+    | none => simp
+    | some e => simp only [Option.elim_some, liftLoc_sum, liftLoc_mul, liftLoc_conjTranspose,
+        liftLoc_sub, liftLoc_smul]
+  rw [sum_congr rfl fun k _ => hterm k, sum_locLabel, ← liftLoc_sum]
+  refine posSemidef_smul_one_sub_liftLoc
+    (instrKraus_close (N.T x.1) (idealLoc D x.1) (N.close x.1)) ?_
+  calc (Fintype.card (opSupp (opOf D x.1) → F2) : ℝ) * ε ≤ 4 * ε := by
+        gcongr
+        exact_mod_cast card_opSupp_fun_le _
+    _ = (2 * Real.sqrt ε) ^ 2 := by
+        rw [mul_pow, Real.sq_sqrt hε]
+        norm_num
 
 /-- **The Kraus form of noise close to ideal in diamond norm**, of amplitude `2 √ε`. -/
 noncomputable def toKNoise (N : DiamNoise D ε) (hε : 0 ≤ ε) :
