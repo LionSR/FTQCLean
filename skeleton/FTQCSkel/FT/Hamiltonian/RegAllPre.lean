@@ -248,7 +248,6 @@ theorem exists_hamModel_pfill_noise (D : STower.Circuit Out) (σ : D.L → ℕ)
 
 variable {A : FCircuit Out} {R : Type} [Fintype R] [DecidableEq R]
 
--- SKEL unit=g15.ra_pre size=M route=exists_ffHamModelP: sched_noise, exists_noise_of_hamModel
 open scoped Classical in
 /-- **The Hamiltonian model of Definition 15.2 on the scheduled tower with magic states and its
 prewaits, with no regularity in time of the bath and of the coupling.** As
@@ -273,7 +272,23 @@ theorem exists_ffHamModelP_noise (M : MagicIn A R) {σ : Matrix (R → F2) (R �
             (∀ a, ∀ s ∈ Set.Icc (0 : ℝ) Mh.steps, ‖N.hSB a s‖ ≤ η) ∧
             ∀ j < Mh.steps, ∀ s ∈ Set.Ico (0 : ℝ) 1, ∑ a, N.hSB a (j + s) =
               ∑ q with PreCoupled (jlevelW M n) (jtimeW M n) j q, g q (j + s) := by
-  sorry
+  obtain ⟨M₀, hst, htime, hcount, hN₀⟩ := exists_hamModel_sched_noise (H := H) (jlevelP M n).B
+    (jtimeP M n) (wsteps (jtimeW M n)) (isSched_pprog (isSched_jtimeW M n) _)
+    (sorted_pprog _ _ _) (ptime_lt _ _ _) (Nat.succ_pos _)
+  obtain ⟨Mh, h1, h2, -, -, h5⟩ := exists_ffHamModel_of_hamModel
+    ((jgood_levelP M n).igood hσ) M₀ fun l l' h => by rw [htime]; exact rank_jtimeP M n l l' h
+  refine ⟨Mh, h2.trans htime, by rw [h1, h5]; exact hcount,
+    fun HB hB hBm hBi g hgs hgm hgi η hη hgη => ?_⟩
+  rw [h1] at hBi hgi
+  obtain ⟨N₀, hNB, hNη, hNsum⟩ := hN₀ HB hB hBm hBi g hgs hgm hgi hη hgη
+  obtain ⟨N, hNB', hNh⟩ := FFHamModel.exists_noise_of_hamModel N₀ Mh h1 h2 h5
+  refine ⟨N, hNB'.trans hNB, by rw [hNh, h1]; exact hNη, fun j hj s hs => ?_⟩
+  rw [hNh]
+  rw [h1] at hj
+  refine (hNsum j hj s hs).trans ?_
+  rw [sum_filter, sum_filter]
+  exact sum_congr rfl fun q _ =>
+    if_congr (busy_pfillW_iff _ _ (isFull_jtimeW M n) (hst ▸ hj) q) rfl rfl
 
 end Model
 

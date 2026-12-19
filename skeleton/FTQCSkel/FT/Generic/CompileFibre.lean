@@ -43,18 +43,31 @@ namespace ViewRealization
 variable {n : ℕ} {L M Out : Type} [Fintype L] [DecidableEq L] {C : CMCircuit n L M Out}
   {R : Type} [Fintype R] [DecidableEq R] {F : Finset (Fin (n + 2))} (r : C.ViewRealization R F)
 
--- SKEL unit=g14.tc_fibre size=S route=induction on the list, the outcome at the head is the
---   same since the gates are
 /-- Two memories selecting the same instruments along a path report the same outcomes. -/
 theorem pOut_eq_of_sameGates (l : List (Fin (n + 2))) (m₁ m₂ : M) (p : r.PIdx l)
     (h : C.SameGates l m₁ m₂ (r.pOut l m₁ p)) : r.pOut l m₂ p = r.pOut l m₁ p := by
-  sorry
+  induction l generalizing m₁ m₂ with
+  | nil => rfl
+  | cons x l ih =>
+    obtain ⟨k, p⟩ : r.I x × r.PIdx l := p
+    obtain ⟨hg, hs⟩ := h
+    change (r.outc x (C.gate x m₂) k, r.pOut l (C.upd x m₂ (r.outc x (C.gate x m₂) k)) p) =
+      (r.outc x (C.gate x m₁) k, r.pOut l (C.upd x m₁ (r.outc x (C.gate x m₁) k)) p)
+    rw [← hg]
+    exact Prod.ext rfl (ih _ _ p hs)
 
--- SKEL unit=g14.tc_fibre size=S route=induction on the list as for pOut_eq_of_sameGates
 /-- Two memories selecting the same instruments along a path give the same Kraus operator. -/
 theorem pOp_eq_of_sameGates (l : List (Fin (n + 2))) (m₁ m₂ : M) (p : r.PIdx l)
     (h : C.SameGates l m₁ m₂ (r.pOut l m₁ p)) : r.pOp l m₂ p = r.pOp l m₁ p := by
-  sorry
+  induction l generalizing m₁ m₂ with
+  | nil => rfl
+  | cons x l ih =>
+    obtain ⟨k, p⟩ : r.I x × r.PIdx l := p
+    obtain ⟨hg, hs⟩ := h
+    change r.pOp l (C.upd x m₂ (r.outc x (C.gate x m₂) k)) p * r.op x (C.gate x m₂) k =
+      r.pOp l (C.upd x m₁ (r.outc x (C.gate x m₁) k)) p * r.op x (C.gate x m₁) k
+    rw [← hg, ih (C.upd x m₁ (r.outc x (C.gate x m₁) k))
+      (C.upd x m₂ (r.outc x (C.gate x m₁) k)) p hs]
 
 end ViewRealization
 
@@ -90,7 +103,6 @@ variable {Out : Type} [DecidableEq Out]
   {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
   (r : C'.ViewLocalRealization blk' Eb F') (e₀ : W → Eb) (Bd : Finset (Fin (n + 2)))
 
--- SKEL unit=g14.tc_fibre size=S route=rect_gate with pOp_eq_of_sameGates
 omit [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
 /-- The Kraus operators of the paths through the rectangle of `j` depend on the memory only
 through the instrument its decoding selects at `j`. -/
@@ -98,8 +110,8 @@ theorem pOp_rect_congr (j : Fin (n + 2)) {m₁ m₂ : M'}
     (h : C.gate j (H.mdec m₁) = C.gate j (H.mdec m₂))
     (p : r.toViewRealization.PIdx (rectList H.e Λ Bd j)) :
     r.toViewRealization.pOp (rectList H.e Λ Bd j) m₁ p =
-      r.toViewRealization.pOp (rectList H.e Λ Bd j) m₂ p := by
-  sorry
+      r.toViewRealization.pOp (rectList H.e Λ Bd j) m₂ p :=
+  (r.toViewRealization.pOp_eq_of_sameGates _ m₁ m₂ p (H.rect_gate Bd j m₁ m₂ h _)).symm
 
 -- SKEL unit=g14.tc_fibre size=M route=the outcomes of the path agree for m' and the chosen
 --   memory (rect_gate, pOut_eq_of_sameGates, mdec_canon, gate_rep); split runMem over
