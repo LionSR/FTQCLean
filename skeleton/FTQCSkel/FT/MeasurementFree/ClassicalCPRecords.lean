@@ -70,13 +70,46 @@ gate, or, at a position of `Φ`, any change of the bits of the gate. -/
 def StepRel (Φ : Finset ℕ) (x : CGate ι × ℕ) (z z' : ι → ZMod 2) : Prop :=
   if x.2 ∈ Φ then ∀ i, i ∉ x.1.supp → z' i = z i else z' = x.1.act z
 
--- SKEL unit=g15.mfc_tower size=S route=induction, general offset of `zipIdx`; faulty step `some z'`
+/-- A chain of transitions of the gates of a circuit at the positions `n, n + 1, …` is a faulty
+run with at most as many faults as positions of `Φ` from `n` on. -/
+theorem exists_run_of_reach_from [DecidableEq ι] (c : List (CGate ι)) (Φ : Finset ℕ) (n : ℕ)
+    {z z' : ι → ZMod 2} (h : Reach (StepRel Φ) (c.zipIdx n) z z') :
+    ∃ L : List (FStep ι), L.map Prod.fst = c ∧ nfaults L ≤ #(Φ.filter (n ≤ ·)) ∧
+      run L z = z' := by
+  induction c generalizing n z with
+  | nil => exact ⟨[], rfl, Nat.zero_le _, h.symm⟩
+  | cons g c ih =>
+    obtain ⟨u, hu, hr⟩ := h
+    obtain ⟨L, hL, hn, hrun⟩ := ih (n + 1) hr
+    have hsub : Φ.filter (n + 1 ≤ ·) ⊆ Φ.filter (n ≤ ·) :=
+      monotone_filter_right _ fun _ _ => Nat.le_of_succ_le
+    unfold StepRel at hu
+    split_ifs at hu with hΦ
+    · refine ⟨(g, some u) :: L, by simp [hL], ?_, ?_⟩
+      · have hlt : Φ.filter (n + 1 ≤ ·) ⊂ Φ.filter (n ≤ ·) :=
+          ssubset_of_subset_of_ne hsub fun he => by
+            have : n ∈ Φ.filter (n + 1 ≤ ·) := he ▸ mem_filter.mpr ⟨hΦ, le_rfl⟩
+            exact absurd (mem_filter.mp this).2 (Nat.lt_irrefl n)
+        rw [nfaults_cons]
+        simpa using Nat.succ_le_of_lt (lt_of_le_of_lt hn (card_lt_card hlt))
+      · rw [run_cons]
+        convert hrun using 2
+        funext i
+        by_cases hi : i ∈ g.supp
+        · simp [applyStep, CGate.faultAct, hi]
+        · simp [applyStep, CGate.faultAct, hi, hu i hi]
+    · refine ⟨(g, none) :: L, by simp [hL], ?_, ?_⟩
+      · rw [nfaults_cons]
+        simpa using hn.trans (card_le_card hsub)
+      · rw [run_cons, applyStep_none, ← hu, hrun]
+
 /-- **Chains of transitions are faulty runs**: a chain of transitions of the gates of a circuit
 under the fault path `Φ` is a faulty run of the circuit with at most `#Φ` faults. -/
 theorem exists_run_of_reach [DecidableEq ι] (c : List (CGate ι)) (Φ : Finset ℕ)
     {z z' : ι → ZMod 2} (h : Reach (StepRel Φ) c.zipIdx z z') :
     ∃ L : List (FStep ι), L.map Prod.fst = c ∧ nfaults L ≤ #Φ ∧ run L z = z' := by
-  sorry
+  obtain ⟨L, hL, hn, hrun⟩ := exists_run_of_reach_from c Φ 0 h
+  exact ⟨L, hL, hn.trans (card_filter_le _ _), hrun⟩
 
 /-- **The Kraus operators of a circuit of classical gates with CP faults**: every product of
 Kraus operators of the gates, those outside the fault path acting classically on the

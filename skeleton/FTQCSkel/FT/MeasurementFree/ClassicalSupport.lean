@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Basic.Complex.BigOperators
-import Mathlib.Analysis.Complex.Order
+import Mathlib.Analysis.Complex.Basic
 
 /-!
 # Classical data under CP faults: the support of a noisy run
@@ -136,13 +136,20 @@ theorem along_classOp [DecidableEq S] (f : S → S) (A : S → Matrix E E ℂ) :
   by_contra hne
   exact h (by simp [classOp, hne])
 
--- SKEL unit=g15.mfc_support size=S route=entrywise; the row sum collapses by injectivity of `f`
 /-- A reversible classical action with unitaries on the other system is an isometry. -/
 theorem classOp_conjTranspose_mul [Fintype S] [DecidableEq S] [Fintype E] [DecidableEq E]
     {f : S → S} (hf : Function.Injective f)
     {A : S → Matrix E E ℂ} (hA : ∀ s, (A s)ᴴ * A s = 1) :
     (classOp f A)ᴴ * classOp f A = 1 := by
-  sorry
+  ext ⟨s, e⟩ ⟨s', e'⟩
+  simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, classOp, Matrix.of_apply,
+    Fintype.sum_prod_type]
+  by_cases hss : s = s'
+  · subst hss
+    have := congrFun (congrFun (hA s) e) e'
+    simp only [Matrix.mul_apply, Matrix.conjTranspose_apply] at this
+    simpa [Matrix.one_apply] using this
+  · simp [hss, hf.ne (Ne.symm hss)]
 
 /-- **Every Kraus operator of a list of locations is along the composite relation** of the
 locations. -/
@@ -154,13 +161,20 @@ theorem KProd.along [Fintype S] [DecidableEq S] [Fintype E] [DecidableEq E]
   | cons a P k K _ ih =>
     exact (h a List.mem_cons_self k).mul (ih fun b hb => h b (List.mem_cons_of_mem _ hb))
 
--- SKEL unit=g15.mfc_support size=S route=induction on `P` with index type `J × I`
 /-- The CP map of a list of locations has the Kraus operators `KProd`. -/
 theorem exists_kprod_evolve [Fintype S] [DecidableEq S] [Fintype E] [DecidableEq E] [Fintype I]
     (op : α → I → Op S E) (P : List α) :
     ∃ (J : Type) (_ : Fintype J) (K : J → Op S E), (∀ j, KProd op P (K j)) ∧
       ∀ σ : Op S E, evolve op P σ = ∑ j, K j * σ * (K j)ᴴ := by
-  sorry
+  induction P with
+  | nil => exact ⟨Unit, inferInstance, fun _ => 1, fun _ => KProd.nil, fun σ => by simp [evolve]⟩
+  | cons a P ih =>
+    obtain ⟨J, _, K, hK, hev⟩ := ih
+    refine ⟨J × I, inferInstance, fun p => K p.1 * op a p.2,
+      fun p => KProd.cons a P p.2 (K p.1) (hK p.1), fun σ => ?_⟩
+    change evolve op P (kstep (op a) σ) = _
+    simp only [hev, kstep, Fintype.sum_prod_type, Matrix.mul_sum, Matrix.sum_mul,
+      Matrix.conjTranspose_mul, Matrix.mul_assoc]
 
 /-! ### The support of a state -/
 
@@ -168,14 +182,25 @@ theorem exists_kprod_evolve [Fintype S] [DecidableEq S] [Fintype E] [DecidableEq
 theorem SuppOn.mono {T T' : Set S} {σ : Op S E} (h : SuppOn T σ) (hT : T ⊆ T') : SuppOn T' σ :=
   fun a b hne => ⟨hT (h a b hne).1, hT (h a b hne).2⟩
 
--- SKEL unit=g15.mfc_support size=S route=expand entrywise, a nonzero sum has a nonzero term
 /-- A CP map with Kraus operators along `R` maps a state supported on `T` to a state supported
 on the configurations related to those of `T`. -/
 theorem suppOn_kstep [Fintype S] [Fintype E] [Fintype I]
     {op : I → Op S E} {R : S → S → Prop} (h : ∀ k, Along R (op k))
     {T : Set S} {σ : Op S E} (hσ : SuppOn T σ) :
     SuppOn {s' | ∃ s ∈ T, R s s'} (kstep op σ) := by
-  sorry
+  intro a b hne
+  rw [kstep, Matrix.sum_apply] at hne
+  obtain ⟨k, -, hk⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
+  rw [Matrix.mul_apply] at hk
+  obtain ⟨d, -, hd⟩ := Finset.exists_ne_zero_of_sum_ne_zero hk
+  have hbd := right_ne_zero_of_mul hd
+  rw [Matrix.conjTranspose_apply, star_ne_zero] at hbd
+  have hac := left_ne_zero_of_mul hd
+  rw [Matrix.mul_apply] at hac
+  obtain ⟨c, -, hc⟩ := Finset.exists_ne_zero_of_sum_ne_zero hac
+  have hcd := hσ c d (right_ne_zero_of_mul hc)
+  exact ⟨⟨c.1, hcd.1, h k c.1 a.1 c.2 a.2 (left_ne_zero_of_mul hc)⟩,
+    ⟨d.1, hcd.2, h k d.1 b.1 d.2 b.2 hbd⟩⟩
 
 /-- **The support of a noisy run**: a list of locations with Kraus operators along the relations
 `R a` maps a state supported on `T` to a state supported on the configurations reachable from
@@ -211,28 +236,28 @@ theorem marg_eq_zero [Fintype E] {T : Set S} {σ : Op S E} (hσ : SuppOn T σ) {
 
 /-! ### Positivity and normalization -/
 
--- SKEL unit=g15.mfc_support size=S route=`Matrix.PosSemidef` gives nonnegative diagonal entries
 /-- The weights of the configurations in a positive semidefinite state are nonnegative. -/
-theorem marg_nonneg [Fintype E] {σ : Op S E} (hσ : σ.PosSemidef) (s : S) : 0 ≤ marg σ s := by
-  sorry
+theorem marg_nonneg [Fintype E] {σ : Op S E} (hσ : σ.PosSemidef) (s : S) : 0 ≤ marg σ s :=
+  (Complex.nonneg_iff.mp (Finset.sum_nonneg fun _ _ => hσ.diag_nonneg)).1
 
 /-- The weights of the configurations sum to the trace. -/
 theorem sum_marg [Fintype S] [Fintype E] (σ : Op S E) : ∑ s, marg σ s = σ.trace.re := by
   simp only [marg, Matrix.trace, Matrix.diag_apply, ← Complex.re_sum, Fintype.sum_prod_type]
 
--- SKEL unit=g15.mfc_support size=S route=cyclicity of the trace and the completeness relation
 /-- A trace-preserving family of Kraus operators preserves the trace. -/
 theorem trace_kstep [Fintype S] [DecidableEq S] [Fintype E] [DecidableEq E] [Fintype I]
     {op : I → Op S E} (htp : ∑ k, (op k)ᴴ * op k = 1) (σ : Op S E) :
     (kstep op σ).trace = σ.trace := by
-  sorry
+  rw [kstep, Matrix.trace_sum]
+  calc ∑ k, (op k * σ * (op k)ᴴ).trace = ∑ k, ((op k)ᴴ * op k * σ).trace :=
+        Finset.sum_congr rfl fun k _ => Matrix.trace_mul_cycle _ _ _
+    _ = σ.trace := by rw [← Matrix.trace_sum, ← Finset.sum_mul, htp, Matrix.one_mul]
 
--- SKEL unit=g15.mfc_support size=S route=`PosSemidef.mul_mul_conjTranspose_same`, finite sum
 /-- A CP map preserves positive semidefiniteness. -/
 theorem posSemidef_kstep [Fintype S] [Fintype E] [Fintype I]
     (op : I → Op S E) {σ : Op S E} (hσ : σ.PosSemidef) :
-    (kstep op σ).PosSemidef := by
-  sorry
+    (kstep op σ).PosSemidef :=
+  Matrix.posSemidef_sum _ fun k _ => hσ.mul_mul_conjTranspose_same (op k)
 
 /-- A list of trace-preserving locations preserves the trace. -/
 theorem trace_evolve [Fintype S] [DecidableEq S] [Fintype E] [DecidableEq E] [Fintype I]
@@ -259,10 +284,9 @@ theorem posSemidef_initState [DecidableEq S] (s₀ : S) {ρ : Matrix E E ℂ} (h
     (initState s₀ ρ).PosSemidef := by
   sorry
 
--- SKEL unit=g15.mfc_support size=S route=`Fintype.sum_prod_type`, single term `s₀`
 /-- The trace of the initial state is the trace of the state of the other system. -/
 theorem trace_initState [Fintype S] [DecidableEq S] [Fintype E]
     (s₀ : S) (ρ : Matrix E E ℂ) : (initState s₀ ρ).trace = ρ.trace := by
-  sorry
+  simp [Matrix.trace, initState, Fintype.sum_prod_type]
 
 end ClassicalCP
