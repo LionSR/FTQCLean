@@ -192,6 +192,35 @@ theorem corrGate_mem_corrLoc (M : κ' → Symp ι F2) (δ : (κ' → F2) → Sym
     · exact Submodule.mem_span_singleton_self _
     · exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
 
+/-- Operators of the correction locations commute pairwise: those of the qubits act on distinct
+qubits, and the phase location carries a scalar. -/
+theorem pairwise_commute_of_mem_corrLoc {R : CorrLoc ι → Op3 ι} (hR : ∀ p, R p ∈ corrLoc p) :
+    Pairwise fun x y => Commute (R x) (R y) := by
+  have hne : ∀ {i j : ι}, i ≠ j → ((2 : Fin 3), i) ≠ (2, j) := fun h h' => h (Prod.ext_iff.1 h').2
+  obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.1 (hR (Sum.inr ()))
+  rintro (i | u) (j | v) hxy
+  · exact commute_of_isSupportedOn_singleton (hne fun h => hxy (congrArg Sum.inl h))
+      (hR (Sum.inl i)) (hR (Sum.inl j))
+  · rw [← hr]
+    exact (Commute.one_right _).smul_right r
+  · rw [← hr]
+    exact (Commute.one_left _).smul_left r
+  · exact absurd rfl hxy
+
+/-- Without faults, the selected correction is the phase `φ^a` times the product of the factors
+of the Pauli correction on the qubits of the output block. -/
+theorem prodML_corrGate (M : κ' → Symp ι F2) (δ : (κ' → F2) → Symp ι F2)
+    (w : Symp ι F2 →+ Symp ι F2) (φ : ℂ) (mx mz : ι → F2) (a : ZMod 2) :
+    prodML (CorrLoc ι) (Op3 ι) (fun p => corrGate M δ w φ mx mz p a) =
+      (if a = 0 then 1 else φ) • Pauli.toMatrix
+        (lprod fun i => siteP (teleCorr M δ (selAction w a) mx mz) ((2 : Fin 3), i)) := by
+  rw [prodML_sum_unit
+    (pairwise_commute_of_mem_corrLoc fun p => corrGate_mem_corrLoc M δ w φ mx mz p a)]
+  change prodML ι (Op3 ι) (fun i => Pauli.toMatrix (siteP (teleCorr M δ (selAction w a) mx mz)
+    ((2 : Fin 3), i))) * (if a = 0 then 1 else φ • 1) = _
+  rw [prodML_toMatrix_lprod]
+  split_ifs <;> simp
+
 /-- **The correction with faults is the Pauli correction with faults**: the product of the
 operators of the correction locations, those of `A` arbitrary, is a multiple (the phase and the
 phases of the factors) of a product of operators on the qubits of `A` of the output block times
@@ -233,16 +262,7 @@ theorem exists_prodML_corr_eq (M : κ' → Symp ι F2) (δ : (κ' → F2) → Sy
       exact hR _ hi
   obtain ⟨c, -, hc⟩ := exists_toMatrix_lprod_siteP_teleCorr M δ (selAction w a) mx mz
   refine ⟨r * c, N, fun i _ => hN i, fun i hi => by simp [N, hi], ?_⟩
-  have hcomm : Pairwise fun x y : CorrLoc ι => Commute (R x) (R y) := by
-    rintro (i | u) (j | v) hxy
-    · exact commute_of_isSupportedOn_singleton (hne fun h => hxy (congrArg Sum.inl h)) (hRi i)
-        (hRi j)
-    · rw [← hr]
-      exact (Commute.one_right _).smul_right r
-    · rw [← hr]
-      exact (Commute.one_left _).smul_left r
-    · exact absurd rfl hxy
-  rw [prodML_sum_unit hcomm, ← hr]
+  rw [prodML_sum_unit (pairwise_commute_of_mem_corrLoc hR'), ← hr]
   simp only [hNP]
   rw [prodML_mul fun i j hij => commute_of_isSupportedOn_singleton (hne hij) (hPi i) (hN j)]
   change prodML ι (Op3 ι) N * prodML ι _ (fun i => Pauli.toMatrix (siteP C ((2 : Fin 3), i))) *
@@ -273,6 +293,206 @@ theorem teleBil_eq (M : κ' → Symp ι F2) (δ : (κ' → F2) → Symp ι F2)
     mlSumElim_apply, seqBil, LinearMap.flip_apply, LinearMap.mul_apply', layer,
     LinearMap.mulRight_apply, Sum.elim_inl, Sum.elim_inr, h1, circBil, LinearMap.mk₂_apply]
   noncomm_ring
+
+/-- Without faults, the body of the teleportation is the transversal `CNOT`. -/
+theorem bodyOp_one : bodyOp (fun _ : TeleLoc ι => (1 : Op3 ι)) = cnotMat 0 1 := by
+  have h1 : prodML ι (Op3 ι) (fun _ => 1) = 1 := by
+    rw [prodML_apply]
+    simp
+  simp only [bodyOp, knillBody, mlSumElim_apply, seqBil, LinearMap.flip_apply,
+    LinearMap.mul_apply', layer, LinearMap.compMultilinearMap_apply, LinearMap.mulRight_apply,
+    Sum.elim_inl, Sum.elim_inr, h1, Matrix.one_mul]
+
+/-- **Fault-free teleportation through a vectorized operator** `B` with the Pauli correction `v`
+on the output block: the operator `2^{-n/2} P_v B P_m` of the Bell record `m = (mx | mz)`. -/
+theorem teleBil_one_blockPauli (mx mz : ι → F2) (B : Matrix (ι → F2) (ι → F2) ℂ)
+    (v : Symp ι F2) :
+    teleBil mx mz (fun _ => 1) (vecState B) (Pauli.toMatrix (blockPauli 2 v)) =
+      (((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι) • (Pauli.toMatrix (GenPauli.ofSymp v) * B *
+        Pauli.toMatrix (GenPauli.ofSymp (Symp.mk mx mz))) := by
+  refine matrix_eq_of_forall_mulVec fun ψ => ?_
+  rw [teleBil_apply, bodyOp_one, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+    embedLin_mulVec, ← Matrix.mulVec_mulVec, contract_mulVec_toMatrix]
+  have hx : ∀ b : Fin 3, b ≠ 2 → (fun i => (blockPauli 2 v).x (b, i)) = 0 := fun b hb => by
+    funext i
+    simp [blockPauli, hb]
+  have hz : ∀ b : Fin 3, b ≠ 2 → (fun i => (blockPauli 2 v).z (b, i)) = 0 := fun b hb => by
+    funext i
+    simp [blockPauli, hb]
+  have hpull : pullP0 (knillEquiv ι ∘ Sum.inl) (blockPauli 2 v) = GenPauli.ofSymp v := by
+    ext i <;> simp [pullP0, blockPauli, knillEquiv]
+  change (Pauli.phaseChar 0 * sgn (mz ⬝ᵥ fun i => (blockPauli 2 v).x (0, i)) *
+      sgn ((fun i => (blockPauli 2 v).z (1, i)) ⬝ᵥ (mx + fun i => (blockPauli 2 v).x (1, i)))) •
+      _ *ᵥ contract (knillEquiv ι) (mz + fun i => (blockPauli 2 v).z (0, i))
+        (mx + fun i => (blockPauli 2 v).x (1, i)) *ᵥ _ = _
+  rw [hx 0 (by decide), hx 1 (by decide), hz 0 (by decide), hz 1 (by decide), add_zero, add_zero,
+    hpull, teleport_contract_ideal, dotProduct_zero, zero_dotProduct, sgn_zero,
+    AddChar.map_zero_eq_one, one_mul, one_mul, one_smul, Matrix.smul_mulVec,
+    ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, Matrix.mulVec_smul]
+
+
+/-- Two Pauli operators with the same symplectic vector differ by a phase. -/
+theorem exists_toMatrix_eq_smul_of_toSymp_eq {Q : Type} [Fintype Q] [DecidableEq Q]
+    {P P' : Pauli Q} (h : P.toSymp = P'.toSymp) :
+    ∃ c : ℂ, ‖c‖ = 1 ∧ Pauli.toMatrix P = c • Pauli.toMatrix P' := by
+  obtain ⟨k, hk⟩ := exists_eq_scalar_mul_of_toSymp_eq h
+  refine ⟨Complex.I ^ k.val, by simp, ?_⟩
+  rw [hk, map_mul, Pauli.toMatrix_scalar, Matrix.smul_mul, Matrix.one_mul]
+
+/-- The Pauli operator of an element of the stabilizer space acts on the code space as a
+phase. -/
+theorem exists_toMatrix_ofSymp_mulVec_eq_smul {S : StabCode ι} {d : Symp ι F2}
+    (hd : d ∈ S.hat) : ∃ c : ℂ, ‖c‖ = 1 ∧ ∀ χ ∈ S.codeSpace,
+      Pauli.toMatrix (GenPauli.ofSymp d) *ᵥ χ = c • χ := by
+  obtain ⟨g, hg, rfl⟩ := StabCode.mem_hat.1 hd
+  obtain ⟨c, hc, h⟩ := exists_toMatrix_eq_smul_of_toSymp_eq
+    (P := GenPauli.ofSymp g.toSymp) (P' := g) (GenPauli.toSymp_ofSymp _)
+  exact ⟨c, hc, fun χ hχ => by rw [h, Matrix.smul_mulVec, StabCode.mem_codeSpace.1 hχ g hg]⟩
+
+/-- A scalar relating two isometries has modulus one. -/
+theorem norm_eq_one_of_isometry {m n : Type*} [Fintype m] [DecidableEq n]
+    [Nonempty n] {X Y : Matrix m n ℂ} {c : ℂ} (hX : Xᴴ * X = 1) (hY : Yᴴ * Y = 1)
+    (h : X = c • Y) : ‖c‖ = 1 := by
+  have h1 : (star c * c) • (1 : Matrix n n ℂ) = 1 := by
+    calc (star c * c) • (1 : Matrix n n ℂ) = (star c * c) • (Yᴴ * Y) := by rw [hY]
+      _ = Xᴴ * X := by
+        rw [h, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+      _ = 1 := hX
+  obtain ⟨i⟩ := ‹Nonempty n›
+  have h2 := congrFun (congrFun h1 i) i
+  simp only [Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one] at h2
+  have h3 : (‖c‖ : ℂ) ^ 2 = 1 := by
+    rw [← Complex.conj_mul']
+    exact h2
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg c) two_ne_zero).1 (by exact_mod_cast h3)
+
+
+/-- **The phase of the selected correction, when the decoder corrects the trivial syndrome by a
+stabilizer**: for every Bell record there is a phase `φ` with which the two fault-free circuits
+act on the code as the same multiple of the identity and of `U_L`. For a record outside the
+normalizer both circuits vanish on the code; otherwise the multiple is `2^{-n/2}` times a phase. -/
+theorem exists_corrPhase_of_mem_hat {S : StabCode ι} {M : κ' → Symp ι F2}
+    {δ : (κ' → F2) → Symp ι F2} {w : Symp ι F2 →+ Symp ι F2}
+    {Ubar : Matrix (ι → F2) (ι → F2) ℂ} {U_L : Matrix (lam → F2) (lam → F2) ℂ}
+    (hM : Submodule.span F2 (Set.range M) = S.hat) (hδ0 : δ 0 ∈ S.hat)
+    (hU : ImplementsAction S Ubar w) (hw : IsFrameAction S.hat w)
+    (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState)
+    (hUL : Ubar * F.encoderMatrix z = F.encoderMatrix z * U_L)
+    (hUU : U_L ∈ Matrix.unitaryGroup (lam → F2) ℂ) (mx mz : ι → F2) :
+    ∃ φ : ℂ, ‖φ‖ = 1 ∧ ∃ c : ℂ, ∀ a : ZMod 2,
+      teleBil mx mz (fun _ => 1) (selAnc S Ubar a)
+          (prodML (CorrLoc ι) (Op3 ι) fun p => corrGate M δ w φ mx mz p a) *
+        F.encoderMatrix z = c • (F.encoderMatrix z * if a = 0 then 1 else U_L) := by
+  set E := F.encoderMatrix z
+  set m : Symp ι F2 := Symp.mk mx mz
+  set r : ℂ := ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ Fintype.card ι
+  have hE : Eᴴ * E = 1 := F.toLogicalFrame.conjTranspose_encoderMatrix_mul_self z
+  have hcode : ∀ x, E *ᵥ x ∈ S.codeSpace := encoderMatrix_mulVec_mem_codeSpace F z
+  have hPu : ∀ v : Symp ι F2, (Pauli.toMatrix (GenPauli.ofSymp v))ᴴ *
+      Pauli.toMatrix (GenPauli.ofSymp v) = 1 := fun v =>
+    Matrix.mem_unitaryGroup_iff'.1 (Pauli.toMatrix_mem_unitaryGroup _)
+  choose κ hκ1 hκ using fun a : ZMod 2 =>
+    exists_toMatrix_lprod_siteP_teleCorr M δ (selAction w a) mx mz
+  have hop : ∀ (a : ZMod 2) (φ : ℂ), teleBil mx mz (fun _ => 1) (selAnc S Ubar a)
+      (prodML (CorrLoc ι) (Op3 ι) fun p => corrGate M δ w φ mx mz p a) * E =
+      ((if a = 0 then 1 else φ) * κ a * r) • (Pauli.toMatrix (GenPauli.ofSymp
+        (selAction w a (m + δ (syn M m)))) * ((if a = 0 then 1 else Ubar) *
+          (S.projector * (Pauli.toMatrix (GenPauli.ofSymp m) * E)))) := fun a φ => by
+    rw [prodML_corrGate, hκ, smul_smul, map_smul]
+    change (_ • teleBil mx mz (fun _ => 1) (vecState ((if a = 0 then 1 else Ubar) * S.projector))
+      (Pauli.toMatrix (blockPauli 2 (selAction w a (m + δ (syn M m)))))) * E = _
+    rw [teleBil_one_blockPauli, smul_smul, Matrix.smul_mul]
+    simp only [Matrix.mul_assoc]
+    rfl
+  by_cases hm : m ∉ Symp.dual S.hat
+  · have h0 : S.projector * (Pauli.toMatrix (GenPauli.ofSymp m) * E) = 0 :=
+      matrix_eq_of_forall_mulVec fun x => by
+        rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+          projector_mulVec_toMatrix_of_notMem S (hcode x) hm, Matrix.zero_mulVec]
+    refine ⟨1, norm_one, 0, fun a => ?_⟩
+    rw [hop, h0, Matrix.mul_zero, Matrix.mul_zero, smul_zero, zero_smul]
+  rw [not_not] at hm
+  have hsyn : syn M m = 0 := syn_eq_zero_of_mem_dual (generators_mem hM) hm
+  have hPE : S.projector * (Pauli.toMatrix (GenPauli.ofSymp m) * E) =
+      Pauli.toMatrix (GenPauli.ofSymp m) * E :=
+    matrix_eq_of_forall_mulVec fun x => by
+      rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+        projector_mulVec_toMatrix_of_mem S (hcode x) hm]
+  have hstab : ∀ {d : Symp ι F2}, d ∈ S.hat → ∃ μ : ℂ, ‖μ‖ = 1 ∧
+      Pauli.toMatrix (GenPauli.ofSymp d) * E = μ • E := fun hd => by
+    obtain ⟨μ, hμ, h⟩ := exists_toMatrix_ofSymp_mulVec_eq_smul hd
+    exact ⟨μ, hμ, matrix_eq_of_forall_mulVec fun x => by
+      rw [← Matrix.mulVec_mulVec, h _ (hcode x), Matrix.smul_mulVec]⟩
+  -- the identity
+  obtain ⟨c₁, hc₁, h₁⟩ := exists_toMatrix_eq_smul_of_toSymp_eq
+    (P := GenPauli.ofSymp (m + δ 0) * GenPauli.ofSymp m) (P' := GenPauli.ofSymp (δ 0))
+    (by rw [GenPauli.toSymp_mul, GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp,
+      GenPauli.toSymp_ofSymp, add_comm m, add_assoc, f2_add_self, add_zero])
+  obtain ⟨μ₀, hμ₀, hμ₀E⟩ := hstab hδ0
+  -- the gate
+  obtain ⟨cρ, hcρ⟩ := hU.conj m hm
+  obtain ⟨c₂, hc₂, h₂⟩ := exists_toMatrix_eq_smul_of_toSymp_eq
+    (P := GenPauli.ofSymp (w (m + δ 0)) * GenPauli.ofSymp (w m)) (P' := GenPauli.ofSymp (w (δ 0)))
+    (by rw [GenPauli.toSymp_mul, GenPauli.toSymp_ofSymp, GenPauli.toSymp_ofSymp,
+      GenPauli.toSymp_ofSymp, map_add, add_comm (w m), add_assoc, f2_add_self, add_zero])
+  obtain ⟨μ₁, hμ₁, hμ₁E⟩ := hstab (hw.map_mem _ hδ0)
+  have hρ : Ubar * (Pauli.toMatrix (GenPauli.ofSymp m) * E) =
+      cρ • (Pauli.toMatrix (GenPauli.ofSymp (w m)) * (E * U_L)) := by
+    rw [← hUL]
+    exact matrix_eq_of_forall_mulVec fun x => by
+      simp only [← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
+      exact hcρ _ (hcode x)
+  have hUU' : U_Lᴴ * U_L = 1 := Matrix.mem_unitaryGroup_iff'.1 hUU
+  have hproj : S.projector = E * Eᴴ := by
+    rw [S.projector_eq_projMatrix, (F.toLogicalFrame.encoder z).projMatrix_eq]
+    rfl
+  set L := Eᴴ * (Pauli.toMatrix (GenPauli.ofSymp m) * E)
+  have hPEL : Pauli.toMatrix (GenPauli.ofSymp m) * E = E * L := by
+    rw [← hPE, hproj, Matrix.mul_assoc]
+  clear_value L
+  have hLL : Lᴴ * L = 1 :=
+    calc Lᴴ * L = (E * L)ᴴ * (E * L) := by
+          rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Eᴴ, hE, Matrix.one_mul]
+      _ = 1 := by
+          rw [← hPEL, conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc _ _ E, hPu,
+            Matrix.one_mul, hE]
+  have hcρn : ‖cρ‖ = 1 := by
+    refine norm_eq_one_of_isometry ?_ ?_ hρ
+    · rw [hPEL, ← Matrix.mul_assoc Ubar E L, hUL]
+      simp only [conjTranspose_mul, Matrix.mul_assoc]
+      rw [← Matrix.mul_assoc Eᴴ E, hE, Matrix.one_mul, ← Matrix.mul_assoc U_Lᴴ U_L, hUU',
+        Matrix.one_mul, hLL]
+    · simp only [conjTranspose_mul, Matrix.mul_assoc]
+      rw [← Matrix.mul_assoc _ (Pauli.toMatrix _) (E * U_L), hPu, Matrix.one_mul,
+        ← Matrix.mul_assoc Eᴴ E, hE, Matrix.one_mul, hUU']
+  have e0 : Pauli.toMatrix (GenPauli.ofSymp (m + δ 0)) * (Pauli.toMatrix (GenPauli.ofSymp m) * E) =
+      (c₁ * μ₀) • E := by
+    rw [← Matrix.mul_assoc, ← map_mul, h₁, Matrix.smul_mul, hμ₀E, smul_smul]
+  have e1 : Pauli.toMatrix (GenPauli.ofSymp (w (m + δ 0))) *
+      (Ubar * (Pauli.toMatrix (GenPauli.ofSymp m) * E)) = (cρ * c₂ * μ₁) • (E * U_L) := by
+    rw [hρ, Matrix.mul_smul, ← Matrix.mul_assoc, ← map_mul, h₂, Matrix.smul_mul,
+      ← Matrix.mul_assoc, hμ₁E, Matrix.smul_mul, smul_smul, smul_smul]
+  have hden : κ 1 * cρ * c₂ * μ₁ ≠ 0 := by
+    rw [← norm_ne_zero_iff, norm_mul, norm_mul, norm_mul, hκ1, hcρn, hc₂, hμ₁]
+    norm_num
+  refine ⟨κ 0 * c₁ * μ₀ / (κ 1 * cρ * c₂ * μ₁), ?_, κ 0 * r * (c₁ * μ₀), fun a => ?_⟩
+  · simp [hκ1, hcρn, hc₁, hc₂, hμ₀, hμ₁]
+  rw [hop, hsyn, hPE]
+  by_cases ha : a = 0
+  · simp only [ha, ↓reduceIte, selAction, AddMonoidHom.id_apply, Matrix.one_mul, Matrix.mul_one,
+      e0, smul_smul]
+    congr 1
+    ring
+  · obtain rfl : a = 1 := by
+      fin_cases a
+      · exact absurd rfl ha
+      · rfl
+    have h1 : selAction w 1 = w := by simp [selAction]
+    simp only [ha, ↓reduceIte, h1, e1, smul_smul]
+    congr 1
+    field_simp
+    rw [div_eq_iff hden]
+    ring
 
 variable [Fintype κ] [DecidableEq κ]
 
