@@ -113,20 +113,40 @@ instrument. They depend on the circuit only. -/
 noncomputable def amp (D : STower.Circuit Out) (l : D.L) (k : DLabel D.Q) (b : Bool) : ℂ :=
   (locLabel (opSupp (opOf D l)) k).elim 0 fun e => instrAmp (idealLoc D l) e b
 
--- SKEL unit=g15.lu5_dline size=S route=isLocalMat_liftLoc, isLocalMat_zero, opOf_eq'
+/-- The Kraus operators of the Kraus form act on the qubits of their location. -/
 theorem isLocal_M (N : DiamNoise D ε) : ∀ x ∈ D.prog, ∀ k b,
     IsLocalMat (opSupp x.2) (N.M x.1 k b) := by
-  sorry
+  intro x hx k b
+  rw [← opOf_eq' D hx, M]
+  cases locLabel (opSupp (opOf D x.1)) k with
+  | none => exact isLocalMat_zero _
+  | some e => exact isLocalMat_liftLoc _
 
--- SKEL unit=g15.lu5_dline size=M route=sum_locLabel, liftLoc_mul, sum_instrKraus_conj, liftLoc_one
+/-- The Kraus form is trace preserving at every location. -/
 theorem sum_conj_M (N : DiamNoise D ε) (l : D.L) :
     ∑ k, ∑ b, (N.M l k b)ᴴ * N.M l k b = 1 := by
-  sorry
+  have h : ∀ k, ∑ b, (N.M l k b)ᴴ * N.M l k b = (locLabel (opSupp (opOf D l)) k).elim 0
+      fun e => ∑ b, liftLoc _ ((instrKraus (N.T l) e b)ᴴ * instrKraus (N.T l) e b) := by
+    intro k
+    simp only [M]
+    cases locLabel (opSupp (opOf D l)) k with
+    | none => simp
+    | some e => simp [liftLoc_mul, liftLoc_conjTranspose]
+  rw [sum_congr rfl fun k _ => h k, sum_locLabel, ← liftLoc_one (S := opSupp (opOf D l)),
+    ← sum_instrKraus_conj (N.isTP l), liftLoc_sum]
+  exact sum_congr rfl fun e _ => (liftLoc_sum _ _).symm
 
--- SKEL unit=g15.lu5_dline size=S route=sum_locLabel, sum_norm_instrAmp
+/-- The amplitudes of the Kraus form are normalized for every recorded bit. -/
 theorem sum_norm_amp (D : STower.Circuit Out) (l : D.L) (b : Bool) :
     ∑ k, ‖amp D l k b‖ ^ 2 = 1 := by
-  sorry
+  have h : ∀ k, ‖amp D l k b‖ ^ 2 = (locLabel (opSupp (opOf D l)) k).elim 0
+      fun e => ‖instrAmp (idealLoc D l) e b‖ ^ 2 := by
+    intro k
+    rw [amp]
+    cases locLabel (opSupp (opOf D l)) k with
+    | none => simp
+    | some e => rfl
+  rw [sum_congr rfl fun k _ => h k, sum_locLabel, sum_norm_instrAmp]
 
 -- SKEL unit=g15.lu5_dline size=L route=instrKraus_close lifted, liftLoc_restrLoc, dimension ≤ 4
 /-- **Eq. (15.33) from eq. (15.31) at a location**: the Kraus operators of a location within
@@ -182,11 +202,51 @@ namespace BS5Line
 open QCoh CSSLine BS5Inj
 open CSSTower (Circuit)
 
+/-- A diamond distance `ε₀ ≤ 10⁻¹²⁰ / 4` per location gives the Kraus amplitude
+`2 √ε₀ ≤ 10⁻⁶⁰`. -/
+theorem two_mul_sqrt_le {ε₀ : ℝ} (hε₀' : ε₀ ≤ 1 / (4 * 10 ^ 120)) :
+    2 * Real.sqrt ε₀ ≤ 1 / 10 ^ 60 := by
+  have h : 2 * Real.sqrt ε₀ = Real.sqrt (4 * ε₀) := by
+    rw [Real.sqrt_mul (by norm_num), show (4 : ℝ) = 2 ^ 2 by norm_num,
+      Real.sqrt_sq (by norm_num)]
+  rw [h, ← Real.sqrt_sq (by positivity : (0 : ℝ) ≤ 1 / 10 ^ 60)]
+  refine Real.sqrt_le_sqrt ?_
+  calc 4 * ε₀ ≤ 4 * (1 / (4 * 10 ^ 120)) := by gcongr
+    _ = (1 / 10 ^ 60) ^ 2 := by norm_num
+
+/-- **Theorem 15.5 on a single line, the threshold, uniformly in the bath**: for every
+amplitude `q ≤ 10⁻⁶⁰` and every `ε > 0` there is a level from which the line tower under every
+coherent non-Markovian noise of amplitude `q`, with any bath, gives an impossible outcome with
+probability at most `ε ^ 2 ‖h₀‖ ^ 2`. -/
+theorem exists_level_wrongProbQ_line_uniform {Out : Type} [DecidableEq Out] [Finite Out]
+    (X : LinePlaced Out) (h0 : LineNN X.e X.C.prog) (hP : ∀ a, FirstPrep X.C.prog a) {q : ℝ}
+    (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) {ε : ℝ} (hε : 0 < ε) :
+    ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ (H : Type) [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+      [Nontrivial H] (N : QNoise (toS (lineTower X m).C) H q) (h₀ : H),
+      wrongProbQ (toS X.C) (toS (lineTower X m).C) (N.evolution (initVec _ _ h₀)) ≤
+        ε ^ 2 * ‖h₀‖ ^ 2 := by
+  have h0' : Filter.Tendsto (fun m : ℕ => q / 2 ^ m) Filter.atTop (nhds 0) := by
+    simpa [div_eq_mul_inv] using
+      (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
+        (by norm_num)).const_mul q
+  have hlim : Filter.Tendsto (fun m : ℕ => (1 + q / 2 ^ m) ^ Fintype.card X.C.L)
+      Filter.atTop (nhds 1) := by
+    simpa using (tendsto_const_nhds (x := (1 : ℝ))).add h0' |>.pow (Fintype.card X.C.L)
+  obtain ⟨m₀, hm₀⟩ :=
+    Filter.eventually_atTop.mp ((tendsto_order.mp hlim).2 (1 + ε) (by linarith))
+  refine ⟨m₀, fun m hm H _ _ _ N h₀ => (wrongProbQ_line_le X h0 hP m hq hq' N h₀).trans ?_⟩
+  have hr := cohRate_nonneg hq m
+  have h1 : (1 + cohRate q m) ^ Fintype.card X.C.L ≤ (1 + q / 2 ^ m) ^ Fintype.card X.C.L :=
+    pow_le_pow_left₀ (by linarith) (by linarith [cohRate_le hq hq' m]) _
+  have h2 : (1 : ℝ) ≤ (1 + cohRate q m) ^ Fintype.card X.C.L := one_le_pow₀ (by linarith)
+  rw [← mul_pow]
+  gcongr
+  linarith [hm₀ m hm]
+
 section Diamond
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out]
 
--- SKEL unit=g15.lu5_dline size=S route=exists_level_wrongProb_knoise_line on toKNoise, law_toKNoise
 /-- **The single line under independent noise close to ideal in diamond norm** (Gottesman,
 Section 15.2.2 with Section 15.8.2, eq. (15.31)). Let `X` be a CSS circuit whose `CNOT`s act on
 neighbours of a line and whose qubits are prepared first. For every `ε₀ ≤ 10⁻¹²⁰ / 4` and every
@@ -199,9 +259,27 @@ theorem exists_level_wrongProb_diam_line (X : LinePlaced Out) (h0 : LineNN X.e X
     {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (toS (lineTower X m).C) ε₀,
       ∑ o with X.C.bornLaw 0 o = 0, N.law o ≤ ε := by
-  sorry
+  classical
+  have hq : 0 ≤ 2 * Real.sqrt ε₀ := by positivity
+  obtain ⟨m₀, hm₀⟩ := exists_level_wrongProbQ_line_uniform X h0 hP hq (two_mul_sqrt_le hε₀')
+    (Real.sqrt_pos.mpr hε)
+  refine ⟨m₀, fun m hm N => ?_⟩
+  have h := hm₀ m hm _ ((N.toKNoise hε₀).toQNoise hq) (bathVac _)
+  rw [norm_bathVac, one_pow, mul_one, Real.sq_sqrt hε.le] at h
+  refine le_trans ?_ h
+  rw [← N.law_toKNoise hε₀, ← (N.toKNoise hε₀).outDistQ_toQNoise hq (norm_bathVac _)]
+  unfold outDistQ wrongProbQ
+  rw [← sum_biUnion]
+  · refine sum_le_sum_of_subset_of_nonneg (fun p hp => ?_) fun _ _ _ => by positivity
+    obtain ⟨o', ho', hp⟩ := mem_biUnion.mp hp
+    rw [mem_filter] at hp ho' ⊢
+    refine ⟨mem_univ _, ?_⟩
+    change (toS X.C).bornLaw 0 (readQ _ p) = 0
+    rw [hp.2]
+    exact (congrFun (bornLaw_toS X.C 0) o').trans ho'.2
+  · intro o _ o' _ hne
+    exact disjoint_filter.mpr fun p _ h1 h2 => hne (h1.symm.trans h2)
 
--- SKEL unit=g15.lu5_dline size=S route=exists_level_statDist_knoise_line_det on toKNoise
 /-- **The single line under noise close to ideal in diamond norm, deterministic outcome**: the
 outcome distribution of every high level is within statistical distance `ε` of the ideal
 one. -/
@@ -210,11 +288,26 @@ theorem exists_level_statDist_diam_line_det (X : LinePlaced Out) (h0 : LineNN X.
     {o : Out} (hdet : ∀ o', o' ≠ o → X.C.bornLaw 0 o' = 0) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (toS (lineTower X m).C) ε₀,
       statDist N.law (X.C.bornLaw 0) ≤ ε := by
-  sorry
+  classical
+  have hdet' : ∀ o', o' ≠ o → (toS X.C).bornLaw 0 o' = 0 := fun o' ho' =>
+    (congrFun (bornLaw_toS X.C 0) o').trans (hdet o' ho')
+  have hpt : X.C.bornLaw 0 = PauliFrame.pointDistOn o :=
+    (bornLaw_toS X.C 0).symm.trans (bornLaw_eq_point (toS X.C) hdet')
+  have hq : 0 ≤ 2 * Real.sqrt ε₀ := by positivity
+  obtain ⟨m₀, hm₀⟩ := exists_level_wrongProbQ_line_uniform X h0 hP hq (two_mul_sqrt_le hε₀')
+    (Real.sqrt_pos.mpr hε)
+  refine ⟨m₀, fun m hm N => ?_⟩
+  set V := (N.toKNoise hε₀).toQNoise hq
+  have hn : ‖V.evolution (initVec _ _ (bathVac _))‖ = 1 := by
+    rw [V.norm_evolution_initVec ((N.toKNoise hε₀).toQNoise_isIsometric hq), norm_bathVac]
+  rw [← N.law_toKNoise hε₀, ← (N.toKNoise hε₀).outDistQ_toQNoise hq (norm_bathVac _), hpt,
+    statDist_outDistQ_point _ hn]
+  have h := hm₀ m hm _ V (bathVac _)
+  rw [norm_bathVac, one_pow, mul_one, Real.sq_sqrt hε.le] at h
+  exact le_trans (le_of_eq (wrongProbQ_eq_of_det (toS X.C) _ _ hdet').symm) h
 
 end Diamond
 
--- SKEL unit=g15.lu5_dline size=S route=exists_level_statDist_diam_line_det, outcome_memC
 /-- **The memory on a single line, in the form of the book** (Gottesman, Section 15.2.2 with
 eq. (15.31)). A qubit is prepared, stored for `T` time steps and measured. For every
 `ε₀ ≤ 10⁻¹²⁰ / 4` and every `ε > 0`, from some level `m₀` on, the level `m` of its
@@ -225,6 +318,20 @@ theorem exists_level_statDist_diam_memLine (T : ℕ) {ε₀ : ℝ} (hε₀ : 0 �
     (hε₀' : ε₀ ≤ 1 / (4 * 10 ^ 120)) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : DiamNoise (toS (lineTower (memLine T) m).C) ε₀,
       statDist N.law (PauliFrame.pointDistOn false) ≤ ε := by
-  sorry
+  have hlaw : (memLine T).C.bornLaw 0 = PauliFrame.pointDistOn false := by
+    rw [Circuit.bornLaw_zero _ (prepFirst_of_firstPrep (firstPrep_memLine T)),
+      CSSTower.noisy_ideal]
+    have hg : (memC T).outcome 0 = fun _ => false := funext (outcome_memC T)
+    funext x
+    change CSSTower.lawOf ((memC T).outcome 0) x = _
+    rw [hg]
+    unfold CSSTower.lawOf PauliFrame.pointDistOn
+    cases x <;> simp
+  have hdet : ∀ o', o' ≠ false → (memLine T).C.bornLaw 0 o' = 0 := fun o' ho' => by
+    rw [hlaw]
+    simp [PauliFrame.pointDistOn, ho']
+  obtain ⟨m₀, hm₀⟩ := exists_level_statDist_diam_line_det (memLine T) (lineNN_memLine T)
+    (firstPrep_memLine T) hε₀ hε₀' hdet hε
+  exact ⟨m₀, fun m hm N => hlaw ▸ hm₀ m hm N⟩
 
 end BS5Line

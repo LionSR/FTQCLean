@@ -192,8 +192,7 @@ theorem onQ_hZ_apply (s : Fin 3 × Fin 7) (m : F2) (v v' : V) :
     by_cases hjs : j = s
     · subst hjs
       simp [hZ, hj]
-    · rw [Finset.prod_eq_zero (i := j) (by simpa using hjs) (by simp [hj]),
-        mul_zero]
+    · rw [Finset.prod_eq_zero (i := j) (by simpa using hjs) (by simp [hj]), mul_zero]
 
 /-- Two bits add to `0` exactly when they are equal. -/
 theorem f2_add_eq_zero_iff (a c : F2) : a + c = 0 ↔ a = c := by
@@ -287,6 +286,116 @@ theorem listProds_measSub (xb : Bool) {t : ℕ} (ht : t < 14) :
       rfl
     rw [hMH, hadS, kr_mul, Matrix.mul_one, onQ_mul_onQ, ← hX_eq]
     rfl
+
+/-! ### The locations replacing a measurement, one by one -/
+
+/-- **The locations replacing a measurement**: the Hadamard gate, the resets of the copies and
+the copies. -/
+theorem mem_measSub {xb : Bool} {t : ℕ} {g : KFam Reg × Finset ECQ} (hg : g ∈ measSub xb t) :
+    g = (KFam.unitFam (hadS (sV t)), ({sV t} : Finset (Fin 3 × Fin 7)).disjSum ∅) ∨
+      (∃ i, g = (resetR (regOf t i), (∅ : Finset (Fin 3 × Fin 7)).disjSum {regOf t i})) ∨
+      ∃ i, g = (KFam.unitFam (copyOp (sV t) (regOf t i)),
+        ({sV t} : Finset (Fin 3 × Fin 7)).disjSum {regOf t i}) := by
+  simp only [measSub, List.mem_append, List.mem_map, List.mem_finRange, true_and] at hg
+  rcases hg with (hg | ⟨i, rfl⟩) | ⟨i, rfl⟩
+  · left
+    cases xb <;> simp_all
+  · exact Or.inr (Or.inl ⟨i, rfl⟩)
+  · exact Or.inr (Or.inr ⟨i, rfl⟩)
+
+/-- The locations replacing the measurement `t` act on its qubit and on its record bits. -/
+theorem measSub_supp_subset {xb : Bool} {t : ℕ} (ht : t < 14) {g : KFam Reg × Finset ECQ}
+    (hg : g ∈ measSub xb t) :
+    g.2 ⊆ ({sV t} : Finset (Fin 3 × Fin 7)).disjSum (univ.filter fun q : RIdx => idxR q = t) := by
+  have hR : ∀ i, ({regOf t i} : Finset RIdx) ⊆ univ.filter fun q : RIdx => idxR q = t :=
+    fun i => by simp [idxR_regOf ht]
+  rcases mem_measSub hg with rfl | ⟨i, rfl⟩ | ⟨i, rfl⟩
+  · exact Finset.disjSum_mono subset_rfl (Finset.empty_subset _)
+  · exact Finset.disjSum_mono (Finset.empty_subset _) (hR i)
+  · exact Finset.disjSum_mono subset_rfl (hR i)
+
+/-- The reset of the record bit `q` acts on `q`. -/
+theorem isSupportedOn_resetOp (q : RIdx) (r0 : F2) :
+    (resetOp q r0).IsSupportedOn ((∅ : Finset (Fin 3 × Fin 7)).disjSum {q}) := by
+  refine kr_isSupportedOn (Matrix.isSupportedOn_one _) ?_
+  simpa only [Finset.mem_singleton] using
+    Matrix.isSupportedOn_piKron_ite (X := fun _ : RIdx => F2) {q} fun _ => wrF 0 r0
+
+/-- The `CNOT` from the qubit `s` onto the record bit `q` acts on `s` and `q`. -/
+theorem isSupportedOn_copyOp (s : Fin 3 × Fin 7) (q : RIdx) :
+    (copyOp s q).IsSupportedOn (({s} : Finset (Fin 3 × Fin 7)).disjSum {q}) := by
+  refine isSupportedOn_permM _ _ (fun τ x hx => ?_) (fun τ τ' h x hx => ?_)
+  · have hxq : x ≠ Sum.inr q := fun h => hx (by simp [h])
+    simp [copyMap, hxq]
+  · simp only [copyMap]
+    rw [h x hx, h (Sum.inl s) (by simp)]
+
+/-- The locations replacing a measurement act on their qubits. -/
+theorem measSub_local {xb : Bool} {t : ℕ} {g : KFam Reg × Finset ECQ} (hg : g ∈ measSub xb t)
+    (k : g.1.idx) : (g.1.op k).IsSupportedOn g.2 := by
+  rcases mem_measSub hg with rfl | ⟨i, rfl⟩ | ⟨i, rfl⟩
+  · exact kr_isSupportedOn (isSupportedOn_onQ _ _) (Matrix.isSupportedOn_one _)
+  · exact isSupportedOn_resetOp _ _
+  · exact isSupportedOn_copyOp _ _
+
+/-- The operators `|r₀⟩⟨0| · |0⟩⟨r₀|` of the reset of a record bit are the projections onto the
+value `r₀` of the bit. -/
+theorem resetOp_conj_mul (q : RIdx) (r0 : F2) :
+    (resetOp q r0)ᴴ * resetOp q r0 =
+      Matrix.diagonal fun σ : Reg => if σ (Sum.inr q) = r0 then 1 else 0 := by
+  rw [resetOp, kr_conjTranspose, kr_mul, piKron_conjTranspose, piKron_mul, conjTranspose_one,
+    Matrix.one_mul]
+  have hB : (fun q' : RIdx => (if q' = q then wrF 0 r0 else 1)ᴴ *
+      (if q' = q then wrF 0 r0 else (1 : Matrix F2 F2 ℂ))) =
+      fun q' => Matrix.diagonal fun a => if q' = q then (if a = r0 then 1 else 0) else 1 := by
+    funext q'
+    by_cases hq : q' = q
+    · simp only [ite_eq_left hq]
+      rw [wrF_conj_mul, hZ_eq_diagonal]
+    · simp only [ite_eq_right hq]
+      rw [conjTranspose_one, Matrix.one_mul, ← diagonal_one]
+  rw [hB, piKron_diagonal, ← diagonal_one, kr_diagonal]
+  refine congrArg diagonal (funext fun σ => ?_)
+  simp
+
+/-- **The reset of a record bit is a projective instrument.** -/
+theorem isProj_resetR (q : RIdx) : (resetR q).IsProj :=
+  @isProj_of_diag _ _ _ (resetR q) (fun (r0 : F2) (σ : Reg) => σ (Sum.inr q) = r0)
+    (fun r0 σ => decEq (σ (Sum.inr q)) (r0 : F2)) (resetOp_conj_mul q)
+    (fun σ => ⟨σ (Sum.inr q), rfl, fun _ h => h.symm⟩) fun r0 => ⟨fun _ => r0, rfl⟩
+
+/-- The `CNOT` from a qubit onto a record bit is an involution on the basis states. -/
+theorem copyMap_copyMap (s : Fin 3 × Fin 7) (q : RIdx) (σ : Reg) :
+    copyMap s q (copyMap s q σ) = σ := by
+  funext x
+  by_cases hx : x = Sum.inr q
+  · subst hx
+    simp [copyMap, add_assoc, f2_add_self']
+  · simp [copyMap, hx]
+
+/-- **The `CNOT` from a qubit onto a record bit is unitary.** -/
+theorem copyOp_unitary (s : Fin 3 × Fin 7) (q : RIdx) : (copyOp s q)ᴴ * copyOp s q = 1 := by
+  have hc : (copyOp s q)ᴴ = copyOp s q := by
+    ext a b
+    simp only [copyOp, conjTranspose_apply, DepthOne.permM_apply]
+    have e : b = copyMap s q a ↔ a = copyMap s q b :=
+      ⟨fun h => by rw [h, copyMap_copyMap], fun h => by rw [h, copyMap_copyMap]⟩
+    by_cases h : a = copyMap s q b
+    · rw [ite_eq_left (e.2 h), ite_eq_left h, star_one]
+    · rw [ite_eq_right (fun h' => h (e.1 h')), ite_eq_right h, star_zero]
+  rw [hc, copyOp, permM_mul, ← DepthOne.permM_id]
+  congr 1
+  funext σ
+  exact copyMap_copyMap s q σ
+
+/-- The locations replacing a measurement are projective instruments. -/
+theorem isProj_measSub {xb : Bool} {t : ℕ} {g : KFam Reg × Finset ECQ} (hg : g ∈ measSub xb t) :
+    g.1.IsProj := by
+  rcases mem_measSub hg with rfl | ⟨i, rfl⟩ | ⟨i, rfl⟩
+  · exact KFam.isProj_unitFam (by
+      rw [show hadS (sV t) = hAt (sV t) from rfl, hAt_conjTranspose, hAt_mul_self])
+  · exact isProj_resetR _
+  · exact KFam.isProj_unitFam (copyOp_unitary _ _)
 
 /-! ### The gadget -/
 
@@ -412,29 +521,160 @@ theorem exists_mfStart_add {p : ℕ} (hp : p < mfN) :
   rw [← mfStart_118] at hp
   exact exists_lt_sum_map_range mlen hp
 
--- SKEL unit=g15.mu_gadget size=S route=cases of mfSub; ftSupp_ver0, ftSupp_ver1, ftSupp_ec
+/-- The products along a list of locations placed on `ι α` are products along the list, placed
+on `ι α`. -/
+theorem exists_eq_liftI_of_mem_listProds (ι : ECQ ↪ ECQ2) {L : List (KFam Reg × Finset ECQ)}
+    {M : Matrix Reg2 Reg2 ℂ} (hM : M ∈ listProds (liftSub ι L)) :
+    ∃ N ∈ listProds L, M = liftI ι N := by
+  induction L generalizing M with
+  | nil => exact ⟨1, rfl, by rw [show M = 1 from hM, liftI_one]⟩
+  | cons g L ih =>
+    obtain ⟨k, M', hM', rfl⟩ := hM
+    obtain ⟨N, hN, rfl⟩ := ih hM'
+    exact ⟨N * g.1.op k, ⟨k, N, hN, rfl⟩, (liftI_mul ι.injective _ _).symm⟩
+
+/-- The locations `l` of the gadget with measurements that are measurements. -/
+def IsMeasLoc (l : ℕ) : Prop := (17 ≤ l ∧ l < 31) ∨ (55 ≤ l ∧ l < 69) ∨ (97 ≤ l ∧ l < 111)
+
+/-- Whether a location is a measurement is decidable. -/
+instance (l : ℕ) : Decidable (IsMeasLoc l) := by
+  unfold IsMeasLoc
+  infer_instance
+
+/-- **The groups replacing a measurement**: the location `l` is the measurement of the qubit
+`sV t` written into the record bits `idxR q = t`, placed on `ι`, and its group is the circuit
+`measSub` placed on `ι`. -/
+theorem mfSub_meas {l : ℕ} (hm : IsMeasLoc l) :
+    ∃ (ι : ECQ ↪ ECQ2) (xb : Bool) (t : ℕ), t < 14 ∧ mfSub l = liftSub ι (measSub xb t) ∧
+      ftSupp l = (({sV t} : Finset (Fin 3 × Fin 7)).disjSum
+        (univ.filter fun q : RIdx => idxR q = t)).map ι ∧
+      ∀ (m : F2) (r : Fin 7 → F2), liftI ι (kr (piKron (Function.update (fun _ => 1) (sV t)
+        (if xb then hX m else hZ m))) (piKron fun q => if idxR q = t then wrF m (r q.2.2) else 1))
+        ∈ Set.range (ftGate l).op := by
+  rcases hm with h | h | h
+  · obtain ⟨t, rfl⟩ : ∃ t, l = 17 + t := ⟨l - 17, by omega⟩
+    refine ⟨⟨ιV 0, ιV_injective 0⟩, false, t, by omega, ?_, ?_, fun m r => ?_⟩
+    · rw [mfSub, ite_eq_left h, Nat.add_sub_cancel_left]
+    · have e := ftSupp_ver0 (t := 17 + t) (by omega)
+      rw [zero_add, vSupp_meas (by omega)] at e
+      exact e
+    · have e := ftGate_ver0 (t := 17 + t) (by omega)
+      rw [zero_add, vGate_meas (by omega)] at e
+      rw [e]
+      exact ⟨(m, r), rfl⟩
+  · obtain ⟨t, rfl⟩ : ∃ t, l = 55 + t := ⟨l - 55, by omega⟩
+    refine ⟨⟨ιV 1, ιV_injective 1⟩, false, t, by omega, ?_, ?_, fun m r => ?_⟩
+    · rw [mfSub, ite_eq_right (by omega), ite_eq_left h, Nat.add_sub_cancel_left]
+    · have e := ftSupp_ver1 (t := 17 + t) (by omega)
+      rw [show 38 + (17 + t) = 55 + t by omega, vSupp_meas (by omega)] at e
+      exact e
+    · have e := ftGate_ver1 (t := 17 + t) (by omega)
+      rw [show 38 + (17 + t) = 55 + t by omega, vGate_meas (by omega)] at e
+      rw [e]
+      exact ⟨(m, r), rfl⟩
+  · obtain ⟨t, rfl⟩ : ∃ t, l = 97 + t := ⟨l - 97, by omega⟩
+    refine ⟨⟨Sum.inl, Sum.inl_injective⟩, decide (t < 7), t, by omega, ?_, ?_, fun m r => ?_⟩
+    · rw [mfSub, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left h,
+        Nat.add_sub_cancel_left]
+    · have e := ftSupp_ec (t := 14 + t) (by omega)
+      rw [show 83 + (14 + t) = 97 + t by omega, show 2 + (14 + t) = 16 + t by omega,
+        ecSupp_meas (by omega)] at e
+      exact e
+    · have e := ftGate_ec (t := 14 + t) (by omega)
+      rw [show 83 + (14 + t) = 97 + t by omega, show 2 + (14 + t) = 16 + t by omega,
+        ecGate_meas (by omega)] at e
+      rw [e]
+      refine ⟨(m, r), ?_⟩
+      have hmF : mF t m = if decide (t < 7) = true then hX m else hZ m := by
+        by_cases h7 : t < 7
+        · rw [mF, ite_eq_left h7, ite_eq_left (decide_eq_true h7)]
+        · rw [mF, ite_eq_right h7, ite_eq_right (fun h => h7 (of_decide_eq_true h))]
+      have e2 : measOp t m r = kr (piKron (Function.update (fun _ => 1) (sV t)
+          (if decide (t < 7) = true then hX m else hZ m)))
+          (piKron fun q => if idxR q = t then wrF m (r q.2.2) else 1) := by
+        rw [measOp, hmF]
+      exact congrArg (liftI Sum.inl) e2
+
+/-- The groups of the locations that are not measurements are the locations themselves. -/
+theorem mfSub_gate {l : ℕ} (hm : ¬IsMeasLoc l) : mfSub l = [(ftGate l, ftSupp l)] := by
+  simp only [IsMeasLoc, not_or] at hm
+  rw [mfSub, ite_eq_right hm.1, ite_eq_right hm.2.1, ite_eq_right hm.2.2]
+
+/-- Every location of the measurement-free gadget is an element of the group of a location of
+the gadget with measurements. -/
+theorem exists_mem_mfSub {p : ℕ} (hp : p < mfN) : ∃ l < 118, (mfGate p, mfSupp p) ∈ mfSub l := by
+  obtain ⟨l, i, hl, hi, rfl⟩ := exists_mfStart_add hp
+  refine ⟨l, hl, ?_⟩
+  have hi' : i < (mfSub l).length := by rwa [length_mfSub]
+  rw [mfGate, mfSupp, (getD_mfList hl hi).1, List.getD_eq_getElem _ _ hi']
+  exact List.getElem_mem hi'
+
 /-- **The locations replacing a location act on qubits of that location.** -/
 theorem mfSub_supp_subset {l : ℕ} (hl : l < 118) {g : KFam Reg2 × Finset ECQ2}
     (hg : g ∈ mfSub l) : g.2 ⊆ ftSupp l := by
-  sorry
+  have _ := hl
+  by_cases hm : IsMeasLoc l
+  · obtain ⟨ι, xb, t, ht, hsub, hsupp, -⟩ := mfSub_meas hm
+    rw [hsub] at hg
+    obtain ⟨g', hg', rfl⟩ := List.mem_map.1 hg
+    rw [hsupp]
+    exact Finset.map_subset_map.2 (measSub_supp_subset ht hg')
+  · rw [mfSub_gate hm, List.mem_singleton] at hg
+    rw [hg]
 
--- SKEL unit=g15.mu_gadget size=M route=cases of mfSub; listProds_measSub through liftI_mul
 /-- **The locations replacing a location compose to combinations of its Kraus operators**: for a
 measurement, the sum over the outcomes. -/
 theorem listProds_mfSub {l : ℕ} (hl : l < 118) :
     listProds (mfSub l) ⊆ Submodule.span ℂ (Set.range (ftGate l).op) := by
-  sorry
+  have _ := hl
+  intro M hM
+  by_cases hm : IsMeasLoc l
+  · obtain ⟨ι, xb, t, ht, hsub, -, hgate⟩ := mfSub_meas hm
+    rw [hsub] at hM
+    obtain ⟨N, hN, rfl⟩ := exists_eq_liftI_of_mem_listProds ι hM
+    obtain ⟨r, rfl⟩ := listProds_measSub xb ht hN
+    rw [liftI_sum]
+    exact Submodule.sum_mem _ fun m _ => Submodule.subset_span (hgate m r)
+  · rw [mfSub_gate hm] at hM
+    obtain ⟨k, M', hM', rfl⟩ := hM
+    rw [show M' = 1 from hM', Matrix.one_mul]
+    exact Submodule.subset_span ⟨k, rfl⟩
 
--- SKEL unit=g15.mu_gadget size=M route=by groups: ftGate_local, isSupportedOn_liftI
+/-- The locations replacing a location act on their qubits. -/
+theorem mfSub_local {l : ℕ} (hl : l < 118) {g : KFam Reg2 × Finset ECQ2} (hg : g ∈ mfSub l)
+    (k : g.1.idx) : (g.1.op k).IsSupportedOn g.2 := by
+  by_cases hm : IsMeasLoc l
+  · obtain ⟨ι, xb, t, -, hsub, -, -⟩ := mfSub_meas hm
+    rw [hsub] at hg
+    obtain ⟨g', hg', rfl⟩ := List.mem_map.1 hg
+    exact isSupportedOn_liftI ι.injective (measSub_local hg' k)
+  · rw [mfSub_gate hm, List.mem_singleton] at hg
+    subst hg
+    exact ftGate_local hl k
+
 /-- **The ideal channels of the measurement-free gadget act on the qubits of their locations.** -/
 theorem mfGate_local {p : ℕ} (hp : p < mfN) (k : (mfGate p).idx) :
     ((mfGate p).op k).IsSupportedOn (mfSupp p) := by
-  sorry
+  obtain ⟨l, hl, hg⟩ := exists_mem_mfSub hp
+  exact mfSub_local hl hg k
 
--- SKEL unit=g15.mu_gadget size=M route=by groups: isProj_ftGate, isProj_unitFam, isProj_liftK
+/-- The locations replacing a location are projective instruments. -/
+theorem isProj_mfSub {l : ℕ} (hl : l < 118) {g : KFam Reg2 × Finset ECQ2} (hg : g ∈ mfSub l) :
+    g.1.IsProj := by
+  by_cases hm : IsMeasLoc l
+  · obtain ⟨ι, xb, t, -, hsub, -, -⟩ := mfSub_meas hm
+    rw [hsub] at hg
+    obtain ⟨g', hg', rfl⟩ := List.mem_map.1 hg
+    exact isProj_liftK ι.injective (isProj_measSub hg')
+  · rw [mfSub_gate hm, List.mem_singleton] at hg
+    rw [hg]
+    exact isProj_ftGate hl
+
 /-- **Every location of the measurement-free gadget is a projective instrument.** -/
 theorem isProj_mfGate {p : ℕ} (hp : p < mfN) : (mfGate p).IsProj := by
-  sorry
+  obtain ⟨l, hl, hg⟩ := exists_mem_mfSub hp
+  exact isProj_mfSub hl hg
+
 
 /-- **The kinds of locations of the measurement-free gadget**, on the qubits of the Steane EC
 gadget: the preparation of a block in an encoded state, a `CNOT` between qubits, a Hadamard gate,
@@ -449,14 +689,92 @@ inductive MFPrim : KFam Reg → Prop
   | corr (k : Fin 7) : MFPrim (KFam.unitFam (corrOp k))
   | vcorr (i : Fin 7) : MFPrim (KFam.unitFam (vcorrOp i))
 
--- SKEL unit=g15.mu_gadget size=M route=by groups: ftGate_ver0, ftGate_ver1, ftGate_had, ftGate_ec
+/-- The locations replacing a measurement are not measurements. -/
+theorem measSub_prim {xb : Bool} {t : ℕ} {g : KFam Reg × Finset ECQ} (hg : g ∈ measSub xb t) :
+    MFPrim g.1 := by
+  rcases mem_measSub hg with rfl | ⟨i, rfl⟩ | ⟨i, rfl⟩
+  · exact MFPrim.had _
+  · exact MFPrim.reset _
+  · exact MFPrim.copy _ _
+
+/-- The locations of the verified preparation other than its measurements are not
+measurements. -/
+theorem vGate_prim {t : ℕ} (ht : t < 38) (hm : ¬(17 ≤ t ∧ t < 31)) : MFPrim (vGate t) := by
+  by_cases hp : t < 3
+  · obtain ⟨c, rfl⟩ : ∃ c : Fin 3, t = c.val := ⟨⟨t, hp⟩, rfl⟩
+    rw [vGate_prep]
+    exact MFPrim.prep c zeta0
+  by_cases hc1 : t < 10
+  · obtain ⟨u, rfl⟩ : ∃ u, t = 3 + u := ⟨t - 3, by omega⟩
+    rw [vGate_cxB (by omega)]
+    exact MFPrim.cx _ _ _
+  by_cases hc2 : t < 17
+  · obtain ⟨u, rfl⟩ : ∃ u, t = 10 + u := ⟨t - 10, by omega⟩
+    rw [vGate_cxC (by omega)]
+    exact MFPrim.cx _ _ _
+  · obtain ⟨u, rfl⟩ : ∃ u, t = 31 + u := ⟨t - 31, by omega⟩
+    rw [vGate_corr (by omega)]
+    exact MFPrim.vcorr _
+
+/-- The locations `2 … 36` of the Steane EC gadget other than its measurements are not
+measurements. -/
+theorem ecGate_prim {t : ℕ} (h2 : 2 ≤ t) (ht : t < 37) (hm : ¬(16 ≤ t ∧ t < 30)) :
+    MFPrim (ecGate t) := by
+  by_cases hc1 : t < 9
+  · obtain ⟨u, rfl⟩ : ∃ u, t = 2 + u := ⟨t - 2, by omega⟩
+    rw [ecGate_cx1 (by omega)]
+    exact MFPrim.cx _ _ _
+  by_cases hc2 : t < 16
+  · obtain ⟨u, rfl⟩ : ∃ u, t = 9 + u := ⟨t - 9, by omega⟩
+    rw [ecGate_cx2 (by omega)]
+    exact MFPrim.cx _ _ _
+  · obtain ⟨u, rfl⟩ : ∃ u, t = 30 + u := ⟨t - 30, by omega⟩
+    rw [ecGate_corr (by omega)]
+    exact MFPrim.corr _
+
+/-- The locations of the gadget with measurements other than its measurements are not
+measurements. -/
+theorem ftGate_prim {l : ℕ} (hl : l < 118) (hm : ¬IsMeasLoc l) :
+    ∃ (ι : ECQ → ECQ2) (G₀ : KFam Reg), Function.Injective ι ∧ MFPrim G₀ ∧
+      ftGate l = liftK ι G₀ := by
+  simp only [IsMeasLoc, not_or] at hm
+  by_cases h0 : l < 38
+  · obtain ⟨t, rfl⟩ : ∃ t, l = 0 + t := ⟨l, by omega⟩
+    exact ⟨ιV 0, vGate t, ιV_injective 0, vGate_prim (by omega) (by omega),
+      ftGate_ver0 (by omega)⟩
+  by_cases h1 : l < 76
+  · obtain ⟨t, rfl⟩ : ∃ t, l = 38 + t := ⟨l - 38, by omega⟩
+    exact ⟨ιV 1, vGate t, ιV_injective 1, vGate_prim (by omega) (by omega),
+      ftGate_ver1 (by omega)⟩
+  by_cases h2 : l < 83
+  · obtain ⟨t, rfl⟩ : ∃ t, l = 76 + t := ⟨l - 76, by omega⟩
+    exact ⟨Sum.inl, KFam.unitFam (hadS (2, fin7 t)), Sum.inl_injective, MFPrim.had _,
+      ftGate_had (by omega)⟩
+  · obtain ⟨t, rfl⟩ : ∃ t, l = 83 + t := ⟨l - 83, by omega⟩
+    exact ⟨Sum.inl, ecGate (2 + t), Sum.inl_injective,
+      ecGate_prim (by omega) (by omega) (by omega), ftGate_ec (by omega)⟩
+
+/-- The locations replacing a location are not measurements. -/
+theorem mfSub_prim {l : ℕ} (hl : l < 118) {g : KFam Reg2 × Finset ECQ2} (hg : g ∈ mfSub l) :
+    ∃ (ι : ECQ → ECQ2) (G₀ : KFam Reg), Function.Injective ι ∧ MFPrim G₀ ∧
+      g.1 = liftK ι G₀ := by
+  by_cases hm : IsMeasLoc l
+  · obtain ⟨ι, xb, t, -, hsub, -, -⟩ := mfSub_meas hm
+    rw [hsub] at hg
+    obtain ⟨g', hg', rfl⟩ := List.mem_map.1 hg
+    exact ⟨ι, g'.1, ι.injective, measSub_prim hg', rfl⟩
+  · rw [mfSub_gate hm, List.mem_singleton] at hg
+    rw [hg]
+    exact ftGate_prim hl hm
+
 /-- **The measurement-free gadget has no measurement**: every location is a preparation, a
 `CNOT`, a Hadamard gate, a reset of a bit, a copy onto a bit or a Pauli gate controlled by bits,
 placed on qubits of the block. -/
 theorem mfGate_prim {p : ℕ} (hp : p < mfN) :
     ∃ (ι : ECQ → ECQ2) (G₀ : KFam Reg), Function.Injective ι ∧ MFPrim G₀ ∧
       mfGate p = liftK ι G₀ := by
-  sorry
+  obtain ⟨l, hl, hg⟩ := exists_mem_mfSub hp
+  exact mfSub_prim hl hg
 
 end MFSteane
 

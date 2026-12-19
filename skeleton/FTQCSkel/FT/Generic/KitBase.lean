@@ -3,8 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Generic.CompileBase
-
+import FTQCLean.FT.Generic.CompileBase
 /-!
 # A kit of gadgets over a gate alphabet, and the circuit it compiles
 

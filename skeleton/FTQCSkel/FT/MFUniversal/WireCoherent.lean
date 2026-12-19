@@ -70,26 +70,78 @@ theorem SpanLE.trans {G G' G'' : KFam L} (h : SpanLE G G') (h' : SpanLE G' G'') 
     SpanLE G G'' := fun k =>
   Submodule.span_le.2 (by rintro _ ⟨a, rfl⟩; exact h' a) (h k)
 
--- SKEL unit=g15.mw_sound size=S route=A a := if a = lab k then A k else 0; Finset.sum_eq_single
 /-- **An ideal location is coherently ideal.** -/
 theorem IdealOn.cohIdealOn [Fintype R] [DecidableEq R] {G : KFam L} {K : KFam (L × R)}
     (h : IdealOn G K) : CohIdealOn G K := by
-  sorry
+  classical
+  obtain ⟨lab, A, hK, -⟩ := h
+  intro k
+  refine ⟨fun a => if a = lab k then A k else 0, ?_⟩
+  rw [Finset.sum_eq_single (lab k) (fun b _ hb => by simp only [hb, ↓reduceIte, kronecker_zero])
+    (fun h => absurd (mem_univ _) h)]
+  simp only [↓reduceIte, hK k]
 
--- SKEL unit=g15.mw_sound size=S route=mem_span_range_iff_exists_fun on each G a; reorder the sums
+/-- The coefficients of a Kraus operator of `G` in the Kraus operators of a channel `G'` with
+finer labels. -/
+theorem SpanLE.exists_coeff {G G' : KFam L} (hG : SpanLE G G') (a : G.idx) :
+    ∃ c : G'.idx → ℂ, G.op a = ∑ b, c b • G'.op b := by
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).1 (hG a)
+  exact ⟨c, hc.symm⟩
+
 /-- **A coherently ideal location stays coherently ideal for finer labels.** -/
 theorem CohIdealOn.of_spanLE {G G' : KFam L} {K : KFam (L × R)} (h : CohIdealOn G K)
     (hG : SpanLE G G') : CohIdealOn G' K := by
-  sorry
+  choose c hc using hG.exists_coeff
+  intro k
+  obtain ⟨A, hA⟩ := h k
+  refine ⟨fun b => ∑ a, c a b • A a, ?_⟩
+  simp only [hA, hc, sum_kronecker_left, smul_kronecker, HilbertExRec.kronecker_sum,
+    kronecker_smul]
+  exact Finset.sum_comm
 
--- SKEL unit=g15.mw_sound size=S route=coefficients c a of G k in the span; A a := c a • 1
 /-- **The channel `G` with the identity on the environment is a coherently ideal location of a
 channel with finer labels.** -/
 theorem cohIdealOn_extOne_of_spanLE [DecidableEq R] {G G' : KFam L} (hG : SpanLE G G') :
     CohIdealOn G' (extOne (R := R) G) := by
-  sorry
+  intro k
+  obtain ⟨c, hc⟩ := hG.exists_coeff k
+  refine ⟨fun b => c b • (1 : Matrix R R ℂ), ?_⟩
+  change G.op k ⊗ₖ (1 : Matrix R R ℂ) = _
+  simp only [hc, sum_kronecker_left, smul_kronecker, kronecker_smul]
 
--- SKEL unit=g15.mw_sound size=M route=multiply the TP identity by G b† G b ⊗ 1 on both sides
+section Proj
+
+variable {X : Type} [Fintype X] [DecidableEq X]
+
+/-- A Kraus operator of a projective instrument is fixed by its initial projection:
+`G a (G a† G a) = G a`. -/
+theorem IsProj.mul_proj_self {G : KFam X} (h : G.IsProj) (a : G.idx) :
+    G.op a * ((G.op a)ᴴ * G.op a) = G.op a := by
+  set P := (G.op a)ᴴ * G.op a with hPdef
+  have hP1 : P * (1 - P) = 0 := by rw [Matrix.mul_sub, Matrix.mul_one, h.idem a, sub_self]
+  have h0 : (G.op a * (1 - P))ᴴ * (G.op a * (1 - P)) = 0 := by
+    rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (G.op a)ᴴ, ← hPdef, hP1,
+      Matrix.mul_zero]
+  have h1 := conjTranspose_mul_self_eq_zero.1 h0
+  rw [Matrix.mul_sub, Matrix.mul_one, sub_eq_zero] at h1
+  exact h1.symm
+
+/-- The initial projection of a Kraus operator of a projective instrument annihilates the other
+Kraus operators: `G a (G b† G b) = 0` for `a ≠ b`. -/
+theorem IsProj.mul_proj_ne {G : KFam X} (h : G.IsProj) {a b : G.idx} (hab : a ≠ b) :
+    G.op a * ((G.op b)ᴴ * G.op b) = 0 := by
+  have h0 : (G.op a * ((G.op b)ᴴ * G.op b))ᴴ * (G.op a * ((G.op b)ᴴ * G.op b)) = 0 := by
+    rw [conjTranspose_mul, (isHermitian_conjTranspose_mul_self _).eq, Matrix.mul_assoc,
+      ← Matrix.mul_assoc (G.op a)ᴴ, h.orth a b hab, Matrix.mul_zero]
+  exact conjTranspose_mul_self_eq_zero.1 h0
+
+end Proj
+
+/-- `Q ⊗ S = 0` forces `S = 0` when `Q ≠ 0`. -/
+theorem eq_zero_of_kronecker_eq_zero {R₁ : Type} {Q : Matrix L L ℂ} (hQ : Q ≠ 0)
+    {S : Matrix R₁ R₁ ℂ} (h : Q ⊗ₖ S = 0) : S = 0 :=
+  eq_of_kronecker_eq_left hQ (h.trans (kronecker_zero Q).symm)
+
 /-- **The environment operators of a coherently ideal trace-preserving location of a projective
 instrument**: for every label they form a trace-preserving family, and for two labels whose
 Kraus operators do not have orthogonal ranges they are orthogonal. -/
@@ -98,14 +150,46 @@ theorem CohIdealOn.gram [Fintype L] [DecidableEq L] [Fintype R] [DecidableEq R] 
     (hA : ∀ k, K.op k = ∑ a, G.op a ⊗ₖ A k a) :
     (∀ a, ∑ k, (A k a)ᴴ * A k a = 1) ∧
       ∀ a b, a ≠ b → (G.op a)ᴴ * G.op b ≠ 0 → ∑ k, (A k a)ᴴ * A k b = 0 := by
-  sorry
+  have hKP : ∀ k c, K.op k * (((G.op c)ᴴ * G.op c) ⊗ₖ (1 : Matrix R R ℂ)) =
+      G.op c ⊗ₖ A k c := by
+    intro k c
+    rw [hA k, Finset.sum_mul, Finset.sum_eq_single c (fun b _ hb => by
+        rw [← mul_kronecker_mul, hG.mul_proj_ne hb, zero_kronecker])
+      (fun h => absurd (mem_univ _) h), ← mul_kronecker_mul, hG.mul_proj_self, Matrix.mul_one]
+  have key : ∀ c d, ((G.op c)ᴴ * G.op d) ⊗ₖ ∑ k, (A k c)ᴴ * A k d =
+      ((G.op c)ᴴ * G.op c * ((G.op d)ᴴ * G.op d)) ⊗ₖ (1 : Matrix R R ℂ) := by
+    intro c d
+    calc ((G.op c)ᴴ * G.op d) ⊗ₖ ∑ k, (A k c)ᴴ * A k d
+        = ∑ k, (K.op k * (((G.op c)ᴴ * G.op c) ⊗ₖ (1 : Matrix R R ℂ)))ᴴ *
+            (K.op k * (((G.op d)ᴴ * G.op d) ⊗ₖ (1 : Matrix R R ℂ))) := by
+          simp only [hKP, conjTranspose_kronecker, ← mul_kronecker_mul,
+            HilbertExRec.kronecker_sum]
+      _ = (((G.op c)ᴴ * G.op c) ⊗ₖ (1 : Matrix R R ℂ))ᴴ * (∑ k, (K.op k)ᴴ * K.op k) *
+            (((G.op d)ᴴ * G.op d) ⊗ₖ (1 : Matrix R R ℂ)) := by
+          simp only [conjTranspose_mul, Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_assoc]
+      _ = _ := by
+          rw [hK, Matrix.mul_one, conjTranspose_kronecker,
+            (isHermitian_conjTranspose_mul_self _).eq, conjTranspose_one, ← mul_kronecker_mul,
+            Matrix.mul_one]
+  refine ⟨fun a => ?_, fun a b hab hne => ?_⟩
+  · have h1 := key a a
+    rw [hG.idem a] at h1
+    exact eq_of_kronecker_eq_left (hG.conjTranspose_mul_ne a) h1
+  · have h1 := key a b
+    rw [hG.orth a b hab, zero_kronecker] at h1
+    exact eq_zero_of_kronecker_eq_zero hne h1
 
--- SKEL unit=g15.mw_sound size=S route=one label; the TP family from CohIdealOn.gram
 /-- **For a unitary gate, coherently ideal trace-preserving locations are ideal locations.** -/
 theorem CohIdealOn.idealOn_unitFam [Fintype L] [DecidableEq L] [Nonempty L] [Fintype R]
     [DecidableEq R] {U : Matrix L L ℂ} (hU : Uᴴ * U = 1) {K : KFam (L × R)} (hK : K.IsTP)
     (h : CohIdealOn (unitFam U) K) : IdealOn (unitFam U) K := by
-  sorry
+  choose A hA using h
+  have h1 := (CohIdealOn.gram (isProj_unitFam hU) hK A hA).1 ()
+  refine ⟨fun _ => (), fun k => A k (), fun k => ?_, fun a => ?_⟩
+  · rw [hA k]
+    exact Fintype.sum_unique (fun a : Unit => U ⊗ₖ A k a)
+  · rw [Finset.sum_filter]
+    exact (Finset.sum_congr rfl fun _ _ => ite_eq_left rfl).trans h1
 
 end KFam
 

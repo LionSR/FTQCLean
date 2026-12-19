@@ -36,34 +36,61 @@ namespace Kit
 
 variable {Lb : Type} [Fintype Lb] [DecidableEq Lb]
 
+section LiftPlace
+
+variable {α β X : Type} [Fintype α] [Fintype β] [DecidableEq β] [DecidableEq X]
+
+/-- The configurations of the systems `α` as those of their image in `β`. -/
+private noncomputable def liftEquiv (ι : α ↪ β) : (α → X) ≃ ({b // b ∈ univ.map ι} → X) :=
+  Equiv.arrowCongr (Equiv.ofBijective (fun a => ⟨ι a, mem_map_of_mem ι (mem_univ a)⟩)
+    ⟨fun a a' h => ι.injective (congrArg Subtype.val h), fun ⟨b, hb⟩ => by
+      obtain ⟨a, -, rfl⟩ := mem_map.1 hb
+      exact ⟨a, rfl⟩⟩) (Equiv.refl X)
+
+/-- An operator placed along an embedding is the operator placed on the image of the
+embedding. -/
+private theorem lift_eq_placeOn (ι : α ↪ β) (N : Matrix (α → X) (α → X) ℂ) :
+    lift ι N = Matrix.placeOn (X := fun _ : β => X) (univ.map ι)
+      (N.submatrix (liftEquiv ι).symm (liftEquiv ι).symm) := by
+  ext σ τ
+  rw [lift_apply, Matrix.placeOn_apply]
+  simp only [mem_map, mem_univ, true_and, not_exists, submatrix_apply]
+  rfl
+
+end LiftPlace
+
 section Place
 
 variable {V V' E : Type} [Fintype V] [DecidableEq V] [Fintype V'] [DecidableEq V'] [Fintype E]
   [DecidableEq E]
 
--- SKEL unit=g14.tk_cut size=S route=entrywise from lift_apply; the sum over the middle
---   configuration of V' splits along the range of ι (as Matrix.placeOn_mul)
 /-- Placement is multiplicative. -/
 theorem place_mul (ι : V ↪ V') (N N' : Matrix ((V → Lb) × (V → E)) ((V → Lb) × (V → E)) ℂ) :
     place ι (N * N') = place ι N * place ι N' := by
-  sorry
+  simp only [place, lift_eq_placeOn, submatrix_mul_equiv, ← Matrix.placeOn_mul]
 
 omit [DecidableEq V] [Fintype Lb] [Fintype E] in
--- SKEL unit=g14.tk_cut size=S route=entrywise from lift_apply and Matrix.one_apply
 /-- The identity placed is the identity. -/
 theorem place_one (ι : V ↪ V') :
     place ι (1 : Matrix ((V → Lb) × (V → E)) ((V → Lb) × (V → E)) ℂ) = 1 := by
-  sorry
+  simp only [place, lift_eq_placeOn, submatrix_one_equiv, Matrix.placeOn_one]
 
 omit [DecidableEq V] [Fintype Lb] [Fintype E] in
--- SKEL unit=g14.tk_cut size=M route=IsBlockLocal is IsSupportedOn of the regrouped operator;
---   take for N the entries of X at the extensions of the configurations of V by a fixed
---   configuration of V' (if V' has no configuration both sides are empty matrices)
 /-- **A block-local operator is a placed operator.** -/
 theorem exists_place_of_isBlockLocal (ι : V ↪ V')
     {X : Matrix ((V' → Lb) × (V' → E)) ((V' → Lb) × (V' → E)) ℂ} {S : Finset V'}
     (h : IsBlockLocal X S) (hS : S ⊆ univ.map ι) : ∃ N, X = place ι N := by
-  sorry
+  obtain ⟨K, hK⟩ := Matrix.isSupportedOn_iff_exists_placeOn.1 (Matrix.IsSupportedOn.mono h hS)
+  refine ⟨(K.submatrix (liftEquiv ι) (liftEquiv ι)).submatrix (BlockCode.pairEquiv V Lb E).symm
+    (BlockCode.pairEquiv V Lb E).symm, ?_⟩
+  have hX : X = (regroupOp X).submatrix (BlockCode.pairEquiv V' Lb E).symm
+      (BlockCode.pairEquiv V' Lb E).symm := by
+    ext x y
+    simp [regroupOp]
+  rw [hX, hK, place, lift_eq_placeOn]
+  congr 2
+  ext x y
+  simp only [submatrix_apply, Equiv.symm_apply_apply, Equiv.apply_symm_apply]
 
 end Place
 

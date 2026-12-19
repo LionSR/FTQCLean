@@ -54,15 +54,85 @@ section RankOne
 
 variable {k : Type} [Fintype k] [DecidableEq k]
 
+/-- `∑_e |x_e|² = ∑_e x_e x̄_e`, as complex numbers. -/
+theorem ofReal_sum_norm_sq {E : Type} [Fintype E] (x : E → ℂ) :
+    ((∑ e, ‖x e‖ ^ 2 : ℝ) : ℂ) = ∑ e, x e * star (x e) := by
+  push_cast
+  exact sum_congr rfl fun e _ => (Complex.mul_conj' (x e)).symm
+
+/-- A family of complex numbers with `∑_e x_e x̄_e = 0` vanishes. -/
+theorem eq_zero_of_sum_mul_star_eq_zero {E : Type} [Fintype E] {x : E → ℂ}
+    (h : ∑ e, x e * star (x e) = 0) (e : E) : x e = 0 := by
+  have h' : ∑ e, ‖x e‖ ^ 2 = 0 := Complex.ofReal_injective (by rw [ofReal_sum_norm_sq, h]; simp)
+  exact norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp
+    ((sum_eq_zero_iff_of_nonneg fun _ _ => by positivity).mp h' e (mem_univ e)))
+
 omit [DecidableEq k] in
--- SKEL unit=g15.lu5_dkraus size=M route=matrix units give a rank-one Gram matrix of the entries
 /-- **The Kraus operators of `X ↦ K X Kᴴ` are multiples of `K`**: if `∑_e A_e X A_eᴴ = K X Kᴴ`
 for every `X`, then `A_e = c_e K` with `∑_e |c_e|² = 1`. (For `K = 0` every `A_e` vanishes and
 any unit vector `c` will do; the index type is nonempty.) -/
 theorem exists_eq_smul_of_sum_conj_eq {E : Type} [Fintype E] [Nonempty E]
     {A : E → Matrix k k ℂ} {K : Matrix k k ℂ} (h : ∀ X, ∑ e, A e * X * (A e)ᴴ = K * X * Kᴴ) :
     ∃ c : E → ℂ, (∀ e, A e = c e • K) ∧ ∑ e, ‖c e‖ ^ 2 = 1 := by
-  sorry
+  classical
+  have hent : ∀ i j a b, ∑ e, A e a i * star (A e b j) = K a i * star (K b j) := by
+    intro i j a b
+    rw [← mul_single_mul_conjTranspose_apply, ← h (Matrix.single i j 1), Matrix.sum_apply]
+    exact sum_congr rfl fun e _ => (mul_single_mul_conjTranspose_apply _ _ _ _ _).symm
+  by_cases hK : K = 0
+  · subst hK
+    have hA : ∀ e, A e = 0 := fun e => by
+      ext a i
+      rw [Matrix.zero_apply]
+      exact eq_zero_of_sum_mul_star_eq_zero (x := fun e => A e a i)
+        (by rw [hent i i a a]; simp) e
+    obtain ⟨e₀⟩ := ‹Nonempty E›
+    refine ⟨fun e => if e = e₀ then 1 else 0, fun e => by rw [hA e, smul_zero], ?_⟩
+    rw [sum_eq_single e₀ (fun e _ he => by simp [he]) (by simp)]
+    simp
+  obtain ⟨p, q, hκ⟩ : ∃ p q, K p q ≠ 0 := by
+    by_contra hc
+    push Not at hc
+    exact hK (Matrix.ext hc)
+  have hκ' : star (K p q) ≠ 0 := star_ne_zero.mpr hκ
+  set c : E → ℂ := fun e => A e p q * (K p q)⁻¹ with hc
+  have hcc : ∑ e, c e * star (c e) = 1 := by
+    have : ∀ e, c e * star (c e) =
+        A e p q * star (A e p q) * ((K p q)⁻¹ * star (K p q)⁻¹) := fun e => by
+      simp only [hc, star_mul']
+      ring
+    rw [sum_congr rfl fun e _ => this e, ← sum_mul, hent q q p p, star_inv₀]
+    field_simp
+  have hcA : ∀ a i, ∑ e, A e a i * star (c e) = K a i := by
+    intro a i
+    have : ∀ e, A e a i * star (c e) = A e a i * star (A e p q) * star (K p q)⁻¹ := fun e => by
+      simp only [hc, star_mul']
+      ring
+    rw [sum_congr rfl fun e _ => this e, ← sum_mul, hent i q a p, star_inv₀]
+    field_simp
+  have hcA' : ∀ a i, ∑ e, c e * star (A e a i) = star (K a i) := by
+    intro a i
+    have : ∀ e, c e * star (A e a i) = A e p q * star (A e a i) * (K p q)⁻¹ := fun e => by
+      simp only [hc]
+      ring
+    rw [sum_congr rfl fun e _ => this e, ← sum_mul, hent q i p a]
+    field_simp
+  have key : ∀ a i, ∑ e, (A e a i - c e * K a i) * star (A e a i - c e * K a i) = 0 := by
+    intro a i
+    have hexp : ∀ e, (A e a i - c e * K a i) * star (A e a i - c e * K a i) =
+        A e a i * star (A e a i) - A e a i * star (c e) * star (K a i) -
+          c e * star (A e a i) * K a i + c e * star (c e) * (K a i * star (K a i)) := fun e => by
+      simp only [star_sub, star_mul']
+      ring
+    rw [sum_congr rfl fun e _ => hexp e, sum_add_distrib, sum_sub_distrib, sum_sub_distrib,
+      ← sum_mul, ← sum_mul, ← sum_mul, hent i i a a, hcA a i, hcA' a i, hcc]
+    ring
+  refine ⟨c, fun e => ?_, ?_⟩
+  · ext a i
+    rw [Matrix.smul_apply, smul_eq_mul]
+    exact sub_eq_zero.mp (eq_zero_of_sum_mul_star_eq_zero (x := fun e => A e a i - c e * K a i)
+      (key a i) e)
+  · exact Complex.ofReal_injective (by rw [ofReal_sum_norm_sq, hcc, Complex.ofReal_one])
 
 end RankOne
 
@@ -93,27 +163,55 @@ noncomputable def instrAmp (J : Bool → Matrix k k ℂ) : (k × Bool) × k → 
   if h : ∃ c : (k × Bool) × k → Bool → ℂ, (∀ b, ∑ e, ‖c e b‖ ^ 2 = 1) ∧
       ∀ e b, instrKraus (instrFamily J) e b = c e b • J b then h.choose else fun _ _ => 0
 
--- SKEL unit=g15.lu5_dkraus size=S route=map_eq_sum_stinespring, entrywise
 /-- **The Kraus operators represent the channel**: the block of records `b`, `b'` of the output
 is `∑_e M_{e b} X M_{e b'}ᴴ`. -/
 theorem instrKraus_spec (T : KrausFamily k (k × Bool)) (X : Matrix k k ℂ) (y y' : k)
     (b b' : Bool) :
     T.map X (y, b) (y', b') = ∑ e, (instrKraus T e b * X * (instrKraus T e b')ᴴ) y y' := by
-  sorry
+  rw [map_eq_sum_stinespring]
+  rfl
 
--- SKEL unit=g15.lu5_dkraus size=S route=stinespring_isometry, entrywise
+omit [DecidableEq k] in
+/-- **The Gram matrix of a matrix with rows `((y, b), e)`** is the sum over `e` and `b` of the
+Gram matrices of its blocks `y ↦ W ((y, b), e)`. -/
+theorem sum_blocks_conj (W : Matrix ((k × Bool) × ((k × Bool) × k)) k ℂ) :
+    ∑ e, ∑ b, (Matrix.of fun y a => W ((y, b), e) a)ᴴ * (Matrix.of fun y a => W ((y, b), e) a) =
+      Wᴴ * W := by
+  ext a a'
+  simp only [Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, of_apply]
+  conv_rhs => rw [Fintype.sum_prod_type, Finset.sum_comm]
+  refine sum_congr rfl fun e _ => ?_
+  conv_rhs => rw [Fintype.sum_prod_type, Finset.sum_comm]
+
 /-- **The Kraus operators of a trace-preserving channel form an instrument.** -/
 theorem sum_instrKraus_conj {T : KrausFamily k (k × Bool)} (hT : T.IsTP) :
-    ∑ e, ∑ b, (instrKraus T e b)ᴴ * instrKraus T e b = 1 := by
-  sorry
+    ∑ e, ∑ b, (instrKraus T e b)ᴴ * instrKraus T e b = 1 :=
+  (sum_blocks_conj (stinespring T)).trans (stinespring_isometry hT)
 
--- SKEL unit=g15.lu5_dkraus size=M route=instrKraus_spec at b = b', exists_eq_smul_of_sum_conj_eq
+omit [DecidableEq k] in
+/-- The diagonal blocks of the channel of an instrument: `X ↦ J_b X J_bᴴ`. -/
+theorem instrFamily_map_apply (J : Bool → Matrix k k ℂ) (X : Matrix k k ℂ) (y y' : k)
+    (b : Bool) : (instrFamily J).map X (y, b) (y', b) = (J b * X * (J b)ᴴ) y y' := by
+  rw [KrausFamily.map_apply, Matrix.sum_apply]
+  change ∑ b' : Bool, _ = _
+  cases b <;> simp [instrFamily, Matrix.mul_apply, conjTranspose_apply]
+
 /-- **The Choi-Stinespring purification of an ideal instrument**: its Kraus operators with the
 record `b` are multiples of `J b`, with amplitudes of unit norm for every `b`. -/
 theorem instrKraus_instrFamily [Nonempty k] (J : Bool → Matrix k k ℂ) :
     (∀ b, ∑ e, ‖instrAmp J e b‖ ^ 2 = 1) ∧
       ∀ e b, instrKraus (instrFamily J) e b = instrAmp J e b • J b := by
-  sorry
+  have hex : ∃ c : (k × Bool) × k → Bool → ℂ, (∀ b, ∑ e, ‖c e b‖ ^ 2 = 1) ∧
+      ∀ e b, instrKraus (instrFamily J) e b = c e b • J b := by
+    have h : ∀ b, ∃ c : (k × Bool) × k → ℂ,
+        (∀ e, instrKraus (instrFamily J) e b = c e • J b) ∧ ∑ e, ‖c e‖ ^ 2 = 1 := fun b =>
+      exists_eq_smul_of_sum_conj_eq fun X => by
+        ext y y'
+        rw [Matrix.sum_apply, ← instrKraus_spec, instrFamily_map_apply]
+    choose c hc hn using h
+    exact ⟨fun e b => c b e, hn, fun e b => hc b e⟩
+  rw [instrAmp, dite_eq_left hex]
+  exact hex.choose_spec
 
 /-- The amplitudes of the purification of an ideal instrument have unit norm, for every
 outcome. -/
@@ -121,7 +219,6 @@ theorem sum_norm_instrAmp [Nonempty k] (J : Bool → Matrix k k ℂ) (b : Bool) 
     ∑ e, ‖instrAmp J e b‖ ^ 2 = 1 :=
   (instrKraus_instrFamily J).1 b
 
--- SKEL unit=g15.lu5_dkraus size=M route=norm_stinespring_sub_sq_le, blocks of (V₁ - V₂)ᴴ (V₁ - V₂)
 /-- **Eq. (15.33) in Kraus form for an instrument**: if the channel `T` of a noisy location on a
 `d`-dimensional system, with its recorded bit, is within `ε` in diamond norm (eq. (15.31)) of
 the ideal instrument `J`, then its Kraus operators `M_{e b}` satisfy
@@ -132,7 +229,18 @@ theorem instrKraus_close [Nonempty k] (T : KrausFamily k (k × Bool)) (J : Bool 
     (((Fintype.card k * ε : ℝ) : ℂ) • (1 : Matrix k k ℂ) -
       ∑ e, ∑ b, (instrKraus T e b - instrAmp J e b • J b)ᴴ *
         (instrKraus T e b - instrAmp J e b • J b)).PosSemidef := by
-  sorry
+  have hsum : ∑ e, ∑ b, (instrKraus T e b - instrAmp J e b • J b)ᴴ *
+      (instrKraus T e b - instrAmp J e b • J b) =
+      (stinespring T - stinespring (instrFamily J))ᴴ *
+        (stinespring T - stinespring (instrFamily J)) := by
+    rw [← sum_blocks_conj]
+    refine sum_congr rfl fun e _ => sum_congr rfl fun b _ => ?_
+    rw [← (instrKraus_instrFamily J).2 e b]
+    rfl
+  rw [hsum]
+  exact posSemidef_smul_one_sub_conjTranspose_mul_self _
+    ((norm_stinespring_sub_sq_le T (instrFamily J)).trans
+      (mul_le_mul_of_nonneg_left hε (Nat.cast_nonneg _)))
 
 end Instr
 
@@ -163,18 +271,79 @@ def locLabel (e : ((Q → F2) × Bool) × (Q → F2)) : Option (((S → F2) × B
 
 variable {S}
 
--- SKEL unit=g15.lu5_dkraus size=S route=unfold; the two clauses of IsLocalMat
+omit [Fintype Q] in
+/-- The glued configuration reads `a` on `S`. -/
+theorem glue_apply_coe (a : S → F2) (x : Q → F2) (s : S) : glue S a x s = a s := by
+  rw [glue, dite_eq_left s.property]
+
+omit [Fintype Q] in
+/-- The glued configuration reads `x` off `S`. -/
+theorem glue_apply_of_notMem (a : S → F2) (x : Q → F2) {q : Q} (hq : q ∉ S) :
+    glue S a x q = x q := by
+  rw [glue, dite_eq_right hq]
+
+omit [Fintype Q] in
+/-- Reading a glued configuration on `S` recovers the configuration of `S`. -/
+theorem restrict_glue (a : S → F2) (x : Q → F2) : (fun s : S => glue S a x s) = a :=
+  funext (glue_apply_coe a x)
+
+omit [Fintype Q] in
+/-- A configuration agreeing with `x` off `S` is glued from its part on `S` and `x`. -/
+theorem glue_restrict {w x : Q → F2} (h : ∀ q, q ∉ S → w q = x q) :
+    glue S (fun s : S => w s) x = w := by
+  funext q
+  by_cases hq : q ∈ S
+  · exact glue_apply_coe _ x ⟨q, hq⟩
+  · rw [glue_apply_of_notMem _ x hq, h q hq]
+
+/-- **Sums over the configurations agreeing with `x` off `S`** are sums over the configurations
+of `S`. -/
+theorem sum_ite_agree {M : Type*} [AddCommMonoid M] (x : Q → F2) (f : (Q → F2) → M) :
+    ∑ w, (if ∀ q, q ∉ S → w q = x q then f w else 0) = ∑ a : S → F2, f (glue S a x) := by
+  rw [← sum_filter]
+  refine sum_nbij' (fun w s => w s) (fun a => glue S a x) (fun _ _ => mem_univ _)
+    (fun a _ => mem_filter.mpr ⟨mem_univ _, fun q hq => glue_apply_of_notMem a x hq⟩)
+    (fun w hw => glue_restrict (mem_filter.mp hw).2) (fun a _ => restrict_glue a x)
+    (fun w hw => ?_)
+  rw [glue_restrict (mem_filter.mp hw).2]
+
 /-- A lifted matrix acts on the qubits of `S` only. -/
 theorem isLocalMat_liftLoc (M : Matrix (S → F2) (S → F2) ℂ) :
     QCoh.IsLocalMat S (liftLoc S M) := by
-  sorry
+  refine ⟨fun x y ⟨q, hq, hxy⟩ => ?_, fun x y z hz => ?_⟩
+  · rw [liftLoc, of_apply, ite_eq_right fun h => hxy (h q hq)]
+  · have hc : (∀ q, q ∉ S → (x + z) q = (y + z) q) ↔ ∀ q, q ∉ S → x q = y q :=
+      forall_congr' fun q => imp_congr_right fun _ => by rw [Pi.add_apply, Pi.add_apply,
+        add_left_inj]
+    have hr : ∀ w : Q → F2, (fun s : S => (w + z) s) = fun s : S => w s := fun w =>
+      funext fun s => by rw [Pi.add_apply, hz s s.property, add_zero]
+    simp only [liftLoc, of_apply, hc, hr]
 
--- SKEL unit=g15.lu5_dkraus size=M route=sum over the register as a sum over S and the complement
 /-- The lift is multiplicative. -/
 theorem liftLoc_mul (M N : Matrix (S → F2) (S → F2) ℂ) :
     liftLoc S (M * N) = liftLoc S M * liftLoc S N := by
-  sorry
+  ext x y
+  rw [Matrix.mul_apply]
+  by_cases hxy : ∀ q, q ∉ S → x q = y q
+  · have hterm : ∀ w, liftLoc S M x w * liftLoc S N w y =
+        if ∀ q, q ∉ S → w q = y q then
+          M (fun s => x s) (fun s => w s) * N (fun s => w s) (fun s => y s) else 0 := by
+      intro w
+      by_cases hw : ∀ q, q ∉ S → w q = y q
+      · simp only [liftLoc, of_apply, ite_eq_left hw,
+          ite_eq_left fun q hq => (hxy q hq).trans (hw q hq).symm]
+      · simp only [liftLoc, of_apply, ite_eq_right hw, mul_zero]
+    rw [sum_congr rfl fun w _ => hterm w, sum_ite_agree, liftLoc, of_apply, ite_eq_left hxy,
+      Matrix.mul_apply]
+    simp only [restrict_glue]
+  · rw [liftLoc, of_apply, ite_eq_right hxy]
+    refine (sum_eq_zero fun w _ => ?_).symm
+    by_cases hw : ∀ q, q ∉ S → w q = y q
+    · simp only [liftLoc, of_apply, ite_eq_right fun h : ∀ q, q ∉ S → x q = w q =>
+        hxy fun q hq => (h q hq).trans (hw q hq), zero_mul]
+    · simp only [liftLoc, of_apply, ite_eq_right hw, mul_zero]
 
+/-- The lift commutes with the adjoint. -/
 theorem liftLoc_conjTranspose (M : Matrix (S → F2) (S → F2) ℂ) :
     liftLoc S Mᴴ = (liftLoc S M)ᴴ := by
   ext x y
@@ -183,28 +352,33 @@ theorem liftLoc_conjTranspose (M : Matrix (S → F2) (S → F2) ℂ) :
   · rw [ite_eq_left h, ite_eq_left fun q hq => (h q hq).symm]
   · rw [ite_eq_right h, ite_eq_right fun h' => h fun q hq => (h' q hq).symm, star_zero]
 
+/-- The lift is additive. -/
 theorem liftLoc_add (M N : Matrix (S → F2) (S → F2) ℂ) :
     liftLoc S (M + N) = liftLoc S M + liftLoc S N := by
   ext x y
   simp only [liftLoc, Matrix.of_apply, Matrix.add_apply]
   split_ifs <;> simp
 
+/-- The lift is homogeneous. -/
 theorem liftLoc_smul (c : ℂ) (M : Matrix (S → F2) (S → F2) ℂ) :
     liftLoc S (c • M) = c • liftLoc S M := by
   ext x y
   simp only [liftLoc, Matrix.of_apply, Matrix.smul_apply]
   split_ifs <;> simp
 
+/-- The lift commutes with differences. -/
 theorem liftLoc_sub (M N : Matrix (S → F2) (S → F2) ℂ) :
     liftLoc S (M - N) = liftLoc S M - liftLoc S N := by
   ext x y
   simp only [liftLoc, Matrix.of_apply, Matrix.sub_apply]
   split_ifs <;> simp
 
+/-- The lift of the zero matrix is zero. -/
 theorem liftLoc_zero : liftLoc S (0 : Matrix (S → F2) (S → F2) ℂ) = 0 := by
   ext x y
   simp [liftLoc]
 
+/-- The lift commutes with finite sums. -/
 theorem liftLoc_sum {ι : Type*} (s : Finset ι) (M : ι → Matrix (S → F2) (S → F2) ℂ) :
     liftLoc S (∑ i ∈ s, M i) = ∑ i ∈ s, liftLoc S (M i) := by
   classical
@@ -212,29 +386,73 @@ theorem liftLoc_sum {ι : Type*} (s : Finset ι) (M : ι → Matrix (S → F2) (
   | empty => simp [liftLoc_zero]
   | insert i s hi ih => rw [sum_insert hi, sum_insert hi, liftLoc_add, ih]
 
--- SKEL unit=g15.lu5_dkraus size=S route=entrywise, a configuration is determined by its two parts
 /-- The lift of the identity is the identity. -/
 theorem liftLoc_one : liftLoc S (1 : Matrix (S → F2) (S → F2) ℂ) = 1 := by
-  sorry
+  ext x y
+  simp only [liftLoc, of_apply, Matrix.one_apply]
+  by_cases hxy : x = y
+  · subst hxy
+    simp
+  · rw [ite_eq_right hxy]
+    split_ifs with h1 h2
+    · refine absurd (funext fun q => ?_) hxy
+      by_cases hq : q ∈ S
+      · exact congrFun h2 ⟨q, hq⟩
+      · exact h1 q hq
+    · rfl
+    · rfl
 
--- SKEL unit=g15.lu5_dkraus size=M route=a positive semidefinite M is Nᴴ N; liftLoc_mul
 /-- The lift of a positive semidefinite matrix is positive semidefinite. -/
 theorem posSemidef_liftLoc {M : Matrix (S → F2) (S → F2) ℂ} (hM : M.PosSemidef) :
     (liftLoc S M).PosSemidef := by
-  sorry
+  obtain ⟨N, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hM.nonneg
+  rw [star_eq_conjTranspose, liftLoc_mul, liftLoc_conjTranspose]
+  exact posSemidef_conjTranspose_mul_self _
 
--- SKEL unit=g15.lu5_dkraus size=M route=both clauses of IsLocalMat, translating by the outside part
 /-- **A matrix acting on the qubits of `S` is the lift of its block.** -/
 theorem liftLoc_restrLoc {K : Matrix (Q → F2) (Q → F2) ℂ} (hK : QCoh.IsLocalMat S K) :
     liftLoc S (restrLoc S K) = K := by
-  sorry
+  ext x y
+  simp only [liftLoc, restrLoc, of_apply]
+  split_ifs with hxy
+  · obtain ⟨z, hz, hzx⟩ : ∃ z : Q → F2, (∀ q ∈ S, z q = 0) ∧ ∀ q, q ∉ S → z q = x q :=
+      ⟨fun q => if q ∈ S then 0 else x q, fun q hq => ite_eq_left hq,
+        fun q hq => ite_eq_right hq⟩
+    have hglue : ∀ w : Q → F2, (∀ q, q ∉ S → w q = x q) → glue S (fun s => w s) 0 + z = w :=
+      fun w hw => funext fun q => by
+        by_cases hq : q ∈ S
+        · rw [Pi.add_apply, hz q hq, add_zero, glue_apply_coe _ _ ⟨q, hq⟩]
+        · rw [Pi.add_apply, glue_apply_of_notMem _ _ hq, hzx q hq, Pi.zero_apply, zero_add,
+            hw q hq]
+    rw [← hK.2 _ _ z hz, hglue x fun _ _ => rfl, hglue y fun q hq => (hxy q hq).symm]
+  · push Not at hxy
+    exact (hK.1 x y hxy).symm
 
--- SKEL unit=g15.lu5_dkraus size=M route=the labels read on S are in bijection with the local labels
+/-- A local label, glued with zeros into a label of the register, reads back on `S`. -/
+theorem locLabel_glue (e : ((S → F2) × Bool) × (S → F2)) :
+    locLabel S ((glue S e.1.1 0, e.1.2), glue S e.2 0) = some e := by
+  rw [locLabel, ite_eq_left fun q hq =>
+    ⟨glue_apply_of_notMem _ _ hq, glue_apply_of_notMem _ _ hq⟩]
+  simp only [restrict_glue]
+
 /-- **Sums over the labels of the register read on `S`** are sums over the labels of the
 environment of a location on `S`. -/
 theorem sum_locLabel {M : Type*} [AddCommMonoid M] (f : ((S → F2) × Bool) × (S → F2) → M) :
     ∑ e : ((Q → F2) × Bool) × (Q → F2), (locLabel S e).elim 0 f = ∑ e', f e' := by
-  sorry
+  symm
+  refine sum_of_injOn (fun e => ((glue S e.1.1 0, e.1.2), glue S e.2 0)) (fun a _ b _ hab => ?_)
+    (fun _ _ => mem_coe.mpr (mem_univ _)) (fun i _ hi => ?_) (fun e _ => ?_)
+  · exact Option.some_injective _ ((locLabel_glue a).symm.trans
+      ((congrArg (locLabel S) hab).trans (locLabel_glue b)))
+  · rw [locLabel]
+    split_ifs with h
+    · refine absurd ⟨((fun s => i.1.1 s, i.1.2), fun s => i.2 s), mem_coe.mpr (mem_univ _), ?_⟩ hi
+      dsimp only
+      rw [glue_restrict (x := 0) fun q hq => (h q hq).1,
+        glue_restrict (x := 0) fun q hq => (h q hq).2]
+    · rfl
+  · rw [locLabel_glue]
+    rfl
 
 end Lift
 

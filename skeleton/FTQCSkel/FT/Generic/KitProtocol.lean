@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.Generic.KitEmbed
-import FTQCSkel.FT.Generic.CompileProtocol
-
+import FTQCLean.FT.Generic.CompileProtocol
 /-!
 # Theorem 14.7 for a kit of fault-tolerant gadgets
 
