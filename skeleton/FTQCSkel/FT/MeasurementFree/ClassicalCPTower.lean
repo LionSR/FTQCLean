@@ -124,16 +124,55 @@ noncomputable def out [DecidableEq Out] (r : C.CPReal Φ) (o : Out) : ℝ :=
 
 end CPReal
 
--- SKEL unit=g15.mfc_tower size=S route=cases on the location; the fault value is read off `s'`
 /-- A transition that changes only the bits of a location and the cell it writes is a
 transition of the faulty location: a Kraus operator acting on the qubits of a faulty location
 and the environment is admissible. -/
 theorem faultRel_of_agree (C : MCircuit Out) {Φ : Finset C.L} {x : C.L × MInstr C.Q C.K}
     (hx : x.1 ∈ Φ) {s s' : C.Cfg} (hQ : ∀ q, q ∉ x.2.supp → s'.1 q = s.1 q)
     (hK : ∀ c, (∀ q, x.2 ≠ .meas q c) → s'.2 c = s.2 c) : C.FaultRel Φ x s s' := by
-  sorry
+  obtain ⟨l, ins⟩ := x
+  simp only at hx hQ hK
+  have hK' : (∀ q c, ins ≠ .meas q c) → s'.2 = s.2 := fun h => funext fun c => hK c (h · c)
+  cases ins with
+  | gate1 q f =>
+    refine ⟨some (s'.1 q, false, false), fun h => absurd hx h, ?_⟩
+    ext i
+    · by_cases hi : i = q
+      · subst hi; simp [toSt, MInstr.apply, MInstr.qfault]
+      · simp [toSt, MInstr.apply, MInstr.qfault, hi, hQ i (by simp [MInstr.supp, hi])]
+    · simp [toSt, MInstr.apply, MInstr.rfault, hK' fun _ _ => nofun]
+  | gate2 a b hab g =>
+    refine ⟨some (s'.1 a, s'.1 b, false), fun h => absurd hx h, ?_⟩
+    ext i
+    · by_cases hb : i = b
+      · subst hb; simp [toSt, MInstr.apply, MInstr.qfault]
+      · by_cases ha : i = a
+        · subst ha; simp [toSt, MInstr.apply, MInstr.qfault, hb]
+        · simp [toSt, MInstr.apply, MInstr.qfault, ha, hb,
+            hQ i (by simp [MInstr.supp, ha, hb])]
+    · simp [toSt, MInstr.apply, MInstr.rfault, hK' fun _ _ => nofun]
+  | gate3 a b c hab hac hbc g =>
+    refine ⟨some (s'.1 a, s'.1 b, s'.1 c), fun h => absurd hx h, ?_⟩
+    ext i
+    · by_cases hc : i = c
+      · subst hc; simp [toSt, MInstr.apply, MInstr.qfault]
+      · by_cases hb : i = b
+        · subst hb; simp [toSt, MInstr.apply, MInstr.qfault, hc]
+        · by_cases ha : i = a
+          · subst ha; simp [toSt, MInstr.apply, MInstr.qfault, hb, hc]
+          · simp [toSt, MInstr.apply, MInstr.qfault, ha, hb, hc,
+              hQ i (by simp [MInstr.supp, ha, hb, hc])]
+    · simp [toSt, MInstr.apply, MInstr.rfault, hK' fun _ _ => nofun]
+  | meas q c =>
+    refine ⟨some (s'.1 q, s'.2 c, false), fun h => absurd hx h, ?_⟩
+    ext i
+    · by_cases hi : i = q
+      · subst hi; simp [toSt, MInstr.apply, MInstr.qfault]
+      · simp [toSt, MInstr.apply, MInstr.qfault, hi, hQ i (by simp [MInstr.supp, hi])]
+    · by_cases hi : i = c
+      · subst hi; simp [toSt, MInstr.apply, MInstr.rfault]
+      · simp [toSt, MInstr.apply, MInstr.rfault, hi, hK i (by simp [Ne.symm hi])]
 
--- SKEL unit=g15.mfc_tower size=S route=induction on the list, `Function.update`, `mrun_congr`
 /-- **Reachable configurations are final states of faulty runs**: along a list of locations
 with distinct labels, a chain of transitions is the run of the classical fault model for a
 choice of faulty values confined to `Φ`. -/
@@ -142,7 +181,20 @@ theorem exists_confined_of_reach (C : MCircuit Out) (Φ : Finset C.L)
     (h : Reach (C.FaultRel Φ) P s s') :
     ∃ F : C.L → Option MFault, (∀ l, l ∉ Φ → F l = none) ∧
       mrun P F (C.toSt s) = C.toSt s' := by
-  sorry
+  induction P generalizing s with
+  | nil => exact ⟨fun _ => none, fun _ _ => rfl, congrArg C.toSt (h : s' = s).symm⟩
+  | cons x P ih =>
+    obtain ⟨u, ⟨o, ho, hu⟩, hr⟩ := h
+    rw [List.map_cons, List.nodup_cons] at hP
+    obtain ⟨F, hF, hrun⟩ := ih hP.2 hr
+    refine ⟨Function.update F x.1 o, fun l hl => ?_, ?_⟩
+    · by_cases hlx : l = x.1
+      · subst hlx; simpa using ho hl
+      · simpa [hlx] using hF l hl
+    · rw [mrun_cons, Function.update_self, ← hu, ← hrun]
+      refine mrun_congr (fun y hy => ?_) _
+      have : y.1 ≠ x.1 := fun he => hP.1 (he ▸ List.mem_map_of_mem hy)
+      simp [this]
 
 namespace CPReal
 
