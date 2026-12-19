@@ -101,7 +101,149 @@ def listProds {X Q : Type} [Fintype X] [DecidableEq X] :
   | [] => {1}
   | g :: gs => {M | ∃ k, ∃ M' ∈ listProds gs, M = M' * g.1.op k}
 
--- SKEL unit=g15.mu_gadget size=M route=entrywise: resets then copies send |a>|r> to |a>|a..a>
+/-- The products along a concatenation of two lists are the products along the second list
+times the products along the first. -/
+theorem listProds_append {X Q : Type} [Fintype X] [DecidableEq X]
+    (L₁ L₂ : List (KFam X × Finset Q)) {M : Matrix X X ℂ} (hM : M ∈ listProds (L₁ ++ L₂)) :
+    ∃ M₁ ∈ listProds L₁, ∃ M₂ ∈ listProds L₂, M = M₂ * M₁ := by
+  induction L₁ generalizing M with
+  | nil => exact ⟨1, rfl, M, hM, (Matrix.mul_one M).symm⟩
+  | cons g L₁ ih =>
+    obtain ⟨k, M', hM', rfl⟩ := hM
+    obtain ⟨M₁, h₁, M₂, h₂, rfl⟩ := ih hM'
+    exact ⟨M₁ * g.1.op k, ⟨k, M₁, h₁, rfl⟩, M₂, h₂, Matrix.mul_assoc _ _ _⟩
+
+/-- The basis-state map of the `CNOT`s from the qubit `s` onto the record bits `q` with `P q`. -/
+def cpP (s : Fin 3 × Fin 7) (P : RIdx → Prop) [DecidablePred P] (σ : Reg) : Reg :=
+  Sum.elim (σ ∘ Sum.inl) fun q => σ (Sum.inr q) + if P q then σ (Sum.inl s) else 0
+
+/-- The `CNOT`s from a qubit onto record bits are an involution. -/
+theorem cpP_cpP (s : Fin 3 × Fin 7) (P : RIdx → Prop) [DecidablePred P] (σ : Reg) :
+    cpP s P (cpP s P σ) = σ := by
+  funext x
+  rcases x with a | q
+  · rfl
+  · simp only [cpP, Sum.elim_inr, Function.comp_apply, Sum.elim_inl, add_assoc]
+    split_ifs
+    · rw [f2_add_self', add_zero]
+    · rw [add_zero, add_zero]
+
+/-- **The `CNOT`s from a qubit onto a list of distinct record bits** compose to one basis-state
+map. -/
+theorem eq_of_mem_listProds_copy (s : Fin 3 × Fin 7) (S : RIdx → Finset ECQ) {l : List RIdx}
+    (hl : l.Nodup) {M : Matrix Reg Reg ℂ}
+    (hM : M ∈ listProds (l.map fun q => (KFam.unitFam (copyOp s q), S q))) :
+    M = DepthOne.permM (cpP s (· ∈ l)) := by
+  induction l generalizing M with
+  | nil =>
+    rw [show M = 1 from hM, ← DepthOne.permM_id]
+    congr 1
+    funext σ x
+    rcases x with a | q <;> simp [cpP]
+  | cons q l ih =>
+    obtain ⟨k, M', hM', rfl⟩ := hM
+    have hq : q ∉ l := (List.nodup_cons.1 hl).1
+    change M' * copyOp s q = _
+    rw [ih (List.nodup_cons.1 hl).2 hM', copyOp, permM_mul]
+    congr 1
+    funext σ x
+    rcases x with a | q'
+    · simp [cpP, copyMap]
+    · by_cases h : q' = q
+      · subst h
+        simp [cpP, copyMap, hq]
+      · simp [cpP, copyMap, h]
+
+/-- **The resets of a list of distinct record bits** compose to the product of the resets, for
+the values found on the bits. -/
+theorem exists_eq_of_mem_listProds_reset (S : RIdx → Finset ECQ) {l : List RIdx} (hl : l.Nodup)
+    {M : Matrix Reg Reg ℂ} (hM : M ∈ listProds (l.map fun q => (resetR q, S q))) :
+    ∃ ρ : RIdx → F2, M = kr 1 (piKron fun q => if q ∈ l then wrF 0 (ρ q) else 1) := by
+  induction l generalizing M with
+  | nil =>
+    refine ⟨0, ?_⟩
+    rw [show M = 1 from hM]
+    simp [kr_one]
+  | cons q l ih =>
+    obtain ⟨r0, M', hM', rfl⟩ := hM
+    change F2 at r0
+    have hq : q ∉ l := (List.nodup_cons.1 hl).1
+    obtain ⟨ρ, rfl⟩ := ih (List.nodup_cons.1 hl).2 hM'
+    refine ⟨Function.update ρ q r0, ?_⟩
+    change _ * resetOp q r0 = _
+    unfold resetOp
+    rw [kr_mul, Matrix.mul_one, piKron_mul]
+    congr 2
+    funext q'
+    by_cases h : q' = q
+    · subst h
+      simp [hq]
+    · simp [h]
+
+/-- The entries of the projection `|m⟩⟨m|` on one qubit. -/
+theorem onQ_hZ_apply (s : Fin 3 × Fin 7) (m : F2) (v v' : V) :
+    onQ s (hZ m) v v' = (if v s = m then 1 else 0) * (1 : Matrix V V ℂ) v v' := by
+  rw [onQ, piKron_update_apply, Matrix.one_apply]
+  by_cases h : v = v'
+  · subst h
+    simp [hZ]
+  · obtain ⟨j, hj⟩ := Function.ne_iff.1 h
+    rw [ite_eq_right h, mul_zero]
+    by_cases hjs : j = s
+    · subst hjs
+      simp [hZ, hj]
+    · rw [Finset.prod_eq_zero (i := j) (by simpa using hjs) (by simp [hj]),
+        mul_zero]
+
+/-- Two bits add to `0` exactly when they are equal. -/
+theorem f2_add_eq_zero_iff (a c : F2) : a + c = 0 ↔ a = c := by
+  revert a c
+  decide
+
+/-- **The copies after the resets write the value of the qubit into the record bits**: the
+`CNOT`s from the qubit `s` onto the reset bits `P` are `∑ m, |m⟩⟨m| ⊗ X^m` on the bits. -/
+theorem permM_cpP_mul_kr (s : Fin 3 × Fin 7) (P : RIdx → Prop) [DecidablePred P]
+    (ρ : RIdx → F2) :
+    DepthOne.permM (cpP s P) * kr 1 (piKron fun q => if P q then wrF 0 (ρ q) else 1) =
+      ∑ m : F2, kr (onQ s (hZ m)) (piKron fun q => if P q then wrF m (ρ q) else 1) := by
+  ext σ τ
+  rw [permM_mul_apply_of_invol (cpP_cpP s P), Matrix.sum_apply]
+  simp only [kr_apply, onQ_hZ_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true]
+  have h1 : cpP s P σ ∘ Sum.inl = σ ∘ Sum.inl := rfl
+  rw [h1]
+  refine congrArg (_ * ·) ?_
+  simp only [piKron_apply]
+  refine Finset.prod_congr rfl fun q _ => ?_
+  simp only [cpP, Function.comp_apply, Sum.elim_inr]
+  by_cases hq : P q
+  · simp only [hq, ite_true, wrF, Matrix.of_apply, f2_add_eq_zero_iff]
+  · rw [ite_eq_right hq, ite_eq_right hq, ite_eq_right hq, add_zero]
+
+/-- The seven copies of a record are distinct record bits. -/
+theorem regOf_injective (t : ℕ) : Function.Injective (regOf t) := fun _ _ h =>
+  congrArg (fun q : RIdx => q.2.2) h
+
+/-- A record bit of the measurement `t` is the copy of its index. -/
+theorem regOf_eq {t : ℕ} {q : RIdx} (h : idxR q = t) : regOf t q.2.2 = q := by
+  obtain ⟨a, b, i⟩ := q
+  have ha := a.isLt
+  have hb := b.isLt
+  simp only [idxR] at h
+  simp only [regOf, fin7, Prod.mk.injEq, and_true]
+  split_ifs with h7 <;> exact ⟨Fin.ext (by simp; omega), Fin.ext (by simp; omega)⟩
+
+/-- The copies of the record of the measurement `t` are the record bits `q` with
+`idxR q = t`. -/
+theorem mem_map_regOf {t : ℕ} (ht : t < 14) (q : RIdx) :
+    q ∈ (List.finRange 7).map (regOf t) ↔ idxR q = t := by
+  constructor
+  · intro h
+    obtain ⟨i, -, rfl⟩ := List.mem_map.1 h
+    exact idxR_regOf ht i
+  · intro h
+    exact List.mem_map.2 ⟨q.2.2, List.mem_finRange _, regOf_eq h⟩
+
 /-- **The circuit replacing a measurement is the sum over the outcomes of the Kraus operators of
 the measurement**: every product of one Kraus operator per location of `measSub xb t` is
 `∑ m, |m⟩⟨m| H^xb ⊗ |m…m⟩⟨r|` for the values `r` found on the copies of the record. -/
@@ -109,7 +251,42 @@ theorem listProds_measSub (xb : Bool) {t : ℕ} (ht : t < 14) :
     listProds (measSub xb t) ⊆ Set.range fun r : Fin 7 → F2 =>
       ∑ m : F2, kr (piKron (Function.update (fun _ => 1) (sV t) (if xb then hX m else hZ m)))
         (piKron fun q => if idxR q = t then wrF m (r q.2.2) else 1) := by
-  sorry
+  intro M hM
+  obtain ⟨M₁, h₁, MC, hC, rfl⟩ := listProds_append _ _ hM
+  obtain ⟨MH, hH, MR, hR, rfl⟩ := listProds_append _ _ h₁
+  have hnd : ((List.finRange 7).map (regOf t)).Nodup :=
+    (List.nodup_finRange 7).map (regOf_injective t)
+  rw [show (List.finRange 7).map (fun i => (KFam.unitFam (copyOp (sV t) (regOf t i)),
+      ({sV t} : Finset (Fin 3 × Fin 7)).disjSum {regOf t i})) =
+      ((List.finRange 7).map (regOf t)).map (fun q => (KFam.unitFam (copyOp (sV t) q),
+        ({sV t} : Finset (Fin 3 × Fin 7)).disjSum {q})) by rw [List.map_map]; rfl] at hC
+  rw [show (List.finRange 7).map (fun i => (resetR (regOf t i),
+      (∅ : Finset (Fin 3 × Fin 7)).disjSum {regOf t i})) =
+      ((List.finRange 7).map (regOf t)).map (fun q => (resetR q,
+        (∅ : Finset (Fin 3 × Fin 7)).disjSum {q})) by rw [List.map_map]; rfl] at hR
+  rw [eq_of_mem_listProds_copy _ _ hnd hC]
+  obtain ⟨ρ, rfl⟩ := exists_eq_of_mem_listProds_reset _ hnd hR
+  refine ⟨fun i => ρ (regOf t i), ?_⟩
+  rw [← Matrix.mul_assoc, permM_cpP_mul_kr, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  have hB : (piKron fun q => if q ∈ (List.finRange 7).map (regOf t) then wrF m (ρ q) else 1) =
+      piKron fun q => if idxR q = t then wrF m (ρ (regOf t q.2.2)) else 1 := by
+    congr 1
+    funext q
+    by_cases h : idxR q = t
+    · rw [ite_eq_left ((mem_map_regOf ht q).2 h), ite_eq_left h, regOf_eq h]
+    · rw [ite_eq_right (fun h' => h ((mem_map_regOf ht q).1 h')), ite_eq_right h]
+  rw [hB]
+  cases xb
+  · change MH ∈ listProds [] at hH
+    rw [show MH = 1 from hH, Matrix.mul_one]
+    rfl
+  · have hMH : MH = hadS (sV t) := by
+      obtain ⟨k, M', hM', rfl⟩ := hH
+      rw [show M' = 1 from hM', Matrix.one_mul]
+      rfl
+    rw [hMH, hadS, kr_mul, Matrix.mul_one, onQ_mul_onQ, ← hX_eq]
+    rfl
 
 /-! ### The gadget -/
 
