@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.ExRec.Shared146
+import FTQCLean.FT.ExRec.Shared146
 import FTQCSkel.FT.ExRec.Shared146KitFTE
 import FTQCLean.FT.Generic.KitProtocol
 
@@ -38,6 +38,44 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 
 open Finset
 
+namespace LevelReduction
+
+variable {Loc₁ Loc₀ Out : Type*} [Fintype Out] {N₁ N₁' : NoisyCircuit Loc₁ Out}
+  {N₀ : NoisyCircuit Loc₀ Out}
+
+/-- **A level reduction to an equal simulating noisy circuit**: a level reduction of `N₁` to `N₀`
+is one of `N₁'` to `N₀` when `N₁ = N₁'`, with the same bad locations and malignant sets. -/
+def ofEqLeft (h : N₁ = N₁') (R : LevelReduction N₁ N₀) : LevelReduction N₁' N₀ where
+  bad := R.bad
+  malignant := R.malignant
+  sim := h ▸ R.sim
+  exists_disjoint_witness := R.exists_disjoint_witness
+
+end LevelReduction
+
+namespace MalignantEnumerator
+
+/-- **The enumerator of sets of more than `t` elements of a set of at most `A` elements**
+(Gottesman, Theorem 14.7, eq. (14.61) with `M_r ≤ A.choose r`): for a family of subsets of
+`P`, `#P ≤ A`, each with more than `t` elements, `∑_S q ^ #S ≤ ∑_{r = t + 1}^{A} A.choose r q ^ r`
+at every `q ≥ 0`. -/
+theorem sum_pow_card_le_poly_choose {α : Type*} {F : Finset (Finset α)} {P : Finset α}
+    {t A : ℕ} (hP : #P ≤ A) (hF : ∀ S ∈ F, S ⊆ P ∧ t + 1 ≤ #S) {q : ℝ} (hq : 0 ≤ q) :
+    ∑ S ∈ F, q ^ #S ≤ poly (fun r => (A.choose r : ℝ)) t A q := by
+  unfold poly
+  rw [← sum_fiberwise_of_maps_to (g := fun S : Finset α => #S) (t := Icc (t + 1) A)
+    fun S hS => mem_Icc.mpr ⟨(hF S hS).2, (card_le_card (hF S hS).1).trans hP⟩]
+  refine sum_le_sum fun r _ => ?_
+  rw [sum_congr rfl fun S hS => by rw [(mem_filter.mp hS).2], sum_const, nsmul_eq_mul]
+  have h : #(F.filter fun S => #S = r) ≤ A.choose r :=
+    calc #(F.filter fun S => #S = r) ≤ #(P.powersetCard r) := card_le_card fun S hS =>
+          mem_powersetCard.mpr ⟨(hF S (mem_filter.mp hS).1).1, (mem_filter.mp hS).2⟩
+      _ = (#P).choose r := card_powersetCard _ _
+      _ ≤ A.choose r := Nat.choose_le_choose r hP
+  exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr h) (pow_nonneg hq r)
+
+end MalignantEnumerator
+
 namespace HilbertMB
 
 open HilbertStrip Compile
@@ -53,7 +91,6 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out] {n : ℕ → ℕ}
   [∀ k, Fintype (W k)] [∀ k, DecidableEq (W k)] [∀ k, Fintype (Rb k)] [∀ k, DecidableEq (Rb k)]
   [∀ k, Nonempty (B (k + 1))]
 
--- SKEL unit=g14.s6_tower size=M route=as toleratesRate_decTower_minMal, with envLevelReduction
 /-- **Theorem 14.7 for towers with environment blocks** (Gottesman, Theorem 14.7, p. 273, with
 Theorem 14.6 for an environment shared by the gadgets). Let `C k` be circuits laid out in
 blocks `Λ k`, each `C (k + 1)` compiled from `C k` by gadgets (`SegLevel`), with environment
@@ -74,7 +111,19 @@ theorem toleratesRate_envTower (C : ∀ k, CMCircuit (n k) (B k → Lb k) (M k) 
     (I : Type*) [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : p < MalignantEnumerator.fixedThreshold (fun r => (A.choose r : ℝ)) t A) :
     ToleratesRate I (fun k => (C k).noisyEnvAny (Λ k).blk (En k)) p := by
-  sorry
+  have hc : ∀ k, (H k).ECorrectBy (En k) t := fun k => (H k).eCorrectBy (hft k) (hlay k)
+  have hmal : ∀ k j, ∀ S ∈ (H k).decSim.pre ((H k).eMinMal (En k) t j), t + 1 ≤ #S :=
+    fun k j S hS => by
+      simpa using SegLevel.lt_card_of_mem_eMinMal (hc k) ((H k).decSim.mem_pre.mp hS)
+  refine MalignantEnumerator.toleratesRate_of_nonneg_of_lt_fixedThreshold _
+    (fun k => ((H k).envLevelReduction (hlay k) (hc k)).ofEqLeft
+      (congrArg (fun E => (C (k + 1)).noisyEnvAny (Λ (k + 1)).blk E) (hEn k)))
+    (fun (_ : Unit) r => (A.choose r : ℝ)) (fun _ _ => Nat.cast_nonneg _) ht hmal
+    (fun k j => ⟨(), fun q hq => ?_⟩) hp0 fun _ => hp
+  refine MalignantEnumerator.sum_pow_card_le_poly_choose (hA k j)
+    (fun S hS => ⟨fun x hx => ?_, hmal k j S hS⟩) hq
+  exact mem_filter.mpr ⟨mem_univ x, (Λ k).W.mem_exRec.mp
+    ((SegLevel.mem_eMinMal.mp ((H k).decSim.mem_pre.mp hS)).1 (mem_map_of_mem _ hx))⟩
 
 end Tower
 
