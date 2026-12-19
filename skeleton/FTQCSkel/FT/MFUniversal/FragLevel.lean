@@ -1,0 +1,283 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.MFUniversal.TwoSim
+import FTQCLean.FT.ExRec.HilbertMemoryFragileLevel
+
+/-!
+# One level of a tower with fragile gadget locations, coherently ideal locations
+
+Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 13.5 (magic states
+are produced with errors by a gadget that is not fault tolerant) with Section 15.3.1 (no
+measurement: the locations outside the fault path are ideal up to operators diagonal in the
+classical data they read), Section 14.3 (Procedure 14.1, Lemma 14.5, Theorem 14.6) and
+Theorem 10.4.
+
+This is `HilbertMB.CMLevelF` for the noise class of `HilbertMB.CohLevel`. A location is bad
+when its extended rectangle, truncated by Procedure 14.1, has `t + 1` faults, or when one of
+its fragile gadget locations is faulty (`fragCount`: one criterion for Procedure 14.1, so that
+the simulation of `FTQCLean.FT.MFUniversal.TwoSim` applies as it stands). The malignant sets
+of a location are the sets of `t + 1` non-fragile locations of its extended rectangle and the
+singletons of its fragile locations; one level maps the rates of the ordinary locations and
+of the fragile ones by `fragStep`.
+
+## Main definitions
+
+* `HilbertMB.fragCount`: the criterion of Procedure 14.1 with fragile gadget locations.
+* `HilbertMB.CohLevelF`, `HilbertMB.CohWitnessF`, `HilbertMB.CohLevelF.ofWitness`.
+* `HilbertMB.CohLevelF.levelReduction`.
+
+## Main statements
+
+* `HilbertMB.CohLevelF.rate_le`, `HilbertMB.CohLevelF.profileReduces`.
+* `HilbertMB.exists_advNoise_zero_cohTowerF`: `l` levels of a tower.
+
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
+31 March 2026), Sections 13.5, 14.3, 15.3.1, Theorems 10.4, 14.6, 14.7.
+-/
+
+open Finset Matrix
+open scoped Kronecker ComplexOrder
+
+namespace HilbertMB
+
+open HilbertStrip
+
+section Level
+
+variable {Out : Type} [Fintype Out] [DecidableEq Out]
+  {n : ℕ} {B Lb : Type} [Fintype B] [DecidableEq B] [Fintype Lb] [DecidableEq Lb]
+  {Lk Le Lg : Type} [Fintype Lk] [DecidableEq Lk] [Fintype Le] [DecidableEq Le] [Fintype Lg]
+  [DecidableEq Lg]
+
+/-- **The criterion of Procedure 14.1 with fragile gadget locations** (Gottesman,
+Definition 14.4 with Section 13.5): the faults `S` of the truncated extended rectangle of the
+location `j` are at least `t + 1`, or one of them is a fragile location `frag j` of the gadget
+of `j`. -/
+def fragCount (frag : Fin (n + 2) → Finset Lg) (t : ℕ) :
+    Fin (n + 2) → (Lk → Bool) → Finset (Site n Lk Le Lg) → Prop :=
+  fun j _ S => t + 1 ≤ S.card ∨
+    ∃ a ∈ frag j, DagExRec.Site.gad (Lg := fun _ => Lg) j a ∈ S
+
+omit [Fintype Lk] [Fintype Le] [Fintype Lg] in
+/-- The criterion is decidable. -/
+instance fragCount.instDecidable (frag : Fin (n + 2) → Finset Lg) (t : ℕ) (j : Fin (n + 2))
+    (cut : Lk → Bool) (S : Finset (Site n Lk Le Lg)) :
+    Decidable (fragCount frag t j cut S) := by
+  unfold fragCount
+  infer_instance
+
+omit [Fintype Lk] [Fintype Le] [Fintype Lg] [DecidableEq Lk] [DecidableEq Le]
+  [DecidableEq Lg] in
+/-- Without fragile locations the criterion is that of Definition 14.4. -/
+theorem fragCount_empty (t : ℕ) (j : Fin (n + 2)) (cut : Lk → Bool)
+    (S : Finset (Site n Lk Le Lg)) :
+    fragCount (fun _ => (∅ : Finset Lg)) t j cut S ↔ t + 1 ≤ S.card := by
+  simp [fragCount]
+
+/-- **One level of a tower with fragile gadget locations and coherently ideal locations**
+(Gottesman, Sections 13.5, 14.3, 15.3.1): as `CohLevel`, with a set `frag j` of gadget
+locations of every location `j` of `C`, the simulation being confined to the bad locations of
+Procedure 14.1 for the criterion `fragCount frag t`. -/
+structure CohLevelF {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb']
+    [DecidableEq Lb'] (C' : ChCircuit n' (B' → Lb') Out) (blk' : Fin (n' + 2) → Finset B')
+    (C : ChCircuit n (B → Lb) Out) (Λ : Layout n B Lk) (t : ℕ) (Le Lg : Type) [Fintype Le]
+    [DecidableEq Le] [Fintype Lg] [DecidableEq Lg] where
+  /-- The location of `FT(C)` of each location of `C'`. -/
+  e : Fin (n' + 2) ↪ Site n Lk Le Lg
+  /-- The fragile gadget locations of each location of `C`. -/
+  frag : Fin (n + 2) → Finset Lg
+  /-- Lemma 14.5 into the class, a location with a faulty fragile location being bad. -/
+  sim : ∀ {F' : Finset (Fin (n' + 2))} (r : C'.AnyCohRealization blk' F'),
+    ∃ r0 : C.AnyCohRealization Λ.blk (Λ.W.badBy (fragCount frag t) (F'.map e)),
+      r0.real.toCohRealization.out = r.real.toCohRealization.out
+
+namespace CohLevelF
+
+variable {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B'] [Fintype Lb'] [DecidableEq Lb']
+  {C' : ChCircuit n' (B' → Lb') Out} {blk' : Fin (n' + 2) → Finset B'}
+  {C : ChCircuit n (B → Lb) Out} {Λ : Layout n B Lk} {t : ℕ}
+  {S' S : Type} {cfg' : (B' → Lb') → S'} {inv' : ℕ → S' → Prop} {cfg : (B → Lb) → S}
+  {inv : ℕ → S → Prop}
+
+/-- The locations of `C'` in the exRec of the location `j` of `C`. -/
+def exRecPre (H : CohLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) : Finset (Fin (n' + 2)) :=
+  univ.filter fun x => H.e x ∈ Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false
+
+/-- The locations of `C'` at the fragile gadget locations of the location `j` of `C`. -/
+def fragPre (H : CohLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) : Finset (Fin (n' + 2)) :=
+  univ.filter fun x => ∃ a ∈ H.frag j, H.e x = DagExRec.Site.gad (Lg := fun _ => Lg) j a
+
+omit [Fintype Out] in
+/-- The fragile locations of `j` lie in its exRec. -/
+theorem fragPre_subset_exRecPre (H : CohLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
+    H.fragPre j ⊆ H.exRecPre j := by
+  intro x hx
+  obtain ⟨a, -, ha⟩ := (mem_filter.1 hx).2
+  refine mem_filter.2 ⟨mem_univ _, ?_⟩
+  rw [ha, DagExRec.Wiring.mem_exRec, DagExRec.Wiring.inExRec_gad]
+
+omit [Fintype Out] in
+/-- The exRec of `j` has at most as many locations of `C'` as locations of `FT(C)`. -/
+theorem card_exRecPre_le (H : CohLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
+    #(H.exRecPre j) ≤ #(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) :=
+  card_le_card_of_injOn H.e (fun _ hx => (mem_filter.1 hx).2) H.e.injective.injOn
+
+/-- **The malignant sets of a location**: the sets of `t + 1` non-fragile locations of its
+exRec, and the singletons of its fragile locations. -/
+def malignant (H : CohLevelF C' blk' C Λ t Le Lg) (j : Fin (n + 2)) :
+    Finset (Finset (Fin (n' + 2))) :=
+  (H.exRecPre j \ H.fragPre j).powersetCard (t + 1) ∪ (H.fragPre j).image fun x => {x}
+
+omit [Fintype Out] in
+-- SKEL unit=g15.mx_level size=M route=Wiring.exists_disjoint_witnessBy for fragCount, pull back
+/-- **The bad locations have pairwise disjoint malignant witnesses in the fault path**
+(Procedure 14.1 with fragile locations): a bad location has a faulty fragile location, or
+`t + 1` faults in its truncated exRec none of which is fragile. -/
+theorem exists_disjoint_witness (H : CohLevelF C' blk' C Λ t Le Lg)
+    (F' : Finset (Fin (n' + 2))) :
+    ∃ g : Fin (n + 2) → Finset (Fin (n' + 2)),
+      (∀ j ∈ Λ.W.badBy (fragCount H.frag t) (F'.map H.e),
+          g j ∈ H.malignant j ∧ g j ⊆ F') ∧
+        ∀ j ∈ Λ.W.badBy (fragCount H.frag t) (F'.map H.e),
+          ∀ j' ∈ Λ.W.badBy (fragCount H.frag t) (F'.map H.e), j ≠ j' →
+            Disjoint (g j) (g j') := by
+  sorry
+
+/-- **The level reduction of one level with fragile locations and coherently ideal
+locations** (Gottesman, Lemma 14.5, Theorem 14.6, Procedure 14.1, Sections 13.5, 15.3.1). -/
+noncomputable def levelReduction (H : CohLevelF C' blk' C Λ t Le Lg)
+    (hC' : C'.IsClassical cfg' inv') (hC : C.IsClassical cfg inv) :
+    LevelReduction (C'.noisyCoh blk' hC') (C.noisyCoh Λ.blk hC) where
+  bad F' := Λ.W.badBy (fragCount H.frag t) (F'.map H.e)
+  malignant := H.malignant
+  sim r := H.sim r
+  exists_disjoint_witness := H.exists_disjoint_witness
+
+-- SKEL unit=g15.mx_level size=M route=port of CMLevelF.rate_le (same malignant sets)
+/-- **The rate of a simulated location** (Gottesman, Theorem 14.6): at most
+`C(A, t + 1) q ^ (t + 1)` plus the rates of its fragile locations, `q` a bound of the rates of
+the non-fragile locations of its exRec, of at most `A` locations. -/
+theorem rate_le (H : CohLevelF C' blk' C Λ t Le Lg) (hC' : C'.IsClassical cfg' inv')
+    (hC : C.IsClassical cfg inv) {A : ℕ}
+    (hA : ∀ j, #(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) ≤ A)
+    {p : Fin (n' + 2) → ℝ} {q : ℝ} (hp0 : ∀ x, 0 ≤ p x) (hq0 : 0 ≤ q) (j : Fin (n + 2))
+    (hq : ∀ x ∈ H.exRecPre j, x ∉ H.fragPre j → p x ≤ q) :
+    (H.levelReduction hC' hC).rate p j ≤
+      A.choose (t + 1) * q ^ (t + 1) + ∑ x ∈ H.fragPre j, p x := by
+  sorry
+
+-- SKEL unit=g15.mx_level size=M route=port of CMLevelF.profileReduces from rate_le
+/-- **One level maps the two rates by `fragStep`** (Gottesman, Theorem 14.6 with two kinds of
+locations): when the locations without fragile part are the ordinary ones, the non-fragile
+locations of every exRec are ordinary, and the fragile locations of a location are at most one
+fragile location of the level above and `N` ordinary locations. -/
+theorem profileReduces (H : CohLevelF C' blk' C Λ t Le Lg) (hC' : C'.IsClassical cfg' inv')
+    (hC : C.IsClassical cfg inv) {A N : ℕ}
+    (hA : ∀ j, #(Λ.W.exRec (Le := Le) (Lg := fun _ => Lg) j fun _ => false) ≤ A)
+    (kind' : Fin (n' + 2) → Bool) (kind : Fin (n + 2) → Bool)
+    (hfrag : ∀ j, kind j = false → H.frag j = ∅)
+    (hord : ∀ j, ∀ x ∈ H.exRecPre j, x ∉ H.fragPre j → kind' x = false)
+    (hone : ∀ j, #((H.fragPre j).filter fun x => kind' x = true) ≤ 1)
+    (hN : ∀ j, #((H.fragPre j).filter fun x => kind' x = false) ≤ N)
+    (I : Type*) [Fintype I] {r : Bool → ℝ} (hr : 0 ≤ r) :
+    ProfileReduces I (C'.noisyCoh blk' hC') (C.noisyCoh Λ.blk hC) kind' kind r
+      (fragStep (A.choose (t + 1)) N t r) := by
+  sorry
+
+end CohLevelF
+
+/-- **A simulation of a realization of the next level by `FT(C)` with fragile gadget
+locations, correct up to the labels**: as `CohWitness`, the exRecs that are correct being those
+with at most `t` faults none of which is at a fragile location of the gadget. -/
+structure CohWitnessF (C : ChCircuit n (B → Lb) Out) (Λ : Layout n B Lk) (t : ℕ)
+    (Le Lg : Type) [Fintype Le] [DecidableEq Le] [Fintype Lg] [DecidableEq Lg]
+    (frag : Fin (n + 2) → Finset Lg) (Φ : Finset (Site n Lk Le Lg)) (out : Out → ℝ) :
+    Type 1 where
+  /-- The physical system of a block. -/
+  Y : Type
+  /-- The syndrome register of a block. -/
+  Rb : Type
+  [instFintypeY : Fintype Y]
+  [instDecEqY : DecidableEq Y]
+  [instFintypeRb : Fintype Rb]
+  [instDecEqRb : DecidableEq Rb]
+  /-- The simulation `FT(C)`. -/
+  P : MBSim C.shadow Λ (fun _ : B => Y) (B → Rb) Le Lg
+  /-- Decoding keeps operators on the blocks they act on. -/
+  dec_local : ∀ (S : Finset B) (M : Matrix (B → Y) (B → Y) ℂ),
+    Matrix.IsSupportedOn (X := fun _ : B => Y) M S → IsBlockLocal (P.dec * M * P.decᴴ) S
+  /-- Theorem 14.1 up to the labels, with local filters, for the exRecs without a faulty
+  fragile location. -/
+  correct : P.CorrectCohL (fragCount frag t)
+  /-- The realization of the noisy `FT(C)`. -/
+  real : P.Realization Φ
+  /-- It has the outcome distribution `out`. -/
+  out_eq : real.out = out
+
+attribute [instance] CohWitnessF.instFintypeY CohWitnessF.instDecEqY CohWitnessF.instFintypeRb
+  CohWitnessF.instDecEqRb
+
+/-- **One level with fragile gadget locations from simulations by codes** (Gottesman,
+Lemma 14.5 and Theorem 14.6, with Sections 13.5, 15.3.1): if every realization of `C'` with
+block-local faults and coherently ideal locations is a realization of a simulation `FT(C)`
+whose exRecs with at most `t` faults, none at a fragile location, are correct up to the labels,
+then `C'` and `C` form a level of a tower with fragile locations. -/
+noncomputable def CohLevelF.ofWitness {n' : ℕ} {B' Lb' : Type} [Fintype B'] [DecidableEq B']
+    [Fintype Lb'] [DecidableEq Lb'] {C' : ChCircuit n' (B' → Lb') Out}
+    {blk' : Fin (n' + 2) → Finset B'} {C : ChCircuit n (B → Lb) Out} {Λ : Layout n B Lk}
+    {t : ℕ} (e : Fin (n' + 2) ↪ Site n Lk Le Lg) (frag : Fin (n + 2) → Finset Lg)
+    (hgate : C.GateLocal Λ.blk)
+    (sim : ∀ {F' : Finset (Fin (n' + 2))} (r : C'.AnyCohRealization blk' F'),
+      Nonempty (CohWitnessF C Λ t Le Lg frag (F'.map e) r.real.toCohRealization.out)) :
+    CohLevelF C' blk' C Λ t Le Lg where
+  e := e
+  frag := frag
+  sim r := by
+    obtain ⟨w⟩ := sim r
+    exact ⟨⟨w.Rb, w.real.simRealCoh _ w.dec_local hgate w.correct⟩,
+      (w.real.simRealCoh_out w.dec_local hgate w.correct).trans w.out_eq⟩
+
+end Level
+
+/-! ### The tower -/
+
+section Tower
+
+variable {Out : Type} [Fintype Out] [DecidableEq Out] {n : ℕ → ℕ}
+  {B Lb Lk Le Lg S : ℕ → Type} [∀ k, Fintype (B k)] [∀ k, DecidableEq (B k)]
+  [∀ k, Fintype (Lb k)] [∀ k, DecidableEq (Lb k)]
+  [∀ k, Fintype (Lk k)] [∀ k, Fintype (Le k)] [∀ k, DecidableEq (Le k)]
+  [∀ k, Fintype (Lg k)] [∀ k, DecidableEq (Lg k)]
+  [∀ k, DecidableEq (Lk k)]
+
+-- SKEL unit=g15.mx_level size=M route=port of exists_advNoise_zero_cmTowerF with profileReduces
+/-- **`l` levels of a tower with fragile locations and coherently ideal locations**
+(Gottesman, Theorem 10.4 with Theorems 14.6, 14.7 and Sections 13.5, 15.3.1, `t = 1`): noise of
+rate `p` with `C(A, 2) p ≤ 1 / 2` on the level `l` is simulated by noise on the level `0`
+whose ordinary locations have the rate `(C(A, 2) p) ^ (2 ^ l) / C(A, 2)` and whose fragile
+locations have the rate `(2 N + 3) p`. -/
+theorem exists_advNoise_zero_cohTowerF (C : ∀ k, ChCircuit (n k) (B k → Lb k) Out)
+    (Λ : ∀ k, Layout (n k) (B k) (Lk k)) {cfg : ∀ k, (B k → Lb k) → S k}
+    {inv : ∀ k, ℕ → S k → Prop} (hC : ∀ k, (C k).IsClassical (cfg k) (inv k))
+    (H : ∀ k, CohLevelF (C (k + 1)) (Λ (k + 1)).blk (C k) (Λ k) 1 (Le k) (Lg k))
+    (kind : ∀ k, Fin (n k + 2) → Bool)
+    (hfrag : ∀ k j, kind k j = false → (H k).frag j = ∅)
+    (hord : ∀ k j, ∀ x ∈ (H k).exRecPre j, x ∉ (H k).fragPre j → kind (k + 1) x = false)
+    {N : ℕ} (hone : ∀ k j, #(((H k).fragPre j).filter fun x => kind (k + 1) x = true) ≤ 1)
+    (hN : ∀ k j, #(((H k).fragPre j).filter fun x => kind (k + 1) x = false) ≤ N)
+    {A : ℕ} (hA2 : 2 ≤ A)
+    (hA : ∀ k j, #((Λ k).W.exRec (Le := Le k) (Lg := fun _ => Lg k) j fun _ => false) ≤ A)
+    {I : Type*} [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
+    (hp : (A.choose 2 : ℝ) * p ≤ 1 / 2) (l : ℕ)
+    (ν : AdvNoise ((C l).noisyCoh (Λ l).blk (hC l)) I) (hν : ∀ L, ν.rate L ≤ p) :
+    ∃ ν₀ : AdvNoise ((C 0).noisyCoh (Λ 0).blk (hC 0)) I, ν₀.out = ν.out ∧
+      ∀ L, ν₀.rate L ≤ if kind 0 L = true then (2 * N + 3) * p
+        else 1 / (A.choose 2 : ℝ) * ((A.choose 2 : ℝ) * p) ^ 2 ^ l := by
+  sorry
+
+end Tower
+
+end HilbertMB
