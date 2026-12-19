@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.Hamiltonian.Coherent157Decoder
+import FTQCSkel.FT.Hamiltonian.Coherent157CompleteAux
 
 /-!
 # Lemma 15.7: the vectors fixed by the stabilizers avoiding `Ω` are fault runs on `Ω`
@@ -32,12 +33,23 @@ open QCoh CSSTower HTower STower CoherentTower
 
 variable {Out : Type}
 
--- SKEL unit=g15.lc_complete size=L route=prefix induction; runs span the code of the prefix
 /-- **Completeness of the spacetime stabilizers**: a vector fixed by every spacetime stabilizer
-of `D` avoiding `A` is a combination of fault runs of `D` on `A`. -/
+of `D` avoiding `A` is a combination of fault runs of `D` on `A`. The proof does not use the
+order of the preparations: the averaging family of the program (`QHam.stabAvg_prog`) fixes `ξ`
+member by member, and its sum maps `ξ` into the span of the fault runs. -/
 theorem stabFix_le_runSpanC (D : STower.Circuit Out) (hD : PrepFirstH D.gates ∅ D.prog)
     (A : Finset D.L) : stabFix D A ≤ runSpanC D A := by
-  sorry
+  have _ := hD
+  intro ξ hξ
+  obtain ⟨ι, _, V, i₀, hst, -, -, -, hsum⟩ := stabAvg_prog D A
+  have hclear : ClearOff D.prog ξ := fun _ l hl _ => absurd (D.complete l) hl
+  have e : ∑ i, (V i).act ξ = (Fintype.card ι : ℂ) • ξ := by
+    rw [sum_congr rfl fun i _ => mem_stabFix.mp hξ (V i) (hst i), sum_const, card_univ,
+      Nat.cast_smul_eq_nsmul]
+  have hc : (Fintype.card ι : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Fintype.card_pos_iff.mpr ⟨i₀⟩).ne'
+  have h := hsum ξ hclear
+  rw [e] at h
+  exact (Submodule.smul_mem_iff _ hc).mp h
 
 /-- The vectors fixed by the spacetime stabilizers avoiding `A` are the combinations of the
 fault runs on `A`. -/
