@@ -31,7 +31,8 @@ gadget: this is the condition under which it passes through the SWAP conversion 
 
 ## Main statements
 
-* `BS5Line.spath_zero_init`: for qubits prepared first the initial `Z` bits are irrelevant.
+* `BS5Line.spath_zero_init_of_nodup`: for qubits prepared first the initial `Z` bits are
+  irrelevant, along a program without repeated labels (with repeated labels it is false).
 * `BS5Line.spath_ftC_zero`, `BS5Line.spath_ftC` (**the lift**).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
@@ -151,17 +152,6 @@ theorem spath_untouched (β h p : L → Bool) (A : Finset L) :
         refine sstep_local hs (fun j hj => ?_) (fun j hj => by simp [v₁', patch, hj])
           fun j hj => by simp [v₁', patch, hj]
         exact ⟨((hagr j (hnU j hj)).1).symm, ((hagr j (hnU j hj)).2).symm⟩
-
--- SKEL unit=g15.lr_walk size=M route=induction on P generalizing the set of untouched qubits
-/-- **For qubits prepared first the initial `Z` bits are irrelevant**: a binary symplectic path
-from bits without `X` part, along a program whose qubits are prepared first, gives a path from
-the trivial bits with the same flips of the measurement records. -/
-theorem spath_zero_init (β : L → Bool) (A : Finset L) (P : List (L × Op Q))
-    (hP : ∀ q, FirstPrep P q) {z₀ : Q → F2} {w : Fr Q} {F : L → Bool}
-    (h : SPath β (fun _ => false) (fun _ => false) A P (0, z₀) w F) :
-    ∃ (w' : Fr Q) (F' : L → Bool),
-      SPath β (fun _ => false) (fun _ => false) A P (0, 0) w' F' ∧ regRec P F' = regRec P F := by
-  sorry
 
 /-- **For qubits prepared first the initial `Z` bits are irrelevant**, along a program without
 repeated labels. -/

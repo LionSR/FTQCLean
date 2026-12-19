@@ -80,6 +80,25 @@ end RecLaw
 
 section Input
 
+section Norm
+
+variable {m n : Type} [Fintype m] [Fintype n]
+
+/-- The squared length of a complex vector is the pairing of its conjugate with itself. -/
+theorem ofReal_sum_norm_sq (w : n → ℂ) : ((∑ x, ‖w x‖ ^ 2 : ℝ) : ℂ) = star w ⬝ᵥ w := by
+  push_cast
+  exact Finset.sum_congr rfl fun x _ => (Complex.conj_mul' (w x)).symm
+
+/-- A matrix with orthonormal columns keeps the squared length of every vector. -/
+theorem sum_norm_sq_mulVec_of_isometry [DecidableEq n] {M : Matrix m n ℂ} (hM : Mᴴ * M = 1)
+    (v : n → ℂ) : ∑ x, ‖(M *ᵥ v) x‖ ^ 2 = ∑ x, ‖v x‖ ^ 2 := by
+  have h : star (M *ᵥ v) ⬝ᵥ (M *ᵥ v) = star v ⬝ᵥ v := by
+    rw [Matrix.star_mulVec, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, hM,
+      Matrix.one_mulVec]
+  exact_mod_cast (ofReal_sum_norm_sq _).trans (h.trans (ofReal_sum_norm_sq _).symm)
+
+end Norm
+
 variable {Out : Type} (A : UCirc Out) {N₀ : ℕ} (e₀ : A.C.Q ≃ Fin N₀)
 
 /-- **The pure input encoded once more per level**: `ψ` at the level `0`, and at the level
@@ -90,24 +109,33 @@ noncomputable def encU : (k : ℕ) → ((A.C.Q → F2) → ℂ) → ((ultower A 
 
 variable {A}
 
--- SKEL unit=g15.lu5_paths size=S route=induction on k, vecMulVec of mulVec and star of mulVec
 /-- **The input of every level is the pure state of the encoded vector**, when the input of the
 circuit is the pure state of `ψ`. -/
 theorem inp_ultower_eq {ψ : (A.C.Q → F2) → ℂ} (hψ : A.ρ = vecMulVec ψ (star ψ)) (k : ℕ) :
     (ultower A e₀ k).lv.inp = vecMulVec (encU A e₀ k ψ) (star (encU A e₀ k ψ)) := by
-  sorry
+  induction k with
+  | zero => exact hψ
+  | succ k ih =>
+    change encWc (Q := (ultower A e₀ k).lv.B.Q) false * (ultower A e₀ k).lv.inp *
+      (encWc (Q := (ultower A e₀ k).lv.B.Q) false)ᴴ = _
+    rw [ih, Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, ← Matrix.star_mulVec]
+    rfl
 
--- SKEL unit=g15.lu5_paths size=S route=induction on k with encWc_isometry
 /-- **The compact encoding preserves the norm.** -/
 theorem sum_norm_encU (ψ : (A.C.Q → F2) → ℂ) (k : ℕ) :
     ∑ y, ‖encU A e₀ k ψ y‖ ^ 2 = ∑ y, ‖ψ y‖ ^ 2 := by
-  sorry
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [← ih]
+    exact sum_norm_sq_mulVec_of_isometry (encWc_isometry false) _
 
--- SKEL unit=g15.lu5_paths size=S route=the trace of vecMulVec ψ (star ψ) is the sum of |ψ y|²
 /-- A pure input state is given by a unit vector. -/
 theorem UCirc.sum_norm_of_pure {ψ : (A.C.Q → F2) → ℂ} (hψ : A.ρ = vecMulVec ψ (star ψ)) :
     ∑ y, ‖ψ y‖ ^ 2 = 1 := by
-  sorry
+  have h := A.hρ.trace_eq
+  rw [hψ, Matrix.trace_vecMulVec, dotProduct_comm, ← ofReal_sum_norm_sq] at h
+  exact_mod_cast h
 
 end Input
 
@@ -128,7 +156,38 @@ noncomputable def cbadU : (m : ℕ) → Finset (ultower A e₀ m).lv.B.L → Fin
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
--- SKEL unit=g15.lu5_paths size=M route=as norm_sum_cbadLine_ne_le, isLocallyBounded_lineLevel
+/-- **Lemma 15.7 for every level of the universal line tower, concatenated**: if the fault-path
+operators of the level `m` are locally bounded with the amplitude `q ≤ 10⁻⁶⁰`, the level-`0`
+operators (eq. (15.67) iterated) are locally bounded with the amplitude `cohRate q m`. -/
+theorem isLocallyBounded_sum_cbadU (m : ℕ) :
+    ∀ (Wt : Finset (ultower A e₀ m).lv.B.L → E) (q : ℝ), 0 ≤ q → q ≤ 1 / 10 ^ 60 →
+      IsLocallyBounded Wt (fun _ => q) →
+        IsLocallyBounded (fun Ω => ∑ Φ with cbadU A e₀ h0 m Φ = Ω, Wt Φ)
+          fun _ => cohRate q m := by
+  induction m with
+  | zero =>
+    intro Wt q _ _ hW S
+    have h : (fun Ω => ∑ Φ with cbadU A e₀ h0 0 Φ = Ω, Wt Φ) = Wt := by
+      funext Ω
+      change ∑ Φ ∈ univ.filter (fun Φ : Finset A.C.L => Φ = Ω), Wt Φ = Wt Ω
+      rw [filter_eq', ite_eq_left (mem_univ _)]
+      exact sum_singleton _ _
+    rw [h, cohRate_zero]
+    exact hW S
+  | succ m ih =>
+    intro Wt q hq hle hW
+    have hstep := isLocallyBounded_lineLevel ((ultower A e₀ m).lv.slice 0) (ultower A e₀ m).e
+      (lineNN_ultower e₀ h0 m) hq
+      (by linarith [show (1 : ℝ) / 10 ^ 60 ≤ 1 / 2 by norm_num]) (small_line hq hle) hW
+    have h1 := cohStep_le_half hq hle
+    have h := ih _ (cohStep q) (cohStep_nonneg hq) (h1.trans ((half_le_self hq).trans hle)) hstep
+    rw [cohRate_succ]
+    refine fun S => le_trans (le_of_eq ?_) (h S)
+    congr 1
+    refine sum_congr rfl fun Ω _ => ?_
+    simp only [NonMarkovianLevel.levelWeight, AddMonoidHom.id_apply]
+    exact QCoh.sum_filter_comp_eq _ (cbadU A e₀ h0 m) Wt Ω
+
 /-- **Lemma 15.7 for the universal line tower, concatenated** (eqs. (15.97)-(15.102)): if the
 fault-path operators of the level `m` are locally bounded with the amplitude `q ≤ 10⁻⁶⁰`, the
 fault paths with a nonempty level-`0` fault path sum to at most `(1 + cohRate q m) ^ T - 1`,
@@ -136,9 +195,22 @@ fault paths with a nonempty level-`0` fault path sum to at most `(1 + cohRate q 
 theorem norm_sum_cbadU_ne_le {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1 / 10 ^ 60) (m : ℕ)
     (Wt : Finset (ultower A e₀ m).lv.B.L → E) (hW : IsLocallyBounded Wt fun _ => q) :
     ‖∑ Φ with cbadU A e₀ h0 m Φ ≠ ∅, Wt Φ‖ ≤ (1 + cohRate q m) ^ Fintype.card A.C.L - 1 := by
-  sorry
+  have h := NonMarkovianThreshold.norm_sum_nonempty_le
+    (isLocallyBounded_sum_cbadU A e₀ h0 m Wt q hq hq' hW)
+  rw [prod_const, card_univ] at h
+  refine le_trans (le_of_eq ?_) h
+  congr 1
+  rw [sum_filter, sum_filter, ← sum_fiberwise univ (cbadU A e₀ h0 m)
+    (fun Φ => if cbadU A e₀ h0 m Φ ≠ ∅ then Wt Φ else 0)]
+  refine sum_congr rfl fun Ω _ => ?_
+  by_cases h : Ω.Nonempty
+  · rw [ite_eq_left h]
+    refine sum_congr rfl fun Φ hΦ => ?_
+    rw [(mem_filter.mp hΦ).2, ite_eq_left (ne_empty_iff_nonempty.mpr h)]
+  · rw [ite_eq_right h]
+    refine sum_eq_zero fun Φ hΦ => ?_
+    rw [(mem_filter.mp hΦ).2, ite_eq_right fun h' => h (ne_empty_iff_nonempty.mp h')]
 
--- SKEL unit=g15.lu5_paths size=M route=induction on m with bornLawI_line on the slice of κ
 /-- **Lemma 14.5 and Theorem 14.6 iterated on the line, on every branch, in the Born rule**: on
 every logical record `κ`, Pauli faults `F` of the level `m` confined to a fault path whose
 level-`0` fault path is empty give, on the encoded input, the Born law of the logical circuit
@@ -148,9 +220,18 @@ theorem bornLawI_slice_eq_of_cbadU_eq_empty (m : ℕ) (Φ : Finset (ultower A e�
     (h : cbadU A e₀ h0 m Φ = ∅) :
     bornLawI ((ultower A e₀ m).lv.slice κ) (ultower A e₀ m).lv.inp F =
       bornLawI ((ulevel0 A).slice κ) A.ρ 0 := by
-  sorry
+  induction m with
+  | zero =>
+    change Φ = ∅ at h
+    subst h
+    obtain rfl : F = 0 := funext fun l => hF l (notMem_empty l)
+    rfl
+  | succ m ih =>
+    obtain ⟨G, hG, hlaw⟩ := bornLawI_line ((ultower A e₀ m).lv.slice κ) (ultower A e₀ m).e
+      (lineNN_ultower e₀ h0 m) (Φ := Φ) hF
+    exact (hlaw (ultower A e₀ m).lv.inp).trans (ih ((lineLevelReduction
+      ((ultower A e₀ m).lv.slice 0) (ultower A e₀ m).e (lineNN_ultower e₀ h0 m)).bad Φ) G hG h)
 
--- SKEL unit=g15.lu5_paths size=S route=the previous theorem at κ, bornLawI_slice_zero, roK_dec
 /-- **A record of positive probability on a good fault path decodes to a possible logical
 record**: if Pauli faults confined to a fault path with empty level-`0` fault path give the
 physical record `r` a positive Born probability in the branch `κ` that the controller decodes
@@ -161,7 +242,18 @@ theorem recLaw_pos_of_recDistI_pos (m : ℕ) (Φ : Finset (ultower A e₀ m).lv.
     (hr : 0 < recDistI ((ultower A e₀ m).lv.slice ((ultower A e₀ m).lv.dec r))
       (ultower A e₀ m).lv.inp F r) :
     0 < A.recLaw ((ultower A e₀ m).lv.dec r) := by
-  sorry
+  have hg := ugood_ultower e₀ m
+  have hlaw := congrFun (bornLawI_slice_eq_of_cbadU_eq_empty A e₀ h0 m Φ
+    ((ultower A e₀ m).lv.dec r) F hF h) ((ultower A e₀ m).lv.dec r)
+  rw [bornLawI_slice_zero] at hlaw
+  rw [UCirc.recLaw, ← hlaw, bornLawI]
+  refine sum_pos' (fun r' _ => ?_) ⟨r, mem_univ r, ?_⟩
+  · split_ifs
+    · exact CSSInput.recDistI_nonneg ((ultower A e₀ m).lv.slice _) hg.inp.psd F r'
+    · exact le_rfl
+  · split_ifs with hc
+    · exact hr
+    · exact absurd (ULevel.roK_dec hg r) hc
 
 end Paths
 

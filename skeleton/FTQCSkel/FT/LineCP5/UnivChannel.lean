@@ -97,13 +97,6 @@ noncomputable def law [DecidableEq Out] (N : UKNoise lv K q) (φ : (lv.B.Q → F
 
 variable [DecidableEq K]
 
--- SKEL unit=g15.lu5_chan size=M route=KNoise.toQNoise fields; opOf of slices agree: ctl_congr
-theorem toQNoise_causal (N : UKNoise lv K q) (hq : 0 ≤ q) (κ κ' : A.C.L → Bool) (l : lv.B.L)
-    (h : ∀ i, A.rk i < A.rk (lv.own l) → κ i = κ' i) :
-    ((N.N κ).toQNoise hq).V l = ((N.N κ').toQNoise hq).V l ∧
-      ((N.N κ).toQNoise hq).G l = ((N.N κ').toQNoise hq).G l := by
-  sorry
-
 /-- **Causality passes to the purification on a level with causal bases**: the purified
 location `l` depends only on the outcomes decided before `l` when the Kraus operators, the
 amplitudes and the basis of `l` do. -/
@@ -122,8 +115,8 @@ theorem toQNoise_causal_of_uGood (N : UKNoise lv K q) (hq : 0 ≤ q) (hg : UGood
     rw [hc, idealK_sliceS lv (hg.bas κ κ' l h)]
 
 /-- **The purification of independent noise with feed-forward on a level with causal bases**:
-coherent noise with feed-forward on the bath of the Kraus labels, with the noise of
-`BS5Tower.UKNoise.toUNoise`. -/
+coherent noise with feed-forward on the bath of the Kraus labels. Causal bases are needed: without
+them the ideal operation at a location may depend on outcomes decided after it. -/
 noncomputable def toUNoiseOfUGood (N : UKNoise lv K q) (hq : 0 ≤ q) (hg : UGood A lv) :
     UNoise lv (Bath K) q where
   N κ := (N.N κ).toQNoise hq
@@ -149,22 +142,6 @@ theorem outDistQ_toUNoiseOfUGood [DecidableEq Out] (N : UKNoise lv K q) (hq : 0 
   · simp only [ULevel.readU, h, ite_true]
     rw [sum_comm]
   · simp only [ULevel.readU, h, ite_false, sum_const_zero]
-
-/-- **The purification of independent noise with feed-forward**: coherent noise with
-feed-forward on the bath of the Kraus labels. -/
-noncomputable def toUNoise (N : UKNoise lv K q) (hq : 0 ≤ q) : UNoise lv (Bath K) q where
-  N κ := (N.N κ).toQNoise hq
-  causal := N.toQNoise_causal hq
-
-theorem toUNoise_isIsometric (N : UKNoise lv K q) (hq : 0 ≤ q) (κ : A.C.L → Bool) :
-    ((N.toUNoise hq).N κ).IsIsometric :=
-  (N.N κ).toQNoise_isIsometric hq
-
-/-- **The outcome distribution of the purified noise is the outcome law.** -/
-theorem outDistQ_toUNoise [DecidableEq Out] (N : UKNoise lv K q) (hq : 0 ≤ q) (hg : UGood A lv)
-    (φ : (lv.B.Q → F2) → ℂ) {h₀ : Bath K} (hn : ‖h₀‖ = 1) :
-    outDistQ lv.readU ((N.toUNoise hq).evolution (vec 0 φ h₀)) = N.law φ :=
-  N.outDistQ_toUNoiseOfUGood hq hg φ hn
 
 end UKNoise
 
@@ -337,13 +314,6 @@ noncomputable def law [DecidableEq Out] (N : UDiamNoise lv ε) (φ : (lv.B.Q →
     ∑ ι : (l : lv.B.L) → ((N.N (lv.dec (regRec lv.B.prog s))).T l).Index, ∑ y,
       Complex.normSq (((N.N (lv.dec (regRec lv.B.prog s))).kraus ι s *ᵥ φ) y)
 
--- SKEL unit=g15.lu5_chan size=M route=causal for M; amp of slices agree: opOf of slices, ctl_congr
-theorem toKNoise_causal (N : UDiamNoise lv ε) (hε : 0 ≤ ε) (κ κ' : A.C.L → Bool) (l : lv.B.L)
-    (h : ∀ i, A.rk i < A.rk (lv.own l) → κ i = κ' i) :
-    ((N.N κ).toKNoise hε).M l = ((N.N κ').toKNoise hε).M l ∧
-      ((N.N κ).toKNoise hε).c l = ((N.N κ').toKNoise hε).c l := by
-  sorry
-
 /-- **Causality passes to the Kraus form on a level with causal bases**: the Kraus operators
 and the amplitudes of the purification of the ideal instrument at `l` depend only on the
 outcomes decided before `l`. -/
@@ -362,7 +332,7 @@ theorem toKNoise_causal_of_uGood (N : UDiamNoise lv ε) (hε : 0 ≤ ε) (hg : U
   rfl
 
 /-- **The Kraus form of noise close to ideal in diamond norm with feed-forward on a level with
-causal bases**, of amplitude `2 √ε`, with the noise of `BS5Tower.UDiamNoise.toUKNoise`. -/
+causal bases**, of amplitude `2 √ε`. -/
 noncomputable def toUKNoiseOfUGood (N : UDiamNoise lv ε) (hε : 0 ≤ ε) (hg : UGood A lv) :
     UKNoise lv (DLabel lv.B.Q) (2 * Real.sqrt ε) where
   N κ := (N.N κ).toKNoise hε
@@ -372,19 +342,6 @@ noncomputable def toUKNoiseOfUGood (N : UDiamNoise lv ε) (hε : 0 ≤ ε) (hg :
 bases. -/
 theorem law_toUKNoiseOfUGood [DecidableEq Out] (N : UDiamNoise lv ε) (hε : 0 ≤ ε)
     (hg : UGood A lv) (φ : (lv.B.Q → F2) → ℂ) : (N.toUKNoiseOfUGood hε hg).law φ = N.law φ := by
-  funext o
-  exact sum_congr rfl fun s _ => (N.N _).sum_kraus_toKNoise hε φ s
-
-/-- **The Kraus form of noise close to ideal in diamond norm with feed-forward**, of amplitude
-`2 √ε`. -/
-noncomputable def toUKNoise (N : UDiamNoise lv ε) (hε : 0 ≤ ε) :
-    UKNoise lv (DLabel lv.B.Q) (2 * Real.sqrt ε) where
-  N κ := (N.N κ).toKNoise hε
-  causal := N.toKNoise_causal hε
-
-/-- **The Kraus form has the outcome distribution of the channels.** -/
-theorem law_toUKNoise [DecidableEq Out] (N : UDiamNoise lv ε) (hε : 0 ≤ ε)
-    (φ : (lv.B.Q → F2) → ℂ) : (N.toUKNoise hε).law φ = N.law φ := by
   funext o
   exact sum_congr rfl fun s _ => (N.N _).sum_kraus_toKNoise hε φ s
 

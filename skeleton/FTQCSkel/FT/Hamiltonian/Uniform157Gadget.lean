@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.Hamiltonian.Uniform157Star
+import FTQCSkel.FT.Hamiltonian.Uniform157Weights
 
 /-!
 # Lemma 15.7: the \*-decoder of the Steane gadgets
@@ -15,7 +16,9 @@ cells and the Steane decoding, in the tracked frame, of the final blocks; the lo
 are the logical flips of the blocks with their syndrome corrections; the fault runs with bad
 locations in `Ω` are fixed by the logical stabilizers avoiding `Ω` because a good extended
 rectangle acts on the decoded configuration as its ideal location (Section 14.4.2, the proof
-of Theorem 14.4 rectangle by rectangle).
+of Theorem 14.4 rectangle by rectangle). A logical shift is not a product of flips of blocks:
+it is the combination of the lifts of the shift over the representatives of the logical
+operators at the locations, with the weights of `QHam.starWt`.
 
 ## Main statements
 
@@ -33,7 +36,7 @@ open QCoh CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLim
 
 variable {Out : Type}
 
--- SKEL unit=g15.lu_gadget size=L route=tracked Steane decoding and logical shifts; see unit
+-- SKEL unit=g15.lu_gadget size=L route=weighted lifts over odd representatives (Uniform157Weights)
 /-- **The \*-decoder of one level** (Lemma 15.7, eq. (15.67); Section 14.4.2): one level of the
 Steane simulation with its waiting steps has decoded configurations and logical shifts for
 which the fault runs with bad locations in `Ω` are fixed by the logical stabilizers avoiding
