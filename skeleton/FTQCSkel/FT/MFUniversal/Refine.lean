@@ -47,7 +47,25 @@ section Generic
 
 variable {L : Type} [Fintype L] [DecidableEq L]
 
--- SKEL unit=g15.mu_refine size=M route=induction on N; Submodule.span_mul_span; prodUpTo of append
+/-- A combination of operators of `S m` times a combination of products of one operator of `S l`
+for each of the first `m` steps is a combination of such products for the first `m + 1` steps. -/
+theorem mul_mem_span_prodSet {S : ℕ → Set (Matrix L L ℂ)} {m : ℕ} {A B : Matrix L L ℂ}
+    (hA : A ∈ Submodule.span ℂ (S m)) (hB : B ∈ Submodule.span ℂ (prodSet S m)) :
+    A * B ∈ Submodule.span ℂ (prodSet S (m + 1)) := by
+  have h := Submodule.mul_mem_mul hA hB
+  rw [Submodule.span_mul_span] at h
+  refine Submodule.span_mono ?_ h
+  rintro _ ⟨X, hX, _, ⟨Y, hY, rfl⟩, rfl⟩
+  refine ⟨Function.update Y m X, fun l hl => ?_, ?_⟩
+  · by_cases h : l = m
+    · subst h
+      simpa using hX
+    · rw [Function.update_of_ne h]
+      exact hY l (by omega)
+  · rw [prodUpTo_succ, Function.update_self]
+    congr 1
+    exact prodUpTo_congr fun t ht => (Function.update_of_ne (Nat.ne_of_lt ht) _ _).symm
+
 /-- **Products along a refined list of locations**: if every product of one operator per
 location of the group `sub l` is a combination of operators of `S l`, every product of one
 operator per location of the concatenation of the groups is a combination of products of one
@@ -58,7 +76,56 @@ theorem prodSet_flatMap_subset (N : ℕ) (sub : ℕ → List (Set (Matrix L L �
       prodUpTo Y (sub l).length ∈ Submodule.span ℂ (S l)) :
     prodSet (fun p => ((List.range N).flatMap sub).getD p ∅)
         ((List.range N).flatMap sub).length ⊆ Submodule.span ℂ (prodSet S N) := by
-  sorry
+  induction N with
+  | zero =>
+    rintro _ ⟨Y, -, rfl⟩
+    exact Submodule.subset_span ⟨Y, fun l hl => absurd hl (Nat.not_lt_zero _), rfl⟩
+  | succ N ih =>
+    rintro _ ⟨Y, hY, rfl⟩
+    have hsplit : (List.range (N + 1)).flatMap sub = (List.range N).flatMap sub ++ sub N := by
+      rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
+    simp only [hsplit] at hY ⊢
+    rw [List.length_append, prodUpTo_add]
+    refine mul_mem_span_prodSet (h N (by omega) _ fun i hi => ?_)
+      (ih (fun l hl => h l (by omega)) ⟨Y, fun p hp => ?_, rfl⟩)
+    · have hi' := hY (((List.range N).flatMap sub).length + i) (by
+        rw [List.length_append]
+        omega)
+      rwa [List.getD_append_right _ _ _ _ (by omega), Nat.add_sub_cancel_left,
+        List.getD_eq_getElem _ _ hi] at hi'
+    · have hp' := hY p (by
+        rw [List.length_append]
+        omega)
+      rwa [List.getD_append _ _ _ _ hp] at hp'
+
+/-- The total lengths of the first `a` and of the first `b ≥ a` groups. -/
+theorem sum_map_range_le (g : ℕ → ℕ) {a b : ℕ} (h : a ≤ b) :
+    ((List.range a).map g).sum ≤ ((List.range b).map g).sum := by
+  induction b, h using Nat.le_induction with
+  | base => exact le_rfl
+  | succ n _ ih =>
+    rw [List.sum_range_succ]
+    omega
+
+/-- **The entries of a concatenation of groups**: the entry `start l + i` of the concatenation of
+the groups `sub 0, …, sub (N - 1)` is the entry `i` of the group `sub l`, where `start l` is the
+total length of the groups before `l`. -/
+theorem getD_flatMap_range {α : Type} (sub : ℕ → List α) (len : ℕ → ℕ)
+    (hlen : ∀ l, (sub l).length = len l) (d : α) :
+    ∀ N, ∀ l < N, ∀ i < len l,
+      ((List.range N).flatMap sub).getD (((List.range l).map len).sum + i) d = (sub l).getD i d
+  | 0, _, hl, _, _ => absurd hl (Nat.not_lt_zero _)
+  | N + 1, l, hl, i, hi => by
+    have hflat : ((List.range N).flatMap sub).length = ((List.range N).map len).sum := by
+      rw [List.length_flatMap]
+      simp only [hlen]
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hl with hl | rfl
+    · have hle := sum_map_range_le len (Nat.succ_le_of_lt hl)
+      rw [List.sum_range_succ] at hle
+      rw [List.getD_append _ _ _ _ (by omega)]
+      exact getD_flatMap_range sub len hlen d N l hl i hi
+    · rw [List.getD_append_right _ _ _ _ (by omega), hflat, Nat.add_sub_cancel_left]
 
 end Generic
 

@@ -40,7 +40,7 @@ Section 6.5, Theorem 6.9, p. 107.
   maximality of the Clifford group.
 -/
 
-open Matrix ClosedSubgroupTangent UniversalityInfinite
+open Matrix ClosedSubgroupTangent UniversalityInfinite Filter Topology
 
 namespace CliffordDense
 
@@ -90,13 +90,6 @@ theorem clifford_le_phaseSat {G : Subgroup (Matrix.unitaryGroup (ι → F2) ℂ)
   change (C : Matrix (ι → F2) (ι → F2) ℂ) = μ • μ⁻¹ • (C : Matrix (ι → F2) (ι → F2) ℂ)
   rw [smul_smul, mul_inv_cancel₀ hμ0, one_smul]
 
--- SKEL unit=g6.cd_diag size=M route=let `W` have determinant one and `N = 2^(card ι)`. By density
---   `W = lim μ_k • g_k` with `g_k ∈ G`, `|μ_k| = 1` (sequences: the unitary group is metrizable;
---   or work with neighbourhoods). Taking determinants, `μ_k^N → 1`. The unit circle is compact, so
---   along a subsequence `μ_k → μ` with `μ^N = 1`, and `g_k → μ⁻¹ • W`. The scalar matrix `μ • 1`
---   is a Clifford unitary (`Universality.phase_mem_clifford`) of determinant `μ^N = 1`, hence in
---   `G` by `hC`; multiplication by it is continuous and maps the image of `G` into itself, so `W =
---   (μ • 1) * (μ⁻¹ • W)` is in the closure
 /-- **From the unitary group to the special unitary group.** Let `G` consist of unitaries of
 determinant one and contain the Clifford unitaries of determinant one. If the phase saturation
 of `G` is dense in the unitary group, every unitary of determinant one is a limit of elements
@@ -109,7 +102,45 @@ theorem specialUnitaryGroup_subset_closure_of_dense_phaseSat
     (Matrix.specialUnitaryGroup (ι → F2) ℂ : Set (Matrix (ι → F2) (ι → F2) ℂ)) ⊆
       closure ((fun U : Matrix.unitaryGroup (ι → F2) ℂ => (U : Matrix (ι → F2) (ι → F2) ℂ)) ''
         (G : Set (Matrix.unitaryGroup (ι → F2) ℂ))) := by
-  sorry
+  intro W hW
+  obtain ⟨hWu, hWdet⟩ := Matrix.mem_specialUnitaryGroup_iff.mp hW
+  obtain ⟨u, hu, hut⟩ : ∃ u : ℕ → Matrix.unitaryGroup (ι → F2) ℂ, (∀ k, u k ∈ phaseSat G) ∧
+      Tendsto u atTop (𝓝 ⟨W, hWu⟩) := by
+    open scoped Matrix.Norms.L2Operator in
+    exact mem_closure_iff_seq_limit.mp (hd _)
+  have hu' : ∀ k, ∃ μ : ℂ, ‖μ‖ = 1 ∧ ∃ g ∈ G,
+      ((u k : Matrix.unitaryGroup (ι → F2) ℂ) : Matrix (ι → F2) (ι → F2) ℂ) =
+        μ • (g : Matrix (ι → F2) (ι → F2) ℂ) := hu
+  choose μ hμ g hg hug using hu'
+  obtain ⟨ν, hν, φ, hφm, hφ⟩ := (isCompact_sphere (0 : ℂ) 1).tendsto_subseq
+    fun k => mem_sphere_zero_iff_norm.mpr (hμ k)
+  have hν0 : ν ≠ 0 := norm_ne_zero_iff.mp (by rw [mem_sphere_zero_iff_norm.mp hν]; norm_num)
+  have huW : Tendsto (fun k => ((u (φ k) : Matrix.unitaryGroup (ι → F2) ℂ) :
+      Matrix (ι → F2) (ι → F2) ℂ)) atTop (𝓝 W) :=
+    ((continuous_subtypeVal.tendsto _).comp hut).comp hφm.tendsto_atTop
+  have hνN : ν ^ Fintype.card (ι → F2) = 1 := by
+    refine tendsto_nhds_unique (hφ.pow _) ?_
+    rw [← hWdet]
+    refine ((continuous_id.matrix_det.tendsto W).comp huW).congr fun k => ?_
+    simp only [Function.comp_apply, id, hug, Matrix.det_smul, hG _ (hg _), mul_one]
+  have hP : ν • (1 : Matrix (ι → F2) (ι → F2) ℂ) ∈ Matrix.unitaryGroup (ι → F2) ℂ := by
+    rw [Matrix.mem_unitaryGroup_iff, star_smul, star_one, Matrix.smul_mul,
+      Matrix.mul_smul, Matrix.one_mul, smul_smul, Complex.star_def, Complex.mul_conj',
+      mem_sphere_zero_iff_norm.mp hν]
+    simp
+  have hPG : (⟨ν • 1, hP⟩ : Matrix.unitaryGroup (ι → F2) ℂ) ∈ G :=
+    hC _ (Universality.phase_mem_clifford rfl) (by
+      change (ν • (1 : Matrix (ι → F2) (ι → F2) ℂ)).det = 1
+      rw [Matrix.det_smul, Matrix.det_one, mul_one, hνN])
+  have hlim := (tendsto_const_nhds (x := ν)).mul (hφ.inv₀ hν0) |>.smul huW
+  rw [mul_inv_cancel₀ hν0, one_smul] at hlim
+  refine mem_closure_of_tendsto hlim (Filter.Eventually.of_forall fun k =>
+    ⟨_, G.mul_mem hPG (hg (φ k)), ?_⟩)
+  have hμ0 : μ (φ k) ≠ 0 :=
+    norm_ne_zero_iff.mp (by rw [hμ]; norm_num)
+  change (ν • (1 : Matrix (ι → F2) (ι → F2) ℂ)) * (g (φ k) : Matrix (ι → F2) (ι → F2) ℂ) = _
+  rw [Function.comp_apply, hug, smul_smul, Matrix.smul_mul, Matrix.one_mul, mul_assoc,
+    inv_mul_cancel₀ hμ0, mul_one]
 
 /-- **Gottesman, Theorem 6.9, for groups that are infinite modulo phases**, in the special
 unitary group: a group of unitaries of determinant one that contains the Clifford unitaries of

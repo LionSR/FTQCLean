@@ -101,6 +101,38 @@ theorem glue_add_single [DecidableEq ι] [DecidableEq κ] {e : κ → ι} (he : 
     rw [Pi.add_apply, glue_apply_of_forall_ne s _ hi, glue_apply_of_forall_ne s _ hi,
       Pi.single_eq_of_ne (fun hik => hi k hik.symm), add_zero]
 
+/-- Changing the qubit `k` of the sub-register before gluing changes the qubit `e k` of the
+register. -/
+theorem glue_update [DecidableEq ι] [DecidableEq κ] {e : κ → ι} (he : Function.Injective e)
+    (s : ι → F2) (x : κ → F2) (k : κ) (a : F2) :
+    glue e s (Function.update x k a) = Function.update (glue e s x) (e k) a := by
+  funext i
+  by_cases h : ∃ k', e k' = i
+  · obtain ⟨k', rfl⟩ := h
+    rw [glue_apply he]
+    by_cases hk : k' = k
+    · subst hk
+      rw [Function.update_self, Function.update_self]
+    · rw [Function.update_of_ne hk, Function.update_of_ne (he.ne hk), glue_apply he]
+  · have hi : ∀ k', e k' ≠ i := fun k' hk' => h ⟨k', hk'⟩
+    rw [glue_apply_of_forall_ne s _ hi, Function.update_of_ne (fun hik => hi k hik.symm),
+      glue_apply_of_forall_ne s _ hi]
+
+/-- Gluing into `s` depends only on the values of `s` outside the range of `e`. -/
+theorem glue_congr {e : κ → ι} {s t : ι → F2} (h : ∀ i, (∀ k, e k ≠ i) → s i = t i)
+    (x : κ → F2) : glue e s x = glue e t x := by
+  funext i
+  by_cases hi : ∃ k, e k = i
+  · simp only [glue, dite_eq_left hi]
+  · simp only [glue, dite_eq_right hi]
+    exact h i fun k hk => hi ⟨k, hk⟩
+
+/-- A basis state that agrees with `s` outside the range of `e` is obtained by gluing its own
+values on the range of `e` into `s`. -/
+theorem glue_comp_of_forall_ne {e : κ → ι} (he : Function.Injective e) {s u : ι → F2}
+    (h : ∀ i, (∀ k, e k ≠ i) → u i = s i) : glue e s (u ∘ e) = u :=
+  (glue_congr (fun i hi => (h i hi).symm) _).trans (glue_comp_self he u)
+
 /-- A matrix on the register `ι` is block diagonal along `e` if its nonzero entries relate
 basis states that agree on the qubits outside the range of `e`. -/
 def IsBlockDiag (e : κ → ι) (U : Matrix (ι → F2) (ι → F2) ℂ) : Prop :=
@@ -146,6 +178,37 @@ theorem IsBlockDiag.mul {e : κ → ι} {U V : Matrix (ι → F2) (ι → F2) �
   obtain ⟨u, -, hu⟩ := Finset.exists_ne_zero_of_sum_ne_zero hst
   exact (hU s u (left_ne_zero_of_mul hu) i hi).trans (hV u t (right_ne_zero_of_mul hu) i hi)
 
+omit [DecidableEq ι] in
+/-- The identity is block diagonal. -/
+theorem isBlockDiag_one (e : κ → ι) : IsBlockDiag e (1 : Matrix (ι → F2) (ι → F2) ℂ) := by
+  rw [← Matrix.diagonal_one]
+  exact isBlockDiag_diagonal e _
+
+/-- An entry of a one-qubit gate on a register: it vanishes unless the two basis states agree
+off the qubit `j`, and is then the entry of the one-qubit matrix. -/
+private theorem onSite_apply {ν : Type*} [Fintype ν] [DecidableEq ν] (j : ν)
+    (K : Matrix F2 F2 ℂ) (t s : ν → F2) :
+    Qubit.onSite j K t s = if ∀ i ≠ j, t i = s i then K (t j) (s j) else 0 := by
+  unfold Qubit.onSite
+  rw [Matrix.piKron_update_apply]
+  simp only [Matrix.one_apply, Finset.prod_ite_zero, Finset.prod_const_one, Finset.mem_compl,
+    Finset.mem_singleton, mul_ite, mul_one, mul_zero]
+
+/-- A one-qubit gate on a qubit in the range of `e` is block diagonal along `e`. -/
+theorem isBlockDiag_onSite (e : κ → ι) (k : κ) (K : Matrix F2 F2 ℂ) :
+    IsBlockDiag e (Qubit.onSite (e k) K) := fun s t hst i hi => by
+  rw [onSite_apply] at hst
+  split_ifs at hst with h
+  · exact h i (hi k).symm
+  · exact absurd rfl hst
+
+/-- A controlled-NOT between qubits in the range of `e` is block diagonal along `e`. -/
+theorem isBlockDiag_cnot (e : κ → ι) (c t : κ) :
+    IsBlockDiag e (Clifford.cnot (e c) (e t)) := fun s' s hst i hi => by
+  simp only [Clifford.cnot, Matrix.of_apply, ne_eq, ite_eq_right_iff, one_ne_zero, imp_false,
+    not_not] at hst
+  rw [hst, Function.update_of_ne (hi t).symm]
+
 variable [Fintype κ] [DecidableEq κ]
 
 omit [DecidableEq ι] [DecidableEq κ] in
@@ -162,15 +225,18 @@ theorem blockAt_one {e : κ → ι} (he : Function.Injective e) (s : ι → F2) 
     blockAt e s (1 : Matrix (ι → F2) (ι → F2) ℂ) = 1 := by
   rw [← Matrix.diagonal_one, blockAt_diagonal he, Matrix.diagonal_one]
 
--- SKEL unit=g6.cd_block size=S route=entrywise: in the sum over the intermediate basis state `u`
---   of the register, `V u (glue e s y) ≠ 0` forces `u` to agree with `s` outside the range of `e`,
---   so `u = glue e s (u ∘ e)`; reindex the sum by `glue e s` (injective) and discard the other
---   terms
 /-- Blocks are multiplicative when the right factor is block diagonal. -/
 theorem blockAt_mul {e : κ → ι} (he : Function.Injective e) (s : ι → F2)
     (U : Matrix (ι → F2) (ι → F2) ℂ) {V : Matrix (ι → F2) (ι → F2) ℂ} (hV : IsBlockDiag e V) :
     blockAt e s (U * V) = blockAt e s U * blockAt e s V := by
-  sorry
+  ext x y
+  rw [blockAt_apply, Matrix.mul_apply, Matrix.mul_apply]
+  refine (Fintype.sum_of_injective (glue e s) (glue_injective he s) _ _ (fun u hu => ?_)
+    fun z => rfl).symm
+  by_contra hne
+  have hu' := hV u (glue e s y) (right_ne_zero_of_mul hne)
+  exact hu ⟨u ∘ e, glue_comp_of_forall_ne he fun i hi =>
+    (hu' i hi).trans (glue_apply_of_forall_ne s y hi)⟩
 
 /-- The blocks of a block diagonal unitary are unitary. -/
 theorem blockAt_mem_unitaryGroup {e : κ → ι} (he : Function.Injective e) (s : ι → F2)
