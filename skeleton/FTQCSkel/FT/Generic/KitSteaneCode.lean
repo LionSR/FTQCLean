@@ -27,6 +27,8 @@ the workspace carried in the syndrome register; its filters do not constrain the
 * `SteaneKit.rdW_dec`: the readout decodes as the \*-decoder does.
 * `SteaneKit.isECb_of_blkOpM`, `isGaMB_steaneCode`: the ECRP and ECCP, and the GPP and GCP,
   for the code of a block from those of the Steane code on the data qubits.
+* `BlockCode.isGaMB_reindexY`, `BlockCode.IsECb.of_relabel`: the gadget properties transported
+  along relabellings of the registers.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.7, Section 12.3, Section 14.4.2.
@@ -63,6 +65,8 @@ block. -/
 abbrev blkRel (B : Type) (e : Y' ≃ Y) : (B → Y') ≃ (B → Y) :=
   Equiv.piCongrRight fun _ => e
 
+/-- The \*-decoder of the blocks `B` of a relabelled code is that of the code read through the
+relabelling of every block. -/
 theorem reindexY_gDec (Q : BlockCode Y Lb Rb) (e : Y' ≃ Y) (B : Type) [Fintype B] :
     (Q.reindexY e).gDec B = (Q.gDec B).submatrix id (blkRel B e) :=
   rfl
@@ -164,13 +168,10 @@ qubits. -/
 def rdW (σ : MQ → F2) : F2 :=
   decodeBit fun i => σ (dq i)
 
--- SKEL unit=g14.ks_code size=M route=both sides are diagonal in the basis of the block:
---   D† (|l⟩⟨l| ⊗ 1) D is the projector on the span of the columns (l, s) of the embedding,
---   each supported on the words y of the data qubits with decodeBit y = l
---   (Stab.embed_apply_eq_zero with DepthOne.sFrame_zbar, sFrame_xbar, sFrame_dec); summing
---   over l both families are resolutions of the identity (D unitary), and a projector below
---   another in two resolutions of the identity is equal to it; entrywise through eqW and
---   envExt (the workspace is untouched)
+/-- The logical bit read off a readout is the Hamming decoding of the data qubits of `eqW`. -/
+theorem rdW_eq (σ : MQ → F2) : rdW σ = decodeBit (eqW σ).1 :=
+  rfl
+
 /-- **The readout of a block decodes as the \*-decoder does**: the projector on the readouts
 with Hamming-decoded bit `l` is the logical projector on `|l⟩`, for every syndrome and every
 state of the workspace. -/
@@ -178,7 +179,30 @@ theorem rdW_dec (l : F2) :
     Matrix.diagonal (fun σ : MQ → F2 => if rdW σ = l then (1 : ℂ) else 0) =
       steaneCode.Dᴴ * (Matrix.diagonal (fun x : F2 => if x = l then (1 : ℂ) else 0) ⊗ₖ
         (1 : Matrix ((κS → F2) × WS) ((κS → F2) × WS) ℂ)) * steaneCode.D := by
-  sorry
+  have hD : ∀ (x : F2) (ρ : κS → F2) (w : WS) (σ : MQ → F2), steaneCode.D (x, (ρ, w)) σ =
+      star (DepthOne.sFrame.embed DepthOne.sZero (eqW σ).1 (eF x, ρ)) *
+        (1 : Matrix WS WS ℂ) w (eqW σ).2 :=
+    fun _ _ _ _ => rfl
+  rw [← diagonal_one, diagonal_kronecker_diagonal]
+  ext σ σ'
+  rw [Matrix.mul_apply, Fintype.sum_prod_type, Finset.sum_eq_single l (fun x _ hx => ?_) (by simp),
+    Fintype.sum_prod_type, Finset.sum_comm,
+    Finset.sum_eq_single (eqW σ).2 (fun w _ hw => ?_) (by simp)]
+  · simp only [mul_diagonal, conjTranspose_apply, hD, star_star, one_apply_eq, mul_one,
+      ↓reduceIte, ← mul_assoc]
+    rw [← Finset.sum_mul, Stab.sum_embed_mul_star DepthOne.sFrame_zbar DepthOne.sFrame_xbar
+      DepthOne.sFrame_dec, show (eF l) 0 = l from rfl]
+    by_cases hσ : σ = σ'
+    · subst hσ
+      by_cases hb : decodeBit (eqW σ).1 = l <;> simp [rdW_eq, hb]
+    · rw [diagonal_apply_ne _ hσ]
+      by_cases h1 : (eqW σ).1 = (eqW σ').1
+      · by_cases h2 : (eqW σ).2 = (eqW σ').2
+        · exact absurd (eqW.injective (Prod.ext h1 h2)) hσ
+        · simp [h2]
+      · simp [h1]
+  · simp [mul_diagonal, hD, Matrix.one_apply, hw]
+  · simp [mul_diagonal, hx]
 
 /-- The register of a block with an environment `R` (`MemEC.eqM`) as the data qubits and the
 workspace of `eqW`, and the environment. -/
