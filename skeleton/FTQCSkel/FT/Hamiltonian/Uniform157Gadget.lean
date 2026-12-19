@@ -11,8 +11,9 @@ import FTQCSkel.FT.Hamiltonian.Uniform157Frames
 The gadget half of the decoder `𝒟` of Gottesman's Lemma 15.7, eq. (15.67): one level of the
 Steane simulation with its waiting steps has the data of a \*-decoder in Heisenberg form, in
 the basis in which the cells of the preparations of the positions `0`, `1`, `3` of the data
-block of every preparation gadget are Hadamard transformed (`QHam.StarShiftB` with
-`QHam.cellHad (QHam.prepCells E σ)`). In this basis the seven cells of the preparations of a
+block of every preparation gadget are Hadamard transformed and the measured ancillas of the
+measurement gadgets are disentangled from the cells of their measurements (`QHam.StarShiftB`
+with `QHam.decB E σ`). In this basis the seven cells of the preparations of a
 data block hold the block that the gadget replaces, in the basis of the preparation, like the
 record of a transversal measurement. The decoded configuration is: on the cell of a
 measurement, the record of the tracking decoder; on the cell of a preparation, the Steane
@@ -24,8 +25,10 @@ the logical stabilizers avoiding `Ω` because a good extended rectangle acts on 
 configuration as its ideal location (Section 14.4.2, the proof of Theorem 14.4 rectangle by
 rectangle).
 
-Without the change of basis the statement is false for the circuits that prepare a qubit used
-before (see `FTQCLean.FT.Hamiltonian.Uniform157Basis`).
+Without the Hadamard transform the statement is false for the circuits that prepare a qubit
+used before (see `FTQCLean.FT.Hamiltonian.Uniform157Basis`); without the change of basis of the
+measured ancillas it is false for every circuit with a measurement whose cell a spacetime
+stabilizer flips (see `FTQCSkel.FT.Hamiltonian.Uniform157Uncopy`).
 
 ## Main statements
 
@@ -45,14 +48,14 @@ open QCoh CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLim
 
 variable {Out : Type}
 
-/-- **The \*-decoder data of one level from the blocks of the decoder**: the Hadamard transform
-of the cells of the preparations of the data blocks, the decoded configuration and the logical
-shifts of the blocks of `QHam.starFam`. -/
+/-- **The \*-decoder data of one level from the blocks of the decoder**: the basis of the
+decoder (`QHam.decB`), the decoded configuration and the logical shifts of the blocks of
+`QHam.starFam`. -/
 noncomputable def starShiftB (E : STower.Circuit Out) (σ : E.L → ℕ)
     (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) : StarShiftB E σ where
-  B := cellHad (prepCells E σ)
-  B_inner := cellHad_inner (prepCells E σ)
-  B_rec _ _ h := decR_of_cellHad_prepCells_ne_zero E σ h
+  B := decB E σ
+  B_inner := decB_inner E σ
+  B_rec _ _ h := decB_rec E σ h
   T := cfgT (IsLive E)
   dC := (starFam E σ).dCfg (IsLive E)
   sh := (starFam E σ).shCfg (IsLive E)
@@ -65,8 +68,8 @@ noncomputable def starShiftB (E : STower.Circuit Out) (σ : E.L → ℕ)
   fix Ω V hV Φ hΦ M hM := by
     let Λ : (Cfg (ftW E σ).L (ftW E σ).Q → ℂ) →ₗ[ℂ] (Cfg (ftW E σ).L (ftW E σ).Q → ℂ) :=
       { toFun := fun ξ p => V.mono ((starFam E σ).dCfg (IsLive E) p) *
-          (starFam E σ).shCfg (IsLive E) (V.flip, V.pauli.x) (cellHad (prepCells E σ) ξ) p -
-            cellHad (prepCells E σ) ξ p
+          (starFam E σ).shCfg (IsLive E) (V.flip, V.pauli.x) (decB E σ ξ) p -
+            decB E σ ξ p
         map_add' := fun ξ ξ' => by
           funext p
           simp only [map_add, Pi.add_apply]
@@ -84,13 +87,13 @@ noncomputable def starShiftB (E : STower.Circuit Out) (σ : E.L → ℕ)
     exact sub_eq_zero.mp (congrFun (LinearMap.mem_ker.mp hmem) p)
 
 /-- **The \*-decoder of one level** (Lemma 15.7, eq. (15.67); Section 14.4.2): one level of the
-Steane simulation with its waiting steps has, after the Hadamard transform of the cells of the
-preparations of its data blocks, decoded configurations and logical shifts for which the
+Steane simulation with its waiting steps has, in the basis of the decoder (`QHam.decB`),
+decoded configurations and logical shifts for which the
 fault runs with bad locations in `Ω` are fixed by the logical stabilizers avoiding `Ω`, for
 every `Ω`. -/
 theorem exists_starShiftB (E : STower.Circuit Out) (σ : E.L → ℕ)
     (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) :
-    ∃ S : StarShiftB E σ, S.B = cellHad (prepCells E σ) :=
+    ∃ S : StarShiftB E σ, S.B = decB E σ :=
   ⟨starShiftB E σ hE hσ, rfl⟩
 
 end QHam
