@@ -201,12 +201,51 @@ theorem LvlT.dist_ok (X : LvlT Out) (p : Fin (slotN X.n facK + 2)) :
     (slotKind (fun j => distSeg (X.Ws.kind j)) p).Ok (distBit X.Ws.bit) :=
   distSeg_ok (X.hdom _) _
 
--- SKEL unit=g15.md_circ size=M route=copyFresh_facL inside a factory; X.Ws.fresh between segments
 /-- Every copy of the circuit of factories writes onto a fresh bit. -/
 theorem LvlT.dist_fresh (X : LvlT Out) (p : Fin (slotN X.n facK + 2)) (q c : X.W × FW)
     (h : slotKind (fun j => distSeg (X.Ws.kind j)) p = WLoc.copy q c) :
     FreshAt (slotKind (K := facK) fun j => distSeg (X.Ws.kind j)) p.val c := by
-  sorry
+  obtain ⟨⟨j, s⟩, rfl⟩ := (slotIx X.n facK).surjective p
+  rw [slotKind_slotIx] at h
+  by_cases hf : X.Ws.kind j ∈ (tFr : Set (WLoc X.W))
+  · obtain ⟨a, ha⟩ := hf
+    rw [← ha, distSeg_prepT, getD_map_wlocMap] at h
+    obtain ⟨q₀, c₀, hk, rfl⟩ := WLoc.eq_copy_of_map_eq_copy _ h
+    obtain ⟨i, hi, hr, hm⟩ := copyFresh_facL s.val q₀ c₀ hk
+    refine ⟨slotIx X.n facK (j, ⟨i, hi.trans s.isLt⟩), ?_, ?_, fun l hl1 hl2 => ?_⟩
+    · rw [← Fin.lt_def, slotIx_lt_iff]
+      exact Or.inr ⟨rfl, hi⟩
+    · rw [slotKind_slotIx, ← ha, distSeg_prepT, getD_map_wlocMap, hr]
+      rfl
+    · obtain ⟨⟨j', s'⟩, rfl⟩ := (slotIx X.n facK).surjective l
+      rw [← Fin.lt_def, slotIx_lt_iff] at hl1 hl2
+      simp only [Fin.lt_def, Fin.ext_iff] at hl1 hl2
+      obtain rfl : j' = j := Fin.ext (by omega)
+      rw [slotKind_slotIx, ← ha, distSeg_prepT, getD_map_wlocMap, WLoc.supp_map,
+        Finset.mem_map']
+      exact hm s'.val (by omega) (by omega)
+  · rw [distSeg_of_notMem hf] at h
+    split_ifs at h with hs0
+    obtain ⟨q₀, c₀, hk, rfl⟩ := WLoc.eq_copy_of_map_eq_copy _ h
+    obtain ⟨i, hi, hr, hm⟩ := X.Ws.fresh j q₀ c₀ hk
+    have hr' : X.Ws.kind i ∉ (tFr : Set (WLoc X.W)) := by
+      rintro ⟨b, hb⟩
+      rw [hr] at hb
+      simp [prepT] at hb
+    refine ⟨slotIx X.n facK (i, ⟨0, NeZero.pos facK⟩), ?_, ?_, fun l hl1 hl2 => ?_⟩
+    · rw [← Fin.lt_def, slotIx_lt_iff]
+      exact Or.inl hi
+    · rw [slotKind_slotIx, distSeg_of_notMem hr', ite_eq_left rfl, hr]
+      rfl
+    · obtain ⟨⟨j', s'⟩, rfl⟩ := (slotIx X.n facK).surjective l
+      rw [← Fin.lt_def, slotIx_lt_iff] at hl1 hl2
+      simp only [Fin.lt_def, Fin.ext_iff, hs0] at hl1 hl2
+      rw [slotKind_slotIx]
+      rcases eq_or_ne j' i with rfl | hj
+      · rw [distSeg_of_notMem hr', ite_eq_right (by omega)]
+        exact Finset.notMem_empty _
+      · have hj' : j'.val ≠ i.val := fun e => hj (Fin.ext e)
+        exact fun hc => hm j' (by omega) (by omega) (mem_supp_of_mem_supp_distSeg hc)
 
 /-- **The circuit with every magic state made by a factory**, as a circuit with classical
 wires: the ancillas start in `|0⟩` and are not read. -/
