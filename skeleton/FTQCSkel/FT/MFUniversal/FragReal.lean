@@ -116,12 +116,15 @@ theorem fragOf_of_mem {fr : Set (WLoc W)} {j : Fin (n + 2)} (h : Ws.kind j ∈ f
     Ws.fragOf G fr j = univ := by
   simp [fragOf, h]
 
--- SKEL unit=g15.mx_real size=M route=chain of block-local ops (isBlockLocal_loc_posW, gad_supp)
 /-- **The gadget of every location acts on the blocks of its wires**, whatever its faults. -/
-theorem suppOn_gadKW (j : Fin (n + 2)) : SuppOn (gadKW r j) (Ws.supp j) := by
-  sorry
+theorem suppOn_gadKW (j : Fin (n + 2)) : SuppOn (gadKW r j) (Ws.supp j) := fun a =>
+  CompiledEC.isSupportedOn_gOp (T := (Ws.kind j).supp ×ˢ univ)
+    (DepthOne.isBlockLocal_chain (locRW r) _ (G.M + 1) (fun l hl => by
+      rw [locRW_pos r j (Sum.inl ⟨l, hl⟩) (by rw [FTIx.slotE_inl])]
+      exact fun x => Matrix.IsSupportedOn.mono (isBlockLocal_loc_posW r j _ x)
+        (hG.gad_supp _ (hdom j) l)) _ le_rfl a)
+    fun x hx => (Finset.mem_product.1 hx).1
 
--- SKEL unit=g15.mx_real size=M route=as gadKW_admD; fragile kind: no fault in the gadget, gad0
 /-- **The gadget of every location none of whose fragile locations is faulty satisfies the
 GPP and the GCP up to the labels**, with as many faults as faulty locations of the gadget. -/
 theorem gadKW_admF {fr : Set (WLoc W)} (hC : G.CorrectDF Wc Ws.bit dom fr t) (e : W × X → Eb)
@@ -130,9 +133,35 @@ theorem gadKW_admF {fr : Set (WLoc W)} (hC : G.CorrectDF Wc Ws.bit dom fr t) (e 
     (a : (gadKW r j).idx) :
     BlockCode.IsGaCoh (Wc.codeE Ws.bit e) t (Ws.supp j) (Ws.circuit.gate j) ((gadKW r j).op a)
       (gadFaults (F'.map (FTIx.emb Ws.supp G.N G.M)) j).card := by
-  sorry
+  set Fs := gadFaults (F'.map (FTIx.emb Ws.supp G.N G.M)) j
+  have hpos : ∀ l (hl : l ≤ G.M), locRW r (FTIx.start Ws.supp G.N G.M j + l) =
+      r.loc (FTIx.pos Ws.supp G.N G.M j (Sum.inl ⟨l, Nat.lt_succ_of_le hl⟩)) :=
+    fun l hl => locRW_pos r j _ (by rw [FTIx.slotE_inl])
+  have hloc : ∀ l ≤ G.M, ∀ x, IsBlockLocal ((locRW r (FTIx.start Ws.supp G.N G.M j + l)).op x)
+      (G.gad (Ws.kind j) l).supp := fun l hl => by
+    rw [hpos l hl]
+    exact isBlockLocal_loc_posW r j _
+  -- a location of the gadget outside the faults is coherently ideal
+  have hid : ∀ l (hl : l ≤ G.M), (⟨l, Nat.lt_succ_of_le hl⟩ : Fin (G.M + 1)) ∉ Fs →
+      KFam.CohIdealOn (G.gad (Ws.kind j) l).fam
+        (locRW r (FTIx.start Ws.supp G.N G.M j + l)) := fun l hl hF => by
+    rw [hpos l hl]
+    refine cohIdealOn_loc_posW r j _ fun hp => hF ?_
+    simp only [Fs, gadFaults, mem_filter, mem_univ, true_and]
+    have h := Finset.mem_map_of_mem (FTIx.emb Ws.supp G.N G.M) hp
+    rwa [FTIx.emb_pos] at h
+  by_cases hfr : Ws.kind j ∈ fr
+  · -- a fragile location: its gadget has no fault
+    have hF : Fs = ∅ := Finset.eq_empty_of_forall_notMem fun a ha =>
+      Finset.disjoint_left.1 hd ha (by rw [fragOf_of_mem hfr]; exact mem_univ a)
+    rw [hF, card_empty]
+    exact hC.gad0 (Ws.kind j) (hdom j) hfr e (locRW r) (FTIx.start Ws.supp G.N G.M j) hloc
+      (fun l hl => hid l hl (by rw [hF]; exact Finset.notMem_empty _)) a
+  · have h := hC.gad (Ws.kind j) (hdom j) hfr e (locRW r) (FTIx.start Ws.supp G.N G.M j)
+      (Fs.map Fin.valEmbedding) hloc (fun l hl hF => hid l hl fun hp =>
+        hF (Finset.mem_map.2 ⟨_, hp, rfl⟩)) a
+    rwa [card_map] at h
 
--- SKEL unit=g15.mx_real size=S route=copy of ecKW_admX, which uses the clause ec only
 /-- **The EC gadget of every link acts on the block of its wire and satisfies the ECRP and
 ECCP** of the code of the wire with the environments in the syndrome register, with as many
 faults as faulty locations of the gadget. -/
@@ -141,7 +170,37 @@ theorem ecKW_admXF {fr : Set (WLoc W)} (hC : G.CorrectDF Wc Ws.bit dom fr t) (e 
     ∃ N', (ecKW r k).op a = BlockCode.place1 (Ws.lay.lblk k) N' ∧
       BlockCode.IsECx (Wc.codeE Ws.bit e) Ws.bit (Ws.lay.lblk k) t N'
         (ecFaults (F'.map (FTIx.emb Ws.supp G.N G.M)) k).card := by
-  sorry
+  have hpos : ∀ l (hl : l < G.N), locRW r (FTIx.ecStart Ws.supp G.N G.M k + l) =
+      r.loc (FTIx.pos Ws.supp G.N G.M (Ws.lay.W.prod k)
+        (Sum.inr (FTIx.segIdx Ws.supp k, ⟨l, hl⟩))) :=
+    fun l hl => locRW_pos r _ _ (by rw [FTIx.slotE_inr, FTIx.ecStart]; ring)
+  set w := Ws.lay.lblk k
+  set a0 := FTIx.ecStart Ws.supp G.N G.M k
+  set g0 : W → (X → F2) × (X → Eb) := fun c => (0, fun x => e (c, x))
+  set Fs := ecFaults (F'.map (FTIx.emb Ws.supp G.N G.M)) k
+  have hloc : ∀ l (hl : l < G.N) x,
+      IsBlockLocal ((locRW r (a0 + l)).op x) ({w} ×ˢ (G.ec (Ws.bit w) l).supp) := by
+    intro l hl
+    rw [hpos l hl]
+    intro x
+    have h := isBlockLocal_loc_posW r _ _ x
+    rwa [slotKind_ecW, WLoc.supp_map, ← Finset.singleton_product] at h
+  have hsupp : ∀ i < G.N, ∀ x, Matrix.IsSupportedOn (X := fun _ : W => (X → F2) × (X → Eb))
+      (CompiledEC.gOp ((locRW r (a0 + i)).op x)) {w} := fun i hi x =>
+    CompiledEC.isSupportedOn_gOp (hloc i hi x) fun y hy => (mem_product.1 hy).1
+  obtain ⟨hs, p', hres⟩ := CompiledEC.res_chain w g0 (locRW r) a0 G.N hsupp G.N le_rfl a
+  have hEC := hC.ec (Ws.bit w) (fun x => e (w, x)) (fun l => CompiledEC.resK w g0 (locRW r l))
+    a0 (Fs.map Fin.valEmbedding) (fun l hl x => CompiledEC.isBlockLocal_res_gOp (hloc l hl x) g0)
+    (fun l hl hF => by
+      rw [hpos l hl]
+      refine cohIdealOn_resK w g0 (KFam.CohIdealOn.of_spanLE ?_ (WLoc.spanLE_map_liftK _ _))
+      have h := cohIdealOn_loc_posW r _ _ fun hp => hF (Finset.mem_map.2 ⟨⟨l, hl⟩, by
+        simp only [Fs, ecFaults, mem_filter, mem_univ, true_and]
+        rw [← emb_pos_ecW]
+        exact Finset.mem_map_of_mem _ hp, rfl⟩)
+      rwa [slotKind_ecW] at h) p'
+  rw [card_map] at hEC
+  exact ⟨_, (CompiledEC.eq_place1_res hs g0).trans (congrArg (BlockCode.place1 w) hres), hEC⟩
 
 /-- **The fault-tolerant simulation `FT(C)` of the circuit by the two codes, with fragile
 locations**: as `WSpec.simPWX`, the gadgets of the fragile locations `fr` being correct
