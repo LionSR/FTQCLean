@@ -50,9 +50,10 @@ variable {Out : Type}
 
 /-- **The \*-decoder data of one level from the blocks of the decoder**: the basis of the
 decoder (`QHam.decB`), the decoded configuration and the logical shifts of the blocks of
-`QHam.starFam`. -/
+`QHam.starFam`, for a circuit whose locations, waits included, act on prepared qubits
+(`hW`). -/
 noncomputable def starShiftB (E : STower.Circuit Out) (σ : E.L → ℕ)
-    (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) : StarShiftB E σ where
+    (hW : PrepFirstS ∅ E.prog) (hσ : IsSched E.prog σ) : StarShiftB E σ where
   B := decB E σ
   B_inner := decB_inner E σ
   B_rec _ _ h := decB_rec E σ h
@@ -82,7 +83,7 @@ noncomputable def starShiftB (E : STower.Circuit Out) (σ : E.L → ℕ)
       refine (Submodule.span_le.mpr ?_) (runC_mem_span_gpM (ftW E σ) Φ hM)
       rintro _ ⟨G, hG, rfl⟩
       refine LinearMap.mem_ker.mpr (funext fun p => ?_)
-      exact sub_eq_zero.mpr (fix_gpM E σ hE hσ hV hΦ hG p)
+      exact sub_eq_zero.mpr (fix_gpM E σ hW hσ hV hΦ hG p)
     funext p
     exact sub_eq_zero.mp (congrFun (LinearMap.mem_ker.mp hmem) p)
 
@@ -90,10 +91,10 @@ noncomputable def starShiftB (E : STower.Circuit Out) (σ : E.L → ℕ)
 Steane simulation with its waiting steps has, in the basis of the decoder (`QHam.decB`),
 decoded configurations and logical shifts for which the
 fault runs with bad locations in `Ω` are fixed by the logical stabilizers avoiding `Ω`, for
-every `Ω`. -/
+every `Ω`. Every location of `E`, waits included, acts on prepared qubits (`hW`). -/
 theorem exists_starShiftB (E : STower.Circuit Out) (σ : E.L → ℕ)
-    (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) :
+    (hW : PrepFirstS ∅ E.prog) (hσ : IsSched E.prog σ) :
     ∃ S : StarShiftB E σ, S.B = decB E σ :=
-  ⟨starShiftB E σ hE hσ, rfl⟩
+  ⟨starShiftB E σ hW hσ, rfl⟩
 
 end QHam

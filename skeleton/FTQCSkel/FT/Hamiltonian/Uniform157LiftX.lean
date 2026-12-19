@@ -4,9 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
-import FTQCSkel.FT.Hamiltonian.Uniform157SymFr
-import FTQCSkel.FT.Hamiltonian.Uniform157Exact
-import FTQCSkel.FT.Hamiltonian.Uniform157Supp
+import FTQCLean.FT.Hamiltonian.Uniform157SymFr
+import FTQCLean.FT.Hamiltonian.Uniform157Exact
+import FTQCLean.FT.Hamiltonian.Uniform157Supp
+import FTQCSkel.FT.Hamiltonian.Uniform157Prepared
 
 /-!
 # Lemma 15.7: the lift of the exact frames on the ideal run
@@ -182,14 +183,15 @@ theorem lift_of_frame (E : STower.Circuit Out) (σ : E.L → ℕ) (t : Cfg E.L E
   rw [hp, eq_comm, mul_eq_zero] at this
   exact this.resolve_left (h0 p)
 
--- SKEL unit=g15.ls_lift size=L route=the exact frame of the simulation (xRun on sft E.fixC, sources at the encoders and at the ancillas) with the invariant after every block: the operator is the lift of the operator of E with one odd word of the Hamming code per block, phase equal; then runC_xfr, runC_ftW, decB_shift for the flips and dec_e_of_runB0_ne_zero for the decoded bits
+-- SKEL unit=g15.ls_lift size=L route=E.fixC.prog = E.prog (fixC_prog_of_prepFirstS); the exact frame U of the simulation (xRun on sft E, sources at the encoders and at the ancillas) with the invariant after every block: the operator is the lift of the operator of E with one odd word of the Hamming code per block, phase equal; then lift_of_frame with phi the product of the phases of the ancilla and encoder cells, using runC_xfr, runC_ftW, decB_shift and dec_e_of_runB0_ne_zero
 /-- **The lift of an exact frame on the ideal run** (Lemma 15.7, eq. (15.63), without faults;
 Section 14.4.2): for an exact frame of `E` there are representatives `o` of the logical
 operator on the blocks such that the flips of the blocks that the frame flips keep the
 configurations of the ideal run, and on them the ideal run is its value at the flipped
-configuration times the phase of the frame at the decoded configuration. -/
+configuration times the phase of the frame at the decoded configuration. Every location of `E`,
+waits included, acts on prepared qubits (`hW`). -/
 theorem lift_xfr (E : STower.Circuit Out) (σ : E.L → ℕ)
-    (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) (g : E.L → Bool)
+    (hW : PrepFirstS ∅ E.prog) (hσ : IsSched E.prog σ) (g : E.L → Bool)
     (z₀ : E.Q → F2) :
     ∃ o : {l : E.L // IsLive E l} ⊕ E.Q → Option (Fin 7),
       (∀ p, runB0 E σ p = 0 →

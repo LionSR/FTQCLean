@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
-import FTQCSkel.FT.Hamiltonian.Uniform157Normal
+import FTQCLean.FT.Hamiltonian.Uniform157Normal
 import FTQCSkel.FT.Hamiltonian.Uniform157LiftX
 /-!
 # Lemma 15.7: the lift of a spacetime stabilizer on the ideal run
@@ -46,22 +46,23 @@ faults; Section 14.4.2): for a spacetime stabilizer `V` of `E` there are represe
 of the logical operator on the blocks such that the ideal run, in the basis of the decoder, is
 its value at the configuration with the blocks that `V` flips flipped by the representatives,
 times the phase of `V` at the decoded configuration and the signs of the decoded frame
-estimates of these blocks. -/
+estimates of these blocks. Every location of `E`, waits included, acts on prepared qubits
+(`hW`). -/
 theorem exists_lift_runB0 (E : STower.Circuit Out) (σ : E.L → ℕ)
-    (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) {Ω : Finset E.L}
+    (hW : PrepFirstS ∅ E.prog) (hσ : IsSched E.prog σ) {Ω : Finset E.L}
     {V : PFrame E.L E.Q} (hV : Stab E Ω V) :
     ∃ o : {l : E.L // IsLive E l} ⊕ E.Q → Option (Fin 7), ∀ p,
       runB0 E σ p = V.mono ((starFam E σ).dCfg (IsLive E) p) *
         ((starFam E σ).sgE 0 (flipped E (V.flip, V.pauli.x)) p *
           runB0 E σ ((starFam E σ).flL o (flipped E (V.flip, V.pauli.x)) p)) := by
   obtain ⟨g, z₀, hc, hx, -, hm⟩ := exists_xfr_of_stab hV
-  obtain ⟨o, h0, h1⟩ := lift_xfr E σ hE hσ g z₀
+  obtain ⟨o, h0, h1⟩ := lift_xfr E σ hW hσ g z₀
   refine ⟨o, fun p => ?_⟩
   rw [hc, hx]
   by_cases hp : runB0 E σ p = 0
   · rw [hp, h0 p hp, mul_zero, mul_zero]
-  · rw [sgE_zero_of_runB0_ne_zero E σ hE hσ p hp, one_mul,
-      hm _ (dCfg_cell_of_runB0_ne_zero E σ hE hσ p hp)]
+  · rw [sgE_zero_of_runB0_ne_zero E σ (QLocal.prepFirstH_of_prepFirstS hW) hσ p hp,
+      one_mul, hm _ (dCfg_cell_of_prepFirstS E σ hW p)]
     exact h1 p hp
 
 end QHam

@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.Uniform157SymFr
-import FTQCSkel.FT.Hamiltonian.Uniform157Exact
-import FTQCSkel.FT.Hamiltonian.Uniform157Fill
+import FTQCLean.FT.Hamiltonian.Uniform157SymFr
+import FTQCLean.FT.Hamiltonian.Uniform157Exact
+import FTQCLean.FT.Hamiltonian.Uniform157Fill
 
 /-!
 # Lemma 15.7: the stabilizers of the code fix the ideal run of the simulation

@@ -72,9 +72,10 @@ with bad locations in `Ω`, and a configuration `p` of the ideal run in the basi
 decoder, the phase of `V` at the decoded configuration of `p` times the signs of the decoded
 frame estimates of the blocks that `V` flips is the phase of `V` at the decoded configuration
 of `p` shifted by the frame of the faults, times the signs of the decoded sums of the frame
-estimates and the frames of the faults at these blocks. -/
+estimates and the frames of the faults at these blocks. Every location of `E`, waits
+included, acts on prepared qubits (`hW`). -/
 theorem mono_dCfg_sh (E : STower.Circuit Out) (σ : E.L → ℕ)
-    (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) {Ω : Finset E.L}
+    (hW : PrepFirstS ∅ E.prog) (hσ : IsSched E.prog σ) {Ω : Finset E.L}
     {V : PFrame E.L E.Q} (hV : Stab E Ω V) {Φ : Finset (ftW E σ).L} (hΦ : badW E σ Φ ⊆ Ω)
     {G : (ftW E σ).L → GFault (ftW E σ).Q} (hG : GSupp (ftW E σ) Φ G)
     (p : Cfg (ftW E σ).L (ftW E σ).Q) (hp : runB0 E σ p ≠ 0) :
@@ -83,7 +84,7 @@ theorem mono_dCfg_sh (E : STower.Circuit Out) (σ : E.L → ℕ)
       V.mono ((starFam E σ).dCfg (IsLive E) ((bfr E σ G).sh p)) *
         (starFam E σ).sgE ((bfr E σ G).word E σ) (flipped E (V.flip, V.pauli.x))
           ((bfr E σ G).sh p) := by
-  obtain ⟨G', hG', hd, hs⟩ := exists_dev E σ hE hσ hΦ hG p hp
+  obtain ⟨G', hG', hd, hs⟩ := exists_dev E σ hW hσ hΦ hG p hp
   exact mono_dCfg_sh_of_dev E σ hV (bfr E σ G) ((bfr E σ G).word E σ) p hG' hd hs
 
 end QHam

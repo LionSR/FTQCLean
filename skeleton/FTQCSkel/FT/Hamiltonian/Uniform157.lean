@@ -52,13 +52,19 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- **Lemma 15.7, the ideal operation outside `Ω`, with one decoder** (eq. (15.67)): one level
 of the Steane simulation with its waiting steps has a decoder for all sets of locations, the
-decoder of its \*-decoder data. -/
+decoder of its \*-decoder data.
+
+**Local fix (waits on unprepared qubits):** every location of `E`, waits included, acts on a
+qubit already prepared (`hW`), as in the book, where a qubit enters the circuit at its
+preparation; a wait on an unprepared qubit, which `CSSTower.fixC` turns into a preparation in
+the basis of the wait, is excluded. -/
 theorem exists_uniformDecoder (E : STower.Circuit Out) (σ : E.L → ℕ)
-    (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) :
+    (hW : PrepFirstS ∅ E.prog) (hσ : IsSched E.prog σ) :
     ∃ (J : Type) (_ : Fintype J)
       (Dec : (Cfg (ftW E σ).L (ftW E σ).Q → ℂ) →ₗ[ℂ] (Cfg E.L E.Q × J → ℂ)),
       IsUniformDecoder E σ J Dec :=
-  (exists_starShiftB E σ hE hσ).elim fun S _ => S.exists_uniformDecoder hE
+  (exists_starShiftB E σ hW hσ).elim fun S _ =>
+    S.exists_uniformDecoder (QLocal.prepFirstH_of_prepFirstS hW)
 
 section Lift
 

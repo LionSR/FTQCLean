@@ -127,9 +127,9 @@ of the blocks, which no flip of a block changes, and representatives `o` such th
   flips in the frames `f`.
 
 The frames are those of the Pauli frame of the run at the blocks (`QHam.BFr.word` of
-`QHam.bfr`). -/
+`QHam.bfr`). Every location of `E`, waits included, acts on prepared qubits (`hW`). -/
 theorem exists_lift_gpM (E : STower.Circuit Out) (σ : E.L → ℕ)
-    (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) {Ω : Finset E.L}
+    (hW : PrepFirstS ∅ E.prog) (hσ : IsSched E.prog σ) {Ω : Finset E.L}
     {V : PFrame E.L E.Q} (hV : Stab E Ω V) {Φ : Finset (ftW E σ).L} (hΦ : badW E σ Φ ⊆ Ω)
     {G : (ftW E σ).L → GFault (ftW E σ).Q} (hG : GSupp (ftW E σ) Φ G) :
     ∃ (f : {l : E.L // IsLive E l} ⊕ E.Q → Cfg (ftW E σ).L (ftW E σ).Q → W7)
@@ -141,12 +141,13 @@ theorem exists_lift_gpM (E : STower.Circuit Out) (σ : E.L → ℕ)
         ((starFam E σ).sgL f o (flipped E (V.flip, V.pauli.x)) p *
           runB E σ G ((starFam E σ).flL o (flipped E (V.flip, V.pauli.x)) p)) := by
   obtain ⟨ε, -, hrun⟩ := exists_runB_eq E σ G
-  obtain ⟨o, hlift⟩ := exists_lift_runB0 E σ hE hσ hV
+  obtain ⟨o, hlift⟩ := exists_lift_runB0 E σ hW hσ hV
   refine ⟨fun i _ => (bfr E σ G).word E σ i, o, fun _ _ _ _ => rfl, fun i hi d hd p => ?_,
     fun p => ?_⟩
   · have h := congrArg (Int.cast : ℤ → ℂ) (pairing_mul_self d ((bfr E σ G).word E σ i))
     push_cast at h
-    rw [hrun, hrun, BFr.sgn_fl, BFr.sh_fl, runB0_fl_exact E σ hE hσ hV i hi d hd]
+    rw [hrun, hrun, BFr.sgn_fl, BFr.sh_fl,
+      runB0_fl_exact E σ (QLocal.prepFirstH_of_prepFirstS hW) hσ hV i hi d hd]
     linear_combination (ε * (bfr E σ G).sgn p * runB0 E σ ((bfr E σ G).sh p)) * h
   · have hpr := BFr.prL_mul_self E σ (bfr E σ G) o (flipped E (V.flip, V.pauli.x))
     rw [hrun, hrun, BFr.sgn_flL, BFr.sh_flL, sgL_word, hlift ((bfr E σ G).sh p)]
@@ -161,7 +162,7 @@ theorem exists_lift_gpM (E : STower.Circuit Out) (σ : E.L → ℕ)
           ((starFam E σ).dCfg (IsLive E) ((bfr E σ G).sh p))
         rw [hm, mul_zero] at this
         exact zero_ne_one this
-      have hB := mono_dCfg_sh E σ hE hσ hV hΦ hG ((bfr E σ G).sh p) hne
+      have hB := mono_dCfg_sh E σ hW hσ hV hΦ hG ((bfr E σ G).sh p) hne
       rw [BFr.sh_sh] at hB
       linear_combination (ε * (bfr E σ G).sgn p * runB0 E σ
         ((starFam E σ).flL o (flipped E (V.flip, V.pauli.x)) ((bfr E σ G).sh p))) * hB -
@@ -174,15 +175,16 @@ theorem exists_lift_gpM (E : STower.Circuit Out) (σ : E.L → ℕ)
 15.7, eq. (15.63), in Heisenberg form): for a spacetime stabilizer `V` of `E` avoiding `Ω` and
 a pattern of Pauli faults of the simulation on a fault path with bad locations in `Ω`, the run
 in the basis of the decoder is fixed by the logical shift of `V` times its phase at the
-decoded configuration. -/
+decoded configuration. Every location of `E`, waits included, acts on prepared qubits
+(`hW`). -/
 theorem fix_gpM (E : STower.Circuit Out) (σ : E.L → ℕ)
-    (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) {Ω : Finset E.L}
+    (hW : PrepFirstS ∅ E.prog) (hσ : IsSched E.prog σ) {Ω : Finset E.L}
     {V : PFrame E.L E.Q} (hV : Stab E Ω V) {Φ : Finset (ftW E σ).L} (hΦ : badW E σ Φ ⊆ Ω)
     {G : (ftW E σ).L → GFault (ftW E σ).Q} (hG : GSupp (ftW E σ) Φ G)
     (p : Cfg (ftW E σ).L (ftW E σ).Q) :
     V.mono ((starFam E σ).dCfg (IsLive E) p) *
         (starFam E σ).shCfg (IsLive E) (V.flip, V.pauli.x) (runB E σ G) p = runB E σ G p := by
-  obtain ⟨f, o, hf, hη, hl⟩ := exists_lift_gpM E σ hE hσ hV hΦ hG
+  obtain ⟨f, o, hf, hη, hl⟩ := exists_lift_gpM E σ hW hσ hV hΦ hG
   have h := BlockFam.shL_eq_lift (starFam_isOk E σ) hf o (flipped E (V.flip, V.pauli.x)) hη p
   exact (congrArg (V.mono ((starFam E σ).dCfg (IsLive E) p) * ·) h).trans (hl p).symm
 
