@@ -154,7 +154,14 @@ def IsFreeTrail (r' : P.Realization Φ') (r : P.Realization Φ) (j : Fin (n + 2)
     ∀ k, Λ.W.prod k = j → cut k = true → ∃ E : (r'.ec k).idx → Matrix R R ℂ,
       ∀ a, P.dec * (r'.ec k).op a = ((1 : Matrix L L ℂ) ⊗ₖ E a) * P.dec
 
--- SKEL unit=g14.hm_untrunc size=M route=Φ' := Φ without the EC sites of the cut output links
+omit [Fintype Lk] in
+/-- Under `IsFreeTrail`, the two realizations have the same EC gadgets on the input links of
+`j`. -/
+theorem IsFreeTrail.ec_eq_of_cons {r' : P.Realization Φ'} {r : P.Realization Φ}
+    {j : Fin (n + 2)} {cut : Lk → Bool} (hft : r'.IsFreeTrail r j cut) {k : Lk}
+    (hk : Λ.W.cons k = j) : r'.ec k = r.ec k :=
+  hft.2.1 k fun h => (Λ.prod_lt_cons k).ne (by rw [h.1, hk])
+
 omit [Fintype Lk] in
 /-- **Completing a truncated exRec by fault-free trailing EC gadgets**: under eq. (14.15), every
 realization `r` has a companion `r'` with ideal fault-free EC gadgets on the cut output links of
@@ -163,7 +170,58 @@ theorem exists_freeTrail (h : P.HasIdealFaultFreeEC) (r : P.Realization Φ) (j :
     (cut : Lk → Bool) :
     ∃ (Φ' : Finset (Site n Lk Le Lg)) (r' : P.Realization Φ'),
       Λ.W.faultsIn Φ' j (fun _ => false) = Λ.W.faultsIn Φ j cut ∧ r'.IsFreeTrail r j cut := by
-  sorry
+  classical
+  choose K E hK hE using h
+  let cutL : Lk → Prop := fun k => Λ.W.prod k = j ∧ cut k = true
+  let Φ' : Finset (Site n Lk Le Lg) := Φ.filter fun x =>
+    ∀ k a, x = DagExRec.Site.ec k a → ¬ cutL k
+  have hec : ∀ k a, DagExRec.Site.ec k a ∈ Φ' ↔ DagExRec.Site.ec k a ∈ Φ ∧ ¬ cutL k :=
+    fun k a => by
+      simp only [Φ', mem_filter]
+      refine and_congr_right fun _ => ⟨fun h => h k a rfl, fun h k' a' he => ?_⟩
+      obtain ⟨rfl, rfl⟩ := DagExRec.Site.ec_injective2 he
+      exact h
+  have hgad : ∀ (j' : Fin (n + 2)) (a : Lg),
+      DagExRec.Site.gad (Lg := fun _ => Lg) j' a ∈ Φ' ↔
+        DagExRec.Site.gad (Lg := fun _ => Lg) j' a ∈ Φ := fun j' a => by
+    simp only [Φ', mem_filter, and_iff_left_iff_imp]
+    exact fun _ k b he => by simp [DagExRec.Site.ec, DagExRec.Site.gad] at he
+  let ec : Lk → KFam (∀ b, Xb b) := fun k => if cutL k then K k else r.ec k
+  have hecut : ∀ k, cutL k → ec k = K k := fun k hk => ite_eq_left hk
+  have hecunc : ∀ k, ¬ cutL k → ec k = r.ec k := fun k hk => ite_eq_right hk
+  refine ⟨Φ', ⟨ec, r.gad, fun k => ?_, fun j' => ?_⟩, ?_, rfl, hecunc, fun k hp hc => ?_⟩
+  · by_cases hk : cutL k
+    · have he : ecFaults Φ' k = ∅ := Finset.eq_empty_of_forall_notMem fun a ha =>
+        ((hec k a).1 (mem_filter.1 ha).2).2 hk
+      rw [hecut k hk, he]
+      exact hK k
+    · have he : ecFaults Φ' k = ecFaults Φ k := by
+        ext a
+        simp only [ecFaults, mem_filter, mem_univ, true_and, hec, hk, not_false_eq_true,
+          and_true]
+      rw [hecunc k hk, he]
+      exact r.ec_adm k
+  · have he : gadFaults Φ' j' = gadFaults Φ j' := by
+      ext a
+      simp only [gadFaults, mem_filter, mem_univ, true_and, hgad]
+    rw [he]
+    exact r.gad_adm j'
+  · ext x
+    rcases x with ⟨k, a⟩ | ⟨j', a⟩
+    · change DagExRec.Site.ec k a ∈ Λ.W.faultsIn Φ' j _ ↔
+        DagExRec.Site.ec k a ∈ Λ.W.faultsIn Φ j _
+      simp only [DagExRec.Wiring.faultsIn, mem_filter, hec, DagExRec.Wiring.inExRec_ec]
+      have hlt := Λ.prod_lt_cons k
+      by_cases hcons : Λ.W.cons k = j
+      · have : Λ.W.prod k ≠ j := fun h => by rw [h, hcons] at hlt; exact lt_irrefl _ hlt
+        simp [cutL, hcons, this]
+      · cases hck : cut k <;> simp [cutL, hcons, hck]
+    · change DagExRec.Site.gad j' a ∈ Λ.W.faultsIn Φ' j _ ↔
+        DagExRec.Site.gad j' a ∈ Λ.W.faultsIn Φ j _
+      simp only [DagExRec.Wiring.faultsIn, mem_filter, hgad, DagExRec.Wiring.inExRec_gad]
+  · change ∃ E : (ec k).idx → Matrix R R ℂ, ∀ a, P.dec * (ec k).op a = _
+    rw [hecut k ⟨hp, hc⟩]
+    exact ⟨E k, hE k⟩
 
 -- SKEL unit=g14.hm_untrunc size=L route=factor the full rectangle through the cut ECs; sum E†E
 /-- **A correct untruncated rectangle with ideal trailing EC gadgets is correct truncated.** If
@@ -178,21 +236,27 @@ theorem IsFreeTrail.decoded_rect {r' : P.Realization Φ'} {r : P.Realization Φ}
     ∀ a, ∃ A : Matrix R R ℂ, P.dec * (r.rectK j cut).op a * P.decᴴ * M₀ = G ⊗ₖ A := by
   sorry
 
--- SKEL unit=g14.hm_untrunc size=S route=same filters; rect from IsFreeTrail.decoded_rect
 /-- Under the relation `IsFreeTrail`, correctness of the untruncated exRec of `r'` gives
 correctness of the truncated exRec of `r` (per-block preparation). -/
 theorem IsFreeTrail.correctAtF {r' : P.Realization Φ'} {r : P.Realization Φ}
     {j : Fin (n + 2)} {cut : Lk → Bool} (hft : r'.IsFreeTrail r j cut)
     (h : r'.CorrectAtF j fun _ => false) : r.CorrectAtF j cut := by
-  sorry
+  obtain ⟨g⟩ := h
+  choose A hA using hft.decoded_rect (g.Pi ⊗ₖ g.Pf) (C.gate j * g.Pi) fun a' =>
+    ⟨g.A a', g.rect a'⟩
+  exact ⟨⟨g.Pi, g.Pf, g.Q, g.Qi, A, g.Pi_herm, g.Pi_idem, g.Pi_ne, g.Pf_herm, g.Pf_idem,
+    fun k hk => by rw [← hft.ec_eq_of_cons hk]; exact g.lead k hk, g.fresh, g.filt, hA⟩⟩
 
--- SKEL unit=g14.hm_untrunc size=S route=same filters; CorrectOn from IsFreeTrail.decoded_rect
 /-- Under the relation `IsFreeTrail`, correctness of the untruncated exRec of `r'` gives
 correctness of the truncated exRec of `r` (blocks prepared at the first location). -/
 theorem IsFreeTrail.correctAt {r' : P.Realization Φ'} {r : P.Realization Φ}
     {j : Fin (n + 2)} {cut : Lk → Bool} (hft : r'.IsFreeTrail r j cut)
     (h : r'.CorrectAt j fun _ => false) : r.CorrectAt j cut := by
-  sorry
+  obtain ⟨Pf, Q, h1, h2, h3, h4, h5, h6⟩ := h
+  refine ⟨Pf, Q, h1, h2, h3, fun k hk => ?_, h5,
+    hft.decoded_rect (StripSim.inProj C j ⊗ₖ Pf) (C.gate j * StripSim.inProj C j) h6⟩
+  rw [← hft.ec_eq_of_cons hk]
+  exact h4 k hk
 
 end Realization
 

@@ -187,7 +187,6 @@ theorem exists_level_le {b : ℝ} (hb : 1 ≤ b) :
     · rw [le_div_iff₀ (by positivity)]
       exact h840
 
--- SKEL unit=g15.oh_arith size=M route=QCohU.exists_rounds_le at p = 1 / 210, exists_level_le
 /-- **The rounds of distillation and the level in closed form**: for `b ≥ 1` there is a
 constant `K` such that every word of `k` gates on `m` qubits and every `δ > 0` have a number
 `r` of rounds and a level `n` for which the size bound `(468 · fillJ) ^ n · 3 B²` of the
@@ -205,7 +204,120 @@ theorem exists_rounds_level_le {b : ℝ} (hb : 1 ≤ b) :
           N₀ ≤ 3 * (locB r k m : ℝ) ^ 2 → N ≤ locB r k m →
           (1 + N₀ * x ^ 2 ^ n) ^ N ≤ 1 + δ / 9 ∧ N₀ * x ^ 2 ^ n ≤ 1 / (840 * b) ∧
             N₀ * x ^ 2 ^ n ≤ 1) := by
-  sorry
+  obtain ⟨C₁, hC₁, hr⟩ := QCohU.exists_rounds_le (p := 1 / 210) (by norm_num) (by norm_num)
+  obtain ⟨C₂, hC₂, hn⟩ := exists_level_le hb
+  set C₃ : ℝ := 20 * C₁ + 64 with hC₃
+  have hlC : 0 ≤ Real.log (16 + C₃) := Real.log_nonneg (by linarith)
+  set c : ℝ := 2 * Real.log (16 + C₃) + 5 with hc
+  refine ⟨1728 * 2 ^ 29 + 3 * C₂ * c ^ 21 * C₃ ^ 2, by positivity, fun k m δ hδ => ?_⟩
+  have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  have hm : (0 : ℝ) ≤ m := Nat.cast_nonneg m
+  set T : ℝ := k + 2 * m with hT
+  have hT0 : 0 ≤ T := by positivity
+  set Y : ℝ := 2 + T / δ with hY
+  have hY2 : 2 ≤ Y := le_add_of_nonneg_right (by positivity)
+  set y := Real.log Y with hy
+  have hl2 := Real.log_two_gt_d9
+  have hy2 : Real.log 2 ≤ y := Real.log_le_log two_pos hY2
+  have hyh : 1 / 2 ≤ y := by linarith
+  have hy0 : 0 < y := by linarith
+  have hy4 : 1 ≤ 16 * y ^ 4 := by
+    have := pow_le_pow_left₀ (by norm_num) hyh 4
+    norm_num at this
+    linarith
+  have hQ : ∀ K : ℝ, quadBound K 29 (k + 2 * m) δ = K * T ^ 2 * y ^ 29 := by
+    intro K
+    unfold quadBound
+    push_cast
+    rfl
+  have hL : ∀ r n : ℕ, (((468 * fillJ) ^ n * (3 * locB r k m ^ 2) : ℕ) : ℝ) =
+      ((468 * fillJ : ℕ) : ℝ) ^ n * (3 * (locB r k m : ℝ) ^ 2) := by
+    intro r n
+    push_cast
+    rfl
+  have hK0 : 0 ≤ 1728 * 2 ^ 29 * T ^ 2 * y ^ 29 := by positivity
+  rcases le_or_gt δ 1 with hδ1 | hδ1
+  · obtain ⟨r, hkr, h15⟩ := hr k m hδ
+    rw [show (105 : ℝ) * (1 / 210) = 1 / 2 by norm_num] at hkr
+    have hB : (locB r k m : ℝ) ≤ C₃ * y ^ 4 * T := by
+      have e : (locB r k m : ℝ) = 20 * 15 ^ r * k + 4 * k + 2 * m := by
+        unfold locB
+        push_cast
+        ring
+      have h1 : 20 * (15 : ℝ) ^ r * k ≤ 20 * C₁ * y ^ 4 * T := by
+        have := mul_le_mul h15 (show (k : ℝ) ≤ T by linarith) hk (by positivity)
+        linarith
+      have h2 : 4 * (k : ℝ) + 2 * m ≤ 64 * y ^ 4 * T := by nlinarith
+      rw [e, hC₃]
+      linarith
+    have hB0 : (0 : ℝ) ≤ locB r k m := Nat.cast_nonneg _
+    obtain ⟨n, hn1, hn2⟩ := hn (locB r k m) hδ hδ1
+    refine ⟨r, n, ?_, fun _ => ⟨?_, hn2⟩⟩
+    · have hZ : 2 + (locB r k m : ℝ) / δ ≤ (16 + C₃) * y ^ 4 * Y := by
+        have h1 : (locB r k m : ℝ) / δ ≤ C₃ * y ^ 4 * (T / δ) := by
+          rw [mul_div_assoc']
+          exact div_le_div_of_nonneg_right hB hδ.le
+        have h2 : C₃ * y ^ 4 * (T / δ) ≤ C₃ * y ^ 4 * Y :=
+          mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (by norm_num)) (by positivity)
+        nlinarith
+      have hZ0 : 0 < 2 + (locB r k m : ℝ) / δ := by positivity
+      have hlogZ : Real.log (2 + (locB r k m : ℝ) / δ) ≤ c * y := by
+        have hly := Real.log_le_sub_one_of_pos hy0
+        calc _ ≤ Real.log ((16 + C₃) * y ^ 4 * Y) := Real.log_le_log hZ0 hZ
+          _ = Real.log (16 + C₃) + 4 * Real.log y + y := by
+            rw [Real.log_mul (by positivity) (by positivity),
+              Real.log_mul (by positivity) (by positivity), Real.log_pow]
+            push_cast
+            ring
+          _ ≤ c * y := by nlinarith [mul_le_mul_of_nonneg_left hyh hlC]
+      have hlZ0 : 0 ≤ Real.log (2 + (locB r k m : ℝ) / δ) :=
+        Real.log_nonneg (le_add_of_le_of_nonneg one_le_two (by positivity))
+      have h21 : Real.log (2 + (locB r k m : ℝ) / δ) ^ 21 ≤ (c * y) ^ 21 :=
+        pow_le_pow_left₀ hlZ0 hlogZ 21
+      have hsq : (locB r k m : ℝ) ^ 2 ≤ (C₃ * y ^ 4 * T) ^ 2 := pow_le_pow_left₀ hB0 hB 2
+      rw [hL, hQ]
+      calc ((468 * fillJ : ℕ) : ℝ) ^ n * (3 * (locB r k m : ℝ) ^ 2)
+          ≤ C₂ * (c * y) ^ 21 * (3 * (C₃ * y ^ 4 * T) ^ 2) :=
+            mul_le_mul (hn1.trans (mul_le_mul_of_nonneg_left h21 hC₂))
+              (by linarith) (by positivity) (by positivity)
+        _ = 3 * C₂ * c ^ 21 * C₃ ^ 2 * T ^ 2 * y ^ 29 := by ring
+        _ ≤ (1728 * 2 ^ 29 + 3 * C₂ * c ^ 21 * C₃ ^ 2) * T ^ 2 * y ^ 29 := by
+          rw [add_mul, add_mul]
+          linarith
+    · intro k' hk'
+      set h : ℝ := (1 / 2) ^ 2 ^ r with hh
+      have hh0 : 0 ≤ h := by positivity
+      have hh1 : h ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+      have hk'k : (k' : ℝ) ≤ k := by exact_mod_cast hk'
+      have hkh : (k' : ℝ) * h ≤ δ / 16 := by
+        have h1 : (k' : ℝ) * h ≤ k * h := mul_le_mul_of_nonneg_right hk'k hh0
+        nlinarith
+      calc (1 + h / 210) ^ k' ≤ 1 + 2 * (k' * (h / 210)) :=
+            one_add_pow_le_one_add_two_mul k' (by positivity) (by linarith) (by
+              rw [← mul_div_assoc]
+              linarith)
+        _ ≤ 1 + δ / 9 := by
+          rw [← mul_div_assoc]
+          linarith
+  · refine ⟨0, 0, ?_, fun h => absurd h (not_le.mpr hδ1)⟩
+    have hB : (locB 0 k m : ℝ) ≤ 24 * T := by
+      unfold locB
+      push_cast
+      linarith
+    have hsq : (locB 0 k m : ℝ) ^ 2 ≤ (24 * T) ^ 2 :=
+      pow_le_pow_left₀ (Nat.cast_nonneg _) hB 2
+    have hy29 : 1 ≤ 2 ^ 29 * y ^ 29 := by
+      rw [← mul_pow]
+      exact one_le_pow₀ (by linarith)
+    rw [hL, hQ, pow_zero, one_mul]
+    have h1 : 0 ≤ 3 * C₂ * c ^ 21 * C₃ ^ 2 * T ^ 2 * y ^ 29 := by positivity
+    calc 3 * (locB 0 k m : ℝ) ^ 2 ≤ 1728 * T ^ 2 * 1 := by linarith
+      _ ≤ 1728 * T ^ 2 * (2 ^ 29 * y ^ 29) :=
+        mul_le_mul_of_nonneg_left hy29 (by positivity)
+      _ = 1728 * 2 ^ 29 * T ^ 2 * y ^ 29 := by ring
+      _ ≤ (1728 * 2 ^ 29 + 3 * C₂ * c ^ 21 * C₃ ^ 2) * T ^ 2 * y ^ 29 := by
+        rw [add_mul, add_mul]
+        linarith
 
 /-- **The quadratic size bound of a compiled circuit**: if a circuit of `n` gates on `m` qubits
 is replaced by a word of `N ≤ K₂ n log (2 + n / (ε / 2)) ^ 4` gates, a size bound
