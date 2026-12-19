@@ -184,20 +184,6 @@ theorem spath_clear_of_nodup {β h p : L → Bool} {A : Finset L} {S : Set Q}
       ∀ y ∈ P, (∀ q, y.2 ≠ Op.prep q) → F' y.1 = F y.1 :=
   spath_clear_aux P S (0, z) w' F hnd hP (fun _ _ => rfl) hs
 
--- SKEL unit=g15.ap_stab size=M route=induction on P; plain waits carry Z, sstep_local at the prep
-/-- **The `Z` part on the qubits that are not prepared initially can be removed**: if the
-Hadamard and phase gates, the `CNOT`s and the measurements act on qubits prepared initially (in
-`S`) or by an earlier location, a path from `(0, z)` gives a path from `(0, z)` cut to `S`, with
-the same flips at every location that is not a preparation. On a qubit outside `S` the
-locations before its preparation are plain waits, and the preparation absorbs the `Z` part,
-changing only the flip of its own record. -/
-theorem spath_clear {β h p : L → Bool} {A : Finset L} {S : Set Q} {P : List (L × Op Q)}
-    (hP : PrepFirstH (fun l => h l || p l) S P) {z : Q → F2} {w' : (Q → F2) × (Q → F2)}
-    {F : L → Bool} (hs : SPath β h p A P (0, z) w' F) :
-    ∃ (w'' : (Q → F2) × (Q → F2)) (F' : L → Bool), SPath β h p A P (0, S.indicator z) w'' F' ∧
-      ∀ y ∈ P, (∀ q, y.2 ≠ Op.prep q) → F' y.1 = F y.1 := by
-  sorry
-
 end Clear
 
 variable {Out : Type}

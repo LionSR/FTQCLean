@@ -3,14 +3,14 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Coherent.UnitaryThreshold
+import FTQCLean.FT.Coherent.UnitaryThreshold
 
 /-!
 # The threshold for independent coherent noise with its overhead
 
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, Section 15.8.2 (2026 draft;
 Section 15.4.1 of the earlier numbering) with Theorem 15.5 ("the overhead is polylogarithmic"):
-the simulations of `FTQCSkel.FT.Coherent.UnitaryThreshold` need only `O(n polylog (n / δ))`
+the simulations of `FTQCLean.FT.Coherent.UnitaryThreshold` need only `O(n polylog (n / δ))`
 locations. The level comes from the coherent feed-forward tower
 (`QFF.exists_level_polylog_statDist_ff`), the number of distillation rounds is doubly
 logarithmic, and a circuit over a finite gate set is compiled first (`FProg.exists_word_approx`).
@@ -25,7 +25,7 @@ logarithmic, and a circuit over a finite gate set is compiled first (`FProg.exis
 
 ## Restrictions
 
-Those of `FTQCSkel.FT.Coherent.UnitaryThreshold` (`encRaw`: raw magic states encoded
+Those of `FTQCLean.FT.Coherent.UnitaryThreshold` (`encRaw`: raw magic states encoded
 noiselessly; pure locations in the amplitude form (15.33); the Steane tower).
 -/
 

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.UnivThreshold
-import FTQCSkel.FT.Hamiltonian.MixedBath
+import FTQCLean.FT.Hamiltonian.MixedBath
 
 /-!
 # Theorem 15.5 in the Hamiltonian model with a mixed initial state of the bath

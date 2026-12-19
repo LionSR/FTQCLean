@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Coherent.UnitaryNoise
+import FTQCLean.FT.Coherent.UnitaryNoise
 import FTQCLean.FT.Tower.CompiledDistilled
 import FTQCLean.FT.Universal.GateSet
 
@@ -43,7 +43,7 @@ the rate is the amplitude `q₀ = ‖V_L - c U_L‖`, of order `θ`, not `θ²`.
   circuits over a finite gate set.
 * `QCohU.threshold_word_rot_encRaw`: the book's example, over-rotations at every location.
 
-The versions with a polylogarithmic overhead are in `FTQCSkel.FT.Coherent.UnitaryOverhead`.
+The versions with a polylogarithmic overhead are in `FTQCLean.FT.Coherent.UnitaryOverhead`.
 
 ## Restrictions (in the names: `encRaw`)
 

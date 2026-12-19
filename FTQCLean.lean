@@ -1197,3 +1197,8 @@ import FTQCLean.FT.Threshold.TwoTypeFixedPoint
 import FTQCLean.FT.Universal.MalLin
 import FTQCLean.FT.Universal.MalPar
 import FTQCLean.FT.Universal.MalTower
+import FTQCLean.FT.Coherent.UnitaryNoise
+import FTQCLean.FT.Coherent.UnitaryOverhead
+import FTQCLean.FT.Coherent.UnitaryThreshold
+import FTQCLean.FT.Hamiltonian.MixedBath
+import FTQCLean.FT.Hamiltonian.MixedThreshold

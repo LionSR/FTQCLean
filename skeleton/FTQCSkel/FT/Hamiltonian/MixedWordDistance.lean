@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.Hamiltonian.DistThreshold
-import FTQCSkel.FT.Hamiltonian.MixedThreshold
+import FTQCLean.FT.Hamiltonian.MixedThreshold
 
 /-!
 # Theorem 15.5 for Clifford + `T` words with the statistical distance and a mixed bath
