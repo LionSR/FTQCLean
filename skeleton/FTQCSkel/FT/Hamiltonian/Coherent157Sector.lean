@@ -38,7 +38,99 @@ open QCoh CoherentTower
 
 variable {X Y Rc : Type} [Fintype X] [Fintype Y] [AddCommGroup Rc] [DecidableEq Rc]
 
--- SKEL unit=g15.lc_sector size=M route=inclusion at a class representative, LinearIsometry.extend
+/-! ### Auxiliary linear algebra -/
+
+omit [DecidableEq Rc] in
+/-- A choice of a representative in every class of a subgroup `T`: `rep r` differs from `r` by
+an element of `T` and is unchanged by the shifts of `T`. -/
+theorem exists_classRep (T : AddSubgroup Rc) :
+    ∃ rep : Rc → Rc, (∀ r, rep r - r ∈ T) ∧ ∀ r, ∀ t ∈ T, rep (r + t) = rep r := by
+  refine ⟨fun r => (QuotientAddGroup.mk r : Rc ⧸ T).out, fun r => ?_, fun r t ht => ?_⟩
+  · obtain ⟨h, hh⟩ := QuotientAddGroup.mk_out_eq_add T r
+    simp [hh]
+  · have : (QuotientAddGroup.mk (r + t) : Rc ⧸ T) = QuotientAddGroup.mk r := by
+      rw [QuotientAddGroup.eq]
+      simpa using T.neg_mem ht
+    simp only [this]
+
+/-- **Two linear maps with the same norms differ by an isometry.** If `Ψ` and `Φ` map a space
+into a finite-dimensional inner product space `V` with `‖Φ x‖ = ‖Ψ x‖` for all `x`, some linear
+isometry of `V` carries `Ψ x` to `Φ x` for all `x`. -/
+theorem exists_linearIsometry_comp_eq {M V : Type*} [AddCommGroup M] [Module ℂ M]
+    [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+    (Ψ Φ : M →ₗ[ℂ] V) (h : ∀ x, ‖Φ x‖ = ‖Ψ x‖) : ∃ U : V →ₗᵢ[ℂ] V, ∀ x, U (Ψ x) = Φ x := by
+  have hk : LinearMap.ker Ψ ≤ LinearMap.ker Φ := fun x hx => by
+    rw [LinearMap.mem_ker, ← norm_eq_zero, h, norm_eq_zero]
+    exact hx
+  let Θ : LinearMap.range Ψ →ₗ[ℂ] V :=
+    (LinearMap.ker Ψ).liftQ Φ hk ∘ₗ Ψ.quotKerEquivRange.symm.toLinearMap
+  have hΘ : ∀ x, Θ ⟨Ψ x, LinearMap.mem_range_self Ψ x⟩ = Φ x := fun x => by
+    simp [Θ]
+  let U₀ : LinearMap.range Ψ →ₗᵢ[ℂ] V :=
+    { toLinearMap := Θ
+      norm_map' := by
+        rintro ⟨_, x, rfl⟩
+        rw [hΘ, h]
+        rfl }
+  exact ⟨U₀.extend, fun x => by
+    rw [show Ψ x = ((⟨Ψ x, LinearMap.mem_range_self Ψ x⟩ : LinearMap.range Ψ) : V) from rfl,
+      LinearIsometry.extend_apply]
+    exact hΘ x⟩
+
+/-- The inner product of `EuclideanSpace ℂ X` as the sum `∑ j, star (a j) * b j`. -/
+theorem inner_euclideanSpace_eq_sum (a b : EuclideanSpace ℂ X) :
+    inner ℂ a b = ∑ j, star (WithLp.ofLp a j) * WithLp.ofLp b j := by
+  rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
+  exact sum_congr rfl fun j _ => mul_comm _ _
+
+omit [Fintype X] [AddCommGroup Rc] in
+/-- **The sector `r`** of an amplitude vector: its restriction to the points of record `r`. -/
+def recSector (f : X → Rc) (r : Rc) : (X → ℂ) →ₗ[ℂ] (X → ℂ) where
+  toFun ξ p := if f p = r then ξ p else 0
+  map_add' ξ ξ' := funext fun p => by simp only [Pi.add_apply]; split_ifs <;> simp
+  map_smul' c ξ := funext fun p => by
+    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+    split_ifs <;> simp
+
+omit [Fintype X] [AddCommGroup Rc] in
+/-- The sector `r` agrees with the vector at the points of record `r` and vanishes elsewhere. -/
+theorem recSector_apply (f : X → Rc) (r : Rc) (ξ : X → ℂ) (p : X) :
+    recSector f r ξ p = if f p = r then ξ p else 0 :=
+  rfl
+
+omit [AddCommGroup Rc] in
+/-- The Gram form on the record `r` is the inner product of the sectors `r`. -/
+theorem gramQ_eq_sum_recSector (f : X → Rc) (ξ ξ' : X → ℂ) (r : Rc) :
+    gramQ f ξ ξ' r = ∑ p, star (recSector f r ξ p) * recSector f r ξ' p := by
+  rw [gramQ_eq_sum_ite]
+  refine sum_congr rfl fun p _ => ?_
+  simp only [recSector_apply]
+  split_ifs <;> simp
+
+/-- **A normalized sector from a witness.** If a vector `η` of `F` does not vanish at `q₀`, its
+restriction to the class of `g q₀`, rescaled, is a vector of `F` supported on that class whose
+sector `g q₀` has norm one. -/
+theorem exists_normed_of_witness (g : Y → Rc) (T : AddSubgroup Rc) (F : Submodule ℂ (Y → ℂ))
+    (hres : ∀ η ∈ F, ∀ r₀, Set.indicator {q | g q - r₀ ∈ T} η ∈ F) {η : Y → ℂ} (hη : η ∈ F)
+    {q₀ : Y} (hq₀ : η q₀ ≠ 0) :
+    ∃ ψ ∈ F, (∀ q, ψ q ≠ 0 → g q - g q₀ ∈ T) ∧ gramQ g ψ ψ (g q₀) = 1 := by
+  set η' := Set.indicator {q | g q - g q₀ ∈ T} η
+  have hη' : η' q₀ = η q₀ := Set.indicator_of_mem (by simp [T.zero_mem]) η
+  set n : ℝ := ∑ p with g p = g q₀, Complex.normSq (η' p)
+  have hN : gramQ g η' η' (g q₀) = n := by
+    simp only [gramQ, n, Complex.ofReal_sum, Complex.normSq_eq_conj_mul_self, Complex.star_def]
+  have hn : 0 < n := sum_pos' (fun p _ => Complex.normSq_nonneg _)
+    ⟨q₀, by simp, by rw [hη']; exact Complex.normSq_pos.mpr hq₀⟩
+  refine ⟨(((√n)⁻¹ : ℝ) : ℂ) • η', F.smul_mem _ (hres η hη _), fun q hq => ?_, ?_⟩
+  · have : η' q ≠ 0 := fun h => hq (by simp [h])
+    exact (Set.indicator_apply_ne_zero.mp this).1
+  · rw [gramQ_smul_left, gramQ_smul_right, hN, ← mul_assoc, Complex.star_def,
+      Complex.conj_ofReal]
+    norm_cast
+    rw [← mul_inv, Real.mul_self_sqrt hn.le, inv_mul_cancel₀ hn.ne']
+
+/-! ### The sector isometries, the reference vectors and the decoder -/
+
 /-- **The sector isometries.** If the Gram forms by record of a space `R` are invariant under
 the shifts of `T`, there are linear maps `L r`, isometric on the sector `r` and zero on the other
 sectors, that agree on `R` along every class of `T`. -/
@@ -47,9 +139,35 @@ theorem exists_sector_isometries (f : X → Rc) (T : AddSubgroup Rc) (R : Submod
     ∃ L : Rc → (X → ℂ) →ₗ[ℂ] (X → ℂ),
       (∀ r ξ ξ', ∑ j, star (L r ξ j) * L r ξ' j = gramQ f ξ ξ' r) ∧
         ∀ ξ ∈ R, ∀ t ∈ T, ∀ r, L (r + t) ξ = L r ξ := by
-  sorry
+  obtain ⟨rep, hrep, hrepT⟩ := exists_classRep T
+  let e := WithLp.linearEquiv 2 ℂ (X → ℂ)
+  let Ψ : Rc → R →ₗ[ℂ] EuclideanSpace ℂ X := fun r =>
+    e.symm.toLinearMap ∘ₗ recSector f r ∘ₗ R.subtype
+  let Φ : Rc → R →ₗ[ℂ] EuclideanSpace ℂ X := fun r =>
+    e.symm.toLinearMap ∘ₗ recSector f (rep r) ∘ₗ R.subtype
+  have hinner : ∀ r (ξ ξ' : X → ℂ), inner ℂ (e.symm (recSector f r ξ))
+      (e.symm (recSector f r ξ')) = gramQ f ξ ξ' r := fun r ξ ξ' => by
+    rw [inner_euclideanSpace_eq_sum, gramQ_eq_sum_recSector]
+    rfl
+  have hn : ∀ r x, ‖Φ r x‖ = ‖Ψ r x‖ := fun r x => by
+    rw [@norm_eq_sqrt_re_inner ℂ, @norm_eq_sqrt_re_inner ℂ]
+    refine congrArg (fun z : ℂ => √z.re) ?_
+    simp only [Φ, Ψ, LinearMap.coe_comp, Function.comp_apply, Submodule.coe_subtype,
+      LinearEquiv.coe_toLinearMap, hinner]
+    have := hR x x.property x x.property (rep r - r) (hrep r) r
+    rwa [add_sub_cancel] at this
+  choose U hU using fun r => exists_linearIsometry_comp_eq (Ψ r) (Φ r) (hn r)
+  refine ⟨fun r => e.toLinearMap ∘ₗ (U r).toLinearMap ∘ₗ e.symm.toLinearMap ∘ₗ recSector f r,
+    fun r ξ ξ' => ?_, fun ξ hξ t ht r => ?_⟩
+  · simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearIsometry.coe_toLinearMap]
+    rw [← hinner, ← LinearIsometry.inner_map_map (U r), inner_euclideanSpace_eq_sum]
+    rfl
+  · have hL : ∀ r, (U r) (e.symm (recSector f r ξ)) = e.symm (recSector f (rep r) ξ) :=
+      fun r => hU r ⟨ξ, hξ⟩
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearIsometry.coe_toLinearMap, hL, hrepT r t ht]
 
--- SKEL unit=g15.lc_sector size=M route=restrict a witness to its class, normalise a sector
 /-- **The reference vectors.** If `F` is closed under restriction to the classes of `T`, has
 sector norms invariant under `T`, and reaches every record of `S`, there are vectors `φ r` of
 `F`, depending only on the class of `r`, supported on the class of `r`, whose sector `r` has
@@ -60,7 +178,39 @@ theorem exists_sector_reference (g : Y → Rc) (T : AddSubgroup Rc) (F : Submodu
     (hS : ∀ r ∈ S, ∃ η ∈ F, ∃ q, g q = r ∧ η q ≠ 0) :
     ∃ φ : Rc → Y → ℂ, (∀ r, φ r ∈ F) ∧ (∀ r, ∀ t ∈ T, φ (r + t) = φ r) ∧
       (∀ r q, φ r q ≠ 0 → g q - r ∈ T) ∧ ∀ r ∈ S, gramQ g (φ r) (φ r) r = 1 := by
-  sorry
+  classical
+  obtain ⟨rep, hrep, hrepT⟩ := exists_classRep T
+  let P : Rc → (Y → ℂ) → Prop := fun c ψ => ψ ∈ F ∧ (∀ q, ψ q ≠ 0 → g q - c ∈ T) ∧
+    ∃ r₁ ∈ S, r₁ - c ∈ T ∧ gramQ g ψ ψ r₁ = 1
+  refine ⟨fun r => if h : ∃ ψ, P (rep r) ψ then h.choose else 0, fun r => ?_,
+    fun r t ht => by simp only [hrepT r t ht], fun r q hq => ?_, fun r hr => ?_⟩
+  · dsimp only
+    split_ifs with h
+    exacts [h.choose_spec.1, F.zero_mem]
+  · dsimp only at hq
+    split_ifs at hq with h
+    · have e : g q - r = (g q - rep r) + (rep r - r) := by abel
+      rw [e]
+      exact T.add_mem (h.choose_spec.2.1 q hq) (hrep r)
+    · exact absurd rfl hq
+  · have h : ∃ ψ, P (rep r) ψ := by
+      obtain ⟨η, hη, q, rfl, hηq⟩ := hS r hr
+      obtain ⟨ψ, hψF, hψs, hψn⟩ := exists_normed_of_witness g T F hres hη hηq
+      refine ⟨ψ, hψF, fun q' hq' => ?_, g q, hr, ?_, hψn⟩
+      · have e : g q' - rep (g q) = (g q' - g q) - (rep (g q) - g q) := by abel
+        rw [e]
+        exact T.sub_mem (hψs q' hq') (hrep _)
+      · rw [← neg_sub]
+        exact T.neg_mem (hrep _)
+    dsimp only
+    rw [dite_eq_left h]
+    obtain ⟨hF', -, r₁, -, hr₁, hn⟩ := h.choose_spec
+    have ht : r - r₁ ∈ T := by
+      have e : r - r₁ = -(rep r - r) - (r₁ - rep r) := by abel
+      rw [e]
+      exact T.sub_mem (T.neg_mem (hrep r)) hr₁
+    have e := hF _ hF' _ ht r₁
+    rwa [add_sub_cancel, hn] at e
 
 -- SKEL unit=g15.lc_sector size=M route=D ξ (q, j) = ψ (g q) q * L (g q) ξ j
 /-- **A record-respecting decoder from two periodic Gram forms.** Under the hypotheses of the
