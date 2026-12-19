@@ -250,9 +250,32 @@ theorem exists_prodML_corr_eq (M : κ' → Symp ι F2) (δ : (κ' → F2) → Sy
   rw [prodML_toMatrix_lprod, hc, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_one, smul_smul,
     mul_comm]
 
+/-- The restriction along the identity of the qubits is the identity map. -/
+theorem restrictLin_id (X : Op3 ι) : restrictLin id X = X := by
+  ext u v
+  simp [restrictLin, extendZero]
+
+/-- **The teleportation with a corrupted Pauli correction is the gadget `teleVec`**: with the
+operators `Nb` in the body and the operators `N` on the qubits of the output block before the
+Pauli correction, it is the Kraus operator of `teleVec` with these operators at its locations. -/
+theorem teleBil_eq (M : κ' → Symp ι F2) (δ : (κ' → F2) → Symp ι F2)
+    (w : Symp ι F2 →+ Symp ι F2) (mx mz : ι → F2) (Nb : TeleLoc ι → Op3 ι)
+    (Γ : (Fin 2 × ι → F2) → ℂ) (N : ι → Op3 ι) :
+    teleBil mx mz Nb Γ (prodML ι (Op3 ι) N * Pauli.toMatrix (teleCorr M δ w mx mz)) =
+      (teleVec M δ w Γ mx mz).krausOp (fun l (_ : Unit) => Sum.elim (fun i => Nb (Sum.inl i))
+        (Sum.elim (fun i => Nb (Sum.inr (Sum.inl i)))
+          (Sum.elim (fun i => Nb (Sum.inr (Sum.inr i))) N)) l) fun _ => () := by
+  have h1 : prodML ι (Op3 ι) (fun _ => 1) = 1 := by
+    rw [prodML_apply]
+    simp
+  simp only [teleBil_apply, LocGadget.krausOp, teleVec, vecGadget, teleBody, bodyOp, knillBody,
+    LinearMap.compMultilinearMap_apply, MultilinearMap.compLinearMap_apply, restrictLin_id,
+    mlSumElim_apply, seqBil, LinearMap.flip_apply, LinearMap.mul_apply', layer,
+    LinearMap.mulRight_apply, Sum.elim_inl, Sum.elim_inr, h1, circBil, LinearMap.mk₂_apply]
+  noncomm_ring
+
 variable [Fintype κ] [DecidableEq κ]
 
--- SKEL unit=g13.td_tele size=M route=exists_prodML_corr_eq, then teleVec_hilbert_isGa per a
 /-- **Theorem 13.2 for the teleportation with a selected correction.** Let `Ū` implement the
 logical involution `U_L` and act on the Pauli frame by `w`. For the cat value `a`, with an
 ancilla within `s` Pauli errors of the ancilla of `Ū^a`, faults of the body on `Φ` and arbitrary
@@ -271,7 +294,70 @@ theorem teleBil_isGa {S : StabCode ι} {M : κ' → Symp ι F2} {t : ℕ}
     (hR : ∀ p ∉ A, R p = corrGate M δ w φ mx mz p a) (hRA : ∀ p ∈ A, R p ∈ corrLoc p) :
     Gadget.IsGa F z t (if a = 0 then 1 else U_L)
       (teleBil mx mz Nb Γ (prodML (CorrLoc ι) (Op3 ι) R)) (s + Φ.card + A.card) := by
-  sorry
+  obtain ⟨c, N, hNA, hN1, hprod⟩ := exists_prodML_corr_eq M δ w φ mx mz a hR hRA
+  have hU' : ImplementsAction S (if a = 0 then 1 else Ubar) (selAction w a) := by
+    unfold selAction
+    split_ifs
+    exacts [implementsAction_one S, hU]
+  have hw' : IsFrameAction S.hat (selAction w a) := by
+    unfold selAction
+    split_ifs
+    exacts [⟨fun v hv => hv, fun n hn => hn⟩, hw]
+  have hUL' : (if a = 0 then 1 else Ubar) * F.encoderMatrix z =
+      F.encoderMatrix z * if a = 0 then 1 else U_L := by
+    split_ifs
+    · rw [Matrix.one_mul, Matrix.mul_one]
+    · exact hUL
+  set K : BodyLoc ι → Op3 ι := Sum.elim (fun i => Nb (Sum.inl i))
+    (Sum.elim (fun i => Nb (Sum.inr (Sum.inl i))) (Sum.elim (fun i => Nb (Sum.inr (Sum.inr i))) N))
+  set Φ' : Finset (BodyLoc ι) :=
+    Φ.image teleLocEmb ∪ A.toLeft.image fun i => Sum.inr (Sum.inr (Sum.inr i)) with hΦ'
+  have hKN : ∀ i, K (Sum.inr (Sum.inr (Sum.inr i))) = N i := fun _ => rfl
+  have hsupp : ∀ l, (K l).IsSupportedOn (bodySupp l) := by
+    have hNbt : ∀ t, (Nb t).IsSupportedOn (bodySupp (teleLocEmb t)) := fun t => by
+      by_cases ht : t ∈ Φ
+      · exact hNb.1 t ht
+      · obtain ⟨c, hc⟩ := hNb.2 t ht
+        rw [hc]
+        exact (Matrix.isSupportedOn_one _).smul c
+    rintro (i | i | i | i)
+    · exact hNbt (Sum.inl i)
+    · exact hNbt (Sum.inr (Sum.inl i))
+    · exact hNbt (Sum.inr (Sum.inr i))
+    · by_cases hi : Sum.inl i ∈ A
+      · exact hNA i hi
+      · rw [hKN, hN1 i hi]
+        exact Matrix.isSupportedOn_one _
+  have hscal : ∀ l ∉ Φ', K l ∈ Submodule.span ℂ {(1 : Op3 ι)} := by
+    have hNbt : ∀ t, teleLocEmb t ∉ Φ' → Nb t ∈ Submodule.span ℂ {(1 : Op3 ι)} := fun t ht => by
+      obtain ⟨c, hc⟩ := hNb.2 t fun h => ht (Finset.mem_union_left _ (Finset.mem_image_of_mem _ h))
+      rw [hc]
+      exact Submodule.smul_mem _ c (Submodule.mem_span_singleton_self _)
+    rintro (i | i | i | i) hl
+    · exact hNbt (Sum.inl i) hl
+    · exact hNbt (Sum.inr (Sum.inl i)) hl
+    · exact hNbt (Sum.inr (Sum.inr i)) hl
+    · have hi : Sum.inl i ∉ A := fun h =>
+        hl (Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_toLeft.2 h)))
+      rw [hKN, hN1 i hi]
+      exact Submodule.mem_span_singleton_self _
+  have hKf : (teleVec M δ (selAction w a) Γ mx mz).IsKrausFault Φ' fun l (_ : Unit) => K l :=
+    fun _ => ⟨fun l _ => by
+      change (K l).IsSupportedOn ((bodySupp l).image id)
+      rw [Finset.image_id]
+      exact hsupp l, fun l hl => hscal l hl⟩
+  have hcard : Φ'.card ≤ Φ.card + A.card := by
+    have h1 := Finset.card_union_le (Φ.image teleLocEmb)
+      (A.toLeft.image fun i => (Sum.inr (Sum.inr (Sum.inr i)) : BodyLoc ι))
+    have h2 := Φ.card_image_le (f := teleLocEmb)
+    have h3 := A.toLeft.card_image_le (f := fun i => (Sum.inr (Sum.inr (Sum.inr i)) : BodyLoc ι))
+    have h4 := A.card_toLeft_add_card_toRight
+    rw [hΦ']
+    omega
+  have key := teleVec_hilbert_isGa hM hd hδ hU' hw' F z hMin hUL' hΓ mx mz hKf fun _ => ()
+  rw [hprod, map_smul, teleBil_eq]
+  exact Gadget.mem_gaSpace.1 (Submodule.smul_mem _ c
+    (Gadget.mem_gaSpace.2 (isGa_mono' key (by omega))))
 
 omit [Fintype κ] [DecidableEq κ] in
 -- SKEL unit=g13.td_tele size=L route=fault-free teleportation is a multiple of Ū^a on the code
