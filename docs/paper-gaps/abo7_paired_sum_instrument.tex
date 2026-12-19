@@ -432,3 +432,15 @@ report tests apply to the accepted and rejected routes. This describes
 post-routing Pauli terms, not faults internal to a routed exchange or
 in a classical outcome, and does not discharge occurrence counts,
 reserve preparation, or the recursive threshold.
+
+\paragraph{Classical reports with retained original measurements.}
+\texttt{CatEqualityReserveReport.lean} separates the raw comparison
+measurement already copied at the readout cut from a controller's
+deterministic report. The output ports are chosen by the controller
+report. When both records are eventually traced, accepted and rejected
+terms each keep their own selectors on the original raw record and
+require agreement of the two controller reports as well. A
+noninjective report can map different raw records to the same value,
+but those raw records remain distinct in the trace. No result here
+covers a coherent report transformation before measurement or charges
+controller faults to physical locations in the original factory.
