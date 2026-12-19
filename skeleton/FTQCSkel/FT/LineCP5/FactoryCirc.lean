@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import FTQCSkel.FT.LineCP5.FactoryA
 import FTQCSkel.FT.LineCP5.MagicTolerant
 import FTQCLean.FT.Tower.BaconShor5InjectTower
+import FTQCLean.FT.Tower.DistillLift
 /-!
 # Circuits with magic slots, and rounds of distillation feeding them
 
@@ -209,6 +210,28 @@ set_option maxRecDepth 10000 in
 /-- The locations of a round `|A⟩` are in the order of their stages. -/
 theorem sorted_aProg : aProg.Pairwise fun x y => aStage x.1 ≤ aStage y.1 := by decide
 
+/-- The output and the code qubits of a round `|Y⟩` are prepared before they are used. -/
+theorem firstPrep_yProg (n : YQ) (hn : n = none ∨ ∃ i, n = YQ.c i) :
+    BS5Inj.FirstPrep yProg n := by
+  refine BS5Inj.firstPrep_of_firstPrepB ?_
+  rcases hn with rfl | ⟨i, rfl⟩
+  · decide
+  · revert i
+    decide
+
+/-- The output and the code qubits of a round `|A⟩` are prepared before they are used. -/
+theorem firstPrep_aProg (n : AQ) (hn : n = none ∨ ∃ i, n = AQ.c i) :
+    BS5Inj.FirstPrep aProg n := by
+  refine BS5Inj.firstPrep_of_firstPrepB ?_
+  rcases hn with rfl | ⟨i, rfl⟩
+  · decide
+  · revert i
+    decide
+
+/-- A stage is `0` or `1`. -/
+theorem aStage_le_one (l : ALoc) : aStage l ≤ 1 := by
+  cases l <;> simp [aStage]
+
 section Distill
 
 variable (F : FCirc Out)
@@ -401,12 +424,120 @@ theorem card_cells_le (s : F.S) : #(F.cells s) ≤ 30 := by
             · exact mem_image.mpr ⟨.inr i, mem_univ _, rfl⟩
       _ ≤ 30 := card_image_le.trans (by simp)
 
+/-- The position of a slot in the order of the rounds. -/
+noncomputable def idx (s : F.S) : ℕ := (Fintype.equivFin F.S s).val
+
+theorem idx_lt (s : F.S) : F.idx s < Fintype.card F.S := (Fintype.equivFin F.S s).isLt
+
+/-- The ranks of the round of a slot `s` lie in `[2 idx s, 2 idx s + 2)`. -/
+theorem drk_mem_blockProg {s : F.S} {x : F.DL × Op F.DQ} (hx : x ∈ F.blockProg s) :
+    F.idx s * 2 ≤ F.drk x.1 ∧ F.drk x.1 < (F.idx s + 1) * 2 := by
+  rcases s with y | a <;> simp only [blockProg, List.mem_map] at hx <;>
+    obtain ⟨⟨l, op⟩, -, rfl⟩ := hx
+  · simp only [drk, idx]
+    omega
+  · have := aStage_le_one l
+    simp only [drk, idx]
+    omega
+
+/-- The rounds are in the order of their ranks. -/
+theorem sorted_rounds :
+    (F.blocks.flatMap F.blockProg).Pairwise fun x y => F.drk x.1 ≤ F.drk y.1 := by
+  refine DistillTower.pairwise_flatMap_blocks F.blocks F.blockProg (fun x => F.drk x.1) F.idx 2
+    ?_ (fun s _ => ?_) fun s _ x hx => F.drk_mem_blockProg hx
+  · rw [blocks, List.pairwise_map]
+    refine (List.pairwise_lt_finRange _).imp fun {i j} h => ?_
+    simpa [idx] using h
+  · rcases s with y | a <;> rw [blockProg, List.pairwise_map]
+    · exact List.pairwise_of_forall fun _ _ => le_rfl
+    · exact sorted_aProg.imp fun h => by simp only [drk]; omega
+
+/-- A round acts on the qubits of its embedding: the output qubit of its slot, its own code
+qubits and inputs. -/
+theorem firstPrep_blockProg (s : F.S) {q : F.DQ} (hq : q ∉ Set.range F.dsq) :
+    BS5Inj.FirstPrep (F.blockProg s) q := by
+  rcases s with y | a
+  · by_cases h : ∃ n, F.yEmb y n = q
+    · obtain ⟨n, rfl⟩ := h
+      refine BS5Inj.firstPrep_map (fun l => (.inr (.inl (y, l)) : F.DL)) _ _ _ _
+        (firstPrep_yProg n ?_)
+      rcases n with _ | (i | i)
+      · exact .inl rfl
+      · exact .inr ⟨i, rfl⟩
+      · exact absurd ⟨.inl (.inl (y, i)), rfl⟩ hq
+    · exact BS5Inj.firstPrep_map_notMem (fun l => (.inr (.inl (y, l)) : F.DL)) _ _ _
+        fun n hn => h ⟨n, hn⟩
+  · by_cases h : ∃ n, F.aEmb a n = q
+    · obtain ⟨n, rfl⟩ := h
+      refine BS5Inj.firstPrep_map (fun l => (.inr (.inr (a, l)) : F.DL)) _ _ _ _
+        (firstPrep_aProg n ?_)
+      rcases n with _ | (i | i | i)
+      · exact .inl rfl
+      · exact .inr ⟨i, rfl⟩
+      · exact absurd ⟨.inr (a, i), rfl⟩ hq
+      · exact absurd ⟨.inl (.inr (a, i)), rfl⟩ hq
+    · exact BS5Inj.firstPrep_map_notMem (fun l => (.inr (.inr (a, l)) : F.DL)) _ _ _
+        fun n hn => h ⟨n, hn⟩
+
+/-- The output qubit of the slot `s` is prepared by its round. -/
+theorem exists_mem_blockProg_sq (s : F.S) :
+    ∃ x ∈ F.blockProg s, Sum.inl (F.sq s) ∈ x.2.supp := by
+  rcases s with y | a
+  · exact ⟨_, List.mem_map.mpr ⟨(.pO, .prep none), by simp [yProg], rfl⟩, by
+      simp [Op.map, Op.supp, yEmb]⟩
+  · exact ⟨_, List.mem_map.mpr ⟨(.pO, .prep none), by simp [aProg], rfl⟩, by
+      simp [Op.map, Op.supp, aEmb]⟩
+
 end Distill
 
--- SKEL unit=g15.lf_feed size=M route=ranks 2 idx + stage < 2 card ≤ old; aBas reads mA of stage 0
 /-- **A round keeps the circuit well formed.** -/
-theorem WF.distill {F : FCirc Out} (hF : F.WF) : F.distill.WF := by
-  sorry
+theorem WF.distill {F : FCirc Out} (hF : F.WF) : F.distill.WF where
+  sorted := by
+    change F.dprog.Pairwise fun x y => F.drk x.1 ≤ F.drk y.1
+    rw [dprog, List.pairwise_append, List.pairwise_map]
+    refine ⟨F.sorted_rounds, hF.sorted.imp fun h => by simp only [drk]; omega,
+      fun x hx y hy => ?_⟩
+    obtain ⟨s, -, hs⟩ := List.mem_flatMap.mp hx
+    obtain ⟨y₀, -, rfl⟩ := List.mem_map.mp hy
+    have h1 := (F.drk_mem_blockProg hs).2
+    have h2 : (F.idx s + 1) * 2 ≤ 2 * Fintype.card F.S := by have := F.idx_lt s; omega
+    change F.drk x.1 ≤ F.rk y₀.1 + 2 * Fintype.card F.S
+    omega
+  causal f r r' l h := by
+    change F.dbas f r l = F.dbas f r' l
+    replace h : ∀ j : F.DL, F.drk j < F.drk l → r j = r' j := h
+    have hround : ∀ x, F.drk (.inr x) < 2 * Fintype.card F.S := by
+      rintro (⟨y, l⟩ | ⟨a, l⟩)
+      · have := F.idx_lt (.inl y)
+        change 2 * F.idx (.inl y) < _
+        omega
+      · have := F.idx_lt (.inr a)
+        have := aStage_le_one l
+        change 2 * F.idx (.inr a) + aStage l < _
+        omega
+    rcases l with l | (⟨y, l⟩ | ⟨a, l⟩)
+    · have hr : ∀ x, r (.inr x) = r' (.inr x) := fun x =>
+        h _ ((hround x).trans_le (Nat.le_add_left _ _))
+      have hd : F.dfr f r = F.dfr f r' := by
+        funext s
+        rcases s with y | a <;> simp only [dfr, hr]
+      simp only [dbas, hd]
+      exact hF.causal _ _ _ l fun j hj => h (.inl j) (Nat.add_lt_add_right hj _)
+    · rfl
+    · cases l <;> simp only [dbas, aBas]
+      exact h _ (show 2 * F.idx (.inr a) + 0 < 2 * F.idx (.inr a) + 1 by omega)
+  fresh q hq := by
+    change BS5Inj.FirstPrep F.dprog q
+    have hR : BS5Inj.FirstPrep (F.blocks.flatMap F.blockProg) q :=
+      BS5Inj.firstPrep_flatMap _ _ fun s _ => F.firstPrep_blockProg s hq
+    refine BS5Inj.firstPrep_append hR ?_
+    rcases q with q | q
+    · by_cases hq₀ : q ∈ Set.range F.sq
+      · obtain ⟨s, rfl⟩ := hq₀
+        obtain ⟨x, hx, hm⟩ := F.exists_mem_blockProg_sq s
+        exact .inr ⟨x, List.mem_flatMap.mpr ⟨s, F.mem_blocks s, hx⟩, hm⟩
+      · exact .inl (BS5Inj.firstPrep_map _ _ _ _ _ (hF.fresh q hq₀))
+    · exact .inl (BS5Inj.firstPrep_map_notMem _ _ _ _ fun _ h => Sum.inl_ne_inr h)
 
 -- SKEL unit=g15.lf_feed size=L route=kprod dprog = old ∘ rounds; yblock_spec, ablock_spec; ∑ norms
 /-- **One round of distillation** (Gottesman, Section 13.4). If the circuit tolerates the sets
