@@ -110,7 +110,7 @@ theorem exists_wK_eq_smul_pmat {Lw Q : Type} [Fintype Q] [DecidableEq Q] (E : Lw
     simp only [List.map_cons, List.sum_cons, add_comm]
 
 /-- **Fault-free waits of outcome `0` act as the identity.** -/
-theorem wK_zero_mulVec {Lw Q : Type} [Fintype Q] [DecidableEq Q] :
+theorem wK_fun_zero_mulVec {Lw Q : Type} [Fintype Q] [DecidableEq Q] :
     ∀ P : List (Lw × Op Q), (∀ y ∈ P, ∃ q, y.2 = .wait q) → ∀ x : (Q → F2) → ℂ,
       wK (fun _ => (0 : Fault)) P *ᵥ x = x
   | [], _, x => by simp [wK, skprod]
@@ -118,7 +118,7 @@ theorem wK_zero_mulVec {Lw Q : Type} [Fintype Q] [DecidableEq Q] :
     obtain ⟨q, hq⟩ := hP (l, op) List.mem_cons_self
     simp only at hq
     subst hq
-    rw [wK_cons, wK_zero_mulVec P (fun y hy => hP y (List.mem_cons_of_mem _ hy))]
+    rw [wK_cons, wK_fun_zero_mulVec P (fun y hy => hP y (List.mem_cons_of_mem _ hy))]
     simp [faultX, faultZ, pmat_zero_zero]
 
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MagicIn A Rm)
@@ -200,7 +200,7 @@ theorem krausOf_lv0_mulVec_of_waits (κ' : (Rm × F.Lv) ⊕ (comp A M F).C.L →
 
 /-- Fault-free input waits act as the identity. -/
 theorem uE_zero_mulVec (y : ((comp A M F).C.Q → F2) → ℂ) : uE A M F 0 *ᵥ y = y :=
-  wK_zero_mulVec _ (fun z hz => by
+  wK_fun_zero_mulVec _ (fun z hz => by
     obtain ⟨r, -, rfl⟩ := List.mem_map.mp hz
     exact ⟨_, rfl⟩) y
 
