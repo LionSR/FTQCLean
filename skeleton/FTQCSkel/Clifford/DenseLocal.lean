@@ -46,32 +46,54 @@ section Trace
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
--- SKEL unit=g6.cd_local size=M route=`Matrix.trace_eq_sum_roots_charpoly` writes the trace as
---   the sum of the roots `μ` of the characteristic polynomial; each root is an eigenvalue
---   (`Matrix.mem_spectrum_iff_isRoot_charpoly` or `Module.End.hasEigenvalue_iff_isRoot_charpoly`
---   for `Matrix.toLin'`), so `μ^m = c` (as in `UniversalityInfinite.pow_mulVec_eigen`) and `‖μ‖ =
---   1` because `U` preserves the norm `star v ⬝ᵥ v`; hence `star μ = μ⁻¹`, the product of the
---   trace and its conjugate is `∑ μ ν⁻¹` over pairs of roots, and `(μ ν⁻¹)^m = 1` makes each term
---   integral (`IsIntegral.of_pow`, `isIntegral_one`; `IsIntegral.multiset_sum` or
---   `IsIntegral.sum`)
 /-- If a power of a unitary matrix is a scalar matrix, the squared modulus of its trace is an
 algebraic integer: it is a sum of roots of unity, the ratios of the eigenvalues. -/
 theorem isIntegral_trace_mul_star_of_pow_eq_smul {U : Matrix n n ℂ}
     (hU : U ∈ Matrix.unitaryGroup n ℂ) {m : ℕ} (hm : 0 < m) {c : ℂ} (h : U ^ m = c • 1) :
     IsIntegral ℤ (U.trace * star U.trace) := by
-  sorry
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simpa [Matrix.trace] using isIntegral_zero
+  obtain ⟨i⟩ := id hn
+  have hc : c * star c = 1 := by
+    have h1 := congrFun (congrFun ((Matrix.mem_unitaryGroup_iff).mp (pow_mem hU m)) i) i
+    rw [h, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul, Matrix.conjTranspose_one,
+      Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_one, smul_smul] at h1
+    simpa using h1
+  have hroot : ∀ μ ∈ U.charpoly.roots, μ ^ m = c := by
+    intro μ hμ
+    have hsp : μ ∈ spectrum ℂ U :=
+      Matrix.mem_spectrum_iff_isRoot_charpoly.mpr (Polynomial.isRoot_of_mem_roots hμ)
+    have := spectrum.pow_mem_pow U m hsp
+    rwa [h, ← Algebra.algebraMap_eq_smul_one, spectrum.scalar_eq] at this
+  set s := U.charpoly.roots
+  have hsum : s.sum * star s.sum = (s.map fun μ ↦ (s.map fun ν ↦ μ * star ν).sum).sum := by
+    rw [← starRingEnd_apply, map_multiset_sum]
+    simp_rw [Multiset.sum_map_mul_left, starRingEnd_apply]
+    rw [Multiset.sum_map_mul_right, Multiset.map_id']
+  rw [Matrix.trace_eq_sum_roots_charpoly, hsum]
+  refine (integralClosure ℤ ℂ).multiset_sum_mem fun x hx ↦ ?_
+  obtain ⟨μ, hμ, rfl⟩ := Multiset.mem_map.mp hx
+  refine (integralClosure ℤ ℂ).multiset_sum_mem fun y hy ↦ ?_
+  obtain ⟨ν, hν, rfl⟩ := Multiset.mem_map.mp hy
+  refine IsIntegral.of_pow hm ?_
+  rw [mul_pow, ← star_pow, hroot μ hμ, hroot ν hν, hc]
+  exact isIntegral_one
 
--- SKEL unit=g6.cd_local size=S route=if `n` is empty the trace is `0`; otherwise by
---   contraposition of `ClosedSubgroupTangent.not_finiteModPhases_of_pow` (applied to the powers of
---   `V`, all in `H`) some positive power of `V` is a scalar matrix, then
---   `isIntegral_trace_mul_star_of_pow_eq_smul`
 /-- In a group of unitaries that is finite modulo phases the squared modulus of the trace of
 every element is an algebraic integer. -/
 theorem isIntegral_trace_mul_star_of_finiteModPhases {H : Subgroup (Matrix.unitaryGroup n ℂ)}
     (hH : FiniteModPhases (H : Set (Matrix.unitaryGroup n ℂ))) {V : Matrix.unitaryGroup n ℂ}
     (hV : V ∈ H) :
     IsIntegral ℤ ((V : Matrix n n ℂ).trace * star (V : Matrix n n ℂ).trace) := by
-  sorry
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simpa [Matrix.trace] using isIntegral_zero
+  obtain ⟨m, hm, c, hc⟩ : ∃ m, 0 < m ∧ ∃ c : ℂ,
+      ((V ^ m : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) = c • 1 := by
+    by_contra hcon
+    exact not_finiteModPhases_of_pow (fun k ↦ pow_mem hV k)
+      (fun m hm c hc ↦ hcon ⟨m, hm, c, hc⟩) hH
+  exact isIntegral_trace_mul_star_of_pow_eq_smul V.property hm
+    (by rw [← hc, SubmonoidClass.coe_pow])
 
 end Trace
 
