@@ -45,6 +45,14 @@ on repetition-encoded bits that fail like any other gate.
 * `QK.MI`, `QK.bitOut`, `QK.outOf`, `QK.isMeas`, `QK.mfOp`, `mfFam`: the ideal location.
 * `QSpec.cellMem`: the classical memory encoded by the cells.
 * `QSpec.MFReal`, `MFReal.kraus`, `MFReal.state`, `MFReal.out`: realizations and their law.
+
+## Main results
+
+* `mfFam_tp`: the ideal measurement-free location is trace preserving.
+* `MFReal.sum_kraus`, `MFReal.isProbDist_out`: every location of a realization is trace
+  preserving on the qubits, the environments and the cells, and the outcome law is a probability
+  distribution.
+* `QSpec.exists_mfReal_empty`: a fault-free realization from every pure input state.
 -/
 
 open Finset Matrix
@@ -202,10 +210,11 @@ theorem conjTranspose_mul_sum_kronecker_pauliM {X : Type} [Fintype X] [Decidable
   simp_rw [pauliM_unitary, ← KFam.sum_kronecker_left, htp, one_kronecker_one]
 
 omit [Fintype Q] [DecidableEq Q] in
-/-- A trace-preserving family beside an untouched cell is trace preserving. -/
-theorem sum_conjTranspose_mul_kronecker_one {X O : Type} [Fintype X] [DecidableEq X] [Fintype O]
-    (g : O → Matrix X X ℂ) (htp : ∑ o, (g o)ᴴ * g o = 1) :
-    ∑ o, (g o ⊗ₖ (1 : Matrix F2 F2 ℂ))ᴴ * (g o ⊗ₖ (1 : Matrix F2 F2 ℂ)) = 1 := by
+/-- A trace-preserving family beside an untouched system is trace preserving. -/
+theorem sum_conjTranspose_mul_kronecker_one {X R O : Type} [Fintype X] [DecidableEq X]
+    [Fintype R] [DecidableEq R] [Fintype O] (g : O → Matrix X X ℂ)
+    (htp : ∑ o, (g o)ᴴ * g o = 1) :
+    ∑ o, (g o ⊗ₖ (1 : Matrix R R ℂ))ᴴ * (g o ⊗ₖ (1 : Matrix R R ℂ)) = 1 := by
   simp_rw [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, Matrix.mul_one,
     ← KFam.sum_kronecker_left, htp, one_kronecker_one]
 
@@ -217,12 +226,42 @@ theorem mfFam_tp (a : QK Q) (ha : a.Valid) (m : Q → F2) :
   have htp : ∑ o, (a.op.gate m o)ᴴ * a.op.gate m o = 1 := (QK.isProj_gateK a ha m).tp
   cases a with
   | measZ q =>
-    refine (Fintype.sum_unique (ι := Unit) _).trans (conjTranspose_mul_sum_kronecker_pauliM _ htp
+    exact (Fintype.sum_unique (ι := Unit) _).trans (conjTranspose_mul_sum_kronecker_pauliM _ htp
       fun b b' h => place1_conjTranspose_mul_eq_zero q (hZ_conjTranspose_mul_of_ne h))
   | measX q =>
-    refine (Fintype.sum_unique (ι := Unit) _).trans (conjTranspose_mul_sum_kronecker_pauliM _ htp
+    exact (Fintype.sum_unique (ι := Unit) _).trans (conjTranspose_mul_sum_kronecker_pauliM _ htp
       fun b b' h => place1_conjTranspose_mul_eq_zero q (hX_conjTranspose_mul_of_ne h))
   | _ => exact sum_conjTranspose_mul_kronecker_one _ htp
+
+omit [Fintype Q] [DecidableEq Q] in
+/-- A block of a Kronecker product with an operator on a cell: the entry of the cell operator
+times the first factor. -/
+theorem submatrix_kronecker_cell (M : Matrix (Q → F2) (Q → F2) ℂ) (P : Matrix F2 F2 ℂ)
+    (b b' : F2) :
+    (M ⊗ₖ P).submatrix (fun x => (x, b)) (fun x => (x, b')) = P b b' • M := by
+  ext x x'
+  simp [mul_comm]
+
+omit [Fintype Q] in
+/-- **The blocks of the measurement-free form of a location between two values of its cell** are
+supported on the qubits on which the selected instrument is supported. -/
+theorem isSupportedOn_mfOp_block (a : QK Q) {g : a.op.O → Matrix (Q → F2) (Q → F2) ℂ}
+    {S : Finset Q} (hg : ∀ o, Matrix.IsSupportedOn (X := fun _ : Q => F2) (g o) S) (i : a.MI)
+    (b b' : F2) :
+    Matrix.IsSupportedOn (X := fun _ : Q => F2)
+      ((a.mfOp g i).submatrix (fun x => (x, b)) (fun x => (x, b'))) S := by
+  unfold QK.mfOp
+  split_ifs
+  · have h : (∑ c : F2, g (a.outOf i c) ⊗ₖ pauliM c 0).submatrix (fun x => (x, b))
+        (fun x => (x, b')) = ∑ c : F2, pauliM c 0 b b' • g (a.outOf i c) := by
+      ext x x'
+      simp [Matrix.sum_apply, mul_comm]
+    rw [h]
+    exact Finset.sum_induction _ (fun M => Matrix.IsSupportedOn (X := fun _ : Q => F2) M S)
+      (fun _ _ => Matrix.IsSupportedOn.add) (Matrix.IsSupportedOn.zero S)
+      fun c _ => (hg _).smul _
+  · rw [submatrix_kronecker_cell]
+    exact (hg _).smul _
 
 namespace QSpec
 
@@ -472,14 +511,30 @@ theorem isProbDist_out [Fintype Out] [DecidableEq Out] (r : A.MFReal F) : IsProb
 
 end MFReal
 
--- SKEL unit=g15.mf_model size=M route=Eb := Unit, op := mfOp ⊗ₖ 1, lab := id, ph := 1; mfFam_tp
 /-- **Non-vacuity**: every circuit of the family has a fault-free measurement-free realization,
 from every pure state of its qubits. -/
 theorem exists_mfReal_empty (A : QSpec Q n Out) (ψ : (Q → F2) → ℂ)
     (hψ : star ψ ⬝ᵥ ψ = 1) :
     ∃ r : A.MFReal ∅, r.Eb = Unit ∧
       ∀ x x' e e', r.init (x, e) (x', e') = ψ x * star (ψ x') := by
-  sorry
+  refine ⟨{ Eb := Unit
+            init := vecMulVec ψ (star ψ) ⊗ₖ (1 : Matrix (Q → Unit) (Q → Unit) ℂ)
+            init_psd := (posSemidef_vecMulVec_self_star ψ).kronecker PosSemidef.one
+            init_trace := by
+              rw [trace_kronecker, trace_vecMulVec, dotProduct_comm, hψ, trace_one]
+              simp
+            I := fun j => (A.kind j).MI
+            op := fun j g i => (A.kind j).mfOp g i ⊗ₖ (1 : Matrix (Q → Unit) (Q → Unit) ℂ)
+            lab := fun _ _ i => i
+            ph := fun _ _ _ => 1
+            ph_norm := fun _ _ _ => norm_one
+            tp := fun j m => sum_conjTranspose_mul_kronecker_one _ (mfFam_tp _ (A.valid j) m)
+            ideal := fun j _ m => idealCM_extOne _
+            loc_local := fun j m k b b' => isBlockLocal_kronecker
+              (isSupportedOn_mfOp_block _ (A.gateLocal j m) k b b')
+              (Matrix.isSupportedOn_one _) }, rfl, fun x x' e e' => ?_⟩
+  change ψ x * star (ψ x') * (1 : Matrix (Q → Unit) (Q → Unit) ℂ) e e' = _
+  rw [Subsingleton.elim e e', Matrix.one_apply_eq, mul_one]
 
 end QSpec
 
