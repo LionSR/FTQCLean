@@ -726,14 +726,6 @@ theorem level_isFTF {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF t fr) :
       exact mem_univ a
     · exact K.level_gad_at C r j (hK.gad _ (by simpa using hj)) e₀ m ρ hρ
 
--- SKEL unit=g14.ks_frag size=L route=CMLevelF.profileReduces for
---   (K.level C).cmLevelF (K.level_isFTF C hK), A = 2 * amax * (ne + 2) + glen (the bound on the
---   exRecs is the one in the proof of Kit.toleratesRate), N = glen, kind' the fragility of the
---   shape of a location of the compiled circuit and kind that of a location of C: hfrag from
---   the definition of the fragile sets; hord since the locations of the EC gadgets and of the
---   gadgets of ordinary shapes have ordinary shapes (hec, hg; csh of a site is ec.sh or gsh);
---   hone from h1 (the fragile locations of j are the locations of its gadget, K.ce injective);
---   hN since a gadget has at most glen locations
 /-- **One level of a kit with fragile shapes maps the two rates by `fragStep`** (Gottesman,
 Theorem 14.6 with two kinds of locations, Section 14.7.6): if the EC gadget and the gadgets of
 the ordinary shapes are made of ordinary shapes and the gadget of a fragile shape has at most
@@ -750,7 +742,71 @@ theorem profileReducesF [Nonempty B] [Nonempty W] [Fintype Sc] [DecidableEq Sc] 
       (C.cm.noisyViewAny C.layout.blk) (fun x => fr ((K.compile C).prog.sh x))
       (fun j => fr (C.prog.sh j)) r
       (fragStep ((2 * K.amax * (K.ne + 2) + K.glen).choose (t + 1)) K.glen t r) := by
-  sorry
+  let H := (K.level C).cmLevelF (K.level_isFTF C hK)
+  have hfr : ∀ j, H.frag j = if fr (C.prog.sh j) = true then univ else ∅ := fun _ => rfl
+  have hmem : ∀ j x, x ∈ H.fragPre j ↔
+      ∃ a ∈ H.frag j, H.e x = DagExRec.Site.gad (Lg := fun _ => Fin K.glen) j a := fun j x => by
+    simp [CMLevelF.fragPre]
+  have hgad : ∀ x j' i, K.locE C x = Sum.inl ⟨j', i⟩ →
+      H.e x = DagExRec.Site.gad (Lg := fun _ => Fin K.glen) j'
+        (Fin.castLE (K.ng_le (C.prog.sh j')) i) := fun x j' i hx => by
+    change K.csite C (K.locE C x) = _
+    rw [hx]
+    rfl
+  have hfp : ∀ j x, x ∈ H.fragPre j → ∃ i, K.locE C x = Sum.inl ⟨j, i⟩ := fun j x hx => by
+    obtain ⟨a, -, ha⟩ := (hmem j x).1 hx
+    rcases hl : K.locE C x with ⟨j', i⟩ | ⟨k, i⟩
+    · rw [hgad x j' i hl] at ha
+      obtain rfl := (Sigma.mk.inj_iff.1 (Sum.inr_injective ha)).1
+      exact ⟨i, rfl⟩
+    · exact absurd (show H.e x = DagExRec.Site.ec k i by
+        change K.csite C (K.locE C x) = _
+        rw [hl]
+        rfl).symm (fun h => DagExRec.Site.ec_ne_gad _ _ _ _ (h.trans ha))
+  have hm : ∀ j, #(C.layout.blk j) ≤ K.amax := fun j => by
+    change #(univ.map (C.prog.pos j)) ≤ _
+    rw [card_map, card_univ, Fintype.card_fin]
+    exact K.ar_le _
+  refine H.profileReduces (fun j => ?_) _ _ (fun j hj => ?_) (fun j x hx hx' => ?_)
+    (fun j => ?_) (fun j => ?_) I hr
+  · have h := C.layout.card_exRec_le_of_card_blk (Le := Fin (K.ne + 2)) (Lg := Fin K.glen) hm j
+      fun _ => false
+    rwa [Fintype.card_fin, Fintype.card_fin] at h
+  · rw [hfr, ite_eq_right (by simp [hj])]
+  · change fr (K.csh C (K.locE C x)) = false
+    rcases hl : K.locE C x with ⟨j', i⟩ | ⟨k, i⟩
+    · change fr (K.gsh (C.prog.sh j') i) = false
+      have h := (mem_filter.1 hx).2
+      rw [hgad x j' i hl, DagExRec.Wiring.mem_exRec, DagExRec.Wiring.inExRec_gad] at h
+      subst h
+      cases hf : fr (C.prog.sh j')
+      · exact hg _ hf i
+      · refine absurd ((hmem j' x).2 ⟨_, ?_, hgad x j' i hl⟩) hx'
+        rw [hfr, ite_eq_left hf]
+        exact mem_univ _
+    · exact hec i
+  · refine card_le_one.2 fun x hx y hy => ?_
+    obtain ⟨hxf, hxk⟩ := mem_filter.1 hx
+    obtain ⟨hyf, hyk⟩ := mem_filter.1 hy
+    obtain ⟨i, hi⟩ := hfp j x hxf
+    obtain ⟨i', hi'⟩ := hfp j y hyf
+    have hk : ∀ z i, K.locE C z = Sum.inl ⟨j, i⟩ → fr ((K.compile C).prog.sh z) = true →
+        i ∈ ({i | fr (K.gsh (C.prog.sh j) i) = true} : Finset _) := fun z i hz h => by
+      change fr (K.csh C (K.locE C z)) = true at h
+      rw [hz] at h
+      exact mem_filter.2 ⟨mem_univ _, h⟩
+    obtain rfl := card_le_one.1 (h1 _) i (hk x i hi hxk) i' (hk y i' hi' hyk)
+    exact (K.locE C).injective (hi.trans hi'.symm)
+  · calc #((H.fragPre j).filter fun x => fr ((K.compile C).prog.sh x) = false)
+        ≤ #(H.fragPre j) := card_filter_le _ _
+      _ ≤ #((univ : Finset (Fin K.glen)).image
+          (DagExRec.Site.gad (Lk := Layout.ULink C.blk) (Le := Fin (K.ne + 2))
+            (Lg := fun _ => Fin K.glen) j)) :=
+        card_le_card_of_injOn H.e (fun x hx => by
+          obtain ⟨a, -, ha⟩ := (hmem j x).1 hx
+          exact mem_image.2 ⟨a, mem_univ _, ha.symm⟩) H.e.injective.injOn
+      _ ≤ #(univ : Finset (Fin K.glen)) := card_image_le
+      _ = K.glen := by rw [card_univ, Fintype.card_fin]
 
 end Kit
 
