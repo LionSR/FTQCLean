@@ -528,3 +528,13 @@ records differ precisely when the control-shift parity inserted
 between the Toffolis is odd. This basis result does not yet analyze
 coherent Z phases, record erasure, acceptance or factory delivery,
 or count faults in the full noisy polynomial circuit.
+
+\paragraph{Per-address difference ledger for paired comparator histories.}
+\texttt{CatComparatorTapeLedger.lean} runs the six-location evaluator
+on shared cat controls and addressed tapes. Complementary controls
+remain complementary, and each slot adds its leakage bit only to
+its own tape address. Repeated visits can cancel; a uniquely visited
+cell keeps its leakage bit. This is a final basis tape statement,
+not a proof of which records were measured, erased, or copied into
+the environment. Coherent phases, acceptance, and factory delivery
+remain separate obligations.

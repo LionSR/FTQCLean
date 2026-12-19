@@ -274,6 +274,7 @@ import FTQCLean.FT.AharonovBenOr.CatComparatorAddressed
 import FTQCLean.FT.AharonovBenOr.CatComparatorNativeX
 import FTQCLean.FT.AharonovBenOr.CatComparatorSplitX
 import FTQCLean.FT.AharonovBenOr.CatComparatorSupport
+import FTQCLean.FT.AharonovBenOr.CatComparatorTapeLedger
 import FTQCLean.FT.AharonovBenOr.CatLocalCheckCopies
 import FTQCLean.FT.AharonovBenOr.CatLocalCheckCut
 import FTQCLean.FT.AharonovBenOr.CatLocalCheckHistory
