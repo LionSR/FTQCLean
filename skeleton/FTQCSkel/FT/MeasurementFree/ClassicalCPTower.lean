@@ -324,14 +324,49 @@ noncomputable def cpNoisy (C : MCircuit Out) [Fintype C.K] : NoisyCircuit.{0, 0,
   isProbDist_ideal := (noisy C).isProbDist_ideal
   out_empty r := r.out_of_empty
 
--- SKEL unit=g15.mfc_tower size=M route=index `(i, o)`, weight `w i * out_i o`, run by `out_eq_zero`
 /-- **Adversarial noise with CP faults is adversarial noise of the classical fault model**, with
 the same outcome distribution and the same rates (Section 15.3.1: phase errors and coherence of
 the classical data do not matter). -/
 theorem exists_advNoise_of_cp (C : MCircuit Out) [Fintype C.K] {I : Type} [Fintype I]
     (ν : AdvNoise (cpNoisy C) I) :
     ∃ ν' : AdvNoise (noisy C) (I × Out), ν'.out = ν.out ∧ ν'.rate = ν.rate := by
-  sorry
+  let R : ∀ i, C.CPReal (ν.path i) := ν.real
+  have hex : ∀ p : I × Out, ∃ F : {F : C.L → Option MFault // C.Confined (ν.path p.1) F},
+      (R p.1).out p.2 ≠ 0 → C.outcome F.val = p.2 := by
+    intro p
+    by_cases h : ∃ F, C.Confined (ν.path p.1) F ∧ C.outcome F = p.2
+    · obtain ⟨F, hF, ho⟩ := h
+      exact ⟨⟨F, hF⟩, fun _ => ho⟩
+    · refine ⟨⟨fun _ => none, fun _ _ => rfl⟩, fun hne => absurd ?_ hne⟩
+      exact (R p.1).out_eq_zero fun F hF ho => h ⟨F, hF, ho⟩
+  choose G hG using hex
+  have hsum : ∀ i, ∑ o, ν.w i * (R i).out o = ν.w i := fun i => by
+    rw [← mul_sum, (R i).isProbDist_out.sum_eq_one, mul_one]
+  refine ⟨{
+    w := fun p => ν.w p.1 * (R p.1).out p.2
+    w_nonneg := fun p => mul_nonneg (ν.w_nonneg _) ((R p.1).isProbDist_out.nonneg _)
+    w_sum := by rw [Fintype.sum_prod_type, sum_congr rfl fun i _ => hsum i, ν.w_sum]
+    path := fun p => ν.path p.1
+    real := G
+    rate := ν.rate
+    sum_superset_le := fun S => ?_ }, ?_, rfl⟩
+  · refine le_of_eq_of_le ?_ (ν.sum_superset_le S)
+    rw [sum_filter, sum_filter, Fintype.sum_prod_type]
+    refine sum_congr rfl fun i _ => ?_
+    split_ifs
+    · exact hsum i
+    · exact sum_const_zero
+  · funext x
+    change ∑ p : I × Out, ν.w p.1 * (R p.1).out p.2 *
+        PauliFrame.pointDistOn (C.outcome (G p).val) x = ∑ i, ν.w i * (R i).out x
+    rw [Fintype.sum_prod_type]
+    refine sum_congr rfl fun i _ => ?_
+    have hterm : ∀ o, ν.w i * (R i).out o * PauliFrame.pointDistOn (C.outcome (G (i, o)).val) x =
+        if x = o then ν.w i * (R i).out o else 0 := fun o => by
+      by_cases ho : (R i).out o = 0
+      · simp [ho]
+      · rw [hG (i, o) ho, PauliFrame.pointDistOn, mul_ite, mul_one, mul_zero]
+    rw [sum_congr rfl fun o _ => hterm o, sum_ite_eq, ite_eq_left (mem_univ x)]
 
 /-- The output register of every level of the tower is finite. -/
 @[instance_reducible]
