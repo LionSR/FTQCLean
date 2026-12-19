@@ -406,11 +406,30 @@ theorem stateFrom_toView (r : A.MFReal F) (t : ℕ) (m : Q → F2) :
       rw [CMCircuit.ViewRealization.stateFrom_succ_of_le _ _ (Nat.not_lt.1 ht), ih]
       simp only [hc, hs]
 
--- SKEL unit=g15.mf_transfer size=S route=stateFrom_toView at n + 2; sum over fibers of cellMem
 /-- **Deferred measurement on outcome distributions.** -/
 theorem outFrom_toView [DecidableEq Out] (r : A.MFReal F) :
     r.toView.toViewRealization.outFrom r.init = r.out := by
-  sorry
+  funext o
+  have hread : A.circuit.read = A.read := rfl
+  simp only [CMCircuit.ViewRealization.outFrom, stateFrom_toView, Matrix.sum_apply, cellBlock,
+    submatrix_apply, Complex.re_sum, hread]
+  calc _ = ∑ m, ∑ c with A.cellMem (n + 2) c = m,
+        ∑ x with A.read (A.cellMem (n + 2) c) x = o, ∑ e,
+          (r.state (n + 2) ((x, e), c) ((x, e), c)).re := by
+        refine Finset.sum_congr rfl fun m _ => ?_
+        simp_rw [Finset.sum_comm (s := Finset.univ (α := Q → r.Eb))]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun c hc => ?_
+        rw [(Finset.mem_filter.1 hc).2]
+    _ = ∑ c, ∑ x with A.read (A.cellMem (n + 2) c) x = o, ∑ e,
+          (r.state (n + 2) ((x, e), c) ((x, e), c)).re := Finset.sum_fiberwise _ _ _
+    _ = _ := by
+        simp only [out, Finset.sum_filter, Fintype.sum_prod_type]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun c _ => ?_
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun x _ => ?_
+        split_ifs <;> simp
 
 /-- **Measurements can be delayed until the end under CP faults** (Section 15.3.1): a
 realization of the measurement-free form of a circuit, with block-local CP faults confined to
