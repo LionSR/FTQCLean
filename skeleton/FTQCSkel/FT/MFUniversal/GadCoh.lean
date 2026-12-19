@@ -91,7 +91,19 @@ theorem IsECb.isECx {b : B} {t : ℕ} {N : Matrix Y Y ℂ} {s : ℕ} (h : (Q b).
 def clProj (S : Finset B) (u : B → Lb) : Matrix (B → Lb) (B → Lb) ℂ :=
   Matrix.diagonal fun x => if ∀ b ∈ S, cl b = true → x b = u b then 1 else 0
 
--- SKEL unit=g15.mg_ecd size=M route=as ecLayerF_correct: per block ∑ₗ single l l 1 ⊗ A; piKron
+omit [Fintype B] [DecidableEq B] [Fintype Y] [DecidableEq Y] [Fintype Rb] [DecidableEq Rb] in
+/-- An entry of an operator diagonal in the logical basis, `∑ₗ |l⟩⟨l| ⊗ A l`. -/
+theorem sum_single_kronecker_apply (A : Lb → Matrix Rb Rb ℂ) (a b : Lb) (r r' : Rb) :
+    (∑ l, Matrix.single l l (1 : ℂ) ⊗ₖ A l) (a, r) (b, r') = if a = b then A a r r' else 0 := by
+  rw [Matrix.sum_apply, Finset.sum_eq_single a]
+  · by_cases hab : a = b
+    · subst hab
+      simp
+    · simp [hab]
+  · intro l _ hl
+    simp [hl]
+  · simp
+
 /-- **A layer of EC gadgets on distinct blocks, some of them classical, is diagonal in the
 values of the classical blocks on filtered inputs**: if every factor of `⨂ c, K c` is the
 identity or an EC gadget of a block of `S` with `s'` faults and `m + s' ≤ t`, then on the
@@ -103,9 +115,62 @@ theorem ecLayerX_correct {t : ℕ} {S : Finset B} {m : ℕ} (K : B → Matrix Y 
       fDec Q * piKron K * (fDec Q)ᴴ *
         ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ fFilt Q S fun _ => m) =
       ∑ u ∈ J, clProj cl S u ⊗ₖ A u := by
-  sorry
+  classical
+  have hsingle : ∀ A : Matrix Rb Rb ℂ,
+      (1 : Matrix Lb Lb ℂ) ⊗ₖ A = ∑ l, Matrix.single l l 1 ⊗ₖ A := fun A => by
+    rw [← KFam.sum_kronecker_left, Matrix.sum_single_one]
+  have hc : ∀ c, ∃ A : Lb → Matrix Rb Rb ℂ, (Q c).D * K c * (Q c).Dᴴ *
+      ((1 : Matrix Lb Lb ℂ) ⊗ₖ (if c ∈ S then (Q c).filt m else 1)) =
+        ∑ l, Matrix.single l l 1 ⊗ₖ A l ∧ (¬(c ∈ S ∧ cl c = true) → ∀ l l', A l = A l') := by
+    intro c
+    rcases hK c with h1 | ⟨hcS, s', hs', hEC⟩
+    · refine ⟨fun _ => if c ∈ S then (Q c).filt m else 1, ?_, fun _ _ _ => rfl⟩
+      rw [h1, Matrix.mul_one, (Q c).D_unitary, Matrix.one_mul, hsingle]
+    · rw [ite_eq_left hcS]
+      by_cases hcl : cl c = true
+      · obtain ⟨A, hA⟩ := hEC.1.eccp m hs'
+        exact ⟨A, hA, fun h => (h ⟨hcS, hcl⟩).elim⟩
+      · obtain ⟨A, hA⟩ := (hEC.2 (Bool.eq_false_iff.2 hcl)).eccp m hs'
+        exact ⟨fun _ => A, hA.trans (hsingle A), fun _ _ _ => rfl⟩
+  choose A hA hAc using hc
+  rcases isEmpty_or_nonempty (B → Lb) with hE | hN
+  · refine ⟨∅, fun _ => 0, ?_⟩
+    ext ⟨x, _⟩ _
+    exact isEmptyElim x
+  obtain ⟨u₀⟩ := hN
+  set π : (B → Lb) → B → Lb := fun x b => if b ∈ S ∧ cl b = true then x b else u₀ b with hπ
+  refine ⟨univ.image π, fun u => piKron fun c => A c (u c), ?_⟩
+  rw [fDec_conj, one_kronecker_fFilt, submatrix_mul_equiv, piKron_conjTranspose, piKron_mul,
+    piKron_mul, piKron_mul]
+  simp only [hA]
+  ext ⟨x, q⟩ ⟨y, q'⟩
+  change (∏ c, (∑ l, Matrix.single l l (1 : ℂ) ⊗ₖ A c l) (x c, q c) (y c, q' c)) = _
+  simp only [sum_single_kronecker_apply]
+  rw [Finset.prod_ite_zero]
+  simp only [Matrix.sum_apply, kroneckerMap_apply, piKron_apply, clProj]
+  by_cases hxy : x = y
+  · subst hxy
+    rw [ite_eq_left fun _ _ => rfl, Finset.sum_eq_single_of_mem (π x)
+      (Finset.mem_image_of_mem π (Finset.mem_univ x))]
+    · rw [diagonal_apply_eq, ite_eq_left fun b hb hcl => by simp [hπ, hb, hcl], one_mul]
+      refine Finset.prod_congr rfl fun c _ => ?_
+      by_cases hc : c ∈ S ∧ cl c = true
+      · simp only [hπ, ite_eq_left hc]
+      · rw [hAc c hc (π x c) (x c)]
+    · intro u hu hne
+      obtain ⟨w, -, rfl⟩ := Finset.mem_image.1 hu
+      rw [diagonal_apply_eq, ite_eq_right ?_, zero_mul]
+      intro hcond
+      refine hne (funext fun b => ?_)
+      have hb := hcond b
+      simp only [hπ] at hb ⊢
+      split_ifs with hb'
+      · exact (ite_eq_left hb').symm.trans (hb hb'.1 hb'.2).symm
+      · rfl
+  · rw [ite_eq_right fun h => hxy (funext fun c => h c (Finset.mem_univ c))]
+    refine (Finset.sum_eq_zero fun u _ => ?_).symm
+    rw [diagonal_apply_ne _ hxy, zero_mul]
 
--- SKEL unit=g15.mg_ecd size=M route=as rectF_correct with ecLayerX_correct; hout, of_spanLE
 /-- **Theorem 14.1 for a rectangle of several blocks, some of them classical, up to the
 labels**: as `BlockCode.rectF_correct`, the trailing EC gadgets of the classical blocks being
 correct up to operators diagonal in the logical basis, if the Kraus operators of the ideal
@@ -118,7 +183,18 @@ theorem rectX_correct {t : ℕ} {S : Finset B} {G : KFam (B → Lb)}
       (c ∈ S ∧ ∃ s', ∑ b ∈ S, r b + s + s' ≤ t ∧ IsECx Q cl c t (K c) s')) :
     ∃ A : G.idx → Matrix (B → Rb) (B → Rb) ℂ, fDec Q * (piKron K * G₁) * (fDec Q)ᴴ *
       ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ fFilt Q S r) = ∑ g, G.op g ⊗ₖ A g := by
-  sorry
+  obtain ⟨A, hA⟩ := hG.gcp r hr
+  obtain ⟨J, A', hA'⟩ := ecLayerX_correct Q cl (S := S) (m := ∑ b ∈ S, r b + s) K hK
+  have hc : ∀ u g, ∃ c : G.idx → ℂ, clProj cl S u * G.op g = ∑ h, c h • G.op h := fun u g => by
+    obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).1 (hout u g)
+    exact ⟨c, hc.symm⟩
+  choose c hc using hc
+  refine ⟨fun h => ∑ u ∈ J, ∑ g, c u g h • (A' u * A g), ?_⟩
+  rw [fDec_conj_mul, Matrix.mul_assoc, ← hG.gpp r hr, ← Matrix.mul_assoc,
+    ← Matrix.mul_assoc, hA', Matrix.mul_assoc, hA, Finset.sum_mul]
+  simp only [Finset.mul_sum, ← mul_kronecker_mul, hc, KFam.sum_kronecker_left, smul_kronecker,
+    HilbertExRec.kronecker_sum, kronecker_smul]
+  exact (Finset.sum_congr rfl fun u _ => Finset.sum_comm).trans Finset.sum_comm
 
 /-- **The simulation `FT(C)` of a channel circuit by blocks with the codes `Q b`, the blocks
 `cl` classical, up to the labels**: as `BlockCode.mbSimCoh`, the EC gadget of a link of a

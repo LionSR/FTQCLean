@@ -140,13 +140,26 @@ theorem lt_fragThreshold {t : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
   rw [poly_const_succ, pow_succ, ← mul_assoc]
   exact mul_lt_of_lt_one_left hp0 hp
 
--- SKEL unit=g14.ku_tower size=S route=solSet is the interval (0, C ^ (-1 / t)); as
--- CSSTower.fixedThreshold_pairCountsOf, with Real.rpow for the root
 /-- **The threshold of the kit is `C ^ (-1 / t)`** (Gottesman, eq. (14.50)), when an exRec has
 at least `t + 1` locations. -/
 theorem fragThreshold_eq {t : ℕ} (ht : 1 ≤ t) (hC : 1 ≤ K.exC t) :
     K.fragThreshold t = thresholdRate (K.exC t) t := by
-  sorry
+  have hC0 : 0 < K.exC t := one_pos.trans_le hC
+  have ht0 : t ≠ 0 := by omega
+  have hM : ∀ _ : ℕ, 0 ≤ K.exC t := fun _ => K.exC_nonneg t
+  have hT1 : thresholdRate (K.exC t) t ≤ 1 := by
+    refine not_lt.mp fun h => ?_
+    have h1 := (lt_thresholdRate_iff hC0 ht0 zero_le_one).mp h
+    rw [one_pow, mul_one] at h1
+    exact h1.not_ge hC
+  refine le_antisymm (not_lt.mp fun h => ?_) ?_
+  · have h1 := poly_lt_of_lt_fixedThreshold hM ht (thresholdRate_pos hC0) h
+    rw [poly_const_succ, pow_succ, ← mul_assoc, thresholdRate_pow hC0 ht0,
+      mul_inv_cancel₀ hC0.ne', one_mul] at h1
+    exact lt_irrefl _ h1
+  · have h1 := min_one_thresholdRate_le_fixedThreshold (A := t + 1) hM ht hC0
+      fun p _ _ => (poly_const_succ _ _ _).le
+    rwa [min_eq_right hT1] at h1
 
 /-- The threshold of the kit is positive for a code correcting at least one error. -/
 theorem fragThreshold_pos {t : ℕ} (ht : 1 ≤ t) : 0 < K.fragThreshold t :=
@@ -206,15 +219,31 @@ theorem exists_advNoise_zero_towerF {t : ℕ} {fr : A.Sh → Bool} (hK : K.IsFTF
     (kind := fun k => KSpec.kind fr (K.towerF s k)) (fun _ => K.exC_nonneg t) ht
     (Nat.cast_nonneg _) (fun k _ hr => K.profileReduces_towerF hK hF s I k hr) hp0 hp l ν hν
 
-omit [Fintype Out] [DecidableEq Out] in
--- SKEL unit=g14.ku_tower size=M route=card CLoc = gadgets + links * (ne + 2); card_ulink_le
+omit [Fintype Out] [DecidableEq Out] [Inhabited Lb] in
 /-- **One level multiplies the number of locations by at most `glen + amax (ne + 2)`**: a
 gadget per location and an EC gadget per link. -/
 theorem card_ftSpec_le (s : KSpec A Out) :
     (K.ftSpec s).n + 2 ≤ (s.n + 2) * (K.glen + K.amax * (K.ne + 2)) := by
-  sorry
+  change K.nc s.circ + 2 ≤ _
+  rw [nc, Nat.sub_add_cancel (K.two_le_card_cLoc s.circ), Fintype.card_sum, Fintype.card_sigma,
+    Fintype.card_prod]
+  simp only [Fintype.card_fin]
+  have hg : ∑ j, (K.ng (s.circ.prog.sh j) + 2) ≤ (s.n + 2) * K.glen := by
+    calc ∑ j, (K.ng (s.circ.prog.sh j) + 2) ≤ ∑ _j : Fin (s.n + 2), K.glen :=
+          sum_le_sum fun j _ => K.ng_le _
+      _ = (s.n + 2) * K.glen := by simp
+  have hl : Fintype.card (Layout.ULink s.circ.blk) ≤ (s.n + 2) * K.amax := by
+    refine (Layout.card_ulink_le s.circ.blk).trans ?_
+    calc ∑ j, #(s.circ.blk j) ≤ ∑ _j : Fin (s.n + 2), K.amax := sum_le_sum fun j _ => by
+          change #(univ.map (s.circ.prog.pos j)) ≤ _
+          rw [card_map, card_univ, Fintype.card_fin]
+          exact K.ar_le _
+      _ = (s.n + 2) * K.amax := by simp
+  calc _ ≤ (s.n + 2) * K.glen + (s.n + 2) * K.amax * (K.ne + 2) :=
+        add_le_add hg (Nat.mul_le_mul_right _ hl)
+    _ = _ := by ring
 
-omit [Fintype Out] [DecidableEq Out] in
+omit [Fintype Out] [DecidableEq Out] [Inhabited Lb] in
 /-- **The number of locations of the level `l` of the tower** is at most
 `(glen + amax (ne + 2)) ^ l` per location of the circuit. -/
 theorem card_towerF_le (s : KSpec A Out) (l : ℕ) :
