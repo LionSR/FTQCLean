@@ -1248,3 +1248,5 @@ import FTQCLean.FT.MeasurementFree.ClassicalSupport
 import FTQCLean.Stabilizer.FiveQutritUnique
 import FTQCLean.Stabilizer.FiveRegisterNormal
 import FTQCLean.Stabilizer.FiveRegisterPure
+import FTQCLean.FT.Hamiltonian.LevelReduction
+import FTQCLean.FT.Lemma135.DerivedCorrection
