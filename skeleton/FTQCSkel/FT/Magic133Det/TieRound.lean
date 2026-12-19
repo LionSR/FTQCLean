@@ -78,18 +78,6 @@ structure ResetData (S : StabCode ι) (Ubar : Matrix (ι → F2) (ι → F2) ℂ
   hWθ : ∀ b, (Matrix.piKron (W 1) *ᵥ bellState S) b =
     θ b * (Matrix.piKron (W 0) *ᵥ cliffordAncState S Ubar) b
 
-/-- A unitary matrix keeps the sum of the squared moduli of the amplitudes of a vector. -/
-theorem sum_norm_sq_mulVec_of_mem_unitaryGroup {n : Type} [Fintype n] [DecidableEq n]
-    {V : Matrix n n ℂ} (hV : V ∈ Matrix.unitaryGroup n ℂ) (v : n → ℂ) :
-    ∑ x, ‖(V *ᵥ v) x‖ ^ 2 = ∑ x, ‖v x‖ ^ 2 := by
-  have h : ∀ w : n → ℂ, ((∑ x, ‖w x‖ ^ 2 : ℝ) : ℂ) = star w ⬝ᵥ w := fun w => by
-    simp only [Complex.ofReal_sum, Complex.ofReal_pow, dotProduct, Pi.star_apply,
-      ← Complex.conj_mul']
-    rfl
-  apply Complex.ofReal_injective
-  rw [h, h, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, ← star_eq_conjTranspose,
-    Matrix.mem_unitaryGroup_iff'.1 hV, one_mulVec]
-
 namespace TeleData
 
 variable {S : StabCode ι} {t : ℕ} (d : TeleData S lam κ t)
@@ -99,9 +87,15 @@ and the ancilla are stabilizer states of the same norm. -/
 theorem nonempty_resetData : Nonempty (ResetData S d.Ubar) := by
   have hζ₀ : cliffordAncState S d.Ubar ≠ 0 :=
     cliffordAncState_encodedGate_ne_zero d.F d.z (d.C : Matrix.unitaryGroup (lam → F2) ℂ).property
+  -- the unitary `V` maps the Bell pair to the ancilla, so the two have the same norm
+  have hsq : ∀ w : (Fin 2 × ι → F2) → ℂ, ((∑ x, ‖w x‖ ^ 2 : ℝ) : ℂ) = star w ⬝ᵥ w := fun w => by
+    simp only [Complex.ofReal_sum, Complex.ofReal_pow, dotProduct, Pi.star_apply,
+      ← Complex.conj_mul']
+    rfl
   have hnorm : ∑ x, ‖cliffordAncState S d.Ubar x‖ ^ 2 = ∑ x, ‖bellState S x‖ ^ 2 := by
-    rw [Ubar, UL, ← d.hV]
-    exact sum_norm_sq_mulVec_of_mem_unitaryGroup d.hVu _
+    refine Complex.ofReal_injective ?_
+    rw [Ubar, UL, ← d.hV, hsq, hsq, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec,
+      ← star_eq_conjTranspose, Matrix.mem_unitaryGroup_iff'.1 d.hVu, one_mulVec]
   obtain ⟨W₀, W₁, θ, hW₀, hW₁, hθ, hWθ⟩ := exists_readoutBasis hζ₀ (bellState_ne_zero S)
     (isStateHat_stateStab_cliffordAncState (implementsAction_encodedGate d.F d.z d.C) hζ₀)
     (isStateHat_stateStab_bellState S) hnorm
