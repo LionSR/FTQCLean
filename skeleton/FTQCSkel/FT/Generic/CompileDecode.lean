@@ -47,18 +47,17 @@ variable {B B' W Lb Lb' Rb Eb : Type} [Fintype B] [DecidableEq B] [Fintype B'] [
   [Fintype Rb] [DecidableEq Rb] [Fintype Eb] [DecidableEq Eb]
   (Q : BlockCode (W → Lb') Lb Rb) (eb : B' ≃ B × W) (e₀ : W → Eb)
 
--- SKEL unit=g14.tc_decode size=S route=gDec of envExt is unitary (D_unitary blockwise, piKron
---   of products); submatrix along an equivalence
 omit [DecidableEq B] in
 /-- The \*-decoder of the compiled circuit is a coisometry. -/
 theorem wd_mul_conjTranspose : wd Q eb e₀ * (wd Q eb e₀)ᴴ = 1 := by
-  sorry
+  classical
+  rw [wd, conjTranspose_submatrix, submatrix_mul_equiv, BlockCode.gDec_unitary, submatrix_id_id]
 
--- SKEL unit=g14.tc_decode size=S route=as wd_mul_conjTranspose with D_isometry
 omit [DecidableEq B'] in
 /-- The \*-decoder of the compiled circuit is an isometry. -/
 theorem conjTranspose_mul_wd : (wd Q eb e₀)ᴴ * wd Q eb e₀ = 1 := by
-  sorry
+  rw [wd, conjTranspose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id,
+    BlockCode.gDec_isometry, submatrix_one_equiv]
 
 /-- Decoding is multiplicative. -/
 theorem dconj_mul (X Y : Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ) :
@@ -111,15 +110,11 @@ environments of the realization. -/
 noncomputable def env0 : Matrix (B → Rb × (W → Eb)) (B → Rb × (W → Eb)) ℂ :=
   (H.syn0 ⊗ₖ r.env).submatrix (synE H.eb Rb Eb) (synE H.eb Rb Eb)
 
--- SKEL unit=g14.tc_decode size=S route=PosSemidef.kronecker of syn0_psd and r.env_psd, then
---   PosSemidef.submatrix along the equivalence
-theorem env0_psd : (H.env0 r).PosSemidef := by
-  sorry
+theorem env0_psd : (H.env0 r).PosSemidef :=
+  (H.syn0_psd.kronecker r.env_psd).submatrix _
 
--- SKEL unit=g14.tc_decode size=S route=trace of a submatrix along an equivalence,
---   trace_kronecker, syn0_trace and r.env_trace
 theorem env0_trace : (H.env0 r).trace = 1 := by
-  sorry
+  rw [env0, trace_submatrix_equiv, trace_kronecker, H.syn0_trace, r.env_trace, mul_one]
 
 -- SKEL unit=g14.tc_decode size=M route=input_eq; wd = (gDec of code ⊗ 1 on the environments)
 --   regrouped, so wd (gdᴴ X gd ⊗ env) wdᴴ = X ⊗ env regrouped by gDec unitary; entrywise after
@@ -131,12 +126,32 @@ theorem dconj_initState [Fintype M'] [DecidableEq M'] :
       C.inState ⊗ₖ H.env0 r := by
   sorry
 
--- SKEL unit=g14.tc_decode size=S route=syn0_filt; the filter of envExt is filt ⊗ 1 and env0 is
---   syn0 ⊗ env regrouped, so place1 b acts on the syn0 factor
 /-- The initial syndromes pass the `0`-filter of every block. -/
 theorem place1_filt_mul_env0 (b : B) :
     BlockCode.place1 b ((H.code.envExt (W → Eb) e₀).filt 0) * H.env0 r = H.env0 r := by
-  sorry
+  have h1 : BlockCode.place1 b ((H.code.envExt (W → Eb) e₀).filt 0) =
+      (BlockCode.place1 b (H.code.filt 0) ⊗ₖ (1 : Matrix (B' → Eb) (B' → Eb) ℂ)).submatrix
+        (synE H.eb Rb Eb) (synE H.eb Rb Eb) := by
+    ext x y
+    have hc : ∀ c, Function.update (fun _ => (1 : Matrix (Rb × (W → Eb)) _ ℂ)) b
+        ((H.code.envExt (W → Eb) e₀).filt 0) c =
+        Function.update (fun _ => (1 : Matrix Rb Rb ℂ)) b (H.code.filt 0) c ⊗ₖ
+          (1 : Matrix (W → Eb) (W → Eb) ℂ) := by
+      intro c
+      by_cases hcb : c = b
+      · subst hcb
+        simp [BlockCode.envExt_filt]
+      · simp [hcb]
+    have h1 : (1 : Matrix (B' → Eb) (B' → Eb) ℂ) (cur H.eb Eb fun c => (x c).2)
+        (cur H.eb Eb fun c => (y c).2) = ∏ c, (1 : Matrix (W → Eb) (W → Eb) ℂ) (x c).2 (y c).2 := by
+      rw [← EnvCode.one_apply_pi]
+      exact congrFun (congrFun (submatrix_one_equiv (cur H.eb Eb)) _) _
+    simp only [BlockCode.place1, piKron_apply, submatrix_apply, kroneckerMap_apply, hc]
+    change _ = (∏ c, _) * (1 : Matrix (B' → Eb) (B' → Eb) ℂ) (cur H.eb Eb fun c => (x c).2)
+      (cur H.eb Eb fun c => (y c).2)
+    rw [h1, ← Finset.prod_mul_distrib]
+    rfl
+  rw [h1, env0, submatrix_mul_equiv, ← mul_kronecker_mul, H.syn0_filt, Matrix.one_mul]
 
 section Rect
 
