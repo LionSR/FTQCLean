@@ -119,18 +119,42 @@ noncomputable def wprog :
   wprep g ++ (progG g ++ progM).map
     fun x : (Fin k × Fin 6 ⊕ ι) × Op (ι ⊕ Fin k × Fin 3) => (.inr x.1, x.2)
 
--- SKEL unit=g15.lf_word size=S route=as nodup_waitProg, with BS5Compile.nodup_prog
+omit [DecidableEq ι] in
+/-- The labels of the first locations are the qubits. -/
+theorem map_fst_wprep :
+    (wprep g).map Prod.fst = (Finset.univ : Finset (ι ⊕ Fin k × Fin 3)).toList.map Sum.inl := by
+  rw [wprep, List.map_map]
+  rfl
+
+omit [DecidableEq ι] in
+/-- The labels of the gadget locations and the final measurements. -/
+theorem map_fst_wprog_inr :
+    ((progG g ++ progM).map
+      fun x : (Fin k × Fin 6 ⊕ ι) × Op (ι ⊕ Fin k × Fin 3) =>
+        ((.inr x.1 : (ι ⊕ Fin k × Fin 3) ⊕ (Fin k × Fin 6 ⊕ ι)), x.2)).map Prod.fst =
+      ((progG g ++ progM).map Prod.fst).map Sum.inr := by
+  rw [List.map_map, List.map_map]
+  rfl
+
 omit [DecidableEq ι] in
 /-- The locations of the word have distinct labels. -/
 theorem nodup_wprog : ((wprog g).map Prod.fst).Nodup := by
-  sorry
+  rw [wprog, List.map_append, List.nodup_append, map_fst_wprep, map_fst_wprog_inr]
+  refine ⟨(Finset.nodup_toList _).map Sum.inl_injective,
+    (BS5Compile.nodup_prog g).map Sum.inr_injective, ?_⟩
+  intro a ha b hb
+  obtain ⟨_, -, rfl⟩ := List.mem_map.mp ha
+  obtain ⟨_, -, rfl⟩ := List.mem_map.mp hb
+  exact Sum.inl_ne_inr
 
--- SKEL unit=g15.lf_word size=S route=as complete_waitProg, with BS5Compile.complete_prog
 omit [DecidableEq ι] in
 /-- Every label of the word is the label of a location. -/
 theorem complete_wprog (l : (ι ⊕ Fin k × Fin 3) ⊕ (Fin k × Fin 6 ⊕ ι)) :
     l ∈ (wprog g).map Prod.fst := by
-  sorry
+  rw [wprog, List.map_append, List.mem_append, map_fst_wprep, map_fst_wprog_inr]
+  rcases l with q | l
+  · exact .inl (List.mem_map.mpr ⟨q, Finset.mem_toList.mpr (Finset.mem_univ q), rfl⟩)
+  · exact .inr (List.mem_map.mpr ⟨l, BS5Compile.complete_prog g l, rfl⟩)
 
 /-- **The Clifford + `T` word `g` on `|0…0⟩` as a circuit with magic slots**: the slots are the
 ancillas `|Y⟩` and `|A⟩` of its gadgets; the bases and the readout are those of
