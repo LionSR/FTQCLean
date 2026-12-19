@@ -58,7 +58,7 @@ theorem exists_uniformDecoder (E : STower.Circuit Out) (σ : E.L → ℕ)
     ∃ (J : Type) (_ : Fintype J)
       (Dec : (Cfg (ftW E σ).L (ftW E σ).Q → ℂ) →ₗ[ℂ] (Cfg E.L E.Q × J → ℂ)),
       IsUniformDecoder E σ J Dec :=
-  (exists_starShift E σ hE hσ).elim fun S => S.exists_uniformDecoder hE
+  (exists_starShiftB E σ hE hσ).elim fun S _ => S.exists_uniformDecoder hE
 
 section Lift
 
