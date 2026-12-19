@@ -278,11 +278,28 @@ theorem posSemidef_evolve [Fintype S] [Fintype E] [Fintype I]
   | nil => exact hσ
   | cons a P ih => exact ih (posSemidef_kstep (op a) hσ)
 
--- SKEL unit=g15.mfc_support size=S route=quadratic form of `ρ` on the slice `s₀` of the vector
 /-- The initial state is positive semidefinite. -/
 theorem posSemidef_initState [DecidableEq S] (s₀ : S) {ρ : Matrix E E ℂ} (hρ : ρ.PosSemidef) :
     (initState s₀ ρ).PosSemidef := by
-  sorry
+  refine ⟨?_, fun x => ?_⟩
+  · ext a b
+    simp only [initState, Matrix.conjTranspose_apply, Matrix.of_apply]
+    split_ifs with h1 h2 h2
+    · exact hρ.isHermitian.apply _ _
+    · exact absurd h1.symm h2
+    · exact absurd h2.symm h1
+    · exact star_zero _
+  set y := x.comapDomain (Prod.mk s₀) (Prod.mk_right_injective s₀).injOn
+  have key : ∀ g : S × E → ℂ, (∀ a, a.1 ≠ s₀ → g a = 0) →
+      ∑ e ∈ y.support, g (s₀, e) = ∑ a ∈ x.support, g a := fun g hg =>
+    Finset.sum_preimage _ _ (Prod.mk_right_injective s₀).injOn g fun a _ ha =>
+      hg a fun h => ha ⟨a.2, by rw [← h]⟩
+  have hy := hρ.2 y
+  simp only [Finsupp.sum] at hy ⊢
+  rw [← key _ fun a ha => by simp [initState, ha], Finset.sum_congr rfl fun e _ =>
+    (key (fun b => star (x (s₀, e)) * initState s₀ ρ (s₀, e) b * x b)
+      fun b hb => by simp [initState, hb]).symm]
+  simpa [y, initState] using hy
 
 /-- The trace of the initial state is the trace of the state of the other system. -/
 theorem trace_initState [Fintype S] [DecidableEq S] [Fintype E]
