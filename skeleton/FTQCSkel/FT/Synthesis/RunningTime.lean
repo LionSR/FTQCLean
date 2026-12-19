@@ -80,22 +80,33 @@ theorem rzAttempts_le (cand : ℕ → ℕ → Option ZOmega) (solve : ZOmega →
   rw [← length_schedule]
   exact min_le_right _ _
 
--- SKEL unit=g15.sy_runtime size=S route=List.findSome?_eq_some_iff, unfold attempt and tryCandidate
 /-- **Soundness of the search**: a result `(k, u, t)` solves `|u|² + |t|² = 2^k` with
 `k ≤ kmax` and `u` one of the first `N` candidates at exponent `k`. -/
 theorem rzSearch_sound {cand : ℕ → ℕ → Option ZOmega} {solve : ZOmega → Option ZOmega}
     {kmax N k : ℕ} {u t : ZOmega} (h : rzSearch cand solve kmax N = some (k, u, t)) :
     normSq u + normSq t = 2 ^ k ∧ k ≤ kmax ∧ ∃ j < N, cand k j = some u := by
-  sorry
+  obtain ⟨⟨k', j⟩, hp, hap⟩ := List.exists_of_findSome?_eq_some h
+  simp only [schedule, List.mem_flatMap, List.mem_map, List.mem_range, Prod.mk.injEq] at hp
+  obtain ⟨k'', hk'', j', hj', rfl, rfl⟩ := hp
+  simp only [attempt, tryCandidate, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hap
+  obtain ⟨u', hu', ⟨u'', t'⟩, ⟨t'', ht'', hif⟩, heq⟩ := hap
+  split_ifs at hif with hn
+  simp only [Option.some.injEq, Prod.mk.injEq] at hif heq
+  obtain ⟨rfl, rfl⟩ := hif
+  obtain ⟨rfl, rfl, rfl⟩ := heq
+  exact ⟨hn, Nat.lt_succ_iff.mp hk'', j', hj', hu'⟩
 
--- SKEL unit=g15.sy_runtime size=S route=List.findSome?_isSome_iff
 /-- **Completeness of the search**: if some scheduled candidate has a norm equation that the
 oracle solves, the search succeeds. -/
 theorem rzSearch_isSome {cand : ℕ → ℕ → Option ZOmega} {solve : ZOmega → Option ZOmega}
     {kmax N k j : ℕ} {u t : ZOmega} (hk : k ≤ kmax) (hj : j < N) (hu : cand k j = some u)
     (ht : solve (2 ^ k - normSq u) = some t) (h : normSq u + normSq t = 2 ^ k) :
     (rzSearch cand solve kmax N).isSome := by
-  sorry
+  rw [rzSearch, List.findSome?_isSome_iff]
+  refine ⟨(k, j), ?_, ?_⟩
+  · simp only [schedule, List.mem_flatMap, List.mem_map, List.mem_range, Prod.mk.injEq]
+    exact ⟨k, Nat.lt_succ_of_le hk, j, hj, rfl, rfl⟩
+  · simp [attempt, tryCandidate, hu, ht, h]
 
 /-! ### Words -/
 

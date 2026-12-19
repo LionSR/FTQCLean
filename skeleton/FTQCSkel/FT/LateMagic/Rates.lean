@@ -26,7 +26,8 @@ open CSSTower HTower STower ATower MTower MInj QCoh CoherentTower AmplitudeRep
 open DagExRec
 open Finset
 open CSSTower HTower STower ATower MTower MInj QCoh
-open QCoh CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarkovianLimit MTower MInj
+open QCoh CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarkovianLimit
+open MTower MInj
 open QHam MInj
 
 universe u
