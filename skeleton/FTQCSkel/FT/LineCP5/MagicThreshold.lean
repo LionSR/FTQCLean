@@ -110,7 +110,6 @@ theorem exists_wrongProbJ_inject_le : ∃ K : ℝ, 1 ≤ K ∧
   intro Out _ A M N₀ e₀ h0 ψ hψ m q hq hq' H _ _ _ N h₀
   exact h M e₀ h0 hψ m hq hq' N h₀ (A.isTolerant_empty _)
 
--- SKEL unit=g15.lm5_thm size=S route=exists_wrongProbJ_le; cohRate q m ≤ q / 2 ^ m ≤ c₀
 /-- **Theorem 15.5 for universal circuits on a single line with magic states prepared on the
 line, the threshold.** With the absolute constant `K`: if the universal circuit `A` tolerates
 fault paths up to `η₀` for the rates `K q` on the first waits of its register and every small
@@ -128,6 +127,16 @@ theorem exists_level_wrongProbJ : ∃ K : ℝ, 1 ≤ K ∧
         [Nontrivial H] (N : UNoise (jltower M e₀ m).X.lv H q) (h₀ : H),
         ∑ p with A.bornLaw ((jltower M e₀ m).X.lv.readU p) = 0,
             ‖N.evolution (vec 0 (jinV M e₀ m ψ) h₀) p‖ ^ 2 ≤ (η₀ * ‖h₀‖) ^ 2 := by
-  sorry
+  obtain ⟨K, hK, h⟩ := exists_wrongProbJ_le.{u}
+  refine ⟨K, hK, ?_⟩
+  intro Out _ A M N₀ e₀ h0 ψ hψ q hq hq' c₀ η₀ hc₀ htol
+  have hlim : Filter.Tendsto (fun m : ℕ => q / 2 ^ m) Filter.atTop (nhds 0) := by
+    simpa [div_eq_mul_inv] using
+      (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
+        (by norm_num)).const_mul q
+  obtain ⟨m₀, hm₀⟩ := Filter.eventually_atTop.mp ((tendsto_order.mp hlim).2 c₀ hc₀)
+  refine ⟨m₀, fun m hm H _ _ _ N h₀ => h M e₀ h0 hψ m hq hq' N h₀ (htol _ ?_ ?_)⟩
+  · exact cohRate_nonneg hq m
+  · exact (cohRate_le hq hq' m).trans (hm₀ m hm).le
 
 end BS5Inj
