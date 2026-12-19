@@ -225,7 +225,8 @@ theorem state_eq_zero (r : A.MFReal F) (t : ℕ) (p p' : r.Sp) (i : Fin (n + 2))
     · rw [kraus_apply_eq_zero r k hne hs, zero_mul, zero_mul]
 
 /-- A sum over pairs whose terms vanish away from the second coordinate `d₀`. -/
-theorem sum_prod_eq_of_ne {α β M : Type*} [Fintype α] [Fintype β] [AddCommMonoid M] (f : α × β → M) (d₀ : β) (h : ∀ a b, b ≠ d₀ → f (a, b) = 0) :
+theorem sum_prod_eq_of_ne {α β M : Type*} [Fintype α] [Fintype β] [AddCommMonoid M]
+    (f : α × β → M) (d₀ : β) (h : ∀ a b, b ≠ d₀ → f (a, b) = 0) :
     ∑ s, f s = ∑ a, f (a, d₀) := by
   rw [Fintype.sum_prod_type]
   exact Finset.sum_congr rfl fun a _ => Fintype.sum_eq_single d₀ fun b hb => h a b hb
