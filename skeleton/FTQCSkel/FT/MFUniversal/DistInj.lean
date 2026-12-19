@@ -207,7 +207,32 @@ theorem on1_tM_mul_on1_pauliZ (q : W) :
   funext σ
   exact mul_comm _ _
 
--- SKEL unit=g15.md_inj size=M route=|x⟩⟨y| on a is α|A⟩⟨y| + β Z|A⟩⟨y|; Z_a through CNOT is Z_q Z_a
+/-- **An operator on the wires `T` and on a qubit `q` that does not change `q` is
+`T_q R₀ + (Z T)_q R₁`**, with `R₀` and `R₁` on the wires `T`. -/
+theorem exists_eq_on1_tM_mul_add {q : W} {T : Finset W} (hq : q ∉ T)
+    {P : Matrix (W → F2) (W → F2) ℂ}
+    (hP : Matrix.IsSupportedOn (X := fun _ : W => F2) P (insert q T))
+    (hPq : ∀ σ τ : W → F2, σ q ≠ τ q → P σ τ = 0) :
+    ∃ R₀ R₁ : Matrix (W → F2) (W → F2) ℂ,
+      Matrix.IsSupportedOn (X := fun _ : W => F2) R₀ T ∧
+        Matrix.IsSupportedOn (X := fun _ : W => F2) R₁ T ∧
+        P = on1 q tM * R₀ + on1 q (pauli1 0 1 * tM) * R₁ := by
+  have hUs : Matrix.IsSupportedOn (X := fun _ : W => F2) (on1 q tM)ᴴ (insert q T) := by
+    rw [on1_eq_ctl1]
+    exact (isSupportedOn_ctl1 (Finset.mem_insert_self q T) (Finset.empty_subset _)).conjTranspose
+  have hUq : ∀ σ τ : W → F2, σ q ≠ τ q → (on1 q tM)ᴴ σ τ = 0 := fun σ τ h => by
+    rw [tM, on1_diagonal, diagonal_conjTranspose]
+    exact diagonal_apply_ne _ fun e => h (congrFun e q)
+  obtain ⟨R₀, R₁, hR₀, hR₁, hX⟩ :=
+    exists_eq_add_on1_pauliZ_mul hq (hUs.mul hP) (mul_apply_eq_zero_of_ne hUq hPq)
+  refine ⟨R₀, R₁, hR₀, hR₁, ?_⟩
+  calc P = on1 q tM * ((on1 q tM)ᴴ * P) := by
+        rw [← Matrix.mul_assoc, mul_eq_one_comm.1 (conjTranspose_on1_tM_mul_self q),
+          Matrix.one_mul]
+    _ = _ := by rw [hX, Matrix.mul_add, ← Matrix.mul_assoc, on1_tM_mul_on1_pauliZ]
+
+-- The statement holds without `a ≠ c`: only `q ≠ a` and `q ≠ c` are used.
+set_option linter.unusedVariables false in
 /-- **Magic state injection without measurement from a faulty magic state** (Gottesman,
 Sections 13.3, 13.5, 15.3.1): for three different wires, if the preparation of the magic state
 is replaced by any operator on the qubit `a`, each product of one Kraus operator per location
@@ -219,7 +244,46 @@ theorem listProds_tInjL_fault {q a c : W} (hqa : q ≠ a) (hqc : q ≠ c) (hac :
       Matrix.IsSupportedOn (X := fun _ : W => F2) R₀ {a, c} ∧
         Matrix.IsSupportedOn (X := fun _ : W => F2) R₁ {a, c} ∧
         P = on1 q tM * R₀ + on1 q (pauli1 0 1 * tM) * R₁ := by
-  sorry
+  obtain ⟨Y₀, Y₁, Y₂, Y₃, Y₄, h₀, h₁, h₂, h₃, h₄, rfl⟩ := exists_of_mem_listProds_tInjL hP
+  rw [locSet, ite_eq_left (Finset.mem_singleton_self 0)] at h₀
+  rw [locSet_of_not _ (show 1 ∉ ({0} : Finset ℕ) by simp)] at h₁
+  rw [locSet_of_not _ (show 2 ∉ ({0} : Finset ℕ) by simp)] at h₂
+  rw [locSet_of_not _ (show 3 ∉ ({0} : Finset ℕ) by simp)] at h₃
+  rw [locSet_of_not _ (show 4 ∉ ({0} : Finset ℕ) by simp)] at h₄
+  obtain ⟨s₁, rfl⟩ := h₁
+  obtain ⟨s₂, rfl⟩ := h₂
+  obtain ⟨s₃, rfl⟩ := h₃
+  obtain ⟨s₄, rfl⟩ := h₄
+  have hq : ∀ {M : Matrix (W → F2) (W → F2) ℂ} {S : Finset W},
+      Matrix.IsSupportedOn (X := fun _ : W => F2) M S → q ∉ S →
+        ∀ σ τ : W → F2, σ q ≠ τ q → M σ τ = 0 :=
+    fun hM hS _ _ h => hM.apply_eq_zero hS h
+  refine exists_eq_on1_tM_mul_add (by simp [hqa, hqc]) ?_ ?_
+  · refine (((((WLoc.fam_local _ s₄).mono ?_).mul ((WLoc.fam_local _ s₃).mono ?_)).mul
+      ((WLoc.fam_local _ s₂).mono ?_)).mul ((WLoc.fam_local _ s₁).mono ?_)).mul (h₀.mono ?_) <;>
+    · intro x hx
+      simp only [WLoc.supp, prepT, Option.toFinset_some, Finset.mem_insert,
+        Finset.mem_singleton] at hx ⊢
+      tauto
+  · have h₄q : ∀ σ τ : W → F2, σ q ≠ τ q → (WLoc.cphase (some c) q 1).fam.op s₄ σ τ = 0 := by
+      intro σ τ h
+      change (ctl1 _ q _ * projOn _ s₄) σ τ = 0
+      refine mul_apply_eq_zero_of_ne (fun σ τ h => ?_)
+        (hq (isSupportedOn_projOn _ s₄) (by simpa using hqc)) σ τ h
+      simp only [ctl1, of_apply]
+      exact ite_eq_right_iff.2 fun _ => diagonal_apply_ne _ h
+    have h₂q : ∀ σ τ : W → F2, σ q ≠ τ q → (WLoc.cnot q a).fam.op s₂ σ τ = 0 := by
+      intro σ τ h
+      change (DepthOne.permM (cnotMap q a) * projOn ∅ s₂) σ τ = 0
+      refine mul_apply_eq_zero_of_ne (fun σ τ h => ?_)
+        (hq (isSupportedOn_projOn _ s₂) (Finset.notMem_empty q)) σ τ h
+      rw [DepthOne.permM_apply, ite_eq_right]
+      rintro rfl
+      exact h (Function.update_of_ne hqa _ _)
+    exact mul_apply_eq_zero_of_ne (mul_apply_eq_zero_of_ne (mul_apply_eq_zero_of_ne
+      (mul_apply_eq_zero_of_ne h₄q (hq (WLoc.fam_local _ s₃) (by simp [WLoc.supp, hqa, hqc])))
+      h₂q) (hq (WLoc.fam_local _ s₁) (by simpa [WLoc.supp] using hqc)))
+      (hq h₀ (by simpa [WLoc.supp, prepT] using hqa))
 
 end MFGad
 
