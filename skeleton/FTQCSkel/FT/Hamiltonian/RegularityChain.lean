@@ -35,9 +35,8 @@ fault-path operators (`QHam.HamModel.exists_stepEvol_eq`) is written for such te
 
 * `NonMarkovianLimit.IsStepwiseContinuous.intervalIntegrable`: a function continuous on each
   time step is integrable.
-* `NonMarkovianModel.tendsto_dysonExp_of_tendsto_integral`,
-  `NonMarkovianModel.tendsto_dysonExp_add_sum`: the evolution is continuous in the generator for
-  the `L¹` norm.
+* `NonMarkovianModel.tendsto_dysonExp_add_sum`: the evolution of `H_S + H_B + ∑_a H_a` is
+  continuous in the Hamiltonian of the bath and the coupling terms for the `L¹` norm.
 * `QHam.HamModel.evolution_eq_dysonExp`: the evolution of a model is the Dyson series.
 * `QHam.HamModel.Noise.sum_W`, `QHam.HamModel.Noise.isLocallyBounded_W`: Lemma 15.6.
 * `QHam.HamModel.Noise.exists_tendsto_evolution`, `QHam.HamModel.Noise.evolution_mem_unitary`.
@@ -109,30 +108,6 @@ section Stability
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [NormOneClass A] [CompleteSpace A]
 
-/-- **The evolution is continuous in the generator for the `L¹` norm**: if
-`∫₀ᵀ ‖H_n - G‖ → 0`, then `𝒯 exp (-i ∫₀ᵀ H_n) → 𝒯 exp (-i ∫₀ᵀ G)`. -/
-theorem tendsto_dysonExp_of_tendsto_integral {Hn : ℕ → ℝ → A} {G : ℝ → A} {T : ℝ} (hT : 0 ≤ T)
-    (hHn : ∀ n, IntervalIntegrable (Hn n) volume 0 T) (hG : IntervalIntegrable G volume 0 T)
-    (h : Filter.Tendsto (fun n => ∫ s in (0 : ℝ)..T, ‖Hn n s - G s‖) Filter.atTop (nhds 0)) :
-    Filter.Tendsto (fun n => dysonExp (Hn n) T) Filter.atTop (nhds (dysonExp G T)) := by
-  set c := ∫ s in (0 : ℝ)..T, ‖G s‖
-  have hf : Continuous fun x : ℝ => x * Real.exp (x + 2 * c) := by fun_prop
-  have hlim := (hf.tendsto 0).comp h
-  simp only [zero_mul] at hlim
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero (fun n => norm_nonneg _) (fun n => ?_) hlim
-  have hd := ((hHn n).sub hG).norm
-  have he0 : 0 ≤ ∫ s in (0 : ℝ)..T, ‖Hn n s - G s‖ :=
-    intervalIntegral.integral_nonneg hT fun s _ => norm_nonneg _
-  have hHn' : ∫ s in (0 : ℝ)..T, ‖Hn n s‖ ≤ (∫ s in (0 : ℝ)..T, ‖Hn n s - G s‖) + c := by
-    rw [← intervalIntegral.integral_add hd hG.norm]
-    refine intervalIntegral.integral_mono_on hT (hHn n).norm (hd.add hG.norm) fun s _ => ?_
-    calc ‖Hn n s‖ = ‖(Hn n s - G s) + G s‖ := by rw [sub_add_cancel]
-      _ ≤ _ := norm_add_le _ _
-  refine (norm_dysonExp_sub_le hT (hHn n) hG).trans
-    (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) he0)
-  linarith
-
 /-- **Stability of the evolution of `H_S + H_B + ∑_a H_a` under `L¹` convergence** of the
 Hamiltonian of the bath and of the coupling terms. -/
 theorem tendsto_dysonExp_add_sum {ι : Type*} [Fintype ι] {S B : ℝ → A} {h : ι → ℝ → A}
@@ -148,7 +123,7 @@ theorem tendsto_dysonExp_add_sum {ι : Type*} [Fintype ι] {S B : ℝ → A} {h 
       (nhds (dysonExp (fun s => S s + B s + ∑ a, h a s) T)) := by
   have hG := (hS.add hB).add (intervalIntegrable_sum hh)
   have hHn := fun n => (hS.add (hBn n)).add (intervalIntegrable_sum (hhn n))
-  refine tendsto_dysonExp_of_tendsto_integral hT hHn hG ?_
+  refine NonMarkovianLimit.tendsto_dysonExp_of_tendsto_integral hT hHn hG ?_
   have hlim : Filter.Tendsto (fun n => (∫ s in (0 : ℝ)..T, ‖Bn n s - B s‖) +
       ∑ a, ∫ s in (0 : ℝ)..T, ‖hn n a s - h a s‖) Filter.atTop (nhds 0) := by
     simpa using hBl.add (tendsto_finsetSum univ fun a _ => hhl a)
