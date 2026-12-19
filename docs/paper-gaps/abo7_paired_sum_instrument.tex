@@ -506,3 +506,14 @@ computed from the actual prefix cat state and survives the suffix.
 With zero shift packets the entire schedule agrees with the ideal
 comparison history. This does not yet identify a physical occurrence
 budget, verify noisy check logic, or control phase errors and delivery.
+
+\paragraph{Surviving comparator-control support.}
+\texttt{CatComparatorSupport.lean} proves that the surviving shift at
+each cat site is the parity of that site's flips across the actual
+addressed cut history. At most two entries arise per comparator with
+a nonzero control packet; tape-only packets do not contribute.
+A clean unique sample on untouched endpoints equals the final
+comparison of those endpoints, even if other samples or other
+controls are corrupt. This does not bound physical fault counts:
+it accepts one basis packet per slot and does not model phase,
+readout or routing faults, or postselected factory delivery.
