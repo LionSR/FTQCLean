@@ -24,6 +24,8 @@ of Section 14.4.2).
 ## Main statements
 
 * `Compile.wd_mul_conjTranspose`, `Compile.conjTranspose_mul_wd`: the \*-decoder is unitary.
+* `Compile.dconj_eq_conj_gDec`: decoding is conjugation by the product \*-decoder of the code
+  with the environments in the syndrome registers, the systems regrouped block by block.
 * `Compile.isBlockLocal_dconj`: decoding sends the operators on the systems of some blocks to
   operators on these blocks and their syndrome registers.
 * `SegLevel.dconj_initState`: the decoded initial state is the input of the simulated circuit
@@ -41,6 +43,36 @@ namespace HilbertMB
 open HilbertStrip
 
 namespace Compile
+
+/-- **Grouping the sites into blocks keeps supports.** Let the sites `B'` be the sites `W` of
+the blocks `B`, and let a configuration of a block, in `V`, be read on its sites through the
+injective `f`. An operator on the sites supported on sites `T'` lying in the blocks of `T` is,
+read block by block, supported on `T`. -/
+theorem isSupportedOn_submatrix_group {B B' W V Y : Type} (eb : B' ≃ B × W) (f : V → W → Y)
+    (hf : Function.Injective f) {Z : Matrix (B' → Y) (B' → Y) ℂ} {T' : Finset B'}
+    {T : Finset B} (hT : ∀ p ∈ T', (eb p).1 ∈ T)
+    (hZ : Matrix.IsSupportedOn (X := fun _ : B' => Y) Z T') :
+    Matrix.IsSupportedOn (X := fun _ : B => V)
+      (Z.submatrix (fun σ p => f (σ (eb p).1) (eb p).2) fun σ p => f (σ (eb p).1) (eb p).2)
+      T := by
+  refine ⟨fun σ τ ⟨b, hb, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
+  · obtain ⟨w, hw⟩ : ∃ w, f (σ b) w ≠ f (τ b) w := by
+      by_contra hc
+      push Not at hc
+      exact hne (hf (funext hc))
+    have he : eb (eb.symm (b, w)) = (b, w) := eb.apply_symm_apply _
+    refine hZ.1 _ _ ⟨eb.symm (b, w), fun hp => hb ?_, ?_⟩
+    · simpa [he] using hT _ hp
+    · change f (σ (eb (eb.symm (b, w))).1) (eb (eb.symm (b, w))).2 ≠
+        f (τ (eb (eb.symm (b, w))).1) (eb (eb.symm (b, w))).2
+      rw [he]
+      exact hw
+  · refine hZ.apply_eq (fun p hp => ?_) (fun p hp => ?_) fun p _ => ?_
+    · simp only [h1 _ (hT p hp)]
+    · simp only [h2 _ (hT p hp)]
+    · by_cases hb : (eb p).1 ∈ T
+      · simp only [h1 _ hb, h2 _ hb]
+      · simp only [h3 _ hb, h4 _ hb]
 
 variable {B B' W Lb Lb' Rb Eb : Type} [Fintype B] [DecidableEq B] [Fintype B'] [DecidableEq B']
   [Fintype W] [DecidableEq W] [Fintype Lb] [DecidableEq Lb] [Fintype Lb'] [DecidableEq Lb']
@@ -70,20 +102,89 @@ theorem dconj_mul (X Y : Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (
         rw [← conjTranspose_mul_wd Q eb e₀]
         simp only [Matrix.mul_assoc]
 
--- SKEL unit=g14.tc_decode size=M route=regroup block by block: wd is piKron of the block
---   decoders D ⊗ 1 up to regE, an operator supported on the systems of the blocks of T is
---   supported on T after grouping the systems by eb; conjugation by a piKron keeps the support
+/-- **Decoding is conjugation by the product \*-decoder of the code with environments**, the
+register of the compiled circuit and its environments regrouped block by block. -/
+theorem dconj_eq_conj_gDec (X : Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ) :
+    dconj Q eb e₀ X = (Q.envExt (W → Eb) e₀).gDec B *
+      X.submatrix (regE eb Lb' Eb) (regE eb Lb' Eb) * ((Q.envExt (W → Eb) e₀).gDec B)ᴴ := by
+  have hX : X = (X.submatrix (regE eb Lb' Eb) (regE eb Lb' Eb)).submatrix (regE eb Lb' Eb).symm
+      (regE eb Lb' Eb).symm := by
+    simp [submatrix_submatrix]
+  rw [dconj, wd]
+  conv_lhs => rw [hX]
+  rw [conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, submatrix_id_id]
+
+omit [Fintype B] [DecidableEq B] [Fintype B'] [DecidableEq B'] [Fintype W] [DecidableEq W]
+  [Fintype Lb'] [DecidableEq Lb'] [Fintype Eb] [DecidableEq Eb] in
+/-- **An operator on the systems of the blocks of `T`, regrouped block by block, is supported on
+`T`.** -/
+theorem isSupportedOn_submatrix_regE
+    {X : Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ} {T' : Finset B'}
+    {T : Finset B} (hT : ∀ p ∈ T', (eb p).1 ∈ T) (hX : IsBlockLocal X T') :
+    Matrix.IsSupportedOn (X := fun _ : B => (W → Lb') × (W → Eb))
+      (X.submatrix (regE eb Lb' Eb) (regE eb Lb' Eb)) T := by
+  have hf : Function.Injective fun (v : (W → Lb') × (W → Eb)) (w : W) => (v.1 w, v.2 w) :=
+    fun v v' h => Prod.ext (funext fun w => congrArg Prod.fst (congrFun h w))
+      (funext fun w => congrArg Prod.snd (congrFun h w))
+  exact isSupportedOn_submatrix_group eb _ hf hT hX
+
 omit [DecidableEq B] in
 /-- **Decoding sends the operators on the systems of the blocks of `T` to operators on the blocks
 of `T` and their syndrome registers.** -/
 theorem isBlockLocal_dconj {X : Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ}
     {T' : Finset B'} {T : Finset B} (hT : ∀ p ∈ T', (eb p).1 ∈ T) (hX : IsBlockLocal X T') :
     IsBlockLocal (dconj Q eb e₀ X) T := by
-  sorry
+  classical
+  rw [dconj_eq_conj_gDec]
+  exact isBlockLocal_gDec_conj _ (isSupportedOn_submatrix_regE eb hT hX)
+
+omit [Fintype B'] [DecidableEq B'] in
+/-- **Encoding by the \*-decoder of the register of the compiled circuit**: the encoded operator
+`gd† Ψ gd` is `D† Ψ D` for the product \*-decoder of the code, the physical systems grouped into
+blocks. -/
+theorem conjTranspose_gd_mul_mul_gd (Ψ : Matrix ((B → Lb) × (B → Rb)) ((B → Lb) × (B → Rb)) ℂ) :
+    (gd Q eb)ᴴ * Ψ * gd Q eb =
+      ((Q.gDec B)ᴴ * Ψ * Q.gDec B).submatrix (cur eb Lb').symm (cur eb Lb').symm := by
+  ext σ τ
+  simp only [gd, Matrix.mul_apply, submatrix_apply, conjTranspose_apply, id]
 
 end Compile
 
 open Compile
+
+section Paths
+
+variable {n : ℕ} {M Out R : Type} [Fintype R] [DecidableEq R] {F : Finset (Fin (n + 2))}
+
+/-- **The paths through a list of locations are trace preserving.** -/
+private theorem sum_pOp_conjTranspose_mul_pOp {L : Type} [Fintype L] [DecidableEq L]
+    {C : CMCircuit n L M Out} (r : C.ViewRealization R F) :
+    ∀ (l : List (Fin (n + 2))) (m : M), ∑ p : r.PIdx l, (r.pOp l m p)ᴴ * r.pOp l m p = 1
+  | [], _ => by
+    change ∑ _p : Unit, (1 : Matrix (L × R) (L × R) ℂ)ᴴ * 1 = 1
+    simp
+  | x :: l, m => by
+    change ∑ p : r.I x × r.PIdx l, (r.pOp l _ p.2 * r.op x (C.gate x m) p.1)ᴴ *
+      (r.pOp l _ p.2 * r.op x (C.gate x m) p.1) = 1
+    rw [Fintype.sum_prod_type, ← r.tp x m]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    simp only [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_sum]
+    simp only [← Matrix.mul_assoc, ← Matrix.sum_mul]
+    rw [sum_pOp_conjTranspose_mul_pOp r l, Matrix.mul_one]
+
+/-- **A path through locations acting on the blocks of `T` acts on these blocks** and their
+environments. -/
+private theorem isBlockLocal_pOp_of_subset {B Lb Eb : Type} [Fintype B] [DecidableEq B]
+    [Fintype Lb] [DecidableEq Lb] [Fintype Eb] [DecidableEq Eb] {C : CMCircuit n (B → Lb) M Out}
+    {blk : Fin (n + 2) → Finset B} (r : C.ViewLocalRealization blk Eb F) {T : Finset B} :
+    ∀ l : List (Fin (n + 2)), (∀ x ∈ l, blk x ⊆ T) → ∀ (m : M) (p : r.toViewRealization.PIdx l),
+      IsBlockLocal (r.toViewRealization.pOp l m p) T
+  | [], _, _, _ => MemTower.isBlockLocal_one' T
+  | x :: l, h, m, p =>
+    (isBlockLocal_pOp_of_subset r l (fun y hy => h y (List.mem_cons_of_mem x hy)) _ p.2).mul
+      (Matrix.IsSupportedOn.mono (r.loc_local x m p.1) (h x List.mem_cons_self))
+
+end Paths
 
 namespace SegLevel
 
@@ -110,21 +211,41 @@ environments of the realization. -/
 noncomputable def env0 : Matrix (B → Rb × (W → Eb)) (B → Rb × (W → Eb)) ℂ :=
   (H.syn0 ⊗ₖ r.env).submatrix (synE H.eb Rb Eb) (synE H.eb Rb Eb)
 
+/-- The initial state of the syndrome registers is positive semidefinite. -/
 theorem env0_psd : (H.env0 r).PosSemidef :=
   (H.syn0_psd.kronecker r.env_psd).submatrix _
 
+/-- The initial state of the syndrome registers has trace one. -/
 theorem env0_trace : (H.env0 r).trace = 1 := by
   rw [env0, trace_submatrix_equiv, trace_kronecker, H.syn0_trace, r.env_trace, mul_one]
 
--- SKEL unit=g14.tc_decode size=M route=input_eq; wd = (gDec of code ⊗ 1 on the environments)
---   regrouped, so wd (gdᴴ X gd ⊗ env) wdᴴ = X ⊗ env regrouped by gDec unitary; entrywise after
---   BlockCode.gDec_conj
 /-- **The decoded initial state** is the input of the simulated circuit with the syndromes
 `env0`. -/
 theorem dconj_initState [Fintype M'] [DecidableEq M'] :
     dconj H.code H.eb e₀ r.toViewRealization.toRealization.initState =
       C.inState ⊗ₖ H.env0 r := by
-  sorry
+  set G := (H.code.envExt (W → Eb) e₀).gDec B
+  set Ψ := C.inState ⊗ₖ H.syn0
+  set ε := r.env.submatrix (cur H.eb Eb) (cur H.eb Eb)
+  have h1 : r.toViewRealization.toRealization.initState.submatrix (regE H.eb Lb' Eb)
+      (regE H.eb Lb' Eb) = Gᴴ * (Ψ ⊗ₖ ε).submatrix (EnvCode.eD B (W → Eb) Lb Rb)
+        (EnvCode.eD B (W → Eb) Lb Rb) * G := by
+    rw [BlockCode.conjTranspose_gDec_envExt_mul]
+    ext σ τ
+    change C'.inState (cur H.eb Lb' fun b => (σ b).1) (cur H.eb Lb' fun b => (τ b).1) *
+        r.env (cur H.eb Eb fun b => (σ b).2) (cur H.eb Eb fun b => (τ b).2) =
+      ((H.code.gDec B)ᴴ * Ψ * H.code.gDec B) (fun b => (σ b).1) (fun b => (τ b).1) *
+        r.env (cur H.eb Eb fun b => (σ b).2) (cur H.eb Eb fun b => (τ b).2)
+    rw [H.input_eq, conjTranspose_gd_mul_mul_gd, submatrix_apply, Equiv.symm_apply_apply,
+      Equiv.symm_apply_apply]
+  have h2 : (Ψ ⊗ₖ ε).submatrix (EnvCode.eD B (W → Eb) Lb Rb) (EnvCode.eD B (W → Eb) Lb Rb) =
+      C.inState ⊗ₖ H.env0 r := by
+    ext ⟨x, q⟩ ⟨x', q'⟩
+    exact mul_assoc _ _ _
+  rw [dconj_eq_conj_gDec, h1, ← h2]
+  simp only [← Matrix.mul_assoc]
+  rw [BlockCode.gDec_unitary, Matrix.one_mul, Matrix.mul_assoc, BlockCode.gDec_unitary,
+    Matrix.mul_one]
 
 /-- The initial syndromes pass the `0`-filter of every block. -/
 theorem place1_filt_mul_env0 (b : B) :
@@ -176,22 +297,42 @@ noncomputable def rectLab (j : Fin (n + 2))
     (CMCircuit.OPath.left C' (l₂ := keptList H.e Λ Bd j)
       (r.toViewRealization.pOut (rectList H.e Λ Bd j) (H.canon q.1) q.2)))
 
--- SKEL unit=g14.tc_decode size=M route=only the paths with q.1 = rep contribute; the paths of a
---   list are trace preserving by induction on the list (ViewRealization.tp at each location);
---   dconj of a trace preserving family is trace preserving by wd unitary
 /-- The decoded rectangles are trace preserving. -/
 theorem rectOp_tp [Fintype M] (j : Fin (n + 2)) (d : M) :
     ∑ q, (H.rectOp r e₀ Bd j d q)ᴴ * H.rectOp r e₀ Bd j d q = 1 := by
-  sorry
+  have hd : ∀ X, (dconj H.code H.eb e₀ X)ᴴ * dconj H.code H.eb e₀ X =
+      dconj H.code H.eb e₀ (Xᴴ * X) := fun X => by
+    have hc : (dconj H.code H.eb e₀ X)ᴴ = dconj H.code H.eb e₀ Xᴴ := by
+      simp only [dconj, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
+    rw [hc, dconj_mul]
+  rw [Fintype.sum_prod_type, Finset.sum_eq_single (C.rep j (C.gate j d))
+    (fun m _ hm => by simp [rectOp, hm]) (fun h => absurd (Finset.mem_univ _) h)]
+  simp only [rectOp, ite_true, hd]
+  simp only [dconj, ← Matrix.sum_mul, ← Matrix.mul_sum]
+  rw [sum_pOp_conjTranspose_mul_pOp, Matrix.mul_one, wd_mul_conjTranspose]
 
--- SKEL unit=g14.tc_decode size=M route=every location of the rectangle of j acts on blocks of
---   j: fb_gad for the gadget, fb_ec with lblk_prod and lblk_cons for the EC gadgets; products
---   of block-local operators; isBlockLocal_dconj with blk_sub
 /-- The decoded rectangle of `j` acts on the blocks of `j` and their syndrome registers. -/
 theorem rectOp_local (j : Fin (n + 2)) (d : M)
     (q : M × r.toViewRealization.PIdx (rectList H.e Λ Bd j)) :
     IsBlockLocal (H.rectOp r e₀ Bd j d q) (Λ.blk j) := by
-  sorry
+  have hfb : ∀ x ∈ rectList H.e Λ Bd j, H.fb x ⊆ Λ.blk j := by
+    intro x hx
+    simp only [rectList, movedList, gadList, keptList, List.mem_append, List.mem_filter,
+      decide_eq_true_eq, List.mem_finRange, true_and] at hx
+    rcases hx with (⟨_, k, hk, rfl⟩ | hg) | ⟨k, hk, rfl, _⟩
+    · rw [H.fb_ec x k hk, Finset.singleton_subset_iff]
+      exact Λ.lblk_cons k
+    · exact H.fb_gad x j hg
+    · rw [H.fb_ec x k hk, Finset.singleton_subset_iff]
+      exact Λ.lblk_prod k
+  unfold rectOp
+  split_ifs
+  · refine isBlockLocal_dconj H.code H.eb e₀
+      (T' := Finset.univ.filter fun p => (H.eb p).1 ∈ Λ.blk j)
+      (fun p hp => (Finset.mem_filter.1 hp).2) ?_
+    refine isBlockLocal_pOp_of_subset r _ (fun x hx p hp => ?_) _ _
+    exact Finset.mem_filter.2 ⟨Finset.mem_univ _, hfb x hx (H.blk_sub x p hp)⟩
+  · exact ⟨fun _ _ _ => rfl, fun _ _ _ _ _ _ _ _ => rfl⟩
 
 /-- **The decoded rectangles of a realization of a compiled level** for the truncation `Bd`
 (Gottesman, Definitions 14.2, 14.3 and Lemma 14.5 in decoded coordinates). -/
