@@ -52,6 +52,45 @@ namespace SlowMeas
 open CSSTower HTower STower ATower MTower MInj DistillTower MagicRealize DRec CDist
   CompilingBudget
 
+/-! ### Programs with waits inserted, stretches of time -/
+
+section Lists
+
+variable {Q L J : Type}
+
+/-- **Waits in front of a program with waits inserted**: a list of waits labelled `inr` put in
+front of a program with waits inserted is again one. -/
+theorem wIns_waits_append {P : List (L × Op Q)} {P' : List ((L ⊕ J) × Op Q)} (h : WIns P P') :
+    ∀ W : List ((L ⊕ J) × Op Q), (∀ x ∈ W, ∃ j q, x = (Sum.inr j, Op.wait q)) →
+      WIns P (W ++ P')
+  | [], _ => h
+  | x :: W, hW => by
+    obtain ⟨j, q, rfl⟩ := hW x List.mem_cons_self
+    exact .pad j q (wIns_waits_append h W fun y hy => hW y (List.mem_cons_of_mem _ hy))
+
+/-- **Waits inserted block by block**: if every block of `f'` is the block of `f` with waits
+inserted, the concatenation of the blocks of `f'` is that of `f` with waits inserted. -/
+theorem wIns_flatMap {α : Type} {f : α → List (L × Op Q)} {f' : α → List ((L ⊕ J) × Op Q)}
+    (h : ∀ a, WIns (f a) (f' a)) : ∀ l : List α, WIns (l.flatMap f) (l.flatMap f')
+  | [] => .nil
+  | a :: l => by
+    rw [List.flatMap_cons, List.flatMap_cons]
+    exact (h a).append (wIns_flatMap h l)
+
+/-- **A nonempty stretch at one time**: locations all at the time `a` span the times `a` to
+`a + 1`. -/
+theorem span_const {α : Type} {g : α → ℕ} {P : List α} {a : ℕ} (hne : P ≠ [])
+    (h : ∀ x ∈ P, g x = a) : Span g P a (a + 1) where
+  chain := List.Pairwise.isChain (List.pairwise_of_forall_mem_list fun x hx y hy => by
+    change g x ≤ g y ∧ g y ≤ g x + 1
+    rw [h x hx, h y hy]
+    exact ⟨le_rfl, Nat.le_succ a⟩)
+  head y hy := h y (List.mem_of_mem_head? hy)
+  last y hy := by rw [h y (List.mem_of_getLast? hy)]
+  nil hn := absurd hn hne
+
+end Lists
+
 section Circuit
 
 variable {ι : Type} {k : ℕ} (g : Fin k → RGate ι) (d : ℕ)
@@ -87,20 +126,58 @@ def drk : DL ι k d → ℕ
   | .inl (.inr _) => (d + 3) * k
   | .inr (i, t, _) => (d + 3) * i.val + 2 + t.val
 
--- SKEL unit=g15.sm_word size=S route=per gate WIns.orig, WIns.pad over waitsB; WIns.append
 /-- **The program is that of the word with waits inserted.** -/
 theorem wIns_dprog : WIns (progG g ++ progM) (dprog g d) := by
-  sorry
+  have e : progG g = (List.finRange k).flatMap fun i =>
+      [((.inl (i, 0) : Fin k × Fin 3 ⊕ ι), (g i).ops i 0), (.inl (i, 1), (g i).ops i 1),
+        (.inl (i, 2), (g i).ops i 2)] := by
+    rw [progG, show (List.finRange k ×ˢ List.finRange 3) = (List.finRange k).flatMap
+      (fun a => (List.finRange 3).map (Prod.mk a)) from rfl, List.map_flatMap]
+    rfl
+  rw [e]
+  refine WIns.append (wIns_flatMap (fun i => ?_) _) (WIns.map_inl _)
+  rw [gadB, List.append_assoc]
+  refine WIns.append (P₁ := [_, _]) (.orig _ (.orig _ .nil))
+    (wIns_waits_append (.orig _ .nil) _ fun x hx => ?_)
+  obtain ⟨p, -, rfl⟩ := List.mem_map.mp hx
+  exact ⟨_, _, rfl⟩
 
--- SKEL unit=g15.sm_word size=S route=nodup_append, nodup_flatMap over finRange k, labels by case
 /-- Distinct locations have distinct labels. -/
 theorem nodup_dprog : ((dprog g d).map Prod.fst).Nodup := by
-  sorry
+  rw [dprog, List.map_append, List.nodup_append, List.map_flatMap, List.nodup_flatMap]
+  refine ⟨⟨fun i _ => ?_, (List.nodup_finRange k).imp fun {i i'} hne => ?_⟩, ?_, ?_⟩
+  · have hw : ((waitsB (ι := ι) d i).map Prod.fst).Nodup := by
+      rw [waitsB, List.map_map]
+      exact ((List.nodup_finRange d).product (Finset.nodup_toList (Finset.univ : Finset ι))).map
+        fun p p' h => by
+          simpa [Prod.ext_iff] using h
+    simp only [gadB, List.map_append, List.map_cons, List.map_nil, List.nodup_append,
+      List.nodup_cons, List.mem_cons, List.not_mem_nil, hw]
+    simp [waitsB, Fin.ext_iff]
+  · refine List.disjoint_left.mpr fun a ha hb => ?_
+    simp only [gadB, waitsB, List.map_append, List.map_map, List.mem_append, List.mem_map,
+      List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false,
+      Function.comp_apply] at ha hb
+    rcases ha with ((rfl | rfl) | ⟨p, -, rfl⟩) | rfl <;>
+      rcases hb with ((he | he) | ⟨p', -, he⟩) | he <;> simp_all
+  · simp only [progM, List.map_map]
+    exact (Finset.nodup_toList _).map fun a b h => by simpa using h
+  · intro a ha b hb
+    simp only [List.mem_flatMap, gadB, waitsB, List.map_append, List.map_map, List.mem_append,
+      List.mem_map, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false,
+      Function.comp_apply] at ha
+    simp only [progM, List.map_map, List.mem_map, Function.comp_apply] at hb
+    obtain ⟨q, -, rfl⟩ := hb
+    rcases ha with ⟨i, -, ((rfl | rfl) | ⟨p, -, rfl⟩) | rfl⟩ <;> simp
 
--- SKEL unit=g15.sm_word size=S route=case on the label; fin_cases on the Fin 3 index
 /-- Every label is the label of a location. -/
 theorem complete_dprog (l : DL ι k d) : l ∈ (dprog g d).map Prod.fst := by
-  sorry
+  rw [dprog, List.map_append, List.mem_append, List.map_flatMap, List.mem_flatMap]
+  rcases l with (⟨i, j⟩ | q) | ⟨i, t, q⟩
+  · refine Or.inl ⟨i, List.mem_finRange i, ?_⟩
+    fin_cases j <;> simp [gadB]
+  · exact Or.inr (by simp [progM])
+  · exact Or.inl ⟨i, List.mem_finRange i, by simp [gadB, waitsB]⟩
 
 -- SKEL unit=g15.sm_word size=M route=pairwise_append, pairwise_flatMap, times in a gadget, omega
 /-- The program is sorted by the times. -/

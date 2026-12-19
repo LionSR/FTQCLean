@@ -64,7 +64,27 @@ theorem copyFresh_tInjL {q a c : W} (hqc : q ≠ c) (hac : a ≠ c) :
 
 variable [Fintype W]
 
--- SKEL unit=g15.md_inj size=S route=exists_injT_eq, one label per location
+/-- **The operators of the locations of the injection**, in time order: a product of one
+operator per location of the injection is `Y₄ Y₃ Y₂ Y₁ Y₀`, with `Y₀` an operator of the
+preparation of the magic state. -/
+theorem exists_of_mem_listProds_tInjL {q a c : W} {F : Finset ℕ}
+    {P : Matrix (W → F2) (W → F2) ℂ} (hP : P ∈ listProds (tInjL q a c) F) :
+    ∃ Y₀ Y₁ Y₂ Y₃ Y₄ : Matrix (W → F2) (W → F2) ℂ,
+      Y₀ ∈ locSet (prepT a) (0 ∈ F) ∧ Y₁ ∈ locSet (WLoc.reset c) (1 ∈ F) ∧
+        Y₂ ∈ locSet (WLoc.cnot q a) (2 ∈ F) ∧ Y₃ ∈ locSet (WLoc.copy a c) (3 ∈ F) ∧
+        Y₄ ∈ locSet (WLoc.cphase (some c) q 1) (4 ∈ F) ∧ P = Y₄ * Y₃ * Y₂ * Y₁ * Y₀ := by
+  obtain ⟨Y, hY, rfl⟩ := hP
+  refine ⟨Y 0, Y 1, Y 2, Y 3, Y 4, hY 0 (by norm_num [length_tInjL]),
+    hY 1 (by norm_num [length_tInjL]), hY 2 (by norm_num [length_tInjL]),
+    hY 3 (by norm_num [length_tInjL]), hY 4 (by norm_num [length_tInjL]), ?_⟩
+  change Y 4 * (Y 3 * (Y 2 * (Y 1 * (Y 0 * 1)))) = _
+  simp only [Matrix.mul_one, Matrix.mul_assoc]
+
+/-- The operators of an ideal location are its Kraus operators. -/
+theorem locSet_of_not (k : WLoc W) {p : Prop} [Decidable p] (h : ¬p) :
+    locSet k p = Set.range k.fam.op :=
+  ite_eq_right h
+
 /-- **Magic state injection without measurement is the gate `T`** (Gottesman, Sections 13.3,
 15.3.1), for products of one Kraus operator per location: for three different wires, each
 product is the gate `T` on the data qubit `q` times an operator on the magic qubit `a` and the
@@ -73,7 +93,119 @@ theorem listProds_tInjL {q a c : W} (hqa : q ≠ a) (hqc : q ≠ c) (hac : a ≠
     {P : Matrix (W → F2) (W → F2) ℂ} (hP : P ∈ listProds (tInjL q a c) ∅) :
     ∃ R : Matrix (W → F2) (W → F2) ℂ,
       Matrix.IsSupportedOn (X := fun _ : W => F2) R {a, c} ∧ P = on1 q tM * R := by
-  sorry
+  obtain ⟨Y₀, Y₁, Y₂, Y₃, Y₄, h₀, h₁, h₂, h₃, h₄, rfl⟩ := exists_of_mem_listProds_tInjL hP
+  rw [locSet_of_not _ (Finset.notMem_empty _)] at h₀ h₁ h₂ h₃ h₄
+  obtain ⟨s₀, rfl⟩ := h₀
+  obtain ⟨s₁, rfl⟩ := h₁
+  obtain ⟨s₂, rfl⟩ := h₂
+  obtain ⟨s₃, rfl⟩ := h₃
+  obtain ⟨s₄, rfl⟩ := h₄
+  exact exists_injT_eq hqa hqc hac s₀ s₁ s₂ s₃ s₄
+
+/-- The gate `T` on a qubit is unitary. -/
+theorem conjTranspose_on1_tM_mul_self (q : W) :
+    (on1 q tM)ᴴ * on1 q tM = (1 : Matrix (W → F2) (W → F2) ℂ) := by
+  rw [on1_eq_ctl1]
+  refine conjTranspose_ctl1_mul_self (Finset.notMem_empty q) fun _ => ?_
+  rw [tM, diagonal_conjTranspose, diagonal_mul_diagonal, ← diagonal_one]
+  congr 1
+  funext x
+  simp only [Pi.star_apply]
+  split_ifs
+  · rw [Complex.star_def, Complex.conj_mul', Complex.norm_exp_ofReal_mul_I, Complex.ofReal_one,
+      one_pow]
+  · simp
+
+/-- A diagonal operator on the wire `q` is the diagonal matrix of its entries at the value of
+`q`. -/
+theorem on1_diagonal (q : W) (g : F2 → ℂ) :
+    on1 q (diagonal g) = diagonal fun σ : W → F2 => g (σ q) := by
+  ext σ τ
+  simp only [on1, of_apply, diagonal_apply]
+  by_cases h : σ = τ
+  · subst h
+    simp
+  · rw [ite_eq_right h]
+    split_ifs with h' hq
+    · exact absurd (funext fun w => if hw : w = q then hw ▸ hq else h' w hw) h
+    · rfl
+    · rfl
+
+/-- A product of operators that do not change the wire `q` does not change it. -/
+theorem mul_apply_eq_zero_of_ne {q : W} {A B : Matrix (W → F2) (W → F2) ℂ}
+    (hA : ∀ σ τ : W → F2, σ q ≠ τ q → A σ τ = 0) (hB : ∀ σ τ : W → F2, σ q ≠ τ q → B σ τ = 0)
+    (σ τ : W → F2) (h : σ q ≠ τ q) : (A * B) σ τ = 0 := by
+  rw [Matrix.mul_apply]
+  refine Finset.sum_eq_zero fun ρ _ => ?_
+  by_cases hρ : σ q = ρ q
+  · rw [hB ρ τ fun e => h (hρ.trans e), mul_zero]
+  · rw [hA σ ρ hρ, zero_mul]
+
+/-- **An operator on the wires `T` and on a qubit `q` that does not change `q` is
+`R₀ + Z_q R₁`**, with `R₀` and `R₁` on the wires `T`. -/
+theorem exists_eq_add_on1_pauliZ_mul {q : W} {T : Finset W} (hq : q ∉ T)
+    {X : Matrix (W → F2) (W → F2) ℂ}
+    (hX : Matrix.IsSupportedOn (X := fun _ : W => F2) X (insert q T))
+    (hXq : ∀ σ τ : W → F2, σ q ≠ τ q → X σ τ = 0) :
+    ∃ R₀ R₁ : Matrix (W → F2) (W → F2) ℂ,
+      Matrix.IsSupportedOn (X := fun _ : W => F2) R₀ T ∧
+        Matrix.IsSupportedOn (X := fun _ : W => F2) R₁ T ∧
+        X = R₀ + on1 q (pauli1 0 1) * R₁ := by
+  let Xb : F2 → Matrix (W → F2) (W → F2) ℂ := fun b => Matrix.of fun σ τ =>
+    if σ q = τ q then X (Function.update σ q b) (Function.update τ q b) else 0
+  have hXb : ∀ b, Matrix.IsSupportedOn (X := fun _ : W => F2) (Xb b) T := by
+    intro b
+    have hin : ∀ {ρ ρ' : W → F2}, (∀ v ∈ T, ρ v = ρ' v) →
+        ∀ v ∈ insert q T, Function.update ρ q b v = Function.update ρ' q b v := by
+      intro ρ ρ' h v hv
+      by_cases hvq : v = q
+      · subst hvq
+        simp
+      · rw [Function.update_of_ne hvq, Function.update_of_ne hvq]
+        exact h v ((Finset.mem_insert.1 hv).resolve_left hvq)
+    have hout : ∀ {ρ ρ' : W → F2}, (∀ v ∉ T, ρ v = ρ' v) →
+        ∀ v ∉ insert q T, Function.update ρ q b v = Function.update ρ' q b v := by
+      intro ρ ρ' h v hv
+      have hvq : v ≠ q := fun e => hv (e ▸ Finset.mem_insert_self q T)
+      rw [Function.update_of_ne hvq, Function.update_of_ne hvq]
+      exact h v fun hvT => hv (Finset.mem_insert_of_mem hvT)
+    refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
+    · simp only [Xb, of_apply]
+      split_ifs with h
+      · have hvq : v ≠ q := fun e => hne (e ▸ h)
+        refine hX.1 _ _ ⟨v, fun hm => hv ((Finset.mem_insert.1 hm).resolve_left hvq), ?_⟩
+        rwa [Function.update_of_ne hvq, Function.update_of_ne hvq]
+      · rfl
+    · simp only [Xb, of_apply, h3 q hq, h4 q hq, ite_true]
+      exact hX.2 _ _ _ _ (hin h1) (hin h2) (hout h3) (hout h4)
+  refine ⟨(1 / 2 : ℂ) • (Xb 0 + Xb 1), (1 / 2 : ℂ) • (Xb 0 - Xb 1),
+    ((hXb 0).add (hXb 1)).smul _, ((hXb 0).sub (hXb 1)).smul _, ?_⟩
+  rw [← phaseM_two, phaseM, on1_diagonal]
+  ext σ τ
+  simp only [Matrix.add_apply, Matrix.diagonal_mul, Matrix.smul_apply, Matrix.sub_apply, Xb,
+    of_apply, smul_eq_mul]
+  by_cases h : σ q = τ q
+  · simp only [ite_eq_left h]
+    rcases f2_cases (σ q) with h0 | h0
+    · have e1 : Function.update σ q 0 = σ := by rw [← h0, Function.update_eq_self]
+      have e2 : Function.update τ q 0 = τ := by rw [← h0, h, Function.update_eq_self]
+      rw [e1, e2, h0, ite_eq_right f2_zero_ne_one]
+      ring
+    · have e1 : Function.update σ q 1 = σ := by rw [← h0, Function.update_eq_self]
+      have e2 : Function.update τ q 1 = τ := by rw [← h0, h, Function.update_eq_self]
+      rw [e1, e2, h0, ite_eq_left rfl, show (2 : ZMod 4).val = 2 from rfl, Complex.I_sq]
+      ring
+  · simp only [ite_eq_right h, hXq σ τ h]
+    ring
+
+/-- The gate `T` on a qubit followed by `Z` on the same qubit is the gate `Z T`. -/
+theorem on1_tM_mul_on1_pauliZ (q : W) :
+    on1 q tM * on1 q (pauli1 0 1) = on1 q (pauli1 0 1 * tM) := by
+  rw [← phaseM_two, phaseM, tM, diagonal_mul_diagonal, on1_diagonal, on1_diagonal,
+    on1_diagonal, diagonal_mul_diagonal]
+  congr 1
+  funext σ
+  exact mul_comm _ _
 
 -- SKEL unit=g15.md_inj size=M route=|x⟩⟨y| on a is α|A⟩⟨y| + β Z|A⟩⟨y|; Z_a through CNOT is Z_q Z_a
 /-- **Magic state injection without measurement from a faulty magic state** (Gottesman,
@@ -87,12 +219,6 @@ theorem listProds_tInjL_fault {q a c : W} (hqa : q ≠ a) (hqc : q ≠ c) (hac :
       Matrix.IsSupportedOn (X := fun _ : W => F2) R₀ {a, c} ∧
         Matrix.IsSupportedOn (X := fun _ : W => F2) R₁ {a, c} ∧
         P = on1 q tM * R₀ + on1 q (pauli1 0 1 * tM) * R₁ := by
-  sorry
-
--- SKEL unit=g15.md_inj size=S route=on1_eq_ctl1, conjTranspose_ctl1_mul_self; |e^{iπ/4}| = 1
-/-- The gate `T` on a qubit is unitary. -/
-theorem conjTranspose_on1_tM_mul_self (q : W) :
-    (on1 q tM)ᴴ * on1 q tM = (1 : Matrix (W → F2) (W → F2) ℂ) := by
   sorry
 
 end MFGad

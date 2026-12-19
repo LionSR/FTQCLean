@@ -235,7 +235,48 @@ theorem idealState_kindOf {n : ℕ} {Out : Type} (X : CTSpec W n Out) (L : List 
   refine List.ext_get (by simp) fun i h1 _ => ?_
   simpa using hU ⟨i, by simpa using h1⟩
 
--- SKEL unit=g15.me_word size=M route=had: on1 a hadM = Clifford.hadamard; cnot: permM of cnotMap
+/-- The single-wire operator `e` on the wire `q` is the operator `e` on the qubit `q` of the
+register. -/
+theorem on1_eq_onSite (q : W) (e : Matrix F2 F2 ℂ) : on1 q e = Qubit.onSite q e := by
+  ext σ τ
+  rw [CompilingEmbedded.onSite_apply_entry']
+  rfl
+
+/-- The Hadamard matrix of the wires is the Hadamard matrix of the circuits. -/
+theorem hadM_eq_hadamard : hadM = Qubit.hadamard := by
+  ext a b
+  simp only [hadM, hb, Qubit.hadamard, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [PauliFrame.ECCircuit.sgn_one, show (1 : F2).val = 1 from rfl]
+
+/-- **The gate `T` is the rotation `R_{π/8}` up to the phase `e^{iπ/8}`.** -/
+theorem tM_eq_smul_rot :
+    tM = Complex.exp (↑(Real.pi / 8) * Complex.I) • Qubit.rot (Real.pi / 8) := by
+  ext a b
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [tM, Qubit.rot, show (1 : F2).val = 1 from rfl, ← Complex.exp_add]
+  congr 1
+  ring
+
+/-- **The gate `S³ T` is the rotation `R_{-π/8}` up to the phase `e^{-iπ/8}`.** -/
+theorem tM_mul_phaseM_three :
+    tM * phaseM 3 = Complex.exp (↑(-(Real.pi / 8)) * Complex.I) • Qubit.rot (-(Real.pi / 8)) := by
+  have hI : Complex.I ^ (3 : ZMod 4).val = Complex.exp (↑(-(Real.pi / 2)) * Complex.I) := by
+    rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_neg,
+      Real.sin_neg, Real.cos_pi_div_two, Real.sin_pi_div_two]
+    simp [show (3 : ZMod 4).val = 3 from rfl, pow_succ]
+  ext a b
+  rcases F2.eq_zero_or_eq_one a with rfl | rfl <;> rcases F2.eq_zero_or_eq_one b with rfl | rfl <;>
+    simp [tM, phaseM, Qubit.rot, hI, show (1 : F2).val = 1 from rfl, ← Complex.exp_add]
+  congr 1
+  ring
+
+/-- The basis-state matrix of the `CNOT` of the wires is the `CNOT` of the circuits. -/
+theorem permM_cnotMap (c u : W) : DepthOne.permM (cnotMap c u) = Clifford.cnot c u := by
+  ext σ τ
+  simp only [DepthOne.permM_apply, Clifford.cnot, cnotMap, Matrix.of_apply]
+  exact if_congr Iff.rfl rfl rfl
+
 /-- **The matrices of the locations of a gate of a word**: the product of the ideal unitaries
 of the locations of a gate, the first acting first, is the matrix of the gate up to a phase:
 `T = e^{iπ/8} R_{π/8}` and `S³ T = e^{-iπ/8} R_{-π/8}`. -/
@@ -243,7 +284,23 @@ theorem exists_rgLocs_prod (a : RGate ι) :
     ∃ (V : List (Matrix (ι → F2) (ι → F2) ℂ)) (μ : ℂ), ‖μ‖ = 1 ∧
       (rgLocs a).map CTLoc.fam = V.map (fun M => labFam M ∅) ∧
       V.reverse.prod = μ • a.mat := by
-  sorry
+  cases a with
+  | had j =>
+    refine ⟨[on1 j hadM], 1, norm_one, rfl, ?_⟩
+    simp [RGate.mat, Clifford.hadamard, on1_eq_onSite, hadM_eq_hadamard]
+  | t j =>
+    refine ⟨[on1 j tM], Complex.exp (↑(Real.pi / 8) * Complex.I),
+      Complex.norm_exp_ofReal_mul_I (Real.pi / 8), rfl, ?_⟩
+    simp [RGate.mat, Clifford.rot, on1_eq_onSite, tM_eq_smul_rot, Universality.onSite_smul]
+  | tdg j =>
+    refine ⟨[ctl1 ∅ j fun _ => phaseM 3, on1 j tM],
+      Complex.exp (↑(-(Real.pi / 8)) * Complex.I),
+      Complex.norm_exp_ofReal_mul_I (-(Real.pi / 8)), by simp [rgLocs, CTLoc.fam, WLoc.fam], ?_⟩
+    simp [RGate.mat, Clifford.rot, ← on1_eq_ctl1, on1_eq_onSite, Qubit.onSite_mul,
+      tM_mul_phaseM_three, Universality.onSite_smul]
+  | cx c u h =>
+    refine ⟨[DepthOne.permM (cnotMap c u)], 1, norm_one, rfl, ?_⟩
+    simp [RGate.mat, permM_cnotMap]
 
 -- SKEL unit=g15.me_word size=L route=idealState_kindOf; exists_rgLocs_prod; born_circuitOut_smul
 /-- **The circuit of a Clifford+`T` word has the measurement distribution of the word**
