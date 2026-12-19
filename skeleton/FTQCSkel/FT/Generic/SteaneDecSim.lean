@@ -63,13 +63,16 @@ noncomputable def decSim [Nonempty Q] :
       env0_trace := env0_trace r.real.env_trace
       out_eq := fun o => (A.out_eq_decRect (A.refEM r) r.real _ o).symm }
 
--- SKEL unit=g14.tg_steane size=M route=rectsOK hA, leadInv, gFilt_mul_eq as in exists_sim
 omit [Fintype Out] in
 /-- **Theorem 14.1 for the Steane compiler** (Gottesman, Theorem 14.1, `t = 1`, no magic-state
 injection): the exRecs that Procedure 14.1 leaves good are correct. -/
 theorem decSim_correctBy [Nonempty Q] (hA : A.NoInj) :
     A.decSim.CorrectBy (DagExRec.Wiring.countBad (Le := Fin 226) (Lg := fun _ => Fin 459) 1) := by
-  sorry
+  intro F' r j hj
+  obtain ⟨G, hG⟩ := A.rectsOK hA r.Eb (A.refEM r) F' r.real j hj
+  refine ⟨G, fun d => ?_⟩
+  rw [hG]
+  exact gFilt_mul_eq _ _ _ _ fun b hb => A.leadInv r.Eb (A.refEM r) F' r.real j hj b hb d
 
 end QSpec
 
@@ -94,7 +97,6 @@ noncomputable def steaneProtocol [Nonempty Q] (A : QSpec Q n Out) (hA : A.NoInj)
   sim k := (towerSpec A k).2.decSim
   correct k := (towerSpec A k).2.decSim_correctBy (noInj_towerSpec hA k)
 
--- SKEL unit=g14.tg_steane size=S route=toleratesRate_decTower_minMal, decSim_correctBy
 /-- **Theorem 14.7 for the tower of Steane compilations, with minimal malignant sets**
 (Gottesman, Theorem 14.7, eq. (14.61), `t = 1`, no magic-state injection): if the exRecs of the
 tower are of finitely many types with at most `Mc i r` minimal malignant sets of `r` locations,
@@ -106,10 +108,13 @@ theorem toleratesRate_towerSpec_minMal [Nonempty Q] (A : QSpec Q n Out) (hA : A.
     (I : Type) [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)
     (hp : ∀ i, p < MalignantEnumerator.fixedThreshold (Mc i) 1 1363) :
     ToleratesRate I (fun k => (towerSpec A k).2.circuit.noisyViewAny
-      (towerSpec A k).2.layout.blk) p := by
-  sorry
+      (towerSpec A k).2.layout.blk) p :=
+  toleratesRate_decTower_minMal (Lb := fun _ => F2) (Le := fun _ => Fin 226)
+    (Lg := fun _ => Fin 459) (fun k => (towerSpec A k).2.circuit)
+    (fun k => (towerSpec A k).2.layout) (fun k => (towerSpec A k).2.decSim) le_rfl
+    (fun k => (towerSpec A k).2.decSim_correctBy (noInj_towerSpec hA k)) Mc hM
+    (card_exRec_towerSpec_le A) htype I hp0 hp
 
--- SKEL unit=g14.tg_steane size=S route=toleratesRate_towerSpec_minMal, card_minMal_filter_le
 /-- **Theorem 14.7 for the tower of Steane compilations, counting every set of locations of an
 exRec**: the tower tolerates every rate below the threshold of eq. (14.61) with
 `M_r = C(1363, r)`. -/
@@ -118,7 +123,16 @@ theorem toleratesRate_towerSpec_choose [Nonempty Q] (A : QSpec Q n Out) (hA : A.
     (hp : p < MalignantEnumerator.fixedThreshold (fun r => ((1363).choose r : ℝ)) 1 1363) :
     ToleratesRate I (fun k => (towerSpec A k).2.circuit.noisyViewAny
       (towerSpec A k).2.layout.blk) p := by
-  sorry
+  have htype : ∀ k j, ∃ _ : Unit, ∀ r,
+      (#(((towerSpec A k).2.decSim.minMal 1 j).filter fun U => #U = r) : ℝ) ≤
+        ((1363).choose r : ℝ) := fun k j => ⟨(), fun r => by
+    have h1 := (DecSim.card_minMal_filter_le ((towerSpec A k).2.decSim_correctBy
+        (noInj_towerSpec hA k)) j r).1
+    have h2 := Nat.choose_le_choose r (card_exRec_towerSpec_le A k j)
+    exact_mod_cast h1.trans h2⟩
+  refine toleratesRate_towerSpec_minMal A hA (fun _ r => ((1363).choose r : ℝ))
+    (fun _ _ => Nat.cast_nonneg _) htype I hp0 fun _ => ?_
+  exact hp
 
 end MemTower
 

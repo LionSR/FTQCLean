@@ -444,9 +444,9 @@ theorem exists_protocol_det (S : StabCode ι) {k : ℕ} [NeZero k] (hk : S.numLo
     Nat.sub_add_cancel Fintype.card_pos
   let e := (finCongr hcard).trans (Fintype.equivFin _).symm
   let dd := fun j => Classical.choice (nonempty_detData F z j hd)
-  exact ⟨hι, F, z, hMin, protocolDet F z e 0 hMin hd hf F₂ z₂ hMin₂ hF₂ dd,
+  exact ⟨hι, F, z, hMin, protocolDet F z e t hMin hd hf F₂ z₂ hMin₂ hF₂ dd,
     fun j => Sum.inr (Sum.inl j), rfl, rfl, rfl,
-    fun j => ⟨rfl, _, e, 0, dd j, rfl⟩⟩
+    fun j => ⟨rfl, _, e, t, dd j, rfl⟩⟩
 
 end Existence
 
