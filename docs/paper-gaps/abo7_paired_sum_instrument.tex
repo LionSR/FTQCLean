@@ -420,3 +420,15 @@ This implements the routing identity for ideal control and exchange.
 It does not establish that the reserve is clean, that routing faults
 have bounded physical spread, or that the paper's factory implements
 this exchange with the same occurrence budget.
+
+\paragraph{Pauli terms on the two cat output ports.}
+\texttt{CatEqualityReservePauli.lean} applies the Weyl matrix on the
+delivered and unused cat at a fixed classical outcome. Each paired
+history has its own output-label pullback and phase, evaluated before
+translation. The full raw report remains the same. In a rejected
+branch the unused port contains the tested cat; the delivered port
+contains the reserve. After the later record sum, separate pulled-back
+report tests apply to the accepted and rejected routes. This describes
+post-routing Pauli terms, not faults internal to a routed exchange or
+in a classical outcome, and does not discharge occurrence counts,
+reserve preparation, or the recursive threshold.
