@@ -48,7 +48,22 @@ theorem quadBound_nonneg {K : ℝ} (hK : 0 ≤ K) (a T : ℕ) {ε : ℝ} (hε : 
     linarith
   exact mul_nonneg (mul_nonneg hK (by positivity)) (pow_nonneg (Real.log_nonneg h) a)
 
--- SKEL unit=g15.oh_arith size=M route=n = ⌈log₂ max 1 (log₂ (1 + 45360 b B³ / δ))⌉, see unit
+/-- **Bernoulli's inequality from above**: `(1 + a) ^ N ≤ 1 + 2 N a` for `0 ≤ a ≤ 1` and
+`N a ≤ 1 / 2`. -/
+theorem one_add_pow_le_one_add_two_mul {a : ℝ} (N : ℕ) (ha0 : 0 ≤ a) (ha1 : a ≤ 1)
+    (h : N * a ≤ 1 / 2) : (1 + a) ^ N ≤ 1 + 2 * (N * a) := by
+  have h1 : (1 + a) ^ N * (1 - a) ^ N ≤ 1 := by
+    rw [← mul_pow]
+    exact pow_le_one₀ (by nlinarith) (by nlinarith)
+  have h2 : 1 - N * a ≤ (1 - a) ^ N := by
+    have := one_add_mul_le_pow (show (-2 : ℝ) ≤ -a by linarith) N
+    rw [mul_neg, ← sub_eq_add_neg, ← sub_eq_add_neg] at this
+    exact this
+  have h3 : (1 + a) ^ N * (1 - N * a) ≤ 1 :=
+    (mul_le_mul_of_nonneg_left h2 (by positivity)).trans h1
+  refine le_of_mul_le_mul_right ?_ (show 0 < 1 - N * a by linarith)
+  nlinarith [mul_nonneg (show 0 ≤ (N : ℝ) * a by positivity) (show 0 ≤ 1 / 2 - N * a by linarith)]
+
 /-- **The level is doubly logarithmic**: for `b ≥ 1` there is a constant `C` such that every
 bound `B` on the number of locations and every `0 < δ ≤ 1` have a level `n` with
 `(468 · fillJ) ^ n ≤ C log (2 + B / δ) ^ 21` at which, for every base `0 ≤ x ≤ 1 / 2`, every
@@ -60,7 +75,117 @@ theorem exists_level_le {b : ℝ} (hb : 1 ≤ b) :
       ∀ (N₀ x : ℝ) (N : ℕ), 0 ≤ x → x ≤ 1 / 2 → 0 ≤ N₀ → N₀ ≤ 3 * (B : ℝ) ^ 2 → N ≤ B →
         (1 + N₀ * x ^ 2 ^ n) ^ N ≤ 1 + δ / 9 ∧ N₀ * x ^ 2 ^ n ≤ 1 / (840 * b) ∧
           N₀ * x ^ 2 ^ n ≤ 1 := by
-  sorry
+  have hJ : ((468 * fillJ : ℕ) : ℝ) = 1684800 := by norm_num [fillJ]
+  set a : ℝ := 1 + 45360 * b with ha
+  have ha1 : 1 ≤ a := by linarith
+  have hla : 0 ≤ Real.log a := Real.log_nonneg ha1
+  set c : ℝ := 2 * (2 * Real.log a + 3) with hc
+  refine ⟨1684800 * c ^ 21, by positivity, fun B δ hδ hδ1 => ?_⟩
+  set D : ℝ := 1 + 45360 * b * B ^ 3 / δ with hD
+  have hD1 : 1 ≤ D := le_add_of_nonneg_right (by positivity)
+  set X : ℝ := max 1 (Real.logb 2 D) with hX
+  have hX1 : 1 ≤ X := le_max_left _ _
+  set Y : ℝ := 2 + B / δ with hY
+  have hY2 : 2 ≤ Y := le_add_of_nonneg_right (by positivity)
+  set y := Real.log Y with hy
+  have hl2 := Real.log_two_gt_d9
+  have hy2 : Real.log 2 ≤ y := Real.log_le_log two_pos hY2
+  have hy0 : 0 < y := by linarith
+  have hDY : D ≤ a * Y ^ 3 := by
+    have h1 : (B : ℝ) ^ 3 / δ ≤ Y ^ 3 := by
+      calc (B : ℝ) ^ 3 / δ ≤ B ^ 3 / δ ^ 3 :=
+            div_le_div_of_nonneg_left (by positivity) (by positivity)
+              (pow_le_of_le_one hδ.le hδ1 (by norm_num))
+        _ = (B / δ) ^ 3 := (div_pow _ _ _).symm
+        _ ≤ Y ^ 3 := pow_le_pow_left₀ (by positivity) (le_add_of_nonneg_left (by norm_num)) 3
+    have hY3 : 1 ≤ Y ^ 3 := one_le_pow₀ (by linarith)
+    have e : D = 1 + 45360 * b * (B ^ 3 / δ) := by rw [hD, mul_div_assoc]
+    rw [e, ha]
+    nlinarith
+  have hXc : X ≤ c * y := by
+    have hlD : Real.log D ≤ Real.log a + 3 * y := by
+      calc Real.log D ≤ Real.log (a * Y ^ 3) := Real.log_le_log (by linarith) hDY
+        _ = Real.log a + 3 * y := by
+          rw [Real.log_mul (by positivity) (by positivity), Real.log_pow]
+          push_cast
+          ring
+    have hyl : 1 / 4 ≤ y * Real.log 2 := by nlinarith
+    refine max_le (by nlinarith) ?_
+    rw [Real.logb, div_le_iff₀ (by linarith)]
+    nlinarith [mul_le_mul_of_nonneg_left hyl hla, mul_le_mul_of_nonneg_left hl2.le hy0.le]
+  refine ⟨⌈Real.logb 2 X⌉₊, ?_, ?_⟩
+  · rw [hJ]
+    have h1 := pow_natCeil_logb_le one_lt_two (by norm_num : (1 : ℝ) ≤ 1684800) hX1
+    have hlog : Real.logb 2 1684800 ≤ 21 := by
+      rw [Real.logb_le_iff_le_rpow one_lt_two (by norm_num)]
+      norm_num
+    have h2 : X ^ Real.logb 2 1684800 ≤ X ^ (21 : ℝ) :=
+      Real.rpow_le_rpow_of_exponent_le hX1 hlog
+    have h3 : X ^ (21 : ℝ) ≤ (c * y) ^ 21 := by
+      rw [show (21 : ℝ) = ((21 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
+      exact pow_le_pow_left₀ (by linarith) hXc 21
+    calc (1684800 : ℝ) ^ ⌈Real.logb 2 X⌉₊ ≤ 1684800 * X ^ Real.logb 2 1684800 := h1
+      _ ≤ 1684800 * (c * y) ^ 21 := by linarith
+      _ = 1684800 * c ^ 21 * y ^ 21 := by ring
+  · intro N₀ x N hx0 hx hN₀ hN₀B hNB
+    set n := ⌈Real.logb 2 X⌉₊
+    have h2n : X ≤ (2 : ℝ) ^ n := by
+      calc X = (2 : ℝ) ^ Real.logb 2 X :=
+            (Real.rpow_logb two_pos (by norm_num) (by linarith)).symm
+        _ ≤ (2 : ℝ) ^ ((n : ℕ) : ℝ) :=
+          Real.rpow_le_rpow_of_exponent_le one_le_two (Nat.le_ceil _)
+        _ = (2 : ℝ) ^ n := Real.rpow_natCast _ _
+    have hDn : D ≤ (2 : ℝ) ^ 2 ^ n := by
+      calc D = (2 : ℝ) ^ Real.logb 2 D :=
+            (Real.rpow_logb two_pos (by norm_num) (by linarith)).symm
+        _ ≤ (2 : ℝ) ^ ((2 ^ n : ℕ) : ℝ) := by
+          refine Real.rpow_le_rpow_of_exponent_le one_le_two ?_
+          push_cast
+          exact (le_max_right _ _).trans h2n
+        _ = (2 : ℝ) ^ 2 ^ n := Real.rpow_natCast _ _
+    have hxn : x ^ 2 ^ n ≤ D⁻¹ := by
+      calc x ^ 2 ^ n ≤ (1 / 2) ^ 2 ^ n := pow_le_pow_left₀ hx0 hx _
+        _ = ((2 : ℝ) ^ 2 ^ n)⁻¹ := by rw [one_div, inv_pow]
+        _ ≤ D⁻¹ := inv_anti₀ (by linarith) hDn
+    set e := N₀ * x ^ 2 ^ n with he
+    have he0 : 0 ≤ e := by positivity
+    rcases Nat.eq_zero_or_pos B with hB | hB
+    · have hN₀0 : N₀ = 0 := by
+        rw [hB, Nat.cast_zero] at hN₀B
+        linarith
+      have hN : N = 0 := by omega
+      rw [he, hN₀0, zero_mul, hN, pow_zero]
+      refine ⟨by linarith, by positivity, zero_le_one⟩
+    have hB1 : (1 : ℝ) ≤ B := by exact_mod_cast hB
+    have key : e * (15120 * b * B) ≤ δ := by
+      have h1 : e ≤ 3 * B ^ 2 * D⁻¹ := mul_le_mul hN₀B hxn (by positivity) (by positivity)
+      have hδD : 45360 * b * B ^ 3 ≤ δ * D := by
+        rw [hD, mul_add, mul_one, mul_div_assoc', mul_div_cancel_left₀ _ hδ.ne']
+        linarith
+      have h2 : 45360 * b * B ^ 3 * D⁻¹ ≤ δ := by
+        rw [← div_eq_mul_inv, div_le_iff₀ (by linarith)]
+        exact hδD
+      calc e * (15120 * b * B) ≤ 3 * B ^ 2 * D⁻¹ * (15120 * b * B) :=
+            mul_le_mul_of_nonneg_right h1 (by positivity)
+        _ = 45360 * b * B ^ 3 * D⁻¹ := by ring
+        _ ≤ δ := h2
+    have h840 : e * (840 * b) ≤ 1 := by
+      have : e * (840 * b) ≤ e * (15120 * b * B) :=
+        mul_le_mul_of_nonneg_left (by nlinarith) he0
+      linarith
+    have he1 : e ≤ 1 := by nlinarith
+    have hNB' : (N : ℝ) ≤ B := by exact_mod_cast hNB
+    have hNe : 15120 * (N * e) ≤ δ := by
+      have : 15120 * (N * e) ≤ e * (15120 * b * B) := by
+        nlinarith [mul_le_mul_of_nonneg_right hNB' he0, mul_nonneg he0 (show (0 : ℝ) ≤ B by
+          positivity)]
+      linarith
+    refine ⟨?_, ?_, he1⟩
+    · calc (1 + e) ^ N ≤ 1 + 2 * (N * e) :=
+            one_add_pow_le_one_add_two_mul N he0 he1 (by linarith)
+        _ ≤ 1 + δ / 9 := by linarith
+    · rw [le_div_iff₀ (by positivity)]
+      exact h840
 
 -- SKEL unit=g15.oh_arith size=M route=QCohU.exists_rounds_le at p = 1 / 210, exists_level_le
 /-- **The rounds of distillation and the level in closed form**: for `b ≥ 1` there is a
