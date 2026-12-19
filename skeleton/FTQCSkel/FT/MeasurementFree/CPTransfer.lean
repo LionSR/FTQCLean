@@ -118,12 +118,51 @@ theorem vOp_tp (r : A.MFReal F) (j : Fin (n + 2)) (m : Q → F2) :
   rw [← h]
   exact Finset.sum_congr rfl fun k _ => Finset.sum_comm
 
--- SKEL unit=g15.mf_transfer size=M route=r.ideal and cases on isMeas; env operator 0 at b ≠ 0
+/-- **A location with measurement is ideal when its measurement-free form is**, for any
+instrument `g`. -/
+theorem idealCM_vOp (r : A.MFReal F) (j : Fin (n + 2))
+    (g : (A.kind j).op.O → Matrix (Q → F2) (Q → F2) ℂ)
+    (hid : IdealCM (mfFam (A.kind j) g) ⟨r.I j, r.op j g⟩ (r.lab j g)) :
+    IdealCM ⟨(A.kind j).op.O, g⟩ ⟨r.I j × F2, r.vOp j g⟩ (r.vOutc j g) := by
+  obtain ⟨A₀, hA, hs⟩ := hid
+  have hA' : ∀ k, r.op j g k = (A.kind j).mfOp g (r.lab j g k) ⊗ₖ A₀ k := hA
+  have hs' : ∀ i : (A.kind j).MI,
+      ∑ k, (if r.lab j g k = i then (A₀ k)ᴴ * A₀ k else 0) = 1 := fun i => by
+    rw [← hs i, Finset.sum_filter]
+    exact Finset.sum_congr rfl fun k _ => by congr 1
+  refine ⟨fun kb => if (A.kind j).isMeas = true ∨ kb.2 = 0 then A₀ kb.1 else 0,
+    fun kb => ?_, fun o => ?_⟩
+  · ext ⟨y, f⟩ ⟨x, e⟩
+    change r.op j g kb.1 ((y, kb.2), f) ((x, 0), e) = g (r.vOutc j g kb) y x * _
+    rw [hA' kb.1, kroneckerMap_apply, QK.mfOp_apply_zero]
+    split_ifs with h1 <;> simp [vOutc, h1]
+  · rw [Finset.sum_filter, Fintype.sum_prod_type]
+    cases h : (A.kind j).isMeas
+    · obtain ⟨i₀, hi₀⟩ := (QK.outOf_zero_bijective _ h).2 o
+      rw [← hs' i₀]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [Finset.sum_eq_single (0 : F2) (fun b _ hb => by simp [hb]) (by simp)]
+      simp only [vOutc, Bool.false_eq_true, false_or, ite_true]
+      by_cases hk : r.lab j g k = i₀
+      · rw [ite_eq_left hk, ite_eq_left (by rw [hk]; exact hi₀)]
+      · rw [ite_eq_right hk, ite_eq_right fun e =>
+          hk ((QK.outOf_zero_bijective _ h).1 (e.trans hi₀.symm))]
+    · obtain ⟨i₀, hi₀⟩ := QK.exists_forall_eq_of_isMeas _ h
+      rw [← hs' i₀]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [ite_eq_left (hi₀ _)]
+      obtain ⟨b₀, hb₀⟩ := (QK.outOf_bijective_of_isMeas _ h (r.lab j g k)).2 o
+      rw [Finset.sum_eq_single b₀ (fun b _ hb => ?_) (by simp)]
+      · simp only [true_or, ite_true]
+        exact ite_eq_left hb₀
+      · exact ite_eq_right fun e =>
+          hb ((QK.outOf_bijective_of_isMeas _ h _).1 (e.trans hb₀.symm))
+
 /-- Outside the fault path the locations with measurement are ideal. -/
 theorem vOp_ideal (r : A.MFReal F) (j : Fin (n + 2)) (hj : j ∉ F) (m : Q → F2) :
     IdealCM (A.circuit.gateK j m) ⟨r.I j × F2, r.vOp j (A.circuit.gate j m)⟩
-      (r.vOutc j (A.circuit.gate j m)) := by
-  sorry
+      (r.vOutc j (A.circuit.gate j m)) :=
+  r.idealCM_vOp j _ (r.ideal j hj m)
 
 /-- The locations with measurement act on their qubits and the environments of these only. -/
 theorem vOp_local (r : A.MFReal F) (j : Fin (n + 2)) (m : Q → F2) (kb : r.I j × F2) :
