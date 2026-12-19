@@ -70,7 +70,6 @@ theorem faultLaw_pos_of_recDistI_pos [DecidableEq Out] (A : UCirc Out) (G : A.C.
   · exact CSSInput.recDistI_nonneg (rebase A.C (A.bas κ')) A.hρ.psd G κ'
   · exact le_rfl
 
--- SKEL unit=g15.lm5_thm size=M route=as wrongRecU_le: good paths cbadJ Φ ∈ 𝒯, exists_fault_of_cbadJ
 /-- **Theorem 15.5 for universal circuits on a single line with magic states prepared on the
 line, the bound** (Gottesman, Section 15.2.2 with Section 13.4 and Theorem 15.5). There is an
 absolute constant `K` such that the following holds. Let `A` be a universal circuit whose
@@ -90,7 +89,68 @@ theorem exists_wrongProbJ_le : ∃ K : ℝ, 1 ≤ K ∧
       (_ : A.IsTolerant.{u} (regRate (M.R.image M.wl) (cohRate q m) (K * q)) η),
       ∑ p with A.bornLaw ((jltower M e₀ m).X.lv.readU p) = 0,
           ‖N.evolution (vec 0 (jinV M e₀ m ψ) h₀) p‖ ^ 2 ≤ (η * ‖h₀‖) ^ 2 := by
-  sorry
+  obtain ⟨K, hK, hloc⟩ := exists_isLocallyBounded_sum_cbadJ
+  refine ⟨K, hK, ?_⟩
+  intro Out _ A M N₀ e₀ h0 ψ hψ m q hq hq' H _ _ _ N h₀ η htol
+  obtain ⟨𝒯, hsem, hbd⟩ := htol
+  have hg := (jgood_jltower M e₀ h0 m).ug
+  obtain ⟨hsum, hW⟩ := N.sum_pathOp_and_isLocallyBounded hg
+  set v : StateSp (Cfg (jltower M e₀ m).X.lv.B.L (jltower M e₀ m).X.lv.B.Q) H :=
+    vec 0 (jinV M e₀ m ψ) h₀
+  set good := ∑ Φ with cbadJ M e₀ m Φ ∈ 𝒯, N.pathOp Φ with hgooddef
+  set bad := ∑ Φ with cbadJ M e₀ m Φ ∉ 𝒯, N.pathOp Φ with hbaddef
+  have hev : N.evolution = good + bad := by
+    rw [← hsum]
+    exact (sum_filter_add_sum_filter_not _ _ _).symm
+  have hbad : ‖bad‖ ≤ η := by
+    refine le_trans (le_of_eq ?_) (hbd _ _ (hloc M e₀ h0 m N.pathOp hq hq' hW))
+    refine congrArg _ ?_
+    rw [hbaddef, sum_filter]
+    simp_rw [sum_filter]
+    rw [sum_comm]
+    refine sum_congr rfl fun Φ _ => ?_
+    rw [sum_ite_eq]
+    simp only [mem_compl]
+  have hgood : ∀ p, A.bornLaw ((jltower M e₀ m).X.lv.readU p) = 0 → good v p = 0 := by
+    intro p hp
+    rw [hgooddef, FunLike.coe_sum, Finset.sum_apply, QCoh.sum_apply']
+    refine sum_eq_zero fun Φ hΦ => ?_
+    by_contra hne
+    rw [UNoise.pathOp_apply N hg] at hne
+    set r := regRec (jltower M e₀ m).X.lv.B.prog p.1
+    set κ := (jltower M e₀ m).X.lv.dec r
+    obtain ⟨F, hF, hpos⟩ := recDistI_pos_of_pathOp_ne_zero _ (N.N κ) Φ _ h₀ p hne
+    rw [← inp_jltower_eq hψ m] at hpos
+    obtain ⟨G, hG, hlaw⟩ := exists_fault_of_cbadJ M e₀ h0 m Φ κ F hF
+    have h1 : 0 < bornLawI ((jltower M e₀ m).X.lv.slice κ) (jltower M e₀ m).X.lv.inp F κ := by
+      rw [bornLawI]
+      refine sum_pos' (fun r' _ => ?_) ⟨r, mem_univ _, ?_⟩
+      · split_ifs
+        · exact CSSInput.recDistI_nonneg ((jltower M e₀ m).X.lv.slice _) hg.inp.psd F r'
+        · exact le_rfl
+      · rw [ite_eq_left (ULevel.roK_dec hg _)]
+        exact hpos
+    rw [hlaw, bornLawI_slice_zero_fault] at h1
+    have h2 := faultLaw_pos_of_recDistI_pos A G _ h1
+    exact h2.ne' (hsem _ (mem_filter.mp hΦ).2 G hG _ hp)
+  have hnv : ‖v‖ = ‖h₀‖ := by
+    have h := QRead.norm_vec_zero (L := (jltower M e₀ m).X.lv.B.L) (jinV M e₀ m ψ) h₀
+    rw [sum_norm_jinV, A.sum_norm_of_pure hψ, one_mul] at h
+    exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h
+  rw [hev]
+  calc ∑ p with A.bornLaw ((jltower M e₀ m).X.lv.readU p) = 0, ‖(good + bad) v p‖ ^ 2
+      = ∑ p with A.bornLaw ((jltower M e₀ m).X.lv.readU p) = 0, ‖bad v p‖ ^ 2 := by
+        refine sum_congr rfl fun p hp => ?_
+        rw [_root_.add_apply, PiLp.add_apply, hgood p (mem_filter.mp hp).2, zero_add]
+    _ ≤ ∑ p, ‖bad v p‖ ^ 2 :=
+        sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => by positivity
+    _ = ‖bad v‖ ^ 2 := (PiLp.norm_sq_eq_of_L2 _ _).symm
+    _ ≤ (‖bad‖ * ‖v‖) ^ 2 := by
+        gcongr
+        exact bad.le_opNorm v
+    _ ≤ _ := by
+        rw [hnv]
+        gcongr
 
 /-- **The same without distillation**: every universal circuit with a magic register, run on
 the line with its raw states, gives an outcome that the ideal circuit never produces with
