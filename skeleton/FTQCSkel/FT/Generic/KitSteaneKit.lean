@@ -22,10 +22,14 @@ scratch of a block is one bit per qubit, written by the measurements of the qubi
 
 * `SteaneKit.ecQ`, `gq`: the locations of the EC gadget and of the gadgets, as `MemEC.QOp`.
 * `SteaneKit.steaneKit`: **the Steane kit**.
+* `SteaneKit.wq`, `SlotW`, `SelEq`: the slot a location writes, its measurements writing the
+  slot of the measured qubit, two memories giving a location the same control.
 
 ## Main statements
 
 * `SteaneKit.ec_self`, `gad_self`, `fin_indep`: the gadgets read only records they wrote.
+* `SteaneKit.ec_agree`, `gad_agree`: two runs of a gadget with the same outcomes agree on the
+  slots it wrote, whatever the memories they start from.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of
 31 March 2026), Definition 10.5, Sections 12.3, 13.1, 13.3, 14.4.2.
@@ -220,13 +224,17 @@ def wq {α R : Type} : QOp α R → Option α
   | .measX x _ => some x
   | _ => none
 
+/-- A location placed along a map writes the slot of the image of its measured qubit. -/
 theorem wq_map {α β R : Type} (j : α → β) (a : QOp α R) : wq (a.map j) = (wq a).map j := by
   cases a <;> rfl
 
+/-- A location reading its memory through a lens writes the slot of the same qubit. -/
 theorem wq_mapMem {α R R' : Type} (get : R' → R) (set : R' → R → R') (a : QOp α R) :
     wq (a.mapMem get set) = wq a := by
   cases a <;> rfl
 
+/-- A gadget location with one slot per qubit writes the slot of the image of its measured
+qubit. -/
 theorem wq_slotOp {α R V : Type} [DecidableEq V] (ι : α → V) (rd : (V → F2) → R)
     (a : QOp α R) : wq (slotOp ι rd a) = (wq a).map ι := by
   cases a <;> rfl
@@ -236,11 +244,14 @@ the slots being read off the memory through `get`. -/
 def SlotW {α R : Type} [DecidableEq α] (get : R → α → F2) (a : QOp α R) : Prop :=
   ∀ x w, (a = .meas x w ∨ a = .measX x w) → ∀ r o, get (w r o) = Function.update (get r) x o
 
+/-- A gadget location with one slot per qubit writes its outcome into the slot of the measured
+qubit. -/
 theorem slotW_slotOp {α R V : Type} [DecidableEq V] (ι : α → V) (rd : (V → F2) → R)
     (a : QOp α R) : SlotW id (slotOp ι rd a) := by
   intro x w h r o
   cases a <;> rcases h with h | h <;> cases h <;> rfl
 
+/-- A location with one slot per qubit keeps doing so beside a parameter. -/
 theorem SlotW.wrap {α P : Type} [DecidableEq α] {a : QOp α (α → F2)} (h : SlotW id a) :
     SlotW Prod.snd (wrap (P := P) a) := by
   intro x w hx r o
@@ -254,21 +265,11 @@ theorem upd_agree {α R : Type} [DecidableEq α] {get : R → α → F2} {a : QO
     (hr : ∀ y ∈ S, get r y = get r' y) (v : (shOf a h).Ov) {y : α}
     (hy : y ∈ S ∨ wq a = some y) : get (updOf a h r v) y = get (updOf a h r' v) y := by
   cases a with
-  | meas x w =>
+  | meas x w | measX x w =>
     revert v
     change ∀ v : F2, get (w r v) y = get (w r' v) y
     intro v
-    rw [ha x w (Or.inl rfl), ha x w (Or.inl rfl)]
-    by_cases hxy : y = x
-    · subst hxy
-      simp
-    · rw [Function.update_of_ne hxy, Function.update_of_ne hxy]
-      exact hr y (hy.resolve_right fun e => hxy (Option.some_injective _ e).symm)
-  | measX x w =>
-    revert v
-    change ∀ v : F2, get (w r v) y = get (w r' v) y
-    intro v
-    rw [ha x w (Or.inr rfl), ha x w (Or.inr rfl)]
+    rw [ha x w (by simp), ha x w (by simp)]
     by_cases hxy : y = x
     · subst hxy
       simp
@@ -284,28 +285,34 @@ def SelEq {α R : Type} : QOp α R → R → R → Prop
   | .phase _ f, r, r' => f r = f r'
   | _, _, _ => True
 
+/-- Two memories giving a location the same control select the same parameter. -/
 theorem selOf_eq_of_selEq {α R : Type} {a : QOp α R} (h : InjOK u a) {r r' : R}
     (he : SelEq a r r') : selOf a h r = selOf a h r' := by
   cases a <;> first | exact he | rfl
 
+/-- A gadget location with one slot per qubit reads its control off the gadget memory. -/
 theorem selEq_slotOp {α R V : Type} [DecidableEq V] (ι : α → V) (rd : (V → F2) → R)
     (a : QOp α R) (m m' : V → F2) : SelEq (slotOp ι rd a) m m' ↔ SelEq a (rd m) (rd m') := by
   cases a <;> exact Iff.rfl
 
+/-- A location reading its memory through a lens reads its control through the lens. -/
 theorem selEq_mapMem {α R R' : Type} (get : R' → R) (set : R' → R → R') (a : QOp α R)
     (r r' : R') : SelEq (a.mapMem get set) r r' ↔ SelEq a (get r) (get r') := by
   cases a <;> exact Iff.rfl
 
+/-- Placing a location along a map does not change its control. -/
 theorem selEq_map {α β R : Type} (j : α → β) (a : QOp α R) (r r' : R) :
     SelEq (a.map j) r r' ↔ SelEq a r r' := by
   cases a <;> exact Iff.rfl
 
+/-- A location without control gets the same control from any two memories. -/
 theorem selEq_of_noCtl {α R : Type} {a : QOp α R} (h : NoCtl a) (r r' : R) : SelEq a r r' := by
   cases a with
   | pauli x f => exact absurd rfl (h.1 x f)
   | phase x f => exact absurd rfl (h.2 x f)
   | _ => trivial
 
+/-- A location gets the same control from equal memories. -/
 theorem selEq_of_eq {α R : Type} (a : QOp α R) {r r' : R} (h : r = r') : SelEq a r r' := by
   subst h
   cases a <;> trivial
@@ -405,29 +412,145 @@ theorem ec_self (s s' : MQ → F2) (o : ∀ i, (alphabet u).Ov ((ecProg u).sh i)
     (ecProg u).sel i ((ecProg u).runTo s o i) = (ecProg u).sel i ((ecProg u).runTo s' o i) :=
   selOf_eq_of_selEq _ (selEq_ecQ fun _ hy => ec_agree s s' o i.val i.isLt.le hy)
 
--- SKEL unit=g14.ks_kit size=M route=cases on the shape. Transversal gadgets: selOf reads only
---   the parameter, which no update changes (updOf is the identity; induction on the prefix for
---   the first component of the memory). Preparation and injection: as ec_self, the controls of
---   vOp read the slots of the copies measured earlier (MemEC.vK_lens); the injection has no
---   controls. Measurement: the last seven locations read the data slots written by the first
---   seven and untouched by the verified preparation
+/-! ### The gadgets -/
+
+/-- The measurement of a data qubit writes its outcome into the slot of the qubit. -/
+theorem slotW_measQ {k : ℕ} (x : Bool) (c : Fin k) (i : ℕ) : SlotW id (measQ x c i) := by
+  unfold measQ
+  split <;> intro y w h r o <;> rcases h with h | h <;> cases h <;> rfl
+
+/-- The measurement of a data qubit has no control. -/
+theorem noCtl_measQ {k : ℕ} (x : Bool) (c : Fin k) (i : ℕ) : NoCtl (measQ x c i) := by
+  unfold measQ
+  split <;> exact ⟨fun _ _ e => (by cases e), fun _ _ e => (by cases e)⟩
+
+/-- The measurements of the gadget of a measurement write the slot of the measured qubit. -/
+theorem slotW_measG {P : Type} (x : Bool) (i : ℕ) : SlotW Prod.snd (measG (P := P) x i) := by
+  unfold measG
+  split_ifs
+  · exact (slotW_measQ _ _ _).wrap
+  · exact (slotW_slotOp _ _ _).wrap
+  · exact fun _ _ h => by rcases h with h | h <;> cases h
+
+/-- **The measurements of the gadgets write the slot of the measured qubit.** -/
+theorem slotW_gq : ∀ (σ : SSh u) (i : ℕ), SlotW Prod.snd (gq σ i)
+  | .prep, _ => (slotW_slotOp _ _ _).wrap
+  | .had, _ => fun _ _ h => by rcases h with h | h <;> cases h
+  | .cx, _ => fun _ _ h => by rcases h with h | h <;> cases h
+  | .measZ, i => slotW_measG false i
+  | .measX, i => slotW_measG true i
+  | .pauli, _ => fun _ _ h => by rcases h with h | h <;> cases h
+  | .phase, _ => fun _ _ h => by rcases h with h | h <;> cases h
+  | .inj _, _ => (slotW_slotOp _ _ _).wrap
+
+/-- **A gadget keeps the agreement of two scratch memories** on the slots written by its
+earlier locations. -/
+theorem gad_agree (σ : SSh u) (p : σ.P) (s s' : Fin σ.ar → MQ → F2)
+    (o : ∀ i, (alphabet u).Ov ((gadProg σ p).sh i)) (k : ℕ) (hk : k ≤ ngS σ + 2)
+    {y : Fin σ.ar × MQ} (hy : ∃ t < k, wq (gq σ t) = some y) :
+    unc ((gadProg σ p).runTo s o k) y = unc ((gadProg σ p).runTo s' o k) y := by
+  refine runTo_rel (gadProg σ p)
+    (fun k m m' => ∀ y, (∃ t < k, wq (gq σ t) = some y) → unc m y = unc m' y)
+    (fun y ⟨t, ht, _⟩ => absurd ht (Nat.not_lt_zero t)) (fun i m m' v hm y ⟨t, ht, hty⟩ => ?_)
+    o k hk y hy
+  refine upd_agree (get := Prod.snd) (slotW_gq σ i.val) _ (r := (p, unc m)) (r' := (p, unc m'))
+    (S := {y | ∃ t < i.val, wq (gq σ t) = some y}) hm v ?_
+  rcases Nat.lt_succ_iff_lt_or_eq.1 ht with ht | rfl
+  · exact Or.inl ⟨t, ht, hty⟩
+  · exact Or.inr hty
+
+/-- The record `q` of the verified preparation of the block `c` is written by its location
+`71 + 7 q₁ + q₂`. -/
+theorem wq_vprepQ {k : ℕ} (c : Fin k) (q : Fin 2 × Fin 7) :
+    wq (vprepQ c (71 + (7 * q.1.val + q.2.val))) = some (c, .inl (q.1.succ, q.2)) := by
+  rw [vprepQ, wq_slotOp, wq_vOp]
+  rfl
+
+/-- The controls of the verified preparation of the block `c` read only the records it
+wrote. -/
+theorem selEq_vprepQ {k : ℕ} (c : Fin k) (j : ℕ) {m m' : Fin k × MQ → F2}
+    (h : 85 ≤ j → ∀ q : Fin 2 × Fin 7,
+      m (c, .inl (q.1.succ, q.2)) = m' (c, .inl (q.1.succ, q.2))) :
+    SelEq (vprepQ c j) m m' := by
+  rw [vprepQ, selEq_slotOp]
+  exact selEq_vOp fun hj => funext (h hj)
+
+/-- The measurement of the data qubit `j` is the location `j` of the gadget of a measurement. -/
+theorem wq_measG_data {P : Type} (x : Bool) (j : Fin 7) :
+    wq (measG (P := P) x j.val) = some (0, dq j) := by
+  have hj : fin7 j.val = j := Fin.ext (fin7_val_of_lt j.isLt)
+  rw [measG, ite_eq_left j.isLt, wrap, wq_mapMem]
+  unfold measQ
+  split <;> rw [hj] <;> rfl
+
+/-- The record `q` of the verified preparation in the gadget of a measurement is written by its
+location `78 + 7 q₁ + q₂`. -/
+theorem wq_measG_ver {P : Type} (x : Bool) (q : Fin 2 × Fin 7) :
+    wq (measG (P := P) x (7 + (71 + (7 * q.1.val + q.2.val)))) =
+      some (0, .inl (q.1.succ, q.2)) := by
+  have := lt_14 q
+  rw [measG, ite_eq_right (by omega), ite_eq_left (by omega), wrap, wq_mapMem,
+    Nat.add_sub_cancel_left, wq_vprepQ]
+
+/-- **The controls of the gadget of a measurement read only records it wrote**: the verified
+preparation its own records, the logical `X` the outcomes of the seven data qubits. -/
+theorem selEq_measG {P : Type} (x : Bool) (p : P) {i : ℕ} {m m' : Fin 1 × MQ → F2}
+    (hm : ∀ y, (∃ t < i, wq (measG (P := P) x t) = some y) → m y = m' y) :
+    SelEq (measG x i) (p, m) (p, m') := by
+  unfold measG
+  split_ifs with h1 h2
+  · rw [wrap, selEq_mapMem]
+    exact selEq_of_noCtl (noCtl_measQ _ _ _) _ _
+  · rw [wrap, selEq_mapMem]
+    refine selEq_vprepQ 0 (i - 7) fun hi q => hm _ ⟨7 + (71 + (7 * q.1.val + q.2.val)), ?_,
+      wq_measG_ver x q⟩
+    have := lt_14 q
+    omega
+  · change (decodeBit fun j => m (0, dq j), (0 : F2)) = (decodeBit fun j => m' (0, dq j), 0)
+    rw [funext fun j : Fin 7 => hm (0, dq j) ⟨j.val, by omega, wq_measG_data x j⟩]
+
+/-- **The controls of the gadgets read only records written earlier in the gadget.** -/
+theorem selEq_gq (σ : SSh u) (p : σ.P) {i : ℕ} {m m' : Fin σ.ar × MQ → F2}
+    (hm : ∀ y, (∃ t < i, wq (gq σ t) = some y) → m y = m' y) :
+    SelEq (gq σ i) (p, m) (p, m') := by
+  cases σ with
+  | prep =>
+    refine (selEq_mapMem _ _ (vprepQ (0 : Fin 1) i) (p, m) (p, m')).2
+      (selEq_vprepQ 0 i fun hi q => hm _ ⟨71 + (7 * q.1.val + q.2.val), ?_, ?_⟩)
+    · have := lt_14 q
+      omega
+    · exact (wq_mapMem _ _ (vprepQ (0 : Fin 1) _)).trans (wq_vprepQ 0 q)
+  | had => trivial
+  | cx => trivial
+  | measZ => exact selEq_measG false p hm
+  | measX => exact selEq_measG true p hm
+  | pauli => rfl
+  | phase => rfl
+  | inj h =>
+    exact (selEq_mapMem _ _ (injQ (0 : Fin 1) i) (p, m) (p, m')).2
+      ((selEq_slotOp _ _ _ m m').2 (selEq_of_eq _ rfl))
+
 /-- **The gadgets read only records they wrote.** -/
 theorem gad_self (σ : SSh u) (p : σ.P) (s s' : Fin σ.ar → MQ → F2)
     (o : ∀ i, (alphabet u).Ov ((gadProg σ p).sh i)) (i : Fin (ngS σ + 2)) :
     (gadProg σ p).sel i ((gadProg σ p).runTo s o i) =
-      (gadProg σ p).sel i ((gadProg σ p).runTo s' o i) := by
-  sorry
+      (gadProg σ p).sel i ((gadProg σ p).runTo s' o i) :=
+  selOf_eq_of_selEq _ (selEq_gq σ p fun _ hy => gad_agree σ p s s' o i.val i.isLt.le hy)
 
--- SKEL unit=g14.ks_kit size=M route=Ov σ is Unit except for the measurements, whose gadget
---   does not depend on the parameter (P is Unit); there the data slots at the end are the
---   outcomes of the first seven locations whatever the initial scratch (the agreement lemma
---   of gad_self at the full length)
 /-- **The visible outcome of a gadget depends only on its outcomes.** -/
 theorem fin_indep (σ : SSh u) (p p' : σ.P) (s s' : Fin σ.ar → MQ → F2)
     (o : ∀ i, (alphabet u).Ov ((gadProg σ p).sh i)) :
     finS σ ((gadProg σ p).runTo s o (ngS σ + 2)) =
       finS σ ((gadProg σ p').runTo s' o (ngS σ + 2)) := by
-  sorry
+  cases σ
+  case measZ | measX =>
+    cases p
+    cases p'
+    have h := fun j : Fin 7 => gad_agree _ _ s s' o _ le_rfl
+      ⟨j.val, by simp [ngS]; omega, wq_measG_data _ j⟩
+    simp only [unc] at h
+    exact congrArg decodeBit (funext h)
+  all_goals exact (rfl : (() : Unit) = ())
 
 /-- **The Steane kit** (Gottesman, Definition 10.5, Sections 12.3, 13.1, 13.3): blocks of `49`
 qubits, the Steane EC gadget, transversal Clifford gadgets, verified preparations, measurements
