@@ -138,7 +138,7 @@ theorem not_dvd_conj_of_fieldNorm_prime {α : ZOmega} {p : ℕ} (hp : p.Prime) (
     (h : fieldNorm α = p) : ¬ α ∣ conj α := by
   intro hc
   obtain ⟨r, hr⟩ := exists_dvd_pow_four_add_one hp h8
-  have hαp : α ∣ (((p : ℤ) : ZOmega)) := by
+  have hαp : α ∣ ((p : ℤ) : ZOmega) := by
     rw [← h]
     exact dvd_fieldNorm α
   have h4 := fieldNorm_dvd_four_of_irreducible (irreducible_of_fieldNorm_prime hp h) hc
@@ -157,7 +157,7 @@ theorem exists_dvd_fieldNorm_eq_prime {a b : ℤ} {p : ℕ} (hp : p.Prime) (h8 :
     ∃ α : ZOmega, α ∣ ofRI a b 0 0 ∧ fieldNorm α = p := by
   obtain ⟨r, hr⟩ := exists_dvd_pow_four_add_one hp h8
   have hNξ : fieldNorm (ofRI a b 0 0) = (p : ℤ) ^ 2 := by rw [fieldNorm_ofRI, hN]
-  have hξp : ofRI a b 0 0 ∣ (((p : ℤ) : ZOmega)) := by
+  have hξp : ofRI a b 0 0 ∣ ((p : ℤ) : ZOmega) := by
     refine ⟨ofRI a (-b) 0 0, ?_⟩
     rw [← hN, show ((a ^ 2 - 2 * b ^ 2 : ℤ) : ZOmega) = ⟨a ^ 2 - 2 * b ^ 2, 0, 0, 0⟩ from rfl]
     ext <;> simp [ofRI] <;> ring
@@ -189,14 +189,67 @@ theorem exists_dvd_fieldNorm_eq_prime {a b : ℤ} {p : ℕ} (hp : p.Prime) (h8 :
       Nat.eq_of_mul_eq_mul_left (pow_pos hp.pos 2) (hmn.trans (mul_one _).symm)
     simp [hn1] at hβ
 
--- SKEL unit=g15.sy_norm_prime size=L route=α α† ∣ ξ, quotient a totally positive unit
 /-- **The norm equation for primes** (Ross–Selinger, Appendix C). If `ξ = a + b√2 ∈ ℤ[√2]` is
 totally positive (`a > 0` and `a² - 2b² > 0`) and its norm `a² - 2b²` is a rational prime
 `p ≡ 1 (mod 8)`, then `ξ = |t|²` for some `t ∈ ℤ[ω]`. -/
 theorem exists_normSq_eq_of_norm_prime {a b : ℤ} {p : ℕ} (hp : p.Prime) (h8 : p % 8 = 1)
     (hN : a ^ 2 - 2 * b ^ 2 = p) (ha : 0 < a) :
     ∃ t : ZOmega, normSq t = ofRI a b 0 0 := by
-  sorry
+  obtain ⟨α, ⟨β, hβ⟩, hα⟩ := exists_dvd_fieldNorm_eq_prime hp h8 hN
+  have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast hp.ne_zero
+  obtain ⟨γ, hγ⟩ : conj α ∣ β := by
+    have hdvd : conj α ∣ α * β := by
+      rw [← hβ, ← conj_ofRI_real]
+      exact conj_dvd_conj (Dvd.intro β hβ.symm)
+    refine (dvd_or_dvd_of_irreducible
+      (irreducible_of_fieldNorm_prime hp ((fieldNorm_conj α).trans hα)) hdvd).resolve_left
+      fun h => not_dvd_conj_of_fieldNorm_prime hp h8 hα ?_
+    simpa only [conj_conj] using conj_dvd_conj h
+  have hξ : ofRI a b 0 0 = normSq α * γ := by rw [hβ, hγ, normSq, mul_assoc]
+  have hn0 : toC (normSq α) ≠ 0 := by
+    intro h0
+    have := congrArg fieldNorm (toC_eq_zero h0)
+    rw [normSq, fieldNorm_mul, fieldNorm_conj, hα, fieldNorm_zero] at this
+    exact hp0 (mul_self_eq_zero.mp this)
+  have hγr : conj γ = γ := by
+    apply toC_injective
+    refine mul_left_cancel₀ hn0 ?_
+    have hcn : conj (normSq α) = normSq α := by rw [normSq, conj_mul, conj_conj, mul_comm]
+    rw [← toC_mul, ← toC_mul, ← hξ, ← hcn, ← conj_mul, ← hξ, conj_ofRI_real]
+  obtain ⟨c, d, rfl⟩ : ∃ c d : ℤ, γ = ofRI c d 0 0 := by
+    have h2 := congrArg ZOmega.c hγr
+    have h3 := congrArg ZOmega.d hγr
+    simp only [conj_c, conj_d] at h2 h3
+    exact ⟨γ.a, γ.b, by ext <;> simp [ofRI] <;> omega⟩
+  obtain ⟨A, B, hAB, hA0, hAp⟩ : ∃ A B : ℤ, normSq α = ofRI A B 0 0 ∧ 0 ≤ A ∧
+      A ^ 2 - 2 * B ^ 2 = p :=
+    ⟨_, _, by rw [normSq_eq]; ext <;> simp [ofRI], by positivity, hα⟩
+  have h1 : a = A * c + 2 * B * d := by
+    have := congrArg ZOmega.a (hξ.trans (congrArg (· * ofRI c d 0 0) hAB))
+    simp [ofRI] at this
+    linarith
+  have h2 : b = A * d + B * c := by
+    have := congrArg ZOmega.b (hξ.trans (congrArg (· * ofRI c d 0 0) hAB))
+    simp [ofRI] at this
+    linarith
+  have hcd : c ^ 2 - 2 * d ^ 2 = 1 := by
+    refine mul_left_cancel₀ hp0 ?_
+    linear_combination (-(c ^ 2 - 2 * d ^ 2)) * hAp + hN - (a + (A * c + 2 * B * d)) * h1 +
+      2 * (b + (A * d + B * c)) * h2
+  have hpos : (0 : ℤ) < p := by exact_mod_cast hp.pos
+  have hApos : 0 < A := by nlinarith [sq_nonneg B]
+  have hc : 0 < c := by
+    by_contra hc
+    have hc' : c < 0 := lt_of_le_of_ne (not_lt.mp hc) (by rintro rfl; nlinarith [sq_nonneg d])
+    have hprod : 0 < (A * c + 2 * B * d) * (A * c - 2 * B * d) := by
+      have : (A * c + 2 * B * d) * (A * c - 2 * B * d) = A ^ 2 + 2 * d ^ 2 * p := by
+        linear_combination A ^ 2 * hcd + 2 * d ^ 2 * hAp
+      rw [this]
+      positivity
+    have hY := (pos_iff_pos_of_mul_pos hprod).mp (h1 ▸ ha)
+    linarith [mul_neg_of_pos_of_neg hApos hc']
+  obtain ⟨u, hu⟩ := exists_normSq_eq_of_norm_one hcd hc
+  exact ⟨α * u, by rw [normSq_mul, hu, hξ]⟩
 
 end ZOmega
 
