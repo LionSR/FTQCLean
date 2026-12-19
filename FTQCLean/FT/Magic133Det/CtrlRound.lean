@@ -1,7 +1,12 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
 import FTQCLean.FT.Lemma135.QuditVerifiedCat
 import FTQCLean.FT.HilbertCliffordTeleport
-import FTQCSkel.FT.Magic133Det.MuxRound
-import FTQCSkel.FT.Magic133Det.CtrlTeleport
+import FTQCLean.FT.Magic133Det.MuxRound
+import FTQCLean.FT.Magic133Det.CtrlTeleport
 
 /-!
 # One round of the measurement of a logical Clifford involution by a teleported gadget (skeleton)
@@ -10,8 +15,8 @@ Gottesman, *Surviving as a Quantum Computer in a Classical World*, Lemma 13.5 (�
 stabilizer code without a transversal implementation of the measured Clifford operator. One
 round of the measurement of a logical Clifford involution `U_L`: a verified cat state with one
 qubit for each selected location; the selection of the ancilla
-(`FTQCSkel.FT.Magic133Det.Selection`), the teleportation and the selected correction
-(`FTQCSkel.FT.Magic133Det.CtrlTeleport`), every selected location controlled by its own cat
+(`FTQCLean.FT.Magic133Det.Selection`), the teleportation and the selected correction
+(`FTQCLean.FT.Magic133Det.CtrlTeleport`), every selected location controlled by its own cat
 qubit; and the readout of the cat qubits in the `X` basis. The round is an instance of
 `MuxRound.round₂`, so it is a round of the measurement of `U_L`
 (`QCode.IdealDecoder.IsMeasRound`) and the deterministic Lemma 13.5
@@ -148,7 +153,7 @@ theorem corrPhase_spec (mx mz : ι → F2) :
       teleBil mx mz (fun _ => 1) (selAnc S d.Ubar a)
           (prodML (CorrLoc ι) (Op3 ι) fun p => d.corr mx mz p a) *
         d.F.encoderMatrix d.z = c • (d.F.encoderMatrix d.z * if a = 0 then 1 else d.UL) :=
-  Classical.epsilon_spec (exists_corrPhase (span_range_subtype_val S.hat)
+  Classical.epsilon_spec (exists_corrPhase (span_range_subtype_val S.hat) d.hd
     (isSympDecoder_minWeightSympDecoder _ t) (implementsAction_encodedGate d.F d.z d.C)
     (isFrameAction_cliffordAction _ d.C) d.F d.z (encodedGate_mul_encoderMatrix d.F d.z _)
     (d.C : Matrix.unitaryGroup (lam → F2) ℂ).property mx mz)

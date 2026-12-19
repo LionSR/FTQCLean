@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.Coherent157Decoder
-import FTQCSkel.FT.Hamiltonian.Coherent157CompleteAux
+import FTQCLean.FT.Hamiltonian.Coherent157Decoder
+import FTQCLean.FT.Hamiltonian.Coherent157CompleteAux
 
 /-!
 # Lemma 15.7: the vectors fixed by the stabilizers avoiding `Ω` are fault runs on `Ω`

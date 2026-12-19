@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.Coherent157Complete
+import FTQCLean.FT.Hamiltonian.Coherent157Complete
 
 /-!
 # Lemma 15.7: the decoder with a bath, and the Hamiltonian model

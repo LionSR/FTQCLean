@@ -1,13 +1,18 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
 import FTQCLean.FT.Ancilla.VectorAncilla
 import FTQCLean.FT.Magic133.VerShorState
-import FTQCSkel.FT.Magic133Det.Selection
+import FTQCLean.FT.Magic133Det.Selection
 
 /-!
 # Teleportation with a correction selected by a cat state (skeleton)
 
 Gottesman, *Surviving as a Quantum Computer in a Classical World*, §13.1.3 (Protocol 13.1,
 Theorem 13.2) and §13.3 (Lemma 13.5). The data is teleported through the ancilla selected in
-`FTQCSkel.FT.Magic133Det.Selection` by the ordinary, uncontrolled circuit: transversal `CNOT`,
+`FTQCLean.FT.Magic133Det.Selection` by the ordinary, uncontrolled circuit: transversal `CNOT`,
 Bell measurement with record `(mx | mz)`, classical decoding. The record does not depend on the
 cat value, so no coherent classical processing is needed. Only the Pauli correction depends on
 the cat value `a`: at the qubit `i` of the output block, the factor at `i` of the decoded record
@@ -580,14 +585,17 @@ theorem teleBil_isGa {S : StabCode ι} {M : κ' → Symp ι F2} {t : ℕ}
     (Gadget.mem_gaSpace.2 (isGa_mono' key (by omega))))
 
 omit [Fintype κ] [DecidableEq κ] in
--- SKEL unit=g13.td_tele size=L route=fault-free teleportation is a multiple of Ū^a on the code
 /-- **The phase of the selected correction**: for every Bell record there is a phase `φ` with
 which the two fault-free circuits act on the code as the same multiple of the identity and of
-`U_L`. The multiple is the amplitude of the Bell record, which does not depend on the gate. -/
+`U_L`. The multiple is the amplitude of the Bell record, which does not depend on the gate.
+
+The distance hypothesis `hd` is that of Theorem 13.2: without it a decoder may return a
+nontrivial logical Pauli of weight at most `t` on the trivial syndrome, and the fault-free
+circuit then applies that logical operator. -/
 theorem exists_corrPhase {S : StabCode ι} {M : κ' → Symp ι F2} {t : ℕ}
     {δ : (κ' → F2) → Symp ι F2} {w : Symp ι F2 →+ Symp ι F2}
     {Ubar : Matrix (ι → F2) (ι → F2) ℂ} {U_L : Matrix (lam → F2) (lam → F2) ℂ}
-    (hM : Submodule.span F2 (Set.range M) = S.hat)
+    (hM : Submodule.span F2 (Set.range M) = S.hat) (hd : S.DistGE (2 * t + 1))
     (hδ : IsSympDecoder M t δ) (hU : ImplementsAction S Ubar w) (hw : IsFrameAction S.hat w)
     (F : S.Frame lam κ) (z : F.toLogicalFrame.ZeroState)
     (hUL : Ubar * F.encoderMatrix z = F.encoderMatrix z * U_L)
@@ -595,7 +603,8 @@ theorem exists_corrPhase {S : StabCode ι} {M : κ' → Symp ι F2} {t : ℕ}
     ∃ φ : ℂ, ‖φ‖ = 1 ∧ ∃ c : ℂ, ∀ a : ZMod 2,
       teleBil mx mz (fun _ => 1) (selAnc S Ubar a)
           (prodML (CorrLoc ι) (Op3 ι) fun p => corrGate M δ w φ mx mz p a) *
-        F.encoderMatrix z = c • (F.encoderMatrix z * if a = 0 then 1 else U_L) := by
-  sorry
+        F.encoderMatrix z = c • (F.encoderMatrix z * if a = 0 then 1 else U_L) :=
+  exists_corrPhase_of_mem_hat hM (hδ.zero_mem hM (StabCode.distGE_iff_frame.1 hd)) hU hw F z
+    hUL hUU mx mz
 
 end Magic133Det

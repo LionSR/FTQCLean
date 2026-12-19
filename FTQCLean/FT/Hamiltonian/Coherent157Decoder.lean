@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.Coherent157Sector
-import FTQCSkel.FT.Hamiltonian.Coherent157Support
+import FTQCLean.FT.Hamiltonian.Coherent157Sector
+import FTQCLean.FT.Hamiltonian.Coherent157Support
 
 /-!
 # Lemma 15.7: the decoder of one level of the Steane simulation

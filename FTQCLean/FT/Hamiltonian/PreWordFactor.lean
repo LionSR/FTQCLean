@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.RwThreshold
 import FTQCLean.FT.Hamiltonian.PreUnivThreshold
-import FTQCSkel.FT.Hamiltonian.PreWordGram
+import FTQCLean.FT.Hamiltonian.PreWordGram
 
 /-!
 # The statistical distance on the scheduled tower with its prewaits

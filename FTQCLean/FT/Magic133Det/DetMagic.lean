@@ -1,6 +1,11 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
 import FTQCLean.FT.Lemma135.MagicPrep
 import FTQCLean.FT.Magic133.MagicProtocol
-import FTQCSkel.FT.Magic133Det.CtrlRound
+import FTQCLean.FT.Magic133Det.CtrlRound
 
 /-!
 # Theorem 13.3 with the magic ancilla prepared by the deterministic Lemma 13.5 (skeleton)
@@ -9,13 +14,13 @@ Gottesman, *Surviving as a Quantum Computer in a Classical World*, Theorem 13.3 
 the deterministic clause of Lemma 13.5. The magic ancilla `(I ⊗ T̄_j)|Φ̄⟩` of the `T_j` gadget
 is the encoded `T|+⟩` of the code of the magic ancilla (`Magic133.exists_magicFrame`). It is
 prepared from any input by measuring the logical Clifford involution `T X T†` of that code
-`2 t + 1` times, each round by the teleported gadget of `FTQCSkel.FT.Magic133Det.CtrlRound`,
+`2 t + 1` times, each round by the teleported gadget of `FTQCLean.FT.Magic133Det.CtrlRound`,
 interleaved with Knill error correction, and by applying a transversal logical Pauli correction
 when the majority of the reported values is `1`. No branch is discarded and no distillation is
 used. The other gadgets are those of `StabProtocol.Multi.Magic133.protocol`.
 
 **Scope restriction:** the ancilla pairs of the rounds are given by their distance to the ideal
-ancillas (see `FTQCSkel.FT.Magic133Det.CtrlRound`); the error correction between the rounds is
+ancillas (see `FTQCLean.FT.Magic133Det.CtrlRound`); the error correction between the rounds is
 that of the code of the magic ancilla; storage is one layer of single-qubit faults.
 
 Unit `g13.td_magic`.

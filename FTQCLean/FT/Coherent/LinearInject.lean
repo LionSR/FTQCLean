@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Coherent.InjectOverhead
-import FTQCSkel.FT.Hamiltonian.LinearWord
+import FTQCLean.FT.Hamiltonian.LinearWord
 
 /-!
 # Independent coherent noise with injected magic states: a size linear in the size of the circuit

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.RwThreshold
-import FTQCSkel.FT.Hamiltonian.RegularityChain
+import FTQCLean.FT.Hamiltonian.RegularityChain
 
 /-!
 # Theorem 15.5 for words with a bath and a coupling with no regularity in time

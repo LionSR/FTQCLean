@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Threshold
-import FTQCSkel.FT.Hamiltonian.RegularityLemma156
+import FTQCLean.FT.Hamiltonian.RegularityLemma156
 
 /-!
 # Theorem 15.5 for a bath and a coupling with no regularity in time: the Clifford tower

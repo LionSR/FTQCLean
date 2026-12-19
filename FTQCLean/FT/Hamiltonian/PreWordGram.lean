@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.PreThreshold
-import FTQCSkel.FT.Hamiltonian.PreWordShift
+import FTQCLean.FT.Hamiltonian.PreWordShift
 
 /-!
 # The Gram form of fault runs with prewaits
@@ -52,18 +52,10 @@ section Nprod
 
 variable {L Q : Type} [Fintype Q] [DecidableEq Q]
 
-/-- The product of the location operators along a concatenation of programs: the product along
-the second one after the product along the first one. -/
-theorem nprod_append (N : L → Bool → Matrix (Q → F2) (Q → F2) ℂ)
-    (A B : List (L × CSSTower.Op Q)) (s : L → Bool) :
-    nprod N (A ++ B) s = nprod N B s * nprod N A s := by
-  induction B using List.reverseRecOn with
-  | nil => simp [nprod]
-  | append_singleton B x ih => rw [← List.append_assoc, nprod_snoc, nprod_snoc, ih, mul_assoc]
-
 /-- The product of the location operators along a program depends on the register only at the
 cells of the program. -/
-theorem nprod_congr (N : L → Bool → Matrix (Q → F2) (Q → F2) ℂ) {P : List (L × CSSTower.Op Q)}
+theorem nprod_congr_reg (N : L → Bool → Matrix (Q → F2) (Q → F2) ℂ)
+    {P : List (L × CSSTower.Op Q)}
     {s s' : L → Bool} (h : ∀ x ∈ P, s x.1 = s' x.1) : nprod N P s = nprod N P s' :=
   foldl_congr_mem (fun x hx _ => by rw [h x hx]) 1
 
@@ -195,7 +187,7 @@ theorem preOp_eq_elim (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
     (N : (pfill D σ T).L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)
     (s : (pfill D σ T).L → Bool) :
     preOp D σ T N s = preOp D σ T N (Sum.elim (fun _ => false) fun c => s (Sum.inr c)) :=
-  nprod_congr N fun x hx => by
+  nprod_congr_reg N fun x hx => by
     obtain ⟨c, rfl⟩ := mem_pall.mp hx
     rfl
 

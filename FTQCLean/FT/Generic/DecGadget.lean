@@ -3,13 +3,13 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Generic.DecSim
+import FTQCLean.FT.Generic.DecSim
 import FTQCLean.FT.ExRec.HilbertMemoryLevelEC
 
 /-!
 # Theorem 14.1 in decoded coordinates, for any block code
 
-`FTQCSkel.FT.Generic.DecSim` asks one level of a protocol for the correctness of its good
+`FTQCLean.FT.Generic.DecSim` asks one level of a protocol for the correctness of its good
 rectangles (`DecWitness.CorrectAt`). This file proves it from the gadget properties of
 Definition 10.5 in decoded coordinates, for any code with a unitary \*-decoder and error filters
 (`HilbertMB.BlockCode`, any number of corrected errors), at the locations whose rectangle is

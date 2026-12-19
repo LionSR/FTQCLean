@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.TimeOrdered
-import FTQCSkel.FT.Hamiltonian.RegularityAverage
-import FTQCSkel.FT.Hamiltonian.RegularityDyson
+import FTQCLean.FT.Hamiltonian.RegularityAverage
+import FTQCLean.FT.Hamiltonian.RegularityDyson
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Integral.IntervalAverage
 
