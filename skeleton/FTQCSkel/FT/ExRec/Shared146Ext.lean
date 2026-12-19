@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.ExRec.Shared146Base
+import FTQCLean.FT.ExRec.Shared146Base
 import FTQCLean.FT.Generic.KitBase
 
 /-!
@@ -126,6 +126,28 @@ namespace HilbertMB
 
 open HilbertStrip
 
+/-- **An operator supported on `S` placed along an embedding `ι` is supported on `ι S`.** -/
+theorem Kit.isSupportedOn_lift_map {α β L : Type} [Fintype α] [Fintype β] [DecidableEq β]
+    [DecidableEq L] (ι : α ↪ β) {N : Matrix (α → L) (α → L) ℂ} {S : Finset α}
+    (hN : Matrix.IsSupportedOn (X := fun _ : α => L) N S) :
+    Matrix.IsSupportedOn (X := fun _ : β => L) (Kit.lift ι N) (S.map ι) := by
+  have hout : ∀ b, (∀ a, ι a ≠ b) → b ∉ S.map ι := fun b hb hbS => by
+    obtain ⟨a, -, ha⟩ := mem_map.mp hbS
+    exact hb a ha
+  refine ⟨fun σ τ ⟨v, hv, hne⟩ => ?_, fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
+  · rw [Kit.lift_apply]
+    split_ifs with hc
+    · by_cases hr : ∃ a, ι a = v
+      · obtain ⟨a, rfl⟩ := hr
+        exact hN.apply_eq_zero (fun ha => hv (mem_map_of_mem ι ha)) hne
+      · exact absurd (hc v fun a ha => hr ⟨a, ha⟩) hne
+    · rfl
+  · rw [Kit.lift_apply, Kit.lift_apply, ite_eq_left fun b hb => h3 b (hout b hb),
+      ite_eq_left fun b hb => h4 b (hout b hb)]
+    exact hN.2 _ _ _ _ (fun a ha => h1 _ (mem_map_of_mem ι ha))
+      (fun a ha => h2 _ (mem_map_of_mem ι ha)) (fun a ha => h3 _ fun h => ha ((mem_map' ι).mp h))
+      (fun a ha => h4 _ fun h => ha ((mem_map' ι).mp h))
+
 section Layout
 
 variable {n : ℕ} {B Lk : Type} [DecidableEq B] {X : Type} [Fintype X] [DecidableEq X]
@@ -210,12 +232,33 @@ theorem Layout.addEnv_lblk_inl (k : Lk) :
 theorem Layout.addEnv_lblk_inr (p : EnvLink T X) :
     (Λ.addEnv X T).lblk (Sum.inr p) = Sum.inr p.val.2 := rfl
 
--- SKEL unit=g14.s6_ext size=M route=inl: Λ.FedOrFresh; inr x: link from the last u ∈ T before j
+/-- The first location of `T` after the last location of `T` before `j ∈ T` is `j`. -/
+theorem envNext_max'_eq {j : Fin (n + 2)} (hj : j ∈ T) (hne : (T.filter (· < j)).Nonempty)
+    (h : ∃ v ∈ T, (T.filter (· < j)).max' hne < v) :
+    envNext T ((T.filter (· < j)).max' hne) h = j := by
+  have hu := mem_filter.mp ((T.filter (· < j)).max'_mem hne)
+  refine le_antisymm (min'_le _ j (mem_filter.mpr ⟨hj, hu.2⟩)) (not_lt.mp fun hlt => ?_)
+  exact (lt_envNext h).not_ge
+    (le_max' _ _ (mem_filter.mpr ⟨envNext_mem h, hlt⟩))
+
 /-- **The layout with environment blocks is fed or fresh**: an environment block at a location
 of `T` is entered by the link from the last earlier location of `T`, or no earlier location
 acts on it. -/
 theorem Layout.addEnv_fedOrFresh (h : Λ.FedOrFresh) : (Λ.addEnv X T).FedOrFresh := by
-  sorry
+  rintro j (b | x) hb
+  · rw [Layout.addEnv_blk, inl_mem_envBlk] at hb
+    rcases h j b hb with ⟨k, hk, hkb⟩ | hf
+    · exact Or.inl ⟨Sum.inl k, hk, by rw [Layout.addEnv_lblk_inl, hkb]⟩
+    · exact Or.inr fun u hu hbu => hf u hu (inl_mem_envBlk.mp hbu)
+  · rw [Layout.addEnv_blk, inr_mem_envBlk] at hb
+    by_cases hex : ∃ u ∈ T, u < j
+    · obtain ⟨u, huT, huj⟩ := hex
+      have hne : (T.filter (· < j)).Nonempty := ⟨u, mem_filter.mpr ⟨huT, huj⟩⟩
+      have hu := mem_filter.mp ((T.filter (· < j)).max'_mem hne)
+      have hnext : ∃ v ∈ T, (T.filter (· < j)).max' hne < v := ⟨j, hb, hu.2⟩
+      exact Or.inl ⟨Sum.inr ⟨((T.filter (· < j)).max' hne, x), hu.1, hnext⟩,
+        envNext_max'_eq hb hne hnext, rfl⟩
+    · exact Or.inr fun u hu hxu => hex ⟨u, inr_mem_envBlk.mp hxu, hu⟩
 
 end Layout
 
@@ -225,13 +268,12 @@ variable {n : ℕ} {B Lb M Out : Type} [Fintype B] [DecidableEq B] [Fintype Lb] 
   {C : CMCircuit n (B → Lb) M Out} {X : Type} [Fintype X] [DecidableEq X]
   {φ : (X → Lb) → ℂ} {hφ : star φ ⬝ᵥ φ = 1}
 
--- SKEL unit=g14.s6_ext size=M route=entries of Kit.lift inl; support on S gives S.map inl
 /-- **The instruments of the circuit with environment blocks act on the blocks of `B`**: if
 the instruments of `C` act on the blocks `blk j`, those of `C.addEnv X φ hφ` act on the same
 blocks, and not on the environment blocks. -/
 theorem gateLocal_addEnv {blk : Fin (n + 2) → Finset B} (h : C.GateLocal blk) :
-    (C.addEnv X φ hφ).GateLocal fun j => (blk j).map Function.Embedding.inl := by
-  sorry
+    (C.addEnv X φ hφ).GateLocal fun j => (blk j).map Function.Embedding.inl :=
+  fun j m o => Kit.isSupportedOn_lift_map Function.Embedding.inl (h j m o)
 
 /-- The instruments of the circuit with environment blocks act on the blocks of their
 locations in the layout with environment blocks. -/
@@ -248,12 +290,14 @@ theorem gateLocal_addEnv_sdiff {blk : Fin (n + 2) → Finset B} (h : C.GateLocal
   simp only [envBlk_sdiff]
   exact gateLocal_addEnv h
 
--- SKEL unit=g14.s6_ext size=S route=Kit.lift_injective for inl, pointwise in the outcome
 /-- Two memories select the same instrument in the circuit with environment blocks exactly
 when they do in the circuit. -/
 theorem addEnv_gate_eq_iff {j : Fin (n + 2)} {m₁ m₂ : M} :
     (C.addEnv X φ hφ).gate j m₁ = (C.addEnv X φ hφ).gate j m₂ ↔ C.gate j m₁ = C.gate j m₂ := by
-  sorry
+  have := Kit.nonempty_of_norm (CMCircuit.envInput_norm C.input_norm hφ)
+  refine ⟨fun h => funext fun o => ?_, fun h => funext fun o => ?_⟩
+  · exact Kit.lift_injective Function.Embedding.inl (congrFun h o)
+  · exact congrArg (Kit.lift Function.Embedding.inl) (congrFun h o)
 
 end Gate
 
