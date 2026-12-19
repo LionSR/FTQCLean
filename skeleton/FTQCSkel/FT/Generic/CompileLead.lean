@@ -192,11 +192,6 @@ theorem rectOp_filt_of_link (hft : H.IsFTF t frag) (Bd : Finset (Fin (n + 2))) (
       H.rectOp r e₀ Bd (Λ.W.prod k) d q = H.rectOp r e₀ Bd (Λ.W.prod k) d q := by
   sorry
 
--- SKEL unit=g14.tc_lead size=M route=DecWitness.mul_state_of_lead for the code envExt and
---   s = leadRho: a block of j is fed by a link k (H.fed), unique by lblk_inj so leadRho is
---   the number of faults of its EC, at most t by nFaults_exRec_le, not touched between prod k
---   and j (lblk_between), and rectOp_filt_of_link applies with Bd = bad; or it is fresh,
---   leadRho = 0 (not_fresh_lblk) and place1_filt_mul_env0 gives the filter on the input
 omit [Fintype Out] [Fintype M'] [DecidableEq M'] in
 /-- **The decoded state before a good location passes the filters of its leading EC gadgets**
 (Gottesman, Definitions 10.7, 10.17, in the proof of Theorem 14.1). -/
@@ -206,7 +201,36 @@ theorem decRect_state_filt (hft : H.IsFTF t frag) {j : Fin (n + 2)} (hj : j ∉ 
         (H.code.envExt (W → Eb) e₀).gFilt (Λ.blk j) (H.leadRho F' j)) *
       (H.decRect r e₀ (H.bad t F')).state (C.inState ⊗ₖ H.env0 r) j.val d =
       (H.decRect r e₀ (H.bad t F')).state (C.inState ⊗ₖ H.env0 r) j.val d := by
-  sorry
+  let w : CMCircuit.DecWitness C Λ.blk fun o => ∑ m, ∑ x with C.read m x = o, ∑ s,
+      ((H.decRect r e₀ (H.bad t F')).state (C.inState ⊗ₖ H.env0 r) (n + 2) m (x, s)
+        (x, s)).re :=
+    { S := Rb × (W → Eb)
+      R := H.decRect r e₀ (H.bad t F')
+      env0 := H.env0 r
+      env0_psd := H.env0_psd r
+      env0_trace := H.env0_trace r
+      out_eq := fun _ => rfl }
+  refine w.mul_state_of_lead (H.code.envExt (W → Eb) e₀) j (H.leadRho F' j) (fun b hb => ?_) d
+  have hsum := H.nFaults_exRec_le hj
+  have hle : H.leadRho F' j b ≤ t :=
+    (single_le_sum (fun _ _ => Nat.zero_le _) hb).trans (by omega)
+  rcases H.fed j b hb with ⟨k, hk, rfl⟩ | hfr
+  · subst hk
+    have hρ : H.leadRho F' (Λ.W.cons k) (Λ.lblk k) = nFaults F' (ecList H.e k) := by
+      rw [leadRho, Finset.sum_eq_single_of_mem k (mem_filter.mpr ⟨mem_univ _, rfl, rfl⟩)]
+      intro k' hk' hne
+      obtain ⟨h1, h2⟩ := (mem_filter.mp hk').2
+      exact absurd h2 (Λ.lblk_ne_of_live (Λ.live_of_cons_eq h1) (Λ.live_of_cons_eq rfl) hne)
+    refine Or.inr ⟨Λ.W.prod k, Λ.prod_lt_cons k, fun j₁ h1 h2 => Λ.lblk_between k j₁ h1 h2,
+      fun m p => ?_⟩
+    rw [hρ]
+    exact H.rectOp_filt_of_link r e₀ hft (H.bad t F') k hj (hρ ▸ hle) m p
+  · refine Or.inl ⟨fun j₀ h => hfr j₀ h, ?_⟩
+    have hρ : H.leadRho F' j b = 0 := by
+      refine sum_eq_zero fun k hk => absurd hfr ?_
+      obtain ⟨h1, rfl⟩ := (mem_filter.mp hk).2
+      exact Λ.not_fresh_lblk h1
+    rw [hρ, ← mul_kronecker_mul, Matrix.one_mul, H.place1_filt_mul_env0 r e₀ b]
 
 end SegLevel
 
