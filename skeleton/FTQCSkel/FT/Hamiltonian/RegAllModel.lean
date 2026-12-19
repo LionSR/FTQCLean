@@ -38,6 +38,51 @@ Section 15.8.3, Definition 15.2 (p. 308), Theorem 15.5 and Lemma 15.6 (p. 309).
 
 open Matrix Finset MeasureTheory
 
+namespace NonMarkovianModel
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- A function equal during the time step `[j, j + 1)` to a function integrable on `[0, 1]`,
+shifted to the step, is integrable on the step, with the same integral. -/
+theorem intervalIntegrable_step {f g : ℝ → E} {j : ℕ} (hg : IntervalIntegrable g volume 0 1)
+    (hfg : ∀ s ∈ Set.Ico (0 : ℝ) 1, f (j + s) = g s) :
+    IntervalIntegrable f volume j (j + 1) ∧
+      ∫ t in (j : ℝ)..j + 1, f t = ∫ s in (0 : ℝ)..1, g s := by
+  have hj : (j : ℝ) ≤ j + 1 := by linarith
+  have h := hg.comp_sub_right (j : ℝ)
+  rw [zero_add, add_comm] at h
+  have heq : Set.EqOn f (fun t => g (t - j)) (Set.Ico (j : ℝ) (j + 1)) := fun t ht => by
+    have := hfg (t - j) ⟨by linarith [ht.1], by linarith [ht.2]⟩
+    rwa [add_sub_cancel] at this
+  refine ⟨?_, ?_⟩
+  · rw [intervalIntegrable_iff_integrableOn_Ico_of_le hj] at h ⊢
+    exact h.congr_fun heq.symm measurableSet_Ico
+  · rw [intervalIntegral.integral_of_le hj, integral_Ioc_eq_integral_Ioo,
+      setIntegral_congr_fun measurableSet_Ioo (heq.mono Set.Ioo_subset_Ico_self),
+      ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hj,
+      intervalIntegral.integral_comp_sub_right]
+    simp
+
+/-- **A function equal during each of the `D` time steps to a function integrable on `[0, 1]`**,
+shifted to the step, is integrable on `[0, D]`, and its integral is the sum of the integrals of
+these functions. -/
+theorem intervalIntegrable_of_steps {f : ℝ → E} {D : ℕ} {g : ℕ → ℝ → E}
+    (hg : ∀ j < D, IntervalIntegrable (g j) volume 0 1)
+    (hfg : ∀ j < D, ∀ s ∈ Set.Ico (0 : ℝ) 1, f (j + s) = g j s) :
+    IntervalIntegrable f volume 0 D ∧
+      ∫ t in (0 : ℝ)..D, f t = ∑ j ∈ range D, ∫ s in (0 : ℝ)..1, g j s := by
+  have hstep : ∀ j < D, IntervalIntegrable f volume (j : ℝ) ((j + 1 : ℕ) : ℝ) := fun j hj => by
+    rw [Nat.cast_succ]
+    exact (intervalIntegrable_step (hg j hj) (hfg j hj)).1
+  have hsum := intervalIntegral.sum_integral_adjacent_intervals (a := fun k : ℕ => (k : ℝ)) hstep
+  simp only [Nat.cast_zero, Nat.cast_succ] at hsum
+  refine ⟨by simpa using IntervalIntegrable.trans_iterate (a := fun k : ℕ => (k : ℝ)) hstep, ?_⟩
+  rw [← hsum]
+  exact sum_congr rfl fun j hj =>
+    (intervalIntegrable_step (hg j (mem_range.1 hj)) (hfg j (mem_range.1 hj))).2
+
+end NonMarkovianModel
+
 namespace QHam
 
 open QCoh CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLimit
@@ -120,10 +165,29 @@ noncomputable def evolution : CoherentTower.Op (Cfg D.L D.Q) H :=
 theorem HS_isSelfAdjoint (s : ℝ) : IsSelfAdjoint (M.HS s) :=
   isSelfAdjoint_sum _ fun l _ => isSelfAdjoint_cellMat l (M.k_isHermitian l _)
 
--- SKEL unit=g15.ra_model size=M route=on each step a finite sum of integrableOn_cellMat
+/-- The system Hamiltonian during the time step `j`: the sum of the terms of its locations. -/
+theorem HS_add (j : ℕ) {s : ℝ} (hs : s ∈ Set.Ico (0 : ℝ) 1) :
+    M.HS (j + s) = ∑ l with M.time l = j, cellMat l (M.k l s) := by
+  have hfl : ⌊(j : ℝ) + s⌋₊ = j := by
+    rw [Nat.floor_eq_iff (by linarith [hs.1, (Nat.cast_nonneg j : (0 : ℝ) ≤ j)])]
+    constructor <;> linarith [hs.1, hs.2]
+  have hfr : Int.fract ((j : ℝ) + s) = s := by
+    rw [Int.fract_natCast_add, Int.fract_eq_self.mpr hs]
+  rw [HS, hfl, hfr]
+
+/-- The term of a location, as an operator, is integrable during its step. -/
+theorem intervalIntegrable_cellMat_k (l : D.L) :
+    IntervalIntegrable (fun s => (cellMat l (M.k l s) : CoherentTower.Op (Cfg D.L D.Q) H))
+      volume 0 1 :=
+  (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).2
+    (integrableOn_cellMat l (M.k_integrable l))
+
 /-- **The system Hamiltonian is integrable over the computation.** -/
-theorem intervalIntegrable_HS : IntervalIntegrable M.HS volume 0 M.steps := by
-  sorry
+theorem intervalIntegrable_HS : IntervalIntegrable M.HS volume 0 M.steps :=
+  (intervalIntegrable_of_steps (g := fun j s => ∑ l with M.time l = j, cellMat l (M.k l s))
+    (fun j _ => by simpa only [Finset.sum_fn] using
+      IntervalIntegrable.sum _ fun l _ => M.intervalIntegrable_cellMat_k l)
+    fun j _ _ hs => M.HS_add j hs).1
 
 /-- The generator `H_S + H_B + H_SB` of the evolution is integrable over the computation. -/
 theorem intervalIntegrable_generator :

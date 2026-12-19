@@ -38,6 +38,19 @@ namespace HilbertStrip
 
 namespace CMCircuit
 
+section RunMem
+
+variable {n : ℕ} {L M Out : Type} [Fintype L] [DecidableEq L] {C : CMCircuit n L M Out}
+
+/-- The memory after the locations of two lists in sequence is the memory after the second
+list, started from the memory after the first. -/
+theorem runMem_append : ∀ {l₁ l₂ : List (Fin (n + 2))} (m : M) (o : C.OPath (l₁ ++ l₂)),
+    C.runMem (l₁ ++ l₂) m o = C.runMem l₂ (C.runMem l₁ m (OPath.left C o)) (OPath.right C o)
+  | [], _, _, _ => rfl
+  | x :: l₁, l₂, m, o => runMem_append (l₁ := l₁) (l₂ := l₂) (C.upd x m o.1) o.2
+
+end RunMem
+
 namespace ViewRealization
 
 variable {n : ℕ} {L M Out : Type} [Fintype L] [DecidableEq L] {C : CMCircuit n L M Out}
@@ -113,10 +126,16 @@ theorem pOp_rect_congr (j : Fin (n + 2)) {m₁ m₂ : M'}
       r.toViewRealization.pOp (rectList H.e Λ Bd j) m₂ p :=
   (r.toViewRealization.pOp_eq_of_sameGates _ m₁ m₂ p (H.rect_gate Bd j m₁ m₂ h _)).symm
 
--- SKEL unit=g14.tc_fibre size=M route=the outcomes of the path agree for m' and the chosen
---   memory (rect_gate, pOut_eq_of_sameGates, mdec_canon, gate_rep); split runMem over
---   moved ++ gadget ++ kept with OPath.left and OPath.right; ec_mdec on the EC parts, gad_upd
---   on the gadget
+omit [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
+/-- The locations of EC gadgets do not change the decoded memory. -/
+theorem mdec_runMem_of_isEC : ∀ (l : List (Fin (n' + 2))), (∀ x ∈ l, ∃ k, IsEC H.e x k) →
+    ∀ m o, H.mdec (C'.runMem l m o) = H.mdec m
+  | [], _, _, _ => rfl
+  | x :: l, h, m, o => by
+    obtain ⟨k, hk⟩ := h x List.mem_cons_self
+    change H.mdec (C'.runMem l (C'.upd x m o.1) o.2) = _
+    rw [mdec_runMem_of_isEC l (fun y hy => h y (List.mem_cons_of_mem x hy)), H.ec_mdec x k hk]
+
 omit [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
 /-- **The decoded memory after a path through the rectangle of `j`** is updated as by the
 location `j` with the label of the path in the decoded rectangle. -/
@@ -124,7 +143,27 @@ theorem mdec_pNxt_rect (j : Fin (n + 2)) (m' : M')
     (p : r.toViewRealization.PIdx (rectList H.e Λ Bd j)) :
     H.mdec (r.toViewRealization.pNxt (rectList H.e Λ Bd j) m' p) =
       C.upd j (H.mdec m') (H.rectLab r Bd j (C.rep j (C.gate j (H.mdec m')), p)) := by
-  sorry
+  have hg : C.gate j (H.mdec m') =
+      C.gate j (H.mdec (H.canon (C.rep j (C.gate j (H.mdec m'))))) := by
+    rw [H.mdec_canon, C.gate_rep]
+  have ho := r.toViewRealization.pOut_eq_of_sameGates _ m' _ p (H.rect_gate Bd j _ _ hg _)
+  dsimp only [rectLab]
+  rw [ho]
+  have hmv : ∀ x ∈ movedList H.e Λ Bd j, ∃ k, IsEC H.e x k := fun x hx => by
+    simp only [movedList, List.mem_filter, decide_eq_true_eq] at hx
+    obtain ⟨k, hk, -⟩ := hx.2.2
+    exact ⟨k, hk⟩
+  have hkp : ∀ x ∈ keptList H.e Λ Bd j, ∃ k, IsEC H.e x k := fun x hx => by
+    simp only [keptList, List.mem_filter, decide_eq_true_eq] at hx
+    obtain ⟨k, hk, -⟩ := hx.2
+    exact ⟨k, hk⟩
+  have key : ∀ o : C'.OPath (movedList H.e Λ Bd j ++ gadList H.e j ++ keptList H.e Λ Bd j),
+      H.mdec (C'.runMem _ m' o) =
+        C.upd j (H.mdec m') (H.dlab j (CMCircuit.OPath.right C' (CMCircuit.OPath.left C' o))) := by
+    intro o
+    rw [CMCircuit.runMem_append, H.mdec_runMem_of_isEC _ hkp, CMCircuit.runMem_append, H.gad_upd,
+      H.mdec_runMem_of_isEC _ hmv]
+  exact key _
 
 -- SKEL unit=g14.tc_fibre size=M route=unfold CKFam.step; on the right only q.1 = rep of the
 --   gate of d contributes; exchange the sums over m' and the paths; pOp_rect_congr,
