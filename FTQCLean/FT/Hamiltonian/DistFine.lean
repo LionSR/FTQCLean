@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.DistCoarse
+import FTQCLean.FT.Hamiltonian.DistCoarse
 
 /-!
 # One-sided frames for leaf-faulty runs
@@ -14,9 +14,9 @@ Gram form of their runs is `∑_i ⟨X_i ψ, gR κ' κ (Y_i φ)⟩`, where:
 * `X_i` acts on the bad leaves of the first path and `Y_i` on those of the second;
 * `gR κ' κ` is the ideal level-`0` effect of `κ` on the raw register.
 
-This finer form is needed for the factories. The bad leaves of each path contain no malignant set
-of a factory, but their union may contain one; at one round, any two distinct leaves of a factory
-form a malignant set.
+This finer form would let the factories be treated one run at a time. The bad leaves of each
+path contain no malignant set of a factory, but their union may contain one; at one round, any
+two distinct leaves of a factory form a malignant set.
 
 The frames here are one-sided. A path of the level `0` that avoids only the bad leaves of the
 first path lifts to a frame of the level `n` along the first run. Along the second run, the
@@ -30,8 +30,9 @@ covariance off the common bad leaves.
 * `QHam.exists_frame_jlevelW_left`: the one-sided logical frame.
 * `QHam.gramW_pmat_left`: the one-sided covariance of the Gram form.
 
-The Gram form with one bad leaf set per side, `QHam.gram_leaf_jlevelW`, is proved in
-`FTQCSkel.FT.Hamiltonian.DistLeaf` from twisted support and covariance of Pauli-instrument runs.
+The Gram form with one bad leaf set per side is not proved: Theorem 15.5 for words uses the
+Gram form on the union of the bad leaves (`QHam.gram_coarse_rw`) and the record-conditional
+correctness of the factories instead (`FTQCLean.FT.Hamiltonian.RwFactor`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Lemma 15.7 (p. 312); Section 13.4 (malignant sets of a distillation round).

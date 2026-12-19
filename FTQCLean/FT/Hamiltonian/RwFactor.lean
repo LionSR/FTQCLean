@@ -3,15 +3,15 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.RwCoarse
-import FTQCSkel.FT.Hamiltonian.RwFactory
-import FTQCSkel.FT.Hamiltonian.DistFactor
+import FTQCLean.FT.Hamiltonian.RwCoarse
+import FTQCLean.FT.Hamiltonian.RwFactory
+import FTQCLean.FT.Hamiltonian.DistFactor
 
 /-!
 # The good slices factor through the consumer's law, without a common decoder
 
 This file proves the factorization of the good part of every slice of the Hamiltonian model
-(`QHam.exists_qlaw_factor`) from the Gram form with operators on the *union* of the bad leaves
+(`QHam.exists_qlaw_factor_rw`) from the Gram form with operators on the *union* of the bad leaves
 of two fault paths (`QHam.gram_coarse_rw`). The union of the bad leaves of two good paths may
 contain a malignant set of a factory, so the factories need not output `|T⟩` on every branch.
 Two facts replace this.

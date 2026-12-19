@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.DistLeafTwist
+import FTQCLean.FT.Hamiltonian.DistLeafTwist
 
 /-!
 # The coherent level reduction of Pauli-instrument runs
@@ -33,8 +33,13 @@ every input state and both runs of a pair:
 * `QHam.bornLawI_redW`: the explicit reduction preserves the outcome distribution on every
   input (the witness of `QHam.exists_bornLawI_jbad` and `QHam.exists_bornLawI_fillW`, fixed).
 * `QHam.exists_pframe_pinst`: a run with Pauli instruments is a monomial frame of the ideal run.
-* `QHam.exists_gram_redW`: the coherent level reduction of the Gram form of a pair of
-  Pauli-instrument runs with leaf bad sets.
+
+The naive coherent level reduction of the decoded Gram form of a pair of Pauli-instrument runs
+(a constant times the Gram form at the level below with the reduced instruments `QHam.redP`) is
+false: a record flip on a leaf error correction changes one side only, and at the levels
+`n ≥ 1` the instruments `QHam.redP` drop the simulated record flips. Theorem 15.5 for words is
+proved without it (`FTQCLean.FT.Hamiltonian.RwThreshold`), through the Gram form on the union of
+the bad leaves and the record-conditional correctness of the factories.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Lemma 14.5 and Theorem 14.6 (level reduction), Section 13.2 (injection, L11774, L11813),
@@ -409,37 +414,5 @@ theorem exists_pframe_pinst (κ' : (compW A M F).C.L → Bool) (n : ℕ)
   unfold runW QRead.runF
   rw [hid]
   exact h
-
--- SKEL unit=g15.dtw_gram size=L route=frames of the two runs, decoder per rectangle; unit file
-/-- **The coherent level reduction of a pair of Pauli-instrument runs** (Lemma 14.5 in Gram
-form, Lemma 15.7). For Pauli instruments `g` on `Φ` and `g'` on `Φ'` at the level `n + 1`,
-whose level-`0` bad sets lie in the input waits of the raw magic states, the decoded Gram form
-of their runs is one constant `j` times the decoded Gram form at the level `n` of the runs with
-the reduced Pauli instruments `QHam.redP` on the bad sets `QHam.jbadW`, for all inputs `ψ`, `φ`
-and every logical record `κ`.
-
-**Parked (false as stated):** a measurement-record flip bit on a leaf error correction changes the
-right side but not the left, and at level `n ≥ 1` `redP` drops the simulated record flips.
-Correcting `pinstF` and `redP` does not suffice: the corrected statement depends on the gauge
-choice of `CFrame.simG` at bad measurement locations. Closing it needs an amplitude-level
-Lemma 14.5 through bad Steane exRecs, estimated at 2.7k-5.5k lines. The word version of
-Theorem 15.5 is proved in the wrong-outcome form `QHam.exists_threshold_word_hamiltonian`. -/
-theorem exists_gram_redW (κ' : (compW A M F).C.L → Bool) (n : ℕ)
-    {Φ Φ' : Finset (jlevelW (compMagic A M F) (n + 1)).B.L}
-    (hΦ : jbadToW (compMagic A M F) (n + 1) Φ ⊆ leafW A M F)
-    (hΦ' : jbadToW (compMagic A M F) (n + 1) Φ' ⊆ leafW A M F)
-    (g g' : (jlevelW (compMagic A M F) (n + 1)).B.L → Fault × Bool × Bool) :
-    ∃ j : ℂ, ∀ (ψ φ : (Rm × F.Lv → F2) → ℂ) (κ : (compW A M F).C.L → Bool),
-      gramQ (readQ ((lvn A M F (n + 1)).slice κ'))
-          (runW A M F (n + 1) (pinstM ((lvn A M F (n + 1)).slice κ') Φ g) ψ)
-          (runW A M F (n + 1) (pinstM ((lvn A M F (n + 1)).slice κ') Φ' g') φ) κ =
-        j * gramQ (readQ ((lvn A M F n).slice κ'))
-          (runW A M F n (pinstM ((lvn A M F n).slice κ')
-            (jbadW (jlevelW (compMagic A M F) n) (jtimeW (compMagic A M F) n) Φ)
-            (redP A M F κ' n Φ g)) ψ)
-          (runW A M F n (pinstM ((lvn A M F n).slice κ')
-            (jbadW (jlevelW (compMagic A M F) n) (jtimeW (compMagic A M F) n) Φ')
-            (redP A M F κ' n Φ' g')) φ) κ := by
-  sorry
 
 end QHam

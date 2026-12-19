@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.RwFactor
-import FTQCSkel.FT.Hamiltonian.DistThreshold
+import FTQCLean.FT.Hamiltonian.RwFactor
+import FTQCLean.FT.Hamiltonian.DistThreshold
 
 /-!
 # Theorem 15.5 for Clifford + `T` words with the statistical distance, second route
@@ -14,8 +14,8 @@ for words of Clifford and `T` gates with the statistical distance (`QHam.Thm155W
 from the factorization of the good slices of `QHam.exists_qlaw_factor_rw`. That factorization
 uses the Gram form of two fault runs with operators on the union of their bad leaves and the
 record-conditional correctness of the factories (`DistillTower.Fac.outputPair_depth`); it does
-not use a decoder common to the two runs. The bound on the bad part and the gluing are those
-of `QHam.exists_statDist_distillW_le`.
+not use a decoder common to the two runs. The bound on the bad part (`QHam.exists_bad_le`) and the
+gluing lemma (`QHam.statDist_le_of_qlaw`) are those of `FTQCLean.FT.Hamiltonian.DistThreshold`.
 
 ## Main statements
 

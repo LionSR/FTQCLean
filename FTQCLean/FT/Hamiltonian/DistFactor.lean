@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.DistLeaf
-import FTQCSkel.FT.Hamiltonian.DistGlue
+import FTQCLean.FT.Hamiltonian.DistGramLeaf
+import FTQCLean.FT.Hamiltonian.DistGlue
 import FTQCLean.FT.Hamiltonian.DistanceSupport
 import FTQCLean.FT.Tower.CoherentDistill
 
@@ -13,8 +13,8 @@ import FTQCLean.FT.Tower.CoherentDistill
 
 The good part of a slice of the scheduled tower of the composite circuit is a combination of
 fault runs on good fault paths, tensored with bath vectors. Their decoded Gram forms are those of
-the level `0`, with operators on the bad leaves of each run (`QHam.gram_leaf_jlevelW`). Neither
-bad leaf set contains a malignant set of a factory.
+the level `0`, with operators on the bad leaves (`QHam.gram_coarse_rw`). Neither bad leaf set
+contains a malignant set of a factory.
 
 So on every branch whose factory flags are read from its own record, every factory outputs
 `|T⟩` (the field `output` of a factory, Section 13.4). Take the logical records that share the
@@ -29,7 +29,8 @@ lemma `QHam.statDist_le_of_qlaw` needs.
 
 ## Main statements
 
-* `QHam.exists_qlaw_factor`: the factorization of the slices.
+* The factorization of the slices, `QHam.exists_qlaw_factor_rw`, is in
+  `FTQCLean.FT.Hamiltonian.RwFactor`; this file holds its definitions and lemmas.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Lemma 15.7 (p. 312); Sections 13.4-13.5 (distillation, malignant sets).
@@ -650,39 +651,6 @@ theorem leaf_factor (κ' : (compW A M F).C.L → Bool) {S₁ S₂ : Finset (Rm �
   · simp
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-
-/-- **The factorization of the good slices** (Lemma 15.7 with the factories). For a model with
-feed-forward of the level `n` and a bath state `h₀`, consider the good part of every slice `κ'`,
-started from perfect `|T⟩` states. On the logical records with the factory part of `κ'`, its
-decoded law is the consumer's law under the flags of `κ'` times a weight. -/
-theorem exists_qlaw_factor (n : ℕ) {k : ℕ} (Mh : FFHamModel (lvn A M F n) H k) (h₀ : H)
-    (κ' : (compW A M F).C.L → Bool) :
-    ∃ a : ℝ, ∀ κ, fac A M F κ = fac A M F κ' →
-      qlaw Mh (goodW A M F n) (vec 0 (isoM (jlevelW (compMagic A M F) n).ι *ᵥ tT) h₀) κ' κ =
-        pA A M (cons A M F κ') (cons A M F κ) * a := by
-  set D := (lvn A M F n).slice κ'
-  set φ := isoM (jlevelW (compMagic A M F) n).ι *ᵥ tT
-  let S : Set (Cfg D.L D.Q → ℂ) := {ξ | ∃ Ω, goodW A M F n Ω ∧ ∃ N ∈ Frames D Ω,
-    ξ = QRead.runF (QRead.cfgOf φ) D.prog N}
-  have hv : (∑ Ω with goodW A M F n Ω, (Mh.slice κ').W Ω) (vec 0 φ h₀) ∈
-      Submodule.span ℂ {w | ∃ ξ ∈ S, ∃ h : H, w = tensV ξ h} := by
-    rw [_root_.sum_apply]
-    refine Submodule.sum_mem _ fun Ω hΩ => Submodule.span_mono ?_
-      (HamModel.W_mem_runSpanF (Mh.slice κ') Ω φ h₀)
-    rintro w ⟨ξ, ⟨N, hN, rfl⟩, h, rfl⟩
-    exact ⟨_, ⟨Ω, (mem_filter.mp hΩ).2, N, hN, rfl⟩, h, rfl⟩
-  have hS : ∀ ξ ∈ S, ∀ ξ' ∈ S, ∃ c : ℂ, ∀ κ ∈ {κ | fac A M F κ = fac A M F κ'},
-      gramQ (readQ D) ξ ξ' κ = c * (pA A M (cons A M F κ') (cons A M F κ) : ℂ) := by
-    rintro ξ ⟨Ω, hΩ, N, hN, rfl⟩ ξ' ⟨Ω', hΩ', N', hN', rfl⟩
-    obtain ⟨m, X, Y, hX, hY, hg⟩ := gram_leaf_jlevelW A M F κ' n (jbadToW_subset_leafW A M F hΩ)
-      (jbadToW_subset_leafW A M F hΩ') hN hN'
-    choose c hc using fun i => leaf_factor A M F κ' (noMal_leafBad A M F hΩ)
-      (noMal_leafBad A M F hΩ') (hX i) (hY i)
-    refine ⟨∑ i, c i, fun κ hκ => ?_⟩
-    rw [sum_mul]
-    exact (hg tT tT κ).trans (sum_congr rfl fun i _ => hc i κ hκ)
-  obtain ⟨a, ha⟩ := factor_of_gram_on (readQ D) {κ | fac A M F κ = fac A M F κ'} hS hv
-  exact ⟨a, fun κ hκ => (ha κ hκ).trans (mul_comm _ _)⟩
 
 end Factor
 

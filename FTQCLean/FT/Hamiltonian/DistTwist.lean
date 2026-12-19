@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.DistBranch
+import FTQCLean.FT.Hamiltonian.DistBranch
 
 /-!
 # The Fourier argument for leaf-faulty runs with twisted covariance

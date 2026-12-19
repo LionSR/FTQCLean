@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.DistLift
+import FTQCLean.FT.Hamiltonian.DistLift
 
 /-!
 # The decoded Gram form of leaf-faulty runs: the matrix, its total and its dead characters
@@ -18,7 +18,7 @@ that avoid the bad leaves (`QHam.gramW_pmat`):
 * the dead characters vanish, by a path from the trivial frame, which avoids the leaves.
 
 These facts alone do not determine the Gram form: the live characters on the bad leaves need
-the twisted support and covariance of `FTQCSkel.FT.Hamiltonian.DistTwist`.
+the twisted support and covariance of `FTQCLean.FT.Hamiltonian.DistTwist`.
 
 ## Main definitions
 
@@ -29,8 +29,8 @@ the twisted support and covariance of `FTQCSkel.FT.Hamiltonian.DistTwist`.
 * `QHam.isLocalMat_sum_gBW`, `QHam.sum_chiR_gBW_dead`: the total Gram matrix and the dead
   characters.
 
-The Gram form with operators on the union of the bad leaves, `QHam.gram_coarse_jlevelW`, is a
-corollary of the form with one bad leaf set per side, in `FTQCSkel.FT.Hamiltonian.DistLeaf`.
+The Gram form with operators on the union of the bad leaves, `QHam.gram_coarse_rw`, is in
+`FTQCLean.FT.Hamiltonian.RwCoarse`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 15.8.3, Lemma 15.7 (p. 312).

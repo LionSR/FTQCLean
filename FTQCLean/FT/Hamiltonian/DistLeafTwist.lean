@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.DistTwist
+import FTQCLean.FT.Hamiltonian.DistTwist
 
 /-!
 # Logical frames through Pauli-instrument runs
@@ -21,8 +21,8 @@ conjugate runs with Pauli instruments (`QHam.pinstM`) into themselves up to unit
 * `QHam.exists_unit_gramW_left`, `QHam.exists_unit_gramW_right`: one-sided covariance of the
   Gram form with a Pauli-instrument partner, up to a unit scalar.
 
-The leaf Paulis of Pauli-instrument runs, with their twisted support and twisted covariance
-(`QHam.exists_twist_pinst`), are in `FTQCSkel.FT.Hamiltonian.DistGramLeaf`.
+The leaf Paulis of Pauli-instrument runs (`QHam.leafP`) are in
+`FTQCLean.FT.Hamiltonian.DistGramLeaf`.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Section 13.2 (injection, L11774, L11813), Lemma 14.5 and Theorem 14.6 (level reduction),

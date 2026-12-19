@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.RwSupport
-import FTQCSkel.FT.Hamiltonian.DistGramLeaf
+import FTQCLean.FT.Hamiltonian.RwSupport
+import FTQCLean.FT.Hamiltonian.DistGramLeaf
 
 /-!
 # Lemma 15.7 in Gram form with operators on the union of the bad leaves

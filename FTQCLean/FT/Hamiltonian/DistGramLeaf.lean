@@ -3,27 +3,23 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.DistGramRed
+import FTQCLean.FT.Hamiltonian.DistGramRed
 
 /-!
-# The leaf Pauli of a pair of Pauli-instrument runs
+# The ideal effect and the leaf Pauli of Pauli-instrument runs
 
-Iterating the coherent level reduction (`QHam.exists_gram_redW`) down to the level `0`, where
-the reduced faults sit on the input waits of the raw magic states and the waits attributed to
-them, gives Lemma 15.7 in operator form for Pauli-instrument runs with leaf bad sets: the
-decoded Gram form of the two runs is one constant times the ideal level-`0` effect `gR`
-between `P ψ` and `P' φ`, where `P` and `P'` are the explicit leaf Paulis of the two runs
-(`QHam.leafP`). The twisted support and the twisted covariance of `QHam.gram_eq_of_twist`
-follow with these leaf Paulis, the covariance for every raw frame (not only off the common bad
-leaves).
+The level-`0` ingredients of Lemma 15.7 (p. 312) for Pauli-instrument runs whose bad sets are
+leaves (input waits of the raw magic states): fault runs from a clear register in closed form,
+the ideal level-`0` effect `gR` on the raw register and its vanishing on pairs of ideal runs
+(`QHam.gram_ideal_zero`), the leaf Pauli of a run (`QHam.leafP`, the frame on the raw register
+read off the reduced faults) and its locality, and the action of a Pauli on `gR`. The Gram form
+of Theorem 15.5 for words is assembled from these in `FTQCLean.FT.Hamiltonian.RwCoarse`.
 
 ## Main statements
 
-* `QHam.exists_gram_leaf`: the Gram form of a pair of leaf-faulty Pauli-instrument runs is a
-  constant times `⟨P ψ, gR_κ P' φ⟩`.
-* `QHam.exists_twistSupp_pinst`: a leaf Pauli with twisted support.
-* `QHam.exists_twist_pinst`: leaf Paulis of a pair of runs with twisted support and twisted
-  covariance off the common bad leaves.
+* `QHam.gram_ideal_zero`: the decoded Gram form of two ideal runs at the level `0`.
+* `QHam.isLocalMat_leafP`: the leaf Pauli acts on the bad leaves.
+* `QHam.gR_pmat`: a Pauli off the bad leaves passes through the ideal effect.
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
 Lemma 14.5 and Theorem 14.6 (level reduction), Section 15.8.3, Lemma 15.7 (p. 312).
@@ -673,29 +669,6 @@ theorem exists_gram_zero (κ' : (compW A M F).C.L → Bool)
   rw [← hU hΦ g ψ, ← hU hΦ' g' φ] at e
   exact congrArg (k * ·) e
 
-/-- **Lemma 15.7 in operator form for leaf-faulty Pauli-instrument runs.** For Pauli
-instruments `g` on `Φ` and `g'` on `Φ'` at the level `n`, whose level-`0` bad sets lie in the
-input waits of the raw magic states, the decoded Gram form of their runs is one constant times
-`⟨P ψ, gR_κ P' φ⟩`, with the leaf Paulis `P`, `P'` of the two runs. -/
-theorem exists_gram_leaf (κ' : (compW A M F).C.L → Bool) :
-    ∀ (n : ℕ) {Φ Φ' : Finset (jlevelW (compMagic A M F) n).B.L},
-      jbadToW (compMagic A M F) n Φ ⊆ leafW A M F →
-      jbadToW (compMagic A M F) n Φ' ⊆ leafW A M F →
-      ∀ g g' : (jlevelW (compMagic A M F) n).B.L → Fault × Bool × Bool,
-      ∃ c : ℂ, ∀ (ψ φ : (Rm × F.Lv → F2) → ℂ) (κ : (compW A M F).C.L → Bool),
-        gramQ (readQ ((lvn A M F n).slice κ'))
-            (runW A M F n (pinstM ((lvn A M F n).slice κ') Φ g) ψ)
-            (runW A M F n (pinstM ((lvn A M F n).slice κ') Φ' g') φ) κ =
-          c * (star (pmat (leafP A M F κ' n Φ g).1 (leafP A M F κ' n Φ g).2 *ᵥ ψ) ⬝ᵥ
-            (gR A M F κ' κ *ᵥ
-              (pmat (leafP A M F κ' n Φ' g').1 (leafP A M F κ' n Φ' g').2 *ᵥ φ)))
-  | 0, _, _, hΦ, hΦ', g, g' => exists_gram_zero κ' hΦ hΦ' g g'
-  | n + 1, Φ, Φ', hΦ, hΦ', g, g' => by
-    obtain ⟨j, hj⟩ := exists_gram_redW κ' n hΦ hΦ' g g'
-    obtain ⟨c, hc⟩ := exists_gram_leaf κ' n hΦ hΦ' (redP A M F κ' n Φ g) (redP A M F κ' n Φ' g')
-    exact ⟨j * c, fun ψ φ κ =>
-      (hj ψ φ κ).trans ((congrArg (j * ·) (hc ψ φ κ)).trans (mul_assoc j c _).symm)⟩
-
 /-- **The reduction to the level `0` keeps the bad set in the circuit**: the level-`0` bad set
 of the reduced fault path is the bad set of the fault path of the level `n`. -/
 theorem jbadToW_redPTo (κ' : (compW A M F).C.L → Bool) :
@@ -759,75 +732,5 @@ theorem gR_pmat (κ' : (compW A M F).C.L → Bool) {u : Fr (Rm × F.Lv)}
     obtain ⟨⟩ := hx)
     (idealM_mem_frames _ _) (idealM_mem_frames _ _) a b κ
   rwa [gram_ideal_zero, gram_ideal_zero] at h
-
-/-- **The leaf Pauli has twisted support**: the run with the Pauli instruments `g` on `Φ`
-vanishes on the logical records that the ideal level-`0` circuit cannot produce from
-`P ψ`, `P` the leaf Pauli. -/
-theorem twistSupp_leafP (κ' : (compW A M F).C.L → Bool) (n : ℕ)
-    {Φ : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ : jbadToW (compMagic A M F) n Φ ⊆ leafW A M F)
-    (g : (jlevelW (compMagic A M F) n).B.L → Fault × Bool × Bool) :
-    TwistSupp A M F κ' n (pinstM ((lvn A M F n).slice κ') Φ g) (leafP A M F κ' n Φ g) := by
-  obtain ⟨c, hc⟩ := exists_gram_leaf κ' n hΦ hΦ g g
-  intro v κ hk p hp
-  have hg : gR A M F κ' κ *ᵥ (pmat (leafP A M F κ' n Φ g).1 (leafP A M F κ' n Φ g).2 *ᵥ v) =
-      0 := by
-    unfold gR
-    rw [← mulVec_mulVec, ← mulVec_mulVec]
-    exact (congrArg _ (gE_mulVec_eq_zero _ hk)).trans (mulVec_zero _)
-  have h0 := hc v v κ
-  rw [hg, dotProduct_zero, mul_zero] at h0
-  exact eq_zero_of_gramQ_self h0 hp
-
-/-- **The leaf Paulis have twisted covariance**, off any set of raw qubits: the Gram form of
-the runs from `X^{u.1} Z^{u.2} ψ` and `X^{u.1} Z^{u.2} φ` at `κ` is the Gram form at `κ + t`
-times the commutation signs of `u` with the two leaf Paulis. -/
-theorem twistCov_leafP (κ' : (compW A M F).C.L → Bool) (n : ℕ)
-    {Φ Φ' : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ : jbadToW (compMagic A M F) n Φ ⊆ leafW A M F)
-    (hΦ' : jbadToW (compMagic A M F) n Φ' ⊆ leafW A M F)
-    (g g' : (jlevelW (compMagic A M F) n).B.L → Fault × Bool × Bool)
-    (T : Finset (Rm × F.Lv)) :
-    TwistCov A M F κ' n T (pinstM ((lvn A M F n).slice κ') Φ g)
-      (pinstM ((lvn A M F n).slice κ') Φ' g') (leafP A M F κ' n Φ g)
-      (leafP A M F κ' n Φ' g') := by
-  obtain ⟨c, hc⟩ := exists_gram_leaf κ' n hΦ hΦ' g g'
-  intro u _ wf Fl hs ψ φ κ
-  have hm : ∀ (v : Fr (Rm × F.Lv)) (x : (Rm × F.Lv → F2) → ℂ), pmat v.1 v.2 *ᵥ
-      (pmat u.1 u.2 *ᵥ x) = sgnFr u v • (pmat u.1 u.2 *ᵥ (pmat v.1 v.2 *ᵥ x)) := fun v x => by
-    rw [mulVec_mulVec, pmat_mul_pmat_comm, smul_mulVec, mulVec_mulVec]
-  rw [hc, hc, hm, hm, star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul, gR_pmat κ' hs,
-    sgnFr, star_sg, smul_eq_mul, smul_eq_mul]
-  ring
-
-/-- **A leaf Pauli with twisted support.** A Pauli-instrument run on a fault path whose
-level-`0` bad set consists of leaves has twisted support with a Pauli frame on its bad leaves:
-its decoded records from `ψ` are records of the ideal level-`0` circuit from `P ψ`. -/
-theorem exists_twistSupp_pinst (κ' : (compW A M F).C.L → Bool) (n : ℕ)
-    {Φ : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ : jbadToW (compMagic A M F) n Φ ⊆ leafW A M F)
-    (g : (jlevelW (compMagic A M F) n).B.L → Fault × Bool × Bool) :
-    ∃ P : Fr (Rm × F.Lv), IsLocalMat (leafBad A M F n Φ) (pmat P.1 P.2) ∧
-      TwistSupp A M F κ' n (pinstM ((lvn A M F n).slice κ') Φ g) P :=
-  ⟨leafP A M F κ' n Φ g, isLocalMat_leafP κ' n Φ g, twistSupp_leafP κ' n hΦ g⟩
-
-/-- **Leaf Paulis of a pair of Pauli-instrument runs.** For Pauli instruments on two fault paths
-whose level-`0` bad sets consist of leaves, there are Pauli frames `P` on the bad leaves of the
-first and `P'` on those of the second such that both runs have twisted support with their
-frame, and the pair has twisted covariance off the common bad leaves with these frames. -/
-theorem exists_twist_pinst (κ' : (compW A M F).C.L → Bool) (n : ℕ)
-    {Φ Φ' : Finset (jlevelW (compMagic A M F) n).B.L}
-    (hΦ : jbadToW (compMagic A M F) n Φ ⊆ leafW A M F)
-    (hΦ' : jbadToW (compMagic A M F) n Φ' ⊆ leafW A M F)
-    (g g' : (jlevelW (compMagic A M F) n).B.L → Fault × Bool × Bool) :
-    ∃ P P' : Fr (Rm × F.Lv), IsLocalMat (leafBad A M F n Φ) (pmat P.1 P.2) ∧
-      IsLocalMat (leafBad A M F n Φ') (pmat P'.1 P'.2) ∧
-      TwistSupp A M F κ' n (pinstM ((lvn A M F n).slice κ') Φ g) P ∧
-      TwistSupp A M F κ' n (pinstM ((lvn A M F n).slice κ') Φ' g') P' ∧
-      TwistCov A M F κ' n (leafBad A M F n Φ ∩ leafBad A M F n Φ')
-        (pinstM ((lvn A M F n).slice κ') Φ g) (pinstM ((lvn A M F n).slice κ') Φ' g') P P' :=
-  ⟨leafP A M F κ' n Φ g, leafP A M F κ' n Φ' g', isLocalMat_leafP κ' n Φ g,
-    isLocalMat_leafP κ' n Φ' g', twistSupp_leafP κ' n hΦ g, twistSupp_leafP κ' n hΦ' g',
-    twistCov_leafP κ' n hΦ hΦ' g g' _⟩
 
 end QHam

@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.DistThreshold
+import FTQCLean.FT.Hamiltonian.RwThreshold
 import FTQCLean.FT.Hamiltonian.MixedThreshold
 
 /-!
@@ -12,7 +12,7 @@ import FTQCLean.FT.Hamiltonian.MixedThreshold
 Theorem 15.5 (p. 309) in the Hamiltonian model of Definition 15.2 (p. 308), for words of
 Clifford and `T` gates, with the statistical distance as the measure of the error and any mixed
 initial state of the bath: `QHam.thm155WordDistance_mixed`. It follows from the form with a unit
-vector of the bath, `QHam.thm155WordDistance`, by convexity of the statistical distance
+vector of the bath, `QHam.thm155WordDistance_rw`, by convexity of the statistical distance
 (`QHam.FFSimulates.mixed`).
 
 Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
@@ -40,7 +40,7 @@ Hamiltonian model with feed-forward of the level with its constructed schedule i
 every mixed state of the bath, the outcome distribution is within statistical distance `ε` of
 the output distribution of the word.
 
-Restrictions with respect to the book's statement: those of `QHam.thm155WordDistance` except the
+Restrictions with respect to the book's statement: those of `QHam.thm155WordDistance_rw` except the
 pure initial state of the bath (exact Clifford + `T` words with perfect raw magic states;
 coupling of a qubit from its first to its last location; `r` and `n` not in closed form, with a
 size bound quadratic in the size of the circuit; noiseless instantaneous controller; bounded
@@ -54,7 +54,7 @@ theorem thm155WordDistance_mixed : ∃ pT : ℝ, 0 < pT ∧
         FFSimulatesMixed H ((wlev gl r n).toI sigmaT) (wtim gl r n)
           (isoM (wlev gl r n).ι *ᵥ tT)
           (born (circuitOut (gl.reverse.map RGate.mat).prod (EuclideanSpace.single 0 1))) η ε := by
-  obtain ⟨pT, hpT, h⟩ := thm155WordDistance.{u}
+  obtain ⟨pT, hpT, h⟩ := thm155WordDistance_rw.{u}
   refine ⟨pT, hpT, fun H _ _ _ ι _ _ gl η hη0 hηT ε hε => ?_⟩
   obtain ⟨r, n, h1, h2⟩ := h H gl hη0 hηT hε
   exact ⟨r, n, h1, h2.mixed⟩
