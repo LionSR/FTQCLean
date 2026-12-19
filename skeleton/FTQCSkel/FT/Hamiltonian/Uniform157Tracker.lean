@@ -135,6 +135,19 @@ theorem cellWord_apply_of_ne {c : Fin 7 → L} (u : W7) {l : L} (h : ∀ i, c i 
     cellWord c u l = false :=
   sum_eq_zero fun i _ => ite_eq_right (h i)
 
+omit [DecidableEq L] in
+/-- The qubit word of a word, at one of seven distinct qubits, is the letter of the word there. -/
+theorem qubWord_apply {c : Fin 7 → Q} (hc : Function.Injective c) (u : W7) (i : Fin 7) :
+    qubWord c u (c i) = if u i then 1 else 0 := by
+  simp only [qubWord, hc.eq_iff]
+  exact Fintype.sum_ite_eq' i _
+
+omit [DecidableEq L] in
+/-- The qubit word of a word vanishes off the seven qubits. -/
+theorem qubWord_apply_of_ne {c : Fin 7 → Q} (u : W7) {x : Q} (h : ∀ i, c i ≠ x) :
+    qubWord c u x = 0 :=
+  sum_eq_zero fun i _ => ite_eq_right (h i)
+
 omit [DecidableEq Q] in
 /-- The record read from a register is `1` only at a measurement where the register is `1`. -/
 theorem regRec_eq_true {P : List (L × Op Q)} {w : L → Bool} {s : L} (h : regRec P w s = true) :
@@ -161,7 +174,7 @@ section Tracker
 
 variable {Q L : Type} [DecidableEq Q] [DecidableEq L] {P : List (L × Op Q)}
 
-/-- Two sites of gadgets are equal exactly when their locations and labels are. -/
+/-- Two equal sites of gadgets have the same location and the same label. -/
 theorem gs_inj {l l' : L} {g g' : HLoc} (h : gs P l g = gs P l' g') : l = l' ∧ g = g' := by
   have h' := Sum.inr.inj h
   obtain ⟨rfl, h2⟩ := Sigma.mk.inj_iff.mp h'
@@ -261,22 +274,6 @@ theorem trackS_est_congr (had ph β : L → Bool) (o : Bool) {rX rZ rX' rZ' : Si
     obtain ⟨e1, e2⟩ := trStepS_est_congr had ph β o hX hZ h1 h2 x
     exact trackS_est_congr had ph β o hX hZ xs e1 e2
 
-/-- The half of an EC gadget does not change the decoded record. -/
-theorem trHalf_reg (t : Bool) (k : Lnk P) (b : Bool) (r : Site P → Bool) (tr : TrSt Q L) :
-    (trHalf P t k b r tr).reg = tr.reg := by
-  unfold trHalf
-  split_ifs <;> rfl
-
-/-- The EC gadgets of a location do not change the decoded record. -/
-theorem trEcs_reg (o : Bool) (l : L) (r : Site P → Bool) :
-    ∀ (qs : List Q) (tr : TrSt Q L), (trEcs P o l r tr qs).reg = tr.reg
-  | [], _ => rfl
-  | q :: qs, tr => by
-    refine (trEcs_reg o l r qs _).trans ?_
-    by_cases hq : BitTower.IsLink (skel P) (l, q)
-    · simp only [hq, dite_true, trEC, trHalf_reg]
-    · simp [hq]
-
 /-- The gadget of a location writes the decoded record at this location only. -/
 theorem trGad_reg_of_ne (b : Bool) {l l' : L} (h : l' ≠ l) (r : Site P → Bool) (tr : TrSt Q L)
     (op : Op Q) : (trGad P b l r tr op).reg l' = tr.reg l' := by
@@ -285,7 +282,7 @@ theorem trGad_reg_of_ne (b : Bool) {l l' : L} (h : l' ≠ l) (r : Site P → Boo
 /-- The block of a location, in one picture, writes the decoded record at this location only. -/
 theorem trStep_reg_of_ne (β : L → Bool) (o : Bool) (r : Site P → Bool) (tr : TrSt Q L)
     {x : L × Op Q} {l' : L} (h : l' ≠ x.1) : (trStep P β o r tr x).reg l' = tr.reg l' := by
-  rw [trStep, trEcs_reg]
+  rw [trStep, QCoh.trEcs_reg]
   exact trGad_reg_of_ne _ h _ _ _
 
 /-- The block of a location writes the decoded records of the two pictures at this location
@@ -301,8 +298,8 @@ theorem trStepS_reg_of_ne (had ph β : L → Bool) (o : Bool) (rX rZ : Site P �
   case wait q =>
     simp only [trStepS, trStepH]
     split_ifs
-    · simp [trEcs_reg]
-    · simp [trEcs_reg]
+    · simp [QCoh.trEcs_reg]
+    · simp [QCoh.trEcs_reg]
     · exact hs
   all_goals exact hs
 
@@ -352,7 +349,7 @@ theorem trackS_reg_meas (had ph β : L → Bool) (o : Bool) (r : Site P → Bool
       obtain ⟨e1, e2⟩ := trackS_reg_of_notMem had ph β o r r xs
         (trStepS P had ph β o r r t (l, .meas q)) hnd.1
       rw [trackS_cons, e1, e2, List.takeWhile_cons_of_neg (by simp)]
-      cases hb : β l <;> simp [trStepS, trStepH, trStep, trEcs_reg, trGad, hb, trackS]
+      cases hb : β l <;> simp [trStepS, trStepH, trStep, QCoh.trEcs_reg, trGad, hb, trackS]
     · have hmem : (l, Op.meas q) ∈ xs := by
         rcases List.mem_cons.mp h with h | h
         · exact absurd (congrArg Prod.fst h).symm hx
@@ -551,6 +548,51 @@ theorem recAgree_fl (E : STower.Circuit Out) (σ : E.L → ℕ)
   · exact recS_flCells_liveCell E σ l.val u p fun i => hs l.val i
   · rfl
 
+/-- A live location is a preparation or a measurement. -/
+theorem isLive_cases {E : STower.Circuit Out} {l : E.L} (hl : IsLive E l) :
+    (∃ q, opOf E.fixC l = Op.prep q) ∨ ∃ q, opOf E.fixC l = Op.meas q := by
+  obtain ⟨x, hx, rfl, h⟩ := hl
+  rcases h with ⟨q, hq⟩ | ⟨q, hq⟩
+  · exact Or.inl ⟨q, (opOf_eq' E.fixC hx).trans hq⟩
+  · exact Or.inr ⟨q, (opOf_eq' E.fixC hx).trans hq⟩
+
+/-- The cells of the measurement of a gadget are seven distinct cells. -/
+theorem measCell_injective (E : STower.Circuit Out) (σ : E.L → ℕ) (l : E.L) :
+    Function.Injective (measCell E σ l) := fun i j h => by
+  simpa using (gs_inj (Sum.inl.inj h)).2
+
+/-- The cells of the preparations of the data block of a gadget are seven distinct cells. -/
+theorem prepCell_injective (E : STower.Circuit Out) (σ : E.L → ℕ) (l : E.L) :
+    Function.Injective (prepCell E σ l) := fun i j h => by
+  simpa using (gs_inj (Sum.inl.inj h)).2
+
+/-- The cells of the blocks of two different locations are different. -/
+theorem liveCell_ne {E : STower.Circuit Out} (σ : E.L → ℕ) {l l' : E.L} (h : l ≠ l')
+    (i : Fin 7) (g : HLoc) : liveCell E σ l i ≠ Sum.inl (gs E.fixC.prog l' g) := by
+  rcases liveCell_eq E σ l with hc | hc <;> rw [hc] <;>
+    exact fun he => h (gs_inj (Sum.inl.inj he)).1
+
+/-- **The decoded bit of a measurement** of `E`: the decoding of the record of the measurement
+of its gadget with the estimate of its ancilla and the frame of its qubit tracked before it, in
+the picture of its basis. -/
+theorem decP_of_meas (E : STower.Circuit Out) (σ : E.L → ℕ) (p : Cfg (ftW E σ).L (ftW E σ).Q)
+    {l : E.L} {q : E.fixC.Q} (h : (l, Op.meas q) ∈ E.fixC.prog) :
+    decP E σ p l = dec (hRec (gs E.fixC.prog l) (recS E σ p) +
+      p0est (pRec (gs E.fixC.prog l) (recS E σ p)) +
+        (if E.fixC.basis l then (trkBefore E σ l p).2 else (trkBefore E σ l p).1).est q) :=
+  trackS_reg_meas _ _ _ _ _ _ _ E.fixC.nodup h
+
+/-- **A flip of the cells of the measurement of a gadget by `u` adds `u` to its record.** -/
+theorem hRec_recS_flCells_measCell (E : STower.Circuit Out) (σ : E.L → ℕ) {l : E.L}
+    {q : E.fixC.Q} (h : (l, Op.meas q) ∈ E.fixC.prog) (u : W7)
+    (p : Cfg (ftW E σ).L (ftW E σ).Q) :
+    hRec (gs E.fixC.prog l) (recS E σ (flCells (measCell E σ l) u p)) =
+      hRec (gs E.fixC.prog l) (recS E σ p) + u := by
+  funext i
+  refine (recS_flCells E σ _ u p _).trans (congrArg (recS E σ p _ + ·) ?_)
+  exact (foldl_qupd_of_exists (fun s' => cellWord (measCell E σ l) u (Sum.inl s')) _ _ 0
+    (exists_meas_gs h i)).trans (cellWord_apply (measCell_injective E σ l) u i)
+
 /-- **No flip changes a tracked frame**: the trackers read the cells of the comparisons of the
 gadgets and the cells of the EC gadgets, and the record of the measurement of the gadget of a
 measurement enters its decoded bit only. -/
@@ -581,21 +623,107 @@ theorem starFam_est (E : STower.Circuit Out) (σ : E.L → ℕ)
     · rfl
   · exact (h2 q).2
 
--- SKEL unit=g15.ls_tracker size=M route=the record at a measurement is dec of hRec plus frames
 /-- **A representative flips the decoded bit of its block.** -/
 theorem starFam_dec_self (E : STower.Circuit Out) (σ : E.L → ℕ)
     (i : {l : E.L // IsLive E l} ⊕ E.Q) (o : Option (Fin 7))
     (p : Cfg (ftW E σ).L (ftW E σ).Q) :
-    (starFam E σ).d i ((starFam E σ).fl i (oddRep o) p) = !(starFam E σ).d i p :=
-  sorry
+    (starFam E σ).d i ((starFam E σ).fl i (oddRep o) p) = !(starFam E σ).d i p := by
+  rcases i with ⟨l, hl⟩ | q
+  · have htrk := (trk_starFam_fl E σ (Sum.inl ⟨l, hl⟩) (oddRep o) p).1 l
+    set p' := flCells (liveCell E σ l) (oddRep o) p with hp'
+    have he : ∀ (b : Bool) (q : E.fixC.Q),
+        (if b then (trkBefore E σ l p').2 else (trkBefore E σ l p').1).est q =
+          (if b then (trkBefore E σ l p).2 else (trkBefore E σ l p).1).est q := fun b q => by
+      cases b
+      exacts [(htrk q).1, (htrk q).2]
+    change liveDec E σ l p' = !liveDec E σ l p
+    rcases isLive_cases hl with ⟨q, hq⟩ | ⟨q, hq⟩
+    · have hw : prepWord E σ l p' = prepWord E σ l p + oddRep o := by
+        funext i
+        have hc : liveCell E σ l = prepCell E σ l := by simp only [liveCell, hq]
+        rw [hp', hc]
+        exact congrArg (p.1 (prepCell E σ l i) + ·) (cellWord_apply (prepCell_injective E σ l) _ i)
+      simp only [liveDec, hq]
+      rw [hw, he, add_right_comm, dec_add_oddRep]
+    · have hx : (l, Op.meas q) ∈ E.fixC.prog := hq ▸ mem_prog_opOf E.fixC l
+      have hc : liveCell E σ l = measCell E σ l := by simp only [liveCell, hq]
+      have hh : hRec (gs E.fixC.prog l) (recS E σ p') =
+          hRec (gs E.fixC.prog l) (recS E σ p) + oddRep o := by
+        rw [hp', hc]
+        exact hRec_recS_flCells_measCell E σ hx _ p
+      have hpr : pRec (gs E.fixC.prog l) (recS E σ p') = pRec (gs E.fixC.prog l) (recS E σ p) :=
+        (recAgree_fl E σ (Sum.inl ⟨l, hl⟩) (oddRep o) p).pRec_gs l
+      simp only [liveDec, hq]
+      rw [decP_of_meas E σ _ hx, decP_of_meas E σ _ hx, he, hh, hpr,
+        add_right_comm _ (oddRep o), add_right_comm _ (oddRep o), dec_add_oddRep]
+  · have hw : dataWord E σ q (flQubs (dataQub E σ q) (oddRep o) p) =
+        dataWord E σ q p + oddRep o := by
+      funext i
+      have hinj : Function.Injective (dataQub E σ q) := fun i j h => (Prod.mk.inj h).2
+      have h1 : (flQubs (dataQub E σ q) (oddRep o) p).2 (dataQub E σ q i) =
+          p.2 (dataQub E σ q i) + if oddRep o i then 1 else 0 :=
+        congrArg (p.2 (dataQub E σ q i) + ·) (qubWord_apply hinj _ i)
+      change decide ((flQubs (dataQub E σ q) (oddRep o) p).2 (dataQub E σ q i) = 1) =
+        decide (p.2 (dataQub E σ q i) = 1) + oddRep o i
+      rw [h1]
+      generalize p.2 (dataQub E σ q i) = a
+      generalize oddRep o i = b
+      revert a b
+      decide
+    change dec (dataWord E σ q (flQubs (dataQub E σ q) (oddRep o) p) + (trkEnd E σ p).1.est q) =
+      !dec (dataWord E σ q p + (trkEnd E σ p).1.est q)
+    rw [hw, add_right_comm, dec_add_oddRep]
 
--- SKEL unit=g15.ls_tracker size=M route=the cells of different blocks are different
 /-- **The flips of a block do not change the decoded bits of the other blocks.** -/
 theorem starFam_dec_other (E : STower.Circuit Out) (σ : E.L → ℕ)
     (i j : {l : E.L // IsLive E l} ⊕ E.Q) (hij : i ≠ j) (u : W7)
     (p : Cfg (ftW E σ).L (ftW E σ).Q) :
-    (starFam E σ).d j ((starFam E σ).fl i u p) = (starFam E σ).d j p :=
-  sorry
+    (starFam E σ).d j ((starFam E σ).fl i u p) = (starFam E σ).d j p := by
+  rcases j with ⟨l, hl⟩ | q
+  · rcases i with ⟨l', hl'⟩ | q'
+    · have hne : l' ≠ l := fun h => hij (by subst h; rfl)
+      have htrk := (trk_starFam_fl E σ (Sum.inl ⟨l', hl'⟩) u p).1 l
+      set p' := flCells (liveCell E σ l') u p with hp'
+      have he : ∀ (b : Bool) (q : E.fixC.Q),
+          (if b then (trkBefore E σ l p').2 else (trkBefore E σ l p').1).est q =
+            (if b then (trkBefore E σ l p).2 else (trkBefore E σ l p).1).est q := fun b q => by
+        cases b
+        exacts [(htrk q).1, (htrk q).2]
+      change liveDec E σ l p' = liveDec E σ l p
+      rcases isLive_cases hl with ⟨q, hq⟩ | ⟨q, hq⟩
+      · have hw : prepWord E σ l p' = prepWord E σ l p := by
+          funext k
+          refine (congrArg (p.1 (prepCell E σ l k) + ·)
+            (cellWord_apply_of_ne u fun i => liveCell_ne σ hne i _)).trans ?_
+          exact HTower.bool_add_false _
+        simp only [liveDec, hq]
+        rw [hw, he]
+      · have hx : (l, Op.meas q) ∈ E.fixC.prog := hq ▸ mem_prog_opOf E.fixC l
+        have hh : hRec (gs E.fixC.prog l) (recS E σ p') = hRec (gs E.fixC.prog l) (recS E σ p) :=
+          funext fun k => recS_flCells_liveCell E σ l' u p fun i h => hne (gs_inj h).1.symm
+        have hpr : pRec (gs E.fixC.prog l) (recS E σ p') =
+            pRec (gs E.fixC.prog l) (recS E σ p) :=
+          (recAgree_fl E σ (Sum.inl ⟨l', hl'⟩) u p).pRec_gs l
+        simp only [liveDec, hq]
+        rw [decP_of_meas E σ _ hx, decP_of_meas E σ _ hx, he, hh, hpr]
+    · rfl
+  · rcases i with ⟨l', hl'⟩ | q'
+    · set p' := (starFam E σ).fl (Sum.inl ⟨l', hl'⟩) u p
+      change dec (dataWord E σ q p + (trkEnd E σ p').1.est q) =
+        dec (dataWord E σ q p + (trkEnd E σ p).1.est q)
+      rw [((trk_starFam_fl E σ (Sum.inl ⟨l', hl'⟩) u p).2 q).1]
+    · have hne : q' ≠ q := fun h => hij (by subst h; rfl)
+      have hw : dataWord E σ q (flQubs (dataQub E σ q') u p) = dataWord E σ q p := by
+        funext k
+        have h1 : (flQubs (dataQub E σ q') u p).2 (dataQub E σ q k) = p.2 (dataQub E σ q k) :=
+          (congrArg (p.2 (dataQub E σ q k) + ·) (qubWord_apply_of_ne (c := dataQub E σ q') u
+            fun i h => hne (Sum.inl.inj (Prod.mk.inj h).1))).trans (add_zero _)
+        change decide ((flQubs (dataQub E σ q') u p).2 (dataQub E σ q k) = 1) =
+          decide (p.2 (dataQub E σ q k) = 1)
+        rw [h1]
+      change dec (dataWord E σ q (flQubs (dataQub E σ q') u p) + (trkEnd E σ p).1.est q) =
+        dec (dataWord E σ q p + (trkEnd E σ p).1.est q)
+      rw [hw]
 
 /-- **The blocks of the \*-decoder are compatible.** -/
 theorem starFam_isOk (E : STower.Circuit Out) (σ : E.L → ℕ) : (starFam E σ).IsOk where
