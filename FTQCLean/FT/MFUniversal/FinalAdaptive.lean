@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.MFUniversal.FinalWord
+import FTQCLean.FT.MFUniversal.FinalWord
 import FTQCLean.FT.Universal.CrFinal
 /-!
 # Adaptive words as circuits without measurement (Section 15.3.1)

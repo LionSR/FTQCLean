@@ -3,9 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.MFUniversal.DistCirc
-import FTQCSkel.FT.MFUniversal.DistFac
-import FTQCSkel.FT.MFUniversal.DistMerge
+import FTQCLean.FT.MFUniversal.DistCirc
+import FTQCLean.FT.MFUniversal.DistFac
+import FTQCLean.FT.MFUniversal.DistMerge
 import FTQCLean.FT.Threshold.ThresholdSurface
 
 /-!
@@ -16,7 +16,7 @@ distillation whose decisions are gates controlled by bits squares the error rate
 states.
 
 For a circuit `X` with classical wires and preparations of magic states, and the circuit
-`X.dist` in which every such preparation is a factory (`FTQCSkel.FT.MFUniversal.DistCirc`), a
+`X.dist` in which every such preparation is a factory (`FTQCLean.FT.MFUniversal.DistCirc`), a
 realization of `X.dist` with block-local faults and coherently ideal locations has the
 outcome distribution of such a realization of `X` whose faulty locations are
 

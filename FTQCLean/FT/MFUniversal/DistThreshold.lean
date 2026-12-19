@@ -3,9 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.MFUniversal.DistSim
-import FTQCSkel.FT.MFUniversal.DistCT
-
+import FTQCLean.FT.MFUniversal.DistSim
+import FTQCLean.FT.MFUniversal.DistCT
 /-!
 # A threshold for measurement-free Clifford+`T` circuits (Section 15.3.1)
 
@@ -17,7 +16,7 @@ codes, and the corrections are gates controlled by these bits.
 Here the statement is proved for Clifford+`T` circuits without measurement
 (`MFGad.CTSpec`). Such a circuit is compiled to magic state injections
 (`MFGad.CTSpec.comp`); its magic states are made by `k` rounds of the factory without
-measurement of `FTQCSkel.FT.MFUniversal.DistCode` (`MFGad.distN`); the result is concatenated
+measurement of `FTQCLean.FT.MFUniversal.DistCode` (`MFGad.distN`); the result is concatenated
 `l` times with the measurement-free gadgets of the 7-qubit code and the non-fault-tolerant
 encoders of the bottom magic states (`MFGad.towerT`). Under adversarial noise of rate `p` on
 all locations of the final circuit (block-local CP faults, the other locations ideal up to

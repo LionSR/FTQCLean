@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.MFUniversal.DistInj
+import FTQCLean.FT.MFUniversal.DistInj
 import FTQCLean.FT.MFUniversal.FragGad
 /-!
 # A magic state factory without measurement (Sections 13.5, 15.3.1)
@@ -27,7 +27,7 @@ punctured Reed–Muller code `[[15, 1, 3]]`, on which the transversal `T` is the
   turns `T†|+⟩` into `T|+⟩`.
 
 Nothing is measured and nothing is discarded: one wrong magic state among the fifteen is
-corrected (`MFGad.listProds_facL`, in `FTQCSkel.FT.MFUniversal.DistFac`).
+corrected (`MFGad.listProds_facL`, in `FTQCLean.FT.MFUniversal.DistFac`).
 
 ## Main definitions
 

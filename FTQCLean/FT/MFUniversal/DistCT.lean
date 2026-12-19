@@ -3,8 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.MFUniversal.DistMerge
-import FTQCSkel.FT.MFUniversal.DistInj
+import FTQCLean.FT.MFUniversal.DistMerge
+import FTQCLean.FT.MFUniversal.DistInj
 import FTQCLean.FT.MFUniversal.FragTower
 /-!
 # Clifford+`T` circuits without measurement, compiled to magic state injections (§15.3.1)
