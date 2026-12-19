@@ -47,6 +47,36 @@ def opathOfEnv : ∀ l : List (Fin (n + 2)), (C.addEnv X φ hφ).OPath l → C.O
 def opathCast {l l' : List (Fin (n + 2))} (h : l = l') (o : C.OPath l) : C.OPath l' :=
   h ▸ o
 
+/-- The memory after a list of locations of the circuit with environment blocks is the memory
+after the same locations of the circuit, with the same outcomes. -/
+theorem runMem_addEnv : ∀ (l : List (Fin (n + 2))) (m : M) (o : (C.addEnv X φ hφ).OPath l),
+    (C.addEnv X φ hφ).runMem l m o = C.runMem l m (C.opathOfEnv l o)
+  | [], _, _ => rfl
+  | _ :: l, _, o => runMem_addEnv l _ o.2
+
+/-- The memory after the locations of a list does not change when the outcomes are read along
+an equal list. -/
+theorem runMem_opathCast {l l' : List (Fin (n + 2))} (h : l = l') (m : M) (o : C.OPath l) :
+    C.runMem l' m (C.opathCast h o) = C.runMem l m o := by
+  subst h
+  rfl
+
+/-- Two memories selecting the same instruments of the circuit along a list select the same
+instruments of the circuit with environment blocks. -/
+theorem sameGates_addEnv : ∀ (l : List (Fin (n + 2))) (m₁ m₂ : M)
+    (o : (C.addEnv X φ hφ).OPath l),
+    C.SameGates l m₁ m₂ (C.opathOfEnv l o) → (C.addEnv X φ hφ).SameGates l m₁ m₂ o
+  | [], _, _, _, _ => trivial
+  | _ :: l, _, _, o, h =>
+    ⟨HilbertMB.addEnv_gate_eq_iff.mpr h.1, sameGates_addEnv l _ _ o.2 h.2⟩
+
+/-- Two locations independent through the memory of the circuit are independent through the
+memory of the circuit with environment blocks. -/
+theorem memIndep_addEnv {x y : Fin (n + 2)} (h : C.MemIndep x y) :
+    (C.addEnv X φ hφ).MemIndep x y := fun m =>
+  ⟨fun o => HilbertMB.addEnv_gate_eq_iff.mpr ((h m).1 o),
+    fun o => HilbertMB.addEnv_gate_eq_iff.mpr ((h m).2.1 o), (h m).2.2⟩
+
 end CMCircuit
 
 end HilbertStrip
@@ -88,47 +118,57 @@ variable {X φ hφ T}
 
 /-! ### Memory -/
 
--- SKEL unit=g14.s6_mem size=S route=k = inl k₀, H.mem_comm; gates are lifts, upd is C'.upd
 /-- The EC locations of a link are independent through the memory of the later locations
 before the consumer of the link. -/
 theorem env_mem_comm (x y : Fin (n' + 2)) (k : Lk ⊕ EnvLink T X)
     (hx : IsEC (H.envE X T) x k) (hxy : x < y)
     (hy : segOf (H.envE X T) (Λ.addEnv X T) y < (Λ.addEnv X T).W.cons k)
     (hyk : ¬ IsEC (H.envE X T) y k) : (H.envC' X φ hφ).MemIndep x y := by
-  sorry
+  rcases k with k | p
+  · rw [H.segOf_envE, Layout.addEnv_cons_inl] at hy
+    exact CMCircuit.memIndep_addEnv C' (H.mem_comm x y k (H.isEC_envE_inl.mp hx) hxy hy
+      fun h => hyk (H.isEC_envE_inl.mpr h))
+  · exact absurd hx H.not_isEC_envE_inr
 
--- SKEL unit=g14.s6_mem size=S route=k = inl k₀, H.ec_mdec
 /-- The EC locations do not change the decoded memory. -/
 theorem env_ec_mdec (x : Fin (n' + 2)) (k : Lk ⊕ EnvLink T X) (hx : IsEC (H.envE X T) x k)
     (m : M') (o : (H.envC' X φ hφ).O x) : H.mdec ((H.envC' X φ hφ).upd x m o) = H.mdec m := by
-  sorry
+  rcases k with k | p
+  · exact H.ec_mdec x k (H.isEC_envE_inl.mp hx) m o
+  · exact absurd hx H.not_isEC_envE_inr
 
--- SKEL unit=g14.s6_mem size=M route=runMem of addEnv is runMem of C' on opathOfEnv; H.gad_upd
 /-- The gadget of `j` updates the decoded memory as `j` with its decoded outcome. -/
 theorem env_gad_upd (j : Fin (n + 2)) (m : M')
     (o : (H.envC' X φ hφ).OPath (gadList (H.envE X T) j)) :
     H.mdec ((H.envC' X φ hφ).runMem (gadList (H.envE X T) j) m o) =
       (C.addEnv X φ hφ).upd j (H.mdec m) (H.envDlab X φ hφ T j o) := by
-  sorry
+  rw [show (H.envC' X φ hφ).runMem _ m o = C'.runMem _ m (C'.opathOfEnv _ o) from
+    C'.runMem_addEnv _ m o, ← C'.runMem_opathCast (H.gadList_envE j), H.gad_upd]
+  rfl
 
--- SKEL unit=g14.s6_mem size=M route=addEnv_gate_eq_iff, H.rect_gate, rectList_envE
 /-- The instruments selected along a rectangle depend on the initial memory only through the
 instrument it selects at its location. -/
 theorem env_rect_gate (Bd : Finset (Fin (n + 2))) (j : Fin (n + 2)) (m₁ m₂ : M')
     (h : (C.addEnv X φ hφ).gate j (H.mdec m₁) = (C.addEnv X φ hφ).gate j (H.mdec m₂))
     (o : (H.envC' X φ hφ).OPath (rectList (H.envE X T) (Λ.addEnv X T) Bd j)) :
     (H.envC' X φ hφ).SameGates (rectList (H.envE X T) (Λ.addEnv X T) Bd j) m₁ m₂ o := by
-  sorry
+  have h' := addEnv_gate_eq_iff.mp h
+  have key : ∀ l, l = rectList H.e Λ Bd j → ∀ o : C'.OPath l, C'.SameGates l m₁ m₂ o := by
+    rintro l rfl o
+    exact H.rect_gate Bd j m₁ m₂ h' o
+  exact C'.sameGates_addEnv _ m₁ m₂ o (key _ (H.rectList_envE Bd j) _)
 
 /-! ### Input and readout -/
 
--- SKEL unit=g14.s6_mem size=S route=PosSemidef of a Kronecker product, submatrix by an equivalence
+/-- The syndromes of the encoded input of the level with environment blocks are positive
+semidefinite. -/
 theorem envSyn0_psd : (H.envSyn0 X).PosSemidef := by
-  sorry
+  exact (H.syn0_psd.kronecker (posSemidef_vecMulVec_self_star _)).submatrix _
 
--- SKEL unit=g14.s6_mem size=S route=trace_kronecker, H.syn0_trace, synZeroG_trace
+/-- The syndromes of the encoded input of the level with environment blocks have trace one. -/
 theorem envSyn0_trace : (H.envSyn0 X).trace = 1 := by
-  sorry
+  rw [envSyn0, trace_submatrix_equiv, trace_kronecker, H.syn0_trace, BlockCode.synZeroG_trace,
+    one_mul]
 
 -- SKEL unit=g14.s6_mem size=M route=place1 at inl b is place1 ⊗ 1, at inr x is 1 ⊗ place1
 /-- The syndromes of the encoded input pass the `0`-filter of every block. -/
