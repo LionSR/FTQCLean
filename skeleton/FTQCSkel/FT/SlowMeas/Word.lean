@@ -91,6 +91,98 @@ theorem span_const {α : Type} {g : α → ℕ} {P : List α} {a : ℕ} (hne : P
 
 end Lists
 
+/-! ### The Born weights of a program with waits inserted -/
+
+section Law
+
+variable {Q L J : Type} [DecidableEq L] [DecidableEq J]
+
+/-- **The waits record nothing**: along a program with waits inserted, a record `false` at the
+inserted waits stays `false` there. -/
+theorem foldl_comp_inr_of_wIns {P : List (L × Op Q)} {P' : List ((L ⊕ J) × Op Q)} (h : WIns P P')
+    (β : L ⊕ J → Bool) (F : L ⊕ J → Fault) (m : L ⊕ J → Bool) :
+    ∀ r : L ⊕ J → Bool, r ∘ Sum.inr = 0 →
+      (P'.foldl (fun r x => qupd x.1 x.2 (m x.1 + flipOf (β x.1) (F x.1)) r) r) ∘ Sum.inr =
+        0 := by
+  induction h with
+  | nil => exact fun _ hr => hr
+  | orig x _ ih =>
+    intro r hr
+    refine ih _ (funext fun j => ?_)
+    obtain ⟨l, op⟩ := x
+    cases op with
+    | meas q =>
+      change Function.update r (Sum.inl l)
+        (m (Sum.inl l) + flipOf (β (Sum.inl l)) (F (Sum.inl l))) (Sum.inr j) = _
+      rw [Function.update_of_ne Sum.inr_ne_inl]
+      exact congrFun hr j
+    | _ => exact congrFun hr j
+  | pad j q _ ih => exact fun r hr => ih r hr
+
+/-- **The record of a branch with waits inserted**: `false` at the inserted waits, that of the
+original program elsewhere. -/
+theorem qrec_eq_of_wIns {P : List (L × Op Q)} {P' : List ((L ⊕ J) × Op Q)} (h : WIns P P')
+    (β : L → Bool) (m : L ⊕ J → Bool) :
+    qrec (Sum.elim β fun _ => false) 0 P' m = Sum.elim (qrec β 0 P (m ∘ Sum.inl)) 0 := by
+  have eF : (0 : L ⊕ J → Fault) = Sum.elim (0 : L → Fault) fun _ => 0 := by
+    funext l
+    rcases l with l | l <;> rfl
+  have h1 : qrec (Sum.elim β fun _ => false) 0 P' m ∘ Sum.inl = qrec β 0 P (m ∘ Sum.inl) := by
+    unfold qrec
+    rw [eF]
+    exact h.qrec_foldl β 0 m 0 0 rfl
+  have h2 : qrec (Sum.elim β fun _ => false) 0 P' m ∘ Sum.inr = 0 :=
+    foldl_comp_inr_of_wIns h _ _ m 0 rfl
+  rw [← h1, ← h2, Sum.elim_comp_inl_inr]
+
+variable [Fintype Q] [DecidableEq Q] [Fintype L] [Fintype J]
+
+/-- **The Born weights with waits inserted**: if every inserted wait is a location of `P'`, the
+record `r` has the Born weight in `P'` of the record `r ∘ inl` in `P` when `r` is `false` at the
+inserted waits, and the weight `0` otherwise (a branch with the outcome `1` at an inserted wait
+has the Kraus operator `0`). -/
+theorem sum_branch_of_wIns {P : List (L × Op Q)} {P' : List ((L ⊕ J) × Op Q)} (h : WIns P P')
+    (hc : ∀ j, ∃ q, (Sum.inr j, Op.wait q) ∈ P') (β had ph dg : L → Bool)
+    (ρ : Matrix (Q → F2) (Q → F2) ℂ) (r : L ⊕ J → Bool) :
+    (∑ m : L ⊕ J → Bool, if qrec (Sum.elim β fun _ => false) 0 P' m = r then
+      (trace (skprod (Sum.elim β fun _ => false) (Sum.elim had fun _ => false)
+        (Sum.elim ph fun _ => false) (Sum.elim dg fun _ => false) 0 P' m * ρ *
+        (skprod (Sum.elim β fun _ => false) (Sum.elim had fun _ => false)
+          (Sum.elim ph fun _ => false) (Sum.elim dg fun _ => false) 0 P' m)ᴴ)).re else 0) =
+    if r ∘ Sum.inr = 0 then ∑ m : L → Bool, if qrec β 0 P m = r ∘ Sum.inl then
+      (trace (skprod β had ph dg 0 P m * ρ * (skprod β had ph dg 0 P m)ᴴ)).re else 0
+    else 0 := by
+  rw [← (Equiv.sumArrowEquivProdArrow L J Bool).symm.sum_comp, Fintype.sum_prod_type]
+  split_ifs with hr
+  · refine Finset.sum_congr rfl fun m _ => ?_
+    rw [Finset.sum_eq_single (0 : J → Bool)]
+    · have hm : ∀ j, (Equiv.sumArrowEquivProdArrow L J Bool).symm (m, 0) (Sum.inr j) = false :=
+        fun _ => rfl
+      rw [h.skprod β had ph dg _ hm, qrec_eq_of_wIns h β]
+      have e : (Equiv.sumArrowEquivProdArrow L J Bool).symm (m, 0) ∘ Sum.inl = m := rfl
+      have hiff : Sum.elim (qrec β 0 P m) 0 = r ↔ qrec β 0 P m = r ∘ Sum.inl := by
+        rw [← Sum.elim_comp_inl_inr r, hr, Sum.elim_comp_inl]
+        exact ⟨fun h' => congrArg (· ∘ Sum.inl) h', fun h' => by rw [h']⟩
+      simp only [e, hiff]
+    · intro m2 _ hm2
+      obtain ⟨j, hj⟩ : ∃ j, m2 j = true := by
+        by_contra hn
+        push Not at hn
+        exact hm2 (funext fun j => (by simpa using hn j : m2 j = false))
+      obtain ⟨q, hq⟩ := hc j
+      rw [DistillCircuit.skprod_eq_zero_of_mem _ _ _ _ _ hq _ (by
+        change skraus false false false false (.wait q) 0 (m2 j) = 0
+        rw [hj, skraus_wait]
+        rfl)]
+      simp
+    · simp
+  · refine Finset.sum_eq_zero fun m _ => Finset.sum_eq_zero fun m2 _ =>
+      ite_eq_right fun he => hr ?_
+    rw [← he, qrec_eq_of_wIns h β]
+    rfl
+
+end Law
+
 section Circuit
 
 variable {ι : Type} {k : ℕ} (g : Fin k → RGate ι) (d : ℕ)
@@ -333,12 +425,37 @@ theorem fStamped_dcirc : FStamped (dcirc g d) :=
 theorem head_dcirc : ∀ y ∈ (dcirc g d).C.prog.head?, (dcirc g d).rk y.1 = 0 :=
   (isChain_dprog g d).2
 
--- SKEL unit=g15.sm_word size=M route=WIns.skprod, WIns.qrec_foldl with wIns_dprog; waits record 0
 /-- **The waiting time changes no ideal outcome distribution**: on every input the circuit with
 slow measurements has the outcome distribution of `MagicRealize.circ g`. -/
 theorem adaptLaw_dcirc (ρ : Matrix (ι ⊕ Fin k → F2) (ι ⊕ Fin k → F2) ℂ) :
     (dcirc g d).adaptLaw ρ = (circ g).adaptLaw ρ := by
-  sorry
+  funext x
+  unfold FCircuit.adaptLaw
+  have hc : ∀ j : Fin k × Fin d × ι, ∃ q, ((Sum.inr j : DL ι k d), Op.wait q) ∈ dprog g d := by
+    rintro ⟨i, t, q⟩
+    exact ⟨.inl q, by simp [dprog, gadB, waitsB]⟩
+  have hr : ∀ r : DL ι k d → Bool,
+      recDistI (reflag (dcirc g d).C ((dcirc g d).had r) ((dcirc g d).ph r)
+        (dcirc g d).C.readout) ρ 0 r =
+      if r ∘ Sum.inr = 0 then recDistI (reflag (circ g).C ((circ g).had (r ∘ Sum.inl))
+        ((circ g).ph (r ∘ Sum.inl)) (circ g).C.readout) ρ 0 (r ∘ Sum.inl) else 0 :=
+    fun r => sum_branch_of_wIns (wIns_dprog g d) hc (fun _ => false) (hadL g) (phL g (r ∘ Sum.inl))
+      (dgL g) ρ r
+  refine (Finset.sum_congr rfl fun r _ => congrArg
+    (fun z => if (dcirc g d).C.readout r = x then z else (0 : ℝ)) (hr r)).trans ?_
+  refine ((Equiv.sumArrowEquivProdArrow (Fin k × Fin 3 ⊕ ι) (Fin k × Fin d × ι)
+    Bool).symm.sum_comp _).symm.trans ?_
+  rw [Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  rw [Finset.sum_eq_single (0 : Fin k × Fin d × ι → Bool)]
+  · have h0 : (Equiv.sumArrowEquivProdArrow (Fin k × Fin 3 ⊕ ι) (Fin k × Fin d × ι) Bool).symm
+        (r, 0) ∘ Sum.inr = 0 := rfl
+    rw [ite_eq_left h0]
+    rfl
+  · intro r2 _ hr2
+    change (if _ then (if r2 = 0 then _ else _) else _) = (0 : ℝ)
+    simp [hr2]
+  · simp
 
 end Circuit
 
