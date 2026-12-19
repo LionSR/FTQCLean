@@ -224,11 +224,39 @@ theorem JLevel.slice_lnext (X : JLevel A) (e : X.lv.B.Q ≃ Fin N) (κ : A.C.L �
 theorem JLevel.inp_lnext (X : JLevel A) (e : X.lv.B.Q ≃ Fin N) :
     (X.lnext e).lv.inp = liftMc X.lv.inp := rfl
 
--- SKEL unit=g15.lm5_line size=L route=as JGood.next and UGood.lnext; injOK_lineRJ, isDensity_liftMc
 /-- **The invariants pass to the next level on the line.** -/
 theorem JGood.lnext {X : JLevel A} (hg : JGood X) (e : X.lv.B.Q ≃ Fin N)
-    (hNN : LineNN e X.lv.B.prog) : JGood (X.lnext e) := by
-  sorry
+    (hNN : LineNN e X.lv.B.prog) : JGood (X.lnext e) where
+  ug :=
+    { bas := fun κ κ' y h => by
+        obtain ⟨⟨a | s, o⟩, hy⟩ := y
+        · change bas (injBasis (X.lv.slice κ) X.R) false (.inl a, o) =
+            bas (injBasis (X.lv.slice κ') X.R) false (.inl a, o)
+          unfold bas
+          split_ifs <;> rfl
+        · change bas (injBasis (X.lv.slice κ) X.R) false (.inr s, o) =
+            bas (injBasis (X.lv.slice κ') X.R) false (.inr s, o)
+          unfold bas
+          split_ifs
+          · rfl
+          · exact hg.ug.ft_bas κ κ' s h
+      sorted := by
+        let f : IL (X.lv.slice 0) X.R → ℕ := fun l => A.rk (X.lv.own
+          (Sum.elim (fun x => X.wl x.1.val) (fun s => owner X.lv.B.prog s) l))
+        have hs : (injProg (X.lv.slice 0) X.R).Pairwise fun x y => f x.1 ≤ f y.1 := by
+          refine hg.sorted_next.imp fun {x y} hxy => ?_
+          obtain ⟨a | a, _⟩ := x <;> obtain ⟨b | b, _⟩ := y <;> exact hxy
+        have hs' : (injCc (X.lv.slice 0) X.R).prog.Pairwise fun x y => f x.1 ≤ f y.1 :=
+          List.Pairwise.map _ (fun _ _ h => h) hs
+        exact List.Pairwise.pmap (pairwise_rawProg _ _ f hs') _ fun _ _ _ _ h => h
+      ro := fun κ κ' ρ ρ' i hκ hρ =>
+        hg.ug.ft_ro κ κ' _ _ i hκ fun t ht => hρ (main (injCc (X.lv.slice 0) X.R) _ (.inr t)) ht
+      inp := isDensity_liftMc hg.ug.inp }
+  ok := injOK_lineRJ (X.lv.slice 0) X.R (hg.ok_slice 0) e hNN
+  minr r hr l := by
+    obtain ⟨r0, hr0, rfl⟩ := Finset.mem_image.mp hr
+    rw [show (X.lnext e).wl (r0, inS) = _ from wlJ_inS (X.lv.slice 0) X.R e X.wl hr0]
+    exact hg.minr r0 hr0 _
 
 end Levels
 
