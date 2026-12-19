@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.Generic.DecSim
-import FTQCSkel.FT.ExRec.HilbertMalTower
+import FTQCLean.FT.ExRec.HilbertMalTower
 
 /-!
 # Theorem 14.7 for towers of decoded levels: any `t`, one count per type of exRec

@@ -1258,3 +1258,5 @@ import FTQCLean.FT.ExRec.HilbertMalignantLocal
 import FTQCLean.FT.ExRec.HilbertMalignantUntrunc
 import FTQCLean.FT.Hamiltonian.OverheadRounds
 import FTQCLean.FT.Hamiltonian.WordOverhead
+import FTQCLean.FT.Hamiltonian.Coherent157
+import FTQCLean.FT.Hamiltonian.Coherent157Magic

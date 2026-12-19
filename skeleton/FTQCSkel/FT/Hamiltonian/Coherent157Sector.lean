@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.Hamiltonian.Coherent157
+import FTQCLean.FT.Hamiltonian.Coherent157
 
 /-!
 # Lemma 15.7: a record-respecting decoder from two periodic Gram forms
