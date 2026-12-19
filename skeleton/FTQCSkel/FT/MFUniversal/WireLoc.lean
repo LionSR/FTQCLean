@@ -380,6 +380,62 @@ theorem sum_normSq_reset (c : W) :
   · rw [ite_eq_right fun h0 => hs (labOf_eq_iff.2 fun w hw => by
       rw [Finset.mem_singleton.1 hw, h0]; rfl).symm, Complex.normSq_zero]
 
+/-! ### Supports of the gates -/
+
+/-- The projector on a value of the wires of `D` acts on the wires of `D`. -/
+theorem isSupportedOn_projOn (D : Finset W) (s : Lab D) :
+    Matrix.IsSupportedOn (X := fun _ : W => F2) (projOn D s) D := by
+  refine ⟨fun σ τ ⟨v, _, hne⟩ => diagonal_apply_ne _ fun h => hne (congrFun h v),
+    fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
+  have key : ∀ {σ τ : W → F2}, (∀ v, v ∉ D → σ v = τ v) → (σ = τ ↔ ∀ v ∈ D, σ v = τ v) :=
+    fun hoff => ⟨fun h v _ => congrFun h v,
+      fun h => funext fun v => if hv : v ∈ D then h v hv else hoff v hv⟩
+  have e : σ = τ ↔ σ' = τ' := by
+    rw [key h3, key h4]
+    exact forall₂_congr fun v hv => by rw [h1 v hv, h2 v hv]
+  simp only [projOn, diagonal_apply, labOf_eq_labOf_iff.2 h1]
+  by_cases h : σ = τ
+  · rw [ite_eq_left h, ite_eq_left (e.1 h)]
+  · rw [ite_eq_right h, ite_eq_right (mt e.2 h)]
+
+/-- The Kraus operator `|ζ⟩⟨x|` on the wires of `S` acts on the wires of `S`. -/
+theorem isSupportedOn_eraseOp (S : Finset W) (ζ : Lab S → ℂ) (x : Lab S) :
+    Matrix.IsSupportedOn (X := fun _ : W => F2) (eraseOp S ζ x) S := by
+  refine ⟨fun σ τ ⟨v, hv, hne⟩ => ite_eq_right fun h => hne (h.1 v hv),
+    fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
+  simp only [eraseOp, of_apply, labOf_eq_labOf_iff.2 h1, labOf_eq_labOf_iff.2 h2,
+    and_iff_right h3, and_iff_right h4]
+
+/-- The operator `P s` on the wire `q`, controlled by the wires of `S`, acts on every set of
+wires containing `q` and `S`. -/
+theorem isSupportedOn_ctl1 {S T : Finset W} {q : W} {P : Lab S → Matrix F2 F2 ℂ} (hq : q ∈ T)
+    (hS : S ⊆ T) : Matrix.IsSupportedOn (X := fun _ : W => F2) (ctl1 S q P) T := by
+  refine ⟨fun σ τ ⟨v, hv, hne⟩ => ite_eq_right fun h => hne (h v fun e => hv (e ▸ hq)),
+    fun σ τ σ' τ' h1 h2 h3 h4 => ?_⟩
+  have hc : (∀ w, w ≠ q → σ w = τ w) ↔ ∀ w, w ≠ q → σ' w = τ' w :=
+    forall_congr' fun w => imp_congr_right fun _ =>
+      if hw : w ∈ T then by rw [h1 w hw, h2 w hw] else iff_of_true (h3 w hw) (h4 w hw)
+  simp only [ctl1, of_apply, labOf_eq_labOf_iff.2 fun w hw => h2 w (hS hw), h1 q hq, h2 q hq]
+  by_cases h : ∀ w, w ≠ q → σ w = τ w
+  · rw [ite_eq_left h, ite_eq_left (hc.1 h)]
+  · rw [ite_eq_right h, ite_eq_right (mt hc.2 h)]
+
+/-- The `CNOT` from `a` to `b` acts on every set of wires containing `a` and `b`. -/
+theorem isSupportedOn_cnotMap {a b : W} {T : Finset W} (ha : a ∈ T) (hb : b ∈ T) :
+    Matrix.IsSupportedOn (X := fun _ : W => F2) (DepthOne.permM (cnotMap a b)) T := by
+  refine isSupportedOn_permM _ _
+    (fun τ q hq => Function.update_of_ne (by rintro rfl; exact hq hb) _ _) fun τ τ' h q hq => ?_
+  by_cases hqb : q = b
+  · subst hqb
+    simp only [cnotMap, Function.update_self, h q hq, h a ha]
+  · simp only [cnotMap, Function.update_of_ne hqb, h q hq]
+
+/-- The reversible gate `g` on the wires of `S` acts on the wires of `S`. -/
+theorem isSupportedOn_bgMap (S : Finset W) (g : Equiv.Perm (Lab S)) :
+    Matrix.IsSupportedOn (X := fun _ : W => F2) (DepthOne.permM (bgMap S g)) S :=
+  isSupportedOn_permM _ _ (fun _ _ hq => ite_eq_right hq) fun τ τ' h q hq => by
+    simp only [bgMap, ite_eq_left hq, labOf_eq_labOf_iff.2 h]
+
 end Wire
 
 open Wire
@@ -490,11 +546,31 @@ theorem isProj_fam {bit : W → Bool} {k : WLoc W} (h : k.Ok bit) : k.fam.IsProj
       (fun hq => Bool.false_ne_true (h.2.symm.trans (h.1 q hq)))
       fun _ => conjTranspose_pauli1_mul_self _ _) S
 
--- SKEL unit=g15.mw_loc size=M route=cases; each gate and each P_s is supported; IsSupportedOn.mul
 /-- **The Kraus operators of the ideal channel of a location act on its wires.** -/
 theorem fam_local (k : WLoc W) (a : k.fam.idx) :
     Matrix.IsSupportedOn (X := fun _ : W => F2) (k.fam.op a) k.supp := by
-  sorry
+  cases k with
+  | idle S =>
+    exact (isSupportedOn_one S).mul ((isSupportedOn_projOn ∅ a).mono (Finset.empty_subset S))
+  | hold S => exact (isSupportedOn_one S).mul (isSupportedOn_projOn S a)
+  | cnot x y =>
+    exact (isSupportedOn_cnotMap (Finset.mem_insert_self x {y})
+      (Finset.mem_insert_of_mem (Finset.mem_singleton_self y))).mul
+      ((isSupportedOn_projOn ∅ a).mono (Finset.empty_subset _))
+  | had x =>
+    have h := isSupportedOn_ctl1 (S := ∅) (P := fun _ => hadM) (Finset.mem_singleton_self x)
+      (Finset.empty_subset _)
+    rw [← on1_eq_ctl1] at h
+    exact h.mul ((isSupportedOn_projOn ∅ a).mono (Finset.empty_subset _))
+  | prep S ζ => exact isSupportedOn_eraseOp S ζ a
+  | reset c => exact isSupportedOn_eraseOp {c} (fun s => if s.val c = 0 then 1 else 0) a
+  | copy q c =>
+    exact (isSupportedOn_cnotMap (Finset.mem_insert_self q {c})
+      (Finset.mem_insert_of_mem (Finset.mem_singleton_self c))).mul (isSupportedOn_projOn _ a)
+  | bgate S g => exact (isSupportedOn_bgMap S g).mul (isSupportedOn_projOn S a)
+  | cpauli S q x y =>
+    exact (isSupportedOn_ctl1 (Finset.mem_insert_self q S) (Finset.subset_insert q S)).mul
+      ((isSupportedOn_projOn S a).mono (Finset.subset_insert q S))
 
 /-- A transition of a Kraus operator of a location changes only wires of the location. -/
 theorem apply_off_supp (k : WLoc W) (a : k.fam.idx) {x y : W → F2} (h : k.fam.op a y x ≠ 0)
