@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MeasurementFree.CoherentTower
-import FTQCSkel.FT.MeasurementFree.ClassicalSupport
+import FTQCLean.FT.MeasurementFree.ClassicalSupport
 
 /-!
 # The threshold theorem for classical processing without measurement, with CP faults

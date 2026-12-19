@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.Stabilizer.FiveRegisterPure
+import FTQCLean.Stabilizer.FiveRegisterPure
 
 /-!
 # A normal form for the stabilizers of five-register codes of distance three

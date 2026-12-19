@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MeasurementFree.ClassicalRepetition
-import FTQCSkel.FT.MeasurementFree.ClassicalSupport
+import FTQCLean.FT.MeasurementFree.ClassicalSupport
 
 /-!
 # Figures 15.4 and 15.5 and majority error correction under CP faults

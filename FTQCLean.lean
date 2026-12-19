@@ -1242,3 +1242,9 @@ import FTQCLean.FT.Hamiltonian.RwSupport
 import FTQCLean.FT.Hamiltonian.RwThreshold
 import FTQCLean.FT.Coherent.InjectGlue
 import FTQCLean.FT.Coherent.InjectThreshold
+import FTQCLean.FT.MeasurementFree.ClassicalCPRecords
+import FTQCLean.FT.MeasurementFree.ClassicalCPTower
+import FTQCLean.FT.MeasurementFree.ClassicalSupport
+import FTQCLean.Stabilizer.FiveQutritUnique
+import FTQCLean.Stabilizer.FiveRegisterNormal
+import FTQCLean.Stabilizer.FiveRegisterPure
