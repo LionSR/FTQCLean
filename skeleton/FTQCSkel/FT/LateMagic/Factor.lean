@@ -25,11 +25,10 @@ open Matrix Finset
 
 namespace LateMagic
 
-open Matrix Finset
-open QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarkovianLimit MTower MInj QFF DistillTower GateTeleportation
+open Matrix Finset QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel
+  NonMarkovianLimit MTower MInj QFF DistillTower GateTeleportation CDist MagicRealize MagicTwirl
+  CompilingMultiQubit CompilingBudget SolovayKitaev CompilingEmbedded QHam
 open scoped ComplexOrder
-open QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarkovianLimit MTower MInj QFF DistillTower CDist MagicRealize MagicTwirl GateTeleportation CompilingMultiQubit CompilingBudget SolovayKitaev CompilingEmbedded
-open QHam MInj
 
 universe u
 
@@ -50,6 +49,7 @@ section
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MInj.MagicIn A Rm)
   (F : Fac) (Ts : Sched (DistillTower.compW A M F))
 
+/-- Goodness of a fault path of the level `n` is decided classically. -/
 noncomputable instance (n : ℕ) : DecidablePred (goodW A M F Ts n) := Classical.decPred _
 
 end
@@ -345,7 +345,6 @@ end
 
 section
 
-
 /-- **The bad part of the model and of its read models** (Lemma 15.6 with the distillation
 bound). There are constants `a, b ≥ 1` with the following property. Take a model with
 feed-forward of the level `n` of the scheduled tower of the composite circuit. Assume:
@@ -425,7 +424,6 @@ theorem exists_bad_le : ∃ a b : ℝ, 1 ≤ a ∧ 1 ≤ b ∧
 end
 
 section
-
 
 /-- **The Hamiltonian model on the scheduled tower with distillation factories, with the
 statistical distance, at every number of rounds and every level.** There are constants

@@ -58,7 +58,8 @@ theorem exists_subgroup_diagonal_glue_mem {κ : Type*} [Fintype κ] [DecidableEq
     (hd : (U : Matrix (ι → F2) (ι → F2) ℂ) = Matrix.diagonal d) (x : ι → F2) :
     ∃ H : Subgroup (Matrix.unitaryGroup (κ → F2) ℂ), Clifford κ ≤ H ∧
       FiniteModPhases (H : Set (Matrix.unitaryGroup (κ → F2) ℂ)) ∧
-      ∃ V ∈ H, (V : Matrix (κ → F2) (κ → F2) ℂ) = Matrix.diagonal fun y => d (glue e x y) := by
+      ∃ V ∈ H,
+        (V : Matrix (κ → F2) (κ → F2) ℂ) = Matrix.diagonal fun y => d (glue e x y) := by
   obtain ⟨H, hCH, hH, V, hV, hVe⟩ :=
     exists_subgroup_blockAt_mem he hCG hG hU (hd ▸ isBlockDiag_diagonal e d) x
   exact ⟨H, hCH, hH, V, hV, by rw [hVe, hd, blockAt_diagonal he]⟩

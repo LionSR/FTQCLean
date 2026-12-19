@@ -202,7 +202,6 @@ theorem exists_solve_of_norm_prime :
   · intro a b p hp h8 hN ha
     simp [exists_normSq_eq_of_norm_prime hp h8 hN ha]
 
--- SKEL unit=g15.sy_runtime size=M route=rzSearch_isSome, rzSearch_sound, exactWord_spec
 /-- **One `z`-rotation.** Under the search hypothesis, if `kmax` and `N` exceed the bounds of
 `SearchHyp.complete` at `ε`, the run for `R_z(θ)` outputs a word within `ε` of `R_z(θ)`, of
 length at most `216 kmax + 353`, with at most
@@ -217,7 +216,20 @@ theorem rzRun_spec {A B C : ℝ} {κ : ℕ} {cand : ℝ → ℝ → ℕ → ℕ 
       (rzRun (cand θ ε) solve cc cs kmax N).word.length ≤ 216 * kmax + 353 ∧
       (rzRun (cand θ ε) solve cc cs kmax N).ops ≤
         (kmax + 1) * N * (cc + cs + 1) + (216 * kmax + 353) := by
-  sorry
+  obtain ⟨k, j, hkA, hjC, u, t, hu, ht, hut⟩ := h.complete θ ε hε hε2
+  have hk' : k ≤ kmax := by
+    have : (k : ℝ) < kmax + 1 := hkA.trans_lt hk
+    exact Nat.lt_succ_iff.mp (by exact_mod_cast this)
+  have hj' : j < N := by exact_mod_cast hjC.trans_le hN
+  obtain ⟨⟨k', u', t'⟩, hs⟩ := Option.isSome_iff_exists.mp (rzSearch_isSome hk' hj' hu ht hut)
+  obtain ⟨h', hk'', j', -, hu'⟩ := rzSearch_sound hs
+  obtain ⟨hw, hl, hp⟩ := exactWord_spec h'
+  have hl' : (exactWord k' u' t').length ≤ 216 * kmax + 353 := hl.trans (by omega)
+  simp only [rzRun, hs]
+  refine ⟨hw, ?_, hl', ?_⟩
+  · rw [hp]
+    exact norm_exactSU_sub_rz_le h' hε.le (h.sound θ ε k' j' u' hu')
+  · exact Nat.add_le_add (Nat.mul_le_mul_right _ (rzAttempts_le _ _ _ _)) hl'
 
 -- SKEL unit=g15.sy_runtime size=L route=rzRun_spec at ε / 4 thrice, as in isExactNet_of_rz
 /-- **Theorem 15.2 with its running time, under the search hypothesis.** Let `euler` return

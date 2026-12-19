@@ -48,7 +48,8 @@ noncomputable def compMagic : MagicIn (compW A M F Ts) (Rm × F.Lv) where
 
 /-- **The schedule changes no ideal outcome distribution of the composite.** -/
 theorem adaptLaw_compW [DecidableEq Out]
-    (ρ : Matrix ((DistillTower.compW A M F).C.Q → F2) ((DistillTower.compW A M F).C.Q → F2) ℂ) :
+    (ρ : Matrix ((DistillTower.compW A M F).C.Q → F2)
+      ((DistillTower.compW A M F).C.Q → F2) ℂ) :
     (compW A M F Ts).adaptLaw ρ = (DistillTower.compW A M F).adaptLaw ρ :=
   adaptLaw_retime _ Ts ρ
 

@@ -19,14 +19,13 @@ open Matrix Finset
 
 namespace LateMagic
 
-open Matrix Finset
-open QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarkovianLimit MTower MInj QFF DistillTower CDist MagicRealize MagicTwirl GateTeleportation QHam HilbertMB.MemTower
-open QCohU QHam MInj
+open Matrix Finset QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel
+  NonMarkovianLimit MTower MInj QFF DistillTower CDist MagicRealize MagicTwirl GateTeleportation
+  QHam HilbertMB.MemTower QCohU
 
 universe u
 
 section
-
 
 /-- **The bad part of a coherent noise with feed-forward and of its read noises** (Lemma 15.6
 with the distillation bound). There are constants `a, b ≥ 1` with the following property. Take
@@ -96,7 +95,8 @@ end
 section
 
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MInj.MagicIn A Rm)
-  (F : Fac) (Ts : Sched (DistillTower.compW A M F)) {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+  (F : Fac) (Ts : Sched (DistillTower.compW A M F)) {H : Type*} [NormedAddCommGroup H]
+  [InnerProductSpace ℂ H]
 
 /-- **Lemma 15.7 for the factories under coherent noise: the good slices factor through the
 consumer's law.** Let the factories be record-conditionally correct. For a coherent noise with
@@ -169,7 +169,6 @@ noncomputable def injLaw (A : FCircuit Out) (M : MInj.MagicIn A Rm) (F : Fac)
 end
 
 section
-
 
 /-- **Independent coherent noise on the scheduled tower with distillation factories, at every
 number of rounds and every level.** There are constants `a, b ≥ 1` with the following property.

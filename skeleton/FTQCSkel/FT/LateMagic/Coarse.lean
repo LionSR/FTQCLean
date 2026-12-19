@@ -19,10 +19,8 @@ open Matrix Finset
 
 namespace LateMagic
 
-open Matrix Finset
-open QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarkovianLimit MTower MInj QFF DistillTower
-open QHam MInj
-
+open Matrix Finset QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel
+  NonMarkovianLimit MTower MInj QFF DistillTower QHam
 
 section
 
@@ -96,10 +94,52 @@ end
 
 section
 
+/-- **A path through first waits avoids them.** In a program with distinct locations, let every
+location of `B` met by the program be a plain wait on a qubit `q` (no Hadamard or phase flag), the
+first location on `q`, on which the starting frame is trivial. Then a path avoiding no location
+avoids `B`. -/
+theorem spath_of_firstOn {L Q : Type} [DecidableEq Q] [DecidableEq L] {β h p : L → Bool}
+    {B : Finset L} : ∀ (P : List (L × Op Q)) (w w' : Fr Q) (Fl : L → Bool),
+      (P.map Prod.fst).Nodup →
+      (∀ l ∈ B, l ∈ P.map Prod.fst → h l = false ∧ p l = false ∧
+        ∃ q, FirstOn q l P ∧ w.1 q = 0 ∧ w.2 q = 0) →
+      SPath β h p ∅ P w w' Fl → SPath β h p B P w w' Fl
+  | [], _, _, _, _, _, hs => hs
+  | (l, op) :: P, w, w', Fl, hn, hB, hs => by
+    rw [List.map_cons, List.nodup_cons] at hn
+    unfold SPath at hs ⊢
+    rw [ite_eq_right_of_eq_false _ _ (eq_false (notMem_empty _))] at hs
+    obtain ⟨w₁, hst, hP⟩ := hs
+    have ih : ∀ l' ∈ B, l' ∈ P.map Prod.fst → h l' = false ∧ p l' = false ∧
+        ∃ q, FirstOn q l' P ∧ w₁.1 q = 0 ∧ w₁.2 q = 0 := by
+      intro l' hl hlP
+      obtain ⟨hh, hp, q, hq, hw1, hw2⟩ := hB l' hl (List.mem_cons_of_mem _ hlP)
+      rcases hq.cases with he | ⟨hqy, hq⟩
+      · rw [Prod.mk.injEq] at he
+        exact absurd (he.1 ▸ hlP) hn.1
+      · have := sstep_frame hst q fun h' => hqy ((mem_opSupp_iff_mem_supp _ _).mp h')
+        exact ⟨hh, hp, q, hq, this.1.trans hw1, this.2.trans hw2⟩
+    have hP' := spath_of_firstOn P w₁ w' Fl hn.2 ih hP
+    split_ifs with hy
+    · obtain ⟨hh, hp, q, hq, hw1, hw2⟩ := hB l hy List.mem_cons_self
+      rcases hq.cases with he | ⟨-, hq⟩
+      · obtain rfl := (Prod.mk.inj he).2
+        simp only [SStep, hh, hp, Bool.false_eq_true, ↓reduceIte] at hst
+        obtain ⟨hfl, rfl⟩ := hst
+        refine ⟨hfl, fun q' hq' => ?_, hP'⟩
+        rw [show q' = q from mem_singleton.mp hq']
+        exact ⟨hw1, hw2⟩
+      · obtain ⟨P1, P2, rfl, -⟩ := hq
+        exact absurd (by simp) hn.1
+    · exact ⟨w₁, hst, hP'⟩
+
+end
+
+section
+
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : MInj.MagicIn A Rm)
   (F : Fac) (Ts : Sched (DistillTower.compW A M F))
 
--- SKEL unit=g15.lm_word size=M route=the input wait of a leaf is first on its qubit (compMagic.first)
 /-- **A path of the level `0` from a frame trivial on some leaves avoids them.** The input waits
 are the first locations on their qubits in the level `0`, plain waits on the raw magic qubits.
 So a path avoiding no location, from a frame trivial on the raw magic qubits of the leaves of `Ψ₀`,
@@ -111,7 +151,10 @@ theorem spath_lv0_leaves (κ' : (compW A M F Ts).C.L → Bool) {Ψ₀ : Finset (
       ((lv0 A M F Ts).slice κ').ph ∅ (lv0 A M F Ts).B.prog w wf Fl) :
     SPath ((lv0 A M F Ts).slice κ').basis ((lv0 A M F Ts).slice κ').had
       ((lv0 A M F Ts).slice κ').ph Ψ₀ (lv0 A M F Ts).B.prog w wf Fl := by
-  sorry
+  refine spath_of_firstOn _ w wf Fl (lv0 A M F Ts).B.nodup (fun l hl _ => ?_) hs
+  obtain ⟨r, -, rfl⟩ := mem_image.mp (hΨ hl)
+  exact ⟨((compMagic A M F Ts).wlf κ' r).1, ((compMagic A M F Ts).wlf κ' r).2, leafQ A M F r,
+    (compMagic A M F Ts).first r, hw r hl⟩
 
 end
 
@@ -128,7 +171,8 @@ theorem exists_spath_off (κ' : (compW A M F Ts).C.L → Bool) {Ψ₀ : Finset (
     ∃ (wf : Fr (compW A M F Ts).C.Q) (Fl : (compW A M F Ts).C.L → Bool),
       SPath ((lv0 A M F Ts).slice κ').basis ((lv0 A M F Ts).slice κ').had
         ((lv0 A M F Ts).slice κ').ph Ψ₀ (lv0 A M F Ts).B.prog
-        (ext (jlevel0 (compMagic A M F Ts)).ι u.1, ext (jlevel0 (compMagic A M F Ts)).ι u.2) wf Fl := by
+        (ext (jlevel0 (compMagic A M F Ts)).ι u.1, ext (jlevel0 (compMagic A M F Ts)).ι u.2)
+          wf Fl := by
   obtain ⟨wf, Fl, hs⟩ := exists_spath ((lv0 A M F Ts).slice κ')
     (ext (jlevel0 (compMagic A M F Ts)).ι u.1, ext (jlevel0 (compMagic A M F Ts)).ι u.2)
   refine ⟨wf, Fl, spath_lv0_leaves A M F Ts κ' hΨ (fun r hr => ?_) hs⟩
@@ -144,7 +188,8 @@ variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : M
   (F : Fac) (Ts : Sched (DistillTower.compW A M F))
 
 /-- The leaves of the union of the bad sets are the leaves of the bad leaves. -/
-theorem mem_leafBad_union {n : ℕ} {Φ Φ' : Finset (jlevelW (compMagic A M F Ts) n).B.L} {r : Rm × F.Lv}
+theorem mem_leafBad_union {n : ℕ} {Φ Φ' : Finset (jlevelW (compMagic A M F Ts) n).B.L}
+    {r : Rm × F.Lv}
     (hr : Sum.inl r ∈ jbadToW (compMagic A M F Ts) n Φ ∪ jbadToW (compMagic A M F Ts) n Φ') :
     r ∈ leafBad A M F Ts n Φ ∪ leafBad A M F Ts n Φ' := by
   classical
@@ -180,7 +225,8 @@ theorem sum_chiR_gBW_dead (κ' : (compW A M F Ts).C.L → Bool) (n : ℕ)
     Prod.ext (funext fun z => by simp [MInj.ext, Function.extend]; rfl)
       (funext fun z => by simp [MInj.ext, Function.extend]; rfl)
   have hp : SPath ((lv0 A M F Ts).slice κ').basis ((lv0 A M F Ts).slice κ').had
-      ((lv0 A M F Ts).slice κ').ph (jbadToW (compMagic A M F Ts) n Φ ∪ jbadToW (compMagic A M F Ts) n Φ')
+      ((lv0 A M F Ts).slice κ').ph
+      (jbadToW (compMagic A M F Ts) n Φ ∪ jbadToW (compMagic A M F Ts) n Φ')
       (lv0 A M F Ts).B.prog (ext (jlevel0 (compMagic A M F Ts)).ι (0 : Fr (Rm × F.Lv)).1,
         ext (jlevel0 (compMagic A M F Ts)).ι (0 : Fr (Rm × F.Lv)).2) wf Fl := by
     have hp0 := spath_lv0_leaves A M F Ts κ' (union_subset hΦ hΦ') (fun _ _ => ⟨rfl, rfl⟩) hs
@@ -219,7 +265,8 @@ placement of the raw register. -/
 noncomputable def heisR (κ' a : (compW A M F Ts).C.L → Bool) :
     Matrix (Rm × F.Lv → F2) (Rm × F.Lv → F2) ℂ :=
   (isoM (jlevel0 (compMagic A M F Ts)).ι)ᴴ *
-    @id (Matrix ((jlevel0 (compMagic A M F Ts)).B.Q → F2) ((jlevel0 (compMagic A M F Ts)).B.Q → F2) ℂ)
+    @id (Matrix ((jlevel0 (compMagic A M F Ts)).B.Q → F2)
+        ((jlevel0 (compMagic A M F Ts)).B.Q → F2) ℂ)
       (pmatO (((lv0 A M F Ts).slice κ').heis 0 a)) *
     isoM (jlevel0 (compMagic A M F Ts)).ι
 
@@ -253,10 +300,12 @@ Heisenberg operator of a live character commutes with the placement of the raw r
 raw Heisenberg operator, which is a Hermitian involution. -/
 theorem heisR_live (κ' a : (compW A M F Ts).C.L → Bool)
     (ha : ((lv0 A M F Ts).slice κ').heis 0 a ≠ none) :
-    @id (Matrix ((jlevel0 (compMagic A M F Ts)).B.Q → F2) ((jlevel0 (compMagic A M F Ts)).B.Q → F2) ℂ)
+    @id (Matrix ((jlevel0 (compMagic A M F Ts)).B.Q → F2)
+          ((jlevel0 (compMagic A M F Ts)).B.Q → F2) ℂ)
         (pmatO (((lv0 A M F Ts).slice κ').heis 0 a)) * isoM (jlevel0 (compMagic A M F Ts)).ι =
       isoM (jlevel0 (compMagic A M F Ts)).ι * heisR A M F Ts κ' a ∧
-    (heisR A M F Ts κ' a)ᴴ = heisR A M F Ts κ' a ∧ heisR A M F Ts κ' a * heisR A M F Ts κ' a = 1 := by
+    (heisR A M F Ts κ' a)ᴴ = heisR A M F Ts κ' a ∧
+      heisR A M F Ts κ' a * heisR A M F Ts κ' a = 1 := by
   set C := (lv0 A M F Ts).slice κ'
   have hg := jgood_level0 (compMagic A M F Ts)
   exact pmatO_isoM_of_zero hg.inj ha

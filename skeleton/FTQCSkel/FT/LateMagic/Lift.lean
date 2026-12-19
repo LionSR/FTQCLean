@@ -21,11 +21,8 @@ open Matrix Finset
 
 namespace LateMagic
 
-open Matrix Finset
-open QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarkovianLimit MTower MInj QFF DistillTower
-open CSSTower HTower STower ATower MTower MInj DistillTower AmplitudeRep
-open QHam MInj
-
+open Matrix Finset QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel
+  NonMarkovianLimit MTower MInj QFF DistillTower AmplitudeRep QHam
 
 section
 
@@ -93,7 +90,8 @@ the raw register. -/
 noncomputable def gR (κ' κ : (compW A M F Ts).C.L → Bool) :
     Matrix (Rm × F.Lv → F2) (Rm × F.Lv → F2) ℂ :=
   (isoM (jlevel0 (compMagic A M F Ts)).ι)ᴴ *
-    @id (Matrix ((jlevel0 (compMagic A M F Ts)).B.Q → F2) ((jlevel0 (compMagic A M F Ts)).B.Q → F2) ℂ)
+    @id (Matrix ((jlevel0 (compMagic A M F Ts)).B.Q → F2)
+        ((jlevel0 (compMagic A M F Ts)).B.Q → F2) ℂ)
       (gE ((lv0 A M F Ts).slice κ') κ) *
     isoM (jlevel0 (compMagic A M F Ts)).ι
 
@@ -238,7 +236,8 @@ fault-path operators of the level `0` are locally bounded with the rate `ω` at 
 of the raw magic states and `c` at the other locations, the fault paths that contain a malignant
 set have total norm at most `(1 + c) ^ N (1 + malCost r ω) ^ K - 1`, `N` the number of locations
 of the composite of the circuit and its factories and `K` the number of magic qubits. -/
-theorem norm_sum_malSet_le (r : ℕ) (Ts : Sched (DistillTower.compW A M (Fac.depth r))) {W₀ : Finset (compW A M (Fac.depth r) Ts).C.L → E} {c ω : ℝ}
+theorem norm_sum_malSet_le (r : ℕ) (Ts : Sched (DistillTower.compW A M (Fac.depth r)))
+    {W₀ : Finset (compW A M (Fac.depth r) Ts).C.L → E} {c ω : ℝ}
     (hc : 0 ≤ c) (hω : 0 ≤ ω)
     (hW : IsLocallyBounded W₀ (rate2 (jlevel0 (compMagic A M (Fac.depth r) Ts)) c ω)) :
     ‖∑ Φ with ∃ S ∈ malSet A M (Fac.depth r), S ⊆ Φ, W₀ Φ‖ ≤

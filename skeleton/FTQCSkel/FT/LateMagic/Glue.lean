@@ -21,12 +21,8 @@ open Matrix Finset
 
 namespace LateMagic
 
-open Matrix Finset
-open QCoh CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarkovianLimit MTower QFF MInj DistillTower
-open QCoh CSSTower HTower STower CoherentTower MTower QHam
-open QCoh CSSTower HTower STower ATower CoherentTower NonMarkovianModel MTower QFF MInj DistillTower QHam
-open QHam QCohU MInj
-
+open Matrix Finset QCoh CSSTower HTower STower ATower CoherentTower NonMarkovianModel
+  NonMarkovianLimit MTower QFF MInj DistillTower QHam QCohU
 
 section
 
@@ -46,7 +42,8 @@ end
 section
 
 variable {Out Rm : Type} [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
-  {A : FCircuit Out} {M : MInj.MagicIn A Rm} {F : Fac} {Ts : Sched (DistillTower.compW A M F)} {H : Type*} [NormedAddCommGroup H]
+  {A : FCircuit Out} {M : MInj.MagicIn A Rm} {F : Fac} {Ts : Sched (DistillTower.compW A M F)}
+  {H : Type*} [NormedAddCommGroup H]
   [InnerProductSpace ℂ H] [CompleteSpace H] {lv : ILevel (compW A M F Ts)} {r : ℕ}
 
 omit [Fintype Out] [DecidableEq Out] in
@@ -82,7 +79,8 @@ end
 section
 
 variable {Out Rm : Type} [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
-  {A : FCircuit Out} {M : MInj.MagicIn A Rm} {F : Fac} {Ts : Sched (DistillTower.compW A M F)} {H : Type*} [NormedAddCommGroup H]
+  {A : FCircuit Out} {M : MInj.MagicIn A Rm} {F : Fac} {Ts : Sched (DistillTower.compW A M F)}
+  {H : Type*} [NormedAddCommGroup H]
   [InnerProductSpace ℂ H] [CompleteSpace H] {lv : ILevel (compW A M F Ts)} {r : ℕ}
 
 /-- **The good part is the ideal law reweighted by branch**: under the factorization of the
@@ -148,7 +146,8 @@ end
 section
 
 variable {Out Rm : Type} [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
-  {A : FCircuit Out} {M : MInj.MagicIn A Rm} {F : Fac} {Ts : Sched (DistillTower.compW A M F)} {H : Type*} [NormedAddCommGroup H]
+  {A : FCircuit Out} {M : MInj.MagicIn A Rm} {F : Fac} {Ts : Sched (DistillTower.compW A M F)}
+  {H : Type*} [NormedAddCommGroup H]
   [InnerProductSpace ℂ H] [CompleteSpace H] {lv : ILevel (compW A M F Ts)} {r : ℕ}
 
 /-- **Theorem 15.5 as a statistical distance, from the slices** (gluing under feed-forward).
@@ -207,7 +206,8 @@ end
 section
 
 variable {Out Rm : Type} [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
-  {A : FCircuit Out} {M : MInj.MagicIn A Rm} {F : Fac} {Ts : Sched (DistillTower.compW A M F)} {H : Type*} [NormedAddCommGroup H]
+  {A : FCircuit Out} {M : MInj.MagicIn A Rm} {F : Fac} {Ts : Sched (DistillTower.compW A M F)}
+  {H : Type*} [NormedAddCommGroup H]
   [InnerProductSpace ℂ H] [Nontrivial H] {lv : ILevel (compW A M F Ts)} {q : ℝ}
 
 omit [Fintype Out] [DecidableEq Out] [Nontrivial H] in
@@ -243,7 +243,8 @@ end
 section
 
 variable {Out Rm : Type} [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
-  {A : FCircuit Out} {M : MInj.MagicIn A Rm} {F : Fac} {Ts : Sched (DistillTower.compW A M F)} {H : Type*} [NormedAddCommGroup H]
+  {A : FCircuit Out} {M : MInj.MagicIn A Rm} {F : Fac} {Ts : Sched (DistillTower.compW A M F)}
+  {H : Type*} [NormedAddCommGroup H]
   [InnerProductSpace ℂ H] [Nontrivial H] {lv : ILevel (compW A M F Ts)} {q : ℝ}
 
 /-- **The good part is the ideal law reweighted by branch**: under the factorization of the
@@ -310,7 +311,8 @@ end
 section
 
 variable {Out Rm : Type} [Fintype Out] [DecidableEq Out] [Fintype Rm] [DecidableEq Rm]
-  {A : FCircuit Out} {M : MInj.MagicIn A Rm} {F : Fac} {Ts : Sched (DistillTower.compW A M F)} {H : Type*} [NormedAddCommGroup H]
+  {A : FCircuit Out} {M : MInj.MagicIn A Rm} {F : Fac} {Ts : Sched (DistillTower.compW A M F)}
+  {H : Type*} [NormedAddCommGroup H]
   [InnerProductSpace ℂ H] [Nontrivial H] {lv : ILevel (compW A M F Ts)} {q : ℝ}
 
 /-- **The statistical distance under coherent noise with feed-forward, from the slices** (the

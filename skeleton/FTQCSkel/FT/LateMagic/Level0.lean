@@ -22,11 +22,9 @@ open Matrix Finset
 
 namespace LateMagic
 
-open Matrix Finset
-open QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarkovianLimit MTower MInj QFF DistillTower
+open Matrix Finset QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel
+  NonMarkovianLimit MTower MInj QFF DistillTower QHam
 open scoped ComplexOrder
-open QHam MInj
-
 
 section
 
@@ -112,7 +110,8 @@ variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out) (M : M
 
 /-- **Faults at the input waits do not change the record** of a branch of the level `0`. -/
 theorem qrecord_lv0 (κ' : (compW A M F Ts).C.L → Bool)
-    {E : (compW A M F Ts).C.L → Fault} (hE : ∀ l, E (.inr l) = 0) (m : (compW A M F Ts).C.L → Bool) :
+    {E : (compW A M F Ts).C.L → Fault} (hE : ∀ l, E (.inr l) = 0)
+    (m : (compW A M F Ts).C.L → Bool) :
     ((lv0 A M F Ts).slice κ').qrecord E m = ((lv0 A M F Ts).slice κ').qrecord 0 m :=
   (qrecord_resort ((QHam.lv0 A M F).slice κ') Ts.t E m).trans
     ((QHam.qrecord_lv0 A M F κ' hE m).trans
@@ -249,7 +248,8 @@ theorem gram_ideal_zero (κ' κ : (compW A M F Ts).C.L → Bool) (ψ φ : (Rm ×
   refine (gram_eq_gBW A M F Ts κ' 0 _ _ ψ φ κ).trans
     (congrArg (fun G => star ψ ⬝ᵥ (G *ᵥ φ)) (ext_of_star_dotProduct_mulVec_self fun v => ?_))
   set x := isoM (jlevelW (compMagic A M F Ts) 0).ι *ᵥ v
-  have hR : star v ⬝ᵥ (gR A M F Ts κ' κ *ᵥ v) = star x ⬝ᵥ (gE ((lv0 A M F Ts).slice κ') κ *ᵥ x) := by
+  have hR : star v ⬝ᵥ (gR A M F Ts κ' κ *ᵥ v) =
+      star x ⬝ᵥ (gE ((lv0 A M F Ts).slice κ') κ *ᵥ x) := by
     rw [gR, ← mulVec_mulVec, ← mulVec_mulVec, Matrix.star_mulVec, ← Matrix.dotProduct_mulVec]
     rfl
   obtain ⟨G₀, hG₀, hb⟩ := bornLawI_wfill ((lv0 A M F Ts).slice κ')

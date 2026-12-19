@@ -18,10 +18,8 @@ open Matrix Finset
 
 namespace LateMagic
 
-open Matrix Finset
-open QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel NonMarkovianLimit MTower MInj QFF DistillTower
-open QHam MInj
-
+open Matrix Finset QCoh QIn CSSTower HTower STower ATower CoherentTower NonMarkovianModel
+  NonMarkovianLimit MTower MInj QFF DistillTower QHam
 
 section
 
@@ -146,7 +144,8 @@ theorem conj_gBW (κ' : (compW A M F Ts).C.L → Bool) {Ψ₀ : Finset (compW A 
     (hN : N ∈ Frames ((lvn A M F Ts n).slice κ') Φ)
     (hN' : N' ∈ Frames ((lvn A M F Ts n).slice κ') Φ') (κ : (compW A M F Ts).C.L → Bool) :
     (pmat u.1 u.2)ᴴ * gBW A M F Ts κ' n N N' κ * pmat u.1 u.2 =
-      gBW A M F Ts κ' n N N' (κ + (regRec (lv0 A M F Ts).B.prog Fl : (compW A M F Ts).C.L → Bool)) := by
+      gBW A M F Ts κ' n N N'
+        (κ + (regRec (lv0 A M F Ts).B.prog Fl : (compW A M F Ts).C.L → Bool)) := by
   ext y y'
   rw [conj_apply_bv, ← gram_eq_gBW, gramW_pmat A M F Ts κ' hpath n hΦ hN hN']
   rfl
