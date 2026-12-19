@@ -160,7 +160,6 @@ theorem card_WQ_add_two_le (gl : List (RGate ι)) (r : ℕ) :
   rw [progKs, List.length_append, length_resetKs]
   exact Nat.add_le_add_right (Nat.le_add_right _ _) 2
 
--- SKEL unit=g15.lcp_book size=M route=joint, ltower, wfill, lconv, statDist_prog_comp_le
 /-- **The error on two lines at `r` rounds and the level `l`**: below the threshold rate,
 adversarial noise of rate at most `p` on the fault-tolerant circuit on two lines, started in an
 arbitrary joint state, gives the measurement distribution of the word on `|0…0⟩` within
@@ -169,7 +168,71 @@ theorem statDist_lftNoisyW_le (gl : List (RGate ι)) (r l : ℕ) {p : ℝ} (hp0 
     (hp : p < lThreshold) {I : Type} [Fintype I] (ν : AdvNoise (lftNoisyW gl r l) I)
     (hν : ∀ L, ν.rate L ≤ p) :
     statDist ν.out (wordLaw gl) ≤ errL p r l gl.length (Fintype.card ι) := by
-  sorry
+  obtain ⟨ν', ho, hr⟩ := QSpec.exists_advNoise_joint (resetFirst_lftW gl r l) ν
+  have hC : (0 : ℝ) < lC :=
+    Nat.cast_pos.2 (Nat.mul_pos (Nat.choose_pos (by norm_num)) (by norm_num [lD]))
+  have hCp : (lC : ℝ) * p ≤ 1 / 2 := by
+    unfold lThreshold at hp
+    rw [lt_div_iff₀ (by positivity)] at hp
+    linarith
+  set W := Fintype.card (WQ gl r) with hW
+  obtain ⟨ν₀, ho₀, hr₀⟩ := exists_advNoise_ltower (lbase (uProg gl r) (colW gl r) W)
+    (isSched_lbase _ _ _) (isFull_lbase _ _ _) hp0 hCp l ν' fun L => by rw [hr]; exact hν L
+  set N₀ := (progKs (wordCirc gl r)
+    (leafSet (ccirc gl.get) (cmag gl.get) (Fac.depth r))).length with hN₀
+  set U := locU r gl.length (Fintype.card ι) with hU
+  set D₀ := 2 * (7 * W + 1) * (N₀ + 1 + 2) + 1 with hD₀
+  set q : ℝ := (lInj : ℝ) * p with hq
+  set δ : ℝ := 1 / (lC : ℝ) * ((lC : ℝ) * p) ^ 2 ^ l with hδ
+  have hq0 : 0 ≤ q := by positivity
+  have hδ0 : 0 ≤ δ := by positivity
+  have hD : ∀ y, ((uProg gl r).lconv (colW gl r) W).wlen
+      ((uProg gl r).ltime (colW gl r) W fun j => j.val) y ≤ D₀ :=
+    QSpec.wlen_ltime_le (uProg gl r).isSched_val (G := N₀ + 1)
+      (fun j q _ => ((uProg gl r).gap_le _ j q).trans (by have := j.isLt; omega)) (colW gl r) W
+  have hrr : (0 : Bool → ℝ) ≤ fun b => if b then q else δ := fun b => by
+    cases b <;> simp [hq0, hδ0]
+  obtain ⟨ν₁, ho₁, hr₁⟩ := QSpec.profileReduces_wfill ((uProg gl r).lconv (colW gl r) W)
+    ((uProg gl r).ltime (colW gl r) W fun j => j.val) hD I hrr ν₀ hr₀
+  have hrr₁ : (0 : Bool → ℝ) ≤ fun b => if b then q else (D₀ : ℝ) * δ := fun b => by
+    cases b <;> simp only [Bool.false_eq_true, ite_false, ite_true] <;> positivity
+  obtain ⟨ν₂, ho₂, hr₂⟩ := (uProg gl r).profileReduces_lconv (colW gl r) W I hrr₁ ν₁
+    fun L => (hr₁ L).trans (le_of_eq (by
+      cases ((uProg gl r).lconv (colW gl r) W).injKind L <;>
+        simp only [Bool.false_eq_true, ite_false, ite_true]))
+  have h := statDist_prog_comp_le (ccirc gl.get) (cmag gl.get) (Fac.depth r)
+    (plain_wordCirc gl r) hq0 (by positivity : (0 : ℝ) ≤ ((7 * W + 1 : ℕ) : ℝ) * (D₀ * δ))
+    ν₂ fun L => by
+      refine (hr₂ L).trans (le_of_eq ?_)
+      change (fun b => if b then q else ((7 * W + 1 : ℕ) : ℝ) *
+          (fun b => if b then q else (D₀ : ℝ) * δ) false) ((uProg gl r).injKind L) =
+        if (uProg gl r).injKind L = true then q else ((7 * W + 1 : ℕ) : ℝ) * (D₀ * δ)
+      cases (uProg gl r).injKind L <;> simp only [Bool.false_eq_true, ite_false, ite_true]
+  have hw : wordLaw gl = (ccirc gl.get).adaptLaw (embed (cmag gl.get).ι sigmaT) :=
+    (adaptLaw_ccirc_word gl).symm
+  rw [Fac.dep_depth, ← hw] at h
+  refine le_of_eq_of_le (congrArg (fun d => statDist d (wordLaw gl))
+    (ho₂.trans (ho₁.trans (ho₀.trans ho))).symm) ?_
+  have hk : (Fintype.card (TIdx gl.get) : ℝ) ≤ gl.length := by
+    exact_mod_cast card_TIdx_le gl.get
+  have hc : (0 : ℝ) ≤ 105 ^ (2 ^ r - 1) * q ^ 2 ^ r := by positivity
+  have hN : N₀ + 2 ≤ U := length_uProg_le gl r
+  have hWU : W + 2 ≤ U := card_WQ_add_two_le gl r
+  have hcoef : (N₀ + 2) * ((7 * W + 1) * D₀) ≤ 300 * U ^ 4 := by
+    have h7 : 7 * W + 1 ≤ 7 * U := by omega
+    have hD' : D₀ ≤ 29 * U ^ 2 := by nlinarith
+    have hm := Nat.mul_le_mul hN (Nat.mul_le_mul h7 hD')
+    have he : U * (7 * U * (29 * U ^ 2)) = 203 * U ^ 4 := by ring
+    omega
+  have hcoef' : (((N₀ + 2 : ℕ) : ℝ)) * (((7 * W + 1 : ℕ) : ℝ) * (D₀ * δ)) ≤
+      300 * (U : ℝ) ^ 4 * δ := by
+    have : (((N₀ + 2 : ℕ) : ℝ)) * (((7 * W + 1 : ℕ) : ℝ) * D₀) ≤ 300 * (U : ℝ) ^ 4 := by
+      exact_mod_cast hcoef
+    nlinarith
+  unfold errL
+  refine le_trans h (add_le_add hcoef'
+    (add_le_add (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hk hc)) ?_))
+  exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hk hc) zero_le_two
 
 /-- **The size on two lines at `r` rounds and the level `l`**: at most
 `lF ^ l · 300 U ^ 4` locations, `U = locU r k m`. -/
