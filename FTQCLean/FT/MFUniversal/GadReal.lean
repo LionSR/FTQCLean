@@ -164,6 +164,15 @@ theorem clProj_mul_fam_mem_span {bit : W → Bool} {k : WLoc W} (h : k.Ok bit) (
       · exact hw
     have hwq : w ≠ q := fun e => Bool.false_ne_true (h.2.symm.trans (e ▸ h.1 w hwS))
     rw [eq_of_ctl1_ne_zero h2 w hwq, labOf_eq_iff.1 h1 w hwS]
+  | cphase c q j =>
+    refine ⟨g.val, fun σ τ h0 w hw hbit => ?_⟩
+    obtain ⟨h1, h2⟩ := labFam_op_ne_zero h0
+    have hwS : w ∈ c.toFinset := by
+      rcases Finset.mem_insert.1 hw with rfl | hw
+      · exact absurd (h.2.symm.trans hbit) Bool.false_ne_true
+      · exact hw
+    have hwq : w ≠ q := fun e => Bool.false_ne_true (h.2.symm.trans (e ▸ h.1 w hwS))
+    rw [eq_of_ctl1_ne_zero h2 w hwq, labOf_eq_iff.1 h1 w hwS]
 
 end WLoc
 

@@ -8,7 +8,8 @@ import FTQCLean.FT.MFUniversal.GadTransB
 import FTQCLean.FT.MFUniversal.GadECQ
 import FTQCLean.FT.MFUniversal.GadECB
 import FTQCLean.FT.MFUniversal.GadPrep
-import FTQCSkel.FT.MFUniversal.GadCopy
+import FTQCLean.FT.MFUniversal.GadCopy
+import FTQCSkel.FT.MFUniversal.PhaseTrans
 
 /-!
 # The measurement-free gadgets are correct (Section 15.3.1)
@@ -53,6 +54,7 @@ theorem gadOK_of_mem_dom {bit : W → Bool} {k : WLoc W} (hk : k ∈ mfDom bit) 
   | copy q c => exact gadOK_copy q c hok
   | bgate S g => exact gadOK_bgate S g hok
   | cpauli S q a b => exact gadOK_cpauli S q a b hok
+  | cphase c q j => exact gadOK_cphase c q j hok
 
 set_option maxRecDepth 8000 in
 /-- **The measurement-free gadgets are correct with at most one fault** (Gottesman,

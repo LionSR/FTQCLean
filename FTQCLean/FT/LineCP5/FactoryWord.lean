@@ -637,7 +637,7 @@ corrected by the frame with the frame bits. -/
 theorem sum_weightsF (f : Fin k × Fin 3 → Bool) (y : ι → F2) :
     ∑ m : Fin k × Fin 6 ⊕ ι → Bool, (if (fun q => bf (m (.inr q))) + (frF g f m k).1 = y then
       ∏ p : Fin k × Fin 6, (g p.1).nrm p.2 (m (.inl p)) else 0) = 1 := by
-  rw [sum_sumArrow]
+  rw [MagicRealize.sum_sumArrow]
   have hX : ∀ (u : Fin k × Fin 6 → Bool) (v : ι → Bool),
       frF g f (Sum.elim u v) k = frF g f (Sum.elim u fun _ => false) k :=
     fun u v => frF_congr g f k fun _ _ _ _ => rfl
@@ -895,7 +895,7 @@ theorem sum_term_wordF (f : Fin k × Fin 3 → Bool) (x : ι → F2) :
         (if (fun q => bf (m (.inr (.inr q)))) + (frF g f (fun l => m (.inr l)) k).1 = x
           then ∏ p : Fin k × Fin 6, (g p.1).nrm p.2 (m (.inr (.inl p))) else 0) else 0) *
         ‖word g ket0 x‖ ^ 2 = ‖word g ket0 x‖ ^ 2 := by
-  rw [← Finset.sum_mul, sum_sumArrow, Finset.sum_eq_single (fun _ => false)]
+  rw [← Finset.sum_mul, MagicRealize.sum_sumArrow, Finset.sum_eq_single (fun _ => false)]
   · simp only [Sum.elim_inl, Sum.elim_inr, implies_true, ↓reduceIte]
     exact (congrArg (· * ‖word g ket0 x‖ ^ 2) (sum_weightsF g f x)).trans (one_mul _)
   · intro u _ hu

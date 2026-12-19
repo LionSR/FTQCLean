@@ -311,6 +311,9 @@ theorem spanLE_map_liftK (ι : W ↪ W') (k : WLoc W) :
   | cpauli S q x y =>
     exact exists_liftI_mul_projOn ι
       (liftI_ctl1 ι rfl q fun σ => by simp only [labPull_labOf_map]) rfl
+  | cphase c q j =>
+    exact exists_liftI_mul_projOn ι (liftI_ctl1 ι (toFinset_optionMap ι c).symm q fun σ => by
+      simp only [forall_toFinset_optionMap_iff]) (toFinset_optionMap ι c).symm
 
 omit [Fintype W] [DecidableEq W] [Fintype W'] [DecidableEq W'] in
 /-- A placed location is a copy only if the location is a copy between the wires read back. -/

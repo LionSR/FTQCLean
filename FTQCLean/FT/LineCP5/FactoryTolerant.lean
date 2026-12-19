@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.LineCP5.FactoryWord
+import FTQCLean.FT.LineCP5.FactoryWord
 import FTQCLean.FT.LineCP5.FactoryRate
 import FTQCLean.FT.LineCP5.FactoryInput
 import FTQCLean.FT.LineCP5.MagicAmplitude

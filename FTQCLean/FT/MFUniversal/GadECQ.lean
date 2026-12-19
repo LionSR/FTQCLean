@@ -738,6 +738,9 @@ theorem _root_.WLoc.exists_liftI_op {W W' : Type} [Fintype W] [DecidableEq W] [F
   | cpauli S q x y =>
     exact exists_liftI_mul_projOn ι
       (liftI_ctl1 ι rfl q fun σ => by simp only [labPull_labOf_map]) rfl b
+  | cphase c q j =>
+    exact exists_liftI_mul_projOn ι (liftI_ctl1 ι (toFinset_optionMap ι c).symm q fun σ => by
+      simp only [forall_toFinset_optionMap_iff]) (toFinset_optionMap ι c).symm b
 
 /-- **Products along a placed list of locations are placed products along the list.** -/
 theorem exists_prodUpTo_map_liftI (ι : ECQ ↪ ECQ2) (K : List (WLoc ECQ))

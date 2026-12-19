@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCSkel.FT.LineCP5.FactoryTolerant
+import FTQCLean.FT.LineCP5.FactoryTolerant
 import FTQCLean.FT.LineCP5.MagicChannel
 /-!
 # The threshold on a single line with magic states distilled on the line

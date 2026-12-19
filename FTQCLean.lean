@@ -1444,3 +1444,7 @@ import FTQCLean.FT.Hamiltonian.Uniform157Uncopy
 import FTQCLean.FT.MFUniversal.GadPrep
 import FTQCLean.FT.MFUniversal.GadTransB
 import FTQCLean.FT.MFUniversal.GadTransQ
+import FTQCLean.FT.LineCP5.FactoryThreshold
+import FTQCLean.FT.LineCP5.FactoryTolerant
+import FTQCLean.FT.LineCP5.FactoryWord
+import FTQCLean.FT.MFUniversal.GadCopy

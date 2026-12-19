@@ -177,6 +177,11 @@ theorem exists_bits_eq (h : k.Ok bit) (a : k.fam.idx) : ∃ v : W → F2, ∀ x 
     rcases Finset.mem_insert.1 hw with rfl | hw
     · simp [h.2] at hb
     · exact hw
+  | cphase c q j =>
+    refine ⟨a.val, fun x y hy w hw hb => hlab (labFam_op_ne_zero hy).1 ?_⟩
+    rcases Finset.mem_insert.1 hw with rfl | hw
+    · simp [h.2] at hb
+    · exact hw
 
 /-- **The Kraus operators of a well-typed location are injective on the values of the bits.** -/
 theorem cfg_inj (h : k.Ok bit) (a : k.fam.idx) {x y x' y' : W → F2} (hy : k.fam.op a y x ≠ 0)
@@ -263,6 +268,16 @@ theorem cfg_sep (h : k.Ok bit) {a b : k.fam.idx} (hab : a ≠ b)
     obtain ⟨w, hw, hne⟩ := exists_ne_of_labOf_ne hne
     exact bcfg_ne_of (h w hw) hne
   | cpauli S q f g =>
+    obtain ⟨hxa, hya⟩ := labFam_op_ne_zero hy
+    obtain ⟨hxb, hyb⟩ := labFam_op_ne_zero hy'
+    obtain ⟨w, hw, hne⟩ := exists_ne_of_labOf_ne (hxa.trans_ne (hab.trans_eq hxb.symm))
+    have hb := h.1 w hw
+    have hwq : w ≠ q := by
+      rintro rfl
+      simp [h.2] at hb
+    refine bcfg_ne_of hb ?_
+    rwa [eq_of_ctl1_ne_zero hya w hwq, eq_of_ctl1_ne_zero hyb w hwq]
+  | cphase c q j =>
     obtain ⟨hxa, hya⟩ := labFam_op_ne_zero hy
     obtain ⟨hxb, hyb⟩ := labFam_op_ne_zero hy'
     obtain ⟨w, hw, hne⟩ := exists_ne_of_labOf_ne (hxa.trans_ne (hab.trans_eq hxb.symm))

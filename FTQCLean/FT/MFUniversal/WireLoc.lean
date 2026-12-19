@@ -17,7 +17,9 @@ circuits on wires `W`, each a qubit or a bit, with their ideal channels on the r
   preparation of the qubits `S` in the state `ζ`);
 * `hold S`, `reset c`, `bgate S g` on bits (waiting, reset to `0`, a reversible gate);
 * `copy q c` (the `CNOT` from the qubit `q` onto the bit `c`) and `cpauli S q a b` (the Pauli
-  `X^{a s} Z^{b s}` on the qubit `q` for the value `s` of the bits `S`).
+  `X^{a s} Z^{b s}` on the qubit `q` for the value `s` of the bits `S`);
+* `cphase c q j` (the power `S^j` of the phase gate on the qubit `q`, applied when the bit `c`,
+  if there is one, has the value `1`).
 
 The ideal channel of a location has one Kraus operator for every value of the data it reads:
 `U P_s` for the gates, `P_s` the projector on the value `s` of the bits of the location (and of
@@ -111,6 +113,10 @@ def on1 (q : W) (e : Matrix F2 F2 ℂ) : Matrix (W → F2) (W → F2) ℂ :=
 /-- The Pauli matrix `X^a Z^b`. -/
 def pauli1 (a b : F2) : Matrix F2 F2 ℂ :=
   Matrix.of fun x y => if x = y + a then (if b = 1 ∧ y = 1 then -1 else 1) else 0
+
+/-- The power `S^j = diag(1, i^j)` of the phase gate. -/
+def phaseM (j : ZMod 4) : Matrix F2 F2 ℂ :=
+  Matrix.diagonal fun x => if x = 1 then Complex.I ^ j.val else 1
 
 /-- The operator `P s` on the wire `q` for the value `s` of the wires of `S`. -/
 def ctl1 (S : Finset W) (q : W) (P : Lab S → Matrix F2 F2 ℂ) : Matrix (W → F2) (W → F2) ℂ :=
@@ -369,6 +375,23 @@ theorem conjTranspose_pauli1_mul_self (a b : F2) : (pauli1 a b)ᴴ * pauli1 a b 
     rcases f2_cases x with rfl | rfl <;> rcases f2_cases y with rfl | rfl <;>
     simp [pauli1, Matrix.mul_apply]
 
+/-- The powers of the phase gate are unitary. -/
+theorem conjTranspose_phaseM_mul_self (j : ZMod 4) : (phaseM j)ᴴ * phaseM j = 1 := by
+  rw [phaseM, diagonal_conjTranspose, diagonal_mul_diagonal, ← diagonal_one]
+  congr 1
+  funext x
+  simp only [Pi.star_apply]
+  split_ifs
+  · rw [star_pow, ← mul_pow, Complex.star_def, Complex.conj_I, neg_mul, Complex.I_mul_I,
+      neg_neg, one_pow]
+  · simp
+
+/-- The square of the phase gate is the Pauli matrix `Z`. -/
+theorem phaseM_two : phaseM 2 = pauli1 0 1 := by
+  ext x y
+  rcases f2_cases x with rfl | rfl <;> rcases f2_cases y with rfl | rfl <;>
+    simp [phaseM, pauli1, show (2 : ZMod 4).val = 2 from rfl]
+
 /-- The state `|0⟩` of a bit is normalized. -/
 theorem sum_normSq_reset (c : W) :
     ∑ s : Lab ({c} : Finset W), Complex.normSq (if s.val c = 0 then 1 else 0) = 1 := by
@@ -445,7 +468,21 @@ theorem eq_of_offImg {ι : W → W'} {σ τ : W' → F2} (h : OffImg ι σ τ) (
     exact congrFun h' a
   · exact h b fun a ha => hb ⟨a, ha⟩
 
+omit [Fintype W] [DecidableEq W] in
+/-- The set of the placed optional wire is the placed set of the optional wire. -/
+theorem toFinset_optionMap (ι : W ↪ W') (c : Option W) :
+    (c.map ι).toFinset = c.toFinset.map ι := by
+  cases c <;> simp
+
 variable [DecidableEq W']
+
+omit [Fintype W] in
+/-- The placed optional wire has the value `1` exactly when the optional wire has the value `1`
+in the configuration read along `ι`. -/
+theorem forall_toFinset_optionMap_iff (ι : W ↪ W') (c : Option W) (σ : W' → F2) :
+    (∀ w ∈ (c.map ι).toFinset, (labOf (c.map ι).toFinset σ).val w = 1) ↔
+      ∀ w ∈ c.toFinset, (labOf c.toFinset (σ ∘ ι)).val w = 1 := by
+  cases c <;> simp [labOf]
 
 omit [Fintype W] in
 /-- The value of the wires `ι '' D` is the value of the wires `D` pushed along `ι`. -/
@@ -634,6 +671,9 @@ inductive WLoc (W : Type)
   | bgate (S : Finset W) (g : Equiv.Perm (Lab S))
   /-- The Pauli `X^{a s} Z^{b s}` on the qubit `q` for the value `s` of the bits of `S`. -/
   | cpauli (S : Finset W) (q : W) (a b : Lab S → F2)
+  /-- The power `S^j` of the phase gate on the qubit `q`, applied when the bit `c`, if there is
+  one, has the value `1`. -/
+  | cphase (c : Option W) (q : W) (j : ZMod 4)
 
 namespace WLoc
 
@@ -650,10 +690,11 @@ def supp [DecidableEq W] : WLoc W → Finset W
   | copy q c => {q, c}
   | bgate S _ => S
   | cpauli S q _ _ => insert q S
+  | cphase c q _ => insert q c.toFinset
 
 /-- **The location is well typed** for the set `bit` of bits: quantum gates act on qubits,
-classical gates on bits, a copy goes from a qubit onto a bit, a controlled Pauli is controlled
-by bits and acts on a qubit; the two qubits of a `CNOT` differ and a prepared state is
+classical gates on bits, a copy goes from a qubit onto a bit, a controlled Pauli or phase gate
+is controlled by bits and acts on a qubit; the two qubits of a `CNOT` differ and a prepared state is
 normalized. -/
 def Ok [Fintype W] [DecidableEq W] (bit : W → Bool) : WLoc W → Prop
   | idle S => ∀ w ∈ S, bit w = false
@@ -665,6 +706,7 @@ def Ok [Fintype W] [DecidableEq W] (bit : W → Bool) : WLoc W → Prop
   | copy q c => bit q = false ∧ bit c = true
   | bgate S _ => ∀ w ∈ S, bit w = true
   | cpauli S q _ _ => (∀ w ∈ S, bit w = true) ∧ bit q = false
+  | cphase c q _ => (∀ w ∈ c.toFinset, bit w = true) ∧ bit q = false
 
 /-- **The ideal channel of a location**, with one Kraus operator for every value of the data it
 reads: the bits of the location, and the qubit of a copy. -/
@@ -678,6 +720,9 @@ noncomputable def fam [Fintype W] [DecidableEq W] : WLoc W → KFam (W → F2)
   | copy q c => labFam (DepthOne.permM (cnotMap q c)) {q, c}
   | bgate S g => labFam (DepthOne.permM (bgMap S g)) S
   | cpauli S q a b => labFam (ctl1 S q fun s => pauli1 (a s) (b s)) S
+  | cphase c q j =>
+    labFam (ctl1 c.toFinset q fun s => phaseM (if ∀ w ∈ c.toFinset, s.val w = 1 then j else 0))
+      c.toFinset
 
 /-- **The location placed on the wires `ι w`.** -/
 noncomputable def map (ι : W ↪ W') : WLoc W → WLoc W'
@@ -691,6 +736,7 @@ noncomputable def map (ι : W ↪ W') : WLoc W → WLoc W'
   | bgate S g => bgate (S.map ι) ((labEquiv ι S).permCongr g)
   | cpauli S q a b => cpauli (S.map ι) (ι q) (fun s => a (labPull ι S s))
       fun s => b (labPull ι S s)
+  | cphase c q j => cphase (c.map ι) (ι q) j
 
 variable [Fintype W] [DecidableEq W]
 
@@ -718,6 +764,10 @@ theorem isProj_fam {bit : W → Bool} {k : WLoc W} (h : k.Ok bit) : k.fam.IsProj
     exact isProj_labFam (conjTranspose_ctl1_mul_self
       (fun hq => Bool.false_ne_true (h.2.symm.trans (h.1 q hq)))
       fun _ => conjTranspose_pauli1_mul_self _ _) S
+  | cphase c q j =>
+    exact isProj_labFam (conjTranspose_ctl1_mul_self
+      (fun hq => Bool.false_ne_true (h.2.symm.trans (h.1 q hq)))
+      fun _ => conjTranspose_phaseM_mul_self _) _
 
 /-- **The Kraus operators of the ideal channel of a location act on its wires.** -/
 theorem fam_local (k : WLoc W) (a : k.fam.idx) :
@@ -744,6 +794,9 @@ theorem fam_local (k : WLoc W) (a : k.fam.idx) :
   | cpauli S q x y =>
     exact (isSupportedOn_ctl1 (Finset.mem_insert_self q S) (Finset.subset_insert q S)).mul
       ((isSupportedOn_projOn S a).mono (Finset.subset_insert q S))
+  | cphase c q j =>
+    exact (isSupportedOn_ctl1 (Finset.mem_insert_self q _) (Finset.subset_insert q _)).mul
+      ((isSupportedOn_projOn _ a).mono (Finset.subset_insert q _))
 
 /-- A transition of a Kraus operator of a location changes only wires of the location. -/
 theorem apply_off_supp (k : WLoc W) (a : k.fam.idx) {x y : W → F2} (h : k.fam.op a y x ≠ 0)
@@ -755,7 +808,7 @@ omit [Fintype W] in
 /-- The wires of a location placed on other wires are the placed wires of the location. -/
 theorem supp_map [DecidableEq W'] (ι : W ↪ W') (k : WLoc W) :
     (k.map ι).supp = k.supp.map ι := by
-  cases k <;> simp [map, supp, Finset.map_insert]
+  cases k <;> simp [map, supp, Finset.map_insert, toFinset_optionMap]
 
 variable [Fintype W'] [DecidableEq W']
 
@@ -779,6 +832,7 @@ theorem ok_map (ι : W ↪ W') {bit : W → Bool} {bit' : W' → Bool} (hb : ∀
   | copy q c => exact ⟨(hb q).trans h.1, (hb c).trans h.2⟩
   | bgate S g => exact hS h
   | cpauli S q a b => exact ⟨hS h.1, (hb q).trans h.2⟩
+  | cphase c q j => exact ⟨by rw [toFinset_optionMap]; exact hS h.1, (hb q).trans h.2⟩
 
 /-- **The ideal channel of a location placed on other wires**: every Kraus operator of the
 channel of the location, placed on the wires `ι w`, is a Kraus operator of the channel of the
@@ -817,6 +871,10 @@ theorem spanLE_liftK_map (ι : W ↪ W') (k : WLoc W) :
   | cpauli S q x y =>
     exact fun s => ⟨_, (liftI_mul_projOn ι (liftI_ctl1 ι rfl q fun σ => by
       simp only [labPull_labOf_map]) rfl s).symm⟩
+  | cphase c q j =>
+    exact fun s => ⟨_, (liftI_mul_projOn ι (liftI_ctl1 ι (toFinset_optionMap ι c).symm q
+      fun σ => by simp only [forall_toFinset_optionMap_iff]) (toFinset_optionMap ι c).symm
+      s).symm⟩
 
 end WLoc
 

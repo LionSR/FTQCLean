@@ -14,6 +14,9 @@ the repetition code of seven bits on the bits (`MFGad.mfCode`).
 * **Gates** (`idle`, `cnot`, `had`), **classical gates** (`hold`, `reset`, `bgate`) and **Pauli
   gates controlled by bits** (`cpauli`): transversal, the column `i` acting on the data wires
   `i` of the blocks; the copy `i` of the repetition code controls the qubit `i`.
+* **Powers of the phase gate** (`cphase`), controlled by at most one bit: the inverse power on
+  every qubit of the block, the copy `i` of the bit controlling the qubit `i` (the transversal
+  phase gate of the 7-qubit code is the inverse of the logical one).
 * **Error correction of a qubit** (`ecQ`): the measurement-free Steane EC gadget of
   `FTQCLean.FT.MFUniversal.WireMF` (Figure 15.5), every seven-qubit preparation replaced by the
   encoder of `|0̄⟩` from single-qubit preparations, Hadamard gates and `CNOT`s (`encL`).
@@ -196,10 +199,13 @@ noncomputable def copyG (q c : W) : List (WLoc (W × ECQ2)) :=
       (decG (dW j) fun i => rW 0 i j).map (Function.Embedding.sectR c ECQ2)
 
 /-- **The locations of the gadget of a location**: the verified preparation for a preparation,
-the copy gadget for a copy, and the seven columns of the transversal gadget otherwise. -/
+the copy gadget for a copy, the seven columns of the inverse power for a power of the phase
+gate (the transversal phase gate of the 7-qubit code is the inverse of the logical one), and
+the seven columns of the transversal gadget otherwise. -/
 noncomputable def gadL : WLoc W → List (WLoc (W × ECQ2))
   | WLoc.prep S _ => S.toList.flatMap prepG
   | WLoc.copy q c => copyG q c
+  | WLoc.cphase c q j => (List.finRange 7).map fun i => (WLoc.cphase c q (-j)).map (col i)
   | k => (List.finRange 7).map fun i => k.map (col i)
 
 variable (W) in
@@ -411,6 +417,11 @@ theorem tabLoc_had {bit : X → Bool} {a : X} (h : bit a = false) : TabLoc bit (
 theorem tabLoc_cnot {bit : X → Bool} {a b : X} (hab : a ≠ b) (ha : bit a = false)
     (hb : bit b = false) : TabLoc bit (WLoc.cnot a b) :=
   ⟨⟨hab, ha, hb⟩, (fun _ _ e => nomatch e), Finset.card_le_two.trans (by norm_num)⟩
+
+/-- A power of the phase gate, controlled by at most one bit, is a location of a table. -/
+theorem tabLoc_cphase {bit : X → Bool} {c : Option X} {q : X} (j : ZMod 4)
+    (h : (WLoc.cphase c q j).Ok bit) (j' : ZMod 4) : TabLoc bit (WLoc.cphase c q j') :=
+  ⟨h, (fun _ _ e => nomatch e), (Finset.card_insert_le _ _).trans (by cases c <;> simp)⟩
 
 /-- A reset of a bit is a location of a table. -/
 theorem tabLoc_reset {bit : X → Bool} {c : X} (h : bit c = true) : TabLoc bit (WLoc.reset c) :=
@@ -689,6 +700,9 @@ theorem tabLoc_or_col_of_mem_gadL {bit : W → Bool} {k : WLoc W} (hk : k ∈ mf
     rw [gadL, Finset.toList_singleton, List.flatMap_singleton] at hx
     exact Or.inl (tabLoc_of_mem_prepG (hk.1.1 q (Finset.mem_singleton_self q)) hx)
   | copy q c => exact Or.inl (tabLoc_of_mem_copyG hk.1.1 hk.1.2 hx)
+  | cphase c q j =>
+    obtain ⟨i, -, rfl⟩ := List.mem_map.1 hx
+    exact Or.inl ((tabLoc_cphase j hk.1 (-j)).map _ fun w => Bool.or_false (bit w))
   | _ =>
     obtain ⟨i, -, rfl⟩ := List.mem_map.1 hx
     exact Or.inr ⟨i, rfl⟩
