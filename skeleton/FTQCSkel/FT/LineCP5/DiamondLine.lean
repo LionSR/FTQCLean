@@ -56,17 +56,14 @@ section Lift
 variable {Q : Type} [Fintype Q] [DecidableEq Q]
 
 omit [Fintype Q] in
-/-- A location acts on at most two qubits. -/
-theorem card_opSupp_le (op : Op Q) : (opSupp op).card ≤ 2 := by
-  cases op with
-  | cnot a c _ => exact (card_insert_le _ _).trans (by simp)
-  | _ => simp [opSupp]
-
-omit [Fintype Q] in
-/-- The qubits of a location have at most four configurations. -/
+/-- The qubits of a location (at most two) have at most four configurations. -/
 theorem card_opSupp_fun_le (op : Op Q) : Fintype.card (opSupp op → F2) ≤ 4 := by
+  have h : (opSupp op).card ≤ 2 := by
+    cases op with
+    | cnot a c _ => exact (card_insert_le _ _).trans (by simp)
+    | _ => simp [opSupp]
   rw [Fintype.card_fun, ZMod.card, Fintype.card_coe]
-  calc 2 ^ (opSupp op).card ≤ 2 ^ 2 := Nat.pow_le_pow_right (by norm_num) (card_opSupp_le op)
+  calc 2 ^ (opSupp op).card ≤ 2 ^ 2 := Nat.pow_le_pow_right (by norm_num) h
     _ = 4 := by norm_num
 
 /-- **A bound on the qubits of `S` lifts to the register**: if `c 1 - A ≥ 0` on the qubits of
