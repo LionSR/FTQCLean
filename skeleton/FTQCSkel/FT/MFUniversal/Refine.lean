@@ -129,14 +129,87 @@ theorem getD_flatMap_range {α : Type} (sub : ℕ → List α) (len : ℕ → �
 
 end Generic
 
--- SKEL unit=g15.mu_refine size=M route=no fault: listProds_mfSub; else supported on ftSupp l
+/-- **A product of one Kraus operator per location of a list of locations**, the head acting
+first, is one of the products `listProds` of the list. -/
+theorem prodUpTo_mem_listProds {X Q : Type} [Fintype X] [DecidableEq X] :
+    ∀ (G : List (KFam X × Finset Q)) (Y : ℕ → Matrix X X ℂ),
+      (∀ i, ∀ hi : i < G.length, Y i ∈ Set.range G[i].1.op) → prodUpTo Y G.length ∈ listProds G
+  | [], _, _ => rfl
+  | g :: gs, Y, hY => by
+    obtain ⟨k, hk⟩ := hY 0 (by simp)
+    refine ⟨k, prodUpTo (fun t => Y (1 + t)) gs.length,
+      prodUpTo_mem_listProds gs _ fun i hi => ?_, ?_⟩
+    · have h := hY (i + 1) (by simp [hi])
+      rw [List.getElem_cons_succ] at h
+      simpa only [Nat.add_comm i 1] using h
+    · rw [List.length_cons, Nat.add_comm, prodUpTo_add, prodUpTo_succ, prodUpTo_zero,
+        Matrix.mul_one, ← hk]
+      rfl
+
+/-- A product of operators supported on `T` is supported on `T`. -/
+theorem isSupportedOn_prodUpTo {ι : Type} [Fintype ι] [DecidableEq ι] {T : Finset ι}
+    {Y : ℕ → Matrix (ι → F2) (ι → F2) ℂ} :
+    ∀ {n : ℕ}, (∀ t < n, (Y t).IsSupportedOn T) → (prodUpTo Y n).IsSupportedOn T
+  | 0, _ => Matrix.isSupportedOn_one T
+  | n + 1, h => (h n (by omega)).mul (isSupportedOn_prodUpTo fun t ht => h t (by omega))
+
+/-- The group of `l + 1` starts after the `mlen l` locations of the group of `l`. -/
+theorem mfStart_succ (l : ℕ) : mfStart (l + 1) = mfStart l + mlen l :=
+  List.sum_range_succ _ _
+
+/-- The groups of the `118` locations of the gadget with measurements fill the `mfN` locations of
+the measurement-free gadget. -/
+theorem mfStart_eq_mfN : mfStart 118 = mfN := by
+  have h := length_mfList
+  rw [mfList, List.length_flatMap] at h
+  simp only [length_mfSub] at h
+  exact h
+
+/-- The locations of the group of the location `l < 118` are locations of the measurement-free
+gadget. -/
+theorem mfStart_add_lt {l i : ℕ} (hl : l < 118) (hi : i < mlen l) : mfStart l + i < mfN := by
+  have h := sum_map_range_le mlen (Nat.succ_le_of_lt hl)
+  rw [List.sum_range_succ] at h
+  change mfStart l + mlen l ≤ mfStart 118 at h
+  rw [← mfStart_eq_mfN]
+  omega
+
+/-- The location `i < mlen l` of the group of `l` is the entry `i` of `mfSub l`. -/
+theorem mfList_getD_mem {l i : ℕ} (hl : l < 118) (hi : i < mlen l) :
+    mfList.getD (mfStart l + i) (KFam.one, ∅) ∈ mfSub l := by
+  rw [(getD_mfList hl hi).1, List.getD_eq_getElem _ _ (by rwa [length_mfSub])]
+  exact List.getElem_mem _
+
 /-- **A group of locations of the measurement-free gadget composes to an operator allowed at the
 location it refines**: a combination of ideal Kraus operators if no location of the group is
 faulty, an operator on the qubits of the location otherwise. -/
 theorem prodUpTo_group_mem (F : Finset ℕ) {l : ℕ} (hl : l < 118) (Y : ℕ → Matrix Reg2 Reg2 ℂ)
     (hY : ∀ i < mlen l, Y i ∈ mfLocSet F (mfStart l + i)) :
     prodUpTo Y (mlen l) ∈ Submodule.span ℂ (ftLocSet (F.image mfGrp) l) := by
-  sorry
+  by_cases hlF : l ∈ F.image mfGrp
+  · rw [ftLocSet, ite_eq_left hlF, faultSet2, ← supportedOperators_eq_span_piKron]
+    refine isSupportedOn_prodUpTo fun i hi => ?_
+    have hsub : mfSupp (mfStart l + i) ⊆ ftSupp l := mfSub_supp_subset hl (mfList_getD_mem hl hi)
+    have hYi := hY i hi
+    by_cases hiF : mfStart l + i ∈ F
+    · rw [mfLocSet, ite_eq_left hiF] at hYi
+      obtain ⟨B, hB⟩ := hYi
+      rw [← hB]
+      exact (Matrix.isSupportedOn_piKron_ite _ B).mono hsub
+    · rw [mfLocSet, ite_eq_right hiF] at hYi
+      obtain ⟨k, hk⟩ := hYi
+      rw [← hk]
+      exact (mfGate_local (mfStart_add_lt hl hi) k).mono hsub
+  · have hnot : ∀ i < mlen l, mfStart l + i ∉ F := fun i hi hF =>
+      hlF (Finset.mem_image.2 ⟨_, hF, (getD_mfList hl hi).2⟩)
+    rw [ftLocSet, ite_eq_right hlF]
+    refine listProds_mfSub hl ?_
+    rw [← length_mfSub]
+    refine prodUpTo_mem_listProds _ _ fun i hi => ?_
+    have hi' : i < mlen l := by rwa [length_mfSub] at hi
+    have hYi := hY i hi'
+    rwa [mfLocSet, ite_eq_right (hnot i hi'), mfGate, (getD_mfList hl hi').1,
+      List.getD_eq_getElem _ _ hi] at hYi
 
 -- SKEL unit=g15.mu_refine size=M route=prodSet_flatMap_subset with the groups of mfLocSet F
 /-- **The measurement-free gadget against the gadget with measurements**: every product of one

@@ -77,6 +77,126 @@ theorem cliffordTLogApprox_of_normEquationHyp {A B : ℝ} (h : NormEquationHyp A
   rw [add_mul]
   linarith
 
+/-! ### Words with an even number of letters `R_{π/8}^{±1}` are exact -/
+
+/-- Multiplying by an element of `ℤ[ω]` preserves the denominator exponent. -/
+theorem HasDenom.smul_toC {U : Matrix (Fin 2) (Fin 2) ℂ} {k : ℕ} (z : ZOmega)
+    (hU : HasDenom U k) : HasDenom (toC z • U) k := by
+  obtain ⟨M, hM⟩ := hU
+  exact ⟨fun i j => z * M i j, fun i j => by
+    rw [Matrix.smul_apply, hM, smul_eq_mul, toC_mul, mul_div_assoc]⟩
+
+/-- The conjugate transpose preserves the denominator exponent. -/
+theorem HasDenom.conjTranspose {U : Matrix (Fin 2) (Fin 2) ℂ} {k : ℕ} (hU : HasDenom U k) :
+    HasDenom Uᴴ k := by
+  obtain ⟨M, hM⟩ := hU
+  refine ⟨fun i j => ZOmega.conj (M j i), fun i j => ?_⟩
+  rw [Matrix.conjTranspose_apply, hM, toC_conj, star_div₀, star_pow, Complex.star_def,
+    star_sqrt2]
+
+/-- `(e^{iπ/8})² = ω`. -/
+theorem eighth_sq : eighth ^ 2 = zeta := by
+  rw [eighth, sq, ← Complex.exp_add, zeta_eq_exp]
+  congr 1
+  push_cast
+  ring
+
+/-- `e^{iπ/8} ≠ 0`. -/
+theorem eighth_ne_zero : eighth ≠ 0 := Complex.exp_ne_zero _
+
+/-- The complex conjugate of `e^{iπ/8}` is its inverse. -/
+theorem conj_eighth : (starRingEnd ℂ) eighth = eighth⁻¹ := by
+  rw [eighth, ← Complex.exp_conj, ← Complex.exp_neg, map_mul, Complex.conj_ofReal,
+    Complex.conj_I, mul_neg]
+
+/-- `H' = -i H` has all entries in `(1/√2) ℤ[ω]`. -/
+theorem hasDenom_su2H : HasDenom (ofF2 su2H) 1 := by
+  have e : su2H = toC (-omega8 ^ 2) • toF2 (Gate.mat .H) := by
+    rw [Gate.mat_H_eq_su2H, smul_smul, toC_neg, toC_omega8_pow, zeta_sq, neg_mul,
+      Complex.I_mul_I, neg_neg, one_smul]
+  rw [e]
+  exact (by simpa using Gate.hasDenom .H : HasDenom (Gate.mat .H) 1).smul_toC _
+
+/-- `e^{iπ/8} R_{π/8} = diag(1, ω)` has all entries in `ℤ[ω]`. -/
+theorem hasDenom_eighth_smul_su2T : HasDenom (ofF2 (eighth • su2T)) 0 := by
+  have e : ofF2 (eighth • su2T) = Gate.mat .T := Gate.mat_T_eq.symm
+  rw [e]
+  simpa using Gate.hasDenom .T
+
+/-- `e^{iπ/8} R_{π/8}† = diag(ω, 1)` has all entries in `ℤ[ω]`. -/
+theorem hasDenom_eighth_smul_star_su2T : HasDenom (ofF2 (eighth • star su2T)) 0 := by
+  have e : eighth • star su2T = toC omega8 • star (eighth • su2T) := by
+    rw [star_smul, smul_smul, toC_omega8, ← eighth_sq, Complex.star_def, conj_eighth, sq,
+      mul_assoc, mul_inv_cancel₀ eighth_ne_zero, mul_one]
+  rw [e]
+  exact hasDenom_eighth_smul_su2T.conjTranspose.smul_toC omega8
+
+/-- `H' ≠ R_{π/8}`: their `x`-coordinates `1/√2` and `0` differ. -/
+theorem su2HSU_ne_su2TSU : su2HSU ≠ su2TSU := by
+  intro h
+  have h' : su2H = su2T := congrArg Subtype.val h
+  rw [su2H_eq_su2OfAxis, su2T, rot_eq_rotAxis_ez, rotAxis] at h'
+  have := (su2OfAxis_injective h').2.1
+  simp [ez] at this
+
+/-- `H' ≠ R_{π/8}†`: their `x`-coordinates `1/√2` and `0` differ. -/
+theorem su2HSU_ne_inv_su2TSU : su2HSU ≠ su2TSU⁻¹ := by
+  intro h
+  have h' : su2H = star su2T := congrArg Subtype.val h
+  rw [su2H_eq_su2OfAxis, su2T, rot_eq_rotAxis_ez, rotAxis, star_eq_conjTranspose,
+    su2OfAxis_conjTranspose] at h'
+  have := (su2OfAxis_injective h').2.1
+  simp [ez] at this
+
+/-- `R_{π/8} ≠ R_{π/8}†`: their `z`-coordinates `± sin (π/8)` differ. -/
+theorem su2TSU_ne_inv : su2TSU ≠ su2TSU⁻¹ := by
+  intro h
+  have h' : su2T = star su2T := congrArg Subtype.val h
+  rw [su2T, rot_eq_rotAxis_ez, rotAxis, star_eq_conjTranspose, su2OfAxis_conjTranspose] at h'
+  have := (su2OfAxis_injective h').2.2.2
+  have hs : 0 < Real.sin (Real.pi / 8) :=
+    Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])
+  rw [show ez 2 = 1 by simp [ez], mul_one] at this
+  linarith
+
+/-- The product of a word over `{H', H'†, R_{π/8}, R_{π/8}†}` with `n` letters `R_{π/8}^{±1}`,
+multiplied by `e^{iπn/8}`, has all entries in `(1/√2^k) ℤ[ω]`, `k` the length of the word. -/
+theorem hasDenom_eighth_pow_smul_prod {l : List SU[F2]} (hl : IsWord cliffordTGateSet l) :
+    HasDenom (ofF2 (eighth ^ (l.count su2TSU + l.count su2TSU⁻¹) •
+      ((l.prod : SU[F2]) : Matrix F2 F2 ℂ))) l.length := by
+  induction l with
+  | nil =>
+    simp only [List.count_nil, add_zero, pow_zero, one_smul, List.prod_nil,
+      OneMemClass.coe_one, List.length_nil]
+    exact hasDenom_one
+  | cons g l ih =>
+    have hg : g ∈ cliffordTGateSet := hl g List.mem_cons_self
+    have hl' : IsWord cliffordTGateSet l := fun x hx => hl x (List.mem_cons_of_mem _ hx)
+    have key : ∃ d e : ℕ, d ≤ 1 ∧
+        (g :: l).count su2TSU + (g :: l).count su2TSU⁻¹ =
+          e + (l.count su2TSU + l.count su2TSU⁻¹) ∧
+        HasDenom (ofF2 (eighth ^ e • (g : Matrix F2 F2 ℂ))) d := by
+      have h1 := su2HSU_ne_su2TSU
+      have h2 := su2HSU_ne_inv_su2TSU
+      have h3 := su2TSU_ne_inv
+      simp only [cliffordTGateSet, Set.mem_insert_iff, Set.mem_singleton_iff] at hg
+      rcases hg with rfl | rfl | rfl | rfl
+      · refine ⟨1, 0, le_rfl, by simp [h1, h2], ?_⟩
+        rw [pow_zero, one_smul]
+        exact hasDenom_su2H
+      · refine ⟨1, 0, le_rfl, by simp [h1, h2, inv_eq_iff_eq_inv], ?_⟩
+        rw [pow_zero, one_smul]
+        exact hasDenom_su2H.conjTranspose
+      · refine ⟨0, 1, zero_le_one, by simp [h3]; ring, ?_⟩
+        rw [pow_one]
+        exact hasDenom_eighth_smul_su2T
+      · refine ⟨0, 1, zero_le_one, by simp [Ne.symm h3]; ring, ?_⟩
+        rw [pow_one]
+        exact hasDenom_eighth_smul_star_su2T
+    obtain ⟨d, e, hd, he, hD⟩ := key
+    rw [he, pow_add, List.prod_cons, MulMemClass.coe_mul, ← smul_mul_smul_comm, ofF2_mul]
+    exact (hD.mul (ih hl')).mono (by simp only [List.length_cons]; omega)
+
 -- SKEL unit=g15.sy_statement size=M route=induction on the word, tracking the phase
 /-- The product of a word over `{H', H'†, R_{π/8}, R_{π/8}†}` in which the letters `R_{π/8}`
 and `R_{π/8}†` occur an even number of times in total has all entries in `(1/√2^k) ℤ[ω]`,
@@ -84,7 +204,15 @@ and `R_{π/8}†` occur an even number of times in total has all entries in `(1/
 theorem hasDenom_prod_of_even {l : List SU[F2]} (hl : IsWord cliffordTGateSet l)
     (he : Even (l.count su2TSU + l.count su2TSU⁻¹)) :
     HasDenom (ofF2 ((l.prod : SU[F2]) : Matrix F2 F2 ℂ)) l.length := by
-  sorry
+  obtain ⟨m, hm⟩ := he
+  have h := (hasDenom_eighth_pow_smul_prod hl).smul_toC (omega8 ^ (7 * m))
+  have hc : toC (omega8 ^ (7 * m)) * eighth ^ (m + m) = 1 := by
+    rw [toC_omega8_pow, ← two_mul, pow_mul eighth, eighth_sq, ← pow_add,
+      show 7 * m + m = 8 * m by ring, pow_mul, zeta_pow_eight, one_pow]
+  rw [hm] at h
+  change HasDenom (toC (omega8 ^ (7 * m)) • eighth ^ (m + m) •
+    ((l.prod : SU[F2]) : Matrix F2 F2 ℂ)) l.length at h
+  rwa [smul_smul, hc, one_smul] at h
 
 -- SKEL unit=g15.sy_statement size=M route=parity argument, exists_normEquationHyp_iff
 /-- Clause (i) of Theorem 15.2 implies the norm-equation hypothesis for some constants. -/
