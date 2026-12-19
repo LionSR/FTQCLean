@@ -108,6 +108,30 @@ private theorem lift_conjTranspose (ι : α ↪ β) (N : Matrix (α → X) (α �
   rw [lift_eq_kron, lift_eq_kron, conjTranspose_submatrix, conjTranspose_kronecker,
     conjTranspose_one]
 
+/-- Placement along an embedding is additive. -/
+private theorem lift_add (ι : α ↪ β) (N N' : Matrix (α → X) (α → X) ℂ) :
+    lift ι (N + N') = lift ι N + lift ι N' := by
+  ext σ τ
+  simp only [lift_apply, Matrix.add_apply]
+  split_ifs <;> simp
+
+/-- **The sum of the products `N_kᴴ N_k` of placed operators** is the sum placed. -/
+private theorem sum_lift_conjTranspose_mul [Fintype X] {I T : Type} [Fintype T]
+    (ι : α ↪ β) (e : (α → X) ≃ T) (s : Finset I) (f : I → Matrix T T ℂ) :
+    ∑ k ∈ s, (lift ι ((f k).submatrix e e))ᴴ * lift ι ((f k).submatrix e e) =
+      lift ι ((∑ k ∈ s, (f k)ᴴ * f k).submatrix e e) := by
+  classical
+  have hs : (∑ k ∈ s, (f k)ᴴ * f k).submatrix e e =
+      ∑ k ∈ s, ((f k)ᴴ * f k).submatrix e e := by
+    ext x y
+    simp [Matrix.sum_apply]
+  have h := map_sum (AddMonoidHom.mk' (lift ι) (lift_add ι))
+    (fun k => ((f k)ᴴ * f k).submatrix e e) s
+  simp only [AddMonoidHom.mk'_apply] at h
+  rw [hs, h]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [lift_conjTranspose, ← lift_mul, conjTranspose_submatrix, submatrix_mul_equiv]
+
 /-- **Conjugation by a product decoder commutes with placement**: for `D D† = 1`,
 `(⨂_β D) (N placed) (⨂_β D)† = ((⨂_α D) N (⨂_α D)†) placed`. -/
 private theorem piKron_lift_conj [DecidableEq α] {Y : Type} [Fintype X] [DecidableEq Y]
@@ -124,6 +148,80 @@ private theorem piKron_lift_conj [DecidableEq α] {Y : Type} [Fintype X] [Decida
     ← mul_kronecker_mul, Matrix.mul_one, hc]
 
 end CutLift
+
+/-! ### Identities of Kraus sums on filtered inputs -/
+
+section KrausSum
+
+variable {S T I J : Type} [Fintype S]
+
+/-- A Kraus sum is additive and homogeneous in its input. -/
+private theorem sum_conj_add_smul (s : Finset I) (G : I → Matrix S S ℂ) (X Y : Matrix S S ℂ)
+    (c : ℂ) :
+    ∑ k ∈ s, G k * (X + c • Y) * (G k)ᴴ =
+      ∑ k ∈ s, G k * X * (G k)ᴴ + c • ∑ k ∈ s, G k * Y * (G k)ᴴ := by
+  simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
+    Finset.sum_add_distrib, Finset.smul_sum]
+
+/-- **Two Kraus sums agreeing on the Hermitian inputs passing a filter agree on every input
+passing it on both sides**: such an input is `H₁ + i H₂` with `H₁`, `H₂` Hermitian and passing
+the filter. -/
+private theorem sum_conj_eq_of_filt {P : Matrix S S ℂ} (hP : P.IsHermitian)
+    {K : I → Matrix S S ℂ} {G : J → Matrix S S ℂ} (s : Finset I) (s' : Finset J)
+    (h : ∀ σ : Matrix S S ℂ, P * σ = σ → σ.IsHermitian →
+      ∑ k ∈ s, K k * σ * (K k)ᴴ = ∑ i ∈ s', G i * σ * (G i)ᴴ)
+    {σ : Matrix S S ℂ} (h1 : P * σ = σ) (h2 : σ * P = σ) :
+    ∑ k ∈ s, K k * σ * (K k)ᴴ = ∑ i ∈ s', G i * σ * (G i)ᴴ := by
+  have hs : P * σᴴ = σᴴ := by
+    rw [← hP.eq, ← conjTranspose_mul, h2]
+  set H₁ : Matrix S S ℂ := (2⁻¹ : ℂ) • (σ + σᴴ)
+  set H₂ : Matrix S S ℂ := (-(2⁻¹ * Complex.I)) • (σ - σᴴ)
+  have he : σ = H₁ + Complex.I • H₂ := by
+    ext i j
+    simp only [H₁, H₂, Matrix.add_apply, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul]
+    linear_combination (2⁻¹ * (σ i j - σᴴ i j)) * Complex.I_sq
+  have hH₁ : H₁.IsHermitian := by
+    simp only [H₁, IsHermitian, conjTranspose_smul, conjTranspose_add, conjTranspose_conjTranspose,
+      star_inv₀, star_ofNat, add_comm]
+  have hH₂ : H₂.IsHermitian := by
+    simp only [H₂, IsHermitian, conjTranspose_smul, conjTranspose_sub, conjTranspose_conjTranspose,
+      star_neg, star_mul', star_inv₀, star_ofNat, Complex.star_def, Complex.conj_I]
+    rw [← neg_sub, smul_neg, ← neg_smul]
+    ring_nf
+  have hP₁ : P * H₁ = H₁ := by simp only [H₁, Matrix.mul_smul, Matrix.mul_add, h1, hs]
+  have hP₂ : P * H₂ = H₂ := by simp only [H₂, Matrix.mul_smul, Matrix.mul_sub, h1, hs]
+  rw [he, sum_conj_add_smul, sum_conj_add_smul, h H₁ hP₁ hH₁, h H₂ hP₂ hH₂]
+
+omit [Fintype S] in
+/-- An environment slice of a sum is the sum of the slices. -/
+private theorem esl_sum {α : Type} (s : Finset I) (N : I → Matrix (α × T) (α × T) ℂ)
+    (t t' : T) : EnvSlice.esl t t' (∑ k ∈ s, N k) = ∑ k ∈ s, EnvSlice.esl t t' (N k) := by
+  ext x y
+  simp [EnvSlice.esl, Matrix.sum_apply]
+
+/-- **Two Kraus sums agreeing on the Hermitian inputs passing a filter agree, tensored with the
+identity, on the Hermitian inputs passing the filter tensored with the identity**: the
+environment slices of such an input pass the filter on both sides. -/
+private theorem sum_conj_kron_one [Fintype T] [DecidableEq T] {P : Matrix S S ℂ}
+    (hP : P.IsHermitian)
+    {K : I → Matrix S S ℂ} {G : J → Matrix S S ℂ} (s : Finset I) (s' : Finset J)
+    (h : ∀ σ : Matrix S S ℂ, P * σ = σ → σ.IsHermitian →
+      ∑ k ∈ s, K k * σ * (K k)ᴴ = ∑ i ∈ s', G i * σ * (G i)ᴴ)
+    {τ : Matrix (S × T) (S × T) ℂ} (h1 : (P ⊗ₖ (1 : Matrix T T ℂ)) * τ = τ)
+    (h2 : τ.IsHermitian) :
+    ∑ k ∈ s, (K k ⊗ₖ (1 : Matrix T T ℂ)) * τ * (K k ⊗ₖ (1 : Matrix T T ℂ))ᴴ =
+      ∑ i ∈ s', (G i ⊗ₖ (1 : Matrix T T ℂ)) * τ * (G i ⊗ₖ (1 : Matrix T T ℂ))ᴴ := by
+  have h3 : τ * (P ⊗ₖ (1 : Matrix T T ℂ)) = τ := by
+    have := congrArg conjTranspose h1
+    rwa [conjTranspose_mul, conjTranspose_kronecker, conjTranspose_one, hP.eq, h2.eq] at this
+  refine EnvSlice.esl_ext fun t t' => ?_
+  simp only [esl_sum, conjTranspose_kronecker, conjTranspose_one, EnvSlice.esl_mul_kron_one,
+    EnvSlice.esl_kron_one_mul]
+  refine sum_conj_eq_of_filt hP s s' h ?_ ?_
+  · rw [← EnvSlice.esl_kron_one_mul, h1]
+  · rw [← EnvSlice.esl_mul_kron_one, h3]
+
+end KrausSum
 
 /-! ### Placed operators in the decoded coordinates of all the blocks -/
 
@@ -253,6 +351,154 @@ private theorem dconj_eq {B B' : Type} [Fintype B] [DecidableEq B] [Fintype B'] 
 
 end Decoded
 
+/-! ### Operators on the blocks of a location, in decoded coordinates of all the blocks -/
+
+section DLift
+
+variable {Lb' Rb W Eb : Type} [Fintype Lb'] [DecidableEq Lb'] [Fintype Rb] [DecidableEq Rb]
+  [Fintype W] [DecidableEq W] [Fintype Eb] [DecidableEq Eb] {α B : Type} [Fintype α]
+  [DecidableEq α] [Fintype B] [DecidableEq B]
+
+/-- **An operator on the decoded register of the blocks `α`**, with the syndromes and the
+environments of their systems, **placed on the blocks `pos α`**: the identity on the logical
+systems, the syndromes and the environments of the other blocks. -/
+private noncomputable def dlift (pos : α ↪ B)
+    (M : Matrix ((α → Lb) × ((α → Rb) × (α × W → Eb)))
+      ((α → Lb) × ((α → Rb) × (α × W → Eb))) ℂ) :
+    Matrix ((B → Lb) × (B → Rb × (W → Eb))) ((B → Lb) × (B → Rb × (W → Eb))) ℂ :=
+  (lift pos (M.submatrix (regL α W Lb Rb Eb) (regL α W Lb Rb Eb))).submatrix
+    (BlockCode.pairEquiv B Lb (Rb × (W → Eb))).symm
+    (BlockCode.pairEquiv B Lb (Rb × (W → Eb))).symm
+
+/-- The decoded register of the blocks `B` cut into that of the blocks `pos α`, regrouped, and
+that of the other blocks. -/
+private noncomputable def dE (pos : α ↪ B) :
+    (B → Lb) × (B → Rb × (W → Eb)) ≃ ((α → Lb) × ((α → Rb) × (α × W → Eb))) ×
+      ({b // b ∉ univ.map pos} → Lb × (Rb × (W → Eb))) :=
+  (BlockCode.pairEquiv B Lb (Rb × (W → Eb))).symm.trans
+    ((cutE pos _).trans (Equiv.prodCongr (regL α W Lb Rb Eb) (Equiv.refl _)))
+
+omit [Fintype Lb] [Fintype Rb] [DecidableEq W] [Fintype Eb] [DecidableEq α] in
+/-- The placed operator is the operator tensor the identity on the other blocks. -/
+private theorem dlift_eq_kron (pos : α ↪ B)
+    (M : Matrix ((α → Lb) × ((α → Rb) × (α × W → Eb)))
+      ((α → Lb) × ((α → Rb) × (α × W → Eb))) ℂ) :
+    dlift pos M = (M ⊗ₖ (1 : Matrix ({b // b ∉ univ.map pos} → Lb × (Rb × (W → Eb)))
+      ({b // b ∉ univ.map pos} → Lb × (Rb × (W → Eb))) ℂ)).submatrix (dE pos) (dE pos) := by
+  rw [dlift, lift_eq_kron]
+  rfl
+
+/-- Placement on the blocks `pos α` is multiplicative. -/
+private theorem dlift_mul (pos : α ↪ B)
+    (M M' : Matrix ((α → Lb) × ((α → Rb) × (α × W → Eb)))
+      ((α → Lb) × ((α → Rb) × (α × W → Eb))) ℂ) :
+    dlift pos (M * M') = dlift pos M * dlift pos M' := by
+  simp only [dlift_eq_kron, submatrix_mul_equiv, ← mul_kronecker_mul, Matrix.mul_one]
+
+omit [Fintype Lb] [Fintype Rb] [DecidableEq W] [Fintype Eb] [DecidableEq α] in
+/-- The zero operator placed is zero. -/
+private theorem dlift_zero (pos : α ↪ B) :
+    dlift pos (0 : Matrix ((α → Lb) × ((α → Rb) × (α × W → Eb)))
+      ((α → Lb) × ((α → Rb) × (α × W → Eb))) ℂ) = 0 := by
+  rw [dlift_eq_kron, zero_kronecker, submatrix_zero]
+  rfl
+
+omit [Fintype Lb] [Fintype Rb] [DecidableEq W] [Fintype Eb] [DecidableEq α] in
+/-- **A logical operator times an operator on the syndromes and environments, placed**, is the
+logical operator placed times the other one placed. -/
+private theorem dlift_kronecker (pos : α ↪ B) (U : Matrix (α → Lb) (α → Lb) ℂ)
+    (A' : Matrix ((α → Rb) × (α × W → Eb)) ((α → Rb) × (α × W → Eb)) ℂ) :
+    dlift pos (U ⊗ₖ A') =
+      lift pos U ⊗ₖ lift pos (A'.submatrix (regS α W Rb Eb) (regS α W Rb Eb)) := by
+  ext ⟨l, s⟩ ⟨l', s'⟩
+  have hr : ∀ (l : B → Lb) (s : B → Rb × (W → Eb)), regL α W Lb Rb Eb
+      ((BlockCode.pairEquiv B Lb (Rb × (W → Eb))).symm (l, s) ∘ pos) =
+        (l ∘ pos, regS α W Rb Eb (s ∘ pos)) := fun _ _ => rfl
+  have hp : ∀ (l : B → Lb) (s : B → Rb × (W → Eb)) b,
+      (BlockCode.pairEquiv B Lb (Rb × (W → Eb))).symm (l, s) b = (l b, s b) := fun _ _ _ => rfl
+  simp only [dlift, submatrix_apply, lift_apply, kroneckerMap_apply, hr, hp, Prod.mk.injEq]
+  by_cases h1 : ∀ b, (∀ a, pos a ≠ b) → l b = l' b
+  · by_cases h2 : ∀ b, (∀ a, pos a ≠ b) → s b = s' b
+    · rw [ite_eq_left (fun b hb => ⟨h1 b hb, h2 b hb⟩), ite_eq_left h1, ite_eq_left h2]
+    · rw [ite_eq_right (fun h => h2 fun b hb => (h b hb).2), ite_eq_right h2, mul_zero]
+  · rw [ite_eq_right (fun h => h1 fun b hb => (h b hb).1), ite_eq_right h1, zero_mul]
+
+/-- **A Kraus sum of placed operators** is the Kraus sum of the operators tensor the identity
+on the other blocks, regrouped. -/
+private theorem sum_dlift_conj {I : Type} (pos : α ↪ B) (s : Finset I)
+    (M : I → Matrix ((α → Lb) × ((α → Rb) × (α × W → Eb)))
+      ((α → Lb) × ((α → Rb) × (α × W → Eb))) ℂ)
+    (σ : Matrix ((B → Lb) × (B → Rb × (W → Eb))) ((B → Lb) × (B → Rb × (W → Eb))) ℂ) :
+    ∑ k ∈ s, dlift pos (M k) * σ * (dlift pos (M k))ᴴ =
+      (∑ k ∈ s, (M k ⊗ₖ (1 : Matrix ({b // b ∉ univ.map pos} → Lb × (Rb × (W → Eb)))
+          ({b // b ∉ univ.map pos} → Lb × (Rb × (W → Eb))) ℂ)) *
+        σ.submatrix (dE pos).symm (dE pos).symm *
+        (M k ⊗ₖ (1 : Matrix ({b // b ∉ univ.map pos} → Lb × (Rb × (W → Eb)))
+          ({b // b ∉ univ.map pos} → Lb × (Rb × (W → Eb))) ℂ))ᴴ).submatrix (dE pos) (dE pos) := by
+  have hσ : σ = (σ.submatrix (dE pos).symm (dE pos).symm).submatrix (dE pos) (dE pos) := by
+    simp
+  have hs : ∀ f : I → Matrix (((α → Lb) × ((α → Rb) × (α × W → Eb))) ×
+      ({b // b ∉ univ.map pos} → Lb × (Rb × (W → Eb))))
+      (((α → Lb) × ((α → Rb) × (α × W → Eb))) ×
+      ({b // b ∉ univ.map pos} → Lb × (Rb × (W → Eb)))) ℂ,
+      (∑ k ∈ s, f k).submatrix (dE pos) (dE pos) = ∑ k ∈ s, (f k).submatrix (dE pos) (dE pos) := by
+    intro f
+    ext x y
+    simp [Matrix.sum_apply]
+  rw [hs]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  conv_lhs => rw [hσ]
+  rw [dlift_eq_kron, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv]
+
+/-- An input passing a placed filter passes the filter tensor the identity, regrouped. -/
+private theorem dlift_mul_eq {pos : α ↪ B}
+    {P : Matrix ((α → Lb) × ((α → Rb) × (α × W → Eb)))
+      ((α → Lb) × ((α → Rb) × (α × W → Eb))) ℂ}
+    {σ : Matrix ((B → Lb) × (B → Rb × (W → Eb))) ((B → Lb) × (B → Rb × (W → Eb))) ℂ}
+    (h : dlift pos P * σ = σ) :
+    (P ⊗ₖ (1 : Matrix ({b // b ∉ univ.map pos} → Lb × (Rb × (W → Eb)))
+        ({b // b ∉ univ.map pos} → Lb × (Rb × (W → Eb))) ℂ)) *
+        σ.submatrix (dE pos).symm (dE pos).symm =
+      σ.submatrix (dE pos).symm (dE pos).symm := by
+  rw [dlift_eq_kron] at h
+  calc _ = (((P ⊗ₖ (1 : Matrix ({b // b ∉ univ.map pos} → Lb × (Rb × (W → Eb)))
+          ({b // b ∉ univ.map pos} → Lb × (Rb × (W → Eb))) ℂ)).submatrix (dE pos)
+          (dE pos)).submatrix (dE pos).symm (dE pos).symm) *
+        σ.submatrix (dE pos).symm (dE pos).symm := by simp
+    _ = _ := by rw [submatrix_mul_equiv, h]
+
+/-- The filters of the code with environments on all the blocks `α`, regrouped. -/
+private theorem gFilt_envExt_univ (Q : BlockCode (W → Lb') Lb Rb) (e₀ : W → Eb) (τ : α → ℕ) :
+    (Q.envExt (W → Eb) e₀).gFilt univ τ =
+      (Q.gFilt univ τ ⊗ₖ (1 : Matrix (α × W → Eb) (α × W → Eb) ℂ)).submatrix
+        (regS α W Rb Eb) (regS α W Rb Eb) := by
+  ext u u'
+  simp only [BlockCode.gFilt, mem_univ, ↓reduceIte, piKron_apply, submatrix_apply,
+    kroneckerMap_apply, BlockCode.envExt]
+  rw [Finset.prod_mul_distrib]
+  congr 1
+  rw [← EnvCode.one_apply_pi]
+  change (1 : Matrix (α → W → Eb) _ ℂ) _ _ = (1 : Matrix (α × W → Eb) _ ℂ)
+    (cur (Equiv.refl (α × W)) Eb fun c => (u c).2) (cur (Equiv.refl (α × W)) Eb fun c => (u' c).2)
+  simp only [Matrix.one_apply, EquivLike.apply_eq_iff_eq]
+
+/-- **The filters of a code on the blocks `pos α`** are its filters on all the blocks `α`,
+placed. -/
+private theorem gFilt_map {Y : Type} [Fintype Y] [DecidableEq Y] (Q : BlockCode Y Lb Rb)
+    (pos : α ↪ B) (τ : B → ℕ) :
+    Q.gFilt (univ.map pos) τ = lift pos (Q.gFilt univ fun c => τ (pos c)) := by
+  rw [BlockCode.gFilt, BlockCode.gFilt, piKron_eq_cutE pos, lift_eq_kron]
+  have h1 : (fun a => if pos a ∈ univ.map pos then Q.filt (τ (pos a)) else 1) =
+      fun c => if c ∈ univ then Q.filt (τ (pos c)) else 1 := by
+    funext a
+    rw [ite_eq_left (mem_map_of_mem pos (mem_univ a)), ite_eq_left (mem_univ a)]
+  have h2 : (piKron fun b : {b // b ∉ univ.map pos} =>
+      if b.val ∈ univ.map pos then Q.filt (τ b) else 1) = 1 :=
+    (congrArg piKron (funext fun b => ite_eq_right b.property)).trans piKron_one
+  rw [h1, h2]
+
+end DLift
+
 section OneBlock
 
 variable {B R : Type} [Fintype B] [DecidableEq B]
@@ -301,6 +547,38 @@ private theorem dconj_place_single (e₀ : W → Eb) (b : B)
   rw [dconj_eq, place_single_regE, BlockCode.piKron_place1_conj
     (K.code.envExt (W → Eb) e₀).D_unitary]
 
+/-- **An operator of a gadget alone, placed, in decoded coordinates of all the blocks** is its
+decoded operator placed on the blocks of the location. -/
+private theorem gdec_conj {a : ℕ} (e₀ : W → Eb)
+    (N : Matrix ((Fin a × W → Lb) × (Fin a × W → Eb)) ((Fin a × W → Lb) × (Fin a × W → Eb)) ℂ) :
+    piKron (fun _ : Fin a => (K.code.envExt (W → Eb) e₀).D) *
+        N.submatrix (regE (Equiv.refl (Fin a × W)) Lb Eb)
+          (regE (Equiv.refl (Fin a × W)) Lb Eb) *
+        (piKron fun _ : Fin a => (K.code.envExt (W → Eb) e₀).D)ᴴ =
+      (K.gdec N).submatrix (regL (Fin a) W Lb Rb Eb) (regL (Fin a) W Lb Rb Eb) := by
+  rw [piKron_envExt_D, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, gdec,
+    submatrix_submatrix]
+  rfl
+
+/-- **An operator of a gadget alone, placed on the systems of the blocks `pos`, in decoded
+coordinates of all the blocks**, is its decoded operator placed on the blocks `pos`. -/
+private theorem dconj_place_gad {a : ℕ} (e₀ : W → Eb) (pos : Fin a ↪ B)
+    (N : Matrix ((Fin a × W → Lb) × (Fin a × W → Eb)) ((Fin a × W → Lb) × (Fin a × W → Eb)) ℂ) :
+    dconj K.code (Equiv.refl (B × W)) e₀ (place (pos.prodMap (Function.Embedding.refl W)) N) =
+      dlift pos (K.gdec N) := by
+  rw [dconj_eq, place_prodMap_regE, piKron_lift_conj (K.code.envExt (W → Eb) e₀).D_unitary,
+    gdec_conj]
+  rfl
+
+/-- **The filters of the blocks of a gadget alone, placed**, are the filters of the blocks of
+the location in decoded coordinates of all the blocks. -/
+private theorem dlift_one_kronecker_gFilt {a : ℕ} (e₀ : W → Eb) (pos : Fin a ↪ B) (τ : B → ℕ) :
+    dlift pos ((1 : Matrix (Fin a → Lb) (Fin a → Lb) ℂ) ⊗ₖ
+        (K.code.gFilt univ (fun c => τ (pos c)) ⊗ₖ
+          (1 : Matrix (Fin a × W → Eb) (Fin a × W → Eb) ℂ))) =
+      (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ (K.code.envExt (W → Eb) e₀).gFilt (univ.map pos) τ := by
+  rw [dlift_kronecker, lift_one, ← gFilt_envExt_univ K.code e₀, gFilt_map]
+
 end KitDecoded
 
 variable [Inhabited Lb]
@@ -345,13 +623,6 @@ theorem level_ec {t : ℕ} (hK : K.ECFT t) (e₀ : W → Eb) (k : Layout.ULink C
     rw [one_kronecker_place1, place1_submatrix_mul, hX, one_kronecker_place1]
 
 open scoped Classical in
--- SKEL unit=g14.tk_embed size=L route=exists_alone_gad and GadFTAt with the filters ρ ∘ pos j;
---   dconj of a placed operator is gdec of the operator placed on the blocks of j (the
---   syndromes and environments of the blocks of j regrouped); the ideal family of GadIdeal
---   placed is an ideal family of the instrument of j, block-local; the branches correspond by
---   φ and ψ; the identity on Hermitian filtered inputs extends from the blocks of j to all
---   blocks by linearity (an operator X with Fi X Fi = X is a combination of two Hermitian
---   ones); the clause on upd from the last clause of exists_alone_gad
 /-- The gadgets of the level compiled from a fault-tolerant kit act as ideal locations on
 filtered inputs inside every realization. -/
 theorem level_gad {t : ℕ} (hK : ∀ σ p, K.GadFTAt t σ p) (e₀ : W → Eb) (j : Fin (n + 2))
@@ -363,7 +634,89 @@ theorem level_gad {t : ℕ} (hK : ∀ σ p, K.GadFTAt t σ p) (e₀ : W → Eb) 
       (fun p => dconj K.code (Equiv.refl (B × W)) e₀
         (r.toViewRealization.pOp (gadList (K.ce C) j) m p))
       (fun p => r.toViewRealization.pOut (gadList (K.ce C) j) m p) (K.dlab C j) := by
-  sorry
+  obtain ⟨F, rs, φ, ψ, hF, hloc, hop, hout, hfin⟩ := K.exists_alone_gad C r j m
+  have hsum : ∑ b ∈ C.layout.blk j, ρ b = ∑ c, ρ (C.prog.pos j c) := Finset.sum_map _ _ _
+  have hρ' : ∑ c, ρ (C.prog.pos j c) + #F ≤ t := by
+    rw [hF, ← hsum]
+    exact hρ
+  obtain ⟨hfilt, Ik, hIk, hIk', Kk, outc, kbr, ⟨Ak, hAk, hAs⟩, hKf, hKnone, hKvis, hKsum⟩ :=
+    hK (C.prog.sh j) (C.prog.sel j m.1) rs hloc (fun c => m.2 (C.prog.pos j c))
+      (fun c => ρ (C.prog.pos j c)) hρ'
+  have hG : ∀ q, dconj K.code (Equiv.refl (B × W)) e₀
+      (r.toViewRealization.pOp (gadList (K.ce C) j) m q) =
+      dlift (C.prog.pos j) (K.gdec (rs.pOp (List.finRange (K.ng (C.prog.sh j) + 2))
+        (fun c => m.2 (C.prog.pos j c)) (φ q))) := fun q => by
+    rw [hop q, dconj_place_gad]
+  have hFi : (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
+      (K.code.envExt (W → Eb) e₀).gFilt (C.layout.blk j) ρ =
+      dlift (C.prog.pos j) ((1 : Matrix (Fin (A.ar (C.prog.sh j)) → Lb) _ ℂ) ⊗ₖ
+        (K.code.gFilt univ (fun c => ρ (C.prog.pos j c)) ⊗ₖ
+          (1 : Matrix (Fin (A.ar (C.prog.sh j)) × W → Eb) _ ℂ))) :=
+    (dlift_one_kronecker_gFilt K e₀ (C.prog.pos j) ρ).symm
+  have hFo : (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
+      (K.code.envExt (W → Eb) e₀).gFilt (C.layout.blk j)
+        (fun _ => ∑ b ∈ C.layout.blk j, ρ b + nFaults F' (gadList (K.ce C) j)) =
+      dlift (C.prog.pos j) ((1 : Matrix (Fin (A.ar (C.prog.sh j)) → Lb) _ ℂ) ⊗ₖ
+        (K.code.gFilt univ (fun _ => ∑ c, ρ (C.prog.pos j c) + #F) ⊗ₖ
+          (1 : Matrix (Fin (A.ar (C.prog.sh j)) × W → Eb) _ ℂ))) := by
+    rw [← hF, hsum]
+    exact (dlift_one_kronecker_gFilt K e₀ (C.prog.pos j) _).symm
+  have hP : ((1 : Matrix (Fin (A.ar (C.prog.sh j)) → Lb) _ ℂ) ⊗ₖ
+      (K.code.gFilt univ (fun c => ρ (C.prog.pos j c)) ⊗ₖ
+        (1 : Matrix (Fin (A.ar (C.prog.sh j)) × W → Eb) _ ℂ))).IsHermitian := by
+    rw [IsHermitian, conjTranspose_kronecker, conjTranspose_kronecker, conjTranspose_one,
+      conjTranspose_one, (K.code.gFilt_isHermitian _ _).eq]
+  refine ⟨fun q => ?_, Ik, hIk, hIk', fun k => dlift (C.prog.pos j) (Kk k), outc,
+    fun k => (kbr k).map ψ.symm, ⟨fun k => lift (C.prog.pos j)
+      ((Ak k).submatrix (regS _ W Rb Eb) (regS _ W Rb Eb)), fun k => ?_, fun o => ?_⟩,
+    fun k => ?_, fun k => ?_, fun k hk => ?_, fun k x' hk d₂ _ => ?_, fun x' σ' h1 h2 => ?_⟩
+  · dsimp only
+    rw [hG, hFi, hFo, ← dlift_mul, ← dlift_mul, hfilt]
+  · have hA := hAk k
+    dsimp only at hA ⊢
+    rw [hA, dlift_kronecker]
+    rfl
+  · dsimp only
+    rw [sum_lift_conjTranspose_mul]
+    erw [hAs o]
+    rw [submatrix_one_equiv, lift_one]
+  · have hA := hAk k
+    dsimp only at hA ⊢
+    rw [hA, dlift_kronecker]
+    exact isBlockLocal_kronecker (isSupportedOn_lift _ _) (isSupportedOn_lift _ _)
+  · rw [hFi, hFo, ← dlift_mul, ← dlift_mul, hKf k]
+  · rw [hFi, ← dlift_mul, hKnone k (Option.map_eq_none_iff.1 hk), dlift_zero]
+  · obtain ⟨a, ha, rfl⟩ := Option.map_eq_some_iff.1 hk
+    have hv : A.vis (C.prog.sh j) (outc k) = A.vis (C.prog.sh j) (K.dlab C j (ψ.symm a)) := by
+      rw [hKvis k a ha, ← hfin, Equiv.apply_symm_apply]
+    change C.prog.upd j d₂ (A.vis _ (outc k)) =
+      C.prog.upd j d₂ (A.vis _ (K.dlab C j (ψ.symm a)))
+    rw [hv]
+  · have hL : (univ.filter fun k => (kbr k).map ψ.symm = some x') =
+        univ.filter fun k => kbr k = some (ψ x') := by
+      refine Finset.filter_congr fun k _ => ?_
+      rw [Option.map_eq_some_iff]
+      constructor
+      · rintro ⟨a, ha, rfl⟩
+        rw [ha, Equiv.apply_symm_apply]
+      · exact fun h => ⟨ψ x', h, ψ.symm_apply_apply x'⟩
+    have hR : ∑ i ∈ univ.filter fun i => r.toViewRealization.pOut (gadList (K.ce C) j) m i = x',
+        dconj K.code (Equiv.refl (B × W)) e₀ (r.toViewRealization.pOp (gadList (K.ce C) j) m i) *
+          σ' * (dconj K.code (Equiv.refl (B × W)) e₀
+            (r.toViewRealization.pOp (gadList (K.ce C) j) m i))ᴴ =
+        ∑ i ∈ univ.filter fun i =>
+            rs.pOut (List.finRange (K.ng (C.prog.sh j) + 2)) (fun c => m.2 (C.prog.pos j c)) i =
+              ψ x',
+          dlift (C.prog.pos j) (K.gdec (rs.pOp (List.finRange (K.ng (C.prog.sh j) + 2))
+            (fun c => m.2 (C.prog.pos j c)) i)) * σ' *
+          (dlift (C.prog.pos j) (K.gdec (rs.pOp (List.finRange (K.ng (C.prog.sh j) + 2))
+            (fun c => m.2 (C.prog.pos j c)) i)))ᴴ := by
+      refine Finset.sum_equiv φ (fun i => ?_) fun i _ => by rw [hG]
+      simp only [mem_filter, mem_univ, true_and, hout, ψ.apply_eq_iff_eq]
+    rw [hFi] at h1
+    simp only [hL]
+    rw [hR, sum_dlift_conj, sum_dlift_conj,
+      sum_conj_kron_one hP _ _ (hKsum (ψ x')) (dlift_mul_eq h1) (h2.submatrix _)]
 
 variable [DecidableEq Out]
 
