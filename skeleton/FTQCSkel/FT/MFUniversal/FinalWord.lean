@@ -143,7 +143,82 @@ theorem card_supp_wordCT_le (gl : List (RGate ι)) (j : Fin ((wordLocs gl).lengt
   · rw [h]
     simp [CTLoc.supp, WLoc.supp]
 
--- SKEL unit=g15.me_word size=M route=wires idle after the locations of the list keep the state
+/-- **A gate reading no wire acts by conjugation**: `ρ ↦ U ρ U†`. -/
+theorem app_labFam_empty (U ρ : Matrix (W → F2) (W → F2) ℂ) :
+    (labFam U ∅).app ρ = U * ρ * Uᴴ := by
+  have hs : ∀ s : Lab (∅ : Finset W), s = labOf ∅ 0 := fun s =>
+    Subtype.ext (funext fun w => by simp [labOf, s.property w (Finset.notMem_empty w)])
+  have : Subsingleton (Lab (∅ : Finset W)) := ⟨fun a b => (hs a).trans (hs b).symm⟩
+  change ∑ s : Lab (∅ : Finset W), (U * projOn ∅ s) * ρ * (U * projOn ∅ s)ᴴ = _
+  rw [Fintype.sum_subsingleton _ (labOf ∅ 0), projOn_empty, Matrix.mul_one]
+
+omit [Fintype W] [DecidableEq W] in
+/-- The product of the first `m + 1` members of a list, the first acting first, is the
+member `m` of the list (the identity beyond its end) after the product of the first `m`. -/
+theorem prod_reverse_take_add_one {M : Type*} [Monoid M] (l : List M) (m : ℕ) :
+    (l.take (m + 1)).reverse.prod = l.getD m 1 * (l.take m).reverse.prod := by
+  rw [List.take_add_one]
+  by_cases h : m < l.length
+  · rw [List.getElem?_eq_getElem h, List.getD_eq_getElem _ _ h, Option.toList_some,
+      List.reverse_append, List.prod_append, List.reverse_singleton, List.prod_singleton]
+  · rw [List.getElem?_eq_none (not_lt.1 h), List.getD_eq_default _ _ (not_lt.1 h)]
+    simp
+
+omit [Fintype W] [DecidableEq W] in
+/-- The pure state `A |v⟩⟨v| A†` is the projector on `A |v⟩`. -/
+theorem mul_vecMulVec_mul_conjTranspose {X : Type} [Fintype X] (A : Matrix X X ℂ) (v : X → ℂ) :
+    A * vecMulVec v (star v) * Aᴴ = vecMulVec (A *ᵥ v) (star (A *ᵥ v)) := by
+  rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, Matrix.star_mulVec]
+
+/-- **The ideal channel of a location of `kindOf L`**, when the locations of `L` are the gates
+`labFam V ∅` for the members `V` of `Us`: conjugation by the member `m` of `Us`, or by the
+identity beyond the end of `Us`. -/
+theorem app_gateN_of_map {n : ℕ} {Out : Type} (X : CTSpec W n Out) (L : List (CTLoc W))
+    (hn : n = L.length)
+    (hk : ∀ j : Fin (n + 2), X.kind j = L.getD j.val (CTLoc.cl (WLoc.idle ∅)))
+    (Us : List (Matrix (W → F2) (W → F2) ℂ)) (hU : L.map CTLoc.fam = Us.map (labFam · ∅))
+    (m : ℕ) (ρ : Matrix (W → F2) (W → F2) ℂ) :
+    (X.circuit.gateN m).app ρ = Us.getD m 1 * ρ * (Us.getD m 1)ᴴ := by
+  unfold ChCircuit.gateN
+  split_ifs with h
+  · change (X.kind ⟨m, h⟩).fam.app ρ = _
+    have e : (X.kind ⟨m, h⟩).fam = labFam (Us.getD m 1) ∅ := by
+      rw [hk, ← List.getD_map L _ CTLoc.fam, hU]
+      exact List.getD_map Us 1 (labFam · ∅)
+    rw [e, app_labFam_empty]
+  · have hl : Us.length ≤ m := by
+      have := congrArg List.length hU
+      simp only [List.length_map] at this
+      omega
+    rw [KFam.app_one, List.getD_eq_default _ _ hl, Matrix.one_mul, conjTranspose_one,
+      Matrix.mul_one]
+
+/-- **The ideal state of a circuit of unitary locations**, for a list of matrices: if the
+locations of the list `L` are the gates `labFam V ∅` for the members `V` of `Us`, the ideal
+state after all locations of `kindOf L` is the input state moved by the product of `Us`, the
+first member acting first. -/
+theorem idealState_kindOf_list {n : ℕ} {Out : Type} (X : CTSpec W n Out) (L : List (CTLoc W))
+    (hn : n = L.length)
+    (hk : ∀ j : Fin (n + 2), X.kind j = L.getD j.val (CTLoc.cl (WLoc.idle ∅)))
+    (Us : List (Matrix (W → F2) (W → F2) ℂ)) (hU : L.map CTLoc.fam = Us.map (labFam · ∅)) :
+    X.circuit.idealState (n + 2) =
+      vecMulVec (Us.reverse.prod *ᵥ X.input) (star (Us.reverse.prod *ᵥ X.input)) := by
+  have key : ∀ m, X.circuit.idealState m =
+      (Us.take m).reverse.prod * X.circuit.inState * ((Us.take m).reverse.prod)ᴴ := by
+    intro m
+    induction m with
+    | zero => simp [ChCircuit.idealState, KFam.chain, KFam.app_one]
+    | succ m ih =>
+      rw [ChCircuit.idealState_succ, app_gateN_of_map X L hn hk Us hU, ih,
+        prod_reverse_take_add_one, conjTranspose_mul]
+      simp only [Matrix.mul_assoc]
+  have hl : Us.length ≤ n + 2 := by
+    have := congrArg List.length hU
+    simp only [List.length_map] at this
+    omega
+  rw [key, List.take_of_length_le hl]
+  exact mul_vecMulVec_mul_conjTranspose _ _
+
 /-- **The ideal state of a circuit of unitary locations**: if every location of the list `L`
 is a gate reading no wire (`labFam (U i) ∅` for the member `i`), the ideal state after all
 locations of `kindOf L` is the input state moved by the product of the `U i`, the first
@@ -156,7 +231,9 @@ theorem idealState_kindOf {n : ℕ} {Out : Type} (X : CTSpec W n Out) (L : List 
     X.circuit.idealState (n + 2) =
       vecMulVec ((List.ofFn U).reverse.prod *ᵥ X.input)
         (star ((List.ofFn U).reverse.prod *ᵥ X.input)) := by
-  sorry
+  refine idealState_kindOf_list X L hn hk (List.ofFn U) ?_
+  refine List.ext_get (by simp) fun i h1 _ => ?_
+  simpa using hU ⟨i, by simpa using h1⟩
 
 -- SKEL unit=g15.me_word size=M route=had: on1 a hadM = Clifford.hadamard; cnot: permM of cnotMap
 /-- **The matrices of the locations of a gate of a word**: the product of the ideal unitaries
