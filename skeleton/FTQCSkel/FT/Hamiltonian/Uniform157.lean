@@ -1,0 +1,139 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.Hamiltonian.Coherent157Bath
+
+/-!
+# Lemma 15.7: one decoder for all `Ω`
+
+In the proof of Gottesman's Lemma 15.7 the operators of the simulated circuit are
+`W' Ω = 𝒟 ∘ ∑ Φ ↦ Ω, W Φ` (eq. (15.67)) with one decoder `𝒟`, the ideal \*-decoder, for all sets
+`Ω` of locations: the three conclusions of the lemma, the ideal operation outside `Ω`
+(eq. (15.63)), the distribution of the decoded outcomes (eq. (15.62)) and the bound of the sums
+over the supersets (eqs. (15.64) and (15.65)), concern one family `W'`, and the last two follow
+from the corresponding facts of the simulation only because `𝒟` is one isometry.
+`FTQCLean.FT.Hamiltonian.Coherent157Bath` chooses the decoder after `Ω`.
+
+This file defines a decoder that serves all `Ω` (`QHam.IsUniformDecoder`), states its existence
+for one level of the Steane simulation with its waiting steps (`QHam.exists_uniformDecoder`),
+and derives from it Lemma 15.7 for one family `W'` (`QHam.HamModel.uniformReduction`). The junk
+space is existentially quantified: the junk of the book's decoder consists of the syndrome
+registers of the \*-decoder and of the registers of the simulation that are not decoded.
+
+## Main definitions
+
+* `QHam.IsUniformDecoder`: a record decoder sending, for every `Ω`, the fault runs of the
+  simulation with bad locations in `Ω` into the fault runs of `E` on `Ω` with junk.
+
+## Main statements
+
+* `QHam.exists_uniformDecoder`: the existence of a uniform decoder.
+* `QHam.IsUniformDecoder.liftH_mem_slicesH`: the uniform decoder on states with a bath.
+* `QHam.HamModel.uniformReduction`: Lemma 15.7 for one level of a Hamiltonian model, with one
+  family `W'`.
+
+Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (draft of 2026),
+Lemma 15.7 (p. 312), eqs. (15.59)-(15.67); Section 14.4.2 (the \*-decoder).
+-/
+
+open Finset
+
+namespace QHam
+
+open QCoh CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLimit
+
+variable {Out : Type}
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- **A decoder for all sets of locations** (Lemma 15.7, eq. (15.67), the decoder `𝒟`): a record
+decoder from the amplitude vectors of the simulation `QHam.ftW E σ` to the amplitude vectors of
+`E` with junk `J` that sends, for every set `Ω` of locations of `E`, every fault run of the
+simulation with bad locations in `Ω` to a vector all of whose slices are combinations of fault
+runs of `E` on `Ω`. -/
+def IsUniformDecoder (E : STower.Circuit Out) (σ : E.L → ℕ) (J : Type) [Fintype J]
+    (Dec : (Cfg (ftW E σ).L (ftW E σ).Q → ℂ) →ₗ[ℂ] (Cfg E.L E.Q × J → ℂ)) : Prop :=
+  IsRecDecoder (decR E σ) (fun q : Cfg E.L E.Q => regRec E.prog q.1) Dec ∧
+    ∀ Ω : Finset E.L, ∀ ξ ∈ badRuns E σ Ω, Dec ξ ∈ slices J (runSpanC E Ω)
+
+-- SKEL unit=g15.lu_decoder size=L route=explicit star-decoder of the Steane gadgets; see unit
+/-- **Lemma 15.7, the ideal operation outside `Ω`, with one decoder** (eq. (15.67)): one level
+of the Steane simulation with its waiting steps has a decoder for all sets of locations. -/
+theorem exists_uniformDecoder (E : STower.Circuit Out) (σ : E.L → ℕ)
+    (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) :
+    ∃ (J : Type) (_ : Fintype J)
+      (Dec : (Cfg (ftW E σ).L (ftW E σ).Q → ℂ) →ₗ[ℂ] (Cfg E.L E.Q × J → ℂ)),
+      IsUniformDecoder E σ J Dec :=
+  sorry
+
+section Lift
+
+variable {X Y : Type} [Fintype X] [DecidableEq X]
+
+omit [CompleteSpace H] in
+/-- The lift of a linear map to states with a bath commutes with finite sums. -/
+theorem liftH_sum {ι : Type*} (D : (X → ℂ) →ₗ[ℂ] (Y → ℂ)) (s : Finset ι)
+    (v : ι → StateSp X H) : liftH D (∑ i ∈ s, v i) = ∑ i ∈ s, liftH D (v i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rw [sum_empty, sum_empty, liftH_zero]
+  | insert i s hi ih => rw [sum_insert hi, sum_insert hi, liftH_add, ih]
+
+end Lift
+
+variable {E : STower.Circuit Out} {σ : E.L → ℕ} {J : Type} [Fintype J]
+  {Dec : (Cfg (ftW E σ).L (ftW E σ).Q → ℂ) →ₗ[ℂ] (Cfg E.L E.Q × J → ℂ)}
+
+omit [CompleteSpace H] in
+/-- **A uniform decoder on states with a bath** (Lemma 15.7, eq. (15.63)): its lift sends, for
+every fault path `Φ` of the simulation, the fault runs on `Φ` with a bath into the fault runs of
+`E` on the bad locations of `Φ` with junk and bath. -/
+theorem IsUniformDecoder.liftH_mem_slicesH (hDec : IsUniformDecoder E σ J Dec)
+    {Ω : Finset E.L} {Φ : Finset (ftW E σ).L} (hΦ : badW E σ Φ ⊆ Ω) {v : StateSp _ H}
+    (hv : v ∈ runSpan (H := H) (ftW E σ) Φ (ftW E σ).prog) :
+    liftH Dec v ∈ slicesH (H := H) J (runSpanC E Ω) := by
+  refine QHam.liftH_mem_slicesH (hDec.2 Ω) (Submodule.span_mono ?_ hv)
+  rintro _ ⟨_, ⟨M, hM, rfl⟩, h, rfl⟩
+  exact ⟨_, runSpanC_le_badRuns E σ hΦ (Submodule.subset_span ⟨M, hM, rfl⟩), h, rfl⟩
+
+/-- **Lemma 15.7 for one level of a Hamiltonian model, with one family `W'`** (Gottesman,
+p. 312, eqs. (15.59)-(15.67), with the corrected rate of `QHam.HamModel.levelReduction`). Let
+`Dec` be a decoder for all sets of locations and `W' Ω` the decoded sum of the fault-path
+operators of the simulation whose bad extended rectangles are those of `Ω`, applied to the
+initial state. Then
+
+* `W' Ω` is a combination of fault runs of `E` on `Ω` with junk and bath (the ideal operation
+  outside `Ω`, eq. (15.63));
+* the `W' Ω` sum to the decoded evolution of the simulation, a state of the norm of the
+  evolution whose records have the distribution of the decoded records of the simulation
+  (eq. (15.62));
+* `‖∑ Ξ ⊇ Ω, W' Ξ‖ ≤ p' ^ |Ω|` with `p' = QHam.levelRateW p` (eqs. (15.64)-(15.66)). -/
+theorem HamModel.uniformReduction (hDec : IsUniformDecoder E σ J Dec) (hσ : IsSched E.prog σ)
+    (hfull : IsFull E.prog σ) {r : ℕ} (M : HamModel (ftW E σ) H r) {η : ℝ} {m : ℕ}
+    (hη : ∀ a, ∀ s ∈ Set.Icc (0 : ℝ) M.steps, ‖M.hSB a s‖ ≤ η)
+    (hm : ∀ l, locCount M.cloc M.steps (some l) ≤ m) (hsmall : cohW * (m * η) ≤ 1) (h₀ : H)
+    (hn₀ : ‖h₀‖ = 1) :
+    (∀ Ω, liftH Dec (levelW E σ (fun Φ => M.W Φ (initVec _ _ h₀)) Ω) ∈
+        slicesH (H := H) J (runSpanC E Ω)) ∧
+      (∑ Ω, liftH Dec (levelW E σ (fun Φ => M.W Φ (initVec _ _ h₀)) Ω) =
+        liftH Dec (M.evolution (initVec _ _ h₀))) ∧
+      ‖liftH Dec (M.evolution (initVec _ _ h₀))‖ = ‖M.evolution (initVec _ _ h₀)‖ ∧
+      (∀ o, outDistQ (fun q : Cfg E.L E.Q × J => regRec E.prog q.1.1)
+          (liftH Dec (M.evolution (initVec _ _ h₀))) o =
+        outDistQ (decR E σ) (M.evolution (initVec _ _ h₀)) o) ∧
+      IsLocallyBounded (fun Ω => liftH Dec (levelW E σ (fun Φ => M.W Φ (initVec _ _ h₀)) Ω))
+        (fun _ => levelRateW (m * η)) := by
+  obtain ⟨hsum, -, hbd, -⟩ := M.levelReduction E σ hσ hfull hη hm hsmall h₀ hn₀
+  refine ⟨fun Ω => ?_, ?_, norm_liftH Dec hDec.1.1 _, fun o => outDistQ_liftH hDec.1 _ o,
+    fun S => ?_⟩
+  · unfold levelW
+    rw [liftH_sum]
+    exact Submodule.sum_mem _ fun Φ hΦ =>
+      hDec.liftH_mem_slicesH (mem_filter.mp hΦ).2.subset (M.W_mem_runSpan Φ h₀)
+  · rw [← liftH_sum, hsum]
+  · rw [← liftH_sum, norm_liftH Dec hDec.1.1]
+    exact hbd S
+
+end QHam
