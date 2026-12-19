@@ -159,7 +159,32 @@ theorem selGate_mem_selLoc (V : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2)
     · exact isSupportedOn_swapPairs q
     · exact isSupportedOn_spareOp V
 
--- SKEL unit=g13.td_select size=M route=vectors of equal norm; extend to orthonormal bases
+/-- A configuration of two blocks of qubits `Q` is the pair of its two blocks. -/
+def splitEquiv (Q : Type) : (Fin 2 × Q → F2) ≃ (Q → F2) × (Q → F2) :=
+  (Equiv.curry _ _ _).trans (piFinTwoEquiv fun _ => Q → F2)
+
+/-- The two blocks of a configuration. -/
+theorem splitEquiv_apply {Q : Type} (u : Fin 2 × Q → F2) :
+    splitEquiv Q u = (fun q => u (0, q), fun q => u (1, q)) :=
+  rfl
+
+/-- The configuration with the two given blocks. -/
+theorem splitEquiv_symm_apply {Q : Type} (x y : Q → F2) (p : Fin 2 × Q) :
+    (splitEquiv Q).symm (x, y) p = if p.1 = 0 then x p.2 else y p.2 := by
+  obtain ⟨k, q⟩ := p
+  have h := (splitEquiv Q).apply_symm_apply (x, y)
+  rw [splitEquiv_apply, Prod.mk.injEq] at h
+  fin_cases k
+  · exact congrFun h.1 q
+  · exact congrFun h.2 q
+
+/-- The squared norm of a vectorized operator is the trace of `Mᴴ M`. -/
+theorem sum_star_vecState_mul (M : Matrix (ι → F2) (ι → F2) ℂ) :
+    ∑ x, star (vecState M x) * vecState M x = (Mᴴ * M).trace := by
+  rw [← (splitEquiv ι).symm.sum_comp, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  simp [vecState, splitEquiv_symm_apply, Matrix.mul_apply]
+
 /-- **The reset gate exists**: when `Ū` acts on the code space as a unitary logical gate `U_L`,
 some unitary of the pair maps the encoded Bell pair to the ancilla of `Ū`. -/
 theorem exists_resetGate {lam κ : Type} [Fintype lam] [DecidableEq lam] {S : StabCode ι}
@@ -169,7 +194,33 @@ theorem exists_resetGate {lam κ : Type} [Fintype lam] [DecidableEq lam] {S : St
     (hUL : Ubar * F.encoderMatrix z = F.encoderMatrix z * U_L) :
     ∃ V ∈ Matrix.unitaryGroup (Fin 2 × ι → F2) ℂ,
       V *ᵥ bellState S = cliffordAncState S Ubar := by
-  sorry
+  set E := F.encoderMatrix z
+  have hP : S.projector = E * Eᴴ := by
+    rw [S.projector_eq_projMatrix, (F.toLogicalFrame.encoder z).projMatrix_eq]
+    rfl
+  have hE : Eᴴ * E = 1 := F.toLogicalFrame.conjTranspose_encoderMatrix_mul_self z
+  have hU' : U_Lᴴ * U_L = 1 := Matrix.mem_unitaryGroup_iff'.1 hU
+  have hgram : (Ubar * S.projector)ᴴ * (Ubar * S.projector) = S.projectorᴴ * S.projector := by
+    have h1 : Ubar * (E * Eᴴ) = E * U_L * Eᴴ := by rw [← Matrix.mul_assoc, hUL]
+    rw [hP, h1]
+    calc (E * U_L * Eᴴ)ᴴ * (E * U_L * Eᴴ) = E * (U_Lᴴ * (Eᴴ * E) * U_L) * Eᴴ := by
+          simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc]
+      _ = E * Eᴴ := by rw [hE, Matrix.mul_one, hU', Matrix.mul_one]
+      _ = (E * Eᴴ)ᴴ * (E * Eᴴ) := by
+          rw [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
+            ← Matrix.mul_assoc Eᴴ, hE, Matrix.one_mul]
+  let B : Matrix (Fin 2 × ι → F2) Unit ℂ := Matrix.of fun x _ => cliffordAncState S Ubar x
+  let A : Matrix (Fin 2 × ι → F2) Unit ℂ := Matrix.of fun x _ => bellState S x
+  have hBA : Bᴴ * B = Aᴴ * A := by
+    ext i j
+    simp only [Matrix.mul_apply, conjTranspose_apply, B, A, Matrix.of_apply, cliffordAncState,
+      ← vecState_projector, sum_star_vecState_mul, hgram]
+  obtain ⟨U, hUB⟩ := exists_unitary_mul_eq_of_conjTranspose_mul_eq B A hBA
+  refine ⟨U, U.property, funext fun x => ?_⟩
+  have h := congrFun (congrFun hUB x) ()
+  simp only [B, A, Matrix.mul_apply, Matrix.of_apply] at h
+  rw [h]
+  rfl
 
 -- SKEL unit=g13.td_select size=M route=swaps are a permutation of coordinates; funLeft
 /-- **The fault-free selection**: for both cat values the spare is left in the ancilla of `Ū`,
