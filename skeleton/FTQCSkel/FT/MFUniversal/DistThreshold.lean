@@ -91,14 +91,41 @@ theorem dStep_iterate_false (k : ℕ) (r : Bool → ℝ) :
     rw [Function.iterate_succ_apply', dStep, ih]
     ring
 
--- SKEL unit=g15.md_thr size=M route=induction: 105 q_i ≤ a^(2^i) + 4·105·193^i e, slack 181 ≤ 772
+/-- The rates stay nonnegative under any number of rounds. -/
+theorem dStep_iterate_nonneg (k : ℕ) {r : Bool → ℝ} (hr : 0 ≤ r) : 0 ≤ dStep^[k] r := by
+  induction k with
+  | zero => exact hr
+  | succ k ih =>
+    rw [Function.iterate_succ_apply']
+    exact dStep_nonneg ih
+
 /-- **The rate of the magic states after `k` rounds of distillation**: if `105 q ≤ 1 / 4`
 and `105 · 193 ^ k e ≤ 1 / 16`, then `105 q_k ≤ (105 q) ^ (2 ^ k) + 420 · 193 ^ k e`, for
 the rates `q` of the magic states and `e` of the other locations before the rounds. -/
 theorem dStep_iterate_true_le (k : ℕ) {r : Bool → ℝ} (hr : 0 ≤ r)
     (hq : 105 * r true ≤ 1 / 4) (he : 105 * 193 ^ k * r false ≤ 1 / 16) :
     105 * (dStep^[k] r) true ≤ (105 * r true) ^ 2 ^ k + 420 * 193 ^ k * r false := by
-  sorry
+  have he0 : 0 ≤ r false := hr false
+  have hq0 : 0 ≤ r true := hr true
+  induction k with
+  | zero =>
+    simp only [Function.iterate_zero, id_eq, pow_zero, pow_one]
+    linarith
+  | succ k ih =>
+    have hη0 : 0 ≤ 105 * 193 ^ k * r false := by positivity
+    have hη : 105 * 193 ^ k * r false ≤ 1 / 16 := by
+      refine le_trans ?_ he
+      rw [pow_succ]
+      nlinarith
+    have hu0 : 0 ≤ 105 * (dStep^[k] r) true :=
+      mul_nonneg (by norm_num) (dStep_iterate_nonneg k hr true)
+    have hA0 : 0 ≤ (105 * r true) ^ 2 ^ k := by positivity
+    have hA : (105 * r true) ^ 2 ^ k ≤ 1 / 4 :=
+      (pow_le_of_le_one (by positivity) (by linarith) (by positivity)).trans hq
+    have hsq := mul_le_mul (ih hη) (ih hη) hu0 (by positivity)
+    rw [Function.iterate_succ_apply', dStep, dStep_iterate_false, pow_succ 2 k, pow_mul,
+      pow_succ 193 k]
+    nlinarith
 
 variable {Out : Type} [Fintype Out] [DecidableEq Out]
 

@@ -165,7 +165,8 @@ theorem prod_reverse_take_add_one {M : Type*} [Monoid M] (l : List M) (m : ℕ) 
     simp
 
 omit [Fintype W] [DecidableEq W] in
-/-- The pure state `A |v⟩⟨v| A†` is the projector on `A |v⟩`. -/
+/-- Conjugating the outer product `|v⟩⟨v|` by `A` gives the outer product of `A |v⟩` with
+itself. -/
 theorem mul_vecMulVec_mul_conjTranspose {X : Type} [Fintype X] (A : Matrix X X ℂ) (v : X → ℂ) :
     A * vecMulVec v (star v) * Aᴴ = vecMulVec (A *ᵥ v) (star (A *ᵥ v)) := by
   rw [Matrix.mul_vecMulVec, Matrix.vecMulVec_mul, Matrix.star_mulVec]
@@ -302,14 +303,44 @@ theorem exists_rgLocs_prod (a : RGate ι) :
     refine ⟨[DepthOne.permM (cnotMap c u)], 1, norm_one, rfl, ?_⟩
     simp [RGate.mat, permM_cnotMap]
 
--- SKEL unit=g15.me_word size=L route=idealState_kindOf; exists_rgLocs_prod; born_circuitOut_smul
+/-- **The matrices of the locations of a word**: the product of the ideal unitaries of the
+locations of a word, the first acting first, is the matrix of the word up to a phase. -/
+theorem exists_wordLocs_prod : ∀ gl : List (RGate ι),
+    ∃ (Us : List (Matrix (ι → F2) (ι → F2) ℂ)) (μ : ℂ), ‖μ‖ = 1 ∧
+      (wordLocs gl).map CTLoc.fam = Us.map (fun M => labFam M ∅) ∧
+      Us.reverse.prod = μ • (gl.reverse.map RGate.mat).prod
+  | [] => ⟨[], 1, norm_one, rfl, by simp⟩
+  | a :: gl => by
+    obtain ⟨V, μ₁, hμ₁, hV, hVp⟩ := exists_rgLocs_prod a
+    obtain ⟨Us, μ, hμ, hU, hUp⟩ := exists_wordLocs_prod gl
+    refine ⟨V ++ Us, μ * μ₁, by rw [norm_mul, hμ, hμ₁, one_mul], ?_, ?_⟩
+    · rw [wordLocs, List.flatMap_cons, List.map_append, List.map_append, hV, ← hU]
+      rfl
+    · rw [List.reverse_append, List.prod_append, hUp, hVp, List.reverse_cons, List.map_append,
+        List.prod_append, smul_mul_smul_comm]
+      simp
+
 /-- **The circuit of a Clifford+`T` word has the measurement distribution of the word**
 (Gottesman, Sections 15.1.1, 15.3.1): its ideal outcome distribution, with exact gates `T`,
 is the distribution of the measurement of every qubit after the word is applied to
 `|0…0⟩`. -/
 theorem ideal_wordCT (gl : List (RGate ι)) :
     (wordCT gl).circuit.ideal = MemTower.FProg.wordLaw gl := by
-  sorry
+  obtain ⟨Us, μ, hμ, hU, hUp⟩ := exists_wordLocs_prod gl
+  have hs := idealState_kindOf_list (wordCT gl) (wordLocs gl) rfl (fun _ => rfl) Us hU
+  have hin : (wordCT gl).input = ⇑(EuclideanSpace.single (0 : ι → F2) (1 : ℂ)) := by
+    funext σ
+    simp [wordCT, PiLp.single_apply]
+  have hr : ∀ x, (wordCT gl).circuit.read x = x := fun _ => rfl
+  funext o
+  rw [MemTower.FProg.wordLaw, ← born_circuitOut_smul hμ, ← hUp]
+  simp only [ChCircuit.ideal, hr, Finset.filter_eq', Finset.mem_univ, ite_true,
+    Finset.sum_singleton, hs]
+  rw [hin]
+  simp only [PiLp.ofLp_single, mulVec_single, MulOpposite.op_one, one_smul, vecMulVec_apply,
+    col_apply, Pi.star_apply, RCLike.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq,
+    Complex.ofReal_re, CompilingBudget.born, CompilingBudget.circuitOut,
+    PiLp.continuousLinearEquiv_symm_apply]
 
 end MFGad
 

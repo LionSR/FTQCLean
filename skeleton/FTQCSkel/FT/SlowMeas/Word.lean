@@ -179,10 +179,86 @@ theorem complete_dprog (l : DL ι k d) : l ∈ (dprog g d).map Prod.fst := by
   · exact Or.inr (by simp [progM])
   · exact Or.inl ⟨i, List.mem_finRange i, by simp [gadB, waitsB]⟩
 
--- SKEL unit=g15.sm_word size=M route=pairwise_append, pairwise_flatMap, times in a gadget, omega
+/-- **The waiting time of the gate `i` spans `d` time steps**: its round `t` is at the time
+`(d + 3) i + 2 + t` (a round is nonempty when the register is). -/
+theorem span_waitsB [Nonempty ι] (i : Fin k) :
+    Span (fun y : DL ι k d × Op (ι ⊕ Fin k) => drk d y.1) (waitsB d i)
+      ((d + 3) * i.val + 2) ((d + 3) * i.val + 2 + d) := by
+  have e : waitsB d i = (List.finRange d).flatMap fun t => (Finset.univ : Finset ι).toList.map
+      fun q => ((.inr (i, t, q) : DL ι k d), Op.wait (.inl q : ι ⊕ Fin k)) := by
+    rw [waitsB, show List.finRange d ×ˢ (Finset.univ : Finset ι).toList =
+      (List.finRange d).flatMap (fun t => (Finset.univ : Finset ι).toList.map (Prod.mk t)) from
+        rfl, List.map_flatMap]
+    simp only [List.map_map]
+    rfl
+  rw [e]
+  have h := Span.flatMap_finRange (g := fun y : DL ι k d × Op (ι ⊕ Fin k) => drk d y.1) 1 d
+    ((d + 3) * i.val + 2) (fun t => (Finset.univ : Finset ι).toList.map
+      fun q => ((.inr (i, t, q) : DL ι k d), Op.wait (.inl q : ι ⊕ Fin k))) fun t => by
+      rw [mul_one, mul_one, ← add_assoc]
+      refine span_const ?_ fun x hx => ?_
+      · simp
+      · obtain ⟨q, -, rfl⟩ := List.mem_map.mp hx
+        rfl
+  simpa using h
+
+/-- **The gadget of the gate `i` spans the times `(d + 3) i` to `(d + 3) (i + 1)`.** -/
+theorem span_gadB (i : Fin k) :
+    Span (fun y : DL ι k d × Op (ι ⊕ Fin k) => drk d y.1) (gadB g d i)
+      (i.val * (d + 3)) ((i.val + 1) * (d + 3)) := by
+  have : Nonempty ι := by rcases g i with j | j | j | ⟨j, -, -⟩ <;> exact ⟨j⟩
+  have h0 := span_const (g := fun y : DL ι k d × Op (ι ⊕ Fin k) => drk d y.1)
+    (P := [(.inl (.inl (i, 0)), (g i).ops i 0)]) (a := (d + 3) * i.val) (List.cons_ne_nil _ _)
+    (by simp [drk])
+  have h1 := span_const (g := fun y : DL ι k d × Op (ι ⊕ Fin k) => drk d y.1)
+    (P := [(.inl (.inl (i, 1)), (g i).ops i 1)]) (a := (d + 3) * i.val + 1)
+    (List.cons_ne_nil _ _) (by simp [drk])
+  have h2 := span_const (g := fun y : DL ι k d × Op (ι ⊕ Fin k) => drk d y.1)
+    (P := [(.inl (.inl (i, 2)), (g i).ops i 2)]) (a := (d + 3) * i.val + 2 + d)
+    (List.cons_ne_nil _ _) (by simp [drk]; omega)
+  have h := ((h0.append h1).append (span_waitsB d i)).append h2
+  rw [show i.val * (d + 3) = (d + 3) * i.val by ring,
+    show (i.val + 1) * (d + 3) = (d + 3) * i.val + 2 + d + 1 by ring]
+  exact h
+
+/-- **The program is time stamped from the time `0`**: the gadgets span the times `0` to
+`(d + 3) k`, and the measurements are at the time `(d + 3) k`. -/
+theorem isChain_dprog : List.IsChain (fun x y => TStep (drk d) x.1 y.1) (dprog g d) ∧
+    ∀ y ∈ (dprog g d).head?, drk d y.1 = 0 := by
+  have hG := Span.flatMap_finRange (g := fun y : DL ι k d × Op (ι ⊕ Fin k) => drk d y.1) (d + 3)
+    k 0 (gadB g d) fun t => by simpa using span_gadB g d t
+  rw [zero_add, Nat.mul_comm] at hG
+  have hM : ∀ x ∈ (progM (k := k) (ι := ι)).map (fun x => ((Sum.inl x.1 : DL ι k d), x.2)),
+      drk d x.1 = (d + 3) * k := by
+    intro x hx
+    simp only [progM, List.map_map, List.mem_map, Function.comp_apply] at hx
+    obtain ⟨q, -, rfl⟩ := hx
+    rfl
+  refine ⟨List.IsChain.append hG.chain (List.Pairwise.isChain (List.pairwise_of_forall_mem_list
+    fun x hx y hy => ?_)) fun x hx y hy => ?_, fun y hy => ?_⟩
+  · change drk d x.1 ≤ drk d y.1 ∧ drk d y.1 ≤ drk d x.1 + 1
+    rw [hM x hx, hM y hy]
+    omega
+  · have h1 := hG.last x hx
+    have h2 := hM y (List.mem_of_mem_head? hy)
+    change drk d x.1 ≤ drk d y.1 ∧ drk d y.1 ≤ drk d x.1 + 1
+    rw [h2]
+    omega
+  · rw [dprog] at hy
+    rcases hP : (List.finRange k).flatMap (gadB g d) with _ | ⟨z, P⟩
+    · rw [hP] at hG hy
+      rw [List.nil_append] at hy
+      rw [hM y (List.mem_of_mem_head? hy), ← hG.nil rfl]
+    · rw [hP] at hG hy
+      simp only [List.cons_append, List.head?_cons, Option.mem_def, Option.some.injEq] at hy
+      subst hy
+      exact hG.head z (by simp)
+
 /-- The program is sorted by the times. -/
 theorem sorted_dprog : (dprog g d).Pairwise fun x y => drk d x.1 ≤ drk d y.1 := by
-  sorry
+  have h := (List.isChain_map (fun x : DL ι k d × Op (ι ⊕ Fin k) => drk d x.1)
+    (R := (· ≤ ·))).mpr ((isChain_dprog g d).1.imp fun _ _ h => h.1)
+  exact List.pairwise_map.mp (List.isChain_iff_pairwise.mp h)
 
 omit [Fintype ι] in
 /-- **The feed-forward is causal, with latency `d + 1`**: the correction `(i, 2)` reads the
@@ -239,16 +315,14 @@ of the measurements of the times at most `τ - (d + 1)`. -/
 theorem fLatent_dcirc : FLatent (dcirc g d) (d + 1) :=
   fun r r' s h => ⟨rfl, dflags g d r r' s h⟩
 
--- SKEL unit=g15.sm_word size=M route=IsChain of the flatMap over finRange k; empty register: k = 0
 /-- **The times are time stamps**: along the program the time increases by at most one from a
 location to the next. -/
-theorem fStamped_dcirc : FStamped (dcirc g d) := by
-  sorry
+theorem fStamped_dcirc : FStamped (dcirc g d) :=
+  (isChain_dprog g d).1
 
--- SKEL unit=g15.sm_word size=S route=cases on k: a measurement of time (d + 3) * 0, or (0, 0)
 /-- **The circuit starts at the time `0`.** -/
-theorem head_dcirc : ∀ y ∈ (dcirc g d).C.prog.head?, (dcirc g d).rk y.1 = 0 := by
-  sorry
+theorem head_dcirc : ∀ y ∈ (dcirc g d).C.prog.head?, (dcirc g d).rk y.1 = 0 :=
+  (isChain_dprog g d).2
 
 -- SKEL unit=g15.sm_word size=M route=WIns.skprod, WIns.qrec_foldl with wIns_dprog; waits record 0
 /-- **The waiting time changes no ideal outcome distribution**: on every input the circuit with
