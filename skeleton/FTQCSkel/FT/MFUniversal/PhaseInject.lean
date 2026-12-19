@@ -78,12 +78,24 @@ theorem copyFresh_injL {q a c : W} (hqc : q ≠ c) (hac : a ≠ c) : CopyFresh (
   · simp [injL] at h
   · simp [injL] at h
 
+/-- The values of a single wire are the elements of `F2`. -/
+def labSingleEquiv (a : W) : Lab ({a} : Finset W) ≃ F2 where
+  toFun s := s.val a
+  invFun x := labOf {a} fun _ => x
+  left_inv s := labOf_eq_iff.2 fun w hw => by rw [Finset.mem_singleton.1 hw]
+  right_inv x := by simp [labOf]
+
 variable [Fintype W]
 
--- SKEL unit=g15.mp_inject size=S route=the two values of the qubit; |e^{iπ/4}|² = 1; (√2)² = 2
 /-- The magic state is normalized. -/
 theorem sum_normSq_tState (a : W) : ∑ s, Complex.normSq (tState a s) = 1 := by
-  sorry
+  have h : ∀ s, Complex.normSq (tState a s) = 1 / 2 := fun s => by
+    rw [tState, Complex.normSq_div, Complex.normSq_ofReal, Real.mul_self_sqrt (by norm_num)]
+    split_ifs
+    · rw [Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I, one_pow]
+    · rw [Complex.normSq_one]
+  simp only [h, Finset.sum_const, Finset.card_univ, Fintype.card_congr (labSingleEquiv a)]
+  norm_num
 
 /-- The preparation of a qubit in the magic state is well typed. -/
 theorem prepT_ok {bit : W → Bool} {a : W} (ha : bit a = false) : (prepT a).Ok bit :=
@@ -123,7 +135,13 @@ theorem exists_injT_eq {q a c : W} (hqa : q ≠ a) (hqc : q ≠ c) (hac : a ≠ 
           on1 q tM * R := by
   sorry
 
--- SKEL unit=g15.mp_inject size=M route=each family is trace preserving (isProj_fam); nest sums
+/-- A trace-preserving family applied after `M`: `∑ (K M)† (K M) = M† M`. -/
+theorem sum_conjTranspose_op_mul_mul {X : Type} [Fintype X] [DecidableEq X] {F : KFam X}
+    (hF : F.IsTP) (M : Matrix X X ℂ) : ∑ s, (F.op s * M)ᴴ * (F.op s * M) = Mᴴ * M := by
+  calc ∑ s, (F.op s * M)ᴴ * (F.op s * M) = ∑ s, Mᴴ * ((F.op s)ᴴ * F.op s) * M :=
+        Finset.sum_congr rfl fun s _ => by simp only [conjTranspose_mul, Matrix.mul_assoc]
+    _ = Mᴴ * M := by rw [← Finset.sum_mul, ← Finset.mul_sum, hF, Matrix.mul_one]
+
 /-- **The injection reads both outcomes**: for three different wires, the products of Kraus
 operators of the preparation of the magic state and of the locations of the injection form a
 trace-preserving family, so that with `exists_injT_eq` the injection is the channel of the
@@ -136,7 +154,19 @@ theorem sum_injT_gram {q a c : W} (hqa : q ≠ a) (hqc : q ≠ c) (hac : a ≠ c
             (WLoc.cnot q a).fam.op s₂ * (WLoc.reset c).fam.op s₁ * (prepT a).fam.op s₀)ᴴ *
           ((WLoc.cphase (some c) q 1).fam.op s₄ * (WLoc.copy a c).fam.op s₃ *
             (WLoc.cnot q a).fam.op s₂ * (WLoc.reset c).fam.op s₁ * (prepT a).fam.op s₀) = 1 := by
-  sorry
+  let bit : W → Bool := fun w => decide (w = c)
+  have hq : bit q = false := decide_eq_false hqc
+  have ha : bit a = false := decide_eq_false hac
+  have hc : bit c = true := decide_eq_true rfl
+  have h0 := (WLoc.isProj_fam (prepT_ok (bit := bit) ha)).tp
+  have h1 := (WLoc.isProj_fam (k := WLoc.reset c) hc).tp
+  have h2 := (WLoc.isProj_fam (k := WLoc.cnot q a) ⟨hqa, hq, ha⟩).tp
+  have h3 := (WLoc.isProj_fam (k := WLoc.copy a c) ⟨ha, hc⟩).tp
+  have h4 := (WLoc.isProj_fam (k := WLoc.cphase (some c) q 1) (bit := bit)
+    ⟨fun w hw => by rw [Option.mem_toFinset.1 hw |> Option.some.inj |>.symm]; exact hc, hq⟩).tp
+  simp only [Matrix.mul_assoc, sum_conjTranspose_op_mul_mul h4, sum_conjTranspose_op_mul_mul h3,
+    sum_conjTranspose_op_mul_mul h2, sum_conjTranspose_op_mul_mul h1]
+  exact h0
 
 end MFGad
 
