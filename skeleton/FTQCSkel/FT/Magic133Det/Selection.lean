@@ -178,6 +178,18 @@ theorem splitEquiv_symm_apply {Q : Type} (x y : Q → F2) (p : Fin 2 × Q) :
   · exact congrFun h.1 q
   · exact congrFun h.2 q
 
+/-- The first block of the configuration with the given blocks. -/
+theorem splitEquiv_symm_apply_zero {Q : Type} (x y : Q → F2) (q : Q) :
+    (splitEquiv Q).symm (x, y) (0, q) = x q := by
+  rw [splitEquiv_symm_apply]
+  rfl
+
+/-- The second block of the configuration with the given blocks. -/
+theorem splitEquiv_symm_apply_one {Q : Type} (x y : Q → F2) (q : Q) :
+    (splitEquiv Q).symm (x, y) (1, q) = y q := by
+  rw [splitEquiv_symm_apply]
+  rfl
+
 /-- The squared norm of a vectorized operator is the trace of `Mᴴ M`. -/
 theorem sum_star_vecState_mul (M : Matrix (ι → F2) (ι → F2) ℂ) :
     ∑ x, star (vecState M x) * vecState M x = (Mᴴ * M).trace := by
@@ -222,7 +234,126 @@ theorem exists_resetGate {lam κ : Type} [Fintype lam] [DecidableEq lam] {S : St
   rw [h]
   rfl
 
--- SKEL unit=g13.td_select size=M route=swaps are a permutation of coordinates; funLeft
+omit [Fintype ι] [DecidableEq ι] in
+/-- The readout of the spare pair evaluates the state at the configuration whose blocks are the
+pair teleported through and the readout. -/
+theorem takePair_apply (b : Fin 2 × ι → F2) (Ξ : (Fin 2 × (Fin 2 × ι) → F2) → ℂ)
+    (u : Fin 2 × ι → F2) : takePair b Ξ u = Ξ ((splitEquiv _).symm (u, b)) := by
+  simp only [takePair, LinearMap.funLeft_apply]
+  congr 1
+  funext p
+  rw [splitEquiv_symm_apply]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- The two pairs side by side, at the configuration with the given blocks. -/
+theorem pairVec_splitEquiv_symm (Γ₀ Γ₁ : (Fin 2 × ι → F2) → ℂ) (x y : Fin 2 × ι → F2) :
+    pairVec Γ₀ Γ₁ ((splitEquiv _).symm (x, y)) = Γ₀ x * Γ₁ y := by
+  simp only [pairVec, splitEquiv_symm_apply]
+  rfl
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- Reading the spare pair of two pairs side by side gives a multiple of the first pair. -/
+theorem takePair_pairVec (b : Fin 2 × ι → F2) (Γ₀ Γ₁ : (Fin 2 × ι → F2) → ℂ) :
+    takePair b (pairVec Γ₀ Γ₁) = Γ₁ b • Γ₀ := by
+  funext u
+  rw [takePair_apply, pairVec_splitEquiv_symm, Pi.smul_apply, smul_eq_mul, mul_comm]
+
+/-- The ordered product of the operators at the locations, as the product of a list. -/
+theorem prodML_eq_list_prod {L A : Type*} [Fintype L] [Ring A] [Algebra ℂ A] (N : L → A) :
+    prodML L A N = ((List.ofFn (Fintype.equivFin L).symm).map N).prod := by
+  rw [prodML_apply, List.map_ofFn]
+  rfl
+
+/-- The product over one location is the operator there. -/
+theorem prodML_unit {A : Type*} [Ring A] [Algebra ℂ A] (N : Unit → A) :
+    prodML Unit A N = N () := by
+  rw [prodML_apply]
+  have h : (fun k => N ((Fintype.equivFin Unit).symm k)) = fun _ => N () :=
+    funext fun _ => rfl
+  rw [h, List.ofFn_const, List.prod_replicate, Fintype.card_unit, pow_one]
+
+/-- The selection is the product of the swaps, followed by the reset. -/
+theorem selML_apply (R : SelLoc ι → Op4 ι) :
+    selML ι R = R (Sum.inr ()) * prodML (Fin 2 × ι) (Op4 ι) fun q => R (Sum.inl q) := by
+  rw [selML, mlSumElim_apply, LinearMap.flip_apply, LinearMap.mul_apply', prodML_unit]
+
+/-- The configuration `u` with the two pairs exchanged at the qubits of `T`. -/
+def exch (T : Finset (Fin 2 × ι)) (u : Fin 2 × (Fin 2 × ι) → F2) : Fin 2 × (Fin 2 × ι) → F2 :=
+  fun p => if p.2 ∈ T then u (p.1 + 1, p.2) else u p
+
+/-- A product of swaps at distinct qubits exchanges the pairs at those qubits. -/
+theorem list_prod_swapPairs_mulVec (T : Finset (Fin 2 × ι)) {l : List (Fin 2 × ι)}
+    (hl : l.Nodup) (Ξ : (Fin 2 × (Fin 2 × ι) → F2) → ℂ) :
+    (l.map fun q => if q ∈ T then swapPairs q else 1).prod *ᵥ Ξ =
+      fun u => Ξ (exch (l.toFinset ∩ T) u) := by
+  induction l with
+  | nil =>
+    funext u
+    rw [List.map_nil, List.prod_nil, Matrix.one_mulVec]
+    congr 1
+  | cons q l ih =>
+    rw [List.nodup_cons] at hl
+    rw [List.map_cons, List.prod_cons, ← Matrix.mulVec_mulVec, ih hl.2]
+    split_ifs with hq
+    · rw [swapPairs_mulVec]
+      funext u
+      congr 1
+      funext ⟨k, r⟩
+      by_cases hr : r = q
+      · subst hr
+        fin_cases k <;> simp [exch, hl.1, hq]
+      · have hfix : ∀ k' : Fin 2, Equiv.swap ((0 : Fin 2), q) (1, q) (k', r) = (k', r) :=
+          fun k' => Equiv.swap_apply_of_ne_of_ne (by simp [hr]) (by simp [hr])
+        simp [exch, hr, hfix]
+    · rw [Matrix.one_mulVec]
+      funext u
+      congr 1
+      funext ⟨k, r⟩
+      by_cases hr : r = q
+      · subst hr
+        simp [exch, hl.1, hq]
+      · simp [exch, hr]
+
+/-- Without faults, the swaps exchange the two pairs for `a = 1` and do nothing for `a = 0`. -/
+theorem prodML_selGate_mulVec_pairVec (V : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ)
+    (a : ZMod 2) (Γ₀ Γ₁ : (Fin 2 × ι → F2) → ℂ) :
+    prodML (Fin 2 × ι) (Op4 ι) (fun q => selGate V (Sum.inl q) a) *ᵥ pairVec Γ₀ Γ₁ =
+      if a = 0 then pairVec Γ₀ Γ₁ else pairVec Γ₁ Γ₀ := by
+  rw [prodML_eq_list_prod]
+  split_ifs with ha
+  · have h : (fun q => selGate V (Sum.inl q) a) = fun _ => (1 : Op4 ι) :=
+      funext fun q => by simp [selGate, ha]
+    rw [h, List.map_const', List.prod_replicate, one_pow, Matrix.one_mulVec]
+  · have h : (fun q => selGate V (Sum.inl q) a) =
+        fun q => if q ∈ (univ : Finset (Fin 2 × ι)) then swapPairs q else 1 := by
+      funext q
+      simp [selGate, ha]
+    rw [h, list_prod_swapPairs_mulVec _ (List.nodup_ofFn.2 (Fintype.equivFin _).symm.injective)]
+    funext u
+    have hT : (List.ofFn (Fintype.equivFin (Fin 2 × ι)).symm).toFinset ∩ univ = univ := by
+      ext q
+      simp only [mem_inter, List.mem_toFinset, List.mem_ofFn, mem_univ, and_true, iff_true]
+      exact (Fintype.equivFin _).symm.surjective q
+    rw [hT]
+    simp only [pairVec, exch, mem_univ, ite_true]
+    rw [mul_comm]
+    rfl
+
+/-- The reset acts on the spare pair. -/
+theorem spareOp_mulVec_pairVec (V : Matrix (Fin 2 × ι → F2) (Fin 2 × ι → F2) ℂ)
+    (Γ₀ Γ₁ : (Fin 2 × ι → F2) → ℂ) :
+    spareOp V *ᵥ pairVec Γ₀ Γ₁ = pairVec Γ₀ (V *ᵥ Γ₁) := by
+  funext x
+  rw [Matrix.mulVec, dotProduct, ← (splitEquiv _).symm.sum_comp, Fintype.sum_prod_type,
+    Finset.sum_eq_single (fun q => x (0, q))]
+  · simp only [spareOp, Matrix.of_apply, splitEquiv_symm_apply_zero, splitEquiv_symm_apply_one,
+      ite_true, pairVec, Matrix.mulVec, dotProduct, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun y _ => by ring
+  · intro y _ hy
+    refine Finset.sum_eq_zero fun y' _ => ?_
+    simp [spareOp, splitEquiv_symm_apply_zero, Ne.symm hy]
+  · simp
+
 /-- **The fault-free selection**: for both cat values the spare is left in the ancilla of `Ū`,
 so the selected ancilla is the required one with the same amplitude `⟨b|(I ⊗ Ū)|Φ̄⟩`. -/
 theorem selLin_selGate {S : StabCode ι} {Ubar : Matrix (ι → F2) (ι → F2) ℂ}
@@ -230,7 +361,13 @@ theorem selLin_selGate {S : StabCode ι} {Ubar : Matrix (ι → F2) (ι → F2) 
     (hV : V *ᵥ bellState S = cliffordAncState S Ubar) (b : Fin 2 × ι → F2) (a : ZMod 2) :
     selLin (bellState S) (cliffordAncState S Ubar) b (selML ι fun p => selGate V p a) =
       cliffordAncState S Ubar b • selAnc S Ubar a := by
-  sorry
+  change takePair b (selML ι (fun p => selGate V p a) *ᵥ _) = _
+  rw [selML_apply, ← Matrix.mulVec_mulVec, prodML_selGate_mulVec_pairVec]
+  by_cases ha : a = 0
+  · simp only [ha, ite_true, selGate, Matrix.one_mulVec, takePair_pairVec, selAnc,
+      cliffordAncState_one]
+  · simp only [ha, ite_false, selGate, Sum.elim_inr, spareOp_mulVec_pairVec, hV,
+      takePair_pairVec, selAnc]
 
 -- SKEL unit=g13.td_select size=L route=span induction on both ancillas; faulty swaps into Paulis
 /-- **The selection with faults**: with the two pairs within `s₀` and `s₁` Pauli errors of the

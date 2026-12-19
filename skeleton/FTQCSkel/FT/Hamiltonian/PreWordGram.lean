@@ -25,9 +25,12 @@ flips of the input on these qubits, which the Gram form absorbs (`QHam.exists_gr
 ## Main definitions
 
 * `QHam.preOp`: the operator of the prewaits of a fault run at a record.
+* `QHam.preAmp`: the amplitude of a bit flip of the input under the prewaits.
 
 ## Main statements
 
+* `QHam.nprod_pprog`: along a schedule, the product of the location operators of the circuit
+  with its prewaits is the product along `D` after the product along the prewaits.
 * `QHam.frames_pfill_inl`: the operators at the locations of `D`.
 * `QHam.runF_pfill`: a run with prewaits is a run of `D` from the input moved by the prewaits.
 * `QHam.exists_gram_pfill`: the Gram form with prewaits is a combination of Gram forms of `D`.
@@ -170,7 +173,135 @@ theorem runF_pfill (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
   · exact absurd (fun l hl => absurd ((pfill D σ T).complete l) hl) h1
   · rfl
 
--- SKEL unit=g15.pw_gram size=M route=runF_pfill, expand the moved inputs, exists_gram_shift
+/-- **A local operator on an input that is `|0⟩` on its qubits is a combination of bit flips of
+the input**: if `M` acts on `S` and `φ` is `|0⟩` on every qubit of `S`, then
+`(M *ᵥ φ) y = ∑ a, M a 0 * φ (y + a)`. -/
+theorem mulVec_eq_sum_add {Q : Type} [Fintype Q] [DecidableEq Q] {S : Finset Q}
+    {M : Matrix (Q → F2) (Q → F2) ℂ} (hM : IsLocalMat S M) {φ : (Q → F2) → ℂ}
+    (hφ : ∀ q ∈ S, ZeroAt φ q) : M *ᵥ φ = fun y => ∑ a, M a 0 * φ (y + a) := by
+  funext y
+  refine (Fintype.sum_equiv (Equiv.addLeft y) (fun a => M a 0 * φ (y + a))
+    (fun z => M y z * φ z) fun a => ?_).symm
+  simp only [Equiv.coe_addLeft]
+  by_cases h : φ (y + a) = 0
+  · rw [h, mul_zero, mul_zero]
+  · have hz : ∀ q ∈ S, (y + a) q = 0 := fun q hq => by
+      by_contra hne
+      exact h (hφ q hq _ hne)
+    rw [← hM.2 a 0 (y + a) hz, f2_add_add_cancel, zero_add]
+
+/-- The operator of the prewaits depends on the record only at the prewait cells. -/
+theorem preOp_eq_elim (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
+    (N : (pfill D σ T).L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)
+    (s : (pfill D σ T).L → Bool) :
+    preOp D σ T N s = preOp D σ T N (Sum.elim (fun _ => false) fun c => s (Sum.inr c)) :=
+  nprod_congr N fun x hx => by
+    obtain ⟨c, rfl⟩ := mem_pall.mp hx
+    rfl
+
+/-- **The operator of the prewaits acts on the qubits with a prewait.** -/
+theorem isLocalMat_preOp (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
+    {Φ : Finset (pfill D σ T).L} {N : (pfill D σ T).L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ}
+    (hN : N ∈ Frames (pfill D σ T) Φ) (s : (pfill D σ T).L → Bool) :
+    IsLocalMat ((univ : Finset (PCell D.prog σ T)).image fun c => c.val.2) (preOp D σ T N s) := by
+  refine isLocalMat_nprod (fun x hx b => ?_) s
+  obtain ⟨c, rfl⟩ := mem_pall.mp hx
+  refine ((frames_mono _ (subset_univ Φ) hN _ (mem_pprog.mpr (Or.inr ⟨c, rfl⟩))).2
+    (mem_univ _) b).mono ?_
+  exact singleton_subset_iff.mpr (mem_image_of_mem _ (mem_univ c))
+
+/-- **The amplitude of a bit flip under the prewaits**: the entry `(a, 0)` of the operator of
+the prewaits of a fault run with the bits `t` at the prewait cells. -/
+noncomputable def preAmp (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
+    (N : (pfill D σ T).L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ)
+    (t : PCell D.prog σ T → Bool) (a : D.Q → F2) : ℂ :=
+  preOp D σ T N (Sum.elim (fun _ => false) t) a 0
+
+/-- **The prewaits do not flip a qubit without a prewait**: the amplitude of a bit flip of a
+qubit of `T` vanishes. -/
+theorem preAmp_eq_zero (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
+    {Φ : Finset (pfill D σ T).L} {N : (pfill D σ T).L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ}
+    (hN : N ∈ Frames (pfill D σ T) Φ) (t : PCell D.prog σ T → Bool) {a : D.Q → F2} {q : D.Q}
+    (hq : q ∈ T) (ha : a q ≠ 0) : preAmp D σ T N t a = 0 := by
+  refine (isLocalMat_preOp D σ T hN _).1 a 0 ⟨q, fun h => ?_, ha⟩
+  obtain ⟨c, -, rfl⟩ := mem_image.mp h
+  exact c.property.1 hq
+
+/-- **A fault run with prewaits is a combination of fault runs of `D` from bit flips of the
+input**, if the input is `|0⟩` on every qubit outside `T`: the flip `a` has the amplitude
+`preAmp` at the bits of the configuration at the prewait cells. -/
+theorem runF_pfill_eq_sum (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
+    (hσ : IsSched D.prog σ) (φ : (D.Q → F2) → ℂ) (hφ : ∀ q ∉ T, ZeroAt φ q)
+    {Φ : Finset (pfill D σ T).L} {N : (pfill D σ T).L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ}
+    (hN : N ∈ Frames (pfill D σ T) Φ) (p : Cfg (pfill D σ T).L D.Q) :
+    runF (cfgOf φ) (pfill D σ T).prog N p =
+      ∑ a, preAmp D σ T N (fun c => p.1 (Sum.inr c)) a *
+        runF (cfgOf fun y => φ (y + a)) D.prog (fun l => N (Sum.inl l))
+          (fun l => p.1 (Sum.inl l), p.2) := by
+  have hloc := isLocalMat_preOp D σ T hN (Sum.elim (fun _ => false) fun c => p.1 (Sum.inr c))
+  rw [runF_pfill D σ T hσ φ hN p, preOp_eq_elim, mulVec_eq_sum_add hloc fun q hq => hφ q ?_,
+    cfgOf_comb, runF_comb]
+  · rfl
+  · obtain ⟨c, -, rfl⟩ := mem_image.mp hq
+    exact c.property.1
+
+/-- **A sum over the configurations of the circuit with its prewaits factors** when the summand
+is a product of a function of the bits at the prewait cells and a function of the configuration
+of `D`. -/
+theorem sum_cfg_pfill (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
+    (g : (PCell D.prog σ T → Bool) → ℂ) (h : Cfg D.L D.Q → ℂ) :
+    ∑ p : Cfg (pfill D σ T).L D.Q,
+        g (fun c => p.1 (Sum.inr c)) * h (fun l => p.1 (Sum.inl l), p.2) =
+      (∑ t, g t) * ∑ q, h q := by
+  rw [Fintype.sum_mul_sum, ← Fintype.sum_prod_type']
+  let e : Cfg (pfill D σ T).L D.Q ≃ (PCell D.prog σ T → Bool) × Cfg D.L D.Q :=
+    { toFun := fun p => (fun c => p.1 (Sum.inr c), fun l => p.1 (Sum.inl l), p.2)
+      invFun := fun x => (Sum.elim x.2.1 x.1, x.2.2)
+      left_inv := fun p => Prod.ext (Sum.elim_comp_inl_inr (f := p.1)) rfl
+      right_inv := fun _ => rfl }
+  exact Fintype.sum_equiv e _ _ fun _ => rfl
+
+/-- **The Gram form of two fault runs with prewaits as a combination of Gram forms of runs of
+`D` from bit flips of the input**: the pair of flips `(a, a')` has the weight
+`∑ t, conj (preAmp N t a) * preAmp N' t a'`, summed over the bits `t` at the prewait cells. -/
+theorem gramQ_pfill_eq_sum (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D.Q)
+    (hσ : IsSched D.prog σ) (φ : (D.Q → F2) → ℂ) (hφ : ∀ q ∉ T, ZeroAt φ q)
+    {Φ Φ' : Finset (pfill D σ T).L}
+    {N N' : (pfill D σ T).L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ}
+    (hN : N ∈ Frames (pfill D σ T) Φ) (hN' : N' ∈ Frames (pfill D σ T) Φ') (r : D.L → Bool) :
+    gramQ (fun p : Cfg (pfill D σ T).L D.Q => regRec D.prog fun l => p.1 (Sum.inl l))
+        (runF (cfgOf φ) (pfill D σ T).prog N) (runF (cfgOf φ) (pfill D σ T).prog N') r =
+      ∑ x : (D.Q → F2) × (D.Q → F2),
+        (∑ t, star (preAmp D σ T N t x.1) * preAmp D σ T N' t x.2) *
+          gramQ (fun p : Cfg D.L D.Q => regRec D.prog p.1)
+            (runF (cfgOf fun y => φ (y + x.1)) D.prog fun l => N (Sum.inl l))
+            (runF (cfgOf fun y => φ (y + x.2)) D.prog fun l => N' (Sum.inl l)) r := by
+  simp only [gramQ, sum_filter]
+  calc _ = ∑ p : Cfg (pfill D σ T).L D.Q, ∑ x : (D.Q → F2) × (D.Q → F2),
+        star (preAmp D σ T N (fun c => p.1 (Sum.inr c)) x.1) *
+          preAmp D σ T N' (fun c => p.1 (Sum.inr c)) x.2 *
+        (if regRec D.prog (fun l => p.1 (Sum.inl l)) = r then
+          star (runF (cfgOf fun y => φ (y + x.1)) D.prog (fun l => N (Sum.inl l))
+            (fun l => p.1 (Sum.inl l), p.2)) *
+          runF (cfgOf fun y => φ (y + x.2)) D.prog (fun l => N' (Sum.inl l))
+            (fun l => p.1 (Sum.inl l), p.2) else 0) := by
+        refine sum_congr rfl fun p _ => ?_
+        rw [runF_pfill_eq_sum D σ T hσ φ hφ hN p, runF_pfill_eq_sum D σ T hσ φ hφ hN' p]
+        split_ifs with h
+        · rw [star_sum, sum_mul_sum, ← Fintype.sum_prod_type']
+          refine sum_congr rfl fun x _ => ?_
+          rw [star_mul']
+          ring
+        · simp
+    _ = _ := by
+        rw [sum_comm]
+        exact sum_congr rfl fun x _ => sum_cfg_pfill D σ T
+          (fun t => star (preAmp D σ T N t x.1) * preAmp D σ T N' t x.2) fun q =>
+          if regRec D.prog q.1 = r then
+            star (runF (cfgOf fun y => φ (y + x.1)) D.prog (fun l => N (Sum.inl l)) q) *
+              runF (cfgOf fun y => φ (y + x.2)) D.prog (fun l => N' (Sum.inl l)) q
+          else 0
+
 /-- **The Gram form of two fault runs with prewaits is a combination of Gram forms of `D`**
 (the prewaits in Lemma 15.7). Let `σ` be a schedule of the program of `D`, let the locations
 of `D` act on prepared qubits, the qubits `S` prepared initially having no prewait
@@ -192,6 +323,36 @@ theorem exists_gram_pfill (D : STower.Circuit Out) (σ : D.L → ℕ) (T : Set D
             (runF (cfgOf φ) (pfill D σ T).prog N) (runF (cfgOf φ) (pfill D σ T).prog N') r =
           ∑ i, c i * gramQ (fun p : Cfg D.L D.Q => regRec D.prog p.1)
             (runF (cfgOf φ) D.prog (N₁ i)) (runF (cfgOf φ) D.prog (N₂ i)) r := by
-  sorry
+  have hpair : ∀ x : (D.Q → F2) × (D.Q → F2), ∃ (c : ℂ)
+      (N₁ N₂ : D.L → Bool → Matrix (D.Q → F2) (D.Q → F2) ℂ),
+      N₁ ∈ Frames D Φ.toLeft ∧ N₂ ∈ Frames D Φ'.toLeft ∧ ∀ r : D.L → Bool,
+        (∑ t, star (preAmp D σ T N t x.1) * preAmp D σ T N' t x.2) *
+          gramQ (fun p : Cfg D.L D.Q => regRec D.prog p.1)
+            (runF (cfgOf fun y => φ (y + x.1)) D.prog fun l => N (Sum.inl l))
+            (runF (cfgOf fun y => φ (y + x.2)) D.prog fun l => N' (Sum.inl l)) r =
+          c * gramQ (fun p : Cfg D.L D.Q => regRec D.prog p.1)
+            (runF (cfgOf φ) D.prog N₁) (runF (cfgOf φ) D.prog N₂) r := by
+    rintro ⟨a, a'⟩
+    by_cases hg : ∀ q, a q ≠ 0 ∨ a' q ≠ 0 → q ∉ T
+    · obtain ⟨c, N₁, N₂, h1, h2, h3⟩ := exists_gram_shift D hD a a'
+        (fun q hq h => hg q hq (hST h)) (frames_pfill_inl D σ T hN) (frames_pfill_inl D σ T hN')
+      refine ⟨(∑ t, star (preAmp D σ T N t a) * preAmp D σ T N' t a') * c, N₁, N₂, h1, h2,
+        fun r => ?_⟩
+      rw [h3 φ φ (fun q hq => ⟨hφ q (hg q hq), hφ q (hg q hq)⟩) r, mul_assoc]
+    · push Not at hg
+      obtain ⟨q, hq, hqT⟩ := hg
+      refine ⟨0, _, _, frames_pfill_inl D σ T hN, frames_pfill_inl D σ T hN', fun r => ?_⟩
+      rw [zero_mul, sum_eq_zero fun t _ => ?_, zero_mul]
+      rcases hq with hq | hq
+      · rw [preAmp_eq_zero D σ T hN t hqT hq, star_zero, zero_mul]
+      · rw [preAmp_eq_zero D σ T hN' t hqT hq, mul_zero]
+  choose c N₁ N₂ hN₁ hN₂ hc using hpair
+  let e := Fintype.equivFin ((D.Q → F2) × (D.Q → F2))
+  refine ⟨Fintype.card ((D.Q → F2) × (D.Q → F2)), fun i => c (e.symm i),
+    fun i => N₁ (e.symm i), fun i => N₂ (e.symm i), fun i => hN₁ _, fun i => hN₂ _, fun r => ?_⟩
+  rw [gramQ_pfill_eq_sum D σ T hσ φ hφ hN hN' r]
+  exact (sum_congr rfl fun x _ => hc x r).trans (e.symm.sum_comp fun x => c x *
+    gramQ (fun p : Cfg D.L D.Q => regRec D.prog p.1) (runF (cfgOf φ) D.prog (N₁ x))
+      (runF (cfgOf φ) D.prog (N₂ x)) r).symm
 
 end QHam
