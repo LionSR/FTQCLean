@@ -76,7 +76,6 @@ theorem ffSimulates_wlev_of_one_le (H : Type u) [NormedAddCommGroup H] [InnerPro
   have hE := norm_evolution_eq_one ((jgood_levelW _ n).igood isDensity_sigmaT) Mh hΨ
   exact (statDist_le_one (isProbDist_outDistQ _ hE) (FProg.isProbDist_wordLaw gl)).trans hε
 
--- SKEL unit=g15.oh_word size=M route=thm155WordDistance_rw with exists_rounds_level_le
 /-- **Theorem 15.5 in the Hamiltonian model for words of Clifford and `T` gates, with the
 statistical distance and an explicit size** (Gottesman, Theorem 15.5, p. 309, in the model of
 Definition 15.2). There are a threshold `pT > 0` and a constant `K` with the following property.
