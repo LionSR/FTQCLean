@@ -108,23 +108,6 @@ theorem clProj_mul_mem_span_of {bit : W → Bool} {S : Finset W} (u : W → F2)
     · refine (ite_eq_right fun hp => hP fun b hb hbit => ?_).symm ▸ zero_mul _
       exact (h σ τ h0 b hb hbit).symm.trans (hp b hb hbit)
 
-/-- A nonzero entry of a Kraus operator `U P_s` of a gate reading the wires of `D` is a nonzero
-entry of `U` whose column has the value `s` on `D`. -/
-theorem labFam_op_ne_zero {U : Matrix (W → F2) (W → F2) ℂ} {D : Finset W} {s : Lab D}
-    {σ τ : W → F2} (h : (labFam U D).op s σ τ ≠ 0) : U σ τ ≠ 0 ∧ ∀ w ∈ D, τ w = s.val w := by
-  change (U * projOn D s) σ τ ≠ 0 at h
-  rw [projOn, Matrix.mul_diagonal] at h
-  by_cases hs : labOf D τ = s
-  · exact ⟨fun h0 => h (by rw [h0, zero_mul]), labOf_eq_iff.1 hs⟩
-  · exact absurd (by rw [ite_eq_right hs, mul_zero]) h
-
-omit [DecidableEq W] in
-/-- A nonzero entry of the matrix of a map of basis states is a transition `τ ↦ f τ`. -/
-theorem eq_of_permM_ne_zero {f : (W → F2) → W → F2} {σ τ : W → F2}
-    (h : DepthOne.permM f σ τ ≠ 0) : σ = f τ := by
-  by_contra hne
-  exact h (by rw [DepthOne.permM_apply, ite_eq_right hne])
-
 /-- **The ideal channel of a location reads the bits it acts on**: the projector on any values
 of the bits of the location, after a Kraus operator of the location, is a combination of the
 Kraus operators of the location (the operator itself or `0`). -/
@@ -141,10 +124,10 @@ theorem clProj_mul_fam_mem_span {bit : W → Bool} {k : WLoc W} (h : k.Ok bit) (
   | idle S => exact ⟨0, fun _ _ _ b hb hbit => (hq h b hb hbit).elim⟩
   | hold S =>
     refine ⟨g.val, fun σ τ h0 b hb _ => ?_⟩
-    obtain ⟨h1, h2⟩ := labFam_op_ne_zero (U := 1) (D := S) (s := g) h0
-    rw [← h2 b hb]
+    obtain ⟨h1, h2⟩ := labFam_op_ne_zero h0
+    rw [← labOf_eq_iff.1 h1 b hb]
     by_contra hne
-    exact h1 (Matrix.one_apply_ne fun e => hne (congrFun e b))
+    exact h2 (Matrix.one_apply_ne fun e => hne (congrFun e b))
   | cnot a b =>
     refine ⟨0, fun _ _ _ w hw hbit => (hq (S := {a, b}) ?_ w hw hbit).elim⟩
     simp [h.2.1, h.2.2]
@@ -153,44 +136,35 @@ theorem clProj_mul_fam_mem_span {bit : W → Bool} {k : WLoc W} (h : k.Ok bit) (
       (hq (S := {a}) (fun w hw => Finset.mem_singleton.1 hw ▸ h) w hw hbit).elim⟩
   | prep S ζ => exact ⟨0, fun _ _ _ b hb hbit => (hq h.1 b hb hbit).elim⟩
   | reset c =>
-    change Lab {c} at g
     refine ⟨0, fun σ τ h0 b hb _ => ?_⟩
+    have h3 := (eraseOp_ne_zero (S := {c}) (ζ := fun s => if s.val c = 0 then 1 else 0) h0).2.2
     rw [Finset.mem_singleton.1 hb]
     by_contra hne
-    replace hne : σ c ≠ 0 := hne
-    refine h0 ?_
-    change eraseOp {c} (fun s : Lab {c} => if s.val c = 0 then (1 : ℂ) else 0) g σ τ = 0
-    simp only [eraseOp, of_apply]
-    refine ite_eq_right_iff.2 fun _ => ite_eq_right fun h2 => hne ?_
-    simpa [labOf] using h2
+    exact h3 (ite_eq_right (by simpa [labOf] using hne))
   | copy q c =>
     refine ⟨fun _ => g.val c + g.val q, fun σ τ h0 b hb hbit => ?_⟩
-    obtain ⟨h1, h2⟩ := labFam_op_ne_zero (U := DepthOne.permM (cnotMap q c)) (D := {q, c})
-      (s := g) h0
+    obtain ⟨h1, h2⟩ := labFam_op_ne_zero h0
     have hb' : b = c := by
       rcases Finset.mem_insert.1 hb with rfl | hb
       · exact absurd (h.1.symm.trans hbit) Bool.false_ne_true
       · exact Finset.mem_singleton.1 hb
     subst hb'
-    rw [eq_of_permM_ne_zero h1, cnotMap, Function.update_self, h2 b (by simp),
-      h2 q (by simp)]
+    rw [eq_of_permM_ne_zero h2, cnotMap, Function.update_self, labOf_eq_iff.1 h1 b (by simp),
+      labOf_eq_iff.1 h1 q (by simp)]
   | bgate S g' =>
     change Lab S at g
     refine ⟨(g' g).val, fun σ τ h0 b hb _ => ?_⟩
-    obtain ⟨h1, h2⟩ := labFam_op_ne_zero (U := DepthOne.permM (bgMap S g')) (D := S)
-      (s := g) h0
-    rw [eq_of_permM_ne_zero h1, bgMap, ite_eq_left (show b ∈ S from hb), labOf_eq_iff.2 h2]
+    obtain ⟨h1, h2⟩ := labFam_op_ne_zero h0
+    rw [eq_of_permM_ne_zero h2, bgMap, ite_eq_left (show b ∈ S from hb), h1]
   | cpauli S q a b =>
     refine ⟨g.val, fun σ τ h0 w hw hbit => ?_⟩
-    obtain ⟨h1, h2⟩ := labFam_op_ne_zero (D := S) (s := g) h0
+    obtain ⟨h1, h2⟩ := labFam_op_ne_zero h0
     have hwS : w ∈ S := by
       rcases Finset.mem_insert.1 hw with rfl | hw
       · exact absurd (h.2.symm.trans hbit) Bool.false_ne_true
       · exact hw
     have hwq : w ≠ q := fun e => Bool.false_ne_true (h.2.symm.trans (e ▸ h.1 w hwS))
-    rw [← h2 w hwS]
-    by_contra hne
-    exact h1 (by rw [ctl1, of_apply, ite_eq_right fun hc => hne (hc w hwq)])
+    rw [eq_of_ctl1_ne_zero h2 w hwq, labOf_eq_iff.1 h1 w hwS]
 
 end WLoc
 

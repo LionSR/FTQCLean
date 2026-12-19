@@ -18,6 +18,8 @@ with the filters of the environment blocks left out.
 
 ## Main statements
 
+* `HilbertStrip.CMCircuit.DecWitness.mul_state_of_lead_on`: the filter invariant on any set of
+  blocks.
 * `SegLevel.rectOp_filt_of_link_env`, `SegLevel.decRect_state_filt_env`: the ECRP in the
   rectangle of the producer of a link, and the filters passed by the state before a good
   location.
@@ -335,7 +337,6 @@ theorem kept_eccp_env (hft : H.IsFTE t En) (hlay : H.IsEnvLayout En)
     fun ⟨k, ⟨h2, h3, _⟩, h1⟩ => ⟨k, h1, h2, h3⟩⟩
 
 omit [Fintype Out] [Fintype M'] [DecidableEq M'] in
--- SKEL unit=g14.s6_rect size=M route=as Meas146Rect.exists_goodLoc_meas, filters off En
 /-- **A good rectangle is an ideal location on the inputs passing the filters of its leading EC
 gadgets** on the blocks outside the environment blocks (Gottesman, Definitions 14.5–14.8 with
 the properties of Definitions 10.10–10.18): for a location that Procedure 14.1 leaves good,
@@ -345,7 +346,104 @@ theorem exists_goodLoc_env (hft : H.IsFTE t En) (hlay : H.IsEnvLayout En) {j : F
     ∃ G : CMCircuit.GoodLoc (H.decRect r.toViewLocalRealization e₀ (H.bad t F')) j,
       G.Pf = (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
         (H.code.envExt (W → Eb) e₀).gFilt (Λ.blk j \ En) (H.leadRho F' j) := by
-  sorry
+  classical
+  have hbud := H.nFaults_exRec_le hj
+  have hsub : ∑ b ∈ Λ.blk j \ En, H.leadRho F' j b ≤ ∑ b ∈ Λ.blk j, H.leadRho F' j b :=
+    sum_le_sum_of_subset sdiff_subset
+  have hci := fun d : M => hft.gad r e₀ j (H.canon d) (H.leadRho F' j) (by omega)
+  choose Ik hIkF hIkD K outc kbr hK using fun d => (hci d).2
+  set Φ := H.code.envExt (W → Eb) e₀
+  set s := ∑ b ∈ Λ.blk j \ En, H.leadRho F' j b + nFaults F' (gadList H.e j)
+  set Fi := Φ.gFilt (Λ.blk j \ En) (H.leadRho F' j)
+  set Fo := Φ.gFilt (Λ.outBlk j \ En) fun _ => s
+  set Bd := H.bad t F'
+  have hFiH : Fi.IsHermitian := Φ.gFilt_isHermitian _ _
+  have hFoH : Fo.IsHermitian := Φ.gFilt_isHermitian _ _
+  have hFF : Fi * Fi = Fi := Φ.gFilt_mul_self _ _
+  have hFoo : Fo * Fo = Fo := Φ.gFilt_mul_self _ _
+  have hFl : Matrix.IsSupportedOn (X := fun _ : B => Rb × (W → Eb)) Fi (Λ.blk j) :=
+    (Matrix.isSupportedOn_piKron_ite (Λ.blk j \ En) fun b => Φ.filt (H.leadRho F' j b)).mono
+      sdiff_subset
+  let Kx : ∀ d : M, C'.OPath (gadList H.e j) →
+      r.toViewRealization.PIdx (keptList H.e Λ Bd j) →
+        Matrix ((B → Lb) × (B → Rb × (W → Eb))) ((B → Lb) × (B → Rb × (W → Eb))) ℂ :=
+    fun d x pk => dconj H.code H.eb e₀ (r.toViewRealization.pOp (keptList H.e Λ Bd j)
+      (C'.runMem (gadList H.e j) (H.canon d) x) pk)
+  have hKtp : ∀ d x, ∑ pk, (Kx d x pk)ᴴ * Kx d x pk = 1 := fun d x =>
+    sum_dconj_conjTranspose_mul H.code H.eb e₀ _
+      (r.toViewRealization.sum_pOp_conjTranspose_mul _ _)
+  have hA : ∀ d x pk, ∃ A, Kx d x pk * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fo) =
+      (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ A := fun d x pk =>
+    H.kept_eccp_env r e₀ hft hlay Bd j (C'.runMem (gadList H.e j) (H.canon d) x) s
+      (by omega) pk
+  let J : M → Type := fun d => (Ik d × r.toViewRealization.PIdx (keptList H.e Λ Bd j)) ⊕ Ik d
+  let nK : ∀ d, J d →
+      Matrix ((B → Lb) × (B → Rb × (W → Eb))) ((B → Lb) × (B → Rb × (W → Eb))) ℂ :=
+    fun d => Sum.elim (fun q => (kbr d q.1).elim 0 fun x =>
+        Kx d x q.2 * K d q.1 * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fi))
+      fun k => K d k * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ (1 - Fi))
+  let nO : ∀ d, J d → C.O j := fun d => Sum.elim (fun q => outc d q.1) (outc d)
+  have hgd : ∀ m : M, C.gate j (H.mdec (H.canon (C.rep j (C.gate j m)))) = C.gate j m :=
+    fun m => by rw [H.mdec_canon, C.gate_rep]
+  refine ⟨{ Pf := (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fi
+            I := Σ d : M, J d
+            K := fun g q => if q.1 = C.rep j g then nK q.1 q.2 else 0
+            outc := fun _ q => nO q.1 q.2
+            ideal := fun m => ?_
+            loc_local := fun m q => ?_
+            agree := fun m m' σ hσ hH => ?_ }, rfl⟩
+  · refine idealCM_sigma_ite (G := C.gateK j m) nK nO (C.rep j (C.gate j m)) ?_
+    have hI := (hK (C.rep j (C.gate j m))).1
+    unfold CMCircuit.gateK at hI ⊢
+    rw [hgd m] at hI
+    exact idealCM_follow (G := ⟨C.O j, C.gate j m⟩) (fun a => (C.gate_proj j m).ne a) hI hFiH
+      hFF hFoH hFoo _ _ (hKtp _) (hA _) (hK _).2.2.1 (hK _).2.2.2.1
+  · obtain ⟨d, z⟩ := q
+    change IsBlockLocal (if d = C.rep j (C.gate j m) then nK d z else 0) (Λ.blk j)
+    have hQl : IsBlockLocal ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fi) (Λ.blk j) :=
+      isBlockLocal_kronecker (Matrix.isSupportedOn_one _) hFl
+    split_ifs
+    · rcases z with ⟨k, pk⟩ | k
+      · change IsBlockLocal ((kbr d k).elim 0 fun x =>
+          Kx d x pk * K d k * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fi)) (Λ.blk j)
+        cases kbr d k with
+        | none => exact CMCircuit.isBlockLocal_zero _
+        | some x =>
+          exact ((H.isBlockLocal_dconj_kept r.toViewLocalRealization e₀ Bd j _ pk).mul
+            ((hK d).2.1 k)).mul hQl
+      · exact ((hK d).2.1 k).mul (isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
+          ((Matrix.isSupportedOn_one _).sub hFl))
+    · exact CMCircuit.isBlockLocal_zero _
+  · set d₀ := C.rep j (C.gate j m)
+    rw [Finset.sum_filter, Fintype.sum_sigma,
+      Finset.sum_eq_single d₀ (fun d _ hd => by simp [hd]) (by simp)]
+    simp only [↓reduceIte]
+    rw [← Finset.sum_filter]
+    refine (sum_follow_agree hFiH (kbr d₀) (Kx d₀) hσ hH ((hK d₀).2.2.2.2.2 · σ hσ hH)
+      (outc d₀) (fun o => C.upd j m o = m') (fun x => C.upd j m (H.dlab j x) = m')
+      fun k x hk => ?_).trans ?_
+    · rw [(hK d₀).2.2.2.2.1 k x hk m (hgd m).symm]
+    · symm
+      rw [Finset.sum_filter]
+      change ∑ a : M × r.toViewRealization.PIdx (rectList H.e Λ Bd j), _ = _
+      rw [Fintype.sum_prod_type, Finset.sum_eq_single d₀ ?_ (by simp)]
+      · change ∑ p, (if C.upd j m (H.dlab j (CMCircuit.OPath.right C' (l₁ := movedList H.e Λ Bd j)
+            (CMCircuit.OPath.left C' (l₂ := keptList H.e Λ Bd j)
+              (r.toViewRealization.pOut (rectList H.e Λ Bd j) (H.canon d₀) p)))) = m' then
+            (if d₀ = d₀ then dconj H.code H.eb e₀
+              (r.toViewRealization.pOp (rectList H.e Λ Bd j) (H.canon d₀) p) else 0) * σ *
+            (if d₀ = d₀ then dconj H.code H.eb e₀
+              (r.toViewRealization.pOp (rectList H.e Λ Bd j) (H.canon d₀) p) else 0)ᴴ
+            else 0) = _
+        simp only [↓reduceIte]
+        rw [H.sum_rect_ite r.toViewLocalRealization hj (H.canon d₀) (fun o => C.upd j m o = m')
+          (fun Y => dconj H.code H.eb e₀ Y * σ * (dconj H.code H.eb e₀ Y)ᴴ)]
+        refine Finset.sum_congr rfl fun pg _ => Finset.sum_congr rfl fun pk _ => ?_
+        simp only [dconj_mul]
+        rfl
+      · intro d _ hd
+        have hd' : d ≠ C.rep j (C.gate j m) := hd
+        simp [decRect, rectOp, hd']
 
 end SegLevel
 
