@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Coherent157Bath
+import FTQCSkel.FT.Hamiltonian.Uniform157Gadget
 
 /-!
 # Lemma 15.7: one decoder for all `Ω`
@@ -16,7 +17,8 @@ over the supersets (eqs. (15.64) and (15.65)), concern one family `W'`, and the 
 from the corresponding facts of the simulation only because `𝒟` is one isometry.
 `FTQCLean.FT.Hamiltonian.Coherent157Bath` chooses the decoder after `Ω`.
 
-This file defines a decoder that serves all `Ω` (`QHam.IsUniformDecoder`), states its existence
+This file derives the existence of a decoder that serves all `Ω` (`QHam.IsUniformDecoder`,
+defined in `FTQCSkel.FT.Hamiltonian.Uniform157Star`) from the \*-decoder data of the gadgets
 for one level of the Steane simulation with its waiting steps (`QHam.exists_uniformDecoder`),
 and derives from it Lemma 15.7 for one family `W'` (`QHam.HamModel.uniformReduction`). The junk
 space is existentially quantified: the junk of the book's decoder consists of the syndrome
@@ -48,25 +50,15 @@ variable {Out : Type}
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-/-- **A decoder for all sets of locations** (Lemma 15.7, eq. (15.67), the decoder `𝒟`): a record
-decoder from the amplitude vectors of the simulation `QHam.ftW E σ` to the amplitude vectors of
-`E` with junk `J` that sends, for every set `Ω` of locations of `E`, every fault run of the
-simulation with bad locations in `Ω` to a vector all of whose slices are combinations of fault
-runs of `E` on `Ω`. -/
-def IsUniformDecoder (E : STower.Circuit Out) (σ : E.L → ℕ) (J : Type) [Fintype J]
-    (Dec : (Cfg (ftW E σ).L (ftW E σ).Q → ℂ) →ₗ[ℂ] (Cfg E.L E.Q × J → ℂ)) : Prop :=
-  IsRecDecoder (decR E σ) (fun q : Cfg E.L E.Q => regRec E.prog q.1) Dec ∧
-    ∀ Ω : Finset E.L, ∀ ξ ∈ badRuns E σ Ω, Dec ξ ∈ slices J (runSpanC E Ω)
-
--- SKEL unit=g15.lu_decoder size=L route=explicit star-decoder of the Steane gadgets; see unit
 /-- **Lemma 15.7, the ideal operation outside `Ω`, with one decoder** (eq. (15.67)): one level
-of the Steane simulation with its waiting steps has a decoder for all sets of locations. -/
+of the Steane simulation with its waiting steps has a decoder for all sets of locations, the
+decoder of its \*-decoder data. -/
 theorem exists_uniformDecoder (E : STower.Circuit Out) (σ : E.L → ℕ)
     (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) :
     ∃ (J : Type) (_ : Fintype J)
       (Dec : (Cfg (ftW E σ).L (ftW E σ).Q → ℂ) →ₗ[ℂ] (Cfg E.L E.Q × J → ℂ)),
       IsUniformDecoder E σ J Dec :=
-  sorry
+  (exists_starShift E σ hE hσ).elim fun S => S.exists_uniformDecoder hE
 
 section Lift
 

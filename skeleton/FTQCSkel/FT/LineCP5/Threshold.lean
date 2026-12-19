@@ -23,6 +23,8 @@ qubits.
 
 * `BS5Line.toS`, `BS5Line.bornLaw_toS`: a CSS circuit as a Clifford circuit, with the same Born
   law.
+* `BS5Line.wrongProbQ_le_of_good_bad`: the bound on impossible outcomes from a split of the fault
+  paths into good ones (ideal Born law) and bad ones (small total operator).
 * `BS5Line.wrongProbQ_line_le`, `BS5Line.exists_level_wrongProbQ_line` (**Theorem 15.5 on a
   single line**): for amplitudes `q ≤ 10⁻⁶⁰` the outcomes that the ideal logical circuit never
   produces have probability at most `((1 + q / 2 ^ m) ^ T - 1)²` at the level `m`.
@@ -108,7 +110,7 @@ theorem wrongProbQ_le_of_good_bad {C D : STower.Circuit Out} {q : ℝ} (N : QNoi
   obtain ⟨hsum, -⟩ := N.sum_pathOp_and_isLocallyBounded
   set ψ₀ := initVec D.L D.Q h₀
   set good := ∑ Φ with cb Φ = ∅, N.pathOp Φ with hgooddef
-  set bad := ∑ Φ with cb Φ ≠ ∅, N.pathOp Φ with hbaddef
+  set bad := ∑ Φ with cb Φ ≠ ∅, N.pathOp Φ
   have hev : N.evolution = good + bad := by
     rw [← hsum]
     exact (sum_filter_add_sum_filter_not _ _ _).symm
@@ -126,7 +128,6 @@ theorem wrongProbQ_le_of_good_bad {C D : STower.Circuit Out} {q : ℝ} (N : QNoi
     refine sum_congr rfl fun p hp => ?_
     rw [_root_.add_apply, PiLp.add_apply, hgood' p (mem_filter.mp hp).2, zero_add]
   rw [h1]
-  have hB : 0 ≤ B := (norm_nonneg _).trans hbad
   calc ∑ p with C.bornLaw 0 (D.readout (regRec D.prog p.1)) = 0, ‖bad ψ₀ p‖ ^ 2
         ≤ ∑ p, ‖bad ψ₀ p‖ ^ 2 :=
         sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => by positivity
@@ -297,14 +298,32 @@ theorem firstPrep_memLine (T : ℕ) (a : (memLine T).C.Q) : FirstPrep (memLine T
   rw [List.ofFn_succ]
   simp [FirstPrep, memOp, Op.supp]
 
--- SKEL unit=g15.l5_thm size=M route=the frame of the qubit is clear after every prefix of the run
+/-- **A location of basis `0` does not read the tape**: in the X picture its action does not
+depend on its fresh bit. -/
+theorem step_false_tape {Q L : Type} [DecidableEq Q] [DecidableEq L] (l : L) (op : Op Q)
+    (f : CSSTower.PF) (w : Bool) (s : CSSTower.PSt Q L) :
+    CSSTower.step false l op f w s = CSSTower.step false l op f 0 s := by
+  cases op <;> rfl
+
+/-- **A program of basis `0` without faults** runs, in the X picture, from the zero state to the
+zero state, whatever the tape. -/
+theorem run_false_zero {Q L : Type} [DecidableEq Q] [DecidableEq L] (P : List (L × Op Q))
+    (ω : L → Bool) : CSSTower.run (fun _ => false) P 0 ω (0 : CSSTower.PSt Q L) = 0 := by
+  induction P with
+  | nil => rfl
+  | cons x P ih =>
+    simp only [CSSTower.run_cons, Pi.zero_apply]
+    rw [step_false_tape, CSSTower.step_zero, ih]
+
 /-- The ideal memory always gives the outcome `0`. -/
 theorem outcome_memC (T : ℕ) (ω : (memC T).L → Bool) : (memC T).outcome 0 ω = false := by
-  sorry
+  have h : (memC T).xRun 0 ω = 0 := run_false_zero (memC T).prog ω
+  change ((memC T).xRun 0 ω).r (Fin.last (T + 1)) = false
+  rw [h]
+  rfl
 
 variable {K : Type} [Fintype K]
 
--- SKEL unit=g15.l5_thm size=S route=exists_level_statDist_chan_line_det, bornLaw_zero, outcome_memC
 /-- **The memory on a single line under completely positive noise** (Gottesman, Section 15.2.2
 with Section 15.8.2). A qubit is prepared, stored for `T` time steps and measured. For every
 amplitude `q ≤ 10⁻⁶⁰` and every `ε > 0`, from some level `m₀` on, the level `m` of its
@@ -315,7 +334,21 @@ theorem exists_level_statDist_chan_memLine (T : ℕ) {q : ℝ} (hq : 0 ≤ q)
     (hq' : q ≤ 1 / 10 ^ 60) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : ChanNoise (toS (lineTower (memLine T) m).C) K q,
       statDist N.law (PauliFrame.pointDistOn false) ≤ ε := by
-  sorry
+  have hlaw : (memLine T).C.bornLaw 0 = PauliFrame.pointDistOn false := by
+    rw [Circuit.bornLaw_zero _ (prepFirst_of_firstPrep (firstPrep_memLine T)),
+      CSSTower.noisy_ideal]
+    have hg : (memC T).outcome 0 = fun _ => false := funext (outcome_memC T)
+    funext x
+    change CSSTower.lawOf ((memC T).outcome 0) x = _
+    rw [hg]
+    unfold CSSTower.lawOf PauliFrame.pointDistOn
+    cases x <;> simp
+  have hdet : ∀ o', o' ≠ false → (memLine T).C.bornLaw 0 o' = 0 := fun o' ho' => by
+    rw [hlaw]
+    simp [PauliFrame.pointDistOn, ho']
+  obtain ⟨m₀, hm₀⟩ := exists_level_statDist_chan_line_det (K := K) (memLine T)
+    (lineNN_memLine T) (firstPrep_memLine T) hq hq' hdet hε
+  exact ⟨m₀, fun m hm N => hlaw ▸ hm₀ m hm N⟩
 
 end Memory
 
