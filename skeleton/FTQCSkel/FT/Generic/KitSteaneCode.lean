@@ -105,6 +105,34 @@ theorem isGaMB_reindexY (Q : BlockCode Y Lb Rb) (e : Y' ≃ Y) {B : Type} [Finty
   · rw [reindexY_gDec_conj]
     exact h.gcp r hr
 
+/-- **The ECRP and ECCP transported along relabellings** of the physical, logical and syndrome
+registers: when the \*-decoder of `Q` is that of `Q₂` read through the relabellings and the
+filters correspond, an operator has the ECRP and ECCP for `Q` as soon as its relabelling has them
+for `Q₂`. -/
+theorem IsECb.of_relabel {Y₂ Lb₂ Rb₂ : Type} [Fintype Y₂] [DecidableEq Y₂] [Fintype Lb₂]
+    [DecidableEq Lb₂] [Fintype Rb₂] [DecidableEq Rb₂] {Q : BlockCode Y Lb Rb}
+    {Q₂ : BlockCode Y₂ Lb₂ Rb₂} (f : Y ≃ Y₂) (gL : Lb ≃ Lb₂) (gR : Rb ≃ Rb₂)
+    (hD : Q.D = Q₂.D.submatrix (Equiv.prodCongr gL gR) f)
+    (hF : ∀ r, Q.filt r = (Q₂.filt r).submatrix gR gR) {t s : ℕ} {N : Matrix Y Y ℂ}
+    (h : Q₂.IsECb t (N.submatrix f.symm f.symm) s) : Q.IsECb t N s := by
+  set g := Equiv.prodCongr gL gR
+  have hC : Q.D * N * Q.Dᴴ = (Q₂.D * N.submatrix f.symm f.symm * Q₂.Dᴴ).submatrix g g := by
+    have hN : N = (N.submatrix f.symm f.symm).submatrix f f := by simp [submatrix_submatrix]
+    conv_lhs => rw [hN]
+    rw [hD, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv]
+  have hP : ∀ r, (1 : Matrix Lb Lb ℂ) ⊗ₖ Q.filt r =
+      ((1 : Matrix Lb₂ Lb₂ ℂ) ⊗ₖ Q₂.filt r).submatrix g g := by
+    intro r
+    ext ⟨x, ρ⟩ ⟨x', ρ'⟩
+    simp [hF, Matrix.one_apply, gL.injective.eq_iff, g]
+  refine ⟨fun hs => ?_, fun r hr => ?_⟩
+  · rw [hC, hP, submatrix_mul_equiv, h.ecrp hs]
+  · obtain ⟨A, hA⟩ := h.eccp r hr
+    refine ⟨A.submatrix gR gR, ?_⟩
+    rw [hC, hP, submatrix_mul_equiv, hA]
+    ext ⟨x, ρ⟩ ⟨x', ρ'⟩
+    simp [Matrix.one_apply, gL.injective.eq_iff, g]
+
 end BlockCode
 
 namespace SteaneKit
@@ -152,12 +180,12 @@ theorem rdW_dec (l : F2) :
         (1 : Matrix ((κS → F2) × WS) ((κS → F2) × WS) ℂ)) * steaneCode.D := by
   sorry
 
--- SKEL unit=g14.ks_code size=M route=both codes conjugate by the Steane decoder on the data
---   qubits and the identity on the workspace and the environment; the registers differ by
---   eqM R against eqW and the association of (κS → F2) × WS × R, the logical qubit by eF
---   (sCodeF is sCode with the logical index relabelled); ecrp and eccp transport along these
---   relabellings (submatrix_mul_equiv); the instance of DecidableEq (EME R) in the hypothesis
---   is the classical one of MemEC: rewrite it with Subsingleton.elim before comparing
+/-- The register of a block with an environment `R` (`MemEC.eqM`) as the data qubits and the
+workspace of `eqW`, and the environment. -/
+theorem eqM_symm_apply {R : Type} (σ : MQ → F2) (u : R) :
+    (eqM R).symm (σ, u) = ((eqW σ).1, ((eqW σ).2, u)) :=
+  rfl
+
 /-- **The ECRP and ECCP for the code of a block with an environment** from those of the Steane
 code on the data qubits with the workspace and the environment in the syndrome register
 (`MemEC.blkOpM`), the form of `MemEC.cmFtGad_isECbE`. -/
@@ -165,7 +193,16 @@ theorem isECb_of_blkOpM {R : Type} [Fintype R] [DecidableEq R] (e₁ : EME R) (e
     {N : Matrix ((MQ → F2) × R) ((MQ → F2) × R) ℂ}
     (h : (DepthOne.sCode.envExt (EME R) e₁).IsECb t (blkOpM N) s) :
     (steaneCode.envExt R e₀).IsECb t N s := by
-  sorry
+  refine IsECb.of_relabel (eqM R).symm eF (Equiv.prodAssoc _ _ _) ?_ (fun r => ?_) h
+  · ext ⟨l, ⟨ρ, w⟩, u⟩ ⟨σ, u'⟩
+    simp only [envExt, steaneCode, reindexY, sCodeF, submatrix_apply, kroneckerMap_apply,
+      Equiv.prodCongr_apply, Prod.map, Equiv.prodAssoc_symm_apply, Equiv.prodAssoc_apply,
+      Equiv.refl_apply, id, eqM_symm_apply]
+    by_cases hw : w = (eqW σ).2 <;> by_cases hu : u = u' <;> simp [Matrix.one_apply, hw, hu]
+  · ext ⟨⟨ρ, w⟩, u⟩ ⟨⟨ρ', w'⟩, u'⟩
+    simp only [envExt, steaneCode, reindexY, sCodeF, submatrix_apply, kroneckerMap_apply,
+      Equiv.prodCongr_apply, Equiv.prodAssoc_apply]
+    by_cases hw : w = w' <;> by_cases hu : u = u' <;> simp [Matrix.one_apply, hw, hu]
 
 /-- **The GPP and GCP for the code of the blocks `B`** from those of the Steane code on the
 data qubits for every slice between configurations of the workspaces. -/
