@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Ancilla.StateStabilizer
+import FTQCLean.Stabilizer.EquivalenceCodeSpace
 
 /-!
 # Product bases in which a stabilizer state has amplitudes of constant modulus (skeleton)
@@ -65,25 +66,140 @@ theorem exists_hadamardSet {T : Submodule F2 (Symp Q F2)} (hT : T ≤ Symp.dual 
     · rw [hz q (by simpa using hq), mul_zero]
   · exact fun h => absurd (mem_univ q₀) h
 
--- SKEL unit=g13.tt_flat size=M route=expectations of Z-type Paulis outside the stabilizer vanish
+/-- The phase character takes values of modulus one. -/
+theorem norm_phaseChar (k : ZMod 4) : ‖Pauli.phaseChar k‖ = 1 := by
+  rw [Pauli.phaseChar_apply, norm_pow, Complex.norm_I, one_pow]
+
 /-- **A stabilizer state without stabilizer elements of `Z` type has amplitudes of constant
 modulus** in the standard basis. -/
 theorem norm_apply_eq_of_forall_x_eq_zero {ζ : (Q → F2) → ℂ} (hζ : ζ ≠ 0)
     (hT : IsStateHat (stateStab ζ).hat)
     (hZ : ∀ v ∈ (stateStab ζ).hat, Symp.x v = 0 → v = 0) (b b' : Q → F2) :
     ‖ζ b‖ = ‖ζ b'‖ := by
-  sorry
+  set T := (stateStab ζ).hat
+  let f : T →ₗ[F2] (Q → F2) := Symp.x ∘ₗ T.subtype
+  have hinj : Function.Injective f := by
+    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+    exact fun v hv => Subtype.ext (hZ v v.property hv)
+  have hdim : Module.finrank F2 T = Module.finrank F2 (Q → F2) := by
+    have h1 := Symp.finrank_add_finrank_dual T
+    rw [le_antisymm hT.dual_le hT.le_dual] at h1
+    rw [Module.finrank_fintype_fun_eq_card]
+    omega
+  obtain ⟨⟨v, hv⟩, hva⟩ :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).1 hinj (b + b')
+  obtain ⟨P, hP, rfl⟩ := StabCode.mem_hat.1 hv
+  have hPx : P.x = b + b' := hva
+  have h := congrFun ((mem_stateStab hζ).1 hP) b
+  rw [ECCircuit.toMatrix_mulVec_apply, hPx, ← add_assoc, F2.vec_add_self, zero_add] at h
+  rw [← h, norm_mul, norm_mul, norm_phaseChar, ECCircuit.sgn, norm_phaseChar, one_mul, one_mul]
 
--- SKEL unit=g13.tt_flat size=L route=Hadamard gates on the set of exists_hadamardSet
+/-- A product of one-qubit unitaries is unitary. -/
+theorem piKron_mem_unitaryGroup {V : Q → Matrix F2 F2 ℂ} (hV : ∀ q, V q ∈ unitaryGroup F2 ℂ) :
+    piKron V ∈ unitaryGroup (Q → F2) ℂ := by
+  rw [mem_unitaryGroup_iff', star_eq_conjTranspose, piKron_conjTranspose, piKron_mul]
+  have h1 : (fun q => (V q)ᴴ * V q) = fun _ => (1 : Matrix F2 F2 ℂ) :=
+    funext fun q => Unitary.star_mul_self_of_mem (hV q)
+  rw [h1, piKron_one]
+
+/-- A unitary matrix maps a nonzero vector to a nonzero vector. -/
+theorem mulVec_ne_zero_of_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n]
+    {U : Matrix n n ℂ} (hU : U ∈ unitaryGroup n ℂ) {v : n → ℂ} (hv : v ≠ 0) : U *ᵥ v ≠ 0 := by
+  intro h
+  apply hv
+  rw [← Matrix.one_mulVec v, ← mem_unitaryGroup_iff'.1 hU, ← Matrix.mulVec_mulVec, h,
+    Matrix.mulVec_zero]
+
+/-- A unitary matrix preserves the sum of the squared moduli of the entries of a vector. -/
+theorem sum_norm_sq_mulVec_of_mem_unitaryGroup {n : Type*} [Fintype n] [DecidableEq n]
+    {U : Matrix n n ℂ} (hU : U ∈ unitaryGroup n ℂ) (v : n → ℂ) :
+    ∑ x, ‖(U *ᵥ v) x‖ ^ 2 = ∑ x, ‖v x‖ ^ 2 := by
+  have key : ∀ w : n → ℂ, ((∑ x, ‖w x‖ ^ 2 : ℝ) : ℂ) = star w ⬝ᵥ w := fun w => by
+    rw [Complex.ofReal_sum, dotProduct]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [Pi.star_apply, Complex.star_def, Complex.conj_mul', Complex.ofReal_pow]
+  refine Complex.ofReal_injective ?_
+  rw [key, key, star_mulVec, ← dotProduct_mulVec, Matrix.mulVec_mulVec, ← star_eq_conjTranspose,
+    mem_unitaryGroup_iff'.1 hU, Matrix.one_mulVec]
+
+/-- The exchange of the `x` and `z` parts of a symplectic vector on the qubits of `H`: the action
+of Hadamard gates on the qubits of `H` on Pauli classes. -/
+def swapOn (H : Finset Q) : Symp Q F2 →ₗ[F2] Symp Q F2 where
+  toFun v := Symp.mk (fun q => if q ∈ H then Symp.z v q else Symp.x v q)
+    (fun q => if q ∈ H then Symp.x v q else Symp.z v q)
+  map_add' v w := by
+    rw [Symp.mk_add]
+    congr 1 <;> funext q <;> by_cases hq : q ∈ H <;> simp [hq]
+  map_smul' c v := by
+    rw [RingHom.id_apply, Symp.smul_mk]
+    congr 1 <;> funext q <;> by_cases hq : q ∈ H <;> simp [hq]
+
+omit [Fintype Q] in
+/-- The `x` part after the exchange on `H`. -/
+theorem x_swapOn (H : Finset Q) (v : Symp Q F2) (q : Q) :
+    Symp.x (swapOn H v) q = if q ∈ H then Symp.z v q else Symp.x v q :=
+  rfl
+
+omit [Fintype Q] in
+/-- The exchange on `H` is an involution. -/
+theorem swapOn_swapOn (H : Finset Q) (v : Symp Q F2) : swapOn H (swapOn H v) = v := by
+  apply Symp.ext_xz <;> funext q <;> by_cases hq : q ∈ H <;>
+    simp only [swapOn, LinearMap.coe_mk, AddHom.coe_mk, Symp.x_mk, Symp.z_mk, hq, ↓reduceIte]
+
+omit [Fintype Q] in
+/-- The exchange on `H` is injective. -/
+theorem swapOn_injective (H : Finset Q) : Function.Injective (swapOn H) :=
+  Function.LeftInverse.injective (swapOn_swapOn H)
+
+/-- The class of the Pauli operator `H P H†`, for the Hadamard gates on the qubits of `H`, is the
+class of `P` with its `x` and `z` parts exchanged on `H`. -/
+theorem toSymp_hadamardOn (H : Finset Q) (P : Pauli Q) :
+    (PauliAut.hadamardOn H P).toSymp = swapOn H P.toSymp :=
+  Symp.ext_xz (funext fun q => (PauliAut.hadamardOn_x_z H P q).1)
+    (funext fun q => (PauliAut.hadamardOn_x_z H P q).2)
+
 /-- **Every stabilizer state has amplitudes of constant modulus after one-qubit gates**: for a
 nonzero state whose stabilizer space is its own dual there are one-qubit unitaries `W q` such
 that all the amplitudes of `(⨂ W) ζ` in the standard basis have the same modulus. -/
 theorem exists_flatBasis {ζ : (Q → F2) → ℂ} (hζ : ζ ≠ 0) (hT : IsStateHat (stateStab ζ).hat) :
     ∃ W : Q → Matrix F2 F2 ℂ, (∀ q, W q ∈ Matrix.unitaryGroup F2 ℂ) ∧
       ∀ b b' : Q → F2, ‖(Matrix.piKron W *ᵥ ζ) b‖ = ‖(Matrix.piKron W *ᵥ ζ) b'‖ := by
-  sorry
+  obtain ⟨H, hH⟩ := exists_hadamardSet hT.le_dual
+  obtain ⟨W, hW, hconj⟩ :=
+    PauliAut.IsLocalClifford.exists_piKron (PauliAut.hadamardOn_mem_localClifford H)
+  refine ⟨W, hW, ?_⟩
+  have hζ' : piKron W *ᵥ ζ ≠ 0 := mulVec_ne_zero_of_mem_unitaryGroup (piKron_mem_unitaryGroup hW) hζ
+  set T := (stateStab ζ).hat
+  set T' := (stateStab (piKron W *ᵥ ζ)).hat
+  have hle : T.map (swapOn H) ≤ T' := by
+    rintro _ ⟨v, hv, rfl⟩
+    obtain ⟨P, hP, rfl⟩ := StabCode.mem_hat.1 hv
+    refine StabCode.mem_hat.2 ⟨_, (mem_stateStab hζ').2 ?_, toSymp_hadamardOn H P⟩
+    rw [Matrix.mulVec_mulVec, ← hconj, ← Matrix.mulVec_mulVec, (mem_stateStab hζ).1 hP]
+  have hdim : Module.finrank F2 (T.map (swapOn H)) = Fintype.card Q := by
+    have h1 := Symp.finrank_add_finrank_dual T
+    rw [le_antisymm hT.dual_le hT.le_dual] at h1
+    rw [← (Submodule.equivMapOfInjective _ (swapOn_injective H) T).finrank_eq]
+    omega
+  have hdim' : Module.finrank F2 T' ≤ Fintype.card Q := (StabCode.isIsotropic_hat _).finrank_le
+  have heq : T.map (swapOn H) = T' := Submodule.eq_of_le_of_finrank_le hle (by omega)
+  have hT' : IsStateHat T' := by
+    have hle' : T' ≤ Symp.dual T' := StabCode.hat_le_dual _
+    have h1 := Symp.finrank_add_finrank_dual T'
+    rw [← heq, hdim] at h1
+    have h2 : T' = Symp.dual T' := Submodule.eq_of_le_of_finrank_le hle' (by rw [← heq]; omega)
+    exact ⟨hle', h2.symm.le⟩
+  refine norm_apply_eq_of_forall_x_eq_zero hζ' hT' fun v hv hx => ?_
+  have hv' : v ∈ T.map (swapOn H) := by rw [heq]; exact hv
+  obtain ⟨u, hu, rfl⟩ := hv'
+  have hu0 : u = 0 := by
+    refine hH u hu (fun q hq => ?_) (fun q hq => ?_)
+    · have h := congrFun hx q
+      rwa [x_swapOn, ite_eq_left hq] at h
+    · have h := congrFun hx q
+      rwa [x_swapOn, ite_eq_right hq] at h
+  rw [hu0, map_zero]
 
--- SKEL unit=g13.tt_flat size=M route=exists_flatBasis twice; equal norms give equal moduli
 /-- **A common readout for two stabilizer states of the same norm**: there are one-qubit
 unitaries `W₀ q`, `W₁ q` and phases `θ b` such that every amplitude of `(⨂ W₁) ζ₁` is the phase
 `θ b` times the amplitude of `(⨂ W₀) ζ₀`. -/
@@ -94,6 +210,29 @@ theorem exists_readoutBasis {ζ₀ ζ₁ : (Q → F2) → ℂ} (hζ₀ : ζ₀ �
       (∀ q, W₀ q ∈ Matrix.unitaryGroup F2 ℂ) ∧ (∀ q, W₁ q ∈ Matrix.unitaryGroup F2 ℂ) ∧
       (∀ b, ‖θ b‖ = 1) ∧
       ∀ b, (Matrix.piKron W₁ *ᵥ ζ₁) b = θ b * (Matrix.piKron W₀ *ᵥ ζ₀) b := by
-  sorry
+  obtain ⟨W₀, hW₀, h₀⟩ := exists_flatBasis hζ₀ hT₀
+  obtain ⟨W₁, hW₁, h₁⟩ := exists_flatBasis hζ₁ hT₁
+  have hU₀ := piKron_mem_unitaryGroup hW₀
+  have hU₁ := piKron_mem_unitaryGroup hW₁
+  set ψ₀ := piKron W₀ *ᵥ ζ₀
+  set ψ₁ := piKron W₁ *ᵥ ζ₁
+  have hsum : ∑ b, ‖ψ₀ b‖ ^ 2 = ∑ b, ‖ψ₁ b‖ ^ 2 := by
+    rw [sum_norm_sq_mulVec_of_mem_unitaryGroup hU₀, sum_norm_sq_mulVec_of_mem_unitaryGroup hU₁,
+      hnorm]
+  have hconst : ∀ ψ : (Q → F2) → ℂ, (∀ b b', ‖ψ b‖ = ‖ψ b'‖) → ∀ b,
+      ∑ b', ‖ψ b'‖ ^ 2 = Fintype.card (Q → F2) * ‖ψ b‖ ^ 2 := fun ψ h b => by
+    rw [Finset.sum_congr rfl fun b' _ => by rw [h b' b], Finset.sum_const, Finset.card_univ,
+      nsmul_eq_mul]
+  have hc : ∀ b, ‖ψ₁ b‖ = ‖ψ₀ b‖ := fun b => by
+    rw [hconst ψ₀ h₀ b, hconst ψ₁ h₁ b] at hsum
+    have hpos : (0 : ℝ) < Fintype.card (Q → F2) := Nat.cast_pos.2 Fintype.card_pos
+    exact ((pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1
+      (mul_left_cancel₀ hpos.ne' hsum)).symm
+  have hne : ∀ b, ψ₀ b ≠ 0 := fun b hb => by
+    refine mulVec_ne_zero_of_mem_unitaryGroup hU₀ hζ₀ (funext fun b' => ?_)
+    rw [Pi.zero_apply, ← norm_eq_zero, h₀ b' b, hb, norm_zero]
+  refine ⟨W₀, W₁, fun b => ψ₁ b / ψ₀ b, hW₀, hW₁, fun b => ?_, fun b => ?_⟩
+  · rw [norm_div, hc b, div_self (norm_ne_zero_iff.2 (hne b))]
+  · rw [div_mul_cancel₀ _ (hne b)]
 
 end Magic133Det

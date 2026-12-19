@@ -138,12 +138,7 @@ onto the registers of this record. -/
 theorem HS_add (j : ℕ) {s : ℝ} (hs : s ∈ Set.Ico (0 : ℝ) 1) :
     M.HS (j + s) = ∑ l with M.time l = j, ∑ κ,
       selOp (sel lv l) (fun κ' => if κ' = κ then 1 else 0) * cellMat l (M.k κ l s) := by
-  have hfl : ⌊(j : ℝ) + s⌋₊ = j := by
-    rw [Nat.floor_eq_iff (by linarith [hs.1, (Nat.cast_nonneg j : (0 : ℝ) ≤ j)])]
-    constructor <;> linarith [hs.1, hs.2]
-  have hfr : Int.fract ((j : ℝ) + s) = s := by
-    rw [Int.fract_natCast_add, Int.fract_eq_self.mpr hs]
-  simp only [HS, hfl, hfr]
+  simp only [HS, (floor_fract_natCast_add j hs).1, (floor_fract_natCast_add j hs).2]
   exact sum_congr rfl fun l _ => selOp_eq_sum _ _
 
 /-- The term of a location on a logical record, as an operator, is integrable during its
@@ -272,7 +267,6 @@ namespace FFHamModelReg
 
 variable {lv : ILevel A} {r : ℕ} (M : FFHamModelReg lv H r)
 
--- SKEL unit=g15.ra_model size=L route=as HamModelReg.exists_tendsto_noise, for every record
 /-- **The evolution of a model with feed-forward and integrable terms is a limit of evolutions
 of models whose system Hamiltonian is continuous during each step**, with the same schedule,
 the same locations of the coupling terms and, as integrable noise, the bath Hamiltonian and the
@@ -282,7 +276,90 @@ theorem exists_tendsto_noise :
       (∀ n, (M₀ n).steps = M.steps ∧ (M₀ n).time = M.time ∧ (M₀ n).cloc = M.cloc ∧
         (N n).HB = M.HB ∧ (N n).hSB = M.hSB) ∧
       Filter.Tendsto (fun n => (N n).evolution) Filter.atTop (nhds M.evolution) := by
-  sorry
+  choose x hxm hxl using fun l => List.mem_map.1 (lv.B.complete l)
+  have hx : ∀ y ∈ lv.B.prog, x y.1 = y := fun y hy =>
+    List.inj_on_of_nodup_map lv.B.nodup (hxm y.1) hy (hxl y.1)
+  let P : lv.B.L → (ℝ → Matrix (Bool × (lv.B.Q → F2)) (Bool × (lv.B.Q → F2)) ℂ) → Prop :=
+    fun l f => (∀ s, (f s).IsHermitian) ∧ (∀ a b, IntegrableOn (fun s => f s a b) (Set.Icc 0 1)) ∧
+      ∀ s b b', IsLocalMat (opSupp (x l).2) (cellBlock (f s) b b')
+  choose F hFH hFc hFl hFe hFt using fun l (f : {f // P l f}) =>
+    exists_continuous_generator_tendsto (H := H) l (opSupp (x l).2) f.property.1
+      f.property.2.1 f.property.2.2
+  have hP : ∀ κ l, P l (M.k κ l) := fun κ l => ⟨M.k_isHermitian κ l, M.k_integrable κ l,
+    fun s b b' => by simpa only [hxl] using M.k_local κ (x l) (hxm l) s b b'⟩
+  let M₀ : ℕ → FFHamModel lv H r := fun n =>
+    { steps := M.steps
+      one_le_steps := M.one_le_steps
+      time := M.time
+      time_lt := M.time_lt
+      time_sorted := M.time_sorted
+      disjoint := M.disjoint
+      time_rank := M.time_rank
+      k := fun κ l => F l ⟨M.k κ l, hP κ l⟩ n
+      k_isHermitian := fun κ l => hFH l ⟨M.k κ l, hP κ l⟩ n
+      k_continuousOn := fun κ l => hFc l ⟨M.k κ l, hP κ l⟩ n
+      k_local := fun κ y hy => by simpa only [hx y hy] using hFl y.1 ⟨M.k κ y.1, hP κ y.1⟩ n
+      k_ideal := fun κ y hy Ψ hΨ =>
+        (congrArg (· Ψ) (hFe y.1 ⟨M.k κ y.1, hP κ y.1⟩ n)).trans (M.k_ideal κ y hy Ψ hΨ)
+      k_causal := fun κ κ' l h =>
+        congrArg (fun f => F l f n) (Subtype.ext (M.k_causal κ κ' l h))
+      HB := 0
+      HB_isSelfAdjoint := fun _ => IsSelfAdjoint.zero _
+      HB_mem := fun _ => zero_mem _
+      HB_stepwise := fun _ _ => ⟨0, continuousOn_const, fun _ _ => rfl⟩
+      hSB := 0
+      hSB_isSelfAdjoint := fun _ _ => IsSelfAdjoint.zero _
+      hSB_stepwise := fun _ _ _ => ⟨0, continuousOn_const, fun _ _ => rfl⟩
+      cloc := M.cloc
+      cloc_some := fun j hj a l hl => by
+        obtain ⟨y, hy, hyl, ht, -⟩ := M.cloc_some j hj a l hl
+        exact ⟨y, hy, hyl, ht, fun _ _ => zero_mem _⟩
+      cloc_none := fun _ _ _ _ _ _ => rfl }
+  let N : ∀ n, (M₀ n).Noise := fun n =>
+    { HB := M.HB
+      HB_isSelfAdjoint := M.HB_isSelfAdjoint
+      HB_mem := M.HB_mem
+      HB_integrable := M.HB_integrable
+      hSB := M.hSB
+      hSB_isSelfAdjoint := M.hSB_isSelfAdjoint
+      hSB_integrable := M.hSB_integrable
+      cloc_some := M.cloc_some
+      cloc_none := M.cloc_none }
+  refine ⟨M₀, N, fun n => ⟨rfl, rfl, rfl, rfl, rfl⟩, ?_⟩
+  rcases subsingleton_or_nontrivial (CoherentTower.Op (Cfg lv.B.L lv.B.Q) H) with hA | hA
+  · simp only [Subsingleton.elim _ M.evolution]
+    exact tendsto_const_nhds
+  have hev : ∀ n, (N n).evolution =
+      dysonExp (fun s => (M₀ n).HS s + M.HB s + ∑ a, M.hSB a s) M.steps := fun n => rfl
+  simp only [hev]
+  refine tendsto_dysonExp_of_tendsto_integral (Nat.cast_nonneg _)
+    (fun n => (N n).intervalIntegrable_generator) M.intervalIntegrable_generator ?_
+  simp only [add_sub_add_right_eq_sub]
+  have hΔ : ∀ n κ l, IntervalIntegrable (fun s => (cellMat l (F l ⟨M.k κ l, hP κ l⟩ n s) -
+      cellMat l (M.k κ l s) : CoherentTower.Op (Cfg lv.B.L lv.B.Q) H)) volume 0 1 :=
+    fun n κ l => (((continuous_cellMat l).comp_continuousOn
+      (hFc l ⟨M.k κ l, hP κ l⟩ n)).intervalIntegrable_of_Icc zero_le_one).sub
+        (M.intervalIntegrable_cellMat_k κ l)
+  refine tendsto_integral_norm_sub_of_steps (fun j => (univ.filter fun l => M.time l = j) ×ˢ univ)
+    (φ := fun n i s => selOp (sel lv i.1) (fun κ' => if κ' = i.2 then 1 else 0) *
+      (cellMat i.1 (F i.1 ⟨M.k i.2 i.1, hP i.2 i.1⟩ n s) - cellMat i.1 (M.k i.2 i.1 s)))
+    (fun n i => (hΔ n i.2 i.1).const_mul _) (fun n j _ s hs => ?_) fun i => ?_
+  · have h₀ : (M₀ n).HS (j + s) = ∑ l with M.time l = j, ∑ κ,
+        selOp (sel lv l) (fun κ' => if κ' = κ then 1 else 0) *
+          cellMat l (F l ⟨M.k κ l, hP κ l⟩ n s) := (M₀ n).toReg.HS_add j hs
+    rw [h₀, M.HS_add j hs, ← sum_sub_distrib, sum_product]
+    refine sum_congr rfl fun l _ => ?_
+    rw [← sum_sub_distrib]
+    exact sum_congr rfl fun κ _ => (mul_sub _ _ _).symm
+  · have h := (hFt i.1 ⟨M.k i.2 i.1, hP i.2 i.1⟩).const_mul
+      ‖(selOp (sel lv i.1) (fun κ' => if κ' = i.2 then 1 else 0) :
+        CoherentTower.Op (Cfg lv.B.L lv.B.Q) H)‖
+    rw [mul_zero] at h
+    refine squeeze_zero (fun n => intervalIntegral.integral_nonneg zero_le_one
+      fun _ _ => norm_nonneg _) (fun n => ?_) h
+    rw [← intervalIntegral.integral_const_mul]
+    exact intervalIntegral.integral_mono_on zero_le_one ((hΔ n i.2 i.1).const_mul _).norm
+      ((hΔ n i.2 i.1).norm.const_mul _) fun s _ => norm_mul_le _ _
 
 /-- **A closed condition on the evolution that holds for all Hamiltonian models with
 feed-forward continuous during each time step, with the schedule and the locations of the

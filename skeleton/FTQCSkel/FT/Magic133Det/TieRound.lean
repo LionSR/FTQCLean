@@ -117,7 +117,6 @@ noncomputable def rcorr (rd : ResetData S d.Ubar) (b : Fin 2 × ι → F2) (mx m
   corrGate (Subtype.val : S.hat → Symp ι F2) (minWeightSympDecoder Subtype.val) d.w
     (d.corrPhase mx mz * (rd.θ b)⁻¹) mx mz p a
 
--- SKEL unit=g13.tt_round size=L route=as TeleData.isMuxFT, with selLin_rselGate and prodML_corrGate
 /-- **The teleported gadget with selected gates and one-qubit readout gates is
 fault-tolerant**: with ancilla pairs within `s₀` and `s₁` Pauli errors of the ideal ones and
 faults of the body on `Φ`, the selection and the correction form a gadget with selected gates
@@ -129,7 +128,54 @@ theorem isMuxFT_reset (rd : ResetData S d.Ubar) {Γ₀ Γ₁ : (Fin 2 × ι → 
     MuxRound.IsMuxFT (r := 2) d.dec d.UL (teleBil mx mz Nb)
       ((selLin Γ₀ Γ₁ b).compMultilinearMap (rselML ι)) (prodML (CorrLoc ι) (Op3 ι))
       (rselGate rd.W) (d.rcorr rd b mx mz) rselLoc corrLoc (s₀ + s₁ + Φ.card) := by
-  sorry
+  have hU2 : d.UL ^ 2 = 1 := by
+    simpa [UL, sq] using congrArg
+      (fun g : Clifford lam => ((g : Matrix.unitaryGroup (lam → F2) ℂ) :
+        Matrix (lam → F2) (lam → F2) ℂ)) d.hCC
+  refine ⟨hU2, rselGate_mem_rselLoc rd.W, fun p a => corrGate_mem_corrLoc _ _ _ _ _ _ p a,
+    fun h0 => ?_, fun As Ac a Rs Rc hRs hRsA hRc hRcA => ?_⟩
+  · obtain rfl : s₀ = 0 := by omega
+    obtain rfl : s₁ = 0 := by omega
+    obtain rfl : Φ = ∅ := Finset.card_eq_zero.1 (by omega)
+    obtain ⟨α, rfl⟩ := exists_eq_smul_of_mem_nearSpace_zero hΓ₀
+    obtain ⟨β, rfl⟩ := exists_eq_smul_of_mem_nearSpace_zero hΓ₁
+    obtain ⟨μ, hμ⟩ := exists_teleBil_eq_smul hNb
+    obtain ⟨-, c, hc⟩ := d.corrPhase_spec mx mz
+    have hθ : rd.θ b ≠ 0 := fun h => by simpa [h] using rd.hθ b
+    -- the correction with the divided phase is a multiple of the correction of `TeleData.corr`
+    have hcorr : ∀ a : ZMod 2, prodML (CorrLoc ι) (Op3 ι) (fun p => d.rcorr rd b mx mz p a) =
+        (if a = 0 then 1 else (rd.θ b)⁻¹) •
+          prodML (CorrLoc ι) (Op3 ι) (fun p => d.corr mx mz p a) := fun a => by
+      simp only [rcorr, corr, prodML_corrGate, smul_smul]
+      split_ifs
+      · rw [one_mul]
+      · rw [mul_comm]
+    -- the amplitude of the record, divided by its phase for `a = 1`, does not depend on `a`
+    have hamp : ∀ a : ZMod 2,
+        (if a = 0 then (Matrix.piKron (rd.W 0) *ᵥ cliffordAncState S d.Ubar) b
+          else (Matrix.piKron (rd.W 1) *ᵥ bellState S) b) * (if a = 0 then 1 else (rd.θ b)⁻¹) =
+        (Matrix.piKron (rd.W 0) *ᵥ cliffordAncState S d.Ubar) b := fun a => by
+      split_ifs
+      · rw [mul_one]
+      · rw [rd.hWθ, mul_comm (rd.θ b), mul_assoc, mul_inv_cancel₀ hθ, mul_one]
+    refine ⟨μ * (α * β * (Matrix.piKron (rd.W 0) *ᵥ cliffordAncState S d.Ubar) b) * c,
+      fun a => ?_⟩
+    rw [show d.dec.enc.toMatrix = d.F.encoderMatrix d.z from rfl,
+      LinearMap.compMultilinearMap_apply, selLin_smul_smul, selLin_rselGate, hμ, smul_smul,
+      map_smul, LinearMap.smul_apply, hcorr a, map_smul, smul_smul, smul_smul, Matrix.smul_mul,
+      hc a, smul_smul, zpowMod_two]
+    refine congrArg (· • _) ?_
+    conv_rhs => rw [← hamp a]
+    ring
+  · have key := teleBil_isGa (span_range_subtype_val S.hat) d.hd
+      (isSympDecoder_minWeightSympDecoder _ t) (implementsAction_encodedGate d.F d.z d.C)
+      (isFrameAction_cliffordAction _ d.C) d.F d.z d.hMin
+      (encodedGate_mul_encoderMatrix d.F d.z _) (d.corrPhase mx mz * (rd.θ b)⁻¹) mx mz a
+      (selLin_rsel_mem_nearSpace rd.W hΓ₀ hΓ₁ b a hRs hRsA) hNb hRc hRcA
+    rw [zpowMod_two]
+    have h := (Gadget.isGa_iff_isFTGate d.F d.z d.hMin d.hd).1 key
+    rwa [show s₀ + s₁ + As.card + Φ.card + Ac.card = s₀ + s₁ + Φ.card + As.card + Ac.card by
+      ring] at h
 
 end TeleData
 

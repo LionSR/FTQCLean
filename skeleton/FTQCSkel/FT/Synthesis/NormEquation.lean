@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.Synthesis.ZOmegaEuclid
 import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.NumberTheory.LegendreSymbol.Basic
 
 /-!
 # The norm equation `|t|² = ξ` for primes of `ℤ[√2]`
@@ -31,23 +32,53 @@ namespace CliffordTExact
 
 namespace ZOmega
 
--- SKEL unit=g15.sy_norm_prime size=S route=(ZMod p)ˣ is cyclic of order p - 1, divisible by 8
 /-- For a prime `p ≡ 1 (mod 8)` some integer `r` has `p ∣ r⁴ + 1`. -/
 theorem exists_dvd_pow_four_add_one {p : ℕ} (hp : p.Prime) (h8 : p % 8 = 1) :
     ∃ r : ℤ, (p : ℤ) ∣ r ^ 4 + 1 := by
-  sorry
+  have : Fact p.Prime := ⟨hp⟩
+  obtain ⟨n, hn⟩ := FiniteField.exists_nonsquare (F := ZMod p) (by
+    rw [ZMod.ringChar_zmod_n]; omega)
+  have hn0 : n ≠ 0 := by
+    rintro rfl
+    exact hn ⟨0, by simp⟩
+  have hpow : n ^ (p / 2) = -1 :=
+    (ZMod.pow_div_two_eq_neg_one_or_one p hn0).resolve_left
+      fun h => hn ((ZMod.euler_criterion p hn0).mpr h)
+  refine ⟨((n ^ (p / 8)).val : ℤ), ?_⟩
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  push_cast
+  rw [ZMod.natCast_zmod_val, ← pow_mul, show p / 8 * 4 = p / 2 by omega, hpow]
+  ring
 
--- SKEL unit=g15.sy_norm_prime size=S route=exists_bezout for x and y
 /-- **Euclid's lemma** in `ℤ[ω]`: irreducible elements are prime. -/
 theorem dvd_or_dvd_of_irreducible {x y z : ZOmega} (hx : Irreducible x) (h : x ∣ y * z) :
     x ∣ y ∨ x ∣ z := by
-  sorry
+  obtain ⟨g, r, s, hg, ⟨k, hk⟩, hgy⟩ := exists_bezout x y
+  rcases hx.isUnit_or_isUnit hk with hu | hu
+  · obtain ⟨u, hu⟩ := hu.exists_right_inv
+    right
+    obtain ⟨m, hm⟩ := h
+    refine ⟨u * r * z + u * s * m, ?_⟩
+    linear_combination (-z) * hu + (u * z) * hg + (u * s) * hm
+  · left
+    obtain ⟨v, rfl⟩ := hu
+    exact (Units.dvd_mul_right.mp ⟨1, by rw [mul_one, ← hk]⟩).trans hgy
 
--- SKEL unit=g15.sy_norm_prime size=S route=fieldNorm_mul, isUnit_iff_fieldNorm_eq_one
 /-- An element of prime field norm is irreducible. -/
 theorem irreducible_of_fieldNorm_prime {x : ZOmega} {p : ℕ} (hp : p.Prime)
     (h : fieldNorm x = p) : Irreducible x := by
-  sorry
+  simp only [irreducible_iff, isUnit_iff_fieldNorm_eq_one, h]
+  refine ⟨by exact_mod_cast hp.ne_one, fun y z hyz => ?_⟩
+  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (fieldNorm_nonneg y)
+  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (fieldNorm_nonneg z)
+  have hmn : m * n = p := by
+    have := congrArg fieldNorm hyz
+    rw [fieldNorm_mul, h, hm, hn] at this
+    exact_mod_cast this.symm
+  rw [hm, hn]
+  rcases Nat.prime_mul_iff.mp (hmn ▸ hp) with ⟨-, rfl⟩ | ⟨-, rfl⟩
+  · exact Or.inr rfl
+  · exact Or.inl rfl
 
 -- SKEL unit=g15.sy_norm_prime size=M route=α ∣ r - ω^j and α ∣ r - ω^{-j} give p ∣ 4
 /-- An element `α` of prime field norm `p ≡ 1 (mod 8)` does not divide its complex
