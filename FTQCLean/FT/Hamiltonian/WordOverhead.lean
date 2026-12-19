@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.RwThreshold
 import FTQCLean.FT.Hamiltonian.GateSetThreshold
-import FTQCSkel.FT.Hamiltonian.OverheadRounds
+import FTQCLean.FT.Hamiltonian.OverheadRounds
 
 /-!
 # Theorem 15.5 in the Hamiltonian model with an explicit size bound

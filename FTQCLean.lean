@@ -1252,3 +1252,9 @@ import FTQCLean.FT.Hamiltonian.LevelReduction
 import FTQCLean.FT.Lemma135.DerivedCorrection
 import FTQCLean.FT.ExRec.HilbertMalignantF
 import FTQCLean.FT.Hamiltonian.GateSetThreshold
+import FTQCLean.FT.Coherent.InjectOverhead
+import FTQCLean.FT.ExRec.HilbertMalTower
+import FTQCLean.FT.ExRec.HilbertMalignantLocal
+import FTQCLean.FT.ExRec.HilbertMalignantUntrunc
+import FTQCLean.FT.Hamiltonian.OverheadRounds
+import FTQCLean.FT.Hamiltonian.WordOverhead
