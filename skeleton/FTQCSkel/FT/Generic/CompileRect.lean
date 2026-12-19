@@ -35,6 +35,14 @@ namespace HilbertStrip
 
 namespace CMCircuit
 
+/-- The outcomes along a list of locations form a finite type. -/
+instance OPath.instFintype {n : ℕ} {L M Out : Type} [Fintype L] [DecidableEq L]
+    (C : CMCircuit n L M Out) : ∀ l, Fintype (C.OPath l)
+  | [] => inferInstanceAs (Fintype Unit)
+  | x :: l =>
+    letI := OPath.instFintype C l
+    inferInstanceAs (Fintype (C.O x × C.OPath l))
+
 namespace ViewRealization
 
 variable {n : ℕ} {L M Out : Type} [Fintype L] [DecidableEq L] {C : CMCircuit n L M Out}
@@ -331,6 +339,222 @@ theorem nFaults_le_of_subset {n' : ℕ} (F' : Finset (Fin (n' + 2))) {l₁ l₂ 
     rw [Finset.mem_filter] at hx ⊢
     exact ⟨hx.1, h x hx.2⟩
 
+section Follow
+
+variable {L R : Type} [Fintype L] [DecidableEq L] [Fintype R] [DecidableEq R]
+
+/-- **An ideal location followed by a logical identity on its filtered outputs is an ideal
+location**: if the operators `K k` form an ideal location of `G` whose outputs on the inputs
+passing `Fi` pass `Fo`, and after every branch `x` the trace-preserving family `Kx x` acts as
+the identity on the logical system for the inputs passing `Fo`, then the operators
+`Kx x p * K k * (1 ⊗ Fi)` on the branches `kbr k = some x`, completed by `K k * (1 ⊗ (1 - Fi))`,
+form an ideal location of `G` with the same outcomes. -/
+theorem idealCM_follow {G : KFam L} (hne : ∀ a, G.op a ≠ 0) {Ik X P : Type} [Fintype Ik]
+    [Fintype P] {K : Ik → Matrix (L × R) (L × R) ℂ} {cl : Ik → G.idx}
+    (hK : IdealCM G ⟨Ik, K⟩ cl) {Fi Fo : Matrix R R ℂ} (hFi : Fi.IsHermitian)
+    (hFF : Fi * Fi = Fi) (hFo : Fo.IsHermitian) (hFoo : Fo * Fo = Fo) (kbr : Ik → Option X)
+    (Kx : X → P → Matrix (L × R) (L × R) ℂ) (hKx : ∀ x, ∑ p, (Kx x p)ᴴ * Kx x p = 1)
+    (hA : ∀ x p, ∃ A, Kx x p * ((1 : Matrix L L ℂ) ⊗ₖ Fo) = (1 : Matrix L L ℂ) ⊗ₖ A)
+    (hout : ∀ k, ((1 : Matrix L L ℂ) ⊗ₖ Fo) * (K k * ((1 : Matrix L L ℂ) ⊗ₖ Fi)) =
+      K k * ((1 : Matrix L L ℂ) ⊗ₖ Fi))
+    (hnone : ∀ k, kbr k = none → K k * ((1 : Matrix L L ℂ) ⊗ₖ Fi) = 0) :
+    IdealCM G ⟨(Ik × P) ⊕ Ik, Sum.elim
+      (fun q => (kbr q.1).elim 0 fun x => Kx x q.2 * K q.1 * ((1 : Matrix L L ℂ) ⊗ₖ Fi))
+      fun k => K k * ((1 : Matrix L L ℂ) ⊗ₖ (1 - Fi))⟩ (Sum.elim (fun q => cl q.1) cl) := by
+  classical
+  obtain ⟨Sy, hSy, hSys⟩ := hK
+  choose A hA using hA
+  have hSy' : ∀ k, K k = G.op (cl k) ⊗ₖ Sy k := hSy
+  have hY : ∀ k, Fo * (Sy k * Fi) = Sy k * Fi := fun k => by
+    have h := hout k
+    rw [hSy', ← mul_kronecker_mul, ← mul_kronecker_mul, Matrix.one_mul, Matrix.mul_one] at h
+    exact eq_of_kronecker_eq_left (hne (cl k)) h
+  have hN : ∀ k, kbr k = none → Sy k * Fi = 0 := fun k hk => by
+    have h := hnone k hk
+    rw [hSy', ← mul_kronecker_mul, Matrix.mul_one, ← kronecker_zero (G.op (cl k))] at h
+    exact eq_of_kronecker_eq_left (hne (cl k)) h
+  have hQo : ((1 : Matrix L L ℂ) ⊗ₖ Fo)ᴴ = (1 : Matrix L L ℂ) ⊗ₖ Fo := by
+    rw [conjTranspose_kronecker, conjTranspose_one, hFo.eq]
+  have hAs : ∀ k x, ∑ p, (A x p)ᴴ * A x p = Fo := fun k x => by
+    have h1 : (1 : Matrix L L ℂ) ≠ 0 := fun h =>
+      hne (cl k) (by rw [← Matrix.mul_one (G.op (cl k)), h, Matrix.mul_zero])
+    refine eq_of_kronecker_eq_left h1 ?_
+    calc (1 : Matrix L L ℂ) ⊗ₖ ∑ p, (A x p)ᴴ * A x p
+        = ∑ p, ((1 : Matrix L L ℂ) ⊗ₖ A x p)ᴴ * ((1 : Matrix L L ℂ) ⊗ₖ A x p) := by
+          rw [HilbertExRec.kronecker_sum]
+          refine Finset.sum_congr rfl fun p _ => ?_
+          rw [conjTranspose_kronecker, conjTranspose_one, ← mul_kronecker_mul, Matrix.one_mul]
+      _ = ((1 : Matrix L L ℂ) ⊗ₖ Fo) * (∑ p, (Kx x p)ᴴ * Kx x p) *
+          ((1 : Matrix L L ℂ) ⊗ₖ Fo) := by
+          rw [Matrix.mul_sum, Matrix.sum_mul]
+          refine Finset.sum_congr rfl fun p _ => ?_
+          rw [← hA, conjTranspose_mul, hQo]
+          simp only [Matrix.mul_assoc]
+      _ = (1 : Matrix L L ℂ) ⊗ₖ Fo := by
+          rw [hKx, Matrix.mul_one, ← mul_kronecker_mul, Matrix.one_mul, hFoo]
+  refine ⟨Sum.elim (fun q => (kbr q.1).elim 0 fun x => A x q.2 * (Sy q.1 * Fi))
+    fun k => Sy k * (1 - Fi), fun z => ?_, fun a => ?_⟩
+  · rcases z with ⟨k, p⟩ | k
+    · change (kbr k).elim 0 (fun x => Kx x p * K k * ((1 : Matrix L L ℂ) ⊗ₖ Fi)) =
+        G.op (cl k) ⊗ₖ (kbr k).elim 0 (fun x => A x p * (Sy k * Fi))
+      cases hk : kbr k with
+      | none => exact (kronecker_zero _).symm
+      | some x =>
+        change Kx x p * K k * ((1 : Matrix L L ℂ) ⊗ₖ Fi) = G.op (cl k) ⊗ₖ (A x p * (Sy k * Fi))
+        rw [Matrix.mul_assoc, ← hout, ← Matrix.mul_assoc, hA, hSy', ← mul_kronecker_mul,
+          ← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]
+    · change K k * ((1 : Matrix L L ℂ) ⊗ₖ (1 - Fi)) = G.op (cl k) ⊗ₖ (Sy k * (1 - Fi))
+      rw [hSy', ← mul_kronecker_mul, Matrix.mul_one]
+  · have hk1 : ∀ k, ∑ p, ((kbr k).elim 0 fun x => A x p * (Sy k * Fi))ᴴ *
+        ((kbr k).elim 0 fun x => A x p * (Sy k * Fi)) = (Sy k * Fi)ᴴ * (Sy k * Fi) := by
+      intro k
+      cases hk : kbr k with
+      | none => simp [hN k hk]
+      | some x =>
+        change ∑ p, (A x p * (Sy k * Fi))ᴴ * (A x p * (Sy k * Fi)) = _
+        calc ∑ p, (A x p * (Sy k * Fi))ᴴ * (A x p * (Sy k * Fi))
+            = (Sy k * Fi)ᴴ * (∑ p, (A x p)ᴴ * A x p) * (Sy k * Fi) := by
+              rw [Matrix.mul_sum, Matrix.sum_mul]
+              refine Finset.sum_congr rfl fun p _ => ?_
+              rw [conjTranspose_mul]
+              simp only [Matrix.mul_assoc]
+          _ = (Sy k * Fi)ᴴ * (Sy k * Fi) := by rw [hAs k, Matrix.mul_assoc, hY]
+    have hk2 : ∀ k, (Sy k * Fi)ᴴ * (Sy k * Fi) + (Sy k * (1 - Fi))ᴴ * (Sy k * (1 - Fi)) =
+        Fi * ((Sy k)ᴴ * Sy k) * Fi + (1 - Fi) * ((Sy k)ᴴ * Sy k) * (1 - Fi) := fun k => by
+      rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_sub, conjTranspose_one, hFi.eq]
+      simp only [Matrix.mul_assoc]
+    have hs := hSys a
+    rw [Finset.sum_filter] at hs ⊢
+    rw [Fintype.sum_sum_type, Fintype.sum_prod_type, ← Finset.sum_add_distrib]
+    calc _ = ∑ k, if cl k = a then
+          Fi * ((Sy k)ᴴ * Sy k) * Fi + (1 - Fi) * ((Sy k)ᴴ * Sy k) * (1 - Fi) else 0 := by
+          refine Finset.sum_congr rfl fun k _ => ?_
+          by_cases h : cl k = a
+          · simp only [Sum.elim_inl, Sum.elim_inr, h, ite_true]
+            rw [← hk2, ← hk1]
+          · simp [h]
+      _ = Fi * (∑ k, if cl k = a then (Sy k)ᴴ * Sy k else 0) * Fi +
+          (1 - Fi) * (∑ k, if cl k = a then (Sy k)ᴴ * Sy k else 0) * (1 - Fi) := by
+          rw [Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_sum, Matrix.sum_mul,
+            ← Finset.sum_add_distrib]
+          refine Finset.sum_congr rfl fun k _ => ?_
+          split_ifs <;> simp
+      _ = 1 := by
+          rw [hs, Matrix.mul_one, Matrix.mul_one, hFF, Matrix.sub_mul, Matrix.one_mul,
+            Matrix.mul_sub, Matrix.mul_one, hFF, sub_self, sub_zero, add_sub_cancel]
+
+/-- **An ideal location followed by a family agrees with the gadget followed by that family**:
+if on a Hermitian input passing `1 ⊗ Fi` the ideal location `K` agrees branch by branch with
+the gadget `G`, then the operators `Kx x p * K k * (1 ⊗ Fi)` on the branches `kbr k = some x`,
+completed by `K k * (1 ⊗ (1 - Fi))`, act on that input as the paths `Kx (gbr i) p * G i`,
+outcome by outcome. -/
+theorem sum_follow_agree {Ik X P Pg O : Type} [Fintype Ik] [Finite X] [DecidableEq X]
+    [Fintype P] [Fintype Pg] {K : Ik → Matrix (L × R) (L × R) ℂ} {Fi : Matrix R R ℂ}
+    (hFi : Fi.IsHermitian) (kbr : Ik → Option X) (Kx : X → P → Matrix (L × R) (L × R) ℂ)
+    {G : Pg → Matrix (L × R) (L × R) ℂ} {gbr : Pg → X} {σ : Matrix (L × R) (L × R) ℂ}
+    (hσ : ((1 : Matrix L L ℂ) ⊗ₖ Fi) * σ = σ) (hH : σ.IsHermitian)
+    (hag : ∀ x, ∑ k with kbr k = some x, K k * σ * (K k)ᴴ =
+      ∑ i with gbr i = x, G i * σ * (G i)ᴴ)
+    (c : Ik → O) (Po : O → Prop) [DecidablePred Po] (Px : X → Prop) [DecidablePred Px]
+    (hP : ∀ k x, kbr k = some x → (Po (c k) ↔ Px x)) :
+    ∑ z with Po (Sum.elim (fun q : Ik × P => c q.1) c z),
+      Sum.elim (fun q => (kbr q.1).elim 0 fun x => Kx x q.2 * K q.1 * ((1 : Matrix L L ℂ) ⊗ₖ Fi))
+        (fun k => K k * ((1 : Matrix L L ℂ) ⊗ₖ (1 - Fi))) z * σ *
+      (Sum.elim (fun q => (kbr q.1).elim 0 fun x => Kx x q.2 * K q.1 *
+        ((1 : Matrix L L ℂ) ⊗ₖ Fi)) (fun k => K k * ((1 : Matrix L L ℂ) ⊗ₖ (1 - Fi))) z)ᴴ =
+    ∑ i, ∑ p, if Px (gbr i) then Kx (gbr i) p * G i * σ * (Kx (gbr i) p * G i)ᴴ else 0 := by
+  classical
+  have := Fintype.ofFinite X
+  set Q := (1 : Matrix L L ℂ) ⊗ₖ Fi
+  have hQ : Q.IsHermitian := by
+    rw [IsHermitian, conjTranspose_kronecker, conjTranspose_one, hFi.eq]
+  have hσ' : σ * Q = σ := by
+    have := congrArg conjTranspose hσ
+    rwa [conjTranspose_mul, hQ.eq, hH.eq] at this
+  have hz : (1 : Matrix L L ℂ) ⊗ₖ (1 - Fi) * σ = 0 := by
+    have e : (1 : Matrix L L ℂ) ⊗ₖ (1 - Fi) = 1 - Q := by
+      rw [eq_sub_iff_add_eq, ← kronecker_add, sub_add_cancel, one_kronecker_one]
+    rw [e, Matrix.sub_mul, Matrix.one_mul, hσ, sub_self]
+  let Ψ : X → Matrix (L × R) (L × R) ℂ → Matrix (L × R) (L × R) ℂ := fun x Y =>
+    if Px x then ∑ p, Kx x p * Y * (Kx x p)ᴴ else 0
+  have hΨs : ∀ {ι : Type} (x : X) (s : Finset ι) (f : ι → Matrix (L × R) (L × R) ℂ),
+      Ψ x (∑ i ∈ s, f i) = ∑ i ∈ s, Ψ x (f i) := fun x s f => by
+    simp only [Ψ]
+    split_ifs
+    · simp only [Matrix.mul_sum, Matrix.sum_mul]
+      exact Finset.sum_comm
+    · simp
+  rw [Finset.sum_filter, Fintype.sum_sum_type, Fintype.sum_prod_type]
+  have h0 : ∀ k, K k * ((1 : Matrix L L ℂ) ⊗ₖ (1 - Fi)) * σ *
+      (K k * ((1 : Matrix L L ℂ) ⊗ₖ (1 - Fi)))ᴴ = 0 := fun k => by
+    rw [Matrix.mul_assoc (K k), hz, Matrix.mul_zero, Matrix.zero_mul]
+  simp only [Sum.elim_inl, Sum.elim_inr, h0, ite_self, Finset.sum_const_zero, add_zero]
+  calc _ = ∑ k, (kbr k).elim 0 (fun x => Ψ x (K k * σ * (K k)ᴴ)) := by
+        refine Finset.sum_congr rfl fun k _ => ?_
+        cases hk : kbr k with
+        | none => simp
+        | some x =>
+          have hpx := hP k x hk
+          simp only [Option.elim, Ψ]
+          by_cases hx : Px x
+          · simp only [hx, hpx.2 hx, ite_true]
+            refine Finset.sum_congr rfl fun p _ => ?_
+            rw [← mul_mul_conjTranspose_eq_of_filter hQ hσ hσ' (Kx x p * K k),
+              conjTranspose_mul]
+            simp only [Matrix.mul_assoc]
+          · simp [hx, mt hpx.1 hx]
+    _ = ∑ x, Ψ x (∑ k with kbr k = some x, K k * σ * (K k)ᴴ) := by
+        simp_rw [hΨs]
+        rw [← Finset.sum_fiberwise univ kbr, Fintype.sum_option]
+        rw [Finset.sum_eq_zero fun k hk => by rw [(Finset.mem_filter.1 hk).2]; rfl, zero_add]
+        refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun k hk => ?_
+        rw [(Finset.mem_filter.1 hk).2]
+        rfl
+    _ = ∑ x, Ψ x (∑ i with gbr i = x, G i * σ * (G i)ᴴ) := by simp_rw [hag]
+    _ = ∑ i, Ψ (gbr i) (G i * σ * (G i)ᴴ) := by
+        simp_rw [hΨs]
+        rw [← Finset.sum_fiberwise univ gbr]
+        refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun i hi => ?_
+        rw [(Finset.mem_filter.1 hi).2]
+    _ = _ := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        simp only [Ψ]
+        split_ifs
+        · refine Finset.sum_congr rfl fun p _ => ?_
+          rw [conjTranspose_mul]
+          simp only [Matrix.mul_assoc]
+        · simp
+
+omit [Fintype L] [DecidableEq L] in
+/-- **An ideal location on one fibre of a sigma type**: the family on `Σ d, J d` which is the
+ideal location `K d₀` on the fibre of `d₀` and vanishes elsewhere is an ideal location. -/
+theorem idealCM_sigma_ite {G : KFam L} {ι : Type} [Fintype ι] [DecidableEq ι] {J : ι → Type}
+    [∀ d, Fintype (J d)] (K : ∀ d, J d → Matrix (L × R) (L × R) ℂ) (cl : ∀ d, J d → G.idx)
+    (d₀ : ι) (h : IdealCM G ⟨J d₀, K d₀⟩ (cl d₀)) :
+    IdealCM G ⟨Σ d, J d, fun q => if q.1 = d₀ then K q.1 q.2 else 0⟩ fun q => cl q.1 q.2 := by
+  classical
+  obtain ⟨A, hA, hs⟩ := h
+  let W : ∀ d, J d → Matrix R R ℂ := fun d => if hd : d = d₀ then hd ▸ A else fun _ => 0
+  have hW : W d₀ = A := by simp [W]
+  refine ⟨fun q => W q.1 q.2, fun q => ?_, fun a => ?_⟩
+  · obtain ⟨d, z⟩ := q
+    by_cases hd : d = d₀
+    · subst hd
+      change (if d = d then K d z else 0) = G.op (cl d z) ⊗ₖ W d z
+      simp only [↓reduceIte, hW]
+      exact hA z
+    · change (if d = d₀ then K d z else 0) = G.op (cl d z) ⊗ₖ W d z
+      simp [W, hd]
+  · rw [Finset.sum_filter, Fintype.sum_sigma, Finset.sum_eq_single d₀]
+    · have h1 := hs a
+      rw [Finset.sum_filter] at h1
+      simpa [hW] using h1
+    · intro d _ hd
+      simp [W, hd]
+    · simp
+
+end Follow
+
 end Compile
 
 open Compile
@@ -499,16 +723,54 @@ theorem kept_eccp (hft : H.IsFTF t frag) (Bd : Finset (Fin (n + 2))) (j : Fin (n
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
   exact ⟨fun ⟨k, h1, h2, h3⟩ => ⟨k, ⟨h2, h3⟩, h1⟩, fun ⟨k, ⟨h2, h3⟩, h1⟩ => ⟨k, h1, h2, h3⟩⟩
 
--- SKEL unit=g14.tc_rect size=L route=rectList_of_notMem; for a memory m of C take the chosen
---   memory m₀ = canon (rep j (gate j m)) and IsFTF.gad at m₀ with ρ = leadRho (budget from
---   nFaults_exRec_le): ideal operators K k in branches of gadget outcomes; the memory after
---   the gadget is runMem of the branch, so kept_eccp with r₀ = ∑ ρ + faults of the gadget
---   gives 1 ⊗ A x q after each branch x; the good location has the operators
---   gate (outc k) ⊗ (A x q * A k * Pf) for kbr k = some x, the K k with kbr k = none, and
---   gate a ⊗ (1 - Pf); completeness per outcome uses that the kept paths are trace
---   preserving and the output filter of K (choose the syndrome operators afresh for the
---   outcomes with gate a = 0); agree: sum over the branches, labels by the upd clause of
---   ChanIdeal and mdec_canon, gate_rep
+omit [Fintype Out] [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
+/-- The kept EC gadgets of `j` act on the blocks of `j` and their syndrome registers. -/
+theorem isBlockLocal_dconj_kept (Bd : Finset (Fin (n + 2))) (j : Fin (n + 2)) (m : M')
+    (p : r.toViewRealization.PIdx (keptList H.e Λ Bd j)) :
+    IsBlockLocal (dconj H.code H.eb e₀ (r.toViewRealization.pOp (keptList H.e Λ Bd j) m p))
+      (Λ.blk j) := by
+  refine isBlockLocal_dconj H.code H.eb e₀ (T' := univ.filter fun q => (H.eb q).1 ∈ Λ.blk j)
+    (fun q hq => (Finset.mem_filter.1 hq).2) (r.isBlockLocal_pOp _ (fun x hx q hq => ?_) m p)
+  rw [keptList, List.mem_filter, decide_eq_true_eq] at hx
+  obtain ⟨k, hxk, hkj, -⟩ := hx.2
+  have h1 := H.blk_sub x q hq
+  rw [H.fb_ec x k hxk, Finset.mem_singleton] at h1
+  exact Finset.mem_filter.2 ⟨Finset.mem_univ _, h1 ▸ hkj ▸ Λ.lblk_prod k⟩
+
+omit [Fintype Out] [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
+/-- **The paths through the rectangle of a location outside the truncation** are the paths
+through its gadget followed by the paths through its kept EC gadgets, the decoded outcome being
+that of the gadget part. -/
+theorem sum_rect_ite {Bd : Finset (Fin (n + 2))} {j : Fin (n + 2)} (hj : j ∉ Bd) (m₀ : M')
+    (P : C.O j → Prop) [DecidablePred P] {X : Type} [AddCommMonoid X]
+    (f : Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ → X) :
+    ∑ p : r.toViewRealization.PIdx (rectList H.e Λ Bd j),
+      (if P (H.dlab j (CMCircuit.OPath.right C' (l₁ := movedList H.e Λ Bd j)
+          (CMCircuit.OPath.left C' (l₂ := keptList H.e Λ Bd j)
+            (r.toViewRealization.pOut (rectList H.e Λ Bd j) m₀ p)))) then
+        f (r.toViewRealization.pOp (rectList H.e Λ Bd j) m₀ p) else 0) =
+    ∑ pg : r.toViewRealization.PIdx (gadList H.e j),
+      ∑ pk : r.toViewRealization.PIdx (keptList H.e Λ Bd j),
+        if P (H.dlab j (r.toViewRealization.pOut (gadList H.e j) m₀ pg)) then
+          f (r.toViewRealization.pOp (keptList H.e Λ Bd j)
+            (r.toViewRealization.pNxt (gadList H.e j) m₀ pg) pk *
+            r.toViewRealization.pOp (gadList H.e j) m₀ pg) else 0 := by
+  have hmv : movedList H.e Λ Bd j = [] := by simp [movedList, hj]
+  unfold rectList
+  generalize movedList H.e Λ Bd j = mv at hmv ⊢
+  subst hmv
+  rw [← (r.toViewRealization.pJoinEquiv ([] ++ gadList H.e j) (keptList H.e Λ Bd j)).sum_comp,
+    Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun pg _ => Finset.sum_congr rfl fun pk _ => ?_
+  change (if P (H.dlab j (CMCircuit.OPath.right C' (l₁ := [])
+      (CMCircuit.OPath.left C' (l₂ := keptList H.e Λ Bd j)
+        (r.toViewRealization.pOut ([] ++ gadList H.e j ++ keptList H.e Λ Bd j) m₀
+          (r.toViewRealization.pJoin _ _ pg pk))))) then
+      f (r.toViewRealization.pOp ([] ++ gadList H.e j ++ keptList H.e Λ Bd j) m₀
+        (r.toViewRealization.pJoin _ _ pg pk)) else 0) = _
+  rw [CMCircuit.ViewRealization.pOp_pJoin, CMCircuit.ViewRealization.left_pOut_pJoin]
+  rfl
+
 omit [Fintype Out] [Fintype M'] [DecidableEq M'] in
 /-- **A good rectangle is an ideal location on the inputs passing the filters of its leading EC
 gadgets** (Gottesman, Definitions 14.5–14.8 with the properties of Definitions 10.10–10.18): for
@@ -519,7 +781,102 @@ theorem exists_goodLoc (hft : H.IsFTF t frag) {j : Fin (n + 2)} (hj : j ∉ H.ba
     ∃ G : CMCircuit.GoodLoc (H.decRect r e₀ (H.bad t F')) j,
       G.Pf = (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ
         (H.code.envExt (W → Eb) e₀).gFilt (Λ.blk j) (H.leadRho F' j) := by
-  sorry
+  classical
+  have hbud := H.nFaults_exRec_le hj
+  have hfrag : ∀ a ∈ frag j, ∀ x ∈ F', H.e x ≠ DagExRec.Site.gad (Lg := fun _ => Lg) j a :=
+    fun a ha x hx he => hfr (Finset.mem_filter.2
+      ⟨Finset.mem_univ _, a, ha, he ▸ Finset.mem_map_of_mem H.e hx⟩)
+  have hci := fun d : M => hft.gad r e₀ j (H.canon d) (H.leadRho F' j) hfrag (by omega)
+  choose Ik hIkF hIkD K outc kbr hK using fun d => (hci d).2
+  set Φ := H.code.envExt (W → Eb) e₀
+  set s := ∑ b ∈ Λ.blk j, H.leadRho F' j b + nFaults F' (gadList H.e j)
+  set Fi := Φ.gFilt (Λ.blk j) (H.leadRho F' j)
+  set Fo := Φ.gFilt (Λ.blk j) fun _ => s
+  set Bd := H.bad t F'
+  have hFiH : Fi.IsHermitian := Φ.gFilt_isHermitian _ _
+  have hFoH : Fo.IsHermitian := Φ.gFilt_isHermitian _ _
+  have hFF : Fi * Fi = Fi := Φ.gFilt_mul_self _ _
+  have hFoo : Fo * Fo = Fo := Φ.gFilt_mul_self _ _
+  have hFl : Matrix.IsSupportedOn (X := fun _ : B => Rb × (W → Eb)) Fi (Λ.blk j) :=
+    Matrix.isSupportedOn_piKron_ite (Λ.blk j) fun b => Φ.filt (H.leadRho F' j b)
+  let Kx : ∀ d : M, C'.OPath (gadList H.e j) →
+      r.toViewRealization.PIdx (keptList H.e Λ Bd j) →
+        Matrix ((B → Lb) × (B → Rb × (W → Eb))) ((B → Lb) × (B → Rb × (W → Eb))) ℂ :=
+    fun d x pk => dconj H.code H.eb e₀ (r.toViewRealization.pOp (keptList H.e Λ Bd j)
+      (C'.runMem (gadList H.e j) (H.canon d) x) pk)
+  have hKtp : ∀ d x, ∑ pk, (Kx d x pk)ᴴ * Kx d x pk = 1 := fun d x =>
+    sum_dconj_conjTranspose_mul H.code H.eb e₀ _
+      (r.toViewRealization.sum_pOp_conjTranspose_mul _ _)
+  have hA : ∀ d x pk, ∃ A, Kx d x pk * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fo) =
+      (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ A := fun d x pk =>
+    H.kept_eccp r e₀ hft Bd j (C'.runMem (gadList H.e j) (H.canon d) x) s hbud pk
+  let J : M → Type := fun d => (Ik d × r.toViewRealization.PIdx (keptList H.e Λ Bd j)) ⊕ Ik d
+  let nK : ∀ d, J d →
+      Matrix ((B → Lb) × (B → Rb × (W → Eb))) ((B → Lb) × (B → Rb × (W → Eb))) ℂ :=
+    fun d => Sum.elim (fun q => (kbr d q.1).elim 0 fun x =>
+        Kx d x q.2 * K d q.1 * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fi))
+      fun k => K d k * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ (1 - Fi))
+  let nO : ∀ d, J d → C.O j := fun d => Sum.elim (fun q => outc d q.1) (outc d)
+  have hgd : ∀ m : M, C.gate j (H.mdec (H.canon (C.rep j (C.gate j m)))) = C.gate j m :=
+    fun m => by rw [H.mdec_canon, C.gate_rep]
+  refine ⟨{ Pf := (1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fi
+            I := Σ d : M, J d
+            K := fun g q => if q.1 = C.rep j g then nK q.1 q.2 else 0
+            outc := fun _ q => nO q.1 q.2
+            ideal := fun m => ?_
+            loc_local := fun m q => ?_
+            agree := fun m m' σ hσ hH => ?_ }, rfl⟩
+  · refine idealCM_sigma_ite (G := C.gateK j m) nK nO (C.rep j (C.gate j m)) ?_
+    have hI := (hK (C.rep j (C.gate j m))).1
+    unfold CMCircuit.gateK at hI ⊢
+    rw [hgd m] at hI
+    exact idealCM_follow (G := ⟨C.O j, C.gate j m⟩) (fun a => (C.gate_proj j m).ne a) hI hFiH
+      hFF hFoH hFoo _ _ (hKtp _) (hA _) (hK _).2.2.1 (hK _).2.2.2.1
+  · obtain ⟨d, z⟩ := q
+    change IsBlockLocal (if d = C.rep j (C.gate j m) then nK d z else 0) (Λ.blk j)
+    have hQl : IsBlockLocal ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fi) (Λ.blk j) :=
+      isBlockLocal_kronecker (Matrix.isSupportedOn_one _) hFl
+    split_ifs
+    · rcases z with ⟨k, pk⟩ | k
+      · change IsBlockLocal ((kbr d k).elim 0 fun x =>
+          Kx d x pk * K d k * ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ Fi)) (Λ.blk j)
+        cases kbr d k with
+        | none => exact CMCircuit.isBlockLocal_zero _
+        | some x =>
+          exact ((H.isBlockLocal_dconj_kept r e₀ Bd j _ pk).mul ((hK d).2.1 k)).mul hQl
+      · exact ((hK d).2.1 k).mul (isBlockLocal_kronecker (Matrix.isSupportedOn_one _)
+          ((Matrix.isSupportedOn_one _).sub hFl))
+    · exact CMCircuit.isBlockLocal_zero _
+  · set d₀ := C.rep j (C.gate j m)
+    rw [Finset.sum_filter, Fintype.sum_sigma,
+      Finset.sum_eq_single d₀ (fun d _ hd => by simp [hd]) (by simp)]
+    simp only [↓reduceIte]
+    rw [← Finset.sum_filter]
+    refine (sum_follow_agree hFiH (kbr d₀) (Kx d₀) hσ hH ((hK d₀).2.2.2.2.2 · σ hσ hH)
+      (outc d₀) (fun o => C.upd j m o = m') (fun x => C.upd j m (H.dlab j x) = m')
+      fun k x hk => ?_).trans ?_
+    · rw [(hK d₀).2.2.2.2.1 k x hk m (hgd m).symm]
+    · symm
+      rw [Finset.sum_filter]
+      change ∑ a : M × r.toViewRealization.PIdx (rectList H.e Λ Bd j), _ = _
+      rw [Fintype.sum_prod_type, Finset.sum_eq_single d₀ ?_ (by simp)]
+      · change ∑ p, (if C.upd j m (H.dlab j (CMCircuit.OPath.right C' (l₁ := movedList H.e Λ Bd j)
+            (CMCircuit.OPath.left C' (l₂ := keptList H.e Λ Bd j)
+              (r.toViewRealization.pOut (rectList H.e Λ Bd j) (H.canon d₀) p)))) = m' then
+            (if d₀ = d₀ then dconj H.code H.eb e₀
+              (r.toViewRealization.pOp (rectList H.e Λ Bd j) (H.canon d₀) p) else 0) * σ *
+            (if d₀ = d₀ then dconj H.code H.eb e₀
+              (r.toViewRealization.pOp (rectList H.e Λ Bd j) (H.canon d₀) p) else 0)ᴴ
+            else 0) = _
+        simp only [↓reduceIte]
+        rw [H.sum_rect_ite r hj (H.canon d₀) (fun o => C.upd j m o = m')
+          (fun Y => dconj H.code H.eb e₀ Y * σ * (dconj H.code H.eb e₀ Y)ᴴ)]
+        refine Finset.sum_congr rfl fun pg _ => Finset.sum_congr rfl fun pk _ => ?_
+        simp only [dconj_mul]
+        rfl
+      · intro d _ hd
+        have hd' : d ≠ C.rep j (C.gate j m) := hd
+        simp [decRect, rectOp, hd']
 
 omit [Fintype Out] in
 /-- **Theorem 14.1 for a level compiled from gadgets** (Gottesman, Theorem 14.1): the rectangle

@@ -90,6 +90,134 @@ theorem idxOf_lt_of_rk_lt (F : Fac) {j l : F.L} (h : F.rk j < F.rk l) :
     rw [List.getElem_idxOf, List.getElem_idxOf] at this
     omega
 
+section Count
+
+variable {L Q : Type} [Fintype L] [Fintype Q] [DecidableEq Q]
+
+omit [Fintype Q] in
+/-- A location acts on at most two qubits. -/
+theorem card_opSupp_le (op : Op Q) : #(opSupp op) ≤ 2 := by
+  cases op with
+  | cnot a c _ => exact (card_insert_le _ _).trans (by simp)
+  | _ => simp [opSupp]
+
+omit [Fintype L] [Fintype Q] in
+/-- Aliveness of a qubit depends on the locations of a program, not on their order. -/
+theorem alive_of_perm {P P' : List (L × Op Q)} (hp : P'.Perm P) {τ : L → ℕ} {j : ℕ} {q : Q}
+    (h : Alive P' τ j q) : Alive P τ j q := by
+  obtain ⟨⟨x, hx, h1⟩, y, hy, h2⟩ := h
+  unfold Alive
+  exact ⟨⟨x, hp.mem_iff.mp hx, h1⟩, y, hp.mem_iff.mp hy, h2⟩
+
+/-- **The alive cells of a scheduled program** lie in a set of at most two pairs (step, qubit)
+per location and one per waiting cell. -/
+theorem exists_alive_cover (P : List (L × Op Q)) (τ : L → ℕ) :
+    ∃ T : Finset (ℕ × Q), (∀ j q, Alive P τ j q → (j, q) ∈ T) ∧
+      #T ≤ 2 * P.length + Fintype.card (WCell P τ) := by
+  classical
+  refine ⟨(P.toFinset.biUnion fun x => (opSupp x.2).image fun q => (τ x.1, q)) ∪
+    (univ : Finset (WCell P τ)).image fun c => ((c.val.1 : ℕ), c.val.2), fun j q h => ?_, ?_⟩
+  · by_cases hb : Busy P τ j q
+    · obtain ⟨x, hx, rfl, hq⟩ := hb
+      exact mem_union_left _ (mem_biUnion.mpr ⟨x, List.mem_toFinset.mpr hx,
+        mem_image_of_mem _ hq⟩)
+    · have hj : j < wsteps τ := by
+        obtain ⟨-, y, -, -, hy⟩ := h
+        exact lt_of_le_of_lt hy (lt_wsteps τ y.1)
+      exact mem_union_right _ (mem_image.mpr ⟨⟨(⟨j, hj⟩, q), h, hb⟩, mem_univ _, rfl⟩)
+  · refine (card_union_le _ _).trans (Nat.add_le_add ?_ (card_image_le.trans_eq card_univ))
+    refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ 2 fun x _ =>
+      card_image_le.trans (card_opSupp_le x.2)).trans ?_)
+    rw [smul_eq_mul, mul_comm]
+    exact Nat.mul_le_mul_left 2 (List.toFinset_card_le P)
+
+/-- **The locations and the waiting cells of a program are at most as many as the pairs
+(step, qubit) of a set containing its alive cells**, if two locations on a common qubit are at
+different steps. -/
+theorem card_add_card_wcell_le {P : List (L × Op Q)} {τ : L → ℕ}
+    (hn : (P.map Prod.fst).Nodup) (hc : ∀ l, l ∈ P.map Prod.fst)
+    (hτ : ∀ x ∈ P, ∀ y ∈ P, ¬ Disjoint (opSupp x.2) (opSupp y.2) → τ x.1 = τ y.1 → x = y)
+    (T : Finset (ℕ × Q)) (hT : ∀ j q, Alive P τ j q → (j, q) ∈ T) :
+    Fintype.card L + Fintype.card (WCell P τ) ≤ #T := by
+  classical
+  have hne : ∀ op : Op Q, (opSupp op).Nonempty := fun op => by cases op <;> simp [opSupp]
+  let f : L × Op Q → ℕ × Q := fun x => (τ x.1, (hne x.2).choose)
+  have hf : ∀ x, (f x).2 ∈ opSupp x.2 := fun x => (hne x.2).choose_spec
+  let B := P.toFinset.image f
+  let C := (univ : Finset (WCell P τ)).image fun c => ((c.val.1 : ℕ), c.val.2)
+  have hinj : Set.InjOn f P.toFinset := by
+    intro x hx y hy h
+    refine hτ x (List.mem_toFinset.mp hx) y (List.mem_toFinset.mp hy)
+      (Finset.not_disjoint_iff.mpr ⟨_, hf x, ?_⟩) (congrArg Prod.fst h)
+    rw [show (f x).2 = (f y).2 from congrArg Prod.snd h]
+    exact hf y
+  have hB : #B = Fintype.card L := by
+    rw [card_image_of_injOn hinj, List.toFinset_card_of_nodup (List.Nodup.of_map _ hn),
+      length_eq_card hn hc]
+  have hCi : Function.Injective fun c : WCell P τ => ((c.val.1 : ℕ), c.val.2) := by
+    intro c c' h
+    have h1 : (c.val.1 : ℕ) = c'.val.1 := congrArg Prod.fst h
+    have h2 := congrArg Prod.snd h
+    exact Subtype.ext (Prod.ext (Fin.ext h1) h2)
+  have hC : #C = Fintype.card (WCell P τ) := by
+    rw [card_image_of_injective _ hCi, card_univ]
+  have hBC : Disjoint B C := by
+    refine disjoint_left.mpr fun a ha hb => ?_
+    obtain ⟨x, hx, rfl⟩ := mem_image.mp ha
+    obtain ⟨c, -, hcx⟩ := mem_image.mp hb
+    have h2 : c.val.2 = (f x).2 := congrArg Prod.snd hcx
+    refine c.property.2 ?_
+    unfold Busy
+    refine ⟨x, List.mem_toFinset.mp hx, (congrArg Prod.fst hcx).symm, ?_⟩
+    rw [h2]
+    exact hf x
+  rw [← hB, ← hC, ← card_union_of_disjoint hBC]
+  refine card_le_card fun a ha => ?_
+  rcases mem_union.mp ha with ha | ha
+  · obtain ⟨x, hx, rfl⟩ := mem_image.mp ha
+    have hx' := List.mem_toFinset.mp hx
+    refine hT _ _ ?_
+    unfold Alive
+    exact ⟨⟨x, hx', hf x, le_rfl⟩, x, hx', hf x, le_rfl⟩
+  · obtain ⟨c, -, rfl⟩ := mem_image.mp ha
+    exact hT _ _ c.property.1
+
+end Count
+
+/-- A multiple `W a` at most `j` gives `a ≤ j / W`. -/
+theorem window_le_div {W a j : ℕ} (hW : 0 < W) (h : W * a ≤ j) : a ≤ j / W :=
+  (Nat.le_div_iff_mul_le hW).mpr (by rwa [mul_comm])
+
+/-- A step `j` before the end `W a + W` of a window gives `j / W ≤ a`. -/
+theorem div_le_window {W a j : ℕ} (hW : 0 < W) (h : j < W * a + W) : j / W ≤ a := by
+  have : j / W < a + 1 :=
+    (Nat.div_lt_iff_lt_mul hW).mpr (by rw [add_mul, one_mul, mul_comm]; exact h)
+  omega
+
+open scoped Classical in
+/-- The qubits of a factory: those of its locations and its input qubits. -/
+noncomputable def facQ (F : Fac) : Finset F.Q :=
+  (F.prog.toFinset.biUnion fun e => opSupp e.2) ∪ univ.image F.leaf
+
+/-- A factory has at most `2 |F| + |leaves|` qubits in `facQ`. -/
+theorem card_facQ_le (F : Fac) : #(facQ F) ≤ 2 * Fintype.card F.L + Fintype.card F.Lv := by
+  classical
+  refine (card_union_le _ _).trans (Nat.add_le_add ?_ (card_image_le.trans_eq card_univ))
+  refine card_biUnion_le.trans ((sum_le_card_nsmul _ _ 2 fun e _ => card_opSupp_le e.2).trans ?_)
+  rw [smul_eq_mul, mul_comm, ← length_eq_card F.nodup F.complete]
+  exact Nat.mul_le_mul_left 2 (List.toFinset_card_le _)
+
+/-- A qubit of a location of a factory is in `facQ`. -/
+theorem mem_facQ_of_mem (F : Fac) {e : F.L × Op F.Q} (he : e ∈ F.prog) {q : F.Q}
+    (hq : q ∈ opSupp e.2) : q ∈ facQ F := by
+  classical
+  exact mem_union_left _ (mem_biUnion.mpr ⟨e, List.mem_toFinset.mpr he, hq⟩)
+
+/-- An input qubit of a factory is in `facQ`. -/
+theorem leaf_mem_facQ (F : Fac) (v : F.Lv) : F.leaf v ∈ facQ F := by
+  classical
+  exact mem_union_right _ (mem_image_of_mem _ (mem_univ v))
+
 section Composite
 
 variable {Out Rm : Type} [Fintype Rm] [DecidableEq Rm] (A : FCircuit Out)
@@ -261,7 +389,91 @@ noncomputable def compSched (S : Sched A) : Sched (DistillTower.compW A M F) whe
   sched := isSched_compTime A M F S
   flags := flags_compTime A M F S
 
--- SKEL unit=g15.lm_sched size=L route=count the alive (step, qubit) pairs of each window
+omit [Fintype Rm] [DecidableEq Rm] in
+/-- The first location on a magic qubit is a wait on it. -/
+theorem wl_mem (r : Rm) : (M.wl r, Op.wait (M.ι r)) ∈ A.C.prog := by
+  obtain ⟨P1, P2, hP, -⟩ := M.first r
+  rw [hP]
+  simp
+
+/-- The locations of the composite with its input waits: an input wait, a location of a factory,
+or a location of the consumer. -/
+theorem mem_compW_prog
+    {x : (DistillTower.compW A M F).C.L × Op (DistillTower.compW A M F).C.Q}
+    (hx : x ∈ (DistillTower.compW A M F).C.prog) :
+    (∃ y : Rm × F.Lv, x = (.inl y, .wait (leafQ A M F y))) ∨
+      (∃ r, ∃ e ∈ F.prog,
+        x = (.inr (.inl (r, e.1)), e.2.map (gr A M F r) (gr_injective A M F r))) ∨
+        ∃ e ∈ A.C.prog, x = (.inr (.inr e.1), e.2.map Sum.inl Sum.inl_injective) := by
+  rcases List.mem_append.mp hx with hx | hx
+  · obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨y, -, rfl⟩ := List.mem_map.mp hw
+    exact Or.inl ⟨y, rfl⟩
+  · obtain ⟨z, hz, rfl⟩ := List.mem_map.mp hx
+    rcases mem_compProg A M F hz with ⟨r, e, he, rfl⟩ | ⟨e, he, rfl⟩
+    · exact Or.inr (Or.inl ⟨r, e, he, rfl⟩)
+    · exact Or.inr (Or.inr ⟨e, he, rfl⟩)
+
+/-- **A location of the composite on a qubit of the consumer lies in the window of a location
+of the consumer on that qubit.** -/
+theorem exists_window_inl (S : Sched A)
+    {x : (DistillTower.compW A M F).C.L × Op (DistillTower.compW A M F).C.Q}
+    (hx : x ∈ (DistillTower.compW A M F).C.prog) {q : A.C.Q}
+    (hq : (.inl q : (DistillTower.compW A M F).C.Q) ∈ opSupp x.2) :
+    ∃ e ∈ A.C.prog, q ∈ opSupp e.2 ∧
+      (F.prog.length + 2) * S.t e.1 ≤ compTime A M F S.t x.1 ∧
+        compTime A M F S.t x.1 < (F.prog.length + 2) * S.t e.1 + (F.prog.length + 2) := by
+  rcases mem_compW_prog A M F hx with ⟨y, rfl⟩ | ⟨r, e, -, rfl⟩ | ⟨e, he, rfl⟩
+  · obtain ⟨-, rfl⟩ := gr_eq_inl A M F (Finset.mem_singleton.mp hq).symm
+    refine ⟨_, wl_mem A M y.1, Finset.mem_singleton_self _, ?_⟩
+    change (F.prog.length + 2) * S.t (M.wl y.1) ≤ (F.prog.length + 2) * S.t (M.wl y.1) ∧
+      (F.prog.length + 2) * S.t (M.wl y.1) <
+        (F.prog.length + 2) * S.t (M.wl y.1) + (F.prog.length + 2)
+    omega
+  · obtain ⟨q', -, e1⟩ := exists_of_mem_opSupp_map (gr_injective A M F r) hq
+    obtain ⟨-, rfl⟩ := gr_eq_inl A M F e1
+    refine ⟨_, wl_mem A M r, Finset.mem_singleton_self _, ?_⟩
+    have := idxOf_lt_length F e.1
+    change (F.prog.length + 2) * S.t (M.wl r) ≤
+        (F.prog.length + 2) * S.t (M.wl r) + 1 + (F.prog.map Prod.fst).idxOf e.1 ∧
+      (F.prog.length + 2) * S.t (M.wl r) + 1 + (F.prog.map Prod.fst).idxOf e.1 <
+        (F.prog.length + 2) * S.t (M.wl r) + (F.prog.length + 2)
+    omega
+  · obtain ⟨q', hq', e1⟩ := exists_of_mem_opSupp_map Sum.inl_injective hq
+    obtain rfl := Sum.inl_injective e1
+    refine ⟨e, he, hq', ?_⟩
+    change (F.prog.length + 2) * S.t e.1 ≤ (F.prog.length + 2) * S.t e.1 + (F.prog.length + 1) ∧
+      (F.prog.length + 2) * S.t e.1 + (F.prog.length + 1) <
+        (F.prog.length + 2) * S.t e.1 + (F.prog.length + 2)
+    omega
+
+/-- **A location of the composite on a qubit of the factory of `r` lies in the window of the
+first location on `M.ι r`**, and the qubit is in `facQ`. -/
+theorem window_inr (S : Sched A)
+    {x : (DistillTower.compW A M F).C.L × Op (DistillTower.compW A M F).C.Q}
+    (hx : x ∈ (DistillTower.compW A M F).C.prog) {r : Rm} {q : F.Q}
+    (hq : (.inr (r, q) : (DistillTower.compW A M F).C.Q) ∈ opSupp x.2) :
+    q ∈ facQ F ∧ (F.prog.length + 2) * S.t (M.wl r) ≤ compTime A M F S.t x.1 ∧
+      compTime A M F S.t x.1 < (F.prog.length + 2) * S.t (M.wl r) + (F.prog.length + 2) := by
+  rcases mem_compW_prog A M F hx with ⟨y, rfl⟩ | ⟨r', e, he, rfl⟩ | ⟨e, -, rfl⟩
+  · obtain ⟨rfl, rfl⟩ := gr_eq_inr A M F (Finset.mem_singleton.mp hq).symm
+    refine ⟨leaf_mem_facQ F y.2, ?_⟩
+    change (F.prog.length + 2) * S.t (M.wl y.1) ≤ (F.prog.length + 2) * S.t (M.wl y.1) ∧
+      (F.prog.length + 2) * S.t (M.wl y.1) <
+        (F.prog.length + 2) * S.t (M.wl y.1) + (F.prog.length + 2)
+    omega
+  · obtain ⟨q', hq', e1⟩ := exists_of_mem_opSupp_map (gr_injective A M F r') hq
+    obtain ⟨rfl, rfl⟩ := gr_eq_inr A M F e1
+    have := idxOf_lt_length F e.1
+    refine ⟨mem_facQ_of_mem F he hq', ?_⟩
+    change (F.prog.length + 2) * S.t (M.wl r) ≤
+        (F.prog.length + 2) * S.t (M.wl r) + 1 + (F.prog.map Prod.fst).idxOf e.1 ∧
+      (F.prog.length + 2) * S.t (M.wl r) + 1 + (F.prog.map Prod.fst).idxOf e.1 <
+        (F.prog.length + 2) * S.t (M.wl r) + (F.prog.length + 2)
+    omega
+  · obtain ⟨q', -, e1⟩ := exists_of_mem_opSupp_map Sum.inl_injective hq
+    exact absurd e1 Sum.inl_ne_inr
+
 /-- **The size of the level `0`**: the composite along its schedule, waiting steps included,
 has at most `(2 D + 3) V + K (D + 1) (2 |F| + |leaves|)` locations, `D = |F| + 1`, `V` the
 number of locations of the consumer along its schedule, waiting steps included, and `K` the
@@ -271,7 +483,61 @@ theorem card_level0_le (S : Sched A) :
       (2 * (F.prog.length + 1) + 3) * Fintype.card (wfill A.C S.t).L +
         Fintype.card Rm * ((F.prog.length + 2) *
           (2 * Fintype.card F.L + Fintype.card F.Lv)) := by
-  sorry
+  classical
+  obtain ⟨SA, hSA, hSAc⟩ := exists_alive_cover A.C.prog S.t
+  have hW : 0 < F.prog.length + 2 := by omega
+  let Sc : Finset (ℕ × (A.C.Q ⊕ (Rm × F.Q))) := SA.biUnion fun c =>
+    (range (F.prog.length + 2)).image fun i => ((F.prog.length + 2) * c.1 + i, Sum.inl c.2)
+  let Sf : Finset (ℕ × (A.C.Q ⊕ (Rm × F.Q))) :=
+    ((univ : Finset Rm) ×ˢ (facQ F ×ˢ range (F.prog.length + 2))).image fun p =>
+      ((F.prog.length + 2) * S.t (M.wl p.1) + p.2.2, Sum.inr (p.1, p.2.1))
+  have hcov : ∀ j (q : (DistillTower.compW A M F).C.Q),
+      Alive (DistillTower.compW A M F).C.prog (compTime A M F S.t) j q → (j, q) ∈ Sc ∪ Sf := by
+    rintro j (q | ⟨r, q⟩) ⟨⟨x, hx, hqx, hxj⟩, y, hy, hqy, hyj⟩
+    · obtain ⟨e, he, hqe, h1, -⟩ := exists_window_inl A M F S hx hqx
+      obtain ⟨e', he', hqe', -, h2⟩ := exists_window_inl A M F S hy hqy
+      have hc : Alive A.C.prog S.t (j / (F.prog.length + 2)) q := by
+        unfold Alive
+        exact ⟨⟨e, he, hqe, window_le_div hW (h1.trans hxj)⟩, e', he', hqe',
+          div_le_window hW (lt_of_le_of_lt hyj h2)⟩
+      exact mem_union_left _ (mem_biUnion.mpr ⟨(j / (F.prog.length + 2), q), hSA _ _ hc,
+        mem_image.mpr ⟨j % (F.prog.length + 2), mem_range.mpr (Nat.mod_lt _ hW),
+          Prod.ext (Nat.div_add_mod j (F.prog.length + 2)) rfl⟩⟩)
+    · obtain ⟨hqT, h1, -⟩ := window_inr A M F S hx hqx
+      obtain ⟨-, -, h2⟩ := window_inr A M F S hy hqy
+      exact mem_union_right _ (mem_image.mpr ⟨(r, q, j - (F.prog.length + 2) * S.t (M.wl r)),
+        mem_product.mpr ⟨mem_univ _, mem_product.mpr ⟨hqT, mem_range.mpr (by dsimp only; omega)⟩⟩,
+        Prod.ext (by dsimp only; omega) rfl⟩)
+  have hP := sortT_perm (compTime A M F S.t) (DistillTower.compW A M F).C.prog
+  have key := card_add_card_wcell_le
+    ((hP.map Prod.fst).nodup_iff.mpr (DistillTower.compW A M F).C.nodup)
+    (fun l => (hP.map Prod.fst).mem_iff.mpr ((DistillTower.compW A M F).C.complete l))
+    (fun x hx y hy hd ht => (isSched_compTime A M F S).eq_of_time_eq (hP.mem_iff.mp hx)
+      (hP.mem_iff.mp hy) hd ht)
+    (Sc ∪ Sf) fun j q h => hcov j q (alive_of_perm hP h)
+  have hSc : #Sc ≤ #SA * (F.prog.length + 2) :=
+    card_biUnion_le.trans ((sum_le_card_nsmul _ _ _ fun c _ =>
+      card_image_le.trans (card_range _).le).trans_eq (smul_eq_mul _ _))
+  have hSf : #Sf ≤ Fintype.card Rm * (#(facQ F) * (F.prog.length + 2)) :=
+    card_image_le.trans (le_of_eq (by rw [card_product, card_product, card_univ, card_range]))
+  have hV : Fintype.card (wfill A.C S.t).L =
+      Fintype.card A.C.L + Fintype.card (WCell A.C.prog S.t) := by
+    change Fintype.card (A.C.L ⊕ WCell A.C.prog S.t) = _
+    exact Fintype.card_sum
+  have hA := length_eq_card A.C.nodup A.C.complete
+  have e1 : #SA * (F.prog.length + 2) ≤ (2 * (F.prog.length + 1) + 3) *
+      (Fintype.card A.C.L + Fintype.card (WCell A.C.prog S.t)) := by
+    have h : #SA ≤ 2 * (Fintype.card A.C.L + Fintype.card (WCell A.C.prog S.t)) := by omega
+    have := Nat.mul_le_mul_right (F.prog.length + 2) h
+    nlinarith
+  have e2 : Fintype.card Rm * (#(facQ F) * (F.prog.length + 2)) ≤ Fintype.card Rm *
+      ((F.prog.length + 2) * (2 * Fintype.card F.L + Fintype.card F.Lv)) :=
+    Nat.mul_le_mul_left _ (by rw [mul_comm]; exact Nat.mul_le_mul_left _ (card_facQ_le F))
+  change Fintype.card ((DistillTower.compW A M F).C.L ⊕ WCell (sortT (compTime A M F S.t)
+    (DistillTower.compW A M F).C.prog) (compTime A M F S.t)) ≤ _
+  rw [Fintype.card_sum, hV]
+  exact (key.trans (card_union_le _ _)).trans ((Nat.add_le_add hSc hSf).trans
+    (Nat.add_le_add e1 e2))
 
 end Composite
 

@@ -364,6 +364,7 @@ noncomputable def localCellOps (l : L) (S : Finset Q) :
     StarSubalgebra ℂ (CoherentTower.Op (Cfg L Q) H) :=
   (localCellMat S).map (cellMatHom l)
 
+/-- Membership in the local operators: the operator of a local matrix. -/
 theorem mem_localCellOps {l : L} {S : Finset Q} {O : CoherentTower.Op (Cfg L Q) H} :
     O ∈ localCellOps (H := H) l S ↔ ∃ k ∈ localCellMat S, cellMat l k = O :=
   StarSubalgebra.mem_map
