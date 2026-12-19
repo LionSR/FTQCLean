@@ -123,6 +123,21 @@ theorem place1_inr (x : X) (N : Matrix Y Y ℂ) :
 
 end Place
 
+/-- The decoded registers of the blocks `B ⊕ X`, split into those of the blocks of `B` and those
+of the blocks of `X`. -/
+def envSplit (B X Lb Rb : Type) :
+    (B ⊕ X → Lb) × (B ⊕ X → Rb) ≃ ((B → Lb) × (B → Rb)) × ((X → Lb) × (X → Rb)) :=
+  (Equiv.prodCongr (Equiv.sumArrowEquivProdArrow B X Lb)
+    (Equiv.sumArrowEquivProdArrow B X Rb)).trans (Equiv.prodProdProdComm _ _ _ _)
+
+/-- **The \*-decoder of a register is an isometry.** -/
+theorem conjTranspose_gd_mul_gd {B B' W Lb Lb' Rb : Type} [Fintype B] [DecidableEq B]
+    [Fintype B'] [Fintype W] [DecidableEq W] [Fintype Lb] [DecidableEq Lb]
+    [Fintype Lb'] [DecidableEq Lb'] [Fintype Rb] [DecidableEq Rb]
+    (Q : BlockCode (W → Lb') Lb Rb) (eb : B' ≃ B × W) : (gd Q eb)ᴴ * gd Q eb = 1 := by
+  rw [gd, conjTranspose_submatrix, ← submatrix_mul _ _ _ _ _ Function.bijective_id,
+    BlockCode.gDec_isometry, submatrix_one_equiv]
+
 namespace SegLevel
 
 variable {Out : Type} [DecidableEq Out]
@@ -198,6 +213,31 @@ theorem env_rect_gate (Bd : Finset (Fin (n + 2))) (j : Fin (n + 2)) (m₁ m₂ :
 
 /-! ### Input and readout -/
 
+omit [DecidableEq X] in
+/-- **The \*-decoder of the level with environment blocks** is the Kronecker product of the
+\*-decoder of the level and the \*-decoder of the environment blocks. -/
+theorem gd_envEb : gd H.code (H.envEb X) =
+    (gd H.code H.eb ⊗ₖ gd H.code (Equiv.refl (X × W))).submatrix (envSplit B X Lb Rb)
+      (Equiv.sumArrowEquivProdArrow B' (X × W) Lb') := by
+  ext ⟨l, s⟩ σ
+  simp only [gd, BlockCode.gDec, submatrix_apply, kroneckerMap_apply, piKron_apply,
+    Fintype.prod_sum_type]
+  rfl
+
+/-- Conjugating by the \*-decoder of the level with environment blocks an operator `M₁ ⊗ M₂` on
+the decoded registers of the blocks of `B` and of `X` conjugates `M₁` by the \*-decoder of the
+level and `M₂` by the \*-decoder of the environment blocks. -/
+theorem gd_envEb_conj (M₁ : Matrix ((B → Lb) × (B → Rb)) ((B → Lb) × (B → Rb)) ℂ)
+    (M₂ : Matrix ((X → Lb) × (X → Rb)) ((X → Lb) × (X → Rb)) ℂ) :
+    (gd H.code (H.envEb X))ᴴ * (M₁ ⊗ₖ M₂).submatrix (envSplit B X Lb Rb) (envSplit B X Lb Rb) *
+        gd H.code (H.envEb X) =
+      (((gd H.code H.eb)ᴴ * M₁ * gd H.code H.eb) ⊗ₖ
+          ((gd H.code (Equiv.refl (X × W)))ᴴ * M₂ * gd H.code (Equiv.refl (X × W)))).submatrix
+        (Equiv.sumArrowEquivProdArrow B' (X × W) Lb')
+        (Equiv.sumArrowEquivProdArrow B' (X × W) Lb') := by
+  rw [H.gd_envEb, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
+    conjTranspose_kronecker, ← mul_kronecker_mul, ← mul_kronecker_mul]
+
 /-- The syndromes of the encoded input of the level with environment blocks are positive
 semidefinite. -/
 theorem envSyn0_psd : (H.envSyn0 X).PosSemidef := by
@@ -217,15 +257,34 @@ theorem envSyn0_filt (b : B ⊕ X) :
   · rw [place1_inl, hS, sumKron_mul, H.syn0_filt b, Matrix.one_mul]
   · rw [place1_inr, hS, sumKron_mul, BlockCode.place1_filt_mul_synZeroG, Matrix.one_mul]
 
--- SKEL unit=g14.s6_mem size=L route=gd for envEb is gd ⊗ gd of X × W; H.input_eq; encEnv
 /-- The input of the compiled circuit with environment blocks is the encoded input. -/
 theorem env_input_eq :
     (H.envC' X φ hφ).inState =
       (gd H.code (H.envEb X))ᴴ * ((C.addEnv X φ hφ).inState ⊗ₖ H.envSyn0 X) *
         gd H.code (H.envEb X) := by
-  sorry
+  have hmid : (C.addEnv X φ hφ).inState ⊗ₖ H.envSyn0 X =
+      ((C.inState ⊗ₖ H.syn0) ⊗ₖ
+        vecMulVec (fun x : (X → Lb) × (X → Rb) =>
+            φ x.1 * if x.2 = fun _ => H.code.zero then 1 else 0)
+          (star fun x : (X → Lb) × (X → Rb) =>
+            φ x.1 * if x.2 = fun _ => H.code.zero then 1 else 0)).submatrix
+        (envSplit B X Lb Rb) (envSplit B X Lb Rb) := by
+    ext ⟨l, s⟩ ⟨l', s'⟩
+    simp only [CMCircuit.inState, CMCircuit.addEnv, CMCircuit.envInput, envSyn0,
+      BlockCode.synZeroG, vecMulVec_apply, kroneckerMap_apply, submatrix_apply, envSplit,
+      Equiv.trans_apply, Equiv.prodCongr_apply, Equiv.prodProdProdComm_apply, Prod.map,
+      Equiv.sumArrowEquivProdArrow, Equiv.coe_fn_mk, Pi.single_apply, Pi.star_apply, star_mul',
+      apply_ite (star : ℂ → ℂ), star_one, star_zero]
+    ring
+  rw [hmid, gd_envEb_conj, ← H.input_eq, mul_vecMulVec, vecMulVec_mul,
+    ← conjTranspose_conjTranspose (gd H.code (Equiv.refl (X × W))), ← star_mulVec,
+    conjTranspose_conjTranspose, ← encEnv]
+  ext σ τ
+  simp only [envC', CMCircuit.inState, CMCircuit.addEnv, CMCircuit.envInput, vecMulVec_apply,
+    kroneckerMap_apply, submatrix_apply, Pi.star_apply, star_mul',
+    Equiv.sumArrowEquivProdArrow, Equiv.coe_fn_mk]
+  ring
 
--- SKEL unit=g14.s6_mem size=L route=gd for envEb is gd ⊗ gd of X × W; H.read_dec; D_isometry
 /-- The readout of the compiled circuit with environment blocks is that of the circuit with
 environment blocks on the decoded register. -/
 theorem env_read_dec (d : M) (o : Out) :
@@ -235,7 +294,23 @@ theorem env_read_dec (d : M) (o : Out) :
         (Matrix.diagonal (fun σ : B ⊕ X → Lb =>
             if (C.addEnv X φ hφ).read d σ = o then (1 : ℂ) else 0) ⊗ₖ
           (1 : Matrix (B ⊕ X → Rb) (B ⊕ X → Rb) ℂ)) * gd H.code (H.envEb X) := by
-  sorry
+  have hmid : Matrix.diagonal (fun σ : B ⊕ X → Lb =>
+        if (C.addEnv X φ hφ).read d σ = o then (1 : ℂ) else 0) ⊗ₖ
+          (1 : Matrix (B ⊕ X → Rb) (B ⊕ X → Rb) ℂ) =
+      ((Matrix.diagonal (fun σ : B → Lb => if C.read d σ = o then (1 : ℂ) else 0) ⊗ₖ
+        (1 : Matrix (B → Rb) (B → Rb) ℂ)) ⊗ₖ
+          (1 : Matrix ((X → Lb) × (X → Rb)) ((X → Lb) × (X → Rb)) ℂ)).submatrix
+        (envSplit B X Lb Rb) (envSplit B X Lb Rb) := by
+    simp only [← diagonal_one, diagonal_kronecker_diagonal, submatrix_diagonal_equiv]
+    congr 1
+    funext p
+    simp only [mul_one]
+    rfl
+  rw [hmid, gd_envEb_conj, ← H.read_dec, Matrix.mul_one, conjTranspose_gd_mul_gd]
+  simp only [← diagonal_one, diagonal_kronecker_diagonal, submatrix_diagonal_equiv]
+  congr 1
+  funext σ
+  simp [Equiv.sumArrowEquivProdArrow]
 
 end SegLevel
 
