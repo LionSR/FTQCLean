@@ -187,12 +187,15 @@ teleportation, of the cat state, and the faulty selected locations. -/
 def faults (tv : ℕ) (b : TeleRound d n) : ℕ :=
   b.s₀ + b.s₁ + b.Φ.card + b.cat.faults tv + b.T.card
 
--- SKEL unit=g13.td_ctrl size=M route=isMuxFT, IsMuxFT.round₂_isMeasRound; vacuous beyond t
 /-- **A round of the teleported measurement is a round of the measurement of the logical
 Clifford involution** (Lemma 13.5): whatever the code, with as many faults as the branch has. -/
 theorem isMeasRound (e : Fin (n + 1) ≃ SelLoc ι ⊕ CorrLoc ι) (tv : ℕ) (b : TeleRound d n) :
     d.dec.IsMeasRound d.UL (b.faults tv) b.outcome (b.op e tv) := by
-  sorry
+  by_cases h : b.s₀ ≤ t ∧ b.s₁ ≤ t
+  · exact (d.isMuxFT (b.hΓ₀ h.1) (b.hΓ₁ h.2) b.b b.mx b.mz b.hNb).round₂_isMeasRound b.m
+      (QuditVerifiedCat.reindex_mem_filterSpace e (b.cat.mem_filterSpace tv)) b.hΛs b.hΛsT
+      b.hΛc b.hΛcT
+  · refine ⟨fun w hw => ?_, fun hs => ?_⟩ <;> simp only [faults] at * <;> omega
 
 end TeleRound
 
