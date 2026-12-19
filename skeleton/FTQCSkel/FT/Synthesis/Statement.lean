@@ -49,11 +49,33 @@ def CliffordTLogApprox : Prop :=
       ‖((l.prod : SU[F2]) : Matrix F2 F2 ℂ) - U‖ < ε ∧
       (l.length : ℝ) ≤ K * Real.log (1 / ε)
 
--- SKEL unit=g15.sy_statement size=S route=isNet_log_of_normEquationHyp at ε / 2
 /-- Clause (i) of Theorem 15.2 from the norm-equation hypothesis. -/
 theorem cliffordTLogApprox_of_normEquationHyp {A B : ℝ} (h : NormEquationHyp A B) :
     CliffordTLogApprox := by
-  sorry
+  set c₁ : ℝ := 648 * A
+  set c₂ : ℝ := 648 * A * Real.log 2 + 216 * (3 * (A * Real.log 3 + B) + 2) + 353
+  refine ⟨|c₁| + |c₂| / Real.log 2, fun U ε hε hε2 => ?_⟩
+  obtain ⟨L, hL, hnet⟩ := isNet_log_of_normEquationHyp h (half_pos hε) (by linarith)
+  obtain ⟨l, hl, hlen, hdist⟩ := hnet U
+  refine ⟨l, hl, by linarith, ?_⟩
+  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hx : Real.log 2 ≤ Real.log (1 / ε) :=
+    Real.log_le_log (by norm_num) (by rw [le_div_iff₀ hε]; linarith)
+  have hsplit : Real.log (1 / (ε / 2)) = Real.log 2 + Real.log (1 / ε) := by
+    rw [show 1 / (ε / 2) = 2 * (1 / ε) by field_simp, Real.log_mul (by norm_num) (by positivity)]
+  rw [hsplit] at hL
+  set x := Real.log (1 / ε)
+  have h1 : c₁ * x ≤ |c₁| * x := mul_le_mul_of_nonneg_right (le_abs_self _) (by linarith)
+  have h2 : c₂ ≤ |c₂| / Real.log 2 * x := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hlog2]
+    calc c₂ * Real.log 2 ≤ |c₂| * Real.log 2 :=
+          mul_le_mul_of_nonneg_right (le_abs_self _) hlog2.le
+      _ ≤ |c₂| * x := mul_le_mul_of_nonneg_left hx (abs_nonneg _)
+  have hlen' : (l.length : ℝ) ≤ L := by exact_mod_cast hlen
+  have hc : (216 * (3 * A * (Real.log 2 + x) + (3 * (A * Real.log 3 + B) + 2)) + 353 : ℝ) =
+      c₁ * x + c₂ := by ring
+  rw [add_mul]
+  linarith
 
 -- SKEL unit=g15.sy_statement size=M route=induction on the word, tracking the phase
 /-- The product of a word over `{H', H'†, R_{π/8}, R_{π/8}†}` in which the letters `R_{π/8}`
@@ -85,13 +107,33 @@ def PrimeCandidateHyp (A B : ℝ) : Prop :=
     ∃ (u : ZOmega) (a b : ℤ) (p : ℕ), IsRzCandidate (rzPhase θ) ε k u ∧
       2 ^ k - normSq u = ofRI a b 0 0 ∧ a ^ 2 - 2 * b ^ 2 = p ∧ p.Prime ∧ p % 8 = 1
 
--- SKEL unit=g15.sy_statement size=M route=toC_ofRI, toC_bul_ofRI: 2a ≥ 0 and a ≠ 0
+/-- If `|v| ≤ √2^k`, the real part of `2^k - |v|²` is nonnegative. -/
+theorem re_toC_two_pow_sub_normSq_nonneg {k : ℕ} {v : ZOmega}
+    (hv : ‖toC v‖ ≤ Real.sqrt 2 ^ k) : 0 ≤ (toC (2 ^ k - normSq v)).re := by
+  have h2 : toC ((2 : ZOmega) ^ k) = ((2 ^ k : ℝ) : ℂ) := by
+    rw [toC_pow, show toC 2 = 2 from toC_natCast 2]
+    push_cast
+    rfl
+  rw [toC_sub, h2, toC_normSq_eq, Complex.sub_re, Complex.ofReal_re, Complex.ofReal_re,
+    Complex.normSq_eq_norm_sq, ← sqrt_two_pow_sq k]
+  exact sub_nonneg.2 (pow_le_pow_left₀ (norm_nonneg _) hv 2)
+
 /-- For a candidate `u`, the element `2^k - |u|² = a + b√2` is doubly nonnegative; if its
 norm `a² - 2b²` is positive then `a > 0`. -/
 theorem pos_of_isRzCandidate {c : ℂ} {ε : ℝ} {k : ℕ} {u : ZOmega} {a b : ℤ}
     (hu : IsRzCandidate c ε k u) (h : 2 ^ k - normSq u = ofRI a b 0 0)
     (hN : 0 < a ^ 2 - 2 * b ^ 2) : 0 < a := by
-  sorry
+  have h1 := re_toC_two_pow_sub_normSq_nonneg hu.1
+  have h2 := re_toC_two_pow_sub_normSq_nonneg hu.2.1
+  rw [h, toC_ofRI] at h1
+  rw [← bul_normSq, ← bul_two_pow, ← bul_sub, h, toC_bul_ofRI] at h2
+  simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im,
+    Complex.I_re, Complex.I_im, mul_zero, mul_one, sub_zero, add_zero] at h1 h2
+  have ha : (0 : ℝ) ≤ a := by linarith
+  rcases (show 0 ≤ a by exact_mod_cast ha).lt_or_eq with ha | ha
+  · exact ha
+  · rw [← ha] at hN
+    nlinarith [sq_nonneg b]
 
 /-- The prime-candidate hypothesis implies the norm-equation hypothesis with the same
 constants. -/
