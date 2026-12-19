@@ -305,14 +305,106 @@ theorem cellBlock_state_succ (r : A.MFReal F) {t : ℕ} (ht : t < n + 2) (c : Fi
       r.state t (q, Function.update c ⟨t, ht⟩ 0) (q', Function.update c ⟨t, ht⟩ 0) *
       star (r.vOp ⟨t, ht⟩ (A.circuit.gate ⟨t, ht⟩ (A.cellMem t c)) (k, c ⟨t, ht⟩) p' q')) * hph
 
--- SKEL unit=g15.mf_transfer size=L route=induction on t; stateFrom_succ_of_lt, upd_outOf
+/-- The memory the cells encode after the location `t`. -/
+theorem cellMem_succ_of_lt (A : QSpec Q n Out) {t : ℕ} (ht : t < n + 2) (c : Fin (n + 2) → F2) :
+    A.cellMem (t + 1) c =
+      (A.kind ⟨t, ht⟩).op.upd (A.cellMem t c) ((A.kind ⟨t, ht⟩).bitOut (c ⟨t, ht⟩)) := by
+  rw [cellMem, dite_eq_left ht]
+
+/-- The cell blocks with the cell of a location not yet reached outside `|0⟩` vanish. -/
+theorem cellBlock_state_eq_zero (r : A.MFReal F) {t : ℕ} (ht : t < n + 2)
+    (c : Fin (n + 2) → F2) (h : c ⟨t, ht⟩ ≠ 0) : r.cellBlock (r.state t) c = 0 := by
+  ext p p'
+  exact r.state_eq_zero t _ _ ⟨t, ht⟩ le_rfl (Or.inl h)
+
+/-- **Splitting the cell `j` off the configurations of the cells**: a configuration is a
+configuration with the cell `j` in `0`, the cell `j` then set to `b`. -/
+theorem sum_cells_eq {M : Type*} [AddCommMonoid M] (j : Fin (n + 2))
+    (G : (Fin (n + 2) → F2) → M) :
+    ∑ c, G c = ∑ c₀ with c₀ j = 0, ∑ b, G (Function.update c₀ j b) := by
+  rw [← Finset.sum_fiberwise Finset.univ (fun c => c j) G, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun b _ => ?_
+  refine Finset.sum_nbij' (fun c => Function.update c j 0) (fun c₀ => Function.update c₀ j b)
+    (fun c _ => by simp) (fun c₀ _ => by simp) (fun c hc => ?_) (fun c₀ hc₀ => ?_)
+    (fun c hc => ?_)
+  · rw [Function.update_idem, Function.update_eq_self_iff.2 (Finset.mem_filter.1 hc).2.symm]
+  · rw [Function.update_idem, Function.update_eq_self_iff.2 (Finset.mem_filter.1 hc₀).2.symm]
+  · rw [Function.update_idem, Function.update_eq_self_iff.2 (Finset.mem_filter.1 hc).2.symm]
+
 /-- **Deferred measurement on states**: the classical-quantum state of the circuit with
 measurements at the memory `m` is the sum of the diagonal cell blocks of the measurement-free
 state over the cell configurations encoding `m`. -/
 theorem stateFrom_toView (r : A.MFReal F) (t : ℕ) (m : Q → F2) :
     r.toView.toViewRealization.stateFrom r.init t m =
       ∑ c with A.cellMem t c = m, r.cellBlock (r.state t) c := by
-  sorry
+  induction t generalizing m with
+  | zero =>
+    rw [CMCircuit.ViewRealization.stateFrom_zero]
+    have h0 : ∀ c, r.cellBlock (r.state 0) c = if c = 0 then r.init else 0 := fun c => by
+      ext p p'
+      simp only [cellBlock, state, submatrix_apply, of_apply, and_self]
+      split_ifs <;> rfl
+    have hm0 : A.circuit.m0 = 0 := rfl
+    have hc0 : ∀ c, A.cellMem 0 c = 0 := fun _ => rfl
+    simp only [hm0, hc0, h0]
+    by_cases hm : m = 0
+    · subst hm
+      simp
+    · rw [Pi.single_eq_of_ne hm, Finset.filter_false_of_mem fun c _ => Ne.symm hm,
+        Finset.sum_empty]
+  | succ t ih =>
+    by_cases ht : t < n + 2
+    · have hstep : r.toView.toViewRealization.stateFrom r.init (t + 1) m =
+          ∑ m₀, ∑ kb : r.I ⟨t, ht⟩ × F2,
+            if (A.kind ⟨t, ht⟩).op.upd m₀ ((A.kind ⟨t, ht⟩).bitOut kb.2) = m then
+              r.vOp ⟨t, ht⟩ (A.circuit.gate ⟨t, ht⟩ m₀) kb *
+                r.toView.toViewRealization.stateFrom r.init t m₀ *
+                (r.vOp ⟨t, ht⟩ (A.circuit.gate ⟨t, ht⟩ m₀) kb)ᴴ else 0 := by
+        rw [CMCircuit.ViewRealization.stateFrom_succ_of_lt _ _ ht]
+        refine Finset.sum_congr rfl fun m₀ _ => Finset.sum_congr rfl fun kb _ => ?_
+        exact if_congr (Iff.of_eq (congrArg (· = m) (QK.upd_outOf _ _ _ _))) rfl rfl
+      rw [hstep]
+      simp only [ih]
+      calc _ = ∑ c₀, ∑ kb : r.I ⟨t, ht⟩ × F2,
+            if (A.kind ⟨t, ht⟩).op.upd (A.cellMem t c₀) ((A.kind ⟨t, ht⟩).bitOut kb.2) = m
+            then r.vOp ⟨t, ht⟩ (A.circuit.gate ⟨t, ht⟩ (A.cellMem t c₀)) kb *
+                r.cellBlock (r.state t) c₀ *
+                (r.vOp ⟨t, ht⟩ (A.circuit.gate ⟨t, ht⟩ (A.cellMem t c₀)) kb)ᴴ else 0 := by
+            conv_rhs => rw [← Finset.sum_fiberwise Finset.univ (A.cellMem t)]
+            refine Finset.sum_congr rfl fun m₀ _ => ?_
+            rw [Finset.sum_comm]
+            refine Finset.sum_congr rfl fun kb _ => ?_
+            split_ifs with hP
+            · rw [Finset.mul_sum, Finset.sum_mul]
+              refine Finset.sum_congr rfl fun c₀ hc₀ => ?_
+              rw [(Finset.mem_filter.1 hc₀).2, ite_eq_left hP]
+            · exact (Finset.sum_eq_zero fun c₀ hc₀ => by
+                rw [(Finset.mem_filter.1 hc₀).2, ite_eq_right hP]).symm
+        _ = ∑ c₀ with c₀ ⟨t, ht⟩ = 0, ∑ b : F2,
+            if (A.kind ⟨t, ht⟩).op.upd (A.cellMem t c₀) ((A.kind ⟨t, ht⟩).bitOut b) = m
+            then ∑ k, r.vOp ⟨t, ht⟩ (A.circuit.gate ⟨t, ht⟩ (A.cellMem t c₀)) (k, b) *
+                r.cellBlock (r.state t) c₀ *
+                (r.vOp ⟨t, ht⟩ (A.circuit.gate ⟨t, ht⟩ (A.cellMem t c₀)) (k, b))ᴴ else 0 := by
+            conv_rhs => rw [Finset.sum_filter]
+            refine Finset.sum_congr rfl fun c₀ _ => ?_
+            by_cases h0 : c₀ ⟨t, ht⟩ = 0
+            · rw [ite_eq_left h0, Fintype.sum_prod_type, Finset.sum_comm]
+              refine Finset.sum_congr rfl fun b _ => ?_
+              split_ifs <;> simp
+            · rw [ite_eq_right h0]
+              exact Finset.sum_eq_zero fun kb _ => by simp [r.cellBlock_state_eq_zero ht c₀ h0]
+        _ = _ := by
+            conv_rhs => rw [Finset.sum_filter, sum_cells_eq ⟨t, ht⟩]
+            refine Finset.sum_congr rfl fun c₀ hc₀ => Finset.sum_congr rfl fun b _ => ?_
+            have hc₀' : Function.update c₀ ⟨t, ht⟩ 0 = c₀ :=
+              Function.update_eq_self_iff.2 (Finset.mem_filter.1 hc₀).2.symm
+            rw [r.cellBlock_state_succ ht, cellMem_succ_of_lt A ht, Function.update_self,
+              Function.update_idem, hc₀', cellMem_update_of_le A t ⟨t, ht⟩ le_rfl]
+    · have hc : ∀ c, A.cellMem (t + 1) c = A.cellMem t c := fun c => by
+        rw [cellMem, dite_eq_right ht]
+      have hs : r.state (t + 1) = r.state t := by rw [state, dite_eq_right ht]
+      rw [CMCircuit.ViewRealization.stateFrom_succ_of_le _ _ (Nat.not_lt.1 ht), ih]
+      simp only [hc, hs]
 
 -- SKEL unit=g15.mf_transfer size=S route=stateFrom_toView at n + 2; sum over fibers of cellMem
 /-- **Deferred measurement on outcome distributions.** -/
