@@ -6,6 +6,7 @@ Authors: FTQCLean contributors
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.Trace
+import Mathlib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.FinCases
@@ -81,7 +82,7 @@ Source: D. Gottesman, *Surviving as a Quantum Computer in a Classical World* (dr
 -/
 
 open Finset Matrix
-open scoped ComplexOrder
+open scoped ComplexOrder Kronecker
 
 namespace Printed146
 
@@ -161,31 +162,276 @@ noncomputable def ftDist (p : ℝ) (o : Fin 2 × Fin 2 × Fin 2 × Fin 2) : ℝ 
   (1 - p ^ 2) * (if o.1 = o.2.2.1 ∧ o.2.1 = 0 ∧ o.2.2.2 = o.1 then 1 / 2 else 0) +
     p ^ 2 * (if o.1 = o.2.1 ∧ o.2.1 = o.2.2.1 ∧ o.2.2.2 = o.1 + 1 then 1 / 2 else 0)
 
--- SKEL unit=g14.p6_order size=M route=(c, d) marginal independent of d; TP on b, a, e keeps it
+/-! ### The operations of a realization -/
+
+/-- The reordering `(b, c, d, a, e) ↦ ((d, a), (b, c, e))` of the basis of the register. -/
+def bceEquiv : Reg R ≃ (Fin 2 × Fin 2) × (Fin 2 × Fin 2 × R) where
+  toFun x := ((x.2.2.1, x.2.2.2.1), (x.1, x.2.1, x.2.2.2.2))
+  invFun y := (y.2.1, y.2.2.1, y.1.1, y.1.2, y.2.2.2)
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The reordering `(b, c, d, a, e) ↦ ((c, d), (b, a, e))` of the basis of the register. -/
+def baeEquiv : Reg R ≃ (Fin 2 × Fin 2) × (Fin 2 × Fin 2 × R) where
+  toFun x := ((x.2.1, x.2.2.1), (x.1, x.2.2.2.1, x.2.2.2.2))
+  invFun y := (y.2.1, y.1.1, y.1.2, y.2.2.1, y.2.2.2)
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+omit [Fintype R] [DecidableEq R] in
+/-- An operator on `b`, `c` and the environment is the identity of `d`, `a` tensored with it. -/
+theorem onBCE_eq (M : Matrix (Fin 2 × Fin 2 × R) (Fin 2 × Fin 2 × R) ℂ) :
+    onBCE M =
+      ((1 : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ) ⊗ₖ M).submatrix bceEquiv bceEquiv := by
+  ext x y
+  simp [onBCE, bceEquiv, Matrix.one_apply, Prod.ext_iff]
+
+omit [Fintype R] [DecidableEq R] in
+/-- An operator on `b`, `a` and the environment is the identity of `c`, `d` tensored with it. -/
+theorem onBAE_eq (M : Matrix (Fin 2 × Fin 2 × R) (Fin 2 × Fin 2 × R) ℂ) :
+    onBAE M =
+      ((1 : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ) ⊗ₖ M).submatrix baeEquiv baeEquiv := by
+  ext x y
+  simp [onBAE, baeEquiv, Matrix.one_apply, Prod.ext_iff]
+
+/-- A trace-preserving operation tensored with the identity of a finite factor, in any order of
+the basis, is trace preserving. -/
+theorem IsTP.kronecker_submatrix {ι m p n : Type} [Fintype ι] [Finite m] [Fintype p]
+    [Fintype n] [DecidableEq m] [DecidableEq p] [DecidableEq n] {K : ι → Matrix p p ℂ}
+    (hK : IsTP K) (e : n ≃ m × p) :
+    IsTP (fun i => ((1 : Matrix m m ℂ) ⊗ₖ K i).submatrix e e) := by
+  have := Fintype.ofFinite m
+  have h : ∀ i, (((1 : Matrix m m ℂ) ⊗ₖ K i).submatrix e e)ᴴ *
+      ((1 : Matrix m m ℂ) ⊗ₖ K i).submatrix e e =
+      ((1 : Matrix m m ℂ) ⊗ₖ ((K i)ᴴ * K i)).submatrix e e := fun i => by
+    rw [conjTranspose_submatrix, submatrix_mul_equiv, conjTranspose_kronecker, conjTranspose_one,
+      ← mul_kronecker_mul, Matrix.one_mul]
+  unfold IsTP
+  simp_rw [h]
+  calc ∑ i, ((1 : Matrix m m ℂ) ⊗ₖ ((K i)ᴴ * K i)).submatrix e e
+      = ((1 : Matrix m m ℂ) ⊗ₖ ∑ i, (K i)ᴴ * K i).submatrix e e := by
+        ext x y
+        simp [Matrix.sum_apply, kroneckerMap_apply, Finset.mul_sum]
+    _ = 1 := by rw [hK, one_kronecker_one, submatrix_one_equiv]
+
+/-- A trace-preserving operation on `b`, `c` and the environment is trace preserving on the
+register. -/
+theorem IsTP.onBCE {ι : Type} [Fintype ι]
+    {S : ι → Matrix (Fin 2 × Fin 2 × R) (Fin 2 × Fin 2 × R) ℂ} (hS : IsTP S) :
+    IsTP (fun i => onBCE (S i)) := by
+  simp_rw [onBCE_eq]
+  exact hS.kronecker_submatrix bceEquiv
+
+/-- A trace-preserving operation on `b`, `a` and the environment is trace preserving on the
+register. -/
+theorem IsTP.onBAE {ι : Type} [Fintype ι]
+    {S : ι → Matrix (Fin 2 × Fin 2 × R) (Fin 2 × Fin 2 × R) ℂ} (hS : IsTP S) :
+    IsTP (fun i => onBAE (S i)) := by
+  simp_rw [onBAE_eq]
+  exact hS.kronecker_submatrix baeEquiv
+
+/-- A trace-preserving operation whose Kraus operators commute with `P` keeps the trace of the
+product of the state with `P`. -/
+theorem IsTP.trace_mul_evolve {ι n : Type} [Fintype ι] [Fintype n] [DecidableEq n]
+    {K : ι → Matrix n n ℂ} (hK : IsTP K) {P : Matrix n n ℂ} (hP : ∀ i, Commute P (K i))
+    (σ : Matrix n n ℂ) : (P * evolve K σ).trace = (P * σ).trace := by
+  unfold evolve
+  rw [Finset.mul_sum, trace_sum]
+  calc ∑ i, (P * (K i * σ * (K i)ᴴ)).trace = ∑ i, ((K i)ᴴ * K i * (P * σ)).trace := by
+        refine sum_congr rfl fun i _ => ?_
+        rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, (hP i).eq, trace_mul_comm]
+        simp only [Matrix.mul_assoc]
+    _ = (P * σ).trace := by rw [← trace_sum, ← Finset.sum_mul, hK, Matrix.one_mul]
+
+/-- A trace-preserving operation keeps the trace. -/
+theorem IsTP.trace_evolve {ι n : Type} [Fintype ι] [Fintype n] [DecidableEq n]
+    {K : ι → Matrix n n ℂ} (hK : IsTP K) (σ : Matrix n n ℂ) :
+    (evolve K σ).trace = σ.trace := by
+  simpa using hK.trace_mul_evolve (fun i => Commute.one_left (K i)) σ
+
+/-- An operation sends positive semidefinite matrices to positive semidefinite matrices. -/
+theorem posSemidef_evolve {ι n : Type} [Fintype ι] [Fintype n] {σ : Matrix n n ℂ}
+    (hσ : σ.PosSemidef) (K : ι → Matrix n n ℂ) : (evolve K σ).PosSemidef :=
+  posSemidef_sum _ fun i _ => hσ.mul_mul_conjTranspose_same (K i)
+
+/-- An operation whose Kraus operators are invariant under a relabelling `f` of the basis keeps
+the states invariant under `f` invariant. -/
+theorem evolve_submatrix {ι n : Type} [Fintype ι] [Fintype n] (f : n ≃ n)
+    {K : ι → Matrix n n ℂ} (hK : ∀ i, (K i).submatrix f f = K i) {σ : Matrix n n ℂ}
+    (hσ : σ.submatrix f f = σ) : (evolve K σ).submatrix f f = evolve K σ := by
+  have h : ∀ i, (K i * σ * (K i)ᴴ).submatrix f f = K i * σ * (K i)ᴴ := fun i => by
+    rw [← submatrix_mul_equiv _ _ _ f, ← submatrix_mul_equiv _ _ _ f, ← conjTranspose_submatrix,
+      hK, hσ]
+  ext x y
+  simp only [evolve, submatrix_apply, Matrix.sum_apply]
+  exact sum_congr rfl fun i _ => congrFun (congrFun (h i) x) y
+
+/-! ### The initial state -/
+
+/-- The map `|e⟩ ↦ |b = d = 0, c = 0, a = 0, e⟩ + |b = d = 1, c = 0, a = 0, e⟩` from the
+environment to the register; the initial state is half of its conjugation of `ε`. -/
+def initMap : Matrix (Reg R) R ℂ :=
+  fun x e => if x.1 = x.2.2.1 ∧ x.2.1 = 0 ∧ x.2.2.2.1 = 0 then (1 : Matrix R R ℂ) x.2.2.2.2 e
+    else 0
+
+omit [Fintype R] [DecidableEq R] in
+/-- The entries of the initial state: half the entry of `ε` between two basis states with
+`b = d`, `c = 0`, `a = 0`, and `0` otherwise. -/
+theorem init_apply (ε : Matrix R R ℂ) (x y : Reg R) :
+    init ε x y = if (x.1 = x.2.2.1 ∧ x.2.1 = 0 ∧ x.2.2.2.1 = 0) ∧
+      (y.1 = y.2.2.1 ∧ y.2.1 = 0 ∧ y.2.2.2.1 = 0) then (1 / 2 : ℂ) * ε x.2.2.2.2 y.2.2.2.2
+      else 0 := by
+  simp only [init]
+  split_ifs <;> simp_all
+
+/-- The initial state is half the conjugation of the state of the environment by `initMap`. -/
+theorem init_eq (ε : Matrix R R ℂ) : init ε = (1 / 2 : ℂ) • (initMap * ε * initMapᴴ) := by
+  ext x y
+  rw [init_apply]
+  by_cases hx : x.1 = x.2.2.1 ∧ x.2.1 = 0 ∧ x.2.2.2.1 = 0 <;>
+    by_cases hy : y.1 = y.2.2.1 ∧ y.2.1 = 0 ∧ y.2.2.2.1 = 0 <;>
+    simp [initMap, Matrix.mul_apply, hx, hy, Matrix.one_apply]
+
+omit [Fintype R] [DecidableEq R] in
+/-- The initial state is positive semidefinite when the state of the environment is. -/
+theorem posSemidef_init [Finite R] {ε : Matrix R R ℂ} (hε : ε.PosSemidef) :
+    (init ε).PosSemidef := by
+  classical
+  have := Fintype.ofFinite R
+  rw [init_eq]
+  exact (hε.mul_mul_conjTranspose_same _).smul (by rw [Complex.nonneg_iff]; norm_num)
+
+omit [DecidableEq R] in
+/-- The initial state has the trace of the state of the environment. -/
+theorem trace_init (ε : Matrix R R ℂ) : (init ε).trace = ε.trace := by
+  simp [Matrix.trace, init, Fintype.sum_prod_type, ← Finset.mul_sum]
+
+omit [DecidableEq R] in
+/-- After an operation on `b`, `c` and the environment the state is supported on `a = 0`: its
+rows with `a = 1` vanish. -/
+theorem evolve_onBCE_init_apply {ι : Type} [Fintype ι]
+    (S : ι → Matrix (Fin 2 × Fin 2 × R) (Fin 2 × Fin 2 × R) ℂ) (ε : Matrix R R ℂ)
+    {x : Reg R} (hx : x.2.2.2.1 ≠ 0) (y : Reg R) :
+    evolve (fun i => onBCE (S i)) (init ε) x y = 0 := by
+  simp only [evolve, Matrix.sum_apply, Matrix.mul_apply]
+  refine sum_eq_zero fun i _ => sum_eq_zero fun q _ => ?_
+  rw [sum_eq_zero fun p _ => ?_, zero_mul]
+  by_cases h : x.2.2.2.1 = p.2.2.2.1
+  · simp [init, ← h, hx]
+  · simp [onBCE, h]
+
+/-! ### The symmetry exchanging the values of `b` and `d` -/
+
+/-- The relabelling of the basis adding `1` to both `b` and `d`. -/
+def flipBD : Reg R ≃ Reg R where
+  toFun x := (x.1 + 1, x.2.1, x.2.2.1 + 1, x.2.2.2)
+  invFun x := (x.1 + 1, x.2.1, x.2.2.1 + 1, x.2.2.2)
+  left_inv x := by simp [add_assoc]
+  right_inv x := by simp [add_assoc]
+
+omit [Fintype R] [DecidableEq R] in
+/-- The initial state is invariant under flipping both `b` and `d`. -/
+theorem init_submatrix_flipBD (ε : Matrix R R ℂ) : (init ε).submatrix flipBD flipBD = init ε := by
+  ext x y
+  simp [init, flipBD]
+
+omit [Fintype R] [DecidableEq R] in
+/-- An operator on `c` and the environment is invariant under flipping both `b` and `d`. -/
+theorem onBCE_offB_submatrix_flipBD (W : Matrix (Fin 2 × R) (Fin 2 × R) ℂ) :
+    (onBCE (offB W)).submatrix flipBD flipBD = onBCE (offB W) := by
+  ext x y
+  simp [onBCE, offB, flipBD]
+
+omit [DecidableEq R] in
+/-- In a state invariant under flipping both `b` and `d`, the weight of `(b, c, 0, a)` is that
+of `(b + 1, c, 1, a)`. -/
+theorem readout_flipBD {σ : Matrix (Reg R) (Reg R) ℂ} (hσ : σ.submatrix flipBD flipBD = σ)
+    (b c a : Fin 2) : readout σ (b, c, 0, a) = readout σ (b + 1, c, 1, a) :=
+  sum_congr rfl fun e _ =>
+    congrArg Complex.re (congrFun (congrFun hσ (b, c, 0, a, e)) (b, c, 0, a, e)).symm
+
+/-! ### Readout -/
+
+omit [DecidableEq R] in
+/-- The outcome weights sum to the real part of the trace. -/
+theorem sum_readout_eq (σ : Matrix (Reg R) (Reg R) ℂ) : ∑ o, readout σ o = σ.trace.re := by
+  simp [readout, Matrix.trace, Fintype.sum_prod_type, Complex.re_sum]
+
+/-- The projection onto the values `c`, `d` of the qubits `c` and `d`. -/
+def projCD (c d : Fin 2) : Matrix (Reg R) (Reg R) ℂ :=
+  diagonal fun x => if x.2.1 = c ∧ x.2.2.1 = d then 1 else 0
+
+/-- The projection onto values of `c`, `d` commutes with the operators on `b`, `a` and the
+environment. -/
+theorem commute_projCD_onBAE (c d : Fin 2)
+    (M : Matrix (Fin 2 × Fin 2 × R) (Fin 2 × Fin 2 × R) ℂ) :
+    Commute (projCD c d) (onBAE M) := by
+  change projCD c d * onBAE M = onBAE M * projCD c d
+  ext x y
+  simp only [projCD, diagonal_mul, mul_diagonal, onBAE]
+  split_ifs <;> simp_all
+
+/-- The total weight of the outcomes with given `c`, `d` is the real part of the trace of the
+state projected onto these values. -/
+theorem sum_readout_eq_trace_projCD (σ : Matrix (Reg R) (Reg R) ℂ) (c d : Fin 2) :
+    ∑ b, ∑ a, readout σ (b, c, d, a) = (projCD c d * σ).trace.re := by
+  fin_cases c <;> fin_cases d <;>
+    simp [projCD, readout, Matrix.trace, diagonal_mul, Fintype.sum_prod_type, Complex.re_sum]
+
 /-- **If `u` is not faulty, `c` and `d` are independent**: the total weights of the outcomes
 with a given `c` and `d = 0`, and with the same `c` and `d = 1`, agree. -/
 theorem IsRun.sum_readout_d {vf : Bool} {ρ : Matrix (Reg R) (Reg R) ℂ} (h : IsRun false vf ρ)
     (c : Fin 2) :
     ∑ b, ∑ a, readout ρ (b, c, 0, a) = ∑ b, ∑ a, readout ρ (b, c, 1, a) := by
-  sorry
+  obtain ⟨ι, κ, _, _, S, V, ε, -, -, -, hV, hS, -, rfl⟩ := h
+  obtain ⟨W, hW⟩ := hS rfl
+  have h1 : ∀ d, ∑ b, ∑ a, readout (run S V ε) (b, c, d, a) =
+      ∑ b, ∑ a, readout (evolve (fun i => onBCE (S i)) (init ε)) (b, c, d, a) := fun d => by
+    rw [sum_readout_eq_trace_projCD, sum_readout_eq_trace_projCD, run,
+      hV.onBAE.trace_mul_evolve fun k => commute_projCD_onBAE c d (V k)]
+  have hinv := evolve_submatrix flipBD (K := fun i => onBCE (S i))
+    (fun i => by simp only [hW, onBCE_offB_submatrix_flipBD]) (init_submatrix_flipBD ε)
+  rw [h1, h1]
+  generalize evolve (fun i => onBCE (S i)) (init ε) = σ₁ at hinv
+  simp only [readout_flipBD hinv]
+  exact Fintype.sum_equiv (Equiv.addRight 1) _ _ fun b => rfl
 
--- SKEL unit=g14.p6_order size=M route=a-indices are 0 after step s; the gate sends a to a + b
 /-- **If `v` is not faulty, the readout has `a = b`.** -/
 theorem IsRun.readout_eq_zero {uf : Bool} {ρ : Matrix (Reg R) (Reg R) ℂ} (h : IsRun uf false ρ)
     {b a : Fin 2} (hab : a ≠ b) (c d : Fin 2) : readout ρ (b, c, d, a) = 0 := by
-  sorry
+  obtain ⟨ι, κ, _, _, S, V, ε, -, -, -, -, -, hV, rfl⟩ := h
+  have hσ : ∀ p q : Reg R, p.2.2.2.1 ≠ 0 → evolve (fun i => onBCE (S i)) (init ε) p q = 0 :=
+    fun p q hp => evolve_onBCE_init_apply S ε hp q
+  refine sum_eq_zero fun e _ => ?_
+  rw [run]
+  generalize evolve (fun i => onBCE (S i)) (init ε) = σ₁ at hσ
+  suffices H : evolve (fun k => onBAE (V k)) σ₁ (b, c, d, a, e) (b, c, d, a, e) = 0 by
+    rw [H, Complex.zero_re]
+  simp only [evolve, Matrix.sum_apply, Matrix.mul_apply, hV rfl]
+  refine sum_eq_zero fun k _ => sum_eq_zero fun q _ => ?_
+  rw [sum_eq_zero fun p _ => ?_, zero_mul]
+  by_cases hp : p.2.2.2.1 = 0
+  · simp only [onBAE, cnot, hp, zero_add, Prod.ext_iff]
+    split_ifs with h1 h2
+    · exact absurd (h2.2.1.trans h2.1.symm) hab
+    · rw [zero_mul]
+    · rw [zero_mul]
+  · rw [hσ p q hp, mul_zero]
 
--- SKEL unit=g14.p6_order size=M route=init PSD, evolve keeps PSD, PSD diagonal is nonnegative
 /-- The outcome weights of a realization are nonnegative. -/
 theorem IsRun.readout_nonneg {uf vf : Bool} {ρ : Matrix (Reg R) (Reg R) ℂ} (h : IsRun uf vf ρ)
     (o : Fin 2 × Fin 2 × Fin 2 × Fin 2) : 0 ≤ readout ρ o := by
-  sorry
+  obtain ⟨ι, κ, _, _, S, V, ε, hε, -, -, -, -, -, rfl⟩ := h
+  have hρ := posSemidef_evolve (posSemidef_evolve (posSemidef_init hε) fun i => onBCE (S i))
+    fun k => onBAE (V k)
+  exact sum_nonneg fun e _ => (Complex.nonneg_iff.1 hρ.diag_nonneg).1
 
--- SKEL unit=g14.p6_order size=M route=sum = re (trace ρ); lifted families TP; trace init = trace ε
 /-- The outcome weights of a realization sum to `1`. -/
 theorem IsRun.sum_readout {uf vf : Bool} {ρ : Matrix (Reg R) (Reg R) ℂ} (h : IsRun uf vf ρ) :
     ∑ o, readout ρ o = 1 := by
-  sorry
+  obtain ⟨ι, κ, _, _, S, V, ε, -, hε1, hS, hV, -, -, rfl⟩ := h
+  rw [sum_readout_eq, run, hV.onBAE.trace_evolve, hS.onBCE.trace_evolve, trace_init, hε1,
+    Complex.one_re]
 
 /-- An outcome weight of a realization is at most `1`. -/
 theorem IsRun.readout_le_one {uf vf : Bool} {ρ : Matrix (Reg R) (Reg R) ℂ} (h : IsRun uf vf ρ)
