@@ -14,8 +14,10 @@ single line of qubits with a distance-5 code, every location a quantum operation
 ideal one. This file states the independent noise of Section 15.8.2 on the universal
 `[[25, 1, 5]]` line tower, whose locations are chosen by a classical controller from the
 decoded logical record, in Kraus form (`BS5Tower.UKNoise`, eq. (15.33)) and in diamond norm
-(`BS5Tower.UDiamNoise`, eq. (15.31)), and derives the threshold from the one for coherent noise
-with feed-forward (`BS5Tower.exists_level_wrongProbU`) by purification.
+(`BS5Tower.UDiamNoise`, eq. (15.31)), and derives the threshold from the bound for coherent
+noise with feed-forward (`BS5Tower.wrongProbU_le`) by purification. The bound holds at every
+level whatever the bath, so the levels from which the threshold holds do not depend on the
+Kraus labels, which for the diamond norm are those of the level.
 
 ## Main definitions
 
@@ -23,9 +25,13 @@ with feed-forward (`BS5Tower.exists_level_wrongProbU`) by purification.
   feed-forward, and its outcome distribution (the Born rule on the adaptive runs).
 * `BS5Tower.UDiamNoise`, `BS5Tower.UDiamNoise.law`: the same with every location a channel
   within `ε` of the ideal one in diamond norm.
+* `BS5Tower.UKNoise.toUNoiseOfUGood`, `BS5Tower.UDiamNoise.toUKNoiseOfUGood`: the purification
+  and the Kraus form on a level whose bases are causal (`BS5Tower.UGood`).
 
 ## Main statements
 
+* `BS5Tower.UKNoise.outDistQ_toUNoiseOfUGood`: tracing out the bath gives back the outcome law.
+* `BS5Tower.wrongProb_uk_le`: the bound at one level for Kraus amplitudes `q ≤ 10⁻⁶⁰`.
 * `BS5Tower.exists_level_wrongProb_uk`, `BS5Tower.exists_level_statDist_uk_det`: the threshold
   for Kraus amplitudes `q ≤ 10⁻⁶⁰`.
 * `BS5Tower.exists_level_wrongProb_udiam`, `BS5Tower.exists_level_statDist_udiam_det`,
@@ -48,6 +54,18 @@ open CSSTower (Circuit Op Fault)
 namespace BS5Tower
 
 variable {Out : Type} {A : UCirc Out}
+
+/-- The ideal location of a slice depends on the logical record only through the basis that
+the level chooses at the location. -/
+theorem idealK_sliceS (lv : ULevel A) {κ κ' : A.C.L → Bool} {l : lv.B.L}
+    (h : lv.basK κ l = lv.basK κ' l) :
+    idealK (lv.sliceS κ) (l, opOf (lv.sliceS κ) l) =
+      idealK (lv.sliceS κ') (l, opOf (lv.sliceS κ') l) := by
+  funext b
+  change STower.skraus (lv.basK κ l) false false false (opOf (lv.sliceS κ) l) 0 b =
+    STower.skraus (lv.basK κ' l) false false false (opOf (lv.sliceS κ') l) 0 b
+  rw [h]
+  rfl
 
 /-! ### Kraus form -/
 
@@ -85,18 +103,6 @@ theorem toQNoise_causal (N : UKNoise lv K q) (hq : 0 ≤ q) (κ κ' : A.C.L → 
     ((N.N κ).toQNoise hq).V l = ((N.N κ').toQNoise hq).V l ∧
       ((N.N κ).toQNoise hq).G l = ((N.N κ').toQNoise hq).G l := by
   sorry
-
-/-- The ideal location of a slice depends on the logical record only through the basis that
-the level chooses at the location. -/
-theorem idealK_sliceS (lv : ULevel A) {κ κ' : A.C.L → Bool} {l : lv.B.L}
-    (h : lv.basK κ l = lv.basK κ' l) :
-    idealK (lv.sliceS κ) (l, opOf (lv.sliceS κ) l) =
-      idealK (lv.sliceS κ') (l, opOf (lv.sliceS κ') l) := by
-  funext b
-  change STower.skraus (lv.basK κ l) false false false (opOf (lv.sliceS κ) l) 0 b =
-    STower.skraus (lv.basK κ' l) false false false (opOf (lv.sliceS κ') l) 0 b
-  rw [h]
-  rfl
 
 /-- **Causality passes to the purification on a level with causal bases**: the purified
 location `l` depends only on the outcomes decided before `l` when the Kraus operators, the
@@ -338,6 +344,37 @@ theorem toKNoise_causal (N : UDiamNoise lv ε) (hε : 0 ≤ ε) (κ κ' : A.C.L 
       ((N.N κ).toKNoise hε).c l = ((N.N κ').toKNoise hε).c l := by
   sorry
 
+/-- **Causality passes to the Kraus form on a level with causal bases**: the Kraus operators
+and the amplitudes of the purification of the ideal instrument at `l` depend only on the
+outcomes decided before `l`. -/
+theorem toKNoise_causal_of_uGood (N : UDiamNoise lv ε) (hε : 0 ≤ ε) (hg : UGood A lv)
+    (κ κ' : A.C.L → Bool) (l : lv.B.L) (h : ∀ i, A.rk i < A.rk (lv.own l) → κ i = κ' i) :
+    ((N.N κ).toKNoise hε).M l = ((N.N κ').toKNoise hε).M l ∧
+      ((N.N κ).toKNoise hε).c l = ((N.N κ').toKNoise hε).c l := by
+  refine ⟨N.causal κ κ' l h, ?_⟩
+  have hI : idealLoc (lv.sliceS κ) l = idealLoc (lv.sliceS κ') l := by
+    unfold idealLoc
+    rw [idealK_sliceS lv (hg.bas κ κ' l h)]
+    rfl
+  change DiamNoise.amp (lv.sliceS κ) l = DiamNoise.amp (lv.sliceS κ') l
+  unfold DiamNoise.amp
+  rw [hI]
+  rfl
+
+/-- **The Kraus form of noise close to ideal in diamond norm with feed-forward on a level with
+causal bases**, of amplitude `2 √ε`, with the noise of `BS5Tower.UDiamNoise.toUKNoise`. -/
+noncomputable def toUKNoiseOfUGood (N : UDiamNoise lv ε) (hε : 0 ≤ ε) (hg : UGood A lv) :
+    UKNoise lv (DLabel lv.B.Q) (2 * Real.sqrt ε) where
+  N κ := (N.N κ).toKNoise hε
+  causal κ κ' l := N.toKNoise_causal_of_uGood hε hg κ κ' l
+
+/-- **The Kraus form has the outcome distribution of the channels**, on a level with causal
+bases. -/
+theorem law_toUKNoiseOfUGood [DecidableEq Out] (N : UDiamNoise lv ε) (hε : 0 ≤ ε)
+    (hg : UGood A lv) (φ : (lv.B.Q → F2) → ℂ) : (N.toUKNoiseOfUGood hε hg).law φ = N.law φ := by
+  funext o
+  exact sum_congr rfl fun s _ => (N.N _).sum_kraus_toKNoise hε φ s
+
 /-- **The Kraus form of noise close to ideal in diamond norm with feed-forward**, of amplitude
 `2 √ε`. -/
 noncomputable def toUKNoise (N : UDiamNoise lv ε) (hε : 0 ≤ ε) :
@@ -345,11 +382,11 @@ noncomputable def toUKNoise (N : UDiamNoise lv ε) (hε : 0 ≤ ε) :
   N κ := (N.N κ).toKNoise hε
   causal := N.toKNoise_causal hε
 
--- SKEL unit=g15.lu5_chan size=S route=DiamNoise.sum_kraus_toKNoise at every register
 /-- **The Kraus form has the outcome distribution of the channels.** -/
 theorem law_toUKNoise [DecidableEq Out] (N : UDiamNoise lv ε) (hε : 0 ≤ ε)
     (φ : (lv.B.Q → F2) → ℂ) : (N.toUKNoise hε).law φ = N.law φ := by
-  sorry
+  funext o
+  exact sum_congr rfl fun s _ => (N.N _).sum_kraus_toKNoise hε φ s
 
 end UDiamNoise
 
@@ -357,7 +394,6 @@ section DiamondThreshold
 
 variable [Fintype Out] [DecidableEq Out] {N₀ : ℕ}
 
--- SKEL unit=g15.lu5_chan size=S route=exists_level_wrongProb_uk on toUKNoise, 2 √ε₀ ≤ 10⁻⁶⁰
 /-- **Universal circuits on a single line under independent noise close to ideal in diamond
 norm** (Gottesman, Section 15.2.2 with Section 15.8.2, eq. (15.31)). For every
 `ε₀ ≤ 10⁻¹²⁰ / 4` and every `ε > 0`, from some level on, the universal `[[25, 1, 5]]` line
@@ -370,9 +406,12 @@ theorem exists_level_wrongProb_udiam (A : UCirc Out) (e₀ : A.C.Q ≃ Fin N₀)
     {ε₀ : ℝ} (hε₀ : 0 ≤ ε₀) (hε₀' : ε₀ ≤ 1 / (4 * 10 ^ 120)) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : UDiamNoise (ultower A e₀ m).lv ε₀,
       ∑ o with A.bornLaw o = 0, N.law (encU A e₀ m ψ) o ≤ ε := by
-  sorry
+  have hq := BS5Line.two_mul_sqrt_le hε₀'
+  obtain ⟨m₀, hm₀⟩ := exists_level_cohRate_le (Fintype.card A.C.L) (by positivity) hq hε
+  refine ⟨m₀, fun m hm N => ?_⟩
+  rw [← N.law_toUKNoiseOfUGood hε₀ (ugood_ultower e₀ m)]
+  exact (wrongProb_uk_le A e₀ h0 hψ m (by positivity) hq _).trans (hm₀ m hm)
 
--- SKEL unit=g15.lu5_chan size=S route=exists_level_statDist_uk_det on toUKNoise
 /-- **The same as a statistical distance, for a deterministic outcome.** -/
 theorem exists_level_statDist_udiam_det (A : UCirc Out) (e₀ : A.C.Q ≃ Fin N₀)
     (h0 : LineNN e₀ A.C.prog) {ψ : (A.C.Q → F2) → ℂ} (hψ : A.ρ = vecMulVec ψ (star ψ))
@@ -380,7 +419,13 @@ theorem exists_level_statDist_udiam_det (A : UCirc Out) (e₀ : A.C.Q ≃ Fin N�
     (hdet : ∀ o', o' ≠ o → A.bornLaw o' = 0) {ε : ℝ} (hε : 0 < ε) :
     ∃ m₀ : ℕ, ∀ m, m₀ ≤ m → ∀ N : UDiamNoise (ultower A e₀ m).lv ε₀,
       statDist (N.law (encU A e₀ m ψ)) A.bornLaw ≤ ε := by
-  sorry
+  have hq := BS5Line.two_mul_sqrt_le hε₀'
+  obtain ⟨m₀, hm₀⟩ := exists_level_cohRate_le (Fintype.card A.C.L) (by positivity) hq hε
+  refine ⟨m₀, fun m hm N => ?_⟩
+  rw [← N.law_toUKNoiseOfUGood hε₀ (ugood_ultower e₀ m),
+    statDist_eq_sum_of_det (isProbDist_law_uk A e₀ hψ m (by positivity) _)
+      A.isProbDist_bornLaw hdet]
+  exact (wrongProb_uk_le A e₀ h0 hψ m (by positivity) hq _).trans (hm₀ m hm)
 
 /-- **Fault tolerance on a single line for every universal circuit, noise close to ideal in
 diamond norm** (Gottesman, Section 15.2.2 with eq. (15.31)): lay the universal circuit `A` on
