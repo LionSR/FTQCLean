@@ -71,7 +71,134 @@ noncomputable def LvlT.distMal (X : LvlT Out) (j : Fin (X.n + 2)) :
   ((univ \ X.tol j).image fun s => {slotIx X.n facK (j, s)}) ∪
     ((X.tol j).powersetCard 2).image fun T => T.image fun s => slotIx X.n facK (j, s)
 
--- SKEL unit=g15.md_sim size=L route=exists_cohReal_merge; halg from listProds_facL through map
+/-- The operators of a location depend only on whether it is faulty, not on how this is
+stated. -/
+theorem locSet_congr {W : Type} [Fintype W] [DecidableEq W] (k : WLoc W) {P Q : Prop}
+    [Decidable P] [Decidable Q] (h : P ↔ Q) : locSet k P = locSet k Q := by
+  by_cases hP : P
+  · rw [locSet, locSet, ite_eq_left hP, ite_eq_left (h.1 hP)]
+  · rw [locSet, locSet, ite_eq_right hP, ite_eq_right (mt h.2 hP)]
+
+/-- The wires of a slot of the segment of a location in a round of distillation are wires
+`(w, f)` with `w` a wire of the location. -/
+theorem fst_mem_supp_of_mem_distSeg {W : Type} [DecidableEq W] (k : WLoc W) (s : ℕ)
+    {x : W × FW} (hx : x ∈ (distSeg k s).supp) : x.1 ∈ k.supp := by
+  by_cases h : ∃ a, k = prepT a
+  · obtain ⟨a, rfl⟩ := h
+    rw [distSeg_prepT, List.getD_eq_getElem?_getD, List.getElem?_map] at hx
+    cases hs : facL[s]? with
+    | none => simp [hs, WLoc.supp] at hx
+    | some k' =>
+      rw [hs, Option.map_some, Option.getD_some, WLoc.supp_map] at hx
+      obtain ⟨f, -, rfl⟩ := mem_map.1 hx
+      simp [prepT, WLoc.supp]
+  · rw [distSeg_of_notMem fun ⟨a, ha⟩ => h ⟨a, ha.symm⟩] at hx
+    split_ifs at hx
+    · rw [WLoc.supp_map] at hx
+      obtain ⟨w, hw, rfl⟩ := mem_map.1 hx
+      exact hw
+    · simp [WLoc.supp] at hx
+
+/-- **The segment of a location other than a magic state, without faults**: every product of
+one ideal Kraus operator per slot is a Kraus operator of the location on the wires
+`(w, FW.out)`. -/
+theorem exists_sum_liftI_distSeg_of_notMem {W : Type} [Fintype W] [DecidableEq W]
+    {k : WLoc W} (hk : k ∉ (tFr : Set (WLoc W)))
+    {Y : ℕ → Matrix (W × FW → F2) (W × FW → F2) ℂ}
+    (hY : ∀ s < facK, Y s ∈ Set.range (distSeg k s).fam.op) :
+    ∃ R : k.fam.idx → Matrix (W × FW → F2) (W × FW → F2) ℂ,
+      (∀ a, Matrix.IsSupportedOn (X := fun _ : W × FW => F2) (R a)
+        (univ.filter fun x : W × FW => x.2 ≠ FW.out)) ∧
+      prodUpTo Y facK = ∑ a, liftI (fun w : W => (w, FW.out)) (k.fam.op a) * R a := by
+  classical
+  have h1 : ∀ t < facK - 1, Y (1 + t) = 1 := by
+    intro t ht
+    have h := hY (1 + t) (by unfold facK at ht ⊢; omega)
+    rw [distSeg_of_notMem hk, ite_eq_right (by omega)] at h
+    obtain ⟨x, hx⟩ := h
+    rw [← hx]
+    exact (Matrix.one_mul _).trans (projOn_empty x)
+  have hprod : prodUpTo Y facK = Y 0 := by
+    rw [show facK = 1 + (facK - 1) from rfl, prodUpTo_add, prodUpTo_congr h1, prodUpTo_one',
+      Matrix.one_mul, prodUpTo_succ, prodUpTo_zero, Matrix.mul_one]
+  have hmem : Y 0 ∈ listProds ([k].map (WLoc.map (Function.Embedding.sectL W FW.out))) ∅ := by
+    have h := hY 0 (by decide)
+    rw [distSeg_of_notMem hk, ite_eq_left rfl] at h
+    obtain ⟨x, hx⟩ := h
+    refine ⟨fun _ => Y 0, fun l hl => ?_, by rw [List.length_map, List.length_singleton,
+      prodUpTo_succ, prodUpTo_zero, Matrix.mul_one]⟩
+    obtain rfl : l = 0 := by simpa using hl
+    change Y 0 ∈ locSet (k.map (Function.Embedding.sectL W FW.out)) (0 ∈ (∅ : Finset ℕ))
+    rw [locSet, ite_eq_right (notMem_empty 0)]
+    exact ⟨x, hx⟩
+  obtain ⟨P₀, ⟨Y₀, hY₀, rfl⟩, hP⟩ := exists_liftI_of_mem_listProds_map _ [k] ∅ hmem
+  obtain ⟨a, ha⟩ : Y₀ 0 ∈ Set.range k.fam.op := by
+    have h : Y₀ 0 ∈ locSet k (0 ∈ (∅ : Finset ℕ)) := hY₀ 0 (by simp)
+    rwa [locSet, ite_eq_right (notMem_empty 0)] at h
+  refine ⟨fun b => if b = a then 1 else 0, fun b => ?_, ?_⟩
+  · dsimp only
+    split_ifs
+    · exact isSupportedOn_one _
+    · exact ⟨fun _ _ _ => rfl, fun _ _ _ _ _ _ _ _ => rfl⟩
+  · rw [hprod, hP, List.length_singleton, prodUpTo_succ, prodUpTo_zero, Matrix.mul_one, ← ha]
+    dsimp only
+    rw [sum_eq_single a (fun b _ hb => by rw [ite_eq_right hb, Matrix.mul_zero])
+        fun h => absurd (mem_univ a) h, ite_eq_left rfl, Matrix.mul_one]
+    rfl
+
+/-- **The factory of a magic state with at most one faulty magic state** (Gottesman,
+Sections 13.5, 15.3.1): every product of one operator per slot of the segment of the
+preparation of a magic state on `a`, ideal or arbitrary on the wires of the slot at the
+positions `F` of at most one of the fifteen magic states of the factory, is a Kraus operator of
+the preparation of the magic state on the wire `(a, FW.out)` times an operator on the
+ancillas. -/
+theorem exists_sum_liftI_distSeg_prepT {W : Type} [Fintype W] [DecidableEq W] (a : W)
+    {F : Finset ℕ} (hF : ∀ l ∈ F, ∃ i : Fin 15, l = 62 + 5 * i.val) (hc : #F ≤ 1)
+    {Y : ℕ → Matrix (W × FW → F2) (W × FW → F2) ℂ}
+    (hY : ∀ s < facK, Y s ∈ locSet (distSeg (prepT a) s) (s ∈ F)) :
+    ∃ R : (prepT a).fam.idx → Matrix (W × FW → F2) (W × FW → F2) ℂ,
+      (∀ b, Matrix.IsSupportedOn (X := fun _ : W × FW => F2) (R b)
+        (univ.filter fun x : W × FW => x.2 ≠ FW.out)) ∧
+      prodUpTo Y facK = ∑ b, liftI (fun w : W => (w, FW.out)) ((prepT a).fam.op b) * R b := by
+  classical
+  set e := Function.Embedding.sectR a FW with he
+  have hmem : prodUpTo Y facK ∈ listProds (facL.map (WLoc.map e)) F := by
+    refine ⟨Y, fun l hl => ?_, by rw [List.length_map, length_facL]⟩
+    rw [List.length_map, length_facL] at hl
+    simpa only [distSeg_prepT] using hY l hl
+  obtain ⟨P₀, hP₀, hP⟩ := exists_liftI_of_mem_listProds_map e facL F hmem
+  obtain ⟨s, R, hR, rfl⟩ := listProds_facL hF hc hP₀
+  obtain ⟨b, hlift⟩ : ∃ b : (prepT a).fam.idx, liftI e (eraseOp {FW.out} (tState FW.out) s) =
+      liftI (fun w : W => (w, FW.out)) ((prepT a).fam.op b) := by
+    let b : Lab ({a} : Finset W) := ⟨fun w => if w = a then s.val FW.out else 0,
+      fun w hw => ite_eq_right (mt mem_singleton.2 hw)⟩
+    refine ⟨b, ?_⟩
+    have hS1 : ({FW.out} : Finset FW).map e = {(a, FW.out)} := by simp [he]
+    have hS2 : ({a} : Finset W).map (Function.Embedding.sectL W FW.out) = {(a, FW.out)} := by
+      simp
+    rw [liftI_eraseOp e hS1 (ζ' := tState (a, FW.out)) (fun σ => by simp [tState, labOf, he])]
+    change _ = liftI (Function.Embedding.sectL W FW.out) (eraseOp {a} (tState a) b)
+    rw [liftI_eraseOp _ hS2 (ζ' := tState (a, FW.out)) (fun σ => by simp [tState, labOf])]
+    refine congrArg _ (labOf_congr fun w hw => ?_)
+    obtain rfl := mem_singleton.1 hw
+    have h1 : Function.extend e s.val 0 (a, FW.out) = s.val FW.out :=
+      e.injective.extend_apply _ _ _
+    have h2 : Function.extend (Function.Embedding.sectL W FW.out) b.val 0 (a, FW.out) =
+        s.val FW.out :=
+      ((Function.Embedding.sectL W FW.out).injective.extend_apply _ _ a).trans (by simp [b])
+    rw [h1, h2]
+  refine ⟨fun b' => if b' = b then liftI e R else 0, fun b' => ?_, ?_⟩
+  · dsimp only
+    split_ifs
+    · refine (isSupportedOn_liftI e.injective hR).mono fun x hx => ?_
+      obtain ⟨f, hf, rfl⟩ := mem_map.1 hx
+      simpa [he] using hf
+    · exact ⟨fun _ _ _ => rfl, fun _ _ _ _ _ _ _ _ => rfl⟩
+  · rw [hP, liftI_mul e.injective, hlift]
+    dsimp only
+    rw [sum_eq_single b (fun b' _ hb' => by rw [ite_eq_right hb', Matrix.mul_zero])
+        fun h => absurd (mem_univ _) h, ite_eq_left rfl]
+
 /-- **One round of distillation without measurement simulates the circuit** (Gottesman,
 Sections 13.5, 15.3.1, in the form of Lemma 14.5): a realization of the circuit of factories
 with block-local faults confined to `F'` and coherently ideal locations elsewhere has the
@@ -81,7 +208,54 @@ coherently ideal preparation of the magic state. -/
 theorem LvlT.exists_sim_dist (X : LvlT Out) {F' : Finset (Fin (slotN X.n facK + 2))}
     (r : X.dist.Ws.noisy.Real F') :
     ∃ r0 : X.Ws.noisy.Real (X.distBad F'), X.Ws.noisy.out r0 = X.dist.Ws.noisy.out r := by
-  sorry
+  have hkind : ∀ j (s : Fin facK),
+      X.distWs.kind (slotIx X.n facK (j, s)) = distSeg (X.Ws.kind j) s.val :=
+    fun j s => slotKind_slotIx (fun j => distSeg (X.Ws.kind j)) j s
+  refine exists_cohReal_merge X.Ws.circuit X.Ws.supp X.distWs FW.out rfl (fun _ => rfl)
+    (fun j s x hx => ?_) F' (X.distBad F') (fun j hj Y hY => ?_) r
+  · rw [WSpec.supp, hkind] at hx
+    exact fst_mem_supp_of_mem_distSeg _ _ hx
+  obtain ⟨hb1, hb2⟩ := not_or.1 fun h => hj (mem_filter.2 ⟨mem_univ _, h⟩)
+  set G : Finset ℕ :=
+    (univ.filter fun s : Fin facK => slotIx X.n facK (j, s) ∈ F').image Fin.val with hGdef
+  have hG : ∀ s : Fin facK, s.val ∈ G ↔ slotIx X.n facK (j, s) ∈ F' := by
+    intro s
+    simp only [hGdef, mem_image, mem_filter, mem_univ, true_and]
+    exact ⟨fun ⟨s', hs', hs⟩ => Fin.ext hs ▸ hs', fun h => ⟨s, h, rfl⟩⟩
+  have hY' : ∀ l < facK, Y l ∈ locSet (distSeg (X.Ws.kind j) l) (l ∈ G) := by
+    intro l hl
+    have h := hY ⟨l, hl⟩
+    rwa [hkind, locSet_congr _ (hG ⟨l, hl⟩).symm] at h
+  cases hT : X.isT j
+  · have hk : X.Ws.kind j ∉ (tFr : Set (WLoc X.W)) := by simpa [LvlT.isT] using hT
+    have htol : X.tol j = ∅ := by simp [LvlT.tol, hT]
+    refine exists_sum_liftI_distSeg_of_notMem hk fun l hl => ?_
+    have hlG : l ∉ G := fun h => hb1 ⟨⟨l, hl⟩, by simp [htol], (hG ⟨l, hl⟩).1 h⟩
+    have h := hY' l hl
+    rwa [locSet, ite_eq_right hlG] at h
+  · obtain ⟨a, ha⟩ : X.Ws.kind j ∈ (tFr : Set (WLoc X.W)) := by simpa [LvlT.isT] using hT
+    have htol : X.tol j = tSlots := by simp [LvlT.tol, hT]
+    have hsub : ∀ s : Fin facK, slotIx X.n facK (j, s) ∈ F' → s ∈ tSlots := fun s hs => by
+      by_contra hn
+      exact hb1 ⟨s, htol ▸ hn, hs⟩
+    rw [← ha] at hY'
+    have hGF : ∀ l ∈ G, ∃ i : Fin 15, l = 62 + 5 * i.val := by
+      intro l hl
+      obtain ⟨s, hs, rfl⟩ := mem_image.1 hl
+      obtain ⟨i, hi⟩ := (mem_filter.1 (hsub s (mem_filter.1 hs).2)).2
+      exact ⟨i, hi⟩
+    have hGc : #G ≤ 1 := by
+      have hfil : (univ.filter fun s : Fin facK => slotIx X.n facK (j, s) ∈ F') =
+          (X.tol j).filter fun s => slotIx X.n facK (j, s) ∈ F' := by
+        ext s
+        simp only [mem_filter, mem_univ, true_and, htol]
+        exact ⟨fun h => ⟨hsub s h, h⟩, fun h => h.2⟩
+      refine card_image_le.trans ?_
+      rw [hfil]
+      omega
+    have h := exists_sum_liftI_distSeg_prepT a hGF hGc hY'
+    rw [ha] at h
+    exact h
 
 /-- The bad locations have pairwise disjoint malignant witnesses in the fault path: the
 segments of different locations are disjoint. -/
