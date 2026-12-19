@@ -123,13 +123,84 @@ theorem exists_runB_eq (E : STower.Circuit Out) (σ : E.L → ℕ)
       runB E σ G p = ε * ((bfr E σ G).sgn p * runB0 E σ ((bfr E σ G).sh p)) :=
   sorry
 
--- SKEL unit=g15.ls_pauli size=S route=the seven cells (qubits) of a block are distinct
+/-! ### The signs of the flips of the blocks -/
+
+/-- The sign `±1` of a bit is the sign `(-1)^b`. -/
+theorem ite_neg_one_eq_sg (b : Bool) : (if b then (-1 : ℂ) else 1) = sg (bf b) := by
+  cases b <;> simp
+
+/-- The sign of a frame at a configuration, as a product of signs `(-1)^b`. -/
+theorem BFr.sgn_eq {L Q : Type} [Fintype L] [Fintype Q] (W : BFr L Q) (p : Cfg L Q) :
+    W.sgn p = (∏ l, sg (bf (W.a l && p.1 l))) * sg (W.z ⬝ᵥ p.2) := by
+  simp only [BFr.sgn, ite_neg_one_eq_sg]
+
+/-- The sign of the pairing of two words is the product of the signs of their common bits. -/
+theorem pairing_eq_prod_sg (u b : W7) :
+    (pairing u b : ℂ) = ∏ j, sg (bf (u j && b j)) := by
+  have h : ((pairing u b : ℤ) : ℂ) = if par (fun j => u j && b j) then -1 else 1 := by
+    rw [pairing]
+    split_ifs <;> simp
+  rw [h, ite_neg_one_eq_sg]
+  simp only [Fin.prod_univ_seven, par, bf_add, sg_add]
+
+/-- The sign `(-1)^(a (s + t))` is the product of the signs `(-1)^(a s)` and `(-1)^(a t)`. -/
+theorem sg_bf_and_add_mul (a s t : Bool) :
+    sg (bf (a && (s + t))) = sg (bf (a && s)) * sg (bf (a && t)) := by
+  cases a <;> cases s <;> cases t <;> simp [show (true + true : Bool) = false from rfl]
+
+/-- **The sign of the cells flipped by a word on seven distinct cells** is the sign of the
+pairing of the word with the sign bits of the cells. -/
+theorem prod_sg_cellWord {L : Type} [Fintype L] [DecidableEq L] (a : L → Bool)
+    {c : Fin 7 → L} (hc : Function.Injective c) (u : W7) :
+    ∏ l, sg (bf (a l && cellWord c u l)) = pairing u (fun j => a (c j)) := by
+  rw [← prod_subset (subset_univ (univ.image c)) fun l _ hl => ?_, prod_image
+    fun i _ j _ h => hc h, pairing_eq_prod_sg]
+  · refine prod_congr rfl fun j _ => ?_
+    rw [cellWord_apply hc, Bool.and_comm]
+  · rw [cellWord_apply_of_ne u fun i h => hl (mem_image.mpr ⟨i, mem_univ i, h⟩),
+      Bool.and_false, bf_false, sg_zero]
+
+/-- **The sign of the qubits flipped by a word on seven distinct qubits** is the sign of the
+pairing of the word with the `Z` bits of the qubits. -/
+theorem sg_dotProduct_qubWord {Q : Type} [Fintype Q] [DecidableEq Q] (z : Q → F2)
+    {c : Fin 7 → Q} (hc : Function.Injective c) (u : W7) :
+    sg (z ⬝ᵥ qubWord c u) = pairing u (fun j => boolOf (z (c j))) := by
+  have e : z ⬝ᵥ qubWord c u = ∑ j, z (c j) * (if u j then 1 else 0) := by
+    rw [dotProduct, ← sum_subset (subset_univ (univ.image c)) fun x _ hx => ?_,
+      sum_image fun i _ j _ h => hc h]
+    · exact sum_congr rfl fun j _ => by rw [qubWord_apply hc]
+    · rw [qubWord, sum_eq_zero fun i _ => ite_eq_right_iff.mpr fun h =>
+        absurd (mem_image.mpr ⟨i, mem_univ i, h⟩) hx, mul_zero]
+  rw [e, pairing_eq_prod_sg]
+  simp only [Fin.sum_univ_seven, Fin.prod_univ_seven, sg_add]
+  have h : ∀ (b : Bool) (x : F2), sg (x * if b then 1 else 0) = sg (bf (b && boolOf x)) :=
+    fun b x => by
+      cases b <;> rcases F2.eq_zero_or_eq_one x with rfl | rfl <;> simp [boolOf_zero, boolOf_one]
+  simp only [h]
+
+/-- The cells of the block of a live location are distinct. -/
+theorem liveCell_injective (E : STower.Circuit Out) (σ : E.L → ℕ) (l : E.L) :
+    Function.Injective (liveCell E σ l) := by
+  unfold liveCell
+  split
+  · exact measCell_injective E σ l
+  · exact prepCell_injective E σ l
+
 /-- **A flip of a block multiplies the sign of a frame by the sign of the pairing with the
 frame at the block.** -/
 theorem BFr.sgn_fl (E : STower.Circuit Out) (σ : E.L → ℕ) (W : BFr (ftW E σ).L (ftW E σ).Q)
     (i : {l : E.L // IsLive E l} ⊕ E.Q) (u : W7) (p : Cfg (ftW E σ).L (ftW E σ).Q) :
-    W.sgn ((starFam E σ).fl i u p) = (pairing u (W.word E σ i) : ℂ) * W.sgn p :=
-  sorry
+    W.sgn ((starFam E σ).fl i u p) = (pairing u (W.word E σ i) : ℂ) * W.sgn p := by
+  rw [BFr.sgn_eq, BFr.sgn_eq]
+  rcases i with l | q
+  · simp only [starFam, Sum.elim_inl, flCells, BFr.word, Pi.add_apply, sg_bf_and_add_mul,
+      prod_mul_distrib, prod_sg_cellWord _ (liveCell_injective E σ l.val)]
+    ring
+  · have hc : Function.Injective (dataQub E σ q) := fun i j h => (Prod.mk.inj h).2
+    simp only [starFam, Sum.elim_inr, flQubs, BFr.word, dotProduct_add, sg_add,
+      sg_dotProduct_qubWord _ hc]
+    ring
+
 
 /-- The flips of the blocks commute with the shift of a frame. -/
 theorem BFr.sh_fl (E : STower.Circuit Out) (σ : E.L → ℕ) (W : BFr (ftW E σ).L (ftW E σ).Q)
