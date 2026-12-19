@@ -51,12 +51,18 @@ variable {W X Rb : Type} [Fintype W] [DecidableEq W] [Fintype X] [DecidableEq X]
 noncomputable abbrev locRW : ℕ → KFam ((W × X → F2) × (W × X → Eb)) :=
   r.toCohRealization.toShadow.locN
 
--- SKEL unit=g15.mt_real size=S route=as locRG_posG: locEq_symm_val, locN at an index below ftN + 2
 /-- The location numbered `start v + s` of the realization is the location of the slot `s`. -/
 theorem locRW_pos (v : Fin (n + 2)) (s : FTIx.Slot Ws.supp G.N G.M v) {m : ℕ}
     (hm : m = FTIx.start Ws.supp G.N G.M v + FTIx.slotE Ws.supp G.N G.M v s) :
     locRW r m = r.loc (FTIx.pos Ws.supp G.N G.M v s) := by
-  sorry
+  have hlt : m < Ws.ftN G + 2 := by
+    rw [hm, ← FTIx.locEq_symm_val]
+    exact (FTIx.pos Ws.supp G.N G.M v s).isLt
+  have hp : (⟨m, hlt⟩ : Fin (Ws.ftN G + 2)) = FTIx.pos Ws.supp G.N G.M v s :=
+    Fin.ext (hm.trans (FTIx.locEq_symm_val _ _ _ v s).symm)
+  rw [← hp]
+  simp only [locRW, StripCircuit.Realization.locN, hlt, dite_true]
+  rfl
 
 /-- **The gadget of the location `j`**: the composition of its `M + 1` locations, grouped by
 block. -/
@@ -122,11 +128,55 @@ theorem sigma0W_trace : (sigma0W r).trace = 1 := by
   rw [sigma0W, DepthOne.trace_submatrix_equiv, trace_kronecker, r.env_trace, mul_one]
   simp [Matrix.trace, vecMulVec_apply, Pi.single_apply]
 
--- SKEL unit=g15.mt_real size=M route=envExt filt = filt ⊗ 1; filt_zero; entrywise through synEnvW
+omit [DecidableEq X] [Fintype Rb] [Fintype Eb] in
+/-- An operator on the syndrome register of one block, with the identity on the environments of
+its wires, read through `synEnvW`. -/
+theorem place1_kronecker_one_synEnvW (w : W) (N : Matrix Rb Rb ℂ) :
+    BlockCode.place1 w (N ⊗ₖ (1 : Matrix (X → Eb) (X → Eb) ℂ)) =
+      (BlockCode.place1 w N ⊗ₖ (1 : Matrix (W × X → Eb) (W × X → Eb) ℂ)).submatrix
+        (synEnvW W X Rb Eb) (synEnvW W X Rb Eb) := by
+  rw [DepthOne.place1_kronecker_one]
+  ext σ τ
+  simp only [submatrix_apply, kroneckerMap_apply, Matrix.one_apply]
+  congr 1
+  refine if_congr ⟨fun h => funext fun p => ?_, fun h => funext fun c => funext fun x => ?_⟩
+    rfl rfl
+  · exact congrFun (congrFun h p.1) p.2
+  · exact congrFun h (c, x)
+
+/-- An operator on one block fixing the basis vector `z w` of the block fixes the basis vector
+`z` of all blocks. -/
+theorem place1_mulVec_single (w : W) (z : W → Rb) {N : Matrix Rb Rb ℂ}
+    (hN : N *ᵥ Pi.single (z w) 1 = Pi.single (z w) 1) :
+    BlockCode.place1 w N *ᵥ Pi.single z (1 : ℂ) = Pi.single z 1 := by
+  funext σ
+  have h := congrFun hN (σ w)
+  simp only [mulVec, dotProduct, Pi.single_apply, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true] at h ⊢
+  rw [CompiledEC.place1_apply, h]
+  by_cases hσ : σ = z
+  · subst hσ
+    simp
+  · rw [ite_eq_right hσ]
+    split_ifs with hc hw
+    · exact absurd (funext fun c => by
+        by_cases hcw : c = w
+        · exact hcw ▸ hw
+        · exact hc c hcw) hσ
+    · rfl
+    · rfl
+
 /-- The filter of zero syndrome on any block fixes the decoded initial state. -/
 theorem place1_filt_mul_sigma0W (e : W × X → Eb) (w : W) :
     BlockCode.place1 w ((Wc.codeE Ws.bit e w).filt 0) * sigma0W r = sigma0W r := by
-  sorry
+  have hf : (Wc.codeE Ws.bit e w).filt 0 =
+      (Wc.code (Ws.bit w)).filt 0 ⊗ₖ (1 : Matrix (X → Eb) (X → Eb) ℂ) :=
+    rfl
+  rw [hf, place1_kronecker_one_synEnvW, sigma0W, submatrix_mul_equiv]
+  refine congrArg (fun M : Matrix ((W → Rb) × (W × X → Eb)) ((W → Rb) × (W × X → Eb)) ℂ =>
+    M.submatrix (synEnvW W X Rb Eb) (synEnvW W X Rb Eb)) ?_
+  rw [← mul_kronecker_mul, Matrix.one_mul, Matrix.mul_vecMulVec, place1_mulVec_single w
+    (fun c => (Ws.codes Wc c).zero) ((Wc.code (Ws.bit w)).filt_zero 0)]
 
 /-- **The fault-tolerant simulation `FT(C)` of the circuit by the two codes**, with the
 environments of the wires carried in the syndrome registers, the initial syndrome state of the

@@ -215,6 +215,28 @@ theorem emb_pos (v : Fin (n + 2)) (s : Slot blk N M v) :
 noncomputable def ecStart (k : Layout.ULink blk) : ℕ :=
   start blk N M ((Layout.ofUses blk).W.prod k) + (M + 1) + N * (segIdx blk k)
 
+/-- The location of the compiled circuit of a slot is the first location of `v` shifted by the
+place of the slot. -/
+theorem pos_val (v : Fin (n + 2)) (s : Slot blk N M v) :
+    (pos blk N M v s : ℕ) = start blk N M v + slotE blk N M v s :=
+  locEq_symm_val blk N M v s
+
+/-- Every location of the compiled circuit is the location of a slot. -/
+theorem exists_pos (p : Fin (n1 blk N M + 2)) :
+    ∃ x : Σ v, Slot blk N M v, pos blk N M x.1 x.2 = p :=
+  ⟨locEq blk N M p, (locEq blk N M).symm_apply_apply p⟩
+
+/-- **A location of the compiled circuit between two slots of `v` is a slot of `v`**, placed
+between them. -/
+theorem exists_pos_of_lt {v : Fin (n + 2)} {s₁ s₂ : Slot blk N M v} {p : Fin (n1 blk N M + 2)}
+    (h₁ : (pos blk N M v s₁ : ℕ) < p) (h₂ : (p : ℕ) < pos blk N M v s₂) :
+    ∃ s, p = pos blk N M v s ∧ (slotE blk N M v s₁ : ℕ) < slotE blk N M v s ∧
+      (slotE blk N M v s : ℕ) < slotE blk N M v s₂ := by
+  rw [pos_val] at h₁ h₂
+  have hlt := (slotE blk N M v s₂).isLt
+  refine ⟨(slotE blk N M v).symm ⟨p - start blk N M v, by omega⟩, Fin.ext ?_, ?_⟩ <;>
+    simp only [pos_val, Equiv.apply_symm_apply] <;> omega
+
 end FTIx
 
 /-! ### Locations placed on other wires -/
@@ -290,6 +312,16 @@ theorem spanLE_map_liftK (ι : W ↪ W') (k : WLoc W) :
   | cpauli S q x y =>
     exact exists_liftI_mul_projOn ι
       (liftI_ctl1 ι rfl q fun σ => by simp only [labPull_labOf_map]) rfl
+
+omit [Fintype W] [DecidableEq W] [Fintype W'] [DecidableEq W'] in
+/-- A placed location is a copy only if the location is a copy between the wires read back. -/
+theorem exists_eq_copy_of_map_eq_copy {ι : W ↪ W'} {k : WLoc W} {q c : W'}
+    (h : k.map ι = copy q c) : ∃ q₀ c₀, k = copy q₀ c₀ ∧ ι q₀ = q ∧ ι c₀ = c := by
+  cases k with
+  | copy q₀ c₀ =>
+    simp only [map, copy.injEq] at h
+    exact ⟨q₀, c₀, rfl, h⟩
+  | _ => simp [map] at h
 
 end WLoc
 
@@ -420,20 +452,70 @@ noncomputable def ftInput (σ : W × X → F2) : ℂ :=
   ((BlockCode.fDec (Ws.codes Wc))ᴴ *ᵥ fun p : (W → F2) × (W → Rb) =>
     Ws.input p.1 * if p.2 = (fun w => (Ws.codes Wc w).zero) then 1 else 0) fun w x => σ (w, x)
 
+omit [Fintype X] [DecidableEq X] in
+/-- The location of the compiled circuit at a slot is the location of the slot. -/
+theorem ftKind_pos (v : Fin (n + 2)) (s : FTIx.Slot Ws.supp G.N G.M v) :
+    Ws.ftKind G (FTIx.pos Ws.supp G.N G.M v s) = Ws.slotKind G v s := by
+  rw [ftKind, FTIx.locEq_pos]
+
 variable {dom : Set (WLoc W)}
 
--- SKEL unit=g15.mt_ft size=M route=slots: gad_ok; EC: ok_map with ec_ok, bit1 (w, x) = b || xbit x
 /-- The locations of the compiled circuit are well typed. -/
 theorem ft_ok (hG : G.WF Ws.bit dom) (hdom : ∀ j, Ws.kind j ∈ dom) (p : Fin (Ws.ftN G + 2)) :
     (Ws.ftKind G p).Ok (G.bit1 Ws.bit) := by
-  sorry
+  obtain ⟨⟨v, s⟩, rfl⟩ := FTIx.exists_pos Ws.supp G.N G.M p
+  rw [ftKind_pos]
+  rcases s with i | ⟨m, l⟩
+  · exact hG.gad_ok _ (hdom v) (Ws.ok v) i
+  · exact WLoc.ok_map _ (fun _ => rfl) (hG.ec_ok _ l)
 
--- SKEL unit=g15.mt_ft size=L route=slots; gad_fresh, ec_fresh with supp_map; positions by pos
 /-- Every copy of the compiled circuit writes onto a fresh bit: one reset earlier in the same
 gadget. -/
 theorem ft_fresh (hG : G.WF Ws.bit dom) (hdom : ∀ j, Ws.kind j ∈ dom) (p : Fin (Ws.ftN G + 2))
     (q c : W × X) (h : Ws.ftKind G p = WLoc.copy q c) : FreshAt (Ws.ftKind G) p.val c := by
-  sorry
+  obtain ⟨⟨v, s⟩, rfl⟩ := FTIx.exists_pos Ws.supp G.N G.M p
+  rw [ftKind_pos] at h
+  rcases s with j | ⟨m, l⟩
+  · obtain ⟨i, hij, hi, hmid⟩ := hG.gad_fresh _ (hdom v) j q c h
+    refine ⟨FTIx.pos Ws.supp G.N G.M v (Sum.inl ⟨i, hij.trans j.isLt⟩), ?_, ?_, fun p' h₁ h₂ => ?_⟩
+    · simp only [FTIx.pos_val, FTIx.slotE_inl]
+      omega
+    · rw [ftKind_pos]
+      exact hi
+    obtain ⟨s, rfl, hs₁, hs₂⟩ := FTIx.exists_pos_of_lt Ws.supp G.N G.M h₁ h₂
+    rw [ftKind_pos]
+    rcases s with i' | ⟨m', l'⟩
+    · simp only [FTIx.slotE_inl] at hs₁ hs₂
+      exact hmid i' hs₁ hs₂
+    · simp only [FTIx.slotE_inl, FTIx.slotE_inr] at hs₂
+      omega
+  · obtain ⟨q₀, c₀, hk, -, rfl⟩ := WLoc.exists_eq_copy_of_map_eq_copy h
+    obtain ⟨i, hil, hi, hmid⟩ := hG.ec_fresh _ l q₀ c₀ hk
+    refine ⟨FTIx.pos Ws.supp G.N G.M v (Sum.inr (m, ⟨i, hil.trans l.isLt⟩)), ?_, ?_,
+      fun p' h₁ h₂ => ?_⟩
+    · simp only [FTIx.pos_val, FTIx.slotE_inr]
+      omega
+    · rw [ftKind_pos]
+      simp only [slotKind, hi, WLoc.map]
+    obtain ⟨s, rfl, hs₁, hs₂⟩ := FTIx.exists_pos_of_lt Ws.supp G.N G.M h₁ h₂
+    rw [ftKind_pos]
+    rcases s with i' | ⟨m', l'⟩
+    · simp only [FTIx.slotE_inl, FTIx.slotE_inr] at hs₁
+      omega
+    simp only [FTIx.slotE_inr] at hs₁ hs₂
+    have hl := l.isLt
+    have hl' := l'.isLt
+    obtain rfl : m' = m := by
+      by_contra hne
+      have key : ∀ {a b : ℕ}, a < b → G.N * a + G.N ≤ G.N * b := fun hab =>
+        (Nat.mul_succ G.N _).symm.trans_le (Nat.mul_le_mul_left G.N hab)
+      rcases Nat.lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hlt
+      · have := key hlt
+        omega
+      · have := key hlt
+        omega
+    rw [slotKind, WLoc.supp_map, Finset.mem_map']
+    exact hmid l' (by omega) (by omega)
 
 -- SKEL unit=g15.mt_ft size=M route=fDec_unitary; the sum over σ is the sum over W → X → F2
 /-- The encoded input is normalized. -/
