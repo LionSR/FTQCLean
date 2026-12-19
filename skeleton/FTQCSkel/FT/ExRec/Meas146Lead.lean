@@ -44,11 +44,6 @@ variable {Out : Type} [Fintype Out] [DecidableEq Out]
   {Eb : Type} [Fintype Eb] [DecidableEq Eb] {F' : Finset (Fin (n' + 2))}
   (r : C'.ViewLocalRealization blk' Eb F') (e₀ : W → Eb) {t : ℕ}
 
--- SKEL unit=g14.m6_lead size=L route=as SegLevel.rectOp_filt_of_link (CompileLead), whose
---   proof uses the field ec of IsFTF only: the EC of k is in keptList of prod k; split the path
---   of the rectangle at the locations of this EC (ec_last, ec_sep, mem_comm): the path operator
---   is (operators on other blocks) * (a path of ecList k) * (earlier operators); the filter of
---   the block of k commutes with the first factor (isBlockLocal_dconj); hec gives the ECRP
 omit [Fintype Out] [Fintype M] [Fintype M'] [DecidableEq M'] in
 /-- **The ECRP in the rectangle of the producer of a link** (Gottesman, Definition 10.17), from
 the properties of the EC gadgets alone: if the EC gadget of the link `k` stays with its producer
@@ -61,13 +56,39 @@ theorem rectOp_filt_of_link_ec (hec : H.IsECFT t) (Bd : Finset (Fin (n + 2))) (k
     ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
         ((H.code.envExt (W → Eb) e₀).filt (nFaults F' (ecList H.e k)))) *
       H.rectOp r e₀ Bd (Λ.W.prod k) d q = H.rectOp r e₀ Bd (Λ.W.prod k) d q := by
-  sorry
+  unfold rectOp
+  split_ifs
+  swap
+  · exact Matrix.mul_zero _
+  obtain ⟨K₁, K₂, hkept, -, hK₂⟩ := exists_filter_eq_append (l := List.finRange (n' + 2))
+    (p := fun x => decide (∃ k', IsEC H.e x k' ∧ Λ.W.prod k' = Λ.W.prod k ∧ Λ.W.cons k' ∉ Bd))
+    (q := fun x => decide (IsEC H.e x k)) (List.sortedLT_finRange _).pairwise
+    (fun x _ hx => decide_eq_true ⟨k, of_decide_eq_true hx, rfl, hk⟩)
+    (fun x _ y _ z _ hx hy hz hxy hyz => by
+      obtain ⟨k', hk', hp, -⟩ := of_decide_eq_true hy
+      obtain rfl := H.ec_sep x y z k k' (of_decide_eq_true hx) hk' (of_decide_eq_true hz) hp.symm
+        hxy hyz
+      exact decide_eq_true hk')
+  have hkept' : keptList H.e Λ Bd (Λ.W.prod k) = K₁ ++ ecList H.e k ++ K₂ := hkept
+  have hoff : ∀ y ∈ K₂, Λ.lblk k ∉ H.fb y := fun y hy => by
+    obtain ⟨hpy, hqy, x, -, hqx, hxy⟩ := hK₂ y hy
+    obtain ⟨k', hk', hp, -⟩ := of_decide_eq_true hpy
+    exact H.ec_last x y k (of_decide_eq_true hqx) hxy ((hk'.segOf_eq Λ).trans hp)
+      fun h => by simp [h] at hqy
+  have key : ∀ l : List (Fin (n' + 2)), l = movedList H.e Λ Bd (Λ.W.prod k) ++
+      gadList H.e (Λ.W.prod k) ++ K₁ ++ ecList H.e k ++ K₂ → ∀ m p,
+      ((1 : Matrix (B → Lb) (B → Lb) ℂ) ⊗ₖ BlockCode.place1 (Λ.lblk k)
+          ((H.code.envExt (W → Eb) e₀).filt (nFaults F' (ecList H.e k)))) *
+        dconj H.code H.eb e₀ (r.toViewRealization.pOp l m p) =
+      dconj H.code H.eb e₀ (r.toViewRealization.pOp l m p) := by
+    rintro l rfl m p
+    obtain ⟨m₂, p₁, p₂, h₁⟩ := r.toViewRealization.exists_pOp_append _ _ m p
+    obtain ⟨m₁, p₃, p₄, h₂⟩ := r.toViewRealization.exists_pOp_append _ _ m p₁
+    rw [h₁, h₂, dconj_mul, dconj_mul, ← Matrix.mul_assoc,
+      H.commute_dconj_pOp r e₀ _ K₂ hoff, Matrix.mul_assoc, ← Matrix.mul_assoc _ (dconj _ _ _ _),
+      (hec r e₀ k m₁ p₄).1 hs]
+  exact key _ (by rw [rectList, hkept']; simp only [List.append_assoc]) _ _
 
--- SKEL unit=g14.m6_lead size=M route=as SegLevel.decRect_state_filt (CompileLead) with
---   rectOp_filt_of_link_ec: DecWitness.mul_state_of_lead for the code envExt and s = leadRho;
---   a block of j is fed by a link k (H.fed), unique by lblk_inj, with at most t faults in its
---   EC by nFaults_exRec_le, not touched between prod k and j (lblk_between); or it is fresh,
---   leadRho = 0 (not_fresh_lblk) and place1_filt_mul_env0 gives the filter on the input
 omit [Fintype Out] [Fintype M'] [DecidableEq M'] in
 /-- **The decoded state before a good location passes the filters of its leading EC gadgets**
 (Gottesman, Definitions 10.7, 10.17, in the proof of Theorem 14.1), from the properties of the
@@ -78,7 +99,36 @@ theorem decRect_state_filt_ec (hec : H.IsECFT t) {j : Fin (n + 2)} (hj : j ∉ H
         (H.code.envExt (W → Eb) e₀).gFilt (Λ.blk j) (H.leadRho F' j)) *
       (H.decRect r e₀ (H.bad t F')).state (C.inState ⊗ₖ H.env0 r) j.val d =
       (H.decRect r e₀ (H.bad t F')).state (C.inState ⊗ₖ H.env0 r) j.val d := by
-  sorry
+  let w : CMCircuit.DecWitness C Λ.blk fun o => ∑ m, ∑ x with C.read m x = o, ∑ s,
+      ((H.decRect r e₀ (H.bad t F')).state (C.inState ⊗ₖ H.env0 r) (n + 2) m (x, s)
+        (x, s)).re :=
+    { S := Rb × (W → Eb)
+      R := H.decRect r e₀ (H.bad t F')
+      env0 := H.env0 r
+      env0_psd := H.env0_psd r
+      env0_trace := H.env0_trace r
+      out_eq := fun _ => rfl }
+  refine w.mul_state_of_lead (H.code.envExt (W → Eb) e₀) j (H.leadRho F' j) (fun b hb => ?_) d
+  have hsum := H.nFaults_exRec_le hj
+  have hle : H.leadRho F' j b ≤ t :=
+    (single_le_sum (fun _ _ => Nat.zero_le _) hb).trans (by omega)
+  rcases H.fed j b hb with ⟨k, hk, rfl⟩ | hfr
+  · subst hk
+    have hρ : H.leadRho F' (Λ.W.cons k) (Λ.lblk k) = nFaults F' (ecList H.e k) := by
+      rw [leadRho, Finset.sum_eq_single_of_mem k (mem_filter.mpr ⟨mem_univ _, rfl, rfl⟩)]
+      intro k' hk' hne
+      obtain ⟨h1, h2⟩ := (mem_filter.mp hk').2
+      exact absurd h2 (Λ.lblk_ne_of_live (Λ.live_of_cons_eq h1) (Λ.live_of_cons_eq rfl) hne)
+    refine Or.inr ⟨Λ.W.prod k, Λ.prod_lt_cons k, fun j₁ h1 h2 => Λ.lblk_between k j₁ h1 h2,
+      fun m p => ?_⟩
+    rw [hρ]
+    exact H.rectOp_filt_of_link_ec r e₀ hec (H.bad t F') k hj (hρ ▸ hle) m p
+  · refine Or.inl ⟨fun j₀ h => hfr j₀ h, ?_⟩
+    have hρ : H.leadRho F' j b = 0 := by
+      refine sum_eq_zero fun k hk => absurd hfr ?_
+      obtain ⟨h1, rfl⟩ := (mem_filter.mp hk).2
+      exact Λ.not_fresh_lblk h1
+    rw [hρ, ← mul_kronecker_mul, Matrix.one_mul, H.place1_filt_mul_env0 r e₀ b]
 
 end SegLevel
 
