@@ -435,7 +435,6 @@ theorem card_wlev_zero_le (r : ℕ) :
 
 end Word
 
--- SKEL unit=g15.lm_sched size=L route=as QHam.exists_rounds_level_le with B := lateB r V
 /-- **The rounds of distillation and the level in closed form, linear size**: for `b ≥ 1` there
 is a constant `K` such that every `k ≤ V` and every `δ > 0` have a number `r` of rounds and a
 level `n` for which the size bound `(468 · fillJ) ^ n · lateB r V` of the scheduled tower is at
@@ -452,6 +451,111 @@ theorem exists_rounds_level_late {b : ℝ} (hb : 1 ≤ b) :
           N₀ ≤ (lateB r V : ℝ) → N ≤ lateB r V →
           (1 + N₀ * x ^ 2 ^ n) ^ N ≤ 1 + δ / 9 ∧ N₀ * x ^ 2 ^ n ≤ 1 / (840 * b) ∧
             N₀ * x ^ 2 ^ n ≤ 1) := by
-  sorry
+  obtain ⟨C₁, hC₁, hr⟩ := QCohU.exists_rounds_le (p := 1 / 210) (by norm_num) (by norm_num)
+  obtain ⟨C₂, hC₂, hn⟩ := exists_level_le hb
+  set C₃ : ℝ := 800 * C₁ ^ 2 with hC₃
+  have hC₃0 : 0 ≤ C₃ := by positivity
+  have hlC : 0 ≤ Real.log (256 + C₃) := Real.log_nonneg (by linarith)
+  set c : ℝ := 2 * Real.log (256 + C₃) + 9 with hc
+  refine ⟨800 * 2 ^ 29 + C₂ * c ^ 21 * C₃, by positivity, fun k V hkV δ hδ => ?_⟩
+  have hV : (0 : ℝ) ≤ V := Nat.cast_nonneg V
+  set Y : ℝ := 2 + V / δ with hY
+  have hY2 : 2 ≤ Y := le_add_of_nonneg_right (by positivity)
+  set y := Real.log Y with hy
+  have hl2 := Real.log_two_gt_d9
+  have hy2 : Real.log 2 ≤ y := Real.log_le_log two_pos hY2
+  have hyh : 1 / 2 ≤ y := by linarith
+  have hy0 : 0 < y := by linarith
+  have hy8 : 1 ≤ 256 * y ^ 8 := by
+    have := pow_le_pow_left₀ (by norm_num) hyh 8
+    norm_num at this
+    linarith
+  have hP : ∀ K : ℝ, HilbertMB.MemTower.FProg.polyBound K 29 V δ = K * V * y ^ 29 := fun K => rfl
+  have hL : ∀ r n : ℕ, (((468 * fillJ) ^ n * lateB r V : ℕ) : ℝ) =
+      ((468 * fillJ : ℕ) : ℝ) ^ n * (lateB r V : ℝ) := by
+    intro r n
+    push_cast
+    rfl
+  rcases le_or_gt δ 1 with hδ1 | hδ1
+  · obtain ⟨r, hkr, h15⟩ := hr V 0 hδ
+    rw [show (105 : ℝ) * (1 / 210) = 1 / 2 by norm_num] at hkr
+    rw [Nat.cast_zero, mul_zero, add_zero] at h15
+    have hB : (lateB r V : ℝ) ≤ C₃ * y ^ 8 * V := by
+      have e : (lateB r V : ℝ) = 800 * ((15 : ℝ) ^ r) ^ 2 * V := by
+        unfold lateB
+        push_cast
+        ring
+      have h1 : ((15 : ℝ) ^ r) ^ 2 ≤ (C₁ * y ^ 4) ^ 2 := pow_le_pow_left₀ (by positivity) h15 2
+      rw [e, hC₃]
+      nlinarith
+    have hB0 : (0 : ℝ) ≤ lateB r V := Nat.cast_nonneg _
+    obtain ⟨n, hn1, hn2⟩ := hn (lateB r V) hδ hδ1
+    refine ⟨r, n, ?_, fun _ => ⟨?_, fun N₀ x N hx0 hx hN₀ hN₀B hNB => hn2 N₀ x N hx0 hx hN₀
+      (hN₀B.trans ?_) hNB⟩⟩
+    · have hZ : 2 + (lateB r V : ℝ) / δ ≤ (256 + C₃) * y ^ 8 * Y := by
+        have h1 : (lateB r V : ℝ) / δ ≤ C₃ * y ^ 8 * (V / δ) := by
+          rw [mul_div_assoc']
+          exact div_le_div_of_nonneg_right hB hδ.le
+        have h2 : C₃ * y ^ 8 * (V / δ) ≤ C₃ * y ^ 8 * Y :=
+          mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (by norm_num)) (by positivity)
+        nlinarith
+      have hZ0 : 0 < 2 + (lateB r V : ℝ) / δ := by positivity
+      have hlogZ : Real.log (2 + (lateB r V : ℝ) / δ) ≤ c * y := by
+        have hly := Real.log_le_sub_one_of_pos hy0
+        calc _ ≤ Real.log ((256 + C₃) * y ^ 8 * Y) := Real.log_le_log hZ0 hZ
+          _ = Real.log (256 + C₃) + 8 * Real.log y + y := by
+            rw [Real.log_mul (by positivity) (by positivity),
+              Real.log_mul (by positivity) (by positivity), Real.log_pow]
+            push_cast
+            ring
+          _ ≤ c * y := by nlinarith [mul_le_mul_of_nonneg_left hyh hlC]
+      have hlZ0 : 0 ≤ Real.log (2 + (lateB r V : ℝ) / δ) :=
+        Real.log_nonneg (le_add_of_le_of_nonneg one_le_two (by positivity))
+      have h21 : Real.log (2 + (lateB r V : ℝ) / δ) ^ 21 ≤ (c * y) ^ 21 :=
+        pow_le_pow_left₀ hlZ0 hlogZ 21
+      rw [hL, hP]
+      calc ((468 * fillJ : ℕ) : ℝ) ^ n * (lateB r V : ℝ)
+          ≤ C₂ * (c * y) ^ 21 * (C₃ * y ^ 8 * V) :=
+            mul_le_mul (hn1.trans (mul_le_mul_of_nonneg_left h21 hC₂)) hB hB0 (by positivity)
+        _ = C₂ * c ^ 21 * C₃ * V * y ^ 29 := by ring
+        _ ≤ (800 * 2 ^ 29 + C₂ * c ^ 21 * C₃) * V * y ^ 29 := by
+          have : 0 ≤ 800 * 2 ^ 29 * V * y ^ 29 := by positivity
+          nlinarith
+    · intro k' hk'
+      set h : ℝ := (1 / 2) ^ 2 ^ r with hh
+      have hh0 : 0 ≤ h := by positivity
+      have hh1 : h ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+      have hk'k : (k' : ℝ) ≤ V := by exact_mod_cast hk'.trans hkV
+      have hkh : (k' : ℝ) * h ≤ δ / 16 := by
+        have h1 : (k' : ℝ) * h ≤ V * h := mul_le_mul_of_nonneg_right hk'k hh0
+        nlinarith
+      calc (1 + h / 210) ^ k' ≤ 1 + 2 * (k' * (h / 210)) :=
+            one_add_pow_le_one_add_two_mul k' (by positivity) (by linarith) (by
+              rw [← mul_div_assoc]
+              linarith)
+        _ ≤ 1 + δ / 9 := by
+          rw [← mul_div_assoc]
+          linarith
+    · rcases Nat.eq_zero_or_pos (lateB r V) with h0 | h0
+      · rw [h0, Nat.cast_zero]
+        norm_num
+      · have : (1 : ℝ) ≤ lateB r V := by exact_mod_cast h0
+        nlinarith
+  · refine ⟨0, 0, ?_, fun h => absurd h (not_le.mpr hδ1)⟩
+    have hy29 : 1 ≤ 2 ^ 29 * y ^ 29 := by
+      rw [← mul_pow]
+      exact one_le_pow₀ (by linarith)
+    rw [hL, hP, pow_zero, one_mul]
+    have e : (lateB 0 V : ℝ) = 800 * V := by
+      unfold lateB
+      push_cast
+      ring
+    have h1 : 0 ≤ C₂ * c ^ 21 * C₃ * V * y ^ 29 := by positivity
+    rw [e]
+    calc 800 * (V : ℝ) ≤ 800 * V * (2 ^ 29 * y ^ 29) := le_mul_of_one_le_right (by positivity) hy29
+      _ = 800 * 2 ^ 29 * V * y ^ 29 := by ring
+      _ ≤ (800 * 2 ^ 29 + C₂ * c ^ 21 * C₃) * V * y ^ 29 := by
+        rw [add_mul, add_mul]
+        linarith
 
 end LateMagic
