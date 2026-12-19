@@ -83,7 +83,6 @@ variable {n : ℕ} {Out : Type} {C : ChCircuit n (B → Lb) Out} {Lk : Type} [Fi
 
 omit [Fintype Lk] in
 variable {Q} in
--- SKEL unit=g15.mt_exrec size=M route=as listK_op_eqP: induction on the list, place1_mul_piKron
 /-- **The EC gadgets of links on distinct blocks compose to a product operator**, each factor
 the identity or an EC gadget of the code of its block. -/
 theorem listK_op_eqF {Φ : Finset (Site n Lk Le Lg)}
@@ -92,7 +91,39 @@ theorem listK_op_eqF {Φ : Finset (Site n Lk Le Lg)}
     (a : (r.listK s).idx) :
     ∃ K : B → Matrix Y Y ℂ, (r.listK s).op a = piKron K ∧
       ∀ c, K c = 1 ∨ ∃ k ∈ s, Λ.lblk k = c ∧ (Q c).IsECb t (K c) (ecFaults Φ k).card := by
-  sorry
+  have key : ∀ l : List Lk, l.Nodup → (∀ k ∈ l, k ∈ s) →
+      ∀ a : (KFam.listComp (l.map r.ec)).idx, ∃ K : B → Matrix Y Y ℂ,
+        (KFam.listComp (l.map r.ec)).op a = piKron K ∧
+        ∀ c, K c = 1 ∨ ∃ k ∈ l, Λ.lblk k = c ∧ (Q c).IsECb t (K c) (ecFaults Φ k).card := by
+    intro l
+    induction l with
+    | nil =>
+      intro _ _ a
+      exact ⟨fun _ => 1, by rw [piKron_one]; rfl, fun _ => Or.inl rfl⟩
+    | cons k₀ l ih =>
+      intro hnd hsub a
+      obtain ⟨K, hK, hKc⟩ := ih (List.nodup_cons.1 hnd).2
+        (fun k hk => hsub k (List.mem_cons_of_mem _ hk)) a.1
+      obtain ⟨N, hN, hEC⟩ := (r.ec_adm k₀).2 a.2
+      have hK0 : K (Λ.lblk k₀) = 1 := by
+        rcases hKc (Λ.lblk k₀) with h | ⟨k, hk, hkb, -⟩
+        · exact h
+        · exfalso
+          have := hs k (hsub k (List.mem_cons_of_mem _ hk)) k₀ (hsub k₀ List.mem_cons_self) hkb
+          exact (List.nodup_cons.1 hnd).1 (this ▸ hk)
+      refine ⟨Function.update K (Λ.lblk k₀) N, ?_, fun c => ?_⟩
+      · change (r.ec k₀).op a.2 * (KFam.listComp (l.map r.ec)).op a.1 = _
+        rw [hK, hN, place1_mul_piKron, hK0, Matrix.mul_one]
+      · by_cases hc : c = Λ.lblk k₀
+        · subst hc
+          exact Or.inr ⟨k₀, List.mem_cons_self, rfl, by rw [Function.update_self]; exact hEC⟩
+        · rw [Function.update_of_ne hc]
+          rcases hKc c with h | ⟨k, hk, hkb, hE⟩
+          · exact Or.inl h
+          · exact Or.inr ⟨k, List.mem_cons_of_mem _ hk, hkb, hE⟩
+  obtain ⟨K, hK, hKc⟩ := key s.toList (Finset.nodup_toList s)
+    (fun k hk => Finset.mem_toList.1 hk) a
+  exact ⟨K, hK, fun c => (hKc c).imp_right fun ⟨k, hk, h⟩ => ⟨k, Finset.mem_toList.1 hk, h⟩⟩
 
 -- SKEL unit=g15.mt_exrec size=L route=as mbSimCh_correctL; rectF_correct, fDec_conj_place1_filter
 /-- **Theorem 14.1 for blocks with different codes, up to the labels, with local filters**
