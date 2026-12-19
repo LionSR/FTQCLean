@@ -164,7 +164,7 @@ theorem sum_cellSign_mul_cellSign (C : Finset L) (r s' : L → Bool) :
     · rfl
     · rfl
 
-/-- `(1/√2)^n · (1/√2)^n · 2^n = 1`. -/
+/-- The normalization of two transforms: `(1/√2)^n · (1/√2)^n · 2^n = 1`. -/
 theorem inv_sqrt_two_pow_mul_self_mul (n : ℕ) :
     ((Real.sqrt 2 : ℂ)⁻¹) ^ n * ((Real.sqrt 2 : ℂ)⁻¹) ^ n * 2 ^ n = 1 := by
   rw [← mul_pow, ← mul_pow, ← mul_inv, ← Complex.ofReal_mul, Real.mul_self_sqrt zero_le_two]
@@ -175,7 +175,6 @@ configuration is supported on the configurations with the same qubits and the sa
 outside the set. -/
 theorem cellHad_single_ne_zero [Fintype Q] (C : Finset L) {p p' : Cfg L Q}
     (h : cellHad C (Pi.single p 1) p' ≠ 0) : p'.2 = p.2 ∧ ∀ l, l ∉ C → p'.1 l = p.1 l := by
-  classical
   rw [cellHad_apply] at h
   obtain ⟨s, -, hs⟩ := exists_ne_zero_of_sum_ne_zero (right_ne_zero_of_mul h)
   split_ifs at hs with hA
@@ -302,13 +301,26 @@ noncomputable def prepCells (E : STower.Circuit Out) (σ : E.L → ℕ) : Finset
     ∃ i : Fin 7, (i = 0 ∨ i = 1 ∨ i = 3) ∧
       c = Sum.inl (gs E.fixC.prog x.1 (Sum.inl (Sum.inl (0, Sum.inl i))))
 
--- SKEL unit=g15.ls_basis size=M route=cellHad_single_ne_zero; these cells are preparations
 /-- **The Hadamard transform of the cells of the preparations keeps the decoded record**: it
 sends a configuration of the simulation to configurations with the same decoded record. -/
 theorem decR_of_cellHad_prepCells_ne_zero (E : STower.Circuit Out) (σ : E.L → ℕ)
     {p p' : Cfg (ftW E σ).L (ftW E σ).Q}
-    (h : cellHad (prepCells E σ) (Pi.single p 1) p' ≠ 0) : decR E σ p' = decR E σ p :=
-  sorry
+    (h : cellHad (prepCells E σ) (Pi.single p 1) p' ≠ 0) : decR E σ p' = decR E σ p := by
+  obtain ⟨-, hagree⟩ := cellHad_single_ne_zero _ h
+  refine decR_eq_of_forall_meas E σ fun x hx q hq => hagree x.1 fun hmem => ?_
+  simp only [prepCells, mem_filter, mem_univ, true_and] at hmem
+  obtain ⟨y, hy, ⟨q', hq'⟩, i, -, hxi⟩ := hmem
+  rcases mem_wprog.mp hx with ⟨z, hz, rfl⟩ | ⟨c, rfl⟩
+  · have hmem : (gs E.fixC.prog y.1 (Sum.inl (Sum.inl (0, Sum.inl i))),
+        gadOp y.1 y.2 (Sum.inl (Sum.inl (0, Sum.inl i)))) ∈ CSSTower.ftProg E.fixC.prog :=
+      List.mem_flatMap.mpr ⟨y, hy, List.mem_append_left _
+        (List.mem_map.mpr ⟨_, mem_hLabels _, rfl⟩)⟩
+    have hz' := List.inj_on_of_nodup_map (CSSTower.nodup_ftProg E.fixC.nodup) hz hmem
+      (Sum.inl_injective hxi)
+    subst hz'
+    simp only [hq'] at hq
+    cases hq
+  · exact Sum.inr_ne_inl hxi
 
 /-! ### The \*-decoder in a changed basis -/
 
