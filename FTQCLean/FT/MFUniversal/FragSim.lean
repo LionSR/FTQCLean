@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MFUniversal.GadCoh
-import FTQCSkel.FT.MFUniversal.FragLevel
-
+import FTQCLean.FT.MFUniversal.FragLevel
 /-!
 # Theorem 14.1 up to the labels with fragile gadgets (Sections 13.5, 15.3.1)
 

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Uniform157PauliB
+import FTQCSkel.FT.Hamiltonian.Uniform157DevFact
 /-!
 # Lemma 15.7: the decoded deviation of a run with Pauli faults commutes with the stabilizers
 
@@ -64,7 +65,6 @@ theorem Stab.mono_gfr {D : STower.Circuit Out} {A : Finset D.L} {V : PFrame D.L 
   refine mul_right_cancel₀ (mul_ne_zero hε h0) ?_
   linear_combination -h1'
 
--- SKEL unit=g15.ls_dev size=L route=Lemma 14.5 on frames up to terminal blocks; V commutes
 /-- **The phase of a spacetime stabilizer at the decoded configuration does not see the
 faults of the good rectangles** (Lemma 15.7, eq. (15.63); Lemma 14.5): for a spacetime
 stabilizer `V` of `E` avoiding `Ω`, a pattern of Pauli faults of the simulation on a fault path
@@ -82,7 +82,8 @@ theorem mono_dCfg_sh (E : STower.Circuit Out) (σ : E.L → ℕ)
         (starFam E σ).sgE 0 (flipped E (V.flip, V.pauli.x)) p =
       V.mono ((starFam E σ).dCfg (IsLive E) ((bfr E σ G).sh p)) *
         (starFam E σ).sgE ((bfr E σ G).word E σ) (flipped E (V.flip, V.pauli.x))
-          ((bfr E σ G).sh p) :=
-  sorry
+          ((bfr E σ G).sh p) := by
+  obtain ⟨G', hG', hd, hs⟩ := exists_dev E σ hE hσ hΦ hG p hp
+  exact mono_dCfg_sh_of_dev E σ hV (bfr E σ G) ((bfr E σ G).word E σ) p hG' hd hs
 
 end QHam

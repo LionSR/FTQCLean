@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.MFUniversal.GadReal
-import FTQCSkel.FT.MFUniversal.FragSim
-
+import FTQCLean.FT.MFUniversal.FragSim
 /-!
 # One level reduction with two codes and fragile locations (Sections 13.5, 15.3.1)
 

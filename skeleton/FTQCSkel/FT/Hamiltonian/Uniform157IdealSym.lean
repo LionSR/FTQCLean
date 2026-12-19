@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Hamiltonian.Uniform157PauliB
+import FTQCSkel.FT.Hamiltonian.Uniform157CodeCells
 /-!
 # Lemma 15.7: the symmetry of the ideal run under the stabilizers of the code
 
@@ -44,7 +44,6 @@ open QCoh CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLim
 
 variable {Out : Type}
 
--- SKEL unit=g15.ls_ideal_sym size=L route=SPath of a code stabilizer back to the encoders
 /-- **The ideal run is invariant under the stabilizers of the code on the blocks that a
 spacetime stabilizer flips** (Lemma 15.7, eq. (15.67); Section 14.4.2): for a spacetime
 stabilizer `V` of `E`, every block of the \*-decoder that `V` flips and every word `d` of the
@@ -54,7 +53,14 @@ theorem runB0_fl_exact (E : STower.Circuit Out) (σ : E.L → ℕ)
     (hE : PrepFirstH E.gates ∅ E.prog) (hσ : IsSched E.prog σ) {Ω : Finset E.L}
     {V : PFrame E.L E.Q} (hV : Stab E Ω V) :
     ∀ i ∈ flipped E (V.flip, V.pauli.x), ∀ d : W7, Exact d false →
-      ∀ p, runB0 E σ ((starFam E σ).fl i d p) = runB0 E σ p :=
-  sorry
+      ∀ p, runB0 E σ ((starFam E σ).fl i d p) = runB0 E σ p := by
+  intro i hi d hd p
+  have hfix : (flFrame E σ (blkT E σ i d) (blkX E σ i d)).act
+      (runC (ftW E σ).prog (idealM (ftW E σ))) = runC (ftW E σ).prog (idealM (ftW E σ)) := by
+    rcases i with l | q
+    · exact act_flFrame_cells E σ hE hσ hV l hi d hd
+    · exact act_flFrame_data E σ hE hσ hV q hi d hd
+  rw [starFam_fl_eq, runB0_eq_decB,
+    decB_shift E σ _ _ (fun l j _ => blkX_ancQub E σ i d l j), hfix]
 
 end QHam

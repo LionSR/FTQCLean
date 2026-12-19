@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.ExRec.Shared146
-import FTQCSkel.FT.ExRec.Shared146KitFTE
+import FTQCLean.FT.ExRec.Shared146KitFTE
 import FTQCLean.FT.Generic.KitProtocol
 
 /-!
@@ -12,7 +12,7 @@ import FTQCLean.FT.Generic.KitProtocol
 
 Gottesman's Theorems 14.6 and 14.7 are stated for the noise of Definition 14.1, in which the
 faulty locations interact with one persistent environment. With an environment shared by the
-EC gadgets of different blocks, Lemma 14.5 fails (`FTQCSkel.FT.ExRec.Env146Order`). This file
+EC gadgets of different blocks, Lemma 14.5 fails (`FTQCLean.FT.ExRec.Env146Order`). This file
 proves the threshold theorem for the noise in which one environment is shared by the gadget
 locations of all the levels of concatenation, while an EC gadget of any level reaches the
 environments of the physical systems of its own block only.
@@ -207,7 +207,7 @@ on its systems and their environments, and the locations in no EC gadget of any 
 of the environment blocks, one environment shared by them.
 
 **Book erratum:** Theorems 14.6 and 14.7 with one environment for all the locations, EC
-gadgets included. Lemma 14.5 then fails (`FTQCSkel.FT.ExRec.Env146Order`); here the EC gadgets
+gadgets included. Lemma 14.5 then fails (`FTQCLean.FT.ExRec.Env146Order`); here the EC gadgets
 of different blocks, of every level, have separate environments. -/
 theorem toleratesRate_shared (hK : K.IsFT t) (ht : 1 ≤ t) (e : ESpec A Out) (I : Type*)
     [Fintype I] {p : ℝ} (hp0 : 0 ≤ p)

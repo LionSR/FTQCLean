@@ -3,8 +3,9 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Hamiltonian.Uniform157PauliB
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
+import FTQCSkel.FT.Hamiltonian.Uniform157Normal
+import FTQCSkel.FT.Hamiltonian.Uniform157LiftX
 /-!
 # Lemma 15.7: the lift of a spacetime stabilizer on the ideal run
 
@@ -40,7 +41,6 @@ open QCoh CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLim
 
 variable {Out : Type}
 
--- SKEL unit=g15.ls_ideal size=L route=walk with one line; phases from codewords on the support
 /-- **The lift of a spacetime stabilizer on the ideal run** (Lemma 15.7, eq. (15.63), without
 faults; Section 14.4.2): for a spacetime stabilizer `V` of `E` there are representatives `o`
 of the logical operator on the blocks such that the ideal run, in the basis of the decoder, is
@@ -53,7 +53,15 @@ theorem exists_lift_runB0 (E : STower.Circuit Out) (σ : E.L → ℕ)
     ∃ o : {l : E.L // IsLive E l} ⊕ E.Q → Option (Fin 7), ∀ p,
       runB0 E σ p = V.mono ((starFam E σ).dCfg (IsLive E) p) *
         ((starFam E σ).sgE 0 (flipped E (V.flip, V.pauli.x)) p *
-          runB0 E σ ((starFam E σ).flL o (flipped E (V.flip, V.pauli.x)) p)) :=
-  sorry
+          runB0 E σ ((starFam E σ).flL o (flipped E (V.flip, V.pauli.x)) p)) := by
+  obtain ⟨g, z₀, hc, hx, -, hm⟩ := exists_xfr_of_stab hV
+  obtain ⟨o, h0, h1⟩ := lift_xfr E σ hE hσ g z₀
+  refine ⟨o, fun p => ?_⟩
+  rw [hc, hx]
+  by_cases hp : runB0 E σ p = 0
+  · rw [hp, h0 p hp, mul_zero, mul_zero]
+  · rw [sgE_zero_of_runB0_ne_zero E σ hE hσ p hp, one_mul,
+      hm _ (dCfg_cell_of_runB0_ne_zero E σ hE hσ p hp)]
+    exact h1 p hp
 
 end QHam

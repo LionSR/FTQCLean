@@ -5,8 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCSkel.FT.MFUniversal.GadTable
 import FTQCSkel.FT.MFUniversal.FragPrep
-import FTQCSkel.FT.MFUniversal.FragReal
-
+import FTQCLean.FT.MFUniversal.FragReal
 /-!
 # The measurement-free gadgets with the preparation of magic states (Section 15.3.1)
 
