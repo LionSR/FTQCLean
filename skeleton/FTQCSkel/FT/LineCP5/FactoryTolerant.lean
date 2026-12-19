@@ -39,7 +39,8 @@ Section 13.4, Section 15.2.2.
 -/
 
 open Finset Matrix
-open CSSTower (Op Fault)
+open CSSTower (Op Fault pmat sg toF bf)
+open CSSInput (recDistI rebase)
 open BS5Compile (CTGate word)
 open BS5Tower (UCirc)
 open BS5Inj (MagicU regRate)
@@ -49,6 +50,78 @@ set_option synthInstance.maxSize 1024
 universe u
 
 namespace BS5Fac
+
+/-! ### Circuits with slots on arbitrary slot vectors -/
+
+namespace FCirc
+
+variable {Out : Type}
+
+/-- **The law of the universal circuit of a circuit with slots on any slot vectors**: on the
+pure input with the slot vectors `w`, the outcome distribution of `F.toU hF` is `F.lawOn` with
+the frame bits `false`. -/
+theorem sum_recDistI_toU [DecidableEq Out] (F : FCirc Out) (hF : F.WF) (w : F.S → F2 → ℂ)
+    (x : Out) :
+    ∑ κ, (if (F.toU hF).C.readout κ = x then
+      recDistI (rebase (F.toU hF).C ((F.toU hF).bas κ))
+        (vecMulVec (F.inVec w) (star (F.inVec w))) 0 κ else 0) =
+      F.lawOn (fun _ => false) w x := by
+  refine sum_congr rfl fun κ _ => if_congr Iff.rfl ?_ rfl
+  exact BS5Compile.recDistI_pure (rebase (F.toU hF).C ((F.toU hF).bas κ)) (F.inVec w) κ
+
+/-- **The ideal law of the universal circuit of a circuit with slots** is `lawOn` on the exact
+magic states with the frame bits `false`. -/
+theorem bornLaw_toU [DecidableEq Out] (F : FCirc Out) (hF : F.WF) (x : Out) :
+    (F.toU hF).bornLaw x = F.lawOn (fun _ => false) F.w0 x :=
+  F.sum_recDistI_toU hF F.w0 x
+
+/-- Without bad raw inputs there is no bad slot of the consumer. -/
+theorem badR_empty : ∀ (r : ℕ) (F : FCirc Out), badR r F ∅ = ∅
+  | 0, _ => rfl
+  | r + 1, F => by
+    change BS5Tower.cellBad F.cells (fun _ => 1)
+      (badR r F.distill (∅ : Finset (rounds r F.distill).S)) = ∅
+    rw [badR_empty r F.distill]
+    ext s
+    simp [BS5Tower.cellBad]
+
+/-- The input with exact magic states has norm one. -/
+theorem sum_norm_inVec_w0_sq (F : FCirc Out) : ∑ σ, ‖F.inVec F.w0 σ‖ ^ 2 = 1 := by
+  rw [sum_norm_inVec_sq]
+  refine prod_eq_one fun s _ => ?_
+  simp only [w0, magZ, bf, Bool.false_eq_true, ↓reduceIte, zero_mul, CSSTower.sg_zero, one_mul]
+  split_ifs
+  · exact MagicRealize.sum_norm_magA_sq
+  · exact BS5Compile.sum_norm_magY_sq
+
+end FCirc
+
+/-- **The layout on the line keeps the law of the records on every input**: the outcome
+distribution of `A.loc e` on the input `ρ` is that of `A` on `ρ`. -/
+theorem sum_recDistI_loc {Out : Type} [DecidableEq Out] (A : UCirc Out) {N : ℕ}
+    (e : A.C.Q ≃ Fin N) (ρ : Matrix (A.C.Q → F2) (A.C.Q → F2) ℂ) (x : Out) :
+    ∑ r', (if (A.loc e).C.readout r' = x then
+      recDistI (rebase (A.loc e).C ((A.loc e).bas r')) ρ 0 r' else 0) =
+    ∑ κ, if A.C.readout κ = x then recDistI (rebase A.C (A.bas κ)) ρ 0 κ else 0 := by
+  set path := LineBitTower.linePath e
+  have hpath : CSSLine.PathOK path A.C.prog := CSSLine.pathOK_linePath e _
+  have e1 : ∀ r' : (A.loc e).C.L → Bool,
+      (if (A.loc e).C.readout r' = x then
+        recDistI (rebase (A.loc e).C ((A.loc e).bas r')) ρ 0 r' else 0) =
+      ∑ κ : A.C.L → Bool, if (fun l => r' (CSSLine.main A.C path l)) = κ then
+        (if A.C.readout κ = x then
+          recDistI (BS5Tower.convR (rebase A.C (A.bas κ)) path) ρ 0 r' else 0) else 0 := by
+    intro r'
+    rw [Finset.sum_ite_eq]
+    simp only [Finset.mem_univ, ↓reduceIte]
+    rfl
+  simp only [e1]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun κ _ => ?_
+  split_ifs with hx
+  · rw [← BS5Tower.convR_record_law (rebase A.C (A.bas κ)) hpath ρ κ]
+    exact Finset.sum_congr rfl fun r' _ => rfl
+  · simp
 
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {k : ℕ}
 
@@ -87,12 +160,19 @@ noncomputable def hitS (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (facF 
     (Ω : Finset (lineU g r e).C.L) : Finset (facF g r).S :=
   univ.filter fun s => (Sum.inr ((facF g r).sq s) : (lineU g r e).C.L) ∈ Ω
 
--- SKEL unit=g15.lf_tol size=M route=bornLaw_withWaits, loc_bornLaw; Tol.rounds tol_wordF at B = ∅
 /-- **The ideal circuit computes the word**: the outcome `y` has the probability
 `|⟨y| g_k ⋯ g_1 |0…0⟩|²`. -/
 theorem bornLaw_lineU (g : Fin k → CTGate ι) (r : ℕ) {N : ℕ} (e : (facF g r).Q ≃ Fin N)
     (y : ι → F2) : (lineU g r e).bornLaw y = ‖word g ket0 y‖ ^ 2 := by
-  sorry
+  have hT : (facF g r).lawOn (fun _ => false) (facF g r).w0 y =
+      ‖word g ket0 y‖ ^ 2 * ∑ σ, ‖(facF g r).inVec (facF g r).w0 σ‖ ^ 2 :=
+    FCirc.Tol.rounds r (tol_wordF g) ∅ (FCirc.badR_empty r _) (fun _ => false) _
+      (fun _ _ => rfl) y
+  calc (lineU g r e).bornLaw y = ((facU g r).loc e).bornLaw y :=
+        congrFun (BS5Inj.bornLaw_withWaits _) y
+    _ = (facU g r).bornLaw y := congrFun (UCirc.loc_bornLaw (facU g r) e) y
+    _ = (facF g r).lawOn (fun _ => false) (facF g r).w0 y := FCirc.bornLaw_toU _ _ y
+    _ = _ := by rw [hT, FCirc.sum_norm_inVec_w0_sq, mul_one]
 
 -- SKEL unit=g15.lf_tol size=L route=faultLaw_withWaits; Pauli on slots into w, others harmless
 /-- **Faults of the encoders that the factories correct** (Gottesman, Section 13.4): Pauli
