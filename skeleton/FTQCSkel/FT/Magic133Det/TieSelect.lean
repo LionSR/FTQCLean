@@ -67,11 +67,28 @@ theorem rselML_apply (R : RSelLoc ι → Op4 ι) :
       prodML (Fin 2 × ι) (Op4 ι) fun q => R (Sum.inl q) := by
   rw [rselML, mlSumElim_apply, LinearMap.flip_apply, LinearMap.mul_apply']
 
--- SKEL unit=g13.tt_select size=S route=a product operator with one factor is supported there
+/-- The one-qubit operator `N` on the qubit `q` of the spare pair acts on that qubit only. -/
+theorem isSupportedOn_spareSite (N : Matrix F2 F2 ℂ) (q : Fin 2 × ι) :
+    (spareSite N q).IsSupportedOn {((1 : Fin 2), q)} := by
+  have h : Function.update (fun _ => (1 : Matrix F2 F2 ℂ)) ((1 : Fin 2), q) N =
+      fun x => if x ∈ ({((1 : Fin 2), q)} : Finset (Fin 2 × (Fin 2 × ι))) then N else 1 := by
+    funext x
+    by_cases hx : x = (1, q)
+    · subst hx
+      simp
+    · simp [hx]
+  rw [spareSite, h]
+  exact Matrix.isSupportedOn_piKron_ite _ fun _ => N
+
 /-- Every selected gate is an operator of its location. -/
 theorem rselGate_mem_rselLoc (W : ZMod 2 → Fin 2 × ι → Matrix F2 F2 ℂ) (p : RSelLoc ι)
     (a : ZMod 2) : rselGate W p a ∈ rselLoc p := by
-  sorry
+  rcases p with q | q
+  · change (if a = 0 then 1 else swapPairs q) ∈ rselLoc (Sum.inl q)
+    split_ifs
+    · exact (Subalgebra.mem_toSubmodule _).2 (one_mem _)
+    · exact isSupportedOn_swapPairs q
+  · exact isSupportedOn_spareSite (W a q) q
 
 -- SKEL unit=g13.tt_select size=M route=the factors commute and multiply to the product operator
 /-- The one-qubit gates `W q` on the qubits of the spare pair apply `⨂ W` to the spare pair. -/

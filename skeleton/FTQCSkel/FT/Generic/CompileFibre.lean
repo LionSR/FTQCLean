@@ -148,7 +148,67 @@ theorem dconj_step_uni {M I : Type} [Fintype M] [DecidableEq M] [Fintype I]
   · rw [dconj_mul, dconj_mul, dconj_conjTranspose]
   · exact dconj_zero Q eb e₀
 
+/-- The decoded register with the environments of a block carried in its syndrome register,
+regrouped as the decoded register without environments times the environments of the physical
+systems. -/
+def regD (eb : B' ≃ B × W) (Lb Rb E : Type) :
+    (B → Lb) × (B → Rb × (W → E)) ≃ ((B → Lb) × (B → Rb)) × (B' → E) :=
+  (EnvCode.eD B (W → E) Lb Rb).trans (Equiv.prodCongr (Equiv.refl _) (cur eb E))
+
+omit [DecidableEq B] [DecidableEq B'] in
+/-- **The \*-decoder of the compiled circuit is the \*-decoder of the register times the identity
+on the environments**, regrouped. -/
+theorem wd_eq_gd : wd Q eb e₀ =
+    (gd Q eb ⊗ₖ (1 : Matrix (B' → Eb) (B' → Eb) ℂ)).submatrix (regD eb Lb Rb Eb) id := by
+  ext ⟨x, q⟩ ⟨σ, e⟩
+  simp [wd, gd, BlockCode.gDec_envExt, regD, regE, Matrix.one_apply, Equiv.eq_symm_apply]
+
+omit [DecidableEq B] [DecidableEq B'] [DecidableEq W] [Fintype Lb] [DecidableEq Lb] [Fintype Rb]
+  [Fintype Eb] in
+/-- An operator on the logical register, with the identity on the syndrome registers and the
+environments, regrouped. -/
+theorem kronecker_one_eq_submatrix (P : Matrix (B → Lb) (B → Lb) ℂ) :
+    P ⊗ₖ (1 : Matrix (B → Rb × (W → Eb)) (B → Rb × (W → Eb)) ℂ) =
+      ((P ⊗ₖ (1 : Matrix (B → Rb) (B → Rb) ℂ)) ⊗ₖ (1 : Matrix (B' → Eb) (B' → Eb) ℂ)).submatrix
+        (regD eb Lb Rb Eb) (regD eb Lb Rb Eb) := by
+  have h : (1 : Matrix (B → Rb × (W → Eb)) (B → Rb × (W → Eb)) ℂ) =
+      ((1 : Matrix (B → Rb) (B → Rb) ℂ) ⊗ₖ (1 : Matrix (B' → Eb) (B' → Eb) ℂ)).submatrix
+        ((EnvCode.eP B Rb (W → Eb)).trans (Equiv.prodCongr (Equiv.refl _) (cur eb Eb)))
+        ((EnvCode.eP B Rb (W → Eb)).trans (Equiv.prodCongr (Equiv.refl _) (cur eb Eb))) := by
+    rw [one_kronecker_one, submatrix_one_equiv]
+  rw [h]
+  ext ⟨x, q⟩ ⟨x', q'⟩
+  simp only [submatrix_apply, kroneckerMap_apply, regD, Equiv.trans_apply, Equiv.prodCongr_apply,
+    Prod.map, mul_assoc]
+  rfl
+
+omit [DecidableEq B'] in
+/-- **Decoding an operator on the logical register**: conjugating it, with the identity on the
+syndrome registers and the environments, back by the \*-decoder of the compiled circuit gives
+its conjugate by the \*-decoder of the register, with the identity on the environments. -/
+theorem conjTranspose_wd_mul_kronecker_mul_wd (P : Matrix (B → Lb) (B → Lb) ℂ) :
+    (wd Q eb e₀)ᴴ * (P ⊗ₖ (1 : Matrix (B → Rb × (W → Eb)) (B → Rb × (W → Eb)) ℂ)) *
+        wd Q eb e₀ =
+      ((gd Q eb)ᴴ * (P ⊗ₖ (1 : Matrix (B → Rb) (B → Rb) ℂ)) * gd Q eb) ⊗ₖ
+        (1 : Matrix (B' → Eb) (B' → Eb) ℂ) := by
+  classical
+  rw [wd_eq_gd, kronecker_one_eq_submatrix eb, conjTranspose_submatrix, submatrix_mul_equiv,
+    submatrix_mul_equiv, submatrix_id_id, conjTranspose_kronecker, conjTranspose_one,
+    ← mul_kronecker_mul, ← mul_kronecker_mul, Matrix.one_mul, Matrix.one_mul]
+
 end Decode
+
+/-- The trace of an operator on a register and an auxiliary register against the indicator of
+a set of basis states of the first register is its diagonal summed over that set and over the
+auxiliary register. -/
+theorem trace_diagonal_kronecker_one_mul {X S : Type} [Fintype X] [DecidableEq X] [Fintype S]
+    [DecidableEq S] (p : X → Prop) [DecidablePred p] (A : Matrix (X × S) (X × S) ℂ) :
+    ((diagonal fun x => if p x then (1 : ℂ) else 0) ⊗ₖ (1 : Matrix S S ℂ) * A).trace =
+      ∑ x with p x, ∑ s, A (x, s) (x, s) := by
+  rw [← diagonal_one, diagonal_kronecker_diagonal, trace, Fintype.sum_prod_type,
+    Finset.sum_filter]
+  refine Finset.sum_congr rfl fun x _ => ?_
+  split_ifs <;> simp [diagonal_mul, *]
 
 end Compile
 
@@ -312,16 +372,46 @@ theorem decRect_state_eq (k : ℕ) (hk : k ≤ n + 2) (d : M) :
       r.toViewRealization.listComp_loc_eq_uni]
     exact (congrFun (H.fibre_step_rect r e₀ Bd ⟨k, hlt⟩ _) d).symm
 
--- SKEL unit=g14.tc_fibre size=M route=decRect_state_eq at k = n + 2 and state_eq_listComp_rect;
---   the diagonal of dconj X summed over the syndromes with the logical readout is the trace
---   of X against the readout of C' by read_dec and read_eq (wd restricted to the register is
---   gd ⊗ 1 on the environments); sum over the fibres of mdec
+omit [Fintype M] [DecidableEq M] [Fintype M'] [DecidableEq M'] in
+/-- **The readout of a decoded operator**: its diagonal summed over the syndrome registers and
+the logical readouts with outcome `o` from the decoded memory `d` is the diagonal of the operator
+summed over the environments and the physical readouts with outcome `o`. -/
+theorem sum_dconj_read (d : M) (o : Out)
+    (Z : Matrix ((B' → Lb') × (B' → Eb)) ((B' → Lb') × (B' → Eb)) ℂ) :
+    ∑ x with C.read d x = o, ∑ s, dconj H.code H.eb e₀ Z (x, s) (x, s) =
+      ∑ σ with H.rd d σ = o, ∑ e, Z (σ, e) (σ, e) := by
+  refine (trace_diagonal_kronecker_one_mul (fun x => C.read d x = o) _).symm.trans
+    (Eq.trans ?_ (trace_diagonal_kronecker_one_mul (fun σ => H.rd d σ = o) Z))
+  rw [dconj, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.trace_mul_comm, ← Matrix.mul_assoc,
+    ← Matrix.mul_assoc, conjTranspose_wd_mul_kronecker_mul_wd, ← H.read_dec]
+
 /-- **The decoded rectangles have the outcome distribution of the realization.** -/
 theorem decRect_out_eq (o : Out) :
     ∑ m, ∑ x with C.read m x = o, ∑ s,
         ((H.decRect r e₀ Bd).state (C.inState ⊗ₖ H.env0 r) (n + 2) m (x, s) (x, s)).re =
       r.toViewRealization.out o := by
-  sorry
+  have hst : ∀ m, (H.decRect r e₀ Bd).state (C.inState ⊗ₖ H.env0 r) (n + 2) m =
+      ∑ m' with H.mdec m' = m,
+        dconj H.code H.eb e₀ (r.toViewRealization.toRealization.state (n' + 2) m') := by
+    intro m
+    rw [H.decRect_state_eq r e₀ Bd (n + 2) le_rfl m, List.take_of_length_le (by simp),
+      H.state_eq_listComp_rect r Bd]
+  set Y := r.toViewRealization.toRealization.state (n' + 2)
+  have h1 : ∀ m, ∑ x with C.read m x = o, ∑ s,
+      ((H.decRect r e₀ Bd).state (C.inState ⊗ₖ H.env0 r) (n + 2) m (x, s) (x, s)).re =
+        ∑ m' with H.mdec m' = m,
+          (∑ x with C.read (H.mdec m') x = o, ∑ s,
+            dconj H.code H.eb e₀ (Y m') (x, s) (x, s)).re := by
+    intro m
+    simp only [hst, Matrix.sum_apply, Complex.re_sum]
+    rw [Finset.sum_congr rfl fun x _ => Finset.sum_comm, Finset.sum_comm]
+    refine Finset.sum_congr rfl fun m' hm' => ?_
+    rw [(Finset.mem_filter.1 hm').2]
+  change _ = ∑ m', ∑ σ with C'.read m' σ = o, ∑ e, (Y m' (σ, e) (σ, e)).re
+  rw [Finset.sum_congr rfl fun m _ => h1 m, Finset.sum_fiberwise]
+  refine Finset.sum_congr rfl fun m' _ => ?_
+  rw [H.sum_dconj_read e₀, Complex.re_sum]
+  simp only [Complex.re_sum, H.read_eq]
 
 /-- **The decoded rectangles of a realization of a compiled level**, with their initial
 syndromes and their outcome distribution (Gottesman, Lemma 14.5 in decoded coordinates). -/
