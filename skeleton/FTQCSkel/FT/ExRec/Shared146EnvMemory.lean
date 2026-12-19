@@ -85,6 +85,44 @@ namespace HilbertMB
 
 open HilbertStrip Compile
 
+section Place
+
+variable {B X Y : Type} [Fintype B] [Fintype X]
+
+/-- A product of operators on the blocks `B ⊕ X` is the Kronecker product of the products on
+the blocks of `B` and on the blocks of `X`. -/
+theorem piKron_sum_elim (K : B ⊕ X → Matrix Y Y ℂ) :
+    piKron K = sumKron (Z := fun _ => Y) (W := fun _ => Y) (piKron fun b => K (Sum.inl b))
+      (piKron fun x => K (Sum.inr x)) := by
+  ext σ τ
+  simp only [piKron_apply, sumKron_apply, Fintype.prod_sum_type]
+
+variable [DecidableEq B] [DecidableEq X] [DecidableEq Y]
+
+/-- An operator on a block of `B` is, on the blocks `B ⊕ X`, its Kronecker product with the
+identity on the blocks of `X`. -/
+theorem place1_inl (b : B) (N : Matrix Y Y ℂ) :
+    BlockCode.place1 (Sum.inl b : B ⊕ X) N =
+      sumKron (Z := fun _ => Y) (W := fun _ => Y) (BlockCode.place1 b N) 1 := by
+  rw [BlockCode.place1, piKron_sum_elim, BlockCode.place1,
+    show (1 : Matrix (X → Y) (X → Y) ℂ) = piKron fun _ => 1 from piKron_one.symm]
+  congr 2
+  funext c
+  simp [Function.update_apply]
+
+/-- An operator on a block of `X` is, on the blocks `B ⊕ X`, the Kronecker product of the
+identity on the blocks of `B` with it. -/
+theorem place1_inr (x : X) (N : Matrix Y Y ℂ) :
+    BlockCode.place1 (Sum.inr x : B ⊕ X) N =
+      sumKron (Z := fun _ => Y) (W := fun _ => Y) 1 (BlockCode.place1 x N) := by
+  rw [BlockCode.place1, piKron_sum_elim, BlockCode.place1,
+    show (1 : Matrix (B → Y) (B → Y) ℂ) = piKron fun _ => 1 from piKron_one.symm]
+  congr 2
+  funext c
+  simp [Function.update_apply]
+
+end Place
+
 namespace SegLevel
 
 variable {Out : Type} [DecidableEq Out]
@@ -170,11 +208,14 @@ theorem envSyn0_trace : (H.envSyn0 X).trace = 1 := by
   rw [envSyn0, trace_submatrix_equiv, trace_kronecker, H.syn0_trace, BlockCode.synZeroG_trace,
     one_mul]
 
--- SKEL unit=g14.s6_mem size=M route=place1 at inl b is place1 ⊗ 1, at inr x is 1 ⊗ place1
 /-- The syndromes of the encoded input pass the `0`-filter of every block. -/
 theorem envSyn0_filt (b : B ⊕ X) :
     BlockCode.place1 b (H.code.filt 0) * H.envSyn0 X = H.envSyn0 X := by
-  sorry
+  have hS : H.envSyn0 X =
+      sumKron (Z := fun _ => Rb) (W := fun _ => Rb) H.syn0 (H.code.synZeroG X) := rfl
+  rcases b with b | x
+  · rw [place1_inl, hS, sumKron_mul, H.syn0_filt b, Matrix.one_mul]
+  · rw [place1_inr, hS, sumKron_mul, BlockCode.place1_filt_mul_synZeroG, Matrix.one_mul]
 
 -- SKEL unit=g14.s6_mem size=L route=gd for envEb is gd ⊗ gd of X × W; H.input_eq; encEnv
 /-- The input of the compiled circuit with environment blocks is the encoded input. -/
