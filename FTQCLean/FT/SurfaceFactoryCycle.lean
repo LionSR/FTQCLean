@@ -12,8 +12,9 @@ Each active instruction has four separate physical ports. Port zero
 performs the instruction. First, ports one through three each run a
 noisy memory step on a different pair of the six patches. Every patch
 participates exactly once, including the work patch. The smaller
-two-patch injection test uses just the first pair. Unused ports remain
-in the budget. All syndrome reports are part of the private record.
+two-patch injection test uses just the first pair. A shorter feedback
+branch still executes all remaining sweeps. All syndrome reports
+are part of the private record.
 
 This specifies noise between operations of the candidate circuit.
 Noisy storage of the waiting children is added separately in
@@ -96,8 +97,22 @@ theorem branch {D : Cycle m} (ok : D.Good) (a : Act n) (free : Device.Clifford a
   · exact Or.inl (by rw [h, smul_zero])
   · exact Or.inr ⟨q, b * c, hq, by rw [hc, mul_smul]⟩
 
+/-- A padded slot still performs its full noisy sweep on live data. -/
+noncomputable def padding (n : ℕ) : (l : ℕ) → (Fin l → Cycle m) → Run n m Unit
+  | 0, _ => Process.ret _ ()
+  | l + 1, D => ((D 0).sweep n).thenDo (padding n l fun i => D i.succ)
+
+theorem padding_lands {D : Fin l → Cycle m} (ok : ∀ i, (D i).Good)
+    {ψ : SurfReg n m → ℂ} (enc : ψ ∈ surfRegCode n m) :
+    (padding n l D).Lands ψ ψ := by
+  induction l with
+  | zero => exact Process.lands_ret () _
+  | succ l ih =>
+    rw [padding]
+    exact (sweep_lands (ok 0) enc).comp (ih (D := fun i => D i.succ) (fun i => ok i.succ))
+
 noncomputable def execute : {l : ℕ} → Gadget n l → (Fin l → Cycle m) → Run n m Unit
-  | _, .halt, _ => Process.ret _ ()
+  | l, .halt, D => padding n l D
   | _, .step a next, D => ((D 0).act a).bind fun b => execute (next b) (fun i => D i.succ)
 
 theorem executes {G : Gadget n l} (D : Fin l → Cycle m) (ok : ∀ i, (D i).Good)
@@ -108,7 +123,9 @@ theorem executes {G : Gadget n l} (D : Fin l → Cycle m) (ok : ∀ i, (D i).Goo
     rw [Gadget.Lands] at lands
     obtain ⟨c, rfl⟩ := lands
     rw [execute]
-    exact (Process.lands_ret () _).smul _
+    intro r
+    obtain ⟨a, ha⟩ := padding_lands ok enc r
+    exact ⟨a * c, by rw [ha, mul_smul]⟩
   | step a next ih =>
     rw [Device.Free] at free
     rw [Gadget.Lands] at lands

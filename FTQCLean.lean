@@ -2244,6 +2244,8 @@ import FTQCLean.FT.SurfaceFactoryTerminal
 import FTQCLean.FT.SurfaceFactoryCandidate
 import FTQCLean.FT.SurfaceFactoryHold
 import FTQCLean.FT.SurfaceFactoryWait
+import FTQCLean.FT.SurfaceFactoryTrace
+import FTQCLean.FT.SurfaceFactoryCalendar
 import FTQCLean.FT.SurfaceFactoryGrowthTP
 import FTQCLean.FT.SurfaceFactoryFresh
 import FTQCLean.FT.SurfaceFactoryGrowthStage
@@ -2262,6 +2264,10 @@ import FTQCLean.FT.SurfaceFactoryFiveQubit
 import FTQCLean.FT.SurfaceFactoryEncoder
 import FTQCLean.FT.SurfaceFactoryEncoderCorrect
 import FTQCLean.FT.SurfaceFactoryRaw
+import FTQCLean.FT.SurfaceFactoryRawIdle
+import FTQCLean.FT.SurfaceFactoryIdleSource
+import FTQCLean.FT.SurfaceFactoryPace
+import FTQCLean.FT.SurfaceFactorySynchronous
 import FTQCLean.FT.SurfaceFactoryRawThreshold
 import FTQCLean.FT.SurfaceFactorySweep
 import FTQCLean.FT.SurfaceFactorySweepThreshold
@@ -2286,6 +2292,15 @@ import FTQCLean.FT.SurfaceFactoryRegister
 import FTQCLean.FT.SurfaceFactoryOnDemand
 import FTQCLean.FT.SurfaceCodeThreshold
 import FTQCLean.FT.SurfaceFactoryLatency
+import FTQCLean.FT.SurfaceFactoryOverlap
+import FTQCLean.FT.SurfaceFactoryConcurrent
+import FTQCLean.FT.SurfaceFactoryExecution
+import FTQCLean.FT.SurfaceFactoryRequests
+import FTQCLean.FT.SurfaceFactoryCompact
+import FTQCLean.FT.SurfaceFactoryPrivateTape
+import FTQCLean.FT.SurfaceFactorySharedSchedule
+import FTQCLean.FT.SurfaceFactoryWaitingBound
+import FTQCLean.FT.SurfaceFactorySharedSlot
 import FTQCLean.FT.SurfaceFactoryCapacity
 import FTQCLean.FT.SurfaceCodeWaitingThreshold
 import FTQCLean.FT.Tower.DistilledRecompose

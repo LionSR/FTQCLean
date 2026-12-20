@@ -78,7 +78,7 @@ theorem cnot_alter (i : Fin 4) (ψ : Wave) :
   rfl
 
 noncomputable def toggle (D : Bank m 8) (u : Label) (i : Fin 4) : Run 6 m Unit :=
-  if u.val i = 0 then Process.ret _ () else cnot D i.succ 0 (Fin.succ_ne_zero i)
+  if u.val i = 0 then Cycle.padding 6 8 D else cnot D i.succ 0 (Fin.succ_ne_zero i)
 
 theorem toggle_lands {D : Bank m 8} (ok : Clear D) (u : Label) (i : Fin 4) (ψ : Wave) :
     (toggle D u i).Lands (encode m ψ) (encode m (alter (fun x => x i * u.val i) ψ)) := by
@@ -88,7 +88,7 @@ theorem toggle_lands {D : Bank m 8} (ok : Clear D) (u : Label) (i : Fin 4) (ψ :
     change Process.Lands _ _ (encode m (alter 0 ψ))
     have hz : alter 0 ψ = ψ := by funext z; simp [alter]
     rw [hz]
-    exact Process.lands_ret _ _
+    exact Cycle.padding_lands ok (encode_mem _ _)
   · simp only [h, one_ne_zero, ↓reduceIte, mul_one, ← cnot_alter]
     exact cnot_lands ok _ _ _ _
 

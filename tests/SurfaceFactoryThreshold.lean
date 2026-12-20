@@ -248,4 +248,214 @@ example :
       simp [mass, Logical.ket, Pi.single_apply]
     exact (bound program id L _ p h.nonneg (by rwa [law]) (fun _ => le_rfl) _ unit).2.2
 
+namespace RawIdleRegression
+
+open Raw SurfaceGrowth CodeGrowth GateTeleportation
+
+-- On the last tick the southeast CNOT has the northwest wire idle.
+-- An X there moves a nonzero ideal amplitude off the two Z checks.
+private def fault : Raw.Idle.Faults :=
+  Sum.elim (fun _ => 0) (fun s => if s = (4, 0) then ((1, 0), 0) else 0)
+
+private theorem earlier (j : Fin 5) (hj : j ≠ 4) (v : Bits5 → ℂ) :
+    Raw.Idle.layer fault j v = Raw.gate 0 j (Idle.wires j 0) (Idle.wires j 1) v := by
+  have h (q : Raw.Wire) : Idle.mark fault j q = 0 := by simp [Idle.mark, fault, hj]
+  rw [Idle.layer]
+  simp_rw [h]
+  change W 0 0 *ᵥ _ = _
+  rw [W_zero, one_mulVec]
+  rfl
+
+private theorem mask (q : Raw.Wire) :
+    Idle.mark fault 4 q = ((Pi.single nw 1 : Bits5) q, 0) := by
+  rw [Idle.mark, sum_eq_single (0 : Fin 3)]
+  · have he : Idle.idle 4 0 = nw := rfl
+    simp [he, fault, Pi.single_apply, eq_comm]
+    split_ifs <;> rfl
+  · intro i _ hi
+    simp [fault, hi]
+  · simp
+
+private def faults : Raw.Marks Unit (Fin 25) 1 where
+  merge _ _ := ⟨fun _ => [], 0, 0⟩
+  x _ _ := false
+  z _ _ := false
+  read _ _ := false
+  encoder _ _ := ((1, 0), 0)
+
+private noncomputable def path (_ : Unit) := ({Idle.index (.inr (4, 0))} : Finset (Fin 25))
+
+private theorem single : Idle.pattern path faults () (Function.Embedding.refl _) = fault := by
+  funext a
+  rcases a with a | a <;> simp [Idle.pattern, path, fault, faults]
+
+example : Raw.Idle.run (Idle.pattern path faults () (Function.Embedding.refl _)) 0 = 0 ∧
+    Raw.run 0 0 ≠ 0 := by
+  rw [single]
+  constructor
+  · rw [Idle.run, earlier 3 (by decide), earlier 2 (by decide), earlier 1 (by decide),
+      earlier 0 (by decide), Idle.layer]
+    simp_rw [mask]
+    change (W (Pi.single nw 1) 0 *ᵥ Raw.run 0) 0 = 0
+    rw [W, ZFrame.zph_zero, Matrix.mul_one, Code.shift_mulVec_apply, zero_add, Raw.run_apply]
+    simp [ketZero, nw, ne, sw, se, mid]
+  · rw [Raw.run_apply]
+    simp [ketZero, magicStateT_apply, invRoot_ne]
+
+end RawIdleRegression
+
+-- Six encoder ticks, two growth strips, one level of distillation.
+example : Timing.ticks 1 1 = 1154 ∧ Sweep.Latency.steps 2 (Timing.ticks 1 1) 6 = 110928 :=
+  by decide
+
+example (u : Label) : ∃ l r : List Timing.Slot,
+    Timing.schedule = l ++ (Timing.loadPort u, some u) :: r ∧ l.length + 1 = Hold.delay u :=
+  Timing.release_at u
+
+example {m : ℕ} (D : Addr → Device m) :
+    Timing.Trace (Timing.ports D) Timing.schedule (round D) ∧
+      (Timing.schedule.map Prod.fst).Nodup ∧ Timing.schedule.length = 1146 :=
+  ⟨Timing.round_trace D, Timing.nodup, Timing.length⟩
+
+namespace Timed
+
+open Sweep.Latency.Concurrent
+
+private abbrev Table := Locations 1 1 2 6
+
+example : Fintype.card Raw.Idle.Address = 25 := Raw.Idle.card
+
+open scoped Classical in
+example (L : Raw.Marks (Finset Table) Table 2) (ω : Finset Table) (i : Fin 110928) :
+    Timing.Production 1 1154
+      ((Sweep.Latency.Concurrent.grid id L i 0).plant.sample ω) :=
+  Timing.placed id L ω (supplyPort (group (n := 2) (W := 1154) (k := 6) i))
+
+open scoped Classical in
+example (L : Raw.Marks (Finset Table) Table 2) (ω : Finset Table) :
+    Executes (by decide : 0 < 2) 1 1154 110928 (rows id L ω)
+      (program.compile selectSite) 0
+      (run (rows id L ω) (by decide : 0 < 2) 1154 (program.compile selectSite) 0) :=
+  scheduled id L (by decide) program ω
+
+-- The same program needs 48 factory reservations for 110,928 rows.
+-- Any two loads on a path use distinct increasing reservations.
+example : Fintype.card Table = 110928 * Fintype.card (Layout.Instruction 2) +
+    48 * Fintype.card (Layout.Tree 24 1 1) := by
+  have hr : Sweep.Latency.steps 2 (Timing.ticks 1 1) 6 = 110928 := by decide
+  simp only [Table, Locations, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin,
+    hr, Nat.reduceMul, Nat.reduceAdd]
+
+open scoped Classical in
+example (L : Raw.Marks (Finset Table) Table 2) (ω : Finset Table) (bits : ℕ → F2) :
+    (requests 1154 bits (program.compile selectSite) 0).Pairwise
+      (fun i j => i / 2311 < j / 2311) :=
+  ((scheduled id L (by decide) program ω).separated bits).2
+
+open scoped Classical in
+example (L : Raw.Marks (Finset Table) Table 2) (ω : Finset Table) (bits : ℕ → F2) :
+    (requests 1154 bits (program.compile selectSite) 0).Pairwise
+      (fun i j => ∀ hi hj,
+        Disjoint (Sweep.Latency.Concurrent.grid id L ⟨i, hi⟩ 0).plant.region
+          (Sweep.Latency.Concurrent.grid id L ⟨j, hj⟩ 0).plant.region) :=
+  requests_apart id L (by decide) program ω bits
+
+example (β u : ℝ) :
+    110928 * β + 48 * u = 144 * β + 48 * u + 110784 * β := by
+  have h := charge 2 1154 6 β u
+  norm_num [Sweep.Latency.steps, Sweep.Latency.count, Sweep.Latency.pairs,
+    Sweep.steps, Sweep.width] at h
+  exact h
+
+-- The same 48 private records, including any rejected deliveries,
+-- suffice for the whole output law at every physical support law.
+section Recorded
+
+variable (L : Raw.Marks (Finset Table) Table 2)
+
+open scoped Classical in
+example (w : Finset Table → ℝ) (ψ : State 2) :
+    (Sweep.Latency.compile (by decide) 1154 program).physical
+        (Sweep.Latency.Concurrent.physical id L) (Draw.weightAt (reports id L) w) (encode 2 ψ) =
+      output id L (by decide) program w ψ :=
+  recorded_eq id L (by decide) program w ψ
+
+open scoped Classical in
+example (w : Finset Table → ℝ) :
+    pathLaw (id ∘ Draw.seed (reports id L)) (Draw.weightAt (reports id L) w) = w := by
+  rw [Draw.path_eq]
+  funext Φ
+  simp [pathLaw, sum_filter]
+
+open scoped Classical in
+example (i : Fin 110928) (t : Observation id L) :
+    let x := readOp id L i (by decide : (0 : Fin 3) ≠ 1) (fun _ => 0)
+    x.out t = (Sweep.Latency.Concurrent.physical id L i 0 t).supply ∧ mass (x.out t) = 1 :=
+  read_eq id L i (by decide : (0 : Fin 3) ≠ 1) (fun _ => 0) t
+
+open scoped Classical in
+example (j : Fin 48) (t : Observation id L) (h : status id L j t = .reject) :
+    state id L j t = resetZero 2 ∧ status id L j t ≠ .good :=
+  rejection id L j t h
+
+open scoped Classical in
+example (j : Fin 48) :
+    ∃ (D : Retry → Node (id : Finset Table → Finset Table) 2)
+      (C : Retry → Label → Plant (id : Finset Table → Finset Table) 25 1 0)
+      (q : Observation id L → Plant.Observation D C),
+      (∀ c, (Plant.rounds D C c).Law (Plant.nodeFail D C c) (Plant.children D C c)) ∧
+      ∀ t, ¬ ZeroBranch (Plant.rounds D C) (q t) ∧
+        stepLabel (Plant.rounds D C) (q t) = status id L j t ∧
+        (if status id L j t = .reject then (resetZero 2).ket
+          else stepState (Plant.rounds D C) (q t)) = (state id L j t).ket := by
+  obtain ⟨D, C, q, _, _, law, choice, _⟩ := round_execution (r := 0) id L j
+  refine ⟨D, C, q, law, fun t => ?_⟩
+  obtain ⟨_, label, replacement⟩ := choice t
+  exact ⟨Plant.no_zero_branch D C _, label, by rwa [← label]⟩
+
+open scoped Classical in
+example {p : ℝ} (hp : 0 ≤ p) (small : p < cutoff 25) {w : Finset Table → ℝ}
+    (noise : IsLocalStochastic w (fun _ => p)) (j : Fin 48) :
+    ∑ t with status id L j t ≠ .good, Draw.weightAt (reports id L) w t ≤
+      factoryBound 15 3 3 (injWeight 25 p) (21774 * cost p 3) 1 := by
+  have law : pathLaw id w = w := by funext Φ; simp [pathLaw, sum_filter]
+  exact prob_not_good id L j hp small noise.nonneg (by rwa [law])
+
+end Recorded
+
+-- The error and volume guarantee for the concurrent evaluator,
+-- at an explicit physical rate with no liveness or ideal-supply premise.
+open scoped Classical in
+example :
+    ∃ C : ℝ, 0 < C ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 →
+      ∃ K r, (Fintype.card (Locations K r 2 6) : ℝ) ≤
+          1148 * 124 * 144 * (C * (1 + Real.log (144 / ε))) ^ 4 +
+            190023 * 48 * (C * (1 + Real.log (144 / ε))) ^ 8 ∧
+        ∀ L : Raw.Marks (Finset (Locations K r 2 6)) (Locations K r 2 6) (K + 1),
+          statDist (output id L (by decide) program
+            (faultWeight fun _ => 1 / (10 : ℝ) ^ 16) (Logical.ket 0))
+            (program.law (Logical.ket 0)) ≤ ε := by
+  obtain ⟨B, hB, result⟩ := Sweep.Latency.Concurrent.uniform_threshold
+  have pos : 0 < B := zero_lt_one.trans_le hB
+  refine ⟨B, pos, fun ε hε he => ?_⟩
+  obtain ⟨K, r, _, _, _, count, bound⟩ := result 2 6 (by decide) ε hε he
+  refine ⟨K, r, ?_, ?_⟩
+  · have sites : ((max 1 (Sweep.steps 2 6) : ℕ) : ℝ) = 144 := by
+      norm_num [Sweep.steps, Sweep.width]
+    rw [sites, show ((8 * 6 : ℕ) : ℝ) = 48 from by norm_num] at count
+    exact count
+  · intro L
+    let p : Locations K r 2 6 → ℝ := fun _ => 1 / (10 : ℝ) ^ 16
+    have h : IsLocalStochastic (faultWeight p) p :=
+      isLocalStochastic_faultWeight (fun _ => by unfold p; norm_num)
+        (fun _ => by unfold p; norm_num)
+    have law : pathLaw id (faultWeight p) = faultWeight p := by
+      funext Φ
+      simp [pathLaw, sum_filter]
+    have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
+      simp [mass, Logical.ket, Pi.single_apply]
+    exact ((bound program id L).2 _ p h.nonneg (by rwa [law]) (fun _ => le_rfl) _ unit).2.2
+
+end Timed
+
 end SurfaceFactoryThresholdTest
