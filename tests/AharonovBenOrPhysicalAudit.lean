@@ -25,6 +25,7 @@ import FTQCLean.FT.AharonovBenOr.NativePolynomialHighPhase
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineBlank
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineResolved
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineShiftTest
+import FTQCLean.FT.AharonovBenOr.PolynomialMachineThirteen
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -295,4 +296,45 @@ run_cmd checkPhysicalAxioms #[
     ``TwoBlockSumBoundary.PolynomialFrame.fourier_carries,
     ``TwoBlockSumBoundary.PolynomialFrame.fourier_stage,
     ``TwoBlockSumBoundary.PolynomialFrame.blank_carries,
-    ``TwoBlockSumBoundary.PolynomialFrame.blank_stage]
+    ``TwoBlockSumBoundary.PolynomialFrame.blank_stage,
+    ``LevelReduction.Script.name_seq,
+    ``LevelReduction.RepairBank.join,
+    ``LevelReduction.LaneBody.protect,
+    ``LevelReduction.Checks.place,
+    ``LevelReduction.ScriptBook.schedule,
+    ``LevelReduction.TimedPart.procedures,
+    ``LevelReduction.Encodes.moves,
+    ``PolynomialMachine.decision_reliable,
+    ``PolynomialMachine.syndrome_effective,
+    ``PolynomialMachine.dit_moves,
+    ``PolynomialMachine.dit_resolved,
+    ``PolynomialMachine.dit_slice,
+    ``PolynomialMachine.dit_inside,
+    ``PolynomialMachine.dit_preserves,
+    ``PolynomialMachine.split_columns,
+    ``PolynomialMachine.Moves.spectators,
+    ``TwoBlockSumBoundary.PolynomialFrame.repair_moves,
+    ``TwoBlockSumBoundary.PolynomialFrame.physical_repair_reset,
+    ``TwoBlockSumBoundary.PolynomialFrame.physical_repair_sector,
+    ``TwoBlockSumBoundary.PolynomialFrame.physical_repair_restores,
+    ``TwoBlockSumBoundary.PolynomialFrame.physical_repair_confines,
+    ``TwoBlockSumBoundary.PolynomialFrame.installed_repair,
+    ``TwoBlockSumBoundary.PolynomialFrame.repair_stage,
+    ``TwoBlockSumBoundary.PolynomialFrame.two_repair_handoff,
+    ``TwoBlockSumBoundary.PolynomialFrame.installed_handoff,
+    ``TwoBlockSumBoundary.PolynomialFrame.physical_raise_moves,
+    ``TwoBlockSumBoundary.PolynomialFrame.product_amplitude,
+    ``TwoBlockSumBoundary.PolynomialFrame.raised_product,
+    ``TwoBlockSumBoundary.PolynomialFrame.toffoli_moves,
+    ``TwoBlockSumBoundary.PolynomialFrame.library_schedule,
+    ``TwoBlockSumBoundary.PolynomialFrame.library_procedures]
+
+run_cmd checkPhysicalAxioms #[
+    ``TwoBlockSumBoundary.PolynomialFrame.library_rule,
+    ``TwoBlockSumBoundary.PolynomialFrame.machine_sparse,
+    ``TwoBlockSumBoundary.PolynomialFrame.machine_threshold,
+    ``TwoBlockSumBoundary.PolynomialFrame.machine_uniform,
+    ``TwoBlockSumBoundary.PolynomialFrame.retains_simple,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.rate_pos,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.reduction,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.retained_threshold]
