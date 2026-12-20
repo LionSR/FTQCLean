@@ -44,16 +44,24 @@ def Bad (ω : Ω) : Prop := ∃ j, (run D ω j).Bad
 
 noncomputable def region : Finset Loc := univ.biUnion fun j => (D j).region
 
-theorem witnessed (D : Node path (K + 1)) (hp : 0 ≤ p) (small : p < threshold) :
-    Witnessed path (fun _ => p) (region D) (Bad D) (1146 * cost p (K + 2)) := by
+private theorem ports {ι : Type} [Fintype ι] (D : ι → Port path (K + 1))
+    (hp : 0 ≤ p) (small : p < threshold) :
+    Witnessed path (fun _ => p) (univ.biUnion fun j => (D j).region)
+      (fun ω => ∃ j, (D j).Bad ω) (Fintype.card ι * cost p (K + 2)) := by
   have W := Witnessed.biUnion (path := path) (ρ := fun _ => p) (fun _ => hp) univ
     (R := fun j => (D j).region) (E := fun j => (D j).Bad) (b := fun _ => cost p (K + 2))
     (fun j _ => (D j).witnessed (d := K + 2) (by omega) hp small)
   refine W.mono subset_rfl (fun ω h => ?_) ?_
   · obtain ⟨j, hj⟩ := h
     exact ⟨j, mem_univ _, hj⟩
-  · rw [sum_const, nsmul_eq_mul, card_univ, addr_card]
-    norm_num
+  · rw [sum_const, nsmul_eq_mul, card_univ]
+
+theorem witnessed (D : Node path (K + 1)) (hp : 0 ≤ p) (small : p < threshold) :
+    Witnessed path (fun _ => p) (region D) (Bad D) (21774 * cost p (K + 2)) := by
+  have all := ports D hp small
+  rw [addr_card] at all
+  push_cast at all
+  exact all
 
 end Node
 
@@ -103,7 +111,7 @@ theorem delivers (P : Plant path N₀ K r) {ω : Ω} (ok : ¬ P.Bad ω) :
 theorem witnessed (P : Plant path N₀ K r) (sep : P.Separated) (hp : 0 ≤ p)
     (small : p < threshold) (hr : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) :
     Witnessed path (fun _ => p) P.region P.Bad
-      (factoryBound 15 3 3 (injWeight N₀ p) (1146 * cost p (K + 2)) r) := by
+      (factoryBound 15 3 3 (injWeight N₀ p) (21774 * cost p (K + 2)) r) := by
   have hρ : ∀ _ : Loc, 0 ≤ p := fun _ => hp
   induction P with
   | leaf s => exact s.witnessed hp hr

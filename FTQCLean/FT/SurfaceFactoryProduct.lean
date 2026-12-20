@@ -26,7 +26,7 @@ variable {m : ℕ}
 abbrev SegmentAddr := MoveAddr ⊕ Fin 8 ⊕ MoveAddr
 abbrev DataAddr := Label × SegmentAddr
 
-noncomputable def segment (D : SegmentAddr → Device m) (u : Label) (p : Patch m) :
+noncomputable def segment (D : SegmentAddr → Cycle m) (u : Label) (p : Patch m) :
     Run 6 m Unit :=
   (compute (fun j => D (.inl j)) u).thenDo <|
     (consume (fun j => D (.inr (.inl j))) (0 : Fin 5) p).thenDo <|
@@ -43,7 +43,7 @@ theorem uncompute (u : Label) (f : F2 → ℂ) (ψ : Wave) :
   rw [alter, damp, alter, move_self, contribution]
   simp only [move, mask, join_head, query, ← add_assoc, add_comm (z 0) 1]
 
-theorem segment_tracks {D : SegmentAddr → Device m} (ok : ∀ j, ¬ (D j).Bad)
+theorem segment_tracks {D : SegmentAddr → Cycle m} (ok : ∀ j, (D j).Good)
     (u : Label) (p : Patch m) (ψ : Wave) :
     (segment D u p).Tracks (encode m ψ) (fun _ v =>
       ∃ f : F2 → ℂ, (p.Perfect → f = 1) ∧ v = encode m (fun z => contribution u f z * ψ z)) := by
@@ -57,7 +57,7 @@ theorem segment_tracks {D : SegmentAddr → Device m} (ok : ∀ j, ¬ (D j).Bad)
 
 abbrev Children (m : ℕ) := Label → Patch m
 
-noncomputable def accumulate (D : DataAddr → Device m) (p : Children m) :
+noncomputable def accumulate (D : DataAddr → Cycle m) (p : Children m) :
     List Label → Run 6 m Unit
   | [] => Process.ret _ ()
   | u :: l => (accumulate D p l).thenDo (segment (fun j => D (u, j)) u (p u))
@@ -77,7 +77,7 @@ private theorem prod_insert_update (S : Finset Label) (f : Factors) (ψ : Wave)
   refine prod_congr rfl fun i hi => ?_
   rw [Function.update_of_ne (ne_of_mem_of_not_mem hi h)]
 
-theorem accumulate_tracks {D : DataAddr → Device m} (ok : ∀ j, ¬ (D j).Bad)
+theorem accumulate_tracks {D : DataAddr → Cycle m} (ok : ∀ j, (D j).Good)
     (p : Children m) (l : List Label) (hl : l.Nodup) (ψ : Wave) :
     (accumulate D p l).Tracks (encode m ψ) (fun _ v =>
       ∃ f : Factors, Supported p f ∧ v = encode m (product l.toFinset f ψ)) := by
@@ -104,10 +104,10 @@ theorem accumulate_tracks {D : DataAddr → Device m} (ok : ∀ j, ¬ (D j).Bad)
       · exact (Function.update_of_ne h ..).trans (hf i hi)
     · rw [List.toFinset_cons, prod_insert_update _ _ _ _ _ (by simpa using hu), he]
 
-noncomputable def phases (D : DataAddr → Device m) (p : Children m) : Run 6 m Unit :=
+noncomputable def phases (D : DataAddr → Cycle m) (p : Children m) : Run 6 m Unit :=
   accumulate D p univ.toList
 
-theorem phases_tracks {D : DataAddr → Device m} (ok : ∀ j, ¬ (D j).Bad)
+theorem phases_tracks {D : DataAddr → Cycle m} (ok : ∀ j, (D j).Good)
     (p : Children m) (ψ : Wave) :
     (phases D p).Tracks (encode m ψ) (fun _ v =>
       ∃ f : Factors, Supported p f ∧

@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceFactoryPhase
-import FTQCLean.FT.SurfaceFactoryDevice
+import FTQCLean.FT.SurfaceFactoryCycle
 
 /-!
 # Computing the Hamming parities on the five data patches
@@ -94,12 +94,12 @@ theorem toggle_lands {D : Bank m 8} (ok : Clear D) (u : Label) (i : Fin 4) (ψ :
 
 abbrev ToggleAddr := Fin 4 × Fin 8
 
-noncomputable def toggles (D : ToggleAddr → Device m) (u : Label) :
+noncomputable def toggles (D : ToggleAddr → Cycle m) (u : Label) :
     List (Fin 4) → Run 6 m Unit
   | [] => Process.ret _ ()
   | i :: l => (toggle (fun j => D (i, j)) u i).thenDo (toggles D u l)
 
-theorem toggles_lands {D : ToggleAddr → Device m} (ok : ∀ i, ¬ (D i).Bad)
+theorem toggles_lands {D : ToggleAddr → Cycle m} (ok : ∀ i, (D i).Good)
     (u : Label) (l : List (Fin 4)) (hl : l.Nodup) (ψ : Wave) :
     (toggles D u l).Lands (encode m ψ)
       (encode m (alter (fun x => ∑ i ∈ l.toFinset, x i * u.val i) ψ)) := by
@@ -118,13 +118,13 @@ theorem toggles_lands {D : ToggleAddr → Device m} (ok : ∀ i, ¬ (D i).Bad)
 
 abbrev MoveAddr := Unit ⊕ ToggleAddr
 
-noncomputable def compute (D : MoveAddr → Device m) (u : Label) : Run 6 m Unit :=
+noncomputable def compute (D : MoveAddr → Cycle m) (u : Label) : Run 6 m Unit :=
   (flip (D (.inl ())) (0 : Fin 5)).thenDo
     (toggles (fun j => D (.inr j)) u univ.toList)
 
 def mask (u : Label) : Mask := fun x => 1 + x ⬝ᵥ u.val
 
-theorem compute_lands {D : MoveAddr → Device m} (ok : ∀ i, ¬ (D i).Bad)
+theorem compute_lands {D : MoveAddr → Cycle m} (ok : ∀ i, (D i).Good)
     (u : Label) (ψ : Wave) :
     (compute D u).Lands (encode m ψ) (encode m (alter (mask u) ψ)) := by
   have h := (flip_lands (ok (.inl ())) (0 : Fin 5) ψ).comp

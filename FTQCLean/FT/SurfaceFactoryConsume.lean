@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.SurfaceFactoryDevice
+import FTQCLean.FT.SurfaceFactoryCycle
 
 /-!
 # Consuming one physical child
@@ -53,8 +53,9 @@ noncomputable def loadChild (d : Device m) (p : Patch m) (n : ℕ) : Run (n + 1)
     Readout.tp_actual 0 p.unit _⟩
 
 noncomputable def consume (D : Bank m 8) (i : Fin n) (p : Patch m) : Run (n + 1) m Unit :=
-  (loadChild (D 0) p n).thenDo (((D 1).act (.merge (zz i))).bind fun b =>
-    Device.execute (afterZZ i b) (fun j => D j.succ.succ))
+  ((D 0).sweep (n + 1)).thenDo <| (loadChild (D 0 0) p n).thenDo <|
+    ((D 1).act (.merge (zz i))).bind fun b =>
+      Cycle.execute (afterZZ i b) (fun j => D j.succ.succ)
 
 def WithFactor (i : Fin n) (p : Patch m) (ψ : Logical.State n)
     (_ : Unit) (v : SurfReg (n + 1) m → ℂ) : Prop :=
@@ -69,38 +70,43 @@ theorem consume_branch {D : Bank m 8} (ok : Clear D) (i : Fin n) (p : Patch m)
       w • encode m (damp i (fun t => tPhase ^ t.val * f (b + t)) ψ) := by
   unfold consume Process.thenDo
   intro R
-  let y : PatchWord m := R.1
-  let r : Record m m := R.2.1
-  let q := R.2.2
+  let y : PatchWord m := R.2.1
+  let r : Record m m := R.2.2.1.2
+  let q := R.2.2.2
   let b := Record.bit r
-  let z := y + F2.indicator (D 0).flips
+  let z := y + F2.indicator (D 0 0).flips
   let v := Readout.ideal 0 p.ket z *ᵥ encode m ψ
   let ψ' := damp i (fun t => f (b + t)) ψ
   let χ := (zz i).ideal m b *ᵥ (Readout.ideal 0 (Target.ket m .t) z *ᵥ encode m ψ')
   have hχ : χ ∈ surfRegCode (n + 1) m := (zz i).maps _ <|
     Readout.maps _ (Target.mem _ _) _ (encode_mem _ _)
-  let tail := Device.execute (afterZZ i b) (fun j => D j.succ.succ)
+  let tail := Cycle.execute (afterZZ i b) (fun j => D j.succ.succ)
   have land : tail.Lands χ (encode m ((Logical.Gate.phase i).apply ψ')) :=
-    Device.executes _ (fun j => ok j.succ.succ) (afterZZ_free i b) hχ (afterZZ_lands i b z ψ')
-  have hr : ¬ (D 1).merge.Fails := fun h => ok 1 (Or.inl h)
-  obtain ⟨a, ha⟩ := ((zz i).resolves (D 1).merge hr).branch r
+    Cycle.executes _ (fun j => ok j.succ.succ) (afterZZ_free i b) hχ (afterZZ_lands i b z ψ')
+  have hr : ¬ (D 1 0).merge.Fails := fun h => ok 1 0 (Or.inl h)
+  obtain ⟨a, ha⟩ := ((zz i).resolves (D 1 0).merge hr).branch r
   have hv : v ∈ surfRegCode (n + 1) m := Readout.maps _ p.encoded _ (encode_mem _ _)
-  have hx : (zz i).actual (D 1).merge r *ᵥ v = (a * c) • χ := by
+  have hx : (zz i).actual (D 1 0).merge r *ᵥ v = (a * c) • χ := by
     rw [ha _ hv, mul_smul]
     congr 1
     unfold v
     rw [hf, Readout.ideal_smul, Matrix.smul_mulVec, Matrix.mulVec_smul, merge_factor]
-  have hy : (loadChild (D 0) p n).run (encode m ψ) y = v := by
-    let e := F2.indicator (D 0).flips
+  have hy : (loadChild (D 0 0) p n).run (encode m ψ) y = v := by
+    let e := F2.indicator (D 0 0).flips
     change Readout.actual 0 p.ket e y *ᵥ _ = _
     have h : z + e = y := by change y + e + e = y; rw [add_assoc, F2.vec_add_self, add_zero]
     rw [← h, Readout.actual_eq]
-  obtain ⟨w, hw⟩ := land.smul (a * c) q
+  obtain ⟨s, hs⟩ := Cycle.sweep_lands (ok 0) (encode_mem m ψ) R.1
+  obtain ⟨t, ht⟩ := Cycle.sweep_lands (ok 1) hv R.2.2.1.1
+  obtain ⟨w, hw⟩ := land.smul (s * (t * (a * c))) q
   refine ⟨w, b, ?_⟩
-  rw [Process.run_bind, Process.run_bind]
-  change tail.run ((zz i).actual (D 1).merge r *ᵥ (loadChild (D 0) p n).run (encode m ψ) y) q = _
-  rw [hy]
-  rw [hx, hw]
+  rw [Process.run_bind, Process.run_bind, Process.run_bind, hs, Process.run_smul, hy]
+  change tail.run (((D 1).act (.merge (zz i))).run (s • v) R.2.2.1) q = _
+  rw [Process.run_smul]
+  unfold Cycle.act Process.thenDo
+  rw [Process.run_bind, ht, Process.run_smul]
+  change tail.run (s • t • ((zz i).actual (D 1 0).merge r *ᵥ v)) q = _
+  rw [hx, smul_smul, smul_smul, mul_assoc, hw]
   unfold ψ'
   rw [damp_phase]
 

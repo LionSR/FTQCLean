@@ -33,7 +33,7 @@ variable [DecidableEq Loc] (D : Grid path N₀ K r k s)
 theorem slotBound (i : Fin k) (j : Fin s) (hp : 0 ≤ p) (small : p < threshold)
     (hr : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) :
     SlotBound (pathAt D) (fun _ => p) (D i j).plant.region (status D i j)
-      (factoryBound 15 3 3 (injWeight N₀ p) (1146 * cost p (K + 2)) r) := by
+      (factoryBound 15 3 3 (injWeight N₀ p) (21774 * cost p (K + 2)) r) := by
   have h := observed_witness (Draw.seed (reports D))
     ((D i j).plant.witnessed (D i j).separated hp small hr)
   have hit (t : Observation D) (he : status D i j t ≠ .good) :
@@ -71,7 +71,7 @@ theorem prob_not_good (i : Fin k) (j : Fin s) (hp : 0 ≤ p) (small : p < thresh
     (hr : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) (hμ : ∀ ω, 0 ≤ μ ω)
     (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) :
     ∑ t with status D i j t ≠ .good, Draw.weightAt (reports D) μ t ≤
-      factoryBound 15 3 3 (injWeight N₀ p) (1146 * cost p (K + 2)) r := by
+      factoryBound 15 3 3 (injWeight N₀ p) (21774 * cost p (K + 2)) r := by
   have law : pathLaw (pathAt D) (Draw.weightAt (reports D) μ) = pathLaw path μ :=
     Draw.path_eq (reports D) path μ
   exact Witnessed.prob_le (Draw.weight_nonneg _ hμ) (by rwa [law]) (slotBound D i j hp small hr).2

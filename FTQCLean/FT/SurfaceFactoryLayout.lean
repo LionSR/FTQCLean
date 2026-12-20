@@ -37,6 +37,17 @@ structure Placed (e : Tree B K r ↪ Loc) where
 noncomputable def node (e : Tree B K (r + 1) ↪ Loc) (c : Retry) : Node path (K + 1) :=
   fun j => port path L ((fix j).trans ((firstOf B K r c).trans e))
 
+/-- Instruction ports and spectator memory ports are disjoint even
+for the same active command in the same attempt. -/
+theorem node_disjoint (e : Tree B K (r + 1) ↪ Loc) (c : Retry)
+    {j k : Addr} (ne : j ≠ k) :
+    Disjoint (node path L e c j).region (node path L e c k).region := by
+  let f := (firstOf B K r c).trans e
+  refine (port_within path L ((fix j).trans f)).apart
+    (port_within path L ((fix k).trans f)) ?_
+  intro x y h
+  exact ne (congrArg Prod.fst (f.injective h))
+
 theorem node_within (e : Tree B K (r + 1) ↪ Loc) (c : Retry) :
     Within ((attemptAddr B K r c).trans e) (Node.region (node path L e c)) := by
   apply Within.all

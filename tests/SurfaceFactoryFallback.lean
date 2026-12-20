@@ -136,9 +136,9 @@ example : ∃ D : Bank 1 8, Clear D ∧
     ⟨fun _ _ => ⟨fun _ => [], 0, 0⟩, fun _ _ => false, fun _ _ => false,
       fun _ _ => false, fun _ _ => 0⟩
   let P := Layout.port path marks (Function.Embedding.refl _)
-  let D : Bank 1 8 := fun _ => hardware P ()
+  let D : Bank 1 8 := fun _ _ => hardware P ()
   have ok : Clear D := by
-    intro i bad
+    intro i j bad
     obtain ⟨F, _, hit, bound⟩ := P.witnessed (d := 2) (by decide) le_rfl threshold_pos
     obtain ⟨f, hf, he⟩ := hit () bad
     have hf₀ : f = ∅ := Finset.subset_empty.mp he

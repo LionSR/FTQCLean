@@ -75,7 +75,7 @@ noncomputable def region : Finset Loc := f.port.region ∪ f.plant.region
 theorem witnessed (hp : 0 ≤ p) (small : p < threshold)
     (hr : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) :
     Witnessed path (fun _ => p) f.region f.Bad
-      (cost p (K + 2) + factoryBound 15 3 3 (injWeight N₀ p) (1146 * cost p (K + 2)) r) :=
+      (cost p (K + 2) + factoryBound 15 3 3 (injWeight N₀ p) (21774 * cost p (K + 2)) r) :=
   Witnessed.or (fun _ => hp) (f.port.witnessed (d := K + 2) (by omega) hp small)
     (f.plant.witnessed f.separated hp small hr)
 

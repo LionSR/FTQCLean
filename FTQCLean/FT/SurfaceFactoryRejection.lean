@@ -51,8 +51,8 @@ theorem reject_cause (c : Retry) (t : Draw.Observed (records D C)) (h : Reject D
 variable [DecidableEq Loc]
 
 noncomputable def rejectCost (N₀ p : ℝ) (K r : ℕ) : ℝ :=
-  1146 * cost p (K + 2) + 15 *
-    factoryBound 15 3 3 (injWeight N₀ p) (1146 * cost p (K + 2)) r
+  21774 * cost p (K + 2) + 15 *
+    factoryBound 15 3 3 (injWeight N₀ p) (21774 * cost p (K + 2)) r
 
 theorem reject_witness (sep : (step D C).Separated) (hp : 0 ≤ p) (small : p < threshold)
     (hr : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) (c : Retry) :

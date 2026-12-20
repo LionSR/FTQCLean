@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceFactoryRegister
+import FTQCLean.FT.SurfaceFactoryStorageLaw
+import FTQCLean.FT.SurfaceFactoryOnDemand
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
@@ -18,7 +20,11 @@ Rates may vary by location. Unused sites are counted.
 This counts reserved locations in the model of `Sweep.threshold`.
 It assumes encoded input, ideal stabilizer resets and final checks,
 instantaneous noiseless classical control and arbitrary patch pairs.
-Spectators inside a factory and storage of finished supplies are ideal.
+Every factory candidate sweeps its six patches between instructions.
+Each waiting child undergoes noisy recovery until its injection.
+The same law results if a supply is prepared only at each T load,
+by `Sweep.onDemand_eq`. Extra time spent waiting for a preparation
+or for a stored final supply is not charged.
 There is no claim about planar routing or the number of clock cycles.
 
 -/
@@ -68,13 +74,13 @@ private theorem log_bound {a b x : ℝ} (hx : 0 ≤ x) :
 
 private theorem volume_bound {K r N : ℕ} {T : ℝ} (ht : 1 ≤ T)
     (hd : ((K + 2 : ℕ) : ℝ) ≤ T) (hr : (3 : ℝ) ^ r ≤ T) :
-    ((N * ((3 ^ r) ^ 4 * (10 + 10012 * (K + 2) ^ 4)) : ℕ) : ℝ) ≤
-      10022 * N * T ^ 8 := by
+    ((N * ((3 ^ r) ^ 4 * (10 + 190012 * (K + 2) ^ 4)) : ℕ) : ℝ) ≤
+      190022 * N * T ^ 8 := by
   push_cast at hd ⊢
-  have h : 10 + 10012 * ((K : ℝ) + 2) ^ 4 ≤ 10022 * T ^ 4 := by
+  have h : 10 + 190012 * ((K : ℝ) + 2) ^ 4 ≤ 190022 * T ^ 4 := by
     linarith [one_le_pow₀ ht (n := 4), pow_le_pow_left₀ (by positivity) hd 4]
   calc
-    _ ≤ (N : ℝ) * (T ^ 4 * (10022 * T ^ 4)) := by gcongr
+    _ ≤ (N : ℝ) * (T ^ 4 * (190022 * T ^ 4)) := by gcongr
     _ = _ := by ring
 
 /-- A single compiler for all adaptive circuits of a given width and
@@ -86,7 +92,7 @@ theorem uniform_threshold :
       let N := max 1 (steps n k)
       let t := 1 + Real.log (N / ε)
       ∃ K r : ℕ, ((K + 2 : ℕ) : ℝ) ≤ L * t ∧ (3 : ℝ) ^ r ≤ L * t ∧
-        (Fintype.card (Locations K r n k 1) : ℝ) ≤ 10022 * L ^ 8 * N * t ^ 8 ∧
+        (Fintype.card (Locations K r n k 1) : ℝ) ≤ 190022 * L ^ 8 * N * t ^ 8 ∧
         ∀ {Ω Y : Type} [Fintype Ω] [Fintype Y] [DecidableEq Y]
           [DecidableEq (Locations K r n k 1)]
           (P : Logical.Circuit n Y k) (path : Ω → Finset (Locations K r n k 1))
@@ -113,7 +119,7 @@ theorem uniform_threshold :
   refine ⟨K, r, hd', hr', ?_, ?_⟩
   · have hv := (Layout.volume 9 K r (steps n k) 1).trans (Nat.mul_le_mul_right _ size)
     calc
-      _ ≤ 10022 * N * (L * t) ^ 8 :=
+      _ ≤ 190022 * N * (L * t) ^ 8 :=
         (Nat.cast_le.mpr hv).trans (volume_bound (one_le_mul_of_one_le_of_one_le hL ht) hd' hr')
       _ = _ := by ring
   · intro Ω Y _ _ _ _ P path marks μ p hμ noise hp ψ unit

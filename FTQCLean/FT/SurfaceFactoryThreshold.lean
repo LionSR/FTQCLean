@@ -12,7 +12,9 @@ import FTQCLean.FT.SurfaceCliffordTThreshold
 The compiler, growth stages, distillation instruments and selector
 induce the output law. The threshold has no premise on the logical
 action, success, liveness or probability law of a distillation round.
-The candidate budget is derived from its 1,146 reserved instructions.
+The candidate reserves 1,146 active ports and 3,438 further ports for
+memory on all six patches before each active instruction, together
+with 17,190 ports for recovery on waiting children.
 
 The model starts with encoded data. A distance-two injection is a
 bounded primitive, with arbitrary state on encoder faults. Stabilizer
@@ -51,7 +53,7 @@ theorem output_bound (hp : 0 ≤ p) (small : p < threshold)
     IsProbDist (physical P sel D μ ψ) ∧ IsProbDist (P.law ψ) ∧
       statDist (physical P sel D μ ψ) (P.law ψ) ≤
         ((8 * k * s : ℕ) : ℝ) * (cost p (K + 2) +
-          factoryBound 15 3 3 (injWeight N₀ p) (1146 * cost p (K + 2)) r) := by
+          factoryBound 15 3 3 (injWeight N₀ p) (21774 * cost p (K + 2)) r) := by
   classical
   have seed := prob_seed hμ noise
   have joint := Draw.dist (Grid.supplies D) seed
@@ -83,7 +85,7 @@ theorem physical_threshold (hN₀ : 0 ≤ N₀) (hp : 0 ≤ p) (small : p < cuto
               IsProbDist (physical P sel D μ ψ) ∧ IsProbDist (P.law ψ) ∧
                 statDist (physical P sel D μ ψ) (P.law ψ) ≤ ε := by
   obtain ⟨hs, hg, -⟩ := below hN₀ hp small
-  obtain ⟨a, b, h⟩ := Register.choose (cR := 1146) hN₀ (by norm_num) hp small
+  obtain ⟨a, b, h⟩ := Register.choose (cR := 21774) hN₀ (by norm_num) hp small
   refine ⟨a, b, fun N ε hN hε he => ?_⟩
   obtain ⟨d, r, hd, hd', hr', hall⟩ := h N ε hN hε he
   obtain ⟨K, rfl⟩ : ∃ K, d = K + 2 := ⟨d - 2, by omega⟩

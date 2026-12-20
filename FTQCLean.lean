@@ -2231,6 +2231,7 @@ import FTQCLean.FT.SurfaceFactoryPhase
 import FTQCLean.FT.SurfaceFactoryInjection
 import FTQCLean.FT.SurfaceFactoryProcess
 import FTQCLean.FT.SurfaceFactoryDevice
+import FTQCLean.FT.SurfaceFactoryCycle
 import FTQCLean.FT.SurfaceFactoryParity
 import FTQCLean.FT.SurfaceFactoryConsume
 import FTQCLean.FT.SurfaceFactoryProduct
@@ -2238,8 +2239,11 @@ import FTQCLean.FT.SurfaceFactoryChecks
 import FTQCLean.FT.SurfaceFactoryProbe
 import FTQCLean.FT.SurfaceFactoryExtract
 import FTQCLean.FT.SurfaceFactoryDraw
+import FTQCLean.FT.SurfaceFactoryExpectation
 import FTQCLean.FT.SurfaceFactoryTerminal
 import FTQCLean.FT.SurfaceFactoryCandidate
+import FTQCLean.FT.SurfaceFactoryHold
+import FTQCLean.FT.SurfaceFactoryWait
 import FTQCLean.FT.SurfaceFactoryGrowthTP
 import FTQCLean.FT.SurfaceFactoryFresh
 import FTQCLean.FT.SurfaceFactoryGrowthStage
@@ -2266,7 +2270,9 @@ import FTQCLean.FT.SurfaceFactoryObserved
 import FTQCLean.FT.SurfaceFactoryReports
 import FTQCLean.FT.SurfaceFactorySlot
 import FTQCLean.FT.SurfaceFactoryRejection
+import FTQCLean.FT.SurfaceFactoryStorageLaw
 import FTQCLean.FT.SurfaceFactoryRegister
+import FTQCLean.FT.SurfaceFactoryOnDemand
 import FTQCLean.FT.SurfaceCodeThreshold
 import FTQCLean.FT.Tower.DistilledRecompose
 import FTQCLean.FT.Tower.PaddedFactory

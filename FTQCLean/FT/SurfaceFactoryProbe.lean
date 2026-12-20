@@ -23,10 +23,10 @@ variable {m : ℕ}
 
 abbrev ProbeAddr := Fin 4 × (Fin 8 ⊕ Unit)
 
-noncomputable def probe (D : ProbeAddr → Device m) (i : Fin 4) : Run 6 m F2 :=
+noncomputable def probe (D : ProbeAddr → Cycle m) (i : Fin 4) : Run 6 m F2 :=
   (had (fun j => D (i, .inl j)) i.succ).thenDo (measure (D (i, .inr ())) i.succ)
 
-theorem probe_branch {D : ProbeAddr → Device m} (ok : ∀ j, ¬ (D j).Bad)
+theorem probe_branch {D : ProbeAddr → Cycle m} (ok : ∀ j, (D j).Good)
     (i : Fin 4) (ψ : Wave) (r : (probe D i).Tape) :
     ∃ c : ℂ, (probe D i).run (encode m ψ) r =
       c • encode m (testX i.succ ((probe D i).value r) ψ) := by
@@ -39,12 +39,12 @@ theorem probe_branch {D : ProbeAddr → Device m} (ok : ∀ j, ¬ (D j).Bad)
   rw [Process.run_bind, hc, Process.run_smul, ha, mul_smul]
   rfl
 
-noncomputable def probes (D : ProbeAddr → Device m) : List (Fin 4) → Run 6 m Four
+noncomputable def probes (D : ProbeAddr → Cycle m) : List (Fin 4) → Run 6 m Four
   | [] => Process.ret _ 0
   | i :: l => (probes D l).bind fun y => (probe D i).bind fun b =>
       Process.ret _ (Function.update y i b)
 
-theorem probes_branch {D : ProbeAddr → Device m} (ok : ∀ j, ¬ (D j).Bad)
+theorem probes_branch {D : ProbeAddr → Cycle m} (ok : ∀ j, (D j).Good)
     (l : List (Fin 4)) (hl : l.Nodup) (ψ : Wave) (r : (probes D l).Tape) :
     ∃ c : ℂ, (probes D l).run (encode m ψ) r =
       c • encode m (checked ψ l.toFinset ((probes D l).value r)) := by
@@ -62,24 +62,33 @@ theorem probes_branch {D : ProbeAddr → Device m} (ok : ∀ j, ¬ (D j).Bad)
       _ _ _ (by simpa using hi), List.toFinset_cons, mul_smul]
     exact Matrix.one_mulVec _
 
-abbrev Addr := DataAddr ⊕ ProbeAddr
+abbrev ActiveAddr := DataAddr ⊕ ProbeAddr
 
-theorem addr_card : Fintype.card Addr = 1146 := by
-  simp [Addr, DataAddr, SegmentAddr, MoveAddr, ToggleAddr, ProbeAddr]
+/-- A separate address for each of three memory operations per active
+command, plus storage for all fifteen waiting children. -/
+abbrev Addr := (ActiveAddr × Fin 4) ⊕ (Label × Fin 1146)
+
+theorem active_card : Fintype.card ActiveAddr = 1146 := by
+  simp [ActiveAddr, DataAddr, SegmentAddr, MoveAddr, ToggleAddr, ProbeAddr]
+
+theorem addr_card : Fintype.card Addr = 21774 := by
+  rw [Fintype.card_sum, Fintype.card_prod, active_card, Fintype.card_prod, label_card]
+  norm_num
 
 /-- A fixed round schedule. The list order is independent of the physical faults. -/
 noncomputable def round (D : Addr → Device m) (p : Children m) : Run 6 m Four :=
-  (phases (fun j => D (.inl j)) p).thenDo (probes (fun j => D (.inr j)) univ.toList)
+  (phases (fun j a => D (.inl (.inl j, a))) p).thenDo
+    (probes (fun j a => D (.inl (.inr j, a))) univ.toList)
 
 theorem round_branch {D : Addr → Device m} (ok : ∀ j, ¬ (D j).Bad)
     (p : Children m) (r : (round D p).Tape) :
     ∃ (f : Factors) (c : ℂ), Supported p f ∧ (round D p).run (encode m prep) r =
       c • encode m (checked (post f) univ ((round D p).value r)) := by
   unfold round Process.thenDo at *
-  obtain ⟨_, c, ⟨f, hf, rfl⟩, hc⟩ := phases_tracks (D := fun j => D (.inl j))
-    (fun j => ok (.inl j)) p prep r.1
-  obtain ⟨a, ha⟩ := probes_branch (D := fun j => D (.inr j)) (fun j => ok (.inr j))
-    univ.toList (Finset.nodup_toList _) (post f) r.2
+  obtain ⟨_, c, ⟨f, hf, rfl⟩, hc⟩ := phases_tracks (D := fun j a => D (.inl (.inl j, a)))
+    (fun j a => ok (.inl (.inl j, a))) p prep r.1
+  obtain ⟨a, ha⟩ := probes_branch (D := fun j a => D (.inl (.inr j, a)))
+    (fun j a => ok (.inl (.inr j, a))) univ.toList (Finset.nodup_toList _) (post f) r.2
   rw [Finset.toList_toFinset] at ha
   refine ⟨f, c * a, hf, ?_⟩
   change _ = c • encode m (post f) at hc

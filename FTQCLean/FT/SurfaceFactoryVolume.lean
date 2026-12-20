@@ -9,8 +9,9 @@ import FTQCLean.FT.SurfaceFactoryLayout
 # Total number of reserved physical locations
 
 Count all checks, instructions, growth stages and candidate branches,
-including unused alternatives. This is a volume bound. No timing,
-routing or extra charge for spectator idles is assumed.
+including unused alternatives and all three two-patch memory steps
+before each candidate instruction. This counts reserved locations.
+Waits outside the specified operations are ideal.
 
 -/
 
@@ -61,10 +62,12 @@ theorem source_card (B K : ℕ) :
     _ = _ := by ring
 
 /-- A full retry tree has forty-five children per level. The additive
-term pays for three sets of 1,146 instructions at each internal node. -/
+term pays for three sets of 21,774 ports at each internal node.
+Each set reserves 1,146 active instructions, three memory operations
+per instruction and 1,146 waiting ports per child. -/
 theorem tree_card (B K r : ℕ) :
-    Fintype.card (Tree B K r) + 10000 * (K + 2) ^ 3 ≤
-      45 ^ r * (Fintype.card (SourceAddr B K) + 10000 * (K + 2) ^ 3) := by
+    Fintype.card (Tree B K r) + 190000 * (K + 2) ^ 3 ≤
+      45 ^ r * (Fintype.card (SourceAddr B K) + 190000 * (K + 2) ^ 3) := by
   induction r with
   | zero =>
     rw [pow_zero, one_mul]
@@ -72,14 +75,14 @@ theorem tree_card (B K r : ℕ) :
   | succ r ih =>
     change Fintype.card (Retry × ((Addr × Instruction (K + 1)) ⊕ (Label × Tree B K r))) +
       _ ≤ _
-    rw [Fintype.card_prod, Fintype.card_sum, Fintype.card_prod, Fintype.card_prod,
-      Fintype.card_fin, label_card, addr_card, pow_succ' 45 r, mul_assoc]
+    rw [Fintype.card_prod, Fintype.card_sum, Fintype.card_prod, addr_card,
+      Fintype.card_prod, Fintype.card_fin, label_card, pow_succ' 45 r, mul_assoc]
     have hi := instruction_card K
     omega
 
 theorem volume (B K r k s : ℕ) :
     Fintype.card (Locations B K r k s) ≤ k * s *
-      ((3 ^ r) ^ 4 * (B + 1 + 10012 * (K + 2) ^ 4)) := by
+      ((3 ^ r) ^ 4 * (B + 1 + 190012 * (K + 2) ^ 4)) := by
   rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin,
     Fintype.card_sum]
   apply Nat.mul_le_mul_left

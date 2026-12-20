@@ -53,7 +53,7 @@ theorem threshold {p : ℝ} (hp : 0 ≤ p) (small : p < cutoff 10) :
           [DecidableEq (Locations K r (8 * k) s)]
           (P : Logical.Circuit n Y k) (sel : Act (n + 1) → Fin s), 8 * k * s ≤ N →
           Fintype.card (Locations K r (8 * k) s) ≤
-            N * ((3 ^ r) ^ 4 * (10 + 10012 * (K + 2) ^ 4)) ∧
+            N * ((3 ^ r) ^ 4 * (10 + 190012 * (K + 2) ^ 4)) ∧
           ∀ (path : Ω → Finset (Locations K r (8 * k) s))
             (marks : Marks Ω (Locations K r (8 * k) s) (K + 1)) (μ : Ω → ℝ),
             (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →

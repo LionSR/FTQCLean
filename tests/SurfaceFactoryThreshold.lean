@@ -31,7 +31,48 @@ private noncomputable def marks : Raw.Marks Seed Loc 2 where
   read _ _ := true
   encoder _ _ := ((1, 0), (1, 1))
 
-example : Fintype.card Loc ≤ 48 * ((3 ^ 1) ^ 4 * (10 + 10012 * (1 + 2) ^ 4)) :=
+-- One operation and three memory pairs for each of the 1,146
+-- addresses in a candidate, plus 15 × 1,146 storage ports. No memory
+-- port reuses the active region.
+example : Fintype.card ActiveAddr = 1146 ∧ Fintype.card Addr = 21774 :=
+  ⟨active_card, addr_card⟩
+
+example (q : Fin 6) :
+    ∃! i : Fin 3, ∃ h : 2 * i.val + 1 < 6,
+      Cycle.left 6 i h = q ∨ Cycle.right 6 i h = q := Cycle.covers q
+
+open scoped Classical in
+example (c : Retry) (a : ActiveAddr) (i : Fin 3) :
+    let e : Layout.Tree 9 1 1 ↪ Loc :=
+      (Layout.right _ _).trans (Layout.fix ((0 : Fin 48), (0 : Fin 1)))
+    let D := Layout.node id (Raw.values id marks) (r := 0) e c
+    Disjoint (D (.inl (a, 0))).region (D (.inl (a, i.succ))).region := by
+  intro e D
+  exact Layout.node_disjoint id (Raw.values id marks) (r := 0) e c fun h =>
+    Fin.succ_ne_zero i (congrArg Prod.snd (Sum.inl.inj h.symm))
+
+example (u : Label) : 34 ≤ Hold.delay u ∧ Hold.delay u ≤ 1070 := Hold.delay_bounds u
+
+example {u v : Label} (ne : u ≠ v) (i : Fin (Hold.delay u)) (j : Fin (Hold.delay v)) :
+    Hold.address u i ≠ Hold.address v j := Hold.separate ne i j
+
+example {m : ℕ} (D : Addr → Device m) {s : Label → Option (Patch m)} {u : Label}
+    (lost : s u = none) (z : (Hold.check D s).Tape) :
+    (Hold.check D s).value z = none ∧ (Hold.check D s).weight z =
+      (candidate D (fun v => (s v).getD (resetZero m))).weight z :=
+  ⟨Hold.check_erase D lost z, Hold.check_weight D s z⟩
+
+-- On the actual joint trial records, an erased child rejects the
+-- corresponding attempt and needs a failed port from its own waiting interval.
+example {Ω A : Type} {path : Ω → Finset A} {K r : ℕ} {N₀ : ℝ}
+    (D : Retry → Node path (K + 1)) (C : Retry → Label → Plant path N₀ K r)
+    (c : Retry) (u : Label) (t : Draw.Observed (Plant.records D C))
+    (lost : Plant.Lost D C c u t) :
+    Plant.Reject D C c t ∧
+      ∃ i, (D c (Hold.address u i)).Bad (Draw.seed (Plant.records D C) t) :=
+  ⟨Plant.lost_reject D C c u t lost, Plant.lost_cause D C c u t lost⟩
+
+example : Fintype.card Loc ≤ 48 * ((3 ^ 1) ^ 4 * (10 + 190012 * (1 + 2) ^ 4)) :=
   Layout.volume 9 1 1 48 1
 
 open scoped Classical in
@@ -41,7 +82,7 @@ private theorem physical_bound {p : ℝ} (hp : 0 ≤ p) (small : p < cutoff 10)
     IsProbDist (Raw.output program selectSite id marks w ψ) ∧
       IsProbDist (program.law ψ) ∧
       statDist (Raw.output program selectSite id marks w ψ) (program.law ψ) ≤
-        48 * (cost p 3 + factoryBound 15 3 3 (injWeight 10 p) (1146 * cost p 3) 1) := by
+        48 * (cost p 3 + factoryBound 15 3 3 (injWeight 10 p) (21774 * cost p 3) 1) := by
   have law : pathLaw id w = w := by funext Φ; simp [pathLaw, sum_filter]
   obtain ⟨hs, hg, -⟩ := below (by norm_num : (0 : ℝ) ≤ 10) hp small
   have h := Factory.output_bound hp hs hg noise.nonneg (by rwa [law])
@@ -108,7 +149,7 @@ open scoped Classical in
 example {p : ℝ} (hp : 0 ≤ p) (small : p < cutoff 10)
     {w : Seed → ℝ} (noise : IsLocalStochastic w (fun _ => p)) (i : Fin 48) :
     ∑ t with Grid.status grid i 0 t ≠ .good, Draw.weightAt (Grid.reports grid) w t ≤
-      factoryBound 15 3 3 (injWeight 10 p) (1146 * cost p 3) 1 := by
+      factoryBound 15 3 3 (injWeight 10 p) (21774 * cost p 3) 1 := by
   have law : pathLaw id w = w := by funext Φ; simp [pathLaw, sum_filter]
   obtain ⟨hs, hg, -⟩ := below (by norm_num : (0 : ℝ) ≤ 10) hp small
   exact Grid.prob_not_good grid i 0 hp hs hg noise.nonneg (by rwa [law])
@@ -127,12 +168,12 @@ example :
           C * 144 * (1 + Real.log (144 / ε)) ^ 8 ∧
         ∀ L : Raw.Marks (Finset (Sweep.Locations K r 2 6 1))
           (Sweep.Locations K r 2 6 1) (K + 1),
-          statDist (Sweep.output (by decide) program selectSite id L
+          statDist (Sweep.onDemand (by decide) program selectSite id L
             (faultWeight fun _ => 1 / (10 : ℝ) ^ 16) (Logical.ket 0))
             (program.law (Logical.ket 0)) ≤ ε := by
   obtain ⟨B, hB, result⟩ := Sweep.uniform_threshold
   have pos : 0 < B := zero_lt_one.trans_le hB
-  refine ⟨10022 * B ^ 8, by positivity, fun ε hε he => ?_⟩
+  refine ⟨190022 * B ^ 8, by positivity, fun ε hε he => ?_⟩
   obtain ⟨K, r, _, _, count, bound⟩ := result 2 6 (by decide) ε hε he
   refine ⟨K, r, ?_, ?_⟩
   · have sites : ((max 1 (Sweep.steps 2 6) : ℕ) : ℝ) = 144 := by
@@ -149,6 +190,7 @@ example :
       simp [pathLaw, sum_filter]
     have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
       simp [mass, Logical.ket, Pi.single_apply]
+    rw [Sweep.onDemand_eq]
     exact (bound program id L _ p h.nonneg (by rwa [law]) (fun _ => le_rfl) _ unit).2.2
 
 end SurfaceFactoryThresholdTest

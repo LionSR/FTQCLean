@@ -3,13 +3,14 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.SurfaceFactoryCandidate
+import FTQCLean.FT.SurfaceFactoryWait
 
 /-!
 # Three candidates and a first-success selector
 
 Generate all forty-five child states and all three candidate records
-at a fixed fault draw. Selection is deterministic, with a zero patch
+at a fixed fault draw. Apply noisy memory while the children wait.
+A storage erasure rejects its candidate. Selection uses a zero patch
 on three erasures. A sufficient event for failure depends on external
 faults only, even when a particular candidate rejects at random.
 -/
@@ -53,7 +54,7 @@ def Unsafe (B : Retry → Prop) (E : Retry → Label → Prop) : Prop :=
   (∃ c, B c ∨ Three (E c)) ∨ (∀ c, B c ∨ ∃ i, E c i)
 
 noncomputable def attempt (D : Addr → Device m) (C : Label → Draw (Patch m)) :
-    Draw (Option (Patch m)) := (Draw.all C).bind (candidate D)
+    Draw (Option (Patch m)) := (Draw.all (Hold.prepare D C)).bind (Hold.check D)
 
 noncomputable def retry (D : Retry → Addr → Device m) (C : Retry → Label → Draw (Patch m)) :
     Draw (Patch m) := (Draw.all fun c => attempt (D c) (C c)).map first
@@ -65,16 +66,24 @@ theorem attempt_safe {D : Addr → Device m} (ok : ∀ j, ¬ (D j).Bad)
   classical
   have sound (i : Label) : (C i).Ensures (fun p => ¬ E i → p.Perfect) :=
     fun t ht hi => child i hi t ht
-  refine (Draw.ensures_all (P := fun i p => ¬ E i → p.Perfect) sound).bind ?_
+  have ready (i : Label) := Hold.prepare_good (C := C) ok i (sound i)
+  refine (Draw.ensures_all (P := fun i s =>
+    s ≠ none ∧ (¬ E i → (s.getD (resetZero m)).Perfect)) ready).bind ?_
   intro p hp
+  rw [Hold.check_all D (fun i => (hp i).1)]
   exact candidate_safe ok (card_bad_le E few) fun u hu =>
-    hp u (fun he => hu (mem_filter.mpr ⟨mem_univ u, he⟩))
+    (hp u).2 (fun he => hu (mem_filter.mpr ⟨mem_univ u, he⟩))
 
 theorem attempt_present {D : Addr → Device m} (ok : ∀ j, ¬ (D j).Bad)
     {C : Label → Draw (Patch m)} (child : ∀ i, (C i).Ensures Patch.Perfect) :
-    (attempt D C).Ensures (fun s => s ≠ none) :=
-  (Draw.ensures_all (P := fun _ => Patch.Perfect) child).bind
-    (fun _ hp => candidate_accepts ok hp)
+    (attempt D C).Ensures (fun s => s ≠ none) := by
+  have ready (i : Label) := Hold.prepare_good (C := C) (P := True) ok i
+    ((child i).mono fun _ e _ => e)
+  refine (Draw.ensures_all (P := fun _ s =>
+    s ≠ none ∧ (True → (s.getD (resetZero m)).Perfect)) ready).bind ?_
+  intro p hp
+  rw [Hold.check_all D (fun i => (hp i).1)]
+  exact candidate_accepts ok fun i => (hp i).2 trivial
 
 theorem retry_perfect {D : Retry → Addr → Device m} {C : Retry → Label → Draw (Patch m)}
     {E : Retry → Label → Prop}

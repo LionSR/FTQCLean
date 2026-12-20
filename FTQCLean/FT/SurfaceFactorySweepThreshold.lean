@@ -14,8 +14,11 @@ operations to cover the entire register, including spectators. Reserve
 the same hardware at all sites, even unused factory slots.
 
 The sweeps protect the data register and its work patch between
-instructions. Factory-internal spectators and waits outside the stated
-operations remain ideal, as do the terminal checks and stabilizer resets.
+instructions. The six candidate patches also undergo memory rounds
+before each candidate instruction. Every child has a separately budgeted
+waiting interval before its injection. Storage of finished supplies,
+waits outside the stated operations, terminal checks and stabilizer
+resets remain ideal.
 This is a count of locations, without a timing or routing assertion.
 
 -/
@@ -60,7 +63,7 @@ theorem output_bound (hp : 0 ≤ p) (small : p < cutoff 10) (hμ : ∀ ω, 0 ≤
     IsProbDist (physical hn P sel D μ ψ) ∧ IsProbDist (P.law ψ) ∧
       statDist (physical hn P sel D μ ψ) (P.law ψ) ≤
         ((steps n k * s : ℕ) : ℝ) * (cost p (K + 2) +
-          factoryBound 15 3 3 (injWeight 10 p) (1146 * cost p (K + 2)) r) := by
+          factoryBound 15 3 3 (injWeight 10 p) (21774 * cost p (K + 2)) r) := by
   classical
   obtain ⟨hs, hr, -⟩ := below (by norm_num : (0 : ℝ) ≤ 10) hp small
   have joint := Draw.dist (Grid.supplies D) (prob_seed hμ noise)
@@ -94,14 +97,14 @@ theorem threshold {p : ℝ} (hp : 0 ≤ p) (small : p < cutoff 10) :
           (hn : 0 < n) (P : Logical.Circuit n Y k) (sel : Act (n + 1) → Fin s),
           steps n k * s ≤ N →
           Fintype.card (Locations K r n k s) ≤
-            N * ((3 ^ r) ^ 4 * (10 + 10012 * (K + 2) ^ 4)) ∧
+            N * ((3 ^ r) ^ 4 * (10 + 190012 * (K + 2) ^ 4)) ∧
           ∀ (path : Ω → Finset (Locations K r n k s))
             (marks : Raw.Marks Ω (Locations K r n k s) (K + 1)) (μ : Ω → ℝ),
             (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →
             ∀ ψ : Logical.State n, mass ψ = 1 →
               IsProbDist (output hn P sel path marks μ ψ) ∧ IsProbDist (P.law ψ) ∧
                 statDist (output hn P sel path marks μ ψ) (P.law ψ) ≤ ε := by
-  obtain ⟨a, b, h⟩ := Register.choose (cR := 1146) (by norm_num : (0 : ℝ) ≤ 10)
+  obtain ⟨a, b, h⟩ := Register.choose (cR := 21774) (by norm_num : (0 : ℝ) ≤ 10)
     (by norm_num) hp small
   refine ⟨a, b, fun N ε hN hε he => ?_⟩
   obtain ⟨d, r, hd, hd', hr', hall⟩ := h N ε hN hε he
