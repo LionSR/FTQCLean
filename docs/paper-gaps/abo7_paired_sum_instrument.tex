@@ -594,3 +594,16 @@ reserve on such a branch. This does not protect the common check
 inputs, the shared final decision, or the physical routing gates.
 Rejecting a good input is possible. The paper's ancilla factory and its
 phase-sensitive and overlapping-rectangle guarantees are still open.
+
+\paragraph{Acceptance from actual addressed comparison records.}
+\texttt{CatAcceptanceChronology.lean} connects the acceptance lanes to
+the comparator schedule. For a checked edge with clean initial scratch
+and one addressed sample per lane, an accepted unequal final edge must
+have a control touched by a comparator packet if the number of tape
+packets on that edge plus the prefix/output-copy packet count is
+smaller than the number of distinct lanes. The number of such unequal
+edges is at most four times the number of comparator control packets.
+A late control flip can preserve all recorded bits while creating a
+domain wall, so this is not a certificate of a constant final cat.
+Data touched by the comparator, faults on common fanout, relative
+phases, and the actual noisy reserve delivery remain open.
