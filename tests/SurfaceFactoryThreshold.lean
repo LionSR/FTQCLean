@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceFactorySweepThreshold
+import FTQCLean.FT.SurfaceFactoryRegister
 
 /-! A public-client regression on both sides of the compiler. -/
 
@@ -84,5 +84,38 @@ example {p ε : ℝ} (hp : 0 ≤ p) (small : p < cutoff 10) (hε : 0 < ε) (he :
   have h := (bound (Ω := Finset (Sweep.Locations K r 2 6 1))
     (by decide : 0 < 2) program selectSite (by decide)).2
   exact (h id L w noise.nonneg (by rwa [law]) ψ unit).2.2
+
+-- These observations retain the acceptance flags of the same factories
+-- used by the compiler. Their marginal is the original support law.
+open scoped Classical in
+private noncomputable def grid : Grid (id : Seed → Finset Loc) 10 1 1 48 1 :=
+  Layout.grid id (Raw.values id marks)
+
+open scoped Classical in
+example (w : Seed → ℝ) :
+    pathLaw (Grid.pathAt grid) (Draw.weightAt (Grid.reports grid) w) = w := by
+  rw [show pathLaw (Grid.pathAt grid) (Draw.weightAt (Grid.reports grid) w) = pathLaw id w
+    from Draw.path_eq (Grid.reports grid) id w]
+  funext Φ
+  simp [pathLaw, sum_filter]
+
+open scoped Classical in
+example (w : Seed → ℝ) (ψ : State 2) :
+    Grid.observedOutput grid (program.compile selectSite) w (encode 2 ψ) =
+      Raw.output program selectSite id marks w ψ := Grid.observed_eq grid _ _ _
+
+open scoped Classical in
+example {p : ℝ} (hp : 0 ≤ p) (small : p < cutoff 10)
+    {w : Seed → ℝ} (noise : IsLocalStochastic w (fun _ => p)) (i : Fin 48) :
+    ∑ t with Grid.status grid i 0 t ≠ .good, Draw.weightAt (Grid.reports grid) w t ≤
+      factoryBound 15 3 3 (injWeight 10 p) (1146 * cost p 3) 1 := by
+  have law : pathLaw id w = w := by funext Φ; simp [pathLaw, sum_filter]
+  obtain ⟨hs, hg, -⟩ := below (by norm_num : (0 : ℝ) ≤ 10) hp small
+  exact Grid.prob_not_good grid i 0 hp hs hg noise.nonneg (by rwa [law])
+
+open scoped Classical in
+example (i : Fin 48) (t : Grid.Observation grid) :
+    mass ((Grid.readOp grid i 0 (by decide : (0 : Fin 3) ≠ 1) (fun _ => 0)).out t) = 1 :=
+  Grid.read_live grid i 0 _ _ t
 
 end SurfaceFactoryThresholdTest

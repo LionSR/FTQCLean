@@ -2261,6 +2261,12 @@ import FTQCLean.FT.SurfaceFactoryRaw
 import FTQCLean.FT.SurfaceFactoryRawThreshold
 import FTQCLean.FT.SurfaceFactorySweep
 import FTQCLean.FT.SurfaceFactorySweepThreshold
+import FTQCLean.FT.SurfaceFactoryFlags
+import FTQCLean.FT.SurfaceFactoryObserved
+import FTQCLean.FT.SurfaceFactoryReports
+import FTQCLean.FT.SurfaceFactorySlot
+import FTQCLean.FT.SurfaceFactoryRejection
+import FTQCLean.FT.SurfaceFactoryRegister
 import FTQCLean.FT.Tower.DistilledRecompose
 import FTQCLean.FT.Tower.PaddedFactory
 import FTQCLean.FT.Tower.CoherentCliffordPolylog
