@@ -607,3 +607,21 @@ A late control flip can preserve all recorded bits while creating a
 domain wall, so this is not a certificate of a constant final cat.
 Data touched by the comparator, faults on common fanout, relative
 phases, and the actual noisy reserve delivery remain open.
+
+\paragraph{Constant-word cut in a contiguous-sweep variant.}
+\texttt{CatAcceptanceSweep.lean} uses fresh addressed scratch and
+distinct, contiguous verification sweeps, with a separately faulted
+acceptance prefix for each sweep. With fewer bad comparator packets
+and prefix/output-copy packets than lanes, an accepting word has a
+constant intermediate word at the start of a clean sweep. Later
+basis errors differ from that constant on at most twice the number
+of later control packets. A joint preparation and verification
+budget of at most the number of lanes suffices for the bound using
+all verification control packets: if preparation used a fault,
+a clean sweep exists; otherwise the prepared input is assumed constant.
+This bounds site disagreements, not just domain walls. It is not
+the source circuit's per-data-site conditional operation or its
+physical spread bound: comparison sweeps are assumed contiguous,
+the accept decision is ideal unanimity of the recorded flags, and
+coherent phases, primitive fault-location ownership and noisy
+delivery remain open.
