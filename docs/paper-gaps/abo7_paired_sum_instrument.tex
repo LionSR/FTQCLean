@@ -572,3 +572,13 @@ remains. This is a fixed-history basis identity, not a noisy reversal
 guarantee: the physical reverse faults need not replay the forward
 faults. A concrete protected predicate circuit, its reverse occurrence
 ledger, and phase-sensitive control of accepted outputs remain open.
+
+\paragraph{Control errors when the reverse history differs.}
+\texttt{CatComparatorReverseSupport.lean} proves that a control wire
+changes exactly when the forward and reverse X parities on that wire
+differ. A matched parity does not require the same fault at each gate.
+This does not certify the scratch tape: one reverse control fault can
+affect more than one previously used tape address, even when the
+uncompute acts on the same pair of controls. The regression uses
+separate scratch addresses and explicitly checks both residual bits.
+Neither the predicate flag nor physical phase errors are bounded here.
