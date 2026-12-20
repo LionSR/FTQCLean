@@ -538,3 +538,15 @@ cell keeps its leakage bit. This is a final basis tape statement,
 not a proof of which records were measured, erased, or copied into
 the environment. Coherent phases, acceptance, and factory delivery
 remain separate obligations.
+
+\paragraph{Fresh environment copies versus a reused comparator tape.}
+\texttt{CatComparatorCopiedRecord.lean} records the value at the address
+of each completed slot into a separate basis label. For paired
+complementary inputs with equal initial scratch, the copied label
+strings agree exactly when every slot has zero leakage. The traced
+basis cross coefficient is then unchanged, and is zero otherwise.
+Two leaking visits to one address can have identical final scratch
+but distinct copied labels. This conditional result does not insert
+such copies into the actual factory; a circuit without them has a
+different trace rule. It does not bound acceptance, guarantee recovery,
+model other Pauli phases, or deliver a verified ancilla.
