@@ -38,7 +38,8 @@ def omissions : Parts I p where
 def omissionsMachine (hp : 0 < f.degree) {w : Waits I p} {A : Type} [DecidableEq A] {t : ℕ}
     (c : Fin t → f.PhysicalClock w ↪ A) (s : ReadClock I p A) (F : Finset A) :
     f.Machine c s hp F where
-  control := f.fixedControl hp c F fun _ => ⟨fun _ _ _ => omissions, f.skip w⟩
+  control := f.fixedControl hp c F fun _ =>
+    ⟨fun _ _ _ => omissions, fun _ b => f.start (!b), f.skip w⟩
   read := readSkip s F
 
 namespace Thirteen

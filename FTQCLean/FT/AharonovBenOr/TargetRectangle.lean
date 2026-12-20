@@ -71,6 +71,7 @@ def targetCode (b : Bool) : LinearCode (ZMod p) I :=
 /-- One separate table for each block, frame and physical copy. -/
 structure Workshop (w : Waits I p) (G : Bool → Type) where
   sources : Bool → (b : Bool) → I → SourceTable (f.targetCode b) (G b)
+  reserves : Bool → Bool → Source I p
   rest : f.Devices w
 
 variable [∀ b, Fintype (G b)] (c : f.SuppliedClock w G ↪ A) (F : Finset A)
@@ -94,10 +95,10 @@ theorem ready_quality (h : f.NoDouble c F) (j b : Bool) :
 
 def preparedFront (j : Bool) :=
   (f.front (bodyPart c) F d.rest j).supplied (f.ready c F d j false)
-    (f.ready c F d j true) f.weights
+    (f.ready c F d j true) (d.reserves j false) (d.reserves j true) f.weights
 
 theorem preparedFront_tp (j : Bool) : (f.preparedFront c F d j).IsTP :=
-  DrawFront.supplied_tp _ _ _ _
+  DrawFront.supplied_tp _ _ _ _ _ _
 
 set_option maxHeartbeats 1000000 in
 -- Reduce both dependent target codes at the hardware-selected frame.
@@ -105,7 +106,7 @@ theorem preparedFront_mem (h : f.NoDouble c F) (j : Bool)
     (a : (f.preparedFront c F d j).Index) :
     (f.preparedFront c F d j).op a ∈
       blockSpace (f.schedule w j) f.weights (paid c F j) :=
-  DrawFront.supplied_mem (f.front (bodyPart c) F d.rest j) _ _ _
+  DrawFront.supplied_mem (f.front (bodyPart c) F d.rest j) _ _ _ _ _
     (f.ready_quality c F d h j false)
     (f.ready_quality c F d h j true) a
 

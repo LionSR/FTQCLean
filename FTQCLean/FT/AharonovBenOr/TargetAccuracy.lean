@@ -99,7 +99,8 @@ theorem loss_one (hk : f.budget = 1) (η : ℝ) :
 
 variable {Ω : Type} [Fintype A] [Fintype Ω]
 
-theorem supplied_bad_mass (law : FaultRecordLaw A Ω) (η : ℝ) (hr : ∀ a, law.rates a ≤ η) :
+theorem checked_bad_mass (law : FaultRecordLaw A Ω) (η : ℝ)
+    (hr : ∀ l a, a ∈ f.checks c s l → law.rates a ≤ η) :
     law.jointEventMass (fun F _ => ¬ f.Certified c s F) ≤ f.loss c s η := by
   classical
   let P (i : Tests I t) (F : Finset A) := f.allowance i < (F ∩ f.checks c s i).card
@@ -112,7 +113,11 @@ theorem supplied_bad_mass (law : FaultRecordLaw A Ω) (η : ℝ) (hr : ∀ a, la
     (fun F _ _ h => he F h)).trans
   apply (sum_filter_exists_le (M := ℝ) univ P v law.stochastic.nonneg).trans
   exact sum_le_sum fun i _ =>
-    law.stochastic.sum_card_inter_le (f.checks c s i) (f.allowance i) (fun a _ => hr a)
+    law.stochastic.sum_card_inter_le (f.checks c s i) (f.allowance i) (hr i)
+
+theorem supplied_bad_mass (law : FaultRecordLaw A Ω) (η : ℝ) (hr : ∀ a, law.rates a ≤ η) :
+    law.jointEventMass (fun F _ => ¬ f.Certified c s F) ≤ f.loss c s η :=
+  f.checked_bad_mass c s law η (fun _ a _ => hr a)
 
 structure TestRun (F : Finset A) where
   physical : f.Program t c F
@@ -123,8 +128,9 @@ variable [Fintype R] {n : ℕ}
 /-- A single encoding, t adaptive issued SUMs on the same pair of
 blocks, both physical detector stages and reference-sensitive readout.
 All fault records, including failed verifications, enter the average. -/
-theorem supplied_accuracy (i : Fin n ≃ R × Q) (law : FaultRecordLaw A Ω)
-    (η : ℝ) (hr : ∀ a, law.rates a ≤ η) (d : ∀ x : Finset A × Ω, f.TestRun c s x.1)
+theorem checked_accuracy (i : Fin n ≃ R × Q) (law : FaultRecordLaw A Ω)
+    (η : ℝ) (hr : ∀ l a, a ∈ f.checks c s l → law.rates a ≤ η)
+    (d : ∀ x : Finset A × Ω, f.TestRun c s x.1)
     (ψ : R × Q → ℂ) (hψ : (∑ r, ∑ q, ψ (r, q) * star (ψ (r, q))) = 1) :
     let actual (x : Finset A × Ω) :=
       readoutCQ i (f.outputBlocks s x.1 (d x).read c (d x).physical ψ)
@@ -143,10 +149,19 @@ theorem supplied_accuracy (i : Fin n ≃ R × Q) (law : FaultRecordLaw A Ω)
     rw [idealReadoutCQ_trace, logical_mass, hψ]
   refine (readoutCQ_traceNorm_le_event law actual ideal hp ht hi hi'
     (fun F _ => f.Certified c s F) ?_).trans
-      (mul_le_mul_of_nonneg_left (f.supplied_bad_mass c s law η hr) (by norm_num))
+      (mul_le_mul_of_nonneg_left (f.checked_bad_mass c s law η hr) (by norm_num))
   intro x hx
   exact congrArg (readoutCQ i) (funext fun q => f.outputBlocks_good s x.1 (d x).read
     c (d x).physical hx.1 hx.2.1 hx.2.2 ψ q)
+
+theorem supplied_accuracy (i : Fin n ≃ R × Q) (law : FaultRecordLaw A Ω)
+    (η : ℝ) (hr : ∀ a, law.rates a ≤ η) (d : ∀ x : Finset A × Ω, f.TestRun c s x.1)
+    (ψ : R × Q → ℂ) (hψ : (∑ r, ∑ q, ψ (r, q) * star (ψ (r, q))) = 1) :
+    let actual (x : Finset A × Ω) :=
+      readoutCQ i (f.outputBlocks s x.1 (d x).read c (d x).physical ψ)
+    let ideal := readoutCQ i (fun q => idealOutput (fun r => (sumLabels^[t] ψ) (r, q)))
+    traceNorm ((∑ x, (law.pairWeight x : ℂ) • actual x) - ideal) ≤ 2 * f.loss c s η :=
+  f.checked_accuracy c s i law η (fun _ a _ => hr a) d ψ hψ
 
 end
 

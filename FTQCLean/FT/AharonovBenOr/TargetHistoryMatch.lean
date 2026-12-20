@@ -56,17 +56,17 @@ theorem install_mulVec (C : LinearCode (ZMod p) I) (v : W → ℂ) :
     exact h (fun i => (congrFun hh i) ▸ (a i).property)
 
 /-- The physical matrices from delivered words to data slices. -/
-def cut (T : Matrix Out Out ℂ) (k : Env) : Matrix In W ℂ →ₗ[ℂ] Op :=
-  (slice k).comp (post (T * basisInjection (attachTailEmbedding 0)))
+def cut (b : W) (T : Matrix Out Out ℂ) (k : Env) : Matrix In W ℂ →ₗ[ℂ] Op :=
+  (slice k).comp (post (T * basisInjection (attachTailEmbedding b)))
 
-theorem cut_eval {R : Type} (C : LinearCode (ZMod p) I)
+theorem cut_eval {R : Type} (b : W) (C : LinearCode (ZMod p) I)
     (A : Matrix In In ℂ) (T : Matrix Out Out ℂ) (k : Env) (v : R × W → ℂ) (r : R) :
-    cut T k (A * install (stock C)) *ᵥ (fun x => v (r, x)) =
-      fun x => runHalfInput C 0 A T v (r, outputSplit.symm (x, k)) := by
-  let L := T * basisInjection (attachTailEmbedding 0)
+    cut b T k (A * install (stock C)) *ᵥ (fun x => v (r, x)) =
+      fun x => runHalfInput C b A T v (r, outputSplit.symm (x, k)) := by
+  let L := T * basisInjection (attachTailEmbedding b)
   funext x
   change ((L * (A * install (stock C))) *ᵥ (fun y => v (r, y))) (outputSplit.symm (x, k)) =
-    (fun z => runHalfInput C 0 A T v (r, z)) (outputSplit.symm (x, k))
+    (fun z => runHalfInput C b A T v (r, z)) (outputSplit.symm (x, k))
   rw [runHalfInput_mulVec, ← Matrix.mul_assoc, ← Matrix.mulVec_mulVec, install_mulVec]
 
 private theorem inverse_eval {R : Type} (M : Op) (v : R × Out → ℂ) (r : R) (k : Env) :
@@ -93,27 +93,27 @@ set_option maxHeartbeats 800000 in
 /-- Matrix equality, before taking norms or summing over any records. -/
 theorem stitched_eq (HX : ExtractionHistory sX p) (TX : TailHistory B qX sX.order waitsX)
     (HZ : ExtractionHistory sZ p) (TZ : TailHistory C qZ sZ.order waitsZ)
-    (c : I → (ZMod p)ˣ) (k l : Env) :
-    stitched c (cut (evalHistory TX.steps) k (evalHistory HX.steps * install (stock B)))
-      (cut (evalHistory TZ.steps) l (evalHistory HZ.steps * install (stock C))) =
-      (selectedRecoveryMatrix HX TX HZ TZ c 0 0 0 0 (earlierRaw k) (earlierRaw l)).submatrix
+    (c : I → (ZMod p)ˣ) (k l : Env) (bX bZ : W) :
+    stitched c (cut bX (evalHistory TX.steps) k (evalHistory HX.steps * install (stock B)))
+      (cut bZ (evalHistory TZ.steps) l (evalHistory HZ.steps * install (stock C))) =
+      (selectedRecoveryMatrix HX TX HZ TZ c 0 0 bX bZ (earlierRaw k) (earlierRaw l)).submatrix
         (fun x => ((k, l), x)) id := by
   apply Matrix.ext_of_mulVec_single
   intro j
   let v : Unit × W → ℂ := fun y => (Pi.single j 1 : W → ℂ) y.2
   let U := weightedFourierCircuit p c
-  let x := runHalfInput B 0 (evalHistory HX.steps) (evalHistory TX.steps) v
+  let x := runHalfInput B bX (evalHistory HX.steps) (evalHistory TX.steps) v
   let y := wordAction U.op (keepEarlierPorts x)
-  let z := runHalfInput C 0 (evalHistory HZ.steps) (evalHistory TZ.steps) y
-  have hx := cut_eval B (evalHistory HX.steps) (evalHistory TX.steps) k v ()
-  have hz := cut_eval C (evalHistory HZ.steps) (evalHistory TZ.steps) l y ((), k)
+  let z := runHalfInput C bZ (evalHistory HZ.steps) (evalHistory TZ.steps) y
+  have hx := cut_eval bX B (evalHistory HX.steps) (evalHistory TX.steps) k v ()
+  have hz := cut_eval bZ C (evalHistory HZ.steps) (evalHistory TZ.steps) l y ((), k)
   have hid : QuditPauli.toMatrix (⟨(0 : W), 0, 0⟩ : QuditPauli p I) = 1 :=
     map_one QuditPauli.toMatrix
   have hv : wordAction (1 : Op) v = v := by
     funext a
     exact congrFun (Matrix.one_mulVec _) a.2
   have hright (u : W) :
-      (selectedRecoveryMatrix HX TX HZ TZ c 0 0 0 0 (earlierRaw k) (earlierRaw l)).mulVec
+      (selectedRecoveryMatrix HX TX HZ TZ c 0 0 bX bZ (earlierRaw k) (earlierRaw l)).mulVec
           (fun x => v ((), x)) ((k, l), u) =
         onData U.adjoint.op z (((), k), outputSplit.symm (u, l)) := by
     rw [selectedRecoveryMatrix_eval _ _ _ _ _ _ _ _ _ _ _ v () u (k, l)]
@@ -122,8 +122,8 @@ theorem stitched_eq (HX : ExtractionHistory sX p) (TX : TailHistory B qX sX.orde
         PrivateReports.readRaw (outputSplit.symm (u, l)) = earlierRaw l
       then onData U.adjoint.op z (((), k), outputSplit.symm (u, l)) else 0) = _
     exact ite_eq_left ⟨rfl, rfl⟩
-  let K := cut (evalHistory TX.steps) k (evalHistory HX.steps * install (stock B))
-  let L := cut (evalHistory TZ.steps) l (evalHistory HZ.steps * install (stock C))
+  let K := cut bX (evalHistory TX.steps) k (evalHistory HX.steps * install (stock B))
+  let L := cut bZ (evalHistory TZ.steps) l (evalHistory HZ.steps * install (stock C))
   have hleft : stitched c K L *ᵥ (fun x => v ((), x)) =
       fun u => onData U.adjoint.op z (((), k), outputSplit.symm (u, l)) := by
     change (U.adjoint.op * L * U.op * K) *ᵥ _ = _

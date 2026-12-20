@@ -523,6 +523,10 @@ import FTQCLean.FT.AharonovBenOr.TargetDataBoundary
 import FTQCLean.FT.AharonovBenOr.TargetDataCost
 import FTQCLean.FT.AharonovBenOr.TargetDataGates
 import FTQCLean.FT.AharonovBenOr.TargetDataRectangle
+import FTQCLean.FT.AharonovBenOr.TargetReserve
+import FTQCLean.FT.AharonovBenOr.TargetStockedRectangle
+import FTQCLean.FT.AharonovBenOr.TargetStockedAccuracy
+import FTQCLean.FT.AharonovBenOr.TargetStockedCost
 import FTQCLean.FT.AharonovBenOr.PhysicalPatternMass
 import FTQCLean.FT.AharonovBenOr.PhysicalGoodRecovery
 import FTQCLean.FT.AharonovBenOr.OccurrenceMaskRecovery

@@ -70,11 +70,13 @@ def factory (hp : 0 < f.degree) : SourceTable (f.targetCode b) (Port I p) where
 and the following transversal SUM. -/
 structure Apparatus (w : Waits I p) where
   parts : Bool → Bool → I → Parts I p
+  reserves : Bool → Bool → Source I p
   rest : f.Devices w
 
 def assemble (hp : 0 < f.degree) {w : Waits I p} (a : f.Apparatus w) :
     f.Workshop w (fun _ => Port I p) where
   sources j b i := f.factory b (a.parts j b i) hp
+  reserves := a.reserves
   rest := a.rest
 
 end

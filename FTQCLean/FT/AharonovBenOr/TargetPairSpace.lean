@@ -122,7 +122,8 @@ theorem pieceResponse {j : Bool} (k : Piece (f.schedule w j)) {D : Finset I}
       (SupportedLabels (p := p) k.masks.terminal) k.masks.terminal
       (polynomialLabelKet f.points f.nz f.degree) (k.full f.weights e z)) := by
   have hf := f.pieceFits k hd hk
-  exact selectedRecovery_localResponse k.dx k.tx k.dz k.tz f.weights e z 0 0
+  exact selectedRecovery_localResponse k.dx k.tx k.dz k.tz f.weights e z
+    k.ditReserve k.phaseReserve
     (earlierRaw k.x) (earlierRaw k.z) (hf.ditBudget he) f.dit_dist
     (hf.phaseBudget_le hz) f.phase_dist _ f.dit_support f.phase_support
 

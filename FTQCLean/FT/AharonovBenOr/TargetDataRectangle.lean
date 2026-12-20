@@ -51,10 +51,10 @@ local notation "In" => JointExtractionFault.Input I p
 
 theorem couple {D : LinearCode (ZMod p) I} {a : ℕ} {u : List I}
     {v : List (PrivateReports.Site I p)} (V : TailHistory D a u (positions v))
-    (l k : Env) (P : Matrix Out In ℂ) (A B : Matrix In W ℂ) :
-    slice l (evalHistory (physical .inverse c V) * (P * B)) *
+    (l k : Env) (P Q : Matrix Out In ℂ) (A B : Matrix In W ℂ) :
+    slice l (evalHistory (physical .inverse c V) * (Q * B)) *
       slice k (evalHistory (physical .forward c H) * (P * A)) =
-    (weightedFourierCircuit p c).adjoint.op * slice l (evalHistory V.steps * P * B) *
+    (weightedFourierCircuit p c).adjoint.op * slice l (evalHistory V.steps * Q * B) *
       (weightedFourierCircuit p c).op * slice k (evalHistory H.steps * P * A) := by
   rw [physical_slice, physical_slice, fourierLayer_inverse, fourierLayer_forward,
     Matrix.mul_assoc (evalHistory V.steps), Matrix.mul_assoc (evalHistory H.steps),
@@ -80,39 +80,40 @@ local notation "Q" => WordPair I p
 def withTurns (w : Waits I p) : Waits I p := fun j b => positions (w j b)
 
 variable (d : DrawFront (f.schedule (withTurns w) j) M) (x z : I → Source I p)
+  (rx rz : Source I p)
 
 def realFront : KrausFamily W W :=
-  ⟨(d.supplied x z f.weights).Index, fun a =>
-    let i := d.stage x a.1
+  ⟨(d.supplied x z rx rz f.weights).Index, fun a =>
+    let i := d.stage x rx a.1
     let H := d.physical.ditExtract (∅, ()) i.1
     let T := d.physical.ditTail (∅, ()) i.2
     let J := d.physical.phaseExtract (∅, ()) i a.2.1.1.1
-    let V := d.physical.phaseTail (∅, ()) i a.2.1.2
+    let V := d.physical.phaseTail (∅, ()) i a.2.1.2.1
     let A := evalHistory H.steps * (prepare x).op a.1.1.1.2
     let B := evalHistory J.steps * (prepare z).op a.2.1.1.2
     slice a.2.2 (evalHistory (physical .inverse f.weights V) *
-      (basisInjection (attachTailEmbedding 0) * B)) *
+      ((attach rz).op a.2.1.2.2 * B)) *
     slice a.1.2 (evalHistory (physical .forward f.weights T) *
-      (basisInjection (attachTailEmbedding 0) * A))⟩
+      ((attach rx).op a.1.1.2.2 * A))⟩
 
 set_option maxHeartbeats 800000 in
 -- Instantiate both data suffixes at the supplied source and native Kraus labels.
-theorem realFront_op (a : (d.supplied x z f.weights).Index) :
-    (f.realFront d x z).op a = (d.supplied x z f.weights).op a := by
-  let i := d.stage x a.1
+theorem realFront_op (a : (d.supplied x z rx rz f.weights).Index) :
+    (f.realFront d x z rx rz).op a = (d.supplied x z rx rz f.weights).op a := by
+  let i := d.stage x rx a.1
   let H := d.physical.ditExtract (∅, ()) i.1
   let T := d.physical.ditTail (∅, ()) i.2
   let J := d.physical.phaseExtract (∅, ()) i a.2.1.1.1
-  let V := d.physical.phaseTail (∅, ()) i a.2.1.2
+  let V := d.physical.phaseTail (∅, ()) i a.2.1.2.1
   let A := evalHistory H.steps * (prepare x).op a.1.1.1.2
   let B := evalHistory J.steps * (prepare z).op a.2.1.1.2
-  let P := basisInjection (attachTailEmbedding (0 : W))
-  exact couple f.weights T V a.2.2 a.1.2 P A B
+  exact couple f.weights T V a.2.2 a.1.2 ((attach rx).op a.1.1.2.2)
+    ((attach rz).op a.2.1.2.2) A B
 
-theorem realFront_eq : f.realFront d x z = d.supplied x z f.weights := by
-  let L := d.supplied x z f.weights
+theorem realFront_eq : f.realFront d x z rx rz = d.supplied x z rx rz f.weights := by
+  let L := d.supplied x z rx rz f.weights
   exact congrArg (fun op => @KrausFamily.mk W W L.Index L.fintype op)
-    (funext (f.realFront_op d x z))
+    (funext (f.realFront_op d x z rx rz))
 
 variable {A : Type} [DecidableEq A] {G : Bool → Type} [∀ b, Fintype (G b)]
   (c : f.SuppliedClock (withTurns w) G ↪ A) (F : Finset A) (a : f.Workshop (withTurns w) G)
@@ -120,7 +121,7 @@ variable {A : Type} [DecidableEq A] {G : Bool → Type} [∀ b, Fintype (G b)]
 def realGate : KrausFamily Q Q :=
   let P := f.transversal (bodyPart c) F a.rest
   let B := fun j => f.realFront (f.front (bodyPart c) F a.rest j)
-    (f.ready c F a j false) (f.ready c F a j true)
+    (f.ready c F a j false) (f.ready c F a j true) (a.reserves j false) (a.reserves j true)
   (KrausFamily.mk P.Outcome P.operator).comp (together (B false) (B true))
 
 theorem realGate_eq : f.realGate c F a = f.issued c F a := by

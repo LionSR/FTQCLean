@@ -89,10 +89,12 @@ abbrev CompleteLedger (w : Waits I p) (t : ℕ) := f.SuppliedLedger w f.FullPort
 
 structure Equipment (w : Waits I p) where
   bank : Bool → (z : Bool) → I → f.EveryPort z hp
+  reserves : Bool → Bool → Source I p
   rest : f.Devices w
 
 def completeWorkshop (d : f.Equipment hp w) : f.Workshop w f.FullPort where
   sources j z i := f.table z hp (d.bank j z i)
+  reserves := d.reserves
   rest := d.rest
 
 variable (c : Fin t → f.CompleteClock w ↪ A) (s : ReadClock I p A)
