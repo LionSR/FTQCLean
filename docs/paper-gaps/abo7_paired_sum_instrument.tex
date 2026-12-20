@@ -550,3 +550,14 @@ but distinct copied labels. This conditional result does not insert
 such copies into the actual factory; a circuit without them has a
 different trace rule. It does not bound acceptance, guarantee recovery,
 model other Pauli phases, or deliver a verified ancilla.
+
+\paragraph{Selective record cuts and delayed copies.}
+\texttt{CatComparatorRecordCuts.lean} separates gate application from
+copying a live tape address into a fresh environment label. For any
+interleaving, each retained bit tests the cumulative difference at
+its own address and cut. Copying after every slot recovers the full
+chronology model. Copying only at the end tests only the final
+differences at the selected addresses. This does not certify that
+the actual factory emits precisely those records, or that unobserved
+scratch is returned to a fixed state; it tracks only the contribution
+from the declared copied register.
