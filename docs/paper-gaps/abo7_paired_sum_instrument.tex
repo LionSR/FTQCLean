@@ -561,3 +561,14 @@ differences at the selected addresses. This does not certify that
 the actual factory emits precisely those records, or that unobserved
 scratch is returned to a fixed state; it tracks only the contribution
 from the declared copied register.
+
+\paragraph{Reversing the explicit comparator history.}
+\texttt{CatComparatorUncompute.lean} reverses the primitive gates and
+the specified basis X insertions in reverse chronological order,
+including repeated and overlapping addresses. Computing the final
+predicate onto a separate flag and applying this exact inverse returns
+all cat and tape inputs to their original values. The predicate flip
+remains. This is a fixed-history basis identity, not a noisy reversal
+guarantee: the physical reverse faults need not replay the forward
+faults. A concrete protected predicate circuit, its reverse occurrence
+ledger, and phase-sensitive control of accepted outputs remain open.
