@@ -29,6 +29,8 @@ import FTQCLean.FT.AharonovBenOr.PolynomialMachineThirteen
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineStochastic
 import FTQCLean.FT.AharonovBenOr.ReductionMixedSource
 import FTQCLean.FT.AharonovBenOr.ReductionIndependent
+import FTQCLean.FT.AharonovBenOr.PolynomialMachineAdversary
+import FTQCLean.FT.AharonovBenOr.ReductionJointSeparation
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -360,4 +362,42 @@ run_cmd checkPhysicalAxioms #[
     ``TwoBlockSumBoundary.PolynomialFrame.machine_output,
     ``TwoBlockSumBoundary.PolynomialFrame.machine_total,
     ``TwoBlockSumBoundary.PolynomialFrame.machine_total_uniform,
-    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold]
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold,
+    ``LevelReduction.pullPair_sandwich,
+    ``LevelReduction.pullPair_comp,
+    ``LevelReduction.cross_pull,
+    ``LevelReduction.Net.response_le,
+    ``LevelReduction.Book.LocalRule.pure_test,
+    ``LevelReduction.jointLift_tp,
+    ``LevelReduction.joint_cross,
+    ``LevelReduction.Net.post_joint,
+    ``LevelReduction.Net.timeline_spec,
+    ``LevelReduction.Reorders.response,
+    ``LevelReduction.Reorders.ideal,
+    ``LevelReduction.Net.adversarial_tp,
+    ``LevelReduction.Net.adversarial_mem,
+    ``LevelReduction.Shadow.compile,
+    ``LevelReduction.Shadow.project,
+    ``LevelReduction.Completed.of_symbols,
+    ``LevelReduction.Book.LocalRule.response_test,
+    ``LevelReduction.Book.LocalRule.joint_output,
+    ``LevelReduction.Book.LocalRule.conditional_eq,
+    ``LevelReduction.Book.LocalRule.joint_threshold,
+    ``LevelReduction.Book.JointAccuracy.independent,
+    ``LevelReduction.PairedScript.batch,
+    ``LevelReduction.ScriptBook.named_procedures,
+    ``LevelReduction.crossed_not_product,
+    ``LevelReduction.joint_full,
+    ``TwoBlockSumBoundary.PolynomialFrame.polynomial_complete,
+    ``TwoBlockSumBoundary.PolynomialFrame.paired_parts]
+
+run_cmd checkPhysicalAxioms #[
+    ``TwoBlockSumBoundary.PolynomialFrame.synchronized_names,
+    ``TwoBlockSumBoundary.PolynomialFrame.aligned,
+    ``TwoBlockSumBoundary.PolynomialFrame.joint_schedule,
+    ``TwoBlockSumBoundary.PolynomialFrame.joint_rule,
+    ``TwoBlockSumBoundary.PolynomialFrame.joint_threshold,
+    ``TwoBlockSumBoundary.PolynomialFrame.joint_uniform,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.jointRate_pos,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.joint_stochastic,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.independent_stochastic]
