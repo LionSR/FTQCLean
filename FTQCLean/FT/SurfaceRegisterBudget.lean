@@ -24,7 +24,7 @@ variable {Loc Ω : Type} [DecidableEq Loc] {path : Ω → Finset Loc}
 
 /-- The maps into physical locations cannot depend on the seed. Fault
 values for each reserved site are fixed by that seed before the run. -/
-structure Cell (path : Ω → Finset Loc) (p N₀ δ : ℝ) (m r : ℕ) where
+structure Port (path : Ω → Finset Loc) (m : ℕ) where
   scan : Operation m m ↪ Loc
   loc : Ω → Finset (Operation m m)
   fits : ∀ ω, (loc ω).map scan ⊆ path ω
@@ -38,29 +38,16 @@ structure Cell (path : Ω → Finset Loc) (p N₀ δ : ℝ) (m r : ℕ) where
   read : SurfaceQubit m ↪ Loc
   flips : Ω → Finset (SurfaceQubit m)
   fitsRead : ∀ ω, (flips ω).map read ⊆ path ω
-  factory : QFactory Ω Loc path p N₀ δ m r
 
-namespace Cell
+namespace Port
 
-variable (a : Cell path p N₀ δ m r)
-
-def site (ω : Ω) : Site m := ⟨a.merge ω, a.mem ω, a.flips ω, a.factory.state ω⟩
-
-def Live (μ : Ω → ℝ) : Prop :=
-  ∀ ω, 0 < μ ω → a.factory.label ω = .good → a.factory.state ω ≠ 0
+variable (a : Port path m)
 
 def Bad (ω : Ω) : Prop :=
-  ((a.merge ω).Fails ∨ (a.mem ω).Fails ∨ Readout.Fails (F2.indicator (a.flips ω))) ∨
-    a.factory.label ω ≠ .good
-
-theorem good {μ : Ω → ℝ} (live : a.Live μ) {ω : Ω} (pos : 0 < μ ω) (ok : ¬ a.Bad ω) :
-    (a.site ω).Good := by
-  simp only [Bad, not_or, not_not] at ok
-  exact ⟨ok.1.1, ok.1.2.1, ok.1.2.2,
-    Target.supply_good a.factory ok.2 (live ω pos ok.2)⟩
+  (a.merge ω).Fails ∨ (a.mem ω).Fails ∨ Readout.Fails (F2.indicator (a.flips ω))
 
 noncomputable def region : Finset Loc :=
-  (univ.map a.scan ∪ ((univ.map a.x ∪ univ.map a.z) ∪ univ.map a.read)) ∪ a.factory.region
+  univ.map a.scan ∪ ((univ.map a.x ∪ univ.map a.z) ∪ univ.map a.read)
 
 omit [DecidableEq Loc] in
 private theorem lower {R : Finset Loc} {E : Ω → Prop} {b q : ℝ} (hp : 0 ≤ p) (le : p ≤ q)
@@ -68,7 +55,7 @@ private theorem lower {R : Finset Loc} {E : Ω → Prop} {b q : ℝ} (hp : 0 ≤
   obtain ⟨F, reg, hit, cost⟩ := h
   exact ⟨F, reg, hit, (F.enumerator_mono (fun _ => hp) (fun _ => le)).trans cost⟩
 
-variable (c : Cell path p N₀ δ (d - 1) r)
+variable (c : Port path (d - 1))
 
 private theorem memory_cost (hd : 1 ≤ d) (hp : 0 ≤ p) (small : p < threshold) :
     Witnessed path (fun _ => p) (univ.map c.x ∪ univ.map c.z) (fun ω => (c.mem ω).Fails)
@@ -80,6 +67,7 @@ private theorem memory_cost (hd : 1 ≤ d) (hp : 0 ≤ p) (small : p < threshold
     (Real.sqrt_nonneg _) (by exact_mod_cast rate_lt_one hp small) (fun ω => (c.mem ω).x) c.fitsX
     (fun ω => (c.mem ω).z) c.fitsZ 0 0 0 0
 
+omit [DecidableEq Loc] in
 private theorem read_cost (hd : 1 ≤ d) (hp : 0 ≤ p) (small : p < threshold) :
     Witnessed path (fun _ => p) (univ.map c.read)
       (fun ω => Readout.Fails (F2.indicator (c.flips ω)))
@@ -101,20 +89,54 @@ private theorem read_cost (hd : 1 ≤ d) (hp : 0 ≤ p) (small : p < threshold) 
   nlinarith [mul_le_mul hsub hsub hsub0 (by linarith),
     pow_le_pow_right₀ hd1 (by decide : 2 ≤ 3)]
 
+/-- Common cost of one instruction, in the data register or inside a factory. -/
+theorem witnessed (hd : 1 ≤ d) (hp : 0 ≤ p) (small : p < threshold) :
+    Witnessed path (fun _ => p) c.region c.Bad (uniformBound 58 10 (effectiveRate p) d) := by
+  have hρ : ∀ _ : Loc, 0 ≤ p := fun _ => hp
+  have hm := witnessed_faults hd c.scan hp small c.loc c.fits c.merge c.onPath
+  have hh := Witnessed.or hρ (c.memory_cost hd hp small) (c.read_cost hd hp small)
+  refine (Witnessed.or hρ hm hh).mono subset_rfl (fun _ e => e) (le_of_eq ?_)
+  rw [uniformBound, uniformBound, uniformBound, uniformBound, clusterBound_add, clusterBound_add]
+  congr 1
+  ring
+
+end Port
+
+/-- A register instruction with a supplied quantum factory. -/
+structure Cell (path : Ω → Finset Loc) (p N₀ δ : ℝ) (m r : ℕ) extends Port path m where
+  factory : QFactory Ω Loc path p N₀ δ m r
+
+namespace Cell
+
+variable (a : Cell path p N₀ δ m r)
+
+def site (ω : Ω) : Site m := ⟨a.merge ω, a.mem ω, a.flips ω, a.factory.state ω⟩
+
+def Live (μ : Ω → ℝ) : Prop :=
+  ∀ ω, 0 < μ ω → a.factory.label ω = .good → a.factory.state ω ≠ 0
+
+def Bad (ω : Ω) : Prop :=
+  a.toPort.Bad ω ∨ a.factory.label ω ≠ .good
+
+theorem good {μ : Ω → ℝ} (live : a.Live μ) {ω : Ω} (pos : 0 < μ ω) (ok : ¬ a.Bad ω) :
+    (a.site ω).Good := by
+  simp only [Bad, Port.Bad, not_or, not_not] at ok
+  exact ⟨ok.1.1, ok.1.2.1, ok.1.2.2,
+    Target.supply_good a.factory ok.2 (live ω pos ok.2)⟩
+
+noncomputable def region : Finset Loc :=
+  a.toPort.region ∪ a.factory.region
+
+variable (c : Cell path p N₀ δ (d - 1) r)
+
 /-- The merge costs 36, the two memory frames 20 and the readout 2
 in units of the common cluster bound. The factory is charged separately. -/
 theorem witnessed (hd : 1 ≤ d) (hp : 0 ≤ p) (small : p < threshold)
     (growth : 2 * Real.exp 1 * 20 * Real.sqrt p ≤ 1 / 4) :
     Witnessed path (fun _ => p) c.region c.Bad
       (uniformBound 58 10 (effectiveRate p) d + factoryBound 15 3 3 (injWeight N₀ p) δ r) := by
-  have hρ : ∀ _ : Loc, 0 ≤ p := fun _ => hp
-  have hm := witnessed_faults hd c.scan hp small c.loc c.fits c.merge c.onPath
-  have hh := Witnessed.or hρ (c.memory_cost hd hp small) (c.read_cost hd hp small)
-  have h := Witnessed.or hρ (Witnessed.or hρ hm hh) (c.factory.isQSlot.slotBound hp growth).2
-  refine h.mono subset_rfl (fun _ e => e) (le_of_eq ?_)
-  rw [uniformBound, uniformBound, uniformBound, uniformBound, clusterBound_add, clusterBound_add]
-  congr 2
-  ring
+  exact Witnessed.or (fun _ => hp) (c.toPort.witnessed hd hp small)
+    (c.factory.isQSlot.slotBound hp growth).2
 
 end Cell
 
