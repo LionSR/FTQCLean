@@ -62,12 +62,16 @@ def WithFactor (i : Fin n) (p : Patch m) (ψ : Logical.State n)
   ∃ f : F2 → ℂ, (p.Perfect → f = 1) ∧ v =
     encode m (damp i (fun t => tPhase ^ t.val * f t) ψ)
 
+/-- The injected factor uses the decoded bit of this very ZZ merge. -/
+noncomputable def consumeBit (D : Bank m 8) (i : Fin n) (p : Patch m)
+    (r : (consume D i p).Tape) : F2 := Record.bit (m := m) (T := m) r.2.2.1.2
+
 /-- Keep the exact diagonal factor for a specified child, including
 an encoded-zero replacement on failed preparations. -/
-theorem consume_branch {D : Bank m 8} (ok : Clear D) (i : Fin n) (p : Patch m)
+theorem consume_record {D : Bank m 8} (ok : Clear D) (i : Fin n) (p : Patch m)
     (ψ : Logical.State n) (c : ℂ) (f : F2 → ℂ) (hf : p.ket = c • disturbed m f) :
-    ∀ r, ∃ (w : ℂ) (b : F2), (consume D i p).run (encode m ψ) r =
-      w • encode m (damp i (fun t => tPhase ^ t.val * f (b + t)) ψ) := by
+    ∀ r, ∃ w : ℂ, (consume D i p).run (encode m ψ) r =
+      w • encode m (damp i (fun t => tPhase ^ t.val * f (consumeBit D i p r + t)) ψ) := by
   unfold consume Process.thenDo
   intro R
   let y : PatchWord m := R.2.1
@@ -99,7 +103,7 @@ theorem consume_branch {D : Bank m 8} (ok : Clear D) (i : Fin n) (p : Patch m)
   obtain ⟨s, hs⟩ := Cycle.sweep_lands (ok 0) (encode_mem m ψ) R.1
   obtain ⟨t, ht⟩ := Cycle.sweep_lands (ok 1) hv R.2.2.1.1
   obtain ⟨w, hw⟩ := land.smul (s * (t * (a * c))) q
-  refine ⟨w, b, ?_⟩
+  refine ⟨w, ?_⟩
   rw [Process.run_bind, Process.run_bind, Process.run_bind, hs, Process.run_smul, hy]
   change tail.run (((D 1).act (.merge (zz i))).run (s • v) R.2.2.1) q = _
   rw [Process.run_smul]
@@ -109,6 +113,15 @@ theorem consume_branch {D : Bank m 8} (ok : Clear D) (i : Fin n) (p : Patch m)
   rw [hx, smul_smul, smul_smul, mul_assoc, hw]
   unfold ψ'
   rw [damp_phase]
+  rfl
+
+theorem consume_branch {D : Bank m 8} (ok : Clear D) (i : Fin n) (p : Patch m)
+    (ψ : Logical.State n) (c : ℂ) (f : F2 → ℂ) (hf : p.ket = c • disturbed m f) :
+    ∀ r, ∃ (w : ℂ) (b : F2), (consume D i p).run (encode m ψ) r =
+      w • encode m (damp i (fun t => tPhase ^ t.val * f (b + t)) ψ) := by
+  intro r
+  obtain ⟨w, hw⟩ := consume_record ok i p ψ c f hf r
+  exact ⟨w, consumeBit D i p r, hw⟩
 
 theorem consume_tracks {D : Bank m 8} (ok : Clear D) (i : Fin n) (p : Patch m)
     (ψ : Logical.State n) :

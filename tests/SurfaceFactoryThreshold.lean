@@ -132,6 +132,24 @@ open scoped Classical in
 private noncomputable def grid : Grid (id : Seed → Finset Loc) 10 1 1 48 1 :=
   Layout.grid id (Raw.values id marks)
 
+-- No ideal distillation law is supplied. On every private record of
+-- this distance-three site, the same physical rounds satisfy Protocol
+-- 13.2 and select the state actually used by the compiler.
+open scoped Classical in
+example (i : Fin 48) :
+    ∃ (D : Retry → Node (id : Seed → Finset Loc) 2)
+      (C : Retry → Label → Plant (id : Seed → Finset Loc) 10 1 0)
+      (q : Grid.Observation grid → Plant.Observation D C),
+      (∀ c, (Plant.rounds D C c).Law (Plant.nodeFail D C c) (Plant.children D C c)) ∧
+      ∀ t, ¬ ZeroBranch (Plant.rounds D C) (q t) ∧
+        stepLabel (Plant.rounds D C) (q t) = Grid.status grid i 0 t ∧
+        (if Grid.status grid i 0 t = .reject then (resetZero 2).ket
+          else stepState (Plant.rounds D C) (q t)) = (Grid.state grid i 0 t).ket := by
+  obtain ⟨D, C, q, _, _, law, choice, _⟩ := Grid.round_execution grid i 0
+  refine ⟨D, C, q, law, fun t => ?_⟩
+  obtain ⟨_, label, replacement⟩ := choice t
+  exact ⟨Plant.no_zero_branch D C _, label, by rwa [← label]⟩
+
 open scoped Classical in
 example (w : Seed → ℝ) :
     pathLaw (Grid.pathAt grid) (Draw.weightAt (Grid.reports grid) w) = w := by

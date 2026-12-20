@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceFactoryRegister
-import FTQCLean.FT.SurfaceFactoryStorageLaw
+import FTQCLean.FT.SurfaceFactoryConcreteRound
 import FTQCLean.FT.SurfaceFactoryOnDemand
 import Mathlib.Analysis.Complex.ExponentialBounds
 
@@ -22,6 +22,8 @@ It assumes encoded input, ideal stabilizer resets and final checks,
 instantaneous noiseless classical control and arbitrary patch pairs.
 Every factory candidate sweeps its six patches between instructions.
 Each waiting child undergoes noisy recovery until its injection.
+`Grid.round_execution` realizes Protocol 13.2 and its node failure
+bound on the same recorded attempts and replacement states.
 The same law results if a supply is prepared only at each T load,
 by `Sweep.onDemand_eq`. Extra time spent waiting for a preparation
 or for a stored final supply is not charged here. For additional

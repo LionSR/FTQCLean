@@ -2271,6 +2271,17 @@ import FTQCLean.FT.SurfaceFactoryReports
 import FTQCLean.FT.SurfaceFactorySlot
 import FTQCLean.FT.SurfaceFactoryRejection
 import FTQCLean.FT.SurfaceFactoryStorageLaw
+import FTQCLean.FT.SurfaceFactorySyndrome
+import FTQCLean.FT.SurfaceFactorySector
+import FTQCLean.FT.SurfaceFactoryProtocol
+import FTQCLean.FT.SurfaceFactoryCoordinates
+import FTQCLean.FT.SurfaceFactoryTranscript
+import FTQCLean.FT.SurfaceFactoryOccurrence
+import FTQCLean.FT.SurfaceFactoryDiscarded
+import FTQCLean.FT.SurfaceFactoryPhysicalLaw
+import FTQCLean.FT.SurfaceFactoryRoundLaw
+import FTQCLean.FT.SurfaceFactorySelection
+import FTQCLean.FT.SurfaceFactoryConcreteRound
 import FTQCLean.FT.SurfaceFactoryRegister
 import FTQCLean.FT.SurfaceFactoryOnDemand
 import FTQCLean.FT.SurfaceCodeThreshold
