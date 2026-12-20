@@ -22,6 +22,9 @@ import FTQCLean.FT.AharonovBenOr.NativePolynomialAssembly
 import FTQCLean.FT.AharonovBenOr.ReductionPhaseTest
 import FTQCLean.FT.AharonovBenOr.NativePolynomialRecursion
 import FTQCLean.FT.AharonovBenOr.NativePolynomialHighPhase
+import FTQCLean.FT.AharonovBenOr.PolynomialMachineBlank
+import FTQCLean.FT.AharonovBenOr.PolynomialMachineResolved
+import FTQCLean.FT.AharonovBenOr.PolynomialMachineShiftTest
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -256,4 +259,40 @@ run_cmd checkPhysicalAxioms #[
     ``TwoBlockSumBoundary.PolynomialFrame.RecoveryCircuit.threshold,
     ``TwoBlockSumBoundary.PolynomialFrame.RecoveryCircuit.uniform,
     ``TwoBlockSumBoundary.PolynomialFrame.disjoint_high_words,
-    ``TwoBlockSumBoundary.PolynomialFrame.high_phase_impossible]
+    ``TwoBlockSumBoundary.PolynomialFrame.high_phase_impossible,
+    ``LevelReduction.Script.place_branch,
+    ``LevelReduction.Script.place_once,
+    ``LevelReduction.Script.place_timed,
+    ``LevelReduction.Program.Batch.spread,
+    ``LevelReduction.Layout.leave_window,
+    ``LevelReduction.Carries.procedure,
+    ``PolynomialMachine.reversible_line,
+    ``PolynomialMachine.feed_spread,
+    ``PolynomialMachine.feed_resolved,
+    ``PolynomialMachine.erase_spread]
+
+run_cmd checkPhysicalAxioms #[
+    ``PolynomialMachine.Moves.seq,
+    ``PolynomialMachine.interact_moves,
+    ``PolynomialMachine.seed_clean,
+    ``PolynomialMachine.five_alternatives,
+    ``PolynomialMachine.checks_effective,
+    ``PolynomialMachine.accepted_candidate,
+    ``PolynomialMachine.eigen_window,
+    ``PolynomialMachine.validated_rows,
+    ``PolynomialMachine.verified_source,
+    ``PolynomialMachine.verified_clean,
+    ``PolynomialMachine.Moves.carries,
+    ``PolynomialMachine.Source.moves,
+    ``TwoBlockSumBoundary.PolynomialFrame.transfer_record,
+    ``TwoBlockSumBoundary.PolynomialFrame.transfer_effective,
+    ``TwoBlockSumBoundary.PolynomialFrame.transfer_needs_shift,
+    ``TwoBlockSumBoundary.PolynomialFrame.spin_weighted_high,
+    ``TwoBlockSumBoundary.PolynomialFrame.physical_lower_moves,
+    ``TwoBlockSumBoundary.PolynomialFrame.physical_fourier_moves,
+    ``TwoBlockSumBoundary.PolynomialFrame.physical_fourier_clean,
+    ``TwoBlockSumBoundary.PolynomialFrame.physical_fourier_fault,
+    ``TwoBlockSumBoundary.PolynomialFrame.fourier_carries,
+    ``TwoBlockSumBoundary.PolynomialFrame.fourier_stage,
+    ``TwoBlockSumBoundary.PolynomialFrame.blank_carries,
+    ``TwoBlockSumBoundary.PolynomialFrame.blank_stage]

@@ -37,12 +37,19 @@ skipped=0
 failed=()
 for path in tests/AharonovBenOr*.lean; do
   [[ "$path" != "$audit" ]] || continue
-  if grep -q '^import FTQCLean$' "$path" && [[ "$mode" == --direct ]]; then
-    skipped=$((skipped + 1))
-    continue
+  # The normal test runner supplies settings for each standalone test.
+  # The root must already be built when --all is selected.
+  runner=(tools/lake.sh lean)
+  if grep -q '^import FTQCLean$' "$path"; then
+    if [[ "$mode" == --direct ]]; then
+      skipped=$((skipped + 1))
+      continue
+    fi
+    runner=(tools/lake.sh env lean)
   fi
-  if tools/lake.sh env lean "${strict[@]}" "$path"; then
+  if "${runner[@]}" "$path"; then
     passed=$((passed + 1))
+    printf 'PASS %s\n' "$path"
   else
     failed+=("$path")
   fi
