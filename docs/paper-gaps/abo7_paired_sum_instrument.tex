@@ -582,3 +582,15 @@ affect more than one previously used tape address, even when the
 uncompute acts on the same pair of controls. The regression uses
 separate scratch addresses and explicitly checks both residual bits.
 Neither the predicate flag nor physical phase errors are bounded here.
+
+\paragraph{A basis-level acceptance prefix for separate targets.}
+\texttt{CatAcceptanceLanes.lean} computes each prefix AND into a fresh
+target using a Toffoli. A single target flip changes the final bit iff
+every later check is true. When check inputs are read-only and each
+physical insertion in the supplied ledger affects only one lane,
+unanimity over distinct lanes cannot falsely accept a rejecting input
+with fewer insertions than lanes. An ideal selector then delivers the
+reserve on such a branch. This does not protect the common check
+inputs, the shared final decision, or the physical routing gates.
+Rejecting a good input is possible. The paper's ancilla factory and its
+phase-sensitive and overlapping-rectangle guarantees are still open.
