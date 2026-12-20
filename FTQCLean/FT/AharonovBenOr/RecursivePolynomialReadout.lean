@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.AlphabetMajority
 import FTQCLean.FT.AharonovBenOr.PairedFaultyReadout
+import FTQCLean.FT.AharonovBenOr.Certificates
 
 /-!
 # Recursive polynomial decoding of measured reports
@@ -85,17 +86,6 @@ theorem decodeRows_of_retained_eq (C : A → (Fin m → A) → Prop)
 end Word
 
 open TwoBlockSumBoundary RecoveryFaultSets
-
-/-- Connect the executable tree tally to the finite row support
-cardinality consumed by the polynomial decoder. -/
-theorem tally_eq_filter_card {m : ℕ} (f : Fin m → Bool) :
-    tally f = (univ.filter fun i => f i = true).card := by
-  have ht (n : ℕ) (g : Fin n → Bool) :
-      tally g = ∑ i, if g i then (1 : ℕ) else 0 := by
-    induction n with
-    | zero => simp [tally]
-    | succ n ih => rw [tally, Fin.sum_univ_castSucc, ih]
-  simpa only [Finset.sum_boole, Nat.cast_id] using ht m f
 
 variable {m p : ℕ} [Fact p.Prime]
 

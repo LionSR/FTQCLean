@@ -25,16 +25,17 @@ variable (p : ℕ) [Fact p.Prime] {d : ℕ}
 
 local instance : DecidableEq (Word I p) := inferInstance
 local instance : DecidableEq (PreBank I p) := inferInstance
-local instance : DecidableEq (TailReference R I p) := inferInstance
+local instance probeReferenceEq : DecidableEq (TailReference R I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Probe I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Bank I p) := inferInstance
-local instance : DecidableEq (TailInput R I p) := inferInstance
+local instance probeInputEq : DecidableEq (TailInput R I p) := inferInstance
 local instance : DecidableEq (PairedReplacement.Output (TailReference R I p) I p) := inferInstance
 local instance : DecidableEq (TailOutput R I p) := inferInstance
-local instance : Fintype (TailReference R I p) := inferInstance
-local instance : Fintype (PairedReplacement.Live (TailReference R I p) I p) := inferInstance
-local instance : Fintype (TailInput R I p) := inferInstance
+local instance probeRefFin : Fintype (TailReference R I p) := inferInstance
+local instance probeLiveFin : Fintype (PairedReplacement.Live (TailReference R I p) I p) :=
+  inferInstance
+local instance probeInputFin : Fintype (TailInput R I p) := inferInstance
 
 /-- An actual oriented Fourier column for one third input word. -/
 noncomputable def probeColumn (c : I → (ZMod p)ˣ) (z : Word I p) : Word I p → ℂ :=
