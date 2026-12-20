@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Uniform157DevAlg
-import FTQCSkel.FT.Hamiltonian.Uniform157Prepared
+import FTQCLean.FT.Hamiltonian.Uniform157Prepared
 
 /-!
 # Lemma 15.7: the decoded deviation of a run with Pauli faults

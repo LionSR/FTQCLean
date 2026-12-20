@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.Hamiltonian.Uniform157Lift
 import FTQCLean.FT.Hamiltonian.Uniform157Normal
-import FTQCSkel.FT.Hamiltonian.Uniform157LiftX
+import FTQCLean.FT.Hamiltonian.Uniform157LiftX
 /-!
 # Lemma 15.7: the lift of a spacetime stabilizer on the ideal run
 
