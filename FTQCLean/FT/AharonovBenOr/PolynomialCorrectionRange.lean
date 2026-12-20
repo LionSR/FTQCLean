@@ -72,7 +72,8 @@ theorem coherentDitCorrection_slice_invariant {B C : LinearCode (ZMod p) I} (hBC
       hψ r _ t ht]
   · rw [ite_eq_right (mt hmem.mp hx), ite_eq_right hx]
 
-private theorem referenceWord_mulVec (V : Matrix Word Word ℂ) (ψ : R × Word → ℂ)
+/-- Restricting a reference-extended matrix to one reference value. -/
+theorem referenceWord_mulVec (V : Matrix Word Word ℂ) (ψ : R × Word → ℂ)
     (r : R) (x : Word) :
     ((1 : Matrix R R ℂ) ⊗ₖ V).mulVec ψ (r, x) = V.mulVec (fun y => ψ (r, y)) x := by
   classical
@@ -133,7 +134,7 @@ private theorem syndromeAmplitude_ne_zero {W : Type} [Finite W] [AddCommGroup W]
 omit [DecidableEq I] [Fintype R] [DecidableEq R] in
 /-- A supported vector invariant under the zero-label code is a joint
 encoded vector, with amplitudes read on constant words. -/
-private theorem exists_jointKet_of_invariant (α : Word) (hα : Function.Injective α)
+theorem exists_jointKet_of_invariant (α : Word) (hα : Function.Injective α)
     (hα₀ : ∀ i, α i ≠ 0) {d : ℕ} (hd : d < Fintype.card I)
     (ψ : R × Word → ℂ) (hψ : ∀ w, ψ w ≠ 0 → w.2 ∈ reedSolomon α (d + 1))
     (ht : JointTranslationInvariant (zeroLabelCode α hα₀ d) ψ) :
@@ -215,7 +216,9 @@ private theorem logicalFourier_unitary (p : ℕ) [Fact p.Prime] :
   rw [weightedFourier_apply]
   simp [Qudit.fourier]
 
-private theorem referenceInverseFourier_jointKet (α : Word) (hα : Function.Injective α)
+/-- The inverse onsite Fourier layer maps the complementary code back
+to the original code with the same external reference. -/
+theorem referenceInverseFourier_jointKet (α : Word) (hα : Function.Injective α)
     (hα₀ : ∀ i, α i ≠ 0) {d : ℕ} (hd : d < Fintype.card I) (η : R × ZMod p → ℂ) :
     ∃ ξ : R × ZMod p → ℂ,
       (referenceWeightedInverseFourier (polynomialFourierWeights p α hα hα₀)).mulVec
