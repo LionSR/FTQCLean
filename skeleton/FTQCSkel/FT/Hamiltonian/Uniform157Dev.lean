@@ -16,10 +16,11 @@ deviation of the decoded run: the flips and the signs that a pattern of Pauli fa
 the locations of the bad rectangles produces, up to the frame of a spacetime stabilizer of
 `E` without faults (the measured ancilla of a measurement gadget is fixed by its logical
 operator, so that a fault in its encoder may move a logical operator from the ancilla to the
-data block after the gadget). A spacetime stabilizer `V` of `E` avoiding the bad locations
-commutes with both, which is the statement `QHam.mono_dCfg_sh`: the phase of `V` at the
-decoded configuration, with the signs of the decoded frames of the blocks that `V` flips, is
-the same before and after the shift.
+data block after the gadget), and up to flips of the cells of the first preparations of
+qubits in the basis `X`, which no spacetime stabilizer reads. A spacetime stabilizer `V` of
+`E` avoiding the bad locations commutes with both, which is the statement
+`QHam.mono_dCfg_sh`: the phase of `V` at the decoded configuration, with the signs of the
+decoded frames of the blocks that `V` flips, is the same before and after the shift.
 
 ## Main statements
 
@@ -84,7 +85,8 @@ theorem mono_dCfg_sh (E : STower.Circuit Out) (σ : E.L → ℕ)
       V.mono ((starFam E σ).dCfg (IsLive E) ((bfr E σ G).sh p)) *
         (starFam E σ).sgE ((bfr E σ G).word E σ) (flipped E (V.flip, V.pauli.x))
           ((bfr E σ G).sh p) := by
-  obtain ⟨G', hG', hd, hs⟩ := exists_dev E σ hW hσ hΦ hG p hp
-  exact mono_dCfg_sh_of_dev E σ hV (bfr E σ G) ((bfr E σ G).word E σ) p hG' hd hs
+  obtain ⟨G', δ, hG', hδ, hd, hs⟩ := exists_dev E σ hW hσ hΦ hG p hp
+  exact mono_dCfg_sh_of_dev E σ hV (bfr E σ G) ((bfr E σ G).word E σ) p hG' δ
+    (Stab.mono_add_freshX hV hδ) hd hs
 
 end QHam

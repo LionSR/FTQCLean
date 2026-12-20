@@ -13,9 +13,10 @@ multiplies the ideal location by a constant, `QHam.IsTrivF`) and acts on the qub
 locations of `Ω` has a frame that commutes with every spacetime stabilizer of `E` avoiding
 `Ω`: the phase of the stabilizer and the sign of the frame commute at every configuration
 (Lemma 14.5 on frames). Hence, if the decoded configuration of a run of the simulation with
-Pauli faults deviates from the ideal one by the frame of such a pattern, and the decoded frame
-estimates deviate by its sign bits, the phase of the stabilizer at the decoded configuration
-does not see the faults (`QHam.mono_dCfg_sh_of_dev`).
+Pauli faults deviates from the ideal one by the frame of such a pattern, up to flips of cells
+whose values the phase of the stabilizer does not see, and the decoded frame estimates deviate
+by its sign bits, the phase of the stabilizer at the decoded configuration does not see the
+faults (`QHam.mono_dCfg_sh_of_dev`).
 
 The commutation is proved along the chain of the stabilizer: the phases of the frame of the
 stabilizer at a register flipped by the frame of the faults, with the sign of the symplectic
@@ -423,8 +424,9 @@ theorem BFr.sgn_ne_zero {L Q : Type} [Fintype L] [Fintype Q] (W : BFr L Q) (p : 
 /-- **The phase at the decoded configuration does not see the faults, from the decoded
 deviation**: if the decoded configuration of `p` moved by the frame `W'` is the decoded
 configuration of `p` moved by the frame of a pattern `G'` of faults of `E` that is trivial
-outside `Ω`, and the decoded frame estimates move by the sign bits of that frame, then the
-phase of a stabilizer avoiding `Ω` times the signs of the estimates is the same at both. -/
+outside `Ω`, plus flips `δ` of cells whose values the phase of a stabilizer `V` avoiding `Ω`
+does not see, and the decoded frame estimates move by the sign bits of that frame, then the
+phase of `V` times the signs of the estimates is the same at both. -/
 theorem mono_dCfg_sh_of_dev (E : STower.Circuit Out) (σ : E.L → ℕ) {Ω : Finset E.L}
     {V : PFrame E.L E.Q} (hV : Stab E Ω V) (W' : BFr (ftW E σ).L (ftW E σ).Q)
     (f : {l : E.L // IsLive E l} ⊕ E.Q → W7) (p : Cfg (ftW E σ).L (ftW E σ).Q)
@@ -432,8 +434,9 @@ theorem mono_dCfg_sh_of_dev (E : STower.Circuit Out) (σ : E.L → ℕ) {Ω : Fi
     (hG' : ∀ x ∈ E.prog, (x.1 ∉ Ω → IsTrivF (idealK E x) (G' x.1)) ∧
       (x.1 ∈ Ω → (G' x.1).xb ∈ supF (opSupp x.2) ∧ (G' x.1).zb ∈ supF (opSupp x.2) ∧
         (G' x.1).xa ∈ supF (opSupp x.2) ∧ (G' x.1).za ∈ supF (opSupp x.2)))
+    (δ : E.L → Bool) (hδ : ∀ t : Cfg E.L E.Q, V.mono (t + (δ, 0)) = V.mono t)
     (hd : (starFam E σ).dCfg (IsLive E) (W'.sh p) =
-      (gfr E G').sh ((starFam E σ).dCfg (IsLive E) p))
+      (gfr E G').sh ((starFam E σ).dCfg (IsLive E) p) + (δ, 0))
     (hs : ∀ i, dec ((starFam E σ).e i (W'.sh p) + f i) =
       xor (dec ((starFam E σ).e i p)) ((gfr E G').sBit i)) :
     V.mono ((starFam E σ).dCfg (IsLive E) p) *
@@ -457,7 +460,7 @@ theorem mono_dCfg_sh_of_dev (E : STower.Circuit Out) (σ : E.L → ℕ) {Ω : Fi
     cases dec ((starFam E σ).e i p) <;> cases (gfr E G').sBit i <;> simp
   have hB : V.mono ((gfr E G').sh d) = V.mono d * P :=
     mul_left_cancel₀ ((gfr E G').sgn_ne_zero d) (by linear_combination h1)
-  rw [hd, hsg, hB]
+  rw [hd, hδ, hsg, hB]
   linear_combination (-(V.mono d * (starFam E σ).sgE 0 (flipped E (V.flip, V.pauli.x)) p)) *
     prod_ite_mul_self (flipped E (V.flip, V.pauli.x)) (gfr E G').sBit
 
