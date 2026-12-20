@@ -2267,6 +2267,7 @@ import FTQCLean.FT.SurfaceFactoryReports
 import FTQCLean.FT.SurfaceFactorySlot
 import FTQCLean.FT.SurfaceFactoryRejection
 import FTQCLean.FT.SurfaceFactoryRegister
+import FTQCLean.FT.SurfaceCodeThreshold
 import FTQCLean.FT.Tower.DistilledRecompose
 import FTQCLean.FT.Tower.PaddedFactory
 import FTQCLean.FT.Tower.CoherentCliffordPolylog

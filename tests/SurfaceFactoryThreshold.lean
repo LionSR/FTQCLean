@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceFactoryRegister
+import FTQCLean.FT.SurfaceCodeThreshold
 
 /-! A public-client regression on both sides of the compiler. -/
 
@@ -117,5 +117,38 @@ open scoped Classical in
 example (i : Fin 48) (t : Grid.Observation grid) :
     mass ((Grid.readOp grid i 0 (by decide : (0 : Fin 3) ≠ 1) (fun _ => 0)).out t) = 1 :=
   Grid.read_live grid i 0 _ _ t
+
+-- A closed, nonzero-noise specialization with no premises for the
+-- circuit, input or physical law. It includes the full swept volume.
+open scoped Classical in
+example :
+    ∃ C : ℝ, 0 < C ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 →
+      ∃ K r, (Fintype.card (Sweep.Locations K r 2 6 1) : ℝ) ≤
+          C * 144 * (1 + Real.log (144 / ε)) ^ 8 ∧
+        ∀ L : Raw.Marks (Finset (Sweep.Locations K r 2 6 1))
+          (Sweep.Locations K r 2 6 1) (K + 1),
+          statDist (Sweep.output (by decide) program selectSite id L
+            (faultWeight fun _ => 1 / (10 : ℝ) ^ 16) (Logical.ket 0))
+            (program.law (Logical.ket 0)) ≤ ε := by
+  obtain ⟨B, hB, result⟩ := Sweep.uniform_threshold
+  have pos : 0 < B := zero_lt_one.trans_le hB
+  refine ⟨10022 * B ^ 8, by positivity, fun ε hε he => ?_⟩
+  obtain ⟨K, r, _, _, count, bound⟩ := result 2 6 (by decide) ε hε he
+  refine ⟨K, r, ?_, ?_⟩
+  · have sites : ((max 1 (Sweep.steps 2 6) : ℕ) : ℝ) = 144 := by
+      norm_num [Sweep.steps, Sweep.width]
+    rw [sites] at count
+    exact count
+  · intro L
+    let p : Sweep.Locations K r 2 6 1 → ℝ := fun _ => 1 / (10 : ℝ) ^ 16
+    have h : IsLocalStochastic (faultWeight p) p :=
+      isLocalStochastic_faultWeight (fun _ => by unfold p; norm_num)
+        (fun _ => by unfold p; norm_num)
+    have law : pathLaw id (faultWeight p) = faultWeight p := by
+      funext Φ
+      simp [pathLaw, sum_filter]
+    have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
+      simp [mass, Logical.ket, Pi.single_apply]
+    exact (bound program id L _ p h.nonneg (by rwa [law]) (fun _ => le_rfl) _ unit).2.2
 
 end SurfaceFactoryThresholdTest
