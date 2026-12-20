@@ -1481,3 +1481,5 @@ import FTQCLean.FT.Hamiltonian.Uniform157Fill
 import FTQCLean.FT.Hamiltonian.Uniform157Normal
 import FTQCLean.FT.Hamiltonian.Uniform157Supp
 import FTQCLean.FT.Hamiltonian.Uniform157SymFr
+import FTQCLean.FT.Hamiltonian.Uniform157Code
+import FTQCLean.FT.Hamiltonian.Uniform157CodeCells
