@@ -496,6 +496,16 @@ import FTQCLean.FT.AharonovBenOr.SignedHybrid
 import FTQCLean.FT.AharonovBenOr.SignedOutput
 import FTQCLean.FT.AharonovBenOr.SignedRotation
 import FTQCLean.FT.AharonovBenOr.SignedRotationWitness
+import FTQCLean.FT.AharonovBenOr.CatRepeatedTargets
+import FTQCLean.FT.AharonovBenOr.CatPreparationLedger
+import FTQCLean.FT.AharonovBenOr.CatOddCut
+import FTQCLean.FT.AharonovBenOr.CatMovingWall
+import FTQCLean.FT.AharonovBenOr.CatPrivateFlags
+import FTQCLean.FT.AharonovBenOr.CatPrivateVote
+import FTQCLean.FT.AharonovBenOr.CatMaskedCoupling
+import FTQCLean.FT.AharonovBenOr.CatCoherentSupport
+import FTQCLean.FT.AharonovBenOr.CoarsenedRecoveryLaw
+import FTQCLean.FT.AharonovBenOr.FactoryChildAccuracy
 import FTQCLean.FT.AharonovBenOr.PhysicalPatternMass
 import FTQCLean.FT.AharonovBenOr.PhysicalGoodRecovery
 import FTQCLean.FT.AharonovBenOr.OccurrenceMaskRecovery
