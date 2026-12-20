@@ -25,7 +25,7 @@ section Rounds
 
 variable {X Y I : Type} [Fintype Y] [DecidableEq X] [Fintype I] {n : ℕ}
 
-private noncomputable def runPrefix (A : Matrix Y X ℂ) (K : Fin (n + 1) → I → Matrix Y Y ℂ)
+noncomputable def runPrefix (A : Matrix Y X ℂ) (K : Fin (n + 1) → I → Matrix Y Y ℂ)
     (r : Fin (n + 1) → I) (i : Fin (n + 1)) : Matrix Y X ℂ :=
   Fin.induction (motive := fun _ => Matrix Y X ℂ) (K 0 (r 0) * A)
     (fun j B => K j.succ (r j.succ) * B) i
@@ -47,7 +47,7 @@ private theorem runPrefix_prefix (A : Matrix Y X ℂ) (K : Fin (n + 2) → I →
     rw [Fin.snoc_castSucc, ih]
     rfl
 
-private theorem tp_runPrefix [DecidableEq Y] (A : Matrix Y X ℂ) (iso : Aᴴ * A = 1)
+theorem tp_runPrefix [DecidableEq Y] (A : Matrix Y X ℂ) (iso : Aᴴ * A = 1)
     (K : Fin (n + 1) → I → Matrix Y Y ℂ) (tp : ∀ i, Kraus.IsTP (K i)) :
     Kraus.IsTP fun r => runPrefix A K r (Fin.last n) := by
   induction n with

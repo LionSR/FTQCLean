@@ -39,7 +39,7 @@ section LayoutBound
 variable [Fintype Loc] [DecidableEq Loc] [Fintype Ω] {path : Ω → Finset Loc}
   {μ : Ω → ℝ}
 
-private theorem prob_seed (hμ : ∀ ω, 0 ≤ μ ω)
+theorem prob_seed (hμ : ∀ ω, 0 ≤ μ ω)
     (noise : IsLocalStochastic (pathLaw path μ) (fun _ => p)) : IsProbDist μ := by
   have eq : ∑ Φ, pathLaw path μ Φ = ∑ ω, μ ω := by
     simpa using sum_pathLaw_filter path μ (fun _ => True)

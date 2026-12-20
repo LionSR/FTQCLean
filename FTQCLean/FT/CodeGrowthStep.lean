@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceSplitStep
-import FTQCLean.FT.RotationTransitions
+import FTQCLean.FT.SurfaceDeformationWitness
+import FTQCLean.FT.CodeDeformation
 
 /-!
 # Growing a CSS code by noisy rounds of a larger code, with `X` and `Z` faults

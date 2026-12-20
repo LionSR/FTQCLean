@@ -121,7 +121,7 @@ theorem Instruction.needs (g : Instruction Ω Loc n d path slot) (ω : Ω)
   | inl a => exact a.needs_of_good ω ok
   | inr a => exact a.needs ω
 
-private theorem le_effectiveRate {p : ℝ} (hp : 0 ≤ p) (small : p < threshold) :
+theorem le_effectiveRate {p : ℝ} (hp : 0 ≤ p) (small : p < threshold) :
     p ≤ effectiveRate p := by
   have hq : 0 ≤ effectiveRate p := Real.sqrt_nonneg _
   have hq1 : effectiveRate p ≤ 1 := by
