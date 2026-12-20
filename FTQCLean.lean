@@ -1487,3 +1487,4 @@ import FTQCLean.FT.Hamiltonian.Uniform157Prepared
 import FTQCLean.FT.Hamiltonian.Uniform157LiftXGad
 import FTQCLean.FT.Hamiltonian.Uniform157LiftXRun
 import FTQCLean.FT.Hamiltonian.Uniform157LiftX
+import FTQCLean.FT.Hamiltonian.Uniform157DevFresh
