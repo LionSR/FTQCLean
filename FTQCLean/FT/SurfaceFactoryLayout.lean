@@ -27,7 +27,7 @@ namespace Layout
 open SurfaceGrowth
 
 variable {Ω Loc : Type} [DecidableEq Loc] {B K r k s : ℕ}
-  (path : Ω → Finset Loc) (L : Marks Ω Loc (K + 1))
+  (path : Ω → Finset Loc) (L : Marks Ω Loc (K + 1) B)
 
 structure Placed (e : Tree B K r ↪ Loc) where
   tree : Plant path (B + 1 : ℕ) K r
@@ -79,7 +79,7 @@ noncomputable def place : (r : ℕ) → (e : Tree B K r ↪ Loc) → Placed path
 variable [DecidableEq (Locations B K r k s)]
 
 noncomputable def grid (F : Ω → Finset (Locations B K r k s))
-    (marks : Marks Ω (Locations B K r k s) (K + 1)) : Grid F (B + 1 : ℕ) K r k s :=
+    (marks : Marks Ω (Locations B K r k s) (K + 1) B) : Grid F (B + 1 : ℕ) K r k s :=
   fun i j =>
     let e : SiteAddr B K r ↪ Locations B K r k s := fix (i, j)
     let p := place F marks r ((right _ _).trans e)

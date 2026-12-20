@@ -30,12 +30,13 @@ variable {X Ω Loc : Type} {m B K k s r : ℕ}
 
 /-- Fault values before restricting them to their actual supports.
 The seed includes any randomness used for choosing these labels. -/
-structure Marks (Ω Loc : Type) (m : ℕ) where
+structure Marks (Ω Loc : Type) (m B : ℕ) where
   merge : Ω → Loc → Faults m m
   x : Ω → Loc → Bool
   z : Ω → Loc → Bool
   read : Ω → Loc → Bool
-  damaged : Ω → Loc → PatchWord 1 → ℂ
+  /-- The reserved encoder addresses are available before selecting its fault values. -/
+  damaged : Ω → (Fin (B + 1) ↪ Loc) → PatchWord 1 → ℂ
 
 open scoped Classical in
 noncomputable def clip (f : Faults m m) (S : Finset (Operation m m)) : Faults m m where
@@ -75,7 +76,7 @@ def readSlot : SurfaceQubit m ↪ Instruction m :=
 
 variable (path : Ω → Finset Loc)
 
-noncomputable def port (L : Marks Ω Loc m) (e : Instruction m ↪ Loc) : Port path m where
+noncomputable def port (L : Marks Ω Loc m B) (e : Instruction m ↪ Loc) : Port path m where
   scan := (left _ _).trans e
   loc ω := active (path ω) ((left _ _).trans e) fun _ => true
   fits _ := active_subset _ _ _
@@ -91,7 +92,7 @@ noncomputable def port (L : Marks Ω Loc m) (e : Instruction m ↪ Loc) : Port p
   flips ω := active (path ω) (readSlot.trans e) (L.read ω)
   fitsRead _ := active_subset _ _ _
 
-theorem port_within (L : Marks Ω Loc m) (e : Instruction m ↪ Loc) :
+theorem port_within (L : Marks Ω Loc m B) (e : Instruction m ↪ Loc) :
     Within e (port path L e).region :=
   (Within.part (left _ _) e).union (((Within.part memoryX e).union
     (Within.part memoryZ e)).union (Within.part readSlot e))
@@ -110,11 +111,11 @@ theorem stage_within (i : Fin K) (e : SourceAddr B K ↪ Loc) :
     (Within.part (frameZ.trans (left _ _)) f)).union
       ((Within.part (frameX.trans (right _ _)) f).union (Within.part (frameZ.trans (right _ _)) f))
 
-noncomputable def source (L : Marks Ω Loc m) (e : SourceAddr B K ↪ Loc) :
+noncomputable def source (L : Marks Ω Loc m B) (e : SourceAddr B K ↪ Loc) :
     Source path (B + 1 : ℕ) K where
   encoder := univ.map ((left _ _).trans e)
   size := by simp
-  damaged ω := L.damaged ω (e (.inl 0))
+  damaged ω := L.damaged ω ((left (Fin (B + 1)) _).trans e)
   emb i := stageEmb i e
   lines ω i :=
     let g := stageEmb i e
@@ -122,7 +123,7 @@ noncomputable def source (L : Marks Ω Loc m) (e : SourceAddr B K ↪ Loc) :
       active (path ω) g.eX₂ (L.x ω), active (path ω) g.eZ₂ (L.z ω)⟩
   fits _ _ := ⟨active_subset _ _ _, active_subset _ _ _, active_subset _ _ _, active_subset _ _ _⟩
 
-theorem source_within (L : Marks Ω Loc m) (e : SourceAddr B K ↪ Loc) :
+theorem source_within (L : Marks Ω Loc m B) (e : SourceAddr B K ↪ Loc) :
     Within e (source path L e).region :=
   (Within.part (left _ _) e).union (Within.all fun i => stage_within i e)
 

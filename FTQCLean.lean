@@ -2254,6 +2254,13 @@ import FTQCLean.FT.SurfaceFactoryWiring
 import FTQCLean.FT.SurfaceFactoryLayout
 import FTQCLean.FT.SurfaceFactoryVolume
 import FTQCLean.FT.SurfaceFactoryStatic
+import FTQCLean.FT.SurfaceFactoryFiveQubit
+import FTQCLean.FT.SurfaceFactoryEncoder
+import FTQCLean.FT.SurfaceFactoryEncoderCorrect
+import FTQCLean.FT.SurfaceFactoryRaw
+import FTQCLean.FT.SurfaceFactoryRawThreshold
+import FTQCLean.FT.SurfaceFactorySweep
+import FTQCLean.FT.SurfaceFactorySweepThreshold
 import FTQCLean.FT.Tower.DistilledRecompose
 import FTQCLean.FT.Tower.PaddedFactory
 import FTQCLean.FT.Tower.CoherentCliffordPolylog

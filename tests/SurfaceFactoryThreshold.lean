@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceFactoryStatic
+import FTQCLean.FT.SurfaceFactorySweepThreshold
 
 /-! A public-client regression on both sides of the compiler. -/
 
@@ -20,47 +20,69 @@ private def selectSite : Act 3 → Fin 1 := fun _ => 0
 -- K = 1, r = 1. Every site grows all 45 leaves from d = 2 to d = 3
 -- and runs the three physical 15-to-1 attempts. Use every marked
 -- data location for both X and Z, flip marked reports and readouts,
--- and substitute encoded zero for damaged injections.
-private abbrev Loc := Layout.Locations 0 1 1 48 1
+-- and put Pauli faults on both outputs of marked encoder CNOTs.
+private abbrev Loc := Raw.Locations 1 1 48 1
 private abbrev Seed := Finset Loc
 
-private noncomputable def marks : Layout.Marks Seed Loc 2 where
+private noncomputable def marks : Raw.Marks Seed Loc 2 where
   merge _ _ := ⟨fun _ => [], 0, 0⟩
   x _ _ := true
   z _ _ := true
   read _ _ := true
-  damaged _ _ := Target.ket 1 .zero
+  encoder _ _ := ((1, 0), (1, 1))
 
-example : Fintype.card Loc ≤ 48 * ((3 ^ 1) ^ 4 * (0 + 1 + 10012 * (1 + 2) ^ 4)) :=
-  Layout.volume 0 1 1 48 1
+example : Fintype.card Loc ≤ 48 * ((3 ^ 1) ^ 4 * (10 + 10012 * (1 + 2) ^ 4)) :=
+  Layout.volume 9 1 1 48 1
 
 open scoped Classical in
-private theorem physical_bound {p : ℝ} (hp : 0 ≤ p) (small : p < cutoff 1)
+private theorem physical_bound {p : ℝ} (hp : 0 ≤ p) (small : p < cutoff 10)
     {w : Seed → ℝ} (noise : IsLocalStochastic w (fun _ => p))
     {ψ : State 2} (unit : mass ψ = 1) :
-    IsProbDist (Layout.output program selectSite id marks w ψ) ∧
+    IsProbDist (Raw.output program selectSite id marks w ψ) ∧
       IsProbDist (program.law ψ) ∧
-      statDist (Layout.output program selectSite id marks w ψ) (program.law ψ) ≤
-        48 * (cost p 3 + factoryBound 15 3 3 (injWeight 1 p) (1146 * cost p 3) 1) := by
+      statDist (Raw.output program selectSite id marks w ψ) (program.law ψ) ≤
+        48 * (cost p 3 + factoryBound 15 3 3 (injWeight 10 p) (1146 * cost p 3) 1) := by
   have law : pathLaw id w = w := by funext Φ; simp [pathLaw, sum_filter]
-  obtain ⟨hs, hg, -⟩ := below zero_le_one hp small
+  obtain ⟨hs, hg, -⟩ := below (by norm_num : (0 : ℝ) ≤ 10) hp small
   have h := Factory.output_bound hp hs hg noise.nonneg (by rwa [law])
-    program selectSite (Layout.grid id marks) unit
-  norm_num [Layout.output] at h ⊢
+    program selectSite (Layout.grid id (Raw.values id marks)) unit
+  norm_num [Raw.output, Layout.output] at h ⊢
   exact h
 
 -- This example has no assumptions on factory delivery or noise. All
 -- positive-weight private records contribute to the final distribution.
 open scoped Classical in
 example :
-    statDist (Layout.output program selectSite id marks
+    statDist (Raw.output program selectSite id marks
       (faultWeight fun _ => 0) (Logical.ket 0)) (program.law (Logical.ket 0)) = 0 := by
   have norm : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
     simp [mass, Logical.ket, Pi.single_apply]
   have noise : IsLocalStochastic (faultWeight fun _ : Loc => 0) (fun _ => 0) :=
     isLocalStochastic_faultWeight (fun _ => le_rfl) (fun _ => zero_le_one)
-  have b := (physical_bound le_rfl (cutoff_pos zero_le_one) noise norm).2.2
+  have b := (physical_bound le_rfl Raw.threshold_pos noise norm).2.2
   apply le_antisymm _ (statDist_nonneg ..)
   simpa [cost, uniformBound, clusterBound, effectiveRate, injWeight, factoryBound] using b
+
+-- The same program with two pairs of memory rounds per instruction.
+-- The three-patch register pairs 0 with 1, then 2 with 0.
+example : Sweep.steps 2 6 = 144 := rfl
+
+example : Sweep.left (n := 2) ⟨1, by decide⟩ = 2 ∧
+    Sweep.right (n := 2) ⟨1, by decide⟩ = 0 := by decide
+
+open scoped Classical in
+example {p ε : ℝ} (hp : 0 ≤ p) (small : p < cutoff 10) (hε : 0 < ε) (he : ε ≤ 1) :
+    ∃ K r, ∀ (L : Raw.Marks (Finset (Sweep.Locations K r 2 6 1))
+      (Sweep.Locations K r 2 6 1) (K + 1)) (w : Finset (Sweep.Locations K r 2 6 1) → ℝ),
+      IsLocalStochastic w (fun _ => p) → ∀ ψ : State 2, mass ψ = 1 →
+        statDist (Sweep.output (by decide) program selectSite id L w ψ) (program.law ψ) ≤ ε := by
+  obtain ⟨_, _, result⟩ := Sweep.threshold hp small
+  obtain ⟨K, r, _, _, bound⟩ := result 144 ε (by decide) hε he
+  refine ⟨K, r, ?_⟩
+  intro L w noise ψ unit
+  have law : pathLaw id w = w := by funext Φ; simp [pathLaw, sum_filter]
+  have h := (bound (Ω := Finset (Sweep.Locations K r 2 6 1))
+    (by decide : 0 < 2) program selectSite (by decide)).2
+  exact (h id L w noise.nonneg (by rwa [law]) ψ unit).2.2
 
 end SurfaceFactoryThresholdTest

@@ -37,7 +37,7 @@ variable {B K r n k s : ℕ} {Ω Y : Type} [Fintype Ω] [DecidableEq Y]
 noncomputable def output [DecidableEq (Locations B K r (8 * k) s)]
     (P : Logical.Circuit n Y k) (sel : Act (n + 1) → Fin s)
     (path : Ω → Finset (Locations B K r (8 * k) s))
-    (marks : Marks Ω (Locations B K r (8 * k) s) (K + 1))
+    (marks : Marks Ω (Locations B K r (8 * k) s) (K + 1) B)
     (μ : Ω → ℝ) (ψ : Logical.State n) : Y → ℝ :=
   physical P sel (grid path marks) μ ψ
 
@@ -54,7 +54,7 @@ theorem threshold (B : ℕ) {p : ℝ} (hp : 0 ≤ p) (small : p < cutoff (B + 1 
           Fintype.card (Locations B K r (8 * k) s) ≤
             N * ((3 ^ r) ^ 4 * (B + 1 + 10012 * (K + 2) ^ 4)) ∧
           ∀ (path : Ω → Finset (Locations B K r (8 * k) s))
-            (marks : Marks Ω (Locations B K r (8 * k) s) (K + 1)) (μ : Ω → ℝ),
+            (marks : Marks Ω (Locations B K r (8 * k) s) (K + 1) B) (μ : Ω → ℝ),
             (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) (fun _ => p) →
             ∀ ψ : Logical.State n, mass ψ = 1 →
               IsProbDist (output P sel path marks μ ψ) ∧ IsProbDist (P.law ψ) ∧

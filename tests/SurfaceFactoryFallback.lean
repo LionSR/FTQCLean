@@ -132,7 +132,7 @@ example : ∃ D : Bank 1 8, Clear D ∧
     prob D (resetZero 1) = 1 / 2 ∧ prob D (pristine 1) = (2 + Real.sqrt 2) / 4 := by
   classical
   let path : Unit → Finset (Layout.Instruction 1) := fun _ => ∅
-  let marks : Layout.Marks Unit (Layout.Instruction 1) 1 :=
+  let marks : Layout.Marks Unit (Layout.Instruction 1) 1 0 :=
     ⟨fun _ _ => ⟨fun _ => [], 0, 0⟩, fun _ _ => false, fun _ _ => false,
       fun _ _ => false, fun _ _ => 0⟩
   let P := Layout.port path marks (Function.Embedding.refl _)
