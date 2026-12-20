@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.TargetWorkshop
+import FTQCLean.FT.AharonovBenOr.TargetCommonIdle
 import FTQCLean.FT.AharonovBenOr.RecoveryComplementaryActiveCoverage
 
 /-!
@@ -24,6 +25,7 @@ open RecoveryComplementaryFactory (nativeSegments)
 open RecoveryComplementaryActiveCoverage (Cut cut_at)
 open FactoryWireClock (Occurrence IsWait)
 open FactoryOutputRecovery (branchSlice)
+open RecoveryComplementaryWaitCoverage (placement_at Placement)
 
 noncomputable section
 
@@ -56,15 +58,19 @@ local notation "W" => (I → ZMod p)
 local notation "Lab" => TailOutput Unit I p
 local notation "Branches" => W → Matrix Lab Unit ℂ
 
-def idleRun (i : f.Idle b) (K : Matrix (ZMod p) (ZMod p) ℂ) : Branches :=
-  (RecoveryComplementaryWaitCoverage.complete (R := Unit) p f.points f.inj f.nz (f.seeds b)
-    (f.sourceDegree_pos hp b) (f.sourceDegree_lt b) i.val.1 i.val.2 i.property K).choose
+def idleRun (i : f.Idle b) : Matrix (ZMod p) (ZMod p) ℂ → Branches :=
+  (placement_at (R := Unit) p f.points f.inj f.nz (f.seeds b)
+    (f.sourceDegree_pos hp b) (f.sourceDegree_lt b) i.property).choose
+
+theorem idleRun_placement (i : f.Idle b) :
+    Placement p f.points f.inj f.nz (f.seeds b) i.val.1 i.val.2 (f.idleRun b hp i) :=
+  (placement_at (R := Unit) p f.points f.inj f.nz (f.seeds b)
+    (f.sourceDegree_pos hp b) (f.sourceDegree_lt b) i.property).choose_spec
 
 theorem idleRun_resolves (i : f.Idle b) (K : Matrix (ZMod p) (ZMod p) ℂ) :
     RecoveryComplementaryWaitCoverage.Resolves p f.points f.inj f.nz (f.seeds b) K
       i.val.1 i.val.2 (f.idleRun b hp i K) :=
-  (RecoveryComplementaryWaitCoverage.complete (R := Unit) p f.points f.inj f.nz (f.seeds b)
-    (f.sourceDegree_pos hp b) (f.sourceDegree_lt b) i.val.1 i.val.2 i.property K).choose_spec.1
+  (f.idleRun_placement b hp i).resolves p f.points f.inj f.nz (f.seeds b) K
 
 def markedRun : (i : f.Internal b) → f.Payload b i → Branches
   | .inl i, K => Cut.branch p f.points f.inj f.nz (f.seeds b) (f.sourceDegree_pos hp b)
@@ -84,9 +90,9 @@ theorem slice_support (i : f.Internal b) (K : f.Payload b i) (r : Records I p) :
     exact Cut.support p f.points f.inj f.nz (f.seeds b) (f.sourceDegree_pos hp b)
       (f.sourceDegree_lt b) (f.asCut b i) K (Pi.single () 1) (sliceRecord p r.1 () r.2)
   | inr i =>
-    exact (RecoveryComplementaryWaitCoverage.complete (R := Unit) p f.points f.inj f.nz
-      (f.seeds b) (f.sourceDegree_pos hp b) (f.sourceDegree_lt b)
-      i.val.1 i.val.2 i.property K).choose_spec.2 (Pi.single () 1) (sliceRecord p r.1 () r.2)
+    exact (f.idleRun_placement b hp i).support p f.points f.inj f.nz (f.seeds b)
+      (f.sourceDegree_pos hp b) (f.sourceDegree_lt b) K (Pi.single () 1)
+      (sliceRecord p r.1 () r.2)
 
 end
 
