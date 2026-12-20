@@ -592,12 +592,14 @@ import FTQCLean.FT.Counting.FractionPeierls
 import FTQCLean.FT.Counting.Peierls
 import FTQCLean.FT.Counting.RectangleExpansion
 import FTQCLean.FT.Counting.RectangleOrdering
+import FTQCLean.FT.Counting.SurfaceSeamParallelThreshold
 import FTQCLean.FT.Counting.SurfaceSeamThreshold
 import FTQCLean.FT.Counting.ToricCircuitThreshold
 import FTQCLean.FT.Counting.ToricMatchingThreshold
 import FTQCLean.FT.Counting.ToricPauliFailure
 import FTQCLean.FT.Counting.ToricReadoutMatching
 import FTQCLean.FT.Counting.ToricReadoutThreshold
+import FTQCLean.FT.Counting.WitnessedSpread
 import FTQCLean.FT.EastinKnill
 import FTQCLean.FT.FowlerThreshold
 import FTQCLean.FT.Gadgets
