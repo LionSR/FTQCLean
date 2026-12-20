@@ -7,6 +7,7 @@ import FTQCLean.FT.AharonovBenOr.NativePolynomialRepairChecks
 import FTQCLean.FT.AharonovBenOr.NativePolynomialRule
 import FTQCLean.FT.AharonovBenOr.NativeSectorObstruction
 import FTQCLean.FT.AharonovBenOr.ReductionPhysicalThreshold
+import FTQCLean.FT.AharonovBenOr.ReductionAllocation
 
 /-!
 # The full protected SUM as a member of a recursive gate library
@@ -79,13 +80,15 @@ theorem raw_not_procedure {u : Stage G m Γi one one} {V : Device Σp one one}
   exact f.raw_delay_excluded hp _ ((hv.procedure hd).local_inclusion hd _
     (by rw [tally_false]; decide) h)
 
-inductive RoutedRepair : {A : Ports} → Stage G m Γi A A → Prop where
-  | single {u : Stage G m Γi one one} {j : Bool} {z : Waits I p}
+inductive RoutedRepair : {m : ℕ} → {A : Ports} → Stage G m Γi A A → Prop where
+  | single {m : ℕ} {u : Stage G m Γi one one} {j : Bool} {z : Waits I p}
       {e : f.NativeClock (withTurns z) ↪ Fin m}
       (a : f.RepairWiring hp u j e) : RoutedRepair u
-  | pair {A B : Ports} {u : Stage G m Γi A A} {v : Stage G m Γi B B}
+  | index {m n : ℕ} {A : Ports} {u : Stage G n Γi A A}
+      (e : Fin n ↪ Fin m) (hu : RoutedRepair u) : RoutedRepair (u.index e)
+  | pair {m : ℕ} {A B : Ports} {u : Stage G m Γi A A} {v : Stage G m Γi B B}
       (hu : RoutedRepair u) (hv : RoutedRepair v) : RoutedRepair (pairStages u v)
-  | move {A B : Ports} {u : Stage G m Γi A A} (e : B ≃ A)
+  | move {m : ℕ} {A B : Ports} {u : Stage G m Γi A A} (e : B ≃ A)
       (hu : RoutedRepair u) : RoutedRepair (moveStage e u)
 
 theorem routed_repair {A : Ports} {u : Stage G m Γi A A}
@@ -93,6 +96,7 @@ theorem routed_repair {A : Ports} {u : Stage G m Γi A A}
     Repair (f.polynomialCoding hp hk) u := by
   induction h with
   | single a => exact f.repair_from_wiring hp hk a hd
+  | index e _ a => exact .index (a (Net.only_once hd)) e
   | pair _ _ a b =>
     have hs := List.nodup_append.mp hd
     exact .pair (a hs.1) (b hs.2.1)

@@ -3,14 +3,16 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.NativePolynomialWiring
+import FTQCLean.FT.AharonovBenOr.NativePolynomialTransverse
+import FTQCLean.FT.AharonovBenOr.ReductionDiscard
 
 /-!
 # Threshold from physical tests and checked native interpretations
 
 Each symbol must have a flat circuit over the original alphabet.
 A symbol may use direct physical marginal checks, two translated
-native corrections and a marginal check, or the full protected SUM
+native corrections and a tested or semitransversal body,
+or the full protected SUM
 interpreter. No global correctness statement is required. This is
 a criterion for a library, not a construction of every recipe.
 -/
@@ -56,6 +58,16 @@ inductive Assembly :
       (ideal : Stage.Exact (f.polynomialCoding hp hk) u V)
       (noisy : Stage.Deviates (f.polynomialCoding hp hk) f.budget (y.thenDo u) V) :
       Assembly V (x.thenDo (y.thenDo u))
+  | transverse {A B : Ports} {V : Act Σp B A}
+      {x y : Stage G m Γi A A} {u : Stage G m Γi A B}
+      {j : Γi ↪ Fin m} {L : Γi → Act Σp B A}
+      (hx : f.RoutedRepair hp x) (hy : f.RoutedRepair hp y)
+      (body : Transverse j L u) (clean : Encodes (f.polynomialCoding hp hk) L V) :
+      Assembly (KrausFamily.single V) (x.thenDo (y.thenDo u))
+  | discard {A : Ports} {x y : Stage G m Γi A A}
+      (hx : f.RoutedRepair hp x) (hy : f.RoutedRepair hp y)
+      (v : Stage G m Γi A LevelReduction.start) :
+      Assembly (traceWord Σp A) (x.thenDo (y.thenDo v))
   | sum {u : Stage G m Γi two two} {w : Waits I p} {e : f.GuardClock (withTurns w) ↪ Fin m}
       (a : f.SumWiring hp u e) : Assembly (KrausFamily.single (sumOnWires p)) u
 
@@ -73,6 +85,13 @@ theorem assembly_step {A B : Ports} {V : Device Σp A B} {u : Stage G m Γi A B}
       (f.routed_repair hp hk hy hs'.1) hs.2.1 (Stage.exact_spread hi)
       (Stage.physical_spread (f.polynomialProbes hp hk).covers hn)
     exact hh.local_inclusion hd h ht
+  | transverse hx hy body clean =>
+    refine (f.native_transverse hp hk ?_ clean hx hy body hd).local_inclusion hd h ht
+    exact Submodule.subset_span ⟨(), rfl⟩
+  | discard hx hy v =>
+    have hs := List.nodup_append.mp hd
+    exact (discard_procedure (f.routed_repair hp hk hx hs.1)
+      (f.routed_repair hp hk hy (List.nodup_append.mp hs.2.1).1) v).local_inclusion hd h ht
   | sum a =>
     have he : Set.range (KrausFamily.single (sumOnWires p)).op = {sumOnWires p} := by
       ext T
