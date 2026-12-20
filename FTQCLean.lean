@@ -2205,6 +2205,12 @@ import FTQCLean.FT.SurfaceUniversalOps
 import FTQCLean.FT.SurfaceParallelFrame
 import FTQCLean.FT.SurfaceParallelWitness
 import FTQCLean.FT.SurfaceParallelStep
+import FTQCLean.FT.SurfaceParallelReadout
+import FTQCLean.FT.SurfaceParallelTP
+import FTQCLean.FT.SurfaceParallelChannel
+import FTQCLean.FT.SurfaceParallelRegister
+import FTQCLean.FT.SurfaceParallelAdaptive
+import FTQCLean.FT.SurfaceParallelThreshold
 import FTQCLean.FT.Tower.DistilledRecompose
 import FTQCLean.FT.Tower.PaddedFactory
 import FTQCLean.FT.Tower.CoherentCliffordPolylog
