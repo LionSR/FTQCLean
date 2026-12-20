@@ -26,6 +26,9 @@ import FTQCLean.FT.AharonovBenOr.PolynomialMachineBlank
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineResolved
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineShiftTest
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineThirteen
+import FTQCLean.FT.AharonovBenOr.PolynomialMachineStochastic
+import FTQCLean.FT.AharonovBenOr.ReductionMixedSource
+import FTQCLean.FT.AharonovBenOr.ReductionIndependent
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -337,4 +340,24 @@ run_cmd checkPhysicalAxioms #[
     ``TwoBlockSumBoundary.PolynomialFrame.retains_simple,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.rate_pos,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.reduction,
-    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.retained_threshold]
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.retained_threshold,
+    ``LevelReduction.expose_both,
+    ``LevelReduction.expose_move,
+    ``LevelReduction.pull_tensor,
+    ``LevelReduction.Link.both,
+    ``LevelReduction.Link.sink,
+    ``LevelReduction.Extension.run,
+    ``LevelReduction.Extension.compile,
+    ``LevelReduction.Extension.output,
+    ``LevelReduction.Book.LocalRule.output_of_extension,
+    ``LevelReduction.Retainable.of_symbols,
+    ``LevelReduction.Book.LocalRule.retained_output,
+    ``LevelReduction.Book.LocalRule.retained_threshold,
+    ``LevelReduction.trace_not_line,
+    ``LevelReduction.independent_eq,
+    ``LevelReduction.Book.Accurate.after,
+    ``TwoBlockSumBoundary.PolynomialFrame.polynomial_retainable,
+    ``TwoBlockSumBoundary.PolynomialFrame.machine_output,
+    ``TwoBlockSumBoundary.PolynomialFrame.machine_total,
+    ``TwoBlockSumBoundary.PolynomialFrame.machine_total_uniform,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.stochastic_threshold]
