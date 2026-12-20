@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceCodeThreshold
+import FTQCLean.FT.SurfaceCodeWaitingThreshold
 
 /-! A public-client regression on both sides of the compiler. -/
 
@@ -191,6 +191,43 @@ example :
     have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
       simp [mass, Logical.ket, Pi.single_apply]
     rw [Sweep.onDemand_eq]
+    exact (bound program id L _ p h.nonneg (by rwa [law]) (fun _ => le_rfl) _ unit).2.2
+
+-- With a full sweep for each reserved factory address, the input
+-- and physical law are still closed. All magic is prepared on demand.
+open scoped Classical in
+example :
+    ∃ C : ℝ, 0 < C ∧ ∀ ε : ℝ, 0 < ε → ε ≤ 1 →
+      ∃ K r,
+        let W := Fintype.card (Layout.Tree 9 K r)
+        (Fintype.card (Sweep.Latency.Locations K r 2 W 6) : ℝ) ≤
+          C * 144 * (1 + Real.log (144 / ε)) ^ 16 ∧
+        ∀ L : Raw.Marks (Finset (Sweep.Latency.Locations K r 2 W 6))
+          (Sweep.Latency.Locations K r 2 W 6) (K + 1),
+          statDist (Sweep.Latency.output (by decide) program id L
+            (faultWeight fun _ => 1 / (10 : ℝ) ^ 16) (Logical.ket 0))
+            (program.law (Logical.ket 0)) ≤ ε := by
+  obtain ⟨B, hB, result⟩ := Sweep.Latency.uniform_threshold
+  have pos : 0 < B := zero_lt_one.trans_le hB
+  refine ⟨190023 ^ 2 * B ^ 16, by positivity, fun ε hε he => ?_⟩
+  obtain ⟨K, r, _, _, hw, all⟩ := result 2 6 (by decide) ε hε he
+  let W := Fintype.card (Layout.Tree 9 K r)
+  obtain ⟨count, bound⟩ := all W hw
+  refine ⟨K, r, ?_, ?_⟩
+  · have sites : ((max 1 (Sweep.steps 2 6) : ℕ) : ℝ) = 144 := by
+      norm_num [Sweep.steps, Sweep.width]
+    rw [sites] at count
+    exact count
+  · intro L
+    let p : Sweep.Latency.Locations K r 2 W 6 → ℝ := fun _ => 1 / (10 : ℝ) ^ 16
+    have h : IsLocalStochastic (faultWeight p) p :=
+      isLocalStochastic_faultWeight (fun _ => by unfold p; norm_num)
+        (fun _ => by unfold p; norm_num)
+    have law : pathLaw id (faultWeight p) = faultWeight p := by
+      funext Φ
+      simp [pathLaw, sum_filter]
+    have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
+      simp [mass, Logical.ket, Pi.single_apply]
     exact (bound program id L _ p h.nonneg (by rwa [law]) (fun _ => le_rfl) _ unit).2.2
 
 end SurfaceFactoryThresholdTest

@@ -16,7 +16,8 @@ two-patch injection test uses just the first pair. Unused ports remain
 in the budget. All syndrome reports are part of the private record.
 
 This specifies noise between operations of the candidate circuit.
-Storage of the external children until consumption is still ideal.
+Noisy storage of the waiting children is added separately in
+`SurfaceFactoryWait` before the completed candidate is selected.
 
 -/
 

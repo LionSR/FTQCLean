@@ -16,7 +16,9 @@ state of a hit encoder. There is no correctness premise on the marks.
 
 The assumptions and ideal operations are those of SurfaceFactoryThreshold.
 The volume bound charges every reserved alternative, including all three
-attempts in every round. A spectator outside a gadget has ideal storage.
+attempts in every round. Candidate sweeps and queued child storage
+are included. At this level, register storage outside active gadgets
+is ideal. See `SurfaceCodeWaitingThreshold` for a swept register.
 
 -/
 

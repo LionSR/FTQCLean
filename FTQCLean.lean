@@ -2274,6 +2274,9 @@ import FTQCLean.FT.SurfaceFactoryStorageLaw
 import FTQCLean.FT.SurfaceFactoryRegister
 import FTQCLean.FT.SurfaceFactoryOnDemand
 import FTQCLean.FT.SurfaceCodeThreshold
+import FTQCLean.FT.SurfaceFactoryLatency
+import FTQCLean.FT.SurfaceFactoryCapacity
+import FTQCLean.FT.SurfaceCodeWaitingThreshold
 import FTQCLean.FT.Tower.DistilledRecompose
 import FTQCLean.FT.Tower.PaddedFactory
 import FTQCLean.FT.Tower.CoherentCliffordPolylog

@@ -24,7 +24,8 @@ Every factory candidate sweeps its six patches between instructions.
 Each waiting child undergoes noisy recovery until its injection.
 The same law results if a supply is prepared only at each T load,
 by `Sweep.onDemand_eq`. Extra time spent waiting for a preparation
-or for a stored final supply is not charged.
+or for a stored final supply is not charged here. For additional
+register sweeps before each T load see `SurfaceCodeWaitingThreshold`.
 There is no claim about planar routing or the number of clock cycles.
 
 -/
