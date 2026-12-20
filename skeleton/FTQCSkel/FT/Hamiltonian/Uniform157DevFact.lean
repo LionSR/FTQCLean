@@ -3,8 +3,13 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.Hamiltonian.Uniform157DevFresh
-import FTQCLean.FT.Hamiltonian.Uniform157Prepared
+import FTQCLean.FT.Hamiltonian.Uniform157Supp
+import FTQCSkel.FT.Hamiltonian.Uniform157DevAdd
+import FTQCSkel.FT.Hamiltonian.Uniform157DevWait
+import FTQCSkel.FT.Hamiltonian.Uniform157DevBridge
+import FTQCSkel.FT.Hamiltonian.Uniform157DevRun
+import FTQCSkel.FT.Hamiltonian.Uniform157DevReadOK
+import FTQCSkel.FT.Hamiltonian.Uniform157DevMerge
 
 /-!
 # Lemma 15.7: the decoded deviation of a run with Pauli faults
@@ -25,6 +30,14 @@ a good rectangle may flip it. A flip of such a cell is no Pauli fault of `E` tri
 location, but no spacetime stabilizer of `E` reads the cell (`QHam.Stab.mono_add_freshX`), so
 the deviation is harmless for Lemma 15.7.
 
+The proof composes the steps of `FTQCSkel.FT.Hamiltonian.Uniform157DevRead`: the decoded
+configuration is additive on the ideal run up to these flips (`QHam.dCfg_sh_add`); the waits
+are absorbed into the locations of `FT(E)` (`QHam.exists_sft_fault`); the binary frame of
+`FT(E)` is read as a classical frame (`QHam.exists_clB`); Lemma 14.5 holds along the run
+(`QHam.exists_runInv`); the readings agree with a classical frame of `E`
+(`QHam.readOK_clB`), which is the binary frame of a pattern of Pauli faults of `E`
+(`QHam.exists_gfr_of_readOK`).
+
 ## Main statements
 
 * `QHam.exists_dev`: the decoded deviation.
@@ -41,7 +54,6 @@ open QCoh CSSTower HTower STower CoherentTower NonMarkovianModel NonMarkovianLim
 
 variable {Out : Type}
 
--- SKEL unit=g15.ls_devfact size=L route=E.fixC.prog = E.prog (fixC_prog_of_prepFirstS), so every wait of E acts on a prepared qubit; the frame of the faults of the simulation with waits is the frame of faults of sft at the attributed locations (wattr); the classical simulation of the frames (exists_run_s with the invariants Inv, JInv of PhaseStep) gives the faults of E at the bad locations and trivial faults (a flip with its sign, a stabilizer of the location) at the good ones; the estimates at the blocks by starFam_dec_self and starFam_dec_other; the flips δ at the first preparations in the basis X (IsFreshX), whose word |0000000⟩ read in the basis X is no codeword
 /-- **The decoded deviation** (Lemma 14.5 at one level, on frames): for a pattern of Pauli
 faults of the simulation on a fault path whose bad locations are in `Ω` and a configuration `p`
 of the ideal run in the basis of the decoder, there is a pattern of Pauli faults of `E`,
@@ -67,6 +79,23 @@ theorem exists_dev (E : STower.Circuit Out) (σ : E.L → ℕ)
         (gfr E G').sh ((starFam E σ).dCfg (IsLive E) p) + (δ, 0) ∧
       ∀ i, dec ((starFam E σ).e i ((bfr E σ G).sh p) + (bfr E σ G).word E σ i) =
         xor (dec ((starFam E σ).e i p)) ((gfr E G').sBit i) := by
-  sorry
+  have hE : PrepFirstH E.gates ∅ E.prog := QLocal.prepFirstH_of_prepFirstS hW
+  obtain ⟨δ, hδ, hadd⟩ := dCfg_sh_add E σ hW hσ hp (bfr E σ G)
+  obtain ⟨G₁, hG₁, hD₁, hS₁⟩ := exists_sft_fault E σ hσ hG
+  obtain ⟨F, ε, hF, hε, hD₂, hS₂⟩ := exists_clB E σ hG₁
+  obtain ⟨G₀, hR⟩ := exists_runInv E hF
+  obtain ⟨G', hG', hsh, hsb⟩ := exists_gfr_of_readOK E hW (readOK_clB E σ hF hε hR)
+  refine ⟨G', δ, fun x hx => ⟨fun hxΩ => (hG' x hx).1 fun hb => hxΩ (hΦ hb),
+    fun _ => (hG' x hx).2⟩, hδ, ?_, fun i => ?_⟩
+  · have h0 : (starFam E σ).dCfg (IsLive E) ((bfr E σ G).sh 0) = (gfr E G').sh 0 := by
+      rw [hsh, ← hD₂, ← hD₁]
+      rfl
+    rw [hadd, h0]
+    congr 1
+    simp only [BFr.sh, Prod.fst_zero, Prod.snd_zero, zero_add]
+    rfl
+  · rw [starFam_e_sh E σ hW hσ hp (bfr E σ G) i, dec_e_of_runB0_ne_zero E σ hE hσ p hp i, hsb,
+      ← hS₂, ← hS₁, Bool.false_xor]
+    rfl
 
 end QHam
