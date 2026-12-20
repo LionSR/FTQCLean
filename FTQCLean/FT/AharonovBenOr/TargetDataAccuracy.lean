@@ -40,14 +40,17 @@ variable {I : Type} [Fintype I] [DecidableEq I] {p : ℕ} [Fact p.Prime] (f : Po
 local notation "Q" => (ZMod p × ZMod p)
 local notation "W" => WordPair I p
 
-def realSequence : {t : ℕ} → (c : Fin t → f.PhysicalClock (withTurns w) ↪ A) →
+variable {G : Bool → Type} [∀ b, Fintype (G b)]
+
+def realSequence : {t : ℕ} → (c : Fin t → f.SuppliedClock (withTurns w) G ↪ A) →
     (F : Finset A) → f.Program t c F → KrausFamily W W
   | 0, _, _, _ => KrausFamily.single 1
   | _ + 1, c, F, a =>
     continueAt (f.realGate (c 0) F a.1) (f.issued (c 0) F a.1) (f.realGate_eq (c 0) F a.1)
       (fun i => realSequence (fun j => c j.succ) F (a.2 i))
 
-variable (c : Fin t → f.PhysicalClock (withTurns w) ↪ A) (s : ReadClock I p A) (hp : 0 < f.degree)
+variable (c : Fin t → f.SuppliedClock (withTurns w) G ↪ A)
+  (s : ReadClock I p A)
 
 theorem realSequence_eq (F : Finset A) (a : f.Program t c F) :
     f.realSequence c F a = f.execute c F a := by
@@ -74,7 +77,8 @@ variable {Ω : Type} [Fintype A] [Fintype Ω] [Fintype R] {n : ℕ}
 /-- The data gates on both sides of the phase extraction are among
 the paid locations. Only the initial encoding, indicated fresh
 resources and operations outside this clock remain ideal. -/
-theorem frame_accuracy (i : Fin n ≃ R × Q) (law : FaultRecordLaw A Ω)
+theorem frame_accuracy (c : Fin t → f.PhysicalClock (withTurns w) ↪ A)
+    (s : ReadClock I p A) (hp : 0 < f.degree) (i : Fin n ≃ R × Q) (law : FaultRecordLaw A Ω)
     (η : ℝ) (hr : ∀ a, law.rates a ≤ η) (d : ∀ x : Finset A × Ω, f.Machine c s hp x.1)
     (ψ : R × Q → ℂ) (hψ : (∑ r, ∑ q, ψ (r, q) * star (ψ (r, q))) = 1) :
     let actual (x : Finset A × Ω) :=

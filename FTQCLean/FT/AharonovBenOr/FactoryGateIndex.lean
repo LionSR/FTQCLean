@@ -64,11 +64,13 @@ private abbrev OnPorts {A : Type} [Fintype A] [DecidableEq A]
   {K : Matrix (A → Dit) (A → Dit) ℂ //
     K ∈ ManyBody.supportedOperators (fun _ : A => Dit) g.ports}
 
-private def HeadInput : HeadGate → Type
+/-- The basis at the faulty forward gate, before embedding in its cell. -/
+def HeadInput : HeadGate → Type
   | .sum12 | .sum34 => Dit × Dit
   | .firstFourier | .thirdFourier => Dit
 
-private def headFault : (g : HeadGate) → Matrix (HeadInput p g) (HeadInput p g) ℂ → HeadGateFault p
+/-- Turn the chosen gate matrix into its four-dit fault descriptor. -/
+def headFault : (g : HeadGate) → Matrix (HeadInput p g) (HeadInput p g) ℂ → HeadGateFault p
   | .sum12, K => .sum12 K
   | .sum34, K => .sum34 K
   | .firstFourier, K => .firstFourier K
@@ -95,13 +97,14 @@ noncomputable def GateReplacement (t : Tick p α ha h₀ e) : Type := by
   | selection j => exact OnPorts p (FactorySelectionCoverage.gates p)[j.val]
 
 omit [Fintype I] [DecidableEq I] [Fact p.Prime] in
-private theorem index_split {A : Type} (xs : List A) (j : Fin xs.length) :
+theorem index_split {A : Type} (xs : List A) (j : Fin xs.length) :
     xs = xs.take j.val ++ xs[j.val] :: xs.drop (j.val + 1) := by
   have h := List.take_append_drop (j.val + 1) xs
   rw [List.take_succ_eq_append_getElem j.isLt, List.append_assoc] at h
   exact h.symm
 
-private noncomputable def seedIndex (j : Fin (seedSites e).length) : Fin d :=
+/-- Physical seed position in the serial allocation order. -/
+noncomputable def seedIndex (j : Fin (seedSites e).length) : Fin d :=
   let js := (Finset.univ : Finset (Fin d)).toList
   js[j.val]'(by simpa only [js, seedSites, List.length_map] using j.isLt)
 
