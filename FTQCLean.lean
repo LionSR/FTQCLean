@@ -244,6 +244,7 @@ import FTQCLean.Codes.Quantum.SurfaceCodes
 import FTQCLean.Codes.Quantum.SurfaceSeamBulkSignal
 import FTQCLean.Codes.Quantum.SurfaceSeamMerge
 import FTQCLean.Codes.Quantum.SurfaceSeamParallelWitness
+import FTQCLean.Codes.Quantum.SurfaceSeamParallelPhase
 import FTQCLean.Codes.Quantum.SurfaceSeamPatchChannel
 import FTQCLean.Codes.Quantum.SurfaceSeamReadNoise
 import FTQCLean.Codes.Quantum.SurfaceSeamSplitChannel
@@ -2102,6 +2103,7 @@ import FTQCLean.FT.Tower.PhaseCodeGates
 import FTQCLean.FT.SurfaceFrameWitness
 import FTQCLean.FT.SurfaceGrowthStages
 import FTQCLean.FT.SurfaceSplitWitness
+import FTQCLean.FT.SurfaceSplitCore
 import FTQCLean.FT.Tower.BaconShorThreshold
 import FTQCLean.FT.Tower.BaconShorTower
 import FTQCLean.FT.Tower.BaconShorTowerGadgets
@@ -2200,6 +2202,9 @@ import FTQCLean.FT.ExRec.HilbertCompiledECLevel
 import FTQCLean.FT.NoisyDeformation
 import FTQCLean.FT.SurfaceUniversalLogic
 import FTQCLean.FT.SurfaceUniversalOps
+import FTQCLean.FT.SurfaceParallelFrame
+import FTQCLean.FT.SurfaceParallelWitness
+import FTQCLean.FT.SurfaceParallelStep
 import FTQCLean.FT.Tower.DistilledRecompose
 import FTQCLean.FT.Tower.PaddedFactory
 import FTQCLean.FT.Tower.CoherentCliffordPolylog

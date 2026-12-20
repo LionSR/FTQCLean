@@ -100,26 +100,63 @@ theorem rate_lt_one {p : ℝ} (hp : 0 ≤ p) (small : p < threshold) :
 
 variable {Loc Ω : Type*}
 
-open scoped Classical in
-private noncomputable def physicalPool (emb : Place m T ↪ Loc) (v : EffectiveSlot m T) :=
-  ((pool v).filter fun x => v ∈ reaches x).map emb
+variable {I S : Type*}
 
 open scoped Classical in
-private theorem physicalPool_fan (emb : Place m T ↪ Loc) (l : Loc) :
-    #(univ.filter fun v => l ∈ physicalPool emb v) ≤ 4 := by
+private noncomputable def physicalPool (emb : I ↪ Loc) (candidates : S → Finset I)
+    (target : I → Finset S) (v : S) :=
+  ((candidates v).filter fun x => v ∈ target x).map emb
+
+open scoped Classical in
+private theorem physicalPool_fan [Fintype S] (emb : I ↪ Loc) (candidates : S → Finset I)
+    (target : I → Finset S) (fan : ∀ x, #(target x) ≤ 4) (l : Loc) :
+    #(univ.filter fun v => l ∈ physicalPool emb candidates target v) ≤ 4 := by
   by_cases h : ∃ x, emb x = l
   · obtain ⟨x, rfl⟩ := h
-    refine (card_le_card ?_).trans (reaches_card x)
+    refine (card_le_card ?_).trans (fan x)
     intro v hv
     obtain ⟨y, hy, eq⟩ := mem_map.mp (mem_filter.mp hv).2
     obtain rfl := emb.injective eq
     exact (mem_filter.mp hy).2
-  · have empty : (univ.filter fun v => l ∈ physicalPool emb v) = ∅ := by
+  · have empty : (univ.filter fun v => l ∈ physicalPool emb candidates target v) = ∅ := by
       apply eq_empty_of_forall_notMem
       intro v hv
       obtain ⟨x, _, eq⟩ := mem_map.mp (mem_filter.mp hv).2
       exact h ⟨x, eq⟩
     simp [empty]
+
+/-- Lift a detector or frame certificate through a fixed physical
+embedding. The bound uses the same constants for each error type. -/
+theorem witnessed_of_pools [Fintype I] [Finite S] {path : Ω → Finset Loc} {eff : Ω → Finset S}
+    (emb : I ↪ Loc)
+    (candidates : S → Finset I) (target : I → Finset S)
+    (count : ∀ v, #(candidates v) ≤ 75) (fan : ∀ x, #(target x) ≤ 4)
+    {p : ℝ} (hp : 0 ≤ p) (small : p < threshold)
+    (hit : ∀ ω v, v ∈ eff ω → ∃ x ∈ candidates v, v ∈ target x ∧ emb x ∈ path ω)
+    {R : Finset S} {E : Ω → Prop} {b : ℝ}
+    (h : Witnessed eff (fun _ => effectiveRate p) R E b) :
+    Witnessed path (fun _ => p) (univ.map emb) E b := by
+  classical
+  let _ := Fintype.ofFinite S
+  have hq : 0 ≤ effectiveRate p := Real.sqrt_nonneg _
+  have hq1 : effectiveRate p ≤ 1 := by
+    apply (effectiveRate_lt hp small).le.trans
+    apply inv_le_one_of_one_le₀
+    apply one_le_pow₀
+    linarith [Real.one_le_exp (by norm_num : (0 : ℝ) ≤ 1)]
+  let P := physicalPool emb candidates target
+  have cover (ω : Ω) (v : S) (hv : v ∈ eff ω) : ∃ l ∈ P v, l ∈ path ω := by
+    obtain ⟨x, hx, hvx, mem⟩ := hit ω v hv
+    exact ⟨emb x, mem_map.mpr ⟨x, mem_filter.mpr ⟨hx, hvx⟩, rfl⟩, mem⟩
+  have cost (v : S) : ∑ _ ∈ P v, p ≤ effectiveRate p ^ 4 := by
+    rw [sum_const, nsmul_eq_mul, effectiveRate_pow hp]
+    apply mul_le_mul_of_nonneg_right _ hp
+    unfold P physicalPool
+    rw [card_map]
+    exact_mod_cast (card_filter_le _ _).trans (count v)
+  refine (Witnessed.ofSpread P cover (physicalPool_fan emb candidates target fan)
+    (fun _ => hp) hq hq1 cost h).mono ?_ (fun _ h => h) le_rfl
+  exact biUnion_subset_iff_forall_subset.mpr fun _ _ => map_subset_map.mpr (subset_univ _)
 
 /-- A certificate on physical locations of a larger computation. Different
 surgeries can use dependent path restrictions and arbitrary correlated labels. -/
@@ -132,30 +169,15 @@ theorem witnessed {path : Ω → Finset Loc} (emb : Place m T ↪ Loc)
   classical
   let eff := fun ω => (loc ω).biUnion reaches
   have hq : 0 ≤ effectiveRate p := Real.sqrt_nonneg _
-  have hq1 : effectiveRate p ≤ 1 := by
-    apply (effectiveRate_lt hp small).le.trans
-    apply inv_le_one_of_one_le₀
-    apply one_le_pow₀
-    linarith [Real.one_le_exp (by norm_num : (0 : ℝ) ≤ 1)]
-  have hit : ∀ ω v, v ∈ eff ω → ∃ l ∈ physicalPool emb v, l ∈ path ω := by
-    intro ω v hv
-    obtain ⟨x, hx, hvx⟩ := mem_biUnion.mp hv
-    exact ⟨emb x, mem_map.mpr ⟨x, mem_filter.mpr ⟨mem_pool x v hvx, hvx⟩, rfl⟩,
-      hloc ω (mem_map.mpr ⟨x, hx, rfl⟩)⟩
-  have cost (v : EffectiveSlot m T) : ∑ _ ∈ physicalPool emb v, p ≤ effectiveRate p ^ 4 := by
-    rw [sum_const, nsmul_eq_mul, effectiveRate_pow hp]
-    apply mul_le_mul_of_nonneg_right _ hp
-    unfold physicalPool
-    rw [card_map]
-    exact_mod_cast (card_filter_le _ _).trans (pool_card v)
   have h := Witnessed.ofCluster (path := eff) (E := fun ω => Bad (loc ω))
     (Function.Embedding.refl _) (Time.Detector.problem m T).adjGraph
     Time.Detector.degree_le (by decide) (by simp [Time.distance]) hq
     (by exact_mod_cast rate_lt_one hp small) eff (fun _ => by rw [map_refl])
     (fun _ => bad_cluster)
-  refine (Witnessed.ofSpread (physicalPool emb) hit (physicalPool_fan emb) (fun _ => hp)
-    hq hq1 cost h).mono ?_ (fun _ h => h) le_rfl
-  exact biUnion_subset_iff_forall_subset.mpr fun _ _ => map_subset_map.mpr (subset_univ _)
+  refine witnessed_of_pools emb pool reaches pool_card reaches_card hp small ?_ h
+  intro ω v hv
+  obtain ⟨x, hx, hvx⟩ := mem_biUnion.mp hv
+  exact ⟨x, mem_pool x v hvx, hvx, hloc ω (mem_map.mpr ⟨x, hx, rfl⟩)⟩
 
 /-- The counting volume is on effective slots. The physical schedule itself
 also uses only quadratically many locations per round, including waits. -/
