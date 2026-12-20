@@ -97,6 +97,12 @@ private theorem schedule_phase (visits : List (I × I))
   rw [add_dotProduct, single_dotProduct, single_dotProduct, hd, ht]
   ring
 
+private theorem perm_commute {S : Type} [Fintype S] [DecidableEq S]
+    (f : Equiv.Perm S) (L N : Matrix S S ℂ) (h : ∀ y x, L (f.symm y) x = N y (f x)) :
+    Qudit.permMatrix f * L = N * Qudit.permMatrix f := by
+  ext y x
+  rw [Qudit.permMatrix_mul_apply, Qudit.mul_permMatrix_apply, h]
+
 /-- Exact matrix identity before the private readout and correction.
 No Kraus decomposition or dephasing is used in this commutation. -/
 theorem commute_target (visits : List (I × I))
@@ -104,14 +110,11 @@ theorem commute_target (visits : List (I × I))
     eval (addressedExtraction visits) * ManyBody.placeAt (some j, i) (digitWeyl a z) =
       QuditPauli.toMatrix (pushed j i a z) * eval (addressedExtraction visits) := by
   classical
-  ext y x
   rw [addressedExtraction, eval_addressed]
   let f : Equiv.Perm In := schedulePerm (extractionSchedule visits)
-  change (Qudit.permMatrix f * ManyBody.placeAt (some j, i) (digitWeyl a z) :
-      Matrix In In ℂ) y x =
-    (QuditPauli.toMatrix (pushed j i a z) * Qudit.permMatrix f : Matrix In In ℂ) y x
-  rw [Qudit.permMatrix_mul_apply, Qudit.mul_permMatrix_apply, placed_entry,
-    QuditPauli.toMatrix_apply]
+  apply perm_commute f
+  intro y x
+  rw [placed_entry, QuditPauli.toMatrix_apply]
   have hp : (pushed j i a z).z ⬝ᵥ f x = z * x (some j, i) :=
     schedule_phase visits hn hall j i a z x
   have hs : f (x + Pi.single (some j, i) a) = f x + (pushed j i a z).x :=

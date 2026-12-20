@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.CatEqualityFaultSupport
-import FTQCLean.FT.AharonovBenOr.CatVerification
+import FTQCLean.FT.AharonovBenOr.CatAdjacentVerification
 import FTQCLean.FT.AharonovBenOr.CatDataCoupling
 
 /-!
