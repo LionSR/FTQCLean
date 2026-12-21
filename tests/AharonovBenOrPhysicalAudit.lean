@@ -91,6 +91,9 @@ import FTQCLean.FT.AharonovBenOr.ComputationInterfaceHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationPrinterUniversal
 import FTQCLean.FT.AharonovBenOr.PrinterRawUniversal
 import FTQCLean.FT.AharonovBenOr.PrinterTerminalsHeadline
+import FTQCLean.FT.AharonovBenOr.PrinterRequestCode
+import FTQCLean.FT.AharonovBenOr.PrinterRequestNative
+import FTQCLean.FT.AharonovBenOr.PrinterRequestUniversal
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -3568,3 +3571,51 @@ run_cmd checkPhysicalAxioms #[
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.QuditInstalled.pin_unique,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.QuditInstalled.word_unique,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_qudit_executable]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.CircuitCode.Concise.packed_cost,
+    ``LevelReduction.CircuitCode.Concise.compact_cost,
+    ``LevelReduction.CircuitCode.Concise.packed_length,
+    ``LevelReduction.CircuitCode.Concise.packed_diagram,
+    ``LevelReduction.CircuitCode.Concise.compact_graph,
+    ``LevelReduction.CircuitCode.Concise.packed_run,
+    ``LevelReduction.CircuitCode.Concise.compact_run,
+    ``LevelReduction.CircuitCode.Concise.compact_ideal,
+    ``LevelReduction.CircuitCode.Concise.order_limit,
+    ``LevelReduction.CircuitCode.Concise.map_limit,
+    ``LevelReduction.CircuitCode.Concise.sum_limit,
+    ``LevelReduction.CircuitCode.Concise.route_limit,
+    ``LevelReduction.CircuitCode.Concise.token_limit,
+    ``LevelReduction.CircuitCode.Concise.occupied_width,
+    ``LevelReduction.CircuitCode.Concise.cubic,
+    ``LevelReduction.CircuitCode.Concise.request_bits,
+    ``LevelReduction.CircuitCode.Concise.compact_length,
+    ``LevelReduction.CircuitCode.Concise.single_growth,
+    ``LevelReduction.CircuitCode.Concise.growth,
+    ``LevelReduction.CircuitCode.Concise.trajectory,
+    ``LevelReduction.CircuitCode.Concise.emits,
+    ``LevelReduction.CircuitCode.Concise.running_time,
+    ``LevelReduction.CircuitCode.Concise.raise,
+    ``LevelReduction.CircuitCode.Concise.enlarge,
+    ``LevelReduction.CircuitCode.Concise.runs_unique,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.Delivery.printed,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.Delivery.resources,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.Delivery.install,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.raw_of_complete,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.finite_ports,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.measured_of_complete,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_volume,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_prime_programs,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_css_programs,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem12_13_programs,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem12_13_executable,
+    ``LevelReduction.CircuitCode.printed_prime_entries,
+    ``LevelReduction.CircuitCode.printed_prime_finite,
+    ``LevelReduction.CircuitCode.css_single,
+    ``LevelReduction.CircuitCode.css_pair,
+    ``LevelReduction.CircuitCode.css_step,
+    ``LevelReduction.CircuitCode.printed_css_entries,
+    ``LevelReduction.CircuitCode.finite_clock,
+    ``LevelReduction.CircuitCode.PolySource.clocked,
+    ``LevelReduction.CircuitCode.finite_letters,
+    ``LevelReduction.CircuitCode.writable_letters]
