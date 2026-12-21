@@ -74,6 +74,7 @@ import FTQCLean.FT.AharonovBenOr.ComputationNativeHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationSpreadControl
 import FTQCLean.FT.AharonovBenOr.ComputationUniversalHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationControlSeparation
+import FTQCLean.FT.AharonovBenOr.ComputationHardwareHeadline
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -2977,3 +2978,24 @@ run_cmd checkPhysicalAxioms #[
     ``LevelReduction.ComputationCode.Code.extract,
     ``LevelReduction.ComputationCode.Code.column_ne,
     ``LevelReduction.ComputationCode.Code.separate]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.ComputationCode.closed_union,
+    ``LevelReduction.ComputationCode.digit_pull,
+    ``LevelReduction.ComputationCode.changed_columns,
+    ``LevelReduction.ComputationCode.stable_digit,
+    ``LevelReduction.ComputationCode.Observes.guard,
+    ``LevelReduction.ComputationCode.Observes.point,
+    ``LevelReduction.ComputationCode.Corrects.loaded_point,
+    ``LevelReduction.ComputationCode.Corrects.guarded_point,
+    ``LevelReduction.ComputationCode.Corrects.selected_hardware,
+    ``LevelReduction.ComputationCode.Corrects.selected_diamond,
+    ``LevelReduction.ComputationCode.SupplyPlan.joint_inputs,
+    ``LevelReduction.ComputationCode.SupplyPlan.local_inputs,
+    ``LevelReduction.ComputationCode.SupplyPlan.deploy_copies,
+    ``LevelReduction.ComputationCode.clocked_arity,
+    ``LevelReduction.ComputationCode.InputCompiler.hardware,
+    ``LevelReduction.ComputationCode.Definition20.theorem14_hardware,
+    ``LevelReduction.ComputationCode.InputCompiler.footprint,
+    ``LevelReduction.ComputationCode.InputCompiler.supply,
+    ``LevelReduction.ComputationCode.InputCompiler.registers]
