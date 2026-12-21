@@ -59,12 +59,19 @@ theorem reserved_timed : h.reserved.Timed := by
   exact (Reserve.guard h (Reserve.partition h.universal)
     (Classical.choice (Reserve.valid_gate h.universal))).timed
 
+theorem reserve_at (hl : 1 < ℓ) (hq : ℓ ≤ q) (hk : k ≤ ℓ)
+    (hc : n = 0 ∨ (k + 1) * ℓ ≤ q)
+    {M : Act Q S S} (hn : n ≤ 1) (hm : Branch h.reserved n M) :
+    ∃ L T, Reads h.code k L ∧ T ∈ sector h.code (n * ℓ) ∧ M = T * L := by
+  let _ := Reserve.remaining h.universal
+  exact Reserve.restore h hl hq hk hc (e := Reserve.partition h.universal)
+    (g := Classical.choice (Reserve.valid_gate h.universal)) hn hm
+
 theorem reserve_reset (hl : 1 < ℓ) (hq : (ℓ + 1) * ℓ ≤ q)
     {M : Act Q S S} (hn : n ≤ 1) (hm : Branch h.reserved n M) :
     ∃ L T, Reads h.code ℓ L ∧ T ∈ sector h.code (n * ℓ) ∧ M = T * L := by
-  let _ := Reserve.remaining h.universal
-  exact Reserve.restore h hl hq (e := Reserve.partition h.universal)
-    (g := Classical.choice (Reserve.valid_gate h.universal)) hn hm
+  exact h.reserve_at hl ((Nat.le_mul_of_pos_left ℓ (Nat.succ_pos ℓ)).trans hq) le_rfl
+    (Or.inr hq) hn hm
 
 end Definition20
 

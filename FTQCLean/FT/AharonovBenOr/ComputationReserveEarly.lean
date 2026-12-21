@@ -33,10 +33,10 @@ variable (h : Definition20 (alphabet W) W S q ℓ)
     {N : Act (words S Q) W.arity W.arity}
     {R : Matrix (Wire S Q) (Wire W.arity (words S Q)) ℂ}
 
-theorem early_word (hl : 1 < ℓ) (hq : (ℓ + 1) * ℓ ≤ q)
+theorem early_word (hl : 1 < ℓ) (hq : (k + 1) * ℓ ≤ q)
     (hn : n ≤ 1) (hf : (first h e g).act n F)
     (hu : (run h (undo h g)).act 0 N) (hr : (release W S e).act 0 R)
-    {T : Act Q S one} (ht : T ∈ sector h.code ℓ) :
+    {T : Act Q S one} (ht : T ∈ sector h.code k) :
     ∃ z : ℂ, R * (N * F) * T = z • h.code.embed := by
   obtain ⟨Y, hy, he⟩ := forward h hl hq hn hf ht
   obtain ⟨z, hz⟩ := back h (undo h g) hu hy
@@ -48,10 +48,10 @@ theorem early_word (hl : 1 < ℓ) (hq : (ℓ + 1) * ℓ ≤ q)
   rw [Matrix.mul_assoc, Matrix.mul_assoc, he, ← Matrix.mul_assoc N, hz,
     Matrix.smul_mul, Matrix.mul_smul, ← Matrix.mul_assoc, hw, smul_smul]
 
-theorem early (hl : 1 < ℓ) (hq : (ℓ + 1) * ℓ ≤ q)
+theorem early (hl : 1 < ℓ) (hq : (k + 1) * ℓ ≤ q)
     (hn : n ≤ 1) (hf : (first h e g).act n F)
     (hu : (run h (undo h g)).act 0 N) (hr : (release W S e).act 0 R) :
-    ∃ L, Reads h.code ℓ L ∧ R * (N * F) = h.code.embed * L := by
+    ∃ L, Reads h.code k L ∧ R * (N * F) = h.code.embed * L := by
   obtain ⟨K, hK⟩ := whole W hr h.code
   obtain ⟨L, z, _, hN⟩ := clean_run h (undo h g) hu
   let V := (undo h g).val.val * bank (fun i => inputBlock (L i))

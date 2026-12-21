@@ -30,16 +30,17 @@ variable {W : SetUp Q} {c : Code Q S} {D : Type}
 variable [Fintype D] [DecidableEq D] [Nonempty D] [Nonempty S]
     (h : Definition20 G W S q ℓ)
 
-theorem forward (hl : 1 < ℓ) (hq : (ℓ + 1) * ℓ ≤ q)
+theorem forward (hl : 1 < ℓ) (hq : (k + 1) * ℓ ≤ q)
     {e : W.arity ≃ Unit ⊕ D} {g : W.letters}
     {M : Matrix (Wire W.arity (words S Q)) (Wire S Q) ℂ}
     (hn : n ≤ 1) (hm : (first h e g).act n M)
-    {T : Act Q S one} (ht : T ∈ sector h.code ℓ) :
+    {T : Act Q S one} (ht : T ∈ sector h.code k) :
     ∃ N ∈ (cut h.code q).sent (ray g.val.val), M * T = N * insertWord e W.blank := by
   obtain ⟨a, b, U, P, rfl, hu, hp, rfl⟩ := Program.seq_act hm
-  have hh : ℓ + 1 ≤ q := (Nat.le_mul_of_pos_right _ h.positive).trans hq
+  have hh : k + 1 ≤ q := (Nat.le_mul_of_pos_right _ h.positive).trans hq
   have hb : a * ℓ ≤ q :=
-    (Nat.mul_le_mul_right ℓ (show a ≤ 1 by omega)).trans (by rw [one_mul]; omega)
+    (Nat.mul_le_mul_right ℓ (show a ≤ 1 by omega)).trans
+      (by rw [one_mul]; exact (Nat.le_mul_of_pos_left ℓ (Nat.succ_pos k)).trans hq)
   obtain ⟨Y, w, hy, hw, he, hj⟩ := entering h hu hb ht
   rw [Matrix.mul_assoc, hj, ← Matrix.mul_assoc]
   refine ⟨_, ?_, rfl⟩
