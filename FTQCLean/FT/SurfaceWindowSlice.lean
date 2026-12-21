@@ -3,7 +3,7 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.SurfaceWindowExtend
+import FTQCLean.FT.SurfaceWindowMinimum
 
 /-!
 # Restricting the optimization to a window
@@ -45,7 +45,7 @@ def residual (i b : ℕ) (c : B.Edge i → F2) (y : B.Rows i b → F2) (j : B.Ro
 
 /-- The only optimization in a decoder step. -/
 noncomputable def fit (i b : ℕ) (c : B.Edge i → F2) (y : B.Rows i b → F2) :=
-  LinearCode.minWeightDecoder (B.mat i b) (B.residual i b c y)
+  Search.solve (B.mat i b) (Fintype.equivFin _) (B.residual i b c y)
 
 variable {i b : ℕ}
 

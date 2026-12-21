@@ -63,12 +63,12 @@ theorem advance {a : V → F2} {y : J → F2}
       exact (old v lt).symm.trans (eq v lt)
     let j' : B.Rows i b := ⟨j, le_of_not_gt prev, hj⟩
     have h : B.mat i b *ᵥ B.fit i b (B.carry i a) (fun k => y k.val) = B.rhs i b a y :=
-      LinearCode.mulVec_minWeightDecoder ⟨_, proj⟩
+      (Search.optimal _ (Fintype.equivFin _) _ proj).1
     exact (B.row_fill a _ j').trans (by
       rw [h, rhs, residual, add_assoc, CharTwo.add_self_eq_zero, add_zero])
   intro w hw hy
   have ap : B.Agrees i a w := fun v hv => (old v hv).trans (hw v hv)
-  exact B.weight_fill a w ap _ (LinearCode.hammingNorm_minWeightDecoder_le (B.project ap hy))
+  exact B.weight_fill a w ap _ (Search.optimal _ (Fintype.equivFin _) _ (B.project ap hy)).2
 
 variable [DecidableEq V] {B} {f a : V → F2}
 

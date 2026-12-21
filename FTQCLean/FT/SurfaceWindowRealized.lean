@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceWindowLayout
+import FTQCLean.FT.SurfaceWindowRunning
 
 /-!
 # Branchwise realization for the buffered compiler
@@ -11,6 +12,8 @@ import FTQCLean.FT.SurfaceWindowLayout
 The selected root is handed to the subsequent surgery on the same
 wire and retired at its Bell measurement. The online and capacity
 conditions are properties of the actual measured branches.
+The classical register bank covers all preparation reservations,
+including those of unselected alternatives.
 -/
 
 open Finset Matrix ZFrame SurfaceComputation PatchRegister SurfaceUniversal
@@ -39,6 +42,8 @@ variable [DecidableEq Y]
 structure Realized (T : ℝ) : Prop where
   physical : Implements path L x hk P ω
   jobs : Appointments path L ((Timed.Pad.choose n).bits x) hk ω
+  feedback : Feedback.Shared K r n k T
+  bank : ∃ C, Feedback.Running path L ((Timed.Pad.choose n).bits x) C
   wiring : ∀ v, RunLog.Routed path L (Input.mk x) hk P ω v
   causal : ∀ v, RunLog.Online path L (Input.mk x) hk P ω v
   initial : ∀ v ψ w a, Timed.SpaceTime.Epoch.time a ≤ startupTime K →
@@ -66,6 +71,8 @@ theorem realized {T : ℝ} (h : Resources K r n k T) :
     Realized path L x hk P ω T where
   physical := implements path L x hk P ω
   jobs := appointments path L ((Timed.Pad.choose n).bits x) hk ω
+  feedback := Feedback.shared h
+  bank := Feedback.running path L ((Timed.Pad.choose n).bits x)
   wiring := RunLog.routed path L (Input.mk x) hk P ω
   causal := RunLog.online_plan path L (Input.mk x) hk P ω
   initial := RunLog.common path L (Input.mk x) hk P ω

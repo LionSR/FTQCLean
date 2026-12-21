@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceWindowCompare
-import FTQCLean.FT.SurfaceInitPacket
+import FTQCLean.FT.SurfaceWindowPaired
 
 /-!
 # A physical patch preparation with sliding feedback
@@ -36,7 +36,15 @@ variable {P X Z : Type} [Fintype P] [DecidableEq P] [Fintype X] [DecidableEq X]
 variable (f : Pulse P X Z)
 
 noncomputable def decision (r : Tape P X Z) : Mask P :=
-  (B.x.buffered (!plus) b (fun i => (r i).1), B.z.buffered plus b (fun i => (r i).2))
+  let s := B.runPort plus b r
+  (B.x.result (!plus) b s.1, B.z.result plus b s.2)
+
+theorem decision_eq (r : Tape P X Z) :
+    B.decision plus b r =
+      (B.x.buffered (!plus) b (fun i => (r i).1), B.z.buffered plus b (fun i => (r i).2)) := by
+  unfold decision
+  rw [delivered_words]
+  rfl
 
 noncomputable def vector (r : Tape P X Z) :=
   (pa (finalFault f) * (pa (B.decision plus b r) * B.R.run f r (Fin.last _))) *ᵥ product plus P
@@ -53,8 +61,9 @@ theorem vector_weight (r : Tape P X Z) :
   simp only [vector, prepare, op, ← Matrix.mulVec_mulVec, Register.mass_isometry (Bell.pa_iso _)]
 
 theorem vector_pure (ok : ¬ B.overflow plus b f) (r : Tape P X Z) :
-    ∃ c : ℂ, B.vector plus b f r = c • (pa (B.substitute plus b f) *ᵥ B.goal plus) :=
-  B.pureWith plus f r (B.decision plus b r) (B.substitute plus b f)
+    ∃ c : ℂ, B.vector plus b f r = c • (pa (B.substitute plus b f) *ᵥ B.goal plus) := by
+  rw [vector, decision_eq]
+  exact B.pureWith plus f r _ (B.substitute plus b f)
     (fun _ h => B.x.agrees _ _ (not_or.mp ok).1 h)
     (fun _ h => B.z.agrees _ _ (not_or.mp ok).2 h)
 

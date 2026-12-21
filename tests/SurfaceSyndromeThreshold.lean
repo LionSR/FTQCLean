@@ -878,6 +878,45 @@ example :
   norm_num at f
   exact f
 
+-- Strict improvement keeps the first one-bit solution. With no
+-- compatible word the same four candidate tests leave zero.
+open SurfaceComputation.Window in
+example :
+    let H : Matrix (Fin 1) (Fin 2) F2 := fun _ _ => 1
+    let best := Search.solve H (Equiv.refl _) (fun _ => 1)
+    best 0 = 1 ∧ best 1 = 0 := by decide
+
+open SurfaceComputation.Window in
+example :
+    let H : Matrix (Fin 1) (Fin 2) F2 := 0
+    let best := Search.solve H (Equiv.refl _) (fun _ => 1)
+    best 0 = 0 ∧ best 1 = 0 := by decide
+
+-- The local solve does not cost an additional loss in threshold rate.
+example : Buffered.rate = Prepared.rate := Buffered.rate_eq
+
+-- The T target and its neighbour are active together on the
+-- last input layer. A store at one cannot overwrite the other.
+open Buffered.Feedback in
+example (K r : ℕ) (a : Storage K r 3) :
+    let input := fun i : Fin 3 => Basis.site (Basis.atData K r (k := 7) (by decide) i)
+    ∀ x, load (store a (input 0) x) (input 0) = x ∧
+      load (store a (input 0) x) (input 1) = load a (input 1) := by
+  intro input x
+  have h (i : Fin 3) : active (input i) (Timed.start K r - 1) := by
+    have due : Epoch.due (input i) = Timed.start K r := Epoch.data (by decide) i
+    have e := (Epoch.ready (input i)).1
+    have c : 0 < Timed.Calendar.cost (input i) := by
+      unfold Timed.Calendar.cost Timed.scan
+      omega
+    unfold active
+    omega
+  refine ⟨read_back a (h 0) x, unchanged a (h 0) (h 1) ?_ x⟩
+  intro e
+  have bad : (0 : Fin 3) = 1 :=
+    (Basis.atData K r (k := 7) (by decide)).injective (Basis.unique _ _ e)
+  exact absurd bad (by decide)
+
 -- The new tape drives the same measured load and surgery wire.
 example {K r : ℕ} {Ω : Type} (path : Ω → Finset (Timed.Space K r 2 7))
     (M : Timed.Marks Ω K r 2 7) (ω : Ω)
@@ -906,49 +945,94 @@ example {K r : ℕ} {Ω : Type} (path : Ω → Finset (Timed.Space K r 2 7))
 -- carry is cleared. The averaged output retains the exact bias.
 example :
     ∃ K r, 4 ≤ K + 2 ∧ ∀ p : ℝ, 0 < p → p ≤ 1 →
-      let a := Prepared.Basis.atData K r (k := 7) (by decide) (2 : Fin 3)
+      let a := Prepared.Basis.atData K r (k := 7) (by decide)
+        (⟨2, by decide⟩ : Fin (Timed.Pad.width 2))
       let f := Buffered.Boundary.path a
       IsLocalStochastic (pathLaw f (Bell.LastPulse.weight p)) (fun _ => p) ∧
       Epoch.time (Buffered.Boundary.key a) < Timed.start K r ∧
       Buffered.Boundary.Exercised (by decide) program (axis 1) a ∧
-      Buffered.layoutLaw f Prepared.Route.marks (axis 1) (by decide) program
-        (Bell.LastPulse.weight p) (0, 0) = (2 - Real.sqrt 2) / 4 := by
+      let x := (Timed.Pad.choose 2).bits (axis 1)
+      ∃ C, Buffered.Feedback.Running f Prepared.Route.marks x C ∧
+        (∀ u, 0 < Buffered.Feedback.weight f Prepared.Route.marks x C true u →
+          Buffered.Boundary.Seen a x u) ∧
+        Buffered.Feedback.law (n := 2) f Prepared.Route.marks (axis 1) C (by decide) program
+          (Bell.LastPulse.weight p) (0, 0) = (2 - Real.sqrt 2) / 4 := by
   obtain ⟨K, r, big, trial⟩ := Buffered.Boundary.experiment 2 (k := 7) (by decide)
   refine ⟨K, r, big, ?_⟩
   intro p hp h1 a f
-  obtain ⟨noise, deadline, use⟩ := trial (2 : Fin 3) p hp h1
+  obtain ⟨noise, deadline, use⟩ := trial ⟨2, by decide⟩ p hp h1
   obtain ⟨w, law⟩ := use program (axis 1)
-  exact ⟨noise, deadline, w, (congrFun law (0, 0)).trans bias_one⟩
+  let x := (Timed.Pad.choose 2).bits (axis 1)
+  obtain ⟨C, run⟩ := Buffered.Feedback.running f Prepared.Route.marks x
+  refine ⟨noise, deadline, w, C, run, ?_, ?_⟩
+  · intro u pos
+    rw [run.weights] at pos
+    exact Buffered.Boundary.positive a x big u pos
+  rw [Buffered.Feedback.same_law _ _ _ _ _ _ run]
+  exact (congrFun law (0, 0)).trans bias_one
 
--- Use the buffered endpoint at a positive physical rate. The same
--- implementation controls local tape sizes, layout and output bias.
+-- Use the full-history cutoff on every location. The same implementation
+-- controls preparation storage, layout and output bias.
 open scoped Classical in
 example :
     ∃ K r T, Buffered.Short K ∧ Resources K r 2 7 T ∧
       ∀ M : Timed.Marks (Finset (Timed.Space K r 2 7)) K r 2 7,
         let actual := Buffered.layoutLaw id M (axis 1) (by decide) program
-          (faultWeight fun _ => Buffered.rate)
+          (faultWeight fun _ => Prepared.rate)
+        (Buffered.Feedback.bits K r 3 : ℝ) ≤ (12 * T + 28) * (3 * unitSpace T) ∧
         (∀ ω v, ((Buffered.execute id M (axis 1) (by decide) program ω).value
           v).1.qubitCount ≤ (3 : ℝ) * unitSpace T) ∧
         |actual (0, 0) - (2 - Real.sqrt 2) / 4| ≤ 1 / 1000 := by
-  obtain ⟨pos, _, _, bound⟩ := Buffered.uniform_threshold
+  obtain ⟨_, _, _, bound⟩ := Buffered.uniform_threshold
   obtain ⟨K, r, short, resources, _, _, _, use⟩ := bound 2 7 (by decide) (1 / 1000)
     (by norm_num) (by norm_num)
   refine ⟨K, r, _, short, resources, fun M => ?_⟩
-  let p : Timed.Space K r 2 7 → ℝ := fun _ => Buffered.rate
+  let p : Timed.Space K r 2 7 → ℝ := fun _ => Prepared.rate
   have noise : IsLocalStochastic (faultWeight p) p :=
-    isLocalStochastic_faultWeight (fun _ => pos.le) (fun _ => Buffered.rate_le_one)
+    isLocalStochastic_faultWeight (fun _ => Prepared.rate_pos.le) (fun _ => Prepared.rate_le_one)
   have h : pathLaw id (faultWeight p) = faultWeight p := by
     funext u
     simp [pathLaw, sum_filter]
   obtain ⟨plans, result⟩ := use program id M (axis 1)
-  obtain ⟨_, hn, hi, tv⟩ := result _ p noise.nonneg (by rwa [h]) (fun _ => le_rfl)
+  obtain ⟨_, hn, hi, tv⟩ := result _ p noise.nonneg (by rwa [h])
+    (fun _ => Buffered.rate_eq.ge)
   have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
   rw [sum_singleton, sum_singleton, bias_one] at b
-  refine ⟨fun ω v => ?_, b.trans tv⟩
+  have bits := (plans ∅).feedback.size
+  norm_num [Timed.Pad.width] at bits
+  refine ⟨bits, fun ω v => ?_, b.trans tv⟩
   have f := ((plans ω).budget v).qubits
   norm_num at f
   exact f
+
+-- Use the bank itself for the adaptive output law. One fixed driver
+-- handles both fault-free and faulty draws, before any private outcome.
+open scoped Classical in
+example :
+    ∃ K r T, Resources K r 2 7 T ∧
+      (Buffered.Feedback.bits K r 3 : ℝ) ≤ (12 * T + 28) * (3 * unitSpace T) ∧
+      ∀ M : Timed.Marks (Finset (Timed.Space K r 2 7)) K r 2 7,
+        ∃ C, Buffered.Feedback.Running id M ((Timed.Pad.choose 2).bits (axis 1)) C ∧
+          let μ := faultWeight fun _ : Timed.Space K r 2 7 => Prepared.rate
+          let actual := Buffered.Feedback.law id M (axis 1) C (by decide) program μ
+          actual = Buffered.layoutLaw id M (axis 1) (by decide) program μ ∧
+            |actual (0, 0) - (2 - Real.sqrt 2) / 4| ≤ 1 / 1000 := by
+  obtain ⟨_, _, _, choose⟩ := Buffered.bank_threshold
+  obtain ⟨K, r, _, plan, size, use⟩ := choose 2 7 (by decide) (1 / 1000)
+    (by norm_num) (by norm_num)
+  norm_num [Timed.Pad.width] at size
+  refine ⟨K, r, _, plan, size, fun M => ?_⟩
+  obtain ⟨C, run, programs⟩ := use id M (axis 1)
+  let p : Timed.Space K r 2 7 → ℝ := fun _ => Prepared.rate
+  have noise : IsLocalStochastic (faultWeight p) p :=
+    isLocalStochastic_faultWeight (fun _ => Prepared.rate_pos.le) (fun _ => Prepared.rate_le_one)
+  have he : pathLaw id (faultWeight p) = faultWeight p := by
+    funext u
+    simp [pathLaw, sum_filter]
+  obtain ⟨eq, hn, hi, tv⟩ := (programs program).2 _ p noise.nonneg (by rwa [he]) (fun _ => le_rfl)
+  have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
+  rw [sum_singleton, sum_singleton, bias_one] at b
+  exact ⟨C, run, eq, b.trans tv⟩
 
 end AllocatedComputation
 

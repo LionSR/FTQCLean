@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceWindowResidual
+import FTQCLean.FT.SurfaceWindowDuring
 
 /-!
 # Lost-carry regression in the deployed preparation decoder
@@ -28,6 +29,22 @@ variable {P X Z : Type} [Fintype P] [DecidableEq P] [Fintype X] [DecidableEq X]
     [Fintype Z] [DecidableEq Z] (B : Patch P X Z)
     (h : 2 ≤ Fintype.card P) (c : Z) (b : ℕ)
 
+/-- The state reached by the finite controller just before testing the
+first candidate at the cut. Erase only the carry and restart that solve. -/
+def CounterCut (r : Tape P X Z) : Prop :=
+  let z := fun i => (r i).1
+  let A := B.x
+  let D := band A.H true (Fintype.card P)
+  let j : D.Rows 2 b :=
+    ⟨(⟨2, by omega⟩, c), by change 2 ≤ 2 ∧ 2 < 2 + b + 1; omega⟩
+  let u := A.drive true b z 2
+  let a := A.beginAt true b 2 u
+  let reset := A.beginAt true b 2 (u.1, u.2.1, 0, u.2.2.2)
+  (A.step true b z)^[A.elapsed true b 2] (A.idle true b) =
+      .inr (.inl ⟨⟨2, by omega⟩, a⟩) ∧
+    A.During true b z (.inr (.inl ⟨⟨2, by omega⟩, a⟩)) ∧
+    a.2.2.1.val = 0 ∧ a.2.1 j = 0 ∧ reset.2.1 j = 1
+
 def Handoff (r : Tape P X Z) : Prop :=
   let z := fun i => (r i).1
   let y := changes true z
@@ -35,7 +52,7 @@ def Handoff (r : Tape P X Z) : Prop :=
   (z 0 c, z (second h) c, z ⟨2, by omega⟩ c) = (0, 1, 0) ∧
   (y (⟨1, by omega⟩, c), y (⟨2, by omega⟩, c)) = (1, 1) ∧
   s.2.2.1 ⟨(⟨2, by omega⟩, c), rfl⟩ = 1 ∧
-  nextRow B h c b s.1 s.2.2.1 = 0 ∧ nextRow B h c b s.1 0 = 1
+  nextRow B h c b s.1 s.2.2.1 = 0 ∧ nextRow B h c b s.1 0 = 1 ∧ CounterCut B h c b r
 
 theorem every_tape (hb : 4 ≤ b) (r : Tape P X Z)
     (pos : 0 < mass (B.vector false b (fault B (second h) c) r)) : Handoff B h c b r := by
@@ -50,13 +67,21 @@ theorem every_tape (hb : 4 ≤ b) (r : Tape P X Z)
   have e : D.state b y 2 j = 1 :=
     (D.early hb (support_bound B (second h) c) (detector_eq B (second h) c b r pos)
       (j := (i, c)) (by change 1 < 2; omega) (a.trans_ne one_ne_zero) j).trans u
-  refine ⟨hx, hy, ?_⟩
-  rw [Checks.drive_eq, Band.sweep_eq]
-  dsimp only
-  rw [next_eq, next_eq]
-  change D.state b y 2 j = 1 ∧ y j.val + D.state b y 2 j = 0 ∧ y j.val + 0 = 1
-  rw [e, u, CharTwo.add_self_eq_zero, add_zero]
-  exact ⟨rfl, rfl, rfl⟩
+  let s := B.x.drive true b z 2
+  have t : s.2.2.1 j = 1 ∧ nextRow B h c b s.1 s.2.2.1 = 0 ∧
+      nextRow B h c b s.1 0 = 1 := by
+    unfold s
+    rw [Checks.drive_eq, Band.sweep_eq]
+    dsimp only
+    rw [next_eq, next_eq]
+    change D.state b y 2 j = 1 ∧ y j.val + D.state b y 2 j = 0 ∧ y j.val + 0 = 1
+    rw [e, u, CharTwo.add_self_eq_zero, add_zero]
+    exact ⟨rfl, rfl, rfl⟩
+  refine ⟨hx, hy, t.1, t.2.1, t.2.2, ?_, ?_, rfl, t.2.1, t.2.2⟩
+  · rw [Checks.reaches _ _ _ _ _ (by omega), Checks.launch, dite_eq_left (by omega)]
+  have live := B.x.during true b z 2 (by omega)
+  rw [Checks.launch, dite_eq_left (by omega)] at live
+  exact live
 
 theorem unit_test (hb : 4 ≤ b) :
     let f := fault B (second h) c
