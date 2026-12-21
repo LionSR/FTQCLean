@@ -3,10 +3,10 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.CompilerAlgebraicAlign
+import FTQCLean.FT.AharonovBenOr.CoefficientReflection
 
 /-!
-# A unitary with algebraic entries matching two isometries
+# Matching isometries over conjugation-closed coefficient fields
 -/
 
 open scoped Kronecker
@@ -39,16 +39,18 @@ theorem rotated (h : Aᴴ * A = 1) (U : Un) :
     show U.valᴴ * U.val = 1 from Matrix.mem_unitaryGroup_iff'.mp U.property,
     Matrix.one_mul, h]
 
-theorem extend (ha : Aᴴ * A = 1) (hd : Dᴴ * D = 1) (ea : Algebraic A) (ed : Algebraic D)
+theorem extend_field {S : Subfield ℂ} (hs : ∀ z ∈ S, star z ∈ S)
+    (ha : Aᴴ * A = 1) (hd : Dᴴ * D = 1)
+    (ea : InField S A) (ed : InField S D)
     (s : Finset J) :
-    ∃ U : Un, Algebraic U.val ∧ ∀ j ∈ s, (U.val * A).col j = D.col j := by
+    ∃ U : Un, InField S U.val ∧ ∀ j ∈ s, (U.val * A).col j = D.col j := by
   induction s using Finset.induction with
-  | empty => exact ⟨1, Algebraic.one N, by simp⟩
+  | empty => exact ⟨1, InField.one S N, by simp⟩
   | insert i s hi ih =>
     obtain ⟨U, hu, he⟩ := ih
     have ht := rotated ha U
     have hr := hu.mul ea
-    obtain ⟨V, hv, hm, hp⟩ := align (x := (U.val * A).col i) (y := D.col i)
+    obtain ⟨V, hv, hm, hp⟩ := field_alignment hs (x := (U.val * A).col i) (y := D.col i)
       (by simpa using columns ht i i) (by simpa using columns hd i i)
       (fun j => hr j i) (fun j => ed j i)
     refine ⟨V * U, hv.mul hu, fun j hj => ?_⟩
@@ -61,12 +63,23 @@ theorem extend (ha : Aᴴ * A = 1) (hd : Dᴴ * D = 1) (ea : Algebraic A) (ed : 
     · rw [← he j hj, columns ht, ite_eq_right hn]
     rw [columns hd, ite_eq_right hn]
 
+theorem extend (ha : Aᴴ * A = 1) (hd : Dᴴ * D = 1) (ea : Algebraic A) (ed : Algebraic D)
+    (s : Finset J) :
+    ∃ U : Un, Algebraic U.val ∧ ∀ j ∈ s, (U.val * A).col j = D.col j :=
+  extend_field algebraicField_star ha hd ea ed s
+
+theorem unitary_field [Finite J] {S : Subfield ℂ} (hs : ∀ z ∈ S, star z ∈ S)
+    (ha : Aᴴ * A = 1) (hd : Dᴴ * D = 1)
+    (ea : InField S A) (ed : InField S D) :
+    ∃ U : Un, InField S U.val ∧ U.val * A = D := by
+  let := Fintype.ofFinite J
+  obtain ⟨U, hu, he⟩ := extend_field hs ha hd ea ed Finset.univ
+  exact ⟨U, hu, Matrix.ext_col (fun j => he j (Finset.mem_univ _))⟩
+
 theorem unitary [Finite J] (ha : Aᴴ * A = 1) (hd : Dᴴ * D = 1)
     (ea : Algebraic A) (ed : Algebraic D) :
-    ∃ U : Un, Algebraic U.val ∧ U.val * A = D := by
-  let := Fintype.ofFinite J
-  obtain ⟨U, hu, he⟩ := extend ha hd ea ed Finset.univ
-  exact ⟨U, hu, Matrix.ext_col (fun j => he j (Finset.mem_univ _))⟩
+    ∃ U : Un, Algebraic U.val ∧ U.val * A = D :=
+  unitary_field algebraicField_star ha hd ea ed
 
 end
 

@@ -40,9 +40,10 @@ theorem synchronize {g : G.Symbol} (h : Choice G H g w d) :
   obtain ⟨hc, ht, ha⟩ := r.pad_spec (he k).1
   exact ⟨hc, ht, by rw [ha]; exact (he k).2⟩
 
-theorem build_bank [Finite G.Symbol] (hg : Source G) (hh : Realizes H) :
+theorem bank_of_choices [Finite G.Symbol] (hg : ∀ g, 0 < arity (G.input g) (G.output g))
+    (hh : ∀ g, ∃ w d, Choice G H g w d) :
     ∃ w d, 0 < w ∧ Nonempty (Bank G H w d) := by
-  obtain ⟨w, d, hc⟩ := uniform_nat (p := Choice G H) (choices hg hh)
+  obtain ⟨w, d, hc⟩ := uniform_nat (p := Choice G H) hh
     (fun _ _ _ _ _ h hw hd => h.mono hw hd)
   have prep (g : G.Symbol) := synchronize ((hc g).mono (Nat.le_succ _) le_rfl)
   choose u hu ht using prep
@@ -52,13 +53,17 @@ theorem build_bank [Finite G.Symbol] (hg : Source G) (hh : Realizes H) :
   · exact ⟨fun g => (u g k).place_once _, fun g => ((u g k).place_timed _).mpr (ht g k).1.timed,
       fun g => ((u g k).place_ticks _).trans (ht g k).2.1,
       fun g => ((u g k).place_space _).trans_le
-        ((ht g k).1.space.trans (Nat.le_mul_of_pos_left _ (hg g).1))⟩
+        ((ht g k).1.space.trans (Nat.le_mul_of_pos_left _ (hg g)))⟩
   · intro k g
     simp only [L, place_ideal]
     exact (ht g k).2.2
   intro g
   simp only [L, place_forget]
   exact hu g
+
+theorem build_bank [Finite G.Symbol] (hg : Source G) (hh : Realizes H) :
+    ∃ w d, 0 < w ∧ Nonempty (Bank G H w d) :=
+  bank_of_choices (fun g => (hg g).1) (choices hg hh)
 
 end
 

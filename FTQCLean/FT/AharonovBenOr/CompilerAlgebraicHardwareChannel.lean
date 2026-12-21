@@ -3,7 +3,8 @@ Copyright (c) 2026 FTQCLean contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
-import FTQCLean.FT.AharonovBenOr.CompilerAlgebraicDilation
+import FTQCLean.FT.AharonovBenOr.ComputableDilation
+import FTQCLean.FT.AharonovBenOr.ComputablePlacement
 import FTQCLean.FT.AharonovBenOr.CompilerAlgebraicTarget
 import FTQCLean.FT.AharonovBenOr.UniversalTargetChannel
 
@@ -39,8 +40,8 @@ local notation "Active" => Script.bus Q T.arity
 variable (L : Layout Q X) (M : Layout Q Y) [Fintype X] [DecidableEq X]
     [Fintype Y] [DecidableEq Y]
 
-theorem print_channel (h : T.Valid) (ha : AlgebraicSet T.letters)
-    (K : KrausFamily X Y) (hk : K.IsTP) (he : Program.AlgebraicKraus K) :
+theorem print_poly_channel (h : T.Valid) (ha : PolySet T.letters)
+    (K : KrausFamily X Y) (hk : K.IsTP) (he : Program.PolyKraus K) :
     Generates T₁ L M K.map := by
   classical
   let W := environment T K.Index
@@ -54,13 +55,19 @@ theorem print_channel (h : T.Valid) (ha : AlgebraicSet T.letters)
     ⟨origin T (M.pair (L.pair W))⟩
   obtain ⟨B⟩ := builder T (M.pair (L.pair W)) C h
     (expose M.ports L.ports T.arity (Option K.Index))
-  have hs := print_unitaries B (layerCost_pos _ _ _) (algebraic_letters T _ C ha)
+  have ht : PolySet (letters T (M.pair (L.pair W)) C) := ha.placed.relabeling _
+  have hs := print_poly_unitaries B (layerCost_pos _ _ _) ht
   obtain ⟨j⟩ := environment_code T h L K.Index
   have hb : (basisInclusion (inset T L M W))ᴴ * basisInclusion (inset T L M W) = 1 :=
     basisInclusion_isIsometry _
   exact hs.dilate (enter T L M W) (returnWork T M (L.pair W)) hb
     ((enter_exact T L M W).line.channel hb) (return_channel T M (L.pair W)) K hk
-    (Program.algebraic_inclusion _) he j
+    (Program.algebraic_inclusion _).polynomial he j
+
+theorem print_channel (h : T.Valid) (ha : AlgebraicSet T.letters)
+    (K : KrausFamily X Y) (hk : K.IsTP) (he : Program.AlgebraicKraus K) :
+    Generates T₁ L M K.map :=
+  print_poly_channel T L M h ha.poly K hk he.poly
 
 end Target
 

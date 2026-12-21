@@ -66,18 +66,22 @@ def Efficient (G H : Alphabet Q) :=
         Nonempty (TM2OutputsInTime M.bundle (job a (request ε, encode u))
           (some (file b (encode v))) (p.eval (2 * request ε + 1 + (file a (encode u)).length)))
 
-theorem efficient [Finite G.Symbol] [Countable H.Symbol]
-    (hg : Source G) (hh : Realizes H) : Efficient G H := by
+theorem Bank.efficient [Finite G.Symbol] [Countable H.Symbol]
+    (R : Bank G H w d) (hw : 0 < w) : Efficient G H := by
   let := Fintype.ofFinite G.Symbol
   obtain ⟨b, hb⟩ := labels (E := H.Symbol)
   let e := Fintype.equivFin G.Symbol
-  obtain ⟨w, d, hw, hc⟩ := compiler hg hh
-  obtain ⟨M, p, h⟩ := hc e b
+  obtain ⟨M, p, h⟩ := R.compiles e b
   refine ⟨symbol e, b, w, d, M, p, job_inj (symbol_inj _), file_inj hb, hw,
     fun u ht ε hp => ?_⟩
   obtain ⟨I, v, hv, hm⟩ := h u ht (request ε)
   refine ⟨I, v, hv.approximation hp, ?_⟩
   simpa only [job, both, pair_length, unary_length] using hm
+
+theorem efficient [Finite G.Symbol] [Countable H.Symbol]
+    (hg : Source G) (hh : Realizes H) : Efficient G H := by
+  obtain ⟨_, _, hw, ⟨R⟩⟩ := build_bank hg hh
+  exact R.efficient hw
 
 end
 

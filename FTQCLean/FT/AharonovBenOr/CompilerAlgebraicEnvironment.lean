@@ -7,7 +7,7 @@ import FTQCLean.FT.AharonovBenOr.CompilerAlgebraicExtension
 import FTQCLean.FT.AharonovBenOr.ReductionProgramEnvironment
 
 /-!
-# Algebraic Stinespring dilation on the actual work layout
+# Subfield-preserving Stinespring dilation on the actual work layout
 -/
 
 open scoped Kronecker
@@ -29,13 +29,14 @@ omit [Fintype X] [Fintype Y] [DecidableEq Y] in
 theorem algebraic_inclusion (j : Y ↪ X) : Algebraic (basisInclusion j) :=
   fun a b => Algebraic.one X a (j b)
 
-theorem algebraic_environment (P : Program G L M) (R : Program G M N)
+theorem field_environment {S : Subfield ℂ} (hs : ∀ z ∈ S, star z ∈ S)
+    (P : Program G L M) (R : Program G M N)
     {A : Matrix (Y × Z) X ℂ} (ha : Aᴴ * A = 1)
     (hp : P.channel.map = (KrausFamily.single A).map)
     (hr : R.channel.map = (KrausFamily.traceRight Y Z).map)
-    (T : KrausFamily X Y) (ht : T.IsTP) (ea : Algebraic A)
-    (et : AlgebraicKraus T) (j : T.Index ↪ Z) :
-    ∃ U : Matrix.unitaryGroup (Y × Z) ℂ, Algebraic U.val ∧ realizes P R U = T.map := by
+    (T : KrausFamily X Y) (ht : T.IsTP) (ea : InField S A)
+    (et : ∀ i, InField S (T.op i)) (j : T.Index ↪ Z) :
+    ∃ U : Matrix.unitaryGroup (Y × Z) ℂ, InField S U.val ∧ realizes P R U = T.map := by
   classical
   let B := basisInclusion j
   have hb : Bᴴ * B = 1 := basisInclusion_isIsometry j
@@ -47,12 +48,12 @@ theorem algebraic_environment (P : Program G L M) (R : Program G M N)
       Matrix.mul_assoc]
     rw [← Matrix.mul_assoc (1 ⊗ₖ Bᴴ), ← mul_kronecker_mul, Matrix.one_mul, hb,
       one_kronecker_one, Matrix.one_mul]
-  have ew : Algebraic W := by
-    apply Algebraic.mul
-    · exact fun i k => ((Algebraic.one Y) i.1 k.1).mul
-        (algebraic_inclusion j i.2 k.2)
+  have ew : InField S W := by
+    apply InField.mul
+    · exact fun i k => S.mul_mem (InField.one S Y i.1 k.1)
+        (InField.one S Z i.2 (j k.2))
     exact fun i k => et i.2 i.1 k
-  obtain ⟨U, eu, hu⟩ := Column.unitary ha (hw.trans ha) ea ew
+  obtain ⟨U, eu, hu⟩ := Column.unitary_field hs ha (hw.trans ha) ea ew
   refine ⟨U, eu, ?_⟩
   rw [realizes, hp, hr]
   apply LinearMap.ext
@@ -68,6 +69,15 @@ theorem algebraic_environment (P : Program G L M) (R : Program G M N)
     KrausFamily.map_single, KrausFamily.map_traceRight, he, hf,
     partialTraceRight_kronecker_conj_of_right_isometry _ _ hb, Matrix.one_mul,
     conjTranspose_one, Matrix.mul_one, KrausFamily.map_eq_partialTraceRight]
+
+theorem algebraic_environment (P : Program G L M) (R : Program G M N)
+    {A : Matrix (Y × Z) X ℂ} (ha : Aᴴ * A = 1)
+    (hp : P.channel.map = (KrausFamily.single A).map)
+    (hr : R.channel.map = (KrausFamily.traceRight Y Z).map)
+    (T : KrausFamily X Y) (ht : T.IsTP) (ea : Algebraic A)
+    (et : AlgebraicKraus T) (j : T.Index ↪ Z) :
+    ∃ U : Matrix.unitaryGroup (Y × Z) ℂ, Algebraic U.val ∧ realizes P R U = T.map :=
+  field_environment algebraicField_star P R ha hp hr T ht ea et j
 
 end
 

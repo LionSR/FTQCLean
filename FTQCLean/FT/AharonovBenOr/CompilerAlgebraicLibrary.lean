@@ -45,21 +45,27 @@ theorem Choice.mono {g : G.Symbol} {w' d' : ℕ}
   exact ⟨u, hu, hp.imp (·.mono hw) (·.mono hw), fun k =>
     ⟨(he k).1.mono hw (clock_mono hw hd _), (he k).2⟩⟩
 
-theorem choices (hg : Source G) (hh : Realizes H) (g : G.Symbol) :
+theorem choice_of_generation {g : G.Symbol}
+    (hn : 0 < arity (G.input g) (G.output g))
+    (hh : ∀ A : Ports, Nonempty A → ∃ w, Pulse H A w)
+    (gen : Generates H (bus Q (G.input g)) (bus Q (G.output g)) (G.gate g).map) :
     ∃ w d, Choice G H g w d := by
-  obtain ⟨hn, ha⟩ := hg g
-  obtain ⟨w, d, P, _, hp, he⟩ := hh.2 (G.gate g) (G.complete g) ha
+  obtain ⟨w, d, P, _, hp, he⟩ := gen
   have hold : ∃ z, Pulse H (G.input g) z ∨ Pulse H (G.output g) z := by
     rcases lt_max_iff.mp hn with h | h
-    · obtain ⟨z, hz⟩ := hh.1 _ (Fintype.card_pos_iff.mp h)
+    · obtain ⟨z, hz⟩ := hh _ (Fintype.card_pos_iff.mp h)
       exact ⟨z, .inl hz⟩
-    obtain ⟨z, hz⟩ := hh.1 _ (Fintype.card_pos_iff.mp h)
+    obtain ⟨z, hz⟩ := hh _ (Fintype.card_pos_iff.mp h)
     exact ⟨z, .inr hz⟩
   obtain ⟨z, hz⟩ := hold
   refine ⟨w + z, d, fun k => (P k).net, hp,
     hz.imp (·.mono (by omega)) (·.mono (by omega)), fun k => ?_⟩
   have h := (he k).1.mono (Nat.le_add_right w z) (clock_mono (Nat.le_add_right w z) le_rfl k)
   exact ⟨⟨(P k).timed, h.space, h.time, h.size⟩, (he k).2⟩
+
+theorem choices (hg : Source G) (hh : Realizes H) (g : G.Symbol) :
+    ∃ w d, Choice G H g w d :=
+  choice_of_generation (hg g).1 hh.1 (hh.2 _ (G.complete g) (hg g).2)
 
 end
 

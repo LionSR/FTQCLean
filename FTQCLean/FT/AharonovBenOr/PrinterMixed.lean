@@ -4,11 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.PrinterDeployment
+import FTQCLean.FT.AharonovBenOr.ComputableAdapter
 import FTQCLean.FT.AharonovBenOr.PrinterOutput
 import FTQCLean.FT.AharonovBenOr.PrinterAccuracy
 
 /-!
-# Polynomial-time fabrication for finite algebraic mixed inputs
+# Polynomial-time fabrication for mixed inputs with polynomial-time entries
 -/
 
 open scoped Kronecker
@@ -60,11 +61,11 @@ structure ProtectedFile {K W : Alphabet bit} (M : Printer K W) (C : Entrance.Bud
     physicalAccuracy z (supply r x) (f ∘ tallyBits r B) (Entrance.expected u x f) q ε
 
 /-- A single backend and a single error threshold work for all sources.
-For each fixed finite algebraic source, one Turing machine outputs the
+For each fixed finite source with polynomial-time entries, one machine outputs the
 complete protected hardware circuit, including both boundary stages. -/
-theorem polytime_mixed (W : Alphabet bit) (hw : Script.Complete W) :
+theorem polytime_entries (W : Alphabet bit) (hw : Script.Complete W) :
     ∃ q : ℝ, 0 < q ∧
-    ∀ (K : Alphabet bit) [Finite K.Symbol], Source K →
+    ∀ (K : Alphabet bit) [Finite K.Symbol], PolySource K →
     ∃ (M : Printer K W) (C : Entrance.Budget) (c : ℕ),
     ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B),
     u.Timed → ∀ (k : ℕ) (ε : ℝ), Precision k ε →
@@ -76,7 +77,7 @@ theorem polytime_mixed (W : Alphabet bit) (hw : Script.Complete W) :
   refine ⟨Y.threshold, Y.positive, ?_⟩
   intro K _ hk
   let : Finite (liftBit.gates K).Symbol := inferInstanceAs (Finite K.Symbol)
-  obtain ⟨w, d, _, ⟨R⟩⟩ := build_bank (hk.gates liftBit) realizes_field
+  obtain ⟨w, d, _, ⟨R⟩⟩ := installed_poly_bank (hk.gates liftBit)
   let c := offset w d
   obtain ⟨M, hm⟩ := hardware_machine liftBit panel R sourceBook sourceLoader sourceDecoder
     Y.compiler c
@@ -90,6 +91,18 @@ theorem polytime_mixed (W : Alphabet bit) (hw : Script.Complete W) :
   intro x O _ _ f
   obtain ⟨ho, hd⟩ := hz.robust x O f
   exact physical_of_reserve hp ho hd
+
+theorem polytime_mixed (W : Alphabet bit) (hw : Script.Complete W) :
+    ∃ q : ℝ, 0 < q ∧
+    ∀ (K : Alphabet bit) [Finite K.Symbol], Source K →
+    ∃ (M : Printer K W) (C : Entrance.Budget) (c : ℕ),
+    ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B),
+    u.Timed → ∀ (k : ℕ) (ε : ℝ), Precision k ε →
+      let r := rounds c k u.events.length
+      ∃ (I : Ports) (z : Rows W I (bundle r A) (bundle r B)),
+        ProtectedFile M C u u.space k r z q ε := by
+  obtain ⟨q, hq, h⟩ := polytime_entries W hw
+  exact ⟨q, hq, fun K _ hk => h K hk.poly⟩
 
 end Thirteen
 
