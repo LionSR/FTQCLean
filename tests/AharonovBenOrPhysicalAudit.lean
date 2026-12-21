@@ -82,6 +82,7 @@ import FTQCLean.FT.AharonovBenOr.ComputationRadiusUniversal
 import FTQCLean.FT.AharonovBenOr.ComputationSeamBound
 import FTQCLean.FT.AharonovBenOr.ComputationChargeHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationPulsePaths
+import FTQCLean.FT.AharonovBenOr.ComputationExposureSynthesis
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -3263,3 +3264,28 @@ run_cmd checkPhysicalAxioms #[
     ``LevelReduction.ComputationCode.source_input,
     ``LevelReduction.ComputationCode.source_step,
     ``LevelReduction.ComputationCode.RecoveryRange.normalize_shadow]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.ComputationCode.Seam.state_mixture,
+    ``LevelReduction.ComputationCode.Seam.mixture,
+    ``LevelReduction.ComputationCode.Seam.joint_rows,
+    ``LevelReduction.ComputationCode.Seam.toggle,
+    ``LevelReduction.ComputationCode.Seam.included,
+    ``LevelReduction.ComputationCode.Seam.vacant,
+    ``LevelReduction.ComputationCode.Seam.after_bound,
+    ``LevelReduction.ComputationCode.Seam.constant_bound,
+    ``LevelReduction.ComputationCode.Seam.enlarge,
+    ``LevelReduction.ComputationCode.Seam.inside,
+    ``LevelReduction.ComputationCode.Seam.part,
+    ``LevelReduction.ComputationCode.Seam.reserved_name,
+    ``LevelReduction.ComputationCode.Seam.holding_once,
+    ``LevelReduction.ComputationCode.Seam.holding_mask,
+    ``LevelReduction.ComputationCode.Seam.read_masks,
+    ``LevelReduction.ComputationCode.Seam.compare_masks,
+    ``LevelReduction.ComputationCode.Seam.signed_distance,
+    ``LevelReduction.ComputationCode.Seam.amount_at_depth,
+    ``LevelReduction.ComputationCode.Seam.signed_rows,
+    ``LevelReduction.ComputationCode.Seam.Valid.issued,
+    ``LevelReduction.ComputationCode.Definition20.paired_compiler,
+    ``LevelReduction.ComputationCode.Definition20.theorem12_13_spread,
+    ``LevelReduction.ComputationCode.Definition20.theorem14_spread]
