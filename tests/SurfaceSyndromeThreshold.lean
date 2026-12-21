@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceCodePreparedThreshold
+import FTQCLean.FT.SurfaceCodeBasisThreshold
 
 /-! Public-entry regressions for extraction, live recovery and live factories. -/
 
@@ -620,5 +620,83 @@ example {K r : ℕ} (a : Relay.PortIndex K r 2 7) :
   exact (Prepared.Route.folded f L () a i ne).trans (ite_eq_left (mem_singleton_self u))
 
 end PreparedComputation
+
+section BasisComputation
+
+-- Change the target of H–T–H to one. The resulting sign reverses
+-- the joint bias. This catches replacing an input by encoded zero.
+private theorem bias_one : program.law (Logical.ket (axis 1)) (0, 0) =
+    (2 - Real.sqrt 2) / 4 := by
+  have first :
+      gate (.phase 1) (gate (.had 1) (Logical.ket (axis 1))) =
+        invRoot • (Logical.ket (axis 0) - tPhase • Logical.ket (axis 1)) := by
+    have x (b : F2) : axis b 1 = b := Function.update_self ..
+    have up (b : F2) : Function.update (axis 1) 1 b = axis b := Function.update_idem ..
+    have hv : (1 : F2).val = 1 := by decide
+    rw [gate, gate, linear_ket, Logical.Gate.column, up, up]
+    simp [linear_ket, Logical.Gate.column, x, hv, invRoot, tPhase, sub_eq_add_neg]
+  have root : Complex.normSq invRoot = (2 : ℝ)⁻¹ := by
+    rw [invRoot, map_inv₀, Complex.normSq_ofReal, Real.mul_self_sqrt (by norm_num)]
+  have phase : Complex.normSq tPhase = 1 := by
+    rw [Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I, one_pow]
+  have h : tPhase.re = Real.sqrt 2 / 2 := by
+    rw [Complex.exp_re]
+    simp [Real.cos_pi_div_four]
+  have z : Complex.normSq (1 - tPhase) = 2 - Real.sqrt 2 := by
+    simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im, Complex.one_re,
+      Complex.one_im] at phase ⊢
+    linarith
+  rw [pick, first, map_smul, map_sub, map_smul, finish_axis, finish_axis]
+  rw [show invRoot • (invRoot • Logical.ket (0 : Logical.Bits 2) -
+    tPhase • invRoot • Logical.ket 0) =
+    (invRoot * invRoot * (1 - tPhase)) • Logical.ket 0 by module]
+  rw [mass_smul, Prepared.Basis.unit, map_mul, map_mul, root, z]
+  ring
+
+-- Strike that same raw input at its last feedback pulse. Every
+-- positive tape is off-code, with the entire fault probability kept.
+example :
+    ∃ K r, ∀ p : ℝ, 0 < p → p ≤ 1 →
+      let f := Prepared.Basis.Strike.path K r (k := 7) (by decide) (1 : Fin 2)
+      let L : Prepared.FaultLabels Bool K r 2 7 := Prepared.Route.marks
+      let S := Prepared.Basis.batch f L (axis 1) true
+      IsLocalStochastic (pathLaw f (Bell.LastPulse.weight p)) (fun _ => p) ∧
+      (∑ t, Bell.LastPulse.weight p true * S.weight t) = p ∧
+      S.Ensures (fun t => Prepared.Basis.input (by decide) t.1 ∉ surfRegCode 3 (K + 1)) ∧
+      Prepared.Basis.output f L (axis 1) (by decide) (by decide) program
+        (Bell.LastPulse.weight p) (0, 0) = (2 - Real.sqrt 2) / 4 := by
+  obtain ⟨K, r, all⟩ := Prepared.Basis.Strike.experiment (n := 2) (k := 7)
+    (by decide) (by decide)
+  refine ⟨K, r, ?_⟩
+  intro p hp h1 f L S
+  obtain ⟨noise, full, off, law⟩ := all 1 (axis 1) p hp h1
+  exact ⟨noise, full, off.mono fun _ h => h.2, (congrFun (law program).2 (0, 0)).trans bias_one⟩
+
+-- Charge noisy data, all work, replacement and factory preparations
+-- together with both extraction scans, surgery and readout.
+open scoped Classical in
+example :
+    ∃ K r, ∀ L : Prepared.FaultLabels (Finset (Prepared.Location K r 2 7)) K r 2 7,
+      let actual := Prepared.Basis.output id L (axis 1) (by decide) (by decide) program
+        (faultWeight fun _ => Prepared.rate)
+      statDist actual (program.law (Logical.ket (axis 1))) ≤ 1 / 1000 ∧
+        |actual (0, 0) - (2 - Real.sqrt 2) / 4| ≤ 1 / 1000 := by
+  obtain ⟨pos, _, _, bound⟩ := Prepared.Basis.uniform_threshold
+  obtain ⟨K, r, _, _, _, _, use⟩ := bound 2 7 (by decide) (by decide) (1 / 1000)
+    (by norm_num) (by norm_num)
+  refine ⟨K, r, fun L => ?_⟩
+  let p : Prepared.Location K r 2 7 → ℝ := fun _ => Prepared.rate
+  have noise : IsLocalStochastic (faultWeight p) p :=
+    isLocalStochastic_faultWeight (fun _ => pos.le) (fun _ => Prepared.rate_le_one)
+  have h : pathLaw id (faultWeight p) = faultWeight p := by
+    funext u
+    simp [pathLaw, sum_filter]
+  obtain ⟨hn, hi, tv⟩ := (use program id L (axis 1)).2 _ p noise.nonneg
+    (by rwa [h]) (fun _ => le_rfl)
+  have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
+  rw [sum_singleton, sum_singleton, bias_one] at b
+  exact ⟨tv, b.trans tv⟩
+
+end BasisComputation
 
 end SurfaceSyndromeThresholdTest
