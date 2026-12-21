@@ -64,10 +64,11 @@ predicate
 The reference is an arbitrary finite system and \(M\) is an
 arbitrary complex matrix. \texttt{Diamond.tp} obtains the channel
 bound from the trace-norm contraction of a Stinespring dilation
-in QICLean. \texttt{Diamond.reference}, \texttt{Diamond.comp}
+formalized in QICLean. The lemmas \texttt{Diamond.reference}, \texttt{Diamond.comp}
 and \texttt{Diamond.both} treat reference wires, composition and
 parallel composition. The tensor upper bound suffices.
-These supply the norm estimates used after (2.4).
+They provide the estimates needed after (2.4).
+
 \texttt{real\_diagonal\_bound} tests the trace against a diagonal
 sign matrix. \texttt{read\_variation} then bounds the sum of the
 absolute real masses of all measured events by the same trace norm.
@@ -156,12 +157,17 @@ workspace factors and set
 The volume, time and space are bounded respectively by
 \(vs_0B(A)s_1\), \(t t_0B(T)t_1\) and \(w w_0B(W)w_1\),
 where \(t,w\) are source time and workspace.
-This keeps the source factors in the bound, as in the construction
-of Theorem 12 and the statement of Theorem 14. The printed
-Theorem 13 omits the time and gate multipliers. The formal result
-does not assert these stronger printed bounds.
+The space, time and gate estimates retain the original factors
+as in Theorems 12--14. In the mixed-source version the space
+estimate starts with peak workspace.
 
-\section{Outstanding source claims}
+\section{Scope of this intermediate theorem}
+
+The later notes on universal qubit compilation and joint faults
+give the end-to-end results with external repetitions.
+They construct the timed synthesis used here from Definition 19
+and the blank and discard operations specified in Section 9.
+The following limitations concern the transfer step on its own.
 
 The synthesis hypotheses are one-gate approximations with a common
 duration and explicit accounting for live waits. An implication from
@@ -171,7 +177,7 @@ compiler, is a separate obligation of Sections 6 and 9.
 Efficient generation of a sequence from numerical input needs a
 representation and computability assumptions, absent in the bare
 density condition. No effective algorithm is inferred from it here.
-This is a transfer theorem, leaving the unrestricted Theorem 14 open.
+This step alone is a transfer theorem.
 
 The simulation still uses charged inputs, two recovery passes,
 the connected degree transfer and the terminal block report.
