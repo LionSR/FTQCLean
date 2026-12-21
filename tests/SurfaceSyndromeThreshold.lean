@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceCodeTimedThreshold
+import FTQCLean.FT.SurfaceCodeLayoutThreshold
 
 /-! Public-entry regressions for extraction, live recovery and live factories. -/
 
@@ -795,5 +795,89 @@ example :
   exact Prepared.Basis.unit _
 
 end TimedComputation
+
+section AllocatedComputation
+
+open LatticeSurgery.Seam.Parallel.Register.Factory.Prepared
+open Timed.SpaceTime
+
+-- At one growth stage and one factory level the launch ceiling
+-- is strict. Early supplies need a larger reservation.
+example : overlap 1 1 = 1148 ∧ RootPlan.capacity 1 1 = 1156 ∧ Epoch.count 1 1 = 146 := by
+  decide
+
+-- Eight launches in a short run. The longer run attains the
+-- ceiling with no extra bank at the half-open endpoint.
+example : (∃ t, #(alive 1 1 1 t) = 8) ∧ (∃ t, #(alive 1 1 144 t) = 1148) :=
+  ⟨attained 1 1 1, attained 1 1 144⟩
+
+private theorem injected {s : PatchWire.Transcript.Log 4 56 (F2 × F2)}
+    (h : PatchWire.Transcript.Follows
+      (((Timed.Pad.choose 2).source program).compile Sweep.Latency.selectSite) s) :
+    s.1 1 = some (.read 0 .t) ∧ s.1 2 = some (.merge ⟨0, 3, by decide, false⟩) := by
+  obtain ⟨tail, e⟩ : ∃ tail : F2 → Controller 4 1 (F2 × F2) 53,
+      ((Timed.Pad.choose 2).source program).compile Sweep.Latency.selectSite =
+        .step 0 (.gate .had 3 0 (by decide)) (fun _ =>
+          .step 0 (.read 0 .t) (fun _ =>
+            .step 0 (.merge ⟨0, 3, by decide, false⟩) tail)) := ⟨_, rfl⟩
+  rw [e] at h
+  cases h with
+  | next _ _ _ _ g =>
+    cases g with
+    | next _ _ _ _ f =>
+      cases f
+      exact ⟨rfl, rfl⟩
+
+-- The physical register actually loads the selected result into
+-- the next ZZ scan. Follow the same wire to its destructive read.
+example {K r : ℕ} {Ω : Type} (path : Ω → Finset (Timed.Space K r 2 7))
+    (M : Timed.Marks Ω K r 2 7) (ω : Ω)
+    (v : PatchWire.RunLog.Tape path M (axis 1) (by decide) program ω)
+    (q : PatchWire.Q K) :
+    let R := PatchWire.RunLog.register path M (axis 1) (by decide) program ω v
+    let c := R.route.contact (2, 0)
+    let a := PatchWire.emit
+      (PatchWire.RunLog.device path M (axis 1) (by decide) program ω v 1).parcel.source q
+    let C := PatchWire.RunLog.plan path M (axis 1) (by decide) program ω v
+    let z := Wiring.Global.pulse c.dst (c.rename q) .readX
+    c.surgery = true ∧ C.wire a = C.wire z ∧ C.retires z := by
+  intro R c a C z
+  have h := injected (PatchWire.RunLog.valid path M (axis 1) (by decide) program ω v)
+  obtain ⟨merge, _, through, retire⟩ :=
+    PatchWire.RunLog.loaded path M (axis 1) (by decide) program ω v (j := 1) (l := 2)
+      ⟨0, 3, by decide, false⟩ rfl h.1 h.2 q
+  exact ⟨merge, (C.continuous through).1, retire⟩
+
+-- One positive-rate implementation bounds both the width of every
+-- branch and the output bias after forgetting wire reservations.
+open scoped Classical in
+example :
+    ∃ K r T, Resources K r 2 7 T ∧
+      ∀ M : Timed.Marks (Finset (Timed.Space K r 2 7)) K r 2 7,
+        let actual := Timed.SpaceTime.outputLaw id M (axis 1) (by decide) program
+          (faultWeight fun _ => Prepared.rate)
+        (∀ ω v, ((Timed.SpaceTime.execute id M (axis 1) (by decide) program ω).value
+          v).1.qubitCount ≤ (3 : ℝ) * unitSpace T) ∧
+        |actual (0, 0) - (2 - Real.sqrt 2) / 4| ≤ 1 / 1000 := by
+  obtain ⟨pos, _, _, bound⟩ := Timed.SpaceTime.uniform_threshold
+  obtain ⟨K, r, resources, _, _, _, use⟩ := bound 2 7 (by decide) (1 / 1000)
+    (by norm_num) (by norm_num)
+  refine ⟨K, r, _, resources, fun M => ?_⟩
+  let p : Timed.Space K r 2 7 → ℝ := fun _ => Prepared.rate
+  have noise : IsLocalStochastic (faultWeight p) p :=
+    isLocalStochastic_faultWeight (fun _ => pos.le) (fun _ => Prepared.rate_le_one)
+  have h : pathLaw id (faultWeight p) = faultWeight p := by
+    funext u
+    simp [pathLaw, sum_filter]
+  obtain ⟨plans, result⟩ := use program id M (axis 1)
+  obtain ⟨_, hn, hi, tv⟩ := result _ p noise.nonneg (by rwa [h]) (fun _ => le_rfl)
+  have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
+  rw [sum_singleton, sum_singleton, bias_one] at b
+  refine ⟨fun ω v => ?_, b.trans tv⟩
+  have f := ((plans ω).budget v).qubits
+  norm_num at f
+  exact f
+
+end AllocatedComputation
 
 end SurfaceSyndromeThresholdTest
