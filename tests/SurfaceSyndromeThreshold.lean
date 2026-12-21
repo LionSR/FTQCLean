@@ -1,0 +1,252 @@
+import FTQCLean.FT.SurfaceCodeExtractionThreshold
+
+/-! Public-entry regressions for the circuit-level extraction threshold. -/
+
+open Finset Matrix LatticeSurgery LatticeSurgery.Seam.Parallel SurfaceComputation
+  SurfaceUniversal PatchRegister Register Register.Logical Register.Factory
+  Memory.Extraction
+open LatticeSurgery.Seam (Patches OldZ incoming)
+
+namespace SurfaceSyndromeThresholdTest
+
+-- A second H converts the injected phase into a measurable bias. The
+-- first readout determines which gate runs before the second readout.
+private def program : Circuit 2 (F2 × F2) 7 :=
+  .gate (.had 1) <| .gate (.phase 1) <| .gate (.had 1) <|
+    .gate (.cnot 1 0 (by decide)) <|
+    .measure 1 fun b =>
+    .gate (if b = 0 then .phase 0 else .had 0) <|
+    .measure 0 fun c => .output (b, c)
+
+-- One actual edge at distance two. Its ancilla and data marks are
+-- distinct outputs of exactly one two-wire location.
+private def edge : (pairRound 1).sz.Edge :=
+  ⟨(.inl (0, 0), MemoryDraw.corner 1), by simp [pairRound, MemoryDraw.corner, capH, openRepCheck]⟩
+
+example (f : Memory.Extraction.Draw (Patches 1) (OldZ 1)) :
+    let S := (pairRound 1).sz
+    let a := link (S.color edge)
+    (S.mark f a (.inl edge.val.1), S.mark f a (.inr edge.val.2)) =
+      f (.inl edge.val.1) a := by
+  intro S a
+  have h : edge ∈ S.gates (S.color edge) := mem_filter.mpr ⟨mem_univ _, rfl⟩
+  exact S.paired_mark f h
+
+example (m : ℕ) (f : Memory.Extraction.Draw (Patches m) (SurfaceMergeXCheck m))
+    (t : Color) (w : ((pairRound m).sx.stage t).Free) :
+    (pairRound m).sx.mark f (link t) w.val = (f w.val (link t)).1 :=
+  (pairRound m).sx.idle_mark f t w
+
+example : (clock 2).length = 64 := clock_length 2
+
+example (f : MemoryDraw 2 2) (r : Memory.Reports 2 2) :
+    runPrefix 1 (fun i p => (pairRound 2).native (atRound f i) p.1 p.2) r (Fin.last 2) =
+      (pairRound 2).run f r (Fin.last 2) := (pairRound 2).native_run f r _
+
+-- Arbitrary marks outside the physical gate and idle addresses do
+-- not change the matrix or the failure predicate.
+example (f g : MemoryDraw 2 2) (h : (pairRound 2).Agree f g) :
+    MemoryDraw.circuit f = MemoryDraw.circuit g ∧
+    (MemoryDraw.induced f).Fails = (MemoryDraw.induced g).Fails :=
+  ⟨MemoryDraw.circuit_congr h, congrArg Memory.Fault.Fails (MemoryDraw.induced_congr h)⟩
+
+-- Good physical waiting preserves even an entangled spectator.
+open scoped Kronecker in
+example {R : Type} [Fintype R] [DecidableEq R] {m n : ℕ} (f : MemoryDraw m m)
+    {i j : Fin n} (ne : i ≠ j) (good : ¬ (MemoryDraw.induced f).Fails)
+    (ρ : Matrix (SurfReg n m × R) (SurfReg n m × R) ℂ)
+    (herm : ρ.IsHermitian) (enc : ∀ r j, (fun x => ρ (x, r) j) ∈ surfRegCode n m) :
+    (∑ t, (MemoryDraw.gate f .idle i j t ⊗ₖ (1 : Matrix R R ℂ)) * ρ *
+      (MemoryDraw.gate f .idle i j t ⊗ₖ (1 : Matrix R R ℂ))ᴴ) = ρ := by
+  simpa [MemoryDraw.gate, Memory.Gate.ideal, Memory.Gate.matrix, onPatch_one,
+    Matrix.one_kronecker_one] using (MemoryDraw.resolves f ne good).channel () ρ herm enc
+
+-- At distance three a single false terminal report has a unit-weight
+-- tape outside the exact good-step invariant.
+example :
+    let ψ := Hold.initial (resetZero 2)
+    let s := MemoryDraw.wrong 1
+    let out := MemoryDraw.expanded 0 (readFault s) 0 (MemoryDraw.terminalTape 2 s) *ᵥ ψ
+    mass out = 1 ∧ out ∉ (incoming 2).codeSpace :=
+  MemoryDraw.read_obstruction 2 1 (Hold.initial_mem (resetZero 2))
+    (Hold.initial_unit (resetZero 2))
+
+-- Try one extra noisy terminal Z readout layer. Only the marked corner
+-- has a nonidentity fault. Count the Born mass of tapes violating the
+-- exact code-space postcondition, without conditioning on any report.
+private abbrev TermLoc (a : ℕ) := (pairRound (a + 1)).sz.readout.Location
+
+private noncomputable def terminalCorner (a : ℕ) : TermLoc a :=
+  (pairRound (a + 1)).sz.readout.locationAt (.inl (MemoryDraw.checkCorner a))
+
+open scoped Classical in
+private noncomputable def lost (a T : ℕ) (S : Finset (TermLoc a)) : ℝ :=
+  let K := MemoryDraw.expanded (0 : MemoryDraw (a + 1) T)
+    (if terminalCorner a ∈ S then readFault (MemoryDraw.wrong a) else 0) 0
+  let ψ := Hold.initial (resetZero (a + 1))
+  ∑ r, if K r *ᵥ ψ ∈ (incoming (a + 1)).codeSpace then 0 else mass (K r *ᵥ ψ)
+
+open scoped Classical in
+private theorem lost_eq (a T : ℕ) (S : Finset (TermLoc a)) :
+    lost a T S = if terminalCorner a ∈ S then 1 else 0 := by
+  obtain ⟨_, _, enc, _, total, one, out⟩ := MemoryDraw.unit_failure a T
+  by_cases h : terminalCorner a ∈ S
+  · simp only [lost, ite_eq_left h]
+    apply le_antisymm
+    · refine le_trans ?_ total.le
+      apply sum_le_sum
+      intro r _
+      split
+      · exact mass_nonneg _
+      · exact le_rfl
+    · let t := MemoryDraw.terminalTape T (MemoryDraw.wrong a)
+      refine le_trans ?_ (single_le_sum ?_ (mem_univ t))
+      · exact le_of_eq (by simp only [t, ite_eq_right out, one])
+      · exact fun _ _ => ite_nonneg le_rfl (mass_nonneg _)
+  · simp only [lost, ite_eq_right h, MemoryDraw.perfect_terminal]
+    apply sum_eq_zero
+    intro r _
+    obtain ⟨c, g⟩ := MemoryDraw.clean_law r
+    rw [ite_eq_left (show _ ∈ (incoming (a + 1)).codeSpace by
+      rw [g _ enc]
+      exact Submodule.smul_mem _ c enc)]
+
+open scoped Classical in
+example (a T : ℕ) (p : ℝ) (h₀ : 0 ≤ p) (h₁ : p ≤ 1) :
+    let q := fun _ : TermLoc a => p
+    IsLocalStochastic (faultWeight q) q ∧
+      (∑ S, faultWeight q S * lost a T S) = p := by
+  intro q
+  refine ⟨isLocalStochastic_faultWeight (fun _ => h₀) (fun _ => h₁), ?_⟩
+  simp only [lost_eq, mul_ite, mul_one, mul_zero, ← sum_filter]
+  simpa [q] using sum_faultWeight_superset q {terminalCorner a}
+
+-- No requirement on either the acceptance flag or the earlier
+-- outcomes. The same private tape has the same subprobability.
+example {m : ℕ} (D : Physical.Panel m) (p : Children m)
+    (r : Physical.Realization.Tested (raw (Physical.ports D) p)) :
+    (Physical.raw D p).prob (encode m prep) r = (Factory.candidate (Physical.ports D) p).weight r :=
+  (Physical.raw D p).prob_eq _ r
+
+example (s : TreeDraw 1 1) :
+    Physical.report 1 s = Memory.Extraction.report 1 s := Physical.report_eq _ _
+
+open Sweep.Latency.Concurrent
+
+open scoped Classical in
+example {K r : ℕ} (f : Finset (Syndrome.Location K r 2 7))
+    (L : Syndrome.FaultLabels Unit K r 2 7) (e : Syndrome.Location K r 2 7) :
+    let x := (Syndrome.table K r 2 7).place e
+    (Syndrome.draw (fun _ => f) L ()).stamp x.1 x.2 = if e ∈ f then L.pauli () e else 0 :=
+  Syndrome.at_location (fun _ => f) L () e
+
+-- Arbitrary joint noise with both Pauli labels and seam faults.
+-- The input state need only be normalized.
+open scoped Classical in
+example (ε : ℝ) (hε : 0 < ε) (he : ε ≤ 1) :
+    ∃ K r, ∀ {Ω : Type} [Fintype Ω]
+      (path : Ω → Finset (Syndrome.Location K r 2 7))
+      (L : Syndrome.FaultLabels Ω K r 2 7)
+      (μ : Ω → ℝ) (p : Syndrome.Location K r 2 7 → ℝ),
+      (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) p → (∀ l, p l ≤ Syndrome.rate) →
+      ∀ ψ : Logical.State 2, mass ψ = 1 →
+        statDist (Syndrome.output path L (by decide) program μ ψ) (program.law ψ) ≤ ε := by
+  obtain ⟨_, _, _, result⟩ := Syndrome.uniform_threshold
+  obtain ⟨K, r, _, _, _, _, bound⟩ := result 2 7 (by decide) ε hε he
+  refine ⟨K, r, ?_⟩
+  intro Ω _ path L μ p nonneg noise small ψ unit
+  exact ((bound program path L).2 μ p nonneg noise small ψ unit).2.2
+
+-- Compute the ideal probability of the joint zero result through
+-- the actual logical columns and the two conditioned reads.
+private noncomputable def gate (g : Logical.Gate 2) := linearMap g.column
+
+private noncomputable def finish : Logical.State 2 →ₗ[ℂ] Logical.State 2 :=
+  (linearMap (readColumn 0 0)).comp <| (gate (.phase 0)).comp <|
+    (linearMap (readColumn 1 0)).comp <| (gate (.cnot 1 0 (by decide))).comp <|
+      gate (.had 1)
+
+private theorem pick (ψ : Logical.State 2) :
+    program.law ψ (0, 0) = mass (finish (gate (.phase 1) (gate (.had 1) ψ))) := by
+  have two : (univ : Finset F2) = {0, 1} := by
+    ext b
+    rcases F2.eq_zero_or_eq_one b with rfl|rfl <;> simp
+  simp only [program, Circuit.law, two, sum_insert (notMem_singleton.mpr zero_ne_one),
+    sum_singleton, Prod.mk.injEq, zero_ne_one, and_true, and_false, ↓reduceIte, add_zero]
+  rfl
+
+private def axis (b : F2) : Logical.Bits 2 := Function.update 0 1 b
+
+private theorem axis_zero : axis 0 = 0 := by unfold axis; exact Function.update_eq_self ..
+
+private theorem finish_axis (b : F2) :
+    finish (Logical.ket (axis b)) = invRoot • Logical.ket 0 := by
+  have a : Function.update (axis b) 1 0 = 0 := by
+    simp only [axis, Function.update_idem]
+    exact axis_zero
+  have d : Function.update (axis b) 1 1 = axis 1 := Function.update_idem ..
+  have h : Function.update (0 : Logical.Bits 2) 0 0 = 0 := Function.update_eq_self ..
+  have k : (1 : Fin 2) ≠ 0 := by decide
+  simp only [finish, gate, LinearMap.comp_apply, linear_ket, Logical.Gate.column, a, d,
+    map_smul, map_add, readColumn, Pi.zero_apply, add_zero, h, Function.update_of_ne k]
+  simp [axis, invRoot, linear_ket, Logical.Gate.column, readColumn, h]
+
+private theorem before :
+    gate (.phase 1) (gate (.had 1) (Logical.ket 0)) =
+      invRoot • (Logical.ket (axis 0) + tPhase • Logical.ket (axis 1)) := by
+  have x (b : F2) : axis b 1 = b := Function.update_self ..
+  rw [gate, gate, linear_ket, Logical.Gate.column]
+  change linearMap _ (invRoot • (Logical.ket (axis 0) +
+    ((-1 : ℂ) ^ (0 : F2).val) • Logical.ket (axis 1))) = _
+  simp [map_smul, linear_ket, Logical.Gate.column, x, tPhase]
+
+private theorem bias : program.law (Logical.ket 0) (0, 0) = (2 + Real.sqrt 2) / 4 := by
+  have root : Complex.normSq invRoot = (2 : ℝ)⁻¹ := by
+    rw [invRoot, map_inv₀, Complex.normSq_ofReal, Real.mul_self_sqrt (by norm_num)]
+  have phase : Complex.normSq tPhase = 1 := by
+    rw [Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I, one_pow]
+  have h : tPhase.re = Real.sqrt 2 / 2 := by
+    rw [Complex.exp_re]
+    simp [Real.cos_pi_div_four]
+  have z : Complex.normSq (1 + tPhase) = 2 + Real.sqrt 2 := by
+    simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.one_re,
+      Complex.one_im] at phase ⊢
+    linarith
+  have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
+    simp [mass, Logical.ket, Pi.single_apply]
+  rw [pick, before, map_smul, map_add, map_smul, finish_axis, finish_axis]
+  rw [show invRoot • (invRoot • Logical.ket (0 : Logical.Bits 2) +
+    tPhase • invRoot • Logical.ket 0) =
+    (invRoot * invRoot * (1 + tPhase)) • Logical.ket 0 by module]
+  rw [mass_smul, unit, map_mul, map_mul, root, z]
+  ring
+
+-- A closed instantiation with positive independent physical noise and
+-- arbitrary fault values, including those on both outputs of a CNOT.
+open scoped Classical in
+example :
+    ∃ K r, ∀ L : Syndrome.FaultLabels (Finset (Syndrome.Location K r 2 7)) K r 2 7,
+      let actual := Syndrome.output id L (by decide) program
+        (faultWeight fun _ => Syndrome.rate) (Logical.ket 0)
+      statDist actual (program.law (Logical.ket 0)) ≤ 1 / 1000 ∧
+        |actual (0, 0) - (2 + Real.sqrt 2) / 4| ≤ 1 / 1000 := by
+  obtain ⟨pos, _, _, bound⟩ := Syndrome.uniform_threshold
+  obtain ⟨K, r, _, _, _, _, use⟩ := bound 2 7 (by decide) (1 / 1000)
+    (by norm_num) (by norm_num)
+  refine ⟨K, r, fun L => ?_⟩
+  let p : Syndrome.Location K r 2 7 → ℝ := fun _ => Syndrome.rate
+  have noise : IsLocalStochastic (faultWeight p) p :=
+    isLocalStochastic_faultWeight (fun _ => pos.le)
+      (fun _ => by unfold p Syndrome.rate; norm_num)
+  have h : pathLaw id (faultWeight p) = faultWeight p := by
+    funext u
+    simp [pathLaw, sum_filter]
+  have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
+    simp [mass, Logical.ket, Pi.single_apply]
+  obtain ⟨hn, hi, tv⟩ := (use program id L).2 _ p noise.nonneg
+    (by rwa [h]) (fun _ => le_rfl) _ unit
+  have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
+  rw [sum_singleton, sum_singleton, bias] at b
+  exact ⟨tv, b.trans tv⟩
+
+end SurfaceSyndromeThresholdTest
