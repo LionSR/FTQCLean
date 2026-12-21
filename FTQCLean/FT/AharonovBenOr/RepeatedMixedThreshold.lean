@@ -42,7 +42,8 @@ local notation "Count" => frame.boundarySlots positive radius Thirteen.single
 local notation "Period" => Entrance.cycleTime sourceLoader sourceDecoder frame.machineTime
 local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchronized.capacity
 
-theorem repeated_mixed {T : Ports} (W : Alphabet T) (hw : W.UniversalFamily) :
+theorem repeated_mixed_of_complete {T : Ports} (W : Alphabet T) (hn : Nontrivial T)
+    (hw : Script.Complete W) :
     ∃ (g : Adapter Q₁ (words Q₁ T)) (a : Adapter T (words T Q₁)) (q : ℝ), 0 < q ∧
       ∀ b : ℕ, ∃ C : Entrance.Budget,
       ∀ K : Alphabet T, K.Bounded b →
@@ -59,9 +60,9 @@ theorem repeated_mixed {T : Ports} (W : Alphabet T) (hw : W.UniversalFamily) :
           z.Accurate x' f' (Entrance.expected u x f) q (ε / 2) ∧
           z.net.LocalOutput x' f' (Entrance.expected u x f) q (ε / 2) := by
   have hd : Nontrivial (fieldPorts 17).Carrier := inferInstanceAs (Nontrivial (ZMod 17))
-  obtain ⟨g⟩ := indicator_adapter (fieldPorts 17) T hw.dimension
-  let : Nonempty T := @Nontrivial.to_nonempty T hw.dimension
-  obtain ⟨Y, hy, hs⟩ := repeated_registers W hw g
+  obtain ⟨g⟩ := indicator_adapter (fieldPorts 17) T hn
+  let : Nonempty T := @Nontrivial.to_nonempty T hn
+  obtain ⟨Y, hy, hs⟩ := repeated_registers_of_complete W inferInstance hw g
   obtain ⟨a⟩ := indicator_adapter T (fieldPorts 17) hd
   refine ⟨g, a, Y.threshold, hy, fun b => ?_⟩
   obtain ⟨w, d, _, hall⟩ := hs T a b
@@ -70,6 +71,24 @@ theorem repeated_mixed {T : Ports} (W : Alphabet T) (hw : W.UniversalFamily) :
   intro K hk J A B _ _ u ht ε he
   obtain ⟨r, I, z, hz⟩ := hall K hk J A B u ht (ε / 2) (by positivity)
   exact ⟨r, I, z, hz.once, hz.timed, (hz.cost.budget (by positivity)).half he, hz.robust⟩
+
+theorem repeated_mixed {T : Ports} (W : Alphabet T) (hw : W.UniversalFamily) :
+    ∃ (g : Adapter Q₁ (words Q₁ T)) (a : Adapter T (words T Q₁)) (q : ℝ), 0 < q ∧
+      ∀ b : ℕ, ∃ C : Entrance.Budget,
+      ∀ K : Alphabet T, K.Bounded b →
+      ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B),
+      u.Timed → ∀ ε : ℝ, 0 < ε →
+      ∃ (r : ℕ) (I : Ports) (z : Rows W I
+        (grid (LevelReduction.region Sites r (grid A T)) Q₁)
+        (grid (LevelReduction.region Sites r (grid B T)) Q₁)),
+        z.net.events.Nodup ∧ z.net.Timed ∧ C.Holds u z.net u.space ε ∧
+        ∀ (x : LevelReduction.Wire A T) (O : Type) [Fintype O] [DecidableEq O]
+          (f : LevelReduction.Wire B T → O),
+          let x' := Entrance.copies Sites T Q₁ r x
+          let f' := f ∘ a.read ∘ sourceDecoder.ballot r (grid B T) ∘ g.read
+          z.Accurate x' f' (Entrance.expected u x f) q (ε / 2) ∧
+          z.net.LocalOutput x' f' (Entrance.expected u x f) q (ε / 2) :=
+  repeated_mixed_of_complete W hw.dimension hw.complete
 
 end Thirteen
 

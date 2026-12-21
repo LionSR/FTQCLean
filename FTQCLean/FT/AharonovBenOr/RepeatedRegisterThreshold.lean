@@ -5,7 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.AharonovBenOr.RepeatedInputDeployment
 import FTQCLean.FT.AharonovBenOr.UniversalRegisterThreshold
-import FTQCLean.FT.AharonovBenOr.UniversalFamily
+import FTQCLean.FT.AharonovBenOr.UniversalInstallation
 
 /-!
 # Using literal copies over arbitrary finite target alphabets
@@ -44,8 +44,8 @@ local notation "Count" => frame.boundarySlots positive radius Thirteen.single
 local notation "Period" => Entrance.cycleTime sourceLoader sourceDecoder frame.machineTime
 local notation "Storage" => Entrance.workspace sourceLoader sourceDecoder synchronized.capacity
 
-theorem repeated_registers {T F : Ports} [Nonempty F]
-    (W : Alphabet T) (h : W.UniversalFamily)
+theorem repeated_registers_of_complete {T F : Ports} [Nonempty F]
+    (W : Alphabet T) (hn : Nonempty T) (h : Script.Complete W)
     (g : Adapter (fieldPorts 17) (words F T)) :
     ∃ Y : JointBackend (InputMap.alphabet (g.gates G₁)) W Count, 0 < Y.threshold ∧
       ∀ (E : Ports) [Nonempty E] (a : Adapter T (words E Q₁)) (b : ℕ),
@@ -61,7 +61,7 @@ theorem repeated_registers {T F : Ports} [Nonempty F]
           w d (Fintype.card Sites) Count Period Storage
           (Fintype.card E * Fintype.card F) Y.slots Y.ticks
           (Fintype.card E * (Fintype.card F * Y.width)) Y.threshold ε := by
-  obtain ⟨Y⟩ := JointBackend.exists_of_family h
+  obtain ⟨Y⟩ := JointBackend.exists_of_complete hn h
     (InputMap.bounded (g.bounded (polynomial_bounded 17))) Count
   refine ⟨Y, Y.positive, ?_⟩
   intro E _ a b
@@ -80,6 +80,25 @@ theorem repeated_registers {T F : Ports} [Nonempty F]
     (frame.full_writes positive radius Thirteen.single)
     (frame.full_correct positive radius Thirteen.single)
     (frame.full_aligned positive radius Thirteen.single) (polynomial_complete _) he Y e
+
+theorem repeated_registers {T F : Ports} [Nonempty F]
+    (W : Alphabet T) (h : W.UniversalFamily)
+    (g : Adapter (fieldPorts 17) (words F T)) :
+    ∃ Y : JointBackend (InputMap.alphabet (g.gates G₁)) W Count, 0 < Y.threshold ∧
+      ∀ (E : Ports) [Nonempty E] (a : Adapter T (words E Q₁)) (b : ℕ),
+      ∃ w d : ℕ, 0 < w ∧
+      ∀ K : Alphabet T, K.Bounded b →
+      ∀ (J : Type) (A B : Ports) [Nonempty A] [Nonempty B] (u : Net K J A B),
+      u.Timed → ∀ ε : ℝ, 0 < ε →
+      ∃ (r : ℕ) (I : Ports) (z : Rows W I
+        (grid (LevelReduction.region Sites r (grid A E)) F)
+        (grid (LevelReduction.region Sites r (grid B E)) F)),
+        Entrance.JointCompiled u z (Entrance.copies Sites E F r)
+          (a.read ∘ sourceDecoder.ballot r (grid B E) ∘ g.read)
+          w d (Fintype.card Sites) Count Period Storage
+          (Fintype.card E * Fintype.card F) Y.slots Y.ticks
+          (Fintype.card E * (Fintype.card F * Y.width)) Y.threshold ε :=
+  repeated_registers_of_complete W (@Nontrivial.to_nonempty T h.dimension) h.complete g
 
 end Thirteen
 
