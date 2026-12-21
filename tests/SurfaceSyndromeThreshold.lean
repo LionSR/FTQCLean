@@ -1,4 +1,4 @@
-import FTQCLean.FT.SurfaceCodeBasisThreshold
+import FTQCLean.FT.SurfaceCodeTimedThreshold
 
 /-! Public-entry regressions for extraction, live recovery and live factories. -/
 
@@ -698,5 +698,102 @@ example :
   exact ⟨tv, b.trans tv⟩
 
 end BasisComputation
+
+section TimedComputation
+
+open LatticeSurgery.Seam.Parallel.Register.Factory.Prepared
+
+-- No instruction can leave a lone data or work patch exposed.
+example : Timed.Pad.width 2 = 3 ∧ Timed.Pad.width 3 = 3 ∧ Timed.Pad.width 0 = 1 := by decide
+
+-- Raw encoder, one growth step, one 15-to-1 level, eight controller
+-- slots. The first root ends at the last pulse of slot zero.
+example :
+    Timed.span 2 = 69 ∧ Timed.duration 1 1 = 79176 ∧ Timed.start 1 1 = 79745 ∧
+    Timed.launch 1 0 + Timed.duration 1 1 = 79814 ∧ Timed.depth 1 1 1 = 80297 := by decide
+
+-- H is followed immediately by the T load and its first ZZ merge.
+-- The padded register has the work patch at zero and the target at three.
+example :
+    ∃ tail : F2 → Controller 4 1 (F2 × F2) 53,
+      ((Timed.Pad.choose 2).source program).compile Sweep.Latency.selectSite =
+        .step 0 (.gate .had 3 0 (by decide)) (fun _ =>
+          .step 0 (.read 0 .t) (fun _ =>
+            .step 0 (.merge ⟨0, 3, by decide, false⟩) tail)) := by
+  exact ⟨_, rfl⟩
+
+-- An X on the final data corner occurs one pulse before the register
+-- starts. This input misses the code with the full fault probability.
+example :
+    ∃ K r, ∀ p : ℝ, 0 < p → p ≤ 1 →
+      let f := Prepared.Basis.Strike.path K r (k := 7) (by decide) (2 : Fin 3)
+      let S := Timed.Strike.draw (k := 7) (by decide) K r (2 : Fin 3)
+        ((Timed.Pad.choose 2).bits (axis 1))
+      (∑ t, Bell.LastPulse.weight p true * S.weight t) = p ∧
+      S.Ensures (fun v => Prepared.Basis.input (by decide) v ∉ surfRegCode 4 (K + 1)) ∧
+      Timed.outputLaw f Prepared.Route.marks (axis 1) (by decide) program
+        (Bell.LastPulse.weight p) (0, 0) = (2 - Real.sqrt 2) / 4 := by
+  obtain ⟨K, r, all⟩ := Timed.Strike.experiment (n := 2) (k := 7) (by decide)
+  refine ⟨K, r, ?_⟩
+  intro p hp h1 f S
+  obtain ⟨_, _, full, off, law⟩ := all (2 : Fin 3) (axis 1) p hp h1
+  exact ⟨full, off, (congrFun (law program).2 (0, 0)).trans bias_one⟩
+
+-- Here the fault is on the actual T-load detector. Its word changes on
+-- every preparation tape at the same instant the packet is delivered.
+example :
+    ∃ K r, ∀ p : ℝ, 0 < p → p ≤ 1 →
+      let j : Fin (8 * 7) := 1
+      let f := Timed.Detected.path K r 3 j
+      Timed.Calendar.instant (by decide) (Timed.Detected.key K r 3 j) + 1 =
+        Timed.launch K 1 + Timed.duration K r ∧
+      (∀ v : Prepared.Stock K r 3 7, ∀ y,
+        Timed.word y (Timed.Detected.lines v j (Fin.succ 0)).station.base.feedback =
+          y + Pi.single (Prepared.Route.corner K) 1) ∧
+      Timed.outputLaw f Prepared.Route.marks (axis 1) (by decide) program
+        (Bell.LastPulse.weight p) (0, 0) = (2 - Real.sqrt 2) / 4 := by
+  obtain ⟨K, r, all⟩ := Timed.Detected.experiment (k := 7) 2 (by decide)
+  refine ⟨K, r, ?_⟩
+  intro p hp h1 j f
+  obtain ⟨_, timing, flip, law⟩ := all j p hp h1
+  exact ⟨timing, flip, (congrFun (law program (axis 1)).2 (0, 0)).trans bias_one⟩
+
+-- Charge noisy data, all work, replacement and factory preparations
+-- together with both extraction scans, surgery and readout.
+open scoped Classical in
+example :
+    ∃ K r, ∀ L : Timed.Marks (Finset (Timed.Space K r 2 7)) K r 2 7,
+      let actual := Timed.outputLaw id L (axis 1) (by decide) program
+        (faultWeight fun _ => Prepared.rate)
+      statDist actual (program.law (Logical.ket (axis 1))) ≤ 1 / 1000 ∧
+        |actual (0, 0) - (2 - Real.sqrt 2) / 4| ≤ 1 / 1000 := by
+  obtain ⟨pos, _, _, bound⟩ := Timed.uniform_threshold
+  obtain ⟨K, r, _, _, _, _, use⟩ := bound 2 7 (by decide) (1 / 1000)
+    (by norm_num) (by norm_num)
+  refine ⟨K, r, fun L => ?_⟩
+  let p : Timed.Space K r 2 7 → ℝ := fun _ => Prepared.rate
+  have noise : IsLocalStochastic (faultWeight p) p :=
+    isLocalStochastic_faultWeight (fun _ => pos.le) (fun _ => Prepared.rate_le_one)
+  have h : pathLaw id (faultWeight p) = faultWeight p := by
+    funext u
+    simp [pathLaw, sum_filter]
+  obtain ⟨hn, hi, tv⟩ := (use program id L (axis 1)).2 _ p noise.nonneg
+    (by rwa [h]) (fun _ => le_rfl)
+  have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
+  rw [sum_singleton, sum_singleton, bias_one] at b
+  exact ⟨tv, b.trans tv⟩
+
+-- Even a width-zero circuit with a positive budget may return early.
+example :
+    ∃ K r, ∀ {Ω : Type} (path : Ω → Finset (Timed.Space K r 0 1))
+      (L : Timed.Marks Ω K r 0 1) (ω : Ω), #(path ω) ≤ 1 →
+      Timed.simulate path L 0 (by decide) (.output true) ω true = 1 := by
+  obtain ⟨K, r, all⟩ := Timed.bounded_support 0 1 1 (by decide)
+  refine ⟨K, r, ?_⟩
+  intro Ω path L ω h
+  rw [(all (.output true) path L ω h 0).2, Circuit.law, ite_eq_left rfl]
+  exact Prepared.Basis.unit _
+
+end TimedComputation
 
 end SurfaceSyndromeThresholdTest
