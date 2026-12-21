@@ -19,7 +19,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q radius : ℕ}
 
 open scoped ComplexOrder
 
@@ -28,20 +28,20 @@ open Entrance
 variable {P : Book G S m} {c : Code Q S} {v : Script H S S}
     {e : A ↪ J} {L R : Reader G S m} {x : Wire A Q} {β : A → Bool}
 
-def Loads (L : Reader G S m) (c : Code Q S) (k : ℕ) :=
+def Loads (L : Reader G S m) (c : Code Q S) (k : ℕ) (radius : ℕ := k) :=
   ∀ h, tally h ≤ k → ∀ T ∈ L.body.path h, ∀ (x : Wire S Q) (a : Q),
-    Off (h ∘ L.last) x (fun _ => a) → T * loadWord x ∈ blanks c a k
+    Off (h ∘ L.last) x (fun _ => a) → T * loadWord x ∈ blanks c a radius
 
 namespace Loads
 
 theorem install_loads {u : Script G S S} {L : Reader G S m}
     (hu : L.body.forget = u)
     (h : ∀ {n : ℕ} {s : Finset S}, s.card + n ≤ k → ∀ {T}, Branch u n T →
-      ∀ {x : Wire S Q} {a : Q}, (∀ i ∉ s, x i = a) → T * loadWord x ∈ blanks c a k) :
-    Loads L c k := by
+      ∀ {x : Wire S Q} {a : Q}, (∀ i ∉ s, x i = a) → T * loadWord x ∈ blanks c a radius) :
+    Loads L c k radius := by
   intro b hb T ht x a hx
   rw [Net.path_eq_span_histories _ _ L.once] at ht
-  let V := blanks c a k
+  let V := blanks c a radius
   refine Submodule.span_induction (p := fun M _ => M * loadWord x ∈ V) ?_ ?_ ?_ ?_ ht
   · rintro _ ⟨d, i, rfl⟩
     have hn := (L.shared b).trans hb

@@ -18,7 +18,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q radius : ℕ}
 
 open scoped ComplexOrder
 
@@ -39,16 +39,16 @@ def accepted_fit (c : Code Q S) (k : ℕ) (x : Wire A Q) (β : A → Bool) :
 
 variable {h : J × Fin m → Bool} {z : Wire (grid A S) Q}
 
-theorem loaded_word (hl : Loads L c k) (hz : Off (h ∘ L.below e) z (duplicate x))
+theorem loaded_word (hl : Loads L c k radius) (hz : Off (h ∘ L.below e) z (duplicate x))
     {M : Act (words S Q) A A}
     (hm : M ∈ bankSpan (fun i => L.body.path (h ∘ Prod.mk (e i)))) :
-    M * loadWord (collect A S Q z) ∈ accepted c k x (Book.promote k h ∘ e) := by
-  let W := accepted c k x (Book.promote k h ∘ e)
+    M * loadWord (collect A S Q z) ∈ accepted c radius x (Book.promote k h ∘ e) := by
+  let W := accepted c radius x (Book.promote k h ∘ e)
   let y := collect A S Q z
   refine Submodule.span_induction (p := fun T _ => T * loadWord y ∈ W) ?_ ?_ ?_ ?_ hm
   · rintro _ ⟨H, hh, rfl⟩
     have key (i : A) : ∃ E : Mat (words S Q) Q,
-        (Book.promote k h (e i) = false → (cut c k).write E) ∧
+        (Book.promote k h (e i) = false → (cut c radius).write E) ∧
         ∀ a, H i a (y i) = E a (x i) := by
       by_cases hb : Book.promote k h (e i) = false
       · have ht : tally (h ∘ Prod.mk (e i)) ≤ k := by
@@ -58,7 +58,7 @@ theorem loaded_word (hl : Loads L c k) (hz : Off (h ∘ L.below e) z (duplicate 
         exact ⟨E, fun _ => he, hj⟩
       exact ⟨Matrix.of (fun a _ => H i a (y i)), fun hg => (hb hg).elim, fun _ => rfl⟩
     choose E he hj using key
-    exact bank_column c k x _ (E := E) he hj
+    exact bank_column c radius x _ (E := E) he hj
   · rw [Matrix.zero_mul]
     exact W.zero_mem
   · intro A B _ _ ha hb
@@ -70,11 +70,11 @@ theorem loaded_word (hl : Loads L c k) (hz : Off (h ∘ L.below e) z (duplicate 
 
 variable [Nonempty A]
 
-theorem loaded_input (hl : Loads L c k) {M : Act Q (grid A S) start}
+theorem loaded_input (hl : Loads L c k radius) {M : Act Q (grid A S) start}
     (hm : M ∈ serial ((L.panel e).net.path h)
       (basis (duplicate x) (h ∘ L.below e))) :
-    bundle M ∈ accepted c k x (Book.promote k h ∘ e) := by
-  let W := accepted c k x (Book.promote k h ∘ e)
+    bundle M ∈ accepted c radius x (Book.promote k h ∘ e) := by
+  let W := accepted c radius x (Book.promote k h ∘ e)
   refine Submodule.span_induction (p := fun N _ => bundle N ∈ W) ?_ ?_ ?_ ?_ hm
   · rintro _ ⟨T, ht, N, hn, rfl⟩
     rw [bundle_mul]

@@ -19,7 +19,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q radius : ℕ}
 
 open scoped ComplexOrder
 
@@ -35,8 +35,8 @@ theorem unwrap_column {I J K X T : Type} [Fintype J] [Fintype K] [Fintype X]
     {U : Submodule ℂ (Matrix I T ℂ)} (h : D * (E * M * N) ∈ U) : D * E * M * N ∈ U := by
   simpa only [Matrix.mul_assoc] using h
 
-theorem Corrects.loaded_recursive (hc : Corrects c q v) (hk : k ≤ q)
-    (l : P.LocalRule (cut c k) k) (hl : Loads L c k)
+theorem Corrects.loaded_recursive (hc : Corrects c q v) (hk : radius ≤ q)
+    (l : P.LocalRule (cut c radius) k) (hl : Loads L c k radius)
     (r : ℕ) (u : Net G J A B) (e : A ↪ J) (a : J → Labels m r) (x : Wire A Q) :
     ∀ M ∈ (compile P L r e u).path (flatten m r a), ∀ i,
       (repeatedRead c v r B).op i * M * loadWord (repetition S r x) ∈
@@ -57,8 +57,8 @@ theorem Corrects.loaded_recursive (hc : Corrects c q v) (hk : k ≤ q)
     exact unwrap_column ((compareBlocks c v B).op i.1) ((repeatedRead c v r (grid B S)).op i.2)
       M (loadWord (repetition S r (duplicate x))) he
 
-theorem Corrects.loaded_sparse (hc : Corrects c q v) (hk : k ≤ q)
-    (l : P.LocalRule (cut c k) k) (hl : Loads L c k)
+theorem Corrects.loaded_sparse (hc : Corrects c q v) (hk : radius ≤ q)
+    (l : P.LocalRule (cut c radius) k) (hl : Loads L c k radius)
     (r : ℕ) (u : Net G J A B) (e : A ↪ J) {a : J → Labels m r} (ha : ∀ j, Labels.Sparse k (a j))
     (x : Wire A Q) (M) (hm : M ∈ (compile P L r e u).path (flatten m r a)) (i) :
     (repeatedRead c v r B).op i * M * loadWord (repetition S r x) ∈

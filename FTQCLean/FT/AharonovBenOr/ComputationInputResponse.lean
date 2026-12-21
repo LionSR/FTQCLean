@@ -18,7 +18,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q radius : ℕ}
 
 open scoped ComplexOrder
 
@@ -34,16 +34,16 @@ open SupportedChannel
 variable [Nonempty Q] [Nonempty S] [Nonempty A] {u : Net G J A B} {a : J → Labels m r}
     {T : Pull Q (region S r A) (region S r B)}
 
-theorem Corrects.loaded_cross (hc : Corrects c q v) (hk : k ≤ q)
-    (l : P.LocalRule (cut c k) k) (hl : Loads L c k)
+theorem Corrects.loaded_cross (hc : Corrects c q v) (hk : radius ≤ q)
+    (l : P.LocalRule (cut c radius) k) (hl : Loads L c k radius)
     (ha : ∀ j, Labels.Sparse k (a j))
     (ht : T ∈ LevelReduction.cross ((compile P L r e u).path (flatten m r a))) (x : Wire A Q) :
     (prepare (repetition S r x)).adjoint.map.comp (T.comp (repeatedRead c v r B).adjoint.map) ∈
       LevelReduction.cross (serial (u.path (fun _ => false)) (basis x (Clean A))) :=
   cross_enclose _ _ (fun M hm i _ => hc.loaded_sparse hk l hl r u e ha x M hm i) ht
 
-theorem Corrects.loaded_simple (hc : Corrects c q v) (hk : k ≤ q)
-    (l : P.LocalRule (cut c k) k) (hl : Loads L c k) (hu : u.Simple)
+theorem Corrects.loaded_simple (hc : Corrects c q v) (hk : radius ≤ q)
+    (l : P.LocalRule (cut c radius) k) (hl : Loads L c k radius) (hu : u.Simple)
     (ha : ∀ j, Labels.Sparse k (a j))
     (ht : T ∈ LevelReduction.cross ((compile P L r e u).path (flatten m r a))) (x : Wire A Q) :
     ∃ z : ℂ, (prepare (repetition S r x)).adjoint.map.comp

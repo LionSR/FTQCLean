@@ -50,7 +50,7 @@ theorem encodeRun_spec (hd : D.Acts h.code W.blank) (hε : 0 < ε) :
   have ht' := (canonical_timed u).mpr ht
   have hv := h.library_verified D hf hq hd
   exact ⟨Y.issue_costed hk _ hn ht' hε (price_own u ε),
-    (Y.issued_output hk _ hn ht' h hv hq hε).canonical⟩
+    (Y.issued_output hk _ hn ht' h hv (by omega) hε).canonical⟩
 
 end Definition20
 

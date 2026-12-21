@@ -18,7 +18,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q radius : ℕ}
 
 open scoped ComplexOrder
 
@@ -39,14 +39,14 @@ theorem rate_pos : 0 < Y.rate := Y.toNativeCompiler.rate_pos
 
 theorem rate_le : Y.rate ≤ 1 := Y.toNativeCompiler.rate_le
 
-structure Verified (h : Definition20 (alphabet W) W S q 1) : Prop
-    extends Y.toNativeCompiler.Compatible h where
-  loads : Loads Y.loader h.code k
+structure Verified (h : Definition20 (alphabet W) W S q ℓ) (radius : ℕ := k) : Prop
+    extends Y.toNativeCompiler.Compatible h radius where
+  loads : Loads Y.loader h.code k radius
 
 end InputCompiler
 
-theorem Loads.widen {L : Reader G S m} {c : Code Q S} (h : Loads L c k)
-    (i : Fin m ↪ Fin n) : Loads (L.widen i) c k := by
+theorem Loads.widen {L : Reader G S m} {c : Code Q S} (h : Loads L c k radius)
+    (i : Fin m ↪ Fin n) : Loads (L.widen i) c k radius := by
   intro a ha
   rw [Reader.widen, Net.path_index]
   exact h _ ((tally_index i a).trans ha)

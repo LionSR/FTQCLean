@@ -19,7 +19,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q radius : ℕ}
 
 open scoped ComplexOrder
 
@@ -34,8 +34,8 @@ variable [Nonempty Q] [Nonempty S] [Nonempty A] [Nonempty B] [Finite O] [Decidab
     {D : Companion G} {u : Net G J A B} {a : J → Labels m r}
 
 theorem Corrects.loaded_joint
-    (hc : Corrects c q v) (hr : RecoveryRange c v) (hk : k + 1 ≤ q)
-    (hp : P.LocalRule (cut c k) k) (hl : Loads L c k) (hd : Consistent R c k)
+    (hc : Corrects c q v) (hr : RecoveryRange c v) (hk : radius + 1 ≤ q)
+    (hp : P.LocalRule (cut c radius) k) (hl : Loads L c k radius) (hd : Consistent R c k radius)
     (hp' : P.Aligned D) (hu : Completed D u) (e : A ↪ J) (o : B ↪ J)
     (x : Wire A Q) (f : Wire B Q → O) (ha : ∀ j, Labels.Sparse k (a j)) :
     let t := (Terminal.root G o).compile P R r
@@ -49,14 +49,14 @@ theorem Corrects.loaded_joint
   have hb := compile_prefixed P L r e u (flatten m r a)
   obtain ⟨_, _, _, hw, hs⟩ := hu
   rw [he]
-  refine hc.loaded_output hr (by omega : k ≤ q) hp hl hw hs ha hK
+  refine hc.loaded_output hr (by omega : radius ≤ q) hp hl hw hs ha hK
     (lifted_joint hs hp' hK') f _ (fun z => ?_) x
   rw [pull_comp]
   exact hv.before_loader hT' (pull_one _ hT) hb (b.response_le _ hK') z
 
 theorem Corrects.loaded_replaced
-    (hc : Corrects c q v) (hr : RecoveryRange c v) (hk : k + 1 ≤ q)
-    (hp : P.LocalRule (cut c k) k) (hl : Loads L c k) (hd : Consistent R c k)
+    (hc : Corrects c q v) (hr : RecoveryRange c v) (hk : radius + 1 ≤ q)
+    (hp : P.LocalRule (cut c radius) k) (hl : Loads L c k radius) (hd : Consistent R c k radius)
     (hp' : P.Aligned D) (hu : Completed D u) (e : A ↪ J) (o : B ↪ J)
     (x : Wire A Q) (f : Wire B Q → O) (ha : ∀ j, Labels.Sparse k (a j))
     (d : Hardware G (sites m r J)) :
@@ -68,7 +68,7 @@ theorem Corrects.loaded_replaced
   have hv := sparse_observation hc hr hk hp hd u o f ha
   have hb := compile_prefixed P L r e u (flatten m r a)
   obtain ⟨_, _, _, hw, hs⟩ := hu
-  exact hc.loaded_output hr (by omega : k ≤ q) hp hl hw hs ha (b.run_tp _ d)
+  exact hc.loaded_output hr (by omega : radius ≤ q) hp hl hw hs ha (b.run_tp _ d)
     (lifted_local hs hp' d) f _ (hv.prior hb d) x
 
 end

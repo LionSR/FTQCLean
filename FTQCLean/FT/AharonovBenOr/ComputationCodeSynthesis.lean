@@ -18,7 +18,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q radius : ℕ}
 
 open scoped ComplexOrder
 
@@ -33,8 +33,8 @@ theorem clocked_complete (hw : W.Valid) : Script.Complete (alphabet W).clocked :
 
 theorem InputCompiler.after_translation
     [Nonempty S] [Nonempty A] [Nonempty B] [Fintype I] (Y : InputCompiler W S k)
-    (h : Definition20 (alphabet W) W S q 1) (hc : Y.Verified h)
-    (hk : 0 < k) (hq : 2 * k ≤ q)
+    (h : Definition20 (alphabet W) W S q ℓ) (hc : Y.Verified h radius)
+    (hk : 0 < k) (hq : radius + 1 ≤ q)
     (he : Translation u y w d (min (ε / 2) 1)) (hε : 0 < ε) :
     (Y.issue hk y he.numbered he.timed (ε / 2)).Simulates u (Y.budget w d).increase
       (InputCompiler.copies W S w d).increase Y.rate ε := by
@@ -64,7 +64,7 @@ theorem synthesized_threshold (hd : D.Acts h.code W.blank) (b : ℕ) :
   refine ⟨Y.rate_pos, Y.rate_le, w, d, hw, ?_⟩
   intro K hK J A B _ _ u ht ε hε
   obtain ⟨I, y, he⟩ := translate (all K hK) u ht (by positivity : 0 < min (ε / 2) 1)
-  exact ⟨I, y, he, Y.after_translation h (h.library_verified D hf hq hd) hk hq he hε⟩
+  exact ⟨I, y, he, Y.after_translation h (h.library_verified D hf hq hd) hk (by omega) he hε⟩
 
 end Definition20
 

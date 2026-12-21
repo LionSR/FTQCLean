@@ -29,7 +29,7 @@ variable {W : SetUp Q} {c : Code Q S}
 
 namespace Definition20
 
-variable (h : Definition20 (alphabet W) W S q 1)
+variable (h : Definition20 (alphabet W) W S q ℓ)
     (D : Control (alphabet W).clocked) [Nonempty S]
 
 def eraseControls (W : SetUp Q) (S : Ports) [Nonempty S] :

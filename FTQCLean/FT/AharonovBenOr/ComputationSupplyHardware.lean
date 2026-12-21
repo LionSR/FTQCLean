@@ -19,7 +19,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q radius : ℕ}
 
 open scoped ComplexOrder
 
@@ -30,7 +30,7 @@ variable {W : SetUp Q} {E : Ports} {V : Alphabet T}
 attribute [local irreducible] SignedClock.limit
 
 theorem InputCompiler.hardware (Y : InputCompiler W S 1)
-    (h : Definition20 (alphabet W) W S q 1) (hc : Y.Verified h) (hq : 2 ≤ q)
+    (h : Definition20 (alphabet W) W S q ℓ) (hc : Y.Verified h radius) (hq : radius + 1 ≤ q)
     (V : Alphabet T) (ht : Nontrivial T) (hw : Script.Complete V) :
     ∃ (g : Adapter Q (words Q T)) (a : Adapter T (words T Q)) (μ : ℝ), 0 < μ ∧
       ∀ b : ℕ, ∃ (C : Budget) (E : Polylog),

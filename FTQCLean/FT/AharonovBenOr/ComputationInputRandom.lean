@@ -19,7 +19,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q radius : ℕ}
 
 open scoped ComplexOrder
 
@@ -32,8 +32,8 @@ variable {P : Book G S m} {c : Code Q S} {v : Script H S S} {L R : Reader G S m}
 
 theorem Corrects.input_law
     (hc : Corrects c q v) (hr : RecoveryRange c v)
-    (hb : k + 1 ≤ q) (hp : P.LocalRule (cut c k) k) (hl : Loads L c k)
-    (hv : Consistent R c k) (ha : P.Aligned D)
+    (hb : radius + 1 ≤ q) (hp : P.LocalRule (cut c radius) k) (hl : Loads L c k radius)
+    (hv : Consistent R c k radius) (ha : P.Aligned D)
     (hk : 0 < k) (u : Net G J A B)
     (hu : Completed D (front u)) (hn : u.Numbered)
     (ht : (executed P L R r u).Timed)

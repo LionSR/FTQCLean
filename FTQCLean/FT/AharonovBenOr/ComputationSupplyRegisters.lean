@@ -18,7 +18,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q radius : ℕ}
 
 open scoped ComplexOrder
 
@@ -48,7 +48,7 @@ def cycle := cycleTime Y.loader Y.reader Y.period
 def columns := workspace Y.loader Y.reader Y.width
 
 theorem registers [Nonempty F]
-    (h : Definition20 (alphabet W) W S q 1) (hc : Y.Verified h) (hq : 2 ≤ q)
+    (h : Definition20 (alphabet W) W S q ℓ) (hc : Y.Verified h radius) (hq : radius + 1 ≤ q)
     (V : Alphabet T) (ht : Nonempty T) (hw : Script.Complete V)
     (g : Adapter Q (words F T)) :
     ∃ Z : JointBackend (InputMap.alphabet (g.gates (alphabet W).clocked)) V Y.slots,

@@ -18,7 +18,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q radius : ℕ}
 
 open scoped ComplexOrder
 
@@ -34,8 +34,8 @@ open SignedClock
 theorem SupplyPlan.local_inputs (a : Adapter Q (words E T))
     {u : Net K J A B} {v : Net G I A B}
     (h : SupplyPlan P L R u v w d t p n r ε)
-    (hc : Corrects c q ρ) (hr : RecoveryRange c ρ) (hb : 2 ≤ q)
-    (l : P.LocalRule (cut c 1) 1) (hl : Loads L c 1) (hd : Consistent R c 1)
+    (hc : Corrects c q ρ) (hr : RecoveryRange c ρ) (hb : radius + 1 ≤ q)
+    (l : P.LocalRule (cut c radius) 1) (hl : Loads L c 1 radius) (hd : Consistent R c 1 radius)
     (ha : P.Aligned Z) (hv : Completed Z (front v))
     (x : Wire A Q) (f : Wire B Q → O)
     (j : InputMap.Plan T (grid (region S r A) E)) (y : Wire (grid (region S r A) E) T)

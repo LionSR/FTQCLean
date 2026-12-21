@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q radius : ℕ}
 
 open scoped ComplexOrder
 
@@ -30,8 +30,8 @@ namespace InputCompiler
 variable (Y : InputCompiler W S k)
     [Nonempty S] [Nonempty A] [Nonempty B] [Fintype I]
     (hk : 0 < k) (y : Net (alphabet W).clocked I A B) (hn : y.Numbered) (ht : y.Timed)
-    (h : Definition20 (alphabet W) W S q 1) (hc : Y.Verified h)
-    (hq : 2 * k ≤ q)
+    (h : Definition20 (alphabet W) W S q ℓ) (hc : Y.Verified h radius)
+    (hq : radius + 1 ≤ q)
 
 include h hc hq in
 theorem issued_output (hε : 0 < ε) :
@@ -41,13 +41,13 @@ theorem issued_output (hε : 0 < ε) :
   let ho := Y.expense hk y hn ht ε
   intro x O _ _ f
   constructor
-  · have hw := h.corrects.input_law h.range (by omega : k + 1 ≤ q)
+  · have hw := h.corrects.input_law h.range hq
       hc.localRule hc.loads hc.readerRule hc.alignment hk y (source_completed _)
       hn ho.timed x f (precision_pos hε) rfl
     intro Ω _ law hl d
     obtain ⟨hp, he⟩ := hw Ω law (fun i => (hl i).trans (min_le_left _ _)) d
     exact ⟨hp, he.trans (by unfold precision; linarith [min_le_left ε (1 : ℝ)])⟩
-  have hs := h.corrects.input_coherent h.range (by omega : k + 1 ≤ q)
+  have hs := h.corrects.input_coherent h.range hq
     hc.localRule hc.loads hc.readerRule hc.alignment Y.schedule Y.goodPeriod Y.goodWidth
     Y.goodSlots hk y (source_completed _) hn ht x f (by positivity : 0 < min ε 1 / 2)
   dsimp only at hs

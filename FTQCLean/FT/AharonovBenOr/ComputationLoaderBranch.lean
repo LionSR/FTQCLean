@@ -27,21 +27,26 @@ variable {W : SetUp Q} {c : Code Q S}
 
 namespace Definition20
 
-variable (h : Definition20 (alphabet W) W S q 1)
+variable (h : Definition20 (alphabet W) W S q ℓ)
     (D : Control (alphabet W).clocked) [Nonempty S]
 
 local instance emptyLoaderDomain : IsEmpty start.Carrier := ⟨fun x => Empty.elim x⟩
 
-theorem loader_branch (hd : D.Acts h.code W.blank) (hq : k ≤ q)
-    {s : Finset S} (hk : s.card + n ≤ k)
+theorem loader_scaled (hd : D.Acts h.code W.blank) (hq : k ≤ q)
+    {s : Finset S} (hk : (s.card + n) * ℓ ≤ k)
     {M : Act Q S S} (hm : Branch (h.loader D) n M)
     {x : Wire S Q} {a : Q} (hx : ∀ i ∉ s, x i = a) :
     M * loadWord x ∈ blanks h.code a k := by
   obtain ⟨i, j, N, T, rfl, hN, hT, rfl⟩ := hm
-  obtain ⟨_, _, _, Y, rfl, hZ, hY, rfl⟩ := hN
+  obtain ⟨_, r, _, Y, rfl, hZ, hY, rfl⟩ := hN
   obtain ⟨_, ⟨d, p, B, P, rfl, hB, hP, rfl⟩, rfl⟩ := hZ
   obtain ⟨_, ⟨e, f, E, F, rfl, _, hF, rfl⟩, rfl⟩ := hT
-  have hp := h.prepare_branch (show p * 1 ≤ p by omega) (by omega) hP
+  simp only [Nat.add_mul] at hk
+  have hs := Nat.le_mul_of_pos_right s.card h.positive
+  have h₁ := Nat.le_mul_of_pos_right d h.positive
+  have h₂ := Nat.le_mul_of_pos_right f h.positive
+  have h₃ := Nat.le_mul_of_pos_right r h.positive
+  have hp := h.prepare_branch le_rfl (show p * ℓ ≤ q by omega) hP
   have hb : LimitedSites B d := waits_limited (h.prepare.ticks - 1) hB
   have hf : LimitedSites F f := delayBlock_limited hF
   change Control.targetPair E F * (Y * Control.sourcePair B P) * loadWord x ∈ _
@@ -49,6 +54,20 @@ theorem loader_branch (hd : D.Acts h.code W.blank) (hq : k ≤ q)
   refine Submodule.sum_mem _ fun z _ => Submodule.smul_mem _ _ ?_
   exact Control.preserve_blank hf (hd.transferred hp hb hx hY
     (show _ ≤ k - f by omega) z) (by omega)
+
+end Definition20
+
+namespace Definition20
+
+variable (h : Definition20 (alphabet W) W S q 1)
+    (D : Control (alphabet W).clocked) [Nonempty S]
+
+theorem loader_branch (hd : D.Acts h.code W.blank) (hq : k ≤ q)
+    {s : Finset S} (hk : s.card + n ≤ k)
+    {M : Act Q S S} (hm : Branch (h.loader D) n M)
+    {x : Wire S Q} {a : Q} (hx : ∀ i ∉ s, x i = a) :
+    M * loadWord x ∈ blanks h.code a k := by
+  exact h.loader_scaled D hd hq (by simpa using hk) hm hx
 
 end Definition20
 

@@ -19,7 +19,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q radius : ℕ}
 
 open scoped ComplexOrder
 
@@ -31,8 +31,8 @@ variable {P : Book G S m} {c : Code Q S} {v : Script H S S} {L R : Reader G S m}
 
 theorem Corrects.guarded_point (a : Adapter Q T)
     (hc : Corrects c q v) (hr : RecoveryRange c v)
-    (hb : k + 1 ≤ q) (hp : P.LocalRule (cut c k) k) (hl : Loads L c k)
-    (hv : Consistent R c k) (ha : P.Aligned D)
+    (hb : radius + 1 ≤ q) (hp : P.LocalRule (cut c radius) k) (hl : Loads L c k radius)
+    (hv : Consistent R c k radius) (ha : P.Aligned D)
     {u : Net G J A B} (hu : Completed D u) (e : A ↪ J) (o : B ↪ J)
     (x : Wire A Q) (f : Wire B Q → O) {p : J → Labels m r}
     (hs : ∀ j, Labels.Sparse k (p j)) {M : Pull T (region S r A) (region S r B)} :
@@ -61,7 +61,7 @@ theorem Corrects.guarded_point (a : Adapter Q T)
     exact h1
   rw [expected, Point.observed]
   funext z
-  have hz := hc.loaded_point hr (by omega : k ≤ q) hp hl hw he hs x
+  have hz := hc.loaded_point hr (by omega : radius ≤ q) hp hl hw he hs x
     (a.lowerPull_path _ _ (Net.full_le _ _ hn)) hc' hK (test f z)
   rw [a.lowerPull_apply, a.pack_pull] at hz
   rw [Point.outcome, Point.outcome]

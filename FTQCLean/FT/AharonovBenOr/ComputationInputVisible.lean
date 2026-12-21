@@ -19,7 +19,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q radius : ℕ}
 
 open scoped ComplexOrder
 
@@ -37,7 +37,7 @@ variable [Nonempty Q] [Nonempty S] [Nonempty A] {u : Net G J A B} {a : J → Lab
     {K : Device Q (region S r A) (region S r B)}
 
 theorem Corrects.loaded_visible (hc : Corrects c q v) (hr : RecoveryRange c v)
-    (hk : k ≤ q) (hp : P.LocalRule (cut c k) k) (hl : Loads L c k)
+    (hk : radius ≤ q) (hp : P.LocalRule (cut c radius) k) (hl : Loads L c k radius)
     (hw : w.Simple) (hs : Shadow D id o u w)
     (ha : ∀ j, Labels.Sparse k (a j)) (ht : K.IsTP)
     (hh : Lifted P L r e w o a K) (x : Wire A Q) (M : Act Q B B) :
