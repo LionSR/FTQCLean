@@ -373,13 +373,13 @@ def mergeView (r : MergeTape m T) : Record m T :=
   ⟨fun i => (r.1.1 i).1, fun i => (r.1.1 i).2, r.1.2, sz r.2, sx r.2⟩
 
 noncomputable def mergeDecode (o : SplitTape m T) (r : Sheet m) : Sheet m :=
-  (frameCorrection (outProblem m T).minWeightDecoder (fun i => (o.1 i).1) (sz r),
-    zCorrection (splitProblem m T).minWeightDecoder (fun i => (o.1 i).2) (sx r))
+  (frameCorrection (Frontier.inherited m T).decoder (fun i => (o.1 i).1) (sz r),
+    zCorrection (Frontier.split m T).decoder (fun i => (o.1 i).2) (sx r))
 
 noncomputable def merge (f : Faults m T) (d : EndDraw m) (r : MergeTape m T) :=
   d.terminal (mergeDecode r.1) r.2 * rawSplit f r.1
 
-noncomputable def parity (r : MergeTape m T) := localDecode (fun i => (r.1.1 i).1)
+noncomputable def parity (r : MergeTape m T) := Frontier.label (fun i => (r.1.1 i).1)
 
 theorem merge_tp (f : Faults m T) (d : EndDraw m) : Kraus.IsTP (merge f d) :=
   tp_pair (rawSplit_tp f) (L := fun o => d.terminal (mergeDecode o)) (fun _ => d.terminal_tp _)

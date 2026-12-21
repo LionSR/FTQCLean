@@ -62,8 +62,8 @@ private theorem memory_cost (hd : 1 ≤ d) (hp : 0 ≤ p) (small : p < threshold
       (uniformBound 20 10 (effectiveRate p) d) := by
   apply lower hp (le_effectiveRate hp small)
   exact witnessed_memoryStepXZ_uniform hd _
-    (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving _
-    (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving c.x c.z le_rfl le_rfl
+    (Frontier.memX _ _).minimum.isClusterHalving _
+    (Frontier.memZ _ _).minimum.isClusterHalving c.x c.z le_rfl le_rfl
     (Real.sqrt_nonneg _) (by exact_mod_cast rate_lt_one hp small) (fun ω => (c.mem ω).x) c.fitsX
     (fun ω => (c.mem ω).z) c.fitsZ 0 0 0 0
 

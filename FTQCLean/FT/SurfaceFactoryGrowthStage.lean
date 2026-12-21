@@ -5,6 +5,7 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceFactoryFresh
 import FTQCLean.FT.SurfaceFactoryGrowthTP
+import FTQCLean.FT.SurfaceTrellisGrowth
 
 /-!
 # A physical distance-increasing growth stage
@@ -51,13 +52,27 @@ noncomputable local instance rightFinite (k : ℕ) : Fintype (RightTape k) := ta
 noncomputable instance fullFinite (k : ℕ) : Fintype (FullTape k) := instFintypeProd _ _
 
 noncomputable def stage {Ω : Type} (F : Ω → Lines k) (r : Ω → FullTape k) :
-    Stage Ω (k + 1) (k + 2) (k + 1) (by omega) :=
-  Stage.minWeight _ (fun ω => (F ω).x₁) (fun ω => (F ω).z₁)
-    (fun ω => (F ω).x₂) (fun ω => (F ω).z₂)
-    (fun ω j => ((r ω).1.1 j).1) (fun ω j => ((r ω).1.1 j).2)
-    (fun ω => (r ω).1.2.1) (fun ω => (r ω).1.2.2)
-    (fun ω j => ((r ω).2.1 j).1) (fun ω j => ((r ω).2.1 j).2)
-    (fun ω => (r ω).2.2.1) (fun ω => (r ω).2.2.2)
+    Stage Ω (k + 1) (k + 2) (k + 1) (by omega) where
+  decX₁ := (Frontier.leftX k).decoder
+  decZ₁ := (Frontier.leftZ k).decoder
+  decX₂ := (Frontier.rightX k).decoder
+  decZ₂ := (Frontier.rightZ k).decoder
+  hX₁ := (Frontier.leftX k).minimum.isClusterHalving
+  hZ₁ := (Frontier.leftZ k).minimum.isClusterHalving
+  hX₂ := (Frontier.rightX k).minimum.isClusterHalving
+  hZ₂ := (Frontier.rightZ k).minimum.isClusterHalving
+  locX₁ ω := (F ω).x₁
+  locZ₁ ω := (F ω).z₁
+  locX₂ ω := (F ω).x₂
+  locZ₂ ω := (F ω).z₂
+  oZ₁ ω j := ((r ω).1.1 j).1
+  oX₁ ω j := ((r ω).1.1 j).2
+  wZ₁ ω := (r ω).1.2.1
+  wX₁ ω := (r ω).1.2.2
+  oZ₂ ω j := ((r ω).2.1 j).1
+  oX₂ ω j := ((r ω).2.1 j).2
+  wZ₂ ω := (r ω).2.2.1
+  wX₂ ω := (r ω).2.2.2
 
 namespace Lines
 

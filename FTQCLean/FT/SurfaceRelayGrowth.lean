@@ -85,11 +85,11 @@ noncomputable def lines : Expansion.Lines k where
 
 noncomputable def first :=
   Strip.circuit (G₁ (Nat.le_succ (k + 1))) (rectRound _ _) (GrowthDraw.a s.scans)
-    (DistProblem.minWeightDecoder _) (DistProblem.minWeightDecoder _) s.left
+    (Frontier.leftX k).decoder (Frontier.leftZ k).decoder s.left
 
 noncomputable def second :=
   Strip.circuit (G₂ (Nat.le_succ (k + 1))) (rectRound _ _) (GrowthDraw.b s.scans)
-    (DistProblem.minWeightDecoder _) (DistProblem.minWeightDecoder _) s.right
+    (Frontier.rightX k).decoder (Frontier.rightZ k).decoder s.right
 
 noncomputable def op (r : Tape k) :=
   (s.second r.2 * Expansion.fresh (addPluses k) true) *
@@ -117,7 +117,8 @@ theorem left_scale (r : Tape k) :
   rw [show F2.indicator (s.lines a).x₁ = s.x₁ a from F2.indicator_support _,
     show F2.indicator (s.lines a).z₁ = s.z₁ a from F2.indicator_support _]
   exact Strip.circuit_scale (G₁ (Nat.le_succ (k + 1))) (rectRound _ _)
-    (GrowthDraw.a s.scans) (DistProblem.minWeightDecoder _) (DistProblem.minWeightDecoder _)
+    (GrowthDraw.a s.scans)
+    (Frontier.leftX k).decoder (Frontier.leftZ k).decoder
     s.left rfl rfl (Strip.push (addZeros k) a) r.1
 
 set_option maxHeartbeats 800000 in
@@ -129,7 +130,8 @@ theorem right_scale (r : Tape k) :
   rw [show F2.indicator (s.lines a).x₂ = s.x₂ from F2.indicator_support _,
     show F2.indicator (s.lines a).z₂ = s.z₂ from F2.indicator_support _]
   exact Strip.circuit_scale (G₂ (Nat.le_succ (k + 1))) (rectRound _ _)
-    (GrowthDraw.b s.scans) (DistProblem.minWeightDecoder _) (DistProblem.minWeightDecoder _)
+    (GrowthDraw.b s.scans)
+    (Frontier.rightX k).decoder (Frontier.rightZ k).decoder
     s.right rfl rfl (Strip.push (addPluses k) s.left.release) r.2
 
 theorem stage_scale (r : Tape k) :

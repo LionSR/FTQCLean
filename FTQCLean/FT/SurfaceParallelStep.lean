@@ -56,7 +56,7 @@ theorem Merge.step_needs (g : Merge Ω Loc d path) (ω : Ω) : g.step.needs ω :
 /-- The dual conjugation makes the ideal operation the XX parity projector. -/
 theorem Merge.ideal_rough (g : Merge Ω Loc d path) (h : g.rough) (ω : Ω) :
     g.step.ideal ω = Pauli.measProj (Pauli.ofX (SurfaceDual.dualMask (d - 1)))
-      (Time.Detector.localDecode (g.record ω).o) := by
+      (Frontier.label (g.record ω).o) := by
   simp only [step, h, ↓reduceIte, Step.conj_ideal]
   exact SurfaceDual.dual_parityProj _
 

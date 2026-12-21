@@ -158,7 +158,7 @@ end Resolves
 
 variable {m T : ℕ}
 
-noncomputable def Record.bit (r : Record m T) := Time.Detector.localDecode r.o
+noncomputable def Record.bit (r : Record m T) := SurfaceComputation.Frontier.label r.o
 
 theorem Faults.resolves (f : Faults m T) (good : ¬ f.Fails) :
     Resolves (incoming m).codeSpace f.corrected (Split.parityProj m) Record.bit where
@@ -166,6 +166,6 @@ theorem Faults.resolves (f : Faults m T) (good : ¬ f.Fails) :
   ideal := tp_parity m
   maps b _ h := Split.projected_mem b h
   cut := parity_mul m
-  branch := f.corrected_law good
+  branch := f.stream_law good
 
 end LatticeSurgery.Seam.Parallel

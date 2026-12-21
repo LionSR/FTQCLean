@@ -34,7 +34,9 @@ variable {K r n k : ℕ} {Ω Y : Type} [DecidableEq Y]
 open Memory.Extraction (Plan)
 open Relay.Ledger (mem_restrict)
 
-private theorem pulses {P X Z : Type} [Fintype P] [DecidableEq P]
+/-- Unused fault labels cannot affect the preparation pulse. This
+statement is independent of the classical recovery algorithm. -/
+theorem pulses {P X Z : Type} [Fintype P] [DecidableEq P]
     [Fintype X] [DecidableEq X] [Fintype Z] [DecidableEq Z] (B : Initialization.Patch P X Z)
     (q : Ω → Finset B.Location) (a b : Ω → B.Location → Stamp)
     (h : ∀ ω i, i ∈ q ω → a ω i = b ω i) (ω : Ω) :

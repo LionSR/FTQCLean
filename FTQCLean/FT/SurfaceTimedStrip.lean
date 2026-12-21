@@ -53,10 +53,10 @@ variable {l : Relay.Ledger.SeedSpace K → Stamp} {i : Fin K} {s : Stage i.val}
 theorem Connected.expansion (h : Connected l i s) (r : Relay.Stage.Tape i.val) :
     s.op r =
       (extension (G₂ (Nat.le_succ (i.val + 1))) (secondScan i.val) (GrowthDraw.b s.scans)
-        (DistProblem.minWeightDecoder _) (DistProblem.minWeightDecoder _) s.right
+        (Frontier.rightX i.val).decoder (Frontier.rightZ i.val).decoder s.right
         (fun q t => l (second i q t)) r.2 * Expansion.fresh (addPluses i.val) true) *
       (extension (G₁ (Nat.le_succ (i.val + 1))) (firstScan i.val) (GrowthDraw.a s.scans)
-        (DistProblem.minWeightDecoder _) (DistProblem.minWeightDecoder _) s.left
+        (Frontier.leftX i.val).decoder (Frontier.leftZ i.val).decoder s.left
         (fun q t => l (first i q t)) r.1 * Expansion.fresh (addZeros i.val) false) := by
   rw [Stage.op, Stage.second, Stage.first,
     strip _ _ _ _ _ _ _ _ h.right, strip _ _ _ _ _ _ _ _ h.left]

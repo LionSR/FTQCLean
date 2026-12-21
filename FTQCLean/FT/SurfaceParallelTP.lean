@@ -127,9 +127,9 @@ theorem tp_corrected (f : Faults m T) : Kraus.IsTP f.corrected := by
   have d := tp_correct c (A := fun v => Pauli.toMatrix (Split.frame v.2))
     (fun _ => pauli_isometry _)
   have e := tp_correct d (A := fun _ => shift f.terminal) (fun _ => pauli_isometry _)
-  have g := tp_pair e (L := fun v => frameKraus (outProblem m T).minWeightDecoder
+  have g := tp_pair e (L := fun v => frameKraus (Frontier.inherited m T).decoder
     (fun i => (v.1 i).1)) (fun _ => tp_frame _ _)
-  have k := tp_pair g (L := fun v => zFrameKraus (splitProblem m T).minWeightDecoder
+  have k := tp_pair g (L := fun v => zFrameKraus (Frontier.split m T).decoder
     (fun i => (v.1.1 i).2)) (fun _ => tp_zFrame _ _)
   exact tp_relabel k (Record.equiv m T)
 

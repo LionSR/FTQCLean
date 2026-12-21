@@ -38,6 +38,12 @@ theorem decoder_zero {C D I : Type} [Fintype C] [Fintype D] [Fintype I]
   rw [Matrix.mulVec_zero, hammingNorm_zero] at h
   exact hammingNorm_eq_zero.mp (Nat.eq_zero_of_le_zero h)
 
+theorem stream_zero {n : ℕ} {Q L O V : Type} [Fintype Q] [Fintype O] [Fintype V]
+    {D : DistProblem (Fin n × Q) O V} (B : Frontier.Port D L) : B.decoder.decode 0 = 0 := by
+  have h := B.minimum.2 0 0 rfl
+  rw [Matrix.mulVec_zero, hammingNorm_zero] at h
+  exact hammingNorm_eq_zero.mp (Nat.eq_zero_of_le_zero h)
+
 theorem clean_good (m T : ℕ) : ¬ (induced (0 : MemoryDraw m T)).Fails := by
   have h (v) : ((pairRound m).series T).values 0 v = 0 :=
     ((pairRound m).series T).vanishes 0 v (fun _ _ _ => rfl)
@@ -45,7 +51,7 @@ theorem clean_good (m T : ℕ) : ¬ (induced (0 : MemoryDraw m T)).Fails := by
     funext fun _ => congrArg Prod.fst (h _)
   have z : (pairRound m).zHistory (0 : MemoryDraw m T) = 0 :=
     funext fun _ => congrArg Prod.snd (h _)
-  simp [Fault.Fails, induced, F2.indicator_support, x, z, MemFails, MemZFails, decoder_zero]
+  simp [Fault.Fails, induced, F2.indicator_support, x, z, MemFails, MemZFails, stream_zero]
 
 /-- The recovered state on a clean tape is a scalar multiple of the input.
 No normalization or restriction to a preferred syndrome record is used. -/

@@ -1,0 +1,92 @@
+/-
+Copyright (c) 2026 FTQCLean contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: FTQCLean contributors
+-/
+import FTQCLean.FT.SurfaceTrellisProduct
+
+/-!
+# Escape from independently forceable local tests
+
+For each of n tests a fresh string of b physical marks can
+force the test, whatever the other faults are. Replacing that
+string leaves all other tests unchanged. We need no distributional
+assumption on their outcomes after a conditioning operation.
+-/
+
+open Finset
+
+namespace SurfaceComputation.ToggleLaw
+
+variable {I U : Type} [DecidableEq I] [Fintype I] {b : ℕ} {p : ℝ}
+
+theorem atom (hp : 0 ≤ p) (hu : p ≤ 1 / 2) (R : Finset (Fin b)) :
+    p ^ b ≤ weight p R := by
+  rw [weight, expand, show p ^ b = ∏ _ : Fin b, p by simp]
+  exact prod_le_prod₀ (fun _ _ => hp) (fun i _ => by unfold factor; split <;> linarith)
+
+open scoped Classical in
+noncomputable def indicator (P : Prop) : ℝ := if P then 1 else 0
+
+theorem yes {P : Prop} (h : P) : indicator P = 1 := ite_eq_left h
+theorem no {P : Prop} (h : ¬P) : indicator P = 0 := ite_eq_right h
+
+theorem unit (P : Prop) : 0 ≤ indicator P ∧ indicator P ≤ 1 := by
+  by_cases h : P
+  · rw [yes h]
+    exact ⟨zero_le_one, le_rfl⟩
+  rw [no h]
+  exact ⟨le_rfl, zero_le_one⟩
+
+variable (g : U → (Fin b ↪ I)) (bad : U → Finset I → Prop)
+
+def clear (L : Finset U) (s : Finset I) : Prop := ∀ i ∈ L, ¬bad i s
+
+theorem avoid (hp : 0 ≤ p) (hu : p ≤ 1 / 2)
+    (force : ∀ i s, ∃ R, bad i (replace (g i) s R))
+    (apart : ∀ i j, i ≠ j → ∀ s R, bad j (replace (g i) s R) ↔ bad j s)
+    (L : Finset U) :
+    ∑ s, weight p s * indicator (clear bad L s) ≤ (1 - p ^ b) ^ L.card := by
+  classical
+  have u : p ≤ 1 := by linarith
+  have pos (s : Finset I) : 0 ≤ weight p s := faultWeight_nonneg (fun _ => hp) (fun _ => u) s
+  induction L using Finset.induction_on with
+  | empty =>
+    have h (s : Finset I) : indicator (clear bad ∅ s) = 1 := yes (by simp [clear])
+    simp only [h, mul_one, weight, sum_faultWeight, card_empty, pow_zero, le_refl]
+  | @insert i L hi ih =>
+    let f := fun s => indicator (clear bad (insert i L) s)
+    have step (s : Finset I) : refresh (g i) p f s ≤ indicator (clear bad L s) * (1 - p ^ b) := by
+      obtain ⟨A, hA⟩ := force i s
+      have transport (R) (h : clear bad (insert i L) (replace (g i) s R)) :
+          clear bad L s := by
+        intro j hj t
+        exact h j (by simp [hj]) ((apart i j (fun e => hi (e.symm ▸ hj)) s R).mpr t)
+      calc
+        _ ≤ ∑ R, weight p R * (indicator (clear bad L s) *
+            (1 - if A = R then 1 else 0)) := by
+          refine sum_le_sum fun R _ => mul_le_mul_of_nonneg_left ?_
+            ((atom hp hu R).trans' (pow_nonneg hp b))
+          by_cases a : A = R
+          · subst R
+            have q : ¬clear bad (insert i L) (replace (g i) s A) :=
+              fun t => t i (mem_insert_self _ _) hA
+            simp [f, no q]
+          simp only [a, ↓reduceIte, sub_zero, mul_one, f]
+          by_cases h : clear bad (insert i L) (replace (g i) s R)
+          · rw [yes h, yes (transport R h)]
+          rw [no h]
+          exact (unit _).1
+        _ = indicator (clear bad L s) * (1 - weight p A) := by
+          simp_rw [mul_left_comm (weight p _), ← mul_sum, mul_sub, mul_one, mul_ite, mul_zero,
+            sum_sub_distrib, sum_ite_eq, ite_eq_left (mem_univ _),
+            show ∑ R : Finset (Fin b), weight p R = 1 from sum_faultWeight _]
+          ring
+        _ ≤ _ := mul_le_mul_of_nonneg_left (sub_le_sub_left (atom hp hu A) _) (unit _).1
+    rw [card_insert_of_notMem hi, pow_succ, ← stationary (g i)]
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right ih (sub_nonneg.mpr (pow_le_one₀ hp u)))
+    rw [sum_mul]
+    exact sum_le_sum fun s _ => (mul_le_mul_of_nonneg_left (step s) (pos s)).trans_eq
+      (mul_assoc _ _ _).symm
+
+end SurfaceComputation.ToggleLaw

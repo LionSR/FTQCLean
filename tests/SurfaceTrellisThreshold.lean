@@ -1,0 +1,91 @@
+import FTQCLean.FT.SurfaceCodeTrellisThreshold
+
+/-! Public regressions for the streaming physical threshold and the early decision bound. -/
+
+open Finset Matrix LatticeSurgery LatticeSurgery.Seam.Parallel SurfaceComputation
+  SurfaceUniversal PatchRegister Register Register.Logical Register.Factory
+  Memory.Extraction Prepared Prepared.Streaming
+
+namespace SurfaceTrellisThresholdTest
+
+-- Use both H and T, an entangling gate, a reset and a second read
+-- whose target gate is chosen from the first readout.
+private def program : Circuit 2 (F2 × F2) 8 :=
+  .gate (.had 0) <| .gate (.phase 0) <| .gate (.had 0) <|
+    .gate (.cnot 0 1 (by decide)) <|
+    .measure 0 fun b =>
+    .gate (.had 0) <|
+    .gate (if b = 0 then .cnot 0 1 (by decide) else .had 1) <|
+    .measure 1 fun c => .output (b, c)
+
+-- The same p and physical parameters work for all independent
+-- conditional stamp laws, including faults touching both outputs.
+example {ε : ℝ} (h : 0 < ε) (u : ε ≤ 1) :
+    ∃ K r, ∀ (x : Logical.Bits 2) (p : ℝ) (a : Stamp → ℝ),
+      0 ≤ p → p ≤ Prepared.rate → (∀ z, 0 ≤ a z) → (∑ z, a z) = 1 →
+      statDist (independent K r x (by decide) program p a)
+        (program.law (Logical.ket x)) ≤ ε := by
+  obtain ⟨_, _, _, choose⟩ := iid_threshold
+  obtain ⟨K, r, _, _, _, run⟩ := choose 2 8 (by decide) ε h u
+  refine ⟨K, r, fun x p a hp hu ha n => ?_⟩
+  exact (run program x p a hp hu ha n).2.2.2
+
+example {m T : ℕ} (o : Bell.MergeTape m T) :
+    Bell.parity o = Frontier.parity ((DecoderPort.jointCycle m T).finish o.1.1).2.2 :=
+  DecoderPort.sign_feedback o
+
+example {m T : ℕ} (o : Bell.SplitTape m T) (s : Bell.Sheet m) :
+    Bell.sz (Bell.mergeDecode o s + s) = 0 ∧ Bell.sx (Bell.mergeDecode o s + s) = 0 :=
+  joint_return o s
+
+example {m T : ℕ} (o v : Reports m T) (i : Fin (T + 1))
+    (h : ∀ j : Fin (T + 1), j.val < i.val → o j = v j) (z : (o i).1 = (v i).1) :
+    let c := DecoderPort.jointCycle m T
+    c.early i.val (c.run o i.val) (o i).1 = c.early i.val (c.run v i.val) (v i).1 :=
+  (DecoderPort.jointCycle m T).between i h z
+
+example {K r n k : ℕ} (A : MemoryBank.Readers K r n k) (c : MemoryBank.Packing A)
+    (u v : MemoryBank.Reports K r n k) (t : ℕ) (h : MemoryBank.Past u v t) :
+    MemoryBank.bank A c u t = MemoryBank.bank A c v t :=
+  MemoryBank.causal A c u v t h
+
+-- A real input reservation on the same fault draw as the
+-- streaming program. The old alarm and exact output coexist.
+example {p ε : ℝ} (hp : 0 < p) (hu : p ≤ Prepared.rate)
+    (he : 0 < ε) (h : ε ≤ 1) (b : ℕ) :
+    ∃ K r, 1 - ε < Comparison.separation (n := 2) (k := 8) (by decide)
+      (Basis.first K r (Timed.Pad.width 2) (by decide)) b p := by
+  obtain ⟨K, r, hit, _⟩ := Comparison.contrast hp hu b 2 (show 0 < 8 by decide) he h
+  exact ⟨K, r, hit _⟩
+
+open Merged.Deadline
+
+-- A one-round commitment already has error at least p, independent
+-- of the distance, even if more rounds are physically executed.
+example {m T : ℕ} (D : Decision m T 1) {p : ℝ} (hp : 0 < p) (hu : p ≤ 1 / 2) :
+    ∃ b, p ≤ statDist (bitLaw D p b) (expected m b) := by
+  have e : 1 - ceiling p 1 = p := by
+    rw [ceiling, pow_one, ToggleLaw.odds]
+    have h : 0 < 1 - p := by linarith
+    have d : 0 < 1 + p / (1 - p) := by positivity
+    field_simp
+    ring
+  obtain ⟨b, h⟩ := one hp hu (show 1 ≤ T + 1 by omega) D
+  exact ⟨b, e.ge.trans h⟩
+
+open scoped Topology
+
+-- Even an arbitrary randomized controller cannot avoid the
+-- one-half minimax limit at any fixed commitment time.
+example (w : ℕ) :
+    Filter.Tendsto (fun m => minimax (1 / 1000) m m w 1) Filter.atTop (𝓝 (1 / 2)) :=
+  one_bit_limit (by norm_num) (by norm_num) w
+
+example {p : ℝ} (hp : 0 < p) (hu : p ≤ 1 / 2) (b : ℕ) :
+    ∃ m₀, ∀ m ≥ m₀, b ≤ m → ∃ a, ∀ d,
+      0.49 < statDist (finished (deterministic (commits m m b)) p d a) (expected m a) := by
+  obtain ⟨m₀, h⟩ := completed_window hp hu b (show (0 : ℝ) < 0.01 by norm_num)
+  refine ⟨m₀, fun m hm hb => ?_⟩
+  simpa only [show (1 / 2 - 0.01 : ℝ) = 0.49 by norm_num] using h m hm m hb
+
+end SurfaceTrellisThresholdTest

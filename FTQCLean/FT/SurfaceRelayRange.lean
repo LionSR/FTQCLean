@@ -87,9 +87,9 @@ variable {m T : ℕ}
 theorem decode_joint (o : Memory.Reports m T) (r : Sheet m) :
     joint (memDecode o r) = joint r := by
   have h₁ : sz (memDecode o r) = sz r :=
-    consistent (memProblem m T).isMinWeight_minWeightDecoder.1 (fun i => (o i).1) r.1
+    consistent (Frontier.memX m T).minimum.1 (fun i => (o i).1) r.1
   have h₂ : sx (memDecode o r) = sx r :=
-    consistent (memZProblem m T).isMinWeight_minWeightDecoder.1 (fun i => (o i).2) r.2
+    consistent (Frontier.memZ m T).minimum.1 (fun i => (o i).2) r.2
   rw [joint, h₁, h₂]
   rfl
 

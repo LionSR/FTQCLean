@@ -70,8 +70,8 @@ theorem through_eq (r : Reports m T) (i : Fin (T + 1)) :
 
 /-- The terminal syndrome bits remain perfect and are present in the tape. -/
 noncomputable def circuit (r : Tape m T) : Matrix (Early.Word m) (Early.Word m) ℂ :=
-  zMemKraus (memZProblem m T).minWeightDecoder (fun i => (r.1.1 i).2) r.2 *
-    (memKraus (memProblem m T).minWeightDecoder (fun i => (r.1.1 i).1) r.1.2 *
+  zMemKraus (Frontier.memZ m T).decoder (fun i => (r.1.1 i).2) r.2 *
+    (memKraus (Frontier.memX m T).decoder (fun i => (r.1.1 i).1) r.1.2 *
       (shift (fun q => (finalMark f q).1) * (zph (fun q => (finalMark f q).2) *
         (pairRound m).run f r.1.1 (Fin.last T))))
 

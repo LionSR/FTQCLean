@@ -130,11 +130,9 @@ theorem witnessed_faults (hd : 1 ≤ d) (emb : Operation (d - 1) (d - 1) ↪ Loc
   have hq : 0 ≤ effectiveRate p := Real.sqrt_nonneg _
   have hr : 2 * Real.exp 1 * (↑(10 : ℕ) : ℝ) * Real.sqrt (effectiveRate p) < 1 := by
     exact_mod_cast rate_lt_one hp small
-  have hx := witnessed_mergeStepFT_uniform (path := x) .detector hd _
-    (outProblem_minWeight_clusterHalving _ _) (Function.Embedding.refl _) le_rfl le_rfl hq hr
-    x (fun _ => by rw [map_refl]) (fun _ => 0) (fun _ => 0) (fun _ => 0)
+  have hx := Frontier.charged hd hq hr x
   have hz := witnessed_split_uniform (path := z) hd _
-    (DistProblem.isMinWeight_minWeightDecoder _).isClusterHalving
+    (Frontier.split _ _).minimum.isClusterHalving
     (Function.Embedding.refl _) le_rfl le_rfl hq hr z (fun _ => by rw [map_refl])
   have hx' := witnessed_of_pools (path := path) emb xPool xSpread xPool_card xSpread_card hp small
     (eff := x) (fun ω v hv => by
@@ -146,7 +144,7 @@ theorem witnessed_faults (hd : 1 ≤ d) (emb : Operation (d - 1) (d - 1) ↪ Loc
       exact ⟨u, hu, hit, hloc ω (mem_map.mpr ⟨u, marked, rfl⟩)⟩) hz
   refine (hx'.or (fun _ => hp) hz').mono (by rw [union_self]) ?_ ?_
   · intro ω h
-    simp only [mergeStepFT, mergeZZFails, x, z, F2.indicator_support, Time.Detector.history_pack]
+    simp only [x, z, F2.indicator_support, Time.Detector.history_pack]
     exact or_assoc.mpr h
   · unfold uniformBound
     rw [clusterBound_add, ← add_mul]

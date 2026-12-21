@@ -66,6 +66,8 @@ def WithFactor (i : Fin n) (p : Patch m) (ψ : Logical.State n)
 noncomputable def consumeBit (D : Bank m 8) (i : Fin n) (p : Patch m)
     (r : (consume D i p).Tape) : F2 := Record.bit (m := m) (T := m) r.2.2.1.2
 
+set_option maxHeartbeats 800000 in
+-- The nested process now carries the spatial parity and both streaming frame selectors.
 /-- Keep the exact diagonal factor for a specified child, including
 an encoded-zero replacement on failed preparations. -/
 theorem consume_record {D : Bank m 8} (ok : Clear D) (i : Fin n) (p : Patch m)

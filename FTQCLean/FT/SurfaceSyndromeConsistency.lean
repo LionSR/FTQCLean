@@ -59,12 +59,12 @@ theorem last_record (e : Early.Word m) :
 theorem forced (e : Early.Word m) :
     capH m *ᵥ correctX (terminalTape T (capH m *ᵥ e)) = capH m *ᵥ e := by
   let f := lastOnly T e
-  have k := FrameDem.syndrome_residual (memProblem m T).isMinWeight_minWeightDecoder.1 f
+  have k := FrameDem.syndrome_residual (Frontier.memX m T).minimum.1 f
   rw [FrameDem.final_add, Matrix.mulVec_add] at k
   have d : FrameDem.detect T (memRecord 0 (capH m *ᵥ e)) = (memProblem m T).H *ᵥ f := by
     rw [← last_record, FrameDem.detect_record]
     rfl
-  change capH m *ᵥ FrameDem.final ((memProblem m T).minWeightDecoder.decode
+  change capH m *ᵥ FrameDem.final ((Frontier.memX m T).decoder.decode
     (FrameDem.detect T (memRecord 0 (capH m *ᵥ e)))) = _
   rw [d]
   have h : FrameDem.final f = e := last_final T e
@@ -75,8 +75,8 @@ theorem no_phase (s : Early.OldWord m) : correctZ (terminalTape T s) = 0 := by
   have h : zDetect (0 : Fin (T + 1) → SurfaceMergeXCheck m → F2) 0 = 0 := by
     funext ⟨i, c⟩
     simp [zDetect, FrameDem.detect, zRecord]
-  change FrameDem.final ((memZProblem m T).minWeightDecoder.decode (zDetect 0 0)) = _
-  rw [h, decoder_zero]
+  change FrameDem.final ((Frontier.memZ m T).decoder.decode (zDetect 0 0)) = _
+  rw [h, stream_zero]
   funext q
   simp [FrameDem.final, Finset.sum_apply, FrameDem.data]
 

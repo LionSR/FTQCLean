@@ -32,11 +32,11 @@ noncomputable def beforeTerminal (f : MemoryDraw m T) (o : Reports m T) :=
     (pairRound m).run f o (Fin.last T))
 
 noncomputable def correctX (r : Tape m T) :=
-  FrameDem.final ((memProblem m T).minWeightDecoder.decode
+  FrameDem.final ((Frontier.memX m T).decoder.decode
     (FrameDem.detect T (memRecord (fun i => (r.1.1 i).1) r.1.2)))
 
 noncomputable def correctZ (r : Tape m T) :=
-  FrameDem.final ((memZProblem m T).minWeightDecoder.decode
+  FrameDem.final ((Frontier.memZ m T).decoder.decode
     (zDetect (fun i => (r.1.1 i).2) r.2))
 
 noncomputable def expanded (f : MemoryDraw m T) (u : Draw (Patches m) (OldZ m))

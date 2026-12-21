@@ -6,6 +6,8 @@ Authors: FTQCLean contributors
 import FTQCLean.Codes.Quantum.SurfaceSeamParallelPhase
 import FTQCLean.FT.Counting.SurfaceSeamParallelThreshold
 import FTQCLean.FT.SurfaceRegister
+import FTQCLean.FT.SurfaceTrellisCharge
+import FTQCLean.FT.SurfaceTrellisProjector
 
 /-!
 # Outgoing frames for a native parallel Z scan supplemented by X checks
@@ -161,26 +163,25 @@ theorem split_factor (f : Faults m T) :
 /-- Minimum-weight correction uses the reported tape and the two final
 syndromes. Neither the decoder nor the ideal operation reads a fault label. -/
 noncomputable def corrected (f : Faults m T) (r : Record m T) :=
-  zFrameKraus (splitProblem m T).minWeightDecoder r.xo r.wx *
-    (frameKraus (outProblem m T).minWeightDecoder r.o r.w * f.split r)
+  zFrameKraus (Frontier.split m T).decoder r.xo r.wx *
+    (frameKraus (Frontier.inherited m T).decoder r.o r.w * f.split r)
 
-/-- A failure of parity, of the outgoing X frame, or of the outgoing Z
+/-- A failure of any minimum-weight parity choice, of the outgoing X frame, or of the outgoing Z
 frame. This predicate is independent of the input state and transcript. -/
 def Fails (f : Faults m T) : Prop :=
-  Time.Detector.Bad .detector f.xHistory ∨
-  FrameFails (outProblem m T).minWeightDecoder (Time.Detector.pack f.xHistory) ∨
-  SplitFails (splitProblem m T).minWeightDecoder f.zHistory
+  Frontier.AtRisk f.xHistory ∨
+  FrameFails (Frontier.inherited m T).decoder (Time.Detector.pack f.xHistory) ∨
+  SplitFails (Frontier.split m T).decoder f.zHistory
 
-/-- On a good fault history the actual corrected branch implements the
-decoded projector on the whole incoming code, with no outgoing frame. -/
+/-- Compatibility with the former detector reference on every good branch. -/
 theorem corrected_law (f : Faults m T) (good : ¬ f.Fails) (r : Record m T) :
     ∃ κ : ℂ, ∀ ψ ∈ (incoming m).codeSpace, f.corrected r *ᵥ ψ =
       κ • (Split.parityProj m (Time.Detector.localDecode r.o) *ᵥ ψ) := by
   simp only [Fails, not_or] at good
   obtain ⟨c, _, eq⟩ := f.split_factor
-  obtain ⟨k, law⟩ := mergeSplit_law .detector (outProblem m T).minWeightDecoder
-    (f := Time.Detector.pack f.xHistory) (splitProblem_minWeight_consistent m T)
-    good.1 good.2.1 good.2.2 r.o r.xo r.t r.w r.wx
+  obtain ⟨k, law⟩ := mergeSplit_law .detector (Frontier.inherited m T).decoder
+    (f := Time.Detector.pack f.xHistory) (Frontier.split m T).minimum.1
+    (Frontier.legacy good.1) good.2.1 good.2.2 r.o r.xo r.t r.w r.wx
   refine ⟨c * k, fun ψ hψ => ?_⟩
   rw [Time.Detector.history_pack] at law
   rw [corrected, eq, Matrix.mul_smul, Matrix.mul_smul, Matrix.smul_mulVec, law ψ hψ,
@@ -194,6 +195,29 @@ theorem corrected_reference {R : Type} (f : Faults m T) (good : ¬ f.Fails)
     ∃ κ : ℂ, f.corrected r * Ψ =
       κ • (Split.parityProj m (Time.Detector.localDecode r.o) * Ψ) := by
   obtain ⟨κ, law⟩ := f.corrected_law good r
+  exact ⟨κ, Matrix.ext fun y j => congrFun (law (Ψ.col j) (enc j)) y⟩
+
+/-- The active parity selector consumes one report at a time. -/
+theorem stream_law (f : Faults m T) (good : ¬ f.Fails) (r : Record m T) :
+    ∃ κ : ℂ, ∀ ψ ∈ (incoming m).codeSpace, f.corrected r *ᵥ ψ =
+      κ • (Split.parityProj m (Frontier.label r.o) *ᵥ ψ) := by
+  simp only [Fails, not_or] at good
+  obtain ⟨c, _, eq⟩ := f.split_factor
+  obtain ⟨k, law⟩ := Frontier.projector (Frontier.inherited m T).decoder
+    (f := Time.Detector.pack f.xHistory) (Frontier.split m T).minimum.1
+    (Frontier.safe good.1) good.2.1 good.2.2 r.o r.xo r.t r.w r.wx
+  refine ⟨c * k, fun ψ hψ => ?_⟩
+  rw [Time.Detector.history_pack] at law
+  rw [corrected, eq, Matrix.mul_smul, Matrix.mul_smul, Matrix.smul_mulVec, law ψ hψ,
+    smul_smul]
+
+/-- The scalar is shared by all columns of a joint state with a reference. -/
+theorem stream_reference {R : Type} (f : Faults m T) (good : ¬ f.Fails)
+    (r : Record m T) (Ψ : Matrix (Early.Word m) R ℂ)
+    (enc : ∀ j, Ψ.col j ∈ (incoming m).codeSpace) :
+    ∃ κ : ℂ, f.corrected r * Ψ =
+      κ • (Split.parityProj m (Frontier.label r.o) * Ψ) := by
+  obtain ⟨κ, law⟩ := f.stream_law good r
   exact ⟨κ, Matrix.ext fun y j => congrFun (law (Ψ.col j) (enc j)) y⟩
 
 end Faults
@@ -210,10 +234,10 @@ patches. The next step may depend on the classical records. -/
 noncomputable def correctedStep (f : Ω → Faults m T) (r : Ω → Record m T) :
     Step Ω (Early.Word m) (incoming m).codeSpace where
   op ω := (f ω).corrected (r ω)
-  ideal ω := Split.parityProj m (Time.Detector.localDecode (r ω).o)
+  ideal ω := Split.parityProj m (Frontier.label (r ω).o)
   fails ω := (f ω).Fails
   needs _ := True
-  law ω good _ := (f ω).corrected_law good (r ω)
+  law ω good _ := (f ω).stream_law good (r ω)
   maps _ _ h := Split.projected_mem _ h
 
 end LatticeSurgery.Seam.Parallel

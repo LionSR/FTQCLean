@@ -47,13 +47,13 @@ namespace Fault
 variable (f : Fault m T)
 
 noncomputable def step : Step (Tape m T) (Early.Word m) (incoming m).codeSpace :=
-  memoryStepXZ (memProblem m T).minWeightDecoder (memZProblem m T).minWeightDecoder
+  memoryStepXZ (Frontier.memX m T).decoder (Frontier.memZ m T).decoder
     (fun _ => f.x) (fun _ => f.z) (fun r i => (r.1.1 i).1) (fun r i => (r.1.1 i).2)
     (fun r => r.1.2) Prod.snd
 
 def Fails : Prop :=
-  MemFails (memProblem m T).minWeightDecoder (F2.indicator f.x) ∨
-    MemZFails (memZProblem m T).minWeightDecoder (F2.indicator f.z)
+  MemFails (Frontier.memX m T).decoder (F2.indicator f.x) ∨
+    MemZFails (Frontier.memZ m T).decoder (F2.indicator f.z)
 
 private noncomputable def data (i : Fin (T + 1)) :=
   zph (FrameDem.data (F2.indicator f.z) i.castSucc) *
@@ -100,8 +100,8 @@ theorem tp : Kraus.IsTP f.step.op := by
     (fun _ => pauli_isometry _)
   have c := tp_correct b (A := fun _ => shift (FrameDem.data (F2.indicator f.x) (Fin.last (T + 1))))
     (fun _ => pauli_isometry _)
-  let dx := (memProblem m T).minWeightDecoder
-  let dz := (memZProblem m T).minWeightDecoder
+  let dx := (Frontier.memX m T).decoder
+  let dz := (Frontier.memZ m T).decoder
   have x (o : Fin (T + 1) → Early.OldWord m) : Kraus.IsTP (memKraus dx o) :=
     tp_correct (tp_diagonal Early.oldWord)
       (A := fun w => shift (FrameDem.final (dx.decode (FrameDem.detect T (memRecord o w)))))
@@ -198,8 +198,8 @@ theorem tp_applyGate (g : Gate) (h : i ≠ j) : Kraus.IsTP (f.applyGate g i j) :
 transpose relabelling. -/
 theorem hadamard_eq (h : i ≠ j) (r : Tape m T) :
     f.applyGate .had i j r =
-      PatchRegister.lift i j ((hadamardStep (memProblem m T).minWeightDecoder
-        (memZProblem m T).minWeightDecoder (fun _ => f.x) (fun _ => f.z)
+      PatchRegister.lift i j ((hadamardStep (Frontier.memX m T).decoder
+        (Frontier.memZ m T).decoder (fun _ => f.x) (fun _ => f.z)
         (fun u l => (u.1.1 l).1) (fun u l => (u.1.1 l).2) (fun u => u.1.2) Prod.snd).op r) := by
   rw [applyGate, recover, Gate.ideal, onPatch_left h, lift_mul h]
   rfl

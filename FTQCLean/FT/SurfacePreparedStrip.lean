@@ -63,11 +63,11 @@ variable {k : ℕ} (s : Stage k)
 
 noncomputable def first :=
   Strip.circuit (G₁ (Nat.le_succ (k + 1))) (rectRound _ _) (GrowthDraw.a s.scans)
-    (DistProblem.minWeightDecoder _) (DistProblem.minWeightDecoder _) s.left
+    (Frontier.leftX k).decoder (Frontier.leftZ k).decoder s.left
 
 noncomputable def second :=
   Strip.circuit (G₂ (Nat.le_succ (k + 1))) (rectRound _ _) (GrowthDraw.b s.scans)
-    (DistProblem.minWeightDecoder _) (DistProblem.minWeightDecoder _) s.right
+    (Frontier.rightX k).decoder (Frontier.rightZ k).decoder s.right
 
 noncomputable def op (r : Relay.Stage.Tape k) :=
   (s.second r.2 * Expansion.fresh (addPluses k) true) *
