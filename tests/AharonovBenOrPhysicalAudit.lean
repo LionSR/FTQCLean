@@ -31,6 +31,9 @@ import FTQCLean.FT.AharonovBenOr.ReductionMixedSource
 import FTQCLean.FT.AharonovBenOr.ReductionIndependent
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineAdversary
 import FTQCLean.FT.AharonovBenOr.ReductionJointSeparation
+import FTQCLean.FT.AharonovBenOr.PolynomialMachineSynthesis
+import FTQCLean.FT.AharonovBenOr.ReductionIdentical
+import FTQCLean.FT.AharonovBenOr.ReductionRotationSeparation
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -400,4 +403,49 @@ run_cmd checkPhysicalAxioms #[
     ``TwoBlockSumBoundary.PolynomialFrame.joint_uniform,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.jointRate_pos,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.joint_stochastic,
-    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.independent_stochastic]
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.independent_stochastic,
+    ``LevelReduction.Diamond.tp,
+    ``LevelReduction.Diamond.reference,
+    ``LevelReduction.Diamond.comp,
+    ``LevelReduction.Diamond.both,
+    ``LevelReduction.Diamond.plain,
+    ``LevelReduction.real_diagonal_bound,
+    ``LevelReduction.read_variation,
+    ``LevelReduction.Net.evaluate_run,
+    ``LevelReduction.Net.evaluate_sub,
+    ``LevelReduction.Net.reports_inclusive,
+    ``LevelReduction.PostGate.Within.close,
+    ``LevelReduction.Net.paid_bound,
+    ``LevelReduction.Net.inclusive_bound,
+    ``LevelReduction.Net.after_response,
+    ``LevelReduction.Book.physical_numbered,
+    ``LevelReduction.Book.physical_resources,
+    ``LevelReduction.Book.physical_response,
+    ``LevelReduction.signed_error,
+    ``LevelReduction.Net.noisy_error,
+    ``LevelReduction.Book.LocalRule.masked,
+    ``LevelReduction.Book.LocalRule.coherent_error,
+    ``LevelReduction.Book.LocalRule.coherent_threshold,
+    ``LevelReduction.Book.CoherentAccuracy.post,
+    ``LevelReduction.rotation_diamond,
+    ``LevelReduction.rotations_not_mixtures,
+    ``LevelReduction.Net.full_error,
+    ``LevelReduction.Net.claim_nine,
+    ``LevelReduction.Net.packed_numbered,
+    ``LevelReduction.Implementation.Fits.compile,
+    ``LevelReduction.Implementation.run_expand,
+    ``LevelReduction.Implementation.Fits.contract_close,
+    ``LevelReduction.Implementation.Fits.translate,
+    ``LevelReduction.Implementation.Fits.transfer,
+    ``LevelReduction.Implementation.Fits.source,
+    ``LevelReduction.Book.translation_cost,
+    ``LevelReduction.Book.translated_accuracy,
+    ``LevelReduction.Book.LocalRule.translation,
+    ``LevelReduction.Implementation.identical_fits,
+    ``LevelReduction.Implementation.identical_exact,
+    ``TwoBlockSumBoundary.PolynomialFrame.coherent_threshold,
+    ``TwoBlockSumBoundary.PolynomialFrame.coherent_uniform,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.coherentRate_pos,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.local_approximation,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.general_noise,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.translated_noise]
