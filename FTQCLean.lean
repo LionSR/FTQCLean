@@ -2853,6 +2853,8 @@ import FTQCLean.FT.SurfaceWindowCut
 import FTQCLean.FT.SurfaceWindowInput
 import FTQCLean.FT.SurfaceWindowMeasured
 import FTQCLean.FT.SurfaceWindowPhysicalCut
+import FTQCLean.FT.SurfaceWindowMarked
+import FTQCLean.FT.SurfaceWindowCompiled
 import FTQCLean.FT.SurfaceCodeBufferedThreshold
 import FTQCLean.FT.Tower.DistilledRecompose
 import FTQCLean.FT.Tower.PaddedFactory

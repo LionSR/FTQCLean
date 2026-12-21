@@ -5,11 +5,17 @@ Authors: FTQCLean contributors
 -/
 import FTQCLean.FT.SurfaceWindowExperiment
 import FTQCLean.FT.SurfaceWindowFront
-import FTQCLean.FT.SurfaceWindowRealized
+import FTQCLean.FT.SurfaceWindowCompiled
 import FTQCLean.FT.SurfaceWindowPhysicalCut
 
 /-!
 # Adaptive surface-code threshold with rolling preparation feedback
+
+The public compiled_threshold fixes the preparation drivers before
+the physical noise model is given. One optional stamp represents a
+whole gate occurrence. On every draw the simulator uses only the
+marks of faulty gates. The same drivers serve every source program
+and every distribution with the prescribed support bound.
 
 Choose d = K + 2. During a quadratic-length initialization each
 check family fits at most d+1 detector layers, commits one slice
@@ -167,6 +173,42 @@ theorem bank_threshold :
   refine ⟨eq, ?_⟩
   rw [eq]
   exact (result μ p pos noise (fun l => (hp l).trans rate_eq.ge)).2
+
+/-- A fixed preparation network handles every representation of the
+joint physical draw. The equalities hold even on bad draws, before
+assuming local stochasticity. -/
+theorem compiled_threshold :
+    0 < Prepared.rate ∧ ∃ L : ℝ, 1 ≤ L ∧ ∀ (n k : ℕ) (hk : 0 < k) (ε : ℝ), 0 < ε → ε ≤ 1 →
+      let N := max 1 (Sweep.steps n k)
+      let T := L * (1 + Real.log (N / ε))
+      ∃ K r : ℕ, Short K ∧ Resources K r n k T ∧
+        (Feedback.bits K r (Timed.Pad.width n) : ℝ) ≤ (12 * T + 28) * ((n + 1) * unitSpace T) ∧
+        (∀ x : Logical.Bits n, Feedback.Running Compiled.events Compiled.marks
+          ((Timed.Pad.choose n).bits x) (Compiled.drivers K r n k x)) ∧
+        ∀ {Ω Y : Type} [Fintype Ω] [Fintype Y] [DecidableEq Y]
+          (P : Logical.Circuit n Y k) (path : Ω → Finset (Timed.Space K r n k))
+          (M : Timed.Marks Ω K r n k) (x : Logical.Bits n) (μ : Ω → ℝ),
+            let actual := Compiled.law path M x hk P μ
+            let ideal := P.law (Logical.ket x)
+            (∀ ω, Realized path M x hk P ω T ∧
+              Compiled.run x hk P (Compiled.encode (path ω) (M ω)) = simulate path M x hk P ω) ∧
+            actual = layoutLaw path M x hk P μ ∧
+            ∀ p : Timed.Space K r n k → ℝ,
+              (∀ ω, 0 ≤ μ ω) → IsLocalStochastic (pathLaw path μ) p →
+              (∀ l, p l ≤ Prepared.rate) →
+              IsProbDist actual ∧ IsProbDist ideal ∧ statDist actual ideal ≤ ε := by
+  obtain ⟨_, L, hL, choose⟩ := uniform_threshold
+  refine ⟨Prepared.rate_pos, L, hL, ?_⟩
+  intro n k hk ε hε he N T
+  obtain ⟨K, r, short, h, _, _, _, use⟩ := choose n k hk ε hε he
+  refine ⟨K, r, short, h, Feedback.bound h, Compiled.running K r n k, ?_⟩
+  intro Ω Y _ _ _ P path M x μ actual ideal
+  have eq : actual = layoutLaw path M x hk P μ := Compiled.agrees_law path M x hk P μ
+  obtain ⟨plan, bound⟩ := use P path M x
+  refine ⟨fun ω => ⟨plan ω, Compiled.agrees path M x hk P ω⟩, eq, ?_⟩
+  intro p pos noise hp
+  rw [eq]
+  exact (bound μ p pos noise (fun l => (hp l).trans rate_eq.ge)).2
 
 end Buffered
 

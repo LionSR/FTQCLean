@@ -956,6 +956,8 @@ example :
         (∀ u, 0 < Buffered.Feedback.weight f Prepared.Route.marks x C true u →
           Buffered.Boundary.Seen a x u) ∧
         Buffered.Feedback.law (n := 2) f Prepared.Route.marks (axis 1) C (by decide) program
+          (Bell.LastPulse.weight p) (0, 0) = (2 - Real.sqrt 2) / 4 ∧
+        Buffered.Compiled.law f Prepared.Route.marks (axis 1) (by decide) program
           (Bell.LastPulse.weight p) (0, 0) = (2 - Real.sqrt 2) / 4 := by
   obtain ⟨K, r, big, trial⟩ := Buffered.Boundary.experiment 2 (k := 7) (by decide)
   refine ⟨K, r, big, ?_⟩
@@ -964,11 +966,13 @@ example :
   obtain ⟨w, law⟩ := use program (axis 1)
   let x := (Timed.Pad.choose 2).bits (axis 1)
   obtain ⟨C, run⟩ := Buffered.Feedback.running f Prepared.Route.marks x
-  refine ⟨noise, deadline, w, C, run, ?_, ?_⟩
+  refine ⟨noise, deadline, w, C, run, ?_, ?_, ?_⟩
   · intro u pos
     rw [run.weights] at pos
     exact Buffered.Boundary.positive a x big u pos
-  rw [Buffered.Feedback.same_law _ _ _ _ _ _ run]
+  · rw [Buffered.Feedback.same_law _ _ _ _ _ _ run]
+    exact (congrFun law (0, 0)).trans bias_one
+  rw [Buffered.Compiled.agrees_law]
   exact (congrFun law (0, 0)).trans bias_one
 
 -- Use the full-history cutoff on every location. The same implementation
@@ -1033,6 +1037,46 @@ example :
   have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
   rw [sum_singleton, sum_singleton, bias_one] at b
   exact ⟨C, run, eq, b.trans tv⟩
+
+-- The physical simulator sees only the marked gate occurrences,
+-- even when two noise models have different hidden seed spaces.
+example {K r : ℕ} {Ω Δ : Type}
+    (path : Ω → Finset (Timed.Space K r 2 7)) (M : Timed.Marks Ω K r 2 7)
+    (q : Δ → Finset (Timed.Space K r 2 7)) (N : Timed.Marks Δ K r 2 7)
+    (ω : Ω) (δ : Δ) (s : path ω = q δ) (h : ∀ i ∈ path ω, M ω i = N δ i) :
+    Buffered.simulate path M (axis 1) (by decide) program ω =
+      Buffered.simulate q N (axis 1) (by decide) program δ :=
+  Buffered.Compiled.same_draw path M _ _ _ q N ω δ s h
+
+-- One fixed compiler, before specifying the physical law. The joint
+-- distribution of marked gates may be correlated. No separate fault
+-- map, seed space or choice of controller is needed by this client.
+open Buffered.Compiled in
+example :
+    ∃ K r T, Resources K r 2 7 T ∧
+      (Buffered.Feedback.bits K r 3 : ℝ) ≤ (12 * T + 28) * (3 * unitSpace T) ∧
+      ∀ μ : Pattern (Timed.Space K r 2 7) → ℝ, (∀ z, 0 ≤ μ z) → (∑ z, μ z) = 1 →
+        (∀ S : Finset (Timed.Space K r 2 7),
+          (∑ z with S ⊆ events z, μ z) ≤ Prepared.rate ^ S.card) →
+        |(∑ z, μ z * Buffered.Compiled.run (axis 1) (by decide) program z (0, 0)) -
+          (2 - Real.sqrt 2) / 4| ≤ 1 / 1000 := by
+  obtain ⟨_, _, _, choose⟩ := Buffered.compiled_threshold
+  obtain ⟨K, r, _, plan, size, _, use⟩ := choose 2 7 (by decide) (1 / 1000)
+    (by norm_num) (by norm_num)
+  norm_num [Timed.Pad.width] at size
+  refine ⟨K, r, _, plan, size, ?_⟩
+  intro μ pos total bound
+  have noise : IsLocalStochastic (pathLaw events μ) (fun _ => Prepared.rate) := by
+    refine ⟨fun _ => sum_nonneg fun z _ => pos z, ?_, ?_⟩
+    · simpa using (sum_pathLaw_filter events μ (fun _ => True)).trans (by simpa using total)
+    intro S
+    rw [sum_pathLaw_filter events μ (fun A => S ⊆ A), prod_const]
+    exact bound S
+  obtain ⟨_, _, result⟩ := use program events marks (axis 1) μ
+  obtain ⟨hn, hi, tv⟩ := result _ pos noise (fun _ => le_rfl)
+  have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
+  rw [sum_singleton, sum_singleton, bias_one] at b
+  simpa only [Buffered.Compiled.law, round_trip] using b.trans tv
 
 end AllocatedComputation
 
