@@ -38,6 +38,8 @@ import FTQCLean.FT.AharonovBenOr.PolynomialMachineReadCoherent
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineReadSeparation
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineBasisGeneral
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineInputSeparation
+import FTQCLean.FT.AharonovBenOr.PolynomialMachineChannel
+import FTQCLean.FT.AharonovBenOr.PolynomialDensityPhaseGap
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -604,4 +606,45 @@ run_cmd checkPhysicalAxioms #[
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem12_polynomial,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.sourceLimit_pos,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.coherent_basis,
-    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem13_polynomial]
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem13_polynomial,
+    ``PolynomialDensity.numerator_nonzero,
+    ``PolynomialDensity.Orbit.no_return,
+    ``PolynomialDensity.no_scalar_power,
+    ``PolynomialDensity.infinite_classes,
+    ``PolynomialDensity.offdiag,
+    ``PolynomialDensity.generate_edges,
+    ``PolynomialDensity.AllEdges.varies,
+    ``PolynomialDensity.differences,
+    ``PolynomialDensity.full_tangent,
+    ``PolynomialDensity.finite_spectrum_exp,
+    ``PolynomialDensity.dense,
+    ``PolynomialDensity.spread_overlap,
+    ``PolynomialDensity.gates_finite,
+    ``PolynomialDensity.gates_universal,
+    ``PolynomialDensity.saturated_closed,
+    ``PolynomialDensity.Universal.lift_dense,
+    ``PolynomialDensity.Universal.words,
+    ``PolynomialDensity.Universal.representatives,
+    ``PolynomialDensity.phase_gap,
+    ``PolynomialDensity.finite_phase_gap]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.trace_difference,
+    ``LevelReduction.Diamond.of_phase,
+    ``LevelReduction.Program.Line.unitary_channel,
+    ``LevelReduction.Program.Available.compile,
+    ``LevelReduction.Program.length_le_clock,
+    ``LevelReduction.Program.Available.synthesis,
+    ``LevelReduction.Program.Synthesis.dilate,
+    ``LevelReduction.Program.realizes_environment,
+    ``LevelReduction.Program.Synthesis.shrink,
+    ``LevelReduction.Program.bounded_environment,
+    ``PolynomialMachine.select_phase_line,
+    ``PolynomialMachine.generator_line,
+    ``PolynomialMachine.extended_synthesis,
+    ``PolynomialMachine.trace_channel,
+    ``PolynomialMachine.synthesize,
+    ``PolynomialMachine.compile_unitary,
+    ``PolynomialMachine.return_channel,
+    ``PolynomialMachine.enter_exact,
+    ``PolynomialMachine.compile_channel]
