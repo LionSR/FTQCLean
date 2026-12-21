@@ -33,9 +33,9 @@ open scoped Matrix.Norms.L2Operator
 
 variable {a b : N}
 
-theorem relative_rotate {D : Un} {d : N → ℂ} (hd : (D : Mat) = diagonal d)
-    (h : a ≠ b) (ha : d a = Complex.I) (hb : d b = 1) (w : ℂ) :
-    (D : Mat) * edge a b w * (D : Mat)ᴴ = edge a b (Complex.I * w) := by
+theorem relative_rotate {z : ℂ} {D : Un} {d : N → ℂ} (hd : (D : Mat) = diagonal d)
+    (h : a ≠ b) (ha : d a = z) (hb : d b = 1) (w : ℂ) :
+    (D : Mat) * edge a b w * (D : Mat)ᴴ = edge a b (z * w) := by
   ext i j
   rw [diag_conjugate hd]
   by_cases h₁ : a = i ∧ b = j
@@ -43,7 +43,7 @@ theorem relative_rotate {D : Un} {d : N → ℂ} (hd : (D : Mat) = diagonal d)
     simp [edge, h, ha, hb]
   by_cases h₂ : b = i ∧ a = j
   · obtain ⟨rfl, rfl⟩ := h₂
-    simp [edge, h, ha, hb, mul_comm]
+    simp [edge, h, ha, hb]
   simp [edge, h₁, h₂]
 
 theorem RelativePhases.edges (hr : RelativePhases K) (hn : 4 < Fintype.card N)
@@ -51,14 +51,15 @@ theorem RelativePhases.edges (hr : RelativePhases K) (hn : 4 < Fintype.card N)
   obtain ⟨a, b, hab, h⟩ := ho
   obtain ⟨w, hw, he⟩ := hr.isolate hn hab hx h
   obtain ⟨v, ha, hb, _, _⟩ := fifth_index hn a b a b
-  obtain ⟨D, hd, d, hd', h₁, h₂⟩ := hr a v ha
+  obtain ⟨z, hz, hu⟩ := hr
+  obtain ⟨D, hd, d, hd', h₁, h₂⟩ := hu a v ha
   have hu := conj_mem_lieAlgebra (K.le_topologicalClosure hd) he
   rw [relative_rotate hd' hab h₁ (h₂ b hab.symm hb)] at hu
   intro i j hij r
   obtain ⟨e, rfl, rfl⟩ := ordered_pair hab hij
   rw [← move_edge]
   apply conj_mem_lieAlgebra (K.le_topologicalClosure (hp e))
-  obtain ⟨x, y, rfl⟩ := real_coordinates (by simp : Complex.I.im ≠ 0) hw r
+  obtain ⟨x, y, rfl⟩ := real_coordinates hz hw r
   rw [edge_linear]
   exact (lieAlgebra K).add_mem ((lieAlgebra K).smul_mem _ he) ((lieAlgebra K).smul_mem _ hu)
 

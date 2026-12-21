@@ -52,9 +52,8 @@ theorem RelativePhases.separate (hr : RelativePhases K) (hn : 4 < Fintype.card N
     (h : a ≠ b) (hi : ¬ (a = i ∧ b = j)) (hj : ¬ (b = i ∧ a = j)) :
     ∃ D ∈ K, ∃ d : N → ℂ, (D : Mat) = diagonal d ∧
       d i = 1 ∧ d j = 1 ∧ d a * star (d b) ≠ 1 := by
-  have hi₀ : Complex.I ≠ 1 := by
-    intro h₀
-    simpa using congrArg Complex.im h₀
+  obtain ⟨z, hz, hr⟩ := hr
+  have hi₀ : z ≠ 1 := by rintro rfl; simp at hz
   obtain ⟨v, ha, hb, huv, hwv⟩ := fifth_index hn a b i j
   by_cases hm : i ≠ a ∧ j ≠ a
   · obtain ⟨D, hd, d, he, h₁, h₂⟩ := hr a v ha
