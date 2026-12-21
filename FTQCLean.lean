@@ -3706,6 +3706,15 @@ import FTQCLean.FT.AharonovBenOr.PrinterRawTable
 import FTQCLean.FT.AharonovBenOr.PrinterRawExchange
 import FTQCLean.FT.AharonovBenOr.PrinterRawThirteen
 import FTQCLean.FT.AharonovBenOr.PrinterRawUniversal
+import FTQCLean.FT.AharonovBenOr.PrinterTerminalsProgram
+import FTQCLean.FT.AharonovBenOr.PrinterTerminalsWords
+import FTQCLean.FT.AharonovBenOr.PrinterTerminalsCost
+import FTQCLean.FT.AharonovBenOr.PrinterTerminalsPair
+import FTQCLean.FT.AharonovBenOr.PrinterTerminalsIssued
+import FTQCLean.FT.AharonovBenOr.PrinterTerminalsLayout
+import FTQCLean.FT.AharonovBenOr.PrinterTerminalsCompilation
+import FTQCLean.FT.AharonovBenOr.PrinterTerminalsBounds
+import FTQCLean.FT.AharonovBenOr.PrinterTerminalsHeadline
 import FTQCLean.FT.Tower.BaconShor5Compile
 import FTQCLean.FT.Tower.BaconShor5Inject
 import FTQCLean.FT.ExRec.HilbertMemorySim

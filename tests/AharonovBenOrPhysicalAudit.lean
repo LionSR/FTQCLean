@@ -90,6 +90,7 @@ import FTQCLean.FT.AharonovBenOr.ComputationCodingHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationInterfaceHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationPrinterUniversal
 import FTQCLean.FT.AharonovBenOr.PrinterRawUniversal
+import FTQCLean.FT.AharonovBenOr.PrinterTerminalsHeadline
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -3544,3 +3545,26 @@ run_cmd checkPhysicalAxioms #[
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.issue_qudit,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_qudit_polytime,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_qudit_file]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.CircuitCode.wordInput_injective,
+    ``LevelReduction.CircuitCode.Processor.deterministic,
+    ``LevelReduction.CircuitCode.word_capacity,
+    ``LevelReduction.CircuitCode.word_processor,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.rawOrder,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.copy_letters,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.decode_letters,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.word_height,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.copying_fast,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.decoding_fast,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.raw_fits,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.pins_fit,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.qudit_endpoints,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.QuditIssued.installed,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_qudit_machines,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_qudit_universal,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.QuditIssued.resources,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.QuditInstalled.run,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.QuditInstalled.pin_unique,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.QuditInstalled.word_unique,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_qudit_executable]
