@@ -1,6 +1,6 @@
-import FTQCLean.FT.SurfaceCodeLiveThreshold
+import FTQCLean.FT.SurfaceCodeRelayThreshold
 
-/-! Public-entry regressions for the extraction and live-register thresholds. -/
+/-! Public-entry regressions for extraction, live recovery and live factories. -/
 
 open Finset Matrix LatticeSurgery LatticeSurgery.Seam.Parallel SurfaceComputation
   SurfaceUniversal PatchRegister Register Register.Logical Register.Factory
@@ -299,5 +299,87 @@ example {K r n k : ℕ} (hk : 0 < K) (L : Syndrome.FaultLabels Bool K r n k)
 example {m : ℕ} (f : Patches m → Bell.Pulse → Stamp)
     (c : Bell.Sheet m → Bell.Sheet m) (r : Bell.Sheet m) :
     Bell.Native.run f c r = (Bell.packet f).terminal c r := Bell.Native.run_eq f c r
+
+-- Cover the entire live factory and register ledger with positive
+-- independent rates and arbitrary physical Pauli labels.
+open scoped Classical in
+example :
+    ∃ K r, ∀ L : Relay.FaultLabels (Finset (Relay.Location K r 2 7)) K r 2 7,
+      let actual := Relay.output id L (by decide) program
+        (faultWeight fun _ => Live.rate) (Logical.ket 0)
+      statDist actual (program.law (Logical.ket 0)) ≤ 1 / 1000 ∧
+        |actual (0, 0) - (2 + Real.sqrt 2) / 4| ≤ 1 / 1000 := by
+  obtain ⟨pos, _, _, bound⟩ := Relay.uniform_threshold
+  obtain ⟨K, r, _, _, _, _, use⟩ := bound 2 7 (by decide) (1 / 1000)
+    (by norm_num) (by norm_num)
+  refine ⟨K, r, fun L => ?_⟩
+  let p : Relay.Location K r 2 7 → ℝ := fun _ => Live.rate
+  have noise : IsLocalStochastic (faultWeight p) p :=
+    isLocalStochastic_faultWeight (fun _ => pos.le)
+      (fun _ => by unfold p Live.rate Live.q; norm_num)
+  have h : pathLaw id (faultWeight p) = faultWeight p := by
+    funext u
+    simp [pathLaw, sum_filter]
+  have unit : mass (Logical.ket (0 : Logical.Bits 2)) = 1 := by
+    simp [mass, Logical.ket, Pi.single_apply]
+  obtain ⟨hn, hi, tv⟩ := (use program id L).2 _ p noise.nonneg
+    (by rwa [h]) (fun _ => le_rfl) _ unit
+  have b := abs_sum_sub_le_statDist (hn.sum_eq_one.trans hi.sum_eq_one.symm) {(0, 0)}
+  rw [sum_singleton, sum_singleton, bias] at b
+  exact ⟨tv, b.trans tv⟩
+
+-- The first H consumes one sweep and one action. Then a T request
+-- consumes its sweep and the W concurrent production sweeps. Every
+-- possible controller bit stream therefore loads reserved root one.
+private def firstLoad (W : ℕ) := 5 + W * 2
+
+private theorem reached (W : ℕ) (bits : ℕ → F2) :
+    firstLoad W ∈ requests W bits (program.compile Sweep.Latency.selectSite) 0 := by
+  exact List.mem_cons_self ..
+
+private theorem loaded (K W : ℕ) (R : Relay.Roots K 7) :
+    Relay.Clock.lookup 2 W R (firstLoad W) = R 1 := by
+  have h : firstLoad W < Sweep.Latency.steps 2 W 7 := by
+    unfold firstLoad Sweep.Latency.steps Sweep.Latency.count Sweep.Latency.pairs Sweep.width
+    norm_num
+    omega
+  let u : Fin (Sweep.Latency.steps 2 W 7) := ⟨firstLoad W, h⟩
+  have g : group u = 1 := by
+    apply Fin.ext
+    change firstLoad W / block 2 W = 1
+    have e : firstLoad W = 2 + block 2 W := by
+      unfold firstLoad block Sweep.Latency.pairs Sweep.width
+      omega
+    rw [e, Nat.add_div_right _ (block_pos ..), Nat.div_eq_of_lt]
+    unfold block Sweep.Latency.pairs Sweep.width
+    omega
+  exact (Relay.Clock.lookup_at R u).trans (congrArg R g)
+
+-- One genuine fault at a fixed factory address. The actual T supply
+-- for the first injection is outside the code on an event of mass p.
+-- The full adaptive output still has exactly the right interference.
+example :
+    ∃ (K r : ℕ) (i : Fin 4), ∀ (p : ℝ), 0 < p → p ≤ 1 →
+      let W := Timing.ticks K (r + 1)
+      let f := Relay.Corner.path K r 2 (1 : Fin (8 * 7)) i
+      let L := Relay.Corner.labels K r 2 7
+      let S := Relay.roots f L true
+      (∀ bits, firstLoad W ∈ requests W bits (program.compile Sweep.Latency.selectSite) 0) ∧
+      IsLocalStochastic (pathLaw f (Bell.LastPulse.weight p)) (fun _ => p) ∧
+      (∑ t, Bell.LastPulse.weight p true * S.weight t) = p ∧
+      S.Ensures (fun R => Target.supply (Relay.Clock.lookup 2 W R (firstLoad W)).ket .t ∉
+        (surfaceCode (K + 1)).toStabCode.codeSpace) ∧
+      Relay.output f L (by decide) program (Bell.LastPulse.weight p) (Logical.ket 0) (0, 0) =
+        (2 + Real.sqrt 2) / 4 := by
+  obtain ⟨K, r, i, all⟩ := Relay.Corner.experiment (n := 2) (k := 7) (by decide) (by decide)
+  refine ⟨K, r, i, ?_⟩
+  intro p hp h1 W f L S
+  obtain ⟨noise, mass, off, law⟩ := all 1 p hp h1
+  refine ⟨reached W, noise, mass, off.mono ?_, ?_⟩
+  · intro R hR
+    rw [loaded]
+    exact hR.2
+  · rw [(law program).2]
+    exact bias
 
 end SurfaceSyndromeThresholdTest
