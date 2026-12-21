@@ -88,6 +88,7 @@ import FTQCLean.FT.AharonovBenOr.ComputationQuantumHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationReferenceHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationCodingHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationInterfaceHeadline
+import FTQCLean.FT.AharonovBenOr.ComputationPrinterUniversal
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -3457,3 +3458,32 @@ run_cmd checkPhysicalAxioms #[
     ``LevelReduction.ComputationCode.Seam.register_bill,
     ``LevelReduction.ComputationCode.Seam.two_dimensions,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_open_hardware]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.CircuitCode.internal_growth,
+    ``LevelReduction.CircuitCode.internal_fast,
+    ``LevelReduction.CircuitCode.internal_file,
+    ``LevelReduction.CircuitCode.openBody_fast,
+    ``LevelReduction.CircuitCode.openFile_fast,
+    ``LevelReduction.CircuitCode.open_machine,
+    ``LevelReduction.CircuitCode.open_body,
+    ``LevelReduction.CircuitCode.internal_depth,
+    ``LevelReduction.ComputationCode.Seam.printed_radius,
+    ``LevelReduction.ComputationCode.Seam.printed_width,
+    ``LevelReduction.ComputationCode.Seam.OpenOutput.recover,
+    ``LevelReduction.ComputationCode.Seam.printed_open,
+    ``LevelReduction.ComputationCode.Seam.reindex_forward,
+    ``LevelReduction.ComputationCode.Seam.pin_input,
+    ``LevelReduction.ComputationCode.Seam.pin_output,
+    ``LevelReduction.ComputationCode.Seam.same_bridge,
+    ``LevelReduction.ComputationCode.Seam.pin_coherent,
+    ``LevelReduction.ComputationCode.Seam.pin_mixture,
+    ``LevelReduction.ComputationCode.Seam.Implemented.rewire,
+    ``LevelReduction.ComputationCode.Seam.OpenOutput.table,
+    ``LevelReduction.ComputationCode.Seam.OpenOutput.issue,
+    ``LevelReduction.ComputationCode.Seam.OpenIssued.unique,
+    ``LevelReduction.ComputationCode.Seam.OpenIssued.bounds,
+    ``LevelReduction.ComputationCode.Seam.link_open,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_open_polytime,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_open_file,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_open_universal]
