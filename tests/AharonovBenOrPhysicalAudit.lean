@@ -66,6 +66,8 @@ import FTQCLean.FT.AharonovBenOr.WiringFourteen
 import FTQCLean.FT.AharonovBenOr.NamesTheoremSeven
 import FTQCLean.FT.AharonovBenOr.ComputableFourteen
 import FTQCLean.FT.AharonovBenOr.ComputableWitness
+import FTQCLean.FT.AharonovBenOr.WiringAudit
+import FTQCLean.FT.AharonovBenOr.WiringChecks
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -2430,4 +2432,68 @@ run_cmd checkPhysicalAxioms #[
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.executable_poly_universal,
     ``PolynomialMachine.print_poly_unitary,
     ``PolynomialMachine.print_poly_channel,
-    ``LevelReduction.Target.print_poly_channel]
+    ``LevelReduction.Target.print_poly_channel,
+    ``LevelReduction.CircuitCode.component_move,
+    ``LevelReduction.CircuitCode.component_tensor,
+    ``LevelReduction.CircuitCode.SameChannel.of_components,
+    ``LevelReduction.CircuitCode.SameChannel.seq,
+    ``LevelReduction.CircuitCode.component_product,
+    ``LevelReduction.CircuitCode.move_assign,
+    ``LevelReduction.CircuitCode.tick_channel,
+    ``LevelReduction.CircuitCode.emits_iff,
+    ``LevelReduction.CircuitCode.pin_origin,
+    ``LevelReduction.CircuitCode.unique_pins,
+    ``LevelReduction.CircuitCode.record_bounds,
+    ``LevelReduction.CircuitCode.front_tick,
+    ``LevelReduction.CircuitCode.matching_boundaries,
+    ``LevelReduction.CircuitCode.middle_order,
+    ``LevelReduction.CircuitCode.slice_resources,
+    ``LevelReduction.CircuitCode.indexed_struck,
+    ``LevelReduction.CircuitCode.matching_strikes,
+    ``LevelReduction.CircuitCode.TickMatch.of_diagram,
+    ``LevelReduction.CircuitCode.Synchronized.of_diagram,
+    ``LevelReduction.CircuitCode.Synchronized.resources,
+    ``LevelReduction.CircuitCode.Synchronized.local_channels,
+    ``LevelReduction.CircuitCode.joint_transfer,
+    ``LevelReduction.CircuitCode.Synchronized.operate,
+    ``LevelReduction.CircuitCode.Numbering.full,
+    ``LevelReduction.CircuitCode.SameGraph.exchange,
+    ``LevelReduction.CircuitCode.pullLaw_mix,
+    ``LevelReduction.CircuitCode.event_inverse,
+    ``LevelReduction.CircuitCode.Exchange.locations,
+    ``LevelReduction.CircuitCode.same_flags,
+    ``LevelReduction.CircuitCode.density_move,
+    ``LevelReduction.CircuitCode.SameChannel.born,
+    ``LevelReduction.CircuitCode.record_names,
+    ``LevelReduction.CircuitCode.last_record,
+    ``LevelReduction.CircuitCode.diagram_ticks,
+    ``LevelReduction.CircuitCode.diagram_events,
+    ``LevelReduction.CircuitCode.Indexed.pins,
+    ``LevelReduction.CircuitCode.Indexed.layout,
+    ``LevelReduction.CircuitCode.Indexed.exchange,
+    ``LevelReduction.CircuitCode.Exchange.size,
+    ``LevelReduction.CircuitCode.Exchange.billing,
+    ``LevelReduction.CircuitCode.symbols_move,
+    ``LevelReduction.CircuitCode.singleton_layer,
+    ``LevelReduction.CircuitCode.next_occupancy,
+    ``LevelReduction.CircuitCode.peak_workspace,
+    ``LevelReduction.CircuitCode.FitsTable.locations,
+    ``LevelReduction.CircuitCode.FitsTable.duration]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.CircuitCode.FitsTable.workspace,
+    ``LevelReduction.CircuitCode.single_orders,
+    ``LevelReduction.CircuitCode.Exchange.stochastic,
+    ``LevelReduction.CircuitCode.Exchange.local_noise,
+    ``LevelReduction.CircuitCode.Exchange.coherent,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.physicalAccuracy_transport,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.Execution.installed,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.Installed.distribution,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.Execution.issue,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.Issued.deterministic,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.Issued.bounds,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_file,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_universal_file,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_css_file,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.Issued.measures,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.Issued.no_duplicates]
