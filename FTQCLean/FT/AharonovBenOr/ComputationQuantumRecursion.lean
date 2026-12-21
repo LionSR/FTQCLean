@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -29,8 +29,8 @@ variable {P : Book G S m} {c : Code Q S} {v : Script H S S} {R : Reader G S m}
 variable [Nonempty S]
 
 theorem Observes.recursive [Nonempty Q] [Nonempty B]
-    (hc : Corrects c q v) (hr : RecoveryRange c v) (hk : k + 1 ≤ q)
-    (hp : P.LocalRule (cut c k) k) (hd : Consistent R c k)
+    (hc : Corrects c q v) (hr : RecoveryRange c v) (hk : ρ + 1 ≤ q)
+    (hp : P.LocalRule (cut c ρ) k) (hd : Consistent R c k ρ)
     {a : J → Labels m r} (hu : Observes w u (fun j => Labels.bad k (a j)) D g) :
     Observes (w.compile P R r) (P.compile r u) (flatten m r a)
       (fun z => (repeatedRead c v r B).adjoint.map (D z)) (g ∘ R.ballot r B) := by
@@ -53,8 +53,8 @@ theorem Observes.recursive [Nonempty Q] [Nonempty B]
     exact ih (a := descendants a) ht
 
 theorem sparse_observation [DecidableEq O] [Nonempty Q] [Nonempty B]
-    (hc : Corrects c q v) (hr : RecoveryRange c v) (hk : k + 1 ≤ q)
-    (hp : P.LocalRule (cut c k) k) (hd : Consistent R c k)
+    (hc : Corrects c q v) (hr : RecoveryRange c v) (hk : ρ + 1 ≤ q)
+    (hp : P.LocalRule (cut c ρ) k) (hd : Consistent R c k ρ)
     (u : Net G J A B) (e : B ↪ J) (f : Wire B Q → O)
     {a : J → Labels m r} (ha : ∀ j, Labels.Sparse k (a j)) :
     Observes ((Terminal.root G e).compile P R r) (P.compile r u) (flatten m r a)

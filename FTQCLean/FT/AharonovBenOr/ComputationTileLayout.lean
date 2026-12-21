@@ -18,14 +18,14 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
-def Recipes (G : Alphabet Q) (c : Code Q S) (k : ℕ) :=
-  ∀ g, Tile G c k (alphabetSpace G g)
+def Recipes (G : Alphabet Q) (c : Code Q S) (k : ℕ) (radius : ℕ := k) :=
+  ∀ g, Tile G c k (alphabetSpace G g) radius
 
-structure Layout (G : Alphabet Q) (c : Code Q S) (k : ℕ) where
+structure Layout (G : Alphabet Q) (c : Code Q S) (k : ℕ) (radius : ℕ := k) where
   script : ∀ g, Script G (grid (G.input g) S) (grid (G.output g) S)
   time : ℕ
   count : ℕ
@@ -34,11 +34,11 @@ structure Layout (G : Alphabet Q) (c : Code Q S) (k : ℕ) where
   ticks : ∀ g, (script g).ticks = time
   size : ∀ g, (script g).events.length ≤ count
   space : ∀ g, (script g).space ≤ width
-  protects : ∀ g, Protects c k (alphabetSpace G g) (script g)
+  protects : ∀ g, Protects c k (alphabetSpace G g) (script g) radius
 
 variable {c : Code Q S}
 
-def Recipes.layout [Finite G.Symbol] (v : Recipes G c k) : Layout G c k := by
+def Recipes.layout [Finite G.Symbol] (v : Recipes G c k ρ) : Layout G c k ρ := by
   let _ := Fintype.ofFinite G.Symbol
   let w := univ.sup (fun g => (v g).duration)
   let t := fun g => w - (v g).duration
@@ -52,12 +52,12 @@ def Recipes.layout [Finite G.Symbol] (v : Recipes G c k) : Layout G c k := by
   exact fun g => le_sup (f := fun i => (u i).space) (mem_univ g)
 
 theorem Protects.place {Y : Space Q B A} {u : Script G (grid A S) (grid B S)}
-    (h : Protects c k Y u) (he : u.events.length ≤ m)
+    (h : Protects c k Y u ρ) (he : u.events.length ≤ m)
     (a : Fin m → Bool) (ha : tally a ≤ k) :
-    grouping ((Script.place u he).path a) ≤ (cut c k).through (Clean A) (Clean B) Y := by
+    grouping ((Script.place u he).path a) ≤ (cut c ρ).through (Clean A) (Clean B) Y := by
   rintro _ ⟨M, hm, rfl⟩
   rw [Net.path_eq_span_histories _ _ (Script.place_once _ _)] at hm
-  let V := (cut c k).through (Clean A) (Clean B) Y
+  let V := (cut c ρ).through (Clean A) (Clean B) Y
   refine Submodule.span_induction (p := fun m _ => blocks m ∈ V) ?_ V.zero_mem
     (fun _ _ _ _ => V.add_mem) (fun z _ _ => V.smul_mem z) hm
   rintro _ ⟨d, i, rfl⟩

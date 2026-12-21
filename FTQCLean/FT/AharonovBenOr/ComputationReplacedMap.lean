@@ -18,7 +18,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -29,7 +29,7 @@ def decodedRun (c : Code Q S) (v : Script H S S) (P : Book G S m) (u : Net G J A
   (repeatedRead c v r B).comp ((P.execute r u a d).comp (repeatedEncode c r A))
 
 theorem Corrects.simple_run [Nonempty Q] (hc : Corrects c q v) (hr : RecoveryRange c v)
-    (hk : k ≤ q) (hp : P.LocalRule (cut c k) k) (hu : u.Simple)
+    (hk : ρ ≤ q) (hp : P.LocalRule (cut c ρ) k) (hu : u.Simple)
     (ha : ∀ j, Labels.Sparse k (a j)) (d : Hardware G (sites m r J)) :
     (decodedRun c v P u a d).map = u.ideal.map := by
   obtain ⟨T, ht⟩ := u.simple_thin hu

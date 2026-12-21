@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -30,7 +30,7 @@ variable [Nonempty S] [Nonempty Q] [Nonempty B]
 open SignedClock
 
 theorem Corrects.coherent (hc : Corrects c q v) (hr : RecoveryRange c v)
-    (hb : k + 1 ≤ q) (hl : P.LocalRule (cut c k) k) (hv : Consistent R c k)
+    (hb : ρ + 1 ≤ q) (hl : P.LocalRule (cut c ρ) k) (hv : Consistent R c k ρ)
     (hs : P.Schedule w p) (hw : 1 ≤ w) (hp : 1 ≤ p) (hm : 1 ≤ m) (hk : 0 < k)
     (u : Net G J start B) (hu : Completed D (front u)) (hn : u.Numbered) (ht : u.Timed)
     (f : Wire B Q → O) {ε : ℝ} (hε : 0 < ε) :

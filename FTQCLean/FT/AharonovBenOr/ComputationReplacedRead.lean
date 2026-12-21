@@ -18,7 +18,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -46,8 +46,8 @@ theorem Observes.replaced (hw : Observes w u h D g)
 variable [Nonempty S] {C : Companion G}
 
 theorem Corrects.sparse_replaced [Nonempty Q] [Nonempty B]
-    (hc : Corrects c q v) (hr : RecoveryRange c v) (hk : k + 1 ≤ q)
-    (hp : P.LocalRule (cut c k) k) (hd : Consistent R c k)
+    (hc : Corrects c q v) (hr : RecoveryRange c v) (hk : ρ + 1 ≤ q)
+    (hp : P.LocalRule (cut c ρ) k) (hd : Consistent R c k ρ)
     {u : Net G J start B} (hu : Completed C u) (e : B ↪ J) (f : Wire B Q → O)
     {a : J → Labels m r} (ha : ∀ j, Labels.Sparse k (a j)) (d : Hardware G (sites m r J)) :
     let w := (Terminal.root G e).compile P R r
@@ -55,7 +55,7 @@ theorem Corrects.sparse_replaced [Nonempty Q] [Nonempty B]
     born (f ∘ R.ballot r B) (((w.finish b).run (flatten m r a) d).map 1) = u.expected f := by
   intro w b
   have hw := sparse_observation hc hr hk hp hd u e f ha
-  have he := hc.replaced_channel hr (by omega : k ≤ q) hp hu ha d
+  have he := hc.replaced_channel hr (by omega : ρ ≤ q) hp hu ha d
   funext z
   rw [born, Net.expected, born, ← he, decodedRun, KrausFamily.map_comp,
     KrausFamily.map_comp, repeated_closed, ← KrausFamily.map_comp, trace_dual,

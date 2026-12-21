@@ -22,9 +22,9 @@ variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
 open scoped ComplexOrder
 
 def Protects (c : Code Q S) (k : ℕ) (Y : Space Q B A)
-    (u : Script G (grid A S) (grid B S)) :=
+    (u : Script G (grid A S) (grid B S)) (radius : ℕ := k) :=
   ∀ {n}, n ≤ k → ∀ {M}, Branch u n M →
-    blocks M ∈ (cut c k).through (Clean A) (Clean B) Y
+    blocks M ∈ (cut c radius).through (Clean A) (Clean B) Y
 
 theorem protects_trailing [Nonempty S] [Nonempty B] {c : Code Q S}
     {u : Script G.clocked (grid A S) (grid B S)} {Y : Space Q B A}

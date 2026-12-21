@@ -19,7 +19,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -43,8 +43,8 @@ theorem initial_test [DecidableEq O] (u : Net G J A B) (e : B ↪ J) (f : Wire B
   simpa only [Matrix.mul_one] using test_resolution f (1 : Act Q B B)
 
 theorem Observes.step [Nonempty Q] [Nonempty B]
-    (hc : Corrects c q v) (hr : RecoveryRange c v) (hk : k + 1 ≤ q)
-    (hp : P.LocalRule (cut c k) k) (hd : Consistent R c k)
+    (hc : Corrects c q v) (hr : RecoveryRange c v) (hk : ρ + 1 ≤ q)
+    (hp : P.LocalRule (cut c ρ) k) (hd : Consistent R c k ρ)
     {a : J × Fin m → Bool} (hu : Observes w u (Book.promote k a) D g) :
     Observes (w.expand P R) (P.grow u) a
       (fun z => (compareBlocks c v B).adjoint.map (D z)) (g ∘ voted R.vote) := by
@@ -53,7 +53,7 @@ theorem Observes.step [Nonempty Q] [Nonempty B]
   · intro _
     rw [← map_sum, hu.resolves, pull_one _ (hr.compare_tp _)]
   intro z x hx y hy
-  have hf := hc.filter_fit hr (by omega : k ≤ q) e (he z)
+  have hf := hc.filter_fit hr (by omega : ρ ≤ q) e (he z)
   obtain ⟨b, hb, ho⟩ := read_panel (v := w) hp hd hf hx hy
   exact hu.report z b hb _ ho
 

@@ -76,6 +76,7 @@ import FTQCLean.FT.AharonovBenOr.ComputationUniversalHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationControlSeparation
 import FTQCLean.FT.AharonovBenOr.ComputationHardwareHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationReservePhysical
+import FTQCLean.FT.AharonovBenOr.ComputationRadiusHeadline
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -3062,3 +3063,18 @@ run_cmd checkPhysicalAxioms #[
     ``LevelReduction.ComputationCode.Definition20.armed_time,
     ``LevelReduction.ComputationCode.Definition20.armed_space,
     ``LevelReduction.ComputationCode.Definition20.armed_physical]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.ComputationCode.scaled_cost,
+    ``LevelReduction.ComputationCode.Definition20.theorem12_13_radius,
+    ``LevelReduction.ComputationCode.Definition20.startWide_timed,
+    ``LevelReduction.ComputationCode.Definition20.startWide_step,
+    ``LevelReduction.ComputationCode.Definition20.wide_tail,
+    ``LevelReduction.ComputationCode.Definition20.wide_reader,
+    ``LevelReduction.ComputationCode.Definition20.wide_install,
+    ``LevelReduction.ComputationCode.Definition20.wide_fit,
+    ``LevelReduction.ComputationCode.Definition20.wide_compatible,
+    ``LevelReduction.ComputationCode.Definition20.machine_fits,
+    ``LevelReduction.ComputationCode.Definition20.margin_radius,
+    ``LevelReduction.ComputationCode.Definition20.radiusRun_level,
+    ``LevelReduction.ComputationCode.Definition20.radiusRun_spec]

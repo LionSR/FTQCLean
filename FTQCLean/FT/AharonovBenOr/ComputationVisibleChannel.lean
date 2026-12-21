@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -39,7 +39,7 @@ theorem visible_channel {o : B → F} {K T : Device Q A B} {L R : Device Q A F}
   simpa using hx.symm
 
 theorem Corrects.replaced_channel [Nonempty Q] (hc : Corrects c q v)
-    (hr : RecoveryRange c v) (hk : k ≤ q) (hp : P.LocalRule (cut c k) k)
+    (hr : RecoveryRange c v) (hk : ρ ≤ q) (hp : P.LocalRule (cut c ρ) k)
     (hu : Completed D u) (ha : ∀ j, Labels.Sparse k (a j))
     (d : Hardware G (sites m r J)) :
     (decodedRun c v P u a d).map = u.ideal.map := by

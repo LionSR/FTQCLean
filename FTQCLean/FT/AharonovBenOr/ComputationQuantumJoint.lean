@@ -18,7 +18,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -30,8 +30,8 @@ variable {P : Book G S m} {c : Code Q S} {v : Script H S S} {R : Reader G S m}
 variable [Nonempty S] [Finite O] [DecidableEq O] {C : Companion G}
 
 theorem Corrects.sparse_joint [Nonempty Q] [Nonempty B]
-    (hc : Corrects c q v) (hr : RecoveryRange c v) (hk : k + 1 ≤ q)
-    (hp : P.LocalRule (cut c k) k) (hd : Consistent R c k)
+    (hc : Corrects c q v) (hr : RecoveryRange c v) (hk : ρ + 1 ≤ q)
+    (hp : P.LocalRule (cut c ρ) k) (hd : Consistent R c k ρ)
     (hc' : P.Aligned C) {u : Net G J start B} (hu : Completed C u)
     (e : B ↪ J) (f : Wire B Q → O)
     {a : J → Labels m r} (ha : ∀ j, Labels.Sparse k (a j)) :
@@ -46,7 +46,7 @@ theorem Corrects.sparse_joint [Nonempty Q] [Nonempty B]
   funext z
   rw [he, born, Net.expected, born, trace_dual, trace_dual, pull_comp,
     hw.pull_complete hT' (pull_one _ hT) (b.response_le _ hK'),
-    hc.mixed_mass hr (by omega : k ≤ q) hp hc' hu ha hK',
+    hc.mixed_mass hr (by omega : ρ ≤ q) hp hc' hu ha hK',
     pull_one _ hK, region_identity, one_mul]
 
 end

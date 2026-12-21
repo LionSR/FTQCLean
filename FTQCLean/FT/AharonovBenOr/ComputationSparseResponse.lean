@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -25,8 +25,8 @@ variable {P : Book G S m} {c : Code Q S} {v : Script H S S}
 variable {a : J → Labels m r} {u : Net G J A B}
     {L : Pull Q (region S r A) (region S r B)}
 
-theorem Corrects.compress (hc : Corrects c q v) (hk : k ≤ q)
-    (hp : P.LocalRule (cut c k) k) (x : Q) (ha : ∀ j, Labels.Sparse k (a j))
+theorem Corrects.compress (hc : Corrects c q v) (hk : ρ ≤ q)
+    (hp : P.LocalRule (cut c ρ) k) (x : Q) (ha : ∀ j, Labels.Sparse k (a j))
     (hl : L ∈ (P.compile r u).response (flatten m r a)) :
     (repeatedEncode c r A).adjoint.map.comp (L.comp (repeatedRead c v r B).adjoint.map) ∈
       LevelReduction.cross (u.path (fun _ => false)) := by
@@ -35,8 +35,8 @@ theorem Corrects.compress (hc : Corrects c q v) (hk : k ≤ q)
   have he : (fun y => Labels.bad k (a y)) = (fun _ => false) := funext ha
   exact he ▸ hc.recursive hk hp x r u a M hm i j
 
-theorem Corrects.pure (hc : Corrects c q v) (hk : k ≤ q)
-    (hp : P.LocalRule (cut c k) k) (x : Q) (hu : u.Simple)
+theorem Corrects.pure (hc : Corrects c q v) (hk : ρ ≤ q)
+    (hp : P.LocalRule (cut c ρ) k) (x : Q) (hu : u.Simple)
     (ha : ∀ j, Labels.Sparse k (a j))
     (hl : L ∈ (P.compile r u).response (flatten m r a)) :
     ∃ z : ℂ, (repeatedEncode c r A).adjoint.map.comp

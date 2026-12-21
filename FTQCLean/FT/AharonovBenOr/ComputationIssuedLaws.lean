@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -32,8 +32,8 @@ variable (D : NativeCompiler W S k)
 open Release
 
 variable [Nonempty S] [Nonempty B] [Fintype J]
-    (h : Definition20 (alphabet W) W S q 1) (hc : D.Compatible h)
-    (hk : 0 < k) (hq : 2 * k ≤ q)
+    (h : Definition20 (alphabet W) W S q ℓ) (hc : D.Compatible h ρ)
+    (hk : 0 < k) (hq : ρ + 1 ≤ q)
     (u : Net (alphabet W).clocked J start B) (hn : u.Numbered) (ht : u.Timed)
 
 variable [Fintype O] [DecidableEq O] (f : Wire B Q → O)
@@ -45,7 +45,7 @@ theorem issued_law (hε : 0 < ε) :
   classical
   let _ := h.universal.alphabet_size
   let ho := D.expense hk u hn ht ε
-  have hw := h.corrects.timed_law h.range (by omega : k + 1 ≤ q)
+  have hw := h.corrects.timed_law h.range hq
     hc.localRule hc.readerRule hc.alignment hk u (source_completed _) hn ho.timed
     (fun _ => W.blank) f (precision_pos hε) rfl
   intro z Ω _ law hl d
@@ -59,7 +59,7 @@ theorem issued_local (hε : 0 < ε) :
   classical
   let _ := h.universal.alphabet_size
   let ho := D.expense hk u hn ht ε
-  have hs := h.corrects.coherent h.range (by omega : k + 1 ≤ q)
+  have hs := h.corrects.coherent h.range hq
     hc.localRule hc.readerRule D.schedule D.goodPeriod D.goodWidth D.goodSlots hk
     u (source_completed _) hn ht f (by positivity : 0 < min ε 1 / 2)
   dsimp only at hs

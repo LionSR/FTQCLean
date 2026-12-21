@@ -23,12 +23,13 @@ variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
 
 open scoped ComplexOrder
 
-structure Tile (G : Alphabet Q) (c : Code Q S) (k : ℕ) (Y : Space Q B A) where
+structure Tile (G : Alphabet Q) (c : Code Q S) (k : ℕ) (Y : Space Q B A)
+    (radius : ℕ := k) where
   duration : ℕ
   make : ℕ → Script G (grid A S) (grid B S)
   timed : ∀ t, (make t).Timed
   ticks : ∀ t, (make t).ticks = duration + t
-  protects : ∀ t, Protects c k Y (make t)
+  protects : ∀ t, Protects c k Y (make t) radius
 
 def Tile.after [Nonempty S] [Nonempty B] {c : Code Q S}
     {u : Script G.clocked (grid A S) (grid B S)} {Y : Space Q B A}
@@ -43,7 +44,7 @@ open Target
 
 namespace Definition20
 
-variable (h : Definition20 (alphabet W) W S q 1)
+variable (h : Definition20 (alphabet W) W S q ℓ)
 
 include h in
 theorem sites : Nonempty S := Fintype.card_pos_iff.mp

@@ -3494,6 +3494,14 @@ import FTQCLean.FT.AharonovBenOr.ComputationReserveReset
 import FTQCLean.FT.AharonovBenOr.ComputationReserveParallel
 import FTQCLean.FT.AharonovBenOr.ComputationReserveActive
 import FTQCLean.FT.AharonovBenOr.ComputationReservePhysical
+import FTQCLean.FT.AharonovBenOr.ComputationRadiusTile
+import FTQCLean.FT.AharonovBenOr.ComputationRadiusBlank
+import FTQCLean.FT.AharonovBenOr.ComputationRadiusRecipes
+import FTQCLean.FT.AharonovBenOr.ComputationRadiusReader
+import FTQCLean.FT.AharonovBenOr.ComputationRadiusCompiler
+import FTQCLean.FT.AharonovBenOr.ComputationRadiusMachine
+import FTQCLean.FT.AharonovBenOr.ComputationRadiusExecution
+import FTQCLean.FT.AharonovBenOr.ComputationRadiusHeadline
 import FTQCLean.FT.Tower.BaconShor5Compile
 import FTQCLean.FT.Tower.BaconShor5Inject
 import FTQCLean.FT.ExRec.HilbertMemorySim

@@ -52,8 +52,8 @@ def ReadsBlock (c : Code Q S) (k : ℕ) (vote : Wire S Q → Q)
   ∀ H ∈ W, ∀ R : Matrix (Wire S Q) Q ℂ, (cut c k).write R → ∀ x a, (H * R) x a ≠ 0 →
     ∀ y : Wire S Q, Off child x y → vote y = a
 
-def Consistent (R : Reader G S m) (c : Code Q S) (k : ℕ) : Prop :=
-  ∀ h, tally h ≤ k → ReadsBlock c k R.vote (h ∘ R.last) (R.body.path h)
+def Consistent (R : Reader G S m) (c : Code Q S) (k : ℕ) (radius : ℕ := k) : Prop :=
+  ∀ h, tally h ≤ k → ReadsBlock c radius R.vote (h ∘ R.last) (R.body.path h)
 
 theorem contract_output (h : Fits (cut c k) U V) {vote : Wire S Q → Q}
     {δ : grid B S → Bool} {x y : Wire (grid B S) Q}

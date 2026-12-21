@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -29,8 +29,8 @@ theorem nested_cut {I J K L R T : Type} [Fintype J] [Fintype K] [Fintype L] [Fin
     (h : a * (b * x * d) * e ∈ U) : a * b * x * (d * e) ∈ U := by
   simpa only [Matrix.mul_assoc] using h
 
-theorem Corrects.recursive (hc : Corrects c q v) (hk : k ≤ q)
-    (hp : P.LocalRule (cut c k) k) (x : Q) (r : ℕ)
+theorem Corrects.recursive (hc : Corrects c q v) (hk : ρ ≤ q)
+    (hp : P.LocalRule (cut c ρ) k) (x : Q) (r : ℕ)
     (u : Net G J A B) (a : J → Labels m r) :
     ∀ M ∈ (P.compile r u).path (flatten m r a), ∀ i j,
       (repeatedRead c v r B).op i * M * (repeatedEncode c r A).op j ∈
@@ -46,7 +46,7 @@ theorem Corrects.recursive (hc : Corrects c q v) (hk : k ≤ q)
     intro M hm i j
     have hu := ih (P.grow u) (descendants a) M hm i.2 j.1
     have ht := hp.reduce x _ _ hu (fun s => hc.use_reads hk (i.1 s))
-      (fun _ => code_writes c k)
+      (fun _ => code_writes c ρ)
     have he (N : Act Q (grid B S) (grid A S)) :
         (compareBlocks c v B).op i.1 * N * c.columns A =
         bank (fun z : B => (useBlock c v).op (i.1 z)) * blocks N *

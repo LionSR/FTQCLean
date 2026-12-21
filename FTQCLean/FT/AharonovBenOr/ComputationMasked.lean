@@ -18,7 +18,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -31,7 +31,7 @@ variable [Nonempty S] [Nonempty Q] [Nonempty B]
 open SignedClock
 
 theorem Corrects.masked [Finite O] (hc : Corrects c q v) (hr : RecoveryRange c v)
-    (hb : k + 1 ≤ q) (hp : P.LocalRule (cut c k) k) (hv : Consistent R c k)
+    (hb : ρ + 1 ≤ q) (hp : P.LocalRule (cut c ρ) k) (hv : Consistent R c k ρ)
     (u : Net G J start B) (hu : Completed D (front u))
     (f : Wire B Q → O) (d : Hardware G (Occurrence P R r u))
     (F : Finset (Occurrence P R r u)) (hg : coarse (locate P R r u) k F = ∅) :
@@ -41,7 +41,7 @@ theorem Corrects.masked [Finite O] (hc : Corrects c q v) (hr : RecoveryRange c v
   exact hc.sparse_replaced hr hb hp hv hu (leaf J B) f ((classified _).mp hg) _
 
 theorem Corrects.coherent_error [Fintype O] (hc : Corrects c q v) (hr : RecoveryRange c v)
-    (hb : k + 1 ≤ q) (hp : P.LocalRule (cut c k) k) (hv : Consistent R c k)
+    (hb : ρ + 1 ≤ q) (hp : P.LocalRule (cut c ρ) k) (hv : Consistent R c k ρ)
     (hk : 0 < k) (u : Net G J start B) (hu : Completed D (front u))
     (hn : (executed P R r u).events.Nodup) (f : Wire B Q → O)
     (d : Hardware G (Occurrence P R r u)) (hd : d.Close (limit m)) :

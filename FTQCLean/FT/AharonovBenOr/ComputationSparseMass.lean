@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -27,7 +27,7 @@ variable {a : J → Labels m r} {u : Net G J start B}
     {L : Pull Q (region S r start) (region S r B)}
 
 theorem Corrects.pure_mass [Nonempty Q] (hc : Corrects c q v) (hr : RecoveryRange c v)
-    (hk : k ≤ q) (hp : P.LocalRule (cut c k) k) (hu : u.Simple)
+    (hk : ρ ≤ q) (hp : P.LocalRule (cut c ρ) k) (hu : u.Simple)
     (ha : ∀ j, Labels.Sparse k (a j))
     (hl : L ∈ (P.compile r u).response (flatten m r a)) (M : Act Q B B) :
     (L ((repeatedRead c v r B).adjoint.map M)).trace =

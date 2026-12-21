@@ -51,7 +51,7 @@ theorem protect_level (ε : ℝ) :
 theorem protect_spec (hε : 0 < ε) :
     (h.protect hf hk hq u ht ε).Simulates u (h.native hf hq).budget (h.native hf hq).rate ε := by
   let _ := h.sites
-  exact ((h.native hf hq).issue_simulates h (h.native_compatible hf hq) hk hq
+  exact ((h.native hf hq).issue_simulates h (h.native_compatible hf hq) hk (by omega)
     (canonical u) (canonical_numbered u) ((canonical_timed u).mpr ht) hε).canonical
 
 /-- A single strictly positive noise bound and a single budget for the

@@ -18,7 +18,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -30,7 +30,7 @@ variable {α : A → Bool} {β : B → Bool} {U : Space Q B A}
 variable [Nonempty B] {e : B ↪ J}
 
 theorem last_panel {W : Space Q (grid B S) (grid A S)}
-    (hw : Fits (cut c k) U (grouping W)) (hr : Consistent R c k)
+    (hw : Fits (cut c ρ) U (grouping W)) (hr : Consistent R c k ρ)
     {h : J × Fin m → Bool} {x y : Wire (grid B S) Q}
     (hx : Populated (serial ((R.panel e).net.path h) W) x)
     (hy : Off (h ∘ R.below e) x y) :
@@ -50,8 +50,8 @@ theorem last_panel {W : Space Q (grid B S) (grid A S)}
 
 variable {v : Terminal G J B} {h : J × Fin m → Bool}
 
-theorem read_panel [Nonempty Q] (l : P.LocalRule (cut c k) k) (hr : Consistent R c k)
-    (hw : Fits (cut c k) U (grouping W)) {x y : Wire (grid B S) Q}
+theorem read_panel [Nonempty Q] (l : P.LocalRule (cut c ρ) k) (hr : Consistent R c k ρ)
+    (hw : Fits (cut c ρ) U (grouping W)) {x y : Wire (grid B S) Q}
     (hx : Populated ((v.expand P R).emerge h W) x)
     (hy : Off (h ∘ (v.expand P R).marks) x y) :
     ∃ a, Populated (v.emerge (Book.promote k h) U) a ∧

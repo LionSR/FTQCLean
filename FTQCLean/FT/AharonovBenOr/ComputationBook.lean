@@ -18,7 +18,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -26,11 +26,11 @@ variable {c : Code Q S}
 
 namespace Layout
 
-variable (v : Layout G c k) (h : v.count ≤ m)
+variable (v : Layout G c k ρ) (h : v.count ≤ m)
 
 def book : Book G S m := ⟨fun g => Script.place (v.script g) ((v.size g).trans h)⟩
 
-theorem localRule : (v.book h).LocalRule (cut c k) k :=
+theorem localRule : (v.book h).LocalRule (cut c ρ) k :=
   fun g a ha =>
     Protects.place (u := v.script g) (v.protects g) ((v.size g).trans h) a ha
 
@@ -50,10 +50,7 @@ open Target
 
 namespace Definition20
 
-variable (h : Definition20 (alphabet W) W S q 1)
-
-include h in
-theorem ports (g : (alphabet W).clocked.Symbol) :
+theorem ports (h : Definition20 (alphabet W) W S q ℓ) (g : (alphabet W).clocked.Symbol) :
     0 < max (Fintype.card ((alphabet W).clocked.input g))
       (Fintype.card ((alphabet W).clocked.output g)) := by
   rcases g with _ | (_ | _ | _ | _)
@@ -63,6 +60,8 @@ theorem ports (g : (alphabet W).clocked.Symbol) :
   · exact lt_of_lt_of_le (show 0 < Fintype.card one by decide) (le_max_left _ _)
   · exact lt_of_lt_of_le (show 0 < Fintype.card one by decide) (le_max_right _ _)
   exact lt_of_lt_of_le (show 0 < Fintype.card one by decide) (le_max_left _ _)
+
+variable (h : Definition20 (alphabet W) W S q 1)
 
 def layout (hf : W.letters.Finite) (hq : 2 * k ≤ q) :
     Layout (alphabet W).clocked h.code k :=

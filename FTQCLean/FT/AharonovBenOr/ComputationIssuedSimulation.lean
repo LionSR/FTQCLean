@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -32,8 +32,8 @@ variable (D : NativeCompiler W S k)
 open Release
 
 variable [Nonempty S] [Nonempty B] [Fintype J]
-    (h : Definition20 (alphabet W) W S q 1) (hc : D.Compatible h)
-    (hk : 0 < k) (hq : 2 * k ≤ q)
+    (h : Definition20 (alphabet W) W S q ℓ) (hc : D.Compatible h ρ)
+    (hk : 0 < k) (hq : ρ + 1 ≤ q)
     (u : Net (alphabet W).clocked J start B) (hn : u.Numbered) (ht : u.Timed)
 
 include h hc hq in

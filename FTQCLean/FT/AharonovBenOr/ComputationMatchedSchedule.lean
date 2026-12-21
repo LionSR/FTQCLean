@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -27,7 +27,7 @@ variable {W : SetUp Q} {c : Code Q S}
 
 namespace Prepared
 
-variable (L : Prepared W c k) (hm : L.count ≤ m)
+variable (L : Prepared W c k ρ) (hm : L.count ≤ m)
 
 def released : Released ((L.toLayout.book hm).recipe none) :=
   Classical.choice (Released.exists_of_tail
@@ -43,8 +43,8 @@ theorem schedule (h : ∀ g, 0 < max (Fintype.card ((alphabet W).clocked.input g
   (L.released hm).schedule (L.toLayout.schedule hm h)
 
 theorem rule [Nonempty Q] {u : Script G S S} (hc : Corrects c q u)
-    (hr : RecoveryRange c u) (hk : k ≤ q) :
-    (L.matched hm).LocalRule (cut c k) k :=
+    (hr : RecoveryRange c u) (hk : ρ ≤ q) :
+    (L.matched hm).LocalRule (cut c ρ) k :=
   (L.released hm).rule (L.toLayout.localRule hm) hc hr hk
 
 end Prepared

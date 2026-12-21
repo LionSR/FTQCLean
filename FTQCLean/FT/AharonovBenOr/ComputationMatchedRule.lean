@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -30,9 +30,9 @@ namespace Released
 variable {P : Book (alphabet W).clocked S m} (d : Released (P.recipe none))
 
 theorem rule [Nonempty Q] {c : Code Q S} {u : Script G S S}
-    (hp : P.LocalRule (cut c k) k) (hc : Corrects c q u)
-    (hr : RecoveryRange c u) (hk : k ≤ q) :
-    d.book.LocalRule (cut c k) k := by
+    (hp : P.LocalRule (cut c ρ) k) (hc : Corrects c q u)
+    (hr : RecoveryRange c u) (hk : ρ ≤ q) :
+    d.book.LocalRule (cut c ρ) k := by
   intro g a ha
   rcases g with _ | (x | _ | _ | _)
   · rintro _ ⟨M, hm, rfl⟩
@@ -61,13 +61,13 @@ theorem wait_tail (t : ℕ) : WaitTail ((h.tiles hq none).make t) := by
 
 end Definition20
 
-structure Prepared (W : SetUp Q) (c : Code Q S) (k : ℕ)
-    extends Layout (alphabet W).clocked c k where
+structure Prepared (W : SetUp Q) (c : Code Q S) (k : ℕ) (radius : ℕ := k)
+    extends Layout (alphabet W).clocked c k radius where
   tail : WaitTail (script none)
 
 def Recipes.prepare [Finite (alphabet W).clocked.Symbol] {c : Code Q S}
-    (v : Recipes (alphabet W).clocked c k)
-    (ht : ∀ t, WaitTail ((v none).make t)) : Prepared W c k :=
+    (v : Recipes (alphabet W).clocked c k ρ)
+    (ht : ∀ t, WaitTail ((v none).make t)) : Prepared W c k ρ :=
   ⟨v.layout, ht (v.layout.time - (v none).duration)⟩
 
 def Definition20.prepared (h : Definition20 (alphabet W) W S q 1)

@@ -17,7 +17,7 @@ namespace FTQCLean.AharonovBenOr.LevelReduction.ComputationCode
 noncomputable section
 
 variable {Q A B C F S X Y R T U V : Ports} {G H K : Alphabet Q} {J I O L : Type}
-    {s t w d m k r b n ℓ q : ℕ}
+    {s t w d m k r b n ℓ q ρ : ℕ}
 
 open scoped ComplexOrder
 
@@ -28,11 +28,11 @@ variable {α : A → Bool} {β : B → Bool} {U : Space Q B A}
 
 open Book
 
-variable (l : P.LocalRule (cut c k) k) (h : J × Fin m → Bool)
+variable (l : P.LocalRule (cut c ρ) k) (h : J × Fin m → Bool)
 
 include l in
 theorem clean_fit (ha : ∀ j, promote k h j = false) (u : Net G J A B) :
-    ∃ e : Fits (cut c k) (u.path (promote k h)) (grouping ((P.grow u).path h)),
+    ∃ e : Fits (cut c ρ) (u.path (promote k h)) (grouping ((P.grow u).path h)),
       ∀ i, e.output i = false := by
   induction u with
   | gate j g =>
@@ -62,7 +62,7 @@ theorem clean_fit (ha : ∀ j, promote k h j = false) (u : Net G J A B) :
 include l in
 theorem ready_fit [Nonempty Q] (u : Net G J A B) (D : O → Act Q B B)
     (hd : (∀ z, StableTest (u.path (promote k h)) (D z)) ∨ ∀ j, promote k h j = false) :
-    ∃ e : Fits (cut c k) (u.path (promote k h)) (grouping ((P.grow u).path h)),
+    ∃ e : Fits (cut c ρ) (u.path (promote k h)) (grouping ((P.grow u).path h)),
       ∀ z, CommutesOn (u.path (promote k h)) e.output (D z) := by
   rcases hd with hd | hd
   · let e := l.fit (Classical.arbitrary Q) h u
