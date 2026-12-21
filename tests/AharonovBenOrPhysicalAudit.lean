@@ -89,6 +89,7 @@ import FTQCLean.FT.AharonovBenOr.ComputationReferenceHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationCodingHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationInterfaceHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationPrinterUniversal
+import FTQCLean.FT.AharonovBenOr.PrinterRawUniversal
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -3487,3 +3488,59 @@ run_cmd checkPhysicalAxioms #[
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_open_polytime,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_open_file,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_open_universal]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.CircuitCode.Wiring.base_add,
+    ``LevelReduction.CircuitCode.Wiring.base_intervals,
+    ``LevelReduction.CircuitCode.Wiring.placed_add,
+    ``LevelReduction.CircuitCode.Wiring.Band.first,
+    ``LevelReduction.CircuitCode.Wiring.Band.join,
+    ``LevelReduction.CircuitCode.Wiring.Band.congr,
+    ``LevelReduction.CircuitCode.Wiring.Band.repeat,
+    ``LevelReduction.CircuitCode.Wiring.Band.uniform,
+    ``LevelReduction.CircuitCode.Wiring.Band.block,
+    ``LevelReduction.CircuitCode.Wiring.Band.segments,
+    ``LevelReduction.CircuitCode.Wiring.total_next,
+    ``LevelReduction.CircuitCode.Wiring.total_fold,
+    ``LevelReduction.CircuitCode.Wiring.Parses.count_eq,
+    ``LevelReduction.CircuitCode.segments_fast,
+    ``LevelReduction.CircuitCode.flexible_repeat,
+    ``LevelReduction.CircuitCode.index_prime,
+    ``LevelReduction.CircuitCode.Describes.distinct,
+    ``LevelReduction.CircuitCode.DistinctRows.side,
+    ``LevelReduction.CircuitCode.DistinctRows.wires,
+    ``LevelReduction.CircuitCode.Tiling.distinct,
+    ``LevelReduction.CircuitCode.Tiling.addressed,
+    ``LevelReduction.CircuitCode.portAt_pos,
+    ``LevelReduction.CircuitCode.register_fast,
+    ``LevelReduction.CircuitCode.register_parses,
+    ``LevelReduction.CircuitCode.original_rank,
+    ``LevelReduction.CircuitCode.selected_port,
+    ``LevelReduction.CircuitCode.Tags.more,
+    ``LevelReduction.CircuitCode.Tiling.choices,
+    ``LevelReduction.CircuitCode.Tiling.ordinary,
+    ``LevelReduction.CircuitCode.Spells.ordinary,
+    ``LevelReduction.CircuitCode.Describes.renamed,
+    ``LevelReduction.CircuitCode.RawRead.index,
+    ``LevelReduction.CircuitCode.RawRead.seq,
+    ``LevelReduction.CircuitCode.replace_segments,
+    ``LevelReduction.CircuitCode.expand_register,
+    ``LevelReduction.CircuitCode.first_read,
+    ``LevelReduction.CircuitCode.raw_pass,
+    ``LevelReduction.CircuitCode.raw_recursive,
+    ``LevelReduction.CircuitCode.raw_protected,
+    ``LevelReduction.CircuitCode.later_fast,
+    ``LevelReduction.CircuitCode.power_fast,
+    ``LevelReduction.CircuitCode.raw_pass_fast,
+    ``LevelReduction.CircuitCode.raw_fast,
+    ``LevelReduction.CircuitCode.raw_body_fast,
+    ``LevelReduction.CircuitCode.input_symbols,
+    ``LevelReduction.CircuitCode.raw_machine,
+    ``LevelReduction.CircuitCode.raw_scheduled,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.raw_simulation,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.raw_deployment,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.QuditFile.unique,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.QuditFile.bounds,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.issue_qudit,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_qudit_polytime,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_qudit_file]
