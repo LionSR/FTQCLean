@@ -41,6 +41,8 @@ import FTQCLean.FT.AharonovBenOr.PolynomialMachineInputSeparation
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineChannel
 import FTQCLean.FT.AharonovBenOr.PolynomialDensityPhaseGap
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineSource
+import FTQCLean.FT.AharonovBenOr.UniversalFieldThreshold
+import FTQCLean.FT.AharonovBenOr.UniversalPlacementGap
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -671,4 +673,77 @@ run_cmd checkPhysicalAxioms #[
     ``LevelReduction.Entrance.joint_output,
     ``LevelReduction.Entrance.local_output,
     ``LevelReduction.Entrance.simulation,
-    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.universal_source]
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.universal_source,
+    ``PolynomialDensity.tangent_bracket,
+    ``PolynomialDensity.chain_edge,
+    ``PolynomialDensity.bracket_poles,
+    ``PolynomialDensity.AllEdges.poles,
+    ``PolynomialDensity.AllEdges.unit_diagonal,
+    ``PolynomialDensity.AllEdges.full,
+    ``PolynomialDensity.AllEdges.dense,
+    ``PolynomialDensity.factor_entry,
+    ``PolynomialDensity.factor_star,
+    ``PolynomialDensity.factor_continuous,
+    ``PolynomialDensity.factor_real,
+    ``PolynomialDensity.factor_exp,
+    ``PolynomialDensity.located_continuous]
+
+run_cmd checkPhysicalAxioms #[
+    ``PolynomialDensity.Universal.local_closure,
+    ``PolynomialDensity.Universal.tangent,
+    ``PolynomialDensity.site_skew,
+    ``PolynomialDensity.markPair_skew,
+    ``PolynomialDensity.site_agrees,
+    ``PolynomialDensity.SiteBasis.restrict,
+    ``PolynomialDensity.SiteBasis.adjacent,
+    ``PolynomialDensity.SiteBasis.connected,
+    ``PolynomialDensity.SiteBasis.edges,
+    ``PolynomialDensity.SiteBasis.dense,
+    ``PolynomialDensity.away_cut,
+    ``PolynomialDensity.factor_site,
+    ``PolynomialDensity.factor_mark,
+    ``PolynomialDensity.Universal.placed,
+    ``PolynomialDensity.Universal.sites,
+    ``PolynomialDensity.Universal.extension,
+    ``PolynomialDensity.placed_det,
+    ``PolynomialDensity.placements_not_dense,
+    ``PolynomialDensity.relabel_apply,
+    ``PolynomialDensity.relabel_inverse,
+    ``PolynomialDensity.Universal.relabeling,
+    ``LevelReduction.Target.Instruction.tp,
+    ``LevelReduction.Target.unitary_matrix,
+    ``LevelReduction.Target.idle_matrix,
+    ``LevelReduction.Target.blank_matrix,
+    ``LevelReduction.Target.drop_matrix,
+    ``LevelReduction.Target.hold_exact,
+    ``LevelReduction.Target.load_exact,
+    ``LevelReduction.Target.unload_row,
+    ``LevelReduction.Target.allocate_matrix,
+    ``LevelReduction.Target.release_matrix,
+    ``LevelReduction.Target.reserve_exact,
+    ``LevelReduction.Target.return_channel,
+    ``LevelReduction.Target.send_charge,
+    ``LevelReduction.Target.send_matrix,
+    ``LevelReduction.Target.letters_universal,
+    ``LevelReduction.Target.layerCost_pos,
+    ``LevelReduction.Target.letter,
+    ``LevelReduction.Target.word,
+    ``LevelReduction.Target.environment_code,
+    ``LevelReduction.Target.enter_exact,
+    ``LevelReduction.Target.synthesize,
+    ``LevelReduction.Target.compile_channel,
+    ``LevelReduction.Target.complete,
+    ``LevelReduction.Target.approximation,
+    ``LevelReduction.Backend.exists_of_complete,
+    ``LevelReduction.Backend.exists_of_valid,
+    ``LevelReduction.Backend.positive,
+    ``LevelReduction.Backend.costs,
+    ``LevelReduction.Backend.transfer,
+    ``LevelReduction.Entrance.scale_bill,
+    ``LevelReduction.Entrance.scale_one,
+    ``LevelReduction.Entrance.change_bill,
+    ``LevelReduction.Entrance.Simulation.deploy,
+    ``TwoBlockSumBoundary.PolynomialFrame.polynomial_bounded]
+
+run_cmd checkPhysicalAxioms #[
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.universal_field]
