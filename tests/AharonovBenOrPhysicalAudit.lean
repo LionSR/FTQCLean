@@ -83,6 +83,7 @@ import FTQCLean.FT.AharonovBenOr.ComputationSeamBound
 import FTQCLean.FT.AharonovBenOr.ComputationChargeHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationPulsePaths
 import FTQCLean.FT.AharonovBenOr.ComputationExposureSynthesis
+import FTQCLean.FT.AharonovBenOr.ComputationDigitsHeadline
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -3289,3 +3290,37 @@ run_cmd checkPhysicalAxioms #[
     ``LevelReduction.ComputationCode.Definition20.paired_compiler,
     ``LevelReduction.ComputationCode.Definition20.theorem12_13_spread,
     ``LevelReduction.ComputationCode.Definition20.theorem14_spread]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.ComputationCode.Seam.Loaded.normalized,
+    ``LevelReduction.ComputationCode.Seam.full_restrict,
+    ``LevelReduction.ComputationCode.Seam.Retains.point,
+    ``LevelReduction.ComputationCode.Seam.guarded_result,
+    ``LevelReduction.ComputationCode.Seam.selected_joint,
+    ``LevelReduction.ComputationCode.Seam.mixed_adjoint,
+    ``LevelReduction.ComputationCode.Seam.extract_tp,
+    ``LevelReduction.ComputationCode.Seam.extract_pull,
+    ``LevelReduction.ComputationCode.Seam.extract_at,
+    ``LevelReduction.ComputationCode.Seam.matched_outcome,
+    ``LevelReduction.ComputationCode.Seam.measured_tail,
+    ``LevelReduction.ComputationCode.Seam.matched_extend,
+    ``LevelReduction.ComputationCode.Seam.gather_chain,
+    ``LevelReduction.ComputationCode.Seam.digit_read,
+    ``LevelReduction.ComputationCode.Seam.digit_compare,
+    ``LevelReduction.ComputationCode.Seam.primed_names,
+    ``LevelReduction.ComputationCode.Seam.physical_names,
+    ``LevelReduction.ComputationCode.Seam.digit_run,
+    ``LevelReduction.ComputationCode.Seam.read_digits,
+    ``LevelReduction.ComputationCode.Seam.compare_digits,
+    ``LevelReduction.ComputationCode.Seam.digit_distance,
+    ``LevelReduction.ComputationCode.Seam.parents,
+    ``LevelReduction.ComputationCode.Seam.replay_pair,
+    ``LevelReduction.ComputationCode.Seam.limit_strength,
+    ``LevelReduction.ComputationCode.Seam.calibrated,
+    ``LevelReduction.ComputationCode.Seam.compiled_joint,
+    ``LevelReduction.ComputationCode.Seam.compiled_local,
+    ``LevelReduction.ComputationCode.Seam.charged_bill,
+    ``LevelReduction.ComputationCode.Seam.compiled_copies,
+    ``LevelReduction.ComputationCode.Seam.registers,
+    ``LevelReduction.ComputationCode.Seam.hardware,
+    ``LevelReduction.ComputationCode.Definition20.theorem14_two_spread]
