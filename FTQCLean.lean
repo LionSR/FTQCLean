@@ -3407,6 +3407,9 @@ import FTQCLean.FT.AharonovBenOr.ComputationVariableBudget
 import FTQCLean.FT.AharonovBenOr.ComputationVisibleBank
 import FTQCLean.FT.AharonovBenOr.ComputationVisibleChannel
 import FTQCLean.FT.AharonovBenOr.ComputationWaitTail
+import FTQCLean.FT.AharonovBenOr.ComputationBasisMarginal
+import FTQCLean.FT.AharonovBenOr.ComputationAllErased
+import FTQCLean.FT.AharonovBenOr.ComputationSpreadControl
 import FTQCLean.FT.Tower.BaconShor5Compile
 import FTQCLean.FT.Tower.BaconShor5Inject
 import FTQCLean.FT.ExRec.HilbertMemorySim

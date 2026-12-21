@@ -71,6 +71,7 @@ import FTQCLean.FT.AharonovBenOr.WiringChecks
 import FTQCLean.FT.AharonovBenOr.ComputationStateMeasurement
 import FTQCLean.FT.AharonovBenOr.ComputationNoisyBlank
 import FTQCLean.FT.AharonovBenOr.ComputationNativeHeadline
+import FTQCLean.FT.AharonovBenOr.ComputationSpreadControl
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -2875,4 +2876,12 @@ run_cmd checkPhysicalAxioms #[
     ``LevelReduction.ComputationCode.NativeCompiler.issue_schedule,
     ``LevelReduction.ComputationCode.NativeCompiler.issued_law,
     ``LevelReduction.ComputationCode.NativeCompiler.issued_local,
-    ``LevelReduction.ComputationCode.NativeCompiler.issue_simulates]
+    ``LevelReduction.ComputationCode.NativeCompiler.issue_simulates,
+    ``LevelReduction.ComputationCode.BasisCase.state_marginal,
+    ``LevelReduction.ComputationCode.BasisCase.outside_iff,
+    ``LevelReduction.ComputationCode.BasisCase.deviates_iff,
+    ``LevelReduction.ComputationCode.BasisCase.outside_univ,
+    ``LevelReduction.ComputationCode.BasisCase.full_damage,
+    ``LevelReduction.ComputationCode.BasisCase.joint_growth,
+    ``LevelReduction.ComputationCode.BasisCase.pairwise_false,
+    ``LevelReduction.ComputationCode.Grows.of_coupling]

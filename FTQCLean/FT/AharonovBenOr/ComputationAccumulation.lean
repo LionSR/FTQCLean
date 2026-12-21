@@ -56,12 +56,11 @@ theorem Spread.accumulate [Nonempty Q] (h : Spread q ℓ p a E u)
     exact .refl _ _ _
   | @insert j F hj ih =>
     rw [card_insert_of_notMem hj, ← Nat.add_assoc, Nat.add_mul, one_mul] at hb
-    obtain ⟨d⟩ := noise_exists z (z.flags F)
-    have hi := ih (by omega) d
+    have hi := ih (by omega)
     have h' := hc X (source Q X) (source_pos Q X) (source_trace Q X)
       (probe D) (probe_positive D) (probe_trace hD)
-    simp only [source_probe, probe_forward] at h'
-    have hstep := h' s hin F j hj (by omega) d e (fun _ => F.card * ℓ) hi
+    simp only [Grows, source_probe, probe_forward] at h'
+    have hstep := h' s hin F j hj (by omega) (fun _ => F.card * ℓ) hi e
     simpa only [card_insert_of_notMem hj, Nat.add_mul, one_mul] using hstep
 
 end

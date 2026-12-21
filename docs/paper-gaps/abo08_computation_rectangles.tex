@@ -34,6 +34,15 @@ The occurrence count includes waits. A multiblock correction
 partitions this count into nonnegative integers \(w_i\) whose
 \emph{sum} is the number of its faults.
 
+The reading of Definitions~16--17 on pp.~1236--1237 is uniform
+over noise on a fixed occupied set. For an insertion, \texttt{Grows}
+takes a bound valid for every old noise choice to the enlarged
+bound for every new choice. This is the induction invariant in
+\texttt{Spread.accumulate} and its state version. The exceptional
+sites can depend on the noise. The note on spread explains why
+allowing an arbitrary pair of choices while using a bound proved
+for just one old channel is too strong.
+
 Definition~9, p.~1227, and Definition~13, p.~1235, supply exact
 correction and implementation. For Definition~15, p.~1235, write
 \(E\) for the encoding isometry and \(R\) for an untouched reference.

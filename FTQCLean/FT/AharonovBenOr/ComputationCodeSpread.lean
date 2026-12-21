@@ -12,8 +12,9 @@ import FTQCLean.FT.AharonovBenOr.ReductionPatches
 
 The unchanged marginal includes an untouched reference register.
 The comparison uses an occupied path on the actual timed procedure.
-For the quantified adversarial reading, the channel choices may
-depend on the entire path on each side of the comparison.
+Bounds on the old path are uniform over its channel choices.
+The new path may choose arbitrary noise, including a joint channel
+across the struck outputs of its augmented row.
 -/
 
 open scoped Kronecker
@@ -58,6 +59,26 @@ def withReference (D : Device Q A B) (ρ : Act Q (side A R) (side A R)) :
     Act Q (side B R) (side B R) :=
   (tensorDevice D (KrausFamily.single (1 : Act Q R R))).map ρ
 
+/-- Growth of a uniform bound for a path of occupied locations.
+A fresh fault may change the joint channel on the entire affected row. -/
+def Grows {I L : Type*} (s : B → O) (ℓ : ℕ) (goal : Act Q (side B R) (side B R))
+    (before : I → Act Q (side B R) (side B R))
+    (after : L → Act Q (side B R) (side B R)) :=
+  ∀ bounds : O → ℕ, (∀ i, Deviation s bounds (before i) goal) →
+    ∀ l, Deviation s (fun b => bounds b + ℓ) (after l) goal
+
+/-- It also suffices to retain a suitable old channel for each extension. -/
+theorem Grows.of_coupling {I L : Type*} {ℓ : ℕ} {s : B → O}
+    {goal : Act Q (side B R) (side B R)}
+    {before : I → Act Q (side B R) (side B R)}
+    {after : L → Act Q (side B R) (side B R)}
+    (h : ∀ l, ∃ i, ∀ bounds, Deviation s bounds (before i) goal →
+      Deviation s (fun b => bounds b + ℓ) (after l) goal) :
+    Grows s ℓ goal before after := by
+  intro bounds hb l
+  obtain ⟨i, hi⟩ := h l
+  exact hi bounds (hb i)
+
 def Spread (q ℓ : ℕ) (p : A → J) (s : B → O)
     (E : Act Q A X) (u : Script G A B) :=
   ∃ ht : u.Timed,
@@ -67,11 +88,10 @@ def Spread (q ℓ : ℕ) (p : A → J) (s : B → O)
     let base := withReference (KrausFamily.single E) ρ
     ∀ f : ℕ, Deviation p (fun _ => f) σ base →
     ∀ (F : Finset z.net.Live) (j : z.net.Live), j ∉ F → (f + F.card) * ℓ ≤ q - ℓ →
-    ∀ (d : z.Fault F) (e : z.Fault (insert j F)) (bounds : O → ℕ),
-    let goal := withReference u.ideal base
-    Deviation s bounds (withReference (z.operate (z.flags F) d) σ) goal →
-      Deviation s (fun b => bounds b + ℓ)
-        (withReference (z.operate (z.flags (insert j F)) e) σ) goal
+    Grows s ℓ (withReference u.ideal base)
+      (fun d : z.Fault F => withReference (z.operate (z.flags F) d) σ)
+      (fun e : z.Fault (insert j F) =>
+        withReference (z.operate (z.flags (insert j F)) e) σ)
 
 end ComputationCode
 
