@@ -96,6 +96,7 @@ import FTQCLean.FT.AharonovBenOr.PrinterRequestNative
 import FTQCLean.FT.AharonovBenOr.PrinterRequestUniversal
 import FTQCLean.FT.AharonovBenOr.ComputationMemoryHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationSelectorStochastic
+import FTQCLean.FT.AharonovBenOr.ComputationSelectionHeadline
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -3795,3 +3796,51 @@ run_cmd checkPhysicalAxioms #[
     ``LevelReduction.ComputationCode.Selector.Incidence.inputs,
     ``LevelReduction.ComputationCode.Selector.Incidence.restrict,
     ``LevelReduction.ComputationCode.Selector.Incidence.charge]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.ComputationCode.Seam.Trimmed.strong,
+    ``LevelReduction.ComputationCode.Seam.strong_recursion,
+    ``LevelReduction.ComputationCode.Seam.standard_strong,
+    ``LevelReduction.ComputationCode.Seam.charged_strong,
+    ``LevelReduction.ComputationCode.Seam.strong_compiler,
+    ``LevelReduction.ComputationCode.Seam.terminal_body,
+    ``LevelReduction.ComputationCode.Seam.slot_record,
+    ``LevelReduction.ComputationCode.Seam.StrongTests.trial,
+    ``LevelReduction.ComputationCode.Seam.Trial.packed,
+    ``LevelReduction.ComputationCode.Seam.Trial.together,
+    ``LevelReduction.ComputationCode.Seam.Trial.selected,
+    ``LevelReduction.ComputationCode.Seam.run_inside,
+    ``LevelReduction.ComputationCode.Seam.Trial.mask_read,
+    ``LevelReduction.ComputationCode.Seam.Trial.mask_compare,
+    ``LevelReduction.ComputationCode.Seam.Trial.distance,
+    ``LevelReduction.ComputationCode.Seam.Trial.replay,
+    ``LevelReduction.ComputationCode.Seam.small_limit,
+    ``LevelReduction.ComputationCode.Seam.below_limit,
+    ``LevelReduction.ComputationCode.Seam.Trial.deploy,
+    ``LevelReduction.ComputationCode.Seam.raised_refl,
+    ``LevelReduction.ComputationCode.Seam.raised_square,
+    ``LevelReduction.ComputationCode.Seam.columns_select,
+    ``LevelReduction.ComputationCode.Seam.compile_wires,
+    ``LevelReduction.ComputationCode.Seam.realign_twice,
+    ``LevelReduction.ComputationCode.Seam.realign_cancel,
+    ``LevelReduction.ComputationCode.Seam.route_full,
+    ``LevelReduction.ComputationCode.Seam.chosen_full,
+    ``LevelReduction.ComputationCode.Seam.prepared_pair,
+    ``LevelReduction.ComputationCode.Seam.chosen_once,
+    ``LevelReduction.ComputationCode.Seam.chosen_time,
+    ``LevelReduction.ComputationCode.Seam.StrongTests.bank,
+    ``LevelReduction.ComputationCode.Seam.Trial.connected,
+    ``LevelReduction.ComputationCode.Seam.repeated_origin,
+    ``LevelReduction.ComputationCode.Seam.atPins,
+    ``LevelReduction.ComputationCode.Seam.occupied,
+    ``LevelReduction.ComputationCode.Seam.no_pins,
+    ``LevelReduction.ComputationCode.Seam.bank_ticks,
+    ``LevelReduction.ComputationCode.Seam.prepare_cost,
+    ``LevelReduction.ComputationCode.Seam.before_timed,
+    ``LevelReduction.ComputationCode.Seam.layout_report,
+    ``LevelReduction.ComputationCode.Seam.layout_cost,
+    ``LevelReduction.ComputationCode.Seam.installation,
+    ``LevelReduction.ComputationCode.Seam.Installation.Ready.protect,
+    ``LevelReduction.ComputationCode.Seam.Panel.Gives.transfer,
+    ``LevelReduction.ComputationCode.Seam.Installation.Ready.at_depth,
+    ``LevelReduction.ComputationCode.Seam.selected_threshold]
