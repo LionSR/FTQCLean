@@ -87,6 +87,7 @@ import FTQCLean.FT.AharonovBenOr.ComputationDigitsHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationQuantumHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationReferenceHeadline
 import FTQCLean.FT.AharonovBenOr.ComputationCodingHeadline
+import FTQCLean.FT.AharonovBenOr.ComputationInterfaceHeadline
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -3419,3 +3420,40 @@ run_cmd checkPhysicalAxioms #[
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.channelRate_pos,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_open,
     ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_open_measured]
+
+run_cmd checkPhysicalAxioms #[
+    ``LevelReduction.ComputationCode.Seam.bridgeMap_apply,
+    ``LevelReduction.ComputationCode.Seam.bridgeMap_bound,
+    ``LevelReduction.ComputationCode.Seam.Complete.transport,
+    ``LevelReduction.ComputationCode.Seam.raw_complete,
+    ``LevelReduction.ComputationCode.Seam.Implemented.move,
+    ``LevelReduction.ComputationCode.Seam.split_process,
+    ``LevelReduction.ComputationCode.Seam.virtual_maps,
+    ``LevelReduction.ComputationCode.Seam.calibrated_maps,
+    ``LevelReduction.ComputationCode.Seam.owner_probability,
+    ``LevelReduction.ComputationCode.Seam.Respects.joint_bound,
+    ``LevelReduction.ComputationCode.Seam.Respects.local_bound,
+    ``LevelReduction.ComputationCode.Seam.contraction_budget,
+    ``LevelReduction.ComputationCode.Seam.Respects.transfer,
+    ``LevelReduction.ComputationCode.Seam.injectDigits_tp,
+    ``LevelReduction.ComputationCode.Seam.readDigits_tp,
+    ``LevelReduction.ComputationCode.Seam.digit_compress,
+    ``LevelReduction.ComputationCode.Seam.digit_source,
+    ``LevelReduction.ComputationCode.Seam.bridgeMap_comp,
+    ``LevelReduction.ComputationCode.Seam.average_comp,
+    ``LevelReduction.ComputationCode.Seam.Implemented.adapt,
+    ``LevelReduction.ComputationCode.Seam.supported_shadow,
+    ``LevelReduction.ComputationCode.Seam.supported_exact,
+    ``LevelReduction.ComputationCode.Seam.supported_timeline,
+    ``LevelReduction.ComputationCode.Seam.coding_respects,
+    ``LevelReduction.ComputationCode.Seam.charge_factors,
+    ``LevelReduction.ComputationCode.Seam.charge_target,
+    ``LevelReduction.ComputationCode.Seam.reorder_names,
+    ``LevelReduction.ComputationCode.Seam.deploy_open,
+    ``LevelReduction.ComputationCode.Seam.source_bill,
+    ``LevelReduction.ComputationCode.Seam.target_bill,
+    ``LevelReduction.ComputationCode.Seam.original_bill,
+    ``LevelReduction.ComputationCode.Seam.synthesize_backend,
+    ``LevelReduction.ComputationCode.Seam.register_bill,
+    ``LevelReduction.ComputationCode.Seam.two_dimensions,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.theorem14_open_hardware]
