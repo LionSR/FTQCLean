@@ -40,6 +40,7 @@ import FTQCLean.FT.AharonovBenOr.PolynomialMachineBasisGeneral
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineInputSeparation
 import FTQCLean.FT.AharonovBenOr.PolynomialMachineChannel
 import FTQCLean.FT.AharonovBenOr.PolynomialDensityPhaseGap
+import FTQCLean.FT.AharonovBenOr.PolynomialMachineSource
 
 /-!
 # Axiom regression for the integrated physical threshold work
@@ -647,4 +648,27 @@ run_cmd checkPhysicalAxioms #[
     ``PolynomialMachine.compile_unitary,
     ``PolynomialMachine.return_channel,
     ``PolynomialMachine.enter_exact,
-    ``PolynomialMachine.compile_channel]
+    ``PolynomialMachine.compile_channel,
+    ``LevelReduction.Script.Charge.wait,
+    ``LevelReduction.Script.Charge.pad,
+    ``LevelReduction.Script.Menu.wires,
+    ``LevelReduction.Script.Complete.uniform,
+    ``LevelReduction.Script.Menu.clocked,
+    ``LevelReduction.Script.complete_of_programs,
+    ``LevelReduction.Script.Complete.libraries,
+    ``LevelReduction.machine_complete,
+    ``LevelReduction.machine_library,
+    ``LevelReduction.Net.LocalOutput.transfer,
+    ``LevelReduction.Entrance.source_error,
+    ``LevelReduction.Entrance.translate,
+    ``LevelReduction.Entrance.digits_log,
+    ``LevelReduction.Entrance.scale_bound,
+    ``LevelReduction.Entrance.digits_upper,
+    ``LevelReduction.Entrance.ratio_bound,
+    ``LevelReduction.Entrance.log_bound,
+    ``LevelReduction.Entrance.overhead_bound,
+    ``LevelReduction.Entrance.resources,
+    ``LevelReduction.Entrance.joint_output,
+    ``LevelReduction.Entrance.local_output,
+    ``LevelReduction.Entrance.simulation,
+    ``TwoBlockSumBoundary.PolynomialFrame.Thirteen.universal_source]
