@@ -36,20 +36,20 @@ variable [DecidableEq J] [Fintype J] {u : Net G J A B} {p : J → Bool}
 
 variable [Nonempty Q] {t : Chain m w r (univ : Finset J)} {D : Companion G}
 
+/-- A unital element of the full marked space suffices. This allows
+linear comparison maps after restricting a noisy input to one basis word. -/
 def Strong (c : Code Q S) (v : Script H S S) (P : Book G S m)
     (u : Net G J A B) (t : Chain m w r (univ : Finset J)) :=
-  ∀ F, t.project F = ∅ → ∀ K : Device Q (region S r A) (region S r B),
-    (P.compile r u).Supports (G.intact _) (flatten m r (marks F)) K →
+  ∀ F, t.project F = ∅ → ∀ K : Pull Q (region S r A) (region S r B),
+    K ∈ (P.compile r u).full (G.intact _) (flatten m r (marks F)) → K 1 = 1 →
       ∀ M : Act Q B B, (repeatedEncode c r A).adjoint.map
-        (K.adjoint.map ((repeatedRead c v r B).adjoint.map M)) = u.ideal.adjoint.map M
+        (K ((repeatedRead c v r B).adjoint.map M)) = u.ideal.adjoint.map M
 
 theorem Trimmed.strong {y : Net G J A C} {o : B → C}
     (h : Trimmed c v P y p t) (hr : RecoveryRange c v)
     (hy : y.Simple) (hs : Shadow D id o u y) (ha : P.Aligned D)
     (hu : ∀ i ∈ u.events, p i) : Strong c v P u t := by
-  intro F hF K hk M
-  have ht := hk.tp
-  have hm := hk.mem
+  intro F hF K hm ht M
   have hh := hs.compile ha r
   rw [regionMap_id] at hh
   rw [← full_restrict _ (enclosed_scope P hu r)] at hm
@@ -57,7 +57,7 @@ theorem Trimmed.strong {y : Net G J A C} {o : B → C}
   obtain ⟨z, hz⟩ := h.pure hy hF (Net.full_le _ _ hn)
   have h1 := he 1
   rw [expose_id] at h1
-  rw [expose_one, pull_one _ ht] at h1
+  rw [expose_one, ht] at h1
   have hi := LinearMap.congr_fun hz 1
   rw [LinearMap.comp_apply, LinearMap.comp_apply, pull_one _ (hr.repeatedRead_tp _ _), h1,
     pull_one _ (repeatedEncode_tp _ _ _), LinearMap.smul_apply, pull_one _ y.ideal_tp] at hi

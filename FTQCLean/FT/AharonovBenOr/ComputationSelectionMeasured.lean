@@ -45,7 +45,7 @@ theorem StrongTests.trial (h : StrongTests c v P R u o w r)
   refine ⟨t, U, s, ?_, ?_⟩
   · intro E he X hx
     rw [← slot_record E] at hx
-    have hp := ht _ he X hx
+    have hp := ht _ he X.adjoint.map hx.mem (pull_one _ hx.tp)
     funext z
     rw [Net.expected, empty_density y, ← repeated_closed c r, born, born,
       Terminal.Records.mass_at, Terminal.Records.mass_at, X.trace_map_mul,
